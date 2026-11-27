@@ -11838,6 +11838,8 @@ export const EN: Record<string, string> = {
  "výkres zóny ano|ne": "drawing zones yes|no",
  "Výkres: {0}": "Drawing: {0}",
  "Výkres: list „{0}“ vydán jako rev. {1} z modelu {2} ({3}) – odpovídá modelu": "Drawing: sheet “{0}” issued as rev. {1} from model {2} ({3}) – matches the model",
+ "výkres: list „{0}“ vyhodnocen – nálezy listu hlásí řádek {1}": "drawing: sheet “{0}” evaluated – the sheet's findings are reported on line {1}",
+ "výkres: list „{0}“ vyhodnocen – pohledy, řezy a Chytré kóty bez nálezů, nepředepsané tolerance nezadány (export výkresu je hlásí ⚠; výkres nepředepsané ISO 2768-mK)": "drawing: sheet “{0}” evaluated – views, sections and Smart dimensions without findings, general tolerances not specified (the drawing export reports them ⚠; drawing general ISO 2768-mK)",
  "výkres: list „{0}“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)": "drawing: sheet “{0}” evaluated with no findings (views, sections, Smart dimensions, notes and title block)",
  "výkres: list „{0}“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, razítko) · ruční text: {1} rad ℹ (pravidla pro agenty, člověka neomezují)": "drawing: sheet “{0}” evaluated without findings (views, sections, Smart dimensions, title block) · manual text: {1} hints ℹ (rules for agents, they do not restrict a person)",
  "Výkres: model je prázdný – nejdřív vymodelujte díl": "Drawing: the model is empty – model a part first",

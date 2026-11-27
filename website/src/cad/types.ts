@@ -575,7 +575,7 @@ export type ExportRecord = {
 /** neúspěšný / zrušený export (bod 22h kolo 7): soubor nevznikl; `phase` = fáze úlohy, ve které skončila (model / convert / verify / write) */
 export type ExportFailRecord = { id: string; format: string; file?: string; state: "error" | "cancelled"; phase?: string; error: string; modelRev: string; at: string; ms?: number };
 /** záznam úlohy exportu v dokumentu (bod 22h): stav, čas, fáze a výsledek kontroly – zůstane s dokumentem i po zavření relace */
-export type ExportJobRecord = { id?: string; state?: string; ms?: number; phases?: { phase: string; ms: number }[]; check?: { ok: boolean; text: string } };
+export type ExportJobRecord = { id?: string; state?: string; ms?: number; phases?: { phase: string; ms: number }[]; check?: { ok: boolean; text: string; unchecked?: boolean } };
 
 // ---------------- vazby sestavy ----------------
 
