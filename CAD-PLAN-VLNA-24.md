@@ -281,6 +281,7 @@ Každý nový report se zapíše sem a jeho nálezy se zařadí do kapitoly 4 (n
 | 28. 11. | GUI-B: zip „svařenec z fotografií“ (report, CSV 67 položek, výkres, modely) | zapracováno: B01–B10, C1–C11 |
 | 28. 11. | Zadání majitele: úplné kótování, tolerance, uložení, závity, kontrolní výkres | zapracováno: R8–R14, K1, K2 |
 | 28. 11. | Zadání majitele: živý sdílený odkaz, řízení pohledu, odloučení; přepočet výkresu po změně modelu | zapracováno: kapitoly 11 a 12, balíky K13 a K14 |
+| 28. 11. | Rozhodnutí majitele k živému odkazu: Supabase Realtime, QR u obou odkazů, až 10 účastníků, více odkazů | zapracováno: 11.7 |
 | – | Hlavní report (majitel ohlásil) | čeká se |
 
 ---
@@ -390,10 +391,23 @@ odchodu) + dorovnání od připojených účastníků.
 - **Ovládání:** panel nepřekáží (sbalení, přetažení), telefon na výšku i na šířku, ovládání jednou rukou.
 - **Oponent:** nezávislá kontrola se snaží dostat dva účastníky do rozdílného stavu.
 
-### 11.7 Co je potřeba od majitele
+### 11.7 Rozhodnutí majitele (28. 11. 2026) a co ještě chybí
 
-- Souhlas s variantou A a **projekt Supabase** (adresa a veřejný klíč). Do té doby se vše připraví tak, aby po doplnění fungovalo; vývoj a zkoušky poběží proti místní náhradě.
-- Rozhodnutí: kolik účastníků naráz (návrh: do 6), zda má živý odkaz stejnou platnost jako běžný (návrh: ano, 10 dní, relace se dá ukončit dřív).
+Rozhodnuto:
+- **Přenos přes Supabase Realtime** (varianta A) – schváleno.
+- **QR kód u obou druhů odkazu** – u živého i u běžného (statického) sdíleného odkazu. Běžný dialog Sdílet tedy dostane QR kód také (malý samostatný úkol, lze udělat dřív než živý odkaz).
+- **Návrh ovládání z 11.4 schválen** (plovoucí panel se 4 tlačítky, řízení pohledu, ukázat prstem, odkaz jen k nahlížení).
+- **Až 10 účastníků naráz**, odkazů může být víc (více pozvánek do téže relace, každá k úpravám nebo jen k nahlížení, každá jde zneplatnit zvlášť).
+
+Důsledky pro návrh (zapracovat v L0):
+- 10 účastníků × prchavá vrstva 20–30 zpráv/s by přesáhlo běžné limity služby → tok kurzorů a kamery omezit podle počtu lidí (2 lidé 30/s, 10 lidí 5–10/s), kameru posílat jen tomu, kdo sleduje, a zprávy slučovat. Limity tarifu Supabase (souběžná spojení, zprávy za vteřinu, velikost zprávy) změřit a zapsat.
+- Panel účastníků pro 10 lidí: 3–4 kolečka + „+6“, rozbalovací seznam; barvy rozlišitelné pro 10 lidí.
+- Zkoušky: přidat případ s 10 připojenými (8 nahlížejících, 2 upravují) a měření zpoždění při něm.
+- Více pozvánek: seznam vydaných odkazů u zakladatele (kdo, k čemu, platnost, zneplatnit).
+
+Ještě chybí od majitele:
+- **Projekt Supabase**: adresa projektu a veřejný (anon) klíč. Do té doby se vše připraví tak, aby po doplnění fungovalo; vývoj a zkoušky poběží proti místní náhradě.
+- Platnost živého odkazu (návrh: stejná jako u běžného, 10 dní; relaci lze ukončit dřív).
 
 ---
 
