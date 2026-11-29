@@ -1,0 +1,65 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-05 PLOCHY",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "08ictno",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XZ",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "xkn7jm5",
+     "type": "circle",
+     "cx": 30,
+     "cy": 0,
+     "r": 8
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "ymcw06a",
+   "name": "Plošná rotace 1",
+   "type": "ext",
+   "ext": "surf.revolve",
+   "data": {
+    "sketchId": "08ictno",
+    "angle": 360,
+    "axis": {
+     "kind": "sketchY"
+    }
+   }
+  },
+  {
+   "id": "08v5x8f",
+   "name": "Uzavřít do tělesa 1",
+   "type": "ext",
+   "ext": "surf.close",
+   "data": {
+    "mode": "add",
+    "tolerance": 0.01
+   },
+   "suppressed": true
+  },
+  {
+   "id": "k8x2hpm",
+   "name": "Zesílit plochu 1",
+   "type": "ext",
+   "ext": "surf.thicken",
+   "data": {
+    "thickness": 0.5,
+    "side": "reverse",
+    "mode": "add"
+   }
+  }
+ ],
+ "modelRev": "r·76cd93"
+}

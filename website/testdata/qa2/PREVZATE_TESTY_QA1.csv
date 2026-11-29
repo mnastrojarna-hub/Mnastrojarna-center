@@ -1,0 +1,48 @@
+﻿oblast,test,stav,vysledek
+Skica,"Obdélník ze středu, zaoblené rohy, rozklad",PROŠLO S OMEZENÍM,U01; rozložená úsečka lze kótovat
+Skica,Lomená čára osmi body a uzavření,PROŠLO,Profil hřídele nakreslen kurzorem
+Skica,Drážka třemi kliky a editace rozměrů,PROŠLO S VADOU NAVAZUJÍCÍHO ŘEZU,B03
+Skica,Elipsa třemi kliky,PROŠLO,Profil lopatky rotoru
+Tělesa,Vysunutí přidat/odebrat/opačný směr,PROŠLO S VADOU,B03 drážka; ostatní testované tvary vznikly
+Tělesa,Úkos2° a skořepina5,NEPROŠLO,B01; bez úkosu přesně platné
+Tělesa,Rotace360° kolem osyX,PROŠLO,Stupňovitý hřídel
+Tělesa,"Válec, trubka, deska",PROŠLO,Rotor/pouzdro/rám
+Tělesa,"Zaoblení R0,5 a sražení0,5 s tečným šířením",PROŠLO V TESTOVANÉ VARIANTĚ,Zbytek hřídele má nezávislou vadu řezu
+Tělesa,"Kroucené vysunutí40°, koncové měřítko0,8",PROŠLO,Rotor přesně platný129ploch
+Tělesa,Lineární pole2×2 a kruhové pole6,PROŠLO,Otvory a lopatky
+Díry/závity,"Průchozí otvor, zahloubení, tabulkový vrták",PROŠLO,"Skříň a M4 vrták3,3 rámu"
+Díry/závity,"Geometrický M20×2, délka20",PROŠLO,Před drážkou přesně platný19ploch
+Díry/závity,M60×2 v původním válci,NEPROŠLO,Katalog končilM48; pouze předvrtání a popis
+Ozubení,"Šikmé kolo s nábojem, perem a stavěcím šroubem",PROŠLO S OMEZENÍM,171ploch přesně platných; U03
+Plech,"Základ t2, dva90°ohyby,R2,K0,44",PROŠLO,"BA4,52 odpovídá vzorci"
+Plech,"Žaluzie, prolis, můstek, límec",PROŠLO,97ploch přesně platných; UX U04
+Plech,"Rozvin základní a po tvarování, DXF",PROŠLO S OMEZENÍM,FORM značky; tvarování není skutečně rozvinuto
+Svařence,"Rám z jeklů, pokosy, kusovník profilů",PROŠLO,"12profilů, celkem1,36m"
+Svařence,"Koutový svara2, kolem, přerušovaný20/40",PROŠLO V TESTOVANÉ VARIANTĚ,562ploch přesně platných před posledními dírami
+Svařence,Tupý svar na nesousedící hraně,SPRÁVNĚ ODMÍTNUTO,Hláška chybějícího druhého dílu
+Svařence,Kruhový svar původního válce,NEPROŠLO,Rovné housenky fungovaly
+Sestavy,"Vložení nativních dílů, změna polohy a natočení",PROŠLO,13komponent; kvůli WebGL bez3Dgizma
+Sestavy,Souosost dvěma výběry válcových ploch,PROŠLO,Trvalá splněná vazba
+Sestavy,Nový díl v kontextu/přejmenování/výkres,NEPROŠLO,B02
+Sestavy,Zrcadlení komponenty,OMEZENÍ,U07; ruční opravaX55
+Sestavy,Normálie M4×8 a pero8×7×28,PROŠLO,Seskupení4šroubů a2pouzder vBOM
+Sestavy,Automatický šroub do zahloubení,NEPROŠLO,U08; Undo vrátilo také vazbu
+Sestavy,Rozložení/složení sestavy,PROŠLO,120%; viewport potřebuje přizpůsobit
+Analýzy,Statické kolize,PROŠLO,"4šrouby v závitu; žádný jiný průnik nad0,001mm³"
+Analýzy,"Kinematika0→90°,2s,4kroky,CSV",PROŠLO S OMEZENÍM,Kolize hřídel/pero ve4z5poloh; spojité ověření částečné
+Výkresy,"ISOE, pohledy, izometrie, změnaformátu/měřítka",PROŠLO,"A3skříň,A1sestava,A4pouzdro"
+Výkresy,Plný řez a detail,PROŠLO V TESTOVANÉ VARIANTĚ,Skříň a sestava; jinétypyřezů neotestovány
+Výkresy,"Ruční délky,Ø,R,rozteče,tloušťky",PROŠLO S UX OMEZENÍM,Bez přepisování očekávaných čísel geometrickýchkót
+Výkresy,"UloženíØ30H7,úchylky,tabulka",PROŠLO,"+0,021/0;mezní30…30,021"
+Výkresy,"DrsnostRa1,6,základnaA,geometrickátolerance",PROŠLO JAKO ANOTACE,Nezávislá normová validace celéhotolerančníhoschématu neprovedena
+Výkresy,Tabulka děr,NEPROŠLO,B04 počet; B05 PDFsymbol
+Výkresy,BOM a9balónků sestavy,PROŠLO S OMEZENÍM,U10hmotnosti; konkrétní materiály a čísla částí chybí
+Výkresy,"Razítko Mnástrojárna,poznámka,číslo,revize",PROŠLO,Vlastní obrázek firemního razítka nedodán/nevložen
+Výkresy,Automatická úplnost kót,OMEZENÍ,U09
+Export,PDF:3samostatnétestovacílisty,PROŠLO S VADOU,B05; vizuálníkontrolaPDF
+Export,DXFR12:3výkresy+2rozviny,PROŠLO STRUKTURÁLNĚ,"Auditvýkresů529/1682/87entit,0chyb"
+Export,DWG2018:3výkresy,VYEXPORTOVÁNO,AC1032; nezávislýimportvjinémCADuneproveden
+Export,"STEPAP214 sestava,skříň,pouzdro",PROŠLO S VADOU,B06/B07; jednotlivéSTEPostatníchdílůneexportovány
+Export,Nativníuložení/opětovnéotevření,PROŠLO,Checkpointyzachránilykontextsestavy
+Sdílení,"Krátkýodkaz,sestava+výkres,obnovadalšíden",PROŠLO,ahjAugWF5j;platnost5.12.2026
+Zobrazení,"WebGLgizmo,perspektiva,zebra,mapykřivosti/úkosů",BLOKOVÁNO PROSTŘEDÍM,Softwarovýrenderer; bezpečnostnínastavení neměněno
