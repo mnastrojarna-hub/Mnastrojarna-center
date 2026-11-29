@@ -6,7 +6,7 @@ kapitola „Průběžný stav“ – ta se dokončuje **před** balíky této vl
 
 Obsah: 1. zadání majitele · 2. závazný výklad (pravidla R8–R14) · 3. co už v kódu je · 4. nálezy z reportů ·
 5. vlastní pozorování výstupního výkresu · 6. zásady ovládání (UX) · 7. balíky práce · 8. pořadí · 9. co je potřeba od majitele ·
-10. příjem dalších reportů · **11. nová funkce: živý sdílený odkaz (společná práce v reálném čase)** · 12. přepočet výkresu po změně modelu.
+10. příjem dalších reportů (zatím tři: GUI-A, GUI-B, QA-1) · **11. nová funkce: živý sdílený odkaz (společná práce v reálném čase)** · 12. přepočet výkresu po změně modelu.
 
 ---
 
@@ -133,6 +133,54 @@ Priorita: P1 = špatné číslo nebo neplatný výstup, P2 = funkce nejde použ�
 | Závity | B02, položky 23–26 a 33–36 CSV, R11 | Katalog + třída + kóta hloubky. |
 | Materiál a hmotnost | A10, B10a, položky 63–67 CSV | Hmotnost jen s potvrzenou hustotou; protokol ji porovná. |
 | Uživatel neumí vybrat správnou entitu | B07a–c, položky 07, 08, 36, 41, 45, 46 CSV | Kóty chyběly, protože **nešly naklikat**. Výběr entit je předpoklad R8. |
+| **Ztráta kontextu sestavy** | B05 (jednou), **Q-B02 (opakovaně, dvě cesty, tři díly)** | Potvrzená chyba, ne náhoda. Ničí práci → první v pořadí. |
+| Přesná platnost: rychlá kontrola říká „platné“, přesná ne | A2, B01, **Q-B01, Q-B03, Q-B06** | Dvě různé věci: a) vadná už nativní geometrie (skořepina na úkosu, drážka na hřídeli), b) zhoršení exportem STEP (3 → 14 ploch). Řešit obojí zvlášť. |
+| Technické značky mizí v PDF | B04 (trojúhelník svaru), **Q-B05 (značka zahloubení v tabulce děr)** | Společná příčina: písmo PDF nemá znak a tiše ho vypustí. Jedna oprava + kontrola „znak není v písmu“. |
+| Kontrola kót podle čísla, ne podle významu | kapitola 3 (rozbor kódu), **Q-U09** (14/14, a chybí šířka 80 a R8; 120 těla = 120 rozteče) | Nezávislé potvrzení hlavní mezery R8. |
+| Výběr hrany místo vrcholu dá jinou kótu | B07b, B07c, **Q-U12** (112 místo 120, úhel místo hloubky) | Jedna oprava výběru entit (U2, U9). |
+| Seznam hran | A6, B07e, **Q-U12** (1164 hran se načítá 11 s) | K výběru přibývá výkon: virtuální seznam. |
+| Zadávání polohy psaním XYZ | B10c, **Q-U02, Q-U04** | Zásada U1 – tři nezávislá potvrzení. |
+| Pružina v panelu komponenty | B10b, **Q-U06** | Dvě potvrzení. |
+| Zrcadlení | B06 (díl), **Q-U07** (komponenta sestavy) | Různé funkce, stejný problém: výsledek není vidět před potvrzením. |
+| Hmotnost na výkresu | A10, **Q-U10** (3 g = „0 kg“) | Jedna oprava zobrazení hmotnosti. |
+| STEP ztrácí identitu | **Q-B07**, B10a | Názvy dílů do STEP i zpět. |
+
+### 4.5 Report QA-1 (28.–29. 11., 15 stran) – zkušební sestava 13 komponent postavená celá v GUI
+
+Sestava: skříň, hřídel, šikmé ozubené kolo, plechový kryt, tvarový rotor, svařený rám, 2× pouzdro, 4 šrouby, pero. Je to vlastní
+zkušební agregát (ne zákaznický díl). 19 nálezů: 7 chyb (Q-B) a 12 připomínek k obsluze (Q-U). Označení je z reportu, s předponou
+„Q-“, aby se nepletlo s nálezy B01–B10 a zásadami U1–U12 výše. Report sám uvádí, co **netestoval** (jiné druhy ozubení, plochy,
+tažení, vazby, dynamika, 2D CAD, textový průchod) – to není „prošlo“.
+
+| ID | P | Nález | Reprodukce | Očekávání | Kde hledat / balík |
+| --- | --- | --- | --- | --- | --- |
+| **Q-B01** | P1 | Skořepina na tělese s úkosem dá neplatné těleso (4 plochy, 3 hrany). Bez úkosu platné. | Obdélník 120×80 R8 → vysunout 60, úkos 2° dovnitř → skořepina: odebrat horní plochu, tloušťka 5 dovnitř. | Platný výsledek, nebo odmítnutí s vysvětlením a zachováním posledního platného stavu. | jádro skořepiny (offset), K4 |
+| **Q-B02** | P1 | **Ztráta kontextu sestavy.** a) Nový díl v sestavě → přejmenovat název nahoře → Tab. b) Upravit díl v sestavě → Nový výkres → zavřít výkres. Zmizí „Úprava dílu v sestavě“ i „Zpět do sestavy“, Ctrl+Z nepomůže. Opakovaně na třech dílech. | viz a), b) | Přejmenování ani výkres nesmí zrušit rodičovský dokument; návrat zachová změny dílu i všech 13 komponent. | `cad-app.tsx`, K8 |
+| **Q-B03** | P1 | Drážka pro pero na hřídeli: rychlá kontrola „platné“, přesná 3 vadné plochy z 25. Potlačení závitu, zaoblení ani rozložení skici nepomůže. | Rotovaný hřídel Ø20/Ø24/Ø20 délky 160; skica drážky 30×8 na rovině XY+12; odebrat 4 dovnitř. | Platný řez; rozpor rychlé a přesné kontroly ukázat **před** výstupem pro výrobu. | jádro (řez tečně k válci), `cad/validity.ts`, K4 |
+| **Q-B04** | P1 | Tabulka děr: pole 2×2 → 4 řádky s různými souřadnicemi, ale každý má „Ks 4×“ (čte se jako 16 děr). | Díra Ø4,5 se zahloubením Ø8×4,4, pole 2×2 (120 a 86), tabulka děr. | U každé polohy 1 ks, nebo jedna skupina 4 ks se čtyřmi souřadnicemi. | tabulka děr výkresu, K3 |
+| **Q-B05** | P1 | PDF v tabulce děr vypustí značku zahloubení (⌴). V GUI je, v DXF je, v odkazové kótě PDF je. | Export PDF výkresu s tabulkou děr. | Stejné značky v GUI, PDF, DXF, DWG. | `drawing-export.ts` (písmo PDF), K7 |
+| **Q-B06** | P1 | STEP sestavy: hřídel po načtení zpět 14 vadných ploch z 25 (nativně 3). Souhrn exportu hlásí nulový rozdíl objemu a přesnou kontrolu **přeskočil** (1240 ploch > limit 400). | Export sestavy do STEP, otevřít, přesná kontrola komponenty. | Rozlišit shodu objemu, rychlou a přesnou platnost. Přesnou kontrolu dělat po komponentách; přeskočení musí být vidět jako „neověřeno“, ne jako úspěch. | `formats/export.ts`, `check.ts`, K4 |
+| **Q-B07** | P2 | STEP nenese názvy dílů (všude „Open CASCADE STEP translator“). Po importu 23 položek kusovníku místo 9 a 5,51 kg místo 5,44 kg. | Export a zpětný import sestavy. | Názvy a čísla dílů v záznamech PRODUCT; shodné díly zůstanou jednou položkou; omezení přenosu materiálů napsat. | `formats/export.ts`, import STEP, K8 |
+| **Q-U01** | P2 | Skica: kóta na nerozloženém zaobleném obdélníku nevznikne, stav dál „vyberte entitu“. Po rozložení jde jen délka úseku 104, ne šířka 120, a stupně volnosti vzrostou z 5 na 36. | Obdélník 120×80 R8 → Kóta → horní strana. | Přímé kóty šířky, výšky a rádiusu u primitiv; u nepodporovaného výběru srozumitelná odezva. | `sketcher.tsx`, K9 |
+| **Q-U02** | P2 | Předvýběr plochy neurčí počátek: Díra začíná v 0,0,0; Závit pozná Ø20 a délku, ale počátek je 0,0,0 místo čela. | Vybrat plochu → Díra / Závit. | Předvýběr převzít, nabídnout čelo / střed / osu, náhled počátku a směru. | `props.tsx`, `ref-field.tsx`, K9 (U1) |
+| **Q-U03** | P2 | Ozubené kolo: „náboj Ø32 musí být větší než díra s drážkou Ø31,6“ – a Ø32 neprojde, až Ø34. Přídavek není v hlášce. | Šikmé kolo mₙ2, z20, β15°, díra 24 s perem, náboj Ø32. | Hláška uvede skutečnou mez včetně přídavku (nejmenší přípustnou hodnotu). | `cad/ext/gears*`, K9 |
+| **Q-U04** | P2 | Plech: tvary (žaluzie) nejdou umístit do řady – klik dá 40,10 / 10,04; chybí přichycení a rozteč, každý bod se přepisuje ručně. | Kryt, tři žaluzie v řadě. | Přichycení ke středům a hranám, vzdálenost od reference, opakování s roztečí. | formuláře plechu, K9 (U1) |
+| **Q-U05** | P3 | Rozvin varuje „Kontrola geometrie1 není plechový – vynechán“, ač jde o analytický prvek. | Kontrola geometrie → Rozvin. | Analytické prvky tiše přeskočit. | plech – rozvin, K9 |
+| **Q-U06** | P3 | Panel komponenty nabízí „Pružina mezi komponentami“ u rotoru, pouzdra i šroubu. | Vybrat komponentu. | Oddělit obecný nástroj od vlastností komponenty. | `asm-panel.tsx`, K8 |
+| **Q-U07** | P2 | Zrcadlení komponenty podle YZ zrcadlí jen polohu počátku: pouzdro z X−60…−55 dá X60…65, geometricky správně je 55…60. | Pouzdro X0…5 umístit na X−60, zrcadlit. | Rozlišit „kopie s zrcadlenou polohou“ a „geometrické zrcadlení“; náhled před potvrzením. | zrcadlení v sestavě, K8 |
+| **Q-U08** | P1 | Šroub do díry: klik na stěnu zahloubení Ø8 (průvrt Ø4,5) vloží bez ptaní M6×12, který neprojde dírou a hlava se nevejde. Rychlá nabídka M4 nemá, knihovna ano. | Skříň, Vložit šroub do díry. | Poznat stupňovitou díru, dosedací plochu hlavy, zkontrolovat dřík i hlavu; před potvrzením ukázat navrženou velikost a délku. | normálie / vložení do díry, K15 |
+| **Q-U09** | P2 | Kontrola kót ukáže 14/14, a přitom chybí šířka těla 80 a R8; rozměr těla 120 se plete s roztečí 120. | Výkres skříně, Kontrola kót. | Viz R8 – párování podle entity. Do té doby počítadlo pojmenovat „pokrytí známých parametrů“. | `dim-check.ts`, K1 |
+| **Q-U10** | P2 | Malá hmotnost (3 g) je na výkresu a v kusovníku „0 kg“. | Pouzdro z POM. | Gramy nebo adaptivní počet míst; nenulová hmotnost nesmí vypadat jako nula. | razítko, kusovník, K9 |
+| **Q-U11** | P2 | „Výrobní dokumentace“ v kusovníku založí výkresy jen dílům **otevřeným v záložce**. | Kusovník → Výrobní dokumentace. | Výkresy všem vyráběným dílům sestavy; předem seznam zpracovaných a vynechaných. | kusovník sestavy, K1 (R8 pro sestavy) |
+| **Q-U12** | P2 | a) Seznam 1164 hran rámu se načítá 11 s. b) Po vložení kóty čeká editor na Enter a překryje další výběr. c) Výběr hrany místo vrcholu dá 112 místo 120 nebo úhel místo hloubky. d) Změna měřítka překryje razítko (aplikace upozorní). | Rám, výkres skříně a pouzdra. | Rychlý filtrovaný seznam s náhledem; jasný stav potvrzení kóty; rozvržení bez překryvu, kde je místo. | `ref-field.tsx`, `drawing-workspace.tsx`, K3, K9 |
+| **Q-P1** | P2 | Pohyb: spojité ověření kolizí – 87 intervalů „nepotvrzeno“ (79 kvůli limitu zpřesnění), výpočet 19 s na 4 kroky. Aplikace to přiznala správně. | Motor 0–90°, 4 kroky. | Není chyba hlášení; úkol: zvednout limit zpřesnění nebo ho dát nastavit, zrychlit. | pohyb – kolize (vlna 22, stopa c) |
+
+Co report potvrzuje jako **funkční**: agregát, plech s tvary a dvěma rozviny, šikmé kolo, svařený rám s kusovníkem profilů, sestava,
+kusovník, tři listy v PDF/DXF/DWG (DXF prošel nezávislým auditem), Undo vloženého šroubu i s vazbou, kolize šroub v závitu správně
+zařazené, sdílený odkaz otevřen i další den.
+
+Pořadí oprav doporučené v reportu: 1) Q-B02, 2) Q-B01/B03/B06, 3) Q-B04/B05, 4) Q-U08, 5) Q-B07, 6) přichytávání, výběr, pokrytí kót.
+Podmínky přijetí z reportu jsou převzaté do balíků níže.
 
 ---
 
@@ -191,6 +239,7 @@ Pravidla práce platí stejná jako dosud: žádné falešné zelené, podklady 
 3. Hlavička: povinná pole obecných tolerancí (délky a úhly, geometrie), obecná drsnost, hrany; výchozí z Nastavení firmy. Agent bez nich neexportuje.
 4. Tolerance jako strukturovaný údaj kóty (uložení / úchylky / ± / mezní rozměry); přípona textem se u agenta nepočítá.
 5. Přednostní uložení: tabulka ISO 286 přednostních uložení a nápověda nejbližšího.
+6a. „Výrobní dokumentace“ pro všechny vyráběné díly sestavy, ne jen otevřené v záložce; předem seznam zpracovaných a vynechaných (Q-U11). Počítadlo kontroly kót do opravy pojmenovat „pokrytí známých parametrů“ (Q-U09).
 6. Příkazy pro agenta: `výkres dokótovat` (doplní chybějící), `výkres kontrola úplnosti`, `výkres tolerance <kóta> H7`, vše i v GUI (panel „Co chybí“).
 7. Sestavový list a svařenec (B08).
 8. Návod pro AI, tahák, nápověda CLI, `schema-pro-ai.md`, překlady.
@@ -206,10 +255,12 @@ Akceptace: korpus 10 dílů – agent bez dokótování nedostane export; po `v�
 7. Vynucení u agenta: dokument s předlohou (příkaz `předloha …`, podklad ve skice, import cizího výkresu) bez protokolu neexportuje jako hotový.
 Akceptace: na svařenci z testu GUI-B dá nástroj sám tutéž tabulku (67 položek, stejné stavy) jako ruční CSV.
 
-### K3 – Kóty: správná čísla a umístění (A1, A9, B07, C4, C6, C11)
+### K3 – Kóty: správná čísla a umístění (A1, A9, B07, C4, C6, C11, Q-B04, Q-U12b–d)
+Tabulka děr: 4 jedinečné polohy = 4 kusy (Q-B04). Po vložení kóty žádné čekání na Enter, které blokuje další výběr.
 Přesné extrémy křivek; rádiusová kóta na viditelném úseku; výběr entit (U2); chytrá kóta (U9); řazení kótových řad; krátké kóty; přichycení značek drsnosti.
 
-### K4 – STEP přesně platný po exportu (A2, B01)
+### K4 – Přesná platnost: nativní geometrie i STEP (A2, B01, Q-B01, Q-B03, Q-B06)
+Dvě části. **a) Nativní geometrie:** skořepina na úkosu (Q-B01) a drážka tečně k válci (Q-B03) musí být přesně platné; změna parametrů a potlačení/obnovení nesmí stav zhoršit. Rozpor „rychlá platná × přesná neplatná“ ukázat hned u prvku a před každým výstupem. **b) Export:** přesná kontrola po komponentách i u velkých sestav (dnes se nad 400 ploch přeskočí – Q-B06); přeskočená kontrola = stav „neověřeno“, ne zelená. Přijetí: stejný nativní soubor je přesně platný před exportem i po načtení STEP zpět.
 Reprodukce na torusu z rotace a na sloučeném svařenci; hledat ve způsobu zápisu (p-křivky, tolerance, `SameParameter`), ne obcházet; protokol s čísly ploch a hran; round-trip test v korpusu.
 
 ### K5 – Oblouky ve výkresu (A3)
@@ -218,13 +269,16 @@ Analytické oblouky nebo adaptivní dělení; zneplatnění mezipaměti při zm�
 ### K6 – Závity (B02, R11)
 Vlastní průměr a stoupání, katalog do M100, třída povinná, shodná validace režimů, oprava „Tažení po šroubovici“ (poloměr 29 bez účinku, rozpor doporučení), kóta hloubky závitu jedním klikem.
 
-### K7 – Svary (B03, B04)
+### K7 – Svary a technické značky v exportu (B03, B04, Q-B05)
+Značky (zahloubení, svar, průměr, drsnost) stejné v GUI, PDF, DXF a DWG; znak, který písmo PDF nemá, se nesmí tiše vypustit – vykreslit jako křivky nebo `⚠`. Test: každá značka z nabídky na list → export → hledat ve všech čtyřech výstupech.
 Koutový svar po oblouku a na sedle; hláška s důvodem; značka ISO 2553 na výkresu sestavy; symboly v PDF.
 
-### K8 – Sestava a svařenec (B05, B09, B10a, B10b, kolize při slučování)
+### K8 – Sestava a svařenec (B05 + Q-B02, B09, B10a, B10b, Q-B07, Q-U06, Q-U07, kolize při slučování)
+**První v pořadí celé vlny: ztráta kontextu sestavy (Q-B02)** – obě cesty (přejmenování + Tab; nový výkres + zavřít) jako e2e; přijetí: návrat zachová 13 komponent a úpravu dílu, i po uložení a otevření. Dále názvy a čísla dílů ve STEP a zpět (Q-B07), zrcadlení komponenty s náhledem a volbou geometrického zrcadlení (Q-U07).
 Kontext úpravy; odvozený díl ze sestavy; názvy v kusovníku; panel komponenty; `⚠` při slučování s průnikem.
 
-### K9 – Formuláře (A4, A6, A7, A8, A10, B06, B10c–f)
+### K9 – Formuláře (A4, A6, A7, A8, A10, B06, B10c–f, Q-U01–Q-U05, Q-U10, Q-U12a)
+Předvýběr určuje počátek (Q-U02), přichytávání a rozteč u tvarů plechu (Q-U04), kóty primitiv ve skice (Q-U01), hláška kola s mezí (Q-U03), hmotnost v gramech (Q-U10), seznam tisíce hran do 1 s (Q-U12a).
 Podle zásad U3–U8. Společné komponenty opravit jednou (`ref-field.tsx`, formulářový rám).
 
 ### K10 – Import husté sítě (A5)
@@ -235,6 +289,9 @@ Viz kapitola 6. Výstup: tabulka nálezů a opravy.
 
 ### K12 – Výkres jako strojařský (C1–C3, C5, C7)
 Částečný řez jedním klikem, skryté hrany, rozvržení s předností kótovaných pohledů, poznámky jen nad hlavičkou i u člověka jako výchozí umístění.
+
+### K15 – Normálie do díry (Q-U08)
+Rozpoznat stupňovitou díru (průvrt + zahloubení / zápustné), navrhnout šroub podle průvrtu, zkontrolovat hlavu proti zahloubení a délku proti závitu, ukázat návrh před potvrzením, rychlá nabídka se všemi velikostmi knihovny. Přijetí: Ø4,5 + zahloubení Ø8×4,4 → nabídka M4 s dosednutím hlavy.
 
 ### K13 – Živý sdílený odkaz (společná práce v reálném čase)
 Celé zadání, výklad L1–L12, technické řešení, etapy L0–L5 a zkoušky jsou v kapitole 11.
@@ -249,7 +306,9 @@ Viz kapitola 12. Malý balík; je předpokladem K13 (L12) a souvisí s K1.
 | Krok | Co | Proč teď |
 | --- | --- | --- |
 | 0 | Dokončit rozdělané: vlna 22 kolo 7b (stopy g, v, d), 3 selhání e2e (`cad-w22-d` 2×, `cad-w22-v` 1×), vlna 23 kolo 5 (obcházení), celá zkouška, `CAD-M1-OPRAVY.md`. | Jinak se nové změny míchají s nedokončenými. Viz `PREDANI-CAD.md`. |
-| 1 | K4 (STEP) a K3/A1 (špatná čísla kót). | P1: neplatný výstup a špatné číslo na výkresu. |
+| 1a | **K8 – ztráta kontextu sestavy (Q-B02).** | Ničí rozpracovanou práci; potvrzeno opakovaně ve dvou reportech. |
+| 1b | K4 (přesná platnost nativní geometrie a STEP) a K3 (A1 špatné číslo kóty, Q-B04 tabulka děr), K7 značky v PDF (Q-B05). | P1: neplatný výstup a špatný údaj na výkresu. |
+| 1c | K15 šroub do díry (Q-U08). | P1: vloží nepasující díl bez ptaní. |
 | 2 | K1 (R8–R11). | Hlavní požadavek majitele. Potřebuje K3 (výběr entit, asociace). |
 | 3 | K2 (protokol 1 : 1). | Staví na K1 a na `reference/*`. |
 | 4 | K6, K7, K8. | Bez nich nejde svařenec z testu dokončit. |
@@ -259,12 +318,13 @@ Viz kapitola 12. Malý balík; je předpokladem K13 (L12) a souvisí s K1.
 | 8 | **K14 přepočet výkresu** (kapitola 12) – lze zařadit už ke kroku 2, je to malý balík a živá spolupráce na něm stojí. | Základ chování výkresu. |
 | 9 | **K13 živý odkaz** (kapitola 11), po etapách L0–L5. | Nová funkce; velká. Začít rozborem L0 souběžně s kroky 1–3, stavět až na opraveném jádru. |
 
-Rozsah: 14 balíků, z toho K1, K2 a K13 velké (každý několik kol oprav a oponentur), ostatní střední až malé.
+Rozsah: 15 balíků, z toho K1, K2 a K13 velké (každý několik kol oprav a oponentur), ostatní střední až malé.
 
 ---
 
 ## 9. Co je potřeba od majitele
 
+- **Balík k reportu QA-1** (zip): přišlo jen PDF. Potřebné jsou hlavně `reprodukce/QA_B01_…mncad`, `reprodukce/QA_B03_…mncad`, nativní sestava 13 komponent, STEP sestavy, výkres skříně (PDF, DXF), `MATICE_POKRYTI.csv` a `PRUBEZNY_PROTOKOL.md`. Bez nich jdou Q-B01, Q-B03 a Q-B04 postavit znovu podle popisu, ale Q-B02 a Q-B06 se s původními soubory ověří rychleji.
 - **Reprodukční soubory nahrát znovu** na začátku dalšího kola (kontejner se mezitím smaže): zip testu svařence (`.mncad` sestavy a sloučeného dílu, STEP, výkres, kontrolní CSV, fotografie) a `.mncad` obou čelistí (v prvním reportu byly jen odkazy; soubor s neplatným STEP je potřeba pro K4).
 - Podklady zákazníků (fotografie předlohy, modely) zůstanou jen v `website/.local/` a ve scratchpadu. Do repozitáře, testů ani commitů nepůjdou; testy si vytvoří náhradní neutrální geometrii se stejnou vlastností (torus z rotace, oblouk R250 oříznutý, sedlo na válci).
 - Rozhodnutí, která mají výchozí hodnotu v kapitole 2 (lze změnit jednou větou): norma obecných tolerancí v hlavičce; zda má být nestandardní tolerance na lícovaném průměru chyba, nebo jen upozornění; jak přísně u poloh děr.
@@ -282,7 +342,8 @@ Každý nový report se zapíše sem a jeho nálezy se zařadí do kapitoly 4 (n
 | 28. 11. | Zadání majitele: úplné kótování, tolerance, uložení, závity, kontrolní výkres | zapracováno: R8–R14, K1, K2 |
 | 28. 11. | Zadání majitele: živý sdílený odkaz, řízení pohledu, odloučení; přepočet výkresu po změně modelu | zapracováno: kapitoly 11 a 12, balíky K13 a K14 |
 | 28. 11. | Rozhodnutí majitele k živému odkazu: Supabase Realtime, QR u obou odkazů, až 10 účastníků, více odkazů | zapracováno: 11.7 |
-| – | Hlavní report (majitel ohlásil) | čeká se |
+| 29. 11. | QA-1: report „GUI · geometrie · sestavy · výkresy · exporty“ (PDF, 15 stran, 19 nálezů) – jen PDF, bez balíku souborů | zapracováno: 4.5 (Q-B01–Q-B07, Q-U01–Q-U12, Q-P1), průniky 4.4, balíky K1, K3, K4, K7, K8, K9, K15, pořadí |
+| – | Další report (majitel ohlásil „možná ještě jeden“) | čeká se |
 
 ---
 
