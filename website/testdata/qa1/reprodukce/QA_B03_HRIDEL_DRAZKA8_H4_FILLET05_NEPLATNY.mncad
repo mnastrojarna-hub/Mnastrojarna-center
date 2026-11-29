@@ -1,0 +1,149 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA-02 HRIDEL GUI",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "1hd6rt9",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "i5e0r4g",
+     "type": "polyline",
+     "points": [
+      [
+       -80,
+       0
+      ],
+      [
+       -80,
+       10
+      ],
+      [
+       -50,
+       10
+      ],
+      [
+       -50,
+       12
+      ],
+      [
+       50,
+       12
+      ],
+      [
+       50,
+       10
+      ],
+      [
+       80,
+       10
+      ],
+      [
+       80,
+       0
+      ]
+     ],
+     "closed": true
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "vngwsht",
+   "name": "Rotace 1",
+   "type": "revolve",
+   "sketchId": "1hd6rt9",
+   "angle": 360,
+   "axis": "x",
+   "mode": "new",
+   "axisDef": {
+    "kind": "sketchX"
+   }
+  },
+  {
+   "id": "uja99uz",
+   "name": "Závit 1",
+   "type": "thread",
+   "designation": "M20×2",
+   "position": [
+    60,
+    0,
+    0
+   ],
+   "axis": "X",
+   "length": 20,
+   "modeled": true,
+   "helix": true
+  },
+  {
+   "id": "26j8eix",
+   "name": "Skica 2",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 12
+   },
+   "entities": [
+    {
+     "id": "yvkd2nq",
+     "type": "slot",
+     "cx": 0,
+     "cy": 0,
+     "length": 30,
+     "width": 8,
+     "angle": 0
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "wc7ermf",
+   "name": "Vysunutí 1",
+   "type": "extrude",
+   "sketchId": "26j8eix",
+   "distance": 4,
+   "symmetric": false,
+   "reverse": true,
+   "mode": "cut",
+   "extent": {
+    "kind": "blind",
+    "d": 4
+   }
+  },
+  {
+   "id": "et9gi63",
+   "name": "Zaoblení 1",
+   "type": "fillet",
+   "radius": 0.5,
+   "edges": [
+    3
+   ],
+   "edgeSigs": {
+    "3": {
+     "t": "CIRCLE",
+     "c": [
+      -50,
+      -12,
+      1.4695761589768238e-15
+     ],
+     "s": 75.39822368615505,
+     "r": 12,
+     "n": 57
+    }
+   }
+  }
+ ],
+ "kind": "part",
+ "modelRev": "r·d967e9"
+}

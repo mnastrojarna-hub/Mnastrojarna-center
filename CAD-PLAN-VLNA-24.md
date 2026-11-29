@@ -4,9 +4,9 @@ Založeno 28. 11. 2026. Tento soubor je **pracovní zadání pro další kolo** 
 a postupuje po balících v kapitole 7. Předchozí rozdělaná práce (vlna 22 kolo 7b, vlna 23 kolo 5) je v `PREDANI-CAD.md`,
 kapitola „Průběžný stav“ – ta se dokončuje **před** balíky této vlny, pokud není řečeno jinak.
 
-Obsah: 1. zadání majitele · 2. závazný výklad (pravidla R8–R14) · 3. co už v kódu je · 4. nálezy z reportů ·
+Obsah: 1. zadání majitele · 2. závazný výklad (pravidla R8–R21) · 3. co už v kódu je · 4. nálezy z reportů ·
 5. vlastní pozorování výstupního výkresu · 6. zásady ovládání (UX) · 7. balíky práce · 8. pořadí · 9. co je potřeba od majitele ·
-10. příjem dalších reportů (zatím tři: GUI-A, GUI-B, QA-1) · **11. nová funkce: živý sdílený odkaz (společná práce v reálném čase)** · 12. přepočet výkresu po změně modelu.
+10. příjem dalších reportů (zatím čtyři: GUI-A, GUI-B, QA-1, čelisti R2) · **11. nová funkce: živý sdílený odkaz (společná práce v reálném čase)** · 12. přepočet výkresu po změně modelu.
 
 ---
 
@@ -31,7 +31,7 @@ Obsah: 1. zadání majitele · 2. závazný výklad (pravidla R8–R14) · 3. co
 
 ---
 
-## 2. Závazný výklad – pravidla R8–R14 (navazují na R1–R7 vlny 23, `S/w23/req.md`)
+## 2. Závazný výklad – pravidla R8–R21 (navazují na R1–R7 vlny 23, `S/w23/req.md`)
 
 Platí pro **každou cestu agenta** (textové příkazy v konzoli, CLI `mncad`, HTTP, řádek JSON dokumentu, `window.mncad.*`).
 Člověk v GUI dostane stejné kontroly jako nabídku a panel, ale nástroj mu nic nezakazuje (stejně jako u R6).
@@ -46,6 +46,25 @@ Porušení = `✗` a odmítnutý export; nikdy `✓`. V přísném režimu STOP.
 | **R12** | **Překreslení = kontrolní výkres a protokol 1 : 1.** | Když agent pracuje podle předlohy (fotka, sken, PDF/DWG, cizí model), musí: 1) zapsat **soupis předlohy** – každou kótu, toleranci, značku drsnosti, text, odkaz, tepelnou a povrchovou úpravu, položku razítka a řádek kusovníku; 2) na kontrolním výkresu zakótovat **tytéž kóty na týchž místech** jako předloha, hodnotou z geometrie; 3) spustit porovnání položku po položce: `SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE`; 4) přiložit protokol. Bez protokolu nebo s `NESHODA`/`CHYBÍ` není výstup `✓` a nese označení „pracovní – neověřeno“. `NEČITELNÉ` je povolený stav, ale musí být vypsaný. U sestav totéž pro každý díl a pro kusovník. |
 | **R13** | **Přepis není shoda.** | Položka je `SHODA` jen tehdy, když hodnota pochází z modelu (kóta na entitě, parametr prvku), ne z ručně přepsaného textu kóty. Ručně přepsaná hodnota = `✗` (už dnes: text kóty bez hodnoty). Tolerance je strukturovaný údaj kóty, ne volná přípona. |
 | **R14** | **Platí pro všechny agenty a je to v návodu.** | Pravidla R1–R14 jsou v návodu pro AI (`agent-guide.ts`, `schema-pro-ai.md`, tahák), v nápovědě CLI a vynucuje je nástroj. Návod sám nestačí. |
+
+Doplnění 29. 11. podle reportu „čelisti R2“ (povinná výstupní kontrola agenta; report poslal majitel jako podklad plánu):
+
+| # | Pravidlo | Co přesně znamená „splněno“ |
+| --- | --- | --- |
+| **R16** | **Střed každého rádiusu a oblouku je určen.** | Poloha středu ve dvou osách (kóty k základnám) a skutečná značka středu nebo čerchované osy. Samotné „R4“ polohu neurčuje. Platí i pro oříznuté oblouky, drážky z rotace a řezy. |
+| **R17** | **Čáry mají správný význam.** | Obrys, skrytá hrana, osa, řezová čára a šrafy jsou rozlišeny druhem i tloušťkou (ISO 128). Osa se nesmí zaměnit se skrytou hranou. Pohledy a řezy musí tvar jednoznačně vysvětlit. |
+| **R18** | **Závorky a řetězce.** | Funkční kóta nikdy v závorce; v závorce jen pomocná odvozená. Žádný uzavřený rozporný řetězec kót. Všechny vložené kóty jsou v projektu, PDF, DWG i ve sdílené kopii – kontrola počtu po exportu. |
+| **R19** | **Kontrola hotového výstupu, ne hlášky.** | Po exportu agent ověří výsledný soubor: šipky, čitelnost, překryvy, oříznutí listu, správné hodnoty při různých měřítkách pohledů. Zelená hláška „exportováno“ nestačí. Nástroj k tomu dá příkaz, který exportovaný PDF/DXF přečte zpět a porovná počty kót, šipek a značek s listem. |
+| **R20** | **Sdílený odkaz odpovídá poslednímu stavu.** | Před předáním odkazu porovnat revizi snímku s uloženým projektem; starý odkaz se sám neaktualizuje. |
+| **R21** | **Bez „hotovo pro výrobu“ při otevřených bodech.** | Chybějící údaje, neplatný STEP nebo neověřená shoda modelu a výkresu → výstup nese stav „pracovní“ a seznam konkrétních otevřených bodů. Agent nesmí nedostatek zakrýt textem: chybějící kótu nenahrazuje popis ani seznam souřadnic. |
+
+Poučení z téhož reportu (proč pravidla nestačí jen napsat): první verze výkresu byla nedokótovaná; druhá to zakryla 16–17 řádky
+popisů a tvrdila úplnost; navíc tvrdila souměrnost, kterou uložená geometrie neměla. Třetí verze vznikla jako odpojený 2D výkres
+z DWG, protože nativní výkres neuměl osy rádiusů, přesné oblouky a kóty v detailu – tím se ztratila vazba na model. Nástroj musí
+tyto věci umět nativně (balíky K3, K5, K12, K16), jinak agent pravidla splní jen obcházením.
+
+Pozn.: report u čelistí nechal volné míry „bez svévolně přidané ISO 2768“. To je proti R9 – platí zadání majitele: norma obecných
+tolerancí v hlavičce je povinná, výchozí z Nastavení firmy.
 
 Výchozí rozhodnutí (aby se nečekalo na dotaz; majitel může změnit):
 - Obecné tolerance: výchozí zápis v hlavičce „ISO 2768-mK“. Norma ISO 2768-2 je sice nahrazena ISO 22081, ale v dílnách se dál používá; ISO 22081 bude volba.
@@ -144,6 +163,11 @@ Priorita: P1 = špatné číslo nebo neplatný výstup, P2 = funkce nejde použ�
 | Zrcadlení | B06 (díl), **Q-U07** (komponenta sestavy) | Různé funkce, stejný problém: výsledek není vidět před potvrzením. |
 | Hmotnost na výkresu | A10, **Q-U10** (3 g = „0 kg“) | Jedna oprava zobrazení hmotnosti. |
 | STEP ztrácí identitu | **Q-B07**, B10a | Názvy dílů do STEP i zpět. |
+| Kontrola kót navrhuje nesmysly | Q-U09, **E2** (rozměry pomocného kvádru, zaniklé úseky, Ø místo R) | Třetí potvrzení: kontrola musí vycházet z výsledného tělesa, ne z historie prvků. |
+| Hrubé oblouky | A3 (PDF), **E5** (DWG) | Jedna příčina v projekci; opravit pro všechny výstupy. |
+| Chybná hodnota kóty | A1 (obálka oblouku), **E1** (detail 2 : 1 dá dvojnásobek) | Dvě různé chyby se stejným dopadem: špatné číslo na výkresu. Obě P1. |
+| Agent zakrývá nedokótovaný výkres textem | zadání majitele (vlna 23), **report čelisti R2** (16–17 řádků popisů) | Proto R4 + R8 + R21 musí vynucovat nástroj. |
+| Hlášky radí textové příkazy | B10d, **Q-X7** | U7. |
 
 ### 4.5 Report QA-1 (28.–29. 11., 15 stran) – zkušební sestava 13 komponent postavená celá v GUI
 
@@ -181,6 +205,56 @@ zařazené, sdílený odkaz otevřen i další den.
 
 Pořadí oprav doporučené v reportu: 1) Q-B02, 2) Q-B01/B03/B06, 3) Q-B04/B05, 4) Q-U08, 5) Q-B07, 6) přichytávání, výběr, pokrytí kót.
 Podmínky přijetí z reportu jsou převzaté do balíků níže.
+
+
+### 4.6 Report „čelisti – revize výkresů R2“ (29. 11., 7 stran)
+
+Navazuje na GUI-A. Opakuje nálezy A1–A10 (beze změny) a přidává nové. Výkresy R2 vznikly jako samostatné 2D dokumenty z DWG
+v 2D editoru, protože nativní výkres na to nestačil.
+
+| ID | P | Nález | Reprodukce | Očekávání | Kde hledat / balík |
+| --- | --- | --- | --- | --- | --- |
+| **E1** | P1 | **Kóta ve zvětšeném detailu ignoruje měřítko detailu**: 65,26 místo 32,63 (detail 2 : 1). Kóta má vazbu „sheet“, ne na detail. V původním řezu je hodnota správně. | Detail řezu A–A 2 : 1, kóta mezi dvěma vrcholy. | Kóta v detailu se chytá na modelovou geometrii, převádí transformaci detailu. Test: 1 : 1, 2 : 1, 5 : 1 a export PDF vždy 32,63. | `drawing-workspace.tsx`, `cad/drawing.ts` (detaily), K3 |
+| **E2** | P1 | **Kontrola kót vychází z historie prvků a nepřesné projekce**, ne z výsledného tělesa: navrhne 46,51 místo 46,957; rozměry 60 a 30 pomocného ořezového kvádru; Ø482, Ø500 místo R kót; délky 6,36 a 6,59 válcových úseků, které už neexistují (oříznuté). „Přidat všechny“ tedy výkres nespraví. | Větší čelist, Kontrola kót („velikosti 2/12, chybí 10“). | Kontrolovat výsledný B-rep; rozlišit pomocné a výsledné prvky; uznat ekvivalent R/Ø a souřadnicové určení; neověřená místa hlásit zvlášť. | `dim-check.ts` (`expectedDims` jde po `doc.features`), K1 |
+| **E3** | P1 | **Chybí osy a značky středu** u drážky z rotace (torus) a koncových rádiusů. „Osy děr a válců“ je nevytvoří; ruční nástroj pro osu v nativním výkresu není. | Výkres dílu s R4 drážkou, zapnout Osy děr a válců. | Automatické osy i pro torus a oblouky; ruční „značka středu / osa“ s vazbou na geometrii, i pro oříznuté oblouky a řezy (R16). | `cad/drawing.ts`, `drawing-marks.ts`, K12 |
+| **E4** | P1 | **DWG → 2D editor ztrácí šipky**: plný trojúhelník (SOLID) se převede na výplň se smyčkou [hrot, levý, hrot, pravý] – nulová plocha, šipka v PDF chybí (27 a 29 šipek). | Nativní výkres → export DWG 2018 → otevřít v 2D editoru → export PDF. | Rozpoznat opakovaný vrchol a sestavit trojúhelník. Test: počet šipek před a po převodu. | import DWG do 2D (`cad/draft/*` io), K16 |
+| **E5** | P2 | DWG projekce kružnic je hrubá lomená čára (rovný úsek u vrcholu R250); importovaný R4 není oblouk, nejde mu označit střed. | Export výkresu do DWG. | Entity ARC/CIRCLE, nebo řízená aproximace podle měřítka. Stejná příčina jako A3. | `drawing-export.ts`, K5 |
+| **E6** | P2 | 2D kóta se skládanou tolerancí (+0,10 / 0) se překrývá s jmenovitou hodnotou (DIMTXT 2,5, DIMTFAC 1). | 2D editor: kóta 42 s tolerancí. | Správně vymezit šířku hodnoty a tolerancí v editoru i PDF. | `cad/draft` kóty, K16 |
+| **E7** | P3 | 2D editor: výběr oknem přes klávesnicovou volbu skončí dřív, než jde zadat druhý roh. Tažení myší funguje. | SELECT → volba okno. | Celá sekvence první roh – druhý roh. | `cad/draft` příkaz SELECT, K16 |
+| **E8** | P3 | Exportní protokol hlásí „uloženo“ dřív, než uživatel potvrdí název souboru; i po Storno. | Export → dialog názvu → Storno. | Rozlišit „vygenerováno“ a „uloženo“. | `lib/save-file.ts`, K9 |
+| **E9** | P3 | Vlastnosti: změna textu se potvrdí Tab nebo opuštěním pole; okamžitý Escape ji může zahodit. | – | Jednotné chování polí (U4). | K9 |
+| **E10** | P3 | Textový nástroj při vložení více řádků odstraní konce řádků → jeden dlouhý řetězec přes list. | Vložit víceřádkový text ze schránky. | Víceřádkový text se zalomením a varováním při přetečení. (U agenta je dlouhý text stejně zakázán – R4.) | text ve výkresu, K9 |
+
+### 4.7 Data k QA-1 (zip, 29. 11.) – co je v nich navíc proti PDF
+
+Balík přišel: 8 nativních modelů, 3 reprodukční soubory, exporty, registr, matice 55 zkoušek, průběžný protokol a znovu celý balík
+svařence. Modely QA-1, registr a matice jsou uložené v repozitáři: **`website/testdata/qa1/`** (vlastní zkušební data majitele,
+164 kB). Svařenec a čelisti (odvozené z podkladů zákazníků) v repozitáři nejsou.
+
+Drobnosti z průběžného protokolu, které v reportu nejsou:
+
+| ID | P | Nález | Balík |
+| --- | --- | --- | --- |
+| Q-X1 | P3 | Skořepina na úkosu hlásí obecnou hlášku o „tečnosti profilu / protínání dráhy“, která k případu nepatří. | K4 |
+| Q-X2 | P3 | Průvodce ozubeným kolem: dialog jednou zanikl při posunu mimo viditelnou část panelu a klávesy pak šly do pozadí (neizolováno). | K9 |
+| Q-X3 | P3 | „Kontrola geometrie“ vloží prvek do historie, ale přesná kontrola se spouští jinde – klikem na odznak platnosti dole. Dvě místa pro jednu věc. | K4 |
+| Q-X4 | P2 | Rozvin plechu po tvarování ukáže jen plochý základ; tvary jsou jen značky ve vrstvě FORM. Omezení, ale uživatel ho musí vidět napsané. | K9 |
+| Q-X5 | P3 | Detail se automaticky jmenuje „A“ stejně jako řez A–A; přejmenování detailu v panelu chybí. | K3 |
+| Q-X6 | P2 | „Přidat všechny navržené kóty“ odmítlo 3 rozměry (60, 5, 8) – musely se naklikat ručně. | K1 |
+| Q-X7 | P3 | Kusovník upozorní na chybějící čísla výkresů a materiály, ale radí textové příkazy (stejné jako B10d). | K9 |
+| Q-X8 | P3 | Rozložený pohled sestavy: po rozložení je potřeba ručně přizpůsobit pohled. | K8 |
+| Q-X9 | P3 | Výpočet ozubeného kola 10,5 s. | výkon, později |
+
+**Matice pokrytí – co test vůbec nezkoušel** (55 zkoušek; tyto oblasti nejsou „prošlo“, do auditu K11 patří celé):
+úplné vazby skic; ostatních 13 druhů ozubení a soukolí; pokročilé a mechanické vazby sestav; dynamika, síly, kvazistatika,
+životnost; jiné typy řezů než plný; plošné modelování, tažení, šablonování, ořez a sešívání; proměnné, stavy, rovnice,
+konfigurace; volný 2D CAD; WebGL gizmo, perspektiva, zebra a mapy křivosti (blokováno prostředím bez WebGL); nezávislé otevření
+DWG v jiném CADu; textový průchod.
+
+Co matice potvrzuje jako funkční v testované variantě: 29 z 55 zkoušek bez výhrad nebo s drobným omezením – skici, rotace,
+pole, kroucené vysunutí, zaoblení a sražení, díry a závit M20×2, plech (ohyby, čtyři tvary, rozvin), rám z profilů s pokosy a svary,
+sestava a souosost, normálie, statické kolize, výkresy (pohledy, řez, detail, uložení Ø30 H7 s tabulkou, drsnost, základna,
+geometrická tolerance), DXF, nativní uložení, sdílení.
 
 ---
 
@@ -234,6 +308,7 @@ Každý balík: nejdřív reprodukce na aktuálním `main`, pak oprava u příč
 Pravidla práce platí stejná jako dosud: žádné falešné zelené, podklady zákazníků se necommitují, neutrální názvy.
 
 ### K1 – Pravidla R8–R11 v nástroji (jádro vlny)
+0. Kontrola vychází z **výsledného tělesa** (plochy, hrany, osy B-repu), ne z historie prvků: pomocná tělesa, ořezové kvádry a zaniklé úseky se nekótují; R a Ø téže plochy jsou jedna kóta; souřadnicové určení obrysu se uznává (E2). „Přidat všechny navržené“ musí opravdu přidat všechny, nebo říct proč ne (Q-X6).
 1. `dim-check.ts`: párování kót **podle entity** (asociace kóty na hranu, plochu, prvek), ne podle čísla v textu. `expectedDims` doplnit o sražení, zaoblení, zápichy, drážky, polohy děr k základnám, hloubky.
 2. Nový audit „úplnost a tolerance“ vedle `auditDoc` (`drawing-notes-rules.ts`): kódy `drawing.dims-incomplete` (agent: `✗`), `drawing.title-tolerances-missing` (`✗`), `drawing.dim-untoleranced-functional` (`⚠`/`✗` podle prvku), `drawing.fit-nonstandard` (`⚠`), `drawing.thread-class-missing` (`✗`), `drawing.detail-without-dims` (`⚠`).
 3. Hlavička: povinná pole obecných tolerancí (délky a úhly, geometrie), obecná drsnost, hrany; výchozí z Nastavení firmy. Agent bez nich neexportuje.
@@ -243,6 +318,7 @@ Pravidla práce platí stejná jako dosud: žádné falešné zelené, podklady 
 6. Příkazy pro agenta: `výkres dokótovat` (doplní chybějící), `výkres kontrola úplnosti`, `výkres tolerance <kóta> H7`, vše i v GUI (panel „Co chybí“).
 7. Sestavový list a svařenec (B08).
 8. Návod pro AI, tahák, nápověda CLI, `schema-pro-ai.md`, překlady.
+9. Výstupní brána R19–R21: příkaz, který exportovaný PDF/DXF/DWG přečte zpět a porovná počty kót, šipek, značek a textů s listem; porovnání revize sdíleného snímku s projektem; stav „pracovní“ se seznamem otevřených bodů.
 Akceptace: korpus 10 dílů – agent bez dokótování nedostane export; po `výkres dokótovat` je n/n a oponent nenajde nekótovaný prvek; přepsaný text kóty neprojde.
 
 ### K2 – Kontrolní výkres a protokol 1 : 1 (R12, R13)
@@ -255,7 +331,8 @@ Akceptace: korpus 10 dílů – agent bez dokótování nedostane export; po `v�
 7. Vynucení u agenta: dokument s předlohou (příkaz `předloha …`, podklad ve skice, import cizího výkresu) bez protokolu neexportuje jako hotový.
 Akceptace: na svařenci z testu GUI-B dá nástroj sám tutéž tabulku (67 položek, stejné stavy) jako ruční CSV.
 
-### K3 – Kóty: správná čísla a umístění (A1, A9, B07, C4, C6, C11, Q-B04, Q-U12b–d)
+### K3 – Kóty: správná čísla a umístění (A1, A9, B07, C4, C6, C11, Q-B04, Q-U12b–d, E1, Q-X5)
+**Kóta v detailu musí dát skutečnou hodnotu při každém měřítku detailu (E1).** Detail má vlastní písmeno, ne stejné jako řez (Q-X5).
 Tabulka děr: 4 jedinečné polohy = 4 kusy (Q-B04). Po vložení kóty žádné čekání na Enter, které blokuje další výběr.
 Přesné extrémy křivek; rádiusová kóta na viditelném úseku; výběr entit (U2); chytrá kóta (U9); řazení kótových řad; krátké kóty; přichycení značek drsnosti.
 
@@ -287,8 +364,12 @@ Referenční síť bez převodu na B-rep, průběh, cíl 400 tisíc trojúhelní
 ### K11 – Audit ovládání celé aplikace (U1–U12)
 Viz kapitola 6. Výstup: tabulka nálezů a opravy.
 
-### K12 – Výkres jako strojařský (C1–C3, C5, C7)
+### K12 – Výkres jako strojařský (C1–C3, C5, C7, E3, R16–R18)
+Osy a značky středu pro všechny rotační plochy a oblouky včetně toru a oříznutých oblouků, automaticky i ručním nástrojem s vazbou na geometrii (E3, R16). Druhy a tloušťky čar podle významu (R17). Závorky jen u pomocných kót, hlídání uzavřených řetězců (R18).
 Částečný řez jedním klikem, skryté hrany, rozvržení s předností kótovaných pohledů, poznámky jen nad hlavičkou i u člověka jako výchozí umístění.
+
+### K16 – 2D editor a cesta DWG tam a zpět (E4, E6, E7; E5 v K5)
+Šipky po importu DWG (test: stejný počet šipek před a po), skládané tolerance bez překryvu, výběr oknem z klávesnice. Cíl: nativní výkres → DWG → 2D editor → PDF beze ztráty jediné kóty, šipky a značky. Dlouhodobě ale nemá být důvod do 2D editoru utíkat (K3, K5, K12).
 
 ### K15 – Normálie do díry (Q-U08)
 Rozpoznat stupňovitou díru (průvrt + zahloubení / zápustné), navrhnout šroub podle průvrtu, zkontrolovat hlavu proti zahloubení a délku proti závitu, ukázat návrh před potvrzením, rychlá nabídka se všemi velikostmi knihovny. Přijetí: Ø4,5 + zahloubení Ø8×4,4 → nabídka M4 s dosednutím hlavy.
@@ -307,7 +388,7 @@ Viz kapitola 12. Malý balík; je předpokladem K13 (L12) a souvisí s K1.
 | --- | --- | --- |
 | 0 | Dokončit rozdělané: vlna 22 kolo 7b (stopy g, v, d), 3 selhání e2e (`cad-w22-d` 2×, `cad-w22-v` 1×), vlna 23 kolo 5 (obcházení), celá zkouška, `CAD-M1-OPRAVY.md`. | Jinak se nové změny míchají s nedokončenými. Viz `PREDANI-CAD.md`. |
 | 1a | **K8 – ztráta kontextu sestavy (Q-B02).** | Ničí rozpracovanou práci; potvrzeno opakovaně ve dvou reportech. |
-| 1b | K4 (přesná platnost nativní geometrie a STEP) a K3 (A1 špatné číslo kóty, Q-B04 tabulka děr), K7 značky v PDF (Q-B05). | P1: neplatný výstup a špatný údaj na výkresu. |
+| 1b | K4 (přesná platnost nativní geometrie a STEP) a K3 (A1 a **E1** špatné číslo kóty, Q-B04 tabulka děr), K7 značky v PDF (Q-B05). | P1: neplatný výstup a špatný údaj na výkresu. |
 | 1c | K15 šroub do díry (Q-U08). | P1: vloží nepasující díl bez ptaní. |
 | 2 | K1 (R8–R11). | Hlavní požadavek majitele. Potřebuje K3 (výběr entit, asociace). |
 | 3 | K2 (protokol 1 : 1). | Staví na K1 a na `reference/*`. |
@@ -318,13 +399,14 @@ Viz kapitola 12. Malý balík; je předpokladem K13 (L12) a souvisí s K1.
 | 8 | **K14 přepočet výkresu** (kapitola 12) – lze zařadit už ke kroku 2, je to malý balík a živá spolupráce na něm stojí. | Základ chování výkresu. |
 | 9 | **K13 živý odkaz** (kapitola 11), po etapách L0–L5. | Nová funkce; velká. Začít rozborem L0 souběžně s kroky 1–3, stavět až na opraveném jádru. |
 
-Rozsah: 15 balíků, z toho K1, K2 a K13 velké (každý několik kol oprav a oponentur), ostatní střední až malé.
+Rozsah: 16 balíků, z toho K1, K2 a K13 velké (každý několik kol oprav a oponentur), ostatní střední až malé.
 
 ---
 
 ## 9. Co je potřeba od majitele
 
-- **Balík k reportu QA-1** (zip): přišlo jen PDF. Potřebné jsou hlavně `reprodukce/QA_B01_…mncad`, `reprodukce/QA_B03_…mncad`, nativní sestava 13 komponent, STEP sestavy, výkres skříně (PDF, DXF), `MATICE_POKRYTI.csv` a `PRUBEZNY_PROTOKOL.md`. Bez nich jdou Q-B01, Q-B03 a Q-B04 postavit znovu podle popisu, ale Q-B02 a Q-B06 se s původními soubory ověří rychleji.
+- ~~Balík k reportu QA-1~~ **přišel 29. 11.**; modely a reprodukce jsou v `website/testdata/qa1/`. Zbylé exporty (STEP sestavy 7 MB, PDF, DXF) se vytvoří znovu z modelů. Stále chybí **`.mncad` obou čelistí** (R0 i výkresy R2) – v reportech jsou jen odkazy s platností do 8. a 9. 12.; pro A1, A2, E1–E3 jsou potřeba.
+- (původní poznámka) Balík k reportu QA-1 (zip): přišlo jen PDF. Potřebné jsou hlavně `reprodukce/QA_B01_…mncad`, `reprodukce/QA_B03_…mncad`, nativní sestava 13 komponent, STEP sestavy, výkres skříně (PDF, DXF), `MATICE_POKRYTI.csv` a `PRUBEZNY_PROTOKOL.md`. Bez nich jdou Q-B01, Q-B03 a Q-B04 postavit znovu podle popisu, ale Q-B02 a Q-B06 se s původními soubory ověří rychleji.
 - **Reprodukční soubory nahrát znovu** na začátku dalšího kola (kontejner se mezitím smaže): zip testu svařence (`.mncad` sestavy a sloučeného dílu, STEP, výkres, kontrolní CSV, fotografie) a `.mncad` obou čelistí (v prvním reportu byly jen odkazy; soubor s neplatným STEP je potřeba pro K4).
 - Podklady zákazníků (fotografie předlohy, modely) zůstanou jen v `website/.local/` a ve scratchpadu. Do repozitáře, testů ani commitů nepůjdou; testy si vytvoří náhradní neutrální geometrii se stejnou vlastností (torus z rotace, oblouk R250 oříznutý, sedlo na válci).
 - Rozhodnutí, která mají výchozí hodnotu v kapitole 2 (lze změnit jednou větou): norma obecných tolerancí v hlavičce; zda má být nestandardní tolerance na lícovaném průměru chyba, nebo jen upozornění; jak přísně u poloh děr.
@@ -343,7 +425,9 @@ Každý nový report se zapíše sem a jeho nálezy se zařadí do kapitoly 4 (n
 | 28. 11. | Zadání majitele: živý sdílený odkaz, řízení pohledu, odloučení; přepočet výkresu po změně modelu | zapracováno: kapitoly 11 a 12, balíky K13 a K14 |
 | 28. 11. | Rozhodnutí majitele k živému odkazu: Supabase Realtime, QR u obou odkazů, až 10 účastníků, více odkazů | zapracováno: 11.7 |
 | 29. 11. | QA-1: report „GUI · geometrie · sestavy · výkresy · exporty“ (PDF, 15 stran, 19 nálezů) – jen PDF, bez balíku souborů | zapracováno: 4.5 (Q-B01–Q-B07, Q-U01–Q-U12, Q-P1), průniky 4.4, balíky K1, K3, K4, K7, K8, K9, K15, pořadí |
-| – | Další report (majitel ohlásil „možná ještě jeden“) | čeká se |
+| 29. 11. | Čelisti – revize výkresů R2 (PDF, 7 stran) | zapracováno: 4.6 (E1–E10), pravidla R16–R21, K16 |
+| 29. 11. | Zip s daty QA-1 (modely, reprodukce, registr, matice 55 zkoušek, protokol) + znovu svařenec | zapracováno: 4.7 (Q-X1–Q-X9, neotestované oblasti), data v `website/testdata/qa1/` |
+| – | Další report (majitel ohlásil ještě jeden) | čeká se |
 
 ---
 

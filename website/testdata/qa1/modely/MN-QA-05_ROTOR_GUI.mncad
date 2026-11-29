@@ -1,0 +1,89 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA-05 ROTOR GUI",
+ "material": "hlinik",
+ "features": [
+  {
+   "id": "i5fo18t",
+   "name": "Válec 1",
+   "type": "cylinder",
+   "radius": 12,
+   "height": 20,
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "axis": "Z",
+   "mode": "new"
+  },
+  {
+   "id": "bjd54d5",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "sarfvmx",
+     "type": "ellipse",
+     "cx": 20,
+     "cy": 0,
+     "rx": 10,
+     "ry": 2,
+     "angle": 0
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "6adxpia",
+   "name": "Vysunutí 1",
+   "type": "extrude",
+   "sketchId": "bjd54d5",
+   "distance": 20,
+   "symmetric": false,
+   "reverse": false,
+   "mode": "add",
+   "twist": 40,
+   "endScale": 0.8
+  },
+  {
+   "id": "jujo21c",
+   "name": "Pole 1",
+   "type": "pattern",
+   "featureId": "6adxpia",
+   "kind": "circular",
+   "count": 6,
+   "angle": 360,
+   "axis": "Z",
+   "center": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "qpss8ol",
+   "name": "Díra 1",
+   "type": "hole",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "axis": "Z",
+   "flip": true,
+   "diameter": 20,
+   "depth": 0,
+   "cbDiameter": 0,
+   "cbDepth": 0
+  }
+ ],
+ "modelRev": "r·bbf72f"
+}
