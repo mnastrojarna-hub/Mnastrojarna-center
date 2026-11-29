@@ -1,0 +1,189 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA-01 SKRIN GUI",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "yh4ev6v",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "w27nnfu",
+     "type": "line",
+     "a": [
+      -52,
+      -40
+     ],
+     "b": [
+      52,
+      -40
+     ]
+    },
+    {
+     "id": "9aucb4j",
+     "type": "arc",
+     "a": [
+      52,
+      -40
+     ],
+     "b": [
+      57.656854,
+      -37.656854
+     ],
+     "c": [
+      60,
+      -32
+     ]
+    },
+    {
+     "id": "u8319y9",
+     "type": "line",
+     "a": [
+      60,
+      -32
+     ],
+     "b": [
+      60,
+      32
+     ]
+    },
+    {
+     "id": "woiic8g",
+     "type": "arc",
+     "a": [
+      60,
+      32
+     ],
+     "b": [
+      57.656854,
+      37.656854
+     ],
+     "c": [
+      52,
+      40
+     ]
+    },
+    {
+     "id": "x6rw5pu",
+     "type": "line",
+     "a": [
+      52,
+      40
+     ],
+     "b": [
+      -52,
+      40
+     ]
+    },
+    {
+     "id": "uizdopy",
+     "type": "arc",
+     "a": [
+      -52,
+      40
+     ],
+     "b": [
+      -57.656854,
+      37.656854
+     ],
+     "c": [
+      -60,
+      32
+     ]
+    },
+    {
+     "id": "jeye5c1",
+     "type": "line",
+     "a": [
+      -60,
+      32
+     ],
+     "b": [
+      -60,
+      -32
+     ]
+    },
+    {
+     "id": "f829gwi",
+     "type": "arc",
+     "a": [
+      -60,
+      -32
+     ],
+     "b": [
+      -57.656854,
+      -37.656854
+     ],
+     "c": [
+      -52,
+      -40
+     ]
+    }
+   ],
+   "constraints": [],
+   "dims": [
+    {
+     "id": "3ch5kyz",
+     "type": "length",
+     "refs": [
+      {
+       "e": "x6rw5pu",
+       "k": "self"
+      }
+     ],
+     "value": 104,
+     "driving": true,
+     "offset": [
+      -6.6923076923076925,
+      10.769230769230766
+     ]
+    }
+   ]
+  },
+  {
+   "id": "o5m701j",
+   "name": "Vysunutí 1",
+   "type": "extrude",
+   "sketchId": "yh4ev6v",
+   "distance": 60,
+   "symmetric": false,
+   "reverse": false,
+   "mode": "new",
+   "extent": {
+    "kind": "blind",
+    "d": 60
+   },
+   "draftAngle": 2,
+   "draftCorners": "sharp"
+  },
+  {
+   "id": "8e1hqv0",
+   "name": "Skořepina 1",
+   "type": "shell",
+   "thickness": 5,
+   "faces": [
+    9
+   ],
+   "faceSigs": {
+    "9": {
+     "t": "PLANE",
+     "c": [
+      -1.2171137478276311e-14,
+      1.0199312909976075e-14,
+      60
+     ],
+     "s": 8749.532417946899,
+     "n": 10
+    }
+   }
+  }
+ ],
+ "modelRev": "r·0ec8cb"
+}

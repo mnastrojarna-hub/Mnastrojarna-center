@@ -1,0 +1,739 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "MN-QA-01 SKRIN GUI",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "yh4ev6v",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "w27nnfu",
+     "type": "line",
+     "a": [
+      -52,
+      -40
+     ],
+     "b": [
+      52,
+      -40
+     ]
+    },
+    {
+     "id": "9aucb4j",
+     "type": "arc",
+     "a": [
+      52,
+      -40
+     ],
+     "b": [
+      57.656854,
+      -37.656854
+     ],
+     "c": [
+      60,
+      -32
+     ]
+    },
+    {
+     "id": "u8319y9",
+     "type": "line",
+     "a": [
+      60,
+      -32
+     ],
+     "b": [
+      60,
+      32
+     ]
+    },
+    {
+     "id": "woiic8g",
+     "type": "arc",
+     "a": [
+      60,
+      32
+     ],
+     "b": [
+      57.656854,
+      37.656854
+     ],
+     "c": [
+      52,
+      40
+     ]
+    },
+    {
+     "id": "x6rw5pu",
+     "type": "line",
+     "a": [
+      52,
+      40
+     ],
+     "b": [
+      -52,
+      40
+     ]
+    },
+    {
+     "id": "uizdopy",
+     "type": "arc",
+     "a": [
+      -52,
+      40
+     ],
+     "b": [
+      -57.656854,
+      37.656854
+     ],
+     "c": [
+      -60,
+      32
+     ]
+    },
+    {
+     "id": "jeye5c1",
+     "type": "line",
+     "a": [
+      -60,
+      32
+     ],
+     "b": [
+      -60,
+      -32
+     ]
+    },
+    {
+     "id": "f829gwi",
+     "type": "arc",
+     "a": [
+      -60,
+      -32
+     ],
+     "b": [
+      -57.656854,
+      -37.656854
+     ],
+     "c": [
+      -52,
+      -40
+     ]
+    }
+   ],
+   "constraints": [],
+   "dims": [
+    {
+     "id": "3ch5kyz",
+     "type": "length",
+     "refs": [
+      {
+       "e": "x6rw5pu",
+       "k": "self"
+      }
+     ],
+     "value": 104,
+     "driving": true,
+     "offset": [
+      -6.6923076923076925,
+      10.769230769230766
+     ]
+    }
+   ]
+  },
+  {
+   "id": "o5m701j",
+   "name": "Vysunutí 1",
+   "type": "extrude",
+   "sketchId": "yh4ev6v",
+   "distance": 60,
+   "symmetric": false,
+   "reverse": false,
+   "mode": "new",
+   "extent": {
+    "kind": "blind",
+    "d": 60
+   },
+   "draftAngle": 0,
+   "draftCorners": "sharp"
+  },
+  {
+   "id": "8e1hqv0",
+   "name": "Skořepina 1",
+   "type": "shell",
+   "thickness": 5,
+   "faces": [
+    9
+   ],
+   "faceSigs": {
+    "9": {
+     "t": "PLANE",
+     "c": [
+      -1.2171137478276311e-14,
+      1.0199312909976075e-14,
+      60
+     ],
+     "s": 8749.532417946899,
+     "n": 10
+    }
+   }
+  },
+  {
+   "id": "hytw30a",
+   "name": "Díra 1",
+   "type": "hole",
+   "position": [
+    60,
+    0,
+    30
+   ],
+   "axis": "X",
+   "flip": false,
+   "diameter": 30,
+   "depth": 0,
+   "cbDiameter": 0,
+   "cbDepth": 0,
+   "faces": [
+    2
+   ]
+  },
+  {
+   "id": "wbuyagd",
+   "name": "Skica 2",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "3c7vsl1",
+     "type": "rect",
+     "cx": 0,
+     "cy": 0,
+     "w": 140,
+     "h": 100,
+     "r": 10,
+     "angle": 0
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "si2tt6k",
+   "name": "Vysunutí 2",
+   "type": "extrude",
+   "sketchId": "wbuyagd",
+   "distance": 8,
+   "symmetric": false,
+   "reverse": true,
+   "mode": "add",
+   "extent": {
+    "kind": "blind",
+    "d": 8
+   }
+  },
+  {
+   "id": "bx7pnju",
+   "name": "Díra 2",
+   "type": "hole",
+   "position": [
+    -60,
+    -43,
+    0
+   ],
+   "axis": "Z",
+   "flip": false,
+   "diameter": 4.5,
+   "depth": 0,
+   "cbDiameter": 8,
+   "cbDepth": 4.4,
+   "fit": "medium",
+   "kind": "counterbore"
+  },
+  {
+   "id": "7lplrn0",
+   "name": "Pole 1",
+   "type": "pattern",
+   "featureId": "bx7pnju",
+   "kind": "linear",
+   "count": 2,
+   "angle": 360,
+   "axis": "Z",
+   "center": [
+    0,
+    0,
+    0
+   ],
+   "skip": [],
+   "spacing": 120,
+   "direction": [
+    1,
+    0,
+    0
+   ],
+   "count2": 2,
+   "spacing2": 86,
+   "direction2": [
+    0,
+    1,
+    0
+   ]
+  },
+  {
+   "id": "4t6s5m8",
+   "name": "Sražení 1",
+   "type": "chamfer",
+   "distance": 0.5,
+   "edges": [
+    14
+   ],
+   "edgeSigs": {
+    "14": {
+     "t": "LINE",
+     "c": [
+      0,
+      50,
+      0
+     ],
+     "s": 120,
+     "n": 102
+    }
+   },
+   "tangentChain": true
+  }
+ ],
+ "kind": "part",
+ "materialName": "1.0503 / C45",
+ "drawings": [
+  {
+   "id": "ird9yrr",
+   "name": "List 1",
+   "options": {
+    "sheet": "A3",
+    "orientation": "landscape",
+    "scale": 0.5,
+    "projection": "E",
+    "views": {
+     "front": true,
+     "top": true,
+     "left": false,
+     "right": true,
+     "back": false,
+     "bottom": false,
+     "iso": false
+    },
+    "hidden": true,
+    "section": {
+     "plane": "YZ",
+     "offset": 0,
+     "normal": true
+    },
+    "centerLines": true,
+    "dimensions": "smart",
+    "balloons": true,
+    "holeTable": true,
+    "details": [
+     {
+      "id": "8nyx5rm",
+      "label": "A",
+      "view": "top",
+      "cx": -58.6302867847304,
+      "cy": -44.78504501565527,
+      "r": 7.836304111323598,
+      "scale": 1,
+      "at": [
+       91.48233316322549,
+       159.74185220130167
+      ]
+     }
+    ],
+    "rotation": 0,
+    "models": [],
+    "smartGen": "16nmt3w",
+    "fitShow": "dev",
+    "fitTable": true
+   },
+   "meta": {
+    "name": "MN-QA-01 SKRIN GUI",
+    "number": "MN-QA-01",
+    "author": "GUI test",
+    "revision": "P1",
+    "date": "28. 11. 2026",
+    "tolerance": "ISO 2768-mK",
+    "company": "Mnástrojárna s.r.o.",
+    "project": "QA agregat – GUI test",
+    "quantity": "1",
+    "edges": "srazit 0,5×45°",
+    "note": "TESTOVACI VYKRES – NEVYDANO K VYROBE. Overit uplnos kot a funkcni tolerance.",
+    "noteBy": "user",
+    "by": {
+     "viewLabels": "user"
+    }
+   },
+   "annotations": [
+    {
+     "type": "centerline",
+     "view": "right",
+     "auto": "sym:right:0:0.000",
+     "a": [
+      0,
+      -66
+     ],
+     "b": [
+      0,
+      14
+     ],
+     "id": "77k8vku"
+    },
+    {
+     "type": "dim",
+     "view": "right",
+     "auto": "pos:right:1:-30.000",
+     "a": [
+      -50,
+      8
+     ],
+     "b": [
+      0,
+      -30
+     ],
+     "kind": "vertical",
+     "offset": -8,
+     "id": "3clgayd"
+    },
+    {
+     "type": "dim",
+     "view": "top",
+     "auto": "ext:si2tt6k:3c7vsl1:h",
+     "a": [
+      70,
+      50
+     ],
+     "b": [
+      70,
+      -50
+     ],
+     "kind": "vertical",
+     "offset": 8,
+     "id": "60ntcpt"
+    },
+    {
+     "type": "dim",
+     "view": "top",
+     "auto": "ext:si2tt6k:3c7vsl1:w",
+     "a": [
+      -70,
+      -50
+     ],
+     "b": [
+      70,
+      -50
+     ],
+     "kind": "horizontal",
+     "offset": -8,
+     "id": "4kz1ra4"
+    },
+    {
+     "type": "callout",
+     "view": "right",
+     "auto": "hole:hytw30a",
+     "tip": [
+      10.607,
+      -40.607
+     ],
+     "at": [
+      37.071,
+      -67.071
+     ],
+     "lines": [
+      "Ø30 skrz"
+     ],
+     "id": "14820p9",
+     "tol": "H7"
+    },
+    {
+     "type": "callout",
+     "view": "top",
+     "auto": "hole:bx7pnju",
+     "tip": [
+      -62.828,
+      45.828
+     ],
+     "at": [
+      -74.071,
+      57.071
+     ],
+     "lines": [
+      "4× Ø4,5 skrz",
+      "⌴ Ø8 ↧4,4"
+     ],
+     "id": "uigovhh"
+    },
+    {
+     "type": "dim",
+     "view": "right",
+     "auto": "ov:z",
+     "a": [
+      -50,
+      8
+     ],
+     "b": [
+      -50,
+      -60
+     ],
+     "kind": "vertical",
+     "offset": -15,
+     "id": "zk83zrl"
+    },
+    {
+     "type": "callout",
+     "view": "front",
+     "auto": "cham:4t6s5m8",
+     "tip": [
+      69.75,
+      0.25
+     ],
+     "at": [
+      77.071,
+      7.571
+     ],
+     "lines": [
+      "8× 0,5×45°"
+     ],
+     "id": "muzx0fh"
+    },
+    {
+     "view": "front",
+     "type": "dim",
+     "a": [
+      -60,
+      -60
+     ],
+     "b": [
+      -60,
+      0
+     ],
+     "kind": "vertical",
+     "offset": -15.541082164328657,
+     "geo": true,
+     "id": "6w81dhi"
+    },
+    {
+     "view": "front",
+     "type": "dim",
+     "a": [
+      -69.5,
+      0
+     ],
+     "b": [
+      -69.5,
+      8
+     ],
+     "kind": "vertical",
+     "offset": -18.646793587174358,
+     "id": "kuagi6e"
+    },
+    {
+     "view": "section",
+     "type": "dim",
+     "a": [
+      -40,
+      -60
+     ],
+     "b": [
+      -35,
+      -60
+     ],
+     "kind": "horizontal",
+     "offset": -12.035571142284567,
+     "id": "a7tbk2p"
+    },
+    {
+     "view": "top",
+     "type": "dim",
+     "a": [
+      -60,
+      -43
+     ],
+     "b": [
+      60,
+      -43
+     ],
+     "kind": "horizontal",
+     "offset": -19.287074148296597,
+     "geo": true,
+     "id": "rdzj057"
+    },
+    {
+     "view": "top",
+     "type": "dim",
+     "a": [
+      60,
+      -43
+     ],
+     "b": [
+      60,
+      43
+     ],
+     "kind": "vertical",
+     "offset": 21.252505010020002,
+     "geo": true,
+     "id": "bs44bzc"
+    },
+    {
+     "view": "top",
+     "type": "dim",
+     "kind": "radius",
+     "c": [
+      -60,
+      -40
+     ],
+     "r": 10,
+     "ang": -161.4,
+     "offset": 22.35,
+     "id": "rnp9ks4"
+    },
+    {
+     "view": "front",
+     "type": "dim",
+     "a": [
+      -60,
+      -60
+     ],
+     "b": [
+      60,
+      -60
+     ],
+     "kind": "horizontal",
+     "offset": -18.20791583166333,
+     "geo": true,
+     "id": "mdu5jpw"
+    },
+    {
+     "view": "right",
+     "type": "dim",
+     "a": [
+      -40,
+      -60
+     ],
+     "b": [
+      40,
+      -60
+     ],
+     "kind": "horizontal",
+     "offset": -17.646793587174347,
+     "geo": true,
+     "id": "m4mqjoe"
+    },
+    {
+     "view": "top",
+     "type": "dim",
+     "kind": "radius",
+     "c": [
+      -51.99999914817964,
+      -31.99999914817964
+     ],
+     "r": 8.000000851820404,
+     "ang": 176.01,
+     "offset": 26.84,
+     "id": "t3vu2u4"
+    },
+    {
+     "id": "qj8l1ki",
+     "view": "right",
+     "type": "roughness",
+     "at": [
+      15,
+      -30
+     ],
+     "ra": "Ra 1,6"
+    },
+    {
+     "id": "w64fln0",
+     "view": "front",
+     "type": "datum",
+     "at": [
+      35.17034068136269,
+      7.952905811623253
+     ],
+     "label": "A"
+    },
+    {
+     "id": "yfrnb6k",
+     "view": "sheet",
+     "type": "gdt",
+     "at": [
+      62.84569138276553,
+      94.63226452905812
+     ],
+     "leader": [
+      113.5,
+      62.75
+     ],
+     "symbol": "par",
+     "value": "0,05",
+     "datum": "A"
+    }
+   ]
+  }
+ ],
+ "props": {
+  "number": "MN-QA-01",
+  "author": "GUI test",
+  "revision": "P1"
+ },
+ "outputs": [
+  {
+   "id": "1kt9jbd",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "MN-QA-01_SKRIN_GUI_vykres.dwg",
+   "modelRev": "r·186c6f",
+   "sig": "1ndwydh1vtgc4n",
+   "data": "jw3plt1vzn8w7",
+   "at": "2026-11-28T10:25:46.449Z",
+   "sheets": [
+    "ird9yrr"
+   ],
+   "rev": "P1"
+  },
+  {
+   "id": "15w3lmt",
+   "what": "drawing",
+   "format": "dxf",
+   "file": "MN-QA-01_SKRIN_GUI_vykres.dxf",
+   "modelRev": "r·186c6f",
+   "sig": "1ndwydh1vtgc4n",
+   "data": "jw3plt1vzn8w7",
+   "at": "2026-11-28T10:25:47.435Z",
+   "sheets": [
+    "ird9yrr"
+   ],
+   "rev": "P1"
+  },
+  {
+   "id": "17zbobv",
+   "what": "drawing",
+   "format": "pdf",
+   "file": "MN-QA-01_SKRIN_GUI_vykres.pdf",
+   "modelRev": "r·186c6f",
+   "sig": "1ndwydh1vtgc4n",
+   "data": "jw3plt1vzn8w7",
+   "at": "2026-11-28T10:25:55.713Z",
+   "sheets": [
+    "ird9yrr"
+   ],
+   "rev": "P1"
+  }
+ ],
+ "modelRev": "r·186c6f"
+}
