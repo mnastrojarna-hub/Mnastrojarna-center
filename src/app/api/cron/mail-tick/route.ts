@@ -22,7 +22,8 @@ export async function GET(req: Request) {
   try {
     const res = await syncMailbox({
       limit: 50, maxMessages: 100, auto: true, minIntervalMs: LIVE_MIN_INTERVAL_MS,
-      actor: cronActor("mail-tick"), deadline: Date.now() + 80_000,
+      // krátké kolo (zámek schránky drží jen krátce — ruční „Přijmout a odeslat" nečeká dlouho)
+      actor: cronActor("mail-tick"), deadline: Date.now() + 45_000,
     });
     return NextResponse.json({ ok: true, ingested: res.ingested, remaining: res.remaining ?? 0 });
   } catch (err) {

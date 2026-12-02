@@ -499,8 +499,9 @@ export async function ingestEmailsProgress(
     try {
       jobActor ??= aiMailActor(opts.ownerId ?? null);
       // stará pošta (Stáhnout vše, první stažení): jen přiřadit — žádné změny položek, přílohy ani faktury
+      // po čase (stopAt) už bez AI — stahování nesmí přetéct limit funkce a zůstat viset (2. 12.)
       await processEmailForJobs(jobActor, emailId, {
-        useAi, aiBudget: jobBudget, stopAt: opts.stopAt, recentDays: policy.recentDays, backfill: !isRecent(e.receivedAt, MAIL_JOB_CHANGES_MAX_AGE_DAYS),
+        useAi: useAi && !timeUp(), aiBudget: jobBudget, stopAt: opts.stopAt, recentDays: policy.recentDays, backfill: !isRecent(e.receivedAt, MAIL_JOB_CHANGES_MAX_AGE_DAYS),
       });
     } catch (err) {
       console.error(`[mail:ingest] Přiřazení k zakázce selhalo: ${err instanceof Error ? err.message : String(err)}`);
@@ -928,7 +929,14 @@ async function syncOneMailbox(box: MailboxRow, o: OneOptions): Promise<MailboxSy
   if (lock.blocked) return { ...base, ok: false, skipped: "auth", source, error: `${box.email}: ${lock.reason}`, retryAt: lock.until ?? undefined };
   // zámek jen do konce běhu (+ 30 s): přerušený běh (limit platformy) schránku nezablokuje na dlouho
   const lockMs = Math.max(60_000, o.deadline - Date.now() + 30_000);
-  if (!(await acquireSyncLock(box.id, lockMs, o.auto ? o.minIntervalMs ?? AUTO_MIN_INTERVAL_MS : 0))) {
+  // ruční „Přijmout a odeslat": když schránku právě stahuje automatika (plánovač / živá pošta), počkat na ni
+  // (až ~30 s) místo hlášky „právě se stahuje" — 2. 12. (Šponer: tlačítko nešlo, dřív až po 3–5 kliknutích)
+  let locked = await acquireSyncLock(box.id, lockMs, o.auto ? o.minIntervalMs ?? AUTO_MIN_INTERVAL_MS : 0);
+  for (let i = 0; !locked && !o.auto && i < 12 && Date.now() + 3_000 < o.stopAt; i++) {
+    await new Promise((r) => setTimeout(r, 2_500));
+    locked = await acquireSyncLock(box.id, Math.max(60_000, o.deadline - Date.now() + 30_000), 0);
+  }
+  if (!locked) {
     return o.auto
       ? { ...base, ok: true, skipped: "recent", remaining: o.status?.last_sync_remaining ?? undefined, total: totalOf(o.status) }
       : { ...base, ok: true, skipped: "locked", note: `${box.email}: právě se stahuje (jiný proces) — zkus to za chvíli.` };
