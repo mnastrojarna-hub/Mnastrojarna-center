@@ -30,10 +30,15 @@ export function credentialFingerprint(provider: MailboxProvider, email: string, 
  * může u hosting90 zablokovat IP). Ruční „Přijmout a odeslat" funguje dál.
  */
 export function isAuthBlocked(
-  status: Pick<MailboxStatus, "last_sync_error_kind" | "last_sync_auth_fp"> | null | undefined,
+  status: Pick<MailboxStatus, "last_sync_error_kind" | "last_sync_auth_fp"> & { last_sync_attempt_at?: string | null } | null | undefined,
   box: { provider: MailboxProvider; email: string; config: MailboxConfig | null | undefined },
+  now = Date.now(),
 ): boolean {
   if (status?.last_sync_error_kind !== "auth" || !status.last_sync_auth_fp) return false;
+  // 2. 12. (Šponer: od čtvrtka nic nepřišlo, odesílání šlo): jednorázové odmítnutí (výpadek poskytovatele) nesmí
+  // zastavit automatiku navždy — po 3 h bez pokusu to automatika zkusí znovu (jeden pokus, žádné bušení)
+  const last = Date.parse(String(status.last_sync_attempt_at ?? ""));
+  if (Number.isFinite(last) && now - last > AUTH_RETRY_AFTER_MS) return false;
   return status.last_sync_auth_fp === credentialFingerprint(box.provider, box.email, box.config);
 }
 
@@ -226,6 +231,9 @@ export async function updateMailboxStatus(mailboxId: string, patch: Partial<Omit
  * Zámek stahování (souběžný cron + tlačítko + automatické stažení). Vrací false, když schránku
  * právě stahuje někdo jiný, nebo (minIntervalMs) když poslední pokus proběhl před chvílí.
  */
+/** Po kolika ms bez pokusu zkusí automatika přihlášení znovu i po odmítnutém hesle. */
+export const AUTH_RETRY_AFTER_MS = 3 * 60 * 60_000;
+
 export async function acquireSyncLock(mailboxId: string, lockMs: number, minIntervalMs = 0): Promise<boolean> {
   if (!isSupabaseConfigured() || !hasServiceKey()) return true;
   try {

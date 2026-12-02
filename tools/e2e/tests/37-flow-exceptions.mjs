@@ -208,7 +208,7 @@ await test("desktop: vyfakturovaná → „Reklamace…“ (důvod, kusy, popis)
 
 // ═════════════ 4. Vyrábět bez objednávky (390 px + desktop) ═════════════
 const J4 = job("bez-objednavky", "poptavka");
-await test("390 px: poptávka → „Vyrábět bez objednávky…“ → předání do výroby → štítek „Bez objednávky“, Kniha filtr → objednávka dorazila → „Potvrdit objednávku“", () => withContext(browser, errors, async (context) => {
+await test("390 px: poptávka → „Vyrábět bez objednávky…“ (bez dialogu předání) → štítek „Bez objednávky“, Kniha filtr → objednávka dorazila → „Potvrdit objednávku“", () => withContext(browser, errors, async (context) => {
   const page = await context.newPage();
   await login(page, USERS.obchod);
   await openJob(page, J4);
@@ -218,12 +218,11 @@ await test("390 px: poptávka → „Vyrábět bez objednávky…“ → předá
   await dlg.getByRole("button", { name: "Zákazník napsal „vyrábějte“ e-mailem" }).click();
   await expectNoOverflow(page, "dialog Vyrábět bez objednávky 390 px");
   await snap(page, "04-vyrabet-bez-objednavky-390");
-  await dlg.getByRole("button", { name: "Vyrábět — předat do výroby" }).click();
+  await dlg.getByRole("button", { name: "Vyrábět bez objednávky" }).click();
   await eventually(() => expect(st(J4) === "objednavka" && col(J4, "awaiting_customer_po") === "true", `→ Objednávka s příznakem (${st(J4)})`));
-  // navazuje dialog předání do výroby (kdo + termín)
-  await eventually(async () => expect(!(await dialog(page, "Vyrábět bez objednávky").count()) && (await page.getByRole("dialog").count()) >= 1, "předání do výroby"), { timeout: 20_000 });
-  await snap(page, "04b-predani-390");
-  await page.keyboard.press("Escape");
+  // 30. 11.: dialog předání do výroby už sám nevyskočí (předání = další krok v hlavičce)
+  await eventually(async () => expect((await page.getByRole("dialog").count()) === 0, "žádný další dialog"), { timeout: 20_000 });
+  await snap(page, "04b-po-vyrabet-390");
   await openJob(page, J4);
   const banner = page.locator('[data-testid="awaiting-po-banner"]');
   await banner.waitFor({ timeout: 15_000 });
