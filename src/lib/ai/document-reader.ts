@@ -120,7 +120,7 @@ const DOC_FIELDS = [
   "customerOrderNumber", "customerInquiryNumber", "ourQuoteNumber", "ourJobNumber",
   "ourOrderConfirmationNumber", "supplierNumberAtCustomer", "requiredDeliveryDate",
   "promisedDeliveryDate", "items", "totalWithoutVat", "currency", "paymentTerms",
-  "deliveryTerms", "deliveryLeadTime", "note", "summary", "confidence", "needsClarification", "roleEmails",
+  "deliveryTerms", "deliveryLeadTime", "note", "summary", "confidence", "needsClarification", "roleEmails", "receiptConfirmed",
 ];
 
 /** E-maily odběratele / dodavatele s účelem („faktury zasílejte na …") — vyplní e-maily podle účelu v kartě firmy. */
@@ -189,6 +189,7 @@ export const BUSINESS_DOC_SCHEMA = {
     confidence: num("0–1"),
     needsClarification: { type: "array", items: { type: "string" } },
     roleEmails: { type: "array", items: roleEmailSchema },
+    receiptConfirmed: { type: "boolean", description: "Dodací list nese podpis nebo razítko převzetí odběratele (převzal, podpis, razítko, datum převzetí)" },
   },
   required: DOC_FIELDS,
 };
@@ -260,6 +261,8 @@ export function systemPrompt(): string {
     "KVALITA: co nelze spolehlivě přečíst, nech prázdné / 0 — nikdy nedomýšlej. Při rozmazané, oříznuté nebo neúplné " +
       "fotce sniž confidence (0–1) a do needsClarification napiš česky a konkrétně, co má člověk ověřit.",
 
+    "receiptConfirmed: true jen u dodacího listu, na kterém je podpis, parafa nebo razítko PŘEVZETÍ odběratelem (pole „převzal“, " +
+      "„podpis příjemce“, „Empfangen“, ruční podpis, razítko firmy odběratele, datum převzetí); jinak false.\n" +
     "roleEmails: jen když doklad VÝSLOVNĚ říká, kam co posílat (‚faktury zasílejte na …‘, ‚Fakturace: …‘, ‚objednávky na …‘, " +
       "‚dodací listy na …‘, ‚poptávky / RFQ: …‘), uveď adresu s účelem (fakturace, nakup, dodaci_listy, nabidky, komunikace) a čí je (customer / supplier). " +
       "Obyčejný e-mail v hlavičce bez účelu sem nepatří (ten je v customer.email / supplier.email). Jinak prázdné pole.",

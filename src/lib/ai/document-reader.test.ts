@@ -17,8 +17,10 @@ describe("BUSINESS_DOC_SCHEMA", () => {
     const s = BUSINESS_DOC_SCHEMA as unknown as Schema;
     const empty = emptyExtracted();
     expect(s.additionalProperties).toBe(false);
-    expect([...s.required].sort()).toEqual(Object.keys(empty).sort());
-    expect(Object.keys(s.properties).sort()).toEqual(Object.keys(empty).sort());
+    // receiptConfirmed (podepsaný DL, 2. 12.) je v dokladu volitelné — v prázdném dokladu chybí
+    const keys = [...Object.keys(empty), "receiptConfirmed"].sort();
+    expect([...s.required].sort()).toEqual(keys);
+    expect(Object.keys(s.properties).sort()).toEqual(keys);
     expect([...s.properties.customer.required].sort()).toEqual(Object.keys(empty.customer).sort());
     expect(s.properties.supplier.additionalProperties).toBe(false);
     const itemKeys = Object.keys(normalizeExtracted({ items: [{ name: "x" }] }).items[0]).sort();

@@ -314,6 +314,7 @@ export function normalizeExtracted(raw: unknown): ExtractedBusinessDoc {
     confidence: normalizeConfidence(pick(o, "confidence")),
     needsClarification: normalizeStringList(pick(o, "needsClarification")),
     roleEmails: normalizeRoleEmails(pick(o, "roleEmails")),
+    ...(pick(o, "receiptConfirmed") === true ? { receiptConfirmed: true } : {}),
   };
 
   // Odvozená čísla z čísla dokladu (jen tam, kde je význam jednoznačný)
