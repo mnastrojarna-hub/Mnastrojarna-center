@@ -131,3 +131,15 @@ describe("A4 – úhel rotace mimo 0–360 se odmítne, ne tiše ořízne", () =
     for (const a of [360, 90]) expect((await buildDoc(doc([sk, rev(a)]))).status.find((s) => s.id === "r")?.ok).toBe(true);
   }, 60_000);
 });
+
+describe("QA2-05 – základní a pomocné roviny jako reference průsečnice", () => {
+  it("průsečnice XY × XZ bez tělesa = osa X; pomocná rovina × YZ", async () => {
+    const { resolveAxis } = await import("./ref-resolve");
+    const ctx = { body: null, sketches: new Map(), features: [{ id: "p", name: "Rovina 1", type: "datum", origin: [0, 0, 5], normal: [0, 0, 1], xDir: [1, 0, 0], size: 50 } as Feature] };
+    const a = resolveAxis(ctx, { kind: "twoPlanes", a: { kind: "csys", axis: "Z" }, b: { kind: "csys", axis: "Y" } }, null);
+    expect(Math.abs(a.dir[0])).toBeCloseTo(1, 9);
+    const b = resolveAxis(ctx, { kind: "twoPlanes", a: { kind: "datum", featureId: "p" }, b: { kind: "csys", axis: "X" } }, null);
+    expect(Math.abs(b.dir[1])).toBeCloseTo(1, 9);
+    expect(b.origin[2]).toBeCloseTo(5, 9);
+  });
+});

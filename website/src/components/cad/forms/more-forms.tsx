@@ -97,6 +97,41 @@ function defaultAxisDef(kind: AxisDef["kind"]): AxisDef {
 }
 
 /** Osa modelem (bez os skici): hrana, válcová plocha, dva body, globální osa, pomocná rovina, průsečnice rovin, pomocná osa. */
+/** QA2-05: základní roviny (XY = osa Z souřadnic, XZ = osa Y, YZ = osa X) a pomocné roviny jako odkaz na rovinu – i bez tělesa. */
+const BASE_PLANE_AXIS: [string, Axis][] = [
+  ["XY", "Z"],
+  ["XZ", "Y"],
+  ["YZ", "X"],
+];
+function PlaneQuick({ value, list, onChange }: { value: Ref; list: Feature[]; onChange: (r: Ref) => void }) {
+  const cur = value.kind === "csys" && value.axis ? `b:${value.axis}` : value.kind === "datum" ? `d:${value.featureId}` : "";
+  const datums = list.filter((x) => x.type === "datum" && !x.suppressed);
+  return (
+    <select
+      className={selectCls}
+      aria-label={tr("Základní nebo pomocná rovina")}
+      value={cur}
+      onChange={(e) => {
+        const t = e.target.value;
+        if (t.startsWith("b:")) onChange({ kind: "csys", axis: t.slice(2) as Axis });
+        else if (t.startsWith("d:")) onChange({ kind: "datum", featureId: t.slice(2) });
+      }}
+    >
+      <option value="">{tr("… nebo základní / pomocná rovina")}</option>
+      {BASE_PLANE_AXIS.map(([n, a]) => (
+        <option key={n} value={`b:${a}`}>
+          {tr("Rovina {0}", n)}
+        </option>
+      ))}
+      {datums.map((d) => (
+        <option key={d.id} value={`d:${d.id}`}>
+          {d.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function AxisDefField({ label = tr("Osa"), value, onChange, allowNone, noneLabel = tr("Globální osa X / Y / Z (níže)"), list }: { label?: string; value: AxisDef | undefined; onChange: (a: AxisDef | undefined) => void; allowNone?: boolean; noneLabel?: string; list: Feature[] }) {
   const v = value;
   return (
@@ -132,7 +167,9 @@ export function AxisDefField({ label = tr("Osa"), value, onChange, allowNone, no
       {v?.kind === "twoPlanes" && (
         <>
           <RefField label={tr("1. rovina (plocha / pomocná rovina)")} value={v.a} want="face" onChange={(a) => onChange({ ...v, a })} />
+          <PlaneQuick value={v.a} list={list} onChange={(a) => onChange({ ...v, a })} />
           <RefField label={tr("2. rovina (plocha / pomocná rovina)")} value={v.b} want="face" onChange={(b) => onChange({ ...v, b })} />
+          <PlaneQuick value={v.b} list={list} onChange={(b) => onChange({ ...v, b })} />
         </>
       )}
       {v?.kind === "datum" && <DatumSelect value={v.featureId} types={["datum"]} list={list} placeholder={tr("pomocná rovina")} onChange={(featureId) => onChange({ kind: "datum", featureId })} />}
