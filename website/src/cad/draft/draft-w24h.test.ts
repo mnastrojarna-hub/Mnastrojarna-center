@@ -151,3 +151,18 @@ describe("B132 / E10 – víceřádkový vstup do textové výzvy", () => {
     expect(t.s).toBe("A\\PB");
   });
 });
+
+describe("B77 – Uzavřít geometricky uzavřenou spline", () => {
+  it("Otevřít a znovu Uzavřít zachová řídicí body i uzly", () => {
+    ok("křivka 0,0 40,0 40,30 0,30 uzavřít");
+    ok('upravit-křivku e1 spline ""');
+    const sp0 = m.entities.find((e) => e.type === "spline") as unknown as { id: string; ctrl: unknown; knots: unknown; closed?: boolean };
+    expect(sp0).toBeTruthy();
+    ok(`upravit-spline ${sp0.id} otevřít ""`);
+    ok(`upravit-spline ${sp0.id} uzavřít ""`);
+    const sp1 = m.entities.find((e) => e.id === sp0.id) as unknown as typeof sp0;
+    expect(sp1.closed).toBe(true);
+    expect(sp1.ctrl).toEqual(sp0.ctrl);
+    expect(sp1.knots).toEqual(sp0.knots);
+  });
+});
