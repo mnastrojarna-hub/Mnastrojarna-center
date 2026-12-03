@@ -238,14 +238,15 @@ describe("kontrola exportu STEP / BREP", () => {
     // příčina se bez rozboru nepíše (kolo 4: dřív „čtečka nastaví tolerance …“ vždy, i bez ověření)
     expect(c.line).not.toMatch(/čtečka STEP nastaví|přepočtu tolerancí/);
   });
-  it("22a kolo 4: příčinu ⚠ out.reload-invalid doloží přepočet tolerancí načteného souboru – „geometrie souboru odpovídá“ jen s tolerancí po přepočtu do meze (číslo v řádku); ✓ nikdy", () => {
+  it("22a kolo 4 + w24 k3 (QA3-B26): přepočet tolerancí načteného souboru – ✓ věrná kopie jen s tolerancí po přepočtu do meze (číslo v řádku); nad mezí / nezjištěná ⚠", () => {
     const m = { ...model, valid: true, validExact: true, faces: 8, maxTol: 6.3e-5 };
     const f = { solids: 1, volume: 120_000, bbox: box(100, 60, 20), valid: true, validExact: false, badFaces: 2, faces: 8 };
-    // tolerance po přepočtu 6e-7 mm ≤ mez 6,3e-5 mm (největší tolerance modelu) → jen tolerance ze čtečky, geometrie odpovídá
+    // tolerance po přepočtu 6e-7 mm ≤ mez 6,3e-5 mm (největší tolerance modelu) → jen tolerance ze čtečky, geometrie odpovídá;
+    // vlna 24 kolo 3 (QA3-B26): kontrolní načtení hodnotí až po přepočtu tolerancí → ✓ věrná kopie s výslovnou poznámkou a čísly
     const tol = exportCheck(m, { ...f, retolValid: true, retolMaxTol: 6e-7 }, "STEP");
-    expect(tol).toMatchObject({ ok: false, level: "warn", code: "out.reload-invalid" });
-    expect(tol.line).toMatch(/vadných ploch 2 z 8 \(rychlá kontrola: platné; model přesně platný\); čtečka STEP nastaví tolerance hran menší než odchylka křivek od ploch – po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou projde s tolerancí nejvýše 6,0e-7 mm \(mez 6,3e-5 mm = největší tolerance modelu\) → geometrie souboru odpovídá – soubor nepotvrzen jako kopie modelu/);
-    expect(tol.line).not.toMatch(/věrná kopie modelu/);
+    expect(tol).toMatchObject({ ok: true, level: "ok", validCheck: "exact" });
+    expect(tol.code).toBeUndefined();
+    expect(tol.line).toMatch(/^✓ kontrola STEP: .* → věrná kopie modelu \(po načtení přepočteny tolerance hran a vrcholů – čtečka STEP je nastaví menší než odchylka křivek od ploch, bez přepočtu vadných ploch 2 z 8; po přepočtu přesně platné s tolerancí nejvýše 6,0e-7 mm, mez 6,3e-5 mm = největší tolerance modelu\)/);
     // oponent kolo 4: křivky hran 0,01–0,5 mm od ploch – přepočet tolerance zvětší (0,5 mm) a soubor projde; to NENÍ shoda geometrie
     const wide = exportCheck(m, { ...f, retolValid: true, retolMaxTol: 0.5 }, "STEP");
     expect(wide).toMatchObject({ ok: false, level: "warn", code: "out.reload-invalid" });
@@ -255,7 +256,7 @@ describe("kontrola exportu STEP / BREP", () => {
     expect(exportCheck(m, { ...f, retolValid: true, retolMaxTol: 1e-4 }, "STEP").line).toMatch(/s tolerancí 1,0e-4 mm \(mez 6,3e-5 mm = největší tolerance modelu\) – shoda geometrie souboru s modelem nepotvrzena/);
     // tolerance po přepočtu nezměřena → nepotvrzeno; bez míry modelu mez 0,001 mm
     expect(exportCheck(m, { ...f, retolValid: true }, "STEP").line).toMatch(/projde, ale s tolerancí nezjištěnou \(mez 6,3e-5 mm = největší tolerance modelu\) – shoda geometrie souboru s modelem nepotvrzena/);
-    expect(exportCheck({ ...m, maxTol: undefined }, { ...f, retolValid: true, retolMaxTol: 4e-4 }, "STEP").line).toMatch(/s tolerancí nejvýše 4,0e-4 mm \(mez 0,0010 mm\) → geometrie souboru odpovídá/);
+    expect(exportCheck({ ...m, maxTol: undefined }, { ...f, retolValid: true, retolMaxTol: 4e-4 }, "STEP").line).toMatch(/^✓ .*s tolerancí nejvýše 4,0e-4 mm, mez 0,0010 mm\)/);
     expect(exportCheck({ ...m, maxTol: undefined }, { ...f, retolValid: true, retolMaxTol: 2e-3 }, "STEP").line).toMatch(/s tolerancí 0,0020 mm \(mez 0,0010 mm\) – shoda geometrie souboru s modelem nepotvrzena/);
     // tolerance modelu nad 0,001 mm: mez zůstane 0,001 mm (shoda geometrie se netvrdí s tolerancí 0,05 mm jen proto, že model ji má)
     expect(exportCheck({ ...m, maxTol: 0.05 }, { ...f, retolValid: true, retolMaxTol: 0.04 }, "STEP").line).toMatch(/s tolerancí 0,0400 mm \(mez 0,0010 mm = největší tolerance modelu\) – shoda geometrie souboru s modelem nepotvrzena/);
