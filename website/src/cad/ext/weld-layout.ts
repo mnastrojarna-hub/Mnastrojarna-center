@@ -509,8 +509,9 @@ export function cutList(doc: CadDoc): { rows: CutRow[]; totals: { designation: s
 export function cutListText(doc: CadDoc): string {
   const { rows, totals } = cutList(doc);
   if (!rows.length) return tr("Žádné konstrukční profily (přidejte prvek Konstrukční profil nebo Rám z profilů).");
-  const lines = [tr("Poz.  Profil                 Ks   Délka [mm]  Řez A  Řez B  kg/ks")];
-  for (const r of rows) lines.push(`${String(r.pos).padEnd(5)} ${r.designation.padEnd(22)} ${String(r.count).padStart(3)}   ${fmt(r.length).padStart(9)}  ${(r.angleA ? fmt(r.angleA) + "°" : "90°").padEnd(6)} ${(r.angleB ? fmt(r.angleB) + "°" : "90°").padEnd(6)} ${fmt(r.massEach)}`);
+  // jedna konvence v panelu i CSV: úhel řezu = odklon od kolmého řezu (0° = kolmý řez, 45° = pokos), jako na pile (B134)
+  const lines = [tr("Úhel řezu A / B = odklon od kolmého řezu (0° = kolmý, 45° = pokos)"), tr("Poz.  Profil                 Ks   Délka [mm]  Řez A  Řez B  kg/ks")];
+  for (const r of rows) lines.push(`${String(r.pos).padEnd(5)} ${r.designation.padEnd(22)} ${String(r.count).padStart(3)}   ${fmt(r.length).padStart(9)}  ${(fmt(r.angleA) + "°").padEnd(6)} ${(fmt(r.angleB) + "°").padEnd(6)} ${fmt(r.massEach)}`);
   lines.push("");
   lines.push(tr("Celkem na profil:"));
   for (const t of totals) lines.push(tr("  {0} {1} ks   {2} m   {3} kg", t.designation.padEnd(22), String(t.count).padStart(3), fmt(t.length / 1000), fmt(t.mass)));
@@ -522,7 +523,7 @@ export function cutListCsv(doc: CadDoc): string {
   const { rows, totals } = cutList(doc);
   const q = (s: string | number) => `"${String(s).replace(/"/g, '""')}"`;
   const n = (x: number) => String(Math.round(x * 100) / 100).replace(".", ",");
-  const out = [tr("Pozice;Profil;Ks;Délka [mm];Řez A [°];Řez B [°];Hmotnost 1 ks [kg];Hmotnost celkem [kg];Prvek")];
+  const out = [tr("Pozice;Profil;Ks;Délka [mm];Řez A [° od kolmého řezu];Řez B [° od kolmého řezu];Hmotnost 1 ks [kg];Hmotnost celkem [kg];Prvek")];
   for (const r of rows) out.push([r.pos, q(r.designation), r.count, n(r.length), n(r.angleA), n(r.angleB), n(r.massEach), n(r.massEach * r.count), q(r.feature)].join(";"));
   out.push("");
   out.push(tr("Profil;Ks;Délka celkem [m];Hmotnost [kg]"));

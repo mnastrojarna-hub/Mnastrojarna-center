@@ -147,6 +147,5 @@ Zaoblené rohy	Rounded corners
 Žebro: skica dráhy neobsahuje úsečku ani oblouk.	Bead: the path sketch contains no line or arc.
 Žebro: šířka {0} mm je pro výšku {1} mm a úhel stěny {2}° malá.	Bead: the width {0} mm is too small for height {1} mm and wall angle {2}°.
 Žebro: šířka a výška musí být kladné.	Bead: width and height must be positive.
-Rozvin uložen – {0} ohybů, {1} tvářených prvků ve vrstvě FORM, {2} × {3} mm.	Flat pattern saved – {0} bends, {1} formed features on layer FORM, {2} × {3} mm.
 #!dynamic
 Tvarování	Forming

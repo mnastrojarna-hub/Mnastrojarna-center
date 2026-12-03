@@ -213,6 +213,13 @@ describe("talířová pružina DIN 2093 / DIN 2092", () => {
     expect(c.v.Lc).toBeCloseTo(18, 9);
     expect(c.v.F2).toBeCloseTo(2 * a.F(0.6), 6);
     expect(calcDisc({ series: "A", De: 41 }).ok).toBe(false);
+    // QA3-B15: 0 talířů za sebou (ani 1,5) se nesmí počítat jako 1 – chyba u pole
+    for (const bad of [{ ns: 0 }, { np: 0 }, { ns: 1.5 }]) {
+      const c = calcDisc({ series: "custom", De: 40, Di: 20, t: 2, h0: 1, ...bad });
+      expect(c.ok).toBe(false);
+      expect(c.issues.some((i) => i.level === "error" && i.key === Object.keys(bad)[0])).toBe(true);
+    }
+    expect(calcDisc({ series: "custom", De: 40, Di: 20, t: 2, h0: 1, ns: 1, np: 2 }).ok).toBe(true);
     expect(calcDisc({ series: "A", De: 40, L2: 18.5 }).issues.some((i) => i.level === "warn")).toBe(false);
   });
 });

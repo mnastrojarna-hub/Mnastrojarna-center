@@ -4,7 +4,7 @@
  * sestava → nový díl vložený jako komponenta (skupina Pružiny).
  */
 import { tr } from "@/cad/i18n";
-import { springDataAt } from "@/cad/springs";
+import { springDataAt, springPartMaterial } from "@/cad/springs";
 import { emptyDoc, uid, type CadDoc, type Feature } from "@/cad/types";
 import { openSpringWizard, type SpringTarget, type SpringWizardOpts } from "./spring-wizard";
 
@@ -22,7 +22,7 @@ export const springFeature = (ext: string, name: string, data: Record<string, un
   ({ id: uid(), name, type: "ext", ext, data: { at: [0, 0, 0], axis: "Z", mode: "new", ...data } }) as unknown as Feature;
 
 /** díl s jedinou pružinou (nová záložka / komponenta sestavy) */
-export const springPartDoc = (ext: string, name: string, data: Record<string, unknown>): CadDoc => ({ ...emptyDoc(name), features: [springFeature(ext, name, data)] });
+export const springPartDoc = (ext: string, name: string, data: Record<string, unknown>): CadDoc => ({ ...emptyDoc(name), ...springPartMaterial(data.material), features: [springFeature(ext, name, data)] });
 
 export async function springFromTable(api: SpringFlowApi, opts: SpringWizardOpts = {}): Promise<boolean> {
   const empty = !api.isAsm && !api.doc.features.some((f) => f.type !== "datum");
@@ -37,7 +37,8 @@ export async function springFromTable(api: SpringFlowApi, opts: SpringWizardOpts
     api.flash(tr("{0} otevřena jako nový díl.", res.name));
   } else {
     const f = springFeature(res.ext, res.name, { ...res.data, mode: empty ? "new" : "add" });
-    api.commit({ ...api.doc, ...(empty ? { name: res.name } : {}), features: [...api.doc.features, f] });
+    // prázdný díl se stane pružinou – převezme i její materiál (hustota, razítko); díl s prvky si materiál ponechá
+    api.commit({ ...api.doc, ...(empty ? { name: res.name, ...springPartMaterial(res.data.material), materialBy: undefined } : {}), features: [...api.doc.features, f] });
     api.flash(tr("{0} přidána do historie.", res.name));
   }
   return true;

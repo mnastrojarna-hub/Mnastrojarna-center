@@ -30,7 +30,7 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
-import { applyShrinkage, coolingCircuit, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
+import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
 import { DEFAULT_SKETCH_SHORTCUTS, keyCombo, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
@@ -3314,11 +3314,21 @@ export function CadApp() {
   const addCooling = (p: CoolingParams, mode: "part" | "component") => {
     const c = coolingCircuit(p);
     if (mode === "part") {
+      // kanály celé mimo díl by nic nevyvrtaly – neohlásit úspěch, nepřidat prázdné prvky (NFC-01)
+      if (coolingMissesPart(p)) return flash(tr("✗ Kanály by díl celé minuly (osa {0} mm pod spodní plochou, poloměr {1} mm) – nic nevyvrtáno. Kanály patří do desky formy: použijte Vložit do sestavy.", fmtNum(p.depth, 2), fmtNum(p.diameter / 2, 2)));
       const fs = c.features.map((f) => ({ ...f, id: uid(), ...(f.type === "cylinder" ? { mode: "cut" as const } : {}) })) as Feature[];
       commit({ ...doc, features: [...doc.features, ...fs] });
       flash(tr("Chladicí kanály vyvrtány do dílu (prvky Kanál/Propojka v historii)."));
     } else {
-      insertComponent(partComponent(c, {}, { group: "Chlazení", color: "#1c7ed6" }));
+      const comp = partComponent(c, {}, { group: "Chlazení", color: "#1c7ed6" });
+      if (isAsm) insertComponent(comp);
+      else {
+        // z dílu: nová sestava s dílem i okruhem v nové záložce – díl se nenahradí (NFC-03 / B44)
+        const a = emptyAssembly(tr("Sestava – {0}", doc.name));
+        a.components = [partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" }), comp];
+        openDocInTab(a);
+        setMoldTools(false);
+      }
     }
   };
 

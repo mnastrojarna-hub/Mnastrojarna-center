@@ -173,6 +173,8 @@ export type BomLine = {
   catalog?: string;
   vendor?: string;
   noDesignation?: boolean;
+  /** řádek podsestavy (strukturovaný kusovník) */
+  assembly?: boolean;
 };
 
 const esc = (s: string | number | undefined) => {
@@ -200,7 +202,8 @@ export function bomCsvText(rows: readonly BomLine[], groupLabel: (g?: string) =>
         r.material,
         csvNum(r.massKg),
         r.massKg != null ? csvNum(r.massKg * r.qty) : "",
-        r.kind ? supplyWord(r.kind) : "",
+        // podsestava je v panelu v oddílu vyráběných – CSV ji dřív nechalo bez druhu (B135)
+        r.kind ? supplyWord(r.kind) : r.assembly ? supplyWord("make") : "",
         r.standard,
         r.size,
         r.grade,

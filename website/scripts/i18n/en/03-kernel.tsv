@@ -511,7 +511,6 @@ Zahnout na opačnou stranu	Fold to the opposite side
 Základní plech	Base flange
 obrys, díry, čáry ohybů a tabulka ohybů (AutoCAD, laser, ohraňovací lis)	outline, holes, bend lines and bend table (AutoCAD, laser, press brake)
 ocel 0,44 · hliník 0,40 · nerez 0,45	steel 0.44 · aluminium 0.40 · stainless 0.45
-plochý díl (rozvin) z historie ohybů – potlačením prvku se vrátí ohnutý tvar	flat part (flat pattern) from the bend history – suppress the feature to return to the bent shape
 pořadí, úhly, poloměry a BA všech ohybů	order, angles, radii and BA of all bends
 příruba pod úhlem z vybrané hrany plechu	an angled flange from the selected sheet edge
 rovné hrany obrysu plechu	straight edges of the sheet outline

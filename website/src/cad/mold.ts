@@ -288,6 +288,12 @@ export function coolingCircuit(p: CoolingParams, name = tr("Chladicí okruh")): 
   return { app: "mnastrojarna-cad", version: 2, name, material: "ocel", features, color: "#1c7ed6", props: { note: tr("Ø{0} mm, {1} větví", p.diameter, p.rows) } };
 }
 
+/**
+ * Kanály okruhu leží pod obálkou dílu (osa v hloubce `depth` pod spodní plochou ve směru otevírání) – do samotného dílu
+ * se vyvrtají, jen když poloměr kanálu sahá nad tuto plochu. Jinak by vrtání nic neodebralo (NFC-01 / U48).
+ */
+export const coolingMissesPart = (p: CoolingParams): boolean => !(p.diameter / 2 > p.depth + 1e-9);
+
 // ---------------- dělicí rovina (odhad) ----------------
 
 /**

@@ -608,7 +608,14 @@ async function beadOnEdge(o: OC, be: BeadEdge, z: number, spansOf: (L: number) =
     const axis = norm(nrm);
     const angle = (edge.length / rad) * (180 / Math.PI);
     const e = norm(vt(edge.tangentAt(0)));
-    const k = cornerAt(o, be, pA, e, others);
+    // kout se určí uprostřed oblouku a natočí do počátku: koncový bod otevřeného oblouku je vrchol, kde se stýká i třetí
+    // plocha (kruhové sedlo patky) – směry do ploch tam nejsou jednoznačné a kout se nenašel (B03)
+    const kM = cornerAt(o, be, pM, norm(vt(edge.tangentAt(0.5))), others);
+    const u0 = norm(sub(pM, C));
+    const v0 = norm(sub(pA, C));
+    const th = Math.atan2(dot(axis, cross(u0, v0)), dot(u0, v0));
+    const rot = (v: Vec3): Vec3 => add(add(mul(v, Math.cos(th)), mul(cross(axis, v), Math.sin(th))), mul(axis, dot(axis, v) * (1 - Math.cos(th))));
+    const k: Corner = { P: add(pA, rot(sub(kM.P, pM))), e, l1: rot(kM.l1), l2: rot(kM.l2), gap: kM.gap };
     const P = k.P;
     const yDir = cross(e, k.l1);
     const tri: Vec2[] = [[0, 0], [z, 0], [z * dot(k.l2, k.l1), z * dot(k.l2, yDir)]];
