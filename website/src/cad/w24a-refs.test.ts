@@ -143,3 +143,13 @@ describe("QA2-05 – základní a pomocné roviny jako reference průsečnice", 
     expect(b.origin[2]).toBeCloseTo(5, 9);
   });
 });
+
+describe("QA3-B18 – Zrcadlit „Vybrané prvky“ bez výběru", () => {
+  it("prázdný výběr = chyba, ne zrcadlení celého tělesa", async () => {
+    const m = (featureIds?: string[]) => ({ id: "m", name: "Zrcadlení 1", type: "mirror", plane: "YZ", offset: -5, keepOriginal: true, ...(featureIds ? { featureIds } : {}) }) as unknown as Feature;
+    const empty = await buildDoc(doc([box, m([])]));
+    expect(empty.status.find((s) => s.id === "m")?.error).toMatch(/nevybrán žádný prvek/);
+    const whole = await buildDoc(doc([box, m()]));
+    expect(whole.status.find((s) => s.id === "m")?.ok).toBe(true);
+  }, 60_000);
+});

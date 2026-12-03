@@ -1268,6 +1268,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           if (!body) throw new Error(tr("Není co zrcadlit."));
           const origin: Vec3 = f.plane === "YZ" ? [f.offset, 0, 0] : f.plane === "XZ" ? [0, f.offset, 0] : [0, 0, f.offset];
           const mirrored = (s: Shape) => (f.planeDef ? s.clone().mirror(planeFrom(resolvePlaneDef(rctx(ctxOf()), f.planeDef))) : s.clone().mirror(f.plane, origin)) as Shape;
+          // QA3-B18: „Vybrané prvky“ bez výběru není „celé těleso“ – vyžádat výběr
+          if (f.featureIds && !f.featureIds.length) throw new Error(tr("Zrcadlení „Vybrané prvky“: nevybrán žádný prvek – zaškrtněte prvky k zrcadlení, nebo zvolte Celé těleso."));
           if (f.featureIds?.length) {
             // zrcadlení jen vybraných prvků: zrcadlí se jejich nástrojová tělesa a uplatní stejnou operací (přidat / odebrat)
             let acc: Shape = body;

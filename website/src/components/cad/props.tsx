@@ -640,6 +640,7 @@ export function FeatureProps({
                   <Field label={tr("Prvky ke zrcadlení")}>
                     <div className="space-y-1" data-mirror-features>
                       {toolFeatures.length === 0 && <span className="text-[12px] text-ink-700/55">{tr("V historii zatím není prvek s nástrojovým tělesem (vysunutí, díra, primitivum…).")}</span>}
+                      {toolFeatures.length > 0 && f.featureIds.length === 0 && <span className="block text-[11px] text-brand-600">{tr("Vyberte alespoň jeden prvek – bez výběru se zrcadlení neprovede.")}</span>}
                       {toolFeatures.map((x) => (
                         <label key={x.id} className="flex items-center gap-2 text-[12.5px]">
                           <input type="checkbox" className="accent-[#E03930]" checked={f.featureIds!.includes(x.id)} onChange={(e) => set({ featureIds: e.target.checked ? [...f.featureIds!, x.id] : f.featureIds!.filter((id) => id !== x.id) })} />
