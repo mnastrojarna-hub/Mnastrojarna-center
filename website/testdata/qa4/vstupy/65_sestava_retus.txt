@@ -1,0 +1,7 @@
+záložka "TX4_AScep v desce"
+sestava vazby
+sestava vazba 1 plocha a F4
+sestava vazba 2 potlačit
+sestava vazby
+sestava vazba 2 zapnout
+sestava vazby

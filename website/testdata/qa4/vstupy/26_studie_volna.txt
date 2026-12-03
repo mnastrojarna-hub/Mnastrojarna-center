@@ -1,0 +1,19 @@
+nová sestava TX4_VolnyZdvih
+vložit "TX4_ASdeska" ukotvit jako "Základ"
+vložit "TX4_AScep" v 40 30 25 jako "Píst"
+sestava vazba souosost "Píst" Ø10 "Základ" Ø10,5
+pohyb kinematika
+pohyb motor lineární "Píst" od 0 zdvih 20 rychlost 10 kroky 4
+pohyb spustit
+pohyb stav detail
+pohyb krok 2
+pohyb vůle "Píst" "Základ" min 0,05
+pohyb proces ražení "Píst" "Základ" hloubka 0,2 od 1 s
+pohyb proces seznam
+pohyb fáze "Dojezd" od 1 s kinematika
+pohyb pohled uložit "Z boku" kamera přední bez řezu
+pohyb pohled "Z boku"
+pohyb anotace vyp
+pohyb video rychlost 1 fps 10 délka 1
+pohyb detail
+pohyb export csv

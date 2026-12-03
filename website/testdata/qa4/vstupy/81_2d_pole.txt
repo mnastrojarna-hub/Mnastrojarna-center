@@ -1,0 +1,7 @@
+2d nový TX4_Draha
+2d kružnice 0,0 2
+2d čára 0,10 50,10
+2d pole-po-dráze e1 "" e2 rozdělit 4 ano
+2d obdélník 70,0 100,20
+2d šrafa vzor ANSI31 80,10
+2d stav

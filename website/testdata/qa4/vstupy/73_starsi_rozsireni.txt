@@ -1,0 +1,28 @@
+nový díl TX4_StR
+kvádr 60 40 10
+prvek adv.varFillet edges=E1 r1=2 r2=3
+kontrola přesně
+nový díl TX4_PlnyR
+kvádr 60 40 10
+prvek adv.fullRound faces=F1 ratio=0.98
+kontrola přesně
+nový díl TX4_D1D2
+kvádr 60 40 10
+prvek adv.chamfer2 edges=E1 kind=dd d1=2 d2=1
+kontrola přesně
+nový díl TX4_BodyOtvoru
+kvádr 60 40 10
+skica XY odsazení 10: bod 15 10; bod 42 25
+prvek adv.holesAtPoints sketch=$last diameter=6 depth=0 cbDiameter=0
+kontrola díry polohy
+kontrola přesně
+nový díl TX4_Nastroj
+kvádr 80 40 10
+díra 8 skrz v 20 20 10 název Otvor
+prvek adv.combineTool feature="Otvor" offset=30;0;0 mode=cut
+měřit díry
+kontrola přesně
+nový díl TX4_Presna
+kvádr 40 20 10
+prvek adv.check strict=ano
+kontrola přesně

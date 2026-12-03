@@ -1,0 +1,20 @@
+nový díl Priruba K2603
+kvádr 80 60 12 v -40 -30 0
+díra 12 skrz v 0 0 12
+výkres A3 pohledy přední,horní měřítko 1:1
+výkres poznámka "Odmastit"
+výkres hrany ISO 13715 -0,3
+výkres drsnost Ra 3,2
+výkres značka poznámka "Lapovat" pohled horní v 0 -30
+poznámka F2 "Brousit"
+úprava F3 povrchová "Černit"
+funkční "Díra 1" H7
+funkční
+kótovat funkční 12
+výkres stav
+poznámka zrušit F2
+úprava zrušit F3
+funkční zrušit "Díra 1"
+funkční
+kótovat funkční ne
+výkres stav

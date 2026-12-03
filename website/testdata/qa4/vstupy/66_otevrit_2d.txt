@@ -1,0 +1,8 @@
+2d nový TX4_Atribut
+2d obdélník 0,0 30,20
+2d definice-atributu CISLO "Číslo" "A01" 2,2 2.5 0
+2d blok STITEK 0,0 e1 e2
+2d vložit STITEK 50,0 1 1 0 "QA-2"
+2d upravit-atributy e6 CISLO=QA-3
+2d upravit-atributy e6
+2d extrahovat-atributy blok STITEK název QA_dily

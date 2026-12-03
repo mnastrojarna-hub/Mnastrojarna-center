@@ -1,0 +1,29 @@
+﻿Rodina;Doplňující zdroj;Doklad a jeho omezení
+51;N_51_cykloidni L2–4;Samostatné cykloidní hodinové kolo: m=1, z=60, protikolo=8, roztečný průměr 60 mm. Jádro vrací platné těleso o objemu 8,320 cm³.
+64;N_64_VyrobniPriruba L5–7, L14 a L20;Výkres obsahuje nad razítkem „Odmastit“ a v technických buňkách skutečně uvádí hrany ISO 13715 −0,3 a obecnou drsnost Ra 3,2.
+65;N_64_VyrobniPriruba L9–18 a L20;"F2 Brousit a F3 Černit se propsaly do výkresu; po odstranění obou modelových popisů a funkčního prvku klesl jejich počet ze tří na nulu. Stav listu už původní modelové popisy nevypisuje."
+66;N_66_89_sprava L12–15;Vytvoření a smazání druhého listu změnilo seznam i aktivní rozsah z 1/1 na 2/2 a zpět na 1/1.
+67;N_66_89_sprava L6–11;"Přidaná revize B byla ve stavu výkresu i v razítku; po odstranění k ní list už neuvádí revizi."
+69;N_64_VyrobniPriruba L11–20;Příkaz označil Díru 1 jako funkční s H7. Kontrola odhalila chybějící toleranci. Po zrušení stav potvrzuje, že žádný funkční prvek nezůstal.
+70;N_64_VyrobniPriruba L13–14 a L19–20;Funkční rozměr 12 mm se objevil ve výpisu a po kótovat funkční ne zmizel. Hlášení kontroly funkčních tolerancí se změnilo.
+77;N_64_VyrobniPriruba L8 a L14;"Lapovat je na skutečné hraně horního pohledu a ve stavu listu dostává ID a1; kontrola upozornila na umístění pouze ve výkresu."
+78;N_78_rucni_koty L6–10;Vlastní kóty Ø12, R6 a 90° jsou ve stavu listu i jako tři textové prvky v rozbaleném SVG (9 091 B, ověřena délka i SHA-256). Analýza listu hlásí „Duplicity: žádné“, přestože Ø12 a R6 popisují tutéž díru.
+78;N_78_duplicitni_kota L6–11;Výpočet i obě přezkoušená SVG správně vykreslují jednotlivé ruční kóty. Dvě totožná Ø12 se ve výpisu správně označí za jednu duplicitu. Podrobnosti omezení pro Ø12 a R6 jsou u kontroly ř. 90.
+81;N_81_zamky L3–7;Dvě pozice se promítly do horního pohledu. Kontrola po zamčení a odemčení pozice 1 změnila počet zamčených pozic 0 → 1 → 0.
+83;N_83_85_odebrani L5–10;Původní uložený detail A v tomto běhu neobsahoval viditelnou geometrii. Po smazání zmizel z podrobného stavu i s varováním.
+83;N_83_zmena_detailu L5–10;Detail A vykreslený na obrysu válce změnil při přepnutí z 5:1 na 3:1 skutečný rozměr na listě z 50 × 50 na 30 × 30 mm. Po smazání jeho záznam ze stavu listu zmizel.
+84;N_83_85_odebrani L6–10;"Pomocný pohled B ve směru [1;1;1] byl uveden mezi pohledy, následné smazání jej odstranilo. V listu zůstaly přední a horní pohled."
+85;N_83_85_odebrani L11–18;Částečný čtyřbodový řez hloubky 4 mm zmizel ze stavu po smazání. Natočený řez B–B také po smazání zmizel ze seznamu pohledů.
+88;N_66_89_sprava L6–11;Značka revize B u Ø12 vznikla. Následovalo odstranění trojúhelníku, smazání B a kontrola výsledného stavu listu.
+89;N_66_89_sprava L16–20;Druhý samostatný výkres byl přejmenován na Překreslený. Seznam ukázal oba, po smazání druhého zůstal původní Výkres 1.
+90;N_78_rucni_koty L6–10 a N_78_duplicitni_kota L6–11;Na stejné kružnici téhož pohledu jsou Ø12 a R6 ve stavu i v SVG 9 091 B, kontrola přesto říká „Duplicity: žádné“. Při dvou kótách Ø12 software duplicitu správně hlásí. Přidání R6 nový pár nehlásí, přestože SVG 8 781 B skutečně obsahuje všechny tři údaje. Omezení se týká rozpoznání závislých kót průměr/poloměr jediné kružnice.
+101;N_101_158_udaje L3–6;Rezerva=4 byla v seznamu proměnných a po odstranění výpis potvrdil prázdný seznam.
+104;N_104_uprava_skici L3–11;Řídicí průměr k1 přešel na referenční a zpět. Po změně Ø20 → 28 a smazání bodu e2 zůstala jediná kružnice Ø28. Vysunutý válec 28 × 28 × 10 mm má 6,158 cm³.
+118;N_118_pravidlo L6–11;"Na sestavě s vloženým M8×25 bylo ručně přidáno pravidlo závitu mezi deskou a šroubem. Seznam pravidel ukázal 1 a po odstranění 0; změna klasifikace fyzického průniku zde není předmětem scénáře."
+127;N_127_136_smazani L8–11;Pohyb s motorem měl čtyři kroky v 1 s a dráhu 5 mm. Po smazání studie vrací stav „Pohybová studie: žádná“.
+136;N_127_136_smazani L4–7;"Uložený horní pohled byl ve výpisu pod číslem 1. Po smazání výpis potvrdil prázdný seznam. Toto ověřuje správu pohledů; závěr o exportu videa se nemění."
+141;N_141_pole L2–6;"Kruhové pole 4× 360° kolem [50;40;0] vytvořilo tři kopie střídavě v [50;70;0], [20;40;0] a [50;10;0]. Kusovník počítá čtyři čepy. Dva mimo drážku skutečně protínají desku, což kontrola správně našla."
+143;N_143_kontext L2–9;V kontextu přidaný průchozí Ø4 v čepu odebral 502,7 mm³. Návrat do sestavy změnil objem Σ z 77,425 na 76,922 cm³ při 2/2 vazbách. Samostatně otevřená kopie obsahuje díru Ø4.
+144;N_101_158_udaje L7 a L13–14;Díl převzal typ nakupovaný, katalog QA-20-15 a výrobce QA dílna. Po vložení do nové sestavy je v kusovníku jediná položka.
+158;N_101_158_udaje L8–11;Po ověřeném exportu STEP byl v dokumentu jediný záznam. Po vymazání historie byla vrácena hodnota exports=0 při shodné revizi modelu.
+159;N_159_otevrit L3–6;Načtená předloha DXF byla otevřena samostatně jako 2D výkres. Výpis skutečně obsahuje 74 entit v rozsahu 420 × 297 mm, 37 úseček, 27 textů, 6 křivek a 4 šrafy.

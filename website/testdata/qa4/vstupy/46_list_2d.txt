@@ -1,0 +1,9 @@
+2d nový TX4_Vypis
+2d čára 0,0 30,0
+2d kružnice 15,10 5
+2d vyber e1
+2d výpis e2
+2d výpis
+2d vyber nic
+2d výpis e2
+2d stav

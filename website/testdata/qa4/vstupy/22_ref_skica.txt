@@ -1,0 +1,21 @@
+nový díl TX4_Uzavrena
+skica počátek 0 0 5 normála 0 0 1 osax 1 0 0: čára 0 0 40 0 40 20 0 20 uzavřít
+vysunout 4
+skica plocha horní: kružnice 8
+odsadit e1 2 ven
+promítnout hrany E1 pomocné
+stav
+kontrola přesně
+nový díl TX4_Text
+kvádr 60 40 10
+text "QA" výška 8 hloubka 1 v 12 12 10 gravírovat
+kontrola přesně
+nový díl TX4_Zavit
+válec 18 24
+závit M18×1,5 délka 15 v 0 0 0 osa Z modelovat
+kontrola přesně
+nový díl TX4_Ref
+kvádr 40 30 10
+válec 6 8 na střed plochy F3 osa plocha F3
+měřit F3
+kontrola přesně

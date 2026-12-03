@@ -1,0 +1,3 @@
+záložka "TX4_84_otisk"
+pohyb export png délka 0,3 fps 4
+pohyb export webm délka 0,3 fps 4

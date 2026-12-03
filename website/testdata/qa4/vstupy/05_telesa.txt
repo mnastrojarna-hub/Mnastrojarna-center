@@ -1,0 +1,26 @@
+nový díl TX4_Deleni
+kvádr 60 40 20
+rozdělit XY odsazení 10 jako Horní
+kontrola přesně
+kopie těleso 2 posun 0 0 35 jako Kopie
+kontrola přesně
+těleso 1
+sloučit 1 2
+kontrola přesně
+nový díl TX4_Pole
+kvádr 100 50 12
+díra 6 skrz v 12 12 12
+pole 4 rozteč 16 směr X
+kontrola díry polohy
+kontrola přesně
+nový díl TX4_Zrc
+kvádr 100 50 12 střed
+díra 6 skrz v 18 10 12
+zrcadlit YZ
+kontrola díry polohy
+kontrola přesně
+nový díl TX4_Twist
+skica XY: obdélník 20 20
+prvek adv.twist sketch=$last height=30 angle=45
+prvek chamfer distance=1 edges=horní;rovné
+kontrola přesně

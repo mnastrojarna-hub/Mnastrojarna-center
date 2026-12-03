@@ -1,0 +1,11 @@
+nový díl TX4_RizenaKruznice
+skica XY: kružnice 20; bod 15 9
+kóta průměr e1 20
+kóta k1 referenční
+stav
+kóta k1 řídicí
+kóta k1 28
+smazat e2
+stav
+vysunout 10
+kontrola přesně

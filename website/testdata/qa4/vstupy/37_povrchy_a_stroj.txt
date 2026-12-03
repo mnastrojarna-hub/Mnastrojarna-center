@@ -1,0 +1,13 @@
+nový díl TX4_PlechTlac
+skica XY: obdélník 150 100
+prvek sheet.base sketchId=$last t=2 r=2
+plech výstřih 16 6 2 v -35 15
+plech můstek 18 7 3 v 0 0
+plech vodítko 24 4 mezera 2 v 35 15
+akce sheet.svg
+akce tabulka ohybů
+kontrola přesně
+nový díl TX4_ZavitHelix
+válec 18 22
+závit M18×1,5 délka 16 šroubovice
+kontrola přesně

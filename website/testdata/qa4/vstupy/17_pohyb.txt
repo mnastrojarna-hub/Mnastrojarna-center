@@ -1,0 +1,26 @@
+nová sestava TX4_Studie
+vložit "TX4_ASdeska" ukotvit jako "Základ"
+vložit "TX4_AScep" v 40 30 25 jako "Píst"
+sestava vazba souosost "Píst" Ø10 "Základ" Ø10,5
+sestava vazba mez vzdálenosti "Píst" horní "Základ" horní min 0 max 80 název "Zdvih"
+sestava vazba 2 preferovat min
+kolize tolerance 0,02
+kolize pravidlo pracovní "Píst" "Základ" kroky 2..3 pozn "test"
+kolize pravidla
+pohyb kinematika
+pohyb motor lineární "Píst" 0..15 kroky 5 čas 1 stopa "Píst"
+pohyb vůle "Píst" "Základ" min 0,05
+pohyb kolize spojitě
+pohyb pohled uložit "Z boku" kamera přední bez řezu
+pohyb pohledy
+pohyb proces ražení "Píst" "Základ" hloubka 0,2 při motor 1 >= 14
+pohyb proces seznam
+pohyb fáze "Konec" při motor 1 >= 14 kinematika
+pohyb spustit
+pohyb stav detail
+pohyb krok 3
+pohyb stav
+kolize seznam pracovní
+pohyb export csv
+pohyb vůle seznam
+kontrola sestava přesně

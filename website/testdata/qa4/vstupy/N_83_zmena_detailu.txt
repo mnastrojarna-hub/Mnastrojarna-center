@@ -1,0 +1,10 @@
+nový díl TX4_ZmenaDetailu
+válec 100 20
+díra 40 skrz v 0 0 20
+výkres A3 na šířku pohledy přední,horní
+výkres detail přední v 45 10 poloměr 5 měřítko 5:1
+výkres stav
+výkres detail A měřítko 3:1
+výkres stav
+výkres detail smazat A
+výkres stav

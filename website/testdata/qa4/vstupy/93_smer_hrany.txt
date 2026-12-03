@@ -1,0 +1,7 @@
+nový díl TX4_PolePoHrane
+kvádr 100 50 10
+díra 6 skrz v 12 12 10
+měřit hrany rovné
+pole 3 rozteč 20 směr hrana E4
+měřit díry
+kontrola přesně

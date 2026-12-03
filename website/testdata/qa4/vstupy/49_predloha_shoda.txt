@@ -1,0 +1,5 @@
+záložka "TX4_Podklad"
+předloha "TX4Podklad.dxf"
+předloha výtah kóty
+porovnat předloha pohled horní 1.1 tolerance 0,06 měřítko 1:1
+předloha kontrola kót pohled horní 1.1 tolerance 0,06 měřítko 1:1

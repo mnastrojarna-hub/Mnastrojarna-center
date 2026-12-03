@@ -1,0 +1,53 @@
+nový díl TX4_Uhelnik
+skica XY
+čára 0 0 80 0 80 10 20 10
+oblouk 20 10 12,928932 12,928932 10 20
+čára 10 20 10 60 0 60 0 0
+vysunout 10
+stav
+kontrola přesně
+nový díl TX4_VazanaDeska
+skica XY
+úsečka 0 0 60 0
+úsečka 60 0 60 40
+úsečka 60 40 0 40
+úsečka 0 40 0 0
+vazba shodně e1.b e2.a; shodně e2.b e3.a; shodně e3.b e4.a; shodně e4.b e1.a
+vazba vodorovně e1; vodorovně e3; svisle e2; svisle e4
+vazba shodně e1.a počátek
+kóta délka e1 80; délka e2 50
+vysunout 10
+kontrola přesně
+nový díl TX4_Drazka
+skica XY
+drážka 40 10 v 10 3
+vazba shodně e1.střed počátek; vodorovně e1.e0 e1.e1
+kóta vzdálenost e1.e0 e1.e1 30; poloměr e1 6
+vysunout 10
+kontrola přesně
+nový díl TX4_Tecnost
+skica XY
+úsečka 0 0 50 0
+kružnice 20 v 25 12
+vazba vodorovně e1; pevně e1.a
+vazba tečně e1 e2
+kóta délka e1 50; průměr e2 Ø20; vodorovně e1.a e2.střed 25
+kontrola přesně
+nový díl TX4_Celo
+kvádr 80 50 20
+skica plocha horní: kružnice 12
+vazba soustředně e1 počátek
+vysunout 8
+skica plocha +X: obdélník 30 10
+vazba shodně e1.střed počátek; vodorovně e1.s0
+kóta délka e1.s0 30; délka e1.s1 10
+vysunout 2 odebrat obráceně
+kontrola přesně
+nový díl TX4_Polygon
+skica XY: mnohoúhelník 6 20
+vysunout 6
+kontrola přesně
+nový díl TX4_Elipsa
+skica XY: elipsa 15 8
+vysunout 10
+kontrola přesně

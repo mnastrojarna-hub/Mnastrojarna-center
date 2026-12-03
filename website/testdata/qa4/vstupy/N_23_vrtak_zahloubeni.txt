@@ -1,0 +1,9 @@
+nový díl TX4_ZavitSeZahloubenim
+kvádr 65 45 30
+díra 6,8 skrz v 20 20 zahloubení 20 7 závit M8
+stav
+měřit díry
+kontrola přesně
+výkres A3 pohledy horní,přední
+kótovat chytře
+výkres stav

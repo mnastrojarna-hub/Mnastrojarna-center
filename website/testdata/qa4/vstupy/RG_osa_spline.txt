@@ -1,0 +1,10 @@
+nový díl TX4_RG_Pouzdro
+skica XY: pomocná úsečka 0 -5 0 25; obdélník 4 16 roh 4 0
+stav
+rotovat osa Y
+kontrola přesně
+nový díl TX4_RG_Tecny
+skica XY: spline 0 0 8 12 16 0 tečna-začátek 30 tečna-konec -30
+stav
+entita e1 tečna-p0=vyp tečna-p2=vyp
+stav

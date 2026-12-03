@@ -1,0 +1,10 @@
+2d nový TX4_Srafovani
+2d obdélník 0,0 40,20
+2d šrafa vzor ANSI31 20,10
+2d upravit-šrafu e2 vzor ANSI37 měřítko 2 úhel 30
+2d výpis e2
+2d smazat e2
+2d stav
+2d rozvržení nové Vyroba A3
+2d rozvržení nové Kontrola A4
+2d export-pdf název TX4_DvaListyPDF
