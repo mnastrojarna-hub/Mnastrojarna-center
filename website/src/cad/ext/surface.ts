@@ -772,9 +772,10 @@ registerExt({
  * QA3-B127: záplata prostorové (nerovinné) smyčky z výplně jádra může být přesnou kontrolou neplatná (hrany smyčky leží
  * ~0,01 mm od proložené plochy, orientace drátu) – rychlá kontrola projde, ale STEP po načtení přesně neprojde. Na kopii se
  * zkusí přepočet tolerancí hran; neprojde-li ani pak, záplata se odmítne s vysvětlením (model zůstane v posledním platném
- * stavu) – přesně neplatná plocha se do modelu nepřidá potichu.
+ * stavu) – přesně neplatná plocha se do modelu nepřidá potichu. Totéž hlídá Výplň N-stran (`why` = text odmítnutí;
+ * MOD-surf.patch protokolu TEXT/GUI: výplň G0 téže smyčky dřív prošla jako přesně neplatná plocha).
  */
-function exactPatch(face: r.Face): r.Face {
+export function exactPatch(face: r.Face, why?: () => string): r.Face {
   const first = exactCheck(face);
   if (first.valid) return face;
   const o = oc() as unknown as { gp_Trsf: new () => { delete(): void }; BRepBuilderAPI_Transform: new (s: unknown, t: unknown, c: boolean) => { Shape(): unknown; delete(): void }; BRepLib: { UpdateEdgeTolerance(s: unknown, a: number, b: number): boolean; UpdateTolerances(s: unknown, f: boolean): void } };
@@ -791,6 +792,7 @@ function exactPatch(face: r.Face): r.Face {
     b.delete();
     t.delete();
   }
+  if (why) throw new Error(why());
   throw new Error(tr("Záplata z hran: plocha proložená touto prostorovou smyčkou je přesnou kontrolou neplatná (hrany smyčky neleží na proložené ploše v toleranci) – záplata odmítnuta, model zůstává v posledním platném stavu. Použijte Výplň N-stran s návazností G1, nebo smyčku rozdělte na menší, rovinnější části."));
 }
 

@@ -1214,6 +1214,8 @@ EN: \`fill\`, \`blend … tension\`, \`extend surface\`, \`face F3 cv 2 3 move 0
 Obecně: \`prvek surf.fill edges=2;3;4 continuity=G2\`, \`prvek surf.blend edges=2;6 contA=G2 tensionA=1,2\`,
 \`prvek surf.extendEdge edges=4 length=10 continuity=G1\`, \`prvek surf.cv faces=2 gridU=4 gridV=4 moves=[{"i":2,"j":3,"d":[0,0,1.5]}]\`
 (v obecném příkazu \`prvek\` a v JSON jsou hrany / plochy indexy od 0 – E3 = 2, F3 = 2; řídicí body [i j] jsou od 1).
+Výplň (\`surf.fill\`) i záplata (\`surf.patch\`), kterou přesná kontrola neuzná, se odmítne ✗ s vysvětlením a model zůstane
+v posledním platném stavu; smyčka musí být celá – kružnice otvoru jsou dvě půlkruhové hrany (obě do \`edges\`).
 
 Třídy návaznosti: **G2** = mezera ≤ 0,01 mm, úhel ≤ 0,1° a rozdíl křivostí ≤ 5 % (min. 0,0001 1/mm), **G1** = tečně,
 **G0** = jen dotyk (ostrá hrana), **mezera**, **volná hrana** (bez sousední plochy). Nesešité plochy se párují podle

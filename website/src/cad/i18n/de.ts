@@ -11875,6 +11875,8 @@ export const DE: Record<string, string> = {
  "Výplň": "Füllung",
  "výplň E3 E4 E5 [G0|G1|G2] [sešít]": "füllen E3 E4 E5 [G0|G1|G2] [nähen]",
  "Výplň N-stran (G0/G1/G2)": "N-seitige Füllung (G0/G1/G2)",
+ "Výplň N-stran: plocha proložená touto smyčkou je přesnou kontrolou neplatná (hrany smyčky neleží na proložené ploše v toleranci) – výplň odmítnuta, model zůstává v posledním platném stavu. Zkuste jinou návaznost (G1), méně hran, nebo smyčku rozdělte na menší, rovinnější části.": "N-seitige Füllung: Die durch diese Schleife gelegte Fläche ist bei der exakten Prüfung ungültig (die Kanten der Schleife liegen nicht innerhalb der Toleranz auf der Fläche) – Füllung abgelehnt, das Modell bleibt im letzten gültigen Zustand. Versuchen Sie eine andere Stetigkeit (G1), weniger Kanten oder teilen Sie die Schleife in kleinere, ebenere Teile.",
+ "Výplň N-stran: vybrané hrany netvoří uzavřenou smyčku (otvor má ještě další hrany – kružnice bývá ze dvou půlkruhů) – výplň odmítnuta, model zůstává v posledním platném stavu. Vyberte všechny hrany otvoru.": "N-seitige Füllung: Die gewählten Kanten bilden keine geschlossene Schleife (die Öffnung hat weitere Kanten – ein Kreis besteht oft aus zwei Halbkreisen) – Füllung abgelehnt, das Modell bleibt im letzten gültigen Zustand. Wählen Sie alle Kanten der Öffnung.",
  "výplň potřebuje hrany otvoru: {0}": "Füllung braucht die Kanten des Lochs: {0}",
  "Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor).": "Die Füllung konnte nicht erzeugt werden – die Kanten müssen eine einzige geschlossene Schleife (Loch) bilden.",
  "Výplň: {0} z {1} hran nemá sousední plochu – u nich je jen G0.": "Füllung: {0} von {1} Kanten haben keine Nachbarfläche – dort nur G0.",
