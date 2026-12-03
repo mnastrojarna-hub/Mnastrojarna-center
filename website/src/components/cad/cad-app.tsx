@@ -32,7 +32,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
-import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, type Settings } from "@/cad/settings";
+import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
@@ -133,7 +133,7 @@ import { ExportList, RunWaitChip } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
-import { FILTER_LABEL, KIND_LABEL, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
+import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
 import { AsmMassDialog } from "./asm-mass-dialog";
@@ -388,7 +388,7 @@ export function CadApp() {
   };
   const setPref = <K extends keyof Settings>(k: K, v: Settings[K]) =>
     setPrefs((p) => {
-      const n = { ...p, [k]: v };
+      const n = withStoredTemplates({ ...p, [k]: v }); // QA3-U55: šablony hlavičky uložené panelem Razítko nepřepsat
       saveSettings(n);
       return n;
     });
@@ -3702,7 +3702,8 @@ export function CadApp() {
             menu: [
               { id: "zw3d", label: tr("ZW3D – pravé otáčí, prostřední posouvá"), icon: "mouse", active: prefs.mouse === "zw3d", onClick: () => setPref("mouse", "zw3d") },
               { id: "solidworks", label: tr("SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá"), icon: "mouse", active: prefs.mouse === "solidworks", onClick: () => setPref("mouse", "solidworks") },
-              { id: "simple", label: tr("Touchpad – levé otáčí, pravé posouvá"), icon: "mouse", active: prefs.mouse === "simple", onClick: () => setPref("mouse", "simple") },
+              // QA3-U52: předvolba Touchpad slibuje levé otáčení – zapne ho i v Nastavení → Myš (Levé tlačítko táhne: Otáčení)
+              { id: "simple", label: tr("Touchpad – levé otáčí, pravé posouvá"), icon: "mouse", active: prefs.mouse === "simple" && prefs.leftDrag === "orbit", onClick: () => { setPref("mouse", "simple"); setPref("leftDrag", "orbit"); } },
             ],
           },
         ],
@@ -4355,7 +4356,7 @@ export function CadApp() {
                   ))}
                 </div>
                 {measureSel.map((it, i) => (
-                  <Row key={i} k={`${i + 1}.`} v={`${tr(KIND_LABEL[it.kind])}${it.kind === "face" || it.kind === "edge" || it.kind === "vertex" ? ` ${it.index + 1}` : ""}`} />
+                  <Row key={i} k={`${i + 1}.`} v={measureItemLabel(it)} />
                 ))}
                 <span hidden data-measure-state={measureRes ? (measureOk ? "ok" : "stale") : "empty"} data-measure-doc={docKeyNow} />
                 {measureOk && measureRes?.rows.map(([k, v], i) => <Row key={`r${i}`} k={k} v={fmtResultText(v, prefs)} strong={i === 0 && measureSel.length === 2} />)}

@@ -384,3 +384,19 @@ export function keyCombo(e: KeyboardEvent): string {
   parts.push(k);
   return parts.join("+");
 }
+
+/**
+ * QA3-U54: příkaz ze stejné skupiny kláves (3D / skica), kterému už kombinace `combo` patří, nebo null. Stejná klávesa
+ * ve 3D a ve skice konflikt není (každá skupina je jiný kontext).
+ */
+export function shortcutConflict(shortcuts: Record<string, string> | null | undefined, groupId: "model" | "sketch", id: string, combo: string): string | null {
+  const g = SHORTCUT_GROUPS.find((x) => x.id === groupId);
+  if (!g || !combo.trim()) return null;
+  for (const other of Object.keys(g.defaults)) if (other !== id && shortcutMatch(shortcutOf(shortcuts, other), combo, false)) return other;
+  return null;
+}
+
+/** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */
+export function withStoredTemplates(s: Settings, stored: Settings = loadSettings()): Settings {
+  return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault };
+}

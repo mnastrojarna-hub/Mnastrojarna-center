@@ -39,3 +39,12 @@ describe("QA3-U02: automatický název kola jde se změnou tabulky", () => {
     expect(n).not.toBe(gearName("hypoid", d));
   });
 });
+
+describe("QA3-U51: měření odliší střed hrany od celé hrany", () => {
+  it("položka s uchopeným bodem nese „Střed hrany“, celá hrana „Hrana“", async () => {
+    const { measureItemLabel } = await import("./selection");
+    expect(measureItemLabel({ kind: "edge", index: 8, at: "mid", point: [90, 20, 20] })).toBe("◦ Střed hrany 9");
+    expect(measureItemLabel({ kind: "edge", index: 8 })).toBe("Hrana 9");
+    expect(measureItemLabel({ kind: "edge", index: 2, at: "center", point: [0, 0, 0] })).toMatch(/kružnice hrany 3/);
+  });
+});

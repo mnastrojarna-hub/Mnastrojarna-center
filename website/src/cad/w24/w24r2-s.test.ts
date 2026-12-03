@@ -182,3 +182,28 @@ describe("QA3-U45: nový stav dílu nepřebije odvozené proměnné", () => {
     expect(snap).toEqual({ delka: 60, t: 2.5 });
   });
 });
+
+describe("QA3-U54: konflikt zkratek v témže kontextu", () => {
+  it("H u Díry: přiřazení H Zaoblení je konflikt; ve skice ne", async () => {
+    const { shortcutConflict, DEFAULT_SHORTCUTS, DEFAULT_SKETCH_SHORTCUTS } = await import("../settings");
+    const [holeId, combo] = Object.entries(DEFAULT_SHORTCUTS).find(([, v]) => v)!;
+    const other = Object.keys(DEFAULT_SHORTCUTS).find((k) => k !== holeId)!;
+    expect(shortcutConflict(null, "model", other, combo)).toBe(holeId);
+    expect(shortcutConflict(null, "model", holeId, combo)).toBeNull();
+    const skId = Object.keys(DEFAULT_SKETCH_SHORTCUTS)[0];
+    expect(shortcutConflict(null, "sketch", skId, "Ctrl+Alt+Shift+F12")).toBeNull();
+    expect(shortcutConflict({ [holeId]: "" }, "model", other, combo)).toBeNull(); // uvolněná klávesa
+  });
+});
+
+describe("QA3-U55: šablona hlavičky uložená z Razítka je vidět v Nastavení", () => {
+  it("stav aplikace bez šablon + úložiště se šablonou → šablona i výchozí převzaty", async () => {
+    const { withStoredTemplates, DEFAULT_SETTINGS } = await import("../settings");
+    const rec = { name: "Hlavička A", kind: "tool" } as never;
+    const stored = { ...DEFAULT_SETTINGS, titleTemplates: [rec], titleTemplateDefault: "Hlavička A" };
+    const r = withStoredTemplates({ ...DEFAULT_SETTINGS, display: "wireframe" } as never, stored as never);
+    expect(r.titleTemplates).toEqual([rec]);
+    expect(r.titleTemplateDefault).toBe("Hlavička A");
+    expect((r as { display: string }).display).toBe("wireframe");
+  });
+});
