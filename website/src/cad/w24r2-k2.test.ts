@@ -252,7 +252,7 @@ describe("QA3-U16 / U18 / U22 / U23 / U24 – nápovědy formulářů vysvětluj
     const { getExt } = await import("./ext/registry");
     const hint = (ext: string, key?: string) => {
       const d = getExt(ext)!;
-      return key ? String((d.params ?? []).find((p) => p.key === key)?.hint ?? "") : String(d.hint ?? "");
+      return key ? String(((d.params ?? []).find((p) => p.key === key) as { hint?: string } | undefined)?.hint ?? "") : String(d.hint ?? "");
     };
     expect(hint("adv.textOnCyl", "depth")).toMatch(/dno znaku je rovinné/);
     expect(hint("surf.extend", "length")).toMatch(/Prodloužit přes hranu/);
