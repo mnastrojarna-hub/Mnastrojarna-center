@@ -32,6 +32,8 @@ export type SoftScene = {
   /** barva tělesa (#rrggbb) */
   color?: string;
   faceColors?: Record<number, string>;
+  /** barvy vrcholů 0…1 (mapa křivosti, tloušťky stěny, úkosů, odchylek) – vlna 24 r3: i bez WebGL */
+  vertexColors?: Float32Array | null;
   display?: DisplayMode;
   section?: Section;
   /** skryté těleso dílu */
@@ -108,7 +110,7 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
   for (const [k, v] of Object.entries(sc.faceColors ?? {})) fc[Number(k)] = hexToRgb(v);
   // kolo 7: průhlednost tělesa dílu (tlačítko Průhledné) jako ve 3D okně; styl Průhledný 0,3
   const op = sc.display === "xray" ? 0.3 : (sc.bodyOpacity ?? 1);
-  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
+  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, vertexColors: sc.vertexColors && sc.vertexColors.length === m.vertices.length ? sc.vertexColors : null, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
 }
 
 /** Zvýraznění ploch, těles a komponent (výběr, entita pod kurzorem, plochy formuláře) – barvy ploch a sítí. */
@@ -193,7 +195,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const fcKey = JSON.stringify(scene.faceColors ?? {});
   const points = pick?.vertices ?? null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const baseItems = useMemo(() => sceneItems(scene, points), [scene.mesh, scene.assembly, scene.color, fcKey, scene.hidden, points, scene.display, scene.bodyOpacity]);
+  const baseItems = useMemo(() => sceneItems(scene, points), [scene.mesh, scene.assembly, scene.color, fcKey, scene.hidden, points, scene.display, scene.bodyOpacity, scene.vertexColors]);
   /** čela řezu komponent sestavy (vlna 22) – stav pro e2e a diagnostiku: počet a barvy výplně v pořadí komponent */
   const capInfo = useMemo(() => {
     if (!scene.assembly || !scene.section || scene.display === "wireframe") return null;

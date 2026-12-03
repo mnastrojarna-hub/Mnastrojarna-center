@@ -17,8 +17,8 @@ export const SOFT_LIMITS: readonly SoftLimit[] = [
   { key: "sketches", what: () => tr("skici v modelu"), instead: () => tr("skica se kreslí a upravuje ve 2D editoru skici") },
   { key: "datums", what: () => tr("pomocné roviny, osy a body"), instead: () => tr("seznam v historii prvků, textem „stav“") },
   { key: "showGrid", what: () => tr("mřížka a osy prostoru"), instead: () => tr("rozměry ukazuje „stav“ a panel Měření") },
-  { key: "surface", what: () => tr("analýzy ploch – zebra, úkosy, tloušťka stěny, křivost"), instead: () => tr("číselné výsledky textem („analýza úkosů“, „měřit“)") },
-  { key: "vertexColors", what: () => tr("barevná mapa odchylek a úkosů na modelu"), instead: () => tr("odchylky číselně v protokolu „porovnat“") },
+  // mapy křivosti, tloušťky stěny, úkosů a odchylek (barvy vrcholů) náhled kreslí – vlna 24 r3 (QA-3 NFP-03/04)
+  { key: "surface", what: () => tr("zebra – pruhy odrazu pro návaznost ploch (mapy křivosti, tloušťky a úkosů náhled kreslí)"), instead: () => tr("návaznost textem („analýza návaznosti“) a v panelu Návaznost a křivost hran") },
   { key: "ghosts", what: () => tr("duchové – průhledné porovnání s referencí nebo předchozí polohou"), instead: () => tr("výsledek „porovnat“ v protokolu") },
   { key: "measure", what: () => tr("grafika měření a stopa bodu pohybové studie"), instead: () => tr("hodnoty v panelu Měření, v panelu Pohyb a textem „měřit“ / „pohyb stav“") },
   { key: "surfOverlay", what: () => tr("hřebeny křivosti a řídicí body ploch třídy A"), instead: () => tr("návaznost ploch textem („analýza návaznosti“, „analýza hřebenu“)") },

@@ -30,3 +30,5 @@ víc ploch na téže rovině / ose	several faces on the same plane / axis
 výsledek neplatí – od výpočtu se změnilo: {0}	the result is not valid – since the computation changed: {0}
 výsledek neplatí pro nynější stav sestavy (díly, polohy, vazby nebo studie)	the result is not valid for the current state of the assembly (parts, positions, mates or study)
 ruční text: {0} rad ℹ (pravidla pro agenty, člověka neomezují)	hand-written text: {0} hints ℹ (rules for agents, they do not restrict people)
+zebra – pruhy odrazu pro návaznost ploch (mapy křivosti, tloušťky a úkosů náhled kreslí)	zebra – reflection stripes for surface continuity (the preview draws curvature, thickness and draft maps)
+návaznost textem („analýza návaznosti“) a v panelu Návaznost a křivost hran	continuity as text (“continuity analysis”) and in the Edge continuity and curvature panel

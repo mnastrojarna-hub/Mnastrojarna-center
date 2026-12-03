@@ -148,6 +148,8 @@ type Props = {
   showGrid?: boolean;
   /** Nastavení → Vzhled / Myš: osový kříž vlevo dole, přiblížení ke kurzoru, obrácený směr kolečka (SETV-018, B49) */
   showTriad?: boolean;
+  /** Nastavení → Zobrazení: navigační krychle (ViewCube) vpravo nahoře – vypnutá se nekreslí (QA-3 SETV-017, vlna 24 r3) */
+  showViewCube?: boolean;
   /** síla hran z Nastavení → Zobrazení (2 = „Silné“, SETV-014) */
   edgeWidth?: 1 | 2;
   zoomToCursor?: boolean;
@@ -1897,7 +1899,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
 
   return (
     <div className={softOn ? "invisible absolute inset-0" : "absolute inset-0"}>
-      <div ref={host} data-gl-host className="absolute inset-0" />
+      <div ref={host} data-gl-host data-projection-gl={props.ortho ? "ortho" : "persp"} data-grid={props.showGrid === false ? "off" : "on"} className="absolute inset-0" />
       {/* popisky kót měření */}
       <div ref={labelsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
         {(props.measure?.labels ?? []).map((l, i) => (
@@ -1933,8 +1935,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           ))}
         </div>
       )}
-      {/* ViewCube */}
-      <div className="absolute right-4 top-4 z-10 select-none" style={{ perspective: 600 }}>
+      {/* ViewCube (Nastavení → Navigační krychle; vypnutá = skrytá, pohledy dál z pásu Zobrazení a klávesami) */}
+      <div className={`absolute right-4 top-4 z-10 select-none${props.showViewCube === false ? " hidden" : ""}`} data-viewcube={props.showViewCube === false ? "off" : "on"} style={{ perspective: 600 }}>
         <div className="relative h-[60px] w-[60px]" style={{ transformStyle: "preserve-3d" }}>
           <div ref={cubeRef} className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>
             <div className="absolute inset-0" style={{ transformStyle: "preserve-3d" }}>

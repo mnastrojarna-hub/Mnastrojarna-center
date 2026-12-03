@@ -35,6 +35,11 @@ export type SoftItem = {
   faceGroups?: Int32Array | null;
   /** barvy jednotlivých ploch (index plochy → barva) */
   faceColors?: Record<number, RGB> | null;
+  /**
+   * barvy vrcholů 0…1 (r, g, b po trojicích, stejná délka jako `vertices`) – mapy křivosti, tloušťky stěny, úkosů a odchylek
+   * (vlna 24 r3, QA-3 NFP-03/04: dřív jen ve 3D okně); trojúhelník má průměrnou barvu svých vrcholů, stínování zůstává
+   */
+  vertexColors?: Float32Array | null;
   /** matice umístění 4×4 po sloupcích (komponenta sestavy) */
   matrix?: ArrayLike<number> | null;
   /** jen hrany, bez výplně ploch (potlačená / zprůhledněná komponenta) */
@@ -526,6 +531,10 @@ export function softRender(o: SoftOptions): SoftResult {
       const FG = fc ? it.faceGroups! : null;
       const groups = FG ? Math.floor(FG.length / 3) : 1;
       const baseLut = lutOf(it.color);
+      const VC = it.vertexColors && it.vertexColors.length === V.length ? it.vertexColors : null;
+      // barva trojúhelníku z barev vrcholů: průměr, zaokrouhlený na 8 úrovní složky (LUT stínování se drží v mezipaměti)
+      const q8 = (v: number) => Math.min(255, Math.max(0, Math.round((v * 255) / 8) * 8));
+      const triLut = (a: number, b: number, c: number) => lutOf([q8((VC![a * 3] + VC![b * 3] + VC![c * 3]) / 3), q8((VC![a * 3 + 1] + VC![b * 3 + 1] + VC![c * 3 + 1]) / 3), q8((VC![a * 3 + 2] + VC![b * 3 + 2] + VC![c * 3 + 2]) / 3)]);
       const flip = p.flip;
       for (let g = 0; g < groups; g++) {
         const start = FG ? FG[g * 3] : 0;
@@ -534,6 +543,7 @@ export function softRender(o: SoftOptions): SoftResult {
         const lut = col ? lutOf(col) : baseLut;
         for (let t = start; t + 2 < end; t += 3) {
           const a = T[t], b = T[t + 1], c = T[t + 2];
+          const tl = VC ? triLut(a, b, c) : lut;
           const x0 = SX[a], y0 = SY[a], x1 = SX[b], y1 = SY[b], x2 = SX[c], y2 = SY[c];
           let minY = y0 < y1 ? y0 : y1;
           if (y2 < minY) minY = y2;
@@ -577,7 +587,7 @@ export function softRender(o: SoftOptions): SoftResult {
             i0 = VI[a];
             const i1 = VI[b], i2 = VI[c];
             const e1 = i1 - i0, e2 = i2 - i0;
-            if (e1 < 0.5 && e1 > -0.5 && e2 < 0.5 && e2 > -0.5) constCol = lut[i0 | 0];
+            if (e1 < 0.5 && e1 > -0.5 && e2 < 0.5 && e2 > -0.5) constCol = tl[i0 | 0];
             else {
               useG = true;
               didx = (e1 * (y2 - y0) - e2 * (y1 - y0)) * inv;
@@ -594,7 +604,7 @@ export function softRender(o: SoftOptions): SoftResult {
               nz = -nz;
             }
             const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
-            constCol = lut[l > 0 ? shadeIndex(nx / l, ny / l, nz / l) | 0 : 128];
+            constCol = tl[l > 0 ? shadeIndex(nx / l, ny / l, nz / l) | 0 : 128];
           }
           // seřazení vrcholů podle y (horní, prostřední, dolní)
           let xa = x0, ya = y0, xb = x1, yb = y1, xc = x2, yc = y2, tmp = 0;
@@ -658,7 +668,7 @@ export function softRender(o: SoftOptions): SoftResult {
               let ii2 = i0 + didx * (xs + 0.5 - x0) + didy * (py - y0);
               for (let x = xs; x <= xe; x++) {
                 if (z > ZB[idx]) {
-                  const cc = lut[ii2 < 0 ? 0 : ii2 > 255 ? 255 : ii2 | 0];
+                  const cc = tl[ii2 < 0 ? 0 : ii2 > 255 ? 255 : ii2 | 0];
                   if (trans) blend(idx, cc, alpha);
                   else {
                     ZB[idx] = z;
