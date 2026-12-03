@@ -3,7 +3,7 @@
  * Shift = opačná operace, smazat, zpět), PŘERUŠIT, PŘERUŠIT-V-BODĚ a PRODLOUŽENÍ (delta, procenta, celkem, dynamicky).
  */
 import { tr } from "../../i18n";
-import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
+import { kw, kwOn, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
 import type { Curve } from "../curves";
 import { boxFrom2, boxGrow, dist, inBox, rad, type Box } from "../geom";
 import { entityBox, kindLabel } from "../kinds";
@@ -116,6 +116,7 @@ function* trimExtend(c: CmdCtx, extendCmd: boolean): CmdGen {
   const steps = new Steps(c);
   let n = 0;
   let invertNext = false;
+  let nInv = 0;
   /** v textu se prázdný token hned po výběru hran (Enter, který výběr ukončil) přeskočí */
   let justSelected = false;
   const settings = () => c.log(tr("Aktuální nastavení: režim {0}, hrany {1}", quick ? tr("rychlý") : tr("standardní"), st.edgeExtend ? tr("prodloužené") : tr("neprodlužovat")));
@@ -132,6 +133,7 @@ function* trimExtend(c: CmdCtx, extendCmd: boolean): CmdGen {
     if (!e) return;
     if (isLocked(c, e)) return c.log(tr("⚠ {0} je na zamčené hladině", id));
     const doExtend = extendCmd !== invert;
+    const n0 = n;
     steps.begin();
     if (doExtend) n += extendEntity(c, steps, e, p, edges);
     else {
@@ -144,9 +146,10 @@ function* trimExtend(c: CmdCtx, extendCmd: boolean): CmdGen {
         n += trimEntity(c, steps, e, ec, [u], edges, quick);
       }
     }
-    steps.commit();
+    steps.commit(n - n0);
   };
   const applyRegion = (curves: Curve[], box: Box) => {
+    const n0 = n;
     steps.begin();
     for (const e of regionCandidates(c, box)) {
       if (isLocked(c, e) || (edges && edges.includes(e.id) && !extendCmd)) continue;
@@ -160,14 +163,21 @@ function* trimExtend(c: CmdCtx, extendCmd: boolean): CmdGen {
         n += extendEntity(c, steps, e, p, edges);
       } else n += trimEntity(c, steps, e, ec, picks, edges, false, true);
     }
-    steps.commit();
+    steps.commit(n - n0);
   };
   for (;;) {
-    const kws = [extendCmd ? boundaryEdges : cuttingEdges, EK.fence, EK.crossing, EK.mode, EK.edge, ...(extendCmd ? [] : [EK.erase]), extendCmd ? EK.trim : EK.extend, EK.undo];
+    // přepnutá operace (jednorázově) je vidět ve výzvě i na stavu volby (U72)
+    const kws = [extendCmd ? boundaryEdges : cuttingEdges, EK.fence, EK.crossing, EK.mode, EK.edge, ...(extendCmd ? [] : [EK.erase]), kwOn(extendCmd ? EK.trim : EK.extend, invertNext), EK.undo];
     const inp = yield {
       k: "entity",
       // krátce: výzva s 8 volbami se musí vejít do příkazového řádku (tlačítka voleb na konci zůstanou klikatelná)
-      msg: extendCmd ? tr("Prodloužit objekt (Shift = oříznout) nebo") : tr("Oříznout objekt (Shift = prodloužit) nebo"),
+      msg: invertNext
+        ? extendCmd
+          ? tr("Oříznout objekt (jednou místo prodloužení) nebo")
+          : tr("Prodloužit objekt (jednou místo oříznutí) nebo")
+        : extendCmd
+          ? tr("Prodloužit objekt (Shift = oříznout) nebo")
+          : tr("Oříznout objekt (Shift = prodloužit) nebo"),
       kw: kws,
       none: true,
     };
@@ -180,7 +190,9 @@ function* trimExtend(c: CmdCtx, extendCmd: boolean): CmdGen {
     if (inp.k === "ent") {
       const inv = (c.interactive && MOD.shift) || invertNext;
       invertNext = false;
+      const n0 = n;
       apply(inp.id, inp.p, inv);
+      if (inv) nInv += n - n0;
       continue;
     }
     if (inp.k !== "kw") break;
@@ -242,14 +254,18 @@ function* trimExtend(c: CmdCtx, extendCmd: boolean): CmdGen {
       }
       case "extend":
       case "trim":
-        invertNext = true;
+        invertNext = !invertNext;
         break;
       case "undo":
         if (!steps.undo()) c.log(tr("není co vrátit"));
+        else n -= steps.undone;
         break;
     }
   }
-  c.log(extendCmd ? tr("✓ prodlouženo: {0}", n) : tr("✓ oříznuto: {0}", n));
+  // souhrn podle skutečně provedené operace (U72)
+  const nMain = n - nInv;
+  if (!nInv) c.log(extendCmd ? tr("✓ prodlouženo: {0}", n) : tr("✓ oříznuto: {0}", n));
+  else c.log(extendCmd ? tr("✓ prodlouženo: {0}, oříznuto: {1}", nMain, nInv) : tr("✓ oříznuto: {0}, prodlouženo: {1}", nMain, nInv));
   doneSel(c);
 }
 
@@ -439,6 +455,7 @@ registerCommand({
       const s = yield { k: "entity", msg: tr("Vyberte objekt ke změně nebo"), kw: [EK.undo], filter: lengthenable(c), none: true };
       if (s.k === "kw") {
         if (!steps.undo()) c.log(tr("není co vrátit"));
+        else n -= steps.undone;
         continue;
       }
       if (s.k !== "ent") break;
@@ -470,7 +487,7 @@ registerCommand({
       if (!g) continue;
       steps.begin();
       steps.replace(e, g);
-      steps.commit();
+      steps.commit(1);
       n++;
       const nec = editCurve(c.tx.get(e.id)!, kc(c));
       if (nec) c.out("length", nec.len(nec.lo, nec.hi));

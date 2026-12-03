@@ -165,6 +165,15 @@ function glyphParts(out: NewEntity[], g: Seg[], W: (q: Vec2) => Vec2, dir: Vec2)
 }
 
 /** Řetězec tolerance ze strukturovaného zadání: charakteristika, hodnota (Ø, modifikátor M/L/S/P), základny. */
+/** kontrola hodnoty tolerance (U62): záporná zóna nebo hodnota bez čísla se odmítne s vysvětlením; null = v pořádku */
+export function toleranceValueProblem(value: string): string | null {
+  const v = value.trim().replace(/^(ø|Ø|%%c|d|dia|průměr|prumer|durchm)/i, "").trim();
+  if (/^[-−]/.test(v)) return tr("hodnota tolerance „{0}“ je záporná – šířka pásma tolerance musí být kladná (např. 0.05 nebo ø0.05)", value.trim());
+  if (!/\d/.test(v)) return tr("hodnota tolerance „{0}“ neobsahuje číslo – zadejte např. 0.05, ø0.05 nebo 0.05M", value.trim());
+  const n = Number(v.replace(",", ".").replace(/\(?[MLSP]\)?$/i, ""));
+  if (Number.isFinite(n) && n <= 0) return tr("hodnota tolerance musí být větší než 0 (zadáno „{0}“)", value.trim());
+  return null;
+}
 export function buildTolerance(sym: string, value: string, datums: string[]): string {
   const g = (c: string) => `{\\Fgdt;${c}}`;
   const v = value.trim();

@@ -148,7 +148,8 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
                   {prompt.kw.map((k, i) => (
                     <span key={k.id}>
                       {i ? "/" : ""}
-                      <button type="button" className="text-[#60a5fa] underline decoration-dotted underline-offset-2 hover:text-brand" onClick={() => onKeyword(k.id)} data-kw={k.id}>
+                      <button type="button" className={cn("text-[#60a5fa] underline decoration-dotted underline-offset-2 hover:text-brand", k.on && "font-semibold text-brand")} onClick={() => onKeyword(k.id)} data-kw={k.id} {...(k.on !== undefined ? { "aria-pressed": k.on, "data-on": k.on ? "1" : "0" } : {})}>
+                        {k.on !== undefined ? (k.on ? "☑ " : "☐ ") : ""}
                         {kwLabel(k)}
                       </button>
                     </span>
@@ -171,6 +172,17 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
                 </>
               ) : null}
               {promptDefault(prompt) ? ` <${promptDefault(prompt)}>` : ""}:
+              {prompt.k === "text" && prompt.choices?.length ? (
+                // klikací nabídka místo psaní názvu z paměti (U58, U63, U67, U69, U74)
+                <span className="ml-1 inline-flex flex-wrap gap-1 align-middle" data-draft-choices>
+                  {prompt.choices.map((ch) => (
+                    <button key={ch.v} type="button" onClick={() => submit(ch.v)} data-choice={ch.v} title={ch.title ?? ch.label ?? ch.v} className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] hover:border-brand", dark ? "border-white/20" : "border-[#cfd6de] bg-white")}>
+                      {ch.swatch ? <span className="inline-block h-3 w-3 rounded-sm border border-black/30" style={{ background: ch.swatch }} /> : null}
+                      {ch.label ?? ch.v}
+                    </button>
+                  ))}
+                </span>
+              ) : null}
             </>
           ) : (
             tr("Příkaz:")

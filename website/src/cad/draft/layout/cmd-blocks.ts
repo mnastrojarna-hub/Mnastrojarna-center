@@ -285,7 +285,8 @@ registerCommand({
     const modes = { invisible: false, constant: false, verify: false, preset: false };
     let tag = "";
     while (!tag) {
-      const t = yield { k: "text", msg: tr("Zadejte značku atributu nebo režim [{0}]", MODES.map((m) => (modes[m.id as keyof typeof modes] ? "✓" : "") + kwLabel(m)).join("/")) };
+      // režimy jako klikací přepínače se stavem ☑ / ☐ (U83)
+      const t = yield { k: "text", msg: tr("Zadejte značku atributu nebo režim [{0}]", MODES.map((m) => (modes[m.id as keyof typeof modes] ? "✓" : "") + kwLabel(m)).join("/")), choices: MODES.map((m) => ({ v: kwLabel(m), label: `${modes[m.id as keyof typeof modes] ? "☑" : "☐"} ${kwLabel(m)}` })) };
       if (t.k !== "text") return;
       const md = exactMode(t.s.trim());
       if (md) {
@@ -316,11 +317,15 @@ registerCommand({
         const j = yield { k: "kw", msg: tr("Zarovnání"), kw: Object.keys(J).map((x) => kw(x, x.toUpperCase(), x.toUpperCase(), x.toUpperCase())), def: "left" };
         if (j.k === "kw") [halign, valign] = J[j.id];
       } else if (i.k === "kw" && i.id === "style") {
-        const s = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style };
-        if (s.k === "text") {
+        for (;;) {
+          const s = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style, choices: c.tx.model.textStyles.map((x) => ({ v: x.name })) };
+          if (s.k !== "text") break;
           const st = c.tx.model.textStyles.find((x) => x.name.toLowerCase() === s.s.trim().toLowerCase());
-          if (!st) throw new Error(tr("textový styl „{0}“ ve výkresu není – styly: {1}", s.s, c.tx.model.textStyles.map((x) => x.name).join(", ")));
-          style = st.name;
+          if (st) {
+            style = st.name;
+            break;
+          }
+          c.reject(tr("textový styl „{0}“ ve výkresu není – styly: {1}", s.s, c.tx.model.textStyles.map((x) => x.name).join(", ")));
         }
       } else return;
     }
@@ -365,6 +370,13 @@ registerCommand({
     if (!ins.attribs?.length) throw new Error(tr("vložení {0} (blok {1}) nemá atributy", ins.id, ins.block));
     if (findLayer(c.tx.model, ins.layer)?.locked) throw new Error(tr("entita {0} je na zamčené hladině „{1}“", ins.id, ins.layer));
     c.out("attributes", Object.fromEntries(ins.attribs.map((a) => [a.tag, a.value])));
+    // v GUI stejný formulář jako ve správci bloků (pole hodnot + Použít), ne zápis ZNAČKA=hodnota (U83)
+    if (c.interactive && c.ui?.openPanel) {
+      setSelection(c.session, [ins.id]);
+      c.ui.openPanel("blocks");
+      c.log(tr("{0}: hodnoty atributů upravte v panelu Správce bloků a potvrďte Použít", ins.id));
+      return;
+    }
     let attribs: DAttrib[] = ins.attribs;
     let n = 0;
     for (;;) {

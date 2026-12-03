@@ -3,7 +3,7 @@
  * body nebo bloky v rovnoměrných délkových odstupech po objektu.
  */
 import { tr } from "../../i18n";
-import { registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
+import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
 import { add, angleOf, boxUnion, deg, emptyBox, isEmptyBox, mul, rad, xfMove, xfMul, xfRotate, type Affine } from "../geom";
 import { entityBox } from "../kinds";
 import type { DraftEntity, NewEntity, Vec2 } from "../model";
@@ -46,27 +46,55 @@ export function rectXfs(cols: number, rows: number, dx: number, dy: number, angD
   return out;
 }
 
+/** obrysy položek pole pro náhled (obdélník výběru posunutý každou transformací; nejvýš 400 položek) */
+function arrayPreview(b: { x0: number; y0: number; x1: number; y1: number } | null, xfs: Affine[]): NewEntity[] {
+  if (!b) return [];
+  const pts: Vec2[] = [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]];
+  return xfs.slice(0, 400).map((m) => ({ type: "polyline", pts: pts.map((p) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]] as Vec2), closed: true }) as NewEntity);
+}
+
+const ARR_KW = { ok: kw("ok", "Vytvořit", "Create", "Erstellen"), edit: kw("edit", "Upravit-parametry", "Edit-parameters", "Parameter-ändern") };
+
 function* rectArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
   const st = editState(c);
   const b = selBox(c, ids);
   const w = b ? b.x1 - b.x0 : 10;
   const h = b ? b.y1 - b.y0 : 10;
-  const cols = yield { k: "int", msg: tr("Zadejte počet sloupců"), def: st.arrCols, min: 1, max: 100000 };
-  if (cols.k !== "num") return;
-  const rows = yield { k: "int", msg: tr("Zadejte počet řádků"), def: st.arrRows, min: 1, max: 100000 };
-  if (rows.k !== "num") return;
-  if (cols.v * rows.v > 100000) throw new Error(tr("pole by mělo víc než 100 000 položek"));
-  st.arrCols = cols.v;
-  st.arrRows = rows.v;
-  const dx = yield { k: "dist", msg: tr("Zadejte vzdálenost sloupců"), def: Math.round(w * 1.5 * 1e6) / 1e6 || 10 };
-  if (dx.k !== "num") return;
-  const dy = yield { k: "dist", msg: tr("Zadejte vzdálenost řádků"), def: Math.round(h * 1.5 * 1e6) / 1e6 || 10 };
-  if (dy.k !== "num") return;
-  const an = yield { k: "angle", msg: tr("Zadejte úhel pole"), def: 0 };
-  const ang = an.k === "num" ? an.v : 0;
-  const n = copies(c, ids, rectXfs(cols.v, rows.v, dx.v, dy.v, ang));
-  c.out("items", cols.v * rows.v);
-  c.log(tr("✓ obdélníkové pole {0} × {1}: {2} nových entit", cols.v, rows.v, n));
+  let dx0 = Math.round(w * 1.5 * 1e6) / 1e6 || 10;
+  let dy0 = Math.round(h * 1.5 * 1e6) / 1e6 || 10;
+  let ang0 = 0;
+  // náhled položek u každého parametru a potvrzení Vytvořit / Upravit-parametry před vytvořením (U76);
+  // nulové rozteče, po kterých se kopie přesně překryjí, se ohlásí ještě před potvrzením (U80)
+  for (;;) {
+    const cols = yield { k: "int", msg: tr("Zadejte počet sloupců"), def: st.arrCols, min: 1, max: 100000 };
+    if (cols.k !== "num") return;
+    const rows = yield { k: "int", msg: tr("Zadejte počet řádků"), def: st.arrRows, min: 1, max: 100000 };
+    if (rows.k !== "num") return;
+    if (cols.v * rows.v > 100000) throw new Error(tr("pole by mělo víc než 100 000 položek"));
+    st.arrCols = cols.v;
+    st.arrRows = rows.v;
+    const dx = yield { k: "dist", msg: tr("Zadejte vzdálenost sloupců"), def: dx0, preview: () => arrayPreview(b, rectXfs(cols.v, rows.v, dx0, dy0, ang0)) };
+    if (dx.k !== "num") return;
+    const dy = yield { k: "dist", msg: tr("Zadejte vzdálenost řádků"), def: dy0, preview: () => arrayPreview(b, rectXfs(cols.v, rows.v, dx.v, dy0, ang0)) };
+    if (dy.k !== "num") return;
+    const an = yield { k: "angle", msg: tr("Zadejte úhel pole"), def: ang0, ...(b ? { base: [b.x0, b.y0] as Vec2 } : {}), preview: (q) => arrayPreview(b, rectXfs(cols.v, rows.v, dx.v, dy.v, b && (q[0] !== b.x0 || q[1] !== b.y0) ? deg(angleOf([q[0] - b.x0, q[1] - b.y0])) : ang0)) };
+    const ang = an.k === "num" ? an.v : 0;
+    [dx0, dy0, ang0] = [dx.v, dy.v, ang];
+    const xfs = rectXfs(cols.v, rows.v, dx.v, dy.v, ang);
+    const zeroX = Math.abs(dx.v) < 1e-12 && cols.v > 1;
+    const zeroY = Math.abs(dy.v) < 1e-12 && rows.v > 1;
+    const dup = xfs.filter((m) => Math.abs(m[4]) < 1e-12 && Math.abs(m[5]) < 1e-12).length;
+    const items = cols.v * rows.v;
+    const warn = dup ? tr(" – ⚠ {0} položek leží přesně na sobě (nulová {1}); opravte volbou Upravit-parametry", dup, zeroX && zeroY ? tr("rozteč sloupců i řádků") : zeroX ? tr("rozteč sloupců") : tr("rozteč řádků")) : "";
+    const ok = yield { k: "kw", msg: tr("Pole {0} × {1} = {2} položek{3}", cols.v, rows.v, items, warn), kw: [ARR_KW.ok, ARR_KW.edit], def: "ok" };
+    if (ok.k === "kw" && ok.id === "edit") continue;
+    if (ok.k !== "kw") return;
+    if (dup) c.log(tr("⚠ {0} kopií přesně překrývá zdroj (nulové rozteče)", dup * ids.length));
+    const n = copies(c, ids, xfs);
+    c.out("items", items);
+    c.log(tr("✓ obdélníkové pole {0} × {1}: {2} nových entit", cols.v, rows.v, n));
+    return;
+  }
 }
 
 // ---------------------------------------------------------------- polární
@@ -141,10 +169,12 @@ function* pathArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
   let B = ec.at(ec.lo);
   let method = "divide";
   for (;;) {
-    const m = yield* askKw(tr("Metoda rozmístění"), [EK.divide, EK.measure, EK.base], method);
+    // výchozí základní bod je vidět ve výzvě (U79): kopie posunou tento bod zdroje na dráhu
+    const isStart = B[0] === ec.at(ec.lo)[0] && B[1] === ec.at(ec.lo)[1];
+    const m = yield* askKw(isStart ? tr("Metoda rozmístění (základní bod = začátek dráhy {0}: zdroj si zachová odsazení od dráhy; jiný bod volbou Základní-bod)", c.fmt.pt(B)) : tr("Metoda rozmístění (základní bod {0} se položí na dráhu)", c.fmt.pt(B)), [EK.divide, EK.measure, EK.base], method);
     if (m.k !== "kw") return;
     if (m.id === "base") {
-      const b = yield { k: "point", msg: tr("Zadejte základní bod") };
+      const b = yield { k: "point", msg: tr("Klikněte na bod zdroje, který se má položit na dráhu (např. roh)") };
       if (b.k === "point") B = b.p;
       continue;
     }
@@ -278,10 +308,19 @@ function* marks(c: CmdCtx, measure: boolean): CmdGen {
       break;
     }
     if (v.k !== "kw") return;
-    const nm = yield { k: "text", msg: tr("Zadejte název bloku") };
-    if (nm.k !== "text" || !nm.s.trim()) return;
-    const b = (c.tx.model.blocks ?? []).find((x) => x.name.toLowerCase() === nm.s.trim().toLowerCase());
-    if (!b) throw new Error(tr("blok „{0}“ ve výkresu není", nm.s));
+    // definice bloků kliknutím, nebo id vloženého bloku (e12) – název se nepíše z paměti (U74); chyba výzvu neukončí
+    const named = (c.tx.model.blocks ?? []).filter((x) => !x.name.startsWith("*"));
+    let b: (typeof named)[number] | undefined;
+    for (;;) {
+      const nm = yield { k: "text", msg: named.length ? tr("Vyberte blok ze seznamu (nebo id vloženého bloku, např. e12)") : tr("Zadejte název bloku (výkres zatím žádné bloky nemá)"), choices: named.map((x) => ({ v: x.name })) };
+      if (nm.k !== "text" || !nm.s.trim()) return;
+      const t = nm.s.trim();
+      const ins = /^e\d+$/i.test(t) ? c.tx.get(t.toLowerCase()) : undefined;
+      const name = ins?.type === "insert" ? (ins as { block: string }).block : t;
+      b = (c.tx.model.blocks ?? []).find((x) => x.name.toLowerCase() === name.toLowerCase());
+      if (b) break;
+      c.reject(ins ? tr("{0} není vložený blok", t) : tr("blok „{0}“ ve výkresu není – bloky: {1}", t, named.map((x) => x.name).join(", ") || "–"));
+    }
     block = b.name;
     const a = yield* askKw(tr("Zarovnat blok s objektem?"), [EK.yes, EK.no], "yes");
     align = !(a.k === "kw" && a.id === "no");

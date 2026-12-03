@@ -5,7 +5,7 @@
  * PŘENÉST-VLASTNOSTI a POŘADÍ. Každý příkaz = jeden krok historie; zamčené hladiny se přeskočí.
  */
 import { tr } from "../../i18n";
-import { registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
+import { kwLabel, kwOn, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
 import { add, angleOf, boxFrom2, bulgeArc, deg, dist, inBox, pointInPoly, rad, sub, xfMirror, xfMove, xfMul, xfRotate, xfScale, type Affine, type Box } from "../geom";
 import { kindOf } from "../kinds";
 import { splineFromFit } from "../kinds-core";
@@ -617,7 +617,7 @@ registerCommand({
           else steps.put({ ...n, id: e.id, layer: e.layer } as DraftEntity);
         }
       }
-      steps.commit();
+      steps.commit(1);
       ops++;
       if (!copy) break;
     }
@@ -684,14 +684,15 @@ registerCommand({
   usage: () => tr("přenést-vlastnosti e1 e2 e3 | přenést-vlastnosti nastavení nic hladina \"\" e1 e5"),
   run: function* (c): CmdGen {
     let src: DraftEntity | null = null;
+    // aktivní sada je vidět u výzvy a přepínače mají stav ☑ / ☐ (U81)
+    const summary = () => MATCH_KW.filter((k) => editState(c).match[k.id]).map(kwLabel).join(", ") || tr("nic");
     while (!src) {
-      const s = yield { k: "entity", msg: tr("Vyberte zdrojový objekt nebo"), kw: [EK.settings] };
+      const s = yield { k: "entity", msg: tr("Vyberte zdrojový objekt (přenáší se: {0}) nebo", summary()), kw: [EK.settings] };
       if (s.k === "ent") src = c.tx.get(s.id) ?? null;
       else if (s.k === "kw") {
         for (;;) {
-          const on = Object.entries(editState(c).match).filter(([, v]) => v).map(([k]) => k).join(", ") || tr("nic");
-          c.log(tr("přenáší se: {0}", on));
-          const k = yield { k: "kw", msg: tr("Přepnout vlastnost (Enter = hotovo)"), kw: MATCH_KW, none: true };
+          const m = editState(c).match;
+          const k = yield { k: "kw", msg: tr("Přepnout vlastnost – přenáší se: {0} (Enter = hotovo)", summary()), kw: MATCH_KW.map((x) => (x.id in m ? kwOn(x, !!m[x.id]) : x)), none: true };
           if (k.k !== "kw") break;
           if (k.id === "all" || k.id === "none") for (const key of Object.keys(editState(c).match)) editState(c).match[key] = k.id === "all";
           else editState(c).match[k.id] = !editState(c).match[k.id];

@@ -19,7 +19,11 @@ import { evalNumber, fmtAng, fmtLen, fmtPt, normDeg } from "./units";
 
 /** klíčové slovo výzvy (popisky ve třech jazycích; `_id` = anglický zápis vždy) */
 /** volba výzvy; `alias` = zkratky AutoCADu, které nejsou začátkem názvu (TRIM: T = cuTting edges, O = mOde, R = eRase) */
-export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[] };
+export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[]; on?: boolean };
+/** přepínací volba s viditelným stavem (☑ / ☐ v GUI, aria-pressed) – stav se počítá při každé výzvě znovu */
+export const kwOn = (k: Kw, on: boolean): Kw => ({ ...k, on });
+/** položka klikací nabídky textové výzvy (název stylu, vzoru, bloku, barvy…): `v` = zadání, `label` = popisek, `swatch` = barva vzorku */
+export type Choice = { v: string; label?: string; swatch?: string; title?: string };
 export const kw = (id: string, cs: string, en: string, de: string, alias?: string[]): Kw => (alias?.length ? { id, cs, en, de, alias } : { id, cs, en, de });
 
 /** náhled během výzvy (gumová čára): entity k vykreslení pro polohu kurzoru */
@@ -34,7 +38,7 @@ export type Prompt =
   | { k: "int"; msg: string; def?: number; min?: number; max?: number; kw?: Kw[]; none?: boolean }
   | { k: "kw"; msg: string; kw: Kw[]; def?: string; none?: boolean }
   /** text (v GUI celý řádek včetně mezer, v textu jeden token – v uvozovkách) */
-  | { k: "text"; msg: string; def?: string; none?: boolean }
+  | { k: "text"; msg: string; def?: string; none?: boolean; choices?: Choice[] }
   /** výběr entit (PICKFIRST: je-li už něco vybráno a příkaz to dovolí, výzva se přeskočí) */
   | { k: "select"; msg: string; filter?: (e: DraftEntity) => boolean }
   /** jedna entita (klik / id) + bod výběru */
@@ -81,6 +85,11 @@ export type CmdCtx = {
   ui?: DraftUiHooks;
   /** zadání bodu textem v kontextu příkazu (odkazy na entity, @) */
   parsePoint: (t: string, base?: Vec2 | null) => Vec2 | null;
+  /**
+   * Odmítnutí zadání uvnitř příkazu (U56): v GUI se důvod ukáže hned u výzvy a příkaz pokračuje (zopakuje výzvu,
+   * rozpracované body a volby zůstanou); v textu / skriptu (agenti) příkaz skončí chybou jako dřív.
+   */
+  reject: (msg: string) => void;
 };
 
 export type CommandGroup = "draw" | "modify" | "annotate" | "layer" | "block" | "layout" | "output" | "inquiry" | "view" | "util";
@@ -197,7 +206,8 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
   }
   if (p.k === "text") return { k: "text", s: tok };
   const isNum = /^[-+(.\d]/.test(t) && !/[,<]/.test(t) && Number.isFinite(evalNumber(t));
-  const k = !isNum ? matchKw(t, "kw" in p ? p.kw : undefined) : null;
+  // číselná volba (pořadí bodu „3“) se bere jen při přesné shodě s id – jinak je číslo číslem
+  const k = !isNum ? matchKw(t, "kw" in p ? p.kw : undefined) : (("kw" in p ? p.kw?.find((x) => x.id === t) : undefined) ?? null);
   if (k) return { k: "kw", id: k.id };
   switch (p.k) {
     case "kw":
@@ -279,6 +289,12 @@ export class CmdRun {
   readonly session: DraftSession;
   readonly ctx: CmdCtx;
   readonly logLines: string[] = [];
+  /** odmítnutá zadání v GUI (U56) – GUI je vypíše hned a vyprázdní */
+  readonly rejects: string[] = [];
+  /** kolik řádků protokolu už GUI vypsalo během příkazu (U73: zpráva hned u kroku, ne až po konci) */
+  shown = 0;
+  /** celý řádek zadaný najednou (runCommandLine) – odmítnutí ukončí příkaz i v GUI */
+  scripted = false;
   readonly data: Record<string, unknown> = {};
   prompt: Prompt | null = null;
   done = false;
@@ -310,6 +326,10 @@ export class CmdRun {
       interactive: !!opts.interactive,
       ui: opts.ui,
       parsePoint: (t, base) => parsePoint(t, this.coordCtx(base)),
+      reject: (msg) => {
+        if (!opts.interactive || this.scripted) throw new Error(msg);
+        this.rejects.push(msg);
+      },
     };
   }
 
@@ -460,6 +480,7 @@ export function runCommandLine(model: DraftModel, session: DraftSession, line: s
   const fail = (msg: string, cmd = def?.id ?? name): { model: DraftModel; result: DraftCmdResult } => ({ model, result: { cmd, input: line, ok: false, log: run ? [...run.logLines] : [], error: msg, created: [], changed: [], deleted: [] } });
   if (!def) return fail(tr("neznámý příkaz „{0}“ – seznam: 2d nápověda", name), name);
   run = new CmdRun(def, model, session, opts);
+  run.scripted = true;
   if (def.line) {
     run.start(tokens.slice(1));
   } else {

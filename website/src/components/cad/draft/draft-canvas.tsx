@@ -552,7 +552,8 @@ export const DraftCanvas = forwardRef<DraftCanvasHandle, Props>(function DraftCa
     }
     if (pmt?.k === "entity") {
       const w = toWorld(v, scr);
-      const hit = pickEntity(p.model, idx(), w, PICK / v.scale, pmt.filter);
+      // nevhodný objekt se také předá – pracovní plocha vysvětlí, proč nejde použít (U66), místo tichého nic
+      const hit = pickEntity(p.model, idx(), w, PICK / v.scale, pmt.filter) ?? (pmt.filter ? pickEntity(p.model, idx(), w, PICK / v.scale) : null);
       if (hit) p.onEntity(hit.id, w);
       return;
     }

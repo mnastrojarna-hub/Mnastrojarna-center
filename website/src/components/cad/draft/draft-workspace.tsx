@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import "@/cad/draft";
 import { cmdName, CmdRun, findCommand, runCommandLineAsync, tokenize, type DraftUiHooks, type Prompt } from "@/cad/draft/commands";
 import { angleOf, dist, sub } from "@/cad/draft/geom";
-import type { SnapKind } from "@/cad/draft/kinds";
+import { kindOf, type SnapKind } from "@/cad/draft/kinds";
 import { findLayer, setCurrentLayer } from "@/cad/draft/layers";
 import { entityById, spaceEntities, type DraftEntity, type DraftModel, type DraftSpace, type Vec2 } from "@/cad/draft/model";
 import { syncAssocHatches } from "@/cad/draft/annot/boundary";
@@ -182,9 +182,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const resultLines = (r: DraftCmdResult): HistLine[] => (r.ok ? r.log.map((t) => ({ text: t, kind: t.startsWith("✓") ? ("ok" as const) : undefined })) : [{ text: `✗ ${r.error}`, kind: "err" as const }]);
 
   /** dokončený příkaz: protokol, zápis do historie dokumentu, poslední vytvořené */
+  /** průběžný protokol běžícího příkazu: odmítnutá zadání a nové řádky hned u kroku (U56, U73) */
+  const flushRun = (r: CmdRun) => {
+    const lines: HistLine[] = r.rejects.splice(0).map((t) => ({ text: `✗ ${t}`, kind: "err" as const }));
+    for (; r.shown < r.logLines.length; r.shown++) {
+      const t = r.logLines[r.shown];
+      lines.push({ text: t, kind: t.startsWith("✓") ? "ok" : undefined });
+    }
+    if (lines.length) log(...lines);
+  };
   const finishRun = (r: CmdRun) => {
     const res = r.result("");
-    log(...resultLines(res));
+    flushRun(r);
+    log(...resultLines({ ...res, log: res.log.slice(r.shown) }));
     // zrušený příkaz (Esc) nevypíše souhrn – nakreslené entity zůstávají, ohlásit je
     if (res.ok && !res.log.length && res.created.length) log({ text: `✓ ${res.created.join(", ")}`, kind: "ok" });
     if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
@@ -198,7 +208,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const r = runRef.current;
     if (!r) return;
     if (r.done) finishRun(r);
-    else setRunVer((v) => v + 1);
+    else {
+      flushRun(r);
+      setRunVer((v) => v + 1);
+    }
   };
 
   const runLine = async (text: string) => {
@@ -209,6 +222,23 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     else if (r.model !== docRef.current.draft) commitModel(r.model);
     if (session.zoom) setTimeout(applyZoom, 0);
     return r.result;
+  };
+
+  /**
+   * Zpět během příkazu s neuloženými změnami (např. opakovaná úprava textů): zahodí jen tyto změny, ne předchozí
+   * krok historie (U61). Bez rozpracovaných změn = běžné Zpět.
+   */
+  const undo = () => {
+    const r = runRef.current;
+    if (r && !r.done && r.tx.dirty) {
+      r.cancel();
+      runRef.current = null;
+      twoClick.current = null;
+      log({ text: tr("↶ neuložené změny příkazu {0} zahozeny – předchozí kroky zůstaly", cmdName(r.def)), kind: "info" });
+      setRunVer((v) => v + 1);
+      return;
+    }
+    onUndo();
   };
 
   const cancelRun = () => {
@@ -345,6 +375,11 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const onEntity = (id: string, p: Vec2) => {
     const r = runRef.current;
     if (!r || r.done) return;
+    const pm = r.prompt;
+    if (pm?.k === "entity" && pm.filter) {
+      const e = r.tx.get(id);
+      if (e && !pm.filter(e)) return log({ text: `✗ ${tr("{0} ({1}) tu nejde použít – {2}", id, kindOf(e)?.label() ?? e.type, pm.msg)}`, kind: "err" });
+    }
     r.feed({ k: "ent", id, p });
     afterStep();
   };
@@ -380,10 +415,11 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       return fkeys[e.key]();
     }
     if (mod && k === "z") {
-      if (inCmd) {
+      const dirtyRun = !e.shiftKey && !!runRef.current && !runRef.current.done && runRef.current.tx.dirty;
+      if (inCmd || dirtyRun) {
         stop();
         if (e.shiftKey) onRedo();
-        else onUndo();
+        else undo();
       }
       return;
     }
@@ -403,6 +439,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (inCmd) return;
     if (e.key === "Escape") {
       stop();
+      // otevřená kontextová nabídka: první Esc zavře jen ji, výběr zůstane (U78)
+      if (ctxMenu) return setCtxMenu(null);
       if (runRef.current && !runRef.current.done) cancelRun();
       else setSelection(session, []);
       return;
@@ -687,7 +725,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           {tr("{0} entit", list.length)}
           {session.sel.length ? ` · ${tr("vybráno {0}", session.sel.length)}` : ""} · {model0.vars.units}
         </span>
-        <button type="button" disabled={!canUndo} onClick={onUndo} className="shrink-0 rounded p-0.5 text-[#4a5664] hover:bg-white disabled:opacity-30" title={tr("Zpět (Ctrl+Z)")}>
+        <button type="button" disabled={!canUndo && !run?.tx.dirty} onClick={undo} className="shrink-0 rounded p-0.5 text-[#4a5664] hover:bg-white disabled:opacity-30" title={tr("Zpět (Ctrl+Z)")}>
           <CadIcon name="undo" className="h-3.5 w-3.5" />
         </button>
         <button type="button" disabled={!canRedo} onClick={onRedo} className="shrink-0 rounded p-0.5 text-[#4a5664] hover:bg-white disabled:opacity-30" title={tr("Znovu (Ctrl+Y)")}>

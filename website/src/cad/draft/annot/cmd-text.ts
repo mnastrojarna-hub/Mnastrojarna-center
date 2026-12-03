@@ -81,12 +81,16 @@ registerCommand({
         const i = yield { k: "angle", msg: tr("Zadejte úhel natočení"), def: rot, ...(p1 ? { base: p1 } : {}) };
         if (i.k === "num") rot = normDeg(i.v);
       } else if (id === "style") {
-        const i = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style };
-        if (i.k === "text") {
+        for (;;) {
+          const i = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style, choices: c.tx.model.textStyles.map((x) => ({ v: x.name })) };
+          if (i.k !== "text") break;
           const s = findStyle(c.tx.model, i.s);
-          if (!s) throw styleErr(c.tx.model, i.s);
-          style = s.name;
-          if (s.height > 0) h = s.height;
+          if (s) {
+            style = s.name;
+            if (s.height > 0) h = s.height;
+            break;
+          }
+          c.reject(styleErr(c.tx.model, i.s).message);
         }
       } else if (id === "width") {
         const i = yield { k: "dist", msg: tr("Zadejte šířku rámečku (0 = bez zalamování)"), def: 0, min: 0, ...(p1 ? { base: p1 } : {}) };
@@ -322,7 +326,10 @@ registerCommand({
   run: function* (c): CmdGen {
     const ids: string[] = [];
     for (;;) {
-      const i = yield { k: "entity", msg: tr("Vyberte text, kótu nebo odkaz"), filter: (e) => TEXT_TYPES.has(e.type), none: true };
+      // po úpravě je vidět, že změny čekají na dokončení, a Dokončit je klikací (U61)
+      const i = yield ids.length
+        ? { k: "entity", msg: tr("Upraveno {0} (uloží se po dokončení) – vyberte další text, nebo Enter = dokončit a uložit", ids.join(", ")), filter: (e) => TEXT_TYPES.has(e.type), none: true, kw: [kw("done", "Dokončit", "Finish", "Fertig")] }
+        : { k: "entity", msg: tr("Vyberte text, kótu nebo odkaz"), filter: (e) => TEXT_TYPES.has(e.type), none: true };
       if (i.k !== "ent") break;
       const e = c.tx.get(i.id)!;
       const p = (e as { p?: Vec2 }).p ?? (e as { textPos?: Vec2 }).textPos ?? i.p;
