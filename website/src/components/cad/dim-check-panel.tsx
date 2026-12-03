@@ -6,12 +6,13 @@
  * zkontroloval, co chybí a co se nekontroluje.
  */
 import type { ReactNode } from "react";
-import { useMemo } from "react";
-import { isMissing, markLabel, type DimReq } from "@/cad/dim-complete";
+import { useMemo, useState } from "react";
+import { isMissing, itemText, markLabel, type DimReq } from "@/cad/dim-complete";
 import type { DrawingOptions, DrawingResult } from "@/cad/drawing";
-import { sheetDimCheck, suggestionAnn, suggestionsFor } from "@/cad/drawing-dimcheck";
+import { fillDims, itemMarker, sheetDimCheck } from "@/cad/drawing-dimcheck";
+import { asmSheetCheck, concentricIssues, detailIssues } from "@/cad/drawing-sheetcheck";
 import { tr } from "@/cad/i18n";
-import type { CadDoc, DrawingAnnotation } from "@/cad/types";
+import type { CadDoc, DrawingAnnotation, Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 
 type Props = {
@@ -26,41 +27,70 @@ type Props = {
   flash?: (text: string) => void;
   /** kontrola tolerancí funkčních rozměrů listu (dosavadní blok) */
   children?: ReactNode;
+  /** panel „Co chybí“ (K1-6): klik na řádek zvýrazní entitu v pohledu (obdélník v mm listu; null = zrušit) */
+  onFocus?: (f: { id: string; view: string; box: [Vec2, Vec2] } | null) => void;
+  /** zvýrazněná položka (řádek) */
+  focusId?: string | null;
 };
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children }: Props) {
+export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onFocus, focusId }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
+  // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
+  const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
+  // kontroly listu (C1 detail bez kót, C4 Ø na soustředných kružnicích, B08 list sestavy) – cad/drawing-sheetcheck.ts
+  const extra = useMemo(() => (out ? [...detailIssues(out, ann), ...concentricIssues(out, ann, opts)] : []), [out, ann, opts]);
+  const asm = useMemo(() => (out && !r ? asmSheetCheck(doc, undefined, out, opts) : null), [doc, out, opts, r]);
   if (!out) return null;
+  const extraBlock = extra.length > 0 && (
+    <ul data-dim-sheet-issues className="mt-1 space-y-0.5 text-amber-800">
+      {extra.map((i) => (
+        <li key={i.code} data-dim-sheet-issue={i.code}>
+          ⚠ {i.text}
+        </li>
+      ))}
+    </ul>
+  );
   if (!r)
     return (
       <div data-dim-check data-dim-asm className="mt-1 rounded-md border border-ink-700/10 bg-steel-100/60 p-2 text-[11px]">
-        <p>{tr("List sestavy – rozměry dílů se kontrolují na výkresech dílů.")}</p>
+        <p className="font-semibold">{tr("Co chybí")}</p>
+        {asm ? (
+          <>
+            <p data-dim-asm-line>{asm.lines[0]}</p>
+            {asm.missing.length ? (
+              <ul data-dim-asm-missing className="mt-1 space-y-0.5 text-brand">
+                {asm.missing.map((m) => (
+                  <li key={m}>✗ {m}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-emerald-700">{tr("List sestavy: celkové rozměry, kusovník, pozice a výkresy dílů jsou.")}</p>
+            )}
+          </>
+        ) : (
+          <p>{tr("List sestavy – rozměry dílů se kontrolují na výkresech dílů.")}</p>
+        )}
+        {extraBlock}
         {children}
       </div>
     );
-  const add = (which: "all" | "size" | "pos", only?: DimReq) => {
-    const sug = suggestionsFor(r, doc, out.views, which).filter((x) => !only || x.item.id === only.id);
-    const made: DrawingAnnotation[] = [];
-    const failed: string[] = [];
-    const per = new Map<string, number>();
-    for (const { item, dim } of sug) {
-      if (!dim) {
-        failed.push(item.label);
-        continue;
-      }
-      try {
-        const k = `${dim.view}:${dim.kind}`;
-        const n = per.get(k) ?? 0;
-        per.set(k, n + 1);
-        made.push(suggestionAnn(out, opts, item, dim, n));
-      } catch (e) {
-        failed.push(`${item.label} – ${e instanceof Error ? e.message : String(e)}`);
-      }
-    }
+  /** doplnit chybějící kóty (jedna cesta s `výkres doplnit kóty` / `výkres dokótovat` – každá kóta ověřená kontrolou) */
+  const add = (only?: DimReq) => {
+    const f = fillDims(doc, out, ann, opts, { which: "all", passes: only ? 1 : 4, ...(only ? { only: (q: DimReq) => q.id === only.id } : {}) });
+    const made = f.added.map((x) => x.ann);
+    setFailed(f.failed.map((x) => ({ id: x.item.id, label: x.item.label, why: x.why })));
     if (made.length) onAdd(made);
-    flash?.(made.length ? tr("Přidáno kót: {0}{1}", made.length, failed.length ? tr(" · nejde automaticky: {0}", failed.join("; ")) : "") : tr("Kótu nejde navrhnout automaticky: {0} – použijte nástroj Kóta", failed.join("; ") || "—"));
+    if (only?.id === focusId) onFocus?.(null);
+    flash?.(made.length ? tr("Přidáno kót: {0}{1}", made.length, f.failed.length ? tr(" · nejde automaticky: {0}", f.failed.length) : "") : tr("Kótu nejde navrhnout automaticky: {0} – použijte nástroj Kóta", f.failed.map((x) => x.item.label).join("; ") || "—"));
+  };
+  const focus = (q: DimReq) => {
+    if (!onFocus) return;
+    if (focusId === q.id) return onFocus(null);
+    const m = itemMarker(q, out.views);
+    if (m) onFocus({ id: q.id, ...m });
+    else flash?.(tr("Položku nejde v pohledu ukázat – {0}", q.label));
   };
   const sizes = r.items.filter((q) => q.kind === "size");
   const pos = r.items.filter((q) => q.kind === "pos");
@@ -74,11 +104,29 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children }: P
         {q.functional ? <span className={cn("ml-1 rounded px-1 text-[10px]", q.tolState === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{q.tolState === "ok" ? tr("funkční · tol. {0}", (q.tols ?? []).find((t) => t.trim()) ?? "") : q.tolState === "differs" ? tr("funkční · tol. ≠ {0}", q.tol ?? "") : tr("funkční · bez tolerance")}</span> : null}
       </span>
       {isMissing(q) ? (
-        <button type="button" data-dim-add={q.id} onClick={() => add("all", q)} className="shrink-0 rounded border border-ink-700/15 px-1 py-0 text-[10px] hover:bg-white" title={tr("Přidat navrženou kótu (od hrany dílu / základny) – upravíte ji v seznamu kót")}>
-          {tr("Přidat kótu")}
+        <button type="button" data-dim-add={q.id} onClick={() => add(q)} className="shrink-0 rounded border border-brand/40 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-brand hover:bg-brand/5" title={tr("Doplnit navrženou kótu (od hrany dílu / základny) – upravíte ji v seznamu kót")}>
+          {tr("Doplnit")}
         </button>
       ) : (
         <span className="shrink-0 text-ink-700/40">{q.source.length > 18 ? `${q.source.slice(0, 17)}…` : q.source}</span>
+      )}
+    </li>
+  );
+  // „Co chybí“ (K1-6): chybějící kóty a tolerance funkčních prvků – klik na řádek zvýrazní entitu v pohledu
+  const tolMissing = r.tol.missing.filter((q) => !isMissing(q));
+  const missRow = (q: DimReq, tol = false) => (
+    <li key={`${tol ? "t" : "m"}:${q.id}`} data-dim-miss={q.id} data-dim-miss-kind={tol ? "tolerance" : q.kind} data-dim-focused={focusId === q.id ? "1" : undefined} className={cn("flex items-center gap-1 rounded px-1 py-0.5", focusId === q.id ? "bg-amber-100 ring-1 ring-amber-400" : "hover:bg-white")}>
+      <button type="button" data-dim-focus-row={q.id} onClick={() => focus(q)} className="min-w-0 flex-1 truncate text-left" title={tr("Ukázat v pohledu")}>
+        <span className="text-brand">✗</span> {tol ? tr("tolerance: {0}", itemText(q)) : itemText(q)}
+      </button>
+      {tol ? (
+        <span className="shrink-0 text-[10px] text-ink-700/55" title={tr("Toleranci zapíše výkres tolerance <kóta> <tolerance> nebo pole Tolerance u kóty")}>
+          {q.tol ?? tr("bez tolerance")}
+        </span>
+      ) : (
+        <button type="button" data-dim-fill={q.id} onClick={() => add(q)} className="shrink-0 rounded border border-brand/40 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-brand hover:bg-brand/5">
+          {tr("Doplnit")}
+        </button>
       )}
     </li>
   );
@@ -88,11 +136,25 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children }: P
         {tr("Velikosti {0}/{1} · polohy {2}/{3}", r.size.ok, r.size.total, r.pos.ok, r.pos.total)}
         {missing.length ? <span className="ml-1 text-brand">{tr("· chybí {0}", missing.length)}</span> : null}
       </p>
-      {missing.length > 1 && (
-        <button type="button" data-dim-add-all onClick={() => add("all")} className="mt-1 w-full rounded border border-ink-700/15 px-2 py-0.5 text-[11px] hover:bg-white">
-          {tr("Přidat všechny navržené kóty ({0})", missing.length)}
-        </button>
-      )}
+      <div data-dim-missing className="mt-1 rounded border border-brand/20 bg-white/70 p-1.5">
+        <p className="font-semibold">{missing.length || tolMissing.length ? tr("Co chybí ({0})", missing.length + tolMissing.length) : tr("Co chybí: nic – kóty listu pokrývají všechny položky kontroly")}</p>
+        {(missing.length > 0 || tolMissing.length > 0) && <ul className="mt-0.5 max-h-44 space-y-0.5 overflow-y-auto">{[...missing.map((q) => missRow(q)), ...tolMissing.map((q) => missRow(q, true))]}</ul>}
+        {missing.length > 0 && (
+          <button type="button" data-dim-add-all onClick={() => add()} className="mt-1 w-full rounded-md bg-brand px-2 py-1 text-[12px] font-semibold text-white hover:bg-brand-600">
+            {tr("Doplnit vše ({0})", missing.length)}
+          </button>
+        )}
+        {failed.length > 0 && (
+          <ul data-dim-failed className="mt-1 space-y-0.5 text-red-700">
+            {failed.map((x) => (
+              <li key={x.id} data-dim-failed-item={x.id}>
+                {tr("nejde doplnit automaticky: {0} – {1}", x.label, x.why)}
+              </li>
+            ))}
+          </ul>
+        )}
+        {extraBlock}
+      </div>
       {children}
       <div className="mt-1 grid gap-1">
         <div data-dim-sizes>
