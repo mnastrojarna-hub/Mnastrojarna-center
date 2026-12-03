@@ -1,0 +1,49 @@
+/**
+ * Vlna 24 (stopa h) – regresní testy výměny DXF/DWG v samostatném 2D editoru:
+ * B92 (DIMLWD/DIMLWE ByBlock/ByLayer/Default po DXF), B89 (natočení výřezu ve skupině 51).
+ */
+import { describe, expect, it } from "vitest";
+import "../index";
+import type { DraftModel } from "../model";
+import { fullModel } from "./__fixtures__/full-model";
+import { draftExport, draftImport } from "./index";
+
+function withLw(m: DraftModel, d: unknown, e: unknown): DraftModel {
+  const ds = { ...m.dimStyles![0], dimlwd: d, dimlwe: e } as NonNullable<DraftModel["dimStyles"]>[number];
+  return { ...m, dimStyles: [ds] };
+}
+
+describe("B92 – tloušťka čar kótovacího stylu po DXF", () => {
+  const cases: [unknown, unknown][] = [["ByBlock", "ByLayer"], ["ByLayer", "ByBlock"], [0.35, 0.18]];
+  for (const binary of [false, true])
+    for (const [d, e] of cases)
+      it(`${binary ? "binární" : "ASCII"} DXF: dimlwd=${d}, dimlwe=${e}`, async () => {
+        const m = withLw(fullModel(), d, e);
+        const f = await draftExport(m, "dxf", { binary });
+        const back = (await draftImport("t.dxf", f.data)).model;
+        const ds = back.dimStyles!.find((s) => s.name === m.dimStyles![0].name)!;
+        // ByLayer se v DraftLw nevede (undefined = dle hladiny)
+        expect(ds.dimlwd ?? "ByLayer").toBe(d);
+        expect(ds.dimlwe ?? "ByLayer").toBe(e);
+      });
+});
+
+describe("B89 – natočení výřezu v DXF", () => {
+  it("twist 30° jde do skupiny 51, ne 50, a vrátí se", async () => {
+    const m = fullModel();
+    const vp = m.layouts![0].entities.find((x) => x.type === "viewport") as unknown as { twist?: number };
+    vp.twist = 30;
+    const f = await draftExport(m, "dxf");
+    const txt = f.text!;
+    const secs = txt.split(/AcDbViewport\r?\n/).slice(1).map((x) => x.slice(0, x.indexOf("\n281\n")).split(/\r?\n/).map((v) => v.trim()));
+    const val = (sec: string[], code: string) => {
+      for (let k = 0; k + 1 < sec.length; k += 2) if (sec[k] === code) return +sec[k + 1];
+      return NaN;
+    };
+    expect(secs.some((sec) => Math.abs(val(sec, "51") - 30) < 1e-6 && val(sec, "50") === 0)).toBe(true);
+    expect(secs.some((sec) => Math.abs(val(sec, "50") - 30) < 1e-6)).toBe(false);
+    const back = (await draftImport("t.dxf", f.data)).model;
+    const bvp = back.layouts!.find((l) => l.name === m.layouts![0].name)!.entities.find((x) => x.type === "viewport") as unknown as { twist?: number };
+    expect(bvp.twist).toBeCloseTo(30, 6);
+  });
+});

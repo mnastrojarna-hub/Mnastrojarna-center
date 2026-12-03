@@ -130,6 +130,8 @@ export function fromColor(c: Color | null | undefined): DraftColor | undefined {
   return c.index >= 1 && c.index <= 255 ? c.index : undefined;
 }
 export function fromLw(w: LineWeightType): DraftLw | undefined {
+  // DXF 371/372 (DIMLWD/DIMLWE) čtečka vrací jako 16bitové číslo bez znaménka: 65535 = −1 … (B92)
+  if (typeof w === "number" && w >= 0x8000 && w <= 0xffff) w = (w - 0x10000) as LineWeightType;
   if (w === LineWeightType.ByLayer || w === undefined || w === null) return undefined;
   if (w === LineWeightType.ByBlock) return "ByBlock";
   if (w === LineWeightType.Default || w < 0) return "Default";
