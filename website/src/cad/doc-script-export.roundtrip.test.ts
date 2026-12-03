@@ -178,7 +178,7 @@ výkres řez natočený horní body 0 -40 60 -40 100 -70`;
 výkres detail pomocný D v ${mid("aux:D")} poloměr 6 měřítko 1:1
 výkres detail řez E v ${mid("cut:E")} poloměr 6 měřítko 2:1`, "Deska");
       const o = orig.drawings![0].options as { aux: { label: string }[]; cuts: { label: string }[]; details: { label: string }[] };
-      expect([o.aux.map((x) => x.label), o.cuts.map((x) => x.label), o.details.map((x) => x.label)]).toEqual([["B", "D"], ["C", "E"], ["A", "B", "C"]]); // detaily mají vlastní řadu písmen (drawing-agent.ts)
+      expect([o.aux.map((x) => x.label), o.cuts.map((x) => x.label), o.details.map((x) => x.label)]).toEqual([["B", "D"], ["C", "E"], ["A", "F", "G"]]); // detail nedostane písmeno řezu ani pomocného pohledu (Q-X5, nextDetailLabel)
       expect(script.text).toMatch(/^výkres detail pomocný D v -?[\d.]+ -?[\d.]+ poloměr 6 měřítko 1:1$/m);
       expect(script.text).toMatch(/^výkres detail řez E v -?[\d.]+ -?[\d.]+ poloměr 6 měřítko 2:1$/m);
       expect(sheetCanon(rt)).toEqual(sheetCanon(orig));
@@ -300,8 +300,8 @@ výkres řez zalomený horní body -10 20 60 20 60 60 130 60`,
     );
     const oc = (d: CadDoc) => d.drawings![0].options as O;
     expect([oc(c.orig).aux!.map((x) => x.label), oc(c.orig).cuts!.map((x) => x.label), oc(c.orig).details!.map((x) => x.label)]).toEqual([["D", "E"], ["B"], ["A", "C"]]);
-    expect([oc(c.rt).aux!.map((x) => x.label), oc(c.rt).cuts!.map((x) => x.label), oc(c.rt).details!.map((x) => x.label)]).toEqual([["C", "D"], ["B"], ["A", "B"]]);
-    expect(c.script.notes.join(" ")).toMatch(/se mohou lišit: .*D → C/);
+    expect([oc(c.rt).aux!.map((x) => x.label), oc(c.rt).cuts!.map((x) => x.label), oc(c.rt).details!.map((x) => x.label)]).toEqual([["D", "E"], ["B"], ["A", "C"]]); // Q-X5: detail má písmeno mimo řezy a pomocné pohledy – zapíše se před ně a písmena se nezmění
+    expect(c.script.notes.filter((n) => /písmena/.test(n))).toEqual([]);
     await c.sameAgain();
   }, 600_000);
 

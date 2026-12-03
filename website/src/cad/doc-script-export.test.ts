@@ -164,19 +164,20 @@ describe("převodník: volby listu a poznámky", () => {
     expect(chain.notes.filter((n) => /písmena/.test(n))).toEqual([]);
   });
   it("kontrola: pořadí řádků po smazání pohledů a detailů – druhý export (dokument po přečtení, nová písmena) zapíše totéž", () => {
-    // detaily A, C (B smazán), pomocné D, E (B smazán), řez B: po přečtení pomocné C, D a detaily A, B
+    // detaily A, C (B smazán), pomocné D, E (B smazán), řez B: písmeno detailu se neopakuje s řezem ani pomocným pohledem
+    // (Q-X5) – detaily se zapíší před pomocné pohledy a po přečtení dostanou všechny pohledy stejná písmena
     const cut = { id: "c", label: "B", parent: "top", kind: "stepped", pts: [[-10, -20], [60, -20], [60, -60], [130, -60]] };
     const aux = (label: string, dir: number[]) => ({ id: `a${label}`, label, parent: "front", dir });
     const det = (label: string, view: string, cx: number) => ({ id: `d${label}`, label, view, cx, cy: -10, r: 6, scale: 2 });
     const views = (o: Record<string, unknown>) => linesOf(docToScript(part({ sheet: "A1", ...o })).text).filter((l) => /pomocný|řez|detail/.test(l));
     const first = views({ aux: [aux("D", [0.5, 0, 0.87]), aux("E", [1, 0, 1])], cuts: [cut], details: [det("A", "front", 20), det("C", "top", 60)] });
-    const again = views({ aux: [aux("C", [0.5, 0, 0.87]), aux("D", [1, 0, 1])], cuts: [cut], details: [det("A", "front", 20), det("B", "top", 60)] });
+    const again = views({ aux: [aux("D", [0.5, 0, 0.87]), aux("E", [1, 0, 1])], cuts: [cut], details: [det("A", "front", 20), det("C", "top", 60)] });
     expect(first).toEqual([
       "výkres řez zalomený horní body -10 20 60 20 60 60 130 60",
-      "výkres pohled pomocný přední směr 0.5 0 0.87",
-      "výkres pohled pomocný přední směr 1 0 1",
       "výkres detail přední v 20 10 poloměr 6 měřítko 2:1",
       "výkres detail horní v 60 10 poloměr 6 měřítko 2:1",
+      "výkres pohled pomocný přední směr 0.5 0 0.87",
+      "výkres pohled pomocný přední směr 1 0 1",
     ]);
     expect(again).toEqual(first);
   });

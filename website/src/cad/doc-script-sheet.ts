@@ -527,12 +527,14 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     ...(opts.cuts ?? []).map((v): It => ({ kind: "cut", v, base: v.parent })),
     ...(opts.details ?? []).map((v): It => ({ kind: "detail", v, base: v.view })),
   ];
-  /** písmena, která aplikace dá při čtení: pomocný pohled / řez = první volné mimo pohledy i detaily, detail = první volné mimo detaily */
+  /** písmena, která aplikace dá při čtení: pomocný pohled / řez = první volné mimo pohledy i detaily, detail = první volné mimo
+   * detaily, pomocné pohledy, řezy i písmeno řezu A–A (Q-X5, nextDetailLabel v drawing.ts) */
   const letters = () => {
     const uv = new Set<string>();
     const ud = new Set<string>();
+    const secA = !!opts.section;
     return {
-      next: (detail: boolean) => (detail ? (DETAIL_LETTERS.find((l) => !ud.has(l)) ?? "A") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
+      next: (detail: boolean) => (detail ? (DETAIL_LETTERS.find((l) => !ud.has(l) && !uv.has(l) && !(secA && l === "A")) ?? "Z") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
       use: (detail: boolean, l: string) => (detail ? ud : uv).add(l),
     };
   };
