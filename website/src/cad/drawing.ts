@@ -895,7 +895,7 @@ function rawView(shape: r.Shape3D, cam: Cam): RawView {
     projectionStats.hlr++;
     const p = r.drawProjection(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
     const g = pathsToGeometry(drawingPaths(p.visible), false);
-    v = { vis: g.lines, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: extentOf(g.lines), x: cam.x, up: upOf(cam), turned: new Map() };
+    v = { vis: g.lines, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: extentExact(g.lines, g.ents), x: cam.x, up: upOf(cam), turned: new Map() };
     m.set(ck, v);
   }
   return v;
@@ -918,7 +918,8 @@ function viewGeom(raw: RawView, cam: Cam): ViewGeom {
   if (!g) {
     const f = turn2(a, b);
     const vis = raw.vis.map((l) => l.map(f));
-    g = { vis, visEnts: turnEnts(raw.visEnts, a, b), hid: null, hidEnts: [], box: extentOf(vis) };
+    const visEnts = turnEnts(raw.visEnts, a, b);
+    g = { vis, visEnts, hid: null, hidEnts: [], box: extentExact(vis, visEnts) };
     raw.turned.set(k, g);
   }
   if (raw.hid && !g.hid) {
@@ -946,6 +947,34 @@ export function projectView(shape: r.Shape3D, key: string, cam: Cam, withHidden:
   return { key, cam, polys, ents, ...geo.box };
 }
 const extentOf = (lines: Vec2[][]) => extent(lines.map((pts) => ({ pts, layer: "visible" as Layer })));
+/**
+ * Obálka pohledu z přesné geometrie (A1): k bodům segmentované projekce se přidají extrémy oblouků (úhly 0, 90, 180, 270°
+ * v rozsahu oblouku) – vrchol oblouku R250 mezi vzorky dřív zkrátil celkovou kótu o průhyb tětivy (41,55 místo 42,000).
+ */
+export function extentExact(lines: Vec2[][], ents: readonly ViewEnt[]) {
+  const b = extentOf(lines);
+  if (!(b.w > 0 || b.h > 0)) return b;
+  let x0 = b.x0,
+    y0 = b.y0,
+    x1 = b.x0 + b.w,
+    y1 = b.y0 + b.h;
+  const tol = 1; // jen oblouky, které obálku tvoří (vzorky blízko okraje) – ne pomocné kružnice daleko uvnitř
+  for (const e of ents) {
+    if (e.t !== "arc") continue;
+    const lo = Math.min(e.a0, e.a0 + e.da);
+    const hi = Math.max(e.a0, e.a0 + e.da);
+    for (let k = Math.ceil(lo / (Math.PI / 2)); k * (Math.PI / 2) <= hi + 1e-12; k++) {
+      const t = k * (Math.PI / 2);
+      const x = e.c[0] + e.r * Math.cos(t);
+      const y = e.c[1] + e.r * Math.sin(t);
+      if (x < x0 && x > x0 - tol) x0 = x;
+      if (x > x1 && x < x1 + tol) x1 = x;
+      if (y < y0 && y > y0 - tol) y0 = y;
+      if (y > y1 && y < y1 + tol) y1 = y;
+    }
+  }
+  return { x0, y0, w: x1 - x0, h: y1 - y0 };
+}
 
 function extent(polys: Poly[]) {
   let x0 = Infinity,

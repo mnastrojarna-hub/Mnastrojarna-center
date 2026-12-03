@@ -96,3 +96,20 @@ describe("E1 – kóta ve zvětšeném detailu dává skutečnou hodnotu", () =>
     expect(out2.texts.map((t) => t.s).join("|")).toContain("32,63");
   });
 });
+
+describe("A1 – obálka pohledu z přesné geometrie oblouku", () => {
+  it.each([112, 128])("oblouk R250 oříznutý na X±%i: výška obálky přesně, i když vrchol není mezi vzorky", async (X) => {
+    const { extentExact } = await import("./drawing");
+    const c: [number, number] = [0, 42 - 250];
+    const a = Math.acos(X / 250);
+    const a0 = a;
+    const da = Math.PI - 2 * a;
+    // 6 úseků – vrchol (90°) mezi vzorky
+    const n = 7;
+    const arc = Array.from({ length: n + 1 }, (_, i) => [c[0] + 250 * Math.cos(a0 + (da * i) / n), c[1] + 250 * Math.sin(a0 + (da * i) / n)] as [number, number]);
+    const lines = [arc, [[-X, 0], [X, 0]] as [number, number][], [[-X, 0], arc[n]] as [number, number][], [[X, 0], arc[0]] as [number, number][]];
+    const b = extentExact(lines, [{ t: "arc", c, r: 250, a0, da }]);
+    expect(b.h).toBeCloseTo(42, 6);
+    expect(b.w).toBeCloseTo(2 * X, 6);
+  });
+});
