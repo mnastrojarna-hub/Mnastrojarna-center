@@ -273,7 +273,7 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
       onFlash((e as Error).message);
     }
   };
-  const setProp = (k: "color" | "linetype" | "lineweight" | "ltscale", v: unknown) =>
+  const setProp = (k: "color" | "linetype" | "lineweight" | "ltscale" | "transparency", v: unknown) =>
     patchAll((e) => {
       const n = { ...e } as Record<string, unknown>;
       if (v === "ByLayer" || v === undefined || (k === "ltscale" && v === 1)) delete n[k];
@@ -362,6 +362,7 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
   const lt = common((e) => e.linetype ?? "ByLayer");
   const lw = common((e) => String(e.lineweight ?? "ByLayer"));
   const lts = common((e) => e.ltscale ?? 1);
+  const tp = common((e) => (e.transparency === undefined ? "ByLayer" : String(e.transparency)));
   return (
     <div className="text-[12px]" data-props-panel={ents.length}>
       <p className="border-b border-[#e3e8ee] bg-[#f6f8fa] px-2 py-1.5 font-semibold">
@@ -381,6 +382,18 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
       {row(tr("Typ čáry"), ltSelect(lt, (x) => setProp("linetype", x === "ByLayer" ? undefined : x), true))}
       {row(tr("Tloušťka"), lwSelect(lw, (x) => setProp("lineweight", x)))}
       {row(tr("Měřítko typu čáry"), <NumInput value={lts} onCommit={(x) => x > 0 && setProp("ltscale", x)} />)}
+      {/* průhlednost objektu (0–90 %, DleHladiny) – běžná cesta k hodnotě, kterou přenáší Přenést vlastnosti (U82) */}
+      {row(tr("Průhlednost"), (
+        <select value={tp ?? ""} onChange={(e) => setProp("transparency", e.target.value === "ByLayer" ? undefined : Number(e.target.value))} className={field} data-prop-transparency>
+          {tp === null && <option value="">*{tr("různé")}*</option>}
+          <option value="ByLayer">{tr("DleHladiny")}</option>
+          {[...new Set([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, ...(tp !== null && tp !== "ByLayer" ? [Number(tp)] : [])])].sort((a, b) => a - b).map((n) => (
+            <option key={n} value={String(n)}>
+              {n} %
+            </option>
+          ))}
+        </select>
+      ))}
       {single && k && (
         <>
           <p className="border-b border-[#e3e8ee] bg-[#f6f8fa] px-2 py-1.5 font-semibold">{tr("Geometrie")}</p>

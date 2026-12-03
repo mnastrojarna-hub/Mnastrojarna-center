@@ -376,10 +376,15 @@ registerCommand({
           if (d.k !== "num") return;
           arc = fromBulge(tangentBulge(s, [Math.cos(rad(d.v)), Math.sin(rad(d.v))], E));
         } else if (o.k === "kw" && o.id === "radius") {
-          const r = yield { k: "dist", msg: tr("Zadejte poloměr oblouku (záporný = větší oblouk)"), def: dist(s, E) };
-          if (r.k !== "num") return;
           const ch = dist(s, E);
-          if (Math.abs(r.v) < ch / 2 - 1e-12) throw new Error(tr("poloměr {0} je menší než polovina tětivy {1}", Math.abs(r.v), ch / 2));
+          let r: Input = { k: "none" };
+          // příliš malý poloměr: důvod u výzvy, body zůstanou a poloměr jde zadat znovu (U56)
+          for (;;) {
+            r = yield { k: "dist", msg: tr("Zadejte poloměr oblouku (záporný = větší oblouk, nejméně {0})", c.fmt.len(ch / 2)), def: dist(s, E) };
+            if (r.k !== "num" || Math.abs(r.v) >= ch / 2 - 1e-12) break;
+            c.reject(tr("poloměr {0} je menší než polovina tětivy {1}", Math.abs(r.v), ch / 2));
+          }
+          if (r.k !== "num") return;
           let th = 2 * Math.asin(Math.min(1, ch / (2 * Math.abs(r.v))));
           if (r.v < 0) th = TAU - th;
           arc = fromBulge(Math.tan(th / 4));
@@ -452,6 +457,17 @@ export function rectPolyline(p1: Vec2, L: number, W: number, rot: number, opt: {
   return { type: "polyline", pts: corners, closed: true };
 }
 
+/** proč nejde zaoblení / zkosení rohů obdélníku L×W (null = jde) – nikdy tichý ostrý obdélník (U57) */
+export function rectCornerProblem(L: number, W: number, opt: { fillet?: number; chamfer?: [number, number] }, len: (v: number) => string): string | null {
+  const a = Math.abs(L);
+  const b = Math.abs(W);
+  const f = opt.fillet ?? 0;
+  if (f > 0 && 2 * f > Math.min(a, b) + 1e-12) return tr("zaoblení R{0} se do obdélníku {1} × {2} nevejde – největší možné je R{3}; zadejte jiný druhý roh nebo volbou Zaoblení zmenšete poloměr", len(f), len(a), len(b), len(Math.min(a, b) / 2));
+  const [d1, d2] = opt.chamfer ?? [0, 0];
+  if (d1 > 0 && d2 > 0 && (d1 > a / 2 + 1e-12 || d2 > b / 2 + 1e-12)) return tr("zkosení {0} × {1} se do obdélníku {2} × {3} nevejde – nejvýš {4} × {5}; zadejte jiný druhý roh nebo volbou Zkosení zmenšete vzdálenosti", len(d1), len(d2), len(a), len(b), len(a / 2), len(b / 2));
+  return null;
+}
+
 registerCommand({
   id: "RECTANG",
   names: { cs: ["obdélník", "obdelnik"], en: ["rectang", "rectangle"], de: ["rechteck", "rechteck2"] },
@@ -497,11 +513,29 @@ registerCommand({
       return width > 0 ? ({ ...e, width } as NewEntity) : e;
     };
     let ent: NewEntity | null = null;
+    const problem = (L: number, W: number) => rectCornerProblem(L, W, { fillet, chamfer }, c.fmt.len);
     for (;;) {
-      const i = yield { k: "point", msg: tr("Zadejte druhý roh"), base, kw: [K.dimensions, K.rotation], preview: (p) => [make(p)] };
+      const i = yield { k: "point", msg: tr("Zadejte druhý roh"), base, kw: [K.dimensions, K.rotation, K.fillet, K.chamfer], preview: (p) => [make(p)] };
       if (i.k === "point") {
+        const d = sub(i.p, base);
+        const why = problem(d[0] * Math.cos(rot) + d[1] * Math.sin(rot), -d[0] * Math.sin(rot) + d[1] * Math.cos(rot));
+        if (why) {
+          c.reject(why);
+          continue;
+        }
         ent = make(i.p);
         break;
+      }
+      if (i.k === "kw" && i.id === "fillet") {
+        const r = yield { k: "dist", msg: tr("Zadejte poloměr zaoblení rohů"), def: fillet, min: 0 };
+        if (r.k === "num") [fillet, chamfer] = [r.v, undefined];
+        continue;
+      }
+      if (i.k === "kw" && i.id === "chamfer") {
+        const a = yield { k: "dist", msg: tr("Zadejte první vzdálenost zkosení"), def: chamfer?.[0] ?? 0, min: 0 };
+        const b = yield { k: "dist", msg: tr("Zadejte druhou vzdálenost zkosení"), def: a.k === "num" ? a.v : 0, min: 0 };
+        [chamfer, fillet] = [[a.k === "num" ? a.v : 0, b.k === "num" ? b.v : 0], 0];
+        continue;
       }
       if (i.k === "kw" && i.id === "rotation") {
         const a = yield { k: "angle", msg: tr("Zadejte úhel natočení"), base, def: deg(rot) };
@@ -522,6 +556,11 @@ registerCommand({
           const d = sub(q.p, base);
           sx = d[0] * u[0] + d[1] * u[1] < 0 ? -1 : 1;
           sy = d[0] * v[0] + d[1] * v[1] < 0 ? -1 : 1;
+        }
+        const why = problem(l.v, w.v);
+        if (why) {
+          c.reject(why);
+          continue;
         }
         const e = rectPolyline(base, sx * l.v, sy * w.v, rot, { fillet, chamfer });
         ent = width > 0 ? ({ ...e, width } as NewEntity) : e;
@@ -706,16 +745,20 @@ registerCommand({
     };
     for (;;) {
       if (!pts.length) {
-        const i = yield { k: "point", msg: splineMethod === "fit" ? tr("Zadejte první bod proložení") : tr("Zadejte první řídicí bod"), kw: [K.method, K.degree] };
+        // výzva vždy říká, jakou křivku uživatel kreslí – Stupeň platí jen pro řídicí body (U59)
+        const mode = splineMethod === "fit" ? tr("proložení: kubická křivka prochází body") : tr("řídicí body, stupeň {0}: křivka body nemusí procházet", splineDegree);
+        const i = yield { k: "point", msg: `${splineMethod === "fit" ? tr("Zadejte první bod proložení") : tr("Zadejte první řídicí bod")} (${mode})`, kw: [K.method, K.degree] };
         if (i.k === "kw" && i.id === "method") {
           const m = yield { k: "kw", msg: tr("Metoda"), kw: [K.fit, K.cv], def: splineMethod };
           if (m.k === "kw") splineMethod = m.id as "fit" | "cv";
+          if (splineMethod === "fit" && splineDegree !== 3) c.log(tr("ℹ metoda Proložit kreslí vždy kubickou křivku (3. stupeň) – zadaný stupeň {0} platí jen pro metodu Řídicí", splineDegree));
           continue;
         }
         if (i.k === "kw" && i.id === "degree") {
-          const d = yield { k: "int", msg: tr("Zadejte stupeň splajnu"), def: splineDegree, min: 1, max: 10 };
+          const d = yield { k: "int", msg: tr("Zadejte stupeň splajnu (platí pro řídicí body)"), def: splineDegree, min: 1, max: 10 };
           if (d.k === "num") {
             splineDegree = d.v;
+            if (splineMethod === "fit") c.log(tr("ℹ stupeň {0} platí pro řídicí body – metoda přepnuta na Řídicí (křivka body nemusí procházet; zpět volbou Metoda → Proložit)", d.v));
             splineMethod = "cv";
           }
           continue;
@@ -898,11 +941,16 @@ registerCommand({
         const k = yield { k: "kw", msg: tr("Zarovnání"), kw: J.map((x) => x[3]), def: "left" };
         if (k.k === "kw") j = J.find((x) => x[0] === k.id) ?? J[0];
       } else if (i.k === "kw" && i.id === "style") {
-        const s = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style };
-        if (s.k === "text") {
+        // klikací seznam stylů (U58); neznámý název se odmítne a výzva zůstane, zarovnání a body se neztratí (U56)
+        for (;;) {
+          const s = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style, choices: c.tx.model.textStyles.map((x) => ({ v: x.name })) };
+          if (s.k !== "text") break;
           const st = c.tx.model.textStyles.find((x) => x.name.toLowerCase() === s.s.trim().toLowerCase());
-          if (!st) throw new Error(tr("textový styl „{0}“ ve výkresu není – styly: {1}", s.s, c.tx.model.textStyles.map((x) => x.name).join(", ")));
-          style = st.name;
+          if (st) {
+            style = st.name;
+            break;
+          }
+          c.reject(tr("textový styl „{0}“ ve výkresu není – styly: {1}", s.s, c.tx.model.textStyles.map((x) => x.name).join(", ")));
         }
       } else return;
     }

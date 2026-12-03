@@ -5,7 +5,7 @@
  * převést na křivku, obrátit).
  */
 import { tr } from "../../i18n";
-import { registerCommand, type CmdCtx, type CmdGen, type Kw } from "../commands";
+import { kw, registerCommand, type CmdCtx, type CmdGen, type Kw } from "../commands";
 import { clampedKnots } from "../curves";
 import { add, bulgeArc, circle3, deg, dist, dot, mul, polar, rad, rot90, sub, tangentBulge, unit } from "../geom";
 import { kindLabel, kindOf, type KindCtx } from "../kinds";
@@ -394,6 +394,7 @@ registerCommand({
       if (k.k !== "kw") break;
       if (k.id === "undo") {
         if (!steps.undo()) c.log(tr("není co vrátit"));
+        else ops -= steps.undone;
         continue;
       }
       steps.begin();
@@ -476,7 +477,7 @@ registerCommand({
         }
         if (k.id === "spline") c.log(tr("křivka převedena na spline"));
       }
-      steps.commit();
+      steps.commit(1);
       ops++;
     }
     c.log(tr("✓ upraveno křivek: {0} ({1} operací)", targets.length, ops));
@@ -600,8 +601,25 @@ registerCommand({
           }
         } else if (k.id === "movevertex") {
           const list = e.fit?.length ? e.fit : e.ctrl;
-          const i = yield { k: "int", msg: e.fit?.length ? tr("Zadejte číslo bodu proložení (1–{0})", list.length) : tr("Zadejte číslo řídicího bodu (1–{0})", list.length), min: 1, max: list.length };
+          // body se ukážou očíslované v náhledu a vyberou se kliknutím poblíž (nebo číslem) – žádné hádání indexu (U75)
+          const xs = list.map((p) => p[0]);
+          const ys = list.map((p) => p[1]);
+          const th = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-6) / 30;
+          const nearest = (q: Vec2) => list.reduce((b, p, j) => (dist(p, q) < dist(list[b], q) ? j : b), 0);
+          const pick = yield {
+            k: "point",
+            msg: e.fit?.length ? tr("Klikněte poblíž bodu proložení, nebo zvolte jeho číslo (1–{0})", list.length) : tr("Klikněte poblíž řídicího bodu, nebo zvolte jeho číslo (1–{0})", list.length),
+            kw: list.slice(0, 60).map((_, j) => kw(String(j + 1), String(j + 1), String(j + 1), String(j + 1))),
+            preview: (q) => [
+              { type: "polyline", pts: list, closed: false } as NewEntity,
+              ...list.map((p, j) => ({ type: "text", p: [p[0] + th * 0.4, p[1] + th * 0.4], h: th, rot: 0, s: String(j + 1) }) as NewEntity),
+              { type: "circle", c: list[nearest(q)], r: th * 0.6 } as NewEntity,
+            ],
+          };
+          const idx = pick.k === "point" ? nearest(pick.p) + 1 : pick.k === "kw" ? Number(pick.id) : NaN;
+          const i = { k: Number.isInteger(idx) && idx >= 1 && idx <= list.length ? "num" : "none", v: idx };
           if (i.k === "num") {
+            c.log(tr("vybrán bod {0}", i.v));
             const old = list[i.v - 1];
             const q = yield { k: "point", msg: tr("Zadejte novou polohu bodu"), base: old };
             if (q.k === "point") {

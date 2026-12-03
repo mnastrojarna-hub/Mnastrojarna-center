@@ -283,6 +283,19 @@ export function codesToEditor(s: string): string {
   }
   return out;
 }
+/** úsek živého náhledu editoru (U60): čitelný text s formátem místo kódů; `rel` = výška vůči základní */
+export type MPreviewRun = { s: string; rel: number; bold?: boolean; italic?: boolean; under?: boolean; over?: boolean; strike?: boolean; color?: number | string; frac?: [string, string] };
+/** obsah MTEXT → odstavce úseků pro náhled v editoru (barva = ACI číslo nebo #rrggbb) */
+export function mtextPreview(src: string): MPreviewRun[][] {
+  const base: MStyle = { h: 1, fontName: "", wf: 1, oblique: 0 };
+  return parseMText(src, base).map((p) =>
+    p.map((it) => {
+      const st = it.st;
+      const c = typeof st.color === "number" || (typeof st.color === "string" && st.color.startsWith("#")) ? st.color : undefined;
+      return { s: it.k === "t" ? it.s : "", rel: st.h, ...(st.bold ? { bold: true } : {}), ...(st.italic ? { italic: true } : {}), ...(st.under ? { under: true } : {}), ...(st.over ? { over: true } : {}), ...(st.strike ? { strike: true } : {}), ...(c !== undefined ? { color: c } : {}), ...(it.k === "stack" ? { frac: [it.a, it.b] as [string, string] } : {}) };
+    }),
+  );
+}
 /** text z editoru → obsah MTEXT (nový řádek = \P) */
 export const editorToCodes = (t: string) => t.replace(/\r?\n/g, "\\P");
 

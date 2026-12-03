@@ -4,7 +4,8 @@
  * REVCLOUD (revizní obláček) a SURFSYM (značka struktury povrchu ISO 1302).
  */
 import { tr } from "../../i18n";
-import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
+import { aciHex } from "../colors";
+import { kw, kwOn, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
 import { logCreated } from "../cmd-draw";
 import { cLength, cPoint, cRange, type Curve } from "../curves";
 import { add, angleOf, dist, mul, polyArea, sub, unit } from "../geom";
@@ -15,7 +16,7 @@ import { assocLoops, boundaryAt, noBoundary, objectLoops, type Loop } from "./bo
 import { askText } from "./cmd-text";
 import { noteSizes } from "./dimgeom";
 import { ensureDimStyles } from "./dimstyle";
-import { buildTolerance, GDT_SYMBOLS, tolerancePlain } from "./gdt";
+import { buildTolerance, GDT_SYMBOLS, tolerancePlain, toleranceValueProblem } from "./gdt";
 import { leaderText, parseIsland, parseSurfKind, setHatchField } from "./kinds-annot";
 import { findPattern, gradColor, hatchArea, isSolidName, isUserName, patternLibrary, registerPatterns } from "./patterns";
 import type { DHatch, DLeader, DSurfSym, DTolerance } from "./types";
@@ -140,6 +141,22 @@ registerCommand({
   },
 });
 
+/** značky směru stop (ISO 1302) s popisem pro klikací nabídku */
+const LAY_CHOICES = () => [
+  { v: "=", title: tr("rovnoběžné s rovinou průmětu") },
+  { v: "⊥", title: tr("kolmé k rovině průmětu") },
+  { v: "X", title: tr("křížové") },
+  { v: "M", title: tr("v mnoha směrech") },
+  { v: "C", title: tr("přibližně kruhové") },
+  { v: "R", title: tr("přibližně radiální") },
+  { v: "P", title: tr("bodové, neorientované") },
+];
+
+/** klikací katalog vzorů šraf: všechny vzory knihovny + plná a uživatelská (U67) */
+const patternChoices = () => [{ v: "SOLID", label: tr("plná") }, { v: "USER", label: tr("uživatelská") }, ...patternLibrary().map((p) => ({ v: p.name, ...(p.desc ? { title: `${p.name} – ${p.desc}` } : {}) }))];
+/** vzorky barev ACI 1–9 + šedé odstíny (U69) */
+const colorChoices = () => [1, 2, 3, 4, 5, 6, 7, 8, 9, 30, 40, 140, 250, 254].map((n) => ({ v: String(n), label: String(n), swatch: aciHex(n), title: tr("Barva ACI {0}", n) }));
+
 // ---------------------------------------------------------------- TOLERANCE
 
 const symKw = GDT_SYMBOLS.map((g) => kw(g.ch, g.cs, g.en, g.de));
@@ -170,12 +187,22 @@ registerCommand({
       if (i.k !== "text" || !i.s) return;
       s = i.s;
     } else {
-      const v = yield { k: "text", msg: tr("Zadejte hodnotu tolerance (ø0.05, M = max. materiál)"), def: "0.05" };
-      if (v.k !== "text") return;
-      const d = yield { k: "text", msg: tr("Zadejte základny (A,B,C nebo - bez základen)"), def: "-" };
+      // hodnota se zkontroluje hned (záporná / bez čísla = důvod u výzvy, výzva zůstane); běžné hodnoty a základny kliknutím (U62)
+      let val = "";
+      for (;;) {
+        const v = yield { k: "text", msg: tr("Zadejte hodnotu tolerance (ø0.05, M = max. materiál)"), def: "0.05", choices: ["0.01", "0.02", "0.05", "0.1", "ø0.05", "ø0.1", "ø0.05M"].map((x) => ({ v: x })) };
+        if (v.k !== "text") return;
+        const why = toleranceValueProblem(v.s);
+        if (!why) {
+          val = v.s;
+          break;
+        }
+        c.reject(why);
+      }
+      const d = yield { k: "text", msg: tr("Zadejte základny (A,B,C nebo - bez základen)"), def: "-", choices: [{ v: "-", label: tr("bez základen") }, { v: "A" }, { v: "A,B" }, { v: "A,B,C" }] };
       if (d.k !== "text") return;
       const datums = d.s.trim() === "-" || !d.s.trim() ? [] : d.s.split(/[,;|\s]+/).filter(Boolean);
-      s = buildTolerance(sym, v.s, datums);
+      s = buildTolerance(sym, val, datums);
     }
     const pv = (q: Vec2): NewEntity[] => [{ type: "tolerance", p: q, s: s!, h, ...(sz.anno ? { annotative: true } : {}) } as NewEntity];
     const p = yield { k: "point", msg: tr("Zadejte polohu tolerance"), preview: pv };
@@ -194,9 +221,15 @@ type HState = { pattern: string; scale: number; angle: number; solid: boolean; g
 function* hatchOption(c: CmdCtx, id: string, h: HState): Gen<boolean> {
   switch (id) {
     case "pattern": {
-      const i = yield { k: "text", msg: tr("Zadejte název vzoru ({0} … , SOLID, USER)", patternLibrary().slice(0, 6).map((p) => p.name).join(", ")), def: h.pattern };
-      if (i.k !== "text") return true;
-      const n = i.s.trim().toUpperCase();
+      // celý katalog vzorů kliknutím (U67) – i pro Upravit šrafu; neznámý název výzvu neukončí
+      let n = "";
+      for (;;) {
+        const i = yield { k: "text", msg: tr("Vyberte vzor ze seznamu nebo zadejte název"), def: h.pattern, choices: patternChoices() };
+        if (i.k !== "text") return true;
+        n = i.s.trim().toUpperCase();
+        if (isSolidName(n) || isUserName(n) || findPattern(n)) break;
+        c.reject(tr("vzor šrafy „{0}“ neznám – vzory: {1}", i.s, patternLibrary().map((p) => p.name).join(", ")));
+      }
       if (isSolidName(n)) {
         h.solid = true;
         h.pattern = "SOLID";
@@ -204,11 +237,11 @@ function* hatchOption(c: CmdCtx, id: string, h: HState): Gen<boolean> {
       } else if (isUserName(n)) {
         h.pattern = "_USER";
         h.solid = false;
-      } else if (findPattern(n)) {
+      } else {
         h.pattern = n;
         h.solid = false;
         h.gradient = undefined;
-      } else throw new Error(tr("vzor šrafy „{0}“ neznám – vzory: {1}", i.s, patternLibrary().map((p) => p.name).join(", ")));
+      }
       return true;
     }
     case "scale": {
@@ -236,20 +269,28 @@ function* hatchOption(c: CmdCtx, id: string, h: HState): Gen<boolean> {
     case "gradient": {
       const i = yield { k: "kw", msg: tr("Zadejte druh přechodu"), kw: [KO.linear, KO.cylinder, KO.invcylinder], def: "linear" };
       const name = i.k === "kw" ? i.id.toUpperCase() : "LINEAR";
-      // barva: ACI 1–255 nebo #rrggbb; neplatné zadání se nepřijme (dřív se uložilo např. „#GGGGGG“ – B70)
-      const ask = function* (msg: string, def: string | undefined): Gen<string | number | null> {
-        for (;;) {
-          const i = yield { k: "text", msg, ...(def ? { def } : { none: true }) };
-          if (i.k !== "text" || !i.s.trim()) return null;
-          const v = gradColor(i.s);
-          if (v !== null) return v;
-          const err = tr("barva přechodu „{0}“ je neplatná – zadejte číslo ACI 1–255 nebo #rrggbb (např. #3366CC)", i.s.trim());
-          if (!c.interactive) throw new Error(err);
-          c.log(`✗ ${err}`);
+      // barvy kliknutím na vzorek (U69); kód ACI 1–255 / #rrggbb zůstává jako alternativa. Neplatné zadání se nepřijme
+      // (dřív se uložilo např. „#GGGGGG“ – B70): v GUI výzva zůstane, ve skriptu chyba.
+      const bad = (s: string) => tr("barva přechodu „{0}“ je neplatná – zadejte číslo ACI 1–255 nebo #rrggbb (např. #3366CC)", s.trim());
+      let c1: number | string = 5;
+      for (;;) {
+        const a = yield { k: "text", msg: tr("Vyberte barvu 1 (nebo ACI 1–255 / #rrggbb)"), def: "5", choices: colorChoices() };
+        if (a.k !== "text" || !a.s.trim()) break;
+        const v = gradColor(a.s);
+        if (v !== null) {
+          c1 = v;
+          break;
         }
-      };
-      const c1 = (yield* ask(tr("Zadejte barvu 1 (ACI nebo #rrggbb)"), "5")) ?? 5;
-      const c2 = yield* ask(tr("Zadejte barvu 2 (Enter = světlejší odstín barvy 1)"), undefined);
+        c.reject(bad(a.s));
+      }
+      let c2: number | string | null = null;
+      for (;;) {
+        const b = yield { k: "text", msg: tr("Vyberte barvu 2 (Enter = světlejší odstín barvy 1)"), none: true, choices: colorChoices() };
+        if (b.k !== "text" || !b.s.trim()) break;
+        c2 = gradColor(b.s);
+        if (c2 !== null) break;
+        c.reject(bad(b.s));
+      }
       h.gradient = { name, color1: c1, ...(c2 !== null ? { color2: c2 } : {}), ...(h.angle ? { angle: h.angle } : {}) };
       h.solid = false;
       return true;
@@ -467,7 +508,7 @@ registerCommand({
     let poly: Vec2[];
     let replace: DraftEntity | null = null;
     if (mode === "object") {
-      const e = yield { k: "entity", msg: tr("Vyberte objekt"), filter: (x) => ["circle", "polyline", "ellipse", "spline"].includes(x.type) };
+      const e = yield { k: "entity", msg: tr("Vyberte uzavřenou hranici (kružnici, elipsu, uzavřenou křivku nebo spline)"), filter: (x) => ["circle", "polyline", "ellipse", "spline"].includes(x.type) };
       if (e.k !== "ent") return;
       replace = c.tx.get(e.id)!;
       const pp = entityPolygon(replace, kctx(c));
@@ -508,7 +549,7 @@ registerCommand({
     const s: Partial<DSurfSym> = { kind: "removal", h: sz.txt, ...(sz.anno ? { annotative: true } : {}) };
     let p: Vec2 | null = null;
     while (!p) {
-      const i = yield { k: "point", msg: tr("Zadejte bod na povrchu"), kw: [KO.kind, KO.process, KO.lay, KO.around, KO.height], preview: (q) => [{ type: "surfsym", p: q, ...s } as NewEntity] };
+      const i = yield { k: "point", msg: tr("Zadejte bod na povrchu"), kw: [KO.kind, KO.process, KO.lay, kwOn(KO.around, !!s.allAround), KO.height], preview: (q) => [{ type: "surfsym", p: q, ...s } as NewEntity] };
       if (i.k === "point") p = i.p;
       else if (i.k === "kw") {
         if (i.id === "kind") {
@@ -518,9 +559,13 @@ registerCommand({
           const t = yield { k: "text", msg: tr("Zadejte výrobní postup") };
           if (t.k === "text") s.process = t.s;
         } else if (i.id === "lay") {
-          const t = yield { k: "text", msg: tr("Zadejte směr stop (=, ⊥, X, M, C, R, P)") };
+          // sedm značek stop kliknutím – znak ⊥ nikdo nepíše z klávesnice (U63)
+          const t = yield { k: "text", msg: tr("Zadejte směr stop (=, ⊥, X, M, C, R, P)"), ...(s.lay ? { def: s.lay } : {}), choices: LAY_CHOICES() };
           if (t.k === "text") s.lay = t.s;
-        } else if (i.id === "around") s.allAround = !s.allAround;
+        } else if (i.id === "around") {
+          s.allAround = !s.allAround;
+          c.log(s.allAround ? tr("ℹ Dokola: zapnuto (značka platí pro celý obvod)") : tr("ℹ Dokola: vypnuto"));
+        }
         else if (i.id === "height") {
           const d = yield { k: "dist", msg: tr("Zadejte výšku písma"), def: s.h, min: 1e-9 };
           if (d.k === "num") s.h = d.v;

@@ -71,7 +71,7 @@ registerCommand({
       steps.begin();
       const ids = gs.map((g) => steps.add(src, g, layerFor(src)));
       if (st.offsetErase && !isLocked(c, src)) steps.remove(src.id);
-      steps.commit();
+      steps.commit(1);
       if (ids.length > 1) c.log(tr("{0}: ekvidistanta se zúžením rozdělila na {1} části", src.id, ids.length));
       n++;
       return ids[0];
@@ -80,6 +80,7 @@ registerCommand({
       const s = yield { k: "entity", msg: tr("Vyberte objekt k odsazení nebo"), kw: [EK.exit, EK.undo], filter: offsetable, none: true };
       if (s.k === "kw" && s.id === "undo") {
         if (!steps.undo()) c.log(tr("není co vrátit"));
+          else n -= steps.undone;
         continue;
       }
       if (s.k !== "ent") break;
@@ -107,6 +108,7 @@ registerCommand({
         }
         if (q.k === "kw" && q.id === "undo") {
           if (!steps.undo()) c.log(tr("není co vrátit"));
+          else n -= steps.undone;
           continue;
         }
         if (q.k === "kw" && q.id === "exit") {
@@ -220,6 +222,7 @@ function* corner(c: CmdCtx, chamfer: boolean): CmdGen {
       switch (s.id) {
         case "undo":
           if (!steps.undo()) c.log(tr("není co vrátit"));
+          else n -= steps.undone;
           break;
         case "multiple":
           multiple = true;
@@ -269,7 +272,7 @@ function* corner(c: CmdCtx, chamfer: boolean): CmdGen {
           const r = cornerPolyline(e, m.kind === "fillet" ? { r: m.r } : m.byAngle !== undefined ? { d1: m.d1, ang: m.byAngle } : { d1: m.d1, d2: m.d2 });
           steps.begin();
           if (r.count) steps.replace(e, r.geom);
-          steps.commit();
+          steps.commit(r.count);
           n += r.count;
           c.log(chamfer ? tr("zkoseno vrcholů: {0}{1}", r.count, r.skipped ? tr(" (příliš krátké úseky: {0})", r.skipped) : "") : tr("zaobleno vrcholů: {0}{1}", r.count, r.skipped ? tr(" (příliš krátké úseky: {0})", r.skipped) : ""));
           if (!multiple) return finish();
@@ -284,8 +287,10 @@ function* corner(c: CmdCtx, chamfer: boolean): CmdGen {
     if (s2.k !== "ent") break;
     const zero = c.interactive && MOD.shift;
     steps.begin();
+    let made = 0;
     try {
-      if (doCorner(c, steps, first, s2, mode(zero))) n++;
+      if (doCorner(c, steps, first, s2, mode(zero))) made = 1;
+      n += made;
     } catch (err) {
       // v GUI jako AutoCAD: zpráva a nová výzva (dosavadní zaoblení příkazu zůstanou); v textu chyba = nic
       if (!c.interactive) throw err;
@@ -293,7 +298,7 @@ function* corner(c: CmdCtx, chamfer: boolean): CmdGen {
       steps.commit();
       continue;
     }
-    steps.commit();
+    steps.commit(made);
     if (!multiple) break;
   }
   return finish();
