@@ -1,0 +1,24 @@
+# vlna 24, kolo 3, stopa u – formuláře, obsluha, QR u sdílení
+, jen topologie	, topology only
+{0}: v kusovníku chybí {1} – díl v záložce je má, kopie v sestavě je starší: tlačítko „Obnovit z dílů“ níže	{0}: the BOM is missing {1} – the part in its tab has them, the copy in the assembly is older: “Refresh from parts” button below
+komponenta „{0}“ je starší než díl „{1}“ v záložce ({2}) – obnovit: tlačítko „Obnovit z dílů“ (nebo „Obnovit z dílu“ v panelu komponenty); kusovník a výkres ukazují údaje z vložení	component “{0}” is older than part “{1}” in its tab ({2}) – to refresh: “Refresh from parts” button (or “Refresh from part” in the component panel); BOM and drawing show data from insertion
+komponenta „{0}“ se liší od dílu „{1}“ v záložce ({2}) – převzít z dílu: tlačítko „Obnovit z dílů“ (nebo „Obnovit z dílu“ v panelu komponenty); kusovník a výkres ukazují údaje kopie v sestavě	component “{0}” differs from part “{1}” in its tab ({2}) – to take over from the part: “Refresh from parts” button (or “Refresh from part” in the component panel); BOM and drawing show data of the copy in the assembly
+Kontrola geometrie (rychlá, BRepCheck{0}): těleso platné. Přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem – kontrolu před exportem provede nástroj sám.	Geometry check (fast, BRepCheck{0}): body valid. Run the exact check (edge-to-face deviation) by clicking the validity badge below the model – the tool runs the pre-export check by itself.
+Naskenujte telefonem – odkaz se otevře v prohlížeči. QR kód lze vytisknout nebo vložit do dokumentu.	Scan with a phone – the link opens in the browser. The QR code can be printed or placed in a document.
+nejvýš R{0}	at most R{0}
+Odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331). Zvolte krátký odkaz (úložiště).	The link has {0} characters – it does not fit in a QR code (at most 2,331). Choose a short link (storage).
+ověří platnost tělesa (OpenCascade BRepCheck) a zůstane v historii; přesnou kontrolu (odchylka hran od ploch) spustí odznak platnosti dole pod modelem	checks body validity (OpenCascade BRepCheck) and stays in the history; the exact check (edge-to-face deviation) is run by the validity badge below the model
+Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně). Rychlou kontrolu uloženou v historii modelu přidá Nástroje › Kontrola geometrie.	A fast validity check (BRepCheck) ran after the build. Click to run the exact check (edge-to-face deviation computed exactly). A fast check saved in the model history is added by Tools › Geometry check.
+Prvek je v pořádku.	The feature is fine.
+QR kód	QR code
+QR kód odkazu	QR code of the link
+souřadnice na kolmé ose	coordinate on the perpendicular axis
+Stáhne QR kód jako obrázek PNG	Downloads the QR code as a PNG image
+Stáhne QR kód jako vektorový SVG (pro tisk)	Downloads the QR code as a vector SVG (for print)
+Stáhnout PNG	Download PNG
+Stáhnout SVG	Download SVG
+vyráběné díly bez čísla výkresu: {0} – doplňte pole „Číslo / norma“ v panelu komponenty (klik na díl v modelu nebo ve stromu), nebo číslo v razítku výkresu dílu	manufactured parts without a drawing number: {0} – fill in “Number / standard” in the component panel (click the part in the model or tree), or the number in the part drawing title block
+vyráběné díly bez označení materiálu (jen třída): {0} – v dílu zvolte materiál s označením (Analýza › Hmotnost › Materiál)	manufactured parts without a material designation (class only): {0} – choose a designated material in the part (Analysis › Mass › Material)
+Základní rovina (YZ / XZ / XY) – níže	Base plane (YZ / XZ / XY) – below
+Zaoblení R{0} se do obdélníku {1} × {2} nevejde – nejvýš R{3} (polovina kratší strany).	Corner radius R{0} does not fit into the rectangle {1} × {2} – at most R{3} (half of the shorter side).
+Zaoblení rohů nesmí být záporné.	Corner radius must not be negative.

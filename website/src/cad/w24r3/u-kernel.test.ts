@@ -10,6 +10,8 @@ import { buildDoc } from "../build";
 import { entityInfo } from "../inspect";
 import { basePlanePosition } from "../refs";
 import { refInfo } from "../ref-resolve";
+import { newExtFeature } from "../defaults";
+import { VIEW_ANGLES, basisOf, fitCamera, softRender, type SoftItem } from "../soft-render";
 import { holeFromFace, threadFromFace } from "../face-preset";
 import { emptyDoc, type Feature } from "../types";
 import "../ext/index";
@@ -90,5 +92,31 @@ describe("stopa u – jádro", () => {
     const planes = res.filter((x) => x.type === "PLANE").map((x) => holeFromFace(x.g)!);
     expect(planes.find((p) => Math.abs(p.position[2] - 70) < 1e-6)).toMatchObject({ axis: "Z", flip: false });
     expect(planes.find((p) => Math.abs(p.position[2] - 40) < 1e-6)).toMatchObject({ axis: "Z", flip: true });
+  });
+
+  it("QA2-11: křivka průniku je v síti (lines) a softwarový náhled ji nakreslí", async () => {
+    const bx: Feature = { id: "k", name: "Kvádr", type: "box", size: [40, 20, 10], position: [0, 0, 0], centered: false, mode: "new" } as Feature;
+    const d0 = { ...emptyDoc("t"), features: [bx] };
+    const sec = newExtFeature(d0, "surf.section");
+    if (sec.type === "ext") sec.data = { ...sec.data, plane: "XY", offset: 5 };
+    const red = async (features: Feature[], fill: boolean) => {
+      const res = await buildDoc({ ...emptyDoc("t"), features });
+      const m = res.mesh!;
+      const it: SoftItem = { vertices: new Float32Array(m.vertices), normals: new Float32Array(m.normals), triangles: new Uint32Array(m.triangles), lines: new Float32Array(m.lines), faceGroups: new Int32Array(m.faceGroups), color: [185, 194, 204] };
+      const basis = basisOf(VIEW_ANGLES.iso);
+      const W = 320, H = 240;
+      const out = new Uint8ClampedArray(W * H * 4);
+      softRender({ width: W, height: H, items: [it], camera: fitCamera([it], basis, W, H), out, edgeColor: [255, 0, 0], fill } as never);
+      let n = 0;
+      for (let k = 0; k < W * H; k++) if (out[k * 4] > 200 && out[k * 4 + 1] < 60 && out[k * 4 + 2] < 60) n++;
+      return { n, lines: m.lines.length / 6 };
+    };
+    const plain = await red([bx], true);
+    const withCurve = await red([bx, sec], true);
+    // 4 nové úsečky průniku (obvod v z = 5) – v síti i v obraze (viditelné jsou dvě strany ⇒ desítky pixelů navíc)
+    expect(withCurve.lines).toBeGreaterThanOrEqual(plain.lines + 4);
+    expect(withCurve.n - plain.n).toBeGreaterThan(60);
+    const wire = await red([bx, sec], false);
+    expect(wire.n).toBeGreaterThan(plain.n);
   });
 });
