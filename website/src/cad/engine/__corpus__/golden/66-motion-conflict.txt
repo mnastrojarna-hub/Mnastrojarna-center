@@ -63,16 +63,16 @@ Pohybová studie: 12 kroků · 2 s · motory: lineární motor · ZDVIH „Deska
  stojí: 2 („Rám“, „Přidržovač“)
 ⚠ nesplněné vazby v 5 krocích (mechanismus se zasekl nebo motor překročil meze)
  ⚠ motion.conflict pohyb porušuje vazbu „ZDVIH Deska A → Rám“ v kroku 8–12 (t = 1.333–2 s)
-⚠ řádek 3: neřešitelné kroky 8–12 (t = 1.333–2 s) – zobrazena poslední platná poloha (krok 7), žádný kompromis; konflikt: „motor 1: ZDVIH Deska A → Rám“ 37,5 mm místo 37,267 mm (+0,233 mm); „PEVNÁ Přidržovač → Rám“ 24,5 mm (splněno); „Mez Přidržovač → Deska A“ 5 mm – na mezi min 5 mm (doraz); příčina: motor žádá hodnotu, kterou tvrdé podmínky nedovolí (motor na mezi: chyba; zastavení motoru: pohyb motor … na mezi stop)
+⚠ řádek 3: neřešitelné kroky 8–12 (t = 1.333–2 s) – zobrazena poslední platná poloha (krok 7), žádný kompromis; konflikt: „motor 1: ZDVIH Deska A → Rám“ 39,796 mm místo 37,267 mm (+2,529 mm); „PEVNÁ Přidržovač → Rám“ 24,5 mm (splněno); „Mez Přidržovač → Deska A“ 7,296 mm v mezích ⟨5; 25⟩; příčina: motor žádá hodnotu, kterou tvrdé podmínky nedovolí (motor na mezi: chyba; zastavení motoru: pohyb motor … na mezi stop)
 Krok 12 (t = 2 s, motory 27,15):
  Rám [0; 0; 0]
  Deska A [0; 0; 49,7958]
  Přidržovač [0; 0; 34,5]
  ⚠ nesplněné vazby: 1
  ⚠ NEŘEŠITELNÝ krok – zobrazena poslední platná poloha (krok 7), žádný kompromis
-  konflikt: „motor 1: ZDVIH Deska A → Rám“ 37,5 mm místo 27,15 mm (+10,35 mm)
+  konflikt: „motor 1: ZDVIH Deska A → Rám“ 39,796 mm místo 27,15 mm (+12,646 mm)
   konflikt: „PEVNÁ Přidržovač → Rám“ 24,5 mm (splněno)
-  konflikt: „Mez Přidržovač → Deska A“ 5 mm – na mezi min 5 mm (doraz)
+  konflikt: „Mez Přidržovač → Deska A“ 7,296 mm v mezích ⟨5; 25⟩
 
 Dokument: „Mechanika“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Rám [0; 0; 0] ⚓ · Deska A [0; 0; 67,5] · Přidržovač [0; 0; 34,5]

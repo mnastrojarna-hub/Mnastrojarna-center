@@ -44,7 +44,8 @@ describe("rovina a bod prvků rozšíření zadané odkazem", () => {
     expect(withPlane).toEqual(["adv.mirrorFeatures", "adv.partingDraft", "surf.section", "surf.split", "surf.trimPlane", "weld.plate", "weld.trim"]);
     const withPoint = allExt().filter((d) => d.params?.some((p) => p.kind === "point")).map((d) => d.ext).sort();
     // kola a ozubení (vlna 19): všech 14 skrytých prvků gear.* má polohu odkazem `positionRef`
-    expect(withPoint.filter((e) => !e.startsWith("gear."))).toEqual(["adv.scaleAbout", "sheet.relief", "spring.compression", "spring.disc", "spring.extension", "spring.torsion", "surf.helix", "surf.helixSweep"]);
+    // vlna 24 kolo 2: Znovu použít nástroj (fromRef/toRef) a řady bodových / děrových svarů (fromRef/toRef) kliknutím
+    expect(withPoint.filter((e) => !e.startsWith("gear."))).toEqual(["adv.combineTool", "adv.scaleAbout", "sheet.relief", "spring.compression", "spring.disc", "spring.extension", "spring.torsion", "surf.helix", "surf.helixSweep", "weld.plug", "weld.spot"]);
     expect(withPoint.filter((e) => e.startsWith("gear."))).toHaveLength(14);
   });
 });

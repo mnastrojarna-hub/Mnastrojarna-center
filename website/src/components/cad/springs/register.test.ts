@@ -14,7 +14,7 @@ import { MODE_OPTIONS } from "./register";
 const form = (mode: string) => {
   const Form = getExtUi("spring.compression")!.Form!;
   const f = { id: "s", name: "Pružina", type: "ext", ext: "spring.compression", data: { d: 2, De: 20, L0: 50, n: 8, ends: "ground", at: [0, 0, 0], axis: "Z", mode } } as unknown as Extract<Feature, { type: "ext" }>;
-  return renderToStaticMarkup(createElement(Form, { f, onChange: () => undefined } as never));
+  return renderToStaticMarkup(createElement(Form, { f, doc: { features: [f] }, onChange: () => undefined } as never)); // prázdný díl: jen pružina
 };
 /** text zvýrazněné volby přepínače Operace (aktivní tlačítko má bílé pozadí) */
 const active = (html: string) => [...html.matchAll(/<button[^>]*class="([^"]*)"[^>]*>([^<]*)<\/button>/g)].filter((m) => /\bbg-white\b/.test(m[1])).map((m) => m[2]);
