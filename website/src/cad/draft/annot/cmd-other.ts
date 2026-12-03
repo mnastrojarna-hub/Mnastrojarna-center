@@ -11,13 +11,13 @@ import { add, angleOf, dist, mul, polyArea, sub, unit } from "../geom";
 import { entityCurves, type KindCtx } from "../kinds";
 import { spaceEntities, type DraftEntity, type NewEntity, type Vec2 } from "../model";
 import { normDeg } from "../units";
-import { boundaryAt, noBoundary, objectLoops, type Loop } from "./boundary";
+import { assocLoops, boundaryAt, noBoundary, objectLoops, type Loop } from "./boundary";
 import { askText } from "./cmd-text";
 import { noteSizes } from "./dimgeom";
 import { ensureDimStyles } from "./dimstyle";
 import { buildTolerance, GDT_SYMBOLS, tolerancePlain } from "./gdt";
 import { leaderText, parseIsland, parseSurfKind, setHatchField } from "./kinds-annot";
-import { findPattern, hatchArea, isSolidName, isUserName, patternLibrary, registerPatterns } from "./patterns";
+import { findPattern, gradColor, hatchArea, isSolidName, isUserName, patternLibrary, registerPatterns } from "./patterns";
 import type { DHatch, DLeader, DSurfSym, DTolerance } from "./types";
 
 type Gen<T> = Generator<Prompt, T, Input>;
@@ -236,12 +236,21 @@ function* hatchOption(c: CmdCtx, id: string, h: HState): Gen<boolean> {
     case "gradient": {
       const i = yield { k: "kw", msg: tr("Zadejte druh přechodu"), kw: [KO.linear, KO.cylinder, KO.invcylinder], def: "linear" };
       const name = i.k === "kw" ? i.id.toUpperCase() : "LINEAR";
-      const a = yield { k: "text", msg: tr("Zadejte barvu 1 (ACI nebo #rrggbb)"), def: "5" };
-      const b = yield { k: "text", msg: tr("Zadejte barvu 2 (Enter = světlejší odstín barvy 1)"), none: true };
-      const col = (t: string) => (t.trim().startsWith("#") ? t.trim() : Number(t));
-      const c1 = a.k === "text" ? col(a.s) : 5;
-      if (typeof c1 === "number" && !(c1 >= 1 && c1 <= 255)) throw new Error(tr("barva přechodu: číslo ACI nebo #rrggbb"));
-      h.gradient = { name, color1: c1, ...(b.k === "text" && b.s.trim() ? { color2: col(b.s) } : {}), ...(h.angle ? { angle: h.angle } : {}) };
+      // barva: ACI 1–255 nebo #rrggbb; neplatné zadání se nepřijme (dřív se uložilo např. „#GGGGGG“ – B70)
+      const ask = function* (msg: string, def: string | undefined): Gen<string | number | null> {
+        for (;;) {
+          const i = yield { k: "text", msg, ...(def ? { def } : { none: true }) };
+          if (i.k !== "text" || !i.s.trim()) return null;
+          const v = gradColor(i.s);
+          if (v !== null) return v;
+          const err = tr("barva přechodu „{0}“ je neplatná – zadejte číslo ACI 1–255 nebo #rrggbb (např. #3366CC)", i.s.trim());
+          if (!c.interactive) throw new Error(err);
+          c.log(`✗ ${err}`);
+        }
+      };
+      const c1 = (yield* ask(tr("Zadejte barvu 1 (ACI nebo #rrggbb)"), "5")) ?? 5;
+      const c2 = yield* ask(tr("Zadejte barvu 2 (Enter = světlejší odstín barvy 1)"), undefined);
+      h.gradient = { name, color1: c1, ...(c2 !== null ? { color2: c2 } : {}), ...(h.angle ? { angle: h.angle } : {}) };
       h.solid = false;
       return true;
     }
@@ -291,7 +300,7 @@ registerCommand({
     const loops: Loop[] = [];
     const ids: string[] = [];
     // každá oblast: počet smyček a id hranic, které přidala – Zpět odebere obojí (B74)
-    const picks: { n: number; ids: string[] }[] = [];
+    const picks: { n: number; ids: string[]; seed?: Vec2 }[] = [];
     const kws = [KO.pattern, KO.scale, KO.angle, KO.solid, KO.user, KO.double, KO.gradient, KO.objects, KO.island, KO.assoc, KO.origin, KO.undo];
     for (;;) {
       const i = yield { k: "point", msg: loops.length ? tr("Zadejte další vnitřní bod nebo <dokončit>") : tr("Zadejte vnitřní bod"), kw: kws, none: true, preview: loops.length ? () => [hatchEntity(h, loops, ids) as NewEntity] : undefined };
@@ -304,7 +313,7 @@ registerCommand({
           continue;
         }
         const nid = r.ids.filter((x, k) => !ids.includes(x) && r.ids.indexOf(x) === k);
-        picks.push({ n: r.loops.length, ids: nid });
+        picks.push({ n: r.loops.length, ids: nid, seed: i.p });
         loops.push(...r.loops);
         ids.push(...nid);
         c.log(tr("hranice: {0} smyček, plocha {1}", r.loops.length, c.fmt.len(hatchArea({ ...hatchEntity(h, r.loops, []), id: "", layer: "0" } as DHatch))));
@@ -339,7 +348,9 @@ registerCommand({
     }
     if (!loops.length) return;
     if (!loops.some((l) => l.outer)) loops[0].outer = true;
-    const id = c.tx.add(hatchEntity(h, loops, ids) as NewEntity);
+    // vnitřní body pro obnovu oblasti po změně hranice (B72) – jen když všechny oblasti vznikly bodem
+    const seeds = h.assoc && ids.length && picks.length && picks.every((p) => p.seed) ? picks.map((p) => p.seed!) : null;
+    const id = c.tx.add({ ...hatchEntity(h, loops, ids), ...(seeds ? { seeds } : {}) } as NewEntity);
     c.tx.setVars({ hpname: h.solid ? "SOLID" : h.pattern, hpscale: h.scale, hpang: h.angle, hpisland: h.island, hpassoc: h.assoc });
     const area = hatchArea(c.tx.get(id) as DHatch);
     c.out("area", area);
@@ -371,9 +382,9 @@ registerCommand({
       if (k.k !== "kw") break;
       if (k.id === "boundary") {
         const ents = (e.boundary ?? []).map((id) => c.tx.get(id)).filter((x): x is DraftEntity => !!x);
-        const r = objectLoops(ents, kctx(c));
-        if (!ents.length || r.skipped.length || !r.loops.length) throw new Error(tr("hranici lze obnovit jen z uzavřených asociativních objektů ({0})", (e.boundary ?? []).join(", ") || tr("žádné")));
-        e = { ...e, loops: r.loops };
+        const lp = assocLoops(e, ents, c.tx.model);
+        if (!lp) throw new Error(tr("hranici lze obnovit jen z uzavřených asociativních objektů ({0})", (e.boundary ?? []).join(", ") || tr("žádné")));
+        e = { ...e, loops: lp };
         continue;
       }
       yield* hatchOption(c, k.id, h);

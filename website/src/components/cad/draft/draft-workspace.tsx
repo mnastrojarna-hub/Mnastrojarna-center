@@ -27,6 +27,7 @@ import type { CadDoc } from "@/cad/types";
 import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
+import { flushPending, registerFlush } from "../flush-barrier";
 import { ContextMenu, Ribbon, type RGroup, type RMenuEntry } from "../ribbon";
 import { DraftCanvas, SNAP_LABEL, type DraftCanvasHandle, type DraftPrefs } from "./draft-canvas";
 import { DraftCmdLine, type CmdLineHandle } from "./draft-cmdline";
@@ -46,6 +47,8 @@ type Props = {
   onSave: () => void;
   onShare: () => void;
   onFlash: (m: string) => void;
+  /** zahozená úprava bloku: výsledek nahradí kroky historie od stavu `anchor` (B82) */
+  onSquash?: (d: CadDoc, anchor: CadDoc) => void;
 };
 
 const PREFS_KEY = "mn-cad-draft-prefs-v1";
@@ -71,7 +74,7 @@ const TABS: [DraftRibbonTab, string][] = [
   ["output", tr("Výstup")],
 ];
 
-export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash }: Props) {
+export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash }: Props) {
   const model0 = doc.draft!;
   const session = sessionFor(model0);
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -105,6 +108,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const coordsRef = useRef<HTMLSpanElement>(null);
   /** první bod vzdálenosti / úhlu bez základního bodu (dva kliky) */
   const twoClick = useRef<Vec2 | null>(null);
+  const beditAnchor = useRef<CadDoc | null>(null);
 
   const run = runRef.current && !runRef.current.done ? runRef.current : null;
   const model = run ? run.tx.model : model0;
@@ -187,7 +191,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     log(...resultLines(res));
     // zrušený příkaz (Esc) nevypíše souhrn – nakreslené entity zůstávají, ohlásit je
     if (res.ok && !res.log.length && res.created.length) log({ text: `✓ ${res.created.join(", ")}`, kind: "ok" });
-    if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
+    // úprava bloku: stav dokumentu na začátku relace; Zahodit ho obnoví jako jediný krok historie (B82)
+    const discard = !r.error && r.def.id === "BCLOSE" && r.data.discarded === true && beditAnchor.current && onSquash;
+    if (discard) {
+      const prev = docRef.current.draft;
+      const m = prev ? syncAssocHatches(prev, r.tx.model) : r.tx.model;
+      const d = { ...docRef.current, draft: m };
+      docRef.current = d;
+      onSquash(d, beditAnchor.current!);
+    } else {
+      if (!r.error && r.def.id === "BEDIT" && session.space.startsWith("block:")) beditAnchor.current = docRef.current;
+      if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
+    }
+    if (!r.error && r.def.id === "BCLOSE" && !session.space.startsWith("block:")) beditAnchor.current = null;
     if (res.created.length) session.lastCreated = res.created;
     runRef.current = null;
     twoClick.current = null;
@@ -195,13 +211,43 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     setRunVer((v) => v + 1);
   };
   const afterStep = () => {
+    // jakýkoli přijatý vstup (i číslo z klávesnice) ruší rozpracovaný první bod dvojkliku vzdálenosti / úhlu (B69)
+    twoClick.current = null;
     const r = runRef.current;
     if (!r) return;
     if (r.done) finishRun(r);
     else setRunVer((v) => v + 1);
   };
 
+  // rozpracovaný příkaz s nakreslenými objekty (TEXT po prvním řádku, křivka…) je „rozepsaná změna“: uložení, export,
+  // přepnutí záložky… ho nejdřív ukončí jako Esc, takže soubor obsahuje vše, co je vidět na plátně (B90)
+  const runFlushOff = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const r = runRef.current;
+    const want = !!r && !r.done && !r.def.readonly && r.tx.dirty;
+    if (want && !runFlushOff.current)
+      runFlushOff.current = registerFlush(
+        ({ wrongDoc, discard }) => {
+          runFlushOff.current = null;
+          const rr = runRef.current;
+          if (wrongDoc || discard || !rr || rr.done) return;
+          log({ text: tr("rozpracovaný příkaz {0} ukončen – nakreslené objekty jsou ve výkresu", cmdName(rr.def)), kind: "info" });
+          rr.cancel();
+          finishRun(rr);
+        },
+        null,
+        "drawing",
+      );
+    else if (!want && runFlushOff.current) {
+      runFlushOff.current();
+      runFlushOff.current = null;
+    }
+  });
+  useEffect(() => () => runFlushOff.current?.(), []);
+
   const runLine = async (text: string) => {
+    // souborové příkazy (export, uložení…) – nejdřív dokončit rozpracovaný příkaz (B90)
+    if (findCommand(tokenize(text)[0] ?? "")?.async) flushPending("draft-file");
     const r = await runCommandLineAsync(docRef.current.draft!, session, text, { interactive: true, ui: hooks });
     log(...resultLines(r.result));
     const nm = r.result.data?.newModel as DraftModel | undefined;

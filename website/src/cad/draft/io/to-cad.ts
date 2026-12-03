@@ -107,6 +107,8 @@ import { UNITS } from "../units";
 import { applyAcadPatches } from "./acad-patch";
 import { encodeNonCp1250, geomKey, MNCAD_APP, rad } from "./common";
 import { dimensionGeometry } from "./dimgeom";
+import { ARROWS, arrowParts } from "../annot/dimgeom";
+import { hatchLines } from "../annot/patterns";
 import { patternLines } from "./hatchpat";
 import type { HatchEdge, PatLine } from "./types";
 import { writeXData, type XDataCtx } from "./xdata";
@@ -276,6 +278,14 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
     h.currentLayerName = v.clayer;
   } catch {
     /* hladina chybí – výchozí 0 */
+  }
+  // aktuální typ čáry ($CELTYPE, B85) – ByLayer / ByBlock / typ z tabulky
+  try {
+    const ct = (v.celtype ?? "ByLayer").trim();
+    const name = /^bylayer$/i.test(ct) ? "ByLayer" : /^byblock$/i.test(ct) ? "ByBlock" : (ctx.lts.get(ct.toLowerCase())?.name ?? null);
+    if (name && doc.lineTypes!.tryGetValue(name)) h.currentLineTypeName = name;
+  } catch {
+    /* typ čáry chybí – ByLayer */
   }
   try {
     if (v.textstyle && ctx.styles.has(v.textstyle.toLowerCase())) h.currentTextStyleName = ctx.styles.get(v.textstyle.toLowerCase())!.name;
@@ -486,6 +496,46 @@ function applyDimStyle(ctx: Ctx, D: DimensionStyle, s: Partial<DraftDimStyle>) {
     const st = styleOf(ctx, s.dimtxsty);
     if (st) D.style = st;
   }
+  // B62: přesnost a nuly tolerancí, symbol oblouku, pevné vynášecí čáry, úhel zalomení, šipky (DIMBLK 342–344)
+  set("toleranceDecimalPlaces", s.dimtdec);
+  set("toleranceZeroHandling", s.dimtzin as never);
+  set("arcLengthSymbolPosition", s.dimarcsym as never);
+  set("fixedExtensionLineLength", s.dimfxl);
+  set("isExtensionLineLengthFixed", s.dimfxlon);
+  if (s.dimjogang !== undefined) set("joggedRadiusDimensionTransverseSegmentAngle", rad(s.dimjogang) as never);
+  const a0 = arrowRec(ctx, s.dimblk);
+  const a1 = arrowRec(ctx, s.dimblk1);
+  const a2 = arrowRec(ctx, s.dimblk2);
+  try {
+    if (a0) D.arrowBlock = a0;
+    if (a1) D.dimArrow1 = a1;
+    if (a2) D.dimArrow2 = a2;
+    D.separateArrowBlocks = !!(a1 || a2);
+  } catch {
+    /* starší knihovna */
+  }
+}
+
+/** blok šipky (_CLOSEDBLANK, _OPEN…) v jednotkové velikosti jako AutoCAD: hrot v počátku, tělo ve směru −X */
+function arrowRec(ctx: Ctx, name: string | undefined): BlockRecord | null {
+  const n = (name ?? "").trim().toUpperCase();
+  if (!n || n === "_CLOSEDFILLED" || !(ARROWS as readonly string[]).includes(n)) return null;
+  const have = ctx.doc.blockRecords!.tryGetValue(n);
+  if (have) return have;
+  const rec = new BlockRecord(n);
+  try {
+    ctx.doc.blockRecords!.add(rec);
+  } catch {
+    return null;
+  }
+  const parts: NewEntity[] = [];
+  arrowParts(parts, [0, 0], [-1, 0], 1, n);
+  addEntities(
+    ctx,
+    parts.map((p, i) => ({ ...p, id: `${n}_${i}`, layer: LAYER0, color: "ByBlock" }) as unknown as DraftEntity),
+    rec,
+  );
+  return rec;
 }
 
 function writeDimStyles(ctx: Ctx) {
@@ -502,8 +552,11 @@ function writeDimStyles(ctx: Ctx) {
       }
     }
     applyDimStyle(ctx, D, s);
-    // anotativní styl (DIMANNO) – AutoCAD ho drží v rozšiřujícím slovníku, zde MNCAD XDATA
-    if ((s as { dimanno?: boolean }).dimanno) writeXData(D, ctx.xctx, undefined, { json: { an: 1 } });
+    // anotativní styl (DIMANNO) – AutoCAD ho drží v rozšiřujícím slovníku, zde MNCAD XDATA; proměnné, které acad-ts
+    // nezapíše nebo nepřečte přesně (DIMARCSYM 1, DIMLUNIT, šipky…), jdou přesně zpět přes „st“ (B62)
+    const sj: Record<string, unknown> = {};
+    for (const k of ["dimtdec", "dimtzin", "dimarcsym", "dimfxl", "dimfxlon", "dimjogang", "dimlunit", "dimblk", "dimblk1", "dimblk2"] as const) if (s[k] !== undefined) sj[k] = s[k];
+    writeXData(D, ctx.xctx, undefined, { json: { ...((s as { dimanno?: boolean }).dimanno ? { an: 1 } : {}), ...(Object.keys(sj).length ? { st: sj } : {}) } });
     ctx.dimStyles.set(s.name.toLowerCase(), D);
   }
 }
@@ -800,8 +853,16 @@ function toEntities(ctx: Ctx, e: DraftEntity): Entity[] {
       A.flags = (a.invisible ? AttributeFlags.Hidden : 0) | (a.constant ? AttributeFlags.Constant : 0) | (a.verify ? AttributeFlags.Verify : 0) | (a.preset ? AttributeFlags.Preset : 0);
       return [withJson(A, a.style ? undefined : { ns: 1 })];
     }
-    case "viewport":
-      return [viewportEnt(ctx, e as DViewport)];
+    case "viewport": {
+      const V = viewportEnt(ctx, e as DViewport);
+      const clip = (e as DViewport).clip;
+      if (!clip || clip.length < 3) return [V];
+      // nepravoúhlý ořez (B88): hranice jako uzavřená LWPOLYLINE v papíru, výřez na ni odkazuje skupinou 340
+      const B = new LwPolyline(clip.map((p) => new LwPolylineVertex(new XY(p[0], p[1]))));
+      B.isClosed = true;
+      V.boundary = B;
+      return [V, withJson(B, { vpb: 1 })];
+    }
   }
   return otherKind(ctx, e as DraftEntity);
 }
@@ -1067,6 +1128,7 @@ function dimEnts(ctx: Ctx, e: DDimension, same: boolean): Entity[] {
   const dj: Record<string, unknown> = {};
   if (e.overrides && Object.keys(e.overrides).length) dj.ov = e.overrides;
   if (e.hdir) dj.hd = e.hdir;
+  if (e.jog) dj.jg = e.jog;
   return [withJson(d, Object.keys(dj).length ? dj : undefined)];
 }
 const dimJson = (e: DDimension): Record<string, unknown> => {
@@ -1159,7 +1221,13 @@ function hatchEnts(ctx: Ctx, e: DHatch, same: boolean): Entity[] {
   if (!solid) {
     let lines: PatLine[] | null = null;
     if (same && e.ext?.pat?.length) lines = e.ext.pat;
-    if (!lines) lines = patternLines(e.pattern, e.scale || 1, e.angle ?? 0, ctx.metric);
+    // knihovna jádra (stejné řádky jako plátno a SVG: HONEY, ZIGZAG…, _USER, vlastní .pat – B67) a vlastní počátek šrafy
+    // přímo v počátcích řádků (standardní čtečky MNCAD XDATA nečtou – B71)
+    if (!lines) {
+      const o = e.origin ?? [0, 0];
+      const gen = hatchLines({ ...e, ext: undefined }, ctx.metric) ?? patternLines(e.pattern, e.scale || 1, e.angle ?? 0, ctx.metric);
+      if (gen) lines = gen.map((l) => ({ ...l, base: [l.base[0] + o[0], l.base[1] + o[1]] as Vec2 }));
+    }
     if (!lines) {
       ctx.warnings.add(tr("šrafa: vzor {0} není v knihovně – zapsán jako ANSI31", e.pattern));
       lines = patternLines("ANSI31", e.scale || 1, e.angle ?? 0, ctx.metric)!;
@@ -1193,6 +1261,7 @@ function hatchEnts(ctx: Ctx, e: DHatch, same: boolean): Entity[] {
   const json: Record<string, unknown> = {};
   if (e.islandStyle) json.is = e.islandStyle;
   if (e.boundary?.length) json.b = e.boundary;
+  if (e.seeds?.length) json.sd = e.seeds;
   if (e.origin) json.o = e.origin;
   if (e.gradient) json.g = e.gradient;
   return [withJson(Hh, json)];

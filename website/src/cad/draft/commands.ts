@@ -490,11 +490,20 @@ export function runCommandLine(model: DraftModel, session: DraftSession, line: s
   }
   if (run.error) return fail(run.error);
   const result = run.result(line);
-  const out = def.readonly ? model : run.tx.model;
+  const out = def.readonly ? model : syncModel(model, run.tx.model, run.tx.changed);
   if (result.created.length) session.lastCreated = result.created;
   touch(session);
   return { model: out, result };
 }
+
+/**
+ * Dopočty modelu po každém příkazu (asociativní šrafy – B72): balíky je registrují, platí pro GUI, CLI, skripty i agenty.
+ */
+/** `changed` = id změněných existujících entit (známé z transakce příkazu) – dopočet je pak jen tam, kde je co dělat */
+type ModelSync = (prev: DraftModel, next: DraftModel, changed?: readonly string[]) => DraftModel;
+const syncHooks: ModelSync[] = [];
+export const registerModelSync = (f: ModelSync) => void (syncHooks.includes(f) || syncHooks.push(f));
+export const syncModel = (prev: DraftModel, next: DraftModel, changed?: readonly string[]): DraftModel => (prev === next ? next : syncHooks.reduce((m, f) => f(prev, m, changed), next));
 
 /** Výchozí výběr po příkazu výběru (pomůcka pro příkazy). */
 export function selectIds(session: DraftSession, ids: string[]) {
@@ -558,7 +567,7 @@ export async function runCommandLineAsync(model: DraftModel, session: DraftSessi
   }
   const result = run.result(line);
   touch(session);
-  return { model: def.readonly ? model : run.tx.model, result };
+  return { model: def.readonly ? model : syncModel(model, run.tx.model, run.tx.changed), result };
 }
 
 /** Skript s asynchronními příkazy (agenti, window.mncad.draft). */

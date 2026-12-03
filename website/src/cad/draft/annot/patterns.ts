@@ -123,6 +123,17 @@ export function hatchLines(e: DHatch, metric: boolean, k = 1): PatLine[] | null 
   return ext?.length ? ext : null;
 }
 
+/** barva přechodu z textu: ACI 1–255 nebo #rrggbb; null = neplatná */
+export function gradColor(t: string): number | string | null {
+  const s = t.trim();
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    return n >= 1 && n <= 255 ? n : null;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- smyčky
 
 /** smyčka s vydutím → mnohoúhelník (oblouky po nejvýš `stepDeg`) */
@@ -220,7 +231,6 @@ export function hatchSegments(e: DHatch, lines: PatLine[], max = 100000): { segs
     const d: Vec2 = [Math.cos(a), Math.sin(a)];
     const n: Vec2 = [-d[1], d[0]];
     const spacing = L.offset[0] * n[0] + L.offset[1] * n[1];
-    const shift = L.offset[0] * d[0] + L.offset[1] * d[1];
     if (Math.abs(spacing) < 1e-12) continue;
     const base: Vec2 = [origin[0] + L.base[0], origin[1] + L.base[1]];
     const proj = corners.map((c) => ((c[0] - base[0]) * n[0] + (c[1] - base[1]) * n[1]) / spacing);
@@ -250,8 +260,9 @@ export function hatchSegments(e: DHatch, lines: PatLine[], max = 100000): { segs
         if (tb - ta < 1e-12) continue;
         if (!dashes.length || period < 1e-12) out.push([pt(ta), pt(tb)]);
         else {
-          // čárkování od bodu P posunutého o k·posun (fáze vzoru)
-          const phase = kk * shift;
+          // čárkování začíná přímo v bodu P – posun podél čáry (k·shift) už P obsahuje (P = počátek + k·posun);
+          // dřív se přičítal podruhé a ZIGZAG (posun = půl periody) se kreslil jako SQUARE (B68)
+          const phase = 0;
           let start = Math.floor((ta - phase) / period) * period + phase;
           for (; start < tb; start += period) {
             let t = start;

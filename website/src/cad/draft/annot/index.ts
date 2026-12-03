@@ -8,6 +8,10 @@ import "./kinds-annot";
 import "./cmd-text";
 import "./cmd-dim";
 import "./cmd-other";
+import { registerModelSync } from "../commands";
+import { syncAssocHatches } from "./boundary";
+
+registerModelSync(syncAssocHatches);
 
 export { annoMultiplier, annoScaledList, annoScaleOf, parseAnnoScale } from "./anno";
 export { resolveDimStyle, dimStyles, currentDimStyle, fullDimStyle, materializeDimStyles } from "./dimstyle";

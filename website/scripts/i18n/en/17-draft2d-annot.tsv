@@ -39,7 +39,6 @@ Barva ACI {0}	ACI color {0}
 Barva kótovacích čar (DIMCLRD)	Dimension line color (DIMCLRD)
 Barva přechodu 1	Gradient color 1
 Barva přechodu 2	Gradient color 2
-barva přechodu: číslo ACI nebo #rrggbb	gradient color: ACI number or #rrggbb
 Barva textu (DIMCLRT)	Text color (DIMCLRT)
 Barva vynášecích čar (DIMCLRE)	Extension line color (DIMCLRE)
 bez šipky	no arrowhead

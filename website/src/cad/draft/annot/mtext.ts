@@ -401,10 +401,13 @@ export function layoutMText(paras: MItem[][], opts: { width: number; lineSpacing
           decos.push({ a: [x + wa + st.h * 0.05, y - st.h * 0.1], b: [x + wa + st.h * 0.25, y + st.h * 1.05], color: st.color });
           glyphs.push({ s: it.b, x: x + wa + st.h * 0.3, y: y - st.h * 0.1, w: wb, st: hs });
         } else {
-          // tolerance: horní nad dolní, zarovnané vlevo
+          // tolerance: horní nad dolní, zarovnané vlevo, souměrně kolem středu jmenovité hodnoty; mezi řádky mezera
+          // 0,3 výšky řádku stohu (dřív se horní a dolní řádek překrývaly – účaří jen 0,6 h od sebe při výšce 0,7 h – B63, E6)
           const xt = x + st.h * TOL_GAP;
-          glyphs.push({ s: it.a, x: xt, y: y + st.h - hs.h + st.h * 0.15, w: wa, st: hs });
-          glyphs.push({ s: it.b, x: xt, y: y - st.h * 0.15, w: wb, st: hs });
+          const mid = y + (opts.baseH || st.h) / 2;
+          const g = hs.h * 0.3;
+          glyphs.push({ s: it.a, x: xt, y: mid + g / 2, w: wa, st: hs });
+          glyphs.push({ s: it.b, x: xt, y: mid - g / 2 - hs.h, w: wb, st: hs });
         }
       }
       x += t.w;

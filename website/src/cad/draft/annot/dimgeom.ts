@@ -172,11 +172,13 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
     }
   };
   /** střed textu nad / pod / na kótovací čáře (DIMTAD) v rámu textu */
-  const offsetText = (along: Vec2, ang: number, size: { h: number }, centered = false) => {
+  const offsetText = (along: Vec2, ang: number, size: { h: number }, centered = false, away?: Vec2) => {
     const up = rot90([Math.cos(ang), Math.sin(ang)]);
     if (centered || st.dimtad === 0) return along;
     const off = gap + size.h / 2;
-    return add(along, mul(up, st.dimtad === 4 ? -off : off));
+    // DIMTAD 2 (vně): na stranu čáry dál od definičních bodů (B65); 4 = pod čarou
+    const sgn = st.dimtad === 4 ? -1 : st.dimtad === 2 && away && dot(up, sub(away, along)) > 0 ? -1 : 1;
+    return add(along, mul(up, sgn * off));
   };
   const textAngle = (lineAng: number) => (e.textRot !== undefined ? rad(e.textRot) : readableAngle(lineAng));
 
@@ -204,11 +206,15 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
       const dd = dist(q1, q2) > 1e-12 ? unit(sub(q2, q1)) : dir;
       const Lq = dist(q1, q2);
       text = dimValueText(e, measured, st);
-      const ang = st.dimtih && Math.abs(dd[1]) > 1e-9 ? 0 : textAngle(angleOf(dd));
+      // text uvnitř vynášecích čar: DIMTIH, vně (ručně položený i automaticky vysunutý): DIMTOH (B66)
+      const horiz = (on: boolean) => on && Math.abs(dd[1]) > 1e-9 && e.textRot === undefined;
+      const tAlong0 = e.textPos ? dot(sub(e.textPos, q1), dd) : 0;
+      const userOut = !!e.textPos && (tAlong0 < -1e-9 || tAlong0 > Lq + 1e-9);
+      let ang = horiz(userOut ? st.dimtoh : st.dimtih) ? 0 : textAngle(angleOf(dd));
       const size = dimTextSize(text, txt, st.dimtxsty, ctx);
-      const td: Vec2 = [Math.cos(ang), Math.sin(ang)];
-      const along = text ? Math.abs(dot(td, dd)) * size.w + Math.abs(dot(rot90(td), dd)) * size.h : 0;
-      const centered = Math.abs(cross(td, dd)) > 0.3;
+      let td: Vec2 = [Math.cos(ang), Math.sin(ang)];
+      let along = text ? Math.abs(dot(td, dd)) * size.w + Math.abs(dot(rot90(td), dd)) * size.h : 0;
+      let centered = Math.abs(cross(td, dd)) > 0.3;
       // nejlepší umístění (DIMATFIT 3): šipky i text uvnitř, jinak šipky ven, jinak text ven
       const arrowsFit = Lq >= 2 * asz - 1e-9;
       const textFits = Lq >= along + 2 * gap + (st.dimtad === 0 || centered ? 2 * asz : 0) - 1e-9;
@@ -223,11 +229,30 @@ export function dimensionGeometry(e: DDimension, ctx: KindCtx): DimGeom {
         }
       }
       if (e.textPos) textOut = false;
+      // DIMJUST 3 / 4: text nad první / druhou vynášecí čarou (podél ní), ne na kótovací čáře (B65)
+      const overExt = !e.textPos && !!text && (st.dimjust === 3 || st.dimjust === 4);
+      if (overExt) textOut = false;
+      if (textOut && horiz(st.dimtoh) !== horiz(st.dimtih)) {
+        ang = horiz(st.dimtoh) ? 0 : textAngle(angleOf(dd));
+        td = [Math.cos(ang), Math.sin(ang)];
+        along = Math.abs(dot(td, dd)) * size.w + Math.abs(dot(rot90(td), dd)) * size.h;
+        centered = Math.abs(cross(td, dd)) > 0.3;
+      }
       let mid = add(q1, mul(dd, Lq / 2));
       if (st.dimjust === 1) mid = add(q1, mul(dd, asz * 2 + gap + along / 2));
       else if (st.dimjust === 2) mid = add(q2, mul(dd, -(asz * 2 + gap + along / 2)));
       if (textOut) mid = add(q2, mul(dd, asz * (flip ? 2.5 : 1) + gap + along / 2));
-      const tp = e.textPos ?? offsetText(mid, ang, size, centered);
+      let tp = e.textPos ?? offsetText(mid, ang, size, centered, mul(add(p1, p2), 0.5));
+      if (overExt) {
+        const q = st.dimjust === 3 ? q1 : q2;
+        const pp = st.dimjust === 3 ? p1 : p2;
+        const ed: Vec2 = dist(q, pp) > 1e-12 ? unit(sub(q, pp)) : rot90(dd);
+        ang = textAngle(angleOf(ed));
+        // text začíná za kótovací čarou (mezera) a leží podél vynášecí čáry, nad ní podle DIMTAD
+        tp = offsetText(add(q, mul(ed, gap + size.w / 2)), ang, size, false);
+        along = 0;
+        centered = false;
+      }
       // kótovací čára (prodloužená k textu mimo vynášecí čáry)
       const tAlong = dot(sub(tp, q1), dd);
       let s0 = 0;

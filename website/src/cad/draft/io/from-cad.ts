@@ -82,6 +82,7 @@ import { unitsFromCode } from "../units";
 import { interpolateFit } from "../curves";
 import { decodeMText, decodeText, deg, geomKey, H_ALIGN, norm360, unitV, V_ALIGN } from "./common";
 import { DIMVAR_CODE } from "./to-cad";
+import { ARROWS } from "../annot/dimgeom";
 import type { UnknownPayload } from "./acad-patch";
 import { checkDimText, parseDimText } from "./dimtext";
 import { codePageDecoder, payloadStrings, proxyToEntities, stdPartInfo, type ProxyTables } from "./proxy";
@@ -289,6 +290,12 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   const clayer = h.currentLayerName;
   if (clayer && layers.some((l) => l.name === clayer && !l.frozen)) model.vars = { ...model.vars, clayer };
   try {
+    const lt = h.currentLineTypeName;
+    if (lt && (/^by(layer|block)$/i.test(lt) || /^continuous$/i.test(lt) || linetypes.some((l) => l.name.toLowerCase() === lt.toLowerCase()))) model.vars = { ...model.vars, celtype: /^bylayer$/i.test(lt) ? "ByLayer" : /^byblock$/i.test(lt) ? "ByBlock" : lt };
+  } catch {
+    /* bez $CELTYPE */
+  }
+  try {
     const ts = h.currentTextStyleName;
     if (ts && textStyles.some((s) => s.name === ts)) model.vars = { ...model.vars, textstyle: ts };
     const ds = h.currentDimensionStyleName;
@@ -349,6 +356,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   for (const l of doc.layouts!) if (l.associatedBlock) layoutBlocks.add(l.associatedBlock);
   for (const r of records) {
     if (layoutBlocks.has(r) || /^\*(model|paper)_space/i.test(r.name)) continue;
+    // bloky šipek kótovacích stylů (_CLOSEDBLANK…) – vytvoří je zápis DXF / DWG, nejsou to bloky uživatele
+    if ((ARROWS as readonly string[]).includes(String(r.name).toUpperCase()) && r.name.startsWith("_")) continue;
     const flags = Number(r.combinedFlags ?? 0);
     const bj = readXData(r).mncad?.json;
     const b: DraftBlock = {
@@ -463,9 +472,15 @@ function fromDimStyle(D: DimensionStyle): DraftDimStyle {
   try {
     if (D.style?.name) put("dimtxsty", decodeText(D.style.name));
     for (const [k, b] of [["dimblk", D.arrowBlock], ["dimblk1", D.dimArrow1], ["dimblk2", D.dimArrow2]] as const) if (b?.name) put(k, b.name);
+    put("dimtdec", D.toleranceDecimalPlaces);
+    put("dimtzin", Number(D.toleranceZeroHandling));
+    put("dimarcsym", Number(D.arcLengthSymbolPosition));
   } catch {
     /* bez odkazů */
   }
+  // přesný návrat z MNCAD (B62)
+  const sj = readXData(D).mncad?.json?.st;
+  if (sj && typeof sj === "object") for (const [k, v] of Object.entries(sj as Record<string, unknown>)) put(k, v);
   return s;
 }
 
@@ -482,10 +497,15 @@ function convertList(ctx: Ctx, list: Iterable<Entity>, space: string): DraftEnti
   const arr = [...list];
   // MTEXT připojené k odkazům (LEADER 340) – jejich text přejde do odkazu
   for (const ent of arr) if (ent instanceof Leader && ent.associatedAnnotation instanceof MText) ctx.annotations.add(ent.associatedAnnotation.handle);
+  // hranice ořezu výřezu zapsaná MNCAD (B88) – ořez se vrací z XDATA, hranice není samostatný objekt výkresu
+  for (const ent of arr) {
+    if (ent instanceof Viewport && ent.boundary && Array.isArray(readXData(ent).mncad?.json?.clip)) ctx.annotations.add(ent.boundary.handle);
+    else if (ent instanceof LwPolyline && readXData(ent).mncad?.json?.vpb === 1) ctx.annotations.add(ent.handle);
+  }
   const out: DraftEntity[] = [];
   for (const ent of arr) {
     progress(ctx);
-    if (ent instanceof MText && ctx.annotations.has(ent.handle)) continue;
+    if ((ent instanceof MText || ent instanceof LwPolyline) && ctx.annotations.has(ent.handle)) continue;
     let res: NewEntity | NewEntity[] | null = null;
     try {
       res = fromEnt(ctx, ent, space);
@@ -647,6 +667,7 @@ function applyJson(e: DraftEntity, j: Record<string, unknown>) {
     case "hatch":
       if (j.is === 1 || j.is === 2) o.islandStyle = j.is;
       if (Array.isArray(j.b)) o.boundary = j.b;
+      if (Array.isArray(j.sd)) o.seeds = j.sd;
       if (j.o) o.origin = j.o;
       if (j.g) o.gradient = j.g;
       break;
@@ -660,6 +681,9 @@ function applyJson(e: DraftEntity, j: Record<string, unknown>) {
     case "dimension":
       if (j.ov && typeof j.ov === "object") o.overrides = j.ov;
       if (typeof j.hd === "number") o.hdir = j.hd;
+      // zalomená kóta poloměru (B61): náhradní střed a bod zalomení
+      const jg = j.jg as { center?: unknown; jog?: unknown } | undefined;
+      if (jg && Array.isArray(jg.center) && Array.isArray(jg.jog)) o.jog = { center: jg.center as Vec2, jog: jg.jog as Vec2 };
       break;
   }
 }

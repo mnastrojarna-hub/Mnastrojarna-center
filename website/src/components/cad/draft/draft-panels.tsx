@@ -161,7 +161,16 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
                         autoFocus
                         value={edit.value}
                         onChange={(e) => setEdit({ ...edit, value: e.target.value })}
-                        onBlur={() => { if (edit.value !== l.name) apply((m) => renameLayer(m, l.name, edit.value)); setEdit(null); }}
+                        onBlur={() => {
+                          if (edit.value !== l.name)
+                            apply((m) => {
+                              const nm = renameLayer(m, l.name, edit.value);
+                              // vybraný řádek nese nový název – Nastavit aktuální / Smazat hned po přejmenování (B75)
+                              if (sel === l.name) setSel(findLayer(nm, edit.value)?.name ?? edit.value);
+                              return nm;
+                            });
+                          setEdit(null);
+                        }}
                         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEdit(null); e.stopPropagation(); }}
                         onFocus={(e) => e.target.select()}
                         className={field}

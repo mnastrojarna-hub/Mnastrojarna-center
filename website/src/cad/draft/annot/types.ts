@@ -118,6 +118,8 @@ export interface DHatch extends DraftBase {
   islandStyle?: 0 | 1 | 2;
   /** asociativní: id entit hranice */
   boundary?: string[];
+  /** vnitřní body, kterými asociativní šrafa vznikla (B72): po změně hranice z úseček / oblouků se oblast najde znovu */
+  seeds?: Vec2[];
   /** počátek vzoru */
   origin?: Vec2;
   /** dvojitá šrafa (77) */
