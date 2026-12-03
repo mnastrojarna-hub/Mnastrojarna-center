@@ -12,6 +12,7 @@ import * as r from "replicad";
 import { planeOf, sketchDrawing, sketchPathWire } from "../build";
 import { findLoops, loopPolygon, nestLoops, pointInPolygon } from "../sketch";
 import type { BoolMode, CadDoc, Feature, PlaneName, Vec2, Vec3 } from "../types";
+import type { Ref } from "../refs";
 import { hasExtTool, registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
 
 type OC = any; // eslint-disable-line
@@ -318,6 +319,23 @@ export function mirrorAllIds(ctx: Pick<ExtBuildCtx, "doc" | "index" | "tools">):
   return out;
 }
 
+/** QA3-U14: náhled volby „Všechny dosavadní prvky“ pro formulář – co se zrcadlí a které prvky (zakládající těleso) se vynechají */
+export function mirrorAllPreview(doc: Pick<CadDoc, "features">, featureId: string): { included: string[]; skipped: string[] } {
+  const idx = doc.features.findIndex((x) => x.id === featureId);
+  const cand = new Set(mirrorCandidates(doc, featureId).map((x) => x.id));
+  const included: string[] = [];
+  const skipped: string[] = [];
+  let geometry = false;
+  for (const f of doc.features.slice(0, idx < 0 ? doc.features.length : idx)) {
+    if (f.suppressed || NO_GEOMETRY.has(f.type)) continue;
+    const mode = (f as { mode?: string }).mode ?? (f.type === "ext" ? (f.data.mode as string | undefined) : undefined);
+    if (!geometry || mode === "new") skipped.push(f.name);
+    else if (cand.has(f.id)) included.push(f.name);
+    geometry = true;
+  }
+  return { included, skipped };
+}
+
 /**
  * Výslovně vybrané prvky: id, název (bez ohledu na velikost písmen) nebo `$last`; jedna hodnota i seznam (text, JSON, starší
  * klíč `feature`). Neznámý název = chyba s nabídkou prvků s tělesem.
@@ -579,16 +597,15 @@ registerExt({
     if (!(r.measureVolume(slab.intersect(disc)) > 1e-3 * Math.PI * R * R * e))
       throw new Error(tr("Základna kopule (R {0} mm ve středu plochy) leží celá mimo materiál plochy – nad dírou nebo mimo obrys. Zvětšete poloměr.", Math.round(R * 100) / 100));
     const mode = modeOf(d, "add");
-    /** eliptická kopule: základna (kruh R) ve středu `at`, vrchol ve výšce h ve směru `dir` */
+    /**
+     * eliptická kopule: základna (kruh R) ve středu `at`, vrchol ve výšce h ve směru `dir`. QA3-B20: přesná rotační plocha
+     * (čtvrtelipsa R × h orotovaná kolem osy) – dřív šablonování 10 kružnic dávalo kuželové pásy s odchylkou objemu ~1 %.
+     */
     const capAt = (at: Vec3, dir: Vec3) => {
-      const wires: r.Wire[] = [];
-      const N = 10;
-      for (let k = 0; k < N; k++) {
-        const z = (h * k) / N;
-        const rk = R * Math.sqrt(Math.max(0, 1 - (z / h) ** 2));
-        wires.push(r.assembleWire([r.makeCircle(Math.max(rk, 1e-3), add(at, dir, z), dir)]));
-      }
-      return r.loft(wires, { endPoint: add(at, dir, h) }) as Shape;
+      const xd = norm(Math.abs(dir[0]) < 0.9 ? cross(dir, [1, 0, 0]) : cross(dir, [0, 1, 0]));
+      const pl = new r.Plane(at, xd, cross(xd, dir)); // osa Y roviny = dir
+      const prof = new r.Sketcher(pl).hLineTo(R).ellipseTo([0, h], R, h, 0, false, true).close();
+      return prof.revolve(dir, { origin: at }) as Shape;
     };
     if (mode === "intersect") {
       // Průnik = vyklenutí plochy: těleso se ponechá jen pod kopulí s vrcholem v rovině plochy a základnou o h níž; materiál
@@ -660,7 +677,7 @@ registerExt({
     { key: "faces", label: tr("Válcová plocha"), kind: "faces" },
     { key: "text", label: tr("Text"), kind: "text" },
     { key: "size", label: tr("Výška písma"), kind: "number", min: 0.5, step: 0.5 },
-    { key: "depth", label: tr("Hloubka / výška reliéfu"), kind: "number", min: 0.05, step: 0.1 },
+    { key: "depth", label: tr("Hloubka / výška reliéfu"), kind: "number", min: 0.05, step: 0.1, hint: tr("reliéf: vnější plocha znaků je válcová (R + výška); gravírování: dno znaku je rovinné, hloubka platí ve středu znaku – u širokých znaků je k okrajům mělčí") },
     {
       key: "along",
       label: tr("Směr textu"),
@@ -817,21 +834,26 @@ registerExt({
     const c = V(face.center);
     const xd = norm(Math.abs(n[0]) < 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 1, 0]));
     const plane = new r.Plane(c, xd, n);
-    // obrys plochy jako 2D polygon v rovině plochy (hrany seřazené do smyčky, křivky vzorkované)
+    // obrys plochy ve 2D v rovině plochy: úsečky přesně, kružnice a oblouky jako PŘESNÉ oblouky (QA3-B21 – dřív 16úhelník),
+    // ostatní křivky vzorkované; hrany seřazené do smyčky
     const edges = face.outerWire().edges;
-    type E2 = { a: Vec3; b: Vec3; pts: Vec3[] };
+    type Step = { mid?: Vec3; to: Vec3 };
+    type E2 = { a: Vec3; b: Vec3; steps: Step[] };
     const segs: E2[] = edges.map((e) => {
-      const nS = e.geomType === "LINE" ? 1 : 16;
-      const pts: Vec3[] = [];
-      for (let k = 0; k < nS; k++) pts.push(V(e.pointAt(k / nS)));
-      return { a: V(e.startPoint), b: V(e.endPoint), pts };
+      const a = V(e.startPoint);
+      const b = V(e.endPoint);
+      if (e.geomType === "LINE") return { a, b, steps: [{ to: b }] };
+      if (e.geomType === "CIRCLE") return { a, b, steps: [{ mid: V(e.pointAt(0.25)), to: V(e.pointAt(0.5)) }, { mid: V(e.pointAt(0.75)), to: b }] };
+      const steps: Step[] = [];
+      for (let k = 1; k <= 16; k++) steps.push({ to: k === 16 ? b : V(e.pointAt(k / 16)) });
+      return { a, b, steps };
     });
-    const ordered: Vec3[] = [];
+    const reversed = (sg: E2): Step[] => sg.steps.map((_, i, all) => ({ mid: all[all.length - 1 - i].mid, to: all.length - 2 - i >= 0 ? all[all.length - 2 - i].to : sg.a }));
+    const path: Step[] = [];
     const used = new Array(segs.length).fill(false);
-    let cur = segs[0];
     used[0] = true;
-    ordered.push(...cur.pts);
-    let end = cur.b;
+    path.push(...segs[0].steps);
+    let end = segs[0].b;
     for (let step = 1; step < segs.length; step++) {
       let j = segs.findIndex((sg, i) => !used[i] && near(sg.a, end, 1e-4));
       let rev = false;
@@ -841,21 +863,23 @@ registerExt({
       }
       if (j < 0) throw new Error(tr("Obrys plochy není uzavřený."));
       used[j] = true;
-      cur = segs[j];
-      const pts = rev ? [cur.b, ...[...cur.pts.slice(1)].reverse()] : cur.pts;
-      ordered.push(...pts);
-      end = rev ? cur.a : cur.b;
+      path.push(...(rev ? reversed(segs[j]) : segs[j].steps));
+      end = rev ? segs[j].a : segs[j].b;
     }
-    const loc = ordered.map((p) => {
+    const L = (p: Vec3): Vec2 => {
       const l = plane.toLocalCoords(new r.Vector(p));
-      return [l.x, l.y] as Vec2;
+      return [l.x, l.y];
+    };
+    const first = L(segs[0].a);
+    let pen = r.draw(first);
+    path.forEach((st, i) => {
+      const to = i === path.length - 1 ? first : L(st.to);
+      pen = st.mid ? pen.threePointsArcTo(to, L(st.mid)) : i === path.length - 1 ? pen : pen.lineTo(to);
     });
-    let pen = r.draw(loc[0]);
-    for (const p of loc.slice(1)) pen = pen.lineTo(p);
     const outline = pen.close();
     const outerD = inset > 0 ? outline.offset(-inset) : outline;
     const innerD = outline.offset(-(inset + width));
-    if (!innerD || innerD.boundingBox.width < 1e-6) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
+    if (!innerD || !(Number.isFinite(innerD.boundingBox.width) && innerD.boundingBox.width >= 1e-6)) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
     const ring = outerD.cut(innerD);
     const groove = str(d, "kind", "lip") === "groove";
     const tool = ring.sketchOnPlane(plane).extrude(groove ? -depth : depth) as Shape;
@@ -959,11 +983,22 @@ registerExt({
     { key: "feature", label: tr("Prvek (nástroj)"), kind: "feature" },
     MODE_PARAM,
     { key: "offset", label: tr("Posun kopie"), kind: "vec3" },
+    // QA3-U15: posun kliknutím na geometrii – od bodu k bodu (přičte se k posunu výše)
+    { key: "fromRef", label: tr("Posun od bodu"), kind: "point", hint: tr("vrchol, střed hrany, střed plochy… na nástroji / tělese") },
+    { key: "toRef", label: tr("Posun k bodu"), kind: "point", hint: tr("cílové místo – kopie se posune o vektor od bodu k bodu") },
   ],
   build: (d, ctx) => {
     const body = needBody(ctx, tr("Operace s nástrojem"));
     const t = needTool(ctx, str(d, "feature"));
-    const off = vec3(d, "offset");
+    let off = vec3(d, "offset");
+    const from = d.fromRef as Ref | null | undefined;
+    const to = d.toRef as Ref | null | undefined;
+    if ((from && !to) || (!from && to)) throw new Error(tr("Pro posun od bodu k bodu vyberte oba body (nebo oba vyprázdněte)."));
+    if (from && to && ctx.resolvePoint) {
+      const a = ctx.resolvePoint(from);
+      const b = ctx.resolvePoint(to);
+      off = [off[0] + b[0] - a[0], off[1] + b[1] - a[1], off[2] + b[2] - a[2]];
+    }
     const tool = (len(off) > 1e-9 ? t.tool.clone().translate(off) : t.tool.clone()) as Shape;
     return applyMode(body, tool, modeOf(d, "cut"));
   },

@@ -195,7 +195,8 @@ export function newFeature(doc: CadDoc, type: NewFeatureType, extra: Partial<Fea
       break;
     case "sweep":
       // poslední skica = dráha, předposlední = profil
-      f = { ...base, type, pathId: lastSketch?.id ?? "", profileId: sketchesRev[1]?.id ?? "", mode, frenet: false };
+      // QA3-B16: jediná skica = dráha, profil kruh bez skici (Ø 10, průměr lze hned změnit)
+      f = { ...base, type, pathId: lastSketch?.id ?? "", profileId: sketchesRev[1]?.id ?? "", mode, frenet: false, ...(sketchesRev.length === 1 ? { circleRadius: 5 } : {}) };
       break;
     case "loft":
       f = { ...base, type, sketchIds: sketchesRev.slice(0, 2).map((x) => x.id).reverse(), ruled: false, mode };

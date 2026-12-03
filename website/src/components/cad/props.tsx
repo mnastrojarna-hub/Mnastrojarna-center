@@ -517,8 +517,8 @@ export function FeatureProps({
                   <ThinField value={f.thin} onChange={(thin) => set({ thin })} />
                   <ExtrudeDraftFields f={f} set={set} bind={b} />
                   <div className="grid grid-cols-2 gap-2">
-                    <Num label={tr("Kroucení")} value={f.twist ?? 0} suffix="°" bind={b("twist")} onChange={(v) => set({ twist: v })} />
-                    <Num label={tr("Měřítko konce")} value={f.endScale ?? 1} suffix="×" min={0.01} step={0.1} bind={b("endScale")} onChange={(v) => set({ endScale: v })} />
+                    <Num label={tr("Kroucení")} value={f.twist ?? 0} suffix="°" hint={tr("kolem osy vysunutí v počátku skici (0; 0) – profil mimo počátek obíhá kolem něj")} bind={b("twist")} onChange={(v) => set({ twist: v })} />
+                    <Num label={tr("Měřítko konce")} value={f.endScale ?? 1} suffix="×" min={0.01} step={0.1} hint={tr("vztaženo k počátku skici (0; 0) – profil mimo počátek se při změně velikosti i posune")} bind={b("endScale")} onChange={(v) => set({ endScale: v })} />
                   </div>
                   <Check label={tr("Jen vnější obrys (ignorovat otvory profilu)")} value={!!f.outerOnly} onChange={(v) => set({ outerOnly: v })} />
                 </Details>
@@ -1025,7 +1025,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
           );
         switch (p.kind) {
           case "number":
-            return <Num key={p.key} label={p.label} value={typeof v === "number" ? v : 0} step={p.step ?? 1} min={p.min} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => patch({ [p.key]: p.max != null ? Math.min(p.max, n) : n })} />;
+            return <Num key={p.key} label={p.label} value={typeof v === "number" ? v : 0} step={p.step ?? 1} min={p.min} max={p.max} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => patch({ [p.key]: n })} />; // nad mezí odmítne pole s vysvětlením, ne tiše (QA3-U04)
           case "bool":
             return (
               <label key={p.key} className="flex items-center gap-2 text-[13px]">
@@ -1109,7 +1109,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
               <Field key={p.key} label={p.label}>
                 <select className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]" value={String(v ?? "")} onChange={(e) => patch({ [p.key]: e.target.value })}>
                   <option value="">{tr("— vyberte prvek —")}</option>
-                  {toolFeatures.map((x) => (
+                  {(p.ext ? doc.features.slice(0, Math.max(0, doc.features.findIndex((x) => x.id === f.id))).filter((x) => x.type === "ext" && x.ext === p.ext) : toolFeatures).map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
                     </option>

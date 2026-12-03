@@ -280,12 +280,46 @@ export function curvatureCombs(body: r.AnyShape, edges: number[], n = 48, scale 
 
 // ───────────────────────── (a) N-stranná výplň ─────────────────────────
 
-export type FillResult = { face: r.Face; g0: number; g1: number; g2: number; supported: number };
+export type FillResult = { face: r.Face; g0: number; g1: number; g2: number; supported: number; /** G2 jádro nesestavilo – výsledek je z G1 (QA3-B24) */ fromG1?: "planar" | "approx" };
 /**
  * Výplň uzavřené smyčky hran plochou (BRepOffsetAPI_MakeFilling). `cont` 0/1/2 = G0/G1/G2 k ploše, které hrana patří
  * (hrany bez sousední plochy jsou jen G0). Vrací plochu a chyby, které hlásí jádro (G1 ve °).
  */
 export function nSidedFill(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): FillResult {
+  if (cont !== 2) return nSidedFillOnce(body, edgeIdx, cont);
+  try {
+    return nSidedFillOnce(body, edgeIdx, 2);
+  } catch (e) {
+    // QA3-B24: MakeFilling s G2 selže u rovinné podpory (nulová křivost) – G1 výplň rovinné smyčky je rovina, tedy i G2.
+    // Jinak se použije G1 a stavba to oznámí; hláška o neuzavřené smyčce zůstane jen tam, kde selže i G1.
+    let g1: FillResult;
+    try {
+      g1 = nSidedFillOnce(body, edgeIdx, 1);
+    } catch {
+      throw e;
+    }
+    const planar = flatFace(g1.face);
+    return { ...g1, fromG1: planar ? "planar" : "approx" };
+  }
+}
+
+/** plocha je rovinná (i jako B-spline): normála ve všech bodech mřížky 5 × 5 stejná */
+function flatFace(f: r.Face): boolean {
+  try {
+    const n0 = f.normalAt();
+    const a: Vec3 = [n0.x, n0.y, n0.z];
+    for (let i = 0; i <= 4; i++)
+      for (let j = 0; j <= 4; j++) {
+        const n = f.normalAt(f.pointOnSurface(i / 4, j / 4));
+        if (V3.len(V3.cross(a, [n.x, n.y, n.z])) > 1e-7) return false;
+      }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function nSidedFillOnce(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): FillResult {
   const o = oc();
   if (edgeIdx.length < 1) throw new Error(tr("Vyberte hrany tvořící uzavřenou smyčku (otvor v ploše)."));
   // podpora = plocha, které hrana topologicky patří (výplň potřebuje křivku hrany na ploše); hrany bez ní jsou jen G0

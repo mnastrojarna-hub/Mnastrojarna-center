@@ -63,6 +63,7 @@ registerExt({
     if (!sel.length) throw new Error(tr("Vyberte hrany tvořící uzavřenou smyčku (otvor v ploše)."));
     const cont = contOf(d.continuity, 1);
     const res = nSidedFill(body, sel, cont);
+    if (res.fromG1 === "approx") noteFeatureWarning(tr("Výplň: návaznost G2 jádro pro tyto hrany nesestavilo – vytvořena výplň G1 (tečná)."));
     if (cont > 0 && res.supported < sel.length) noteFeatureWarning(tr("Výplň: {0} z {1} hran nemá sousední plochu – u nich je jen G0.", sel.length - res.supported, sel.length));
     if (cont > 0 && res.g1 > 0.1) noteFeatureWarning(tr("Výplň: dosažená tečnost {0}° (cíl < 0,1°) – zkuste méně hran nebo G0.", fmt(res.g1)));
     return addSurfaces(ctx, [res.face], !!d.sew);

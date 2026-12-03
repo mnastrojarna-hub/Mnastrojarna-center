@@ -110,9 +110,35 @@ export function applyMode(body: Shape | null, tool: Shape, mode: BoolMode): Shap
     if (mode === "cut" || mode === "intersect") throw new Error(tr("Není z čeho odebírat – nejdřív vytvořte těleso."));
     return tool;
   }
+  // QA3-B25: volné křivky (šroubovice, 3D křivka) v tělese booleovskou operaci rozbijí (prázdný výsledek) – operace se provede
+  // jen se solidy a plochami, křivky se k výsledku připojí beze změny
+  const loose = looseCurves(body);
+  if (loose.length) {
+    const inSolid = new Set(body.solids.flatMap((x) => x.faces.map((f) => f.hashCode)));
+    const core: Shape[] = [...body.solids, ...(body.faces.filter((f) => !inSolid.has(f.hashCode)) as unknown as Shape[])];
+    if (!core.length) {
+      if (mode === "cut" || mode === "intersect") throw new Error(tr("Není z čeho odebírat – nejdřív vytvořte těleso."));
+      return compoundOf([tool, ...(loose as unknown as Shape[])]);
+    }
+    return compoundOf([applyMode(core.length === 1 ? core[0] : compoundOf(core), tool, mode), ...(loose as unknown as Shape[])]);
+  }
   if (mode === "cut") return body.cut(tool);
   if (mode === "intersect") return body.intersect(tool);
   return body.fuse(tool);
+}
+
+/** hrany tělesa, které nepatří žádné ploše (volné křivky: šroubovice, 3D křivka) */
+function looseCurves(body: Shape): r.Edge[] {
+  if (!(body instanceof r.Compound)) return []; // solid / skořepina volné křivky neobsahují (běžný případ – bez procházení hran)
+  try {
+    const all = body.edges;
+    const faces = body.faces;
+    if (!all.length) return [];
+    const onFace = new Set(faces.flatMap((f) => f.edges.map((e) => e.hashCode)));
+    return all.filter((e) => !onFace.has(e.hashCode));
+  } catch {
+    return [];
+  }
 }
 
 export function bboxDiag(s: Shape) {
@@ -131,15 +157,28 @@ export function thinDrawing(d: r.Drawing, thin: Thin): r.Drawing {
   const t1 = Math.abs(thin.t1);
   const t2 = Math.abs(thin.t2 ?? thin.t1);
   if (!(t1 > 0)) throw new Error(tr("Tloušťka tenké stěny musí být kladná."));
+  // QA3-U153: vnitřní odsazení větší než polovina nejužšího místa profilu zanikne a „tenká stěna“ by tiše byla plný profil
+  const inner = (t: number) => {
+    let o: r.Drawing | null = null;
+    try {
+      o = d.offset(-t);
+    } catch {
+      o = null;
+    }
+    const ok = (v: number) => Number.isFinite(v) && v > 1e-6; // prázdný obrys má rozsah ±∞ (šířka Infinity)
+    if (!o || !(ok(o.boundingBox.width) && ok(o.boundingBox.height)))
+      throw new Error(tr("Tloušťka stěny dovnitř {0} mm je větší než polovina nejužšího místa profilu – dutina by zanikla a vznikl by plný profil. Zmenšete tloušťku, nebo vypněte Tenkou stěnu (plné vysunutí).", Math.round(t * 1000) / 1000));
+    return o;
+  };
   switch (thin.side) {
     case "one":
       return d.offset(t1).cut(d);
     case "in":
-      return d.cut(d.offset(-t1));
+      return d.cut(inner(t1));
     case "mid":
-      return d.offset(t1 / 2).cut(d.offset(-t1 / 2));
+      return d.offset(t1 / 2).cut(inner(t1 / 2));
     case "two":
-      return d.offset(t1).cut(d.offset(-t2));
+      return d.offset(t1).cut(inner(t2));
   }
 }
 
@@ -152,12 +191,12 @@ export function profileSketch(sk: SketchF, plane: r.Plane, o: { outerOnly?: bool
   const t = o.thin.side === "two" ? (t1 + Math.abs(o.thin.t2 ?? t1)) / 2 : o.thin.side === "mid" ? t1 / 2 : t1;
   let w = sketchPathWire(sk);
   if (shift.some((v) => v)) w = w.translate(shift) as r.Wire;
-  // QA3-B17: jediná úsečka – rovinu odsazení jádro z jedné přímky neurčí (offset2D vrátí prázdný tvar → „prázdné těleso“).
-  // Pás se postaví přímo v rovině skici: obdélník délka × tloušťka na zvolené straně (Ven = po normále roviny × směr úsečky).
-  const single = w.edges.length === 1 && w.edges[0].geomType === "LINE" ? w.edges[0] : null;
-  if (single) {
-    const p0 = single.startPoint;
-    const p1 = single.endPoint;
+  // QA3-B17: jediná úsečka (nebo přímý řetězec úseček) – rovinu odsazení jádro z jedné přímky neurčí (offset2D vrátí
+  // prázdný tvar → „prázdné těleso“). Pás se postaví přímo v rovině skici: obdélník délka × tloušťka na zvolené straně
+  // (Ven = po normále roviny × směr úsečky), rovné konce (očekávání testera: hranol 12 × 1 × 60 = 720 mm³).
+  const straight = straightWire(w);
+  if (straight) {
+    const [p0, p1] = straight.map((q) => new r.Vector(q));
     const dir = p1.sub(p0).normalized();
     const n = new r.Vector(plane.zDir).cross(dir).normalized();
     const t2 = Math.abs(o.thin.t2 ?? t1);
@@ -169,6 +208,21 @@ export function profileSketch(sk: SketchF, plane: r.Plane, o: { outerOnly?: bool
   }
   const ow = w.offset2D(t, "arc");
   return new r.Sketch(ow, { defaultOrigin: plane.origin, defaultDirection: plane.zDir });
+}
+
+/** Krajní body drátu, jsou-li všechny jeho hrany úsečky na jedné přímce (jinak null). */
+function straightWire(w: r.Wire): [Vec3, Vec3] | null {
+  const es = w.edges;
+  if (!es.length || es.some((e) => e.geomType !== "LINE")) return null;
+  const pts = es.flatMap((e) => [vec(e.startPoint), vec(e.endPoint)]);
+  const a = pts[0];
+  let b = a;
+  for (const p of pts) if (V.len(V.sub(p, a)) > V.len(V.sub(b, a))) b = p;
+  const L = V.len(V.sub(b, a));
+  if (L < 1e-9) return null;
+  const u = V.mul(V.sub(b, a), 1 / L);
+  for (const p of pts) if (V.len(V.cross(V.sub(p, a), u)) > 1e-6) return null;
+  return [a, b];
 }
 
 /** Tělesa složeného tvaru (po booleovské operaci může vzniknout více kusů). */

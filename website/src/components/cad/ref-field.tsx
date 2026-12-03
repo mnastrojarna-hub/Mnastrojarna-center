@@ -17,6 +17,7 @@ import {
   EXTENT_KINDS,
   PLANE_KINDS,
   POINT_OPTIONS,
+  optionRangeError,
   START_KINDS,
   THIN_SIDES,
   defaultExtent,
@@ -74,6 +75,9 @@ function parseXyz(text: string, last: Vec3 | null): Vec3 | null {
 }
 
 /** Pole odkazu. `want` omezuje druh entity, `allowXyz` dovolí psát souřadnice. */
+/** poslední hodnota voleb bodu (% délky hrany, poměr…) – další dialog ji předvyplní (QA3-U04) */
+const lastOptionValue = new Map<string, number>();
+
 export function RefField({ label, value, onChange, want = "point", allowXyz = want === "point" || want === "any", hint, compact }: { label: string; value: Ref | undefined; onChange: (r: Ref) => void; want?: Want; allowXyz?: boolean; hint?: string; compact?: boolean }) {
   const ctx = useContext(RefPickContext);
   const [id] = useState(nid);
@@ -156,8 +160,11 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
     let v: number | undefined;
     if (o.needsValue) {
       // hodnota volby (poměr na hraně, odsazení…) vlastním dialogem místo systémového okna
-      const n = await askNumber(o.needsValue.label, o.needsValue.def);
+      // QA3-U04: hodnota mimo rozsah se odmítne s vysvětlením (dřív 125 % tiše → 100 %); předvyplní se poslední zadaná hodnota
+      const { min, max } = o.needsValue;
+      const n = await askNumber(o.needsValue.label, lastOptionValue.get(o.id) ?? o.needsValue.def, { check: (x) => optionRangeError(x, min, max) });
       if (n === null) return;
+      lastOptionValue.set(o.id, n);
       v = n;
     }
     onChange(o.make(got, v));

@@ -23,7 +23,7 @@ import { exportShape, stepStageText } from "./formats/export";
 import { entityInfo, measureEntities, shapeFor, vertexPositions, type ShapeSrc } from "./inspect";
 import { measureQuery } from "./measure";
 import { surfQuery } from "./surf-query";
-import { refInfo, resolvePlaneDef } from "./ref-resolve";
+import { rebaseRef, refInfo, resolvePlaneDef } from "./ref-resolve";
 import { stampPicks } from "./pick-sigs";
 import { datumDisplay, type DatumDisplay } from "./feat/refs-more";
 import type { CadDoc, MeshData } from "./types";
@@ -146,6 +146,15 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       case "refInfo":
         reply(post, m, refInfo(refCtx(m.doc), m.ref));
         break;
+      case "refRebase": {
+        if (!body) {
+          reply(post, m, { ref: m.ref });
+          break;
+        }
+        const { bodies } = await buildShape(m.doc, Infinity, { preferActive: true });
+        reply(post, m, rebaseRef(body, bodies[0]?.shape ?? null, m.ref, m.point));
+        break;
+      }
       case "datumGfx": {
         // pomocné osy / body / souřadné systémy k vykreslení (neřešitelné se přeskočí – chybu ukáže historie)
         const out: { id: string; gfx: DatumDisplay }[] = [];

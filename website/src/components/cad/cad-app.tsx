@@ -90,6 +90,7 @@ import { ShareDialog } from "./share-dialog";
 import { Btn, Modal as UiModal } from "./ui";
 import { StartScreen } from "./start-screen";
 import { usePickSigs } from "./use-pick-sigs";
+import { docBefore } from "./entity-multi-pick";
 import type { EntityInfo, EntRef, MeasureResult, ShapeSrc } from "@/cad/inspect";
 import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4, subassemblyPick, treeSelAfterPick } from "./asm-flatten";
 import { measureApi } from "./agent-measure-run";
@@ -2228,9 +2229,19 @@ export function CadApp() {
       if (owner && !owner.active) return flash(tr("Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.", owner.name, act?.name ?? "?"));
     }
     let ref: Ref = base;
+    // QA3-B10 / QA3-B19: v živém náhledu upravovaného prvku je vybraná entita z tělesa PO prvku, odkaz se ale řeší na tělese PŘED ním
+    if (active && !rollback && !sketchId && (base.kind === "face" || base.kind === "edge" || base.kind === "vertex")) {
+      try {
+        const rb = await cad.refRebase(docBefore(doc, active), base, it.kind === "face" ? it.point : undefined);
+        if ("error" in rb) return flash(rb.error);
+        ref = rb.ref;
+      } catch {
+        /* bez převodu – jako dřív */
+      }
+    }
     try {
       const info = await cad.refInfo(doc, base);
-      if (info.sig && (base.kind === "vertex" || base.kind === "edge" || base.kind === "face")) ref = { ...base, sig: info.sig };
+      if (info.sig && !("sig" in ref && ref.sig) && (base.kind === "vertex" || base.kind === "edge" || base.kind === "face")) ref = { ...base, sig: info.sig };
       if (info.geo?.point) setLastPoint(info.geo.point);
     } catch {
       /* bez otisku */
@@ -2561,8 +2572,9 @@ export function CadApp() {
       flash(tr("Nejdřív nakreslete skicu (profil)."));
       return;
     }
-    if ((type === "sweep" || type === "loft") && doc.features.filter((f) => f.type === "sketch").length < 2) {
-      flash(type === "sweep" ? tr("Tažení potřebuje dvě skici: profil a dráhu.") : tr("Šablonování potřebuje alespoň dvě skici v různých rovinách."));
+    // QA3-B16: tažení stačí jedna skica (dráha) – profil může být kruh bez skici
+    if ((type === "sweep" || type === "loft") && doc.features.filter((f) => f.type === "sketch").length < (type === "sweep" ? 1 : 2)) {
+      flash(type === "sweep" ? tr("Tažení potřebuje skicu dráhy (profil může být kruh bez skici).") : tr("Šablonování potřebuje alespoň dvě skici v různých rovinách."));
       return;
     }
     const f = newFeature(doc, type);
@@ -2658,6 +2670,20 @@ export function CadApp() {
     flash(tr("Není co smazat – vyberte prvek v historii, plochu nebo komponentu a stiskněte Delete."));
   };
   const selectFeature = (f: Feature) => {
+    // QA3-U06: při čekajícím výběru odkazu klik na pomocný prvek v historii prvek PŘIŘADÍ (neotevře jeho úpravu)
+    if (refPick) {
+      const w = refPick.want;
+      const ref: Ref | null =
+        (f.type === "datumPoint" || f.type === "csys") && (w === "point" || w === "vertex" || w === "any")
+          ? { kind: "datumPoint", featureId: f.id }
+          : f.type === "datum" && (w === "plane" || w === "face" || w === "any")
+            ? { kind: "datum", featureId: f.id }
+            : f.type === "datumAxis" && (w === "axis" || w === "edge" || w === "any")
+              ? { kind: "datumAxis", featureId: f.id }
+              : null;
+      if (ref) return void refPick.onPick(ref);
+      return flash(tr("Probíhá výběr odkazu ({0}) – prvek „{1}“ se sem nehodí. Vyberte v modelu, nebo Esc.", refPick.label, f.name));
+    }
     if (f.type === "sketch") {
       dropNewPending(doc);
       setActiveId(null);
@@ -2668,8 +2694,27 @@ export function CadApp() {
     } else if (f.id === activeId) setActiveId(null);
     else beginEdit(f.id, doc);
   };
+  /** QA3-U09: první OK nad prvkem s chybou formulář nezavře – ukáže důvod; druhé OK na stejnou chybu ho zavře (záměrné uložení) */
+  const okBlocked = useRef<string | null>(null);
   const okEdit = () => {
     flushPending("ok"); // rozepsaná hodnota pole (< 450 ms, bez opuštění pole) patří k úpravě – zapsat před zavřením
+    const st = activeId && !rollback && builtKey.current === geoKey(buildDocViewRef.current) ? result?.status?.find((x) => x.id === activeId) : undefined;
+    if (st && !st.ok && st.error) {
+      const key = `${activeId}|${st.error}`;
+      if (okBlocked.current !== key) {
+        okBlocked.current = key;
+        return flash(tr("Prvek má chybu: {0} Opravte zadání ve formuláři (znovu OK = uložit i s chybou, Storno = vrátit).", st.error));
+      }
+    }
+    okBlocked.current = null;
+    // QA3-U10: nově přidaný prvek – založení, výběry ploch/hran a úpravy polí = jeden krok Zpět (zpět na stav před příkazem)
+    if (isNewPending(editBase, activeId)) {
+      const base = editBase;
+      setHist((h) => {
+        const i = h.past.lastIndexOf(base as CadDoc);
+        return i >= 0 && i < h.past.length - 1 ? { ...h, past: h.past.slice(0, i + 1) } : h;
+      });
+    }
     setActiveId(null);
     setEditBase(null);
   };
@@ -3433,7 +3478,7 @@ export function CadApp() {
           { id: "pushPull", label: tr("Vytáhnout / Zatlačit"), icon: "pushPull", tone: "feature", onClick: () => (selFaces.length ? addWithFaces("pushPull") : addFeature("pushPull")), hint: tr("posun vybraných ploch") },
           { id: "offsetFace", label: tr("Odsadit plochu"), icon: "offsetFace", tone: "feature", onClick: () => (selFaces.length ? addWithFaces("offsetFace") : addFeature("offsetFace")) },
           { id: "deleteFace", label: tr("Odstranit plochu"), icon: "deleteFace", tone: "cut", onClick: () => (selFaces.length ? addWithFaces("deleteFace") : addFeature("deleteFace")), hint: tr("odebere zaoblení, díry… a zacelí těleso") },
-          { id: "thicken", label: tr("Zesílit"), icon: "thicken", tone: "feature", onClick: () => (selFaces.length ? addWithFaces("thicken") : addFeature("thicken")) },
+          { id: "thicken", label: tr("Zesílit"), icon: "thicken", tone: "feature", onClick: () => (selFaces.length ? addWithFaces("thicken") : addFeature("thicken")), hint: tr("plochy existujícího tělesa (solidu) zesílí o tloušťku; volnou plochu na těleso převede Plochy › Zesílit plochu") },
           { id: "faceColor", label: tr("Barva plochy"), icon: "palette", tone: "view", disabled: !selFaces.length, why: tr("Nejdřív vyberte plochu (filtr výběru Plocha)."), menu: [COLORS[6], COLORS[4], COLORS[5], COLORS[0], COLORS[7]].map((c) => ({ id: c.c, label: `● ${c.l}`, icon: "palette" as CadIconName, onClick: () => setFaceColor(selFaces, c.c) })).concat([{ id: "reset", label: tr("Výchozí barva"), icon: "palette" as CadIconName, onClick: () => setFaceColor(selFaces, null) }]) },
         ],
       },
@@ -4153,11 +4198,12 @@ export function CadApp() {
           right={
             sketch ? (
               <div className="flex items-center gap-2 px-3">
-                <button type="button" onClick={cancelSketch} className="rounded border border-[#cfd6de] bg-white px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]">
+                {/* QA3-U12: z názvu je jasné, které tlačítko jen uloží a které navíc založí vysunutí */}
+                <button type="button" onClick={cancelSketch} data-sketch-close title={tr("Skica se uloží, editor se zavře – bez vysunutí.")} className="rounded border border-[#cfd6de] bg-white px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]">
                   {tr("Zavřít")}
                 </button>
-                <button type="button" onClick={finishSketch} className="flex items-center gap-1.5 rounded bg-[#16a34a] px-4 py-1.5 text-[12.5px] font-semibold text-white shadow hover:bg-[#15803d]">
-                  <CadIcon name="check" className="h-4 w-4" /> {tr("Dokončit skicu")}
+                <button type="button" onClick={finishSketch} data-sketch-finish className="flex items-center gap-1.5 rounded bg-[#16a34a] px-4 py-1.5 text-[12.5px] font-semibold text-white shadow hover:bg-[#15803d]">
+                  <CadIcon name="check" className="h-4 w-4" /> {offeredExtrude(doc, sketch.id, prefs.autoExtrude) ? tr("Dokončit skicu a vysunout") : tr("Dokončit skicu")}
                 </button>
               </div>
             ) : null
