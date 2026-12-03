@@ -1220,6 +1220,7 @@ export function CadApp() {
       window.removeEventListener("hashchange", onHash);
       delete window.mncad;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jednorázově při startu (restoreHandoff čte jen sessionStorage)
   }, []);
   useEffect(() => {
     if (!loaded.current) return;

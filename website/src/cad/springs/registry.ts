@@ -64,6 +64,20 @@ export function springResults(c: SpringCalc): string {
   return tr("Lc {0} mm · F na dorazu {1} N · {2} g", g(x.Lc, 2), g(x.Fc, 0), g(x.mass !== undefined ? x.mass * 1000 : undefined));
 }
 
+/**
+ * QA3-U157: nový název prvku pružiny po změně dat, nebo null. Automatický název (titul výpočtu, např.
+ * „Talířová pružina 40 × 20,4 × 2,25“) jde s rozměry; název, který uživatel přepsal, zůstane.
+ */
+export function springAutoRename(ext: string, before: SpringData, patch: SpringData, name: string): string | null {
+  try {
+    if (name !== springCalc(ext, before).title) return null;
+    const next = springCalc(ext, { ...before, ...patch }).title;
+    return next && next !== name ? next : null;
+  } catch {
+    return null;
+  }
+}
+
 export type SpringTable = { featureId: string; name: string; ext: SpringExt; calc: SpringCalc };
 /** Pružiny z tabulky v dílu (nepotlačené, pořadí historie). */
 export function springTablesOf(doc: CadDoc): SpringTable[] {

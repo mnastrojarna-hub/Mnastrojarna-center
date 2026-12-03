@@ -1,0 +1,32 @@
+# vlna 24, kolo 2, stopa s – skica, díl, nastavení, ozubení
+{0} {1} není v tabulce – zvolte velikost	{0} {1} is not in the table – choose a size
+◦ Konec hrany {0}	◦ End of edge {0}
+◦ Střed hrany {0}	◦ Midpoint of edge {0}
+◦ Střed kružnice hrany {0}	◦ Circle centre of edge {0}
+◦ Začátek hrany {0}	◦ Start of edge {0}
+bez klávesy	no key
+Bod na křivce: bod [{0}; {1}] leží mimo nakreslený oblouk – vazba platí pro celou jeho kružnici.	Point on curve: point [{0}; {1}] lies outside the drawn arc – the constraint applies to its whole circle.
+Bod na křivce: bod [{0}; {1}] leží na prodloužení úsečky – vazba platí pro celou její přímku. Chcete-li bod na úsečce, přesuňte ho nebo použijte Totožnost s koncem / Ve středu.	Point on curve: point [{0}; {1}] lies on the extension of the line – the constraint applies to the whole infinite line. To keep the point on the segment, move it or use Coincident with an end / Midpoint.
+Hodnota musí být kladná (nejméně {0}) – platí dál {1}.	The value must be positive (at least {0}) – {1} still applies.
+Hodnotu přepisuje aktivní stav dílu „{0}“ – výraz teď neplatí. Upravte ji na kartě Stavy (smazáním hodnoty ve stavu začne platit výraz).	The value is overridden by the active part state “{0}” – the expression does not apply now. Edit it on the States tab (deleting the value in the state makes the expression apply).
+Kalibrace podkladu: druhý bod (bod fotografie; Shift = přichytit ke skice)	Underlay calibration: second point (photo point; Shift = snap to sketch)
+Kalibrace podkladu: první bod (bod fotografie; Shift = přichytit ke skice)	Underlay calibration: first point (photo point; Shift = snap to sketch)
+Klávesa {0} už patří příkazu „{1}“	Key {0} is already assigned to “{1}”
+Kruhové pole potřebuje aspoň 2 kusy (včetně originálu).	A circular pattern needs at least 2 instances (including the original).
+kružnice nebo oblouk	circle or arc
+Model se ještě přepočítává – Tloušťku stěn spusťte po dokončení výpočtu, jinak by se měřila předchozí varianta.	The model is still rebuilding – run Wall thickness once it finishes, otherwise the previous variant would be measured.
+Mřížka skici (uchopení k mřížce se tím nemění)	Sketch grid (snapping to the grid is not affected)
+normálná boční vůle soukolí; 0 = automaticky ≈ 0,28·m_mn – nejmenší vůle, při které jmenovité boky ve výchozí poloze sestavy nemají průnik	normal backlash of the pair; 0 = automatic ≈ 0.28·m_mn – the smallest backlash at which the nominal flanks do not interfere in the default assembly position
+Obrys skici nejde složit: v bodě [{0}; {1}] se profily dotýkají nebo na sebe nenavazují ({2}) – mezi nimi by vznikla nulová tloušťka. Profily oddělte (mezera), nebo je spojte do jednoho obrysu (oříznutím).	The sketch outline cannot be built: at [{0}; {1}] the profiles touch or do not connect ({2}) – zero thickness would result between them. Separate the profiles (gap) or join them into one outline (trim).
+Otevřené dokumenty ({0}) převzaty po přepnutí jazyka.	Open documents ({0}) carried over after the language switch.
+Otevřené dokumenty se nepodařilo předat nové stránce (jsou příliš velké pro dočasné úložiště karty). V režimu Neukládat se po přepnutí jazyka neobnoví – neuložené změny nejdřív uložte do souboru (Ctrl+S).	The open documents could not be handed over to the new page (too large for the tab's temporary storage). In Don't save mode they are not restored after the language switch – save unsaved changes to a file first (Ctrl+S).
+Počet kusů včetně originálu	Number of instances including the original
+Podle tabulky: {0} (název prvku je upravený ručně, proto se nemění – přejmenujte ho v historii).	Per table: {0} (the feature name was edited by hand, so it is not changed – rename it in the history).
+přepnutí znovu načte aplikaci; otevřené dokumenty se předají nové stránce (jen v této kartě, nic se neukládá)	switching reloads the app; open documents are handed over to the new page (in this tab only, nothing is stored)
+Přeřadit	Reassign
+Přeřadit ji na „{0}“? Příkaz „{1}“ pak zůstane bez klávesy (přiřaďte mu jinou).	Reassign it to “{0}”? The command “{1}” will then have no key (assign another one).
+Rozsah kruhového pole musí být nenulový a nejvýš 360°.	The circular pattern range must be non-zero and at most 360°.
+Rozsah pole (°): 360 = celý kruh, jinak úhel mezi prvním a posledním kusem; záporný = po směru hodin	Pattern range (°): 360 = full circle, otherwise the angle between the first and last instance; negative = clockwise
+stav „{0}“	state “{0}”
+Vazbu „{0}“ nelze přidat – úsečka by se stáhla do bodu (nulová délka). Zkontrolujte, na kterou úsečku vazba míří (vybraná je zvýrazněná).	Constraint “{0}” cannot be added – the line would collapse to a point (zero length). Check which line the constraint targets (the selected one is highlighted).
+Zadejte číslo – platí dál {0}.	Enter a number – {0} still applies.

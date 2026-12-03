@@ -207,3 +207,27 @@ describe("QA3-U55: šablona hlavičky uložená z Razítka je vidět v Nastaven�
     expect((r as { display: string }).display).toBe("wireframe");
   });
 });
+
+describe("QA3-U157: automatický název pružiny jde s rozměry", () => {
+  it("titul výpočtu se přepíše, uživatelský název zůstane", async () => {
+    const { springAutoRename, springCalc, discOuterSizes } = await import("../springs");
+    const before = { series: "A", De: 40 };
+    const auto = springCalc("spring.disc", before).title;
+    const De = discOuterSizes("C").slice(-1)[0];
+    const n = springAutoRename("spring.disc", before, { series: "C", De }, auto);
+    expect(n).toBe(springCalc("spring.disc", { series: "C", De }).title);
+    expect(n).not.toBe(auto);
+    expect(springAutoRename("spring.disc", before, { series: "C", De }, "Moje pružina")).toBeNull();
+    expect(springAutoRename("spring.disc", before, { ns: 2 }, auto)).toBeNull();
+  });
+});
+
+describe("QA3-U152: návod neslibuje obnovu záložek bez úložiště", () => {
+  it("text o záložkách je podmíněný a verze je aktuální", async () => {
+    const { CAD_DOCS_META } = await import("@/content/cad-docs");
+    const src = JSON.stringify(await import("@/content/cad-docs"));
+    expect(src).not.toContain("Záložky se pamatují i po obnovení stránky");
+    expect(src).toContain("ve výchozím režimu **Neukládat** žije práce jen v této kartě");
+    expect(CAD_DOCS_META.updated >= "2026-12-03").toBe(true);
+  });
+});
