@@ -114,7 +114,7 @@ export const CYCLODISC: KindDef<CycloDiscIn, CycloDiscC> = {
   rows: rws,
   phrases: [],
   words: W(["cyklodisk", "kotouč", "cyklokotouč"], ["cyclodisc", "cycloidaldisc"], ["kurvenscheibe", "zykloidscheibe"]),
-  accuracy: tr("Přesně: křivka kotouče (ekvidistanta epitrochoidy, proložená 12 body na půl laloku) a kružnice věnce. Vůle mezi kotoučem a čepy se nemodeluje – přidejte ji zmenšením Ø čepu v tabulce kotouče."),
+  accuracy: tr("Přesně: křivka kotouče (ekvidistanta epitrochoidy, proložená 12 body na půl laloku) a kružnice věnce. Vůle mezi kotoučem a čepy se nemodeluje – přidejte ji zvětšením Ø čepu v tabulce kotouče (kotouč se tím zmenší); věnec nechte s původním Ø čepu."),
   defaults: () => defaultsOf(rws),
   read: (d): CycloDiscIn => ({
     N: int(d.N, 10),

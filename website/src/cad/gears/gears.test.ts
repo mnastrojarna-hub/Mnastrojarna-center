@@ -207,6 +207,13 @@ describe("F. kotouč cykloidního reduktoru N 10, D_p 60, d_p 6, e 1,5", () => {
     expect(gearValidate("gear.cyclodisc", { ...d, pinD: 18 }).ok).toBe(true);
     expect(gearValidate("gear.cyclodisc", d).ok).toBe(true);
   });
+  it("QA3-B05: vůle = větší Ø čepu v tabulce kotouče (kotouč se zmenší) – nápověda to říká se správným znaménkem", async () => {
+    expect(gearProfile("gear.cyclodisc", { ...d, pinD: 6.2 }).area).toBeLessThan(gearProfile("gear.cyclodisc", d).area);
+    expect(gearCompute("gear.cyclodisc", { ...d, pinD: 6.2 }).da).toBeLessThan(gearCompute("gear.cyclodisc", d).da);
+    const { KINDS } = await import("./index");
+    expect(KINDS.cyclodisc.accuracy).toMatch(/zvětšením Ø čepu/);
+    expect(KINDS.cyclodisc.accuracy).not.toMatch(/zmenšením Ø čepu/);
+  });
   it("kotouč posunutý o e se právě dotýká čepů věnce (žádný průnik)", () => {
     const pts = Array.from({ length: 3600 }, (_, k) => discPoint(d, (2 * Math.PI * k) / 3600));
     let minGap = Infinity;
@@ -631,5 +638,16 @@ describe("nálezy revize – soukolí, kontrola zadání a formát výpisů", ()
     expect(noKey).not.toMatch(/drážk/);
     expect(gearValidate("gear.spur", { m: 2, z: 24, bore: 40, keyway: true }).issues.find((x) => x.code === "bore-root")!.text).toMatch(/s drážkou/);
     expect(gearValidate("gear.worm", { bore: 30 }).issues.find((x) => x.code === "bore-root")!.text).not.toMatch(/drážk/);
+  });
+});
+
+describe("Q-U03: hláška náboje uvádí skutečnou mez včetně stěny", () => {
+  const d = { m: 2, z: 20, beta: 15, bore: 24, keyway: true, hubL: 10 };
+  it("náboj Ø32 u díry 24 s perem = chyba s nejmenší přípustnou hodnotou; o 0,1 mm víc projde", () => {
+    const v = gearValidate("gear.helical", { ...d, hubD: 32 });
+    const is = v.issues.find((x) => x.code === "hub-bore")!;
+    expect(is.text).toMatch(/Náboj Ø32 je malý – nejmenší přípustný je Ø32,7 \(díra s drážkou Ø31,6 \+ stěna 0,5 mm na stranu\)/);
+    expect(gearValidate("gear.helical", { ...d, hubD: 32.6 }).issues.some((x) => x.code === "hub-bore")).toBe(true);
+    expect(gearValidate("gear.helical", { ...d, hubD: 32.7 }).issues.some((x) => x.code === "hub-bore")).toBe(false);
   });
 });
