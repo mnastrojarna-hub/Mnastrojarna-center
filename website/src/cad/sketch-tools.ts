@@ -662,3 +662,34 @@ export function dynSpec(tool: string, n: number, picks: number, phase: number, o
       return [];
   }
 }
+
+/**
+ * QA3-U03 / U30: „Bod na křivce“ platí pro celou nosnou přímku úsečky (celou kružnici oblouku). Leží-li bod po vyřešení
+ * mimo nakreslenou úsečku / oblouk, vrátí jeho polohu a druh křivky – skicář to oznámí i se souřadnicemi bodu.
+ */
+export function pointOnCurveOutside(entities: SketchEntity[], c: SketchConstraint): { p: Vec2; curve: "line" | "arc" } | null {
+  if (c.type !== "pointOnCurve" || c.refs.length !== 2) return null;
+  const m = new Map(entities.map((e) => [e.id, e]));
+  const pe = m.get(c.refs[0].e);
+  const ce = m.get(c.refs[1].e);
+  if (!pe || !ce) return null;
+  const k = c.refs[0].k;
+  const p: Vec2 | undefined = pe.type === "point" ? pe.p : pe.type === "line" ? (k === "a" ? pe.a : k === "b" ? pe.b : undefined) : pe.type === "arc" ? (k === "a" ? pe.a : k === "c" ? pe.c : k === "b" ? pe.b : undefined) : undefined;
+  if (!p) return null;
+  const tol = 1e-6;
+  if (ce.type === "line" && c.refs[1].k === "self") {
+    const d: Vec2 = [ce.b[0] - ce.a[0], ce.b[1] - ce.a[1]];
+    const L2 = d[0] * d[0] + d[1] * d[1];
+    if (L2 < 1e-18) return null;
+    const t = ((p[0] - ce.a[0]) * d[0] + (p[1] - ce.a[1]) * d[1]) / L2;
+    return t < -tol || t > 1 + tol ? { p, curve: "line" } : null;
+  }
+  if (ce.type === "arc") {
+    const g = arcGeom(ce.a, ce.b, ce.c);
+    if (!g) return null;
+    const TAU = Math.PI * 2;
+    const t = (((Math.atan2(p[1] - g.c[1], p[0] - g.c[0]) - g.a0) % TAU) + TAU) % TAU;
+    return t > g.sweep + tol && t < TAU - tol ? { p, curve: "arc" } : null;
+  }
+  return null;
+}

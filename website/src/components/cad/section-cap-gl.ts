@@ -216,3 +216,19 @@ export function updateCapOutline(l: THREE.Object3D, size?: { x: number; y: numbe
 
 /** úsečky obrysu (pro testy a diagnostiku): body naposledy nastavené `updateCapOutline` */
 export const capOutlineSegments = (l: THREE.Object3D): Float32Array | null => (l.userData.outlineSeg as Float32Array | null) ?? null;
+
+/**
+ * SETV-014 (vlna 24, kolo 2): „Silné“ hrany ve WebGL. `LineBasicMaterial.linewidth` většina platforem ignoruje (vždy
+ * 1 px), proto se nad běžnými hranami (ty dál slouží výběru) kreslí široké úsečky `LineSegments2` z téže geometrie.
+ * Vrstva se nevybírá (prázdný raycast) a nese `fatEdges: true` – rozlišení plátna jí nastaví `scene.onBeforeRender`.
+ */
+export function fatEdgeOverlay(edges: THREE.BufferGeometry, o: { color: number; opacity: number; px: number; clipping: THREE.Plane[]; depthTest: boolean }): LineSegments2 {
+  const g = new LineSegmentsGeometry();
+  g.setPositions(edges.getAttribute("position").array as Float32Array);
+  const m = new LineMaterial({ color: o.color, linewidth: o.px, worldUnits: false, transparent: true, opacity: o.opacity, depthTest: o.depthTest, toneMapped: false });
+  m.clippingPlanes = o.clipping;
+  const l = new LineSegments2(g, m);
+  l.raycast = () => undefined;
+  l.userData = { fatEdges: true };
+  return l;
+}

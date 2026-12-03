@@ -44,7 +44,6 @@ ozubené kolo z tabulky: čelní, šikmé, šípové, vnitřní, hřeben, kužel
 Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl.	Gear, rack, chain sprocket, timing pulley, gear pair – fill in a table and you have the part.
 Pastorek a hřeben	Pinion and rack
 patní	root
-Podle tabulky: {0} (název prvku se nemění – přejmenujte ho v historii).	By the table: {0} (the feature name does not change – rename it in the history).
 Průvodce Kola a ozubení je okno pro práci myší. Textem se kolo zadá obecným příkazem prvku:	The Gears wizard is a window for mouse work. As text, a gear is entered with the generic feature command:
 Přesnost:	Accuracy:
 roztečná	pitch

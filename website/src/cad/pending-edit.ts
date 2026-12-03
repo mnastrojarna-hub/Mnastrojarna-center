@@ -47,3 +47,27 @@ export function histWithoutPending<H extends { past: CadDoc[]; present: CadDoc }
   while (n > 0 && has(h.past[n - 1])) n--;
   return { ...h, past: h.past.slice(0, n), present };
 }
+
+/**
+ * Storno úpravy prvku (QA3-B38): dokument se vrátí na základ úpravy a z historie zmizí i kroky vzniklé během
+ * zrušené úpravy – Zpět pak nevede do zahozené hodnoty, ale na krok před úpravou. Není-li základ v historii
+ * (úprava nic nezměnila, nebo historii mezitím zkrátil jiný krok), dokument se na základ jen vrátí jako dřív.
+ */
+export function histCancelEdit<H extends { past: CadDoc[]; present: CadDoc; future: CadDoc[] }>(h: H, base: CadDoc): H {
+  if (h.present === base) return h;
+  const json = JSON.stringify(base);
+  for (let i = h.past.length - 1; i >= 0 && i >= h.past.length - 82; i--) {
+    const d = h.past[i];
+    if (d === base || JSON.stringify(d) === json) return { ...h, past: h.past.slice(0, i), present: d, future: [] };
+  }
+  if (JSON.stringify(h.present) === json) return h;
+  return { ...h, past: [...h.past.slice(-80), h.present], present: base, future: [] };
+}
+
+/**
+ * QA3-B43: výsledek stavby neplatí pro aktuální variantu (běží stavba, výsledek patří jinému dokumentu, nebo jiné
+ * geometrii) – analýzy nad sítí (Tloušťka stěn) se pak nespouští nad předchozí variantou.
+ */
+export function resultIsStale(busy: boolean, resultFor: { key: string; geo: string } | null | undefined, docKey: string, geo: string): boolean {
+  return busy || !resultFor || resultFor.key !== docKey || resultFor.geo !== geo;
+}

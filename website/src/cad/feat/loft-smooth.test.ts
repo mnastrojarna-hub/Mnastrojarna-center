@@ -90,4 +90,15 @@ describe("hladké uzavřené šablonování (periodická plocha)", () => {
     expect(f.closed).toBe(true);
     expect(f.smooth).toBe(true);
   });
+  it("QA3-B124: souosé kružnice v rovnoběžných rovinách – těleso zůstane rotačně souměrné", () => {
+    const xy = (id: string, z: number, rad: number): SketchF => ({ id, name: id, type: "sketch", plane: { kind: "custom", origin: [0, 0, z], normal: [0, 0, 1], xDir: [1, 0, 0] }, entities: [{ id: "c", type: "circle", cx: 0, cy: 0, r: rad }] });
+    const wires = [xy("a", 0, 20), xy("b", 20, 26), xy("c", 40, 10)].map((s) => sketchWires(s)[0].wire);
+    const { solid } = smoothClosedLoft(wires);
+    const bb = (solid as unknown as { boundingBox: { bounds: [Vec3, Vec3] } }).boundingBox.bounds;
+    const dx = bb[1][0] - bb[0][0];
+    const dy = bb[1][1] - bb[0][1];
+    expect(Math.abs(dx - dy)).toBeLessThan(0.2); // dřív 52,05 × 72,69
+    expect(dx).toBeLessThan(56); // hladká periodická plocha mírně přesahuje R26 (přímková 52)
+    expect(checkShape(solid).valid).toBe(true);
+  }, 60_000);
 });

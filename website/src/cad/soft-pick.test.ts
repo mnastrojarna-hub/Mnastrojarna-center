@@ -99,7 +99,8 @@ describe("soft-pick – plochy", () => {
     expect(pickAt(ix, 3, 3, "all")).toBeNull();
     const [x, y] = projectPoint(ix, [20, 15, 20]);
     expect(pickAt(ix, x, y, "body")).toMatchObject({ kind: "body" });
-    expect(pickAt(ix, x, y, "feature")).toMatchObject({ kind: "body" });
+    // QA3-U25: filtr Prvek v dílu = plocha pod kurzorem (aplikace dohledá prvek), jako 3D okno
+    expect(pickAt(ix, x, y, "feature")).toMatchObject({ kind: "face", index: 1 });
     // díl: filtr komponenta vybere těleso (jako 3D okno)
     expect(pickAt(ix, x, y, "component")).toMatchObject({ kind: "body" });
   });

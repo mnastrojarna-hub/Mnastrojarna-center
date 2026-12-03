@@ -46,3 +46,15 @@ export const KIND_LABEL: Record<SelItem["kind"], string> = {
 
 /** Popisek měření v prostoru (kóta). */
 export type MeasureGfx = { lines: [Vec3, Vec3][]; points: Vec3[]; labels: { pos: Vec3; text: string }[] };
+
+/**
+ * QA3-U51: popis položky měření – uchopený bod hrany (střed délky, konec, střed kružnice) se liší od celé hrany
+ * („◦ Střed hrany 9“ × „Hrana 9“); výsledek se počítá k bodu, ne k hraně.
+ */
+export function measureItemLabel(it: SelItem): string {
+  if (it.kind === "edge" && it.at && it.point) {
+    const n = it.index + 1;
+    return it.at === "mid" ? tr("◦ Střed hrany {0}", n) : it.at === "center" ? tr("◦ Střed kružnice hrany {0}", n) : it.at === "start" ? tr("◦ Začátek hrany {0}", n) : tr("◦ Konec hrany {0}", n);
+  }
+  return `${tr(KIND_LABEL[it.kind])}${it.kind === "face" || it.kind === "edge" || it.kind === "vertex" ? ` ${it.index + 1}` : ""}`;
+}

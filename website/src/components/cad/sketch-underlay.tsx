@@ -226,6 +226,9 @@ export function UnderlayPanel(p: {
   draft: (u: SketchUnderlay | null) => void;
   pick: () => void;
   setMode: (m: UnderlayMode) => void;
+  /** mřížka skici (QA3-U33 – nad fotografií ruší čitelnost) */
+  grid?: boolean;
+  setGrid?: (v: boolean) => void;
   setPage: (n: number) => void;
   convert: () => void;
   close: () => void;
@@ -277,6 +280,12 @@ export function UnderlayPanel(p: {
               <input data-ul-visible type="checkbox" checked={!u.hidden} onChange={(e) => p.commit({ ...u, hidden: e.target.checked ? undefined : true })} />
               {tr("Zobrazit")}
             </label>
+            {p.setGrid && (
+              <label className="flex cursor-pointer items-center gap-1" title={tr("Mřížka skici (uchopení k mřížce se tím nemění)")}>
+                <input data-ul-grid type="checkbox" checked={p.grid !== false} onChange={(e) => p.setGrid?.(e.target.checked)} />
+                {tr("Mřížka")}
+              </label>
+            )}
             <input
               ref={range}
               data-ul-opacity

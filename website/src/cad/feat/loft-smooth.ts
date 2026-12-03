@@ -62,6 +62,22 @@ function newell(P: Vec3[]): Vec3 {
   }
   return V3.norm(n);
 }
+/** leží body na jedné přímce (odchylka do 1e-6 rozpětí)? */
+function collinear(P: Vec3[]): boolean {
+  let a = P[0];
+  let b = P[0];
+  let span = 0;
+  for (const p of P) for (const q of P) {
+    const d = V3.dist(p, q);
+    if (d > span) [span, a, b] = [d, p, q];
+  }
+  if (span < 1e-9) return true;
+  const u = V3.norm(V3.sub(b, a));
+  return P.every((p) => {
+    const v = V3.sub(p, a);
+    return V3.len(V3.sub(v, V3.mul(u, V3.dot(v, u)))) <= 1e-6 * span;
+  });
+}
 /** posun začátku (celé číslo) řezu `q` vůči `prev`, při kterém si body nejvíc odpovídají (vůči těžišti) */
 function bestShift(prev: Vec3[], q: Vec3[]): number {
   const N = q.length;
@@ -94,7 +110,10 @@ export function smoothClosedLoft(wires: r.Wire[], N = 48): { solid: Shape; surfa
   // 1) navzorkovat, sjednotit orientaci podle páteře přes těžiště
   let secs = wires.map((w) => sampleClosed(w, N));
   const cents = secs.map(centroid);
-  const flip = secs.map((P, k) => V3.dot(newell(P), V3.sub(cents[(k + 1) % M], cents[(k - 1 + M) % M])) < 0);
+  // QA3-B124: leží-li těžiště na jedné přímce (souosé profily v rovnoběžných rovinách), páteř se vrací po téže
+  // přímce a její směr orientaci neurčuje – obrátila by profily na zpáteční větvi a smyčka by se zkroutila.
+  // Orientace se pak sjednotí podle normály prvního profilu.
+  const flip = collinear(cents) ? secs.map((P) => V3.dot(newell(P), newell(secs[0])) < 0) : secs.map((P, k) => V3.dot(newell(P), V3.sub(cents[(k + 1) % M], cents[(k - 1 + M) % M])) < 0);
   const orient = (P: Vec3[], f: boolean) => (f ? [P[0], ...P.slice(1).reverse()] : P);
   secs = secs.map((P, k) => orient(P, flip[k]));
   // 2) srovnat začátky: posuny po řadě, zbylé „zkroucení“ smyčky (posun prvního vůči poslednímu) rozložit rovnoměrně

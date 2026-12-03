@@ -47,8 +47,8 @@ export const CAD_DOCS_META = {
     "alternativa ZW3D online",
     "OpenCascade CAD",
   ],
-  updated: "2026-11-15",
-  version: "17. vlna (listopad 2026)",
+  updated: "2026-12-03",
+  version: "24. vlna (prosinec 2026)",
   appUrl: "/cad",
   docsUrl: "/cad/dokumentace",
   pdfUrl: "/cad/mnastrojarna-cad-prirucka.pdf", // shodné s CAD_LINKS v cad-links.ts (tady bez importu kvůli Node skriptu)
@@ -115,7 +115,7 @@ export const CAD_DOCS: DocSection[] = [
       { t: "h3", text: "Titulní lišta" },
       { t: "p", text: "Logo (zpět na web), rychlé akce **Nový díl / Otevřít / Uložit**, **Zpět / Znovu** (`Ctrl+Z`, `Ctrl+Y`), **záložky otevřených dokumentů**, stav jádra (OCCT · doba poslední stavby v ms), přepínač světlého/tmavého vzhledu a tlačítko **Poptat výrobu**." },
       { t: "h3", text: "Záložky dokumentů" },
-      { t: "p", text: "V jednom okně může být otevřeno více dílů, sestav a výkresů najednou – každý ve vlastní záložce (ikona krychle = díl, vrstvy = sestava, list = výkres, lomená čára = 2D výkres). Název aktivní záložky lze přepsat přímo v ní. **+** otevře nový díl, **×** (nebo prostřední tlačítko myši) záložku zavře, **Nový výkres** otevře výkres jako další záložku vedle svého dílu. Záložky se pamatují i po obnovení stránky; dokumenty jsou uložené v nedávných souborech." },
+      { t: "p", text: "V jednom okně může být otevřeno více dílů, sestav a výkresů najednou – každý ve vlastní záložce (ikona krychle = díl, vrstvy = sestava, list = výkres, lomená čára = 2D výkres). Název aktivní záložky lze přepsat přímo v ní. **+** otevře nový díl, **×** (nebo prostřední tlačítko myši) záložku zavře, **Nový výkres** otevře výkres jako další záložku vedle svého dílu. Po obnovení stránky se záložky vrátí jen se zapnutým šifrovaným úložištěm (Nastavení → Soubory); ve výchozím režimu **Neukládat** žije práce jen v této kartě prohlížeče – před zavřením nebo obnovením ji uložte (Ctrl+S) nebo exportujte. Přepnutí jazyka CADu otevřené záložky přenese i v režimu Neukládat." },
       { t: "h3", text: "Pás karet (ribbon)" },
       { t: "p", text: "Tlačítka jsou seskupená a každá skupina má pod sebou název (Skica, Tvar, Primitiva, Konstrukční prvky, Úpravy…; ve skice Uchopení, Kreslení, Úpravy, Vazby, Kóty, Nástroje). Popisek tlačítka i název skupiny jsou psané čitelným písmem; po najetí myší se zobrazí mikronávod (viz níže)." },
       { t: "table", head: ["Záložka", "Obsah"], rows: [

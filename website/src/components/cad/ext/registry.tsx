@@ -11,14 +11,16 @@ import { getExt } from "@/cad/ext/index";
 export type ExtFormProps = {
   f: Extract<Feature, { type: "ext" }>;
   doc: CadDoc;
-  /** změna dat prvku (sloučí se do data) */
-  onChange: (patch: Record<string, unknown>) => void;
+  /** změna dat prvku (sloučí se do data); `name` = zároveň nový název prvku (týž krok historie) */
+  onChange: (patch: Record<string, unknown>, opts?: { name?: string }) => void;
 };
 
 /** API pro akce tlačítek (bez prvku v historii). */
 export type ExtActionApi = {
   doc: CadDoc;
   result: BuildResult | null;
+  /** QA3-B43: `result` ještě nepatří aktuálnímu dokumentu (běží / čeká přestavba po změně) */
+  resultStale?: boolean;
   selection: SelItem[];
   commit: (next: CadDoc) => void;
   flash: (msg: string) => void;

@@ -133,9 +133,12 @@ describe("plán vytvoření", () => {
     const { res, script } = planPair("spur", { m: 2, z1: 20, z2: 60, a: 81 });
     expect(res.ok).toBe(true);
     expect(res.rows.find((r) => r.key === "sumX")?.value).toMatch(/^0[.,]52/);
-    expect(script.filter((l) => l.startsWith("nový díl"))).toHaveLength(2);
+    expect(script.filter((l) => l.startsWith("nový díl") && !l.startsWith("nový díl \"Čep"))).toHaveLength(2);
     expect(script.some((l) => l.startsWith("nová sestava"))).toBe(true);
-    expect(script[script.length - 1]).toMatch(/^sestava vazba ozubení .* zuby 20 60$/);
+    expect(script.some((l) => /^sestava vazba ozubení .* zuby 20 60$/.test(l))).toBe(true);
+    // QA3-U07: každé kolo s dírou dostane ukotvený čep a vazbu Závěs – motor jde přidat hned
+    expect(script.filter((l) => l.startsWith("sestava vazba ukotvit \"Čep "))).toHaveLength(2);
+    expect(script.filter((l) => /^sestava vazba závěs "(Pastorek|Kolo) m2 z\d+" Ø\d+ "Čep /.test(l))).toHaveLength(2);
     expect(parseAgentText(script.join("\n")).errors).toEqual([]);
   });
   it("každý druh soukolí s výchozí tabulkou se vyřeší a jeho skript parser zná", () => {

@@ -32,8 +32,6 @@ Ze schránky vložen 1 bod [{0}; {1}] – ukotven vazbou „Pevně“.	1 point [
 Čtečku PDF se nepodařilo načíst.	The PDF reader could not be loaded.
 Druhý bod kalibrace musí ležet jinde než první.	The second calibration point must differ from the first one.
 jako pomocnou geometrii	as construction geometry
-Kalibrace podkladu: druhý bod	Underlay calibration: second point
-Kalibrace podkladu: první bod	Underlay calibration: first point
 Kalibrovat měřítko	Calibrate scale
 Klikněte na druhý bod podkladu (Esc zruší).	Click the second point on the underlay (Esc cancels).
 Klikněte na dva body podkladu se známou vzdáleností a zadejte ji	Click two points on the underlay with a known distance and enter it

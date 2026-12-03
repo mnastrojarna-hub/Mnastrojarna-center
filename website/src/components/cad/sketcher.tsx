@@ -57,6 +57,7 @@ import {
   type AutoKind,
   type AutoRef,
   type DrawOpts,
+  pointOnCurveOutside,
 } from "@/cad/sketch-tools";
 import { LINE_CHAIN_MAX, PASTE_FIX_LIMIT, PASTE_MAX_POINTS, anchorPoints, entitiesFromPoints, fitView, fixedPoint, isDynKey, maxShift, moveAnchors, parseCoordList, pointVisible, pruneRedundant, typedAnchor, type ChainKind, type CoordList } from "@/cad/sketch-kbd";
 import { LongPress, TOUCH_SLOP_PX, TouchTracker, canvasToMm, clickSlop, movedBeyond, pinchView } from "@/cad/sketch-touch";
@@ -129,6 +130,8 @@ type Props = {
   gridStep?: number;
   /** značky vazeb (H, V, ⊥ …) u entit; false = skryté, kromě vazeb v konfliktu (B51) */
   showConstraints?: boolean;
+  /** Zobrazení → Mřížka a osy: přepnutí během skici skryje / ukáže i mřížku skici (QA3-U33) */
+  showGrid?: boolean;
   onFinish?: () => void;
   /** hrany modelu (dvojice bodů x,y,z ve světových souřadnicích) – pro promítnutí do roviny skici */
   modelLines?: Float32Array | null;
@@ -299,6 +302,9 @@ const sketchKey = (id: string): string | undefined => shortcutOf(currentShortcut
 
 /** Nástroje vyžadující nejdřív výběr entit. */
 const SEL_TOOLS = new Set<SketchTool>(["mirror", "move", "copy", "rotate", "scale", "patternLinear", "patternCircular", "explode", "construction"]);
+/** nástroj jen kreslí novou geometrii (výběr nepoužívá) – QA3-U28 */
+const NON_DRAW_TOOLS = new Set<string>(["select", "trim", "extend", "offset", "fillet", "chamfer", "dimension", "measure", "mirror", "construction", "explode", "split", "project"]);
+const isPlainDrawTool = (t: string) => !NON_DRAW_TOOLS.has(t) && !t.startsWith("con-") && !SEL_TOOLS.has(t as SketchTool);
 const boxModsOf = (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): BoxMods => ({ ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey });
 const boxModeLabel = (m: "replace" | "add" | "remove") => (m === "replace" ? undefined : m);
 
@@ -658,7 +664,7 @@ type Snap = { p: Vec2; kind: SnapKind | "free"; ref?: SketchRef; hv?: "h" | "v" 
  * Profesionální 2D skicář: uchopování (OSNAP), vazby s numerickým řešičem, řídicí kóty,
  * editační nástroje, kontextové menu. Souřadnice v mm, osa Y nahoru.
  */
-export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, snapGrid, setSnapGrid, gridStep: fixedGrid = 0, showConstraints = true, onFinish, modelLines, hints, ref, underlay = null }: Props) {
+export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, snapGrid, setSnapGrid, gridStep: fixedGrid = 0, showConstraints = true, showGrid, onFinish, modelLines, hints, ref, underlay = null }: Props) {
   const entities = sketch.entities;
   const constraints = useMemo(() => sketch.constraints ?? [], [sketch.constraints]);
   const dims = useMemo(() => sketch.dims ?? [], [sketch.dims]);
@@ -674,6 +680,16 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const [ptFix, setPtFix] = useState<boolean[]>([]);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [sel, setSel] = useState<Set<string>>(() => new Set(selected ? [selected] : []));
+  // QA3-U33: mřížka skici jde skrýt (nad fotografií podkladu ruší) – přepínač v panelu Podklad i Zobrazení → Mřížka a osy
+  const [gridOff, setGridOff] = useState(false);
+  const gridProp = useRef(showGrid);
+  useEffect(() => {
+    if (gridProp.current === showGrid) return;
+    gridProp.current = showGrid;
+    // každé stisknutí přepínače mřížky za otevřené skici mřížku skici přepne (výchozí je ve skice vidět, ve 3D ne –
+    // první stisk tak nesmí být bez účinku)
+    setGridOff((v) => !v);
+  }, [showGrid]);
   const [selAnn, setSelAnn] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [hoverAnn, setHoverAnn] = useState<string | null>(null);
@@ -883,6 +899,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       setTool("select");
     }
     if (SEL_TOOLS.has(tool) && sel.size) setPhase(1);
+    // QA3-U28: kreslicí nástroj zruší starší výběr – vazba z pásu (Svisle…) by jinak tiše šla na dřív vybranou entitu
+    if (isPlainDrawTool(tool) && sel.size) setSel(new Set());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool]);
 
@@ -1035,13 +1053,15 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         H.best = { p, kind, ref };
       }
     };
-    if (snaps.origin) consider([0, 0], "origin");
     for (const k of keyPts) {
       if (ex?.has(k.ref.e)) continue;
       if (k.kind === "near") continue;
       if (snaps[k.kind]) consider(k.p, k.kind, k.ref);
     }
     if (snaps.int) for (const p of inters) consider(p, "int");
+    // QA3-B29: počátek až po bodech entit – konec úsečky ležící v [0,0] má přednost
+    // (nese odkaz na entitu, bez něj by tečný oblouk/vazby neměly na co navázat).
+    if (snaps.origin) consider([0, 0], "origin");
     if (H.best) return H.best;
     const from = opts.from;
     // kolmo / tečně od posledního bodu
@@ -1131,16 +1151,24 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   // ---------- zásahy ----------
   const hitEntity = (p: Vec2, exclude?: Set<string>): string | null => {
     let best: string | null = null;
-    let bd = ptrPx(9) / view.scale;
+    const tol = ptrPx(9) / view.scale;
+    let bd = tol;
+    // QA3-U29: samostatný bod ležící na úsečce (Ve středu, Bod na křivce) má u své značky přednost před křivkou
+    let bp: string | null = null;
+    let bpd = tol * 0.75;
     for (const e of entities) {
       if (exclude?.has(e.id)) continue;
       const d = distToEntity(e, p).d;
+      if (e.type === "point" && d < bpd) {
+        bpd = d;
+        bp = e.id;
+      }
       if (d < bd) {
         bd = d;
         best = e.id;
       }
     }
-    return best;
+    return bp ?? best;
   };
 
   // anotace (vazby, kóty) – polohy v px se počítají při vykreslení a uloží pro zásah
@@ -1150,7 +1178,14 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     const x = clientX - r.left;
     const y = clientY - r.top;
     const pad = coarse.current ? 6 : 0; // prst: značky vazeb a popisky kót mají větší zásahovou plochu
-    return annHits.current.find((a) => x >= a.x - pad && x <= a.x + a.w + pad && y >= a.y - pad && y <= a.y + a.h + pad) ?? null;
+    const a = annHits.current.find((h) => x >= h.x - pad && x <= h.x + h.w + pad && y >= h.y - pad && y <= h.y + h.h + pad) ?? null;
+    // QA3-U26: značka vazby překrývající malý oblouk / krátkou hranu – klik přímo na čáru (do 3 px) vybere geometrii
+    if (a?.kind === "con") {
+      const q = toMm(clientX, clientY);
+      const near = ptrPx(3) / view.scale;
+      if (entities.some((e) => distToEntity(e, q).d < near)) return null;
+    }
+    return a;
   };
 
   /** výběr pro kóty/vazby: bod jen u koncových bodů, středů a průsečíků; jinak celá entita */
@@ -1184,7 +1219,10 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     commitEdit(out);
     setSelection([]);
   };
+  /** poslední přidaná vazba už vypsala vlastní upozornění (QA3-U03) */
+  const conNoted = useRef(false);
   const applyConstraint = (type: ConType, refs: SketchRef[]): boolean => {
+    conNoted.current = false;
     const c: SketchConstraint = { id: uid(), type, refs };
     if (type === "fixed") {
       const m = new Map(entities.map((e) => [e.id, e]));
@@ -1202,7 +1240,27 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       note(tr("Vazbu „{0}“ nelze přidat – je v konfliktu s jinými vazbami/kótami.", CON_INFO[type].label));
       return false;
     }
+    // QA3-U28: vazba stáhla úsečku do bodu (např. Vodorovně + Svisle na téže úsečce) – odmítnout s vysvětlením
+    const before = new Map(entities.map((e) => [e.id, e]));
+    const collapsed = res.entities.find((e) => {
+      const b = before.get(e.id);
+      return e.type === "line" && b?.type === "line" && dist(e.a, e.b) < 1e-6 && dist(b.a, b.b) > 1e-6;
+    });
+    if (collapsed) {
+      note(tr("Vazbu „{0}“ nelze přidat – úsečka by se stáhla do bodu (nulová délka). Zkontrolujte, na kterou úsečku vazba míří (vybraná je zvýrazněná).", CON_INFO[type].label));
+      conNoted.current = true;
+      return false;
+    }
     onChange({ entities: res.entities, constraints: [...constraints, c], dims }, true);
+    // QA3-U03 / U30: bod se posunul na prodloužení úsečky / mimo oblouk – říct to i s polohou bodu
+    const out = pointOnCurveOutside(res.entities, c);
+    conNoted.current = !!out;
+    if (out)
+      note(
+        out.curve === "line"
+          ? tr("Bod na křivce: bod [{0}; {1}] leží na prodloužení úsečky – vazba platí pro celou její přímku. Chcete-li bod na úsečce, přesuňte ho nebo použijte Totožnost s koncem / Ve středu.", fmt(out.p[0]), fmt(out.p[1]))
+          : tr("Bod na křivce: bod [{0}; {1}] leží mimo nakreslený oblouk – vazba platí pro celou jeho kružnici.", fmt(out.p[0]), fmt(out.p[1])),
+      );
     return true;
   };
   const applyConstraintToSelection = (type: ConType) => {
@@ -1210,7 +1268,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     const pk = es.map((e) => pickOfEntity(e, keyPoints(e).mid ?? keyPoints(e).center ?? entityPath(e).pts[0] ?? [0, 0]));
     const m = matchConstraint(type, pk);
     if (Array.isArray(m)) {
-      if (applyConstraint(type, m)) note(tr("Vazba „{0}“ přidána.", CON_INFO[type].label));
+      if (applyConstraint(type, m) && !conNoted.current) note(tr("Vazba „{0}“ přidána.", CON_INFO[type].label));
       setTool("select");
     } else if (es.length === 1 && es[0].type === "line" && type === "fixed") {
       applyConstraint(type, [{ e: es[0].id, k: "self" }]);
@@ -1843,14 +1901,17 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     void file.arrayBuffer().then((b) => (why.then === "convert" ? convertPdf(new Uint8Array(b)) : setPdfPage(why.then, new Uint8Array(b))));
   };
   /** Bod kalibrace: uchopí se jen koncové body, středy, průsečíky a počátek (zarovnání a mřížka by klik posunuly). */
-  const calibPoint = (raw: Vec2): Snap | null => {
+  // QA3-U32: kalibrace měří body FOTOGRAFIE – ke geometrii skici se přichytí jen s podrženým Shift (jinak by klik na kótu
+  // fotografie skočil na střed úsečky skici a měřítko by se o procenta lišilo)
+  const calibPoint = (raw: Vec2, snap = false): Snap | null => {
+    if (!snap) return null;
     const s = computeSnap(raw);
     return s.kind !== "free" && s.kind !== "grid" && s.kind !== "near" ? s : null;
   };
-  const calibClick = (raw: Vec2) => {
+  const calibClick = (raw: Vec2, snap = false) => {
     const u = underlay;
     if (!u) return;
-    const p = calibPoint(raw)?.p ?? R4(raw);
+    const p = calibPoint(raw, snap)?.p ?? R4(raw);
     if (calib.length !== 1) return setCalib([p]);
     const a = calib[0];
     if (dist(a, p) * view.scale < 3) return note(tr("Druhý bod kalibrace musí ležet jinde než první."));
@@ -2076,15 +2137,28 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         return;
       }
       case "patternCircular": {
+        // QA3-U27: počet kusů včetně originálu, pak rozsah (360° = celý kruh, jinak první–poslední kus; záporný = po směru hodin)
         setAsk({
-          label: tr("Počet kusů (360°)"),
+          label: tr("Počet kusů včetně originálu"),
           value: lastVal.current.ccount,
           suffix: "ks",
           at: raw,
           onOk: (v) => {
-            lastVal.current.ccount = Math.max(2, Math.round(v));
-            addEntities(circularPattern(chosen, p, Math.max(2, Math.round(v))));
-            setTool("select");
+            if (!(v >= 2)) return note(tr("Kruhové pole potřebuje aspoň 2 kusy (včetně originálu)."));
+            const n = Math.round(v);
+            lastVal.current.ccount = n;
+            setAsk({
+              label: tr("Rozsah pole (°): 360 = celý kruh, jinak úhel mezi prvním a posledním kusem; záporný = po směru hodin"),
+              value: lastVal.current.cangle ?? 360,
+              suffix: "°",
+              at: raw,
+              onOk: (a) => {
+                if (!Number.isFinite(a) || a === 0 || Math.abs(a) > 360) return note(tr("Rozsah kruhového pole musí být nenulový a nejvýš 360°."));
+                lastVal.current.cangle = a;
+                addEntities(circularPattern(chosen, p, n, a));
+                setTool("select");
+              },
+            });
           },
         });
         return;
@@ -2374,7 +2448,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     }
     // úprava podkladu: kalibrace uchopuje koncové body / středy / průsečíky, posun jen ukazuje kurzor
     if (ulMode) {
-      const s = ulMode === "calib" ? calibPoint(raw) : null;
+      const s = ulMode === "calib" ? calibPoint(raw, ev.shiftKey) : null;
       setSnapState(s);
       setCursor(s?.p ?? raw);
       setHover(null);
@@ -2451,7 +2525,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       return;
     }
     if (ulMode === "calib" && clicked && dn && dn[2] === 0) {
-      calibClick(toMm(ev.clientX, ev.clientY));
+      calibClick(toMm(ev.clientX, ev.clientY), ev.shiftKey);
       return;
     }
     if (!clicked || !dn || dn[2] !== 0 || tool === "select") return;
@@ -2897,7 +2971,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         return <g>{ghost(chosen.map((e) => transformEntity(e, xfScale(pts[0], k), true)))}{label(c, `× ${fmt(k, 3)}`)}</g>;
       }
       if (tool === "patternLinear" && pts.length) return <g>{ghost(linearPattern(chosen, sub(c, pts[0]), lastVal.current.count))}{label(c, tr("krok {0} mm", fmt(dist(pts[0], c))))}</g>;
-      if (tool === "patternCircular") return <g>{ghost(circularPattern(chosen, c, lastVal.current.ccount))}</g>;
+      if (tool === "patternCircular") return <g>{ghost(circularPattern(chosen, c, lastVal.current.ccount, lastVal.current.cangle ?? 360))}</g>;
       if (tool === "mirror") {
         const id = hitEntity(c, sel);
         const ax = id ? entities.find((x) => x.id === id) : undefined;
@@ -3050,7 +3124,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const box = drag.current?.kind === "box" ? drag.current : null;
   const snapGlyph = snapState && cursor && (tool !== "select" || ulMode === "calib") && snapState.kind !== "free" ? snapState : null;
 
-  const prompt = ulMode === "calib" ? (calib.length === 1 ? tr("Kalibrace podkladu: druhý bod") : tr("Kalibrace podkladu: první bod")) : ulMode === "move" ? tr("Táhněte podklad myší") : promptFor(tool, pts.length, picks.length, phase, sel.size);
+  const prompt = ulMode === "calib" ? (calib.length === 1 ? tr("Kalibrace podkladu: druhý bod (bod fotografie; Shift = přichytit ke skice)") : tr("Kalibrace podkladu: první bod (bod fotografie; Shift = přichytit ke skice)")) : ulMode === "move" ? tr("Táhněte podklad myší") : promptFor(tool, pts.length, picks.length, phase, sel.size);
   const dofText =
     status.status === "over"
       ? status.conflicts.length
@@ -3096,7 +3170,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
             <polygon points={underlayCorners(shownUl).map(P).join(" ")} fill="none" stroke="#c3ccd6" strokeWidth={1} pointerEvents="none" />
           </>
         )}
-        {gridLines}
+        {!gridOff && <g data-sketch-grid="">{gridLines}</g>}
         <line x1={o[0]} x2={o[0] + 60} y1={o[1]} y2={o[1]} stroke="#E03930" strokeWidth={1.5} />
         <line x1={o[0]} x2={o[0]} y1={o[1]} y2={o[1] - 60} stroke="#16a34a" strokeWidth={1.5} />
         <circle cx={o[0]} cy={o[1]} r={3} fill="#1f2933" />
@@ -3384,6 +3458,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
             ulFile.current?.click();
           }}
           setMode={setUlModeSafe}
+          grid={!gridOff}
+          setGrid={(v) => setGridOff(!v)}
           setPage={(n) => withPdf(n)}
           convert={() => withPdf("convert")}
           close={() => {

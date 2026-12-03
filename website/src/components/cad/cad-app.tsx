@@ -32,12 +32,13 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
-import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, type Settings } from "@/cad/settings";
+import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
 import { embedBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
+import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
@@ -120,7 +121,7 @@ import { isAutomation } from "@/lib/automation";
 import { ComputeChip, progressLabel } from "./compute-chip";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
-import { histWithoutPending, isNewPending, offeredExtrude, withoutPending } from "@/cad/pending-edit";
+import { histCancelEdit, histWithoutPending, isNewPending, offeredExtrude, resultIsStale, withoutPending } from "@/cad/pending-edit";
 import { appRuns, guardApi, motionSignalHold, outputGate, runsSnapshot, textRun } from "./run-host";
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
@@ -133,7 +134,7 @@ import { ExportList, RunWaitChip } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
-import { FILTER_LABEL, KIND_LABEL, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
+import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
 import { AsmMassDialog } from "./asm-mass-dialog";
@@ -388,7 +389,7 @@ export function CadApp() {
   };
   const setPref = <K extends keyof Settings>(k: K, v: Settings[K]) =>
     setPrefs((p) => {
-      const n = { ...p, [k]: v };
+      const n = withStoredTemplates({ ...p, [k]: v }); // QA3-U55: šablony hlavičky uložené panelem Razítko nepřepsat
       saveSettings(n);
       return n;
     });
@@ -422,6 +423,7 @@ export function CadApp() {
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => {
       if (isAutomation()) return; // automatizace / AI agent: žádný systémový dotaz při zavření karty (uvízla by na něm)
+      if (handedOff.current) return; // QA3-B117: přepnutí jazyka – dokumenty jsou předané nové stránce
       flushPending("unload"); // rozepsané pole a list výkresu (i změna jen výkresu) se počítají jako neuložená změna
       const d = histRef.current.present;
       if (persistMode() === "none" && dirty.current && docHasContent(d) && JSON.stringify(d) !== savedJson.current) {
@@ -495,6 +497,55 @@ export function CadApp() {
     const h = histRef.current;
     const eid = docEntryId(base, tabIdRef.current);
     return base.map((t) => (t.id === eid ? { ...t, hist: h, docId: docId.current, title: h.present.name, kind: h.present.kind === "assembly" ? "assembly" : t.kind === "drawing" ? "drawing" : docTabKind(h.present) } : t));
+  };
+  /** QA3-B117: předání otevřených záložek nové stránce při přepnutí jazyka (cad/lang-handoff.ts); false = nevešly se */
+  const handedOff = useRef(false);
+  const langHandoff = (): boolean => {
+    flushPending("unload");
+    const list = snapshotTabs(docTabs);
+    const tabs: HandoffTab[] = list.map((t) => (t.kind === "drawing" ? { id: t.id, kind: t.kind, title: t.title, srcTabId: t.srcTabId } : { id: t.id, kind: t.kind, title: t.title, doc: embedBlobs(t.hist.present, { inline: true }) }));
+    let store: Storage | null = null;
+    try {
+      store = window.sessionStorage;
+    } catch {
+      store = null;
+    }
+    const ok = writeHandoff(store, tabIdRef.current, tabs);
+    handedOff.current = ok;
+    return ok;
+  };
+  const restoreHandoff = () => {
+    let store: Storage | null = null;
+    try {
+      store = window.sessionStorage;
+    } catch {
+      store = null;
+    }
+    const h = takeHandoff(store);
+    if (!h) return;
+    const ids = new Map<string, string>();
+    const list: DocTab[] = [];
+    for (const t of h.tabs) {
+      if (t.kind === "drawing" || !t.doc) continue;
+      const d = internBlobs(t.doc as CadDoc);
+      if (d?.app !== "mnastrojarna-cad") continue;
+      const did = uid();
+      ids.set(t.id, did);
+      list.push({ id: t.id, kind: t.kind, title: d.name, hist: { past: [], present: d, future: [] }, docId: did });
+    }
+    for (const t of h.tabs) {
+      const src = t.kind === "drawing" && t.srcTabId ? list.find((x) => x.id === t.srcTabId) : undefined;
+      if (src) list.push({ id: t.id, kind: "drawing", title: t.title, hist: src.hist, docId: src.docId, srcTabId: src.id });
+    }
+    if (!list.length) return;
+    const act = list.find((t) => t.id === h.active) ?? list[0];
+    const entry = list.find((t) => t.id === docEntryId(list, act.id)) ?? list[0];
+    setDocTabs(list);
+    setTabId(act.id);
+    docId.current = entry.docId;
+    setHist(entry.hist);
+    if (act.kind === "drawing") setDrawingOpen(true);
+    flash(tr("Otevřené dokumenty ({0}) převzaty po přepnutí jazyka.", list.filter((t) => t.kind !== "drawing").length));
   };
   const resetUiForDoc = () => {
     setActiveId(null);
@@ -956,6 +1007,7 @@ export function CadApp() {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
         wipeStoredDocuments();
+        restoreHandoff(); // QA3-B117: záložky předané přepnutím jazyka (jen po dobu přechodu, sessionStorage této karty)
         return;
       }
       if (!isUnlocked() && !(await restoreSession())) return; // zamčeno – odemkne se z úvodní obrazovky / nastavení
@@ -1169,6 +1221,7 @@ export function CadApp() {
       window.removeEventListener("hashchange", onHash);
       delete window.mncad;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jednorázově při startu (restoreHandoff čte jen sessionStorage)
   }, []);
   useEffect(() => {
     if (!loaded.current) return;
@@ -2521,6 +2574,7 @@ export function CadApp() {
   const extActionApi = (): ExtActionApi => ({
     doc,
     result,
+    resultStale: resultIsStale(busy, resultFor.current, docId.current, geoKey(buildDocView)),
     selection,
     commit,
     flash,
@@ -2720,7 +2774,13 @@ export function CadApp() {
   };
   const cancelEdit = () => {
     discardPending("field", "cancel"); // Storno: rozepsaná hodnota se do vráceného dokumentu nezapíše
-    if (editBase) commit(editBase);
+    if (editBase) {
+      // QA3-B38: kroky zrušené úpravy zmizí i z historie (Zpět je už znovu nezavede)
+      const base = editBase;
+      dirty.current = true;
+      lastStep.current = { key: null, at: Date.now() };
+      setHist((h) => histCancelEdit(h, base));
+    }
     setActiveId(null);
     setEditBase(null);
   };
@@ -3109,6 +3169,11 @@ export function CadApp() {
           e.preventDefault();
           flushPending("save");
           void saveProject();
+        }
+        // QA3-B54: Ctrl+O i s fokusem v poli (nová záložka dá fokus do názvu dokumentu) – jinak klávesa tiše propadla
+        if (mod && !e.shiftKey && !e.altKey && k === "o") {
+          e.preventDefault();
+          openPicker();
         }
         return;
       }
@@ -3688,7 +3753,8 @@ export function CadApp() {
             menu: [
               { id: "zw3d", label: tr("ZW3D – pravé otáčí, prostřední posouvá"), icon: "mouse", active: prefs.mouse === "zw3d", onClick: () => setPref("mouse", "zw3d") },
               { id: "solidworks", label: tr("SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá"), icon: "mouse", active: prefs.mouse === "solidworks", onClick: () => setPref("mouse", "solidworks") },
-              { id: "simple", label: tr("Touchpad – levé otáčí, pravé posouvá"), icon: "mouse", active: prefs.mouse === "simple", onClick: () => setPref("mouse", "simple") },
+              // QA3-U52: předvolba Touchpad slibuje levé otáčení – zapne ho i v Nastavení → Myš (Levé tlačítko táhne: Otáčení)
+              { id: "simple", label: tr("Touchpad – levé otáčí, pravé posouvá"), icon: "mouse", active: prefs.mouse === "simple" && prefs.leftDrag === "orbit", onClick: () => { setPref("mouse", "simple"); setPref("leftDrag", "orbit"); } },
             ],
           },
         ],
@@ -4288,6 +4354,7 @@ export function CadApp() {
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
                   showTriad={prefs.showTriad}
+                  edgeWidth={prefs.edgeWidth}
                   zoomToCursor={prefs.zoomToCursor}
                   invertZoom={prefs.invertZoom}
                   assembly={isAsm ? asmViews : undefined}
@@ -4309,7 +4376,7 @@ export function CadApp() {
             )}
             {sketch && (
               <>
-                <Sketcher ref={sk} key={sketch.id} underlay={doc.underlays?.[sketch.id]} hints={hintsOn} sketch={sketch} onChange={setSketchPatch} selected={sketchSel} onSelect={setSketchSel} tool={tool} setTool={setTool} snapGrid={snapGrid} setSnapGrid={snapGridPref} gridStep={prefs.gridStep} showConstraints={prefs.showConstraints} onFinish={finishSketch} modelLines={result?.mesh?.lines ?? null} />
+                <Sketcher ref={sk} key={sketch.id} underlay={doc.underlays?.[sketch.id]} hints={hintsOn} sketch={sketch} onChange={setSketchPatch} selected={sketchSel} onSelect={setSketchSel} tool={tool} setTool={setTool} snapGrid={snapGrid} setSnapGrid={snapGridPref} gridStep={prefs.gridStep} showConstraints={prefs.showConstraints} showGrid={showGrid} onFinish={finishSketch} modelLines={result?.mesh?.lines ?? null} />
                 <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded bg-[#2563eb] px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white shadow-lg">{tr("Skica ·")}{" "}{planeLabel(sketch.plane)}</div>
               </>
             )}
@@ -4341,7 +4408,7 @@ export function CadApp() {
                   ))}
                 </div>
                 {measureSel.map((it, i) => (
-                  <Row key={i} k={`${i + 1}.`} v={`${tr(KIND_LABEL[it.kind])}${it.kind === "face" || it.kind === "edge" || it.kind === "vertex" ? ` ${it.index + 1}` : ""}`} />
+                  <Row key={i} k={`${i + 1}.`} v={measureItemLabel(it)} />
                 ))}
                 <span hidden data-measure-state={measureRes ? (measureOk ? "ok" : "stale") : "empty"} data-measure-doc={docKeyNow} />
                 {measureOk && measureRes?.rows.map(([k, v], i) => <Row key={`r${i}`} k={k} v={fmtResultText(v, prefs)} strong={i === 0 && measureSel.length === 2} />)}
@@ -4820,7 +4887,7 @@ export function CadApp() {
         <RunWaitChip />
         <ExportList />
         <AskHost />
-        {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} />}
+        {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} />}
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}

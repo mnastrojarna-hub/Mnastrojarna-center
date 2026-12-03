@@ -8,7 +8,7 @@
 import { useMemo } from "react";
 import { tr } from "@/cad/i18n";
 import { springTableLines } from "@/cad/agent-springs";
-import { kindOfExt, springCalc, type SpringData } from "@/cad/springs";
+import { kindOfExt, springAutoRename, springCalc, type SpringData } from "@/cad/springs";
 import type { Vec3 } from "@/cad/types";
 import { registerIcon } from "../ext/icons";
 import { registerExtUi, type ExtFormProps } from "../ext/registry";
@@ -57,7 +57,8 @@ function SpringEditForm({ f, onChange }: ExtFormProps) {
       const row = k.rows().find((r) => r.key === key);
       if (row?.alt && v !== undefined && v !== "") for (const other of k.rows()) if (other.alt === row.alt && other.key !== key && data[other.key] !== undefined) next[other.key] = undefined;
     }
-    onChange(next);
+    const name = springAutoRename(f.ext, data, next, f.name);
+    onChange(next, name ? { name } : undefined);
   };
   const ax = axisKey(data.axis);
   const at = (Array.isArray(data.at) ? data.at : [0, 0, 0]) as Vec3;

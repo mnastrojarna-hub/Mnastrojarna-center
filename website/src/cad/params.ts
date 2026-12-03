@@ -353,3 +353,16 @@ export function unbindParam(doc: CadDoc, key: string): CadDoc {
   });
   return { ...doc, features, bindings };
 }
+
+/**
+ * QA3-U45: hodnoty nového stavu dílu – jen proměnné zadané číslem. Odvozené proměnné (výraz z jiných, např.
+ * `sirka = delka/2`) se do stavu nezapisují, takže jejich výraz dál platí i ve stavu; přepsat je jde vědomě v editaci stavu.
+ */
+export function configSnapshot(vars: Variable[], values: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const v of vars) {
+    const plain = Number(String(v.expr).trim().replace(",", "."));
+    if (String(v.expr).trim() !== "" && Number.isFinite(plain) && Number.isFinite(values[v.name])) out[v.name] = values[v.name];
+  }
+  return out;
+}

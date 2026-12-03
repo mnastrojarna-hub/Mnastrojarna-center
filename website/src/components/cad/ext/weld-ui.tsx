@@ -5,10 +5,9 @@
  * a akce Kusovník řezů (text + CSV) / Tabulka svarů.
  */
 import { cadLocale, tr } from "@/cad/i18n";
-import { ALIGN_OPTIONS, beadData, cutListCsv, cutListText, PROFILE_FAMILIES, type ProfileFamily } from "@/cad/ext/weld-layout";
+import { ALIGN_OPTIONS, beadData, cutListCsv, cutListText, PROFILE_FAMILIES, profileSizeTable, sizeForFamily, type ProfileFamily } from "@/cad/ext/weld-layout";
 import { contourPoints, filletSize, grooveAreaFormula, grooveData, grooveError, grooveProfile, isOpeningAngle, materialDensity, prepDef, PREPS, PROCESSES, reinforcementArea, type GroovePrep, type GrooveSpec } from "@/cad/ext/weld-calc";
 import { weldTableCsv, weldTableText } from "@/cad/ext/weld-table";
-import { HEB, IPE, UPN } from "@/cad/library/tables";
 import type { Feature } from "@/cad/types";
 import { Check, Num, PickInfo, Seg } from "../props";
 import { registerIcon } from "./icons";
@@ -37,12 +36,13 @@ function ProfileFields({ f, onChange }: ExtFormProps) {
   const data = f.data ?? {};
   const fam = String(data.family ?? "shs") as ProfileFamily;
   const n = (k: string, d: number) => (typeof data[k] === "number" ? (data[k] as number) : d);
-  const table = fam === "U" ? UPN : fam === "IPE" ? IPE : fam === "HEB" ? HEB : null;
+  const table = profileSizeTable(fam);
+  const size = String(data.size ?? "");
   return (
     <>
       <label className="block">
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Profil")}</span>
-        <select className={inputCls} value={fam} onChange={(e) => onChange({ family: e.target.value })}>
+        <select className={inputCls} value={fam} onChange={(e) => onChange({ family: e.target.value, size: sizeForFamily(e.target.value, data.size) })}>
           {PROFILE_FAMILIES.map((p) => (
             <option key={p.v} value={p.v}>
               {p.l}
@@ -53,7 +53,8 @@ function ProfileFields({ f, onChange }: ExtFormProps) {
       {table && (
         <label className="block">
           <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Velikost")}</span>
-          <select className={inputCls} value={String(data.size ?? Object.keys(table)[0])} onChange={(e) => onChange({ size: e.target.value })}>
+          <select className={inputCls} value={table[size] ? size : ""} onChange={(e) => onChange({ size: e.target.value })}>
+            {!table[size] && <option value="">{tr("{0} {1} není v tabulce – zvolte velikost", fam === "U" ? "UPN" : fam, size)}</option>}
             {Object.keys(table).map((k) => (
               <option key={k} value={k}>
                 {fam === "U" ? "UPN" : fam} {k}

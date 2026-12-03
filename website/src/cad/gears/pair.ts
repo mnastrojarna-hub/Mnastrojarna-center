@@ -78,7 +78,7 @@ export const PAIR_ROWS: Record<PairKind, GearRow[]> = {
     row("betaM1", tr("Střední úhel sklonu pastorku"), "number", 45, tr("úhel sklonu zubů pastorku ve středu šířky"), "teeth", W(["beta", "sklon"], ["beta", "spiral"], ["beta", "spiralwinkel"]), { unit: "°", min: 20, max: 55 }),
     handRow(tr("smysl stoupání pastorku (kolo má opačný)")),
     alphaRow(),
-    jnRow(),
+    { ...jnRow(), hint: tr("normálná boční vůle soukolí; 0 = automaticky ≈ 0,28·m_mn – nejmenší vůle, při které jmenovité boky ve výchozí poloze sestavy nemají průnik") },
     ...boreRows(),
   ],
   worm: [
@@ -448,7 +448,9 @@ function solveHypoid(v: GearData): PairResult {
   const asmName = tr("Hypoidní soukolí z{0}/z{1}", z1, z2);
   const pre = K.compute(K.read({ ...K.defaults(), ...base })) as { mean: { mmn: number; P: Vec3; apex1: Vec3; apex2: Vec3 } | null };
   if (!pre.mean) return fail(K.validate(K.read({ ...K.defaults(), ...base })).issues, asmName);
-  const jn = num(v.jn) > 0 ? num(v.jn) : 0.06 * pre.mean.mmn;
+  // B09 / PAIR-07 (kolo 2): automatická vůle hypoidu = nejmenší vůle, při které jmenovité (nesdružené) boky ve výchozí
+  // poloze sestavy nemají průnik (≈ 0,28·m_mn, ověřeno kontrolou kolizí). Zadaná menší vůle → ⚠ hypoid-clash níže.
+  const jn = num(v.jn) > 0 ? num(v.jn) : Math.ceil(0.28 * pre.mean.mmn * 100) / 100;
   const mk = (member: string, boreIn: number, label: string) => {
     const d0 = { ...K.defaults(), ...base, member, jn: r4(jn / 2) };
     const c = K.compute(K.read(d0)) as { geom: { rFront: number; de: number } | null };

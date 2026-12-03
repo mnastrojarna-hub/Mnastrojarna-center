@@ -155,6 +155,8 @@ registerExtUi("adv.wallThickness", {
   action: (api) => {
     const mesh = api.result?.mesh;
     if (!mesh || !mesh.triangles.length) return api.flash(tr("Nejdřív vytvořte těleso."));
+    // QA3-B43: během přestavby by se měřila síť předchozí varianty (jiné rozměry, staré vzorky)
+    if (api.resultStale) return api.flash(tr("Model se ještě přepočítává – Tloušťku stěn spusťte po dokončení výpočtu, jinak by se měřila předchozí varianta."));
     const t0 = performance.now();
     const res = wallThickness(mesh);
     const f = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());

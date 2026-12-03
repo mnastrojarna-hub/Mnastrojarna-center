@@ -535,3 +535,27 @@ export function cutListCsv(doc: CadDoc): string {
 
 export { beadData, weldLength, weldTable, weldTableText, weldTableCsv, type BeadData, type WeldRow } from "./weld-table";
 export { SYMBOL_TYPES, symbolData, weldSymbolGeometry, type SymbolData, type SymbolKind } from "./weld-symbol";
+
+/** Tabulka velikostí rodiny profilu (UPN/IPE/HEB), u ostatních null. */
+export const profileSizeTable = (fam: string): Record<string, IProfile> | null => (fam === "U" ? UPN : fam === "IPE" ? IPE : fam === "HEB" ? HEB : null);
+
+/**
+ * QA3-B39: velikost platná pro rodinu `fam`. Při přepnutí rodiny (IPE 600 → HEB) zůstávala skrytá velikost,
+ * kterou nová tabulka nemá – formulář ukázal první položku a výpočet skončil chybou. Vrací stejnou velikost,
+ * je-li v tabulce, jinak číselně nejbližší (při shodě menší); u rodin bez tabulky velikost nemění.
+ */
+export function sizeForFamily(fam: string, size: unknown): string {
+  const tab = profileSizeTable(fam);
+  const s = String(size ?? "");
+  if (!tab || tab[s]) return s;
+  const keys = Object.keys(tab);
+  const want = Number.parseFloat(s);
+  if (!Number.isFinite(want)) return keys[0];
+  let best = keys[0];
+  for (const k of keys) {
+    const dk = Math.abs(Number.parseFloat(k) - want);
+    const db = Math.abs(Number.parseFloat(best) - want);
+    if (dk < db - 1e-9) best = k;
+  }
+  return best;
+}

@@ -5,7 +5,7 @@ import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, cleanGridStep, exportSettings, importSettings, keyCombo, shortcutOf, type Settings } from "@/cad/settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, cleanGridStep, exportSettings, importSettings, keyCombo, shortcutConflict, shortcutOf, withStoredTemplates, type Settings } from "@/cad/settings";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { templateLabel, TITLE_TEMPLATES } from "@/cad/title-block";
 import { cn } from "@/lib/cn";
@@ -66,9 +66,11 @@ const shortcutGroupText = (id: (typeof SHORTCUT_GROUPS)[number]["id"]): { title:
     ? { title: tr("Skica"), hint: tr("Platí při otevřené skice – stejnou klávesu lze použít zároveň ve 3D.") }
     : { title: tr("3D model"), hint: tr("Platí v prostoru dílu a sestavy.") };
 
-export function SettingsDialog({ settings, onChange, onClose, backgrounds }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }> }) {
+export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLangHandoff }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }>; /** QA3-B117: předá otevřené záložky nové stránce; false = nevešly se */ onLangHandoff?: () => boolean }) {
   const [tab, setTab] = useState<Tab>("general");
-  const [draft, setDraft] = useState<Settings>(settings);
+  // QA3-U55: šablony hlavičky ukládá panel Razítko rovnou do úložiště Nastavení – stav aplikace o nich neví; bez
+  // načtení by je panel neukazoval a OK by je přepsal starším stavem
+  const [draft, setDraft] = useState<Settings>(() => withStoredTemplates(settings));
   const [recording, setRecording] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -136,14 +138,15 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds }: { s
           {tab === "general" && (
             <>
               <h3 className="mb-2 text-[13px] font-semibold">{tr("Jazyk rozhraní")}</h3>
-              <Field label={tr("Jazyk")} hint={persistMode() === "none" ? tr("přepnutí znovu načte aplikaci; v režimu Neukládat se otevřené dokumenty neobnoví – nejdřív je uložte do souboru") : tr("přepnutí znovu načte aplikaci; rozpracovaná práce zůstane uložená")}>
+              <Field label={tr("Jazyk")} hint={persistMode() === "none" ? tr("přepnutí znovu načte aplikaci; otevřené dokumenty se předají nové stránce (jen v této kartě, nic se neukládá)") : tr("přepnutí znovu načte aplikaci; rozpracovaná práce zůstane uložená")}>
                 <Segmented
                   value={getLang()}
                   options={CAD_LANGS.map((l) => ({ v: l.id, l: l.label }))}
                   onChange={async (v) => {
                     if (v === getLang()) return;
                     // B117: bez ukládání do prohlížeče se otevřené dokumenty po novém načtení neobnoví – nejdřív se zeptat
-                    if (persistMode() === "none" && !(await askConfirm(tr("Přepnout jazyk a znovu načíst aplikaci?"), { body: tr("V režimu Neukládat se otevřené dokumenty po přepnutí jazyka neobnoví. Neuložené změny nejdřív uložte do souboru (Ctrl+S)."), ok: tr("Přepnout a zahodit"), danger: true }))) return;
+                    // QA3-B117 (kolo 2): otevřené záložky se předají nové stránce; dotaz jen když se předávka nevejde
+                    if (persistMode() === "none" && !onLangHandoff?.() && !(await askConfirm(tr("Přepnout jazyk a znovu načíst aplikaci?"), { body: tr("Otevřené dokumenty se nepodařilo předat nové stránce (jsou příliš velké pro dočasné úložiště karty). V režimu Neukládat se po přepnutí jazyka neobnoví – neuložené změny nejdřív uložte do souboru (Ctrl+S)."), ok: tr("Přepnout a zahodit"), danger: true }))) return;
                     try {
                       localStorage.setItem("mn-cad-lang", v);
                     } catch {
@@ -344,19 +347,28 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds }: { s
                         <button
                           type="button"
                           onClick={() => setRecording(id)}
-                          onKeyDown={(e) => {
+                          onKeyDown={async (e) => {
                             if (recording !== id) return;
                             e.preventDefault();
                             e.stopPropagation(); // zaznamenávaná klávesa nesmí zároveň spustit příkaz v aplikaci (ani Esc zavřít okno)
                             if (e.key === "Escape") return setRecording(null);
                             if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
-                            set("shortcuts", { ...draft.shortcuts, [id]: keyCombo(e.nativeEvent) });
+                            const combo = keyCombo(e.nativeEvent);
                             setRecording(null);
+                            // QA3-U54: klávesa už patří jinému příkazu téže skupiny – výslovně přeřadit, nebo nechat
+                            const other = shortcutConflict(draft.shortcuts, g.id, id, combo);
+                            if (other) {
+                              const ok = await askConfirm(tr("Klávesa {0} už patří příkazu „{1}“", combo, tr(SHORTCUT_LABELS[other] ?? other)), { body: tr("Přeřadit ji na „{0}“? Příkaz „{1}“ pak zůstane bez klávesy (přiřaďte mu jinou).", tr(SHORTCUT_LABELS[id] ?? id), tr(SHORTCUT_LABELS[other] ?? other)), ok: tr("Přeřadit") });
+                              if (!ok) return;
+                              setDraft((d) => ({ ...d, shortcuts: { ...d.shortcuts, [id]: combo, [other]: "" } }));
+                              return;
+                            }
+                            set("shortcuts", { ...draft.shortcuts, [id]: combo });
                           }}
                           onBlur={() => recording === id && setRecording(null)}
                           className={cn("min-w-[90px] rounded border px-2 py-0.5 text-right", recording === id ? "border-brand bg-brand/5 text-brand" : "border-transparent hover:border-[#cfd6de]")}
                         >
-                          {recording === id ? tr("stiskněte…") : <Kbd k={shortcutOf(draft.shortcuts, id)} />}
+                          {recording === id ? tr("stiskněte…") : shortcutOf(draft.shortcuts, id) ? <Kbd k={shortcutOf(draft.shortcuts, id)} /> : <span className="text-[#8a95a3]">{tr("bez klávesy")}</span>}
                         </button>
                         {shortcutOf(draft.shortcuts, id) !== g.defaults[id] && (
                           <button type="button" title={tr("Výchozí")} onClick={() => set("shortcuts", { ...draft.shortcuts, [id]: g.defaults[id] })} className="text-[#8a95a3] hover:text-brand">

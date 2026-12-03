@@ -22,7 +22,7 @@ import type { BoxRect } from "@/cad/box-select";
 import { attachBoxDrag } from "./box-drag-3d";
 import { boxPreviewText, boxSpecFor, buildBoxScene, mouseButtons, queryBox, type BoxMode, type BoxResolve, type BoxSceneOf, type DragAction, type LeftDrag } from "./box-pick-3d";
 import { bodyOpacity, capModule, capStyles } from "@/cad/section-cap";
-import { capMesh, capOutline, isCapObject, updateCapOutline } from "./section-cap-gl";
+import { capMesh, capOutline, fatEdgeOverlay, isCapObject, updateCapOutline } from "./section-cap-gl";
 
 /**
  * Režim výběru: „select“ = obecný výběr entit podle filtru; ostatní režimy slouží formulářům prvků
@@ -148,6 +148,8 @@ type Props = {
   showGrid?: boolean;
   /** Nastavení → Vzhled / Myš: osový kříž vlevo dole, přiblížení ke kurzoru, obrácený směr kolečka (SETV-018, B49) */
   showTriad?: boolean;
+  /** síla hran z Nastavení → Zobrazení (2 = „Silné“, SETV-014) */
+  edgeWidth?: 1 | 2;
   zoomToCursor?: boolean;
   invertZoom?: boolean;
   /** plochy třídy A: hrany obarvené podle návaznosti, hřebeny křivosti, řídicí body CV (surf-overlay.ts) */
@@ -474,6 +476,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     scene.onBeforeRender = (r) => {
       r.getSize(outlineSize);
       for (const o of asmGroup.children) if (o.userData.capOutline) updateCapOutline(o, outlineSize);
+      for (const o of model.children) if (o.userData.fatEdges) ((o as unknown as { material: { resolution: THREE.Vector2 } }).material.resolution.copy(outlineSize));
     };
 
     const axes = new THREE.Group();
@@ -1347,6 +1350,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       edges.visible = display !== "shaded" && !props.bodyHidden;
       s.model.add(edges);
       s.edges = edges;
+      if (props.edgeWidth === 2 && edges.visible) {
+        // SETV-014: silné hrany – široké úsečky nad běžnými (ty zůstávají pro výběr, samy se skryjí)
+        const fat = fatEdgeOverlay(gi.edges, { color: edgeColor, opacity: 0.9, px: 2.5, clipping: props.section ? [s.clip] : [], depthTest: display !== "wireframe" });
+        (edges.material as THREE.LineBasicMaterial).opacity = 0;
+        s.model.add(fat);
+      }
 
       const bs = gi.geo.boundingSphere!;
       const changed = Math.abs(bs.radius - s.radius) / s.radius > 0.6 || movedAway(bs.center, bs.radius, s.center, s.radius);
@@ -1361,7 +1370,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     paint();
     drawHilite();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.mesh, props.display, props.bodyColor, !!props.section, fcKey, props.bodyOpacity, props.bodyHidden, props.vertexColors, props.surface]);
+  }, [props.mesh, props.display, props.bodyColor, !!props.section, fcKey, props.bodyOpacity, props.bodyHidden, props.vertexColors, props.surface, props.edgeWidth]);
 
   useEffect(() => {
     applyClip();
