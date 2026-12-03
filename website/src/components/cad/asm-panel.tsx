@@ -1010,7 +1010,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
                   <td className={cn("px-2 py-1", r.noDesignation && "text-[#a15c00]")} title={r.noDesignation ? tr("díl nemá označení materiálu – jen třídu (materiál 1.2379 v dílu)") : undefined}>
                     {r.material ?? ""}
                   </td>
-                  <td className="px-2 py-1 text-[#5b6776]">{r.assembly ? "" : supplyWord(k as "make" | "standard" | "buy")}</td>
+                  <td className="px-2 py-1 text-[#5b6776]">{supplyWord(k as "make" | "standard" | "buy")}</td>
                   <td className="px-2 py-1 text-right font-mono">{r.massKg != null ? fmtNum(r.massKg, 3) : "—"}</td>
                 </tr>,
               ];

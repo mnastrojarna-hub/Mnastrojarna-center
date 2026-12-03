@@ -109,6 +109,11 @@ describe("podsestavy", () => {
     expect(subRow?.massKg).toBe(2);
     expect(st.find((r) => r.name === "A")?.level).toBe(1);
     expect(st.find((r) => r.name === "A")?.qty).toBe(2);
+    // B135: podsestava má v CSV druh jako v panelu (oddíl vyráběných), ne prázdný sloupec
+    const csv = bomCsv(st).split("\r\n");
+    const druh = csv[0].replace(/^\uFEFF/, "").split(";").indexOf("Druh");
+    const subLine = csv.find((l) => l.includes(subRow!.name))!;
+    expect(subLine.split(";")[druh]).toBe("vyráběný");
   });
   it("vytvořit a rozpustit podsestavu se zachováním světové polohy", () => {
     const top: CadDoc = { ...emptyAssembly("Top"), components: [partComponent(cube("A"), { position: [5, 0, 0], rotation: [0, 0, 30] }), partComponent(cube("B"), { position: [0, 7, 0] }), partComponent(cube("C"))] };
