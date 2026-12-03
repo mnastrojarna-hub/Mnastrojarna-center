@@ -127,7 +127,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
   const [holes, setHoles] = useState(a.kind === "cylinder" || b.kind === "cylinder");
   const [busy, setBusy] = useState(false);
   const guided = a.kind === "cylinder" || b.kind === "cylinder";
-  const calc = useMemo(() => springLite(s, lay.seat, guided), [s, lay.seat, guided]);
+  const calc = useMemo(() => springLite(s, lay.seat, guided, rate), [s, lay.seat, guided, rate]);
   const R = rate ?? calc.R;
   const F = R * (s.L0 - lay.seat);
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? "?";

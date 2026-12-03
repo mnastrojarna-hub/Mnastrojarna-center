@@ -232,6 +232,9 @@ export async function runMotion(
   // a preferovaná strana meze
   const hardOf = (m: Mate): number[] => {
     if (!isDriven(m.id)) return kinResidual(m, ctx) ?? [];
+    // Drážka s polohou: motor řídí polohu, vedení ale zůstává mezi oběma konci drážky (QA3-B106 – dřív hodnota vazby = nynější
+    // poloha, čep přejel konec o 30 mm a vše „splněno“); mimo konce motor stojí na mezi
+    if (m.type === "slot") return kinResidual({ ...m, value: undefined }, ctx) ?? [];
     const v = dofValue(m, "linear", ctx);
     return kinResidual(v === null ? m : { ...m, value: v }, ctx) ?? [];
   };

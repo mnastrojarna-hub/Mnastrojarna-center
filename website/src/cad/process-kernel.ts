@@ -311,6 +311,7 @@ async function compute(req: ProcReq): Promise<Held> {
   let thickness: number | null = null;
   let through = false;
   let depth = 0;
+  let dHit: Vec3 | null = null;
   let state = 0;
   let error: string | undefined;
   let computed = 0;
@@ -324,12 +325,20 @@ async function compute(req: ProcReq): Promise<Held> {
         steps[k] = { ...steps[k], skipped: true };
         continue;
       }
-      const d: Vec3 = dir ?? [0, 0, -1];
-      // hrot nástroje v poloze kroku
-      const tip = projRange(pVerts, d, m0)[1];
       let m = m0;
       let C = commonAt(T, P, m, commons);
       if (!C) continue;
+      // směr záběru = směr pohybu nástroje do PRVNÍHO dotyku (QA3-B114: nástroj, který začne pod deskou a zasáhne ji při návratu
+      // zespodu, měl hrot i vstup podle prvního pohybu dolů – hloubka 1,2 mm se změnila na 5,6 / 8,7 mm podle počtu kroků)
+      if (entry === null && !dHit) {
+        const a = k > 0 ? req.rels[k - 1] : null;
+        const v: Vec3 | null = a ? [m0[9] - a[9], m0[10] - a[10], m0[11] - a[11]] : null;
+        const l = v ? Math.hypot(...v) : 0;
+        dHit = v && l > 1e-9 ? [v[0] / l, v[1] / l, v[2] / l] : (dir ?? [0, 0, -1]);
+      }
+      const d: Vec3 = dHit ?? dir ?? [0, 0, -1];
+      // hrot nástroje v poloze kroku
+      const tip = projRange(pVerts, d, m0)[1];
       const cr = shapeRange(C, d);
       if (entry === null) entry = cr[0];
       const pen = tip - entry;
@@ -380,7 +389,7 @@ async function compute(req: ProcReq): Promise<Held> {
   const res: ProcRes = {
     steps,
     states,
-    dir,
+    dir: dHit ?? dir,
     thickness,
     volume0,
     ...(cand.length > pick.size ? { approx: { contact: cand.length, computed: pick.size } } : {}),
