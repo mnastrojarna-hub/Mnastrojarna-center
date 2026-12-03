@@ -81,6 +81,10 @@ export async function profileDrawing(sec: Section, align: Align, angle: number):
   if (sec.circle) {
     d = r.drawCircle(sec.circle.ro);
     if (sec.circle.ri > 0) d = d.cut(r.drawCircle(sec.circle.ri));
+  } else if (sec.roundRect) {
+    // QA3-B35: rohy jäklu jako skutečné oblouky (válcové plochy v tělese i STEP), ne polygon ze 4 úseček na roh
+    const q = sec.roundRect;
+    d = r.drawRoundedRectangle(q.w, q.h, q.ro).cut(r.drawRoundedRectangle(q.wi, q.hi, q.ri));
   } else {
     d = polyDrawing(r, sec.outer!);
     if (sec.inner) d = d.cut(polyDrawing(r, sec.inner));

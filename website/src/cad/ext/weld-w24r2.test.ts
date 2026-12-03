@@ -56,3 +56,15 @@ describe("QA3-U38 – styčník", () => {
     expect(String((await g(-1)).status.at(-1)!.error)).toMatch(/nesmí být záporné/);
   }, 120_000);
 });
+
+describe("QA3-B35 – zaoblené rohy jäklu", () => {
+  it("obdélníkový jäkl 50×30×3: 8 válcových ploch rohů (4 vnější + 4 vnitřní), objem = přesná plocha × délka", async () => {
+    const d = docWith([lineSketch("s", [[0, 0], [100, 0]])]);
+    const res = await buildDoc({ ...d, features: [...d.features, member(d, { sketchId: "s", family: "rhs", w: 50, h: 30, t: 3 })] });
+    expect(res.status.every((s) => s.ok), res.status.map((s) => s.error).join()).toBe(true);
+    const cyl = res.body!.faces.filter((f) => f.geomType === "CYLINDRE" || f.geomType === "CYLINDER");
+    expect(cyl.length).toBe(8);
+    const area = 50 * 30 - (4 - Math.PI) * 36 - (44 * 24 - (4 - Math.PI) * 9);
+    expect(res.metrics!.volume).toBeCloseTo(area * 100, 1);
+  }, 60_000);
+});
