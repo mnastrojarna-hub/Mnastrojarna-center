@@ -19,7 +19,7 @@ import { resolvePicks } from "./pick-sigs";
 import { countFaces, importBody, wasmMB } from "./formats/kernel-import";
 import { perfMark } from "./perf-log";
 import { missingBlobs } from "./blobs";
-import { BIG_FACES, meshMetrics, meshParams, quickDiag } from "./mesh-budget";
+import { BIG_FACES, meshMetrics, meshParams, quickDiag, withMeshQuality, type MeshQuality } from "./mesh-budget";
 import { threadByName } from "./defaults";
 import { drillFitsThread, fmtDrill, headBelowThread, holeHeadOf, holeKindOf, holeTip, staleHeadOf, tapDrillD, tipAngleOk, type HoleHead } from "./hole-spec";
 import { resolveDoc } from "./params";
@@ -1382,13 +1382,13 @@ const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(),
 const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyMeshData(x.mesh) : null, vertices: x.vertices?.slice(), status: x.status.map((s) => ({ ...s })), body: x.body ? (x.body.clone() as Shape) : null });
 
 /** `opts.light`: lehká komponenta sestavy (díl velké sestavy STEP) – hrubší síť, objem a plocha ze sítě, bez kontroly platnosti */
-export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean } = {}): Promise<DocResult> {
+export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean; quality?: MeshQuality } = {}): Promise<DocResult> {
   const t0 = Date.now();
-  const key = JSON.stringify([doc.features, doc.variables ?? null, doc.bindings ?? null, doc.configs ?? null, doc.activeConfig ?? null, doc.material, doc.kind ?? "part", doc.activeBody ?? null, opts.tolerance ?? null, opts.light ?? null]);
+  const key = JSON.stringify([doc.features, doc.variables ?? null, doc.bindings ?? null, doc.configs ?? null, doc.activeConfig ?? null, doc.material, doc.kind ?? "part", doc.activeBody ?? null, opts.tolerance ?? null, opts.light ?? null, opts.quality ?? null]);
   if (lastDocResult?.key === key) return { ...copyDocResult(lastDocResult.res), ms: Date.now() - t0 };
   const { body, status, paramErrors, resolved, bodies } = await buildShape(doc, Infinity, { preferActive: true, onProgress: opts.onProgress });
   opts.onProgress?.({ index: doc.features.length, total: doc.features.length, phase: "mesh" });
-  const sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light });
+  const sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light, quality: opts.quality });
   // neplatné těleso, které žádný prvek nehlásí (velká tělesa se po prvcích nekontrolují) → varování prvku, u kterého vada vznikla
   if (sr.metrics?.valid === false) flagInvalidBody(doc.features, status, cachedSteps(doc));
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
@@ -1452,7 +1452,7 @@ export function meshArrays(body: Shape, tolerance: number, angular: number) {
 }
 
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
-export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean } = {}): BuildResult & { body: Shape | null } {
+export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality } = {}): BuildResult & { body: Shape | null } {
   const t0 = o.t0 ?? Date.now();
   const status = o.status ?? [];
   const paramErrors = o.paramErrors ?? [];
@@ -1462,7 +1462,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   const nFaces = countFaces(body.wrapped, BIG_FACES + 1);
   const big = !!o.light || nFaces > BIG_FACES;
   let tm = Date.now();
-  const mp = big ? meshParams(quickDiag(body), o.light ? 0 : countFaces(body.wrapped), o.light) : { tolerance: meshTolerance(bboxDiag(body)), angular: MESH_ANGULAR };
+  const mp = withMeshQuality(big ? meshParams(quickDiag(body), o.light ? 0 : countFaces(body.wrapped), o.light) : { tolerance: meshTolerance(bboxDiag(body)), angular: MESH_ANGULAR }, o.quality);
   const tol = opts.tolerance ?? mp.tolerance;
   if (big) perfMark("kernel.bounds", Date.now() - tm, { light: o.light ? 1 : 0 });
   tm = Date.now();

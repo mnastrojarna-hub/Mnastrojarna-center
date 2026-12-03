@@ -1,0 +1,11 @@
+# vlna 24, stopa e – nastavení řídí chování (Ctrl+O, přepnutí jazyka, hlášení exportu)
+Export {0}	Export {0}
+Otevřít soubor	Datei öffnen
+Prohlížeč nedovolil otevřít výběr souboru přímo z klávesnice.	Der Browser hat das Öffnen der Dateiauswahl direkt über die Tastatur nicht erlaubt.
+Přepnout a zahodit	Umschalten und verwerfen
+Přepnout jazyk a znovu načíst aplikaci?	Sprache umschalten und die Anwendung neu laden?
+přepnutí znovu načte aplikaci; v režimu Neukládat se otevřené dokumenty neobnoví – nejdřív je uložte do souboru	das Umschalten lädt die Anwendung neu; im Modus „Nicht speichern“ werden geöffnete Dokumente nicht wiederhergestellt – speichern Sie sie zuerst in eine Datei
+V režimu Neukládat se otevřené dokumenty po přepnutí jazyka neobnoví. Neuložené změny nejdřív uložte do souboru (Ctrl+S).	Im Modus „Nicht speichern“ werden geöffnete Dokumente nach dem Umschalten der Sprache nicht wiederhergestellt. Speichern Sie ungespeicherte Änderungen zuerst in eine Datei (Strg+S).
+Vybrat soubor…	Datei auswählen…
+{0} uloženo: {1}	{0} gespeichert: {1}
+{0} vygenerováno a předáno prohlížeči ke stažení: {1}	{0} erzeugt und dem Browser zum Herunterladen übergeben: {1}

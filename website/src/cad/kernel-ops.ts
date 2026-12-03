@@ -124,7 +124,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, undefined);
         break;
       case "build": {
-        const res = await buildDoc(m.doc, { onProgress: progressTo(m.id) });
+        const res = await buildDoc(m.doc, { onProgress: progressTo(m.id), quality: m.meshQuality });
         body?.delete?.();
         body = res.body;
         const { body: _b, ...plain } = res;

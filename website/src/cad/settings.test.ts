@@ -135,7 +135,9 @@ describe("zkratky skici – vyhodnocení stisku (sketchShortcutAction)", () => {
   });
   it("keyCombo z události klávesnice dává tvar, který sketchShortcutAction očekává", () => {
     expect(keyCombo(key("l"))).toBe("L");
-    expect(keyCombo(key("L", { shiftKey: true }))).toBe("L"); // Shift u písmen se nepočítá
+    // vlna 24 (B53): Shift u písmene se zaznamená; samotné Shift+L ve skice dál spustí Úsečku (L)
+    expect(keyCombo(key("L", { shiftKey: true }))).toBe("Shift+L");
+    expect(sketchShortcutAction(all, keyCombo(key("L", { shiftKey: true })))).toBe("sketch.line");
     expect(sketchShortcutAction(all, keyCombo(key("l")))).toBe("sketch.line");
     expect(keyCombo(key("r", { altKey: true }))).toBe("Alt+R");
     expect(sketchShortcutAction({ ...all, "sketch.rect": "Alt+R" }, keyCombo(key("r", { altKey: true })))).toBe("sketch.rect");

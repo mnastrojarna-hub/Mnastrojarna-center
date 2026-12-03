@@ -216,7 +216,8 @@ export function makeKernelClient(t: KernelTransport) {
     generation: (): number => (inst ? generation : generation + 1),
     /** jazyk hlášek jádra a textů výkresu (cs / en / de) – nastaví se při startu a při přepnutí jazyka */
     setLang: (lang: CadLang) => call({ op: "lang", lang }),
-    build: (doc: CadDoc) => call({ op: "build", doc }),
+    /** `meshQuality` = Nastavení → Vzhled „Kvalita sítě“ (normální se neposílá) */
+    build: (doc: CadDoc, meshQuality?: "draft" | "normal" | "fine") => call(meshQuality === "draft" || meshQuality === "fine" ? { op: "build", doc, meshQuality } : { op: "build", doc }),
     /** stavba bez sítě – jen výsledek prvků (přísný režim po každé operaci měnící geometrii, balík B4) */
     check: (doc: CadDoc) => call({ op: "check", doc }),
     /** sestaví dokument a v jednom kroku vrátí plochy a hrany pro výběr pravidlem (bez závodu s dalšími sestaveními) */

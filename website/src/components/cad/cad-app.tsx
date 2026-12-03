@@ -31,7 +31,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
-import { DEFAULT_SKETCH_SHORTCUTS, keyCombo, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, type Settings } from "@/cad/settings";
+import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
@@ -61,6 +61,7 @@ import { SALES } from "@/content/site";
 import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { pickSaveTarget, type SavedFile, setDirectDownload, writeSaved } from "@/lib/save-file";
+import { savedText as savedFileText } from "@/cad/save-text";
 import { saveFile } from "@/lib/save-file";
 import { track } from "../analytics";
 import { LogoMark } from "../logo";
@@ -117,6 +118,7 @@ import { isAutomation } from "@/lib/automation";
 import { ComputeChip, progressLabel } from "./compute-chip";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
+import { histWithoutPending, isNewPending, offeredExtrude, withoutPending } from "@/cad/pending-edit";
 import { appRuns, guardApi, motionSignalHold, outputGate, runsSnapshot, textRun } from "./run-host";
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
@@ -139,7 +141,7 @@ import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Wa
 import type { Ref } from "@/cad/refs";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { SheetAside } from "./bottom-sheet";
-import { Sketcher, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
+import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
 import { SketchDxfImportDialog, pickDxfFile } from "./sketch-dxf-import";
 import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
 import { SectionControls, defaultSection, sectionItems } from "./section-panel";
@@ -206,7 +208,7 @@ const sameDrawings = (a?: DrawingDoc[], b?: DrawingDoc[]) => a === b || JSON.str
 const geoKey = (d: CadDoc) => JSON.stringify([d.features, d.variables ?? null, d.bindings ?? null, d.configs ?? null, d.activeConfig ?? null]);
 
 export function CadApp() {
-  const [hist, setHist] = useState<Hist>(() => ({ past: [], present: emptyDoc(), future: [] }));
+  const [hist, setHist] = useState<Hist>(() => ({ past: [], present: newPartDoc(), future: [] }));
   /** záložky dokumentů; aktivní záložka má aktuální historii v `hist` (do záznamu se ukládá při přepnutí) */
   const [docTabs, setDocTabs] = useState<DocTab[]>([]);
   const [tabId, setTabId] = useState<string>(() => uid());
@@ -353,6 +355,18 @@ export function CadApp() {
   }, []);
   const sk = useRef<SketcherHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  /**
+   * Výběr souboru z klávesy Ctrl+O (B54): prohlížeč počítá Ctrl+O za svou zkratku a výběr souboru z ní neotevře
+   * (chybí aktivace uživatelem) – pak jedno potvrzovací okno, jehož tlačítko výběr otevře.
+   */
+  const openPicker = () => {
+    const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+    if (ua && !ua.isActive) {
+      void askConfirm(tr("Otevřít soubor"), { body: tr("Prohlížeč nedovolil otevřít výběr souboru přímo z klávesnice."), ok: tr("Vybrat soubor…") }).then((ok) => ok && fileInput.current?.click());
+      return;
+    }
+    fileInput.current?.click();
+  };
   /** výběr souboru, který se vloží do otevřené sestavy jako komponenta (Vložit díl / model, Data › Import do sestavy) */
   const insertInput = useRef<HTMLInputElement>(null);
   const loaded = useRef(false);
@@ -379,6 +393,7 @@ export function CadApp() {
     saveSettings(n);
     setShowGrid(n.showGrid);
     setSnapGrid(n.snapGrid);
+    if (getSketchSnaps().auto !== n.autoConstraints) setSketchSnap("auto", n.autoConstraints); // AV na pásu = tatáž volba (B52)
   };
 
   // ---------- historie ----------
@@ -555,7 +570,7 @@ export function CadApp() {
     const all = docTabsRef.current.length ? docTabsRef.current : fallbackTabs();
     const idx = all.findIndex((t) => t.id === id);
     const snap = snapshotTabs(all).filter((t) => t.id !== id && t.srcTabId !== id);
-    if (!snap.length) snap.push({ id: uid(), kind: "part", title: tr("Nový díl"), hist: { past: [], present: emptyDoc(), future: [] }, docId: uid() });
+    if (!snap.length) snap.push({ id: uid(), kind: "part", title: tr("Nový díl"), hist: { past: [], present: newPartDoc(), future: [] }, docId: uid() });
     const closingActive = id === tabIdRef.current || !snap.some((t) => t.id === tabIdRef.current);
     setDocTabs(snap);
     if (closingActive) {
@@ -1246,7 +1261,7 @@ export function CadApp() {
     const run = pend ?? computeBegin("build", owner, d);
     if (pend) pend.start();
     try {
-      const res = await cad.build(d);
+      const res = await cad.build(d, loadSettings().meshQuality); // kvalita sítě z Nastavení → Vzhled (SETV-010)
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
       // (roviny skic z něj se nepromítnou do jiného dokumentu – efekt [result])
       if (owner === docId.current && !queued.current) {
@@ -1344,7 +1359,7 @@ export function CadApp() {
       clearTimeout(t);
       buildPending.current = false;
     };
-  }, [buildDocView, core, runBuild]);
+  }, [buildDocView, core, runBuild, prefs.meshQuality]); // změna kvality sítě v Nastavení = nová síť
 
   const resolved = useMemo(() => resolveDoc(doc), [doc]);
   // asociativní roviny skic a pomocných rovin: po stavbě promítnout vyřešené roviny do dokumentu (bez záznamu do historie)
@@ -2446,7 +2461,19 @@ export function CadApp() {
     }
   };
   // ---------- prvky ----------
-  const beginEdit = (id: string, base: CadDoc) => {
+  /**
+   * Rozpracovaný NOVÝ prvek (nabídnuté vysunutí, přidaný příkaz) se při přechodu na jiný příkaz nepotvrdí sám (A7, QA2-09):
+   * zmizí z dokumentu i ze základu další úpravy. Vrací základ bez něj. Úprava existujícího prvku zůstává.
+   */
+  const dropNewPending = (base: CadDoc, keepId?: string): CadDoc => {
+    if (!isNewPending(editBase, activeId) || activeId === keepId) return base;
+    const drop = activeId;
+    discardPending("field", "cancel");
+    setHist((h) => histWithoutPending(h, drop));
+    return withoutPending(base, drop);
+  };
+  const beginEdit = (id: string, base0: CadDoc) => {
+    const base = dropNewPending(base0, id);
     setSketchId(null);
     setSketchSel(null);
     setActiveId(id);
@@ -2529,8 +2556,10 @@ export function CadApp() {
     beginEdit(f.id, doc);
   };
   const createSketch = (plane: SketchPlane) => {
-    const f: Feature = { id: uid(), name: nextName(doc, "sketch"), type: "sketch", plane, entities: [] };
-    commit({ ...doc, features: [...doc.features, f] });
+    const d0 = dropNewPending(doc);
+    const f: Feature = { id: uid(), name: nextName(d0, "sketch"), type: "sketch", plane, entities: [] };
+    commit({ ...d0, features: [...d0.features, f] });
+    setEditBase(null);
     setPlanePick(false);
     setActiveId(null);
     setSketchId(f.id);
@@ -2543,10 +2572,9 @@ export function CadApp() {
     setSketchSel(null);
     setTab("create");
     if (!sk || sk.type !== "sketch") return;
-    const usedBy = doc.features.some((f) => (f.type === "extrude" || f.type === "revolve") && f.sketchId === sk.id) || doc.features.some((f) => (f.type === "sweep" && (f.profileId === sk.id || f.pathId === sk.id)) || (f.type === "loft" && f.sketchIds.includes(sk.id)));
-    if (!usedBy && sk.entities.length) {
-      const hasBody = doc.features.some((f) => !NO_BODY_TYPES.has(f.type));
-      const ex = newFeature(doc, "extrude", { sketchId: sk.id, mode: hasBody ? "add" : "new" } as Partial<Feature>);
+    // vysunutí se nabídne jen se zapnutou volbou Nastavení → Skica (B47); zahodí se, pokud uživatel přejde jinam (A7)
+    const ex = offeredExtrude(doc, sk.id, prefs.autoExtrude);
+    if (ex) {
       commit({ ...doc, features: [...doc.features, ex] });
       beginEdit(ex.id, doc);
     }
@@ -2566,7 +2594,7 @@ export function CadApp() {
   /** Smazat (Delete / tlačítko Smazat): upravovaný prvek, vybrané prvky, komponenty sestavy, plochy (Odstranit plochu), celé těleso. */
   const deleteSelection = async () => {
     // potvrzení dialogem na stránce (ne window.confirm – automatizace by na něm uvízla)
-    const ask = async (msg: string) => !prefs.confirmDelete || (await askConfirm(msg, { danger: true }));
+    const ask = (msg: string) => deleteAllowed((m) => askConfirm(m, { danger: true }), msg, prefs);
     if (active) {
       if (!(await ask(tr("Smazat prvek „{0}“?", active.name)))) return;
       return removeFeature(active.id);
@@ -2603,7 +2631,9 @@ export function CadApp() {
   };
   const selectFeature = (f: Feature) => {
     if (f.type === "sketch") {
+      dropNewPending(doc);
       setActiveId(null);
+      setEditBase(null);
       setSketchId(f.id);
       setTool("select");
       setTab("sketch");
@@ -2751,7 +2781,7 @@ export function CadApp() {
       const changed = recordExportJob(histRef.current.present, rec).changed;
       recordOutput((cur) => recordExportJob(cur, rec).doc);
       setExportChk(changed ? null : chk);
-      flash(tr("Export {0} hotov: {1} ({2})", meta.label, target.name, bytes >= 1024 ? `${Math.round(bytes / 1024)} kB` : `${bytes} B`) + check + (changed ? " · " + tr("⚠ model se během exportu změnil – soubor odpovídá revizi {0}, ne nynějšímu modelu", r.modelRev) : ""));
+      flash(savedFileText(tr("Export {0}", meta.label), target) + ` (${bytes >= 1024 ? `${Math.round(bytes / 1024)} kB` : `${bytes} B`})` + check + (changed ? " · " + tr("⚠ model se během exportu změnil – soubor odpovídá revizi {0}, ne nynějšímu modelu", r.modelRev) : ""));
       track("cad_export", { format });
     } catch (e) {
       // neúspěšný / zrušený export zůstane v dokumentu (bod 22h kolo 7 – cad/export-failures.ts): fáze, chyba, revize, čas
@@ -2839,7 +2869,7 @@ export function CadApp() {
   };
   const freshNameRef = useRef(freshName);
   freshNameRef.current = freshName;
-  const newDoc = () => openDocInTab(emptyDoc(freshName(tr("Nový díl"))));
+  const newDoc = () => openDocInTab(newPartDoc(freshName(tr("Nový díl"))));
   const newDraft = () => openDocInTab(emptyDraftDoc(freshName(tr("Nový 2D výkres"))));
   /** `insert` = v sestavě vložit jako komponentu (Vložit díl / model, přetažení do sestavy; výchozí v sestavě), jinak otevřít v nové záložce;
    *  `asSketch` = DXF / DWG do 3D skice místo 2D výkresu */
@@ -3038,7 +3068,7 @@ export function CadApp() {
       }
       if (mod && k === "o") {
         e.preventDefault();
-        fileInput.current?.click();
+        openPicker();
         return;
       }
       if (mod && k === "k") {
@@ -3056,8 +3086,10 @@ export function CadApp() {
         setLibraryOpen((v) => (v ? null : {}));
         return;
       }
-      if (sketchId || mod || e.altKey) return;
-      if (e.key === "Escape") {
+      if (sketchId) return;
+      // vlastní zkratky s Ctrl / Alt (Nastavení → Klávesové zkratky) – dřív se sem kombinace vůbec nedostaly (B53)
+      const modded = mod || e.altKey;
+      if (!modded && e.key === "Escape") {
         if (mate) setMate(null);
         if (boltPick) setBoltPick(null);
         else if (springPick.open) springPick.cancel();
@@ -3074,13 +3106,13 @@ export function CadApp() {
         setInspect(null);
         return;
       }
-      if (e.key === "Enter" && active) return okEdit();
-      if (e.key === "Delete" || e.key === "Backspace") {
+      if (!modded && e.key === "Enter" && active) return okEdit();
+      if (!modded && (e.key === "Delete" || e.key === "Backspace")) {
         e.preventDefault();
         return deleteSelection();
       }
       // zkratky prvků rozšíření (Shift+F příruba plechu, Shift+W svar…) – stejná akce jako tlačítko na pásu karet
-      if (e.shiftKey && e.key.length === 1) {
+      if (!modded && e.shiftKey && e.key.length === 1) {
         const want = `SHIFT+${e.key.toUpperCase()}`;
         const def = visibleExt().find((d) => d.kbd && d.kbd.replace(/\s+/g, "").toUpperCase() === want);
         if (def) {
@@ -3091,7 +3123,13 @@ export function CadApp() {
       // zkratky dle nastavení (Nastavení → Klávesové zkratky)
       const sc = prefs.shortcuts;
       const combo = keyCombo(e).toUpperCase();
-      const is = (id: string) => (sc[id] ?? "").toUpperCase() === combo;
+      // přesná shoda má přednost; samotný Shift+písmeno platí i pro zkratku bez Shiftu, jen když přesná shoda není
+      const exact = Object.values(sc).some((v) => shortcutMatch(v, combo, false));
+      const is = (id: string) => shortcutMatch(sc[id], combo, !exact);
+      if (modded) {
+        if (!Object.values(sc).some((v) => shortcutMatch(v, combo, false))) return;
+        e.preventDefault(); // přiřazená kombinace nesmí spustit funkci prohlížeče
+      }
       const viewIds: [string, ViewName][] = [["view.iso", "iso"], ["view.front", "front"], ["view.top", "top"], ["view.right", "right"], ["view.back", "back"], ["view.bottom", "bottom"], ["view.left", "left"]];
       for (const [id, v] of viewIds) if (is(id)) return view(v);
       if (is("view.fit")) vp.current?.fit();
@@ -3108,6 +3146,7 @@ export function CadApp() {
       if (is("tool.measure")) toggleMeasure();
       if (is("tool.section")) toggleSection();
       if (is("view.ortho")) setPref("ortho", !prefs.ortho);
+      if (modded) return;
       if (k === "g" && isAsm && asmSel) (gizmoOn ? setGizmoOn(null) : startCompGizmo(asmSel)); // stejná kontrola ukotvení jako tlačítko
       if (k === "r" && gizmoOn) setGizmoOn({ ...gizmoOn, mode: gizmoOn.mode === "translate" ? "rotate" : "translate" });
     };
@@ -3127,6 +3166,13 @@ export function CadApp() {
     [doc.features, activeId],
   );
   const sketchSnaps = useSketchSnaps();
+  useEffect(() => hydrateSnaps(), []);
+  // přepnutí AV na pásu skici se zapíše do Nastavení → Skica „Automatické vazby“ (jeden stav – B52)
+  useEffect(() => {
+    const auto = getSketchSnaps().auto;
+    if (auto !== prefs.autoConstraints) setPref("autoConstraints", auto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sketchSnaps.auto]);
   const datums = useMemo<Datum[]>(
     () => doc.features.flatMap((f) => (f.type === "datum" && !f.suppressed ? [{ id: f.id, name: f.name, origin: f.origin, normal: f.normal, xDir: f.xDir, size: f.size }] : [])),
     [doc.features],
@@ -3395,7 +3441,7 @@ export function CadApp() {
         items: [
           { id: "ins", label: tr("Vložit díl / model"), icon: "open", tone: "file", onClick: () => insertInput.current?.click(), hint: tr(".mncad díl nebo STEP/IGES/STL… jako komponenta") },
           { id: "library", label: tr("Knihovna normálií"), icon: "table", tone: "pattern", kbd: "Ctrl+L", onClick: () => setLibraryOpen({}), hint: tr("šrouby, ložiska, ozubená kola, profily… – stačí napsat") },
-          { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...emptyDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
+          { id: "newpart", label: tr("Nový díl"), icon: "new", tone: "create", onClick: () => { const d = { ...newPartDoc(tr("Nový díl")), kind: "part" as const }; const c = partComponent(d, {}, { group: "Díly" }); const next = { ...doc, components: [...(doc.components ?? []), c] }; commit(next); setTimeout(() => editPartInContext(c, next), 0); } },
         ],
       },
       {
@@ -4141,6 +4187,9 @@ export function CadApp() {
                   ghosts={cmpShown?.ghosts}
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
+                  showTriad={prefs.showTriad}
+                  zoomToCursor={prefs.zoomToCursor}
+                  invertZoom={prefs.invertZoom}
                   assembly={isAsm ? asmViews : undefined}
                 />
               </ViewportBoundary>
@@ -4150,7 +4199,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity }}
+                scene={{ mesh: result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);
@@ -4160,7 +4209,7 @@ export function CadApp() {
             )}
             {sketch && (
               <>
-                <Sketcher ref={sk} key={sketch.id} underlay={doc.underlays?.[sketch.id]} hints={hintsOn} sketch={sketch} onChange={setSketchPatch} selected={sketchSel} onSelect={setSketchSel} tool={tool} setTool={setTool} snapGrid={snapGrid} setSnapGrid={snapGridPref} onFinish={finishSketch} modelLines={result?.mesh?.lines ?? null} />
+                <Sketcher ref={sk} key={sketch.id} underlay={doc.underlays?.[sketch.id]} hints={hintsOn} sketch={sketch} onChange={setSketchPatch} selected={sketchSel} onSelect={setSketchSel} tool={tool} setTool={setTool} snapGrid={snapGrid} setSnapGrid={snapGridPref} gridStep={prefs.gridStep} showConstraints={prefs.showConstraints} onFinish={finishSketch} modelLines={result?.mesh?.lines ?? null} />
                 <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded bg-[#2563eb] px-3 py-1 font-mono text-[11px] uppercase tracking-widest text-white shadow-lg">{tr("Skica ·")}{" "}{planeLabel(sketch.plane)}</div>
               </>
             )}
@@ -4176,7 +4225,7 @@ export function CadApp() {
                     <button
                       type="button"
                       title={tr("Kopírovat výsledky")}
-                      onClick={() => navigator.clipboard?.writeText(measureRes.rows.map(([k, v]) => `${k}\t${v}`).join("\n")).then(() => flash(tr("Zkopírováno do schránky.")))}
+                      onClick={() => navigator.clipboard?.writeText(measureRes.rows.map(([k, v]) => `${k}\t${fmtResultText(v, prefs)}`).join("\n")).then(() => flash(tr("Zkopírováno do schránky.")))}
                       className="rounded p-0.5 text-[#6b7785] hover:bg-[#eef2f6]"
                     >
                       <CadIcon name="copy" className="h-3.5 w-3.5" />
@@ -4195,7 +4244,7 @@ export function CadApp() {
                   <Row key={i} k={`${i + 1}.`} v={`${tr(KIND_LABEL[it.kind])}${it.kind === "face" || it.kind === "edge" || it.kind === "vertex" ? ` ${it.index + 1}` : ""}`} />
                 ))}
                 <span hidden data-measure-state={measureRes ? (measureOk ? "ok" : "stale") : "empty"} data-measure-doc={docKeyNow} />
-                {measureOk && measureRes?.rows.map(([k, v], i) => <Row key={`r${i}`} k={k} v={v} strong={i === 0 && measureSel.length === 2} />)}
+                {measureOk && measureRes?.rows.map(([k, v], i) => <Row key={`r${i}`} k={k} v={fmtResultText(v, prefs)} strong={i === 0 && measureSel.length === 2} />)}
                 {measureRes && !measureOk && (
                   // model (nebo sestava) se od měření změnil – staré hodnoty se neukazují jako platné
                   <div data-measure-stale className="mt-1 rounded border border-[#f1d9a7] bg-[#fff8e6] px-2 py-1.5 text-[11.5px] leading-snug text-[#7a5600]">
@@ -4366,8 +4415,8 @@ export function CadApp() {
               </div>
             )}
 
-            {!sketch && (
-              <div className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 font-mono text-[10.5px]", bg.dark ? "text-white/80" : "text-[#26303b]")}>
+            {!sketch && prefs.showChips && (
+              <div data-info-chips className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 font-mono text-[10.5px]", bg.dark ? "text-white/80" : "text-[#26303b]")}>
                 {isAsm ? (
                   <>
                     <Chip dark={bg.dark}>{doc.components?.length ?? 0} {tr("komponent ·")}{" "}{bom.length} {tr("položek kusovníku")}</Chip>
@@ -4523,7 +4572,7 @@ export function CadApp() {
                   <button type="button" className="rounded border border-[#cfd6de] px-3 text-[12.5px] hover:bg-[#f3f6f9]" onClick={cancelEdit}>
                     {tr("Storno")}
                   </button>
-                  <button type="button" className="rounded border border-[#cfd6de] px-2 text-brand hover:bg-brand/5" title={tr("Smazat prvek")} onClick={() => removeFeature(active.id)}>
+                  <button type="button" className="rounded border border-[#cfd6de] px-2 text-brand hover:bg-brand/5" title={tr("Smazat prvek")} onClick={() => void deleteSelection()}>
                     <CadIcon name="trash" className="h-4 w-4" />
                   </button>
                 </div>

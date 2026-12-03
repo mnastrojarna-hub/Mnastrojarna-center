@@ -4,6 +4,8 @@ import { withDesignation } from "@/cad/material-designation";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
 import { useState } from "react";
+import { deleteAllowed } from "@/cad/settings";
+import { askConfirm } from "./ask-dialog";
 import { featureIcon, featureTone } from "@/cad/defaults";
 import { resolveDoc } from "@/cad/params";
 import { levelsText } from "@/cad/feature-levels";
@@ -122,7 +124,7 @@ export function Manager({
     { id: "up", label: tr("Posunout výš"), icon: "up", onClick: () => move(f.id, -1) },
     { id: "down", label: tr("Posunout níž"), icon: "down", onClick: () => move(f.id, 1) },
     { divider: true },
-    { id: "del", label: tr("Smazat"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => setFeatures(doc.features.filter((x) => x.id !== f.id)) },
+    { id: "del", label: tr("Smazat"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => void deleteAllowed((m) => askConfirm(m, { danger: true }), tr("Smazat prvek „{0}“?", f.name)).then((ok) => ok && setFeatures(doc.features.filter((x) => x.id !== f.id))) },
   ];
 
   return (
