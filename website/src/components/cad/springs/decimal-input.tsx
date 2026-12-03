@@ -23,8 +23,19 @@ const show = (v: number | null | undefined) => {
   return getLang() === "en" ? s : s.replace(".", ",");
 };
 
-export function DecimalInput({ value, onValue, valid, empty, ...rest }: { value: number | null | undefined; onValue: (v: number | null) => void; valid?: (v: number) => boolean; empty?: boolean } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "defaultValue">) {
+export function DecimalInput({ value, onValue, valid, empty, onInvalid, ...rest }: { value: number | null | undefined; onValue: (v: number | null) => void; valid?: (v: number) => boolean; empty?: boolean; /** neplatný text v poli (QA3-U138): true = pole drží neplatnou hodnotu, nic se nepoužilo */ onInvalid?: (bad: boolean) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "defaultValue">) {
   const [text, setText] = useState(() => show(value));
+  // neplatný zápis (−1, 0 u kladné hodnoty, „abc“) se po opuštění pole NEVRACÍ potichu na předchozí hodnotu (QA3-U138, B110):
+  // zůstane v poli červeně a volající ho ohlásí / zakáže potvrzení
+  const parsed = parseDecimal(text);
+  const bad = !!text.trim() && (parsed === null || (!!valid && !valid(parsed)));
+  const badRef = useRef(false);
+  useEffect(() => {
+    if (badRef.current === bad) return;
+    badRef.current = bad;
+    onInvalid?.(bad);
+  }, [bad, onInvalid]);
+  useEffect(() => () => void (badRef.current && onInvalid?.(false)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // poslední hodnota předaná ven – ozvěna vlastního psaní text nepřepisuje
   const sent = useRef<number | null | undefined>(value);
   useEffect(() => {
@@ -37,6 +48,8 @@ export function DecimalInput({ value, onValue, valid, empty, ...rest }: { value:
       {...rest}
       inputMode="decimal"
       value={text}
+      aria-invalid={bad || undefined}
+      style={bad ? { ...rest.style, borderColor: "#E03930", background: "#fdecea" } : rest.style}
       onChange={(e) => {
         const t = e.target.value;
         setText(t);
@@ -53,7 +66,7 @@ export function DecimalInput({ value, onValue, valid, empty, ...rest }: { value:
         onValue(v);
       }}
       onBlur={(e) => {
-        setText(show(value));
+        if (!bad) setText(show(value));
         rest.onBlur?.(e);
       }}
     />

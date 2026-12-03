@@ -60,6 +60,9 @@ describe("kolo 7b – dynamika za mezí, popis instancí", () => {
     for (const s of bad) expect(rows[s.i].split(";").slice(-4, -1), `CSV krok ${s.i}`).toEqual(["", "", ""]);
     const pos = dynCharts(res, a.doc).find((c) => c.key === "pos")!;
     expect(pos.series.length).toBeGreaterThan(0);
+    // QA3-U140 (vlna 24, kolo 2): graf i legenda říkají, který bod sledují – těžiště (jako CSV)
+    expect(pos.label).toBe("Poloha těžiště");
+    for (const ser of pos.series) expect(ser.name).toMatch(/ těžiště [XYZ]$/);
     for (const s of bad) for (const ser of pos.series) expect(ser.values[s.i], `graf krok ${s.i}`).toBeNaN();
   });
 

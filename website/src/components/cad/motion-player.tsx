@@ -17,6 +17,7 @@ import { planText, studySpan, videoPlan, VIDEO_FPS } from "@/cad/motion-video";
 import { uid, type CadDoc, type MotionStudy, type MotionVideoSettings, type MotionView, type StudySection } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
+import { DecimalInput } from "./springs/decimal-input";
 import type { ExportReport } from "./motion-export";
 import type { NeutralCam } from "./viewport";
 
@@ -206,8 +207,9 @@ export function MotionPlayer({
             <input type="checkbox" data-player-annot className="accent-[#E03930]" checked={annotOn} onChange={(e) => onStudy({ annot: e.target.checked ? undefined : { ...(study.annot ?? {}), off: true } })} />
             {tr("Anotace")}
           </label>
-          <button type="button" data-player-export="png" disabled={!res || !!busy} onClick={() => onExport("png")} className={btn}>
-            PNG
+          {/* QA3-U141: PNG = všechny vypočtené polohy (jiné časování než video) – počet a časování předem v popisku */}
+          <button type="button" data-player-export="png" data-png-frames={res ? res.steps.length : undefined} title={res ? tr("Snímky PNG: všechny vypočtené polohy – {0} snímků (kroky 0–{1}, t = 0–{2} s), jeden snímek na krok; časování v souboru casovani.txt. Video převzorkuje podle nastavení videa.", res.steps.length, res.steps.length - 1, nf(res.steps[res.steps.length - 1]?.t ?? 0, 3)) : undefined} disabled={!res || !!busy} onClick={() => onExport("png")} className={btn}>
+            {res ? tr("PNG ({0})", res.steps.length) : "PNG"}
           </button>
           <button type="button" data-player-export="webm" disabled={!res || !!busy} onClick={() => onExport("webm")} className={btn}>
             {busy ?? tr("Video")}
@@ -244,12 +246,13 @@ export function MotionPlayer({
             {video.seconds !== undefined ? (
               <label className="flex items-center gap-1 text-[11.5px]">
                 {tr("Délka videa")}
-                <input type="number" data-video-seconds min={0.1} step={0.1} value={video.seconds} onChange={(e) => Number(e.target.value) > 0 && setVideo({ seconds: Number(e.target.value) })} className="w-[70px] rounded border border-[#cfd6de] px-1 py-0.5" />s
+                {/* text drží pole během psaní: „0“ se nevrátí na předchozí hodnotu a „,7“ pak nedá 5,7 (QA3-B110) */}
+                <DecimalInput data-video-seconds aria-label={tr("Délka videa")} valid={(v) => v > 0} value={video.seconds} onValue={(v) => v !== null && setVideo({ seconds: v })} className="w-[70px] rounded border border-[#cfd6de] px-1 py-0.5" />s
               </label>
             ) : (
               <label className="flex items-center gap-1 text-[11.5px]">
                 {tr("Vlastní")}
-                <input type="number" data-video-custom-speed min={0.01} step={0.05} value={video.speed ?? 1} onChange={(e) => Number(e.target.value) > 0 && setVideo({ speed: Number(e.target.value) })} className="w-[64px] rounded border border-[#cfd6de] px-1 py-0.5" />×
+                <DecimalInput data-video-custom-speed aria-label={tr("Vlastní")} valid={(v) => v > 0} value={video.speed ?? 1} onValue={(v) => v !== null && setVideo({ speed: v })} className="w-[64px] rounded border border-[#cfd6de] px-1 py-0.5" />×
               </label>
             )}
             <label className="flex items-center gap-1 text-[11.5px]">
@@ -262,9 +265,11 @@ export function MotionPlayer({
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-1 text-[11.5px]">
-              <input type="checkbox" data-video-annot className="accent-[#E03930]" checked={video.annot !== false} onChange={(e) => setVideo({ annot: e.target.checked ? undefined : false })} />
+            {/* QA3-U142: Anotace ve videu je podřízená přepínači Anotace v liště – při vypnutém hlavním je zakázaná a říká proč */}
+            <label className={cn("flex items-center gap-1 text-[11.5px]", !annotOn && "text-[#8a96a3]")} title={annotOn ? undefined : tr("Anotace jsou vypnuté v liště (Anotace) – zapněte je tam, pak jde vybrat i anotace ve videu")}>
+              <input type="checkbox" data-video-annot className="accent-[#E03930]" disabled={!annotOn} checked={annotOn && video.annot !== false} onChange={(e) => setVideo({ annot: e.target.checked ? undefined : false })} />
               {tr("Anotace ve videu")}
+              {!annotOn && <span data-video-annot-off className="text-[10.5px]">{tr("(vypnuto v liště)")}</span>}
             </label>
             {(study.views?.length ?? 0) > 0 && (
               <div className="flex flex-wrap items-center gap-2 text-[11.5px] sm:col-span-4" data-video-views>
