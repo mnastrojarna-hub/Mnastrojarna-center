@@ -296,14 +296,14 @@ export function Num({
   );
 }
 
-export function Vec({ label, value, onChange, bind }: { label: string; value: Vec3 | Vec2; onChange: (v: never) => void; bind?: string }) {
+export function Vec({ label, value, onChange, bind, length = true }: { label: string; value: Vec3 | Vec2; onChange: (v: never) => void; bind?: string; /** false = složky nejsou délky (natočení, směrový vektor) – bez převodu jednotek */ length?: boolean }) {
   const names = ["X", "Y", "Z"];
   return (
     <div>
       <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>
       <div className={cn("grid gap-1.5", value.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {value.map((v, i) => (
-          <Num key={i} label={names[i]} value={v} suffix="" length bind={bind ? `${bind}.${i}` : undefined} onChange={(n) => onChange(value.map((x, k) => (k === i ? n : x)) as never)} />
+          <Num key={i} label={names[i]} value={v} suffix="" length={length} bind={bind ? `${bind}.${i}` : undefined} onChange={(n) => onChange(value.map((x, k) => (k === i ? n : x)) as never)} />
         ))}
       </div>
     </div>
@@ -636,7 +636,7 @@ export function FeatureProps({
                 <PlaneDefField label={tr("Definice roviny")} value={f.planeDef} allowNone noneLabel={tr("Ručně (počátek a normála níže)")} allowedDatums={before} onChange={(planeDef) => set({ planeDef })} />
                 {f.planeDef && <Info>{tr("Počátek a normála níže se dopočítají z definice při každé změně modelu.")}</Info>}
                 <Vec label={tr("Počátek")} value={f.origin} bind={b("origin")} onChange={(v) => set({ origin: v })} />
-                <Vec label={tr("Normála")} value={f.normal} onChange={(v) => set({ normal: v })} />
+                <Vec label={tr("Normála")} value={f.normal} length={false} onChange={(v) => set({ normal: v })} />
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
