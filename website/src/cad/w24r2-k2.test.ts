@@ -246,3 +246,18 @@ describe("QA3-U15 – Znovu použít nástroj: posun od bodu k bodu", () => {
     expect(st(half, "u")?.error).toMatch(/oba body/);
   }, 60_000);
 });
+
+describe("QA3-U16 / U18 / U22 / U23 / U24 – nápovědy formulářů vysvětlují význam a alternativu", () => {
+  it("hinty parametrů nesou vysvětlení", async () => {
+    const { getExt } = await import("./ext/registry");
+    const hint = (ext: string, key?: string) => {
+      const d = getExt(ext)!;
+      return key ? String((d.params ?? []).find((p) => p.key === key)?.hint ?? "") : String(d.hint ?? "");
+    };
+    expect(hint("adv.textOnCyl", "depth")).toMatch(/dno znaku je rovinné/);
+    expect(hint("surf.extend", "length")).toMatch(/Prodloužit přes hranu/);
+    expect(hint("surf.helixSweep", "radius")).toMatch(/u profilu Skica se nepoužije/);
+    expect(hint("surf.thicken")).toMatch(/Tvorba › Zesílit/);
+    expect(hint("surf.project", "sketchId")).toMatch(/kolmo k rovině skici/);
+  });
+});
