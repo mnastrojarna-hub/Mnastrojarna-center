@@ -25,7 +25,8 @@ export type PartLookup = (name: string) => CadDoc | null;
  */
 export function bomNotesOf(doc: CadDoc, rows: BomRow[], partOf: PartLookup): { text: string; stale?: boolean }[] {
   if (doc.kind !== "assembly") return [];
-  return [...staleCopies(doc, partOf).map((s) => ({ text: staleCopyText(s), stale: true })), ...bomWarnings(rows, staleHints(doc, partOf)).map((text) => ({ text }))];
+  // B10d / Q-X7: okno Kusovník je GUI – hlášky radí tlačítko a panel, ne textové příkazy (ty zůstávají v konzoli a CLI)
+  return [...staleCopies(doc, partOf).map((s) => ({ text: staleCopyText(s, true), stale: true })), ...bomWarnings(rows, staleHints(doc, partOf), true).map((text) => ({ text }))];
 }
 
 /**

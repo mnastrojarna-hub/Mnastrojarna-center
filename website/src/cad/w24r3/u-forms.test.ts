@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { parseAgentText } from "../agent";
+import { bomWarnings } from "../agent-asm";
 import { computeBom, partComponent } from "../assembly";
 import { emptyDoc } from "../types";
 import { rectRadiusError, shapeSegs } from "../sketch";
@@ -42,5 +43,21 @@ describe("B10a – kusovník bere název dílu, ne instance", () => {
     // vložený soubor bez názvu dílu → název instance
     const noName = computeBom({ ...a, components: [partComponent({ ...part, name: "" }, {}, { name: "Držák" })] }, () => ({}));
     expect(noName[0].name).toBe("Držák");
+  });
+});
+
+describe("B10d / Q-X7 – hlášky kusovníku v GUI bez textových příkazů", () => {
+  it("GUI: cesta panelem / nabídkou; konzole a CLI: příkaz zůstává", () => {
+    const part = { ...emptyDoc("Deska"), material: "steel" } as ReturnType<typeof emptyDoc>;
+    const rows = computeBom({ ...emptyDoc("S"), kind: "assembly" as const, components: [partComponent(part)] }, () => ({ material: "Ocel" }));
+    const gui = bomWarnings(rows, undefined, true).join("\n");
+    const txt = bomWarnings(rows).join("\n");
+    expect(gui).toMatch(/bez čísla výkresu: Deska – doplňte pole „Číslo \/ norma“ v panelu komponenty/);
+    expect(gui).not.toMatch(/sestava komponenta|výkres razítko|číslo=/);
+    expect(txt).toMatch(/sestava komponenta/);
+    const stale = new Map([["Deska", { ref: "#1", number: "D-1", drawing: false }]]);
+    const g2 = bomWarnings(rows, stale as never, true).join("\n");
+    expect(g2).toMatch(/Obnovit z dílů/);
+    expect(g2).not.toMatch(/sestava obnovit/);
   });
 });
