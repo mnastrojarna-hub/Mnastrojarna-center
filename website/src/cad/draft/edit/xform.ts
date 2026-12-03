@@ -575,7 +575,8 @@ registerCommand({
     };
     let ops = 0;
     for (;;) {
-      const label = `** ${modeLabel(mode)}${copy ? ` (${tr("vícenásobně")})` : ""} **`;
+      // U99: Kopie je přepínač (znovu = vypnout); stav kopírování výslovně ve výzvě
+      const label = `** ${modeLabel(mode)}${copy ? ` (${tr("kopírování zapnuto – originál zůstává; Kopie = vypnout")})` : ""} **`;
       let inp: Input;
       if (mode === "rotate") inp = yield { k: "angle", msg: tr("{0} Zadejte úhel otočení", label), base, kw: kws(), none: true, preview };
       else if (mode === "scale") inp = yield { k: "dist", msg: tr("{0} Zadejte měřítko", label), base, kw: kws(), none: true, preview };
@@ -586,7 +587,10 @@ registerCommand({
       }
       if (inp.k === "kw") {
         if (inp.id === "exit") break;
-        if (inp.id === "copy") copy = true;
+        if (inp.id === "copy") {
+          copy = !copy;
+          c.log(copy ? tr("kopírování zapnuto – každý bod vytvoří kopii, originál zůstává") : tr("kopírování vypnuto – další bod změní originál"));
+        }
         else if (inp.id === "undo") {
           if (!steps.undo()) c.log(tr("není co vrátit"));
           else ops--;
@@ -641,6 +645,10 @@ const MATCH_KW = [
   { id: "polyline", cs: "Křivka", en: "Polyline", de: "Polylinie" },
   { id: "dim", cs: "Kóta", en: "Dimension", de: "Bemaßung" },
   { id: "hatch", cs: "Šrafa", en: "Hatch", de: "Schraffur" },
+  // U112: dílčí vlastnosti, které Text / Šrafa samy nepřenášejí (výchozí vypnuto)
+  { id: "spacing", cs: "Řádkování", en: "Linespacing", de: "Zeilenabstand" },
+  { id: "mask", cs: "Maska", en: "Mask", de: "Maske" },
+  { id: "horigin", cs: "Počátekšrafy", en: "Hatchorigin", de: "Schraffurursprung" },
 ];
 
 /** přenese nastavené vlastnosti ze zdroje na cíl */
@@ -672,6 +680,9 @@ export function matchProps(src: DraftEntity, dst: DraftEntity, on: Record<string
     copyKey("overrides");
   }
   if (on.hatch && src.type === "hatch" && dst.type === "hatch") for (const k of ["pattern", "solid", "scale", "angle", "double", "gradient", "islandStyle"]) copyKey(k);
+  if (on.spacing && src.type === "mtext" && dst.type === "mtext") copyKey("lineSpacing");
+  if (on.mask && src.type === "mtext" && dst.type === "mtext") copyKey("bg");
+  if (on.horigin && src.type === "hatch" && dst.type === "hatch") copyKey("origin");
   return o as unknown as DraftEntity;
 }
 
@@ -692,6 +703,7 @@ registerCommand({
       else if (s.k === "kw") {
         for (;;) {
           const m = editState(c).match;
+          c.log(tr("Text přenáší styl a výšku; řádkování a masku MTEXT jen s volbou Řádkování / Maska. Šrafa přenáší vzor, měřítko a úhel; počátek jen s volbou Počátekšrafy."));
           const k = yield { k: "kw", msg: tr("Přepnout vlastnost – přenáší se: {0} (Enter = hotovo)", summary()), kw: MATCH_KW.map((x) => (x.id in m ? kwOn(x, !!m[x.id]) : x)), none: true };
           if (k.k !== "kw") break;
           if (k.id === "all" || k.id === "none") for (const key of Object.keys(editState(c).match)) editState(c).match[key] = k.id === "all";
@@ -707,6 +719,10 @@ registerCommand({
       c.tx.put({ ...matchProps(src, e, editState(c).match), id } as DraftEntity);
     }
     c.log(tr("✓ vlastnosti z {0} přeneseny na {1} entit", src.id, ids.length));
+    const ms = editState(c).match;
+    const dstTypes = new Set(ids.map((id) => c.tx.get(id)?.type));
+    if (ms.text && src.type === "mtext" && dstTypes.has("mtext") && (!ms.spacing || !ms.mask)) c.log(tr("pozn.: řádkování a maska MTEXT se přenášejí jen se zapnutou volbou Nastavení → Řádkování / Maska"));
+    if (ms.hatch && src.type === "hatch" && dstTypes.has("hatch") && !ms.horigin) c.log(tr("pozn.: počátek šrafy se přenáší jen se zapnutou volbou Nastavení → Počátekšrafy"));
     doneSel(c);
   },
 });

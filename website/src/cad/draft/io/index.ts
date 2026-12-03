@@ -190,6 +190,7 @@ export function mergeNoteText(name: string, r: MergeReport): string {
   const locked = r.entities - (r.selectable?.length ?? r.entities);
   if (locked > 0) parts.push(tr("Na zamčených, zmrazených nebo vypnutých hladinách: {0} (nevybrané).", locked));
   if (r.scale !== 1) parts.push(tr("Jednotky převedeny měřítkem {0}.", +r.scale.toPrecision(10)));
+  if (r.unitless) parts.push(tr("⚠ Jednotky zdroje nejsou určené – vloženo 1:1 (1 jednotka = 1 {0}). Byly-li jiné, upravte vložené (vybrané) příkazem Měřítko, např. palce → 25,4.", r.unitless));
   const nw = [...r.layers.map((x) => tr("hladina {0}", x)), ...r.blocks.filter((b) => !b.startsWith("*")).map((x) => tr("blok {0}", x))];
   if (nw.length) parts.push(tr("Nové: {0}.", nw.slice(0, 8).join(", ") + (nw.length > 8 ? " …" : "")));
   if (r.keptBlocks.length) parts.push(tr("Bloky se stejným názvem už ve výkresu jsou – ponechány stávající: {0}.", r.keptBlocks.slice(0, 6).join(", ")));

@@ -25,8 +25,8 @@ import { syncGeometry, viewportContent } from "@/cad/draft/layout/kinds";
 import { styleFromTable, plotPages, type PlotRequest } from "@/cad/draft/layout/cmd-plot";
 import { blockWordPrompts } from "@/cad/draft/layout/cmd-blocks";
 import { layoutWordPrompts } from "@/cad/draft/layout/cmd-layout";
-import { drawPage } from "@/cad/draft/layout/raster";
-import { findLayout, layoutsOf, printableRect, sheetRect, SHEET_NAMES, syncTitleScale, TITLE_BLOCK } from "@/cad/draft/layout/sheets";
+import { drawPage, pngSize } from "@/cad/draft/layout/raster";
+import { findLayout, layoutsOf, printableRect, sheetRect, SHEET_NAMES, syncTitleScale, TITLE_BLOCK, titleMismatches } from "@/cad/draft/layout/sheets";
 import { activeViewport, layoutState, setSpace } from "@/cad/draft/layout/state";
 import type { DInsert, DViewport } from "@/cad/draft/layout/types";
 import { MENU_SCALES, parseRatio, ratioLabel, ratioToScale, scaleToRatio, vpInv, vpPolygon, vpScaleLabel, vpXf } from "@/cad/draft/layout/util";
@@ -414,7 +414,8 @@ function BlocksPanel({ api }: { api: DraftUiApi }) {
     const e = spaceList(api).find((x) => x.id === id);
     return e?.type === "insert" && !!(e as DInsert).attribs?.length;
   });
-  const blocks = (m.blocks ?? []).filter((b) => !b.anonymous && !b.name.startsWith("*") && b.name.toLowerCase().includes(filter.toLowerCase()));
+  const allBlocks = (m.blocks ?? []).filter((b) => !b.anonymous && !b.name.startsWith("*"));
+  const blocks = allBlocks.filter((b) => b.name.toLowerCase().includes(filter.toLowerCase()));
   return (
     <div className="space-y-2 p-2 text-[12px]" data-blocks-panel>
       {hasAtt && (
@@ -428,7 +429,12 @@ function BlocksPanel({ api }: { api: DraftUiApi }) {
           {tr("Nový")}
         </button>
       </div>
-      {!blocks.length && <div className="text-[#6b7785]">{tr("Výkres nemá žádné bloky – vyberte objekty a stiskněte Nový (BLOK).")}</div>}
+      {!allBlocks.length && <div className="text-[#6b7785]">{tr("Výkres nemá žádné bloky – vyberte objekty a stiskněte Nový (BLOK).")}</div>}
+      {!!allBlocks.length && !blocks.length && (
+        <div className="text-[#6b7785]" data-blocks-nomatch>
+          {tr("Žádný blok neodpovídá filtru „{0}“ (výkres má {1} bloků).", filter, allBlocks.length)}
+        </div>
+      )}
       {blocks.map((b) => {
         const n = blockUseCount(m, b.name);
         const atts = blockAttDefs(b);
@@ -474,6 +480,8 @@ function AttribsPanel({ api }: { api: DraftUiApi }) {
   if (!ins) return <div className="p-2 text-[12px] text-[#6b7785]">{tr("Vyberte vložení bloku s atributy (poklepáním na blok se panel otevře).")}</div>;
   const blk = findBlock(m, ins.block);
   const defs = blockAttDefs(blk);
+  // U100: ruční hodnoty razítka v rozporu s papírem / měřítkem výřezu
+  const mism = api.session.space.startsWith("layout:") ? titleMismatches(m, api.session.space.slice(7), ins) : [];
   const apply = () => {
     const pairs = (ins.attribs ?? []).filter((a) => vals[a.tag] !== undefined && vals[a.tag] !== a.value).map((a) => q(`${a.tag}=${vals[a.tag]}`));
     if (pairs.length) void api.run(`upravit-atributy ${ins.id} ${pairs.join(" ")}`);
@@ -489,6 +497,14 @@ function AttribsPanel({ api }: { api: DraftUiApi }) {
             {defs.find((d) => d.tag === a.tag)?.prompt || a.tag} <span className="font-mono">({a.tag})</span>
           </span>
           <input className={field} value={vals[a.tag] ?? ""} data-att={a.tag} onChange={(e) => setVals((v) => ({ ...v, [a.tag]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && apply()} />
+          {mism.find((x) => x.tag === a.tag) && (
+            <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-[#b45309]" data-att-mismatch={a.tag}>
+              {tr("ruční hodnota – rozvržení má {0}", mism.find((x) => x.tag === a.tag)!.auto)}
+              <button type="button" className="rounded border border-[#d97706] px-1 hover:bg-[#fff7ed]" onClick={(e) => { e.preventDefault(); void api.run(`upravit-atributy ${ins.id} ${q(`${a.tag}=${mism.find((x) => x.tag === a.tag)!.auto}`)}`); }} data-att-restore={a.tag}>
+                {tr("Obnovit automaticky")}
+              </button>
+            </span>
+          )}
         </label>
       ))}
       <button type="button" className={btnMain} onClick={apply} data-att-apply>
@@ -746,6 +762,23 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
     }
   }, [p, api]);
   const [info, setInfo] = useState("");
+  const [pgInfo, setPgInfo] = useState<{ w: number; h: number; outside: number } | null>(null);
+  // U110 / U111: DPI jako text – neplatné zadání zůstane viditelné s vysvětlením (žádná tichá náhrada) + odhad px a max. DPI papíru
+  const [dpiTxt, setDpiTxt] = useState(String(p.dpi));
+  const dpiNum = Number(dpiTxt.replace(",", "."));
+  const lim = pgInfo ? pngSize(pgInfo.w, pgInfo.h, Number.isFinite(dpiNum) ? dpiNum : p.dpi) : null;
+  const dpiErr =
+    p.format !== "png"
+      ? ""
+      : !dpiTxt.trim() || !Number.isFinite(dpiNum)
+        ? tr("Zadejte DPI číslem (30–1200; obvykle 150 nebo 300).")
+        : dpiNum < 30
+          ? tr("Nejméně 30 DPI.")
+          : dpiNum > 1200
+            ? tr("Nejvýš 1200 DPI.")
+            : lim && !lim.ok
+              ? tr("Obrázek {0}×{1} px je příliš velký – pro tento papír nejvýš {2} DPI.", lim.w, lim.h, lim.maxDpi)
+              : "";
   useEffect(() => {
     const c = canvas.current;
     if (!c || !req) return;
@@ -769,6 +802,7 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
     g.fillStyle = "#c3cad3";
     g.fillRect(0, 0, W, pg.h * k + 16);
     drawPage(g, pg, k, [(W - pg.w * k) / 2, 8]);
+    setPgInfo({ w: pg.w, h: pg.h, outside: pages.reduce((n, x) => n + (x.outside ?? 0), 0) });
     setInfo(tr("{0} · {1} × {2} mm · měřítko {3}{4}", pg.name, Math.round(pg.w * 10) / 10, Math.round(pg.h * 10) / 10, pg.ratio, pages.length > 1 ? ` · ${tr("{0} stran", pages.length)}` : ""));
   }, [req, m]);
   const sel = (label: string, value: string, opts: [string, string][], on: (v: string) => void, attr?: string) => (
@@ -798,15 +832,28 @@ function PlotPanel({ api }: { api: DraftUiApi }) {
       {p.format === "png" && (
         <label className="flex items-center gap-1">
           <span className="w-20 shrink-0 text-[#6b7785]">DPI</span>
-          <input type="number" min={30} max={1200} className={field} value={p.dpi} onChange={(e) => set({ dpi: Math.max(30, Math.min(1200, Number(e.target.value) || 150)) })} />
+          <input inputMode="numeric" className={cn(field, dpiErr && "border-[#dc2626] bg-[#fef2f2]")} value={dpiTxt} aria-invalid={!!dpiErr} data-plot-dpi onChange={(e) => { setDpiTxt(e.target.value); const v = Number(e.target.value.replace(",", ".")); if (Number.isFinite(v) && v >= 30 && v <= 1200) set({ dpi: v }); }} />
         </label>
+      )}
+      {p.format === "png" && (
+        <div className={cn("text-[10.5px]", dpiErr ? "text-[#dc2626]" : "text-[#6b7785]")} data-plot-dpi-info>
+          {dpiErr || (lim ? tr("PNG {0}×{1} px · pro tento papír nejvýš {2} DPI", lim.w, lim.h, lim.maxDpi) : "")}
+        </div>
+      )}
+      {!!pgInfo?.outside && (
+        <div className="flex flex-wrap items-center gap-1 rounded border border-[#f59e0b] bg-[#fffbeb] px-1.5 py-1 text-[10.5px] text-[#92400e]" data-plot-outside>
+          {tr("{0} objektů přesahuje papír – v souboru budou oříznuté nebo chybí.", pgInfo.outside)}
+          <button type="button" className="rounded border border-[#d97706] px-1 hover:bg-white" onClick={() => set({ scale: "fit" })} data-plot-fit>
+            {tr("Vejít na papír")}
+          </button>
+        </div>
       )}
       <canvas ref={canvas} className="block w-full rounded" data-plot-preview />
       <div className="text-[10.5px] text-[#6b7785]" data-plot-info>
         {info}
       </div>
       <div className="flex gap-1">
-        <button type="button" className={btnMain} onClick={() => void api.run(plotCommand(p, api))} data-plot-go>
+        <button type="button" className={cn(btnMain, "disabled:opacity-40")} disabled={!!dpiErr} title={dpiErr || undefined} onClick={() => void api.run(plotCommand(p, api))} data-plot-go>
           {tr("Tisk {0}", p.format.toUpperCase())}
         </button>
         {layouts.length > 1 && (
@@ -874,7 +921,16 @@ function ribbon(api: DraftUiApi): Partial<Record<"blocks" | "layout" | "output",
         items: [
           { id: "lo-attdef", label: tr("Definovat atribut"), icon: "text", kbd: "ATT", onClick: () => api.command("ATTDEF") },
           { id: "lo-attedit", label: tr("Upravit atributy"), icon: "edit", kbd: "ATE", onClick: () => (selIns?.attribs?.length ? api.openPanel("blocks") : api.command("ATTEDIT")) },
-          { id: "lo-attext", label: tr("Atributy do CSV"), icon: "table", onClick: () => run("extrahovat-atributy") },
+          // U86: výslovná volba – přímá vložení, nebo kusovník (vnoření, konstanty, počty polí)
+          {
+            id: "lo-attext",
+            label: tr("Atributy do CSV"),
+            icon: "table",
+            menu: [
+              { id: "attext-direct", label: tr("Přímá vložení (pole = 1 řádek)"), icon: "table" as CadIconName, onClick: () => run("extrahovat-atributy") },
+              { id: "attext-bom", label: tr("Kusovník – i vnořené bloky, konstanty, počty polí"), icon: "table" as CadIconName, onClick: () => run("extrahovat-atributy kusovník") },
+            ],
+          },
         ],
       },
       {

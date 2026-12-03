@@ -410,6 +410,22 @@ export function viewportsOffSheet(l: DraftLayout): string[] {
     .map((e) => e.id);
 }
 
+/**
+ * U100: hodnoty razítka odvozené z rozvržení (FORMAT = papír, MERITKO = měřítko prvního výřezu) a ruční hodnoty,
+ * které se s nimi neshodují (prázdná hodnota se počítá také) – pro upozornění a tlačítko „Obnovit automaticky“.
+ */
+export function titleAutoValues(m: DraftModel, layoutId: string): Record<string, string> {
+  const l = (m.layouts ?? []).find((x) => x.id === layoutId);
+  if (!l) return {};
+  const vp = l.entities.find((e) => e.type === "viewport") as DViewport | undefined;
+  return { FORMAT: l.paper.size, ...(vp ? { MERITKO: ratioLabel(scaleToRatio(m, vp.scale)) } : {}) };
+}
+export function titleMismatches(m: DraftModel, layoutId: string, ins: DInsert): { tag: string; value: string; auto: string }[] {
+  if (ins.block !== TITLE_BLOCK) return [];
+  const auto = titleAutoValues(m, layoutId);
+  return (ins.attribs ?? []).filter((a) => auto[a.tag] !== undefined && a.value.trim() !== auto[a.tag]).map((a) => ({ tag: a.tag, value: a.value, auto: auto[a.tag] }));
+}
+
 /** razítko rozvržení: atribut MERITKO = měřítko prvního výřezu (jen když razítko měřítko ukazuje) */
 export function syncTitleScale(m: DraftModel, layoutId: string, prevLabel?: string): DraftModel {
   const l = (m.layouts ?? []).find((x) => x.id === layoutId);

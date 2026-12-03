@@ -1,0 +1,59 @@
+# vlna 24, kolo 2, stopa x3 – 2D CAD obsluha (U84–U112)
+{0} objektů přesahuje papír – v souboru budou oříznuté nebo chybí.	{0} objects extend beyond the paper – they will be clipped or missing in the file.
+*Ukončeno – provedené změny zůstávají (vrátit: Zpět)*	*Ended – changes made so far are kept (revert: Undo)*
+⚠ {0} = „{1}“ neodpovídá rozvržení ({2}) – ruční hodnota; automatická: upravit-atributy {3} {0}={2}	⚠ {0} = “{1}” does not match the layout ({2}) – manual value; automatic: attedit {3} {0}={2}
+⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír	⚠ {0}: {1} objects extend beyond the paper at scale {2} – clipped or missing in the file; whole drawing: scale Fit to paper
+⚠ aktuální hladina „{0}“ je vypnutá – nové objekty na ní nebudou vidět	⚠ the current layer “{0}” is off – new objects on it will not be visible
+⚠ Jednotky zdroje nejsou určené – vloženo 1:1 (1 jednotka = 1 {0}). Byly-li jiné, upravte vložené (vybrané) příkazem Měřítko, např. palce → 25,4.	⚠ The source units are not specified – inserted 1:1 (1 unit = 1 {0}). If they were different, scale the inserted (selected) objects with Scale, e.g. inches → 25.4.
+✓ soubor „{0}“ uložen	✓ file “{0}” saved
+✗ uložení „{0}“ selhalo: {1}	✗ saving “{0}” failed: {1}
+✗ uložení „{0}“ zrušeno – soubor nevznikl	✗ saving “{0}” cancelled – no file was created
+1 červená	1 red
+2 žlutá	2 yellow
+3 zelená	3 green
+4 azurová	4 cyan
+5 modrá	5 blue
+6 purpurová	6 magenta
+7 bílá / černá	7 white / black
+8 šedá	8 gray
+9 světle šedá	9 light gray
+atribut {0} očíslován řadou	attribute {0} numbered as a series
+atributy existujících vložení ponechány beze změny (synchronizace: znovu BLOK se stejným názvem → Synchronizovat)	attributes of existing inserts left unchanged (to synchronize: BLOCK again with the same name → Synchronize)
+Atributy existujících vložení: Zachovat = dosavadní atributy beze změny; Synchronizovat = podle nové definice (shodná značka si hodnotu ponechá, chybějící se odebere, nová dostane výchozí hodnotu)	Attributes of existing inserts: Keep = current attributes unchanged; Synchronize = per the new definition (a matching tag keeps its value, a missing one is removed, a new one gets the default value)
+atributy s výchozími hodnotami z definice	attributes with default values from the definition
+atributy vložení synchronizovány s novou definicí	insert attributes synchronized with the new definition
+Atributy vložených bloků ({0}): Výchozí = hodnoty z definice, Řada = {1} číslovaný 1, 2, 3…, Žádné = bez atributů	Attributes of inserted blocks ({0}): Default = values from the definition, Series = {1} numbered 1, 2, 3…, None = no attributes
+Blok „{0}“ už existuje – předefinování změní všechna jeho vložení ({1}×)	Block “{0}” already exists – redefining changes all its inserts ({1}×)
+bloky bez atributů (doplnit: Upravit atributy)	blocks without attributes (add them: Edit attributes)
+hladina vybraného objektu: {0}	layer of the selected object: {0}
+Jiná hodnota… (Vlastnosti výkresu)	Other value… (drawing properties)
+kopírování vypnuto – další bod změní originál	copy off – the next point changes the original
+kopírování zapnuto – každý bod vytvoří kopii, originál zůstává	copy on – each point creates a copy, the original stays
+kopírování zapnuto – originál zůstává; Kopie = vypnout	copy on – the original stays; Copy = turn off
+Kusovník – i vnořené bloky, konstanty, počty polí	Bill of materials – incl. nested blocks, constants, array counts
+kusovník: i vnořená vložení (sloupec PATH), konstantní atributy a počet výskytů pole (COUNT)	bill of materials: incl. nested inserts (PATH column), constant attributes and array occurrence count (COUNT)
+mnohoúhelník ({0} vrcholů; oblouky ořezu jsou nahrazeny úsečkami)	polygon ({0} vertices; clip arcs are replaced by line segments)
+Nastavit jako aktuální hladinu	Set as current layer
+Nejméně 30 DPI.	At least 30 DPI.
+Nejvýš 1200 DPI.	At most 1200 DPI.
+Neplatná barva „{0}“ – zadejte #RRGGBB (např. #12ab34) nebo zkrácené #RGB.	Invalid color “{0}” – enter #RRGGBB (e.g. #12ab34) or the short #RGB.
+Obnovit automaticky	Restore automatic
+Obrázek {0}×{1} px je příliš velký – pro tento papír nejvýš {2} DPI.	The image {0}×{1} px is too large – at most {2} DPI for this paper.
+ořez z objektu {0} převeden na mnohoúhelník ({1} vrcholů, úsečky po ≤ 0,5 mm)	clip from object {0} converted to a polygon ({1} vertices, segments ≤ 0.5 mm)
+PNG {0}×{1} px · pro tento papír nejvýš {2} DPI	PNG {0}×{1} px · at most {2} DPI for this paper
+pozn.: jen přímá vložení s proměnnými atributy, pole = 1 řádek; kusovník (vnoření, konstanty, počty): extrahovat-atributy kusovník	note: direct inserts with variable attributes only, array = 1 row; bill of materials (nesting, constants, counts): attext bom
+pozn.: počátek šrafy se přenáší jen se zapnutou volbou Nastavení → Počátekšrafy	note: the hatch origin is transferred only with Settings → Hatchorigin on
+pozn.: řádkování a maska MTEXT se přenášejí jen se zapnutou volbou Nastavení → Řádkování / Maska	note: MTEXT line spacing and mask are transferred only with Settings → Linespacing / Mask on
+předefinování bloku „{0}“ zrušeno – výkres beze změny	redefining block “{0}” cancelled – drawing unchanged
+Přímá vložení (pole = 1 řádek)	Direct inserts (array = 1 row)
+ruční hodnota – rozvržení má {0}	manual value – the layout has {0}
+tabulka atributů vložení do CSV (id, blok, hladina, X, Y, natočení, měřítka, prostor, hodnoty): všechny prostory, jen blok X, nebo výběr; kusovník = i vnořené bloky, konstanty a počty polí; soubor se stáhne, data v results[].data.rows	insert attribute table to CSV (id, block, layer, X, Y, rotation, scales, space, values): all spaces, block X only, or selection; bom = incl. nested blocks, constants and array counts; the file downloads, data in results[].data.rows
+Text přenáší styl a výšku; řádkování a masku MTEXT jen s volbou Řádkování / Maska. Šrafa přenáší vzor, měřítko a úhel; počátek jen s volbou Počátekšrafy.	Text transfers style and height; MTEXT line spacing and mask only with Linespacing / Mask. Hatch transfers pattern, scale and angle; origin only with Hatchorigin.
+Všechny proměnné stylu jsou v tomto panelu; hromadně i textem: 2d kótovací-styl upravit {0} …	All style variables are in this panel; in bulk also as text: 2d dimstyle modify {0} …
+Vyberte objekt, jehož hladinu vypnout	Select an object whose layer to turn off
+Vyberte objekt, jehož hladinu zamknout	Select an object whose layer to lock
+Vyberte objekt, jehož hladinu zmrazit	Select an object whose layer to freeze
+vypnout	turn off
+Zadejte DPI číslem (30–1200; obvykle 150 nebo 300).	Enter DPI as a number (30–1200; typically 150 or 300).
+zmrazit (aktuální hladinu nelze)	freeze (not the current layer)
+Žádný blok neodpovídá filtru „{0}“ (výkres má {1} bloků).	No block matches the filter “{0}” (the drawing has {1} blocks).
