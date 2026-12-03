@@ -96,7 +96,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const cmdline = useRef<CmdLineHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
-  const [snapMenu, setSnapMenu] = useState(false);
+  // nabídka uchopení: pevná poloha nad tlačítkem – stavový řádek má overflow-x-auto a absolutní nabídku by ořízl (B91)
+  const [snapMenu, setSnapMenu] = useState<{ left: number; bottom: number } | null>(null);
   const [layerMenu, setLayerMenu] = useState(false);
   const coordsRef = useRef<HTMLSpanElement>(null);
   /** první bod vzdálenosti / úhlu bez základního bodu (dva kliky) */
@@ -624,13 +625,13 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           </button>
         ))}
         <div className="relative shrink-0">
-          <button type="button" onClick={() => setSnapMenu((v) => !v)} className="rounded px-1 text-[#6b7785] hover:bg-white" title={tr("Režimy uchopení")} data-snap-menu>
+          <button type="button" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSnapMenu((v) => (v ? null : { left: Math.max(4, Math.min(r.left, window.innerWidth - 212)), bottom: window.innerHeight - r.top + 4 })); }} className="rounded px-1 text-[#6b7785] hover:bg-white" title={tr("Režimy uchopení")} data-snap-menu>
             ▾
           </button>
           {snapMenu && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setSnapMenu(false)} />
-              <div className="absolute bottom-full left-0 z-50 mb-1 w-52 rounded border border-[#cfd6de] bg-white py-1 shadow-xl">
+              <div className="fixed inset-0 z-40" onClick={() => setSnapMenu(null)} />
+              <div className="fixed z-50 max-h-[70vh] w-52 overflow-y-auto rounded border border-[#cfd6de] bg-white py-1 shadow-xl" style={{ left: snapMenu.left, bottom: snapMenu.bottom }} data-snap-menu-list>
                 {SNAP_KINDS.map((k: SnapKind) => (
                   <label key={k} className="flex items-center gap-2 px-2 py-0.5 hover:bg-[#eef2f6]">
                     <input type="checkbox" checked={prefs.osmodes.includes(k)} onChange={(e) => setPrefs({ osmodes: e.target.checked ? [...prefs.osmodes, k] : prefs.osmodes.filter((x) => x !== k), osnap: true })} />

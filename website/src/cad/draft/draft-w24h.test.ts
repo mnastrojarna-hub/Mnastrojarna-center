@@ -36,3 +36,19 @@ describe("B56 – Oblouk: počátek, střed, konec", () => {
     }
   });
 });
+
+describe("B79 – pole po dráze se zdrojem mimo dráhu", () => {
+  it("základní bod mimo začátek dráhy → kopie i na stanici 0 (5 položek = 5 kopií)", () => {
+    ok("čára 0,0 100,0; obdélník 20,30 40,40");
+    ok('pole-po-dráze e2 "" e1 základní-bod 20,30 rozdělit 5 ne');
+    const copies = m.entities.slice(2);
+    expect(copies).toHaveLength(5);
+    const xs = copies.map((e) => Math.min(...(e as unknown as { pts: [number, number][] }).pts.map((p) => p[0]))).sort((a, b) => a - b);
+    expect(xs.map((x) => +x.toFixed(9))).toEqual([0, 25, 50, 75, 100]);
+  });
+  it("výchozí základní bod (začátek dráhy) – beze změny: zdroj = stanice 0", () => {
+    ok("čára 0,0 100,0; čára 0,0 0,5");
+    ok('pole-po-dráze e2 "" e1 rozdělit 5 ano');
+    expect(m.entities.slice(2)).toHaveLength(4);
+  });
+});
