@@ -18,7 +18,8 @@ import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, r
 import { recordExport } from "@/cad/doc-outputs";
 import { staleCopies, staleCopyText } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
-import { apply3, boltStack, bomCsv, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
+import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
+import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
 import { MATE_LABEL, hasFixedMate, mateFromPending, measureMateIn, releaseComponent, solveMates, type FaceGeo, type MateStatus } from "@/cad/mates";
@@ -341,6 +342,15 @@ export function CadApp() {
   /** soubory, jejichž data se nevešla do úložiště prohlížeče (hlásí se jednou) */
   const blobWarned = useRef(new Set<string>());
   const parentAsm = asmStack.length ? asmStack[asmStack.length - 1] : null;
+  /**
+   * Q-B02 (vlna 24): zásobník úprav v kontextu sestavy patří DOKUMENTU (docId), ne aplikaci – výkres dílu, přepnutí záložky
+   * a návrat dřív zásobník smazaly (zmizel pruh „Úprava dílu v sestavě“ i „← Zpět do sestavy“). Návrat do záložky ho obnoví.
+   */
+  const asmStacks = useRef(new Map<string, { asm: CadDoc; key: string }[]>());
+  useEffect(() => {
+    if (asmStack.length) asmStacks.current.set(docId.current, asmStack);
+    else asmStacks.current.delete(docId.current);
+  }, [asmStack]);
   const setParentAsm = (v: null) => setAsmStack(v === null ? [] : []);
   const vp = useRef<ViewportHandle>(null);
   /** kolo 7, bod 5: klik na nález v panelu Kolize přiblíží 3D okno (WebGL i softwarový náhled) na místo průniku */
@@ -480,7 +490,7 @@ export function CadApp() {
     setMeasureSel([]);
     setMeasureRes(null);
     setAsmSel(null);
-    setAsmStack([]);
+    setAsmStack(asmStacks.current.get(docId.current) ?? []); // Q-B02: zásobník zobrazeného dokumentu (jiná záložka = jiný)
     setPlanePick(false);
     setGizmoOn(null);
     setCtx(null);
@@ -1827,17 +1837,26 @@ export function CadApp() {
     if (!info || info.kind !== "cylinder" || !info.extent || !info.radius) return flash(tr("Klikněte na válcovou plochu díry."));
     mateGeo.current.set(`${leaf.key}:${face}`, info);
     const wp = matrixToPlacement(leaf.matrix);
-    const dir = norm3(apply3(rotMatrix(wp.rotation), info.normal));
-    const o = transformPoint(wp, info.origin);
-    const [t0, t1] = info.extent;
-    const e0: Vec3 = [o[0] + dir[0] * t0, o[1] + dir[1] * t0, o[2] + dir[2] * t0];
-    const e1: Vec3 = [o[0] + dir[0] * t1, o[1] + dir[1] * t1, o[2] + dir[2] * t1];
-    const dd = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    const pt = point ?? e1;
-    const head = dd(pt, e0) < dd(pt, e1) ? e0 : e1;
-    const bottom = head === e0 ? e1 : e0;
+    const d0 = doc;
+    const opts = boltPick;
+    // Q-U08 (vlna 24): stupňovitá díra – šroub podle průvrtu (ne podle kliknutého zahloubení), hlava v zahloubení, kontrola hlavy;
+    // návrh (velikost, délka, zahloubení, problémy) se ukáže a vloží až po potvrzení
+    const { leafHoleCyls } = await import("@/cad/asm-agent");
+    const cyls = await leafHoleCyls(d0, leaf.key, asmEnvRef.current()).catch(() => []);
+    const plan = holePlan({ face, radius: info.radius, origin: info.origin, normal: info.normal, extent: info.extent }, cyls, point ? toLocal(poseOf(wp), point) : null, opts);
+    const head = transformPoint(wp, plan.head);
+    const bottom = transformPoint(wp, plan.bottom);
     const out = norm3([head[0] - bottom[0], head[1] - bottom[1], head[2] - bottom[2]]);
-    const stack = boltStack(info.radius * 2, t1 - t0, boltPick);
+    const stack = plan.stack;
+    const fmt1 = (v: number) => String(Math.round(v * 100) / 100).replace(".", ",");
+    const proposal = [
+      tr("Návrh: šroub ISO 4762 {0}×{1}{2}{3}", stack.size, stack.length, stack.washer ? tr(" s podložkou") : "", stack.nut ? tr(" a maticí") : ""),
+      tr("průvrt Ø{0}, sevřená délka {1} mm", fmt1(plan.bore.radius * 2), fmt1(plan.bore.extent[1] - plan.bore.extent[0])),
+      ...(plan.cbore ? [tr("hlava v zahloubení Ø{0} hloubky {1} mm (bez podložky)", fmt1(plan.cbore.d), fmt1(plan.cbore.depth))] : []),
+      ...plan.issues.map((x) => `⚠ ${x}`),
+    ].join("\n");
+    if (!(await askConfirm(tr("Vložit šroub do díry?"), { body: proposal, ok: tr("Vložit") }))) return void flash(tr("Šroub nevložen."));
+    if (histRef.current.present !== d0) return void flash(tr("Sestava se mezitím změnila – klikněte na díru znovu."));
     const rotUp = eulerXYZ(rotationBetween([0, 0, 1], out));
     const rotDown = eulerXYZ(rotationBetween([0, 0, 1], [-out[0], -out[1], -out[2]]));
     const at = (p: Vec3, k: number): Vec3 => [p[0] + out[0] * k, p[1] + out[1] * k, p[2] + out[2] * k];
@@ -1855,7 +1874,7 @@ export function CadApp() {
       comps.push(nut);
       mates.push({ id: uid(), type: "concentric", name: `Souosost matice ${stack.size}`, a: { compId: nut.id, face: -1, radius: (d * 0.85) / 2 }, b: holeRef });
     }
-    const next = { ...doc, components: [...(doc.components ?? []), ...comps], mates: [...(doc.mates ?? []), ...mates] };
+    const next = { ...d0, components: [...(d0.components ?? []), ...comps], mates: [...(d0.mates ?? []), ...mates] };
     commit(next);
     setBoltPick(null);
     setAsmSel(screw.id);
