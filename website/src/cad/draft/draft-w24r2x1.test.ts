@@ -95,3 +95,18 @@ describe("B78 – Upravit křivku → Spojit zachová šířku", () => {
     expect(ps[0].width).toBe(1);
   });
 });
+
+describe("B70 – neplatná barva přechodu se nepřijme", () => {
+  it("#GGGGGG i ACI 300 → chyba s vysvětlením, šrafa beze změny; #3366cc a 5 projdou", () => {
+    ok('obdélník 0,0 20,10; šrafa 5,5 ""');
+    const id = byType<{ id: string }>("hatch")[0].id;
+    const before = byType("hatch")[0];
+    for (const bad of ["#GGGGGG", "300", "modrá"]) {
+      const [r] = run(`upravit-šrafu ${id} přechod lineární ${bad} 5 ""`);
+      expect(r.error).toMatch(/neplatná.*ACI 1–255 nebo #rrggbb/);
+      expect(byType("hatch")[0]).toEqual(before);
+    }
+    ok(`upravit-šrafu ${id} přechod lineární #3366CC 5 ""`);
+    expect((byType<{ gradient?: { color1: unknown; color2: unknown } }>("hatch")[0]).gradient).toMatchObject({ color1: "#3366cc", color2: 5 });
+  });
+});

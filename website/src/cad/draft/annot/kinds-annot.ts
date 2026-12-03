@@ -15,7 +15,7 @@ import { dimensionGeometry, arrowParts, ordinateAxes, type DimGeom } from "./dim
 import { DIM_VARS, dimStyles, dimVarDef, findDimStyle, fmtDimAng, fmtDimLen, parseDimVar, resolveDimStyle } from "./dimstyle";
 import { surfaceParts, toleranceParts, tolerancePlain } from "./gdt";
 import { boxDist, cornersBox, mtextCorners, mtextExplode, mtextPlain, mtextPrims, placeMText, type MPlaced } from "./mtext";
-import { activeLoops, hatchArea, hatchLines, hatchSegments, inPoly, isSolidName, loopPolygon, type PatLine } from "./patterns";
+import { activeLoops, gradColor, hatchArea, hatchLines, hatchSegments, inPoly, isSolidName, loopPolygon, type PatLine } from "./patterns";
 import type { DDimension, DHatch, DLeader, DMText, DSurfSym, DTolerance } from "./types";
 import { partPrimsEntity } from "./parts";
 import { boolOf, colorRgb, compactPrims, fld, nonNeg, num, parsePt2, posNum, ptStr, readableAngle, rgbToHex, temp, unknownKey, inheritStyle } from "./util";
@@ -726,8 +726,8 @@ export function setHatchField(e: DHatch, key: string, raw: string): DHatch {
     }
     case "color1":
     case "color2": {
-      const c = /^#|^\d+$/.test(t) ? (t.startsWith("#") ? t : Number(t)) : null;
-      if (c === null) throw new Error(tr("barva přechodu: číslo ACI nebo #rrggbb"));
+      const c = gradColor(t);
+      if (c === null) throw new Error(tr("barva přechodu „{0}“ je neplatná – zadejte číslo ACI 1–255 nebo #rrggbb (např. #3366CC)", t.trim()));
       const g = e.gradient ?? { name: "LINEAR", color1: 5 };
       return { ...e, gradient: { ...g, [key]: c } };
     }

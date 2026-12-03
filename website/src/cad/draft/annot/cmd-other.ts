@@ -17,7 +17,7 @@ import { noteSizes } from "./dimgeom";
 import { ensureDimStyles } from "./dimstyle";
 import { buildTolerance, GDT_SYMBOLS, tolerancePlain } from "./gdt";
 import { leaderText, parseIsland, parseSurfKind, setHatchField } from "./kinds-annot";
-import { findPattern, hatchArea, isSolidName, isUserName, patternLibrary, registerPatterns } from "./patterns";
+import { findPattern, gradColor, hatchArea, isSolidName, isUserName, patternLibrary, registerPatterns } from "./patterns";
 import type { DHatch, DLeader, DSurfSym, DTolerance } from "./types";
 
 type Gen<T> = Generator<Prompt, T, Input>;
@@ -236,12 +236,21 @@ function* hatchOption(c: CmdCtx, id: string, h: HState): Gen<boolean> {
     case "gradient": {
       const i = yield { k: "kw", msg: tr("Zadejte druh přechodu"), kw: [KO.linear, KO.cylinder, KO.invcylinder], def: "linear" };
       const name = i.k === "kw" ? i.id.toUpperCase() : "LINEAR";
-      const a = yield { k: "text", msg: tr("Zadejte barvu 1 (ACI nebo #rrggbb)"), def: "5" };
-      const b = yield { k: "text", msg: tr("Zadejte barvu 2 (Enter = světlejší odstín barvy 1)"), none: true };
-      const col = (t: string) => (t.trim().startsWith("#") ? t.trim() : Number(t));
-      const c1 = a.k === "text" ? col(a.s) : 5;
-      if (typeof c1 === "number" && !(c1 >= 1 && c1 <= 255)) throw new Error(tr("barva přechodu: číslo ACI nebo #rrggbb"));
-      h.gradient = { name, color1: c1, ...(b.k === "text" && b.s.trim() ? { color2: col(b.s) } : {}), ...(h.angle ? { angle: h.angle } : {}) };
+      // barva: ACI 1–255 nebo #rrggbb; neplatné zadání se nepřijme (dřív se uložilo např. „#GGGGGG“ – B70)
+      const ask = function* (msg: string, def: string | undefined): Gen<string | number | null> {
+        for (;;) {
+          const i = yield { k: "text", msg, ...(def ? { def } : { none: true }) };
+          if (i.k !== "text" || !i.s.trim()) return null;
+          const v = gradColor(i.s);
+          if (v !== null) return v;
+          const err = tr("barva přechodu „{0}“ je neplatná – zadejte číslo ACI 1–255 nebo #rrggbb (např. #3366CC)", i.s.trim());
+          if (!c.interactive) throw new Error(err);
+          c.log(`✗ ${err}`);
+        }
+      };
+      const c1 = (yield* ask(tr("Zadejte barvu 1 (ACI nebo #rrggbb)"), "5")) ?? 5;
+      const c2 = yield* ask(tr("Zadejte barvu 2 (Enter = světlejší odstín barvy 1)"), undefined);
+      h.gradient = { name, color1: c1, ...(c2 !== null ? { color2: c2 } : {}), ...(h.angle ? { angle: h.angle } : {}) };
       h.solid = false;
       return true;
     }

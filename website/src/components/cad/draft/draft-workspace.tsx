@@ -195,6 +195,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     setRunVer((v) => v + 1);
   };
   const afterStep = () => {
+    // jakýkoli přijatý vstup (i číslo z klávesnice) ruší rozpracovaný první bod dvojkliku vzdálenosti / úhlu (B69)
+    twoClick.current = null;
     const r = runRef.current;
     if (!r) return;
     if (r.done) finishRun(r);

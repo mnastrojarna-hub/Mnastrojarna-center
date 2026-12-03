@@ -123,6 +123,17 @@ export function hatchLines(e: DHatch, metric: boolean, k = 1): PatLine[] | null 
   return ext?.length ? ext : null;
 }
 
+/** barva přechodu z textu: ACI 1–255 nebo #rrggbb; null = neplatná */
+export function gradColor(t: string): number | string | null {
+  const s = t.trim();
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    return n >= 1 && n <= 255 ? n : null;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- smyčky
 
 /** smyčka s vydutím → mnohoúhelník (oblouky po nejvýš `stepDeg`) */
