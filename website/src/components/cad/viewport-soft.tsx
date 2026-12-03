@@ -32,6 +32,8 @@ export type SoftScene = {
   /** barva tělesa (#rrggbb) */
   color?: string;
   faceColors?: Record<number, string>;
+  /** TXT-09: barvy vrcholů mapy analýzy (křivost, tloušťka, úkosy) – shodně se 3D oknem */
+  vertexColors?: Float32Array | null;
   display?: DisplayMode;
   section?: Section;
   /** skryté těleso dílu */
@@ -108,7 +110,7 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
   for (const [k, v] of Object.entries(sc.faceColors ?? {})) fc[Number(k)] = hexToRgb(v);
   // kolo 7: průhlednost tělesa dílu (tlačítko Průhledné) jako ve 3D okně; styl Průhledný 0,3
   const op = sc.display === "xray" ? 0.3 : (sc.bodyOpacity ?? 1);
-  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
+  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, vertexColors: sc.vertexColors ?? null, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
 }
 
 /** Zvýraznění ploch, těles a komponent (výběr, entita pod kurzorem, plochy formuláře) – barvy ploch a sítí. */
@@ -193,7 +195,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const fcKey = JSON.stringify(scene.faceColors ?? {});
   const points = pick?.vertices ?? null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const baseItems = useMemo(() => sceneItems(scene, points), [scene.mesh, scene.assembly, scene.color, fcKey, scene.hidden, points, scene.display, scene.bodyOpacity]);
+  const baseItems = useMemo(() => sceneItems(scene, points), [scene.mesh, scene.assembly, scene.color, fcKey, scene.hidden, points, scene.display, scene.bodyOpacity, scene.vertexColors]);
   /** čela řezu komponent sestavy (vlna 22) – stav pro e2e a diagnostiku: počet a barvy výplně v pořadí komponent */
   const capInfo = useMemo(() => {
     if (!scene.assembly || !scene.section || scene.display === "wireframe") return null;
@@ -1087,7 +1089,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const btn = SOFT_BTN;
   const measureLabels = pick?.measure?.labels ?? [];
   return (
-    <div ref={box} data-soft-viewport data-soft-pick={pickMode} data-section-caps={capInfo ? capInfo.n : undefined} data-section-cap-colors={capInfo ? capInfo.colors : undefined} data-section-cap-hatch={capInfo ? capInfo.hatch : undefined} data-section-cap-hatch-mm={capInfo ? capInfo.mm : undefined} data-section-cap-outline={capInfo ? capInfo.outline : undefined} className="absolute inset-0 overflow-hidden">
+    <div ref={box} data-soft-viewport data-soft-pick={pickMode} data-soft-vertex-colors={scene.vertexColors && !scene.assembly ? scene.vertexColors.length / 3 : undefined} data-section-caps={capInfo ? capInfo.n : undefined} data-section-cap-colors={capInfo ? capInfo.colors : undefined} data-section-cap-hatch={capInfo ? capInfo.hatch : undefined} data-section-cap-hatch-mm={capInfo ? capInfo.mm : undefined} data-section-cap-outline={capInfo ? capInfo.outline : undefined} className="absolute inset-0 overflow-hidden">
       <canvas ref={canvas} data-soft-canvas className="absolute inset-0 h-full w-full cursor-grab touch-none select-none active:cursor-grabbing" aria-label={tr("Náhled modelu bez WebGL")} role="img" />
       <canvas ref={overlay} data-soft-overlay className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
       {/* popisky kót měření (polohu nastavuje překryvná vrstva) */}

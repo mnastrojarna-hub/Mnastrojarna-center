@@ -1052,6 +1052,8 @@ registerExt({
       return body;
     }
     if (!solids.every((s) => r.measureVolume(s) > 0)) throw new Error(tr("Těleso má nulový objem."));
+    // MOD-adv.check: výsledek i u tělesa (řádek ✓ prvku a stav ho ukážou – cesta textem i myší stejně)
+    noteFeatureInfo(tr("Kontrola geometrie: těles {0}, zkontrolováno {1} ploch a {2} hran (topologie{3}), bez vady.", solids.length, body.faces.length, body.edges.length, geometry ? ` ${tr("i geometrie")}` : ""));
     return body; // beze změny (null by těleso odstranilo)
   },
 });

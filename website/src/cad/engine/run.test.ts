@@ -76,9 +76,11 @@ describe("runScript – protokol konzole a záznamy s kódem", () => {
     expect(finalizeReport(r).console).toBeUndefined();
     expect(JSON.parse(JSON.stringify(finalizeReport(r)))).not.toHaveProperty("console");
   });
-  it("bez aplikace: pohled / zobrazení / výkres = ℹ ui.no-view, analýzy = ✗ host.app-only; uložit = soubor přes FileSink (B3)", async () => {
+  // TXT-09 (vlna 24, kolo 3b): analýzy nad sítí (úkosy, tloušťka, křivost) počítá engine i bez aplikace – app-only zůstává
+  // dělicí rovina (nastavuje řez ve 3D okně) a ostatní formařské nástroje
+  it("bez aplikace: pohled / zobrazení / výkres = ℹ ui.no-view, dělicí rovina = ✗ host.app-only; uložit = soubor přes FileSink (B3)", async () => {
     const ws = new MemoryWorkspace();
-    const r = await runScript(ws, "nový díl V\nkvádr 4 4 4\nzobraz iso\nřez X 1\nuložit\nanalýza tloušťky\nvýkres", hostOf(fakeKernel().kernel));
+    const r = await runScript(ws, "nový díl V\nkvádr 4 4 4\nzobraz iso\nřez X 1\nuložit\ndělicí rovina\nvýkres", hostOf(fakeKernel().kernel));
     expect(r.entries.filter((e) => e.code === "ui.no-view" || e.code === "host.app-only").map((e) => `${e.line} ${e.code}`)).toEqual(["3 ui.no-view", "4 ui.no-view", "6 host.app-only", "7 ui.no-view"]);
     expect(formatConsole(r)).toMatch(/^ℹ řádek 3: bez 3D okna nemá příkaz účinek: pohled iso$/m);
     expect(formatConsole(r)).toMatch(/^✓ uloženo: V\.mncad · \d+ B · projekt Mnástrojárna CAD \(\.mncad\) – staženo \(bez dialogu\)$/m);

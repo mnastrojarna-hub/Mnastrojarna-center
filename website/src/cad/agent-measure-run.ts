@@ -23,6 +23,8 @@ const densityOf = (mat?: string) => MATERIALS.find((x) => x.id === mat)?.density
 const MAX_LIST = 200;
 
 export async function runMeasure(kernel: MeasureKernel, d: CadDoc, cmd: MeasureCmd): Promise<MeasureReport> {
+  // pomocné prvky měří engine sám (engine/ops/measure.ts → datumMeasure), ne dotaz měření jádra
+  if (cmd.kind === "datums") throw new Error(tr("měřit pomocné vypisuje engine (osy, body, souřadné systémy)"));
   const asm = d.kind === "assembly";
   const leaves = asm ? flattenLeaves(d) : [];
   const names = () => leaves.map((l) => l.comp.name).join(", ") || "—";

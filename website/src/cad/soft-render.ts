@@ -35,6 +35,8 @@ export type SoftItem = {
   faceGroups?: Int32Array | null;
   /** barvy jednotlivých ploch (index plochy → barva) */
   faceColors?: Record<number, RGB> | null;
+  /** TXT-09: barvy vrcholů 0…1 (RGB po trojicích, mapa křivosti / tloušťky / úkosů) – trojúhelník průměrem barev vrcholů */
+  vertexColors?: Float32Array | null;
   /** matice umístění 4×4 po sloupcích (komponenta sestavy) */
   matrix?: ArrayLike<number> | null;
   /** jen hrany, bez výplně ploch (potlačená / zprůhledněná komponenta) */
@@ -440,6 +442,8 @@ export function softRender(o: SoftOptions): SoftResult {
     // pixely, kde je vidět vnitřek tělesa řezem (plocha řezu); po vykreslení dostanou hloubku roviny řezu
     const capm = clip ? capMask(n) : null;
     const luts = new Map<string, Uint32Array>();
+    /** součet tří složek 0…1 → složka 0…255 kvantovaná po 8 */
+    const vcq = (sum3: number) => Math.max(0, Math.min(255, Math.round((sum3 / 3) * 31) * 8));
     const lutOf = (c: RGB) => {
       const k = `${c[0]},${c[1]},${c[2]}`;
       let l = luts.get(k);
@@ -504,6 +508,7 @@ export function softRender(o: SoftOptions): SoftResult {
       }
       const fc = it.faceColors && it.faceGroups && it.faceGroups.length >= 3 && Object.keys(it.faceColors).length ? it.faceColors : null;
       const FG = fc ? it.faceGroups! : null;
+      const VC = it.vertexColors && it.vertexColors.length === V.length ? it.vertexColors : null;
       const groups = FG ? Math.floor(FG.length / 3) : 1;
       const baseLut = lutOf(it.color);
       const flip = p.flip;
@@ -511,9 +516,11 @@ export function softRender(o: SoftOptions): SoftResult {
         const start = FG ? FG[g * 3] : 0;
         const end = FG ? Math.min(T.length, start + FG[g * 3 + 1]) : T.length;
         const col = FG ? fc![FG[g * 3 + 2]] : undefined;
-        const lut = col ? lutOf(col) : baseLut;
+        const glut = col ? lutOf(col) : baseLut;
         for (let t = start; t + 2 < end; t += 3) {
           const a = T[t], b = T[t + 1], c = T[t + 2];
+          // barvy vrcholů (mapa analýzy): průměr tří vrcholů, kvantováno po 1/32 (omezený počet tabulek stínování)
+          const lut = VC ? lutOf([vcq(VC[a * 3] + VC[b * 3] + VC[c * 3]), vcq(VC[a * 3 + 1] + VC[b * 3 + 1] + VC[c * 3 + 1]), vcq(VC[a * 3 + 2] + VC[b * 3 + 2] + VC[c * 3 + 2])]) : glut;
           const x0 = SX[a], y0 = SY[a], x1 = SX[b], y1 = SY[b], x2 = SX[c], y2 = SY[c];
           let minY = y0 < y1 ? y0 : y1;
           if (y2 < minY) minY = y2;

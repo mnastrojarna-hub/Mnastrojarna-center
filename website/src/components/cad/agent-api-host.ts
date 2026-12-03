@@ -19,8 +19,6 @@ import {
   captureActionApi,
   checkScreenshotOptions,
   coolingReport,
-  curvatureReport,
-  draftReport,
   ejectorsReport,
   fileLine,
   parseSelectionId,
@@ -30,7 +28,6 @@ import {
   apiActions,
   sectionReport,
   shotSize,
-  thicknessReport,
   type ApiCmd,
   type CapturedFile,
   type CompareApiOptions,
@@ -42,8 +39,8 @@ import {
   type SelectionEntry,
   type ShareApiOptions,
 } from "@/cad/agent-api";
-import { applyShrinkage, coolingCircuit, defaultCooling, draftAnalysis, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors } from "@/cad/mold";
-import { curvatureColors, wallThickness } from "@/cad/analysis";
+import { shrinkageStep, coolingCircuit, defaultCooling, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors } from "@/cad/mold";
+import { meshAnalysisLine } from "@/cad/analysis-report";
 import { emptyAssembly, partComponent } from "@/cad/assembly";
 import { prepareImport } from "@/cad/formats/import";
 import { b64ToBytes, dataBytes, internBlobs } from "@/cad/blobs";
@@ -304,28 +301,19 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       }
       const r = await bodyOf(d, tr("analýza"));
       const shown = tr(" – barevná mapa zapnuta (analýza vyp ji vypne)");
-      if (cmd.what === "draft") {
-        const res = draftAnalysis(r.mesh, cmd.dir, cmd.min);
-        if (cmd.show) {
-          host.setSurface((x) => ({ ...x, mode: "none" }));
-          host.setDraft((x) => ({ ...x, on: true, pull: unit(cmd.dir), minDeg: cmd.min, pullDef: undefined, pullFlip: undefined, pullRaw: undefined }));
-        }
-        return { log: ["✓ " + draftReport(res, cmd.dir, cmd.min) + (cmd.show ? shown : "")] };
-      }
-      if (cmd.what === "thickness") {
-        const w = wallThickness(r.mesh, cmd.limit);
-        if (cmd.show) {
-          host.setDraft((x) => ({ ...x, on: false }));
-          host.setSurface({ mode: "thickness", limit: cmd.limit });
-        }
-        return { log: [(w.avg > 0 ? "✓ " : "✗ ") + thicknessReport(w, cmd.limit) + (cmd.show ? shown : "")] };
-      }
-      const c = curvatureColors(r.mesh);
-      if (cmd.show) {
+      // text výsledku je společný s CLI (analysis-report.ts, TXT-09)
+      const line = meshAnalysisLine(cmd, r.mesh) + (cmd.show ? shown : "");
+      if (cmd.show && cmd.what === "draft") {
+        host.setSurface((x) => ({ ...x, mode: "none" }));
+        host.setDraft((x) => ({ ...x, on: true, pull: unit(cmd.dir), minDeg: cmd.min, pullDef: undefined, pullFlip: undefined, pullRaw: undefined }));
+      } else if (cmd.show && cmd.what === "thickness") {
+        host.setDraft((x) => ({ ...x, on: false }));
+        host.setSurface({ mode: "thickness", limit: cmd.limit });
+      } else if (cmd.show) {
         host.setDraft((x) => ({ ...x, on: false }));
         host.setSurface((x) => ({ ...x, mode: "curvature" }));
       }
-      return { log: ["✓ " + curvatureReport(c) + (cmd.show ? shown : "")] };
+      return { log: [line] };
     }
     case "parting": {
       const r = await bodyOf(d, tr("dělicí rovina"));
@@ -380,12 +368,8 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       return { log };
     }
     case "shrinkage": {
-      if (!isPartDoc(d)) throw new Error(tr("smrštění: otevřený dokument je sestava – smrštění se přidává do dílu"));
-      if (!d.features.length) throw new Error(tr("smrštění: díl nemá těleso – nejdřív vytvořte tvar"));
-      const next = applyShrinkage(d, cmd.pct);
-      const f = next.features[next.features.length - 1];
-      const scale = f.type === "transform" ? f.scale : 1;
-      return { log: [tr("→ {0}{1}: měřítko {2} kolem počátku – výsledek po výpočtu níže", f.name, cmd.label ? ` (${cmd.label})` : "", String(scale).replace(".", ","))], doc: next, added: [f] };
+      // jen dokument – stejný krok jako CLI (mold.ts shrinkageStep, TXT-02)
+      return shrinkageStep(d, cmd.pct, cmd.label);
     }
   }
 }

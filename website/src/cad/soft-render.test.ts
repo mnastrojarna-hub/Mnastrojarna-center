@@ -306,6 +306,20 @@ describe("softwarový renderer – obrys kvádru", () => {
     expect(Math.abs(pt[0] - pt[1])).toBeLessThan(25);
   });
 
+  it("TXT-09: barvy vrcholů (mapa analýzy) se kreslí i v softwarovém náhledu", () => {
+    const nv = items[0].vertices.length / 3;
+    const vc = new Float32Array(nv * 3);
+    for (let i = 0; i < nv; i++) vc.set([0.15, 0.15, 1], i * 3); // celá mapa modrá (vydutá)
+    const it0 = { ...items[0], vertexColors: vc };
+    const c = cam([it0], "front");
+    const px = rgb(softRender({ width: W, height: H, items: [it0], camera: c, edges: false }), W / 2, H / 2);
+    expect(px[2]).toBeGreaterThan(px[0] * 2);
+    expect(px[2]).toBeGreaterThan(px[1] * 2);
+    // bez barev vrcholů zůstane barva tělesa
+    const plain = rgb(softRender({ width: W, height: H, items, camera: c, edges: false }), W / 2, H / 2);
+    expect(Math.abs(plain[0] - plain[2])).toBeLessThan(40);
+  });
+
   it("výstupní pole a z-buffer lze použít opakovaně", () => {
     const c = cam(items, "iso");
     const out = new Uint8ClampedArray(W * H * 4);

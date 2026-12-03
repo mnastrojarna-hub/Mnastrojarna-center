@@ -5,6 +5,7 @@ import { useState } from "react";
 import { DRAFT_COLORS, DRAFT_LABELS, SHRINKAGE, coolingSpan, defaultCooling, type CoolingParams, type DraftClass, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import type { Vec3 } from "@/cad/types";
 import { fmtNum } from "@/lib/mesh-metrics";
+import { CurvLegend } from "./curv-legend";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { DirVecField } from "./dir-vec-field";
@@ -17,7 +18,7 @@ export type { DraftSetup };
 /** QA3-U50: zadání vyhazovačů v panelu – Ø, max. rozteč mřížky, délka dříku (chybí = automaticky) */
 export type EjectorOpts = { d?: number; spacing?: number; len?: number };
 /** analýza ploch: žádná / zebra / křivost / tloušťka stěn */
-export type SurfaceSetup = { mode: "none" | "zebra" | "curvature" | "thickness"; limit: number; info?: string };
+export type SurfaceSetup = { mode: "none" | "zebra" | "curvature" | "thickness"; limit: number; info?: string; range?: number; soft?: boolean };
 
 /**
  * Panel formařských nástrojů: analýza úkosů (barevná mapa), smrštění, dělicí rovina,
@@ -140,7 +141,7 @@ export function MoldPanel({
             ))}
           </div>
           {surface.mode === "thickness" && <Num label={tr("Minimální tloušťka")} value={surface.limit} step={0.5} min={0.1} onChange={(v) => setSurface({ ...surface, limit: v })} />}
-          {surface.info && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11.5px] text-[#4a5664]">{surface.info}</p>}
+          {surface.mode === "curvature" ? <CurvLegend info={surface.info} range={surface.range} soft={surface.soft} /> : surface.info && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11.5px] text-[#4a5664]">{surface.info}</p>}
         </div>
       )}
       {tab === "shrink" && (

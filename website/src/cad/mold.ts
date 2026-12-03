@@ -34,6 +34,19 @@ export function applyShrinkage(doc: CadDoc, pct: number): CadDoc {
   return { ...doc, features: [...doc.features, f] };
 }
 
+/**
+ * Příkaz `smrštění …` nad dokumentem (TXT-02): přidá prvek měřítka – stejně v aplikaci (agent-api-host.ts) i v CLI
+ * (engine/ops/api.ts), protože mění jen dokument. Vrací nový dokument, přidaný prvek a řádek protokolu.
+ */
+export function shrinkageStep(d: CadDoc, pct: number, label?: string): { doc: CadDoc; added: Feature[]; log: string[] } {
+  if (d.kind === "assembly" || d.kind === "draft") throw new Error(tr("smrštění: otevřený dokument je sestava – smrštění se přidává do dílu"));
+  if (!d.features.length) throw new Error(tr("smrštění: díl nemá těleso – nejdřív vytvořte tvar"));
+  const next = applyShrinkage(d, pct);
+  const f = next.features[next.features.length - 1];
+  const scale = f.type === "transform" ? f.scale : 1;
+  return { log: [tr("→ {0}{1}: měřítko {2} kolem počátku – výsledek po výpočtu níže", f.name, label ? ` (${label})` : "", String(scale).replace(".", ","))], doc: next, added: [f] };
+}
+
 // ---------------- analýza úkosů ----------------
 
 export type DraftClass = 0 | 1 | 2 | 3; // 0 = ok (≥ min), 1 = malý úkos (0..min), 2 = svislá stěna (~0°), 3 = podkos (negativní)
