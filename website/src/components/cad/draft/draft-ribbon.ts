@@ -52,7 +52,7 @@ export function draftCoreRibbon(d: DraftCoreRibbonDeps): Record<DraftRibbonTab, 
           ] },
           { id: "arc", label: tr("Oblouk"), icon: "arc", tone: "sketch", kbd: "A", onClick: () => d.command("ARC"), menu: [
             { id: "a1", label: tr("3 body"), icon: "arc", onClick: () => d.command("ARC") },
-            { id: "a2", label: tr("Počátek, střed, konec"), icon: "arcCenter", onClick: () => d.command("ARC") },
+            { id: "a2", label: tr("Počátek, střed, konec"), icon: "arcCenter", onClick: () => d.command("ARC", ["sce"]) },
             { id: "a3", label: tr("Střed, počátek, konec"), icon: "arcCenter", onClick: () => d.command("ARC", ["center"]) },
           ] },
           cmdItem("rect", tr("Obdélník"), "rect", "RECTANG", [], tr("dva rohy, rozměry, zaoblení, zkosení"), "REC"),
