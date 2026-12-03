@@ -60,8 +60,10 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
         {aliasErr && <span className="mt-1 block text-[11px] text-[#b42318]">{aliasErr}</span>}
       </label>
       {g && onRun && (
-        <fieldset className="space-y-2 rounded border border-[#dfe5eb] p-2" data-asm-spring>
-          <legend className="px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-700/60">{tr("Pružina mezi komponentami")}</legend>
+        // Q-U06 (vlna 24): obecný nástroj pružiny je sbalený, dokud komponenta pružinou není (u rotoru, pouzdra, šroubu nepřekáží)
+        <details open={!!s} className="rounded border border-[#dfe5eb] p-2" data-asm-spring>
+          <summary className="cursor-pointer px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-700/60">{tr("Pružina mezi komponentami")}</summary>
+          <div className="mt-2 space-y-2">
           {s && lost.length > 0 && (
             <p className="rounded border border-[#f3c4c0] bg-[#fef3f2] px-2 py-1 text-[11.5px] text-[#912018]" data-asm-spring-state data-asm-spring-lost={lost.length}>
               ✗ {tr("Ztracená dosedací plocha – délka a síla pružiny se nekontrolují:")}
@@ -123,7 +125,8 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
               </button>
             )}
           </div>
-        </fieldset>
+          </div>
+        </details>
       )}
     </div>
   );

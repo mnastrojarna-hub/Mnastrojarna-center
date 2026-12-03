@@ -779,7 +779,6 @@ export function AsmProps({
       </div>
       {/* druh v kusovníku (vyráběný / normálie / nakupovaný) a stav kopie dílu – bod 19 a 22g */}
       <AsmSupplyFields c={c} doc={doc} onChange={onChange} onRun={onRun} partOf={partOf} />
-      <AsmInstanceProps key={`${c.id}:${JSON.stringify(c.spring ?? null)}`} c={c} doc={doc} onChange={onChange} onRun={onRun} />
       {/* ukotvená komponenta (příznak nebo vazba Ukotvit) se nepřesouvá – jako gizmo a klávesa G; poloha jde změnit po uvolnění */}
       <fieldset disabled={!!c.fixed || fixedByMate} data-placement-locked={!!c.fixed || fixedByMate || undefined} className="space-y-4 disabled:opacity-55">
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
@@ -798,6 +797,8 @@ export function AsmProps({
         ))}
       </div>
       </fieldset>
+      {/* Q-U06 / B10b (vlna 24): přezdívka a pružina až pod polohou – rozsáhlý nástroj pružiny polohu dílu neodsouvá dolů */}
+      <AsmInstanceProps key={`${c.id}:${JSON.stringify(c.spring ?? null)}`} c={c} doc={doc} onChange={onChange} onRun={onRun} />
       <div>
         <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Vazby (trvalé – uloží se do sestavy)")}</p>
         <div className="grid grid-cols-3 gap-1.5">

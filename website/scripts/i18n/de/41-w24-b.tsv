@@ -18,3 +18,6 @@ hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}	Kopf {0} (Ø{1}) passt nicht i
 průvrt Ø{0}, sevřená délka {1} mm	Durchgangsbohrung Ø{0}, Klemmlänge {1} mm
 Šroub nevložen.	Schraube nicht eingefügt.
 Vložit šroub do díry?	Schraube in die Bohrung einfügen?
+{0} – mezi kroky {1} a {2} (spojitá kontrola)	{0} – zwischen Schritt {1} und {2} (kontinuierliche Prüfung)
+Přičíst	Addieren
+Na vazbě už je zatížení {0} – nová hodnota se k němu přičte (výslednice)	Auf der Verknüpfung liegt bereits die Last {0} – der neue Wert wird addiert (Resultierende)

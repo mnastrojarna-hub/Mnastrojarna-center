@@ -18,3 +18,6 @@ hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}	{0} head (Ø{1}) does not fit 
 průvrt Ø{0}, sevřená délka {1} mm	through hole Ø{0}, clamped length {1} mm
 Šroub nevložen.	Screw not inserted.
 Vložit šroub do díry?	Insert screw into hole?
+{0} – mezi kroky {1} a {2} (spojitá kontrola)	{0} – between steps {1} and {2} (continuous check)
+Přičíst	Add to it
+Na vazbě už je zatížení {0} – nová hodnota se k němu přičte (výslednice)	The mate already has a load of {0} – the new value is added to it (resultant)

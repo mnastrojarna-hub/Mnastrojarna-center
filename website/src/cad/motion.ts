@@ -7,7 +7,7 @@
  * Čisté funkce bez jádra (geometrii ploch dodá volající jako v řešiči vazeb).
  */
 import type { InterferenceStats } from "./asm-kernel";
-import { clashCsvCell, motionClashSummary } from "./clash-report";
+import { clashCsvCell, leafLabel, motionClashSummary } from "./clash-report";
 import { isFault, type MaybeClassified } from "./clash-rules";
 import { instanceKey, rotMatrix } from "./assembly";
 import { springComps, springMotionLines, springSteps, type SpringStep } from "./asm-spring";
@@ -894,7 +894,21 @@ export function motionCsv(res: MotionResult, doc: CadDoc): string {
     if (procHead.length) row.push(...processCsvCells(res, k));
     return row.map(esc).join(";");
   });
-  return "﻿" + [head.map(esc).join(";"), ...lines].join("\r\n") + "\r\n";
+  // B111 (vlna 24): kolize nalezené spojitou kontrolou MEZI kroky – vlastní řádek události (zlomek kroku, čas, motory, dvojice),
+  // zařazený podle času; polohy komponent v mezipoloze se neukládají (prázdné buňky). Dřív CSV nález vynechalo úplně.
+  const hits = res.collisionsChecked ? ((res as MotionResult & { between?: { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; clashes: MotionCollision[] }[] }).between ?? []) : [];
+  const ev = hits.map((h) => {
+    const row = [num(h.pos, 6), num(h.t, 6), ...res.motors.map((_, j) => (h.motors[j] !== undefined ? num(h.motors[j], 6) : ""))];
+    for (let k = 0; k < res.comps.length * 6; k++) row.push("");
+    if (hasTrace) row.push("", "", "");
+    const cell = clashCsvCell(doc, { i: h.pos, t: h.t, motors: h.motors, clashes: h.clashes });
+    row.push(tr("{0} – mezi kroky {1} a {2} (spojitá kontrola)", cell || `${leafLabel(doc, [h.a])} × ${leafLabel(doc, [h.b])}`, h.k0, h.k1));
+    row.push("");
+    for (let k = 0; k < springIds.length * 2 + clrHead.length + procHead.length; k++) row.push("");
+    return { t: h.t, line: row.map(esc).join(";") };
+  });
+  const all = [...res.steps.map((s, k) => ({ t: s.t, line: lines[k] })), ...ev].sort((a, b) => a.t - b.t).map((x) => x.line);
+  return "﻿" + [head.map(esc).join(";"), ...all].join("\r\n") + "\r\n";
 }
 
 /** pod tímto úhlem [°] se komponenta za natáčenou nepovažuje (šum řešiče je řádově 1e-12°) */
