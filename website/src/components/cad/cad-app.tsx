@@ -142,6 +142,7 @@ import { allColored, colorComponents, colorTargets } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
 import type { PlaneDef, Ref } from "@/cad/refs";
+import { holeFromFace, threadFromFace } from "@/cad/face-preset";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { SheetAside } from "./bottom-sheet";
 import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
@@ -2673,6 +2674,19 @@ export function CadApp() {
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
     track("cad_feature", { type });
+    // Q-U02: předvybraná plocha určí počátek – díra ve středu rovinné plochy, závit na čele válcové plochy (ne v 0;0;0)
+    if ((type === "hole" || type === "thread") && selFaces.length === 1) {
+      const face = selFaces[0];
+      void cad
+        .refInfo(doc, { kind: "face", index: face })
+        .then((info) => {
+          const p = type === "hole" ? holeFromFace(info.geo) : threadFromFace(info.geo);
+          if (p) updateFeature(f.id, p as Partial<Feature>, false);
+        })
+        .catch(() => {
+          /* bez předvolby – jako dřív */
+        });
+    }
   };
   const addPattern = () => {
     const last = [...doc.features].reverse().find((f) => ["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text"].includes(f.type));

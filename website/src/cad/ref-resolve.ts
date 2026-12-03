@@ -283,7 +283,23 @@ export function resolveRef(ctx: ResolveCtx, ref: Ref): Geo {
         // bod na ose nejblíže středu plochy
         const o = info.axis.origin;
         const t = V.dot(V.sub(c, o), d);
-        return { point: V.add(o, V.mul(d, t)), dir: d, plane: { origin: V.add(o, V.mul(d, t)), normal: d, xDir: V.perp(d) }, radius: info.radius, kindLabel: info.surface === "CONE" ? tr("kuželová plocha") : tr("válcová plocha") };
+        const p0 = V.add(o, V.mul(d, t));
+        // Q-U02: rozsah plochy po ose (konce = čela válce / díry) a vnitřní × vnější plocha – předvýběr plochy pro Závit
+        let span: [number, number] | undefined;
+        let inner: boolean | undefined;
+        try {
+          const face = body.faces[i];
+          const ts = face.edges.flatMap((e) => [vt(e.startPoint), vt(e.endPoint)]).map((q) => V.dot(V.sub(q, p0), d));
+          if (ts.length) span = [Math.min(...ts), Math.max(...ts)];
+          // bod na ploše (začátek první hrany – střed hmotnosti celého válce leží na ose) a normála v něm
+          const q = vt(face.edges[0].startPoint);
+          const nrm = vt(face.normalAt(q));
+          const radial = V.sub(q, V.add(p0, V.mul(d, V.dot(V.sub(q, p0), d))));
+          if (V.len(radial) > 1e-9) inner = V.dot(nrm, radial) < 0;
+        } catch {
+          /* rozsah nelze určit */
+        }
+        return { point: p0, dir: d, plane: { origin: p0, normal: d, xDir: V.perp(d) }, radius: info.radius, kindLabel: info.surface === "CONE" ? tr("kuželová plocha") : tr("válcová plocha"), ...(span ? { span } : {}), ...(inner !== undefined ? { inner } : {}) };
       }
       const n = V.norm(vt(body.faces[i].normalAt(body.faces[i].center)));
       return { point: c, dir: n, plane: { origin: c, normal: n, xDir: V.perp(n) }, kindLabel: "plocha" };

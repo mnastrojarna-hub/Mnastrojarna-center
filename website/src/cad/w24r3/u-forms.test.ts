@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { parseAgentText } from "../agent";
 import { bomWarnings } from "../agent-asm";
 import { computeBom, partComponent } from "../assembly";
+import { holeFromFace, threadFromFace } from "../face-preset";
 import { emptyDoc } from "../types";
 import { prims, rectRadiusError, shapeSegs } from "../sketch";
 import { refLine, solveSketch } from "../sketch-solver";
@@ -79,5 +80,21 @@ describe("Q-U01 – kóta na nerozloženém zaobleném obdélníku", () => {
     expect(e.w).toBeCloseTo(120, 4);
     expect(e.h).toBeCloseTo(80, 4);
     expect(e.r).toBe(8);
+  });
+});
+
+describe("Q-U02 – předvybraná plocha určí počátek Díry a Závitu", () => {
+  it("díra: horní plocha → střed plochy, osa Z do materiálu; spodní plocha → flip", () => {
+    expect(holeFromFace({ point: [10, 20, 30], plane: { origin: [10, 20, 30], normal: [0, 0, 1], xDir: [1, 0, 0] } })).toEqual({ position: [10, 20, 30], axis: "Z", flip: false });
+    expect(holeFromFace({ point: [10, 20, 0], plane: { origin: [10, 20, 0], normal: [0, 0, -1], xDir: [1, 0, 0] } })).toMatchObject({ axis: "Z", flip: true });
+    expect(holeFromFace({ point: [0, 0, 0], dir: [0, 0, 1], radius: 5, span: [0, 10] })).toBeNull();
+  });
+  it("závit: válec Ø20 po ose Z od z=40 do 70 → začátek na čele z=40, délka 30, M20, vnější", () => {
+    expect(threadFromFace({ point: [0, 0, 55], dir: [0, 0, 1], radius: 10, span: [-15, 15], inner: false })).toEqual({ position: [0, 0, 40], axis: "Z", length: 30, designation: "M20", internal: false });
+    // osa obráceně (−Z): čelo s menší souřadnicí stejně
+    expect(threadFromFace({ point: [0, 0, 55], dir: [0, 0, -1], radius: 10, span: [-15, 15] })!.position).toEqual([0, 0, 40]);
+  });
+  it("závit v díře Ø6,8 → M8 vnitřní", () => {
+    expect(threadFromFace({ point: [5, 5, 10], dir: [1, 0, 0], radius: 3.4, span: [-10, 10], inner: true })).toMatchObject({ position: [-5, 5, 10], axis: "X", designation: "M8", internal: true, length: 20 });
   });
 });

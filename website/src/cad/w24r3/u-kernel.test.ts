@@ -9,6 +9,8 @@ import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "../build";
 import { entityInfo } from "../inspect";
 import { basePlanePosition } from "../refs";
+import { refInfo } from "../ref-resolve";
+import { holeFromFace, threadFromFace } from "../face-preset";
 import { emptyDoc, type Feature } from "../types";
 import "../ext/index";
 import "../feat/index";
@@ -70,4 +72,23 @@ describe("stopa u – jádro", () => {
     expect(st.info).toMatch(/rychlá, BRepCheck/);
     expect(st.info).toMatch(/odznak platnosti/);
   }, 60_000);
+
+  it("Q-U02: válcová plocha dá rozsah po ose a vnitřní / vnější → závit začne na čele, díra ve středu plochy", () => {
+    // čep Ø20 od z=40 do z=70 s osovou dírou Ø6,8
+    const pin = r.makeCylinder(10, 30, [0, 0, 40], [0, 0, 1]).cut(r.makeCylinder(3.4, 30, [0, 0, 40], [0, 0, 1]));
+    const ctx = { body: pin, sketches: new Map(), features: [] };
+    const res = pin.faces.map((f, index) => ({ type: f.geomType, g: refInfo(ctx, { kind: "face", index }).geo }));
+    const cyl = res.filter((x) => x.type === "CYLINDRE");
+    expect(cyl.length).toBe(2);
+    const outer = threadFromFace(cyl.find((x) => x.g!.radius! > 5)!.g)!;
+    expect(outer).toMatchObject({ axis: "Z", length: 30, designation: "M20", internal: false });
+    expect(outer.position[2]).toBeCloseTo(40, 6);
+    const inner = threadFromFace(cyl.find((x) => x.g!.radius! < 5)!.g)!;
+    expect(inner).toMatchObject({ axis: "Z", length: 30, designation: "M8", internal: true });
+    expect(inner.position[2]).toBeCloseTo(40, 6);
+    // díra na horním čele: střed plochy z=70, osa Z, bez otočení; spodní čelo: flip
+    const planes = res.filter((x) => x.type === "PLANE").map((x) => holeFromFace(x.g)!);
+    expect(planes.find((p) => Math.abs(p.position[2] - 70) < 1e-6)).toMatchObject({ axis: "Z", flip: false });
+    expect(planes.find((p) => Math.abs(p.position[2] - 40) < 1e-6)).toMatchObject({ axis: "Z", flip: true });
+  });
 });

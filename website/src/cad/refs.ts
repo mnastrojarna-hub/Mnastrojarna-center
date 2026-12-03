@@ -111,7 +111,7 @@ export type PlaneDef =
 export type ResolvedPlane = { origin: Vec3; normal: Vec3; xDir: Vec3 };
 
 /** Vyřešený odkaz – podle druhu entity může mít bod, směr, rovinu, poloměr. */
-export type Geo = { point?: Vec3; dir?: Vec3; plane?: ResolvedPlane; radius?: number; kindLabel?: string };
+export type Geo = { point?: Vec3; dir?: Vec3; plane?: ResolvedPlane; radius?: number; kindLabel?: string; /** Q-U02: válcová plocha – rozsah po ose od `point` (min, max) a zda je vnitřní (díra) */ span?: [number, number]; inner?: boolean };
 
 // ---------------- popisky a seznamy pro UI ----------------
 
