@@ -440,7 +440,7 @@ export type SetbackReport = { g0: number; g1: number; corners: number };
  * Jeden roh: odříznout výchozí roh oblastí Q = {(p − V)·t_i ≤ s} (roviny kolmé na hrany ve vzdálenosti s), nahradit čela řezu
  * záplatou (oblouky průřezů zaoblení G1 k zaoblení, hraniční kuželosečky na rovinných plochách G1 k ploše) a sešít.
  */
-function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s: number, radius: number, tol: number, rep: SetbackReport): Shape {
+function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s: number, radius: number, tol: number, rep: SetbackReport, fine = false): Shape {
   const { P: Vx, dirs } = corner;
   const L = 12 * (s + radius);
   const tp = Math.max(tol * 10, 1e-5 * (s + radius));
@@ -501,7 +501,10 @@ function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s
   }
   // záplata G1
   const o = oc();
-  const fill = new o.BRepOffsetAPI_MakeFilling(3, 15, 2, false, 1e-5, 1e-4, 0.01, 0.1, 8, 9);
+  // TXT-01: aproximace záplaty až 20 úseků (dřív 9) – odchylka okraje záplaty od oblouků zaoblení u kvádru R3 / setback 6
+  // klesne z 0,0023 na 0,0006 mm, tolerance hran tělesa pod 0,001 mm a STEP po zpětném načtení a přepočtu tolerancí projde
+  // (mez agent-out.ts RETOL_TOL_MAX); jemnější stupeň (`fine`, 10) jen když hrubší vyjde nad mez – je pomalejší
+  const fill = new o.BRepOffsetAPI_MakeFilling(3, 15, 2, false, 1e-5, 1e-4, 0.01, 0.1, fine ? 10 : 8, 20);
   let patch: r.AnyShape;
   try {
     for (const a of arcs) fill.Add(a.e.wrapped, a.face.wrapped, o.GeomAbs_Shape.GeomAbs_G1, true);
@@ -559,6 +562,9 @@ function maxTol(shape: Shape): number {
   }
   return m;
 }
+
+/** cílová největší tolerance hran a vrcholů rohu [mm] – mez věrné kopie při kontrolním načtení STEP (agent-out.ts RETOL_TOL_MAX) */
+const SETBACK_TOL_GOAL = 1e-3;
 
 function exactOrRetol(solid: Shape, s: number): Shape {
   if (exactCheck(solid).valid) return solid;
@@ -623,7 +629,17 @@ function setbackFillet(f: FilletF, ctx: FeatCtx): Shape {
     if (s < f.radius * (1 - 1e-6)) throw new Error(tr("Setback {0} mm je pro poloměr R{1} příliš malý – zvolte setback alespoň rovný poloměru.", fmt(s), fmt(f.radius)));
     const shortest = Math.min(...c.edges.map((e) => e.length));
     if (s >= shortest) throw new Error(tr("Setback {0} mm je delší než hrana u vrcholu [{1}] ({2} mm).", fmt(s), c.P.map((v) => fmt(v)).join("; "), fmt(shortest)));
-    out = blendCorner(out, c, cf, s, f.radius, tol, rep);
+    const coarse = blendCorner(out, c, cf, s, f.radius, tol, rep);
+    // TXT-01: tolerance rohu nad mez kontrolního načtení STEP (0,001 mm) → záplata jemněji; horší výsledek se nepoužije
+    let fineOut: Shape | null = null;
+    if (maxTol(coarse) > SETBACK_TOL_GOAL) {
+      try {
+        fineOut = blendCorner(out, c, cf, s, f.radius, tol, rep, true);
+      } catch {
+        fineOut = null;
+      }
+    }
+    out = fineOut && maxTol(fineOut) < maxTol(coarse) ? fineOut : coarse;
   }
   lastSetbackReport = rep;
   if (!corners.length && !skipped.length) ctx.warn?.(tr("Setback: mezi vybranými hranami není vrchol, ve kterém by se stýkaly aspoň 3 hrany – použito běžné zaoblení."));
