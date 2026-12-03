@@ -8,7 +8,7 @@
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
 import * as r from "replicad";
-import { drawTitleBlock, imageRects, nearestAci, titleBlockSize, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
+import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
 import type { CadDoc, PlaneName, Vec2, Vec3 } from "./types";
 import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipBreaks, compress1, compressQ, cutSection, decompress1, decompressQ, normBrks, pickParent, type AuxViewOpt, type Brk, type BrokenOutOpt, type CutSectionOpt, type ExtraViewData, type FaceLoops, type ViewBreakOpt } from "./drawing-views";
 import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
@@ -3369,7 +3369,7 @@ function partsList(x: number, yBottom: number, rows: BomRow[], polys: Poly[], te
     cellText(3, rb, c.size);
     cellText(4, rb, fmt(it.qty));
     cellText(5, rb, it.material ?? "");
-    cellText(6, rb, it.massKg != null ? `${fmt(it.massKg)} kg` : "");
+    cellText(6, rb, it.massKg != null ? fmtMass(it.massKg) : "");
   });
 }
 

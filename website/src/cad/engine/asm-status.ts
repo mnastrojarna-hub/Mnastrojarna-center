@@ -15,6 +15,7 @@ import type { DrawingExtras } from "../drawing-agent";
 import type { MateStatus } from "../mates";
 import type { AsmComponent, BuildResult, CadDoc, Vec3 } from "../types";
 import { MATERIALS, massKg } from "@/lib/mesh-metrics";
+import { densityConfirmed } from "../material-designation";
 import { bomPartInfo, type BomPartInfo } from "../bom-model";
 import { asmWorldBox } from "./asm-box";
 import { springCheck } from "./spring-fresh";
@@ -195,7 +196,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   if (doc.kind !== "assembly") {
     const r = await kernel.build(doc).catch(() => null);
     const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
-    return { massKg: r?.metrics ? massKg(r.metrics.volume, mat.density) : undefined };
+    return { massKg: r?.metrics && densityConfirmed(doc) ? massKg(r.metrics.volume, mat.density) : undefined };
   }
   const leaves = await ensureLeaves(ws, kernel, doc, o);
   const cache = ws.asm.cache;

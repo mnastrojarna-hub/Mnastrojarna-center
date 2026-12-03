@@ -59,3 +59,23 @@ describe("Q-B05 / B04 – značky mimo písmo PDF se nevypustí", () => {
     expect(fontSafe(g, has)).toBe(g);
   });
 });
+
+describe("Q-U10 / A10 – hmotnost na výkresu", () => {
+  it("malá hmotnost v gramech, nikdy „0 kg“", async () => {
+    const { fmtMass } = await import("./title-block");
+    const { setLang } = await import("./i18n");
+    setLang("cs");
+    expect(fmtMass(0.003)).toBe("3 g");
+    expect(fmtMass(0.00004)).toBe("0,1 g");
+    expect(fmtMass(0.0123)).toBe("12 g");
+    expect(fmtMass(0.248)).toBe("0,248 kg");
+    expect(fmtMass(12.345)).toBe("12,35 kg");
+    expect(fmtMass(0)).toBe("0 kg");
+  });
+  it("materiál volným textem „NEURČEN“ = hustota nepotvrzená (výkres bez hmotnosti); třída nebo její označení = potvrzená", async () => {
+    const { densityConfirmed } = await import("./material-designation");
+    expect(densityConfirmed({ material: "ocel", materialName: "NEURČEN" })).toBe(false);
+    expect(densityConfirmed({ material: "ocel" })).toBe(true);
+    expect(densityConfirmed({ material: "ocel", materialName: "ČSN 11 523" })).toBe(true);
+  });
+});

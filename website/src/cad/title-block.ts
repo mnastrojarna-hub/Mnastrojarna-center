@@ -428,6 +428,18 @@ export function fitText(s: string, w: number, h: number, size: number, bold = fa
 // ---------------------------------------------------------------- hodnoty polí
 
 const fmtNum = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());
+/**
+ * Hmotnost do razítka a kusovníku (Q-U10): pod 0,1 kg v gramech („3 g“, „0,4 g“), pod 1 kg na 3 místa – nenulová hmotnost
+ * nesmí vypadat jako „0 kg“.
+ */
+export function fmtMass(kg: number): string {
+  const a = Math.abs(kg);
+  if (a > 0 && a < 0.1) {
+    const g = kg * 1000;
+    return `${(Math.round(g * (Math.abs(g) < 10 ? 10 : 1)) / (Math.abs(g) < 10 ? 10 : 1) || (g < 0 ? -0.1 : 0.1)).toLocaleString(cadLocale())} g`;
+  }
+  return `${(a < 1 ? Math.round(kg * 1000) / 1000 : Math.round(kg * 100) / 100).toLocaleString(cadLocale())} kg`;
+}
 
 /** popisek pole razítka (cs; překlad přes tr) */
 export function fieldLabel(k: string): string {
@@ -479,7 +491,7 @@ export function fieldValue(k: string, meta: DrawingMeta, ctx: TitleCtx): string 
     case "revision": return titleRevision(meta) || "–";
     case "scale": return ctx.scaleLabel;
     case "format": return ctx.sheet;
-    case "mass": return meta.massKg != null ? `${fmtNum(meta.massKg)} kg` : "—";
+    case "mass": return meta.massKg != null ? fmtMass(meta.massKg) : "—";
     case "sheet": return `${meta.sheetIndex ?? 1}/${meta.sheetCount ?? 1}`;
     case "quantity": {
       const q = s(meta.quantity);
