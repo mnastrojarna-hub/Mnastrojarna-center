@@ -661,6 +661,9 @@ function revolveTool(f: RevolveF, ctx: Ctx): Shape {
   const plane = planeOf(sk.plane);
   const ax = resolveAxis(rc, f.axisDef, sk, f.axis);
   const prof = () => profileSketch(sk, plane, { thin: f.thin });
+  // A4: úhel mimo (0; 360] se tiše neořezává (−360 dříve dalo 0,01° a jiný objem) – odmítnout s vysvětlením
+  for (const [w, a] of [[tr("Úhel"), f.angle], [tr("Úhel (směr 2)"), f.angle2 ?? 0]] as const)
+    if (!Number.isFinite(a) || a < 0 || a > 360) throw new Error(tr("{0} rotace {1}° je mimo rozsah 0–360° – pro opačný směr použijte volbu Směr nebo jinou osu.", w, a));
   const a1 = Math.max(0.01, Math.min(360, f.angle || 360));
   const rev = (dir: Vec3, angle: number) => prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
   let s = rev(ax.dir, a1);

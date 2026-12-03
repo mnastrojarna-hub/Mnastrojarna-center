@@ -118,3 +118,16 @@ describe("QA3-B03 / QA3-B04 – tečna kružnice, mimoběžné hrany", () => {
     expect(() => resolvePlaneDef(ctx, def(vertical.i, touching.i))).not.toThrow();
   });
 });
+
+describe("A4 – úhel rotace mimo 0–360 se odmítne, ne tiše ořízne", () => {
+  it("−360 a 720 → chyba s vysvětlením; 360 a 90 projdou", async () => {
+    const sk = { id: "s", name: "Skica 1", type: "sketch", plane: { kind: "base", name: "XY", offset: 0 }, entities: [{ id: "e", type: "rect", cx: 20, cy: 0, w: 10, h: 10, r: 0, angle: 0 }] } as unknown as Feature;
+    const rev = (angle: number) => ({ id: "r", name: "Rotace 1", type: "revolve", sketchId: "s", axis: "y", angle, mode: "new" }) as unknown as Feature;
+    for (const a of [-360, 720]) {
+      const st = (await buildDoc(doc([sk, rev(a)]))).status.find((s) => s.id === "r");
+      expect(st?.ok).toBe(false);
+      expect(st?.error).toMatch(/mimo rozsah/);
+    }
+    for (const a of [360, 90]) expect((await buildDoc(doc([sk, rev(a)]))).status.find((s) => s.id === "r")?.ok).toBe(true);
+  }, 60_000);
+});

@@ -70,6 +70,7 @@ export function Num({
   onChange,
   step = 1,
   min,
+  max,
   suffix = "mm",
   hint,
   bind,
@@ -80,6 +81,7 @@ export function Num({
   onChange: (v: number) => void;
   step?: number;
   min?: number;
+  max?: number;
   suffix?: string;
   hint?: string;
   bind?: string;
@@ -152,8 +154,9 @@ export function Num({
     if (!/^\s*-?\d+(?:[.,]\d+)?\s*$/.test(t)) return;
     liveTimer.current = window.setTimeout(() => {
       liveTimer.current = null;
-      const v = clamp(parseFloat(t.replace(",", ".")));
+      const v = parseFloat(t.replace(",", "."));
       const cur = latest.current;
+      if ((min != null && v < min) || (max != null && v > max)) return; // QA2-07: pod mezí nic tiše nepřepisovat – chybu ukáže potvrzení pole
       if (!Number.isFinite(v) || cur.shownExpr != null) return;
       clearPending();
       if (!sameNumber(v, cur.value)) cur.onChange(v);
@@ -179,7 +182,16 @@ export function Num({
       return;
     }
     try {
-      const v = clamp(evalExpr(t));
+      const v = evalExpr(t);
+      // QA2-07 / A4: hodnotu pod mezí odmítnout s vysvětlením, ne tiše nahradit mezí
+      if (min != null && v < min) {
+        setErr(tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", round4(v), min));
+        return;
+      }
+      if (max != null && v > max) {
+        setErr(tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", round4(v), max));
+        return;
+      }
       setErr(null);
       // opuštění pole bez změny hodnoty = žádný krok Zpět (jedno pravidlo historie – flush-barrier.ts historyRule)
       if (stored == null && sameNumber(v, value)) return;
@@ -519,14 +531,14 @@ export function FeatureProps({
               <>
                 <SketchPick value={f.sketchId} sketches={sketches} onChange={(v) => set({ sketchId: v })} />
                 <AxisField value={f.axisDef} sketch={sketches.find((x) => x.id === f.sketchId)} onChange={(axisDef) => set({ axisDef, axis: axisDef?.kind === "sketchX" ? "x" : "y" })} />
-                <Num label={tr("Úhel")} value={f.angle} min={0.01} suffix="°" bind={b("angle")} onChange={(v) => set({ angle: Math.min(360, v) })} />
+                <Num label={tr("Úhel")} value={f.angle} min={0.01} suffix="°" bind={b("angle")} max={360} onChange={(v) => set({ angle: v })} />
                 <Seg
                   label={tr("Směr")}
                   value={f.symmetric ? "sym" : f.angle2 ? "two" : "one"}
                   options={[{ v: "one", l: tr("Jeden směr") }, { v: "sym", l: tr("Střední rovina") }, { v: "two", l: tr("Dva směry") }]}
                   onChange={(v) => set(v === "sym" ? { symmetric: true, angle2: undefined } : v === "two" ? { symmetric: false, angle2: f.angle2 ?? 90 } : { symmetric: false, angle2: undefined })}
                 />
-                {!!f.angle2 && !f.symmetric && <Num label={tr("Úhel (směr 2)")} value={f.angle2} min={0.01} suffix="°" bind={b("angle2")} onChange={(v) => set({ angle2: Math.min(360, v) })} />}
+                {!!f.angle2 && !f.symmetric && <Num label={tr("Úhel (směr 2)")} value={f.angle2} min={0.01} suffix="°" bind={b("angle2")} max={360} onChange={(v) => set({ angle2: v })} />}
                 <ThinField value={f.thin} onChange={(thin) => set({ thin })} />
                 {mode}
               </>
