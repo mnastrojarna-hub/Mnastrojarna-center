@@ -10,7 +10,7 @@ import { add, boxOf, emptyBox, mul, rot90, xfDet, xfInv, xfMul, xfPt, xfUniform,
 import { entityPrims, kindOf, setTextMeasure, textWidth1, type ByBlockStyle, type KindCtx, type Prim, type Seg } from "./kinds";
 import { isVisible, resolveStyle, type ResolvedStyle } from "./layers";
 import type { DraftEntity, DraftModel, NewEntity, Vec2 } from "./model";
-import { spatialIndex, type SpatialIndex } from "./spatial";
+import { inListOrder, spatialIndex, type SpatialIndex } from "./spatial";
 
 /** pohled: střed ve světových souřadnicích, měřítko [px na jednotku], velikost plátna [CSS px], hustota pixelů */
 export type View = { cx: number; cy: number; scale: number; w: number; h: number; dpr: number };
@@ -89,7 +89,7 @@ export function drawEntities(ctx: CanvasRenderingContext2D, model: DraftModel, l
   const t0 = performance.now();
   const box = viewBox(view);
   const kctx: KindCtx = { model };
-  const vis = idx ? idx.query(box) : list;
+  const vis = idx ? inListOrder(list, idx.query(box)) : list;
   const groups = new Map<string, Group>();
   const texts: { e: DraftEntity; prim: Extract<Prim, { k: "text" }>; color: string; xf: Affine | null }[] = [];
   const fills: { prim: Extract<Prim, { k: "fill" }>; color: string; xf: Affine | null }[] = [];
@@ -97,11 +97,14 @@ export function drawEntities(ctx: CanvasRenderingContext2D, model: DraftModel, l
   /** vnořené entity s ořezem (výřezy rozvržení) – kreslí se zvlášť s clip() */
   const clipped: { entities: DraftEntity[]; xf: Affine; outer: Affine | null; byBlock: ByBlockStyle; clip: Vec2[] }[] = [];
   let drawn = 0;
+  let flush = () => {};
   const visit = (e: DraftEntity, fr: Frame, depth: number) => {
     if (!isVisible(model, e)) return;
     const st = resolveStyle(model, e, fr.byBlock);
     if (opts.plotOnly && !st.plot) return;
     const color = opts.mono ?? displayHex(st.color, opts.dark);
+    // šrafa / výplň po čarách v pořadí seznamu → nová dávka, aby je zakryla (B80); šipky kót apod. dávky netvoří
+    if (e.type === "hatch" && (groups.size || texts.length || marks.length)) flush();
     for (const prim of entityPrims(e, kctx)) {
       if (prim.k === "path" || prim.k === "inf") {
         const width = prim.k === "path" && prim.width && prim.width > 0 ? -prim.width : lwPx(st.lineweight, opts, view.dpr);
@@ -122,67 +125,76 @@ export function drawEntities(ctx: CanvasRenderingContext2D, model: DraftModel, l
     }
     drawn++;
   };
-  for (const e of vis) visit(e, frame, 0);
   // výchozí transformace volajícího (obvykle jednotková) – texty ji nastavují přímo místo save / restore
   const T0 = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   const fastText = !!T0 && T0.isIdentity;
   ctx.save();
   ctx.lineJoin = "round";
   ctx.lineCap = "butt";
-  // výplně pod čarami
-  for (const f of fills) {
-    ctx.fillStyle = f.color;
-    ctx.beginPath();
-    for (const ring of f.prim.rings) ring.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).apply(ctx, dev(view, f.xf ? xfPt(f.xf, p) : p)));
-    ctx.fill("evenodd");
-  }
-  for (const g of groups.values()) {
-    ctx.strokeStyle = g.color;
-    ctx.setLineDash(g.dash ?? []);
-    if (g.width < 0) {
-      // široká křivka: šířka ve světových jednotkách
-      for (const s of g.segs) {
-        ctx.lineWidth = Math.max(view.dpr, -g.width * view.scale * view.dpr * (s.xf ? Math.sqrt(Math.abs(xfDet(s.xf))) : 1));
-        ctx.lineCap = "butt";
-        ctx.beginPath();
-        addPrim(ctx, s.prim, view, s.xf, box);
-        ctx.stroke();
-      }
-      continue;
-    }
-    ctx.lineWidth = g.width;
-    ctx.beginPath();
-    for (const s of g.segs) addPrim(ctx, s.prim, view, s.xf, box);
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  // malý text (< 4 px na obrazovce) jen jako čárka – jedna cesta za barvu (jako AutoCAD); tisk kreslí text od 1,2 px
-  const greekPx = opts.plotOnly || opts.lwPxPerMm ? 1.2 : 4 * view.dpr;
-  const greek = new Map<string, [number, number, number, number][]>();
-  for (const t of texts) {
-    const g = drawText(ctx, t.prim, t.color, view, t.xf, greekPx, fastText);
-    if (g) {
-      let arr = greek.get(t.color);
-      if (!arr) greek.set(t.color, (arr = []));
-      arr.push(g);
-    }
-  }
-  if (fastText) ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (greek.size) {
-    ctx.lineWidth = view.dpr;
-    for (const [color, segs] of greek) {
-      ctx.strokeStyle = color;
-      ctx.globalAlpha = 0.6;
+  // dávka: výplně pod čarami a texty; výplň, která v pořadí přijde po čarách, začne novou dávku (B80 – Pořadí)
+  const paint = () => {
+    // výplně pod čarami
+    for (const f of fills) {
+      ctx.fillStyle = f.color;
       ctx.beginPath();
-      for (const g of segs) {
-        ctx.moveTo(g[0], g[1]);
-        ctx.lineTo(g[2], g[3]);
+      for (const ring of f.prim.rings) ring.forEach((p, i) => (i ? ctx.lineTo : ctx.moveTo).apply(ctx, dev(view, f.xf ? xfPt(f.xf, p) : p)));
+      ctx.fill("evenodd");
+    }
+    for (const g of groups.values()) {
+      ctx.strokeStyle = g.color;
+      ctx.setLineDash(g.dash ?? []);
+      if (g.width < 0) {
+        // široká křivka: šířka ve světových jednotkách
+        for (const s of g.segs) {
+          ctx.lineWidth = Math.max(view.dpr, -g.width * view.scale * view.dpr * (s.xf ? Math.sqrt(Math.abs(xfDet(s.xf))) : 1));
+          ctx.lineCap = "butt";
+          ctx.beginPath();
+          addPrim(ctx, s.prim, view, s.xf, box);
+          ctx.stroke();
+        }
+        continue;
       }
+      ctx.lineWidth = g.width;
+      ctx.beginPath();
+      for (const s of g.segs) addPrim(ctx, s.prim, view, s.xf, box);
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
-  }
-  for (const m of marks) drawMark(ctx, m.xf ? xfPt(m.xf, m.p) : m.p, m.color, model, view);
+    ctx.setLineDash([]);
+    // malý text (< 4 px na obrazovce) jen jako čárka – jedna cesta za barvu (jako AutoCAD); tisk kreslí text od 1,2 px
+    const greekPx = opts.plotOnly || opts.lwPxPerMm ? 1.2 : 4 * view.dpr;
+    const greek = new Map<string, [number, number, number, number][]>();
+    for (const t of texts) {
+      const g = drawText(ctx, t.prim, t.color, view, t.xf, greekPx, fastText);
+      if (g) {
+        let arr = greek.get(t.color);
+        if (!arr) greek.set(t.color, (arr = []));
+        arr.push(g);
+      }
+    }
+    if (fastText) ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (greek.size) {
+      ctx.lineWidth = view.dpr;
+      for (const [color, segs] of greek) {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        for (const g of segs) {
+          ctx.moveTo(g[0], g[1]);
+          ctx.lineTo(g[2], g[3]);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    for (const m of marks) drawMark(ctx, m.xf ? xfPt(m.xf, m.p) : m.p, m.color, model, view);
+    fills.length = 0;
+    groups.clear();
+    texts.length = 0;
+    marks.length = 0;
+  };
+  flush = paint;
+  for (const e of vis) visit(e, frame, 0);
+  paint();
   // výřezy: ořez polygonem a jen entity v jeho dosahu (prostorový index seznamu, např. modelového prostoru)
   for (const c of clipped) {
     ctx.save();

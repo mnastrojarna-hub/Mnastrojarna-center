@@ -6,6 +6,8 @@ import { CmdRun, findCommand, runScript } from "./commands";
 import { findPattern } from "./annot/patterns";
 import { entityPrims, invalidateGeometry } from "./kinds";
 import { plotModel } from "./layout/plot";
+import { drawEntities } from "./render";
+import { spatialIndex } from "./spatial";
 import { pageToSvg } from "./layout/raster";
 import { newDraftModel } from "./doc";
 import type { DArc, DraftEntity, DraftModel } from "./model";
@@ -164,5 +166,38 @@ describe("B77 – Uzavřít geometricky uzavřenou spline", () => {
     expect(sp1.closed).toBe(true);
     expect(sp1.ctrl).toEqual(sp0.ctrl);
     expect(sp1.knots).toEqual(sp0.knots);
+  });
+});
+
+describe("B80 – pořadí vykreslení (plátno i SVG) podle seznamu entit", () => {
+  const sq = (x: number, color: string, id: string, solid = true) =>
+    ({ id, layer: "0", type: "hatch", color, pattern: solid ? "SOLID" : "ANSI31", ...(solid ? { solid: true } : {}), scale: 1, angle: 0, loops: [{ outer: true, pts: [[x, 0], [x + 40, 0], [x + 40, 40], [x, 40]] }] }) as unknown as DraftEntity;
+  const setup = (ents: DraftEntity[]) => {
+    m = { ...m, entities: ents, seq: 99 };
+    invalidateGeometry();
+  };
+  const canvasOps = () => {
+    const ops: string[] = [];
+    const st: Record<string, unknown> = {};
+    const ctx = new Proxy(st, {
+      get: (t, k) => (k in t ? t[k as string] : (...a: unknown[]) => { if (k === "fill") ops.push(`fill ${t.fillStyle}`); if (k === "stroke") ops.push(`stroke ${t.strokeStyle}`); void a; }),
+      set: (t, k, v) => ((t[k as string] = v), true),
+    }) as unknown as CanvasRenderingContext2D;
+    drawEntities(ctx, m, m.entities, spatialIndex(m.entities, { model: m }), { cx: 50, cy: 20, scale: 4, w: 800, h: 400, dpr: 1 }, { dark: false, lwdisplay: false });
+    return ops;
+  };
+  it("SVG / plátno: výplně v pořadí seznamu, ne prostorového indexu", () => {
+    // vpravo první, vlevo druhá (prostorový index by vrátil levou dřív)
+    setup([sq(30, "#ff0000", "e1"), sq(0, "#0000ff", "e2")]);
+    const svg = pageToSvg(plotModel(m, { size: "A4", ratio: 1 }));
+    expect(svg.indexOf('fill="#ff0000"')).toBeLessThan(svg.indexOf('fill="#0000ff"'));
+    const ops = canvasOps().filter((o) => o.startsWith("fill"));
+    expect(ops).toEqual(["fill #ff0000", "fill #0000ff"]);
+  });
+  it("plátno: plná výplň za šrafou ji zakryje (šrafovací čáry se kreslí dřív)", () => {
+    setup([sq(0, "#00ff00", "e1", false), sq(20, "#0000ff", "e2")]);
+    const ops = canvasOps();
+    expect(ops.indexOf("stroke #00ff00")).toBeGreaterThanOrEqual(0);
+    expect(ops.indexOf("stroke #00ff00")).toBeLessThan(ops.indexOf("fill #0000ff"));
   });
 });

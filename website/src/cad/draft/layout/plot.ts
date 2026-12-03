@@ -15,7 +15,7 @@ import { entityPrims, kindOf, type ByBlockStyle, type KindCtx, type Prim, type S
 import { isVisible, layerVisible, resolveStyle } from "../layers";
 import { dashPolyline } from "../linetypes";
 import type { DraftEntity, DraftLayout, DraftModel, Vec2 } from "../model";
-import { spatialIndex } from "../spatial";
+import { inListOrder, spatialIndex } from "../spatial";
 import { extents } from "../status";
 import { isViewportInner, vpDrawList } from "./kinds";
 import { findLayout, parseSheet, printableRect, sheetRect } from "./sheets";
@@ -285,7 +285,7 @@ function emitViewport(c: Ctx, vp: DViewport, fr: Frame) {
     const list = vpDrawList(c.model, vp);
     const inv = xfInv(vpXf(vp));
     const mb = boxOf(pg.map((p) => xfPt(inv, p)));
-    const cand = spatialIndex(list, c.kctx).query(mb);
+    const cand = inListOrder(list, spatialIndex(list, c.kctx).query(mb));
     c.out.push({ k: "clip", poly: pg.map((p) => xfPt(fr.xf, p)) });
     const lt = (c.ps ? unitMm(c.model) : vp.scale) * fr.lt;
     const sub: Frame = { xf, lt, byBlock: { color: 7, linetype: "Continuous", lineweight: c.model.vars.lwdefault }, layer0: null, depth: fr.depth + 1 };
@@ -363,7 +363,7 @@ export function plotModel(model: DraftModel, opts: PlotOpts = {}): PlotPage {
   const page: Box = { x0: 0, y0: 0, x1: pg.w, y1: pg.h };
   const c = newCtx(model, page, opts);
   const win: Box = { x0: (0 - xf[4]) / k, y0: (0 - xf[5]) / k, x1: (pg.w - xf[4]) / k, y1: (pg.h - xf[5]) / k };
-  const cand = spatialIndex(model.entities, c.kctx).query(win);
+  const cand = inListOrder(model.entities, spatialIndex(model.entities, c.kctx).query(win));
   if (opts.window) c.out.push({ k: "clip", poly: [xfPt(xf, [ex.x0, ex.y0]), xfPt(xf, [ex.x1, ex.y0]), xfPt(xf, [ex.x1, ex.y1]), xfPt(xf, [ex.x0, ex.y1])] });
   for (const e of cand) emitEntity(c, e, { xf, lt: k, byBlock: null, layer0: null, depth: 0 });
   if (opts.window) c.out.push({ k: "unclip" });
