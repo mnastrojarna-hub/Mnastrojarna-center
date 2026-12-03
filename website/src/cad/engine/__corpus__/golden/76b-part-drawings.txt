@@ -28,6 +28,8 @@ Prvky:
 → výkres: A4 – výsledek po vyhodnocení listu níže
 ✓ záložka „Nástroj“ (sestava) je aktivní – další příkazy pracují s ní
 Výkresy dílů sestavy „Nástroj“ – vyráběných dílů 2 (normálie 1 a nakupované 1 výkres nedostanou):
+Plán: založit výkres 1 dílům: Deska A
+Vynechá se: výkres už mají 1 (Přidržovač) · normálie 1 · nakupované 1
 Založeno (1, A4, Chytré kóty):
   → Deska A – list „List 1“ vyhodnocen bez nálezů
 Výkres už mají (1) – beze změny:
@@ -44,6 +46,8 @@ Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kar
 === run 3 ===
 ✓ záložka „Nástroj“ už je aktivní
 Výkresy dílů sestavy „Nástroj“ – vyráběných dílů 2 (normálie 1 a nakupované 1 výkres nedostanou):
+Plán: založit výkres 0 dílům
+Vynechá se: výkres už mají 2 (Deska A, Přidržovač) · normálie 1 · nakupované 1
 Výkres už mají (2) – beze změny:
   · Deska A (1 listů)
   · Přidržovač (1 listů)

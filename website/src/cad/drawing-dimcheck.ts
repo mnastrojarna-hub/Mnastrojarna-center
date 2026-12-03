@@ -171,10 +171,11 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
   const passes = Math.max(1, opt.passes ?? 1);
   for (let pass = 0; pass < passes; pass++) {
     const cur = r!;
-    let sug = suggestionsFor(cur, doc, res.views, opt.which ?? "all").filter((x) => !failedM.has(x.item.id) && (!opt.only || opt.only(x.item, cur.items.indexOf(x.item) + 1)));
+    const sug = suggestionsFor(cur, doc, res.views, opt.which ?? "all").filter((x) => !failedM.has(x.item.id) && (!opt.only || opt.only(x.item, cur.items.indexOf(x.item) + 1)));
     if (!sug.length) break;
-    // C6: v řadě (pohled + směr) nejkratší kóta nejblíž obrysu
-    sug = [...sug].sort((a, b) => (a.dim && b.dim && a.dim.view === b.dim.view && a.dim.kind === b.dim.kind ? sugLen(a.dim) - sugLen(b.dim) : 0));
+    // C6: v řadě (pohled + směr) nejkratší kóta nejblíž obrysu – pořadí řady podle délky (pořadí výpisu zůstává)
+    const rank = new Map<DimSuggestion, number>();
+    for (const x of sug) if (x.dim && LIN.has(x.dim.kind)) rank.set(x.dim, sug.filter((y) => y.dim && y.dim.view === x.dim!.view && y.dim.kind === x.dim!.kind && (sugLen(y.dim) < sugLen(x.dim!) || (sugLen(y.dim) === sugLen(x.dim!) && sug.indexOf(y) < sug.indexOf(x)))).length);
     const per = new Map<string, number>();
     let progress = false;
     for (const { item, dim } of sug) {
@@ -184,7 +185,9 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       }
       const key = `${dim.view}:${dim.kind}`;
       // řada pokračuje za kótami téhož pohledu a směru, které na listu už jsou (nepřekrývat je)
-      const n = per.get(key) ?? (LIN.has(dim.kind) ? anns.filter((a) => a.type === "dim" && a.view === dim.view && a.kind === dim.kind && !a.auto).length : 0);
+      const base = per.get(key) ?? (LIN.has(dim.kind) ? anns.filter((a) => a.type === "dim" && a.view === dim.view && a.kind === dim.kind && !a.auto).length : 0);
+      if (!per.has(key)) per.set(key, base);
+      const n = base + (rank.get(dim) ?? 0);
       let ann: DrawingAnnotation;
       try {
         ann = suggestionAnn(res, o, item, dim, n);
@@ -200,7 +203,6 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
         failedM.set(item.id, { item, why: tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
         continue;
       }
-      per.set(key, n + 1);
       anns = next;
       r = r2;
       added.push({ item, ann });

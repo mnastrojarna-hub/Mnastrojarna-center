@@ -74,7 +74,8 @@ export type AsmSheetCheck = { lines: string[]; issues: DrawingIssue[]; missing: 
  * List jen s kusovníkem kontroluje jen výkresy dílů. null = není list sestavy.
  */
 export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean } = {}): AsmSheetCheck | null {
-  if (doc.kind !== "assembly") return null;
+  // list jen s kusovníkem: kontroluje ho hlavní list sestavy (jedno hlášení na sestavu, ne na každý list)
+  if (doc.kind !== "assembly" || (o.bomOnly && (doc.drawings ?? []).some((x) => !(x.options as Partial<DrawingOptions> | undefined)?.bomOnly))) return null;
   const missing: string[] = [];
   const lines: string[] = [];
   if (!o.bomOnly) {
@@ -96,7 +97,7 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   const sup = docSupply(doc, (c) => sourceKey(c.source));
   const noDrw = sup.make.filter((m) => !m.drawing && !opt.partHasDrawing?.(m.name)).map((m) => m.name);
   lines.push(tr("výkresy vyráběných dílů {0}/{1}", sup.make.length - noDrw.length, sup.make.length));
-  if (noDrw.length) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.join(", ")));
+  if (noDrw.length) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
   const head = tr("Kontrola listu sestavy: {0}", lines.join(" · ")) + tr(" · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů");
   const issues: DrawingIssue[] = missing.length ? [{ level: opt.agent ? "error" : "warn", code: "drawing.asm-incomplete", kind: "asm-incomplete", text: tr("list sestavy neúplný – chybí: {0}", missing.join("; ")), data: { missing, agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }] : [];
   return { lines: [head], issues, missing };
