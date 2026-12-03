@@ -281,6 +281,8 @@ describe("děrový, žlábkový a bodový svar", () => {
     expect(ws.count).toBe(5);
     expect(ws.mass).toBe(0);
     expect(rp.bodies?.some((b) => b.name === "Svar 1")).toBe(true);
+    // QA3-B36: značky bodů jsou v plechu – obálka dílu se nezmění (dřív +0,2 mm nad horní plochou)
+    expect(rp.metrics!.bbox).toEqual(res.metrics!.bbox);
     // příliš velká rozteč → mimo plochu
     const bad = await buildDoc({ ...base, features: [...base.features, ext(base, "weld.spot", { faces: [top], d: 6, n: 9, pitch: 40 })] });
     expect(bad.status.at(-1)!.error).toMatch(/mimo vybranou plochu/);

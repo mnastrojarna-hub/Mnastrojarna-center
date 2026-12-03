@@ -963,7 +963,8 @@ export async function buildSpot(data: Record<string, unknown>, ctx: ExtBuildCtx)
   for (const x of xs) {
     const at = add(fr.c, mul(fr.u, x));
     if (pointDist(o, at, face).d > 1e-4) throw new Error(tr("Bod v poloze {0} mm leží mimo vybranou plochu – zmenšete rozteč nebo počet.", Math.round(x * 10) / 10));
-    marks.push(r.makeCylinder(p.d / 2, SPOT_MARK, at, fr.n) as unknown as Shape);
+    // QA3-B36: značka bodu leží POD plochou (v plechu), ne nad ní – dřív přidala 0,2 mm k obálce, celkové kótě i objemu sjednocení
+    marks.push(r.makeCylinder(p.d / 2, SPOT_MARK, sub(at, mul(fr.n, SPOT_MARK)), fr.n) as unknown as Shape);
   }
   const names = myWeldBodies(ctx, list);
   putWeldBody(ctx, names[0], r.makeCompound(marks as never) as unknown as Shape);

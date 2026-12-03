@@ -3134,7 +3134,9 @@ export function CadApp() {
         setInspect(null);
         return;
       }
-      if (!modded && e.key === "Enter" && active) return okEdit();
+      // QA3-U41: Enter na zaměřeném tlačítku volby (typ svaru, operace… – Seg s aria-pressed) volbu aktivuje, nepotvrzuje celý dialog
+      const onButton = (e.target as HTMLElement)?.closest?.("button[aria-pressed],[role='radio'],[role='tab']");
+      if (!modded && e.key === "Enter" && active && !onButton) return okEdit();
       if (!modded && (e.key === "Delete" || e.key === "Backspace")) {
         e.preventDefault();
         return deleteSelection();

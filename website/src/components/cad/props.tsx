@@ -287,11 +287,13 @@ export function Seg<T extends string>({ label, value, options, onChange }: { lab
   return (
     <div>
       {label && <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>}
-      <div className="flex rounded-lg bg-steel-100 p-0.5">
+      {/* QA3-U40: víc než 4 volby (15 typů svaru) se zalamují do mřížky – dlouhý řádek odsouval celý formulář do strany */}
+      <div data-seg-grid={options.length > 4 ? "" : undefined} className={cn("rounded-lg bg-steel-100 p-0.5", options.length > 4 ? "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-0.5" : "flex")}>
         {options.map((o) => (
           <button
             key={o.v}
             type="button"
+            aria-pressed={value === o.v}
             onClick={() => onChange(o.v)}
             className={cn("flex-1 rounded-md px-2 py-1.5 text-[12px] font-medium transition", value === o.v ? "bg-white text-ink-700 shadow-sm" : "text-ink-700/55 hover:text-ink-700")}
           >
