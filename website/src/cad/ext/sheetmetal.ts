@@ -539,7 +539,7 @@ registerExt({
   group: "Rozvin",
   big: true,
   order: 0,
-  hint: tr("plochý díl (rozvin) z historie ohybů – potlačením prvku se vrátí ohnutý tvar"),
+  hint: tr("plochý díl (rozvin) z historie ohybů – potlačením prvku se vrátí ohnutý tvar; tvářené prvky (prolis, žaluzie, prolisy…) zůstanou v rozvinu jen jako značky ve vrstvě FORM"),
   make: () => ({}),
   params: [],
   build: async (_d, ctx) => {
