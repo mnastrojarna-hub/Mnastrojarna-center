@@ -17,6 +17,7 @@ import {
   EXTENT_KINDS,
   PLANE_KINDS,
   POINT_OPTIONS,
+  optionRangeError,
   START_KINDS,
   THIN_SIDES,
   defaultExtent,
@@ -76,12 +77,6 @@ function parseXyz(text: string, last: Vec3 | null): Vec3 | null {
 /** Pole odkazu. `want` omezuje druh entity, `allowXyz` dovolí psát souřadnice. */
 /** poslední hodnota voleb bodu (% délky hrany, poměr…) – další dialog ji předvyplní (QA3-U04) */
 const lastOptionValue = new Map<string, number>();
-/** hláška pro hodnotu volby mimo povolený rozsah (null = v pořádku) */
-export function optionRangeError(v: number, min?: number, max?: number): string | null {
-  if (min != null && v < min) return tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", v, min);
-  if (max != null && v > max) return tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", v, max);
-  return null;
-}
 
 export function RefField({ label, value, onChange, want = "point", allowXyz = want === "point" || want === "any", hint, compact }: { label: string; value: Ref | undefined; onChange: (r: Ref) => void; want?: Want; allowXyz?: boolean; hint?: string; compact?: boolean }) {
   const ctx = useContext(RefPickContext);

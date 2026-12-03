@@ -221,3 +221,28 @@ describe("QA3-U14 – náhled volby „Všechny dosavadní prvky“", () => {
     expect(mirrorAllPreview({ features: fs2 }, "m")).toEqual({ included: ["Válec 1"], skipped: ["Šablonování 1"] });
   });
 });
+
+describe("QA3-U04 – bod na hraně v % délky: mez s vysvětlením", () => {
+  it("125 % se odmítne s hláškou, 0–100 % projde; poměr mezi body 0–1", async () => {
+    const { POINT_OPTIONS, optionRangeError } = await import("./refs");
+    const pct = POINT_OPTIONS.find((o) => o.id === "percent")!.needsValue!;
+    expect(optionRangeError(125, pct.min, pct.max)).toMatch(/nejvýše 100/);
+    expect(optionRangeError(-5, pct.min, pct.max)).toMatch(/alespoň 0/);
+    expect(optionRangeError(100, pct.min, pct.max)).toBeNull();
+    const bt = POINT_OPTIONS.find((o) => o.id === "between")!.needsValue!;
+    expect(optionRangeError(1.5, bt.min, bt.max)).toMatch(/nejvýše 1/);
+  });
+});
+
+describe("QA3-U15 – Znovu použít nástroj: posun od bodu k bodu", () => {
+  it("kopie válce posunutá od jeho středu dole k rohu kvádru odebere na správném místě", async () => {
+    const box = F({ id: "q", name: "Kvádr", type: "box", size: [40, 40, 10], position: [0, 0, 0], centered: false, mode: "new" });
+    const cyl = F({ id: "c", name: "Čep", type: "cylinder", radius: 3, height: 10, position: [20, 20, 0], axis: "z", mode: "cut" });
+    const reuse = (data: object) => F({ id: "u", name: "U", type: "ext", ext: "adv.combineTool", data: { feature: "c", mode: "cut", offset: [0, 0, 0], ...data } });
+    const res = await buildShape(doc([box, cyl, reuse({ fromRef: { kind: "xyz", p: [20, 20, 0] }, toRef: { kind: "xyz", p: [10, 10, 0] } })]));
+    expect(st(res, "u")?.ok).toBe(true);
+    expect(vol(res)).toBeCloseTo(16000 - 2 * Math.PI * 9 * 10, 2);
+    const half = await buildShape(doc([box, cyl, reuse({ fromRef: { kind: "xyz", p: [0, 0, 0] } })]));
+    expect(st(half, "u")?.error).toMatch(/oba body/);
+  }, 60_000);
+});

@@ -11,6 +11,7 @@ import * as r from "replicad";
 import { planeOf, sketchDrawing, sketchPathWire } from "../build";
 import { findLoops, loopPolygon, nestLoops, pointInPolygon } from "../sketch";
 import type { BoolMode, CadDoc, Feature, PlaneName, Vec2, Vec3 } from "../types";
+import type { Ref } from "../refs";
 import { hasExtTool, registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
 
 type OC = any; // eslint-disable-line
@@ -981,11 +982,22 @@ registerExt({
     { key: "feature", label: tr("Prvek (nástroj)"), kind: "feature" },
     MODE_PARAM,
     { key: "offset", label: tr("Posun kopie"), kind: "vec3" },
+    // QA3-U15: posun kliknutím na geometrii – od bodu k bodu (přičte se k posunu výše)
+    { key: "fromRef", label: tr("Posun od bodu"), kind: "point", hint: tr("vrchol, střed hrany, střed plochy… na nástroji / tělese") },
+    { key: "toRef", label: tr("Posun k bodu"), kind: "point", hint: tr("cílové místo – kopie se posune o vektor od bodu k bodu") },
   ],
   build: (d, ctx) => {
     const body = needBody(ctx, tr("Operace s nástrojem"));
     const t = needTool(ctx, str(d, "feature"));
-    const off = vec3(d, "offset");
+    let off = vec3(d, "offset");
+    const from = d.fromRef as Ref | null | undefined;
+    const to = d.toRef as Ref | null | undefined;
+    if ((from && !to) || (!from && to)) throw new Error(tr("Pro posun od bodu k bodu vyberte oba body (nebo oba vyprázdněte)."));
+    if (from && to && ctx.resolvePoint) {
+      const a = ctx.resolvePoint(from);
+      const b = ctx.resolvePoint(to);
+      off = [off[0] + b[0] - a[0], off[1] + b[1] - a[1], off[2] + b[2] - a[2]];
+    }
     const tool = (len(off) > 1e-9 ? t.tool.clone().translate(off) : t.tool.clone()) as Shape;
     return applyMode(body, tool, modeOf(d, "cut"));
   },

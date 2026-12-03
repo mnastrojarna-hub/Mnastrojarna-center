@@ -26,3 +26,8 @@ Výplň: návaznost G2 jádro pro tyto hrany nesestavilo – vytvořena výplň 
 vztaženo k počátku skici (0; 0) – profil mimo počátek se při změně velikosti i posune	bezogen auf den Skizzenursprung (0; 0) – ein Profil außerhalb des Ursprungs verschiebt sich beim Skalieren auch
 z VOLNÝCH ploch (bez tělesa) vznikne solid dané tloušťky; plochy existujícího tělesa zesílí Tvorba › Zesílit	aus FREIEN Flächen (ohne Körper) entsteht ein Volumenkörper der Dicke; Flächen eines vorhandenen Körpers verdickt Erstellen › Verdicken
 Zahrne: {0}.	Umfasst: {0}.
+Posun od bodu	Versatz von Punkt
+vrchol, střed hrany, střed plochy… na nástroji / tělese	Ecke, Kantenmitte, Flächenmitte… am Werkzeug / Körper
+Posun k bodu	Versatz zu Punkt
+cílové místo – kopie se posune o vektor od bodu k bodu	Zielort – die Kopie wird um den Vektor von Punkt zu Punkt verschoben
+Pro posun od bodu k bodu vyberte oba body (nebo oba vyprázdněte).	Für einen Versatz von Punkt zu Punkt beide Punkte wählen (oder beide leeren).

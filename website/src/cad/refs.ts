@@ -351,3 +351,10 @@ export function datumCycleRef(features: { id: string; name?: string }[], id: str
   }
   return null;
 }
+
+/** QA3-U04: hláška pro hodnotu volby bodu mimo povolený rozsah (null = v pořádku) – dřív se 125 % tiše omezilo na 100 % */
+export function optionRangeError(v: number, min?: number, max?: number): string | null {
+  if (min != null && v < min) return tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", v, min);
+  if (max != null && v > max) return tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", v, max);
+  return null;
+}

@@ -26,3 +26,8 @@ Výplň: návaznost G2 jádro pro tyto hrany nesestavilo – vytvořena výplň 
 vztaženo k počátku skici (0; 0) – profil mimo počátek se při změně velikosti i posune	relative to the sketch origin (0; 0) – a profile away from the origin also moves when scaled
 z VOLNÝCH ploch (bez tělesa) vznikne solid dané tloušťky; plochy existujícího tělesa zesílí Tvorba › Zesílit	FREE surfaces (without a body) become a solid of the given thickness; faces of an existing body are thickened by Create › Thicken
 Zahrne: {0}.	Includes: {0}.
+Posun od bodu	Offset from point
+vrchol, střed hrany, střed plochy… na nástroji / tělese	vertex, edge midpoint, face centre… on the tool / body
+Posun k bodu	Offset to point
+cílové místo – kopie se posune o vektor od bodu k bodu	target location – the copy moves by the vector from point to point
+Pro posun od bodu k bodu vyberte oba body (nebo oba vyprázdněte).	For a point-to-point offset pick both points (or clear both).
