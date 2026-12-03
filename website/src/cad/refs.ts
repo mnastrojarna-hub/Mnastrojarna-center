@@ -180,7 +180,7 @@ export const PLANE_KINDS: { v: PlaneDef["kind"]; l: string }[] = [
 ];
 
 /** Volby zadání bodu (pravé tlačítko ve vstupním poli bodu, jako ZW3D „Input Point Options“). */
-export type PointOption = { id: string; label: string; hint: string; picks: { want: "vertex" | "edge" | "face" | "point"; label: string }[]; make: (refs: Ref[], v?: number) => Ref; needsValue?: { label: string; def: number } };
+export type PointOption = { id: string; label: string; hint: string; picks: { want: "vertex" | "edge" | "face" | "point"; label: string }[]; make: (refs: Ref[], v?: number) => Ref; needsValue?: { label: string; def: number; min?: number; max?: number } };
 
 export const POINT_OPTIONS: PointOption[] = [
   { id: "vertex", label: tr("Vrchol / koncový bod"), hint: tr("klikněte na vrchol tělesa"), picks: [{ want: "vertex", label: "vrchol" }], make: ([a]) => a },
@@ -189,9 +189,9 @@ export const POINT_OPTIONS: PointOption[] = [
   { id: "edgeEnd", label: tr("Konec hrany"), hint: tr("klikněte na hranu"), picks: [{ want: "edge", label: "hrana" }], make: ([a]) => (a.kind === "edge" ? { ...a, at: "end" } : a) },
   { id: "center", label: tr("Střed kružnice / oblouku"), hint: tr("klikněte na kruhovou hranu"), picks: [{ want: "edge", label: tr("kruhová hrana") }], make: ([a]) => (a.kind === "edge" ? { ...a, at: "center" } : a) },
   { id: "faceCenter", label: tr("Střed plochy"), hint: tr("klikněte na plochu – těžiště"), picks: [{ want: "face", label: "plocha" }], make: ([a]) => a },
-  { id: "percent", label: tr("Bod na hraně v % délky"), hint: tr("klikněte na hranu a zadejte procenta"), picks: [{ want: "edge", label: "hrana" }], make: ([a], v) => (a.kind === "edge" ? { ...a, at: { t: Math.max(0, Math.min(1, (v ?? 50) / 100)) } } : a), needsValue: { label: tr("Poloha na hraně (%)"), def: 50 } },
+  { id: "percent", label: tr("Bod na hraně v % délky"), hint: tr("klikněte na hranu a zadejte procenta"), picks: [{ want: "edge", label: "hrana" }], make: ([a], v) => (a.kind === "edge" ? { ...a, at: { t: Math.max(0, Math.min(1, (v ?? 50) / 100)) } } : a), needsValue: { label: tr("Poloha na hraně (%)"), def: 50, min: 0, max: 100 } },
   { id: "mid", label: tr("Střed mezi dvěma body"), hint: tr("vyberte dva body"), picks: [{ want: "point", label: tr("1. bod") }, { want: "point", label: tr("2. bod") }], make: (refs) => ({ kind: "derived", op: "mid", args: refs }) },
-  { id: "between", label: tr("Mezi dvěma body (poměr)"), hint: tr("vyberte dva body a zadejte poměr 0–1"), picks: [{ want: "point", label: tr("1. bod") }, { want: "point", label: tr("2. bod") }], make: (refs, v) => ({ kind: "derived", op: "between", args: refs, v: v ?? 0.5 }), needsValue: { label: tr("Poměr (0 = první bod, 1 = druhý)"), def: 0.5 } },
+  { id: "between", label: tr("Mezi dvěma body (poměr)"), hint: tr("vyberte dva body a zadejte poměr 0–1"), picks: [{ want: "point", label: tr("1. bod") }, { want: "point", label: tr("2. bod") }], make: (refs, v) => ({ kind: "derived", op: "between", args: refs, v: v ?? 0.5 }), needsValue: { label: tr("Poměr (0 = první bod, 1 = druhý)"), def: 0.5, min: 0, max: 1 } },
   { id: "offset", label: tr("Odsazený bod podél hrany"), hint: tr("bod + hrana udávající směr + vzdálenost"), picks: [{ want: "point", label: "bod" }, { want: "edge", label: tr("hrana (směr)") }], make: (refs, v) => ({ kind: "derived", op: "offset", args: refs, v: v ?? 10 }), needsValue: { label: tr("Vzdálenost (mm)"), def: 10 } },
   { id: "project", label: tr("Průmět bodu na plochu"), hint: tr("bod + plocha"), picks: [{ want: "point", label: "bod" }, { want: "face", label: "plocha" }], make: (refs) => ({ kind: "derived", op: "project", args: refs }) },
   { id: "intersect", label: tr("Průsečík hrany s plochou"), hint: tr("přímá hrana + plocha"), picks: [{ want: "edge", label: "hrana" }, { want: "face", label: "plocha" }], make: (refs) => ({ kind: "derived", op: "intersect", args: refs }) },

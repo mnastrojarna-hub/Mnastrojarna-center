@@ -641,7 +641,7 @@ export function FeatureProps({
                     <div className="space-y-1" data-mirror-features>
                       {toolFeatures.length === 0 && <span className="text-[12px] text-ink-700/55">{tr("V historii zatím není prvek s nástrojovým tělesem (vysunutí, díra, primitivum…).")}</span>}
                       {toolFeatures.length > 0 && f.featureIds.length === 0 && <span className="block text-[11px] text-brand-600">{tr("Vyberte alespoň jeden prvek – bez výběru se zrcadlení neprovede.")}</span>}
-                      {toolFeatures.map((x) => (
+                      {(p.ext ? before.filter((x) => x.type === "ext" && x.ext === p.ext) : toolFeatures).map((x) => (
                         <label key={x.id} className="flex items-center gap-2 text-[12.5px]">
                           <input type="checkbox" className="accent-[#E03930]" checked={f.featureIds!.includes(x.id)} onChange={(e) => set({ featureIds: e.target.checked ? [...f.featureIds!, x.id] : f.featureIds!.filter((id) => id !== x.id) })} />
                           {x.name}
@@ -1025,7 +1025,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
           );
         switch (p.kind) {
           case "number":
-            return <Num key={p.key} label={p.label} value={typeof v === "number" ? v : 0} step={p.step ?? 1} min={p.min} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => patch({ [p.key]: p.max != null ? Math.min(p.max, n) : n })} />;
+            return <Num key={p.key} label={p.label} value={typeof v === "number" ? v : 0} step={p.step ?? 1} min={p.min} max={p.max} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => patch({ [p.key]: n })} />; // nad mezí odmítne pole s vysvětlením, ne tiše (QA3-U04)
           case "bool":
             return (
               <label key={p.key} className="flex items-center gap-2 text-[13px]">
@@ -1109,7 +1109,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
               <Field key={p.key} label={p.label}>
                 <select className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]" value={String(v ?? "")} onChange={(e) => patch({ [p.key]: e.target.value })}>
                   <option value="">{tr("— vyberte prvek —")}</option>
-                  {toolFeatures.map((x) => (
+                  {(p.ext ? before.filter((x) => x.type === "ext" && x.ext === p.ext) : toolFeatures).map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
                     </option>

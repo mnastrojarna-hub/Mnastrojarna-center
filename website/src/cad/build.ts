@@ -110,9 +110,35 @@ export function applyMode(body: Shape | null, tool: Shape, mode: BoolMode): Shap
     if (mode === "cut" || mode === "intersect") throw new Error(tr("Není z čeho odebírat – nejdřív vytvořte těleso."));
     return tool;
   }
+  // QA3-B25: volné křivky (šroubovice, 3D křivka) v tělese booleovskou operaci rozbijí (prázdný výsledek) – operace se provede
+  // jen se solidy a plochami, křivky se k výsledku připojí beze změny
+  const loose = looseCurves(body);
+  if (loose.length) {
+    const inSolid = new Set(body.solids.flatMap((x) => x.faces.map((f) => f.hashCode)));
+    const core: Shape[] = [...body.solids, ...(body.faces.filter((f) => !inSolid.has(f.hashCode)) as unknown as Shape[])];
+    if (!core.length) {
+      if (mode === "cut" || mode === "intersect") throw new Error(tr("Není z čeho odebírat – nejdřív vytvořte těleso."));
+      return compoundOf([tool, ...(loose as unknown as Shape[])]);
+    }
+    return compoundOf([applyMode(core.length === 1 ? core[0] : compoundOf(core), tool, mode), ...(loose as unknown as Shape[])]);
+  }
   if (mode === "cut") return body.cut(tool);
   if (mode === "intersect") return body.intersect(tool);
   return body.fuse(tool);
+}
+
+/** hrany tělesa, které nepatří žádné ploše (volné křivky: šroubovice, 3D křivka) */
+function looseCurves(body: Shape): r.Edge[] {
+  if (!(body instanceof r.Compound)) return []; // solid / skořepina volné křivky neobsahují (běžný případ – bez procházení hran)
+  try {
+    const all = body.edges;
+    const faces = body.faces;
+    if (!all.length) return [];
+    const onFace = new Set(faces.flatMap((f) => f.edges.map((e) => e.hashCode)));
+    return all.filter((e) => !onFace.has(e.hashCode));
+  } catch {
+    return [];
+  }
 }
 
 export function bboxDiag(s: Shape) {

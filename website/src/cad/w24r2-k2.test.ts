@@ -123,3 +123,47 @@ describe("QA3-B20 / QA3-B21 – kopule a kruhový lem jsou přesné, ne mnohoúh
     expect(base - vol(gr)).toBeCloseTo(Math.PI * (18 * 18 - 15 * 15) * 2, 3);
   }, 60_000);
 });
+
+describe("QA3-B125 / QA3-B25 – prodloužení válcové plochy, válec za volnou šroubovicí", () => {
+  const ext = (id: string, e: string, data: object) => F({ id, name: id, type: "ext", ext: e, data });
+  it("prodloužit válcový plášť R 20 × 20 o 10 mm: bez interní chyby, plášť výšky 40 (obvod se nepřekrývá)", async () => {
+    const sk = sketch("s", "XY", [{ id: "c", type: "circle", cx: 0, cy: 0, r: 20 }]);
+    const res = await buildShape(doc([sk, ext("e", "surf.extrude", { sketchId: "s", distance: 20 }), ext("x", "surf.extend", { faces: [0], length: 10 })]));
+    expect(st(res, "x")?.ok).toBe(true);
+    expect(r.measureArea(res.body as never)).toBeCloseTo(2 * Math.PI * 20 * 40, 3);
+  }, 60_000);
+  it("válec Přidat po volné šroubovici vytvoří těleso, šroubovice zůstane", async () => {
+    const res = await buildShape(doc([ext("h", "surf.helix", { radius: 15, pitch: 8, turns: 1.5, position: [0, 0, 0], axis: { kind: "axis", axis: "Y" }, lefthand: true }), F({ id: "c", name: "V", type: "cylinder", radius: 15, height: 12, position: [0, 0, 0], axis: "y", mode: "add" })]));
+    expect(st(res, "c")?.ok).toBe(true);
+    expect(vol(res)).toBeCloseTo(Math.PI * 225 * 12, 3);
+    expect(res.body!.edges.some((e) => (e.geomType as string) !== "LINE" && (e.geomType as string) !== "CIRCLE")).toBe(true);
+    const cut = await buildShape(doc([ext("h", "surf.helix", { radius: 15, pitch: 8, turns: 1.5, position: [0, 0, 0], axis: { kind: "axis", axis: "Y" }, lefthand: true }), F({ id: "c", name: "V", type: "cylinder", radius: 15, height: 12, position: [0, 0, 0], axis: "y", mode: "cut" })]));
+    expect(st(cut, "c")?.ok).toBe(false);
+  }, 60_000);
+});
+
+describe("QA3-B27 / QA3-U21 – tažení po šroubovici: profil přes osu, převzetí existující šroubovice", () => {
+  const ext = (id: string, e: string, data: object) => F({ id, name: id, type: "ext", ext: e, data });
+  const rect = (cx: number) => sketch("s", "XZ", [{ id: "r", type: "rect", cx, cy: 0, w: 8, h: 4, r: 0, angle: 0 }]);
+  const hs = (extra: object) => ext("w", "surf.helixSweep", { profile: "sketch", sketchId: "s", radius: 15, pitch: 8, turns: 1.5, position: [0, 0, 0], axis: { kind: "axis", axis: "Y" }, lefthand: true, mode: "add", ...extra });
+  it("profil se středem na ose se odmítne s vysvětlením, profil posunutý na X 15 projde", async () => {
+    const bad = await buildShape(doc([rect(0), hs({})]));
+    expect(st(bad, "w")?.ok).toBe(false);
+    expect(st(bad, "w")?.error).toMatch(/protíná osu šroubovice/);
+    const ok = await buildShape(doc([rect(15), hs({})]));
+    expect(st(ok, "w")?.ok).toBe(true);
+    expect(vol(ok)).toBeGreaterThan(100);
+  }, 60_000);
+  it("Převzít šroubovici: kruhový drát po existující šroubovici – stejný výsledek jako stejná čísla, změna šroubovice se projeví", async () => {
+    const helix = (pitch: number) => ext("h", "surf.helix", { radius: 10, pitch, turns: 3, position: [0, 0, 0], axis: { kind: "axis", axis: "Z" }, lefthand: false });
+    const wire = (extra: object) => ext("w", "surf.helixSweep", { profile: "circle", wire: 2, radius: 99, pitch: 99, turns: 1, position: [0, 0, 0], axis: { kind: "axis", axis: "Z" }, lefthand: false, mode: "add", ...extra });
+    const a = await buildShape(doc([helix(5), wire({ helixId: "h" })]));
+    const b = await buildShape(doc([wire({ radius: 10, pitch: 5, turns: 3 })]));
+    expect(st(a, "w")?.ok).toBe(true);
+    expect(vol(a)).toBeCloseTo(vol(b), 3);
+    const c = await buildShape(doc([helix(6), wire({ helixId: "h" })]));
+    expect(c.body!.boundingBox.bounds[1][2]).toBeGreaterThan(a.body!.boundingBox.bounds[1][2] + 2);
+    const miss = await buildShape(doc([wire({ helixId: "zzz" })]));
+    expect(st(miss, "w")?.error).toMatch(/Převzatá šroubovice/);
+  }, 60_000);
+});
