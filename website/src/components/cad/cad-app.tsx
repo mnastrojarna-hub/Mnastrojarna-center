@@ -90,6 +90,7 @@ import { ShareDialog } from "./share-dialog";
 import { Btn, Modal as UiModal } from "./ui";
 import { StartScreen } from "./start-screen";
 import { usePickSigs } from "./use-pick-sigs";
+import { docBefore } from "./entity-multi-pick";
 import type { EntityInfo, EntRef, MeasureResult, ShapeSrc } from "@/cad/inspect";
 import { bomOf, dissolveSubassembly, flattenLeaves, invPlacementMatrix, makeSubassembly, matrixToPlacement, mul4, subassemblyPick, treeSelAfterPick } from "./asm-flatten";
 import { measureApi } from "./agent-measure-run";
@@ -2228,9 +2229,19 @@ export function CadApp() {
       if (owner && !owner.active) return flash(tr("Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.", owner.name, act?.name ?? "?"));
     }
     let ref: Ref = base;
+    // QA3-B10 / QA3-B19: v živém náhledu upravovaného prvku je vybraná entita z tělesa PO prvku, odkaz se ale řeší na tělese PŘED ním
+    if (active && !rollback && !sketchId && (base.kind === "face" || base.kind === "edge" || base.kind === "vertex")) {
+      try {
+        const rb = await cad.refRebase(docBefore(doc, active), base, it.kind === "face" ? it.point : undefined);
+        if ("error" in rb) return flash(rb.error);
+        ref = rb.ref;
+      } catch {
+        /* bez převodu – jako dřív */
+      }
+    }
     try {
       const info = await cad.refInfo(doc, base);
-      if (info.sig && (base.kind === "vertex" || base.kind === "edge" || base.kind === "face")) ref = { ...base, sig: info.sig };
+      if (info.sig && !("sig" in ref && ref.sig) && (base.kind === "vertex" || base.kind === "edge" || base.kind === "face")) ref = { ...base, sig: info.sig };
       if (info.geo?.point) setLastPoint(info.geo.point);
     } catch {
       /* bez otisku */

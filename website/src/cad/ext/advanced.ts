@@ -578,16 +578,15 @@ registerExt({
     if (!(r.measureVolume(slab.intersect(disc)) > 1e-3 * Math.PI * R * R * e))
       throw new Error(tr("Základna kopule (R {0} mm ve středu plochy) leží celá mimo materiál plochy – nad dírou nebo mimo obrys. Zvětšete poloměr.", Math.round(R * 100) / 100));
     const mode = modeOf(d, "add");
-    /** eliptická kopule: základna (kruh R) ve středu `at`, vrchol ve výšce h ve směru `dir` */
+    /**
+     * eliptická kopule: základna (kruh R) ve středu `at`, vrchol ve výšce h ve směru `dir`. QA3-B20: přesná rotační plocha
+     * (čtvrtelipsa R × h orotovaná kolem osy) – dřív šablonování 10 kružnic dávalo kuželové pásy s odchylkou objemu ~1 %.
+     */
     const capAt = (at: Vec3, dir: Vec3) => {
-      const wires: r.Wire[] = [];
-      const N = 10;
-      for (let k = 0; k < N; k++) {
-        const z = (h * k) / N;
-        const rk = R * Math.sqrt(Math.max(0, 1 - (z / h) ** 2));
-        wires.push(r.assembleWire([r.makeCircle(Math.max(rk, 1e-3), add(at, dir, z), dir)]));
-      }
-      return r.loft(wires, { endPoint: add(at, dir, h) }) as Shape;
+      const xd = norm(Math.abs(dir[0]) < 0.9 ? cross(dir, [1, 0, 0]) : cross(dir, [0, 1, 0]));
+      const pl = new r.Plane(at, xd, cross(xd, dir)); // osa Y roviny = dir
+      const prof = new r.Sketcher(pl).hLineTo(R).ellipseTo([0, h], R, h, 0, false, true).close();
+      return prof.revolve(dir, { origin: at }) as Shape;
     };
     if (mode === "intersect") {
       // Průnik = vyklenutí plochy: těleso se ponechá jen pod kopulí s vrcholem v rovině plochy a základnou o h níž; materiál
@@ -816,21 +815,26 @@ registerExt({
     const c = V(face.center);
     const xd = norm(Math.abs(n[0]) < 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 1, 0]));
     const plane = new r.Plane(c, xd, n);
-    // obrys plochy jako 2D polygon v rovině plochy (hrany seřazené do smyčky, křivky vzorkované)
+    // obrys plochy ve 2D v rovině plochy: úsečky přesně, kružnice a oblouky jako PŘESNÉ oblouky (QA3-B21 – dřív 16úhelník),
+    // ostatní křivky vzorkované; hrany seřazené do smyčky
     const edges = face.outerWire().edges;
-    type E2 = { a: Vec3; b: Vec3; pts: Vec3[] };
+    type Step = { mid?: Vec3; to: Vec3 };
+    type E2 = { a: Vec3; b: Vec3; steps: Step[] };
     const segs: E2[] = edges.map((e) => {
-      const nS = e.geomType === "LINE" ? 1 : 16;
-      const pts: Vec3[] = [];
-      for (let k = 0; k < nS; k++) pts.push(V(e.pointAt(k / nS)));
-      return { a: V(e.startPoint), b: V(e.endPoint), pts };
+      const a = V(e.startPoint);
+      const b = V(e.endPoint);
+      if (e.geomType === "LINE") return { a, b, steps: [{ to: b }] };
+      if (e.geomType === "CIRCLE") return { a, b, steps: [{ mid: V(e.pointAt(0.25)), to: V(e.pointAt(0.5)) }, { mid: V(e.pointAt(0.75)), to: b }] };
+      const steps: Step[] = [];
+      for (let k = 1; k <= 16; k++) steps.push({ to: k === 16 ? b : V(e.pointAt(k / 16)) });
+      return { a, b, steps };
     });
-    const ordered: Vec3[] = [];
+    const reversed = (sg: E2): Step[] => sg.steps.map((_, i, all) => ({ mid: all[all.length - 1 - i].mid, to: all.length - 2 - i >= 0 ? all[all.length - 2 - i].to : sg.a }));
+    const path: Step[] = [];
     const used = new Array(segs.length).fill(false);
-    let cur = segs[0];
     used[0] = true;
-    ordered.push(...cur.pts);
-    let end = cur.b;
+    path.push(...segs[0].steps);
+    let end = segs[0].b;
     for (let step = 1; step < segs.length; step++) {
       let j = segs.findIndex((sg, i) => !used[i] && near(sg.a, end, 1e-4));
       let rev = false;
@@ -840,17 +844,19 @@ registerExt({
       }
       if (j < 0) throw new Error(tr("Obrys plochy není uzavřený."));
       used[j] = true;
-      cur = segs[j];
-      const pts = rev ? [cur.b, ...[...cur.pts.slice(1)].reverse()] : cur.pts;
-      ordered.push(...pts);
-      end = rev ? cur.a : cur.b;
+      path.push(...(rev ? reversed(segs[j]) : segs[j].steps));
+      end = rev ? segs[j].a : segs[j].b;
     }
-    const loc = ordered.map((p) => {
+    const L = (p: Vec3): Vec2 => {
       const l = plane.toLocalCoords(new r.Vector(p));
-      return [l.x, l.y] as Vec2;
+      return [l.x, l.y];
+    };
+    const first = L(segs[0].a);
+    let pen = r.draw(first);
+    path.forEach((st, i) => {
+      const to = i === path.length - 1 ? first : L(st.to);
+      pen = st.mid ? pen.threePointsArcTo(to, L(st.mid)) : i === path.length - 1 ? pen : pen.lineTo(to);
     });
-    let pen = r.draw(loc[0]);
-    for (const p of loc.slice(1)) pen = pen.lineTo(p);
     const outline = pen.close();
     const outerD = inset > 0 ? outline.offset(-inset) : outline;
     const innerD = outline.offset(-(inset + width));

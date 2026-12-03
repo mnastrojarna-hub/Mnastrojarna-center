@@ -225,6 +225,8 @@ export function makeKernelClient(t: KernelTransport) {
     face: (index: number) => call({ op: "face", index }),
     /** geometrie + otisk odkazu nad aktuálním tělesem (pro formuláře a náhledy) */
     refInfo: (doc: CadDoc, ref: Ref) => call({ op: "refInfo", doc, ref }),
+    /** odkaz z živého náhledu → entita tělesa před upravovaným prvkem (`doc` oříznutý před prvek) – QA3-B10/B19 */
+    refRebase: (doc: CadDoc, ref: Ref, point?: [number, number, number]) => call({ op: "refRebase", doc, ref, point }),
     /** otisky výběru hran/ploch prvku nad tělesem před ním (`doc` oříznutý před prvek) – viz pick-sigs.ts `stampPicks` */
     pickSigs: (doc: CadDoc, feature: Feature) => call({ op: "pickSigs", doc, feature }),
     planeDef: (doc: CadDoc, def: PlaneDef) => call({ op: "planeDef", doc, def }),

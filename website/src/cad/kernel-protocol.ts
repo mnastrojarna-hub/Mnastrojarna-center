@@ -63,6 +63,8 @@ export type KernelReq =
   | { id: number; op: "measure"; q: MeasureQuery; doc?: CadDoc; density?: number; sources?: { key: string; source: ComponentSource }[] }
   | { id: number; op: "drawing"; doc: CadDoc; meta: DrawingMeta; opts?: Partial<DrawingOptions> }
   | { id: number; op: "refInfo"; doc: CadDoc; ref: Ref }
+  /** odkaz vybraný v náhledu (poslední postavené těleso) převést na těleso před upravovaným prvkem (`doc` oříznutý před prvek) */
+  | { id: number; op: "refRebase"; doc: CadDoc; ref: Ref; point?: [number, number, number] }
   | { id: number; op: "planeDef"; doc: CadDoc; def: PlaneDef }
   | { id: number; op: "datumGfx"; doc: CadDoc }
   | { id: number; op: "pickSigs"; doc: CadDoc; feature: Feature }
@@ -113,6 +115,7 @@ export interface KernelResults {
   measure: MeasureReport;
   drawing: DrawingResult & { smart?: SmartDims };
   refInfo: { geo: Geo | null; sig: Sig | null; error?: string };
+  refRebase: { ref: Ref } | { error: string };
   planeDef: { plane: ResolvedPlane | null; error?: string };
   datumGfx: { id: string; gfx: DatumDisplay }[];
   pickSigs: { feature: Feature; changed: boolean; warnings: string[] } | null;

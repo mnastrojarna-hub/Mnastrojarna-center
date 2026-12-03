@@ -152,8 +152,40 @@ export function profileSketch(sk: SketchF, plane: r.Plane, o: { outerOnly?: bool
   const t = o.thin.side === "two" ? (t1 + Math.abs(o.thin.t2 ?? t1)) / 2 : o.thin.side === "mid" ? t1 / 2 : t1;
   let w = sketchPathWire(sk);
   if (shift.some((v) => v)) w = w.translate(shift) as r.Wire;
-  const ow = w.offset2D(t, "arc");
+  // QA3-B17: jediná úsečka (nebo přímý řetězec) neurčuje rovinu – offset2D jádra vrátí prázdný tvar. Obrys sestavíme sami
+  // (stejně jako u ostatních otevřených profilů: obě strany o t, konce zaoblené).
+  const ow = straightWire(w) ? stadiumWire(w, t, vec(plane.zDir)) : w.offset2D(t, "arc");
   return new r.Sketch(ow, { defaultOrigin: plane.origin, defaultDirection: plane.zDir });
+}
+
+/** Krajní body drátu, jsou-li všechny jeho hrany úsečky na jedné přímce (jinak null). */
+function straightWire(w: r.Wire): [Vec3, Vec3] | null {
+  const es = w.edges;
+  if (!es.length || es.some((e) => e.geomType !== "LINE")) return null;
+  const pts = es.flatMap((e) => [vec(e.startPoint), vec(e.endPoint)]);
+  const a = pts[0];
+  let b = a;
+  for (const p of pts) if (V.len(V.sub(p, a)) > V.len(V.sub(b, a))) b = p;
+  const L = V.len(V.sub(b, a));
+  if (L < 1e-9) return null;
+  const u = V.mul(V.sub(b, a), 1 / L);
+  for (const p of pts) if (V.len(V.cross(V.sub(p, a), u)) > 1e-6) return null;
+  return [a, b];
+}
+
+/** Obrys „stadionu“ kolem úsečky a–b v rovině s normálou n: dvě rovnoběžky ve vzdálenosti t a půlkruhové konce. */
+function stadiumWire(w: r.Wire, t: number, n: Vec3): r.Wire {
+  const [a, b] = straightWire(w)!;
+  const u = V.norm(V.sub(b, a));
+  const v = V.mul(V.norm(V.cross(n, u)), t);
+  const P = (p: Vec3, k: number, d: Vec3 = v) => V.add(p, V.mul(d, k));
+  const ut = V.mul(u, t);
+  return r.assembleWire([
+    r.makeLine(P(a, 1), P(b, 1)),
+    r.makeThreePointArc(P(b, 1), P(b, 1, ut), P(b, -1)),
+    r.makeLine(P(b, -1), P(a, -1)),
+    r.makeThreePointArc(P(a, -1), P(a, -1, ut), P(a, 1)),
+  ]);
 }
 
 /** Tělesa složeného tvaru (po booleovské operaci může vzniknout více kusů). */

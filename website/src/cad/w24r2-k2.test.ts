@@ -1,0 +1,125 @@
+/** Vlna 24, kolo 2, stopa k2 – prvky dílu a plochy (regresní testy, neutrální geometrie). */
+import path from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import * as r from "replicad";
+import opencascade from "replicad-opencascadejs";
+import { buildShape } from "./build";
+import fs from "node:fs";
+const LOG = process.env.K2LOG;
+const log = (...a: unknown[]) => { if (LOG) fs.appendFileSync(LOG, JSON.stringify(a) + "\n"); };
+import { emptyDoc, type CadDoc, type Feature } from "./types";
+import "./ext/index";
+import "./feat/index";
+
+beforeAll(async () => {
+  const oc = await (opencascade as unknown as (o: object) => Promise<unknown>)({ locateFile: () => path.resolve(__dirname, "../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm"), print: () => undefined, printErr: () => undefined });
+  r.setOC(oc as never);
+}, 60_000);
+
+const doc = (features: Feature[]): CadDoc => ({ ...emptyDoc(), features });
+const F = (x: object) => x as unknown as Feature;
+const sketch = (id: string, plane: string, entities: object[]) => F({ id, name: id, type: "sketch", plane: { kind: "base", name: plane, offset: 0 }, entities });
+const line = (id: string, a: number[], b: number[]) => ({ id, type: "line", a, b });
+const st = (res: Awaited<ReturnType<typeof buildShape>>, id: string) => res.status.find((s) => s.id === id);
+const vol = (res: Awaited<ReturnType<typeof buildShape>>) => (res.body ? r.measureVolume(res.body as never) : 0);
+
+describe("QA3-B17 – otevřený profil (jedna úsečka) s tenkou stěnou", () => {
+  it("vysunutí jediné úsečky Na střed 2 mm dá těleso", async () => {
+    const res = await buildShape(doc([sketch("s", "XY", [line("l", [-6, 0], [6, 0])]), F({ id: "x", name: "V", type: "extrude", sketchId: "s", distance: 20, symmetric: false, reverse: false, mode: "new", thin: { side: "mid", t1: 2 } })]));
+    expect(st(res, "x")?.ok).toBe(true);
+    expect(vol(res)).toBeCloseTo((12 * 2 + Math.PI) * 20, 3); // obě strany o 1 mm, zaoblené konce jako u ostatních otevřených profilů
+  }, 60_000);
+  it("tažení jediné úsečky po dráze s tenkou stěnou", async () => {
+    const res = await buildShape(doc([sketch("p", "XY", [line("l", [-6, 0], [6, 0])]), sketch("d", "XZ", [line("m", [0, 0], [0, 60])]), F({ id: "w", name: "T", type: "sweep", profileId: "p", pathId: "d", mode: "new", frenet: false, transition: "transformed", thin: { side: "mid", t1: 1 } })]));
+    expect(st(res, "w")?.ok).toBe(true);
+    expect(vol(res)).toBeCloseTo((12 * 1 + Math.PI * 0.25) * 60, 3);
+  }, 60_000);
+});
+
+describe("QA3-B118 – vysunutí ve směru „Tečna křivky“ kruhové hrany (duplicita QA3-B03)", () => {
+  it("XY profil podél tečny horní kružnice válce se odmítne (tečna leží v rovině skici), XZ profil projde", async () => {
+    const cyl = F({ id: "c", name: "Válec", type: "cylinder", radius: 20, height: 40, position: [0, 0, 0], axis: "z", mode: "new" });
+    const base = await buildShape(doc([cyl]));
+    const idx = base.body!.edges.findIndex((e) => Math.abs(e.pointAt(0).z - 40) < 1e-6 && Math.abs(e.pointAt(0.5).z - 40) < 1e-6);
+    expect(idx).toBeGreaterThanOrEqual(0);
+    const rect = (id: string, plane: string, cx: number, cy: number) => sketch(id, plane, [{ id: id + "r", type: "rect", cx, cy, w: 5, h: 5, r: 0, angle: 0 }]);
+    const cut = (sk: string) => F({ id: "x", name: "V", type: "extrude", sketchId: sk, distance: 20, symmetric: false, reverse: false, mode: "cut", dir: { kind: "tangent", ref: { kind: "edge", index: idx } } });
+    const xy = await buildShape(doc([cyl, rect("s", "XY", 7.5, 2.5), cut("s")]));
+    expect(st(xy, "x")?.ok).toBe(false);
+    expect(st(xy, "x")?.error).toMatch(/rovině skici/);
+    const xz = await buildShape(doc([cyl, rect("s", "XZ", 7.5, 20), cut("s")]));
+    expect(st(xz, "x")?.ok).toBe(true);
+    expect(vol(xz)).toBeLessThan(vol(base) - 100);
+  }, 60_000);
+});
+
+describe("QA3-B10 / QA3-B19 – odkaz vybraný v živém náhledu se převede na těleso před prvkem", () => {
+  it("vrchol kužele vybraný v náhledu koule: po převodu přežije změnu výšky kužele", async () => {
+    const { rebaseRef } = await import("./ref-resolve");
+    const { vertexPositions } = await import("./inspect");
+    const cone = (h: number) => F({ id: "k", name: "Kužel", type: "cone", radius1: 20, radius2: 0, height: h, position: [0, 0, 0], axis: "y", mode: "new" });
+    const ball = (ref: object) => F({ id: "b", name: "Koule", type: "sphere", radius: 8, position: [0, 0, 0], mode: "add", positionRef: ref });
+    const before = (await buildShape(doc([cone(30)]))).body!;
+    const preview = (await buildShape(doc([cone(30), F({ id: "b", name: "Koule", type: "sphere", radius: 8, position: [0, 0, 0], mode: "add" })]))).body!;
+    const pv = vertexPositions(preview);
+    let pi = -1;
+    for (let i = 0; i * 3 + 2 < pv.length; i++) if (Math.hypot(pv[i * 3], pv[i * 3 + 1], pv[i * 3 + 2] - 30) < 1e-3) pi = i; // špička (osa Y = výška ve Z jádra)
+    expect(pi).toBeGreaterThanOrEqual(0);
+    const res = rebaseRef(preview, before, { kind: "vertex", index: pi });
+    expect("ref" in res).toBe(true);
+    const ref = (res as { ref: { index: number } }).ref;
+    const bv = vertexPositions(before);
+    expect(bv[ref.index * 3 + 2]).toBeCloseTo(30, 6);
+    // výška 30 → 40: převedený odkaz dál ukazuje na špičku (koule se posune), index z náhledu by na kuželi neexistoval
+    const ok = await buildShape(doc([cone(40), ball(ref)]));
+    expect(st(ok, "b")?.ok).toBe(true);
+    expect(ok.body!.boundingBox.bounds[1][2]).toBeCloseTo(48, 3);
+    // původní chyba: index z náhledu na kuželi výšky 40 neodpovídá – stavba selže
+    expect(st(await buildShape(doc([cone(40), ball({ kind: "vertex", index: pi, sig: { t: "V", c: [0, 0, 30], s: 0 } })])), "b")?.ok).toBe(false);
+  }, 60_000);
+
+  it("klik na horní plochu náhledu s kapsou vybere horní plochu původního kvádru (ne jinou plochu se stejným indexem)", async () => {
+    const { rebaseRef } = await import("./ref-resolve");
+    const box = F({ id: "q", name: "Kvádr", type: "box", size: [80, 50, 5], position: [0, 0, 0], centered: false, mode: "new" });
+    const before = (await buildShape(doc([box]))).body!;
+    const pocket = F({ id: "c", name: "Kapsa", type: "box", size: [40, 10, 2], position: [20, 20, 3], centered: false, mode: "cut" });
+    const preview = (await buildShape(doc([box, pocket]))).body!;
+    const click: [number, number, number] = [5, 5, 5];
+    const pi = preview.faces.findIndex((f) => f.geomType === "PLANE" && Math.abs(f.center.z - 5) < 1e-6);
+    expect(pi).toBeGreaterThanOrEqual(0);
+    const res = rebaseRef(preview, before, { kind: "face", index: pi }, click);
+    const ref = (res as { ref: { index: number } }).ref;
+    const top = before.faces[ref.index];
+    expect(top.center.z).toBeCloseTo(5, 6);
+    expect(top.center.x).toBeCloseTo(40, 6);
+    // dno kapsy existuje jen v náhledu → odmítnout s vysvětlením
+    const bottom = preview.faces.findIndex((f) => Math.abs(f.center.z - 3) < 1e-6);
+    const bad = rebaseRef(preview, before, { kind: "face", index: bottom }, [30, 25, 3]);
+    expect("error" in bad && bad.error).toMatch(/vznikla až upravovaným prvkem/);
+  }, 60_000);
+});
+
+describe("QA3-B20 / QA3-B21 – kopule a kruhový lem jsou přesné, ne mnohoúhelník / kuželové pásy", () => {
+  const cyl = F({ id: "c", name: "Válec", type: "cylinder", radius: 20, height: 40, position: [0, 0, 0], axis: "z", mode: "new" });
+  const topOf = async () => (await buildShape(doc([cyl]))).body!.faces.findIndex((f) => f.geomType === "PLANE" && f.center.z > 39);
+  const ext = (id: string, e: string, data: object) => F({ id, name: id, type: "ext", ext: e, data });
+  it("kopule R 10, výška 4 přidá přesně objem polovičního elipsoidu (2/3·π·R²·h), plocha není kuželová", async () => {
+    const top = await topOf();
+    const base = vol(await buildShape(doc([cyl])));
+    const res = await buildShape(doc([cyl, ext("d", "adv.dome", { faces: [top], height: 4, radius: 10, mode: "add" })]));
+    expect(st(res, "d")?.ok).toBe(true);
+    expect(vol(res) - base).toBeCloseTo((2 / 3) * Math.PI * 100 * 4, 2);
+    expect(res.body!.faces.some((f) => (f.geomType as string) === "CONE")).toBe(false);
+    const cut = await buildShape(doc([cyl, ext("d", "adv.dome", { faces: [top], height: 2, radius: 2, mode: "cut" })]));
+    expect(base - vol(cut)).toBeCloseTo((2 / 3) * Math.PI * 4 * 2, 3);
+  }, 60_000);
+  it("lem 3 × 2 na čele válce R 20 je přesné mezikruží (objem π(20² − 17²)·2), drážka taky", async () => {
+    const top = await topOf();
+    const base = vol(await buildShape(doc([cyl])));
+    const lip = await buildShape(doc([cyl, ext("l", "adv.lipGroove", { faces: [top], kind: "lip", width: 3, depth: 2, inset: 0 })]));
+    expect(st(lip, "l")?.ok).toBe(true);
+    expect(vol(lip) - base).toBeCloseTo(Math.PI * (400 - 289) * 2, 3);
+    const gr = await buildShape(doc([cyl, ext("g", "adv.lipGroove", { faces: [top], kind: "groove", width: 3, depth: 2, inset: 2 })]));
+    expect(base - vol(gr)).toBeCloseTo(Math.PI * (18 * 18 - 15 * 15) * 2, 3);
+  }, 60_000);
+});

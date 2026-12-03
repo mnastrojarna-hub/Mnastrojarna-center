@@ -626,3 +626,48 @@ export function refInfo(ctx: ResolveCtx, ref: Ref): { geo: Geo | null; sig: Sig 
     return { geo: null, sig, error: e instanceof Error ? e.message : String(e) };
   }
 }
+
+/**
+ * QA3-B10 / QA3-B19: odkaz vybraný v živém náhledu upravovaného prvku (index i otisk z tělesa PO prvku) převede na entitu tělesa
+ * PŘED prvkem, na kterém se odkaz při stavbě řeší. Nejdřív podle otisku, potom geometricky: plocha obsahující bod kliknutí (nebo
+ * střed plochy), vrchol ve stejném místě, hrana téhož typu procházející středem vybrané hrany. Entita, která vznikla až
+ * upravovaným prvkem, se odmítne s vysvětlením (dřív se přijal index náhledu a odkaz ukazoval jinam nebo se později ztratil).
+ */
+export function rebaseRef(preview: Shape, before: Shape | null, ref: Ref, point?: Vec3): { ref: Ref } | { error: string } {
+  if (ref.kind !== "vertex" && ref.kind !== "edge" && ref.kind !== "face") return { ref };
+  const kind = ref.kind;
+  const miss = { error: tr("Vybraná entita vznikla až upravovaným prvkem – odkaz se řeší na tělese před ním. Vyberte plochu, hranu nebo vrchol původního tělesa.") };
+  if (!before) return miss;
+  const psig = sigOf(preview, kind, ref.index);
+  if (!psig) return { ref };
+  const tol = tolOf(before);
+  const done = (i: number): { ref: Ref } => ({ ref: { ...ref, index: i, sig: sigOf(before, kind, i) ?? undefined } as Ref });
+  // shodná entita (stejné místo i velikost) – nejčastější případ: prvek tuto entitu nezměnil
+  const exact = findBySig(before, kind, psig);
+  if (exact >= 0) return done(exact);
+  if (kind === "vertex") {
+    const v = vertexPositions(before);
+    let best = -1;
+    let bestD = tol * 10;
+    for (let i = 0; i * 3 + 2 < v.length; i++) {
+      const d = V.len(V.sub([v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], psig.c));
+      if (d <= bestD) [best, bestD] = [i, d];
+    }
+    return best >= 0 ? done(best) : miss;
+  }
+  const at: Vec3 = kind === "face" && point ? point : psig.c;
+  const probe = r.makeVertex(at);
+  try {
+    const list = kind === "face" ? before.faces : before.edges;
+    let best = -1;
+    let bestD = tol * 10;
+    list.forEach((e, i) => {
+      if ((e.geomType as string) !== psig.t) return;
+      const d = r.measureDistanceBetween(e as never, probe as never);
+      if (d <= bestD) [best, bestD] = [i, d];
+    });
+    return best >= 0 ? done(best) : miss;
+  } finally {
+    probe.delete();
+  }
+}
