@@ -142,6 +142,8 @@ export async function runExportJob<T>(doc: CadDoc, format: ExportFormat3d, deps:
   if (rebuild) {
     step("model");
     built = await deps.kernel.check(doc);
+    // B41 / NAV-03: nevyřešený parametr (neznámá proměnná, chyba výrazu) = model neodpovídá zadání → soubor se nevydá jako platný
+    if (built.paramErrors?.length) throw new Error(tr("export {0} odmítnut – model má nevyřešené parametry: {1}. Opravte vazby v panelu Proměnné.", format.toUpperCase(), built.paramErrors.join("; ")));
   }
   step("convert");
   // STEP nese revizi modelu v hlavičce (vlna 22, bod 12 – files.ts stampStepRev); chyba převodu = diagnostika (bod 22h)

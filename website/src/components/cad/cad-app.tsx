@@ -40,7 +40,7 @@ import { embedBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
-import { resolveDoc } from "@/cad/params";
+import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
 import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
 import { AGENT_API_VERSION, AGENT_COMMANDS, parseAgentText } from "@/cad/agent";
@@ -3730,10 +3730,9 @@ export function CadApp() {
       bindings: doc.bindings ?? {},
       values: resolved.values,
       setBinding: (key: string, expr: string | null) => {
-        const b = { ...(doc.bindings ?? {}) };
-        if (expr == null) delete b[key];
-        else b[key] = expr;
-        commit({ ...doc, bindings: b });
+        // NAV-07 / B42: zrušení vazby ponechá aktuální vyhodnocenou hodnotu
+        if (expr == null) return commit(unbindParam(doc, key));
+        commit({ ...doc, bindings: { ...(doc.bindings ?? {}), [key]: expr } });
       },
     }),
     [doc, resolved.values, commit],

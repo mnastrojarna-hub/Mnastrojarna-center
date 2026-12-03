@@ -5,7 +5,7 @@ import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
 import { useState } from "react";
 import { featureIcon, featureTone } from "@/cad/defaults";
-import { resolveDoc } from "@/cad/params";
+import { deleteVariable, renameVariable, resolveDoc, unbindParam, variableUses } from "@/cad/params";
 import { levelsText } from "@/cad/feature-levels";
 import { FeatureStateBadge, FeatureStateNote, featureStateAttrs } from "./feature-state";
 import { uid, type BodyInfo, type CadDoc, type Config, type Feature, type FeatureStatus, type Variable } from "@/cad/types";
@@ -358,7 +358,14 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
                   key={v.name}
                   onBlur={(e) => {
                     const name = e.target.value.trim().replace(/[^\p{L}\p{N}_]/gu, "_");
-                    if (name && name !== v.name) set(vars.map((x, k) => (k === i ? { ...x, name } : x)));
+                    if (!name || name === v.name) return;
+                    // B41: přejmenování přepíše i výrazy a vazby, které proměnnou používají
+                    try {
+                      onCommit(renameVariable(doc, v.name, name));
+                    } catch (err) {
+                      e.target.value = v.name;
+                      window.alert((err as Error).message);
+                    }
                   }}
                   onKeyDown={(e) => {
                     // Enter potvrdí (jako u výrazu), Esc vrátí původní název
@@ -386,7 +393,12 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
               </td>
               <td className="whitespace-nowrap p-0.5 text-right font-mono text-[#0e7490]">{fmt(values[v.name])}</td>
               <td className="p-0.5 text-right">
-                <button type="button" title={tr("Smazat")} onClick={() => set(vars.filter((_, k) => k !== i))} className="rounded p-0.5 text-[#8a95a3] hover:text-brand">
+                <button type="button" title={tr("Smazat")} onClick={() => {
+                    // NAV-04: použitou proměnnou nesmazat potichu – dotaz a dosazení poslední hodnoty
+                    const uses = variableUses(doc, v.name);
+                    if (uses.length && !window.confirm(tr("Proměnnou „{0}“ používá: {1}. Smazat ji a do těchto míst dosadit její poslední hodnotu {2}?", v.name, uses.join(", "), fmt(values[v.name])))) return;
+                    onCommit(deleteVariable(doc, v.name));
+                  }} className="rounded p-0.5 text-[#8a95a3] hover:text-brand">
                   <CadIcon name="trash" className="h-3.5 w-3.5" />
                 </button>
               </td>
@@ -430,9 +442,7 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
                   type="button"
                   title={tr("Zrušit vazbu")}
                   onClick={() => {
-                    const b = { ...(doc.bindings ?? {}) };
-                    delete b[k];
-                    onCommit({ ...doc, bindings: b });
+                    onCommit(unbindParam(doc, k)); // NAV-07: ponechá aktuální vyhodnocenou hodnotu
                   }}
                   className="text-[#8a95a3] hover:text-brand"
                 >

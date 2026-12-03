@@ -1,10 +1,12 @@
 /** Vlna 24, stopa a – parametry a reference dílu (regresní testy). */
 import path from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "./build";
 import { datumCycleRef } from "./refs";
+import { deleteVariable, renameVariable, resolveDoc, unbindParam, variableUses } from "./params";
+import { runExportJob } from "./engine/export-job";
 import { emptyDoc, type CadDoc, type Feature } from "./types";
 import "./ext/index";
 import "./feat/index";
@@ -34,4 +36,41 @@ describe("QA3-B02 – cyklický odkaz pomocné roviny", () => {
     const ok = await buildDoc(doc([box, b, { ...a, planeDef: { kind: "datum", featureId: "pb", offset: 3 } } as Feature]));
     expect(ok.status.find((s) => s.id === "pa")?.ok).toBe(true);
   }, 60_000);
+});
+
+describe("proměnné a vazby (B41 / NAV-03, NAV-04, NAV-07 / B42)", () => {
+  const base = (): CadDoc => doc([{ ...box, size: [60, 40, 10] } as Feature], { variables: [{ name: "delka", expr: "80" }, { name: "w", expr: "delka/2" }], bindings: { "b:size.0": "delka", "b:size.1": "delka/2" } });
+  const size = (d: CadDoc) => (resolveDoc(d).doc.features[0] as unknown as { size: number[] }).size;
+
+  it("přejmenování delka → L přepíše vazby i výrazy, rozměr zůstane 80 × 40", () => {
+    const d = renameVariable(base(), "delka", "L");
+    expect(d.bindings).toEqual({ "b:size.0": "L", "b:size.1": "L/2" });
+    expect(d.variables?.[1].expr).toBe("L/2");
+    expect(resolveDoc(d).errors).toEqual([]);
+    expect(size(d).slice(0, 2)).toEqual([80, 40]);
+    expect(() => renameVariable(base(), "delka", "w")).toThrow(/už existuje/);
+  });
+
+  it("smazání použité proměnné dosadí poslední hodnotu – žádná nevyřešená vazba, stejné těleso", () => {
+    expect(variableUses(base(), "delka")).toEqual(["w", "Kvádr 1 · size.0", "Kvádr 1 · size.1"]);
+    const d = deleteVariable(base(), "delka");
+    expect(d.variables?.map((v) => v.name)).toEqual(["w"]);
+    expect(resolveDoc(d).errors).toEqual([]);
+    expect(size(d).slice(0, 2)).toEqual([80, 40]);
+  });
+
+  it("zrušení vazby ponechá aktuální vyhodnocenou hodnotu (50, ne uložených 40)", () => {
+    const d0 = doc([{ ...box, size: [40, 40, 10] } as Feature], { variables: [{ name: "a", expr: "50" }], bindings: { "b:size.0": "a" } });
+    const d = unbindParam(d0, "b:size.0");
+    expect(d.bindings).toEqual({});
+    expect((d.features[0] as unknown as { size: number[] }).size[0]).toBe(50);
+  });
+
+  it("export s nevyřešeným parametrem se odmítne (nevydá se jako platný)", async () => {
+    const kernel = { check: vi.fn(async () => ({ status: [], paramErrors: ["Kvádr 1 (size.0): Neznámá proměnná „delka“."], solid: true })), exportFile: vi.fn(), exportStats: vi.fn() };
+    const write = vi.fn();
+    await expect(runExportJob(base(), "step", { kernel: kernel as never, write })).rejects.toThrow(/nevyřešené parametry/);
+    expect(kernel.exportFile).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
 });
