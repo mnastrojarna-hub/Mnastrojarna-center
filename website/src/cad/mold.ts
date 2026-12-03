@@ -129,6 +129,11 @@ export type EjectorSuggestion = {
   p?: Vec3;
   /** směr vyhození (jednotkový) – jen u obecného směru; bez něj +Z */
   dir?: Vec3;
+  /**
+   * U48: odkud se měří hloubka – "bottom" (výchozí) = pod spodní plochou obálky (výlisek → kanály do desky v sestavě),
+   * "top" = od horní plochy obálky dolů (díl JE deska s dutinou → kanály uvnitř dílu, „Vrtat do dílu“).
+   */
+  from?: "bottom" | "top";
 };
 
 // ---------------- rámec formy (směr otevírání) ----------------
@@ -271,7 +276,7 @@ export function coolingCircuit(p: CoolingParams, name = tr("Chladicí okruh")): 
   const dirU = plusZ ? { axis: "X" as Axis } : axisOf(clean(f.u));
   const dirV = plusZ ? { axis: "Y" as Axis } : axisOf(clean(f.v));
   const [min, max] = [fb.lo, fb.hi];
-  const z = min[2] - p.depth;
+  const z = p.from === "top" ? max[2] - p.depth : min[2] - p.depth;
   const x0 = min[0] - p.overhang;
   const x1 = max[0] + p.overhang;
   const features: Feature[] = [];
@@ -292,7 +297,23 @@ export function coolingCircuit(p: CoolingParams, name = tr("Chladicí okruh")): 
  * Kanály okruhu leží pod obálkou dílu (osa v hloubce `depth` pod spodní plochou ve směru otevírání) – do samotného dílu
  * se vyvrtají, jen když poloměr kanálu sahá nad tuto plochu. Jinak by vrtání nic neodebralo (NFC-01 / U48).
  */
-export const coolingMissesPart = (p: CoolingParams): boolean => !(p.diameter / 2 > p.depth + 1e-9);
+export const coolingMissesPart = (p: CoolingParams): boolean => coolingSpan(p).fit === "outside";
+
+/**
+ * U48: náhled polohy kanálů vůči dílu ve směru otevírání formy – rozsah kanálů (osa ± poloměr) a dílu, měřeno od spodní plochy
+ * obálky (0 = spodní plocha). `fit`: "inside" = kanály celé v dílu, "partial" = prorazí plochu dílu, "outside" = díl minou.
+ */
+export function coolingSpan(p: CoolingParams): { lo: number; hi: number; partH: number; fit: "inside" | "partial" | "outside" } {
+  const plusZ = isPlusZ(p.dir);
+  const fb = plusZ ? { lo: p.bbox[0], hi: p.bbox[1] } : frameBox(p.bbox, moldFrame(p.dir));
+  const partH = fb.hi[2] - fb.lo[2];
+  const axis = p.from === "top" ? partH - p.depth : -p.depth;
+  const r = p.diameter / 2;
+  const [lo, hi] = [axis - r, axis + r];
+  const eps = 1e-9;
+  const fit = hi <= eps || lo >= partH - eps ? "outside" : lo >= -eps && hi <= partH + eps ? "inside" : "partial";
+  return { lo, hi, partH, fit };
+}
 
 // ---------------- dělicí rovina (odhad) ----------------
 

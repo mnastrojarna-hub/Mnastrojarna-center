@@ -3362,7 +3362,12 @@ export function CadApp() {
     const c = coolingCircuit(p);
     if (mode === "part") {
       // kanály celé mimo díl by nic nevyvrtaly – neohlásit úspěch, nepřidat prázdné prvky (NFC-01)
-      if (coolingMissesPart(p)) return flash(tr("✗ Kanály by díl celé minuly (osa {0} mm pod spodní plochou, poloměr {1} mm) – nic nevyvrtáno. Kanály patří do desky formy: použijte Vložit do sestavy.", fmtNum(p.depth, 2), fmtNum(p.diameter / 2, 2)));
+      if (coolingMissesPart(p))
+        return flash(
+          p.from === "top"
+            ? tr("✗ Kanály by díl celé minuly (osa {0} mm pod horní plochou, poloměr {1} mm) – nic nevyvrtáno. Zmenšete hloubku.", fmtNum(p.depth, 2), fmtNum(p.diameter / 2, 2))
+            : tr("✗ Kanály by díl celé minuly (osa {0} mm pod spodní plochou, poloměr {1} mm) – nic nevyvrtáno. Kanály patří do desky formy: použijte Vložit do sestavy, nebo zvolte „V dílu – deska s dutinou“.", fmtNum(p.depth, 2), fmtNum(p.diameter / 2, 2)),
+        );
       const fs = c.features.map((f) => ({ ...f, id: uid(), ...(f.type === "cylinder" ? { mode: "cut" as const } : {}) })) as Feature[];
       commit({ ...doc, features: [...doc.features, ...fs] });
       flash(tr("Chladicí kanály vyvrtány do dílu (prvky Kanál/Propojka v historii)."));

@@ -21,3 +21,9 @@ export const pullShown = (d: DraftSetup): Vec3 => d.pullRaw ?? d.pull;
 export function pullChange(draft: DraftSetup, v: Vec3, def: Direction | undefined, flip: boolean | undefined, showMap: boolean): DraftSetup {
   return { ...draft, on: showMap ? true : draft.on, pull: unitVec(v) ?? draft.pull, pullRaw: v, pullDef: def, pullFlip: flip };
 }
+
+/**
+ * QA3-U47: platí rozpracované zadání směru? Nulový vektor v poli (bez odkazu) = ne – akce závislé na směru (dělicí rovina,
+ * vyhazovače, chlazení) se zablokují, dokud se směr neopraví; nepoužije se potichu poslední platný směr.
+ */
+export const pullValid = (d: DraftSetup): boolean => !!d.pullDef || !d.pullRaw || unitVec(d.pullRaw) !== null;

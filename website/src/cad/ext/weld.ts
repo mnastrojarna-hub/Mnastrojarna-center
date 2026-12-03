@@ -395,7 +395,8 @@ registerExt({
     const d1 = num(data.d1, 80);
     const d2 = num(data.d2, 80);
     const t = num(data.t, 6);
-    const ch = Math.max(0, num(data.chamfer, 0));
+    const ch = num(data.chamfer, 0);
+    if (!(ch >= 0)) throw new Error(tr("Sražení špiček nesmí být záporné (0 = bez sražení)."));
     if (!(d1 > 0 && d2 > 0 && t > 0)) throw new Error(tr("Rozměry styčníku musí být kladné."));
     const c1 = vt(f1.center);
     const c2 = vt(f2.center);
@@ -416,7 +417,10 @@ registerExt({
     const pts: Vec3[] = [];
     const ab = norm(sub(B, A));
     const hyp = len(sub(B, A));
-    const c = Math.min(ch, d1 * 0.45, d2 * 0.45, hyp * 0.45);
+    // QA3-U38: sražení nad mez se dřív tiše omezilo (50 i 100 mm daly stejnou geometrii) – odmítnout s horní mezí
+    const cMax = Math.floor(Math.min(d1, d2, hyp) * 0.45 * 100) / 100;
+    if (ch > cMax + 1e-9) throw new Error(tr("Sražení špiček {0} mm je moc velké – nejvýše {1} mm (45 % kratšího ramene). Zmenšete sražení, nebo prodlužte ramena.", ch, cMax));
+    const c = ch;
     pts.push(C);
     if (c > 0) pts.push(add(C, mul(t1, d1 - c)), add(A, mul(ab, c)), sub(B, mul(ab, c)), add(C, mul(t2, d2 - c)));
     else pts.push(A, B);
