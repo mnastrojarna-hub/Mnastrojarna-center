@@ -32,6 +32,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
+import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
@@ -45,7 +46,7 @@ import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
-import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
+import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
 import { AGENT_API_VERSION, AGENT_COMMANDS, parseAgentText } from "@/cad/agent";
 import { histStep } from "@/cad/agent-edit";
 import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/history-outputs";
@@ -469,10 +470,12 @@ export function CadApp() {
     dirty.current = true;
     lastStep.current = { key: null, at: 0 };
     setHist((h) => {
-      // kroky PO začátku relace zmizí; stav na začátku relace zůstane jako předchozí krok (Zpět = stav před úpravou bloku)
-      const i = h.present === anchor ? -1 : h.past.lastIndexOf(anchor);
+      // kolo 3: relace editoru bloku = jedna transakce historie. Zahodit ji zahodí CELOU: kroky od začátku relace zmizí a
+      // Zahodit sám krok nepřidá (stav = stav před relací) – Zpět pak vrátí krok PŘED úpravou bloku, ne prázdný krok ani R4
+      if (h.present === anchor) return { ...h, present: next };
+      const i = h.past.lastIndexOf(anchor);
       if (i < 0) return { past: [...h.past.slice(-80), h.present], present: next, future: [] };
-      return { past: h.past.slice(0, i + 1), present: next, future: [] };
+      return { past: h.past.slice(0, i), present: next, future: [] };
     });
   };
   const redo = () => {
@@ -1763,17 +1766,21 @@ export function CadApp() {
    * (efekt níže) ne – dokument se při otevření nehýbe. Konflikt vazeb: kompromis se nezapíše (vlna 22, bod 8; cad/mates-static.ts –
    * týž řešič jako text `solveAsm`).
    */
-  const resolveMates = async (d: CadDoc, anchorId?: string | null, o: { equilibrium?: boolean } = {}) => {
+  const resolveMates = async (d: CadDoc, anchorId?: string | null, o: { equilibrium?: boolean; edit?: { id: string; before: Placement } } = {}) => {
     const springs = d.kind === "assembly" && springComps(d).length > 0; // pružiny: délka i bez vazeb a bez pohnutí řešičem
     if (d.kind !== "assembly" || (!d.mates?.length && !springs)) return;
     const key = docId.current; // výsledek patří dokumentu, pro který se počítá – do jiné záložky se nezapíše ani nezobrazí
     const ticket = mateGuard.current.begin(); // vlna 22, bod 12: řešení staršího stavu nepřepíše novější (vzor seq)
     return tracked("mates", key, d, (run) => resolveMatesRun(d, key, ticket, run, anchorId, o, springs));
   };
-  const resolveMatesRun = async (d: CadDoc, key: string, ticket: SeqTicket, run: ComputeRun, anchorId: string | null | undefined, o: { equilibrium?: boolean }, springs: boolean) => {
+  const resolveMatesRun = async (d: CadDoc, key: string, ticket: SeqTicket, run: ComputeRun, anchorId: string | null | undefined, o: { equilibrium?: boolean; edit?: { id: string; before: Placement } }, springs: boolean) => {
     const mates = await ensureMateGeo(d);
     if (!ticket.current()) return run.end("superseded"); // nahrazeno novějším přepočtem vazeb
-    const withMates = { ...d, mates };
+    let withMates = { ...d, mates };
+    // QA3-B100: změna jedné souřadnice komponenty se Šroubem řídí jeho stupeň volnosti (natočení ↔ posuv podle stoupání)
+    const edited = o.edit ? withMates.components?.find((c) => c.id === o.edit!.id) : undefined;
+    const driven = edited && o.edit ? screwDriveEdit(withMates, geoProvider(withMates), edited.id, o.edit.before, edited.placement) : null;
+    if (driven && edited) withMates = { ...withMates, components: (withMates.components ?? []).map((c) => (c.id === edited.id ? { ...c, placement: driven } : c)) };
     const r = solveStatic(withMates, geoProvider(withMates), anchorId, { equilibrium: o.equilibrium ?? true });
     if (r.conflict) flash(tr("Vazby nelze splnit spolu – polohy komponent zůstaly beze změny: {0}", conflictText(r.conflict)));
     // po načtení: rozpor uložené délky pružin s plochami se ohlásí (ne tiše – vlna 22, bod 7); oprava níže (withSprings)
@@ -1787,14 +1794,14 @@ export function CadApp() {
     /** řešení promítnuté do dokumentu `cur`: polohy pohnutých komponent, doplněné vazby, délky pružin (beze změny tentýž dokument) */
     const apply = (cur: CadDoc): CadDoc => {
       if (cur.kind !== "assembly") return cur;
-      const next = r.moved.length || matesChanged ? { ...cur, mates: matesChanged ? mates : cur.mates, components: (cur.components ?? []).map((c) => (r.moved.includes(c.id) && byId.has(c.id) ? { ...c, placement: byId.get(c.id)! } : c)) } : cur;
+      const next = r.moved.length || matesChanged || driven ? { ...cur, mates: matesChanged ? mates : cur.mates, components: (cur.components ?? []).map((c) => (r.moved.includes(c.id) && byId.has(c.id) ? { ...c, placement: byId.get(c.id)! } : driven && c.id === edited!.id ? { ...c, placement: driven } : c)) } : cur;
       return springs ? withSprings(next, geoProvider(withMates)) : next;
     };
     // stav vazeb pod klíčem dokumentu s razítkem sestavy, kterou popisuje (= dokument po promítnutí řešení): seznam vazeb
     // i textový stav ho ukážou jen pro tento stav sestavy – po kroku zpět / v jiné záložce neplatí (cad/engine/result-key.ts)
     const ws = engineRef.current?.ws;
     if (ws && !engineBusy.current && d.mates?.length) stampMateStatus(ws, key, apply(d), r.status);
-    if (!r.moved.length && !matesChanged && !springs) return;
+    if (!r.moved.length && !matesChanged && !springs && !driven) return;
     if (docId.current !== key) return run.end("superseded"); // mezitím jiná záložka: řešení jiného dokumentu se do zobrazeného nezapíše
     // aplikovat na aktuální dokument (uživatel mohl mezitím pokračovat) – funkčně nad nejnovějším stavem: `docRef` se obnoví až při
     // vykreslení, takže hned po commit() mimo obsluhu události (výběr plochy přes worker) by vrátil dokument ještě bez nové vazby a ta by se ztratila
@@ -4674,7 +4681,8 @@ export function CadApp() {
                   onChange={(p) => {
                     const nextDoc = { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) };
                     commit(nextDoc);
-                    if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel);
+                    const before = doc.components?.find((c) => c.id === asmSel)?.placement;
+                    if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel, before ? { edit: { id: asmSel, before } } : {});
                   }}
                   doc={doc}
                   onDoc={(d) => {
