@@ -79,3 +79,20 @@ describe("Q-U10 / A10 – hmotnost na výkresu", () => {
     expect(densityConfirmed({ material: "ocel", materialName: "ČSN 11 523" })).toBe(true);
   });
 });
+
+describe("E1 – kóta ve zvětšeném detailu dává skutečnou hodnotu", () => {
+  it.each([1, 2, 5])("detail %i : 1 – kóta listu mezi dvěma body detailu = 32,63 (list 1 : 2)", async (k) => {
+    const { withAnnotations } = await import("./drawing");
+    const { setLang } = await import("./i18n");
+    setLang("cs");
+    const size = 200;
+    const res = { sheet: { name: "A3" as const, w: 420, h: 297 }, views: [], scale: "1:2", scaleValue: 0.5, polys: [], texts: [], svg: "", dxf: "", warnings: [], details: [{ id: "d", label: "B", x: 100, y: 50, w: size, h: size, scale: k }] };
+    const L = 32.63 * k;
+    const dim = { id: "x", view: "sheet", type: "dim" as const, kind: "aligned" as const, a: [118, 150] as [number, number], b: [118 + L, 150] as [number, number], offset: 8 };
+    const out = withAnnotations(res as never, [dim]);
+    expect(out.texts.map((t) => t.s).join("|")).toContain("32,63");
+    // mimo detail platí měřítko listu
+    const out2 = withAnnotations(res as never, [{ ...dim, a: [10, 280] as [number, number], b: [10 + 16.315, 280] as [number, number] }]);
+    expect(out2.texts.map((t) => t.s).join("|")).toContain("32,63");
+  });
+});

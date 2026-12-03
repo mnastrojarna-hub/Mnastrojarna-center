@@ -308,7 +308,7 @@ export type DrawingResult = {
   /** počet tabulek údajů pružin na listu (volba springTable) */
   springTables?: number;
   /** umístěné detailní pohledy (list: levý horní roh, velikost) */
-  details?: { id: string; label: string; x: number; y: number; w: number; h: number }[];
+  details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number }[];
   /**
    * pozice (balónky) – střed kroužku na listu; vlna 22, bod 17: pohled, kotva odkazové čáry `a`, poloměr, způsob umístění
    * (auto / posunutá / zamčená), přiřazení pohledu (ručně / auto) a `lost` = nenašlo se volné místo
@@ -3652,6 +3652,12 @@ export function clipPolylineToCircle(pts: Vec2[], c: Vec2, r: number): Vec2[][] 
   return out;
 }
 
+/** měřítko detailu, v jehož kruhu na listu leží oba body (kóta s vazbou na list – E1); jinak undefined */
+export function detailScaleAt(d: Pick<DrawingResult, "details">, a: Vec2, b: Vec2): number | undefined {
+  const inC = (x: NonNullable<DrawingResult["details"]>[number], q: Vec2) => Math.hypot(q[0] - (x.x + x.w / 2), q[1] - (x.y + x.h / 2)) <= x.w / 2 + 0.5;
+  return d.details?.find((x) => x.scale && inC(x, a) && inC(x, b))?.scale;
+}
+
 /** Vykreslí detailní pohled: kroužek s písmenem v rodičovském pohledu + zvětšená oříznutá kopie na listu. */
 function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: number, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["details"]>): boolean {
   const cs = toSheet(p, [d.cx, d.cy]);
@@ -3671,7 +3677,7 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
   const center: Vec2 = [at[0] + size / 2, at[1] + size / 2];
   polys.push({ layer: "thin", pts: circlePts(center, size / 2, 64) });
   texts.push({ x: center[0], y: at[1] - 3, s: `${d.label} (${scaleLabel(d.scale)})`, size: 4.5, bold: true, anchor: "middle", layer: "text" });
-  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: size, h: size });
+  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: size, h: size, scale: d.scale });
   return true;
 }
 
@@ -4561,11 +4567,13 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
     segCache.set(view, l);
     return l;
   };
-  const modelLen = (view: string, a: Vec2, b: Vec2) => {
+  const modelLen = (view: string, a: Vec2, b: Vec2, at: [Vec2, Vec2] = [a, b]) => {
     const dx = b[0] - a[0];
     const dy = b[1] - a[1];
     const len = Math.hypot(dx, dy);
-    return view === "sheet" ? len / d.scaleValue : len; // souřadnice pohledu jsou v mm modelu
+    // souřadnice pohledu jsou v mm modelu; kóta listu uvnitř zvětšeného detailu se dělí měřítkem detailu (E1 – dřív
+    // měřítkem listu: detail 2 : 1 dal dvojnásobek)
+    return view === "sheet" ? len / (detailScaleAt(d, at[0], at[1]) ?? d.scaleValue) : len;
   };
   for (const a of annotations) {
     const t0 = texts.length;
@@ -4592,7 +4600,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         if (dm.ord && (dm.kind === "horizontal" || dm.kind === "vertical")) {
           // souřadnicová kóta: vynášecí čára z bodu do řady a hodnota od počátku na jejím konci (cad/drawing-ordinate.ts)
           const h = dm.kind === "horizontal";
-          const value = Math.abs(modelLen(dm.view, h ? [dm.a[0], 0] : [0, dm.a[1]], h ? [dm.b[0], 0] : [0, dm.b[1]]));
+          const value = Math.abs(modelLen(dm.view, h ? [dm.a[0], 0] : [0, dm.a[1]], h ? [dm.b[0], 0] : [0, dm.b[1]], [dm.a, dm.b]));
           const og = ordinateGeom(B, h ? "h" : "v", h ? A[1] + dm.offset : A[0] + dm.offset, dm.jog ?? 0, dimLabel(dm, value));
           for (const sg of og.segs) polys.push({ layer: "dim", pts: [sg[0], sg[1]] });
           texts.push(og.text);
@@ -4608,13 +4616,13 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
           const y = A[1] + dm.offset;
           A2 = [A[0], y];
           B2 = [B[0], y];
-          value = Math.abs(modelLen(dm.view, [dm.a[0], 0], [dm.b[0], 0]));
+          value = Math.abs(modelLen(dm.view, [dm.a[0], 0], [dm.b[0], 0], [dm.a, dm.b]));
           u = [Math.sign(B[0] - A[0]) || 1, 0];
         } else if (dm.kind === "vertical") {
           const x = A[0] + dm.offset;
           A2 = [x, A[1]];
           B2 = [x, B[1]];
-          value = Math.abs(modelLen(dm.view, [0, dm.a[1]], [0, dm.b[1]]));
+          value = Math.abs(modelLen(dm.view, [0, dm.a[1]], [0, dm.b[1]], [dm.a, dm.b]));
           u = [0, Math.sign(B[1] - A[1]) || 1];
         } else {
           const dx = B[0] - A[0];
