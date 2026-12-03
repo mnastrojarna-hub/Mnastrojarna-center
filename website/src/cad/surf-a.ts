@@ -517,26 +517,110 @@ export function cvSurface(face: r.Face, grid?: [number, number] | null): { surf:
     }
     const tu = Array.from({ length: nu }, (_, i) => i / (nu - 1));
     const tv = Array.from({ length: nv }, (_, j) => j / (nv - 1));
+    // QA3-U19: rovina = bilineární plát s uzly v rozsahu parametrů stěny – parametrizace se shoduje s rovinou (afinní),
+    // takže původní ořez (křivky v uv) na něm zůstane platný
     surf = planar
-      ? bilinear(pts)
+      ? bilinear(pts, [b.uMin, b.uMax], [b.vMin, b.vMax])
       : tensorInterp(pts, tu, tv);
     exact = planar;
-    bounds = { u0: 0, u1: 1, v0: 0, v1: 1 };
+    bounds = planar ? bounds : { u0: 0, u1: 1, v0: 0, v1: 1 };
   }
   if (grid) refine(surf, grid[0], grid[1]);
   return { surf, exact, bounds };
 }
-function bilinear(pts: Vec3[][]): OC {
+function bilinear(pts: Vec3[][], ku: [number, number] = [0, 1], kv: [number, number] = [0, 1]): OC {
   const o = oc();
   const P = new o.NCollection_Array2_gp_Pnt(1, 2, 1, 2);
   for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) P.SetValue(i + 1, j + 1, new o.gp_Pnt(...pts[j][i]));
-  const K = new o.NCollection_Array1_double(1, 2);
-  K.SetValue(1, 0);
-  K.SetValue(2, 1);
+  const knots = (k: [number, number]) => {
+    const K = new o.NCollection_Array1_double(1, 2);
+    K.SetValue(1, k[0]);
+    K.SetValue(2, k[1]);
+    return K;
+  };
   const M = new o.NCollection_Array1_int(1, 2);
   M.SetValue(1, 2);
   M.SetValue(2, 2);
-  return new o.Geom_BSplineSurface(P, K, K, M, M, 1, 1, false, false);
+  return new o.Geom_BSplineSurface(P, knots(ku), knots(kv), M, M, 1, 1, false, false);
+}
+
+/**
+ * QA3-U19: ořezaná stěna (otvory, neobdélníkový obrys) po úpravě CV – nová stěna z upravené plochy a PŮVODNÍCH křivek ořezu
+ * v uv (posun CV ani přesné zjemnění sítě parametrizaci nemění). Hrany se staví z křivek v uv nad novou plochou, 3D křivky
+ * se dopočtou, ShapeFix srovná pořadí a orientaci smyček. Vrátí null, když stěna ořezaná není nebo se ořez nepodaří
+ * (pak volající upozorní, že ořez zanikl).
+ */
+export function retrimFace(origIn: r.Face, surf: OC, natural: r.Face): r.Face | null {
+  const o = oc();
+  // smyčky se čtou na stěně v orientaci FORWARD (orientace hran = vůči ploše); obrácená stěna se na konci obrátí zpět
+  const reversed = origIn.wrapped.Orientation() === o.TopAbs_Orientation.TopAbs_REVERSED;
+  const orig = r.cast(origIn.wrapped.Oriented(o.TopAbs_Orientation.TopAbs_FORWARD)) as r.Face;
+  const wires = [orig.clone().outerWire(), ...orig.clone().innerWires()];
+  const trimmed = wires.length > 1 || Math.abs(Math.abs(r.measureArea(natural)) - Math.abs(r.measureArea(orig))) > 1e-6 * Math.max(1, Math.abs(r.measureArea(orig)));
+  if (!trimmed) return null;
+  const garbage: { delete(): void }[] = [];
+  const keep = <T extends { delete(): void }>(x: T) => (garbage.push(x), x);
+  try {
+    const vertices = new Map<string, OC>();
+    const vertexAt = (u: number, v: number) => {
+      const p = surf.Value(u, v);
+      const key = [p.X(), p.Y(), p.Z()].map((c: number) => Math.round(c * 1e5)).join(",");
+      let vx = vertices.get(key);
+      if (!vx) {
+        const mv = keep(new o.BRepBuilderAPI_MakeVertex(p));
+        vx = mv.Vertex();
+        vertices.set(key, vx);
+      }
+      p.delete();
+      return vx;
+    };
+    const loops: OC[] = [];
+    for (const w of wires) {
+      const mw = keep(new o.BRepBuilderAPI_MakeWire());
+      for (const e of w.edges) {
+        const ad = keep(new o.BRepAdaptor_Curve2d(e.wrapped, orig.wrapped));
+        const c2 = ad.Curve();
+        const t0 = ad.FirstParameter();
+        const t1 = ad.LastParameter();
+        const a = ad.Value(t0);
+        const b2 = ad.Value(t1);
+        const v0 = vertexAt(a.X(), a.Y());
+        const v1 = vertexAt(b2.X(), b2.Y());
+        a.delete();
+        b2.delete();
+        const me = keep(new o.BRepBuilderAPI_MakeEdge(c2, surf, v0, v1, t0, t1));
+        if (!me.IsDone()) return null;
+        let edge = me.Edge();
+        if (e.wrapped.Orientation() === o.TopAbs_Orientation.TopAbs_REVERSED) edge = o.TopoDS.Edge(edge.Reversed());
+        mw.Add(edge);
+        if (!mw.IsDone()) return null;
+      }
+      loops.push(mw.Wire());
+    }
+    const mk = keep(new o.BRepBuilderAPI_MakeFace(surf, loops[0], false));
+    for (const l of loops.slice(1)) mk.Add(l);
+    if (!mk.IsDone()) return null;
+    const raw = mk.Face();
+    o.BRepLib.BuildCurves3d(raw);
+    const fix = keep(new o.ShapeFix_Face(raw));
+    fix.Perform();
+    const fixed = fix.Face();
+    const out = r.cast(reversed ? fixed.Reversed() : fixed);
+    if (!(out instanceof r.Face)) return null;
+    o.BRepLib.SameParameter(out.wrapped, 1e-7, false);
+    o.BRepLib.UpdateTolerances(out.wrapped, false);
+    return out;
+  } catch {
+    return null;
+  } finally {
+    for (const g of garbage) {
+      try {
+        g.delete();
+      } catch {
+        /* uvolněno */
+      }
+    }
+  }
 }
 /** zvýšení stupně na 3 a vložení uzlů (doprostřed nejdelších úseků), dokud počet CV nedosáhne (nu, nv) – tvar se nemění */
 function refine(s: OC, nu: number, nv: number) {
@@ -581,7 +665,7 @@ export function cvInfo(face: r.Face, grid?: [number, number] | null): CvInfo {
 export type CvMove = { i: number; j: number; d: Vec3 };
 export type CvRowMove = { dir: "u" | "v"; index: number; d: Vec3 };
 /** Posune CV (a řady CV) o vektory a vrátí novou stěnu v rozsahu parametrů původní stěny. */
-export function cvEdit(face: r.Face, moves: CvMove[], rows: CvRowMove[], grid?: [number, number] | null): { face: r.Face; exact: boolean; info: CvInfo } {
+export function cvEdit(face: r.Face, moves: CvMove[], rows: CvRowMove[], grid?: [number, number] | null): { face: r.Face; exact: boolean; retrimmed: boolean; info: CvInfo } {
   const o = oc();
   const { surf, exact, bounds } = cvSurface(face, grid);
   const nu = surf.NbUPoles();
@@ -603,12 +687,15 @@ export function cvEdit(face: r.Face, moves: CvMove[], rows: CvRowMove[], grid?: 
       for (let i = 1; i <= nu; i++) shift(i, rw.index, rw.d);
     }
   }
-  const nf = faceOf(surf, bounds);
+  const natural = faceOf(surf, bounds);
+  // QA3-U19: ořezaná stěna se ořízne znovu původními hranicemi; nepodaří-li se to, vrátí se celý rozsah (`trimLost`)
+  const re = exact ? retrimFace(face, surf, faceOf(cvSurface(face, grid).surf, bounds)) : null;
+  const nf = re ?? natural;
   const poles: Vec3[][] = [];
   for (let i = 1; i <= nu; i++) {
     const row: Vec3[] = [];
     for (let j = 1; j <= nv; j++) row.push(xyz(surf.Pole(i, j)));
     poles.push(row);
   }
-  return { face: nf, exact, info: { nu, nv, udeg: surf.UDegree(), vdeg: surf.VDegree(), poles, exact, uPeriodic: surf.IsUPeriodic(), vPeriodic: surf.IsVPeriodic() } };
+  return { face: nf, exact, retrimmed: !!re, info: { nu, nv, udeg: surf.UDegree(), vdeg: surf.VDegree(), poles, exact, uPeriodic: surf.IsUPeriodic(), vPeriodic: surf.IsVPeriodic() } };
 }
