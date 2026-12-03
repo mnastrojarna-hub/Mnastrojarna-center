@@ -1509,6 +1509,7 @@ nový díl "Kolo z24"
 kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15     # d 48 · dₐ 52 · W3 15,433 · M_dK 52,951
 kolo tabulka
 výkres A3 tabulka ozubení ano
+výkres doplnit kóty     # R8: list agenta musí být dokótovaný celý (Ø díry, náboj, drážka pera), jinak export ✗
 výkres stav
 výkres export pdf
 \`\`\`
@@ -2192,6 +2193,19 @@ pixely v 3D okně:
   Těleso spotřebované \`sloučit … odebrat\` (nástroj) se nekótuje – kontroluje se výsledný tvar (okno 30 × 20 a jeho
   poloha, ne výška nástroje). Chybí-li něco: ⚠ \`drawing.dims-incomplete\` ve \`výkres stav\`, na konci běhu a při exportu.
   \`výkres doplnit kóty [polohy|velikosti|vše|3 5]\` přidá navržené kóty (od hrany dílu / základny; v GUI „Přidat kótu“).
+- **R8 – 100 % kót z geometrie** (vlna 24): kontrola vychází z **výsledného tělesa** (B-rep), ne z historie: zaoblení
+  (\`4× R5\` – skupina ploch se stejným R), válce (Ø a poloha osy), sražení (\`8× 0,5×45°\` – kužel i šikmá rovina), polohy
+  rovin (\`poloha plochy F7 – X 30\`: souřadnice musí být řetězem kót spojena se základnou nebo krajem dílu; souřadnicové
+  kótování se uznává). Chybějící položka je vypsaná s plochou \`F…\` a pohledem \`[pohled horní]\`. Kóta se páruje
+  **geometrií** (R na zaoblení, ne stejné číslo jinde – \`R5\` díry nesplní \`4× R5\` zaoblení). Odebraný nástroj, ořezový
+  kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): šikmé osy a
+  obecné šikmé roviny, kužel / úkos, volné plochy.
+- **List agenta** (vytvořený nebo změněný textovou cestou – příkazy, CLI, HTTP, JSON, \`window.mncad.*\`) s neúplnými kótami
+  = ✗ \`drawing.dims-incomplete\` a **export listu se odmítne** (\`výkres export …\`, \`--formats pdf\`,
+  \`window.mncad.exportDrawing\`) – nic se nezapíše. List člověka (GUI) a list ze souboru dostane ⚠ a panel „Kontrola kót“.
+- **R13 – přepis není shoda**: kóta s ručně přepsaným textem s číslem (\`výkres upravit a2 text="60"\`) se jako přítomná
+  nepočítá (výpis „přepsaný text … se nepočítá“); hodnota z modelu + doplněk \`text="<> H7"\` přepisem není. Tolerance je
+  strukturovaný údaj kóty (pole \`tolerance\`: uložení / úchylky / ± / mezní rozměry), ne text.
 - **Funkční prvky a základny** v modelu: \`funkční F7 H7\` (plocha, změří se), \`funkční "Díra 1" ±0,02\` (prvek),
   \`základna A F3\` / \`funkční základna A F3\` (rovinná plocha), \`funkční\` = výpis, \`funkční zrušit …\` (EN \`functional\`,
   \`functional datum A F3\`, DE \`funktional\`, \`bezug A F3\`; GUI: pravé tlačítko na plochu → Označit jako funkční / základnu).
@@ -2735,7 +2749,7 @@ třídí. Nejčastější:
 | \`drawing.section-legacy\` ⚠ (přísně ✗) | odsazení řezu ve starším zápisu (souřadnice osy), které dnešní výklad mine – vyloženo postaru | psát odsazení jako u skici (\`dnes pište: …\` v hlášce) |
 | \`drawing.tolerance-missing\` ⚠ | \`výkres kontrola tolerancí\`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | \`výkres tolerance aN …\` |
 | \`drawing.bom-overflow\` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); \`drawing.overlap\` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, \`výkres kusovník list\`, \`výkres pozice pohled …\`, \`výkres pozice zamknout …\` |
-| \`drawing.dims-incomplete\` ⚠ | kontrola kót (bod 18): na listu chybí velikost nebo poloha prvku výsledného dílu (díra, skupina děr s počtem, kapsa / okno, obrys skici) – \`výkres stav\`, konec běhu, export listu | \`výkres doplnit kóty\`, \`výkres kóta …\`, podrobně \`výkres kontrola kót\` |
+| \`drawing.dims-incomplete\` ⚠ / ✗ | kontrola kót (bod 18, R8): na listu chybí velikost nebo poloha prvku výsledného tělesa (díra, skupina děr s počtem, zaoblení, sražení, Ø, poloha plochy F…, kapsa / okno) nebo kóta s přepsaným textem – \`výkres stav\`, konec běhu, export listu; list agenta = ✗ a export odmítnut, list člověka / ze souboru = ⚠ | \`výkres doplnit kóty\`, \`výkres kóta …\`, podrobně \`výkres kontrola kót\` |
 | \`drawing.dim-detached\` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (\`výkres stav\` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu – \`výkres stav\`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | potvrdit přichycenou kótu \`výkres upravit aN odsazení=…\`, jinak \`výkres smazat aN\` |
 | \`drawing.tol-nonfunctional\` ℹ | přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na kótě, která nesplňuje žádný vyznačený funkční prvek (přetolerování) | vyznačit prvek \`funkční …\`, nebo toleranci uvolnit |
 | \`drawing.stale\` ⚠ | vydaný list (\`výkres vydat\`) neodpovídá nynější revizi modelu: \`výkres stav\`, \`stav\`, konec běhu, který model změnil; export listu se starým písmenem revize a nové vydání se stejným písmenem po změně (v přísném režimu ✗, export se nezapíše) | \`výkres vydat B\` (nová revize), přehled \`výstupy zastaralé\` |

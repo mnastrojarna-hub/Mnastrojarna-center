@@ -6,13 +6,15 @@
  * listu na konci bloku / běhu, export a okno výkresu.
  */
 import type { DrawingOptions, DrawingResult } from "./drawing";
+import { makeManualDim } from "./drawing-marks";
 import { DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
-import { checkSheet, dimsIncomplete, missingItems, suggestDim, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
+import { checkSheet, dimsIncomplete, itemText, missingItems, suggestDim, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { tr } from "./i18n";
-import type { CadDoc, DrawingAnnotation } from "./types";
+import { CodedError } from "./engine/codes";
+import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc } from "./types";
 
 /** kontrola listu; sestava, 2D výkres a prázdný díl → null (kontrola zná jen díly z historie prvků) */
-export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "texts" | "holes">, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>): DimCompleteResult | null {
+export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "texts" | "holes" | "brep">, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>): DimCompleteResult | null {
   if (doc.kind === "assembly" || doc.kind === "draft" || !doc.features.length) return null;
   // list záměrně bez kót (`kótovat nic`, žádná kóta ani popis díry) u dílu, jehož kóty nese jiný list (detaily, řezy na 2. listu):
   // tady se úplnost nekontroluje – řekne to „nezkontrolováno“ s listem, který kóty nese; úplnost hlásí ten list. Jediný list
@@ -20,7 +22,7 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
   const dimmed = (x: { options?: unknown; annotations?: readonly DrawingAnnotation[] }) => ((x.options as Partial<DrawingOptions> | undefined)?.dimensions ?? "auto") !== "none" || (x.annotations ?? []).some((a) => a.type === "dim" || a.type === "callout");
   if (o.dimensions === "none" && !anns.some((a) => a.type === "dim" || a.type === "callout")) {
     const other = (doc.drawings ?? []).find((x) => dimmed(x));
-    if (other) return { items: [], size: { ok: 0, total: 0 }, pos: { ok: 0, total: 0 }, aux: [], unchecked: [tr("list bez kót – rozměry dílu nese list „{0}“", other.name || tr("list {0}", (doc.drawings ?? []).indexOf(other) + 1))], baked: false, tol: { marked: 0, ok: 0, missing: [], over: [] } };
+    if (other) return { items: [], size: { ok: 0, total: 0 }, pos: { ok: 0, total: 0 }, aux: [], unchecked: [tr("list bez kót – rozměry dílu nese list „{0}“", other.name || tr("list {0}", (doc.drawings ?? []).indexOf(other) + 1))], baked: false, brep: false, overridden: [], tol: { marked: 0, ok: 0, missing: [], over: [] } };
   }
   return checkSheet({
     doc,
@@ -30,16 +32,18 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
     texts: res.texts,
     holeRows: res.holes ?? [],
     dimFunctional: o.dimFunctional ?? [],
+    ...(res.brep ? { brep: res.brep } : {}),
   });
 }
 
-const itemShort = (q: DimReq) => `${q.kind === "size" ? `${q.label} (${q.source})` : q.label}${q.why ? ` – ${q.why}` : ""}`;
+const itemShort = itemText;
 
 /** text hlášení neúplných kót: počet a seznam (nejvýš 6) */
 export function incompleteText(r: DimCompleteResult): string {
   const miss = missingItems(r);
   const list = miss.slice(0, 6).map(itemShort).join("; ") + (miss.length > 6 ? tr("; a dalších {0}", miss.length - 6) : "");
-  return tr("chybí {0} (velikosti {1}/{2}, polohy {3}/{4}): {5}", miss.length, r.size.ok, r.size.total, r.pos.ok, r.pos.total, list);
+  const over = r.overridden?.length ? tr(" · ručně přepsaný text kóty se nepočítá (R13): {0}", r.overridden.map((o) => `„${o.text}“`).join(", ")) : "";
+  return tr("chybí {0} (velikosti {1}/{2}, polohy {3}/{4}): {5}", miss.length, r.size.ok, r.size.total, r.pos.ok, r.pos.total, list) + over;
 }
 
 /** text varování neúplných kót (stav, vyhodnocení listu, export – stejný text = táž hláška se v protokolu neopakuje) */
@@ -55,12 +59,12 @@ export function dimExportWarnings(r: DimCompleteResult | null): string[] {
  * Hlášení kontroly kót listu: ⚠ neúplné kóty, ⚠ funkční prvek bez tolerance (jen `withTol` – `výkres stav` / export, kde text
  * hlášení nese přesný důvod), ℹ přetolerování. `sheetId` / `sheetName` pro protokol.
  */
-export function dimCheckIssues(r: DimCompleteResult | null, o: { sheetId?: string; sheetName?: string; withTol?: boolean } = {}): DrawingIssue[] {
+export function dimCheckIssues(r: DimCompleteResult | null, o: { sheetId?: string; sheetName?: string; withTol?: boolean; /** list agenta (R8): neúplné kóty = ✗ (člověk ⚠) */ agent?: boolean } = {}): DrawingIssue[] {
   if (!r) return [];
   const out: DrawingIssue[] = [];
   const base = { ...(o.sheetId ? { sheetId: o.sheetId } : {}) };
   const data = (x: Record<string, unknown>) => ({ ...x, ...(o.sheetName ? { sheetName: o.sheetName } : {}) });
-  if (dimsIncomplete(r)) out.push({ level: "warn", code: "drawing.dims-incomplete", kind: "dims-incomplete", text: incompleteWarning(r), data: data({ size: r.size, pos: r.pos, missing: missingItems(r).map((q) => q.id) }), ...base });
+  if (dimsIncomplete(r)) out.push({ level: o.agent ? "error" : "warn", code: "drawing.dims-incomplete", kind: "dims-incomplete", text: incompleteWarning(r), data: data({ size: r.size, pos: r.pos, missing: missingItems(r).map((q) => q.id), items: missingData(r), ...(r.overridden?.length ? { overridden: r.overridden.map((x) => x.ann) } : {}), agent: !!o.agent }), ...base });
   if (o.withTol)
     for (const q of r.tol.missing)
       out.push({
@@ -78,6 +82,30 @@ export function dimCheckIssues(r: DimCompleteResult | null, o: { sheetId?: strin
   return out;
 }
 
+/**
+ * Chybějící položky strojově (data hlášení ⚠/✗ drawing.dims-incomplete – GUI panel „Co chybí“, další stopy): id položky,
+ * velikost / poloha, popisek, plochy tělesa (F = index + 1), pohled, osa a hodnota, stav.
+ */
+export function missingData(r: DimCompleteResult): { id: string; kind: "size" | "pos"; label: string; faces?: number[]; entity?: string; view?: string; axis?: number; value: number; status: string; feature?: string }[] {
+  return missingItems(r).map((q) => ({ id: q.id, kind: q.kind, label: q.label, value: q.value, status: q.status, ...(q.entity ? { faces: q.entity.faces, entity: q.entity.t } : {}), ...(q.view ? { view: q.view } : {}), ...(q.axis !== undefined ? { axis: q.axis } : {}), ...(q.featureId ? { feature: q.featureId } : {}) }));
+}
+
+/**
+ * List agenta (R8): vytvořil / naposledy změnil ho agent textovou cestou (`DrawingDoc.by`); výchozí list dokumentu bez
+ * výkresu, který agent exportuje, je také jeho. Člověk (GUI, starší dokument) a soubor z disku, který běh nezměnil, ne.
+ */
+export const agentSheet = (s: Pick<DrawingDoc, "by"> | undefined): boolean => !s || s.by === "agent";
+
+/**
+ * Brána exportu (R8, všechny cesty agenta – `výkres export`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`; GUI ne):
+ * list agenta s neúplnými kótami se neexportuje – ✗ drawing.dims-incomplete s výpisem chybějících položek (plocha, pohled).
+ * List člověka / ze souboru z disku projde (⚠ ohlásí export sám).
+ */
+export function dimsGate(s: Pick<DrawingDoc, "by" | "name"> | undefined, sheetName: string, r: DimCompleteResult | null): void {
+  if (!r || !agentSheet(s) || !dimsIncomplete(r)) return;
+  throw new CodedError("drawing.dims-incomplete", [sheetName, tr("export odmítnut – výkres agenta musí být dokótovaný celý (R8): {0}; doplňte kóty (výkres doplnit kóty, výkres kóta …), podrobně výkres kontrola kót", incompleteText(r))], undefined, "error");
+}
+
 /** návrhy kót pro chybějící položky (GUI „Přidat kótu“, `výkres doplnit kóty`) */
 export function suggestionsFor(r: DimCompleteResult, doc: CadDoc, views: DrawingResult["views"], which: "all" | "size" | "pos" = "all"): { item: DimReq; dim: DimSuggestion | null }[] {
   const bbox = r.items.find((q) => q.id === "overall:0")?.span && r.items.find((q) => q.id === "overall:1")?.span && r.items.find((q) => q.id === "overall:2")?.span
@@ -90,5 +118,17 @@ export function suggestionsFor(r: DimCompleteResult, doc: CadDoc, views: Drawing
 
 /** navržená kóta skupiny děr nese počet („2× Ø8“) – jedna kóta pak pokryje všechny díry skupiny */
 export function withGroupCount(item: DimReq, ann: DrawingAnnotation): DrawingAnnotation {
-  return ann.type === "dim" && ann.kind === "diameter" && item.holes && item.holes.n > 1 ? { ...ann, prefix: `${item.holes.n}× ` } : ann;
+  if (ann.type !== "dim" || (ann.kind !== "diameter" && ann.kind !== "radius")) return ann;
+  // skupina děr / zaoblení / válců z tělesa: počet kusů z položky („4× R5“)
+  const n = item.holes?.n ?? (item.entity ? Number(/^(\d+)× /.exec(item.label)?.[1] ?? 1) : 1);
+  return n > 1 ? { ...ann, prefix: `${n}× ` } : ann;
+}
+
+/**
+ * Značka listu z návrhu kóty (GUI „Přidat kótu“ i `výkres doplnit kóty` – jedna cesta): kóta přes makeManualDim, sražení
+ * z tělesa jako popis s odkazem; `n` = pořadí návrhu téhož druhu v pohledu (odsazení řady). Chybu hlásí výjimkou.
+ */
+export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, item: DimReq, dim: DimSuggestion, n: number): DrawingAnnotation {
+  if (dim.kind === "callout") return { id: uid(), view: dim.view, type: "callout", tip: dim.tip, at: dim.at, lines: dim.lines };
+  return withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
 }

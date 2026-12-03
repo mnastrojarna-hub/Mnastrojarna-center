@@ -339,7 +339,7 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
       if (rb.count("error") > 0) for (const f of files) f.run = "fail";
       return finalizeReport(rb.finish({ docs: fin.docs, files })).protocol;
     };
-    for (const script of ['nový díl "E"\nkvádr 10 10 10\nexport step', 'nový díl "E2"\nkvádr 10 10 10\nvýkres A4 pohledy přední\nkótovat\nvýkres export pdf', 'nový díl "E3"\nkvádr 10 10 10\nexport step\nblbost']) {
+    for (const script of ['nový díl "E"\nkvádr 10 10 10\nexport step', 'nový díl "E2"\nkvádr 10 10 10\nvýkres A4 pohledy přední,horní\nkótovat\nvýkres export pdf', 'nový díl "E3"\nkvádr 10 10 10\nexport step\nblbost']) {
       const cli = await cliFiles(script);
       const web = formatRun(await runReport(new MemoryWorkspace(), script, hostOf(kernel)), { protocol: "short" });
       expect(strip(web), script).toBe(strip(cli));

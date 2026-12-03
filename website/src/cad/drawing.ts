@@ -12,10 +12,12 @@ import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, type S
 import type { CadDoc, PlaneName, Vec2, Vec3 } from "./types";
 import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipBreaks, compress1, compressQ, cutSection, decompress1, decompressQ, normBrks, pickParent, type AuxViewOpt, type Brk, type BrokenOutOpt, type CutSectionOpt, type ExtraViewData, type FaceLoops, type ViewBreakOpt } from "./drawing-views";
 import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
+import { fmtDimTol, type DimTol } from "./dim-tol";
 import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
+import type { PartGeom } from "./drawing-dims-geom";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
 import type { GearTable } from "./gears/data";
@@ -297,6 +299,11 @@ export type DrawingResult = {
   issues?: DrawingIssue[];
   /** řádky tabulky děr (je-li zapnutá) */
   holes?: HoleRow[];
+  /**
+   * výtah VÝSLEDNÉHO tělesa hlavního modelu listu (plochy B-repu: roviny, válce, kužely, anuloidy s osou, poloměrem, obálkou
+   * a indexem plochy) – kontrola úplnosti kót (cad/dim-brep.ts, R8) z něj ví, co na dílu je; jen díl (sestava ne)
+   */
+  brep?: PartGeom;
   /**
    * popisy ploch a oblastní úpravy z modelu na listu (vlna 23, R2 / R3): `ok` = nakresleno v pohledu `view` (šipka na hranu,
    * tečka na ploše, tlustá čerchovaná čára), `lost` = plocha modelu se změnila (index neukazuje na tutéž plochu – nekreslí
@@ -4445,10 +4452,12 @@ export function annotationStatus(d: Pick<DrawingResult, "views">, annotations: D
 }
 
 /** Popisek kóty (hodnota s předponou Ø / R, úhel se °, přípona) – `value` v mm modelu nebo stupních. */
-export function dimLabel(a: Pick<DimAnn, "kind" | "prefix" | "suffix" | "text">, value: number): string {
+export function dimLabel(a: Pick<DimAnn, "kind" | "prefix" | "suffix" | "text"> & { tolerance?: DimTol }, value: number): string {
   if (a.text != null) return a.text;
   const sym = a.kind === "diameter" ? "Ø" : a.kind === "radius" ? "R" : "";
-  return `${a.prefix ?? ""}${sym}${fmtVal(value, a.kind === "angle" ? 2 : 3)}${a.kind === "angle" ? "°" : ""}${a.suffix ?? ""}`;
+  // R13: strukturovaná tolerance kóty (cad/dim-tol.ts) za hodnotou; úchylky pole ISO 286 doplní fitDev
+  const tol = a.tolerance ? ` ${fmtDimTol(a.tolerance)}` : "";
+  return `${a.prefix ?? ""}${sym}${fmtVal(value, a.kind === "angle" ? 2 : 3)}${a.kind === "angle" ? "°" : ""}${a.suffix ?? ""}${tol}`;
 }
 
 /**
@@ -4609,7 +4618,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
   /** úchylky uložení ISO 286 za kótou s polem tolerance v příponě (H7, g6, H7/g6) */
   const fitDev = (a: DimAnn, value: number, label: string): string => {
     if (a.text != null || a.prefix === "(" || a.prefix === "M" || a.kind === "angle") return "";
-    const code = fitOfSuffix(a.suffix);
+    const code = a.tolerance ? (a.tolerance.kind === "fit" ? a.tolerance.code : null) : fitOfSuffix(a.suffix);
     if (!code) return "";
     fits.push({ label, size: value, code });
     return fitSuffix(value, code, a.tolShow ?? d.fitShow ?? "dev");

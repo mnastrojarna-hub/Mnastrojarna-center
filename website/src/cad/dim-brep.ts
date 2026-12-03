@@ -1,0 +1,472 @@
+/**
+ * Kontrola úplnosti kót z VÝSLEDNÉHO TĚLESA (vlna 24, R8 / K1 body 0 a 1) – čisté funkce bez jádra.
+ *
+ * Vstup je výtah B-repu hlavního modelu listu (`DrawingResult.brep`, cad/drawing-dims-geom.ts `partGeom`: roviny, válce,
+ * kužely a anuloidy s osou, poloměrem, obálkou a indexem plochy). Z něj (ne z historie prvků) se odvodí, co musí výkres
+ * určit – a párování kóta ↔ plocha jde podle GEOMETRIE kóty, ne podle čísla v textu:
+ *
+ * - **zaoblení** (část válce, anuloid) – skupina podle poloměru „n× R…“: kóta / popis R (nebo Ø téže plochy – R a Ø téže
+ *   plochy jsou jedna kóta) se středem na ose plochy v pohledu podél osy, nebo s odkazem na plochu;
+ * - **válce** (hřídel, vrtání, osazení, čep), které nejsou dírou z historie: Ø s počtem; středem v pohledu podél osy, kótou
+ *   Ø z boku přes obě površky, nebo popisem na ploše;
+ * - **sražení** (krátký kužel / úzká šikmá rovina se standardním úhlem) – popis „a×b°“ s odkazem na sraženou plochu;
+ * - **polohy** – každá rovinná plocha kolmá na osu souřadnic a osa válce určuje souřadnici na ose; souřadnice je určená,
+ *   když ji kóty (délkové, souřadnicové, Ø přes osu, osy souměrnosti, tabulka děr) spojí se základnou (krajní plochy dílu,
+ *   vyznačená základna). Souřadnicové určení obrysu se tak uznává samo; stejné číslo na jiném místě nepomůže.
+ *
+ * Pomocná tělesa (spotřebovaná `sloučit … odebrat`), ořezové kvádry a zaniklé úseky ve výsledném tělese nejsou, takže se
+ * nekótují; hodnoty jsou z přesné geometrie (poloměr plochy, souřadnice roviny), ne z promítnutí. Co se z tělesa poznat
+ * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
+ */
+import { tr } from "./i18n";
+import type { GBox, GCone, GCyl, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
+import type { CheckView, DimReq, Facts } from "./dim-complete";
+import type { Vec2, Vec3 } from "./types";
+
+/** odkaz položky kontroly na plochy výsledného tělesa (F = index + 1, jako `funkční F7`) */
+export type BrepRef = {
+  /** plane = poloha roviny, axis = poloha osy válce, round = zaoblení, cyl = průměr válce, chamfer = sražení */
+  t: "plane" | "axis" | "round" | "cyl" | "chamfer";
+  /** indexy ploch tělesa (0…) */
+  faces: number[];
+};
+/** geometrie plochy pro párování (válce / anuloidy / kužely / šikmé roviny položky) */
+export type BrepGeom = { cyls?: GCyl[]; tori?: GTorus[]; cones?: GCone[]; planes?: GPlane[]; legs?: [number, number]; ang?: number };
+
+type V3 = Vec3;
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+const AXN = ["X", "Y", "Z"] as const;
+const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",");
+const tolOf = (v: number) => Math.max(0.01, Math.abs(v) * 1e-4);
+const eq = (a: number, b: number) => Math.abs(a - b) <= tolOf(Math.max(Math.abs(a), Math.abs(b)));
+function axisK(v: V3): { k: 0 | 1 | 2; s: 1 | -1 } | null {
+  const k = [0, 1, 2].reduce((m, i) => (Math.abs(v[i]) > Math.abs(v[m]) ? i : m), 0) as 0 | 1 | 2;
+  return Math.abs(v[k]) > 0.999 ? { k, s: v[k] > 0 ? 1 : -1 } : null;
+}
+const upOf = (c: { d: V3; x: V3 }) => cross(c.d, c.x);
+const projQ = (c: { d: V3; x: V3 }, p: V3): Vec2 => [dot(p, c.x), -dot(p, upOf(c))];
+const near2 = (a: Vec2, b: Vec2, t: number) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= t;
+/** vzdálenost bodu od osy (bod `p`, směr `d`) */
+const axisDist = (q: V3, p: V3, d: V3) => len(cross(sub(q, p), d));
+/** celý válec (díra, hřídel) × část válce (zaoblení, konec drážky) */
+const FULL = 1.5 * Math.PI;
+const isFull = (c: GCyl) => (c.sweep ?? 2 * Math.PI) >= FULL;
+/** text seznamu ploch „F3, F7, F8“ (nejvýš 4) */
+export const facesText = (fs: readonly number[]) => {
+  const u = [...new Set(fs)].sort((a, b) => a - b).map((i) => `F${i + 1}`);
+  return u.length > 4 ? `${u.slice(0, 4).join(", ")}…` : u.join(", ");
+};
+const SRC = () => tr("výsledné těleso");
+
+/** obálka plochy v pohledu (souřadnice pohledu) */
+function boxInView(cam: { d: V3; x: V3 }, b: GBox): { lo: Vec2; hi: Vec2 } {
+  const pts: Vec2[] = [];
+  for (let m = 0; m < 8; m++) pts.push(projQ(cam, [b[(m >> 0) & 1][0], b[(m >> 1) & 1][1], b[(m >> 2) & 1][2]]));
+  return { lo: [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1]))], hi: [Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))] };
+}
+/**
+ * Obálka rotační plochy z osy (body hran kružnic `pointAt(0 / ½ / 1)` leží jen ve dvou směrech – obálka z nich je plochá):
+ * úsek osy t0…t1 s poloměrem `rad` (anuloid: R + r), u části válce (zaoblení) průnik s obálkou bodů hran.
+ */
+function revBox(p: V3, d: V3, t0: number, t1: number, rad: number, pts?: GBox): GBox {
+  const a = add(p, mul(d, t0));
+  const b = add(p, mul(d, t1));
+  const lo = [0, 1, 2].map((k) => Math.min(a[k], b[k]) - rad * Math.sqrt(Math.max(0, 1 - d[k] * d[k]))) as V3;
+  const hi = [0, 1, 2].map((k) => Math.max(a[k], b[k]) + rad * Math.sqrt(Math.max(0, 1 - d[k] * d[k]))) as V3;
+  return pts ? [lo.map((v, k) => Math.max(v, pts[0][k])) as V3, hi.map((v, k) => Math.min(v, pts[1][k])) as V3] : [lo, hi];
+}
+const cylBox = (c: GCyl): GBox => revBox(c.p, c.dir, c.t0, c.t1, c.r, isFull(c) ? undefined : c.box);
+const torusBox = (x: GTorus): GBox => revBox(x.p, x.dir, x.t - x.r, x.t + x.r, x.R + x.r);
+const coneBox = (x: GCone): GBox => revBox(x.p, x.dir, x.t0, x.t1, Math.max(x.r0, x.r1));
+const inBox = (p: Vec2, b: { lo: Vec2; hi: Vec2 }, t: number) => p[0] >= b.lo[0] - t && p[0] <= b.hi[0] + t && p[1] >= b.lo[1] - t && p[1] <= b.hi[1] + t;
+
+/* ───────────────────────── co se z tělesa očekává ───────────────────────── */
+
+/** díry a závity z historie (už mají své položky): osa (střed + směr) a poloměry souosých válců */
+type HistHole = { c: V3; dir: V3 };
+function historyHoles(hist: readonly DimReq[]): HistHole[] {
+  return hist.flatMap((q) => (q.holes ? q.holes.centers.map((c) => ({ c, dir: q.holes!.dir })) : []));
+}
+const coaxialHole = (hs: readonly HistHole[], p: V3, d: V3) => hs.some((h) => Math.abs(Math.abs(dot(h.dir, d)) - 1) < 1e-3 && axisDist(h.c, p, d) < 0.05);
+
+/** úhel sražení: krátký kužel / úzká šikmá rovina se standardním úhlem (jako Chytré kóty – drawing-dims.ts) */
+const STD_ANG = [15, 20, 30, 45, 60, 75];
+const stdAng = (a: number) => STD_ANG.find((x) => Math.abs(a - x) < 0.6);
+
+export type BrepReqs = { reqs: DimReq[]; unchecked: string[] };
+
+/**
+ * Položky kontroly z výsledného tělesa. `hist` = položky z historie, které zůstávají (celkové rozměry, díry po skupinách,
+ * polohy odebraných kvádrů / válců / obrysů skic, závity) – co pokrývají, se z tělesa znovu nepožaduje. `names` = názvy
+ * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“).
+ */
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string> } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+  const reqs: DimReq[] = [];
+  const unchecked: string[] = [];
+  const holes = historyHoles(hist);
+  const threads = hist.filter((q) => q.dim === "thread").map((q) => q.value);
+  const box = bbox ?? g.bbox;
+  const isBound = (k: number, c: number) => eq(c, box[0][k]) || eq(c, box[1][k]);
+  const histAt = (k: number, c: number) => hist.some((q) => q.kind === "pos" && q.axis === k && (q.at ?? []).some((a) => eq(a, c)));
+  const named = (m: Map<number, string>, v: number) => [...m.entries()].filter(([x]) => eq(x, v)).map(([, n]) => n);
+  const src = (ns: string[], faces: number[]) => `${ns.length ? `${ns.join(", ")} · ` : ""}${facesText(faces)}`;
+
+  // --- válce: celé (díra, hřídel, vrtání) × části (zaoblení, konec drážky)
+  const rounds = new Map<string, { r: number; cyls: GCyl[]; tori: GTorus[] }>();
+  const fulls = new Map<string, { r: number; ext: boolean; k: number | null; cyls: GCyl[] }>();
+  // přerušený válec (zuby kola, drážkování, plocha rozdělená na půlky): souosé úseky téhož poloměru – aspoň 3, nebo dohromady
+  // skoro celý obvod – jsou jeden průměr (Ø), ne n× R zaoblení (zaoblení mají každé svou osu)
+  const coax = (a: GCyl, b: GCyl) => eq(a.r, b.r) && Math.abs(Math.abs(dot(a.dir, b.dir)) - 1) < 1e-6 && axisDist(a.p, b.p, a.dir) < 0.01;
+  const interrupted = (c: GCyl) => {
+    const grp = g.cyls.filter((x) => !isFull(x) && coax(c, x));
+    return grp.length >= 3 || (grp.length >= 2 && grp.reduce((t, x) => t + (x.sweep ?? 0), 0) >= FULL);
+  };
+  for (const c of g.cyls) {
+    const covered = coaxialHole(holes, c.p, c.dir) || (c.ext && threads.some((t) => eq(t, 2 * c.r)));
+    if (covered) continue;
+    if (!isFull(c) && !interrupted(c)) {
+      const key = fmt(c.r);
+      const e = rounds.get(key) ?? { r: c.r, cyls: [], tori: [] };
+      e.cyls.push(c);
+      rounds.set(key, e);
+      continue;
+    }
+    const ax = axisK(c.dir);
+    const key = `${fmt(c.r)}:${c.ext ? 1 : 0}:${ax ? ax.k : "o"}`;
+    const e = fulls.get(key) ?? { r: c.r, ext: c.ext, k: ax ? ax.k : null, cyls: [] };
+    e.cyls.push(c);
+    fulls.set(key, e);
+  }
+  for (const t of g.tori) {
+    const key = fmt(t.r);
+    const e = rounds.get(key) ?? { r: t.r, cyls: [], tori: [] };
+    e.tori.push(t);
+    rounds.set(key, e);
+  }
+  for (const [key, e] of rounds) {
+    const faces = [...e.cyls.map((c) => c.face), ...e.tori.map((t) => t.face)];
+    const n = faces.length;
+    reqs.push({ id: `brep:round:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}R${fmt(e.r)}`, source: src(named(names.fillet, e.r), faces), dim: "rad", value: e.r, entity: { t: "round", faces }, brepGeom: { cyls: e.cyls, tori: e.tori }, status: "missing" });
+  }
+  for (const [key, e] of fulls) {
+    // souosé úseky téhož válce (přerušené zápichem, drážkou) = jedna osa; počet = různé osy
+    const axes: GCyl[] = [];
+    for (const c of e.cyls) if (!axes.some((a) => axisDist(a.p, c.p, c.dir) < 0.01)) axes.push(c);
+    const faces = e.cyls.map((c) => c.face);
+    const n = axes.length;
+    reqs.push({ id: `brep:cyl:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}Ø${fmt(2 * e.r)}`, source: src([], faces), dim: "dia", value: 2 * e.r, entity: { t: "cyl", faces }, brepGeom: { cyls: e.cyls }, status: "missing" });
+    if (e.k === null) {
+      unchecked.push(tr("poloha šikmé osy Ø{0} ({1})", fmt(2 * e.r), facesText(faces)));
+      continue;
+    }
+    // poloha osy na obou kolmých osách (souřadnice kraje dílu = základna, nepožaduje se)
+    for (const a of axes)
+      for (const k of [0, 1, 2] as const) {
+        if (k === e.k) continue;
+        const c = a.p[k];
+        if (isBound(k, c) || histAt(k, c)) continue;
+        if (reqs.some((q) => q.kind === "pos" && q.axis === k && eq(q.value, c))) continue;
+        reqs.push({ id: `brep:axis:${k}:${fmt(c)}`, kind: "pos", label: tr("poloha osy Ø{0} – {1} {2}", fmt(2 * a.r), AXN[k], fmt(c)), source: src([], faces), dim: "lin", value: c, axis: k, at: [c], point: add(a.p, mul(a.dir, (a.t0 + a.t1) / 2)), entity: { t: "axis", faces: a === axes[0] ? faces : [a.face] }, status: "missing" });
+      }
+  }
+
+  // --- kužely: sražení × obecný kužel (zahloubení a špičky děr z historie jsou dírou)
+  const chams = new Map<string, { legs: [number, number]; ang: number; cones: GCone[]; planes: GPlane[] }>();
+  const taper: number[] = [];
+  for (const c of g.cones) {
+    if (coaxialHole(holes, c.p, c.dir)) continue;
+    const dl = Math.abs(c.t1 - c.t0);
+    const dr = Math.abs(c.r1 - c.r0);
+    const ang = (Math.atan2(dr, dl) * 180) / Math.PI;
+    const std = stdAng(ang);
+    const size = Math.max(...[0, 1, 2].map((k) => box[1][k] - box[0][k]));
+    if (std === undefined || dl < 1e-6 || Math.max(dl, dr) > Math.min(6, 0.15 * Math.max(c.r0, c.r1, size / 4)) + 1e-6) {
+      taper.push(c.face);
+      continue;
+    }
+    const key = `${fmt(dl)}×${std}`;
+    const e = chams.get(key) ?? { legs: [dl, dr] as [number, number], ang: std, cones: [], planes: [] };
+    e.cones.push(c);
+    chams.set(key, e);
+  }
+  // --- roviny: kolmé na osu → souřadnice; úzké šikmé se standardním úhlem → sražení; ostatní šikmé → nezkontrolováno
+  const nodes = new Map<string, { k: 0 | 1 | 2; c: number; faces: number[]; p: V3 }>();
+  const oblique: number[] = [];
+  const size = Math.max(...[0, 1, 2].map((k) => box[1][k] - box[0][k]));
+  for (const p of g.planes) {
+    const ax = axisK(p.n);
+    if (ax) {
+      const c = p.c[ax.k];
+      if (isBound(ax.k, c)) continue;
+      // dno / mezikruží díry z historie (zahloubení, dno slepé díry) určuje popis díry
+      if (holeFloor(p, holes, g.cyls, ax.k)) continue;
+      const key = `${ax.k}:${fmt(c)}`;
+      const e = nodes.get(key) ?? { k: ax.k, c, faces: [], p: p.c };
+      e.faces.push(p.face);
+      nodes.set(key, e);
+      continue;
+    }
+    // šikmá rovina: normála ve dvou osách (zkosení hrany) – úzká a se standardním úhlem = sražení
+    const ks = [0, 1, 2].filter((k) => Math.abs(p.n[k]) > 1e-4);
+    if (ks.length === 2 && p.box) {
+      const e0 = p.box[1][ks[0]] - p.box[0][ks[0]];
+      const e1 = p.box[1][ks[1]] - p.box[0][ks[1]];
+      const ang = (Math.atan2(Math.min(e0, e1), Math.max(e0, e1)) * 180) / Math.PI;
+      const std = stdAng(ang) ?? stdAng(90 - ang);
+      if (std !== undefined && Math.max(e0, e1) <= Math.min(6, 0.15 * size) + 1e-6 && Math.min(e0, e1) > 1e-6) {
+        const legs: [number, number] = [Math.min(e0, e1), Math.max(e0, e1)];
+        const key = `${fmt(legs[0])}×${std}`;
+        const e = chams.get(key) ?? { legs, ang: std, cones: [], planes: [] };
+        e.planes.push(p);
+        chams.set(key, e);
+        continue;
+      }
+    }
+    oblique.push(p.face);
+  }
+  for (const [key, e] of chams) {
+    const faces = [...e.cones.map((c) => c.face), ...e.planes.map((p) => p.face)];
+    const n = faces.length;
+    reqs.push({ id: `brep:cham:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}${fmt(e.legs[0])}×${e.ang}°`, source: src(named(names.chamfer, e.legs[0]), faces), dim: "lin", value: e.legs[0], entity: { t: "chamfer", faces }, brepGeom: { cones: e.cones, planes: e.planes, legs: e.legs, ang: e.ang }, status: "missing" });
+  }
+  for (const e of nodes.values()) {
+    if (histAt(e.k, e.c)) continue;
+    reqs.push({ id: `brep:plane:${e.k}:${fmt(e.c)}`, kind: "pos", label: tr("poloha plochy {0} – {1} {2}", facesText(e.faces), AXN[e.k], fmt(e.c)), source: SRC(), dim: "lin", value: e.c, axis: e.k, at: [e.c], point: e.p, entity: { t: "plane", faces: e.faces }, status: "missing" });
+  }
+  if (taper.length) unchecked.push(tr("kuželové plochy {0} (úhel a průměry kužele)", facesText(taper)));
+  if (oblique.length) unchecked.push(tr("šikmé rovinné plochy {0} (úhel a poloha)", facesText(oblique)));
+  if (g.otherArea > 1e-6) unchecked.push(tr("plochy volného tvaru (spline, šroubovice) – {0} mm²", fmt(Math.round(g.otherArea))));
+  return { reqs, unchecked };
+}
+
+/** rovina je dnem / mezikružím díry z historie (zahloubení, dno slepé díry): leží kolem osy díry v rozsahu souosých válců */
+function holeFloor(p: GPlane, holes: readonly HistHole[], cyls: readonly GCyl[], k: number): boolean {
+  if (!p.box) return false;
+  const others = [0, 1, 2].filter((j) => j !== k);
+  return holes.some((h) => {
+    if (Math.abs(Math.abs(h.dir[k]) - 1) > 1e-3) return false;
+    const rMax = Math.max(0, ...cyls.filter((c) => Math.abs(Math.abs(dot(c.dir, h.dir)) - 1) < 1e-3 && axisDist(h.c, c.p, c.dir) < 0.05).map((c) => c.r));
+    return rMax > 0 && others.every((j) => p.box![0][j] >= h.c[j] - rMax - 0.01 && p.box![1][j] <= h.c[j] + rMax + 0.01);
+  });
+}
+
+/* ───────────────────────── párování ───────────────────────── */
+
+/** sjednocení souřadnic na osách (union-find podle zaokrouhlené hodnoty) */
+class Links {
+  private parent = new Map<string, string>();
+  private key = (k: number, c: number) => `${k}:${(Math.round(c * 1000) / 1000 + 0).toFixed(3)}`;
+  private find(x: string): string {
+    let r = x;
+    while (this.parent.has(r) && this.parent.get(r) !== r) r = this.parent.get(r)!;
+    if (!this.parent.has(x)) this.parent.set(x, x);
+    let y = x;
+    while (y !== r) {
+      const n = this.parent.get(y)!;
+      this.parent.set(y, r);
+      y = n;
+    }
+    return r;
+  }
+  join(k: number, ...cs: number[]): void {
+    const fin = cs.filter((c) => Number.isFinite(c));
+    for (let i = 1; i < fin.length; i++) {
+      const a = this.find(this.key(k, fin[0]));
+      const b = this.find(this.key(k, fin[i]));
+      if (a !== b) this.parent.set(a, b);
+    }
+  }
+  same(k: number, a: number, b: number): boolean {
+    return this.find(this.key(k, a)) === this.find(this.key(k, b));
+  }
+}
+
+/** pohled, kde položku kótovat: osa `k` vodorovně / svisle (přednost přední, horní, pravý …) */
+export function viewForAxis(views: readonly CheckView[], k: number, along?: V3): string | undefined {
+  const cands = views.filter((v) => v.cam && !v.brk && [axisK(v.cam.x)?.k, axisK(upOf(v.cam))?.k].includes(k as 0 | 1 | 2));
+  const pref = along ? cands.find((v) => Math.abs(dot(v.cam!.d, along)) > 0.999) : undefined;
+  return (pref ?? cands.find((v) => v.key === "front") ?? cands.find((v) => v.key === "top") ?? cands[0])?.key;
+}
+
+/**
+ * Spáruje položky z tělesa s kótami listu. `take(i, tol)` zapíše kótu, která položku splnila (tolerance funkčních prvků);
+ * `datums` = vyznačené základny (souřadnice na ose); `baked` = kóty zapečené v pohledu (polohy nejdou ověřit).
+ */
+export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, o: { baked: boolean; datums: readonly { k: number; c: number }[]; take: (q: DimReq, i: number, tol: string) => void }): void {
+  const L = new Links();
+  // délkové a souřadnicové kóty: konce na ose; kóta Ø z boku určuje i osu mezi površkami
+  for (const x of f.lin) L.join(x.k, x.c1, x.c2, ...(x.dia ? [(x.c1 + x.c2) / 2] : []));
+  // kóty / popisy Ø se středem (pohled podél osy): střed ± poloměr na obou osách pohledu
+  for (const x of f.circ) {
+    if (x.kind === "rad" || x.r === undefined) continue;
+    const ax = axisK(x.cam.x);
+    const up = axisK(upOf(x.cam));
+    const rr = x.r;
+    if (ax) L.join(ax.k, x.c[0] * ax.s - rr, x.c[0] * ax.s, x.c[0] * ax.s + rr);
+    if (up) L.join(up.k, -x.c[1] * up.s - rr, -x.c[1] * up.s, -x.c[1] * up.s + rr);
+  }
+  // tabulka děr: souřadnice od počátku tabulky (základna dílu)
+  for (const r of f.table) {
+    const v = views.find((x) => x.key === r.view);
+    if (!v?.cam || !bbox) continue;
+    const ax = axisK(v.cam.x);
+    const up = axisK(upOf(v.cam));
+    if (ax) L.join(ax.k, r.c[0] * ax.s, bbox[0][ax.k]);
+    if (up) L.join(up.k, -r.c[1] * up.s, bbox[0][up.k]);
+  }
+  // průměry válců z tělesa spárované níže určují i osu (Ø = osa uprostřed površek) – doplní se po párování velikostí
+  const sizes = reqs.filter((q) => q.entity && q.kind === "size");
+  for (const q of sizes) matchSize(q, f, views, o, L);
+  // osy souměrnosti: souměrná dvojice spojená kótou určí osu; známá osa a jeden konec určí druhý (opakovat do ustálení)
+  const coords = new Map<number, Set<number>>();
+  const addC = (k: number, c: number) => (coords.get(k) ?? coords.set(k, new Set()).get(k)!).add(Math.round(c * 1000) / 1000);
+  for (const x of f.lin) [x.c1, x.c2].forEach((c) => addC(x.k, c));
+  for (const q of reqs) if (q.axis !== undefined && q.kind === "pos") (q.at ?? [q.value]).forEach((c) => addC(q.axis!, c));
+  if (bbox) for (const k of [0, 1, 2]) [bbox[0][k], bbox[1][k]].forEach((c) => addC(k, c));
+  for (let it = 0; it < 4; it++)
+    for (const cl of f.centers) {
+      const cs = [...(coords.get(cl.k) ?? [])];
+      for (const a of cs) {
+        const b = 2 * cl.c - a;
+        if (!cs.some((x) => eq(x, b))) continue;
+        if (L.same(cl.k, a, b) || L.same(cl.k, a, cl.c)) L.join(cl.k, a, b, cl.c);
+      }
+    }
+  const base = (k: number, c: number) => (bbox ? L.same(k, c, bbox[0][k]) || L.same(k, c, bbox[1][k]) : false) || o.datums.some((d) => d.k === k && L.same(k, c, d.c));
+  for (const q of reqs) {
+    if (!q.entity || q.kind !== "pos" || q.axis === undefined) continue;
+    q.view ??= viewForAxis(views, q.axis);
+    if (o.baked) {
+      q.status = "unchecked";
+      q.why = tr("kóty zapečené v pohledu – polohu nejde ověřit");
+      continue;
+    }
+    // chybí = souřadnice roviny není řetězem kót spojena se základnou ani s krajem dílu (vysvětlení v detailu kontroly)
+    q.status = base(q.axis, q.value) ? "ok" : "missing";
+  }
+}
+
+/** velikost z tělesa (zaoblení, Ø válce, sražení): kóta / popis na téže ploše podle geometrie; počet kusů */
+function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked: boolean; take: (q: DimReq, i: number, tol: string) => void }, L: Links): void {
+  const g = q.brepGeom ?? {};
+  const ents: { face: number; hit: (cam: { d: V3; x: V3 }, c: Vec2, r: number | undefined, tip: Vec2 | undefined) => boolean; cyl?: GCyl }[] = [];
+  const t = q.entity!.t;
+  for (const c of g.cyls ?? [])
+    ents.push({
+      face: c.face,
+      cyl: c,
+      hit: (cam, cc, r, tip) => {
+        // pohled podél osy: střed kružnice / oblouku na ose plochy
+        if (Math.abs(dot(cam.d, c.dir)) > 0.999 && near2(cc, projQ(cam, c.p), Math.max(0.05, c.r * 0.02)) && (r === undefined || eq(r, c.r))) return true;
+        // odkaz popisu na plochu (šipka na obvodu / na ploše z boku)
+        return !!tip && inBox(tip, boxInView(cam, cylBox(c)), 0.5);
+      },
+    });
+  for (const x of g.tori ?? [])
+    ents.push({ face: x.face, hit: (cam, cc, _r, tip) => inBox(cc, boxInView(cam, torusBox(x)), x.r + 0.5) || (!!tip && inBox(tip, boxInView(cam, torusBox(x)), 0.5)) });
+  for (const x of g.cones ?? []) ents.push({ face: x.face, hit: (cam, _c, _r, tip) => !!tip && inBox(tip, boxInView(cam, coneBox(x)), 0.5) });
+  for (const x of g.planes ?? []) ents.push({ face: x.face, hit: (cam, _c, _r, tip) => !!tip && !!x.box && inBox(tip, boxInView(cam, x.box), 0.5) });
+  const hitFaces = new Set<number>();
+  let counted = 0;
+  const credit = (i: number, tol: string, faces: number[], count: number) => {
+    o.take(q, i, tol);
+    faces.forEach((x) => hitFaces.add(x));
+    counted += Math.max(count, faces.length);
+  };
+  const n = t === "cyl" ? new Set((g.cyls ?? []).map((c) => `${fmt(c.p[0])}:${fmt(c.p[1])}:${fmt(c.p[2])}`)).size : q.entity!.faces.length;
+  if (t === "chamfer") {
+    for (const x of f.cham) {
+      const legsOk = (g.legs ?? []).some((l) => eq(l, x.value)) && (g.ang === undefined || Math.abs(x.ang - g.ang) < 0.6 || Math.abs(90 - x.ang - g.ang) < 0.6);
+      if (!legsOk) continue;
+      const faces = ents.filter((e) => e.hit(x.cam, x.tip, undefined, x.tip)).map((e) => e.face);
+      if (faces.length) credit(x.i, x.tol, faces, x.count);
+    }
+  } else {
+    for (const x of f.circ) {
+      // R a Ø téže plochy jsou jedna kóta
+      const r = x.kind === "rad" ? x.value : x.kind === "dia" ? x.value / 2 : NaN;
+      if (!(r > 0) || !eq(r, q.dim === "rad" ? q.value : q.value / 2)) continue;
+      const faces = ents.filter((e) => e.hit(x.cam, x.c, x.r, x.tip)).map((e) => e.face);
+      if (!faces.length) continue;
+      credit(x.i, x.tol, faces, x.count);
+      // Ø válce určuje jeho osu na obou kolmých osách (střed mezi površkami)
+      for (const e of ents) if (e.cyl && faces.includes(e.face) && x.kind === "dia") joinAxis(L, e.cyl);
+    }
+    if (t === "cyl") {
+      // kóta Ø z boku: délková kóta s „Ø“ přes obě površky na ose kolmé k ose válce
+      for (const x of f.lin) {
+        if (!x.dia || !eq(x.value, q.value)) continue;
+        const hits = (g.cyls ?? []).filter((c) => Math.abs(c.dir[x.k]) < 1e-3 && [x.c1, x.c2].some((v) => eq(v, c.p[x.k] - c.r) || eq(v, c.p[x.k] + c.r)) && eq((x.c1 + x.c2) / 2, c.p[x.k]));
+        if (!hits.length) continue;
+        credit(x.i, x.tol, hits.map((c) => c.face), 1);
+        hits.forEach((c) => joinAxis(L, c));
+      }
+    }
+  }
+  q.view ??= viewOf(q, views);
+  const have = Math.max(counted, hitFaces.size);
+  q.have = Math.min(have, n);
+  if (have >= n) {
+    q.status = "ok";
+    return;
+  }
+  // kóty zapečené v pohledu: jen texty – hodnotou (výsledek to řekne)
+  if (o.baked && f.texts.some((x) => (x.kind === q.dim || (q.dim === "dia" && x.kind === "rad")) && eq(x.value, q.value))) {
+    q.status = "ok";
+    q.why = tr("podle textu kóty – poloha neověřena");
+    return;
+  }
+  q.status = have ? "partial" : "missing";
+  if (have) q.why = tr("na listu {0}× z {1}×", have, n);
+}
+
+/** osa válce určená průměrem: souřadnice osy a obou površek na osách kolmých k ose */
+function joinAxis(L: Links, c: GCyl): void {
+  for (const k of [0, 1, 2]) {
+    if (Math.abs(c.dir[k]) > 1e-3) continue;
+    L.join(k, c.p[k] - c.r, c.p[k], c.p[k] + c.r);
+  }
+}
+
+/** pohled, kde je plocha položky nejlépe vidět (osa válce k pozorovateli / šikmá rovina z boku) */
+function viewOf(q: DimReq, views: readonly CheckView[]): string | undefined {
+  const c = q.brepGeom?.cyls?.[0] ?? q.brepGeom?.tori?.[0] ?? q.brepGeom?.cones?.[0];
+  if (c) {
+    const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, c.dir)) > 0.999);
+    if (v) return v.key;
+    const k = axisK(c.dir);
+    if (k) return viewForAxis(views, k.k);
+  }
+  // šikmá rovina sražení: pohled podél hrany sražení (osa, ve které normála nemá složku) – sražení je tam úsečka
+  const pl = q.brepGeom?.planes?.[0];
+  const k = pl ? [0, 1, 2].find((j) => Math.abs(pl.n[j]) < 1e-4) : undefined;
+  if (k !== undefined) {
+    const v = views.find((x) => x.cam && !x.brk && Math.abs(x.cam.d[k]) > 0.999);
+    if (v) return v.key;
+  }
+  return views.find((x) => x.cam && !x.brk)?.key;
+}
+
+/**
+ * Položky z historie, které nahradí těleso: velikosti známé jen hodnotou (zaoblení, sražení, rozteč, skica, rotační profil,
+ * výška vysunutí, tloušťka stěny) – na výsledném tělese je pokryjí zaoblení, válce, sražení a polohy rovin; zůstávají
+ * závity (těleso je kreslí zjednodušeně) a rozměry děr (popis díry).
+ */
+export const replacedByBrep = (q: DimReq): boolean => q.id.startsWith("v:") && q.dim !== "thread";
+
+/** názvy prvků Zaoblení / Sražení podle hodnoty (popisek položky z tělesa) */
+export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string> } {
+  const fillet = new Map<number, string>();
+  const chamfer = new Map<number, string>();
+  for (const f of doc.features) {
+    if (f.suppressed) continue;
+    if (f.type === "fillet" && typeof f.radius === "number") fillet.set(f.radius, fillet.has(f.radius) ? `${fillet.get(f.radius)}, ${f.name}` : f.name);
+    if (f.type === "chamfer" && typeof f.distance === "number") chamfer.set(f.distance, chamfer.has(f.distance) ? `${chamfer.get(f.distance)}, ${f.name}` : f.name);
+  }
+  return { fillet, chamfer };
+}

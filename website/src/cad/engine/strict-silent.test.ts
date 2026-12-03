@@ -449,7 +449,8 @@ describe("recenze B4: výkres – mezistav bloku, list v normálním běhu, kód
     const fixed = await runReal(`přísně kromě drawing.dims-incomplete\n${T7}\nvýkres upravit a4 posun="-150 120"\nválec 2 2`);
     expect(fixed.stopped).toBeUndefined();
     expect(overlapCodes(fixed)).toEqual([]);
-    expect(coded(fixed)).toContain("L6 warn drawing.dims-incomplete");
+    // vlna 24 R8: list agenta s neúplnými kótami = ✗ (dřív ⚠)
+    expect(coded(fixed)).toContain("L6 error drawing.dims-incomplete");
     const normal = await runReal(`${T7}\nvýkres upravit a4 posun="-150 120"\nválec 2 2`);
     expect(overlapCodes(normal)).toEqual([]);
     const kept = await runReal(`${T7}\nválec 2 2`);

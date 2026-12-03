@@ -1,0 +1,15 @@
+# vlna 24 kolo 3, stopa f – kontrola úplnosti kót z výsledného tělesa (R8, R13, K1)
+ · ručně přepsaný text kóty (nepočítá se – R13): {0}	 · manually overridden dimension text (not counted – R13): {0}
+ · ručně přepsaný text kóty se nepočítá (R13): {0}	 · manually overridden dimension text is not counted (R13): {0}
+ [pohled {0}]	 [view {0}]
+export odmítnut – výkres agenta musí být dokótovaný celý (R8): {0}; doplňte kóty (výkres doplnit kóty, výkres kóta …), podrobně výkres kontrola kót	export refused – an agent drawing must be fully dimensioned (R8): {0}; add dimensions (drawing complete dims, drawing dim …), details: drawing check dims
+kontrola kót pro výrobu (bod 18, R8): velikosti i polohy prvků výsledného tělesa podle geometrie kót – zaoblení, sražení, Ø, polohy ploch F… a díry po skupinách s počtem n× (pomocná tělesa sloučit … odebrat se nekótují; přepsaný text kóty se nepočítá), funkční prvky a základny vyznačené v modelu (velikost, poloha od základny, tolerance; přesná tolerance na nefunkčním rozměru = ℹ drawing.tol-nonfunctional); chybějící = drawing.dims-incomplete ve výkres stav, na konci běhu a při exportu – list agenta ✗ a export odmítnut, list člověka ⚠; nikdy „kompletní“ – výkres doplnit kóty přidá navržené kóty i popisy sražení (jako tlačítko Přidat kótu)	manufacturing dimension check (item 18, R8): sizes and positions of the features of the resulting solid by dimension geometry – fillets, chamfers, Ø, face positions F… and holes grouped with count n× (auxiliary bodies from combine … cut are not dimensioned; overridden dimension text does not count), functional features and datums marked in the model (size, position from datum, tolerance; a tight tolerance on a non-functional size = ℹ drawing.tol-nonfunctional); missing = drawing.dims-incomplete in drawing status, at the end of the run and on export – agent sheet ✗ and export refused, human sheet ⚠; never “complete” – drawing complete dims adds suggested dimensions and chamfer callouts (like the Add dimension button)
+Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.	The check is based on the resulting solid (planes, cylinders, fillets, chamfers, axes) and on the model's holes and threads; a face position is missing when its coordinate is not linked by a chain of dimensions to a datum or to the part edge; whatever is listed above as “not checked” must be verified by the designer.
+kuželové plochy {0} (úhel a průměry kužele)	conical faces {0} (cone angle and diameters)
+plochy volného tvaru (spline, šroubovice) – {0} mm²	free-form faces (spline, helix) – {0} mm²
+podle textu kóty – poloha neověřena	by dimension text – position not verified
+poloha osy Ø{0} – {1} {2}	position of axis Ø{0} – {1} {2}
+poloha plochy {0} – {1} {2}	position of face {0} – {1} {2}
+poloha šikmé osy Ø{0} ({1})	position of oblique axis Ø{0} ({1})
+šikmé rovinné plochy {0} (úhel a poloha)	oblique planar faces {0} (angle and position)
+výsledné těleso	resulting solid
