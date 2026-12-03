@@ -481,6 +481,15 @@ export function mateDev(m: Mate, ctx: KinCtx, label: string): MateDev {
       return { id: m.id, label, kind: "value", value, want, dev: value - want, unit: m.type === "angle" ? "°" : "mm" };
     }
   }
+  if (m.type === "perpendicular") {
+    // B93: odchylka Kolmo v úhlových jednotkách (úhel normál místo 90°), ne „100 mm“
+    const A = wgeo(ctx, m.a);
+    const B = wgeo(ctx, m.b);
+    if (A && B) {
+      const value = Math.atan2(len(cross(A.normal, B.normal)), dot(A.normal, B.normal)) * DEG;
+      return { id: m.id, label, kind: "value", value, want: 90, dev: value - 90, unit: "°" };
+    }
+  }
   const r = kinResidual(m, ctx);
   return { id: m.id, label, kind: "other", dev: r ? norm(r) : Infinity, unit: "mm" };
 }

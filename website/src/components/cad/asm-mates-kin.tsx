@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/cad/agent-asm";
 import { cad } from "@/cad/client";
 import { tr } from "@/cad/i18n";
-import { ADVANCED, KIN_SPEC, MECHANICAL, accepts, entKindOf, isKinMode, kinDefaults, nextSlot, pendingReady, skipSlot, slotCompOk, slotWants, type EntKind, type SlotSpec } from "@/cad/mate-spec";
+import { ADVANCED, KIN_SPEC, MECHANICAL, accepts, entKindOf, isKinMode, kinDefaults, kinRefIssue, nextSlot, pendingReady, skipSlot, slotCompOk, slotWants, type EntKind, type SlotSpec } from "@/cad/mate-spec";
 import { MATE_LABEL, dirLabel, faceAreas, worldGeo, type FaceGeo, type KinMateType, type PartFace, type PendingMate } from "@/cad/mates";
 import type { AsmComponent, CadDoc, ComponentSource, MateRef, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -220,7 +220,9 @@ export function KinMatePicker({
   const rowOf = (r?: MateRef) => (r ? [...own.rows, ...tgt.rows, ...ents.rows].find((x) => refEq(r, x)) : undefined);
   const gA = rowOf(mate.a)?.g ?? null;
   const gB = rowOf(mate.b)?.g ?? null;
-  const ready = pendingReady(mate);
+  // B94 / U117 (vlna 24): stejná nebo nerovnoběžná plocha dvakrát → vazba se neuloží, místo toho jasná věta
+  const refBad = kinRefIssue(mode, mate, (k) => rowOf(mate[k])?.g ?? null);
+  const ready = pendingReady(mate) && !refBad;
   // výchozí hodnoty z geometrie (poměr z poloměrů, stoupání ISO, meze kolem aktuální hodnoty) – jen jednou po výběru ploch
   const defaulted = useRef(false);
   useEffect(() => {
@@ -324,6 +326,11 @@ export function KinMatePicker({
             </label>
           )}
         </div>
+      )}
+      {refBad && (
+        <p data-kin-bad role="alert" className="text-[11.5px] leading-snug text-brand-600">
+          {refBad}
+        </p>
       )}
       <div className="flex gap-1.5">
         {(ready || (mode === "lock" && !!targetId)) && (

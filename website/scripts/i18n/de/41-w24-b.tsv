@@ -4,3 +4,9 @@ Hypoidní pastorek z{0}/z{1}	Hypoidritzel z{0}/z{1}
 Hypoidní talířové kolo z{0}/z{1}	Hypoid-Tellerrad z{0}/z{1}
 Kotouč cykloreduktoru N={0}	Kurvenscheibe Zykloidgetriebe N={0}
 Věnec cykloreduktoru N={0}	Bolzenring Zykloidgetriebe N={0}
+vazba Drážka: oba konce drážky jsou tatáž plocha (osy splývají) – vyberte dva různé konce s nenulovou vzdáleností os	Nutverknüpfung: beide Nutenden sind dieselbe Fläche (Achsen fallen zusammen) – wählen Sie zwei verschiedene Enden mit Achsabstand ungleich null
+vazba Šířka: {0} – obě jsou tatáž plocha; vyberte dvě různé protilehlé rovnoběžné plochy	Breitenverknüpfung: {0} – beide sind dieselbe Fläche; wählen Sie zwei verschiedene gegenüberliegende parallele Flächen
+vazba Šířka: {0} leží v jedné rovině – vyberte dvě protilehlé rovnoběžné plochy	Breitenverknüpfung: {0} liegen in einer Ebene – wählen Sie zwei gegenüberliegende parallele Flächen
+vazba Šířka: {0} nejsou rovnoběžné – vyberte dvě protilehlé rovnoběžné plochy	Breitenverknüpfung: {0} sind nicht parallel – wählen Sie zwei gegenüberliegende parallele Flächen
+stěny drážky	Nutwände
+plochy jazýčku	Federflächen
