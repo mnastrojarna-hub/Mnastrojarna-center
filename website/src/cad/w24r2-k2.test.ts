@@ -167,3 +167,18 @@ describe("QA3-B27 / QA3-U21 – tažení po šroubovici: profil přes osu, přev
     expect(st(miss, "w")?.error).toMatch(/Převzatá šroubovice/);
   }, 60_000);
 });
+
+describe("QA3-B24 – výplň G2 rovinného kruhového otvoru", () => {
+  const ext = (id: string, e: string, data: object) => F({ id, name: id, type: "ext", ext: e, data });
+  it("G2 na rovinné ploše s kruhovým otvorem vytvoří výplň (rovina = G2), bez chybné hlášky o smyčce", async () => {
+    const sk = sketch("s", "XY", [{ id: "r", type: "rect", cx: 0, cy: 0, w: 60, h: 60, r: 0, angle: 0 }, { id: "c", type: "circle", cx: 0, cy: 0, r: 10 }]);
+    const base = await buildShape(doc([sk, ext("p", "surf.planar", { sketchId: "s" })]));
+    const ei = base.body!.edges.findIndex((e) => (e.geomType as string) === "CIRCLE");
+    for (const c of ["G1", "G2"]) {
+      const res = await buildShape(doc([sk, ext("p", "surf.planar", { sketchId: "s" }), ext("f", "surf.fill", { edges: [ei], continuity: c, sew: false })]));
+      expect(st(res, "f")?.ok).toBe(true);
+      expect(st(res, "f")?.warning).toBeUndefined();
+      expect(res.body!.faces.length).toBe(2);
+    }
+  }, 60_000);
+});
