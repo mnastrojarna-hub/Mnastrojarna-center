@@ -679,7 +679,26 @@ jádra se odkládají s rozborem. Pak jedno sloučení, celé kontroly a nezávi
 | g | ozubení a R22 | QA2-02, B09, B05, B07, U07, Q-U03, QA2-06, tabulka údajů ozubení |
 | h | 2D CAD | E4, B92, B89, B56, B91, B79, B84, B58, B59, B72–B74, B132, B77, B80, B87, E6, E7, E10, U102, U109, U97 |
 
-Výsledky kola (co je opraveno, co odloženo a proč) se doplní sem po doběhnutí.
+**Výsledek kola 1 (3. 12., sloučeno a pushnuto do `claude/cnc-sales-os-ai-cbR2f`, HEAD b120ed3b):**
+
+| Stopa | Opraveno | Částečně | Odloženo | Poznámka |
+| --- | --- | --- | --- | --- |
+| a parametry a reference | 13 | 2 | 1 | odkazy mezi tělesy (B01, TV-031) zatím jen poctivé odmítnutí |
+| c výkres a export | 11 | 0 | 0 | starý list při exportu (B37) opraven, čeká na ověření v prohlížeči |
+| b sestava | 12 | 0 | 2 | odloženo: skok na kolizi mezi kroky (U144), názvy dílů ve STEP sestavy (Q-B07) |
+| d plech, svařence, tabulky, pružiny | 11 | 1 | 0 | chlazení formy: poctivá chyba místo falešného úspěchu, výběr dutiny zbývá |
+| e nastavení | 14 | 4 | 0 | jednotky zatím jen v měření; 1 nález nereprodukován (E9) |
+| g ozubení a R22 | 5 | 3 | 0 | tabulka údajů ozubení u agenta automaticky vpravo nahoře; hypoid: varování, geometrie zbývá |
+| f přesná platnost a STEP | 5 | 2 | 7 | sedm chyb jádra nezkoumáno (časový strop) → kolo 2 |
+| h 2D CAD | 41 | 3 | 0 | asociativní šrafa jen částečně |
+| **Celkem** | **112** | **15** | **10** | + 1 nereprodukováno; 138 záznamů |
+
+Kontroly po sloučení: slovníky, tsc, lint, celý vitest (351 souborů; 2 testy ze souhry stop opraveny), `build:ftp`, zkouška CLI
+díl → výkres → PDF. **Regrese: 0.** Nezávislé přezkoušení potvrdilo 97 tvrzení; 30 oprav je čistě v GUI a **čeká na ověření
+v prohlížeči** (nejsou uzavřené). Stav každého řádku: `website/testdata/qa3/REJSTRIK_VSECH_NALEZU_QA3.csv` (sloupce stav, kolo,
+doklad) a `website/testdata/REJSTRIK_OSTATNI_NALEZY_W24.csv` (nálezy starších reportů a podřízená ID).
+
+Rejstřík QA-3 po kole 1: **46 uzavřeno**, 13 čeká na ověření v prohlížeči, 9 částečně, 225 otevřeno (z 293).
 
 ### 13.1 Cíl je 100 % (zadání majitele 3. 12.: „Potřebuji opravit 100 % všeho, ne jen část.“)
 
@@ -697,8 +716,8 @@ Kolo 1 je jen první várka. Pracuje se v kolech za sebou, **dokud není uzavře
 (doloženo – např. blokováno prostředím bez WebGL) · **nereprodukováno** (doložený pokus na aktuální verzi). „Odloženo“ není
 uzavření – jde do dalšího kola.
 
-Pořadí kol: **1** konkrétní chyby s reprodukcí (běží) → **2** zbylých 218 řádků QA-3 + vše odložené z kola 1 + zbytek starších
-reportů → **3** pravidla R8–R22 v nástroji a protokol 1 : 1 (K1, K2, K12, K14) → **4** audit ovládání podle zásad U1–U12 a dotažení
+Pořadí kol: **1** konkrétní chyby s reprodukcí (běží) → **2** zbylé řádky QA-3 + vše odložené a částečné z kola 1 + ověření oprav GUI
+v prohlížeči → **3** pravidla R8–R22 v nástroji, protokol 1 : 1 (K1, K2, K12, K14) a zbytek starších reportů (hlavně výkres) → **4** audit ovládání podle zásad U1–U12 a dotažení
 připomínek k obsluze → **5** živý odkaz (K13; potřebuje projekt Supabase od majitele) → závěrečná zkouška: zopakovat testy
 z reportů myší a klávesnicí. Po každém kole stav v rejstříku a krátká zpráva majiteli.
 
