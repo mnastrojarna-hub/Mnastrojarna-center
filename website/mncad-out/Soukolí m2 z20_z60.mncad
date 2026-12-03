@@ -1,0 +1,355 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Soukolí m2 z20/z60",
+ "material": "ocel",
+ "features": [],
+ "kind": "assembly",
+ "components": [
+  {
+   "id": "dwuqs7k",
+   "name": "Pastorek m2 z20",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Pastorek m2 z20",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "67itpl7",
+       "name": "Ozubené kolo m2 z20",
+       "type": "ext",
+       "ext": "gear.spur",
+       "data": {
+        "m": 2,
+        "z": 20,
+        "b": 21,
+        "alpha": 20,
+        "x": 0,
+        "rack": "A",
+        "ha": 1,
+        "hf": 1.25,
+        "rho": 0.38,
+        "k": 0,
+        "ballD": 0,
+        "bore": 10,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "hubSide": "top",
+        "setScrew": "",
+        "holesN": 0,
+        "holesD": 0,
+        "holesPcd": 0,
+        "webT": 0,
+        "chamfer": 0,
+        "mateZ": 60,
+        "aw": 80,
+        "jn": 0.04,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "origin": {
+    "part": "Pastorek m2 z20",
+    "sig": "1l7iq1i1xzvrowc0",
+    "material": "ocel"
+   }
+  },
+  {
+   "id": "wfbyw5h",
+   "name": "Kolo m2 z60",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Kolo m2 z60",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "nf2mzu8",
+       "name": "Ozubené kolo m2 z60",
+       "type": "ext",
+       "ext": "gear.spur",
+       "data": {
+        "m": 2,
+        "z": 60,
+        "b": 20,
+        "alpha": 20,
+        "x": 0,
+        "rack": "A",
+        "ha": 1,
+        "hf": 1.25,
+        "rho": 0.38,
+        "k": 0,
+        "ballD": 0,
+        "bore": 30,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "hubSide": "top",
+        "setScrew": "",
+        "holesN": 0,
+        "holesD": 0,
+        "holesPcd": 0,
+        "webT": 0,
+        "chamfer": 0,
+        "mateZ": 20,
+        "aw": 80,
+        "jn": 0.04,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     80,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     177
+    ]
+   },
+   "origin": {
+    "part": "Kolo m2 z60",
+    "sig": "150f73u1g5zezoc0",
+    "material": "ocel"
+   }
+  },
+  {
+   "id": "4zi2se8",
+   "name": "Čep Pastorek m2 z20",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Čep Pastorek m2 z20",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "u85nv1x",
+       "name": "Válec 1",
+       "type": "cylinder",
+       "radius": 4.9,
+       "height": 40,
+       "position": [
+        0,
+        0,
+        -20
+       ],
+       "mode": "new",
+       "axis": "Z"
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "origin": {
+    "part": "Čep Pastorek m2 z20",
+    "sig": "1ifmbm01y3vbay3l",
+    "material": "ocel"
+   },
+   "fixed": true
+  },
+  {
+   "id": "i06k9wt",
+   "name": "Čep Kolo m2 z60",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Čep Kolo m2 z60",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "4uhhpqr",
+       "name": "Válec 2",
+       "type": "cylinder",
+       "radius": 14.9,
+       "height": 120,
+       "position": [
+        0,
+        0,
+        -60
+       ],
+       "mode": "new",
+       "axis": "Z"
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     80,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     177
+    ]
+   },
+   "origin": {
+    "part": "Čep Kolo m2 z60",
+    "sig": "1aaj9wuh9jv783n",
+    "material": "ocel"
+   },
+   "fixed": true
+  }
+ ],
+ "nameBy": "agent",
+ "mates": [
+  {
+   "id": "rf8sxt8",
+   "type": "gear",
+   "a": {
+    "compId": "dwuqs7k",
+    "face": 1
+   },
+   "b": {
+    "compId": "wfbyw5h",
+    "face": 0
+   },
+   "value": 3,
+   "phase": [
+    0,
+    -177
+   ]
+  },
+  {
+   "id": "d9hgwhe",
+   "type": "fixed",
+   "a": {
+    "compId": "4zi2se8",
+    "face": -1
+   },
+   "b": {
+    "compId": "4zi2se8",
+    "face": -1
+   }
+  },
+  {
+   "id": "tyhc6fg",
+   "type": "hinge",
+   "a": {
+    "compId": "dwuqs7k",
+    "face": 1
+   },
+   "b": {
+    "compId": "4zi2se8",
+    "face": 0
+   },
+   "phase": [
+    20
+   ]
+  },
+  {
+   "id": "dudp51s",
+   "type": "fixed",
+   "a": {
+    "compId": "i06k9wt",
+    "face": -1
+   },
+   "b": {
+    "compId": "i06k9wt",
+    "face": -1
+   }
+  },
+  {
+   "id": "2dubo1b",
+   "type": "hinge",
+   "a": {
+    "compId": "wfbyw5h",
+    "face": 0
+   },
+   "b": {
+    "compId": "i06k9wt",
+    "face": 0
+   },
+   "phase": [
+    60
+   ]
+  }
+ ],
+ "motion": {
+  "motors": [
+   {
+    "id": "romw5ix",
+    "kind": "rotary",
+    "mate": "tyhc6fg",
+    "from": 0,
+    "to": 90
+   }
+  ],
+  "duration": 2,
+  "steps": 3,
+  "collisions": true
+ },
+ "modelRev": "r·6aeb89"
+}

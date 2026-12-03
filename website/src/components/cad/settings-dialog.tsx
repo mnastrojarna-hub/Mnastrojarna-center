@@ -66,7 +66,7 @@ const shortcutGroupText = (id: (typeof SHORTCUT_GROUPS)[number]["id"]): { title:
     ? { title: tr("Skica"), hint: tr("Platí při otevřené skice – stejnou klávesu lze použít zároveň ve 3D.") }
     : { title: tr("3D model"), hint: tr("Platí v prostoru dílu a sestavy.") };
 
-export function SettingsDialog({ settings, onChange, onClose, backgrounds }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }> }) {
+export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLangHandoff }: { settings: Settings; onChange: (s: Settings) => void; onClose: () => void; backgrounds: Record<string, { label: string }>; /** QA3-B117: předá otevřené záložky nové stránce; false = nevešly se */ onLangHandoff?: () => boolean }) {
   const [tab, setTab] = useState<Tab>("general");
   const [draft, setDraft] = useState<Settings>(settings);
   const [recording, setRecording] = useState<string | null>(null);
@@ -136,14 +136,15 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds }: { s
           {tab === "general" && (
             <>
               <h3 className="mb-2 text-[13px] font-semibold">{tr("Jazyk rozhraní")}</h3>
-              <Field label={tr("Jazyk")} hint={persistMode() === "none" ? tr("přepnutí znovu načte aplikaci; v režimu Neukládat se otevřené dokumenty neobnoví – nejdřív je uložte do souboru") : tr("přepnutí znovu načte aplikaci; rozpracovaná práce zůstane uložená")}>
+              <Field label={tr("Jazyk")} hint={persistMode() === "none" ? tr("přepnutí znovu načte aplikaci; otevřené dokumenty se předají nové stránce (jen v této kartě, nic se neukládá)") : tr("přepnutí znovu načte aplikaci; rozpracovaná práce zůstane uložená")}>
                 <Segmented
                   value={getLang()}
                   options={CAD_LANGS.map((l) => ({ v: l.id, l: l.label }))}
                   onChange={async (v) => {
                     if (v === getLang()) return;
                     // B117: bez ukládání do prohlížeče se otevřené dokumenty po novém načtení neobnoví – nejdřív se zeptat
-                    if (persistMode() === "none" && !(await askConfirm(tr("Přepnout jazyk a znovu načíst aplikaci?"), { body: tr("V režimu Neukládat se otevřené dokumenty po přepnutí jazyka neobnoví. Neuložené změny nejdřív uložte do souboru (Ctrl+S)."), ok: tr("Přepnout a zahodit"), danger: true }))) return;
+                    // QA3-B117 (kolo 2): otevřené záložky se předají nové stránce; dotaz jen když se předávka nevejde
+                    if (persistMode() === "none" && !onLangHandoff?.() && !(await askConfirm(tr("Přepnout jazyk a znovu načíst aplikaci?"), { body: tr("Otevřené dokumenty se nepodařilo předat nové stránce (jsou příliš velké pro dočasné úložiště karty). V režimu Neukládat se po přepnutí jazyka neobnoví – neuložené změny nejdřív uložte do souboru (Ctrl+S)."), ok: tr("Přepnout a zahodit"), danger: true }))) return;
                     try {
                       localStorage.setItem("mn-cad-lang", v);
                     } catch {

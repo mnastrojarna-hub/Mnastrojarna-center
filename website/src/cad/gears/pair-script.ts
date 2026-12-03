@@ -35,7 +35,7 @@ export function wheelFeatureName(w: PairWheel): string {
  * Příkazy pro vyřešené soukolí, jeden na řádek (neplatné soukolí → prázdný seznam). Příkazy jsou v češtině – rozbor textu
  * přijímá česká slova v každém jazyce rozhraní; `lang` je vyhrazeno pro budoucí lokalizované výpisy.
  */
-export function pairScript(res: PairResult, lang: Lang = "cs", o: { fresh?: boolean } = {}): string[] {
+export function pairScript(res: PairResult, lang: Lang = "cs", o: { fresh?: boolean; frame?: boolean } = {}): string[] {
   void lang;
   // QA3-B06 (vlna 24): průvodce v GUI zakládá VŽDY nové dokumenty (volba `nový`) – stejnojmenný otevřený díl / sestava
   // z dřívějšího soukolí se nepřevezme ani nepřepíše; `vložit` najde díly tohoto běhu (mají přednost). Text `soukolí` beze změny
@@ -48,6 +48,8 @@ export function pairScript(res: PairResult, lang: Lang = "cs", o: { fresh?: bool
     const kv = gearKeyValues(w.ext, w.data);
     lines.push(`nový díl ${q(w.name)}${nw}`, `prvek ${w.ext}${kv ? ` ${kv}` : ""} name=${q(wheelFeatureName(w))}`);
   }
+  const frame = o.frame ? frameLines(res, nw) : null;
+  if (frame) lines.push(...frame.parts);
   lines.push(`nová sestava ${q(res.asmName)}${nw}`);
   res.wheels.forEach((w, i) => {
     const p = res.placement[i];
@@ -60,6 +62,42 @@ export function pairScript(res: PairResult, lang: Lang = "cs", o: { fresh?: bool
   if (usable(m.faceA) && usable(m.faceB)) {
     if (m.kind === "rack") lines.push(`sestava vazba hřeben ${q(a.name)} ${m.faceA} ${q(b.name)} ${m.faceB} modul ${fmt(m.module ?? 1, 9)} zuby ${m.teeth?.[0] ?? 1}`);
     else lines.push(`sestava vazba ozubení ${q(a.name)} ${m.faceA} ${q(b.name)} ${m.faceB} ${m.teeth ? `zuby ${m.teeth[0]} ${m.teeth[1]}` : `poměr ${n6(m.ratio ?? 1)}`}${m.flip ? " vnitřní" : ""}`);
+    if (frame) lines.push(...frame.asm);
   }
   return lines;
+}
+
+/** průměr z pravidla plochy „Ø20“ / „Ø12,5“ (0 = žádná díra) */
+const boreOf = (face: string) => {
+  const m = /^Ø([\d.,]+)$/.exec(face);
+  return m ? Number(m[1].replace(",", ".")) || 0 : 0;
+};
+
+/**
+ * QA3-U07: uložení kol pro pohybovou studii – ke každému válcovému kolu s dírou čep (díl „Čep …“: válec o 0,2 mm užší
+ * než díra, souosý s dírou a stejně dlouhý jako kolo – díra válcových kol leží v z 0…b), vložený ve stejné poloze jako
+ * kolo a ukotvený, a vazba Závěs díra kola ↔ čep. Soukolí pak má jeden stupeň volnosti a motor jde přidat rovnou na
+ * Závěs pastorku. Kuželová, hypoidní a šneková kola mají díru jinde než v z 0…b (vrchol kužele, hřídel šneku) – u nich
+ * čep nevzniká a pohybový panel ukáže další krok ručně (rám, Ukotvit, Závěs).
+ */
+const CYL_EXTS = new Set(["gear.spur", "gear.helical", "gear.herringbone"]);
+function frameLines(res: PairResult, nw: string): { parts: string[]; asm: string[] } {
+  const parts: string[] = [];
+  const asm: string[] = [];
+  const faces = [res.mate.faceA, res.mate.kind === "rack" || res.mate.flip ? "" : res.mate.faceB];
+  res.wheels.forEach((w, i) => {
+    if (!CYL_EXTS.has(w.ext)) return;
+    const d = boreOf(faces[i]);
+    const def = kindOfExt(w.ext);
+    const b = Number({ ...(def ? def.defaults() : {}), ...w.data }.b);
+    if (!(d > 1) || !(b > 0)) return;
+    const pd = Math.round((d - 0.2) * 1000) / 1000;
+    const pin = `Čep ${w.name}`;
+    const p = res.placement[i];
+    const rot = p.rot.some((v) => Math.abs(v) > 1e-9) ? ` otočení ${p.rot.map(n6).join(" ")}` : "";
+    parts.push(`nový díl ${q(pin)}${nw}`, `válec ${n6(pd)} ${n6(b)} v 0 0 0`);
+    asm.push(`vložit ${q(pin)} v ${p.at.map(n6).join(" ")}${rot}`, `sestava vazba ukotvit ${q(pin)}`);
+    asm.push(`sestava vazba závěs ${q(w.name)} ${faces[i]} ${q(pin)} Ø${fmt(pd, 3).replace(".", ",")}`);
+  });
+  return { parts, asm };
 }

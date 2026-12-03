@@ -38,6 +38,7 @@ import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
 import { IMPORT_ACCEPT, prepareImport } from "@/cad/formats/import";
 import { embedBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
+import { takeHandoff, writeHandoff, type HandoffTab } from "@/cad/lang-handoff";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
@@ -421,6 +422,7 @@ export function CadApp() {
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => {
       if (isAutomation()) return; // automatizace / AI agent: žádný systémový dotaz při zavření karty (uvízla by na něm)
+      if (handedOff.current) return; // QA3-B117: přepnutí jazyka – dokumenty jsou předané nové stránce
       flushPending("unload"); // rozepsané pole a list výkresu (i změna jen výkresu) se počítají jako neuložená změna
       const d = histRef.current.present;
       if (persistMode() === "none" && dirty.current && docHasContent(d) && JSON.stringify(d) !== savedJson.current) {
@@ -494,6 +496,55 @@ export function CadApp() {
     const h = histRef.current;
     const eid = docEntryId(base, tabIdRef.current);
     return base.map((t) => (t.id === eid ? { ...t, hist: h, docId: docId.current, title: h.present.name, kind: h.present.kind === "assembly" ? "assembly" : t.kind === "drawing" ? "drawing" : docTabKind(h.present) } : t));
+  };
+  /** QA3-B117: předání otevřených záložek nové stránce při přepnutí jazyka (cad/lang-handoff.ts); false = nevešly se */
+  const handedOff = useRef(false);
+  const langHandoff = (): boolean => {
+    flushPending("unload");
+    const list = snapshotTabs(docTabs);
+    const tabs: HandoffTab[] = list.map((t) => (t.kind === "drawing" ? { id: t.id, kind: t.kind, title: t.title, srcTabId: t.srcTabId } : { id: t.id, kind: t.kind, title: t.title, doc: embedBlobs(t.hist.present, { inline: true }) }));
+    let store: Storage | null = null;
+    try {
+      store = window.sessionStorage;
+    } catch {
+      store = null;
+    }
+    const ok = writeHandoff(store, tabIdRef.current, tabs);
+    handedOff.current = ok;
+    return ok;
+  };
+  const restoreHandoff = () => {
+    let store: Storage | null = null;
+    try {
+      store = window.sessionStorage;
+    } catch {
+      store = null;
+    }
+    const h = takeHandoff(store);
+    if (!h) return;
+    const ids = new Map<string, string>();
+    const list: DocTab[] = [];
+    for (const t of h.tabs) {
+      if (t.kind === "drawing" || !t.doc) continue;
+      const d = internBlobs(t.doc as CadDoc);
+      if (d?.app !== "mnastrojarna-cad") continue;
+      const did = uid();
+      ids.set(t.id, did);
+      list.push({ id: t.id, kind: t.kind, title: d.name, hist: { past: [], present: d, future: [] }, docId: did });
+    }
+    for (const t of h.tabs) {
+      const src = t.kind === "drawing" && t.srcTabId ? list.find((x) => x.id === t.srcTabId) : undefined;
+      if (src) list.push({ id: t.id, kind: "drawing", title: t.title, hist: src.hist, docId: src.docId, srcTabId: src.id });
+    }
+    if (!list.length) return;
+    const act = list.find((t) => t.id === h.active) ?? list[0];
+    const entry = list.find((t) => t.id === docEntryId(list, act.id)) ?? list[0];
+    setDocTabs(list);
+    setTabId(act.id);
+    docId.current = entry.docId;
+    setHist(entry.hist);
+    if (act.kind === "drawing") setDrawingOpen(true);
+    flash(tr("Otevřené dokumenty ({0}) převzaty po přepnutí jazyka.", list.filter((t) => t.kind !== "drawing").length));
   };
   const resetUiForDoc = () => {
     setActiveId(null);
@@ -955,6 +1006,7 @@ export function CadApp() {
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
         wipeStoredDocuments();
+        restoreHandoff(); // QA3-B117: záložky předané přepnutím jazyka (jen po dobu přechodu, sessionStorage této karty)
         return;
       }
       if (!isUnlocked() && !(await restoreSession())) return; // zamčeno – odemkne se z úvodní obrazovky / nastavení
@@ -4249,6 +4301,7 @@ export function CadApp() {
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
                   showTriad={prefs.showTriad}
+                  edgeWidth={prefs.edgeWidth}
                   zoomToCursor={prefs.zoomToCursor}
                   invertZoom={prefs.invertZoom}
                   assembly={isAsm ? asmViews : undefined}
@@ -4781,7 +4834,7 @@ export function CadApp() {
         <RunWaitChip />
         <ExportList />
         <AskHost />
-        {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} />}
+        {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} />}
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}

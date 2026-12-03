@@ -283,7 +283,8 @@ export function planPair(kind: PairKind, values: GearData): { res: PairResult; s
   } catch (e) {
     res = { ok: false, issues: [{ level: "error", code: "exception", text: (e as Error).message }], rows: [], wheels: [{ ext: "gear.spur", name: "", data: {} }, { ext: "gear.spur", name: "", data: {} }], placement: [{ at: [0, 0, 0], rot: [0, 0, 0] }, { at: [0, 0, 0], rot: [0, 0, 0] }], mate: { kind: "gear", flip: false, faceA: "", faceB: "" }, asmName: "" };
   }
-  return { res, script: res.ok ? pairScript(res, "cs", { fresh: true }) : [] }; // QA3-B06: vždy nové dokumenty
+  // QA3-B06: vždy nové dokumenty; QA3-U07: s čepy a vazbami Závěs (motor jde přidat hned)
+  return { res, script: res.ok ? pairScript(res, "cs", { fresh: true, frame: true }) : [] };
 }
 
 /** ✗ řádky protokolu textového běhu (chyby, které má průvodce ukázat) */
