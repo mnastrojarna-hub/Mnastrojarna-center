@@ -5,13 +5,14 @@
  * ℹ `drawing.tol-nonfunctional` (přesná tolerance na rozměru, který není funkční). Stejné pro `výkres stav`, vyhodnocení
  * listu na konci bloku / běhu, export a okno výkresu.
  */
-import type { DrawingOptions, DrawingResult } from "./drawing";
+import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
 import { makeManualDim } from "./drawing-marks";
 import { DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
-import { checkSheet, dimsIncomplete, itemText, missingItems, suggestDim, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
+import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
+import { annToSheet } from "./drawing";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
-import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc } from "./types";
+import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
 
 /** kontrola listu; sestava, 2D výkres a prázdný díl → null (kontrola zná jen díly z historie prvků) */
 export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "texts" | "holes" | "brep">, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>): DimCompleteResult | null {
@@ -130,5 +131,126 @@ export function withGroupCount(item: DimReq, ann: DrawingAnnotation): DrawingAnn
  */
 export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, item: DimReq, dim: DimSuggestion, n: number): DrawingAnnotation {
   if (dim.kind === "callout") return { id: uid(), view: dim.view, type: "callout", tip: dim.tip, at: dim.at, lines: dim.lines };
-  return withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
+  const ann = withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
+  // C4: Ø válce z boku = délková kóta s předponou „Ø“ (počet kusů skupiny „2× Ø…“)
+  if ("prefix" in dim && dim.prefix && ann.type === "dim") {
+    const cnt = item.entity ? Number(/^(\d+)× /.exec(item.label)?.[1] ?? 1) : 1;
+    return { ...ann, prefix: `${cnt > 1 ? `${cnt}× ` : ""}${dim.prefix}` };
+  }
+  return ann;
+}
+
+/** výsledek doplnění kót (`výkres doplnit kóty`, `výkres dokótovat`, GUI „Doplnit“ / „Doplnit vše“) */
+export type FillResult = {
+  /** poznámky listu po doplnění */
+  anns: DrawingAnnotation[];
+  /** přidané kóty s položkou, kterou splnily */
+  added: { item: DimReq; ann: DrawingAnnotation }[];
+  /** položky, které doplnit nešly – u každé důvod (Q-X6: nikdy tiché „přidáno“ bez výsledku) */
+  failed: { item: DimReq; why: string }[];
+  /** kontrola po doplnění */
+  after: DimCompleteResult | null;
+};
+
+const LIN = new Set(["horizontal", "vertical"]);
+const sugLen = (d: DimSuggestion) => ("p1" in d ? Math.hypot(d.p2[0] - d.p1[0], d.p2[1] - d.p1[1]) : 0);
+
+/**
+ * Doplnění chybějících kót (K1-6, Q-X6) – jedna cesta pro agenta (`výkres doplnit kóty`, `výkres dokótovat`) i GUI (panel
+ * „Co chybí“: „Doplnit“ u řádku, „Doplnit vše“). Každá navržená kóta se OVĚŘÍ kontrolou: kóta, po které položka dál chybí,
+ * se nepřidá a položka dostane důvod (žádné „přidáno 5“, když kontrola dál hlásí totéž). Rozmístění: v řadě téhož pohledu a
+ * směru nejkratší kóta nejblíž obrysu (C6), řada pokračuje za kótami, které na listu už jsou. `passes` > 1 = opakovat, dokud
+ * něco přibývá (dokótovat: kóta polohy může odkrýt další položku řetězu).
+ */
+export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { which?: "all" | "size" | "pos"; only?: (q: DimReq, i: number) => boolean; passes?: number } = {}): FillResult {
+  let anns = [...anns0];
+  const added: FillResult["added"] = [];
+  const failedM = new Map<string, { item: DimReq; why: string }>();
+  let r = sheetDimCheck(doc, res, anns, o);
+  if (!r) return { anns, added, failed: [], after: null };
+  const passes = Math.max(1, opt.passes ?? 1);
+  for (let pass = 0; pass < passes; pass++) {
+    const cur = r!;
+    let sug = suggestionsFor(cur, doc, res.views, opt.which ?? "all").filter((x) => !failedM.has(x.item.id) && (!opt.only || opt.only(x.item, cur.items.indexOf(x.item) + 1)));
+    if (!sug.length) break;
+    // C6: v řadě (pohled + směr) nejkratší kóta nejblíž obrysu
+    sug = [...sug].sort((a, b) => (a.dim && b.dim && a.dim.view === b.dim.view && a.dim.kind === b.dim.kind ? sugLen(a.dim) - sugLen(b.dim) : 0));
+    const per = new Map<string, number>();
+    let progress = false;
+    for (const { item, dim } of sug) {
+      if (!dim) {
+        failedM.set(item.id, { item, why: noSuggestionWhy(item) });
+        continue;
+      }
+      const key = `${dim.view}:${dim.kind}`;
+      // řada pokračuje za kótami téhož pohledu a směru, které na listu už jsou (nepřekrývat je)
+      const n = per.get(key) ?? (LIN.has(dim.kind) ? anns.filter((a) => a.type === "dim" && a.view === dim.view && a.kind === dim.kind && !a.auto).length : 0);
+      let ann: DrawingAnnotation;
+      try {
+        ann = suggestionAnn(res, o, item, dim, n);
+      } catch (e) {
+        failedM.set(item.id, { item, why: e instanceof Error ? e.message : String(e) });
+        continue;
+      }
+      const next = [...anns, ann];
+      const r2 = sheetDimCheck(doc, res, next, o);
+      const it2 = r2?.items.find((q) => q.id === item.id);
+      const better = !!r2 && (!it2 || !isMissing(it2) || (it2.status === "partial" && item.status === "missing") || missingItems(r2).length < missingItems(r!).length);
+      if (!better) {
+        failedM.set(item.id, { item, why: tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
+        continue;
+      }
+      per.set(key, n + 1);
+      anns = next;
+      r = r2;
+      added.push({ item, ann });
+      progress = true;
+    }
+    if (!progress) break;
+  }
+  // položka, kterou později splnila jiná kóta (řetěz), už nechybí
+  const still = new Set(r ? missingItems(r).map((q) => q.id) : []);
+  const failed = [...failedM.values()].filter((f) => still.has(f.item.id));
+  return { anns, added, failed, after: r };
+}
+
+/** proč kontrola pro položku kótu nenavrhla (Q-X6 – u každé položky důvod) */
+function noSuggestionWhy(q: DimReq): string {
+  if (q.byValue) return tr("rozměr je známý jen hodnotou z historie modelu (bez geometrie na listu)");
+  if (q.entity?.t === "round" || q.entity?.t === "cyl") return tr("na listu není pohled podél osy plochy – přidejte pohled, nebo kótujte Ø / R ručně");
+  if (q.entity?.t === "chamfer") return tr("sražení není v žádném pohledu vidět jako úsečka – popis zadejte ručně");
+  if (q.holes && q.kind === "size") return tr("na listu není pohled podél osy díry – přidejte pohled, nebo kótujte Ø ručně");
+  if (q.axis === undefined || !q.point) return tr("položka nemá bod v modelu – kótujte ji ručně");
+  return tr("na listu není pohled, kde je osa {0} vodorovně nebo svisle", "XYZ"[q.axis]);
+}
+
+/**
+ * Kde je položka na listu (panel „Co chybí“: klik na řádek zvýrazní entitu v pohledu): obdélník v mm listu kolem ploch tělesa,
+ * děr nebo bodu položky v pohledu položky (jinak prvním pohledu, kde je vidět). null = nejde určit.
+ */
+export function itemMarker(q: DimReq, views: readonly PlacedView[]): { view: string; box: [Vec2, Vec2] } | null {
+  const pts: Vec3[] = [];
+  const g = q.brepGeom;
+  for (const x of [...(g?.cyls ?? []), ...(g?.planes ?? []), ...(g?.tori ?? []), ...(g?.cones ?? [])]) {
+    const b = (x as { box?: [Vec3, Vec3] }).box;
+    if (b) for (const i of [0, 1]) for (const j of [0, 1]) for (const k of [0, 1]) pts.push([b[i][0], b[j][1], b[k][2]]);
+  }
+  if (q.holes) for (const c of q.holes.centers) for (const s of [-1, 1]) pts.push(c.map((v, i) => v + s * q.holes!.r * (1 - Math.abs(q.holes!.dir[i]))) as Vec3);
+  if (!pts.length && q.point) pts.push(q.point);
+  if (!pts.length && q.span && q.axis !== undefined) {
+    const a: Vec3 = [0, 0, 0];
+    const b: Vec3 = [0, 0, 0];
+    a[q.axis] = q.span[0];
+    b[q.axis] = q.span[1];
+    pts.push(a, b);
+  }
+  if (!pts.length) return null;
+  const live = views.filter((v) => v.cam && !v.brk);
+  const v = live.find((x) => x.key === q.view) ?? live[0];
+  if (!v?.cam) return null;
+  const sh = pts.map((p) => annToSheet(views as PlacedView[], v.key, projQ(v.cam!, p)));
+  const xs = sh.map((p) => p[0]);
+  const ys = sh.map((p) => p[1]);
+  const pad = 1.5;
+  return { view: v.key, box: [[Math.min(...xs) - pad, Math.min(...ys) - pad], [Math.max(...xs) + pad, Math.max(...ys) + pad]] };
 }

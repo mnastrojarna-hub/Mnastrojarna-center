@@ -157,7 +157,10 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
   // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠)
-  return dimCheckIssues(sheetDimCheck(doc, withAnnotations(res, anns), anns, o), { sheetId: s.id, agent: agentSheet(s) });
+  const wr = withAnnotations(res, anns);
+  // vlna 24 (stopa d): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – cad/drawing-sheetcheck.ts
+  const { sheetExtraIssues } = await import("../drawing-sheetcheck");
+  return [...dimCheckIssues(sheetDimCheck(doc, wr, anns, o), { sheetId: s.id, agent: agentSheet(s) }), ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s) })];
 }
 
 /** ruční kóty listu po změně modelu (poznámky se sloučenými Chytrými kótami – id jako ve `výkres stav`) → hlášení nebo null */

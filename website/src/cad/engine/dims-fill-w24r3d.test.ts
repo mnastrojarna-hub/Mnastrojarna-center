@@ -1,0 +1,133 @@
+/**
+ * Vlna 24, kolo 3, stopa d – dokótování a kontroly listu v enginu se skutečným jádrem in-process (cesta CLI / HTTP / konzole):
+ *  * K1-6a: `výkres dokótovat` doplní chybějící kóty svázané s entitami → `výkres kontrola úplnosti` n/n a export agenta
+ *    projde na korpusu stopy f (deska, blok, čep, hřídel s drážkou, kapsa, skříň z testdata/qa1);
+ *  * Q-X6: navržená kóta, která položku nesplní, se nepřidá a položka dostane důvod; R10 vedle R9,5 bere R10;
+ *  * C1: detail bez kót = ⚠ drawing.detail-without-dims; C4: Ø na soustředných kružnicích = ⚠ drawing.dia-concentric,
+ *    dokótování dává Ø válce do podélného pohledu;
+ *  * B08 / K1-7: list sestavy – kusovník, pozice, výkresy vyráběných dílů (agent ✗ drawing.asm-incomplete);
+ *  * Q-U11: `výkresy dílů` založí výkres i dílu, který není v záložce (z kopie v sestavě), a předem vypíše plán.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { setHostAssets } from "../host-assets";
+import { makeKernelClient } from "../kernel-client";
+import { parseDrawing } from "../agent-drawing";
+import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
+import { MemoryWorkspace } from "./memory-workspace";
+import { formatConsole } from "./protocol";
+import type { RunReport } from "./protocol-types";
+import { runScript } from "./run";
+import { clearDrawingMemo } from "./sheet-eval";
+
+const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
+const FONTS = path.resolve(__dirname, "../../../public/fonts");
+const QA1 = path.resolve(__dirname, "../../../testdata/qa1/modely/MN-QA-01_SKRIN_GUI_S_VYKRESEM.mncad");
+
+const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code === code);
+const HEAD = ["výkres nepředepsané ISO 2768-mK"];
+const pdfs = (files: ReturnType<typeof memoryFileSink>) => [...files.files.keys()].filter((n) => n.endsWith(".pdf"));
+const full = (t: string) => /Úplnost kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! – chybí)/.test(t);
+
+/** korpus stopy f (dims-r8-w24r3.test.ts) – bez `kótovat`: list začíná s Chytrými kótami, dokótuje se jen příkazem */
+const PLATE = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "díra 8 skrz v 85 45 20", "díra 10 skrz v 50 30 20", "výkres A3 na šířku pohledy přední,horní", ...HEAD];
+const BLOCK = ['nový díl "Blok"', "kvádr 80 50 20", "zaoblit 5 hrany svislé", "srazit 1 hrany horní", "výkres A3 na šířku pohledy přední,horní", ...HEAD];
+const PIN = ['nový díl "Cep"', "skica XY: čára 0 0 0 20 30 20 30 17 34 17 34 20 60 20 60 0", "rotovat osa X", "výkres A3 na šířku pohledy přední,pravý", ...HEAD];
+const SHAFT = ['nový díl "Hridel"', "skica XY: čára 0 0 0 15 40 15 40 10 100 10 100 0", "rotovat osa X", "kvádr 20 6 4,5 v 60 -3 6,5 odebrat", "výkres A3 na šířku pohledy přední,horní,pravý", ...HEAD];
+const POCKET = ['nový díl "Kapsa"', "kvádr 100 60 20", "kvádr 40 20 8 v 30 20 12 odebrat", "výkres A3 na šířku pohledy přední,horní", ...HEAD];
+
+describe("parser – výkres dokótovat / kontrola úplnosti (K1-6a)", () => {
+  it("cs / en / de", () => {
+    expect(parseDrawing(["dokótovat"])).toEqual({ k: "dimfill", what: "all", full: true });
+    expect(parseDrawing(["autodimension"])).toEqual({ k: "dimfill", what: "all", full: true });
+    expect(parseDrawing(["dimension", "fully"])).toEqual({ k: "dimfill", what: "all", full: true });
+    expect(parseDrawing(["vollständig", "bemaßen"])).toEqual({ k: "dimfill", what: "all", full: true });
+    expect(parseDrawing(["kontrola", "úplnosti"])).toEqual({ k: "dimcheck", brief: true });
+    expect(parseDrawing(["check", "completeness"])).toEqual({ k: "dimcheck", brief: true });
+    expect(parseDrawing(["prüfen", "vollständigkeit"])).toEqual({ k: "dimcheck", brief: true });
+  });
+});
+
+describe("stopa d – dokótování, kontroly listu (engine + jádro)", async () => {
+  setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });
+  const { inProcessTransport } = await import("../kernel-inprocess");
+  const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
+  await kernel.init();
+  const hostOf = (inputs: Record<string, Uint8Array> = {}): EngineHost & { files: ReturnType<typeof memoryFileSink> } => ({ kernel, files: memoryFileSink(), inputs: memoryFileSource(inputs), now: () => Date.now() });
+  afterEach(() => clearDrawingMemo());
+
+  it.each([
+    ["deska s dírami", PLATE],
+    ["blok se sražením a zaoblením", BLOCK],
+    ["čep se zápichem", PIN],
+    ["hřídel s osazením a drážkou", SHAFT],
+    ["kapsa", POCKET],
+  ])("K1-6a %s: výkres dokótovat → kontrola úplnosti n/n, export PDF agenta projde", async (_n, lines) => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), [...lines, "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/Úplnost kót po dokótování: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
+    expect(full(txt)).toBe(true);
+    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+    expect(pdfs(host.files)).toHaveLength(1);
+  }, 240_000);
+
+  it("K1-6a skříň z qa1: kontrola úplnosti vypíše chybějící s entitou, dokótovat → n/n (R10 jako R10, ne R9,5 – Q-X6) a export projde", async () => {
+    const host = hostOf({ "skrin.mncad": new Uint8Array(fs.readFileSync(QA1)) });
+    const r = await runScript(new MemoryWorkspace(), ['otevřít "skrin.mncad"', "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/Úplnost kót: velikosti \d+\/\d+ · polohy \d+\/\d+ – chybí \d+/);
+    expect(txt).toMatch(/· \d+\. 4× R10 \(F\d+/);
+    expect(txt).toMatch(/doplněno kót: \d+ – .*4× R10 \(4× R10\)/);
+    expect(txt).not.toMatch(/R9,5/);
+    expect(full(txt.split("Úplnost kót po dokótování")[1] ?? "")).toBe(true);
+    expect(codes(r, "drawing.dims-incomplete").filter((e) => e.level === "error")).toEqual([]);
+    expect(pdfs(host.files).length).toBeGreaterThanOrEqual(1);
+  }, 240_000);
+
+  it("Q-X6: co doplnit nejde, má u položky důvod – Ø díry bez pohledu podél osy", async () => {
+    const lines = ['nový díl "Deska"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "výkres A3 na šířku pohledy přední", ...HEAD, "výkres smazat vše", "výkres dokótovat"];
+    const r = await runScript(new MemoryWorkspace(), lines.join("\n"), hostOf());
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/nejde doplnit automaticky: .*Ø8.* – na listu není pohled podél osy díry/);
+  }, 240_000);
+
+  it("C4: dokótování dává Ø hřídele z boku (podélný pohled), Ø na soustředných kružnicích = ⚠ drawing.dia-concentric", async () => {
+    const base = ['nový díl "Hridel"', "skica XY: čára 0 0 0 15 40 15 40 10 100 10 100 0", "rotovat osa X", "výkres A3 na šířku pohledy přední,pravý", ...HEAD, "výkres smazat vše"];
+    const r = await runScript(new MemoryWorkspace(), [...base, "výkres dokótovat", "výkres stav"].join("\n"), hostOf());
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/doplněno kót: .*Ø30/);
+    expect(txt).toMatch(/Ø30 \(Ø30\)|Ø30 \(/);
+    expect(codes(r, "drawing.dia-concentric")).toEqual([]);
+    const c = await runScript(new MemoryWorkspace(), [...base, "výkres kóta průměr pohled pravý střed 0 0 r 15", "výkres kóta průměr pohled pravý střed 0 0 r 10", "výkres stav"].join("\n"), hostOf());
+    expect(codes(c, "drawing.dia-concentric").length).toBeGreaterThanOrEqual(1);
+    expect(codes(c, "drawing.dia-concentric")[0].text).toMatch(/Ø30, Ø20/);
+  }, 240_000);
+
+  it("C1: detail bez jediné kóty = ⚠ drawing.detail-without-dims", async () => {
+    const r = await runScript(new MemoryWorkspace(), [...PIN, "výkres detail přední v 32 18 poloměr 6", "výkres stav"].join("\n"), hostOf());
+    const e = codes(r, "drawing.detail-without-dims");
+    expect(e.length).toBeGreaterThanOrEqual(1);
+    expect(e[0].level).toBe("warn");
+    expect(e[0].text).toMatch(/detail A nemá jedinou kótu/);
+  }, 240_000);
+
+  it("B08 / K1-7: list sestavy agenta bez výkresů dílů = ✗ drawing.asm-incomplete; Q-U11: výkresy dílů i pro díl mimo záložku, s plánem předem", async () => {
+    const ws = new MemoryWorkspace();
+    const host = hostOf();
+    const r = await runScript(
+      ws,
+      ['nový díl "Deska A"', "kvádr 100 60 20", 'nový díl "Kolik"', "válec 5 20", 'nová sestava "Nastroj"', 'vložit "Deska A" ukotvit', 'vložit "Kolik" v 10 10 20', 'zavřít záložku "Kolik"', 'záložka "Nastroj"', "výkres A3 na šířku pohledy přední,horní", "výkres kontrola kót", "výkresy dílů"].join("\n"),
+      host,
+    );
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/Kontrola listu sestavy: celkové rozměry 3\/3 · kusovník ano · pozice \d+ · výkresy vyráběných dílů 0\/2/);
+    const e = codes(r, "drawing.asm-incomplete");
+    expect(e.some((x) => x.level === "error" && /Deska A, Kolik/.test(x.text))).toBe(true);
+    expect(txt).toMatch(/Plán: založit výkres 2 dílům: Deska A, Kolik \(z kopie v sestavě\)/);
+    expect(txt).toMatch(/Otevřeno z kopie v sestavě \(1\) – díl nebyl v záložce: Kolik/);
+    expect(txt).toMatch(/Založeno \(2, A4/);
+    expect(ws.tabs().map((t) => t.title)).toContain("Kolik");
+  }, 240_000);
+});

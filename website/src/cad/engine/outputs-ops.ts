@@ -269,8 +269,42 @@ async function partDrawings(ctx: OpCtx, format: string): Promise<void> {
   const had: string[] = [];
   const missing: string[] = [];
   const failed: string[] = [];
+  const opened: string[] = [];
+  // Q-U11 (vlna 24): díl, který v záložce není, ale sestava nese jeho model (kopie dílu), se otevře z kopie do nové záložky –
+  // výkres dostanou VŠECHNY vyráběné díly, ne jen otevřené; bez modelu (import souboru) zůstane jen ve výpisu
+  const copies = new Map<string, CadDoc>();
+  const walk = (cs: readonly NonNullable<CadDoc["components"]>[number][], depth: number) => {
+    for (const c of cs) {
+      if (c.source.kind === "asm" && depth < 16) walk(c.source.doc.components ?? [], depth + 1);
+      else if (c.source.kind === "part") {
+        const n = c.source.doc.name || c.name;
+        if (!copies.has(n.toLowerCase())) copies.set(n.toLowerCase(), c.source.doc);
+      }
+    }
+  };
+  walk(asm.components ?? [], 0);
+  // předem: seznam ke zpracování a vynechaných (Q-U11)
+  const plan = s.make.map((m) => ({ m, part: m.name.includes('"') ? null : ctx.ws.findPart(m.name), copy: copies.get(m.name.toLowerCase()) }));
+  const todo = plan.filter((x) => !(x.part ?? x.copy)?.drawings?.length && (x.part || x.copy) && !x.m.name.includes('"'));
+  const skip = plan.filter((x) => !todo.includes(x));
+  const pre = [
+    tr("Plán: založit výkres {0} dílům{1}", todo.length, todo.length ? `: ${todo.map((x) => x.m.name + (x.part ? "" : tr(" (z kopie v sestavě)"))).join(", ")}` : ""),
+    tr("Vynechá se: výkres už mají {0}{1} · normálie {2} · nakupované {3}{4}", skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).length, skip.some((x) => (x.part ?? x.copy)?.drawings?.length) ? ` (${skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).map((x) => x.m.name).join(", ")})` : "", s.standard, s.buy, skip.some((x) => !x.part && !x.copy) ? tr(" · bez modelu (import): {0}", skip.filter((x) => !x.part && !x.copy).map((x) => x.m.name).join(", ")) : ""),
+  ];
   for (const m of s.make) {
-    const part = ctx.ws.findPart(m.name);
+    let part = m.name.includes('"') ? null : ctx.ws.findPart(m.name);
+    const copy = copies.get(m.name.toLowerCase());
+    if (!part && copy && !m.name.includes('"') && !copy.drawings?.length) {
+      // otevřít kopii dílu ze sestavy do záložky (název dílu), pak stejné příkazy jako u otevřeného dílu
+      await ctx.ws.openInTab(structuredClone(copy));
+      part = ctx.ws.findPart(m.name);
+      if (part) opened.push(m.name);
+      await runFix(ctx, `záložka "${asmName}"`);
+    }
+    if (!part && copy?.drawings?.length) {
+      had.push(tr("{0} ({1} listů)", m.name, copy.drawings.length));
+      continue;
+    }
     if (!part || m.name.includes('"')) {
       missing.push(m.name);
       continue;
@@ -304,10 +338,11 @@ async function partDrawings(ctx: OpCtx, format: string): Promise<void> {
     } else failed.push(m.name);
   }
   runOf(ctx).openDrawingAfter = openBefore;
-  const L: string[] = [tr("Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):", asmName, s.make.length, s.standard, s.buy)];
+  const L: string[] = [tr("Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):", asmName, s.make.length, s.standard, s.buy), ...pre];
+  if (opened.length) L.push(tr("Otevřeno z kopie v sestavě ({0}) – díl nebyl v záložce: {1}", opened.length, opened.join(", ")));
   if (created.length) L.push(tr("Založeno ({0}, {1}, Chytré kóty):", created.length, format), ...created.map((x) => `  → ${x}`));
   if (had.length) L.push(tr("Výkres už mají ({0}) – beze změny:", had.length), ...had.map((x) => `  · ${x}`));
-  if (missing.length) L.push(tr("Nezaloženo – díl není otevřený v záložce ({0}); otevřete díl a zadejte výkres {1}:", missing.length, format), ...missing.map((x) => `  ⚠ ${x}`));
+  if (missing.length) L.push(tr("Nezaloženo – díl nemá model v záložce ani v sestavě ({0}); otevřete díl a zadejte výkres {1}:", missing.length, format), ...missing.map((x) => `  ⚠ ${x}`));
   if (failed.length) L.push(tr("Nezaloženo – list se nevytvořil ({0}):", failed.length), ...failed.map((x) => `  ⚠ ${x}`));
   if (!s.make.length) L.push(tr("Sestava nemá vyráběné díly – není co založit"));
   if (created.length) L.push(tr("Kopie dílů v sestavě se samy neobnoví: výkresy přibudou do výstupů sestavy po sestava obnovit vše"));

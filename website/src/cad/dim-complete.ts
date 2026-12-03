@@ -1024,7 +1024,7 @@ export function dimCheckDetail(r: DimCompleteResult): string[] {
 
 /** Kóta v souřadnicích agenta (pohled, y nahoru) jako `výkres kóta …` – drawing-marks `makeManualDim` z ní udělá poznámku listu. */
 export type DimSuggestion =
-  | { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2 }
+  | { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2; /** C4: průměr válce z boku („Ø“ přes obě površky) */ prefix?: string }
   | { kind: "diameter" | "radius"; view: string; c: Vec2; r: number }
   /** popis s odkazem (sražení z tělesa „2× 5×45°“): `tip` a `at` v souřadnicích pohledu (jako DrawingAnnotation callout) */
   | { kind: "callout"; view: string; tip: Vec2; at: Vec2; lines: string[] };
@@ -1083,6 +1083,29 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     return { kind: "diameter", view: v.key, c: agent(v.cam, q.holes.centers[0]), r: q.holes.r };
   }
   // R8: zaoblení / válec z tělesa – R / Ø v pohledu podél osy plochy (anuloid a sražení: popis zadá agent sám)
+  if (q.entity && q.kind === "size" && q.entity.t === "cyl") {
+    // C4 (vlna 24): průměr rotační plochy přednostně v podélném pohledu – délková kóta „Ø“ přes obě površky; Ø na soustředných
+    // kružnicích v pohledu podél osy jen, když podélný pohled na listu není
+    for (const c of q.brepGeom?.cyls ?? []) {
+      const ax = axisOf(c.dir);
+      // vnitřní plocha (vrtání) z boku = skryté hrany – Ø díry patří do pohledu podél osy nebo do řezu
+      if (!ax || !c.ext) continue;
+      for (const v of views) {
+        if (!v.cam || v.brk || Math.abs(dot(v.cam.d, c.dir)) > 1e-3) continue;
+        const hx = axisOf(v.cam.x);
+        const hv = axisOf(upOf(v.cam));
+        // osa kóty = osa pohledu kolmá na osu válce
+        const k = hx && hx.k !== ax.k ? hx.k : hv && hv.k !== ax.k ? hv.k : null;
+        if (k === null) continue;
+        const mid = add(c.p, mul(c.dir, (c.t0 + c.t1) / 2));
+        const P1 = [...mid] as Vec3;
+        const P2 = [...mid] as Vec3;
+        P1[k] = mid[k] - c.r;
+        P2[k] = mid[k] + c.r;
+        return { kind: hx && hx.k === k ? "horizontal" : "vertical", view: v.key, p1: agent(v.cam, P1), p2: agent(v.cam, P2), prefix: "Ø" };
+      }
+    }
+  }
   if (q.entity && q.kind === "size" && (q.entity.t === "round" || q.entity.t === "cyl")) {
     const c = q.brepGeom?.cyls?.find((x) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, x.dir)) > 0.999));
     const v = c && views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, c.dir)) > 0.999);

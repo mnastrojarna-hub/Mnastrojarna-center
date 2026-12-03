@@ -436,7 +436,8 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     const arcs = ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc" && near(e.c, c, tolC));
     const radii = [...new Set(arcs.map((e) => Math.round(e.r * 1000) / 1000))].sort((x, y) => x - y);
     let r: number | undefined;
-    if (dim.r !== undefined) r = radii.find((x) => Math.abs(x - dim.r!) <= Math.max(tolC, 0.01 * dim.r!));
+    // nejbližší poloměr v toleranci (Q-X6: R10 vedle R9,5 téže osy nesmí vzít R9,5 jen proto, že je menší)
+    if (dim.r !== undefined) r = radii.filter((x) => Math.abs(x - dim.r!) <= Math.max(tolC, 0.01 * dim.r!)).sort((x, y) => Math.abs(x - dim.r!) - Math.abs(y - dim.r!))[0];
     else if (radii.length === 1) r = radii[0];
     if (r === undefined) {
       const all = [...new Map(ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc").map((e) => [`${e.c[0].toFixed(2)},${e.c[1].toFixed(2)},${e.r.toFixed(2)}`, e])).values()].slice(0, 12);
