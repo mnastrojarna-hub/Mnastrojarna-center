@@ -304,6 +304,8 @@ function patchDxfWriter(): void {
       w.writeVector(112, viewport.ucsYAxis, subclass);
       w.write(281, viewport.renderMode, subclass);
       for (const layer of viewport.frozenLayers) w.writeHandle(331, layer);
+      // hranice nepravoúhlého ořezu (B88)
+      if (viewport.boundary) w.writeHandle(340, viewport.boundary);
     };
 }
 

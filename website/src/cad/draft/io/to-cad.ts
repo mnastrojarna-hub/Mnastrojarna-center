@@ -279,6 +279,14 @@ export function draftToCad(model0: DraftModel, opts: ToCadOpts): ToCadResult {
   } catch {
     /* hladina chybí – výchozí 0 */
   }
+  // aktuální typ čáry ($CELTYPE, B85) – ByLayer / ByBlock / typ z tabulky
+  try {
+    const ct = (v.celtype ?? "ByLayer").trim();
+    const name = /^bylayer$/i.test(ct) ? "ByLayer" : /^byblock$/i.test(ct) ? "ByBlock" : (ctx.lts.get(ct.toLowerCase())?.name ?? null);
+    if (name && doc.lineTypes!.tryGetValue(name)) h.currentLineTypeName = name;
+  } catch {
+    /* typ čáry chybí – ByLayer */
+  }
   try {
     if (v.textstyle && ctx.styles.has(v.textstyle.toLowerCase())) h.currentTextStyleName = ctx.styles.get(v.textstyle.toLowerCase())!.name;
     const ds = v.dimstyle && ctx.dimStyles.get(v.dimstyle.toLowerCase());
@@ -845,8 +853,16 @@ function toEntities(ctx: Ctx, e: DraftEntity): Entity[] {
       A.flags = (a.invisible ? AttributeFlags.Hidden : 0) | (a.constant ? AttributeFlags.Constant : 0) | (a.verify ? AttributeFlags.Verify : 0) | (a.preset ? AttributeFlags.Preset : 0);
       return [withJson(A, a.style ? undefined : { ns: 1 })];
     }
-    case "viewport":
-      return [viewportEnt(ctx, e as DViewport)];
+    case "viewport": {
+      const V = viewportEnt(ctx, e as DViewport);
+      const clip = (e as DViewport).clip;
+      if (!clip || clip.length < 3) return [V];
+      // nepravoúhlý ořez (B88): hranice jako uzavřená LWPOLYLINE v papíru, výřez na ni odkazuje skupinou 340
+      const B = new LwPolyline(clip.map((p) => new LwPolylineVertex(new XY(p[0], p[1]))));
+      B.isClosed = true;
+      V.boundary = B;
+      return [V, withJson(B, { vpb: 1 })];
+    }
   }
   return otherKind(ctx, e as DraftEntity);
 }

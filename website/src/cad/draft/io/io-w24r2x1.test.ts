@@ -7,6 +7,7 @@ import "../index";
 import { newDraftModel } from "../doc";
 import type { DraftEntity, DraftModel } from "../model";
 import { draftExport, draftImport } from "./index";
+import { fullModel } from "./__fixtures__/full-model";
 
 let seq = 0;
 const E = (o: Record<string, unknown>) => ({ id: `e${++seq}`, layer: "0", ...o }) as unknown as DraftEntity;
@@ -122,4 +123,44 @@ describe("B71 – vlastní počátek šrafy v definici DXF", () => {
     const back = (await draftImport("t.dxf", f.data)).model;
     expect((back.entities.find((e) => e.type === "hatch") as unknown as { origin?: number[] }).origin).toEqual(o);
   });
+});
+
+describe("B85 – aktuální typ čáry ($CELTYPE) v DXF", () => {
+  it("DASHED se zapíše do hlavičky a vrátí do vars.celtype", async () => {
+    const b = newDraftModel({ units: "mm" });
+    const m: DraftModel = { ...b, linetypes: [...b.linetypes.filter((l) => l.name !== "DASHED"), { name: "DASHED", desc: "Dashed", pattern: [12, -6] }], vars: { ...b.vars, celtype: "DASHED" }, entities: [E({ type: "line", a: [0, 0], b: [10, 0] })] };
+    const f = await draftExport(m, "dxf");
+    const t = f.text!.split(/\r?\n/).map((v) => v.trim());
+    const i = t.indexOf("$CELTYPE");
+    expect(t[i + 2]).toBe("DASHED");
+    const back = (await draftImport("t.dxf", f.data)).model;
+    expect(back.vars.celtype).toBe("DASHED");
+  });
+});
+
+describe("B88 – nepravoúhlý ořez výřezu v DXF odkazem 340", () => {
+  for (const fmt of ["dxf", "dwg"] as const)
+    it(`${fmt}: VIEWPORT má 340 na uzavřenou LWPOLYLINE s body ořezu; po importu jen ořez, žádná křivka navíc`, async () => {
+      const m = fullModel();
+      const lay = m.layouts![0];
+      const vp = lay.entities.find((x) => x.type === "viewport") as unknown as { clip?: number[][]; c: number[] };
+      const [cx, cy] = vp.c;
+      vp.clip = [[cx - 20, cy - 10], [cx + 20, cy - 10], [cx, cy + 15]];
+      const before = lay.entities.length;
+      const f = await draftExport(m, fmt);
+      if (fmt === "dxf") {
+        const vps = groups(f.text!, /^VIEWPORT$/).filter((g) => g.some(([c, v]) => c === "90" && (+v & 65536) !== 0));
+        expect(vps.length).toBe(1);
+        const h = vps[0].find(([c]) => c === "340")?.[1];
+        expect(h).toBeTruthy();
+        const tok = f.text!.split(/\r?\n/).map((v) => v.trim());
+        const at = tok.findIndex((v, i) => v === h && tok[i - 1] === "5" && tok[i - 2] === "LWPOLYLINE");
+        expect(at).toBeGreaterThan(0);
+      }
+      const back = (await draftImport(`t.${fmt}`, f.data)).model;
+      const bl = back.layouts!.find((l) => l.name === lay.name)!;
+      const bvp = bl.entities.find((x) => x.type === "viewport") as unknown as { clip?: number[][] };
+      expect(bvp.clip).toEqual(vp.clip);
+      expect(bl.entities.length).toBe(before);
+    });
 });

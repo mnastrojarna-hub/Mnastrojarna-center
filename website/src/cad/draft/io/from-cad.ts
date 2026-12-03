@@ -290,6 +290,12 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   const clayer = h.currentLayerName;
   if (clayer && layers.some((l) => l.name === clayer && !l.frozen)) model.vars = { ...model.vars, clayer };
   try {
+    const lt = h.currentLineTypeName;
+    if (lt && (/^by(layer|block)$/i.test(lt) || /^continuous$/i.test(lt) || linetypes.some((l) => l.name.toLowerCase() === lt.toLowerCase()))) model.vars = { ...model.vars, celtype: /^bylayer$/i.test(lt) ? "ByLayer" : /^byblock$/i.test(lt) ? "ByBlock" : lt };
+  } catch {
+    /* bez $CELTYPE */
+  }
+  try {
     const ts = h.currentTextStyleName;
     if (ts && textStyles.some((s) => s.name === ts)) model.vars = { ...model.vars, textstyle: ts };
     const ds = h.currentDimensionStyleName;
@@ -491,10 +497,15 @@ function convertList(ctx: Ctx, list: Iterable<Entity>, space: string): DraftEnti
   const arr = [...list];
   // MTEXT připojené k odkazům (LEADER 340) – jejich text přejde do odkazu
   for (const ent of arr) if (ent instanceof Leader && ent.associatedAnnotation instanceof MText) ctx.annotations.add(ent.associatedAnnotation.handle);
+  // hranice ořezu výřezu zapsaná MNCAD (B88) – ořez se vrací z XDATA, hranice není samostatný objekt výkresu
+  for (const ent of arr) {
+    if (ent instanceof Viewport && ent.boundary && Array.isArray(readXData(ent).mncad?.json?.clip)) ctx.annotations.add(ent.boundary.handle);
+    else if (ent instanceof LwPolyline && readXData(ent).mncad?.json?.vpb === 1) ctx.annotations.add(ent.handle);
+  }
   const out: DraftEntity[] = [];
   for (const ent of arr) {
     progress(ctx);
-    if (ent instanceof MText && ctx.annotations.has(ent.handle)) continue;
+    if ((ent instanceof MText || ent instanceof LwPolyline) && ctx.annotations.has(ent.handle)) continue;
     let res: NewEntity | NewEntity[] | null = null;
     try {
       res = fromEnt(ctx, ent, space);
