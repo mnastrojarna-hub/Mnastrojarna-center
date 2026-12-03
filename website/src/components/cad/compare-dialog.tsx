@@ -307,13 +307,14 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
 
         {/* výsledky */}
         {res && (
-          <div className="mt-3 border-t border-[#e3e8ee] pt-2" data-compare-result data-volume-diff={res.volumeDiff} data-extra={res.extra?.volume ?? ""} data-missing={res.missing?.volume ?? ""} data-regions={list.length}>
+          <div className="mt-3 border-t border-[#e3e8ee] pt-2" data-compare-result data-volume-diff={res.volumeDiff} data-extra={res.balance === null ? "" : (res.balance?.extra ?? res.extra?.volume ?? "")} data-missing={res.balance === null ? "" : (res.balance?.missing ?? res.missing?.volume ?? "")} data-regions={list.length}>
             {stale && <p className="mb-2 rounded bg-amber-50 px-2 py-1 text-[11.5px] text-[#8a5a00]">{tr("Model se od porovnání změnil – mapa je skrytá. Porovnejte znovu.")}</p>}
             <Stat k={tr("Objem modelu")} v={`${cm3(res.model.volume)} cm³`} />
             <Stat k={tr("Objem reference")} v={`${cm3(res.reference.volume)} cm³`} />
             <Stat k={tr("Rozdíl (model − reference)")} v={<span data-compare-diff>{`${cm3(res.volumeDiff)} cm³`}</span>} strong />
-            {res.extra && <Stat k={tr("Navíc v modelu (model − ref.)")} v={<span style={{ color: EXTRA_COLOR }}>{`${cm3(res.extra.volume)} cm³`}</span>} data="extra" />}
-            {res.missing && <Stat k={tr("Chybí v modelu (ref. − model)")} v={<span style={{ color: MISSING_COLOR }}>{`${cm3(res.missing.volume)} cm³`}</span>} data="missing" />}
+            {/* QA3-B40: kontrola rozdílů nesedí → objemy z bilance přes společnou část, nebo výslovně „nespolehlivé“ místo čísla */}
+            {res.extra && <Stat k={tr("Navíc v modelu (model − ref.)")} v={<span style={{ color: EXTRA_COLOR }} data-compare-side-state={res.balance === null ? "unreliable" : res.balance ? "common" : "direct"}>{res.balance === null ? tr("výsledek nespolehlivý") : res.balance ? `${cm3(res.balance.extra)} cm³ ${tr("(přes společnou část)")}` : `${cm3(res.extra.volume)} cm³`}</span>} data="extra" />}
+            {res.missing && <Stat k={tr("Chybí v modelu (ref. − model)")} v={<span style={{ color: MISSING_COLOR }}>{res.balance === null ? tr("výsledek nespolehlivý") : res.balance ? `${cm3(res.balance.missing)} cm³ ${tr("(přes společnou část)")}` : `${cm3(res.missing.volume)} cm³`}</span>} data="missing" />}
             {noise > 0 && <Stat k={tr("Numerický šum ({0} těles)", noise)} v={`${cm3(noiseVol)} cm³`} />}
             {res.map && stats && (
               <>

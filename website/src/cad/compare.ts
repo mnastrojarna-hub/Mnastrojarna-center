@@ -151,6 +151,12 @@ export type CompareResult = {
   booleansSkipped?: "faces" | "off";
   /** kontrola booleovských operací: (model − navíc) − (reference − chybí), obě strany jsou objem společné části (mm³) */
   residual: number | null;
+  /**
+   * QA3-B40: bilance přes společnou část, když kontrola rozdílů nesedí – V_navíc = V_model − V_společné, V_chybí = V_ref −
+   * V_společné (jedna booleovská operace, obě strany z jednoho výsledku). `null` = průnik nesedí také (nebo se nespočítal) →
+   * výsledek rozdílů je NESPOLEHLIVÝ a čísla navíc / chybí se nezobrazují.
+   */
+  balance?: { common: number; extra: number; missing: number } | null;
   map: CompareMap | null;
   /** síť reference pro průhledné zobrazení */
   ghost: TriMeshData | null;
@@ -564,8 +570,24 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     const msBool = Date.now() - tBool;
     const volumeDiff = modelInfo.volume - refInfo.volume;
     const residual = extra && missing ? volumeDiff - (extra.volume - missing.volume) : null;
-    if (residual != null && Math.abs(residual) > Math.max(1, 1e-5 * Math.abs(modelInfo.volume)))
-      warnings.push(tr("Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná.", Math.round(residual * 100) / 100));
+    let balance: CompareResult["balance"];
+    if (residual != null && Math.abs(residual) > Math.max(1, 1e-5 * Math.abs(modelInfo.volume))) {
+      // QA3-B40: druhá nezávislá cesta – průnik (společná část); obě strany z jednoho výsledku
+      let common: number | null = null;
+      try {
+        const c = model.intersect(ref) as Shape;
+        common = r.measureVolume(c);
+        del(c);
+      } catch {
+        common = null;
+      }
+      balance = commonBalance(modelInfo.volume, refInfo.volume, common, extra!.volume, missing!.volume);
+      warnings.push(
+        balance
+          ? tr("Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná. Objemy navíc / chybí jsou proto spočítané přes společnou část (V_navíc = V_model − V_společné), rozdílové oblasti nejsou spolehlivé.", Math.round(residual * 100) / 100)
+          : tr("Kontrola rozdílů nesedí o {0} mm³ a ani výpočet přes společnou část nedá souhlasný výsledek – výsledek rozdílových těles je NESPOLEHLIVÝ (objemy navíc / chybí se nezobrazují); o shodě rozhodne rozdíl objemů a mapa odchylek.", Math.round(residual * 100) / 100),
+      );
+    }
     if (extra && missing && extra.volume + missing.volume > 0.5 * Math.abs(modelInfo.volume))
       warnings.push(tr("Modely se liší o více než polovinu objemu – reference je nejspíš jinak umístěná. Zkuste jiné zarovnání."));
 
@@ -592,6 +614,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       missing,
       booleansSkipped,
       residual,
+      ...(balance !== undefined ? { balance } : {}),
       map,
       ghost,
       warnings,
@@ -600,6 +623,21 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
   } finally {
     del(ref);
   }
+}
+
+/**
+ * QA3-B40: bilance objemů přes společnou část (průnik). Výsledek je použitelný jen tehdy, když je průnik věrohodný: nezáporné
+ * strany, společná část nejvýš menší z obou objemů a aspoň jedna z přímých rozdílových operací s ním souhlasí (druhá je ta
+ * nepřesná). Jinak `null` = nespolehlivé (dvě cesty si odporují).
+ */
+export function commonBalance(mVol: number, rVol: number, common: number | null, extraDirect: number, missingDirect: number): { common: number; extra: number; missing: number } | null {
+  if (common == null || !Number.isFinite(common)) return null;
+  const tol = Math.max(1, 1e-5 * Math.max(Math.abs(mVol), Math.abs(rVol)));
+  const extra = mVol - common;
+  const missing = rVol - common;
+  if (extra < -tol || missing < -tol || common < -tol) return null;
+  if (Math.abs(extra - extraDirect) > tol && Math.abs(missing - missingDirect) > tol) return null;
+  return { common, extra: Math.max(0, extra), missing: Math.max(0, missing) };
 }
 
 /** Porovná model se souborem reference (STEP / BREP / STL). */
