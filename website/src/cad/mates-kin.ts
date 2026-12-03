@@ -418,7 +418,9 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
     case "angle":
       return basicRes(m, A, B);
     case "perpendicular":
-      return [dot(A.normal, B.normal) * L];
+      // B93 (vlna 24): úhlová odchylka od 90° z atan2(|n×m|, n·m), ne kosinus – u rovnoběžných normál má cos nulovou derivaci
+      // (a malé natočení numerické derivace ho ani nezmění), řešič komponentu nenatočil a hlásil konflikt „100 mm“
+      return [(Math.PI / 2 - Math.atan2(len(cross(A.normal, B.normal)), dot(A.normal, B.normal))) * L];
     case "tangent":
       return tangentRes(A, B, !!m.flip);
     case "coincident":
@@ -436,11 +438,14 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
     case "width": {
       const D = wgeo(ctx, m.d);
       if (!D || !isPlane(B) || !isPlane(D)) return null;
+      // B94 (vlna 24): tatáž stěna dvakrát, kolmé nebo souplošné stěny nejsou drážka – vazba nesplnitelná (konflikt), ne „splněno“
+      if (len(cross(B.normal, D.normal)) > 1e-4 || Math.abs(dot(sub(D.origin, B.origin), B.normal)) < 1e-6) return [L];
       const mid = scale(add(B.origin, D.origin), 0.5);
       // válcový jazýček (čep): osa rovnoběžně se stěnami drážky, osa ve střední rovině drážky
       if (A.kind === "cylinder") return [dot(A.normal, B.normal) * L, dot(sub(A.origin, mid), B.normal)];
       const C = wgeo(ctx, m.c);
       if (!C || !isPlane(A) || !isPlane(C)) return null;
+      if (len(cross(A.normal, C.normal)) > 1e-4 || Math.abs(dot(sub(C.origin, A.origin), A.normal)) < 1e-6) return [L];
       return [...alignRes(A.normal, B.normal), dot(sub(scale(add(A.origin, C.origin), 0.5), mid), B.normal)];
     }
     case "path": {
@@ -457,7 +462,7 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       const b0 = perpPart(B.origin, n);
       const span = sub(perpPart(C.origin, n), b0);
       const l = len(span);
-      if (l < 1e-9) return null;
+      if (l < 1e-9) return [L]; // U117: oba konce drážky splývají – konflikt, ne „plocha nenalezena“
       const u = scale(span, 1 / l);
       const rel = sub(perpPart(A.origin, n), b0);
       const t = dot(rel, u);

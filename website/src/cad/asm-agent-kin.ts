@@ -17,7 +17,7 @@ import { tr } from "./i18n";
 import { classifyStepClashes, collideClassified, motionClashLines, stepClashLines } from "./clash-motion";
 import { motionClashKv, type MotionClashStats } from "./clash-report";
 import { ensureMateRefs, entKey } from "./mate-geo";
-import { KIN_SPEC, accepts, entKindOf, kinDefaults, kinHasValue, type EntKind, type SlotSpec } from "./mate-spec";
+import { KIN_SPEC, accepts, entKindOf, kinDefaults, kinHasValue, kinRefIssue, type EntKind, type SlotSpec } from "./mate-spec";
 import { MATE_LABEL, faceAreas, worldGeo, type FaceGeo, type KinMateType } from "./mates";
 import { LINEAR_MOTOR_TYPES, ROTARY_MOTOR_TYPES } from "./mates-kin";
 import { springSeatMates } from "./asm-spring";
@@ -181,7 +181,7 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   const log: string[] = [];
   const m: Mate = { id: uid(), type: kind, a: { compId: A.id, face: -1 }, b: { compId: B.id, face: -1 } };
   const picked: string[] = [];
-  const geos: Partial<Record<"a" | "b", FaceGeo>> = {};
+  const geos: Partial<Record<"a" | "b" | "c" | "d", FaceGeo>> = {};
   if (kind !== "lock") {
     // text → krok vazby: A [2. plocha A] B [2. plocha B] [rovina C]
     const textOf = (s: SlotSpec): { spec?: FaceSpec; comp: AsmComponent } => {
@@ -207,10 +207,12 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
       const row = pickEnt(fs, cache.get(ck)!, s.kinds, comp.name, `${tr(s.label)}: `, (r) => axes.has(`${r.leafId}:${r.index}`));
       const ref: MateRef = { compId: comp.id, ...(row.leafId !== comp.id ? { leaf: row.leafId } : {}), face: row.index, ...(row.ent ? { ent: row.ent } : {}) };
       m[s.key] = ref;
-      if (s.key === "a" || s.key === "b") geos[s.key] = row.g;
+      geos[s.key] = row.g;
       picked.push(`${s.key.toUpperCase()} ${entText(row)}`);
     }
     if (kind === "width" && m.a && !m.c && geos.a?.kind !== "cylinder") throw new Error(tr("vazba Šířka: jazýček potřebuje dvě rovinné plochy (nebo čep) – sestava vazba šířka \"A\" F1 F2 \"B\" F3 F4"));
+    const bad = kinRefIssue(kind, m, (k) => geos[k] ?? null); // B94 / U117: stejné nebo nerovnoběžné stěny, splývající konce
+    if (bad) throw new Error(bad);
     if (kind === "hinge" && !!m.c !== !!m.d) throw new Error(tr("vazba Závěs: dosedací roviny zadejte obě (A i B), nebo žádnou"));
   }
   if (cmd.value !== undefined) m.value = cmd.value;

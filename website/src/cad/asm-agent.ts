@@ -30,6 +30,8 @@ import {
   transformPoint,
   type BomRow,
   type FlatComponent,
+  type HoleCyl,
+  holePlan,
 } from "./assembly";
 import {
   aliasProblem,
@@ -242,6 +244,15 @@ export async function partFaces(env: AsmEnv, key: string, result: BuildResult | 
   if (out.truncated) env.onFacesTruncated?.(key, FACE_LIMIT);
   if (result?.metrics) env.faceLists?.set(key, out);
   return out;
+}
+
+/** Q-U08: válcové plochy (ne kužely) listového dílu `leafKey` v souřadnicích dílu – pro rozpoznání stupňovité díry (`holePlan`). */
+export async function leafHoleCyls(doc: CadDoc, leafKey: string, env: AsmEnv): Promise<HoleCyl[]> {
+  const l = flattenAssembly(doc).find((x) => x.key === leafKey);
+  if (!l) return [];
+  const built = await ensureBuilt(env, [l]);
+  const pf = await partFaces(env, leafKey, built.get(leafKey));
+  return pf.faces.filter((f) => f.info.kind === "cylinder" && !f.info.cone && f.info.radius && f.info.extent).map((f) => ({ face: f.face, radius: f.info.radius!, origin: f.info.origin, normal: f.info.normal, extent: f.info.extent! }));
 }
 
 /** Plochy komponenty nejvyšší úrovně (u podsestavy plochy všech jejích dílů) ve světových souřadnicích sestavy. */
@@ -1190,11 +1201,18 @@ async function bolt(d: CadDoc, cmd: Extract<AsmCmd, { k: "bolt" }>, env: AsmEnv,
   // hlava „nahoře“: na konci díry dál ve směru kladné hlavní osy (svislá díra → nahoře); obráceně = druhý konec
   const k = [0, 1, 2].reduce((a, b) => (Math.abs(dir[b]) > Math.abs(dir[a]) ? b : a), 0);
   const upper = dir[k] * (t1 - t0) >= 0 ? e1 : e0;
-  const head = cmd.flip ? (upper === e1 ? e0 : e1) : upper;
-  const bottom = head === e0 ? e1 : e0;
+  let head = cmd.flip ? (upper === e1 ? e0 : e1) : upper;
+  let bottom = head === e0 ? e1 : e0;
+  // Q-U08 (vlna 24): stupňovitá díra – šroub podle průvrtu, hlava v zahloubení (stejně jako panel)
+  const plan = holePlan({ face: row.face, radius: info.radius, origin: info.origin, normal: info.normal, extent: info.extent }, await leafHoleCyls(d, leaf.key, env), null, { washer: cmd.washer, nut: cmd.nut });
+  if (plan.cbore || plan.bore.face !== row.face) {
+    head = transformPoint(wp, plan.head);
+    bottom = transformPoint(wp, plan.bottom);
+  }
   const ol = Math.hypot(head[0] - bottom[0], head[1] - bottom[1], head[2] - bottom[2]) || 1;
   const out: Vec3 = [(head[0] - bottom[0]) / ol, (head[1] - bottom[1]) / ol, (head[2] - bottom[2]) / ol];
-  const stack = boltStack(info.radius * 2, Math.abs(t1 - t0), { washer: cmd.washer, nut: cmd.nut });
+  const stack = plan.cbore || plan.bore.face !== row.face ? plan.stack : boltStack(info.radius * 2, Math.abs(t1 - t0), { washer: cmd.washer, nut: cmd.nut });
+  for (const x of plan.issues) log.push(`⚠ ${x}`);
   const rotUp = eulerXYZ(rotationBetween([0, 0, 1], out));
   const rotDown = eulerXYZ(rotationBetween([0, 0, 1], [-out[0], -out[1], -out[2]]));
   const at = (p: Vec3, s: number): Vec3 => [p[0] + out[0] * s, p[1] + out[1] * s, p[2] + out[2] * s].map((v) => Math.round(v * 1e6) / 1e6) as Vec3;

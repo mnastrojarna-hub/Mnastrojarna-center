@@ -2,6 +2,7 @@
  * Zadávání pokročilých a mechanických vazeb (panel sestavy i textové příkazy): které entity vazba potřebuje (plochy, hrany,
  * vrcholy – postupně a, b, c, d), na které komponentě, jaké hodnoty a výchozí hodnoty z geometrie. Čisté funkce.
  */
+import { tr } from "./i18n";
 import type { FaceGeo, KinMateType, PendingMate } from "./mates";
 import type { MateRef, MateType } from "./types";
 
@@ -173,6 +174,43 @@ export function pendingReady(p: PendingMate): boolean {
   if (nextSlot(p)) return false;
   if (kinHasLimits(p.mode)) return p.min !== undefined || p.max !== undefined;
   return true;
+}
+
+const sameRef = (x?: MateRef, y?: MateRef) => !!x && !!y && x.compId === y.compId && (x.leaf ?? "") === (y.leaf ?? "") && x.face === y.face && (x.ent ?? "") === (y.ent ?? "");
+const crossLen = (a: number[], b: number[]) => Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+/** vzdálenost bodu `p` od přímky (o, n) */
+const lineDist = (p: number[], o: number[], n: number[]) => {
+  const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+  const l = Math.hypot(n[0], n[1], n[2]) || 1;
+  return crossLen(d, n) / l;
+};
+
+/**
+ * Přípustnost vybraných entit vazby před uložením (vlna 24, B94, U117): Šířka potřebuje dvě RŮZNÉ, ROVNOBĚŽNÉ a ne-souplošné
+ * stěny drážky (a u dvou ploch jazýčku totéž), Drážka dva různé konce s nenulovou vzdáleností os. `geo` = geometrie entity
+ * v souřadnicích její komponenty (obě stěny / oba konce jsou na téže komponentě). null = v pořádku.
+ */
+export function kinRefIssue(type: MateType, refs: Partial<Record<SlotKey, MateRef>>, geo: (k: SlotKey) => FaceGeo | null): string | null {
+  const pair = (k1: SlotKey, k2: SlotKey, what: string): string | null => {
+    if (!refs[k1] || !refs[k2]) return null;
+    if (sameRef(refs[k1], refs[k2])) return tr("vazba Šířka: {0} – obě jsou tatáž plocha; vyberte dvě různé protilehlé rovnoběžné plochy", what);
+    const g1 = geo(k1);
+    const g2 = geo(k2);
+    if (!g1 || !g2 || g1.kind !== "plane" || g2.kind !== "plane") return null;
+    if (crossLen(g1.normal, g2.normal) > 1e-4) return tr("vazba Šířka: {0} nejsou rovnoběžné – vyberte dvě protilehlé rovnoběžné plochy", what);
+    const n = g1.normal;
+    const gap = Math.abs((g2.origin[0] - g1.origin[0]) * n[0] + (g2.origin[1] - g1.origin[1]) * n[1] + (g2.origin[2] - g1.origin[2]) * n[2]);
+    if (gap < 1e-6) return tr("vazba Šířka: {0} leží v jedné rovině – vyberte dvě protilehlé rovnoběžné plochy", what);
+    return null;
+  };
+  if (type === "width") return pair("b", "d", tr("stěny drážky")) ?? pair("a", "c", tr("plochy jazýčku"));
+  if (type === "slot" && refs.b && refs.c) {
+    const gB = geo("b");
+    const gC = geo("c");
+    if (sameRef(refs.b, refs.c) || (gB && gC && lineDist(gC.origin, gB.origin, gB.normal) < 1e-6))
+      return tr("vazba Drážka: oba konce drážky jsou tatáž plocha (osy splývají) – vyberte dva různé konce s nenulovou vzdáleností os");
+  }
+  return null;
 }
 
 /** Nepovinný krok přeskočit (Závěs bez dosedacích rovin vynechá obě, Šířka s čepem 2. plochu jazýčku). */

@@ -1,6 +1,6 @@
 /** Podsestavy v UI: zploštění stromu komponent na listové díly se světovými maticemi, vytváření a rozpouštění podsestav. */
 import { tr } from "@/cad/i18n";
-import { computeBom, emptyAssembly, eulerXYZ, placementMatrix, sourceKey, type BomRow, type Mat3 } from "@/cad/assembly";
+import { computeBom, emptyAssembly, eulerXYZ, matesFromSub, matesIntoSub, placementMatrix, sourceKey, type BomRow, type Mat3 } from "@/cad/assembly";
 import { springEffective, springMeshMatrix } from "@/cad/asm-spring-geom";
 import { springCoilView } from "@/cad/spring-coil-mesh";
 import type { MeshData } from "@/cad/types";
@@ -65,17 +65,21 @@ export function makeSubassembly(doc: CadDoc, ids: string[], name = "Podsestava")
   const set = new Set(ids);
   const picked = (doc.components ?? []).filter((c) => set.has(c.id));
   if (!picked.length) return doc;
+  const id = uid();
+  // B131 (vlna 24): vazby rodiče přes podsestavu (i Ukotvit), vazby jen mezi seskupenými do podsestavy
+  const mm = matesIntoSub(doc.mates, set, id);
   const sub: AsmComponent = {
-    id: uid(),
+    id,
     name,
-    source: { kind: "asm", doc: { ...emptyAssembly(name), components: picked } },
+    source: { kind: "asm", doc: { ...emptyAssembly(name), components: picked.map((c) => ({ ...c, fixed: false })), ...(mm.inner.length ? { mates: mm.inner } : {}) } },
     placement: { position: [0, 0, 0], rotation: [0, 0, 0] },
     group: "Podsestavy",
+    ...(picked.some((c) => c.fixed) ? { fixed: true } : {}),
   };
   const rest = (doc.components ?? []).filter((c) => !set.has(c.id));
   const at = (doc.components ?? []).findIndex((c) => set.has(c.id));
   rest.splice(Math.max(0, at), 0, sub);
-  return { ...doc, components: rest };
+  return { ...doc, components: rest, ...(doc.mates ? { mates: mm.outer } : {}) };
 }
 
 /** položka výběru (selection.ts SelItem) → id komponenty nejvyšší úrovně („“ = prvek dílu) */
@@ -119,7 +123,8 @@ export function dissolveSubassembly(doc: CadDoc, id: string): CadDoc {
   const children = (sub.source.doc.components ?? []).map((c) => ({ ...c, placement: matrixToPlacement(mul4(pm, placementMatrix(c.placement))) }));
   const next = [...comps];
   next.splice(i, 1, ...children);
-  return { ...doc, components: next };
+  const mates = matesFromSub(doc.mates, sub, new Map(children.map((c) => [c.id, c.id]))); // B131
+  return { ...doc, components: next, ...(mates.length || doc.mates ? { mates } : {}) };
 }
 
 /**

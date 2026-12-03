@@ -6,6 +6,7 @@
  */
 import { apply3, eulerXYZ, mul3, rotMatrix, rotationBetween, transformPoint, type Mat3 } from "./assembly";
 import { tr } from "./i18n";
+import { kinHasValue } from "./mate-spec";
 import { initMate, isKinMate, kinResidual, placementOf, pivotOf, poseOf, resNorm, solvePoses, worldOf, wrap, type KinCtx, type Pose } from "./mates-kin";
 import type { AsmComponent, CadDoc, Mate, MateRef, MateType, MeshData, Placement, Vec3 } from "./types";
 
@@ -417,7 +418,8 @@ export function mateFromPending(p: PendingMate, id: string): Mate | null {
     // pokročilé vazby: další odkazy, hodnota (poměr, stoupání…) a meze jen tam, kde je druh vazby používá
     if (p.c) m.c = p.c;
     if (p.d) m.d = p.d;
-    if (typeof p.value === "number" && Number.isFinite(p.value)) m.value = p.value;
+    // B95 (vlna 24): hodnota jen u vazeb, které ji mají (poměr, stoupání…) – Drážka s hodnotou 0 = čep zamčený na 1. konci
+    if (typeof p.value === "number" && Number.isFinite(p.value) && kinHasValue(m.type)) m.value = p.value;
     if (typeof p.min === "number" && Number.isFinite(p.min)) m.min = p.min;
     if (typeof p.max === "number" && Number.isFinite(p.max)) m.max = p.max;
   }

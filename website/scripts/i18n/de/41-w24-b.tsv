@@ -1,0 +1,23 @@
+# vlna 24 – stopa sestava (b)
+Cykloidní reduktor N={0}	Zykloidgetriebe N={0}
+Hypoidní pastorek z{0}/z{1}	Hypoidritzel z{0}/z{1}
+Hypoidní talířové kolo z{0}/z{1}	Hypoid-Tellerrad z{0}/z{1}
+Kotouč cykloreduktoru N={0}	Kurvenscheibe Zykloidgetriebe N={0}
+Věnec cykloreduktoru N={0}	Bolzenring Zykloidgetriebe N={0}
+vazba Drážka: oba konce drážky jsou tatáž plocha (osy splývají) – vyberte dva různé konce s nenulovou vzdáleností os	Nutverknüpfung: beide Nutenden sind dieselbe Fläche (Achsen fallen zusammen) – wählen Sie zwei verschiedene Enden mit Achsabstand ungleich null
+vazba Šířka: {0} – obě jsou tatáž plocha; vyberte dvě různé protilehlé rovnoběžné plochy	Breitenverknüpfung: {0} – beide sind dieselbe Fläche; wählen Sie zwei verschiedene gegenüberliegende parallele Flächen
+vazba Šířka: {0} leží v jedné rovině – vyberte dvě protilehlé rovnoběžné plochy	Breitenverknüpfung: {0} liegen in einer Ebene – wählen Sie zwei gegenüberliegende parallele Flächen
+vazba Šířka: {0} nejsou rovnoběžné – vyberte dvě protilehlé rovnoběžné plochy	Breitenverknüpfung: {0} sind nicht parallel – wählen Sie zwei gegenüberliegende parallele Flächen
+stěny drážky	Nutwände
+plochy jazýčku	Federflächen
+Návrh: šroub ISO 4762 {0}×{1}{2}{3}	Vorschlag: Schraube ISO 4762 {0}×{1}{2}{3}
+Sestava se mezitím změnila – klikněte na díru znovu.	Die Baugruppe wurde inzwischen geändert – klicken Sie erneut auf die Bohrung.
+hlava v zahloubení Ø{0} hloubky {1} mm (bez podložky)	Kopf in Senkung Ø{0}, Tiefe {1} mm (ohne Scheibe)
+hlava {0} (výška {1} mm) přečnívá ze zahloubení hloubky {2} mm o {3} mm	Kopf {0} (Höhe {1} mm) ragt aus der {2} mm tiefen Senkung um {3} mm heraus
+hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}	Kopf {0} (Ø{1}) passt nicht in die Senkung Ø{2}
+průvrt Ø{0}, sevřená délka {1} mm	Durchgangsbohrung Ø{0}, Klemmlänge {1} mm
+Šroub nevložen.	Schraube nicht eingefügt.
+Vložit šroub do díry?	Schraube in die Bohrung einfügen?
+{0} – mezi kroky {1} a {2} (spojitá kontrola)	{0} – zwischen Schritt {1} und {2} (kontinuierliche Prüfung)
+Přičíst	Addieren
+Na vazbě už je zatížení {0} – nová hodnota se k němu přičte (výslednice)	Auf der Verknüpfung liegt bereits die Last {0} – der neue Wert wird addiert (Resultierende)

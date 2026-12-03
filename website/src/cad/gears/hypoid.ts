@@ -268,6 +268,6 @@ export const HYPOID: KindDef<HypoidIn, HypoidC> = {
       c.mean && c.geom ? `m_mn ${fix(c.mean.mmn, 3)} · δ ${fix((i.member === "pinion" ? c.mean.delta1 : c.mean.delta2) / DEG, 2)}° · d_ae ${nf(c.geom.dae, 3)}` : tr("řešení neexistuje"),
       bodySummary(i.body, i.place),
     ].join(" · "),
-  name: (i) => (i.member === "pinion" ? tr("Hypoidní pastorek z{0}/{1}", i.z1, i.z2) : tr("Hypoidní talířové kolo z{0}/{1}", i.z2, i.z1)),
+  name: (i) => (i.member === "pinion" ? tr("Hypoidní pastorek z{0}/z{1}", i.z1, i.z2) : tr("Hypoidní talířové kolo z{0}/z{1}", i.z2, i.z1)),
 };
 export { loc };
