@@ -533,6 +533,9 @@ Díl má vždy jedno **aktivní těleso**, se kterým pracují prvky, a libovoln
 - \`válec 30 40 v 50 30 20 nové těleso Čep\` – prvek s \`nové\` založí další těleso (název je volitelný) a to se stane aktivním.
 - \`těleso 1\` – další prvky pracují s Tělesem 1; \`díra 8 skrz v 20 30 20 těleso 1\` – jen tento prvek.
 - \`rozdělit XY odsazení 10 jako Spodek\` – rovina rozdělí aktivní těleso; strana ve směru normály zůstane, opačná je nové těleso.
+- \`prvek surf.split plane=XZ offset=40 [flip=1] keep=both|positive|negative\` – Rozdělit těleso (plochy): \`offset\` je
+  POLOHA roviny na kolmé ose (XZ → Y = 40), stejně jako u \`rozdělit\` a Rozříznout; \`flip=1\` prohodí stranu + a −.
+  Starší JSON bez \`"pos": 1\` drží původní význam (XZ: odsazení po normále −Y).
 - \`kopie těleso Spodek posun 0 0 -30 jako Kopie\` – další těleso jako posunutá kopie.
 - \`sloučit 1 Čep [odebrat|průnik] [ponechat]\` – sjednotí (odečte, pronikne) nástrojové těleso do cílového; \`ponechat\` nástroj nezruší.
 - \`stav\` vypíše řádek \`Tělesa:\` s názvy, objemy a označením aktivního. V JSON jsou to prvky \`splitBodies\`, \`copyBody\`,

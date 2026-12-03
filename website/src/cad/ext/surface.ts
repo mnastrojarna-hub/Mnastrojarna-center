@@ -699,6 +699,22 @@ registerExt({
   },
 });
 
+/**
+ * QA3-U08: rovina příkazu Rozdělit těleso. Rovina odkazem má přednost; základní rovina: nově (`pos`) odsazení = poloha na
+ * kolmé ose (normála +Z / +Y / +X), starší dokumenty = normála základní roviny jádra (XZ → −Y) a odsazení po ní.
+ * `flip` obrátí normálu (prohodí stranu + a −).
+ */
+export function splitPlane(d: Record<string, unknown>, ctx: Parameters<typeof extPlane>[1]): r.Plane {
+  const flip = d.flip === true || d.flip === 1 || d.flip === "1" || d.flip === "true";
+  if (hasPlaneDef(d) || d.pos) return extPlane(d, ctx, { flip });
+  const name = (["XY", "XZ", "YZ"].includes(String(d.plane)) ? d.plane : "XY") as PlaneName;
+  const off = num(d.offset);
+  const s = flip ? -1 : 1;
+  if (name === "XY") return new r.Plane([0, 0, off], [1, 0, 0], [0, 0, s]);
+  if (name === "XZ") return new r.Plane([0, -off, 0], [1, 0, 0], [0, -s, 0]);
+  return new r.Plane([off, 0, 0], [0, 1, 0], [s, 0, 0]);
+}
+
 registerExt({
   ext: "surf.split",
   label: tr("Rozdělit těleso"),
@@ -708,18 +724,21 @@ registerExt({
   group: "Těleso ↔ plocha",
   order: 22,
   hint: tr("rozřízne solid rovinou – obě části zůstanou, nebo jen jedna"),
-  make: () => ({ plane: "XY", offset: 0, keep: "both" }),
+  // QA3-U08: `pos: 1` = odsazení je POLOHA roviny na kolmé ose (XZ → Y = odsazení), stejně jako u Rozříznout a Rozdělit
+  // na tělesa; starší dokumenty bez `pos` mají původní význam (odsazení po normále základní roviny, u XZ normála −Y)
+  make: () => ({ plane: "XY", offset: 0, keep: "both", flip: false, pos: 1 }),
   params: [
     { key: "planeDef", label: tr("Rovina odkazem"), kind: "plane", hint: tr("plocha modelu, tři body, pomocná rovina… – má přednost před základní rovinou níže") },
     { key: "plane", label: tr("Rovina"), kind: "enum", options: PLANES },
-    { key: "offset", label: tr("Odsazení"), kind: "number" },
-    { key: "keep", label: tr("Ponechat"), kind: "enum", options: [{ v: "both", l: tr("Obě části") }, { v: "positive", l: tr("+ strana") }, { v: "negative", l: tr("− strana") }] },
+    { key: "offset", label: tr("Poloha roviny"), kind: "number", hint: tr("souřadnice na kolmé ose: XY → Z, XZ → Y, YZ → X (stejně jako u Rozříznout a Rozdělit na tělesa)") },
+    { key: "flip", label: tr("Obrátit směr"), kind: "bool", hint: tr("prohodí stranu + a − (normála roviny opačně)") },
+    { key: "keep", label: tr("Ponechat"), kind: "enum", options: [{ v: "both", l: tr("Obě části") }, { v: "positive", l: tr("+ strana (ve směru normály)") }, { v: "negative", l: tr("− strana (proti normále)") }] },
   ],
   build: (d, ctx) => {
     const solids = ctx.body ? solidsOf(ctx.body) : [];
     if (!solids.length) throw new Error(tr("Rozdělit lze jen těleso (solid)."));
     const base = fuseAll(solids as Shape[]);
-    const res = hasPlaneDef(d) ? base.split(extPlane(d, ctx)) : base.split(str(d.plane, "XY") as PlaneName, num(d.offset));
+    const res = base.split(splitPlane(d, ctx));
     const keep = str(d.keep, "both");
     const parts = (keep === "both" ? [res.positive, res.negative] : keep === "positive" ? [res.positive] : [res.negative]).filter((p): p is r.Solid | r.Compound => !!p);
     if (!parts.length) throw new Error(tr("Rovina těleso neprotíná."));
