@@ -388,7 +388,7 @@ function drawText(ctx: CanvasRenderingContext2D, t: Extract<Prim, { k: "text" }>
   }
   if (t.oblique) ctx.transform(1, 0, -Math.tan(t.oblique), 1, 0, 0);
   // výška textu = výška verzálek: velikost písma ≈ výška / 0,72
-  ctx.font = `${px / 0.72}px ${t.font}`;
+  ctx.font = `${t.bold ? "bold " : ""}${px / 0.72}px ${t.font}`;
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = color;
   ctx.fillText(t.s, 0, 0);

@@ -26,7 +26,7 @@ export type Prim =
   /** plná výplň (sudo-liché pravidlo) – šrafa SOLID, široké úseky křivky, šipky kót */
   | { k: "fill"; rings: Vec2[][] }
   /** text: `p` = bod účaří vlevo (po zarovnání), výška, natočení [rad], šířkový faktor, sklon [rad] */
-  | { k: "text"; p: Vec2; h: number; rot: number; s: string; font: string; wf: number; oblique: number }
+  | { k: "text"; p: Vec2; h: number; rot: number; s: string; font: string; wf: number; oblique: number; bold?: boolean }
   /** bod (vzhled dle PDMODE / PDSIZE) */
   | { k: "mark"; p: Vec2 }
   /** nekonečná přímka / polopřímka – vykreslí se oříznutá na okno */

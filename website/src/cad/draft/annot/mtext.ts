@@ -466,7 +466,7 @@ export function mtextPrims(pl: MPlaced, style?: string): Prim[] {
   pl.lay.glyphs.forEach((g, i) => {
     const p = W(pl, g.x, g.y);
     const obl = g.st.oblique + (g.st.italic && !g.st.oblique ? 15 : 0);
-    const prim: Prim = { k: "text", p, h: g.st.h, rot: ang, s: g.s, font: fontOf(g.st), wf: g.st.wf * (g.st.track ?? 1), oblique: rad(obl) };
+    const prim: Prim = { k: "text", p, h: g.st.h, rot: ang, s: g.s, font: fontOf(g.st), wf: g.st.wf * (g.st.track ?? 1), oblique: rad(obl), ...(g.st.bold ? { bold: true } : {}) };
     // barevný úsek: interní díl s hotovým primitivem (zachová písmo / tučné / kurzívu a nepočítá se při každém snímku)
     if (isOwnColor(g.st.color)) colored.push({ id: `~m${i}`, layer: "0", type: "annotpart", prims: [prim], color: g.st.color } as unknown as DraftEntity);
     else out.push(prim);

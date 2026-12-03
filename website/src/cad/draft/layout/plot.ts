@@ -30,7 +30,7 @@ export type PlotItem =
   /** výplň (sudo-liché pravidlo) */
   | { k: "fill"; cmds: PathCmd[]; color: RGB }
   /** text: počátek účaří, vektory os textu (X včetně šířkového faktoru, Y včetně sklonu) pro výšku verzálek 1 */
-  | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string }
+  | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string; bold?: boolean }
   | { k: "clip"; poly: Vec2[] }
   | { k: "unclip" };
 export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string };
@@ -244,7 +244,7 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
     if (!prim.s) return;
     const d0: Vec2 = [Math.cos(prim.rot), Math.sin(prim.rot)];
     const y0 = add(rot90(d0), mul(d0, Math.tan(prim.oblique || 0)));
-    c.out.push({ k: "text", p: xfPt(fr.xf, prim.p), x: mul(xfVec(fr.xf, d0), prim.wf || 1), y: xfVec(fr.xf, y0), h: prim.h, s: prim.s, color, font: prim.font });
+    c.out.push({ k: "text", p: xfPt(fr.xf, prim.p), x: mul(xfVec(fr.xf, d0), prim.wf || 1), y: xfVec(fr.xf, y0), h: prim.h, s: prim.s, color, font: prim.font, ...(prim.bold ? { bold: true } : {}) });
   } else if (prim.k === "mark") {
     const p = xfPt(fr.xf, prim.p);
     const mode = c.model.vars.pdmode;

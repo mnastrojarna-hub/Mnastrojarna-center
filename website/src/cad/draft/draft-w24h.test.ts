@@ -4,6 +4,8 @@ import { setLang } from "../i18n";
 import "./index";
 import { runScript } from "./commands";
 import { entityPrims, invalidateGeometry } from "./kinds";
+import { plotModel } from "./layout/plot";
+import { pageToSvg } from "./layout/raster";
 import { newDraftModel } from "./doc";
 import type { DArc, DraftEntity, DraftModel } from "./model";
 import { pruneSelection, sessionFor, setSelection, type DraftSession } from "./session";
@@ -77,5 +79,23 @@ describe("B58 – aktuální textový styl nemění hotové texty bez stylu", ()
     expect(m.vars.textstyle).toBe("S2");
     invalidateGeometry();
     expect(JSON.stringify(entityPrims(m.entities.find((e) => e.id === t.id)!, { model: m }))).toBe(before);
+  });
+});
+
+describe("B59 – SVG zachová tučné písmo a rodinu písma", () => {
+  it("odstavcový text s \\f…|b1 → font-weight=bold, styl Courier → monospace rodina", () => {
+    m = { ...m, textStyles: [...m.textStyles, { name: "MONO", font: "Courier New", height: 0, wf: 1, oblique: 0 }] };
+    m = {
+      ...m,
+      seq: 2,
+      entities: [
+        { id: "e1", layer: "0", type: "mtext", p: [0, 20], h: 5, w: 0, s: "{\\fArial|b1;TUCNE}" },
+        { id: "e2", layer: "0", type: "text", p: [0, 0], h: 5, s: "MONO", style: "MONO" },
+      ] as unknown as DraftEntity[],
+    };
+    invalidateGeometry();
+    const svg = pageToSvg(plotModel(m, { size: "A4", ratio: 1 }));
+    expect(svg).toMatch(/font-weight="bold"[^>]*>TUCNE</);
+    expect(svg).toMatch(/font-family="[^"]*Courier New[^"]*"[^>]*>MONO</);
   });
 });
