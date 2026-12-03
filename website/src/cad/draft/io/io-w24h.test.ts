@@ -7,6 +7,9 @@ import "../index";
 import type { DraftModel } from "../model";
 import { fullModel } from "./__fixtures__/full-model";
 import { draftExport, draftImport } from "./index";
+import { runScript } from "../commands";
+import { newDraftModel } from "../doc";
+import { sessionFor } from "../session";
 
 function withLw(m: DraftModel, d: unknown, e: unknown): DraftModel {
   const ds = { ...m.dimStyles![0], dimlwd: d, dimlwe: e } as NonNullable<DraftModel["dimStyles"]>[number];
@@ -64,5 +67,27 @@ describe("E4 – SOLID trojúhelník s opakovaným vrcholem", () => {
       for (let i = 0; i < p.length; i++) a += p[i][0] * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * p[i][1];
       expect(Math.abs(a / 2)).toBeCloseTo(10, 9);
     }
+  });
+});
+
+describe("B73 – asociativní šrafa v DXF", () => {
+  it("HATCH má 71 = 1 a odkaz 330 na zdrojovou kružnici; po importu vazba zůstane", async () => {
+    const m0 = newDraftModel({ units: "mm" });
+    const m = runScript(m0, sessionFor(m0), 'kružnice 0,0 10; šrafa 0,0 ""').model;
+    const f = await draftExport(m, "dxf");
+    const txt = f.text!;
+    const h = txt.slice(txt.search(/AcDbHatch\r?\n/));
+    const tok = h.split(/\r?\n/).map((v) => v.trim());
+    const val = (code: string) => {
+      for (let k = 1; k + 1 < tok.length; k += 2) if (tok[k] === code) return tok[k + 1];
+      return undefined;
+    };
+    expect(val("71")).toBe("1");
+    expect(val("97")).toBe("1");
+    expect(val("330")).toBeTruthy();
+    const back = (await draftImport("t.dxf", f.data)).model;
+    const bh = back.entities.find((e) => e.type === "hatch") as unknown as { boundary?: string[] };
+    const circ = back.entities.find((e) => e.type === "circle")!;
+    expect(bh.boundary).toEqual([circ.id]);
   });
 });

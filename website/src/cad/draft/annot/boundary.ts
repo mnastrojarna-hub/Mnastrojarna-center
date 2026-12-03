@@ -373,3 +373,27 @@ export function objectLoops(ents: DraftEntity[], ctx: KindCtx): { loops: Loop[];
 }
 
 export const noBoundary = () => tr("bod neleží v uzavřené oblasti – hranice šrafy nenalezena (uzavřete obrys nebo vyberte objekty)");
+
+/**
+ * Asociativní šrafy (B72): když se změní některý zdrojový objekt hranice (`boundary`), smyčky šrafy se přepočtou.
+ * Přepočet jen pro hranice z uzavřených objektů (kružnice, uzavřená křivka, elipsa, spline); šrafa z vnitřního bodu
+ * nad sítí úseček se nechá beze změny (obnoví ji Upravit šrafu → Hranice).
+ */
+export function syncAssocHatches(prev: DraftModel, next: DraftModel): DraftModel {
+  if (prev === next || prev.entities === next.entities) return next;
+  const before = new Map(prev.entities.map((e) => [e.id, e]));
+  const now = new Map(next.entities.map((e) => [e.id, e]));
+  let hit = false;
+  const ents = next.entities.map((e) => {
+    const ids = e.type === "hatch" ? (e as { boundary?: string[] }).boundary : undefined;
+    if (!ids?.length) return e;
+    const src = ids.map((id) => now.get(id));
+    if (src.some((s) => !s) || src.every((s, i) => before.get(ids[i]) === s)) return e;
+    const r = objectLoops(src as DraftEntity[], { model: next });
+    if (r.skipped.length || !r.loops.length) return e;
+    if (!r.loops.some((l) => l.outer)) r.loops[0].outer = true;
+    hit = true;
+    return { ...e, loops: r.loops } as DraftEntity;
+  });
+  return hit ? { ...next, entities: ents } : next;
+}

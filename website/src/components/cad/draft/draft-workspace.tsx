@@ -14,6 +14,7 @@ import { angleOf, dist, sub } from "@/cad/draft/geom";
 import type { SnapKind } from "@/cad/draft/kinds";
 import { findLayer, setCurrentLayer } from "@/cad/draft/layers";
 import { entityById, spaceEntities, type DraftEntity, type DraftModel, type DraftSpace, type Vec2 } from "@/cad/draft/model";
+import { syncAssocHatches } from "@/cad/draft/annot/boundary";
 import { pruneSelection, sessionFor, setSelection, subscribe, type DraftCmdResult } from "@/cad/draft/session";
 import { DEFAULT_SNAPS, SNAP_KINDS } from "@/cad/draft/snap";
 import { normalizeDraftDoc, emptyDraftDoc } from "@/cad/draft/doc";
@@ -120,7 +121,9 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     docRef.current = doc;
   }
   const commitModel = useCallback(
-    (m: DraftModel) => {
+    (m0: DraftModel) => {
+      // asociativní šrafy sledují změnu zdrojové hranice (B72)
+      const m = syncAssocHatches(docRef.current.draft, m0);
       const d = { ...docRef.current, draft: m };
       docRef.current = d;
       onCommit(d);

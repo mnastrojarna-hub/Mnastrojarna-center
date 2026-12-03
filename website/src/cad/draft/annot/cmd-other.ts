@@ -290,7 +290,8 @@ registerCommand({
     const h: HState = { pattern: isSolidName(name0) ? "SOLID" : name0, scale: v.hpscale ?? 1, angle: v.hpang ?? 0, solid: isSolidName(name0), island: v.hpisland ?? 0, assoc: v.hpassoc ?? true, double: false };
     const loops: Loop[] = [];
     const ids: string[] = [];
-    const picks: number[] = [];
+    // každá oblast: počet smyček a id hranic, které přidala – Zpět odebere obojí (B74)
+    const picks: { n: number; ids: string[] }[] = [];
     const kws = [KO.pattern, KO.scale, KO.angle, KO.solid, KO.user, KO.double, KO.gradient, KO.objects, KO.island, KO.assoc, KO.origin, KO.undo];
     for (;;) {
       const i = yield { k: "point", msg: loops.length ? tr("Zadejte další vnitřní bod nebo <dokončit>") : tr("Zadejte vnitřní bod"), kw: kws, none: true, preview: loops.length ? () => [hatchEntity(h, loops, ids) as NewEntity] : undefined };
@@ -302,9 +303,10 @@ registerCommand({
           c.log(`✗ ${noBoundary()}`);
           continue;
         }
-        picks.push(r.loops.length);
+        const nid = r.ids.filter((x, k) => !ids.includes(x) && r.ids.indexOf(x) === k);
+        picks.push({ n: r.loops.length, ids: nid });
         loops.push(...r.loops);
-        ids.push(...r.ids.filter((x) => !ids.includes(x)));
+        ids.push(...nid);
         c.log(tr("hranice: {0} smyček, plocha {1}", r.loops.length, c.fmt.len(hatchArea({ ...hatchEntity(h, r.loops, []), id: "", layer: "0" } as DHatch))));
         continue;
       }
@@ -319,14 +321,18 @@ registerCommand({
           if (!c.interactive) throw new Error(tr("žádný z vybraných objektů není uzavřený"));
           continue;
         }
-        picks.push(r.loops.length);
+        const nid = ents.map((e) => e.id).filter((x, k, a) => !r.skipped.includes(x) && !ids.includes(x) && a.indexOf(x) === k);
+        picks.push({ n: r.loops.length, ids: nid });
         loops.push(...r.loops);
-        ids.push(...ents.map((e) => e.id).filter((x) => !r.skipped.includes(x) && !ids.includes(x)));
+        ids.push(...nid);
         continue;
       }
       if (i.id === "undo") {
-        const n = picks.pop();
-        if (n) loops.splice(loops.length - n, n);
+        const pk = picks.pop();
+        if (pk) {
+          loops.splice(loops.length - pk.n, pk.n);
+          ids.splice(ids.length - pk.ids.length, pk.ids.length);
+        }
         continue;
       }
       yield* hatchOption(c, i.id, h);

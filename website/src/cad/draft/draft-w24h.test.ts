@@ -8,6 +8,8 @@ import { plotModel } from "./layout/plot";
 import { pageToSvg } from "./layout/raster";
 import { newDraftModel } from "./doc";
 import type { DArc, DraftEntity, DraftModel } from "./model";
+import { syncAssocHatches } from "./annot/boundary";
+import { hatchArea } from "./annot/patterns";
 import { pruneSelection, sessionFor, setSelection, type DraftSession } from "./session";
 import { createLayer, setLayer } from "./layers";
 
@@ -97,5 +99,26 @@ describe("B59 – SVG zachová tučné písmo a rodinu písma", () => {
     const svg = pageToSvg(plotModel(m, { size: "A4", ratio: 1 }));
     expect(svg).toMatch(/font-weight="bold"[^>]*>TUCNE</);
     expect(svg).toMatch(/font-family="[^"]*Courier New[^"]*"[^>]*>MONO</);
+  });
+});
+
+describe("B72 / B74 – asociativní šrafa", () => {
+  const hatch = () => m.entities.find((e) => e.type === "hatch") as unknown as { boundary?: string[]; loops: unknown[] };
+  it("B72: změna poloměru zdrojové kružnice přepočte smyčky šrafy", () => {
+    ok('kružnice 0,0 10; šrafa 0,0 ""');
+    const h0 = hatch();
+    expect(h0.boundary).toEqual(["e1"]);
+    const prev = m;
+    const next = { ...m, entities: m.entities.map((e) => (e.id === "e1" ? { ...e, r: 15 } : e)) } as DraftModel;
+    const out = syncAssocHatches(prev, next);
+    const h = out.entities.find((e) => e.type === "hatch")!;
+    expect(hatchArea(h as never)).toBeCloseTo(Math.PI * 225, 1);
+    // beze změny zdroje se model nemění
+    expect(syncAssocHatches(prev, { ...m })).toEqual({ ...m });
+  });
+  it("B74: Zpět během tvorby odebere i hranice zrušené oblasti", () => {
+    ok('kružnice 0,0 5; kružnice 50,0 5; šrafa 0,0 50,0 zpět ""');
+    expect(hatch().boundary).toEqual(["e1"]);
+    expect(hatch().loops).toHaveLength(1);
   });
 });
