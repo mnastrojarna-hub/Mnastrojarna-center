@@ -2,6 +2,7 @@
  * UI registr modulů rozšíření: vlastní formuláře prvků a akce tlačítek (co nevytváří prvek, např. export rozvinu).
  * Modul UI (soubor v `components/cad/ext/`) je importován z `components/cad/ext/index.tsx`.
  */
+import type { Ref } from "@/cad/refs";
 import type { ComponentType } from "react";
 import type { BuildResult, CadDoc, Feature, Vec3 } from "@/cad/types";
 import type { SelItem } from "../selection";
@@ -29,6 +30,8 @@ export type ExtActionApi = {
   arg?: string;
   /** spustí textové příkazy jako konzole (nový díl, sestava…) a vrátí protokol; jen v okně aplikace (kola a ozubení) */
   runText?: (text: string) => Promise<string>;
+  /** odkazy výběru a počty entit (pole odkazu v okně akce: „Použít aktuální výběr“, „Vybrat ze seznamu“ – QA2-06) */
+  refs?: { selectionRefs: Ref[]; counts?: { faces: number; edges: number; vertices: number } };
 };
 
 export type ExtUi = {

@@ -56,7 +56,8 @@ describe("stav průvodce", () => {
     const keys = g.flatMap((x) => x.rows.map((r) => r.key));
     expect(keys).not.toContain("out");
     expect(keys).not.toContain("mode");
-    expect(keys).not.toContain("positionRef");
+    // QA2-06: poloha odkazem (bod, hrana, plocha) už při vytvoření – jako ve formuláři úprav
+    expect(keys).toContain("positionRef");
     expect(keys).not.toContain("ha"); // jen u vlastního základního profilu
     const custom = tableRows(KINDS.spur.rows, { ...KINDS.spur.defaults(), rack: "custom" }, "edit").flatMap((x) => x.rows.map((r) => r.key));
     expect(custom).toEqual(expect.arrayContaining(["ha", "hf", "rho", "out", "mode", "positionRef"]));
@@ -205,5 +206,17 @@ describe("2D náhled", () => {
       const p = pairSketch(k, planPair(k, {}).res);
       expect(p.shapes.length, k).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe("QA2-06: poloha kola odkazem při vytvoření", () => {
+  it("do otevřeného dílu se odkaz zapíše do prvku; do nového dílu se nepřenáší (míří do jiného dokumentu)", () => {
+    const ref = { kind: "vertex", index: 3 } as never;
+    const doc = { ...emptyDoc("Díl"), features: [] };
+    const here = planCreate(doc, { kind: "spur", data: { ...KINDS.spur.defaults(), positionRef: ref }, out: "wheel", op: "new", target: "this" } as never);
+    expect(here.kind).toBe("commit");
+    expect(here.kind === "commit" && (here.feature as { data: Record<string, unknown> }).data.positionRef).toEqual(ref);
+    const other = planCreate(doc, { kind: "spur", data: { ...KINDS.spur.defaults(), positionRef: ref }, out: "wheel", op: "new", target: "new" } as never);
+    expect(other.kind === "text" && other.script).not.toMatch(/positionRef/);
   });
 });
