@@ -19,7 +19,7 @@ import { describeConstraint, describeDim, entityText, solveSketchFeature, target
 import { getExt, type ExtParam } from "./ext/registry";
 import { toAxisDef, toDirection } from "./ext/place";
 import { getLang, tr } from "./i18n";
-import { evalExpr, exprRefs, getPath as numAt, resolveVariables, VAR_NAME } from "./params";
+import { deleteVariable, evalExpr, exprRefs, getPath as numAt, resolveVariables, VAR_NAME, variableUses } from "./params";
 import { pickFieldsOf } from "./pick-fields";
 import { EXTRUDE_EDIT_FIELDS, extrudeFieldValue } from "./agent-extr";
 import { measureDim } from "./sketch-solver";
@@ -1013,13 +1013,17 @@ function variables(res: EditResult, cmd: Extract<EditCmd, { kind: "var" | "varDe
   const at = vars.findIndex((v) => v.name === cmd.name);
   if (cmd.kind === "varDelete") {
     if (at < 0) throw new Error(tr("proměnná „{0}“ není – proměnné: {1}", cmd.name, vars.map((v) => v.name).join(", ") || "—"));
-    vars.splice(at, 1);
-    doc.variables = vars;
+    const users = variableUses(doc, cmd.name);
+    const touched = bindingsUsing(doc, cmd.name).map((x) => x.f.id);
+    const last = resolveVariables(doc.variables, cfg?.values ?? {}).values[cmd.name];
+    // NAV-04: závislá místa dostanou poslední hodnotu proměnné – model se nezmění, vazby nezůstanou nevyřešené
+    const next = deleteVariable(doc, cmd.name);
+    doc.variables = next.variables;
+    if (next.bindings) doc.bindings = next.bindings;
     res.changed = true;
-    const users = [...vars.filter((v) => exprRefs(v.expr).includes(cmd.name)).map((v) => v.name), ...bindingsUsing(doc, cmd.name).map((x) => `${x.f.name}.${x.path}`)];
     res.log.push(tr("✓ proměnná {0} smazána", cmd.name));
-    if (users.length) res.log.push(tr("⚠ na {0} odkazují: {1} – teď skončí chybou proměnných; upravte je (proměnná …, upravit … klíč=číslo)", cmd.name, users.join(", ")));
-    res.touched = bindingsUsing(res.doc, cmd.name).map((x) => x.f.id);
+    if (users.length) res.log.push(tr("⚠ na {0} odkazovaly: {1} – dosazena poslední hodnota {2}", cmd.name, users.join(", "), fmt(last)));
+    res.touched = touched;
     return res;
   }
   if (!VAR_NAME.test(cmd.name)) throw new Error(tr("neplatný název proměnné „{0}“ – písmena, číslice, podtržítko; nesmí začínat číslicí", cmd.name));

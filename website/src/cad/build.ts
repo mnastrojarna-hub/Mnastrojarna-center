@@ -24,7 +24,7 @@ import { threadByName } from "./defaults";
 import { drillFitsThread, fmtDrill, headBelowThread, holeHeadOf, holeKindOf, holeTip, staleHeadOf, tapDrillD, tipAngleOk, type HoleHead } from "./hole-spec";
 import { resolveDoc } from "./params";
 import { entityIndex, planeDefToSketchPlane, pointOf, resolveAxis, resolveDirection, resolvePlaneDef, resolveRef, V, type ResolveCtx } from "./ref-resolve";
-import { planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
+import { datumCycleRef, planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
 import { findLoops, nestLoops, shapeSegs, splinePoints, type Loop, type Seg } from "./sketch";
 import { hasTangents } from "./spline-tangent";
 import { sketchSplineEdge } from "./spline-occ";
@@ -661,6 +661,9 @@ function revolveTool(f: RevolveF, ctx: Ctx): Shape {
   const plane = planeOf(sk.plane);
   const ax = resolveAxis(rc, f.axisDef, sk, f.axis);
   const prof = () => profileSketch(sk, plane, { thin: f.thin });
+  // A4: úhel mimo (0; 360] se tiše neořezává (−360 dříve dalo 0,01° a jiný objem) – odmítnout s vysvětlením
+  for (const [w, a] of [[tr("Úhel"), f.angle], [tr("Úhel (směr 2)"), f.angle2 ?? 0]] as const)
+    if (!Number.isFinite(a) || a < 0 || a > 360) throw new Error(tr("{0} rotace {1}° je mimo rozsah 0–360° – pro opačný směr použijte volbu Směr nebo jinou osu.", w, a));
   const a1 = Math.max(0.01, Math.min(360, f.angle || 360));
   const rev = (dir: Vec3, angle: number) => prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
   let s = rev(ax.dir, a1);
@@ -834,6 +837,19 @@ export function cachedSteps(input: CadDoc): { n: number; shapes: Shape[]; status
  * `opts.preferActive`: po stavbě přepne aktivní těleso na `doc.activeBody` (jen pro zobrazení v editoru dílu – aktivní těleso je
  * ve výsledném složeném tvaru první, takže indexy jeho ploch a hran souhlasí s tím, co prvky ukládají). Komponenty sestav se staví bez toho.
  */
+/**
+ * QA2-01: starší skica založená na pomocné rovině nesla jen pevnou kopii roviny (popisek = název roviny, stejný počátek
+ * a normála jako uložená rovina). Takovou skicu svážeme s rovinou, aby po změně rodiče následovala.
+ */
+function legacyDatumDef(f: SketchF, features: Feature[], i: number): PlaneDef | undefined {
+  const p = f.plane;
+  if (p.kind !== "custom" || !p.label) return undefined;
+  const same = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
+  const d = features.slice(0, i).find((x) => x.type === "datum" && x.name === p.label);
+  if (!d || d.type !== "datum" || !same(d.origin, p.origin) || !same(d.normal, p.normal)) return undefined;
+  return { kind: "datum", featureId: d.id };
+}
+
 export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { preferActive?: boolean; onProgress?: BuildProgressFn; noCache?: boolean } = {}): Promise<{ body: Shape | null; status: FeatureStatus[]; paramErrors: string[]; resolved: Resolved; bodies: NamedBody[] }> {
   const { doc, errors: paramErrors } = resolveDoc(input);
   // chybějící data importu (dorazí s dalším požadavkem) – selhaný import se nesmí zapamatovat pro tentýž dokument
@@ -1071,12 +1087,13 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       }
       switch (f.type) {
         case "sketch": {
-          if (!f.planeDef) {
+          const pd = f.planeDef ?? legacyDatumDef(f, doc.features, i);
+          if (!pd) {
             sketches.set(f.id, f);
             break;
           }
           try {
-            const plane = planeDefToSketchPlane(rctx(ctxOf()), f.planeDef, planeDefLabel(f.planeDef));
+            const plane = planeDefToSketchPlane(rctx(ctxOf()), pd, f.planeDef ? planeDefLabel(pd) : f.plane.kind === "custom" ? f.plane.label : undefined);
             const sk: SketchF = { ...f, plane };
             sketches.set(f.id, sk);
             features[i] = sk;
@@ -1089,6 +1106,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
         }
         case "datum": {
           if (f.planeDef) {
+            const cyc = datumCycleRef(features, f.id, f.planeDef);
+            if (cyc) throw new Error(tr("Cyklický odkaz: rovina „{0}“ nesmí odkazovat na sebe ani na pozdější prvek „{1}“ – zvolte prvek výše ve stromu.", f.name, cyc));
             const p = resolvePlaneDef(rctx(ctxOf()), f.planeDef);
             features[i] = { ...f, origin: p.origin, normal: p.normal, xDir: p.xDir };
             resolved.datums[f.id] = p;
@@ -1249,6 +1268,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           if (!body) throw new Error(tr("Není co zrcadlit."));
           const origin: Vec3 = f.plane === "YZ" ? [f.offset, 0, 0] : f.plane === "XZ" ? [0, f.offset, 0] : [0, 0, f.offset];
           const mirrored = (s: Shape) => (f.planeDef ? s.clone().mirror(planeFrom(resolvePlaneDef(rctx(ctxOf()), f.planeDef))) : s.clone().mirror(f.plane, origin)) as Shape;
+          // QA3-B18: „Vybrané prvky“ bez výběru není „celé těleso“ – vyžádat výběr
+          if (f.featureIds && !f.featureIds.length) throw new Error(tr("Zrcadlení „Vybrané prvky“: nevybrán žádný prvek – zaškrtněte prvky k zrcadlení, nebo zvolte Celé těleso."));
           if (f.featureIds?.length) {
             // zrcadlení jen vybraných prvků: zrcadlí se jejich nástrojová tělesa a uplatní stejnou operací (přidat / odebrat)
             let acc: Shape = body;

@@ -40,7 +40,7 @@ import { embedBlobs, internBlobs, missingBlobFiles } from "@/cad/blobs";
 import { gcVaultBlobs, loadDocBlobs, lostImportsText, persistDocBlobs } from "@/cad/vault-blobs";
 import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
-import { resolveDoc } from "@/cad/params";
+import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
 import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
 import { AGENT_API_VERSION, AGENT_COMMANDS, parseAgentText } from "@/cad/agent";
@@ -136,7 +136,7 @@ import { AsmMassDialog } from "./asm-mass-dialog";
 import { allColored, colorComponents, colorTargets } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
-import type { Ref } from "@/cad/refs";
+import type { PlaneDef, Ref } from "@/cad/refs";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { SheetAside } from "./bottom-sheet";
 import { Sketcher, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
@@ -2186,6 +2186,13 @@ export function CadApp() {
     if (target.want === "vertex" && base.kind !== "vertex") return flash(tr("Vyberte vrchol (filtr Bod)."));
     if ((target.want === "face" || target.want === "plane") && base.kind !== "face") return flash(tr("Vyberte plochu."));
     if (target.want === "edge" && base.kind !== "edge") return flash(tr("Vyberte hranu."));
+    // QA3-B01: odkazy se řeší na aktivním tělese – plochu / hranu jiného tělesa nepřijmout (dříve se přijala a pak selhala)
+    const bs = result?.bodies;
+    if (bs && bs.length > 1 && (base.kind === "face" || base.kind === "edge")) {
+      const owner = bs.find((b) => (base.kind === "face" ? base.index >= b.faceStart && base.index < b.faceStart + b.faceCount : base.index >= b.edgeStart && base.index < b.edgeStart + b.edgeCount));
+      const act = bs.find((b) => b.active);
+      if (owner && !owner.active) return flash(tr("Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.", owner.name, act?.name ?? "?"));
+    }
     let ref: Ref = base;
     try {
       const info = await cad.refInfo(doc, base);
@@ -2528,8 +2535,9 @@ export function CadApp() {
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
   };
-  const createSketch = (plane: SketchPlane) => {
-    const f: Feature = { id: uid(), name: nextName(doc, "sketch"), type: "sketch", plane, entities: [] };
+  const createSketch = (plane: SketchPlane, planeDef?: PlaneDef) => {
+    // QA2-01: skica na pomocné rovině drží asociativní vazbu (planeDef) – po změně rodiče se posune s rovinou
+    const f: Feature = { id: uid(), name: nextName(doc, "sketch"), type: "sketch", plane, entities: [], ...(planeDef ? { planeDef } : {}) };
     commit({ ...doc, features: [...doc.features, f] });
     setPlanePick(false);
     setActiveId(null);
@@ -3244,7 +3252,7 @@ export function CadApp() {
     { id: "faceOff", label: tr("Rovnoběžně s vybranou plochou…"), icon: "face", tone: "sketch", disabled: selFaces.length !== 1, hint: tr("nejdřív vyberte 1 rovinnou plochu"), why: tr("nejdřív vyberte 1 rovinnou plochu"), onClick: parallelFace },
     { id: "mid", label: tr("Střední rovina mezi 2 plochami"), icon: "face", tone: "sketch", disabled: selFaces.length !== 2, hint: tr("nejdřív vyberte 2 plochy"), why: tr("nejdřív vyberte 2 plochy"), onClick: midPlane },
     { id: "pts", label: tr("Třemi body (3 vybrané vrcholy)"), icon: "datum", tone: "ref", disabled: selVerts.length !== 3, hint: tr("filtr výběru Bod → vyberte 3 vrcholy"), why: tr("filtr výběru Bod → vyberte 3 vrcholy"), onClick: threePoints },
-    ...(datums.length ? ([{ divider: true, label: tr("Pomocné roviny") }, ...datums.map((d) => ({ id: d.id, label: d.name, icon: "datum" as CadIconName, tone: "ref" as const, onClick: () => createSketch({ kind: "custom", origin: d.origin, normal: d.normal, xDir: d.xDir, label: d.name }) }))] as RMenuEntry[]) : []),
+    ...(datums.length ? ([{ divider: true, label: tr("Pomocné roviny") }, ...datums.map((d) => ({ id: d.id, label: d.name, icon: "datum" as CadIconName, tone: "ref" as const, onClick: () => createSketch({ kind: "custom", origin: d.origin, normal: d.normal, xDir: d.xDir, label: d.name }, { kind: "datum", featureId: d.id }) }))] as RMenuEntry[]) : []),
   ];
   const exportEntries: RMenuEntry[] = EXPORTS.map((e) => ({ id: e.f, label: e.label, icon: "export", tone: "file", hint: e.hint, disabled: !hasBody, why: WHY_BODY, onClick: () => exportModel(e.f) }));
   // dokument jako textové příkazy (cad/doc-script.ts) – díl i sestava, i bez tělesa
@@ -3730,10 +3738,9 @@ export function CadApp() {
       bindings: doc.bindings ?? {},
       values: resolved.values,
       setBinding: (key: string, expr: string | null) => {
-        const b = { ...(doc.bindings ?? {}) };
-        if (expr == null) delete b[key];
-        else b[key] = expr;
-        commit({ ...doc, bindings: b });
+        // NAV-07 / B42: zrušení vazby ponechá aktuální vyhodnocenou hodnotu
+        if (expr == null) return commit(unbindParam(doc, key));
+        commit({ ...doc, bindings: { ...(doc.bindings ?? {}), [key]: expr } });
       },
     }),
     [doc, resolved.values, commit],
