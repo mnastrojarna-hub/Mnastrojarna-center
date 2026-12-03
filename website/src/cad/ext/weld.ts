@@ -6,7 +6,7 @@
 import { extPlane, hasPlaneDef } from "./place";
 import { tr } from "../i18n";
 import type * as R from "replicad";
-import { registerExt, type ExtBuildCtx, type Shape } from "./registry";
+import { registerExt, type ExtBuildCtx, type ExtParam, type Shape } from "./registry";
 import {
   add,
   alignShift,
@@ -60,6 +60,14 @@ async function halfSpace(origin: Vec3, normal: Vec3): Promise<Shape> {
   const n = norm(normal);
   const plane = new r.Plane(origin, perp(n), n);
   return r.drawRectangle(BIG, BIG).sketchOnPlane(plane).extrude(BIG / 2) as Shape;
+}
+
+/** QA3-U39: řada děrových / bodových svarů klikem – první a poslední bod (vrchol, střed hrany…); mají přednost před osou a roztečí */
+function ROW_POINT_PARAMS(): ExtParam[] {
+  return [
+    { key: "fromRef", label: tr("První bod řady (klik v modelu)"), kind: "point", hint: tr("s posledním bodem: body rovnoměrně od prvního k poslednímu (počet), osa a posun se nepoužijí") },
+    { key: "toRef", label: tr("Poslední bod řady (klik v modelu)"), kind: "point" },
+  ];
 }
 
 function polyDrawing(r: Rep, pts: Vec2[]): R.Drawing {
@@ -526,6 +534,7 @@ registerExt({
     { key: "pitch", label: tr("Rozteč e"), kind: "number", min: 1 },
     { key: "axis", label: tr("Řada podél"), kind: "enum", options: [{ v: "long", l: tr("delší strany plochy") }, { v: "short", l: tr("kratší strany plochy") }] },
     { key: "shift", label: tr("Posun řady"), kind: "number" },
+    ...ROW_POINT_PARAMS(),
     { key: "t", label: tr("Tloušťka horního plechu (0 = z modelu)"), kind: "number", min: 0 },
     { key: "cap", label: tr("Převýšení (kruhový otvor)"), kind: "number", min: 0, step: 0.5 },
     { key: "field", label: tr("Montážní svar"), kind: "bool" },
@@ -555,6 +564,7 @@ registerExt({
     { key: "pitch", label: tr("Rozteč e"), kind: "number", min: 1 },
     { key: "axis", label: tr("Řada podél"), kind: "enum", options: [{ v: "long", l: tr("delší strany plochy") }, { v: "short", l: tr("kratší strany plochy") }] },
     { key: "shift", label: tr("Posun řady"), kind: "number" },
+    ...ROW_POINT_PARAMS(),
     { key: "field", label: tr("Montážní svar"), kind: "bool" },
     { key: "process", label: tr("Metoda (ISO 4063)"), kind: "enum", options: PROCESS_OPTIONS },
   ],

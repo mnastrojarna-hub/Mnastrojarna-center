@@ -269,6 +269,8 @@ export type CadDoc = {
   activeConfig?: string | null;
   /** popisové údaje (razítko výkresu) */
   props?: { number?: string; author?: string; revision?: string; note?: string };
+  /** QA3-U156: parametry generátoru, který sestavu vytvořil (rám formy) – průvodce je předvyplní a sestavu přestaví */
+  generator?: { kind: "moldBase"; params: Record<string, unknown> };
   /** druh položky kusovníku dílu (vyráběný / normálie / nakupovaný) a údaje normálie / nakupované položky – cad/bom-model.ts */
   supply?: SupplyInfo;
   /** „part“ (výchozí) = díl z historie prvků; „assembly“ = sestava z komponent; „draft“ = 2D výkres (model v `draft`) */

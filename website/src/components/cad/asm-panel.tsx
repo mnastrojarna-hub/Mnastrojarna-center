@@ -1043,8 +1043,9 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
 }
 
 /** Průvodce rámem vstřikovací formy. */
-export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void }) {
-  const [p, setP] = useState<MoldBaseParams>(defaultMoldBase);
+export function MoldWizard({ onCreate, initial, onRebuild }: { onCreate: (p: MoldBaseParams) => void; initial?: MoldBaseParams | null; onRebuild?: (p: MoldBaseParams) => void }) {
+  // QA3-U156: otevřeno nad rámem z generátoru → předvyplněné jeho parametry a volba „Přestavět tento rám“
+  const [p, setP] = useState<MoldBaseParams>(initial ?? defaultMoldBase);
   const set = (k: keyof MoldBaseParams, v: number) => setP({ ...p, [k]: v });
   const issues = moldBaseIssues(p);
   const sizes: [number, number][] = [
@@ -1115,8 +1116,13 @@ export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void
           ))}
         </ul>
       )}
-      <button type="button" disabled={issues.length > 0} onClick={() => onCreate(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
-        {tr("Vytvořit rám formy")}
+      {onRebuild && (
+        <button type="button" data-mold-rebuild disabled={issues.length > 0} onClick={() => onRebuild(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
+          {tr("Přestavět tento rám (krok Zpět vrátí původní)")}
+        </button>
+      )}
+      <button type="button" disabled={issues.length > 0} onClick={() => onCreate(p)} className={cn("w-full rounded py-2 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50", onRebuild ? "border border-brand text-brand hover:bg-brand/5" : "bg-brand text-white hover:bg-brand-600")}>
+        {onRebuild ? tr("Vytvořit nový rám v nové záložce") : tr("Vytvořit rám formy")}
       </button>
     </div>
   );

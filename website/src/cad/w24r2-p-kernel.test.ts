@@ -10,7 +10,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
-import { defaultMoldBase, guidePillar, moldBase, moldBaseIssues } from "./assembly";
+import { defaultMoldBase, guidePillar, moldBase, moldBaseIssues, moldParamsOf } from "./assembly";
 import { buildDoc } from "./build";
 import { notScrewDoc } from "./clash-detail";
 import { setHostAssets } from "./host-assets";
@@ -89,4 +89,14 @@ describe("QA3-B121 – pružina jako nové těleso", () => {
     expect(add.bodies?.length ?? 1).toBe(1);
     expect(sep.bodies!.find((b) => b.name === "Těleso 2")!.volume).toBeGreaterThan(add.metrics!.volume - 27000);
   }, 120_000);
+});
+
+describe("QA3-U156 – rám si pamatuje parametry generátoru", () => {
+  it("moldParamsOf vrátí zadání rámu, cizí sestava null", () => {
+    const p = { ...defaultMoldBase, width: 246, length: 296, cavity: { w: 100, l: 120, depth: 20 } };
+    const doc = moldBase(p, "R");
+    expect(moldParamsOf(doc)).toEqual(p);
+    expect(moldParamsOf(JSON.parse(JSON.stringify(doc)))).toEqual(p); // přežije uložení
+    expect(moldParamsOf({ ...emptyDoc("X") })).toBeNull();
+  });
 });

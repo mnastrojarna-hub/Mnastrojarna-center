@@ -866,6 +866,26 @@ function perp(n: Vec3): Vec3 {
   return norm(Math.abs(n[2]) < 0.9 ? cross(n, [0, 0, 1]) : cross(n, [1, 0, 0]));
 }
 
+/**
+ * QA3-U39: rámec a polohy řady. Bez odkazů jako dřív (střed plochy, osa, rozteč, posun); s `fromRef` a `toRef` (klik na vrchol /
+ * střed hrany…) leží body rovnoměrně od prvního k poslednímu (průmět do roviny plochy), řada míří od prvního k poslednímu.
+ */
+function rowLayout(data: Record<string, unknown>, ctx: ExtBuildCtx, face: R.Face, p: RowData): { fr: { c: Vec3; n: Vec3; u: Vec3; v: Vec3 }; xs: number[] } {
+  const fr = rowFrame(face, p.axis);
+  const a = data.fromRef;
+  const b = data.toRef;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return { fr, xs: rowPositions(p.n, p.pitch, p.shift) };
+  if (!ctx.resolvePoint) throw new Error(tr("Body řady odkazem nelze vyřešit."));
+  const onPlane = (q: Vec3) => sub(q, mul(fr.n, dot(sub(q, fr.c), fr.n)));
+  const A = onPlane(ctx.resolvePoint(a as never));
+  const B = onPlane(ctx.resolvePoint(b as never));
+  const L = len(sub(B, A));
+  if (!(L > 1e-6)) throw new Error(tr("První a poslední bod řady splývají – vyberte dva různé body."));
+  const u = norm(sub(B, A));
+  p.pitch = p.n > 1 ? L / (p.n - 1) : 0;
+  return { fr: { c: A, n: fr.n, u, v: cross(fr.n, u) }, xs: p.n > 1 ? Array.from({ length: p.n }, (_, i) => (L * i) / (p.n - 1)) : [0] };
+}
+
 export async function buildPlug(data: Record<string, unknown>, ctx: ExtBuildCtx): Promise<Shape | null> {
   const r = await rep();
   const o = await oc();
@@ -878,14 +898,13 @@ export async function buildPlug(data: Record<string, unknown>, ctx: ExtBuildCtx)
   const { entry, item: face } = pickAt(list, "faces", p.faces[0]);
   if (entry.weld) throw new Error(tr("Plocha patří svaru – vyberte plochu plechu."));
   const solid = ownerSolid(entry, face, "face");
-  const fr = rowFrame(face, p.axis);
+  const { fr, xs } = rowLayout(data, ctx, face, p);
   let t = p.t;
   if (!(t > 0)) t = (await rayDepth(solid, add(fr.c, mul(fr.n, -1e-3)), mul(fr.n, -1))) + 1e-3;
   if (!(t > 1e-3)) throw new Error(tr("Tloušťku horního plechu se nepodařilo změřit – zadejte ji (t)."));
   const slot = p.slot > p.d ? p.slot : 0;
   const tools: Shape[] = [];
   const domes: Shape[] = [];
-  const xs = rowPositions(p.n, p.pitch, p.shift);
   for (const x of xs) {
     const at = add(fr.c, mul(fr.u, x));
     if (pointDist(o, at, face).d > 1e-4) throw new Error(tr("Otvor v poloze {0} mm leží mimo vybranou plochu – zmenšete rozteč nebo počet.", Math.round(x * 10) / 10));
@@ -957,8 +976,7 @@ export async function buildSpot(data: Record<string, unknown>, ctx: ExtBuildCtx)
   if (!(p.d > 0)) throw new Error(tr("Průměr bodu musí být kladný."));
   const { entry, item: face } = pickAt(list, "faces", p.faces[0]);
   if (entry.weld) throw new Error(tr("Plocha patří svaru – vyberte plochu plechu."));
-  const fr = rowFrame(face, p.axis);
-  const xs = rowPositions(p.n, p.pitch, p.shift);
+  const { fr, xs } = rowLayout(data, ctx, face, p);
   const marks: Shape[] = [];
   for (const x of xs) {
     const at = add(fr.c, mul(fr.u, x));

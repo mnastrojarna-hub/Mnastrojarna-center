@@ -14,6 +14,8 @@ import { Btn, FloatPanel, Row, Segmented, Toggle } from "./ui";
 
 /** Směr vyhození (= směr otevírání formy) – viz `mold-pull.ts` (`pull` jednotkový, `pullRaw` zadání v poli, `pullDef` odkaz). */
 export type { DraftSetup };
+/** QA3-U50: zadání vyhazovačů v panelu – Ø, max. rozteč mřížky, délka dříku (chybí = automaticky) */
+export type EjectorOpts = { d?: number; spacing?: number; len?: number };
 /** analýza ploch: žádná / zebra / křivost / tloušťka stěn */
 export type SurfaceSetup = { mode: "none" | "zebra" | "curvature" | "thickness"; limit: number; info?: string };
 
@@ -35,6 +37,9 @@ export function MoldPanel({
   onClose,
   surface,
   setSurface,
+  ejOpts = {},
+  setEjOpts,
+  ejLenAuto = 0,
 }: {
   bbox: [Vec3, Vec3] | null;
   draft: DraftSetup;
@@ -49,6 +54,9 @@ export function MoldPanel({
   onClose: () => void;
   surface: SurfaceSetup;
   setSurface: (s: SurfaceSetup) => void;
+  ejOpts?: EjectorOpts;
+  setEjOpts?: (o: EjectorOpts) => void;
+  ejLenAuto?: number;
 }) {
   const [tab, setTab] = useState<"draft" | "surface" | "shrink" | "eject" | "cool">("draft");
   const [shrinkId, setShrinkId] = useState("pp");
@@ -169,7 +177,15 @@ export function MoldPanel({
           <p className="text-[11.5px] leading-relaxed text-[#6b7785]">{tr("Návrh pravidelného rozmístění vyhazovačů v průmětu dílu kolmo na směr otevírání formy. Na díl se přidají díry, do sestavy skutečné vyhazovače.")}</p>
           <div data-mold-eject-dir>{pullField(tr("Směr otevírání formy (= vyhození)"), false)}</div>
           {dirNote}
+          {setEjOpts && (
+            <div className="grid grid-cols-3 gap-2" data-mold-eject-opts>
+              <Num label={tr("Ø vyhazovače")} value={ejOpts.d ?? ejectors[0]?.d ?? 3} min={1} onChange={(v) => setEjOpts({ ...ejOpts, d: v })} />
+              <Num label={tr("Max. rozteč")} value={ejOpts.spacing ?? 0} min={0} hint={tr("0 = auto")} onChange={(v) => setEjOpts({ ...ejOpts, spacing: v || undefined })} />
+              <Num label={tr("Délka dříku")} value={ejOpts.len ?? ejLenAuto} min={10} onChange={(v) => setEjOpts({ ...ejOpts, len: v })} />
+            </div>
+          )}
           <Row k={tr("Navrženo")} v={ejectors.length ? `${ejectors.length} × Ø${ejectors[0].d} mm` : "—"} />
+          <p className="text-[11px] leading-relaxed text-[#6b7785]">{tr("Čelo dříku dosedá do spodní plochy dílu (proti směru otevírání), hlava je pod ním – délka dříku = zdvih vyhození + vedení v deskách.")}</p>
           <div className="grid grid-cols-2 gap-2">
             <Btn disabled={!bbox || !dirOk} onClick={() => onEjectors(ejectors, "holes")}>
               {tr("Díry do dílu")}

@@ -572,9 +572,11 @@ export function guideBush(d: number, length: number, collar = 8): CadDoc {
 }
 
 /** Vyhazovač s válcovou hlavou (DIN ISO 8694 / 6751 – zjednodušeně). */
+/** výška hlavy vyhazovače (ejectorPin) */
+export const ejectorHeadH = (d: number) => (d <= 6 ? 3 : 5);
 export function ejectorPin(d: number, length: number): CadDoc {
   const dh = d <= 3 ? d + 3 : d <= 6 ? d + 4 : d + 6;
-  const kh = d <= 6 ? 3 : 5;
+  const kh = ejectorHeadH(d);
   return stdPart(tr("Vyhazovač Ø{0}×{1}", d, length), "1.2516", [
     { id: uid(), name: "Hlava", type: "cylinder", radius: dh / 2, height: kh, position: [0, 0, 0], axis: "Z", mode: "new" },
     { id: uid(), name: "Dřík", type: "cylinder", radius: d / 2, height: length, position: [0, 0, kh], axis: "Z", mode: "add" },
@@ -643,6 +645,13 @@ function plate(name: string, w: number, l: number, t: number, holes: PlateHole[]
  * QA3-B120: neplatné zadání rámu formy (stejná pravidla jako příkaz „rám formy“) – průvodce je ukáže a nedovolí vytvořit,
  * `moldBase` s ním skončí chybou (dřív deska A tiše bez kapsy a sestava bez upozornění).
  */
+/** QA3-U156: uložené parametry rámu formy ze sestavy (null = sestava není z generátoru rámu) */
+export function moldParamsOf(doc: CadDoc | null | undefined): MoldBaseParams | null {
+  const g = doc?.generator;
+  if (!g || g.kind !== "moldBase") return null;
+  return { ...defaultMoldBase, ...(g.params as Partial<MoldBaseParams>) };
+}
+
 export function moldBaseIssues(p: MoldBaseParams): string[] {
   const out: string[] = [];
   if (!(p.width >= 100) || !(p.length >= 100)) out.push(tr("Šířka a délka rámu musí být alespoň 100 mm."));
@@ -753,7 +762,7 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   const pinDoc = ejectorPin(6, pinLen);
   for (const [x, y] of pins) add(pinDoc, p.clamp + 4 + p.ejector, "Vyhazování", [0, 0, 0], [x, y], "#e03930");
 
-  return { ...emptyAssembly(name), components: comps, material: p.material, props: { number: "SF-001", note: tr("Rám {0}×{1}", W, L) } };
+  return { ...emptyAssembly(name), components: comps, material: p.material, props: { number: "SF-001", note: tr("Rám {0}×{1}", W, L) }, generator: { kind: "moldBase", params: { ...p, cavity: p.cavity ? { ...p.cavity } : null } } };
 }
 
 // ---------------- pole a zrcadlení komponent ----------------

@@ -6,7 +6,7 @@ import { tr } from "./i18n";
 import type { AsmComponent, Axis, CadDoc, Feature, MeshData, Placement, Vec3 } from "./types";
 import { uid } from "./types";
 import type { Direction } from "./refs";
-import { ejectorPin, eulerXYZ, partComponent, rotationBetween } from "./assembly";
+import { ejectorHeadH, ejectorPin, eulerXYZ, partComponent, rotationBetween } from "./assembly";
 
 // ---------------- smrštění ----------------
 
@@ -230,10 +230,6 @@ export function ejectorLength(bbox: [Vec3, Vec3], dir?: Vec3): number {
 }
 
 /**
- * Umístění vyhazovače (díl s osou +Z, hlava dole) do sestavy: hlava `gap` pod dílem proti směru vyhození, dřík ve směru vyhození.
- * `bbox` = obálka dílu, `len` = délka dříku.
- */
-/**
  * QA3-U49: komponenty vyhazovačů do sestavy – stejný průměr a délka = JEDEN zdrojový díl pro všechny polohy, takže kusovník
  * (i CSV) má jednu položku „12 ks“, ne 12 řádků po 1 ks (dřív nový dokument s vlastními id prvků pro každý vyhazovač).
  */
@@ -246,11 +242,17 @@ export function ejectorPinComponents(list: EjectorSuggestion[], bbox: [Vec3, Vec
   });
 }
 
-export function ejectorPinPlacement(e: EjectorSuggestion, bbox: [Vec3, Vec3], len: number, gap = 5): Partial<Placement> {
-  if (!e.dir || isPlusZ(e.dir)) return { position: [e.x, e.y, bbox[0][2] - len - gap] };
+/**
+ * Umístění vyhazovače (díl s osou +Z, hlava dole) do sestavy: dřík ve směru vyhození, ČELO dříku v dosedací ploše = spodní
+ * ploše dílu proti směru vyhození (QA3-U50: dřív hlava 5 mm pod dílem → nevysvětlená mezera 2 mm mezi čelem a dílem);
+ * `gap` = záměrná vůle čela pod dosedací plochou. `bbox` = obálka dílu, `len` = délka dříku.
+ */
+export function ejectorPinPlacement(e: EjectorSuggestion, bbox: [Vec3, Vec3], len: number, gap = 0): Partial<Placement> {
+  const back = len + ejectorHeadH(e.d) + gap;
+  if (!e.dir || isPlusZ(e.dir)) return { position: [e.x, e.y, bbox[0][2] - back] };
   const f = moldFrame(e.dir);
   const fb = frameBox(bbox, f);
-  return { position: fromFrame(f, e.x, e.y, fb.lo[2] - len - gap), rotation: eulerXYZ(rotationBetween([0, 0, 1], f.w)) };
+  return { position: fromFrame(f, e.x, e.y, fb.lo[2] - back), rotation: eulerXYZ(rotationBetween([0, 0, 1], f.w)) };
 }
 
 // ---------------- chladicí kanály ----------------

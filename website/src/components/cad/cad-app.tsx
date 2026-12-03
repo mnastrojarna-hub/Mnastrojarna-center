@@ -18,7 +18,7 @@ import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, r
 import { recordExport } from "@/cad/doc-outputs";
 import { staleCopies, staleCopyText } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
-import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
+import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
@@ -76,7 +76,7 @@ import { LibraryDialog } from "./library-dialog";
 import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
-import { MoldPanel, type DraftSetup, type SurfaceSetup } from "./mold-panel";
+import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
 import { CompareDialog, type CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { cvGizmoProps, setSurfOverlay, useSurfState, type SurfOverlay } from "./surf-overlay";
@@ -3342,7 +3342,10 @@ export function CadApp() {
     return { colors: null, info: undefined };
   }, [result, isAsm, surface.mode, surface.limit]);
   const vertexColors = useMemo(() => analysis.colors ?? (draftResult && result?.mesh ? draftVertexColors(result.mesh, draftResult) : null), [analysis.colors, draftResult, result]);
-  const ejectors = useMemo<EjectorSuggestion[]>(() => (m ? suggestEjectors(m.bbox, { dir: draftSetup.pull }) : []), [m, draftSetup.pull]);
+  // QA3-U50: Ø, max. rozteč a délka dříku zadané v panelu (prázdné = automaticky)
+  const [ejOpts, setEjOpts] = useState<EjectorOpts>({});
+  const ejectors = useMemo<EjectorSuggestion[]>(() => (m ? suggestEjectors(m.bbox, { dir: draftSetup.pull, ...(ejOpts.d ? { diameter: ejOpts.d } : {}), ...(ejOpts.spacing ? { maxSpacing: ejOpts.spacing } : {}) }) : []), [m, draftSetup.pull, ejOpts.d, ejOpts.spacing]);
+  const ejLenAuto = m ? ejectorLength(m.bbox, draftSetup.pull) : 0;
   const addEjectors = (list: EjectorSuggestion[], mode: "holes" | "pins") => {
     if (!m) return;
     if (mode === "holes") {
@@ -3351,7 +3354,7 @@ export function CadApp() {
       flash(tr("{0} děr pro vyhazovače přidáno do historie.", fs.length));
     } else {
       const a = emptyAssembly(tr("Sestava – {0}", doc.name));
-      const len = ejectorLength(m.bbox, draftSetup.pull);
+      const len = ejOpts.len ?? ejectorLength(m.bbox, draftSetup.pull);
       a.components = [
         partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" }),
         ...ejectorPinComponents(list, m.bbox, len),
@@ -4409,6 +4412,9 @@ export function CadApp() {
                 partingZ={partingShown}
                 onEjectors={addEjectors}
                 ejectors={ejectors}
+                ejOpts={ejOpts}
+                setEjOpts={setEjOpts}
+                ejLenAuto={ejLenAuto}
                 onCooling={addCooling}
                 surface={{ ...surface, info: analysis.info }}
                 setSurface={setSurface}
@@ -4740,6 +4746,18 @@ export function CadApp() {
         {moldOpen && (
           <Modal title={tr("Rám vstřikovací formy")} icon="layers" onClose={() => setMoldOpen(false)}>
             <MoldWizard
+              initial={isAsm ? moldParamsOf(doc) : null}
+              onRebuild={
+                isAsm && moldParamsOf(doc)
+                  ? (p) => {
+                      setMoldOpen(false);
+                      // stejná záložka, jeden krok historie; komponenty se přestaví z nových parametrů (vlastní úpravy desek se ztratí)
+                      const nb = moldBase(p, doc.name);
+                      commit({ ...doc, components: nb.components, mates: nb.mates ?? [], material: nb.material, generator: nb.generator, props: { ...doc.props, note: nb.props?.note } });
+                      flash(tr("Rám přestavěn na {0}×{1} – krok Zpět vrátí původní.", p.width, p.length));
+                    }
+                  : undefined
+              }
               onCreate={(p) => {
                 setMoldOpen(false);
                 // nová záložka (jako příkaz „rám formy“); rozpracovaný dokument zůstane – prázdná záložka se použije
