@@ -120,7 +120,7 @@ import { isAutomation } from "@/lib/automation";
 import { ComputeChip, progressLabel } from "./compute-chip";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
-import { histCancelEdit, histWithoutPending, isNewPending, offeredExtrude, withoutPending } from "@/cad/pending-edit";
+import { histCancelEdit, histWithoutPending, isNewPending, offeredExtrude, resultIsStale, withoutPending } from "@/cad/pending-edit";
 import { appRuns, guardApi, motionSignalHold, outputGate, runsSnapshot, textRun } from "./run-host";
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
@@ -2563,7 +2563,7 @@ export function CadApp() {
   const extActionApi = (): ExtActionApi => ({
     doc,
     result,
-    resultStale: busy || !resultFor.current || resultFor.current.key !== docId.current || resultFor.current.geo !== geoKey(buildDocView),
+    resultStale: resultIsStale(busy, resultFor.current, docId.current, geoKey(buildDocView)),
     selection,
     commit,
     flash,
@@ -3124,6 +3124,11 @@ export function CadApp() {
           e.preventDefault();
           flushPending("save");
           void saveProject();
+        }
+        // QA3-B54: Ctrl+O i s fokusem v poli (nová záložka dá fokus do názvu dokumentu) – jinak klávesa tiše propadla
+        if (mod && !e.shiftKey && !e.altKey && k === "o") {
+          e.preventDefault();
+          openPicker();
         }
         return;
       }

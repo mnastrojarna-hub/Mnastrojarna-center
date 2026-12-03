@@ -686,7 +686,9 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   useEffect(() => {
     if (gridProp.current === showGrid) return;
     gridProp.current = showGrid;
-    setGridOff(!showGrid);
+    // každé stisknutí přepínače mřížky za otevřené skici mřížku skici přepne (výchozí je ve skice vidět, ve 3D ne –
+    // první stisk tak nesmí být bez účinku)
+    setGridOff((v) => !v);
   }, [showGrid]);
   const [selAnn, setSelAnn] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
@@ -3168,7 +3170,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
             <polygon points={underlayCorners(shownUl).map(P).join(" ")} fill="none" stroke="#c3ccd6" strokeWidth={1} pointerEvents="none" />
           </>
         )}
-        {!gridOff && gridLines}
+        {!gridOff && <g data-sketch-grid="">{gridLines}</g>}
         <line x1={o[0]} x2={o[0] + 60} y1={o[1]} y2={o[1]} stroke="#E03930" strokeWidth={1.5} />
         <line x1={o[0]} x2={o[0]} y1={o[1]} y2={o[1] - 60} stroke="#16a34a" strokeWidth={1.5} />
         <circle cx={o[0]} cy={o[1]} r={3} fill="#1f2933" />

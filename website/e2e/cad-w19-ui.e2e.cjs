@@ -160,10 +160,10 @@ async function open(b, path = '/cad') {
     await p.locator('[data-gear-pair-create] button').first().click();
     ok(await wizardGone(), 'Vytvořit soukolí zavře průvodce');
     await idle();
-    st = await statusBecomes(/Vazby: 1 \(1 ok\)/, 120000);
+    st = await statusBecomes(/Vazby: 5 \(5 ok\)/, 120000); // QA3-U07 (w24r2): + 2 čepy, Ukotvit ×2, Závěs ×2
     const tb = await tabs();
-    ok(tb.length === tabsBefore + 3 && tb.filter((t) => t.kind === 'assembly').length >= 1, `soukolí → 3 nové záložky (2 díly + sestava): ${tb.slice(-3).map((t) => t.title).join(' | ')} (${Date.now() - t0} ms)`);
-    ok(/2 komponent/.test(st) && /Vazby: 1 \(1 ok\)/.test(st), 'sestava se 2 komponentami a vazbou ozubení (ok)');
+    ok(tb.length === tabsBefore + 5 && tb.filter((t) => t.kind === 'assembly').length >= 1, `soukolí → 5 nových záložek (2 kola + 2 čepy + sestava): ${tb.slice(-5).map((t) => t.title).join(' | ')} (${Date.now() - t0} ms)`);
+    ok(/4 komponent/.test(st) && /Vazby: 5 \(5 ok\)/.test(st), 'sestava: 2 kola + 2 čepy, vazba ozubení, Ukotvit a Závěs (5 ok)');
     const mates = String(await run('sestava vazby'));
     ok(/Ozuben/i.test(mates) && /poměr 3\b|poměr 0[.,]333|zuby 20 60/.test(mates), `sestava vazby: ${mates.split('\n').find((l) => /Ozuben/i.test(l)) || mates.slice(0, 160)}`);
     await p.screenshot({ path: S + 'w19-ui-pair-asm.png' });

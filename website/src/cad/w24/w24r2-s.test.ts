@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { slotArcEntities } from "../sketch-tools";
 import { analyzeSketch } from "../sketch-solver";
-import { histCancelEdit } from "../pending-edit";
+import { histCancelEdit, resultIsStale } from "../pending-edit";
 import { sizeForFamily } from "../ext/weld-layout";
 import { emptyDoc, type CadDoc, type SketchConstraint, type SketchEntity } from "../types";
 
@@ -229,5 +229,16 @@ describe("QA3-U152: návod neslibuje obnovu záložek bez úložiště", () => {
     expect(src).not.toContain("Záložky se pamatují i po obnovení stránky");
     expect(src).toContain("ve výchozím režimu **Neukládat** žije práce jen v této kartě");
     expect(CAD_DOCS_META.updated >= "2026-12-03").toBe(true);
+  });
+});
+
+describe("QA3-B43: Tloušťka stěn nad aktuální sítí", () => {
+  it("výsledek neplatí při stavbě, jiném dokumentu nebo jiné geometrii", () => {
+    const r = { key: "d1", geo: "g1" };
+    expect(resultIsStale(false, r, "d1", "g1")).toBe(false);
+    expect(resultIsStale(true, r, "d1", "g1")).toBe(true);
+    expect(resultIsStale(false, null, "d1", "g1")).toBe(true);
+    expect(resultIsStale(false, r, "d2", "g1")).toBe(true);
+    expect(resultIsStale(false, r, "d1", "g2")).toBe(true);
   });
 });

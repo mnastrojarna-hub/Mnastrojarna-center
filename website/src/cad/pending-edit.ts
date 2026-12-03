@@ -63,3 +63,11 @@ export function histCancelEdit<H extends { past: CadDoc[]; present: CadDoc; futu
   if (JSON.stringify(h.present) === json) return h;
   return { ...h, past: [...h.past.slice(-80), h.present], present: base, future: [] };
 }
+
+/**
+ * QA3-B43: výsledek stavby neplatí pro aktuální variantu (běží stavba, výsledek patří jinému dokumentu, nebo jiné
+ * geometrii) – analýzy nad sítí (Tloušťka stěn) se pak nespouští nad předchozí variantou.
+ */
+export function resultIsStale(busy: boolean, resultFor: { key: string; geo: string } | null | undefined, docKey: string, geo: string): boolean {
+  return busy || !resultFor || resultFor.key !== docKey || resultFor.geo !== geo;
+}
