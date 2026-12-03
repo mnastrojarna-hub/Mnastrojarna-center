@@ -538,14 +538,20 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   };
 
   // přepočet výkresu (s krátkou prodlevou při psaní)
+  /** výpočet listu z aktuálních polí (náhled i okamžitý export – B37/B128/B130: export nesmí vzít starší náhled) */
+  const computeSheet = () => cad.drawing(doc, { ...meta, threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
+  /** náhled odpovídá aktuálním polím (false = přepočet ještě běží nebo čeká na prodlevu) */
+  const fresh = useRef(false);
   useEffect(() => {
     const id = ++seq.current;
+    fresh.current = false;
     setBusy(true);
     const t = setTimeout(async () => {
       const t0 = performance.now();
       try {
-        const d = await cad.drawing(doc, { ...meta, threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
+        const d = await computeSheet();
         if (id !== seq.current) return;
+        fresh.current = true;
         setRes(d);
         setError(null);
         setMs(Math.round(performance.now() - t0));
@@ -556,6 +562,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
       }
     }, 220);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, mid, meta, threads, opts, bom, showBom, balloons, sheetIdx, sheets.length]);
 
   const set = <K extends keyof DrawingOptions>(k: K, v: DrawingOptions[K]) => {
@@ -636,7 +643,9 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
    */
   const fileOf = async (f: DrawingExportFormat) => {
     const revs = { ...(mid ? { modelRev: mid.rev } : {}), ...(meta.revision ? { rev: meta.revision } : {}) };
-    if (!exportAll || f === "csv") return drawingFile(out!, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
+    // náhled ještě není přepočtený (změna hlavičky / zobrazení těsně před exportem) → list se spočítá z aktuálních polí
+    const cur = fresh.current || f === "csv" ? out! : withAnnotations(await computeSheet(), ann);
+    if (!exportAll || f === "csv") return drawingFile(cur, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
     const outs = await allSheetsOut();
     return drawingFileSheets(outs, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
   };

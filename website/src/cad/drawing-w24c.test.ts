@@ -1,0 +1,61 @@
+/**
+ * Vlna 24, stopa c – výrobní výkres a jeho export (regresní testy oprav).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
+import { FALLBACK_GLYPHS, GLYPHS, fontSafe } from "./drawing-symbols";
+import type { DText, HoleRow } from "./drawing";
+
+const FONTS = path.join(__dirname, "../../public/fonts");
+
+/** znaky, které má písmo Roboto (stejná tabulka, kterou čte pdf.ts) */
+async function robotoHas(): Promise<(ch: string) => boolean> {
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF();
+  pdf.addFileToVFS("R.ttf", fs.readFileSync(path.join(FONTS, "Roboto-Regular.ttf")).toString("base64"));
+  pdf.addFont("R.ttf", "Roboto", "normal");
+  pdf.setFont("Roboto", "normal");
+  const cm = (pdf.getFont() as unknown as { metadata: { cmap: { unicode: { codeMap: Record<number, number> } } } }).metadata.cmap.unicode.codeMap;
+  return (ch) => !!cm[ch.codePointAt(0)!];
+}
+
+describe("Q-B04 – tabulka děr: pole 2×2 = 4 řádky po 1 ks", () => {
+  it("čtyři polohy stejné díry se zahloubením → Ks 1× u každé, součet 4", () => {
+    const row = (x: number, y: number, d: number): HoleRow => ({ tag: "", x, y, d, c: [x, -y], view: "top" });
+    const pts = [[20, 20], [140, 20], [20, 106], [140, 106]];
+    const rows = holeTableRows(pts.flatMap(([x, y]) => [row(x, y, 4.5), row(x, y, 8)]));
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.label === "Ø4,5 ⌴Ø8")).toBe(true);
+    const count = holeTableCounts(rows);
+    expect(rows.map((r) => count.get(holeTableKey(r)))).toEqual([1, 1, 1, 1]);
+    expect(rows.reduce((a, r) => a + count.get(holeTableKey(r))!, 0)).toBe(4);
+  });
+});
+
+describe("Q-B05 / B04 – značky mimo písmo PDF se nevypustí", () => {
+  it("každá značka (↧ ⌴ ⌵, trojúhelníky svaru, ⌀ → ✓ ✗ ⚠) i neznámý znak → čáry; žádný text neobsahuje znak mimo písmo", async () => {
+    const has = await robotoHas();
+    const all = [...GLYPHS, ...FALLBACK_GLYPHS, "⊥", "∥", "⌖"];
+    const texts: DText[] = all.map((ch, i) => ({ x: 10, y: 10 + i * 5, s: `A ${ch} 5`, size: 3.5, layer: "text" }));
+    texts.push({ x: 10, y: 200, s: "Ø4,5 ⌴Ø8", size: 2.6, anchor: "middle", layer: "text" }, { x: 10, y: 210, s: "a5 ◺ 3×50 (100) 135", size: 3.5, layer: "text" });
+    const out = fontSafe({ polys: [], texts }, has);
+    for (const t of out.texts) for (const ch of t.s) expect(ch.trim() === "" || has(ch), `${t.s} – znak ${ch}`).toBe(true);
+    // každá značka dala aspoň jednu čáru (nic se tiše nezahodilo)
+    for (const ch of all) {
+      const one = fontSafe({ polys: [], texts: [{ x: 0, y: 0, s: ch, size: 3.5, layer: "text" }] }, has);
+      expect(one.polys.length, ch).toBeGreaterThan(0);
+    }
+    // text kolem značky zůstane (Ø4,5 / Ø8 / a5 / 3×50 (100) 135)
+    const s = out.texts.map((t) => t.s).join("|");
+    expect(s).toContain("Ø4,5");
+    expect(s).toContain("Ø8");
+    expect(s).toContain("3×50 (100) 135");
+  });
+  it("znaky, které písmo má, zůstanou beze změny (Ø × ° ± ≤)", async () => {
+    const has = await robotoHas();
+    const g = { polys: [], texts: [{ x: 0, y: 0, s: "Ø8 × 45° ±0,1 ≤ 2", size: 3.5, layer: "text" as const }] };
+    expect(fontSafe(g, has)).toBe(g);
+  });
+});

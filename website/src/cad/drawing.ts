@@ -16,7 +16,7 @@ import { weldSymbolsOnSheet, type WeldMark } from "./drawing-welds";
 import { zoneLegendOf } from "./pmi-marks";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
-import { holeTableColumns, holeTableCounts, holeTableRows } from "./drawing-holetable";
+import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
 import type { GearTable } from "./gears/data";
 import type { SpringMark } from "./drawing-doc";
@@ -3506,7 +3506,7 @@ function holeTable(x: number, yBottom: number, rows: HoleRow[], polys: Poly[], t
       cell(1, rb, fmtVal(r.x));
       cell(2, rb, fmtVal(r.y));
       cell(3, rb, r.label ?? `Ø${fmtVal(r.d)}`);
-      cell(4, rb, `${count.get(r.label ?? String(r.d)) ?? 1}×`);
+      cell(4, rb, `${count.get(holeTableKey(r)) ?? 1}×`);
     });
   });
 }

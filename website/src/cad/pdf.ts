@@ -7,6 +7,7 @@ import { parseDataUrl } from "./title-logo";
 import { svgPdfPaths } from "./title-logo-svg";
 import { hostFont } from "./host-assets";
 import { LAYER_STYLE, type DrawingResult } from "./drawing";
+import { fontSafe } from "./drawing-symbols";
 
 export type PdfFonts = { regular: ArrayBuffer; bold?: ArrayBuffer };
 
@@ -75,8 +76,11 @@ export async function drawingsToPdf(pages: PdfPage[], title?: string, fonts?: Pd
 }
 
 /** Jedna stránka: čáry a plošky po vrstvách (ISO 128), texty Roboto. */
-function drawPage(pdf: JsPdf, d: PdfPage, f: PdfFonts) {
+function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
   pdf.setFont("Roboto", "normal");
+  // znaky, které Roboto nemá (⌴ v tabulce děr, trojúhelník svaru v poznámce …), by jsPDF tiše vypustil → čáry / ⚠ (Q-B05, B04)
+  const codeMap = (pdf.getFont() as unknown as { metadata?: { cmap?: { unicode?: { codeMap?: Record<number, number> } } } }).metadata?.cmap?.unicode?.codeMap;
+  const d = codeMap ? fontSafe(page, (ch) => !!codeMap[ch.codePointAt(0)!]) : page;
   pdf.setLineCap("round");
   pdf.setLineJoin("round");
 
