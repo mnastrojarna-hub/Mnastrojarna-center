@@ -121,7 +121,7 @@ export function ExportList() {
   useEffect(() => {
     setFolded(false);
     if (live) return;
-    const t = window.setTimeout(() => setFolded(true), 4000);
+    const t = window.setTimeout(() => setFolded(true), 6000);
     return () => window.clearTimeout(t);
   }, [live, lastSeq]);
   if (!shown.length) return null;
