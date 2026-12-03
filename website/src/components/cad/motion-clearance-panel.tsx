@@ -19,7 +19,7 @@ import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "
 import { tr } from "@/cad/i18n";
 import type { MotionResult } from "@/cad/motion";
 import { clearanceOf, type ClearancePair } from "@/cad/motion-clearance";
-import type { CadDoc, MotionClearance, MotionStudy } from "@/cad/types";
+import type { CadDoc, MotionClearance, MotionStudy, Placement, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
@@ -142,14 +142,17 @@ export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study:
 const jumpStep = (m: NonNullable<ClearancePair["min"]>): number => (m.between ? (m.located ? Math.min(m.between[1], Math.max(m.between[0], Math.round(m.pos))) : m.between[0]) : Math.round(m.pos));
 
 /** Výsledek: spojitost kontroly, nejmenší vůle s místem a skokem na krok, graf vůle po krocích; úsečka vůle pro 3D okno. */
-export function ClearanceResult({ res, doc, step, onStep }: { res: MotionResult; doc: CadDoc; step: number; onStep: (i: number) => void }) {
+/** mezipoloha zobrazená místo kroku (QA3-U144): polohy komponent mezi kroky `k` a `k + 1`, čas, popis, úsečka vůle */
+export type MidPose = { k: number; t: number; place: Record<string, Placement>; text: string; gap?: { p1: Vec3; p2: Vec3; d: number } };
+
+export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: MotionResult; doc: CadDoc; step: number; onStep: (i: number) => void; mid?: MidPose | null; onMid?: (m: MidPose) => void }) {
   const ext = clearanceOf(res);
   const c = ext.clearance;
   const s = res.collisionsChecked ? sweepOf(res) : null;
-  // úsečka nejbližších bodů v zobrazeném kroku (3D okno i náhled bez WebGL)
+  // úsečka nejbližších bodů v zobrazeném kroku (3D okno i náhled bez WebGL); v mezipoloze úsečka minima
   useEffect(() => {
-    clearanceGap.set(gapAt(res, doc, step));
-  }, [res, doc, step]);
+    clearanceGap.set(mid?.gap ? { p1: mid.gap.p1, p2: mid.gap.p2, d: mid.gap.d, below: c?.limit != null && mid.gap.d < c.limit, min: true, label: `${tr("min")} ${fmt(mid.gap.d, 3)} mm` } : gapAt(res, doc, step));
+  }, [res, doc, step, mid, c]);
   useEffect(() => () => clearanceGap.set(null), []);
   const lines = useMemo(() => clearanceSummaryLines(res, doc), [res, doc]);
   const best = c?.pairs.find((p) => p.min);
@@ -163,7 +166,7 @@ export function ClearanceResult({ res, doc, step, onStep }: { res: MotionResult;
         </p>
       )}
       {between.map((h, i) => (
-        <button key={i} type="button" data-clearance-between={`${h.k0}-${h.k1}`} onClick={() => onStep(h.k0)} className="block w-full rounded bg-brand/10 px-2 py-1 text-left text-[11px] text-brand-600 hover:bg-brand/20">
+        <button key={i} type="button" data-clearance-between={`${h.k0}-${h.k1}`} onClick={() => (h.place && onMid ? onMid({ k: h.k0, t: h.t, place: h.place, text: tr("kolize mezi kroky {0} a {1} (poloha {2})", h.k0, h.k1, fmt(h.pos, 3)) }) : onStep(h.k0))} className="block w-full rounded bg-brand/10 px-2 py-1 text-left text-[11px] text-brand-600 hover:bg-brand/20">
           ⚠ {tr("Kolize mezi kroky {0} a {1}: „{2}“ × „{3}“ (poloha {4}) – v krocích samotných není", h.k0, h.k1, leafLabel(doc, [h.a]), leafLabel(doc, [h.b]), fmt(h.pos, 3))}
         </button>
       ))}
@@ -177,9 +180,25 @@ export function ClearanceResult({ res, doc, step, onStep }: { res: MotionResult;
             ))}
           </ul>
           {best?.min && (
-            <button type="button" data-clearance-jump onClick={() => onStep(jumpStep(best.min!))} className="rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11px] hover:bg-[#f3f6f9]">
-              {tr("Na minimum (krok {0})", jumpStep(best.min))}
+            // minimum mezi kroky s dohledanou polohou: skok do SKUTEČNÉ mezipolohy (QA3-U144), jinak na krok
+            <button
+              type="button"
+              data-clearance-jump
+              data-clearance-jump-mid={best.min.between && best.min.place ? best.min.t : undefined}
+              onClick={() => {
+                const m = best.min!;
+                if (m.between && m.place && onMid) onMid({ k: m.between[0], t: m.t, place: m.place, text: tr("minimum vůle {0} mm mezi kroky {1} a {2}", fmt(m.d, 4), m.between[0], m.between[1]), ...(m.p1 && m.p2 ? { gap: { p1: m.p1, p2: m.p2, d: m.d } } : {}) });
+                else onStep(jumpStep(m));
+              }}
+              className="rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11px] hover:bg-[#f3f6f9]"
+            >
+              {best.min.between && best.min.place && onMid ? tr("Na minimum (t = {0} s, mezi kroky {1} a {2})", fmt(best.min.t, 3), best.min.between[0], best.min.between[1]) : tr("Na minimum (krok {0})", jumpStep(best.min))}
             </button>
+          )}
+          {mid && (
+            <p data-clearance-mid={mid.t} className="rounded bg-[#eef4fb] px-2 py-1 text-[10.5px] leading-snug text-[#24476b]">
+              {tr("Zobrazena mezipoloha t = {0} s – {1}. Posuvník ukazuje krok {2}; posunutím se vrátíte na kroky.", fmt(mid.t, 3), mid.text, mid.k)}
+            </p>
           )}
           <ClearanceChart res={res} step={step} />
         </div>

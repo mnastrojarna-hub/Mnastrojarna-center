@@ -29,7 +29,7 @@ import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "@/c
 import { DynChart, DynamicSettings, MotionModeSwitch } from "./motion-dynamic-panel";
 import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
 import { phaseProblems } from "@/cad/motion-phases";
-import { ClearanceResult, ClearanceSettings } from "./motion-clearance-panel"; // vůle a spojitá kontrola (vlna 22, bod 6)
+import { ClearanceResult, ClearanceSettings, type MidPose } from "./motion-clearance-panel"; // vůle a spojitá kontrola (vlna 22, bod 6)
 import { ProcessSettings, ProcessState } from "./motion-process-panel"; // procesní vrstva: střih / otisk (vlna 22, bod 4)
 import { ensureProcessMeshes } from "./process-meshes";
 import { processOf } from "@/cad/motion-process";
@@ -283,6 +283,12 @@ export function MotionPanel({
   const [play, setPlay] = useState<MotionResult | null>(null);
   const step = res && pos?.res === res ? Math.min(pos.i, res.steps.length - 1) : 0;
   const playing = !!res && play === res;
+  // mezipoloha z kontroly vůle (QA3-U144): zobrazí se místo kroku `mid.k`, dokud se krok nezmění
+  const [midPose, setMidPose] = useState<{ res: MotionResult; m: MidPose } | null>(null);
+  const mid = midPose && res && midPose.res === res && midPose.m.k === step && !playing ? midPose.m : null;
+  useEffect(() => {
+    if (midPose && (midPose.m.k !== step || midPose.res !== res)) setMidPose(null);
+  }, [step, res, midPose]);
   // dokument se změnil během výpočtu → výpočet zastaralého vstupu zrušit (jeho výsledek by se stejně nezobrazil)
   useEffect(() => {
     if (computing.current && computing.current !== sig) cancel.current = true;
@@ -295,8 +301,8 @@ export function MotionPanel({
     }
     const s = res.steps[step];
     const trace = res.steps.slice(0, step + 1).flatMap((x) => (x.trace ? [x.trace] : []));
-    motionView.set({ pose: s?.place ?? null, trace: trace.length > 1 ? trace : null, springs: s?.springs ?? null, invalid: s?.status === "invalid" ? { step: s.i, shows: s.shows ?? 0 } : null, proc: processOf(res) ? { res, k: step } : null });
-  }, [res, step]);
+    motionView.set({ pose: s?.place ? (mid ? { ...s.place, ...mid.place } : s.place) : null, trace: trace.length > 1 ? trace : null, springs: s?.springs ?? null, invalid: s?.status === "invalid" ? { step: s.i, shows: s.shows ?? 0 } : null, proc: processOf(res) ? { res, k: step } : null });
+  }, [res, step, mid]);
   // sítě procesní vrstvy (obrobek po operaci, odpad) – načtou se jednou po výsledku; 3D okno je pak čte synchronně
   useEffect(() => {
     if (res && processOf(res)) void ensureProcessMeshes(res, docRef.current, envRef.current().process);
@@ -985,7 +991,7 @@ export function MotionPanel({
                 ⚠ {x.text}
               </p>
             ))}
-            <ClearanceResult res={res} doc={doc} step={step} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} />
+            <ClearanceResult res={res} doc={doc} step={step} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} mid={mid} onMid={(m) => (setPlay(null), setPos({ res, i: m.k }), setMidPose({ res, m }))} />
             <ProcessState res={res} doc={doc} step={step} />
             <label className="flex items-center gap-1.5 text-[11px] text-[#4a5664]">
               <input type="checkbox" data-motion-detail className="accent-[#E03930]" checked={detail} onChange={(e) => setDetail(e.target.checked)} />
