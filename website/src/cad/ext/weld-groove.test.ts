@@ -281,6 +281,8 @@ describe("děrový, žlábkový a bodový svar", () => {
     expect(ws.count).toBe(5);
     expect(ws.mass).toBe(0);
     expect(rp.bodies?.some((b) => b.name === "Svar 1")).toBe(true);
+    // QA3-B36: značky bodů jsou v plechu – obálka dílu se nezmění (dřív +0,2 mm nad horní plochou)
+    expect(rp.metrics!.bbox).toEqual(res.metrics!.bbox);
     // příliš velká rozteč → mimo plochu
     const bad = await buildDoc({ ...base, features: [...base.features, ext(base, "weld.spot", { faces: [top], d: 6, n: 9, pitch: 40 })] });
     expect(bad.status.at(-1)!.error).toMatch(/mimo vybranou plochu/);
@@ -384,5 +386,29 @@ describe("hrana / plocha zadaná bodem (textové příkazy)", () => {
     expect(infoOf(rp, p.id)!.volume).toBeCloseTo(Math.PI * 25 * 8, 0);
     const bad = await buildDoc({ ...lap, features: [...lap.features, ext(lap, "weld.plug", { faces: [], faceAt: [[500, 500, 500]] })] });
     expect(bad.status.at(-1)!.error).toMatch(/není žádná plocha/);
+  }, 120_000);
+});
+
+describe("QA3-U39 – řada děrových / bodových svarů klikem na první a poslední bod", () => {
+  it("body rovnoměrně od prvního k poslednímu (průmět do plochy), rozteč dopočtena", async () => {
+    const base = docOf([box([200, 100, 10], [0, 0, 0]), box([200, 100, 8], [50, 0, 10], { body: "Těleso 2" })]);
+    const b0 = await buildDoc(base);
+    const top = faceIndex(b0, { z: 18 }, [0, 0, 1]);
+    const c = b0.body!.faces[top].center;
+    // body zadané nad plochou (z + 5) – promítnou se do roviny plochy
+    const A: Vec3 = [c.x - 40, c.y - 20, c.z + 5];
+    const B: Vec3 = [c.x + 40, c.y + 20, c.z + 5];
+    const p = ext(base, "weld.plug", { faces: [top], d: 10, n: 3, fromRef: { kind: "xyz", p: A }, toRef: { kind: "xyz", p: B } });
+    const res = await buildDoc({ ...base, features: [...base.features, p] });
+    ok(res);
+    const w = infoOf(res, p.id)!;
+    expect(w.count).toBe(3);
+    expect(w.pitch).toBeCloseTo(Math.hypot(80, 40) / 2, 6);
+    expect(w.anchors![0].p[0]).toBeCloseTo(A[0], 6);
+    expect(w.anchors![0].p[2]).toBeCloseTo(c.z, 6);
+    expect(w.volume).toBeCloseTo(3 * Math.PI * 25 * 8, 0);
+    const sp = ext(base, "weld.spot", { faces: [top], d: 5, n: 4, fromRef: { kind: "xyz", p: A }, toRef: { kind: "xyz", p: A } });
+    const bad = await buildDoc({ ...base, features: [...base.features, sp] });
+    expect(bad.status.at(-1)!.error).toMatch(/splývají/);
   }, 120_000);
 });

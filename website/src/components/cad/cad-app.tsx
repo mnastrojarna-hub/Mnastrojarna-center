@@ -18,7 +18,7 @@ import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, r
 import { recordExport } from "@/cad/doc-outputs";
 import { staleCopies, staleCopyText } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
-import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
+import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
@@ -30,7 +30,7 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
-import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
+import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
@@ -77,7 +77,7 @@ import { LibraryDialog } from "./library-dialog";
 import { libraryToSpring, springFromTable } from "./springs/create";
 import { openGears } from "./gears/register";
 import { gearWizardBusy } from "./gears/gear-wizard";
-import { MoldPanel, type DraftSetup, type SurfaceSetup } from "./mold-panel";
+import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
 import { CompareDialog, type CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
 import { cvGizmoProps, setSurfOverlay, useSurfState, type SurfOverlay } from "./surf-overlay";
@@ -3267,7 +3267,9 @@ export function CadApp() {
         setInspect(null);
         return;
       }
-      if (!modded && e.key === "Enter" && active) return okEdit();
+      // QA3-U41: Enter na zaměřeném tlačítku volby (typ svaru, operace… – Seg s aria-pressed) volbu aktivuje, nepotvrzuje celý dialog
+      const onButton = (e.target as HTMLElement)?.closest?.("button[aria-pressed],[role='radio'],[role='tab']");
+      if (!modded && e.key === "Enter" && active && !onButton) return okEdit();
       if (!modded && (e.key === "Delete" || e.key === "Backspace")) {
         e.preventDefault();
         return deleteSelection();
@@ -3473,7 +3475,10 @@ export function CadApp() {
     return { colors: null, info: undefined };
   }, [result, isAsm, surface.mode, surface.limit]);
   const vertexColors = useMemo(() => analysis.colors ?? (draftResult && result?.mesh ? draftVertexColors(result.mesh, draftResult) : null), [analysis.colors, draftResult, result]);
-  const ejectors = useMemo<EjectorSuggestion[]>(() => (m ? suggestEjectors(m.bbox, { dir: draftSetup.pull }) : []), [m, draftSetup.pull]);
+  // QA3-U50: Ø, max. rozteč a délka dříku zadané v panelu (prázdné = automaticky)
+  const [ejOpts, setEjOpts] = useState<EjectorOpts>({});
+  const ejectors = useMemo<EjectorSuggestion[]>(() => (m ? suggestEjectors(m.bbox, { dir: draftSetup.pull, ...(ejOpts.d ? { diameter: ejOpts.d } : {}), ...(ejOpts.spacing ? { maxSpacing: ejOpts.spacing } : {}) }) : []), [m, draftSetup.pull, ejOpts.d, ejOpts.spacing]);
+  const ejLenAuto = m ? ejectorLength(m.bbox, draftSetup.pull) : 0;
   const addEjectors = (list: EjectorSuggestion[], mode: "holes" | "pins") => {
     if (!m) return;
     if (mode === "holes") {
@@ -3482,10 +3487,10 @@ export function CadApp() {
       flash(tr("{0} děr pro vyhazovače přidáno do historie.", fs.length));
     } else {
       const a = emptyAssembly(tr("Sestava – {0}", doc.name));
-      const len = ejectorLength(m.bbox, draftSetup.pull);
+      const len = ejOpts.len ?? ejectorLength(m.bbox, draftSetup.pull);
       a.components = [
         partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" }),
-        ...list.map((e) => partComponent(ejectorPin(e.d, len), ejectorPinPlacement(e, m.bbox, len), { group: "Vyhazování", color: "#e03930" })),
+        ...ejectorPinComponents(list, m.bbox, len),
       ];
       openDocInTab(a);
       setMoldTools(false);
@@ -3495,7 +3500,12 @@ export function CadApp() {
     const c = coolingCircuit(p);
     if (mode === "part") {
       // kanály celé mimo díl by nic nevyvrtaly – neohlásit úspěch, nepřidat prázdné prvky (NFC-01)
-      if (coolingMissesPart(p)) return flash(tr("✗ Kanály by díl celé minuly (osa {0} mm pod spodní plochou, poloměr {1} mm) – nic nevyvrtáno. Kanály patří do desky formy: použijte Vložit do sestavy.", fmtNum(p.depth, 2), fmtNum(p.diameter / 2, 2)));
+      if (coolingMissesPart(p))
+        return flash(
+          p.from === "top"
+            ? tr("✗ Kanály by díl celé minuly (osa {0} mm pod horní plochou, poloměr {1} mm) – nic nevyvrtáno. Zmenšete hloubku.", fmtNum(p.depth, 2), fmtNum(p.diameter / 2, 2))
+            : tr("✗ Kanály by díl celé minuly (osa {0} mm pod spodní plochou, poloměr {1} mm) – nic nevyvrtáno. Kanály patří do desky formy: použijte Vložit do sestavy, nebo zvolte „V dílu – deska s dutinou“.", fmtNum(p.depth, 2), fmtNum(p.diameter / 2, 2)),
+        );
       const fs = c.features.map((f) => ({ ...f, id: uid(), ...(f.type === "cylinder" ? { mode: "cut" as const } : {}) })) as Feature[];
       commit({ ...doc, features: [...doc.features, ...fs] });
       flash(tr("Chladicí kanály vyvrtány do dílu (prvky Kanál/Propojka v historii)."));
@@ -4538,6 +4548,9 @@ export function CadApp() {
                 partingZ={partingShown}
                 onEjectors={addEjectors}
                 ejectors={ejectors}
+                ejOpts={ejOpts}
+                setEjOpts={setEjOpts}
+                ejLenAuto={ejLenAuto}
                 onCooling={addCooling}
                 surface={{ ...surface, info: analysis.info }}
                 setSurface={setSurface}
@@ -4869,6 +4882,18 @@ export function CadApp() {
         {moldOpen && (
           <Modal title={tr("Rám vstřikovací formy")} icon="layers" onClose={() => setMoldOpen(false)}>
             <MoldWizard
+              initial={isAsm ? moldParamsOf(doc) : null}
+              onRebuild={
+                isAsm && moldParamsOf(doc)
+                  ? (p) => {
+                      setMoldOpen(false);
+                      // stejná záložka, jeden krok historie; komponenty se přestaví z nových parametrů (vlastní úpravy desek se ztratí)
+                      const nb = moldBase(p, doc.name);
+                      commit({ ...doc, components: nb.components, mates: nb.mates ?? [], material: nb.material, generator: nb.generator, props: { ...doc.props, note: nb.props?.note } });
+                      flash(tr("Rám přestavěn na {0}×{1} – krok Zpět vrátí původní.", p.width, p.length));
+                    }
+                  : undefined
+              }
               onCreate={(p) => {
                 setMoldOpen(false);
                 // nová záložka (jako příkaz „rám formy“); rozpracovaný dokument zůstane – prázdná záložka se použije

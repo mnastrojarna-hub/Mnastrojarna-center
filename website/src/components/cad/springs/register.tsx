@@ -7,6 +7,7 @@
  */
 import { useMemo } from "react";
 import { tr } from "@/cad/i18n";
+import { bodiesAt, nextBodyName } from "@/cad/bodies";
 import { springTableLines } from "@/cad/agent-springs";
 import { kindOfExt, springAutoRename, springCalc, type SpringData } from "@/cad/springs";
 import type { Vec3 } from "@/cad/types";
@@ -46,7 +47,7 @@ const axisKey = (a: unknown): string | null => {
   return null;
 };
 
-function SpringEditForm({ f, onChange }: ExtFormProps) {
+function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
   const data = useMemo(() => (f.data ?? {}) as SpringData, [f.data]);
   const k = kindOfExt(f.ext)!;
   const calc = useMemo(() => springCalc(f.ext, data), [f.ext, data]);
@@ -59,6 +60,18 @@ function SpringEditForm({ f, onChange }: ExtFormProps) {
     }
     const name = springAutoRename(f.ext, data, next, f.name);
     onChange(next, name ? { name } : undefined);
+  };
+  // QA3-B121: „Nové těleso“ v dílu, který už těleso má, založí opravdu nové těleso (pole `body`, jako u ostatních prvků);
+  // dřív se uložil jen mode "new" a jádro pružinu sloučilo s dílem stejně jako „Přidat“
+  const idx = doc.features.findIndex((x) => x.id === f.id);
+  const bs = bodiesAt(doc, idx >= 0 ? idx : doc.features.length);
+  const makesNewBody = bs.started && data.mode === "new" && !!f.body && !bs.names.includes(f.body);
+  const modeShown = makesNewBody ? "new" : bs.started && (data.mode === "new" || !MODE_OPTIONS.some((o) => o.v === data.mode)) ? "add" : MODE_OPTIONS.some((o) => o.v === data.mode) ? String(data.mode) : "new";
+  const setMode = (v: string) => {
+    // jedna změna prvku (jeden krok Zpět): těleso i operace naráz
+    if (setFeature && v === "new" && bs.started) setFeature({ body: makesNewBody ? f.body : nextBodyName(bs.names), data: { ...data, mode: v } });
+    else if (setFeature && makesNewBody) setFeature({ body: undefined, data: { ...data, mode: v } });
+    else onChange({ mode: v });
   };
   const ax = axisKey(data.axis);
   const at = (Array.isArray(data.at) ? data.at : [0, 0, 0]) as Vec3;
@@ -102,7 +115,7 @@ function SpringEditForm({ f, onChange }: ExtFormProps) {
           <Num label={tr("Délka tvaru (0 = volná)")} value={typeof data.len === "number" ? data.len : 0} min={0} step={0.5} bind={`${f.id}:data.len`} hint={tr("tvar stlačené / protažené pružiny – výpočet zůstává pro L0")} onChange={(v) => onChange({ len: v > 0 ? v : undefined })} />
         )}
         {/* „přidat“ zapisuje průvodce (do tohoto dílu) i text `přidat` – musí mít vlastní volbu, jinak není nic zvýrazněno */}
-        <Seg label={tr("Operace")} value={MODE_OPTIONS.some((o) => o.v === data.mode) ? String(data.mode) : "new"} options={MODE_OPTIONS.map((o) => ({ v: o.v, l: o.l() }))} onChange={(v) => onChange({ mode: v })} />
+        <Seg label={tr("Operace")} value={modeShown} options={MODE_OPTIONS.map((o) => ({ v: o.v, l: o.l() }))} onChange={setMode} />
       </div>
     </div>
   );

@@ -3,10 +3,10 @@
  * Čisté funkce nad sítí modelu (MeshData) – běží v UI i v testech, bez OCCT.
  */
 import { tr } from "./i18n";
-import type { Axis, CadDoc, Feature, MeshData, Placement, Vec3 } from "./types";
+import type { AsmComponent, Axis, CadDoc, Feature, MeshData, Placement, Vec3 } from "./types";
 import { uid } from "./types";
 import type { Direction } from "./refs";
-import { eulerXYZ, rotationBetween } from "./assembly";
+import { ejectorHeadH, ejectorPin, eulerXYZ, partComponent, rotationBetween } from "./assembly";
 
 // ---------------- smrštění ----------------
 
@@ -225,14 +225,29 @@ export function ejectorLength(bbox: [Vec3, Vec3], dir?: Vec3): number {
 }
 
 /**
- * Umístění vyhazovače (díl s osou +Z, hlava dole) do sestavy: hlava `gap` pod dílem proti směru vyhození, dřík ve směru vyhození.
- * `bbox` = obálka dílu, `len` = délka dříku.
+ * QA3-U49: komponenty vyhazovačů do sestavy – stejný průměr a délka = JEDEN zdrojový díl pro všechny polohy, takže kusovník
+ * (i CSV) má jednu položku „12 ks“, ne 12 řádků po 1 ks (dřív nový dokument s vlastními id prvků pro každý vyhazovač).
  */
-export function ejectorPinPlacement(e: EjectorSuggestion, bbox: [Vec3, Vec3], len: number, gap = 5): Partial<Placement> {
-  if (!e.dir || isPlusZ(e.dir)) return { position: [e.x, e.y, bbox[0][2] - len - gap] };
+export function ejectorPinComponents(list: EjectorSuggestion[], bbox: [Vec3, Vec3], len: number): AsmComponent[] {
+  const docs = new Map<number, CadDoc>();
+  return list.map((e) => {
+    let d = docs.get(e.d);
+    if (!d) docs.set(e.d, (d = ejectorPin(e.d, len)));
+    return partComponent(d, ejectorPinPlacement(e, bbox, len), { group: "Vyhazování", color: "#e03930" });
+  });
+}
+
+/**
+ * Umístění vyhazovače (díl s osou +Z, hlava dole) do sestavy: dřík ve směru vyhození, ČELO dříku v dosedací ploše = spodní
+ * ploše dílu proti směru vyhození (QA3-U50: dřív hlava 5 mm pod dílem → nevysvětlená mezera 2 mm mezi čelem a dílem);
+ * `gap` = záměrná vůle čela pod dosedací plochou. `bbox` = obálka dílu, `len` = délka dříku.
+ */
+export function ejectorPinPlacement(e: EjectorSuggestion, bbox: [Vec3, Vec3], len: number, gap = 0): Partial<Placement> {
+  const back = len + ejectorHeadH(e.d) + gap;
+  if (!e.dir || isPlusZ(e.dir)) return { position: [e.x, e.y, bbox[0][2] - back] };
   const f = moldFrame(e.dir);
   const fb = frameBox(bbox, f);
-  return { position: fromFrame(f, e.x, e.y, fb.lo[2] - len - gap), rotation: eulerXYZ(rotationBetween([0, 0, 1], f.w)) };
+  return { position: fromFrame(f, e.x, e.y, fb.lo[2] - back), rotation: eulerXYZ(rotationBetween([0, 0, 1], f.w)) };
 }
 
 // ---------------- chladicí kanály ----------------
@@ -250,6 +265,11 @@ export type CoolingParams = {
   overhang: number;
   /** směr otevírání formy (vyhození); kanály leží v rovině kolmé na něj pod dutinou. Výchozí +Z. */
   dir?: Vec3;
+  /**
+   * U48: odkud se měří hloubka – "bottom" (výchozí) = pod spodní plochou obálky (výlisek → kanály do desky v sestavě),
+   * "top" = od horní plochy obálky dolů (díl JE deska s dutinou → kanály uvnitř dílu, „Vrtat do dílu“).
+   */
+  from?: "bottom" | "top";
 };
 
 export const defaultCooling = (bbox: [Vec3, Vec3]): CoolingParams => {
@@ -271,7 +291,7 @@ export function coolingCircuit(p: CoolingParams, name = tr("Chladicí okruh")): 
   const dirU = plusZ ? { axis: "X" as Axis } : axisOf(clean(f.u));
   const dirV = plusZ ? { axis: "Y" as Axis } : axisOf(clean(f.v));
   const [min, max] = [fb.lo, fb.hi];
-  const z = min[2] - p.depth;
+  const z = p.from === "top" ? max[2] - p.depth : min[2] - p.depth;
   const x0 = min[0] - p.overhang;
   const x1 = max[0] + p.overhang;
   const features: Feature[] = [];
@@ -292,7 +312,23 @@ export function coolingCircuit(p: CoolingParams, name = tr("Chladicí okruh")): 
  * Kanály okruhu leží pod obálkou dílu (osa v hloubce `depth` pod spodní plochou ve směru otevírání) – do samotného dílu
  * se vyvrtají, jen když poloměr kanálu sahá nad tuto plochu. Jinak by vrtání nic neodebralo (NFC-01 / U48).
  */
-export const coolingMissesPart = (p: CoolingParams): boolean => !(p.diameter / 2 > p.depth + 1e-9);
+export const coolingMissesPart = (p: CoolingParams): boolean => coolingSpan(p).fit === "outside";
+
+/**
+ * U48: náhled polohy kanálů vůči dílu ve směru otevírání formy – rozsah kanálů (osa ± poloměr) a dílu, měřeno od spodní plochy
+ * obálky (0 = spodní plocha). `fit`: "inside" = kanály celé v dílu, "partial" = prorazí plochu dílu, "outside" = díl minou.
+ */
+export function coolingSpan(p: CoolingParams): { lo: number; hi: number; partH: number; fit: "inside" | "partial" | "outside" } {
+  const plusZ = isPlusZ(p.dir);
+  const fb = plusZ ? { lo: p.bbox[0], hi: p.bbox[1] } : frameBox(p.bbox, moldFrame(p.dir));
+  const partH = fb.hi[2] - fb.lo[2];
+  const axis = p.from === "top" ? partH - p.depth : -p.depth;
+  const r = p.diameter / 2;
+  const [lo, hi] = [axis - r, axis + r];
+  const eps = 1e-9;
+  const fit = hi <= eps || lo >= partH - eps ? "outside" : lo >= -eps && hi <= partH + eps ? "inside" : "partial";
+  return { lo, hi, partH, fit };
+}
 
 // ---------------- dělicí rovina (odhad) ----------------
 

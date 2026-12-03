@@ -114,6 +114,8 @@ export type Section = {
   designation: string;
   /** [xmin, ymin, xmax, ymax] v základní poloze */
   bbox: [number, number, number, number];
+  /** QA3-B35: jäkl – přesné zaoblení rohů (těleso se kreslí oblouky, `outer`/`inner` jsou jen přibližné polygony pro rozložení) */
+  roundRect?: { w: number; h: number; ro: number; wi: number; hi: number; ri: number };
 };
 
 function bboxOf(pts: Vec2[]): [number, number, number, number] {
@@ -139,7 +141,9 @@ export function sectionOf(p: ProfileSpec): Section {
       if (2 * t >= Math.min(W, H)) throw new Error(tr("Tloušťka stěny jäklu je příliš velká."));
       const outer = rounded(W, H, 2 * t);
       const inner = rounded(W - 2 * t, H - 2 * t, t);
-      return { outer, inner, circle: null, area: polygonArea(outer) - polygonArea(inner), designation: fam === "shs" ? `Jäkl ${fmt(W)}×${fmt(W)}×${fmt(t)}` : `Jäkl ${fmt(W)}×${fmt(H)}×${fmt(t)}`, bbox: bboxOf(outer) };
+      // plocha přesně podle oblouků (QA3-B35 – těleso má oblouky, ne polygon): W·H − (4 − π)·r²
+      const rr = (a: number, b: number, q: number) => a * b - (4 - Math.PI) * q * q;
+      return { outer, inner, circle: null, area: rr(W, H, 2 * t) - rr(W - 2 * t, H - 2 * t, t), designation: fam === "shs" ? `Jäkl ${fmt(W)}×${fmt(W)}×${fmt(t)}` : `Jäkl ${fmt(W)}×${fmt(H)}×${fmt(t)}`, bbox: bboxOf(outer), roundRect: { w: W, h: H, ro: 2 * t, wi: W - 2 * t, hi: H - 2 * t, ri: t } };
     }
     case "chs": {
       pos(d, tr("Průměr")); pos(t, tr("Tloušťka stěny"));

@@ -13,6 +13,8 @@ export type ExtFormProps = {
   doc: CadDoc;
   /** změna dat prvku (sloučí se do data); `name` = zároveň nový název prvku (týž krok historie) */
   onChange: (patch: Record<string, unknown>, opts?: { name?: string }) => void;
+  /** změna polí samotného prvku (např. `body` u operace „Nové těleso“) */
+  setFeature?: (patch: Record<string, unknown>) => void;
 };
 
 /** API pro akce tlačítek (bez prvku v historii). */

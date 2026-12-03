@@ -348,6 +348,14 @@ function addCut(ctx: Ctx, hole: Seg[], name: string) {
   const notched = notchOuter(ctx.outer, hole);
   if (notched) {
     ctx.outer = notched;
+    // QA3-B34: obrys panelů (křížový zlom) musí znát zářez – dřív zůstal původní obdélník a rozvin kreslil úhlopříčky
+    // do odebraného rohu, zatímco 3D zlom vede paprsky ke všem vrcholům skutečného obrysu
+    for (const pn of ctx.panels) {
+      if (!pn.outline || pn.outline.length < 3) continue;
+      const segs: Seg[] = pn.outline.map((a, i) => ({ kind: "line", a, b: pn.outline![(i + 1) % pn.outline!.length] }));
+      const cut = notchOuter(segs, hole);
+      if (cut) pn.outline = dropCollinear(segsPolygon(cut));
+    }
     return;
   }
   ctx.warnings.push(tr("{0}: výřez zasahuje mimo obrys – v rozvinu je zobrazen jako samostatná křivka.", name));

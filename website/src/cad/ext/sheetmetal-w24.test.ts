@@ -93,3 +93,21 @@ describe("B31 prolis (žebro) – skica na ploše i ve střední rovině dá ste
       expect(res.body!.boundingBox.bounds[1][2]).toBeCloseTo(1.5 + 4, 2);
     }, 60_000);
 });
+
+describe("QA3-B34 – křížový zlom panelu s rohovým zářezem: rozvin = skutečné linie zlomu", () => {
+  it("6 paprsků ke všem vrcholům zářezového obrysu, žádná linie do odebraného rohu", async () => {
+    const d = doc();
+    const cb = newExtFeature(d, "sheet.crossbreak", {});
+    if (cb.type === "ext") cb.data = { ...cb.data, angle: 1.5 };
+    d.features.push(cb);
+    const solid = await buildShape(d);
+    expect(solid.status.every((s) => s.ok), JSON.stringify(solid.status.map((s) => s.error ?? "ok"))).toBe(true);
+    const lay = await flatLayout(d, () => null);
+    const f = lay.forms.find((x) => x.tool === "crossbreak")!;
+    expect(f).toBeTruthy();
+    const ends = f.lines!.flat();
+    expect(ends.some((p) => Math.abs(p[0] + 60) < 1e-6 && Math.abs(p[1] - 40) < 1e-6)).toBe(false);
+    expect(f.lines!.length).toBe(6);
+    for (const v of [[-55, 40], [-55, 35], [-60, 35]]) expect(ends.some((p) => Math.abs(p[0] - v[0]) < 1e-6 && Math.abs(p[1] - v[1]) < 1e-6), String(v)).toBe(true);
+  }, 120_000);
+});

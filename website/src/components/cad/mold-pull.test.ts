@@ -3,7 +3,7 @@
  * směr se počítá až z celého vektoru.
  */
 import { describe, expect, it } from "vitest";
-import { pullChange, pullShown, type DraftSetup } from "./mold-pull";
+import { pullChange, pullShown, type DraftSetup, pullValid } from "./mold-pull";
 import type { Vec3 } from "@/cad/types";
 
 /** jako pole Vektor (`Vec` v props.tsx): změní jednu složku zobrazené hodnoty a ohlásí celý vektor */
@@ -37,5 +37,15 @@ describe("směr vyhození zadaný po složkách", () => {
     const def = { kind: "faceNormal", ref: { kind: "face", index: 2 } } as const;
     const d = pullChange({ on: false, pull: [0, 0, 1], minDeg: 1 }, [1, 0, 0], def, true, false);
     expect(d).toEqual({ on: false, pull: [1, 0, 0], pullRaw: [1, 0, 0], minDeg: 1, pullDef: def, pullFlip: true });
+  });
+});
+
+describe("QA3-U47 – nulový směr zablokuje akce", () => {
+  it("pullValid: nulové zadání bez odkazu = neplatné; platný vektor, bez zadání a odkaz = platné", () => {
+    const base = { on: false, pull: [0, 0, 1] as [number, number, number], minDeg: 1 };
+    expect(pullValid({ ...base, pullRaw: [0, 0, 0] })).toBe(false);
+    expect(pullValid({ ...base, pullRaw: [0, 0, 2] })).toBe(true);
+    expect(pullValid(base)).toBe(true);
+    expect(pullValid({ ...base, pullRaw: [0, 0, 0], pullDef: { kind: "axis", axis: "Z" } as never })).toBe(true);
   });
 });

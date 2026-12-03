@@ -6,7 +6,7 @@
 import { extPlane, hasPlaneDef } from "./place";
 import { tr } from "../i18n";
 import type * as R from "replicad";
-import { registerExt, type ExtBuildCtx, type Shape } from "./registry";
+import { registerExt, type ExtBuildCtx, type ExtParam, type Shape } from "./registry";
 import {
   add,
   alignShift,
@@ -62,6 +62,14 @@ async function halfSpace(origin: Vec3, normal: Vec3): Promise<Shape> {
   return r.drawRectangle(BIG, BIG).sketchOnPlane(plane).extrude(BIG / 2) as Shape;
 }
 
+/** QA3-U39: řada děrových / bodových svarů klikem – první a poslední bod (vrchol, střed hrany…); mají přednost před osou a roztečí */
+function ROW_POINT_PARAMS(): ExtParam[] {
+  return [
+    { key: "fromRef", label: tr("První bod řady (klik v modelu)"), kind: "point", hint: tr("s posledním bodem: body rovnoměrně od prvního k poslednímu (počet), osa a posun se nepoužijí") },
+    { key: "toRef", label: tr("Poslední bod řady (klik v modelu)"), kind: "point" },
+  ];
+}
+
 function polyDrawing(r: Rep, pts: Vec2[]): R.Drawing {
   const clean: Vec2[] = [];
   for (const p of pts) {
@@ -81,6 +89,10 @@ export async function profileDrawing(sec: Section, align: Align, angle: number):
   if (sec.circle) {
     d = r.drawCircle(sec.circle.ro);
     if (sec.circle.ri > 0) d = d.cut(r.drawCircle(sec.circle.ri));
+  } else if (sec.roundRect) {
+    // QA3-B35: rohy jäklu jako skutečné oblouky (válcové plochy v tělese i STEP), ne polygon ze 4 úseček na roh
+    const q = sec.roundRect;
+    d = r.drawRoundedRectangle(q.w, q.h, q.ro).cut(r.drawRoundedRectangle(q.wi, q.hi, q.ri));
   } else {
     d = polyDrawing(r, sec.outer!);
     if (sec.inner) d = d.cut(polyDrawing(r, sec.inner));
@@ -395,7 +407,8 @@ registerExt({
     const d1 = num(data.d1, 80);
     const d2 = num(data.d2, 80);
     const t = num(data.t, 6);
-    const ch = Math.max(0, num(data.chamfer, 0));
+    const ch = num(data.chamfer, 0);
+    if (!(ch >= 0)) throw new Error(tr("Sražení špiček nesmí být záporné (0 = bez sražení)."));
     if (!(d1 > 0 && d2 > 0 && t > 0)) throw new Error(tr("Rozměry styčníku musí být kladné."));
     const c1 = vt(f1.center);
     const c2 = vt(f2.center);
@@ -416,7 +429,10 @@ registerExt({
     const pts: Vec3[] = [];
     const ab = norm(sub(B, A));
     const hyp = len(sub(B, A));
-    const c = Math.min(ch, d1 * 0.45, d2 * 0.45, hyp * 0.45);
+    // QA3-U38: sražení nad mez se dřív tiše omezilo (50 i 100 mm daly stejnou geometrii) – odmítnout s horní mezí
+    const cMax = Math.floor(Math.min(d1, d2, hyp) * 0.45 * 100) / 100;
+    if (ch > cMax + 1e-9) throw new Error(tr("Sražení špiček {0} mm je moc velké – nejvýše {1} mm (45 % kratšího ramene). Zmenšete sražení, nebo prodlužte ramena.", ch, cMax));
+    const c = ch;
     pts.push(C);
     if (c > 0) pts.push(add(C, mul(t1, d1 - c)), add(A, mul(ab, c)), sub(B, mul(ab, c)), add(C, mul(t2, d2 - c)));
     else pts.push(A, B);
@@ -518,6 +534,7 @@ registerExt({
     { key: "pitch", label: tr("Rozteč e"), kind: "number", min: 1 },
     { key: "axis", label: tr("Řada podél"), kind: "enum", options: [{ v: "long", l: tr("delší strany plochy") }, { v: "short", l: tr("kratší strany plochy") }] },
     { key: "shift", label: tr("Posun řady"), kind: "number" },
+    ...ROW_POINT_PARAMS(),
     { key: "t", label: tr("Tloušťka horního plechu (0 = z modelu)"), kind: "number", min: 0 },
     { key: "cap", label: tr("Převýšení (kruhový otvor)"), kind: "number", min: 0, step: 0.5 },
     { key: "field", label: tr("Montážní svar"), kind: "bool" },
@@ -547,6 +564,7 @@ registerExt({
     { key: "pitch", label: tr("Rozteč e"), kind: "number", min: 1 },
     { key: "axis", label: tr("Řada podél"), kind: "enum", options: [{ v: "long", l: tr("delší strany plochy") }, { v: "short", l: tr("kratší strany plochy") }] },
     { key: "shift", label: tr("Posun řady"), kind: "number" },
+    ...ROW_POINT_PARAMS(),
     { key: "field", label: tr("Montážní svar"), kind: "bool" },
     { key: "process", label: tr("Metoda (ISO 4063)"), kind: "enum", options: PROCESS_OPTIONS },
   ],

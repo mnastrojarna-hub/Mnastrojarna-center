@@ -125,7 +125,9 @@ export const piecesSolid = (sp: SpringPieces): Shape => sweepWire(sp.pieces, sp.
 
 /** Sloupec talířových pružin: `ns` talířů střídavě, v každém `np` talířů v sobě; od z = 0. */
 export function discStackSolid(o: { De: number; Di: number; t: number; h0: number; ns: number; np: number }): Shape {
-  let acc: Shape | null = null;
+  // QA3-U13: každý talíř je samostatné těleso (složený tvar, ne sjednocení) – paralelně vrstvené talíře se dřív slily
+  // do jednoho solidu (dotyk plochou), sériové zůstaly oddělené; kusovník i manipulace potřebují každý talíř zvlášť
+  const discs: Shape[] = [];
   let z = 0;
   for (let i = 0; i < o.ns; i++) {
     const up = i % 2 === 0;
@@ -133,13 +135,12 @@ export function discStackSolid(o: { De: number; Di: number; t: number; h0: numbe
       const prof = discSection({ De: o.De, Di: o.Di, t: o.t, h0: o.h0, z: z + j * o.t, up });
       let pen = r.draw(prof[0]);
       for (const p of prof.slice(1)) pen = pen.lineTo(p);
-      const disc = pen.close().sketchOnPlane("XZ").revolve([0, 0, 1]) as Shape;
-      acc = acc ? (acc.fuse(disc) as Shape) : disc;
+      discs.push(pen.close().sketchOnPlane("XZ").revolve([0, 0, 1]) as Shape);
     }
     z += o.h0 + o.np * o.t;
   }
-  if (!acc) throw new Error(tr("Sloupec talířových pružin je prázdný."));
-  return acc;
+  if (!discs.length) throw new Error(tr("Sloupec talířových pružin je prázdný."));
+  return discs.length === 1 ? discs[0] : (r.makeCompound(discs as never) as unknown as Shape);
 }
 
 /** Natočení z osy +Z do `axis` a posun do `at`. */

@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, patternIssue, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, moldBaseIssues, patternIssue, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -1064,9 +1064,11 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
 }
 
 /** Průvodce rámem vstřikovací formy. */
-export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void }) {
-  const [p, setP] = useState<MoldBaseParams>(defaultMoldBase);
+export function MoldWizard({ onCreate, initial, onRebuild }: { onCreate: (p: MoldBaseParams) => void; initial?: MoldBaseParams | null; onRebuild?: (p: MoldBaseParams) => void }) {
+  // QA3-U156: otevřeno nad rámem z generátoru → předvyplněné jeho parametry a volba „Přestavět tento rám“
+  const [p, setP] = useState<MoldBaseParams>(initial ?? defaultMoldBase);
   const set = (k: keyof MoldBaseParams, v: number) => setP({ ...p, [k]: v });
+  const issues = moldBaseIssues(p);
   const sizes: [number, number][] = [
     [196, 196],
     [246, 246],
@@ -1128,8 +1130,20 @@ export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void
         {tr("Vytvoří kompletní dvoudeskový rám: upínací desky, tvarové desky A/B, opěrnou desku, rozpěrky, vyhazovací paket, 4 vodicí sloupky s pouzdry (jeden přesazený proti obrácené montáži), šrouby ISO 4762, vyhazovače a středicí kroužek. Výška formy")}{" "}
         <strong>{fmtNum(2 * p.clamp + p.spacer + p.support + p.aPlate + p.bPlate + 10, 0)} mm</strong>.
       </p>
-      <button type="button" onClick={() => onCreate(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600">
-        {tr("Vytvořit rám formy")}
+      {issues.length > 0 && (
+        <ul data-mold-issues className="space-y-0.5 rounded border border-[#e7b4b0] bg-[#fdf1f0] p-2 text-[11.5px] text-[#a3261e]">
+          {issues.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {onRebuild && (
+        <button type="button" data-mold-rebuild disabled={issues.length > 0} onClick={() => onRebuild(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
+          {tr("Přestavět tento rám (krok Zpět vrátí původní)")}
+        </button>
+      )}
+      <button type="button" disabled={issues.length > 0} onClick={() => onCreate(p)} className={cn("w-full rounded py-2 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50", onRebuild ? "border border-brand text-brand hover:bg-brand/5" : "bg-brand text-white hover:bg-brand-600")}>
+        {onRebuild ? tr("Vytvořit nový rám v nové záložce") : tr("Vytvořit rám formy")}
       </button>
     </div>
   );

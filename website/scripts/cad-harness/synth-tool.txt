@@ -328,10 +328,10 @@ sestava vazba souosost "#3" Ø24 "900-01-00-01 Základová deska" F11
 sestava vazba souosost "#4" Ø24 "900-01-00-01 Základová deska" F18
 sestava vazba souosost "#5" Ø24 "900-01-00-01 Základová deska" F31
 sestava vazba souosost "#6" Ø24 "900-01-00-01 Základová deska" F40
-sestava vazba kontakt "#3" F9 "900-01-00-01 Základová deska" F41
-sestava vazba kontakt "#4" F9 "900-01-00-01 Základová deska" F46
-sestava vazba kontakt "#5" F9 "900-01-00-01 Základová deska" F54
-sestava vazba kontakt "#6" F9 "900-01-00-01 Základová deska" F60
+sestava vazba kontakt "#3" F3 "900-01-00-01 Základová deska" F41
+sestava vazba kontakt "#4" F3 "900-01-00-01 Základová deska" F46
+sestava vazba kontakt "#5" F3 "900-01-00-01 Základová deska" F54
+sestava vazba kontakt "#6" F3 "900-01-00-01 Základová deska" F60
 sestava vazba souosost "900-01-00-06 Horní deska" F29 "#3" Ø24
 sestava vazba souosost "900-01-00-06 Horní deska" F44 "#6" Ø24
 sestava vazba vzdálenost "900-01-00-06 Horní deska" F5 "900-01-00-01 Základová deska" F2 167

@@ -1,0 +1,30 @@
+# vlna 24, kolo 2, stopa p – forma, svařence, plech, pružiny
+✗ Kanály by díl celé minuly (osa {0} mm pod horní plochou, poloměr {1} mm) – nic nevyvrtáno. Zmenšete hloubku.	✗ The channels would miss the part entirely (axis {0} mm below the top face, radius {1} mm) – nothing drilled. Reduce the depth.
+✗ Kanály by díl celé minuly (osa {0} mm pod spodní plochou, poloměr {1} mm) – nic nevyvrtáno. Kanály patří do desky formy: použijte Vložit do sestavy, nebo zvolte „V dílu – deska s dutinou“.	✗ The channels would miss the part entirely (axis {0} mm below the bottom face, radius {1} mm) – nothing drilled. The channels belong in a mould plate: use Insert into assembly, or choose “In the part – plate with cavity”.
+0 = auto	0 = auto
+Body řady odkazem nelze vyřešit.	The row points given by reference cannot be resolved.
+celé v dílu – vrtání do dílu je možné	fully inside the part – drilling into the part is possible
+Čelo dříku dosedá do spodní plochy dílu (proti směru otevírání), hlava je pod ním – délka dříku = zdvih vyhození + vedení v deskách.	The pin face seats on the bottom face of the part (against the opening direction), the head is below it – shank length = ejection stroke + guidance in the plates.
+Délka dříku	Shank length
+Dutina {0}×{1}×{2} se nevejde do desky A {3}×{4}×{5}.	Cavity {0}×{1}×{2} does not fit into plate A {3}×{4}×{5}.
+Dutina potřebuje tři kladné rozměry (Kapsa X, Kapsa Y, Hloubka) – zadejte je, nebo dutinu vypněte.	The cavity needs three positive dimensions (Pocket X, Pocket Y, Depth) – enter them or switch the cavity off.
+Hloubka pod horní plochou	Depth below top face
+Max. rozteč	Max. pitch
+mimo díl – do dílu nic nevyvrtají, patří do desky v sestavě	outside the part – they drill nothing into the part, they belong in a plate in the assembly
+Náhled: kanály {0}…{1} mm, díl 0…{2} mm (od spodní plochy ve směru otevírání) – {3}	Preview: channels {0}…{1} mm, part 0…{2} mm (from the bottom face along the opening direction) – {3}
+Ø vyhazovače	Ejector Ø
+Pod výliskem (deska v sestavě)	Below the moulding (plate in assembly)
+Poslední bod řady (klik v modelu)	Last point of the row (click in model)
+prorazí plochu dílu – upravte hloubku nebo Ø	break through a part face – adjust depth or Ø
+První a poslední bod řady splývají – vyberte dva různé body.	The first and last point of the row coincide – pick two different points.
+První bod řady (klik v modelu)	First point of the row (click in model)
+Přestavět tento rám (krok Zpět vrátí původní)	Rebuild this frame (Undo restores the original)
+Rám přestavěn na {0}×{1} – krok Zpět vrátí původní.	Frame rebuilt to {0}×{1} – Undo restores the original.
+Rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde.	Spacers ({0} mm) are too wide for width {1} mm – the ejector package does not fit between them.
+s posledním bodem: body rovnoměrně od prvního k poslednímu (počet), osa a posun se nepoužijí	with the last point: points evenly from the first to the last (count), axis and shift are not used
+Směr otevírání formy je nulový vektor – opravte ho; dokud není platný, akce se neprovedou.	The mould opening direction is a zero vector – correct it; until it is valid, the actions are not performed.
+Sražení špiček {0} mm je moc velké – nejvýše {1} mm (45 % kratšího ramene). Zmenšete sražení, nebo prodlužte ramena.	Tip chamfer {0} mm is too large – at most {1} mm (45 % of the shorter leg). Reduce the chamfer or lengthen the legs.
+Sražení špiček nesmí být záporné (0 = bez sražení).	Tip chamfer must not be negative (0 = no chamfer).
+Šířka a délka rámu musí být alespoň 100 mm.	Frame width and length must be at least 100 mm.
+V dílu – deska s dutinou	In the part – plate with cavity
+Vytvořit nový rám v nové záložce	Create a new frame in a new tab
