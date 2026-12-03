@@ -6,6 +6,9 @@ import { CmdRun, findCommand, runScript } from "./commands";
 import { findPattern } from "./annot/patterns";
 import { entityPrims, invalidateGeometry } from "./kinds";
 import { plotModel } from "./layout/plot";
+import { findLayout, TITLE_BLOCK, titleCellWidth } from "./layout/sheets";
+import type { DInsert } from "./layout/types";
+import { entityBox } from "./kinds";
 import { drawEntities } from "./render";
 import { spatialIndex } from "./spatial";
 import { pageToSvg } from "./layout/raster";
@@ -199,5 +202,19 @@ describe("B80 – pořadí vykreslení (plátno i SVG) podle seznamu entit", () 
     const ops = canvasOps();
     expect(ops.indexOf("stroke #00ff00")).toBeGreaterThanOrEqual(0);
     expect(ops.indexOf("stroke #00ff00")).toBeLessThan(ops.indexOf("fill #0000ff"));
+  });
+});
+
+describe("B87 – údaj razítka nepřeteče do sousední buňky", () => {
+  it("TEPELNE = dlouhý text se zúží na šířku buňky (text zůstane celý)", () => {
+    ok('rozvržení nové R A3 "TEPELNE=Bez tepelného zpracování, žíháno na měkko" TVRDOST=—');
+    const lay = findLayout(m, "R")!;
+    const tb = lay.entities.find((e) => e.type === "insert" && (e as DInsert).block === TITLE_BLOCK) as DInsert;
+    const a = tb.attribs!.find((x) => x.tag === "TEPELNE")!;
+    expect(a.value).toBe("Bez tepelného zpracování, žíháno na měkko");
+    const sub = entityPrims(tb, { model: m }).filter((p) => p.k === "sub").pop() as { entities: DraftEntity[] };
+    const t = sub.entities.find((x) => (x as unknown as { s: string }).s === a.value)!;
+    const b = entityBox(t, { model: m })!;
+    expect(b.x1 - a.p[0]).toBeLessThanOrEqual(titleCellWidth("TEPELNE")! + 1e-6);
   });
 });
