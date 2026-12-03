@@ -110,3 +110,23 @@ describe("B70 – neplatná barva přechodu se nepřijme", () => {
     expect((byType<{ gradient?: { color1: unknown; color2: unknown } }>("hatch")[0]).gradient).toMatchObject({ color1: "#3366cc", color2: 5 });
   });
 });
+
+import { textFrame } from "./kinds-core";
+import type { DText } from "./model";
+
+describe("B57 – anotativní textový styl a jednořádkový TEXT", () => {
+  it("text stylu Anotativní je anotativní a jeho výška sleduje měřítko poznámek; DXF ho vrátí", async () => {
+    ok('styl-textu nový QA_ANNO anotativní 1; styl-textu aktuální QA_ANNO; text 0,0 2.5 0 "ABC" ""');
+    const t = byType<DText & { annotative?: boolean }>("text")[0];
+    expect(t.annotative).toBe(true);
+    const h1 = textFrame(t, { model: m }).h;
+    ok("kótovací-styl měřítko-poznámek 1:10");
+    const h10 = textFrame(byType<DText>("text")[0], { model: m }).h;
+    expect(h10 / h1).toBeCloseTo(10, 9);
+    // uložená výška je výška na papíře
+    expect(byType<DText>("text")[0].h).toBe(2.5);
+    // neanotativní text se nemění
+    ok('styl-textu aktuální Standard; text 0,20 2.5 0 "DEF" ""');
+    expect(textFrame(byType<DText>("text")[1], { model: m }).h).toBe(2.5);
+  });
+});

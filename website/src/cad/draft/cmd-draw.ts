@@ -927,13 +927,15 @@ registerCommand({
     }
     const ids: string[] = [];
     let at = p;
+    // styl s příznakem Anotativní → anotativní text (výška se násobí měřítkem poznámek, B57) – jako u MTEXT
+    const anno = st?.annotative ? { annotative: true } : {};
     for (;;) {
       const s = yield { k: "text", msg: tr("Zadejte text"), none: true };
       if (s.k !== "text" || !s.s) break;
       // vložený víceřádkový text (E10): každý řádek je další text pod předchozím, konce řádků se neztratí
       const lines = p2 ? [s.s.replace(/\r?\n/g, " ")] : s.s.split(/\r?\n/);
       for (const ln of lines.slice(0, -1)) {
-        if (ln) ids.push(c.tx.add({ type: "text", p: at, h, s: ln, ...(rot ? { rot } : {}), ...(style !== "Standard" ? { style } : {}), ...(j[1] !== "left" ? { halign: j[1] } : {}), ...(j[2] !== "baseline" ? { valign: j[2] } : {}) }));
+        if (ln) ids.push(c.tx.add({ type: "text", p: at, h, s: ln, ...(rot ? { rot } : {}), ...(style !== "Standard" ? { style } : {}), ...(j[1] !== "left" ? { halign: j[1] } : {}), ...(j[2] !== "baseline" ? { valign: j[2] } : {}), ...anno }));
         at = add(at, mul([Math.sin(rad(rot)), -Math.cos(rad(rot))], h * 1.5));
       }
       const last = lines[lines.length - 1];
@@ -949,6 +951,7 @@ registerCommand({
           ...(j[1] !== "left" ? { halign: j[1] } : {}),
           ...(j[2] !== "baseline" ? { valign: j[2] } : {}),
           ...(p2 ? { p2 } : {}),
+          ...anno,
         }),
       );
       if (p2) break;
