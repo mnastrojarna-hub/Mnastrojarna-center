@@ -32,7 +32,11 @@ describe("bod 22h (kolo 7): převod do STEP po krocích", () => {
     expect(seen.map((x) => `${x.stage} ${x.i + 1}/${x.n}`)).toEqual(["transfer 1/3", "write 2/3", "read 3/3"]);
     expect(seen[0].detail).toBe("tělesa 1, skořepiny 1, plochy 6");
     const old = text(await box.blobSTEP().arrayBuffer());
-    expect(body(text(mine))).toBe(body(old));
+    // B122: položka „STEP AP214“ zapisuje schéma AP214 (replicad zapisuje AP242) – mimo hlavičku a kontext protokolu shodné
+    expect(text(mine)).toMatch(/FILE_SCHEMA\(\('AUTOMOTIVE_DESIGN \{ 1 0 10303 214 /);
+    expect(text(mine)).not.toMatch(/AP242|10303 442/);
+    const data = (s: string) => body(s).slice(body(s).indexOf("#3 ="));
+    expect(data(text(mine))).toBe(data(old));
     expect(text(await exportShape(box, "step", "Kvádr"))).toMatch(/MANIFOLD_SOLID_BREP/);
   });
 

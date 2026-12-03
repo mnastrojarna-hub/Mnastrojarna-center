@@ -86,8 +86,12 @@ export class StepWriteError extends Error {
  * Zápis STEP AP214 po krocích s kontrolou stavu jádra. replicad (`blobSTEP`) stav přenosu (`Transfer`) zahazuje a při
  * chybě zápisu hlásí jen „WRITE STEP FILE FAILED.“ – tady se zkontroluje stav každého kroku, krok se ohlásí (`onStage`,
  * průběh uvnitř převodu) a chyba nese příčinu: krok, stav jádra (IFSelect_…), složení tvaru, platnost (BRepCheck) a při
- * selhání přenosu i pořadí těles, která samostatně přenést nejdou. Výstup je bajtově stejný jako dřív (stejné volby).
+ * selhání přenosu i pořadí těles, která samostatně přenést nejdou.
  */
+/** schéma zápisu OCCT (write.step.schema): 4 = AP214 IS – položka se jmenuje „STEP AP214“, hlavička to musí říkat také
+ * (dřív 5 = AP242 DIS jako replicad, B122) */
+const STEP_SCHEMA_AP214IS = 4;
+
 export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Array {
   const oc = r.getOC() as unknown as StepOC;
   const solids = subShapes(oc, shape.wrapped, "SOLID");
@@ -119,7 +123,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Ar
     const w = new oc.STEPControl_Writer();
     const p = new oc.Message_ProgressRange();
     try {
-      oc.Interface_Static.SetIVal("write.step.schema", 5);
+      oc.Interface_Static.SetIVal("write.step.schema", STEP_SCHEMA_AP214IS);
       return w.Transfer(s, oc.STEPControl_StepModelType.STEPControl_AsIs, true, p);
     } finally {
       w.delete();
@@ -128,10 +132,10 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Ar
   };
   const writer = new oc.STEPControl_Writer();
   const progress = new oc.Message_ProgressRange();
-  // stejné jméno jako replicad (`blobSTEP`) – hlavička souboru beze změny
+  // stejné jméno jako replicad (`blobSTEP`)
   const file = "blob.step";
   try {
-    oc.Interface_Static.SetIVal("write.step.schema", 5);
+    oc.Interface_Static.SetIVal("write.step.schema", STEP_SCHEMA_AP214IS);
     onStage?.("transfer", 0, STEP_STAGES.length, comp);
     const ts = writer.Transfer(shape.wrapped, oc.STEPControl_StepModelType.STEPControl_AsIs, true, progress);
     if (ts !== done) {
