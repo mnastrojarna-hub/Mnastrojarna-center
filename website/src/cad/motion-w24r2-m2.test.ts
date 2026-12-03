@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { FaceGeo, GeoProvider } from "./mates";
 import { motionIssues, runMotion } from "./motion";
 import { springLite } from "./asm-spring-between";
+import { buildMotor, fitDuration, motorAt, motorRangeText, motorSpan } from "./motor-model";
 import { emptyDoc, type AsmComponent, type CadDoc, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
 
 type Geos = Record<string, Record<string, FaceGeo>>;
@@ -54,5 +55,52 @@ describe("QA3-B108: ručně zadaná tuhost platí i pro kontrolu napětí", () =
     // geometrická tuhost (náhled v poli) zůstává
     expect(man.R).toBeCloseTo(auto.R, 9);
     expect(springLite(s, 40, false, null).tauSeat).toBeCloseTo(auto.tauSeat!, 9);
+  });
+});
+
+describe("QA3-B102: délka studie u rozsahu rychlostí se zpožděným začátkem", () => {
+  it("0..180° při 30 ot/min od 0,5 s: studie 1,5 s, motor v konci na 180°; dvě motory = maximum", () => {
+    const mo = { id: "m", kind: "rotary" as const, mate: "x", from: 0, to: 180, speed: 30, ranged: true, window: { t0: 0.5 } };
+    const fit = fitDuration({ motors: [mo], duration: 2, steps: 36 }, 0);
+    expect(fit.duration).toBeCloseTo(1.5, 9);
+    expect(motorAt(mo, 1.5, fit.duration)).toBeCloseTo(180, 6);
+    expect(motorAt(mo, 0.5, fit.duration)).toBeCloseTo(0, 6);
+    // druhý motor se zpožděním 1 s ve studii 1,5 s → prodloužení na 2 s
+    const ext = fitDuration({ motors: [mo, { ...mo, id: "n", window: { t0: 1 } }], duration: 1.5, steps: 36 }, 1);
+    expect(ext.duration).toBeCloseTo(2, 9);
+    expect(ext.note?.code).toBe("motion.duration-extended");
+  });
+});
+
+describe("QA3-B103 / U129: okno a úseky motoru se tiše neopravují", () => {
+  const o = { id: "m", mate: "x", abs: false, current: 0 };
+  it("konec okna před začátkem, záporný začátek i konec → chyba; 0 = bez konce okna", () => {
+    expect(() => buildMotor({ kind: "rotary", from: 30, to: 90, window: { t0: 0.5, t1: 0.25 } }, o)).toThrow(/konec okna 0,25 s není po začátku 0,5 s/);
+    expect(() => buildMotor({ kind: "rotary", from: 30, to: 90, window: { t0: 0.5, t1: 0.5 } }, o)).toThrow(/není po začátku/);
+    expect(() => buildMotor({ kind: "rotary", from: 0, to: 90, window: { t0: -1 } }, o)).toThrow(/začátek -1 s je záporný/);
+    expect(() => buildMotor({ kind: "rotary", from: 0, to: 90, window: { t1: -1 } }, o)).toThrow(/konec okna -1 s je záporný/);
+    expect(buildMotor({ kind: "rotary", from: 0, to: 90, window: { t0: 0.5, t1: 1 } }, o).window).toEqual({ t0: 0.5, t1: 1 });
+  });
+  it("úseky: záporný čas, nulový čas s posunem, záporná a nulová rychlost – každá s vlastní hláškou", () => {
+    expect(() => buildMotor({ kind: "rotary", from: 0, extra: [{ to: 90, time: -0.5 }] }, o)).toThrow(/úsek 1 – čas -0,5 s je záporný/);
+    expect(() => buildMotor({ kind: "rotary", from: 0, extra: [{ to: 90, time: 0 }] }, o)).toThrow(/čas 0 s – okamžitý skok/);
+    expect(() => buildMotor({ kind: "rotary", from: 0, extra: [{ to: 90, speed: -15 }] }, o)).toThrow(/rychlost -15 je záporná; zadejte velikost rychlosti, směr určuje cíl/);
+    expect(() => buildMotor({ kind: "rotary", from: 0, extra: [{ to: 90, speed: 0 }] }, o)).toThrow(/rychlost musí být nenulová/);
+    // prodleva 0 s bez posunu i kladné úseky projdou
+    expect(buildMotor({ kind: "rotary", from: 0, extra: [{ to: 90, time: 0.5 }, { to: 90, time: 0 }, { to: 0, speed: 15 }] }, o).legs?.length).toBe(3);
+  });
+});
+
+describe("QA3-U128: rychlost bez konce se zpožděným začátkem", () => {
+  it("−30 ot/min od 0,5 s ve studii 2 s: popis s rychlostí a koncem −270°, ne „0 → 0° · otočení 0°“", () => {
+    const mo = buildMotor({ kind: "rotary", speed: -30, window: { t0: 0.5 } }, { id: "m", mate: "x", abs: false, current: 0 });
+    const sp = motorSpan(mo, 2);
+    expect(sp.mode).toBe("open");
+    expect(sp.endAt).toBeCloseTo(-270, 6);
+    const t = motorRangeText(mo, 2);
+    expect(t).toMatch(/rychlostí 30 ot\/min/);
+    expect(t).toMatch(/na -270°/);
+    expect(t).toMatch(/od 0,5 s/);
+    expect(t).not.toMatch(/otočení 0°/);
   });
 });

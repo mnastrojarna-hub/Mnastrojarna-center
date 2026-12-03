@@ -780,7 +780,7 @@ export function MotionPanel({
                       <option value="time">{tr("za čas")}</option>
                       <option value="speed">{tr("rychlostí")}</option>
                     </select>
-                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} min={0} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, value: v } : x)) })} />
+                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, value: v } : x)) })} />
                     <button type="button" data-motor-leg-remove={k + 1} title={tr("Odebrat úsek")} onClick={() => setDraft({ ...draft, legs: draft.legs!.filter((_, j) => j !== k) })} className="pb-1 text-[#6b7785] hover:text-brand">
                       <CadIcon name="x" className="h-3.5 w-3.5" />
                     </button>
@@ -802,8 +802,9 @@ export function MotionPanel({
             ) : null}
             {/* časové okno a fáze: od kdy motor jede (vlna 22, bod 3) */}
             <div className="grid grid-cols-3 gap-1.5" data-motor-window>
-              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} min={0} suffix="s" onChange={(v) => setDraft({ ...draft, t0: v > 0 ? v : undefined })} />
-              <Num label={tr("Konec okna [s]")} value={draft.t1 ?? 0} step={0.1} min={0} suffix="s" onChange={(v) => setDraft({ ...draft, t1: v > 0 ? v : undefined })} />
+              {/* záporné hodnoty a konec před začátkem odmítne buildMotor s hláškou pod formulářem (Uložit zakázáno) – QA3-B103, U129 */}
+              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t0: v !== 0 ? v : undefined })} />
+              <Num label={tr("Konec okna [s]")} hint={tr("0 = do konce studie")} value={draft.t1 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t1: v !== 0 ? v : undefined })} />
               <label className="block text-[10.5px] text-[#4a5664]">
                 {tr("Začne s fází")}
                 <select data-motor-phase value={draft.phase ?? ""} onChange={(e) => setDraft({ ...draft, phase: e.target.value || undefined })} className="mt-0.5 w-full rounded border border-[#cfd6de] bg-white px-1 py-1 text-[11px]">
