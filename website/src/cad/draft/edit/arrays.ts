@@ -1,12 +1,13 @@
 /**
- * BALÍK 1 (edit) – POLE (obdélníkové, polární, po dráze – neasociativní kopie), ROZDĚLIT (DIVIDE) a ROZMĚŘIT (MEASURE):
+ * BALÍK 1 (edit) – POLE (obdélníkové – kopie nebo asociativní vložení; polární, po dráze – neasociativní kopie), ROZDĚLIT (DIVIDE) a ROZMĚŘIT (MEASURE):
  * body nebo bloky v rovnoměrných délkových odstupech po objektu.
  */
 import { tr } from "../../i18n";
 import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
 import { add, angleOf, boxUnion, deg, emptyBox, isEmptyBox, mul, rad, xfMove, xfMul, xfRotate, type Affine } from "../geom";
-import { entityBox } from "../kinds";
-import type { DraftEntity, NewEntity, Vec2 } from "../model";
+import { entityBox, kindOf } from "../kinds";
+import type { DraftBlock, DraftEntity, NewEntity, Vec2 } from "../model";
+import type { DInsert } from "../layout/types";
 import { attribsFor, blockAttDefs, findBlock } from "../layout/blocks";
 import { nearEnd } from "./cut";
 import { editCurve, type EC } from "./param";
@@ -54,7 +55,37 @@ function arrayPreview(b: { x0: number; y0: number; x1: number; y1: number } | nu
   return xfs.slice(0, 400).map((m) => ({ type: "polyline", pts: pts.map((p) => [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]] as Vec2), closed: true }) as NewEntity);
 }
 
-const ARR_KW = { ok: kw("ok", "Vytvořit", "Create", "Erstellen"), edit: kw("edit", "Upravit-parametry", "Edit-parameters", "Parameter-ändern") };
+const ARR_KW = {
+  ok: kw("ok", "Vytvořit", "Create", "Erstellen"),
+  edit: kw("edit", "Upravit-parametry", "Edit-parameters", "Parameter-ändern"),
+  assoc: kw("associative", "Asociativní", "Associative", "Assoziativ"),
+};
+
+/**
+ * QA3-U77: asociativní obdélníkové pole = blok „POLE-n“ se zdrojovými objekty + JEDNO vložení s poli sloupců a řádků
+ * (MINSERT – DXF ho zná, uloží i načte). Sloupce, řádky a rozteče se pak mění v panelu vlastností vložení, obsah příkazem
+ * „upravit-blok“, na samostatné kopie ho rozloží „rozložit“. Natočené pole: obsah bloku se uloží natočený zpět o úhel
+ * pole a vložení má natočení = úhel pole (položky leží přesně jako u kopií).
+ */
+export function assocRectArray(c: CmdCtx, ids: string[], cols: number, rows: number, dx: number, dy: number, ang: number, base: Vec2): { insert: string; block: string } {
+  const src = ids.map((id) => c.tx.get(id)).filter((e): e is DraftEntity => !!e && e.type !== "viewport");
+  if (!src.length) throw new Error(tr("pole: nic k vložení do asociativního pole"));
+  const back = Math.abs(ang) > 1e-12 ? xfRotate(-rad(ang), base) : null;
+  const content: DraftEntity[] = [];
+  for (const e of src) {
+    const t = back ? kindOf(e)?.transform(e, back, kc(c)) : e;
+    if (!t) throw new Error(tr("pole: objekt {0} nejde natočit do bloku – použijte pole kopií (Vytvořit)", e.id));
+    content.push({ ...t, id: c.tx.newId() } as DraftEntity);
+  }
+  let k = 1;
+  while (findBlock(c.tx.model, `POLE-${k}`)) k++;
+  const blk: DraftBlock = { name: `POLE-${k}`, base, entities: content, desc: tr("asociativní pole") } as DraftBlock;
+  for (const e of src) c.tx.remove(e.id);
+  c.tx.setModel((m) => ({ ...m, blocks: [...(m.blocks ?? []), blk] }));
+  const ins: Omit<DInsert, "id" | "layer"> = { type: "insert", block: blk.name, p: base, sx: 1, sy: 1, rot: ang, cols, rows, colSpacing: dx, rowSpacing: dy };
+  const id = c.tx.add({ ...ins, layer: src[0].layer } as unknown as NewEntity);
+  return { insert: id, block: blk.name };
+}
 
 function* rectArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
   const st = editState(c);
@@ -87,10 +118,18 @@ function* rectArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
     const dup = xfs.filter((m) => Math.abs(m[4]) < 1e-12 && Math.abs(m[5]) < 1e-12).length;
     const items = cols.v * rows.v;
     const warn = dup ? tr(" – ⚠ {0} položek leží přesně na sobě (nulová {1}); opravte volbou Upravit-parametry", dup, zeroX && zeroY ? tr("rozteč sloupců i řádků") : zeroX ? tr("rozteč sloupců") : tr("rozteč řádků")) : "";
-    const ok = yield { k: "kw", msg: tr("Pole {0} × {1} = {2} položek{3}", cols.v, rows.v, items, warn), kw: [ARR_KW.ok, ARR_KW.edit], def: "ok" };
+    const ok = yield { k: "kw", msg: tr("Pole {0} × {1} = {2} položek{3}", cols.v, rows.v, items, warn), kw: [ARR_KW.ok, ARR_KW.assoc, ARR_KW.edit], def: "ok" };
     if (ok.k === "kw" && ok.id === "edit") continue;
     if (ok.k !== "kw") return;
     if (dup) c.log(tr("⚠ {0} kopií přesně překrývá zdroj (nulové rozteče)", dup * ids.length));
+    if (ok.id === "associative") {
+      const r = assocRectArray(c, ids, cols.v, rows.v, dx.v, dy.v, ang, b ? [b.x0, b.y0] : [0, 0]);
+      c.out("items", items);
+      c.out("insert", r.insert);
+      c.out("block", r.block);
+      c.log(tr("✓ asociativní obdélníkové pole {0} × {1}: vložení {2} bloku „{3}“ (sloupce, řádky a rozteče v panelu vlastností; „rozložit {2}“ = samostatné kopie)", cols.v, rows.v, r.insert, r.block));
+      return;
+    }
     const n = copies(c, ids, xfs);
     c.out("items", items);
     c.log(tr("✓ obdélníkové pole {0} × {1}: {2} nových entit", cols.v, rows.v, n));
@@ -235,8 +274,8 @@ registerCommand({
   id: "ARRAYRECT",
   names: { cs: ["pole-obdélníkové", "pole-obdelnikove"], en: ["arrayrect"], de: ["reiherechteck", "reihe-rechteckig"] },
   group: "modify",
-  desc: () => tr("obdélníkové pole: počet sloupců a řádků, vzdálenost sloupců a řádků (záporná = opačný směr), úhel pole"),
-  usage: () => tr("pole-obdélníkové e1 4 3 25 20 [úhel]"),
+  desc: () => tr("obdélníkové pole: počet sloupců a řádků, vzdálenost sloupců a řádků (záporná = opačný směr), úhel pole; volba Asociativní = jedno vložení bloku s polem (parametry v panelu vlastností, rozložit = kopie)"),
+  usage: () => tr("pole-obdélníkové e1 4 3 25 20 [úhel] [asociativní]"),
   run: function* (c): CmdGen {
     const ids = unlocked(c, yield* pickObjects(c, tr("Vyberte objekty pole")));
     if (!ids.length) return nothing(c);
