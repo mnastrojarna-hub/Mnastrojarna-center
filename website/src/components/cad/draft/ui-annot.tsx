@@ -267,7 +267,8 @@ function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; on
         ))}
       </select>
     );
-  return <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v !== String(value ?? "") && onCommit(v === "" && def.kind === "str" ? '""' : v)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
+  // odmítnutá hodnota (hláška u panelu) se v poli nedrží – pole ukáže platnou hodnotu stylu (B64)
+  return <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v === String(value ?? "")) return; onCommit(v === "" && def.kind === "str" ? '""' : v); setV(String(value ?? "")); }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
 }
 
 function StylesPanel({ api }: { api: DraftUiApi }) {
@@ -330,7 +331,8 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
       </div>
       {PANEL_VARS.map((k) => {
         const def = DIM_VARS.find((d) => d.key === k)!;
-        return row(def.label(), <VarInput def={def} value={(r as Record<string, unknown>)[k]} onCommit={(raw) => setVar(def, raw)} />, k);
+        // klíč se stylem: jiný styl = nová pole (rozepsaná / odmítnutá hodnota jiného stylu nezůstane – B64)
+        return row(def.label(), <VarInput key={`${st.name}\u0000${k}`} def={def} value={(r as Record<string, unknown>)[k]} onCommit={(raw) => setVar(def, raw)} />, k);
       })}
       {row(
         tr("Textový styl (DIMTXSTY)"),

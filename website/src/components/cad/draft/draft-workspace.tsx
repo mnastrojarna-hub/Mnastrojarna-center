@@ -27,6 +27,7 @@ import type { CadDoc } from "@/cad/types";
 import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
+import { flushPending, registerFlush } from "../flush-barrier";
 import { ContextMenu, Ribbon, type RGroup, type RMenuEntry } from "../ribbon";
 import { DraftCanvas, SNAP_LABEL, type DraftCanvasHandle, type DraftPrefs } from "./draft-canvas";
 import { DraftCmdLine, type CmdLineHandle } from "./draft-cmdline";
@@ -203,7 +204,35 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     else setRunVer((v) => v + 1);
   };
 
+  // rozpracovaný příkaz s nakreslenými objekty (TEXT po prvním řádku, křivka…) je „rozepsaná změna“: uložení, export,
+  // přepnutí záložky… ho nejdřív ukončí jako Esc, takže soubor obsahuje vše, co je vidět na plátně (B90)
+  const runFlushOff = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const r = runRef.current;
+    const want = !!r && !r.done && !r.def.readonly && r.tx.dirty;
+    if (want && !runFlushOff.current)
+      runFlushOff.current = registerFlush(
+        ({ wrongDoc, discard }) => {
+          runFlushOff.current = null;
+          const rr = runRef.current;
+          if (wrongDoc || discard || !rr || rr.done) return;
+          log({ text: tr("rozpracovaný příkaz {0} ukončen – nakreslené objekty jsou ve výkresu", cmdName(rr.def)), kind: "info" });
+          rr.cancel();
+          finishRun(rr);
+        },
+        null,
+        "drawing",
+      );
+    else if (!want && runFlushOff.current) {
+      runFlushOff.current();
+      runFlushOff.current = null;
+    }
+  });
+  useEffect(() => () => runFlushOff.current?.(), []);
+
   const runLine = async (text: string) => {
+    // souborové příkazy (export, uložení…) – nejdřív dokončit rozpracovaný příkaz (B90)
+    if (findCommand(tokenize(text)[0] ?? "")?.async) flushPending("draft-file");
     const r = await runCommandLineAsync(docRef.current.draft!, session, text, { interactive: true, ui: hooks });
     log(...resultLines(r.result));
     const nm = r.result.data?.newModel as DraftModel | undefined;

@@ -503,6 +503,8 @@ function PageSetupPanel({ api }: { api: DraftUiApi }) {
   const l = curLayout(api);
   const [name, setName] = useState(l?.name ?? "");
   useEffect(() => setName(l?.name ?? ""), [l?.id, l?.name]);
+  // Escape zahodí rozepsaný název (následné opuštění pole ho už nepotvrdí) – Enter / opuštění pole potvrdí (B86)
+  const cancelName = useRef(false);
   if (!l) return <div className="p-2 text-[12px] text-[#6b7785]">{tr("Přepněte na rozvržení (záložka ve stavovém řádku) nebo založte nové: Rozvržení → Nové rozvržení.")}</div>;
   const vps = l.entities.filter((e) => e.type === "viewport") as DViewport[];
   const tb = l.entities.find((e) => e.type === "insert" && (e as DInsert).block === TITLE_BLOCK) as DInsert | undefined;
@@ -514,7 +516,30 @@ function PageSetupPanel({ api }: { api: DraftUiApi }) {
       <section className="space-y-1">
         <div className="text-[10.5px] font-semibold uppercase tracking-wide text-[#6b7785]">{tr("List")}</div>
         <div className="flex gap-1">
-          <input className={field} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name !== l.name && run(`rozvržení přejmenovat ${q(l.name)} ${q(name.trim())}`)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} aria-label={tr("Název rozvržení")} />
+          <input
+            className={field}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onBlur={() => {
+              if (cancelName.current) {
+                cancelName.current = false;
+                setName(l.name);
+                return;
+              }
+              if (name.trim() && name !== l.name) run(`rozvržení přejmenovat ${q(l.name)} ${q(name.trim())}`);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+              else if (e.key === "Escape") {
+                e.stopPropagation();
+                cancelName.current = true;
+                setName(l.name);
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+            aria-label={tr("Název rozvržení")}
+            data-layout-name
+          />
           <button type="button" className={btn} onClick={() => run(`rozvržení smazat ${q(l.name)}`)} title={tr("Smazat rozvržení (Ctrl+Z vrátí)")}>
             <CadIcon name="trash" className="h-3.5 w-3.5" />
           </button>
