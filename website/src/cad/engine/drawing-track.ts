@@ -129,9 +129,11 @@ export class DrawingTracker {
           const label = sheetLabel(d, idx);
           const at = dupLine ?? this.exported.get(`${t.key}\u0000${t.sheetId}`) ?? null;
           const sheet = d.drawings![idx]!;
-          if (at !== null) this.sheetNote(line, d.name, tr("výkres: list „{0}“ vyhodnocen – nálezy listu hlásí řádek {1}", label, at), t.lines);
+          // rady ℹ k ručnímu textu se neztratí ani tady: „· ruční text: N rad ℹ“
+          const hintTail = hints ? ` · ${tr("ruční text: {0} rad ℹ (pravidla pro agenty, člověka neomezují)", hints)}` : "";
+          if (at !== null) this.sheetNote(line, d.name, tr("výkres: list „{0}“ vyhodnocen – nálezy listu hlásí řádek {1}", label, at) + hintTail, t.lines);
           // stejná podmínka jako ⚠ exportu (drawing-export.ts `generalTolWarnings`): list dílu bez nepředepsaných tolerancí
-          else if (d.kind !== "assembly" && !(await import("../title-block")).generalTolOf(sheet.meta as Parameters<typeof import("../title-block").generalTolOf>[0])) this.sheetNote(line, d.name, tr("výkres: list „{0}“ vyhodnocen – pohledy, řezy a Chytré kóty bez nálezů, nepředepsané tolerance nezadány (export výkresu je hlásí ⚠; výkres nepředepsané ISO 2768-mK)", label), t.lines);
+          else if (d.kind !== "assembly" && !(await import("../title-block")).generalTolOf(sheet.meta as Parameters<typeof import("../title-block").generalTolOf>[0])) this.sheetNote(line, d.name, tr("výkres: list „{0}“ vyhodnocen – pohledy, řezy a Chytré kóty bez nálezů, nepředepsané tolerance nezadány (export výkresu je hlásí ⚠; výkres nepředepsané ISO 2768-mK)", label) + hintTail, t.lines);
           else this.sheetOk(line, d.name, label, t.lines, hints);
         }
       } catch (e) {

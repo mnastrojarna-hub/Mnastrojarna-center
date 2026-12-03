@@ -8699,6 +8699,7 @@ export const EN: Record<string, string> = {
  "ruční kóta (nástroj Kóta): body v mm modelu v rovině pohledu, přichytí se ke koncům hran a kružnicím; konce jedné hrany = kóta hrany": "manual dimension (Dimension tool): points in model mm in the view plane, snapped to edge ends and circles; both ends of one edge = edge dimension",
  "ruční kóty a značky výkresu se do skriptu nepřenášejí: {0} na {1} listech": "manual drawing dimensions and marks are not carried into the script: {0} on {1} sheets",
  "ruční kóty po změně modelu neodpovídají geometrii ({0}): {1} – {2}": "manual dimensions no longer match the geometry after a model change ({0}): {1} – {2}",
+ "ruční text: {0} rad ℹ (pravidla pro agenty, člověka neomezují)": "hand-written text: {0} hints ℹ (rules for agents, they do not restrict people)",
  "run: budget musí být celé číslo {0}–{1} (bajty) – dostal jsem {2}": "run: budget must be an integer {0}–{1} (bytes) – got {2}",
  "run: budget platí jen pro protokol short (a json) – zvolený protokol: {0}": "run: budget applies only to the short protocol (and json) – chosen protocol: {0}",
  "run: neznámá volba „{0}“ – protocol, budget, notes, signal": "run: unknown option “{0}” – protocol, budget, notes, signal",

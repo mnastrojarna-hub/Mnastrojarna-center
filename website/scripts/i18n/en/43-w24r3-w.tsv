@@ -29,3 +29,4 @@ táž rovina / osa, jiná velikost	same plane / axis, different size
 víc ploch na téže rovině / ose	several faces on the same plane / axis
 výsledek neplatí – od výpočtu se změnilo: {0}	the result is not valid – since the computation changed: {0}
 výsledek neplatí pro nynější stav sestavy (díly, polohy, vazby nebo studie)	the result is not valid for the current state of the assembly (parts, positions, mates or study)
+ruční text: {0} rad ℹ (pravidla pro agenty, člověka neomezují)	hand-written text: {0} hints ℹ (rules for agents, they do not restrict people)

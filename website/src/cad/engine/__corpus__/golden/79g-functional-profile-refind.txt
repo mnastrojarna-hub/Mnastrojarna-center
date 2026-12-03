@@ -40,7 +40,6 @@ Prvky:
     profil: 1 uzavřený obrys (e1) ✓
  3. Vysunutí 1 [extrude, id #] ✓ úběr 3000 mm³ (celý nástroj) · těleso platné – 5 mm, cut
 === run 2 ===
-✓ záložka „Deska P“ (díl) je aktivní – další příkazy pracují s ní
 → Díra 1 (hole) přidán – výsledek po výpočtu níže
 ℹ řádek 5: funkční F2: plocha po změně modelu dohledána podle geometrie – F2 → F2 (táž plocha)
 ℹ řádek 5: základna A: plocha po změně modelu dohledána podle geometrie – F1 → F1 (táž plocha)
