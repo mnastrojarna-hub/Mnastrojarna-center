@@ -23,7 +23,7 @@ const show = (v: number | null | undefined) => {
   return getLang() === "en" ? s : s.replace(".", ",");
 };
 
-export function DecimalInput({ value, onValue, valid, empty, onInvalid, ...rest }: { value: number | null | undefined; onValue: (v: number | null) => void; valid?: (v: number) => boolean; empty?: boolean; /** neplatný text v poli (QA3-U138): true = pole drží neplatnou hodnotu, nic se nepoužilo */ onInvalid?: (bad: boolean) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "defaultValue">) {
+export function DecimalInput({ value, onValue, valid, empty, onBadText, ...rest }: { value: number | null | undefined; onValue: (v: number | null) => void; valid?: (v: number) => boolean; empty?: boolean; /** neplatný text v poli (QA3-U138): true = pole drží neplatnou hodnotu, nic se nepoužilo */ onBadText?: (bad: boolean) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "defaultValue" | "onInvalid">) {
   const [text, setText] = useState(() => show(value));
   // neplatný zápis (−1, 0 u kladné hodnoty, „abc“) se po opuštění pole NEVRACÍ potichu na předchozí hodnotu (QA3-U138, B110):
   // zůstane v poli červeně a volající ho ohlásí / zakáže potvrzení
@@ -33,9 +33,9 @@ export function DecimalInput({ value, onValue, valid, empty, onInvalid, ...rest 
   useEffect(() => {
     if (badRef.current === bad) return;
     badRef.current = bad;
-    onInvalid?.(bad);
-  }, [bad, onInvalid]);
-  useEffect(() => () => void (badRef.current && onInvalid?.(false)), []); // eslint-disable-line react-hooks/exhaustive-deps
+    onBadText?.(bad);
+  }, [bad, onBadText]);
+  useEffect(() => () => void (badRef.current && onBadText?.(false)), []); // eslint-disable-line react-hooks/exhaustive-deps
   // poslední hodnota předaná ven – ozvěna vlastního psaní text nepřepisuje
   const sent = useRef<number | null | undefined>(value);
   useEffect(() => {

@@ -146,7 +146,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
       <span>
         <b className="font-semibold">{sym}</b> <span className="text-[#5b6776]">{label}</span>
       </span>
-      <DecimalInput data-spring-row={key} aria-label={`${sym} ${label}`} className={input} value={s[key] as number} valid={(v) => v > 0} onInvalid={markBad(key, sym)} onValue={(v) => v !== null && setS((cur) => ({ ...cur, [key]: v }))} />
+      <DecimalInput data-spring-row={key} aria-label={`${sym} ${label}`} className={input} value={s[key] as number} valid={(v) => v > 0} onBadText={markBad(key, sym)} onValue={(v) => v !== null && setS((cur) => ({ ...cur, [key]: v }))} />
     </label>
   );
   const fromExisting = (id: string) => {
@@ -192,7 +192,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
               <span>
                 <b className="font-semibold">R</b> <span className="text-[#5b6776]">{tr("tuhost (ručně)")}</span>
               </span>
-              <DecimalInput data-spring-row="rate" aria-label={tr("tuhost (ručně)")} className={input} placeholder={fmt(calc.R, 3)} value={rate} empty valid={(v) => v > 0} onInvalid={markBad("rate", "R")} onValue={setRate} />
+              <DecimalInput data-spring-row="rate" aria-label={tr("tuhost (ručně)")} className={input} placeholder={fmt(calc.R, 3)} value={rate} empty valid={(v) => v > 0} onBadText={markBad("rate", "R")} onValue={setRate} />
             </label>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="shrink-0 rounded border border-[#e3e8ee] bg-white" aria-label={tr("Náhled pružiny")}>

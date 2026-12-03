@@ -67,7 +67,7 @@ describe("QA3-B108: ručně zadaná tuhost platí i pro kontrolu napětí", () =
 
 describe("QA3-B102: délka studie u rozsahu rychlostí se zpožděným začátkem", () => {
   it("0..180° při 30 ot/min od 0,5 s: studie 1,5 s, motor v konci na 180°; dvě motory = maximum", () => {
-    const mo = { id: "m", kind: "rotary" as const, mate: "x", from: 0, to: 180, speed: 30, ranged: true, window: { t0: 0.5 } };
+    const mo = { id: "m", kind: "rotary" as const, mate: "x", from: 0, to: 180, speed: 30, ranged: true as const, window: { t0: 0.5 } };
     const fit = fitDuration({ motors: [mo], duration: 2, steps: 36 }, 0);
     expect(fit.duration).toBeCloseTo(1.5, 9);
     expect(motorAt(mo, 1.5, fit.duration)).toBeCloseTo(180, 6);
