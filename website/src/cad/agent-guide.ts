@@ -2210,7 +2210,7 @@ pixely v 3D okně:
   nikdy „přidáno“ bez výsledku. \`výkres kontrola úplnosti\` (EN \`drawing check completeness\`, DE \`zeichnung prüfen
   vollständigkeit\`) = \`Úplnost kót: velikosti n/n · polohy n/n\` + číslovaný seznam chybějících (plocha F…, pohled).
   Postup agenta: \`výkres dokótovat\` → \`výkres kontrola úplnosti\` (n/n) → \`výkres export pdf\`.
-- **Kontroly listu (vlna 24)**: ⚠ \`drawing.detail-without-dims\` – detail bez jediné kóty (C1); ⚠ \`drawing.dia-concentric\` –
+- **Kontroly listu (vlna 24)**: ℹ \`drawing.detail-without-dims\` – detail bez jediné kóty ani popisu (C1); ⚠ \`drawing.dia-concentric\` –
   dva a více Ø na soustředných kružnicích téhož pohledu (C4: průměry rotačních ploch kótujte v podélném pohledu / řezu);
   \`drawing.asm-incomplete\` (list agenta ✗, člověka ⚠) – list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu
   některého vyráběného dílu (\`výkres kontrola kót\` na listu sestavy vypíše „Kontrola listu sestavy: …“; připojovací
@@ -2762,7 +2762,7 @@ třídí. Nejčastější:
 | \`drawing.tolerance-missing\` ⚠ | \`výkres kontrola tolerancí\`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | \`výkres tolerance aN …\` |
 | \`drawing.bom-overflow\` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); \`drawing.overlap\` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, \`výkres kusovník list\`, \`výkres pozice pohled …\`, \`výkres pozice zamknout …\` |
 | \`drawing.dims-incomplete\` ⚠ / ✗ | kontrola kót (bod 18, R8): na listu chybí velikost nebo poloha prvku výsledného tělesa (díra, skupina děr s počtem, zaoblení, sražení, Ø, poloha plochy F…, kapsa / okno) nebo kóta s přepsaným textem – \`výkres stav\`, konec běhu, export listu; list agenta = ✗ a export odmítnut, list člověka / ze souboru = ⚠ | \`výkres dokótovat\`, \`výkres doplnit kóty\`, \`výkres kóta …\`, podrobně \`výkres kontrola úplnosti\` / \`výkres kontrola kót\` |
-| \`drawing.detail-without-dims\` ⚠ | detail na listu nemá jedinou kótu ani popis (vlna 24, C1) | kótujte v detailu, nebo detail odeberte |
+| \`drawing.detail-without-dims\` ℹ | detail na listu nemá jedinou kótu ani popis (vlna 24, C1) | kótujte v detailu, nebo detail odeberte |
 | \`drawing.dia-concentric\` ⚠ | dva a více Ø na soustředných kružnicích téhož pohledu (vlna 24, C4) | Ø rotačních ploch v podélném pohledu / řezu (\`výkres dokótovat\` je tam dá sám) |
 | \`drawing.asm-incomplete\` ⚠ / ✗ | list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu vyráběného dílu (vlna 24, B08); list agenta ✗ | \`výkres kusovník ano\`, \`výkres balónky ano\`, \`výkresy dílů\` + \`sestava obnovit vše\` |
 | \`drawing.dim-detached\` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (\`výkres stav\` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu – \`výkres stav\`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | potvrdit přichycenou kótu \`výkres upravit aN odsazení=…\`, jinak \`výkres smazat aN\` |

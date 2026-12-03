@@ -3,7 +3,7 @@
  *  * K1-6a: `výkres dokótovat` doplní chybějící kóty svázané s entitami → `výkres kontrola úplnosti` n/n a export agenta
  *    projde na korpusu stopy f (deska, blok, čep, hřídel s drážkou, kapsa, skříň z testdata/qa1);
  *  * Q-X6: navržená kóta, která položku nesplní, se nepřidá a položka dostane důvod; R10 vedle R9,5 bere R10;
- *  * C1: detail bez kót = ⚠ drawing.detail-without-dims; C4: Ø na soustředných kružnicích = ⚠ drawing.dia-concentric,
+ *  * C1: detail bez kót = ℹ drawing.detail-without-dims; C4: Ø na soustředných kružnicích = ⚠ drawing.dia-concentric,
  *    dokótování dává Ø válce do podélného pohledu;
  *  * B08 / K1-7: list sestavy – kusovník, pozice, výkresy vyráběných dílů (agent ✗ drawing.asm-incomplete);
  *  * Q-U11: `výkresy dílů` založí výkres i dílu, který není v záložce (z kopie v sestavě), a předem vypíše plán.
@@ -105,11 +105,11 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(codes(c, "drawing.dia-concentric")[0].text).toMatch(/Ø30, Ø20/);
   }, 240_000);
 
-  it("C1: detail bez jediné kóty = ⚠ drawing.detail-without-dims", async () => {
+  it("C1: detail bez jediné kóty = ℹ drawing.detail-without-dims", async () => {
     const r = await runScript(new MemoryWorkspace(), [...PIN, "výkres detail přední v 32 18 poloměr 6", "výkres stav"].join("\n"), hostOf());
     const e = codes(r, "drawing.detail-without-dims");
     expect(e.length).toBeGreaterThanOrEqual(1);
-    expect(e[0].level).toBe("warn");
+    expect(e[0].level).toBe("note");
     expect(e[0].text).toMatch(/detail A nemá jedinou kótu/);
   }, 240_000);
 

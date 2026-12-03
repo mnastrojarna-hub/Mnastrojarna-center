@@ -2,11 +2,13 @@
  * Kontroly listu nad rámec úplnosti kót dílu (vlna 24, kolo 3, stopa d) – čisté funkce bez jádra, stejné pro `výkres stav`,
  * vyhodnocení listu na konci bloku / běhu a panel „Co chybí“ v GUI:
  *
- * - **C1** `drawing.detail-without-dims` ⚠ – detail na listu nemá jedinou kótu ani popis (kóty listu v kruhu detailu);
+ * - **C1** `drawing.detail-without-dims` ℹ – detail na listu nemá jedinou kótu ani popis (kóty listu v kruhu detailu); jen
+ *   upozornění: kóty do detailu příkazem zatím nejdou (popis odkazem ano), takže ⚠ by agent neměl čím vyřešit;
  * - **C4** `drawing.dia-concentric` ⚠ – dva a více průměrů téhož pohledu se společným středem (Ø na soustředných kružnicích
  *   v čelním pohledu); průměry rotačních ploch patří do podélného pohledu nebo řezu (`výkres dokótovat` je tam dává sám);
  * - **B08 / K1-7** `drawing.asm-incomplete` – list sestavy: celkové rozměry, kusovník, pozice (balónky) a výkres každého
- *   vyráběného dílu; list agenta ✗, list člověka ⚠ (export brání jen kontrola kót dílu – viz poznámky stopy d).
+ *   vyráběného dílu; list agenta ✗, list člověka ⚠ (export brání jen kontrola kót dílu – viz poznámky stopy d). Chybějící
+ *   výkresy dílů hlásí výslovná kontrola (výkres stav / kontrola kót / panel), samočinné vyhodnocení listu jen obsah listu.
  *
  * Svařenec kreslený jedním listem je díl (svary jsou prvky dílu) – kontroluje ho kontrola kót dílu z výsledného tělesa.
  */
@@ -37,7 +39,7 @@ function annPoints(res: Res, a: DrawingAnnotation): Vec2[] {
   return [];
 }
 
-/** C1: detaily listu bez jediné kóty / popisu → ⚠ drawing.detail-without-dims (jedno hlášení na list) */
+/** C1: detaily listu bez jediné kóty / popisu → ℹ drawing.detail-without-dims (jedno hlášení na list) */
 export function detailIssues(res: Res, anns: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
   const empty: string[] = [];
   for (const d of res.details ?? []) {
@@ -45,7 +47,7 @@ export function detailIssues(res: Res, anns: readonly DrawingAnnotation[], sheet
     if (!inside) empty.push(d.label);
   }
   if (!empty.length) return [];
-  return [{ level: "warn", code: "drawing.detail-without-dims", kind: "detail-without-dims", text: tr("detail {0} nemá jedinou kótu – detail kreslí místo, které se má kótovat (zápich, sražení, rádius); kótujte v něm, nebo detail odeberte", empty.join(", ")), data: { details: empty }, ...(sheetId ? { sheetId } : {}) }];
+  return [{ level: "note", code: "drawing.detail-without-dims", kind: "detail-without-dims", text: tr("detail {0} nemá jedinou kótu – detail kreslí místo, které se má kótovat (zápich, sražení, rádius); kótujte v něm, nebo detail odeberte", empty.join(", ")), data: { details: empty }, ...(sheetId ? { sheetId } : {}) }];
 }
 
 /** C4: průměry na soustředných kružnicích téhož pohledu → ⚠ drawing.dia-concentric */
@@ -73,7 +75,7 @@ export type AsmSheetCheck = { lines: string[]; issues: DrawingIssue[]; missing: 
  * kontrolují výkresy dílů). `partHasDrawing` = díl v záložce má výkres (kopie v sestavě bývá starší – hostitel ví víc).
  * List jen s kusovníkem kontroluje jen výkresy dílů. null = není list sestavy.
  */
-export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean } = {}): AsmSheetCheck | null {
+export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean; parts?: boolean } = {}): AsmSheetCheck | null {
   // list jen s kusovníkem: kontroluje ho hlavní list sestavy (jedno hlášení na sestavu, ne na každý list)
   if (doc.kind !== "assembly" || (o.bomOnly && (doc.drawings ?? []).some((x) => !(x.options as Partial<DrawingOptions> | undefined)?.bomOnly))) return null;
   const missing: string[] = [];
@@ -97,13 +99,17 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   const sup = docSupply(doc, (c) => sourceKey(c.source));
   const noDrw = sup.make.filter((m) => !m.drawing && !opt.partHasDrawing?.(m.name)).map((m) => m.name);
   lines.push(tr("výkresy vyráběných dílů {0}/{1}", sup.make.length - noDrw.length, sup.make.length));
+  // výkresy dílů jsou samostatné dokumenty: hlásí je výslovná kontrola (výkres stav / kontrola kót / panel), ne samočinné
+  // vyhodnocení listu na konci bloku (to posuzuje obsah listu – sestava se kreslí dřív než výkresy dílů)
+  const sheetOnly = missing.length;
   if (noDrw.length) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
+  const bad = opt.parts === false ? missing.slice(0, sheetOnly) : missing;
   const head = tr("Kontrola listu sestavy: {0}", lines.join(" · ")) + tr(" · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů");
-  const issues: DrawingIssue[] = missing.length ? [{ level: opt.agent ? "error" : "warn", code: "drawing.asm-incomplete", kind: "asm-incomplete", text: tr("list sestavy neúplný – chybí: {0}", missing.join("; ")), data: { missing, agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }] : [];
+  const issues: DrawingIssue[] = bad.length ? [{ level: opt.agent ? "error" : "warn", code: "drawing.asm-incomplete", kind: "asm-incomplete", text: tr("list sestavy neúplný – chybí: {0}", bad.join("; ")), data: { missing: bad, agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }] : [];
   return { lines: [head], issues, missing };
 }
 
 /** Všechny kontroly listu stopy d (C1, C4, B08) pro vyhodnocení listu / `výkres stav`. */
-export function sheetExtraIssues(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean } = {}): DrawingIssue[] {
+export function sheetExtraIssues(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean; parts?: boolean } = {}): DrawingIssue[] {
   return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? [])];
 }

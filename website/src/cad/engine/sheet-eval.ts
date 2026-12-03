@@ -160,7 +160,7 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
   const wr = withAnnotations(res, anns);
   // vlna 24 (stopa d): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – cad/drawing-sheetcheck.ts
   const { sheetExtraIssues } = await import("../drawing-sheetcheck");
-  return [...dimCheckIssues(sheetDimCheck(doc, wr, anns, o), { sheetId: s.id, agent: agentSheet(s) }), ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s) })];
+  return [...dimCheckIssues(sheetDimCheck(doc, wr, anns, o), { sheetId: s.id, agent: agentSheet(s) }), ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s), parts: false })];
 }
 
 /** ruční kóty listu po změně modelu (poznámky se sloučenými Chytrými kótami – id jako ve `výkres stav`) → hlášení nebo null */
