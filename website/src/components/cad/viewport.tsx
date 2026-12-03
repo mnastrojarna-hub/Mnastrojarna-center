@@ -1382,9 +1382,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.radius = bs.radius || 100;
       s.center.copy(bs.center);
       if (firstFit.current || changed) {
+        // QA2-10: jen první zobrazení nastaví izometrii; pozdější výrazná změna modelu (Zpět / Znovu, strana ořezu) přizpůsobí
+        // velikost, ale směr pohledu (Horní, Přední…) zachová
+        const first = firstFit.current;
         firstFit.current = false;
         buildGrid(s.radius);
-        fitTo("iso");
+        if (first) fitTo("iso");
+        else fitKeepDir();
       }
     }
     paint();
@@ -1696,9 +1700,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.radius = sp.radius * 0.8 || 100;
       s.center.copy(sp.center);
       if (firstFit.current || changed) {
+        // QA2-10: jen první zobrazení nastaví izometrii; pozdější výrazná změna modelu (Zpět / Znovu, strana ořezu) přizpůsobí
+        // velikost, ale směr pohledu (Horní, Přední…) zachová
+        const first = firstFit.current;
         firstFit.current = false;
         buildGrid(s.radius);
-        fitTo("iso");
+        if (first) fitTo("iso");
+        else fitKeepDir();
       }
     }
     drawHilite();
@@ -1725,6 +1733,22 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.tc.attach(s.proxy);
     s.render();
   }, [gizmoKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** přizpůsobí model oknu beze změny směru pohledu (tlačítko Přizpůsobit; QA2-10: automatické přizpůsobení po změně modelu) */
+  function fitKeepDir() {
+    const s = S.current;
+    if (!s) return;
+    const dir = s.camera.position.clone().sub(s.controls.target).normalize();
+    const dist = (s.radius / Math.sin((s.persp.fov * Math.PI) / 360)) * 1.12;
+    s.persp.position.copy(s.center).addScaledVector(dir, dist);
+    s.orthoCam.position.copy(s.persp.position);
+    s.orthoCam.zoom = 1;
+    s.orthoCam.updateProjectionMatrix();
+    s.controls.target.copy(s.center);
+    updateOrthoFrustum();
+    s.controls.update();
+    s.render();
+  }
 
   function fitTo(v: ViewName) {
     if (softView.current) return softView.current.setView(v);
@@ -1758,18 +1782,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     setView: fitTo,
     fit: () => {
       if (softView.current) return softView.current.fit();
-      const s = S.current;
-      if (!s) return;
-      const dir = s.camera.position.clone().sub(s.controls.target).normalize();
-      const dist = (s.radius / Math.sin((s.persp.fov * Math.PI) / 360)) * 1.12;
-      s.persp.position.copy(s.center).addScaledVector(dir, dist);
-      s.orthoCam.position.copy(s.persp.position);
-      s.orthoCam.zoom = 1;
-      s.orthoCam.updateProjectionMatrix();
-      s.controls.target.copy(s.center);
-      updateOrthoFrustum();
-      s.controls.update();
-      s.render();
+      fitKeepDir();
     },
     snapshot: () => {
       if (softView.current) return softView.current.snapshot();

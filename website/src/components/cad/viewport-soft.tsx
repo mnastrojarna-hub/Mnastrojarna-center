@@ -600,7 +600,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   // model: první zobrazení, výrazná změna velikosti nebo přesun → celé plátno (stejně jako 3D okno); jinak se pohled drží
   useEffect(() => {
     const v = softCamOnModel(cam.current, softBounds(baseItems));
-    if (v) fit(v);
+    if (v === "keep") fit();
+    else if (v) fit(v);
     else schedule();
   }, [baseItems, fit, schedule]);
   // zvýraznění ploch / těles (výběr, entita pod kurzorem) – jen překreslení

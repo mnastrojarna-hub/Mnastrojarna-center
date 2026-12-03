@@ -2482,6 +2482,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     drag.current = null;
     const dn = downAt.current;
     downAt.current = null;
+    const before = pressUndo.current;
     pressUndo.current = null;
     const clicked = dn && Math.hypot(ev.clientX - dn[0], ev.clientY - dn[1]) < clickSlop(ev.pointerType);
     if (dn && dn[2] === 2 && clicked) return openContext(ev);
@@ -2512,6 +2513,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       return;
     }
     if (d?.kind === "handle" || d?.kind === "move") {
+      // QA2-12: klik na entitu bez posunu (jen výběr) není úprava – nový krok historie by smazal Znovu
+      if (before && sameSketchState(before, { entities, constraints, dims })) return;
       commitEdit(entities, constraints, dims, true);
       return;
     }
@@ -3919,4 +3922,10 @@ function intersectLines(a: [Vec2, Vec2], b: [Vec2, Vec2]): Vec2 | null {
   if (Math.abs(den) < 1e-12) return null;
   const t = ((b[0][0] - a[0][0]) * s[1] - (b[0][1] - a[0][1]) * s[0]) / den;
   return addv(a[0], mulv(r, t));
+}
+
+/** QA2-12: stav skici beze změny (klik bez posunu) – stejné pole, nebo stejný obsah */
+function sameSketchState(a: { entities: unknown; constraints: unknown; dims: unknown }, b: { entities: unknown; constraints: unknown; dims: unknown }): boolean {
+  if (a.entities === b.entities && a.constraints === b.constraints && a.dims === b.dims) return true;
+  return JSON.stringify([a.entities, a.constraints, a.dims]) === JSON.stringify([b.entities, b.constraints, b.dims]);
 }

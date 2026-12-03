@@ -16,7 +16,7 @@ const FILL = 0.78;
 /** Stejný postup jako komponenta náhledu: nový model → případné přizpůsobení. */
 function showModel(c: SoftCam, items: SoftItem[]) {
   const v = softCamOnModel(c, softBounds(items));
-  if (v) fitSoftCam(c, items, W, H, FILL, v);
+  if (v) fitSoftCam(c, items, W, H, FILL, v === "keep" ? undefined : v);
   return v;
 }
 /** Šířka obrysu modelu na plátně (CSS px) v aktuální kameře. */
@@ -113,15 +113,20 @@ describe("softwarový náhled – kamera po změně modelu", () => {
     expect(c.scale).toBe(s);
   });
 
-  it("výrazná změna velikosti → izometrie na celé plátno", () => {
+  it("výrazná změna velikosti → celé plátno, směr pohledu zůstane (QA2-10: Zpět / Znovu nemění kameru)", () => {
     const c = newSoftCam();
     showModel(c, [box([0, 0, 0], [40, 30, 20])]);
     fitSoftCam(c, [box([0, 0, 0], [40, 30, 20])], W, H, FILL, "top");
     const big = [box([0, 0, 0], [400, 300, 200])];
-    expect(showModel(c, big)).toBe("iso");
-    fitSoftCam(c, big, W, H, FILL, "iso");
-    expect(c.view).toBe("iso");
+    expect(showModel(c, big)).toBe("top");
+    expect(c.view).toBe("top");
     expect(fills(c, big)).toBe(true);
+    // volně natočená kamera: přizpůsobit bez změny natočení
+    c.view = "free";
+    c.angles = { az: 0.3, el: 0.4 };
+    const angles = c.angles;
+    expect(showModel(c, [box([0, 0, 0], [40, 30, 20])])).toBe("keep");
+    expect(c.angles).toEqual(angles);
   });
 
   it("plátno bez rozměru kameru nemění, model zůstane k přizpůsobení", () => {

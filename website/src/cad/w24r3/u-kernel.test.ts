@@ -61,4 +61,13 @@ describe("stopa u – jádro", () => {
     expect(tFast).toBeLessThan(5000);
     console.log(`Q-U12a: ${n} hran novým způsobem ${Math.round(tFast)} ms; starým ~${Math.round(tSlowPer * n)} ms (odhad)`);
   }, 120_000);
+
+  it("Q-X3: Kontrola geometrie v historii odkáže na přesnou kontrolu (odznak platnosti)", async () => {
+    const chk = { id: "c", name: "Kontrola", type: "ext", ext: "adv.check", data: { strict: true } } as unknown as Feature;
+    const res = await buildDoc({ ...emptyDoc("t"), features: [box, chk] });
+    const st = res.status.find((x) => x.id === "c")!;
+    expect(st.ok).toBe(true);
+    expect(st.info).toMatch(/rychlá, BRepCheck/);
+    expect(st.info).toMatch(/odznak platnosti/);
+  }, 60_000);
 });

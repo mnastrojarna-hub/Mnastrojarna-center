@@ -357,6 +357,14 @@ export function CadApp() {
   }, [asmStack]);
   const setParentAsm = (v: null) => setAsmStack(v === null ? [] : []);
   const vp = useRef<ViewportHandle>(null);
+  // Q-X8: po rozložení / složení sestavy (i tažení posuvníku) se pohled přizpůsobí sám – rozložené díly nezůstanou mimo okno
+  const explodeSeen = useRef(explode);
+  useEffect(() => {
+    if (explodeSeen.current === explode) return;
+    explodeSeen.current = explode;
+    const t = setTimeout(() => vp.current?.fit(), 250);
+    return () => clearTimeout(t);
+  }, [explode]);
   /** kolo 7, bod 5: klik na nález v panelu Kolize přiblíží 3D okno (WebGL i softwarový náhled) na místo průniku */
   const [clashFocus, setClashFocus] = useState("");
   const focusClash = useCallback((at: Vec3, box?: [Vec3, Vec3]) => {

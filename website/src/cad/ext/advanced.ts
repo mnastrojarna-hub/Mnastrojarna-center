@@ -1037,7 +1037,9 @@ registerExt({
   tab: "tools",
   group: "Geometrie",
   big: true,
-  hint: tr("ověří platnost tělesa (OpenCascade BRepCheck); chyby se zobrazí u prvku"),
+  // Q-X3: dvě kontroly, dvě místa – vzájemný odkaz: prvek v historii = rychlá kontrola (BRepCheck) uložená s modelem;
+  // přesná kontrola (odchylka hran od ploch) je odznak platnosti ve stavovém řádku dole
+  hint: tr("ověří platnost tělesa (OpenCascade BRepCheck) a zůstane v historii; přesnou kontrolu (odchylka hran od ploch) spustí odznak platnosti dole pod modelem"),
   make: () => ({ strict: true }),
   params: [{ key: "strict", label: tr("Kontrolovat i geometrii ploch"), kind: "bool", hint: tr("vypnuto = jen topologie (uzavřenost, orientace, návaznost) – rychlejší") }],
   build: (d, ctx) => {
@@ -1052,6 +1054,7 @@ registerExt({
       return body;
     }
     if (!solids.every((s) => r.measureVolume(s) > 0)) throw new Error(tr("Těleso má nulový objem."));
+    noteFeatureInfo(tr("Kontrola geometrie (rychlá, BRepCheck{0}): těleso platné. Přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem – kontrolu před exportem provede nástroj sám.", geometry ? "" : tr(", jen topologie")));
     return body; // beze změny (null by těleso odstranilo)
   },
 });
