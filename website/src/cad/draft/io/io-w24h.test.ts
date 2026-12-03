@@ -47,3 +47,22 @@ describe("B89 – natočení výřezu v DXF", () => {
     expect(bvp.twist).toBeCloseTo(30, 6);
   });
 });
+
+describe("E4 – SOLID trojúhelník s opakovaným vrcholem", () => {
+  const solid = (pts: [number, number][]) =>
+    ["0", "SOLID", "8", "0", ...pts.flatMap(([x, y], i) => [`1${i}`, `${x}`, `2${i}`, `${y}`, `3${i}`, "0"])].join("\n");
+  it("hrot, levý, pravý, hrot → trojúhelník s plochou (ne smyčka [hrot, levý, hrot, pravý])", async () => {
+    const tip: [number, number] = [10, 0];
+    const dxf = ["0", "SECTION", "2", "ENTITIES", solid([tip, [0, -1], [0, 1], tip]), solid([tip, [0, -1], [0, 1], [0, 1]]), "0", "ENDSEC", "0", "EOF", ""].join("\n");
+    const back = (await draftImport("t.dxf", new TextEncoder().encode(dxf))).model;
+    const hs = back.entities.filter((e) => e.type === "hatch") as unknown as { loops: { pts: [number, number][] }[] }[];
+    expect(hs).toHaveLength(2);
+    for (const h of hs) {
+      const p = h.loops[0].pts;
+      expect(p).toHaveLength(3);
+      let a = 0;
+      for (let i = 0; i < p.length; i++) a += p[i][0] * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * p[i][1];
+      expect(Math.abs(a / 2)).toBeCloseTo(10, 9);
+    }
+  });
+});
