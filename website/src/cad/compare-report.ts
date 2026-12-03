@@ -148,7 +148,7 @@ export function compareReportCsv(res: CompareResult, meta: CompareReportMeta): s
 /** Popis použitého zarovnání reference. */
 export function alignText(res: Pick<CompareResult, "transform">): string {
   const t = res.transform;
-  const mode = t.mode === "auto" ? tr("automaticky (24 poloh po 90°)") : t.mode === "center" ? tr("středy obalových kvádrů") : tr("jak je v souboru");
+  const mode = t.mode === "auto" ? tr("automaticky (24 poloh po 90°)") : t.mode === "center" ? tr("středy obalových kvádrů") : t.mode === "points" ? tr("podle 3 bodů (obecné natočení)") : tr("jak je v souboru");
   if (t.identity) return mode + tr(" – bez přesunu");
   const rot = t.rot.some(Boolean) ? tr(", otočení X {0}° Y {1}° Z {2}°", t.rot[0], t.rot[1], t.rot[2]) : "";
   return mode + rot + tr(", posun {0} / {1} / {2} mm", fmt(t.t[0], 3), fmt(t.t[1], 3), fmt(t.t[2], 3));

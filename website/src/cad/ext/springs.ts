@@ -37,6 +37,7 @@ export const placeParams = (): ExtParam[] => [
   { key: "atRef", label: tr("Poloha (začátek osy) odkazem"), kind: "point", hint: tr("vrchol, střed hrany nebo kružnice, bod skici… – má přednost před souřadnicemi") },
   { key: "at", label: tr("Poloha (začátek osy)"), kind: "vec3" },
   { key: "axis", label: tr("Osa pružiny"), kind: "direction", hint: tr("X / Y / Z, vektor, nebo odkazem: osa díry (válcové plochy), hrana, normála plochy") },
+  { key: "axisFlip", label: tr("Obrátit osu"), kind: "bool", hint: tr("pružina jde opačným směrem osy (osa válce / hrany odkazem má směr podle geometrie)") },
   { key: "len", label: tr("Délka tvaru (stlačená)"), kind: "number", unit: "mm", min: 0, step: 0.5, hint: tr("prázdné = volná délka; tvar stlačené pružiny (stoupání se zmenší, závěrné závity zůstanou)") },
   { key: "mode", label: tr("Operace"), kind: "mode", newLabel: tr("Nové těleso / přidat") },
 ];
@@ -68,7 +69,9 @@ function buildSpring(kind: SpringKind, data: Data, ctx: ExtBuildCtx): Shape {
   for (const w of c.issues.filter((i) => i.level === "warn")) noteFeatureWarning(w.text);
   noteFeatureInfo(springResults(c), { spring: { kind, ...Object.fromEntries(Object.entries(c.v).filter(([, x]) => Number.isFinite(x))) } });
   const local = springLocalSolid(kind, data);
-  const axis = extDirection(data, ctx, "axis", { fallback: [0, 0, 1] });
+  const axis0 = extDirection(data, ctx, "axis", { fallback: [0, 0, 1] });
+  // QA3-U11: osa odkazem (válec, hrana) má směr podle geometrie – `axisFlip` ho obrátí
+  const axis: Vec3 = data.axisFlip === true ? [-axis0[0] || 0, -axis0[1] || 0, -axis0[2] || 0] : axis0;
   const at: Vec3 = extPoint(data, ctx, "at");
   const tool = placeSpring(local, axis, at);
   const mode = modeOf(data);

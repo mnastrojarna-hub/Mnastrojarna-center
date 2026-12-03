@@ -98,7 +98,9 @@ import { measureApi } from "./agent-measure-run";
 import { AsmProps, AsmTree, BomTable, MoldWizard, matePrompt, mateSelection, type PendingMate } from "./asm-panel";
 import { bomNotesOf, partDrawingsNote } from "./asm-supply";
 import { bomPartInfo } from "@/cad/bom-model";
-import { kinPickFromModel } from "./asm-mates-kin";
+import { kinFilter, kinPickFromModel } from "./asm-mates-kin";
+import { AsmPickContext, asmPickPrompt, useAsmPickEscape, type AsmPickTarget } from "./asm-pick";
+import { pickFilter, pickGeo, pickProblem } from "@/cad/geo-pick";
 import { MotionPanel, pushMotionSignal, useMotionView, useMotorHighlight } from "./motion-panel";
 import { MotionDockSlot, useMotionDock } from "./motion-dock";
 import { processView, useProcessMeshVer } from "./process-meshes"; // procesní vrstva: obrobek po střihu / otisku a odpad v kroku (vlna 22, bod 4)
@@ -247,6 +249,8 @@ export function CadApp() {
   const boxOwners = useMemo(featureOwnerCache, []); // filtr Prvek: plocha → prvek pro počítadlo okna i výběr (cad.faceOwner)
   /** čekající výběr do pole odkazu ve formuláři prvku (bod / hrana / plocha…) */
   const [refPick, setRefPick] = useState<RefPickTarget | null>(null);
+  // výběr z geometrie v sestavě (vlna 24 kolo 3, z2): panel pružiny / motoru / stopy čeká na klik v modelu
+  const [asmPick, setAsmPick] = useState<AsmPickTarget | null>(null);
   /** kontextová mini lišta u kurzoru po výběru entity */
   const [hud, setHud] = useState<{ x: number; y: number; item: SelItem } | null>(null);
   const lastPtr = useRef({ x: 0, y: 0 });
@@ -1229,6 +1233,8 @@ export function CadApp() {
         const id = comp == null ? undefined : (d.components?.find((c) => c.id === comp || c.name === comp)?.id ?? comp);
         return vp.current?.screenOf?.({ ...(id !== undefined ? { compId: id } : {}), kind, index }) ?? null;
       },
+      // světový bod → kde kliknout (WebGL) – např. vrchol průhledné reference porovnání (QA3-U44)
+      screenOfPoint: (p: Vec3) => vp.current?.screenOfPoint?.(p) ?? null,
     };
     return () => {
       window.removeEventListener(VAULT_EVENT, onVault);
@@ -1859,6 +1865,18 @@ export function CadApp() {
     }
     finishMate({ ...mate, b: ref });
   };
+  /** QA3-U114: hrana / vrchol listu kliknutím v modelu → další krok pokročilé vazby */
+  const onMateEnt = async (leafId: string, index: number, ent: "edge" | "vertex") => {
+    if (!mate || index < 0 || !isKinMode(mate.mode)) return;
+    const leaf = leaves.find((l) => l.id === leafId);
+    if (!leaf) return;
+    const info = await cad.mateEnt(leaf.key, index, ent).catch(() => null);
+    if (!info) return flash(ent === "edge" ? tr("Hranu se nepodařilo načíst.") : tr("Vrchol se nepodařilo načíst."));
+    const r = kinPickFromModel(mate, leaf.topId, { compId: leaf.topId, leaf: leaf.id !== leaf.topId ? leaf.id : undefined, face: index, ent }, info);
+    if (r.error) return flash(r.error);
+    mateGeo.current.set(entKey(leaf.key, { face: index, ent }), info);
+    setMate(r.next!);
+  };
   /** uloží rozpracovanou vazbu (obě plochy vybrané; u Vzdálenosti / Úhlu po potvrzení hodnoty v panelu) a přepočítá sestavu */
   const finishMate = (p: PendingMate) => {
     const m = mateFromPending(p, uid());
@@ -2171,6 +2189,10 @@ export function CadApp() {
     runMeasure([it]);
   };
   const onPick = (it: SelItem | null, additive: boolean) => {
+    if (asmPick) {
+      if (it) void deliverAsmPick(it, asmPick);
+      return;
+    }
     if (refPick) {
       if (!it) return;
       void deliverRef(it, refPick);
@@ -2192,6 +2214,8 @@ export function CadApp() {
     }
     if (mate) {
       if (it?.kind === "face" && it.compId) onMateFace(it.compId, it.index);
+      // QA3-U114: pokročilé vazby – hrana a vrchol kliknutím (stejná kontrola kroku jako u plochy)
+      else if ((it?.kind === "edge" || it?.kind === "vertex") && it.compId && isKinMode(mate.mode)) void onMateEnt(it.compId, it.index, it.kind);
       return;
     }
     if (measure) {
@@ -2290,6 +2314,25 @@ export function CadApp() {
     setGizmoOn(null);
   }, [isAsm]);
 
+  /** výběr z geometrie v sestavě: plocha / hrana / vrchol listu → světový bod, osa, rovina (cad/geo-pick.ts) → panel */
+  const deliverAsmPick = async (it: SelItem, t: AsmPickTarget) => {
+    if ((it.kind !== "face" && it.kind !== "edge" && it.kind !== "vertex") || !it.compId) return flash(tr("Klikněte na plochu, hranu nebo vrchol komponenty."));
+    const leaf = leaves.find((l) => l.id === it.compId);
+    if (!leaf) return;
+    if (t.comp && leaf.topId !== t.comp) return flash(tr("Vyberte prvek komponenty „{0}“.", doc.components?.find((c) => c.id === t.comp)?.name ?? t.comp));
+    const info = await (it.kind === "face" ? cad.mateFace(leaf.key, it.index) : cad.mateEnt(leaf.key, it.index, it.kind)).catch(() => null);
+    if (!info) return flash(tr("Geometrii vybrané entity se nepodařilo načíst."));
+    const g = pickGeo(info, matrixToPlacement(leaf.matrix), { compId: leaf.topId, leaf: leaf.id, ent: it.kind, index: it.index, click: it.point, at: it.kind === "edge" ? it.at : undefined });
+    const bad = pickProblem(t.want, g);
+    if (bad) return flash(bad);
+    const err = await t.onPick(g);
+    if (typeof err === "string" && err) return flash(err);
+    setAsmPick((cur) => (cur?.id === t.id ? null : cur));
+    flash(tr("{0}: vybráno – {1}", t.label, g.text));
+  };
+  useAsmPickEscape(asmPick, () => setAsmPick(null));
+  useEffect(() => setAsmPick(null), [isAsm]);
+  const asmPickCtx = useMemo(() => ({ target: asmPick, request: setAsmPick }), [asmPick]);
   /** položka výběru → odkaz s otiskem (přežije změnu indexů) → do čekajícího pole */
   const deliverRef = async (it: SelItem, target: RefPickTarget) => {
     const base = selToRef(it, target.want);
@@ -2813,7 +2856,9 @@ export function CadApp() {
   const pickMode: PickMode = refPick
     ? "select"
     : isAsm
-    ? repick.active && repick.want !== "face"
+    ? asmPick || (mate && isKinMode(mate.mode))
+      ? "select" // výběr z geometrie / pokročilá vazba: plocha, hrana i vrchol (filtr níže)
+      : repick.active && repick.want !== "face"
       ? "select" // ztracená hrana / vrchol vazby: výběr s filtrem hrana / vrchol (selFilter níže)
       : mate || boltPick || springPick.active || repick.active
         ? "asmFace"
@@ -3870,6 +3915,8 @@ export function CadApp() {
   // ---------- výzva v řádku příkazů ----------
   const prompt = refPick
     ? tr("{0} · nebo zadejte hodnotu v poli · pravé tlačítko v poli = další způsoby · Esc zruší", refPick.label)
+    : isAsm && asmPick
+    ? asmPickPrompt(asmPick)
     : isAsm
     ? springPick.prompt
       ? springPick.prompt
@@ -4059,6 +4106,7 @@ export function CadApp() {
   return (
     <ParamContext.Provider value={paramCtx}>
       <RefPickContext.Provider value={refCtxValue}>
+      <AsmPickContext.Provider value={asmPickCtx}>
       <div className="fixed inset-0 flex flex-col bg-[#e9edf1] font-sans text-[#1f2933]" onDragEnter={onDragOver} onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHint(false); }} onDrop={(e) => void onDrop(e)}>
         {dropHint && (
           <div className="pointer-events-none fixed inset-0 z-[90] grid place-items-center bg-[#0b1220]/40">
@@ -4359,11 +4407,11 @@ export function CadApp() {
                   selectedFaces={active && Array.isArray((active as { faces?: number[] }).faces) ? ((active as { faces?: number[] }).faces as number[]) : extPicked("faces")}
                   onPickEdge={onPickEdge}
                   onPickFace={onPickFace}
-                  selFilter={refPick ? refFilter(refPick.want) : isAsm && repick.want && repick.want !== "face" ? repick.want : selFilter}
-                  snapPoints={measure || (!!refPick && (refPick.want === "point" || refPick.want === "vertex" || refPick.want === "any"))}
+                  selFilter={refPick ? refFilter(refPick.want) : isAsm && asmPick ? pickFilter(asmPick.want) : isAsm && mate && isKinMode(mate.mode) ? kinFilter(mate) : isAsm && repick.want && repick.want !== "face" ? repick.want : selFilter}
+                  snapPoints={measure || (!!refPick && (refPick.want === "point" || refPick.want === "vertex" || refPick.want === "any")) || (isAsm && !!asmPick && (asmPick.want === "point" || asmPick.want === "vertex"))}
                   selection={measure ? measureSel : mate ? mateSelection(mate, mateHover) : featSel ? [...new Set(Object.values(featSel).flat())].map((index): SelItem => ({ kind: "face", index })) : selection}
                   onPick={onPick}
-                  onPickMany={!refPick && !mate && !boltPick && !planePick && active?.type !== "hole" && !(active?.type === "ext" && getExtUi(active.ext)?.onFacePick) ? onPickMany : undefined}
+                  onPickMany={!refPick && !asmPick && !mate && !boltPick && !planePick && active?.type !== "hole" && !(active?.type === "ext" && getExtUi(active.ext)?.onFacePick) ? onPickMany : undefined}
                   leftDrag={prefs.leftDrag}
                   boxResolve={selFilter === "feature" && !isAsm && !measure && pickMode !== "edges" && pickMode !== "faces" ? (items, changed) => boxOwners.resolve(result?.mesh, items, (f, pt) => cad.faceOwner(doc, f, pt), changed) : undefined}
                   measure={measureGfx ?? motionOverlay(isAsm ? motionShow.trace : null, isAsm ? motorHl : null)}
@@ -4384,6 +4432,7 @@ export function CadApp() {
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
                   ghosts={cmpShown?.ghosts}
+                  onGhostPick={cmpShown?.ghostPick}
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
                   showTriad={prefs.showTriad}
@@ -5059,6 +5108,7 @@ export function CadApp() {
           />
         )}
       </div>
+      </AsmPickContext.Provider>
       </RefPickContext.Provider>
     </ParamContext.Provider>
   );

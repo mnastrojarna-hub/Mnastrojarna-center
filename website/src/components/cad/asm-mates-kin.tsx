@@ -312,7 +312,7 @@ export function KinMatePicker({
                   {s.side === "target" && !mate.b && (others.length ? compSelect(targetId, others, (id) => setTarget(id), "target") : <p className="text-[11px] text-brand-600">{tr("V sestavě není žádná další komponenta – vazba potřebuje dvě.")}</p>)}
                   {s.side === "any" && compSelect(any || targetId, doc.components ?? [], setAny, "any")}
                   <EntList key={`${listComp}:${s.key}`} ents={ents} kinds={s.kinds} slot={s.key} onPick={pick} onHover={onHover} />
-                  {slotWants(s.kinds).edge || slotWants(s.kinds).vertex ? <p className="text-[10.5px] leading-snug text-[#8a95a3]">{tr("Hrany a vrcholy vyberte ze seznamu; plochy lze vybrat i kliknutím v modelu.")}</p> : null}
+                  {slotWants(s.kinds).edge || slotWants(s.kinds).vertex ? <p data-kin-click-hint className="text-[10.5px] leading-snug text-[#8a95a3]">{tr("Plochy, hrany i vrcholy vyberte kliknutím v modelu, nebo ze seznamu.")}</p> : null}
                   {s.optional && (
                     <button type="button" data-kin-skip={s.key} onClick={() => onPatch(skipSlot(mate, s))} className="w-full rounded border border-dashed border-[#cfd6de] py-1 text-[11px] text-[#4a5664] hover:bg-[#f3f6f9]">
                       {mode === "hinge" ? tr("Bez dosedacích rovin (osová poloha zůstane)") : tr("Přeskočit")}
@@ -387,5 +387,20 @@ export function kinPrompt(p: PendingMate): string {
   const label = tr(MATE_LABEL[p.mode as KinMateType]);
   if (p.mode === "lock") return tr("Vazba {0}: vyberte cílovou komponentu v panelu a potvrďte · Esc zruší", label);
   if (!s) return tr("Vazba {0}: zkontrolujte hodnoty a potvrďte v panelu komponenty · Esc zruší", label);
-  return tr("Vazba {0}: {1} – klikněte na plochu v modelu nebo vyberte ze seznamu · Esc zruší", label, tr(s.label));
+  const w = slotWants(s.kinds);
+  const what = [w.face ? tr("plochu") : "", w.edge ? tr("hranu") : "", w.vertex ? tr("vrchol") : ""].filter(Boolean).join(" / ");
+  return tr("Vazba {0}: {1} – klikněte na {2} v modelu nebo vyberte ze seznamu · Esc zruší", label, tr(s.label), what);
+}
+
+/**
+ * QA3-U114: filtr výběru 3D okna pro další krok pokročilé vazby – plochy, hrany i vrcholy jdou vybrat kliknutím. Krok jen
+ * s plochou / jen s hranou / jen s vrcholem zúží filtr (klik u hrany pak nevybere hranu místo plochy).
+ */
+export function kinFilter(p: PendingMate): "all" | "face" | "edge" | "vertex" {
+  const s = nextSlot(p);
+  if (!s) return "face";
+  const w = slotWants(s.kinds);
+  const n = [w.face, w.edge, w.vertex].filter(Boolean).length;
+  if (n !== 1) return "all";
+  return w.face ? "face" : w.edge ? "edge" : "vertex";
 }

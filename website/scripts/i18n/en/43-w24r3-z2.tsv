@@ -1,0 +1,83 @@
+# vlna 24 kolo 3, stopa z2 – výběr kliknutím ve 3D (sestava a formuláře)
+{0} kliknutím	{0} by click
+{0} pružiny „{1}“	{0} of spring “{1}”
+{0}: klikněte v modelu na {1} · Esc zruší	{0}: click {1} in the model · Esc cancels
+{0}: referenční bod nelze vyřešit – jádro neposkytlo odkazy.	{0}: the reference point cannot be resolved – the kernel provided no references.
+{0}: referenční bod se v rozvinu nepodařilo určit – nástroj od něj vynechán.	{0}: the reference point could not be found in the flat pattern – the tool placed from it is omitted.
+{0}: vybráno – {1}	{0}: picked – {1}
+{0}: zadejte bod umístění (klik na plochu plechu, referenční bod s odsazením nebo souřadnice).	{0}: enter a placement point (click the sheet face, a reference point with offset, or coordinates).
+1. Bod dílu	1. Part point
+2. Cíl	2. Target
+Bod {0}: klikněte na bod modelu (vrchol, hranu, plochu).	Point {0}: click a point of the model (vertex, edge, face).
+Bod {0}: klikněte na odpovídající bod průhledné reference (vrchol se uchopí).	Point {0}: click the matching point of the transparent reference (vertices snap).
+bod dílu: {0}	part point: {0}
+bod dílu: nevybrán	part point: not picked
+bod křivky {0}	curve point {0}
+Bod modelu se nepodařilo určit – klikněte na vrchol, hranu nebo plochu.	The model point could not be determined – click a vertex, edge or face.
+bod na rovinné ploše {0}	point on planar face {0}
+bod oblouku {0}	arc point {0}
+Bod řízeného dílu	Point of the driven part
+Bod stopy	Trace point
+Cíl kliknutím: čekám na směr pohybu motoru (kontrola motoru)…	Target by click: waiting for the motor's direction of motion (motor check)…
+Cíl motoru	Motor target
+Dosedací plocha pružiny musí být rovinná plocha (čelo, dno díry, osazení).	The spring seat must be a planar face (end face, hole bottom, shoulder).
+Dosedací plochy: vybrané kliknutím, jinak nejbližší rovinná plocha komponenty kolmá na osu pružiny. Délka se přepočítá při každém přepočtu vazeb i v pohybové studii.	Seat faces: picked by click, otherwise the nearest planar face of the component perpendicular to the spring axis. The length is recomputed on every mate solve and in the motion study.
+Geometrii vybrané entity se nepodařilo načíst.	The geometry of the picked entity could not be loaded.
+Hranu se nepodařilo načíst.	The edge could not be loaded.
+Klikněte na plochu, hranu nebo vrchol komponenty.	Click a face, edge or vertex of a component.
+Klikněte v modelu… (Esc)	Click in the model… (Esc)
+Kolmo na čelo	Normal to end face
+Komponentu se nepodařilo najít.	The component could not be found.
+konec {0} mm ({1})	end {0} mm ({1})
+konec hrany {0}	edge end {0}
+Konec kliknutím na geometrii	End by clicking geometry
+Mezera k cíli	Gap to target
+Nejdřív porovnejte (reference se zobrazí průhledně).	Compare first (the reference is then shown transparent).
+Nejdřív vyberte bod řízeného dílu (1. Bod dílu).	First pick the point of the driven part (1. Part point).
+obecná poloha z párů bodů model → reference (největší odchylka páru {0} mm)	general placement from point pairs model → reference (largest pair deviation {0} mm)
+Obrátit osu	Reverse axis
+Odsazení od bodu – 1. osa plochy	Offset from point – face axis 1
+Odsazení od bodu – 2. osa plochy	Offset from point – face axis 2
+Osa válce / hrana	Cylinder axis / edge
+osa válce R{0} {1}	cylinder axis R{0} {1}
+Plocha dílu v podsestavě – vyberte ji ze seznamu dosedacích ploch nebo textem (sestava pružina … mezi "A" F3@díl …).	Face of a part in a subassembly – pick it from the seat list or by text (sestava pružina … mezi "A" F3@part …).
+plocha: nejbližší kolmá (automaticky)	face: nearest perpendicular (automatic)
+Plochy, hrany i vrcholy vyberte kliknutím v modelu, nebo ze seznamu.	Pick faces, edges and vertices by clicking in the model, or from the list.
+podle 3 bodů (obecné natočení)	by 3 points (general rotation)
+Poloha (začátek osy) – klik v modelu	Position (axis start) – click in the model
+Průhledná reference se kreslí jen ve WebGL – v softwarovém náhledu použijte Automaticky nebo posuny.	The transparent reference is drawn only with WebGL – in the software view use Automatic or offsets.
+pružina jde opačným směrem osy (osa válce / hrany odkazem má směr podle geometrie)	the spring runs the opposite way along the axis (a referenced cylinder / edge axis takes its direction from the geometry)
+Přesně… (souřadnice)	Exactly… (coordinates)
+Referenční bod (klik v modelu)	Reference point (click in the model)
+Sedlo A	Seat A
+Sedlo B	Seat B
+Sedlo je plocha jiné komponenty než samotné pružiny.	The seat is a face of a component other than the spring itself.
+střed hrany {0}	edge midpoint {0}
+střed kružnice na čele, vrchol, střed hrany, bod na ploše	circle centre on the end face, vertex, edge midpoint, point on a face
+střed kružnice R{0} {1}	circle centre R{0} {1}
+Tady je potřeba osa – klikněte na válcovou plochu (díra, čep), kružnici nebo rovnou hranu.	An axis is needed here – click a cylindrical face (hole, pin), a circle or a straight edge.
+Tady je potřeba rovinná plocha.	A planar face is needed here.
+Tři body leží na jedné přímce – vyberte body, které tvoří trojúhelník.	The three points lie on one line – pick points that form a triangle.
+u vodorovné plochy X, u plochy kolmé na Y X, u plochy kolmé na X Y	X on a horizontal face, X on a face normal to Y, Y on a face normal to X
+u vodorovné plochy Y, jinak Z	Y on a horizontal face, otherwise Z
+Vazba {0}: {1} – klikněte na {2} v modelu nebo vyberte ze seznamu · Esc zruší	Mate {0}: {1} – click {2} in the model or pick from the list · Esc cancels
+Vrátit směr	Restore direction
+vrchol {0}	vertex {0}
+Vrchol se nepodařilo načíst.	The vertex could not be loaded.
+vrchol, střed hrany nebo kružnice, bod skici… – nástroj se umístí od něj o odsazení; asociativní	vertex, edge or circle centre, sketch point… – the tool is placed from it by the offset; associative
+Vyberte prvek komponenty „{0}“.	Pick an entity of component “{0}”.
+Vyberte vrchol.	Pick a vertex.
+Vybrat bod v modelu	Pick point in model
+Vybrat v modelu	Pick in model
+začátek hrany {0}	edge start {0}
+Zarovnání – bod {0} na modelu	Alignment – point {0} on the model
+Zarovnání podle bodů: chybí natočení (3 páry bodů model → reference).	Alignment by points: rotation missing (3 point pairs model → reference).
+Zarovnání potřebuje 3 páry bodů (model → reference).	Alignment needs 3 point pairs (model → reference).
+Zarovnat kliknutím – 3 body model → reference	Align by click – 3 points model → reference
+Zrušit referenční bod	Remove reference point
+Zrušit zarovnání	Cancel alignment
+3 body	3 points
+bod (vrchol, hranu, kružnici nebo plochu)	a point (vertex, edge, circle or face)
+osu (válcovou plochu, kružnici nebo rovnou hranu)	an axis (cylindrical face, circle or straight edge)
+rovinnou plochu	a planar face
+bod {0}	point {0}

@@ -1311,6 +1311,9 @@ akce sheet.dxf
 - Obecný příkaz: \`prvek sheet.louvre points=[[0,0],[30,0]] length=40 width=8 height=4 rotation=90 open=right\`,
   \`prvek sheet.dimple points=10;20 diameter=12 height=2 wallAngle=45 rounded=ne\`, \`prvek sheet.bead sketchId=$last width=6\`,
   \`prvek sheet.crossbreak face=3 angle=2 direction=down\` (\`face\` = index plochy od 0, F3 = 2), úpravy \`upravit "Žaluzie 1" points=[[0,0]]\`.
+- Referenční bod s odsazením místo absolutních souřadnic (asociativní – sleduje změnu rodiče): \`upravit "Jazýček 1"
+  atRef={"kind":"vertex","index":3} atDx=20 atDy=-15\` (odsazení v globálních osách roviny plochy: u vodorovné X, Y); bod z \`atRef\` se přidá
+  před \`points\` (ty mohou zůstat prázdné). V GUI pole „Referenční bod (klik v modelu)“ a dvě odsazení.
 - Výkres: úhlopříčky křížového zlomu jsou hrany modelu (kreslí se v pohledech), poznámka \`KŘÍŽOVÝ ZLOM 1,5° nahoru\` se doplní
   do patičky nad razítkem. Ohraňování a tváření nástroji pro výrobu (lis, nástroj) zůstává na technologovi – model je
   geometricky přesná skořepina, tenčení materiálu se nemodeluje.
@@ -1420,6 +1423,9 @@ místo délky \`L1 / L2\` lze sílu \`F1 / F2\` (poslední zadaná alternativa p
   4 talíře za sebou × 2 v sobě, síla podle Almena–László, varování nad 75 % h0.
 - **Umístění** (všechny druhy): \`v x y z\`, \`osa X|Y|Z|-Z\` nebo vektor \`osa 0 0 -1\`, \`tvar 35\` = tvar stlačené tlačné pružiny
   (stoupání činných závitů se zmenší, výpočet zůstává pro L0), \`přidat|odebrat|průnik|nové\`, \`název "…"\`.
+  Umístění z geometrie (vlna 24 kolo 3): \`upravit "Pružina 1" atRef={"kind":"edge","index":4,"at":"center"}\` (začátek osy ve středu
+  kružnice čela), \`axis={"kind":"edge","ref":{"kind":"face","index":2}}\` (osa válce / díry), \`axis={"kind":"faceNormal","ref":{"kind":"face","index":5}}\`
+  (kolmo na čelo), \`axisFlip=ano\` obrátí směr osy odkazem. V GUI je to klik v modelu (pole Poloha / Osa válce / Kolmo na čelo).
 - **Výsledek**: protokol vypíše souhrn a varování česky (\`⚠ při stlačení na L2 je napětí 112 % dovoleného\`, \`⚠ pružina se vybočí –
   použijte trn nebo vedení\`); stejná varování má prvek ve stromu (⚠) a \`stav\`. Chyba zadání (L0 pod Ln, L2 pod dorazem, chybí
   drát…) je ✗ u řádku. \`pružina tabulka\` vypíše spočtené řádky poslední pružiny dílu (\`pružina tabulka "Název"\` pojmenované,

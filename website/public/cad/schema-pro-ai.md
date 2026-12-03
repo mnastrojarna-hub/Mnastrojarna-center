@@ -1351,6 +1351,9 @@ akce sheet.dxf
 - Obecný příkaz: `prvek sheet.louvre points=[[0,0],[30,0]] length=40 width=8 height=4 rotation=90 open=right`,
   `prvek sheet.dimple points=10;20 diameter=12 height=2 wallAngle=45 rounded=ne`, `prvek sheet.bead sketchId=$last width=6`,
   `prvek sheet.crossbreak face=3 angle=2 direction=down` (`face` = index plochy od 0, F3 = 2), úpravy `upravit "Žaluzie 1" points=[[0,0]]`.
+- Referenční bod s odsazením místo absolutních souřadnic (asociativní – sleduje změnu rodiče): `upravit "Jazýček 1"
+  atRef={"kind":"vertex","index":3} atDx=20 atDy=-15` (odsazení v globálních osách roviny plochy: u vodorovné X, Y); bod z `atRef` se přidá
+  před `points` (ty mohou zůstat prázdné). V GUI pole „Referenční bod (klik v modelu)“ a dvě odsazení.
 - Výkres: úhlopříčky křížového zlomu jsou hrany modelu (kreslí se v pohledech), poznámka `KŘÍŽOVÝ ZLOM 1,5° nahoru` se doplní
   do patičky nad razítkem. Ohraňování a tváření nástroji pro výrobu (lis, nástroj) zůstává na technologovi – model je
   geometricky přesná skořepina, tenčení materiálu se nemodeluje.
@@ -1460,6 +1463,9 @@ místo délky `L1 / L2` lze sílu `F1 / F2` (poslední zadaná alternativa plat�
   4 talíře za sebou × 2 v sobě, síla podle Almena–László, varování nad 75 % h0.
 - **Umístění** (všechny druhy): `v x y z`, `osa X|Y|Z|-Z` nebo vektor `osa 0 0 -1`, `tvar 35` = tvar stlačené tlačné pružiny
   (stoupání činných závitů se zmenší, výpočet zůstává pro L0), `přidat|odebrat|průnik|nové`, `název "…"`.
+  Umístění z geometrie (vlna 24 kolo 3): `upravit "Pružina 1" atRef={"kind":"edge","index":4,"at":"center"}` (začátek osy ve středu
+  kružnice čela), `axis={"kind":"edge","ref":{"kind":"face","index":2}}` (osa válce / díry), `axis={"kind":"faceNormal","ref":{"kind":"face","index":5}}`
+  (kolmo na čelo), `axisFlip=ano` obrátí směr osy odkazem. V GUI je to klik v modelu (pole Poloha / Osa válce / Kolmo na čelo).
 - **Výsledek**: protokol vypíše souhrn a varování česky (`⚠ při stlačení na L2 je napětí 112 % dovoleného`, `⚠ pružina se vybočí –
   použijte trn nebo vedení`); stejná varování má prvek ve stromu (⚠) a `stav`. Chyba zadání (L0 pod Ln, L2 pod dorazem, chybí
   drát…) je ✗ u řádku. `pružina tabulka` vypíše spočtené řádky poslední pružiny dílu (`pružina tabulka "Název"` pojmenované,
@@ -1911,8 +1917,8 @@ sdílet
 
 - Kontrola STEP / BREP: `✓ … věrná kopie modelu` = soubor obsahuje totéž těleso (objem do 0,1 %, obálka do 0,01 mm) a po
   načtení projde přesnou kontrolou platnosti; `⚠ … NEPROJDE přesnou kontrolou platnosti` (`out.reload-invalid`) = míry
-  sedí, ale soubor po načtení přesnou kontrolou neprojde; `✓ … → odpovídá modelu; platnost souboru jen rychlou kontrolou`
-  = přesná kontrola souboru neproběhla (nad 400 ploch).
+  sedí, ale soubor po načtení přesnou kontrolou neprojde (s čísly vadných ploch a hran souboru); `ℹ … → odpovídá modelu; PŘESNĚ NEOVĚŘENO – …`
+  = přesná kontrola souboru neproběhla (těleso nad 400 ploch; soubor s více tělesy se kontroluje po tělesech, každé do 400 ploch).
   `⚠ kontrola STEP: soubor se od modelu liší – …` napíše, co nesedí (tělesa, objem, obálka) – opravte prvky s ⚠ / ✗
   (`stav`) a export zopakujte. `✗ kontrola …: soubor se nepodařilo znovu načíst` = soubor je poškozený nebo prázdný.
 - Chybný zápis skončí řádkem ✗ se správným zápisem (`export pdf` → „výkres se exportuje příkazem výkres export pdf“).
@@ -3088,8 +3094,8 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen
   kontrola; v přísném režimu proběhne kontrola před zápisem a soubor, jehož nález běh zastaví, se nezapíše (ani soubor
   bez tělesa / s volnými plochami, ani ⚠ `out.reload-invalid` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F `check=ok|fail`, při rozdílu ⚠ `out.check-failed` (soubor nejde načíst = ✗). „→ věrná kopie
-  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch; jinak ✓ „→ odpovídá
-  modelu; platnost souboru jen rychlou kontrolou …“; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ `out.reload-invalid` s počtem vadných ploch, a jen soubor
+  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch, více těles po tělesech – každé do 400 ploch; jinak ℹ „→ odpovídá
+  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ `out.reload-invalid` s počtem vadných ploch, a jen soubor
   s ≥ 1 objemovým tělesem a bez volných ploch: soubor bez tělesa = ✗ `out.no-solid` (i když
   odpovídá modelu z ploch), volné skořepiny / plochy vedle tělesa = ⚠ `out.free-surfaces` s počty (u sestavy jména
   komponent). STL / 3MF a `export step bez kontroly` soubor zpětně nečtou – posoudí složení modelu (stejné kódy). Objem a
@@ -3626,6 +3632,8 @@ export type CadDoc = {
   activeConfig?: string | null;
   /** popisové údaje (razítko výkresu) */
   props?: { number?: string; author?: string; revision?: string; note?: string };
+  /** QA3-U156: parametry generátoru, který sestavu vytvořil (rám formy) – průvodce je předvyplní a sestavu přestaví */
+  generator?: { kind: "moldBase"; params: Record<string, unknown> };
   /** druh položky kusovníku dílu (vyráběný / normálie / nakupovaný) a údaje normálie / nakupované položky – cad/bom-model.ts */
   supply?: SupplyInfo;
   /** „part“ (výchozí) = díl z historie prvků; „assembly“ = sestava z komponent; „draft“ = 2D výkres (model v `draft`) */

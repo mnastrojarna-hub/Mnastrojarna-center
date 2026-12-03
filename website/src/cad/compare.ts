@@ -21,6 +21,8 @@ import * as r from "replicad";
 import { tr } from "./i18n";
 import { deepCopy, meshArrays, shapeResult } from "./build";
 import { checkShape } from "./check";
+import { axisAngle } from "./geo-pick";
+import type { Mat3 } from "./assembly";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
 import { importBREP, importSTLBody } from "./formats/kernel-import";
 import {
@@ -49,6 +51,9 @@ export type CompareAlign = {
   rotate?: Vec3;
   /** ruční posun reference (mm) – přičte se nakonec, ve všech režimech */
   offset?: Vec3;
+  /** režim „points“: obecné natočení reference (matice 3×3 po řádcích) a posun – p′ = M·p + t (+ offset) */
+  matrix?: number[];
+  translate?: Vec3;
 };
 
 export type CompareOptions = {
@@ -235,8 +240,13 @@ export async function importReference(file: ReferenceFile): Promise<Shape> {
 // ── umístění ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Kopie tvaru přesunutá podle umístění (otočení kolem X, Y, Z v tomto pořadí kolem počátku, potom posun). Původní tvar zůstává. */
-export function placeShape(shape: Shape, p: Pick<Placement3, "rot" | "t">): Shape {
+export function placeShape(shape: Shape, p: Pick<Placement3, "rot" | "t"> & { m?: number[] }): Shape {
   let s = shape.clone() as Shape; // transformace replicadu vstupní tvar uvolňují – pracuje se s dalším odkazem
+  // obecné natočení (zarovnání podle bodů): osa a úhel z matice
+  if (!p.rot.some(Boolean) && p.m && p.m.length === 9 && p.m.some((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) > 1e-12)) {
+    const aa = axisAngle(p.m as Mat3);
+    if (aa.deg > 1e-9) s = s.rotate(aa.deg, [0, 0, 0], aa.axis) as Shape;
+  }
   if (p.rot[0]) s = s.rotate(p.rot[0], [0, 0, 0], [1, 0, 0]) as Shape;
   if (p.rot[1]) s = s.rotate(p.rot[1], [0, 0, 0], [0, 1, 0]) as Shape;
   if (p.rot[2]) s = s.rotate(p.rot[2], [0, 0, 0], [0, 0, 1]) as Shape;
@@ -495,8 +505,12 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     const f = bestRightAngleFit(buildTriIndex(mm.vertices, mm.triangles), mBox as Box, samplePoints(rm.vertices, 3000), rBox0 as Box);
     place = { rot: f.rot, m: f.m, t: [f.t[0] + offset[0], f.t[1] + offset[1], f.t[2] + offset[2]] };
     fit = { score: f.score, asIsScore: f.asIsScore, tried: f.tried };
+  } else if (align.mode === "points") {
+    if (!align.matrix || align.matrix.length !== 9) throw new Error(tr("Zarovnání podle bodů: chybí natočení (3 páry bodů model → reference)."));
+    const tt = align.translate ?? [0, 0, 0];
+    place = { rot: [0, 0, 0], m: align.matrix.slice(), t: [tt[0] + offset[0], tt[1] + offset[1], tt[2] + offset[2]] };
   } else place = placementFor(align.mode === "center", align.rotate ?? [0, 0, 0], offset, mBox as Box, rBox0 as Box);
-  const identity = !place.rot.some(Boolean) && !place.t.some((v) => Math.abs(v) > 1e-12);
+  const identity = !place.rot.some(Boolean) && !place.t.some((v) => Math.abs(v) > 1e-12) && place.m.every((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) < 1e-12);
   const ref = placeShape(ref0, place);
   const msAlign = Date.now() - tAlign;
 
