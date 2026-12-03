@@ -250,10 +250,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           reply(post, m, null);
           break;
         }
+        // Q-U12a: seznamy ploch a hran jednou (ne při každém dotazu – O(n²)); rám 1164 hran 11 s → zlomek sekundy
+        const lists = { faces: sh.faces, edges: sh.edges };
         const faces = [];
         for (let i = 0; i < res.metrics.faces; i++) {
           try {
-            const info = entityInfo(sh, { kind: "face", index: i });
+            const info = entityInfo(sh, { kind: "face", index: i }, undefined, lists);
             faces.push({ index: i, planar: info.surface === "PLANE", normal: info.normal, center: info.center, area: info.area, surface: info.surface });
           } catch {
             faces.push({ index: i, planar: false });
@@ -262,7 +264,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         const edges = [];
         for (let i = 0; i < res.metrics.edges; i++) {
           try {
-            const info = entityInfo(sh, { kind: "edge", index: i });
+            const info = entityInfo(sh, { kind: "edge", index: i }, undefined, lists);
             edges.push({ index: i, curve: info.curve ?? info.title, dir: info.dir, center: info.center ?? info.mid ?? info.point, radius: info.radius, length: info.length });
           } catch {
             edges.push({ index: i });

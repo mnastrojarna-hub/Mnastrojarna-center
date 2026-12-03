@@ -813,6 +813,10 @@ export function SketchPick({ value, sketches, onChange, label = "Profil (skica)"
   );
 }
 
+/** otevřené seznamy „Ze seznamu / pravidlem…“ (prvek:druh) – přežijí přestavění formuláře */
+const openPickLists = new Set<string>();
+const mountedPickInfo = new Map<string, number>();
+
 /** Výběr hran / ploch prvku: počet, tlačítka „Ze seznamu…“ a „+ aktuální výběr“, popis vybraných entit. */
 export function PickInfo({
   n,
@@ -829,7 +833,25 @@ export function PickInfo({
   list?: { doc: CadDoc; f: Feature; kind: "faces" | "edges"; value: number[]; onChange: (v: number[]) => void };
 }) {
   const ctx = useContext(RefPickContext);
-  const [open, setOpen] = useState(false);
+  // A6 / B07e (U3): seznam zůstane otevřený do „Hotovo“, i když se formulář po změně výběru přestaví (stav mimo komponentu)
+  const openKey = list ? `${list.f.id}:${list.kind}` : "";
+  const [open, setOpenState] = useState(() => !!openKey && openPickLists.has(openKey));
+  const setOpen = (v: boolean) => {
+    if (openKey) {
+      if (v) openPickLists.add(openKey);
+      else openPickLists.delete(openKey);
+    }
+    setOpenState(v);
+  };
+  // formulář zavřený doopravdy (OK / Storno), ne jen přestavěný: otevřený seznam zapomenout
+  useEffect(() => {
+    if (!openKey) return;
+    mountedPickInfo.set(openKey, (mountedPickInfo.get(openKey) ?? 0) + 1);
+    return () => {
+      mountedPickInfo.set(openKey, (mountedPickInfo.get(openKey) ?? 1) - 1);
+      setTimeout(() => !mountedPickInfo.get(openKey) && openPickLists.delete(openKey), 100);
+    };
+  }, [openKey]);
   const [details, setDetails] = useState(false);
   // aktuální výběr v modelu (vybraný před otevřením formuláře), který ve výběru prvku ještě není
   const fromSel = list ? [...new Set((ctx?.selectionRefs ?? []).filter((r) => r.kind === (list.kind === "faces" ? "face" : "edge")).map((r) => (r as { index: number }).index))].filter((i) => !list.value.includes(i)) : [];
@@ -861,7 +883,7 @@ export function PickInfo({
         )}
       </div>
       {list && details && n > 0 && <PickedDetails list={list} />}
-      {list && open && <EntityMultiPick doc={docBefore(list.doc, list.f)} kind={list.kind} value={list.value} onChange={list.onChange} onClose={() => setOpen(false)} />}
+      {list && open && <EntityMultiPick doc={docBefore(list.doc, list.f)} kind={list.kind} value={list.value} onChange={list.onChange} onClose={() => setOpen(false)} memoKey={list.f.id} />}
     </div>
   );
 }

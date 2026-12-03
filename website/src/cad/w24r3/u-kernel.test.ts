@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "../build";
+import { entityInfo } from "../inspect";
 import { basePlanePosition } from "../refs";
 import { emptyDoc, type Feature } from "../types";
 import "../ext/index";
@@ -38,4 +39,26 @@ describe("stopa u – jádro", () => {
       expect(b.metrics!.bbox[1][axis]).toBeCloseTo(bb[1][axis], 6);
     }
   }, 60_000);
+
+  it("Q-U12a: popis všech hran hustého tělesa jedním průchodem – stejné údaje, řádově rychleji", () => {
+    // deska s 20×20 otvory: přes 1 200 hran (jako rám z reportu), neutrální geometrie
+    let plate = r.makeBaseBox(400, 400, 5) as r.Shape3D;
+    const tools: r.Shape3D[] = [];
+    for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) tools.push(r.makeCylinder(4, 20, [-190 + i * 20, -190 + j * 20, -5]) as r.Shape3D);
+    plate = plate.cut(r.makeCompound(tools) as unknown as r.Shape3D);
+    const n = plate.edges.length;
+    expect(n).toBeGreaterThan(1100);
+    const lists = { faces: plate.faces, edges: plate.edges };
+    const t0 = performance.now();
+    const fast = Array.from({ length: n }, (_, i) => entityInfo(plate, { kind: "edge", index: i }, undefined, lists));
+    const tFast = performance.now() - t0;
+    // starý způsob jen na vzorku 60 hran (celý by trval desítky sekund) – údaje musí souhlasit
+    const t1 = performance.now();
+    for (let i = 0; i < n; i += Math.ceil(n / 60)) expect(entityInfo(plate, { kind: "edge", index: i })).toEqual(fast[i]);
+    const tSlowPer = (performance.now() - t1) / 60;
+    // jedna hrana starým způsobem stojí řádově víc než celá hrana novým
+    expect(tFast / n).toBeLessThan(tSlowPer / 5);
+    expect(tFast).toBeLessThan(5000);
+    console.log(`Q-U12a: ${n} hran novým způsobem ${Math.round(tFast)} ms; starým ~${Math.round(tSlowPer * n)} ms (odhad)`);
+  }, 120_000);
 });

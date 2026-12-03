@@ -23,6 +23,7 @@ import { attachBoxDrag } from "./box-drag-3d";
 import { boxPreviewText, boxSpecFor, buildBoxScene, mouseButtons, queryBox, type BoxMode, type BoxResolve, type BoxSceneOf, type DragAction, type LeftDrag } from "./box-pick-3d";
 import { bodyOpacity, capModule, capStyles } from "@/cad/section-cap";
 import { capMesh, capOutline, fatEdgeOverlay, isCapObject, updateCapOutline } from "./section-cap-gl";
+import { getListHint, subscribeListHint } from "./list-hint";
 
 /**
  * Režim výběru: „select“ = obecný výběr entit podle filtru; ostatní režimy slouží formulářům prvků
@@ -188,6 +189,7 @@ type St = {
   cap?: THREE.Mesh;
   edges?: THREE.LineSegments;
   edgeHi?: THREE.LineSegments;
+  listHi?: THREE.LineSegments;
   grid: THREE.Group;
   hoverFace: number;
   hoverEdge: number;
@@ -1154,7 +1156,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     for (const g of geo.groups) {
       const fi = (g as THREE.GeometryGroup & { face: number }).face;
       const fc = faceColors?.[fi];
-      g.materialIndex = selectedFaces.includes(fi) ? 2 : legacy && fi === s.hoverFace && pickMode !== "edges" ? 1 : fc && colorIdx?.has(fc) ? colorIdx.get(fc)! : 0;
+      const lh = getListHint();
+      g.materialIndex = lh?.kind === "face" && lh.index === fi ? 1 : selectedFaces.includes(fi) ? 2 : legacy && fi === s.hoverFace && pickMode !== "edges" ? 1 : fc && colorIdx?.has(fc) ? colorIdx.get(fc)! : 0;
     }
     if (s.edgeHi) {
       s.model.remove(s.edgeHi);
@@ -1163,6 +1166,23 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     }
     const want = new Set(selectedEdges);
     if (legacy && s.hoverEdge >= 0) want.add(s.hoverEdge);
+    // A6 / B07e: řádek seznamu hran / ploch pod kurzorem (list-hint.ts) – vlastní vrstva barvy „najeto“
+    if (s.listHi) {
+      s.model.remove(s.listHi);
+      s.listHi.geometry.dispose();
+      s.listHi = undefined;
+    }
+    const lh = getListHint();
+    if (lh?.kind === "edge" && s.edges && s.partGeo) {
+      const src = s.edges.geometry.getAttribute("position").array as Float32Array;
+      const pts: number[] = [];
+      for (let seg = 0; seg < s.partGeo.edgeOf.length; seg++) if (s.partGeo.edgeOf[seg] === lh.index) pts.push(...src.slice(seg * 6, seg * 6 + 6));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      s.listHi = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xf59e0b, depthTest: false, transparent: true }));
+      s.listHi.renderOrder = 6;
+      s.model.add(s.listHi);
+    }
     if (want.size && s.edges && s.partGeo) {
       const src = s.edges.geometry.getAttribute("position").array as Float32Array;
       const pts: number[] = [];
@@ -1553,6 +1573,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   }, [props.ghosts]);
 
   useEffect(paint, [props.selectedEdges, props.selectedFaces, props.pickMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => subscribeListHint(() => paint()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const selKeyStr = (props.selection ?? []).map((x) => JSON.stringify(x)).join("|");
   useEffect(drawHilite, [selKeyStr, props.assembly]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
