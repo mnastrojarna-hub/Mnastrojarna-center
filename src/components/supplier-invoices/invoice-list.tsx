@@ -1,10 +1,11 @@
 "use client";
 
+import { monthOptions, periodRange } from "@/lib/supplier-invoices/list-params";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, Copy, Factory, Filter, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Upload, Wallet, X,
+  AlertTriangle, CalendarClock, CheckCircle2, Copy, Factory, FileArchive, FileSpreadsheet, Filter, ListChecks, ReceiptText, Search, SlidersHorizontal, Sparkles, Upload, Wallet, X,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { INVOICE_STATUS_META, PAYMENT_STATUS_META, type SupplierInvoiceListItem,
 import type { SupplierInvoiceVisibility } from "@/lib/supplier-invoices/access";
 import { cn } from "@/lib/utils";
 
-export type ListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "po_splatnosti" | "duplicity";
+export type ListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "zaplacene" | "po_splatnosti" | "duplicity";
 
 const VIEWS: { key: ListView; label: string; icon: LucideIcon; paid?: boolean }[] = [
   { key: "vse", label: "Vše", icon: ListChecks },
@@ -25,6 +26,7 @@ const VIEWS: { key: ListView; label: string; icon: LucideIcon; paid?: boolean }[
   { key: "neprirazene", label: "Nepřiřazené", icon: Filter },
   { key: "nezaplacene", label: "Nezaplacené", icon: Wallet, paid: true },
   { key: "po_splatnosti", label: "Po splatnosti", icon: AlertTriangle, paid: true },
+  { key: "zaplacene", label: "Zaplacené", icon: Wallet, paid: true },
   { key: "duplicity", label: "Duplicity", icon: Copy },
 ];
 
@@ -39,22 +41,24 @@ export interface InvoiceListProps {
   today: string;
 }
 
-function periodRange(key: string, today: string): { from: string; to: string } | null {
-  const [y, m] = today.split("-").map(Number);
-  const iso = (yy: number, mm: number, dd: number) => `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
-  const last = (yy: number, mm: number) => new Date(Date.UTC(yy, mm, 0)).getUTCDate();
-  if (key === "mesic") return { from: iso(y, m, 1), to: iso(y, m, last(y, m)) };
-  if (key === "minuly") { const py = m === 1 ? y - 1 : y; const pm = m === 1 ? 12 : m - 1; return { from: iso(py, pm, 1), to: iso(py, pm, last(py, pm)) }; }
-  if (key === "kvartal") { const q0 = Math.floor((m - 1) / 3) * 3 + 1; return { from: iso(y, q0, 1), to: iso(y, q0 + 2, last(y, q0 + 2)) }; }
-  if (key === "rok") return { from: iso(y, 1, 1), to: iso(y, 12, 31) };
-  return null;
-}
 
 export function InvoiceList({ items, totals, suppliers, perms, filter, visibility, today }: InvoiceListProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, start] = React.useTransition();
   const [q, setQ] = React.useState(filter.q);
+
+  /** Parametry aktuálního filtru (stejné jako adresa) — pro export „podle filtru" (3. 12.). */
+  const exportQs = React.useMemo(() => {
+    const sp = new URLSearchParams();
+    if (filter.view !== "vse") sp.set("stav", filter.view);
+    if (filter.supplierId) sp.set("dodavatel", filter.supplierId);
+    if (filter.jobId) sp.set("zakazka", filter.jobId);
+    if (filter.period) sp.set("obdobi", filter.period);
+    if (filter.period === "vlastni") { if (filter.from) sp.set("od", filter.from); if (filter.to) sp.set("do", filter.to); }
+    if (filter.q) sp.set("q", filter.q);
+    return sp.toString();
+  }, [filter]);
 
   const go = React.useCallback((patch: Partial<InvoiceListProps["filter"]>) => {
     const next = { ...filter, ...patch };
@@ -191,6 +195,9 @@ export function InvoiceList({ items, totals, suppliers, perms, filter, visibilit
             <option value="minuly">Minulý měsíc</option>
             <option value="kvartal">Tento kvartál</option>
             <option value="rok">Letos</option>
+            <optgroup label="Konkrétní měsíc">
+              {monthOptions(today).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </optgroup>
             <option value="vlastni">Vlastní…</option>
           </NativeSelect>
           </div>
@@ -199,6 +206,23 @@ export function InvoiceList({ items, totals, suppliers, perms, filter, visibilit
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <label className="flex items-center gap-1.5">od <Input type="date" value={filter.from} onChange={(e) => go({ from: e.target.value })} className="h-9 w-auto" /></label>
             <label className="flex items-center gap-1.5">do <Input type="date" value={filter.to} onChange={(e) => go({ to: e.target.value })} className="h-9 w-auto" /></label>
+          </div>
+        )}
+        {perms.amounts && items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2" data-testid="supplier-invoices-export">
+            <a
+              href={`/api/supplier-invoices/export?format=zip${exportQs ? `&${exportQs}` : ""}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-sm font-medium text-white hover:bg-emerald-600/90"
+            >
+              <FileArchive className="h-4 w-4" /> Export pro účetní (ZIP s PDF)
+            </a>
+            <a
+              href={`/api/supplier-invoices/export?format=csv${exportQs ? `&${exportQs}` : ""}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted"
+            >
+              <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Přehled (CSV)
+            </a>
+            <span className="text-xs text-muted-foreground">Stáhne přesně to, co je teď ve filtru ({items.length}). Měsíc vyber v „Období“.</span>
           </div>
         )}
         {active && (

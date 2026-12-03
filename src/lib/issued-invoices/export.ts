@@ -12,7 +12,7 @@ import { todayIso } from "@/lib/jobs/mapping";
 import { invoiceFileBytes, loadIssuedInvoices, type IssuedLoad } from "@/lib/data/issued-invoices";
 import {
   dedupeEntryNames, exportBaseName, invoiceEntryName, invoicesCsv, parsePeriod, periodKey, periodLabel, sortInvoices,
-  type IssuedInvoice, type IssuedPeriod,
+  type IssuedInvoice, type IssuedPeriod, filterInvoices, parsePayFilter,
 } from "@/lib/issued-invoices/model";
 
 /**
@@ -53,7 +53,10 @@ export async function exportContext(req: Request): Promise<ExportCtx | Response>
   const period = parsePeriod(url.searchParams.get("obdobi"), today);
   const db = await createOperatorClient({ actor: userActor(guard.user) });
   const load = await loadIssuedInvoices(db, period, today);
-  const items = sortInvoices(load.items.filter((it) => it.payment.state !== "storno"), "datum", "asc");
+  // export podle aktuálního filtru (hledání + úhrada) — 3. 12.
+  const pay = parsePayFilter(url.searchParams.get("stav"));
+  const q = (url.searchParams.get("q") ?? "").slice(0, 200);
+  const items = sortInvoices(filterInvoices(load.items.filter((it) => it.payment.state !== "storno"), q, pay), "datum", "asc");
   return { db, user: guard.user, period, load, items };
 }
 

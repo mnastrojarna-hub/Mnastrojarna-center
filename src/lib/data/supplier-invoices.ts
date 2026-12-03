@@ -74,7 +74,7 @@ async function profileNames(db: JobsDb, ids: (string | null | undefined)[]): Pro
 }
 
 // ── Seznam ──────────────────────────────────────────────────
-export type InvoiceListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "po_splatnosti" | "duplicity";
+export type InvoiceListView = "vse" | "ke_kontrole" | "neprirazene" | "nezaplacene" | "zaplacene" | "po_splatnosti" | "duplicity";
 
 export interface InvoiceListFilter {
   view?: InvoiceListView;
@@ -153,6 +153,7 @@ export async function listSupplierInvoices(filter: InvoiceListFilter = {}): Prom
       if (view === "neprirazene") return (x.unallocated ?? 0) > 0.004 && x.status !== "zamitnuto" && !x.isProforma;
       if (view === "nezaplacene") return perms.paid && x.paymentStatus !== "zaplaceno" && x.status !== "zamitnuto";
       if (view === "po_splatnosti") return perms.paid && x.overdue === true && x.status !== "zamitnuto";
+      if (view === "zaplacene") return perms.paid && x.paymentStatus === "zaplaceno";
       return true;
     });
     const totals = totalsOf(list, rows, perms);
