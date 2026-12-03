@@ -424,7 +424,7 @@ export type ExportCheck = {
   solidsOk: boolean;
   /** "note" = soubor odpovídá modelu, ale jeho platnost se nekontrolovala vůbec (ploch nad mez) – ℹ, ne ✓ (22c kolo 7) */
   level?: "ok" | "note" | "warn" | "error";
-  code?: "out.no-solid" | "out.free-surfaces" | "out.check-failed" | "out.reload-invalid";
+  code?: "out.no-solid" | "out.free-surfaces" | "out.check-failed" | "out.reload-invalid" | "geom.exact-invalid";
   /** která kontrola platnosti souboru proběhla (22a): přesná / jen rychlá / žádná */
   validCheck?: "exact" | "fast" | "none";
 };
@@ -526,6 +526,17 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     };
   }
   // přesná kontrola souboru prošla: „věrná kopie“ (ta od 22a zahrnuje i přesnou platnost souboru – návod, kódy)
+  // Zásada rychle × přesně (kolo 2): soubor přesně platný, ale model přesnou kontrolou NEPLATNÝ (čtečka vadu zakryla) –
+  // výstraha o modelu nesmí zmizet: ⚠, ne „věrná kopie“
+  if (file.validExact === true && model.validExact === false)
+    return {
+      ...base,
+      ok: false,
+      level: "warn",
+      code: "geom.exact-invalid",
+      validCheck: "exact",
+      line: `⚠ ${tr("kontrola {0}: soubor znovu načten jádrem – {1}objem {2} (rozdíl {3} %), soubor přesnou kontrolou projde, ale MODEL je přesnou kontrolou neplatný (vadných ploch {4}{5}) – soubor nepotvrzen jako věrná kopie; opravte model (Nástroje › Kontrola geometrie)", label, solids, vol(file.volume), num(volumeDiffPct, 4), model.badFaces ?? 1, model.badFaceIds?.length ? `: ${model.badFaceIds.map((i) => `F${i}`).join(", ")}` : "")}`,
+    };
   if (file.validExact === true)
     return {
       ...base,

@@ -17,6 +17,7 @@
  *  - kruhová hrana, jejíž průřez se podél hrany nemění (rovina ⟂ osa, souosý válec / kužel) → rotace průřezu (přesně),
  *  - ostatní hrany → šablonování průřezů v 8–24 místech hrany (přibližně, prvek to ohlásí jako ⚠).
  */
+import { exactCheck } from "../check";
 import { subShapes } from "../fastbox";
 import { tr } from "../i18n";
 import * as r from "replicad";
@@ -527,12 +528,54 @@ function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s
   const sewn = sewFaces([...keep, patch, ...curves.map((c) => c.piece)], sewTol);
   if (sewn.free > 0) throw new Error(tr("Setback: záplata rohu nenavazuje na okolní plochy ({0} volných hran) – zkuste jiný setback.", sewn.free));
   const shell = sewn.shape instanceof r.Shell ? sewn.shape : (subShells(sewn.shape)[0] ?? sewn.shape);
-  const solid = occt(() => solidFromShell(shell), tr("Setback: z ploch rohu se nepodařilo uzavřít těleso."));
+  const solid = exactOrRetol(occt(() => solidFromShell(shell), tr("Setback: z ploch rohu se nepodařilo uzavřít těleso.")), s);
   rep.corners++;
   try {
-    return solid.simplify();
+    const simple = solid.simplify();
+    return exactCheck(simple).valid ? simple : solid;
   } catch {
     return solid;
+  }
+}
+
+/**
+ * QA3-B13: záplata rohu sešitá z ploch s tolerancí může mít hrany, jejichž křivky leží dál od ploch, než dovoluje
+ * tolerance hrany (rychlá kontrola projde, přesná ne). Na nezávislé kopii se tolerance přepočtou ze skutečné odchylky
+ * (BRepLib) – projde-li pak přesná kontrola s tolerancí do 0,01 mm, platí kopie; jinak se setback odmítne s vysvětlením
+ * (těleso zůstane v posledním platném stavu – výsledek prvku se nepoužije).
+ */
+/** největší tolerance hran a vrcholů [mm] */
+function maxTol(shape: Shape): number {
+  const o = r.getOC() as unknown as { TopExp_Explorer: new () => { Init(s: unknown, k: unknown, a: unknown): void; More(): boolean; Next(): void; Current(): unknown; delete(): void }; TopAbs_ShapeEnum: Record<string, unknown>; TopoDS: { Edge(s: unknown): unknown; Vertex(s: unknown): unknown }; BRep_Tool: { Tolerance(s: unknown): number } };
+  let m = 0;
+  for (const k of ["EDGE", "VERTEX"] as const) {
+    const ex = new o.TopExp_Explorer();
+    try {
+      ex.Init(shape.wrapped, o.TopAbs_ShapeEnum[`TopAbs_${k}`], o.TopAbs_ShapeEnum.TopAbs_SHAPE);
+      for (; ex.More(); ex.Next()) m = Math.max(m, o.BRep_Tool.Tolerance(k === "EDGE" ? o.TopoDS.Edge(ex.Current()) : o.TopoDS.Vertex(ex.Current())));
+    } finally {
+      ex.delete();
+    }
+  }
+  return m;
+}
+
+function exactOrRetol(solid: Shape, s: number): Shape {
+  if (exactCheck(solid).valid) return solid;
+  const o = r.getOC() as unknown as { gp_Trsf: new () => { delete(): void }; BRepBuilderAPI_Transform: new (s: unknown, t: unknown, copy: boolean) => { Shape(): unknown; delete(): void }; BRepLib: { UpdateEdgeTolerance(s: unknown, min: number, max: number): boolean; UpdateTolerances(s: unknown, face: boolean): void } };
+  const t = new o.gp_Trsf();
+  const b = new o.BRepBuilderAPI_Transform(solid.wrapped, t, true);
+  try {
+    const copy = r.cast(b.Shape() as never) as unknown as Shape;
+    o.BRepLib.UpdateEdgeTolerance(copy.wrapped, 1e-7, 0.01);
+    o.BRepLib.UpdateTolerances(copy.wrapped, false);
+    const x = exactCheck(copy);
+    // tolerance po přepočtu musí zůstat malá (přepočet umí vrcholům nafouknout toleranci na milimetry – to není oprava)
+    if (x.valid && maxTol(copy) <= 0.01) return copy;
+    throw new Error(tr("Setback {0} mm: záplata rohu vychází přesně neplatná{1} – prvek odmítnut, těleso zůstává v posledním platném stavu. Zvolte setback blíž poloměru, nebo menší rozdíl mezi setbacky sousedních vrcholů.", fmt(s), x.badFaceIds?.length ? ` (${tr("plochy")} ${x.badFaceIds.map((i) => `F${i}`).join(", ")})` : ""));
+  } finally {
+    b.delete();
+    t.delete();
   }
 }
 

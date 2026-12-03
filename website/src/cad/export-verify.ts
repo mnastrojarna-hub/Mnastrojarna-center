@@ -236,7 +236,8 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     const rt = fileStats.validExact === false ? retolExact(file) : null;
     if (rt) Object.assign(fileStats, { retolValid: rt.valid, retolMaxTol: rt.maxTol }, rt.valid ? {} : { retolBadFaces: rt.badFaces });
     if (rt?.dev) Object.assign(fileStats, { devMax: rt.dev.max, devOver: rt.dev.over, devSamples: rt.dev.n });
-    const modelStats = shapeStats(body, fileStats.validExact === false, full);
+    // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
+    const modelStats = shapeStats(body, true, full);
     if (fileStats.validExact === false) {
       // mez pro tolerance po přepočtu a srovnání odchylky křivek: tytéž míry modelu (tvar modelu se jen čte)
       try {

@@ -152,6 +152,21 @@ export function profileSketch(sk: SketchF, plane: r.Plane, o: { outerOnly?: bool
   const t = o.thin.side === "two" ? (t1 + Math.abs(o.thin.t2 ?? t1)) / 2 : o.thin.side === "mid" ? t1 / 2 : t1;
   let w = sketchPathWire(sk);
   if (shift.some((v) => v)) w = w.translate(shift) as r.Wire;
+  // QA3-B17: jediná úsečka – rovinu odsazení jádro z jedné přímky neurčí (offset2D vrátí prázdný tvar → „prázdné těleso“).
+  // Pás se postaví přímo v rovině skici: obdélník délka × tloušťka na zvolené straně (Ven = po normále roviny × směr úsečky).
+  const single = w.edges.length === 1 && w.edges[0].geomType === "LINE" ? w.edges[0] : null;
+  if (single) {
+    const p0 = single.startPoint;
+    const p1 = single.endPoint;
+    const dir = p1.sub(p0).normalized();
+    const n = new r.Vector(plane.zDir).cross(dir).normalized();
+    const t2 = Math.abs(o.thin.t2 ?? t1);
+    const [a, b] = o.thin.side === "one" ? [t1, 0] : o.thin.side === "in" ? [0, t1] : o.thin.side === "mid" ? [t1 / 2, t1 / 2] : [t1, t2];
+    const P = (q: r.Vector, k: number) => q.add(n.multiply(k));
+    const pts = [P(p0, a), P(p1, a), P(p1, -b), P(p0, -b)];
+    const rect = r.assembleWire(pts.map((q, i) => r.makeLine(q, pts[(i + 1) % 4])));
+    return new r.Sketch(rect, { defaultOrigin: plane.origin, defaultDirection: plane.zDir });
+  }
   const ow = w.offset2D(t, "arc");
   return new r.Sketch(ow, { defaultOrigin: plane.origin, defaultDirection: plane.zDir });
 }
@@ -947,15 +962,19 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     const comp = compositionOf(next);
     const typeError = resultTypeError(f.type === "ext" ? { ...f, solidExt: !!getExt(f.ext) && getExt(f.ext)!.tab !== "surface" } : f, compBefore, comp);
     if (typeError) throw new Error(typeError);
+    // QA3-B28: objemové těleso se záporným objemem = obrácená orientace z jádra; nikdy ho nepotvrdit jako úspěch
+    if (changing && sig && comp.solids > 0 && Number.isFinite(sig.volume) && sig.volume < -1e-6) throw new Error(tr("Operace by dala těleso se záporným objemem ({0} mm³ – jádro obrátilo orientaci tělesa) – prvek odmítnut, těleso zůstává v posledním platném stavu. Zkuste opačný směr nebo jinou tloušťku.", sig.volume.toFixed(3).replace(".", ",")));
     bodySig = sig;
     const notes = takeFeatureNotes(); // přiblížení / nedosažená návaznost ohlášené stavitelem (feature-notes.ts)
     let warnCode = takeFeatureNoteCode(); // kód hlášky stavitele (thread.tip-tangent …) – protokol ho použije místo feature.warning
     notes.push(profileNote(f, sketches, false)); // vada profilu skici (křížení, mezera, překryv…) – profile-check.ts
     if (notes.some(Boolean)) warning = [warning, ...notes].filter(Boolean).join(" ");
     const levels: Pick<FeatureStatus, "effect" | "body"> = { body: { ...comp, valid: changing && sig && sig.faces <= FEATURE_CHECK_FACES ? valid : null, ...(changing && sig && sig.faces <= FEATURE_CHECK_FACES ? {} : { why: changing ? ("feature-faces" as const) : ("feature-none" as const) }) } };
-    const v0 = body ? (sigBefore?.volume ?? NaN) : 0;
+    // QA3-U17: plášť / plochy → objemové těleso (Uzavřít do tělesa): „objem“ pláště není objem tělesa – účinek = nové těleso
+    const becameSolid = !!body && compBefore?.solids === 0 && comp.solids > 0;
+    const v0 = body && !becameSolid ? (sigBefore?.volume ?? NaN) : 0;
     if (changing && sig && Number.isFinite(sig.volume) && Number.isFinite(v0)) {
-      const op: EffectOp = !body ? "new" : chain?.kind === "Cut" ? "cut" : chain?.kind === "Fuse" ? "add" : chain?.kind === "Common" ? "intersect" : "modify";
+      const op: EffectOp = !body || becameSolid ? "new" : chain?.kind === "Cut" ? "cut" : chain?.kind === "Fuse" ? "add" : chain?.kind === "Common" ? "intersect" : "modify";
       levels.effect = effectOf(op, sig.volume - v0, op === "cut" || op === "add" ? chain!.tool : undefined, v0);
       if (expected !== undefined) levels.effect.expected = expected;
       // malý úběr / přídavek proti velkému nástroji, který přesná kontrola průnikem potvrdila (nebo operace bez příznaku vady), není „žádný“
