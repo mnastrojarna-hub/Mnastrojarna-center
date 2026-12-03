@@ -91,3 +91,30 @@ describe("QA2-01 – skica na pomocné rovině následuje rodiče", () => {
     expect(pl2?.kind === "custom" && pl2.origin[2]).toBeCloseTo(30, 6);
   }, 60_000);
 });
+
+describe("QA3-B03 / QA3-B04 – tečna kružnice, mimoběžné hrany", () => {
+  it("bod + normála „Tečna křivky“ na horní kružnici válce dá tečnu v XY, ne osu", async () => {
+    const { resolvePlaneDef } = await import("./ref-resolve");
+    const body = r.makeCylinder(20, 40) as unknown as r.Shape3D;
+    const idx = body.edges.findIndex((e) => Math.abs(e.pointAt(0).z - 40) < 1e-6 && Math.abs(e.pointAt(0.5).z - 40) < 1e-6);
+    expect(idx).toBeGreaterThanOrEqual(0);
+    const ctx = { body, sketches: new Map(), features: [] };
+    const p = resolvePlaneDef(ctx, { kind: "pointNormal", p: { kind: "xyz", p: [20, 0, 40] }, dir: { kind: "tangent", ref: { kind: "edge", index: idx } } } as never);
+    expect(Math.abs(p.normal[2])).toBeLessThan(1e-6);
+    expect(Math.abs(p.normal[1])).toBeCloseTo(1, 6);
+  });
+
+  it("rovina ze dvou mimoběžných hran se odmítne, z různoběžných vznikne", async () => {
+    const { resolvePlaneDef } = await import("./ref-resolve");
+    const body = r.makeBaseBox(20, 20, 20) as unknown as r.Shape3D;
+    const ctx = { body, sketches: new Map(), features: [] };
+    const es = body.edges.map((e, i) => ({ i, a: [e.startPoint.x, e.startPoint.y, e.startPoint.z], b: [e.endPoint.x, e.endPoint.y, e.endPoint.z] }));
+    const vertical = es.find((e) => e.a[0] === e.b[0] && e.a[1] === e.b[1])!;
+    // vodorovná hrana na protější straně nahoře, která svislou hranu neprotíná (mimoběžná)
+    const skew = es.find((e) => e.a[2] === e.b[2] && e.a[2] > 0 && ![e.a, e.b].some((p) => p[0] === vertical.a[0] && p[1] === vertical.a[1]))!;
+    const def = (x: number, y: number) => ({ kind: "twoEdges", a: { kind: "edge", index: x }, b: { kind: "edge", index: y } }) as never;
+    expect(() => resolvePlaneDef(ctx, def(vertical.i, skew.i))).toThrow(/mimoběžné/);
+    const touching = es.find((e) => e.a[2] === e.b[2] && [e.a, e.b].some((p) => p[0] === vertical.a[0] && p[1] === vertical.a[1]))!;
+    expect(() => resolvePlaneDef(ctx, def(vertical.i, touching.i))).not.toThrow();
+  });
+});

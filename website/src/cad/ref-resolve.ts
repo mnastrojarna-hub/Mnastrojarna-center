@@ -374,7 +374,26 @@ function derived(ctx: ResolveCtx, ref: Extract<Ref, { kind: "derived" }>): Geo {
 // ---------------- směr ----------------
 
 /** Jednotkový směr. `base` = normála roviny skici/plochy a její osa X (pro „pod úhlem“). */
-export function resolveDirection(ctx: ResolveCtx, d: Direction | undefined, base: { normal: Vec3; xDir?: Vec3 }): Vec3 {
+/** Tečna hrany v místě nejblíže bodu `at` (bez bodu: ve středu hrany). Přímka → její směr; kružnice/oblouk → skutečná tečna, ne osa. */
+function edgeTangent(ctx: ResolveCtx, ref: Ref, at?: Vec3): Vec3 | null {
+  if (ref.kind !== "edge" || !ctx.body) return null;
+  const edge = ctx.body.edges[entityIndex(ctx.body, "edge", ref.index, ref.sig)];
+  if (!edge) return null;
+  let best = ref.at && typeof ref.at === "object" ? ref.at.t : ref.at === "start" ? 0 : ref.at === "end" ? 1 : 0.5;
+  if (at) {
+    let bestD = Infinity;
+    for (let k = 0; k <= 72; k++) {
+      const dd = V.len(V.sub(vt(edge.pointAt(k / 72)), at));
+      if (dd < bestD) {
+        bestD = dd;
+        best = k / 72;
+      }
+    }
+  }
+  return V.norm(vt(edge.tangentAt(best)));
+}
+
+export function resolveDirection(ctx: ResolveCtx, d: Direction | undefined, base: { normal: Vec3; xDir?: Vec3; at?: Vec3 }): Vec3 {
   if (!d || d.kind === "normal") return V.norm(base.normal);
   switch (d.kind) {
     case "axis":
@@ -396,6 +415,11 @@ export function resolveDirection(ctx: ResolveCtx, d: Direction | undefined, base
     }
     case "tangent": {
       const g = resolveRef(ctx, d.ref);
+      // QA3-B03: u kružnice / oblouku je g.dir osa – tečnu vezmeme z křivky v bodě (nebo ve středu hrany)
+      if (d.ref.kind === "edge" && (g.radius || g.plane)) {
+        const t = edgeTangent(ctx, d.ref, base.at);
+        if (t) return t;
+      }
       if (!g.dir) throw new Error(tr("Vyberte hranu pro tečnu."));
       return g.dir;
     }
@@ -502,7 +526,7 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
     }
     case "pointNormal": {
       const pt = pointOf(ctx, p.p);
-      const n = resolveDirection(ctx, p.dir, { normal: [0, 0, 1] });
+      const n = resolveDirection(ctx, p.dir, { normal: [0, 0, 1], at: pt });
       return { origin: pt, normal: n, xDir: V.perp(n) };
     }
     case "angle": {
@@ -565,6 +589,9 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
       const cr = V.cross(a.dir, b.dir);
       const n = V.len(cr) < 1e-6 ? V.cross(a.dir, V.sub(b.point, a.point)) : cr;
       if (V.len(n) < 1e-9) throw new Error(tr("Hrany leží na jedné přímce – rovinu nelze určit."));
+      // QA3-B04: různoběžné hrany musí ležet v jedné rovině – mimoběžné odmítnout
+      const gap = Math.abs(V.dot(V.sub(b.point, a.point), V.norm(n)));
+      if (gap > 1e-4) throw new Error(tr("Hrany jsou mimoběžné (vzdálenost {0} mm) – neleží v jedné rovině, rovinu nelze určit.", Math.round(gap * 1000) / 1000));
       return { origin: a.point, normal: V.norm(n), xDir: a.dir };
     }
     case "datum": {
