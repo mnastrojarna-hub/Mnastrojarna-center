@@ -700,6 +700,32 @@ doklad) a `website/testdata/REJSTRIK_OSTATNI_NALEZY_W24.csv` (nálezy starších
 
 Rejstřík QA-3 po kole 1: **46 uzavřeno**, 13 čeká na ověření v prohlížeči, 9 částečně, 225 otevřeno (z 293).
 
+### 13.0 Výsledek kola 2 (3.–4. 12., sloučeno a pushnuto, HEAD 82109c2f)
+
+Deset stop: zbylé řádky rejstříku QA-3, nedokončené z kola 1 a ověření oprav GUI z kola 1 v prohlížeči.
+
+| Stopa | Řádků | Uzavřeno | Zbývá | Co zbývá |
+| --- | --- | --- | --- | --- |
+| v ověření GUI z kola 1 v prohlížeči | 39 | 38 | 1 | starší nestálá sada e2e `cad-w22-d` (doklad nepřesvědčil) |
+| k1 jádro, přesná platnost, STEP | 21 | 17 | 4 | B26 (tolerance při kontrolním čtení STEP), B40 (porovnání HEB400), Q-B03 (drážka pro pero) |
+| k2 prvky dílu a plochy | 32 | 28 | 4 | odkazy mezi tělesy (B01, TV-031), U11, U19 |
+| s skica, rozhraní, nastavení, ozubení | 41 | 38 | 3 | jednotky mimo měření (B45), U44 |
+| m1 vazby sestavy | 29 | 26 | 3 | B100, U114, U08 (záměna ID – skutečný nález neřešen) |
+| m2 pohybová studie | 31 | 28 | 3 | U133, U143, U147 (výběr kliknutím ve 3D) |
+| x1 2D chyby | 27 | 26 | 1 | B82 (Zpět po Zahodit v editoru bloku) |
+| x2 2D obsluha 1 | 27 | 26 | 1 | U77 (asociativní pole) |
+| x3 2D obsluha 2 | 26 | 26 | 0 | – |
+| p plech, forma, pružiny | 24 | 23 | 1 | U37 |
+| **Celkem** | **297** | **276** | **21** | |
+
+Kontroly po sloučení: slovníky, tsc, lint, celý vitest (372 souborů, 4984 testů; 6 selhání ze souhry stop opraveno), `build:ftp`,
+zkouška CLI, **10 sad e2e v prohlížeči** (`website/e2e/cad-w24*.e2e.cjs`) – jedna chyba GUI ze souhry stop nalezena a opravena.
+Dva nezávislí kontroloři: **275 z 276 tvrzení drží, regrese 0**.
+
+**Stav rejstříků po kole 2:** QA-3 **277 z 293 uzavřeno** (16 otevřených: B01, B26, B40, B45, B82, B100, U08, U11, U19, U37, U44,
+U77, U114, U133, U143, U147); ostatní nálezy 120 ze 126. Z 91 selhaných příkazů auditu je 87 krytých uzavřenými řádky, 4 zbývají
+(TV-031, SETG-005/006/010 = B01 a B45). 13 příkazů, které tester nemohl provést (blokováno prostředím), se v kole 3 zkouší u nás.
+
 ### 13.1 Cíl je 100 % (zadání majitele 3. 12.: „Potřebuji opravit 100 % všeho, ne jen část.“)
 
 Kolo 1 je jen první várka. Pracuje se v kolech za sebou, **dokud není uzavřen každý řádek rejstříků** – bez dalšího ptaní:
