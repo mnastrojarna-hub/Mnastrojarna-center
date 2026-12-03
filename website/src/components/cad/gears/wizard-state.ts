@@ -203,6 +203,16 @@ export function gearName(kind: GearKind, d: GearData): string {
   }
 }
 
+/**
+ * QA3-U02: nový název prvku po změně dat, nebo null. Automatický název (shodný s názvem podle dat před změnou, např.
+ * „Ozubené kolo m2 z13“) se přepíše podle nových dat (z12, pastorek ↔ kolo…); název, který uživatel změnil, zůstane.
+ */
+export function autoRename(kind: GearKind, before: GearData, patch: GearData, name: string): string | null {
+  if (name !== gearName(kind, before)) return null;
+  const next = gearName(kind, { ...before, ...patch });
+  return next !== name ? next : null;
+}
+
 /** souhrn pod náhledem (stejný řádek jako `stav`) */
 export function gearLine(kind: GearKind, d: GearData): string {
   const def = KINDS[kind];

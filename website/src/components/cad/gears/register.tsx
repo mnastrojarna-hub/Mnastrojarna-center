@@ -18,7 +18,7 @@ import { GearPreview } from "./gear-preview";
 import { gearRefRow } from "./gear-ref-row";
 import { GearTable } from "./gear-table";
 import { openGearWizard, type GearWizardOpts } from "./gear-wizard";
-import { evaluate, gearName } from "./wizard-state";
+import { autoRename, evaluate, gearName } from "./wizard-state";
 
 registerIcon(
   "gear-pair",
@@ -60,7 +60,12 @@ function GearEditForm({ f, onChange }: ExtFormProps) {
   const data = useMemo<GearData>(() => ({ ...def.defaults(), ...(f.data ?? {}) }), [def, f.data]);
   const ev = useMemo(() => evaluate(def.kind, data), [def, data]);
   const params = useMemo(() => rowsToParams(def.rows), [def]);
-  const special = gearRefRow(params, f.data, onChange);
+  // QA3-U02: automatický název („… m2 z13“) jde se změnou dat; uživatelský název zůstane (hint níže)
+  const change = (p: Record<string, unknown>) => {
+    const name = autoRename(def.kind, data, p as GearData, f.name);
+    onChange(p, name ? { name } : undefined);
+  };
+  const special = gearRefRow(params, f.data, change);
   const stale = f.name !== gearName(def.kind, data) && /\b[mz]\d/.test(f.name);
   return (
     <div className="space-y-2" data-gear-form={def.kind}>
@@ -71,8 +76,8 @@ function GearEditForm({ f, onChange }: ExtFormProps) {
         </div>
       </div>
       <GearPreview kind={def.kind} data={data} compact />
-      {stale && <p className="text-[11px] text-[#6b7785]">{tr("Podle tabulky: {0} (název prvku se nemění – přejmenujte ho v historii).", gearName(def.kind, data))}</p>}
-      <GearTable rows={def.rows} data={data} onChange={(p) => onChange(p)} issues={ev.issues} computed={ev.rows} mode="edit" bindPrefix={`${f.id}:data.`} special={special} />
+      {stale && <p className="text-[11px] text-[#6b7785]">{tr("Podle tabulky: {0} (název prvku je upravený ručně, proto se nemění – přejmenujte ho v historii).", gearName(def.kind, data))}</p>}
+      <GearTable rows={def.rows} data={data} onChange={change} issues={ev.issues} computed={ev.rows} mode="edit" bindPrefix={`${f.id}:data.`} special={special} />
       <p className="text-[11px] leading-snug text-[#6b7785]">
         <span className="font-semibold">{tr("Přesnost:")}</span> {def.accuracy}
       </p>

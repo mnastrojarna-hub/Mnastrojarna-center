@@ -188,7 +188,8 @@ export function linearPattern(sel: SketchEntity[], step: Vec2, count: number, st
 /** Kruhové pole kolem středu: count kusů rovnoměrně v úhlu `total` (360 = celý kruh). */
 export function circularPattern(sel: SketchEntity[], c: Vec2, count: number, total = 360): SketchEntity[] {
   const n = Math.max(2, Math.round(count));
-  const step = total >= 360 ? 360 / n : total / (n - 1);
+  // celý kruh: n kusů po 360/n; jinak první a poslední kus v rozsahu `total` (záporný = po směru hodin) – QA3-U27
+  const step = Math.abs(total) >= 360 - 1e-9 ? (Math.sign(total) * 360) / n : total / (n - 1);
   const out: SketchEntity[] = [];
   for (let i = 1; i < n; i++) for (const e of sel) out.push(transformEntity(e, xfRotate(c, step * i), true));
   return out;

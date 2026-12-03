@@ -2,7 +2,7 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
-import { tr } from "./i18n";
+import { cadLocale, tr } from "./i18n";
 import { hostFont } from "./host-assets";
 import * as r from "replicad";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
@@ -1392,10 +1392,15 @@ function expectsChange(f: Feature): boolean {
   return CHANGING_TYPES.has(f.type);
 }
 
-function humanError(e: unknown): string {
+const fmtPt = (v: string) => (Math.round(Number(v) * 1000) / 1000).toLocaleString(cadLocale());
+const curveName = (k: string) => (/circle/i.test(k) ? tr("kružnice nebo oblouk") : /line/i.test(k) ? tr("úsečka") : /ellipse/i.test(k) ? tr("elipsa") : tr("křivka"));
+export function humanError(e: unknown): string {
   if (e instanceof Error && e.message && !/^\d+$/.test(e.message)) {
     if (/deleted/i.test(e.message)) return tr("Vnitřní chyba jádra – zkuste upravit parametry.");
     if (/has not type|is null/i.test(e.message)) return tr("Operace vrátila prázdné těleso – nejčastěji kvůli volným plochám v modelu (sešijte je nebo uzavřete do tělesa) nebo neplatné geometrii.");
+    // QA3-U31: replicad „Point (x,y) not on curve CIRCLE …“ – obrysy skici se dotýkají (nulová tloušťka mezi profily)
+    const pc = /^Point \(([-\d.e]+),\s*([-\d.e]+)\) not on curve (\w+)/i.exec(e.message);
+    if (pc) return tr("Obrys skici nejde složit: v bodě [{0}; {1}] se profily dotýkají nebo na sebe nenavazují ({2}) – mezi nimi by vznikla nulová tloušťka. Profily oddělte (mezera), nebo je spojte do jednoho obrysu (oříznutím).", fmtPt(pc[1]), fmtPt(pc[2]), curveName(pc[3]));
     return e.message;
   }
   return tr("Operaci nelze provést s těmito parametry (např. příliš velký poloměr zaoblení nebo neplatná geometrie).");

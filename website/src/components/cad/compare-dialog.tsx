@@ -43,23 +43,42 @@ const pt = (p: Vec3, digits = 2) => `${nf(p[0], digits)} / ${nf(p[1], digits)} /
 /** číselné pole s desetinnou čárkou i tečkou; hodnota se převezme po Enter nebo opuštění pole */
 function NumIn({ value, onChange, label, min, className }: { value: number; onChange: (v: number) => void; label: string; min?: number; className?: string }) {
   const [text, setText] = useState(showNum(value));
-  useEffect(() => setText(showNum(value)), [value]);
+  // QA3-U43: neplatná hodnota se tiše nevracela – zůstane v poli s hláškou, dokud ji uživatel neopraví (Esc = vrátit)
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    setText(showNum(value));
+    setErr(null);
+  }, [value]);
   const commit = () => {
     const v = Number(text.replace(",", ".").replace(/\s/g, ""));
-    if (text.trim() !== "" && Number.isFinite(v) && (min == null || v >= min)) onChange(v);
-    else setText(showNum(value));
+    if (text.trim() !== "" && Number.isFinite(v) && (min == null || v >= min)) {
+      setErr(null);
+      onChange(v);
+    } else setErr(text.trim() === "" || !Number.isFinite(v) ? tr("Zadejte číslo – platí dál {0}.", showNum(value)) : tr("Hodnota musí být kladná (nejméně {0}) – platí dál {1}.", showNum(min ?? 0), showNum(value)));
   };
   return (
-    <input
-      aria-label={label}
-      title={label}
-      inputMode="decimal"
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && commit()}
-      className={cn("w-full min-w-0 rounded border border-[#cfd6de] bg-white px-1.5 py-1 text-right font-mono text-[12px] outline-none focus:border-brand", className)}
-    />
+    <span className="block">
+      <input
+        aria-label={label}
+        aria-invalid={err ? true : undefined}
+        title={err ?? label}
+        inputMode="decimal"
+        value={text}
+        data-compare-num-err={err ? "1" : undefined}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+          if (e.key === "Escape" && err) {
+            e.stopPropagation();
+            setText(showNum(value));
+            setErr(null);
+          }
+        }}
+        className={cn("w-full min-w-0 rounded border bg-white px-1.5 py-1 text-right font-mono text-[12px] outline-none focus:border-brand", err ? "border-brand" : "border-[#cfd6de]", className)}
+      />
+      {err && <span className="mt-0.5 block text-[10.5px] leading-tight text-brand-600">{err}</span>}
+    </span>
   );
 }
 

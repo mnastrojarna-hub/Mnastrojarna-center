@@ -20,3 +20,22 @@ describe("SETV-014: silné hrany ve WebGL", () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe("QA3-U02: automatický název kola jde se změnou tabulky", () => {
+  it("z13 → z12 přejmenuje automatický název, ruční název zůstane", async () => {
+    const { autoRename, gearName } = await import("./gears/wizard-state");
+    const d = { m: 2, z: 13 };
+    const auto = gearName("spur", d);
+    expect(auto).toMatch(/z13/);
+    expect(autoRename("spur", d, { z: 12 }, auto)).toBe(gearName("spur", { m: 2, z: 12 }));
+    expect(autoRename("spur", d, { z: 12 }, "Hnací kolo")).toBeNull();
+    expect(autoRename("spur", d, { b: 30 }, auto)).toBeNull(); // název se nemění
+  });
+  it("hypoid: pastorek ↔ talířové kolo", async () => {
+    const { autoRename, gearName } = await import("./gears/wizard-state");
+    const d = { member: "wheel" };
+    const n = autoRename("hypoid", d, { member: "pinion" }, gearName("hypoid", d));
+    expect(n).toBe(gearName("hypoid", { member: "pinion" }));
+    expect(n).not.toBe(gearName("hypoid", d));
+  });
+});

@@ -110,3 +110,75 @@ describe("QA3-B117: přepnutí jazyka předá otevřené záložky", () => {
     expect(writeHandoff(null, "t1", [{ id: "t1", kind: "part", title: "A" }])).toBe(false);
   });
 });
+
+describe("QA3-U03 / U30: Bod na křivce mimo nakreslenou úsečku / oblouk", () => {
+  it("bod na prodloužení úsečky se pozná, bod na úsečce ne; oblouk podobně", async () => {
+    const { pointOnCurveOutside } = await import("../sketch-tools");
+    const { solveSketch } = await import("../sketch-solver");
+    const line: SketchEntity = { id: "l", type: "line", a: [-30, -20], b: [-10, -20] };
+    const pt: SketchEntity = { id: "p", type: "point", p: [0, -52] };
+    const c: SketchConstraint = { id: "c", type: "pointOnCurve", refs: [{ e: "p", k: "p" }, { e: "l", k: "self" }] };
+    const fixL: SketchConstraint = { id: "f", type: "fixed", refs: [{ e: "l", k: "self" }], value: [-30, -20, -10, -20] };
+    const r = solveSketch([line, pt], [fixL, c]);
+    const out = pointOnCurveOutside(r.entities, c)!;
+    expect(out.curve).toBe("line");
+    expect(out.p[1]).toBeCloseTo(-20, 4);
+    expect(pointOnCurveOutside([line, { ...pt, p: [-20, -20] }], c)).toBeNull();
+    const arc: SketchEntity = { id: "k", type: "arc", a: [10, 0], b: [0, 10], c: [-10, 0] }; // horní půlkruh
+    const ca: SketchConstraint = { id: "ca", type: "pointOnCurve", refs: [{ e: "p", k: "p" }, { e: "k", k: "self" }] };
+    expect(pointOnCurveOutside([arc, { ...pt, p: [0, -10] }], ca)?.curve).toBe("arc");
+    expect(pointOnCurveOutside([arc, { ...pt, p: [0, 10] }], ca)).toBeNull();
+  });
+});
+
+describe("QA3-U31: srozumitelná chyba vysunutí při dotyku profilů", () => {
+  it("replicad „Point … not on curve CIRCLE“ → česká věta s místem a návodem", async () => {
+    const { humanError } = await import("../build");
+    const t = humanError(new Error("Point (-12,40) not on curve CIRCLE (4,40) - (-12,40), 0.000000000"));
+    expect(t).not.toMatch(/not on curve|CIRCLE/);
+    expect(t).toMatch(/\[-12; 40\]/);
+    expect(t).toMatch(/kružnice nebo oblouk/);
+    expect(t).toMatch(/dotýkají/);
+  });
+});
+
+describe("QA3-U34: převod PDF nezaloží lomenou čáru s desítkami tisíc bodů", () => {
+  it("jemně dělená křivka (20 000 úseků) se zjednoduší v toleranci, tvar zůstane do 0,01 mm", async () => {
+    const { pdfPathsToEntities, simplifyRun } = await import("../pdf-vector");
+    const N = 20000;
+    const pts: [number, number][] = Array.from({ length: N + 1 }, (_, i) => {
+      const t = (i / N) * Math.PI;
+      return [40 * Math.cos(t) + 3 * Math.sin(5 * t), 30 * Math.sin(t)];
+    });
+    const path = { start: pts[0], segs: pts.slice(1).map((b) => ({ k: "L" as const, b })), closed: false, stroke: true, fill: false };
+    const r = pdfPathsToEntities([path as never], (p) => p);
+    const pl = r.entities.find((e) => e.type === "polyline") as Extract<SketchEntity, { type: "polyline" }>;
+    expect(pl).toBeTruthy();
+    expect(pl.points.length).toBeLessThan(800);
+    // každý původní bod leží do tolerance od zjednodušené čáry
+    const near = (p: [number, number]) => {
+      let m = Infinity;
+      for (let i = 1; i < pl.points.length; i++) {
+        const a = pl.points[i - 1];
+        const b = pl.points[i];
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+        m = Math.min(m, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy));
+      }
+      return m;
+    };
+    for (let i = 0; i <= N; i += 97) expect(near(pts[i])).toBeLessThan(0.0105);
+    // uzavřený čtverec zůstane čtvercem
+    const sq: [number, number][] = [[0, 0], [5, 0], [10, 0], [10, 5], [10, 10], [5, 10], [0, 10], [0, 5]];
+    expect(simplifyRun(sq, 0.01, true)).toHaveLength(4);
+  });
+});
+
+describe("QA3-U45: nový stav dílu nepřebije odvozené proměnné", () => {
+  it("do stavu jdou jen proměnné zadané číslem", async () => {
+    const { configSnapshot } = await import("../params");
+    const snap = configSnapshot([{ name: "delka", expr: "60" }, { name: "sirka", expr: "delka/2" }, { name: "t", expr: "2,5" }], { delka: 60, sirka: 30, t: 2.5 });
+    expect(snap).toEqual({ delka: 60, t: 2.5 });
+  });
+});

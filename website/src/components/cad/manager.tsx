@@ -7,7 +7,7 @@ import { useState } from "react";
 import { deleteAllowed } from "@/cad/settings";
 import { askConfirm } from "./ask-dialog";
 import { featureIcon, featureTone } from "@/cad/defaults";
-import { deleteVariable, renameVariable, resolveDoc, unbindParam, variableUses } from "@/cad/params";
+import { configSnapshot, deleteVariable, renameVariable, resolveDoc, unbindParam, variableUses } from "@/cad/params";
 import { levelsText } from "@/cad/feature-levels";
 import { FeatureStateBadge, FeatureStateNote, featureStateAttrs } from "./feature-state";
 import { uid, type BodyInfo, type CadDoc, type Config, type Feature, type FeatureStatus, type Variable } from "@/cad/types";
@@ -337,6 +337,7 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
   const vars = doc.variables ?? [];
   const set = (next: Variable[]) => onCommit({ ...doc, variables: next });
   const bindings = Object.entries(doc.bindings ?? {});
+  const cfg = doc.activeConfig ? doc.configs?.find((c) => c.id === doc.activeConfig) : undefined;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-2 text-[12px]">
       <p className="px-1 pb-2 leading-relaxed text-[#6b7785]">
@@ -393,7 +394,15 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
                   className="w-full rounded border border-transparent px-1 py-0.5 font-mono hover:border-[#cfd6de] focus:border-brand focus:outline-none"
                 />
               </td>
-              <td className="whitespace-nowrap p-0.5 text-right font-mono text-[#0e7490]">{fmt(values[v.name])}</td>
+              <td className="whitespace-nowrap p-0.5 text-right font-mono text-[#0e7490]">
+                {fmt(values[v.name])}
+                {/* QA3-U45: hodnotu přepisuje aktivní stav dílu – výraz teď neplatí */}
+                {cfg && cfg.values[v.name] != null && (
+                  <span data-var-override className="ml-1 rounded bg-amber-100 px-1 text-[10px] font-sans text-amber-800" title={tr("Hodnotu přepisuje aktivní stav dílu „{0}“ – výraz teď neplatí. Upravte ji na kartě Stavy (smazáním hodnoty ve stavu začne platit výraz).", cfg.name)}>
+                    {tr("stav „{0}“", cfg.name)}
+                  </span>
+                )}
+              </td>
               <td className="p-0.5 text-right">
                 <button type="button" title={tr("Smazat")} onClick={() => {
                     // NAV-04: použitou proměnnou nesmazat potichu – dotaz a dosazení poslední hodnoty
@@ -533,8 +542,7 @@ function Configs({ doc, values, onCommit }: { doc: CadDoc; values: Record<string
         type="button"
         onClick={() => {
           const id = uid();
-          const snapshot: Record<string, number> = {};
-          for (const v of vars) if (Number.isFinite(values[v.name])) snapshot[v.name] = values[v.name];
+          const snapshot = configSnapshot(vars, values); // QA3-U45: odvozené proměnné si výraz ponechají
           set([...configs, { id, name: tr("Stav {0}", configs.length + 1), values: snapshot, suppressed: [] }], id);
           setOpen(id);
         }}

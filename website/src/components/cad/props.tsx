@@ -990,7 +990,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
   const ui = getExtUi(f.ext);
   const data = f.data ?? {};
   // funkčně nad aktuálními daty prvku – změna hloubky těsně následovaná jinou změnou se nepřepíše zastaralou kopií
-  const patch = (p: Record<string, unknown>) => set((cur) => ({ data: { ...((cur as Extract<Feature, { type: "ext" }>).data ?? {}), ...p } }));
+  const patch = (p: Record<string, unknown>, o?: { name?: string }) => set((cur) => ({ data: { ...((cur as Extract<Feature, { type: "ext" }>).data ?? {}), ...p }, ...(o?.name ? { name: o.name } : {}) }));
   if (!def) return <p className="text-[12px] text-brand-600">{tr("Modul prvku „")}{f.ext}{tr("“ není načten.")}</p>;
   if (ui?.Form) {
     const Form = ui.Form;
