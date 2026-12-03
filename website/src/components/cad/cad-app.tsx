@@ -2594,6 +2594,8 @@ export function CadApp() {
     setMeasure(false);
   };
   // ---------- prvky rozšíření (plochy, plech, pokročilé…) ----------
+  /** B10e: zobrazený výsledek (náhled, objem, hlášky prvku) patří staršímu stavu dokumentu – běží nebo čeká přepočet */
+  const viewStale = core === "ready" && busy;
   const extActionApi = (): ExtActionApi => ({
     doc,
     result,
@@ -4605,7 +4607,13 @@ export function CadApp() {
             )}
 
             {!sketch && prefs.showChips && (
-              <div data-info-chips className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 font-mono text-[10.5px]", bg.dark ? "text-white/80" : "text-[#26303b]")}>
+              <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 font-mono text-[10.5px]", bg.dark ? "text-white/80" : "text-[#26303b]")}>
+                {/* B10e (U8): během přepočtu jsou rozměry, objem a hmotnost z předchozího výpočtu – zešednou a ukáže se „Počítám…“ */}
+                {viewStale && !isAsm && m && (
+                  <Chip dark={bg.dark}>
+                    <span data-chips-computing className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />{tr("Počítám…")}</span>
+                  </Chip>
+                )}
                 {isAsm ? (
                   <>
                     <Chip dark={bg.dark}>{doc.components?.length ?? 0} {tr("komponent ·")}{" "}{bom.length} {tr("položek kusovníku")}</Chip>
@@ -4613,7 +4621,7 @@ export function CadApp() {
                     {asmLoading > 0 && <Chip dark={bg.dark}>{tr("Stavím komponenty…")}</Chip>}
                   </>
                 ) : m ? (
-                  <>
+                  <span className={cn("contents", viewStale && "[&>*]:opacity-45")} data-chips-values>
                     <Chip dark={bg.dark}>
                       {fmtNum(m.bbox[1][0] - m.bbox[0][0], 1)} × {fmtNum(m.bbox[1][1] - m.bbox[0][1], 1)} × {fmtNum(m.bbox[1][2] - m.bbox[0][2], 1)} mm
                     </Chip>
@@ -4623,7 +4631,7 @@ export function CadApp() {
                     <Chip dark={bg.dark}>
                       {mat.label} {m.solids === 0 ? "–" : `${fmtNum(massKg(m.volume, mat.density), 3)} kg`}
                     </Chip>
-                  </>
+                  </span>
                 ) : (
                   <Chip dark={bg.dark}>{tr("Prázdný model")}</Chip>
                 )}
@@ -4724,11 +4732,19 @@ export function CadApp() {
                   </button>
                 )}
               </div>
-              {active && statusOf(result, active.id) && !statusOf(result, active.id)!.ok && (
-                <p className="mx-3 mt-3 rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600">{statusOf(result, active.id)!.error}</p>
-              )}
-              {active && statusOf(result, active.id)?.ok && statusOf(result, active.id)?.warning && (
-                <p data-form-warning className="mx-3 mt-3 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">⚠ {statusOf(result, active.id)!.warning}</p>
+              {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
+                  (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
+              {active && (
+                <div data-form-status={viewStale ? "computing" : statusOf(result, active.id)?.ok === false ? "error" : statusOf(result, active.id)?.warning ? "warning" : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
+                  {statusOf(result, active.id) && !statusOf(result, active.id)!.ok ? (
+                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{statusOf(result, active.id)!.error}</p>
+                  ) : statusOf(result, active.id)?.ok && statusOf(result, active.id)?.warning ? (
+                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {statusOf(result, active.id)!.warning}</p>
+                  ) : (
+                    <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : tr("Prvek je v pořádku.")}</p>
+                  )}
+                  {viewStale && <p className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-[#8a6d1f]" data-form-computing><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />{tr("Počítám…")}</p>}
+                </div>
               )}
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {active && <FeatureProps f={active} doc={doc} onChange={(p) => updateFeature(active.id, p)} />}

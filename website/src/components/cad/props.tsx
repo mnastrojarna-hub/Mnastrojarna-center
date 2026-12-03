@@ -2,6 +2,8 @@
 
 import { EntityMultiPick, describeEdge, describeFace, docBefore, useTopology } from "./entity-multi-pick";
 import type { PlaneDef, Ref } from "@/cad/refs";
+import { basePlanePosition } from "@/cad/refs";
+import { rectRadiusError } from "@/cad/sketch";
 import { bodiesAt, isNewBodyMode, nextBodyName } from "@/cad/bodies";
 import { cadLocale, tr } from "@/cad/i18n";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -95,7 +97,12 @@ export function Num({
   const shownExpr = stored != null ? unwrapExpr(stored, bindFactor) : null;
   const [text, setText] = useState(shownExpr ?? String(round4(value)));
   const [err, setErr] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pendingRef = useRef<{ off: () => void; owner: string } | null>(null);
   useEffect(() => {
+    // A8 (U4): pole s fokusem, do kterého se dál píše (rozepsaný text čeká v bariéře), se hodnotou z dokumentu nepřepíše –
+    // jinak přestavění formuláře po živém potvrzení (450 ms) smaže znaky napsané mezitím
+    if (pendingRef.current && typeof document !== "undefined" && document.activeElement === inputRef.current) return;
     setText(shownExpr ?? String(round4(value)));
     setErr(null);
   }, [value, shownExpr]);
@@ -122,7 +129,7 @@ export function Num({
   // window.mncad ji nejdřív zapíše – do dokumentu, ve kterém se psala; odmontování pole (zavření panelu, OK) ji potvrdí
   const typedText = useRef(text);
   const escaped = useRef(false);
-  const pending = useRef<{ off: () => void; owner: string } | null>(null);
+  const pending = pendingRef;
   const commitRef = useRef<(t: string) => void>(() => undefined);
   const clearPending = () => {
     pending.current?.off();
@@ -235,6 +242,7 @@ export function Num({
           </button>
         )}
         <input
+          ref={inputRef}
           className="w-full min-w-0 bg-transparent px-2.5 py-1.5 font-mono text-[13px] text-ink-700 outline-none"
           value={text}
           inputMode={ctx ? "text" : "decimal"}
@@ -641,11 +649,21 @@ export function FeatureProps({
           case "mirror":
             return (
               <>
-                <PlaneDefField label={tr("Rovina zrcadlení")} value={f.planeDef} allowNone noneLabel={tr("Základní rovina (níže)")} onChange={(planeDef) => set({ planeDef })} />
+                {/* GUI-B06: základní rovina má jedno pole „Poloha roviny“ (souřadnice na kolmé ose); druh „Základní rovina + odsazení“
+                    (odsazení po normále, u XZ opačné znaménko) se tu nenabízí. Hodnota polohy přežije přepnutí na jiný druh roviny a zpět;
+                    starší dokument s rovinou „base“ se při návratu na základní rovinu převede na polohu na ose. */}
+                <PlaneDefField
+                  label={tr("Rovina zrcadlení")}
+                  value={f.planeDef}
+                  allowNone
+                  noneLabel={tr("Základní rovina (YZ / XZ / XY) – níže")}
+                  hideKinds={["base"]}
+                  onChange={(planeDef) => (!planeDef && f.planeDef?.kind === "base" ? set({ planeDef: undefined, plane: f.planeDef.name, offset: basePlanePosition(f.planeDef.name, f.planeDef.offset) }) : set({ planeDef }))}
+                />
                 {!f.planeDef && (
                   <>
                     <Seg label={tr("Základní rovina")} value={f.plane} options={[{ v: "YZ", l: "YZ" }, { v: "XZ", l: "XZ" }, { v: "XY", l: "XY" }]} onChange={(v) => set({ plane: v })} />
-                    <Num label={tr("Posunutí roviny")} value={f.offset} bind={b("offset")} onChange={(v) => set({ offset: v })} />
+                    <Num label={tr("Poloha roviny ({0})", f.plane === "YZ" ? "X" : f.plane === "XZ" ? "Y" : "Z")} hint={tr("souřadnice na kolmé ose")} value={f.offset} bind={b("offset")} onChange={(v) => set({ offset: v })} />
                   </>
                 )}
                 <Seg label={tr("Zrcadlit")} value={f.featureIds?.length || f.featureIds ? "features" : "body"} options={[{ v: "body", l: tr("Celé těleso") }, { v: "features", l: tr("Vybrané prvky") }]} onChange={(v) => set({ featureIds: v === "features" ? [] : undefined })} />
@@ -932,11 +950,12 @@ export function EntityProps({ e, onChange }: { e: SketchEntity; onChange: (n: Sk
         <>
           <Vec label={tr("Střed")} value={[e.cx, e.cy]} onChange={(v: Vec2) => set({ cx: v[0], cy: v[1] })} />
           <div className="grid grid-cols-2 gap-2">
-            <Num label={tr("Šířka")} value={e.w} min={0.001} onChange={(v) => set({ w: v })} />
-            <Num label={tr("Výška")} value={e.h} min={0.001} onChange={(v) => set({ h: v })} />
+            {/* QA2-08: rozměry a zaoblení se navzájem hlídají – hodnota, kterou geometrie neumí, se odmítne s vysvětlením */}
+            <Num label={tr("Šířka")} value={e.w} min={0.001} check={(v) => rectRadiusError(v, e.h, e.r)} onChange={(v) => set({ w: v })} />
+            <Num label={tr("Výška")} value={e.h} min={0.001} check={(v) => rectRadiusError(e.w, v, e.r)} onChange={(v) => set({ h: v })} />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Num label={tr("Zaoblení rohů")} value={e.r} min={0} onChange={(v) => set({ r: v })} />
+            <Num label={tr("Zaoblení rohů")} value={e.r} min={0} hint={tr("nejvýš R{0}", String(Math.min(e.w, e.h) / 2).replace(".", ","))} check={(v) => rectRadiusError(e.w, e.h, v)} onChange={(v) => set({ r: v })} />
             <Num label={tr("Natočení")} value={e.angle} suffix="°" onChange={(v) => set({ angle: v })} />
           </div>
         </>

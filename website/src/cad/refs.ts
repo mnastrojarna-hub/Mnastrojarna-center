@@ -358,3 +358,11 @@ export function optionRangeError(v: number, min?: number, max?: number): string 
   if (max != null && v > max) return tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", v, max);
   return null;
 }
+
+/**
+ * GUI-B06: poloha základní roviny na její kolmé ose z „odsazení po normále“ (PlaneDef base). Normála XZ míří do −Y,
+ * proto odsazení 10 u XZ = rovina v Y = −10. Formulář zrcadlení pracuje jen s polohou na ose (jedno pole, jeden význam).
+ */
+export function basePlanePosition(name: "XY" | "XZ" | "YZ", offset: number): number {
+  return name === "XZ" ? -offset : offset;
+}
