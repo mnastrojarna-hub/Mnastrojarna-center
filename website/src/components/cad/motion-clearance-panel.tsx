@@ -170,6 +170,12 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
           ⚠ {tr("Kolize mezi kroky {0} a {1}: „{2}“ × „{3}“ (poloha {4}) – v krocích samotných není", h.k0, h.k1, leafLabel(doc, [h.a]), leafLabel(doc, [h.b]), fmt(h.pos, 3))}
         </button>
       ))}
+      {/* mezipoloha (QA3-U144) – i u samotné kolize mezi kroky bez sledované vůle */}
+      {mid && (
+        <p data-clearance-mid={mid.t} className="rounded bg-[#eef4fb] px-2 py-1 text-[10.5px] leading-snug text-[#24476b]">
+          {tr("Zobrazena mezipoloha t = {0} s – {1}. Posuvník ukazuje krok {2}; posunutím se vrátíte na kroky.", fmt(mid.t, 3), mid.text, mid.k)}
+        </p>
+      )}
       {c && (
         <div data-clearance-min={best?.min ? fmt(best.min.d, 4) : ""} data-clearance-below={c.limit !== null && best?.min && best.min.d < c.limit ? "1" : "0"} className="space-y-1">
           <ul className="space-y-0.5 text-[11px] leading-snug text-[#4a5664]">
@@ -194,11 +200,6 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
             >
               {best.min.between && best.min.place && onMid ? tr("Na minimum (t = {0} s, mezi kroky {1} a {2})", fmt(best.min.t, 3), best.min.between[0], best.min.between[1]) : tr("Na minimum (krok {0})", jumpStep(best.min))}
             </button>
-          )}
-          {mid && (
-            <p data-clearance-mid={mid.t} className="rounded bg-[#eef4fb] px-2 py-1 text-[10.5px] leading-snug text-[#24476b]">
-              {tr("Zobrazena mezipoloha t = {0} s – {1}. Posuvník ukazuje krok {2}; posunutím se vrátíte na kroky.", fmt(mid.t, 3), mid.text, mid.k)}
-            </p>
           )}
           <ClearanceChart res={res} step={step} />
         </div>
