@@ -171,7 +171,9 @@ describe("katalogové závity – jemné stoupání", () => {
     expect(threadByName("M18")!.pitch).toBe(2.5);
     expect(threadByName("M18x1")!.tap).toBeCloseTo(17, 6);
     expect(threadByName("M18x1")!.name).toBe("M18×1");
-    expect(threadByName("M17x1")).toBeUndefined();
+    // GUI-B02 (vlna 24): jiný průměr než ISO 261 jen se stoupáním = vlastní závit; bez stoupání neznámý
+    expect(threadByName("M17x1")).toMatchObject({ name: "M17×1", d: 17, pitch: 1 });
+    expect(threadByName("M17")).toBeUndefined();
     expect(threadByName("M18x12")).toBeUndefined();
     expect(threadLabel("m6")).toBe("M6");
     expect(ALL_THREADS.some((t) => t.name === "M18×1,5")).toBe(true);
@@ -207,7 +209,7 @@ describe("katalogové závity – jemné stoupání", () => {
     const f2 = (p.ops[1] as { feature: Feature }).feature;
     expect(f2.type === "hole" && f2.thread).toBe("M18×1,5");
     expect(f2.type === "hole" && f2.diameter).toBeCloseTo(16.5, 6);
-    expect(parseAgentText("závit M17 délka 10").errors[0].message).toMatch(/M2 až M48/);
+    expect(parseAgentText("závit M17 délka 10").errors[0].message).toMatch(/M2 až M100/);
   });
   it("JSON prvek na jednom řádku lze míchat s textovými příkazy", () => {
     const p = parseAgentText('trubka 42 16.5 30\n{"type":"ext","ext":"surf.helixSweep","data":{"profile":"thread60","side":"internal","depth":0.8,"radius":8.25,"pitch":1.5,"turns":12,"mode":"cut"}}\nstav');
@@ -245,22 +247,22 @@ describe("výkres s modelovaným závitem", () => {
     expect(dd.features[1].suppressed).toBe(true);
     expect(drawingDoc(doc)).toBe(doc); // bez závitu beze změny
     const threads = threadsOfDoc(full);
-    expect(threads).toEqual([{ r: 8.2, label: "M18×1,5 dl. 18" }]);
+    expect(threads).toEqual([{ r: 8.2, label: "M18×1,5-6H dl. 18" }]); // R11: s toleranční třídou
     const body = (await buildDoc(dd)).body!;
     const t0 = Date.now();
     const d = makeDrawing(body, { name: "Matice", material: "Ocel", threads });
     expect(Date.now() - t0).toBeLessThan(20000);
-    expect(d.texts.filter((x) => x.layer === "dim").map((x) => x.s)).toContain("M18×1,5 dl. 18");
+    expect(d.texts.filter((x) => x.layer === "dim").map((x) => x.s)).toContain("M18×1,5-6H dl. 18");
     // katalogový modelovaný závit a závitová díra
     const cyl: Feature = { id: id(), name: "Válec", type: "cylinder", radius: 9, height: 15, position: [0, 0, 0], axis: "Z", mode: "new" };
     const mod: Feature = { id: id(), name: "Závit", type: "thread", designation: "M18x1.5", position: [0, 0, 0], axis: "Z", length: 15, modeled: true };
-    expect(threadsOfDoc(base([cyl, mod]))).toEqual([{ r: 9, label: "M18×1,5 dl. 15" }]);
+    expect(threadsOfDoc(base([cyl, mod]))).toEqual([{ r: 9, label: "M18×1,5-6g dl. 15" }]);
     expect(drawingDoc(base([cyl, mod])).features[1].suppressed).toBe(true);
     const hole: Feature = { id: id(), name: "Díra", type: "hole", position: [0, 0, 0], axis: "Z", flip: false, diameter: 5, depth: 12, cbDiameter: 0, cbDepth: 0, kind: "tapped", thread: "M6" };
-    expect(threadsOfDoc(base([cyl, hole]))).toEqual([{ r: 2.5, label: "M6 hl. 12" }]);
+    expect(threadsOfDoc(base([cyl, hole]))).toEqual([{ r: 2.5, label: "M6-6H hl. 12" }]);
     // katalogové označení má přednost před odvozeným ze šroubovice na téže kružnici
     const both = threadsOfDoc(base([t, thr, { ...mod, internal: true, modeled: false, length: 30 }]));
-    expect(both[0]).toEqual({ r: 8.25, label: "M18×1,5 dl. 30" });
+    expect(both[0]).toEqual({ r: 8.25, label: "M18×1,5-6H dl. 30" });
   });
 });
 

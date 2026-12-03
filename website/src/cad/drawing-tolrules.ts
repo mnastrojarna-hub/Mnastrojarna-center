@@ -1,0 +1,312 @@
+/**
+ * Vlna 24, kolo 3 – pravidla tolerancí výkresu pro agenty (R9, R10, R11) nad listem dílu. Čisté funkce bez jádra; volají je
+ * všechna místa, kudy jde list agenta: vyhodnocení listu na konci běhu (engine/sheet-eval.ts), `výkres stav` a `výkres
+ * kontrola kót` (drawing-agent.ts) a brána exportu `renderSheet(..., { agent })` (drawing-export.ts – `výkres export`, CLI
+ * `--formats`, HTTP, `window.mncad.exportDrawing`). Člověk v GUI dostane stejná hlášení jako ⚠ (nástroj mu nic nezakazuje).
+ *
+ *  - **R9a** hlavička: obecné tolerance délek a úhlů (ISO 2768-1 / tabulka / DIN 7168 …), obecné geometrické tolerance
+ *    (ISO 2768-2 H/K/L, volba ISO 22081), obecná drsnost (razítko kreslí „Ra … (√)“), hrany ISO 13715. Chybí u agenta →
+ *    ✗ `drawing.title-tolerances-missing` a export se odmítne. Výchozí hodnoty nového listu jsou z Nastavení (settings.ts).
+ *  - **R9b** kóta je volná (kryje ji hlavička), nebo má STRUKTUROVANOU toleranci (pole `tolerance`, cad/dim-tol.ts); tolerance
+ *    jen v příponě / přepsaném textu = `drawing.dim-tol-unstructured` (agent ✗, člověk ⚠, soubor z disku ℹ).
+ *  - **R9c** funkční prvky nesmí zůstat volné → `drawing.dim-untoleranced-functional`: ✗ u agenta tam, kde funkci určuje MODEL
+ *    (funkční prvek / plocha označená `funkční`, kóta na listu bez tolerance); odhad z geometrie (rozteč a poloha skupiny děr
+ *    ≥ 2 nebo závitových děr bez tolerance i bez polohové tolerance ⌖): ⚠, když mají díry uložení (kolíky, pouzdra – poloha
+ *    je jistě funkční), jinak jen ℹ nápověda (průchozí / závitový vzor kryje obvykle ISO 2768). Odhad nesmí zastavit export.
+ *  - **R10** číselná tolerance (±, úchylky, mezní rozměry) na lícovaném průměru (pásmo ≤ IT9) → ⚠ `drawing.fit-nonstandard`
+ *    s nejbližším přednostním uložením ISO 286.
+ *  - **R11** označení závitu na listu bez toleranční třídy ISO 965 → `drawing.thread-class-missing` (agent ✗, člověk ⚠).
+ */
+import { dimTolDeviations, dimTolOf, parseDimTol, type DimTol } from "./dim-tol";
+import { fitDeviations, itValue, parseFit, FIT_MAX_SIZE } from "./drawing-fits";
+import { annLabel, dimValue, shortId } from "./drawing-marks";
+import type { DrawingIssue } from "./drawing-issues";
+import type { DrawingMeta, DrawingResult } from "./drawing";
+import type { DimCompleteResult } from "./dim-complete";
+import { generalTolOf } from "./title-block";
+import { classInText } from "./thread-spec";
+import { cadLocale, tr } from "./i18n";
+import { CodedError } from "./engine/codes";
+import type { CadDoc, DrawingAnnotation, DrawingDoc } from "./types";
+
+/* ───────────────────────── zadání tolerance příkazem (C8) ───────────────────────── */
+
+const NONE_W = /^(?:ne|no|nein|none|keine|volná|volna|volný|volny|free|frei|zrušit|zrusit|clear|-|—)$/i;
+const LIMITS_W = /^(?:mezní|mezni|limits?|grenzma(?:ß|ss)e?|grenzmass)\s+/i;
+const DEV_W = /^(?:úchylky|uchylky|úchylka|uchylka|deviations?|abma(?:ß|ss)e?)\s+/i;
+const NUMS = /[+\-−]?\s*\d+(?:[.,]\d+)?/g;
+const num = (s: string) => Number(s.replace(/\s/g, "").replace("−", "-").replace(",", "."));
+
+/**
+ * Tolerance kóty ze zápisu příkazu / nabídky: uložení ISO 286 („H7“, „g6“, „H7/g6“), souměrná („±0,1“), úchylky („+0,1/-0,05“,
+ * „úchylky +0,1 -0,05“), mezní rozměry („mezní 30,1 29,95“, „mezní 30,1/29,95“), „ne“ = volný rozměr (tol null). Nejasný
+ * zápis = chyba s výčtem tvarů (žádná tichá oprava). Uložení musí být pro jmenovitý rozměr v ISO 286 definované.
+ */
+export function parseTolArg(s0: string, nominal: number): { tol: DimTol | null } {
+  const s = s0.trim();
+  if (NONE_W.test(s)) return { tol: null };
+  const bad = () => new Error(tr("„{0}“ není tolerance kóty – zadejte uložení ISO 286 (H7, g6, H7/g6), souměrnou úchylku (±0,1), úchylky (+0,1/-0,05 nebo úchylky +0,1 -0,05), mezní rozměry (mezní 30,1 29,95) nebo „ne“ (volný rozměr podle hlavičky)", s0));
+  if (LIMITS_W.test(s)) {
+    const v = (s.replace(LIMITS_W, "").match(NUMS) ?? []).map(num);
+    if (v.length !== 2 || !v.every((x) => Number.isFinite(x) && x > 0) || v[0] === v[1]) throw bad();
+    return { tol: { kind: "limits", max: Math.max(v[0], v[1]), min: Math.min(v[0], v[1]) } };
+  }
+  const body = DEV_W.test(s) ? s.replace(DEV_W, "") : s;
+  // jedna úchylka se znaménkem („-0,1“, „+0,05“): druhá je 0 (ISO 129-1 píše obě: 0/−0,1)
+  const one = /^([+\-−])\s*(\d+(?:[.,]\d+)?)$/.exec(body);
+  if (one) {
+    const v = num(one[1] + one[2]);
+    if (!v) throw bad();
+    return { tol: { kind: "dev", upper: Math.max(v, 0), lower: Math.min(v, 0) } };
+  }
+  const t = parseDimTol(body);
+  if (!t) {
+    // „úchylky +0,1 0“ / „úchylky 0 -0,05“: dvě čísla, aspoň jedno se znaménkem
+    const v = DEV_W.test(s) ? (body.match(NUMS) ?? []) : [];
+    if (v.length === 2 && v.some((x) => /[+\-−]/.test(x))) {
+      const a = num(v[0]);
+      const b = num(v[1]);
+      if (a === b) throw bad();
+      return { tol: { kind: "dev", upper: Math.max(a, b), lower: Math.min(a, b) } };
+    }
+    throw bad();
+  }
+  if (t.kind === "fit") {
+    const f = parseFit(t.code);
+    if (!f) throw bad();
+    if (!(nominal > 0 && nominal <= FIT_MAX_SIZE)) throw new Error(tr("uložení ISO 286 je definované do {0} mm – kóta {1} mm; zadejte úchylky nebo mezní rozměry", FIT_MAX_SIZE, fmt(nominal)));
+    for (const z of t.code.split("/")) if (!fitDeviations(nominal, z)) throw new Error(tr("pole {0} není pro rozměr {1} mm v ISO 286 definováno (tabulky do 500 mm)", z, fmt(nominal)));
+  }
+  if (t.kind === "sym" && !(t.v > 0)) throw bad();
+  return { tol: t };
+}
+
+const fmt = (n: number) => (Math.round(n * 1000) / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 3, useGrouping: false });
+
+/* ───────────────────────── R9a – hlavička ───────────────────────── */
+
+export type TitleTolKey = "lin" | "geo" | "roughness" | "edges";
+
+/** Co v hlavičce listu dílu chybí (R9a): obecné tolerance délek a úhlů, geometrie, obecná drsnost, hrany. */
+export function titleTolMissing(meta: Partial<DrawingMeta>): TitleTolKey[] {
+  const out: TitleTolKey[] = [];
+  const g = generalTolOf({ tolerance: meta.tolerance, tolTable: meta.tolTable });
+  const text = (meta.tolerance ?? "").trim();
+  // délky a úhly: ISO 2768-1 třída; tabulka podle desetinných míst jen s tolerancí úhlů; jiný text s 2768 / DIN 7168 / ±
+  const lin = !!g && (g.kind === "iso2768" || (g.kind === "decimals" ? !!meta.angleTol?.trim() : /2768\s*[-–]?\s*(?:1\s*[-–]?\s*)?(?:[fmcv]\b|[fmcv][HKL]\b|mittel|medium|st[řr]edn|fein|fine|jemn|grob|coarse|hrub)|DIN\s*7168|±\s*\d/i.test(text)));
+  if (!lin) out.push("lin");
+  // geometrie: ISO 2768-2 třída H/K/L (v „ISO 2768-mK“), nebo ISO 22081
+  const gt = (meta.geoTol ?? "").trim();
+  const geo = (g?.kind === "iso2768" && !!g.geo) || /2768\s*[-–]?\s*(?:2\s*[-–]?\s*)?[fmcv]?\s*[HKL]\b|22081/.test(text) || /2768\s*[-–]?\s*2\s*[-–]?\s*[HKL]\b|22081|^[HKL]$/i.test(gt);
+  if (!geo) out.push("geo");
+  if (!meta.roughness?.trim()) out.push("roughness");
+  if (!meta.edges?.trim()) out.push("edges");
+  return out;
+}
+
+const TITLE_LABEL: Record<TitleTolKey, () => string> = {
+  lin: () => tr("obecné tolerance délek a úhlů (ISO 2768-1)"),
+  geo: () => tr("obecné geometrické tolerance (ISO 2768-2 H/K/L nebo ISO 22081)"),
+  roughness: () => tr("obecná drsnost"),
+  edges: () => tr("stav hran (ISO 13715)"),
+};
+const TITLE_CMD: Record<TitleTolKey, string> = { lin: "výkres nepředepsané ISO 2768-mK", geo: "výkres nepředepsané ISO 2768-mK", roughness: "výkres drsnost Ra 3,2", edges: "výkres hrany ISO 13715 -0,3" };
+
+/* ───────────────────────── R10 – přednostní uložení ───────────────────────── */
+
+/** přednostní uložení ISO 286 (R10): díry a hřídele */
+export const PREFERRED_HOLE = ["H7", "H8", "H11", "G7", "F8", "D10", "K7", "N7", "P7"];
+export const PREFERRED_SHAFT = ["f7", "g6", "h6", "h7", "h9", "h11", "k6", "n6", "p6", "s6"];
+/** přednostní pole drážek pro pero (šířka drážky – ISO 286 / DIN 6885) */
+export const PREFERRED_KEYWAY = ["P9", "N9", "JS9", "D10"];
+
+/**
+ * Nejbližší přednostní pole k mezním úchylkám [mm] jmenovitého rozměru: nejdřív stupeň IT nejbližší šířce pásma, pak
+ * u souměrné ± soustava jednotné díry / hřídele (H, h – doporučení ISO 286) a pak poloha pásma, u úchylek a mezních
+ * rozměrů poloha pásma (součet odchylek mezních úchylek) a pak soustava.
+ * ±0,01 na Ø40 (pásmo 20 µm) → díra H7, hřídel h6.
+ */
+export function nearestPreferredFit(nominal: number, dev: { upper: number; lower: number }, side?: "hole" | "shaft"): { code: string; upper: number; lower: number } | null {
+  const list = side === "hole" ? PREFERRED_HOLE : side === "shaft" ? PREFERRED_SHAFT : [...PREFERRED_HOLE, ...PREFERRED_SHAFT];
+  const band = (dev.upper - dev.lower) * 1000;
+  const sym = Math.abs(dev.upper + dev.lower) < 1e-9;
+  let grade = 0;
+  for (let g = 1; g <= 18; g++) if (!grade || Math.abs(itValue(nominal, g) - band) < Math.abs(itValue(nominal, grade) - band) - 1e-9) grade = g;
+  let best: { code: string; upper: number; lower: number; k: [number, number, number] } | null = null;
+  const less = (a: [number, number, number], b: [number, number, number]) => a[0] !== b[0] ? a[0] < b[0] : a[1] !== b[1] ? a[1] < b[1] : a[2] < b[2] - 1e-12;
+  for (const code of list) {
+    const z = fitDeviations(nominal, code);
+    const f = parseFit(code);
+    const zone = f?.hole ?? f?.shaft;
+    if (!z || !zone) continue;
+    const u = z.upper / 1000;
+    const l = z.lower / 1000;
+    const basis = /^[Hh]$/.test(zone.letter) ? 0 : 1;
+    const pos = Math.abs(u - dev.upper) + Math.abs(l - dev.lower);
+    // souměrná ± o poloze pásma nic neříká → soustava jednotné díry / hřídele; úchylky a mezní rozměry polohu určují
+    const k: [number, number, number] = sym ? [Math.abs(zone.grade - grade), basis, pos] : [Math.abs(zone.grade - grade), pos, basis];
+    if (!best || less(k, best.k)) best = { code, upper: u, lower: l, k };
+  }
+  return best ? { code: best.code, upper: best.upper, lower: best.lower } : null;
+}
+
+/** lícovaný průměr: číselná tolerance s pásmem do IT9 (hrubší pásmo = volná / obecná míra, uložení se nedoporučuje) */
+function fitQuality(nominal: number, dev: { upper: number; lower: number }): boolean {
+  if (!(nominal > 0 && nominal <= FIT_MAX_SIZE)) return false;
+  return dev.upper - dev.lower <= itValue(nominal, 9) / 1000 + 1e-9;
+}
+
+/* ───────────────────────── audit listu ───────────────────────── */
+
+export type TolRuleCode = "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing";
+export type TolRuleIssue = DrawingIssue & { code: TolRuleCode; kind: "tol-rule" };
+
+/** list dílu, na který pravidla tolerancí platí (sestava, 2D výkres a list jen s kusovníkem ne) */
+export function tolRulesApply(doc: Pick<CadDoc, "kind" | "features">, s: Pick<DrawingDoc, "options"> | undefined): boolean {
+  if (doc.kind === "assembly" || doc.kind === "draft" || !doc.features.length) return false;
+  return !(s?.options as { bomOnly?: boolean } | undefined)?.bomOnly;
+}
+
+/** popis závitu v textu bez toleranční třídy („M8“, „M18×1,5 hl. 12“) – null = text není označení závitu nebo třídu má */
+const THREAD_RE = /(?:^|[\s(])(M\d+(?:[.,]\d+)?(?:\s*[×x]\s*\d+(?:[.,]\d+)?)?)(?!\s*-\s*[3-9][A-Za-z])(?![\d.,×x])/;
+
+/**
+ * Pravidla R9–R11 nad listem. `who` = původ listu (agent / user / loaded; chybí = agent). `dc` = výsledek kontroly kót
+ * (položky, tolerance funkčních prvků); null = kontrola neproběhla (R9c se pak nehlásí).
+ */
+export function tolRuleIssues(
+  doc: Pick<CadDoc, "kind" | "features">,
+  s: Pick<DrawingDoc, "id" | "options" | "meta" | "by"> | undefined,
+  res: Pick<DrawingResult, "views" | "texts">,
+  anns: readonly DrawingAnnotation[],
+  dc: DimCompleteResult | null,
+  o: { agent?: boolean; sheetName?: string } = {},
+): TolRuleIssue[] {
+  if (!tolRulesApply(doc, s)) return [];
+  const agent = o.agent ?? (!s || s.by === "agent");
+  const loaded = s?.by === "loaded";
+  const hard = agent ? "error" : loaded ? "note" : "warn";
+  const out: TolRuleIssue[] = [];
+  const data = (x: Record<string, unknown>) => ({ ...x, ...(o.sheetName ? { sheetName: o.sheetName } : {}), agent });
+  const base = { kind: "tol-rule" as const, ...(s?.id ? { sheetId: s.id } : {}) };
+  const views = res.views;
+  const meta = (s?.meta ?? {}) as Partial<DrawingMeta>;
+
+  // R9a – hlavička (+ C5: volná značka drsnosti obecnou drsnost v hlavičce nenahrazuje)
+  const miss = titleTolMissing(meta);
+  if (miss.length) {
+    const marks = anns.filter((a): a is Extract<DrawingAnnotation, { type: "roughness" }> => a.type === "roughness");
+    const c5 = miss.includes("roughness") && marks.length ? tr(" · značka drsnosti {0} na listu obecnou drsnost nenahrazuje – obecná drsnost patří do hlavičky (kreslí se „Ra … (√)“): výkres drsnost {1}", marks.map((m) => m.ra).join(", "), marks[0].ra) : "";
+    // tabulka podle desetinných míst nemá třídu geometrie → samostatné pole razítka geometrie=; bez úhlů → úhly=
+    const dec = generalTolOf({ tolerance: meta.tolerance, tolTable: meta.tolTable })?.kind === "decimals";
+    const cmds = [...new Set(miss.map((k) => (dec && k === "geo" ? 'výkres razítko geometrie="ISO 2768-2 K"' : dec && k === "lin" ? 'výkres razítko úhly="±0°30′"' : TITLE_CMD[k])))].join("; ");
+    out.push({ ...base, level: agent ? "error" : loaded ? "note" : "warn", code: "drawing.title-tolerances-missing", text: tr("hlavička bez {0} (R9) – doplňte: {1}", miss.map((k) => TITLE_LABEL[k]()).join(", "), cmds) + c5, data: data({ missing: miss }) });
+  }
+
+  const dims = anns.map((a, i) => ({ a, i })).filter((x): x is { a: Extract<DrawingAnnotation, { type: "dim" }>; i: number } => x.a.type === "dim");
+  // R9b – tolerance jen textem
+  const textTol = dims.filter(({ a }) => a.prefix !== "M" && a.prefix !== "(" && (() => {
+    const t = dimTolOf(a);
+    return !!t && t.src !== "field";
+  })());
+  if (textTol.length)
+    out.push({ ...base, level: hard, code: "drawing.dim-tol-unstructured", text: tr("tolerance jen jako text kóty (R9b, R13) – na výkrese se nepočítá: {0}; zadejte ji jako údaj kóty: výkres tolerance {1} …", textTol.map(({ a, i }) => `${shortId(i)} ${annLabel(views, a)}`).join(", "), shortId(textTol[0].i)), data: data({ anns: textTol.map(({ a }) => a.id) }) });
+
+  // R10 – číselná tolerance na lícovaném průměru
+  for (const { a, i } of dims) {
+    if (a.prefix === "M" || a.prefix === "(" || a.kind === "angle") continue;
+    const dia = a.kind === "diameter" || /^(?:\d+×\s*)?Ø/.test(a.prefix ?? "");
+    if (!dia) continue;
+    const t = dimTolOf(a);
+    if (!t || t.tol.kind === "fit") continue;
+    const nominal = dimValue(views, a);
+    const dev = dimTolDeviations(t.tol, nominal);
+    if (!dev || !fitQuality(nominal, dev)) continue;
+    // díra nebo hřídel kóta průměru neříká – nápověda nabídne obojí (soustava jednotné díry první)
+    const best = nearestPreferredFit(nominal, dev, "hole");
+    const shaft = nearestPreferredFit(nominal, dev, "shaft");
+    if (!best || !shaft) continue;
+    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší díra {2} ({3}/{4}), hřídel {5} ({6}/{7}): výkres tolerance {0} {2}", shortId(i), annLabel(views, a), best.code, sgn(best.upper), sgn(best.lower), shaft.code, sgn(shaft.upper), sgn(shaft.lower)), data: data({ ann: a.id, nominal, suggest: best.code, suggestShaft: shaft.code }) });
+  }
+
+  // R10 i u popisu díry („Ø10 skrz“ s tolerancí popisu)
+  anns.forEach((a, i) => {
+    if (a.type !== "callout" || !a.tol?.trim()) return;
+    const m = /^(?:\d+×\s*)?Ø\s*(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "");
+    if (!m) return;
+    const t = parseDimTol(a.tol);
+    if (!t || t.kind === "fit") return;
+    const nominal = Number(m[1].replace(",", "."));
+    const dev = dimTolDeviations(t, nominal);
+    if (!dev || !fitQuality(nominal, dev)) return;
+    const best = nearestPreferredFit(nominal, dev, "hole");
+    if (!best) return;
+    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}", shortId(i), `${a.lines[0]} ${a.tol}`, best.code, sgn(best.upper), sgn(best.lower)), data: data({ ann: a.id, nominal, suggest: best.code }) });
+  });
+
+  // R11 – závit bez toleranční třídy (kóty se závitem, popisy, texty listu)
+  const noClass: string[] = [];
+  for (const { a, i } of dims) if (a.prefix === "M" && a.text == null && !classInText(a.suffix ?? "")) noClass.push(`${shortId(i)} ${annLabel(views, a)}`);
+  anns.forEach((a, i) => {
+    const lines = a.type === "callout" ? a.lines : a.type === "dim" && a.text != null ? [a.text] : a.type === "text" ? [a.text] : [];
+    for (const l of lines) {
+      const m = THREAD_RE.exec(l);
+      if (m) noClass.push(`${shortId(i)} „${m[1]}“`);
+    }
+  });
+  for (const t of res.texts ?? []) {
+    if ((t as { layer?: string }).layer !== "dim") continue;
+    const m = THREAD_RE.exec((t as { s: string }).s);
+    if (m) noClass.push(`„${m[1]}“`);
+  }
+  if (noClass.length)
+    out.push({ ...base, level: agent ? "error" : loaded ? "note" : "warn", code: "drawing.thread-class-missing", text: tr("závit bez toleranční třídy ISO 965 (R11): {0} – doplňte třídu (výchozí 6H vnitřní, 6g vnější; u jemného stoupání i stoupání M20×1,5-6g): výkres tolerance <kóta> 6H", [...new Set(noClass)].join(", ")), data: data({ items: [...new Set(noClass)] }) });
+
+  // R9c – funkční prvky bez tolerance
+  if (dc) {
+    // a) funkci určuje model: funkční prvek / plocha s kótou na listu bez tolerance (chybějící kótu hlásí R8)
+    const fun = dc.tol.missing.filter((q) => q.status !== "missing" && q.tolState === "missing");
+    if (fun.length && agent) out.push({ ...base, level: "error", code: "drawing.dim-untoleranced-functional", text: tr("funkční prvky z modelu bez tolerance (R9c): {0} – zadejte uložení / úchylky: výkres tolerance <kóta> H7", fun.map((q) => q.label).join("; ")), data: data({ items: fun.map((q) => q.id), from: "model" }) });
+    // b) odhad z geometrie: rozteč / poloha skupiny děr (≥ 2 díry, nebo závitové) bez tolerance i bez polohové tolerance ⌖
+    const posFrame = anns.some((a) => a.type === "gdt" && a.symbol === "pos");
+    if (!posFrame) {
+      const groups = new Map<string, { label: string; tol: boolean; fitted: boolean }>();
+      for (const q of dc.items) {
+        if (q.kind !== "pos" || !q.id.startsWith("holepos:") || q.status !== "ok" || !q.featureId) continue;
+        const sz = dc.items.find((x) => x.kind === "size" && x.featureId === q.featureId && x.holes);
+        const f = doc.features.find((x) => x.id === q.featureId);
+        const tapped = f?.type === "hole" && !!f.thread;
+        if (!((sz?.holes?.n ?? 1) >= 2 || tapped)) continue;
+        // díry s uložením (kolíky, pouzdra) = poloha určitě funkční → ⚠; běžné průchozí / závitové vzory → jen ℹ nápověda
+        const fitted = (sz?.tols ?? []).some((t) => t.trim());
+        const g = groups.get(q.featureId) ?? { label: sz?.label ?? q.source, tol: false, fitted };
+        if ((q.tols ?? []).some((t) => t.trim())) g.tol = true;
+        groups.set(q.featureId, g);
+      }
+      const bare = [...groups.values()].filter((g) => !g.tol);
+      if (bare.length) out.push({ ...base, level: bare.some((g) => g.fitted) ? "warn" : "note", code: "drawing.dim-untoleranced-functional", text: tr("rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖", bare.map((g) => g.label).join("; ")), data: data({ items: bare.map((g) => g.label), from: "geometry" }) });
+    }
+  }
+  return out;
+}
+
+const sgn = (v: number) => (Math.abs(v) < 1e-9 ? "0" : `${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}`);
+
+/**
+ * Brána exportu (R9a, R9b, R9c z modelu, R11 – všechny cesty agenta): první ✗ pravidel tolerancí odmítne export listu agenta.
+ * List člověka / ze souboru z disku projde (⚠ ohlásí export).
+ */
+export function tolGate(s: Pick<DrawingDoc, "by"> | undefined, sheetName: string, issues: readonly TolRuleIssue[]): void {
+  if (s && s.by && s.by !== "agent") return;
+  const e = issues.find((i) => i.level === "error");
+  if (!e) return;
+  throw new CodedError(e.code, [sheetName, tr("export odmítnut – {0}", e.text)], undefined, "error");
+}
+
+/** varování pravidel tolerancí pro export listu (⚠ / ℹ do protokolu exportu) */
+export const tolExportWarnings = (issues: readonly TolRuleIssue[], meta?: Partial<DrawingMeta>): string[] => {
+  // list zcela bez nepředepsaných tolerancí hlásí export už sám (generalTolWarnings) – R9a jen, když chybí i drsnost / hrany
+  const none = !!meta && !generalTolOf({ tolerance: meta.tolerance, tolTable: meta.tolTable });
+  const dup = (i: TolRuleIssue) => none && i.code === "drawing.title-tolerances-missing" && ((i.data as { missing?: string[] } | undefined)?.missing ?? []).every((k) => k === "lin" || k === "geo");
+  return issues.filter((i) => i.level !== "note" && !dup(i)).map((i) => i.text);
+};

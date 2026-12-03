@@ -80,9 +80,11 @@ describe("exportDrawing – list podle čísla / názvu, Chytré kóty a značky
     expect(Buffer.from(r.base64, "base64").toString("utf8")).toContain("1;Hřídel;;2;Ocel");
     const d = human(await run(plateDoc(), "výkres detail přední v 0 10 poloměr 3"));
     const w = await exportDrawing({ ...d, drawings: [{ ...d.drawings![0], options: { ...d.drawings![0].options, details: [{ id: "x", label: "Z", view: "left", cx: 0, cy: 0, r: 1, scale: 2 }] } }] }, "svg", {}, fixtureCompute);
-    // díl bez nepředepsaných tolerancí: export to ohlásí (w15 – razítko 5.4)
-    // + kontrola kót (vlna 22, bod 18): fixture list nemá výšku 20 ani polohu díry (osy souměrnosti fixture nekreslí)
-    expect(w.warnings).toEqual(["Detail Z: pohled left není na listu.", "kóty neúplné – chybí 3 (velikosti 4/5, polohy 0/2): 20 (Kvádr 1); poloha Díra 1 – X 0; poloha Díra 1 – Y 0", expect.stringMatching(/^Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK/)]);
+    // kontrola kót (vlna 22, bod 18): fixture list nemá výšku 20 ani polohu díry (osy souměrnosti fixture nekreslí);
+    // R9a (vlna 24): nový list má nepředepsané tolerance z Nastavení firmy – varování „bez tolerancí“ (w15) už nepřijde
+    expect(w.warnings).toEqual(["Detail Z: pohled left není na listu.", "kóty neúplné – chybí 3 (velikosti 4/5, polohy 0/2): 20 (Kvádr 1); poloha Díra 1 – X 0; poloha Díra 1 – Y 0"]);
+    const w0 = await exportDrawing(human(await run(d, "výkres nepředepsané ne")), "svg", {}, fixtureCompute);
+    expect(w0.warnings).toContainEqual(expect.stringMatching(/^Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK/));
   });
   it("dokument bez výkresu: výchozí list s Chytrými kótami (list agenta – neúplné kóty = export odmítnut); prázdný model = chyba", async () => {
     // R8 (vlna 24): výchozí list textové cesty je list agenta – fixture nemá polohu díry → ✗, nic se nezapíše

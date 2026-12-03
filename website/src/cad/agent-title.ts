@@ -39,6 +39,7 @@ export const TITLE_WORDS: Record<string, TitleCmdField> = {
   nepredepsane: "tolerance", tolerance: "tolerance", general: "tolerance", generaltolerance: "tolerance", generaltolerances: "tolerance", allgemeintoleranz: "tolerance", allgemeintoleranzen: "tolerance", toleranz: "tolerance",
   uhly: "angleTol", toleranceuhlu: "angleTol", uhel: "angleTol", angles: "angleTol", angle: "angleTol", angletolerance: "angleTol", angular: "angleTol", winkel: "angleTol", winkeltoleranz: "angleTol",
   srazeni: "chamferTol", tolerancesrazeni: "chamferTol", chamfers: "chamferTol", chamfer: "chamferTol", chamfertolerance: "chamferTol", fasen: "chamferTol", fase: "chamferTol", fasentoleranz: "chamferTol",
+  geometrie: "geoTol", geometricke: "geoTol", obecnegeometricke: "geoTol", geometrickatolerance: "geoTol", geo: "geoTol", geometric: "geoTol", geometry: "geoTol", geometrictolerance: "geoTol", geometrictolerances: "geoTol", formundlage: "geoTol", geometrie2768: "geoTol", formtoleranz: "geoTol",
   hrany: "edges", edges: "edges", kanten: "edges", werkstuckkanten: "edges", stavhran: "edges", iso13715: "edges",
   tvrdost: "hardness", hardness: "hardness", harte: "hardness", haerte: "hardness", hrc: "hardness",
   drsnost: "roughness", obecnadrsnost: "roughness", nepredepsanadrsnost: "roughness", roughness: "roughness", generalroughness: "roughness", rauheit: "roughness", rauigkeit: "roughness", allgemeinrauheit: "roughness",
@@ -72,6 +73,7 @@ export function titleKeyLabel(k: TitleCmdField): string {
     case "tolerance": return tr("nepředepsané");
     case "angleTol": return tr("tolerance úhlů");
     case "chamferTol": return tr("tolerance sražení");
+    case "geoTol": return tr("geometrické tolerance");
     case "edges": return tr("hrany");
     case "customer": return tr("zákazník");
     case "project": return tr("projekt");
@@ -84,7 +86,7 @@ export function titleKeyLabel(k: TitleCmdField): string {
 
 /** nápověda k příkazu razítka (chybová hláška neznámého pole) */
 export const titleUsage = () =>
-  tr("výkres razítko název=\"…\" číslo=\"…\" kreslil=\"…\" kontroloval=\"…\" schválil=\"…\" revize=\"…\" datum=\"…\" materiál=\"…\" polotovar=\"…\" počet=\"…\" tepelné=\"…\" tvrdost=\"58–60 HRC\" povrch=\"…\" drsnost=\"Ra 3,2\" nepředepsané=\"ISO 2768-mK|desetinná\" úhly=\"…\" sražení=\"…\" hrany=\"…\" zákazník=\"…\" projekt=\"…\" firma=\"…\" logo=\"soubor.png\" šablona=iso7200|kompaktní|nástrojářská poznámka=\"…\"");
+  tr("výkres razítko název=\"…\" číslo=\"…\" kreslil=\"…\" kontroloval=\"…\" schválil=\"…\" revize=\"…\" datum=\"…\" materiál=\"…\" polotovar=\"…\" počet=\"…\" tepelné=\"…\" tvrdost=\"58–60 HRC\" povrch=\"…\" drsnost=\"Ra 3,2\" nepředepsané=\"ISO 2768-mK|desetinná\" geometrie=\"ISO 2768-2 K|ISO 22081\" úhly=\"…\" sražení=\"…\" hrany=\"…\" zákazník=\"…\" projekt=\"…\" firma=\"…\" logo=\"soubor.png\" šablona=iso7200|kompaktní|nástrojářská poznámka=\"…\"");
 
 /** tvrdost s jednotkou: 58 HRC, 58–60 HRC, 58+2 HRC, 650 HV10, 220 HB, 60 ± 2 HRC */
 // kolo 5 (correct-F4): i rozsah „58÷62 HRC“, „58/60 HRC“ a mez „≥ 58 HRC“, „> 58 HRC“ (tvar přesunu z poznámky)
@@ -120,7 +122,7 @@ export async function applyTitleFields(meta: Record<string, unknown>, f: Partial
       if (!t) throw new Error(tr("šablona razítka „{0}“ neexistuje – iso7200 (výchozí), kompaktní, nástrojářská", v));
       if (t === "iso7200") delete meta.template;
       else meta.template = t;
-      const s = titleBlockSize({ template: t });
+      const s = titleBlockSize({ ...meta, template: t });
       parts.push(tr("šablona {0} ({1}×{2} mm)", templateLabel(t), s.w, s.h));
       continue;
     }
@@ -217,7 +219,7 @@ export function titleStatusLines(doc: Pick<CadDoc, "kind">, m: Partial<DrawingMe
   const L: string[] = [];
   const logo = (m.logo?.src ? tr(" · logo „{0}“ {1}×{2} px{3}", m.logo.name ?? tr("data URL"), m.logo.w, m.logo.h, m.logo.trace ? "" : tr(" (v DXF/DWG jen rámeček)")) + (m.logo.svg ? tr(" · SVG (vektor v SVG a PDF)") : "") : "") + (m.titleTpl ? tr(" · šablona hlavičky „{0}“", m.titleTpl) : "");
   L.push(tr("Šablona razítka: {0} {1}×{2} mm · promítání ISO {3} – značka ISO 5456-2 ({4}){5}", templateLabel(tpl), size.w, size.h, projection, projection === "E" ? tr("1. kvadrant, kružnice vpravo") : tr("3. kvadrant, kružnice vlevo"), logo));
-  const extra: TitleCmdField[] = ["company", "customer", "project", "checkedBy", "approvedBy", "stock", "quantity", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "roughness"];
+  const extra: TitleCmdField[] = ["company", "customer", "project", "checkedBy", "approvedBy", "stock", "quantity", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "roughness"];
   const filled = extra.filter((k) => typeof m[k as keyof DrawingMeta] === "string" && (m[k as keyof DrawingMeta] as string).trim());
   const inCells = new Set(templateKeys(tpl, m));
   L.push(

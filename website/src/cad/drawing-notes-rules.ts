@@ -454,7 +454,7 @@ export type Src = By | "loaded";
 export type Origin = Src | "auto";
 
 /** technické buňky razítka (hodnota heslovitě, nejvýš TITLE_VALUE_MAX znaků) */
-export const TITLE_TECH_FIELDS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "roughness", "tolerance", "angleTol", "chamferTol", "stock"] as const;
+export const TITLE_TECH_FIELDS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "roughness", "tolerance", "angleTol", "chamferTol", "geoTol", "stock"] as const;
 /** ostatní textové buňky razítka */
 export const TITLE_FREE_FIELDS = ["name", "number", "author", "date", "revision", "company", "customer", "project", "checkedBy", "approvedBy", "quantity"] as const;
 /** buňky, kde údaj razítka (tvrdost, tepelné zpracování …) nemá co dělat – patří do svého pole */
@@ -878,6 +878,8 @@ export function cellValueProblem(key: string, value: string): string | null {
       return /\d/.test(v) && /±|°|′|'|ISO\s*2768|DIN\s*7168/.test(v) ? null : tr("„{0}“ není tolerance úhlů (např. „±0°30′“, „±0,5°“)", v);
     case "chamferTol":
       return /±\s*\d|ISO\s*2768|ISO\s*13715|DIN\s*7168|\d+(?:[.,]\d+)?\s*[x×]\s*45/.test(v) ? null : tr("„{0}“ není tolerance sražení (např. „±0,2“)", v);
+    case "geoTol":
+      return /2768\s*[-–]?\s*2|22081|^(?:třída\s+|class\s+|klasse\s+)?[HKL]$/i.test(v) ? null : tr("„{0}“ není obecná geometrická tolerance (např. „ISO 2768-2 K“, „ISO 22081“)", v);
     case "hardness":
       return /^(?:min\.?\s*|max\.?\s*|≥\s*|≤\s*)?\d/.test(v) && HARD_RE.test(v) ? null : tr("tvrdost „{0}“ nemá tvar hodnoty s jednotkou (např. „58–60 HRC“, „650 HV10“)", v);
     case "roughness":

@@ -199,8 +199,8 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     const notes: OutNote[] = [];
     const out = await writeDocFormat({ kernel, files: memoryFileSink() }, ws2, ws2.present(), "pdf", (n) => notes.push(n));
     expect(out.map((f) => f.sheets)).toEqual([1]);
-    // výchozí list nemá nepředepsané tolerance – ⚠ drawing.warning jako u `výkres export pdf` (vlna 15, razítko)
-    expect(notes.map((n) => n.code)).toEqual(["drawing.default-sheet", "drawing.warning"]);
+    // R9a (vlna 24): výchozí list má nepředepsané tolerance, drsnost a hrany z Nastavení – ⚠ drawing.warning už nepřijde
+    expect(notes.map((n) => n.code)).toEqual(["drawing.default-sheet"]);
   }, 120_000);
 
   it("regrese: 2D výkres s entitami jde sdílet; výkres export / export step na 2D výkresu = ✗ s důvodem", async () => {
@@ -230,8 +230,8 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), "nový díl Kostka\nkvádr 20 20 20\nvýkres export png\nvýkres export pdf\nexport step jako ../../ven", host);
     const codes = r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => `${e.line}:${e.code}`);
-    // výchozí list nemá nepředepsané tolerance – export to řekne ⚠ drawing.warning (vlna 15, razítko)
-    expect(codes).toEqual(["3:host.app-only", "4:drawing.default-sheet", "4:drawing.warning"]);
+    // R9a (vlna 24): výchozí list má nepředepsané tolerance z Nastavení – dřívější ⚠ drawing.warning už nepřijde
+    expect(codes).toEqual(["3:host.app-only", "4:drawing.default-sheet"]);
     expect([...host.files.files.keys()].sort()).toEqual(["Kostka_vykres.pdf", "_.._ven.step"]); // název bez cesty (jako w11), soubor zůstal ve výstupu
     const empty = await runScript(new MemoryWorkspace(), "nový díl Prázdný\nexport step\nuložit\nsdílet", hostOf());
     expect(empty.entries.filter((e) => e.level === "error").map((e) => `${e.line}:${e.code}`)).toEqual(["2:op.failed", "4:op.failed"]);

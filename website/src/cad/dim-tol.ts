@@ -49,6 +49,8 @@ export function parseDimTol(s0: string): DimTol | null {
     const b = sign(m[3] ?? "+") * num(m[4]);
     return { kind: "dev", upper: Math.max(a, b), lower: Math.min(a, b) };
   }
+  // mezní rozměry v závorce „(20,1/19,95)“ – zápis fmtDimTol (popis díry nese toleranci textem)
+  if (m && /^\(/.test(s0.trim())) return { kind: "limits", max: Math.max(num(m[2]), num(m[4])), min: Math.min(num(m[2]), num(m[4])) };
   return null;
 }
 

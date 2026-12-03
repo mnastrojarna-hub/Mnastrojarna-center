@@ -278,9 +278,17 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                   <Segmented value={draft.projection} options={[{ v: "E", l: tr("ISO E (Evropa)") }, { v: "A", l: tr("ISO A (USA)") }]} onChange={(v) => set("projection", v)} />
                 </Field>
               </div>
-              <Field label={tr("Nepředepsané tolerance")}>
-                <input value={draft.tolerance} onChange={(e) => set("tolerance", e.target.value)} className={inputCls} />
+              <Field label={tr("Nepředepsané tolerance")} hint={tr("délky, úhly a geometrie – např. ISO 2768-mK, ISO 2768-m / ISO 22081")}>
+                <input value={draft.tolerance} onChange={(e) => set("tolerance", e.target.value)} className={inputCls} aria-label={tr("Nepředepsané tolerance")} />
               </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={tr("Obecná drsnost")}>
+                  <input value={draft.roughness ?? ""} onChange={(e) => set("roughness", e.target.value)} className={inputCls} aria-label={tr("Obecná drsnost")} placeholder="Ra 3,2" />
+                </Field>
+                <Field label={tr("Hrany")}>
+                  <input value={draft.edges ?? ""} onChange={(e) => set("edges", e.target.value)} className={inputCls} aria-label={tr("Hrany")} placeholder="ISO 13715 -0,3" />
+                </Field>
+              </div>
               <Field label={tr("Šablona razítka nových listů")} hint={tr("pro nové listy – každý list jde změnit zvlášť")}>
                 <select value={draft.titleTemplate ?? "iso7200"} onChange={(e) => set("titleTemplate", e.target.value as NonNullable<Settings["titleTemplate"]>)} className={selectCls} aria-label={tr("Šablona razítka nových listů")}>
                   {TITLE_TEMPLATES.map((t) => (

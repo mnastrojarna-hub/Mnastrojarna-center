@@ -179,13 +179,13 @@ describe("stav a popisy výkresu", () => {
   });
   it("popis díry: vrták jiný než tabulkový má vlastní řádek, ploché dno poznámku, hrot úhel", () => {
     const t = { kind: "tapped" as const, thread: "M8", diameter: 6.647, depth: 20, cbDiameter: 0, cbDepth: 0, tapDrill: "custom" as const };
-    expect(holeCallout(t, 1)).toEqual(["M8 ↧20", "Ø6,647 ↧20"]);
-    expect(holeCallout({ ...t, threadDepth: 16 }, 4)).toEqual(["4× M8 ↧16", "Ø6,647 ↧20"]);
-    expect(holeCallout({ ...t, depth: 0 }, 1)).toEqual(["M8 skrz", "Ø6,647 skrz"]);
-    expect(holeCallout({ ...t, tapDrill: "minor", diameter: 6.8 }, 1)).toEqual(["M8 ↧20", "Ø6,647 ↧20"]);
-    expect(holeCallout({ ...t, tapDrill: undefined, diameter: 6.8 }, 1)).toEqual(["M8 ↧20"]); // tabulkový – jako dřív
-    expect(holeCallout({ ...t, tipAngle: 180 }, 1)).toEqual(["M8 ↧20", "Ø6,647 ↧20 (ploché dno)"]);
-    expect(holeCallout({ ...t, tapDrill: undefined, tipAngle: 180 }, 1)).toEqual(["M8 ↧20 (ploché dno)"]);
+    expect(holeCallout(t, 1)).toEqual(["M8-6H ↧20", "Ø6,647 ↧20"]);
+    expect(holeCallout({ ...t, threadDepth: 16 }, 4)).toEqual(["4× M8-6H ↧16", "Ø6,647 ↧20"]);
+    expect(holeCallout({ ...t, depth: 0 }, 1)).toEqual(["M8-6H skrz", "Ø6,647 skrz"]);
+    expect(holeCallout({ ...t, tapDrill: "minor", diameter: 6.8 }, 1)).toEqual(["M8-6H ↧20", "Ø6,647 ↧20"]);
+    expect(holeCallout({ ...t, tapDrill: undefined, diameter: 6.8 }, 1)).toEqual(["M8-6H ↧20"]); // tabulkový – jako dřív
+    expect(holeCallout({ ...t, tipAngle: 180 }, 1)).toEqual(["M8-6H ↧20", "Ø6,647 ↧20 (ploché dno)"]);
+    expect(holeCallout({ ...t, tapDrill: undefined, tipAngle: 180 }, 1)).toEqual(["M8-6H ↧20 (ploché dno)"]);
     const s = { kind: "simple" as const, diameter: 10, depth: 20, cbDiameter: 0, cbDepth: 0 };
     expect(holeCallout({ ...s, tipAngle: 180 }, 2)).toEqual(["2× Ø10 ↧20 (ploché dno)"]);
     expect(holeCallout({ ...s, tipAngle: 120 }, 1)).toEqual(["Ø10 ↧20 (120°)"]);
@@ -199,7 +199,7 @@ describe("stav a popisy výkresu", () => {
     const doc: CadDoc = { ...emptyDoc("K"), features: [{ id: "b", name: "Kvádr", type: "box", size: [40, 40, 30], position: [-20, -20, 0], centered: false, mode: "new" }, { ...holeOf("díra 6,647 závit M8 hloubka 20 v 0 0 30").f, id: "h" }] };
     const exp = expectedDims(doc, null);
     expect(exp.find((e) => e.kind === "dia")).toMatchObject({ value: 6.647, label: "Ø6,647 (vrták závitu M8)" });
-    expect(threadsOfDoc(doc)).toEqual([{ r: 3.3235, label: "M8 hl. 20" }]);
+    expect(threadsOfDoc(doc)).toEqual([{ r: 3.3235, label: "M8-6H hl. 20" }]);
     const present = dimCheck(doc, null, [{ s: "M8 ↧20", layer: "dim" }, { s: "Ø6,647 ↧20", layer: "dim" }]);
     expect(present.filter((x) => !x.present && x.source !== "Kvádr")).toEqual([]);
     // starý dokument (bez tapDrill): žádná nová očekávaná kóta, vrták z tabulky i při jiném uloženém průměru
@@ -280,7 +280,7 @@ describe("výkres: Chytré kóty najdou díru s vrtákem z výkresu", () => {
     const d = await smartDrawing(doc, { sheet: "A3", views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: false } });
     const L = d.smart.annotations.map((a) => annLabel(d.drawing.views, a));
     expect(L).toContain("Ø12,5 ↧15 (ploché dno)");
-    expect(L).toContain("M8 ↧16 / Ø6,647 ↧20");
+    expect(L).toContain("M8-6H ↧16 / Ø6,647 ↧20");
     expect(d.smart.report.skipped.filter((s) => /nenalezena/.test(s))).toEqual([]);
     const out = withAnnotations(d.drawing, d.smart.annotations);
     expect(dimCheck(d.doc, d.bbox, out.texts).filter((x) => !x.present && /vrták|Ø12,5|M8/.test(x.label))).toEqual([]);
@@ -308,7 +308,7 @@ describe("návod pro AI: příklad sedla pružiny platí", () => {
     const d = await smartDrawing(doc, { sheet: "A3", views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: false } });
     const L = d.smart.annotations.map((x) => annLabel(d.drawing.views, x));
     expect(L).toContain("Ø12,5 ↧15 (ploché dno)");
-    expect(L).toContain("M8 ↧16 / Ø6,647 ↧20");
+    expect(L).toContain("M8-6H ↧16 / Ø6,647 ↧20");
   });
 });
 

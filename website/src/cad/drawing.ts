@@ -112,6 +112,8 @@ export type DrawingMeta = {
   /** tolerance úhlů a sražení zvlášť (prázdné + ISO 2768 = podle třídy) */
   angleTol?: string;
   chamferTol?: string;
+  /** obecné geometrické tolerance zvlášť (R9a, vlna 24): „ISO 2768-2 K“, „ISO 22081“ – u tabulky podle desetinných míst nutné */
+  geoTol?: string;
   /** nepředepsané tolerance jako tabulka podle počtu desetinných míst: [X., X.X, X.XX, X.XXX] (např. ±0,1 / ±0,1 / ±0,01 / ±0,005) */
   tolTable?: string[];
   /** zjednodušené pružiny (ISO 2162-1) – osy drátu v pohledech (drawing-doc.ts `springMarksOf`, doplní jádro) */

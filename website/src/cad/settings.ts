@@ -48,6 +48,10 @@ export type Settings = {
   sheet: "auto" | "A4" | "A3" | "A2" | "A1" | "A0";
   projection: "E" | "A";
   tolerance: string;
+  /** obecná drsnost nových listů (R9a, vlna 24) – razítko „Ra 3,2 (√)“; prázdné = nedoplňuje se */
+  roughness?: string;
+  /** stav hran nových listů (R9a, ISO 13715); prázdné = nedoplňuje se */
+  edges?: string;
   /** šablona razítka nových listů výkresu (cad/title-block.ts): iso7200 (výchozí), compact, toolmaker */
   titleTemplate?: "iso7200" | "compact" | "toolmaker";
   /** pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts) a výchozí pro nové listy (název) */
@@ -154,7 +158,7 @@ export function sketchShortcutAction(shortcuts: Record<string, string> | null | 
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  rev: 4,
+  rev: 5,
   display: "shadedEdges",
   bg: "blue",
   ortho: false,
@@ -186,7 +190,11 @@ export const DEFAULT_SETTINGS: Settings = {
   author: "",
   sheet: "auto",
   projection: "E",
-  tolerance: "", // prázdné = nepředepsané tolerance se na nový list nedoplňují (výrobní požadavek zadává uživatel)
+  // R9a (vlna 24, zadání majitele): hlavička výkresu dílu má vždy obecné tolerance délek a úhlů + geometrie (ISO 2768-mK),
+  // obecnou drsnost a hrany ISO 13715 – výchozí hodnoty firmy, nový list (člověk i agent) je dostane sám; změna v Nastavení
+  tolerance: "ISO 2768-mK",
+  roughness: "Ra 3,2",
+  edges: "ISO 13715 -0,3",
   titleTemplate: "iso7200",
   shortcuts: withDefaultShortcuts(),
 };
@@ -219,6 +227,13 @@ function readStored(): Settings | null {
       if (s.rev < 4) {
         if (s.tolerance === "ISO 2768-mK") s.tolerance = "";
         s.rev = 4;
+      }
+      // rev 5 (vlna 24, R9a): obecné tolerance, drsnost a hrany jsou v hlavičce povinné – prázdná pole z dřívějška = výchozí firmy
+      if (s.rev < 5) {
+        if (!s.tolerance?.trim()) s.tolerance = DEFAULT_SETTINGS.tolerance;
+        if (!s.roughness?.trim()) s.roughness = DEFAULT_SETTINGS.roughness;
+        if (!s.edges?.trim()) s.edges = DEFAULT_SETTINGS.edges;
+        s.rev = 5;
       }
       return { ...DEFAULT_SETTINGS, ...s, gridStep: cleanGridStep(s.gridStep), shortcuts: withDefaultShortcuts(s.shortcuts) };
     }

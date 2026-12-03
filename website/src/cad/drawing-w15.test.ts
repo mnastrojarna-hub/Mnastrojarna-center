@@ -169,10 +169,10 @@ describe("B7 – desetinná místa modelu a hledání kóty hodnotou", () => {
   });
   it("kvádr 74,175: kóta „74,175“, tolerance hodnotou i id; zaokrouhlená hodnota 74,18 kótu nenajde", async () => {
     const { doc, log } = await runText("nový díl R\nkvádr 74,175 40 20\nvýkres A3 pohledy přední,horní,iso\nkótovat\nvýkres tolerance 74,175 -0,005");
-    expect(log.at(-1)).toBe("✓ tolerance -0,005 → 74,175-0,005 (přední)");
-    await expect(apply(doc, "výkres tolerance 74,18 ±0,1")).rejects.toThrow(/^kóta „74,18“ na výkrese není – kóty: a1 74,175-0,005 \(přední\)/);
+    expect(log.at(-1)).toBe("✓ tolerance -0,005 → 74,175 0/−0,005 (přední)");
+    await expect(apply(doc, "výkres tolerance 74,18 ±0,1")).rejects.toThrow(/^kóta „74,18“ na výkrese není – kóty: a1 74,175 0\/−0,005 \(přední\)/);
     const byId = await apply(doc, "výkres tolerance a1 h7");
-    expect(byId.log.at(-1)).toMatch(/^✓ tolerance h7 → 74,175h7/);
+    expect(byId.log.at(-1)).toMatch(/^✓ tolerance h7 → 74,175 h7/);
   }, 120_000);
   it("nejednoznačná hodnota: seznam s id; `pohled …` ji zúží (CS/EN)", async () => {
     const { doc } = await runText("nový díl K\nkvádr 40 40 20\nvýkres A3 pohledy přední,horní,iso\nkótovat");
@@ -180,7 +180,7 @@ describe("B7 – desetinná místa modelu a hledání kóty hodnotou", () => {
     expect(err).toMatch(/^kóta „40“ není jednoznačná \(2×: a\d+ 40 \((přední|horní)\), a\d+ 40 \((přední|horní)\)\) – upřesněte ji id/);
     const view = /a\d+ 40 \(horní\)/.test(err) ? "horní" : "přední";
     const one = await apply(doc, `výkres tolerance 40 ±0,1 pohled ${view}`);
-    expect(one.log.at(-1)).toBe(`✓ tolerance ±0,1 → 40±0,1 (${view})`);
+    expect(one.log.at(-1)).toBe(`✓ tolerance ±0,1 → 40 ±0,1 (${view})`);
     expect(cmdOf("drawing tolerance 40 ±0.1 view top")).toEqual({ k: "tol", target: "40", tol: "±0.1", view: "top" });
     expect(cmdOf("zeichnung toleranz 40 ±0,1 ansicht vorne")).toEqual({ k: "tol", target: "40", tol: "±0,1", view: "front" });
   }, 120_000);
@@ -273,7 +273,7 @@ describe("B12 – deska s mnoha dírami: souřadnicové kóty / tabulka děr mí
     expect(overlaps(withAnnotations(res, s.annotations), s.annotations)).toBe(0);
     // tolerance na souřadnicovou kótu hodnotou
     const t = await apply(doc, "výkres tolerance 57,4 ±0,02");
-    expect(t.log.at(-1)).toBe("✓ tolerance ±0,02 → 57,4±0,02 (horní)");
+    expect(t.log.at(-1)).toBe("✓ tolerance ±0,02 → 57,4 ±0,02 (horní)");
     // stav: polohy děr
     expect((await drawingStatus(doc, computeDrawing)).text).toContain("Polohy děr: souřadnicové kóty od levého dolního rohu (horní)");
   }, 240_000);
@@ -318,7 +318,7 @@ describe("5.3 – výkres kontrola tolerancí", () => {
     const r1 = await apply(doc, "výkres kontrola tolerancí");
     expect(r1.log[0]).toBe("⚠ kontrola tolerancí: bez tolerance 1 z 2 funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)");
     expect(r1.log[1]).toMatch(/^ {2}⚠ 30 \(funkční\): kóta bez tolerance a\d+ 30 \(přední\) – výkres tolerance a\d+ …$/);
-    expect(r1.log[2]).toMatch(/^ {2}✓ 42 funkční: a\d+ 42±0,05 \(přední\)$/);
+    expect(r1.log[2]).toMatch(/^ {2}✓ 42 funkční: a\d+ 42 ±0,05 \(přední\)$/);
     expect(r1.issues).toEqual([expect.objectContaining({ code: "drawing.tolerance-missing", kind: "tolerance-missing", data: expect.objectContaining({ value: 30, source: "functional", status: "missing-tol" }) })]);
     // předloha (balík předlohy): tolerované kóty výtahu přes prostředí
     const r2 = await applyDrawingCmd(doc, cmdOf("drawing check tolerances"), computeDrawing, { referenceDims: () => [{ value: 140, tolerance: "±0,2" }, { value: 77, tolerance: "h9" }] });
@@ -368,7 +368,7 @@ describe("návod pro AI – příklad F", () => {
     const line = log.find((l) => l.startsWith("  ⚠ 30 (funkční)"))!;
     expect(AGENT_GUIDE).toContain(line.trim());
     const front = (await drawingStatus(doc, computeDrawing)).text.split("\n").find((l) => l.startsWith("  přední: "))!;
-    for (const t of ["30 ", " 3 ", "50-0,1", "15", "(42)"]) expect(front).toContain(t);
+    for (const t of ["30 ", " 3 ", "50 0/−0,1", "15", "(42)"]) expect(front).toContain(t);
   }, 120_000);
 });
 
@@ -377,7 +377,7 @@ describe("B8 – posloupnost jako v konzoli (e2e)", () => {
     const a = await runText(`${SHAFT}kótovat funkční 50 30\nvýkres stav`);
     expect(a.log.join("\n")).toContain("Funkční rozměry: 50, 30 · kontrola tolerancí: bez tolerance 2 z 2 funkčních rozměrů (předloha není připojena – kóty předlohy se nekontrolují)");
     const b = await apply(a.doc, "výkres tolerance 42 ±0,05");
-    expect(b.log.at(-1)).toBe("✓ tolerance ±0,05 → 42±0,05 (přední) – rozměr 42 je nyní funkční (pomocnou kótou řetězu je (15))");
+    expect(b.log.at(-1)).toBe("✓ tolerance ±0,05 → 42 ±0,05 (přední) – rozměr 42 je nyní funkční (pomocnou kótou řetězu je (15))");
     expect((b.doc.drawings![0].options as { dimFunctional?: number[] }).dimFunctional).toEqual([50, 30, 42]);
     const c = await apply(b.doc, "výkres tolerance 50 -0,1");
     const d = await apply(c.doc, "výkres kontrola tolerancí");

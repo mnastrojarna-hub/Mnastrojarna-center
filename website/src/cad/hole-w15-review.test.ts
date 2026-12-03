@@ -173,12 +173,12 @@ describe("6 + 9: tabulka děr – jedna díra = jeden řádek, EN s desetinnou t
   it("3 závitové díry se zahloubením = 3 řádky s M8 a ⌴ (nález: 6 řádků, Ø20 jako samostatné díry)", { timeout: 240_000 }, async () => {
     const { doc } = await runText(TEXT);
     const st = (await drawingStatus(doc, computeDrawing)).text;
-    expect(st).toMatch(/Tabulka děr \(pohled horní, 3\): A1 M8 Ø6,8 ⌴Ø7,5 \[80; 80\] · B1 M8 Ø6,8 ⌴Ø20 \[20; 80\] · B2 M8 Ø6,8 ⌴Ø20 \[20; 20\]/);
+    expect(st).toMatch(/Tabulka děr \(pohled horní, 3\): A1 M8-6H Ø6,8 ⌴Ø7,5 \[80; 80\] · B1 M8-6H Ø6,8 ⌴Ø20 \[20; 80\] · B2 M8-6H Ø6,8 ⌴Ø20 \[20; 20\]/);
     expect(st).not.toMatch(/C1 Ø20/);
     setLang("en");
     const en = (await drawingStatus(doc, computeDrawing)).text;
     // (názvy pohledů ve stavu výkresu zůstávají v EN česky v celém stavu – „views: přední, horní“ – mimo tento balík)
-    expect(en).toMatch(/Hole table \(view \S+, 3\): A1 M8 Ø6\.8 ⌴Ø7\.5 \[80; 80\] · B1 M8 Ø6\.8 ⌴Ø20 \[20; 80\]/);
+    expect(en).toMatch(/Hole table \(view \S+, 3\): A1 M8-6H Ø6\.8 ⌴Ø7\.5 \[80; 80\] · B1 M8-6H Ø6\.8 ⌴Ø20 \[20; 80\]/);
     // řádek tabulky děr v jazyce protokolu (uložené Chytré kóty listu – vygenerované česky – zůstávají v zápisu listu)
     expect(en.split("\n").find((l) => l.startsWith("Hole table")) ?? "").not.toMatch(/Ø6,8|Ø7,5/);
   });
@@ -202,13 +202,13 @@ describe("7: hřídel podél X – tabulka děr z pohledu, který díry vidí", 
 describe("8: průchozí závitová díra s hloubka-závitu", () => {
   it("výkres „M8 ↧12“ + „Ø6,8 skrz“ (+ ⌴), stav „délka závitu 12“ (nález: „M8 skrz“, délka závitu nikde)", () => {
     const cb = holeOf("díra 6,8 skrz v 20 20 30 zahloubení 20 7 závit M8 hloubka-závitu 12");
-    expect(holeCallout(cb, 1)).toEqual(["M8 ↧12", "Ø6,8 skrz", "⌴ Ø20 ↧7"]);
+    expect(holeCallout(cb, 1)).toEqual(["M8-6H ↧12", "Ø6,8 skrz", "⌴ Ø20 ↧7"]);
     expect(featureSummary(cb)).toBe("M8 skrz (vrták Ø6,8) zahl. Ø20×7, délka závitu 12 v [20; 20; 30], osa Z");
     const plain = holeOf("díra 6,8 skrz v 60 20 30 závit M8 hloubka-závitu 12");
-    expect(holeCallout(plain, 2)).toEqual(["2× M8 ↧12", "Ø6,8 skrz"]);
+    expect(holeCallout(plain, 2)).toEqual(["2× M8-6H ↧12", "Ø6,8 skrz"]);
     expect(featureSummary(plain)).toBe("M8 skrz (vrták Ø6,8), délka závitu 12 v [60; 20; 30], osa Z");
     // bez hloubky závitu beze změny; slepá díra se závitem po celé hloubce bez poznámky
-    expect(holeCallout(holeOf("díra 6,8 skrz v 60 20 30 závit M8"), 1)).toEqual(["M8 skrz"]);
+    expect(holeCallout(holeOf("díra 6,8 skrz v 60 20 30 závit M8"), 1)).toEqual(["M8-6H skrz"]);
     expect(featureSummary(holeOf("díra závit M8 hloubka 20 hloubka-závitu 20 v 0 0 30"))).toBe("M8 hl. 20 (vrták Ø6,8) v [0; 0; 30], osa Z");
   });
 });

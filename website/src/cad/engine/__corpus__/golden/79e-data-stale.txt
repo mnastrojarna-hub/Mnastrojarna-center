@@ -6,13 +6,13 @@
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 ✓ funkční F2 · tolerance ±0,02 (rovina, normála 1; 0; 0, bod 60; 20; 5) – kontrola kót chce velikost, polohu a toleranci
 ✓ základna A = F1 (rovina, normála -1; 0; 0, bod 0; 20; 5) – polohy funkčních prvků se kontrolují od ní
+→ tolerance ±0,02 → 60 ±0,02 (přední) – výsledek po vyhodnocení listu níže
 → list „List 1“ vydán jako rev. A z modelu r·? (?.?.????) · do tabulky revizí přidána revize A „první vydání“ – výsledek po vyhodnocení listu níže
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ℹ export STEP: Deska_A.step · 15 kB · STEP AP214 – staženo (bez dialogu) · kontrola níže
   ✓ těleso: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 6
   ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 24 000 mm³ (rozdíl 0,0000 %), obálka 60,00 × 40,00 × 10,00 mm (odchylka 0,0000 mm) → věrná kopie modelu
-ℹ výkres PDF: Deska_A_vykres.pdf · 78 kB · výkres PDF – staženo (bez dialogu) · nálezy níže
-  ⚠ funkční poloha F2 – X 60: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
+✓ výkres PDF: Deska_A_vykres.pdf · 78 kB · výkres PDF – staženo (bez dialogu)
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
@@ -29,17 +29,17 @@ Prvky:
 Výkres „List 1“: list A4 na šířku · měřítko 1:1 · pohledy: přední, horní, levý, izometrie · kóty: Chytré kóty (řetězově)
 Listy (1): 1 „List 1“ A4 (aktivní)
 Kóty a popisy (3, z toho vygenerovaných 3):
-  přední: 60 · 10
+  přední: 60 ±0,02 · 10
   horní: 40
-Id (výkres upravit / smazat / značka na <id>): a1 60 (přední) · a2 40 (horní) · a3 10 (přední)
+Id (výkres upravit / smazat / značka na <id>): a1 60 ±0,02 (přední) · a2 40 (horní) · a3 10 (přední)
 Duplicity: žádné
-Kontrola kót: velikosti 3/3 · polohy 1/1 · funkční prvky: tolerance 0/1
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+Kontrola kót: velikosti 3/3 · polohy 1/1 · funkční prvky: tolerance 1/1
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska A · číslo — · kreslil — · revize A · datum ?.?.???? · materiál 1.2379
 Revize (1): A ?.?.???? „první vydání“
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
@@ -49,7 +49,6 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
   přední (x = X, y = Z): x 0…60, y 0…10 mm · 1:1 · na listu x 44…104, y 166…176
   horní (x = X, y = Y): x 0…60, y 0…40 mm · 1:1 · na listu x 44…104, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 138…178, y 166…176
-⚠ řádek 3: funkční poloha F2 – X 60: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
 ⚠ řádek 3: vydaný výkres neodpovídá modelu: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? se změněnými údaji dílu (název, číslo, materiál, druh položky) – vydejte novou revizi: výkres vydat B
 Exporty (2, zastaralých 1) · model je teď r·?:
   1. ⚠ PDF „Deska_A_vykres.pdf“ · list List 1 · rev. A · z modelu r·? (?.?.????) – ZASTARALÝ: model je teď r·? se změněnými údaji dílu (název, číslo, materiál, druh položky), exportujte znovu: výkres export pdf

@@ -22,6 +22,7 @@ import { recordPlacement } from "../placements";
 import { noteFeatureWarning } from "../feature-notes";
 import { pitchNote } from "../thread-spec";
 import { threadHelixTool } from "./thread-helix";
+import { threadClassError } from "../thread-spec";
 
 type Shape = r.Shape3D;
 type F<T extends Feature["type"]> = Extract<Feature, { type: T }>;
@@ -155,9 +156,13 @@ toolBuilder("thread", (f, ctx) => {
   const t = threadByName(f.designation);
   const pn = pitchNote(t); // stoupání mimo ISO 261 (M18×3) – ⚠ i u kosmetického závitu, ne ticho (vlna 22, bod 22d)
   if (pn) noteFeatureWarning(pn, "thread.pitch-nonstandard");
-  if (!f.modeled) return null; // kosmetický závit – jen ve výkrese
+  // K6 (vlna 24): STEJNÁ validace kosmetického i modelovaného závitu – kosmetický s neznámým označením (M60×2 dřív mimo
+  // katalog) se dřív uložil bez geometrie i bez kontroly; třída ISO 965 musí odpovídat straně závitu (R11)
   if (!t) throw new Error(tr("Neznámý závit „{0}“ – {1}.", f.designation, tr(THREAD_HINT)));
   if (!(f.length > 0)) throw new Error(tr("Délka závitu musí být kladná."));
+  const ce = f.cls?.trim() ? threadClassError(f.cls.trim(), !!f.internal) : null;
+  if (ce) throw new Error(ce);
+  if (!f.modeled) return null; // kosmetický závit – jen ve výkrese
   // skutečná šroubovice z označení (sdílené jádro s Tažením po šroubovici, kontrola, že drážka řeže povrch – 22a/22d)
   if (f.helix) return threadHelixTool(f, t, ctx.body, p.at, p.dir);
   return alignZ(revolvedZ(threadProfile(t, f.length, f.internal)), p.dir).translate(p.at);

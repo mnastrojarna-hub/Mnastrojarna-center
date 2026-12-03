@@ -73,12 +73,12 @@ describe("popisy děr z parametrů prvku Díra (ISO 129-1, ISO 15786)", () => {
   });
   it("závitová: hloubka závitu / hloubka vrtání; bez hloubky závitu jen jeden řádek; průchozí", () => {
     const t = { ...base, kind: "tapped" as const, thread: "M8", diameter: 6.8, depth: 20, threadDepth: 16 };
-    expect(holeCallout(t, 4)).toEqual(["4× M8 ↧16", "Ø6,8 ↧20"]);
-    expect(holeCallout({ ...t, threadDepth: 0 }, 2)).toEqual(["2× M8 ↧20"]);
-    expect(holeCallout({ ...t, depth: 0, threadDepth: 0 }, 1)).toEqual(["M8 skrz"]);
+    expect(holeCallout(t, 4)).toEqual(["4× M8-6H ↧16", "Ø6,8 ↧20"]);
+    expect(holeCallout({ ...t, threadDepth: 0 }, 2)).toEqual(["2× M8-6H ↧20"]);
+    expect(holeCallout({ ...t, depth: 0, threadDepth: 0 }, 1)).toEqual(["M8-6H skrz"]);
     // průchozí díra se závitem jen do hloubky (15. vlna, revize): délka závitu se neztratí – „M8 ↧16“ + „Ø6,8 skrz“
-    expect(holeCallout({ ...t, depth: 0 }, 1)).toEqual(["M8 ↧16", "Ø6,8 skrz"]);
-    expect(holeCallout({ ...t, thread: "M18x1.5", diameter: 16.5, depth: 20, threadDepth: 15 }, 1)).toEqual(["M18×1,5 ↧15", "Ø16,5 ↧20"]);
+    expect(holeCallout({ ...t, depth: 0 }, 1)).toEqual(["M8-6H ↧16", "Ø6,8 skrz"]);
+    expect(holeCallout({ ...t, thread: "M18x1.5", diameter: 16.5, depth: 20, threadDepth: 15 }, 1)).toEqual(["M18×1,5-6H ↧15", "Ø16,5 ↧20"]);
   });
   it("válcové a kuželové zahloubení", () => {
     expect(holeCallout({ ...base, diameter: 9, kind: "counterbore", cbDiameter: 15, cbDepth: 9 }, 4)).toEqual(["4× Ø9 skrz", "⌴ Ø15 ↧9"]);
@@ -124,7 +124,7 @@ describe("příklad A z návodu – hřídel (rotační díl)", async () => {
   it("rozpozná rotační díl; každý rozměr jednou, žádné duplicity ani překryvy textů", () => {
     expect(d.smart.report.kind).toBe("turned");
     const L = labels(d.drawing, d.smart.annotations);
-    for (const s of ["M20×1,5", "Ø30", "Ø40", "Ø25", "Ø17", "30", "3", "(50)", "15", "42", "140", "25", "1,5×45°", "2× R1"]) expect(L, s).toContain(s);
+    for (const s of ["M20×1,5-6g", "Ø30", "Ø40", "Ø25", "Ø17", "30", "3", "(50)", "15", "42", "140", "25", "1,5×45°", "2× R1"]) expect(L, s).toContain(s);
     expect(new Set(L).size).toBe(L.length);
     expect(dimDuplicates(d.drawing.views, d.smart.annotations)).toEqual([]);
     expect(overlaps(d.drawing, d.smart.annotations)).toEqual([]);
@@ -204,7 +204,7 @@ describe("příklad C z návodu – deska (slepé závitové díry, průchozí d
   it("hranolový díl: popisy děr, rozteče od os souměrnosti, kapsa bez polohových kót, celkové rozměry jednou", () => {
     expect(d.smart.report.kind).toBe("prismatic");
     const L = labels(d.drawing, d.smart.annotations);
-    for (const s of ["4× M8 ↧10 / Ø6,8 ↧14", "2× Ø8,5 skrz", "90", "50", "60", "30", "↧8", "4× R5", "120", "80", "20"]) expect(L, s).toContain(s);
+    for (const s of ["4× M8-6H ↧10 / Ø6,8 ↧14", "2× Ø8,5 skrz", "90", "50", "60", "30", "↧8", "4× R5", "120", "80", "20"]) expect(L, s).toContain(s);
     expect(L.filter((x) => x === "50").length).toBe(2); // rozteč děr (Y) a šířka kapsy (X) – jiný význam
     expect(L).not.toContain("35"); // kapsa uprostřed: poloha od hrany by byla zbytečná
     expect(L.some((x) => x.startsWith("Ø102"))).toBe(false); // obdélníkové rozmístění není roztečná kružnice
@@ -227,8 +227,8 @@ describe("příklad C z návodu – deska (slepé závitové díry, průchozí d
   it("SVG, DXF, PDF a DWG: popisy děr se značkami jako čáry, text bez značek", async () => {
     const out = withAnnotations(d.drawing, d.smart.annotations);
     expect(out.texts.some((t) => /[↧⌴⌵]/.test(t.s))).toBe(false);
-    expect(out.texts.map((t) => t.s)).toEqual(expect.arrayContaining(["4× M8", "10", "Ø6,8", "14"]));
-    expect(out.svg).toContain(">4× M8<");
+    expect(out.texts.map((t) => t.s)).toEqual(expect.arrayContaining(["4× M8-6H", "10", "Ø6,8", "14"]));
+    expect(out.svg).toContain(">4× M8-6H<");
     expect(out.dxf).toContain("4\\U+00D7 M8");
     const fonts = { regular: fs.readFileSync(path.resolve(__dirname, "../../public/fonts/Roboto-Regular.ttf")).buffer as ArrayBuffer };
     const pdf = await drawingToPdf({ ...out, title: "Deska" }, fonts);
@@ -237,7 +237,7 @@ describe("příklad C z návodu – deska (slepé závitové díry, průchozí d
     const dwg = await drawingToDwg(out, { version: "R2018" });
     const ents = [...DwgReader.readFromStream(dwg).entities!] as unknown as { objectName: string; value?: string; layer: { name: string } }[];
     const tx = ents.filter((e) => e.objectName === "TEXT").map((e) => e.value ?? "");
-    expect(tx).toEqual(expect.arrayContaining(["4× M8", "10", "Ø6,8", "14"]));
+    expect(tx).toEqual(expect.arrayContaining(["4× M8-6H", "10", "Ø6,8", "14"]));
     expect(tx.some((x) => /[↧⌴⌵]/.test(x))).toBe(false);
     expect(ents.filter((e) => e.layer?.name === "KOTY" && e.objectName !== "TEXT").length).toBeGreaterThan(20);
   }, 60_000);
@@ -306,14 +306,15 @@ describe("textové příkazy výkresu nad modelem: kótovat, tolerance, výkres 
     expect((s.options as { views: Record<string, boolean> }).views).toMatchObject({ front: true, left: true, top: false, iso: true });
     expect((s.meta as { tolerance: string }).tolerance).toBe("ISO 2768-mK");
     expect(log.some((l) => /^✓ Chytré kóty \(řetězově\): 14 kót a popisů – přední 14/.test(l))).toBe(true);
-    const tol = s.annotations.find((a) => a.type === "dim" && a.suffix === "h6");
-    expect(tol && annLabel([], tol)).toBe("Ø30h6");
+    // vlna 24 (C8): tolerance je strukturované pole kóty
+    const tol = s.annotations.find((a) => a.type === "dim" && a.tolerance?.kind === "fit" && a.tolerance.code === "h6");
+    expect(tol && annLabel([], tol)).toBe("Ø30 h6");
     const st = log.find((l) => l.startsWith("Výkres „List 1“"))!;
     expect(st).toContain("list A3 na šířku");
     expect(st).toContain("Duplicity: žádné");
     expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
     expect(st).toContain("přední: ");
-    expect(st).toContain("Ø30h6");
+    expect(st).toContain("Ø30 h6");
     expect(st).toContain("nepředepsané tolerance ISO 2768-mK");
   }, 120_000);
   it("tolerance: závit (M20 6g) a nejednoznačná kóta se seznamem kandidátů", async () => {

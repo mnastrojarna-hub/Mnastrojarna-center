@@ -105,6 +105,40 @@ export function threadGroove(s: GrooveSpec): Groove {
   return { groove, helix, helixAt, inward, baseR: s.R - 0.15 * inward, tipR: s.R + s.depth * inward };
 }
 
+/**
+ * Táž drážka postavená OD KONCE (osa obráceně, začátek v koncovém bodě šroubovice, natočená tak, aby začínala tam, kde
+ * původní končí) – geometricky totožná, jiný průběh hran. K6 (QA1-02, vlna 24): drážka vnitřního závitu M60×2 (R 29,
+ * 19,5 otáčky) končící přesně na čelní ploše díry – booleovská operace jádra vrátila těleso beze změny („Tažení po šroubovici
+ * s poloměrem 29 neudělá nic“), zatímco tatáž drážka postavená od druhého konce řeže správně.
+ */
+export function reversedGroove(s: GrooveSpec): Shape {
+  const end = addV(s.center, scaleV(s.dir, s.pitch * s.turns));
+  const rev = threadGroove({ ...s, center: end, dir: scaleV(s.dir, -1) });
+  const want = helixOf(s).helixAt(s.turns).rad;
+  const got = rev.helixAt(0).rad;
+  // úhel mezi radiálními směry kolem osy (znaménko podle osy původní šroubovice)
+  const cr: Vec3 = [got[1] * want[2] - got[2] * want[1], got[2] * want[0] - got[0] * want[2], got[0] * want[1] - got[1] * want[0]];
+  const sin = cr[0] * s.dir[0] + cr[1] * s.dir[1] + cr[2] * s.dir[2];
+  const cos = got[0] * want[0] + got[1] * want[1] + got[2] * want[2];
+  const deg = (Math.atan2(sin, cos) * 180) / Math.PI;
+  return Math.abs(deg) > 1e-9 ? (rev.groove.rotate(deg, s.center, s.dir) as Shape) : rev.groove;
+}
+
+/** Odebere drážku z tělesa; když jádro vrátí těleso beze změny objemu, zkusí tutéž drážku postavenou od konce (K6). */
+export function cutGroove(cut: (tool: Shape) => Shape, before: number, groove: Shape, s: GrooveSpec): { out: Shape; tool: Shape } {
+  const out = cut(groove);
+  const same = (x: Shape) => Math.abs(r.measureVolume(x) - before) <= 1e-7 * Math.max(1, Math.abs(before));
+  if (!same(out)) return { out, tool: groove };
+  try {
+    const alt = reversedGroove(s);
+    const out2 = cut(alt);
+    if (!same(out2)) return { out: out2, tool: alt };
+  } catch {
+    /* náhradní stavba se nepodařila – platí původní výsledek (⚠ „těleso nezměnil“ ohlásí stavba) */
+  }
+  return { out, tool: groove };
+}
+
 /* ───────────────────────── kontrola: drážka řeže povrch ───────────────────────── */
 
 export type ReachKind = "ok" | "tip-tangent" | "no-reach" | "wrong-side";
@@ -298,6 +332,9 @@ export function threadHelixTool(f: Extract<Feature, { type: "thread" }>, t: Metr
   if (body) {
     const note = reachNote(threadReach(body, spec, g, countSub(body, "FACE")), spec, { name: t.name, d: t.d, tap: t.tap });
     if (note) noteFeatureWarning(note.text, note.code);
+    // K6: drážka, kterou jádro neodebere (konec přesně na čele díry), se postaví od druhého konce – zkouška na tělese
+    const v0 = r.measureVolume(body);
+    return cutGroove((tool) => body.cut(tool) as Shape, v0, g.groove, spec).tool;
   }
   return g.groove;
 }

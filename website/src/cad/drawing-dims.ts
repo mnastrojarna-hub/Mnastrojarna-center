@@ -25,7 +25,7 @@ import { holeDrillD, holeHeadOf, holeKindOf, holeTip } from "./hole-spec";
 import { expectedDims } from "./dim-check";
 import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
-import { threadsOfFeatures, type ThreadView } from "./thread-spec";
+import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchPlane, type Vec2, type Vec3 } from "./types";
 
@@ -46,6 +46,8 @@ export type SmartReport = {
   holeMode?: Record<string, "ordinate" | "table" | "edges">;
   /** pohledy, ve kterých se kóty poloh děr nevešly (automatika přejde na souřadnicové kóty) */
   posSkipped?: string[];
+  /** celkové rozměry, které se nevešly (pohled, směr, délka a text v `skipped`) – kryje-li je vlastní kóta listu, hlášení odpadne */
+  ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
   /** pohledy, ve kterých se nevešly ani souřadnicové kóty (automatika přejde na tabulku děr) */
   ordFailed?: string[];
   /** pohled tabulky děr (polohy děr v tabulce na listu, ne kótami) */
@@ -192,7 +194,7 @@ const holeDir = (f: HoleF): Vec3 => unit(f.dirDef?.kind === "vector" ? f.dirDef.
  * Závitová díra s vrtákem jiným než tabulkovým (jádro D1, zadaný průměr) nese i řádek vrtáku („M8 ↧20“ + „Ø6,647 ↧20“);
  * slepá díra s jiným hrotem než 118° má úhel v závorce, ploché dno poznámku „(ploché dno)“ (hloubka = celá hloubka).
  */
-export function holeCallout(f: Pick<HoleF, "kind" | "diameter" | "depth" | "cbDiameter" | "cbDepth" | "csDiameter" | "csAngle" | "thread" | "threadDepth" | "end" | "tipAngle" | "tapDrill" | "head">, count: number, measuredDepth?: number): string[] {
+export function holeCallout(f: Pick<HoleF, "kind" | "diameter" | "depth" | "cbDiameter" | "cbDepth" | "csDiameter" | "csAngle" | "thread" | "threadDepth" | "end" | "tipAngle" | "tapDrill" | "head" | "threadClass">, count: number, measuredDepth?: number): string[] {
   const n = count > 1 ? `${count}× ` : "";
   const kind = holeKindOf(f);
   // zahloubení (i u závitové díry se zahloubením = zahloubení + vrták + závit): řádek „⌴ Ø20 ↧7“ / „⌵ Ø10 × 90°“ za dírou
@@ -209,7 +211,9 @@ export function holeCallout(f: Pick<HoleF, "kind" | "diameter" | "depth" | "cbDi
   const bottom = !blindEnd ? "" : tip === null ? ` (${tr("ploché dno")})` : Math.abs(tip - 118) > 0.01 ? ` (${fmtDim(tip)}°)` : "";
   if (kind === "tapped" && f.thread) {
     const t = threadByName(f.thread);
-    const name = t?.name ?? f.thread;
+    // R11 (vlna 24): označení závitu s toleranční třídou ISO 965 (výchozí 6H)
+    const base = t?.name ?? f.thread;
+    const name = classInText(base) ? base : withThreadClass(base, f.threadClass?.trim() || defaultThreadClass(true));
     const td = f.threadDepth && f.threadDepth > 0 ? f.threadDepth : 0;
     // vrták na výkres: průměr na tisíciny (jádro D1 6,647), jiný než tabulkový se uvádí vždy
     const drill = `Ø${fmtDrill(holeDrillD({ ...f, kind }))}`;
@@ -264,6 +268,7 @@ type Ctx = {
   calls: { req: CallReq; what: string }[];
   noRoom: number;
   dropped: string[];
+  ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
   rot: ViewRotation;
   /** rotační díl: osa a čela (poloha příčných děr podél osy se kótuje od čela, ne od počátku modelu) */
   turn: { ax: GAxis; tMin: number; tMax: number; rMin: number; rMax: number } | null;
@@ -434,7 +439,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
     gen: smartGenKey(doc, d.views, opts),
     annotations,
     report: {
-      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped,
+      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}),
       ...(Object.keys(c.holeMode).length ? { holeMode: c.holeMode } : {}),
       ...(posSkipped.length ? { posSkipped } : {}),
       ...(c.ordFailed.length ? { ordFailed: c.ordFailed } : {}),
@@ -605,7 +610,9 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     if (th) {
       const name = threadByName(th.designation)?.name ?? th.designation;
       const m = /^M(\d+(?:[.,]\d+)?)(.*)$/.exec(name);
-      return { prefix: "M", suffix: m?.[2] || undefined, what: name, thread: th };
+      // R11 (vlna 24): toleranční třída za označením („M20×1,5-6g“) – součást vygenerované přípony (splitSuffix ji bere jako část Chytrých kót)
+      const suffix = `${m?.[2] ?? ""}-${th.cls}`;
+      return { prefix: "M", suffix, what: name, thread: th };
     }
     return { prefix: "Ø", what: `Ø${fmtDim(2 * s.r)}` };
   };
@@ -1193,6 +1200,7 @@ function prismaticDims(c: Ctx) {
     if (!(L > 1e-6)) continue;
     let ok = false;
     let shown: PV | null = null;
+    let shownDir: "h" | "v" = "h";
     for (const v of order) {
       const isH = Math.abs(Math.abs(dot(v.cam.x, A)) - 1) < 1e-6;
       const isV = Math.abs(Math.abs(dot(upOf(v.cam), A)) - 1) < 1e-6;
@@ -1204,7 +1212,10 @@ function prismaticDims(c: Ctx) {
         dir === "h" ? { bottom: { a: [x0, y1], b: [x1, y1] }, top: { a: [x0, y0], b: [x1, y0] } } : { left: { a: [x0, y1], b: [x0, y0] }, right: { a: [x1, y1], b: [x1, y0] } };
       const used = c.lay.placed.filter((p) => p.ann.view === v.key && p.side && sides.includes(p.side));
       const minRow = used.length ? Math.max(...used.map((p) => (p.row ?? 0) + 1)) : 0;
-      shown ??= v;
+      if (!shown) {
+        shown = v;
+        shownDir = dir;
+      }
       // tiše: nevejde-li se v tomto pohledu, zkusí se další; hlásí se jen, když se nevešel nikde
       const res = lin(c, v, { key: `ov:${"xyz"[k]}`, dir, ...alt[sides[0]]!, sides, minRow }, fmtDim(L), alt, true);
       if (res) {
@@ -1213,7 +1224,9 @@ function prismaticDims(c: Ctx) {
       }
     }
     if (!ok && shown) {
-      c.skipped.push(tr("{0}: nevešlo se čistě na list ({1})", fmtDim(L), tr(VIEW_NAME[shown.key] ?? shown.key)));
+      const text = tr("{0}: nevešlo se čistě na list ({1})", fmtDim(L), tr(VIEW_NAME[shown.key] ?? shown.key));
+      c.skipped.push(text);
+      (c.ovSkipped ??= []).push({ view: shown.key, dir: shownDir, L, text });
       c.noRoom++;
     } else if (!ok) c.skipped.push(tr("celkový rozměr {0}: žádný pohled ho neukazuje v pravé délce", fmtDim(L)));
   }

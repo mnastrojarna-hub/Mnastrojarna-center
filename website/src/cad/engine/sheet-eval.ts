@@ -63,11 +63,14 @@ export type SheetIssue = { code: Code; sheet: string; text: string; level?: Code
 /** název listu do protokolu (název, jinak „list N“) */
 export const sheetLabel = (doc: CadDoc, idx: number) => doc.drawings?.[idx]?.name || tr("list {0}", idx + 1);
 
+const TOL_RULE_CODES = new Set<string>(["drawing.title-tolerances-missing", "drawing.dim-tol-unstructured", "drawing.dim-untoleranced-functional", "drawing.fit-nonstandard", "drawing.thread-class-missing"]);
+
 /** hlášení výkresu (cad/drawing-issues.ts) jako nález listu `sheet` */
 export function sheetIssue(i: DrawingIssue, sheet: string): SheetIssue {
   const code = issueCode(i);
   // kód s výchozí úrovní ✗ (chyba příkazu agenta – vlna 23) jako nález listu: úroveň hlášení (⚠ / ℹ)
-  const own = i.level !== "error" && codeDef(code)?.level === "error" ? { level: i.level } : {};
+  // pravidla R9–R11 (drawing-tolrules): ℹ (soubor z disku, odhad z geometrie) zůstává ℹ – nesmí se z něj stát ⚠
+  const own = (i.level !== "error" && codeDef(code)?.level === "error") || (i.level === "note" && TOL_RULE_CODES.has(code)) ? { level: i.level } : {};
   return { code, sheet, text: i.text, ...(code === "drawing.section-miss" || i.level === "error" ? { level: "error" as const } : own), ...(i.data ? { data: i.data } : {}) };
 }
 
@@ -98,7 +101,11 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   const res = await compute(doc, sheetMeta(doc, s, idx, await extras()), o);
   const name = sheetLabel(doc, idx);
   const out: SheetIssue[] = issuesOf(res).map((i) => sheetIssue(i, name));
-  const skipped = o.dimensions === "smart" ? (res.smart?.report.skipped ?? []) : [];
+  // celkový rozměr, který Chytré kóty neumístily, ale list ho má jako vlastní kótu (výkres doplnit kóty / ruční): ne „vynecháno“
+  const { dimValue } = await import("../drawing-marks");
+  const own = (s.annotations ?? []).filter((a): a is Extract<DrawingAnnotation, { type: "dim" }> => a.type === "dim" && !a.auto);
+  const covered = new Set((res.smart?.report.ovSkipped ?? []).filter((q) => own.some((a) => a.view === q.view && a.kind === (q.dir === "h" ? "horizontal" : "vertical") && Math.abs(dimValue(res.views, a) - q.L) <= 1e-3 * Math.max(1, q.L))).map((q) => q.text));
+  const skipped = o.dimensions === "smart" ? (res.smart?.report.skipped ?? []).filter((t) => !covered.has(t)) : [];
   if (skipped.length) out.push({ code: "drawing.warning", sheet: name, text: tr("vynecháno: {0}", skipped.join("; ")) });
   // kontrola kót pro výrobní úplnost (vlna 22, bod 18): ⚠ drawing.dims-incomplete, ℹ drawing.tol-nonfunctional
   out.push(...(await dimSheetIssues(doc, s, res, o)).map((i) => sheetIssue(i, name)));
@@ -153,11 +160,12 @@ export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["draw
 
 /** hlášení kontroly kót listu (poznámky listu se sloučenými Chytrými kótami jako ve `výkres stav`) */
 async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>): Promise<DrawingIssue[]> {
-  const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing")]);
+  const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet }, { withAnnotations }, { tolRuleIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing"), import("../drawing-tolrules")]);
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
-  // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠)
-  return dimCheckIssues(sheetDimCheck(doc, withAnnotations(res, anns), anns, o), { sheetId: s.id, agent: agentSheet(s) });
+  // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R9–R11: hlavička, tolerance, uložení, závity (drawing-tolrules.ts)
+  const dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, o);
+  return [...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }), ...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) })];
 }
 
 /** ruční kóty listu po změně modelu (poznámky se sloučenými Chytrými kótami – id jako ve `výkres stav`) → hlášení nebo null */

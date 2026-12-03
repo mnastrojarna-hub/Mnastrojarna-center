@@ -728,7 +728,7 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
           </Field>
           <Field label={tr("Označení závitu (text)")}>
             <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" aria-label={tr("Označení závitu díry")} value={f.thread ?? ""} placeholder={tr("např. M18×1,5")} onChange={(e) => set(threadPatch(f, e.target.value))} />
-            {!thread && (f.thread ?? "").trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – M2 až M48, volitelně se stoupáním (M18×1,5).")}</span>}
+            {!thread && (f.thread ?? "").trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – M2 až M100, volitelně se stoupáním (M18×1,5).")}</span>}
           </Field>
           <Num label={tr("Hloubka závitu")} value={f.threadDepth ?? 0} min={0} hint={tr("0 = celá")} bind={b("threadDepth")} onChange={(v) => set({ threadDepth: v })} />
           {thread && <TapDrillField f={f} t={thread} set={set} b={b} />}

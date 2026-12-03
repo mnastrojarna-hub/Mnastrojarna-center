@@ -140,7 +140,8 @@ describe("S1 – přesun do razítka bez ztráty (correct-F4)", () => {
         expect(txt(r), t).toMatch(/výkres razítko \S+=/);
       } else {
         moved.push(t);
-        expect(errs(r), t).toEqual([]);
+        // vlna 24 (R9a): přesunutá obecná tolerance bez třídy geometrie („ISO 2768 mittel“) hlavičku nedoplní – ✗ jiného pravidla
+        expect(errs(r).filter((c) => c !== "drawing.title-tolerances-missing"), t).toEqual([]);
         expect(lostTokens(t, cells(d)), t).toEqual([]);
         expect(d.drawings![0].annotations.some((a) => a.type === "text"), t).toBe(false);
       }
@@ -243,7 +244,8 @@ describe("S3 – nález celého dokumentu bez „list …:“, ⚠ načteného s
 describe("B1 – revize s údajem razítka jako změna (bypass-F1)", () => {
   it.each(["doplněno kalit a popustit", "doplněno černit", "doplněno hrany otupit", "změna: cementovat"])("revize „%s“ bez údaje v razítku = ✗, žádné ✓", async (rev) => {
     const ws = new MemoryWorkspace();
-    const r = await run(ws, [...PART(), "výkres nepředepsané ISO 2768-mK", `výkres revize A "${rev}"`, "výkres stav"]);
+    // vlna 24 (R9a): nový list má hrany z Nastavení – „bez údaje v razítku“ = hrany vyprázdnit
+    const r = await run(ws, [...PART(), "výkres nepředepsané ISO 2768-mK", 'výkres razítko hrany=""', `výkres revize A "${rev}"`, "výkres stav"]);
     expect(errs(r)).toContain("drawing.note-title-data");
     expect(txt(r)).not.toMatch(OK_RE);
   }, 120000);

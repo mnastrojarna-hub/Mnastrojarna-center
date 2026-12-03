@@ -120,7 +120,7 @@ díra 8 skrz v 100 60 20`;
     const { orig, rt, script } = await roundTrip(
       `${PART}
 výkres A3 pohledy přední,horní
-výkres razítko šablona=nástrojářská číslo="NS-100" kreslil="JN" kontroloval="KP" schválil="MV" zákazník="Zákazník A" projekt="P-1" firma="Firma s.r.o." polotovar="Plech 20" počet="4 ks" tepelné="kalit 58 HRC" povrch="černit" úhly="±0,5°" sražení="±0,2" hrany="ISO 13715 -0,3" poznámka="Viz model"
+výkres razítko šablona=nástrojářská číslo="NS-100" kreslil="JN" kontroloval="KP" schválil="MV" zákazník="Zákazník A" projekt="P-1" firma="Firma s.r.o." polotovar="Plech 20" počet="4 ks" tepelné="kalit 58 HRC" povrch="černit" úhly="±0,5°" sražení="±0,2" hrany="ISO 13715 -0,3" geometrie="ISO 2768-2 K" poznámka="Viz model"
 výkres nepředepsané desetinná ±0,2 ±0,1 ±0,02 ±0,01
 výkres revize A "první vydání" datum 1.11.2026 kreslil "JN"
 výkres revize B "díra 8" datum 5.11.2026
@@ -217,18 +217,20 @@ výkres A3 pohledy přední,horní
 výkres list nový "Detaily"
 výkres A4 pohledy iso
 výkres list 1
-výkres razítko šablona=nástrojářská číslo="D-7" zákazník="Zákazník G" polotovar="P 10×80×60" logo="${logo}"
+výkres razítko šablona=nástrojářská číslo="D-7" zákazník="Zákazník G" polotovar="P 10×80×60" úhly="±0°30′" geometrie="ISO 2768-2 K" logo="${logo}"
 výkres nepředepsané desetinná ±0,2 ±0,1 ±0,02 ±0,01
 výkres revize A "první vydání" datum 3.3.2026`,
       "Dva listy",
     );
     const m2 = rt.drawings![1].meta as Rec;
-    expect([m2.template, m2.number, m2.revision, m2.customer, m2.stock, m2.tolerance, m2.tolTable, m2.logo].map((v) => v || undefined)).toEqual(Array(8).fill(undefined));
+    expect([m2.template, m2.number, m2.revision, m2.customer, m2.stock, m2.tolTable, m2.angleTol, m2.geoTol, m2.logo].map((v) => v || undefined)).toEqual(Array(9).fill(undefined));
+    // R9a (vlna 24): list 2 má vlastní výchozí obecné tolerance z Nastavení firmy, tabulku listu 1 nepřevezme
+    expect([m2.tolerance, m2.roughness, m2.edges]).toEqual(["ISO 2768-mK", "Ra 3,2", "ISO 13715 -0,3"]);
     expect(sheetCanon(rt, 0)).toEqual(sheetCanon(orig, 0));
     expect(sheetCanon(rt, 1)).toEqual(sheetCanon(orig, 1));
     expect(propsCanon(rt)).toEqual({ number: "D-7" });
     expect(propsCanon(rt)).toEqual(propsCanon(orig));
-    expect(script.text).toMatch(/^výkres razítko šablona=iso7200 číslo="" revize="" zákazník="" polotovar="" nepředepsané=""\nvýkres razítko logo=ne$/m);
+    expect(script.text).toMatch(/^výkres razítko šablona=iso7200 číslo="" revize="" zákazník="" polotovar="" nepředepsané="ISO 2768-mK" úhly="" geometrie=""\nvýkres razítko logo=ne$/m);
     await sameAgain();
     // list, který razítko listu 1 převzal (vznikl až po něm), ho nese dál a skript ho nepíše dvakrát
     const inherit = await roundTrip(`nový díl "Dva listy"\nkvádr 80 60 10\nvýkres A3 pohledy přední\nvýkres razítko šablona=kompaktní číslo="D-8" zákazník="Z"\nvýkres list nový "Detaily"\nvýkres A4 pohledy iso\nvýkres razítko projekt="P2"`, "Dva listy");
@@ -487,7 +489,7 @@ sestava vazba mez-vzdálenosti "Stírací deska" spodní "Spodní deska" horní 
       const part = await roundTrip(
         `${PART}
 výkres A3 pohledy přední,horní,levý pružiny plně
-výkres razítko šablona=kompaktní zákazník="Z" počet="2" tepelné="kalit" povrch="zinek" úhly="±1°" sražení="±0,3" firma="F"
+výkres razítko šablona=kompaktní zákazník="Z" počet="2" tepelné="kalit" povrch="zinek" úhly="±1°" sražení="±0,3" geometrie="ISO 2768-2 K" firma="F"
 výkres nepředepsané desetinná ±0,2 ±0,1 ±0,02 ±0,01
 výkres revize A "vydání" datum 1.11.2026 kreslil "JN"
 výkres detail přední v 20 10 poloměr 8 měřítko 2:1 umístit 60 60

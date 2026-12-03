@@ -28,6 +28,7 @@ import type { DrawingOptions, DetailView, ModelView, RevisionItem, GenEdit, Draw
 import type { AuxViewOpt, CutSectionOpt, ViewBreakOpt } from "./drawing-views";
 import { tr } from "./i18n";
 import { rangesText } from "./drawing-balloons";
+import { sheetPrefs } from "./drawing-agent";
 import { applyTemplate, defaultTemplateName, sameName, TEMPLATE_FIELDS } from "./title-templates";
 import type { CadDoc, DrawingDoc, Vec2 } from "./types";
 
@@ -140,6 +141,7 @@ const TITLE_FIELDS: [string, W3][] = [
   ["tolerance", L("nepředepsané", "general", "allgemeintoleranz")],
   ["angleTol", L("úhly", "angles", "winkel")],
   ["chamferTol", L("sražení", "chamfers", "fasen")],
+  ["geoTol", L("geometrie", "geometric", "geometrie")],
   ["edges", L("hrany", "edges", "kanten")],
   ["note", L("poznámka", "note", "hinweis")],
 ];
@@ -214,7 +216,7 @@ const viewsOn = (opts: Rec): Record<string, boolean> => ({ ...SCRIPT_DEFAULT_VIE
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 /** údaje razítka, které nový list převezme z aktivního (title-block.ts INHERITED_TITLE – hlídá test) */
-export const SCRIPT_INHERITED_TITLE = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "edges", "roughness"];
+export const SCRIPT_INHERITED_TITLE = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
 /** popisové údaje dokumentu, které nastavuje řádek razítka (drawing-agent.ts case "title") */
 const PROP_KEYS = ["number", "author", "revision"] as const;
 type PropKey = (typeof PROP_KEYS)[number];
@@ -240,7 +242,11 @@ export const titleState = (docName: string): TitleState => ({ docName, props: { 
  */
 function titleBase(st: TitleState, how: "new" | "sheet" | "same"): Rec {
   const prev = st.sheets[st.sheets.length - 1]?.meta;
-  if (!prev || how === "new") return { name: st.docName, number: st.props.number, author: st.props.author, revision: st.props.revision, tolerance: "" };
+  if (!prev || how === "new") {
+    // nový list při čtení skriptu dostane obecné tolerance, drsnost a hrany z Nastavení firmy (R9a, vlna 24 – newSheet)
+    const pm = sheetPrefs().meta;
+    return { name: st.docName, number: st.props.number, author: st.props.author, revision: st.props.revision, tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}) };
+  }
   if (how === "same") return { ...prev };
   const m: Rec = {};
   for (const k of SCRIPT_INHERITED_TITLE) if (prev[k] !== undefined) m[k] = prev[k];

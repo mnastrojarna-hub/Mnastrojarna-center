@@ -387,17 +387,20 @@ describe("kolo 7: „✓ výkres PDF“ nad ⚠ / ✗ listu – zápis výkresu 
     return { r, files: (h.files as MemoryFiles).files };
   };
   const drawOk = (full: string | undefined) => (full ?? "").split("\n").filter((l) => /^✓ L\d+ výkres (PDF|DXF|SVG|DWG)/.test(l));
-  const NO_TOL = 'nový díl "Deska A"\nkvádr 60 40 10\nvýkres A4\nvýkres export pdf';
+  // vlna 24 (R9a): nový list má nepředepsané tolerance z Nastavení – ⚠ listu dává číselná ± na lícovaném Ø (R10)
+  const NO_TOL = 'nový díl "Deska A"\nkvádr 60 40 10\ndíra 20 skrz v 30 20 10\nvýkres A4\nvýkres tolerance Ø20 ±0,01\nvýkres export pdf';
+  const NO_TOL_RE = /číselná tolerance na lícovaném průměru/;
   it("list bez nepředepsaných tolerancí: řádek zápisu ℹ „zapsáno, nálezy níže“, ⚠ pod ním, žádné „✓ výkres PDF“", { timeout: 180_000 }, async () => {
     const { r, files } = await run(NO_TOL);
     expect(drawOk(r.full)).toEqual([]);
-    expect(r.full).toMatch(/^ℹ L4 msg\.note "Deska A": výkres PDF: .* – zapsáno, nálezy níže$/m);
-    expect(r.entries.some((e) => e.line === 4 && e.code === "drawing.warning" && /nepředepsané tolerance/.test(e.text))).toBe(true);
+    expect(r.full).toMatch(/^ℹ L6 msg\.note "Deska A": výkres PDF: .* – zapsáno, nálezy níže$/m);
+    expect(r.entries.some((e) => e.line === 6 && e.code === "drawing.warning" && NO_TOL_RE.test(e.text))).toBe(true);
     expect(files.size).toBe(1); // bez přísného režimu se soubor zapíše
   });
   it("funkční plocha bez tolerované kóty (repro 79e): žádné „✓ výkres PDF“ nad ⚠ funkční polohy", { timeout: 180_000 }, async () => {
     const { r } = await run('nový díl "Deska A"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nfunkční F2 ±0,02\nvýkres export pdf');
-    expect(r.entries.some((e) => e.line === 6 && e.code === "drawing.warning" && /funkční poloha F2/.test(e.text))).toBe(true);
+    // vlna 24 (R9c): funkční prvek z modelu bez tolerance na listu agenta = ✗ a export listu odmítnut (dřív ⚠ drawing.warning)
+    expect(r.entries.some((e) => e.line === 6 && e.level === "error" && e.code === "drawing.dim-untoleranced-functional" && /F2/.test(e.text))).toBe(true);
     expect(drawOk(r.full)).toEqual([]);
   });
   it("řez mimo těleso (✗ na řádku příkazu řezu): zápis výkresu ℹ, ne ✓ – soubor ten nález nese", { timeout: 180_000 }, async () => {
@@ -409,7 +412,8 @@ describe("kolo 7: „✓ výkres PDF“ nad ⚠ / ✗ listu – zápis výkresu 
   it("přísný režim: ⚠ listu zastaví běh a soubor výkresu se NEZAPÍŠE (žádný F, files=0); čistý list se zapíše a je ✓", { timeout: 180_000 }, async () => {
     const a = await run(NO_TOL, true);
     expect(a.r.protocol).toMatch(/^MNCAD\/1 STOP /);
-    expect(a.r.entries.find((e) => e.code === "drawing.warning")?.text).toMatch(/^soubor nezapsán \(přísný režim zastaví běh\) – Výkres nemá nepředepsané tolerance/);
+    // vlna 24: ⚠ listu (R10) přijde už u příkazu tolerance – přísný režim zastaví běh tam, výkres se nezapíše
+    expect(a.r.entries.find((e) => e.code === "drawing.fit-nonstandard")?.text).toMatch(/číselná tolerance na lícovaném průměru/);
     expect(a.files.size).toBe(0);
     expect(a.r.protocol).not.toMatch(/^F /m);
     expect(a.r.full).not.toMatch(/výkres PDF: Deska/);
@@ -419,10 +423,10 @@ describe("kolo 7: „✓ výkres PDF“ nad ⚠ / ✗ listu – zápis výkresu 
     expect(drawOk(ok.r.full)).toHaveLength(1); // ✓ zápisu zůstává jen u listu bez nálezu
   });
   it("přísný režim s výjimkou `přísně kromě drawing.warning`: soubor se zapíše, řádek zápisu ℹ, ⚠ pod ním", { timeout: 180_000 }, async () => {
-    const { r, files } = await run(NO_TOL.replace("výkres export pdf", "přísně kromě drawing.warning\nvýkres export pdf"), true);
+    const { r, files } = await run(NO_TOL.replace("výkres tolerance", "přísně kromě drawing.warning,drawing.fit-nonstandard\nvýkres tolerance"), true);
     expect(files.size).toBe(1);
     expect(drawOk(r.full)).toEqual([]);
-    expect(r.entries.some((e) => e.code === "drawing.warning" && /^Výkres nemá/.test(e.text))).toBe(true);
+    expect(r.entries.some((e) => e.code === "drawing.warning" && NO_TOL_RE.test(e.text))).toBe(true);
   });
 });
 

@@ -71,8 +71,9 @@ describe("Chytré kóty se vyhnou celému razítku podle šablony (dřív jen 18
   for (const [tpl, sheet, h] of [
     ["nástrojářská", "výkres A4", 64],
     ["nástrojářská", "výkres A4 měřítko 1:2", 64],
-    ["kompaktní", "výkres A4", 27],
-    ["iso7200", "výkres A4", 38],
+    // R9a (vlna 24): nový list má nepředepsané tolerance, drsnost a hrany z Nastavení → technický pás +10 mm
+    ["kompaktní", "výkres A4", 37],
+    ["iso7200", "výkres A4", 48],
   ] as const) {
     it(`${tpl}, ${sheet}: žádná čára ani text kóty v razítku`, async () => {
       const { doc, log } = await runText(MODEL + `${sheet}\nvýkres razítko šablona=${tpl}\nkótovat\nvýkres stav`);

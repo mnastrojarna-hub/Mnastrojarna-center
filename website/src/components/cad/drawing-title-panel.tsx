@@ -219,6 +219,7 @@ export function TitleBlockSection({ meta, setM, persistProps, onMaterialChange, 
       <div className="grid grid-cols-2 gap-2">
         <Field name="angleTol" label={tr("Tolerance úhlů")} value={meta.angleTol} onChange={(v) => setM({ angleTol: v })} placeholder={g?.kind === "iso2768" ? `ISO 2768-${g.lin}` : "±0°30′"} />
         <Field name="chamferTol" label={tr("Tolerance sražení")} value={meta.chamferTol} onChange={(v) => setM({ chamferTol: v })} placeholder={g?.kind === "iso2768" ? `ISO 2768-${g.lin}` : "±0,2"} />
+        <Field name="geoTol" label={tr("Obecné geometrické tolerance")} value={meta.geoTol} onChange={(v) => setM({ geoTol: v })} placeholder={g?.kind === "iso2768" && g.geo ? `ISO 2768-2 ${g.geo}` : "ISO 2768-2 K"} />
       </div>
     </div>
   );
