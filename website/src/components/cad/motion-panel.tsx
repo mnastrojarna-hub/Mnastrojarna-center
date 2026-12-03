@@ -28,6 +28,7 @@ import { buildMotor, fitDuration, motorArrow, motorCurrent, motorIsAbsolute, mot
 import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "@/cad/motion-dynamic-report";
 import { DynChart, DynamicSettings, MotionModeSwitch } from "./motion-dynamic-panel";
 import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
+import { phaseProblems } from "@/cad/motion-phases";
 import { ClearanceResult, ClearanceSettings } from "./motion-clearance-panel"; // vůle a spojitá kontrola (vlna 22, bod 6)
 import { ProcessSettings, ProcessState } from "./motion-process-panel"; // procesní vrstva: střih / otisk (vlna 22, bod 4)
 import { ensureProcessMeshes } from "./process-meshes";
@@ -514,6 +515,9 @@ export function MotionPanel({
       const mo = buildMotor(dInput, { id: i >= 0 ? study.motors[i].id : "draft", mate: dMate.id, abs: dAbs, current: dCur });
       if (draft.atLimit === "error") mo.atLimit = "error";
       const motors = i >= 0 ? study.motors.map((x, k) => (k === i ? mo : x)) : [...study.motors, mo];
+      // QA3-U132: motor ve fázi, která čeká na tentýž motor – odmítnout už při uložení motoru
+      const loop = phaseProblems({ ...study, motors }, doc.mates ?? []).find((p) => p.includes(tr("motor {0}", (i >= 0 ? i : motors.length - 1) + 1)));
+      if (loop) throw new Error(loop);
       const fit = fitDuration({ ...study, motors }, i >= 0 ? i : motors.length - 1);
       const notes = motorNotes({ motors: [mo], duration: fit.duration, collisions: study.collisions }, doc.mates ?? [], (m) => m.name ?? tr(MATE_LABEL[m.type]));
       return { mo, motors, index: i >= 0 ? i : motors.length - 1, duration: fit.duration, extended: fit.note?.text ?? null, notes, error: null as string | null };

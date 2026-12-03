@@ -77,9 +77,19 @@ export function MotionPhases({ doc, study, onStudy, flash }: { doc: CadDoc; stud
   const phases = study.phases ?? [];
   const mates = doc.mates ?? [];
   const [form, setForm] = useState<Form | null>(null);
-  const mateLabel = (m: Mate) => `${mates.indexOf(m) + 1}. ${m.name ?? tr(MATE_LABEL[m.type])}`;
+  // QA3-U130: u vazby i názvy obou komponent (jako ve stromu) – „3. Shodně“ samo nestačí při opakujících se typech
+  const compName = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? "?";
+  const mateLabel = (m: Mate) => `${mates.indexOf(m) + 1}. ${m.name ?? tr(MATE_LABEL[m.type])} · ${m.type === "fixed" ? compName(m.a.compId) : `${compName(m.a.compId)} → ${compName(m.b.compId)}`}`;
+  /** jednotka hodnoty podmínky podle vybrané vazby / motoru (Závěs, Úhel, rotační motor = °, jinak mm) */
+  const condUnit = (f: Form): string => {
+    if (f.kind === "motor") return study.motors.find((m) => m.id === f.ref)?.kind === "rotary" ? "°" : f.ref ? "mm" : "";
+    const m = mates.find((x) => x.id === f.ref);
+    return !m ? "" : m.type === "hinge" || m.type === "angle" || m.type === "limitAngle" ? "°" : "mm";
+  };
+  // QA3-B105: podmínka bez vybrané vazby / motoru se neuloží (dřív se tiše změnila na „po dojetí motorů předchozí fáze“)
+  const missingRef = !!form && (form.kind === "mate" || form.kind === "motor") && !form.ref;
   const save = () => {
-    if (!form) return;
+    if (!form || missingRef) return;
     const name = form.name.trim() || tr("Fáze {0}", phases.length + 1);
     if (phases.some((p, k) => k !== form.i && p.name.toLowerCase() === name.toLowerCase())) return flash(tr("Fáze „{0}“ už ve studii je.", name));
     const start: MotionCond | undefined = form.kind === "time" ? { t: Math.max(0, form.t) } : form.kind === "mate" && form.ref ? { mate: form.ref, op: form.op, value: form.value } : form.kind === "motor" && form.ref ? { motor: form.ref, op: form.op, value: form.value } : undefined;
@@ -90,7 +100,13 @@ export function MotionPhases({ doc, study, onStudy, flash }: { doc: CadDoc; stud
     onStudy({ phases: list });
     setForm(null);
   };
-  const toggle = (key: "enable" | "suppress", id: string) => form && setForm({ ...form, [key]: form[key].includes(id) ? form[key].filter((x) => x !== id) : [...form[key], id] });
+  // QA3-B104: zapnout a potlačit se vylučují – zaškrtnutí jednoho zruší druhé
+  const toggle = (key: "enable" | "suppress", id: string) => {
+    if (!form) return;
+    const other = key === "enable" ? "suppress" : "enable";
+    const on = !form[key].includes(id);
+    setForm({ ...form, [key]: on ? [...form[key], id] : form[key].filter((x) => x !== id), ...(on ? { [other]: form[other].filter((x) => x !== id) } : {}) });
+  };
   return (
     <div data-motion-phases={phases.length}>
       <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#4a5664]">{tr("Fáze studie")}</p>
@@ -176,8 +192,13 @@ export function MotionPhases({ doc, study, onStudy, flash }: { doc: CadDoc; stud
                 <option value="<=">≤</option>
                 <option value=">=">≥</option>
               </select>
-              <Num label={tr("hodnota")} value={form.value} step={1} suffix="" onChange={(v) => setForm({ ...form, value: v })} />
+              <Num label={tr("hodnota")} value={form.value} step={1} suffix={condUnit(form)} onChange={(v) => setForm({ ...form, value: v })} />
             </div>
+          )}
+          {missingRef && (
+            <p data-phase-ref-missing className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
+              {form.kind === "mate" ? tr("Vyberte vazbu podmínky – bez ní fáze nemá kdy začít.") : tr("Vyberte motor podmínky – bez něj fáze nemá kdy začít.")}
+            </p>
           )}
           {mates.length > 0 && (
             <details className="text-[11px]" open={!!(form.enable.length || form.suppress.length)}>
@@ -207,7 +228,7 @@ export function MotionPhases({ doc, study, onStudy, flash }: { doc: CadDoc; stud
             </select>
           </label>
           <div className="flex gap-1.5">
-            <button type="button" data-phase-save onClick={save} className="flex-1 rounded bg-brand py-1 text-[12px] font-semibold text-white hover:bg-brand-600">
+            <button type="button" data-phase-save disabled={missingRef} onClick={save} className="flex-1 rounded bg-brand py-1 text-[12px] font-semibold text-white hover:bg-brand-600 disabled:opacity-50">
               {form.i === null ? tr("Přidat fázi") : tr("Uložit fázi")}
             </button>
             <button type="button" data-phase-cancel onClick={() => setForm(null)} className="rounded border border-[#cfd6de] bg-white px-2 text-[12px] hover:bg-[#f3f6f9]">

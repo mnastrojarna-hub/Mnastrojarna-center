@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { FaceGeo, GeoProvider } from "./mates";
 import { motionIssues, runMotion } from "./motion";
+import { phaseProblems } from "./motion-phases";
 import { springLite } from "./asm-spring-between";
 import { buildMotor, fitDuration, motorAt, motorRangeText, motorSpan } from "./motor-model";
 import { emptyDoc, type AsmComponent, type CadDoc, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
@@ -102,5 +103,20 @@ describe("QA3-U128: rychlost bez konce se zpožděným začátkem", () => {
     expect(t).toMatch(/na -270°/);
     expect(t).toMatch(/od 0,5 s/);
     expect(t).not.toMatch(/otočení 0°/);
+  });
+});
+
+describe("QA3-B104 / U132: rozpory fází odmítnuty před výpočtem", () => {
+  const mates: Mate[] = [{ id: "k", type: "universal", a: f("A", 0), b: f("B", 0) }, { id: "h", type: "hinge", a: f("A", 1), b: f("B", 1) }];
+  const mo = { id: "m1", kind: "rotary" as const, mate: "h", from: 0, to: 90 };
+  it("B104: tatáž vazba zapnout i potlačit → chyba s číslem a názvem vazby", () => {
+    const p = phaseProblems({ motors: [mo], duration: 2, steps: 10, phases: [{ id: "p1", name: "A" }, { id: "p2", name: "B", enable: ["k"], suppress: ["k"] }] }, mates);
+    expect(p.join()).toMatch(/fáze 2 „B“: vazbu 1 „Kardan“ nejde zároveň zapnout i potlačit/);
+  });
+  it("U132: fáze čeká na motor, který začíná s touto fází → kruh hlášen při uložení", () => {
+    const st = { motors: [{ ...mo, phase: "p2" }], duration: 2, steps: 10, phases: [{ id: "p1", name: "A" }, { id: "p2", name: "B", start: { motor: "m1", op: ">=" as const, value: 45 } }] };
+    expect(phaseProblems(st, mates).join()).toMatch(/motor 1 začíná s touto fází a fáze čeká, až motor 1 dosáhne hodnoty – kruh/);
+    // motor od začátku studie: v pořádku
+    expect(phaseProblems({ ...st, motors: [mo] }, mates)).toEqual([]);
   });
 });
