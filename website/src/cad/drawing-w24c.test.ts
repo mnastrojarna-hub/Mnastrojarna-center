@@ -122,3 +122,21 @@ describe("Q-X5 – písmeno detailu se neshoduje s řezem A–A", () => {
     expect(nextDetailLabel({ section: { plane: "XZ" } as never, aux: [{ label: "B" } as never], details: [{ label: "C" } as never] })).toBe("D");
   });
 });
+
+describe("B129 / VY-038 – tabulka tažné pružiny na výkresu", () => {
+  it("dvě různá očka v řádku obě; titulek s aktuálním n místo zastaralého názvu", async () => {
+    const { springDrawTables } = await import("./drawing-springtable");
+    const { LOOPS } = await import("./springs/extension");
+    const { emptyDoc } = await import("./types");
+    const { setLang } = await import("./i18n");
+    setLang("cs");
+    const [a, b] = LOOPS as readonly string[];
+    const doc = emptyDoc("Pružina");
+    doc.features.push({ id: "s1", type: "ext", name: "Tažná pružina 1,6 × 12 – n 12,25", ext: "spring.extension", data: { d: 1.6, De: 12, n: 12.375, loop: a, loop2: b, F0: 5, material: "SH", hand: "right" } } as never);
+    const t = springDrawTables(doc)[0];
+    const loops = t.rows.find((r) => r[0] === "očka")![1];
+    expect(loops).toContain(" / ");
+    expect(t.title).toContain("12,38");
+    expect(t.title).not.toContain("12,25");
+  });
+});
