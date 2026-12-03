@@ -401,8 +401,14 @@ export function assocLoops(e: DHatch, src: DraftEntity[], model: DraftModel): Lo
   return loops;
 }
 
-export function syncAssocHatches(prev: DraftModel, next: DraftModel): DraftModel {
+export function syncAssocHatches(prev: DraftModel, next: DraftModel, changed?: readonly string[]): DraftModel {
   if (prev === next || prev.entities === next.entities) return next;
+  // známé změněné id (příkaz ve skriptu): bez změny existujících entit nic – skript s tisíci příkazy zůstane lineární
+  if (changed) {
+    if (!changed.length) return next;
+    const ch = new Set(changed);
+    if (!next.entities.some((e) => e.type === "hatch" && (e as DHatch).boundary?.some((id) => ch.has(id)))) return next;
+  }
   const before = new Map(prev.entities.map((e) => [e.id, e]));
   const now = new Map(next.entities.map((e) => [e.id, e]));
   let hit = false;
