@@ -10,6 +10,7 @@ import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "../build";
 import { exactCheck, exactCheckBySolid } from "../check";
+import { booleanOnce } from "../fastbool";
 import { exportCheck } from "../agent-out";
 import { validityText } from "../validity";
 import type { CadDoc } from "../types";
@@ -25,10 +26,18 @@ beforeAll(async () => {
   r.setOC(oc as never);
 }, 60_000);
 
-/** neutrální hřídel (rotace) s drážkou s půlkruhovými konci – booleovská operace jádra dá přesně neplatné plochy */
+/**
+ * neutrální hřídel (rotace) s drážkou s půlkruhovými konci – sjednocení ploch se spojováním B-spline hran dá přesně neplatné
+ * plochy (vlna 24 kolo 3, Q-B03: aplikace už takový výsledek nevydá – přesně neplatný tvar pro test se tu skládá ručně)
+ */
 const keyedShaft = () => {
   const rev = r.draw([-80, 0]).lineTo([-80, 10]).lineTo([-50, 10]).lineTo([-50, 12]).lineTo([50, 12]).lineTo([50, 10]).lineTo([80, 10]).lineTo([80, 0]).close().sketchOnPlane("XY").revolve([1, 0, 0]) as r.Shape3D;
-  return rev.cut(r.drawRoundedRectangle(30, 8, 4).sketchOnPlane("XY", 8).extrude(4) as r.Shape3D) as r.Shape3D;
+  const cut = booleanOnce("Cut", rev, [r.drawRoundedRectangle(30, 8, 4).sketchOnPlane("XY", 8).extrude(4) as r.Shape3D]);
+  const oc = r.getOC() as unknown as { ShapeUpgrade_UnifySameDomain: new (s: unknown, e: boolean, f: boolean, c: boolean) => { SetAngularTolerance(t: number): void; Build(): void; Shape(): unknown } };
+  const u = new oc.ShapeUpgrade_UnifySameDomain(cut.wrapped, true, true, true);
+  u.SetAngularTolerance(0.001);
+  u.Build();
+  return r.cast(u.Shape() as never) as unknown as r.Shape3D;
 };
 
 describe("Q-B06: přesná kontrola po tělesech", () => {
