@@ -3681,6 +3681,16 @@ export function clipPolylineToCircle(pts: Vec2[], c: Vec2, r: number): Vec2[][] 
   return out;
 }
 
+/**
+ * Volné písmeno nového detailu (Q-X5): ne písmeno řezu A–A, pomocného pohledu ani řezu lomenou čarou na listu, ani jiného
+ * detailu – detail „A“ vedle řezu A–A byl nejednoznačný.
+ */
+export function nextDetailLabel(opts: Pick<Partial<DrawingOptions>, "details" | "section" | "aux" | "cuts">): string {
+  const used = new Set([...(opts.details ?? []).map((d) => d.label), ...(opts.aux ?? []).map((x) => x.label), ...(opts.cuts ?? []).map((x) => x.label)]);
+  if (opts.section) used.add("A");
+  return "ABCDEFGHJKLMNPRSTUVWXYZ".split("").find((ch) => !used.has(ch)) ?? "Z";
+}
+
 /** měřítko detailu, v jehož kruhu na listu leží oba body (kóta s vazbou na list – E1); jinak undefined */
 export function detailScaleAt(d: Pick<DrawingResult, "details">, a: Vec2, b: Vec2): number | undefined {
   const inC = (x: NonNullable<DrawingResult["details"]>[number], q: Vec2) => Math.hypot(q[0] - (x.x + x.w / 2), q[1] - (x.y + x.h / 2)) <= x.w / 2 + 0.5;
@@ -4551,7 +4561,7 @@ function revTriangle(polys: Poly[], texts: DText[], c: Vec2, rev: string) {
 }
 
 /** Geometrie (čáry + texty v mm listu) pro uživatelské poznámky a kóty. */
-export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"> & Partial<Pick<DrawingResult, "fitShow" | "revHide">>, annotations: DrawingAnnotation[]): AnnGeometry {
+export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"> & Partial<Pick<DrawingResult, "fitShow" | "revHide" | "details">>, annotations: DrawingAnnotation[]): AnnGeometry {
   const polys: Poly[] = [];
   const texts: DText[] = [];
   const marks: AnnGeometry["marks"] = [];

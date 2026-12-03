@@ -113,3 +113,12 @@ describe("A1 – obálka pohledu z přesné geometrie oblouku", () => {
     expect(b.w).toBeCloseTo(2 * X, 6);
   });
 });
+
+describe("Q-X5 – písmeno detailu se neshoduje s řezem A–A", () => {
+  it("s řezem A–A dostane první detail B; bez řezu A; obsazená písmena pomocných pohledů se přeskočí", async () => {
+    const { nextDetailLabel } = await import("./drawing");
+    expect(nextDetailLabel({ section: { plane: "XZ", offset: 0 } as never })).toBe("B");
+    expect(nextDetailLabel({})).toBe("A");
+    expect(nextDetailLabel({ section: { plane: "XZ" } as never, aux: [{ label: "B" } as never], details: [{ label: "C" } as never] })).toBe("D");
+  });
+});
