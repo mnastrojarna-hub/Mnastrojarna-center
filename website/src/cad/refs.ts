@@ -27,9 +27,10 @@ export type DerivedOp =
 
 export type Ref =
   | { kind: "xyz"; p: Vec3 }
-  | { kind: "vertex"; index: number; sig?: Sig }
-  | { kind: "edge"; index: number; at?: EdgeAt; sig?: Sig }
-  | { kind: "face"; index: number; sig?: Sig }
+  /** `body` (QA3-B01) = název tělesa dílu, kterému entita patří; `index` je pak místní v tom tělese. Bez `body` aktivní těleso. */
+  | { kind: "vertex"; index: number; sig?: Sig; body?: string }
+  | { kind: "edge"; index: number; at?: EdgeAt; sig?: Sig; body?: string }
+  | { kind: "face"; index: number; sig?: Sig; body?: string }
   /** charakteristický bod entity skici (klíče jako u SketchRef: a, b, c, mid, center, p0…) */
   | { kind: "sketchPt"; sketchId: string; entityId: string; k: string }
   /** pomocná rovina (datum) – počátek / normála */

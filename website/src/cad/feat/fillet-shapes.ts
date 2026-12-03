@@ -34,7 +34,7 @@ const oc = (): OC => r.getOC() as OC;
 
 const vt = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
-const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const has = <T extends r.Edge | r.Face>(list: T[], x: r.AnyShape) => list.some((e) => e.isSame(x));
 
 function tolOf(body: Shape) {

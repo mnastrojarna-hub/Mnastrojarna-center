@@ -2297,16 +2297,16 @@ export function CadApp() {
     if (target.want === "vertex" && base.kind !== "vertex") return flash(tr("Vyberte vrchol (filtr Bod)."));
     if ((target.want === "face" || target.want === "plane") && base.kind !== "face") return flash(tr("Vyberte plochu."));
     if (target.want === "edge" && base.kind !== "edge") return flash(tr("Vyberte hranu."));
-    // QA3-B01: odkazy se řeší na aktivním tělese – plochu / hranu jiného tělesa nepřijmout (dříve se přijala a pak selhala)
+    // QA3-B01 / TV-031: plocha / hrana neaktivního tělesa = odkaz s názvem tělesa a místním číslem (jádro ho řeší na tom tělese)
     const bs = result?.bodies;
+    let owner: { name: string; active: boolean; start: number } | null = null;
     if (bs && bs.length > 1 && (base.kind === "face" || base.kind === "edge")) {
-      const owner = bs.find((b) => (base.kind === "face" ? base.index >= b.faceStart && base.index < b.faceStart + b.faceCount : base.index >= b.edgeStart && base.index < b.edgeStart + b.edgeCount));
-      const act = bs.find((b) => b.active);
-      if (owner && !owner.active) return flash(tr("Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.", owner.name, act?.name ?? "?"));
+      const b = bs.find((x) => (base.kind === "face" ? base.index >= x.faceStart && base.index < x.faceStart + x.faceCount : base.index >= x.edgeStart && base.index < x.edgeStart + x.edgeCount));
+      if (b && !b.active) owner = { name: b.name, active: false, start: base.kind === "face" ? b.faceStart : b.edgeStart };
     }
     let ref: Ref = base;
     // QA3-B10 / QA3-B19: v živém náhledu upravovaného prvku je vybraná entita z tělesa PO prvku, odkaz se ale řeší na tělese PŘED ním
-    if (active && !rollback && !sketchId && (base.kind === "face" || base.kind === "edge" || base.kind === "vertex")) {
+    if (!owner && active && !rollback && !sketchId && (base.kind === "face" || base.kind === "edge" || base.kind === "vertex")) {
       try {
         const rb = await cad.refRebase(docBefore(doc, active), base, it.kind === "face" ? it.point : undefined);
         if ("error" in rb) return flash(rb.error);
@@ -2322,6 +2322,7 @@ export function CadApp() {
     } catch {
       /* bez otisku */
     }
+    if (owner && (ref.kind === "face" || ref.kind === "edge")) ref = { ...ref, index: ref.index - owner.start, body: owner.name };
     target.onPick(ref);
   };
   const refFilter = (w: Want): SelFilter => (w === "vertex" ? "vertex" : w === "edge" ? "edge" : w === "face" || w === "plane" ? "face" : "all");

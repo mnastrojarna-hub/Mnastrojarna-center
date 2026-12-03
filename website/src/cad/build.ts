@@ -148,8 +148,8 @@ export function bboxDiag(s: Shape) {
 }
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
-type Ctx = { sketches: Map<string, SketchF>; body: Shape | null; features: Feature[] };
-const rctx = (ctx: Ctx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+type Ctx = { sketches: Map<string, SketchF>; body: Shape | null; features: Feature[]; bodies?: [string, Shape][] };
+const rctx = (ctx: Ctx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const planeFrom = (p: { origin: Vec3; normal: Vec3; xDir: Vec3 }) => new r.Plane(p.origin, p.xDir, p.normal);
 
 /** Tenká stěna z uzavřeného profilu: prstenec kolem obrysu (ven / dovnitř / na střed / dvě tloušťky). */
@@ -946,7 +946,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     bodySig = signatureOf(body);
   };
   const shapeOfBody = (name: string): Shape | null => (name === activeName ? body : (others.get(name) ?? null));
-  const ctxOf = (): Ctx => ({ sketches, body, features });
+  // QA3-B01: všechna tělesa v pořadí složeného tvaru (aktivní první) – odkazy na entity neaktivních těles
+  const ctxOf = (): Ctx => ({ sketches, body, features, ...(others.size ? { bodies: [...(body ? [[activeName, body] as [string, Shape]] : []), ...others] } : {}) });
   /** složení tělesa před právě stavěným prvkem (prvek může původní těleso spotřebovat – měří se před stavbou) */
   let compBefore: Composition | null = null;
   /** Dokončení prvku: kontrola, že se operace projevila a že výsledek je platné objemové těleso → ✓ / ⚠ / ✗. */
@@ -1159,7 +1160,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       if (custom) {
         // „nové těleso“: odkazy polohy / osy (na střed plochy F8, osa hrana E3) se řeší na tělese před prvkem, ne na prázdném novém
         const refBody = startedNew ? (others.get(startedNew.name) ?? null) : undefined;
-        const out = await custom(f, { body, sketches, features, tools, index: i, doc, warn: (m) => pickWarn.push(m), ...(refBody ? { refBody } : {}) });
+        const bl = ctxOf().bodies;
+        const out = await custom(f, { body, sketches, features, tools, index: i, doc, warn: (m) => pickWarn.push(m), ...(refBody ? { refBody } : {}), ...(bl ? { bodies: bl } : {}) });
         if (out !== null && out !== undefined) next = out;
         body = finish(f, next);
         continue;

@@ -1815,6 +1815,9 @@ Dokument je JSON objekt:
   \`{ "kind": "sketchPt", "sketchId": "…", "entityId": "…", "k": "center" }\`, odvozené body (\`derived\`: mid, between,
   offset, project, intersect, percent). Indexy ploch/hran získáte z textového stavu (\`stav\`) nebo zkouškou –
   pro agenty je jednodušší použít textové příkazy s pravidly (\`hrany svislé\`, \`otevřít +Z\`).
+  Díl s více tělesy (vlna 24, QA3-B01): odkaz na entitu NEAKTIVNÍHO tělesa = globální číslo složeného tvaru (F/E/V tak, jak je
+  ukazuje model a \`stav\` – aktivní těleso první) nebo \`{ "kind": "face", "index": n, "body": "Válec" }\` (místní číslo v tělese);
+  tečná rovina k plášti jiného tělesa i posun z bodu do bodu mezi tělesy tak fungují. Neexistující \`body\` = chyba prvku.
 - Výběr hran/ploch indexy (\`edges\`, \`faces\`, \`faces2\`, \`vertices\`, u rozšíření \`data.faces\` / \`data.edges\`) může nést
   **otisky** \`edgeSigs\` / \`faceSigs\` / \`faceSigs2\` / \`vertexSigs\` (u rozšíření \`data.facesSigs\` …): mapa „index → otisk
   { t: typ, c: střed, s: délka / plocha, r: poloměr válce / koule / kružnice, n: počet hran / ploch / vrcholů tělesa }“ entity
