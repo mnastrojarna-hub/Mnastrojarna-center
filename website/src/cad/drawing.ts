@@ -4448,6 +4448,28 @@ export function dimLabel(a: Pick<DimAnn, "kind" | "prefix" | "suffix" | "text">,
   return `${a.prefix ?? ""}${sym}${fmtVal(value, a.kind === "angle" ? 2 : 3)}${a.kind === "angle" ? "°" : ""}${a.suffix ?? ""}`;
 }
 
+/**
+ * Bod šipky rádiusové kóty na viditelném úseku oblouku (A9): kótuje-li kóta neúplný oblouk pohledu a zamýšlený bod `E`
+ * (mm listu) na něm neleží, vrátí bod oblouku nejblíž `E` (o 10 % rozsahu od konce); jinak null.
+ */
+export function radialArcPoint(v: Pick<PlacedView, "ents">, a: Pick<RadialDim, "c" | "r">, toSheet: (q: Vec2) => Vec2, E: Vec2): Vec2 | null {
+  const arc = v.ents?.find((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc" && Math.abs(e.r - a.r) < 1e-3 && Math.hypot(e.c[0] - a.c[0], e.c[1] - a.c[1]) < 1e-3 && Math.abs(e.da) < 2 * Math.PI - 1e-6);
+  if (!arc) return null;
+  const n = 40;
+  const pts = Array.from({ length: n + 1 }, (_, i) => toSheet([arc.c[0] + arc.r * Math.cos(arc.a0 + (arc.da * i) / n), arc.c[1] + arc.r * Math.sin(arc.a0 + (arc.da * i) / n)]));
+  let best = 0;
+  for (let i = 1; i <= n; i++) if (Math.hypot(pts[i][0] - E[0], pts[i][1] - E[1]) < Math.hypot(pts[best][0] - E[0], pts[best][1] - E[1])) best = i;
+  // šipka už na oblouku leží (vzdálenost od lomené čáry oblouku)
+  const segD = (p: Vec2, q: Vec2) => {
+    const dx = q[0] - p[0];
+    const dy = q[1] - p[1];
+    const t = Math.max(0, Math.min(1, ((E[0] - p[0]) * dx + (E[1] - p[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p[0] + t * dx - E[0], p[1] + t * dy - E[1]);
+  };
+  for (let i = 0; i < n; i++) if (segD(pts[i], pts[i + 1]) < 0.2) return null;
+  return pts[Math.max(4, Math.min(n - 4, best))];
+}
+
 /** Kóta průměru / poloměru: odkazová čára ve směru `ang` se šipkou na kružnici a vodorovnou policí s textem (uvnitř kružnice kótovací čára přes průměr / ze středu). */
 function radialDim(polys: Poly[], texts: DText[], views: PlacedView[], a: RadialDim, dev = "") {
   const v = views.find((x) => x.key === a.view);
@@ -4456,22 +4478,30 @@ function radialDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Radial
   const R = a.r * v.s;
   const rad = (a.ang * Math.PI) / 180;
   const u: Vec2 = [Math.cos(rad), Math.sin(rad)];
-  const E: Vec2 = [C[0] + u[0] * R, C[1] + u[1] * R];
+  let E: Vec2 = [C[0] + u[0] * R, C[1] + u[1] * R];
   const K: Vec2 = [C[0] + u[0] * (R + a.offset), C[1] + u[1] * (R + a.offset)];
+  // krátký oblouk (A9): leží-li směr odkazu mimo viditelný úsek oblouku, šipka míří na nejbližší místo oblouku (kousek od
+  // jeho konce) a odkazová čára se zalomí – dřív mířila na neviditelné pokračování kružnice
+  const onArc = radialArcPoint(v, a, annToSheet.bind(null, views, a.view), E);
+  if (onArc) E = onArc;
   const label = dimLabel(a, a.kind === "diameter" ? 2 * a.r : a.r);
   // úchylky uložení (menší písmo) za popiskem – police se prodlouží
   const dw = dev ? dev.length * DEV_SIZE * CHAR_W + 1 : 0;
   const tw = label.length * 2.05 + 2 + dw;
   const right = u[0] >= 0;
   const shelf: Vec2 = [K[0] + (right ? tw : -tw), K[1]];
+  const unit = (p: Vec2, q: Vec2): Vec2 => {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+  };
   if (a.offset >= 0) {
     polys.push({ layer: "dim", pts: [E, K, shelf] });
-    arrowAt(polys, E, [-u[0], -u[1]]);
+    arrowAt(polys, E, onArc ? unit(K, E) : [-u[0], -u[1]]);
   } else {
     // text uvnitř: průměr = čára přes celou kružnici se dvěma šipkami, poloměr = čára ze středu
     const E2: Vec2 = [C[0] - u[0] * R, C[1] - u[1] * R];
     polys.push({ layer: "dim", pts: [a.kind === "diameter" ? E2 : C, E] }, { layer: "dim", pts: [K, shelf] });
-    arrowAt(polys, E, u);
+    arrowAt(polys, E, onArc ? unit(C, E) : u);
     if (a.kind === "diameter") arrowAt(polys, E2, [-u[0], -u[1]]);
   }
   // úchylky uložení (dev) přidá volající za tento popisek (annotationGeometry – s náhradními polohami)

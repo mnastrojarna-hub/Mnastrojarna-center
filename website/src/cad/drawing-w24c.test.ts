@@ -140,3 +140,24 @@ describe("B129 / VY-038 – tabulka tažné pružiny na výkresu", () => {
     expect(t.title).not.toContain("12,25");
   });
 });
+
+describe("A9 – rádiusová kóta na krátkém oblouku", () => {
+  it("odkaz mimo úhel oblouku míří na viditelný úsek; na oblouku zůstane beze změny", async () => {
+    const { radialArcPoint } = await import("./drawing");
+    // oblouk R4 se středem [0; 0], 0…90° (souřadnice listu = pohledu)
+    const v = { ents: [{ t: "arc" as const, c: [0, 0] as [number, number], r: 4, a0: 0, da: Math.PI / 2 }] };
+    const id = (q: [number, number]) => q;
+    // směr 225° (mimo oblouk)
+    const E: [number, number] = [4 * Math.cos((5 * Math.PI) / 4), 4 * Math.sin((5 * Math.PI) / 4)];
+    const p = radialArcPoint(v, { c: [0, 0], r: 4 }, id, E)!;
+    expect(p).not.toBeNull();
+    const ang = Math.atan2(p[1], p[0]);
+    expect(ang).toBeGreaterThan(0);
+    expect(ang).toBeLessThan(Math.PI / 2);
+    expect(Math.hypot(p[0], p[1])).toBeCloseTo(4, 6);
+    // směr 45° (na oblouku) – beze změny
+    expect(radialArcPoint(v, { c: [0, 0], r: 4 }, id, [4 * Math.SQRT1_2, 4 * Math.SQRT1_2])).toBeNull();
+    // celá kružnice – beze změny
+    expect(radialArcPoint({ ents: [{ t: "arc", c: [0, 0], r: 4, a0: 0, da: 2 * Math.PI }] }, { c: [0, 0], r: 4 }, id, E)).toBeNull();
+  });
+});
