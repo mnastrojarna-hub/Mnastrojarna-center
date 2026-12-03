@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, moldBaseIssues, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -1046,6 +1046,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
 export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void }) {
   const [p, setP] = useState<MoldBaseParams>(defaultMoldBase);
   const set = (k: keyof MoldBaseParams, v: number) => setP({ ...p, [k]: v });
+  const issues = moldBaseIssues(p);
   const sizes: [number, number][] = [
     [196, 196],
     [246, 246],
@@ -1107,7 +1108,14 @@ export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void
         {tr("Vytvoří kompletní dvoudeskový rám: upínací desky, tvarové desky A/B, opěrnou desku, rozpěrky, vyhazovací paket, 4 vodicí sloupky s pouzdry (jeden přesazený proti obrácené montáži), šrouby ISO 4762, vyhazovače a středicí kroužek. Výška formy")}{" "}
         <strong>{fmtNum(2 * p.clamp + p.spacer + p.support + p.aPlate + p.bPlate + 10, 0)} mm</strong>.
       </p>
-      <button type="button" onClick={() => onCreate(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600">
+      {issues.length > 0 && (
+        <ul data-mold-issues className="space-y-0.5 rounded border border-[#e7b4b0] bg-[#fdf1f0] p-2 text-[11.5px] text-[#a3261e]">
+          {issues.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      <button type="button" disabled={issues.length > 0} onClick={() => onCreate(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
         {tr("Vytvořit rám formy")}
       </button>
     </div>

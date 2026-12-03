@@ -557,8 +557,9 @@ export function compressionSpring(D: number, wire: number, freeLength: number, t
 export function guidePillar(d: number, length: number, collar = 8): CadDoc {
   return stdPart(tr("Vodicí sloupek Ø{0}×{1}", d, length), "1.7131", [
     { id: uid(), name: "Dřík", type: "cylinder", radius: d / 2, height: length, position: [0, 0, 0], axis: "Z", mode: "new" },
-    { id: uid(), name: "Límec", type: "cylinder", radius: d / 2 + 4, height: collar, position: [0, 0, 0], axis: "Z", mode: "add" },
+    // QA3-B119: náběh jen na dříku (před límcem) – sražení „všech hran“ až po límci přidalo materiál do vyduté hrany dřík–límec
     { id: uid(), name: "Náběh", type: "chamfer", distance: 1, edges: "all" },
+    { id: uid(), name: "Límec", type: "cylinder", radius: d / 2 + 4, height: collar, position: [0, 0, 0], axis: "Z", mode: "add" },
   ], tr("Vodicí sloupek Ø{0}×{1}", d, length));
 }
 
@@ -622,13 +623,36 @@ export const defaultMoldBase: MoldBaseParams = {
   material: "1.2311",
 };
 
-function plate(name: string, w: number, l: number, t: number, holes: { x: number; y: number; d: number; cb?: [number, number]; bottom?: boolean }[], material: string, extra: Feature[] = [], number?: string): CadDoc {
+type PlateHole = { x: number; y: number; d: number; cb?: [number, number]; bottom?: boolean; tap?: { thread: string; depth: number } };
+function plate(name: string, w: number, l: number, t: number, holes: PlateHole[], material: string, extra: Feature[] = [], number?: string): CadDoc {
   const f: Feature[] = [{ id: uid(), name: "Deska", type: "box", size: [w, l, t], position: [0, 0, t / 2], centered: true, mode: "new" }];
   for (const h of holes)
-    f.push({ id: uid(), name: `Díra Ø${h.d}`, type: "hole", position: [h.x, h.y, h.bottom ? 0 : t], axis: "Z", flip: !!h.bottom, diameter: h.d, depth: 0, cbDiameter: h.cb?.[0] ?? 0, cbDepth: h.cb?.[1] ?? 0, kind: h.cb ? "counterbore" : "simple" });
+    f.push(
+      h.tap
+        ? { id: uid(), name: `Závit ${h.tap.thread}`, type: "hole", position: [h.x, h.y, h.bottom ? 0 : t], axis: "Z", flip: !!h.bottom, diameter: h.d, depth: h.tap.depth, cbDiameter: 0, cbDepth: 0, kind: "tapped", thread: h.tap.thread, threadDepth: h.tap.depth - 2 }
+        : { id: uid(), name: `Díra Ø${h.d}`, type: "hole", position: [h.x, h.y, h.bottom ? 0 : t], axis: "Z", flip: !!h.bottom, diameter: h.d, depth: 0, cbDiameter: h.cb?.[0] ?? 0, cbDepth: h.cb?.[1] ?? 0, kind: h.cb ? "counterbore" : "simple" },
+    );
   f.push(...extra);
-  f.push({ id: uid(), name: "Sražení hran", type: "chamfer", distance: 1, edges: "all" });
+  // QA3-B119: sražení jen vnějších hran desky (hned po kvádru) – „všechny hrany“ až po dírách „sražením“ vydutých hran
+  // zahloubení přidaly materiál pod límec pouzdra / hlavu šroubu
+  f.splice(1, 0, { id: uid(), name: "Sražení hran", type: "chamfer", distance: 1, edges: "all" });
   return part(name, material, f, number);
+}
+
+/**
+ * QA3-B120: neplatné zadání rámu formy (stejná pravidla jako příkaz „rám formy“) – průvodce je ukáže a nedovolí vytvořit,
+ * `moldBase` s ním skončí chybou (dřív deska A tiše bez kapsy a sestava bez upozornění).
+ */
+export function moldBaseIssues(p: MoldBaseParams): string[] {
+  const out: string[] = [];
+  if (!(p.width >= 100) || !(p.length >= 100)) out.push(tr("Šířka a délka rámu musí být alespoň 100 mm."));
+  if (2 * p.spacerWidth + 20 >= p.width) out.push(tr("Rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde.", p.spacerWidth, p.width));
+  if (p.cavity) {
+    const cv = p.cavity;
+    if (!(cv.w > 0 && cv.l > 0 && cv.depth > 0)) out.push(tr("Dutina potřebuje tři kladné rozměry (Kapsa X, Kapsa Y, Hloubka) – zadejte je, nebo dutinu vypněte."));
+    else if (cv.w >= p.width || cv.l >= p.length || cv.depth >= p.aPlate) out.push(tr("Dutina {0}×{1}×{2} se nevejde do desky A {3}×{4}×{5}.", cv.w, cv.l, cv.depth, p.width, p.length, p.aPlate));
+  }
+  return out;
 }
 
 /**
@@ -636,6 +660,8 @@ function plate(name: string, w: number, l: number, t: number, holes: { x: number
  * rozpěrek, vyhazovacího paketu, vodicích sloupků/pouzder, šroubů a vyhazovačů.
  */
 export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám formy")): CadDoc {
+  const bad = moldBaseIssues(p);
+  if (bad.length) throw new Error(bad.join(" "));
   const W = p.width;
   const L = p.length;
   const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20); // osa vodicích sloupků od okraje (min. 12 mm stěna u pouzdra)
@@ -648,11 +674,12 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
     [ex, ey + 6], // posunutý sloupek – ochrana proti obrácené montáži
   ];
   const screwX = W / 2 - p.spacerWidth / 2;
+  // QA3-B119: šrouby v ose rozpěrky ve čtvrtinách délky – dřív (±(L/2 − 30)) padly do díry vodicího sloupku v opěrné desce
   const screws = [
-    [-screwX, -L / 2 + 30],
-    [screwX, -L / 2 + 30],
-    [-screwX, L / 2 - 30],
-    [screwX, L / 2 - 30],
+    [-screwX, -L / 4],
+    [screwX, -L / 4],
+    [-screwX, L / 4],
+    [screwX, L / 4],
   ];
   const comps: AsmComponent[] = [];
   const add = (doc: CadDoc, z: number, group: string, rot: Vec3 = [0, 0, 0], xy: [number, number] = [0, 0], color?: string) =>
@@ -663,7 +690,8 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   const clampB = plate(tr("Upínací deska pohyblivá"), W + 50, L, p.clamp, [{ x: 0, y: 0, d: 40 }, ...screws.map(([x, y]) => ({ x, y, d: 13.5, cb: [20, 13] as [number, number], bottom: true }))], p.material, [], "D-01");
   add(clampB, z, "Desky", [0, 0, 0], [0, 0], "#7d8a99");
   z += p.clamp;
-  const spacer = plate(tr("Rozpěrka"), p.spacerWidth, L, p.spacer, [], p.material, [], "D-02");
+  // QA3-B119: průchozí díry pro šrouby upínací deska → opěrná deska (rozpěrka je na obou stranách stejná, šrouby v její ose)
+  const spacer = plate(tr("Rozpěrka"), p.spacerWidth, L, p.spacer, screws.filter(([x]) => x > 0).map(([, y]) => ({ x: 0, y, d: 13.5 })), p.material, [], "D-02");
   add(spacer, z, "Desky", [0, 0, 0], [-(W / 2 - p.spacerWidth / 2), 0], "#8f9cab");
   add(spacer, z, "Desky", [0, 0, 0], [W / 2 - p.spacerWidth / 2, 0], "#8f9cab");
   const ew = W - 2 * p.spacerWidth - 4;
@@ -675,21 +703,32 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   ];
   const ejPlate = plate(tr("Vyhazovací deska"), ew, L - 40, p.ejector, [], p.material, [], "D-03");
   add(ejPlate, z + 4, "Vyhazování", [0, 0, 0], [0, 0], "#b08b5a");
-  const retainer = plate(tr("Kotevní deska vyhazovačů"), ew, L - 40, p.retainer, pins.map(([x, y]) => ({ x, y, d: 6.2, cb: [11, 5] as [number, number] })), p.material, [], "D-04");
+  const retainer = plate(tr("Kotevní deska vyhazovačů"), ew, L - 40, p.retainer, pins.map(([x, y]) => ({ x, y, d: 6.2, cb: [11, 5] as [number, number], bottom: true })) /* QA3-B119: hlava vyhazovače dosedá zdola */, p.material, [], "D-04");
   add(retainer, z + 4 + p.ejector, "Vyhazování", [0, 0, 0], [0, 0], "#c49b65");
   z += p.spacer;
-  const support = plate(tr("Opěrná deska"), W, L, p.support, [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2 })), ...pins.map(([x, y]) => ({ x, y, d: 6.5 }))], p.material, [], "D-05");
+  const screwLen = Math.round((p.clamp - 13 + p.spacer + Math.min(20, p.support * 0.5)) / 5) * 5;
+  const engage = 13 + screwLen - p.clamp - p.spacer; // délka šroubu v opěrné desce
+  const support = plate(
+    tr("Opěrná deska"),
+    W,
+    L,
+    p.support,
+    [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2 })), ...pins.map(([x, y]) => ({ x, y, d: 6.5 })), ...screws.map(([x, y]) => ({ x, y, d: 10.2, bottom: true, tap: { thread: "M12", depth: Math.min(p.support - 2, Math.max(engage + 4, 10)) } }))],
+    p.material,
+    [],
+    "D-05",
+  );
   add(support, z, "Desky", [0, 0, 0], [0, 0], "#9aa7b5");
   z += p.support;
   const bExtra: Feature[] = [];
-  const bPlate = plate(tr("Tvarová deska pohyblivá"), W, L, p.bPlate, [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 0.2 })), ...pins.map(([x, y]) => ({ x, y, d: 6.1 }))], p.material, bExtra, "D-06");
+  const bPlate = plate(tr("Tvarová deska pohyblivá"), W, L, p.bPlate, [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 0.2, cb: [p.pillar + 8.5, 8] as [number, number], bottom: true })), ...pins.map(([x, y]) => ({ x, y, d: 6.1 }))], p.material, bExtra, "D-06");
   add(bPlate, z, "Desky", [0, 0, 0], [0, 0], "#5f87b3");
   const parting = z + p.bPlate;
   z = parting;
   const aExtra: Feature[] = p.cavity
     ? [{ id: uid(), name: "Dutina", type: "box", size: [p.cavity.w, p.cavity.l, p.cavity.depth], position: [0, 0, p.cavity.depth / 2], centered: true, mode: "cut" }]
     : [];
-  const aPlate = plate(tr("Tvarová deska pevná"), W, L, p.aPlate, guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2 })), p.material, aExtra, "D-07");
+  const aPlate = plate(tr("Tvarová deska pevná"), W, L, p.aPlate, guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2, cb: [p.pillar + 16.5, 8] as [number, number] })), p.material, aExtra, "D-07");
   add(aPlate, z, "Desky", [0, 0, 0], [0, 0], "#e0b24a");
   z += p.aPlate;
   const clampA = plate(tr("Upínací deska pevná"), W + 50, L, p.clamp, [{ x: 0, y: 0, d: 36 }, ...screws.map(([x, y]) => ({ x, y, d: 13.5, cb: [20, 13] as [number, number] }))], p.material, [], "D-08");
@@ -702,15 +741,15 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   const pillarDoc = guidePillar(p.pillar, pillarLen);
   const bushDoc = guideBush(p.pillar, p.aPlate);
   for (const [x, y] of guides) {
-    add(pillarDoc, parting - p.bPlate + 0.001, "Vedení", [0, 0, 0], [x, y], "#d6d9dd");
+    add(pillarDoc, parting - p.bPlate, "Vedení", [0, 0, 0], [x, y], "#d6d9dd");
     add(bushDoc, parting, "Vedení", [0, 0, 0], [x, y], "#c9a46a");
   }
   // šrouby (spodní upínací deska → opěrná deska), hlavou dolů
-  const screwLen = Math.round((p.clamp - 13 + p.spacer + Math.min(20, p.support * 0.5)) / 5) * 5;
   const screwDoc = screwISO4762("M12", screwLen);
   for (const [x, y] of screws) add(screwDoc, 13, "Normálie", [180, 0, 0], [x, y], "#3a3f45");
   // vyhazovače
-  const pinLen = Math.round((p.spacer - 4 - p.ejector + p.support + p.bPlate - (p.cavity ? 0 : 0)) / 5) * 5;
+  // QA3-B119: délka dříku od hlavy (výška 3) k dělicí rovině, zaokrouhleno dolů – bez dutiny nesmí vyhazovač zajet do desky A
+  const pinLen = Math.floor((p.spacer - 4 - p.ejector - 3 + p.support + p.bPlate) / 5) * 5;
   const pinDoc = ejectorPin(6, pinLen);
   for (const [x, y] of pins) add(pinDoc, p.clamp + 4 + p.ejector, "Vyhazování", [0, 0, 0], [x, y], "#e03930");
 

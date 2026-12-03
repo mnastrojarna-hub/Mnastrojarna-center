@@ -997,7 +997,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
     return (
       <>
         {def.legacy && <LegacyHint text={def.legacy} />}
-        <Form f={f} doc={doc} onChange={patch} />
+        <Form f={f} doc={doc} onChange={patch} setFeature={(p) => set(p)} />
       </>
     );
   }

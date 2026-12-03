@@ -408,7 +408,9 @@ export async function clashDetail(doc: CadDoc, pairs: readonly ClashPair[]): Pro
       if (!sides.length) {
         // díra bez prvku závitu: šroub v jádrové díře (hladká díra, import) se nedá rozhodnout – ⚠ nevyhodnotitelné s nápovědou,
         // ne „skutečná kolize“; hlava nebo konec dříku v plném materiálu zůstanou skutečnou kolizí (vlna 22, bod 5)
-        const ps = plainScrewSide(A.key, ba, B.key, bb, relOf(rtOf(A.placement), rtOf(B.placement)));
+        // QA3-U155: vodicí sloupek / pouzdro / vyhazovač / kolík (normálie podle názvu a označení) není šroub – kruhový límec
+        // v hladké díře je fyzický průnik (chybí zahloubení), ne „šroub bez prvku závitu“
+        const ps = notScrewDoc(docOf(A)) || notScrewDoc(docOf(B)) ? null : plainScrewSide(A.key, ba, B.key, bb, relOf(rtOf(A.placement), rtOf(B.placement)));
         if (ps && ps.bandCls !== "real") {
           const D = round(2 * ps.R);
           out.push({ ...base, cls: "undetermined", why: "no-thread-feature", bandCls: ps.bandCls, hole: { designation: `M${fmtD(D)}`, D, r: round(ps.r), depth: round(ps.length), through: false }, band: round(ps.band), rest: round(ps.rest) });
@@ -433,6 +435,13 @@ export async function clashDetail(doc: CadDoc, pairs: readonly ClashPair[]): Pro
     for (const b of held.values()) b?.delete();
   }
   return out;
+}
+
+/** QA3-U155: normálie, která není šroub (vedení, vyhazovač, kolík, pružina) – podle názvu a označení dílu */
+export function notScrewDoc(d: CadDoc | null): boolean {
+  if (!d) return false;
+  const t = `${d.name ?? ""} ${d.props?.number ?? ""}`;
+  return /vodicí sloupek|vodicí pouzdro|vyhazovač|kolík|pružina|ISO 8694|ISO 8734|guide pillar|guide bush|ejector|dowel|Führungs|Auswerfer|Zylinderstift/i.test(t);
 }
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
