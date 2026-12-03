@@ -1563,7 +1563,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
               {tr("Tabulka údajů pružiny (EN ISO 2162-2)")}
             </Check>
             {hasGears && (
-              <Check checked={!!opts.gearTable} onChange={(v) => set("gearTable", v)}>
+              <Check checked={opts.gearTable !== false} onChange={(v) => set("gearTable", v)}>
                 {tr("Tabulka ozubení (modul, z, průměry, W, M)")}
               </Check>
             )}

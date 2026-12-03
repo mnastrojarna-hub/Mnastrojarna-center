@@ -371,5 +371,8 @@ describe("dokument → skript: list s tabulkou ozubení", () => {
       expect(sc.text, lang).toMatch(lang === "cs" ? /^výkres A3 tabulka ozubení ano$/m : lang === "en" ? /^drawing A3 geartable yes$/m : /^zeichnung A3 verzahnungstabelle ja$/m);
       expect(sc.notes.filter((x) => /volby listu/.test(x)), lang).toEqual([]);
     }
+    // R22: výchozí je zapnutá – vypnutá se musí zapsat výslovně, jinak by se po převodu znovu zapnula
+    const off = { ...doc, drawings: [{ ...doc.drawings[0], options: { ...doc.drawings[0].options, gearTable: false } }] };
+    expect(docToScript(off, { lang: "cs" }).text).toMatch(/^výkres A3 tabulka ozubení ne$/m);
   });
 });

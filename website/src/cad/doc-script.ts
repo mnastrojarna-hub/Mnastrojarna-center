@@ -1606,9 +1606,9 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     parts.push(`${c.w("springTable")} ${c.yn(true)}`);
     keys.push("springTable");
   }
-  // tabulka ozubení (vlna 19): jen zapnutá – vypnutá = výchozí stav nového listu
-  if (o.gearTable === true) {
-    parts.push(`${c.w("gearTable")} ${c.yn(true)}`);
+  // tabulka ozubení (vlna 19, R22): výchozí je zapnutá – zapisuje se výslovná volba (vypnutá i zapnutá)
+  if (typeof o.gearTable === "boolean") {
+    parts.push(`${c.w("gearTable")} ${c.yn(o.gearTable)}`);
     keys.push("gearTable");
   }
   if (diff("rotation") && typeof o.rotation === "number") {
