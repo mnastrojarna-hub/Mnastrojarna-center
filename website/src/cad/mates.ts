@@ -188,6 +188,13 @@ export function memoGeo(geo: GeoProvider): GeoProvider {
   };
 }
 
+/**
+ * Zbytek pokročilé vazby, který se už neřeší (komponenta zůstane, kde je). VAZ-universal (vlna 24, kolo 3b): natočení se ukládá
+ * na 1e-6° a fáze vazeb také – zbytek z tohoto zaokrouhlení (řádu 1e-6 mm) dřív spustil řešič, ten polohu „opravil“ o šum
+ * a výpis sestavy pak hlásil „polohy v dokumentu vazbám neodpovídají“ (střídání dvou zaokrouhlených poloh). Mez konfliktu je 1e-3.
+ */
+export const KIN_SATISFIED = 1e-5;
+
 /** Kontext globálního řešiče nad komponentami (polohy z mapy, úhly do ±180°, nebo podle `ang`). */
 export function kinCtx(poses: Map<string, Pose>, geo: GeoProvider, ang?: KinCtx["ang"]): KinCtx {
   return { pose: (id) => poses.get(id), geo, ang: ang ?? ((_k, d) => wrap(d)) };
@@ -262,7 +269,7 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
     const pivot = g ? worldOf(P, g).origin : P.p;
     const r0 = kinResidual(m, ctx);
     if (!r0) return false;
-    if (resNorm(r0) < 1e-9) return true;
+    if (resNorm(r0) < KIN_SATISFIED) return true;
     solvePoses(poses, [{ id: movId, pivot }], () => kinResidual(m, ctx) ?? [], { maxIter: 40 });
     const c = byId.get(movId)!;
     const pl = placementOf(poses.get(movId)!);
@@ -337,7 +344,7 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
     const cl = kinCluster(mates, seeds, isFixed);
     const resid = () => cl.mates.flatMap((m) => kinResidual(m, ctx) ?? []);
     const r0 = resid();
-    if (cl.vars.length && r0.reduce((s, v) => s + v * v, 0) > 1e-14) {
+    if (cl.vars.length && r0.reduce((s, v) => s + v * v, 0) > KIN_SATISFIED ** 2) {
       solvePoses(poses, cl.vars.map((id) => ({ id, pivot: pivotOf(id, cl.mates, ctx) })), resid, { maxIter: 80 });
       for (const id of cl.vars) {
         const c = byId.get(id)!;

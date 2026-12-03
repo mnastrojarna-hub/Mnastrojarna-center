@@ -70,7 +70,7 @@ export type AsmCmd =
       min?: number;
       max?: number;
     }
-  | { k: "mates" }
+  | { k: "mates"; resolve?: true }
   | { k: "mateEdit"; ref: string; value?: number; flip?: boolean; suppress?: boolean; del?: boolean; name?: string; min?: number; max?: number; /** nový výběr plochy strany (ztracená reference – vlna 22, bod 20) */ face?: { side?: "a" | "b" | "c" | "d"; spec: FaceSpec }; /** preferovaná strana meze (vlna 22, bod 2): min | max | null = žádná */ prefer?: "min" | "max" | null }
   | { k: "comp"; comp: string; patch: CompPatch }
   | { k: "remove"; comps: string[] }
@@ -154,6 +154,8 @@ const SUB: [AsmSub, Set<string>][] = [
 ];
 type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh";
 const ALL = W("vše", "všechny", "všechno", "all", "everything", "alle", "alles");
+/** sestava vazby přepočítat (resolve / neu berechnen) */
+const RESOLVE = W("přepočítat", "přepočti", "vyřešit", "resolve", "solve", "recompute", "neuberechnen", "berechnen", "aktualisieren");
 
 const MATE_KIND: Record<string, MateKind> = Object.fromEntries(
   (
@@ -486,6 +488,11 @@ function parseAssembly(c: Cur): AsmCmd {
       return { k: "faces", comp, ...(kind ? { kind } : {}) };
     }
     case "mates":
+      // „sestava vazby přepočítat“ = tlačítko Přepočítat vazby v panelu sestavy (vlna 24, kolo 3b – VAZ-limitAngle/limitDistance)
+      if (!c.done && c.is(RESOLVE)) {
+        c.i++;
+        return { k: "mates", resolve: true };
+      }
       return { k: "mates" };
     case "mate":
       return parseMate(c);
