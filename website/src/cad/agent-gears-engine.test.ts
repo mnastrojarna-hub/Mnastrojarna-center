@@ -130,6 +130,13 @@ describe("kola a ozubení přes engine (jádro v procesu)", async () => {
     expect(off).not.toMatch(/Tabulka ozubení: /);
   }, 240_000);
 
+  it("QA2-02: šnekové kolo (levé dvouchodé m2 z30 q10) je i přesnou kontrolou platné – ne jen rychlou", async () => {
+    const r = await runScript(new MemoryWorkspace(), "nový díl Kolo\nkolo šnekové m 2 z 30 q 10 z1 2 smysl levý\nexport step", hostOf());
+    const out = formatConsole(r);
+    expect(out).toMatch(/přesná kontrola platnosti \(BRepCheck přesnou metodou\) – platné, ploch 242/);
+    expect(out).not.toMatch(/geom\.exact-invalid/);
+  }, 240_000);
+
   it("tabulka ozubení, která se na list nevejde vedle pohledů, = ⚠ s pohledy (A4, měřítko 1:1, velké kolo)", async () => {
     const r = await runScript(new MemoryWorkspace(), "nový díl Velké\nkolo čelní m 3 z 50 b 30\nvýkres A4 měřítko 1:1 tabulka ozubení ano\nvýkres stav", hostOf());
     const out = formatConsole(r);
