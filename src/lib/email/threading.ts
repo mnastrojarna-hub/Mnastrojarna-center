@@ -226,18 +226,30 @@ function idVariants(ids: readonly (string | null | undefined)[]): Set<string> {
 }
 
 /** Vlákno nové zprávy podle pravidel výše (existing = už uložené zprávy). */
+/**
+ * Zpráva patří do vlákna zprávy, na kterou odkazuje hlavičkami, jen když jde o stejné téma (majitel 3. 12.: 4 nové
+ * poptávky jednoho zákazníka s odkazem na starší e-mail se spojily do jednoho vlákna a přiřazení k zakázce /
+ * odpojení se pak dělo všem naráz). Odpověď / přeposlání (Re:, Fwd:…) nebo stejný předmět = stejné téma;
+ * NOVÝ předmět bez Re: = nová zpráva = vlastní vlákno. (= SQL mail_same_topic)
+ */
+export function sameTopic(subject: string | null | undefined, other: string | null | undefined): boolean {
+  const a = normalizeSubject(subject);
+  if (!a || isReplySubject(subject)) return true;
+  return a === normalizeSubject(other);
+}
+
 export function assignThread(msg: NewThreadMessage, existing: readonly ThreadCandidate[]): string {
   const sameBox = existing.filter((e) => e.mailboxId === msg.mailboxId);
   const latest = (list: ThreadCandidate[]) => list.sort((a, b) => Date.parse(b.receivedAt) - Date.parse(a.receivedAt))[0];
   const refs = idVariants([...(msg.references ?? []), msg.inReplyTo]);
   if (refs.size) {
     const hit = latest(sameBox.filter((e) => e.messageId && refs.has(e.messageId)));
-    if (hit) return hit.threadId;
+    if (hit && sameTopic(msg.subject, hit.subject)) return hit.threadId;
   }
   if (msg.messageId) {
     const own = idVariants([msg.messageId]);
     const child = sameBox
-      .filter((e) => [...idVariants([...(e.references ?? []), e.inReplyTo])].some((r) => own.has(r)))
+      .filter((e) => [...idVariants([...(e.references ?? []), e.inReplyTo])].some((r) => own.has(r)) && sameTopic(e.subject, msg.subject))
       .sort((a, b) => Date.parse(a.receivedAt) - Date.parse(b.receivedAt))[0];
     if (child) return child.threadId;
   }
@@ -272,7 +284,7 @@ export function threadsToAdopt(msg: NewThreadMessage & { threadId: string }, exi
   const at = Date.parse(msg.receivedAt);
   const key = subjectKey(msg);
   const kids = existing.filter((e) => e.mailboxId === msg.mailboxId && e.threadId !== msg.threadId && Date.parse(e.receivedAt) >= at && (
-    (own.size > 0 && [...idVariants([...(e.references ?? []), e.inReplyTo])].some((r) => own.has(r)))
+    (own.size > 0 && [...idVariants([...(e.references ?? []), e.inReplyTo])].some((r) => own.has(r)) && sameTopic(e.subject, msg.subject))
     || (isReplySubject(e.subject) && !e.inReplyTo && !(e.references?.length) && subjectKey(e) === key && quotesMessage(e.body, msg.snippet))
   ));
   const tids = [...new Set(kids.map((k) => k.threadId))];
