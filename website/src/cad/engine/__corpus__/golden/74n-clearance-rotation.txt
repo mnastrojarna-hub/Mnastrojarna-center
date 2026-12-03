@@ -29,13 +29,13 @@ Prvky:
  pohání: „Klika“ · osa otáčení −Z
 Pohybová studie: 12 kroků · 2 s · motory: rotační motor · Souosost „Klika“ → „Základ“ · natočení od výchozí polohy 0 → 360° ↺ otočení 360°
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
- „Klika“: ΔX +10 · ΔY +10 mm · na konci zpět ve výchozí poloze · natáčí se 180°
+ „Klika“: ΔX +10 · ΔY +10 mm · na konci zpět ve výchozí poloze · natočení celkem 360° (1 ot.), největší odklon od výchozí polohy 180°
  stojí: 2 („Základ“, „Kolík“)
 Vazby splněny ve všech krocích
 Vůle: „Klika“ × „Kolík“ · limit 0,7 mm · kontrola spojitě – zjemnění u kontaktu a kontrola mezi polohami (kolize v pohybu vypnuté – pohyb kolize)
 Pohybová studie: 12 kroků · 2 s · motory: rotační motor · Souosost „Klika“ → „Základ“ · natočení od výchozí polohy 0 → 360° ↺ otočení 360°
 Úroveň simulace: kinematika – polohy jen z vazeb a motorů – pružiny se měří, ale netlačí; díl, kterého polohu vazby neurčují, zůstává, kde byl (zvoleno automaticky: sestava nemá pružinu na pohyblivé komponentě; jiný režim: pohyb kinematika | kvazistatika | dynamika)
- „Klika“: ΔX +10 · ΔY +10 mm · na konci zpět ve výchozí poloze · natáčí se 180°
+ „Klika“: ΔX +10 · ΔY +10 mm · na konci zpět ve výchozí poloze · natočení celkem 360° (1 ot.), největší odklon od výchozí polohy 180°
  stojí: 2 („Základ“, „Kolík“)
 Vůle „Klika“ × „Kolík“: nejmenší 0,501 mm mezi kroky 0 a 1 (zjemněno: poloha 0,266, t = 0,044 s) – místo [85,36; 50,1; 10] ↔ [85,86; 50,09; 10] · ⚠ pod limitem 0,7 mm mezi kroky 0 a 1, 11 a 12 (v polohách kroků nad limitem)
 Vazby splněny ve všech krocích

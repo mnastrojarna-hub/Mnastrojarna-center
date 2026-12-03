@@ -17,7 +17,7 @@ import { tr } from "./i18n";
 import { classifyStepClashes, collideClassified, motionClashLines, stepClashLines } from "./clash-motion";
 import { motionClashKv, type MotionClashStats } from "./clash-report";
 import { ensureMateRefs, entKey } from "./mate-geo";
-import { KIN_SPEC, accepts, entKindOf, kinDefaults, kinHasValue, kinRefIssue, type EntKind, type SlotSpec } from "./mate-spec";
+import { KIN_SPEC, accepts, entKindOf, kinDefaults, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, type EntKind, type SlotSpec } from "./mate-spec";
 import { MATE_LABEL, faceAreas, worldGeo, type FaceGeo, type KinMateType } from "./mates";
 import { LINEAR_MOTOR_TYPES, ROTARY_MOTOR_TYPES } from "./mates-kin";
 import { springSeatMates } from "./asm-spring";
@@ -211,7 +211,9 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
       picked.push(`${s.key.toUpperCase()} ${entText(row)}`);
     }
     if (kind === "width" && m.a && !m.c && geos.a?.kind !== "cylinder") throw new Error(tr("vazba Šířka: jazýček potřebuje dvě rovinné plochy (nebo čep) – sestava vazba šířka \"A\" F1 F2 \"B\" F3 F4"));
-    const bad = kinRefIssue(kind, m, (k) => geos[k] ?? null); // B94 / U117: stejné nebo nerovnoběžné stěny, splývající konce
+    // U126: Kardan posuzuje úhel os ve světě (natočení komponent), ostatní kontroly porovnávají entity téže komponenty
+    const place = (k: "a" | "b" | "c" | "d") => d.components?.find((x) => x.id === m[k]?.compId)?.placement;
+    const bad = kinRefIssue(kind, m, (k) => (kind === "universal" && geos[k] && place(k) ? worldGeo(place(k)!, geos[k]!) : (geos[k] ?? null))); // B94 / U117: stejné nebo nerovnoběžné stěny, splývající konce
     if (bad) throw new Error(bad);
     if (kind === "hinge" && !!m.c !== !!m.d) throw new Error(tr("vazba Závěs: dosedací roviny zadejte obě (A i B), nebo žádnou"));
   }
@@ -219,6 +221,9 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   else if (kinHasValue(kind)) m.value = kinDefaults(kind, geos.a ?? null, geos.b ?? null).value;
   if (cmd.min !== undefined) m.min = cmd.min;
   if (cmd.max !== undefined) m.max = cmd.max;
+  // B98 / B99 / U118 / U119 (vlna 24): stejná pravidla jako panel – nulový / záporný poměr, nulové stoupání, obrácené meze
+  const badVal = kinValueIssue(kind, m.value) ?? kinLimitsIssue(kind, m.min, m.max);
+  if (badVal) throw new Error(badVal);
   if (cmd.flip) m.flip = true;
   if (cmd.name) m.name = cmd.name;
   const s = await solveAsm({ ...d, mates: [...(d.mates ?? []), m] }, env, null, { equilibrium: true, focus: m.id });

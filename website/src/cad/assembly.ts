@@ -196,7 +196,8 @@ export function componentCopy(c: AsmComponent, patch: Partial<AsmComponent> = {}
 }
 /**
  * Sestava bez komponent `ids`: zmizí i definice pružin, které na nich dosedaly (pružina zůstane ve volné délce) – jinak by
- * pružina držela starou délku a stav by hlásil ✓. Vazby se tu neřeší (text je odebírá, panel je nechá jako „chybí plocha“).
+ * pružina držela starou délku a stav by hlásil ✓. B116 (vlna 24): odeberou se i vazby, které na odebrané komponenty odkazují
+ * (kterýkoli z odkazů a–d) – dřív v panelu zůstala vazba „? → …“ se stavem „plocha nenalezena“ a uložila se do souboru.
  */
 export function removeComponents(doc: CadDoc, ids: Iterable<string>): { doc: CadDoc; springs: string[] } {
   const gone = new Set(ids);
@@ -210,7 +211,9 @@ export function removeComponents(doc: CadDoc, ids: Iterable<string>): { doc: Cad
       void _s;
       return rest;
     });
-  return { doc: { ...doc, components }, springs };
+  const refsGone = (m: Mate) => [m.a, m.b, m.c, m.d].some((r) => r && gone.has(r.compId));
+  const mates = doc.mates?.filter((m) => !refsGone(m));
+  return { doc: { ...doc, components, ...(mates ? { mates } : {}) }, springs };
 }
 
 /** Název zdroje komponenty (název vloženého dílu / podsestavy, u souboru název souboru) – název řádku kusovníku, když se instance jmenují různě. */
@@ -734,14 +737,31 @@ export function axisRotation(axis: Vec3, deg: number): Mat3 {
   return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c];
 }
 
+/**
+ * Přípustnost zadání pole (B115, vlna 24): celý počet ≥ 1, nenulový směr / osa, nenulová rozteč / úhel – jinak by kopie ležely
+ * přesně na sobě (dřív tiše vznikly shodné instance). null = v pořádku; jinak věta pro pole formuláře i text.
+ */
+export function patternIssue(p: CompPattern): string | null {
+  if (!Number.isInteger(p.count) || p.count < 1) return tr("Počet kusů pole musí být celé číslo ≥ 1 (zadáno {0}).", p.count);
+  if (p.kind === "linear") {
+    if (!(Math.hypot(...p.direction) > 1e-12)) return tr("Směr lineárního pole je nulový vektor – zadejte směr (X, Y, Z), nebo ho vyberte plochou v modelu.");
+    if (p.count > 1 && !(Math.abs(p.spacing) > 1e-9)) return tr("Rozteč lineárního pole je 0 – všechny kopie by ležely přesně na originálu. Zadejte nenulovou rozteč.");
+    return null;
+  }
+  if (!(Math.hypot(...axisVec(p.axis)) > 1e-12)) return tr("Osa kruhového pole je nulový vektor – zadejte směr osy.");
+  if (p.count > 1 && !(Math.abs(p.angle) > 1e-9)) return tr("Úhel kruhového pole je 0° – všechny kopie by ležely přesně na originálu. Zadejte nenulový úhel.");
+  return null;
+}
+
 /** Pole komponenty: vrátí sestavu s kopiemi (stejný zdroj, nové id, název „… (2)“…). Kopie se vloží za originál. */
 export function patternComponent(doc: CadDoc, compId: string, p: CompPattern): CadDoc {
   const comps = doc.components ?? [];
   const i = comps.findIndex((c) => c.id === compId);
   const c = comps[i];
   if (!c) throw new Error(tr("Komponenta nenalezena."));
+  const issue = patternIssue(p);
+  if (issue) throw new Error(issue);
   const n = Math.max(1, Math.round(p.count));
-  if (p.kind === "circular" && !(Math.hypot(...axisVec(p.axis)) > 1e-12)) throw new Error(tr("Osa kruhového pole je nulový vektor – zadejte směr osy."));
   const copies: AsmComponent[] = [];
   // názvy kopií „X (2)“, „X (3)“ … jen volná čísla: druhé pole téhož dílu (dvě komponenty „X“ s přezdívkami) dřív dalo
   // podruhé „X (2)“ – dvě komponenty stejného jména z pole (vlna 22 kolo 6, bod 23); první pole čísluje jako dřív

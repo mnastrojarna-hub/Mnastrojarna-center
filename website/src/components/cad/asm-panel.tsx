@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, patternIssue, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -38,7 +38,7 @@ import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd,
 import { AsmSupplyFields } from "./asm-supply";
 import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
-import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue } from "@/cad/mate-spec";
+import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
 import { CadIcon } from "./cad-icons";
 import { DirVecField } from "./dir-vec-field";
 import { Num, Vec } from "./props";
@@ -225,8 +225,8 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   {m.center && <span className="text-[#8a95a3]"> {tr("(střed)")}</span>}
                   <span className="block truncate text-[10.5px] text-[#8a95a3]">{m.type === "fixed" ? name(m.a.compId) : `${name(m.a.compId)} → ${name(m.b.compId)}`}</span>
                 </span>
-                {m.type !== "fixed" && (
-                  <button type="button" title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                {mateHasFlip(m.type) && (
+                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
                     <CadIcon name="mirror" className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -274,13 +274,13 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
               {kinValue && (
                 // pokročilé vazby: převodový poměr, stoupání, posuv na otáčku – úprava přepočítá sestavu
                 <div className="ml-4 mt-0.5 w-[170px]" onClick={(e) => e.stopPropagation()} data-mate-value={m.id}>
-                  <Num label={tr(kinValue.label)} value={m.value ?? 0} step={kinValue.step} suffix={kinValue.suffix} onChange={(v) => v > 0 && v !== (m.value ?? 0) && onCommit(patchMate(doc, m.id, { value: v }))} />
+                  <Num label={tr(kinValue.label)} value={m.value ?? 0} step={kinValue.step} suffix={kinValue.suffix} check={(v) => kinValueIssue(m.type, v)} onChange={(v) => v !== (m.value ?? 0) && onCommit(patchMate(doc, m.id, { value: v }))} />
                 </div>
               )}
               {kinHasLimits(m.type) && (
                 <div className="ml-4 mt-0.5 grid w-[200px] grid-cols-2 gap-1.5" onClick={(e) => e.stopPropagation()} data-mate-limits={m.id}>
-                  <Num label={tr("Min")} value={m.min ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} onChange={(v) => v !== m.min && onCommit(patchMate(doc, m.id, { min: v }))} />
-                  <Num label={tr("Max")} value={m.max ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} onChange={(v) => v !== m.max && onCommit(patchMate(doc, m.id, { max: v }))} />
+                  <Num label={tr("Min")} value={m.min ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} check={(v) => kinLimitsIssue(m.type, v, m.max)} onChange={(v) => v !== m.min && onCommit(patchMate(doc, m.id, { min: v }))} />
+                  <Num label={tr("Max")} value={m.max ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} check={(v) => kinLimitsIssue(m.type, m.min, v)} onChange={(v) => v !== m.max && onCommit(patchMate(doc, m.id, { max: v }))} />
                   {/* preferovaná strana meze (vlna 22, bod 2): kde díl zůstane, když ho vazby neurčují – nikdy proti pevné vazbě či motoru */}
                   <label className="col-span-2 flex items-center gap-1.5 text-[11px]" title={tr("Kinematika i přepočet vazeb drží díl u této meze, když jeho polohu ostatní vazby neurčují (bez pružiny). Pevnou vazbu, ukotvení ani motor nepřebije.")}>
                     <span className="shrink-0 text-[#6b7785]">{tr("Preferovaná strana")}</span>
@@ -624,7 +624,7 @@ function MatePicker({
                   </option>
                 ))}
               </select>
-              {mate.b ? <ChosenFace faces={tgt} mref={mate.b} step="b" onChange={() => onPatch({ b: undefined, value: undefined, flip: undefined })} /> : <FaceList key={targetId} faces={tgt} kind={kind} step="b" onPick={onPickFace} onHover={onHover} />}
+              {mate.b ? <ChosenFace faces={tgt} mref={mate.b} step="b" onChange={() => onPatch({ b: undefined, value: undefined, flip: undefined, skew: undefined })} /> : <FaceList key={targetId} faces={tgt} kind={kind} step="b" onPick={onPickFace} onHover={onHover} />}
             </div>
           ) : (
             <p className="text-[11px] text-brand-600">{tr("V sestavě není žádná další komponenta – vazba potřebuje dvě.")}</p>
@@ -646,7 +646,13 @@ function MatePicker({
         >
           <p className={stepCls}>{angle ? tr("3 · Úhel mezi plochami") : tr("3 · Vzdálenost ploch")}</p>
           <Num label={angle ? tr("Úhel") : tr("Vzdálenost")} hint={tr("naměřeno")} value={mate.value ?? 0} step={angle ? 5 : 1} suffix={angle ? "°" : "mm"} onChange={(v) => v !== mate.value && onPatch({ value: v })} />
-          <p className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Předvyplněna je aktuálně naměřená hodnota – s ní komponenty zůstanou, kde jsou. Přepište ji a potvrďte (Enter).")}</p>
+          {!angle && mate.skew ? (
+            <p data-mate-skew className="mt-1 text-[10.5px] leading-snug text-[#8a5300]">
+              {tr("Plochy nejsou rovnoběžné (odklon {0}°). Vazba Vzdálenost komponentu nejdřív natočí, aby plochy byly rovnoběžné, a předvyplněnou vzdálenost pak drží střed plochy – komponenta se tedy pootočí i posune. Přepište hodnotu a potvrďte (Enter).", fmtNum(mate.skew, 2))}
+            </p>
+          ) : (
+            <p className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Předvyplněna je aktuálně naměřená hodnota – s ní komponenty zůstanou, kde jsou. Přepište ji a potvrďte (Enter).")}</p>
+          )}
         </div>
       )}
       <div className="flex gap-1.5">
@@ -704,6 +710,8 @@ function TextProp({ label, value, required, onCommit, invalid }: { label: string
 }
 
 const AXIS_DIR: Record<"X" | "Y" | "Z", Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
+/** B115: počet kusů pole jen celé číslo – žádné tiché zaokrouhlení */
+const countIssue = (v: number) => (Number.isInteger(v) && v >= 1 ? null : tr("Počet kusů pole musí být celé číslo ≥ 1 (zadáno {0}).", v));
 
 /** Vlastnosti komponenty (pravý panel). */
 export function AsmProps({
@@ -758,13 +766,16 @@ export function AsmProps({
   const activeMode = mate && mate.mode !== "dir" ? mate.mode : null;
   const dirPicking = mate?.mode === "dir";
   const pickedDir = dirPicking ? mate.dir : undefined;
+  const pickedAt = dirPicking ? mate.dirAt : undefined;
   const fixedByMate = hasFixedMate(doc, c.id);
   // směr pole převzatý z plochy kliknuté v modelu (normála roviny / osa válce) → do formuláře a výběr ukončit
   useEffect(() => {
     if (!pickedDir) return;
-    setPat((p) => (p.kind === "linear" ? { ...p, direction: snapDir(pickedDir) } : p));
+    // U148 (vlna 24): kruhové pole převezme z válcové plochy osu i střed (bod osy), z rovinné jen směr osy
+    setPat((p) => (p.kind === "linear" ? { ...p, direction: snapDir(pickedDir) } : { ...p, axis: snapDir(pickedDir), ...(pickedAt ? { center: pickedAt } : {}) }));
     onMatePatch?.(null);
-  }, [pickedDir, onMatePatch]);
+  }, [pickedDir, pickedAt, onMatePatch]);
+  const patIssue = patternIssue(pat);
   const mateBtn = (mode: MateMode, label: string, title: string) => (
     <button type="button" data-mate-mode={mode} onClick={() => onMate(mode)} className={cn("rounded border py-1.5 text-[11.5px]", activeMode === mode ? "border-brand bg-brand/10" : "border-[#cfd6de] hover:bg-[#f3f6f9]")} title={title}>
       {label}
@@ -853,7 +864,7 @@ export function AsmProps({
           {pat.kind === "linear" ? (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
-                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" onChange={(v) => setPat({ ...pat, count: Math.round(v) })} />
+                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" check={countIssue} onChange={(v) => setPat({ ...pat, count: v })} />
                 <Num label={tr("Rozteč")} value={pat.spacing} onChange={(v) => setPat({ ...pat, spacing: v })} />
               </div>
               {/* stejné pole směru jako u formařských nástrojů: osa X / Y / Z, obrácení, vektor čísly; odkaz = plocha komponenty kliknutá v modelu
@@ -870,17 +881,27 @@ export function AsmProps({
           ) : (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
-                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" onChange={(v) => setPat({ ...pat, count: Math.round(v) })} />
+                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" check={countIssue} onChange={(v) => setPat({ ...pat, count: v })} />
                 <Num label={tr("Úhel")} value={pat.angle} suffix="°" onChange={(v) => setPat({ ...pat, angle: v })} />
               </div>
               {/* osa kruhového pole: globální X / Y / Z nebo libovolný směr vektorem (stejné pole jako směr lineárního pole) */}
               <div data-pattern-axis>
-                <DirVecField label={tr("Osa")} value={Array.isArray(pat.axis) ? pat.axis : AXIS_DIR[pat.axis]} refs={false} attr="data-pattern-axis-dir" onChange={(v) => setPat({ ...pat, axis: v })} />
+                <DirVecField label={tr("Osa")} value={Array.isArray(pat.axis) ? pat.axis : AXIS_DIR[pat.axis]} refs={false} attr="data-pattern-axis-dir" onChange={(v) => setPat({ ...pat, axis: v })}>
+                  <button type="button" data-pattern-axis-pick="face" onClick={() => onMate("dir")} className={cn("w-full rounded border py-1.5 text-[12px]", dirPicking ? "border-brand bg-brand/10 text-brand" : "border-[#cfd6de] hover:bg-[#f3f6f9]")}>
+                    {dirPicking ? tr("Klikněte na plochu v modelu…") : tr("Osa a střed z plochy v modelu…")}
+                  </button>
+                  <p className="text-[10.5px] leading-snug text-[#8a95a3]">{tr("Válcová plocha (díra, čep) dá osu i střed pole, rovinná jen směr osy (normála).")}</p>
+                </DirVecField>
               </div>
               <Vec label={tr("Střed osy")} value={pat.center} onChange={(v: Vec3) => setPat({ ...pat, center: v })} />
             </div>
           )}
-          <button type="button" onClick={() => onPattern(pat)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9]">
+          {patIssue && (
+            <p data-pattern-issue role="alert" className="mt-1.5 text-[11px] leading-snug text-brand-600">
+              {patIssue}
+            </p>
+          )}
+          <button type="button" data-pattern-create disabled={!!patIssue} onClick={() => onPattern(pat)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9] disabled:opacity-50">
             {tr("Vytvořit pole (")}{pat.count}×)
           </button>
         </div>
@@ -901,7 +922,7 @@ export function AsmProps({
           <button type="button" onClick={() => onMirror(mirrorPlane, mirrorOffset)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9]">
             {tr("Zrcadlit komponentu")}
           </button>
-          <p className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Zrcadlí se poloha a natočení; geometrie dílu zůstává (přesné pro symetrické díly).")}</p>
+          <p data-mirror-note className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Zrcadlí se jen umístění (poloha počátku dílu a natočení), tvar dílu se nezrcadlí. Skutečnému zrcadlovému obrazu odpovídá jen díl souměrný podle roviny, která prochází jeho počátkem rovnoběžně s rovinou zrcadlení – jinak (např. čep s počátkem na čele) leží kopie posunutá. Zrcadlový díl vytvořte v editoru dílu prvkem Zrcadlit (celé těleso).")}</p>
         </div>
       )}
       {onBolt && (

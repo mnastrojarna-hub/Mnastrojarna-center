@@ -1760,7 +1760,8 @@ export function CadApp() {
     if (mate.mode === "dir") {
       // směr pole komponenty z plochy v modelu: normála roviny / osa válce ve světových souřadnicích – převezme si ho panel komponenty
       if (info.kind === "other") return flash(tr("Směr lze převzít jen z rovinné nebo válcové plochy."));
-      setMate({ ...mate, dir: apply3(rotMatrix(matrixToPlacement(leaf.matrix).rotation), info.normal) });
+      const lp = matrixToPlacement(leaf.matrix);
+      setMate({ ...mate, dir: apply3(rotMatrix(lp.rotation), info.normal), ...(info.kind === "cylinder" ? { dirAt: transformPoint(lp, info.origin).map((v) => Math.round(v * 1e6) / 1e6) as Vec3 } : {}) });
       return;
     }
     if (isKinMode(mate.mode)) {
@@ -2021,6 +2022,14 @@ export function CadApp() {
     if (ws) dropResults(ws, docId.current, "measure");
   };
   runInspectRef.current = (it) => void runInspect(it, true);
+  // U150 (vlna 24): otevřená karta komponenty se obnoví po změně jejího názvu, čísla, polohy nebo materiálu (dřív kopie z kliknutí)
+  const inspComp = inspect?.item.kind === "component" ? inspect.item : null;
+  const inspCompDoc = inspComp ? doc.components?.find((c) => c.id === (inspComp.topId ?? inspComp.compId)) : undefined;
+  const inspSig = inspCompDoc ? JSON.stringify([inspCompDoc.name, inspCompDoc.number, inspCompDoc.placement, inspCompDoc.material, inspCompDoc.source.kind === "part" ? inspCompDoc.source.doc.material : ""]) : "";
+  useEffect(() => {
+    if (inspSig && inspComp) runInspectRef.current?.(inspComp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inspSig]);
   const runMeasure = async (items: SelItem[], waited = false) => {
     if (!items.length) return dropMeasure();
     const d0 = histRef.current.present;

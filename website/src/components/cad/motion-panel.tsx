@@ -715,6 +715,12 @@ export function MotionPanel({
             {sameIdx >= 0 && (
               <div data-motor-same={sameIdx + 1} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {tr("Vazba „{0}“ už má motor {1} – uložením ho nahradíte. Další pohyb na téže vazbě zapište jako navazující úsek, nebo motoru dejte jiné časové okno / fázi.", dMate ? mateLabel(dMate) : "", sameIdx + 1)}
+                {study.motors[sameIdx]?.kind !== draft.kind && (
+                  // U135 (vlna 24): posuv i otáčení jedné Souososti současně – jedna vazba nese jen jeden motor
+                  <span data-motor-other-dof className="mt-0.5 block">
+                    {tr("Posuv i otáčení současně: jedna vazba nese jen jeden motor. Druhý pohyb pohánějte samostatnou vazbou – např. lineární motor na vazbě Vzdálenost (čelo součásti k čelu vedení), rotační na Souososti.")}
+                  </span>
+                )}
                 <button type="button" data-motor-append={sameIdx + 1} onClick={() => appendTo(sameIdx)} className="ml-1 underline">
                   {tr("Navázat úsek za motor {0}", sameIdx + 1)}
                 </button>

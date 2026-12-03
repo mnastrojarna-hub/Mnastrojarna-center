@@ -75,6 +75,7 @@ export function Num({
   hint,
   bind,
   bindFactor = 1,
+  check,
 }: {
   label: string;
   value: number;
@@ -86,6 +87,8 @@ export function Num({
   hint?: string;
   bind?: string;
   bindFactor?: number;
+  /** vlna 24 (B98, U118): vlastní kontrola hodnoty – text chyby se ukáže u pole a hodnota se nezapíše (žádná tichá oprava) */
+  check?: (v: number) => string | null;
 }) {
   const ctx = useContext(ParamContext);
   const stored = bind && ctx ? ctx.bindings[bind] : undefined;
@@ -156,7 +159,7 @@ export function Num({
       liveTimer.current = null;
       const v = parseFloat(t.replace(",", "."));
       const cur = latest.current;
-      if ((min != null && v < min) || (max != null && v > max)) return; // QA2-07: pod mezí nic tiše nepřepisovat – chybu ukáže potvrzení pole
+      if ((min != null && v < min) || (max != null && v > max) || check?.(v)) return; // QA2-07: pod mezí nic tiše nepřepisovat – chybu ukáže potvrzení pole
       if (!Number.isFinite(v) || cur.shownExpr != null) return;
       clearPending();
       if (!sameNumber(v, cur.value)) cur.onChange(v);
@@ -190,6 +193,11 @@ export function Num({
       }
       if (max != null && v > max) {
         setErr(tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", round4(v), max));
+        return;
+      }
+      const bad = check?.(v);
+      if (bad) {
+        setErr(bad);
         return;
       }
       setErr(null);
@@ -257,7 +265,10 @@ export function Num({
             }
             if ((e.key === "ArrowUp" || e.key === "ArrowDown") && shownExpr == null) {
               e.preventDefault();
-              onChange(clamp(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1)));
+              const nv = clamp(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
+              const bad = check?.(nv);
+              if (bad) setErr(bad);
+              else onChange(nv);
             }
           }}
         />
