@@ -4,7 +4,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { evalExpr } from "@/cad/params";
-import { currentShortcuts, keyCombo, shortcutOf, sketchShortcutAction } from "@/cad/settings";
+import { currentShortcuts, gridDrawStep, keyCombo, loadSettings, shortcutOf, sketchGridStep, sketchShortcutAction } from "@/cad/settings";
 import { arcGeom, circleFrom3, entityPath, findLoops, keyPoints, loopPolygon, prims, splinePoints, type Prim } from "@/cad/sketch";
 import { applyTangentHandle, tangentHandles, tangentIndex } from "@/cad/spline-tangent";
 import { SplineTangentHandles, SplineTangentPanel } from "./spline-tangent-ui";
@@ -125,6 +125,10 @@ type Props = {
   setTool: (t: SketchTool) => void;
   snapGrid: boolean;
   setSnapGrid?: (v: boolean) => void;
+  /** pevný krok mřížky z Nastavení → Skica [mm]; 0 / chybí = automaticky podle přiblížení (B50) */
+  gridStep?: number;
+  /** značky vazeb (H, V, ⊥ …) u entit; false = skryté, kromě vazeb v konfliktu (B51) */
+  showConstraints?: boolean;
   onFinish?: () => void;
   /** hrany modelu (dvojice bodů x,y,z ve světových souřadnicích) – pro promítnutí do roviny skici */
   modelLines?: Float32Array | null;
@@ -195,10 +199,15 @@ export function subscribeSketchSnaps(l: () => void) {
     snapListeners.delete(l);
   };
 }
-function hydrateSnaps() {
+/**
+ * Načtení uložených uchopení (jednou za kartu). Automatické vazby (AV na pásu) jsou jeden stav s volbou Nastavení →
+ * Skica „Automatické vazby při kreslení“ (B52): výchozí hodnota se bere z Nastavení, přepnutí AV se do něj zapíše
+ * (cad-app.tsx) a uložení Nastavení přepne AV.
+ */
+export function hydrateSnaps() {
   if (snapHydrated) return;
   snapHydrated = true;
-  snapStore = loadSnaps();
+  snapStore = { ...loadSnaps(), auto: loadSettings().autoConstraints !== false };
   snapListeners.forEach((l) => l());
 }
 /** Aktuální nastavení uchopení (pro pás karet: `sketchRibbon({ …, snaps: useSketchSnaps(), setSnap: setSketchSnap })`). */
@@ -649,7 +658,7 @@ type Snap = { p: Vec2; kind: SnapKind | "free"; ref?: SketchRef; hv?: "h" | "v" 
  * Profesionální 2D skicář: uchopování (OSNAP), vazby s numerickým řešičem, řídicí kóty,
  * editační nástroje, kontextové menu. Souřadnice v mm, osa Y nahoru.
  */
-export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, snapGrid, setSnapGrid, onFinish, modelLines, hints, ref, underlay = null }: Props) {
+export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, snapGrid, setSnapGrid, gridStep: fixedGrid = 0, showConstraints = true, onFinish, modelLines, hints, ref, underlay = null }: Props) {
   const entities = sketch.entities;
   const constraints = useMemo(() => sketch.constraints ?? [], [sketch.constraints]);
   const dims = useMemo(() => sketch.dims ?? [], [sketch.dims]);
@@ -973,7 +982,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     }),
     [buildHints],
   );
-  const gridStep = niceStep(24 / view.scale);
+  const gridStep = sketchGridStep(fixedGrid, niceStep(24 / view.scale));
+  const drawStep = gridDrawStep(gridStep, view.scale);
   /** tolerance v px podle ukazatele: prst zakryje víc než hrot kurzoru (hodnota pro myš × 1,8) */
   const ptrPx = (mouse: number) => (coarse.current ? mouse * 1.8 : mouse);
   /** tolerance uchopení [mm] – čte se až při použití (druh ukazatele se mění událost od události) */
@@ -2724,13 +2734,13 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   const x1 = view.cx + size.w / 2 / view.scale;
   const y0 = view.cy - size.h / 2 / view.scale;
   const y1 = view.cy + size.h / 2 / view.scale;
-  for (let x = Math.ceil(x0 / gridStep) * gridStep; x <= x1; x += gridStep) {
-    const major = Math.abs(Math.round(x / gridStep) % 5) === 0;
+  for (let x = Math.ceil(x0 / drawStep) * drawStep; x <= x1; x += drawStep) {
+    const major = Math.abs(Math.round(x / drawStep) % 5) === 0;
     const px = toPx([x, 0])[0];
     gridLines.push(<line key={"x" + x} x1={px} x2={px} y1={0} y2={size.h} stroke={major ? "#d9e1ea" : "#edf1f5"} strokeWidth={1} />);
   }
-  for (let y = Math.ceil(y0 / gridStep) * gridStep; y <= y1; y += gridStep) {
-    const major = Math.abs(Math.round(y / gridStep) % 5) === 0;
+  for (let y = Math.ceil(y0 / drawStep) * drawStep; y <= y1; y += drawStep) {
+    const major = Math.abs(Math.round(y / drawStep) % 5) === 0;
     const py = toPx([0, y])[1];
     gridLines.push(<line key={"y" + y} y1={py} y2={py} x1={0} x2={size.w} stroke={major ? "#d9e1ea" : "#edf1f5"} strokeWidth={1} />);
   }
@@ -2746,6 +2756,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     for (const c of constraints) {
       const r0 = c.refs[0];
       if (!r0) continue;
+      if (!showConstraints && !conflictSet.has(c.id)) continue; // Nastavení → Skica: značky vazeb skryté (konflikt zůstane vidět)
       let anchor: Vec2 | null = null;
       const l = refLine(emap, r0);
       const pt = refPoint(emap, r0.k === "self" ? { e: r0.e, k: emap.get(r0.e)?.type === "point" ? "p" : "center" } : r0);

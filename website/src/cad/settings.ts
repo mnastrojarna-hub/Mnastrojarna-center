@@ -1,5 +1,6 @@
 import { cadLocale, tr } from "./i18n";
 import { vaultGet, vaultRemove, vaultSet } from "./vault";
+import { emptyDoc, type CadDoc } from "./types";
 /** Uživatelské nastavení CAD – uložené v prohlížeči (localStorage), s exportem/importem JSON. */
 import type { DisplayMode, MouseScheme } from "@/components/cad/viewport";
 
@@ -129,15 +130,31 @@ export const withDefaultShortcuts = (shortcuts?: Record<string, string> | null):
  * nevadí. Při shodě více příkazů skici vyhrává ten dřív v DEFAULT_SKETCH_SHORTCUTS (duplicity se v Nastavení
  * nezakazují, stejně jako u 3D).
  */
+/**
+ * Odpovídá stisknutá kombinace (`keyCombo`) uložené zkratce? Na velikosti písmen nezáleží. Samotný Shift+písmeno
+ * bez Ctrl/Alt platí i pro zkratku bez Shiftu (Shift / Caps Lock při psaní písmene nepřekáží), pokud pro něj není
+ * vlastní zkratka – to rozhodne volající přesnou shodou přednostně.
+ */
+export function shortcutMatch(stored: string | undefined, combo: string, loose = true): boolean {
+  const s = (stored ?? "").trim().toUpperCase();
+  const c = combo.trim().toUpperCase();
+  if (!s || !c) return false;
+  if (s === c) return true;
+  const sh = `${tr("Shift").toUpperCase()}+`;
+  return loose && c.startsWith(sh) && c.length > sh.length && !c.includes("+", sh.length) && s === c.slice(sh.length);
+}
+
 export function sketchShortcutAction(shortcuts: Record<string, string> | null | undefined, combo: string): string | null {
   const c = combo.trim().toUpperCase();
   if (!c) return null;
-  for (const id of Object.keys(DEFAULT_SKETCH_SHORTCUTS)) if (shortcutOf(shortcuts, id).toUpperCase() === c) return id;
+  const ids = Object.keys(DEFAULT_SKETCH_SHORTCUTS);
+  for (const id of ids) if (shortcutMatch(shortcutOf(shortcuts, id), c, false)) return id;
+  for (const id of ids) if (shortcutMatch(shortcutOf(shortcuts, id), c)) return id;
   return null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  rev: 3,
+  rev: 4,
   display: "shadedEdges",
   bg: "blue",
   ortho: false,
@@ -169,7 +186,7 @@ export const DEFAULT_SETTINGS: Settings = {
   author: "",
   sheet: "auto",
   projection: "E",
-  tolerance: "ISO 2768-mK",
+  tolerance: "", // prázdné = nepředepsané tolerance se na nový list nedoplňují (výrobní požadavek zadává uživatel)
   titleTemplate: "iso7200",
   shortcuts: withDefaultShortcuts(),
 };
@@ -197,7 +214,13 @@ function readStored(): Settings | null {
         s.showGrid = false;
         s.rev = 3;
       }
-      return { ...DEFAULT_SETTINGS, ...s, shortcuts: withDefaultShortcuts(s.shortcuts) };
+      // rev 4: nepředepsané tolerance se z Nastavení skutečně přenáší do nového listu (B55) – dřívější implicitní
+      // výchozí „ISO 2768-mK“ uložené spolu s ostatním nastavením nebylo volbou uživatele, proto se vyprázdní
+      if (s.rev < 4) {
+        if (s.tolerance === "ISO 2768-mK") s.tolerance = "";
+        s.rev = 4;
+      }
+      return { ...DEFAULT_SETTINGS, ...s, gridStep: cleanGridStep(s.gridStep), shortcuts: withDefaultShortcuts(s.shortcuts) };
     }
     const legacy = localStorage.getItem(LEGACY);
     if (legacy) {
@@ -230,12 +253,33 @@ export function saveSettings(s: Settings) {
   }
 }
 
+/** Platný krok mřížky skici z Nastavení: kladné číslo, jinak 0 = automaticky podle přiblížení (B50 – záporný se neuloží). */
+export const cleanGridStep = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
+
+/** Krok přichytávání skici [mm]: pevný z Nastavení (> 0), jinak automatický podle přiblížení. */
+export const sketchGridStep = (fixed: number | undefined, auto: number): number => cleanGridStep(fixed) || auto;
+
+/** Krok kreslených čar mřížky: pevný krok se při oddálení zředí (×5, ×10 …), aby čáry nebyly hustší než ~6 px. */
+export function gridDrawStep(step: number, scale: number): number {
+  let d = step;
+  for (let i = 0; i < 12 && d * scale < 6; i++) d *= i % 2 ? 2 : 5;
+  return d;
+}
+
+/** Nový prázdný díl s výchozím materiálem z Nastavení → Obecné (B46). */
+export const newPartDoc = (name?: string, s: Pick<Settings, "defaultMaterial"> = loadSettings()): CadDoc => ({ ...emptyDoc(name), material: s.defaultMaterial || "ocel" });
+
+/** Smí se mazat? Se zapnutou volbou „Potvrzovat mazání“ rozhodne dotaz `ask` (B48 – platí pro všechny cesty mazání). */
+export async function deleteAllowed(ask: (msg: string) => Promise<boolean>, msg: string, s: Pick<Settings, "confirmDelete"> = loadSettings()): Promise<boolean> {
+  return !s.confirmDelete || (await ask(msg));
+}
+
 export const exportSettings = (s: Settings) => JSON.stringify({ app: "mnastrojarna-cad-settings", version: 2, settings: s }, null, 2);
 
 export function importSettings(json: string): Settings {
   const o = JSON.parse(json) as { app?: string; settings?: Partial<Settings> };
   if (o.app !== "mnastrojarna-cad-settings" || !o.settings) throw new Error(tr("Soubor není nastavení Mnástrojárna CAD."));
-  return { ...DEFAULT_SETTINGS, ...o.settings, shortcuts: withDefaultShortcuts(o.settings.shortcuts) };
+  return { ...DEFAULT_SETTINGS, ...o.settings, gridStep: cleanGridStep(o.settings.gridStep ?? 0), shortcuts: withDefaultShortcuts(o.settings.shortcuts) };
 }
 
 // ---------------- jednotky ----------------
@@ -246,6 +290,36 @@ const INCH = 25.4;
 export function fmtLen(mm: number, s: Pick<Settings, "units" | "decimals">): string {
   const v = s.units === "inch" ? mm / INCH : mm;
   return `${v.toLocaleString(cadLocale(), { minimumFractionDigits: 0, maximumFractionDigits: s.decimals })} ${s.units === "inch" ? "in" : "mm"}`;
+}
+
+/**
+ * Text výsledku (měření …) podle Nastavení → Obecné (B45): hodnoty s jednotkou mm / mm² / mm³ v palcích, je-li zvoleno,
+ * a s nastaveným počtem desetinných míst délky; úhly (°) s desetinnými místy úhlu. Čísla bez jednotky (souřadnice,
+ * směry) zůstávají. Čísla jsou ve formátu jazyka rozhraní (tak je píše jádro).
+ */
+export function fmtResultText(text: string, s: Pick<Settings, "units" | "decimals" | "angleDecimals">): string {
+  const loc = cadLocale();
+  const parts = new Intl.NumberFormat(loc).formatToParts(12345.6);
+  const dec = parts.find((p) => p.type === "decimal")?.value ?? ".";
+  const grp = parts.find((p) => p.type === "group")?.value ?? ",";
+  const esc = (c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const g = String.raw`[${esc(grp)}\u00a0\u202f]`;
+  const num = String.raw`-?\d{1,3}(?:${g}\d{3})+(?:${esc(dec)}\d+)?|-?\d+(?:${esc(dec)}\d+)?`;
+  const numRe = new RegExp(num, "g");
+  const re = new RegExp(String.raw`((?:(?:${num})\s?/\s?)*(?:${num}))(\s?)(mm³|mm²|mm|°)(?![\p{L}\d])`, "gu");
+  const parse = (n: string) => Number(n.replace(new RegExp(g, "g"), "").replace(dec, "."));
+  return text.replace(re, (m, nums: string, sp: string, u: string) => {
+    const k = u === "mm³" ? 3 : u === "mm²" ? 2 : u === "mm" ? 1 : 0;
+    const inch = k > 0 && s.units === "inch";
+    const d = k ? s.decimals : s.angleDecimals;
+    const out = nums.replace(numRe, (n) => {
+      const v = parse(n);
+      if (!Number.isFinite(v)) return n;
+      return (inch ? v / INCH ** k : v).toLocaleString(loc, { minimumFractionDigits: 0, maximumFractionDigits: d });
+    });
+    const unit = inch ? (k === 3 ? "in³" : k === 2 ? "in²" : "in") : u;
+    return `${out}${sp}${unit}`;
+  });
 }
 
 /** Převod zadané hodnoty v uživatelských jednotkách na mm. */
@@ -301,7 +375,9 @@ export function keyCombo(e: KeyboardEvent): string {
   const parts: string[] = [];
   if (e.ctrlKey || e.metaKey) parts.push(tr("Ctrl"));
   if (e.altKey) parts.push(tr("Alt"));
-  if (e.shiftKey && e.key.length > 1) parts.push(tr("Shift"));
+  // Shift se zaznamená i u písmen (B53: Shift+B / Ctrl+Shift+B se dřív uložily jako B / Ctrl+B); u znaků, které Shift
+  // teprve vytvoří (?, !, …), se nepíše – znak sám už je výsledek
+  if (e.shiftKey && (e.key.length > 1 || /^\p{L}$/u.test(e.key))) parts.push(tr("Shift"));
   let k = e.key;
   if (k === " ") k = "Space";
   if (k.length === 1) k = k.toUpperCase();

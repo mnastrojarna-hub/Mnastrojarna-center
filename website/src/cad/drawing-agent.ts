@@ -140,13 +140,32 @@ export function resolveSheet(doc: CadDoc, ref: SheetRef): number {
 /** Volby nového výkresu: Chytré kóty (uložené výkresy si ponechají svůj režim kót; makeDrawing má dál výchozí „auto“). */
 export const NEW_DRAWING_OPTIONS: DrawingOptions = { ...defaultDrawingOptions, dimensions: "smart" };
 
-/** Nový list s výchozími volbami (Chytré kóty). */
+/**
+ * Předvolby nového listu z Nastavení → Výkres (B55): formát (mimo „auto“), systém promítání, autor a nepředepsané
+ * tolerance. Prázdné hodnoty se nepřenáší – výrobní požadavek na výkrese je jen ten, který uživatel zadal.
+ */
+export function sheetPrefs(): { options: Partial<DrawingOptions>; meta: { author?: string; tolerance?: string } } {
+  const s = loadSettings();
+  const options: Partial<DrawingOptions> = {};
+  if (s.sheet && s.sheet !== "auto") options.sheet = s.sheet;
+  if (s.projection === "A" || s.projection === "E") options.projection = s.projection;
+  const meta: { author?: string; tolerance?: string } = {};
+  if (s.author?.trim()) meta.author = s.author.trim();
+  if (s.tolerance?.trim()) meta.tolerance = s.tolerance.trim();
+  return { options, meta };
+}
+
+/** Volby nového listu: Chytré kóty + předvolby z Nastavení. */
+export const newSheetOptions = (): DrawingOptions => ({ ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [], ...sheetPrefs().options }) as DrawingOptions;
+
+/** Nový list s výchozími volbami (Chytré kóty, předvolby z Nastavení). */
 export function newSheet(doc: CadDoc, n = 1): DrawingDoc {
+  const pm = sheetPrefs().meta;
   return {
     id: uid(),
     name: tr("List {0}", n),
-    options: { ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [] } as unknown as Record<string, unknown>,
-    meta: withDefaultTitle({ name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author ?? "", revision: doc.props?.revision ?? "", tolerance: "", ...defaultTemplate() }),
+    options: newSheetOptions() as unknown as Record<string, unknown>,
+    meta: withDefaultTitle({ name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...defaultTemplate() }),
     annotations: [],
   };
 }

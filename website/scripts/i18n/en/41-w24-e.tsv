@@ -1,0 +1,11 @@
+# vlna 24, stopa e – nastavení řídí chování (Ctrl+O, přepnutí jazyka, hlášení exportu)
+Export {0}	Export {0}
+Otevřít soubor	Open file
+Prohlížeč nedovolil otevřít výběr souboru přímo z klávesnice.	The browser did not allow opening the file picker directly from the keyboard.
+Přepnout a zahodit	Switch and discard
+Přepnout jazyk a znovu načíst aplikaci?	Switch the language and reload the application?
+přepnutí znovu načte aplikaci; v režimu Neukládat se otevřené dokumenty neobnoví – nejdřív je uložte do souboru	switching reloads the application; in Do-not-save mode open documents are not restored – save them to a file first
+V režimu Neukládat se otevřené dokumenty po přepnutí jazyka neobnoví. Neuložené změny nejdřív uložte do souboru (Ctrl+S).	In Do-not-save mode open documents are not restored after switching the language. Save unsaved changes to a file first (Ctrl+S).
+Vybrat soubor…	Choose file…
+{0} uloženo: {1}	{0} saved: {1}
+{0} vygenerováno a předáno prohlížeči ke stažení: {1}	{0} generated and handed to the browser for download: {1}

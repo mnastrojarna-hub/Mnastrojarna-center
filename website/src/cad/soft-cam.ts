@@ -61,3 +61,9 @@ export function softCamOnModel(c: SoftCam, bounds: { center: Vec3; radius: numbe
   c.fitted = true;
   return first && c.view !== "free" ? c.view : "iso";
 }
+
+/**
+ * Násobek měřítka pro otočení kolečka o `delta` (px): dolů oddaluje, nahoru přibližuje; `invert` = Nastavení → Myš
+ * „Obrátit směr kolečka“ (B49).
+ */
+export const wheelZoomFactor = (delta: number, invert?: boolean): number => Math.exp((invert ? delta : -delta) * 0.0015);

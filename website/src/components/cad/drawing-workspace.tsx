@@ -6,6 +6,7 @@
  */
 import { cadLocale, tr } from "@/cad/i18n";
 import { saveFile } from "@/lib/save-file";
+import { savedText } from "@/cad/save-text";
 import { isAutomation } from "@/lib/automation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -19,7 +20,7 @@ import { gearTablesOf } from "@/cad/gears/data";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
 import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
-import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS } from "@/cad/drawing-agent";
+import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS, newSheetOptions, sheetPrefs } from "@/cad/drawing-agent";
 import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, type DrawingExportFormat } from "@/cad/drawing-export";
 import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawing-sets";
 import type { SmartDims } from "@/cad/drawing-dims";
@@ -162,29 +163,30 @@ function loadOpts(): DrawingOptions {
       // v1 ukládala i dřívější výchozí „skryté hrany zapnuté“ – nový výkres je má vypnuté
       if (old) delete o.hidden;
       // řez, otočení a další modely patří ke konkrétnímu modelu – nový výkres začíná bez nich
-      return { ...defaultDrawingOptions, ...o, views: { ...defaultDrawingOptions.views, ...(o.views ?? {}) }, section: null, rotation: 0, models: [], dimensions: NEW_DRAWING_OPTIONS.dimensions, smartGen: undefined, smartOff: undefined, genEdit: undefined };
+      return { ...defaultDrawingOptions, ...o, views: { ...defaultDrawingOptions.views, ...(o.views ?? {}) }, section: null, rotation: 0, models: [], dimensions: NEW_DRAWING_OPTIONS.dimensions, smartGen: undefined, smartOff: undefined, genEdit: undefined , ...sheetPrefs().options };
     }
   } catch {
     /* nedostupné úložiště */
   }
-  return NEW_DRAWING_OPTIONS;
+  return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
 }
 
 export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, staleCopies }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
   const mid = useMemo(() => (doc.kind !== "draft" ? modelId(doc) : null), [doc]);
   const [opts, setOpts] = useState<DrawingOptions>(NEW_DRAWING_OPTIONS);
-  const freshMeta = (): DrawingMeta => ({
+  /** `isNew` = nový list: autor a nepředepsané tolerance z Nastavení → Výkres (B55); uložený list má své */
+  const freshMeta = (isNew = false): DrawingMeta => ({
     name: doc.name,
     material: materialLabel,
     massKg,
     number: doc.props?.number ?? "",
-    author: doc.props?.author ?? "",
+    author: doc.props?.author || (isNew ? sheetPrefs().meta.author : "") || "",
     revision: doc.props?.revision ?? "",
     date: new Date().toLocaleDateString(cadLocale()),
-    tolerance: "", // výrobní požadavky (tolerance, hrany) se nedoplňují automaticky – uvedou se jen zadané
+    tolerance: (isNew ? sheetPrefs().meta.tolerance : "") ?? "", // výrobní požadavky se nedoplňují automaticky – jen zadané (v Nastavení nebo na listu)
   });
-  const [meta, setMeta] = useState<DrawingMeta>(freshMeta);
+  const [meta, setMeta] = useState<DrawingMeta>(() => freshMeta(true));
   /** závity: kružnice válce / jádra se kótuje označením („M6 hl. 12“, „M18×1,5 dl. 18“) – modelované šroubovice se na výkrese nekreslí (ISO 6410) */
   const threads = useMemo(() => threadsOfDoc(doc), [doc.features]);
   /** pružiny (i v komponentách sestavy) se kreslí zjednodušeně podle ISO 2162-1 – volba „plným tvarem“ je jen u výkresu s pružinou */
@@ -458,7 +460,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const cur = sheets.length ? [...sheets] : [];
     cur[sheetIdx] = stampOrigin(saved, sheetDoc(), "user");
     const n = cur.length + 1;
-    cur.push({ id: uid(), name: tr("List {0}", n), options: { ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [] } as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author, revision: meta.revision, date: meta.date, tolerance: meta.tolerance } as Record<string, unknown>, annotations: [] });
+    cur.push({ id: uid(), name: tr("List {0}", n), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "" } as Record<string, unknown>, annotations: [] });
     dirty.current = false;
     emit(cur);
     setSheetIdx(n - 1, cur[n - 1].id);
@@ -481,7 +483,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     // Chytrých kót bez kroku); založení výkresu je další, samostatný krok – Ctrl+Z hned potom vrátí jen nový výkres
     const base = persistNow() ?? all;
     const name = nextDrawingName({ drawings: base } as CadDoc);
-    const first: DrawingDoc = inDrawing({ id: uid(), name: tr("List {0}", 1), options: { ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [] } as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author, revision: meta.revision, date: meta.date, tolerance: meta.tolerance } as Record<string, unknown>, annotations: [] }, name);
+    const first: DrawingDoc = inDrawing({ id: uid(), name: tr("List {0}", 1), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "" } as Record<string, unknown>, annotations: [] }, name);
     const out = [...base, first];
     dirty.current = false;
     wrote.current = JSON.stringify(out);
@@ -682,7 +684,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
         return new Blob([(await fileOf("pdf")).data as BlobPart], { type: "application/pdf" });
       }, "application/pdf");
       if (saved) {
-        flash(tr("PDF uloženo: {0}", saved.name) + tolNote() + staleNote());
+        flash(savedText("PDF", saved) + tolNote() + staleNote());
         noteExport("pdf", saved.name);
       }
     } catch (e) {
@@ -699,7 +701,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
         return new Blob([f.data as BlobPart], { type: f.mime });
       }, exportAll ? "application/zip" : "application/acad");
       if (saved) {
-        flash(tr("DWG {0} uloženo: {1}", dwgVer, saved.name) + tolNote() + staleNote());
+        flash(savedText(`DWG ${dwgVer}`, saved) + tolNote() + staleNote());
         noteExport("dwg", saved.name);
       }
     } catch (e) {

@@ -146,6 +146,10 @@ type Props = {
   bodyColor?: string;
   mouse?: MouseScheme;
   showGrid?: boolean;
+  /** Nastavení → Vzhled / Myš: osový kříž vlevo dole, přiblížení ke kurzoru, obrácený směr kolečka (SETV-018, B49) */
+  showTriad?: boolean;
+  zoomToCursor?: boolean;
+  invertZoom?: boolean;
   /** plochy třídy A: hrany obarvené podle návaznosti, hřebeny křivosti, řídicí body CV (surf-overlay.ts) */
   surfOverlay?: SurfOverlay | null;
 };
@@ -1062,6 +1066,12 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.controls.mouseButtons = { LEFT: m(b.left), MIDDLE: m(b.middle), RIGHT: m(b.right) };
   }
   useEffect(applyMouse, [props.mouse, props.leftDrag]);
+  useEffect(() => {
+    const s = S.current;
+    if (!s) return;
+    s.controls.zoomToCursor = props.zoomToCursor !== false;
+    s.controls.zoomSpeed = props.invertZoom ? -1 : 1; // OrbitControls: záporná rychlost obrátí směr přiblížení
+  }, [props.zoomToCursor, props.invertZoom]);
 
   // perspektiva / pravoúhlé promítání
   useEffect(() => {
@@ -1939,7 +1949,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         </button>
       </div>
       {/* osový kříž */}
-      <svg ref={triadRef} viewBox="0 0 72 72" className="pointer-events-none absolute bottom-10 left-3 z-10 h-[72px] w-[72px]" aria-hidden>
+      <svg ref={triadRef} viewBox="0 0 72 72" className={`pointer-events-none absolute bottom-10 left-3 z-10 h-[72px] w-[72px]${props.showTriad === false ? " hidden" : ""}`} data-triad aria-hidden>
         {["#E03930", "#16A34A", "#2563EB"].map((c, i) => (
           <g key={i}>
             <line data-ax={i} x1="36" y1="36" x2="36" y2="36" stroke={c} strokeWidth="2.2" strokeLinecap="round" />

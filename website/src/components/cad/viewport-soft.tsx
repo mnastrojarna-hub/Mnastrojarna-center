@@ -10,7 +10,7 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { sectionPlane } from "@/cad/section-plane";
-import { fitSoftCam, newSoftCam, softCamOnModel, type SoftCam } from "@/cad/soft-cam";
+import { fitSoftCam, newSoftCam, softCamOnModel, wheelZoomFactor, type SoftCam } from "@/cad/soft-cam";
 import { buildPickIndex, edgeNear, edgeSnaps, itemEdgePolyline, pickAt, projectPoint, snapNear, softHintSteps, surfaceAt, type PickItem, type SoftHint, type SoftPickIndex } from "@/cad/soft-pick";
 import { entityCandidates, findOnScreen, type ProbeQuery } from "@/cad/screen-probe"; // testovací háček screenOf (bod 20, kolo 7)
 import { basisOf, hexToRgb, orbitAngles, screenToWorld, softBounds, softRender, type RGB, type SoftViewName } from "@/cad/soft-render";
@@ -40,6 +40,11 @@ export type SoftScene = {
   dark?: boolean;
   /** kolo 7: průhlednost tělesa dílu (1 = neprůhledné, tlačítko Průhledné = 0,35) – shodně se 3D oknem */
   bodyOpacity?: number;
+  /** Nastavení → Vzhled / Myš (SETV-014, SETV-018, B49): síla hran 1 / 2, osový kříž, přiblížení ke kurzoru, obrácené kolečko */
+  edgeWidth?: 1 | 2;
+  showTriad?: boolean;
+  zoomToCursor?: boolean;
+  invertZoom?: boolean;
 };
 
 /** podíl plátna, který model po přizpůsobení zabere (zbytek je místo na tlačítka a popisky) */
@@ -521,7 +526,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       fill: display !== "wireframe",
       edges: display !== "shaded",
       flatColor: display === "hiddenLine" ? [255, 255, 255] : null,
-      edgeWidth: ratio >= 1.5 ? 2 : 1,
+      edgeWidth: (ratio >= 1.5 ? 2 : 1) * (sc.edgeWidth === 2 ? 2 : 1),
       clip: sc.section ? sectionPlane(sc.section) : null,
       capScale: ratio,
     });
@@ -552,6 +557,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const schedule = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
+  useEffect(() => schedule(), [scene.edgeWidth, schedule]); // síla hran z Nastavení – překreslit hned
 
   /** vejde model do plátna; s `v` zároveň nastaví pojmenovaný pohled (prázdná scéna: přizpůsobí se až model) */
   const fit = useCallback(
@@ -953,7 +959,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       if (boxBusy) return;
       const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
       moving();
-      zoom(Math.exp(-e.deltaY * unit * 0.0015), local(e));
+      const sc = sceneRef.current;
+      zoom(wheelZoomFactor(e.deltaY * unit, sc.invertZoom), sc.zoomToCursor === false ? undefined : local(e));
     };
     const onCtx = (e: Event) => e.preventDefault();
     cv.addEventListener("pointerdown", onDown);
@@ -1139,7 +1146,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
         {toolbarExtra}
       </div>
       {/* osový kříž */}
-      <svg ref={triad} viewBox="0 0 72 72" className="pointer-events-none absolute bottom-10 left-3 h-[72px] w-[72px]" aria-hidden>
+      <svg ref={triad} viewBox="0 0 72 72" className={cn("pointer-events-none absolute bottom-10 left-3 h-[72px] w-[72px]", scene.showTriad === false && "hidden")} data-triad aria-hidden>
         {["#E03930", "#16A34A", "#2563EB"].map((c, i) => (
           <g key={i}>
             <line data-ax={i} x1="36" y1="36" x2="36" y2="36" stroke={c} strokeWidth="2.2" strokeLinecap="round" />

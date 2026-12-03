@@ -5,7 +5,7 @@ import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, exportSettings, importSettings, keyCombo, shortcutOf, type Settings } from "@/cad/settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, cleanGridStep, exportSettings, importSettings, keyCombo, shortcutOf, type Settings } from "@/cad/settings";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { templateLabel, TITLE_TEMPLATES } from "@/cad/title-block";
 import { cn } from "@/lib/cn";
@@ -136,11 +136,14 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds }: { s
           {tab === "general" && (
             <>
               <h3 className="mb-2 text-[13px] font-semibold">{tr("Jazyk rozhraní")}</h3>
-              <Field label={tr("Jazyk")} hint={tr("přepnutí znovu načte aplikaci; rozpracovaná práce zůstane uložená")}>
+              <Field label={tr("Jazyk")} hint={persistMode() === "none" ? tr("přepnutí znovu načte aplikaci; v režimu Neukládat se otevřené dokumenty neobnoví – nejdřív je uložte do souboru") : tr("přepnutí znovu načte aplikaci; rozpracovaná práce zůstane uložená")}>
                 <Segmented
                   value={getLang()}
                   options={CAD_LANGS.map((l) => ({ v: l.id, l: l.label }))}
-                  onChange={(v) => {
+                  onChange={async (v) => {
+                    if (v === getLang()) return;
+                    // B117: bez ukládání do prohlížeče se otevřené dokumenty po novém načtení neobnoví – nejdřív se zeptat
+                    if (persistMode() === "none" && !(await askConfirm(tr("Přepnout jazyk a znovu načíst aplikaci?"), { body: tr("V režimu Neukládat se otevřené dokumenty po přepnutí jazyka neobnoví. Neuložené změny nejdřív uložte do souboru (Ctrl+S)."), ok: tr("Přepnout a zahodit"), danger: true }))) return;
                     try {
                       localStorage.setItem("mn-cad-lang", v);
                     } catch {
@@ -246,7 +249,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds }: { s
             <>
               <Toggle label={tr("Přichytávat k mřížce")} checked={draft.snapGrid} onChange={(v) => set("snapGrid", v)} />
               <Field label={tr("Krok mřížky [mm]")} hint={tr("0 = automaticky podle přiblížení")}>
-                <input type="number" min={0} step={0.5} value={draft.gridStep} onChange={(e) => set("gridStep", Number(e.target.value))} className={inputCls} />
+                <input type="number" min={0} step={0.5} value={draft.gridStep} onChange={(e) => set("gridStep", cleanGridStep(Number(e.target.value)))} className={inputCls} />
               </Field>
               <Toggle label={tr("Automatické vazby při kreslení")} hint={tr("vodorovně/svisle/totožnost/tečně se přidají při přichycení")} checked={draft.autoConstraints} onChange={(v) => set("autoConstraints", v)} />
               <Toggle label={tr("Zobrazovat značky vazeb")} checked={draft.showConstraints} onChange={(v) => set("showConstraints", v)} />

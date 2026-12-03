@@ -29,7 +29,7 @@ import type { PerfEntry } from "./perf-log";
 /** Požadavek na jádro (dřív `Req` v `cad.worker.ts`). `id` přidělí klient; odpověď nese totéž `id`. */
 export type KernelReq =
   | { id: number; op: "init" }
-  | { id: number; op: "build"; doc: CadDoc }
+  | { id: number; op: "build"; doc: CadDoc; meshQuality?: "draft" | "fine" }
   /** přísný režim (balík B4): stavba bez sítě – jen výsledek prvků (✓/⚠/✗) přes řetěz mezipaměti stavby */
   | { id: number; op: "check"; doc: CadDoc }
   | { id: number; op: "topology"; doc: CadDoc }
