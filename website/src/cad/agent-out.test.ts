@@ -279,11 +279,12 @@ describe("kontrola exportu STEP / BREP", () => {
     expect(none.line).toMatch(/neprojde \(vadných ploch 2\) – příčina nezjištěna – soubor nepotvrzen/);
     expect(none.line).not.toMatch(/čtečka STEP nastaví|příčina není jen|zápis odchylku/);
   });
-  it("22a: přesná kontrola souboru neproběhla (ploch nad mez) → ✓ jen „odpovídá modelu; platnost souboru jen rychlou kontrolou …“, ne „věrná kopie“", () => {
+  it("22a + Q-B06: přesná kontrola souboru neproběhla (ploch nad mez) → ℹ „odpovídá modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓ a ne „věrná kopie“", () => {
     const c = exportCheck({ ...model, valid: true }, { solids: 1, volume: 120_000, bbox: box(100, 60, 20), valid: true, validExact: null, faces: 812 }, "STEP");
     expect(c.ok).toBe(true);
     expect(c.validCheck).toBe("fast");
-    expect(c.line).toMatch(/→ odpovídá modelu; platnost souboru jen rychlou kontrolou – přesná neproběhla \(812 ploch > 400\)$/);
+    expect(c.level).toBe("note");
+    expect(c.line).toMatch(/^ℹ .*→ odpovídá modelu; PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla \(812 ploch > 400\)$/);
     expect(c.line).not.toMatch(/věrná kopie/);
   });
   it("počet těles neznámý není „0 těles“; bez objemu nebo s plochami mimo tělesa ale nikdy „věrná kopie“ (vlna 22, 22c)", () => {

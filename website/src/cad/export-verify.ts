@@ -9,10 +9,10 @@
 import * as r from "replicad";
 import { tr } from "./i18n";
 import { shapeOfDoc } from "./asm-kernel";
-import { compositionOf, exactCheck, isValidShape, solidComposition, solidsVolume } from "./check";
+import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
 import type { CadDoc, Vec3 } from "./types";
-import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
+import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
 
 /**
  * Míry tvaru pro kontrolu exportu: `volume` jen z objemových těles (22c – pseudoobjem skořepin a ploch se nepočítá),
@@ -36,6 +36,12 @@ export type KernelShapeStats = {
   faces: number;
   validExact: boolean | null;
   badFaces?: number;
+  /** čísla vadných ploch a hran přesné kontroly (F / E od 1, Q-B06) */
+  badFaceIds?: number[];
+  badEdgeIds?: number[];
+  /** přesná kontrola po tělesech (velký tvar, Q-B06): těles přeskočených nad limit ploch na těleso – `validExact` pak null, nikdy ✓ */
+  exactSkipped?: number;
+  exactChecked?: number;
   /** největší tolerance hran a vrcholů tvaru [mm] (u modelu, když soubor přesnou kontrolou neprojde – mez pro `retolMaxTol`) */
   maxTol?: number;
   /** soubor: přesná kontrola po přepočtu tolerancí načteného tvaru (`retolExact`) – výsledek, vadných ploch, největší tolerance hran a vrcholů po přepočtu [mm] */
@@ -78,8 +84,15 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false): KernelSh
   const c = solidComposition(s);
   const free = compositionOf(s).free;
   const valid = full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
-  const x = exact && c.faces <= EXACT_AUTO_FACES ? exactCheck(s) : null;
-  return { solids: c.solids, volume, bbox: [[b[0][0], b[0][1], b[0][2]], [b[1][0], b[1][1], b[1][2]]], shells: c.shells, closedShells: c.closedShells, freeShells: c.freeShells, closedFree: c.closedFree, freeFaces: c.freeFaces, free, valid, faces: c.faces, validExact: x ? x.valid : null, ...(x && !x.valid ? { badFaces: x.badFaces } : {}) };
+  // Q-B06: nad EXACT_AUTO_FACES ploch přesná kontrola po tělesech (každé do EXACT_AUTO_FACES ploch, celkem do EXACT_MAX_FACES)
+  const big = exact && c.faces > EXACT_AUTO_FACES && c.faces <= EXACT_MAX_FACES && c.solids > 1 ? exactCheckBySolid(s, EXACT_AUTO_FACES) : null;
+  const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= EXACT_AUTO_FACES ? exactCheck(s) : null);
+  const part = big ? { exactChecked: big.checked, exactSkipped: big.skipped } : {};
+  const ids = x && x.valid === false ? { ...(x.badFaceIds?.length ? { badFaceIds: x.badFaceIds } : {}), ...(x.badEdgeIds?.length ? { badEdgeIds: x.badEdgeIds } : {}) } : {};
+  const vx = x ? x.valid : null;
+  return {
+    ...part,
+    ...ids, solids: c.solids, volume, bbox: [[b[0][0], b[0][1], b[0][2]], [b[1][0], b[1][1], b[1][2]]], shells: c.shells, closedShells: c.closedShells, freeShells: c.freeShells, closedFree: c.closedFree, freeFaces: c.freeFaces, free, valid, faces: c.faces, validExact: vx, ...(x && x.valid === false ? { badFaces: x.badFaces } : {}) };
 }
 
 type OcTol = {

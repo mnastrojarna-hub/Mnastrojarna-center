@@ -17,6 +17,7 @@
  * `components/cad/agent-out-host.ts`.
  */
 import { cadLocale, tr } from "./i18n";
+import { badIdsText } from "./check-ids";
 import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
 import type { Vec3 } from "./types";
 import { parseOutputsLine, type OutputsCmd } from "./agent-outputs";
@@ -403,7 +404,7 @@ export function fileLogLine(what: string, name: string, bytes: number, format: s
  * `valid` = BRepCheck tvaru (rychlá metoda; null / chybí = nezkontrolováno), `validExact` = BRepCheck přesnou metodou (null /
  * chybí = přesná neproběhla), `badFaces` = vadných ploch podle přesné kontroly, `faces` = počet ploch.
  */
-export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number };
+export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number; badFaceIds?: number[]; badEdgeIds?: number[]; exactSkipped?: number; exactChecked?: number };
 /**
  * Mez tolerance po přepočtu (22a, kolo 4), do které smí kontrola exportu říct „geometrie souboru odpovídá“: největší tolerance
  * hran a vrcholů modelu (`maxTol`), nejméně 1e-6 mm a nejvýš `RETOL_TOL_MAX`; bez míry modelu `RETOL_TOL_MAX`. Přepočet
@@ -521,7 +522,7 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
       level: "warn",
       code: "out.reload-invalid",
       validCheck: "exact",
-      line: `⚠ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po načtení NEPROJDE přesnou kontrolou platnosti (BRepCheck přesnou metodou): vadných ploch {2} ({3}){4} – soubor nepotvrzen jako kopie modelu, jiný CAD může soubor načíst s opravou tolerancí nebo odmítnout", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + partsText(parts),
+      line: `⚠ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po načtení NEPROJDE přesnou kontrolou platnosti (BRepCheck přesnou metodou): vadných ploch {2} ({3}){4} – soubor nepotvrzen jako kopie modelu, jiný CAD může soubor načíst s opravou tolerancí nebo odmítnout", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + partsText(parts),
     };
   }
   // přesná kontrola souboru prošla: „věrná kopie“ (ta od 22a zahrnuje i přesnou platnost souboru – návod, kódy)
@@ -540,11 +541,14 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     const why = file.faces !== undefined && file.faces > EXPORT_VALID_FACES ? tr("platnost souboru nezkontrolována ({0} ploch > {1}; přísný režim ji zkontroluje)", file.faces, EXPORT_VALID_FACES) : tr("platnost souboru nezkontrolována");
     return { ...base, ok: true, level: "note", validCheck: "none", line: `ℹ ${tr("kontrola {0}: {1} → odpovídá modelu; {2}", label, same, why)}` };
   }
+  // Q-B06: přesná kontrola souboru neproběhla (celá ani po tělesech) = „přesně neověřeno“ – ℹ, ne ✓ (shoda objemu není platnost)
   const why =
-    file.validExact === null && file.faces !== undefined && file.faces > EXACT_AUTO_FACES
-      ? tr("platnost souboru jen rychlou kontrolou – přesná neproběhla ({0} ploch > {1})", file.faces, EXACT_AUTO_FACES)
-      : tr("platnost souboru jen rychlou kontrolou – přesná neproběhla");
-  return { ...base, ok: true, level: "ok", validCheck: "fast", line: `✓ ${tr("kontrola {0}: {1} → odpovídá modelu; {2}", label, same, why)}` };
+    file.exactSkipped
+      ? tr("PŘESNĚ NEOVĚŘENO – rychlá kontrola platné, přesná po tělesech: zkontrolováno {0} těles bez vady, přeskočeno {1} (nad {2} ploch na těleso)", file.exactChecked ?? 0, file.exactSkipped, EXACT_AUTO_FACES)
+      : file.validExact === null && file.faces !== undefined && file.faces > EXACT_AUTO_FACES
+        ? tr("PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla ({0} ploch > {1})", file.faces, EXACT_AUTO_FACES)
+        : tr("PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla");
+  return { ...base, ok: true, level: "note", validCheck: "fast", line: `ℹ ${tr("kontrola {0}: {1} → odpovídá modelu; {2}", label, same, why)}` };
 }
 
 /** složení souboru / modelu pro `solidVerdict` */

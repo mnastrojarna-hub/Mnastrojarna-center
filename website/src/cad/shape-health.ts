@@ -603,7 +603,7 @@ const invalidLead = () => tr("Výsledek má neplatnou geometrii");
 export const invalidLeadText = invalidLead;
 
 /** Které plochy a hrany kontrola jádra označila (nejvýš `max` od každého druhu, číslované jako ve výběru F1 / E1). */
-function badParts(shape: Shape, max = 4): string[] {
+export function badParts(shape: Shape, max = 4): string[] {
   const oc: OC = r.getOC();
   const out: string[] = [];
   let an: ({ IsValid(s?: unknown): boolean } & Deletable) | null = null;
