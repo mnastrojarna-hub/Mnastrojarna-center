@@ -254,7 +254,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
   } catch {
     return out;
   } finally {
-    u?.delete();
+    (u as { delete(): void } | null)?.delete();
     copy?.delete();
     trsf?.delete();
   }

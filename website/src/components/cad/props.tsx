@@ -19,6 +19,8 @@ import { getFeatureForm } from "./forms/registry";
 import { HoleBottomField, TapDrillField, TappedHeadField, threadPatch } from "./forms/hole-fields";
 import { ExtrudeDraftFields, ExtrudeHeightCheck } from "./extrude-fields";
 import { currentDocKey, registerFlush, sameNumber } from "./flush-barrier";
+import { useDisplayUnits } from "./use-display-units";
+import { lenScale, lenUnit } from "@/cad/display-units";
 
 // ---------- parametry (proměnné / rovnice) ----------
 
@@ -76,6 +78,7 @@ export function Num({
   bind,
   bindFactor = 1,
   check,
+  length,
 }: {
   label: string;
   value: number;
@@ -89,16 +92,25 @@ export function Num({
   bindFactor?: number;
   /** vlna 24 (B98, U118): vlastní kontrola hodnoty – text chyby se ukáže u pole a hodnota se nezapíše (žádná tichá oprava) */
   check?: (v: number) => string | null;
+  /** QA3-B45: délka – zobrazení a zadání v jednotce z Nastavení (mm / in), uložení v mm; výchozí podle přípony „mm“ */
+  length?: boolean;
 }) {
   const ctx = useContext(ParamContext);
+  const du = useDisplayUnits();
+  // QA3-B45: k = mm na zobrazenou jednotku; vazba na proměnné (výraz) zůstává v mm a pole ukáže „mm“
+  const isLen = length ?? suffix === "mm";
+  const k0 = isLen ? lenScale(du) : 1;
   const stored = bind && ctx ? ctx.bindings[bind] : undefined;
   const shownExpr = stored != null ? unwrapExpr(stored, bindFactor) : null;
-  const [text, setText] = useState(shownExpr ?? String(round4(value)));
+  const k = shownExpr != null ? 1 : k0;
+  const shown = (mm: number) => String(round4(mm / k));
+  const [text, setText] = useState(shownExpr ?? shown(value));
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    setText(shownExpr ?? String(round4(value)));
+    setText(shownExpr ?? shown(value));
     setErr(null);
-  }, [value, shownExpr]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, shownExpr, k]);
 
   let boundValue: number | null = null;
   if (shownExpr != null) {
@@ -112,8 +124,8 @@ export function Num({
   const clamp = (v: number) => (min != null ? Math.max(min, v) : v);
   // průběžné potvrzení platného čísla (po 450 ms bez psaní): hodnota se neztratí, ani když pole neopustí fokus (OK, automatizace)
   const liveTimer = useRef<number | null>(null);
-  const latest = useRef({ value, onChange, shownExpr });
-  latest.current = { value, onChange, shownExpr };
+  const latest = useRef({ value, onChange, shownExpr, k });
+  latest.current = { value, onChange, shownExpr, k };
   const cancelLive = () => {
     if (liveTimer.current != null) window.clearTimeout(liveTimer.current);
     liveTimer.current = null;
@@ -157,7 +169,7 @@ export function Num({
     if (!/^\s*-?\d+(?:[.,]\d+)?\s*$/.test(t)) return;
     liveTimer.current = window.setTimeout(() => {
       liveTimer.current = null;
-      const v = parseFloat(t.replace(",", "."));
+      const v = parseFloat(t.replace(",", ".")) * latest.current.k;
       const cur = latest.current;
       if ((min != null && v < min) || (max != null && v > max) || check?.(v)) return; // QA2-07: pod mezí nic tiše nepřepisovat – chybu ukáže potvrzení pole
       if (!Number.isFinite(v) || cur.shownExpr != null) return;
@@ -169,7 +181,7 @@ export function Num({
     cancelLive();
     clearPending();
     if (!t.trim()) {
-      setText(shownExpr ?? String(round4(value)));
+      setText(shownExpr ?? shown(value));
       return;
     }
     // vazba na proměnné
@@ -185,14 +197,14 @@ export function Num({
       return;
     }
     try {
-      const v = evalExpr(t);
+      const v = evalExpr(t) * k;
       // QA2-07 / A4: hodnotu pod mezí odmítnout s vysvětlením, ne tiše nahradit mezí
       if (min != null && v < min) {
-        setErr(tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", round4(v), min));
+        setErr(tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", round4(v / k), round4(min / k)));
         return;
       }
       if (max != null && v > max) {
-        setErr(tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", round4(v), max));
+        setErr(tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", round4(v / k), round4(max / k)));
         return;
       }
       const bad = check?.(v);
@@ -207,7 +219,7 @@ export function Num({
       onChange(v);
     } catch (x) {
       setErr(ctx ? (x as Error).message : null);
-      if (!ctx) setText(String(round4(value)));
+      if (!ctx) setText(shown(value));
     }
   };
   commitRef.current = commit;
@@ -259,13 +271,13 @@ export function Num({
               escaped.current = true;
               cancelLive();
               clearPending();
-              setText(shownExpr ?? String(round4(value)));
-              typedText.current = shownExpr ?? String(round4(value));
+              setText(shownExpr ?? shown(value));
+              typedText.current = shownExpr ?? shown(value);
               setErr(null);
             }
             if ((e.key === "ArrowUp" || e.key === "ArrowDown") && shownExpr == null) {
               e.preventDefault();
-              const nv = clamp(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
+              const nv = clamp(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1) * k);
               const bad = check?.(nv);
               if (bad) setErr(bad);
               else onChange(nv);
@@ -273,7 +285,11 @@ export function Num({
           }}
         />
         {shownExpr != null && boundValue != null && <span className="whitespace-nowrap pr-1 font-mono text-[11px] text-sky-700">= {fmtVal(boundValue)}</span>}
-        {suffix && <span className="pr-2.5 font-mono text-[11px] text-ink-700/40">{suffix}</span>}
+        {(suffix || (isLen && k !== 1)) && (
+          <span className="pr-2.5 font-mono text-[11px] text-ink-700/40" data-num-unit={isLen ? (k !== 1 ? lenUnit(du) : "mm") : undefined}>
+            {isLen && suffix ? (k !== 1 ? lenUnit(du) : "mm") : isLen ? lenUnit(du) : suffix}
+          </span>
+        )}
       </span>
       {err && <span className="mt-1 block text-[11px] text-brand-600">{err}</span>}
     </label>
@@ -287,7 +303,7 @@ export function Vec({ label, value, onChange, bind }: { label: string; value: Ve
       <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>
       <div className={cn("grid gap-1.5", value.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {value.map((v, i) => (
-          <Num key={i} label={names[i]} value={v} suffix="" bind={bind ? `${bind}.${i}` : undefined} onChange={(n) => onChange(value.map((x, k) => (k === i ? n : x)) as never)} />
+          <Num key={i} label={names[i]} value={v} suffix="" length bind={bind ? `${bind}.${i}` : undefined} onChange={(n) => onChange(value.map((x, k) => (k === i ? n : x)) as never)} />
         ))}
       </div>
     </div>

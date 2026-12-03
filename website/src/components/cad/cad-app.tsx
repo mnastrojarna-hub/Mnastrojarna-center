@@ -32,6 +32,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
+import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
@@ -235,6 +236,8 @@ export function CadApp() {
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [panels, setPanels] = useState(false);
   const [prefs, setPrefs] = useState<Settings>(loadSettings);
+  // QA3-B45: jednotky a desetinná místa z Nastavení platí v celém rozhraní (pole vlastností, skicář, stavový řádek, měření)
+  useLayoutEffect(() => setDisplayUnits({ units: prefs.units, decimals: prefs.decimals, angleDecimals: prefs.angleDecimals }), [prefs.units, prefs.decimals, prefs.angleDecimals]);
   const [section, setSection] = useState<Section>(null);
   const sectionRef = useRef<Section>(null); // řez pro export snímků pohybu (vlna 22) – čte se po vykreslení
   sectionRef.current = section;
@@ -3967,7 +3970,8 @@ export function CadApp() {
     [doc, resolved.values, commit],
   );
 
-  const measureGfx: MeasureGfx | null = measure && measureRes && measureOk ? measureRes.gfx : null; // grafika jen platného měření
+  // grafika jen platného měření; popisky kót (štítky ve 3D) v jednotkách a s desetinnými místy z Nastavení (QA3-B45, SETG-010)
+  const measureGfx: MeasureGfx | null = measure && measureRes && measureOk ? { ...measureRes.gfx, labels: measureRes.gfx.labels.map((l) => ({ ...l, text: fmtResultText(l.text, prefs) })) } : null;
 
   const buildCommands = (): Command[] => {
     const out: Command[] = [];
@@ -4790,9 +4794,9 @@ export function CadApp() {
             </label>
           )}
           {selection.length > 0 && <span className="rounded bg-brand/10 px-1.5 font-mono text-[10.5px] text-brand-600">{tr("vybráno")}{" "}{selection.length}</span>}
-          {cursor && !sketch && <span className="hidden font-mono text-[10.5px] text-[#5b6776] md:inline">X {fmtNum(cursor[0], 2)} {tr("· Y")}{" "}{fmtNum(cursor[1], 2)} {tr("· Z")}{" "}{fmtNum(cursor[2], 2)}</span>}
+          {cursor && !sketch && <span data-status-xyz className="hidden font-mono text-[10.5px] text-[#5b6776] md:inline">X {fmtNum(cursor[0] / duScale(prefs), prefs.decimals)} {tr("· Y")}{" "}{fmtNum(cursor[1] / duScale(prefs), prefs.decimals)} {tr("· Z")}{" "}{fmtNum(cursor[2] / duScale(prefs), prefs.decimals)}</span>}
           {/* skutečná projekce: softwarový náhled (bez WebGL) kreslí VŽDY pravoúhle – nastavená perspektiva platí jen ve WebGL (vlna 22 kolo 6, bod 21) */}
-          <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden font-mono text-[10.5px] text-[#5b6776] sm:inline">{tr("mm ·")}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
+          <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden font-mono text-[10.5px] text-[#5b6776] sm:inline"><span data-status-unit>{duUnit(prefs)}</span>{" ·"}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
           <span className="hidden text-[10.5px] text-[#5b6776] lg:inline" data-mouse-hint title={boxHelpText()}>{mouseHint(prefs.mouse, prefs.leftDrag)}</span>
         </footer>
 
@@ -4844,10 +4848,10 @@ export function CadApp() {
               <MaterialNoteLine doc={doc} />
             </label>
             <Row k={tr("Hmotnost")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : `${fmtNum(massKg(m.volume, mat.density), 4)} kg`} strong />
-            <Row k={tr("Objem")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : `${fmtNum(m.volume, 2)} mm³ (${fmtNum(m.volume / 1000, 3)} cm³)`} />
-            <Row k={tr("Povrch")} v={`${fmtNum(m.area, 2)} mm² (${fmtNum(m.area / 100, 2)} cm²)`} />
+            <Row k={tr("Objem")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : prefs.units === "inch" ? fmtResultText(`${fmtNum(m.volume, 2)} mm³`, prefs) : `${fmtNum(m.volume, 2)} mm³ (${fmtNum(m.volume / 1000, 3)} cm³)`} />
+            <Row k={tr("Povrch")} v={prefs.units === "inch" ? fmtResultText(`${fmtNum(m.area, 2)} mm²`, prefs) : `${fmtNum(m.area, 2)} mm² (${fmtNum(m.area / 100, 2)} cm²)`} />
             <Row k={tr("Hustota")} v={`${mat.density} g/cm³`} />
-            <Row k={tr("Rozměry (X × Y × Z)")} v={`${fmtNum(m.bbox[1][0] - m.bbox[0][0], 3)} × ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 3)} × ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 3)} mm`} />
+            <Row k={tr("Rozměry (X × Y × Z)")} v={fmtResultText(`${fmtNum(m.bbox[1][0] - m.bbox[0][0], 3)} / ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 3)} / ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 3)} mm`, prefs).replace(/ \/ /g, " × ")} />
             <Row k={tr("Min. bod")} v={m.bbox[0].map((v) => fmtNum(v, 3)).join(" ; ")} />
             <Row k={tr("Max. bod")} v={m.bbox[1].map((v) => fmtNum(v, 3)).join(" ; ")} />
             <Row k={tr("Topologie")} v={`${m.faces} ploch · ${m.edges} hran`} />
