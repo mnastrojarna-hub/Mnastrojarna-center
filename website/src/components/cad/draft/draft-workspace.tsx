@@ -617,17 +617,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         {panel && (
           <aside className={cn("absolute inset-y-0 right-0 z-20 flex flex-col", panel === "layers" ? "w-[min(600px,96vw)]" : "w-[min(360px,92vw)]", " border-l border-[#d5dbe2] bg-white shadow-xl lg:static lg:shadow-none")} data-draft-panel={panel}>
             <div className="flex shrink-0 items-center gap-1 border-b border-[#e3e8ee] bg-[#f6f8fa] px-1">
-              {[
-                ["properties", tr("Vlastnosti")],
-                ["layers", tr("Hladiny")],
-                ...Object.entries(extPanels).map(([id, p]) => [id, p.title()]),
-              ].map(([id, l]) => (
-                <button key={id} type="button" onClick={() => setPanel(id)} className={cn("rounded-t px-2.5 py-1.5 text-[12px] font-medium", panel === id ? "bg-white text-[#1f2933]" : "text-[#6b7785] hover:text-[#1f2933]")}>
-                  {l}
-                </button>
-              ))}
-              <span className="flex-1" />
-              <button type="button" onClick={() => setPanel(null)} className="rounded p-1 text-[#6b7785] hover:bg-[#e6ebf1]" aria-label={tr("Zavřít")}>
+              {/* záložky se posouvají, křížek Zavřít zůstane vždy vidět vpravo (U102) */}
+              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:thin]" data-draft-panel-tabs>
+                {[
+                  ["properties", tr("Vlastnosti")],
+                  ["layers", tr("Hladiny")],
+                  ...Object.entries(extPanels).map(([id, p]) => [id, p.title()]),
+                ].map(([id, l]) => (
+                  <button key={id} type="button" onClick={() => setPanel(id)} className={cn("shrink-0 whitespace-nowrap rounded-t px-2.5 py-1.5 text-[12px] font-medium", panel === id ? "bg-white text-[#1f2933]" : "text-[#6b7785] hover:text-[#1f2933]")}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setPanel(null)} className="shrink-0 rounded p-1 text-[#6b7785] hover:bg-[#e6ebf1]" aria-label={tr("Zavřít")} data-draft-panel-close>
                 <CadIcon name="x" className="h-3.5 w-3.5" />
               </button>
             </div>

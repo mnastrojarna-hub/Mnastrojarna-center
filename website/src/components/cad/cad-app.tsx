@@ -3812,6 +3812,23 @@ export function CadApp() {
     </>
   );
 
+  // sdílecí pruh: v 3D v ploše, nad samostatným 2D editorem (fixed, jinak by jej editor zakryl – U109)
+  const sharedBanner = (pos: string) =>
+    shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId) ? (
+      <div role="status" className={`${pos} left-1/2 flex max-w-[94%] -translate-x-1/2 items-center gap-3 rounded-md border border-[#f3c6c2] bg-[#fff7f6]/95 px-3 py-1.5 text-[12px] text-[#26303b] shadow`}>
+        <CadIcon name="share" className="h-4 w-4 shrink-0 text-brand" />
+        <span>
+          <strong>{tr("Sdílený dokument")}</strong>
+          {shared.from ? ` od ${shared.from}` : ""} · {shared.exp ? tr("platí do {0}", new Date(shared.exp).toLocaleDateString(cadLocale())) : tr("bez omezení platnosti")} {tr("· snímek – vaše úpravy se odesílateli nepromítnou")}
+        </span>
+        <button type="button" onClick={() => void saveProjectAs()} className="whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 py-0.5 hover:border-brand/50">
+          {tr("Uložit kopii…")}
+        </button>
+        <button type="button" onClick={() => setShared(null)} aria-label={tr("Skrýt")} className="rounded p-0.5 text-[#6b7785] hover:bg-white">
+          <CadIcon name="x" className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    ) : null;
   return (
     <ParamContext.Provider value={paramCtx}>
       <RefPickContext.Provider value={refCtxValue}>
@@ -4342,21 +4359,7 @@ export function CadApp() {
             {isAsm && clashOpen && (
               <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
             )}
-            {shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId) && (
-              <div role="status" className="absolute left-1/2 top-2 z-30 flex max-w-[94%] -translate-x-1/2 items-center gap-3 rounded-md border border-[#f3c6c2] bg-[#fff7f6]/95 px-3 py-1.5 text-[12px] text-[#26303b] shadow">
-                <CadIcon name="share" className="h-4 w-4 shrink-0 text-brand" />
-                <span>
-                  <strong>{tr("Sdílený dokument")}</strong>
-                  {shared.from ? ` od ${shared.from}` : ""} · {shared.exp ? tr("platí do {0}", new Date(shared.exp).toLocaleDateString(cadLocale())) : tr("bez omezení platnosti")} {tr("· snímek – vaše úpravy se odesílateli nepromítnou")}
-                </span>
-                <button type="button" onClick={() => void saveProjectAs()} className="whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 py-0.5 hover:border-brand/50">
-                  {tr("Uložit kopii…")}
-                </button>
-                <button type="button" onClick={() => setShared(null)} aria-label={tr("Skrýt")} className="rounded p-0.5 text-[#6b7785] hover:bg-white">
-                  <CadIcon name="x" className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            )}
+            {!(isDraftDoc(doc) && !drawingOpen) && sharedBanner("absolute top-2 z-30")}
             {toast && <div className="absolute bottom-14 left-1/2 z-30 max-w-[90%] -translate-x-1/2 rounded-md bg-[#1f2933] px-4 py-2 text-[12.5px] text-white shadow-xl">{toast}</div>}
             {!sketch && <OutputsPanel doc={doc} analyses={staleNow} copies={copiesNow} onRecompute={() => runAgentRef.current("přepočítat vše")} />}
             {exportChk && (
@@ -4774,7 +4777,10 @@ export function CadApp() {
         )}
 
         {isDraftDoc(doc) && !drawingOpen && (
-          <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} />
+          <>
+            <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} />
+            {sharedBanner("fixed bottom-36 z-40")}
+          </>
         )}
         {drawingOpen && (isAsm || result?.metrics) && (
           <DrawingWorkspace
