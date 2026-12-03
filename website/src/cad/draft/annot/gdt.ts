@@ -100,7 +100,7 @@ export function parseTolerance(s: string): Cell[][] {
 /** Rámeček tolerance → entity (úsečky rámečku, značky, texty). `p` = levý okraj, svislý střed 1. řádku. */
 export function toleranceParts(e: DTolerance, ctx: KindCtx, k = 1): { parts: NewEntity[]; box: Box | null; corners: Vec2[] } {
   const h = e.h * k;
-  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
   const font = textFont(st?.font);
   const tw = (s: string) => textWidth1(s, font) * h;
   const H = 2 * h;
@@ -196,7 +196,7 @@ export function tolerancePlain(s: string): string {
 /** Značka drsnosti → entity (ramena, příčka / kroužek, rameno s požadavkem, texty). */
 export function surfaceParts(e: DSurfSym, ctx: KindCtx, k = 1): { parts: NewEntity[]; corners: Vec2[] } {
   const h = e.h * k;
-  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
   const font = textFont(st?.font);
   const tw = (s: string) => textWidth1(s, font) * h;
   const a = rad(e.rot ?? 0);

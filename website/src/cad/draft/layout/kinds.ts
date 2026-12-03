@@ -313,7 +313,7 @@ registerKind<"attdef">({
     f("p", tr("Bod vložení"), ptStr(e.p), "pt"),
     f("h", tr("Výška"), F.len(e.h), "num"),
     f("rot", tr("Natočení"), F.ang(e.rot ?? 0), "angle"),
-    f("style", tr("Styl"), e.style ?? ctx.model.vars.textstyle, "text"),
+    f("style", tr("Styl"), e.style ?? "Standard", "text"),
     f("halign", tr("Zarovnání vodorovně"), e.halign ?? "left", "text"),
     f("valign", tr("Zarovnání svisle"), e.valign ?? "baseline", "text"),
     f("invisible", tr("Neviditelný"), e.invisible ? 1 : 0, "bool"),

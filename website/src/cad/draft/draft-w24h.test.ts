@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import "./index";
 import { runScript } from "./commands";
+import { entityPrims, invalidateGeometry } from "./kinds";
 import { newDraftModel } from "./doc";
 import type { DArc, DraftEntity, DraftModel } from "./model";
-import { sessionFor, type DraftSession } from "./session";
+import { pruneSelection, sessionFor, setSelection, type DraftSession } from "./session";
+import { createLayer, setLayer } from "./layers";
 
 let m: DraftModel;
 let s: DraftSession;
@@ -50,5 +52,30 @@ describe("B79 – pole po dráze se zdrojem mimo dráhu", () => {
     ok("čára 0,0 100,0; čára 0,0 0,5");
     ok('pole-po-dráze e2 "" e1 rozdělit 5 ano');
     expect(m.entities.slice(2)).toHaveLength(4);
+  });
+});
+
+describe("B84 – zmrazení hladiny vyřadí její objekty z výběru", () => {
+  it("vybraný objekt na zmrazené hladině se z výběru odebere (nejde pak smazat)", () => {
+    m = createLayer(m, "H1");
+    ok("kružnice 0,0 5; čára 0,0 10,0");
+    m = { ...m, entities: m.entities.map((e, i) => (i === 0 ? { ...e, layer: "H1" } : e)) };
+    setSelection(s, [m.entities[0].id, m.entities[1].id]);
+    m = setLayer(m, "H1", { frozen: true });
+    pruneSelection(s, m);
+    expect(s.sel).toEqual([m.entities[1].id]);
+  });
+});
+
+describe("B58 – aktuální textový styl nemění hotové texty bez stylu", () => {
+  it("text vytvořený ve Standard se po nastavení jiného aktuálního stylu nezmění", () => {
+    ok('text 0,0 5 0 "ABC"');
+    const t = last<DraftEntity>();
+    expect((t as { style?: string }).style).toBeUndefined();
+    const before = JSON.stringify(entityPrims(t, { model: m }));
+    ok("styl-textu nový S2 šířka 0.5 sklon 15");
+    expect(m.vars.textstyle).toBe("S2");
+    invalidateGeometry();
+    expect(JSON.stringify(entityPrims(m.entities.find((e) => e.id === t.id)!, { model: m }))).toBe(before);
   });
 });

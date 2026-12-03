@@ -438,7 +438,8 @@ function writeTextStyles(ctx: Ctx) {
     ctx.styles.set(s.name.toLowerCase(), S);
   }
 }
-const styleOf = (ctx: Ctx, name: string | undefined) => ctx.styles.get((name ?? ctx.model.vars.textstyle ?? "Standard").toLowerCase()) ?? null;
+// chybějící styl = Standard (jako v DXF), ne aktuální styl – jinak by změna aktuálního stylu měnila hotové texty (B58)
+const styleOf = (ctx: Ctx, name: string | undefined) => ctx.styles.get((name ?? "Standard").toLowerCase()) ?? null;
 
 /** pole kótovacího stylu modelu → vlastnosti DimensionStyle (acad-ts) */
 function applyDimStyle(ctx: Ctx, D: DimensionStyle, s: Partial<DraftDimStyle>) {

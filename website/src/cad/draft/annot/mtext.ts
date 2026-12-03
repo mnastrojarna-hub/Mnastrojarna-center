@@ -413,7 +413,7 @@ export function layoutMText(paras: MItem[][], opts: { width: number; lineSpacing
 
 /** styl výchozí pro MTEXT entity (textový styl → písmo, šířka, sklon) */
 export function mtextBase(e: Pick<DMText, "h" | "style">, ctx: KindCtx): MStyle {
-  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
   return { h: e.h, fontName: st?.font ?? "Arial", wf: st?.wf || 1, oblique: st?.oblique ?? 0 };
 }
 
