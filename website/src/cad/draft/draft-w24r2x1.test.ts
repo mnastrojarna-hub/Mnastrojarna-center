@@ -67,3 +67,31 @@ describe("B81 – SVG / PDF: typ čáry DASHED i u křivky se šířkou", () => 
     expect(wide.cmds.filter((c) => c.k === "M").length).toBeGreaterThan(5);
   });
 });
+
+describe("B76 – Ekvidistanta Bodem u vnějšího rohu", () => {
+  it("bod v rohu vnějšího obdélníku odsazeného o 5 → odsazení 5 (ne 5·√2), bod leží na výsledku", () => {
+    ok("polyčára 166.68,128.03 226.68,128.03 226.68,158.03 166.68,158.03 uzavřít");
+    const src = byType<{ id: string }>("polyline")[0].id;
+    ok(`ekvidistanta bodem ${src} 231.68,163.03 ""`);
+    const res = byType<{ pts: number[][] }>("polyline")[1];
+    const xs = res.pts.map((p) => p[0]);
+    const ys = res.pts.map((p) => p[1]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(70, 6);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(40, 6);
+    expect(Math.max(...xs)).toBeCloseTo(231.68, 6);
+    expect(Math.max(...ys)).toBeCloseTo(163.03, 6);
+  });
+});
+
+describe("B78 – Upravit křivku → Spojit zachová šířku", () => {
+  it("dvě navazující křivky šířky 1 → spojená křivka šířky 1", () => {
+    ok("polyčára 0,0 50,0 \"\"; polyčára 50,0 50,30 \"\"");
+    const [a, b] = byType<{ id: string }>("polyline").map((x) => x.id);
+    ok(`nastavit ${a} width 1; nastavit ${b} width 1`);
+    ok(`upravit-křivku ${a} spojit ${b} ""`);
+    const ps = byType<{ pts: number[][]; width?: number }>("polyline");
+    expect(ps).toHaveLength(1);
+    expect(ps[0].pts).toHaveLength(3);
+    expect(ps[0].width).toBe(1);
+  });
+});

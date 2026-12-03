@@ -422,7 +422,9 @@ registerCommand({
         for (const r of res) {
           const src = c.tx.get(r.src.id)!;
           const mode = frames.get(src.id)?.mode ?? "none";
-          steps.replace(src, buildFrame(src, polyFrame({ ...(r.geom as object), id: src.id, layer: src.layer } as DPolyline, mode === "fit" || mode === "spline" ? mode : "none")));
+          // šířka zdrojové křivky přejde na spojenou (jako AutoCAD) – dřív se tiše zahodila (B78)
+          const sw = src.type === "polyline" ? constWidth(src as DPolyline) : 0;
+          steps.replace(src, buildFrame(src, polyFrame({ ...(r.geom as object), id: src.id, layer: src.layer, ...(sw > 0 ? { width: sw } : {}) } as DPolyline, mode === "fit" || mode === "spline" ? mode : "none")));
           for (const id of r.used) {
             steps.remove(id);
             gone.add(id);
@@ -637,3 +639,11 @@ registerCommand({
   },
 });
 
+/** jednotná šířka křivky (globální nebo všechny úseky stejné), jinak 0 */
+function constWidth(p: DPolyline): number {
+  if (p.width && p.width > 0) return p.width;
+  const w = p.widths;
+  if (!w?.length) return 0;
+  const w0 = w[0]?.[0] ?? 0;
+  return w.every((x) => x && x[0] === w0 && x[1] === w0) ? w0 : 0;
+}
