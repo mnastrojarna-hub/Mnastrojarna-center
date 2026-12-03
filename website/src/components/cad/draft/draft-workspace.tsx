@@ -354,10 +354,13 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     }
     const r = new CmdRun(def, docRef.current.draft!, session, { interactive: true, ui: hooks });
     runRef.current = r;
+    // napsaný výslovný výběr („výpis e2“) přebíjí předvýběr jako v textu (TXT-03)
+    let i = 0;
+    r.peek = () => pre[i];
     r.start();
     // zadání předem (napsaný řádek „blok A 0,0 okno x,y x,y smazat“, volby z pásu): výběr textem se zpracuje hned
     // (všechny jeho tokeny), ostatní tokeny po jednom jako Enter
-    for (let i = 0; i < pre.length && !r.done; ) {
+    for (; i < pre.length && !r.done; ) {
       if (r.prompt?.k === "select" && pre[i].trim()) {
         try {
           const ni = r.feedSelection(pre, i);
