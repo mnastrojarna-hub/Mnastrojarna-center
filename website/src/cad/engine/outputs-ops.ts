@@ -256,7 +256,7 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
  * – výkres mu založit nejde (✓ by lhalo). Založený list se vyhodnotí jako každý jiný list (⚠ / ✗ listu na řádku příkazu).
  * Kopie dílů v sestavě se sama NEobnoví – výkres do výstupů sestavy přibude po `sestava obnovit vše` (rada ve výpisu).
  */
-async function partDrawings(ctx: OpCtx, format: string): Promise<void> {
+async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promise<void> {
   const r = runOf(ctx);
   const asm = r.doc;
   if (asm.kind !== "assembly") throw new Error(tr("výkresy dílů: jen v sestavě – výkres dílu: výkres {0} v jeho záložce", format));
@@ -291,6 +291,11 @@ async function partDrawings(ctx: OpCtx, format: string): Promise<void> {
     tr("Plán: založit výkres {0} dílům{1}", todo.length, todo.length ? `: ${todo.map((x) => x.m.name + (x.part ? "" : tr(" (z kopie v sestavě)"))).join(", ")}` : ""),
     tr("Vynechá se: výkres už mají {0}{1} · normálie {2} · nakupované {3}{4}", skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).length, skip.some((x) => (x.part ?? x.copy)?.drawings?.length) ? ` (${skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).map((x) => x.m.name).join(", ")})` : "", s.standard, s.buy, skip.some((x) => !x.part && !x.copy) ? tr(" · bez modelu (import): {0}", skip.filter((x) => !x.part && !x.copy).map((x) => x.m.name).join(", ")) : ""),
   ];
+  if (planOnly) {
+    // Q-U11: `výkresy dílů plán` – jen seznam předem (GUI to ukáže před potvrzením), nic se nezaloží
+    sayKv(ctx, `make=${s.make.length} todo=${todo.length} skip=${skip.length}`, [tr("Výkresy dílů sestavy „{0}“ – plán (nic se nezakládá):", asmName), ...pre].join("\n"));
+    return;
+  }
   for (const m of s.make) {
     let part = m.name.includes('"') ? null : ctx.ws.findPart(m.name);
     const copy = copies.get(m.name.toLowerCase());
@@ -376,7 +381,7 @@ export async function outputsCmd(ctx: OpCtx, cmd: OutputsCmd): Promise<void> {
     return;
   }
   if (cmd.kind === "recompute") return recomputeAll(ctx);
-  if (cmd.kind === "partDrawings") return partDrawings(ctx, cmd.format ?? "A4");
+  if (cmd.kind === "partDrawings") return partDrawings(ctx, cmd.format ?? "A4", !!cmd.plan);
   const items = staleItems(ctx, d);
   sayKv(ctx, kvOf(d, items), cmd.stale ? staleOutputsText(d, items) : overviewText(d, items));
 }

@@ -130,4 +130,14 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(txt).toMatch(/Založeno \(2, A4/);
     expect(ws.tabs().map((t) => t.title)).toContain("Kolik");
   }, 240_000);
+
+  it("Q-U11: výkresy dílů plán – předem seznam zpracovaných a vynechaných, nic se nezaloží", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, ['nový díl "Deska A"', "kvádr 100 60 20", 'nový díl "Kolik"', "válec 5 20", 'nová sestava "Nastroj"', 'vložit "Deska A" ukotvit', 'vložit "Kolik" v 10 10 20', "normálie M8x20", 'zavřít záložku "Kolik"', 'záložka "Nastroj"', "výkresy dílů plán"].join("\n"), hostOf());
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/plán \(nic se nezakládá\)/);
+    expect(txt).toMatch(/Plán: založit výkres 2 dílům: Deska A, Kolik \(z kopie v sestavě\)/);
+    expect(txt).toMatch(/Vynechá se: výkres už mají 0 · normálie 1 · nakupované 0/);
+    expect(ws.tabs().map((t) => t.title)).not.toContain("Kolik");
+  }, 240_000);
 });

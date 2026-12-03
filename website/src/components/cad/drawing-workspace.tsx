@@ -1861,6 +1861,20 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
             </div>
           )}
           {error && <div className="absolute left-1/2 top-4 -translate-x-1/2 rounded-lg bg-brand px-4 py-2 text-[13px] text-white shadow-lg">{error}</div>}
+          {res?.issues?.some((i) => i.kind === "sheet-fit") && opts.scale !== "auto" && (
+            // Q-U12d (vlna 24): ruční měřítko, ve kterém se pohledy nevejdou (překryjí razítko / kóty) – přeskládat jedním klikem
+            <div data-fit-warning className="absolute left-1/2 top-4 z-10 flex max-w-[92%] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 text-[12px] text-amber-900 shadow-lg" onPointerDown={(e) => e.stopPropagation()}>
+              <span>{tr("Pohledy se v měřítku {0} nevejdou – překryly by razítko nebo kóty.", scaleLabel(opts.scale))}</span>
+              <button type="button" data-fit-fix="scale" onClick={() => set("scale", "auto")} className="rounded-md bg-amber-600 px-2 py-1 font-semibold text-white hover:bg-amber-700">
+                {tr("Měřítko podle listu")}
+              </button>
+              {opts.sheet !== "auto" && (
+                <button type="button" data-fit-fix="sheet" onClick={() => set("sheet", "auto")} className="rounded-md border border-amber-600 bg-white px-2 py-1 font-semibold text-amber-800 hover:bg-amber-50">
+                  {tr("Větší formát")}
+                </button>
+              )}
+            </div>
+          )}
           {toast && <div className="absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-[13px] text-white shadow-xl">{toast}</div>}
 
           {/* zoom */}
