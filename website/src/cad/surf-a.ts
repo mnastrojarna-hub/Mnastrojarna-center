@@ -415,10 +415,43 @@ export function extensionStrip(body: r.AnyShape, edgeIdx: number, length: number
       rows[2].push(V3.add(V3.sub(V3.mul(B1, 2), P0), V3.mul(fr.n, (fr.k * length * length) / 2)));
     }
   });
+  const band = cylinderBand(face, edge, frames[0].w, length);
+  if (band) return { strip: band, face, faceIdx: faceIdx[k] };
   const t = [0];
   for (let i = 1; i < n; i++) t.push(t[i - 1] + Math.max(1e-9, V3.dist(pts[i].p, pts[i - 1].p)));
   const curves = rows.map((row) => curveData(interpCurve(row, t)));
   return { strip: faceOf(surfaceFromRows(curves)), face, faceIdx: faceIdx[k] };
+}
+
+/**
+ * QA3-B126: válcová plocha prodlužovaná přes celou kruhovou hranu (rovnoběžku): pokračování G1 i G2 je přesně týž válec
+ * (napříč rovnoběžkou je válec přímý – normálová křivost 0). Pás se postaví jako přesná válcová plocha, ne jako B-spline
+ * proložená vzorky (ta měla hranu se skutečnou odchylkou ~1e-3 mm a po zpětném načtení STEP neprošla přesnou kontrolou).
+ */
+function cylinderBand(face: r.Face, edge: r.Edge, w: Vec3, length: number): r.Face | null {
+  if (face.geomType !== "CYLINDRE" || edge.geomType !== "CIRCLE") return null;
+  const o = oc();
+  const ad = new o.BRepAdaptor_Surface(face.wrapped, true);
+  const ca = new o.BRepAdaptor_Curve(edge.wrapped);
+  try {
+    if (Math.abs(ca.LastParameter() - ca.FirstParameter() - 2 * Math.PI) > 1e-6) return null;
+    const cyl = ad.Cylinder();
+    const ax = cyl.Axis();
+    const dir: Vec3 = [ax.Direction().X(), ax.Direction().Y(), ax.Direction().Z()];
+    const circ = ca.Circle();
+    const c = circ.Location();
+    const center: Vec3 = [c.X(), c.Y(), c.Z()];
+    const along = V3.dot(w, dir);
+    if (Math.abs(Math.abs(along) - 1) > 1e-6 || Math.abs(circ.Radius() - cyl.Radius()) > 1e-7) return null;
+    const d = along > 0 ? dir : V3.mul(dir, -1);
+    const solid = r.makeCylinder(cyl.Radius(), length, center, d);
+    return solid.faces.find((f) => f.geomType === "CYLINDRE") ?? null;
+  } catch {
+    return null;
+  } finally {
+    ad.delete();
+    ca.delete();
+  }
 }
 
 // ───────────────────────── (e) řídicí body (CV) ─────────────────────────

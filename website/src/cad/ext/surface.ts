@@ -18,7 +18,7 @@ import { noteFeatureWarning } from "../feature-notes";
 import { helixOf, reachNote, sweepOnHelix, threadGroove, threadReach } from "../feat/thread-helix";
 import { helixSweepThread, helixThreadDims, pitchNote } from "../thread-spec";
 import { recordPlacement } from "../placements";
-import { countSub } from "../check";
+import { countSub, exactCheck } from "../check";
 import { solidFromClosedFace } from "../surf-geom";
 import type { BoolMode, CadDoc, PlaneName, Vec3 } from "../types";
 import { registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
@@ -756,6 +756,32 @@ registerExt({
   },
 });
 
+/**
+ * QA3-B127: záplata prostorové (nerovinné) smyčky z výplně jádra může být přesnou kontrolou neplatná (hrany smyčky leží
+ * ~0,01 mm od proložené plochy, orientace drátu) – rychlá kontrola projde, ale STEP po načtení přesně neprojde. Na kopii se
+ * zkusí přepočet tolerancí hran; neprojde-li ani pak, záplata se odmítne s vysvětlením (model zůstane v posledním platném
+ * stavu) – přesně neplatná plocha se do modelu nepřidá potichu.
+ */
+function exactPatch(face: r.Face): r.Face {
+  const first = exactCheck(face);
+  if (first.valid) return face;
+  const o = oc() as unknown as { gp_Trsf: new () => { delete(): void }; BRepBuilderAPI_Transform: new (s: unknown, t: unknown, c: boolean) => { Shape(): unknown; delete(): void }; BRepLib: { UpdateEdgeTolerance(s: unknown, a: number, b: number): boolean; UpdateTolerances(s: unknown, f: boolean): void } };
+  const t = new o.gp_Trsf();
+  const b = new o.BRepBuilderAPI_Transform(face.wrapped, t, true);
+  try {
+    const copy = r.cast(b.Shape() as never) as unknown as r.Face;
+    o.BRepLib.UpdateEdgeTolerance(copy.wrapped, 1e-7, 0.05);
+    o.BRepLib.UpdateTolerances(copy.wrapped, false);
+    if (exactCheck(copy).valid) return copy;
+  } catch {
+    /* odmítnutí níže */
+  } finally {
+    b.delete();
+    t.delete();
+  }
+  throw new Error(tr("Záplata z hran: plocha proložená touto prostorovou smyčkou je přesnou kontrolou neplatná (hrany smyčky neleží na proložené ploše v toleranci) – záplata odmítnuta, model zůstává v posledním platném stavu. Použijte Výplň N-stran s návazností G1, nebo smyčku rozdělte na menší, rovinnější části."));
+}
+
 registerExt({
   ext: "surf.patch",
   label: tr("Záplata z hran"),
@@ -785,7 +811,7 @@ registerExt({
         throw new Error(tr("Z vybraných hran se nepodařilo vytvořit plochu – smyčka musí být uzavřená."));
       }
     }
-    return withSurface(ctx, face);
+    return withSurface(ctx, exactPatch(face));
   },
 });
 

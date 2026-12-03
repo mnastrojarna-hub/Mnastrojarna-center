@@ -1013,7 +1013,7 @@ registerExt({
     // QA3-U20: model jen z ploch / skořepin – nulový objem není vada; plochy prošly kontrolou výše (BRepCheck všech ploch a hran)
     const solids = body.solids;
     if (!solids.length) {
-      noteFeatureInfo(tr("Kontrola geometrie: model nemá objemové těleso – zkontrolováno {0} ploch a {1} hran (topologie{2}), bez vady. Objem se u ploch nekontroluje.", body.faces.length, body.edges.length, geometry ? tr(" i geometrie") : ""));
+      noteFeatureInfo(tr("Kontrola geometrie: model nemá objemové těleso – zkontrolováno {0} ploch a {1} hran (topologie{2}), bez vady. Objem se u ploch nekontroluje.", body.faces.length, body.edges.length, geometry ? ` ${tr("i geometrie")}` : ""));
       return body;
     }
     if (!solids.every((s) => r.measureVolume(s) > 0)) throw new Error(tr("Těleso má nulový objem."));

@@ -10,6 +10,8 @@ import opencascade from "replicad-opencascadejs";
 import { buildDoc } from "../build";
 import { exactCheck } from "../check";
 import { offsetFaces, replacePlanarFace } from "../direct";
+import { exportCheck } from "../agent-out";
+import { writeStepFile } from "../formats/export";
 import { newExtFeature } from "../defaults";
 import { emptyDoc, type CadDoc, type Feature, type SketchEntity, type SketchPlane, type Vec2 } from "../types";
 import "../ext/index";
@@ -197,4 +199,54 @@ describe("QA3-B17: tenká stěna z jediné úsečky", () => {
     expect(res.status.every((s) => s.ok), JSON.stringify(res.status.map((s) => s.error))).toBe(true);
     expect(res.metrics?.volume).toBeCloseTo(400, 6);
   }, 60_000);
+});
+
+describe("QA3-B126 / B127: plochy, které po STEP neprojdou přesnou kontrolou", () => {
+  const circle = (r0: number): SketchEntity => ({ id: id(), type: "circle", cx: 0, cy: 0, r: r0 }) as SketchEntity;
+  it("prodloužení válcové plochy přes kruhovou hranu = přesný válec (G1 i G2), STEP po načtení přesně platný", async () => {
+    for (const continuity of ["G1", "G2"]) {
+      const sk = sketch(XY, [circle(20)]);
+      const f: Feature[] = [sk];
+      f.push(ext(f, "surf.extrude", { sketchId: sk.id, distance: 20 }));
+      const first = await buildDoc(doc(f));
+      const edges = (first.body as r.Shape3D).edges;
+      const top = edges.findIndex((e) => e.geomType === "CIRCLE" && Math.abs(e.startPoint.z - 20) < 1e-9);
+      expect(top).toBeGreaterThanOrEqual(0);
+      f.push(ext(f, "surf.extendEdge", { edges: [top], length: 10, continuity }));
+      const res = await buildDoc(doc(f));
+      expect(res.status.every((s) => s.ok), JSON.stringify(res.status.map((s) => s.error))).toBe(true);
+      const body = res.body as r.Shape3D;
+      expect(body.boundingBox.bounds[1][2]).toBeCloseTo(30, 6);
+      expect(body.faces.every((x) => x.geomType === "CYLINDRE")).toBe(true);
+      expect(r.measureArea(body)).toBeCloseTo(2 * Math.PI * 20 * 30, 3);
+      const back = (await r.importSTEP(new Blob([writeStepFile(body) as BlobPart]))) as r.Shape3D;
+      expect(exactCheck(back).valid).toBe(true);
+    }
+  }, 120_000);
+  it("záplata prostorové smyčky, která by byla přesně neplatná, se odmítne s vysvětlením; model zůstane", async () => {
+    const sk = sketch(XY, [{ id: id(), type: "polyline", points: [[0, 0], [10, 0], [10, 5]], closed: false } as SketchEntity]);
+    const f: Feature[] = [sk];
+    f.push(ext(f, "surf.extrude", { sketchId: sk.id, distance: 20 }));
+    const first = await buildDoc(doc(f));
+    const body = first.body as r.Shape3D;
+    // celý obvod otevřeného L pláště (všechny hrany kromě společné svislé hrany v rohu)
+    const loop = body.edges.map((e, i) => ({ e, i })).filter(({ e }) => !(Math.abs(e.startPoint.x - 10) < 1e-9 && Math.abs(e.startPoint.y) < 1e-9 && Math.abs(e.endPoint.x - 10) < 1e-9 && Math.abs(e.endPoint.y) < 1e-9)).map(({ i }) => i);
+    f.push(ext(f, "surf.patch", { edges: loop }));
+    const res = await buildDoc(doc(f));
+    const st = res.status[res.status.length - 1];
+    expect(st.ok, "záplata měla být odmítnuta").toBe(false);
+    expect(st.error).toMatch(/Záplata z hran: .*přesnou kontrolou neplatná .*záplata odmítnuta, model zůstává v posledním platném stavu/);
+    expect(res.metrics?.faces).toBeGreaterThanOrEqual(2);
+  }, 60_000);
+});
+
+describe("Zásada rychle × přesně: export – soubor přesně platný, model ne", () => {
+  it("řádek kontroly = ⚠ geom.exact-invalid s čísly ploch modelu, ne „věrná kopie“", () => {
+    const box: [[number, number, number], [number, number, number]] = [[0, 0, 0], [10, 10, 10]];
+    const c = exportCheck({ solids: 1, volume: 1000, bbox: box, valid: true, validExact: false, badFaces: 2, badFaceIds: [3, 7] }, { solids: 1, volume: 1000, bbox: box, valid: true, validExact: true, faces: 12 }, "STEP");
+    expect(c.level).toBe("warn");
+    expect(c.code).toBe("geom.exact-invalid");
+    expect(c.line).toMatch(/^⚠ .*MODEL je přesnou kontrolou neplatný \(vadných ploch 2: F3, F7\)/);
+    expect(c.line).not.toMatch(/→ věrná kopie/);
+  });
 });

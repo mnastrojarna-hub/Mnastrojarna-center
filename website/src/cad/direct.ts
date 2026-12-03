@@ -464,6 +464,7 @@ export function replacePlanarFace(solid: Shape, face: r.Face, d: number): Shape 
   }
   // obrys plochy musí být konvexní vůči sousedům: průřez oblasti v rovině plochy = plocha sama
   const base = region.faces.find((f) => f.geomType === "PLANE" && Math.abs(dot(sub(vec(f.center), p), n)) < 1e-6 && dot(faceNormal(f), n) < -0.999);
-  if (!base || Math.abs(base.area - face.area) > 1e-6 * Math.max(1, face.area)) return null;
+  const area = r.measureArea(face);
+  if (!base || Math.abs(r.measureArea(base) - area) > 1e-6 * Math.max(1, area)) return null;
   return solid.fuse(region);
 }
