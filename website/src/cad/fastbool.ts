@@ -136,6 +136,61 @@ export function booleanOnce(kind: BoolKind, a: Shape, tools: Shape[], fuzzy = 0)
   return runOnce(kind, a, tools, { simplify: false }, fuzzy);
 }
 
+/** do kolika ploch výsledku se po sjednocení ploch porovná objem (QA3-B11) */
+const SIMPLIFY_CHECK_FACES = 400;
+function faceCount(s: Shape, limit: number): number {
+  const oc: OC = r.getOC();
+  const ex = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+  let n = 0;
+  try {
+    for (; ex.More() && n <= limit; ex.Next()) n++;
+  } finally {
+    ex.delete();
+  }
+  return n;
+}
+
+/**
+ * Sjednocení souplošných ploch a hran výsledku – totéž nastavení jako `SimplifyResult` booleovské operace (hrany i plochy,
+ * spojování B-spline, úhlová tolerance 0,001, lineární = tolerance operace), ale s BEZPEČNÝM režimem vstupu (QA3-B11):
+ * `SimplifyResult` jádra měnil sdílené plochy a hrany i u těles, ze kterých výsledek vznikl (vstupní tělesa pak byla
+ * nepoužitelná – další operace s nimi skončila „null shape“). Navíc jádro bere dvě kulové plochy téhož poloměru, které
+ * vznikly posunem jedné (kopie tělesa + přesun), jako „tutéž“ plochu a sloučí je: dva kužele s koulemi posunuté o 10 mm
+ * – průnik i rozdíl ztratily „čočku“ koulí (objem nesedí, plocha přesně neplatná). Proto se u výsledku do
+ * SIMPLIFY_CHECK_FACES ploch porovná objem před a po sjednocení; při nesouladu platí výsledek bez sjednocení.
+ */
+function unifySafe(out: Shape, fuzzy: number): Shape {
+  const oc: OC = r.getOC();
+  const small = faceCount(out, SIMPLIFY_CHECK_FACES) <= SIMPLIFY_CHECK_FACES;
+  let u: { SetSafeInputMode(b: boolean): void; SetAngularTolerance(t: number): void; SetLinearTolerance(t: number): void; Build(): void; Shape(): unknown; delete(): void } | null = null;
+  let copy: { Shape(): unknown; delete(): void } | null = null;
+  let trsf: { delete(): void } | null = null;
+  try {
+    // malý výsledek: objem předem a sjednocení nad nezávislou kopií (jádro mění plochy sdílené se vstupem i v bezpečném režimu)
+    const v0 = small ? r.measureVolume(out) : NaN;
+    let work = out.wrapped;
+    if (small) {
+      trsf = new oc.gp_Trsf();
+      copy = new oc.BRepBuilderAPI_Transform(out.wrapped, trsf, true);
+      work = copy!.Shape() as typeof work;
+    }
+    u = new oc.ShapeUpgrade_UnifySameDomain(work, true, true, true);
+    u!.SetSafeInputMode(true);
+    u!.SetAngularTolerance(0.001);
+    if (fuzzy > 0) u!.SetLinearTolerance(fuzzy);
+    u!.Build();
+    const simple = r.cast(u!.Shape() as never) as unknown as Shape;
+    if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
+    return simple;
+  } catch {
+    return out;
+  } finally {
+    u?.delete();
+    copy?.delete();
+    trsf?.delete();
+  }
+}
+
 function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true }: BoolOpts = {}, fuzzy = 0): Shape {
   const oc: OC = r.getOC();
   const list = Array.isArray(b) ? b : [b];
@@ -156,8 +211,8 @@ function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = 
     // tolerance jen u opakované operace: plochy a hrany bližší než tato hodnota se berou jako totožné
     if (fuzzy > 0) builder.SetFuzzyValue(fuzzy);
     builder.Build();
-    if (simplify) builder.SimplifyResult(true, true, 0.001);
-    const out = r.cast(builder.Shape()) as unknown as Shape;
+    let out = r.cast(builder.Shape()) as unknown as Shape;
+    if (simplify) out = unifySafe(out, fuzzy);
     if (!(out instanceof (r as unknown as { _3DShape: new () => unknown })._3DShape)) throw new Error(kind === "Cut" ? "Could not cut as a 3d shape" : kind === "Fuse" ? "Could not fuse as a 3d shape" : "Could not intersect as a 3d shape");
     // výsledek odebrání / průniku není větší než původní těleso → další operace nemusí velikost počítat znovu
     if (kind !== "Fuse") setSizeHint(out, sizeOf(a));

@@ -7,6 +7,7 @@
 import { extPlane, extPoint, hasPlaneDef } from "./place";
 import { hostFont } from "../host-assets";
 import { tr } from "../i18n";
+import { noteFeatureInfo } from "../feature-notes";
 import * as r from "replicad";
 import { planeOf, sketchDrawing, sketchPathWire } from "../build";
 import { findLoops, loopPolygon, nestLoops, pointInPolygon } from "../sketch";
@@ -1009,7 +1010,13 @@ registerExt({
     const geometry = d.strict !== false; // starší dokumenty bez klíče = s geometrií (jako dřív)
     const bad = checkShape(body, geometry);
     if (bad.length) throw new Error(tr("Těleso není platné ({0}): {1}{2}. Zkuste „Sjednotit plochy“ nebo upravte předchozí prvky.", geometry ? tr("topologie i geometrie") : tr("jen topologie"), bad.slice(0, 6).join(", "), bad.length > 6 ? "…" : ""));
-    if (!(r.measureVolume(body) > 0)) throw new Error(tr("Těleso má nulový objem."));
+    // QA3-U20: model jen z ploch / skořepin – nulový objem není vada; plochy prošly kontrolou výše (BRepCheck všech ploch a hran)
+    const solids = body.solids;
+    if (!solids.length) {
+      noteFeatureInfo(tr("Kontrola geometrie: model nemá objemové těleso – zkontrolováno {0} ploch a {1} hran (topologie{2}), bez vady. Objem se u ploch nekontroluje.", body.faces.length, body.edges.length, geometry ? tr(" i geometrie") : ""));
+      return body;
+    }
+    if (!solids.every((s) => r.measureVolume(s) > 0)) throw new Error(tr("Těleso má nulový objem."));
     return body; // beze změny (null by těleso odstranilo)
   },
 });

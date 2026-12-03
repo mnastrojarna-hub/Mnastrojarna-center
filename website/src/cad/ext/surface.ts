@@ -13,7 +13,7 @@ import { subShapes } from "../fastbox";
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { THREAD_HINT, planeOf, sketchDrawing, sketchPathWire } from "../build";
-import { pushPull } from "../direct";
+import { pushPull, replacePlanarFace } from "../direct";
 import { noteFeatureWarning } from "../feature-notes";
 import { helixOf, reachNote, sweepOnHelix, threadGroove, threadReach } from "../feat/thread-helix";
 import { helixSweepThread, helixThreadDims, pitchNote } from "../thread-spec";
@@ -735,7 +735,24 @@ registerExt({
     if (!ctx.body || !solidsOf(ctx.body).length) throw new Error(tr("Nahradit plochu lze jen na tělese (solidu)."));
     const sel = ids(d.faces);
     if (!sel.length) throw new Error(tr("Vyberte plochu tělesa."));
-    return pushPull(ctx.body, sel, num(d.distance, 5));
+    const dist = num(d.distance, 5);
+    if (!dist) throw new Error(tr("Posun nesmí být nulový."));
+    // QA3-B22: operace jen nad solidy – volné plochy v modelu zůstanou beze změny (dřív booleovská operace celého
+    // složeného tvaru vrátila prázdné těleso); QA3-B23: přesný posun jedné rovinné plochy (sousední plochy se dotáhnou)
+    const all = ctx.body.faces;
+    const picked = sel.map((i) => all[i]).filter(Boolean);
+    if (!picked.length) throw new Error(tr("Vyberte plochu tělesa."));
+    const free = freeFaces(ctx.body);
+    if (picked.some((f) => free.some((g) => g.isSame(f)))) throw new Error(tr("Nahradit plochu: vybraná plocha je volná plocha, ne plocha tělesa – vyberte plochu solidu (volnou plochu posuňte příkazem Odsazená plocha)."));
+    const out = solidsOf(ctx.body).map((s) => {
+      const mine = picked.filter((f) => s.faces.some((g) => g.isSame(f)));
+      if (!mine.length) return s as Shape;
+      const exact = mine.length === 1 ? replacePlanarFace(s as Shape, mine[0], dist) : null;
+      if (exact) return exact;
+      const idx = mine.map((f) => s.faces.findIndex((g) => g.isSame(f)));
+      return pushPull(s as Shape, idx, dist);
+    });
+    return asBody([...out, ...free]);
   },
 });
 
