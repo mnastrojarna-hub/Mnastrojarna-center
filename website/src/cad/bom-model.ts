@@ -173,6 +173,8 @@ export type BomLine = {
   catalog?: string;
   vendor?: string;
   noDesignation?: boolean;
+  /** řádek podsestavy (strukturovaný kusovník) */
+  assembly?: boolean;
 };
 
 const esc = (s: string | number | undefined) => {

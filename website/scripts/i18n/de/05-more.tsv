@@ -221,7 +221,6 @@ Hmotnost celkem [kg]	Gesamtmasse [kg]
 Plochá {0}×{1}	Flach {0}×{1}
 Čtyřhran {0}	Vierkant {0}
 Poz.  Profil                 Ks   Délka [mm]  Řez A  Řez B  kg/ks	Pos.  Profil                 Stk  Länge [mm]  Schn. A Schn. B kg/Stk
-Pozice;Profil;Ks;Délka [mm];Řez A [°];Řez B [°];Hmotnost 1 ks [kg];Hmotnost celkem [kg];Prvek	Pos.;Profil;Stk;Länge [mm];Schnitt A [°];Schnitt B [°];Masse je Stk [kg];Gesamtmasse [kg];Feature
 koutový	Kehlnaht
  (po obvodu)	 (rundum)
  (montážní)	 (Baustelle)
