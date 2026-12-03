@@ -546,7 +546,10 @@ export function prims(e: SketchEntity): Prim[] {
     // eslint-disable-next-line no-fallthrough
     default: {
       const segs = shapeSegs(e) ?? [];
-      return segs.map((sg, i) => segPrim(sg, e.id, e.type === "rect" && !e.r ? `s${i}` : e.type === "polygon" ? `s${i}` : undefined)).filter((x): x is Prim => !!x);
+      // Q-U01: i zaoblený obdélník má strany s0–s3 (rovné úseky mezi oblouky, pořadí jako u ostrého) – kóta strany pak
+      // váže celou šířku / výšku (rohy obdélníku), ne délku úseku 104 místo 120, a obdélník se nemusí rozkládat
+      const part = (i: number) => (e.type === "rect" ? (!e.r ? `s${i}` : segs.length === 8 && i % 2 === 0 ? `s${i / 2}` : undefined) : e.type === "polygon" ? `s${i}` : undefined);
+      return segs.map((sg, i) => segPrim(sg, e.id, part(i))).filter((x): x is Prim => !!x);
     }
   }
 }

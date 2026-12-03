@@ -7,7 +7,9 @@ import { parseAgentText } from "../agent";
 import { bomWarnings } from "../agent-asm";
 import { computeBom, partComponent } from "../assembly";
 import { emptyDoc } from "../types";
-import { rectRadiusError, shapeSegs } from "../sketch";
+import { prims, rectRadiusError, shapeSegs } from "../sketch";
+import { refLine, solveSketch } from "../sketch-solver";
+import type { SketchEntity } from "../types";
 
 describe("QA2-08 – zaoblení obdélníku", () => {
   it("R větší než polovina kratší strany = chyba s mezí, rovnost a menší R projdou", () => {
@@ -59,5 +61,23 @@ describe("B10d / Q-X7 – hlášky kusovníku v GUI bez textových příkazů", 
     const g2 = bomWarnings(rows, stale as never, true).join("\n");
     expect(g2).toMatch(/Obnovit z dílů/);
     expect(g2).not.toMatch(/sestava obnovit/);
+  });
+});
+
+describe("Q-U01 – kóta na nerozloženém zaobleném obdélníku", () => {
+  const rr: SketchEntity = { id: "R", type: "rect", cx: 0, cy: 0, w: 100, h: 80, r: 8, angle: 0 };
+  it("rovné úseky mají strany s0–s3, strana váže celou šířku (rohy), ne úsek", () => {
+    const parts = prims(rr).map((p) => p.part).filter(Boolean);
+    expect(parts).toEqual(["s0", "s1", "s2", "s3"]);
+    const top = refLine(new Map([["R", rr]]), { e: "R", k: "s2" })!;
+    expect(Math.hypot(top[1][0] - top[0][0], top[1][1] - top[0][1])).toBeCloseTo(100, 9);
+  });
+  it("řídicí kóta horní strany 120 změní šířku, zaoblení zůstane, bez rozložení", () => {
+    const res = solveSketch([rr], [], [{ id: "d", type: "length", refs: [{ e: "R", k: "s2" }], value: 120, driving: true }]);
+    const e = res.entities[0] as Extract<SketchEntity, { type: "rect" }>;
+    expect(e.type).toBe("rect");
+    expect(e.w).toBeCloseTo(120, 4);
+    expect(e.h).toBeCloseTo(80, 4);
+    expect(e.r).toBe(8);
   });
 });
