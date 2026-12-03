@@ -37,6 +37,8 @@ export type RigidGroup = {
   travel: number;
   /** největší natočení vůči kroku 0 [°] (0 = čistý posuv) */
   turn: number;
+  /** U124 (vlna 24): celková úhlová dráha [°] – součet natočení mezi sousedními kroky (dvě otáčky = 720°) */
+  path?: number;
   /** skupinu drží zámek (pevná vazba) – jinak se díly jen hýbou stejně */
   locked: boolean;
 };
@@ -71,13 +73,15 @@ export function rigidMotionGroups(res: StepsLike, doc?: Pick<CadDoc, "components
   if (!first) return { moving: [], still: res.comps.map((c) => c.id) };
   const series = new Map(ids.map((id) => [id, steps.map((s) => m4(s.place[id]))] as const));
   // pohyb každé komponenty: posunutí od kroku 0, největší vychýlení, natočení
-  const info = new Map<string, { travel: number; delta: Vec3; end: Vec3; turn: number }>();
+  const info = new Map<string, { travel: number; delta: Vec3; end: Vec3; turn: number; path: number }>();
   for (const id of ids) {
     const sr = series.get(id)!;
     const p0 = sr[0].p;
     let travel = 0;
     let delta: Vec3 = [0, 0, 0];
     let turn = 0;
+    let path = 0;
+    for (let k = 1; k < sr.length; k++) path += angleDeg(sr[k - 1].R, sr[k].R);
     for (const x of sr) {
       const d: Vec3 = [x.p[0] - p0[0], x.p[1] - p0[1], x.p[2] - p0[2]];
       const h = Math.hypot(d[0], d[1], d[2]);
@@ -88,7 +92,7 @@ export function rigidMotionGroups(res: StepsLike, doc?: Pick<CadDoc, "components
       turn = Math.max(turn, angleDeg(sr[0].R, x.R));
     }
     const pe = sr[sr.length - 1].p;
-    info.set(id, { travel, delta, end: [pe[0] - p0[0], pe[1] - p0[1], pe[2] - p0[2]], turn });
+    info.set(id, { travel, delta, end: [pe[0] - p0[0], pe[1] - p0[1], pe[2] - p0[2]], turn, path });
   }
   const isStill = (id: string) => info.get(id)!.travel < STILL_MM && info.get(id)!.turn <= ROT_EPS_DEG;
   // zámky: kořen skupiny řešiče (název) a příznak „zámek“
@@ -138,7 +142,7 @@ export function rigidMotionGroups(res: StepsLike, doc?: Pick<CadDoc, "components
     const locked = mem.length > 1 && mem.some((a) => mem.some((b) => a !== b && lockedPair(a, b)));
     const x = info.get(root)!;
     const name = doc?.components?.find((c) => c.id === root)?.name ?? res.comps.find((c) => c.id === root)?.name ?? root;
-    return { root, name, ids: mem, n: mem.length, delta: x.delta, end: x.end, travel: x.travel, turn: Math.max(...mem.map((id) => info.get(id)!.turn)), locked };
+    return { root, name, ids: mem, n: mem.length, delta: x.delta, end: x.end, travel: x.travel, turn: Math.max(...mem.map((id) => info.get(id)!.turn)), path: info.get(root)!.path, locked };
   });
   moving.sort((a, b) => b.n - a.n || b.travel - a.travel);
   return { moving, still };
@@ -171,7 +175,8 @@ export function groupLines(g: RigidGroups, name: (id: string) => string): string
     const who = x.n > 1 ? `„${name(x.root)}“ ${plusParts(x.n - 1)}` : `„${name(x.root)}“`;
     const why = x.n > 1 ? (x.locked ? tr(" (tuhá skupina – zámek / pevné vazby)") : tr(" (tuhá skupina – stejný pohyb)")) : "";
     const back = Math.hypot(...x.end) < STILL_MM && x.travel >= STILL_MM ? tr(" · na konci zpět ve výchozí poloze") : Math.hypot(x.end[0] - x.delta[0], x.end[1] - x.delta[1], x.end[2] - x.delta[2]) >= STILL_MM ? tr(" · na konci {0}", deltaText(x.end)) : "";
-    const turn = x.turn > ROT_EPS_DEG ? tr(" · natáčí se {0}°", motorNum(x.turn, 3)) : "";
+    // U124: víc než jedno natočení tam (např. dvě otáčky motoru) – celková úhlová dráha a počet otáček zvlášť od největšího odklonu
+    const turn = x.turn <= ROT_EPS_DEG ? "" : (x.path ?? 0) >= 359 ? tr(" · natočení celkem {0}° ({1} ot.), největší odklon od výchozí polohy {2}°", motorNum(x.path!, 3), motorNum(x.path! / 360, 3), motorNum(x.turn, 3)) : tr(" · natáčí se {0}°", motorNum(x.turn, 3));
     out.push(` ${who}${why}: ${deltaText(x.delta)}${back}${turn}`);
   }
   if (g.still.length) {

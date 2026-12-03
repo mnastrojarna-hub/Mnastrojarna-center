@@ -394,6 +394,10 @@ export type PendingMate = {
   value?: number;
   flip?: boolean;
   dir?: Vec3;
+  /** U151: plochy vazby Vzdálenost nejsou rovnoběžné – úhel [°], o který vazba komponentu natočí */
+  skew?: number;
+  /** U148 (vlna 24): bod osy válcové plochy (svět) – střed kruhového pole */
+  dirAt?: Vec3;
   /** pokročilé vazby: další odkazy, meze, vynechané nepovinné odkazy, cílová komponenta (Zámek) */
   c?: MateRef;
   d?: MateRef;
@@ -434,17 +438,19 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4 || 0;
  * zůstanou komponenty po vytvoření vazby tam, kde jsou: vzdálenost = výška plochy A nad rovinou B podél normály B
  * (míří-li normály souhlasně, vazba se obrátí, aby se díl nepřeklopil), úhel = úhel normál 0–180°.
  */
-export function measureMate(type: "distance" | "angle", wA: FaceGeo, wB: FaceGeo): { value: number; flip?: boolean } {
+export function measureMate(type: "distance" | "angle", wA: FaceGeo, wB: FaceGeo): { value: number; flip?: boolean; skew?: number } {
   const nA = norm(wA.normal);
   const nB = norm(wB.normal);
   const c = Math.max(-1, Math.min(1, dot(nA, nB)));
   if (type === "angle") return { value: r4((Math.acos(c) * 180) / Math.PI) };
   const value = r4(dot(sub(wA.origin, wB.origin), nB));
-  return c > 0 ? { value, flip: true } : { value };
+  // U151 (vlna 24): nerovnoběžné plochy vazba Vzdálenost srovná (natočí komponentu) – `skew` = úhel odklonu od rovnoběžnosti [°]
+  const skew = r4((Math.acos(Math.abs(c)) * 180) / Math.PI);
+  return { value, ...(c > 0 ? { flip: true } : {}), ...(skew > 1e-3 ? { skew } : {}) };
 }
 
 /** Výchozí hodnota rozpracované vazby z aktuální polohy komponent (`geo` = geometrie ploch v souřadnicích komponent); u typů bez hodnoty nic. */
-export function measureMateIn(doc: CadDoc, geo: GeoProvider, mode: PendingMate["mode"], a: MateRef, b: MateRef): { value?: number; flip?: boolean } {
+export function measureMateIn(doc: CadDoc, geo: GeoProvider, mode: PendingMate["mode"], a: MateRef, b: MateRef): { value?: number; flip?: boolean; skew?: number } {
   if (!mateNeedsValue(mode)) return {};
   const cA = doc.components?.find((c) => c.id === a.compId);
   const cB = doc.components?.find((c) => c.id === b.compId);

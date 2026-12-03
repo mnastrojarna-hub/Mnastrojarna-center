@@ -289,8 +289,22 @@ export function curveNearest(g: FaceGeo, p: Vec3): { q: Vec3; s: number } | null
     const n = unit(g.normal);
     const v = perpPart(sub(p, g.origin), n);
     const e1 = perpOf(n);
-    const u = len(v) > 1e-12 ? unit(v) : e1;
+    let u = len(v) > 1e-12 ? unit(v) : e1;
     const r = g.radius ?? 0;
+    // B96 (vlna 24): oblouk (konce hrany se nekryjí) – bod mimo úhlový rozsah hrany patří na bližší konec, ne na protější půlku kružnice
+    const P = g.pts;
+    if (P && P.length >= 3 && len(sub(P[0], P[P.length - 1])) > 1e-6 * Math.max(1, r)) {
+      const ang = (w: Vec3) => angleAbout(perpPart(sub(w, g.origin), n), n, e1);
+      const a0 = ang(P[0]);
+      const norm = (x: number) => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const sgn = norm(ang(P[Math.floor(P.length / 2)]) - a0) <= norm(ang(P[P.length - 1]) - a0) ? 1 : -1; // smysl oběhu hrany
+      const span = norm(sgn * (ang(P[P.length - 1]) - a0)) || 2 * Math.PI;
+      const t = norm(sgn * (angleAbout(u, n, e1) - a0));
+      if (t > span) {
+        const to = t - span < 2 * Math.PI - t ? P[P.length - 1] : P[0];
+        u = unit(perpPart(sub(to, g.origin), n));
+      }
+    }
     return { q: add(g.origin, scale(u, r)), s: angleAbout(u, n, e1) * r };
   }
   const P = g.pts ?? [];
@@ -523,6 +537,9 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       // vačka (B) – síť plochy v souřadnicích komponenty; zdvihátko (A) se převede do nich
       const PB = ctx.pose(m.b.compId)!;
       const gB = ctx.geo(m.b)!;
+      // B101 (vlna 24): rovinné zdvihátko na ROVINNÉ ploše vačky = plošný dotyk (roviny proti sobě a v sobě). Nekonečná rovina
+      // zdvihátka nad rohy konečné plochy dovolila naklopený čep s mezerou 0,18 mm a stavem „splněno“
+      if (A.kind === "plane" && gB.kind === "plane") return [...vecL(add(A.normal, B.normal)), dot(sub(A.origin, B.origin), B.normal)];
       if (!gB.tris?.length) return null;
       const o = toLocal(PB, A.origin);
       const n = unit(apply3(transpose(PB.R), A.normal));

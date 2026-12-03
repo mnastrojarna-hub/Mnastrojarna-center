@@ -164,6 +164,46 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Ar
   }
 }
 
+/** Řetězec STEP (ISO 10303-21): apostrof zdvojit, znaky mimo ASCII jako \X2\HHHH…\X0\ (UTF-16), zpětné lomítko jako \\. */
+export function stepString(t: string): string {
+  let out = "";
+  let wide = "";
+  const flush = () => {
+    if (wide) out += `\\X2\\${wide}\\X0\\`;
+    wide = "";
+  };
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if (c >= 0x20 && c <= 0x7e) {
+      flush();
+      out += c === 0x27 ? "''" : c === 0x5c ? "\\\\" : t[i];
+    } else wide += c.toString(16).toUpperCase().padStart(4, "0");
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Q-B07 (vlna 24): názvy výrobků ve STEP sestavy. Zapisovač OCCT pojmenuje každý výrobek stromu „Open CASCADE STEP translator
+ * 8.0 <export>.<k>[.<j>]“ (cesta = pořadí tvaru v compoundu). `names` (cesta „1“, „1.k“… → název, `assemblyStepNames`) je
+ * přepíše na názvy sestavy a komponent – jiný CAD tak ukáže strom s díly místo anonymních těles. Cesty bez názvu zůstanou.
+ */
+export function nameStepProducts(bytes: Uint8Array, names: Map<string, string>): Uint8Array {
+  if (!names.size) return bytes;
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const out = text.replace(/PRODUCT\(\s*'Open CASCADE STEP translator \d+\.\d+ \d+((?:\.\d+)*)'\s*,\s*'Open CASCADE STEP translator \d+\.\d+ \d+(?:\.\d+)*'/g, (m, sub: string) => {
+    const nm = names.get(`1${sub}`);
+    if (!nm) return m;
+    const q = stepString(nm);
+    return `PRODUCT('${q}','${q}'`;
+  });
+  if (out === text) return bytes;
+  const u8 = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) u8[i] = out.charCodeAt(i);
+  return u8;
+}
+
 export async function exportShape(shape: r.Shape3D, format: ExportFormat, name: string, onStage?: StepStageFn): Promise<ArrayBuffer> {
   const enc = new TextEncoder();
   switch (format) {

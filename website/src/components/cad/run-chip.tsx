@@ -114,7 +114,23 @@ export function ExportList() {
   const live = list.some((e) => !isFinal(e.state));
   const now = useTick(live);
   const shown = list.filter((e) => e.seq > hidden);
+  // U116 (vlna 24): dokončené exporty se po chvíli sbalí do malého štítku – plovoucí seznam nesmí trvale zakrývat akce panelu
+  // komponenty (Upravit díl); nový export seznam znovu rozbalí
+  const [folded, setFolded] = useState(false);
+  const lastSeq = shown.length ? shown[shown.length - 1].seq : 0;
+  useEffect(() => {
+    setFolded(false);
+    if (live) return;
+    const t = window.setTimeout(() => setFolded(true), 6000);
+    return () => window.clearTimeout(t);
+  }, [live, lastSeq]);
   if (!shown.length) return null;
+  if (folded)
+    return (
+      <button type="button" data-export-list-folded onClick={() => setFolded(false)} className="pointer-events-auto fixed bottom-12 right-3 z-[69] rounded-full border border-[#cdd5de] bg-white px-2.5 py-0.5 text-[11px] text-[#4a5664] shadow hover:border-brand hover:text-brand">
+        {tr("Exporty ({0}) ▴", shown.length)}
+      </button>
+    );
   return (
     <div data-export-list className="pointer-events-auto fixed bottom-12 right-3 z-[69] w-[min(380px,calc(100vw-24px))] rounded-md border border-[#cdd5de] bg-white px-3 py-2 text-[12px] text-[#1f2933] shadow-lg">
       <div className="mb-1 flex items-center justify-between">

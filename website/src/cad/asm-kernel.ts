@@ -4,7 +4,7 @@
  */
 import { tr } from "./i18n";
 import * as r from "replicad";
-import { flattenAssembly, MAX_DEPTH, rotMatrix, sourceKey } from "./assembly";
+import { flattenAssembly, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
 import { springEffective } from "./asm-spring-geom";
 import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
@@ -144,6 +144,27 @@ export async function assemblyShape(doc: CadDoc, depth = 0): Promise<Shape | nul
   }
   if (!shapes.length) return null;
   return compoundOf(shapes);
+}
+
+/**
+ * Q-B07 (vlna 24): názvy výrobků STEP sestavy podle komponent. OCCT zapíše compound sestavy jako strom výrobků s výchozími
+ * názvy „Open CASCADE STEP translator 8.0 1.k[.j]“ – `k` = pořadí tvaru v compoundu (stejné pořadí a vynechání jako
+ * `assemblyShape`: skryté komponenty a komponenty bez tělesa se přeskočí). Vrací cestu „1“, „1.k“, „1.k.j“ → název.
+ */
+export async function assemblyStepNames(doc: CadDoc, prefix = "1", depth = 0, out = new Map<string, string>()): Promise<Map<string, string>> {
+  if (depth > MAX_DEPTH) return out;
+  if (depth === 0 && doc.name?.trim()) out.set(prefix, doc.name.trim());
+  let k = 0;
+  for (const c0 of doc.components ?? []) {
+    if (c0.hidden) continue;
+    const c = springEffective(c0);
+    const e = await partEntry(sourceKey(c.source), c.source, depth);
+    if (!e.body) continue;
+    const path = `${prefix}.${++k}`;
+    out.set(path, c.name?.trim() || sourceName(c.source));
+    if (c.source.kind === "asm") await assemblyStepNames(c.source.doc, path, depth + 1, out);
+  }
+  return out;
 }
 
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */

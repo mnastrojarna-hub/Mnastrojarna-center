@@ -39,7 +39,6 @@ CSV pohybové studie ({0} řádků):	Motion study CSV ({0} rows):
 Délka studie	Study length
 Hledat (např. válcová, Ø8, hrana, +Z)…	Search (e.g. cylindrical, Ø8, edge, +Z)…
 Hledat entitu	Search entity
-hodnota musí být kladná	the value must be positive
 Hodnoty	Values
 Hrany a vrcholy vyberte ze seznamu; plochy lze vybrat i kliknutím v modelu.	Pick edges and vertices from the list; faces can also be clicked in the model.
 hřeben: za modulem čekám „zuby z“ (počet zubů pastorku)	rack: after the module I expect “teeth z” (pinion tooth count)
@@ -208,7 +207,6 @@ Převodový poměr A : B	Gear ratio A : B
 Stejný smysl otáčení (vnitřní ozubení, řemen)	Same direction of rotation (internal gear, belt)
 Osa kola této komponenty	Gear axis of this component
 Osa druhého kola	Axis of the other gear
-Otočení pastorku posune hřeben (posuv na otáčku = π · roztečný průměr)	Turning the pinion moves the rack (travel per revolution = π · pitch diameter)
 Posuv hřebenu na otáčku	Rack travel per revolution
 Obrácený směr	Reversed direction
 Osa pastorku	Pinion axis
@@ -217,9 +215,7 @@ Souosost + otočení o otáčku posune o stoupání	Concentric + one turn advanc
 Levý závit	Left-hand thread
 Válcová plocha této komponenty (matice)	Cylindrical face of this component (nut)
 Válcová plocha šroubu	Cylindrical face of the screw
-Zdvihátko (rovina, váleček, koule, hrot) zůstává v dotyku s plochou vačky	The follower (plane, roller, sphere, point) stays in contact with the cam face
 Zdvihátko – rovina, váleček, koule nebo vrchol	Follower – plane, roller, sphere or vertex
 Plocha vačky	Cam face
-Kardanův kloub: natočení výstupního hřídele podle vstupního (tan θ2 = tan θ1 / cos β)	Universal joint: the output shaft turns with the input shaft (tan θ2 = tan θ1 / cos β)
 Vstupní hřídel (osa)	Input shaft (axis)
 Výstupní hřídel (osa)	Output shaft (axis)

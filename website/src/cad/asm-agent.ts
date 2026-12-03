@@ -71,7 +71,7 @@ import { applySpringNew, applySpringPattern, springHelpLines } from "./asm-sprin
 import { springEffective } from "./asm-spring-geom";
 import { springComps, springSeatMates } from "./asm-spring";
 import { lostSpringComps, springLostSides } from "./spring-lost";
-import { kinHasLimits, kinHasValue } from "./mate-spec";
+import { kinHasLimits, kinHasValue, kinLimitsIssue, kinValueIssue, mateHasFlip } from "./mate-spec";
 import { ensureMateRefs, entKey, refGeo } from "./mate-geo";
 import { entPrint, faceBoxes, facePrint, markLost, matchEnt, matchFace, matchLost, withFace, type EntCand, type RefPrint } from "./mate-remap";
 import { isKinMate } from "./mates-kin";
@@ -418,7 +418,10 @@ export async function finishContextEdit(top: { asm: CadDoc; key: string }, d: Ca
   const comps = (top.asm.components ?? []).map((c) => {
     if (c.source.kind === "file" || sourceKey(c.source) !== top.key) return c;
     count++;
-    return { ...c, source: src };
+    // U113 (vlna 24): instance s výchozím názvem (= název zdroje před úpravou, např. „Nový díl“) převezme nový název dílu;
+    // instanci, kterou uživatel přejmenoval, název zůstane
+    const rename = !!d.name?.trim() && c.name === c.source.doc.name && d.name !== c.source.doc.name;
+    return { ...c, source: src, ...(rename ? { name: d.name } : {}) };
   });
   // upravený díl: stavba (objem, chyby prvků); reference vazeb podle geometrie (úprava mohla plochy přečíslovat nebo odstranit)
   const newKey = sourceKey(src);
@@ -689,7 +692,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         const patch: Partial<Pick<Mate, "value" | "flip" | "suppressed" | "name" | "min" | "max">> = {};
         if (cmd.value !== undefined) {
           if (!mateNeedsValue(m.type) && !kinHasValue(m.type) && m.type !== "slot") throw new Error(tr("vazba {0} ({1}) nemá hodnotu – hodnotu má Vzdálenost, Úhel, Ozubení (poměr), Šroub (stoupání), Hřeben (mm/ot) a Drážka (poloha)", no, tr(MATE_LABEL[m.type])));
-          if ((m.type === "gear" || m.type === "screw" || m.type === "rack") && !(cmd.value > 0)) throw new Error(tr("hodnota musí být kladná"));
+          const badV = kinValueIssue(m.type, cmd.value); // B98 / B99: stejné pravidlo jako vytvoření a panel
+          if (badV) throw new Error(badV);
           patch.value = cmd.value;
           what.push(tr("hodnota {0}", `${fmt(cmd.value, 4)}${m.type === "angle" ? "°" : m.type === "gear" ? "" : " mm"}`));
         }
@@ -701,6 +705,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
           }
         if (cmd.flip) {
           if (m.type === "fixed") throw new Error(tr("vazbu Ukotvit nelze otočit"));
+          if (!mateHasFlip(m.type)) throw new Error(tr("vazba {0} ({1}) nemá co obrátit – orientaci určují vybrané plochy; obráceně má smysl u Vzdálenosti, Úhlu, Tečnosti, meze vzdálenosti rovin a převodů", no, tr(MATE_LABEL[m.type])));
           patch.flip = !m.flip;
           what.push(patch.flip ? tr("obráceně") : tr("původní orientace"));
         }
@@ -712,6 +717,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
           patch.name = cmd.name;
           what.push(tr("název „{0}“", cmd.name));
         }
+        const badL = kinLimitsIssue(m.type, patch.min ?? m.min, patch.max ?? m.max); // U118 / U119
+        if ((patch.min !== undefined || patch.max !== undefined) && badL) throw new Error(badL);
         next = patchMate(d, m.id, patch);
         if (cmd.face) next = await repickMateRef(next, m, no, cmd.face, env, what);
         if (cmd.prefer !== undefined) {
@@ -912,7 +919,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         // i definice pružin, které na komponentě dosedaly (pružina zůstane ve volné délce)
         const r = removeComponents(doc, [c.id]);
         springs.push(...r.springs);
-        doc = { ...r.doc, mates: (doc.mates ?? []).filter((m) => m.a.compId !== c.id && m.b.compId !== c.id) };
+        doc = r.doc;
         lost += before - (doc.mates?.length ?? 0);
         names.push(`„${c.name}“`);
       }
