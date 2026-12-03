@@ -423,8 +423,9 @@ registerCommand({
     if (!ins.attribs?.length) throw new Error(tr("vložení {0} (blok {1}) nemá atributy", ins.id, ins.block));
     if (findLayer(c.tx.model, ins.layer)?.locked) throw new Error(tr("entita {0} je na zamčené hladině „{1}“", ins.id, ins.layer));
     c.out("attributes", Object.fromEntries(ins.attribs.map((a) => [a.tag, a.value])));
-    // v GUI stejný formulář jako ve správci bloků (pole hodnot + Použít), ne zápis ZNAČKA=hodnota (U83)
-    if (c.interactive && c.ui?.openPanel) {
+    // v GUI stejný formulář jako ve správci bloků (pole hodnot + Použít), ne zápis ZNAČKA=hodnota (U83); řádek s hodnotami
+    // (Použít / Obnovit automaticky v panelu – U100, skript) se ale provede
+    if (c.interactive && c.ui?.openPanel && !c.moreInput?.()) {
       setSelection(c.session, [ins.id]);
       c.ui.openPanel("blocks");
       c.log(tr("{0}: hodnoty atributů upravte v panelu Správce bloků a potvrďte Použít", ins.id));

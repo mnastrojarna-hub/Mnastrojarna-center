@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import "./index";
-import { CmdRun, findCommand, runScript, type Prompt } from "./commands";
+import { CmdRun, findCommand, runCommandLine, runScript, type Prompt } from "./commands";
 import { newDraftModel } from "./doc";
 import { mtextPreview } from "./annot/mtext";
 import { toleranceValueProblem } from "./annot/gdt";
@@ -388,5 +388,15 @@ describe("U83 – Upravit atributy v GUI otevře formulář správce bloků", ()
     expect(s.sel).toEqual([ins.id]);
     // text (agenti) beze změny
     ok(`upravit-atributy ${ins.id} CISLO=002`);
+    // celý řádek s hodnotami v GUI (Použít / Obnovit automaticky v panelu – U100) se provede, panel se neotvírá
+    opened = "";
+    const line = runCommandLine(m, s, `upravit-atributy ${ins.id} CISLO=003`, { interactive: true, ui: { openPanel: (p) => (opened = p) } });
+    expect(line.result.ok, line.result.error).toBe(true);
+    expect(opened).toBe("");
+    const after = line.model.entities.find((e) => e.id === ins.id) as unknown as { attribs: { value: string }[] };
+    expect(after.attribs[0].value).toBe("003");
+    // jen vložení (bez hodnot) → panel
+    expect(runCommandLine(m, s, `upravit-atributy ${ins.id}`, { interactive: true, ui: { openPanel: (p) => (opened = p) } }).result.ok).toBe(true);
+    expect(opened).toBe("blocks");
   });
 });

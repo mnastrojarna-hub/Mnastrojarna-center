@@ -99,6 +99,8 @@ export type CmdCtx = {
    * rozpracované body a volby zůstanou); v textu / skriptu (agenti) příkaz skončí chybou jako dřív.
    */
   reject: (msg: string) => void;
+  /** zbývá v řádku další zadání (příkaz zapsaný celým řádkem – `runCommandLine`, např. tlačítko panelu nebo skript)? */
+  moreInput?: () => boolean;
 };
 
 export type CommandGroup = "draw" | "modify" | "annotate" | "layer" | "block" | "layout" | "output" | "inquiry" | "view" | "util";
@@ -308,6 +310,8 @@ export class CmdRun {
   shown = 0;
   /** celý řádek zadaný najednou (runCommandLine) – odmítnutí ukončí příkaz i v GUI */
   scripted = false;
+  /** `runCommandLine`: zbývají ještě tokeny řádku (CmdCtx.moreInput) */
+  moreInput: (() => boolean) | null = null;
   readonly data: Record<string, unknown> = {};
   prompt: Prompt | null = null;
   done = false;
@@ -343,6 +347,7 @@ export class CmdRun {
         if (!opts.interactive || this.scripted) throw new Error(msg);
         this.rejects.push(msg);
       },
+      moreInput: () => this.moreInput?.() ?? false,
     };
   }
 
@@ -497,8 +502,9 @@ export function runCommandLine(model: DraftModel, session: DraftSession, line: s
   if (def.line) {
     run.start(tokens.slice(1));
   } else {
-    run.start();
     let i = 1;
+    run.moreInput = () => i < tokens.length;
+    run.start();
     let guard = 0;
     while (!run.done && guard++ < 100000) {
       const p = run.prompt;
