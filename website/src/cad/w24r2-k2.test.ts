@@ -182,3 +182,25 @@ describe("QA3-B24 – výplň G2 rovinného kruhového otvoru", () => {
     }
   }, 60_000);
 });
+
+describe("QA3-B16 / QA3-U153 – tažení s jedinou skicou, tenká stěna dovnitř větší než profil", () => {
+  it("nové tažení při jediné skice: dráha = skica, profil kruh bez skici – postaví se", async () => {
+    const { newFeature } = await import("./defaults");
+    const path = sketch("d", "XZ", [line("m", [0, 0], [0, 60])]);
+    const sw = newFeature(doc([path]), "sweep") as unknown as { pathId: string; circleRadius?: number };
+    expect(sw.pathId).toBe("d");
+    expect(sw.circleRadius).toBe(5);
+    const res = await buildShape(doc([path, sw as unknown as Feature]));
+    expect(vol(res)).toBeCloseTo(Math.PI * 25 * 60, 2);
+  }, 60_000);
+  it("čtverec 10 × 10, Dovnitř 6 mm → odmítnuto s vysvětlením (ne tiše plný hranol); Dovnitř 2 mm → dutá stěna", async () => {
+    const sq = sketch("s", "XY", [{ id: "r", type: "rect", cx: 0, cy: 0, w: 10, h: 10, r: 0, angle: 0 }]);
+    const ex = (t: number) => F({ id: "x", name: "V", type: "extrude", sketchId: "s", distance: 10, symmetric: false, reverse: false, mode: "new", thin: { side: "in", t1: t } });
+    const bad = await buildShape(doc([sq, ex(6)]));
+    expect(st(bad, "x")?.ok).toBe(false);
+    expect(st(bad, "x")?.error).toMatch(/dutina by zanikla/);
+    const ok = await buildShape(doc([sq, ex(2)]));
+    expect(vol(ok)).toBeCloseTo((100 - 36) * 10, 3);
+  }, 60_000);
+});
+

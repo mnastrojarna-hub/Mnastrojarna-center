@@ -157,15 +157,28 @@ export function thinDrawing(d: r.Drawing, thin: Thin): r.Drawing {
   const t1 = Math.abs(thin.t1);
   const t2 = Math.abs(thin.t2 ?? thin.t1);
   if (!(t1 > 0)) throw new Error(tr("Tloušťka tenké stěny musí být kladná."));
+  // QA3-U153: vnitřní odsazení větší než polovina nejužšího místa profilu zanikne a „tenká stěna“ by tiše byla plný profil
+  const inner = (t: number) => {
+    let o: r.Drawing | null = null;
+    try {
+      o = d.offset(-t);
+    } catch {
+      o = null;
+    }
+    const ok = (v: number) => Number.isFinite(v) && v > 1e-6; // prázdný obrys má rozsah ±∞ (šířka Infinity)
+    if (!o || !(ok(o.boundingBox.width) && ok(o.boundingBox.height)))
+      throw new Error(tr("Tloušťka stěny dovnitř {0} mm je větší než polovina nejužšího místa profilu – dutina by zanikla a vznikl by plný profil. Zmenšete tloušťku, nebo vypněte Tenkou stěnu (plné vysunutí).", Math.round(t * 1000) / 1000));
+    return o;
+  };
   switch (thin.side) {
     case "one":
       return d.offset(t1).cut(d);
     case "in":
-      return d.cut(d.offset(-t1));
+      return d.cut(inner(t1));
     case "mid":
-      return d.offset(t1 / 2).cut(d.offset(-t1 / 2));
+      return d.offset(t1 / 2).cut(inner(t1 / 2));
     case "two":
-      return d.offset(t1).cut(d.offset(-t2));
+      return d.offset(t1).cut(inner(t2));
   }
 }
 

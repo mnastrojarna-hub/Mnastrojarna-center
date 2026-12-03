@@ -860,7 +860,7 @@ registerExt({
     const outline = pen.close();
     const outerD = inset > 0 ? outline.offset(-inset) : outline;
     const innerD = outline.offset(-(inset + width));
-    if (!innerD || innerD.boundingBox.width < 1e-6) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
+    if (!innerD || !(Number.isFinite(innerD.boundingBox.width) && innerD.boundingBox.width >= 1e-6)) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
     const ring = outerD.cut(innerD);
     const groove = str(d, "kind", "lip") === "groove";
     const tool = ring.sketchOnPlane(plane).extrude(groove ? -depth : depth) as Shape;

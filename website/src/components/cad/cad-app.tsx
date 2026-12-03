@@ -2572,8 +2572,9 @@ export function CadApp() {
       flash(tr("Nejdřív nakreslete skicu (profil)."));
       return;
     }
-    if ((type === "sweep" || type === "loft") && doc.features.filter((f) => f.type === "sketch").length < 2) {
-      flash(type === "sweep" ? tr("Tažení potřebuje dvě skici: profil a dráhu.") : tr("Šablonování potřebuje alespoň dvě skici v různých rovinách."));
+    // QA3-B16: tažení stačí jedna skica (dráha) – profil může být kruh bez skici
+    if ((type === "sweep" || type === "loft") && doc.features.filter((f) => f.type === "sketch").length < (type === "sweep" ? 1 : 2)) {
+      flash(type === "sweep" ? tr("Tažení potřebuje skicu dráhy (profil může být kruh bez skici).") : tr("Šablonování potřebuje alespoň dvě skici v různých rovinách."));
       return;
     }
     const f = newFeature(doc, type);
