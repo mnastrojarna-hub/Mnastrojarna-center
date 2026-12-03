@@ -48,7 +48,6 @@ stlačena pod délku na doraz Ln {0} mm (vzdálenost ploch {1} mm, chybí {2} mm
 stlačení {0} mm	compression {0} mm
 Stlačuje (B)	Compressed by (B)
 tuhost	rate
-Tuhost c (0 = neuvádět)	Rate c (0 = not given)
 Upravit pružinu	Update spring
 vlastnosti komponenty jako v panelu (poloha, natočení, ukotvení, viditelnost, popis, materiál do kusovníku); komponenta = název, pořadí #3 nebo přezdívka (vložit … jako "K48", sestava komponenta #3 přezdívka "K48"; EN alias, DE als); po přesunu se vazby přepočítají; kusovník sčítá komponenty podle zdroje (dílu) – přejmenování instance řádek nerozdělí	component properties as in the panel (position, rotation, fixed, visibility, description, BOM material); component = name, position #3 or alias (insert … as "K48", assembly component #3 alias "K48"; DE als); mates are recomputed after a move; the BOM counts components by source (part) – renaming an instance does not split the row
 vložit … jako: chybí přezdívka – např. vložit "Šroub" jako "K48"	insert … as: alias missing – e.g. insert "Screw" as "K48"

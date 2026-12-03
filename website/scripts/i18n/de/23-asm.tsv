@@ -48,7 +48,6 @@ stlačena pod délku na doraz Ln {0} mm (vzdálenost ploch {1} mm, chybí {2} mm
 stlačení {0} mm	Federweg {0} mm
 Stlačuje (B)	Gedrückt von (B)
 tuhost	Steifigkeit
-Tuhost c (0 = neuvádět)	Steifigkeit c (0 = keine Angabe)
 Upravit pružinu	Feder ändern
 vlastnosti komponenty jako v panelu (poloha, natočení, ukotvení, viditelnost, popis, materiál do kusovníku); komponenta = název, pořadí #3 nebo přezdívka (vložit … jako "K48", sestava komponenta #3 přezdívka "K48"; EN alias, DE als); po přesunu se vazby přepočítají; kusovník sčítá komponenty podle zdroje (dílu) – přejmenování instance řádek nerozdělí	Komponenteneigenschaften wie im Panel (Lage, Drehung, fixiert, Sichtbarkeit, Beschreibung, Stücklisten-Werkstoff); Komponente = Name, Position #3 oder Alias (einfügen … als "K48", baugruppe komponente #3 als "K48"; EN alias); nach dem Verschieben werden Verknüpfungen neu berechnet; die Stückliste zählt Komponenten nach Quelle (Teil) – Umbenennen einer Instanz teilt die Zeile nicht
 vložit … jako: chybí přezdívka – např. vložit "Šroub" jako "K48"	einfügen … als: Alias fehlt – z. B. einfügen "Schraube" als "K48"
