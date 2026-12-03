@@ -4626,11 +4626,16 @@ export function CadApp() {
                   </>
                 ) : m ? (
                   <>
+                    {/* QA3-B45: v palcích (Nastavení → Obecné) i obálka a objem dílu v patičce okna */}
                     <Chip dark={bg.dark}>
-                      {fmtNum(m.bbox[1][0] - m.bbox[0][0], 1)} × {fmtNum(m.bbox[1][1] - m.bbox[0][1], 1)} × {fmtNum(m.bbox[1][2] - m.bbox[0][2], 1)} mm
+                      <span data-bbox-chip>
+                        {prefs.units === "inch"
+                          ? fmtResultText(`${fmtNum(m.bbox[1][0] - m.bbox[0][0], 3)} / ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 3)} / ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 3)} mm`, prefs).replace(/ \/ /g, " × ")
+                          : `${fmtNum(m.bbox[1][0] - m.bbox[0][0], 1)} × ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 1)} × ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 1)} mm`}
+                      </span>
                     </Chip>
                     <Chip dark={bg.dark}>
-                      <span data-volume-chip={m.solids === 0 ? "none" : "solid"}>V {m.solids === 0 ? "–" : `${fmtNum(m.volume / 1000, 1)} cm³`}</span>
+                      <span data-volume-chip={m.solids === 0 ? "none" : "solid"}>V {m.solids === 0 ? "–" : prefs.units === "inch" ? fmtResultText(`${fmtNum(m.volume, 2)} mm³`, prefs) : `${fmtNum(m.volume / 1000, 1)} cm³`}</span>
                     </Chip>
                     <Chip dark={bg.dark}>
                       {mat.label} {m.solids === 0 ? "–" : `${fmtNum(massKg(m.volume, mat.density), 3)} kg`}
