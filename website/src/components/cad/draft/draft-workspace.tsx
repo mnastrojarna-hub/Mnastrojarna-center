@@ -47,6 +47,8 @@ type Props = {
   onSave: () => void;
   onShare: () => void;
   onFlash: (m: string) => void;
+  /** zahozená úprava bloku: výsledek nahradí kroky historie od stavu `anchor` (B82) */
+  onSquash?: (d: CadDoc, anchor: CadDoc) => void;
 };
 
 const PREFS_KEY = "mn-cad-draft-prefs-v1";
@@ -72,7 +74,7 @@ const TABS: [DraftRibbonTab, string][] = [
   ["output", tr("Výstup")],
 ];
 
-export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash }: Props) {
+export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash }: Props) {
   const model0 = doc.draft!;
   const session = sessionFor(model0);
   const [, force] = useReducer((x: number) => x + 1, 0);
@@ -106,6 +108,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const coordsRef = useRef<HTMLSpanElement>(null);
   /** první bod vzdálenosti / úhlu bez základního bodu (dva kliky) */
   const twoClick = useRef<Vec2 | null>(null);
+  const beditAnchor = useRef<CadDoc | null>(null);
 
   const run = runRef.current && !runRef.current.done ? runRef.current : null;
   const model = run ? run.tx.model : model0;
@@ -188,7 +191,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     log(...resultLines(res));
     // zrušený příkaz (Esc) nevypíše souhrn – nakreslené entity zůstávají, ohlásit je
     if (res.ok && !res.log.length && res.created.length) log({ text: `✓ ${res.created.join(", ")}`, kind: "ok" });
-    if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
+    // úprava bloku: stav dokumentu na začátku relace; Zahodit ho obnoví jako jediný krok historie (B82)
+    const discard = !r.error && r.def.id === "BCLOSE" && r.data.discarded === true && beditAnchor.current && onSquash;
+    if (discard) {
+      const prev = docRef.current.draft;
+      const m = prev ? syncAssocHatches(prev, r.tx.model) : r.tx.model;
+      const d = { ...docRef.current, draft: m };
+      docRef.current = d;
+      onSquash(d, beditAnchor.current!);
+    } else {
+      if (!r.error && r.def.id === "BEDIT" && session.space.startsWith("block:")) beditAnchor.current = docRef.current;
+      if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
+    }
+    if (!r.error && r.def.id === "BCLOSE" && !session.space.startsWith("block:")) beditAnchor.current = null;
     if (res.created.length) session.lastCreated = res.created;
     runRef.current = null;
     twoClick.current = null;

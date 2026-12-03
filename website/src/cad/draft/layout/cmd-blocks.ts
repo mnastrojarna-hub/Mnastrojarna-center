@@ -184,7 +184,14 @@ registerCommand({
         continue;
       }
       const v = yield { k: "text", msg: d.prompt || d.tag, def: d.def, none: true };
-      values.push(v.k === "text" ? v.s : d.def);
+      let val = v.k === "text" ? v.s : d.def;
+      // režim Ověřit (B83): v GUI kontrolní výzva s hodnotou jako výchozí – Enter potvrdí, jiný text ji opraví
+      // (skript / agent zadává hodnoty přímo, druhou výzvu nedostane – pořadí zadání ve skriptech se nemění)
+      if (d.verify && c.interactive) {
+        const w = yield { k: "text", msg: tr("Ověřte hodnotu atributu {0}", d.tag), def: val, none: true };
+        if (w.k === "text") val = w.s;
+      }
+      values.push(val);
     }
     const ins: Omit<DInsert, "id" | "layer"> = { type: "insert", block: blk.name, p, sx, sy, rot, ...(cols > 1 || rows > 1 ? { cols, rows, colSpacing: cs, rowSpacing: rs } : {}) };
     const atts = attribsFor(c.tx.model, blk, ins, values);
@@ -263,6 +270,7 @@ registerCommand({
         return refreshInserts({ ...m, blocks }, [name]);
       });
       c.log(snap ? tr("✓ změny bloku „{0}“ zahozeny", name) : tr("✓ nový blok „{0}“ zahozen", name));
+      c.out("discarded", true);
     }
     st.bedit = null;
     const back = be?.prev && be.prev !== sp && spaceEntities(c.tx.model, be.prev) ? be.prev : "model";

@@ -455,6 +455,19 @@ export function CadApp() {
     // záznamy exportů vzniklé po cílovém stavu zůstanou – soubor na disku krok Zpět nesmaže (cad/history-outputs.ts)
     setHist((h) => undoKeepOutputs(h));
   };
+  /**
+   * Zahozená úprava bloku 2D (B82): kroky od začátku relace (stav `anchor`) zmizí z historie a výsledek je jeden krok –
+   * Zpět / Znovu odmítnutou geometrii nevrátí. `anchor` mimo historii (oříznutá) = běžný krok.
+   */
+  const squashTo = (next: CadDoc, anchor: CadDoc) => {
+    dirty.current = true;
+    lastStep.current = { key: null, at: 0 };
+    setHist((h) => {
+      const i = h.present === anchor ? h.past.length : h.past.lastIndexOf(anchor);
+      if (i < 0) return { past: [...h.past.slice(-80), h.present], present: next, future: [] };
+      return { past: h.past.slice(0, i), present: next, future: [] };
+    });
+  };
   const redo = () => {
     flushPending("redo");
     lastStep.current = { key: null, at: 0 };
@@ -4864,7 +4877,7 @@ export function CadApp() {
 
         {isDraftDoc(doc) && !drawingOpen && (
           <>
-            <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} />
+            <DraftWorkspace key={doc.draft.id} doc={doc} onCommit={commit} onUndo={undo} onRedo={redo} canUndo={hist.past.length > 0} canRedo={hist.future.length > 0} onOpenDoc={(d) => void openDocInTab(d)} onSave={() => void saveProject()} onShare={() => openShare()} onFlash={flash} onSquash={squashTo} />
             {sharedBanner("fixed bottom-36 z-40")}
           </>
         )}

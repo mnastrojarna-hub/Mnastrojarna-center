@@ -130,3 +130,40 @@ describe("B57 – anotativní textový styl a jednořádkový TEXT", () => {
     expect(textFrame(byType<DText>("text")[1], { model: m }).h).toBe(2.5);
   });
 });
+
+import { CmdRun, findCommand } from "./commands";
+import type { DInsert } from "./layout/types";
+
+describe("B83 – atribut v režimu Ověřit žádá při vložení kontrolní potvrzení", () => {
+  const prep = () => ok('čára 0,0 20,0; definice-atributu ověřit VER "Overeni" "V0" 20,5 1 0; blok QA 0,0 e1 e2 smazat');
+  const insertGui = (answers: string[]) => {
+    const r = new CmdRun(findCommand("vložit")!, m, s, { interactive: true });
+    r.start();
+    for (const t of ["QA", "0,0", "1", "1", "0"]) expect(r.feedText(t)).toBeNull();
+    const prompts: string[] = [];
+    for (const a of answers) {
+      prompts.push(r.prompt && "msg" in r.prompt ? String(r.prompt.msg) : "");
+      expect(r.feedText(a)).toBeNull();
+    }
+    expect(r.done).toBe(true);
+    m = r.tx.model;
+    return prompts;
+  };
+  const value = () => (byType<DInsert>("insert")[0].attribs ?? [])[0]?.value;
+  it("GUI: po zadání V1 přijde výzva Ověřte; Enter potvrdí", () => {
+    prep();
+    const p = insertGui(["V1", ""]);
+    expect(p[1]).toMatch(/Ověřte hodnotu atributu VER/);
+    expect(value()).toBe("V1");
+  });
+  it("GUI: v ověření lze hodnotu opravit", () => {
+    prep();
+    insertGui(["V1", "V2"]);
+    expect(value()).toBe("V2");
+  });
+  it("skript: hodnoty zadané přímo, bez druhé výzvy (pořadí zadání se nemění)", () => {
+    prep();
+    ok("vložit QA 0,0 1 1 0 V7");
+    expect(value()).toBe("V7");
+  });
+});
