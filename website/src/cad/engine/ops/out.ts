@@ -11,6 +11,7 @@
  */
 import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type ExportCheck, type OutCmd, type OutDelivery } from "../../agent-out";
 import { cadLocale, tr } from "../../i18n";
+import { materialConflictLines } from "../../material-designation";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
 import type { CadDoc } from "../../types";
 import { drawExtras } from "../asm-status";
@@ -346,6 +347,8 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   }
   // nálezy listu se hlásí i bez doručení souboru (✗ out.too-big …); kopie dílu v sestavě jen u zapsaného souboru
   for (const x of findings) if (f || x.code !== "asm.stale-copy") e.code(x.code, { ...x.init, indent: "  " });
+  // 22g (kolo 7b): označení materiálu jiné třídy než hustota (hmotnost v razítku / kusovníku) – i u výkresu dílu
+  if (f) for (const x of materialConflictLines(d)) e.code("material.class-conflict", { text: tr("{0}: {1}", FMT, x.text), indent: "  " });
 }
 
 /** id listů dokumentu `d` v rozsahu exportu (bez uloženého výkresu žádné; „doc“ = listy dokumentu, výkresy dílů z komponent ne) */
