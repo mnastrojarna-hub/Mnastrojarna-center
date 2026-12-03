@@ -681,6 +681,27 @@ jádra se odkládají s rozborem. Pak jedno sloučení, celé kontroly a nezávi
 
 Výsledky kola (co je opraveno, co odloženo a proč) se doplní sem po doběhnutí.
 
+### 13.1 Cíl je 100 % (zadání majitele 3. 12.: „Potřebuji opravit 100 % všeho, ne jen část.“)
+
+Kolo 1 je jen první várka. Pracuje se v kolech za sebou, **dokud není uzavřen každý řádek rejstříků** – bez dalšího ptaní:
+
+| Rejstřík | Kolik | Kde |
+| --- | --- | --- |
+| Nálezy QA-3 (všechny, ne jen 91 selhání příkazů) | 135 chyb (B) + 158 připomínek k obsluze (U) = 293 | `website/testdata/qa3/REJSTRIK_VSECH_NALEZU_QA3.csv` (ID, priorita, výtah z reportu, zařazení do kola) |
+| Nálezy starších reportů | A1–A10, B01–B10, C1–C11, E1–E10, Q-B01–Q-B07, Q-U01–Q-U12, Q-X1–Q-X9, QA2-01–QA2-12 | kapitoly 4.1–4.8 |
+| Pravidla pro agenty | R8–R22 (R1–R7 z vlny 23 – dokončit obcházení) | kapitola 2, balíky K1, K2, K12 |
+| Nové funkce | živý odkaz (K13), přepočet výkresu (K14), QR u sdílení | kapitoly 11, 12 |
+| Rozdělané z dřívějška | vlna 22 kolo 7b, 3 selhání e2e | `PREDANI-CAD.md` |
+
+Řádek je uzavřen jen jedním z těchto stavů: **opraveno** (regresní test + přezkoušeno na sloučeném stavu) · **není chyba CADu**
+(doloženo – např. blokováno prostředím bez WebGL) · **nereprodukováno** (doložený pokus na aktuální verzi). „Odloženo“ není
+uzavření – jde do dalšího kola.
+
+Pořadí kol: **1** konkrétní chyby s reprodukcí (běží) → **2** zbylých 218 řádků QA-3 + vše odložené z kola 1 + zbytek starších
+reportů → **3** pravidla R8–R22 v nástroji a protokol 1 : 1 (K1, K2, K12, K14) → **4** audit ovládání podle zásad U1–U12 a dotažení
+připomínek k obsluze → **5** živý odkaz (K13; potřebuje projekt Supabase od majitele) → závěrečná zkouška: zopakovat testy
+z reportů myší a klávesnicí. Po každém kole stav v rejstříku a krátká zpráva majiteli.
+
 **Mimo kolo 1 zůstává:** pravidla R8–R21 a protokol 1 : 1 (K1, K2), živý odkaz (K13), přepočet výkresu (K14), audit ovládání (K11),
 zbylá selhání QA-3 mimo seznam výše (plochy PL-007/011/015/020/022, kopule, lem, vačka, skica SK-001/019/039 aj.), rozdělané
 kolo 7b vlny 22 a kolo 5 vlny 23.
