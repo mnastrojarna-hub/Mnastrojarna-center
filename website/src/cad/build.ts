@@ -9,7 +9,7 @@ import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
 import { compositionOf, describeCheck, isValidShape, sameSignature, signatureOf, solidsVolume, type ShapeCheck, type ShapeSignature } from "./check";
-import { beginFeatureOps, carryHealth, emptyResultCause, flagInvalidBody, invalidLeadText, invalidSince, opChainOf, verifyEffectOnly, verifyResult } from "./shape-health";
+import { beginFeatureOps, carryHealth, emptyResultCause, flagInvalidBody, badParts, invalidLeadText, invalidSince, opChainOf, verifyEffectOnly, verifyResult } from "./shape-health";
 import { FEATURE_CHECK_FACES, FINAL_CHECK_FACES, effectOf, resultTypeError, settleBodyChecks, type Composition, type EffectOp } from "./feature-levels";
 import { deleteFaces, offsetFaces, pushPull, ribTool, springSolid, thickenFaces, vertexPositions } from "./direct";
 import { getExt } from "./ext/index";
@@ -911,6 +911,12 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       noEffect = (noEffect && v.shape === next) || !!v.noEffect;
       valid = v.check.valid;
       expected = v.expected;
+      // Q-B01 / Q-X1: skořepina s neplatným výsledkem (typicky stěny s úkosem a zaoblenými rohy – odsazení se v rozích neprotne
+      // přesně) se odmítne s vysvětlením; těleso zůstane v posledním platném stavu (dřív ⚠ s obecnou hláškou o tečnosti profilu)
+      if (f.type === "shell" && valid === false && !invalidSince(body)) {
+        const bad = badParts(next);
+        throw new Error(tr("Skořepina tloušťky {0} mm by dala neplatné těleso{1} – prvek odmítnut, těleso zůstává v posledním platném stavu. Jádro neumí přesně odsadit stěny tohoto tvaru (typicky úkos spolu se zaoblenými rohy nebo poloměr menší než tloušťka): zkuste menší tloušťku, ostré rohy a zaoblení až po skořepině, nebo skořepinu bez úkosu.", Math.abs(f.thickness), bad.length ? ` (${bad.join("; ")})` : ""));
+      }
     } else {
       carryHealth(body, next); // bez kontroly platnosti: těleso neplatné už před prvkem takové zůstává
       if (changing && sig) {

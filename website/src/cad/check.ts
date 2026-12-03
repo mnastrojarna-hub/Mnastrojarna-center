@@ -152,8 +152,25 @@ export function isValidShape(shape: r.AnyShape, exact = false): boolean {
   }
 }
 
-/** výsledek přesné kontroly: platnost, počet ploch a ploch s vadou (hrana mimo plochu v toleranci, drát, orientace…) */
-export type ExactCheck = { valid: boolean; faces: number; badFaces: number; ms: number };
+/**
+ * výsledek přesné kontroly: platnost, počet ploch a ploch s vadou (hrana mimo plochu v toleranci, drát, orientace…); u neplatného
+ * tělesa i čísla vadných ploch a hran (1 = F1 / E1, číslování jako výběr v aplikaci – nejvýš `IDS_MAX` z každého druhu)
+ */
+export type ExactCheck = { valid: boolean; faces: number; badFaces: number; ms: number; badFaceIds?: number[]; badEdgeIds?: number[] };
+const IDS_MAX = 30;
+
+/** čísla (od 1, pořadí `shape.faces` / `shape.edges`) podtvarů, které analyzátor `a` označí jako vadné */
+function badIds(a: { IsValid(s?: unknown): boolean }, subs: { wrapped: unknown }[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < subs.length && out.length < IDS_MAX; i++) {
+    try {
+      if (!a.IsValid(subs[i].wrapped)) out.push(i + 1);
+    } catch {
+      out.push(i + 1);
+    }
+  }
+  return out;
+}
 
 /**
  * Přesná kontrola platnosti (BRepCheck přesnou metodou) s počtem vadných ploch. Vadná plocha = plocha, která sama nebo
@@ -179,12 +196,78 @@ export function exactCheck(shape: r.AnyShape): ExactCheck {
     } finally {
       ex.delete();
     }
-    return { valid, faces, badFaces: valid ? 0 : Math.max(1, badFaces), ms: Date.now() - t0 };
+    if (valid) return { valid, faces, badFaces: 0, ms: Date.now() - t0 };
+    // Q-B06 / A2: čísla vadných ploch a hran do protokolu (číslování jako v aplikaci)
+    let ids: { badFaceIds?: number[]; badEdgeIds?: number[] } = {};
+    try {
+      const sh = shape as unknown as { faces: { wrapped: unknown }[]; edges: { wrapped: unknown }[] };
+      ids = { badFaceIds: badIds(a, sh.faces), badEdgeIds: badIds(a, sh.edges) };
+    } catch {
+      /* bez čísel – počet stačí */
+    }
+    return { valid, faces, badFaces: Math.max(1, badFaces), ms: Date.now() - t0, ...ids };
   } catch {
     return { valid: false, faces, badFaces: Math.max(1, badFaces), ms: Date.now() - t0 };
   } finally {
     a?.delete();
   }
+}
+
+/** přesná kontrola po tělesech (Q-B06): výsledek celku, kolik těles proběhlo a kolik se přeskočilo (nad limit ploch na těleso) */
+export type ExactBySolid = Omit<ExactCheck, "valid"> & { valid: boolean | null; checked: number; skipped: number; skippedFaces: number };
+
+/**
+ * Přesná kontrola velkého tvaru po tělesech (Q-B06): každé těleso (komponenta sestavy, těleso souboru) zvlášť do `perSolid`
+ * ploch; větší těleso se přeskočí a počítá ve `skipped`. `valid` = false, když je vadné kterékoli zkontrolované těleso; jinak true
+ * jen když se nic nepřeskočilo; přeskočené těleso bez nalezené vady = null („přesně neověřeno“, nikdy ✓).
+ * Čísla vadných ploch a hran jsou v číslování celého tvaru.
+ */
+export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactBySolid {
+  const t0 = Date.now();
+  const sh = shape as unknown as { faces: { wrapped: unknown }[]; edges: { wrapped: unknown }[] };
+  const list: r.AnyShape[] = (shape as unknown as { solids?: r.AnyShape[] }).solids ?? [];
+  let faces = 0;
+  let badFaces = 0;
+  let checked = 0;
+  let skipped = 0;
+  let skippedFaces = 0;
+  let anyBad = false;
+  const badF: unknown[] = [];
+  const badE: unknown[] = [];
+  for (const s of list) {
+    const n = countSub(s, "FACE");
+    faces += n;
+    if (n > perSolid) {
+      skipped++;
+      skippedFaces += n;
+      continue;
+    }
+    checked++;
+    const x = exactCheck(s);
+    if (x.valid) continue;
+    anyBad = true;
+    badFaces += x.badFaces;
+    const ss = s as unknown as { faces: { wrapped: unknown }[]; edges: { wrapped: unknown }[] };
+    for (const i of x.badFaceIds ?? []) badF.push(ss.faces[i - 1]?.wrapped);
+    for (const i of x.badEdgeIds ?? []) badE.push(ss.edges[i - 1]?.wrapped);
+  }
+  const globalIds = (subs: { wrapped: unknown }[], bad: unknown[]) => {
+    const out: number[] = [];
+    for (let i = 0; i < subs.length && out.length < IDS_MAX && bad.length; i++) {
+      const w = subs[i].wrapped as { IsSame(x: unknown): boolean };
+      if (bad.some((b) => b && w.IsSame(b))) out.push(i + 1);
+    }
+    return out;
+  };
+  let ids: { badFaceIds?: number[]; badEdgeIds?: number[] } = {};
+  if (anyBad) {
+    try {
+      ids = { badFaceIds: globalIds(sh.faces, badF), badEdgeIds: globalIds(sh.edges, badE) };
+    } catch {
+      /* bez čísel */
+    }
+  }
+  return { valid: anyBad ? false : skipped ? null : true, faces, badFaces, ms: Date.now() - t0, checked, skipped, skippedFaces, ...ids };
 }
 
 export function checkShape(shape: r.AnyShape): ShapeCheck {
@@ -215,7 +298,7 @@ export function tryFixShape(shape: Shape): Shape | null {
   }
 }
 
-export type ShapeSignature = { volume: number; faces: number; edges: number };
+export type ShapeSignature = { volume: number; faces: number; edges: number; /** počet těles (QA2-03: plocha → těleso se stejným objemem i plochami je změna) */ solids?: number };
 
 /** Podpis tělesa – objem a počty ploch / hran (levné; stačí k rozpoznání, že se operace neprojevila). */
 export function signatureOf(shape: Shape | null): ShapeSignature | null {
@@ -226,13 +309,14 @@ export function signatureOf(shape: Shape | null): ShapeSignature | null {
   } catch {
     volume = NaN;
   }
-  return { volume, faces: countSub(shape, "FACE"), edges: countSub(shape, "EDGE") };
+  return { volume, faces: countSub(shape, "FACE"), edges: countSub(shape, "EDGE"), solids: countSub(shape, "SOLID") };
 }
 
 /** Stejné těleso (objem i topologie beze změny). */
 export function sameSignature(a: ShapeSignature | null, b: ShapeSignature | null): boolean {
   if (!a || !b) return false;
   if (a.faces !== b.faces || a.edges !== b.edges) return false;
+  if (a.solids !== undefined && b.solids !== undefined && a.solids !== b.solids) return false;
   if (!Number.isFinite(a.volume) || !Number.isFinite(b.volume)) return true;
   return Math.abs(a.volume - b.volume) <= 1e-9 * Math.max(1, Math.abs(a.volume));
 }

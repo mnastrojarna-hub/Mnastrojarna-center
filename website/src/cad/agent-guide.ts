@@ -1871,8 +1871,8 @@ sdílet
 
 - Kontrola STEP / BREP: \`✓ … věrná kopie modelu\` = soubor obsahuje totéž těleso (objem do 0,1 %, obálka do 0,01 mm) a po
   načtení projde přesnou kontrolou platnosti; \`⚠ … NEPROJDE přesnou kontrolou platnosti\` (\`out.reload-invalid\`) = míry
-  sedí, ale soubor po načtení přesnou kontrolou neprojde; \`✓ … → odpovídá modelu; platnost souboru jen rychlou kontrolou\`
-  = přesná kontrola souboru neproběhla (nad 400 ploch).
+  sedí, ale soubor po načtení přesnou kontrolou neprojde (s čísly vadných ploch a hran souboru); \`ℹ … → odpovídá modelu; PŘESNĚ NEOVĚŘENO – …\`
+  = přesná kontrola souboru neproběhla (těleso nad 400 ploch; soubor s více tělesy se kontroluje po tělesech, každé do 400 ploch).
   \`⚠ kontrola STEP: soubor se od modelu liší – …\` napíše, co nesedí (tělesa, objem, obálka) – opravte prvky s ⚠ / ✗
   (\`stav\`) a export zopakujte. \`✗ kontrola …: soubor se nepodařilo znovu načíst\` = soubor je poškozený nebo prázdný.
 - Chybný zápis skončí řádkem ✗ se správným zápisem (\`export pdf\` → „výkres se exportuje příkazem výkres export pdf“).
@@ -3048,8 +3048,8 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do \`--out\` (řádek \
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen
   kontrola; v přísném režimu proběhne kontrola před zápisem a soubor, jehož nález běh zastaví, se nezapíše (ani soubor
   bez tělesa / s volnými plochami, ani ⚠ \`out.reload-invalid\` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F \`check=ok|fail\`, při rozdílu ⚠ \`out.check-failed\` (soubor nejde načíst = ✗). „→ věrná kopie
-  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch; jinak ✓ „→ odpovídá
-  modelu; platnost souboru jen rychlou kontrolou …“; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ \`out.reload-invalid\` s počtem vadných ploch, a jen soubor
+  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch, více těles po tělesech – každé do 400 ploch; jinak ℹ „→ odpovídá
+  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ \`out.reload-invalid\` s počtem vadných ploch, a jen soubor
   s ≥ 1 objemovým tělesem a bez volných ploch: soubor bez tělesa = ✗ \`out.no-solid\` (i když
   odpovídá modelu z ploch), volné skořepiny / plochy vedle tělesa = ⚠ \`out.free-surfaces\` s počty (u sestavy jména
   komponent). STL / 3MF a \`export step bez kontroly\` soubor zpětně nečtou – posoudí složení modelu (stejné kódy). Objem a

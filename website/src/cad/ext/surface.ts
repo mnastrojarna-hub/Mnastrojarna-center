@@ -19,6 +19,7 @@ import { helixOf, reachNote, sweepOnHelix, threadGroove, threadReach } from "../
 import { helixSweepThread, helixThreadDims, pitchNote } from "../thread-spec";
 import { recordPlacement } from "../placements";
 import { countSub } from "../check";
+import { solidFromClosedFace } from "../surf-geom";
 import type { BoolMode, CadDoc, PlaneName, Vec3 } from "../types";
 import { registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
 
@@ -78,6 +79,30 @@ function closedFaces(sk: SketchF): r.AnyShape {
 }
 
 /** Skořepina (nebo jediná plocha) z libovolného tvaru – pro OCCT operace, které chtějí Shell/Face. */
+/** stěna tloušťky |t| z uzavřené plochy (QA2-04): t > 0 ven, t < 0 dovnitř; jen platné objemové těleso, jinak chyba s důvodem */
+function thickClosedFace(face: r.Face, t: number): r.Shape3D {
+  const o = oc();
+  let base: r.Shape3D;
+  try {
+    base = solidFromClosedFace(face);
+  } catch {
+    throw new Error(tr("Plochu se nepodařilo zesílit – plocha není uzavřená."));
+  }
+  const mk = new o.BRepOffsetAPI_MakeOffsetShape();
+  let off: r.Shape3D;
+  try {
+    mk.PerformBySimple(base.wrapped, Math.abs(t) * (t > 0 ? 1 : -1));
+    off = r.cast(mk.Shape()) as r.Shape3D;
+  } catch {
+    throw new Error(tr("Plochu se nepodařilo zesílit – zkuste menší tloušťku."));
+  } finally {
+    mk.delete();
+  }
+  const wall = (t > 0 ? off.cut(base) : base.cut(off)) as r.Shape3D;
+  if (!r.isShape3D(wall) || !(Math.abs(r.measureVolume(wall)) > 1e-6) || !countSub(wall, "SOLID")) throw new Error(tr("Zesílení nevytvořilo objem – zkuste menší tloušťku."));
+  return wall;
+}
+
 function shellOrFace(shape: r.AnyShape): r.AnyShape {
   if (shape instanceof r.Shell || shape instanceof r.Face) return shape;
   const shells = subShapes(shape, "SHELL").map((s) => r.cast(s as never));
@@ -594,7 +619,17 @@ registerExt({
     const info = sewInfo(free, num(d.tolerance, 0.01));
     if (info.freeEdges > 0) throw new Error(tr("Plochy neuzavírají objem – {0} volných hran (chybí stěna nebo jsou mezery; zvětšete toleranci).", info.freeEdges));
     const shell = shellOrFace(info.shape);
-    if (shell instanceof r.Face) throw new Error(tr("Jedna plocha objem neuzavírá – přidejte další plochy."));
+    // QA2-03: jedna uzavřená (periodická) plocha bez volných hran – plný anuloid, koule – objem uzavírá; počet ploch nerozhoduje
+    if (shell instanceof r.Face) {
+      let one: r.Shape3D;
+      try {
+        one = solidFromClosedFace(shell);
+      } catch {
+        throw new Error(tr("Plocha neuzavírá objem – zkontrolujte, že je uzavřená (bez volných hran)."));
+      }
+      if (!(Math.abs(r.measureVolume(one)) > 1e-6)) throw new Error(tr("Plocha neuzavírá objem – zkontrolujte, že je uzavřená (bez volných hran)."));
+      return applySolid(ctx, fixSolid(one), str(d.mode, "add") as BoolMode, true);
+    }
     const o = oc();
     let solid: r.AnyShape;
     try {
@@ -630,7 +665,11 @@ registerExt({
     if (!free.length) throw new Error(tr("Nejsou žádné volné plochy k zesílení."));
     const t = num(d.thickness) * (str(d.side, "normal") === "reverse" ? -1 : 1);
     if (!t) throw new Error(tr("Tloušťka musí být kladná."));
-    const shell = shellOrFace(sew(free));
+    const sewn = sewInfo(free);
+    const shell = shellOrFace(sewn.shape);
+    // QA2-04: jedna uzavřená plocha (plný anuloid, koule) – MakeThickSolid ji nezesílí (nemá okraj); stěna = rozdíl tělesa
+    // z plochy a jeho odsazení: „po normále“ = ven (přidá materiál vně plochy), „proti normále“ = dovnitř
+    if (shell instanceof r.Face && sewn.freeEdges === 0) return applySolid(ctx, fixSolid(thickClosedFace(shell, t)), str(d.mode, "add") as BoolMode, true);
     const o = oc();
     const mk = new o.BRepOffsetAPI_MakeThickSolid();
     let solid: r.AnyShape;

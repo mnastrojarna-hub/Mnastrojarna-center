@@ -544,7 +544,6 @@ Frenet (profil se natáčí s dráhou)	Frenet (the profile rotates with the path
 Hloubka závitu	Thread depth
 Hloubka závitu musí být kladná.	The thread depth must be positive.
 Hrany smyčky	Loop edges
-Jedna plocha objem neuzavírá – přidejte další plochy.	A single face does not enclose a volume – add more faces.
 K sešití jsou potřeba alespoň dvě volné plochy.	At least two free faces are needed for sewing.
 Kruh (drát)	Circle (wire)
 Křivka průniku	Intersection curve

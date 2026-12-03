@@ -168,7 +168,8 @@ describe("kontrola exportu (kernel.exportStats)", () => {
     const d = part("Deska", 30);
     const a = await verifyExport(k as never, d, new Uint8Array(1), "step");
     expect(a.ok).toBe(true);
-    expect(a.line).toMatch(/^✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 6[\s ]000 mm³/);
+    // jen rychlá kontrola (přesná neproběhla) = ℹ „PŘESNĚ NEOVĚŘENO“, ne ✓ (vlna 24, Q-B06)
+    expect(a.line).toMatch(/^ℹ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 6[\s ]000 mm³.*PŘESNĚ NEOVĚŘENO/);
     const b = await verifyExport(k as never, { ...d, name: "Jiný název" }, new Uint8Array(2), "step");
     expect(b.line).toMatch(/\(model od minulé kontroly beze změny\)$/);
     expect(exportStats).toHaveBeenCalledTimes(1);

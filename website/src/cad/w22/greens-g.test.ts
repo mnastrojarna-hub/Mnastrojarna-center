@@ -435,9 +435,10 @@ describe("kolo 7: platnost souboru nad 3000 ploch – „✓ … jen rychlou kon
     expect(c.line).not.toMatch(/rychlou kontrolou|věrná kopie|^✓/);
     expect(c.level).toBe("note");
     expect(c.validCheck).toBe("none");
-    // rychlá kontrola proběhla a prošla: ✓ se slabší větou zůstává (nad 400 ploch bez přesné)
+    // rychlá kontrola proběhla a prošla, přesná ne: ℹ „PŘESNĚ NEOVĚŘENO“, ne ✓ (vlna 24, Q-B06)
     const fast = exportCheck({ solids: 1, volume: 1000, bbox: box, valid: true }, { solids: 1, volume: 1000, bbox: box, valid: true, validExact: null, faces: 3500 }, "STEP");
-    expect(fast.line).toMatch(/^✓ .*jen rychlou kontrolou – přesná neproběhla \(3500 ploch > 400\)$/);
+    expect(fast.line).toMatch(/^ℹ .*PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla \(3500 ploch > 400\)$/);
+    expect(fast.level).toBe("note");
   });
   it("přísný režim: kontrola zpětným načtením žádá jádro o platnost bez meze ploch (`exportStats(…, full)`); bez přísného režimu ne", { timeout: 180_000 }, async () => {
     const run = async (strict: boolean) => {
