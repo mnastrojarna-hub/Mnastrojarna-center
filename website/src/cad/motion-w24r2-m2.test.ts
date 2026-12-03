@@ -120,3 +120,20 @@ describe("QA3-B104 / U132: rozpory fází odmítnuty před výpočtem", () => {
     expect(phaseProblems({ ...st, motors: [mo] }, mates)).toEqual([]);
   });
 });
+
+describe("QA3-B107: lineární motor na Šroubu bez meze – žádný falešný konflikt", () => {
+  for (const [to, steps] of [[16, 36], [-16, 36], [16, 72]] as const) {
+    it(`posuv ${to} mm v ${steps} krocích: šroub stoupání 8 → dvě otáčky, vše splněno`, async () => {
+      const G: Geos = { A: { f0: cyl([0, 0, 20], Z, 5) }, B: { f0: cyl([0, 0, 0], Z, 5) } };
+      const m: Mate = { id: "s", type: "screw", a: f("A", 0), b: f("B", 0), value: 8, phase: [0, 0] };
+      const doc: CadDoc = { ...emptyDoc("T"), kind: "assembly", components: [comp("B", P(), true), comp("A", P())], mates: [m] };
+      const res = await runMotion(doc, provider(G), { motors: [{ id: "mo", kind: "linear", mate: "s", from: 0, to }], duration: 2, steps });
+      expect(res.conflictSteps).toBe(0);
+      expect(motionIssues(res, doc)).toEqual([]);
+      const z0 = res.steps[0].place.A.position[2];
+      expect(res.steps.at(-1)!.place.A.position[2] - z0).toBeCloseTo(to, 6);
+      // dvě celé otáčky: natočení na konci stejné jako na začátku
+      expect(res.steps.at(-1)!.place.A.rotation[2]).toBeCloseTo(res.steps[0].place.A.rotation[2], 4);
+    });
+  }
+});
