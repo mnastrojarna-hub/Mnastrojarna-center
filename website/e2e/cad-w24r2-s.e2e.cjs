@@ -226,6 +226,42 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   await p.getByRole('button', { name: /Dokončit skicu|Hotovo/ }).first().click({ timeout: 3000 }).catch(() => {});
   await p.waitForTimeout(500);
 
+  // U26: značka vazby ležící přes čáru – klik přímo na čáru vybere geometrii, ne vazbu
+  await safe('U26', async () => {
+    await openSketch('Skica U26');
+    await p.keyboard.press('l'); await p.waitForTimeout(100);
+    await p.evaluate(() => window.mncad.clickHint('O')); await p.waitForTimeout(150);
+    await p.keyboard.type('40'); await p.keyboard.press('Tab'); await p.keyboard.type('0'); await p.keyboard.press('Enter');
+    await p.waitForTimeout(400); await esc2(); await p.keyboard.press('f'); await p.waitForTimeout(400);
+    const glyph = p.locator('[data-sketch-canvas] title', { hasText: /^Vodorovně$/ }).first().locator('xpath=..');
+    const gb = await glyph.locator('rect').first().boundingBox();
+    // druhá úsečka vodorovně přes značku Vodorovně první úsečky
+    const gy = gb.y + gb.height / 2;
+    await p.keyboard.press('l'); await p.waitForTimeout(100);
+    await p.mouse.move(gb.x - 60, gy); await p.mouse.click(gb.x - 60, gy); await p.waitForTimeout(150);
+    await p.mouse.move(gb.x + 80, gy); await p.mouse.click(gb.x + 80, gy); await p.waitForTimeout(250);
+    await esc2();
+    const sk0 = await sketch();
+    const lines0 = sk0.entities.filter((e) => e.type === 'line');
+    const l2 = lines0.find((e) => Math.abs(e.a[1]) > 0.01 || Math.abs(e.b[1]) > 0.01);
+    const v = await viewOf();
+    const yPx = at(v, [0, (l2.a[1] + l2.b[1]) / 2]).y;
+    const gb2 = await glyph.locator('rect').first().boundingBox();
+    const inside = yPx >= gb2.y && yPx <= gb2.y + gb2.height;
+    await p.keyboard.press('v');
+    await p.mouse.move(gb2.x + gb2.width / 2, yPx); await p.mouse.click(gb2.x + gb2.width / 2, yPx); await p.waitForTimeout(250);
+    await p.keyboard.press('Delete'); await p.waitForTimeout(300);
+    const sk1 = await sketch();
+    const gone = !sk1.entities.some((e) => e.id === l2.id);
+    const conKept = (sk1.constraints || []).some((c) => c.type === 'horizontal' && c.refs.some((r) => r.e !== l2.id));
+    ok(inside && gone && conKept, `U26: klik na čáru pod značkou Vodorovně vybral úsečku (čára ve značce ${inside}, smazána ${gone}, vazba zůstala ${conKept})`);
+    await p.screenshot({ path: S + 'u26-znacka.png' });
+    await esc2();
+  });
+  await p.keyboard.press('Escape');
+  await p.getByRole('button', { name: /Dokončit skicu|Hotovo/ }).first().click({ timeout: 3000 }).catch(() => {});
+  await p.waitForTimeout(500);
+
   // ═══ U51: měření středu hrany ═══
   await safe('U51', async () => {
     await run('nový díl Mereni');
