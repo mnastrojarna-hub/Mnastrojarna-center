@@ -82,6 +82,7 @@ import { unitsFromCode } from "../units";
 import { interpolateFit } from "../curves";
 import { decodeMText, decodeText, deg, geomKey, H_ALIGN, norm360, unitV, V_ALIGN } from "./common";
 import { DIMVAR_CODE } from "./to-cad";
+import { ARROWS } from "../annot/dimgeom";
 import type { UnknownPayload } from "./acad-patch";
 import { checkDimText, parseDimText } from "./dimtext";
 import { codePageDecoder, payloadStrings, proxyToEntities, stdPartInfo, type ProxyTables } from "./proxy";
@@ -349,6 +350,8 @@ export function cadToDraft(doc: CadDocument, opts: FromCadOpts): { model: DraftM
   for (const l of doc.layouts!) if (l.associatedBlock) layoutBlocks.add(l.associatedBlock);
   for (const r of records) {
     if (layoutBlocks.has(r) || /^\*(model|paper)_space/i.test(r.name)) continue;
+    // bloky šipek kótovacích stylů (_CLOSEDBLANK…) – vytvoří je zápis DXF / DWG, nejsou to bloky uživatele
+    if ((ARROWS as readonly string[]).includes(String(r.name).toUpperCase()) && r.name.startsWith("_")) continue;
     const flags = Number(r.combinedFlags ?? 0);
     const bj = readXData(r).mncad?.json;
     const b: DraftBlock = {
@@ -463,9 +466,15 @@ function fromDimStyle(D: DimensionStyle): DraftDimStyle {
   try {
     if (D.style?.name) put("dimtxsty", decodeText(D.style.name));
     for (const [k, b] of [["dimblk", D.arrowBlock], ["dimblk1", D.dimArrow1], ["dimblk2", D.dimArrow2]] as const) if (b?.name) put(k, b.name);
+    put("dimtdec", D.toleranceDecimalPlaces);
+    put("dimtzin", Number(D.toleranceZeroHandling));
+    put("dimarcsym", Number(D.arcLengthSymbolPosition));
   } catch {
     /* bez odkazů */
   }
+  // přesný návrat z MNCAD (B62)
+  const sj = readXData(D).mncad?.json?.st;
+  if (sj && typeof sj === "object") for (const [k, v] of Object.entries(sj as Record<string, unknown>)) put(k, v);
   return s;
 }
 
@@ -660,6 +669,9 @@ function applyJson(e: DraftEntity, j: Record<string, unknown>) {
     case "dimension":
       if (j.ov && typeof j.ov === "object") o.overrides = j.ov;
       if (typeof j.hd === "number") o.hdir = j.hd;
+      // zalomená kóta poloměru (B61): náhradní střed a bod zalomení
+      const jg = j.jg as { center?: unknown; jog?: unknown } | undefined;
+      if (jg && Array.isArray(jg.center) && Array.isArray(jg.jog)) o.jog = { center: jg.center as Vec2, jog: jg.jog as Vec2 };
       break;
   }
 }

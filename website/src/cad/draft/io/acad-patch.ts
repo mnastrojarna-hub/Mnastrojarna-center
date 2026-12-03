@@ -45,6 +45,7 @@ import {
   DxfSectionWriterBase,
   DxfSubclassMarker,
   DxfTablesSectionReader,
+  DimensionLinear,
   ViewportStatusFlags,
   XYZ,
   XYZ_Zero,
@@ -251,6 +252,24 @@ function patchDxfWriter(): void {
         w.write(73, text.verticalAlignment, subclass);
       }
     };
+  // lineární (natočená) kóta: acad-ts psal podtřídu AcDbAlignedDimension dvakrát a úhel 50 až za AcDbRotatedDimension –
+  // ezdxf a jiné přísné čtečky pak úhel nenašly (měřily 0°). Pořadí jako AutoCAD: 100 AcDbAlignedDimension, 13, 14, 50,
+  // 100 AcDbRotatedDimension (B60).
+  if (typeof sw._writeDimensionAligned === "function" && typeof sw._writeDimensionLinear === "function") {
+    sw._writeDimensionAligned = function writeDimensionAligned(this: Rec, dim: Rec, map: Rec) {
+      const subclass = map.subClasses.get(DxfSubclassMarker.alignedDimension);
+      const w = this._writer;
+      w.write(DxfCode.Subclass, DxfSubclassMarker.alignedDimension);
+      w.writeVector(13, dim.firstPoint, subclass);
+      w.writeVector(14, dim.secondPoint, subclass);
+      if (dim instanceof DimensionLinear) {
+        w.write(50, dim.rotation, map.subClasses.get(DxfSubclassMarker.linearDimension));
+        w.write(DxfCode.Subclass, DxfSubclassMarker.linearDimension);
+      }
+    };
+    // vše zapsal _writeDimensionAligned (volá se pro každou DimensionAligned, tedy i lineární)
+    sw._writeDimensionLinear = function writeDimensionLinear() {};
+  }
   if (typeof sw._writeViewport === "function")
     sw._writeViewport = function writeViewport(this: Rec, viewport: Rec, map: Rec) {
       const subclass = map.subClasses.get(DxfSubclassMarker.viewport);

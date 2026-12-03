@@ -53,7 +53,6 @@ export function hatchPatternSegments(e: DHatch, metric: boolean, max = 50000): [
     const d: Vec2 = [Math.cos(a), Math.sin(a)];
     const n: Vec2 = [-d[1], d[0]];
     const spacing = L.offset[0] * n[0] + L.offset[1] * n[1];
-    const shift = L.offset[0] * d[0] + L.offset[1] * d[1];
     if (Math.abs(spacing) < 1e-12) continue;
     const base: Vec2 = [origin[0] + L.base[0], origin[1] + L.base[1]];
     const proj = corners.map((c) => ((c[0] - base[0]) * n[0] + (c[1] - base[1]) * n[1]) / spacing);
@@ -80,8 +79,8 @@ export function hatchPatternSegments(e: DHatch, metric: boolean, max = 50000): [
         const tb = ts[i + 1];
         if (!L.dashes.length || period < 1e-12) out.push([[P[0] + d[0] * ta, P[1] + d[1] * ta], [P[0] + d[0] * tb, P[1] + d[1] * tb]]);
         else {
-          // čárkování: vzor začíná v bodu P posunutém o k·shift
-          const phase0 = k * shift;
+          // čárkování: vzor začíná v bodu P (posun podél čáry k·shift už P obsahuje – B68)
+          const phase0 = 0;
           let t = ta;
           let rel = (((ta - phase0) % period) + period) % period;
           let di = 0;
