@@ -117,10 +117,11 @@ const pct = (a: number, b: number) => fmt((100 * a) / b, 0);
  * undefined – neznámo), `noLn` = bez upozornění na napětí na dorazu (protokol pohybu hlásí jen skutečně dosažené stlačení).
  * Hodnoty (R, Sa, k, Rm, τzul, sK) dává výpočet pružiny z tabulky; Ln je z drátu (u pružiny v sestavě z její definice).
  */
-export function springCheck(w: SpringWire, work: { L?: number; F?: number; guided?: boolean; noLn?: boolean } = {}): SpringCheck {
+export function springCheck(w: SpringWire, work: { L?: number; F?: number; guided?: boolean; noLn?: boolean; rate?: number } = {}): SpringCheck {
   const v = calcCompression(wireData(w)).v;
   const { d, D, L0, Ln } = w;
-  const R = v.R ?? 0;
+  // ručně zadaná tuhost (QA3-B108): síla a napětí při montáži i na dorazu z ní, ne z geometrie drátu
+  const R = work.rate !== undefined && work.rate > 0 ? work.rate : (v.R ?? 0);
   const Sa = v.Sa ?? 0;
   const Lmin = Ln + Sa;
   const k = v.k ?? 1;

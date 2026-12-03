@@ -769,9 +769,11 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
    * Levenberg–Marquardt na ceně |r|² + μ·|x|². `strict` (doladění bez μ): přijme jen krok, který cenu aspoň čtyřikrát sníží
    * (Gaussův–Newtonův krok u splnitelné soustavy) – jinak skončí a výsledek fáze s μ zůstane.
    */
-  const lm = (mu: number, budget: number, strict: boolean) => {
+  const lm = (mu: number, budget: number, strict: boolean, gn = false) => {
     let c = cost(r) + mu * sq(x);
-    let lambda = 1e-3;
+    // `gn` (doladění zbytku mimo pásmo μ): nejdřív téměř čistý Gaussův–Newtonův krok – tlumení 1e-3·(1 + JᵀJ) by u malých sloupců
+    // (natočení přes šroub, |J|² ≈ 1,6e-4) krok zkrátilo na zlomek a strict skončil bez zlepšení (QA3-B107)
+    let lambda = gn ? 1e-9 : 1e-3;
     // šum numerické derivace: zaokrouhlení zbytků a souřadnic (řád S·ε) dělené krokem h. Sloupce Jacobiho matice pod touto mezí
     // jsou nulové směry (posuv sloupku podél osy, natočení kolem vlastní osy) – Marquardtův krok λ·(1 + 0) by šum zesílil
     const scaleOf = () => Math.max(1e3, ...base.map((P) => Math.max(Math.abs(P.p[0]), Math.abs(P.p[1]), Math.abs(P.p[2]))), ...r.map(Math.abs));
@@ -834,8 +836,9 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
           if (small || flat) k = budget;
           break;
         }
-        if (strict) break;
-        lambda *= 6;
+        // gn: při nezdaru silnější tlumení až po obvyklé 1e-3 (nelineární natočení)
+        if (strict && (!gn || lambda >= 1e-3)) break;
+        lambda = strict ? Math.min(1e-3, lambda * 1e3) : lambda * 6;
       }
       if (!improved) {
         apply(x);
@@ -852,12 +855,17 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
   // posun – nesplnitelná soustava tak ani u velkého kroku neujede ke kompromisu „v nekonečnu“.
   const c0 = cost(r);
   const bias = mu * x.reduce((s, a) => Math.max(s, Math.abs(a)), 0);
-  if (mu > 0 && c0 > tol && (c0 < 1e-6 || c0 < (100 * bias) ** 2)) {
+  // QA3-B107: zbytek z μ je |r| ≈ μ·|x| / |J| – u natočení přes šroub (|J| ≈ stoupání / 2π / L) o dva řády víc než μ·|x| (posuv
+  // šroubu o 0,44 mm s natočením 20° zůstal o 2,7e-3 mm krátký = falešný konflikt ve všech krocích). Zbytek do 1e-2 mm se proto
+  // doladí také – platí ale jen PŘESNÉ řešení (zbytek pod 1e-7 mm) s posunem v řádu původního zbytku
+  const muZone = c0 < 1e-6 || c0 < (100 * bias) ** 2;
+  if (mu > 0 && c0 > tol && (muZone || c0 < 1e-4)) {
     const keep = x.slice();
     const rKeep = r;
-    lm(0, Math.max(8, Math.ceil(maxIter / 4)), true);
+    lm(0, Math.max(8, Math.ceil(maxIter / 4)), true, !muZone);
     const moved = x.reduce((s, a, i) => Math.max(s, Math.abs(a - keep[i])), 0);
-    if (!(cost(r) <= c0) || (c0 >= 1e-6 && moved > 1e3 * bias)) {
+    const exact = cost(r) < 1e-14 && moved <= 1e4 * Math.sqrt(c0);
+    if (!(cost(r) <= c0) || (muZone ? c0 >= 1e-6 && moved > 1e3 * bias && !exact : !exact)) {
       x.set(keep);
       r = rKeep;
       apply(x);

@@ -41,6 +41,8 @@ export type ClearanceMin = {
   bPath?: string[];
   /** minimum leží mezi dvěma kroky (zjemnění / dráha posuvu) */
   between?: [number, number];
+  /** polohy komponent v mezipoloze minima (QA3-U144 – panel ji ukáže jako dočasný krok); jen u `between` s dohledanou polohou */
+  place?: Record<string, Placement>;
   /** z dráhy posuvu (přesné minimum po přímé dráze) */
   sweep?: boolean;
   /** poloha minima na přímé dráze dohledána (`pos`, `t`, `motors` a body v té poloze – kolo 6); bez toho jen „mezi kroky“ */
@@ -113,7 +115,7 @@ export type SweepInfo = {
   budget?: boolean;
 };
 /** kontakt nalezený mezi polohami: úsek, poloha (zlomek kroku), čas, motory, dvojice a zařazené kolize v té poloze */
-export type BetweenHit = { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; p?: Vec3; clashes: MotionCollision[] };
+export type BetweenHit = { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; p?: Vec3; clashes: MotionCollision[]; /** polohy komponent v mezipoloze nálezu (QA3-U144) */ place?: Record<string, Placement> };
 /** rozšíření výsledku studie (motion.ts `MotionResult` se nemění – pole přidává tento modul) */
 export type ClearanceExt = { clearance?: ClearanceResult; sweep?: SweepInfo; between?: BetweenHit[] };
 export type MotionResultC = MotionResult & ClearanceExt;
@@ -374,7 +376,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
    * půlení času; posun po dráze se v úseku bere jako monotónní – přímost úseku ověřila mezipoloha). null = bez řešiče /
    * nedohledáno v toleranci → poloha jen interpolovaná (`approxAt`).
    */
-  const locateOnPath = (s0: Sample, s1: Sample, t0: Vec3, t1: Vec3, f: number, a: string, b: string, poseAt: PoseAt | undefined): { pos: number; t: number; motors: number[] } | null => {
+  const locateOnPath = (s0: Sample, s1: Sample, t0: Vec3, t1: Vec3, f: number, a: string, b: string, poseAt: PoseAt | undefined): { pos: number; t: number; motors: number[]; place: Record<string, Placement> } | null => {
     if (!poseAt || !(s1.t > s0.t)) return null;
     const dir = sub(t1, t0);
     const L = len(dir);
@@ -395,7 +397,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       const g = frac(m) - f;
       if (Math.abs(g) * L <= tol) {
         const u = (tt - s0.t) / (s1.t - s0.t);
-        return { pos: s0.pos + (s1.pos - s0.pos) * u, t: tt, motors: [...m.motors] };
+        return { pos: s0.pos + (s1.pos - s0.pos) * u, t: tt, motors: [...m.motors], place: { ...s0.place, ...m.place } };
       }
       if (g < 0) lo = tt;
       else hi = tt;
@@ -424,7 +426,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     if (step === null && between && limit !== null && d.d < limit) addBelowBetween(p, between);
     if (d.d <= 0) p.contact = true;
     if (!p.min || d.d < p.min.d - 1e-12 || (Math.abs(d.d - p.min.d) <= 1e-12 && !d.exact && p.min.exact === false))
-      p.min = { d: d.d, exact: d.exact, pos: s.pos, t: s.t, motors: s.motors, ...(d.p1 ? { p1: d.p1 } : {}), ...(d.p2 ? { p2: d.p2 } : {}), ...(d.aPath ? { aPath: d.aPath } : {}), ...(d.bPath ? { bPath: d.bPath } : {}), ...(between ? { between } : {}) };
+      p.min = { d: d.d, exact: d.exact, pos: s.pos, t: s.t, motors: s.motors, ...(d.p1 ? { p1: d.p1 } : {}), ...(d.p2 ? { p2: d.p2 } : {}), ...(d.aPath ? { aPath: d.aPath } : {}), ...(d.bPath ? { bPath: d.bPath } : {}), ...(between ? { between, place: s.place } : {}) };
   };
 
   /**
@@ -441,7 +443,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       clashes = all.filter((c) => (c.a === a && c.b === b) || (c.a === b && c.b === a)).map((c) => ({ ...c }));
       if (!clashes.length) return false;
     }
-    between.push({ k0, k1, pos: s.pos, t: s.t, motors: s.motors, a, b, ...(d?.p1 ? { p: d.p1 } : {}), clashes });
+    between.push({ k0, k1, pos: s.pos, t: s.t, motors: s.motors, a, b, ...(d?.p1 ? { p: d.p1 } : {}), clashes, place: s.place });
     info.contacts++;
     return true;
   };
@@ -538,6 +540,12 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
                 ...(sw.aPath ? { aPath: sw.aPath } : {}),
                 ...(sw.bPath ? { bPath: sw.bPath } : {}),
                 between: [k0, k1],
+                // polohy v mezipoloze: dohledané, jinak řešičem v (interpolovaném) čase minima – panel je ukáže místo kroku k0
+                ...(() => {
+                  if (at) return { place: at.place };
+                  const m = poseAt?.(lerp(s0.t, s1.t));
+                  return m ? { place: { ...s0.place, ...m.place } } : {};
+                })(),
                 sweep: true,
                 ...(f !== undefined ? { located: true as const } : {}),
                 ...(f !== undefined && !at ? { approxAt: true as const } : {}),

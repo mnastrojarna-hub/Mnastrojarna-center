@@ -234,6 +234,22 @@ export function phaseProblems(study: MotionStudy, mates: Mate[]): string[] {
       out.push(tr("fáze {0} „{1}“: hodnotu vazby „{2}“ ({3}) nejde měřit – podmínka by nikdy nenastala; podmínku dejte na vazbu Vzdálenost, Mez vzdálenosti, Souosost, Úhel / Mez úhlu, na motor (při motor N …) nebo na čas (od T s)", i + 1, ph.name, cm.name ?? tr(MATE_LABEL[cm.type]), tr(MATE_LABEL[cm.type])));
     if (c && "motor" in c && !study.motors.some((m) => m.id === c.motor)) out.push(tr("fáze {0} „{1}“: motor podmínky ve studii není", i + 1, ph.name));
     for (const id of [...(ph.enable ?? []), ...(ph.suppress ?? [])]) if (!mates.some((m) => m.id === id)) out.push(tr("fáze {0} „{1}“: vazba {2} v sestavě není", i + 1, ph.name, id));
+    // QA3-B104: tatáž vazba zapnout i potlačit = protichůdné příkazy (výsledek by závisel na skrytém pořadí)
+    for (const id of ph.enable ?? []) if (ph.suppress?.includes(id)) {
+      const m = mates.find((x) => x.id === id);
+      out.push(tr("fáze {0} „{1}“: vazbu {2} „{3}“ nejde zároveň zapnout i potlačit – nechte jen jedno", i + 1, ph.name, m ? mates.indexOf(m) + 1 : id, m ? (m.name ?? tr(MATE_LABEL[m.type])) : id));
+    }
+    // QA3-U132: podmínka na motor, který začíná s touto (nebo pozdější) fází – motor čeká na fázi, fáze čeká na motor
+    if (c && "motor" in c) {
+      const mi = study.motors.findIndex((m) => m.id === c.motor);
+      const pj = mi >= 0 && study.motors[mi].phase ? (study.phases ?? []).findIndex((p) => p.id === study.motors[mi].phase) : -1;
+      if (pj >= i)
+        out.push(
+          pj === i
+            ? tr("fáze {0} „{1}“: motor {2} začíná s touto fází a fáze čeká, až motor {2} dosáhne hodnoty – kruh se nikdy nespustí; podmínku dejte na jiný motor / vazbu / čas, nebo motor spusťte dřív", i + 1, ph.name, mi + 1)
+            : tr("fáze {0} „{1}“: motor {2} začíná až s pozdější fází {3} – podmínka by nikdy nenastala; podmínku dejte na jiný motor / vazbu / čas", i + 1, ph.name, mi + 1, pj + 1),
+        );
+    }
     if (ph.mode === "dynamic" || (study.mode === "dynamic" && (study.phases?.length ?? 0) > 0))
       out.push(tr("fáze {0} „{1}“: dynamika po fázích zatím není – fáze počítá kinematika nebo kvazistatika (dynamika = celá studie bez fází)", i + 1, ph.name));
   });

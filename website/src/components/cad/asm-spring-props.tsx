@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { aliasProblem, fmt } from "@/cad/agent-asm";
 import { springGeom } from "@/cad/asm-spring-geom";
+import { springWireOf, wireRate } from "@/cad/asm-spring-check";
 import { solidOf, springVerdict } from "@/cad/asm-spring";
 import { springFixCmd, springLostSideTexts, springRemoveCmd } from "@/cad/spring-lost";
 import { tr } from "@/cad/i18n";
@@ -33,6 +34,10 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
   const [free, setFree] = useState(s?.free ?? g?.length ?? 0);
   const [solid, setSolid] = useState(s?.solid ?? 0);
   const [rate, setRate] = useState(s?.rate ?? 0);
+  // QA3-U146: hodnoty, které se použijí při 0 – tuhost z geometrie drátu, délka na doraz z modelu (ukázat PŘED potvrzením)
+  const wire = c.source.kind === "part" ? springWireOf(c.source.doc) : null;
+  const autoRate = wire ? wireRate(wire) : null;
+  const autoSolid = wire?.Ln ?? g?.solid ?? null;
   const state = s?.length !== undefined ? springVerdict(s.seat ?? s.length, s.free, solidOf(c)) : null;
   // ztracená dosedací plocha (po změně dílu): uložená délka neplatí – žádné ✓ ani délka/síla, jen která plocha chybí (spring-lost.ts)
   const lost = s ? springLostSideTexts(doc, c) : [];
@@ -105,8 +110,13 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
           <Num label={tr("Volná délka L0")} value={free} min={0.1} step={0.5} onChange={setFree} />
           <div className="grid grid-cols-2 gap-2">
             <Num label={tr("Délka na doraz Ln (0 = z modelu)")} value={solid} min={0} step={0.5} onChange={setSolid} />
-            <Num label={tr("Tuhost c (0 = neuvádět)")} value={rate} min={0} step={0.5} suffix="N/mm" onChange={setRate} />
+            <Num label={tr("Tuhost c (0 = automaticky)")} value={rate} min={0} step={0.5} suffix="N/mm" onChange={setRate} />
           </div>
+          <p className="text-[11px] text-[#4a5664]" data-asm-spring-auto>
+            {solid > 0 ? tr("Ln ručně {0} mm", fmt(solid, 3)) : autoSolid != null ? tr("Ln z modelu {0} mm", fmt(autoSolid, 3)) : tr("Ln z modelu (díl neurčuje – bez dorazu)")}
+            {" · "}
+            {rate > 0 ? tr("tuhost ručně {0} N/mm", fmt(rate, 3)) : autoRate != null && autoRate > 0 ? tr("tuhost z geometrie drátu {0} N/mm (EN 13906-1) – použije se v panelu i ve výpočtu", fmt(autoRate, 4)) : tr("tuhost z dílu nejde odvodit (není drátová pružina) – pro sílu ji zadejte ručně")}
+          </p>
           <p className="text-[11px] text-[#6b7785]">{tr("Dosedací plochy: nejbližší rovinná plocha komponenty kolmá na osu pružiny. Délka se přepočítá při každém přepočtu vazeb i v pohybové studii.")}</p>
           <div className="flex gap-2">
             <button

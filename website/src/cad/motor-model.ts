@@ -258,8 +258,10 @@ export function motorSpan(mo: MotionMotor, duration: number): MotorSpan {
   const start = p.keys[0].v;
   const t0 = motorStartTime(mo);
   // první úsek, ve kterém se hodnota mění (okno / fáze: před začátkem motor drží začátek)
-  const first = p.segments.find((g) => g.v1 !== g.v0) ?? p.segments[0];
-  if (!first) {
+  const moving = p.segments.find((g) => g.v1 !== g.v0);
+  const first = moving ?? p.segments[0];
+  // rychlost bez konce: i se zpožděným začátkem (úsek 0…t0 jen drží začátek) – QA3-U128 dřív „0 → 0° · otočení 0°“
+  if (!first || (!moving && p.after.mode === "run")) {
     const speed = p.after.mode === "run" ? p.after.speed : 0;
     return { start, end: null, stroke: Math.abs(endAt - start), dir: sgn(speed), time: D, speed, endAt, mode: "open", t0, short: false, hold: 0 };
   }
@@ -301,6 +303,8 @@ export function motorRangeText(mo: MotionMotor, duration: number): string {
   const rot = mo.kind === "rotary";
   const n = (v: number) => motorNum(v);
   const speedText = (v: number) => (rot ? tr("{0} ot/min", motorNum(Math.abs(v), 3)) : tr("{0} mm/s", motorNum(Math.abs(v), 3)));
+  // okno / fáze: od kdy motor jede (fázi jmenuje motorText v cad/motion.ts – tady jen čas okna)
+  const win = mo.window ? (mo.window.t1 !== undefined ? tr(" · okno {0}–{1} s", motorNum(s.t0, 3), motorNum(mo.window.t1, 3)) : tr(" · od {0} s", motorNum(s.t0, 3))) : "";
   if (s.mode === "open") {
     const txt = rot
       ? tr("od {0}° {1} rychlostí {2} (bez koncové hodnoty – za {3} s na {4}°)", n(s.start), motorArrow(mo, s.dir), speedText(s.speed), motorNum(duration, 3), n(s.endAt))
@@ -308,10 +312,8 @@ export function motorRangeText(mo: MotionMotor, duration: number): string {
     // starší dokument: konec uložený vedle rychlosti se nikdy nepoužíval – říct to, ne ho potichu zahodit (⚠ motion.end-unused v motorNotes)
     const end = unusedEnd(mo);
     const unused = end !== null ? tr(" · uložený konec {0} se nepoužívá", `${n(end)}${rot ? "°" : " mm"}`) : "";
-    return txt + unused;
+    return txt + win + unused;
   }
-  // okno / fáze: od kdy motor jede (fázi jmenuje motorText v cad/motion.ts – tady jen čas okna)
-  const win = mo.window ? (mo.window.t1 !== undefined ? tr(" · okno {0}–{1} s", motorNum(s.t0, 3), motorNum(mo.window.t1, 3)) : tr(" · od {0} s", motorNum(s.t0, 3))) : "";
   if (s.mode === "keys") {
     const u = rot ? "°" : " mm";
     const vals = (s.values ?? []).map((k, i) => (i === 0 ? n(k.v) : `${n(k.v)} (${motorNum(k.t, 3)} s)`)).join(" → ");
@@ -367,6 +369,12 @@ export type MotorInput = {
  */
 export function buildMotor(inp: MotorInput, o: { id: string; mate: string; abs: boolean; current: number; sign?: 1 | -1 }): MotionMotor {
   const where = { ...(inp.window ? { window: inp.window } : {}), ...(inp.phase ? { phase: inp.phase } : {}) };
+  // časové okno (QA3-B103, U129): záporný začátek ani konec před začátkem se tiše neopravují – chyba s vysvětlením
+  const w0 = inp.window?.t0;
+  const w1 = inp.window?.t1;
+  if (w0 !== undefined && !(w0 >= 0)) throw new Error(tr("motor: začátek {0} s je záporný – studie začíná v čase 0; zadejte 0 nebo kladný čas", motorNum(w0, 3)));
+  if (w1 !== undefined && !(w1 >= 0)) throw new Error(tr("motor: konec okna {0} s je záporný – zadejte čas po začátku, nebo 0 = bez konce okna (do konce studie)", motorNum(w1, 3)));
+  if (w1 !== undefined && w1 > 0 && w1 <= (w0 ?? 0) + 1e-9) throw new Error(tr("motor: konec okna {0} s není po začátku {1} s – okno by mělo zápornou nebo nulovou délku; zadejte konec po začátku, nebo 0 = bez konce okna", motorNum(w1, 3), motorNum(w0 ?? 0, 3)));
   if (inp.keys?.length || inp.points?.length || inp.extra?.length) return { ...buildPiecewise(inp, o), ...where };
   return { ...buildRange(inp, o), ...where };
 }
@@ -389,6 +397,13 @@ function buildPiecewise(inp: MotorInput, o: { id: string; mate: string; abs: boo
     return { id: o.id, kind: inp.kind, mate: o.mate, from: kk[0].v, to: kk[kk.length - 1].v, keys: kk };
   }
   const from = inp.from !== undefined ? k * inp.from : o.current;
+  // úseky (QA3-U129): rychlost je velikost (směr dává cíl úseku) – nulová i záporná s vlastní hláškou, čas nezáporný
+  const nMain = inp.points?.length ?? (inp.stroke !== undefined || inp.to !== undefined ? 1 : 0);
+  for (const [i, g] of (inp.extra ?? []).entries()) {
+    if (g.speed !== undefined && g.speed === 0) throw new Error(tr("motor: úsek {0} – rychlost musí být nenulová", nMain + i + 1));
+    if (g.speed !== undefined && g.speed < 0) throw new Error(tr("motor: úsek {0} – rychlost {1} je záporná; zadejte velikost rychlosti, směr určuje cíl úseku", nMain + i + 1, motorNum(g.speed)));
+    if (g.time !== undefined && !(g.time >= 0)) throw new Error(tr("motor: úsek {0} – čas {1} s je záporný; zadejte kladný čas", nMain + i + 1, motorNum(g.time, 3)));
+  }
   const main: MotorLeg[] = inp.points?.length
     ? inp.points.map((v) => ({ to: k * v, ...(inp.speed !== undefined ? { speed: Math.abs(inp.speed) * per } : {}) }))
     : inp.stroke !== undefined
@@ -404,6 +419,8 @@ function buildPiecewise(inp: MotorInput, o: { id: string; mate: string; abs: boo
     const to = Number.isFinite(g.to) ? g.to : v;
     if (g.speed !== undefined && (!Number.isFinite(g.speed) || g.speed === 0)) throw new Error(tr("motor: rychlost musí být nenulová"));
     if (g.time !== undefined && !(g.time >= 0)) throw new Error(tr("motor: čas úseku musí být kladný [s]"));
+    // nulový čas s posunem = okamžitý skok (QA3-U129: 0→90° za 0 s dal hned v prvním kroku 90°); prodleva 0 s je jen zbytečná
+    if (g.time === 0 && Math.abs(to - v) > 1e-12) throw new Error(tr("motor: úsek {0} ({1} → {2}) má čas 0 s – okamžitý skok; zadejte kladný čas nebo rychlost", legs.length + 1, motorNum(v), motorNum(to)));
     legs.push({ ...g, to });
     v = to;
   }
@@ -482,7 +499,9 @@ export function fitDuration(study: MotionStudy, index: number, explicit?: number
     return { duration: study.duration };
   }
   if (!mo || !isRanged(mo)) return { duration: D };
-  const s = motorSpan(mo, D);
+  const s0 = motorSpan(mo, D);
+  // QA3-B102: motor se zpožděným začátkem (okno od t0) dojede až v t0 + doba jízdy – délka studie z konce jízdy, ne z doby jízdy
+  const s = { ...s0, time: (mo.phase ? 0 : motorStartTime(mo)) + s0.time };
   const unit = mo.kind === "rotary" ? "°" : " mm";
   const speedText = mo.kind === "rotary" ? tr("{0} ot/min", motorNum(Math.abs(mo.speed!), 3)) : tr("{0} mm/s", motorNum(Math.abs(mo.speed!), 3));
   if (explicit !== undefined) {

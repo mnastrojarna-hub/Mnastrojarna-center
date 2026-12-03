@@ -138,9 +138,10 @@ describe("bod 3 – celý cyklus v jedné studii (fáze)", () => {
     expect(at(0.9)).toBeCloseTo(10 + 71, 6); // motor 1: 80 → 60 za 2 s, v t = 0,9 na 71
     expect(at(1)).toBeCloseTo(10 + 60, 6); // od t = 1 pohání motor 2 (začal později) – začátek 60, i když motor 1 by byl na 70
     expect(at(2)).toBeCloseTo(10 + 80, 6);
-    // skok v okamžiku začátku se neschová: vazba byla na 71 (poloha předchozího kroku), motor 2 začíná na 60
+    // skok v okamžiku začátku se neschová: vazba byla v t = 1 s na 70 (motor 1 v okamžiku začátku fáze), motor 2 začíná na 60.
+    // Vlna 24, kolo 2 (QA3-U131, vědomá změna): fáze přesně na kroku zachytí polohu v τ, ne v předchozím kroku (dřív 71 z t = 0,9)
     expect(res.starts?.[0]).toMatchObject({ motor: 1, step: 10, t: 1, from: 60 });
-    expect(res.starts![0].value).toBeCloseTo(71, 6);
+    expect(res.starts![0].value).toBeCloseTo(70, 6);
     expect(r.codes.map((c) => c.code)).toContain("motion.start-jump");
   });
 

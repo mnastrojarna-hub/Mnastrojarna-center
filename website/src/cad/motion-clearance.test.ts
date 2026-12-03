@@ -227,6 +227,10 @@ describe("sledovaná vůle (vlna 22, bod 6)", () => {
     expect(p.series[0]).toBeGreaterThan(8);
     expect(p.min!.d).toBeCloseTo(0.5, 9);
     expect(p.min!.between).toEqual([0, 1]);
+    // QA3-U144: polohy komponent v mezipoloze minima (panel je ukáže místo kroku) – B nad A, ne v kroku 0 ani 1
+    const bx = p.min!.place!.b.position[0];
+    expect(bx).toBeGreaterThan(0);
+    expect(bx).toBeLessThan(20);
   });
 
   it("kolo 6 · poloha minima mezi kroky: čas a motor z řešiče (posuv nerovnoměrný v čase), bez řešiče „přibližně“", async () => {
@@ -245,6 +249,8 @@ describe("sledovaná vůle (vlna 22, bod 6)", () => {
     expect(Math.abs(m.t - 0.4)).toBeGreaterThan(0.01);
     expect(m.motors[0]).toBeCloseTo(m.t, 9);
     expect(m.approxAt).toBeUndefined();
+    // QA3-U144: polohy v dohledané mezipoloze (x = 8 – podíl dráhy 0,4)
+    expect(m.place!.b.position[0]).toBeCloseTo(x(m.t), 9);
     expect(clearanceSummaryLines(res, d).join("\n")).not.toMatch(/přibližně/);
     // bez řešiče (snímky): poloha jen interpolovaná – výslovně „přibližně … interpolováno podílem dráhy“
     const blind = await study(d, { clearance: fakeKernel(sh, { locate: true }).clearance }, 1, (t) => ({ b: pl(x(t), 0, 10.5) }), { collisions: false, solver: false, clearance: { pairs: [{ a: "a", b: "b" }], limit: 1 } });

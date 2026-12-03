@@ -1,0 +1,38 @@
+# vlna 24, kolo 2, stopa m2 – pohyb, motory, pružiny
+(vypnuto v liště)	(off in the toolbar)
+{0} těžiště {1}	{0} center of mass {1}
+0 = do konce studie	0 = until the end of the study
+Anotace jsou vypnuté v liště (Anotace) – zapněte je tam, pak jde vybrat i anotace ve videu	Annotations are off in the toolbar (Annotations) – turn them on there, then annotations can be selected for the video too
+fáze {0} „{1}“: motor {2} začíná až s pozdější fází {3} – podmínka by nikdy nenastala; podmínku dejte na jiný motor / vazbu / čas	phase {0} “{1}”: motor {2} only starts with the later phase {3} – the condition would never occur; base the condition on another motor / mate / time
+fáze {0} „{1}“: motor {2} začíná s touto fází a fáze čeká, až motor {2} dosáhne hodnoty – kruh se nikdy nespustí; podmínku dejte na jiný motor / vazbu / čas, nebo motor spusťte dřív	phase {0} “{1}”: motor {2} starts with this phase and the phase waits for motor {2} to reach a value – the loop never starts; base the condition on another motor / mate / time, or start the motor earlier
+fáze {0} „{1}“: vazbu {2} „{3}“ nejde zároveň zapnout i potlačit – nechte jen jedno	phase {0} “{1}”: mate {2} “{3}” cannot be both enabled and suppressed – keep only one
+kolize mezi kroky {0} a {1} (poloha {2})	collision between steps {0} and {1} (position {2})
+konec dráhy „{0}“ – motor dojel na konec zvolené hrany / křivky (dosažitelný posuv {1})	end of path “{0}” – the motor reached the end of the selected edge / curve (reachable travel {1})
+konec drážky „{0}“ – čep dojel na konec vedení (dosažitelný posuv {1})	end of slot “{0}” – the pin reached the end of the guide (reachable travel {1})
+Ln ručně {0} mm	Ln manual {0} mm
+Ln z modelu (díl neurčuje – bez dorazu)	Ln from model (the part does not define it – no stop)
+Ln z modelu {0} mm	Ln from model {0} mm
+minimum vůle {0} mm mezi kroky {1} a {2}	minimum clearance {0} mm between steps {1} and {2}
+motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)	motor {0} conflicts with another motor in steps {1}: requested {2}, reached {3} – conflict: {4}; cause: two motors demand the same degree of freedom differently – the part position is a COMPROMISE of both demands (neither motor reaches its value), not a stop at a limit; put the motors on different degrees of freedom, give them separate time windows, or set error at limit (invalid steps)
+motor: konec okna {0} s je záporný – zadejte čas po začátku, nebo 0 = bez konce okna (do konce studie)	motor: window end {0} s is negative – enter a time after the start, or 0 = no window end (until the end of the study)
+motor: konec okna {0} s není po začátku {1} s – okno by mělo zápornou nebo nulovou délku; zadejte konec po začátku, nebo 0 = bez konce okna	motor: window end {0} s is not after the start {1} s – the window would have negative or zero length; enter an end after the start, or 0 = no window end
+motor: úsek {0} – čas {1} s je záporný; zadejte kladný čas	motor: segment {0} – time {1} s is negative; enter a positive time
+motor: úsek {0} – rychlost {1} je záporná; zadejte velikost rychlosti, směr určuje cíl úseku	motor: segment {0} – speed {1} is negative; enter the speed magnitude, the direction is given by the segment target
+motor: úsek {0} – rychlost musí být nenulová	motor: segment {0} – speed must be non-zero
+motor: úsek {0} ({1} → {2}) má čas 0 s – okamžitý skok; zadejte kladný čas nebo rychlost	motor: segment {0} ({1} → {2}) has time 0 s – an instant jump; enter a positive time or speed
+motor: začátek {0} s je záporný – studie začíná v čase 0; zadejte 0 nebo kladný čas	motor: start {0} s is negative – the study starts at time 0; enter 0 or a positive time
+Na minimum (t = {0} s, mezi kroky {1} a {2})	To minimum (t = {0} s, between steps {1} and {2})
+Neplatná hodnota v poli {0} – zadejte kladné číslo (u R prázdné = spočtená tuhost). Hodnota se nepoužila.	Invalid value in field {0} – enter a positive number (for R, empty = computed rate). The value was not used.
+PNG ({0})	PNG ({0})
+Poloha těžiště	Center of mass position
+procesní operace {0}: otisk proděravěl obrobek „{1}“ – nástroj prošel celou tloušťkou {2} mm (průchozí otvor, ne otisk); zmenšete hloubku pod tloušťku, nebo použijte střih	process operation {0}: the impression pierced workpiece “{1}” – the tool went through the full thickness {2} mm (a through hole, not an impression); reduce the depth below the thickness, or use a cut
+Snímky PNG: všechny vypočtené polohy – {0} snímků (kroky 0–{1}, t = 0–{2} s), jeden snímek na krok; časování v souboru casovani.txt. Video převzorkuje podle nastavení videa.	PNG frames: all computed positions – {0} frames (steps 0–{1}, t = 0–{2} s), one frame per step; timing in the file casovani.txt. The video resamples according to the video settings.
+Tuhost c (0 = automaticky)	Rate c (0 = automatic)
+tuhost ručně {0} N/mm	rate manual {0} N/mm
+tuhost z dílu nejde odvodit (není drátová pružina) – pro sílu ji zadejte ručně	the rate cannot be derived from the part (not a wire spring) – enter it manually for force
+tuhost z geometrie drátu {0} N/mm (EN 13906-1) – použije se v panelu i ve výpočtu	rate from wire geometry {0} N/mm (EN 13906-1) – used in the panel and in the calculation
+Uložit operaci {0}	Save operation {0}
+Upravit operaci (i dvojklik na řádek)	Edit operation (or double-click the row)
+Vyberte motor podmínky – bez něj fáze nemá kdy začít.	Select the condition motor – without it the phase has no time to start.
+Vyberte vazbu podmínky – bez ní fáze nemá kdy začít.	Select the condition mate – without it the phase has no time to start.
+Zobrazena mezipoloha t = {0} s – {1}. Posuvník ukazuje krok {2}; posunutím se vrátíte na kroky.	Showing intermediate position t = {0} s – {1}. The slider shows step {2}; moving it returns to steps.

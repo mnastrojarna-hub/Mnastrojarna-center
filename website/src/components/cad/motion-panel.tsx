@@ -28,7 +28,9 @@ import { buildMotor, fitDuration, motorArrow, motorCurrent, motorIsAbsolute, mot
 import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "@/cad/motion-dynamic-report";
 import { DynChart, DynamicSettings, MotionModeSwitch } from "./motion-dynamic-panel";
 import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
-import { ClearanceResult, ClearanceSettings } from "./motion-clearance-panel"; // vůle a spojitá kontrola (vlna 22, bod 6)
+import { phaseProblems } from "@/cad/motion-phases";
+import { ClearanceResult, ClearanceSettings, clearanceGap, type MidPose } from "./motion-clearance-panel";
+import { gapAt } from "@/cad/clearance-report"; // vůle a spojitá kontrola (vlna 22, bod 6)
 import { ProcessSettings, ProcessState } from "./motion-process-panel"; // procesní vrstva: střih / otisk (vlna 22, bod 4)
 import { ensureProcessMeshes } from "./process-meshes";
 import { processOf } from "@/cad/motion-process";
@@ -282,6 +284,12 @@ export function MotionPanel({
   const [play, setPlay] = useState<MotionResult | null>(null);
   const step = res && pos?.res === res ? Math.min(pos.i, res.steps.length - 1) : 0;
   const playing = !!res && play === res;
+  // mezipoloha z kontroly vůle (QA3-U144): zobrazí se místo kroku `mid.k`, dokud se krok nezmění
+  const [midPose, setMidPose] = useState<{ res: MotionResult; m: MidPose } | null>(null);
+  const mid = midPose && res && midPose.res === res && midPose.m.k === step && !playing ? midPose.m : null;
+  useEffect(() => {
+    if (midPose && (midPose.m.k !== step || midPose.res !== res)) setMidPose(null);
+  }, [step, res, midPose]);
   // dokument se změnil během výpočtu → výpočet zastaralého vstupu zrušit (jeho výsledek by se stejně nezobrazil)
   useEffect(() => {
     if (computing.current && computing.current !== sig) cancel.current = true;
@@ -294,8 +302,8 @@ export function MotionPanel({
     }
     const s = res.steps[step];
     const trace = res.steps.slice(0, step + 1).flatMap((x) => (x.trace ? [x.trace] : []));
-    motionView.set({ pose: s?.place ?? null, trace: trace.length > 1 ? trace : null, springs: s?.springs ?? null, invalid: s?.status === "invalid" ? { step: s.i, shows: s.shows ?? 0 } : null, proc: processOf(res) ? { res, k: step } : null });
-  }, [res, step]);
+    motionView.set({ pose: s?.place ? (mid ? { ...s.place, ...mid.place } : s.place) : null, trace: trace.length > 1 ? trace : null, springs: s?.springs ?? null, invalid: s?.status === "invalid" ? { step: s.i, shows: s.shows ?? 0 } : null, proc: processOf(res) ? { res, k: step } : null });
+  }, [res, step, mid]);
   // sítě procesní vrstvy (obrobek po operaci, odpad) – načtou se jednou po výsledku; 3D okno je pak čte synchronně
   useEffect(() => {
     if (res && processOf(res)) void ensureProcessMeshes(res, docRef.current, envRef.current().process);
@@ -400,7 +408,11 @@ export function MotionPanel({
     const host: ExportHost = {
       ...player,
       // procesní vrstva: stav obrobku a odpad podle kroku před zobrazeným časem (sítě musí být načtené – viz níže)
-      setPose: (p) => motionView.set({ pose: p.place, trace: p.trace, springs: p.springs, proc: processOf(r) ? { res: r, k: p.k } : null }),
+      setPose: (p) => {
+        motionView.set({ pose: p.place, trace: p.trace, springs: p.springs, proc: processOf(r) ? { res: r, k: p.k } : null });
+        // úsečka vůle s každým snímkem (QA3-B113: zůstávala v poloze přehrávače před exportem) – nejbližší krok snímku
+        clearanceGap.set(gapAt(r, d, p.step));
+      },
       save,
       progress: (t) => setRec(t),
       cancelled: () => exportCancel.current,
@@ -414,7 +426,10 @@ export function MotionPanel({
       flash(rep.text);
     } finally {
       setRec(null);
-      if (alive.current) showStep(r, stepRef.current);
+      if (alive.current) {
+        showStep(r, stepRef.current);
+        clearanceGap.set(gapAt(r, d, stepRef.current));
+      }
     }
   };
   /** použije uložený pohled studie (kamera a řez okna) */
@@ -514,6 +529,9 @@ export function MotionPanel({
       const mo = buildMotor(dInput, { id: i >= 0 ? study.motors[i].id : "draft", mate: dMate.id, abs: dAbs, current: dCur });
       if (draft.atLimit === "error") mo.atLimit = "error";
       const motors = i >= 0 ? study.motors.map((x, k) => (k === i ? mo : x)) : [...study.motors, mo];
+      // QA3-U132: motor ve fázi, která čeká na tentýž motor – odmítnout už při uložení motoru
+      const loop = phaseProblems({ ...study, motors }, doc.mates ?? []).find((p) => p.includes(tr("motor {0}", (i >= 0 ? i : motors.length - 1) + 1)));
+      if (loop) throw new Error(loop);
       const fit = fitDuration({ ...study, motors }, i >= 0 ? i : motors.length - 1);
       const notes = motorNotes({ motors: [mo], duration: fit.duration, collisions: study.collisions }, doc.mates ?? [], (m) => m.name ?? tr(MATE_LABEL[m.type]));
       return { mo, motors, index: i >= 0 ? i : motors.length - 1, duration: fit.duration, extended: fit.note?.text ?? null, notes, error: null as string | null };
@@ -786,7 +804,7 @@ export function MotionPanel({
                       <option value="time">{tr("za čas")}</option>
                       <option value="speed">{tr("rychlostí")}</option>
                     </select>
-                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} min={0} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, value: v } : x)) })} />
+                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, value: v } : x)) })} />
                     <button type="button" data-motor-leg-remove={k + 1} title={tr("Odebrat úsek")} onClick={() => setDraft({ ...draft, legs: draft.legs!.filter((_, j) => j !== k) })} className="pb-1 text-[#6b7785] hover:text-brand">
                       <CadIcon name="x" className="h-3.5 w-3.5" />
                     </button>
@@ -808,8 +826,9 @@ export function MotionPanel({
             ) : null}
             {/* časové okno a fáze: od kdy motor jede (vlna 22, bod 3) */}
             <div className="grid grid-cols-3 gap-1.5" data-motor-window>
-              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} min={0} suffix="s" onChange={(v) => setDraft({ ...draft, t0: v > 0 ? v : undefined })} />
-              <Num label={tr("Konec okna [s]")} value={draft.t1 ?? 0} step={0.1} min={0} suffix="s" onChange={(v) => setDraft({ ...draft, t1: v > 0 ? v : undefined })} />
+              {/* záporné hodnoty a konec před začátkem odmítne buildMotor s hláškou pod formulářem (Uložit zakázáno) – QA3-B103, U129 */}
+              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t0: v !== 0 ? v : undefined })} />
+              <Num label={tr("Konec okna [s]")} hint={tr("0 = do konce studie")} value={draft.t1 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t1: v !== 0 ? v : undefined })} />
               <label className="block text-[10.5px] text-[#4a5664]">
                 {tr("Začne s fází")}
                 <select data-motor-phase value={draft.phase ?? ""} onChange={(e) => setDraft({ ...draft, phase: e.target.value || undefined })} className="mt-0.5 w-full rounded border border-[#cfd6de] bg-white px-1 py-1 text-[11px]">
@@ -986,7 +1005,7 @@ export function MotionPanel({
                 ⚠ {x.text}
               </p>
             ))}
-            <ClearanceResult res={res} doc={doc} step={step} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} />
+            <ClearanceResult res={res} doc={doc} step={step} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} mid={mid} onMid={(m) => (setPlay(null), setPos({ res, i: m.k }), setMidPose({ res, m }))} />
             <ProcessState res={res} doc={doc} step={step} />
             <label className="flex items-center gap-1.5 text-[11px] text-[#4a5664]">
               <input type="checkbox" data-motion-detail className="accent-[#E03930]" checked={detail} onChange={(e) => setDetail(e.target.checked)} />

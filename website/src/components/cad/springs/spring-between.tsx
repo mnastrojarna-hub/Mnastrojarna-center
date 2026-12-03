@@ -126,8 +126,16 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
   const [rate, setRate] = useState<number | null>(null);
   const [holes, setHoles] = useState(a.kind === "cylinder" || b.kind === "cylinder");
   const [busy, setBusy] = useState(false);
+  // pole s neplatným zápisem (QA3-U138): klíč → popis; dokud nějaké je, Vytvořit je zakázané a hláška říká které
+  const [badFields, setBadFields] = useState<Record<string, string>>({});
+  const markBad = (key: string, label: string) => (b: boolean) => setBadFields((cur) => {
+    if (!!cur[key] === b) return cur;
+    const { [key]: _drop, ...rest } = cur;
+    void _drop;
+    return b ? { ...rest, [key]: label } : rest;
+  });
   const guided = a.kind === "cylinder" || b.kind === "cylinder";
-  const calc = useMemo(() => springLite(s, lay.seat, guided), [s, lay.seat, guided]);
+  const calc = useMemo(() => springLite(s, lay.seat, guided, rate), [s, lay.seat, guided, rate]);
   const R = rate ?? calc.R;
   const F = R * (s.L0 - lay.seat);
   const nm = (id: string) => doc.components?.find((c) => c.id === id)?.name ?? "?";
@@ -138,7 +146,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
       <span>
         <b className="font-semibold">{sym}</b> <span className="text-[#5b6776]">{label}</span>
       </span>
-      <DecimalInput data-spring-row={key} aria-label={`${sym} ${label}`} className={input} value={s[key] as number} valid={(v) => v > 0} onValue={(v) => v !== null && setS((cur) => ({ ...cur, [key]: v }))} />
+      <DecimalInput data-spring-row={key} aria-label={`${sym} ${label}`} className={input} value={s[key] as number} valid={(v) => v > 0} onBadText={markBad(key, sym)} onValue={(v) => v !== null && setS((cur) => ({ ...cur, [key]: v }))} />
     </label>
   );
   const fromExisting = (id: string) => {
@@ -184,7 +192,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
               <span>
                 <b className="font-semibold">R</b> <span className="text-[#5b6776]">{tr("tuhost (ručně)")}</span>
               </span>
-              <DecimalInput data-spring-row="rate" aria-label={tr("tuhost (ručně)")} className={input} placeholder={fmt(calc.R, 3)} value={rate} empty valid={(v) => v > 0} onValue={setRate} />
+              <DecimalInput data-spring-row="rate" aria-label={tr("tuhost (ručně)")} className={input} placeholder={fmt(calc.R, 3)} value={rate} empty valid={(v) => v > 0} onBadText={markBad("rate", "R")} onValue={setRate} />
             </label>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} className="shrink-0 rounded border border-[#e3e8ee] bg-white" aria-label={tr("Náhled pružiny")}>
@@ -229,6 +237,11 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
             ))}
           </tbody>
         </table>
+        {Object.keys(badFields).length > 0 && (
+          <p data-spring-invalid className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
+            ✗ {tr("Neplatná hodnota v poli {0} – zadejte kladné číslo (u R prázdné = spočtená tuhost). Hodnota se nepoužila.", Object.values(badFields).join(", "))}
+          </p>
+        )}
         {calc.issues.map((t) => (
           <p key={t} data-spring-issue className="rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">
             {calc.bad ? "✗" : "⚠"} {t}
@@ -273,7 +286,7 @@ function SpringBetweenDialog({ a, b, doc, existing, onCancel, onCreate }: { a: P
           <button
             type="button"
             data-spring-create
-            disabled={busy || calc.bad || !(s.d > 0 && s.De > s.d && s.L0 > 0 && s.n > 0)}
+            disabled={busy || calc.bad || Object.keys(badFields).length > 0 || !(s.d > 0 && s.De > s.d && s.L0 > 0 && s.n > 0)}
             onClick={async () => {
               setBusy(true);
               await onCreate(text);
