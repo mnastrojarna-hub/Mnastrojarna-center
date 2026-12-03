@@ -41,6 +41,16 @@ describe("sestava – vlna 24 kolo 2 (skutečné jádro)", async () => {
     }
   }, 300_000);
 
+  it("QA3-B112: otisk hlubší než deska = ⚠ motion.process-pierced (průchozí otvor), mělký otisk bez něj", async () => {
+    const out = async (depth: number) => {
+      const script = [...RIG, 'sestava vazba vzdálenost "Kolík" spodní "Deska" horní hodnota 40 název "Z"', 'pohyb motor lineární vazba "Z" 40..-20 kroky 12', `pohyb proces ražení "Kolík" "Deska" hloubka ${depth}`, "pohyb"].join("\n");
+      return formatFull(await runScript(new MemoryWorkspace(), script, host()));
+    };
+    const deep = await out(20);
+    expect(deep).toMatch(/motion\.process-pierced .*otisk proděravěl obrobek „Deska“ – nástroj prošel celou tloušťkou 10 mm/);
+    expect(await out(2)).not.toMatch(/process-pierced/);
+  }, 300_000);
+
   it("QA3-B109: pružina mezi horní rovinou desky a spodním čelem kolíku stojí pod kolíkem (X80 Y40)", async () => {
     const script = [...RIG, 'sestava vazba zámek "Kolík" "Deska"', 'sestava pružina nová materiál 1.4310 mezi "Deska" horní "Kolík" spodní', "sestava"].join("\n");
     const out = formatFull(await runScript(new MemoryWorkspace(), script, host()));

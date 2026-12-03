@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { FaceGeo, GeoProvider } from "./mates";
-import { motionIssues, runMotion } from "./motion";
+import { motionFindings, motionIssues, runMotion } from "./motion";
 import { phaseProblems } from "./motion-phases";
 import { springLite } from "./asm-spring-between";
 import { buildMotor, fitDuration, motorAt, motorRangeText, motorSpan } from "./motor-model";
@@ -36,7 +36,13 @@ describe("QA3-B106: motor v Drážce nepřejede fyzické konce vedení", () => {
         expect(Math.min(...xs), `${to}`).toBeGreaterThan(20 - 1e-6);
         expect(xs.at(-1)!, `${to}`).toBeCloseTo(end, 5);
         // za koncem vedení: motor stojí na mezi (ne „vše splněno“)
-        if (to !== 60) expect(motionIssues(res, doc).length, `${to}`).toBeGreaterThan(0);
+        if (to !== 60) {
+          expect(motionIssues(res, doc).length, `${to}`).toBeGreaterThan(0);
+          // QA3-U137: brání konec vedení, ne „(nezjištěno)“
+          const lim = motionFindings(res, doc).find((x) => x.code === "motion.motor-limit")!;
+          expect(lim.text).toMatch(value === undefined ? /brání: „Drážka A → B“ .* na mezi/ : /brání: konec drážky „Drážka“ – čep dojel na konec vedení/);
+          expect(lim.text).not.toMatch(/nezjištěno/);
+        }
         else expect(res.conflictSteps).toBe(0);
       }
     });
@@ -136,4 +142,22 @@ describe("QA3-B107: lineární motor na Šroubu bez meze – žádný falešný 
       expect(res.steps.at(-1)!.place.A.rotation[2]).toBeCloseTo(res.steps[0].place.A.rotation[2], 4);
     });
   }
+});
+
+describe("QA3-U136: dva rozporné motory v režimu stop – popis kompromisu, ne „stojí na mezi“", () => {
+  it("Vzdálenost 10→40 a souosý posuv −10: text říká, že poloha je kompromis obou motorů", async () => {
+    const plane = (origin: Vec3, normal: Vec3): FaceGeo => ({ kind: "plane", origin, normal });
+    const G: Geos = { A: { f0: plane([0, 0, 0], [0, 0, -1]), f1: cyl([0, 0, 0], Z, 5) }, B: { f0: plane([0, 0, 0], Z), f1: cyl([0, 0, 0], Z, 5) } };
+    const mates: Mate[] = [
+      { id: "d", type: "distance", a: f("A", 0), b: f("B", 0), value: 20 },
+      { id: "c", type: "concentric", a: f("A", 1), b: f("B", 1) },
+    ];
+    const doc: CadDoc = { ...emptyDoc("T"), kind: "assembly", components: [comp("B", P(), true), comp("A", P([0, 0, 20]))], mates };
+    const res = await runMotion(doc, provider(G), { motors: [{ id: "m1", kind: "linear", mate: "d", from: 20, to: 40 }, { id: "m2", kind: "linear", mate: "c", from: 0, to: -10 }], duration: 2, steps: 10 });
+    const lim = motionFindings(res, doc).filter((x) => x.code === "motion.motor-limit");
+    expect(lim.length).toBeGreaterThan(0);
+    expect(lim[0].text).toMatch(/v rozporu s jiným motorem/);
+    expect(lim[0].text).toMatch(/KOMPROMIS/);
+    expect(lim[0].text).not.toMatch(/poslední dosažitelné poloze/);
+  });
 });

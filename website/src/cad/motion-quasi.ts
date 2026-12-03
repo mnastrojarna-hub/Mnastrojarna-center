@@ -287,8 +287,10 @@ export function solveStep<T = unknown>(
       }
       return { status: "stopped", cause: "motor", blocking, short, ...(o.describe ? { info: o.describe(blocking, short) } : {}) };
     }
-    const info = o.describe?.(blocking, short);
+    // režim chyba: krok se zahodí a zobrazí se poslední platná poloha – odchylky popsat v NÍ, ne v odmítnuté kandidátní poloze
+    // na mezi (QA3-U134: „motor −20 mm místo −20,13 mm“ u čepu, který drží na −17,6 mm)
     restore();
+    const info = o.describe?.(blocking, short);
     return { status: "invalid", cause: "motor", blocking, short, ...(info !== undefined ? { info } : {}) };
   }
   // tvrdé podmínky si odporují samy: porušené v kompromisu samotných tvrdých podmínek

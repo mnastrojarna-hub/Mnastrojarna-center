@@ -312,6 +312,7 @@ async function compute(req: ProcReq): Promise<Held> {
   let through = false;
   let depth = 0;
   let dHit: Vec3 | null = null;
+  let pierced: number | undefined;
   let state = 0;
   let error: string | undefined;
   let computed = 0;
@@ -363,6 +364,7 @@ async function compute(req: ProcReq): Promise<Held> {
       R = next;
       const rr = shapeRange(R, d);
       depth = Math.max(depth, rr[1] - rr[0]);
+      if (req.kind !== "cut" && pierced === undefined && penEff - (ext[1] - ext[0]) > EPS_THROUGH) pierced = ext[1] - ext[0];
       if (thr && !through) {
         through = true;
         thickness = ext[1] - ext[0];
@@ -392,6 +394,7 @@ async function compute(req: ProcReq): Promise<Held> {
     dir: dHit ?? dir,
     thickness,
     volume0,
+    ...(pierced !== undefined ? { pierced } : {}),
     ...(cand.length > pick.size ? { approx: { contact: cand.length, computed: pick.size } } : {}),
     ...(error ? { error } : {}),
     ms: Date.now() - t0,

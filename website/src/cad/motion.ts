@@ -1071,13 +1071,19 @@ export function motionFindings(res: MotionResult, doc: CadDoc): MotionFinding[] 
       const got = `${txt(s0.reached?.[mi] ?? NaN, 3)}${unitOf(mi)}`;
       // brání jiný motor (tentýž stupeň volnosti – jeho odchylka je v kroku): jméno motoru místo „(nezjištěno)“ (bod 10 – kolo 6)
       const rivals = other.length ? [] : devs.filter((d) => d.motor !== undefined && d.motor !== mi);
-      const blockers = rivals.length ? rivals.slice(0, DEV_SUMMARY).map((d) => tr("motor {0} ({1}) – tentýž stupeň volnosti", d.motor! + 1, motorMateName(res, doc, d.motor!))).join("; ") : list(other);
+      // konec vedení samotné vazby motoru (Dráha po hraně, Drážka): jmenovat ho, ne „(nezjištěno)“ (QA3-U137)
+      const own = (res.mates ?? doc.mates ?? []).find((x) => x.id === res.motors[mi]?.mate);
+      const guideEnd = !other.length && !rivals.length && (own?.type === "path" || own?.type === "slot") ? (own.type === "path" ? tr("konec dráhy „{0}“ – motor dojel na konec zvolené hrany / křivky (dosažitelný posuv {1})", motorMateName(res, doc, mi), got) : tr("konec drážky „{0}“ – čep dojel na konec vedení (dosažitelný posuv {1})", motorMateName(res, doc, mi), got)) : null;
+      const blockers = rivals.length ? rivals.slice(0, DEV_SUMMARY).map((d) => tr("motor {0} ({1}) – tentýž stupeň volnosti", d.motor! + 1, motorMateName(res, doc, d.motor!))).join("; ") : (guideEnd ?? list(other));
       const args = [String(mi + 1), when, blockers];
       out.push({
         code: "motion.motor-limit",
         args,
         steps: [s0.i, s1.i],
-        text: tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers),
+        // QA3-U136: dva motory na tomtéž stupni volnosti – poloha je kompromis obou požadavků (nejmenší čtverce), ne zastavení na mezi
+        text: rivals.length
+          ? tr("motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)", mi + 1, when, want, got, blockers)
+          : tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers),
       });
     } else {
       const shows = s0.shows ?? 0;
