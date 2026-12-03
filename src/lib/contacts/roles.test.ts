@@ -20,10 +20,10 @@ const book: PartyAddressBook = {
 };
 
 describe("pickRecipients", () => {
-  it("faktura vždy na fakturační + kontakt zakázky a další fakturační v kopii", () => {
+  it("faktura vždy na fakturační, další fakturační v kopii — kontakt zakázky do kopie ne (3. 12.)", () => {
     const r = pickRecipients("faktura", book, { email: "Pavel <novak@bosch.test>", name: "Pavel Novák" });
     expect(r.to).toEqual(["faktury@bosch.test"]);
-    expect(r.cc).toEqual(["eva@bosch.test", "novak@bosch.test"]);
+    expect(r.cc).toEqual(["eva@bosch.test"]);
     expect(r.reason).toContain("Fakturační e-mail zákazníka");
     expect(r.source).toBe("role");
   });
@@ -53,7 +53,7 @@ describe("pickRecipients", () => {
     expect(b.reason).toContain("dodací listy nemají vlastní e-mail");
     expect(pickRecipients("dodaci_list", book, jc)).toMatchObject({ to: ["novak@bosch.test"], source: "job_contact" });
   });
-  it("potvrzení objednávky (14. 11.): e-mail „Objednávky / potvrzení“ v Komu, kontakt zakázky v Kopii", () => {
+  it("potvrzení objednávky: e-mail „Objednávky / potvrzení“ v Komu, další v Kopii — kontakt zakázky ne (3. 12.)", () => {
     const jc = { email: "novak@bosch.test", name: "Pavel Novák" };
     const withBuy: PartyAddressBook = {
       ...book,
@@ -65,8 +65,8 @@ describe("pickRecipients", () => {
       ],
     };
     const r = pickRecipients("potvrzeni", withBuy, jc);
-    expect(r).toMatchObject({ to: ["vojcikova@bosch.test"], cc: ["objednavky@bosch.test", "novak@bosch.test"], source: "role", role: "nakup" });
-    expect(r.reason).toBe("Nákupní e-mail zákazníka (objednávky): Natálie Vojčíková · v kopii kontakt zakázky (Pavel Novák)");
+    expect(r).toMatchObject({ to: ["vojcikova@bosch.test"], cc: ["objednavky@bosch.test"], source: "role", role: "nakup" });
+    expect(r.reason).toBe("Nákupní e-mail zákazníka (objednávky): Natálie Vojčíková · další v kopii");
     // kontakt zakázky = nákupní osoba → bez duplicity v kopii
     const same = pickRecipients("potvrzeni", withBuy, { email: "Natálie <vojcikova@bosch.test>", name: "Natálie Vojčíková" });
     expect(same).toMatchObject({ to: ["vojcikova@bosch.test"], cc: ["objednavky@bosch.test"], source: "role" });
