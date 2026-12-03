@@ -463,9 +463,10 @@ export function CadApp() {
     dirty.current = true;
     lastStep.current = { key: null, at: 0 };
     setHist((h) => {
-      const i = h.present === anchor ? h.past.length : h.past.lastIndexOf(anchor);
+      // kroky PO začátku relace zmizí; stav na začátku relace zůstane jako předchozí krok (Zpět = stav před úpravou bloku)
+      const i = h.present === anchor ? -1 : h.past.lastIndexOf(anchor);
       if (i < 0) return { past: [...h.past.slice(-80), h.present], present: next, future: [] };
-      return { past: h.past.slice(0, i), present: next, future: [] };
+      return { past: h.past.slice(0, i + 1), present: next, future: [] };
     });
   };
   const redo = () => {
