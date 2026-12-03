@@ -74,3 +74,20 @@ describe("proměnné a vazby (B41 / NAV-03, NAV-04, NAV-07 / B42)", () => {
     expect(write).not.toHaveBeenCalled();
   });
 });
+
+describe("QA2-01 – skica na pomocné rovině následuje rodiče", () => {
+  it("výška kvádru 20 → 30: rovina i skica (starší soubor bez planeDef) se posunou na Z30", async () => {
+    const fs = await import("node:fs");
+    const d0 = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../testdata/qa2/QA-FULL-02_REFERENCE.mncad"), "utf8")) as CadDoc;
+    const d = { ...d0, features: d0.features.map((f) => (f.type === "box" ? ({ ...f, size: [60, 40, 30] } as Feature) : f)) };
+    const res = await buildDoc(d);
+    expect(res.status.every((s) => s.ok)).toBe(true);
+    expect(res.resolved?.datums?.k91om3e?.origin[2]).toBeCloseTo(30, 6);
+    const pl = res.resolved?.planes?.mo74ehs;
+    expect(pl?.kind === "custom" && pl.origin[2]).toBeCloseTo(30, 6);
+    // nová skica s planeDef → stejně
+    const d2 = { ...d, features: d.features.map((f) => (f.type === "sketch" ? ({ ...f, planeDef: { kind: "datum", featureId: "k91om3e" } } as Feature) : f)) };
+    const pl2 = (await buildDoc(d2)).resolved?.planes?.mo74ehs;
+    expect(pl2?.kind === "custom" && pl2.origin[2]).toBeCloseTo(30, 6);
+  }, 60_000);
+});

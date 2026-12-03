@@ -136,7 +136,7 @@ import { AsmMassDialog } from "./asm-mass-dialog";
 import { allColored, colorComponents, colorTargets } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
-import type { Ref } from "@/cad/refs";
+import type { PlaneDef, Ref } from "@/cad/refs";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { SheetAside } from "./bottom-sheet";
 import { Sketcher, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
@@ -2528,8 +2528,9 @@ export function CadApp() {
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
   };
-  const createSketch = (plane: SketchPlane) => {
-    const f: Feature = { id: uid(), name: nextName(doc, "sketch"), type: "sketch", plane, entities: [] };
+  const createSketch = (plane: SketchPlane, planeDef?: PlaneDef) => {
+    // QA2-01: skica na pomocné rovině drží asociativní vazbu (planeDef) – po změně rodiče se posune s rovinou
+    const f: Feature = { id: uid(), name: nextName(doc, "sketch"), type: "sketch", plane, entities: [], ...(planeDef ? { planeDef } : {}) };
     commit({ ...doc, features: [...doc.features, f] });
     setPlanePick(false);
     setActiveId(null);
@@ -3244,7 +3245,7 @@ export function CadApp() {
     { id: "faceOff", label: tr("Rovnoběžně s vybranou plochou…"), icon: "face", tone: "sketch", disabled: selFaces.length !== 1, hint: tr("nejdřív vyberte 1 rovinnou plochu"), why: tr("nejdřív vyberte 1 rovinnou plochu"), onClick: parallelFace },
     { id: "mid", label: tr("Střední rovina mezi 2 plochami"), icon: "face", tone: "sketch", disabled: selFaces.length !== 2, hint: tr("nejdřív vyberte 2 plochy"), why: tr("nejdřív vyberte 2 plochy"), onClick: midPlane },
     { id: "pts", label: tr("Třemi body (3 vybrané vrcholy)"), icon: "datum", tone: "ref", disabled: selVerts.length !== 3, hint: tr("filtr výběru Bod → vyberte 3 vrcholy"), why: tr("filtr výběru Bod → vyberte 3 vrcholy"), onClick: threePoints },
-    ...(datums.length ? ([{ divider: true, label: tr("Pomocné roviny") }, ...datums.map((d) => ({ id: d.id, label: d.name, icon: "datum" as CadIconName, tone: "ref" as const, onClick: () => createSketch({ kind: "custom", origin: d.origin, normal: d.normal, xDir: d.xDir, label: d.name }) }))] as RMenuEntry[]) : []),
+    ...(datums.length ? ([{ divider: true, label: tr("Pomocné roviny") }, ...datums.map((d) => ({ id: d.id, label: d.name, icon: "datum" as CadIconName, tone: "ref" as const, onClick: () => createSketch({ kind: "custom", origin: d.origin, normal: d.normal, xDir: d.xDir, label: d.name }, { kind: "datum", featureId: d.id }) }))] as RMenuEntry[]) : []),
   ];
   const exportEntries: RMenuEntry[] = EXPORTS.map((e) => ({ id: e.f, label: e.label, icon: "export", tone: "file", hint: e.hint, disabled: !hasBody, why: WHY_BODY, onClick: () => exportModel(e.f) }));
   // dokument jako textové příkazy (cad/doc-script.ts) – díl i sestava, i bez tělesa

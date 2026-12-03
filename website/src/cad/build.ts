@@ -834,6 +834,19 @@ export function cachedSteps(input: CadDoc): { n: number; shapes: Shape[]; status
  * `opts.preferActive`: po stavbě přepne aktivní těleso na `doc.activeBody` (jen pro zobrazení v editoru dílu – aktivní těleso je
  * ve výsledném složeném tvaru první, takže indexy jeho ploch a hran souhlasí s tím, co prvky ukládají). Komponenty sestav se staví bez toho.
  */
+/**
+ * QA2-01: starší skica založená na pomocné rovině nesla jen pevnou kopii roviny (popisek = název roviny, stejný počátek
+ * a normála jako uložená rovina). Takovou skicu svážeme s rovinou, aby po změně rodiče následovala.
+ */
+function legacyDatumDef(f: SketchF, features: Feature[], i: number): PlaneDef | undefined {
+  const p = f.plane;
+  if (p.kind !== "custom" || !p.label) return undefined;
+  const same = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
+  const d = features.slice(0, i).find((x) => x.type === "datum" && x.name === p.label);
+  if (!d || d.type !== "datum" || !same(d.origin, p.origin) || !same(d.normal, p.normal)) return undefined;
+  return { kind: "datum", featureId: d.id };
+}
+
 export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { preferActive?: boolean; onProgress?: BuildProgressFn; noCache?: boolean } = {}): Promise<{ body: Shape | null; status: FeatureStatus[]; paramErrors: string[]; resolved: Resolved; bodies: NamedBody[] }> {
   const { doc, errors: paramErrors } = resolveDoc(input);
   // chybějící data importu (dorazí s dalším požadavkem) – selhaný import se nesmí zapamatovat pro tentýž dokument
@@ -1071,12 +1084,13 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       }
       switch (f.type) {
         case "sketch": {
-          if (!f.planeDef) {
+          const pd = f.planeDef ?? legacyDatumDef(f, doc.features, i);
+          if (!pd) {
             sketches.set(f.id, f);
             break;
           }
           try {
-            const plane = planeDefToSketchPlane(rctx(ctxOf()), f.planeDef, planeDefLabel(f.planeDef));
+            const plane = planeDefToSketchPlane(rctx(ctxOf()), pd, f.planeDef ? planeDefLabel(pd) : f.plane.kind === "custom" ? f.plane.label : undefined);
             const sk: SketchF = { ...f, plane };
             sketches.set(f.id, sk);
             features[i] = sk;
