@@ -167,9 +167,16 @@ export const hasWeb = (o: BodyOpts) => o.webT > 0 && o.webT < o.b - 1e-9;
 /** hláška „díra zasahuje do ozubení“ – s drážkou pro pero, nebo bez ní (podle zadání) */
 export const boreRootText = (o: BodyOpts, rootD: string) =>
   keyOf(o).b > 0 ? tr("Díra Ø{0} (s drážkou) zasahuje do ozubení – patní průměr je Ø{1}. Zmenšete díru, nebo zvětšete kolo.", nf(o.bore), rootD) : tr("Díra Ø{0} zasahuje do ozubení – patní průměr je Ø{1}. Zmenšete díru, nebo zvětšete kolo.", nf(o.bore), rootD);
+/** nejmenší stěna náboje nad dírou s drážkou [mm na stranu] */
+export const HUB_WALL = 0.5;
 /** hláška „náboj musí být větší než díra“ – s drážkou pro pero, nebo bez ní */
-export const hubBoreText = (o: BodyOpts, reach: number) =>
-  keyOf(o).b > 0 ? tr("Náboj Ø{0} musí být větší než díra s drážkou (Ø{1}).", nf(o.hubD), nf(2 * reach, 1)) : tr("Náboj Ø{0} musí být větší než díra (Ø{1}).", nf(o.hubD), nf(2 * reach, 1));
+export const hubBoreText = (o: BodyOpts, reach: number) => {
+  // skutečná mez podmínky `hubD/2 > reach + HUB_WALL` (Q-U03): díra (s drážkou) + stěna 0,5 mm na stranu, zaokrouhleno nahoru
+  const min = nf((Math.floor(2 * (reach + HUB_WALL) * 10 + 1e-9) + 1) / 10, 1); // nejmenší přípustná hodnota po 0,1 mm
+  return keyOf(o).b > 0
+    ? tr("Náboj Ø{0} je malý – nejmenší přípustný je Ø{1} (díra s drážkou Ø{2} + stěna 0,5 mm na stranu).", nf(o.hubD), min, nf(2 * reach, 1))
+    : tr("Náboj Ø{0} je malý – nejmenší přípustný je Ø{1} (díra Ø{2} + stěna 0,5 mm na stranu).", nf(o.hubD), min, nf(2 * reach, 1));
+};
 
 /**
  * Kontrola těla kola. `rootR` = patní poloměr (vnější mez pro díru, náboj a díry), `m` = modul (měřítko mezí),
@@ -187,7 +194,7 @@ export function bodyIssues(o: BodyOpts, g: { rootR: number; tipR: number; m: num
   } else if (o.keyway) warn("keyway", "key-nobore", tr("Drážka pro pero se bez díry nevytvoří – zadejte průměr díry."));
   if ((o.hubD > 0) !== (o.hubL > 0)) err(o.hubD > 0 ? "hubL" : "hubD", "hub-half", tr("Náboj potřebuje průměr i délku – doplňte obojí, nebo obojí nechte nulové."));
   if (hasHub(o)) {
-    if (o.hubD / 2 <= reach + 0.5) err("hubD", "hub-bore", hubBoreText(o, reach));
+    if (o.hubD / 2 <= reach + HUB_WALL) err("hubD", "hub-bore", hubBoreText(o, reach));
     // náboj musí zůstat pod patou zubu (jinak zakryje paty zubů); blízko paty jen varování – nástroj na ozubení (odvalovací
     // fréza, obrážecí nůž) potřebuje za čelem místo pro výběh
     if (o.hubD / 2 > g.rootR - 1e-6) err("hubD", "hub-root", tr("Náboj Ø{0} zasahuje do zubů – musí být menší než patní průměr Ø{1}.", nf(o.hubD), nf(2 * g.rootR, 2)));

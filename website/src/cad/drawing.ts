@@ -1608,11 +1608,14 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // výška pásu nad spodním okrajem: razítko + kusovník + tabulka děr (dlouhá ve dvou sloupcích – výšku dá první)
   // tabulka údajů pružin leží nad tabulkou děr – její výška patří do pásu i do odsazení patičky razítka („Rozměry v mm“, List)
   const springH = opts.springTable ? springTableHeight(meta.springData) : 0;
-  // tabulky ozubení nad tabulkou děr (a nad tabulkou pružiny, drawing-geartable.ts): nejvýš dvě vedle sebe, šířka 110 mm na kolo
-  const gearTabs = opts.gearTable ? (meta.gears ?? []) : [];
+  // tabulky ozubení v pravém horním rohu listu (R22, pod tabulkou revizí, drawing-geartable.ts): nejvýš dvě vedle sebe,
+  // šířka 110 mm na kolo; výchozí zapnuto (vypíná jen výslovné `gearTable: false`) – do pásu nad razítkem nepatří
+  const gearTabs = opts.gearTable !== false ? (meta.gears ?? []) : [];
   const gearH = gearTableHeight(gearTabs);
+  /** horní hrana pásu tabulek ozubení: pod tabulkou revizí (ta je na M + 6, řádek 6 mm), jinak u horního rámu */
+  const gearTop = M + (meta.revisions?.length ? 6 + (meta.revisions.length + 1) * 6 + 3 : 3);
   // tabulky nad razítkem kromě kusovníku (tabulka děr, údaje pružin)
-  const tablesH = holeTableHeight(holeTableColumns(holeRows)[0]) + springH + gearH;
+  const tablesH = holeTableHeight(holeTableColumns(holeRows)[0]) + springH;
   // kusovník (vlna 22, bod 17): nad razítkem, dlouhý ve sloupcích vlevo od razítka, nebo na samostatném listu – nikdy tiché
   // zmenšení pohledů na 1:200 ani přetečení přes horní rám (plán podle formátu listu: `bomPlanFor`)
   const bomRows = meta.bom?.length ? bomRowsOf(meta.bom) : [];
@@ -1756,7 +1759,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     const area: Rect = { x: M_LEFT, y: M, w: W - M_LEFT - M, h: H - 2 * M - tbh - 4 };
     const bounds: Rect = { x: M_LEFT + 4, y: M + 4, w: W - M_LEFT - M - 8, h: H - 2 * M - 8 };
     const fixed: Rect[] = [{ x: W - M - TB.w - 3, y: H - M - tbh - 12, w: TB.w + 3, h: tbh + 12 }];
-    if (gearTableWidth(gearTabs) > TB.w) fixed.push({ x: W - M - gearTableWidth(gearTabs) - 3, y: H - M - tbh - 12, w: gearTableWidth(gearTabs) + 3, h: gearH + 12 });
+    if (gearTabs.length) fixed.push({ x: W - M - gearTableWidth(gearTabs) - 3, y: gearTop - 3, w: gearTableWidth(gearTabs) + 3, h: gearH + 3 });
     if (meta.revisions?.length) fixed.push({ x: W - M - 124 - 3, y: M, w: 127, h: 6 + (meta.revisions.length + 1) * 6 + 3 });
     // další sloupce kusovníku vlevo od razítka (dosedají na spodní rám, výška celého pásu)
     if (bp.mode === "columns" && bp.cols.length > 1) fixed.push({ x: W - M - TB.w - (bp.cols.length - 1) * BOM_W - 3, y: H - M - tbh - 3, w: (bp.cols.length - 1) * BOM_W + 3, h: tbh + 3 });
@@ -2245,8 +2248,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH, w: TB.w, h: springH });
   }
   if (gearTabs.length) {
-    // nad tabulkou děr (yTop = horní hrana kusovníku / razítka), překryv s pohledy = varování jako u tabulky děr
-    const g = drawGearTables(SW - M, yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - (opts.springTable && meta.springData?.length ? springH : 0), gearTabs, polys, texts);
+    // pravý horní roh (R22): spodní hrana pásu = horní hrana + výška; překryv s pohledy = varování jako u tabulky děr
+    const g = drawGearTables(SW - M, gearTop + gearH, gearTabs, polys, texts);
     warnings.push(...g.warnings);
     const hit = ownViews().filter((p) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, g));
     if (hit.length) {

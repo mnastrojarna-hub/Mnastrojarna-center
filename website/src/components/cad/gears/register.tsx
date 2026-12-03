@@ -12,12 +12,10 @@ import { useMemo } from "react";
 import { tr } from "@/cad/i18n";
 import { KINDS, GEAR_KINDS, kindOfExt, rowsToParams, type GearData, type GearRow } from "@/cad/gears";
 import type { ExtParam } from "@/cad/ext/registry";
-import type { Ref } from "@/cad/refs";
-import { ExtDirectionParam } from "../ext-params";
 import { registerIcon } from "../ext/icons";
 import { registerExtUi, type ExtActionApi, type ExtFormProps } from "../ext/registry";
-import { RefField } from "../ref-field";
 import { GearPreview } from "./gear-preview";
+import { gearRefRow } from "./gear-ref-row";
 import { GearTable } from "./gear-table";
 import { openGearWizard, type GearWizardOpts } from "./gear-wizard";
 import { evaluate, gearName } from "./wizard-state";
@@ -50,7 +48,7 @@ export function openGears(api: ExtActionApi, opts: GearWizardOpts = {}): Promise
     api.notice(tr("Kola a ozubení"), textHelp());
     return Promise.resolve();
   }
-  return openGearWizard({ doc: api.doc, commit: api.commit, flash: api.flash, runText: api.runText }, opts);
+  return openGearWizard({ doc: api.doc, commit: api.commit, flash: api.flash, runText: api.runText, refs: api.refs }, opts);
 }
 
 registerExtUi("gear.wizard", { action: (api) => openGears(api) });
@@ -62,24 +60,7 @@ function GearEditForm({ f, onChange }: ExtFormProps) {
   const data = useMemo<GearData>(() => ({ ...def.defaults(), ...(f.data ?? {}) }), [def, f.data]);
   const ev = useMemo(() => evaluate(def.kind, data), [def, data]);
   const params = useMemo(() => rowsToParams(def.rows), [def]);
-  const special = (r: GearRow) => {
-    if (r.kind === "point")
-      return (
-        <div>
-          <RefField label={r.label} want="point" allowXyz={false} compact value={(f.data?.[r.key] as Ref | undefined) ?? undefined} onChange={(ref) => onChange({ [r.key]: ref })} />
-          {!!f.data?.[r.key] && (
-            <button type="button" className="mt-1 text-[11px] text-brand underline" onClick={() => onChange({ [r.key]: null })}>
-              {tr("Zrušit odkaz (použít souřadnice)")}
-            </button>
-          )}
-        </div>
-      );
-    if (r.kind === "direction") {
-      const p = params.find((x) => x.key === r.key) as Extract<ExtParam, { kind: "direction" }> | undefined;
-      return p ? <ExtDirectionParam p={{ ...p, label: "", hint: undefined }} value={f.data?.[r.key]} onChange={(d) => onChange({ [r.key]: d })} /> : null;
-    }
-    return null;
-  };
+  const special = gearRefRow(params, f.data, onChange);
   const stale = f.name !== gearName(def.kind, data) && /\b[mz]\d/.test(f.name);
   return (
     <div className="space-y-2" data-gear-form={def.kind}>

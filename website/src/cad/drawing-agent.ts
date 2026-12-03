@@ -1614,7 +1614,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (o.holeTable || res.holes?.length) L.push(holeTableLine(res, o));
   if (o.springTable) L.push(res.springTables ? tr("Tabulka pružiny: {0}× nad razítkem (EN ISO 2162-2)", res.springTables) : tr("Tabulka pružiny: v dílu není pružina z tabulky (pružina tlačná | tažná | zkrutná | talířová)"));
   // tabulka ozubení (drawing-geartable.ts): co je na listu, nebo proč tam není
-  if (o.gearTable) L.push(...(gearsOf(doc).length ? gearTableStatus(gearsOf(doc)) : [tr("Tabulka ozubení: v dílu není žádné kolo – tabulka se nekreslí")]));
+  if (o.gearTable === true || (o.gearTable !== false && gearsOf(doc).length)) L.push(...(gearsOf(doc).length ? gearTableStatus(gearsOf(doc)) : [tr("Tabulka ozubení: v dílu není žádné kolo – tabulka se nekreslí")]));
   // funkční rozměry, polohy děr a kontrola tolerancí (B8, B12, 5.3)
   const hm = Object.entries(res.smart?.report.holeMode ?? {});
   // režim generátoru + kolik poloh děr je na listu doopravdy (smazané kóty generátor nevrátí – bod 18)

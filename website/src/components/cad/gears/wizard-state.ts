@@ -47,8 +47,8 @@ export type WizardAction =
 
 /** Klíče umístění a výstupu – nejsou v tabulce průvodce (řeší je patička) a neukládají se jako „naposledy použité“. */
 export const PLACE_KEYS = ["out", "mode", "positionRef", "position", "axis", "turn"] as const;
-/** řádky, které průvodce v tabulce neukazuje (výstup a operace jsou v patičce, odkaz polohy jen ve formuláři úprav) */
-const WIZARD_HIDDEN = new Set(["out", "mode", "positionRef"]);
+/** řádky, které průvodce v tabulce neukazuje (výstup a operace jsou v patičce); odkaz polohy už ano – jako při úpravě (QA2-06) */
+const WIZARD_HIDDEN = new Set(["out", "mode"]);
 
 export const defaultsOf = (kind: GearKind): GearData => KINDS[kind].defaults();
 
@@ -267,7 +267,9 @@ export function planCreate(doc: CadDoc, c: CreateInput): CreatePlan {
     return { kind: "commit", doc: next, feature, name: fname };
   }
   if (c.out === "teeth") return { kind: "error", text: tr("Zuby do tělesa jdou jen do otevřeného dílu s tělesem.") };
-  const data = featureData(c, false);
+  // odkaz polohy míří do otevřeného dokumentu – v novém dílu by nic neznamenal (poloha zůstane souřadnicemi)
+  const { positionRef: _ref, ...data } = featureData(c, false);
+  void _ref;
   const kv = gearKeyValues(def.ext, data);
   const q = (s: string) => `"${s.replace(/"/g, "'")}"`;
   return { kind: "text", script: [`nový díl ${q(name)}`, "materiál ocel", `prvek ${def.ext}${kv ? ` ${kv}` : ""} name=${q(name)}`].join("\n"), name };

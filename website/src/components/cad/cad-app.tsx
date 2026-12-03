@@ -2517,6 +2517,7 @@ export function CadApp() {
     download,
     exportModel: (format) => exportModel(format as ExportFormat),
     runText: (t) => runAgentRef.current(t),
+    refs: { selectionRefs, counts: refCtxValue.counts },
   });
   const addExt = (def: ExtDef) => {
     if (def.action) {

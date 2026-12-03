@@ -18,7 +18,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { cad } from "@/cad/client";
 import { tr } from "@/cad/i18n";
-import { KINDS, type GearData, type GearKind, type PairKind } from "@/cad/gears";
+import { KINDS, rowsToParams, type GearData, type GearKind, type PairKind } from "@/cad/gears";
 import { emptyDoc, uid, type BuildResult, type CadDoc, type Feature } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
@@ -27,6 +27,9 @@ import { Btn, Modal, Segmented } from "../ui";
 import { GearGallery } from "./gear-gallery";
 import { GearPairPanel } from "./gear-pair";
 import { GearPreview } from "./gear-preview";
+import { gearRefRow } from "./gear-ref-row";
+import { RefPickContext } from "../ref-field";
+import type { Ref } from "@/cad/refs";
 import { GearTable } from "./gear-table";
 import { currentData, currentPair, evaluate, featureData, gearLine, gearName, initState, isPart, loadLast, partHasBody, planCreate, planPair, protocolErrors, saveLast, wizardReducer, type Op, type OutMode, type Target } from "./wizard-state";
 
@@ -37,6 +40,8 @@ export type GearWizardApi = {
   flash: (m: string) => void;
   /** spustí textové příkazy jako konzole (nový díl, sestava…); bez něj průvodce kola jen přidává do otevřeného dílu */
   runText?: (text: string) => Promise<string>;
+  /** odkazy výběru pro polohu kola odkazem už při vytvoření (QA2-06) – bez nich pole odkazu nic nenabídne */
+  refs?: { selectionRefs: Ref[]; counts?: { faces: number; edges: number; vertices: number } };
 };
 export type GearWizardOpts = { kind?: GearKind; data?: GearData; pair?: boolean | PairKind };
 
@@ -96,17 +101,22 @@ function GearWizardHost() {
     };
   }, []);
   if (!req) return null;
+  // vlastní kořen Reactu = bez kontextu aplikace: pole odkazu (poloha kola bodem, hranou, plochou) dostane dokument, výběr
+  // a počty entit; klik do 3D okna přes modální okno nejde – „Použít aktuální výběr“ a „Vybrat ze seznamu“ ano (QA2-06)
+  const refCtx = { doc: req.api.doc, target: null, request: () => {}, selectionRefs: req.api.refs?.selectionRefs ?? [], lastPoint: null, counts: req.api.refs?.counts };
   return (
-    <GearWizard
-      key={req.id}
-      api={req.api}
-      opts={req}
-      onClose={() => {
-        cur.current = null;
-        req.resolve();
-        setReq(null);
-      }}
-    />
+    <RefPickContext.Provider value={refCtx}>
+      <GearWizard
+        key={req.id}
+        api={req.api}
+        opts={req}
+        onClose={() => {
+          cur.current = null;
+          req.resolve();
+          setReq(null);
+        }}
+      />
+    </RefPickContext.Provider>
   );
 }
 
@@ -265,7 +275,7 @@ export function GearWizard({ api, opts, onClose }: { api: GearWizardApi; opts: G
                 </button>
               </>
             )}
-            {s.view === "pair" && <span className="min-w-0 flex-1 truncate text-[12px] text-[#6b7785]">{tr("Obě kola jako díly a sestava s vazbou ozubení (v pohybové studii se otáčejí v převodu).")}</span>}
+            {s.view === "pair" && <span className="min-w-0 flex-1 truncate text-[12px] text-[#6b7785]">{tr("Obě kola jako díly a sestava s vazbou ozubení. Pro pohybovou studii doplňte rám a vazby Závěs (kola zatím nemají uložení).")}</span>}
           </div>
         )}
         {s.view === "gallery" && <GearGallery onPick={pick} onPair={() => dispatch({ t: "pair", kind: "spur" })} />}
@@ -273,7 +283,7 @@ export function GearWizard({ api, opts, onClose }: { api: GearWizardApi; opts: G
         {s.view === "table" && (
           <div className="grid gap-3 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-2 md:max-h-[62vh] md:overflow-y-auto md:pr-1">
-              <GearTable rows={def.rows} data={data} onChange={(p) => dispatch({ t: "set", patch: p })} issues={ev.issues} computed={ev.rows} mode="wizard" autoFocus />
+              <GearTable rows={def.rows} data={data} onChange={(p) => dispatch({ t: "set", patch: p })} issues={ev.issues} computed={ev.rows} mode="wizard" autoFocus special={gearRefRow(rowsToParams(def.rows), data, (p) => dispatch({ t: "set", patch: p }))} />
               <button type="button" onClick={() => dispatch({ t: "reset" })} className="text-[11.5px] text-[#6b7785] underline-offset-2 hover:text-brand hover:underline">
                 {tr("Výchozí hodnoty")}
               </button>

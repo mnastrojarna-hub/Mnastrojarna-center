@@ -34,7 +34,6 @@ Náhled se ukáže po opravě řádků označených ✗.	The preview appears onc
 Náhled soukolí	Gear pair preview
 Nově: kola z tabulky s výpočtem (posunutí, rozměr přes zuby, soukolí) – parametrický prvek, který jde později upravit.	New: gears from a table with calculation (profile shift, span measurement, gear pairs) – a parametric feature you can edit later.
 Nový díl z průvodce tady nejde založit – otevřete díl, nebo použijte textový příkaz:	A new part cannot be created from the wizard here – open a part, or use the text command:
-Obě kola jako díly a sestava s vazbou ozubení (v pohybové studii se otáčejí v převodu).	Both gears as parts and an assembly with a gear mate (in a motion study they turn in the ratio).
 Obnovit 3D náhled	Refresh 3D preview
 Operace:	Operation:
 Opravte řádky označené ✗	Fix the rows marked ✗
