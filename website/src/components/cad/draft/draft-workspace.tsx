@@ -21,6 +21,7 @@ import { normalizeDraftDoc, emptyDraftDoc } from "@/cad/draft/doc";
 import { displayHex } from "@/cad/draft/colors";
 import { DRAFT_IMPORT_ACCEPT, draftImport } from "@/cad/draft/io";
 import { windowWord } from "@/cad/draft/select";
+import { parsePoint } from "@/cad/draft/coords";
 import { mergeSelection, type ClickMode } from "@/cad/box-select-2d";
 import type { CadDoc } from "@/cad/types";
 import { saveFile } from "@/lib/save-file";
@@ -98,6 +99,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const fileInput = useRef<HTMLInputElement>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   // nabídka uchopení: pevná poloha nad tlačítkem – stavový řádek má overflow-x-auto a absolutní nabídku by ořízl (B91)
+  const pendingWin = useRef<{ word: string; first?: string } | null>(null);
   const [snapMenu, setSnapMenu] = useState<{ left: number; bottom: number } | null>(null);
   const [layerMenu, setLayerMenu] = useState(false);
   const coordsRef = useRef<HTMLSpanElement>(null);
@@ -123,7 +125,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const commitModel = useCallback(
     (m0: DraftModel) => {
       // asociativní šrafy sledují změnu zdrojové hranice (B72)
-      const m = syncAssocHatches(docRef.current.draft, m0);
+      const prev = docRef.current.draft;
+      const m = prev ? syncAssocHatches(prev, m0) : m0;
       const d = { ...docRef.current, draft: m };
       docRef.current = d;
       onCommit(d);
@@ -221,11 +224,27 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const r = runRef.current;
     if (!r || r.done) return;
     if (r.prompt?.k === "select") {
+      const pw = pendingWin.current;
+      const tt = t.trim();
+      // o / k z klávesnice: rohy lze zadat i souřadnicemi (E7) – první roh se podrží, druhý výběr dokončí
+      if (pw && tt && !/\s/.test(tt) && parsePoint(tt, { model: model0, list, last: null }) !== null) {
+        if (!pw.first) {
+          pw.first = tt;
+          log({ text: tr("Zadejte druhý roh"), kind: "info" });
+          return;
+        }
+        pendingWin.current = null;
+        canvas.current?.windowMode(null);
+        void runLine(`vyber výběr ${pw.word} ${pw.first} ${tt}`).then(() => setRunVer((v) => v + 1));
+        return;
+      }
+      pendingWin.current = null;
       if (!t.trim()) r.feed({ k: "sel", ids: [...session.sel] });
       else if (!/\s/.test(t.trim()) && windowWord(t.trim())) {
-        // o / k (Okno / Křížení) bez rohů: rohy se zadají dvěma kliky nebo tažením na plátně
+        // o / k (Okno / Křížení) bez rohů: rohy se zadají dvěma kliky, tažením na plátně nebo souřadnicemi
         const kind = windowWord(t.trim())!;
         canvas.current?.windowMode(kind);
+        pendingWin.current = { word: t.trim() };
         log({ text: kind === "crossing" ? tr("Křížení – klikněte na první roh") : tr("Okno – klikněte na první roh"), kind: "info" });
         return;
       } else {
@@ -330,7 +349,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     afterStep();
   };
   // klik / okno z plátna: nahradit, přidat, odebrat, přepnout (pravidla: cad/box-select-2d.ts)
-  const onSelect = (ids: string[], mode: ClickMode) => setSelection(session, mergeSelection(session.sel, ids, mode));
+  const onSelect = (ids: string[], mode: ClickMode) => {
+    pendingWin.current = null;
+    setSelection(session, mergeSelection(session.sel, ids, mode));
+  };
 
   // ---------------------------------------------------------------- klávesy (psaní kamkoli → příkazový řádek)
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);

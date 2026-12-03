@@ -4,6 +4,7 @@ import { setLang } from "../i18n";
 import "./index";
 import { CmdRun, findCommand, runScript } from "./commands";
 import { findPattern } from "./annot/patterns";
+import { layoutMText, parseMText } from "./annot/mtext";
 import { entityPrims, invalidateGeometry } from "./kinds";
 import { plotModel } from "./layout/plot";
 import { findLayout, TITLE_BLOCK, titleCellWidth } from "./layout/sheets";
@@ -216,5 +217,26 @@ describe("B87 – údaj razítka nepřeteče do sousední buňky", () => {
     const t = sub.entities.find((x) => (x as unknown as { s: string }).s === a.value)!;
     const b = entityBox(t, { model: m })!;
     expect(b.x1 - a.p[0]).toBeLessThanOrEqual(titleCellWidth("TEPELNE")! + 1e-6);
+  });
+});
+
+describe("E6 – skládaná tolerance kóty nepřekrývá jmenovitou hodnotu", () => {
+  it("sloupec +0,10 / 0 začíná s mezerou za „42“", () => {
+    const h = 2.5;
+    const lay = layoutMText(parseMText("42\\S+0,10^0;", { h, fontName: "Arial", wf: 1, oblique: 0 }), { width: 0, baseH: h });
+    const main = lay.glyphs.find((g) => g.s === "42")!;
+    const up = lay.glyphs.find((g) => g.s === "+0,10")!;
+    const lo = lay.glyphs.find((g) => g.s === "0")!;
+    expect(up.x).toBeGreaterThanOrEqual(main.x + main.w + 0.2 * h);
+    expect(lo.x).toBe(up.x);
+    expect(lay.w).toBeGreaterThanOrEqual(up.x + up.w);
+  });
+});
+
+describe("E7 – výběr oknem se dvěma rohy zadanými z klávesnice", () => {
+  it("řádek, který sestaví příkazový řádek po „o“ a dvou rozích, vybere objekty uvnitř okna", () => {
+    ok("čára 0,0 10,0; čára 100,0 110,0");
+    ok("vyber výběr o -1,-1 11,1");
+    expect(s.sel).toEqual(["e1"]);
   });
 });

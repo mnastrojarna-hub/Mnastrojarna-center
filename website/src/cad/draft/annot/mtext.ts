@@ -305,12 +305,14 @@ export type MLayout = {
 };
 
 const STACK = 0.7;
+const TOL_GAP = 0.25;
 const fontOf = (st: MStyle) => textFont(st.fontName);
 export const runWidth = (s: string, st: MStyle) => textWidth1(s, fontOf(st)) * st.h * st.wf * (st.track ?? 1);
 const stackW = (it: Extract<MItem, { k: "stack" }>) => {
   const hs = { ...it.st, h: it.st.h * STACK };
   if (it.t === "#") return runWidth(it.a, hs) + runWidth(it.b, hs) + it.st.h * 0.3;
-  return Math.max(runWidth(it.a, hs), runWidth(it.b, hs)) + it.st.h * 0.1;
+  // tolerance „^“: mezera před sloupcem, aby se nedotkl jmenovité hodnoty ani při jiné metrice písma (PDF) – E6
+  return Math.max(runWidth(it.a, hs), runWidth(it.b, hs)) + it.st.h * (it.t === "^" ? TOL_GAP + 0.1 : 0.1);
 };
 
 type Tok = { it: MItem; w: number; space: boolean; s?: string };
@@ -400,8 +402,9 @@ export function layoutMText(paras: MItem[][], opts: { width: number; lineSpacing
           glyphs.push({ s: it.b, x: x + wa + st.h * 0.3, y: y - st.h * 0.1, w: wb, st: hs });
         } else {
           // tolerance: horní nad dolní, zarovnané vlevo
-          glyphs.push({ s: it.a, x, y: y + st.h - hs.h + st.h * 0.15, w: wa, st: hs });
-          glyphs.push({ s: it.b, x, y: y - st.h * 0.15, w: wb, st: hs });
+          const xt = x + st.h * TOL_GAP;
+          glyphs.push({ s: it.a, x: xt, y: y + st.h - hs.h + st.h * 0.15, w: wa, st: hs });
+          glyphs.push({ s: it.b, x: xt, y: y - st.h * 0.15, w: wb, st: hs });
         }
       }
       x += t.w;
