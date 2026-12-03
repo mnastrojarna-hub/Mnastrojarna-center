@@ -24,7 +24,13 @@
 //    vypíše šablonu; nový díl: výběr šablony (data-title-tpl-select) → razítko s firmou a nástrojářskou šablonou.
 // Spuštění (fáze 2): bin/e2e-run <worktree>/website 3534 <out> cad-w22-d   (E2E_BASE nastaví e2e-run)
 const { chromium } = require('playwright');
-const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
+// W22-e2e-d (vlna 24 kolo 3): každý konec s kódem 1 musí mít řádek FAIL – počítadla, souhrn na konci a zachycení
+// nezachycených výjimek / odmítnutí (dřív proces skončil kódem 1 jen se stackem na stderr, bez řádku FAIL)
+const tally = { ok: 0, fail: 0 };
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (c) tally.ok++; else { tally.fail++; process.exitCode = 1; } };
+process.on('unhandledRejection', (e) => ok(false, 'nezachycené odmítnutí: ' + (e && e.stack ? e.stack : e)));
+process.on('uncaughtException', (e) => ok(false, 'nezachycená výjimka: ' + (e && e.stack ? e.stack : e)));
+process.on('exit', (code) => console.log(`SOUHRN cad-w22-d: ${tally.ok} ok, ${tally.fail} FAIL, kód ${code}`));
 const BASE = (process.env.E2E_BASE || 'http://localhost:3534').replace(/\/$/, '');
 const CAD = BASE + '/cad';
 const NO_GL = ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--disable-gpu'];
