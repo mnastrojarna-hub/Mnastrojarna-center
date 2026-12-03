@@ -1035,13 +1035,15 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         H.best = { p, kind, ref };
       }
     };
-    if (snaps.origin) consider([0, 0], "origin");
     for (const k of keyPts) {
       if (ex?.has(k.ref.e)) continue;
       if (k.kind === "near") continue;
       if (snaps[k.kind]) consider(k.p, k.kind, k.ref);
     }
     if (snaps.int) for (const p of inters) consider(p, "int");
+    // QA3-B29: počátek až po bodech entit – konec úsečky ležící v [0,0] má přednost
+    // (nese odkaz na entitu, bez něj by tečný oblouk/vazby neměly na co navázat).
+    if (snaps.origin) consider([0, 0], "origin");
     if (H.best) return H.best;
     const from = opts.from;
     // kolmo / tečně od posledního bodu

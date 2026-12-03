@@ -19,6 +19,8 @@ export type ExtFormProps = {
 export type ExtActionApi = {
   doc: CadDoc;
   result: BuildResult | null;
+  /** QA3-B43: `result` ještě nepatří aktuálnímu dokumentu (běží / čeká přestavba po změně) */
+  resultStale?: boolean;
   selection: SelItem[];
   commit: (next: CadDoc) => void;
   flash: (msg: string) => void;

@@ -119,7 +119,7 @@ import { isAutomation } from "@/lib/automation";
 import { ComputeChip, progressLabel } from "./compute-chip";
 // vlna 22, body 12, 22e, 22f, 22h: fronta a identita běhů, bariéra rozepsaných změn, export jako úloha, čekání výstupů
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
-import { histWithoutPending, isNewPending, offeredExtrude, withoutPending } from "@/cad/pending-edit";
+import { histCancelEdit, histWithoutPending, isNewPending, offeredExtrude, withoutPending } from "@/cad/pending-edit";
 import { appRuns, guardApi, motionSignalHold, outputGate, runsSnapshot, textRun } from "./run-host";
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
@@ -2510,6 +2510,7 @@ export function CadApp() {
   const extActionApi = (): ExtActionApi => ({
     doc,
     result,
+    resultStale: busy || !resultFor.current || resultFor.current.key !== docId.current || resultFor.current.geo !== geoKey(buildDocView),
     selection,
     commit,
     flash,
@@ -2675,7 +2676,13 @@ export function CadApp() {
   };
   const cancelEdit = () => {
     discardPending("field", "cancel"); // Storno: rozepsaná hodnota se do vráceného dokumentu nezapíše
-    if (editBase) commit(editBase);
+    if (editBase) {
+      // QA3-B38: kroky zrušené úpravy zmizí i z historie (Zpět je už znovu nezavede)
+      const base = editBase;
+      dirty.current = true;
+      lastStep.current = { key: null, at: Date.now() };
+      setHist((h) => histCancelEdit(h, base));
+    }
     setActiveId(null);
     setEditBase(null);
   };
