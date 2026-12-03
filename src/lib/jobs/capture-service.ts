@@ -1,4 +1,5 @@
 import "server-only";
+import { confirmDeliveryNoteCore } from "@/lib/jobs/production-store";
 import { revalidatePath } from "next/cache";
 import { createOperatorClient, hasServiceKey, isSupabaseConfigured } from "@/lib/supabase/server";
 import { checkFeature, getAccess, type Access } from "@/lib/auth/session";
@@ -1213,6 +1214,15 @@ export async function applyBusinessDoc(
       number: docNumber, storagePath: (fr as { storage_path: string | null } | null)?.storage_path ?? null,
       issueDate: cleanDate(doc.documentDate), lines: photoDl.shipped,
     });
+  }
+  // vyfocený PODEPSANÝ náš DL (podpis / razítko převzetí) → potvrzení dodání → Dodáno zákazníkovi, s fakturou
+  // vystavenou předem rovnou Vyfakturováno (2. 12., zakázka 2026/011)
+  if (opts.stage !== false && state.chip === "dodaci_list_my" && doc.receiptConfirmed && fileIds[0]) {
+    const r = await confirmDeliveryNoteCore(db, user.id, jobId, { date: cleanDate(doc.documentDate) ?? undefined, fileId: fileIds[0], extra: { capture: true } });
+    if (r.ok) {
+      flowNotes.push("Dodací list potvrzený zákazníkem (podpis / razítko převzetí)");
+      if (r.stage) stageTo = r.stage;
+    } else warnings.push(r.error);
   }
   // vyfocená naše faktura (číslo zapsané výše) → datum, splatnost a evidence faktur (jako „mimo systém")
   if (opts.stage !== false && state.chip === "faktura_my" && written.includes("invoiceNumber")) {

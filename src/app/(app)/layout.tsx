@@ -14,6 +14,7 @@ import { UiPrefsProvider } from "@/components/ui-prefs/use-ui-prefs";
 import { getUiPrefs } from "@/lib/data/ui-prefs";
 import { ScrollMemory } from "@/components/nav/scroll-memory";
 import { ActivityHeartbeat } from "@/components/activity-heartbeat";
+import { BodyLockGuard } from "@/components/layout/body-lock-guard";
 import { UnsentMailBanner } from "@/components/layout/unsent-mail-banner";
 import { flushStuckSendQueueAfterResponse, listUnsentMail } from "@/lib/data/unsent-mail";
 
@@ -50,6 +51,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <ChunkReload />
             {/* paměť posunu: Zpět / Vpřed a obnovení vrátí <main> i vnitřní panely tam, kde uživatel skončil */}
             <ScrollMemory />
+            {/* zamrzlý posun na mobilu: visící zámek <body> po zavřeném dialogu z menu se uvolní (2. 12.) */}
+            <BodyLockGuard />
             {/* poslední aktivita (kdy kdo naposledy kliknul) — vidí super admin ve Správě uživatelů */}
             <ActivityHeartbeat />
             <Sidebar counts={counts} features={features} userName={user.fullName} roleLabel={user.roleLabel} />

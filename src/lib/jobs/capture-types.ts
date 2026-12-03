@@ -91,6 +91,8 @@ export interface ExtractedBusinessDoc {
   needsClarification: string[];
   /** Adresy s účelem („faktury zasílejte na …") → e-maily podle účelu u zákazníka / dodavatele. */
   roleEmails?: ExtractedRoleEmail[];
+  /** Dodací list podepsaný / orazítkovaný při převzetí odběratelem (2. 12.). */
+  receiptConfirmed?: boolean;
 }
 
 export interface ExtractedRoleEmail {
