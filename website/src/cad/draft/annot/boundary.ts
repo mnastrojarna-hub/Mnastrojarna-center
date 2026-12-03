@@ -379,6 +379,28 @@ export const noBoundary = () => tr("bod neleží v uzavřené oblasti – hranic
  * Přepočet jen pro hranice z uzavřených objektů (kružnice, uzavřená křivka, elipsa, spline); šrafa z vnitřního bodu
  * nad sítí úseček se nechá beze změny (obnoví ji Upravit šrafu → Hranice).
  */
+/**
+ * Smyčky asociativní šrafy z jejích zdrojů: uzavřené objekty přímo, jinak (síť úseček / oblouků z vnitřního bodu)
+ * oblast znovu z uložených vnitřních bodů jen nad entitami hranice (B72). null = hranici nelze obnovit.
+ */
+export function assocLoops(e: DHatch, src: DraftEntity[], model: DraftModel): Loop[] | null {
+  if (!src.length) return null;
+  const r = objectLoops(src, { model });
+  let loops: Loop[] | null = !r.skipped.length && r.loops.length ? r.loops : null;
+  if (!loops && e.seeds?.length) {
+    const acc: Loop[] = [];
+    for (const p of e.seeds) {
+      const b = boundaryAt(model, src, p, e.islandStyle !== 2);
+      if (!b) return null;
+      acc.push(...b.loops);
+    }
+    loops = acc;
+  }
+  if (!loops?.length) return null;
+  if (!loops.some((l) => l.outer)) loops[0].outer = true;
+  return loops;
+}
+
 export function syncAssocHatches(prev: DraftModel, next: DraftModel): DraftModel {
   if (prev === next || prev.entities === next.entities) return next;
   const before = new Map(prev.entities.map((e) => [e.id, e]));
@@ -389,11 +411,10 @@ export function syncAssocHatches(prev: DraftModel, next: DraftModel): DraftModel
     if (!ids?.length) return e;
     const src = ids.map((id) => now.get(id));
     if (src.some((s) => !s) || src.every((s, i) => before.get(ids[i]) === s)) return e;
-    const r = objectLoops(src as DraftEntity[], { model: next });
-    if (r.skipped.length || !r.loops.length) return e;
-    if (!r.loops.some((l) => l.outer)) r.loops[0].outer = true;
+    const loops = assocLoops(e as DHatch, src as DraftEntity[], next);
+    if (!loops) return e;
     hit = true;
-    return { ...e, loops: r.loops } as DraftEntity;
+    return { ...e, loops } as DraftEntity;
   });
   return hit ? { ...next, entities: ents } : next;
 }

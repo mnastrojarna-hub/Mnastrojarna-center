@@ -1261,6 +1261,7 @@ function hatchEnts(ctx: Ctx, e: DHatch, same: boolean): Entity[] {
   const json: Record<string, unknown> = {};
   if (e.islandStyle) json.is = e.islandStyle;
   if (e.boundary?.length) json.b = e.boundary;
+  if (e.seeds?.length) json.sd = e.seeds;
   if (e.origin) json.o = e.origin;
   if (e.gradient) json.g = e.gradient;
   return [withJson(Hh, json)];

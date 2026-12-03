@@ -212,14 +212,14 @@ function clipInf(p: Vec2, d: Vec2, ray: boolean, b: Box): [Vec2, Vec2] | null {
 function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<typeof resolveStyle>, color: RGB) {
   const lw = c.lw ? st.lineweight : 0.1;
   if (prim.k === "path") {
-    if (prim.width && prim.width > 0) {
-      c.out.push({ k: "stroke", cmds: segsToCmds(prim.segs, prim.closed, fr.xf), color, lw: prim.width * xfScale(fr.xf), cap: "butt" });
-      return;
-    }
+    // křivka se šířkou: tloušťka = šířka, typ čáry platí i pro ni (B81 – DASHED se šířkou byl v SVG / PDF souvislý)
+    const wide = !!(prim.width && prim.width > 0);
+    const w = wide ? prim.width! * xfScale(fr.xf) : lw;
+    const cap = wide ? "butt" : "round";
     const lt = st.linetype;
     const dashed = lt && lt.pattern.length && !lt.pattern.every((x) => x > 0);
     if (!dashed) {
-      c.out.push({ k: "stroke", cmds: segsToCmds(prim.segs, prim.closed, fr.xf), color, lw, cap: "round" });
+      c.out.push({ k: "stroke", cmds: segsToCmds(prim.segs, prim.closed, fr.xf), color, lw: w, cap });
       return;
     }
     const scale = st.ltscale * fr.lt;
@@ -229,7 +229,7 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
       for (const [a, b] of dashes) cmds.push({ k: "M", p: a }, { k: "L", p: b });
       for (const p of dots) cmds.push({ k: "M", p }, { k: "L", p });
     }
-    if (cmds.length) c.out.push({ k: "stroke", cmds, color, lw, cap: "round" });
+    if (cmds.length) c.out.push({ k: "stroke", cmds, color, lw: w, cap });
   } else if (prim.k === "inf") {
     const seg = clipInf(xfPt(fr.xf, prim.p), xfVec(fr.xf, prim.dir), prim.ray, c.page);
     if (seg) c.out.push({ k: "stroke", cmds: [{ k: "M", p: seg[0] }, { k: "L", p: seg[1] }], color, lw, cap: "round" });

@@ -615,7 +615,7 @@ registerKind<"hatch">({
     const b = hatchCalc(e, ctx).box;
     if (!b) return null;
     const d = sub(q, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]);
-    return { ...e, loops: e.loops.map((l) => ({ ...l, pts: l.pts.map((p) => add(p, d)) })), ...(e.origin ? { origin: add(e.origin, d) } : {}) };
+    return { ...e, loops: e.loops.map((l) => ({ ...l, pts: l.pts.map((p) => add(p, d)) })), ...(e.origin ? { origin: add(e.origin, d) } : {}), ...(e.seeds ? { seeds: e.seeds.map((p) => add(p, d)) } : {}) };
   },
   transform: (e, m) => {
     const k = xfUniform(m);
@@ -632,6 +632,7 @@ registerKind<"hatch">({
       scale: (e.scale || 1) * s,
       angle: ang(e.angle ?? 0),
       origin: xfPt(m, e.origin ?? [0, 0]),
+      ...(e.seeds ? { seeds: e.seeds.map((p) => xfPt(m, p)) } : {}),
       ...(e.gradient ? { gradient: { ...e.gradient, angle: ang(e.gradient.angle ?? 0) } } : {}),
       ...(pat ? { ext: { ...ext, pat } as DHatch["ext"] } : {}),
     };

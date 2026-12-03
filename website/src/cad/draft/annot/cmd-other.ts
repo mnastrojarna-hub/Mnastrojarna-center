@@ -11,7 +11,7 @@ import { add, angleOf, dist, mul, polyArea, sub, unit } from "../geom";
 import { entityCurves, type KindCtx } from "../kinds";
 import { spaceEntities, type DraftEntity, type NewEntity, type Vec2 } from "../model";
 import { normDeg } from "../units";
-import { boundaryAt, noBoundary, objectLoops, type Loop } from "./boundary";
+import { assocLoops, boundaryAt, noBoundary, objectLoops, type Loop } from "./boundary";
 import { askText } from "./cmd-text";
 import { noteSizes } from "./dimgeom";
 import { ensureDimStyles } from "./dimstyle";
@@ -291,7 +291,7 @@ registerCommand({
     const loops: Loop[] = [];
     const ids: string[] = [];
     // každá oblast: počet smyček a id hranic, které přidala – Zpět odebere obojí (B74)
-    const picks: { n: number; ids: string[] }[] = [];
+    const picks: { n: number; ids: string[]; seed?: Vec2 }[] = [];
     const kws = [KO.pattern, KO.scale, KO.angle, KO.solid, KO.user, KO.double, KO.gradient, KO.objects, KO.island, KO.assoc, KO.origin, KO.undo];
     for (;;) {
       const i = yield { k: "point", msg: loops.length ? tr("Zadejte další vnitřní bod nebo <dokončit>") : tr("Zadejte vnitřní bod"), kw: kws, none: true, preview: loops.length ? () => [hatchEntity(h, loops, ids) as NewEntity] : undefined };
@@ -304,7 +304,7 @@ registerCommand({
           continue;
         }
         const nid = r.ids.filter((x, k) => !ids.includes(x) && r.ids.indexOf(x) === k);
-        picks.push({ n: r.loops.length, ids: nid });
+        picks.push({ n: r.loops.length, ids: nid, seed: i.p });
         loops.push(...r.loops);
         ids.push(...nid);
         c.log(tr("hranice: {0} smyček, plocha {1}", r.loops.length, c.fmt.len(hatchArea({ ...hatchEntity(h, r.loops, []), id: "", layer: "0" } as DHatch))));
@@ -339,7 +339,9 @@ registerCommand({
     }
     if (!loops.length) return;
     if (!loops.some((l) => l.outer)) loops[0].outer = true;
-    const id = c.tx.add(hatchEntity(h, loops, ids) as NewEntity);
+    // vnitřní body pro obnovu oblasti po změně hranice (B72) – jen když všechny oblasti vznikly bodem
+    const seeds = h.assoc && ids.length && picks.length && picks.every((p) => p.seed) ? picks.map((p) => p.seed!) : null;
+    const id = c.tx.add({ ...hatchEntity(h, loops, ids), ...(seeds ? { seeds } : {}) } as NewEntity);
     c.tx.setVars({ hpname: h.solid ? "SOLID" : h.pattern, hpscale: h.scale, hpang: h.angle, hpisland: h.island, hpassoc: h.assoc });
     const area = hatchArea(c.tx.get(id) as DHatch);
     c.out("area", area);
@@ -371,9 +373,9 @@ registerCommand({
       if (k.k !== "kw") break;
       if (k.id === "boundary") {
         const ents = (e.boundary ?? []).map((id) => c.tx.get(id)).filter((x): x is DraftEntity => !!x);
-        const r = objectLoops(ents, kctx(c));
-        if (!ents.length || r.skipped.length || !r.loops.length) throw new Error(tr("hranici lze obnovit jen z uzavřených asociativních objektů ({0})", (e.boundary ?? []).join(", ") || tr("žádné")));
-        e = { ...e, loops: r.loops };
+        const lp = assocLoops(e, ents, c.tx.model);
+        if (!lp) throw new Error(tr("hranici lze obnovit jen z uzavřených asociativních objektů ({0})", (e.boundary ?? []).join(", ") || tr("žádné")));
+        e = { ...e, loops: lp };
         continue;
       }
       yield* hatchOption(c, k.id, h);

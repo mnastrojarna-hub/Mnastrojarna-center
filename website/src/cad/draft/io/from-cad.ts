@@ -667,6 +667,7 @@ function applyJson(e: DraftEntity, j: Record<string, unknown>) {
     case "hatch":
       if (j.is === 1 || j.is === 2) o.islandStyle = j.is;
       if (Array.isArray(j.b)) o.boundary = j.b;
+      if (Array.isArray(j.sd)) o.seeds = j.sd;
       if (j.o) o.origin = j.o;
       if (j.g) o.gradient = j.g;
       break;
