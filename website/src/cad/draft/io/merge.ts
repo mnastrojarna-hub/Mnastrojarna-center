@@ -33,6 +33,8 @@ export type MergeReport = {
   layouts: number;
   /** druhy entit, které nešlo převést měřítkem (vloženy beze změny) */
   unscaled: string[];
+  /** U106: jednotky zdroje nebo výkresu nejsou určené – vloženo 1:1 bez převodu (jednotky výkresu) */
+  unitless?: string;
 };
 
 const lc = (s: string) => s.toLowerCase();
@@ -46,7 +48,7 @@ export function mergeDraftInto(tx: DraftTx, src: DraftModel): MergeReport {
   const su = src.vars.units;
   const du = dst.vars.units;
   const scale = su !== du && su !== "unitless" && du !== "unitless" ? UNITS[su].mm / UNITS[du].mm : 1;
-  const rep: MergeReport = { entities: 0, ids: [], selectable: [], layers: [], linetypes: [], textStyles: [], dimStyles: [], blocks: [], keptBlocks: [], scale, layouts: src.layouts?.filter((l) => l.entities.length).length ?? 0, unscaled: [] };
+  const rep: MergeReport = { entities: 0, ids: [], selectable: [], layers: [], linetypes: [], textStyles: [], dimStyles: [], blocks: [], keptBlocks: [], scale, layouts: src.layouts?.filter((l) => l.entities.length).length ?? 0, unscaled: [], ...(su !== du && (su === "unitless" || du === "unitless") ? { unitless: du } : {}) };
   const xf: [number, number, number, number, number, number] = [scale, 0, 0, scale, 0, 0];
   const unscaled = new Set<string>();
   const scaled = (e: DraftEntity): DraftEntity => {

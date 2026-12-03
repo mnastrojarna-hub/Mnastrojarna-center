@@ -172,11 +172,15 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     () => ({
       openPanel: (p) => setPanel(p),
       flash: onFlash,
-      download: (name, data, mime) => void saveFile(name, typeof data === "string" ? data : (data as BlobPart), mime).catch(() => undefined),
+      // U104: výsledek dialogu uložení – „připraveno“ z příkazu doplní potvrzení uložení, nebo zpráva o zrušení
+      download: (name, data, mime) =>
+        void saveFile(name, typeof data === "string" ? data : (data as BlobPart), mime)
+          .then((f) => log(f ? { text: tr("✓ soubor „{0}“ uložen", f.name || name), kind: "ok" } : { text: tr("✗ uložení „{0}“ zrušeno – soubor nevznikl", name), kind: "err" }))
+          .catch((e) => log({ text: tr("✗ uložení „{0}“ selhalo: {1}", name, (e as Error)?.message ?? String(e)), kind: "err" })),
       pickFile: () => fileInput.current?.click(),
       docName: () => docRef.current.name,
     }),
-    [onFlash],
+    [onFlash, log],
   );
 
   const resultLines = (r: DraftCmdResult): HistLine[] => (r.ok ? r.log.map((t) => ({ text: t, kind: t.startsWith("✓") ? ("ok" as const) : undefined })) : [{ text: `✗ ${r.error}`, kind: "err" as const }]);
@@ -215,8 +219,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const r = runRef.current;
     if (r && !r.done) {
       r.cancel();
+      // U99: Esc ukončí příkaz; co už bylo provedeno (kopie, úsečky…) zůstává – říct to výslovně
+      const kept = !r.error && !r.def.readonly && r.tx.dirty;
       finishRun(r);
-      log({ text: tr("*Zrušeno*"), kind: "cmd" });
+      log({ text: kept ? tr("*Ukončeno – provedené změny zůstávají (vrátit: Zpět)*") : tr("*Zrušeno*"), kind: "cmd" });
     }
   };
 
@@ -413,6 +419,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       return;
     }
     if (e.key === "Enter" || e.key === " ") {
+      // U101: zaostřené tlačítko / položka nabídky aktivuje samo sebe – Enter a mezerník neopakují příkaz
+      if (t?.closest?.("button,a[href],summary,[role=button],[role=menuitem],[role=menuitemradio],[role=option],[role=tab],[role=checkbox],[role=switch]")) return;
       stop();
       submit("");
       return;
@@ -487,9 +495,12 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     selectAll: () => setSelection(session, list.map((e) => e.id)),
     selectNone: () => setSelection(session, []),
     setPanel,
-    commit: commitModel,
+    commit: (m, warn) => {
+      commitModel(m);
+      if (warn) onFlash(warn);
+    },
     layerOfSel,
-    currentFromSel: () => (selEnts()[0] ? commitModel(setCurrentLayer(model0, selEnts()[0].layer)) : startCommand("LAYMCUR")),
+    currentFromSel: () => (selEnts()[0] ? startCommand("LAYMCUR", [selEnts()[0].id]) : startCommand("LAYMCUR")),
     save: onSave,
     share: onShare,
   });

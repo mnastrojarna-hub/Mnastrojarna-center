@@ -175,7 +175,11 @@ export function promptText(p: Prompt): string {
 /** výchozí hodnota výzvy k zobrazení (u klíčového slova jeho název v jazyce rozhraní, ne id); "" = žádná */
 export function promptDefault(p: Prompt, round = 1e4): string {
   if (!("def" in p) || p.def === undefined || p.def === "") return "";
-  if (typeof p.def === "number") return String(Math.round(p.def * round) / round);
+  if (typeof p.def === "number") {
+    const r = Math.round(p.def * round) / round;
+    // U107: malá nenulová výchozí hodnota (tolerance 0,000001) se nesmí ukázat jako 0 – platné číslice
+    return p.def !== 0 && Math.abs(r - p.def) > Math.abs(p.def) * 1e-3 ? String(+p.def.toPrecision(6)) : String(r);
+  }
   const kw = "kw" in p ? p.kw?.find((k) => k.id === p.def) : undefined;
   return kw ? kwLabel(kw) : String(p.def);
 }

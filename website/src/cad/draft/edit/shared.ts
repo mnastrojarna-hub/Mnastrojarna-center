@@ -163,7 +163,7 @@ export const EDIT_STATE = {
   arrPolarN: 6,
   arrFill: 360,
   /** MATCHPROP – přenášené vlastnosti */
-  match: { color: true, layer: true, linetype: true, ltscale: true, lineweight: true, transparency: true, text: true, polyline: true, dim: true, hatch: true } as Record<string, boolean>,
+  match: { color: true, layer: true, linetype: true, ltscale: true, lineweight: true, transparency: true, text: true, polyline: true, dim: true, hatch: true, spacing: false, mask: false, horigin: false } as Record<string, boolean>,
 };
 
 export type EditState = typeof EDIT_STATE;

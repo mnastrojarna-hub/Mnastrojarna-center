@@ -3,10 +3,11 @@
  * body nebo bloky v rovnoměrných délkových odstupech po objektu.
  */
 import { tr } from "../../i18n";
-import { registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
+import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
 import { add, angleOf, boxUnion, deg, emptyBox, isEmptyBox, mul, rad, xfMove, xfMul, xfRotate, type Affine } from "../geom";
 import { entityBox } from "../kinds";
 import type { DraftEntity, NewEntity, Vec2 } from "../model";
+import { attribsFor, blockAttDefs, findBlock } from "../layout/blocks";
 import { nearEnd } from "./cut";
 import { editCurve, type EC } from "./param";
 import { doneSel, editState, EK, entityAfterSelect, kc, nothing, pickObjects, transformIds, unlocked, askKw } from "./shared";
@@ -109,7 +110,10 @@ function* polarArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
   const full = Math.abs(Math.abs(f.v) - 360) < 1e-9;
   c.out("items", cnt.v);
   c.out("step", full ? f.v / cnt.v : f.v / (cnt.v - 1));
-  c.log(tr("✓ polární pole {0} položek po {1}: {2} nových entit", cnt.v, c.fmt.ang(full ? f.v / cnt.v : f.v / (cnt.v - 1)), n));
+  // U107: malý nenulový krok (100000 položek / 360°) se nesmí vypsat jako 0°
+  const step = full ? f.v / cnt.v : f.v / (cnt.v - 1);
+  const stepTxt = c.fmt.ang(step);
+  c.log(tr("✓ polární pole {0} položek po {1}: {2} nových entit", cnt.v, step !== 0 && !/[1-9]/.test(stepTxt) ? `${+step.toPrecision(4)}°` : stepTxt, n));
 }
 
 // ---------------------------------------------------------------- po dráze
@@ -263,6 +267,14 @@ export function measureMarks(ec: EC, d: number, fromEnd: boolean): { p: Vec2; t:
   return out;
 }
 
+const ATT_KW = { def: kw("def", "Výchozí", "Default", "Vorgabe"), series: kw("series", "Řada", "Series", "Reihe"), none: kw("none", "Žádné", "None", "Keine") };
+/** U87: hodnota číslované řady – výchozí „A01“ → A01, A02…; bez čísla na konci „X“ → X1, X2… */
+export function seriesValue(def: string, k: number): string {
+  const m = /^(.*?)(\d+)$/.exec(def);
+  if (!m) return `${def}${k + 1}`;
+  return m[1] + String(Number(m[2]) + k).padStart(m[2].length, "0");
+}
+
 function* marks(c: CmdCtx, measure: boolean): CmdGen {
   const s = yield { k: "entity", msg: measure ? tr("Vyberte objekt k rozměření") : tr("Vyberte objekt k rozdělení"), filter: isPath(c) };
   if (s.k !== "ent") return;
@@ -286,14 +298,26 @@ function* marks(c: CmdCtx, measure: boolean): CmdGen {
     const a = yield* askKw(tr("Zarovnat blok s objektem?"), [EK.yes, EK.no], "yes");
     align = !(a.k === "kw" && a.id === "no");
   }
+  // U87: blok s proměnnými atributy – hodnoty výslovně: Výchozí (z definice), Řada (první atribut číslovaný) nebo Žádné
+  const blk = block ? findBlock(c.tx.model, block) : undefined;
+  const varDefs = blockAttDefs(blk).filter((d) => !d.constant);
+  let attMode = "none";
+  if (blk && varDefs.length) {
+    const a = yield* askKw(tr("Atributy vložených bloků ({0}): Výchozí = hodnoty z definice, Řada = {1} číslovaný 1, 2, 3…, Žádné = bez atributů", varDefs.map((d) => d.tag).join(", "), varDefs[0].tag), [ATT_KW.def, ATT_KW.series, ATT_KW.none], "def");
+    attMode = a.k === "kw" ? a.id : "def";
+  }
   const fromEnd = measure && !ec.periodic && nearEnd(ec, s.p) === 1;
   const pts = measure ? measureMarks(ec, val, fromEnd) : divideMarks(ec, val);
-  for (const m of pts) {
-    if (block) c.tx.add({ type: "insert", block, p: m.p, sx: 1, sy: 1, rot: align ? ((deg(angleOf(m.t)) % 360) + 360) % 360 : 0 } as NewEntity);
-    else c.tx.add({ type: "point", p: m.p } as NewEntity);
-  }
+  pts.forEach((m, k) => {
+    if (block) {
+      const ins = { type: "insert", block, p: m.p, sx: 1, sy: 1, rot: align ? ((deg(angleOf(m.t)) % 360) + 360) % 360 : 0 } as const;
+      const atts = blk && attMode !== "none" ? attribsFor(c.tx.model, blk, ins, attMode === "series" ? { [varDefs[0].tag]: seriesValue(varDefs[0].def, k) } : {}) : [];
+      c.tx.add({ ...ins, ...(atts.length ? { attribs: atts } : {}) } as NewEntity);
+    } else c.tx.add({ type: "point", p: m.p } as NewEntity);
+  });
   c.out("points", pts.map((m) => m.p));
   c.log(tr("✓ {0}: {1} {2}", e.id, pts.length, block ? tr("bloků {0}", block) : tr("bodů")));
+  if (blk && varDefs.length) c.log(attMode === "none" ? tr("bloky bez atributů (doplnit: Upravit atributy)") : attMode === "series" ? tr("atribut {0} očíslován řadou", varDefs[0].tag) : tr("atributy s výchozími hodnotami z definice"));
 }
 
 registerCommand({

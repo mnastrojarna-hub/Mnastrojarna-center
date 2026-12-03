@@ -11,7 +11,7 @@
  */
 import { aciRgb, hexRgb } from "../colors";
 import { add, boxOf, mul, rot90, xfDet, xfInv, xfMul, xfPt, xfUniform, xfVec, type Affine, type Box } from "../geom";
-import { entityPrims, kindOf, type ByBlockStyle, type KindCtx, type Prim, type Seg } from "../kinds";
+import { entityBox, entityPrims, kindOf, type ByBlockStyle, type KindCtx, type Prim, type Seg } from "../kinds";
 import { isVisible, layerVisible, resolveStyle } from "../layers";
 import { dashPolyline } from "../linetypes";
 import type { DraftEntity, DraftLayout, DraftModel, Vec2 } from "../model";
@@ -33,7 +33,7 @@ export type PlotItem =
   | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string; bold?: boolean }
   | { k: "clip"; poly: Vec2[] }
   | { k: "unclip" };
-export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string };
+export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string; /** U108: počet viditelných objektů modelu, které přesahují papír (oříznuté / vynechané) */ outside?: number };
 export type PlotStyle = "color" | "mono" | "gray";
 export type PlotOpts = {
   style?: PlotStyle;
@@ -367,7 +367,17 @@ export function plotModel(model: DraftModel, opts: PlotOpts = {}): PlotPage {
   if (opts.window) c.out.push({ k: "clip", poly: [xfPt(xf, [ex.x0, ex.y0]), xfPt(xf, [ex.x1, ex.y0]), xfPt(xf, [ex.x1, ex.y1]), xfPt(xf, [ex.x0, ex.y1])] });
   for (const e of cand) emitEntity(c, e, { xf, lt: k, byBlock: null, layer0: null, depth: 0 });
   if (opts.window) c.out.push({ k: "unclip" });
-  return { w: pg.w, h: pg.h, items: c.out, name: "Model", scale: k, ratio: ratioLabel(k / um) };
+  // U108: pevné měřítko – kolik viditelných objektů nevejde celých na papír
+  let outside = 0;
+  if (typeof opts.ratio === "number" && !opts.window) {
+    const tol = 1e-6 * Math.max(1, Math.abs(win.x1 - win.x0), Math.abs(win.y1 - win.y0));
+    for (const e of model.entities) {
+      if (!isVisible(model, e)) continue;
+      const b = entityBox(e, c.kctx);
+      if (b && (b.x0 < win.x0 - tol || b.y0 < win.y0 - tol || b.x1 > win.x1 + tol || b.y1 > win.y1 + tol)) outside++;
+    }
+  }
+  return { w: pg.w, h: pg.h, items: c.out, name: "Model", scale: k, ratio: ratioLabel(k / um), ...(outside ? { outside } : {}) };
 }
 
 /** délka cesty (úsečky + Bézierovy oblouky numericky) – pomůcka pro testy a kontrolu měřítka */

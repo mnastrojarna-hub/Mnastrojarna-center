@@ -5,7 +5,7 @@
  */
 import { tr } from "@/cad/i18n";
 import { findCommand } from "@/cad/draft/commands";
-import { setCurrentLayer, setLayer } from "@/cad/draft/layers";
+import { currentLayerWarning, setCurrentLayer } from "@/cad/draft/layers";
 import { linetypeLibrary, loadLinetype } from "@/cad/draft/linetypes";
 import type { DraftModel } from "@/cad/draft/model";
 import type { CadIconName } from "../cad-icons";
@@ -23,14 +23,18 @@ export type DraftCoreRibbonDeps = {
   selectAll: () => void;
   selectNone: () => void;
   setPanel: (id: string | null) => void;
-  commit: (m: DraftModel) => void;
-  /** změna hladin vybraných objektů (bez výběru jen hláška) */
+  /** zápis modelu; `warn` = upozornění k zobrazení (např. vypnutá aktuální hladina) */
+  commit: (m: DraftModel, warn?: string | null) => void;
+  /** změna hladin vybraných objektů (pás už používá příkazy LAYOFF / LAYFRZ / LAYLCK s klikací výzvou – U91) */
   layerOfSel: (fn: (m: DraftModel, layer: string) => DraftModel, what: string) => void;
   /** hladina prvního vybraného objektu jako aktuální (bez výběru příkaz LAYMCUR) */
   currentFromSel: () => void;
   save: () => void;
   share: () => void;
 };
+
+/** U94: nabízená měřítka typů čar (LTSCALE) */
+export const LTSCALE_PRESETS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100];
 
 /** skupiny pásu jádra podle karty */
 export function draftCoreRibbon(d: DraftCoreRibbonDeps): Record<DraftRibbonTab, RGroup[]> {
@@ -93,11 +97,11 @@ export function draftCoreRibbon(d: DraftCoreRibbonDeps): Record<DraftRibbonTab, 
         big: 2,
         items: [
           { id: "lm", label: tr("Správce hladin"), icon: "layers", tone: "view", active: d.panel === "layers", onClick: () => d.setPanel(d.panel === "layers" ? null : "layers"), kbd: "LA" },
-          { id: "cur", label: tr("Aktuální: {0}", model0.vars.clayer), icon: "check", menu: model0.layers.map((l) => ({ id: `cl-${l.name}`, label: l.name, icon: (l.name === model0.vars.clayer ? "check" : "layers") as CadIconName, disabled: l.frozen, onClick: () => d.commit(setCurrentLayer(model0, l.name)) })) },
+          { id: "cur", label: tr("Aktuální: {0}", model0.vars.clayer), icon: "check", menu: model0.layers.map((l) => ({ id: `cl-${l.name}`, label: l.name, icon: (l.name === model0.vars.clayer ? "check" : "layers") as CadIconName, disabled: l.frozen, onClick: () => d.commit(setCurrentLayer(model0, l.name), currentLayerWarning(setCurrentLayer(model0, l.name))) })) },
           { id: "mcur", label: tr("Aktuální podle objektu"), icon: "select", onClick: d.currentFromSel },
-          { id: "loff", label: tr("Vypnout hladinu objektu"), icon: "eye", onClick: () => d.layerOfSel((m, l) => setLayer(m, l, { on: false }), tr("vypnout hladinu")) },
-          { id: "lfrz", label: tr("Zmrazit hladinu objektu"), icon: "eye", onClick: () => d.layerOfSel((m, l) => (l === m.vars.clayer ? m : setLayer(m, l, { frozen: true })), tr("zmrazit hladinu")) },
-          { id: "llck", label: tr("Zamknout hladinu objektu"), icon: "lock", onClick: () => d.layerOfSel((m, l) => setLayer(m, l, { locked: true }), tr("zamknout hladinu")) },
+          { id: "loff", label: tr("Vypnout hladinu objektu"), icon: "eye", onClick: () => d.command("LAYOFF") },
+          { id: "lfrz", label: tr("Zmrazit hladinu objektu"), icon: "eye", onClick: () => d.command("LAYFRZ") },
+          { id: "llck", label: tr("Zamknout hladinu objektu"), icon: "lock", onClick: () => d.command("LAYLCK") },
           { id: "lall", label: tr("Zapnout a rozmrazit vše"), icon: "eye", onClick: () => d.commit({ ...model0, layers: model0.layers.map((l) => ({ ...l, on: true, frozen: false })) }) },
           { id: "lunl", label: tr("Odemknout vše"), icon: "lock", onClick: () => d.commit({ ...model0, layers: model0.layers.map((l) => ({ ...l, locked: false })) }) },
         ],
@@ -106,7 +110,16 @@ export function draftCoreRibbon(d: DraftCoreRibbonDeps): Record<DraftRibbonTab, 
         label: tr("Typy čar"),
         items: [
           { id: "ltload", label: tr("Načíst typ čáry"), icon: "centerline", menu: linetypeLibrary(model0.vars.measurement === 1).map((l) => ({ id: `lt-${l.name}`, label: `${l.name} — ${l.desc.split(" ")[0]}`, icon: "centerline" as CadIconName, active: model0.linetypes.some((x) => x.name === l.name), onClick: () => d.commit(loadLinetype(model0, l.name)[0]) })) },
-          { id: "lts", label: tr("Měřítko čar (LTSCALE {0})", model0.vars.ltscale), icon: "scale", onClick: () => d.command("LTSCALE") },
+          // U94: tlačítko nabídne hodnoty k výběru (klik = změna, jeden krok zpět) a jinou hodnotu v panelu Vlastnosti
+          {
+            id: "lts",
+            label: tr("Měřítko čar (LTSCALE {0})", model0.vars.ltscale),
+            icon: "scale",
+            menu: [
+              ...LTSCALE_PRESETS.map((v) => ({ id: `lts-${v}`, label: `LTSCALE ${String(v).replace(".", ",")}`, icon: (v === model0.vars.ltscale ? "check" : "scale") as CadIconName, active: v === model0.vars.ltscale, onClick: () => d.command("LTSCALE", [String(v)]) })),
+              { id: "lts-other", label: tr("Jiná hodnota… (Vlastnosti výkresu)"), icon: "edit" as CadIconName, onClick: () => { d.selectNone(); d.setPanel("properties"); } },
+            ],
+          },
           { id: "lwt", label: tr("Zobrazit tloušťky"), icon: "line", active: model0.vars.lwdisplay, onClick: () => d.commit({ ...model0, vars: { ...model0.vars, lwdisplay: !model0.vars.lwdisplay } }) },
         ],
       },

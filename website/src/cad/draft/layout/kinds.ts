@@ -529,7 +529,7 @@ registerKind<"viewport">({
     [tr("Zamčený"), e.locked ? tr("ano") : tr("ne")],
     [tr("Zapnutý"), e.on === false ? tr("ne") : tr("ano")],
     [tr("Zmrazené hladiny"), (e.frozenLayers ?? []).join(", ") || "—"],
-    ...(e.clip ? [[tr("Ořez"), tr("mnohoúhelník ({0} vrcholů)", e.clip.length)] as [string, string]] : []),
+    ...(e.clip ? [[tr("Ořez"), tr("mnohoúhelník ({0} vrcholů; oblouky ořezu jsou nahrazeny úsečkami)", e.clip.length)] as [string, string]] : []),
   ],
   fields: (e, ctx, F) => [
     f("scale", tr("Měřítko"), vpScaleLabel(ctx.model, e), "text"),
@@ -559,8 +559,12 @@ registerKind<"viewport">({
       return { ...e, c, ...(e.clip ? { clip: e.clip.map((p) => add(p, d)) } : {}) };
     }
     if (key === "w" || key === "h") {
-      if (e.clip) throw new Error(tr("výřez s nepravoúhlým ořezem – rozměr změňte úchopy"));
-      return { ...e, [key]: pos(raw, key) };
+      const v = pos(raw, key);
+      if (!e.clip) return { ...e, [key]: v };
+      // U98: ořez mnohoúhelníkem (i převedená kružnice) se změní úměrně ke středu – tvar zůstane, žádné odmítnutí
+      const k = v / (key === "w" ? e.w : e.h);
+      const clip = e.clip.map((p): Vec2 => (key === "w" ? [e.c[0] + (p[0] - e.c[0]) * k, p[1]] : [p[0], e.c[1] + (p[1] - e.c[1]) * k]));
+      return { ...e, [key]: v, clip };
     }
     if (key === "locked") return { ...e, locked: bool(raw) };
     if (key === "on") return { ...e, on: bool(raw) };
@@ -576,7 +580,8 @@ registerKind<"viewport">({
     }
     throw unknownField(key, ["scale", "c", "w", "h", "viewCenter", "twist", "locked", "on", "frozenLayers"]);
   },
-  measure: (e) => ({ area: e.w * e.h, closed: true }),
+  // U98: u ořezu mnohoúhelníkem skutečná plocha ořezu (ne obálka w×h)
+  measure: (e) => ({ area: e.clip ? Math.abs(polyArea(e.clip)) : e.w * e.h, closed: true }),
 });
 
 /** po změně rámu (úchopy) zůstane obsah na papíře na místě: střed pohledu se posune o změnu středu rámu */
@@ -612,4 +617,15 @@ export function syncGeometry(m: { blocks?: unknown; entities: unknown }, layoutS
   if (layoutShown || syncEntities === null) syncEntities = m.entities;
   if (stale) invalidateGeometry();
   return stale;
+}
+
+/** plocha mnohoúhelníku (znaménková) */
+function polyArea(pts: Vec2[]): number {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const q = pts[(i + 1) % pts.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return a / 2;
 }

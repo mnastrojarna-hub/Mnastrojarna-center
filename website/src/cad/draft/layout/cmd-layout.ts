@@ -5,7 +5,7 @@
  */
 import { tr } from "../../i18n";
 import { kw, registerCommand, type CmdCtx, type CmdGen, type Input } from "../commands";
-import { cPoint, cRange } from "../curves";
+import { cLength, cPoint, cRange } from "../curves";
 import { boxOf, type Box } from "../geom";
 import { entityCurves } from "../kinds";
 import { findLayer } from "../layers";
@@ -452,12 +452,14 @@ registerCommand({
       const e = c.tx.get(en.id)!;
       if (!closedObj(e)) throw new Error(tr("{0} není uzavřený objekt – ořez výřezu potřebuje uzavřenou křivku, spline, kružnici nebo celou elipsu", e.id));
       const pts: Vec2[] = [];
+      // U98: oblouky ořezu se nahradí úsečkami po ≤ 0,5 mm papíru (odchylka tětivy u R50 ≈ 0,0006 mm), max. 720 na křivku
       for (const cv of entityCurves(e, c.kctx())) {
         const [t0, t1] = cRange(cv);
-        const n = cv.k === "line" ? 1 : 48;
+        const n = cv.k === "line" ? 1 : Math.min(720, Math.max(48, Math.ceil(cLength(cv) / 0.5)));
         for (let k = 0; k < n; k++) pts.push(cPoint(cv, t0 + ((t1 - t0) * k) / n));
       }
       if (pts.length < 3) throw new Error(tr("objekt neurčuje plochu"));
+      if (e.type !== "polyline" || pts.length !== (e as { pts?: unknown[] }).pts?.length) c.log(tr("ořez z objektu {0} převeden na mnohoúhelník ({1} vrcholů, úsečky po ≤ 0,5 mm)", e.id, pts.length));
       const s = yield { k: "text", msg: SCALE_MSG(), def: KV.fit.cs };
       return finishNew([addVp(makeViewport(c, boxOf(pts), s.k === "text" ? s.s : "", pts))]);
     }

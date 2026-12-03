@@ -21,7 +21,7 @@ import { quoteArg } from "@/cad/draft/annot/util";
 import type { DMText } from "@/cad/draft/annot/types";
 import { invalidateGeometry, kindOf } from "@/cad/draft/kinds";
 import { layerLocked } from "@/cad/draft/layers";
-import { entityById, spaceEntities, type DraftDimStyle, type DraftEntity, type DraftModel, type Vec2 } from "@/cad/draft/model";
+import { entityById, LINEWEIGHTS, spaceEntities, type DraftDimStyle, type DraftEntity, type DraftModel, type Vec2 } from "@/cad/draft/model";
 import { toScreen } from "@/cad/draft/render";
 import { DraftTx } from "@/cad/draft/tx";
 import { cn } from "@/lib/cn";
@@ -251,13 +251,43 @@ const field = "w-full min-w-0 rounded border border-[#cfd6de] bg-white px-1.5 py
 const ARROW_LABEL = (a: string) => (a === "" ? tr("plná uzavřená") : a.replace(/^_/, "").toLowerCase());
 const FONTS = ["Arial", "isocp.shx", "iso3098.shx", "romans.shx", "simplex.shx", "txt.shx", "Times New Roman", "Courier New"];
 /** proměnné stylu v panelu (ostatní textem: kótovací-styl upravit …) */
-const PANEL_VARS = ["dimtxt", "dimasz", "dimexe", "dimexo", "dimgap", "dimdli", "dimscale", "dimdec", "dimdsep", "dimzin", "dimlfac", "dimpost", "dimtad", "dimjust", "dimtih", "dimtoh", "dimblk", "dimtol", "dimlim", "dimtp", "dimtm", "dimtdec", "dimtfac", "dimcen", "dimarcsym", "dimadec", "dimanno"];
+const PANEL_VARS = ["dimtxt", "dimasz", "dimexe", "dimexo", "dimgap", "dimdli", "dimscale", "dimdec", "dimdsep", "dimzin", "dimlfac", "dimpost", "dimtad", "dimjust", "dimtih", "dimtoh", "dimblk", "dimtol", "dimlim", "dimtp", "dimtm", "dimtdec", "dimtfac", "dimcen", "dimarcsym", "dimadec", "dimanno", "dimlwd", "dimlwe", "dimclrd", "dimclre", "dimclrt", "dimtzin", "dimfxlon", "dimfxl", "dimjogang", "dimlunit", "dimrnd", "dimaunit", "dimazin", "dimtofl", "dimse1", "dimse2", "dimsd1", "dimsd2", "dimblk1", "dimblk2"];
+/** U103: barvy kótovacího stylu k výběru (DleBloku / DleHladiny / ACI 1–9) */
+const DIM_COLORS: [string, () => string][] = [["ByBlock", () => tr("DleBloku")], ["ByLayer", () => tr("DleHladiny")], ["1", () => tr("1 červená")], ["2", () => tr("2 žlutá")], ["3", () => tr("3 zelená")], ["4", () => tr("4 azurová")], ["5", () => tr("5 modrá")], ["6", () => tr("6 purpurová")], ["7", () => tr("7 bílá / černá")], ["8", () => tr("8 šedá")], ["9", () => tr("9 světle šedá")]];
 
 function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; onCommit: (raw: string) => void }) {
   const [v, setV] = useState(String(value ?? ""));
   useEffect(() => setV(String(value ?? "")), [value]);
   if (def.kind === "bool") return <input type="checkbox" checked={!!value} onChange={(e) => onCommit(e.target.checked ? "1" : "0")} data-dimvar={def.key} />;
-  if (def.key === "dimblk")
+  // U103: tloušťky a barvy kótovacího stylu výběrem (ne psaním)
+  if (def.kind === "lw")
+    return (
+      <select value={value === undefined || value === null ? "" : String(value)} onChange={(e) => e.target.value && onCommit(e.target.value)} className={field} data-dimvar={def.key}>
+        {(value === undefined || value === null) && <option value="">{tr("výchozí")}</option>}
+        <option value="ByBlock">{tr("DleBloku")}</option>
+        <option value="ByLayer">{tr("DleHladiny")}</option>
+        {LINEWEIGHTS.map((w) => (
+          <option key={w} value={String(w)}>
+            {`${w.toFixed(2)} mm`}
+          </option>
+        ))}
+      </select>
+    );
+  if (def.kind === "color") {
+    const cur = value === undefined || value === null ? "" : String(value);
+    return (
+      <select value={cur} onChange={(e) => e.target.value && onCommit(e.target.value)} className={field} data-dimvar={def.key}>
+        {cur === "" && <option value="">{tr("výchozí")}</option>}
+        {cur !== "" && !DIM_COLORS.some(([v]) => v === cur) && <option value={cur}>{cur}</option>}
+        {DIM_COLORS.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l()}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (def.key === "dimblk" || def.key === "dimblk1" || def.key === "dimblk2")
     return (
       <select value={String(value ?? "")} onChange={(e) => onCommit(e.target.value || '""')} className={field} data-dimvar={def.key}>
         {ARROWS.map((a) => (
@@ -343,7 +373,7 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
           ))}
         </select>,
       )}
-      <p className="px-2 py-1 text-[11px] text-[#6b7785]">{tr("Další proměnné textem: 2d kótovací-styl upravit {0} dimclrd 1 …", st.name)}</p>
+      <p className="px-2 py-1 text-[11px] text-[#6b7785]">{tr("Všechny proměnné stylu jsou v tomto panelu; hromadně i textem: 2d kótovací-styl upravit {0} …", st.name)}</p>
 
       <p className={sec}>{tr("Textové styly")}</p>
       <div className="flex flex-wrap gap-1 px-2 py-1.5">
