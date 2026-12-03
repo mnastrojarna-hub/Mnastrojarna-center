@@ -265,7 +265,7 @@ export function GearWizard({ api, opts, onClose }: { api: GearWizardApi; opts: G
                 </button>
               </>
             )}
-            {s.view === "pair" && <span className="min-w-0 flex-1 truncate text-[12px] text-[#6b7785]">{tr("Obě kola jako díly a sestava s vazbou ozubení (v pohybové studii se otáčejí v převodu).")}</span>}
+            {s.view === "pair" && <span className="min-w-0 flex-1 truncate text-[12px] text-[#6b7785]">{tr("Obě kola jako díly a sestava s vazbou ozubení. Pro pohybovou studii doplňte rám a vazby Závěs (kola zatím nemají uložení).")}</span>}
           </div>
         )}
         {s.view === "gallery" && <GearGallery onPick={pick} onPair={() => dispatch({ t: "pair", kind: "spur" })} />}

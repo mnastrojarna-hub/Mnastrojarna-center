@@ -694,7 +694,12 @@ export function MotionPanel({
                 })()}
               </select>
             ) : (
-              <p className="text-[11px] text-brand-600">{draft.kind === "rotary" ? tr("Sestava nemá vazbu Závěs, Souosost ani Šroub.") : tr("Sestava nemá vazbu Vzdálenost, Drážka, Dráha, Souosost ani Šroub.")}</p>
+              <p className="text-[11px] text-brand-600" data-motor-no-mate>
+                {draft.kind === "rotary" ? tr("Sestava nemá vazbu Závěs, Souosost ani Šroub.") : tr("Sestava nemá vazbu Vzdálenost, Drážka, Dráha, Souosost ani Šroub.")}
+                {/* QA3-U07: soukolí z generátoru drží jen vazba ozubení – další krok přímo tady */}
+                {(doc.mates ?? []).some((m) => !m.suppressed && (m.type === "gear" || m.type === "rack")) &&
+                  ` ${tr("Soukolí drží jen vazba ozubení – kola nemají uložení. Další krok: vložte rám (díl s dírami v osách kol, Ukotvit) a pro každé kolo vazbu Závěs díra kola ↔ díra rámu (Sestava → Vazby); pak přidejte motor ke vazbě Závěs pastorku.")}`}
+              </p>
             )}
             {/* význam hodnot: hodnota vazby (Vzdálenost, Drážka s polohou) × posuv / natočení od výchozí polohy */}
             {dMate && (
