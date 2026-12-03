@@ -400,7 +400,7 @@ function solveRack(v: GearData): PairResult {
   const rot = rotOf([[0, 0, -1], [-1, 0, 0], [0, 1, 0]]);
   const rows = [R("i", tr("Posuv hřebene na otáčku"), "", fix(Math.PI * d1), "mm"), R("d1", tr("Roztečný průměr pastorku"), "d", fix(d1), "mm"), R("p", tr("Rozteč podél hřebene"), "p", fix(pt, 4), "mm"), R("ah", tr("Výška osy pastorku nade dnem hřebene"), "", fix(at[2]), "mm"), R("L", tr("Délka hřebene"), "L", fix(n * pt), "mm"), R("jn", tr("Boční vůle"), "jₙ", fix(jn), "mm", "check")];
   if (!bore1) issues.push(noBore(1));
-  return done(issues, rows, [w1, w2], [{ at, rot }, { at: [0, 0, 0], rot: [0, 0, 0] }], { kind: "rack", module: r4(m / Math.cos(beta * DEG)), teeth: [z1, n], flip: false, faceA: boreFace(bore1), faceB: tr("spodní") }, asmName);
+  return done(issues, rows, [w1, w2], [{ at, rot }, { at: [0, 0, 0], rot: [0, 0, 0] }], { kind: "rack", module: m / Math.cos(beta * DEG), /* nezaokrouhlený čelní modul: posuv vazby = π·d₁ z tabulky (QA3-B07) */ teeth: [z1, n], flip: false, faceA: boreFace(bore1), faceB: tr("spodní") }, asmName);
 }
 
 // ---------------- kuželové, hypoidní, šnekové ----------------

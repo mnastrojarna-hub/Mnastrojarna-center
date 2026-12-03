@@ -651,3 +651,13 @@ describe("Q-U03: hláška náboje uvádí skutečnou mez včetně stěny", () =>
     expect(gearValidate("gear.helical", { ...d, hubD: 32.7 }).issues.some((x) => x.code === "hub-bore")).toBe(false);
   });
 });
+
+describe("QA3-B07: posuv hřebene ve vazbě = posuv v tabulce", () => {
+  it("m2 z24 β20: modul vazby × π × z₁ = π·d₁ = 160,47423 mm/ot (ne 160,4776 ze zaokrouhleného modulu)", () => {
+    const r = solvePair({ kind: "rack", values: { ...pairDefaults("rack"), m: 2, z1: 24, beta: 20 } });
+    const line = pairScript(r).at(-1)!;
+    const mod = Number(/ modul ([\d.]+) zuby 24$/.exec(line)![1]);
+    expect(mod * Math.PI * 24).toBeCloseTo(160.47423, 5);
+    expect(r.rows.find((x) => x.key === "i")!.value).toBe("160,474");
+  });
+});
