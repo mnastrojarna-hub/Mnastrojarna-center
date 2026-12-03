@@ -535,7 +535,7 @@ export function AxisField({ value, onChange, sketch, label = tr("Osa rotace"), k
           <RefField label={tr("Druhý bod")} value={v.b} want="point" onChange={(b) => onChange({ ...v, b })} />
         </>
       )}
-      {v.kind === "datum" && <DatumPick value={v.featureId} onChange={(featureId) => onChange({ kind: "datum", featureId })} />}
+      {v.kind === "datum" && <DatumPick value={v.featureId} allowed={allowedDatums} onChange={(featureId) => onChange({ kind: "datum", featureId })} />}
       {v.kind === "datumAxis" && <DatumPick types={["datumAxis", "csys"]} placeholder={tr("— vyberte pomocnou osu / souř. systém —")} value={v.featureId} onChange={(featureId) => onChange({ kind: "datumAxis", featureId })} />}
       {v.kind === "twoPlanes" && (
         <>
@@ -547,9 +547,10 @@ export function AxisField({ value, onChange, sketch, label = tr("Osa rotace"), k
   );
 }
 
-function DatumPick({ value, onChange, types = ["datum"], placeholder = "— vyberte pomocnou rovinu —" }: { value: string; onChange: (id: string) => void; types?: string[]; placeholder?: string }) {
+function DatumPick({ value, onChange, types = ["datum"], placeholder = "— vyberte pomocnou rovinu —", allowed }: { value: string; onChange: (id: string) => void; types?: string[]; placeholder?: string; allowed?: { id: string }[] }) {
   const ctx = useContext(RefPickContext);
-  const datums = ctx?.doc.features.filter((f) => types.includes(f.type)) ?? [];
+  // QA3-B02: jen prvky před upravovaným (ne sebe / následníky – cyklus)
+  const datums = (ctx?.doc.features.filter((f) => types.includes(f.type)) ?? []).filter((f) => !allowed || allowed.some((a) => a.id === f.id));
   return (
     <select className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{placeholder}</option>
@@ -565,7 +566,7 @@ function DatumPick({ value, onChange, types = ["datum"], placeholder = "— vybe
 const PLANES: PlaneName[] = ["XY", "XZ", "YZ"];
 
 /** Definice roviny (15 způsobů) – pro skicu, pomocnou rovinu, zrcadlení, řez, úkos. */
-export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone, noneLabel = tr("Základní / podle osy (původní zadání)") }: { label?: string; value: PlaneDef | undefined; onChange: (p: PlaneDef | undefined) => void; allowNone?: boolean; noneLabel?: string }) {
+export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone, noneLabel = tr("Základní / podle osy (původní zadání)"), allowedDatums }: { label?: string; value: PlaneDef | undefined; onChange: (p: PlaneDef | undefined) => void; allowNone?: boolean; noneLabel?: string; allowedDatums?: { id: string }[] }) {
   const NOF: Ref = { kind: "face", index: -1 };
   const NOV: Ref = { kind: "vertex", index: -1 };
   const NOE: Ref = { kind: "edge", index: -1 };

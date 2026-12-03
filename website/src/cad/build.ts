@@ -24,7 +24,7 @@ import { threadByName } from "./defaults";
 import { drillFitsThread, fmtDrill, headBelowThread, holeHeadOf, holeKindOf, holeTip, staleHeadOf, tapDrillD, tipAngleOk, type HoleHead } from "./hole-spec";
 import { resolveDoc } from "./params";
 import { entityIndex, planeDefToSketchPlane, pointOf, resolveAxis, resolveDirection, resolvePlaneDef, resolveRef, V, type ResolveCtx } from "./ref-resolve";
-import { planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
+import { datumCycleRef, planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
 import { findLoops, nestLoops, shapeSegs, splinePoints, type Loop, type Seg } from "./sketch";
 import { hasTangents } from "./spline-tangent";
 import { sketchSplineEdge } from "./spline-occ";
@@ -1089,6 +1089,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
         }
         case "datum": {
           if (f.planeDef) {
+            const cyc = datumCycleRef(features, f.id, f.planeDef);
+            if (cyc) throw new Error(tr("Cyklický odkaz: rovina „{0}“ nesmí odkazovat na sebe ani na pozdější prvek „{1}“ – zvolte prvek výše ve stromu.", f.name, cyc));
             const p = resolvePlaneDef(rctx(ctxOf()), f.planeDef);
             features[i] = { ...f, origin: p.origin, normal: p.normal, xDir: p.xDir };
             resolved.datums[f.id] = p;

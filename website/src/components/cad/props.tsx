@@ -592,7 +592,7 @@ export function FeatureProps({
           case "datum":
             return (
               <>
-                <PlaneDefField label={tr("Definice roviny")} value={f.planeDef} allowNone noneLabel={tr("Ručně (počátek a normála níže)")} onChange={(planeDef) => set({ planeDef })} />
+                <PlaneDefField label={tr("Definice roviny")} value={f.planeDef} allowNone noneLabel={tr("Ručně (počátek a normála níže)")} allowedDatums={before} onChange={(planeDef) => set({ planeDef })} />
                 {f.planeDef && <Info>{tr("Počátek a normála níže se dopočítají z definice při každé změně modelu.")}</Info>}
                 <Vec label={tr("Počátek")} value={f.origin} bind={b("origin")} onChange={(v) => set({ origin: v })} />
                 <Vec label={tr("Normála")} value={f.normal} onChange={(v) => set({ normal: v })} />

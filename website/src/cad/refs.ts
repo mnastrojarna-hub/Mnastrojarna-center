@@ -323,3 +323,31 @@ export function isPlaceholder(ref: Ref | undefined): boolean {
 export const NO_REF: Ref = { kind: "vertex", index: -1 };
 export const NO_FACE: Ref = { kind: "face", index: -1 };
 export const NO_EDGE: Ref = { kind: "edge", index: -1 };
+
+/** Id prvků (pomocné roviny / osy / body), na které definice odkazuje – kdekoli uvnitř (i ve vnořených odkazech). */
+export function referencedFeatureIds(def: unknown): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown) => {
+    if (!v || typeof v !== "object") return;
+    if (Array.isArray(v)) return v.forEach(walk);
+    const o = v as Record<string, unknown>;
+    if (typeof o.featureId === "string" && typeof o.kind === "string" && o.kind.startsWith("datum")) out.push(o.featureId);
+    for (const k of Object.keys(o)) walk(o[k]);
+  };
+  walk(def);
+  return out;
+}
+
+/**
+ * QA3-B02: pomocná rovina smí odkazovat jen na prvky PŘED sebou ve stromu. Odkaz na sebe samu nebo na pozdější
+ * prvek (přímý i nepřímý cyklus) by při každé přestavbě posunul rovinu znovu (nekonečná přestavba). Vrací název
+ * prvku, který porušuje pořadí, nebo null.
+ */
+export function datumCycleRef(features: { id: string; name?: string }[], id: string, def: unknown): string | null {
+  const idx = features.findIndex((f) => f.id === id);
+  for (const rid of referencedFeatureIds(def)) {
+    const j = features.findIndex((f) => f.id === rid);
+    if (rid === id || (idx >= 0 && j >= idx)) return features[j]?.name ?? rid;
+  }
+  return null;
+}
