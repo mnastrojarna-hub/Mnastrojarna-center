@@ -170,6 +170,26 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
                   {"]"}
                 </>
               ) : null}
+              {prompt.k === "text" && prompt.file ? (
+                <>
+                  {" ["}
+                  {/* soubor místo kopírování textu z jiného programu (U68 – vzor šrafy .pat) */}
+                  <label className="cursor-pointer text-[#60a5fa] underline decoration-dotted underline-offset-2 hover:text-brand" data-prompt-file>
+                    {tr("Ze souboru…")}
+                    <input
+                      type="file"
+                      accept={prompt.file}
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (f) void f.text().then((t) => onSubmit(t.replace(/\r\n?/g, "\n").trim()));
+                      }}
+                    />
+                  </label>
+                  {"]"}
+                </>
+              ) : null}
               {promptDefault(prompt) ? ` <${promptDefault(prompt)}>` : ""}:
             </>
           ) : (

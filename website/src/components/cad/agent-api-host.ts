@@ -5,6 +5,7 @@
  *    clearSelection, action, export skici DXF (`exportFile("dxf")`) a save (projekt .mncad bez dialogu, agent-out-host.ts).
  * Aplikace (cad-app.tsx) předá přístup ke svému stavu objektem `ApiHost` (obnovuje se při každém vykreslení).
  */
+import { isEmptyDoc } from "@/cad/engine/files";
 import { shareContent } from "@/cad/engine/share-content";
 import type { Dispatch, SetStateAction } from "react";
 import { cad } from "@/cad/client";
@@ -678,7 +679,8 @@ async function compare(host: ApiHost, ref: { name: string; base64: string }, o: 
 
 async function share(host: ApiHost, o: ShareApiOptions = {}) {
   const doc = host.doc();
-  if (emptyDocLike(doc)) throw new Error(tr("Prázdný dokument nelze sdílet – nejdřív vytvořte nebo otevřete díl."));
+  // stejné pravidlo jako tlačítko Sdílet: 2D výkres s entitami není prázdný (dřív odmítnut – kolo 2, stopa v)
+  if (isEmptyDoc(doc)) throw new Error(tr("Prázdný dokument nelze sdílet – nejdřív vytvořte nebo otevřete díl."));
   if (o.view !== undefined && o.view !== "model" && o.view !== "drawing") throw new Error(tr("share: view je model | drawing"));
   if (o.mode !== undefined && o.mode !== "link" && o.mode !== "store" && o.mode !== "self") throw new Error(tr("share: mode je link | store | self"));
   if (o.days !== undefined && o.days !== null && !(typeof o.days === "number" && o.days > 0)) throw new Error(tr("share: days je počet dní (např. 10) nebo null = bez omezení"));
