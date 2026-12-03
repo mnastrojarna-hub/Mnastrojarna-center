@@ -176,5 +176,5 @@ export const CYCLODISC: KindDef<CycloDiscIn, CycloDiscC> = {
     ];
   },
   summary: (i, c) => [`${i.part === "ring" ? tr("věnec cykloreduktoru") : tr("cyklokotouč")} N${i.N} D_p ${nf(i.pinCircle)} d_p ${nf(i.pinD)} e ${nf(i.e)} b${nf(i.b)}`, tr("převod {0}", c.ratio), i.part === "ring" ? `D ${nf(c.ringD, 2)}` : `dₐ ${nf(c.da, 3)}`].join(" · "),
-  name: (i) => (i.part === "ring" ? tr("Věnec cykloreduktoru N{0}", i.N) : tr("Kotouč cykloreduktoru N{0}", i.N)),
+  name: (i) => (i.part === "ring" ? tr("Věnec cykloreduktoru N={0}", i.N) : tr("Kotouč cykloreduktoru N={0}", i.N)),
 };

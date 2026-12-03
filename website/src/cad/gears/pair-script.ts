@@ -35,16 +35,20 @@ export function wheelFeatureName(w: PairWheel): string {
  * Příkazy pro vyřešené soukolí, jeden na řádek (neplatné soukolí → prázdný seznam). Příkazy jsou v češtině – rozbor textu
  * přijímá česká slova v každém jazyce rozhraní; `lang` je vyhrazeno pro budoucí lokalizované výpisy.
  */
-export function pairScript(res: PairResult, lang: Lang = "cs"): string[] {
+export function pairScript(res: PairResult, lang: Lang = "cs", o: { fresh?: boolean } = {}): string[] {
   void lang;
+  // QA3-B06 (vlna 24): průvodce v GUI zakládá VŽDY nové dokumenty (volba `nový`) – stejnojmenný otevřený díl / sestava
+  // z dřívějšího soukolí se nepřevezme ani nepřepíše; `vložit` najde díly tohoto běhu (mají přednost). Text `soukolí` beze změny
+  // (opakovaný běh skriptu záložky převezme – pravidlo cad/engine/runs.ts).
+  const nw = o.fresh ? " nový" : "";
   if (!res.ok) return [];
   const [a, b] = res.wheels;
   const lines: string[] = [];
   for (const w of [a, b]) {
     const kv = gearKeyValues(w.ext, w.data);
-    lines.push(`nový díl ${q(w.name)}`, `prvek ${w.ext}${kv ? ` ${kv}` : ""} name=${q(wheelFeatureName(w))}`);
+    lines.push(`nový díl ${q(w.name)}${nw}`, `prvek ${w.ext}${kv ? ` ${kv}` : ""} name=${q(wheelFeatureName(w))}`);
   }
-  lines.push(`nová sestava ${q(res.asmName)}`);
+  lines.push(`nová sestava ${q(res.asmName)}${nw}`);
   res.wheels.forEach((w, i) => {
     const p = res.placement[i];
     const rot = p.rot.some((v) => Math.abs(v) > 1e-9) ? ` otočení ${p.rot.map(n6).join(" ")}` : "";

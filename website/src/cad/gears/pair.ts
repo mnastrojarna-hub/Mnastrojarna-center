@@ -540,7 +540,7 @@ function solveCycloid(v: GearData): PairResult {
 function solveCycloDisc(v: GearData): PairResult {
   const K = KINDS.cyclodisc;
   const base = { N: int(v.N, 10), pinCircle: num(v.pinCircle, 60), pinD: num(v.pinD, 6), e: num(v.e, 1.5), b: num(v.b, 10) };
-  const asmName = tr("Cykloidní reduktor N{0}", base.N);
+  const asmName = tr("Cykloidní reduktor N={0}", base.N);
   const df = base.pinCircle - 2 * base.e - base.pinD;
   const centerD = num(v.centerD) > 0 ? num(v.centerD) : Math.max(0, Math.round(df / 3));
   const w1 = wheel(K, { ...base, part: "disc", centerD }, tr("Kotouč"));
