@@ -34,3 +34,4 @@ zebra – pruhy odrazu pro návaznost ploch (mapy křivosti, tloušťky a úkos�
 návaznost textem („analýza návaznosti“) a v panelu Návaznost a křivost hran	Stetigkeit als Text („Stetigkeitsanalyse“) und im Panel Kantenstetigkeit und Krümmung
 Zadejte celé číslo 1–30 – jinak platí výchozích 12.	Geben Sie eine ganze Zahl 1–30 ein – sonst gilt der Standardwert 12.
 Poptávka z webu – {0}	Anfrage über das Web – {0}
+Softwarový náhled (bez WebGL)	Software-Vorschau (ohne WebGL)

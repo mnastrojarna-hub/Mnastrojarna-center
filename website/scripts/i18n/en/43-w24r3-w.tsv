@@ -34,3 +34,4 @@ zebra – pruhy odrazu pro návaznost ploch (mapy křivosti, tloušťky a úkos�
 návaznost textem („analýza návaznosti“) a v panelu Návaznost a křivost hran	continuity as text (“continuity analysis”) and in the Edge continuity and curvature panel
 Zadejte celé číslo 1–30 – jinak platí výchozích 12.	Enter a whole number 1–30 – otherwise the default of 12 applies.
 Poptávka z webu – {0}	Web enquiry – {0}
+Softwarový náhled (bez WebGL)	Software preview (no WebGL)

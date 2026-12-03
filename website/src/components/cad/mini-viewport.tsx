@@ -6,6 +6,7 @@ import { cn } from "@/lib/cn";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { MeshData } from "@/cad/types";
+import { VIEW_ANGLES, basisOf, fitCamera, hexToRgb, orbitAngles, softRender, type SoftAngles } from "@/cad/soft-render";
 
 /**
  * Malý 3D náhled sítě (knihovna normálií, náhledy dílů). Tažením myší se otáčí, kolečkem přibližuje.
@@ -148,9 +149,66 @@ export function MiniViewport({ mesh, color = "#b9c2cc", className, spin = true }
     s.render();
   }, [mesh, color]);
 
+  if (!glOk) return <SoftMini mesh={mesh} color={color} className={className} />;
+  return <div ref={host} data-mini-view="webgl" className={cn(className ?? "h-full w-full")} />;
+}
+
+/**
+ * Náhled bez WebGL (vlna 24 r3, QA-3 GEAR-UI-001): stejná síť softwarovým vykreslovačem (cad/soft-render.ts) – izometrie,
+ * tažením myší se otáčí. Dřív jen text „Náhled 3D vyžaduje WebGL“.
+ */
+function SoftMini({ mesh, color, className }: { mesh: MeshData | null; color: string; className?: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [angles, setAngles] = useState<SoftAngles>(VIEW_ANGLES.iso);
+  const [size, setSize] = useState<[number, number]>([0, 0]);
+  useEffect(() => {
+    const el = host.current!;
+    const ro = new ResizeObserver(() => setSize([el.clientWidth, el.clientHeight]));
+    ro.observe(el);
+    setSize([el.clientWidth, el.clientHeight]);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const c = canvas.current;
+    const [cw, ch] = size;
+    if (!c || !cw || !ch) return;
+    const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2);
+    const W = Math.max(1, Math.round(cw * dpr)), H = Math.max(1, Math.round(ch * dpr));
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d");
+    if (!g) return;
+    g.clearRect(0, 0, W, H);
+    if (!mesh || !mesh.triangles.length) return;
+    const items = [{ vertices: mesh.vertices, triangles: mesh.triangles, normals: mesh.normals, lines: mesh.lines, color: hexToRgb(color) }];
+    const r = softRender({ width: W, height: H, items, camera: fitCamera(items, basisOf(angles), W, H, 0.8), edgeColor: [27, 36, 48] });
+    const img = g.createImageData(W, H);
+    img.data.set(r.data);
+    g.putImageData(img, 0, 0);
+  }, [mesh, color, angles, size]);
+  const down = useRef<[number, number] | null>(null);
   return (
-    <div ref={host} className={cn(className ?? "h-full w-full", !glOk && "grid place-items-center")}>
-      {!glOk && <span className="px-2 text-center text-[11px] text-[#6b7785]">{tr("Náhled 3D vyžaduje WebGL – vložit lze i tak.")}</span>}
+    <div ref={host} data-mini-view="soft" className={cn("relative", className ?? "h-full w-full")}>
+      <canvas
+        ref={canvas}
+        data-mini-soft-canvas
+        role="img"
+        aria-label={tr("Náhled modelu bez WebGL")}
+        className="absolute inset-0 h-full w-full cursor-grab touch-none active:cursor-grabbing"
+        onPointerDown={(e) => {
+          down.current = [e.clientX, e.clientY];
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const d = down.current;
+          if (!d) return;
+          setAngles((a) => orbitAngles(a, -(e.clientX - d[0]) * 0.01, (e.clientY - d[1]) * 0.01));
+          down.current = [e.clientX, e.clientY];
+        }}
+        onPointerUp={() => (down.current = null)}
+      />
+      <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-white/80 px-1 text-[10px] text-[#6b7785]">{tr("Softwarový náhled (bez WebGL)")}</span>
     </div>
   );
 }
