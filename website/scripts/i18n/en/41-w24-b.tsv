@@ -10,3 +10,11 @@ vazba Šířka: {0} leží v jedné rovině – vyberte dvě protilehlé rovnob�
 vazba Šířka: {0} nejsou rovnoběžné – vyberte dvě protilehlé rovnoběžné plochy	Width mate: {0} are not parallel – pick two opposite parallel faces
 stěny drážky	slot walls
 plochy jazýčku	tab faces
+Návrh: šroub ISO 4762 {0}×{1}{2}{3}	Proposal: ISO 4762 screw {0}×{1}{2}{3}
+Sestava se mezitím změnila – klikněte na díru znovu.	The assembly has changed meanwhile – click the hole again.
+hlava v zahloubení Ø{0} hloubky {1} mm (bez podložky)	head in counterbore Ø{0}, depth {1} mm (no washer)
+hlava {0} (výška {1} mm) přečnívá ze zahloubení hloubky {2} mm o {3} mm	{0} head (height {1} mm) protrudes from the {2} mm deep counterbore by {3} mm
+hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}	{0} head (Ø{1}) does not fit into counterbore Ø{2}
+průvrt Ø{0}, sevřená délka {1} mm	through hole Ø{0}, clamped length {1} mm
+Šroub nevložen.	Screw not inserted.
+Vložit šroub do díry?	Insert screw into hole?

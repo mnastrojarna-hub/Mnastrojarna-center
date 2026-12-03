@@ -6,7 +6,7 @@ import { groupKey, groupLabel } from "./asm-groups";
 import { bomCsvText, supplyOf, supplyRank, type BomLine } from "./bom-model";
 import { tr } from "./i18n";
 import { springEffective } from "./asm-spring-geom";
-import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Placement, type Vec3 } from "./types";
+import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
 
 // ---------------- matice ----------------
 
@@ -335,18 +335,64 @@ export function flattenAssembly(doc: CadDoc): FlatComponent[] {
   return out;
 }
 
+const mateRefs = (m: Mate) => [m.a, m.b, m.c, m.d].filter((r): r is MateRef => !!r);
+const mapRefs = (m: Mate, f: (r: MateRef) => MateRef): Mate => ({ ...m, a: f(m.a), b: f(m.b), ...(m.c ? { c: f(m.c) } : {}), ...(m.d ? { d: f(m.d) } : {}) });
+/**
+ * B131 (vlna 24): vazby při seskupení komponent `picked` do podsestavy `subId`. Vazba jen mezi seskupenými (ne Ukotvit) jde DO
+ * podsestavy (id komponent zůstanou); vazba, která vede na seskupenou komponentu zvenku (i Ukotvit), dostane odkaz přes podsestavu
+ * (`compId` = podsestava, `leaf` = cesta „podsestava/komponenta/…“) – dřív odkazovala na id, které na hlavní úrovni už není.
+ */
+export function matesIntoSub(mates: Mate[] | undefined, picked: Set<string>, subId: string): { outer: Mate[]; inner: Mate[] } {
+  const outer: Mate[] = [];
+  const inner: Mate[] = [];
+  for (const m of mates ?? []) {
+    const rs = mateRefs(m);
+    if (m.type !== "fixed" && rs.length && rs.every((r) => picked.has(r.compId))) inner.push(m);
+    else if (!rs.some((r) => picked.has(r.compId))) outer.push(m);
+    else outer.push(mapRefs(m, (r) => (picked.has(r.compId) ? { ...r, compId: subId, leaf: `${subId}/${r.leaf ?? r.compId}` } : r)));
+  }
+  return { outer, inner };
+}
+/**
+ * Opak `matesIntoSub` při rozpuštění podsestavy `sub`: vazby rodiče přes podsestavu vedou znovu na její komponenty (`ids` = staré id
+ * komponenty → nové), vnitřní vazby podsestavy se přesunou o úroveň výš.
+ */
+export function matesFromSub(mates: Mate[] | undefined, sub: AsmComponent, ids: Map<string, string>): Mate[] {
+  const inner = sub.source.kind === "asm" ? (sub.source.doc.mates ?? []) : [];
+  const first = [...ids.values()][0];
+  const up = (r: MateRef): MateRef => {
+    if (r.compId === sub.id) {
+      const rest = (r.leaf ?? "").split("/").slice(1);
+      const top = rest[0] ? (ids.get(rest[0]) ?? rest[0]) : first;
+      const { leaf: _l, ...base } = r;
+      void _l;
+      return { ...base, compId: top, ...(rest.length > 1 ? { leaf: [top, ...rest.slice(1)].join("/") } : {}) };
+    }
+    return r;
+  };
+  const lift = (r: MateRef): MateRef => {
+    const top = ids.get(r.compId) ?? r.compId;
+    const rest = (r.leaf ?? "").split("/").slice(1);
+    const { leaf: _l, ...base } = r;
+    void _l;
+    return { ...base, compId: top, ...(r.leaf && rest.length ? { leaf: [top, ...rest].join("/") } : {}) };
+  };
+  return [...(mates ?? []).map((m) => (mateRefs(m).some((r) => r.compId === sub.id) ? mapRefs(m, up) : m)), ...inner.map((m) => mapRefs(m, lift))];
+}
+
 /** Z vybraných komponent (nejvyšší úrovně) udělá podsestavu; světové polohy zůstanou zachovány. */
 export function makeSubassembly(asm: CadDoc, compIds: string[], name = "Podsestava"): { doc: CadDoc; id: string } {
   const comps = asm.components ?? [];
   const picked = comps.filter((c) => compIds.includes(c.id));
   if (!picked.length) throw new Error(tr("Vyberte komponenty pro podsestavu."));
-  const sub: CadDoc = { ...emptyAssembly(name), components: picked.map((c) => ({ ...c, fixed: false })) };
   const id = uid();
-  const comp: AsmComponent = { id, name, source: { kind: "asm", doc: sub }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy" };
+  const mm = matesIntoSub(asm.mates, new Set(picked.map((c) => c.id)), id);
+  const sub: CadDoc = { ...emptyAssembly(name), components: picked.map((c) => ({ ...c, fixed: false })), ...(mm.inner.length ? { mates: mm.inner } : {}) };
+  const comp: AsmComponent = { id, name, source: { kind: "asm", doc: sub }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy", ...(picked.some((c) => c.fixed) ? { fixed: true } : {}) };
   const first = comps.findIndex((c) => compIds.includes(c.id));
   const rest = comps.filter((c) => !compIds.includes(c.id));
   rest.splice(Math.min(first, rest.length), 0, comp);
-  return { doc: { ...asm, components: rest }, id };
+  return { doc: { ...asm, components: rest, ...(asm.mates ? { mates: mm.outer } : {}) }, id };
 }
 
 /** Rozpustí podsestavu – její komponenty se přesunou o úroveň výš se zachovanou světovou polohou. */
@@ -355,10 +401,16 @@ export function dissolveSubassembly(asm: CadDoc, compId: string): CadDoc {
   const i = comps.findIndex((c) => c.id === compId);
   const c = comps[i];
   if (!c || c.source.kind !== "asm") throw new Error(tr("Vybraná komponenta není podsestava."));
-  const children = (c.source.doc.components ?? []).map((ch) => ({ ...ch, id: uid(), placement: composePlacement(c.placement, ch.placement), hidden: ch.hidden || c.hidden }));
+  const ids = new Map<string, string>();
+  const children = (c.source.doc.components ?? []).map((ch) => {
+    const id = uid();
+    ids.set(ch.id, id);
+    return { ...ch, id, placement: composePlacement(c.placement, ch.placement), hidden: ch.hidden || c.hidden };
+  });
   const next = [...comps];
   next.splice(i, 1, ...children);
-  return { ...asm, components: next };
+  const mates = matesFromSub(asm.mates, c, ids); // B131: vazby přes podsestavu a vnitřní vazby o úroveň výš
+  return { ...asm, components: next, ...(mates.length || asm.mates ? { mates } : {}) };
 }
 
 /** Vloží sestavu jako podsestavu (komponentu). */
@@ -782,6 +834,61 @@ export function metricForHole(diameter: number): string {
 }
 
 export type BoltStack = { size: string; length: number; screw: CadDoc; washer: CadDoc | null; nut: CadDoc | null; washerH: number; nutH: number; headH: number };
+
+/** válcová plocha díry v souřadnicích dílu (osa `origin` + t·`normal`, `extent` = rozsah t) */
+export type HoleCyl = { face?: number; radius: number; origin: Vec3; normal: Vec3; extent: [number, number] };
+/** Návrh šroubu do díry (souřadnice dílu): hlava dosedá v `head`, dřík míří k `bottom`; `cbore` = zahloubení pro hlavu. */
+export type HolePlan = { head: Vec3; bottom: Vec3; bore: HoleCyl; cbore: { d: number; depth: number } | null; stack: BoltStack; issues: string[] };
+
+/**
+ * Q-U08 (vlna 24): stupňovitá díra. Ze souosých válcových ploch dílu (`cyls`) kolem kliknuté plochy vezme PRŮVRT (nejmenší průměr)
+ * – podle něj velikost šroubu a sevřená délka – a ZAHLOUBENÍ (větší válec navazující na průvrt) – v něm dosedá hlava (bez podložky);
+ * zkontroluje, že se hlava ISO 4762 vejde do průměru a hloubky zahloubení. Bez zahloubení: hlava na konci díry blíž `pick`.
+ */
+export function holePlan(clicked: HoleCyl, cyls: HoleCyl[], pick: Vec3 | null, opts: { washer?: boolean; nut?: boolean } = {}): HolePlan {
+  const n0 = clicked.normal;
+  const nl = Math.hypot(...n0) || 1;
+  const n: Vec3 = [n0[0] / nl, n0[1] / nl, n0[2] / nl];
+  const o = clicked.origin;
+  const dotv = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const at = (t: number): Vec3 => [o[0] + n[0] * t, o[1] + n[1] * t, o[2] + n[2] * t];
+  /** rozsah válce `c` jako parametr na ose kliknuté plochy; null = není souosý */
+  const span = (c: HoleCyl): [number, number] | null => {
+    const cl = Math.hypot(...c.normal) || 1;
+    const cn: Vec3 = [c.normal[0] / cl, c.normal[1] / cl, c.normal[2] / cl];
+    if (1 - Math.abs(dotv(cn, n)) > 1e-6) return null;
+    const d = sub3(c.origin, o);
+    const along = dotv(d, n);
+    if (Math.hypot(d[0] - n[0] * along, d[1] - n[1] * along, d[2] - n[2] * along) > 1e-3) return null;
+    const a = along + dotv(cn, n) * c.extent[0];
+    const b = along + dotv(cn, n) * c.extent[1];
+    return a <= b ? [a, b] : [b, a];
+  };
+  const coax = [clicked, ...cyls].map((c) => ({ c, t: span(c) })).filter((x): x is { c: HoleCyl; t: [number, number] } => !!x.t);
+  const bore = coax.reduce((m, x) => (x.c.radius < m.c.radius - 1e-6 ? x : m), coax[0]);
+  const touch = (x: { t: [number, number] }) => (Math.abs(x.t[0] - bore.t[1]) < 1e-3 ? 1 : Math.abs(x.t[1] - bore.t[0]) < 1e-3 ? -1 : 0);
+  const cb = coax.filter((x) => x.c.radius > bore.c.radius + 1e-6 && touch(x) !== 0).sort((a, b) => a.c.radius - b.c.radius)[0];
+  const issues: string[] = [];
+  if (cb) {
+    const side = touch(cb); // +1 = zahloubení na konci t1 průvrtu
+    const step = side > 0 ? bore.t[1] : bore.t[0];
+    const bottomT = side > 0 ? bore.t[0] : bore.t[1];
+    const stack = boltStack(bore.c.radius * 2, bore.t[1] - bore.t[0], { ...opts, washer: false });
+    const head = ISO4762[stack.size];
+    const cbD = cb.c.radius * 2;
+    const depth = cb.t[1] - cb.t[0];
+    if (head && head.dk > cbD + 1e-6) issues.push(tr("hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}", stack.size, head.dk, Math.round(cbD * 1000) / 1000));
+    if (head && head.k > depth + 1e-6) issues.push(tr("hlava {0} (výška {1} mm) přečnívá ze zahloubení hloubky {2} mm o {3} mm", stack.size, head.k, Math.round(depth * 1000) / 1000, Math.round((head.k - depth) * 1000) / 1000));
+    return { head: at(step), bottom: at(bottomT), bore: bore.c, cbore: { d: cbD, depth }, stack, issues };
+  }
+  const e0 = at(bore.t[0]);
+  const e1 = at(bore.t[1]);
+  const p = pick ?? e1;
+  const dd = (a: Vec3, b: Vec3) => Math.hypot(...sub3(a, b));
+  const headAt0 = dd(p, e0) < dd(p, e1);
+  return { head: headAt0 ? e0 : e1, bottom: headAt0 ? e1 : e0, bore: bore.c, cbore: null, stack: boltStack(bore.c.radius * 2, bore.t[1] - bore.t[0], opts), issues };
+}
 
 /** Šroubový spoj do díry: šroub ISO 4762 + podložka ISO 7089 (+ matice ISO 4032), délka podle sevřené tloušťky. */
 export function boltStack(holeDiameter: number, clampLength: number, opts: { washer?: boolean; nut?: boolean } = {}): BoltStack {

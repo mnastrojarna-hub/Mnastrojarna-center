@@ -10,3 +10,11 @@ vazba Šířka: {0} leží v jedné rovině – vyberte dvě protilehlé rovnob�
 vazba Šířka: {0} nejsou rovnoběžné – vyberte dvě protilehlé rovnoběžné plochy	Breitenverknüpfung: {0} sind nicht parallel – wählen Sie zwei gegenüberliegende parallele Flächen
 stěny drážky	Nutwände
 plochy jazýčku	Federflächen
+Návrh: šroub ISO 4762 {0}×{1}{2}{3}	Vorschlag: Schraube ISO 4762 {0}×{1}{2}{3}
+Sestava se mezitím změnila – klikněte na díru znovu.	Die Baugruppe wurde inzwischen geändert – klicken Sie erneut auf die Bohrung.
+hlava v zahloubení Ø{0} hloubky {1} mm (bez podložky)	Kopf in Senkung Ø{0}, Tiefe {1} mm (ohne Scheibe)
+hlava {0} (výška {1} mm) přečnívá ze zahloubení hloubky {2} mm o {3} mm	Kopf {0} (Höhe {1} mm) ragt aus der {2} mm tiefen Senkung um {3} mm heraus
+hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}	Kopf {0} (Ø{1}) passt nicht in die Senkung Ø{2}
+průvrt Ø{0}, sevřená délka {1} mm	Durchgangsbohrung Ø{0}, Klemmlänge {1} mm
+Šroub nevložen.	Schraube nicht eingefügt.
+Vložit šroub do díry?	Schraube in die Bohrung einfügen?
