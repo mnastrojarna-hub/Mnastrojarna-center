@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { parseAgentText } from "../agent";
+import { computeBom, partComponent } from "../assembly";
+import { emptyDoc } from "../types";
 import { rectRadiusError, shapeSegs } from "../sketch";
 
 describe("QA2-08 – zaoblení obdélníku", () => {
@@ -25,5 +27,20 @@ describe("QA2-08 – zaoblení obdélníku", () => {
     expect(bad.errors.map((e) => e.message).join(" ")).toMatch(/nevejde – nejvýš R10/);
     const ok = parseAgentText("skica xy\nobdélník 30 20 rr 10\n");
     expect(ok.errors).toEqual([]);
+  });
+});
+
+describe("B10a – kusovník bere název dílu, ne instance", () => {
+  it("instance s různými přezdívkami = jedna položka s názvem dílu; jediná přejmenovaná instance také", () => {
+    const part = { ...emptyDoc("Pouzdro"), features: [] };
+    const a = { ...emptyDoc("S"), kind: "assembly" as const, components: [partComponent(part, {}, { name: "Nový díl" }), partComponent(part, {}, { name: "Pouzdro pravé" })] };
+    const bom = computeBom(a, () => ({}));
+    expect(bom).toHaveLength(1);
+    expect(bom[0]).toMatchObject({ name: "Pouzdro", qty: 2 });
+    const one = computeBom({ ...a, components: [partComponent(part, {}, { name: "Nový díl" })] }, () => ({}));
+    expect(one[0].name).toBe("Pouzdro");
+    // vložený soubor bez názvu dílu → název instance
+    const noName = computeBom({ ...a, components: [partComponent({ ...part, name: "" }, {}, { name: "Držák" })] }, () => ({}));
+    expect(noName[0].name).toBe("Držák");
   });
 });
