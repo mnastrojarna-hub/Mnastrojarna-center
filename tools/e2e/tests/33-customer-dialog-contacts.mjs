@@ -320,9 +320,10 @@ await T("potvrzení: Komu = Natálie (Objednávky / potvrzení), Kopie = Pavel (
   await dlg.getByRole("button", { name: "Vystavit a pokračovat k e-mailu" }).click();
   await dlg.getByRole("heading", { name: `Poslat potvrzení zakázky ${CJ.number}` }).waitFor({ timeout: 45_000 });
   await eventually(async () => expect((await recipients(dlg, "Komu")) === NAT.email, `Komu = Natálie (${await recipients(dlg, "Komu")})`), { timeout: 20_000 });
-  expect((await recipients(dlg, "Kopie")) === PAV.email, `Kopie = Pavel (${await recipients(dlg, "Kopie")})`);
+  // kontakt zakázky do kopie automaticky ne (majitel 3. 12.)
+  expect(!(await recipients(dlg, "Kopie")).includes(PAV.email), `Kopie bez Pavla (${await recipients(dlg, "Kopie")})`);
   const reason = norm(await dlg.getByTestId("recipient-reason").innerText());
-  expect(reason === `Nákupní e-mail zákazníka (objednávky): ${NAT.name} · v kopii kontakt zakázky (${PAV.name})`, `důvod (${reason})`);
+  expect(reason === `Nákupní e-mail zákazníka (objednávky): ${NAT.name}`, `důvod (${reason})`);
   const body = dlg.getByLabel("Text e-mailu");
   const toggle = dlg.getByTestId("tone-toggle");
   expect((await body.inputValue()).startsWith("Dobrý den, paní Vojčíková,\n\nděkujeme za Vaši objednávku"), `text pro Natálii (${(await body.inputValue()).slice(0, 70)})`);

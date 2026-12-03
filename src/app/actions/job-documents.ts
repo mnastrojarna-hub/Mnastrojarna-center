@@ -1069,7 +1069,7 @@ async function composeDocumentEmail(
   }
 
   // Komu / Kopie podle účelu dokladu (karta zákazníka → E-maily podle účelu): faktura vždy na fakturační
-  // e-mail (+ kontakt zakázky v kopii), ostatní na kontakt zakázky, jinak e-mail role / firmy / hlavní kontakt
+  // e-mail (kontakt zakázky do kopie automaticky ne — 3. 12.), ostatní na kontakt zakázky, jinak e-mail role / firmy
   const pick = await recipientsFor(db, kind === "ostatni" ? "ostatni" : kind, { customerId: job.customer?.id ?? null }, {
     email: job.customerContactEmail, name: job.customerContact,
   });
