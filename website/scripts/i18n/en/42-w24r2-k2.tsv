@@ -1,0 +1,28 @@
+# vlna 24, kolo 2, stopa k2 – prvky dílu a plochy
+Dokončit skicu a vysunout	Finish sketch and extrude
+existující prvek Šroubovice – poloměr, stoupání, závity, střed, osa a smysl se převezmou z něj (čísla níže se nepoužijí); prázdné = vlastní šroubovice	existing Helix feature – radius, pitch, turns, centre, axis and hand are taken from it (the numbers below are not used); empty = own helix
+kolem osy vysunutí v počátku skici (0; 0) – profil mimo počátek obíhá kolem něj	about the extrude axis at the sketch origin (0; 0) – a profile away from the origin orbits around it
+Nezahrne nic – kromě prvků, které zakládají těleso, tu nejsou žádné prvky.	Includes nothing – apart from features that create the body there are no features here.
+Otvory vynechány – profily mají různý počet otvorů ({0}); výsledek je plný. Otvory se šablonují jen při stejném počtu ve všech profilech.	Holes omitted – the profiles have different numbers of holes ({0}); the result is solid. Holes are lofted only when all profiles have the same number.
+plochy existujícího tělesa (solidu) zesílí o tloušťku; volnou plochu na těleso převede Plochy › Zesílit plochu	thickens faces of an existing body (solid); a free surface is turned into a body by Surfaces › Thicken surface
+po celém obvodu plochy; jen od jedné hrany (strana, délka) → Plochy › Prodloužit přes hranu	along the whole boundary of the face; from one edge only (side, length) → Surfaces › Extend across edge
+poloměr válce / díry; u profilu Skica se nepoužije – polohu průřezu určuje skica	radius of the cylinder / hole; not used for the Sketch profile – the sketch sets the section position
+Probíhá výběr odkazu ({0}) – prvek „{1}“ se sem nehodí. Vyberte v modelu, nebo Esc.	Reference pick in progress ({0}) – feature “{1}” does not fit here. Pick in the model, or Esc.
+Profil skici protíná osu šroubovice – vzniklo by těleso s nulovým objemem. Posuňte profil celý na jednu stranu osy, k poloze šroubovice.	The sketch profile crosses the helix axis – the body would have zero volume. Move the whole profile to one side of the axis, to the helix position.
+promítá se kolmo k rovině skici (po její normále, na obě strany) – pro jiný směr natočte rovinu skici, např. skicou na pomocné rovině kolmé ke směru	projects perpendicular to the sketch plane (along its normal, both ways) – for another direction turn the sketch plane, e.g. a sketch on a datum plane perpendicular to the direction
+Prvek má chybu: {0} Opravte zadání ve formuláři (znovu OK = uložit i s chybou, Storno = vrátit).	The feature has an error: {0} Fix the input in the form (OK again = save with the error, Cancel = revert).
+Převzatá šroubovice „{0}“ je potlačená.	The adopted helix “{0}” is suppressed.
+Převzatá šroubovice v historii před tímto prvkem není – vyberte jinou, nebo pole vyprázdněte.	The adopted helix is not in the history before this feature – pick another one or clear the field.
+Převzít šroubovici	Use existing helix
+reliéf: vnější plocha znaků je válcová (R + výška); gravírování: dno znaku je rovinné, hloubka platí ve středu znaku – u širokých znaků je k okrajům mělčí	relief: the outer face of the characters is cylindrical (R + height); engraving: the character floor is flat, the depth applies at the character centre – wide characters get shallower towards their edges
+rovinná plocha se zvětší o danou délku po celém obvodu; zakřivená v parametrech plochy (uzavřený obvod válce se neprodlužuje). Jednu hranu prodlouží Prodloužit přes hranu	a planar face grows by the length along its whole boundary; a curved one in surface parameters (a closed cylinder circumference is not extended). One edge is extended by Extend across edge
+Skica se uloží, editor se zavře – bez vysunutí.	The sketch is saved and the editor closes – without an extrusion.
+Tažení potřebuje skicu dráhy (profil může být kruh bez skici).	A sweep needs a path sketch (the profile can be a circle without a sketch).
+Tloušťka stěny dovnitř {0} mm je větší než polovina nejužšího místa profilu – dutina by zanikla a vznikl by plný profil. Zmenšete tloušťku, nebo vypněte Tenkou stěnu (plné vysunutí).	Inward wall thickness {0} mm is more than half of the narrowest part of the profile – the cavity would vanish and the profile would be solid. Reduce the thickness or turn off Thin wall (solid extrusion).
+uzavřený profil u začátku šroubovice (např. osa Z → rovina XZ), celý na jedné straně osy; tažení začne tam, kde profil leží – jeho vzdálenost od osy určuje průměr	closed profile at the helix start (e.g. axis Z → plane XZ), entirely on one side of the axis; the sweep starts where the profile lies – its distance from the axis sets the diameter
+Vybraná entita vznikla až upravovaným prvkem – odkaz se řeší na tělese před ním. Vyberte plochu, hranu nebo vrchol původního tělesa.	The picked entity is created by the feature being edited – the reference is resolved on the body before it. Pick a face, edge or vertex of the original body.
+Vynechá prvky zakládající těleso: {0} (celé těleso zrcadlí příkaz Zrcadlení).	Skips features that create the body: {0} (the whole body is mirrored by the Mirror command).
+Výplň: návaznost G2 jádro pro tyto hrany nesestavilo – vytvořena výplň G1 (tečná).	Fill: the kernel could not build G2 continuity for these edges – a G1 (tangent) fill was created.
+vztaženo k počátku skici (0; 0) – profil mimo počátek se při změně velikosti i posune	relative to the sketch origin (0; 0) – a profile away from the origin also moves when scaled
+z VOLNÝCH ploch (bez tělesa) vznikne solid dané tloušťky; plochy existujícího tělesa zesílí Tvorba › Zesílit	FREE surfaces (without a body) become a solid of the given thickness; faces of an existing body are thickened by Create › Thicken
+Zahrne: {0}.	Includes: {0}.

@@ -517,8 +517,8 @@ export function FeatureProps({
                   <ThinField value={f.thin} onChange={(thin) => set({ thin })} />
                   <ExtrudeDraftFields f={f} set={set} bind={b} />
                   <div className="grid grid-cols-2 gap-2">
-                    <Num label={tr("Kroucení")} value={f.twist ?? 0} suffix="°" bind={b("twist")} onChange={(v) => set({ twist: v })} />
-                    <Num label={tr("Měřítko konce")} value={f.endScale ?? 1} suffix="×" min={0.01} step={0.1} bind={b("endScale")} onChange={(v) => set({ endScale: v })} />
+                    <Num label={tr("Kroucení")} value={f.twist ?? 0} suffix="°" hint={tr("kolem osy vysunutí v počátku skici (0; 0) – profil mimo počátek obíhá kolem něj")} bind={b("twist")} onChange={(v) => set({ twist: v })} />
+                    <Num label={tr("Měřítko konce")} value={f.endScale ?? 1} suffix="×" min={0.01} step={0.1} hint={tr("vztaženo k počátku skici (0; 0) – profil mimo počátek se při změně velikosti i posune")} bind={b("endScale")} onChange={(v) => set({ endScale: v })} />
                   </div>
                   <Check label={tr("Jen vnější obrys (ignorovat otvory profilu)")} value={!!f.outerOnly} onChange={(v) => set({ outerOnly: v })} />
                 </Details>
@@ -641,7 +641,7 @@ export function FeatureProps({
                     <div className="space-y-1" data-mirror-features>
                       {toolFeatures.length === 0 && <span className="text-[12px] text-ink-700/55">{tr("V historii zatím není prvek s nástrojovým tělesem (vysunutí, díra, primitivum…).")}</span>}
                       {toolFeatures.length > 0 && f.featureIds.length === 0 && <span className="block text-[11px] text-brand-600">{tr("Vyberte alespoň jeden prvek – bez výběru se zrcadlení neprovede.")}</span>}
-                      {(p.ext ? before.filter((x) => x.type === "ext" && x.ext === p.ext) : toolFeatures).map((x) => (
+                      {toolFeatures.map((x) => (
                         <label key={x.id} className="flex items-center gap-2 text-[12.5px]">
                           <input type="checkbox" className="accent-[#E03930]" checked={f.featureIds!.includes(x.id)} onChange={(e) => set({ featureIds: e.target.checked ? [...f.featureIds!, x.id] : f.featureIds!.filter((id) => id !== x.id) })} />
                           {x.name}
@@ -1109,7 +1109,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
               <Field key={p.key} label={p.label}>
                 <select className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]" value={String(v ?? "")} onChange={(e) => patch({ [p.key]: e.target.value })}>
                   <option value="">{tr("— vyberte prvek —")}</option>
-                  {(p.ext ? before.filter((x) => x.type === "ext" && x.ext === p.ext) : toolFeatures).map((x) => (
+                  {(p.ext ? doc.features.slice(0, Math.max(0, doc.features.findIndex((x) => x.id === f.id))).filter((x) => x.type === "ext" && x.ext === p.ext) : toolFeatures).map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
                     </option>

@@ -473,13 +473,13 @@ registerExt({
   tab: TAB,
   group: "Úpravy ploch",
   order: 11,
-  hint: tr("rovinná plocha se zvětší o danou délku po obvodu; zakřivená v parametrech plochy"),
+  hint: tr("rovinná plocha se zvětší o danou délku po celém obvodu; zakřivená v parametrech plochy (uzavřený obvod válce se neprodlužuje). Jednu hranu prodlouží Prodloužit přes hranu"),
   pick: { kind: "faces", key: "faces" },
   rollback: true,
   make: (_doc, extra) => ({ faces: ids(extra?.faces), length: 10 }),
   params: [
     { key: "faces", label: tr("Plochy"), kind: "faces" },
-    { key: "length", label: tr("Délka prodloužení"), kind: "number", min: 0.01 },
+    { key: "length", label: tr("Délka prodloužení"), kind: "number", min: 0.01, hint: tr("po celém obvodu plochy; jen od jedné hrany (strana, délka) → Plochy › Prodloužit přes hranu") },
   ],
   build: (d, ctx) => {
     if (!ctx.body) throw new Error(tr("Nejdřív vytvořte plochu."));
@@ -665,7 +665,7 @@ registerExt({
   group: "Těleso ↔ plocha",
   big: true,
   order: 21,
-  hint: tr("z volných ploch vznikne solid dané tloušťky"),
+  hint: tr("z VOLNÝCH ploch (bez tělesa) vznikne solid dané tloušťky; plochy existujícího tělesa zesílí Tvorba › Zesílit"),
   make: () => ({ thickness: 2, side: "normal", mode: "add" }),
   params: [
     { key: "thickness", label: tr("Tloušťka"), kind: "number", min: 0.01, step: 0.5 },
@@ -831,7 +831,7 @@ registerExt({
   rollback: true,
   make: (doc, extra) => ({ sketchId: lastSketch(doc), faces: ids(extra?.faces) }),
   params: [
-    { key: "sketchId", label: tr("Skica"), kind: "sketch" },
+    { key: "sketchId", label: tr("Skica"), kind: "sketch", hint: tr("promítá se kolmo k rovině skici (po její normále, na obě strany) – pro jiný směr natočte rovinu skici, např. skicou na pomocné rovině kolmé ke směru") },
     { key: "faces", label: tr("Cílové plochy"), kind: "faces" },
   ],
   build: (d, ctx) => {

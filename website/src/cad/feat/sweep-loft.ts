@@ -309,6 +309,9 @@ export function loftTool(f: LoftF, ctx: FeatCtx): Shape {
   const nHoles = sets[0].holes.length;
   const sameHoles = nHoles > 0 && sets.every((s) => s.holes.length === nHoles);
   let holes: r.Wire[][] = sameHoles ? Array.from({ length: nHoles }, (_, k) => sets.map((s) => s.holes[k])) : [];
+  // QA3-U158: rozdílný počet otvorů v profilech → otvory se vynechají; říct to přímo u výsledku (dřív jen v nápovědě)
+  if (!sameHoles && sets.some((s) => s.holes.length))
+    noteFeatureWarning(tr("Otvory vynechány – profily mají různý počet otvorů ({0}); výsledek je plný. Otvory se šablonují jen při stejném počtu ve všech profilech.", sks.map((sk, k) => `${sk.name}: ${sets[k].holes.length}`).join(", ")));
 
   // okrajové podmínky – pomocné řezy (aproximace tečného náběhu)
   if (!f.closed && sks.length >= 2) {

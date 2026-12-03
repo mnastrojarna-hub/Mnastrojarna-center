@@ -204,3 +204,20 @@ describe("QA3-B16 / QA3-U153 – tažení s jedinou skicou, tenká stěna dovnit
   }, 60_000);
 });
 
+
+describe("QA3-U158 – šablonování s rozdílným počtem otvorů upozorní u výsledku", () => {
+  it("tři kruhové profily, otvor jen ve dvou → plné těleso s varováním, které jmenuje profily", async () => {
+    const prof = (id: string, z: number, hole?: number) => F({ id, name: id, type: "sketch", plane: { kind: "base", name: "XY", offset: z }, entities: [{ id: id + "c", type: "circle", cx: 0, cy: 0, r: 20 }, ...(hole ? [{ id: id + "h", type: "circle", cx: 0, cy: 0, r: hole }] : [])] });
+    const res = await buildShape(doc([prof("A", 0, 4), prof("B", 20, 6), prof("C", 40), F({ id: "l", name: "L", type: "loft", sketchIds: ["A", "B", "C"], ruled: false, mode: "new" })]));
+    expect(st(res, "l")?.ok).toBe(true);
+    expect(st(res, "l")?.warning).toMatch(/Otvory vynechány.*A: 1, B: 1, C: 0/);
+  }, 60_000);
+});
+
+describe("QA3-U14 – náhled volby „Všechny dosavadní prvky“", () => {
+  it("šablonování jako základ se vynechá a formulář to řekne; další prvek se zahrne", async () => {
+    const { mirrorAllPreview } = await import("./ext/advanced");
+    const fs2 = [F({ id: "s", name: "Skica 1", type: "sketch", plane: { kind: "base", name: "XY", offset: 0 }, entities: [] }), F({ id: "l", name: "Šablonování 1", type: "loft", sketchIds: [], ruled: false, mode: "new" }), F({ id: "c", name: "Válec 1", type: "cylinder", radius: 2, height: 2, position: [0, 0, 0], axis: "z", mode: "add" }), F({ id: "m", name: "Zrcadlit prvky 1", type: "ext", ext: "adv.mirrorFeatures", data: { all: true } })];
+    expect(mirrorAllPreview({ features: fs2 }, "m")).toEqual({ included: ["Válec 1"], skipped: ["Šablonování 1"] });
+  });
+});

@@ -317,6 +317,23 @@ export function mirrorAllIds(ctx: Pick<ExtBuildCtx, "doc" | "index" | "tools">):
   return out;
 }
 
+/** QA3-U14: náhled volby „Všechny dosavadní prvky“ pro formulář – co se zrcadlí a které prvky (zakládající těleso) se vynechají */
+export function mirrorAllPreview(doc: Pick<CadDoc, "features">, featureId: string): { included: string[]; skipped: string[] } {
+  const idx = doc.features.findIndex((x) => x.id === featureId);
+  const cand = new Set(mirrorCandidates(doc, featureId).map((x) => x.id));
+  const included: string[] = [];
+  const skipped: string[] = [];
+  let geometry = false;
+  for (const f of doc.features.slice(0, idx < 0 ? doc.features.length : idx)) {
+    if (f.suppressed || NO_GEOMETRY.has(f.type)) continue;
+    const mode = (f as { mode?: string }).mode ?? (f.type === "ext" ? (f.data.mode as string | undefined) : undefined);
+    if (!geometry || mode === "new") skipped.push(f.name);
+    else if (cand.has(f.id)) included.push(f.name);
+    geometry = true;
+  }
+  return { included, skipped };
+}
+
 /**
  * Výslovně vybrané prvky: id, název (bez ohledu na velikost písmen) nebo `$last`; jedna hodnota i seznam (text, JSON, starší
  * klíč `feature`). Neznámý název = chyba s nabídkou prvků s tělesem.
@@ -658,7 +675,7 @@ registerExt({
     { key: "faces", label: tr("Válcová plocha"), kind: "faces" },
     { key: "text", label: tr("Text"), kind: "text" },
     { key: "size", label: tr("Výška písma"), kind: "number", min: 0.5, step: 0.5 },
-    { key: "depth", label: tr("Hloubka / výška reliéfu"), kind: "number", min: 0.05, step: 0.1 },
+    { key: "depth", label: tr("Hloubka / výška reliéfu"), kind: "number", min: 0.05, step: 0.1, hint: tr("reliéf: vnější plocha znaků je válcová (R + výška); gravírování: dno znaku je rovinné, hloubka platí ve středu znaku – u širokých znaků je k okrajům mělčí") },
     {
       key: "along",
       label: tr("Směr textu"),

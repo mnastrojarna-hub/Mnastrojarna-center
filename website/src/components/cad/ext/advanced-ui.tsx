@@ -1,6 +1,6 @@
 /** UI pokročilého modelování: ikony, vlastní formulář zrcadlení více prvků, akce „Tloušťka stěn“ (vzorkování sítě). */
 import { cadLocale, tr } from "@/cad/i18n";
-import { mirrorCandidates } from "@/cad/ext/advanced";
+import { mirrorAllPreview, mirrorCandidates } from "@/cad/ext/advanced";
 import type { PlaneDef } from "@/cad/refs";
 import type { Feature, MeshData } from "@/cad/types";
 import { PlaneDefField } from "../ref-field";
@@ -43,6 +43,15 @@ function MirrorForm({ f, doc, onChange }: ExtFormProps) {
         <input type="checkbox" className="accent-[#E03930]" checked={all} onChange={(e) => onChange({ all: e.target.checked })} />
         {tr("Všechny dosavadní prvky")}
       </label>
+      {all && (() => {
+        const pv = mirrorAllPreview(doc, f.id);
+        return (
+          <p className="text-[11.5px] text-ink-700/60" data-mirror-all-preview>
+            {pv.included.length ? tr("Zahrne: {0}.", pv.included.join(", ")) : tr("Nezahrne nic – kromě prvků, které zakládají těleso, tu nejsou žádné prvky.")}{" "}
+            {pv.skipped.length ? tr("Vynechá prvky zakládající těleso: {0} (celé těleso zrcadlí příkaz Zrcadlení).", pv.skipped.join(", ")) : ""}
+          </p>
+        );
+      })()}
       {!all && (
         <div>
           <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Prvky k zrcadlení")}</p>
