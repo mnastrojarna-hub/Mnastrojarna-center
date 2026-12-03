@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { coolingCircuit, coolingMissesPart, coolingSpan, defaultCooling } from "./mold";
+import { coolingCircuit, coolingMissesPart, coolingSpan, defaultCooling, ejectorPinComponents, suggestEjectors } from "./mold";
+import { computeBom, emptyAssembly } from "./assembly";
 import type { Vec3 } from "./types";
 
 describe("NFC-01 chlazení do dílu – kanály celé mimo díl se neohlásí jako vyvrtané", () => {
@@ -29,5 +30,18 @@ describe("U48 / NFC-01 kolo 2 – cíl kanálů (deska s dutinou) a náhled polo
     expect(coolingCircuit(p).features.find((f) => f.type === "cylinder")! as unknown as { position: Vec3 }).toMatchObject({ position: [-10, 0, -5] });
     expect(coolingSpan({ ...p, from: "top", depth: 9 }).fit).toBe("partial");
     expect(coolingSpan({ ...p, from: "top", depth: 14 }).fit).toBe("outside");
+  });
+});
+
+describe("QA3-U49 – stejné vyhazovače = jedna položka kusovníku", () => {
+  it("12 vyhazovačů Ø3 sdílí zdrojový díl → flat kusovník 1 řádek × 12", () => {
+    const bbox: [Vec3, Vec3] = [[0, 0, 0], [100, 60, 10]];
+    const list = suggestEjectors(bbox, { diameter: 3 });
+    expect(list.length).toBeGreaterThan(1);
+    const comps = ejectorPinComponents(list, bbox, 110);
+    const asm = { ...emptyAssembly("S"), components: comps };
+    const rows = computeBom(asm, () => ({}));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].qty).toBe(list.length);
   });
 });

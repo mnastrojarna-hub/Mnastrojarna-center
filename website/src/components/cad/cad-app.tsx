@@ -30,7 +30,7 @@ import { springRunNote } from "./asm-spring-props";
 import { poseDoc } from "@/cad/motion";
 import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
-import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
+import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
@@ -3354,7 +3354,7 @@ export function CadApp() {
       const len = ejectorLength(m.bbox, draftSetup.pull);
       a.components = [
         partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" }),
-        ...list.map((e) => partComponent(ejectorPin(e.d, len), ejectorPinPlacement(e, m.bbox, len), { group: "Vyhazování", color: "#e03930" })),
+        ...ejectorPinComponents(list, m.bbox, len),
       ];
       openDocInTab(a);
       setMoldTools(false);

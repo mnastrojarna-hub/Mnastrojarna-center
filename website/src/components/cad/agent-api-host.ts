@@ -41,9 +41,9 @@ import {
   type SelectionEntry,
   type ShareApiOptions,
 } from "@/cad/agent-api";
-import { applyShrinkage, coolingCircuit, defaultCooling, draftAnalysis, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors } from "@/cad/mold";
+import { applyShrinkage, coolingCircuit, defaultCooling, draftAnalysis, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors } from "@/cad/mold";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
-import { ejectorPin, emptyAssembly, partComponent } from "@/cad/assembly";
+import { emptyAssembly, partComponent } from "@/cad/assembly";
 import { prepareImport } from "@/cad/formats/import";
 import { b64ToBytes, dataBytes, internBlobs } from "@/cad/blobs";
 import { appAttachments, attachBytes, type AttachInput } from "@/cad/engine/attachments";
@@ -349,7 +349,7 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
         const a = emptyAssembly(tr("Sestava – {0}", d.name));
         a.components = [
           partComponent(d, {}, { group: "Díly", fixed: true, color: d.color ?? "#b9c2cc" }),
-          ...list.map((e) => partComponent(ejectorPin(e.d, len), ejectorPinPlacement(e, bbox, len), { group: "Vyhazování", color: "#e03930" })),
+          ...ejectorPinComponents(list, bbox, len),
         ];
         log.push(tr("✓ sestava „{0}“: díl + {1} vyhazovačů Ø{2} × {3} mm – nová záložka", a.name, list.length, list[0]?.d ?? 0, len));
         return { log, open: a };
