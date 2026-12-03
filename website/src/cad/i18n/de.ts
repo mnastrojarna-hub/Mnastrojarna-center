@@ -7909,6 +7909,7 @@ export const DE: Record<string, string> = {
  "přezdívku „{0}“ komponenty „{1}“ nejde zapsat na řádek skriptu": "der Spitzname „{0}“ der Komponente „{1}“ lässt sich nicht auf eine Skriptzeile schreiben",
  "přezdívku „{0}“ už má komponenta „{1}“ – zvolte jinou": "die Komponente „{1}“ hat bereits den Alias „{0}“ – anderen wählen",
  "Při „celkové délce“ platí zadaná délka pro celé pole (krok = délka ÷ (počet − 1)), ve druhém směru stejně.": "Bei „Gesamtlänge“ gilt die eingegebene Länge für das ganze Muster (Schritt = Länge ÷ (Anzahl − 1)), in der zweiten Richtung ebenso.",
+ "Při boční vůli {0} mm se jmenovité boky ve výchozí poloze sestavy mohou překrývat (kontrola kolizí najde průnik několika mm³) – pro sestavu bez průniku zadejte vůli aspoň {1} mm (≈ 0,28·m_mn).": "Bei einem Flankenspiel von {0} mm können sich die Nennflanken in der Ausgangslage der Baugruppe überdecken (die Kollisionsprüfung findet eine Durchdringung von einigen mm³) – für eine Baugruppe ohne Durchdringung mindestens {1} mm Spiel eingeben (≈ 0,28·m_mn).",
  "při hodnotě motoru / vazby": "bei einem Antriebs- / Verknüpfungswert",
  "při hodnotě vazby „{0}“ {1}–{2}": "bei einem Wert der Verknüpfung „{0}“ {1}–{2}",
  "při natočení o {0}° je napětí {1} % dovoleného (σq = {2} MPa) – největší úhel {3}°": "bei Verdrehung um {0}° beträgt die Spannung {1} % der zulässigen (σq = {2} MPa) – größter Winkel {3}°",

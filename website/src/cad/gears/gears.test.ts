@@ -661,3 +661,15 @@ describe("QA3-B07: posuv hřebene ve vazbě = posuv v tabulce", () => {
     expect(r.rows.find((x) => x.key === "i")!.value).toBe("160,474");
   });
 });
+
+describe("B09 / PAIR-07: hypoidní soukolí s malou vůlí = ⚠ průnik ve výchozí poloze", () => {
+  const v = { ...pairDefaults("hypoid"), z1: 11, z2: 41, de2: 200, E: 25, betaM1: 45, hand: "left", bore1: 12, bore2: 30 };
+  it("vůle 0,3 → varování s nejmenší vůlí bez průniku; vůle 1,0 → bez varování", () => {
+    const r = solvePair({ kind: "hypoid", values: { ...v, jn: 0.3 } });
+    expect(r.ok).toBe(true);
+    const w = r.issues.find((x) => x.code === "hypoid-clash")!;
+    expect(w.level).toBe("warn");
+    expect(w.text).toMatch(/aspoň 1,02 mm/);
+    expect(solvePair({ kind: "hypoid", values: { ...v, jn: 1.05 } }).issues.some((x) => x.code === "hypoid-clash")).toBe(false);
+  });
+});

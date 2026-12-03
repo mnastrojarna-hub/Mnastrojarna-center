@@ -475,6 +475,9 @@ function solveHypoid(v: GearData): PairResult {
   const yl: Vec3 = [zl[1] * xl[2] - zl[2] * xl[1], zl[2] * xl[0] - zl[0] * xl[2], zl[0] * xl[1] - zl[1] * xl[0]];
   const rows = [R("i", tr("Převod"), "u", fix(z2 / z1, 4), ""), R("E", tr("Přesazení os"), "E", fix(base.E), "mm"), R("mmn", tr("Střední normálný modul"), "m_mn", fix(mean.mmn, 4), "mm"), R("jn", tr("Boční vůle"), "jₙ", fix(jn), "mm", "check")];
   issues.push({ level: "info", code: "hypoid-approx", text: tr("Boky hypoidních zubů jsou jmenovité (nejsou sdružené) – mimo střední bod záběru čekejte několik setin mm mezery nebo přesahu.") });
+  // B09 / PAIR-07: z11/41 E25 β45° – při jₙ 0,3 průnik 6,1 mm³ (levé) / 3,2 mm³ (pravé), při 0,6 ještě 0,4 mm³, při 1,0 (0,27·m_mn) bez průniku
+  const jnFree = 0.28 * mean.mmn;
+  if (jn < jnFree) issues.push({ level: "warn", code: "hypoid-clash", key: "jn", text: tr("Při boční vůli {0} mm se jmenovité boky ve výchozí poloze sestavy mohou překrývat (kontrola kolizí najde průnik několika mm³) – pro sestavu bez průniku zadejte vůli aspoň {1} mm (≈ 0,28·m_mn).", fix(jn), fix(jnFree, 2)) });
   const b1 = num(w1.data.bore);
   const b2 = num(w2.data.bore);
   if (!b1) issues.push(noBore(1));

@@ -7909,6 +7909,7 @@ export const EN: Record<string, string> = {
  "přezdívku „{0}“ komponenty „{1}“ nejde zapsat na řádek skriptu": "the alias “{0}” of component “{1}” cannot be written on a script line",
  "přezdívku „{0}“ už má komponenta „{1}“ – zvolte jinou": "component “{1}” already has the alias “{0}” – choose another one",
  "Při „celkové délce“ platí zadaná délka pro celé pole (krok = délka ÷ (počet − 1)), ve druhém směru stejně.": "With “total length” the given length applies to the whole pattern (step = length ÷ (count − 1)), likewise in the second direction.",
+ "Při boční vůli {0} mm se jmenovité boky ve výchozí poloze sestavy mohou překrývat (kontrola kolizí najde průnik několika mm³) – pro sestavu bez průniku zadejte vůli aspoň {1} mm (≈ 0,28·m_mn).": "With a backlash of {0} mm the nominal flanks may overlap in the default assembly position (the clash check finds an interference of a few mm³) – for an assembly without interference enter a backlash of at least {1} mm (≈ 0.28·m_mn).",
  "při hodnotě motoru / vazby": "at a motor / mate value",
  "při hodnotě vazby „{0}“ {1}–{2}": "at a value of mate “{0}” {1}–{2}",
  "při natočení o {0}° je napětí {1} % dovoleného (σq = {2} MPa) – největší úhel {3}°": "at a rotation of {0}° the stress is {1} % of the permissible (σq = {2} MPa) – largest angle {3}°",
