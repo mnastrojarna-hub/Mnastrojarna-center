@@ -34,6 +34,11 @@ export type SoftScene = {
   faceColors?: Record<number, string>;
   /** barvy vrcholů 0…1 (mapa křivosti, tloušťky stěny, úkosů, odchylek) – vlna 24 r3: i bez WebGL */
   vertexColors?: Float32Array | null;
+  /**
+   * čáry a body nad modelem (stopa bodu pohybové studie, osa motoru) – vlna 24 r3, QA-3 MOT-UI-003: kreslí se navrch
+   * jako ve 3D okně (červeně, bez zakrytí modelem)
+   */
+  overlay?: { lines: [Vec3, Vec3][]; points: Vec3[] } | null;
   display?: DisplayMode;
   section?: Section;
   /** skryté těleso dílu */
@@ -533,6 +538,34 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       capScale: ratio,
     });
     ctx.putImageData(image, 0, 0);
+    const ov = sc.overlay;
+    if (ov && (ov.lines.length || ov.points.length)) {
+      // projekce shodná se softRender: střed plátna, měřítko px/mm
+      const k = c.scale * (cw / w);
+      const P = (p: Vec3): [number, number] => {
+        const dx = p[0] - c.center[0], dy = p[1] - c.center[1], dz = p[2] - c.center[2];
+        return [cw / 2 + k * (basis.right[0] * dx + basis.right[1] * dy + basis.right[2] * dz), ch / 2 - k * (basis.up[0] * dx + basis.up[1] * dy + basis.up[2] * dz)];
+      };
+      ctx.save();
+      ctx.strokeStyle = "#e03930";
+      ctx.fillStyle = "#e03930";
+      ctx.lineWidth = Math.max(1.5, 2 * ratio);
+      ctx.beginPath();
+      for (const [a, b] of ov.lines) {
+        const pa = P(a), pb = P(b);
+        ctx.moveTo(pa[0], pa[1]);
+        ctx.lineTo(pb[0], pb[1]);
+      }
+      ctx.stroke();
+      for (const q of ov.points) {
+        const [x, y] = P(q);
+        ctx.beginPath();
+        ctx.arc(x, y, 3 * ratio, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      cv.dataset.overlayLines = String(ov.lines.length);
+    } else delete cv.dataset.overlayLines;
     if (quality.current === 1) fullMs.current = r.ms;
     frames.current++;
     cv.dataset.frame = String(frames.current);
@@ -560,6 +593,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
   useEffect(() => schedule(), [scene.edgeWidth, schedule]); // síla hran z Nastavení – překreslit hned
+  useEffect(() => schedule(), [scene.overlay, schedule]); // stopa bodu / osa motoru (vlna 24 r3) – překreslit
 
   /** vejde model do plátna; s `v` zároveň nastaví pojmenovaný pohled (prázdná scéna: přizpůsobí se až model) */
   const fit = useCallback(

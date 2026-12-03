@@ -35,3 +35,4 @@ návaznost textem („analýza návaznosti“) a v panelu Návaznost a křivost 
 Zadejte celé číslo 1–30 – jinak platí výchozích 12.	Geben Sie eine ganze Zahl 1–30 ein – sonst gilt der Standardwert 12.
 Poptávka z webu – {0}	Anfrage über das Web – {0}
 Softwarový náhled (bez WebGL)	Software-Vorschau (ohne WebGL)
+grafika měření (stopu bodu pohybové studie náhled kreslí)	Messgrafik (die Punktspur der Bewegungsstudie zeigt die Vorschau)

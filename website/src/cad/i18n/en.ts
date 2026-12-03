@@ -3150,7 +3150,7 @@ export const EN: Record<string, string> = {
  "glTF odkazuje na externí soubor „{0}“ – použijte formát GLB (vše v jednom souboru). (buffer {1})": "The glTF references an external file “{0}” – use the GLB format (everything in one file). (buffer {1})",
  "glTF: chybí binární data.": "glTF: binary data missing.",
  "Grafický kontext WebGL byl během práce ztracen – nejčastěji po probuzení počítače, při přetížení grafické paměti, pádu ovladače grafiky nebo příliš mnoha otevřených 3D oknech.": "The WebGL graphics context was lost while working – usually after the computer wakes up, when graphics memory is exhausted, after a graphics driver crash or with too many open 3D windows.",
- "grafika měření a stopa bodu pohybové studie": "measurement graphics and the point trace of a motion study",
+ "grafika měření (stopu bodu pohybové studie náhled kreslí)": "measurement graphics (the preview draws the motion study point trace)",
  "Grafit": "Graphite",
  "gravírování / reliéf": "engraving / relief",
  "gravírovat": "engrave",

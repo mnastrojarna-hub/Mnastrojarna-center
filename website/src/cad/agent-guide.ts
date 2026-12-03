@@ -2146,7 +2146,7 @@ pixely v 3D okně:
    **„Softwarové zobrazení – WebGL není dostupné“** (\`[data-env-status="soft"]\`, klik ukáže omezení) a vedle dál stav
    jádra a přepočtu (\`[data-core-status]\`: \`loading|ready|busy|stale|error\`) – omezení prostředí není chyba modelu.
    Náhled nekreslí: perspektivu (je pravoúhlý), gizmo přesunu, skici a pomocné roviny v modelu, mřížku, zebru
-   (mapy křivosti, tloušťky stěny, úkosů a odchylek kreslí barevně – vlna 24), duchy porovnání, grafiku měření a stopu bodu pohybové studie,
+   (mapy křivosti, tloušťky stěny, úkosů a odchylek kreslí barevně – vlna 24), duchy porovnání, grafiku měření (stopu bodu pohybové studie kreslí),
    hřebeny křivosti / řídicí body ploch třídy A – čísla dávají text a panely (\`analýza …\`, \`měřit\`,
    \`porovnat\`, \`pohyb stav\`); seznam je pod „Proč nevidím 3D?“ (\`[data-soft-limit]\`, cad/soft-view.ts).
    Výběr v něm funguje stejně jako ve 3D okně: **klik** vybere plochu (nejbližší ke kameře), hranu (do ~6 px, jen
