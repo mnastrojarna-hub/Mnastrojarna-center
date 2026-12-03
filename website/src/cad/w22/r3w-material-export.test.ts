@@ -35,4 +35,9 @@ describe("22g × 22i – konflikt třídy materiálu u exportu výkresu", () => 
     expect(r.stopped?.code ?? (r as { stop?: { code?: string } }).stop?.code ?? JSON.stringify(r.stopped)).toMatch(/material\.class-conflict/);
     expect(r.entries.some((e) => e.level === "ok" && /výkres PDF/.test(e.text))).toBe(false);
   });
+  it("export STEP dílu s konfliktem třídy: soubor se zapíše bez chyby operace (nález patří výkresu a kusovníku)", { timeout: 120_000 }, async () => {
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Deska N"', "kvádr 60 40 10", "materiál ČSN 11 423", "materiál nerez", "export step"].join("\n"), host());
+    expect(r.entries.filter((e) => e.level === "error")).toEqual([]);
+    expect(at(r.entries, 5).some((e) => /STEP/.test(e.text))).toBe(true);
+  });
 });

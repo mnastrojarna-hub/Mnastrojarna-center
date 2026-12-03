@@ -5,7 +5,7 @@ import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, cleanGridStep, exportSettings, importSettings, keyCombo, shortcutConflict, shortcutOf, withStoredTemplates, type Settings } from "@/cad/settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { templateLabel, TITLE_TEMPLATES } from "@/cad/title-block";
 import { cn } from "@/lib/cn";
@@ -76,6 +76,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const apply = () => {
     onChange(draft);
+    // QA-3 SETF-004: menší počet nedávných souborů zkrátí seznam hned (i uložené dokumenty nad limitem)
+    if (draft.recentLimit !== settings.recentLimit) void trimRecent(draft.recentLimit).then(() => notifyVault());
     onClose();
   };
   const tabs: [Tab, string, CadIconName][] = [
@@ -324,7 +326,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               />
               <StorageSettings />
               <Field label={tr("Počet nedávných souborů")}>
-                <input type="number" min={4} max={30} value={draft.recentLimit} onChange={(e) => set("recentLimit", Number(e.target.value))} className={inputCls} />
+                <input type="number" min={1} max={30} step={1} data-settings-recent-limit value={draft.recentLimit} onChange={(e) => set("recentLimit", Number(e.target.value))} aria-invalid={recentLimitOf(draft.recentLimit) !== draft.recentLimit} className={inputCls} />
+                {recentLimitOf(draft.recentLimit) !== draft.recentLimit && <p data-settings-recent-invalid className="mt-1 text-[11.5px] text-brand">{tr("Zadejte celé číslo 1–30 – jinak platí výchozích 12.")}</p>}
               </Field>
               <p className="mt-4 rounded bg-[#eef2f6] p-3 text-[12px] leading-relaxed text-[#4a5664]">
                 {tr("Modely se ukládají jako soubory")}{" "}<code>.mncad</code> {tr("(otevřený JSON) do vašeho počítače. Pro výměnu s jinými CAD použijte STEP AP214 – otevře ho ZW3D, SolidWorks, Inventor, CATIA, NX, Creo i SolidEdge.")}

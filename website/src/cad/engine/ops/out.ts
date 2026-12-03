@@ -159,12 +159,6 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
   // modelu, přesná kontrola modelu) soubor nezapíše vůbec; kontrola zpětným načtením proběhne PŘED zápisem nad daty
   // a při nálezu, který zastaví, se soubor nezapíše (dřív STOP exit 2 a soubor s check=fail zůstal ve složce)
   const stops = (code: string) => !!ctx.strict?.escalates(code, ctx.line);
-  // 22g (kolo 7b): označení materiálu jiné třídy než hustota (hmotnost v razítku / kusovníku) – i u výkresu dílu; nález
-  // exportu jako ostatní (zápis není ✓ nad ⚠, přísný běh soubor nezapíše – 22i)
-  for (const x of materialConflictLines(d)) {
-    const text = tr("{0}: {1}", FMT, x.text);
-    findings.push({ code: "material.class-conflict", init: { text }, unwritten: text });
-  }
   const unwritten = (text: string) => tr("soubor nezapsán (přísný režim zastaví běh) – {0}", text);
   const verdict0 = ms ? solidVerdict(ms, FMT, "model", ms.parts) : null;
   if (verdict0 && stops(verdict0.code)) {

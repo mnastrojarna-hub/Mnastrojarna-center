@@ -32,3 +32,5 @@ výsledek neplatí pro nynější stav sestavy (díly, polohy, vazby nebo studie
 ruční text: {0} rad ℹ (pravidla pro agenty, člověka neomezují)	hand-written text: {0} hints ℹ (rules for agents, they do not restrict people)
 zebra – pruhy odrazu pro návaznost ploch (mapy křivosti, tloušťky a úkosů náhled kreslí)	zebra – reflection stripes for surface continuity (the preview draws curvature, thickness and draft maps)
 návaznost textem („analýza návaznosti“) a v panelu Návaznost a křivost hran	continuity as text (“continuity analysis”) and in the Edge continuity and curvature panel
+Zadejte celé číslo 1–30 – jinak platí výchozích 12.	Enter a whole number 1–30 – otherwise the default of 12 applies.
+Poptávka z webu – {0}	Web enquiry – {0}

@@ -88,3 +88,29 @@ describe("úložiště rozpracované práce (NDA)", () => {
     expect(g.localStorage.getItem("mn-cad-vault-salt-v1")).toBeNull();
   });
 });
+
+describe("nedávné soubory – počet podle Nastavení (QA-3 SETF-004, vlna 24 r3)", () => {
+  it("menší počet zkrátí seznam hned a odebere i uložené dokumenty nad limitem; neplatný počet = 12", async () => {
+    const v = await import("./vault");
+    const st = await import("./settings");
+    await v.enableEncrypted("heslo-1234");
+    for (let i = 0; i < 6; i++) {
+      await st.storeRecentDoc(`d${i}`, `{"name":"D${i}"}`);
+      await st.pushRecent({ id: `d${i}`, name: `D${i}`, kind: "part", at: i, features: 1 }, 12);
+    }
+    expect((await st.loadRecent()).map((x) => x.id)).toEqual(["d5", "d4", "d3", "d2", "d1", "d0"]);
+    expect(await st.trimRecent(3)).toBe(3);
+    expect((await st.loadRecent()).map((x) => x.id)).toEqual(["d5", "d4", "d3"]);
+    expect(await st.readRecentDoc("d2")).toBeNull();
+    expect(await st.readRecentDoc("d0")).toBeNull();
+    expect(await st.readRecentDoc("d5")).toBe(`{"name":"D5"}`);
+    // další uložení drží limit
+    await st.pushRecent({ id: "d6", name: "D6", kind: "part", at: 6, features: 1 }, 3);
+    expect((await st.loadRecent()).map((x) => x.id)).toEqual(["d6", "d5", "d4"]);
+    expect(await st.readRecentDoc("d3")).toBeNull();
+    expect(st.recentLimitOf(0)).toBe(12);
+    expect(st.recentLimitOf(2.5)).toBe(12);
+    expect(st.recentLimitOf(31)).toBe(12);
+    expect(st.recentLimitOf(1)).toBe(1);
+  });
+});

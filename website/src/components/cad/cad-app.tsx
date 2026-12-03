@@ -33,7 +33,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
-import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
+import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
@@ -61,6 +61,7 @@ import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc
 import { copyText } from "@/lib/clipboard";
 import { CAD_LINKS } from "@/content/cad-links";
 import { SALES } from "@/content/site";
+import { rfqMail } from "@/cad/rfq";
 import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { pickSaveTarget, type SavedFile, setDirectDownload, writeSaved } from "@/lib/save-file";
@@ -1262,7 +1263,7 @@ export function CadApp() {
         if (docHasContent(doc)) {
           void storeRecentDoc(docId.current, json);
           const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
-          const limit = loadSettings().recentLimit;
+          const limit = recentLimitOf(loadSettings().recentLimit);
           // náhled nejvýš jednou za 10 s (snímek 3D okna zmenšený na 160×120)
           if (Date.now() - lastThumb.current > 10_000 && vp.current) {
             lastThumb.current = Date.now();
@@ -3146,10 +3147,14 @@ export function CadApp() {
       const file = `${safeName(doc.name)}.step`;
       download(file, () => buf, "application/step");
       track("cad_to_rfq");
-      if (isAutomation()) return flash(tr("STEP {0} stažen – e-mail se v automatizaci neotevírá (dotaz prohlížeče na poštovní program), pošlete ho na {1}.", file, SALES.email));
-      const body = tr("Dobrý den,\n\nposílám model z Mnástrojárna CAD – soubor {0} jsem si stáhl do počítače a přikládám ho.\n\nMnožství:\nMateriál:\nTermín:\n\nS pozdravem\n", file);
+      const mail = rfqMail(SALES.email, doc.name, file);
+      // automatizace (QA-3 SITE-UI-001): poštovní program se neotevírá – návrh e-mailu je v hlášce i v [data-rfq-mail]
+      if (isAutomation()) {
+        document.body.dataset.rfqMail = mail.href;
+        return flash(tr("STEP {0} stažen – e-mail se v automatizaci neotevírá (dotaz prohlížeče na poštovní program), pošlete ho na {1}.", file, SALES.email));
+      }
       setTimeout(() => {
-        window.location.href = `mailto:${SALES.email}?subject=${encodeURIComponent(`Poptávka z webu – ${doc.name}`)}&body=${encodeURIComponent(body)}`;
+        window.location.href = mail.href;
       }, 600);
     } catch (e) {
       flash((e as Error).message);
