@@ -3925,7 +3925,7 @@ function intersectLines(a: [Vec2, Vec2], b: [Vec2, Vec2]): Vec2 | null {
 }
 
 /** QA2-12: stav skici beze změny (klik bez posunu) – stejné pole, nebo stejný obsah */
-function sameSketchState(a: { entities: unknown; constraints: unknown; dims: unknown }, b: { entities: unknown; constraints: unknown; dims: unknown }): boolean {
+function sameSketchState(a: { entities?: unknown; constraints?: unknown; dims?: unknown }, b: { entities?: unknown; constraints?: unknown; dims?: unknown }): boolean {
   if (a.entities === b.entities && a.constraints === b.constraints && a.dims === b.dims) return true;
   return JSON.stringify([a.entities, a.constraints, a.dims]) === JSON.stringify([b.entities, b.constraints, b.dims]);
 }
