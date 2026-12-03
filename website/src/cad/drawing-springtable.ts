@@ -14,6 +14,13 @@ export type SpringDrawTable = { title: string; rows: [string, string][] };
 const ROW = 4.6;
 const v = (n: number | undefined, unit: string, d = 2) => (n === undefined || !Number.isFinite(n) ? "–" : `${fmt(n, d)} ${unit}`.trim());
 
+/** očka tažné pružiny: dvě různá (celé boční / poloviční) obě, ne jen první (B129) – jako tabulka prvku (springs/extension.ts) */
+function loopsText(data: SpringData): string {
+  const a = (data.loop ?? "german") as LoopKind;
+  const b = (data.loop2 ?? a) as LoopKind;
+  return a === b ? loopLabel(a) : `${loopLabel(a)} / ${loopLabel(b)}`;
+}
+
 /** Tabulky pružin dílu (nepotlačené prvky spring.*, pořadí historie). */
 export function springDrawTables(doc: CadDoc): SpringDrawTable[] {
   return springTablesOf(doc).map((t) => {
@@ -37,7 +44,7 @@ export function springDrawTables(doc: CadDoc): SpringDrawTable[] {
       rows.push(["d", v(x.d, "mm")], ["D / De", `${fmt(x.D)} / ${fmt(x.De)} mm`], ["n", fmt(x.n)], ["L0", v(x.L0, "mm")], ["F0", v(x.F0, "N", 1)], ["R", v(x.R, "N/mm", 3)]);
       pt("L", "F", "1");
       pt("L", "F", "2");
-      rows.push(["Ln", v(x.Ln, "mm")], [tr("očka"), loopLabel((data.loop ?? "german") as LoopKind)], [tr("materiál"), mat], [tr("vinutí"), hand]);
+      rows.push(["Ln", v(x.Ln, "mm")], [tr("očka"), loopsText(data)], [tr("materiál"), mat], [tr("vinutí"), hand]);
     } else if (c.kind === "torsion") {
       rows.push(["d", v(x.d, "mm")], ["D / De", `${fmt(x.D)} / ${fmt(x.De)} mm`], ["n", fmt(x.n)], ["RM", v(x.RM, "N·mm/°")], ["α0", v(x.legAngle, "°", 0)]);
       rows.push([tr("ramena"), `${legLabel((data.leg1 ?? "tangential") as LegKind)} / ${legLabel((data.leg2 ?? "tangential") as LegKind)}`]);
@@ -50,7 +57,11 @@ export function springDrawTables(doc: CadDoc): SpringDrawTable[] {
       pt("L", "F", "2");
       rows.push([tr("materiál"), mat]);
     }
-    return { title: tr("Údaje pružiny „{0}“ (EN ISO 2162-2)", t.name), rows };
+    // automatický název prvku s rozměry („Tažná pružina 1,6 × 12 – n 12,25“) po změně parametrů zastará (U157) – v tabulce
+    // výkresu se nahradí aktuálním rozměrovým označením, aby titulek neodporoval řádkům (VY-038: 12,25 × 12,38)
+    const lead = (s: string) => s.split(/\s\d/)[0].trim();
+    const name = /\d/.test(t.name) && c.title && lead(t.name) === lead(c.title) ? c.title : t.name;
+    return { title: tr("Údaje pružiny „{0}“ (EN ISO 2162-2)", name), rows };
   });
 }
 

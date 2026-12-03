@@ -1,6 +1,6 @@
 "use client";
 
-import { withDesignation } from "@/cad/material-designation";
+import { densityConfirmed, withDesignation } from "@/cad/material-designation";
 import { MaterialNoteLine } from "./material-note";
 import { softLimitsText, softStatusText, viewStatusLine, type ViewEnv } from "@/cad/soft-view";
 import { SOFT_WHY_EVENT } from "./viewport-fallback";
@@ -3175,7 +3175,7 @@ export function CadApp() {
   const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
   /** výkres pro textové příkazy a window.mncad.exportDrawing: hmotnost, kusovník a pozice jako ve výkresovém prostředí */
   const drawEnvRef = useRef<DrawingExtras>({});
-  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems } : { massKg: result?.metrics ? massKg(result.metrics.volume, mat.density) : undefined };
+  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined };
   const m = result?.metrics;
   const errors = result?.status.filter((s) => !s.ok) ?? [];
   const warnings = result?.status.filter((s) => s.ok && s.warning) ?? [];
@@ -4792,7 +4792,7 @@ export function CadApp() {
               const next = withDesignation(doc, v);
               if (next !== doc && (next.materialName !== doc.materialName || next.material !== doc.material)) commit(next);
             }}
-            massKg={isAsm ? bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0) : massKg(result!.metrics!.volume, mat.density)}
+            massKg={isAsm ? bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0) : densityConfirmed(doc) ? massKg(result!.metrics!.volume, mat.density) : undefined}
             materialLabel={isAsm ? tr("dle kusovníku") : doc.materialName?.trim() || mat.label}
             bom={isAsm ? bom.map(bomItemOf) : undefined}
             drawings={doc.drawings}

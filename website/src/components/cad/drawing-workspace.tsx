@@ -12,7 +12,7 @@ import { flushSync } from "react-dom";
 import { cad } from "@/cad/client";
 import { internBlobs } from "@/cad/blobs";
 import { freeTextLines, linesOf, NOTE_MAX_LINES, stampOrigin } from "@/cad/drawing-notes-rules";
-import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDrawingOptions, dimFromPicks, dimLabel, GDT_LABEL, isRadialDim, LAYER_STYLE, pickViewEnt, scaleLabel, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, viewAt, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DimPick, type DimSel, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type NewDim, type PlacedView, type RevisionItem, type SheetName, type ViewKey, type ViewRotation } from "@/cad/drawing";
+import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDrawingOptions, nextDetailLabel, dimFromPicks, dimLabel, GDT_LABEL, isRadialDim, LAYER_STYLE, pickViewEnt, scaleLabel, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, viewAt, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DimPick, type DimSel, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type NewDim, type PlacedView, type RevisionItem, type SheetName, type ViewKey, type ViewRotation } from "@/cad/drawing";
 import { rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
 import { hasDrawnSprings, threadsOfDoc } from "@/cad/drawing-doc";
 import { gearTablesOf } from "@/cad/gears/data";
@@ -115,10 +115,6 @@ const dimSymbol = (a: DimAnn) => (a.kind === "horizontal" ? "↔" : a.kind === "
 /** vybraná / nabízená geometrie kóty v mm listu (pro zvýraznění) */
 type SheetPick = { kind: "point"; p: Vec2 } | { kind: "line"; a: Vec2; b: Vec2 } | { kind: "circle"; c: Vec2; r: number };
 const samePick = (a: DimPick, b: DimPick) => a.kind === "line" && b.kind === "line" && ((a.a === b.a && a.b === b.b) || (Math.hypot(a.a[0] - b.a[0], a.a[1] - b.a[1]) < 1e-6 && Math.hypot(a.b[0] - b.b[0], a.b[1] - b.b[1]) < 1e-6));
-
-function download(name: string, data: BlobPart | (() => Promise<BlobPart> | BlobPart), type: string) {
-  void saveFile(name, data, type).catch((e) => console.warn("Uložení se nezdařilo:", e));
-}
 
 function printSvg(svg: string, w: number, h: number) {
   const iframe = document.createElement("iframe");
@@ -538,14 +534,20 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   };
 
   // přepočet výkresu (s krátkou prodlevou při psaní)
+  /** výpočet listu z aktuálních polí (náhled i okamžitý export – B37/B128/B130: export nesmí vzít starší náhled) */
+  const computeSheet = () => cad.drawing(doc, { ...meta, threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
+  /** náhled odpovídá aktuálním polím (false = přepočet ještě běží nebo čeká na prodlevu) */
+  const fresh = useRef(false);
   useEffect(() => {
     const id = ++seq.current;
+    fresh.current = false;
     setBusy(true);
     const t = setTimeout(async () => {
       const t0 = performance.now();
       try {
-        const d = await cad.drawing(doc, { ...meta, threads, bom: showBom ? bom : undefined, components: balloons, sheetIndex: sheetIdx + 1, sheetCount: Math.max(1, sheets.length), ...(mid ? { modelRev: mid.rev } : {}) }, opts);
+        const d = await computeSheet();
         if (id !== seq.current) return;
+        fresh.current = true;
         setRes(d);
         setError(null);
         setMs(Math.round(performance.now() - t0));
@@ -556,6 +558,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
       }
     }, 220);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, mid, meta, threads, opts, bom, showBom, balloons, sheetIdx, sheets.length]);
 
   const set = <K extends keyof DrawingOptions>(k: K, v: DrawingOptions[K]) => {
@@ -636,7 +639,9 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
    */
   const fileOf = async (f: DrawingExportFormat) => {
     const revs = { ...(mid ? { modelRev: mid.rev } : {}), ...(meta.revision ? { rev: meta.revision } : {}) };
-    if (!exportAll || f === "csv") return drawingFile(out!, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
+    // náhled ještě není přepočtený (změna hlavičky / zobrazení těsně před exportem) → list se spočítá z aktuálních polí
+    const cur = fresh.current || f === "csv" ? out! : withAnnotations(await computeSheet(), ann);
+    if (!exportAll || f === "csv") return drawingFile(cur, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
     const outs = await allSheetsOut();
     return drawingFileSheets(outs, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
   };
@@ -705,9 +710,11 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   const exportText = (f: DrawingExportFormat) => {
     if (!out && f !== "csv") return;
     void fileOf(f)
-      .then((x) => {
-        download(x.name, new Blob([x.data as BlobPart], { type: x.mime }), x.mime);
-        noteExport(f, x.name);
+      .then(async (x) => {
+        // do evidence výstupů jméno, které uživatel v dialogu potvrdil (B133 – dřív výchozí „…_vykres.svg“); zrušení = bez záznamu
+        const saved = await saveFile(x.name, new Blob([x.data as BlobPart], { type: x.mime }), x.mime);
+        if (!saved) return;
+        noteExport(f, saved.name);
         const note = f !== "csv" ? tolNote() + staleNote() : "";
         if (note) flash(note.replace(/^ · /, ""));
       })
@@ -993,8 +1000,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
         }
         const c = sheetToAnn(v, C);
         const r = Math.max(1, Math.hypot(Rp[0] - C[0], Rp[1] - C[1]) / v.s);
-        const used = new Set((opts.details ?? []).map((d) => d.label));
-        const label = "ABCDEFGHJKLMNPRSTUVWXYZ".split("").find((ch) => !used.has(ch)) ?? "A";
+        const label = nextDetailLabel(opts);
         const sc = STANDARD_SCALES.find((x) => x <= res.scaleValue * 2) ?? res.scaleValue * 2;
         const size = 2 * r * sc;
         const d: DetailView = { id: uid(), label, view: v.key, cx: c[0], cy: c[1], r, scale: sc, at: [At[0] - size / 2, At[1] - size / 2] };

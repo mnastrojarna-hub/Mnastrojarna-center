@@ -71,6 +71,15 @@ export function designationNote(materialName: string | undefined, material: stri
   return { code: "material.density-assumed", args: [n, cls.density, cls.label] };
 }
 
+/**
+ * Hustota dílu je potvrzená (A10): bez označení (třída z nabídky) nebo označení rozpoznané jako tatáž třída. Volný text
+ * („NEURČEN“, neznámé označení) nebo označení jiné třídy = hustota je jen předpoklad → výkres hmotnost neuvádí (pomlčka).
+ */
+export function densityConfirmed(doc: { material: string; materialName?: string }): boolean {
+  const n = designationNote(doc.materialName, doc.material);
+  return !n || n.code === "material.class";
+}
+
 /** dokument (díl) po zadání materiálu – prázdný text nebo popisek současné třídy = bez označení (pole GUI) */
 export function withDesignation<T extends { material: string; materialName?: string }>(doc: T, text: string): T {
   const t = text.trim();

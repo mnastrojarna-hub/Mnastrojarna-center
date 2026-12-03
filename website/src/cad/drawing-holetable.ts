@@ -57,9 +57,18 @@ export function holeTableColumns<T>(rows: readonly T[]): T[][] {
   return [rows.slice(0, per), rows.slice(per)];
 }
 
-/** počet kusů podle popisu řádku (sloupec „Ks“) */
+/**
+ * Počet kusů řádku (sloupec „Ks“) podle značky: řádek = jedna poloha díry, takže pole 2×2 = 4 řádky po 1 ks (Q-B04 –
+ * dřív každý řádek nesl počet všech děr stejného popisu „4×“ a tabulka se četla jako 16 děr). Dva řádky se stejnou značkou
+ * (stejná poloha z různých zdrojů) se sečtou.
+ */
 export function holeTableCounts(rows: readonly HoleRow[]): Map<string, number> {
   const m = new Map<string, number>();
-  for (const r of rows) m.set(r.label ?? String(r.d), (m.get(r.label ?? String(r.d)) ?? 0) + 1);
+  for (const r of rows) {
+    const k = holeTableKey(r);
+    m.set(k, (m.get(k) ?? 0) + 1);
+  }
   return m;
 }
+/** klíč řádku pro holeTableCounts */
+export const holeTableKey = (r: HoleRow) => r.tag;
