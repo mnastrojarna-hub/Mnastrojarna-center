@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  assignThread, bracketId, firstAddress, forwardBlock, forwardSubject, isReplySubject, normalizeSubject, parseMessageIds, quoteForReply, quotesMessage,
+  assignThread, sameTopic, bracketId, firstAddress, forwardBlock, forwardSubject, isReplySubject, normalizeSubject, parseMessageIds, quoteForReply, quotesMessage,
   replyHeaders, replyRecipients, replySubject, sortThread, splitAddresses, subjectKey, threadsToAdopt, withSignature, type NewThreadMessage, type ThreadCandidate,
 } from "./threading";
 
@@ -99,7 +99,18 @@ describe("pravidlo vlákna — jen skutečná konverzace (Pošta E, „Poptávka
   });
   it("odpověď s In-Reply-To / References → vlákno původní zprávy (i bez „Re:“ v předmětu)", () => {
     expect(assignThread(msg({ subject: "Re: Poptávka Brisk", inReplyTo: "<a1@brisk.cz>" }), [first])).toBe(first.threadId);
-    expect(assignThread(msg({ subject: "Doplnění", references: ["a1@brisk.cz"] }), [first])).toBe(first.threadId);
+    expect(assignThread(msg({ subject: "Poptávka Brisk", references: ["a1@brisk.cz"] }), [first])).toBe(first.threadId);
+  });
+  it("NOVÝ předmět bez Re: s odkazem na starší zprávu = nová poptávka → vlastní vlákno (majitel 3. 12., Z-2026-125)", () => {
+    const a = msg({ id: "p1", messageId: "<p1@x>", subject: "poptávka: držák WT", references: ["a1@brisk.cz"] });
+    const b = msg({ id: "p2", messageId: "<p2@x>", subject: "poptávka: MATICE CAT", references: ["a1@brisk.cz"] });
+    expect(assignThread(a, [first])).toBe("m:b1:<p1@x>");
+    expect(assignThread(b, [first])).toBe("m:b1:<p2@x>");
+    // odpověď na novou poptávku (References obsahují i starou zprávu) → vlákno nové poptávky
+    const aRow: ThreadCandidate = { ...first, id: "p1", threadId: "m:b1:<p1@x>", messageId: "<p1@x>", subject: "poptávka: držák WT", receivedAt: "2026-10-08T08:00:00Z" };
+    expect(assignThread(msg({ id: "r1", messageId: "<r1@x>", subject: "RE: poptávka: držák WT", references: ["a1@brisk.cz", "p1@x"], receivedAt: "2026-10-09T08:00:00Z" }), [first, aRow])).toBe("m:b1:<p1@x>");
+    expect(sameTopic("poptávka: X", "Re: něco")).toBe(false);
+    expect(sameTopic("Re: cokoliv", "poptávka: X")).toBe(true);
   });
   it("původní zpráva stažená až po odpovědi → vlákno odpovědi", () => {
     const reply: ThreadCandidate = { ...first, id: "r", threadId: "m:b1:<r@x>", messageId: "<r@x>", inReplyTo: "<n1@brisk.cz>", subject: "Re: Poptávka Brisk", receivedAt: "2026-10-09T08:00:00Z" };
