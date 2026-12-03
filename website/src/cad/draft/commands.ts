@@ -34,7 +34,7 @@ export type Prompt =
   | { k: "int"; msg: string; def?: number; min?: number; max?: number; kw?: Kw[]; none?: boolean }
   | { k: "kw"; msg: string; kw: Kw[]; def?: string; none?: boolean }
   /** text (v GUI celý řádek včetně mezer, v textu jeden token – v uvozovkách) */
-  | { k: "text"; msg: string; def?: string; none?: boolean }
+  | { k: "text"; msg: string; def?: string; none?: boolean; /** v GUI tlačítko „Ze souboru…“ (přípona pro výběr souboru, např. ".pat"); obsah souboru = zadaný text (U68) */ file?: string }
   /** výběr entit (PICKFIRST: je-li už něco vybráno a příkaz to dovolí, výzva se přeskočí) */
   | { k: "select"; msg: string; filter?: (e: DraftEntity) => boolean }
   /** jedna entita (klik / id) + bod výběru */

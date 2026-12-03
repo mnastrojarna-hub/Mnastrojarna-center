@@ -357,7 +357,7 @@ registerCommand({
   run: function* (c): CmdGen {
     const i = yield { k: "entity", msg: tr("Vyberte šrafu"), filter: (e) => e.type === "hatch", kw: [KO.load] };
     if (i.k === "kw" && i.id === "load") {
-      const t = yield { k: "text", msg: tr("Vložte obsah souboru .pat") };
+      const t = yield { k: "text", msg: tr("Vyberte soubor .pat nebo vložte jeho obsah"), file: ".pat" };
       if (t.k === "text") c.log(tr("✓ načtené vzory: {0}", registerPatterns(t.s).join(", ")));
       return;
     }
