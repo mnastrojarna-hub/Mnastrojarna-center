@@ -1140,7 +1140,10 @@ export function CadApp() {
         const clr = (await import("@/cad/clearance-report")).clearanceApi(res, d);
         // procesní vrstva: operace, stav výrobku po krocích, úroveň „geometrická aproximace“ (vlna 22, bod 4)
         const proc = (await import("@/cad/motion-process")).processApi(res, d);
-        return { ...(run ? { run } : {}), steps, summary: studySummary(res, d), collision: cr.firstFault(res, d), ...(cl ? { collisions: cl } : {}), csv: studyCsv(res, d), ...dynApi(res, d), ...(video ? { video } : {}), ...clr, ...(proc ? { process: proc } : {}) };
+        // POH-media: poslední export snímků / videa (i z textu `pohyb export …`) – soubor, velikost, SHA-256, snímky, délka
+        const lx = (await import("./motion-export")).lastMotionExport();
+        const lastExport = lx ? { ok: lx.ok, kind: lx.kind, file: lx.file, bytes: lx.bytes, sha256: lx.sha256 ?? null, frames: lx.plan?.frames ?? 0, seconds: lx.fileSeconds ?? lx.plan?.seconds ?? null, fps: lx.plan?.fps ?? null, encoder: lx.encoder, text: lx.text } : null;
+        return { ...(run ? { run } : {}), ...(lastExport ? { lastExport } : {}), steps, summary: studySummary(res, d), collision: cr.firstFault(res, d), ...(cl ? { collisions: cl } : {}), csv: studyCsv(res, d), ...dynApi(res, d), ...(video ? { video } : {}), ...clr, ...(proc ? { process: proc } : {}) };
       },
       bom: async (opts) => {
         const d = histRef.current.present;

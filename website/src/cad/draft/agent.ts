@@ -26,7 +26,11 @@ let collector: DraftCmdResult[] | null = null;
 /** běh window.mncad.draft změnil dokument (počká se na jeho zápis v aplikaci) */
 let collectorChanged = false;
 
-export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; log: string[]; results: DraftCmdResult[] };
+/**
+ * `logSrc[i]` = index řádku vstupního textu (dělení „\n“), ze kterého je `log[i]` – dávka navazujících řádků `2d …`
+ * je jedna operace enginu, ale protokol ukazuje skutečný řádek skriptu (TXT-04).
+ */
+export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc; log: string[]; logSrc: number[]; results: DraftCmdResult[] };
 
 /**
  * Provede text 2D příkazů nad dokumentem (bez GUI). `2d nový [název] [mm|cm|m|in]` založí nový výkres (newDoc –
@@ -34,11 +38,17 @@ export type DraftApplyResult = { doc: CadDoc; changed: boolean; newDoc?: CadDoc;
  */
 export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftApplyResult> {
   const log: string[] = [];
+  const logSrc: number[] = [];
   const results: DraftCmdResult[] = [];
   let cur = doc;
   let newDoc: CadDoc | undefined;
   let changed = false;
-  for (const line of splitScript(text)) {
+  // řádky vstupu zvlášť (splitScript dělí stejně: „\n“, pak „;“ mimo uvozovky) – každý záznam protokolu zná svůj řádek
+  const items = text.split(/\r?\n/).flatMap((raw, src) => splitScript(raw).map((line) => ({ line, src })));
+  let prevSrc = 0;
+  for (const { line, src } of items) {
+    while (logSrc.length < log.length) logSrc.push(prevSrc);
+    prevSrc = src;
     const t = tokenize(line);
     if (NEW.includes(fold(t[0] ?? ""))) {
       let units: DraftUnits | undefined;
@@ -105,11 +115,12 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
       pruneSelection(s, r.model);
     }
   }
+  while (logSrc.length < log.length) logSrc.push(prevSrc);
   if (collector) {
     collector.push(...results);
     collectorChanged = collectorChanged || changed || !!newDoc;
   }
-  return { doc: newDoc ? doc : cur, changed, newDoc, log, results };
+  return { doc: newDoc ? doc : cur, changed, newDoc, log, logSrc, results };
 }
 
 /** výsledek window.mncad.draft */

@@ -19,7 +19,16 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     r.doc = res.doc;
     r.changed = true;
   }
-  say(ctx, ...res.log);
+  // dávka navazujících řádků `2d …` je jedna operace: každý záznam protokolu jde na řádek skriptu, ze kterého je (TXT-04)
+  const at = (k: number) => op.lines?.[res.logSrc[k] ?? 0] ?? op.line;
+  for (let k = 0; k < res.log.length; ) {
+    let e = k + 1;
+    while (e < res.log.length && at(e) === at(k)) e++;
+    ctx.line = at(k);
+    say(ctx, ...res.log.slice(k, e));
+    k = e;
+  }
+  ctx.line = op.line;
   st?.report();
   // Textová cesta nemá GUI (`ui.download` chybí v CLI i v enginu prohlížeče): soubor, který příkaz vyrobil, doručí hostitel
   // (CLI = výstupní složka + řádek F protokolu, prohlížeč = stejný FileSink jako `výkres export …`). Dřív hlásil ✓ bez souboru.

@@ -10,7 +10,7 @@ import { parsePoint, type CoordCtx } from "./coords";
 import { angleOf, dist, sub, unit } from "./geom";
 import { kindOf, type Fmt, type KindCtx } from "./kinds";
 import { spaceEntities, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "./model";
-import { parseSelection } from "./select";
+import { isSelectionWord, parseSelection } from "./select";
 import { setSelection, touch, type DraftCmdResult, type DraftSession } from "./session";
 import { directDistance } from "./snap";
 import { spatialIndex } from "./spatial";
@@ -312,6 +312,8 @@ export class CmdRun {
   scripted = false;
   /** `runCommandLine`: zbývají ještě tokeny řádku (CmdCtx.moreInput) */
   moreInput: (() => boolean) | null = null;
+  /** `runCommandLine`: další token řádku (výslovný výběr „výpis e2“ přebíjí předvýběr – TXT-03) */
+  peek: (() => string | undefined) | null = null;
   readonly data: Record<string, unknown> = {};
   prompt: Prompt | null = null;
   done = false;
@@ -407,7 +409,8 @@ export class CmdRun {
     } else {
       this.prompt = r.value;
       // PICKFIRST: výzva výběru s už vybranými entitami se přeskočí
-      if (r.value.k === "select" && this.def.pickfirst && this.session.sel.length && !this.pickfirstUsed) {
+      // výslovný zápis výběru na řádku (e2, vše, okno …) má přednost před předvýběrem – dřív „nadbytečné zadání e2“ (TXT-03)
+      if (r.value.k === "select" && this.def.pickfirst && this.session.sel.length && !this.pickfirstUsed && !explicitSel(this.peek?.())) {
         this.pickfirstUsed = true;
         const filt = r.value.filter;
         const ids = this.session.sel.filter((id) => {
@@ -483,6 +486,9 @@ export class CmdRun {
   }
 }
 
+/** token je začátek výslovného výběru (ne „+“ / „-“, které jen upravují výběr) */
+const explicitSel = (t: string | undefined) => !!t && isSelectionWord(t) && !/^[+-]$/.test(t) && !/^(pridat|odebrat|add|remove|hinzu|entfernen)$/i.test(t.normalize("NFD").replace(/[̀-ͯ]/g, ""));
+
 // ---------------------------------------------------------------- skript (agenti, příkazový řádek s celým řádkem)
 
 /**
@@ -504,6 +510,7 @@ export function runCommandLine(model: DraftModel, session: DraftSession, line: s
   } else {
     let i = 1;
     run.moreInput = () => i < tokens.length;
+    run.peek = () => tokens[i];
     run.start();
     let guard = 0;
     while (!run.done && guard++ < 100000) {

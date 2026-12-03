@@ -254,7 +254,8 @@ for (const [id, cs, en, de, what, patch] of [
     desc: () => tr("hladina vybraného objektu: {0}", id === "LAYOFF" ? tr("vypnout") : id === "LAYFRZ" ? tr("zmrazit (aktuální hladinu nelze)") : tr("zamknout")),
     usage: () => `${cs} e3`,
     run: function* (c): CmdGen {
-      const pre = c.session.sel.map((x) => c.tx.get(x)).filter((e): e is DraftEntity => !!e);
+      // výslovná entita na řádku („zamknout-hladinu-objektu e3“) přebíjí předvýběr (TXT-03)
+      const pre = c.moreInput?.() ? [] : c.session.sel.map((x) => c.tx.get(x)).filter((e): e is DraftEntity => !!e);
       let layers = [...new Set(pre.map((e) => e.layer))];
       if (!layers.length) {
         const e = yield { k: "entity", msg: what() };
