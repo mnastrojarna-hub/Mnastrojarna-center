@@ -518,15 +518,43 @@ registerExt({
     if (len < 1e-6) throw new Error(tr("Osa prolisu má nulovou délku."));
     const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
     const rect = r.drawRectangle(len, wdt).translate(len / 2, 0).rotate(ang, [0, 0]).translate(q0[0], q0[1]);
-    // výstupek směrem ven z materiálu, zaoblený shora
-    const dirSign = matAbove ? -1 : 1;
-    let rib = rect.sketchOnPlane(plane).extrude(dirSign * hgt) as Shape;
+    // výstupek směrem ven z materiálu; skica uvnitř tloušťky (střední rovina souměrného plechu) → začne na ploše plechu
+    // ve směru normály skici (B31: dřív vznikl uvnitř plechu a nic nepřidal)
+    const dirSign = matAbove && !matBelow ? -1 : 1;
+    let lift = 0;
+    if (matAbove && matBelow) {
+      const solidAt = (o: number) => {
+        const c = add(pm, mul(pb.n, o));
+        const e = Math.max(0.005, p.t * 0.01);
+        try {
+          return r.measureVolume(ctx.body!.clone().intersect(r.makeBox([c[0] - e, c[1] - e, c[2] - e], [c[0] + e, c[1] + e, c[2] + e]) as Shape)) > 1e-12;
+        } catch {
+          return false;
+        }
+      };
+      let lo = 0;
+      let hi = p.t;
+      for (let k = 0; k < 14; k++) {
+        const mid = (lo + hi) / 2;
+        if (solidAt(mid)) lo = mid;
+        else hi = mid;
+      }
+      lift = Math.max(0, hi - Math.max(0.005, p.t * 0.01));
+    }
+    const base = rect.sketchOnPlane(plane).extrude(dirSign * (hgt + lift)) as Shape;
+    let rib = base;
     try {
-      rib = rib.fillet(Math.min(wdt / 2.2, hgt * 0.9)) as Shape;
+      // zaoblí se hrany mimo dosedací plochu (dřív všechny hrany → při výšce ≤ šířce těleso zaniklo a model byl prázdný)
+      const bottom = new r.Plane(toWorld(sk.plane, [0, 0]) as Vec3, pb.x as Vec3, pb.n as Vec3);
+      const f = base.fillet(Math.min(wdt / 2.2, hgt * 0.9), (e) => e.not((x) => x.inPlane(bottom))) as Shape;
+      if (r.measureVolume(f) > 0) rib = f;
     } catch {
       /* bez zaoblení */
     }
-    return ctx.body.fuse(rib) as Shape;
+    const vol0 = r.measureVolume(ctx.body);
+    const out = ctx.body.fuse(rib) as Shape;
+    if (!(r.measureVolume(out) > vol0 + 1e-6)) throw new Error(tr("Prolis se nepodařilo vytvořit – výstupek nic nepřidal k plechu. Zkontrolujte, že osa leží na ploše plechu."));
+    return out;
   },
 });
 

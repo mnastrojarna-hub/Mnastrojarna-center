@@ -4,7 +4,7 @@ import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildShape } from "../build";
 import { newExtFeature } from "../defaults";
-import { emptyDoc, type CadDoc, type Feature } from "../types";
+import { emptyDoc, type CadDoc, type Feature, type SketchPlane } from "../types";
 import "./index";
 import { flatLayout, flatToSvg, polygonArea, segsPolygon } from "./sheetmetal-flat";
 
@@ -66,4 +66,30 @@ describe("B32/B33 rozvin – výřezy a rohová úleva odpovídají 3D dílu", (
     expect(flat.status.at(-1)?.ok).toBe(true);
     expect(r.measureVolume(flat.body!)).toBeCloseTo((outerArea - holesArea) * T, 0);
   }, 90_000);
+});
+
+describe("B31 prolis (žebro) – skica na ploše i ve střední rovině dá stejný výstupek", () => {
+  const planes: [string, SketchPlane][] = [
+    ["horní plocha", { kind: "custom", origin: [0.3, -0.1, 1.5], normal: [0, 0, 1], xDir: [1, 0, 0], label: "Plocha" }],
+    ["XY (střední rovina)", { kind: "base", name: "XY", offset: 0 }],
+  ];
+  for (const [nm, plane] of planes)
+    it(nm, async () => {
+      const d = emptyDoc("Deska");
+      d.features.push({ id: "s1", name: "Obrys", type: "sketch", plane: { kind: "base", name: "XY", offset: 0 }, entities: [{ id: "e1", type: "rect", cx: 0, cy: 0, w: 120, h: 80, r: 0, angle: 0 }] } as Feature);
+      const base = newExtFeature(d, "sheet.base", {});
+      if (base.type === "ext") base.data = { ...base.data, sketchId: "s1", direction: "symmetric", t: T, r: 3, k: 0.4 };
+      d.features.push(base);
+      d.features.push({ id: "s3", name: "Osa", type: "sketch", plane, entities: [{ id: "l", type: "line", a: [-30, 24], b: [30, 24] }] } as Feature);
+      const rib = newExtFeature(d, "sheet.rib", {});
+      if (rib.type === "ext") rib.data = { sketchId: "s3", width: 8, height: 4 };
+      d.features.push(rib);
+      const res = await buildShape(d);
+      expect(res.status.every((s) => s.ok)).toBe(true);
+      const v = r.measureVolume(res.body!);
+      // deska 28 800 + zaoblený výstupek 60 × 8 × 4 (méně než hranol 1 920)
+      expect(v).toBeGreaterThan(28800 + 1000);
+      expect(v).toBeLessThan(28800 + 1920);
+      expect(res.body!.boundingBox.bounds[1][2]).toBeCloseTo(1.5 + 4, 2);
+    }, 60_000);
 });
