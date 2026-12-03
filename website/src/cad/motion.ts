@@ -442,7 +442,9 @@ export async function runMotion(
         else tau = endPrev <= t + 1e-9 ? Math.max(endPrev, runs[i - 1].t ?? 0) : null;
       } else if ("t" in c) tau = c.t <= t + 1e-9 ? Math.max(c.t, runs[i - 1]?.t ?? 0) : null;
       if (tau === null) break;
-      if (k > 0 && tau > tPrev + 1e-9 && tau < t - 1e-9) solveAt(tau);
+      // i když τ padne přesně na krok (fáze od t = 0,5 s při kroku 0,5 s): poloha V τ, ne z předchozího kroku – QA3-U131 (dřív
+      // potlačený kardan zachytil výstup z t = 0,417 s, s 72 kroky z 0,458 s; výsledek závisel na krokování)
+      if (k > 0 && tau > tPrev + 1e-9 && tau <= t + 1e-9) solveAt(tau);
       startPhase(i, k, tau);
     }
   };

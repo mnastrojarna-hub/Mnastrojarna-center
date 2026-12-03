@@ -161,3 +161,28 @@ describe("QA3-U136: dva rozporné motory v režimu stop – popis kompromisu, ne
     expect(lim[0].text).not.toMatch(/poslední dosažitelné poloze/);
   });
 });
+
+describe("QA3-U131: fáze na hranici kroku zachytí polohu v okamžiku začátku, ne v předchozím kroku", () => {
+  it("motor 10→100 mm za 0,5 s, od t = 0,5 s potlačený zámek: unášený díl zůstane na 100 mm při 36 i 72 krocích", async () => {
+    const plane = (origin: Vec3, normal: Vec3): FaceGeo => ({ kind: "plane", origin, normal });
+    const G: Geos = { A: { f0: plane([0, 0, 0], [0, 0, -1]), f1: cyl([0, 0, 0], Z, 5) }, B: { f0: plane([0, 0, 0], Z), f1: cyl([0, 0, 0], Z, 5) } };
+    const mates: Mate[] = [
+      { id: "d", type: "distance", a: f("A", 0), b: f("B", 0), value: 10 },
+      { id: "c", type: "concentric", a: f("A", 1), b: f("B", 1) },
+      { id: "z", type: "lock", a: f("C", -1), b: f("A", -1) },
+    ];
+    const ends: number[] = [];
+    for (const steps of [36, 72]) {
+      const doc: CadDoc = { ...emptyDoc("T"), kind: "assembly", components: [comp("B", P(), true), comp("A", P([0, 0, 10])), comp("C", P([50, 0, 10]))], mates };
+      const res = await runMotion(doc, provider(G), {
+        motors: [{ id: "m", kind: "linear", mate: "d", from: 10, to: 100, keys: [{ t: 0, v: 10 }, { t: 0.5, v: 100 }] }],
+        duration: 3,
+        steps,
+        phases: [{ id: "p1", name: "Jízda" }, { id: "p2", name: "Uvolnění", start: { t: 0.5 }, suppress: ["z"] }],
+      });
+      ends.push(res.steps.at(-1)!.place.C.position[2]);
+    }
+    expect(ends[0]).toBeCloseTo(100, 6);
+    expect(ends[1]).toBeCloseTo(100, 6);
+  });
+});

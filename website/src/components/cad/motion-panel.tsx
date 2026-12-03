@@ -29,7 +29,8 @@ import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "@/c
 import { DynChart, DynamicSettings, MotionModeSwitch } from "./motion-dynamic-panel";
 import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
 import { phaseProblems } from "@/cad/motion-phases";
-import { ClearanceResult, ClearanceSettings, type MidPose } from "./motion-clearance-panel"; // vůle a spojitá kontrola (vlna 22, bod 6)
+import { ClearanceResult, ClearanceSettings, clearanceGap, type MidPose } from "./motion-clearance-panel";
+import { gapAt } from "@/cad/clearance-report"; // vůle a spojitá kontrola (vlna 22, bod 6)
 import { ProcessSettings, ProcessState } from "./motion-process-panel"; // procesní vrstva: střih / otisk (vlna 22, bod 4)
 import { ensureProcessMeshes } from "./process-meshes";
 import { processOf } from "@/cad/motion-process";
@@ -407,7 +408,11 @@ export function MotionPanel({
     const host: ExportHost = {
       ...player,
       // procesní vrstva: stav obrobku a odpad podle kroku před zobrazeným časem (sítě musí být načtené – viz níže)
-      setPose: (p) => motionView.set({ pose: p.place, trace: p.trace, springs: p.springs, proc: processOf(r) ? { res: r, k: p.k } : null }),
+      setPose: (p) => {
+        motionView.set({ pose: p.place, trace: p.trace, springs: p.springs, proc: processOf(r) ? { res: r, k: p.k } : null });
+        // úsečka vůle s každým snímkem (QA3-B113: zůstávala v poloze přehrávače před exportem) – nejbližší krok snímku
+        clearanceGap.set(gapAt(r, d, p.step));
+      },
       save,
       progress: (t) => setRec(t),
       cancelled: () => exportCancel.current,
@@ -421,7 +426,10 @@ export function MotionPanel({
       flash(rep.text);
     } finally {
       setRec(null);
-      if (alive.current) showStep(r, stepRef.current);
+      if (alive.current) {
+        showStep(r, stepRef.current);
+        clearanceGap.set(gapAt(r, d, stepRef.current));
+      }
     }
   };
   /** použije uložený pohled studie (kamera a řez okna) */
