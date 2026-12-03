@@ -535,7 +535,7 @@ export function AxisField({ value, onChange, sketch, label = tr("Osa rotace"), k
           <RefField label={tr("Druhý bod")} value={v.b} want="point" onChange={(b) => onChange({ ...v, b })} />
         </>
       )}
-      {v.kind === "datum" && <DatumPick value={v.featureId} allowed={allowedDatums} onChange={(featureId) => onChange({ kind: "datum", featureId })} />}
+      {v.kind === "datum" && <DatumPick value={v.featureId} onChange={(featureId) => onChange({ kind: "datum", featureId })} />}
       {v.kind === "datumAxis" && <DatumPick types={["datumAxis", "csys"]} placeholder={tr("— vyberte pomocnou osu / souř. systém —")} value={v.featureId} onChange={(featureId) => onChange({ kind: "datumAxis", featureId })} />}
       {v.kind === "twoPlanes" && (
         <>
@@ -689,7 +689,7 @@ export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone
       )}
       {v?.kind === "datum" && (
         <>
-          <DatumPick value={v.featureId} onChange={(featureId) => onChange({ ...v, featureId })} />
+          <DatumPick value={v.featureId} allowed={allowedDatums} onChange={(featureId) => onChange({ ...v, featureId })} />
           <NumIn label={tr("Odsazení")} value={v.offset ?? 0} onChange={(offset) => onChange({ ...v, offset })} />
         </>
       )}

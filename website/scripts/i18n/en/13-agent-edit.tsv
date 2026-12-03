@@ -27,7 +27,6 @@
 ⚠ „{0}“ je potlačený – změna se projeví po: zapnout "{0}"	⚠ “{0}” is suppressed – the change takes effect after: unsuppress "{0}"
 ⚠ {0} zůstává potlačeno aktivní konfigurací „{1}“ – změníte: konfigurace "{1}" potlačit …	⚠ {0} stays suppressed by the active configuration “{1}” – change it with: config "{1}" suppress …
 ⚠ aktivní konfigurace „{0}“ přepisuje {1} = {2} – výraz platí bez ní (konfigurace aktivní žádná)	⚠ the active configuration “{0}” overrides {1} = {2} – the expression applies without it (config active none)
-⚠ na {0} odkazují: {1} – teď skončí chybou proměnných; upravte je (proměnná …, upravit … klíč=číslo)	⚠ {1} refer to {0} – they now end with a variable error; fix them (variable …, edit … key=number)
 ⚠ na smazané odkazují: {0} – po výpočtu nejspíš ✗; smažte je také, nebo je upravte (upravit …)	⚠ referring to the deleted: {0} – probably ✗ after the rebuild; delete them too or edit them (edit …)
 ⚠ název „{0}“ má i jiný prvek – odkaz názvem vybere ten poslední; použijte jiný název nebo @pořadí	⚠ another feature is also named “{0}” – a reference by name picks the last one; use another name or @position
 ✓ „{0}“ přesunut {1}(pozice {2} → {3})	✓ “{0}” moved {1}(position {2} → {3})

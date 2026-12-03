@@ -2186,6 +2186,13 @@ export function CadApp() {
     if (target.want === "vertex" && base.kind !== "vertex") return flash(tr("Vyberte vrchol (filtr Bod)."));
     if ((target.want === "face" || target.want === "plane") && base.kind !== "face") return flash(tr("Vyberte plochu."));
     if (target.want === "edge" && base.kind !== "edge") return flash(tr("Vyberte hranu."));
+    // QA3-B01: odkazy se řeší na aktivním tělese – plochu / hranu jiného tělesa nepřijmout (dříve se přijala a pak selhala)
+    const bs = result?.bodies;
+    if (bs && bs.length > 1 && (base.kind === "face" || base.kind === "edge")) {
+      const owner = bs.find((b) => (base.kind === "face" ? base.index >= b.faceStart && base.index < b.faceStart + b.faceCount : base.index >= b.edgeStart && base.index < b.edgeStart + b.edgeCount));
+      const act = bs.find((b) => b.active);
+      if (owner && !owner.active) return flash(tr("Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.", owner.name, act?.name ?? "?"));
+    }
     let ref: Ref = base;
     try {
       const info = await cad.refInfo(doc, base);

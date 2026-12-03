@@ -30,8 +30,8 @@ describe("QA3-B02 – cyklický odkaz pomocné roviny", () => {
     // nepřímý cyklus A → B → A
     const a: Feature = { id: "pa", name: "Rovina A", type: "datum", origin: [0, 0, 0], normal: [0, 0, 1], xDir: [1, 0, 0], size: 50, planeDef: { kind: "datum", featureId: "pb", offset: 1 } } as Feature;
     const b: Feature = { id: "pb", name: "Rovina B", type: "datum", origin: [0, 0, 0], normal: [0, 0, 1], xDir: [1, 0, 0], size: 50, planeDef: { kind: "datum", featureId: "pa", offset: 1 } } as Feature;
-    expect(datumCycleRef([box, a, b], "pa", a.planeDef)).toBe("Rovina B");
-    expect(datumCycleRef([box, a, b], "pb", b.planeDef)).toBeNull();
+    expect(datumCycleRef([box, a, b], "pa", (a as { planeDef?: unknown }).planeDef)).toBe("Rovina B");
+    expect(datumCycleRef([box, a, b], "pb", (b as { planeDef?: unknown }).planeDef)).toBeNull();
     // odkaz na rovinu výše ve stromu je v pořádku
     const ok = await buildDoc(doc([box, b, { ...a, planeDef: { kind: "datum", featureId: "pb", offset: 3 } } as Feature]));
     expect(ok.status.find((s) => s.id === "pa")?.ok).toBe(true);
