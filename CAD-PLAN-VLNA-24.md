@@ -6,7 +6,7 @@ kapitola „Průběžný stav“ – ta se dokončuje **před** balíky této vl
 
 Obsah: 1. zadání majitele · 2. závazný výklad (pravidla R8–R22) · 3. co už v kódu je · 4. nálezy z reportů ·
 5. vlastní pozorování výstupního výkresu · 6. zásady ovládání (UX) · 7. balíky práce · 8. pořadí · 9. co je potřeba od majitele ·
-10. příjem dalších reportů (zatím pět: GUI-A, GUI-B, QA-1, čelisti R2, QA-2) · **11. nová funkce: živý sdílený odkaz (společná práce v reálném čase)** · 12. přepočet výkresu po změně modelu.
+10. příjem dalších reportů (šest: GUI-A, GUI-B, QA-1, čelisti R2, QA-2, QA-3) · 13. kolo oprav 1 · **11. nová funkce: živý sdílený odkaz (společná práce v reálném čase)** · 12. přepočet výkresu po změně modelu.
 
 ---
 
@@ -305,6 +305,33 @@ zobrazení 19, data 31, reference 13, ukončení a směry vysunutí 20, body 17,
 sloupce: běžný scénář, volby, neplatný vstup, zrušení, úprava, Zpět/Znovu, uložení, export, poznámka k obsluze. Je to hotová
 kostra pro audit K11 – doplnit o skicu, výkres, 2D CAD, sestavu a nastavení (v inventáři zatím chybí).
 
+
+### 4.9 Audit QA-3 (29. 11. – 3. 12.) – 772 příkazů GUI: 668 prošlo, 91 selhalo, 13 blokováno
+
+Sedm balíků (300 MB, 1 611 modelů, 301 STEP, videa, snímky). V repozitáři je výtah a prioritní reprodukce:
+**`website/testdata/qa3/`** (`REPORT_QA3_VYTAH.md` = rejstřík všech 91 selhání s ID). Balíky obsahují znovu i QA-1, QA-2, svařenec
+a **soubory čelistí** (`.mncad` R0 i R2 – zákaznický podklad, do repozitáře nepatří; pro opravy A1, A2, E1–E3 jsou k dispozici).
+
+Selhání podle oblastí: nastavení 21 · 2D CAD 22 · sestava 9 · tvorba dílu 7 · plochy 5 · nástroje 5 · soukolí 5 · výkres 4 ·
+plech 3 · data 3 · skica 3 · ostatní 4. Třináct blokovaných není chyba CADu (8× chybí WebGL v testovacím prostředí).
+
+**Co report žádá opravit před předáním výrobních dat** (vše P1, konkrétní reprodukce v `website/testdata/qa3/reprodukce/`):
+
+| ID | Vada | Dopad |
+| --- | --- | --- |
+| B41 | Přejmenování proměnné nechá odkazy neplatné, export STEP projde zeleně. | STEP má 60×40×10 místo 80×40×10. |
+| B32/B33 | Rozvin plechu ztratí výřezy; rohová úleva se objeví uprostřed tabule. | Špatný podklad pro pálení. |
+| B37/B128/B130 | Export PDF/SVG hned po změně vydá starý list. | Stará revize, chybí číslo nebo skryté hrany. |
+| B06 | Generátor soukolí přepíše otevřený stejnojmenný díl. | Změní se předchozí zakázka. |
+| B02 | Rovina smí odkazovat sama na sebe. | Nekonečná přestavba, nejde uložit (P0). |
+| B93/B94 | Vazba Kolmo hlásí falešný konflikt; Šířka přijme nesmyslné reference. | Špatně složená sestava. |
+| B09 | Hypoidní soukolí má ve výchozí poloze průnik; šnekové kolo přesně neplatné. | Vadné díly z katalogu. |
+| B134/B135 | Řezný seznam: UI 90°, CSV 0°. Kusovník: v CSV zmizí druh. | Tabulky pro výrobu si odporují. |
+
+Průniky s dřívějšími reporty: ztráta kontextu sestavy (Q-B02), tabulka děr (Q-B04, Q-B05), šroub do zahloubení (Q-U08), šnekové
+kolo (QA2-02), skica na pomocné rovině (QA2-01), automatické vysunutí (A7, QA2-09 – navíc B47: vypnutí v Nastavení nefunguje),
+STEP po exportu (A2, B01, Q-B06 – navíc B26 u závitu a B122: „AP214“ zapisuje hlavičku AP242).
+
 ---
 
 ## 5. Vlastní pozorování výsledného výkresu (svařenec, A2, 1 : 2) proti předloze
@@ -483,7 +510,7 @@ Každý nový report se zapíše sem a jeho nálezy se zařadí do kapitoly 4 (n
 | 29. 11. | Zip s daty QA-1 (modely, reprodukce, registr, matice 55 zkoušek, protokol) + znovu svařenec | zapracováno: 4.7 (Q-X1–Q-X9, neotestované oblasti), data v `website/testdata/qa1/` |
 | 29. 11. | QA-2: zip (report, deník, inventář 253 funkcí, 17 modelů) | zapracováno: 4.8 (QA2-01–QA2-12), K17, data v `website/testdata/qa2/` |
 | 29. 11. | Zadání majitele: tabulka údajů ozubení vpravo nahoře, kusovník – výjimky z limitu řádků | zapracováno: R22, K1 |
-| – | Další report (majitel ohlásil ještě jeden); `.mncad` čelistí dodá majitel na konec | čeká se |
+| 3. 12. | Audit QA-3: 7 balíků (772 příkazů, 91 selhání); obsahuje i soubory čelistí | zapracováno: 4.9, kolo oprav 1 (kap. 13), data v `website/testdata/qa3/` |
 
 ---
 
@@ -629,3 +656,31 @@ Stav dnes (ověřit při reprodukci): pruh zastaralosti u vydaného listu existu
 `drawing-workspace.tsx`, „přepočítat vše“ v `outputs-panel.tsx`, vlna 22 body 18–19). K14 = projít chování u nevydaného listu,
 zachování tolerancí a poloh kót po změně modelu, osiřelé kóty, výraznost tlačítka; e2e: změnit rozměr modelu → pruh → přepočet →
 kóta má novou hodnotu a starou toleranci.
+
+---
+
+## 13. Kolo oprav 1 (spuštěno 3. 12. 2026)
+
+Majitel 3. 12.: „Jsou to jasné, konkrétní, dílčí opravy – oprav je, úsporně.“ Proto kolo 1 dělá **jen konkrétní chyby s reprodukcí**
+z kapitol 4.1–4.9, ne nová pravidla R8–R21 (ta zůstávají v balících K1 a K2) a ne živý odkaz (K13). Výjimka: R22 (tabulka údajů
+ozubení) je malá a je v kole 1.
+
+Osm stop po oblastech kódu, každá: reprodukce → příčina → malá oprava → regresní test; časový strop na nález; hluboké chyby
+jádra se odkládají s rozborem. Pak jedno sloučení, celé kontroly a nezávislé přezkoušení každého tvrzení „opraveno“.
+
+| Stopa | Oblast | Nálezy |
+| --- | --- | --- |
+| a | parametry a reference dílu | B02, B41, NAV-03/04/07, QA2-01, B03, B04, B01, QA2-07, A4, QA2-05, B18 |
+| b | sestava | Q-B02, B06, B08, B93, B94, Q-U08, B131, B95, B111, U144, U139, Q-B07, Q-U06 |
+| c | výkres a export | B37/B128/B130, Q-B04, Q-B05, E1, A1, B133, Q-U10, A10, B129, A9, Q-X5 |
+| d | plech, svařence, tabulky, pružiny | B32/B33, B134, B135, B14, B15, B122, B31, NFC-01, NFC-03, Q-U05, B03 svar |
+| e | nastavení | B47 + A7/QA2-09, B55, B46, B48, B45, B117, B50–B52, SETV-010/014/018/019, B49, B53/B54, E8, E9 |
+| f | přesná platnost a STEP | Q-B06, A2/B01/B26, Q-B03, Q-B01, TV-034, B11, QA2-03/04, B28, B12, B13, B17 |
+| g | ozubení a R22 | QA2-02, B09, B05, B07, U07, Q-U03, QA2-06, tabulka údajů ozubení |
+| h | 2D CAD | E4, B92, B89, B56, B91, B79, B84, B58, B59, B72–B74, B132, B77, B80, B87, E6, E7, E10, U102, U109, U97 |
+
+Výsledky kola (co je opraveno, co odloženo a proč) se doplní sem po doběhnutí.
+
+**Mimo kolo 1 zůstává:** pravidla R8–R21 a protokol 1 : 1 (K1, K2), živý odkaz (K13), přepočet výkresu (K14), audit ovládání (K11),
+zbylá selhání QA-3 mimo seznam výše (plochy PL-007/011/015/020/022, kopule, lem, vačka, skica SK-001/019/039 aj.), rozdělané
+kolo 7b vlny 22 a kolo 5 vlny 23.

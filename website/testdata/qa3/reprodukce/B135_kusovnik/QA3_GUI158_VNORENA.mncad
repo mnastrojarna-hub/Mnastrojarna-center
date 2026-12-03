@@ -1,0 +1,145 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-106 SESTAVA VAZBY",
+ "material": "ocel",
+ "features": [],
+ "kind": "assembly",
+ "components": [
+  {
+   "id": "b4r731m",
+   "name": "Podsestava 1",
+   "source": {
+    "kind": "asm",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Podsestava 1",
+     "material": "ocel",
+     "features": [],
+     "kind": "assembly",
+     "components": [
+      {
+       "id": "94g47no",
+       "name": "QA106 ZAKLADNA",
+       "source": {
+        "kind": "part",
+        "doc": {
+         "app": "mnastrojarna-cad",
+         "version": 2,
+         "name": "QA106 ZAKLADNA",
+         "material": "ocel",
+         "features": [
+          {
+           "id": "cnvngt6",
+           "name": "Kvádr 1",
+           "type": "box",
+           "size": [
+            100,
+            80,
+            10
+           ],
+           "position": [
+            0,
+            0,
+            0
+           ],
+           "centered": false,
+           "mode": "new"
+          }
+         ],
+         "kind": "part"
+        }
+       },
+       "placement": {
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "rotation": [
+         0,
+         0,
+         0
+        ]
+       },
+       "group": "Díly",
+       "fixed": true
+      },
+      {
+       "id": "xpwirh0",
+       "name": "QA144 CEP V KONTEXTU",
+       "source": {
+        "kind": "part",
+        "doc": {
+         "app": "mnastrojarna-cad",
+         "version": 2,
+         "name": "QA106 CEP",
+         "material": "ocel",
+         "features": [
+          {
+           "id": "xj2jw96",
+           "name": "Válec 1",
+           "type": "cylinder",
+           "radius": 10,
+           "height": 40,
+           "position": [
+            0,
+            0,
+            0
+           ],
+           "axis": "Z",
+           "mode": "new"
+          }
+         ],
+         "kind": "part"
+        }
+       },
+       "placement": {
+        "position": [
+         140,
+         20,
+         30
+        ],
+        "rotation": [
+         0,
+         0,
+         0
+        ]
+       },
+       "group": "Díly"
+      }
+     ]
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "group": "Podsestavy"
+  }
+ ],
+ "mates": [
+  {
+   "id": "9qkqa3p",
+   "type": "fixed",
+   "a": {
+    "compId": "94g47no",
+    "face": -1
+   },
+   "b": {
+    "compId": "94g47no",
+    "face": -1
+   }
+  }
+ ],
+ "modelRev": "r·1db8af"
+}

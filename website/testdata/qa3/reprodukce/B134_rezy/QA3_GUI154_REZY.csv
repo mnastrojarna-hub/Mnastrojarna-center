@@ -1,0 +1,6 @@
+﻿Pozice;Profil;Ks;Délka [mm];Řez A [°];Řez B [°];Hmotnost 1 ks [kg];Hmotnost celkem [kg];Prvek
+1;"Jäkl 50×30×3";1;125;0;45;0,33;0,33;"Konstrukční profil 1"
+2;"Jäkl 50×30×3";1;105;45;0;0,26;0,26;"Konstrukční profil 1"
+
+Profil;Ks;Délka celkem [m];Hmotnost [kg]
+"Jäkl 50×30×3";2;0,23;0,59
