@@ -62,7 +62,7 @@ describe("QA3-B35 – zaoblené rohy jäklu", () => {
     const d = docWith([lineSketch("s", [[0, 0], [100, 0]])]);
     const res = await buildDoc({ ...d, features: [...d.features, member(d, { sketchId: "s", family: "rhs", w: 50, h: 30, t: 3 })] });
     expect(res.status.every((s) => s.ok), res.status.map((s) => s.error).join()).toBe(true);
-    const cyl = res.body!.faces.filter((f) => f.geomType === "CYLINDRE" || f.geomType === "CYLINDER");
+    const cyl = res.body!.faces.filter((f) => f.geomType === "CYLINDRE");
     expect(cyl.length).toBe(8);
     const area = 50 * 30 - (4 - Math.PI) * 36 - (44 * 24 - (4 - Math.PI) * 9);
     expect(res.metrics!.volume).toBeCloseTo(area * 100, 1);

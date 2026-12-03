@@ -129,11 +129,6 @@ export type EjectorSuggestion = {
   p?: Vec3;
   /** směr vyhození (jednotkový) – jen u obecného směru; bez něj +Z */
   dir?: Vec3;
-  /**
-   * U48: odkud se měří hloubka – "bottom" (výchozí) = pod spodní plochou obálky (výlisek → kanály do desky v sestavě),
-   * "top" = od horní plochy obálky dolů (díl JE deska s dutinou → kanály uvnitř dílu, „Vrtat do dílu“).
-   */
-  from?: "bottom" | "top";
 };
 
 // ---------------- rámec formy (směr otevírání) ----------------
@@ -270,6 +265,11 @@ export type CoolingParams = {
   overhang: number;
   /** směr otevírání formy (vyhození); kanály leží v rovině kolmé na něj pod dutinou. Výchozí +Z. */
   dir?: Vec3;
+  /**
+   * U48: odkud se měří hloubka – "bottom" (výchozí) = pod spodní plochou obálky (výlisek → kanály do desky v sestavě),
+   * "top" = od horní plochy obálky dolů (díl JE deska s dutinou → kanály uvnitř dílu, „Vrtat do dílu“).
+   */
+  from?: "bottom" | "top";
 };
 
 export const defaultCooling = (bbox: [Vec3, Vec3]): CoolingParams => {
