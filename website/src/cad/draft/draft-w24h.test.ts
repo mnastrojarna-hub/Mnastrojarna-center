@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import "./index";
-import { runScript } from "./commands";
+import { CmdRun, findCommand, runScript } from "./commands";
+import { findPattern } from "./annot/patterns";
 import { entityPrims, invalidateGeometry } from "./kinds";
 import { plotModel } from "./layout/plot";
 import { pageToSvg } from "./layout/raster";
@@ -120,5 +121,33 @@ describe("B72 / B74 – asociativní šrafa", () => {
     ok('kružnice 0,0 5; kružnice 50,0 5; šrafa 0,0 50,0 zpět ""');
     expect(hatch().boundary).toEqual(["e1"]);
     expect(hatch().loops).toHaveLength(1);
+  });
+});
+
+describe("B132 / E10 – víceřádkový vstup do textové výzvy", () => {
+  const feedLines = (cmd: string, pre: string[], text: string) => {
+    const r = new CmdRun(findCommand(cmd)!, m, s, { interactive: false });
+    r.start();
+    for (const t of pre) expect(r.feedText(t)).toBeNull();
+    expect(r.prompt?.k).toBe("text");
+    expect(r.feedText(text)).toBeNull();
+    return r;
+  };
+  it("B132: dvouřádkový PAT (hlavička + řádek) se načte", () => {
+    const r = feedLines("upravit-šrafu", ["načíst"], "*QAW24,Horizontal 4 mm\n0,0,0,0,4");
+    expect(r.error ?? null).toBeNull();
+    expect(findPattern("QAW24")?.rows).toHaveLength(1);
+  });
+  it("E10: TEXT – každý vložený řádek je samostatný text pod předchozím", () => {
+    const r = feedLines("text", ["0,0", "5", "0"], "PRVNÍ\nDRUHÝ");
+    r.feed({ k: "none" });
+    const ts = r.tx.model.entities.filter((e) => e.type === "text") as unknown as { s: string; p: [number, number] }[];
+    expect(ts.map((t) => t.s)).toEqual(["PRVNÍ", "DRUHÝ"]);
+    expect(ts[1].p[1]).toBeCloseTo(-7.5, 9);
+  });
+  it("E10: MTEXT – konce řádků → \\P", () => {
+    const r = feedLines("mtext", ["0,0", "50,-20"], "A\nB");
+    const t = r.tx.model.entities.find((e) => e.type === "mtext") as unknown as { s: string };
+    expect(t.s).toBe("A\\PB");
   });
 });

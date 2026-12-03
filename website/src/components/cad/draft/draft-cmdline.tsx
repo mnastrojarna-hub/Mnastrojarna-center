@@ -185,6 +185,14 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
               setSugIdx(0);
             }}
             onKeyDown={onKeyDown}
+            onPaste={(e) => {
+              // jednořádkové pole by konce řádků zahodilo (B132 vzor PAT, E10 text): víceřádkový obsah do textové výzvy se předá celý
+              const t = e.clipboardData.getData("text");
+              if (prompt?.k !== "text" || !/[\r\n]/.test(t.trim())) return;
+              e.preventDefault();
+              setValue("");
+              onSubmit(value + t.replace(/\r\n?/g, "\n").trim());
+            }}
             spellCheck={false}
             autoComplete="off"
             aria-label={tr("Příkazový řádek")}

@@ -36,7 +36,8 @@ export function* askText(c: CmdCtx, msg: string, req: Omit<Parameters<typeof ope
   if (c.interactive) openEditor({ title: req.title ?? msg, ...req });
   try {
     const i = yield { k: "text", msg, none: true };
-    if (i.k === "text") return i.s;
+    // vložený víceřádkový text (E10): konce řádků → \P
+    if (i.k === "text") return i.s.replace(/\r?\n/g, "\\P");
     return takeEditorResult();
   } finally {
     closeEditor();
