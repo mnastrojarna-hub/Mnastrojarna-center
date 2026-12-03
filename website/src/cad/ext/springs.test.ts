@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { docStatusText } from "../agent";
-import { buildDoc, buildShape } from "../build";
+import { buildDoc, buildShape, solidsOf } from "../build";
 import { isValidShape } from "../check";
 import { compressionPath, compressionSpec, extensionPieces, pathLength, piecesPath, type SpringPath } from "../springs";
 import { emptyDoc, type CadDoc, type Feature } from "../types";
@@ -232,6 +232,11 @@ describe("tažná, zkrutná, talířová", () => {
     expect(res.metrics!.bbox[1][0] - res.metrics!.bbox[0][0]).toBeCloseTo(40, 4);
     // průřez talíře je rovnoběžník s výškou t podél osy: objem = π/4·(De² − Di²)·t na talíř
     expect(res.metrics!.volume).toBeCloseTo(8 * (Math.PI / 4) * (40 * 40 - 20.4 * 20.4) * 2.25, 0);
+    // QA3-U13: 8 samostatných talířů i u paralelního vrstvení (dřív 4 sloučené solidy)
+    expect(solidsOf(res.body!).length).toBe(8);
+    const par = await buildDoc(doc(spring("spring.disc", { series: "C", De: 250, ns: 1, np: 2 })));
+    expect(par.status[0].ok).toBe(true);
+    expect(solidsOf(par.body!).length).toBe(2);
   }, 60_000);
 });
 
