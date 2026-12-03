@@ -1,0 +1,193 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Soukolí m2 z20/z40",
+ "material": "ocel",
+ "features": [],
+ "kind": "assembly",
+ "components": [
+  {
+   "id": "jd14m9f",
+   "name": "Pastorek m2 z20",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Pastorek m2 z20",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "4ewe30h",
+       "name": "Ozubené kolo m2 z20",
+       "type": "ext",
+       "ext": "gear.helical",
+       "data": {
+        "m": 2,
+        "z": 20,
+        "b": 11,
+        "beta": 25,
+        "hand": "left",
+        "alpha": 20,
+        "x": 0.2,
+        "rack": "A",
+        "ha": 1,
+        "hf": 1.25,
+        "rho": 0.38,
+        "k": 0,
+        "ballD": 0,
+        "bore": 10,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "hubSide": "top",
+        "setScrew": "",
+        "holesN": 0,
+        "holesD": 0,
+        "holesPcd": 0,
+        "webT": 0,
+        "chamfer": 0,
+        "mateZ": 40,
+        "aw": 66.2027,
+        "jn": 0.04,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "origin": {
+    "part": "Pastorek m2 z20",
+    "sig": "1yjr0eq1ecarvocy",
+    "material": "ocel"
+   }
+  },
+  {
+   "id": "e1s93l6",
+   "name": "Kolo m2 z40",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Kolo m2 z40",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "z14kj1v",
+       "name": "Ozubené kolo m2 z40",
+       "type": "ext",
+       "ext": "gear.helical",
+       "data": {
+        "m": 2,
+        "z": 40,
+        "b": 10,
+        "beta": 25,
+        "hand": "right",
+        "alpha": 20,
+        "x": -0.2,
+        "rack": "A",
+        "ha": 1,
+        "hf": 1.25,
+        "rho": 0.38,
+        "k": 0,
+        "ballD": 0,
+        "bore": 20,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "hubSide": "top",
+        "setScrew": "",
+        "holesN": 0,
+        "holesD": 0,
+        "holesPcd": 0,
+        "webT": 0,
+        "chamfer": 0,
+        "mateZ": 20,
+        "aw": 66.2027,
+        "jn": 0.04,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     66.2027,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     175.5
+    ]
+   },
+   "origin": {
+    "part": "Kolo m2 z40",
+    "sig": "chmm7fvd2td1d0",
+    "material": "ocel"
+   }
+  }
+ ],
+ "nameBy": "agent",
+ "mates": [
+  {
+   "id": "m2v388n",
+   "type": "gear",
+   "a": {
+    "compId": "jd14m9f",
+    "face": 0
+   },
+   "b": {
+    "compId": "e1s93l6",
+    "face": 0
+   },
+   "value": 2,
+   "phase": [
+    0,
+    -175.5
+   ]
+  }
+ ],
+ "modelRev": "r·e9163e"
+}

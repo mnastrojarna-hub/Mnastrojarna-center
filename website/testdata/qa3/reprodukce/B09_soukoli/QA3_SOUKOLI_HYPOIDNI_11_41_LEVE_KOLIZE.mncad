@@ -1,0 +1,177 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Hypoidní soukolí z11/z41",
+ "material": "ocel",
+ "features": [],
+ "kind": "assembly",
+ "components": [
+  {
+   "id": "wjm2i0v",
+   "name": "Pastorek z11/41",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Pastorek z11/41",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "liitxzt",
+       "name": "Hypoidní pastorek z11/41",
+       "type": "ext",
+       "ext": "gear.hypoid",
+       "data": {
+        "member": "pinion",
+        "z1": 11,
+        "z2": 41,
+        "de2": 200,
+        "b": 0,
+        "E": 25,
+        "betaM1": 45,
+        "hand": "left",
+        "alpha": 20,
+        "rc": 0,
+        "delta2": 0,
+        "x": 0,
+        "backL": 0,
+        "bore": 12,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "setScrew": "",
+        "jn": 0.15,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     25,
+     0
+    ],
+    "rotation": [
+     4.7308,
+     -90,
+     0
+    ]
+   },
+   "origin": {
+    "part": "Pastorek z11/41",
+    "sig": "bktwo2xle078ao",
+    "material": "ocel"
+   }
+  },
+  {
+   "id": "rg0jwmi",
+   "name": "Talířové kolo z41/11",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Talířové kolo z41/11",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "u2r9y15",
+       "name": "Hypoidní talířové kolo z41/11",
+       "type": "ext",
+       "ext": "gear.hypoid",
+       "data": {
+        "member": "wheel",
+        "z1": 11,
+        "z2": 41,
+        "de2": 200,
+        "b": 0,
+        "E": 25,
+        "betaM1": 45,
+        "hand": "left",
+        "alpha": 20,
+        "rc": 0,
+        "delta2": 0,
+        "x": 0,
+        "backL": 0,
+        "bore": 30,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "setScrew": "",
+        "jn": 0.15,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     -180,
+     0,
+     -19.721
+    ]
+   },
+   "origin": {
+    "part": "Talířové kolo z41/11",
+    "sig": "y331mi1itgbf0as",
+    "material": "ocel"
+   }
+  }
+ ],
+ "nameBy": "agent",
+ "mates": [
+  {
+   "id": "rsoat6p",
+   "type": "gear",
+   "a": {
+    "compId": "wjm2i0v",
+    "face": 0
+   },
+   "b": {
+    "compId": "rg0jwmi",
+    "face": 0
+   },
+   "value": 3.727272727272727,
+   "phase": [
+    94.7308,
+    19.721
+   ]
+  }
+ ],
+ "modelRev": "r·3eb163"
+}
