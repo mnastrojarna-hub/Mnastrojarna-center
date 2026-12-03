@@ -22,3 +22,4 @@ vyráběné díly bez označení materiálu (jen třída): {0} – v dílu zvolt
 Základní rovina (YZ / XZ / XY) – níže	Base plane (YZ / XZ / XY) – below
 Zaoblení R{0} se do obdélníku {1} × {2} nevejde – nejvýš R{3} (polovina kratší strany).	Corner radius R{0} does not fit into the rectangle {1} × {2} – at most R{3} (half of the shorter side).
 Zaoblení rohů nesmí být záporné.	Corner radius must not be negative.
+Enter = přidat bod · Esc = zrušit	Enter = add point · Esc = cancel

@@ -783,6 +783,31 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
           </button>
         )}
       </div>
+      {typing && (
+        <div className="space-y-0.5">
+          <input
+            autoFocus
+            data-reflist-xyz-input
+            className="w-full rounded-lg border border-brand px-2 py-1 text-[12.5px] outline-none"
+            placeholder={tr("X; Y; Z  nebo  @dx; dy; dz")}
+            value={text}
+            onChange={(e) => (setText(e.target.value), setErr(null))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitNew();
+              }
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setTyping(false);
+                setText("");
+                setErr(null);
+              }
+            }}
+          />
+          <p className={cn("text-[11px]", err ? "text-brand" : "text-ink-700/45")}>{err ?? tr("Enter = přidat bod · Esc = zrušit")}</p>
+        </div>
+      )}
     </div>
   );
 }

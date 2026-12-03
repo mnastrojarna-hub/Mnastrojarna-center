@@ -22,3 +22,4 @@ vyráběné díly bez označení materiálu (jen třída): {0} – v dílu zvolt
 Základní rovina (YZ / XZ / XY) – níže	Grundebene (YZ / XZ / XY) – unten
 Zaoblení R{0} se do obdélníku {1} × {2} nevejde – nejvýš R{3} (polovina kratší strany).	Eckenradius R{0} passt nicht in das Rechteck {1} × {2} – höchstens R{3} (halbe kürzere Seite).
 Zaoblení rohů nesmí být záporné.	Eckenradius darf nicht negativ sein.
+Enter = přidat bod · Esc = zrušit	Enter = Punkt hinzufügen · Esc = abbrechen

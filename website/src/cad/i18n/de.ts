@@ -2904,6 +2904,7 @@ export const DE: Record<string, string> = {
  "Enter": "Enter",
  "Enter = nový řádek (\\P)": "Enter = neue Zeile (\\P)",
  "Enter = OK · Esc = Storno · Delete = smazat prvek · G = posun komponenty v sestavě · R = přepnout posun / otočení u gizma": "Enter = OK · Esc = Abbrechen · Entf = Element löschen · G = Komponente in der Baugruppe verschieben · R = Verschieben / Drehen am Gizmo umschalten",
+ "Enter = přidat bod · Esc = zrušit": "Enter = Punkt hinzufügen · Esc = abbrechen",
  "Enter potvrdí · Esc ponechá výchozí · později lze upravit v seznamu": "Enter bestätigt · Esc behält die Vorgaben · später in der Liste änderbar",
  "Enter/dvojklik ukončí": "Enter/Doppelklick beendet",
  "entit": "Elemente",
