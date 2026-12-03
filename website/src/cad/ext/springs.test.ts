@@ -210,7 +210,9 @@ describe("tažná, zkrutná, talířová", () => {
       const geo = extensionPieces({ d: 1.6, D: 10.4, turns: 12, loop: loop as "german" });
       expect(z0).toBeCloseTo(-1.6, 2);
       expect(z1 - 1.6).toBeCloseTo(geo.free, 2);
-      if (loop === "german") expect(Math.abs(geo.free - 38.4)).toBeLessThan(0.01 * 12 * 1.6 + 1e-6);
+      // QA3-B123: německá i poloviční očka vyrovnají mezeru modelu – volná délka geometrie = L0 tabulky
+      if (loop === "german") expect(geo.free).toBeCloseTo(38.4, 2); // dřív 38,592 (+0,01·n·d)
+      if (loop === "half") expect(geo.free).toBeCloseTo(13 * 1.6 + 2 * (0.75 * 10.4 - 1.6), 2);
     }
     // objem = π·d²/4 · délka střednice
     const res = await buildDoc(doc(spring("spring.extension", { d: 1.6, De: 12, n: 12 })));
