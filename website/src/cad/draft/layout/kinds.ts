@@ -9,8 +9,9 @@
 import { tr } from "../../i18n";
 import { cClosest, cTransform, type Curve } from "../curves";
 import { add, boxOf, boxUnion, dist, emptyBox, IDENTITY, isEmptyBox, mid, sub, xfAngle, xfDet, xfPt, xfUniform, xfVec, type Affine, type Box } from "../geom";
-import { entityBox, entityCurves, invalidateGeometry, kindOf, noTransform, registerKind, type DraftField, type KindCtx, type Prim, type SnapPt } from "../kinds";
-import { parsePt } from "../kinds-core";
+import { entityBox, entityCurves, invalidateGeometry, kindOf, noTransform, registerKind, textWidth1, type DraftField, type KindCtx, type Prim, type SnapPt } from "../kinds";
+import { TITLE_BLOCK, titleCellWidth } from "./sheets";
+import { parsePt, textFont } from "../kinds-core";
 import type { DText, DraftEntity, DraftModel, NewEntity, TextHAlign, TextVAlign, Vec2 } from "../model";
 import { evalNumber, normDeg } from "../units";
 import { attToText, blockDrawList, blockLocalBox, findBlock, insertCells, transformAttrib, withBlock, xfBox } from "./blocks";
@@ -44,8 +45,21 @@ function cellXfs(e: DInsert, ctx: KindCtx): { xf: Affine; blk: ReturnType<typeof
 }
 
 /** atributy jako texty k vykreslení (hladina chybí = hladina vložení, barva chybí = ByBlock) */
-function attribTexts(e: DInsert): DText[] {
-  return (e.attribs ?? []).filter((a) => !a.invisible && a.value).map((a, i) => attToText(a, a.value, { id: `${e.id}~a${i}`, layer: a.layer ?? e.layer, color: a.color ?? "ByBlock" }));
+function attribTexts(e: DInsert, ctx?: KindCtx): DText[] {
+  const tb = ctx && e.block.toUpperCase() === TITLE_BLOCK;
+  return (e.attribs ?? []).filter((a) => !a.invisible && a.value).map((a, i) => {
+    const t = attToText(a, a.value, { id: `${e.id}~a${i}`, layer: a.layer ?? e.layer, color: a.color ?? "ByBlock" });
+    // razítko: delší údaj se zúží na šířku buňky, aby nepřetekl do sousední (B87)
+    const wmax = tb && !a.halign ? titleCellWidth(a.tag) : undefined;
+    if (wmax) {
+      const st = ctx!.model.textStyles.find((x) => x.name.toLowerCase() === (t.style ?? "Standard").toLowerCase());
+      const wf = t.wf ?? st?.wf ?? 1;
+      const w = textWidth1(t.s, textFont(st?.font)) * t.h * wf;
+      const lim = wmax * Math.abs(e.sx || 1);
+      if (w > lim) t.wf = (wf * lim) / w;
+    }
+    return t;
+  });
 }
 
 function insertCurves(e: DInsert, ctx: KindCtx): Curve[] {
@@ -95,7 +109,7 @@ registerKind<"insert">({
     const out: Prim[] = [];
     const ltk = insertLtk.get(e);
     for (const { xf, blk } of cellXfs(e, ctx)) out.push({ k: "sub", entities: ltk ? ltScaledList(blockDrawList(blk!), ltk) : blockDrawList(blk!), xf });
-    const ats = attribTexts(e);
+    const ats = attribTexts(e, ctx);
     if (ats.length) out.push({ k: "sub", entities: ats, xf: IDENTITY });
     if (!out.length) {
       // chybějící definice bloku: značka v bodě vložení
@@ -114,7 +128,7 @@ registerKind<"insert">({
       const rows = Math.max(...cells.map((x) => x[1]));
       for (const [c, r] of [[0, 0], [cols, 0], [0, rows], [cols, rows]] as [number, number][]) b = boxUnion(b, xfBox(lb, insertXf(e, blk.base, c, r)));
     }
-    for (const t of attribTexts(e)) {
+    for (const t of attribTexts(e, ctx)) {
       const tb = textKind().bbox(t, ctx);
       if (tb) b = boxUnion(b, tb);
     }
@@ -239,7 +253,7 @@ registerKind<"insert">({
     const cs = entityCurves(e, ctx);
     let d = Infinity;
     for (const c of cs) d = Math.min(d, cClosest(c, p).d);
-    for (const t of attribTexts(e)) d = Math.min(d, textKind().hitDist?.(t, p, ctx) ?? Infinity);
+    for (const t of attribTexts(e, ctx)) d = Math.min(d, textKind().hitDist?.(t, p, ctx) ?? Infinity);
     if (Number.isFinite(d)) return d;
     // blok bez křivek (jen texty): vzdálenost od obálky
     const b = entityBox(e, ctx);
@@ -313,7 +327,7 @@ registerKind<"attdef">({
     f("p", tr("Bod vložení"), ptStr(e.p), "pt"),
     f("h", tr("Výška"), F.len(e.h), "num"),
     f("rot", tr("Natočení"), F.ang(e.rot ?? 0), "angle"),
-    f("style", tr("Styl"), e.style ?? ctx.model.vars.textstyle, "text"),
+    f("style", tr("Styl"), e.style ?? "Standard", "text"),
     f("halign", tr("Zarovnání vodorovně"), e.halign ?? "left", "text"),
     f("valign", tr("Zarovnání svisle"), e.valign ?? "baseline", "text"),
     f("invisible", tr("Neviditelný"), e.invisible ? 1 : 0, "bool"),

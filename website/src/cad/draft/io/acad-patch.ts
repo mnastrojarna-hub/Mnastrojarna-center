@@ -273,9 +273,11 @@ function patchDxfWriter(): void {
       w.write(43, viewport.frontClipPlane, subclass);
       w.write(44, viewport.backClipPlane, subclass);
       w.write(45, viewport.viewHeight, subclass);
-      w.write(50, viewport.twistAngle, subclass);
-      w.write(51, viewport.circleZoomPercent, subclass);
-      w.write(72, viewport.displayUcsIcon, subclass);
+      // 50 = natočení kroku, 51 = natočení pohledu (B89), 72 = kruhový zoom, 74 = ikona USS
+      w.write(50, viewport.snapAngle ?? 0, subclass);
+      w.write(51, viewport.twistAngle, subclass);
+      w.write(72, viewport.circleZoomPercent, subclass);
+      w.write(74, viewport.displayUcsIcon ? 1 : 0, subclass);
       w.write(90, viewport.status, subclass);
       // body a vektory USS po složkách (110/120/130 …), ne jedna hodnota
       w.writeVector(110, viewport.ucsOrigin, subclass);

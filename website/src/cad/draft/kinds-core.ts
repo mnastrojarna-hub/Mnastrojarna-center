@@ -646,7 +646,7 @@ export function textFont(styleFont: string | undefined): string {
 type TextFrame = { s: Vec2; dir: Vec2; h: number; w: number; wf: number; font: string };
 /** rám textu: levý konec účaří, směr, výška, šířka (po Zarovnat / Přizpůsobit) */
 export function textFrame(e: DText, ctx: KindCtx): TextFrame {
-  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
   const font = textFont(st?.font);
   let h = e.h;
   let wf = e.wf ?? st?.wf ?? 1;
@@ -689,7 +689,7 @@ registerKind<"text">({
   curves: () => [],
   prims: (e, ctx) => {
     const fr = textFrame(e, ctx);
-    const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+    const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
     return [{ k: "text", p: fr.s, h: fr.h, rot: angleOf(fr.dir), s: e.s, font: fr.font, wf: fr.wf, oblique: rad(e.oblique ?? st?.oblique ?? 0) }];
   },
   bbox: (e, ctx) => boxOf(textCorners(textFrame(e, ctx))),
@@ -715,7 +715,7 @@ registerKind<"text">({
     [tr("Bod vložení"), F.pt(e.p)],
     [tr("Výška"), F.len(e.h)],
     [tr("Natočení"), F.ang(e.rot ?? 0)],
-    [tr("Styl"), e.style ?? ctx.model.vars.textstyle],
+    [tr("Styl"), e.style ?? "Standard"],
     [tr("Zarovnání"), `${e.halign ?? "left"} / ${e.valign ?? "baseline"}`],
     [tr("Šířkový faktor"), String(e.wf ?? 1)],
   ],
@@ -724,7 +724,7 @@ registerKind<"text">({
     f("p", tr("Bod vložení"), `${e.p[0]},${e.p[1]}`, "pt"),
     f("h", tr("Výška"), F.len(e.h), "num"),
     f("rot", tr("Natočení"), F.ang(e.rot ?? 0), "angle"),
-    f("style", tr("Styl"), e.style ?? ctx.model.vars.textstyle, "text"),
+    f("style", tr("Styl"), e.style ?? "Standard", "text"),
     f("halign", tr("Zarovnání vodorovně"), e.halign ?? "left", "text"),
     f("valign", tr("Zarovnání svisle"), e.valign ?? "baseline", "text"),
     f("wf", tr("Šířkový faktor"), e.wf ?? 1, "num"),

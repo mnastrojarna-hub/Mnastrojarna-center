@@ -42,7 +42,7 @@ export function pageToSvg(p: PlotPage, title = ""): string {
       const b = -it.x[1] * fs;
       const c = -it.y[0] * fs;
       const d = it.y[1] * fs;
-      out.push(`<text transform="matrix(${pn(a)} ${pn(b)} ${pn(c)} ${pn(d)} ${pn(it.p[0])} ${pn(H - it.p[1])})" font-family="Roboto, Arial, sans-serif" font-size="1" fill="${hex(it.color)}">${esc(it.s)}</text>`);
+      out.push(`<text transform="matrix(${pn(a)} ${pn(b)} ${pn(c)} ${pn(d)} ${pn(it.p[0])} ${pn(H - it.p[1])})" font-family="${esc((it.font || "Roboto, Arial, sans-serif").replace(/'/g, ""))}"${it.bold ? ' font-weight="bold"' : ""} font-size="1" fill="${hex(it.color)}">${esc(it.s)}</text>`);
     }
   }
   while (open.pop() !== undefined) out.push("</g>");

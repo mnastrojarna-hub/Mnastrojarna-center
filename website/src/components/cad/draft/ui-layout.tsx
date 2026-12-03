@@ -14,7 +14,7 @@
  * - panely Bloky, Atributy, Vzhled stránky (formát, styl tisku, výřezy: měřítko, zámek, zmrazené hladiny; razítko) a Tisk.
  */
 import { isDoubleClick } from "@/cad/box-select-2d";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { xfPt, type Affine } from "@/cad/draft/geom";
 import { findLayer } from "@/cad/draft/layers";
@@ -560,7 +560,7 @@ function PageSetupPanel({ api }: { api: DraftUiApi }) {
         </div>
         {!vps.length && <div className="text-[#6b7785]">{tr("Rozvržení nemá výřez – Rozvržení → Výřez.")}</div>}
         {vps.map((vp) => (
-          <VpRow key={vp.id} api={api} vp={vp} layoutId={l.id} onPatch={(p) => setVp(vp, p)} />
+          <VpRow key={vp.id} api={api} vp={vp} layoutId={l.id} onPatch={(p) => setVp(vp, p)} first={vp === vps[0]} />
         ))}
       </section>
       {tb && (
@@ -573,9 +573,25 @@ function PageSetupPanel({ api }: { api: DraftUiApi }) {
   );
 }
 
-function VpRow({ api, vp, layoutId, onPatch }: { api: DraftUiApi; vp: DViewport; layoutId: string; onPatch: (p: Partial<DViewport>) => void }) {
+/** požadavek z pásu „Hladiny výřezu“: otevřít seznam hladin vybraného (jinak prvního) výřezu (U97) */
+const VPL_REQ: { id: string | null; any: boolean } = { id: null, any: false };
+const vplSubs = new Set<() => void>();
+function VpRow({ api, vp, layoutId, onPatch, first }: { api: DraftUiApi; vp: DViewport; layoutId: string; onPatch: (p: Partial<DViewport>) => void; first: boolean }) {
   const m = api.model;
   const [open, setOpen] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [tick, bump] = useReducer((x: number) => x + 1, 0);
+  useEffect(() => {
+    vplSubs.add(bump);
+    return () => void vplSubs.delete(bump);
+  }, []);
+  useEffect(() => {
+    if (!(VPL_REQ.any && (VPL_REQ.id === vp.id || (first && !VPL_REQ.id)))) return;
+    VPL_REQ.any = false;
+    VPL_REQ.id = null;
+    setOpen(true);
+    requestAnimationFrame(() => rowRef.current?.scrollIntoView({ block: "nearest" }));
+  }, [tick, vp.id, first]);
   const label = vpScaleLabel(m, vp);
   const frozen = new Set((vp.frozenLayers ?? []).map((x) => x.toLowerCase()));
   const setScale = (raw: string) => {
@@ -589,7 +605,7 @@ function VpRow({ api, vp, layoutId, onPatch }: { api: DraftUiApi; vp: DViewport;
     }
   };
   return (
-    <div className="rounded border border-[#e3e8ee] p-1.5" data-vp-row={vp.id}>
+    <div ref={rowRef} className="rounded border border-[#e3e8ee] p-1.5" data-vp-row={vp.id}>
       <div className="flex flex-wrap items-center gap-1">
         <button type="button" className="font-mono text-[11px] text-brand hover:underline" onClick={() => api.select([vp.id])} title={tr("Vybrat výřez")}>
           {vp.id}
@@ -908,7 +924,13 @@ function ribbon(api: DraftUiApi): Partial<Record<"blocks" | "layout" | "output",
             menu: MENU_SCALES.map(([a, b]) => ({ id: `sc-${a}-${b}`, label: ratioLabel(a / b), icon: "scale" as CadIconName, active: !!curVp && Math.abs(scaleToRatio(m, curVp.scale) - a / b) < 1e-12, onClick: () => vpScale(a / b) })),
           },
           { id: "lo-vplock", label: curVp?.locked ? tr("Odemknout výřez") : tr("Zamknout výřez"), icon: "lock", active: !!curVp?.locked, onClick: () => vpLock(!curVp?.locked) },
-          { id: "lo-vplayer", label: tr("Hladiny výřezu"), icon: "layers", onClick: () => api.openPanel("pagesetup") },
+          { id: "lo-vplayer", label: tr("Hladiny výřezu"), icon: "layers", onClick: () => {
+            const selVp = api.session.sel.find((id) => api.model.layouts?.some((l) => l.entities.some((e) => e.id === id && e.type === "viewport")));
+            VPL_REQ.id = selVp ?? null;
+            VPL_REQ.any = true;
+            api.openPanel("pagesetup");
+            for (const f of vplSubs) f();
+          } },
           { id: "lo-mspace", label: tr("Modelový prostor"), icon: "cube", kbd: "MS", active: !!av, disabled: !inLayout && !av, onClick: mspace },
           { id: "lo-pspace", label: tr("Papírový prostor"), icon: "drawing", kbd: "PS", active: inLayout, disabled: !av, onClick: () => leaveMspace(api) },
         ],

@@ -164,11 +164,16 @@ function* pathArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
     if (s.length > 100000) throw new Error(tr("pole by mělo víc než 100 000 položek"));
   }
   if (ec.periodic) s = s.filter((x) => x < L - 1e-9);
+  // základní bod mimo začátek dráhy: zdroj na stanici 0 neleží → i tam patří kopie (B79)
+  const P0 = ec.at(ec.lo);
+  const offPath = Math.hypot(B[0] - P0[0], B[1] - P0[1]) > 1e-9 * Math.max(1, L);
+  if (offPath) s.unshift(0);
   const a = yield* askKw(tr("Zarovnat položky s dráhou?"), [EK.yes, EK.no], "yes");
   const align = !(a.k === "kw" && a.id === "no");
   const n = copies(c, ids, pathXfs(ec, s, B, align));
-  c.out("items", s.length + 1);
-  c.log(tr("✓ pole po dráze {0}: {1} položek, {2} nových entit", path.id, s.length + 1, n));
+  const items = offPath ? s.length : s.length + 1;
+  c.out("items", items);
+  c.log(tr("✓ pole po dráze {0}: {1} položek, {2} nových entit", path.id, items, n));
 }
 
 // ---------------------------------------------------------------- příkazy

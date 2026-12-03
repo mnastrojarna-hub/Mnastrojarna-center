@@ -15,7 +15,7 @@ import { entityPrims, kindOf, type ByBlockStyle, type KindCtx, type Prim, type S
 import { isVisible, layerVisible, resolveStyle } from "../layers";
 import { dashPolyline } from "../linetypes";
 import type { DraftEntity, DraftLayout, DraftModel, Vec2 } from "../model";
-import { spatialIndex } from "../spatial";
+import { inListOrder, spatialIndex } from "../spatial";
 import { extents } from "../status";
 import { isViewportInner, vpDrawList } from "./kinds";
 import { findLayout, parseSheet, printableRect, sheetRect } from "./sheets";
@@ -30,7 +30,7 @@ export type PlotItem =
   /** výplň (sudo-liché pravidlo) */
   | { k: "fill"; cmds: PathCmd[]; color: RGB }
   /** text: počátek účaří, vektory os textu (X včetně šířkového faktoru, Y včetně sklonu) pro výšku verzálek 1 */
-  | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string }
+  | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string; bold?: boolean }
   | { k: "clip"; poly: Vec2[] }
   | { k: "unclip" };
 export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string };
@@ -244,7 +244,7 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
     if (!prim.s) return;
     const d0: Vec2 = [Math.cos(prim.rot), Math.sin(prim.rot)];
     const y0 = add(rot90(d0), mul(d0, Math.tan(prim.oblique || 0)));
-    c.out.push({ k: "text", p: xfPt(fr.xf, prim.p), x: mul(xfVec(fr.xf, d0), prim.wf || 1), y: xfVec(fr.xf, y0), h: prim.h, s: prim.s, color, font: prim.font });
+    c.out.push({ k: "text", p: xfPt(fr.xf, prim.p), x: mul(xfVec(fr.xf, d0), prim.wf || 1), y: xfVec(fr.xf, y0), h: prim.h, s: prim.s, color, font: prim.font, ...(prim.bold ? { bold: true } : {}) });
   } else if (prim.k === "mark") {
     const p = xfPt(fr.xf, prim.p);
     const mode = c.model.vars.pdmode;
@@ -285,7 +285,7 @@ function emitViewport(c: Ctx, vp: DViewport, fr: Frame) {
     const list = vpDrawList(c.model, vp);
     const inv = xfInv(vpXf(vp));
     const mb = boxOf(pg.map((p) => xfPt(inv, p)));
-    const cand = spatialIndex(list, c.kctx).query(mb);
+    const cand = inListOrder(list, spatialIndex(list, c.kctx).query(mb));
     c.out.push({ k: "clip", poly: pg.map((p) => xfPt(fr.xf, p)) });
     const lt = (c.ps ? unitMm(c.model) : vp.scale) * fr.lt;
     const sub: Frame = { xf, lt, byBlock: { color: 7, linetype: "Continuous", lineweight: c.model.vars.lwdefault }, layer0: null, depth: fr.depth + 1 };
@@ -363,7 +363,7 @@ export function plotModel(model: DraftModel, opts: PlotOpts = {}): PlotPage {
   const page: Box = { x0: 0, y0: 0, x1: pg.w, y1: pg.h };
   const c = newCtx(model, page, opts);
   const win: Box = { x0: (0 - xf[4]) / k, y0: (0 - xf[5]) / k, x1: (pg.w - xf[4]) / k, y1: (pg.h - xf[5]) / k };
-  const cand = spatialIndex(model.entities, c.kctx).query(win);
+  const cand = inListOrder(model.entities, spatialIndex(model.entities, c.kctx).query(win));
   if (opts.window) c.out.push({ k: "clip", poly: [xfPt(xf, [ex.x0, ex.y0]), xfPt(xf, [ex.x1, ex.y0]), xfPt(xf, [ex.x1, ex.y1]), xfPt(xf, [ex.x0, ex.y1])] });
   for (const e of cand) emitEntity(c, e, { xf, lt: k, byBlock: null, layer0: null, depth: 0 });
   if (opts.window) c.out.push({ k: "unclip" });

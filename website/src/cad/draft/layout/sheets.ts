@@ -98,6 +98,17 @@ export const TB_TECH_TAGS: [string, string][] = [
   ["TOLERANCE", "Nepředepsané tolerance"],
   ["DRSNOST", "Obecná drsnost"],
 ];
+/**
+ * Největší šířka hodnoty atributu razítka [mm] (šířka buňky bez okrajů). Delší údaj se zúží šířkovým faktorem, aby
+ * nepřetekl do sousední buňky (B87) – text se nezkrátí ani neztratí.
+ */
+export function titleCellWidth(tag: string): number | undefined {
+  const t = tag.toUpperCase();
+  if (TB_TECH_TAGS.some(([k]) => k === t)) return TB.w / TB_TECH_TAGS.length - 2.4;
+  const cells: Record<string, [number, number]> = { NAZEV: [55, 180], CISLO_VYKRESU: [55, 115], MATERIAL: [115, 180], MERITKO: [55, 75], FORMAT: [75, 92], HMOTNOST: [92, 117], KRESLIL: [117, 145], DATUM: [145, 166], REVIZE: [166, 180] };
+  const c = cells[t];
+  return c ? c[1] - c[0] - 3 : undefined;
+}
 
 type NE = NewEntity & { id: string; layer: string };
 let localSeq = 0;

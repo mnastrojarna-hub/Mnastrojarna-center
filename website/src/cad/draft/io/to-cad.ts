@@ -438,7 +438,8 @@ function writeTextStyles(ctx: Ctx) {
     ctx.styles.set(s.name.toLowerCase(), S);
   }
 }
-const styleOf = (ctx: Ctx, name: string | undefined) => ctx.styles.get((name ?? ctx.model.vars.textstyle ?? "Standard").toLowerCase()) ?? null;
+// chybějící styl = Standard (jako v DXF), ne aktuální styl – jinak by změna aktuálního stylu měnila hotové texty (B58)
+const styleOf = (ctx: Ctx, name: string | undefined) => ctx.styles.get((name ?? "Standard").toLowerCase()) ?? null;
 
 /** pole kótovacího stylu modelu → vlastnosti DimensionStyle (acad-ts) */
 function applyDimStyle(ctx: Ctx, D: DimensionStyle, s: Partial<DraftDimStyle>) {
@@ -619,6 +620,17 @@ function addEntities(ctx: Ctx, list: DraftEntity[], owner: BlockRecord) {
     }
     ctx.byId.set(e.id, ents[0]);
     later.push([e, ents]);
+  }
+  // asociativní šrafa (B73): příznak 71 = 1 a odkazy 330 na zdrojové objekty hranice (po smyčkách, jinak u první)
+  for (const [e, ents] of later) {
+    const ids = e.type === "hatch" ? (e as DHatch).boundary : undefined;
+    const H0 = ents[0];
+    if (!ids?.length || !(H0 instanceof Hatch) || !H0.paths.length) continue;
+    const src = ids.map((id) => ctx.byId.get(id));
+    if (src.some((x) => !x)) continue;
+    H0.isAssociative = true;
+    if (src.length === H0.paths.length) src.forEach((x, i) => H0.paths[i].entities.push(x!));
+    else H0.paths[0].entities.push(...(src as Entity[]));
   }
 }
 

@@ -136,3 +136,20 @@ export function spatialIndex(list: readonly DraftEntity[], ctx: KindCtx): Spatia
   }
   return s;
 }
+
+const ORDER = new WeakMap<readonly DraftEntity[], Map<DraftEntity, number>>();
+/**
+ * Výsledek dotazu indexu je v prostorovém pořadí; kreslení (plátno, SVG, PDF) musí jít v pořadí seznamu entit,
+ * jinak Pořadí (Dopředu / Dozadu …) nemá vliv na překrytí výplní (B80).
+ */
+export function inListOrder(list: readonly DraftEntity[], found: DraftEntity[]): DraftEntity[] {
+  if (found.length < 2) return found;
+  let ord = ORDER.get(list);
+  if (!ord) {
+    ord = new Map();
+    for (let i = 0; i < list.length; i++) ord.set(list[i], i);
+    ORDER.set(list, ord);
+  }
+  const o = ord;
+  return found.sort((a, b) => (o.get(a) ?? 1e15) - (o.get(b) ?? 1e15));
+}

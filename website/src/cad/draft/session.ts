@@ -72,10 +72,14 @@ export function setSelection(s: DraftSession, ids: string[]) {
   touch(s);
 }
 
-/** odebere z výběru entity, které už v prostoru nejsou (po smazání, zpět…) */
+/** odebere z výběru entity, které už v prostoru nejsou (po smazání, zpět…) nebo leží na zmrazené hladině (B84) */
 export function pruneSelection(s: DraftSession, m: DraftModel) {
   const list = spaceEntities(m, s.space) ?? m.entities;
-  const keep = s.sel.filter((id) => entityById(list, id));
+  const frozen = new Set(m.layers.filter((l) => l.frozen).map((l) => l.name));
+  const keep = s.sel.filter((id) => {
+    const e = entityById(list, id);
+    return !!e && !frozen.has(e.layer);
+  });
   if (keep.length !== s.sel.length) {
     s.sel = keep;
     touch(s);

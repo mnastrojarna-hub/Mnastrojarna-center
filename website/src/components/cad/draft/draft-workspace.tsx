@@ -14,12 +14,14 @@ import { angleOf, dist, sub } from "@/cad/draft/geom";
 import type { SnapKind } from "@/cad/draft/kinds";
 import { findLayer, setCurrentLayer } from "@/cad/draft/layers";
 import { entityById, spaceEntities, type DraftEntity, type DraftModel, type DraftSpace, type Vec2 } from "@/cad/draft/model";
+import { syncAssocHatches } from "@/cad/draft/annot/boundary";
 import { pruneSelection, sessionFor, setSelection, subscribe, type DraftCmdResult } from "@/cad/draft/session";
 import { DEFAULT_SNAPS, SNAP_KINDS } from "@/cad/draft/snap";
 import { normalizeDraftDoc, emptyDraftDoc } from "@/cad/draft/doc";
 import { displayHex } from "@/cad/draft/colors";
 import { DRAFT_IMPORT_ACCEPT, draftImport } from "@/cad/draft/io";
 import { windowWord } from "@/cad/draft/select";
+import { parsePoint } from "@/cad/draft/coords";
 import { mergeSelection, type ClickMode } from "@/cad/box-select-2d";
 import type { CadDoc } from "@/cad/types";
 import { saveFile } from "@/lib/save-file";
@@ -96,7 +98,9 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const cmdline = useRef<CmdLineHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
-  const [snapMenu, setSnapMenu] = useState(false);
+  // nabídka uchopení: pevná poloha nad tlačítkem – stavový řádek má overflow-x-auto a absolutní nabídku by ořízl (B91)
+  const pendingWin = useRef<{ word: string; first?: string } | null>(null);
+  const [snapMenu, setSnapMenu] = useState<{ left: number; bottom: number } | null>(null);
   const [layerMenu, setLayerMenu] = useState(false);
   const coordsRef = useRef<HTMLSpanElement>(null);
   /** první bod vzdálenosti / úhlu bez základního bodu (dva kliky) */
@@ -119,7 +123,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     docRef.current = doc;
   }
   const commitModel = useCallback(
-    (m: DraftModel) => {
+    (m0: DraftModel) => {
+      // asociativní šrafy sledují změnu zdrojové hranice (B72)
+      const prev = docRef.current.draft;
+      const m = prev ? syncAssocHatches(prev, m0) : m0;
       const d = { ...docRef.current, draft: m };
       docRef.current = d;
       onCommit(d);
@@ -217,11 +224,27 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const r = runRef.current;
     if (!r || r.done) return;
     if (r.prompt?.k === "select") {
+      const pw = pendingWin.current;
+      const tt = t.trim();
+      // o / k z klávesnice: rohy lze zadat i souřadnicemi (E7) – první roh se podrží, druhý výběr dokončí
+      if (pw && tt && !/\s/.test(tt) && parsePoint(tt, { model: model0, list, last: null }) !== null) {
+        if (!pw.first) {
+          pw.first = tt;
+          log({ text: tr("Zadejte druhý roh"), kind: "info" });
+          return;
+        }
+        pendingWin.current = null;
+        canvas.current?.windowMode(null);
+        void runLine(`vyber výběr ${pw.word} ${pw.first} ${tt}`).then(() => setRunVer((v) => v + 1));
+        return;
+      }
+      pendingWin.current = null;
       if (!t.trim()) r.feed({ k: "sel", ids: [...session.sel] });
       else if (!/\s/.test(t.trim()) && windowWord(t.trim())) {
-        // o / k (Okno / Křížení) bez rohů: rohy se zadají dvěma kliky nebo tažením na plátně
+        // o / k (Okno / Křížení) bez rohů: rohy se zadají dvěma kliky, tažením na plátně nebo souřadnicemi
         const kind = windowWord(t.trim())!;
         canvas.current?.windowMode(kind);
+        pendingWin.current = { word: t.trim() };
         log({ text: kind === "crossing" ? tr("Křížení – klikněte na první roh") : tr("Okno – klikněte na první roh"), kind: "info" });
         return;
       } else {
@@ -326,7 +349,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     afterStep();
   };
   // klik / okno z plátna: nahradit, přidat, odebrat, přepnout (pravidla: cad/box-select-2d.ts)
-  const onSelect = (ids: string[], mode: ClickMode) => setSelection(session, mergeSelection(session.sel, ids, mode));
+  const onSelect = (ids: string[], mode: ClickMode) => {
+    pendingWin.current = null;
+    setSelection(session, mergeSelection(session.sel, ids, mode));
+  };
 
   // ---------------------------------------------------------------- klávesy (psaní kamkoli → příkazový řádek)
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -591,17 +617,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         {panel && (
           <aside className={cn("absolute inset-y-0 right-0 z-20 flex flex-col", panel === "layers" ? "w-[min(600px,96vw)]" : "w-[min(360px,92vw)]", " border-l border-[#d5dbe2] bg-white shadow-xl lg:static lg:shadow-none")} data-draft-panel={panel}>
             <div className="flex shrink-0 items-center gap-1 border-b border-[#e3e8ee] bg-[#f6f8fa] px-1">
-              {[
-                ["properties", tr("Vlastnosti")],
-                ["layers", tr("Hladiny")],
-                ...Object.entries(extPanels).map(([id, p]) => [id, p.title()]),
-              ].map(([id, l]) => (
-                <button key={id} type="button" onClick={() => setPanel(id)} className={cn("rounded-t px-2.5 py-1.5 text-[12px] font-medium", panel === id ? "bg-white text-[#1f2933]" : "text-[#6b7785] hover:text-[#1f2933]")}>
-                  {l}
-                </button>
-              ))}
-              <span className="flex-1" />
-              <button type="button" onClick={() => setPanel(null)} className="rounded p-1 text-[#6b7785] hover:bg-[#e6ebf1]" aria-label={tr("Zavřít")}>
+              {/* záložky se posouvají, křížek Zavřít zůstane vždy vidět vpravo (U102) */}
+              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:thin]" data-draft-panel-tabs>
+                {[
+                  ["properties", tr("Vlastnosti")],
+                  ["layers", tr("Hladiny")],
+                  ...Object.entries(extPanels).map(([id, p]) => [id, p.title()]),
+                ].map(([id, l]) => (
+                  <button key={id} type="button" onClick={() => setPanel(id)} className={cn("shrink-0 whitespace-nowrap rounded-t px-2.5 py-1.5 text-[12px] font-medium", panel === id ? "bg-white text-[#1f2933]" : "text-[#6b7785] hover:text-[#1f2933]")}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setPanel(null)} className="shrink-0 rounded p-1 text-[#6b7785] hover:bg-[#e6ebf1]" aria-label={tr("Zavřít")} data-draft-panel-close>
                 <CadIcon name="x" className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -624,13 +652,13 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           </button>
         ))}
         <div className="relative shrink-0">
-          <button type="button" onClick={() => setSnapMenu((v) => !v)} className="rounded px-1 text-[#6b7785] hover:bg-white" title={tr("Režimy uchopení")} data-snap-menu>
+          <button type="button" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSnapMenu((v) => (v ? null : { left: Math.max(4, Math.min(r.left, window.innerWidth - 212)), bottom: window.innerHeight - r.top + 4 })); }} className="rounded px-1 text-[#6b7785] hover:bg-white" title={tr("Režimy uchopení")} data-snap-menu>
             ▾
           </button>
           {snapMenu && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setSnapMenu(false)} />
-              <div className="absolute bottom-full left-0 z-50 mb-1 w-52 rounded border border-[#cfd6de] bg-white py-1 shadow-xl">
+              <div className="fixed inset-0 z-40" onClick={() => setSnapMenu(null)} />
+              <div className="fixed z-50 max-h-[70vh] w-52 overflow-y-auto rounded border border-[#cfd6de] bg-white py-1 shadow-xl" style={{ left: snapMenu.left, bottom: snapMenu.bottom }} data-snap-menu-list>
                 {SNAP_KINDS.map((k: SnapKind) => (
                   <label key={k} className="flex items-center gap-2 px-2 py-0.5 hover:bg-[#eef2f6]">
                     <input type="checkbox" checked={prefs.osmodes.includes(k)} onChange={(e) => setPrefs({ osmodes: e.target.checked ? [...prefs.osmodes, k] : prefs.osmodes.filter((x) => x !== k), osnap: true })} />

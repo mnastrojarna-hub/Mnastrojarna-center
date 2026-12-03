@@ -130,6 +130,8 @@ export function fromColor(c: Color | null | undefined): DraftColor | undefined {
   return c.index >= 1 && c.index <= 255 ? c.index : undefined;
 }
 export function fromLw(w: LineWeightType): DraftLw | undefined {
+  // DXF 371/372 (DIMLWD/DIMLWE) čtečka vrací jako 16bitové číslo bez znaménka: 65535 = −1 … (B92)
+  if (typeof w === "number" && w >= 0x8000 && w <= 0xffff) w = (w - 0x10000) as LineWeightType;
   if (w === LineWeightType.ByLayer || w === undefined || w === null) return undefined;
   if (w === LineWeightType.ByBlock) return "ByBlock";
   if (w === LineWeightType.Default || w < 0) return "Default";
@@ -813,7 +815,9 @@ function fromEnt(ctx: Ctx, ent: Entity, space: string): NewEntity | NewEntity[] 
   if (ent instanceof Solid) {
     const m = mirrored(ent.normal);
     const c = [ent.firstCorner, ent.secondCorner, ent.fourthCorner, ent.thirdCorner].map((p) => mx(v2(p), m));
-    const pts = Math.hypot(c[2][0] - c[3][0], c[2][1] - c[3][1]) < 1e-12 ? c.slice(0, 3) : c;
+    // trojúhelník smí mít opakovaný kterýkoli vrchol (např. 4. = 1.), ne jen 4. = 3. – jinak smyčka s nulovou plochou (E4)
+    const uniq = c.filter((p, i) => c.slice(0, i).every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) >= 1e-12));
+    const pts = uniq.length < 4 ? uniq : c;
     const kind = name === "TRACE" ? "TRACE" : "SOLID";
     inc(ctx.note.converted, kind);
     return { type: "hatch", pattern: "SOLID", solid: true, scale: 1, angle: 0, loops: [{ pts, outer: true }], ext: { dxf: kind } } as DHatch as unknown as NewEntity;

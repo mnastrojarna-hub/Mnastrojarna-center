@@ -20,6 +20,7 @@ export const K = {
   halfwidth: kw("halfwidth", "Pološířka", "Halfwidth", "Halbbreite"),
   second: kw("second", "Druhý", "Second", "Zweiter"),
   center: kw("center", "Střed", "Center", "Mittelpunkt"),
+  sce: kw("sce", "PSK", "SCE", "ASE"),
   end: kw("end", "Konec", "End", "Endpunkt"),
   angle: kw("angle", "Úhel", "Angle", "Winkel"),
   chord: kw("chord", "Tětiva", "Chord", "Sehne"),
@@ -325,10 +326,14 @@ registerCommand({
   desc: () => tr("oblouk: třemi body; počátek-střed-konec / úhel / tětiva; počátek-konec-úhel / směr / poloměr; střed-počátek-konec / úhel (proti směru hodin)"),
   usage: () => tr("oblouk p1 p2 p3 | oblouk p1 střed c p2 | oblouk p1 střed c úhel 90 | oblouk p1 konec p2 poloměr r | oblouk střed c p1 p2"),
   run: function* (c): CmdGen {
-    const a0 = yield { k: "point", msg: tr("Zadejte počáteční bod oblouku"), kw: [K.center] };
+    let a0 = yield { k: "point", msg: tr("Zadejte počáteční bod oblouku"), kw: [K.center, K.sce] };
+    // režim počátek–střed–konec (B56): po počátku rovnou střed, ne druhý bod tříbodového oblouku
+    const sce = a0.k === "kw" && a0.id === "sce";
+    if (sce) a0 = yield { k: "point", msg: tr("Zadejte počáteční bod oblouku") };
     let S: Vec2 | null = null;
     let C: Vec2 | null = null;
     if (a0.k === "point") S = a0.p;
+    else if (sce) return;
     else if (a0.k === "kw") {
       const cc = yield { k: "point", msg: tr("Zadejte střed oblouku") };
       if (cc.k !== "point") return;
@@ -340,7 +345,7 @@ registerCommand({
     let arc: NewEntity | null = null;
     const s = S!;
     if (!C) {
-      const b = yield { k: "point", msg: tr("Zadejte druhý bod oblouku"), base: s, kw: [K.center, K.end] };
+      const b = sce ? ({ k: "kw", id: "center" } as const) : yield { k: "point", msg: tr("Zadejte druhý bod oblouku"), base: s, kw: [K.center, K.end] };
       if (b.k === "point") {
         const e = yield { k: "point", msg: tr("Zadejte koncový bod oblouku"), base: b.p, preview: (p) => { const r = arc3(s, b.p, p); return r ? [arcEntity(r.c, r.r, angleOf(sub(s, r.c)), dirSweep(s, b.p, p))] : []; } };
         if (e.k !== "point") return;
@@ -925,12 +930,20 @@ registerCommand({
     for (;;) {
       const s = yield { k: "text", msg: tr("Zadejte text"), none: true };
       if (s.k !== "text" || !s.s) break;
+      // vložený víceřádkový text (E10): každý řádek je další text pod předchozím, konce řádků se neztratí
+      const lines = p2 ? [s.s.replace(/\r?\n/g, " ")] : s.s.split(/\r?\n/);
+      for (const ln of lines.slice(0, -1)) {
+        if (ln) ids.push(c.tx.add({ type: "text", p: at, h, s: ln, ...(rot ? { rot } : {}), ...(style !== "Standard" ? { style } : {}), ...(j[1] !== "left" ? { halign: j[1] } : {}), ...(j[2] !== "baseline" ? { valign: j[2] } : {}) }));
+        at = add(at, mul([Math.sin(rad(rot)), -Math.cos(rad(rot))], h * 1.5));
+      }
+      const last = lines[lines.length - 1];
+      if (!last) continue;
       ids.push(
         c.tx.add({
           type: "text",
           p: at,
           h,
-          s: s.s,
+          s: last,
           ...(rot ? { rot } : {}),
           ...(style !== "Standard" ? { style } : {}),
           ...(j[1] !== "left" ? { halign: j[1] } : {}),

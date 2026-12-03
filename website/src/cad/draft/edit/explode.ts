@@ -570,7 +570,12 @@ registerCommand({
       steps.begin();
       try {
         if (k.id === "close") {
-          if (e.fit?.length) steps.replace(e, { ...strip(e), ...splineFromFit(e.fit, true) } as NewEntity);
+          // průběh už geometricky uzavřený (konce se kryjí): jen příznak, tvar beze změny (B77)
+          const N: Nurbs = { deg: e.degree, ctrl: e.ctrl, knots: e.knots, ...(e.weights ? { w: e.weights } : {}) };
+          const [u0, u1] = e.knots?.length === e.ctrl.length + e.degree + 1 ? nurbsRange(N) : [NaN, NaN];
+          const shut = Number.isFinite(u0) && dist(nurbsAt(N, u0), nurbsAt(N, u1)) < 1e-9 * Math.max(1, ...e.ctrl.map((p) => Math.hypot(p[0], p[1])));
+          if (shut) steps.replace(e, { ...strip(e), closed: true } as NewEntity);
+          else if (e.fit?.length) steps.replace(e, { ...strip(e), ...splineFromFit(e.fit, true) } as NewEntity);
           else {
             const r = nurbsToSpline(closedFromCtrl(e.ctrl, e.degree)) as NewEntity & { closed?: boolean };
             steps.replace(e, clean({ ...strip(e), ...(r as object), closed: true, fit: undefined, weights: (r as { weights?: number[] }).weights }) as NewEntity);
