@@ -133,7 +133,8 @@ describe("kola a ozubení přes engine (jádro v procesu)", async () => {
   it("QA2-02: šnekové kolo (levé dvouchodé m2 z30 q10) je i přesnou kontrolou platné – ne jen rychlou", async () => {
     const r = await runScript(new MemoryWorkspace(), "nový díl Kolo\nkolo šnekové m 2 z 30 q 10 z1 2 smysl levý\nexport step", hostOf());
     const out = formatConsole(r);
-    expect(out).toMatch(/přesná kontrola platnosti \(BRepCheck přesnou metodou\) – platné, ploch 242/);
+    // vlna 24 kolo 4 (x3b, PAIR-08): kolo = obálka šneku, 2 záplaty na zub a pás (3 pásy) + čela = 182 ploch (dřív 242)
+    expect(out).toMatch(/přesná kontrola platnosti \(BRepCheck přesnou metodou\) – platné, ploch 182/);
     expect(out).not.toMatch(/geom\.exact-invalid/);
   }, 240_000);
 

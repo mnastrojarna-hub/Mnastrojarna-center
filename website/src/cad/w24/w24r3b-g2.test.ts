@@ -111,24 +111,28 @@ describe("MOD-sheet.rib – Prolis (žebro) ze skici na ploše plechu (dřív zm
 });
 
 describe("MOD-gear.wormwheel – šnekové kolo m2 z30 q10 z1=1 pravé (dřív přesná kontrola: 90 vadných ploch)", () => {
-  it("obě cesty: těleso přesně platné, 1 těleso, objem 43,179 cm³", async () => {
+  // vlna 24 kolo 4, stopa x3b (PAIR-08): boky kola = obálka šneku (dřív šroubová evolventa, 43,179 cm³) – zuby mimo střední
+  // rovinu jsou silnější (řez šneku tam protíná závit na větším poloměru), objem 45,698 cm³
+  it("obě cesty: těleso přesně platné, 1 těleso, objem 45,698 cm³ (obálka šneku, x3b)", async () => {
     const r = await run(script("worm"));
     for (const doc of [R("worm"), T("worm")]) {
       const c = check(r, doc);
       exactOk(c, 1);
-      expect(Math.abs(c.V - 43.179)).toBeLessThan(0.002);
+      expect(Math.abs(c.V - 45.698)).toBeLessThan(0.002);
       expect(codes(r, doc, "check.invalid")).toEqual([]);
     }
   }, 240_000);
   // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, GEAR-09): rozhoduje STEP, jak ho načte příjemce (bez přepočtu tolerancí). Stopa x2:
   // zápis STEP zpřesní p-křivky hran (odchylka 3D křivky od plochy pod 1e-7 mm) → soubor po zpětném načtení přesně platný,
-  // ✓ věrná kopie s doloženou poznámkou o zpřesnění (dřív 90 vadných ploch z 242 → ✗ out.reload-invalid)
-  it("export STEP kola (cesta textem): kontrola zpětným načtením ✓ věrná kopie se zpřesněnými p-křivkami, žádné out.reload-invalid", async () => {
+  // ✓ věrná kopie s doloženou poznámkou o zpřesnění (dřív 90 vadných ploch z 242 → ✗ out.reload-invalid). Stopa x3b: kolo
+  // jako obálka šneku má 2 záplaty na zub a pás bez booleovského odběru hrdla – p-křivky jsou přesné už ze stavby, zpřesnění
+  // při zápisu nemusí nastat; pokud nastane, poznámka má dál stejný tvar
+  it("export STEP kola (cesta textem): kontrola zpětným načtením ✓ věrná kopie, žádné out.reload-invalid", async () => {
     const r = await run(script("worm", ["export step"]));
     expect(codes(r, T("worm"), "out.reload-invalid")).toEqual([]);
     const ok = r.entries.filter((e) => e.level === "ok" && /kontrola STEP: .*→ věrná kopie modelu/.test(e.text));
     expect(ok.length).toBe(1);
-    expect(ok[0].text).toMatch(/· p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-\d+ → [\d,]+e-8 mm\)/);
+    expect(ok[0].text).toMatch(/→ věrná kopie modelu(?: · p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-\d+ → [\d,]+e-8 mm\))?/);
     expect(r.entries.filter((e) => e.doc === T("worm") && e.level === "error").map((e) => e.text)).toEqual([]);
   }, 240_000);
 });
