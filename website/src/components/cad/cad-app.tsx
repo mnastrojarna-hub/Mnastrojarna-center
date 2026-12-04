@@ -118,6 +118,7 @@ import { findView as findStudyView } from "@/cad/motion-views";
 import { processView, useProcessMeshVer } from "./process-meshes"; // procesní vrstva: obrobek po střihu / otisku a odpad v kroku (vlna 22, bod 4)
 import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle pohybové studie (vlna 22, bod 6)
 import { useSpringBetween } from "./springs/spring-between";
+import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
@@ -293,6 +294,11 @@ export function CadApp() {
   const appMenuRef = useRef<HTMLDivElement>(null);
   /** úzká obrazovka (mobil): záložky dokumentů mají vlastní řádek pod lištou a seznam v dolním listu */
   const narrow = useNarrow();
+  // U2 (vlna 24, K11): na telefonu se inspektor entity neotevírá sám – zakrýval by místo klepnutí (opakované klepnutí = další
+  // kandidát pod prstem); otevře ho ⓘ Vlastnosti v liště výběru
+  useEffect(() => {
+    if (narrow) setInspectOpen(false);
+  }, [narrow]);
   const [tabMenu, setTabMenu] = useState(false);
   const tabMenuRef = useRef<HTMLButtonElement>(null);
   const [helpMenu, setHelpMenu] = useState(false);
@@ -1495,6 +1501,12 @@ export function CadApp() {
     if (!(rollback || sketchId)) return result?.status;
     return treeStatus(result?.status, fullStatus && fullStatus.key === docId.current ? fullStatus : null, geoKey(doc), true);
   }, [result, fullStatus, doc, rollback, sketchId]);
+  // U7/U8 (vlna 24, K11): okénko stavu formuláře bere stav prvku jako strom – při náhledu „po prvek“ (výběr hran) z platné
+  // celé stavby; když stav upravovaného prvku znám není, formulář netvrdí „Prvek je v pořádku“
+  const formResult = useMemo(() => (result && treeSt && treeSt.length !== result.status.length ? { ...result, status: treeSt } : result), [result, treeSt]);
+  const formUnknown = !!active && rollback && !!result && !treeSt?.some((x) => x.id === active.id);
+  /** poslední celá stavba upravovaného prvku (i když se od ní formulář změnil) – chyba se neschová za „v pořádku“ */
+  const formLast = formUnknown && fullStatus && fullStatus.key === docId.current ? fullStatus.status.find((x) => x.id === active!.id) : undefined;
   restoreKernelRef.current = () => {
     if (buildDocView.kind !== "assembly") void runBuild(buildDocView);
   };
@@ -1583,6 +1595,8 @@ export function CadApp() {
   const leaves = useMemo(() => (isAsm ? flattenLeaves(doc) : []), [isAsm, doc]);
   // Sestava › Pružina mezi díly: výběr dosedacích ploch a tabulka (components/cad/springs/spring-between.tsx)
   const springPick = useSpringBetween({ doc, isAsm, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
+  // U12: značka svaru ISO 2553 v sestavě – klik na hranu spoje a druhou komponentu → `sestava svar …` (asm-weld-dialog.tsx)
+  const asmWeld = useAsmWeld({ doc, isAsm, run: (t) => runAgentRef.current(t).then(String), flash: (t) => flash(t) });
   // ztracená reference vazby (vlna 22, bod 20): nový výběr plochy klikem v modelu nebo ze seznamu ploch (mate-repick.tsx)
   const repick = useMateRepick({ doc, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, entRows: async (leaf, ent) => (await import("@/cad/asm-agent")).compEnts(histRef.current.present, leaf, ent, asmEnvRef.current()), entInfo: (k, i, e) => cad.mateEnt(k, i, e), geo: mateGeo.current, apply: (d) => { commit(d); void resolveMates(d); }, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
@@ -3921,6 +3935,7 @@ export function CadApp() {
       { label: tr("Formy"), items: [{ id: "mold", label: tr("Rám formy"), icon: "layers", tone: "create", onClick: () => setMoldOpen(true), hint: tr("kompletní rám vstřikovací formy") }] },
       // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce (táž cesta jako text `sestava odvozený díl`)
       { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "asm-derived" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }] },
+      { label: tr("Svary"), items: [asmWeld.ribbonItem] },
       {
         label: tr("Vazby"),
         big: 0,
@@ -4615,6 +4630,7 @@ export function CadApp() {
                   selectedFaces={active && Array.isArray((active as { faces?: number[] }).faces) ? ((active as { faces?: number[] }).faces as number[]) : extPicked("faces")}
                   onPickEdge={onPickEdge}
                   onPickFace={onPickFace}
+                  compName={(id) => doc.components?.find((c) => c.id === id || c.id === id.split("/")[0])?.name}
                   selFilter={refPick ? refFilter(refPick.want) : isAsm && asmPick ? pickFilter(asmPick.want) : isAsm && mate && isKinMode(mate.mode) ? kinFilter(mate) : isAsm && repick.want && repick.want !== "face" ? repick.want : selFilter}
                   snapPoints={measure || (!!refPick && (refPick.want === "point" || refPick.want === "vertex" || refPick.want === "any")) || (isAsm && !!asmPick && (asmPick.want === "point" || asmPick.want === "vertex"))}
                   selection={measure ? measureSel : mate ? mateSelection(mate, mateHover) : featSel ? [...new Set(Object.values(featSel).flat())].map((index): SelItem => ({ kind: "face", index })) : selection}
@@ -4822,6 +4838,7 @@ export function CadApp() {
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
             {compareOpen && !isAsm && <CompareDialog doc={buildDocView} vp={vp} onView={showCmpView} onClose={() => setCompareOpen(false)} />}
             {isAsm && springPick.dialog}
+            {isAsm && asmWeld.dialog}
             {motionOpen && isAsm && (
               <MotionPanel
                 doc={doc}
@@ -5001,13 +5018,15 @@ export function CadApp() {
               {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
                   (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
               {active && (
-                <div data-form-status={viewStale ? "computing" : statusOf(result, active.id)?.ok === false ? "error" : statusOf(result, active.id)?.warning ? "warning" : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
-                  {statusOf(result, active.id) && !statusOf(result, active.id)!.ok ? (
-                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(result, active.id)!.error)}</p>
-                  ) : statusOf(result, active.id)?.ok && statusOf(result, active.id)?.warning ? (
-                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {guiAdvice(statusOf(result, active.id)!.warning)}</p>
+                <div data-form-status={viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
+                  {statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
+                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
+                  ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
+                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {guiAdvice(statusOf(formResult, active.id)!.warning)}</p>
+                  ) : formUnknown && formLast?.ok === false ? (
+                    <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
                   ) : (
-                    <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : tr("Prvek je v pořádku.")}</p>
+                    <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
                   )}
                   {viewStale && <p className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-[#8a6d1f]" data-form-computing><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />{tr("Počítám…")}</p>}
                 </div>

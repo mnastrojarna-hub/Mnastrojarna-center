@@ -71,6 +71,7 @@ import type { MotionSlot } from "./motion-cache";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
 import { applySpringCmd, refreshSprings } from "./asm-spring-agent";
 import { applySpringNew, applySpringPattern, springHelpLines } from "./asm-spring-between";
+import { applyAsmWeld } from "./asm-weld-apply";
 import { springEffective } from "./asm-spring-geom";
 import { springComps, springSeatMates } from "./asm-spring";
 import { lostSpringComps, springLostSides } from "./spring-lost";
@@ -772,6 +773,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       if (Object.values(s.status).some((x) => x === "conflict")) log.push(tr("⚠ v sestavě je konflikt vazeb – sestava vazby"));
       return done(s.doc, true, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
     }
+    case "weld":
+    case "welds":
+      // značka svaru ISO 2553 mezi dvěma komponentami (U12, cad/asm-weld-apply.ts)
+      return applyAsmWeld(d, cmd, env);
     case "spring":
     case "springs":
       // nová pružina z tabulky / kopie do děr vzoru (vlna 21, cad/asm-spring-between.ts)

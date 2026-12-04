@@ -13,7 +13,8 @@ import { sectionKey, sectionPlane, type SectionState } from "@/cad/section-plane
 import { entityPath } from "@/cad/sketch";
 import type { Feature, MeshData, Vec3 } from "@/cad/types";
 import { entityCandidates, findOnScreen, type ProbeHit, type ProbeQuery } from "@/cad/screen-probe"; // testovací háček screenOf (bod 20, kolo 7)
-import { sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
+import { SNAP_LABEL, sameSel, selKey, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
+import { CandCycle, candTip, isDense, mergeCands, type PickCand } from "./pick-cands";
 import { drawSurfOverlay } from "./viewport-surf-overlay";
 import type { SurfOverlay } from "./surf-overlay";
 import type { GapGfx } from "@/cad/clearance-report";
@@ -175,6 +176,8 @@ type Props = {
   invertZoom?: boolean;
   /** plochy třídy A: hrany obarvené podle návaznosti, hřebeny křivosti, řídicí body CV (surf-overlay.ts) */
   surfOverlay?: SurfOverlay | null;
+  /** U2 (vlna 24, K11): název komponenty pro popisek kandidáta pod kurzorem („Plocha F3 · Deska“) */
+  compName?: (compId: string) => string | undefined;
 };
 export type ViewportProps = Props;
 
@@ -282,6 +285,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   const triadRef = useRef<SVGSVGElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const gapLabelRef = useRef<HTMLDivElement>(null);
+  /** U2 (vlna 24, K11): popisek kandidáta u kurzoru a rámeček lupy (kreslí se přímo do DOM, bez překreslení Reactu) */
+  const tipRef = useRef<HTMLDivElement>(null);
+  const loupeRef = useRef<HTMLDivElement>(null);
+  const candCleanup = useRef<() => void>(() => undefined);
   const S = useRef<St | null>(null);
   const boxApi = useRef<ViewportHandle["boxPick"]>(undefined);
   const propsRef = useRef(props);
@@ -528,6 +535,23 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const render = () => {
       dirty = true;
     };
+    /** U2: lupa v hustém místě – výřez kolem kurzoru (px 3D okna) 4× zvětšený do čtverce vedle kurzoru (scissor, stejný renderer) */
+    let loupeAt: { x: number; y: number } | null = null;
+    const drawLoupe = (cam: THREE.PerspectiveCamera | THREE.OrthographicCamera, at: { x: number; y: number }) => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const { lx, ly } = loupePos(at.x, at.y);
+      const src = LOUPE / LOUPE_ZOOM;
+      cam.setViewOffset(w, h, at.x - src / 2, at.y - src / 2, src, src);
+      renderer.setScissorTest(true);
+      renderer.setScissor(lx, h - ly - LOUPE, LOUPE, LOUPE);
+      renderer.setViewport(lx, h - ly - LOUPE, LOUPE, LOUPE);
+      renderer.render(scene, cam);
+      cam.clearViewOffset();
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, w, h);
+    };
     const m4 = new THREE.Matrix4();
     const v3 = new THREE.Vector3();
     const loop = () => {
@@ -540,6 +564,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (s.camera === s.persp && key.parent !== persp) persp.add(key);
           const tRender = uploadMark ? performance.now() : 0;
           renderer.render(scene, s.camera);
+          if (loupeAt) drawLoupe(s.camera, loupeAt);
           if (uploadMark) {
             perfMark("ui.three.firstRender", performance.now() - uploadMark.t0, { renderMs: Math.round(performance.now() - tRender), triangles: uploadMark.tris, kind: uploadMark.kind });
             uploadMark = null;
@@ -890,6 +915,255 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
     };
     probePick.current = (x, y, f) => pickSel({ clientX: x, clientY: y } as MouseEvent, f);
+
+    // ---------- U2 (vlna 24, kolo 4, K11): kandidáti pod kurzorem, popisek, Tab / Alt+kolečko, lupa ----------
+    const edgeObjOf = (it: SelItem): THREE.LineSegments | undefined => {
+      const s = S.current!;
+      if (!isAsm()) return s.edges;
+      return s.asmGroup.children.find((o) => (o as THREE.LineSegments).isLineSegments && !isCapObject(o) && o.userData.id === (it as { compId?: string }).compId) as THREE.LineSegments | undefined;
+    };
+    const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
+    /** popis entity pro člověka: „Hrana E5 · kružnice Ø10“, „Plocha F3 · zakrytá · Deska“ */
+    const describe = (it: SelItem, front: boolean): string => {
+      const cid = (it as { compId?: string }).compId;
+      const cname = cid ? (propsRef.current.compName?.(cid) ?? cid) : "";
+      const suffix = (it.kind === "face" || it.kind === "edge" || it.kind === "vertex") && cname ? ` · ${cname}` : "";
+      const hidden = front ? "" : tr(" · zakrytá");
+      switch (it.kind) {
+        case "vertex":
+          return tr("Vrchol V{0}", it.index + 1) + suffix;
+        case "edge": {
+          const base = tr("Hrana E{0}", it.index + 1);
+          if (it.at) return `${base} · ${tr(SNAP_LABEL[it.at])}${suffix}`;
+          const obj = edgeObjOf(it);
+          const pts = obj ? edgePoints(obj, it.index) : [];
+          const circ = circleOf(pts);
+          let len = 0;
+          for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
+          const shape = circ ? (pts[0].distanceTo(pts[pts.length - 1]) < 1e-6 ? tr("kružnice Ø{0}", fmtN(circ.r * 2)) : tr("oblouk R{0}", fmtN(circ.r))) : pts.length === 2 ? tr("úsečka {0} mm", fmtN(len)) : pts.length ? tr("křivka {0} mm", fmtN(len)) : "";
+          return `${base}${shape ? " · " + shape : ""}${hidden}${suffix}`;
+        }
+        case "face":
+          return tr("Plocha F{0}", it.index + 1) + hidden + suffix;
+        case "body":
+          return tr("Těleso") + (cname ? ` · ${cname}` : "") + hidden;
+        case "component":
+          return tr("Komponenta {0}", cname || it.compId) + hidden;
+        default:
+          return "";
+      }
+    };
+    const mkCand = (item: SelItem, front: boolean): PickCand => ({ item, front, desc: describe(item, front) });
+    /** všechny vrcholy do 10 px (nezakryté), nejbližší první */
+    const verticesNear = (e: PointerEvent | MouseEvent, meshHit: THREE.Intersection | null): SelItem[] => {
+      const s = S.current!;
+      const camPos = s.camera.position;
+      const maxD = meshHit ? meshHit.distance + s.radius * 0.02 : Infinity;
+      const out: { d: number; item: SelItem }[] = [];
+      const test = (verts: Float32Array | null | undefined, mtx: THREE.Matrix4 | null, extra: object) => {
+        if (!verts) return;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < verts.length / 3; i++) {
+          v.set(verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]);
+          if (mtx) v.applyMatrix4(mtx);
+          if (!clipOk(v)) continue;
+          if (v.distanceTo(camPos) > maxD && s.camera === s.persp) continue;
+          const [sx, sy] = toScreen(v);
+          const d = Math.hypot(sx - e.clientX, sy - e.clientY);
+          if (d < 10) out.push({ d, item: { kind: "vertex", index: i, point: [v.x, v.y, v.z], ...extra } as SelItem });
+        }
+      };
+      if (isAsm()) {
+        for (const o of meshTargets()) test(propsRef.current.assembly?.find((a) => a.id === o.userData.id)?.vertices, o.matrix, ids(o));
+      } else test(propsRef.current.vertices, null, {});
+      return out.sort((a, b) => a.d - b.d).map((x) => x.item);
+    };
+    /** všechny viditelné hrany v toleranci paprsku (různé hrany, nejbližší první) */
+    const edgesNear = (e: PointerEvent | MouseEvent, meshHit: THREE.Intersection | null): SelItem[] => {
+      const s = S.current!;
+      setRay(e);
+      const tol = s.radius * 0.01;
+      const out: SelItem[] = [];
+      const seen = new Set<string>();
+      for (const h of ray.intersectObjects(edgeTargets(), false)) {
+        if (!clipOk(h.point) || (meshHit && h.distance > meshHit.distance + tol) || h.index == null) continue;
+        const idx = ((h.object as THREE.LineSegments).geometry.userData.edgeOf as Int32Array | undefined)?.[Math.floor(h.index / 2)] ?? -1;
+        const extra = ids(h.object);
+        const k = `${(extra as { compId?: string }).compId ?? ""}:${idx}`;
+        if (idx < 0 || seen.has(k)) continue;
+        seen.add(k);
+        out.push({ kind: "edge", index: idx, point: [h.point.x, h.point.y, h.point.z], ...extra });
+      }
+      return out;
+    };
+    /** průsečíky paprsku i s odvrácenými plochami (zakrytá plocha za přední je z kamery odvrácená – FrontSide by ji vynechal) */
+    const intersectBothSides = (objs: THREE.Mesh[]): THREE.Intersection[] => {
+      const saved: [THREE.Material, THREE.Side][] = [];
+      for (const o of objs) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) saved.push([m, m.side]);
+      for (const [m] of saved) m.side = THREE.DoubleSide;
+      try {
+        return ray.intersectObjects(objs, false);
+      } finally {
+        for (const [m, side] of saved) m.side = side;
+      }
+    };
+    /** kandidáti pod kurzorem podle filtru: výchozí (stejný jako klik) první, pak vrcholy, hrany a plochy / tělesa podél paprsku */
+    const candidatesAt = (e: PointerEvent | MouseEvent, filterOverride?: SelFilter): PickCand[] => {
+      const s = S.current!;
+      const filter = filterOverride ?? propsRef.current.selFilter ?? "all";
+      const first = pickSel(e, filterOverride);
+      const hc = hitAny(e);
+      const frontD = hc ? hc.distance : Infinity;
+      const rest: PickCand[] = [];
+      if (filter === "all" || filter === "vertex") for (const v of verticesNear(e, hc)) rest.push(mkCand(v, true));
+      if (filter === "all" || filter === "edge") for (const ed of edgesNear(e, hc)) rest.push(mkCand(ed, true));
+      if (filter !== "vertex" && filter !== "edge") {
+        setRay(e);
+        const tolD = Math.max(1e-6, s.radius * 1e-3);
+        for (const h of intersectBothSides(meshTargets())) {
+          if (!clipOk(h.point)) continue;
+          const pt: Vec3 = [h.point.x, h.point.y, h.point.z];
+          const vis = h.distance <= frontD + tolD;
+          const fi = h.faceIndex != null ? (((h.object as THREE.Mesh).geometry.userData.faceOf as Int32Array | undefined)?.[h.faceIndex] ?? -1) : -1;
+          const x = ids(h.object);
+          const asm = isAsm();
+          const it: SelItem | null =
+            filter === "all" || filter === "face" || (filter === "feature" && !asm)
+              ? fi >= 0
+                ? { kind: "face", index: fi, point: pt, ...x }
+                : null
+              : filter === "component" && asm
+                ? { kind: "component", compId: h.object.userData.id, topId: h.object.userData.topId, point: pt }
+                : filter === "subasm" && asm
+                  ? { kind: "component", compId: h.object.userData.topId ?? h.object.userData.id, topId: h.object.userData.topId, point: pt }
+                  : { kind: "body", point: pt, ...x };
+          if (it) rest.push(mkCand(it, vis));
+        }
+      }
+      return mergeCands(first ? mkCand(first, true) : null, rest);
+    };
+    /** kandidáti ve starém režimu výběru hran / ploch formuláře (Zaoblení, Skořepina…) – jen hrany, nebo jen plochy dílu */
+    const legacyCands = (e: PointerEvent | MouseEvent): PickCand[] => {
+      const want = propsRef.current.pickMode === "edges" ? "edge" : "face";
+      const { face, edge, point } = legacyPick(e as PointerEvent);
+      const first: SelItem | null = want === "edge" ? (edge >= 0 ? { kind: "edge", index: edge } : null) : face >= 0 ? { kind: "face", index: face, point } : null;
+      return mergeCands(first ? mkCand(first, true) : null, candidatesAt(e, want).filter((c) => c.item.kind === want && !(c.item as { compId?: string }).compId && !(c.item as { at?: string }).at));
+    };
+    const cyc = new CandCycle();
+    /** místo, kde se přepnulo Tabem – připnutý kandidát platí, dokud se kurzor nevzdálí o víc než 6 px */
+    let pinAt: [number, number] | null = null;
+    let lastEv: { clientX: number; clientY: number } | null = null;
+    let candTimer: ReturnType<typeof setTimeout> | null = null;
+    let overCanvas = false;
+    let lastTap: { x: number; y: number; t: number; key: string } | null = null;
+    let tipHide: ReturnType<typeof setTimeout> | null = null;
+    const LOUPE = 150;
+    const LOUPE_ZOOM = 4;
+    const loupePos = (x: number, y: number) => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const lx = x + 28 + LOUPE > w ? x - 28 - LOUPE : x + 28;
+      const ly = y - 28 - LOUPE < 0 ? y + 28 : y - 28 - LOUPE;
+      return { lx: Math.max(0, Math.min(w - LOUPE, lx)), ly: Math.max(0, Math.min(h - LOUPE, ly)) };
+    };
+    const localXY = (ev: { clientX: number; clientY: number }) => {
+      const r = renderer.domElement.getBoundingClientRect();
+      return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    };
+    const showTip = (ev: { clientX: number; clientY: number } | null, text: string, n: number) => {
+      const t = tipRef.current;
+      if (!t) return;
+      if (!ev || !text) {
+        t.style.display = "none";
+        t.removeAttribute("data-pick-tip");
+        return;
+      }
+      const { x, y } = localXY(ev);
+      t.textContent = text;
+      t.setAttribute("data-pick-tip", text);
+      t.setAttribute("data-pick-count", String(n));
+      t.style.display = "block";
+      t.style.transform = `translate(${Math.round(x + 14)}px, ${Math.round(y + 16)}px)`;
+    };
+    const setLoupe = (ev: { clientX: number; clientY: number } | null) => {
+      const f = loupeRef.current;
+      loupeAt = ev ? localXY(ev) : null;
+      if (f) {
+        if (!loupeAt) {
+          f.style.display = "none";
+          f.removeAttribute("data-loupe");
+        } else {
+          const { lx, ly } = loupePos(loupeAt.x, loupeAt.y);
+          f.style.display = "block";
+          f.style.transform = `translate(${lx}px, ${ly}px)`;
+          f.setAttribute("data-loupe", `${Math.round(loupeAt.x)},${Math.round(loupeAt.y)}`);
+        }
+      }
+      render();
+    };
+    const tipText = (touch = false) => candTip(cyc.list, cyc.idx, touch);
+    /** přepočet kandidátů po krátkém klidu kurzoru (výpočet všech kandidátů je dražší než výchozí výběr) */
+    const refreshCands = () => {
+      candTimer = null;
+      const ev = lastEv;
+      const p = propsRef.current;
+      if (!ev || !overCanvas || p.pickMode === "none") return;
+      const list = isLegacy() ? legacyCands(ev as MouseEvent) : candidatesAt(ev as MouseEvent, effFilter());
+      cyc.update(list);
+      showTip(ev, tipText(), list.length);
+      setLoupe(isDense(list) ? ev : null);
+    };
+    const scheduleCands = () => {
+      if (candTimer) clearTimeout(candTimer);
+      candTimer = setTimeout(refreshCands, 90);
+    };
+    /** Tab / Shift+Tab / Alt+kolečko: další kandidát pod kurzorem (předzvýraznění + popisek) */
+    const cycleCand = (dir: number): boolean => {
+      if (!lastEv || !overCanvas) return false;
+      if (candTimer) {
+        clearTimeout(candTimer);
+        refreshCands();
+      }
+      const c = cyc.step(dir);
+      if (!c) return false;
+      const s = S.current!;
+      pinAt = [lastEv.clientX, lastEv.clientY];
+      if (isLegacy()) {
+        s.hoverFace = c.item.kind === "face" ? c.item.index : -1;
+        s.hoverEdge = c.item.kind === "edge" ? c.item.index : -1;
+        paint();
+      } else {
+        s.hoverItem = c.item;
+        drawHilite();
+        if (propsRef.current.snapPoints) drawSnaps();
+      }
+      showTip(lastEv, tipText(), cyc.list.length);
+      render();
+      return true;
+    };
+    /** připnutý kandidát (Tab) v místě události, jinak null */
+    const pinnedAt = (e: { clientX: number; clientY: number }): SelItem | null => (cyc.pinned && pinAt && Math.hypot(e.clientX - pinAt[0], e.clientY - pinAt[1]) <= 6 ? cyc.pinned : null);
+    const onKeyCycle = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || e.ctrlKey || e.metaKey || e.altKey || !overCanvas) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      if (cycleCand(e.shiftKey ? -1 : 1)) e.preventDefault();
+    };
+    const onWheelCycle = (e: WheelEvent) => {
+      if (!e.altKey || !overCanvas || !e.deltaY) return;
+      if (cycleCand(e.deltaY > 0 ? 1 : -1)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("keydown", onKeyCycle);
+    el.addEventListener("wheel", onWheelCycle, { capture: true, passive: false });
+    candCleanup.current = () => {
+      window.removeEventListener("keydown", onKeyCycle);
+      el.removeEventListener("wheel", onWheelCycle, { capture: true });
+      if (candTimer) clearTimeout(candTimer);
+      if (tipHide) clearTimeout(tipHide);
+    };
     const legacyPick = (e: PointerEvent) => {
       const s = S.current!;
       setRay(e);
@@ -919,8 +1193,20 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         propsRef.current.onCursor(h ? [round3(h.point.x), round3(h.point.y), round3(h.point.z)] : null);
       }
       if (e.buttons || s.tc.dragging) return;
+      // U2: kurzor nad 3D oknem – Tab / Alt+kolečko přepínají kandidáty; připnutý kandidát platí do 6 px od místa přepnutí
+      overCanvas = true;
+      lastEv = { clientX: e.clientX, clientY: e.clientY };
+      if (pinAt && !pinnedAt(e)) {
+        cyc.pinned = null;
+        pinAt = null;
+      }
+      if (e.pointerType !== "touch" && propsRef.current.pickMode !== "none") {
+        scheduleCands();
+        if (loupeAt) setLoupe(e);
+      }
       if (isLegacy()) {
-        const { face, edge } = legacyPick(e);
+        const pin = pinnedAt(e);
+        const { face, edge } = pin ? { face: pin.kind === "face" ? pin.index : -1, edge: pin.kind === "edge" ? pin.index : -1 } : legacyPick(e);
         if (face !== s.hoverFace || edge !== s.hoverEdge) {
           s.hoverFace = face;
           s.hoverEdge = edge;
@@ -930,7 +1216,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         return;
       }
       if (propsRef.current.pickMode === "none") return;
-      const it = pickSel(e, effFilter());
+      const it = pinnedAt(e) ?? pickSel(e, effFilter());
       const same = (!it && !s.hoverItem) || (it && s.hoverItem && sameSel(it, s.hoverItem));
       if (!same) {
         s.hoverItem = it;
@@ -1047,18 +1333,44 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           }
         }
       }
+      // U2: na dotyku opakované klepnutí na stejné místo vybere dalšího kandidáta (popisek ukáže pořadí)
+      const tapNext = (list: PickCand[]): PickCand | null => {
+        if (e.pointerType !== "touch") return null;
+        const now = performance.now();
+        const again = !!lastTap && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= 12 && now - lastTap.t < 2500 && list.length > 1;
+        // další za naposledy vybraným (podle entity, ne pořadí – po výběru se pořadí kandidátů může změnit)
+        const prev = again ? list.findIndex((c) => selKey(c.item) === lastTap!.key) : -1;
+        const idx = again ? (prev + 1) % list.length : 0;
+        lastTap = list[idx] ? { x: e.clientX, y: e.clientY, t: now, key: selKey(list[idx].item) } : null;
+        cyc.list = list;
+        cyc.idx = idx;
+        showTip(e, candTip(list, idx, true), list.length);
+        if (tipHide) clearTimeout(tipHide);
+        tipHide = setTimeout(() => showTip(null, "", 0), 2500);
+        return again ? list[idx] : null;
+      };
       if (isLegacy()) {
-        const { face, edge, point } = legacyPick(e);
+        const pin = pinnedAt(e);
+        const tapped = e.pointerType === "touch" ? tapNext(legacyCands(e)) : null;
+        const choice = tapped?.item ?? pin;
+        const { face, edge, point } = choice ? { face: choice.kind === "face" ? choice.index : -1, edge: choice.kind === "edge" ? choice.index : -1, point: (choice as { point?: Vec3 }).point } : legacyPick(e);
         if (edge >= 0) propsRef.current.onPickEdge?.(edge);
         if (face >= 0) propsRef.current.onPickFace?.(face, point);
         return;
       }
       if (propsRef.current.pickMode === "none") return;
-      propsRef.current.onPick?.(pickSel(e, effFilter()), e.ctrlKey || e.shiftKey || e.metaKey);
+      const tapped = e.pointerType === "touch" ? tapNext(candidatesAt(e, effFilter())) : null;
+      propsRef.current.onPick?.(tapped?.item ?? pinnedAt(e) ?? pickSel(e, effFilter()), tapped ? false : e.ctrlKey || e.shiftKey || e.metaKey);
     };
     const onCtx = (e: MouseEvent) => e.preventDefault();
-    const onLeave = () => {
+    const onLeave = (e: PointerEvent) => {
       propsRef.current.onCursor?.(null);
+      overCanvas = false;
+      if (candTimer) clearTimeout(candTimer);
+      candTimer = null;
+      // dotyk: zvednutí prstu = opuštění okna – popisek klepnutí zmizí sám po 2,5 s (tipHide)
+      if (e.pointerType !== "touch") showTip(null, "", 0);
+      if (loupeAt) setLoupe(null);
       const s = S.current!;
       if (s.hoverItem) {
         s.hoverItem = null;
@@ -1084,6 +1396,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       renderer.domElement.removeEventListener("pointerup", onUp);
       renderer.domElement.removeEventListener("pointerleave", onLeave);
       renderer.domElement.removeEventListener("contextmenu", onCtx);
+      candCleanup.current();
       scene.traverse((o) => {
         (o as THREE.Mesh).geometry?.dispose?.();
       });
@@ -1987,6 +2300,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   return (
     <div className={softOn ? "invisible absolute inset-0" : "absolute inset-0"}>
       <div ref={host} data-gl-host data-projection-gl={props.ortho ? "ortho" : "persp"} data-grid={props.showGrid === false ? "off" : "on"} className="absolute inset-0" />
+      {/* U2 (vlna 24, K11): popisek kandidáta u kurzoru („Plocha F3 (2/4) – Tab nebo Alt+kolečko = další“) a rámeček lupy hustého místa */}
+      <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden">
+        <div ref={loupeRef} style={{ display: "none", width: 150, height: 150 }} className="absolute left-0 top-0 rounded-md border-2 border-[#f59e0b] shadow-lg">
+          <span className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#e03930]" />
+          <span className="absolute bottom-0.5 right-1 rounded bg-white/85 px-1 text-[9.5px] font-semibold text-[#92400e]">{tr("Lupa 4×")}</span>
+        </div>
+        <div ref={tipRef} style={{ display: "none" }} className="absolute left-0 top-0 max-w-[340px] whitespace-nowrap rounded border border-[#f59e0b]/60 bg-white/95 px-1.5 py-0.5 text-[11px] font-medium text-[#1f2933] shadow" />
+      </div>
       {/* popisky kót měření */}
       <div ref={labelsRef} className="pointer-events-none absolute inset-0 overflow-hidden">
         {(props.measure?.labels ?? []).map((l, i) => (

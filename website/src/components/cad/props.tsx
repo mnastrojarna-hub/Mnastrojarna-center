@@ -9,6 +9,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ALL_THREADS, FEATURE_LABEL, METRIC_THREADS, planeLabel, threadByName } from "@/cad/defaults";
 import { getExt, hasExtTool, type ExtParam } from "@/cad/ext/registry";
+import { extParamOrder, vecIsComplement, vecRefParam } from "@/cad/ext/param-order";
 import { ExtDirectionParam, ExtAxisParam, LegacyHint } from "./ext-params";
 import { getExtUi } from "./ext/registry";
 import { evalExpr, exprRefs, isExpression } from "@/cad/params";
@@ -19,6 +20,7 @@ import { AxisField, DirectionField, ExtentField, PlaneDefField, RefField, RefLis
 import "./forms/index";
 import { getFeatureForm } from "./forms/registry";
 import { HoleBottomField, TapDrillField, TappedHeadField, threadPatch } from "./forms/hole-fields";
+import { CustomThreadField, ThreadClassField } from "./forms/thread-gui";
 import { ExtrudeDraftFields, ExtrudeHeightCheck } from "./extrude-fields";
 import { currentDocKey, registerFlush, sameNumber } from "./flush-barrier";
 import { useDisplayUnits } from "./use-display-units";
@@ -52,6 +54,7 @@ export const ParamContext = createContext<{
 
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const fmtVal = (v: number) => String(round4(v)).replace(".", ",");
+const fmtVec3 = (v: readonly number[]) => v.map((x) => String(Math.round(x * 1000) / 1000).replace(".", ",")).join("; ");
 
 /** Uložený výraz → výraz zobrazený uživateli (u převodu průměr ↔ poloměr apod.). */
 function unwrapExpr(stored: string, factor: number) {
@@ -318,6 +321,26 @@ export function Vec({ label, value, onChange, bind, length = true }: { label: st
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * U1 (vlna 24, K11): souřadnice jsou až poslední možnost – sbalené pod „Přesně… (souřadnice)“. Výchozí cestou je klik do modelu
+ * (pole odkazu nad tím); souhrn ukazuje aktuální hodnotu, takže číslo je vidět i bez rozbalení. Atribut `data-exact-xyz` pro e2e.
+ */
+export function ExactVec({ label, value, onChange, bind, length = true }: { label: string; value: Vec3 | Vec2; onChange: (v: never) => void; bind?: string; length?: boolean }) {
+  const du = useDisplayUnits();
+  const k = length ? lenScale(du) : 1;
+  const shownVal = value.map((v) => String(round4(v / k)).replace(".", ",")).join("; ");
+  return (
+    <details data-exact-xyz className="group rounded-lg border border-ink-700/10 px-2 py-1">
+      <summary className="cursor-pointer select-none text-[11.5px] text-ink-700/60 marker:text-ink-700/35">
+        {tr("Přesně… (souřadnice)")} <span className="font-mono text-ink-700/45">{shownVal}{length && k !== 1 ? ` ${lenUnit(du)}` : ""}</span>
+      </summary>
+      <div className="mt-1.5 pb-1">
+        <Vec label={label} value={value} onChange={onChange} bind={bind} length={length} />
+      </div>
+    </details>
   );
 }
 
@@ -645,10 +668,20 @@ export function FeatureProps({
             return (
               <>
                 <PlaneDefField label={tr("Definice roviny")} value={f.planeDef} allowNone noneLabel={tr("Ručně (počátek a normála níže)")} allowedDatums={before} onChange={(planeDef) => set({ planeDef })} />
-                {f.planeDef && <Info>{tr("Počátek a normála níže se dopočítají z definice při každé změně modelu.")}</Info>}
-                <Vec label={tr("Počátek")} value={f.origin} bind={b("origin")} onChange={(v) => set({ origin: v })} />
-                <Vec label={tr("Normála")} value={f.normal} length={false} onChange={(v) => set({ normal: v })} />
-                <div className="flex flex-wrap gap-1.5">
+                {/* U6 (vlna 24, K11): s definicí roviny jsou počátek a normála jen výsledek (přepíšou se při každé změně modelu) –
+                    neúčinná pole se nezobrazují, ukáže se dopočtená hodnota. U1: ručně zadaný počátek je až pod „Přesně…“. */}
+                {f.planeDef ? (
+                  <p data-datum-derived className="rounded-lg bg-steel-100/70 px-2 py-1.5 text-[11.5px] text-ink-700/70">
+                    {tr("Počátek a normála se dopočítají z definice při každé změně modelu.")}{" "}
+                    <span className="font-mono">{tr("Počátek {0} · normála {1}", fmtVec3(f.origin), fmtVec3(f.normal))}</span>
+                  </p>
+                ) : (
+                  <>
+                    <ExactVec label={tr("Počátek")} value={f.origin} bind={b("origin")} onChange={(v) => set({ origin: v })} />
+                    <Vec label={tr("Normála")} value={f.normal} length={false} onChange={(v) => set({ normal: v })} />
+                  </>
+                )}
+                {!f.planeDef && <div className="flex flex-wrap gap-1.5">
                   {(
                     [
                       ["⟂ X", [1, 0, 0], [0, 1, 0]],
@@ -660,7 +693,7 @@ export function FeatureProps({
                       {l}
                     </button>
                   ))}
-                </div>
+                </div>}
                 <Num label={tr("Velikost zobrazení")} value={f.size} min={1} bind={b("size")} onChange={(v) => set({ size: v })} />
                 <Info>{tr("Pomocná rovina nevytváří geometrii. Použijte ji pro novou skicu (Nová skica → pomocná rovina).")}</Info>
               </>
@@ -786,6 +819,9 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
             <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" aria-label={tr("Označení závitu díry")} value={f.thread ?? ""} placeholder={tr("např. M18×1,5")} onChange={(e) => set(threadPatch(f, e.target.value))} />
             {!thread && (f.thread ?? "").trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – M2 až M100, volitelně se stoupáním (M18×1,5).")}</span>}
           </Field>
+          {/* U12 / U11 (vlna 24, K11): vlastní závit klikem (průměr + stoupání z řady ISO 261) a třída ISO 965 z nabídky (výchozí 6H) */}
+          <CustomThreadField designation={f.thread} onChange={(d) => set(threadPatch(f, d))} />
+          {thread && <ThreadClassField internal value={f.threadClass} onChange={(threadClass) => set({ threadClass })} />}
           <Num label={tr("Hloubka závitu")} value={f.threadDepth ?? 0} min={0} hint={tr("0 = celá")} bind={b("threadDepth")} onChange={(v) => set({ threadDepth: v })} />
           {thread && <TapDrillField f={f} t={thread} set={set} b={b} />}
           {thread && <TappedHeadField f={f} t={thread} set={set} b={b} />}
@@ -820,8 +856,9 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
       )}
       <ExtentField label={tr("Ukončení")} value={endExt} kinds={["blind", "throughAll", "toNext", "toFace", "toVertex", "offsetFromFace", "toBody"]} defaultDistance={f.depth || 10} onChange={setEnd} />
       {end.kind === "blind" && <HoleBottomField f={f} set={set} b={b} />}
-      {!f.points?.length && <Vec label={tr("Bod na povrchu")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
+      {/* U1: poloha díry se zadává klikem (Přidat polohu klikem), souřadnice jsou až pod „Přesně…“ */}
       <RefListField label={tr("Polohy děr (více naráz)")} value={f.points ?? []} onChange={(points) => set({ points: points.length ? points : undefined })} />
+      {!f.points?.length && <ExactVec label={tr("Bod na povrchu")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
       {!!f.points?.length && <Info>{tr("Díry se vrtají v {0} zadaných polohách. Pole „Bod na povrchu“ se při tom nepoužívá – objeví se znovu, když polohy odeberete.", f.points.length)}</Info>}
       <DirectionField label={tr("Osa díry")} allowNormal={false} value={f.dirDef ?? { kind: "axis", axis: f.axis }} onChange={(d) => (!d || d.kind === "axis" ? set({ axis: d?.axis ?? f.axis, dirDef: undefined }) : set({ dirDef: d }))} />
       <Check label={tr("Vrtat v kladném směru osy")} value={f.flip} onChange={(v) => set({ flip: v })} />
@@ -1104,7 +1141,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
   return (
     <>
       {def.legacy && <LegacyHint text={def.legacy} />}
-      {def.params.map((p: ExtParam) => {
+      {extParamOrder(def.params).map((p: ExtParam) => {
         const v = data[p.key];
         const dv = derived?.values[p.key];
         if (p.kind === "number" && derived && typeof dv === "number")
@@ -1139,8 +1176,26 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
                 <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={String(v ?? "")} onChange={(e) => patch({ [p.key]: e.target.value })} />
               </Field>
             );
-          case "vec3":
-            return <Vec key={p.key} label={p.label} value={(Array.isArray(v) ? v : [0, 0, 0]) as Vec3} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />;
+          case "vec3": {
+            // U1 (w24r4-ux2): bod rozšíření s výběrem klikem (pole „… odkazem“ = vrchol, střed hrany / kružnice, bod plochy v modelu)
+            // – souřadnice jsou jen doplněk pod „Přesně…“; zadaný odkaz má přednost, čísla se pak neukazují
+            const pairRef = vecRefParam(def.params!, p.key);
+            const val = (Array.isArray(v) ? v : [0, 0, 0]) as Vec3;
+            if (pairRef && data[pairRef.key])
+              return (
+                <p key={p.key} data-ext-vec-by-ref={p.key} className="text-[11.5px] text-[#4b5866]">
+                  {tr("{0}: podle odkazu výše – souřadnice se nepoužijí.", p.label)}
+                </p>
+              );
+            if (vecIsComplement(def.params!))
+              return (
+                <div key={p.key} data-ext-vec-exact={p.key}>
+                  <ExactVec label={p.label} value={val} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />
+                  {p.hint && <p className="mt-1 text-[11px] text-ink-700/45">{p.hint}</p>}
+                </div>
+              );
+            return <Vec key={p.key} label={p.label} value={val} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />;
+          }
           case "sketch":
             return (
               <Field key={p.key} label={p.label}>

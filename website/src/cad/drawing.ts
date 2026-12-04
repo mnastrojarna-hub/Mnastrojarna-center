@@ -2468,7 +2468,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       busy.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     }
     for (const pl of polys) if (pl.layer === "dim" && pl.pts.length > 1) busy.push(rectOfPts(pl.pts, 0.5));
-    weldSymbolsOnSheet(meta.welds, wv, polys, texts, { left: M_LEFT + 3, right: SW - M - 3, top: M + 3, bottom: SH - M - 3 }, busy);
+    // U12 (w24r4-ux2): odkazová čára značky svaru na výkresu sestavy nekříží odkazové čáry pozic (⚠ překryv „odkazová čára × kóta“)
+    const posLeaders = balloons.filter((b) => b.a).map((b): [Vec2, Vec2] => {
+      const l = Math.hypot(b.a![0] - b.x, b.a![1] - b.y) || 1;
+      const r0 = b.r ?? 4;
+      return [[b.x + ((b.a![0] - b.x) / l) * r0, b.y + ((b.a![1] - b.y) / l) * r0], b.a!];
+    });
+    weldSymbolsOnSheet(meta.welds, wv, polys, texts, { left: M_LEFT + 3, right: SW - M - 3, top: M + 3, bottom: SH - M - 3 }, busy, posLeaders);
   }
 
   // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – odkaz se šipkou / tečkou, tlustá čerchovaná čára 04.2

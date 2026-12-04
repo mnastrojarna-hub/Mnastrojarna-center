@@ -12,7 +12,8 @@ import { pitchNote, threadGeometryOf } from "@/cad/thread-spec";
 import { AXIS_KINDS, EXTENT_KINDS, NO_EDGE, NO_FACE, NO_REF, fmtVec, isPlaceholder, type AxisDef, type Direction, type Extent, type Ref } from "@/cad/refs";
 import type { Axis, CadDoc, Feature, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
-import { AXES, Check, Details, Field, Info, Num, PickInfo, Seg, Vec, selectCls } from "../props";
+import { AXES, Check, Details, ExactVec, Field, Info, Num, PickInfo, Seg, Vec, selectCls } from "../props";
+import { CustomThreadField, ThreadClassField } from "./thread-gui";
 import { DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
 
@@ -38,7 +39,7 @@ function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { l
           {tr("Zadat čísly (naposledy")}{" "}{fmtVec(value)})
         </button>
       ) : (
-        <Vec label={label} value={value} bind={bind} onChange={(v) => set({ position: v })} />
+        <ExactVec label={label} value={value} bind={bind} onChange={(v) => set({ position: v })} />
       )}
     </div>
   );
@@ -306,7 +307,10 @@ registerFeatureForm("thread", ({ f, set, b }) => {
         <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" aria-label={tr("Označení závitu")} value={f.designation} placeholder={tr("např. M18×1,5")} onChange={(e) => set({ designation: e.target.value })} />
         {!t && f.designation.trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – zadejte M2 až M100, volitelně se stoupáním (M18×1,5).")}</span>}
       </Field>
+      {/* U12 / U11 (vlna 24, K11): vlastní závit klikem a třída ISO 965 z nabídky (výchozí 6H vnitřní / 6g vnější) */}
+      <CustomThreadField designation={f.designation} onChange={(designation) => set({ designation })} />
       <Check label={tr("Vnitřní závit (v díře)")} value={!!f.internal} onChange={(v) => set({ internal: v })} />
+      <ThreadClassField internal={!!f.internal} value={f.cls} onChange={(cls) => set({ cls })} />
       <Num label={tr("Délka závitu")} value={f.length} min={0.1} bind={b("length")} onChange={(v) => set({ length: v })} />
       <AxisDirField axis={f.axis} dirDef={f.dirDef} set={set} />
       <PositionField label={tr("Začátek závitu (na ose)")} value={f.position} refValue={f.positionRef} bind={b("position")} set={set} />
@@ -359,7 +363,7 @@ registerFeatureForm("text", ({ f, set, b }) => (
       </div>
     )}
     <RefField label={tr("Střed textu odkazem")} value={f.positionRef} want="point" hint={f.positionRef ? tr("Vymazat = zpět na čísla") : tr("volitelné – bod se promítne do roviny")} onChange={(r) => set({ positionRef: opt(r) })} />
-    {!f.positionRef && <Vec label={tr("Střed textu (v rovině)")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
+    {!f.positionRef && <ExactVec label={tr("Střed textu (v rovině)")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
     <Num label={tr("Natočení")} value={f.angle} suffix="°" bind={b("angle")} onChange={(v) => set({ angle: v })} />
   </>
 ));

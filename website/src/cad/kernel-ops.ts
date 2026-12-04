@@ -33,6 +33,7 @@ import { blobId, missingBlobs, putBlobAs } from "./blobs";
 import { perfMark } from "./perf-log";
 import { formNotesOfDoc, springMarksOf } from "./drawing-doc";
 import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
+import { asmWeldMarks } from "./asm-weld";
 import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
 import { drawingGearTables } from "./gears/data";
@@ -412,6 +413,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         let meta: DrawingMeta = m.meta.formNotes ? m.meta : { ...m.meta, formNotes: formNotesOfDoc(m.doc) };
         // značky svarů ISO 2553 z 3D svarů (stav prvků po stavbě – mezipaměť stavby) – drawing-welds.ts
         if (!meta.welds && hasWelds(dd)) meta = { ...meta, welds: weldMarksOf(dd, (await buildShape(dd)).status) };
+        // značky svarů sestavy (U12, `sestava svar` – cad/asm-weld.ts): místo spoje v souřadnicích komponenty A → svět sestavy
+        if (!meta.welds && m.doc.kind === "assembly" && m.doc.asmWelds?.length) meta = { ...meta, welds: asmWeldMarks(m.doc) };
         // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – výkres je bere z modelu, ne z poznámek listu
         if (!meta.pmi && m.doc.functional?.some((x) => x.kind === "note" || x.kind === "treatment")) meta = { ...meta, pmi: pmiMarksOf(m.doc) };
         // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres

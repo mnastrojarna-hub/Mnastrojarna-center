@@ -248,6 +248,14 @@ export type Variable = { name: string; expr: string; note?: string };
 /** Stav (konfigurace) dílu – přepíše hodnoty proměnných a potlačí vybrané prvky. */
 export type Config = { id: string; name: string; values: Record<string, number>; suppressed: string[] };
 
+/**
+ * U12 (vlna 24, kolo 4, stopa ux2): značka svaru ISO 2553 mezi dvěma komponentami nejvyšší úrovně sestavy (svařenec ze sestavy).
+ * `a` nese šipku (místo spoje `at` v souřadnicích komponenty A – posune se s ní), `b` je druhý díl spoje. `sym` = stejná data jako
+ * prvek dílu Značka svaru (`weld.symbol`: kind, size, prefix, length, pitch, count, allAround, field, otherSide, both, angle, gap,
+ * rootFace, backing, process, note). `ref` = vybraná entita A jako text (E7, F3@Žebro, V2) – pro výpis a skript.
+ */
+export type AsmWeld = { id: string; name?: string; a: string; b: string; at?: { p: Vec3; dir?: Vec3; out?: Vec3 }; ref?: string; sym: Record<string, unknown> };
+
 export type CadDoc = {
   app: "mnastrojarna-cad";
   version: 1 | 2;
@@ -302,6 +310,8 @@ export type CadDoc = {
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
   mates?: Mate[];
+  /** U12 (vlna 24, kolo 4): značky svarů ISO 2553 mezi komponentami sestavy (cad/asm-weld.ts) – výkres sestavy je nakreslí */
+  asmWelds?: AsmWeld[];
   /** pohybová studie sestavy (motory, kroky) – cad/motion.ts */
   motion?: MotionStudy;
   /** pravidla kontroly kolizí sestavy (pracovní kontakt operace, závit bez prvku) – cad/clash-rules.ts (vlna 22, bod 5) */

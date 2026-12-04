@@ -21,29 +21,29 @@ Příkazy taháku jdou za sebou jako jeden skript (deska → čep → sestava �
 
 ## Dokumenty a záložky
 \`nový díl "Deska"\` · \`nová sestava "Nástroj"\` · \`záložky\` · \`záložka "Deska"\` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: \`zavřít záložku\`
-Velká sestava: všechny díly jako bloky \`nový díl "…"\`, pak v záložce sestavy \`vložit "…" v 100 0 0\` pro každou instanci; počet komponent vypíše příkaz sestava, kusy kusovník.
+Velká sestava: všechny díly jako bloky \`nový díl "…"\`, pak v sestavě \`vložit "…" v 100 0 0\` pro každou instanci.
 
 ## Díl (záložka „Deska“)
 \`kvádr 100 60 12\` · \`skica XY: obdélník 30 18 roh 60 36\` · \`vazba pevně e1.c0\` · \`kóta délka e1.s0 30\` → \`vysunout 4 odebrat\`
 \`zaoblit 2 hrany svislé\` · \`srazit 1 hrany horní\` · \`materiál 1.2379\` · \`proměnná t = 12\` · úpravy: \`upravit "Zaoblení 1" radius=3\` · \`potlačit "Sražení 1"\` · \`smazat poslední\`
-Jinde: \`válec 20 30 v 50 30 12\` · \`skica XZ: obdélník 10 30 roh 0 0\` → \`rotovat 360 osa Z\` · \`pole kruhové 6 osa Z v 50 30 0\` · \`zrcadlit YZ\` · \`normálie M8x30\` · \`pružina tlačná d 2 De 20 L0 50 n 8\` · \`zpět\` (jen mezi běhy – vrací celý běh, ne řádek)
+Jinde: \`válec 20 30 v 50 30 12\` · \`skica XZ: obdélník 10 30 roh 0 0\` → \`rotovat 360 osa Z\` · \`pole kruhové 6 osa Z v 50 30 0\` · \`zrcadlit YZ\` · \`normálie M8x30\` · \`pružina tlačná d 2 De 20 L0 50 n 8\` · \`zpět\` (jen mezi běhy, celý běh)
 
 ## Díry a závity
 \`díra 21 hloubka 8 dno ploché v 25 30\` · \`díra 9 skrz v 50 10\` · \`díra závit M8 hloubka 10 v 50 50\` · \`díra 6,8 skrz v 10 10 zahloubení 11 6,5\` · \`pole 2 rozteč 80 směr X\` · \`díra 16,5 skrz v 75 20\` · \`závit M18×1,5 délka 12 v 75 20 12 vnitřní\`
 Kontrola dílu: \`stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontrola\`
 
 ## Sestava (záložka „Nástroj“)
-\`nový díl "Čep"\` · \`válec 20 30\` · \`materiál 1.0503\` · \`záložka "Nástroj"\` · \`vložit "Deska" v 0 0 0 ukotvit jako "D1"\` · \`vložit "Čep" v 25 30 40\` · \`sestava komponenta #2 přezdívka "K48" číslo "MN-2"\` · \`sestava komponenta "D1" číslo "MN-1"\` · \`sestava\` · \`sestava plochy "K48"\`
-\`sestava vazba souosost "K48" Ø20 "D1" Ø21\` · \`sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20\` · \`sestava vazby\` · \`kolize\` · \`kusovník\` · \`kontrola sestava\`. Jinde: \`sestava vazba kontakt "K48" -Z "D1" horní\`
+\`nový díl "Čep"\` · \`válec 20 30\` · \`materiál 1.0503\` · \`záložka "Nástroj"\` · \`vložit "Deska" v 0 0 0 ukotvit jako "D1"\` · \`vložit "Čep" v 25 30 40\` · \`sestava komponenta #2 přezdívka "K48" číslo "MN-2"\` · \`sestava komponenta "D1" číslo "MN-1"\` · \`sestava\` (komponenty, počet) · \`sestava plochy "K48"\`
+\`sestava vazba souosost "K48" Ø20 "D1" Ø21\` · \`sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20\` · \`sestava vazby\` · \`kolize\` · \`kusovník\` · \`kontrola sestava\`. Jinde: \`sestava vazba kontakt "K48" -Z "D1" horní\` · \`sestava svar "K48" "D1" a3\` (značka svaru)
 
 ## Pružiny a pohyb
-\`sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní\` (na konci „do děr vzoru“ = do všech děr vzoru) · \`sestava pružiny\`
+\`sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní\` („do děr vzoru“ = do všech děr) · \`sestava pružiny\`
 \`pohyb motor lineární vazba 2 20..12 krok 4 kolize\` (vazba 2 = Vzdálenost; motor nejde na Kontakt) · \`pohyb stav\` · \`pohyb dynamika čas 0,1 gravitace -Z\` · \`pohyb hmotnost "K48" 2,5\` · \`pohyb kinematika\`
 Šroub do díry až po dynamice (volný díl by v gravitaci spadl): \`sestava šroub "D1" Ø9\`. Jinde: \`pohyb motor rotační "K48" 0..360 krok 5\`
 
 ## Výkres (záložka dílu)
 \`záložka "Deska"\` · \`výkres A3 měřítko 1:1 pohledy přední,horní,iso\` · \`výkres řez XZ odsazení -30\` (rovina Y = 30; bez odsazení leží na stěně) · \`kótovat chytře funkční 100\` · \`výkres tolerance 100 ±0,05\` · \`výkres tolerance Ø21 H7\`
-\`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ drsnost, hrany: jinak export ✗) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (údaje do razítka, nad ním ≤ 5 řádků, popis plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
+\`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ drsnost, hrany: jinak export ✗) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
 
 ## Výstupy a odkazy
 \`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → sdílet znovu) · v CLI \`--formats step,pdf,dxf\` a \`--share\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
@@ -67,7 +67,7 @@ The commands of this sheet run one after another as one script (plate → pin �
 
 ## Documents and tabs
 \`new part "Plate"\` · \`new assembly "Tool"\` · \`tabs\` · \`tab "Plate"\` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only (inserting again = another instance). Elsewhere: \`close tab\`
-Large assembly: every part as a block \`new part "…"\`, then in the assembly tab \`insert "…" at 100 0 0\` for each instance; the assembly command lists the component count, bom the quantities.
+Large assembly: every part as a block \`new part "…"\`, then in the assembly tab \`insert "…" at 100 0 0\` for each instance.
 
 ## Part (tab “Plate”)
 \`box 100 60 12\` · \`sketch XY: rect 30 18 corner 60 36\` · \`constraint fixed e1.c0\` · \`dim length e1.s0 30\` → \`extrude 4 cut\`
@@ -79,8 +79,8 @@ Elsewhere: \`cylinder 20 30 at 50 30 12\` · \`sketch XZ: rect 10 30 corner 0 0\
 Part check: \`status\` · \`measure body\` · \`measure holes\` · \`check\`
 
 ## Assembly (tab “Tool”)
-\`new part "Pin"\` · \`cylinder 20 30\` · \`material 1.0503\` · \`tab "Tool"\` · \`insert "Plate" at 0 0 0 fixed as "D1"\` · \`insert "Pin" at 25 30 40\` · \`assembly component #2 alias "K48" number "MN-2"\` · \`assembly component "D1" number "MN-1"\` · \`assembly\` · \`assembly faces "K48"\`
-\`assembly mate concentric "K48" Ø20 "D1" Ø21\` · \`assembly mate distance "K48" -Z "D1" top value 20\` · \`assembly mates\` · \`clash\` · \`bom\` · \`check assembly\`. Elsewhere: \`assembly mate contact "K48" -Z "D1" top\`
+\`new part "Pin"\` · \`cylinder 20 30\` · \`material 1.0503\` · \`tab "Tool"\` · \`insert "Plate" at 0 0 0 fixed as "D1"\` · \`insert "Pin" at 25 30 40\` · \`assembly component #2 alias "K48" number "MN-2"\` · \`assembly component "D1" number "MN-1"\` · \`assembly\` (components, count) · \`assembly faces "K48"\`
+\`assembly mate concentric "K48" Ø20 "D1" Ø21\` · \`assembly mate distance "K48" -Z "D1" top value 20\` · \`assembly mates\` · \`clash\` · \`bom\` · \`check assembly\`. Elsewhere: \`assembly mate contact "K48" -Z "D1" top\` · \`assembly weld "K48" "D1" a3\` (weld symbol)
 
 ## Springs and motion
 \`assembly spring new d 2 De 20 L0 35 n 6 between "D1" Ø21 "K48" bottom\` (“all holes” at the end = into every hole of the pattern) · \`assembly springs\`
@@ -109,11 +109,11 @@ const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
 Ganze Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · Suche: \`hilfe suchen registerkarten\` · Feature-Felder: \`element hilfe bohrung\`
 Ohne Browser: \`mncad run skript.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; Node 22, /cad/cli/) · im Browser \`await window.mncad.run(text)\`
 Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D Dokument · F Datei · O Link. mm und °, Z oben, \`#\` Kommentar, Zeilen und JSON mischbar.
-Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ eigenständige Beispiele.
+Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (die nächsten Zeilen gehören ihr) – jedes Teil = Registerkarte; eine Baugruppe fügt nur offene Registerkarten ein (erneut = weitere Instanz). Sonst: \`registerkarte schließen\`
-Große Baugruppe: jedes Teil als Block \`neues teil "…"\`, dann in der Registerkarte der Baugruppe \`einfügen "…" bei 100 0 0\` für jede Instanz; baugruppe = Komponentenzahl, stückliste = Stückzahlen.
+\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene Registerkarten ein (erneut = neue Instanz). Sonst: \`registerkarte schließen\`
+Große Baugruppe: jedes Teil als Block \`neues teil "…"\`, dann in der Baugruppe \`einfügen "…" bei 100 0 0\` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
 \`quader 100 60 12\` · \`skizze XY: rechteck 30 18 ecke 60 36\` · \`bedingung fest e1.c0\` · \`bemaßung länge e1.s0 30\` → \`extrudieren 4 abziehen\`
@@ -125,8 +125,8 @@ Sonst: \`zylinder 20 30 bei 50 30 12\` · \`skizze XZ: rechteck 10 30 ecke 0 0\`
 Teil prüfen: \`status\` · \`messen körper\` · \`messen bohrungen\` · \`prüfen\`
 
 ## Baugruppe (Registerkarte „Werkzeug“)
-\`neues teil "Stift"\` · \`zylinder 20 30\` · \`werkstoff 1.0503\` · \`registerkarte "Werkzeug"\` · \`einfügen "Platte" bei 0 0 0 fixieren als "D1"\` · \`einfügen "Stift" bei 25 30 40\` · \`baugruppe komponente #2 alias "K48" nummer "MN-2"\` · \`baugruppe komponente "D1" nummer "MN-1"\` · \`baugruppe\` · \`baugruppe flächen "K48"\`
-\`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21\` · \`baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20\` · \`baugruppe verknüpfungen\` · \`kollision\` · \`stückliste\` · \`prüfen baugruppe\`. Sonst: \`baugruppe verknüpfung kontakt "K48" -Z "D1" oben\`
+\`neues teil "Stift"\` · \`zylinder 20 30\` · \`werkstoff 1.0503\` · \`registerkarte "Werkzeug"\` · \`einfügen "Platte" bei 0 0 0 fixieren als "D1"\` · \`einfügen "Stift" bei 25 30 40\` · \`baugruppe komponente #2 alias "K48" nummer "MN-2"\` · \`baugruppe komponente "D1" nummer "MN-1"\` · \`baugruppe\` (Komponenten, Anzahl) · \`baugruppe flächen "K48"\`
+\`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21\` · \`baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20\` · \`baugruppe verknüpfungen\` · \`kollision\` · \`stückliste\` · \`prüfen baugruppe\`. Sonst: \`baugruppe verknüpfung kontakt "K48" -Z "D1" oben\` · \`baugruppe naht "K48" "D1" a3\` (Schweißsymbol)
 
 ## Federn und Bewegung
 \`baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten\` („alle bohrungen“ = jede Bohrung des Musters) · \`baugruppe federn\`

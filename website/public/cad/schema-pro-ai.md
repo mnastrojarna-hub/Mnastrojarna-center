@@ -14,29 +14,29 @@ Příkazy taháku jdou za sebou jako jeden skript (deska → čep → sestava �
 
 ### Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
-Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v záložce sestavy `vložit "…" v 100 0 0` pro každou instanci; počet komponent vypíše příkaz sestava, kusy kusovník.
+Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v sestavě `vložit "…" v 100 0 0` pro každou instanci.
 
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
-Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · `zpět` (jen mezi běhy – vrací celý běh, ne řádek)
+Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · `zpět` (jen mezi běhy, celý běh)
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
 Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 
 ### Sestava (záložka „Nástroj“)
-`nový díl "Čep"` · `válec 20 30` · `materiál 1.0503` · `záložka "Nástroj"` · `vložit "Deska" v 0 0 0 ukotvit jako "D1"` · `vložit "Čep" v 25 30 40` · `sestava komponenta #2 přezdívka "K48" číslo "MN-2"` · `sestava komponenta "D1" číslo "MN-1"` · `sestava` · `sestava plochy "K48"`
-`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní`
+`nový díl "Čep"` · `válec 20 30` · `materiál 1.0503` · `záložka "Nástroj"` · `vložit "Deska" v 0 0 0 ukotvit jako "D1"` · `vložit "Čep" v 25 30 40` · `sestava komponenta #2 přezdívka "K48" číslo "MN-2"` · `sestava komponenta "D1" číslo "MN-1"` · `sestava` (komponenty, počet) · `sestava plochy "K48"`
+`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní` · `sestava svar "K48" "D1" a3` (značka svaru)
 
 ### Pružiny a pohyb
-`sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` (na konci „do děr vzoru“ = do všech děr vzoru) · `sestava pružiny`
+`sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` („do děr vzoru“ = do všech děr) · `sestava pružiny`
 `pohyb motor lineární vazba 2 20..12 krok 4 kolize` (vazba 2 = Vzdálenost; motor nejde na Kontakt) · `pohyb stav` · `pohyb dynamika čas 0,1 gravitace -Z` · `pohyb hmotnost "K48" 2,5` · `pohyb kinematika`
 Šroub do díry až po dynamice (volný díl by v gravitaci spadl): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje do razítka, nad ním ≤ 5 řádků, popis plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
@@ -153,6 +153,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `pohyb kvazistatika` · `pohyb kinematika` · `pohyb automaticky` · `pohyb motor … na mezi stop|chyba` · `sestava vazba N preferovat min|max|ne` | režim a úroveň studie, motor na mezi, preferovaná strana meze (viz „Režim studie, priorita podmínek“) |
 | `sestava pole "X" N rozteč P [směr Y]` · `sestava pole "X" kruhové N [osa Z] [v cx cy cz]` · `sestava zrcadlit "X" YZ [tvar]` · `sestava šroub "Deska" Ø9 [matice] [bez podložky]` | pole, zrcadlení (`tvar` = zrcadlový díl, bez volby jen poloha), šroubový spoj do díry |
 | `sestava odvozený díl [jako "Rám"] [oddělené]` · `sestava odvozený obnovit` | svařenec / odvozený díl ze sestavy v nové záložce (s vazbou na sestavu); obnova po změně sestavy |
+| `sestava svar "A" "B" [hrana E7] [koutový|V|…] [a5|s8|Ø6] [délka N] [kolem] [montážní] [metoda 135]` · `sestava svar N <volby>|smazat` · `sestava svary` | značka svaru ISO 2553 mezi dvěma dotýkajícími se komponentami (výkres sestavy ji nakreslí – viz „Značka svaru v sestavě“) |
 | `sestava podsestava "A" "B" [jako "…"]` · `sestava rozpustit "P"` · `sestava upravit "X"` … `sestava hotovo` · `sestava otevřít "X"` | podsestavy, úprava dílu v kontextu sestavy |
 | `kusovník [strukturovaně] [csv]` · `rám formy [šířka délka] [dutina X Y H] …` · `záložky` · `záložka "název"|N` · `zavřít záložku` | kusovník do protokolu, rám vstřikovací formy, záložky dokumentů |
 | `výkres` | otevře výkres otevřeného dokumentu v záložce |
@@ -839,6 +840,18 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    na svých místech sloučené do jednoho tělesa (`oddělené` = více objemů v jednom dílu). Vazba na zdroj: po změně dílu
    `sestava obnovit vše` v sestavě, potom v odvozeném dílu `sestava odvozený obnovit` (✓ obnoven / ✓ už odpovídá / ℹ sestava
    není otevřená). V aplikaci tlačítko **Svařenec / odvozený díl** (karta Sestava) a ve formuláři prvku **Obnovit ze sestavy**.
+   **Značka svaru v sestavě (U12):** `sestava svar "A" "B" [hrana E7|plocha F3|vrchol V2] [typ] [velikost] [volby]`
+   (EN `assembly weld`, DE `baugruppe naht`) – značka ISO 2553 mezi dvěma komponentami, stejná data jako prvek dílu Značka
+   svaru: typ `koutový` (výchozí, a4) `I V Y X ½V ½Y K U 2U J 2J lemový děrový bodový`, velikost `a5`/`z7` (koutový),
+   `s8` (tupé), `Ø6` (děrový, bodový) – písmeno, které k typu nepatří, je ✗ (typ se podle něj nemění); `délka N`,
+   `rozteč N`, `počet N`, `úhel N`, `mezera N`, `otupení N`, `podložka`, `kolem`, `montážní`, `druhá strana`,
+   `oboustranně`, `metoda 135`, `poznámka "…"`, `název "…"`. Komponenty se musí dotýkat (vzdálenost těles ≤ 3 mm, jinak ✗
+   s naměřenou vzdáleností). Hrana / plocha / vrchol je entita komponenty A (`E3@Díl` v podsestavě) – hrana spoje musí ležet
+   u komponenty B (jinak ✗); šipka značky míří na její střed. Bez entity = místo dotyku těles (ℹ). Úprava `sestava svar 1 a6
+   oboustranně`, smazání `sestava svar 1 smazat`, výpis `sestava svary`; stejný spoj dvakrát = ✗ s číslem existující
+   značky. Výkres sestavy značku nakreslí šipkou ke spoji v pohledu podél spoje (SVG, DXF, DWG, PDF); skript dokumentu ji
+   zapíše řádkem `sestava svar #2 #1 hrana E4 koutový a6 …`. V aplikaci tlačítko **Značka svaru** (karta Sestava): klik na
+   hranu spoje komponenty A, klik na komponentu B, volby značky → OK pošle tentýž příkaz.
 8. `sestava podsestava "A" "B" [jako "Vedení"]` (vazby se převedou), `sestava rozpustit "Vedení"`;
    `sestava upravit "Čep"` → další řádky pracují s dílem (`díra 3 skrz v 0 0`…) → `sestava hotovo` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); `sestava otevřít "Čep"` = kopie v nové záložce.
@@ -4164,6 +4177,8 @@ export type CadDoc = {
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
   mates?: Mate[];
+  /** U12 (vlna 24, kolo 4): značky svarů ISO 2553 mezi komponentami sestavy (cad/asm-weld.ts) – výkres sestavy je nakreslí */
+  asmWelds?: AsmWeld[];
   /** pohybová studie sestavy (motory, kroky) – cad/motion.ts */
   motion?: MotionStudy;
   /** pravidla kontroly kolizí sestavy (pracovní kontakt operace, závit bez prvku) – cad/clash-rules.ts (vlna 22, bod 5) */
