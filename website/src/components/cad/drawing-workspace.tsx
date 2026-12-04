@@ -1320,7 +1320,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
             ))}
           </select>
         </span>
-        <Btn onClick={() => exportText("dxf")} disabled={!res} title={tr("DXF (AutoCAD R12) – otevře AutoCAD, ZWCAD, DraftSight, LibreCAD")} tip={{ id: "dxf", label: tr("Export DXF"), why: WHY_RES }}>
+        <Btn onClick={() => exportText("dxf")} disabled={!res} title={tr("DXF (AutoCAD R12, kóty jako objekty DIMENSION – po otevření je jde upravit) – otevře AutoCAD, ZWCAD, DraftSight, LibreCAD")} tip={{ id: "dxf", label: tr("Export DXF"), why: WHY_RES }}>
           DXF
         </Btn>
         <Btn onClick={() => exportText("svg")} disabled={!res} tip={{ id: "svg", label: tr("Export SVG"), why: WHY_RES }}>

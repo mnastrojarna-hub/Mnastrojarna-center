@@ -11,6 +11,7 @@
  *
  * Čistý modul bez jádra a bez DOM (prohlížeč, CLI i testy): inflate přes `DecompressionStream`.
  */
+import { inlineDimBlocks } from "./drawing-dxf-dims";
 import type { Vec2 } from "./types";
 
 /** text ze souboru: `x`, `y` = bod kotvy `anchor` (PDF: začátek a změřená šířka `w`), velikost písma [mm], otočení [°, po směru hodin] */
@@ -214,7 +215,7 @@ export function readSvgPage(svg: string): RbPage {
 export function readDxfPage(dxf: string, sheet: { w: number; h: number }): RbPage {
   const H = sheet.h;
   const page: RbPage = { w: sheet.w, h: sheet.h, lines: [], fills: [], texts: [], images: 0 };
-  const L = dxf.split(/\r?\n/);
+  const L = inlineDimBlocks(dxf).split(/\r?\n/); // kóty DIMENSION → geometrie jejich bloků (TXT-08)
   const pairs: [number, string][] = [];
   for (let i = 0; i + 1 < L.length; i += 2) pairs.push([parseInt(L[i].trim(), 10), L[i + 1]]);
   // oddíl ENTITIES

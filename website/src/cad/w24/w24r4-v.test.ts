@@ -7,7 +7,9 @@
  *  * ruční kóta s konci přesně na dně a na vrcholu (−82,5 0 → −82,5 48) se nepřichytí k vrcholu sražení (48, ne 46,5);
  *  * TXT-07: dva výkresy dílu po jednom listu – strojový výpis `drawing=i/n sheet=1/1` (ne sheet=1/2 a 2/2);
  *  * TXT-11: Ø12 a R6 na téže kružnici = duplicita; pomocná (informativní) kóta v závorce se nepočítá;
- *  * NAB-71 / VY-037: čtyři díry Ø10 v tabulce děr – Ks 1× v každém řádku (součet 4), i v exportovaném SVG.
+ *  * NAB-71 / VY-037: čtyři díry Ø10 v tabulce děr – Ks 1× v každém řádku (součet 4), i v exportovaném SVG;
+ *  * TXT-08: výrobní DXF zapíše kóty jako entity DIMENSION (blok *Dn s geometrií), zpětné čtení R19 projde a po dalším
+ *    otevření (import DXF) jsou to kóty s hodnotou.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -148,5 +150,41 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     expect(ks.filter((t) => t.trim() === "1×").length).toBeGreaterThanOrEqual(4);
     expect(ks.some((t) => t.trim() === "4×")).toBe(false);
     for (const tag of ["A1", "A2", "A3", "A4"]) expect(texts.some((t) => t.trim() === tag), tag).toBe(true);
+  }, 240_000);
+
+  it("TXT-08: výrobní DXF – kóty jako DIMENSION (80, 40, 10, Ø10), zpětné čtení projde, po otevření importem jsou to kóty", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, [
+      "nový díl Deska_Dxf", "kvádr 80 40 10", "díra 10 skrz v 20 20 10",
+      "výkres A3 na šířku pohledy přední,horní měřítko 1:1", "výkres nepředepsané ISO 2768-mK", "kótovat celkově", "výkres dokótovat",
+      "výkres export dxf list 1 Deska_Dxf",
+    ].join("\n"), hostF());
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/DXF ověřeno zpětným čtením: kóty (\d+)\/\1/);
+    expect(txt).not.toMatch(/output-mismatch|neodpovídá listu/);
+    const f = [...files.files.values()].find((x) => x.file.format === "dxf" || x.file.name.endsWith(".dxf"));
+    expect(f).toBeTruthy();
+    const dxf = new TextDecoder().decode(f!.data);
+    const ents = dxf.slice(dxf.indexOf("\nENTITIES\n"));
+    const dims = ents.split(/\n0\nDIMENSION\n/).slice(1).map((g) => {
+      const L = g.split("\n");
+      const v = (c: string) => L[L.findIndex((x, i) => i % 2 === 0 && x.trim() === c) + 1];
+      return { block: v("2"), type: Number(v("70")), text: v("1") };
+    });
+    expect(dims.map((d) => d.text).sort()).toEqual(["10", "40", "80", "\\U+00D810"].sort());
+    expect(dims.find((d) => d.text === "80")!.type).toBe(0);
+    expect(dims.find((d) => d.text.endsWith("10") && d.text.length > 2)!.type).toBe(3);
+    // geometrie kóty jen v bloku (ne podruhé v ENTITIES): text „80“ na hladině KOTY v ENTITIES není
+    expect(/\nTEXT\n8\nKOTY\n[^]*?\n1\n80\n/.test(ents.split("\nDIMENSION\n")[0])).toBe(false);
+    for (const d of dims) expect(dxf).toContain(`\n2\n${d.block}\n70\n1\n`);
+    // další otevření: import DXF (2D) vrátí kóty s hodnotou
+    await import("../draft/index");
+    const { draftImport } = await import("../draft/io/index");
+    const back = (await draftImport("Deska_Dxf.dxf", f!.data)).model;
+    const bd = back.entities.filter((e) => e.type === "dimension") as unknown as { kind: string; text?: string; rot?: number }[];
+    expect(bd).toHaveLength(4);
+    expect(bd.filter((d) => d.kind === "linear")).toHaveLength(3);
+    expect(bd.filter((d) => d.kind === "diameter")).toHaveLength(1);
+    expect(bd.map((d) => d.text).filter(Boolean).sort()).toEqual(["10", "40", "80", "Ø10"].sort());
   }, 240_000);
 });

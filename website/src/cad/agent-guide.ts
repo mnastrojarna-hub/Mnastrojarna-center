@@ -2589,6 +2589,9 @@ a kružnice), ne textem „ISO E“.
 \`sheets\` a \`files\`; DXF R12 rozvržení nezná a DWG se zapisuje do modelového prostoru, proto soubor na list) –
 stejný výpočet jako tlačítka ve výkresu (DWG R2000–R2018, DXF R12, kusovník CSV jen u sestavy). **PNG** je náhled listu
 (rastr, výchozí šířka 2000 px) – agent si tak výkres prohlédne. \`await window.mncad.drawingStatus({ sheet: "all" })\` = \`výkres stav vše\`.
+**Kóty v DXF výkresu** jsou entity DIMENSION (lineární otočené 0 / 90°, zarovnané, průměr, poloměr; text = popisek listu)
+s geometrií v anonymním bloku \`*Dn\` – AutoCAD / ZWCAD / LibreCAD je po otevření upraví jako kótu; úhlové a souřadnicové
+kóty a DWG zůstávají rozložené na čáry a texty. Zpětné čtení (\`výkres ověřit výstup dxf\`) bere geometrii z bloků kót.
 
 ### Příklad D – druhý list, značky, razítko a export
 

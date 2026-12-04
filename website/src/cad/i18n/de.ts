@@ -3027,7 +3027,7 @@ export const DE: Record<string, string> = {
  "DWG se nepodařilo vytvořit.": "Die DWG konnte nicht erstellt werden.",
  "DWG se ukládá přímo v prohlížeči (vrstvy OBRYS/SKRYTE/OSY/KOTY, typy a tloušťky čar, verze AutoCAD 2000–2018+). DXF je ve formátu AutoCAD R12 pro starší a open-source programy (LibreCAD, QCAD).": "DWG wird direkt im Browser geschrieben (Layer OBRYS/SKRYTE/OSY/KOTY, Linientypen und -stärken, Versionen AutoCAD 2000–2018+). DXF liegt im Format AutoCAD R12 für ältere und Open-Source-Programme vor (LibreCAD, QCAD).",
  "DWG skici se nepodařilo vytvořit ({0}): {1}": "Die Skizzen-DWG konnte nicht erstellt werden ({0}): {1}",
- "DXF (AutoCAD R12) – otevře AutoCAD, ZWCAD, DraftSight, LibreCAD": "DXF (AutoCAD R12) – öffnet in AutoCAD, ZWCAD, DraftSight, LibreCAD",
+ "DXF (AutoCAD R12, kóty jako objekty DIMENSION – po otevření je jde upravit) – otevře AutoCAD, ZWCAD, DraftSight, LibreCAD": "DXF (AutoCAD R12, Bemaßungen als DIMENSION-Objekte – nach dem Öffnen bearbeitbar) – öffnet AutoCAD, ZWCAD, DraftSight, LibreCAD",
  "DXF binární (R2018)": "Binäres DXF (R2018)",
  "DXF neobsahuje čáry, kružnice ani oblouky.": "Die DXF enthält weder Linien noch Kreise oder Bögen.",
  "DXF neobsahuje sekci ENTITIES.": "Die DXF enthält keinen Abschnitt ENTITIES.",
