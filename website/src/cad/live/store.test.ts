@@ -217,6 +217,38 @@ describe("L10: zavření uprostřed, dlouhý výpadek u upravujícího, tok prch
     console.log(`# výpadek 30 s u upravujícího: slito ${ms} ms po obnovení (${ids(A).length} prvků)`);
   });
 
+  it("ztracená PRVNÍ dávka účastníka, který přišel později (souběh Supabase + PHP ještě nezjištěn): dorovná se podle prchavé vrstvy", { timeout: 20_000 }, async () => {
+    const hub = new MemoryHub({ delay: 5 });
+    const store = new MemoryStore();
+    const A = await host(hub.client("A"), store);
+    A.setLocal(ws([box("b1")]));
+    const ed = await A.createInvite("edit");
+    const B = await join(hub.client("B"), ed.code, "Petr", store);
+    await until(() => ids(B).join() === "b1");
+    const F = await join(hub.client("F"), ed.code, "Robot", store);
+    await until(() => ids(F).join() === "b1" && B.peers().length === 3);
+    // první dávka Robota k Petrovi nedorazí (jen k Janě)
+    let dropped = 0;
+    const orig = hub.deliver.bind(hub);
+    hub.deliver = (from, msg: WireMsg) => {
+      if (from.client.name === "F" && msg.k === "op" && !dropped) {
+        dropped++;
+        const hidden = [...((hub as unknown as { rooms: Map<string, Set<{ client: { name: string }; left: boolean }>> }).rooms.get(from.topic) ?? [])].filter((r) => r.client.name === "B");
+        for (const r of hidden) r.left = true;
+        orig(from, msg);
+        for (const r of hidden) r.left = false;
+        return;
+      }
+      orig(from, msg);
+    };
+    F.setLocal(ws([box("b1", [66, 20, 10])]));
+    await until(() => sizeOf(A, "b1")?.[0] === 66);
+    expect(dropped).toBe(1);
+    const ms = await until(() => sizeOf(B, "b1")?.[0] === 66, 10_000);
+    expect(B.stats.gaps).toBeGreaterThan(0);
+    console.log(`# ztracená první dávka nového účastníka dorovnána za ${ms} ms (udržovací prchavá zpráva po 2,5 s)`);
+  });
+
   it("tok prchavé vrstvy změřený: 2 lidé ≤ 30/s, 10 lidí ≤ 6–7/s (rozhodnutí majitele 5–10/s)", { timeout: 30_000 }, async () => {
     const hub = new MemoryHub({ delay: 2 });
     const store = new MemoryStore();

@@ -181,9 +181,11 @@ class PhpRoomImpl {
   /** první dotaz: kurzor konce logu (bez historie) – při chybě odmítne */
   async first() {
     const res = await this.t.request(this.topic, this.key, { c: null, v: this.via });
-    const j = (await res.json().catch(() => null)) as { ok?: boolean; c?: string } | null;
+    const j = (await res.json().catch(() => null)) as { ok?: boolean; c?: string; p?: Record<string, { m: Record<string, unknown> | null; v: string }> } | null;
     if (!res.ok || !j?.ok || typeof j.c !== "string") throw new Error(`live php: ${res.status} ${(j as { error?: string } | null)?.error ?? ""}`.trim());
     this.cursor = j.c;
+    // kdo je v relaci jen přes PHP, je známo hned po vstupu (AutoTransport přepne souběh dřív, než odejde první zpráva)
+    this.applyPresence(j.p ?? {});
     this.okAt = Date.now();
     this.setState("limited");
     if (this.rate !== "off") this.schedule(this.rate === "fast" ? this.t.pollMs : 1500);

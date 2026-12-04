@@ -595,7 +595,8 @@ export class LiveSession {
         if (typeof eph.n === "number") {
           // ztracený konec: odesílatel má novější dávku, než mám souvisle přijato
           const r = this.recvN.get(f);
-          if (r ? eph.n > r.hi : eph.n > 0 && !this.rep.regs) this.requestFrom(f, r?.hi);
+          // (i účastník, od kterého jsem ještě nic nepřijal a žádný snímek ho nepokryl – ztracená i první dávka)
+          if (r ? eph.n > r.hi : eph.n > 0) this.requestFrom(f, r?.hi);
         }
         this.emit("eph", f, eph);
         return;
@@ -768,6 +769,12 @@ export class LiveSession {
     if (!(n > 0)) return null;
     const r = this.recvN.get(f);
     if (!r) {
+      // první dávka od účastníka, jehož dřívější dávky žádný snímek nepokryl (přišel po mně): chybí-li před ní něco
+      // (ztracená první dávka – např. odeslaná dřív, než jeho přenos zjistil účastníka jen na PHP), je to díra od 0
+      if (this.synced && n > 1) {
+        this.recvN.set(f, { hi: 0, above: new Set([n]) });
+        return 0;
+      }
       this.recvN.set(f, { hi: n, above: new Set() });
       return null;
     }
