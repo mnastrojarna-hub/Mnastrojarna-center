@@ -11,7 +11,7 @@ import { angleOf, dist, sub, unit } from "./geom";
 import { kindOf, type Fmt, type KindCtx } from "./kinds";
 import { spaceEntities, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "./model";
 import { isSelectionWord, parseSelection } from "./select";
-import { setSelection, touch, type DraftCmdResult, type DraftSession } from "./session";
+import { pruneSelection, setSelection, touch, type DraftCmdResult, type DraftSession } from "./session";
 import { directDistance } from "./snap";
 import { spatialIndex } from "./spatial";
 import { DraftTx } from "./tx";
@@ -539,6 +539,8 @@ export function runCommandLine(model: DraftModel, session: DraftSession, line: s
   const result = run.result(line);
   const out = def.readonly ? model : syncModel(model, run.tx.model, run.tx.changed);
   if (result.created.length) session.lastCreated = result.created;
+  // B84 / 2DH-005: po každém příkazu (i ve skriptu, CLI, HTTP) z výběru vypadnou smazané entity a entity zmrazených hladin
+  if (out !== model) pruneSelection(session, out);
   touch(session);
   return { model: out, result };
 }
@@ -613,8 +615,10 @@ export async function runCommandLineAsync(model: DraftModel, session: DraftSessi
     return { model, result: { cmd: def.id, input: line, ok: false, log: [...run.logLines], error: (e as Error)?.message ?? String(e), created: [], changed: [], deleted: [] } };
   }
   const result = run.result(line);
+  const out = def.readonly ? model : syncModel(model, run.tx.model, run.tx.changed);
+  if (out !== model) pruneSelection(session, out);
   touch(session);
-  return { model: def.readonly ? model : syncModel(model, run.tx.model, run.tx.changed), result };
+  return { model: out, result };
 }
 
 /** Skript s asynchronními příkazy (agenti, window.mncad.draft). */

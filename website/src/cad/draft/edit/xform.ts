@@ -62,7 +62,7 @@ registerCommand({
   names: { cs: ["kopie", "kopírovat", "kopirovat"], en: ["copy"], de: ["kopieren"] },
   alias: ["CO", "CP"],
   group: "modify",
-  desc: () => tr("zkopíruje vybrané entity: základní bod a libovolně mnoho cílových bodů (Pole = n kopií v řadě, Režim jednou / vícekrát, Zpět)"),
+  desc: () => tr("zkopíruje vybrané entity: základní bod a libovolně mnoho cílových bodů (Pole = n kopií v řadě, Režim jednou / vícekrát, Zpět; Enter u prvního druhého bodu = první bod jako posunutí)"),
   usage: () => tr("kopie e3 0,0 50,0 100,0 | kopie e3 0,0 pole 5 20,0 | kopie e3 posunutí 0,30"),
   run: function* (c): CmdGen {
     const ids = unlocked(c, yield* pickObjects(c, tr("Vyberte objekty ke kopírování")));
@@ -87,7 +87,16 @@ registerCommand({
     const steps = new Steps(c);
     let n = 0;
     for (;;) {
-      const s = yield { k: "point", msg: tr("Zadejte druhý bod nebo"), base: B, kw: [EK.array, EK.exit, EK.undo], none: true, preview: (p) => previewXf(c, ids, xfMove(p[0] - B[0], p[1] - B[1])) };
+      // 2DTR-004: dokud nevznikla žádná kopie, Enter u druhého bodu = první bod jako posunutí (jako AutoCAD i POSUN)
+      const first = n === 0;
+      const msg = first ? tr("Zadejte druhý bod (Enter = první bod jako posunutí) nebo") : tr("Zadejte druhý bod nebo");
+      const s = yield { k: "point", msg, base: B, kw: [EK.array, EK.exit, EK.undo], none: true, preview: (p) => previewXf(c, ids, xfMove(p[0] - B[0], p[1] - B[1])) };
+      if (s.k === "none" && first) {
+        steps.begin();
+        for (const id of transformIds(c, ids, xfMove(B[0], B[1]), true)) steps.created(id);
+        steps.commit();
+        break;
+      }
       if (s.k === "none" || (s.k === "kw" && s.id === "exit")) break;
       if (s.k === "kw" && s.id === "undo") {
         if (!steps.undo()) c.log(tr("není co vrátit"));
