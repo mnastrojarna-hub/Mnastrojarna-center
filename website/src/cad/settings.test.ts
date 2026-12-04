@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasTranslation } from "./i18n";
-import { DEFAULT_SETTINGS, DEFAULT_SHORTCUTS, DEFAULT_SKETCH_SHORTCUTS, SHORTCUT_GROUPS, defaultShortcut, exportSettings, importSettings, keyCombo, shortcutOf, sketchShortcutAction, withDefaultShortcuts, type Settings } from "./settings";
+import { DEFAULT_SETTINGS, DEFAULT_SHORTCUTS, DEFAULT_SKETCH_SHORTCUTS, SHORTCUT_GROUPS, SHORTCUT_LABELS as SHORTCUT_LABELS_SRC, defaultShortcut, exportSettings, importSettings, keyCombo, shortcutOf, sketchShortcutAction, withDefaultShortcuts, type Settings } from "./settings";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -15,8 +15,8 @@ function sourceMap(file: string, name: string): Record<string, string> {
   const block = src.slice(start, src.indexOf("\n};", start));
   return Object.fromEntries([...block.matchAll(/^\s*"?([\w.]+)"?: "([^"]+)",?$/gm)].map((m) => [m[1], m[2]]));
 }
-/** popisky příkazů v Nastavení → Klávesové zkratky */
-const SHORTCUT_LABELS = sourceMap("settings-dialog.tsx", "SHORTCUT_LABELS");
+/** popisky příkazů v Nastavení → Klávesové zkratky (vlna 24 r4: v settings.ts – čte je i příkaz `nastavení zkratka`) */
+const SHORTCUT_LABELS = SHORTCUT_LABELS_SRC;
 /** příkaz skici → nástroj skicáře */
 const SKETCH_SHORTCUT_TOOLS = sourceMap("sketcher.tsx", "SKETCH_SHORTCUT_TOOLS");
 

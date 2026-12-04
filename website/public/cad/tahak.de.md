@@ -41,4 +41,4 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 Sonst (Eingabedateien, CLI --files): `vergleichen "ref.step" toleranz 0,05` · `vorlage "kunde.dwg"` · `vorlage protokoll`
 
 ## Strenger Modus und Hilfe
-`streng` (jede ⚠ stoppt den Lauf; CLI `--strict`) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `element hilfe bohrung`
+`streng` (jede ⚠ stoppt den Lauf; CLI `--strict`) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `einstellungen liste`

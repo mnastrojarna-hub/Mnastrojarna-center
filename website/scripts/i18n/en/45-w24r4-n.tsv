@@ -1,0 +1,46 @@
+# vlna 24 r4, stopa n – příkaz nastavení
+3D model:	3D model:
+Skica (platí při otevřené skice):	Sketch (applies while a sketch is open):
+– příkaz {0} je teď bez klávesy	– command {0} now has no key
+(výchozí {0})	(default {0})
+= Klávesové zkratky (změna: nastavení zkratka <příkaz> <klávesa> | výchozí | žádná)	= Keyboard shortcuts (change: settings shortcut <command> <key> | default | none)
+= Nastavení ({0} klíčů; změna: nastavení <klíč> <hodnota>, zkratky: nastavení zkratky)	= Settings ({0} keys; change: settings <key> <value>, shortcuts: settings shortcuts)
+= nastavení {0}	= settings {0}
+✓ nastavení {0} = {1} (beze změny) · {2}	✓ settings {0} = {1} (unchanged) · {2}
+✓ nastavení {0} = {1} (bylo {2}) · {3}	✓ settings {0} = {1} (was {2}) · {3}
+✓ nastavení {0} = {1} (výchozí) · {2}	✓ settings {0} = {1} (default) · {2}
+✓ nastavení exportováno: {0} · {1} B (načte ho Nastavení → Import nebo nastavení import "{0}")	✓ settings exported: {0} · {1} B (load it with Settings → Import or settings import "{0}")
+✓ nastavení načteno ze souboru „{0}“: změněno {1} klíčů{2}	✓ settings loaded from “{0}”: {1} keys changed{2}
+✓ nastavení obnoveno na výchozí: změněno {0} klíčů{1}, zkratek {2}; uložené šablony hlavičky zůstávají	✓ settings reset to defaults: {0} keys changed{1}, {2} shortcuts; saved title block templates are kept
+✓ zkratka {0} („{1}“) – bez klávesy	✓ shortcut {0} (“{1}”) – no key
+✓ zkratka {0} („{1}“) = {2}{3}	✓ shortcut {0} (“{1}”) = {2}{3}
+0 (automaticky) až 1000 mm	0 (automatic) to 1000 mm
+každá volba okna Nastavení textem (jednotky, desetinná místa, materiál nového dílu, formát, promítání, autor a tolerance nového listu, druh razítka, kvalita sítě, myš, kolečko, mřížka, mikronávody, úvodní obrazovka, dotaz při ukládání…): klíč jako u window.mncad.setSettings nebo česky (nastavení jednotky palce); výchozí = Obnovit výchozí, export / import = soubor nastavení, zkratka = vlastní klávesa příkazu (konflikt jen s „přeřadit“); neplatná hodnota = chyba s možnostmi; v CLI platí do konce procesu	every option of the Settings window as text (units, decimals, material of a new part, sheet format, projection, author and tolerances of a new sheet, title block type, mesh quality, mouse, wheel, grid, micro tips, start screen, asking on save…): key as in window.mncad.setSettings or in words (settings units inch); reset = Restore defaults, export / import = settings file, shortcut = own key for a command (a conflict only with “reassign”); an invalid value = error with the choices; in the CLI it applies until the process ends
+klávesa „{0}“: části se píší za sebou přes + (Ctrl+Shift+B, F5)	key “{0}”: parts are joined with + (Ctrl+Shift+B, F5)
+klávesa „{0}“: chybí klávesa (samotné Ctrl / Alt / Shift nestačí)	key “{0}”: the key is missing (Ctrl / Alt / Shift alone is not enough)
+klávesa „{0}“: jen jedna klávesa s modifikátory Ctrl / Alt / Shift	key “{0}”: only one key with the modifiers Ctrl / Alt / Shift
+klávesa „{0}“: neznámá klávesa „{1}“ – písmeno, číslice, znak nebo F1–F12, Space, Delete, Enter, Tab, Home, End, PageUp, PageDown, šipky	key “{0}”: unknown key “{1}” – a letter, digit, character or F1–F12, Space, Delete, Enter, Tab, Home, End, PageUp, PageDown, arrows
+klávesa „{0}“: Shift s číslicí nebo znakem se píše výsledným znakem (Shift+1 = !)	key “{0}”: Shift with a digit or character is written as the resulting character (Shift+1 = !)
+klávesa Esc ruší záznam zkratky – vyberte jinou	the Esc key cancels recording a shortcut – choose another one
+nastavení	settings
+Nastavení „recentLimit“ je celé číslo 1–30 – zadáno {0}	Setting “recentLimit” is a whole number 1–30 – given {0}
+Nastavení „titleTemplateDefault“ je název uložené šablony hlavičky ({0}) nebo prázdný text – zadáno {1}	Setting “titleTemplateDefault” is the name of a saved title block template ({0}) or empty text – given {1}
+nastavení [výpis] · nastavení <klíč> [<hodnota> | výchozí] · nastavení výchozí · nastavení export · nastavení import "soubor.json" · nastavení zkratky · nastavení zkratka <příkaz> <klávesa> | výchozí | žádná [přeřadit]	settings [list] · settings <key> [<value> | default] · settings reset · settings export · settings import "file.json" · settings shortcuts · settings shortcut <command> <key> | default | none [reassign]
+nastavení {0} (platí v aplikaci; v CLI jen do konce běhu)	settings {0} (apply in the app; in the CLI only until the run ends)
+nastavení {0}: ano | ne (true | false, zap | vyp) – zadáno „{1}“	settings {0}: yes | no (true | false, on | off) – given “{1}”
+nastavení {0}: číslo ({1}) – zadáno „{2}“	settings {0}: a number ({1}) – given “{2}”
+nastavení {0}: jedna hodnota ({1}) – zadáno „{2}“	settings {0}: one value ({1}) – given “{2}”
+nastavení export: nejvýš název souboru – {0}	settings export: at most a file name – {0}
+nastavení import „{0}“: {1}	settings import “{0}”: {1}
+nastavení import potřebuje přiložený soubor: nastavení import "nastaveni.json" (konzole → Připojit soubor…, window.mncad.attach, CLI --files)	settings import needs an attached file: settings import "settings.json" (console → Attach file…, window.mncad.attach, CLI --files)
+nastavení import: soubor „{0}“ nelze přečíst	settings import: file “{0}” cannot be read
+nastavení import: soubor „{0}“ není přiložený ({1}) – konzole → Připojit soubor…, window.mncad.attach, CLI --files	settings import: file “{0}” is not attached ({1}) – console → Attach file…, window.mncad.attach, CLI --files
+nastavení zkratka <příkaz> <klávesa> | výchozí | žádná [přeřadit] – např. nastavení zkratka feature.fillet Ctrl+Shift+B	settings shortcut <command> <key> | default | none [reassign] – e.g. settings shortcut feature.fillet Ctrl+Shift+B
+nastavení zkratka: klávesa {0} už patří příkazu {1} („{2}“) – přeřadit: nastavení zkratka {3} {0} přeřadit (příkaz {1} pak zůstane bez klávesy)	settings shortcut: key {0} already belongs to command {1} (“{2}”) – to reassign: settings shortcut {3} {0} reassign (command {1} is then left without a key)
+nastavení zkratka: neznámý příkaz „{0}“ – příkazy vypíše nastavení zkratky (např. feature.fillet, sketch.point)	settings shortcut: unknown command “{0}” – settings shortcuts lists the commands (e.g. feature.fillet, sketch.point)
+nastavení: neznámý klíč „{0}“ – klíče: {1} · {2}	settings: unknown key “{0}” – keys: {1} · {2}
+nastavení: příkaz provádí běh textových příkazů	settings: the command is run by the text command run
+název uložené šablony hlavičky | žádná	name of a saved title block template | none
+soubor není platný JSON	the file is not valid JSON
+text v uvozovkách	text in quotes
+žádná uložená – výkres hlavička uložit „Název“	none saved – drawing header save “Name”

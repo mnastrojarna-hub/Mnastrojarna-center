@@ -2127,10 +2127,22 @@ vysvětlení a pole k opravě.
 díl s referenčním modelem a vrátí \`{ ok, text, csv, regions: [{ n, side: "extra" | "missing", volume, center, hint }] }\`;
 \`show\` zobrazí barevnou mapu odchylek (pro \`screenshot\`), \`ok\` = žádná rozdílová oblast a odchylky v toleranci.
 
-**Nastavení.** \`window.mncad.settings()\` vrátí nastavení, \`window.mncad.setSettings({ askWhereToSave: false })\` změní jen
-klíče, které mění chování a výstup: askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author,
-sheet, projection, tolerance, confirmDelete, autoExtrude, autoConstraints, snapGrid, gridStep, display, ortho, showGrid,
-bg (neznámý klíč nebo hodnota = chyba). Zkratky, jazyk a úložiště API nemění.
+**Nastavení** (každá volba okna Nastavení textem; CLI, HTTP i \`window.mncad.run\` stejně). \`nastavení\` / \`nastavení výpis\`
+vypíše klíče, hodnoty a možnosti; \`nastavení <klíč> <hodnota>\` změní volbu jako OK v okně (klíč jako u setSettings nebo
+česky: \`nastavení jednotky palce\`, \`nastavení desetinná místa úhlu 2\`, \`nastavení materiál hliník\`, \`nastavení formát A0\`,
+\`nastavení promítání A\`, \`nastavení autor "J. Novák"\`, \`nastavení razítko kompaktní\`, \`nastavení kvalita sítě jemná\`,
+\`nastavení přiblížení ke kurzoru vyp\`, \`nastavení obrátit kolečko ano\`, \`nastavení krok mřížky 5\`, \`nastavení úvod ne\`,
+\`nastavení mikronávody ne\`); \`nastavení <klíč> výchozí\` / \`nastavení výchozí\` (Obnovit výchozí; šablony hlavičky zůstanou),
+\`nastavení export\` (soubor jako tlačítko Export), \`nastavení import "nastaveni.json"\` (přiložený soubor; hodnoty projdou
+kontrolou), \`nastavení zkratky\`, \`nastavení zkratka feature.fillet Ctrl+Shift+B\` (příkaz id nebo popiskem; \`výchozí\`,
+\`žádná\`; klávesa jiného příkazu téže skupiny = chyba, \`… přeřadit\` ji výslovně přeřadí). Neplatná hodnota = chyba
+s možnostmi, nic se tiše neopraví. V CLI platí do konce procesu (nový díl, nový list); volby okna a myši tam dají ℹ ui.no-view.
+\`window.mncad.settings()\` vrátí nastavení, \`window.mncad.setSettings({ askWhereToSave: false })\` změní tytéž klíče jako
+\`nastavení\` (askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author, sheet, projection,
+tolerance, confirmDelete, autoExtrude, autoConstraints, snapGrid, gridStep, display, ortho, showGrid, bg, mouse, leftDrag,
+microTips, startScreen, showViewCube, showTriad, showChips, edgeWidth, zoomToCursor, invertZoom, showConstraints,
+recentLimit, roughness, edges, titleTemplate, titleTemplateDefault, autoRecompute; neznámý klíč nebo hodnota = chyba).
+Jazyk a úložiště API nemění.
 
 **Formařské nástroje a analýzy textem** (díl; směr vyhození \`směr +Z | -X | vx vy vz\`, výchozí +Z):
 
