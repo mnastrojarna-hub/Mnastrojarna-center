@@ -47,6 +47,8 @@ export const drawingCmdOp: OpHandler<"drawingCmd"> = async (op, ctx) => {
   r.doc = res.doc;
   r.changed = r.changed || res.changed;
   r.openDrawingAfter = r.openDrawingAfter || res.open;
+  if (res.close) [r.openDrawingAfter, r.closeDrawingAfter] = [false, true]; // VY-010: výkres zavřít (poslední slovo běhu má přednost)
+  else if (res.open) r.closeDrawingAfter = false;
   // list sestavy s kusovníkem: kopie dílu starší než díl v záložce = ⚠ s příkazem obnovy (bod 22g, jednou za běh)
   if (r.doc.kind === "assembly") reportStaleCopies(ctx, r.doc);
   // razítko / kusovník listu s označením materiálu jiné třídy než hustota (hmotnost v razítku z ní) – ⚠, jednou za běh (22g,

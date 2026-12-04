@@ -13,13 +13,13 @@
  * Svařenec kreslený jedním listem je díl (svary jsou prvky dílu) – kontroluje ho kontrola kót dílu z výsledného tělesa.
  */
 import { docSupply } from "./bom-model";
-import { sourceKey } from "./assembly";
-import { dimCheck } from "./dim-check";
-import { viewsBbox } from "./dim-complete";
-import { annToSheet, type DrawingOptions, type DrawingResult } from "./drawing";
+import { sourceKey, transformPoint } from "./assembly";
+import { dimCheck, presentDims, type DimKind } from "./dim-check";
+import { requirements, viewsBbox } from "./dim-complete";
+import { annToSheet, bindDetailDims, type DrawingOptions, type DrawingResult } from "./drawing";
 import type { DrawingIssue } from "./drawing-issues";
 import { tr } from "./i18n";
-import type { CadDoc, DrawingAnnotation, DrawingDoc, Vec2 } from "./types";
+import type { AsmComponent, CadDoc, DrawingAnnotation, DrawingDoc, Vec2, Vec3 } from "./types";
 
 type Res = Pick<DrawingResult, "views" | "texts" | "details" | "balloons" | "tables" | "bomLayout">;
 
@@ -40,7 +40,8 @@ function annPoints(res: Res, a: DrawingAnnotation): Vec2[] {
 }
 
 /** C1: detaily listu bez jediné kóty / popisu → ⚠ drawing.detail-without-dims (jedno hlášení na list) */
-export function detailIssues(res: Res, anns: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
+export function detailIssues(res: Res, anns0: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
+  const anns = bindDetailDims(res, anns0); // B07b: kóty v detailu podle nynější polohy a měřítka detailu
   const empty: string[] = [];
   for (const d of res.details ?? []) {
     const inside = anns.some((a) => (a.type === "dim" || a.type === "callout") && annPoints(res, a).some((p) => p[0] >= d.x - 0.5 && p[0] <= d.x + d.w + 0.5 && p[1] >= d.y - 0.5 && p[1] <= d.y + d.h + 0.5));
@@ -74,6 +75,128 @@ export function concentricIssues(res: Res, anns: readonly DrawingAnnotation[], o
   return [{ level: "warn", code: "drawing.dia-concentric", kind: "dia-concentric", text: tr("průměry na soustředných kružnicích: {0} – průměry rotačních ploch kótujte v podélném pohledu nebo řezu (výkres dokótovat je tam dá sám)", list), data: { groups: bad.map((g) => ({ view: g.view, r: [...g.r] })) }, ...(sheetId ? { sheetId } : {}) }];
 }
 
+/** připojovací rozměr sestavy (kolo 4, stopa v – GUI-B08 / K1-7): hodnota (kterákoli z `values`) a popis pro výpis „chybí“ */
+export type ConnDim = { kind: DimKind; values: number[]; label: string };
+
+const cfmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", ",");
+const AX = ["X", "Y", "Z"] as const;
+/** osa komponenty ve světě (směr bez posunutí) */
+const wdir = (c: Pick<AsmComponent, "placement">, d: Vec3): Vec3 => {
+  const a = transformPoint(c.placement, d);
+  const o = transformPoint(c.placement, [0, 0, 0]);
+  return [a[0] - o[0], a[1] - o[1], a[2] - o[2]];
+};
+/** bod p leží na přímce (o, d) – d jednotkový */
+const onLine = (p: Vec3, o: Vec3, d: Vec3, eps = 0.05) => {
+  const v: Vec3 = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+  const t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+  return Math.hypot(v[0] - t * d[0], v[1] - t * d[1], v[2] - t * d[2]) < eps;
+};
+const unitV = (d: Vec3): Vec3 => {
+  const l = Math.hypot(...d) || 1;
+  return [d[0] / l, d[1] / l, d[2] / l];
+};
+const AXV: Record<string, Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
+/** osy rotačních prvků komponenty ve světě (válec, trubka, kužel, díra se zadanou polohou) – čep / šroub v díře základu */
+function compAxes(c: AsmComponent): { o: Vec3; d: Vec3 }[] {
+  if (c.source.kind !== "part") return [];
+  const out: { o: Vec3; d: Vec3 }[] = [];
+  for (const f of c.source.doc.features) {
+    if (f.suppressed || !("axis" in f) || typeof f.axis !== "string" || !AXV[f.axis] || !("position" in f) || ("dirDef" in f && f.dirDef) || ("positionRef" in f && f.positionRef)) continue;
+    if (f.type !== "cylinder" && f.type !== "tube" && f.type !== "cone" && f.type !== "hole") continue;
+    out.push({ o: transformPoint(c.placement, f.position as Vec3), d: unitV(wdir(c, AXV[f.axis])) });
+  }
+  return out;
+}
+
+/**
+ * Připojovací rozměry sestavy (GUI-B08 / K1-7, kolo 4): volné díry ukotvené komponenty (základu) – průměr / závit skupiny děr,
+ * rozteč (rozsah středů na osách kolmých k ose díry, u děr na kružnici roztečná kružnice Ø) a u jediné díry poloha od kraje
+ * obálky sestavy. Díra obsazená jinou komponentou (souosá vazba s tímto poloměrem, nebo osa válce / trubky / díry jiné
+ * komponenty v ose díry – čep, pouzdro, šroub) je vnitřní uložení, ne připojovací rozměr. null = sestava nemá ukotvený díl
+ * s volnými děrami (nebo vazbu na základ nelze posoudit) – výpis pak říká „nezkontrolovány (určí konstruktér)“.
+ */
+export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { base: string[]; dims: ConnDim[] } | null {
+  const comps = doc.components ?? [];
+  const bases = comps.filter((c) => c.fixed && !c.hidden && c.source.kind === "part");
+  if (!bases.length) return null;
+  const dims: ConnDim[] = [];
+  const names: string[] = [];
+  const CONC = new Set(["concentric", "hinge", "screw"]);
+  for (const b of bases) {
+    const mates = (doc.mates ?? []).filter((m) => !m.suppressed && CONC.has(m.type));
+    const refs = mates.flatMap((m) => [m.a, m.b]);
+    // souosá vazba na základ s komponentou bez rozpoznatelné osy (import, podsestava) a bez poloměru – obsazenost nelze posoudit
+    const unknown = mates.some((m) => {
+      const [own, other] = m.a.compId === b.id ? [m.a, m.b] : m.b.compId === b.id ? [m.b, m.a] : [null, null];
+      if (!own || !other) return false;
+      const oc = comps.find((c) => c.id === other.compId);
+      return !(own.radius && own.radius > 0) && (!oc || !compAxes(oc).length);
+    });
+    if (unknown) return null;
+    const radii = refs.filter((r) => r.compId === b.id && r.radius && r.radius > 0).map((r) => r.radius!);
+    const axes = comps.filter((c) => c.id !== b.id && !c.hidden).flatMap(compAxes);
+    const pd = b.source.kind === "part" ? b.source.doc : null;
+    if (!pd) continue;
+    let own = 0;
+    for (const q of requirements(pd, null).reqs) {
+      if (!q.holes || q.kind !== "size" || q.dim === "lin" || !q.holes.exact || !q.holes.centers.length) continue;
+      const h = q.holes;
+      const d = unitV(wdir(b, h.dir));
+      const W = h.centers.map((p) => transformPoint(b.placement, p));
+      if (radii.some((r) => Math.abs(r - h.r) < 0.01 || Math.abs(2 * r - q.value) < 0.01)) continue;
+      const free = W.filter((p) => !axes.some((a) => Math.abs(Math.abs(a.d[0] * d[0] + a.d[1] * d[1] + a.d[2] * d[2]) - 1) < 1e-3 && onLine(p, a.o, d)));
+      if (!free.length) continue;
+      own++;
+      const cnt = free.length > 1 ? `${free.length}× ` : "";
+      dims.push({ kind: q.dim, values: [q.value], label: `${cnt}${q.dim === "thread" ? `M${cfmt(q.value)}` : `Ø${cfmt(q.value)}`} (${b.name})` });
+      const perp = ([0, 1, 2] as const).filter((k) => Math.abs(d[k]) < 1e-6);
+      // díry na kružnici (ne v pravoúhlé mřížce – rohy obdélníku leží na kružnici také, kótují se roztečemi): roztečná kružnice
+      const grid = perp.every((k) => new Set(free.map((p) => Math.round(p[k] * 100))).size <= 2);
+      if (free.length >= 3 && !grid) {
+        const m: Vec3 = [0, 1, 2].map((k) => free.reduce((s, p) => s + p[k], 0) / free.length) as Vec3;
+        const rr = free.map((p) => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]));
+        if (Math.max(...rr) - Math.min(...rr) < 0.01 && rr[0] > 0.01) {
+          dims.push({ kind: "dia", values: [2 * rr[0]], label: tr("roztečná kružnice Ø{0} ({1})", cfmt(2 * rr[0]), b.name) });
+          continue;
+        }
+      }
+      if (free.length >= 2) {
+        for (const k of perp) {
+          const lo = Math.min(...free.map((p) => p[k]));
+          const hi = Math.max(...free.map((p) => p[k]));
+          if (hi - lo > 0.01) dims.push({ kind: "lin", values: [hi - lo], label: tr("rozteč děr {0} ({1}, {2})", cfmt(hi - lo), AX[k], b.name) });
+        }
+      } else if (bbox) {
+        for (const k of perp) {
+          const a = free[0][k] - bbox[0][k];
+          const z = bbox[1][k] - free[0][k];
+          if (a > 0.01 && z > 0.01) dims.push({ kind: "lin", values: [a, z], label: tr("poloha díry {0} od kraje ({1}, {2})", cfmt(Math.min(a, z)), AX[k], b.name) });
+        }
+      }
+    }
+    if (own) names.push(b.name);
+  }
+  if (!dims.length) return null;
+  // stejná hodnota a druh jednou (dvě skupiny se stejnou roztečí kótuje jedna kóta)
+  const seen = new Set<string>();
+  const uniq = dims.filter((x) => {
+    const k = `${x.kind}:${x.values.map((v) => v.toFixed(3)).join("/")}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return { base: names, dims: uniq };
+}
+
+/** připojovací rozměry na listu: které jsou (hodnotou, druhem jako celkové rozměry) a které chybí */
+export function connDimCheck(dims: readonly ConnDim[], texts: { s: string; layer?: string }[]): { dim: ConnDim; present: boolean }[] {
+  const have = presentDims(texts);
+  const tol = (v: number) => Math.max(0.01, Math.abs(v) * 1e-4);
+  const same = (e: ConnDim, h: { kind: DimKind }) => h.kind === e.kind || (e.kind === "dia" && h.kind === "thread") || (e.kind === "thread" && h.kind === "dia");
+  return dims.map((e) => ({ dim: e, present: have.some((h) => same(e, h) && e.values.some((v) => Math.abs(h.value - v) <= tol(v))) }));
+}
+
 /** výsledek kontroly listu sestavy (B08 / K1-7) */
 export type AsmSheetCheck = { lines: string[]; issues: DrawingIssue[]; missing: string[] };
 
@@ -87,6 +210,7 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   if (doc.kind !== "assembly" || (o.bomOnly && (doc.drawings ?? []).some((x) => !(x.options as Partial<DrawingOptions> | undefined)?.bomOnly))) return null;
   const missing: string[] = [];
   const lines: string[] = [];
+  let connChecked = false;
   if (!o.bomOnly) {
     const chk = dimCheck(doc, viewsBbox(res.views), res.texts);
     const ok = chk.filter((x) => x.present).length;
@@ -102,6 +226,15 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
     const pos = res.balloons?.filter((b) => !b.lost).length ?? 0;
     lines.push(tr("pozice {0}", pos));
     if (comps > 0 && !pos) missing.push(tr("pozice komponent (výkres balónky ano)"));
+    // GUI-B08 / K1-7 (kolo 4): připojovací rozměry = volné díry ukotvené komponenty (průměr, rozteč / poloha)
+    const conn = asmConnectionDims(doc, viewsBbox(res.views));
+    if (conn) {
+      const cc = connDimCheck(conn.dims, res.texts);
+      const okc = cc.filter((x) => x.present).length;
+      connChecked = true;
+      lines.push(tr("připojovací rozměry {0}/{1} (volné díry ukotvené komponenty {2})", okc, cc.length, conn.base.join(", ")));
+      if (okc < cc.length) missing.push(tr("připojovací rozměry ({0}/{1}: {2})", okc, cc.length, cc.filter((x) => !x.present).map((x) => x.dim.label).join(", ")));
+    }
   }
   const sup = docSupply(doc, (c) => sourceKey(c.source));
   const noDrw = sup.make.filter((m) => !m.drawing && !opt.partHasDrawing?.(m.name)).map((m) => m.name);
@@ -111,7 +244,7 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   const sheetOnly = missing.length;
   if (noDrw.length) missing.push(tr("výkres dílu: {0} (výkresy dílů, pak sestava obnovit vše)", noDrw.slice(0, 6).join(", ") + (noDrw.length > 6 ? tr(" a dalších {0}", noDrw.length - 6) : "")));
   const bad = opt.parts === false ? missing.slice(0, sheetOnly) : missing;
-  const head = tr("Kontrola listu sestavy: {0}", lines.join(" · ")) + tr(" · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů");
+  const head = tr("Kontrola listu sestavy: {0}", lines.join(" · ")) + (connChecked ? tr("; úplnost kót dílů kontrolují výkresy dílů") : tr(" · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů"));
   const issues: DrawingIssue[] = bad.length ? [{ level: opt.agent ? "error" : "warn", code: "drawing.asm-incomplete", kind: "asm-incomplete", text: tr("list sestavy neúplný – chybí: {0}", bad.join("; ")), data: { missing: bad, agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }] : [];
   return { lines: [head], issues, missing };
 }

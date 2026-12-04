@@ -125,6 +125,8 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`výkres list 2\` · \`výkres list nový "Detail"\` · \`výkres list přejmenovat 2 "…"\` · \`výkres list smazat 2\` · \`výkres stav [list N|vše]\` | listy výkresu – další příkazy výkresu pracují s vybraným listem (viz „Výkres textem: listy, značky, kóty, export“) |
 | \`výkres nový ["Montážní"]\` · \`výkres výkresy\` · \`výkres výkresy 2\` · \`výkres výkresy přejmenovat 2 "…"\` · \`výkres výkresy smazat 2\` | další výkres téhož dílu (Výkres 2…) s vlastními listy; čísla listů, razítko „List 1/2“ a \`vše\` platí uvnitř aktivního výkresu |
 | \`výkres export pdf|dxf|dwg|svg|csv|png [vše|list N] [R2018]\` | soubor výkresu (v aplikaci se uloží / stáhne); \`vše\` = všechny listy aktivního výkresu: PDF vícestránkové, DXF / DWG / SVG / PNG jako ZIP s jedním souborem na list |
+| DXF výkresu – kóty | lineární, zarovnané, Ø a R jako entity DIMENSION (blok \`*Dn\` s geometrií, text = popisek listu) – po otevření v CAD je jde upravit; úhlové / souřadnicové kóty a DWG rozložené na čáry a texty |
+| \`výkres zavřít\` (\`drawing close\` · \`zeichnung schließen\`) | zavře výkresové prostředí jako tlačítko „Zavřít výkres“ – zpět v modelu, výkres zůstává v dokumentu (v CLI bez účinku, jen ℹ) |
 | \`výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]\` (\`drawing verify output\` · \`zeichnung prüfen ausgabe\`) | kontrola hotového výstupu (po každém \`výkres export\` běží sama): soubor se přečte zpět a porovná s listem – kóty, šipky, značky, texty, tabulky, oříznutí, překryvy; stav výstupu **HOTOVO** jen bez ✗ a bez otevřených bodů, jinak **PRACOVNÍ** se seznamem bodů (viz „Výstupní brána výkresu“) |
 | \`výkres razítko číslo="MN-1" kreslil="AI" …\` · \`výkres revize B "popis"\` · \`výkres otočení 90\` · \`výkres řez XZ poloviční\` · \`výkres kusovník ano\` · \`výkres balónky ne\` · \`kótovat základní\` | razítko, revize a další volby listu |
 | \`výkres pohled pomocný přední hrana x1 y1 x2 y2\` · \`výkres řez zalomený|natočený|částečný …\` · \`výkres přerušení přední x od 50 do 250\` · \`výkres uložení Ø40 H7\` · \`výkres revize značka B na Ø40\` · \`výkres zóny ano\` | pomocný pohled, řezy lomenou čarou, částečný řez, přerušený pohled, uložení ISO 286 s Tabulkou uložení, trojúhelníky revizí a zóny (viz „Pomocné pohledy, řezy lomenou čarou, přerušení, uložení a revize“) |
@@ -2262,6 +2264,17 @@ pixely v 3D okně:
   \`drawing.asm-incomplete\` (list agenta ✗, člověka ⚠) – list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu
   některého vyráběného dílu (\`výkres kontrola kót\` na listu sestavy vypíše „Kontrola listu sestavy: …“; připojovací
   rozměry ověří konstruktér). Svařenec na jednom listu je díl – kontroluje ho kontrola kót z tělesa.
+- **Připojovací rozměry listu sestavy (kolo 4, GUI-B08)**: má-li sestava ukotvenou komponentu (\`vložit "X" ukotvit\`) s volnými
+  děrami, „Kontrola listu sestavy“ vypíše „připojovací rozměry n/m“ – Ø / závit skupiny děr, rozteč (rozsah středů na osách
+  kolmých k ose díry; díry na kružnici = roztečná kružnice Ø) a u jediné díry polohu od kraje obálky; hodnotou jako celkové
+  rozměry. Díra s čepem / šroubem / pouzdrem v ose (souosá vazba s jejím poloměrem nebo osa válce jiné komponenty) je vnitřní
+  uložení a nepočítá se. Chybějící jsou v \`drawing.asm-incomplete\` („připojovací rozměry (0/3: 4× Ø9 (Základna), rozteč
+  děr 160 (X, Základna) …)“); kótujte je ručně: \`výkres kóta průměr pohled horní střed 20 20\`, \`výkres kóta vodorovně
+  pohled horní 20 20 180 20\`. Bez ukotvené komponenty s volnými děrami výpis říká „nezkontrolovány (určí konstruktér)“.
+- **Kóta v detailu je vázaná na model (kolo 4, B07b)**: \`výkres kóta vodorovně|svisle|šikmo pohled detail A x1 y1 x2 y2\` i kóta
+  naklikaná v kruhu detailu v GUI si pamatují body v souřadnicích pohledu, ze kterého je detail; po změně měřítka detailu
+  (\`výkres detail A měřítko 6:1\`), jeho umístění nebo přeskládání listu zůstane kóta na geometrii detailu a hodnota je
+  skutečný rozměr modelu (ne délka na listu dělená novým měřítkem).
 - **R18a – závorka jen u pomocné kóty**: kóta v závorce \`(…)\` je pomocná (odvozená, informativní). Kóta s tolerancí
   nebo funkční rozměr listu (\`kótovat … funkční …\`) v závorce = \`drawing.dim-aux-functional\` (list agenta ✗ a export
   odmítnut, list člověka ⚠) s radou \`výkres upravit aN pomocná=ne\` a dát do závorky jiný, nefunkční článek.
@@ -2592,6 +2605,9 @@ a kružnice), ne textem „ISO E“.
 \`sheets\` a \`files\`; DXF R12 rozvržení nezná a DWG se zapisuje do modelového prostoru, proto soubor na list) –
 stejný výpočet jako tlačítka ve výkresu (DWG R2000–R2018, DXF R12, kusovník CSV jen u sestavy). **PNG** je náhled listu
 (rastr, výchozí šířka 2000 px) – agent si tak výkres prohlédne. \`await window.mncad.drawingStatus({ sheet: "all" })\` = \`výkres stav vše\`.
+**Kóty v DXF výkresu** jsou entity DIMENSION (lineární otočené 0 / 90°, zarovnané, průměr, poloměr; text = popisek listu)
+s geometrií v anonymním bloku \`*Dn\` – AutoCAD / ZWCAD / LibreCAD je po otevření upraví jako kótu; úhlové a souřadnicové
+kóty a DWG zůstávají rozložené na čáry a texty. Zpětné čtení (\`výkres ověřit výstup dxf\`) bere geometrii z bloků kót.
 
 ### Příklad D – druhý list, značky, razítko a export
 

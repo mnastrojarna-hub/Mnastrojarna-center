@@ -483,7 +483,7 @@ export default {
     what: "Speichert das Blatt als DXF (AutoCAD R12) – liest fast jedes CAD; mehrere Blätter = ZIP mit einer DXF je Blatt.",
     when: "Austausch mit einem anderen CAD, Vorlage für CAM oder Laser, ältere Software.",
     steps: ["Auf DXF klicken – <Name>_vykres.dxf, bei mehreren Blättern <Name>_vykres_dxf_listy.zip."],
-    note: "DXF R12 kennt keine Layouts, daher eine Datei je Blatt.",
+    note: "DXF R12 kennt keine Layouts, daher eine Datei je Blatt. Maße sind DIMENSION-Objekte – in anderem CAD bearbeitbar.",
   },
   "drawing-ws/svg": {
     what: "Speichert das Blatt als SVG-Vektorgrafik; mehrere Blätter = ZIP mit einer SVG je Blatt.",

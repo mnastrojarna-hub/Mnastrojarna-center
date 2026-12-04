@@ -288,6 +288,8 @@ export function makeAppWorkspace(get: () => AppPortDeps): Workspace {
 export type AppHostDeps = Required<Pick<UiHooks, "openSketchId" | "openDrawing" | "view" | "surfOverlay" | "api" | "clipboard" | "saved" | "selectionNote" | "partsLoaded" | "bomFlat" | "restoreKernel" | "afterRun">> & {
   asmStack(stack: { asm: CadDoc; key: string }[], doc: CadDoc): void;
   motion(sig: MotionSignal): void;
+  /** `výkres zavřít` (VY-010): zavřít výkresové prostředí jako tlačítko „Zavřít výkres“ */
+  closeDrawing?(): void;
   /** stažení souboru z textových příkazů – vždy bez dialogu (uložit, export, výkres export, pohyb export csv) */
   download(name: string, data: Uint8Array, mime: string): Promise<void> | void;
 };
@@ -307,6 +309,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
   const ui: UiHooks = {
     openSketchId: () => get().openSketchId(),
     openDrawing: () => get().openDrawing(),
+    closeDrawing: () => get().closeDrawing?.(),
     asmStack: (s, d) => get().asmStack(s, d),
     motion: (sig) => get().motion(sig),
     view: (v) => get().view(v),

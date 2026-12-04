@@ -35,7 +35,7 @@ import { formNotesOfDoc, springMarksOf } from "./drawing-doc";
 import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
 import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
-import { gearTablesOf } from "./gears/data";
+import { drawingGearTables } from "./gears/data";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
 import { exportStats } from "./export-verify";
@@ -418,7 +418,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
         if (m.opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(m.doc) };
         // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts; R22: výchozí zapnuto
-        if (!meta.gears && m.opts?.gearTable !== false && dd.kind !== "assembly") meta = { ...meta, gears: gearTablesOf(m.doc) };
+        if (!meta.gears && m.opts?.gearTable !== false && dd.kind !== "assembly") meta = { ...meta, gears: drawingGearTables(m.doc) }; // TG2-TABULKA-2X: polotovar + zuby = jedna tabulka
         // osy drátu zjednodušených pružin (poloha odkazem je známá ze stavby výše)
         if (!meta.springs && springs === "simple") {
           const marks = springMarksOf(dd);

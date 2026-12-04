@@ -15,7 +15,7 @@ import { linMeaning, type SmartDims, type SmartReport } from "./drawing-dims";
 import { overdeterminedChain, sameSize, toleranceCheck, type ChainMember, type RefTolDim, type TolDim } from "./drawing-functional";
 import { hasDrawnSprings, threadsOfDoc } from "./drawing-doc";
 import { gearTableStatus } from "./drawing-geartable";
-import { gearTablesOf } from "./gears/data";
+import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
@@ -414,7 +414,9 @@ export function dimDuplicates(views: PlacedView[], anns: DrawingAnnotation[]): D
     const v = views.find((x) => x.key === a.view);
     if (a.type === "dim") {
       if ((a.kind === "horizontal" || a.kind === "vertical") && v?.cam) key = linMeaning(v.cam, a.kind === "horizontal" ? "h" : "v", a.a, a.b, a.prefix ?? a.text ?? "");
-      else if (isRadialDim(a)) key = `R:${a.view}:${a.kind}:${a.c.map((x) => x.toFixed(3)).join()}:${a.r.toFixed(3)}`;
+      // TXT-11 (kolo 4): Ø12 a R6 na téže kružnici jsou totéž kótování (klíč = kružnice, ne druh kóty); pomocná kóta v závorce
+      // (výslovně informativní – výkres upravit aN pomocná=ano) se nepočítá
+      else if (isRadialDim(a)) key = a.prefix?.startsWith("(") ? null : `R:${a.view}:${a.c.map((x) => x.toFixed(3)).join()}:${a.r.toFixed(3)}`;
       else if (a.kind === "aligned") key = `A:${a.view}:${[a.a, a.b].map((p) => p.map((x) => x.toFixed(3)).join()).sort().join("|")}`;
     } else if (a.type === "callout") key = `C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}`;
     if (!key) continue;
@@ -430,7 +432,7 @@ export function dimDuplicates(views: PlacedView[], anns: DrawingAnnotation[]): D
  * listu (řez mimo těleso ✗, pohledy se nevejdou ⚠ … – cad/drawing-issues.ts) a vlastní nálezy příkazu (překryv poznámky,
  * vynechané kóty, řádky „! …“) pro protokol – engine podle druhu rozhodne, kdy je zapíše (cad/engine/ops/drawing-cmd.ts).
  */
-export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; issues?: DrawingIssue[] };
+export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; issues?: DrawingIssue[]; /** VY-010: zavřít výkresové prostředí */ close?: boolean };
 
 const TITLE_KEY: Record<TitleField, string> = { name: "název", number: "číslo", author: "kreslil", revision: "revize", date: "datum", material: "materiál", tolerance: "nepředepsané", edges: "hrany", note: "poznámka" };
 const today = () => new Date().toLocaleDateString(cadLocale());
@@ -747,7 +749,7 @@ export function exportGuard(doc: CadDoc, sheets: number[]): AuditFinding[] {
 /** příkazy, u kterých protokol ukáže hlášení výpočtu listu řádkem ✗ / ⚠ (ostatní je vrací jen v `issues`) */
 const ISSUE_LINES = new Set<DrawingCmd["k"]>(["set", "dim", "views"]);
 /** kola dílu pro stav výkresu (sestava = žádná) */
-const gearsOf = (doc: CadDoc) => (doc.kind === "assembly" ? [] : gearTablesOf(doc));
+const gearsOf = (doc: CadDoc) => (doc.kind === "assembly" ? [] : drawingGearTables(doc)); // TG2-TABULKA-2X
 const ISSUE_KINDS = new Set<DrawingIssue["kind"]>(["section-miss", "section-legacy", "sheet-fit", "view-lost", "hole-table-overlap", "gear-table-overlap"]);
 
 /**
@@ -805,6 +807,8 @@ function guardAgentText(doc0: CadDoc, doc: CadDoc): void {
 }
 
 async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, env: DrawingEnv): Promise<DrawingCmdResult> {
+  // VY-010 (kolo 4): `výkres zavřít` = tlačítko „Zavřít výkres“ – aplikace se vrátí do modelu, list se nezakládá ani nemění
+  if (cmd.k === "close") return { doc: doc0, log: [tr("✓ výkres zavřen – zpět v modelu; výkres zůstává v dokumentu")], changed: false, open: false, close: true };
   if (doc0.kind === "assembly" && cmd.k === "dim" && cmd.mode === "smart") throw new Error(tr("Chytré kóty jsou pro díly – u sestavy použijte „kótovat celkově“ a pozice"));
   const doc: CadDoc = { ...doc0, drawings: doc0.drawings?.length ? [...doc0.drawings] : [newSheet(doc0)] };
   const created = !doc0.drawings?.length;

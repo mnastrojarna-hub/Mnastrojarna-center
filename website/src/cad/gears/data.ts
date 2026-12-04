@@ -71,3 +71,22 @@ export function gearTablesOf(doc: Pick<CadDoc, "features">): GearTable[] {
   }
   return out;
 }
+
+/**
+ * Tabulky ozubení na výkres (TG2-TABULKA-2X, kolo 4 – R22): totéž ozubení jednou. Polotovar kola (`out: blank`) a řezání
+ * zubů do tělesa (`out: teeth`) se stejnými údaji jsou JEDNO vyráběné ozubení – zůstane tabulka prvku, který zuby
+ * skutečně vyrábí (zuby / celé kolo), ne dvě stejné tabulky vedle sebe. Jiná kola dílu (jiné údaje) zůstanou.
+ */
+export function drawingGearTables(doc: Pick<CadDoc, "features">): GearTable[] {
+  const all = gearTablesOf(doc);
+  const outOf = (t: GearTable) => (doc.features.find((f) => f.id === t.featureId) as { data?: { out?: unknown } } | undefined)?.data?.out;
+  const key = (t: GearTable) => `${t.ext}|${JSON.stringify(t.rows)}`;
+  const keep: GearTable[] = [];
+  for (const t of all) {
+    const k = key(t);
+    const i = keep.findIndex((x) => key(x) === k);
+    if (i < 0) keep.push(t);
+    else if (outOf(keep[i]) === "blank" && outOf(t) !== "blank") keep[i] = t; // vyráběné ozubení má přednost před polotovarem
+  }
+  return keep;
+}

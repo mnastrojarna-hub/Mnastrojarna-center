@@ -51,7 +51,16 @@ export type DText = {
   brand?: boolean;
   /** jednotka obsahu listu (R19 – cad/drawing-units.ts); zapisovače ho nečtou */
   u?: string;
+  /** definice kóty pro DXF (TXT-08): popisek kóty nese body, ze kterých toDxf zapíše entitu DIMENSION */
+  dd?: DxfDimDef;
 };
+
+/**
+ * Kóta pro DXF DIMENSION (TXT-08, kolo 4) v mm listu (y dolů): `lin` = otočená lineární (úhel `rot` 0 / 90°), `aligned`
+ * = zarovnaná, `dia` / `rad` = průměr / poloměr; `p1`/`p2` = počátky vynášecích čar (u `dia` protilehlý bod a bod
+ * kružnice, u `rad` střed a bod kružnice), `line` = bod kótovací čáry, `at` = střed textu, `text` = popisek.
+ */
+export type DxfDimDef = { kind: "lin" | "aligned" | "dia" | "rad"; p1: Vec2; p2: Vec2; line: Vec2; at: Vec2; text: string; rot?: number };
 
 export type DrawingMeta = {
   name: string;
@@ -336,7 +345,7 @@ export type DrawingResult = {
   /** počet tabulek údajů pružin na listu (volba springTable) */
   springTables?: number;
   /** umístěné detailní pohledy (list: levý horní roh, velikost) */
-  details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number }[];
+  details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number; /** B07b: pohled a kruh detailu v souřadnicích pohledu */ src?: { view: string; cx: number; cy: number; r: number } }[];
   /**
    * pozice (balónky) – střed kroužku na listu; vlna 22, bod 17: pohled, kotva odkazové čáry `a`, poloměr, způsob umístění
    * (auto / posunutá / zamčená), přiřazení pohledu (ručně / auto) a `lost` = nenašlo se volné místo
@@ -3018,6 +3027,17 @@ function linearDim(polys: Poly[], texts: DText[], p1: Vec2, p2: Vec2, n: Vec2, o
   const nx = Math.sin(rad);
   const ny = -Math.cos(rad);
   texts.push({ x: (a[0] + b[0]) / 2 + nx * 1, y: (a[1] + b[1]) / 2 + ny * 1, s: label ?? prefix + fmt(value), size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 1e-6 ? 0 : ang, layer: "dim" });
+  const t = texts[texts.length - 1];
+  t.dd = linDef(p1, p2, a, b, [t.x, t.y], t.s);
+}
+
+/** definice lineární kóty pro DXF (TXT-08): kótovací čára `l0`→`line` vodorovná / svislá = otočená (0 / 90°), jinak zarovnaná */
+function linDef(p1: Vec2, p2: Vec2, l0: Vec2, line: Vec2, at: Vec2, text: string): DxfDimDef {
+  const dx = Math.abs(line[0] - l0[0]);
+  const dy = Math.abs(line[1] - l0[1]);
+  if (dy < 1e-6 && dx > 1e-6) return { kind: "lin", p1, p2, line, at, text, rot: 0 };
+  if (dx < 1e-6 && dy > 1e-6) return { kind: "lin", p1, p2, line, at, text, rot: 90 };
+  return { kind: "aligned", p1, p2, line, at, text };
 }
 
 function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }, teeth = false, weld: readonly { c: Vec2; r: number }[] = []) {
@@ -3986,7 +4006,7 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
   const center: Vec2 = [at[0] + size / 2, at[1] + size / 2];
   polys.push({ layer: "thin", pts: circlePts(center, size / 2, 64) });
   texts.push({ x: center[0], y: at[1] - 3, s: `${d.label} (${scaleLabel(d.scale)})`, size: 4.5, bold: true, anchor: "middle", layer: "text" });
-  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: size, h: size, scale: d.scale });
+  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: size, h: size, scale: d.scale, src: { view: d.view, cx: d.cx, cy: d.cy, r: d.r } });
   return true;
 }
 
@@ -4222,7 +4242,14 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
   add(0, "STYLE", 2, "ISO", 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 3.5, 3, "isocp.shx", 4, "");
   add(0, "ENDTAB");
   add(0, "ENDSEC");
-  add(0, "SECTION", 2, "ENTITIES");
+  // TXT-08 (kolo 4): kóta s definicí (popisek nese `dd`, jednotka listu `u`) = entita DIMENSION s anonymním blokem *Dn její
+  // geometrie (čáry, šipky, text) – AutoCAD / ZWCAD / LibreCAD ji zobrazí jako kótu a po otevření ji jde upravit; ostatní
+  // obsah listu (i kóty bez definice: úhlové, souřadnicové) zůstává přímo v ENTITIES
+  const defs = new Map<string, Set<DxfDimDef>>();
+  for (const t of texts) if (t.dd && t.u) defs.set(t.u, (defs.get(t.u) ?? new Set()).add(t.dd));
+  const dims = [...defs].filter(([, d]) => d.size === 1).map(([u, d]) => ({ u, d: [...d][0] }));
+  const inDim = new Set(dims.map((x) => x.u));
+  const body = (polys: Poly[], texts: DText[]) => {
   for (const p of polys) {
     const layer = DXF_LAYER[p.layer];
     if (p.img) {
@@ -4279,6 +4306,30 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
     add(0, "TEXT", 8, layer, 10, f(t.x), 20, f(H - t.y), 30, 0, 40, f(t.size * 0.72), 1, dxfText(t.s), 50, f(-(t.rotate ?? 0)), 7, "ISO");
     if (al) add(72, al, 11, f(t.x), 21, f(H - t.y), 31, 0);
   }
+  };
+  if (dims.length) {
+    add(0, "SECTION", 2, "BLOCKS");
+    dims.forEach(({ u }, i) => {
+      add(0, "BLOCK", 8, "0", 2, `*D${i + 1}`, 70, 1, 10, 0, 20, 0, 30, 0, 3, `*D${i + 1}`);
+      body(polys.filter((p) => p.u === u), texts.filter((t) => t.u === u));
+      add(0, "ENDBLK", 8, "0");
+    });
+    add(0, "ENDSEC");
+  }
+  add(0, "SECTION", 2, "ENTITIES");
+  body(dims.length ? polys.filter((p) => !p.u || !inDim.has(p.u)) : polys, dims.length ? texts.filter((t) => !t.u || !inDim.has(t.u)) : texts);
+  const P = (q: Vec2, c: number) => add(c, f(q[0]), c + 10, f(H - q[1]), c + 20, 0);
+  dims.forEach(({ d }, i) => {
+    add(0, "DIMENSION", 8, "KOTY", 2, `*D${i + 1}`);
+    P(d.kind === "rad" ? d.p1 : d.kind === "dia" ? d.p1 : d.line, 10);
+    P(d.at, 11);
+    add(70, { lin: 0, aligned: 1, dia: 3, rad: 4 }[d.kind], 1, dxfText(d.text));
+    if (d.kind === "lin" || d.kind === "aligned") {
+      P(d.p1, 13);
+      P(d.p2, 14);
+      if (d.kind === "lin") add(50, d.rot ?? 0);
+    } else P(d.p2, 15);
+  });
   add(0, "ENDSEC", 0, "EOF");
   return o.join("\n") + "\n";
 }
@@ -4346,6 +4397,7 @@ function fitTable(d: DrawingResult, rows: ReturnType<typeof fitRows>, polys: Pol
 // ---------------- uživatelské kóty a poznámky (asociativní) ----------------
 
 import type { DrawingAnnotation, GdtSymbol } from "./types";
+import type { DetailDimRef } from "./types"; // B07b (kolo 4)
 import { calloutGeometry, calloutLines, symbolsAsGeometry } from "./drawing-symbols";
 import { ordinateGeom } from "./drawing-ordinate";
 
@@ -4801,6 +4853,9 @@ function radialDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Radial
   }
   // úchylky uložení (dev) přidá volající za tento popisek (annotationGeometry – s náhradními polohami)
   texts.push({ x: K[0] + (right ? 1 : -1) - (right ? 0 : dw), y: K[1] - 1, s: label, size: 3.5, anchor: right ? "start" : "end", layer: "dim" });
+  // DXF DIMENSION (TXT-08): průměr = protilehlý bod a bod kružnice, poloměr = střed a bod kružnice
+  const far: Vec2 = [C[0] - (E[0] - C[0]), C[1] - (E[1] - C[1])];
+  texts[texts.length - 1].dd = a.kind === "diameter" ? { kind: "dia", p1: far, p2: E, line: K, at: K, text: label } : { kind: "rad", p1: C, p2: E, line: K, at: K, text: label };
 }
 
 /** výška písma úchylek uložení za kótou */
@@ -4885,8 +4940,49 @@ function revTriangle(polys: Poly[], texts: DText[], c: Vec2, rev: string) {
   texts.push({ x: c[0], y: c[1] + 1.35, s: rev, size: 2.4, anchor: "middle", bold: true, layer: "text" });
 }
 
+/** B07b: odkaz kóty na detail (body v souřadnicích pohledu, ze kterého je detail) – chybí = kóta s vazbou jen na list */
+export const dimDetailRef = (a: DrawingAnnotation): DetailDimRef | undefined => (a.type === "dim" ? (a as { det?: DetailDimRef }).det : undefined);
+
+/** B07b: bod pohledu, ze kterého je detail → bod listu v nynějším umístění a měřítku detailu (null = detail na listu není) */
+export function detailToSheet(d: Partial<Pick<DrawingResult, "details">>, label: string, q: Vec2): Vec2 | null {
+  const x = d.details?.find((t) => t.label === label);
+  if (!x?.src || !x.scale) return null;
+  return [x.x + (q[0] - (x.src.cx - x.src.r)) * x.scale, x.y + (q[1] - (x.src.cy - x.src.r)) * x.scale];
+}
+
+/**
+ * B07b (kolo 4): kóty v detailu s odkazem `det` (souřadnice pohledu, ze kterého je detail) se na list převedou přes NYNĚJŠÍ
+ * polohu a měřítko detailu – po změně měřítka detailu, jeho umístění nebo přeskládání listu kóta zůstane na geometrii detailu
+ * (dřív zůstala na starém místě listu). Kóta bez odkazu a kóta detailu, který na listu není, zůstávají beze změny.
+ */
+export function bindDetailDims<T extends DrawingAnnotation>(d: Partial<Pick<DrawingResult, "details">>, anns: readonly T[]): T[] {
+  if (!d.details?.length || !anns.some((a) => dimDetailRef(a))) return anns as T[];
+  return anns.map((a) => {
+    const r = dimDetailRef(a);
+    if (!r) return a;
+    const A = detailToSheet(d, r.label, r.p1);
+    const B = detailToSheet(d, r.label, r.p2);
+    return A && B ? ({ ...a, a: A, b: B } as T) : a;
+  });
+}
+
+/**
+ * B07b: délková kóta s vazbou na list, jejíž oba body leží v kruhu téhož detailu (kóta naklikaná v detailu v GUI) – odkaz na
+ * detail v souřadnicích pohledu, ze kterého je detail; jinak beze změny.
+ */
+export function withDetailRef<T extends DrawingAnnotation>(d: Partial<Pick<DrawingResult, "details">>, a: T): T {
+  if (a.type !== "dim" || a.view !== "sheet" || !("a" in a) || !("b" in a) || a.kind === "angle" || dimDetailRef(a)) return a;
+  const pa = a.a as Vec2;
+  const pb = a.b as Vec2;
+  const x = d.details?.find((t) => t.src && t.scale && [pa, pb].every((q) => Math.hypot(q[0] - (t.x + t.w / 2), q[1] - (t.y + t.h / 2)) <= t.w / 2 + 0.5));
+  if (!x?.src || !x.scale) return a;
+  const back = (q: Vec2): Vec2 => [x.src!.cx - x.src!.r + (q[0] - x.x) / x.scale!, x.src!.cy - x.src!.r + (q[1] - x.y) / x.scale!];
+  return { ...a, det: { label: x.label, view: x.src.view, p1: back(pa), p2: back(pb) } };
+}
+
 /** Geometrie (čáry + texty v mm listu) pro uživatelské poznámky a kóty. */
 export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"> & Partial<Pick<DrawingResult, "fitShow" | "revHide" | "details" | "frameRect">>, annotations: DrawingAnnotation[]): AnnGeometry {
+  annotations = bindDetailDims(d, annotations); // B07b: kóty v detailu podle nynější polohy a měřítka detailu
   const polys: Poly[] = [];
   const texts: DText[] = [];
   const marks: AnnGeometry["marks"] = [];
@@ -5021,7 +5117,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         const nx = Math.sin(rad);
         const ny = -Math.cos(rad); // kolmo „nad“ čáru (SVG y dolů)
         const mid: Vec2 = [(A2[0] + B2[0]) / 2 + nx * 1.2, (A2[1] + B2[1]) / 2 + ny * 1.2];
-        texts.push({ x: mid[0], y: mid[1], s: label, size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 0.01 ? undefined : ang, layer: "dim" });
+        texts.push({ x: mid[0], y: mid[1], s: label, size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 0.01 ? undefined : ang, layer: "dim", dd: linDef(A, B, A2, B2, mid, label) });
         // úchylky (menší písmo) za popiskem ve směru textu
         const dev = fitDev(dm, value, label);
         if (dev) pushDev(texts[texts.length - 1], dev);

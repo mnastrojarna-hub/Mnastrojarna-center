@@ -388,6 +388,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
     host.ui?.afterRun?.();
   }
   if (r.openDrawingAfter) host.ui?.openDrawing?.();
+  else if (r.closeDrawingAfter) host.ui?.closeDrawing?.(); // VY-010
   if (res) {
     // výsledek až po výpočtu: ✓ = platné těleso a operace se projevila, ⚠ = zpracováno s výhradou, ✗ = selhalo; u delších prvků
     // čas výpočtu; prvek bez výsledku stavby = ⚠ feature.unverified (nikdy ✓); prvky jiných dokumentů běhu ohlásil `verify` výš

@@ -243,14 +243,31 @@ export function overlapKindText(k: OverlapKind): string {
   }
 }
 
+/** název tabulky listu do hlášení (VYK-V13): kód druhu → „tabulka revizí“, „kusovník“ … */
+const tableName = (kind: string): string =>
+  kind === "bom" ? tr("kusovník") : kind === "revisions" ? tr("tabulka revizí") : kind === "holes" ? tr("tabulka děr") : kind === "springs" ? tr("tabulka údajů pružiny") : kind === "title" ? tr("razítko") : kind;
+
+/** rada k překryvu jiné tabulky než kusovníku (VYK-V13): `view` = přes pohled, jinak přes značku rámu */
+function tableTip(kind: string, view: boolean): string {
+  const name = tableName(kind);
+  if (!view) return tr("{0} přes čáru nebo centrovací značku rámu: jiný formát nebo orientace listu", name);
+  if (kind === "revisions") return tr("tabulka revizí (vpravo nahoře) přes pohled: menší měřítko nebo větší formát listu, starší revize lze z tabulky smazat (výkres revize smazat A)");
+  return tr("{0} přes pohled: menší měřítko nebo větší formát listu", name);
+}
+
 /** rada podle druhů překryvů */
 export function overlapAdvice(o: SheetOverlaps): string {
   const k = o.byKind;
   const tips: string[] = [];
   if (k["balloon-balloon"] || k["balloon-text"] || k["balloon-geometry"] || k["leader-balloon"] || k["leader-anchor"] || k["leader-dim"] || k["balloon-table"] || k["balloon-frame"])
     tips.push(tr("rozdělte pozice do pohledů (výkres pozice pohled horní 13-30), posuňte a zamkněte pozici (výkres vygenerované posun pos:7 dx dy · výkres pozice zamknout 7) nebo zvolte větší formát"));
-  if (k["table-frame"]) tips.push(tr("tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list) nebo jiný formát"));
-  if (k["table-geometry"]) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list) nebo větší formát"));
+  // VYK-V13 (kolo 4): rada podle tabulky, která skutečně koliduje – u tabulky revizí, děr, pružiny či razítka ne „rozdělte kusovník“
+  const hitTables = (kind: OverlapKind) => new Set(o.hits.filter((h) => h.kind === kind).map((h) => h.what.split(" ")[0]));
+  const tf = hitTables("table-frame");
+  const tg = hitTables("table-geometry");
+  if (k["table-frame"] && (tf.has("bom") || !tf.size)) tips.push(tr("tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list) nebo jiný formát"));
+  if (k["table-geometry"] && (tg.has("bom") || !tg.size)) tips.push(tr("kusovník ve sloupcích nebo na samostatném listu (výkres kusovník sloupce | list) nebo větší formát"));
+  for (const t of new Set([...tf, ...tg])) if (t !== "bom") tips.push(tableTip(t, tg.has(t)));
   if (k["text-text"] || k["text-geometry"] || k["text-frame"]) tips.push(tr("posuňte kótu / poznámku (výkres upravit <id> posun=\"dx dy\" | odsazení=…)"));
   return tips.join("; ");
 }
@@ -279,6 +296,6 @@ export function withoutKnownTexts(o: SheetOverlaps, texts: Iterable<string>): Sh
 /** text hlášení ⚠ drawing.overlap pro list (null = bez překryvů) */
 export function overlapIssueText(o: SheetOverlaps): string | null {
   if (!o.total) return null;
-  const ex = o.hits.slice(0, 3).map((h) => h.what).join("; ");
+  const ex = o.hits.slice(0, 3).map((h) => (h.kind === "table-geometry" ? tableName(h.what) : h.what)).join("; ");
   return tr("{0} překryvů – {1}; např. {2} – {3}", o.total, OVERLAP_KINDS.filter((k) => o.byKind[k]).map((k) => `${overlapKindText(k)} ${o.byKind[k]}`).join(", "), ex, overlapAdvice(o));
 }
