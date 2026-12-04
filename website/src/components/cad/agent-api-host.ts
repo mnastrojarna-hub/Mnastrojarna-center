@@ -14,6 +14,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { scriptOfDoc } from "./doc-script-host";
 import { selectFaces, type MncadApi } from "@/cad/agent";
 import { pendingSelection } from "@/cad/agent-select";
+import type { AppWhat } from "@/cad/agent-app";
 import {
   applySettingsPatch,
   bytesToBase64,
@@ -122,6 +123,9 @@ export type ApiHost = {
   drawEnv?: () => DrawingExtras;
   /** projekt uložen (neuložené změny = žádné) */
   markSaved?: (d: CadDoc) => void;
+  /** vlna 24, kolo 4 (DA-028 až DA-031): okno programu – paleta (s hledaným textem), úvodní obrazovka, dokumentace / příručka
+   *  v nové záložce prohlížeče; false = prohlížeč záložku zablokoval */
+  openApp?: (what: AppWhat, query?: string) => boolean;
 };
 
 /* ───────────────────────── pomocné ───────────────────────── */
@@ -371,6 +375,17 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     case "shrinkage": {
       // jen dokument – stejný krok jako CLI (mold.ts shrinkageStep, TXT-02)
       return shrinkageStep(d, cmd.pct, cmd.label);
+    }
+    case "example":
+      return { log: [] }; // ukázku otevře engine sám (engine/ops/app.ts)
+    case "app": {
+      // vlna 24, kolo 4 (DA-028 až DA-031): Data › Program textem
+      if (!cmd.what) return { log: [] };
+      const ok = host.openApp?.(cmd.what, cmd.query) ?? false;
+      if (cmd.what === "palette") return { log: [ok ? (cmd.query ? tr("✓ paleta příkazů otevřena – hledá „{0}“", cmd.query) : tr("✓ paleta příkazů otevřena (Ctrl+K)")) : tr("ℹ paletu příkazů se nepodařilo otevřít")] };
+      if (cmd.what === "start") return { log: [ok ? tr("✓ úvodní obrazovka otevřena") : tr("ℹ úvodní obrazovku se nepodařilo otevřít")] };
+      const what = cmd.what === "docs" ? tr("dokumentace") : tr("příručka PDF");
+      return { log: [ok ? tr("✓ {0} otevřena v nové záložce prohlížeče", what) : tr("ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše", what)] };
     }
   }
 }

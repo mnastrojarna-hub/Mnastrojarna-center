@@ -39,8 +39,8 @@ export function fuzzyScore(query: string, text: string): number {
 }
 
 /** Paleta příkazů (Ctrl+K): vyhledávání všech příkazů CAD s klávesnicí. */
-export function CommandPalette({ commands, onClose, extra }: { commands: Command[]; onClose: () => void; extra?: (query: string) => Command[] }) {
-  const [q, setQ] = useState("");
+export function CommandPalette({ commands, onClose, extra, initial }: { commands: Command[]; onClose: () => void; extra?: (query: string) => Command[]; /** hledaný text předem (`program paleta <hledat>`) */ initial?: string }) {
+  const [q, setQ] = useState(initial ?? "");
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);

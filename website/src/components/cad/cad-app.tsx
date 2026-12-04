@@ -347,6 +347,8 @@ export function CadApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState<null | { query?: string }>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState(""); // `program paleta <hledat>` (vlna 24, kolo 4 – DA-030)
+  const startByAgent = useRef(false); // `program úvodní obrazovka`: běh ji po skončení nezavře (DA-031)
   const [startOpen, setStartOpen] = useState(false);
   const [moldTools, setMoldTools] = useState(false);
   const [draftSetup, setDraftSetup] = useState<DraftSetup>({ on: false, pull: [0, 0, 1], minDeg: 1 });
@@ -909,7 +911,8 @@ export function CadApp() {
     bomFlat: () => bomFlatRef.current,
     restoreKernel: () => restoreKernelRef.current(),
     afterRun: () => {
-      setStartOpen(false);
+      if (!startByAgent.current) setStartOpen(false);
+      startByAgent.current = false;
       track("cad_agent_run");
     },
     download: (name, data, mime) => writeSaved({ name, handle: null }, data as BlobPart, mime), // výstupy textových příkazů: vždy bez dialogu (w11)
@@ -1021,6 +1024,22 @@ export function CadApp() {
     markSaved: (d) => {
       savedJson.current = JSON.stringify(d);
       if (d === histRef.current.present) dirty.current = false;
+    },
+    // vlna 24, kolo 4 (DA-028 až DA-031): Data › Program textem – stejné akce jako tlačítka
+    openApp: (what, q) => {
+      if (what === "palette") {
+        setPaletteQuery(q ?? "");
+        setPaletteOpen(true);
+        return true;
+      }
+      if (what === "start") {
+        startByAgent.current = true;
+        setStartOpen(true);
+        return true;
+      }
+      const w = window.open(what === "docs" ? langMeta().docs : CAD_LINKS.pdf, "_blank");
+      if (w) w.opener = null;
+      return !!w;
     },
   };
   /** diagnostika prostředí pro podporu (bez dat dokumentu) do schránky */
@@ -5108,7 +5127,11 @@ export function CadApp() {
         {paletteOpen && (
           <CommandPalette
             commands={buildCommands()}
-            onClose={() => setPaletteOpen(false)}
+            initial={paletteQuery}
+            onClose={() => {
+              setPaletteOpen(false);
+              setPaletteQuery("");
+            }}
             extra={(q) => {
               if (!/^[a-zá-ž]+\s+\S/i.test(q) && !/^[[{]/.test(q)) return [];
               const p = parseAgentText(q);
