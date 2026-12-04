@@ -110,6 +110,26 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(codes(c, "drawing.dia-concentric")[0].text).toMatch(/Ø30, Ø20/);
   }, 240_000);
 
+  it("C6: dokótování řadí kóty v řadě – v pohledu a směru je kratší kóta blíž obrysu než delší", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, ['nový díl "Rada"', "kvádr 100 60 20", "díra 8 skrz v 15 15 20", "díra 8 skrz v 40 15 20", "díra 8 skrz v 70 15 20", "výkres A3 na šířku pohledy přední,horní", "kótovat nic", ...HEAD, "výkres dokótovat"].join("\n"), hostOf());
+    expect(formatConsole(r)).toMatch(/Úplnost kót po dokótování: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
+    const anns = (ws.present().drawings?.[0]?.annotations ?? []).filter((a) => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") && "a" in a);
+    const rows = new Map<string, { len: number; off: number }[]>();
+    for (const a of anns) {
+      if (a.type !== "dim" || !("a" in a) || !("b" in a) || (a.kind !== "horizontal" && a.kind !== "vertical")) continue;
+      const k = a.kind === "horizontal" ? 0 : 1;
+      const key = `${a.view}:${a.kind}:${Math.sign(a.offset)}`;
+      rows.set(key, [...(rows.get(key) ?? []), { len: Math.abs(a.b[k] - a.a[k]), off: Math.abs(a.offset) }]);
+    }
+    const multi = [...rows.values()].filter((x) => x.length >= 2);
+    expect(multi.length).toBeGreaterThanOrEqual(1);
+    for (const row of multi) {
+      const byOff = [...row].sort((x, y) => x.off - y.off);
+      for (let i = 1; i < byOff.length; i++) expect(byOff[i].len, JSON.stringify(row)).toBeGreaterThanOrEqual(byOff[i - 1].len - 1e-6);
+    }
+  }, 240_000);
+
   it("K1-7: svařenec na jednom listu se kontroluje jako díl – všechna tělesa listu, výpis nekótovaného prvku, dokótovat → n/n", async () => {
     const host = hostOf();
     const weld = ['nový díl "Spoj T"', "kvádr 200 100 12 v -100 0 0", "kvádr 10 100 80 v -5 0 12 nové těleso Stojina", "svar koutový a5 hrana u 5 50 12 oboustranně metoda 135", "výkres A3 na šířku pohledy přední,horní,pravý", ...HEAD];

@@ -42,3 +42,20 @@ describe("snapToOutline (C11)", () => {
     expect(snapToOutline(polys, [50, 25], 5)).toBeNull();
   });
 });
+
+describe("B07f: krátká kóta – šipky zvenku", async () => {
+  const { annotationGeometry } = await import("./drawing");
+  const base = { sheet: { name: "A4" as const, w: 297, h: 210 }, views: [], scale: "1:1", scaleValue: 1, polys: [], texts: [], svg: "", dxf: "", warnings: [] };
+  /** x těla šipek (druhý bod trojúhelníku) vůči hrotům u kóty z x = 100 do x = 100 + len */
+  const bodies = (len: number) => {
+    const g = annotationGeometry(base, [{ id: "k", view: "sheet", type: "dim", kind: "horizontal", a: [100, 100], b: [100 + len, 100], offset: 8 }]);
+    return g.polys.filter((p) => p.fill).map((p) => ({ tip: p.pts[0][0], body: p.pts[1][0] }));
+  };
+  it("kóta 4 mm: šipky mimo kótu (tělo šipky vně), kóta 20 mm: šipky uvnitř", () => {
+    const s = bodies(4);
+    expect(s).toHaveLength(2);
+    for (const a of s) expect(a.tip === 100 ? a.body < 100 : a.body > 104).toBe(true);
+    const l = bodies(20);
+    for (const a of l) expect(a.tip === 100 ? a.body > 100 : a.body < 120).toBe(true);
+  });
+});
