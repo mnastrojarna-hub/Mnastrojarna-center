@@ -26,7 +26,7 @@ import { threadOfFeature } from "./thread-spec";
 import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
 import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, holeInBody, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
-import { dimAffixes, dimShownText, fmtDimTol, isAuxDim } from "./dim-tol";
+import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import type { PartGeom } from "./drawing-dims-geom";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, Vec2, Vec3 } from "./types";
@@ -96,6 +96,8 @@ export type DimReq = {
   why?: string;
   /** tolerance kót, které položku splňují ("" = bez tolerance) */
   tols?: string[];
+  /** id poznámek listu (kót, popisů), které položku splnily – R9c: polohová tolerance ⌖ platí jen pro skupinu, ke které je připojená */
+  anns?: string[];
   /** funkční položka: stav tolerance */
   tolState?: "ok" | "missing" | "differs";
   /** R8 (vlna 24): položka z výsledného tělesa – plochy B-repu (F = index + 1) a druh (cad/dim-brep.ts) */
@@ -223,7 +225,8 @@ export function annTolerance(a: DrawingAnnotation): string {
 export function dimTextOverrides(a: DrawingAnnotation, value?: number): boolean {
   if (a.type !== "dim") return false;
   const t = (a.text ?? "").trim();
-  if (t && !t.includes("<>") && /\d/.test(t)) return true;
+  // číslo i z číslic jiných písem / indexů / písmen podobných číslici („l2O“ – R4O1-3)
+  if (t && !t.includes("<>") && /\d/.test(shopReading(t).s)) return true;
   // vlna 24, kolo 4 (R13): číslice v předponě / příponě / kolem „<>“ mění čtenou hodnotu („1“ + 20 = „120“, „800“, „1<>“)
   return dimAffixes(a, value).stray.length > 0;
 }
@@ -856,6 +859,71 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
 }
 
 /**
+ * R4O1-1 (vlna 24, kolo 6): kóty listu rozdělené na určující a pomocné (v závorce, ISO 129-1). Pomocné se k párování
+ * velikostí, úhlů a celkových rozměrů nepouštějí (`facts`); `aux` je drží pro výpis „na listu jen pomocná kóta“. Z textů listu
+ * (párování hodnotou) se odebere text každé pomocné kóty průměru / poloměru a každé úhlové kóty – „(Ø10)“ by jinak hodnotou
+ * splnil Ø10 a „60°“ / „(60°)“ (čte se jako délka 60) celkový rozměr 60.
+ */
+export function splitAux(f: Facts, anns: readonly DrawingAnnotation[]): { facts: Facts; aux: Pick<Facts, "lin" | "circ" | "ang" | "cham"> } {
+  const auxI = new Set(anns.flatMap((a, i) => (isAuxDim(a) ? [i] : [])));
+  const texts = [...f.texts];
+  const drop = (pred: (t: Facts["texts"][number]) => boolean) => {
+    const j = texts.findIndex(pred);
+    if (j >= 0) texts.splice(j, 1);
+  };
+  for (const x of f.circ) if (auxI.has(x.i)) drop((t) => t.kind === x.kind && /^\s*\(/.test(t.text) && eq(t.value, x.value));
+  for (const x of f.ang) drop((t) => t.kind === "lin" && /°/.test(t.text) && Math.abs(t.value - x.value) < 0.06);
+  if (!auxI.size) return { facts: { ...f, texts }, aux: { lin: [], circ: [], ang: [], cham: [] } };
+  const is = (x: { i: number }) => auxI.has(x.i);
+  return {
+    facts: { ...f, texts, lin: f.lin.filter((x) => !x.aux && !is(x)), circ: f.circ.filter((x) => !is(x)), ang: f.ang.filter((x) => !is(x)), cham: f.cham.filter((x) => !is(x)) },
+    aux: { lin: f.lin.filter((x) => x.aux || is(x)), circ: f.circ.filter(is), ang: f.ang.filter(is), cham: f.cham.filter(is) },
+  };
+}
+
+/** konce `a`, `b` na ose `k` spojené řetězem délkových kót (bez pomocných) – rozměr je určený součtem článků */
+function chained(f: Facts, k: number, a: number, b: number): boolean {
+  const xs = f.lin.filter((x) => x.k === k);
+  const seen = [a];
+  for (let n = 0; n < seen.length && n < 400; n++)
+    for (const x of xs)
+      for (const [p, q] of [[x.c1, x.c2], [x.c2, x.c1]] as const) if (eq(p, seen[n]) && !seen.some((c) => eq(c, q))) seen.push(q);
+  return seen.some((c) => eq(c, b));
+}
+
+/**
+ * Položky velikosti (i úhel, Ø, sražení, celkový rozměr), které nesplnila žádná určující kóta, ale na listu je pro ně POMOCNÁ
+ * kóta: celkový rozměr / velikost s intervalem, jejíž konce spojuje řetěz určujících kót (ISO 129-1 – celková v závorce u
+ * úplného řetězu), je splněná; jinak zůstává chybějící s vysvětlením „na listu jen pomocná kóta … – rozměr neurčuje“.
+ */
+function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "ang" | "cham">): void {
+  if (!aux.lin.length && !aux.circ.length && !aux.ang.length && !aux.cham.length) return;
+  for (const q of reqs) {
+    if (q.kind !== "size" || (q.status !== "missing" && q.status !== "partial")) continue;
+    let hit: { i: number; label: string } | undefined;
+    if (q.ang) {
+      // úhel osy od osy modelu i jeho doplněk do 90° / 180° (kóta úhlu ke hraně)
+      const x = aux.ang.find((y) => [q.value, 90 - q.value, 180 - q.value].some((v) => Math.abs(y.value - v) < 0.06));
+      if (x) hit = { i: x.i, label: `(${fmt(x.value)}°)` };
+    } else {
+      const lin = aux.lin.find((x) => (q.axis === undefined || x.k === q.axis) && eq(x.value, q.value) && (q.dim === "dia" ? x.dia : !x.dia));
+      if (lin && q.span && q.axis !== undefined && !q.holes && chained(f, q.axis, q.span[0], q.span[1])) {
+        q.status = "ok";
+        q.why = tr("určeno řetězem kót – pomocná ({0}) jen informuje", fmt(lin.value));
+        continue;
+      }
+      const circ = aux.circ.find((x) => eq(x.value, q.value) && (x.kind === q.dim || (q.dim === "dia" && x.kind === "thread") || (q.dim === "thread" && x.kind === "dia")));
+      const cham = aux.cham.find((x) => eq(x.value, q.value));
+      if (lin) hit = { i: lin.i, label: `(${lin.dia ? "Ø" : ""}${fmt(lin.value)})` };
+      else if (circ) hit = { i: circ.i, label: `(${circ.kind === "dia" ? "Ø" : circ.kind === "rad" ? "R" : circ.kind === "thread" ? "M" : ""}${fmt(circ.value)})` };
+      else if (cham) hit = { i: cham.i, label: `(${cham.label})` };
+    }
+    if (!hit) continue;
+    q.why = tr("na listu jen pomocná kóta {0} ({1}) – v závorce je informativní a rozměr neurčuje (ISO 129-1): odeberte závorku (výkres upravit {1} pomocná=ne) nebo okótujte rozměr řetězem", hit.label, `a${hit.i + 1}`);
+  }
+}
+
+/**
  * Pomocná čára kóty (od bodu kóty – souřadnice `o` na druhé ose pohledu `x.ko` – ke kótovací čáře) vede na osu díry
  * požadavku `q`: v pohledu podél osy díry prochází kružnicí / středem (r + 2 mm přesahu osové čáry), v pohledu z boku na čáře osy v rozsahu dílu. Požadavek bez díry → vždy (dosavadní párování
  * souřadnicí). Druhá osa kóty neznámá → ne (slabší tvrzení).
@@ -1132,7 +1200,10 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   const am = applyMarks(doc, reqs, unchecked);
   const marked = am.n + (inp.dimFunctional?.length ?? 0);
   // texty kót listu (i vygenerované kóty mimo poznámky listu – celkové rozměry, popisy) pro položky párované hodnotou
-  const facts = sheetFacts(inp.views, inp.annotations, inp.holeRows ?? [], inp.texts ?? []);
+  const facts0 = sheetFacts(inp.views, inp.annotations, inp.holeRows ?? [], inp.texts ?? []);
+  // R8 / R18a (vlna 24, kolo 6 – R4O1-1): pomocná kóta v závorce (ISO 129-1) je informativní – rozměr NEURČUJE. Velikost, úhel
+  // ani celkový rozměr jí splnit nejde (polohy ji vynechávaly už dřív – OPP1-13); párují se jen kóty bez závorky
+  const { facts, aux: auxF } = splitAux(facts0, inp.annotations);
   const used = new Map<number, string[]>();
   for (const q of reqs) if (!q.entity) matchReq(q, facts, inp.views, baked, used);
   if (inp.brep) {
@@ -1151,6 +1222,12 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked);
     // pohled, kde chybějící položku z historie kótovat (výpis „chybí … v pohledu …“)
     for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
+  }
+  auxOnly(reqs, facts, auxF);
+  for (const [i, ids] of used) {
+    const a = inp.annotations[i];
+    if (!a) continue;
+    for (const q of reqs) if (ids.includes(q.id) && !(q.anns ?? []).includes(a.id)) q.anns = [...(q.anns ?? []), a.id];
   }
   // tolerance funkčních položek
   const tolMissing: DimReq[] = [];
@@ -1180,8 +1257,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       // skupina děr (≥ 2) s uložením = kolíky / pouzdra – funkční podle geometrie (R9c b, drawing-tolrules.ts); ℹ „není funkční“
       // by odporovalo ⚠ „poloha děr se spojovací funkcí“ (REG-1-5)
       if ((used.get(i) ?? []).some((id) => reqs.some((q) => q.id === id && (q.holes?.n ?? 0) >= 2))) return;
-      const lf = facts.lin.find((x) => x.i === i);
-      const cf = facts.circ.find((x) => x.i === i);
+      const lf = facts0.lin.find((x) => x.i === i);
+      const cf = facts0.circ.find((x) => x.i === i);
       const value = lf?.value ?? cf?.value;
       if (value !== undefined && (inp.dimFunctional ?? []).some((v) => eq(v, value))) return;
       over.push({ ann: a.id, label: lf?.label ?? cf?.label ?? "?", tol: t });
