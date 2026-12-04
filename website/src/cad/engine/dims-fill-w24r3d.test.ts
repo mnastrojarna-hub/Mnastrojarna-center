@@ -3,7 +3,7 @@
  *  * K1-6a: `výkres dokótovat` doplní chybějící kóty svázané s entitami → `výkres kontrola úplnosti` n/n a export agenta
  *    projde na korpusu stopy f (deska, blok, čep, hřídel s drážkou, kapsa, skříň z testdata/qa1);
  *  * Q-X6: navržená kóta, která položku nesplní, se nepřidá a položka dostane důvod; R10 vedle R9,5 bere R10;
- *  * C1: detail bez kót = ℹ drawing.detail-without-dims; C4: Ø na soustředných kružnicích = ⚠ drawing.dia-concentric,
+ *  * C1: detail bez kót = ⚠ drawing.detail-without-dims (kóta v detailu příkazem ho vyřeší, hodnota v měřítku detailu); C4: Ø na soustředných kružnicích = ⚠ drawing.dia-concentric,
  *    dokótování dává Ø válce do podélného pohledu;
  *  * B08 / K1-7: list sestavy – kusovník, pozice, výkresy vyráběných dílů (agent ✗ drawing.asm-incomplete);
  *  * Q-U11: `výkresy dílů` založí výkres i dílu, který není v záložce (z kopie v sestavě), a předem vypíše plán.
@@ -110,12 +110,32 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(codes(c, "drawing.dia-concentric")[0].text).toMatch(/Ø30, Ø20/);
   }, 240_000);
 
-  it("C1: detail bez jediné kóty = ℹ drawing.detail-without-dims", async () => {
+  it("K1-7: svařenec na jednom listu se kontroluje jako díl – všechna tělesa listu, výpis nekótovaného prvku, dokótovat → n/n", async () => {
+    const host = hostOf();
+    const weld = ['nový díl "Spoj T"', "kvádr 200 100 12 v -100 0 0", "kvádr 10 100 80 v -5 0 12 nové těleso Stojina", "svar koutový a5 hrana u 5 50 12 oboustranně metoda 135", "výkres A3 na šířku pohledy přední,horní,pravý", ...HEAD];
+    const r = await runScript(new MemoryWorkspace(), [...weld, "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf"].join("\n"), host);
+    const txt = formatConsole(r);
+    // před dokótováním: nekótovaná poloha stojiny (druhé těleso svařence) s pohledem
+    expect(txt).toMatch(/Úplnost kót: velikosti \d+\/\d+ · polohy \d+\/\d+ – chybí \d+/);
+    expect(txt).toMatch(/· \d+\. poloha Kvádr 2 – X -5 \[pohled /);
+    expect(full(txt.split("Úplnost kót po dokótování")[1] ?? "")).toBe(true);
+    expect(pdfs(host.files)).toHaveLength(1);
+  }, 240_000);
+
+  it("C1: detail bez jediné kóty = ⚠ drawing.detail-without-dims; kóta v detailu příkazem ho vyřeší (hodnota v měřítku detailu)", async () => {
     const r = await runScript(new MemoryWorkspace(), [...PIN, "výkres detail přední v 32 18 poloměr 6", "výkres stav"].join("\n"), hostOf());
     const e = codes(r, "drawing.detail-without-dims");
     expect(e.length).toBeGreaterThanOrEqual(1);
-    expect(e[0].level).toBe("note");
+    expect(e[0].level).toBe("warn");
     expect(e[0].text).toMatch(/detail A nemá jedinou kótu/);
+    // šířka zápichu 4 kótovaná v detailu 4 : 1 (body v mm pohledu, ze kterého je detail) – hodnota 4, ne 16 (E1)
+    const k = await runScript(new MemoryWorkspace(), [...PIN, "výkres detail přední v 32 18 poloměr 6 měřítko 4:1", "výkres kóta vodorovně pohled detail A 30 20 34 20", "výkres stav"].join("\n"), hostOf());
+    const kt = formatConsole(k);
+    expect(kt).toMatch(/kóta 4 \(detail A \(4:1\), vodorovně, přichyceno ke geometrii\)/);
+    expect(codes(k, "drawing.detail-without-dims")).toEqual([]);
+    // průměr v detailu příkazem nejde – chyba s radou (kótovat v pohledu, ze kterého je detail)
+    const bad = await runScript(new MemoryWorkspace(), [...PIN, "výkres detail přední v 32 18 poloměr 6", "výkres kóta průměr pohled detail A střed 32 0"].join("\n"), hostOf());
+    expect(formatConsole(bad)).toMatch(/v detailu jde jen délková kóta/);
   }, 240_000);
 
   it("B08 / K1-7: list sestavy agenta bez výkresů dílů = ✗ drawing.asm-incomplete; Q-U11: výkresy dílů i pro díl mimo záložku, s plánem předem", async () => {

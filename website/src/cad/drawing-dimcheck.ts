@@ -21,7 +21,8 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
   // tady se úplnost nekontroluje – řekne to „nezkontrolováno“ s listem, který kóty nese; úplnost hlásí ten list. Jediný list
   // dílu bez kót se kontroluje dál (⚠ kóty neúplné).
   const dimmed = (x: { options?: unknown; annotations?: readonly DrawingAnnotation[] }) => ((x.options as Partial<DrawingOptions> | undefined)?.dimensions ?? "auto") !== "none" || (x.annotations ?? []).some((a) => a.type === "dim" || a.type === "callout");
-  if (o.dimensions === "none" && !anns.some((a) => a.type === "dim" || a.type === "callout")) {
+  // kóty a popisy v detailu (vazba na list – vlna 24, C1) nedělají z listu list s kótami dílu
+  if (o.dimensions === "none" && !anns.some((a) => (a.type === "dim" || a.type === "callout") && a.view !== "sheet")) {
     const other = (doc.drawings ?? []).find((x) => dimmed(x));
     if (other) return { items: [], size: { ok: 0, total: 0 }, pos: { ok: 0, total: 0 }, aux: [], unchecked: [tr("list bez kót – rozměry dílu nese list „{0}“", other.name || tr("list {0}", (doc.drawings ?? []).indexOf(other) + 1))], baked: false, brep: false, overridden: [], tol: { marked: 0, ok: 0, missing: [], over: [] } };
   }

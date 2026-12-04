@@ -2,8 +2,8 @@
  * Kontroly listu nad rámec úplnosti kót dílu (vlna 24, kolo 3, stopa d) – čisté funkce bez jádra, stejné pro `výkres stav`,
  * vyhodnocení listu na konci bloku / běhu a panel „Co chybí“ v GUI:
  *
- * - **C1** `drawing.detail-without-dims` ℹ – detail na listu nemá jedinou kótu ani popis (kóty listu v kruhu detailu); jen
- *   upozornění: kóty do detailu příkazem zatím nejdou (popis odkazem ano), takže ⚠ by agent neměl čím vyřešit;
+ * - **C1** `drawing.detail-without-dims` ⚠ – detail na listu nemá jedinou kótu ani popis (kóty listu v kruhu detailu);
+ *   agent kótuje v detailu `výkres kóta vodorovně|svisle|šikmo pohled detail A x1 y1 x2 y2` (drawing-marks.ts › detailDim);
  * - **C4** `drawing.dia-concentric` ⚠ – dva a více průměrů téhož pohledu se společným středem (Ø na soustředných kružnicích
  *   v čelním pohledu); průměry rotačních ploch patří do podélného pohledu nebo řezu (`výkres dokótovat` je tam dává sám);
  * - **B08 / K1-7** `drawing.asm-incomplete` – list sestavy: celkové rozměry, kusovník, pozice (balónky) a výkres každého
@@ -39,7 +39,7 @@ function annPoints(res: Res, a: DrawingAnnotation): Vec2[] {
   return [];
 }
 
-/** C1: detaily listu bez jediné kóty / popisu → ℹ drawing.detail-without-dims (jedno hlášení na list) */
+/** C1: detaily listu bez jediné kóty / popisu → ⚠ drawing.detail-without-dims (jedno hlášení na list) */
 export function detailIssues(res: Res, anns: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
   const empty: string[] = [];
   for (const d of res.details ?? []) {
@@ -47,7 +47,7 @@ export function detailIssues(res: Res, anns: readonly DrawingAnnotation[], sheet
     if (!inside) empty.push(d.label);
   }
   if (!empty.length) return [];
-  return [{ level: "note", code: "drawing.detail-without-dims", kind: "detail-without-dims", text: tr("detail {0} nemá jedinou kótu – detail kreslí místo, které se má kótovat (zápich, sražení, rádius); kótujte v něm, nebo detail odeberte", empty.join(", ")), data: { details: empty }, ...(sheetId ? { sheetId } : {}) }];
+  return [{ level: "warn", code: "drawing.detail-without-dims", kind: "detail-without-dims", text: tr("detail {0} nemá jedinou kótu – detail kreslí místo, které se má kótovat (zápich, sražení, rádius); kótujte v něm, nebo detail odeberte", empty.join(", ")), data: { details: empty }, ...(sheetId ? { sheetId } : {}) }];
 }
 
 /** C4: průměry na soustředných kružnicích téhož pohledu → ⚠ drawing.dia-concentric */

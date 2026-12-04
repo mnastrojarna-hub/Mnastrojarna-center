@@ -1395,7 +1395,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const anns = sheet().annotations;
       const { ann, where } = makeManualDim(res, o, cmd.dim, cmd.offset, cmd.text);
       put({ ...sheet(), annotations: [...anns, ann] });
-      log.push(tr("✓ kóta {0} ({1}) · {2}", annLabel(res.views, ann), where, shortId(anns.length)));
+      // kóta v detailu (vazba na list): hodnota v měřítku detailu (E1)
+      log.push(tr("✓ kóta {0} ({1}) · {2}", annLabel(res.views, ann, res), where, shortId(anns.length)));
       const over = overlappingTexts(res, anns, ann);
       if (over.length) issue("overlap", tr("! text kóty se překrývá s „{0}“ – změňte odsazení: výkres upravit {1} odsazení=…", over.join("“, „"), shortId(anns.length)), ann);
       if (outsideFrame(res, ann)) issue("frame", tr("! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit {0} odsazení=…", shortId(anns.length)), ann);
@@ -1589,7 +1590,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const attach = new Map(userDimAttach(views, anns).map((x) => [x.ann, x]));
   const dimText = (a: DrawingAnnotation) => {
     const x = attach.get(a as DimAnn);
-    if (!x) return annLabel(views, a) + (a.auto ? "" : " *");
+    if (!x) return annLabel(views, a, res) + (a.auto ? "" : " *");
     return `${attachLabel(x)} * ⚠`;
   };
   const byView = new Map<string, string[]>();
@@ -1598,7 +1599,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (dims.some((a) => !a.auto)) L.push(attach.size ? tr("  (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)") : tr("  (* = vlastní kóta uživatele)"));
   const others = anns.filter((a) => a.type !== "dim" && a.type !== "callout");
   if (others.length) L.push(tr("Poznámky a značky: {0}", others.map((a) => annLabel(views, a)).join(" · ")));
-  if (anns.length) L.push(tr("Id (výkres upravit / smazat / značka na <id>): {0}", annList(views, anns, o)));
+  if (anns.length) L.push(tr("Id (výkres upravit / smazat / značka na <id>): {0}", annList(views, anns, o, undefined, res)));
   const dup = dimDuplicates(views, dims);
   L.push(dup.length ? tr("Duplicity ({0}): {1}", dup.length, dup.map((g) => g.map((a) => `${annLabel(views, a)} (${VIEW_NAME(a.view, o)})`).join(" = ")).join("; ")) : tr("Duplicity: žádné"));
   const out = withAnnotations(res, anns);

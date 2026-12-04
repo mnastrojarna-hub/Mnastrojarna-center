@@ -192,7 +192,7 @@ export const CODES = [
   { code: "drawing.dims-incomplete", level: "warn", key: "list {0}: {1}" },
   // vlna 24, kolo 3 (stopa d – cad/drawing-sheetcheck.ts): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy
   // bez celkových rozměrů / kusovníku / pozic / výkresů dílů (B08; list agenta ✗)
-  { code: "drawing.detail-without-dims", level: "note", key: "list {0}: {1}" },
+  { code: "drawing.detail-without-dims", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.dia-concentric", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.asm-incomplete", level: "warn", key: "list {0}: {1}" },
   // ruční kóta po změně modelu neleží na geometrii / přichytila se ke změněné geometrii (vlna 22, bod 20 – cad/drawing-dim-attach.ts)

@@ -3,7 +3,7 @@
 Ganze Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · Suche: `hilfe suchen registerkarten` · Feature-Felder: `element hilfe bohrung`
 Ohne Browser: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · im Browser `await window.mncad.run(text)`
 Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D Dokument · F Datei · O Link. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
-Die Befehle dieses Spickzettels laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ stehen eigenständige Beispiele.
+Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ eigenständige Beispiele.
 
 ## Dokumente und Registerkarten
 `neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (die nächsten Zeilen gehören ihr) – jedes Teil = Registerkarte; eine Baugruppe fügt nur offene Registerkarten ein (erneutes Einfügen = weitere Instanz). Sonst: `registerkarte schließen`
@@ -29,7 +29,7 @@ Schraube erst nach der Dynamik in die Bohrung (ein freies Teil fiele unter Schwe
 
 ## Zeichnung (Registerkarte des Teils)
 `registerkarte "Platte"` · `zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso` · `zeichnung schnitt XZ versatz -30` (Ebene Y = 30; ohne Versatz auf der Fläche) · `bemaßen intelligent funktional 100` · `zeichnung toleranz 100 ±0,05` · `zeichnung toleranz Ø21 H7`
-`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` (Angaben ins Schriftfeld, darüber ≤ 5 kurze Zeilen, alle Kanäle) · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung einzelheit vorne bei 25 8 radius 6` · `zeichnung status alle` · `zeichnung export pdf alle`. Sonst (Baugruppenzeichnung): `zeichnung stückliste ja`
+`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` (Angaben ins Schriftfeld, darüber ≤ 5 kurze Zeilen, alle Kanäle) · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung export pdf alle`. Sonst (Baugruppe): `zeichnung stückliste ja`
 
 ## Ausgaben und Links
 `speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (Adresse erneut) · CLI `--formats step,pdf,dxf` und `--share`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`

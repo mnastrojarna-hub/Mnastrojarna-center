@@ -432,7 +432,7 @@ async function scenario(args, label) {
   await pdBtn.click().catch(() => {});
   // vlna 24 (Q-U11): nejdřív plán (co se založí / vynechá), pak „Založit výkresy“
   const goBtn = p.locator('[data-part-drawings-go]').first();
-  if (await goBtn.isVisible({ timeout: 60000 }).catch(() => false)) await goBtn.click().catch(() => {});
+  if (await goBtn.waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false)) await goBtn.click().catch(() => {});
   await p.waitForFunction(() => /Výkresy dílů sestavy/.test(document.body.innerText) && /– list „/.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {});
   const flashText = await p.evaluate(() => document.body.innerText);
   ok(/Výkresy dílů sestavy „Nástroj V“/.test(flashText) && /Deska V – list „List 1“/.test(flashText), `${label}: kolo 7 – Výrobní dokumentace založí list dílu – ` + line(flashText, /Deska V – list/));

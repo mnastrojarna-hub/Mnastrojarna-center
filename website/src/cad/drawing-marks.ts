@@ -6,7 +6,7 @@
  */
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
-import { angleGeom, annotationGeometry, annToSheet, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
+import { angleGeom, annotationGeometry, annToSheet, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines } from "./drawing-symbols";
 import { sameSize } from "./drawing-functional";
 import { tr } from "./i18n";
@@ -32,11 +32,19 @@ export function dimValue(views: PlacedView[], a: Extract<DrawingAnnotation, { ty
   return Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]);
 }
 
+/** Hodnota délkové kóty s vazbou na list (mm listu): v kruhu detailu dělená měřítkem detailu (E1), jinak měřítkem listu. */
+export function sheetDimValue(res: Pick<DrawingResult, "details" | "scaleValue">, a: Extract<DrawingAnnotation, { type: "dim" }>): number {
+  if (isRadialDim(a) || a.kind === "angle") return dimValue([], a);
+  const len = dimValue([], a);
+  return len / (detailScaleAt(res, a.a, a.b) ?? res.scaleValue ?? 1);
+}
+
 /** Popisek poznámky, jak je na listu (kóty s hodnotou, popisy po řádcích). */
-export function annLabel(views: PlacedView[], a: DrawingAnnotation): string {
+export function annLabel(views: PlacedView[], a: DrawingAnnotation, sheet?: Pick<DrawingResult, "details" | "scaleValue">): string {
   switch (a.type) {
     case "dim":
-      return dimLabel(a, dimValue(views, a));
+      // kóta s vazbou na list (v detailu): hodnota v měřítku detailu / listu, když je výsledek listu po ruce
+      return dimLabel(a, sheet && a.view === "sheet" ? sheetDimValue(sheet, a) : dimValue(views, a));
     case "callout":
       return calloutLines(a).join(" / ");
     case "note":
@@ -93,8 +101,8 @@ const NAME = (k: string, o?: Partial<DrawingOptions>) =>
 export const annViewName = NAME;
 
 /** Seznam „a1 Ø40 (přední)“ pro chybové hlášky a stav. */
-export function annList(views: PlacedView[], anns: DrawingAnnotation[], o?: Partial<DrawingOptions>, filter: (a: DrawingAnnotation) => boolean = () => true): string {
-  return anns.map((a, i) => (filter(a) ? `${shortId(i)} ${annLabel(views, a)} (${NAME(a.view, o)})` : "")).filter(Boolean).join(" · ") || "—";
+export function annList(views: PlacedView[], anns: DrawingAnnotation[], o?: Partial<DrawingOptions>, filter: (a: DrawingAnnotation) => boolean = () => true, sheet?: Pick<DrawingResult, "details" | "scaleValue">): string {
+  return anns.map((a, i) => (filter(a) ? `${shortId(i)} ${annLabel(views, a, sheet)} (${NAME(a.view, o)})` : "")).filter(Boolean).join(" · ") || "—";
 }
 
 /**
@@ -418,7 +426,7 @@ const KIND_NAME: Record<ManualDim["kind"], string> = { horizontal: "vodorovně",
  * kladné = vně pohledu (dál od jeho středu), záporné = na druhou stranu.
  */
 export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string): { ann: DimAnn; where: string } {
-  if (dim.view.startsWith("detail:")) throw new Error(tr("kóty se zadávají v pohledu, ne v detailu – použijte pohled, ze kterého je detail"));
+  if (dim.view.startsWith("detail:")) return detailDim(res, o, dim, offset, text);
   const v = findView(res, o, dim.view);
   const name = NAME(v.key, o);
   const ents = v.ents ?? [];
@@ -507,6 +515,70 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     how = edge ? tr("hrana") : s1.what || s2.what ? tr("přichyceno ke geometrii") : tr("volné body");
   }
   return { ann, where: `${name}, ${tr(KIND_NAME[dim.kind])}${how ? `, ${how}` : ""}` };
+}
+
+/**
+ * Délková kóta v detailu (vlna 24, C1 – `výkres kóta vodorovně pohled detail A x1 y1 x2 y2`): body v mm modelu pohledu, ze
+ * kterého je detail, se přichytí ke geometrii toho pohledu a převedou do detailu na listu. Kóta má vazbu na list jako kóta
+ * naklikaná v detailu (GUI); hodnota se dělí měřítkem detailu (E1), takže je skutečná při každém měřítku detailu.
+ */
+function detailDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string): { ann: DimAnn; where: string } {
+  const label = dim.view.slice(7);
+  const d = o.details?.find((x) => x.label === label);
+  const placed = res.details?.find((x) => x.label === label);
+  if (!d || !placed) throw new Error(tr("detail {0} na listu není – detaily: {1}", label, (o.details ?? []).map((x) => x.label).join(", ") || "—"));
+  if (!("p1" in dim)) throw new Error(tr("v detailu jde jen délková kóta (vodorovně / svisle / šikmo) – průměr, poloměr a úhel kótujte v pohledu {0}", NAME(d.view, o)));
+  const name = tr("detail {0}", label);
+  const pv = res.views.find((x) => x.key === d.view);
+  const k = placed.scale ?? d.scale;
+  const snapped: string[] = [];
+  const toSheetD = (p: Vec2): Vec2 => {
+    const q0 = agentToView(p);
+    if (Math.hypot(q0[0] - d.cx, q0[1] - d.cy) > d.r * 1.05) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(p), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
+    // přichycení ke geometrii pohledu, ze kterého je detail (1,5 mm v detailu)
+    const s = pv ? snapView(pv, q0, (1.5 * pv.s) / k, "point") : { q: q0, what: null };
+    if (s.what) snapped.push(s.what);
+    return [placed.x + (s.q[0] - (d.cx - d.r)) * k, placed.y + (s.q[1] - (d.cy - d.r)) * k];
+  };
+  const A = toSheetD(dim.p1);
+  const B = toSheetD(dim.p2);
+  const kind = dim.kind;
+  if (kind === "horizontal" && Math.abs(B[0] - A[0]) < 1e-6) throw new Error(tr("kóta vodorovně: body mají stejné x – vodorovná vzdálenost je nulová"));
+  if (kind === "vertical" && Math.abs(B[1] - A[1]) < 1e-6) throw new Error(tr("kóta svisle: body mají stejné y – svislá vzdálenost je nulová"));
+  if (near(A, B, 1e-6)) throw new Error(tr("kóta šikmo: body splývají"));
+  // odsazení od středu detailu ven (kladné) / dovnitř (záporné), mm listu; bez zadání kótová čára těsně za kruhem detailu
+  // (text kóty nepřekrývá zvětšenou geometrii)
+  const C: Vec2 = [placed.x + placed.w / 2, placed.y + placed.h / 2];
+  const Rd = placed.w / 2;
+  const off = offset ?? 6;
+  const flip = off < 0 ? -1 : 1;
+  const dd = Math.abs(off);
+  let o2: number;
+  if (kind === "horizontal" || kind === "vertical") {
+    const i = kind === "horizontal" ? 1 : 0;
+    const side = ((A[i] + B[i]) / 2 < C[i] ? -1 : 1) * flip;
+    let line = side < 0 ? Math.min(A[i], B[i]) - dd : Math.max(A[i], B[i]) + dd;
+    if (offset === undefined) {
+      // text kóty mimo pohledy a jiné detaily listu: blíž k místu, pak druhá strana kruhu, pak dál
+      const mid = (A[1 - i] + B[1 - i]) / 2;
+      const boxes = [...res.views.map((v) => [v.px, v.py, v.px + v.w * v.s, v.py + v.h * v.s]), ...(res.details ?? []).filter((x) => x.label !== label).map((x) => [x.x, x.y, x.x + x.w, x.y + x.h])];
+      const free = (l: number) => {
+        const p: Vec2 = i === 1 ? [mid, l] : [l, mid];
+        return !boxes.some((b) => p[0] >= b[0] - 4 && p[0] <= b[2] + 4 && p[1] >= b[1] - 4 && p[1] <= b[3] + 4);
+      };
+      const cands = [5, 10, 16].flatMap((g) => [C[i] + side * (Rd + g), C[i] - side * (Rd + g)]);
+      line = cands.find(free) ?? cands[0];
+    }
+    o2 = line - A[i];
+  } else {
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    const n: Vec2 = [-(B[1] - A[1]) / l, (B[0] - A[0]) / l];
+    const M: Vec2 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    o2 = ((M[0] - C[0]) * n[0] + (M[1] - C[1]) * n[1] >= 0 ? 1 : -1) * flip * dd;
+  }
+  const ann: DimAnn = { id: uid(), view: "sheet", type: "dim", kind, a: A, b: B, offset: Math.round(o2 * 100) / 100, ...(text !== undefined ? { text } : {}) };
+  const how = snapped.length === 2 ? tr("přichyceno ke geometrii") : snapped.length ? tr("přichyceno ke geometrii (jeden bod)") : tr("volné body");
+  return { ann, where: `${name} (${scaleLabel(k)}), ${tr(KIND_NAME[dim.kind])}, ${how}` };
 }
 
 // ---------------------------------------------------------------- úpravy

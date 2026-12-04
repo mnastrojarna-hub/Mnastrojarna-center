@@ -5,6 +5,8 @@
 //  B07b               střed kružnice má přednost a vlastní značku (data-dim-center), popis „Střed kružnice“.
 //  B07f               pole kóty po vložení: „✓ Kóta vložena“ (data-dim-box-state="placed"), Enter potvrdí.
 //  C11                značka drsnosti do volné plochy (střed díry) se nevloží – hláška; na obrysu se otevře formulář.
+//  C1                 detail bez kót = řádek v panelu; kóta v detailu (výkres kóta … pohled detail A) ho odstraní.
+//  Q-U12b             pole vložené kóty mimo geometrii; další klik bez Enteru pokračuje další kótou.
 //  Q-U12d             ruční měřítko, ve kterém se pohledy nevejdou → pruh s „Měřítko podle listu“ jedním klikem.
 //  B08 / K1-7         panel na listu sestavy: „Kontrola listu sestavy“ a co chybí (výkresy dílů).
 //  Q-U11              Kusovník › Výrobní dokumentace: nejdřív plán (nic se nezaloží), „Založit výkresy“ založí i díl mimo záložku.
@@ -133,6 +135,19 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
     await p.screenshot({ path: S + 'kota-vlozena.png' });
     await p.keyboard.press('Enter'); await p.waitForTimeout(400);
     ok((await box.count()) === 0, 'B07f: Enter pole zavře');
+    // Q-U12b: další kóta bez Enteru – pole nepřekrývá výkres a další klik rovnou pokračuje výběrem
+    await move(30 + 6.5, 30); await p.mouse.click(cx, cy); await p.waitForTimeout(300);
+    const [qx, qy] = T(70, 40); await p.mouse.move(qx, qy); await p.waitForTimeout(150); await p.mouse.click(qx, qy); await p.waitForTimeout(500);
+    const r = await box.boundingBox().catch(() => null);
+    const [hx, hy] = T(30 + 6.5, 30);
+    ok(!!r && (await box.getAttribute('data-dim-box-state')) === 'placed' && !(hx >= r.x && hx <= r.x + r.width && hy >= r.y && hy <= r.y + r.height), `Q-U12b: pole vložené kóty mimo kótovanou geometrii (pole ${r ? Math.round(r.x) + ',' + Math.round(r.y) : '–'})`);
+    const nAnn = ((await getDoc()).drawings?.[0]?.annotations || []).length;
+    await move(30 + 6.5, 30); await p.mouse.click(hx, hy); await p.waitForTimeout(400);
+    ok((await box.count()) === 0 && /Kružnice vybrána/.test(await body()), 'Q-U12b: klik do výkresu bez Enteru zavře pole a rovnou vybere další kružnici');
+    const [zx, zy] = T(70, 30); await p.mouse.move(zx, zy); await p.waitForTimeout(150); await p.mouse.click(zx, zy); await p.waitForTimeout(500);
+    const nAnn2 = ((await getDoc()).drawings?.[0]?.annotations || []).length;
+    ok(nAnn2 === nAnn + 1, `Q-U12b: druhá kóta vložena bez Enteru (${nAnn} → ${nAnn2})`);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   });
 
@@ -152,6 +167,22 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
     ok(formUp, 'C11: klik u obrysu otevře formulář drsnosti');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    await closeDrawing();
+  });
+
+  // ═════════════ C1: detail bez kót v panelu ═════════════
+  await step('detail', async () => {
+    await openDrawing('nový díl "Čep D"\nskica XY: čára 0 0 0 20 30 20 30 17 34 17 34 20 60 20 60 0\nrotovat osa X\nvýkres A3 na šířku pohledy přední,pravý\nvýkres detail přední v 32 18 poloměr 6\nvýkres');
+    await openCheck();
+    const it = p.locator('[data-dim-sheet-issue="drawing.detail-without-dims"]');
+    ok((await it.count()) === 1 && /detail A nemá jedinou kótu/.test(await it.innerText()), `C1: panel – detail bez kót (${(await it.innerText().catch(() => '')).slice(0, 80)})`);
+    await p.getByRole('button', { name: /Skrýt kontrolu kót/ }).first().click().catch(() => {});
+    await closeDrawing();
+    const log2 = await openDrawing('výkres kóta vodorovně pohled detail A 30 20 34 20\nvýkres');
+    ok(/kóta 4 \(detail A/.test(log2), `C1: kóta v detailu příkazem – ${(/kóta 4[^\n]*/.exec(log2) || [''])[0].slice(0, 90)}`);
+    await openCheck();
+    ok((await p.locator('[data-dim-sheet-issue="drawing.detail-without-dims"]').count()) === 0, 'C1: po kótě v detailu hlášení zmizí');
+    await p.getByRole('button', { name: /Skrýt kontrolu kót/ }).first().click().catch(() => {});
     await closeDrawing();
   });
 
