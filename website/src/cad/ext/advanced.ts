@@ -824,69 +824,77 @@ registerExt({
   ],
   build: (d, ctx) => {
     const body = needBody(ctx, tr("Lem / drážka"));
-    const face = pickFace(body, ids(d, "faces"));
-    if (face.geomType !== "PLANE") throw new Error(tr("Lem a drážku lze vytvořit jen na rovinné ploše."));
+    // TV-051: všechna vybraná čela (dřív jen první – druhý obvod se tiše vynechal, ač byl uložený); plochy z tělesa PŘED prvkem
+    const idx = [...new Set(ids(d, "faces"))];
+    const faces = idx.length ? idx.map((i) => pickFace(body, [i])) : [pickFace(body, [])];
+    if (faces.some((f) => f.geomType !== "PLANE")) throw new Error(tr("Lem a drážku lze vytvořit jen na rovinné ploše."));
     const width = num(d, "width", 3);
     const depth = num(d, "depth", 2);
     const inset = Math.max(0, num(d, "inset"));
     if (!(width > 0 && depth > 0)) throw new Error(tr("Šířka a výška musí být kladné."));
-    const n = norm(V(face.normalAt(face.center)));
-    const c = V(face.center);
-    const xd = norm(Math.abs(n[0]) < 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 1, 0]));
-    const plane = new r.Plane(c, xd, n);
-    // obrys plochy ve 2D v rovině plochy: úsečky přesně, kružnice a oblouky jako PŘESNÉ oblouky (QA3-B21 – dřív 16úhelník),
-    // ostatní křivky vzorkované; hrany seřazené do smyčky
-    const edges = face.outerWire().edges;
-    type Step = { mid?: Vec3; to: Vec3 };
-    type E2 = { a: Vec3; b: Vec3; steps: Step[] };
-    const segs: E2[] = edges.map((e) => {
-      const a = V(e.startPoint);
-      const b = V(e.endPoint);
-      if (e.geomType === "LINE") return { a, b, steps: [{ to: b }] };
-      if (e.geomType === "CIRCLE") return { a, b, steps: [{ mid: V(e.pointAt(0.25)), to: V(e.pointAt(0.5)) }, { mid: V(e.pointAt(0.75)), to: b }] };
-      const steps: Step[] = [];
-      for (let k = 1; k <= 16; k++) steps.push({ to: k === 16 ? b : V(e.pointAt(k / 16)) });
-      return { a, b, steps };
-    });
-    const reversed = (sg: E2): Step[] => sg.steps.map((_, i, all) => ({ mid: all[all.length - 1 - i].mid, to: all.length - 2 - i >= 0 ? all[all.length - 2 - i].to : sg.a }));
-    const path: Step[] = [];
-    const used = new Array(segs.length).fill(false);
-    used[0] = true;
-    path.push(...segs[0].steps);
-    let end = segs[0].b;
-    for (let step = 1; step < segs.length; step++) {
-      let j = segs.findIndex((sg, i) => !used[i] && near(sg.a, end, 1e-4));
-      let rev = false;
-      if (j < 0) {
-        j = segs.findIndex((sg, i) => !used[i] && near(sg.b, end, 1e-4));
-        rev = true;
-      }
-      if (j < 0) throw new Error(tr("Obrys plochy není uzavřený."));
-      used[j] = true;
-      path.push(...(rev ? reversed(segs[j]) : segs[j].steps));
-      end = rev ? segs[j].a : segs[j].b;
-    }
-    const L = (p: Vec3): Vec2 => {
-      const l = plane.toLocalCoords(new r.Vector(p));
-      return [l.x, l.y];
-    };
-    const first = L(segs[0].a);
-    let pen = r.draw(first);
-    path.forEach((st, i) => {
-      const to = i === path.length - 1 ? first : L(st.to);
-      pen = st.mid ? pen.threePointsArcTo(to, L(st.mid)) : i === path.length - 1 ? pen : pen.lineTo(to);
-    });
-    const outline = pen.close();
-    const outerD = inset > 0 ? outline.offset(-inset) : outline;
-    const innerD = outline.offset(-(inset + width));
-    if (!innerD || !(Number.isFinite(innerD.boundingBox.width) && innerD.boundingBox.width >= 1e-6)) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
-    const ring = outerD.cut(innerD);
     const groove = str(d, "kind", "lip") === "groove";
-    const tool = ring.sketchOnPlane(plane).extrude(groove ? -depth : depth) as Shape;
+    const tools = faces.map((face) => lipRingTool(face, width, depth, inset, groove));
+    const tool = tools.slice(1).reduce((acc, t) => acc.fuse(t) as Shape, tools[0]);
     setExtTool(ctx, tool, groove ? "cut" : "add");
     return groove ? body.cut(tool) : body.fuse(tool);
   },
 });
+
+/** Prstenec lemu / drážky podél obrysu jedné rovinné plochy (nástroj; vysunutý po normále plochy, drážka proti ní). */
+function lipRingTool(face: r.Face, width: number, depth: number, inset: number, groove: boolean): Shape {
+  const n = norm(V(face.normalAt(face.center)));
+  const c = V(face.center);
+  const xd = norm(Math.abs(n[0]) < 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 1, 0]));
+  const plane = new r.Plane(c, xd, n);
+  // obrys plochy ve 2D v rovině plochy: úsečky přesně, kružnice a oblouky jako PŘESNÉ oblouky (QA3-B21 – dřív 16úhelník),
+  // ostatní křivky vzorkované; hrany seřazené do smyčky
+  const edges = face.outerWire().edges;
+  type Step = { mid?: Vec3; to: Vec3 };
+  type E2 = { a: Vec3; b: Vec3; steps: Step[] };
+  const segs: E2[] = edges.map((e) => {
+    const a = V(e.startPoint);
+    const b = V(e.endPoint);
+    if (e.geomType === "LINE") return { a, b, steps: [{ to: b }] };
+    if (e.geomType === "CIRCLE") return { a, b, steps: [{ mid: V(e.pointAt(0.25)), to: V(e.pointAt(0.5)) }, { mid: V(e.pointAt(0.75)), to: b }] };
+    const steps: Step[] = [];
+    for (let k = 1; k <= 16; k++) steps.push({ to: k === 16 ? b : V(e.pointAt(k / 16)) });
+    return { a, b, steps };
+  });
+  const reversed = (sg: E2): Step[] => sg.steps.map((_, i, all) => ({ mid: all[all.length - 1 - i].mid, to: all.length - 2 - i >= 0 ? all[all.length - 2 - i].to : sg.a }));
+  const path: Step[] = [];
+  const used = new Array(segs.length).fill(false);
+  used[0] = true;
+  path.push(...segs[0].steps);
+  let end = segs[0].b;
+  for (let step = 1; step < segs.length; step++) {
+    let j = segs.findIndex((sg, i) => !used[i] && near(sg.a, end, 1e-4));
+    let rev = false;
+    if (j < 0) {
+      j = segs.findIndex((sg, i) => !used[i] && near(sg.b, end, 1e-4));
+      rev = true;
+    }
+    if (j < 0) throw new Error(tr("Obrys plochy není uzavřený."));
+    used[j] = true;
+    path.push(...(rev ? reversed(segs[j]) : segs[j].steps));
+    end = rev ? segs[j].a : segs[j].b;
+  }
+  const L = (p: Vec3): Vec2 => {
+    const l = plane.toLocalCoords(new r.Vector(p));
+    return [l.x, l.y];
+  };
+  const first = L(segs[0].a);
+  let pen = r.draw(first);
+  path.forEach((st, i) => {
+    const to = i === path.length - 1 ? first : L(st.to);
+    pen = st.mid ? pen.threePointsArcTo(to, L(st.mid)) : i === path.length - 1 ? pen : pen.lineTo(to);
+  });
+  const outline = pen.close();
+  const outerD = inset > 0 ? outline.offset(-inset) : outline;
+  const innerD = outline.offset(-(inset + width));
+  if (!innerD || !(Number.isFinite(innerD.boundingBox.width) && innerD.boundingBox.width >= 1e-6)) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
+  const ring = outerD.cut(innerD);
+  return ring.sketchOnPlane(plane).extrude(groove ? -depth : depth) as Shape;
+}
 
 // ---------------- 13. měřítko v bodě ----------------
 
