@@ -898,6 +898,7 @@ export function CadApp() {
       // pohybová studie: panel se otevře a vyzvedne pokyn (přehrát, krok, export snímků) – z běhu až po zápisu jeho dokumentu
       // (vlna 22, bod 12: dřív panel spočítal starou studii ze starého dokumentu), s razítkem běhu a revize (run-host.ts)
       motionSignalHold.push(sig, (s) => {
+        if (s.panel === "close") return setMotionOpen(false); // `pohyb zavřít` = křížek panelu (vlna 24, kolo 4 – AS-472)
         if (s.open || s.play) setMotionOpen(true);
         pushMotionSignal(s);
       }),
@@ -960,6 +961,7 @@ export function CadApp() {
             cancelled
               ? () => undefined
               : (sg) => {
+                  if (sg.panel === "close") return setMotionOpen(false); // `pohyb zavřít` (AS-472)
                   if (sg.open || sg.play) setMotionOpen(true);
                   pushMotionSignal(sg);
                 },

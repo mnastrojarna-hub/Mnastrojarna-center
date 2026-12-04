@@ -48,7 +48,9 @@ import { findView } from "@/cad/motion-views";
 import { studySpan } from "@/cad/motion-video";
 import { applyStudyView, exportMotion, type ExportHost, type ExportReport } from "./motion-export";
 import { MotionPlayer, type PlayerHost } from "./motion-player";
-import { MotionDockButton, useMotionDockTarget } from "./motion-dock"; // ukotvení plného panelu (kolo 7, bod 14)
+import { MotionDockButton, setMotionDock, useMotionDockTarget } from "./motion-dock"; // ukotvení plného panelu (kolo 7, bod 14)
+import { bestMinPair, betweenHits, clashMid, jumpStep, minMid } from "@/cad/motion-goto"; // `pohyb přejít kolize | minimum` (vlna 24, kolo 4)
+import type { MotionGraphKey } from "@/cad/agent-motion-ui";
 import { appRuns } from "./run-host";
 import { motionRunOf, trackedMotion } from "./motion-runs";
 import { modelRev } from "@/cad/engine/result-key";
@@ -98,8 +100,14 @@ export function useMotorHighlight(): MotorHighlight | null {
 }
 const queue: MotionSignal[] = [];
 const sigSubs = new Set<() => void>();
+/** zrušení běžícího exportu snímků (`pohyb export zrušit` – vlna 24, kolo 4, AS-498): mimo frontu, fronta na export čeká */
+let exportCanceller: (() => void) | null = null;
 /** pokyn z textového příkazu „pohyb …“ (přehrát, krok, export) – panel si ho vyzvedne */
 export function pushMotionSignal(s: MotionSignal) {
+  if (s.cancelExport) {
+    exportCanceller?.();
+    return;
+  }
   queue.push(s);
   sigSubs.forEach((f) => f());
 }
@@ -222,6 +230,9 @@ export function MotionPanel({
   };
   const [report, setReport] = useState<ExportReport | null>(null);
   const exportCancel = useRef(false);
+  // `pohyb graf <veličina>` (vlna 24, kolo 4 – AS-458): graf v panelu přepne na veličinu (n = nový pokyn i pro tutéž veličinu)
+  const [graphWant, setGraphWant] = useState<{ key: MotionGraphKey; n: number } | null>(null);
+  const recRef = useRef<string | null>(null);
   /** otisk dokumentu, který se právě počítá (změní-li se dokument, výpočet zastaralého vstupu se zruší) */
   const computing = useRef<string | null>(null);
   const [draft, setDraft] = useState<Draft>(() => newDraft("rotary"));
@@ -458,8 +469,21 @@ export function MotionPanel({
   };
   // pokyny z textových příkazů „pohyb přehrát / krok / export“: až po doběhnutí běhu (dokument běhu se zapisuje na jeho konci –
   // dřív panel pokyn zpracoval se STARÝM dokumentem a spočítal a přehrál původní studii, bod 12 zprávy)
-  const handlers = useRef({ compute, runExport, applyView });
-  handlers.current = { compute, runExport, applyView };
+  const handlers = useRef({ compute, runExport, applyView, setCompact });
+  handlers.current = { compute, runExport, applyView, setCompact };
+  recRef.current = rec;
+  // `pohyb export zrušit` = tlačítko Zrušit lišty; bez běžícího exportu jen hláška (nic se tiše „nezruší“)
+  useEffect(() => {
+    exportCanceller = () => {
+      if (recRef.current) {
+        exportCancel.current = true;
+        flash(tr("Export snímků se ruší (pohyb export zrušit)…"));
+      } else flash(tr("Žádný export snímků neběží – pohyb export zrušit nemá co zrušit."));
+    };
+    return () => {
+      exportCanceller = null;
+    };
+  }, [flash]);
   const draining = useRef(false);
   useEffect(() => {
     let alive = true;
@@ -475,6 +499,26 @@ export function MotionPanel({
           }
           const s = queue.shift()!;
           if (s.stop) setPlay(null);
+          // vlna 24, kolo 4 (AS-470, AS-471): ukotvení a sbalení panelu textem – stejné jako tlačítka záhlaví a lišty
+          if (s.panel === "dock" || s.panel === "float") setMotionDock(s.panel === "dock" ? "right" : "float");
+          if (s.panel === "collapse" || s.panel === "expand") handlers.current.setCompact(s.panel === "collapse");
+          if (s.graph) {
+            if (s.graph !== "clearance") handlers.current.setCompact(false);
+            setGraphWant({ key: s.graph, n: Date.now() });
+          }
+          // AS-526: mezipoloha kolize mezi kroky / minima vůle – totéž jako tlačítka panelu (cad/motion-goto.ts)
+          if (s.goto) {
+            const r = motionCached(docRef.current, envRef.current()) ?? (await handlers.current.compute());
+            if (!r) continue;
+            const h = s.goto.what === "clash" ? betweenHits(r)[s.goto.n - 1] : null;
+            const p = s.goto.what === "min" ? bestMinPair(r) : null;
+            const m = h ? clashMid(h) : p ? minMid(p.min) : null;
+            const k = m ? m.k : h ? h.k0 : p ? jumpStep(p.min) : null;
+            if (k === null) continue;
+            setPlay(null);
+            setPos({ res: r, i: k });
+            setMidPose(m ? { res: r, m } : null);
+          }
           // `pohyb pohled "…"`: dokument s aktivním pohledem už zapsal běh – okno převezme kameru a řez pohledu
           if (s.view) handlers.current.applyView(s.view, false);
           // tabulku CSV textového příkazu zapisuje engine sám (protokol / soubor) – panel pro ni nic nepočítá
@@ -1029,13 +1073,13 @@ export function MotionPanel({
                 ))}
               </ul>
             ) : null}
-            <DynChart res={res} doc={doc} step={step} />
+            <DynChart res={res} doc={doc} step={step} want={graphWant && graphWant.key !== "clearance" ? graphWant : null} />
             {findings.map((x, i) => (
               <p key={i} data-motion-finding={x.code} data-motion-finding-steps={x.steps ? `${x.steps[0]}-${x.steps[1]}` : ""} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {x.text}
               </p>
             ))}
-            <ClearanceResult res={res} doc={doc} step={step} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} mid={mid} onMid={(m) => (setPlay(null), setPos({ res, i: m.k }), setMidPose({ res, m }))} />
+            <ClearanceResult res={res} doc={doc} step={step} chartWant={graphWant?.key === "clearance" ? graphWant.n : 0} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} mid={mid} onMid={(m) => (setPlay(null), setPos({ res, i: m.k }), setMidPose({ res, m }))} />
             <ProcessState res={res} doc={doc} step={step} />
             <label className="flex items-center gap-1.5 text-[11px] text-[#4a5664]">
               <input type="checkbox" data-motion-detail className="accent-[#E03930]" checked={detail} onChange={(e) => setDetail(e.target.checked)} />
@@ -1088,6 +1132,7 @@ export function MotionPanel({
       onCancel={() => (exportCancel.current = true)}
       onApplyView={(id) => applyView(id, true)}
       onClose={onClose}
+      mid={mid}
     />
     </>
   );

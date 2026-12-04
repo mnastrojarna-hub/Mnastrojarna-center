@@ -378,6 +378,12 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     }
     case "example":
       return { log: [] }; // ukázku otevře engine sám (engine/ops/app.ts)
+    case "explode": {
+      // ASM-VIEW-001: totéž jako tlačítko Rozložit / Složit a posuvník panelu Rozložený pohled (0–300 %)
+      if (isPartDoc(d)) throw new Error(tr("rozložený pohled má jen sestava"));
+      host.setExplode(cmd.pct / 100);
+      return { log: [cmd.pct ? tr("✓ rozložený pohled {0} % (posuvník 0–300 %; sestava složit = zpět)", cmd.pct) : tr("✓ sestava složena (rozložení 0 %)")] };
+    }
     case "app": {
       // vlna 24, kolo 4 (DA-028 až DA-031): Data › Program textem
       if (!cmd.what) return { log: [] };

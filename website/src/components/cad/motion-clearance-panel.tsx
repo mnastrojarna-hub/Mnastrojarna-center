@@ -12,14 +12,15 @@
  *
  * Výpočet a texty jsou společné s protokolem (cad/motion-clearance.ts, cad/clearance-report.ts) – panel nic nepočítá sám.
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { fmt } from "@/cad/agent-asm";
 import { leafLabel } from "@/cad/clash-report";
 import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "@/cad/clearance-report";
 import { tr } from "@/cad/i18n";
 import type { MotionResult } from "@/cad/motion";
-import { clearanceOf, type ClearancePair } from "@/cad/motion-clearance";
-import type { CadDoc, MotionClearance, MotionStudy, Placement, Vec3 } from "@/cad/types";
+import { clearanceOf } from "@/cad/motion-clearance";
+import { betweenLabel, clashMid, jumpStep, minMid, type MidPose } from "@/cad/motion-goto";
+import type { CadDoc, MotionClearance, MotionStudy } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Num } from "./props";
@@ -138,14 +139,16 @@ export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study:
   );
 }
 
-/** krok pro skok na minimum: dohledaná poloha mezi kroky → nejbližší krok úseku (kolo 6), jinak začátek úseku / krok minima */
-const jumpStep = (m: NonNullable<ClearancePair["min"]>): number => (m.between ? (m.located ? Math.min(m.between[1], Math.max(m.between[0], Math.round(m.pos))) : m.between[0]) : Math.round(m.pos));
 
 /** Výsledek: spojitost kontroly, nejmenší vůle s místem a skokem na krok, graf vůle po krocích; úsečka vůle pro 3D okno. */
-/** mezipoloha zobrazená místo kroku (QA3-U144): polohy komponent mezi kroky `k` a `k + 1`, čas, popis, úsečka vůle */
-export type MidPose = { k: number; t: number; place: Record<string, Placement>; text: string; gap?: { p1: Vec3; p2: Vec3; d: number } };
+/** mezipoloha zobrazená místo kroku (QA3-U144) – společná s textem `pohyb přejít kolize | minimum` (cad/motion-goto.ts) */
+export type { MidPose };
 
-export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: MotionResult; doc: CadDoc; step: number; onStep: (i: number) => void; mid?: MidPose | null; onMid?: (m: MidPose) => void }) {
+export function ClearanceResult({ res, doc, step, onStep, mid, onMid, chartWant }: { res: MotionResult; doc: CadDoc; step: number; onStep: (i: number) => void; mid?: MidPose | null; onMid?: (m: MidPose) => void; /** `pohyb graf vůle` (vlna 24, kolo 4): posunout graf vůle do pohledu */ chartWant?: number }) {
+  const chartBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (chartWant) chartBox.current?.scrollIntoView?.({ block: "nearest" });
+  }, [chartWant]);
   const ext = clearanceOf(res);
   const c = ext.clearance;
   const s = res.collisionsChecked ? sweepOf(res) : null;
@@ -166,8 +169,12 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
         </p>
       )}
       {between.map((h, i) => (
-        <button key={i} type="button" data-clearance-between={`${h.k0}-${h.k1}`} onClick={() => (h.place && onMid ? onMid({ k: h.k0, t: h.t, place: h.place, text: tr("kolize mezi kroky {0} a {1} (poloha {2})", h.k0, h.k1, fmt(h.pos, 3)) }) : onStep(h.k0))} className="block w-full rounded bg-brand/10 px-2 py-1 text-left text-[11px] text-brand-600 hover:bg-brand/20">
-          ⚠ {tr("Kolize mezi kroky {0} a {1}: „{2}“ × „{3}“ (poloha {4}) – v krocích samotných není", h.k0, h.k1, leafLabel(doc, [h.a]), leafLabel(doc, [h.b]), fmt(h.pos, 3))}
+        <button key={i} type="button" data-clearance-between={`${h.k0}-${h.k1}`} onClick={() => {
+            const m = clashMid(h);
+            if (m && onMid) onMid(m);
+            else onStep(h.k0);
+          }} className="block w-full rounded bg-brand/10 px-2 py-1 text-left text-[11px] text-brand-600 hover:bg-brand/20">
+          ⚠ {betweenLabel(h, doc)}
         </button>
       ))}
       {/* mezipoloha (QA3-U144) – i u samotné kolize mezi kroky bez sledované vůle */}
@@ -193,7 +200,8 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
               data-clearance-jump-mid={best.min.between && best.min.place ? best.min.t : undefined}
               onClick={() => {
                 const m = best.min!;
-                if (m.between && m.place && onMid) onMid({ k: m.between[0], t: m.t, place: m.place, text: tr("minimum vůle {0} mm mezi kroky {1} a {2}", fmt(m.d, 4), m.between[0], m.between[1]), ...(m.p1 && m.p2 ? { gap: { p1: m.p1, p2: m.p2, d: m.d } } : {}) });
+                const mid = minMid(m);
+                if (mid && onMid) onMid(mid);
                 else onStep(jumpStep(m));
               }}
               className="rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11px] hover:bg-[#f3f6f9]"
@@ -201,7 +209,9 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
               {best.min.between && best.min.place && onMid ? tr("Na minimum (t = {0} s, mezi kroky {1} a {2})", fmt(best.min.t, 3), best.min.between[0], best.min.between[1]) : tr("Na minimum (krok {0})", jumpStep(best.min))}
             </button>
           )}
-          <ClearanceChart res={res} step={step} />
+          <div ref={chartBox} data-clearance-chart-want={chartWant || undefined}>
+            <ClearanceChart res={res} step={step} />
+          </div>
         </div>
       )}
     </div>

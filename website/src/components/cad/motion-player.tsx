@@ -20,6 +20,19 @@ import { CadIcon } from "./cad-icons";
 import { DecimalInput } from "./springs/decimal-input";
 import type { ExportReport } from "./motion-export";
 import type { NeutralCam } from "./viewport";
+import type { MidPose } from "@/cad/motion-goto";
+import { fmt } from "@/cad/agent-asm";
+
+/**
+ * Anotace mezipolohy (AS-526, scénář 4. 12.): čas a motory mezipolohy, místo „krok k/n“ úsek „mezi kroky k a k+1“; vůle kroku
+ * (hodnota jiné polohy) se nahradí vůlí minima, kolize mezi kroky = ⚠ – dřív anotace ukazovala t a vůli kroku k (t 0 / 40 mm).
+ */
+function midRows(rows: ReturnType<typeof annotRows>, mid: MidPose): ReturnType<typeof annotRows> {
+  const out = rows.filter((r) => r.key !== "clearance").map((r) => (r.key === "step" ? { ...r, text: tr("mezipoloha mezi kroky {0} a {1}", mid.k, mid.k + 1) } : r));
+  if (mid.gap) out.push({ key: "clearance", text: tr("vůle v mezipoloze: {0} mm", fmt(mid.gap.d, 3)), warn: mid.gap.d <= 0 });
+  if (mid.clash) out.push({ key: "flags", text: `⚠ ${tr("kolize")} – ${mid.text}`, warn: true });
+  return out;
+}
 
 /** ovládání okna pro pohledy a export (cad-app → panel studie → lišta) */
 export type PlayerHost = {
@@ -63,7 +76,10 @@ export function MotionPlayer({
   onCancel,
   onApplyView,
   onClose,
+  mid,
 }: {
+  /** zobrazená mezipoloha (kolize mezi kroky / minimum vůle – QA3-U144, AS-526): anotace ukazuje její čas, ne krok */
+  mid?: MidPose | null;
   doc: CadDoc;
   study: MotionStudy;
   res: MotionResult | null;
@@ -98,8 +114,8 @@ export function MotionPlayer({
   const act = activeView(study);
   const annotOn = !study.annot?.off;
   const rows = useMemo(
-    () => (res && cur && annotOn ? annotRows({ t: cur.t, step: cur.i, steps: res.steps.length, motors: cur.motors, stepData: cur as unknown as Record<string, unknown> }, doc, { study: T, view: act?.name, settings: study.annot, res }) : []),
-    [res, cur, annotOn, doc, T, act?.name, study.annot],
+    () => (res && cur && annotOn ? (mid ? midRows(annotRows({ t: mid.t, step: cur.i, steps: res.steps.length, motors: mid.motors ?? cur.motors, between: true }, doc, { study: T, view: act?.name, settings: study.annot, res }), mid) : annotRows({ t: cur.t, step: cur.i, steps: res.steps.length, motors: cur.motors, stepData: cur as unknown as Record<string, unknown> }, doc, { study: T, view: act?.name, settings: study.annot, res })) : []),
+    [res, cur, annotOn, doc, T, act?.name, study.annot, mid],
   );
   const video: MotionVideoSettings = study.video ?? {};
   const plan = useMemo(() => {

@@ -39,6 +39,17 @@ export const appLinks = (base?: string) => {
 
 export async function appOp(cmd: AppCmd, ctx: OpCtx): Promise<void> {
   const ui = ctx.host.ui?.api;
+  if (cmd.kind === "explode") {
+    // ASM-VIEW-001: rozložený pohled je stav 3D okna aplikace (posuvník 0–300 %), dokument se nemění
+    const d = runOf(ctx).doc;
+    if (d.kind !== "assembly") throw new Error(tr("rozložený pohled má jen sestava – „{0}“ je díl (nová sestava / záložka \"<sestava>\")", d.name));
+    if (!ui) {
+      coded(ctx, "ui.no-view", { args: [tr("rozložený pohled sestavy")] });
+      return;
+    }
+    const res: UiApiResult = await ui(cmd, d);
+    return say(ctx, ...res.log);
+  }
   if (cmd.kind === "example") {
     if (!cmd.id) {
       say(ctx, tr("Ukázky (Data › Ukázky › Ukázkové díly) – otevře se jako nový dokument v nové záložce:"), ...EXAMPLES.map((e, i) => `  ${i + 1} ${exampleWord(e.id)} – ${e.label}`), tr("zápis: ukázka {0} · ukázka 2", exampleWord(EXAMPLES[0].id)));

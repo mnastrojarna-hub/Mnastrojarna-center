@@ -47,6 +47,8 @@ function apiLabel(c: ApiCmd): string {
     case "example":
     case "app":
       return tr("program");
+    case "explode":
+      return tr("rozložený pohled sestavy");
     default:
       return (c as { kind: string }).kind;
   }
@@ -57,7 +59,7 @@ const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "
 export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   const r = runOf(ctx);
   // vlna 24, kolo 4 (DA-020 až DA-031): ukázka a program … – ukázka a adresy i v CLI, okna aplikace přes host.ui.api (ops/app.ts)
-  if (op.cmd.kind === "example" || op.cmd.kind === "app") return appOp(op.cmd, ctx);
+  if (op.cmd.kind === "example" || op.cmd.kind === "app" || op.cmd.kind === "explode") return appOp(op.cmd, ctx);
   // akce nad samotným dokumentem (`pružina tabulka`, `akce spring.table`) provádí engine – v aplikaci i v CLI stejně (doc-actions.ts)
   const own = op.cmd.kind === "action" && op.cmd.id ? docAction(op.cmd.id) : null;
   if (own && op.cmd.kind === "action") {

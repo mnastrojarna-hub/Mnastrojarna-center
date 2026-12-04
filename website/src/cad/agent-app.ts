@@ -12,7 +12,11 @@ import { EXAMPLES } from "./defaults";
 import { getLang, tr } from "./i18n";
 
 export type AppWhat = "docs" | "manual" | "palette" | "start";
-export type AppCmd = { kind: "example"; id: string | null } | { kind: "app"; what: AppWhat | null; query?: string };
+export type AppCmd =
+  | { kind: "example"; id: string | null }
+  | { kind: "app"; what: AppWhat | null; query?: string }
+  /** `sestava rozložit [N %]` / `sestava složit` – rozložený pohled sestavy (ASM-VIEW-001); hodnota v % jako posuvník (0–300) */
+  | { kind: "explode"; pct: number };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const set = (...w: string[]) => new Set(w.map(fold));
@@ -26,7 +30,7 @@ export const EXAMPLE_WORDS: Record<string, { cs: string[]; en: string[]; de: str
   bolt: { cs: ["čep", "m20"], en: ["bolt", "pin"], de: ["bolzen"] },
   funnel: { cs: ["přechod", "přechodový", "přechodka"], en: ["transition", "funnel", "loft"], de: ["übergang", "trichter", "übergangsstück"] },
 };
-const EXAMPLE_HEADS = set("ukázka", "ukázku", "ukázky", "example", "examples", "sample", "beispiel", "beispiele", "muster");
+const EXAMPLE_HEADS = set("ukázka", "ukázku", "ukázky", "example", "examples", "sample", "beispiel", "beispiele");
 const PROGRAM_HEADS = set("program", "programm", "app");
 const WHAT: [Set<string>, AppWhat][] = [
   [set("dokumentace", "dokumentaci", "návod", "docs", "documentation", "help-web", "dokumentation", "doku", "anleitung"), "docs"],
@@ -34,6 +38,14 @@ const WHAT: [Set<string>, AppWhat][] = [
   [set("paleta", "paletu", "palette", "příkazy", "commands", "befehle", "befehlspalette"), "palette"],
   [set("úvodní", "úvod", "start", "home", "welcome", "startbildschirm", "startseite", "willkommen"), "start"],
 ];
+const ASM_HEADS = set("sestava", "sestavu", "assembly", "baugruppe");
+const EXPLODE = set("rozložit", "rozlož", "rozložení", "rozložený", "explode", "exploded", "explodieren", "explosion", "auseinanderziehen");
+const COLLAPSE = set("složit", "slož", "sloz", "unexplode", "collapse", "zusammenfügen", "zusammenfuegen", "zusammensetzen");
+/** výchozí rozložení tlačítka Rozložit (cad-app.tsx: 1,2 = 120 %) a rozsah posuvníku 0–300 % */
+export const EXPLODE_DEFAULT = 120;
+export const EXPLODE_MAX = 300;
+export const explodeUsage = () => tr("sestava rozložit [0–{0} %] (bez čísla {1} % jako tlačítko Rozložit) · sestava složit", EXPLODE_MAX, EXPLODE_DEFAULT);
+
 /** slova za „úvodní“ (obrazovka) se přeskočí */
 const SCREEN = set("obrazovka", "obrazovku", "screen", "bildschirm", "seite");
 
@@ -67,6 +79,17 @@ export function parseAppCommand(tokens: string[]): AppCmd | null {
     if (!ex) throw new Error(tr("neznámá ukázka „{0}“ – {1}", arg, exampleUsage()));
     if (rest.length > 1 && !findExample(arg)) throw new Error(tr("ukázka {0}: bez dalších voleb – {1}", rest[0], exampleUsage()));
     return { kind: "example", id: ex.id };
+  }
+  if (ASM_HEADS.has(head) && (EXPLODE.has(fold(rest[0] ?? "")) || COLLAPSE.has(fold(rest[0] ?? "")))) {
+    if (COLLAPSE.has(fold(rest[0]))) {
+      if (rest.length > 1) throw new Error(tr("sestava složit: bez dalších voleb – {0}", explodeUsage()));
+      return { kind: "explode", pct: 0 };
+    }
+    const arg = rest.slice(1).join("").replace(/%$/, "").replace(",", ".");
+    if (!arg) return { kind: "explode", pct: EXPLODE_DEFAULT };
+    const v = Number(arg);
+    if (!/^\d+(\.\d+)?$/.test(arg) || !(v >= 0 && v <= EXPLODE_MAX)) throw new Error(tr("sestava rozložit {0}: rozložení 0–{1} % (posuvník Rozložený pohled) – {2}", rest.slice(1).join(" "), EXPLODE_MAX, explodeUsage()));
+    return { kind: "explode", pct: v };
   }
   if (PROGRAM_HEADS.has(head)) {
     if (!rest.length) return { kind: "app", what: null };

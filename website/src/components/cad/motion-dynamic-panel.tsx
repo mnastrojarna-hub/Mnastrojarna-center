@@ -6,7 +6,7 @@
  * vazbách a graf výsledku (poloha, rychlost, zrychlení těles v hlavní ose, síly pružin) s ukazatelem aktuálního kroku.
  * Výpočet je v cad/motion-dynamic.ts, panel jen upravuje `doc.motion` (mode, dyn) jako ostatní pole studie.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/cad/agent-asm";
 import type { AsmEnv } from "@/cad/asm-agent";
 import { compInertias } from "@/cad/asm-agent-dyn";
@@ -211,9 +211,15 @@ export function DynamicSettings({ doc, study, onStudy, env }: { doc: CadDoc; stu
 const COLORS = ["#E03930", "#2563eb", "#16a34a", "#9333ea", "#ea580c", "#0891b2"];
 
 /** Graf výsledku dynamiky s výběrem veličiny a ukazatelem aktuálního kroku. */
-export function DynChart({ res, doc, step }: { res: MotionResult; doc: CadDoc; step: number }) {
+export function DynChart({ res, doc, step, want }: { res: MotionResult; doc: CadDoc; step: number; /** `pohyb graf <veličina>` (vlna 24, kolo 4 – AS-458) */ want?: { key: string; n: number } | null }) {
   const charts = useMemo(() => (isDyn(res) ? dynCharts(res, doc) : []), [res, doc]);
   const [key, setKey] = useState<string>("pos");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!want) return;
+    setKey(want.key);
+    box.current?.scrollIntoView?.({ block: "nearest" });
+  }, [want]);
   const ch = charts.find((c) => c.key === key) ?? charts[0];
   if (!ch) return null;
   const W = 320;
@@ -232,7 +238,7 @@ export function DynChart({ res, doc, step }: { res: MotionResult; doc: CadDoc; s
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
   const cur = ch.t[Math.min(step, ch.t.length - 1)] ?? t0;
   return (
-    <div data-motion-chart={ch.key} data-motion-chart-gaps={ch.series.reduce((n, s) => n + s.values.filter((v) => !Number.isFinite(v)).length, 0)} className="space-y-1">
+    <div ref={box} data-motion-chart={ch.key} data-motion-chart-gaps={ch.series.reduce((n, s) => n + s.values.filter((v) => !Number.isFinite(v)).length, 0)} className="space-y-1">
       <div className="flex flex-wrap gap-1">
         {charts.map((c) => (
           <button key={c.key} type="button" data-motion-chart-btn={c.key} onClick={() => setKey(c.key)} className={cn("rounded px-1.5 py-0.5 text-[11px]", c.key === ch.key ? "bg-[#272425] text-white" : "border border-[#cfd6de] bg-white")}>
