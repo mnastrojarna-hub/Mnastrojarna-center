@@ -145,15 +145,11 @@ const towards = (before, after, col) => {
   // dialog: Hmotnost (pás karet)
   await armSeen(A, 'dlg', '[data-live-doing="Petr"]', 'dialog');
   const t1 = await B.evaluate(() => Date.now());
+  // pás karet: karta Nástroje → Hmotnost (dialog Hmotnostní vlastnosti)
+  await B.getByRole('button', { name: 'Nástroje', exact: true }).first().click();
+  await sleep(250);
   const opened = await B.evaluate(() => { const bt = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Hmotnost'); if (!bt) return false; bt.click(); return true; });
-  if (!opened) {
-    // pás karet na jiné kartě – hmotnost otevře i příkaz pohledu
-    for (const tab of await B.evaluate(() => [...document.querySelectorAll('[data-ribbon-tab], [role="tab"]')].map((x) => x.textContent.trim()).slice(0, 12))) {
-      await B.evaluate((t) => [...document.querySelectorAll('[data-ribbon-tab], [role="tab"]')].find((x) => x.textContent.trim() === t)?.click(), tab);
-      await sleep(200);
-      if (await B.evaluate(() => { const bt = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Hmotnost'); if (!bt) return false; bt.click(); return true; })) break;
-    }
-  }
+  if (!opened) console.log('# tlačítko Hmotnost nenalezeno');
   const tD = await seenAt(A, 'dlg');
   const doingD = await A.locator('[data-live-doing="Petr"]').innerText().catch(() => '');
   ok(tD > 0 && /dialog Hmotnostní vlastnosti/.test(doingD), `L3: Petr otevře dialog Hmotnost → u Jany „${doingD.trim()}“ (${tD ? tD - t1 : '–'} ms)`);
@@ -195,6 +191,9 @@ const towards = (before, after, col) => {
   const after = await avgColor(A, ptA);
   const tw = towards(before, after, hex(petrCol));
   ok(tw > 0.25 && dist(after, hex(petrCol)) < dist(before, hex(petrCol)), `L3: pixely plochy u Jany se zbarví Petrovou barvou (před ${before}, po ${after}, ${petrCol}; podíl ${tw})`);
+  const lbl = await A.locator('[data-live-sel-label="Petr"]').first().innerText().catch(() => '');
+  const lblPos = await A.evaluate((pt) => { const r = document.querySelector('[data-live-sel-label="Petr"]')?.getBoundingClientRect(); return r ? Math.hypot(r.left - pt.x, r.bottom - pt.y) : -1; }, ptA);
+  ok(/Petr/.test(lbl) && lblPos >= 0 && lblPos < 40, `L3: u vybrané plochy jmenovka „${lbl.trim()}“ (${Math.round(lblPos)} px od bodu)`);
   await A.screenshot({ path: S + 'l3-peer-face.png' });
   // hrana přidaná k výběru (Ctrl+klik)
   let edge = -1;
@@ -219,9 +218,12 @@ const towards = (before, after, col) => {
 
   // ── (3) rámeček u řádku kóty výkresu ──
   for (const P of [A, B]) {
-    await P.evaluate(() => { const t = window.mncad.tabs().find((x) => x.kind === 'drawing'); if (t) window.mncad.activateTab(t.id); });
+    await idle(P);
+    await run(P, 'výkres');
     await P.locator('[data-ann-row]').first().waitFor({ timeout: 60000 }).catch(() => {});
   }
+  // L3 u záložky: oba na výkrese – A vidí Petra na téže záložce
+  ok(await A.waitForFunction(() => { const ps = window.mncadLive.peers(); return ps.length === 2 && ps[0].tab && ps[0].tab === ps[1].tab; }, null, { timeout: 15000 }).then(() => true).catch(() => false), 'oba na záložce výkresu');
   const annId = await B.evaluate(() => document.querySelector('[data-ann-row]')?.getAttribute('data-ann-row') || '');
   ok(!!annId && (await A.locator(`[data-ann-row="${annId}"]`).count()) === 1, `oba mají otevřený výkres s kótou ${annId}`);
   if (annId) {

@@ -39,7 +39,16 @@ export function rebaseHist<H extends HistLike>(h: H, prev: CadDoc, next: CadDoc,
   const o = ops ?? diff(prev, next);
   if (!o.length) return h;
   const map = (d: CadDoc) => applyOps(d, o) as CadDoc;
-  const present = h.present === prev ? next : map(h.present);
+  let present: CadDoc;
+  if (h.present === prev) present = next;
+  else {
+    // L4: současný stav může mít MOJI změnu téhož pole, kterou aplikace relaci ještě neohlásila (příkaz doběhl a efekt
+    // `local` po vykreslení ještě neproběhl, když dorazila kolegova změna). Ta zůstane – odejde hned potom jako pozdější
+    // zápis (kolega dostane hlášení s Vrátit moji); dřív ji cizí hodnota potichu přepsala a ztratila se u všech.
+    const mine = new Set(diff(prev, h.present).flatMap((x) => (x[0] === "s" ? [x[1]] : [])));
+    const keep = mine.size ? o.filter((x) => !(x[0] === "s" && mine.has(x[1]))) : o;
+    present = keep.length ? (applyOps(h.present, keep) as CadDoc) : h.present;
+  }
   return { ...h, past: h.past.map(map), present, future: h.future.map(map) };
 }
 

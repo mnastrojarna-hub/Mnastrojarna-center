@@ -180,3 +180,4 @@ skica	sketch
 Stará pozvánka přestala platit po odebrání účastníka – kdo byl připojen, zůstal; noví se připojí touto	The old invite stopped working after a participant was removed – whoever was connected stayed; newcomers join with this one
 textové příkazy (agent)	text commands (agent)
 Zakladatel odebral jednoho z účastníků – zůstáváte připojeni s novými klíči. Pozvánka, se kterou jste přišli, byla nahrazena: váš odkaz je teď {0}	The host removed one of the participants – you stay connected with new keys. The invite you came with was replaced: your link is now {0}
+{0} – výběr	{0} – selection

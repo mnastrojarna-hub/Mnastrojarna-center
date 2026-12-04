@@ -28,7 +28,9 @@ export function encodeSel3d(items: readonly Sel3dItem[]): Sel3d[] {
     let t: Sel3d | null = null;
     if (it.kind === "face" || it.kind === "edge") {
       const k = it.kind === "face" ? "f" : "e";
-      t = it.compId ? [k, it.index | 0, it.compId] : [k, it.index | 0];
+      // bod kliknutí (je-li) – u něj se kolegům ukáže jméno toho, kdo vybírá
+      if (it.point) t = [k, it.index | 0, it.compId ?? "", [r3(it.point[0]), r3(it.point[1]), r3(it.point[2])]];
+      else t = it.compId ? [k, it.index | 0, it.compId] : [k, it.index | 0];
     } else if (it.kind === "vertex") t = ["v", it.index | 0, it.compId ?? "", [r3(it.point[0]), r3(it.point[1]), r3(it.point[2])]];
     else if (it.kind === "component") t = ["c", 0, it.compId];
     else if (it.kind === "body") t = it.compId ? ["b", 0, it.compId] : ["b", 0];
@@ -50,10 +52,9 @@ export function decodeSel3d(raw: unknown): Sel3dItem[] {
     const i = Number(t[1]);
     const c = typeof t[2] === "string" && t[2].length <= 80 ? t[2] : undefined;
     const idxOk = Number.isInteger(i) && i >= 0 && i < 10_000_000;
-    if ((t[0] === "f" || t[0] === "e") && idxOk) out.push({ kind: t[0] === "f" ? "face" : "edge", index: i, ...(c ? { compId: c } : {}) });
-    else if (t[0] === "v" && idxOk && Array.isArray(t[3]) && t[3].length === 3 && t[3].every((x: unknown) => typeof x === "number" && Number.isFinite(x))) {
-      out.push({ kind: "vertex", index: i, ...(c ? { compId: c } : {}), point: [t[3][0], t[3][1], t[3][2]] });
-    } else if (t[0] === "c" && c) out.push({ kind: "component", compId: c });
+    const p: [number, number, number] | null = Array.isArray(t[3]) && t[3].length === 3 && t[3].every((x: unknown) => typeof x === "number" && Number.isFinite(x)) ? [t[3][0], t[3][1], t[3][2]] : null;
+    if ((t[0] === "f" || t[0] === "e") && idxOk) out.push({ kind: t[0] === "f" ? "face" : "edge", index: i, ...(c ? { compId: c } : {}), ...(p ? { point: p } : {}) });
+    else if (t[0] === "v" && idxOk && p) out.push({ kind: "vertex", index: i, ...(c ? { compId: c } : {}), point: p }); else if (t[0] === "c" && c) out.push({ kind: "component", compId: c });
     else if (t[0] === "b") out.push({ kind: "body", ...(c ? { compId: c } : {}) });
   }
   return out;

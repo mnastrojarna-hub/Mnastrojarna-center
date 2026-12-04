@@ -220,6 +220,8 @@ export function useLive(host: LiveHost) {
       s.on("myInvite", (inv) => {
         stashLive(inv.code);
         setMyUrl({ url: liveUrl(inv.code), role: inv.role, renewed: true });
+        // panel Pozvat se otevře sám a řekne to výslovně (hlášení dole může přebít jiné hlášení téže chvíle)
+        setPanelOpen("invite");
         hostRef.current.flash(tr("Zakladatel odebral jednoho z účastníků – zůstáváte připojeni s novými klíči. Pozvánka, se kterou jste přišli, byla nahrazena: váš odkaz je teď {0}", liveUrl(inv.code)));
       });
       /** R15d: kolega změnil model dokumentu, jehož výkres mám otevřený → výkres je zastaralý všem (pruh Přepočítat výkres) */

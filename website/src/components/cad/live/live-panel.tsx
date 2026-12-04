@@ -866,16 +866,22 @@ export function LiveTabDots({ ctl, tabId }: { ctl: LiveCtl; tabId: string }) {
  * pohled ve vlastní vrstvě (ViewportHandle.setPeerSel); tady se jen skládá seznam. Volá se při každé změně prchavé vrstvy
  * a pro jistotu 1,5× za sekundu (nový pohled po přepnutí záložky) – pohled sám kreslí jen změnu.
  */
-export function LiveViewSel({ ctl, tabId, target }: { ctl: LiveCtl; tabId: string; target: () => { setPeerSel?: (l: PeerSel[]) => void } | null }) {
+export function LiveViewSel({ ctl, tabId, target }: { ctl: LiveCtl; tabId: string; target: () => { setPeerSel?: (l: PeerSel[]) => void; screenOfPoint?: (p: [number, number, number]) => { x: number; y: number } | null } | null }) {
   useLiveEph(ctl);
+  const [, tick] = useState(0);
   const live = ctl.status === "live";
   const list: PeerSel[] = [];
+  const named: { p: LivePeer; at: [number, number, number] }[] = [];
   if (live)
     for (const p of ctl.peers) {
       const e = ctl.ephOf(p.id) ?? p.eph;
       if (p.me || !e.tab || e.tab !== tabId) continue;
       const items = decodeSel3d(e.s3) as SelItem[];
-      if (items.length) list.push({ id: p.id, color: parseInt(colorOf(p).slice(1), 16), items });
+      if (!items.length) continue;
+      list.push({ id: p.id, color: parseInt(colorOf(p).slice(1), 16), items });
+      // jméno u výběru (u bodu kliknutí) – barva výběru kolegy se tak neplete s vlastním výběrem
+      const at = items.find((x) => "point" in x && x.point) as { point: [number, number, number] } | undefined;
+      if (at) named.push({ p, at: at.point });
     }
   const cur = useRef({ list, target });
   cur.current = { list, target };
@@ -890,7 +896,28 @@ export function LiveViewSel({ ctl, tabId, target }: { ctl: LiveCtl; tabId: strin
       cur.current.target()?.setPeerSel?.([]);
     };
   }, [live]);
-  return null;
+  // jmenovky se drží bodu při otáčení pohledem (5× za sekundu, jen když nějaká je)
+  const hasNamed = named.length > 0;
+  useEffect(() => {
+    if (!hasNamed) return;
+    const t = setInterval(() => tick((x) => (x + 1) % 1e6), 200);
+    return () => clearInterval(t);
+  }, [hasNamed]);
+  if (!hasNamed) return null;
+  const h = target();
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[57]" aria-hidden data-live-sel-labels={named.length}>
+      {named.map(({ p, at }) => {
+        const pt = h?.screenOfPoint?.(at);
+        if (!pt) return null;
+        return (
+          <span key={p.id} className="absolute left-0 top-0 whitespace-nowrap rounded px-1 text-[10px] font-semibold leading-[14px] text-white shadow" style={{ transform: `translate(${pt.x + 8}px, ${pt.y - 18}px)`, background: colorOf(p) }} data-live-sel-label={p.name}>
+            {tr("{0} – výběr", p.name)}
+          </span>
+        );
+      })}
+    </div>
+  );
 }
 
 const timeOf = (t: number) => new Date(t).toLocaleTimeString(cadLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });

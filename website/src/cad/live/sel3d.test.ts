@@ -14,7 +14,7 @@ describe("L3: výběr kolegy ve 3D (prchavá vrstva)", () => {
     ]);
     expect(l).toEqual([
       ["f", 3],
-      ["e", 7, "c1"],
+      ["e", 7, "c1", [1, 2, 3]],
       ["v", 2, "", [1.235, -0, 10]],
       ["c", 0, "c2"],
       ["b", 0],
@@ -22,7 +22,7 @@ describe("L3: výběr kolegy ve 3D (prchavá vrstva)", () => {
     const back = decodeSel3d(JSON.parse(JSON.stringify(l)));
     expect(back).toEqual([
       { kind: "face", index: 3 },
-      { kind: "edge", index: 7, compId: "c1" },
+      { kind: "edge", index: 7, compId: "c1", point: [1, 2, 3] },
       { kind: "vertex", index: 2, point: [1.235, 0, 10] },
       { kind: "component", compId: "c2" },
       { kind: "body" },

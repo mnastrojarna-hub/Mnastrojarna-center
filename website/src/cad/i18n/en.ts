@@ -673,6 +673,7 @@ export const EN: Record<string, string> = {
  "{0} – tabulka s výpočtem ({1})": "{0} – table with calculation ({1})",
  "{0} – vlastní tělesa": "{0} – own bodies",
  "{0} – volný text patří jen na hlavní list „{1}“ (pohledy s kótami) nad razítko, nejvýš {2} řádků v celém dokumentu; na dalších listech a výkresech jen pohledy, řezy, detaily, kóty a odkazy na geometrii": "{0} – free text belongs only on the main sheet “{1}” (views with dimensions) above the title block, at most {2} lines in the whole document; other sheets and drawings carry only views, sections, details, dimensions and leaders to geometry",
+ "{0} – výběr": "{0} – selection",
  "{0} – výkres by měl {1} řádků volného textu nad razítkem (vysvětlivky úprav se počítají), nejvýš {2}: {3}; {4}": "{0} – the drawing would have {1} lines of free text above the title block (treatment legends count), at most {2}: {3}; {4}",
  "{0} – vznikla u prvku „{1}“; export STEP může selhat a další prvky na vadné místo navazují.": "{0} – it arose at feature “{1}”; STEP export may fail and later features build on the faulty spot.",
  "{0} · {1} × {2} mm · měřítko {3}{4}": "{0} · {1} × {2} mm · scale {3}{4}",

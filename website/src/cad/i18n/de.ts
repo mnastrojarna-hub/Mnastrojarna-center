@@ -673,6 +673,7 @@ export const DE: Record<string, string> = {
  "{0} – tabulka s výpočtem ({1})": "{0} – Tabelle mit Berechnung ({1})",
  "{0} – vlastní tělesa": "{0} – eigene Körper",
  "{0} – volný text patří jen na hlavní list „{1}“ (pohledy s kótami) nad razítko, nejvýš {2} řádků v celém dokumentu; na dalších listech a výkresech jen pohledy, řezy, detaily, kóty a odkazy na geometrii": "{0} – freier Text gehört nur auf das Hauptblatt „{1}“ (Ansichten mit Maßen) über das Schriftfeld, höchstens {2} Zeilen im ganzen Dokument; weitere Blätter und Zeichnungen nur Ansichten, Schnitte, Einzelheiten, Maße und Hinweislinien zur Geometrie",
+ "{0} – výběr": "{0} – Auswahl",
  "{0} – výkres by měl {1} řádků volného textu nad razítkem (vysvětlivky úprav se počítají), nejvýš {2}: {3}; {4}": "{0} – die Zeichnung hätte {1} Zeilen freien Text über dem Schriftfeld (Legenden der Behandlungen zählen), höchstens {2}: {3}; {4}",
  "{0} – vznikla u prvku „{1}“; export STEP může selhat a další prvky na vadné místo navazují.": "{0} – entstanden beim Feature „{1}“; der STEP-Export kann fehlschlagen und spätere Features bauen auf der fehlerhaften Stelle auf.",
  "{0} · {1} × {2} mm · měřítko {3}{4}": "{0} · {1} × {2} mm · Maßstab {3}{4}",

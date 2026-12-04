@@ -19,10 +19,11 @@ export function detectOpenPanel(root: ParentNode = document): string | null {
   const add = (s: string) => {
     if (s && !out.includes(s)) out.push(s);
   };
-  // dialogy (nejvyšší naposled) – záhlaví Modal: první odstavec v záhlaví
-  const modals = [...root.querySelectorAll("[data-modal-backdrop]")].filter((m) => !ownUi(m));
+  // dialogy (v DOM nejvyšší naposled): Modal z ui.tsx (data-modal-backdrop) i vlastní dialogy aplikace – celoplošné
+  // překrytí se středěným oknem; název = odstavec v záhlaví okna, jinak první nadpis
+  const modals = [...new Set([...root.querySelectorAll("[data-modal-backdrop], div.fixed.inset-0.place-items-center, div.fixed.inset-0.justify-center")])].filter((m) => !ownUi(m));
   for (const m of modals.reverse()) {
-    const t = clean(m.querySelector(":scope > div > div > p")?.textContent);
+    const t = clean((m.querySelector(":scope > div > div > p") ?? m.querySelector("h1, h2, h3, p.font-semibold"))?.textContent);
     if (t) add(tr("dialog {0}", t));
   }
   // formulář prvku / panel vlastností (boční panel, na telefonu spodní list) – záhlaví označené data-sheet-grip

@@ -86,7 +86,12 @@ const codeOf = (url) => (url.split('#')[1] || '').trim();
   // Petr dostane hlášení o náhradě – zachytí se pozorovatelem
   await B.evaluate(() => {
     window.__flash = '';
-    const mo = new MutationObserver(() => { const t = document.body.innerText; if (!window.__flash && /zůstáváte připojeni/.test(t)) window.__flash = t.split('\n').find((l) => /zůstáváte připojeni/.test(l)) || 'ano'; });
+    window.__toasts = [];
+    const mo = new MutationObserver(() => {
+      for (const el of document.querySelectorAll('div.absolute.bottom-14')) { const t = (el.textContent || '').trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t); }
+      const t = document.body.innerText;
+      if (!window.__flash && /zůstáváte připojeni/.test(t)) window.__flash = t.split('\n').find((l) => /zůstáváte připojeni/.test(l)) || 'ano';
+    });
     mo.observe(document.body, { subtree: true, childList: true, characterData: true });
   });
   // Petrovo spojení nesmí skončit – zaznamená se každý stav relace
@@ -127,9 +132,12 @@ const codeOf = (url) => (url.split('#')[1] || '').trim();
   // ── Petr: nový odkaz v panelu + hlášení ──
   const myB = await B.waitForFunction((old) => { const c = window.mncadLive.myCode(); return c && c !== old ? c : null; }, codeOf(oldUrl), { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
   ok(myB === codeOf(newUrl), `L9: Petrův odkaz se změnil na náhradní (${myB})`);
-  const fl = await B.waitForFunction(() => window.__flash, null, { timeout: 8000 }).then((h) => h.jsonValue()).catch(() => '');
-  ok(!!fl, `L9: Petr dostane hlášení „${String(fl).slice(0, 140)}…“`);
-  await B.locator('[data-live-btn="invite"]').click();
+  // panel Pozvat se Petrovi otevře sám s vysvětlením (hlášení dole je navíc – může ho přebít jiné hlášení téže chvíle)
+  const autoOpen = await B.locator('[data-live-pop="invite"] [data-live-invite-renewed]').waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  ok(autoOpen, 'L9: Petrovi se sám otevře panel Pozvat s vysvětlením o novém odkazu');
+  const fl = await B.waitForFunction(() => window.__flash, null, { timeout: 3000 }).then((h) => h.jsonValue()).catch(() => '');
+  console.log(`# hlášení u Petra: ${fl ? '„' + String(fl).slice(0, 140) + '…“' : '(přebito)'}; všechna hlášení: ${JSON.stringify(await B.evaluate(() => window.__toasts))}`);
+  if (!(await B.locator('[data-live-pop="invite"]').isVisible().catch(() => false))) await B.locator('[data-live-btn="invite"]').click();
   const renewed = await B.locator('[data-live-invite-renewed]').innerText().catch(() => '');
   const bUrl = await B.locator('[data-live-url]').first().inputValue().catch(() => '');
   ok(/Odkaz se změnil/.test(renewed) && codeOf(bUrl) === codeOf(newUrl), `L9: Petr v panelu Pozvat: „${renewed.trim().slice(0, 90)}…“ + nový odkaz ${bUrl}`);

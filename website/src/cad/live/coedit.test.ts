@@ -186,6 +186,22 @@ describe("společné úpravy (L4, L11) – paměťový přenos s modelem aplikac
     expect(A.conflicts.length + B.conflicts.length).toBe(n0);
   });
 
+  it("L4: moje změna téhož pole, kterou aplikace ještě neohlásila (efekt po vykreslení), když dorazí kolegova – neztratí se, platí pozdější", async () => {
+    const { A, B, C } = await trio({ delay: 20 });
+    // Jana zapíše X = 21; Petrův příkaz o chvilku později X = 22 – krok historie je zapsaný, ale efekt `local` ještě neběžel
+    A.commit(setSize("b1", 0, 21));
+    B.hist = { past: [...B.hist.past, B.hist.present], present: setSize("b1", 0, 22)(B.hist.present), future: [] };
+    // Janina změna dorazí k Petrovi dřív než jeho efekt (příjem sám volá local – stejně jako by doběhl efekt cad-app)
+    await until(() => feats(docOf(B.s) ?? mkDoc([]))[0]?.size?.[0] !== 40);
+    B.local();
+    await until(() => same(A, B, C) && feats(A.doc)[0].size![0] === 22, 5000);
+    // Petrova hodnota je pozdější – platí u všech; Jana (přepsaná) dostane hlášení s Vrátit moji, Petr ne
+    for (const x of [A, B, C]) expect(feats(x.doc)[0].size![0]).toBe(22);
+    await until(() => A.conflicts.length > 0);
+    expect(A.conflicts[0]).toMatchObject({ kind: "set", byName: "Petr", mine: 21, theirs: 22 });
+    expect(B.conflicts).toHaveLength(0);
+  });
+
   it("L4: zprávu o přepsání zruší moje pozdější změna téže položky (jiné pole zprávu nechá); kolega dostane zprávu o mé změně", async () => {
     const { A, B, C, sA, sB } = await trio({ delay: 30 });
     const gone: number[] = [];
