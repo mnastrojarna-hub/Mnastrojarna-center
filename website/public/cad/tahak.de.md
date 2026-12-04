@@ -29,16 +29,16 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 
 ## Zeichnung (Registerkarte des Teils)
 `registerkarte "Platte"` · `zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso` · `zeichnung schnitt XZ versatz -30` (Ebene Y = 30) · `bemaßen intelligent funktional 100` · `zeichnung toleranz 100 ±0,05` · `zeichnung toleranz Ø21 H7`
-`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` (Angaben ins Schriftfeld, darüber ≤ 5 Zeilen) · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG / ARBEITSSTAND + offene Punkte). Sonst (Baugruppe): `zeichnung stückliste ja`
+`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG / ARBEITSSTAND). Sonst (Baugruppe): `zeichnung stückliste ja`
 
 ## Ausgaben und Links
-`speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (Adresse; ⚠ share.stale → neu) · CLI `--formats step,pdf,dxf` und `--share`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`
+`speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf` und `--share`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`
 
 ## 2D-Zeichnung
 `2d neu "Profil"` · `2d linie 0,0 100,0 @0,50` · `2d kreis 50,25 20` · `2d exportieren dwg`
 
 ## Prüfen gegen eine Vorlage
-Sonst (Eingabedateien, CLI --files): `vergleichen "ref.step" toleranz 0,05` · `vorlage "kunde.dwg"` · `vorlage protokoll`
+Sonst (--files): `vergleichen "ref.step"` · R12 `vorlage "k.dwg"` · `vorlage verzeichnis` · `vorlage kontrollzeichnung` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
 `streng` (jede ⚠ stoppt den Lauf; CLI `--strict`) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `element hilfe bohrung`

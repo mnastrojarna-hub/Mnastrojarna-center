@@ -43,16 +43,16 @@ Kontrola dílu: \`stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontro
 
 ## Výkres (záložka dílu)
 \`záložka "Deska"\` · \`výkres A3 měřítko 1:1 pohledy přední,horní,iso\` · \`výkres řez XZ odsazení -30\` (rovina Y = 30; bez odsazení leží na stěně) · \`kótovat chytře funkční 100\` · \`výkres tolerance 100 ±0,05\` · \`výkres tolerance Ø21 H7\`
-\`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ drsnost, hrany: jinak export ✗) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (údaje do razítka, nad ním ≤ 5 krátkých řádků, revize = popis změny, popis plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (soubor čtený zpět: HOTOVO, nebo PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
+\`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ drsnost, hrany: jinak export ✗) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (údaje do razítka, nad ním ≤ 5 řádků, popis plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
 
 ## Výstupy a odkazy
-\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (adresa znovu; ⚠ share.stale → sdílet znovu) · v CLI \`--formats step,pdf,dxf\` a \`--share\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
+\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → sdílet znovu) · v CLI \`--formats step,pdf,dxf\` a \`--share\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
 
 ## 2D výkres
 \`2d nový "Profil"\` · \`2d čára 0,0 100,0 @0,50\` · \`2d kružnice 50,25 20\` · \`2d export dwg\`
 
 ## Kontrola proti předloze
-Jinde (vstupní soubory, CLI --files): \`porovnat "ref.step" tolerance 0,05\` · \`předloha "zakaznik.dwg"\` · \`předloha protokol\`
+Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`předloha "z.dwg"\` · \`předloha soupis\` · \`předloha kontrolní výkres\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · \`výkres výkresy 1\`
 
 ## Přísný režim a nápověda
 \`přísně\` (každé ⚠ zastaví běh; CLI \`--strict\`) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`prvek nápověda díra\`
@@ -98,7 +98,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`2d new "Profile"\` · \`2d line 0,0 100,0 @0,50\` · \`2d circle 50,25 20\` · \`2d export dwg\`
 
 ## Check against a reference
-Elsewhere (input files, CLI --files): \`compare "ref.step" tolerance 0.05\` · \`reference "customer.dwg"\` · \`reference protocol\`
+Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`reference "c.dwg"\` · \`reference inventory\` · \`reference control drawing\` · \`reference item P3 dim a5\` · \`reference protocol\` · \`drawing drawings 1\`
 
 ## Strict mode and help
 \`strict\` (every ⚠ stops the run; CLI \`--strict\`) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`feature help hole\`
@@ -135,16 +135,16 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 
 ## Zeichnung (Registerkarte des Teils)
 \`registerkarte "Platte"\` · \`zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso\` · \`zeichnung schnitt XZ versatz -30\` (Ebene Y = 30) · \`bemaßen intelligent funktional 100\` · \`zeichnung toleranz 100 ±0,05\` · \`zeichnung toleranz Ø21 H7\`
-\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` (Angaben ins Schriftfeld, darüber ≤ 5 Zeilen) · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG / ARBEITSSTAND + offene Punkte). Sonst (Baugruppe): \`zeichnung stückliste ja\`
+\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG / ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
 
 ## Ausgaben und Links
-\`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (Adresse; ⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\` und \`--share\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
+\`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\` und \`--share\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
 
 ## 2D-Zeichnung
 \`2d neu "Profil"\` · \`2d linie 0,0 100,0 @0,50\` · \`2d kreis 50,25 20\` · \`2d exportieren dwg\`
 
 ## Prüfen gegen eine Vorlage
-Sonst (Eingabedateien, CLI --files): \`vergleichen "ref.step" toleranz 0,05\` · \`vorlage "kunde.dwg"\` · \`vorlage protokoll\`
+Sonst (--files): \`vergleichen "ref.step"\` · R12 \`vorlage "k.dwg"\` · \`vorlage verzeichnis\` · \`vorlage kontrollzeichnung\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · \`zeichnung zeichnungen 1\`
 
 ## Strenger Modus und Hilfe
 \`streng\` (jede ⚠ stoppt den Lauf; CLI \`--strict\`) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`element hilfe bohrung\`

@@ -36,16 +36,16 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje do razítka, nad ním ≤ 5 krátkých řádků, revize = popis změny, popis plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (soubor čtený zpět: HOTOVO, nebo PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje do razítka, nad ním ≤ 5 řádků, popis plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
-`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (adresa znovu; ⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
+`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
 
 ### 2D výkres
 `2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`
 
 ### Kontrola proti předloze
-Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha protokol`
+Jinde (CLI --files): `porovnat "ref.step"` · R12 `předloha "z.dwg"` · `předloha soupis` · `předloha kontrolní výkres` · `předloha položka P3 kóta a5` · `předloha protokol` · `výkres výkresy 1`
 
 ### Přísný režim a nápověda
 `přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `prvek nápověda díra`
@@ -2337,7 +2337,10 @@ pixely v 3D okně:
      počty kót, šipek, popisů, značek (drsnost, svar, zahloubení ⌴, hloubka ↧, Ø, GD&T, základny, pozice), textů, tabulek
      a čar, oříznutí mimo list a překryvy textů kót. Protokol: ℹ `drawing.output-verified` „PDF ověřeno zpětným čtením:
      kóty 12/12 · šipky 24/24 · …“. **Rozdíl = ✗ `drawing.output-mismatch`** s výpisem („chybí kóta a7 „100““, „šipky:
-     v souboru 23, na listu 24“) a soubor agenta se nedoručí; PNG se zpět přečíst nedá (otevřený bod „neověřeno“);
+     v souboru 23, na listu 24“) a soubor agenta se nedoručí; PNG se zpět přečíst nedá (otevřený bod „neověřeno“).
+     Čte se jen to, co je **vidět**: PDF uplatní CropBox, ořezové cesty, bílé výplně přes obsah, neviditelný / bílý /
+     průhledný text (Tr 3) a vypnuté vrstvy; useknutý konec PDF (bez startxref / %%EOF) = ✗. DXF / DWG nečte entity na
+     zmrazených a vypnutých hladinách ani neviditelné entity – takový soubor je ✗, ne „ověřeno“;
   4. **stav výstupu (R21)**: ℹ `drawing.output-ready` „HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů“, jinak
      ⚠ `drawing.output-working` „PRACOVNÍ – otevřené body (N): 1) … 2) …“ a zápis souboru je ℹ „zapsáno, nálezy níže“
      (nikdy zelený ✓). `window.mncad.exportDrawing` vrací `check` (`state ok|mismatch|unverified`, `line`,
@@ -2593,7 +2596,7 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | `výkres razítko logo="firma.png"` · `… logo="data:image/png;base64,…"` · `… logo=ne` | logo do razítka: soubor připojený v konzoli (**Připojit soubor…**, název bez cesty; název bez přípony, který odpovídá více souborům, vrátí ✗ se seznamem) nebo data URL PNG/JPEG/SVG, v CLI soubor ze složky `--files`; zmenší se na nejvýš 600×300 px; SVG/PDF ho vloží jako obrázek (logo SVG jako vektor), DXF/DWG jako vyplněný obrys (SOLID) |
 | `výkres nepředepsané ISO 2768-mK` · `… mK` · `… f H` · `… desetinná` · `… desetinná ±0,1 ±0,1 ±0,01 ±0,005` · `… X. ±0,1 / X.X ±0,1 / X.XX ±0,01 / X.XXX ±0,005` · `… X.XX=±0,02` · `… ne` | nepředepsané tolerance: třída ISO 2768-1 (f/m/c/v, platí i pro úhly a sražení) + ISO 2768-2 (H/K/L), nebo tabulka podle počtu desetinných míst (X. / X.X / X.XX / X.XXX; hodnoty oddělené mezerou, „/“, „·“ nebo „;“, s popisky i bez – i jak je CAD sám vypisuje); `ne` = zrušit. Export výkresu **dílu** bez nich vrátí ⚠ „Výkres nemá nepředepsané tolerance …“ |
 | `výkres revize B "Přidána díra Ø8" [datum …] [kreslil …]` · `výkres revize smazat B` | tabulka revizí; poslední revize se zapíše do razítka |
-| `výkres vydat [B] ["popis změny"] [datum …] [vše]` · `výkres vydat zrušit [vše]` (`drawing issue` · `zeichnung freigeben`) | **vydání listu** (vlna 22, bod 20): písmeno revize + revize modelu `r·a1b2c3` + datum; chybí-li revize v tabulce, přidá se („první vydání“ / „změna modelu r·… → r·…“); bez písmena = revize z razítka, u zastaralého vydaného listu další písmeno. Po změně modelu – i jen čísla, materiálu, názvu nebo druhu položky dílu (údaje razítka a kusovníku; „model je teď r·… se změněnými údaji dílu“, STEP/STL tím nezastará) – je vydaný list **zastaralý**: `výkres stav` („⚠ Vydání: rev. A z modelu r·… – model je teď r·…“), `stav`, konec běhu, řádek D (`stale=drawing`) a GUI (odznak na záložce listu, pruh „Vydat novou revizi“) to hlásí ⚠ `drawing.stale`; export listu se starým písmenem po změně = ⚠ (přísný režim ✗ a soubor se nezapíše). Vydání je rozhodnutí člověka – export ani `přepočítat vše` list nevydává. Patička razítka nese „Model r·…“, PDF předmět „Model r·… · rev. A“, DXF komentář 999, DWG vlastnosti souboru (předmět, klíčová slova, číslo revize; R2004 a novější) |
+| `výkres vydat [B] ["popis změny"] [datum …] [vše]` · `výkres vydat zrušit [vše]` (`drawing issue` · `zeichnung freigeben`) | **vydání listu** (vlna 22, bod 20): písmeno revize + revize modelu `r·a1b2c3` + datum; chybí-li revize v tabulce, přidá se („první vydání“ / „změna modelu r·… → r·…“); bez písmena = revize z razítka, u zastaralého vydaného listu další písmeno. Po změně modelu – i jen čísla, materiálu, názvu nebo druhu položky dílu (údaje razítka a kusovníku; „model je teď r·… se změněnými údaji dílu“, STEP/STL tím nezastará) – je vydaný list **zastaralý**: `výkres stav` („⚠ Vydání: rev. A z modelu r·… – model je teď r·…“), `stav`, konec běhu, řádek D (`stale=drawing`) a GUI (odznak na záložce listu, pruh „Vydat novou revizi“) to hlásí ⚠ `drawing.stale`; export listu se starým písmenem po změně = ⚠ (přísný režim ✗ a soubor se nezapíše). Vydání je rozhodnutí člověka – export ani `přepočítat vše` list nevydává. `výkres vydat zrušit` nechá stopu: list, který v razítku nese písmeno zrušeného vydání a model se od něj změnil, je ⚠ `drawing.stale` („nese rev. A, která byla vydána z modelu r·…; vydání bylo zrušeno …“) a výstup PRACOVNÍ, dokud nevyjde nová revize (`výkres vydat` → B). Patička razítka nese „Model r·…“, PDF předmět „Model r·… · rev. A“, DXF komentář 999, DWG vlastnosti souboru (předmět, klíčová slova, číslo revize; R2004 a novější) |
 | `výkres otočení 0|90|180|270` · `výkres řez XZ odsazení 0 poloviční|celý` · `výkres kusovník ano|ne` · `výkres balónky ano|ne` | otočení hlavního pohledu, poloviční řez, kusovník nad razítkem a pozice komponent (sestava) |
 | `výkres skryté v řezech ano|ne` | v pohledu s částečným nebo lomeným řezem se skryté hrany **nekreslí** (výchozí, C3 – řez tvar vysvětluje); `ano` je tam vrátí. Izometrie je nejvýš v **polovičním měřítku** listu (C7). Nevejdou-li se pohledy: ⚠ „… nevejdou na list A4. Návrh: A2 v měřítku 1:1 nebo A4 v měřítku 1:5.“ (B10f) |
 | `výkres pružiny zjednodušeně|plně` | pružiny se na výkrese kreslí zjednodušeně podle ISO 2162-1: obrys vinutí (vnější a vnitřní průměr přes volnou délku), osa a čerchované osy drátu na středním průměru jen tam, kde je obrys vidět; v řezu se obal nešrafuje (jen obrys a osy drátu). Pružina = prvek Pružina nebo Tažení po šroubovici s profilem Kruh, který je **prvním materiálem svého tělesa** (normálie pružin, `pružina …` jako první prvek dílu, `… nové těleso "Pružina"`, i jako komponenty sestavy); těleso pak smí už jen odebírat (zabroušené konce) nebo přidat jiný tvar (očka, ramena). Šroubovice přidaná na existující těleso (chod šneku, oblý závit na hřídeli, pružina přidaná do pouzdra) se kreslí vždy přesně, stejně jako šroubovicová drážka (odebrání) – samostatnou pružinu proto zakládejte jako `nové těleso`. Chytré kóty čtou skutečný tvar (obal pružiny nekótují jako díru). `plně` = skutečná šroubovice – skrytí hran trvá u každé pružiny desítky sekund (A1 sestava se 4 pružinami: minuty). Stav listu (`výkres stav`) uvádí ve Volbách, jak se pružiny kreslí, jen když list nějakou pružinu má. |
@@ -2908,16 +2911,24 @@ seznamem kót výkresu). Postup krok za krokem:
    (obrázek se uloží u soupisu).
 2. **Soupis předlohy** – každá položka s ID (P1, P2 …), hodnotou, pohledem, místem a čitelností (jisté / pravděpodobné /
    nečitelné): kóty, tolerance a uložení, drsnosti, texty, odkazy, tepelné / povrchové úpravy, pole razítka (název, číslo
-   výkresu, materiál), řádky kusovníku, hmotnost. Z výkresu automaticky `předloha soupis` (`výpis` = celý seznam); z
+   výkresu, materiál), řádky kusovníku, hmotnost. Z výkresu automaticky `předloha soupis`; `předloha soupis výpis` soupis
+   založí, když ještě není, a vypíše celý seznam položek (existující soupis jen vypíše, nepřepíše); z
    fotografie ručně `předloha položka kóta "40" [tolerance H7] [pohled přední] [místo 0,42 0,30]` (místo = podíl šířky a
    výšky obrázku zleva shora), `předloha položka razítko název "Deska"`, `předloha položka kusovník 1 "Deska" 2 materiál
    S235JR`, `předloha položka hmotnost "1,43"`; nečitelnou hodnotu **nevymýšlejte**: `předloha položka P7 nečitelné`.
-   Úprava: `předloha položka PN hodnota V | místo x y | smazat`.
+   Úprava: `předloha položka PN hodnota V | místo x y | smazat`. **Agent nesmí soupis přizpůsobit modelu** (✗ příkaz
+   odmítnut): položku přečtenou z výkresu automaticky (DWG / DXF / PDF) nesmaže, nepřepíše hodnotu a jistou neprohlásí za
+   nečitelnou; ruční položku po porovnání v protokolu nebo po přiřazení kóty také ne; `předloha odebrat` agent neprovede
+   (předlohu odebírá člověk). Rozdíl předlohy a modelu se řeší opravou modelu / výkresu, ne soupisu.
 3. **Model** podle soupisu (`porovnat předloha pohled …` a `předloha kontrola kót` pomohou najít chyby dřív).
 4. **Kontrolní výkres** `předloha kontrolní výkres`: list „Kontrolní výkres“ s **týmiž kótami na týchž entitách** jako
    předloha – body kóty předlohy se najdou v modelu, kóta se přichytí ke geometrii pohledu a **hodnota je z modelu**. Kóta,
    jejíž body v modelu nejsou, je „nemodelováno“. Úhel, závit, sražení a ruční položky kótujte sami (`výkres kóta …` na
-   kontrolním výkresu) a přiřaďte: `předloha položka P3 kóta a5` (a5 = id kóty z `výkres stav`).
+   kontrolním výkresu) a přiřaďte: `předloha položka P3 kóta a5` (a5 = id kóty z `výkres stav`). **Každá položka má
+   vlastní kótu** (kóta už přiřazená jiné položce = NESHODA „kóta aN už patří položce P2“). Body ruční kóty se přichytí
+   k vrcholu / středu nebo hraně pohledu; kóta mezi **volnými body** (mimo geometrii) nebo s bodem posuvným po hraně
+   hodnotu z modelu nedává → v protokolu NESHODA (R13). Kontrolní výkres je kopie kót předlohy: úplnost kót (R8),
+   závorky (R18) a „opakuje list 1“ se na něm nehlásí jako ✗.
 5. **Protokol** `předloha protokol [csv|pdf] [vše]`: položku po položce **SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE**.
    Kóta: SHODA jen s hodnotou z geometrie modelu (**přepsaný text kóty = NESHODA – R13**), tolerance jako strukturovaný údaj
    kóty (`výkres tolerance …`; tolerance jen v textu = NESHODA), drsnost (značka / razítko), texty, odkazy, úpravy, pole
@@ -2925,24 +2936,43 @@ seznamem kót výkresu). Postup krok za krokem:
    hodnotu, kontrolní výkres kótu ne), **nemodelováno**, **nevyřešeno** (předloha si odporuje nebo je čitelná jen
    pravděpodobně), **bez přiřazené kóty**. CSV / PDF (tabulka + kontrolní výkres) nesou do úplné shody vodoznak
    „pracovní – neověřeno“.
-6. Opravit model / výkres, `předloha protokol` znovu, pak **export výrobního výkresu** (kontrolní výkres je příloha
-   protokolu, do výstupu výkresu se nepřibalí). Každá změna modelu, soupisu nebo kontrolního výkresu protokol zneplatní.
+6. Opravit model / výkres, `předloha protokol` znovu, pak **přepnout na výrobní výkres `výkres výkresy 1`** (po
+   `předloha kontrolní výkres` je aktivní výkres „Kontrolní výkres“ a `výkres export` by šel na něj) a **export výrobního
+   výkresu** (kontrolní výkres je příloha protokolu, do výstupu výkresu se nepřibalí). Každá změna modelu, soupisu nebo
+   kontrolního výkresu protokol zneplatní. Brána exportu protokol **přepočítá** z dokumentu (soupis × kontrolní výkres ×
+   model) – počty uložené v .mncad / JSON nestačí; neověřená předloha je u každého listu otevřený bod → výstup PRACOVNÍ.
+   Rozpracovaný list před protokolem hlásí `výkres stav` jen jako ℹ (přísný režim nezastaví), ✗ je až export.
 
 Sestava: protokol se dělá **pro každý díl** (jeho dokument, vlastní předloha a soupis) a pro kusovník sestavy (řádky
 kusovníku předlohy proti kusovníku sestavy podle pozice). Nikdy nepište „hotovo / odpovídá předloze“ bez ✓ protokolu.
 
+Příklad (skutečný výstup; předloha = DXF desky 100 × 60 s dírou Ø12, model omylem s dírou Ø10):
+
 ```
-předloha "deska.dxf"
+předloha "pred.dxf"
 předloha soupis
-# ✓ soupis předlohy „deska.dxf“: 20 položek (kóta 7, tolerance 2, drsnost 2, text 2, …) – čitelnost: jisté 19, pravděpodobné 1
+# ✓ soupis předlohy „pred.dxf“: 3 položek (kóta 3) – čitelnost: jisté 3, pravděpodobné 0, nečitelné 0
+výkres A3 na šířku pohledy přední,horní
+výkres dokótovat
+# ℹ drawing.ref-unverified: list List 1: … soupis 3 položek bez protokolu – předloha kontrolní výkres, předloha protokol
 předloha kontrolní výkres
-# ✓ kontrolní výkres „Kontrolní výkres“: 7 z 8 kót soupisu na místech předlohy, hodnota z geometrie modelu (pohledy přední, horní)
+# ✓ kontrolní výkres „Kontrolní výkres“: 3 z 3 kót soupisu na místech předlohy, hodnota z geometrie modelu (pohledy horní)
 předloha protokol pdf
-# ⚠ protokol 1 : 1 předloha „deska.dxf“ × kontrolní výkres „Kontrolní výkres“: 21 položek – SHODA 12, NESHODA 1, CHYBÍ 7, NEČITELNÉ 1 → pracovní – neověřeno
-#   ≠ P5 kóta Ø20 – NESHODA: výkres Ø18 (a5) – předloha 20, model 18
-#   ≠ P9 tolerance H7 – CHYBÍ (a5) – kóta P5 nemá toleranci
+# ⚠ protokol 1 : 1 předloha „pred.dxf“ × kontrolní výkres „Kontrolní výkres“: 3 položek – SHODA 2, NESHODA 1, CHYBÍ 0, NEČITELNÉ 0 → pracovní – neověřeno
+#   ≠ P3 kóta Ø12 – NESHODA: výkres Ø10 (a3) – předloha 12, model 10
+výkres výkresy 1
 výkres export pdf
-# ✗ drawing.ref-unverified: list List 1: export odmítnut – výkres podle předlohy není ověřený protokolem 1 : 1 (R12): …
+# ✗ drawing.ref-unverified: list List 1: export odmítnut – … protokol – NESHODA 1, CHYBÍ 0 (P3) – opravte model / výkres, pak předloha protokol znovu
+upravit "Díra 1" diameter=12
+výkres výkresy 2
+výkres přepočítat
+# ℹ výkres přepočítán: list „Kontrolní výkres“ … kóty s novou hodnotou 1: a3 Ø10 → Ø12
+předloha protokol pdf
+# ✓ protokol 1 : 1 … 3 položek – SHODA 3, NESHODA 0, CHYBÍ 0, NEČITELNÉ 0 → ověřeno
+výkres výkresy 1
+výkres přepočítat
+výkres export pdf
+# ✓ výkres PDF: Deska_D_Vykres_1_vykres.pdf · ℹ drawing.output-verified … · ℹ drawing.output-ready: HOTOVO pro výrobu
 ```
 
 ## Žádné tiché změny a přísný režim (`přísně`, EN `strict`, DE `streng`)
@@ -3396,7 +3426,8 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
     odkaz vede vždy na stránku CADu (`MNCAD_ORIGIN`, jinak https://www.mnastrojarna.cz/cad), nikdy na web nedostupného
     úložiště z `--share-store`.
   - **Odkaz je snímek (R20):** odkaz nese stav dokumentu v okamžiku `sdílet` a sám se neaktualizuje. `odkaz` a
-    `odkaz ověřit` porovnají snímek s dokumentem téhož názvu (revize modelu `r·…`, výkresy, ostatní údaje) a po změně
+    `odkaz ověřit` porovnají snímek s dokumentem téhož názvu (revize modelu `r·…`, výkresy, ostatní údaje – materiál,
+    vlastnosti, název, popisy ploch; odkaz z téhož běhu `odkaz ověřit` porovná přesně jako `odkaz`) a po změně
     dají místo ✓ ⚠ `share.stale` „odkaz ukazuje starší stav – dokument „X“ se od sdílení změnil (model r·a → r·b, výkres)
     – odkaz se sám neaktualizuje; vytvořte nový: sdílet“; totéž na konci běhu, který odkaz vytvořil a pak dokument změnil.
     Agent předá jen odkaz bez ⚠ `share.stale`. GUI: dialog Sdílet u dřív odeslaného (zkopírovaného) odkazu, který
