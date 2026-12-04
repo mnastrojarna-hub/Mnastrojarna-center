@@ -8,10 +8,14 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { describePath, pathLabel } from "@/cad/live/describe";
 import type { LiveChange, LiveInvite, LivePeer } from "@/cad/live/session";
+import { decodeSel3d } from "@/cad/live/sel3d";
+import { isWorkspace } from "@/cad/live/workspace";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { SelItem } from "../selection";
 import { ShareQr } from "../share-qr";
+import type { PeerSel } from "../viewport";
 import { Btn, Modal } from "../ui";
 import { LIVE_COLORS, useLiveEph, type LiveCtl } from "./use-live";
 
@@ -43,6 +47,14 @@ const initials = (n: string) =>
 const colorOf = (p: { color: number }) => LIVE_COLORS[p.color % LIVE_COLORS.length];
 const fmtDate = (t: number) => new Date(t).toLocaleDateString(cadLocale(), { day: "numeric", month: "long", year: "numeric" });
 const roleText = (r: LivePeer["role"]) => (r === "owner" ? tr("zakladatel") : r === "edit" ? tr("upravuje") : tr("nahlíží"));
+/** L3 – kdo co dělá: záložka (dokument), na které účastník je, a dialog / formulář / panel, který má otevřený */
+function doingOf(ctl: LiveCtl, p: LivePeer): { tab: string; panel: string; text: string } {
+  const e = ctl.ephOf(p.id) ?? p.eph;
+  const ws = ctl.workspace();
+  const tab = (e.tab && isWorkspace(ws) ? ws.tabs.find((t) => t.id === e.tab)?.title : "") ?? "";
+  const panel = typeof e.panel === "string" ? (e.panel === "agent" ? tr("textové příkazy (agent)") : e.panel.slice(0, 80)) : "";
+  return { tab, panel, text: [tab, panel].filter(Boolean).join(", ") };
+}
 
 function useNarrowLive() {
   const [n, setN] = useState(false);
@@ -81,12 +93,12 @@ function LBtn({ primary, danger, className, children, ...rest }: React.ButtonHTM
   );
 }
 
-function Avatar({ p, size = 28, ring }: { p: Pick<LivePeer, "name" | "color">; size?: number; ring?: boolean }) {
+function Avatar({ p, size = 28, ring, title }: { p: Pick<LivePeer, "name" | "color">; size?: number; ring?: boolean; title?: string }) {
   return (
     <span
       className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white", ring && "ring-2 ring-white")}
       style={{ width: size, height: size, background: colorOf(p), fontSize: size * 0.4 }}
-      title={p.name}
+      title={title ?? p.name}
     >
       {initials(p.name)}
     </span>
@@ -382,6 +394,13 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
                   {E(p).lead ? ` · ${tr("vede")}` : ""}
                   {E(p).follow ? ` · ${tr("sleduje {0}", ctl.peers.find((x) => x.id === E(p).follow)?.name ?? "…")}` : ""}
                 </p>
+                {!p.me && doingOf(ctl, p).text && (
+                  <p className="truncate text-[11px] text-[#26303b]" data-live-doing={p.name} data-live-doing-panel={doingOf(ctl, p).panel} title={doingOf(ctl, p).text}>
+                    {doingOf(ctl, p).tab && <span className="font-medium">{doingOf(ctl, p).tab}</span>}
+                    {doingOf(ctl, p).tab && doingOf(ctl, p).panel ? ", " : ""}
+                    {doingOf(ctl, p).panel}
+                  </p>
+                )}
               </div>
               {!p.me &&
                 (ctl.follow === p.id ? (
@@ -476,6 +495,11 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
             <>
               <p className="font-semibold">{tr("Pozvat do živé relace")}</p>
               <p className="text-[11.5px] leading-relaxed text-[#6b7785]">{tr("Pošlete odkaz nebo ukažte QR kód telefonu. Obsah je šifrovaný v prohlížeči, klíč je jen v odkazu. Kdo má odkaz jen k nahlížení, nemůže nic zapsat.")}</p>
+              {ctl.invites.some((i) => !i.revoked && i.replaces) && (
+                <p className="rounded-md border border-[#f3d9a4] bg-[#fff8ea] px-2 py-1.5 text-[11.5px] leading-relaxed text-[#6b4a00]" data-live-invite-replaced-note>
+                  {tr("Po odebrání účastníka přestala jeho pozvánka platit. Kdo s ní už byl připojen, zůstal (dostal nové klíče). Nové kolegy zvěte novou pozvánkou – má nový kód i QR.")}
+                </p>
+              )}
               {ctl.invites.filter((i) => !i.revoked).map((inv) => (
                 <InviteRow key={inv.id} inv={inv} url={ctl.inviteUrl(inv)} owner onRevoke={() => void ctl.revokeInvite(inv.id)} onFlash={onFlash} />
               ))}
@@ -500,6 +524,11 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
             <>
               <p className="font-semibold">{tr("Váš odkaz do relace")}</p>
               <p className="text-[11.5px] text-[#6b7785]">{tr("Otevřete ho i v telefonu (QR kód) – nové pozvánky vydává zakladatel relace.")}</p>
+              {ctl.myUrl.renewed && (
+                <p className="rounded-md border border-[#f3d9a4] bg-[#fff8ea] px-2 py-1.5 text-[11.5px] leading-relaxed text-[#6b4a00]" data-live-invite-renewed>
+                  {tr("Odkaz se změnil: zakladatel odebral jednoho z účastníků a pozvánka, se kterou jste přišli, přestala platit. Vy zůstáváte připojeni; kolegy zvěte tímto novým odkazem (nový kód i QR).")}
+                </p>
+              )}
               <InviteRow inv={{ id: "me", role: ctl.myUrl.role, exp: Date.now() + 86_400_000 * 10 }} url={ctl.myUrl.url} owner={false} onFlash={onFlash} />
             </>
           ) : null}
@@ -552,7 +581,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
           </span>
           <span className="flex -space-x-2">
             {shown.map((p) => (
-              <Avatar key={p.id} p={p} size={26} ring />
+              <Avatar key={p.id} p={p} size={26} ring title={!p.me && doingOf(ctl, p).text ? `${p.name} – ${doingOf(ctl, p).text}` : p.name} />
             ))}
           </span>
           {more > 0 && <span className="ml-1 text-[11.5px] font-semibold text-[#4a5663]">+{more}</span>}
@@ -812,13 +841,56 @@ export function LiveTabDots({ ctl, tabId }: { ctl: LiveCtl; tabId: string }) {
   if (ctl.status !== "live") return null;
   const here = ctl.peers.filter((p) => !p.me && (ctl.ephOf(p.id) ?? p.eph).tab === tabId);
   if (!here.length) return null;
+  // L3: kdo má na této záložce otevřený dialog / formulář / panel („Petr: formulář Díra · Díra 1“)
+  const busy = here.map((p) => ({ p, d: doingOf(ctl, p) })).filter((x) => x.d.panel);
+  const lbl = (x: (typeof busy)[number]) => `${x.p.name}: ${x.d.panel}`;
   return (
-    <span className="flex shrink-0 -space-x-1" data-live-tab-dots={here.length}>
-      {here.slice(0, 4).map((p) => (
-        <span key={p.id} className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-black/30" style={{ background: colorOf(p) }} title={p.name} />
-      ))}
+    <span className="flex min-w-0 shrink items-center gap-1">
+      <span className="flex shrink-0 -space-x-1" data-live-tab-dots={here.length}>
+        {here.slice(0, 4).map((p) => (
+          <span key={p.id} className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-black/30" style={{ background: colorOf(p) }} title={doingOf(ctl, p).panel ? `${p.name} – ${doingOf(ctl, p).panel}` : p.name} />
+        ))}
+      </span>
+      {busy.length > 0 && (
+        <span className="max-w-[150px] truncate text-[10.5px] font-normal opacity-80" data-live-tab-panel={busy.map(lbl).join(" | ")} title={busy.map(lbl).join("\n")}>
+          {lbl(busy[0])}
+          {busy.length > 1 ? ` +${busy.length - 1}` : ""}
+        </span>
+      )}
     </span>
   );
+}
+
+/**
+ * L3: výběr kolegů ve 3D – vybrané plochy, hrany, vrcholy a komponenty kolegy na téže záložce jeho barvou. Kreslí je
+ * pohled ve vlastní vrstvě (ViewportHandle.setPeerSel); tady se jen skládá seznam. Volá se při každé změně prchavé vrstvy
+ * a pro jistotu 1,5× za sekundu (nový pohled po přepnutí záložky) – pohled sám kreslí jen změnu.
+ */
+export function LiveViewSel({ ctl, tabId, target }: { ctl: LiveCtl; tabId: string; target: () => { setPeerSel?: (l: PeerSel[]) => void } | null }) {
+  useLiveEph(ctl);
+  const live = ctl.status === "live";
+  const list: PeerSel[] = [];
+  if (live)
+    for (const p of ctl.peers) {
+      const e = ctl.ephOf(p.id) ?? p.eph;
+      if (p.me || !e.tab || e.tab !== tabId) continue;
+      const items = decodeSel3d(e.s3) as SelItem[];
+      if (items.length) list.push({ id: p.id, color: parseInt(colorOf(p).slice(1), 16), items });
+    }
+  const cur = useRef({ list, target });
+  cur.current = { list, target };
+  useEffect(() => {
+    cur.current.target()?.setPeerSel?.(cur.current.list);
+  });
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => cur.current.target()?.setPeerSel?.(cur.current.list), 700);
+    return () => {
+      clearInterval(t);
+      cur.current.target()?.setPeerSel?.([]);
+    };
+  }, [live]);
+  return null;
 }
 
 const timeOf = (t: number) => new Date(t).toLocaleTimeString(cadLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });

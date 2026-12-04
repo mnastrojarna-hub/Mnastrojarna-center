@@ -19,6 +19,7 @@
  * podepsané zprávy, zapisuje jeden upravující – token z klíče zápisu, nahlížející ho nemá a podvrhnout neumí).
  */
 import type { LiveFp } from "./fingerprint";
+import type { Sel3d } from "./sel3d";
 import { LIVE_INVITE_DAYS, LIVE_MAX_PEERS, LIVE_PROTOCOL } from "./config";
 import {
   aesKey,
@@ -98,6 +99,8 @@ export type LiveEph = {
   typ?: { l: string; v: string } | null;
   /** otevřený panel / formulář (název) */
   panel?: string | null;
+  /** výběr ve 3D (plochy, hrany, vrcholy, komponenty – sel3d.ts); kolegové ho vidí jeho barvou */
+  s3?: Sel3d[];
   /** pořadové číslo poslední dávky změn (zapisující) – příjemce pozná ztracený konec */
   n?: number;
   /** OTISK: otisk geometrie posledního přepočtu (fingerprint.ts) – týž model jinak spočítaný → ⚠ oběma */

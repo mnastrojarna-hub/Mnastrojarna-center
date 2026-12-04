@@ -167,6 +167,7 @@ import { Viewport, type AsmView, type Datum, type DatumGfx, type Gizmo, type Dis
 import { useLive } from "./live/use-live";
 import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
 import { LiveMarks, LivePings } from "./live/live-panel";
+import { LiveViewSel } from "./live/live-panel";
 import { setShareLive } from "./live/share-live";
 import { rebaseHist } from "@/cad/live/workspace";
 import { rebaseDoc } from "@/cad/live/workspace";
@@ -4539,6 +4540,7 @@ export function CadApp() {
                 <Viewport
                   key={glKey}
                   ref={vp}
+                  onShownSel={liveCtl.setSel3d}
                   onRenderError={setGlError}
                   hints={hintsOn}
                   mesh={cmpShown?.mesh ?? result?.mesh ?? null}
@@ -5157,6 +5159,7 @@ export function CadApp() {
         <LiveJoinDialog ctl={liveCtl} />
         <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         <LiveMarks ctl={liveCtl} tabId={tabId} />
+        <LiveViewSel ctl={liveCtl} tabId={tabId} target={() => vp.current} />
         <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}

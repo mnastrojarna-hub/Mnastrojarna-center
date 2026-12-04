@@ -112,7 +112,6 @@ Kdo co změnil ({0})	Who changed what ({0})
 komponenty	components
 kóty a poznámky	dimensions and notes
 listy výkresu	drawing sheets
-Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie)	Disconnect the participant from the session (they keep the documents as a copy)
 proměnné	variables
 Předat	Hand over
 Předat řízení	Hand over control
@@ -167,3 +166,17 @@ Zakladatel živou relaci ukončil – požádejte o novou pozvánku.	The host en
 živě: už jste v živé relaci – nejdřív „živě odejít“	live: you are already in a live session – first “live leave”
 Jméno shodné se zakladatelem – nejde o zakladatele relace	Same name as the session owner – this is not the owner
 ⚠ není zakladatel	⚠ not the owner
+Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie). Jeho pozvánka přestane platit, ostatní zůstanou připojení; pro nové příchozí vznikne náhradní.	Disconnect the participant from the session (they keep the documents as a copy). Their invite stops working, the others stay connected; a replacement invite is created for newcomers.
+{0} odebrán(a) z relace. Jeho/její pozvánka přestala platit; ostatní zůstali připojeni s novými klíči. Pro nové příchozí je náhradní pozvánka (nový kód a QR).	{0} was removed from the session. Their invite no longer works; the others stayed connected with new keys. Newcomers get a replacement invite (new code and QR).
+{0} odebrán(a) z relace. Nešlo doložit, se kterou pozvánkou přišel(a) – všechny dosavadní pozvánky přestaly platit a místo nich jsou nové (nový kód a QR). Ostatní zůstali připojeni s novými klíči.	{0} was removed from the session. It could not be proven which invite they used – all previous invites stopped working and were replaced by new ones (new code and QR). The others stayed connected with new keys.
+dialog {0}	dialog {0}
+formulář {0}	form {0}
+neplatí – odebrán(a) {0}; nahrazena novou	invalid – {0} removed; replaced by a new one
+Nová – místo pozvánky, kterou měl(a) {0}	New – replaces the invite {0} had
+Odkaz se změnil: zakladatel odebral jednoho z účastníků a pozvánka, se kterou jste přišli, přestala platit. Vy zůstáváte připojeni; kolegy zvěte tímto novým odkazem (nový kód i QR).	Your link changed: the host removed one of the participants and the invite you came with stopped working. You stay connected; invite colleagues with this new link (new code and QR).
+panel {0}	panel {0}
+Po odebrání účastníka přestala jeho pozvánka platit. Kdo s ní už byl připojen, zůstal (dostal nové klíče). Nové kolegy zvěte novou pozvánkou – má nový kód i QR.	After a participant was removed, their invite stopped working. Whoever was already connected with it stayed (they received new keys). Invite new colleagues with the new invite – it has a new code and QR.
+skica	sketch
+Stará pozvánka přestala platit po odebrání účastníka – kdo byl připojen, zůstal; noví se připojí touto	The old invite stopped working after a participant was removed – whoever was connected stayed; newcomers join with this one
+textové příkazy (agent)	text commands (agent)
+Zakladatel odebral jednoho z účastníků – zůstáváte připojeni s novými klíči. Pozvánka, se kterou jste přišli, byla nahrazena: váš odkaz je teď {0}	The host removed one of the participants – you stay connected with new keys. The invite you came with was replaced: your link is now {0}

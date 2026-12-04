@@ -112,7 +112,6 @@ Kdo co změnil ({0})	Wer hat was geändert ({0})
 komponenty	Komponenten
 kóty a poznámky	Maße und Notizen
 listy výkresu	Zeichnungsblätter
-Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie)	Teilnehmer aus der Sitzung trennen (die Dokumente bleiben ihm als Kopie)
 proměnné	Variablen
 Předat	Übergeben
 Předat řízení	Führung übergeben
@@ -167,3 +166,17 @@ Zakladatel živou relaci ukončil – požádejte o novou pozvánku.	Der Gastgeb
 živě: už jste v živé relaci – nejdřív „živě odejít“	live: Sie sind bereits in einer Live-Sitzung – zuerst „live verlassen“
 Jméno shodné se zakladatelem – nejde o zakladatele relace	Gleicher Name wie der Sitzungsgründer – es ist nicht der Gründer
 ⚠ není zakladatel	⚠ nicht der Gründer
+Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie). Jeho pozvánka přestane platit, ostatní zůstanou připojení; pro nové příchozí vznikne náhradní.	Teilnehmer aus der Sitzung trennen (die Dokumente bleiben ihm als Kopie). Seine Einladung wird ungültig, die anderen bleiben verbunden; für Neuankömmlinge entsteht eine Ersatzeinladung.
+{0} odebrán(a) z relace. Jeho/její pozvánka přestala platit; ostatní zůstali připojeni s novými klíči. Pro nové příchozí je náhradní pozvánka (nový kód a QR).	{0} wurde aus der Sitzung entfernt. Die Einladung ist ungültig; die anderen bleiben mit neuen Schlüsseln verbunden. Für Neuankömmlinge gibt es eine Ersatzeinladung (neuer Code und QR).
+{0} odebrán(a) z relace. Nešlo doložit, se kterou pozvánkou přišel(a) – všechny dosavadní pozvánky přestaly platit a místo nich jsou nové (nový kód a QR). Ostatní zůstali připojeni s novými klíči.	{0} wurde aus der Sitzung entfernt. Es ließ sich nicht belegen, mit welcher Einladung – alle bisherigen Einladungen sind ungültig und durch neue ersetzt (neuer Code und QR). Die anderen bleiben mit neuen Schlüsseln verbunden.
+dialog {0}	Dialog {0}
+formulář {0}	Formular {0}
+neplatí – odebrán(a) {0}; nahrazena novou	ungültig – {0} entfernt; durch eine neue ersetzt
+Nová – místo pozvánky, kterou měl(a) {0}	Neu – ersetzt die Einladung von {0}
+Odkaz se změnil: zakladatel odebral jednoho z účastníků a pozvánka, se kterou jste přišli, přestala platit. Vy zůstáváte připojeni; kolegy zvěte tímto novým odkazem (nový kód i QR).	Ihr Link hat sich geändert: Der Gründer hat einen Teilnehmer entfernt und Ihre Einladung ist ungültig geworden. Sie bleiben verbunden; laden Sie Kollegen mit diesem neuen Link ein (neuer Code und QR).
+panel {0}	Bereich {0}
+Po odebrání účastníka přestala jeho pozvánka platit. Kdo s ní už byl připojen, zůstal (dostal nové klíče). Nové kolegy zvěte novou pozvánkou – má nový kód i QR.	Nach dem Entfernen eines Teilnehmers ist seine Einladung ungültig. Wer damit bereits verbunden war, bleibt (mit neuen Schlüsseln). Laden Sie neue Kollegen mit der neuen Einladung ein – sie hat einen neuen Code und QR.
+skica	Skizze
+Stará pozvánka přestala platit po odebrání účastníka – kdo byl připojen, zůstal; noví se připojí touto	Die alte Einladung ist nach dem Entfernen eines Teilnehmers ungültig – wer verbunden war, bleibt; Neue verbinden sich mit dieser
+textové příkazy (agent)	Textbefehle (Agent)
+Zakladatel odebral jednoho z účastníků – zůstáváte připojeni s novými klíči. Pozvánka, se kterou jste přišli, byla nahrazena: váš odkaz je teď {0}	Der Gründer hat einen Teilnehmer entfernt – Sie bleiben mit neuen Schlüsseln verbunden. Ihre Einladung wurde ersetzt: Ihr Link ist jetzt {0}

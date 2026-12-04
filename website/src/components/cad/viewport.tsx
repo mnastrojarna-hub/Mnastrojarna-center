@@ -93,9 +93,13 @@ export type ViewportHandle = {
   setViewState?: (c: NeutralCam) => void;
   /** testovací háček: souřadnice klienta světového bodu (jen WebGL; null = mimo okno) */
   screenOfPoint?: (p: Vec3) => { x: number; y: number } | null;
+  /** živý odkaz (L3): výběr kolegů – jejich vybrané plochy, hrany, vrcholy a komponenty jejich barvou (vlastní vrstva pohledu) */
+  setPeerSel?: (list: PeerSel[]) => void;
 };
 /** kamera pohledu nezávislá na WebGL / softwarovém náhledu a na perspektivě (cad/motion-views.ts) */
 export type NeutralCam = { dir: Vec3; target: Vec3; height: number };
+/** výběr jednoho kolegy v živé relaci: barva (0xRRGGBB) a entity jeho výběru */
+export type PeerSel = { id: string; color: number; items: SelItem[] };
 
 type Props = {
   mesh: MeshData | null;
@@ -113,6 +117,8 @@ type Props = {
   /** uchopování bodů na hranách (začátek, konec, střed, střed kružnice) – měření a výběr bodu do odkazu */
   snapPoints?: boolean;
   selection?: SelItem[];
+  /** živý odkaz (L3): co je právě zvýrazněné jako vybrané (výběr + plochy / hrany formuláře prvku) – posílá se kolegům */
+  onShownSel?: (items: SelItem[]) => void;
   selectedEdges: number[];
   selectedFaces: number[];
   onPickEdge?: (i: number) => void;
@@ -1322,7 +1328,119 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         s.hilite.add(dot);
       }
     }
+    drawPeerSel();
     s.render();
+  }
+
+  /* ── živý odkaz (L3): výběr kolegů jejich barvou – samostatná vrstva, kreslí se s každým zvýrazněním ── */
+  const peerSelRef = useRef<PeerSel[]>([]);
+  const peerGrp = useRef<THREE.Group | null>(null);
+  const peerSelKey = useRef("[]");
+  function drawPeerSel() {
+    const s = S.current;
+    if (!s) return;
+    let grp = peerGrp.current;
+    if (!grp || grp.parent !== s.scene) {
+      grp = new THREE.Group();
+      grp.name = "peerSel";
+      grp.matrixAutoUpdate = false;
+      s.scene.add(grp);
+      peerGrp.current = grp;
+    }
+    for (const o of [...grp.children]) {
+      grp.remove(o);
+      const m = o as THREE.Mesh;
+      if (m.geometry && !m.userData.shared) m.geometry.dispose();
+      (m.material as THREE.Material | undefined)?.dispose?.();
+    }
+    grp.matrix.copy(s.hilite.matrix);
+    const asm = !!propsRef.current.assembly?.length;
+    const clipping = propsRef.current.section ? [s.clip] : [];
+    const findObj = (compId?: string) => {
+      if (!asm) return s.mesh ? { gi: s.partGeo ?? null, mtx: null as THREE.Matrix4 | null } : null;
+      const m = s.asmGroup.children.find((o) => (o as THREE.Mesh).isMesh && !isCapObject(o) && o.userData.id === compId) as THREE.Mesh | undefined;
+      return m ? { gi: s.asmGeo.get(m.userData.key as string) ?? null, mtx: m.matrix } : null;
+    };
+    const sum: { c: string; f: number; e: number; v: number; o: number }[] = [];
+    for (const ps of peerSelRef.current) {
+      const col = ps.color;
+      const st = { c: "#" + col.toString(16).padStart(6, "0"), f: 0, e: 0, v: 0, o: 0 };
+      const byComp = new Map<string, { compId?: string; faces: Set<number>; edges: Set<number> }>();
+      const box = new THREE.Box3();
+      for (const it of ps.items) {
+        if (it.kind === "face" || it.kind === "edge") {
+          const k = it.compId ?? "";
+          let g = byComp.get(k);
+          if (!g) byComp.set(k, (g = { compId: it.compId, faces: new Set(), edges: new Set() }));
+          (it.kind === "face" ? g.faces : g.edges).add(it.index);
+        } else if (it.kind === "vertex") {
+          const dot = new THREE.Mesh(new THREE.SphereGeometry(s.radius / 100, 16, 12), new THREE.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, opacity: 0.9 }));
+          dot.position.set(...it.point);
+          dot.renderOrder = 8;
+          grp.add(dot);
+          st.v++;
+        } else if (it.kind === "component" || it.kind === "body") {
+          // komponenta / těleso: obrys (kvádr obálky) jeho barvou
+          const objs = asm ? s.asmGroup.children.filter((o) => (o as THREE.Mesh).isMesh && !isCapObject(o) && it.compId && (o.userData.id === it.compId || o.userData.topId === it.compId)) : s.mesh ? [s.mesh] : [];
+          for (const o of objs) {
+            o.updateWorldMatrix(true, false);
+            box.expandByObject(o);
+          }
+        }
+      }
+      if (!box.isEmpty()) {
+        const h = new THREE.Box3Helper(box, new THREE.Color(col));
+        (h.material as THREE.LineBasicMaterial).depthTest = false;
+        (h.material as THREE.LineBasicMaterial).transparent = true;
+        h.renderOrder = 7;
+        grp.add(h);
+        st.o++;
+      }
+      for (const g of byComp.values()) {
+        const o = findObj(g.compId);
+        if (!o?.gi) continue;
+        if (g.faces.size) {
+          const idx: number[] = [];
+          const tri = o.gi.mesh.triangles;
+          for (let t = 0; t < o.gi.faceOf.length; t++) if (g.faces.has(o.gi.faceOf[t])) idx.push(tri[t * 3], tri[t * 3 + 1], tri[t * 3 + 2]);
+          if (idx.length) {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", o.gi.geo.getAttribute("position"));
+            geo.setAttribute("normal", o.gi.geo.getAttribute("normal"));
+            geo.setIndex(idx);
+            const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, clippingPlanes: clipping, side: THREE.DoubleSide }));
+            if (o.mtx) {
+              m.matrixAutoUpdate = false;
+              m.matrix.copy(o.mtx);
+            }
+            m.renderOrder = 5;
+            grp.add(m);
+            st.f += g.faces.size;
+          }
+        }
+        if (g.edges.size) {
+          const src = o.gi.mesh.lines;
+          const pts: number[] = [];
+          for (let seg = 0; seg < o.gi.edgeOf.length; seg++) if (g.edges.has(o.gi.edgeOf[seg])) for (let q = seg * 6; q < seg * 6 + 6; q++) pts.push(src[q]);
+          if (pts.length) {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+            const l = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: col, depthTest: false, transparent: true, clippingPlanes: clipping }));
+            if (o.mtx) {
+              l.matrixAutoUpdate = false;
+              l.matrix.copy(o.mtx);
+            }
+            l.renderOrder = 7;
+            grp.add(l);
+            st.e += g.edges.size;
+          }
+        }
+      }
+      if (st.f || st.e || st.v || st.o) sum.push(st);
+    }
+    // testovací háček (e2e): co vrstva výběru kolegů právě kreslí
+    if (sum.length) s.renderer.domElement.dataset.peerSel = JSON.stringify(sum);
+    else delete s.renderer.domElement.dataset.peerSel;
   }
 
   function applyClip() {
@@ -1608,6 +1726,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   useEffect(() => subscribeListHint(() => paint()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const selKeyStr = (props.selection ?? []).map((x) => JSON.stringify(x)).join("|");
   useEffect(drawHilite, [selKeyStr, props.assembly]); // eslint-disable-line react-hooks/exhaustive-deps
+  // živý odkaz (L3): zvýrazněný výběr pro kolegy – výběr a plochy / hrany, které má otevřený formulář prvku
+  const shownFE = `${props.selectedFaces.join(",")}|${props.selectedEdges.join(",")}`;
+  useEffect(() => propsRef.current.onShownSel?.([...(propsRef.current.selection ?? []), ...propsRef.current.selectedFaces.map((index): SelItem => ({ kind: "face", index })), ...propsRef.current.selectedEdges.map((index): SelItem => ({ kind: "edge", index }))]), [selKeyStr, shownFE, !!props.onShownSel]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const s = S.current;
     if (!s) return;
@@ -1809,6 +1930,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
 
   useImperativeHandle(ref, () => ({
     setView: fitTo,
+    setPeerSel: (l: PeerSel[]) => {
+      // volá se často (při každé změně prchavé vrstvy) – kreslí se jen změna nebo nová scéna
+      const k = JSON.stringify(l);
+      if (k === peerSelKey.current && (!l.length || peerGrp.current?.parent === S.current?.scene)) return;
+      peerSelKey.current = k;
+      peerSelRef.current = l;
+      drawHilite();
+    },
     fit: () => {
       if (softView.current) return softView.current.fit();
       fitKeepDir();

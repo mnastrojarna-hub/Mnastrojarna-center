@@ -18,6 +18,8 @@ import { LiveJoinError, LiveSession, liveTextTag, type InviteRole, type LiveChan
 import { PhpStore, PhpTransport } from "@/cad/live/php";
 import { SupabaseTransport, type LiveConnState, type LiveTransport } from "@/cad/live/transport";
 import { applyWorkspace, buildWorkspace, isWorkspace, type AppTab, type LiveWorkspace } from "@/cad/live/workspace";
+import { encodeSel3d, sel3dKey, type Sel3d, type Sel3dItem } from "@/cad/live/sel3d";
+import { detectOpenPanel } from "./live-focus";
 import type { CadDoc, Vec3 } from "@/cad/types";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -127,7 +129,8 @@ export function useLive(host: LiveHost) {
   const [join, setJoin] = useState<LiveJoinState | null>(null);
   const [panelOpen, setPanelOpen] = useState<"peers" | "view" | "invite" | "end" | null>(null);
   const leadersSeen = useRef(new Set<string>());
-  const [myUrl, setMyUrl] = useState<{ url: string; role: InviteRole } | null>(null);
+  // renewed = odkaz nahrazený po odebrání jiného účastníka (L9) – panel to řekne výslovně
+  const [myUrl, setMyUrl] = useState<{ url: string; role: InviteRole; renewed?: boolean } | null>(null);
   // společné úpravy (L4, L11) a řízení (L5)
   const [conflicts, setConflicts] = useState<LiveConflictView[]>([]);
   const [changes, setChanges] = useState<LiveChange[]>([]);
@@ -216,7 +219,7 @@ export function useLive(host: LiveHost) {
       // L9: moje pozvánka byla po odebrání jiného účastníka nahrazena – zůstávám připojen; nový odkaz (QR, obnovení po F5)
       s.on("myInvite", (inv) => {
         stashLive(inv.code);
-        setMyUrl({ url: liveUrl(inv.code), role: inv.role });
+        setMyUrl({ url: liveUrl(inv.code), role: inv.role, renewed: true });
         hostRef.current.flash(tr("Zakladatel odebral jednoho z účastníků – zůstáváte připojeni s novými klíči. Pozvánka, se kterou jste přišli, byla nahrazena: váš odkaz je teď {0}", liveUrl(inv.code)));
       });
       /** R15d: kolega změnil model dokumentu, jehož výkres mám otevřený → výkres je zastaralý všem (pruh Přepočítat výkres) */
@@ -741,6 +744,17 @@ export function useLive(host: LiveHost) {
     pushFocus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /** L3: výběr ve 3D (co pohled zvýrazňuje jako vybrané) – kolegové ho vidí mojí barvou */
+  const sel3dRef = useRef<Sel3d[]>([]);
+  const setSel3d = useCallback((items: readonly Sel3dItem[]) => {
+    const l = encodeSel3d(items);
+    if (sel3dKey(l) === sel3dKey(sel3dRef.current)) return;
+    sel3dRef.current = l;
+    sess.current?.setEph({ s3: l });
+  }, []);
+  useEffect(() => {
+    if (status === "live" && sel3dRef.current.length) sess.current?.setEph({ s3: sel3dRef.current });
+  }, [status]);
   useEffect(() => {
     if (status !== "live") return;
     const label = (t: HTMLInputElement) => {
@@ -780,6 +794,10 @@ export function useLive(host: LiveHost) {
         annFocus.current.sel = sel;
         pushFocus();
       }
+      // L3: otevřený dialog / formulář / panel (eph.panel) – ostatní ho vidí u účastníka a u záložky
+      const s = sess.current;
+      const panel = detectOpenPanel();
+      if (s && (s.eph.panel ?? null) !== panel) s.setEph({ panel });
     }, 300);
     document.addEventListener("input", onInput, true);
     document.addEventListener("focusin", onIn, true);
@@ -1029,6 +1047,7 @@ export function useLive(host: LiveHost) {
     justPinged: () => Date.now() - pingedAt.current < 1500,
     setFocus,
     removePeer,
+    setSel3d,
     workspace: () => sess.current?.workspace(),
     // OTISK geometrie (K13)
     fpWarn,
