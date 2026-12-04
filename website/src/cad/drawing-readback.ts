@@ -954,7 +954,7 @@ export async function readDrawingFile(format: ReadFormat, bytes: Uint8Array, she
     const { readZip } = await import("./formats/zip");
     const entries = readZip(bytes).filter((e) => e.name.toLowerCase().endsWith(`.${format}`));
     const out: RbPage[] = [];
-    for (const [i, e] of entries.entries()) out.push(...(await readDrawingFile(format, await e.data(), [sheets[i] ?? sheets[sheets.length - 1]])));
+    for (const [i, e] of entries.entries()) out.push(...(await readDrawingFile(format, await e.read(), [sheets[i] ?? sheets[sheets.length - 1]])));
     return out;
   }
   const sheet = sheets[0] ?? { w: 0, h: 0 };
