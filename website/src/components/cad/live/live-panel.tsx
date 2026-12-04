@@ -1,0 +1,630 @@
+"use client";
+/**
+ * Plovoucí panel živé relace (vlna 24, kolo 5 – K13, L7 + L8): čtyři tlačítka mimo lištu –
+ *  ① účastníci (kolečka s iniciálami, stav spojení) ② řízení pohledu (Každý sám / Vedu / Sleduji) ③ pozvat (odkaz + QR)
+ *  ④ odloučit / ukončit. Schová se šipkou do jazýčku u okraje a jde přetáhnout (poloha se pamatuje). Na telefonu spodní lišta.
+ * Kurzory ostatních (barva + jméno) kreslí `LiveCursors` nad pracovní plochou.
+ */
+import { cadLocale, tr } from "@/cad/i18n";
+import type { LiveInvite, LivePeer } from "@/cad/live/session";
+import { copyText } from "@/lib/clipboard";
+import { cn } from "@/lib/cn";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ShareQr } from "../share-qr";
+import { Btn, Modal } from "../ui";
+import { LIVE_COLORS, type LiveCtl } from "./use-live";
+
+const POS_KEY = "mn-cad-live-panel";
+type PanelPos = { x: number; y: number; collapsed: boolean; edge: "left" | "right" };
+const readPos = (): PanelPos | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(POS_KEY) ?? "null") as PanelPos | null;
+    return v && typeof v.x === "number" && typeof v.y === "number" ? v : null;
+  } catch {
+    return null;
+  }
+};
+const savePos = (p: PanelPos) => {
+  try {
+    localStorage.setItem(POS_KEY, JSON.stringify(p));
+  } catch {
+    /* ignore */
+  }
+};
+const initials = (n: string) =>
+  n
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("") || "?";
+const colorOf = (p: { color: number }) => LIVE_COLORS[p.color % LIVE_COLORS.length];
+const fmtDate = (t: number) => new Date(t).toLocaleDateString(cadLocale(), { day: "numeric", month: "long", year: "numeric" });
+const roleText = (r: LivePeer["role"]) => (r === "owner" ? tr("zakladatel") : r === "edit" ? tr("upravuje") : tr("nahlíží"));
+
+function useNarrowLive() {
+  const [n, setN] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(max-width: 640px)");
+    const f = () => setN(m.matches);
+    f();
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  return n;
+}
+
+const Ico = ({ d, className = "h-5 w-5" }: { d: React.ReactNode; className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+    {d}
+  </svg>
+);
+const I = {
+  view: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  invite: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></>,
+  end: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></>,
+  left: <path d="M15 18l-6-6 6-6" />,
+  right: <path d="M9 18l6-6-6-6" />,
+  grip: <><circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" /></>,
+  down: <path d="M6 9l6 6 6-6" />,
+};
+
+function Avatar({ p, size = 28, ring }: { p: Pick<LivePeer, "name" | "color">; size?: number; ring?: boolean }) {
+  return (
+    <span
+      className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white", ring && "ring-2 ring-white")}
+      style={{ width: size, height: size, background: colorOf(p), fontSize: size * 0.4 }}
+      title={p.name}
+    >
+      {initials(p.name)}
+    </span>
+  );
+}
+
+function ConnDot({ conn }: { conn: LiveCtl["conn"] }) {
+  const t = conn === "online" ? tr("spojeno") : conn === "connecting" ? tr("obnovuji spojení…") : tr("offline");
+  return <span data-live-conn={conn} title={t} className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", conn === "online" ? "bg-[#1f9d55]" : conn === "connecting" ? "animate-pulse bg-[#f08c00]" : "bg-[#9aa5b1]")} />;
+}
+
+/** Odkaz pozvánky: kopírovat + QR (sdílený kodér a komponenta – stejné jako u statického odkazu) */
+function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvite, "role" | "exp" | "id"> & { revoked?: number }; url: string; owner: boolean; onRevoke?: () => void; onFlash: (m: string) => void }) {
+  const [qr, setQr] = useState(true);
+  const [copied, setCopied] = useState(false);
+  const edit = inv.role === "edit";
+  return (
+    <div className="rounded-lg border border-[#e3e8ee] bg-white p-2.5" data-live-invite={inv.role} data-live-invite-id={inv.id}>
+      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+        <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", edit ? "bg-[#fdeceb] text-[#b3261e]" : "bg-[#e8f1fb] text-[#1f5fa8]")}>{edit ? tr("K úpravám") : tr("Jen k nahlížení")}</span>
+        <span className="text-[11px] text-[#6b7785]">{tr("platí do {0}", fmtDate(inv.exp))}</span>
+        {owner && onRevoke && (
+          <button type="button" onClick={onRevoke} className="ml-auto rounded px-1.5 py-0.5 text-[11px] text-[#6b7785] underline decoration-dotted hover:bg-[#f2f4f7] hover:text-[#b3261e]" title={tr("Kdo s pozvánkou přišel, bude odpojen; nově se s ní nikdo nepřipojí")}>
+            {tr("Zneplatnit")}
+          </button>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label={edit ? tr("Odkaz k úpravám") : tr("Odkaz k nahlížení")} data-live-url={inv.role} className="min-w-0 flex-1 rounded-md border border-[#cfd6de] bg-[#f7f9fb] px-2 py-1.5 font-mono text-[12.5px] font-semibold text-[#26303b] outline-none focus:border-brand" />
+        <Btn
+          primary
+          onClick={() =>
+            void copyText(url).then((ok) => {
+              setCopied(ok);
+              onFlash(ok ? tr("Odkaz zkopírován – pošlete ho kolegovi.") : tr("Kopírování se nezdařilo – označte odkaz a zkopírujte ho ručně."));
+            })
+          }
+          className="min-h-[36px] px-3"
+        >
+          {copied ? tr("Zkopírováno ✓") : tr("Kopírovat")}
+        </Btn>
+        <button type="button" onClick={() => setQr((v) => !v)} className={cn("min-h-[36px] rounded-md border px-2 text-[12px]", qr ? "border-brand text-brand" : "border-[#cfd6de] text-[#4a5663]")} aria-pressed={qr} title={tr("QR kód pro telefon")}>
+          QR
+        </button>
+      </div>
+      {qr && (
+        <div className="mt-2">
+          <ShareQr url={url} name={edit ? tr("živě-úpravy") : tr("živě-nahlížení")} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string) => void }) {
+  const narrow = useNarrowLive();
+  const [pos, setPos] = useState<PanelPos>(() => readPos() ?? { x: -1, y: -1, collapsed: false, edge: "right" });
+  const ref = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [nameEdit, setNameEdit] = useState<string | null>(null);
+  const live = ctl.status === "live";
+  const open = ctl.panelOpen;
+  const setOpen = (v: typeof open) => ctl.setPanelOpen(open === v ? null : v);
+  // výchozí poloha: dole uprostřed pracovní plochy (nad stavovým řádkem) – nepřekrývá formuláře vlevo ani panel vpravo
+  useLayoutEffect(() => {
+    if (narrow || pos.x >= 0) return;
+    const w = ref.current?.offsetWidth ?? 240;
+    setPos((p) => ({ ...p, x: Math.max(8, Math.round(window.innerWidth / 2 - w / 2)), y: Math.max(60, window.innerHeight - 110) }));
+  }, [narrow, pos.x, live]);
+  // po změně velikosti okna zůstat v okně
+  useEffect(() => {
+    const f = () =>
+      setPos((p) => {
+        const el = ref.current;
+        const w = el?.offsetWidth ?? 240;
+        const h = el?.offsetHeight ?? 56;
+        return { ...p, x: Math.min(Math.max(4, p.x), window.innerWidth - w - 4), y: Math.min(Math.max(48, p.y), window.innerHeight - h - 4) };
+      });
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
+  if (ctl.status === "off" || ctl.status === "ask") return null;
+
+  const me = ctl.peers.find((p) => p.me);
+  const others = ctl.peers.filter((p) => !p.me);
+  const followed = ctl.follow ? ctl.peers.find((p) => p.id === ctl.follow) : null;
+  const offer = ctl.leaderOffer ? ctl.peers.find((p) => p.id === ctl.leaderOffer) : null;
+  const leader = ctl.peers.find((p) => !p.me && p.eph.lead);
+  const shown = ctl.peers.slice(0, 3);
+  const more = ctl.peers.length - shown.length;
+
+  const onGripDown = (e: React.PointerEvent) => {
+    if (narrow) return;
+    e.preventDefault();
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    drag.current = { dx: e.clientX - pos.x, dy: e.clientY - pos.y, moved: false };
+  };
+  const onGripMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    d.moved = true;
+    const el = ref.current;
+    const w = el?.offsetWidth ?? 240;
+    const h = el?.offsetHeight ?? 56;
+    setPos((p) => ({ ...p, x: Math.min(Math.max(4, e.clientX - d.dx), window.innerWidth - w - 4), y: Math.min(Math.max(48, e.clientY - d.dy), window.innerHeight - h - 4) }));
+  };
+  const onGripUp = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    setPos((p) => {
+      const n = { ...p, edge: (p.x + 120 < window.innerWidth / 2 ? "left" : "right") as PanelPos["edge"] };
+      savePos(n);
+      return n;
+    });
+  };
+  const collapse = (c: boolean) =>
+    setPos((p) => {
+      const n = { ...p, collapsed: c };
+      savePos(n);
+      if (c) ctl.setPanelOpen(null);
+      return n;
+    });
+
+  const statusText = ctl.status === "starting" ? tr("Zakládám živou relaci…") : ctl.status === "joining" ? tr("Připojuji…") : ctl.status === "ended" ? tr("Relace skončila") : ctl.conn === "online" ? tr("Živě") : ctl.conn === "connecting" ? tr("Obnovuji spojení…") : tr("Offline – pracujete dál u sebe");
+
+  // ── jazýček (sbaleno) ──
+  if (pos.collapsed) {
+    const edgeLeft = !narrow && pos.edge === "left";
+    return (
+      <button
+        type="button"
+        data-live-tab
+        onClick={() => collapse(false)}
+        title={tr("Živá relace – rozbalit panel")}
+        aria-label={tr("Živá relace – rozbalit panel")}
+        className={cn(
+          "fixed z-[60] flex items-center gap-1 border border-[#d5dbe2] bg-white/95 py-2 shadow-lg backdrop-blur",
+          narrow ? "bottom-2 right-2 rounded-full px-2.5" : edgeLeft ? "left-0 rounded-r-lg pl-1 pr-1.5" : "right-0 rounded-l-lg pl-1.5 pr-1",
+        )}
+        style={narrow ? undefined : { top: Math.min(Math.max(60, pos.y), window.innerHeight - 70) }}
+      >
+        {!edgeLeft && <Ico d={I.left} className="h-4 w-4 text-[#4a5663]" />}
+        <ConnDot conn={ctl.status === "live" ? ctl.conn : "offline"} />
+        <span className="text-[11px] font-bold text-brand">{others.length + 1}</span>
+        {edgeLeft && <Ico d={I.right} className="h-4 w-4 text-[#4a5663]" />}
+      </button>
+    );
+  }
+
+  const btn = (key: NonNullable<typeof open>, label: string, body: React.ReactNode, extra?: string) => (
+    <button
+      type="button"
+      onClick={() => setOpen(key)}
+      aria-expanded={open === key}
+      aria-label={label}
+      title={label}
+      data-live-btn={key}
+      className={cn("relative flex h-11 min-w-[44px] items-center justify-center gap-1 rounded-full px-2 text-[#26303b] transition-colors hover:bg-[#eef2f6]", open === key && "bg-[#e9eef4]", extra)}
+    >
+      {body}
+    </button>
+  );
+
+  const popover = open && live && (
+    <div
+      data-live-pop={open}
+      className={cn(
+        "z-[61] overflow-y-auto border border-[#d5dbe2] bg-[#f9fafb] p-3 text-[12.5px] text-[#26303b] shadow-2xl",
+        narrow ? "fixed inset-x-0 bottom-[60px] max-h-[70vh] rounded-t-2xl" : "absolute bottom-[calc(100%+8px)] w-[min(420px,92vw)] max-h-[min(72vh,640px)] rounded-xl",
+        !narrow && (pos.x > window.innerWidth / 2 ? "right-0" : "left-0"),
+        !narrow && pos.y < 380 && "bottom-auto top-[calc(100%+8px)]",
+      )}
+    >
+      {open === "peers" && (
+        <div className="space-y-2">
+          <p className="flex items-center gap-2 font-semibold">
+            <ConnDot conn={ctl.conn} /> {tr("Účastníci ({0} z 10)", ctl.peers.length)}
+          </p>
+          {ctl.peers.map((p) => (
+            <div key={p.id} className="flex items-center gap-2 rounded-lg bg-white px-2 py-1.5" data-live-peer={p.name}>
+              <Avatar p={p} />
+              <div className="min-w-0 flex-1">
+                {p.me && nameEdit !== null ? (
+                  <input
+                    autoFocus
+                    value={nameEdit}
+                    onChange={(e) => setNameEdit(e.target.value)}
+                    onBlur={() => {
+                      ctl.rename(nameEdit);
+                      setNameEdit(null);
+                    }}
+                    onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+                    aria-label={tr("Vaše jméno")}
+                    className="w-full rounded border border-[#cfd6de] px-1.5 py-0.5 text-[12.5px] outline-none focus:border-brand"
+                  />
+                ) : (
+                  <p className="truncate font-medium">
+                    {p.name}
+                    {p.me && (
+                      <button type="button" onClick={() => setNameEdit(p.name)} className="ml-1.5 text-[11px] font-normal text-[#6b7785] underline decoration-dotted">
+                        {tr("(vy – změnit jméno)")}
+                      </button>
+                    )}
+                  </p>
+                )}
+                <p className="truncate text-[11px] text-[#6b7785]">
+                  {roleText(p.role)}
+                  {p.eph.lead ? ` · ${tr("vede")}` : ""}
+                  {p.eph.follow ? ` · ${tr("sleduje {0}", ctl.peers.find((x) => x.id === p.eph.follow)?.name ?? "…")}` : ""}
+                </p>
+              </div>
+              {!p.me &&
+                (ctl.follow === p.id ? (
+                  <Btn onClick={() => ctl.setFollow(null)} className="min-h-[34px]">
+                    {tr("Pustit")}
+                  </Btn>
+                ) : (
+                  <Btn onClick={() => ctl.setFollow(p.id)} className="min-h-[34px]">
+                    {tr("Sledovat")}
+                  </Btn>
+                ))}
+            </div>
+          ))}
+          {!ctl.canWrite && <p className="rounded-md border border-[#cfd6de] bg-white px-2 py-1.5 text-[11.5px] text-[#4a5663]">{tr("Nahlížíte: vidíte vše živě, ale úpravy se ostatním neposílají. Pro vlastní úpravy použijte Odloučit.")}</p>}
+        </div>
+      )}
+      {open === "view" && (
+        <div className="space-y-1.5" role="radiogroup" aria-label={tr("Řízení pohledu")}>
+          <p className="font-semibold">{tr("Řízení pohledu")}</p>
+          {[
+            { k: "self", l: tr("Každý sám"), d: tr("Každý má vlastní pohled; úpravy se slévají živě."), on: !ctl.follow && !ctl.lead, run: () => (ctl.setFollow(null), ctl.setLead(false)) },
+            { k: "lead", l: tr("Vedu já"), d: tr("Ostatní mohou sledovat můj pohled, záložku a výběr – jako sdílená obrazovka."), on: ctl.lead, run: () => ctl.setLead(true) },
+          ].map((o) => (
+            <button key={o.k} type="button" role="radio" aria-checked={o.on} data-live-view={o.k} onClick={o.run} className={cn("flex w-full items-start gap-2 rounded-lg border px-2.5 py-2 text-left", o.on ? "border-brand bg-white" : "border-transparent bg-white/60 hover:border-[#cfd6de]")}>
+              <span className={cn("mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border-2", o.on ? "border-brand bg-brand" : "border-[#9aa5b1]")} />
+              <span>
+                <span className="block font-medium">{o.l}</span>
+                <span className="block text-[11.5px] text-[#6b7785]">{o.d}</span>
+              </span>
+            </button>
+          ))}
+          {others.map((p) => (
+            <button key={p.id} type="button" role="radio" aria-checked={ctl.follow === p.id} data-live-view={`follow:${p.name}`} onClick={() => ctl.setFollow(p.id)} className={cn("flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left", ctl.follow === p.id ? "border-brand bg-white" : "border-transparent bg-white/60 hover:border-[#cfd6de]")}>
+              <span className={cn("h-3.5 w-3.5 shrink-0 rounded-full border-2", ctl.follow === p.id ? "border-brand bg-brand" : "border-[#9aa5b1]")} />
+              <Avatar p={p} size={22} />
+              <span className="font-medium">{tr("Sledovat: {0}", p.name)}</span>
+              {p.eph.lead && <span className="ml-auto rounded-full bg-[#fdeceb] px-1.5 text-[10.5px] text-[#b3261e]">{tr("vede")}</span>}
+            </button>
+          ))}
+          {!others.length && <p className="text-[11.5px] text-[#6b7785]">{tr("Zatím nikdo další – pozvěte kolegu tlačítkem Pozvat.")}</p>}
+        </div>
+      )}
+      {open === "invite" && (
+        <div className="space-y-2.5">
+          {ctl.isOwner ? (
+            <>
+              <p className="font-semibold">{tr("Pozvat do živé relace")}</p>
+              <p className="text-[11.5px] leading-relaxed text-[#6b7785]">{tr("Pošlete odkaz nebo ukažte QR kód telefonu. Obsah je šifrovaný v prohlížeči, klíč je jen v odkazu. Kdo má odkaz jen k nahlížení, nemůže nic zapsat.")}</p>
+              {ctl.invites.filter((i) => !i.revoked).map((inv) => (
+                <InviteRow key={inv.id} inv={inv} url={ctl.inviteUrl(inv)} owner onRevoke={() => void ctl.revokeInvite(inv.id)} onFlash={onFlash} />
+              ))}
+              <div className="flex flex-wrap gap-2">
+                <Btn onClick={() => void ctl.createInvite("edit")}>{tr("+ Pozvánka k úpravám")}</Btn>
+                <Btn onClick={() => void ctl.createInvite("view")}>{tr("+ Pozvánka k nahlížení")}</Btn>
+              </div>
+              {ctl.invites.some((i) => i.revoked) && (
+                <details className="text-[11.5px] text-[#6b7785]">
+                  <summary className="cursor-pointer">{tr("Neplatné pozvánky ({0})", ctl.invites.filter((i) => i.revoked).length)}</summary>
+                  <ul className="mt-1 space-y-0.5">
+                    {ctl.invites.filter((i) => i.revoked).map((i) => (
+                      <li key={i.id} data-live-revoked={i.id}>
+                        {i.role === "edit" ? tr("K úpravám") : tr("Jen k nahlížení")} · {i.why === "expired" ? tr("vypršela") : tr("zneplatněna")} {fmtDate(i.revoked!)}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          ) : ctl.myUrl ? (
+            <>
+              <p className="font-semibold">{tr("Váš odkaz do relace")}</p>
+              <p className="text-[11.5px] text-[#6b7785]">{tr("Otevřete ho i v telefonu (QR kód) – nové pozvánky vydává zakladatel relace.")}</p>
+              <InviteRow inv={{ id: "me", role: ctl.myUrl.role, exp: Date.now() + 86_400_000 * 10 }} url={ctl.myUrl.url} owner={false} onFlash={onFlash} />
+            </>
+          ) : null}
+        </div>
+      )}
+      {open === "end" && (
+        <div className="space-y-2">
+          {ctl.isOwner ? (
+            <>
+              <p className="font-semibold">{tr("Ukončit živou relaci")}</p>
+              <p className="text-[11.5px] text-[#6b7785]">{tr("Všem se relace ukončí; každému zůstane poslední stav jako místní kopie. Pozvánky přestanou platit.")}</p>
+              {confirmEnd ? (
+                <div className="flex gap-2">
+                  <Btn danger onClick={() => void ctl.end()}>
+                    {tr("Ano, ukončit pro všechny")}
+                  </Btn>
+                  <Btn onClick={() => setConfirmEnd(false)}>{tr("Zpět")}</Btn>
+                </div>
+              ) : (
+                <Btn danger onClick={() => setConfirmEnd(true)}>
+                  {tr("Ukončit pro všechny")}
+                </Btn>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="font-semibold">{tr("Odloučit")}</p>
+              <p className="text-[11.5px] text-[#6b7785]">{tr("Vznikne vaše kopie, živá relace běží dál. Dostanete klasický sdílený odkaz (snímek) na svou kopii.")}</p>
+              <div className="flex flex-wrap gap-2">
+                <Btn primary onClick={() => void ctl.detach()}>
+                  {tr("Odloučit")}
+                </Btn>
+                <Btn onClick={() => void ctl.end()}>{tr("Odejít z relace")}</Btn>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const bar = (
+    <>
+      {btn(
+        "peers",
+        tr("Účastníci ({0})", ctl.peers.length),
+        <span className="flex items-center">
+          <span className="mr-1">
+            <ConnDot conn={ctl.status === "live" ? ctl.conn : "offline"} />
+          </span>
+          <span className="flex -space-x-2">
+            {shown.map((p) => (
+              <Avatar key={p.id} p={p} size={26} ring />
+            ))}
+          </span>
+          {more > 0 && <span className="ml-1 text-[11.5px] font-semibold text-[#4a5663]">+{more}</span>}
+        </span>,
+        "pl-2.5",
+      )}
+      {btn(
+        "view",
+        followed ? tr("Sleduji: {0}", followed.name) : ctl.lead ? tr("Vedu") : tr("Řízení pohledu: Každý sám"),
+        <span className="flex items-center gap-1">
+          <Ico d={I.view} />
+          {(followed || ctl.lead) && <span className="max-w-[90px] truncate text-[11.5px] font-semibold" style={{ color: followed ? colorOf(followed) : "#b3261e" }}>{followed ? followed.name : tr("Vedu")}</span>}
+        </span>,
+      )}
+      {btn("invite", tr("Pozvat (odkaz a QR kód)"), <Ico d={I.invite} />)}
+      {btn("end", ctl.isOwner ? tr("Ukončit relaci") : tr("Odloučit / odejít"), <Ico d={I.end} />)}
+    </>
+  );
+
+  const banners = (
+    <>
+      {ctl.versionWarn && (
+        <div className="flex items-center gap-2 rounded-lg border-2 border-[#e9b949] bg-[#fffaf0] px-2 py-1.5 text-[11.5px] text-[#8a5a00]" role="alert" data-live-version>
+          <span>{tr("{0} má jinou verzi aplikace – obnovte stránku, ať se model počítá stejně.", ctl.versionWarn)}</span>
+          <Btn onClick={() => location.reload()} className="min-h-[30px]">
+            {tr("Obnovit")}
+          </Btn>
+        </div>
+      )}
+      {offer && !ctl.follow && (
+        <div className="flex items-center gap-2 rounded-lg border border-[#cfd6de] bg-white px-2 py-1.5 text-[11.5px]" data-live-offer>
+          <Avatar p={offer} size={20} />
+          <span>{tr("{0} vede – sledovat?", offer.name)}</span>
+          <Btn primary onClick={() => ctl.setFollow(offer.id)} className="min-h-[30px]">
+            {tr("Sledovat")}
+          </Btn>
+          <button type="button" onClick={ctl.dismissOffer} className="text-[#6b7785]" aria-label={tr("Zavřít")}>
+            ×
+          </button>
+        </div>
+      )}
+      {followed && (
+        <div className="flex items-center gap-2 rounded-lg px-2 py-1 text-[11.5px] font-semibold text-white" style={{ background: colorOf(followed) }} data-live-following={followed.name}>
+          <span>{tr("Sleduji: {0}", followed.name)}</span>
+          <button type="button" onClick={() => ctl.setFollow(null)} className="rounded bg-white/25 px-1.5 py-0.5 hover:bg-white/40">
+            {tr("Pustit")}
+          </button>
+        </div>
+      )}
+      {!followed && !offer && leader && !ctl.lead && ctl.lastFollow.current === leader.id && (
+        <button type="button" onClick={() => ctl.setFollow(leader.id)} className="rounded-lg border border-[#cfd6de] bg-white px-2 py-1 text-[11.5px]">
+          {tr("Znovu sledovat {0}", leader.name)}
+        </button>
+      )}
+    </>
+  );
+
+  if (narrow)
+    return (
+      <>
+        {/* sledovaný účastník: okraj plochy v jeho barvě */}
+        {followed && <div className="pointer-events-none fixed inset-0 z-[55] border-[3px]" style={{ borderColor: colorOf(followed) }} data-live-follow-frame />}
+        <div ref={ref} data-live-panel="mobile" className="fixed inset-x-0 bottom-0 z-[60] border-t border-[#d5dbe2] bg-white/97 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur">
+          <div className="flex flex-col gap-1 px-2 pt-1 empty:hidden">{banners}</div>
+          <div className="flex h-[56px] items-center justify-around gap-1 px-1">
+            {bar}
+            <button type="button" onClick={() => collapse(true)} aria-label={tr("Schovat panel živé relace")} title={tr("Schovat panel živé relace")} data-live-collapse className="flex h-11 w-9 items-center justify-center rounded-full text-[#6b7785] hover:bg-[#eef2f6]">
+              <Ico d={I.down} />
+            </button>
+          </div>
+          {popover}
+        </div>
+      </>
+    );
+
+  return (
+    <>
+      {followed && <div className="pointer-events-none fixed inset-0 z-[55] border-[3px]" style={{ borderColor: colorOf(followed) }} data-live-follow-frame />}
+      <div ref={ref} data-live-panel="desktop" className="fixed z-[60] flex flex-col items-stretch gap-1.5" style={{ left: Math.max(0, pos.x), top: Math.max(0, pos.y) }}>
+        {popover}
+        <div className="flex flex-col gap-1 empty:hidden">{banners}</div>
+        <div className="flex items-center gap-0.5 rounded-full border border-[#d5dbe2] bg-white/95 py-1 pl-1 pr-1 shadow-xl backdrop-blur">
+          <span
+            onPointerDown={onGripDown}
+            onPointerMove={onGripMove}
+            onPointerUp={onGripUp}
+            onPointerCancel={onGripUp}
+            data-live-grip
+            title={tr("Přetáhnout panel")}
+            className="flex h-11 w-6 cursor-grab touch-none items-center justify-center text-[#9aa5b1] active:cursor-grabbing"
+          >
+            <Ico d={I.grip} className="h-4 w-4" />
+          </span>
+          <span className="px-1 text-[11px] font-bold uppercase tracking-wide text-brand" data-live-status={ctl.status === "live" ? ctl.conn : ctl.status}>
+            {statusText}
+          </span>
+          {live && bar}
+          {ctl.status === "ended" && (
+            <Btn onClick={ctl.end} className="min-h-[32px]">
+              {tr("Zavřít")}
+            </Btn>
+          )}
+          <button type="button" onClick={() => collapse(true)} aria-label={tr("Schovat panel živé relace")} title={tr("Schovat panel živé relace")} data-live-collapse className="flex h-11 w-8 items-center justify-center rounded-full text-[#6b7785] hover:bg-[#eef2f6]">
+            <Ico d={pos.edge === "left" ? I.left : I.right} />
+          </button>
+        </div>
+      </div>
+      {me && null}
+    </>
+  );
+}
+
+/** Dialog připojení: jméno (zapamatuje se), u odkazu bez kódu i kód */
+export function LiveJoinDialog({ ctl }: { ctl: LiveCtl }) {
+  const j = ctl.join;
+  const [name, setName] = useState(j?.name ?? "");
+  const [code, setCode] = useState(j?.code ?? "");
+  useEffect(() => {
+    if (j) {
+      setName((n) => n || j.name);
+      setCode((c) => c || (j.code ?? ""));
+    }
+  }, [j]);
+  if (!j || ctl.status !== "ask" && ctl.status !== "joining") return null;
+  const submit = () => ctl.submitJoin(code, name);
+  return (
+    <Modal
+      title={tr("Připojit se k živé relaci")}
+      icon="share"
+      tone="file"
+      onClose={ctl.cancelJoin}
+      width="max-w-md"
+      footer={
+        <>
+          <Btn onClick={ctl.cancelJoin}>{tr("Zrušit")}</Btn>
+          <Btn primary disabled={j.busy} onClick={submit}>
+            {j.busy ? tr("Připojuji…") : tr("Připojit")}
+          </Btn>
+        </>
+      }
+    >
+      <div className="space-y-3 text-[12.5px] text-[#26303b]" data-live-join>
+        <p className="leading-relaxed text-[#4a5663]">{tr("Uvidíte živě model, výkres i všechny záložky kolegy. Vaše jméno a barvu uvidí ostatní u vašeho kurzoru.")}</p>
+        <label className="block">
+          <span className="font-semibold">{tr("Vaše jméno")}</span>
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && submit()}
+            placeholder={tr("např. Petr Novák")}
+            aria-label={tr("Vaše jméno")}
+            className="mt-1 w-full rounded border border-[#cfd6de] px-2 py-2 text-[13px] outline-none focus:border-brand"
+          />
+        </label>
+        {!j.code && (
+          <label className="block">
+            <span className="font-semibold">{tr("Kód nebo odkaz živé relace")}</span>
+            <input value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="…/l#Ab3kZ9xQ2m" aria-label={tr("Kód živé relace")} className="mt-1 w-full rounded border border-[#cfd6de] px-2 py-2 font-mono text-[13px] outline-none focus:border-brand" />
+          </label>
+        )}
+        {j.error && (
+          <p className="rounded border border-brand/30 bg-[#fff7f6] px-2 py-1.5 text-[12px] text-brand" role="alert" data-live-join-error>
+            {j.error}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Kurzory ostatních účastníků (barva + jméno) nad pracovní plochou; jen těch na téže záložce */
+export function LiveCursors({ ctl, tabId, screenOf }: { ctl: LiveCtl; tabId: string; screenOf: (p: [number, number, number]) => { x: number; y: number } | null }) {
+  void ctl.ephTick;
+  if (ctl.status !== "live") return null;
+  const area = typeof document !== "undefined" ? (document.querySelector("main[data-doc-key]") as HTMLElement | null) : null;
+  const r = area?.getBoundingClientRect();
+  if (!r || r.width < 10) return null;
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[58]" aria-hidden data-live-cursors>
+      {ctl.peers
+        .filter((p) => !p.me && p.eph.cur && (!p.eph.tab || p.eph.tab === tabId))
+        .map((p) => {
+          const c = p.eph.cur!;
+          let pt: { x: number; y: number } | null = null;
+          if (c.p && c.p.length === 3) pt = screenOf(c.p as [number, number, number]);
+          if (!pt && c.s) pt = { x: r.left + c.s[0] * r.width, y: r.top + c.s[1] * r.height };
+          if (!pt) return null;
+          const col = colorOf(p);
+          return (
+            <div key={p.id} className="absolute left-0 top-0 transition-transform duration-75 ease-linear" style={{ transform: `translate(${pt.x}px, ${pt.y}px)` }} data-live-cursor={p.name}>
+              <svg width="18" height="22" viewBox="0 0 18 22" className="-translate-x-[2px] -translate-y-[2px] drop-shadow">
+                <path d="M2 2 L2 18 L6.5 13.5 L9.5 20 L12 19 L9 12.5 L15 12.5 Z" fill={col} stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+              <span className="ml-3 mt-[-4px] inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-white shadow" style={{ background: col }}>
+                {p.name}
+              </span>
+            </div>
+          );
+        })}
+    </div>
+  );
+}
+
+/** barevné tečky u záložky dokumentu: kdo na ní je */
+export function LiveTabDots({ ctl, tabId }: { ctl: LiveCtl; tabId: string }) {
+  if (ctl.status !== "live") return null;
+  const here = ctl.peers.filter((p) => !p.me && p.eph.tab === tabId);
+  if (!here.length) return null;
+  return (
+    <span className="flex shrink-0 -space-x-1" data-live-tab-dots={here.length}>
+      {here.slice(0, 4).map((p) => (
+        <span key={p.id} className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-black/30" style={{ background: colorOf(p) }} title={p.name} />
+      ))}
+    </span>
+  );
+}

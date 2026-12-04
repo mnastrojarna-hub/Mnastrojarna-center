@@ -161,6 +161,10 @@ import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
 import { SectionControls, defaultSection, sectionItems } from "./section-panel";
 import { ViewportBoundary, ViewportFallback } from "./viewport-fallback";
 import { Viewport, type AsmView, type Datum, type DatumGfx, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
+// vlna 24 kolo 5 (K13): živý sdílený odkaz – relace, plovoucí panel, kurzory ostatních
+import { useLive } from "./live/use-live";
+import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
+import { setShareLive } from "./live/share-live";
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -3116,6 +3120,44 @@ export function CadApp() {
   };
   /** Sdílet: z dokončeného stavu (rozepsané změny zapsané, fronta a stavba doběhly) – jinak se dialog neotevře */
   const openShare = () => void waitOutputs(tr("sdílení")).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
+  // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
+  // jedno místo pro všechny zápisy: po každé změně dokumentu / záložek relace sama zjistí rozdíl proti společnému stavu
+  const liveCtl = useLive({
+    tabs: () => (docTabsRef.current.length ? docTabsRef.current : fallbackTabs()),
+    tabId: () => tabIdRef.current,
+    activeEntry: () => docEntryId(docTabsRef.current.length ? docTabsRef.current : fallbackTabs(), tabIdRef.current),
+    present: () => histRef.current.present,
+    apply: (r) => {
+      setDocTabs(r.tabs as DocTab[]);
+      if (r.tabId) activateTab(r.tabId, r.tabs as DocTab[]);
+      else if (r.present) {
+        const next = r.present;
+        setHist((h) => ({ ...h, present: next }));
+      }
+    },
+    activate: (id) => activateTab(id),
+    camera: () => vp.current?.viewState?.() ?? null,
+    setCamera: (c) => {
+      if (c && typeof c === "object") vp.current?.setViewState?.(c as Parameters<NonNullable<ViewportHandle["setViewState"]>>[0]);
+    },
+    screenOf: (p) => vp.current?.screenOfPoint?.(p) ?? null,
+    flash: (m) => flash(m),
+    loaded: () => loaded.current,
+    openShare: () => openShare(),
+    hasContent: (d) => docHasContent(d),
+  });
+  const { local: liveLocal, setTab: liveSetTab, cursor3d: liveCursor3d, status: liveStatus } = liveCtl;
+  useEffect(() => liveLocal(), [hist.present, docTabs, tabId, liveLocal]);
+  useEffect(() => liveSetTab(tabId), [tabId, liveSetTab, liveStatus]);
+  useEffect(() => liveCursor3d(cursor), [cursor, liveCursor3d]);
+  const liveStart = liveCtl.start;
+  useEffect(() => {
+    setShareLive(() => {
+      setShareOpen(false);
+      void liveStart();
+    });
+    return () => setShareLive(null);
+  }, [liveStart]);
   const newAssembly = (withCurrent = false) => {
     const a = emptyAssembly(withCurrent ? tr("Sestava – {0}", doc.name) : tr("Nová sestava"));
     if (withCurrent && !isAsm && doc.features.length) a.components = [partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" })];
@@ -4137,6 +4179,7 @@ export function CadApp() {
             ) : (
               <span className="truncate font-medium">{t.title}</span>
             )}
+            <LiveTabDots ctl={liveCtl} tabId={t.id} />
           </button>
           {t.id === tabId && doc.activeConfig && <span className="rounded bg-[#0e7490] px-1.5 text-[10px] font-semibold">{doc.configs?.find((c) => c.id === doc.activeConfig)?.name}</span>}
           <button type="button" aria-label={tr("Zavřít {0}", t.title)} title={tr("Zavřít záložku (prostřední tlačítko)")} onClick={() => closeTab(t.id)} className="rounded px-1 text-[14px] leading-none text-white/40 hover:bg-white/15 hover:text-white">
@@ -5074,6 +5117,9 @@ export function CadApp() {
         <AskHost />
         {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} />}
+        <LivePanel ctl={liveCtl} onFlash={flash} />
+        <LiveJoinDialog ctl={liveCtl} />
+        <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
         {sharePass && (

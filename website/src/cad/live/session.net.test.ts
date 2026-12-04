@@ -7,7 +7,7 @@ import { SupabaseTransport } from "./transport";
 
 const run = !!process.env.LIVE_NET;
 const box = (id: string, size = [40, 20, 10]) => ({ id, name: `Kvádr ${id}`, type: "box", size, position: [0, 0, 0], mode: "new" });
-const ws = (features: unknown[]) => ({ tabs: [{ id: "t1", kind: "part", title: "Díl", doc: { app: "mnastrojarna-cad", version: 2, name: "Díl", material: "ocel", features } }] });
+const ws = (features: { id: string }[]) => ({ tabs: [{ id: "t1", kind: "part", title: "Díl", doc: { app: "mnastrojarna-cad", version: 2, name: "Díl", material: "ocel", features } }] });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function until(cond: () => boolean, ms = 15_000) {
   const t0 = Date.now();

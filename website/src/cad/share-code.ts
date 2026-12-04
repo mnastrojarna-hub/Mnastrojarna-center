@@ -20,6 +20,10 @@ export const SHARE_ASK_PARAM = "kod";
 /** klíč sessionStorage s odloženou částí adresy za # (sdílený odkaz otevřený v této kartě – F5 ho otevře znovu) */
 export const SHARE_STASH_KEY = "mn-cad-share";
 
+/** živý odkaz (vlna 24 kolo 5, K13): `/l#KÓD` → `/cad?zive=1#KÓD`, kód se odloží pod tímto klíčem (cad/live/link.ts) */
+const LIVE_ASK_PARAM = "zive";
+const LIVE_STASH = "mn-cad-live";
+
 /**
  * Skript stránky CADu (běží už při načtení HTML): sdílený odkaz (`#<KÓD>`, `#q=…`, `#s=…`, `#r=…`) hned odloží do
  * sessionStorage a z adresy odstraní, aby se nedostal do historie prohlížeče ani do měření návštěvnosti (dokument pod NDA).
@@ -28,5 +32,6 @@ export const SHARE_STASH_KEY = "mn-cad-share";
  * Na nezabezpečené adrese (http:// – prohlížeč tam nemá šifrování WebCrypto, odkaz by nešel otevřít) stránku se sdíleným
  * odkazem nebo s žádostí o zadání kódu (`?kod=1` z `/s`) rovnou přepne na https:// (část za # zůstane); jen na výchozím
  * portu – místní vývojový server na http://localhost je zabezpečený kontext a nepřepíná se.
+ * Živý odkaz (`?zive=1` s kódem za #, nebo `#l=KÓD`) se odloží zvlášť pod `mn-cad-live` – neotevírá se jako snímek.
  */
-export const SHARE_STASH_SCRIPT = `try{var l=location,h=l.hash,d=h;try{d=decodeURIComponent(h)}catch(e){}var c=/^#(${SHARE_CODE_CLASS}{${SHARE_CODE_LEN}})${TRAIL}$/.exec(d),s=/^#[sqr]=/.test(h);if((c||s||/[?&]${SHARE_ASK_PARAM}=1(&|$)/.test(l.search))&&l.protocol==='http:'&&window.isSecureContext===false&&!l.port){l.replace('https://'+l.host+l.pathname+l.search+h)}else if(c||s){sessionStorage.setItem('${SHARE_STASH_KEY}',c?'#'+c[1]:h);history.replaceState(null,'',l.pathname+l.search.replace(/[?&]${SHARE_ASK_PARAM}=1(?=&|$)/,'').replace(/^&/,'?'))}}catch(e){}`;
+export const SHARE_STASH_SCRIPT = `try{var l=location,h=l.hash,d=h;try{d=decodeURIComponent(h)}catch(e){}var c=/^#(${SHARE_CODE_CLASS}{${SHARE_CODE_LEN}})${TRAIL}$/.exec(d),s=/^#[sqr]=/.test(h),z=/[?&]${LIVE_ASK_PARAM}=1(&|$)/.test(l.search),v=/^#l=(${SHARE_CODE_CLASS}{${SHARE_CODE_LEN}})${TRAIL}$/.exec(d);if(z&&c){v=c;c=null}if((c||s||v||z||/[?&]${SHARE_ASK_PARAM}=1(&|$)/.test(l.search))&&l.protocol==='http:'&&window.isSecureContext===false&&!l.port){l.replace('https://'+l.host+l.pathname+l.search+h)}else if(v){sessionStorage.setItem('${LIVE_STASH}','#'+v[1]);history.replaceState(null,'',l.pathname+l.search.replace(/[?&](${LIVE_ASK_PARAM}|${SHARE_ASK_PARAM})=1(?=&|$)/g,'').replace(/^&/,'?'))}else if(c||s){sessionStorage.setItem('${SHARE_STASH_KEY}',c?'#'+c[1]:h);history.replaceState(null,'',l.pathname+l.search.replace(/[?&]${SHARE_ASK_PARAM}=1(?=&|$)/,'').replace(/^&/,'?'))}}catch(e){}`;

@@ -29,6 +29,10 @@ const legacy = [
   ["/s", "/cad?kod=1"],
   ["/en/s", "/en/cad?kod=1"],
   ["/de/s", "/de/cad?kod=1"],
+  // živý sdílený odkaz CADu (vlna 24 kolo 5, K13): https://mnastrojarna.cz/l#<KÓD> → /cad?zive=1 (kód za # se zachová)
+  ["/l", "/cad?zive=1"],
+  ["/en/l", "/en/cad?zive=1"],
+  ["/de/l", "/de/cad?zive=1"],
   // poptávkový formulář byl zrušen → kontakt (primární kontakt Vít Volný)
   ["/poptavka", "/kontakt"],
   ["/en/request-a-quote", "/en/contact"],
@@ -57,6 +61,8 @@ const nextConfig = {
   ...(staticExport ? { output: "export", trailingSlash: true } : {}),
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
   poweredByHeader: false,
+  // verze sestavení pro živý sdílený odkaz (vlna 24 kolo 5, K13): různá u účastníků → výzva k obnovení stránky
+  env: { NEXT_PUBLIC_CAD_BUILD: process.env.NEXT_PUBLIC_CAD_BUILD || Date.now().toString(36) },
   images: staticExport ? { unoptimized: true } : { formats: ["image/avif", "image/webp"] },
   webpack(config, { isServer, webpack }) {
     if (!isServer) {

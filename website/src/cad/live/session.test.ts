@@ -10,7 +10,8 @@ beforeAll(() => setLiveKdfIterations(2000)); // ostré odvození (1,2 M iterací
 afterAll(() => setLiveKdfIterations(null));
 
 const box = (id: string, size = [40, 20, 10]) => ({ id, name: `Kvádr ${id}`, type: "box", size, position: [0, 0, 0], mode: "new" });
-const ws = (features: unknown[], name = "Díl") => ({ tabs: [{ id: "t1", kind: "part", title: name, doc: { app: "mnastrojarna-cad", version: 2, name, material: "ocel", features } }] });
+type F = { id: string; size?: number[] };
+const ws = (features: F[], name = "Díl") => ({ tabs: [{ id: "t1", kind: "part", title: name, doc: { app: "mnastrojarna-cad", version: 2, name, material: "ocel", features } }] });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function until(cond: () => boolean, ms = 8000, step = 10) {
   const t0 = Date.now();

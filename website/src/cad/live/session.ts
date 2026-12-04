@@ -308,6 +308,15 @@ export class LiveSession {
         for (const [id, h] of this.helloPeers) if (t - h.at > 20_000 && !this.presencePeers.has(id)) this.helloPeers.delete(id);
       }, 2500);
   }
+  /** změna jména (zapamatuje se v aplikaci) – ostatním hned */
+  setName(name: string) {
+    const n = name.trim().slice(0, 60);
+    if (!n || n === this.name) return;
+    this.name = n;
+    void this.trackMe();
+    void this.post("hi", this.info());
+    this.emit("peers", this.peers());
+  }
   private info() {
     return { name: this.name, color: this.color, role: this.role, ver: this.ver };
   }

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { diff, isKeyed, Replica, type OpBatch } from "./replica";
 
-const doc = (features: unknown[], extra: Record<string, unknown> = {}) => ({ app: "mnastrojarna-cad", version: 2, name: "Díl", material: "ocel", features, ...extra });
+const doc = <T,>(features: T[], extra: Record<string, unknown> = {}) => ({ app: "mnastrojarna-cad", version: 2, name: "Díl", material: "ocel", features, ...extra });
 const box = (id: string, size = [40, 20, 10]) => ({ id, name: `Kvádr ${id}`, type: "box", size, position: [0, 0, 0], mode: "new" });
 
 describe("replika dokumentu (trvalá vrstva)", () => {
