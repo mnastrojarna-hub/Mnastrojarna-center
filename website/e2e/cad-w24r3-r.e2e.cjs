@@ -75,7 +75,7 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   ok((await p.locator('[data-sheet-grey]').count()) === 1 && !!sheetBox, 'R15a: list zešedlý (data-sheet-grey)');
   ok(await p.locator('[data-drawing-outdated-mark]').first().isVisible().catch(() => false), 'R15a: list označený „Zastaralý výkres“');
   ok((await p.locator('[data-sheet-outdated]').count()) >= 1, 'R15a: odznak ⟳ na záložce listu');
-  const rc = p.locator('[data-drawing-recompute]').first();
+  const rc = p.locator('[data-drawing-recompute="sheet"]').first();
   const rb = await rc.boundingBox().catch(() => null);
   ok(!!rb && rb.height >= 44, `R15a: výrazné tlačítko „Přepočítat výkres“ (výška ${rb && Math.round(rb.height)} px)`);
   await p.screenshot({ path: S + 'r-outdated.png' });
@@ -83,7 +83,7 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   // ── R15b + R15e: Přepočítat → nová hodnota, tolerance H7 zůstala, panel Kontrola kót ──
   await rc.click();
   await p.waitForTimeout(2500); await idle();
-  ok((await p.locator('[data-drawing-outdated]').count()) === 0 && (await p.locator('[data-sheet-grey]').count()) === 0, 'R15b: po přepočtu pruh i zešednutí zmizely');
+  ok((await p.locator('[data-drawing-outdated]').count()) === 0 && (await p.locator('[data-drawing-outdated-strip]').count()) === 0 && (await p.locator('[data-sheet-grey]').count()) === 0, 'R15b: po přepočtu pruh i zešednutí zmizely');
   await p.waitForTimeout(1500);
   d = await getDoc();
   const n4 = dimA4(d);
@@ -105,21 +105,24 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   await openDrawing();
   await banner().waitFor({ timeout: 30000 }).catch(() => {});
   ok(await banner().isVisible().catch(() => false), 'R15a: po smazání prvku znovu pruh „Model se změnil“');
-  // telefon: pruh i tlačítko na šířku displeje
+  // telefon: plocha listu je úzká – pruh přes celou šířku okna nad panelem a listem, tlačítko přes celou šířku
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(1200);
-  const pb = await banner().boundingBox().catch(() => null);
-  const prb = await p.locator('[data-drawing-recompute]').first().boundingBox().catch(() => null);
-  ok(!!pb && pb.x >= -1 && pb.x + pb.width <= 391 && !!prb && prb.height >= 44 && prb.x + prb.width <= 391 && (await p.locator('[data-drawing-recompute]').first().isVisible().catch(() => false)), `R15a telefon: pruh a tlačítko na displeji 390 px (pruh ${pb && Math.round(pb.x)}+${pb && Math.round(pb.width)}, tlačítko ${prb && Math.round(prb.width)}×${prb && Math.round(prb.height)})`);
+  const strip = p.locator('[data-drawing-outdated-strip]').first();
+  const pb = await strip.boundingBox().catch(() => null);
+  const prb = await p.locator('[data-drawing-recompute="strip"]').first().boundingBox().catch(() => null);
+  ok(!!pb && pb.x <= 1 && pb.width >= 380 && pb.y < 300 && !!prb && prb.height >= 44 && prb.width >= 300 && (await p.locator('[data-drawing-recompute="strip"]').first().isVisible().catch(() => false)), `R15a telefon: pruh přes celou šířku displeje 390 px nahoře, tlačítko přes celou šířku (pruh x=${pb && Math.round(pb.x)} y=${pb && Math.round(pb.y)} š=${pb && Math.round(pb.width)}, tlačítko ${prb && Math.round(prb.width)}×${prb && Math.round(prb.height)})`);
+  ok(!(await banner().isVisible().catch(() => false)), 'R15a telefon: pruh v úzké ploše listu skrytý (jen jeden pruh)');
   await p.screenshot({ path: S + 'r-phone.png' });
   await p.setViewportSize({ width: 1500, height: 950 });
   await p.waitForTimeout(1200);
-  await p.locator('[data-drawing-recompute]').first().click();
+  ok(await banner().isVisible().catch(() => false) && !(await strip.isVisible().catch(() => false)), 'R15a počítač: pruh přes list, pruh pro telefon skrytý');
+  await p.locator('[data-drawing-recompute="sheet"]').first().click();
   await p.waitForTimeout(2500); await idle();
   const orph = p.locator('[data-drawing-orphans]').first();
   await orph.waitFor({ timeout: 20000 }).catch(() => {});
   ok((await orph.getAttribute('data-drawing-orphans').catch(() => '')) === '1', 'R15b: seznam osiřelých kót (1)');
-  ok((await p.locator('[data-orphan="a4"]').count()) === 1 && /Ø8/.test(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')), `R15b: v seznamu je a4 Ø8 (${(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120)})`);
+  ok((await p.locator('[data-orphan="a4"]').count()) === 1 && /Ø12/.test(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')), `R15b: v seznamu je a4 Ø12 H7 – poslední hodnota před smazáním díry (${(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120)})`);
   ok((await p.locator('[data-dim-lost]').count()) >= 1, 'R15b: osiřelá kóta je na listu červeně (data-dim-lost)');
   d = await getDoc();
   ok(dimA4(d).id === a4.id && /H7/.test(tolOf(dimA4(d))), 'R15b: osiřelá kóta se nesmazala tiše (id a H7 zůstaly)');
@@ -139,20 +142,26 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
 
   // ── Nastavení → Výkres: přepočítávat automaticky ──
   await p.keyboard.press('Control+,'); await p.waitForTimeout(700);
-  await p.getByRole('button', { name: 'Výkres', exact: true }).first().click().catch(() => {});
+  const setNav = p.locator('nav').filter({ hasText: 'Klávesové zkratky' }).first();
+  await setNav.getByRole('button', { name: 'Výkres' }).first().click().catch(() => {});
   await p.waitForTimeout(300);
-  await p.getByText('Přepočítávat výkres automaticky po změně modelu').first().click().catch(() => {});
+  const autoToggle = p.locator('label').filter({ hasText: 'Přepočítávat výkres automaticky po změně modelu' }).first();
+  await autoToggle.click().catch(() => {});
+  ok(await autoToggle.locator('input[type=checkbox]').isChecked().catch(() => false), 'Nastavení → Výkres: volba „Přepočítávat výkres automaticky po změně modelu“ zapnuta');
   await p.getByRole('button', { name: 'OK', exact: true }).first().click().catch(() => {});
   await p.waitForTimeout(600);
   const before = (sheet0(await getDoc()).basis || {}).rev;
+  const a1 = JSON.stringify((sheet0(await getDoc()).annotations || [])[0] || {});
   await run('záložka "Deska P15"\nupravit "Kvádr 1" size=110;60;20');
   await idle();
-  await openDrawing();
+  await run('výkres');
+  const autoMsg = await p.waitForFunction(() => document.body.innerText.includes('automaticky (Nastavení → Výkres)'), null, { timeout: 40000 }).then(() => true).catch(() => false);
   await p.waitForTimeout(2500); await idle();
   d = await getDoc();
   const after = (sheet0(d).basis || {}).rev;
   ok((await p.locator('[data-drawing-outdated]').count()) === 0 && after && after !== before, `Nastavení „přepočítávat automaticky“: list přepočítán sám, bez pruhu (${before} → ${after})`);
-  ok(/automaticky \(Nastavení → Výkres\)/.test(await p.locator('body').innerText().catch(() => '')), 'Nastavení: hláška „… automaticky (Nastavení → Výkres)“');
+  ok(autoMsg, 'Nastavení: hláška „Výkres přepočítán … automaticky (Nastavení → Výkres)“');
+  ok(JSON.stringify((sheet0(d).annotations || [])[0] || {}) !== a1, `automatický přepočet: kóta a1 má novou geometrii (110) – ${JSON.stringify((sheet0(d).annotations || [])[0] || {}).slice(0, 160)}`);
   await p.screenshot({ path: S + 'r-auto.png' });
 
   ok(errs.length === 0, `bez chyb stránky (${errs.slice(0, 3).join(' | ')})`);

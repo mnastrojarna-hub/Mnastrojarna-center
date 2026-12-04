@@ -82,14 +82,16 @@ export function IssueSection({ doc, sheet, mid, onIssue, onWithdraw }: { doc: Ca
  * Výrazný pruh přes horní okraj listu (R15a): „Model se změnil – Přepočítat výkres“ v korporátní červené, velké tlačítko
  * (na telefonu přes celou šířku). Ukáže se na každém listu, jehož razítko přepočtu je ze starší revize modelu.
  */
-export function OutdatedBanner({ od, busy, onRecompute }: { od: Outdated | null; busy?: boolean; onRecompute?: () => void }) {
+export function OutdatedBanner({ od, busy, onRecompute, strip }: { od: Outdated | null; busy?: boolean; onRecompute?: () => void; strip?: boolean }) {
   if (!od) return null;
+  // přes list (počítač, tablet) – nebo na telefonu pruh přes celou šířku okna nad panelem a listem (plocha listu je tam úzká)
+  const where = strip ? { "data-drawing-outdated-strip": od.to, className: "flex w-full sm:hidden" } : { "data-drawing-outdated": od.to, className: "absolute inset-x-0 top-0 z-30 hidden sm:flex" };
   return (
-    <div role="alert" data-drawing-outdated={od.to} data-drawing-outdated-from={od.from} className="absolute inset-x-0 top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b-4 border-brand-600 bg-brand px-3 py-2 text-white shadow-[0_6px_24px_rgba(0,0,0,.35)] sm:px-4" onPointerDown={(e) => e.stopPropagation()}>
+    <div role="alert" {...where} data-drawing-outdated-from={od.from} className={cn(where.className, "flex-wrap items-center gap-x-3 gap-y-1.5 border-b-4 border-brand-600 bg-brand px-3 py-2 text-white shadow-[0_6px_24px_rgba(0,0,0,.35)] sm:px-4")} onPointerDown={(e) => e.stopPropagation()}>
       <span className="text-[16px] font-bold leading-tight">⟳ {tr("Model se změnil")}</span>
       <span className="min-w-0 flex-1 text-[12.5px] leading-snug opacity-95">{tr("Výkres je spočítaný z modelu {0}, model je teď {1}. Po přepočtu dostanou kóty nové hodnoty – tolerance, uložení a styl zůstanou; kóty bez geometrie se vypíšou jako osiřelé.", od.from, od.to)}</span>
       {onRecompute && (
-        <button type="button" data-drawing-recompute disabled={busy} onClick={onRecompute} className="min-h-[44px] w-full rounded-lg bg-white px-5 py-2 text-[15px] font-bold text-brand shadow-md ring-2 ring-white/60 hover:bg-white/90 disabled:cursor-wait disabled:opacity-70 sm:w-auto">
+        <button type="button" data-drawing-recompute={strip ? "strip" : "sheet"} disabled={busy} onClick={onRecompute} className="min-h-[44px] w-full rounded-lg bg-white px-5 py-2 text-[15px] font-bold text-brand shadow-md ring-2 ring-white/60 hover:bg-white/90 disabled:cursor-wait disabled:opacity-70 sm:w-auto">
           {busy ? tr("Počítám…") : tr("Přepočítat výkres")}
         </button>
       )}
