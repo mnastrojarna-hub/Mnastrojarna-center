@@ -182,7 +182,8 @@ describe("bod 21: softwarové zobrazení – omezení odpovídají skutečnosti"
     expect(keys).toEqual(expect.arrayContaining(["surface", "measure", "ghosts", "showGrid", "gizmo", "sketches", "datums", "ortho"]));
     expect(softStatusText()).toBe("Softwarové zobrazení – WebGL není dostupné");
     const t = softLimitsText();
-    expect(t).toMatch(/stopa bodu pohybové studie/);
+    // vlna 24 r3 (stopa w): stopu bodu pohybové studie softwarový náhled kreslí – seznam to u grafiky měření uvádí
+    expect(t).toMatch(/stopu bodu pohybové studie náhled kreslí/);
     expect(t).toMatch(/Ze seznamu…/);
     expect(t).toMatch(/vyber F3 E2/);
   });

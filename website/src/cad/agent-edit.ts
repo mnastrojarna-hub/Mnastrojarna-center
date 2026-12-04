@@ -652,6 +652,8 @@ OPTIONAL_KEYS.add("helix");
 for (const k of ["draftLand", "draftCorners", "normalHeight"]) OPTIONAL_KEYS.add(k);
 // díra 15. vlny (agent-hole.ts): zahloubení závitové díry – upravit "Díra 1" head=counterbore cbDiameter=20 cbDepth=7
 OPTIONAL_KEYS.add("head");
+// vlna 24 kolo 3 (R11, stopa t): toleranční třída závitu ISO 965 – upravit "Díra 1" threadClass=6G · upravit "Závit 1" cls=6h
+for (const k of ["threadClass", "cls"]) OPTIONAL_KEYS.add(k);
 const SKETCH_KEYS = new Set(["sketchId", "profileId", "pathId", "guideId", "partingSketchId", "centerlineId"]);
 const SKETCH_LISTS = new Set(["sketchIds", "profileIds", "guideIds"]);
 const MODE_WORDS: [string, Set<string>][] = [
