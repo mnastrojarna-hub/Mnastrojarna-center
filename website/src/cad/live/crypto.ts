@@ -188,3 +188,12 @@ export async function idFromKey(pubRaw: string): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(`mncad-live-id|${pubRaw}`) as BufferSource));
   return b58(h, 16);
 }
+/**
+ * Kód pozvánky svázaný s klíčem zakladatele (OPP-11): `b58(SHA-256(op | sůl))` na délku kódu. Obálka pozvánky nese `op` a sůl;
+ * příchozí z nich kód spočítá – sedí-li a obálka je podepsaná klíčem `op`, je od zakladatele (držitel téhož kódu ji podvrhnout
+ * nemůže: musel by najít jiný klíč se stejným kódem). Sůl zná jen ten, kdo má obálku této pozvánky.
+ */
+export async function liveCodeFor(opRaw: string, salt: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(`mncad-live-code|${opRaw}|${salt}`) as BufferSource));
+  return b58(h, SHARE_CODE_LEN);
+}

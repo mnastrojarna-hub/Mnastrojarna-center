@@ -929,7 +929,7 @@ export function useLive(host: LiveHost) {
       status: () => status,
       conn: () => sess.current?.state ?? null,
       role: () => sess.current?.role ?? null,
-      peers: () => sess.current?.peers().map((p) => ({ id: p.id, name: p.name, color: p.color, role: p.role, me: p.me, tab: p.eph.tab ?? null, follow: p.eph.follow ?? null, lead: !!p.eph.lead })) ?? [],
+      peers: () => sess.current?.peers().map((p) => ({ id: p.id, name: p.name, color: p.color, role: p.role, me: p.me, tab: p.eph.tab ?? null, follow: p.eph.follow ?? null, lead: !!p.eph.lead, dup: !!p.dup })) ?? [],
       invites: () => sess.current?.invites().map((i) => ({ ...i, url: liveUrl(i.code) })) ?? [],
       stats: () => (sess.current ? { ...sess.current.stats, epoch: sess.current.epoch } : null),
       follow: () => followRef.current,

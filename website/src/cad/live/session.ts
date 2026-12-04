@@ -33,7 +33,7 @@ import {
   pack,
   randomId,
   randomKey,
-  randomLiveCode,
+  liveCodeFor,
   seal,
   sealJson,
   signBytes,
@@ -50,7 +50,8 @@ import { connUp, type LiveConnState, type LiveRoom, type LiveTransport, type Pre
 
 export type LiveRole = "owner" | "edit" | "view";
 export type InviteRole = "edit" | "view";
-export type LiveInvite = { id: string; code: string; role: InviteRole; created: number; exp: number; revoked?: number; why?: "revoked" | "expired"; label?: string };
+/** `cs` = sůl kódu: kód = liveCodeFor(klíč zakladatele, cs) – příchozí tak ověří, že obálka je od zakladatele (OPP-11) */
+export type LiveInvite = { id: string; code: string; role: InviteRole; created: number; exp: number; revoked?: number; why?: "revoked" | "expired"; label?: string; cs?: string };
 /** prchavá vrstva účastníka */
 export type LiveEph = {
   /** aktivní záložka (id záložky pracovní plochy) */
@@ -104,8 +105,8 @@ export class LiveJoinError extends Error {
 /** obálka pozvánky (šifrovaná kek z kódu) */
 /** `g` = podpis klíčem zakladatele (op) – živou odpověď v lobby jinak podvrhne kdokoli se stejnou pozvánkou (OPP-11) */
 type Env =
-  | { p: number; sid: string; e: number; k: string; wp: string; ws?: string; op: string; role: InviteRole; inv: string; exp: number; ver: string; g?: string }
-  | { p: number; x: "revoked" | "expired" | "full" | "ended"; op?: string; g?: string };
+  | { p: number; sid: string; e: number; k: string; wp: string; ws?: string; op: string; role: InviteRole; inv: string; exp: number; ver: string; g?: string; cs?: string }
+  | { p: number; x: "revoked" | "expired" | "full" | "ended"; op?: string; g?: string; cs?: string };
 type Secrets = { sid: string; e: number; k: CryptoKey; kRaw: string; wp: CryptoKey; wpRaw: string; ws?: CryptoKey; wsRaw?: string; op: CryptoKey; opRaw: string };
 type HostKeys = { os: CryptoKey; osRaw: string };
 type Kind = "hi" | "by" | "op" | "sn" | "rs" | "nd" | "ep" | "bl" | "rk" | "en" | "pg" | "po" | "cx" | "rm" | "nb";
@@ -328,7 +329,7 @@ export class LiveSession {
       ? opts.store
           .get(`l-${lobby}`)
           .then((b) => (b ? unsealJson<Env>(kek, fromUtf8(b), "env|store") : null))
-          .then((v) => (v ? checkEnv(v) : null))
+          .then((v) => (v ? checkEnv(v, code) : null))
           .catch(() => null)
       : Promise.resolve(null);
     const room = await opts.transport.join(`l-${lobby}`, me);
@@ -361,7 +362,7 @@ export class LiveSession {
       const off = room.onMessage((m) => {
         if (m.k !== "env" || m.n !== nonce || typeof m.d !== "string") return;
         void unsealJson<Env>(kek, m.d, `env|${nonce}`)
-          .then((v) => (v ? checkEnv(v) : null))
+          .then((v) => (v ? checkEnv(v, code) : null))
           .then((v) => v && onLive(v));
       });
       const hello = () => void room.send({ k: "hello", n: nonce });
@@ -1336,7 +1337,9 @@ export class LiveSession {
   async createInvite(role: InviteRole, label?: string): Promise<LiveInvite> {
     if (!this.host) throw new Error("live: pozvánky vydává zakladatel");
     const t = this.now();
-    const inv: LiveInvite = { id: randomId(8), code: randomLiveCode(), role, created: t, exp: t + LIVE_INVITE_DAYS * DAY, ...(label ? { label } : {}) };
+    // OPP-11: kód svázaný s klíčem zakladatele (sůl v obálce) – obálku za zakladatele nepodvrhne ani držitel téže pozvánky
+    const cs = randomId(22);
+    const inv: LiveInvite = { id: randomId(8), code: await liveCodeFor(this.sec.opRaw, cs), cs, role, created: t, exp: t + LIVE_INVITE_DAYS * DAY, ...(label ? { label } : {}) };
     // OPP-7: slot průběžného snímku obsadí zakladatel DŘÍV, než téma relace komukoli prozradí (první zápis určí token)
     await this.claimSlot(this.sec);
     await this.openLobby(inv);
@@ -1370,10 +1373,11 @@ export class LiveSession {
   /** obálka pozvánky (živá odpověď v lobby; `live` = i kontrola plné relace) nebo důvod odmítnutí */
   private envFor(inv: LiveInvite, live: boolean): Env {
     const op = this.sec.opRaw;
-    if (this.endedForAll) return { p: LIVE_PROTOCOL, x: "ended", op };
-    if (inv.revoked) return { p: LIVE_PROTOCOL, x: inv.why === "expired" ? "expired" : "revoked", op };
-    if (inv.exp < this.now()) return { p: LIVE_PROTOCOL, x: "expired", op };
-    if (live && this.peers().length >= LIVE_MAX_PEERS) return { p: LIVE_PROTOCOL, x: "full", op };
+    const cs = inv.cs;
+    if (this.endedForAll) return { p: LIVE_PROTOCOL, x: "ended", op, cs };
+    if (inv.revoked) return { p: LIVE_PROTOCOL, x: inv.why === "expired" ? "expired" : "revoked", op, cs };
+    if (inv.exp < this.now()) return { p: LIVE_PROTOCOL, x: "expired", op, cs };
+    if (live && this.peers().length >= LIVE_MAX_PEERS) return { p: LIVE_PROTOCOL, x: "full", op, cs };
     return {
       p: LIVE_PROTOCOL,
       sid: this.sec.sid,
@@ -1386,6 +1390,7 @@ export class LiveSession {
       inv: inv.id,
       exp: inv.exp,
       ver: this.ver,
+      cs,
     };
   }
   /**
@@ -1615,7 +1620,7 @@ export class LiveSession {
     try {
       const raw = await this.store.get(`l-${inv.lobby}`);
       env = raw ? await unsealJson<Env>(inv.kek, fromUtf8(raw), "env|store") : null;
-      env = env ? await checkEnv(env) : null;
+      env = env ? await checkEnv(env, inv.code) : null;
     } catch {
       env = null;
     }
@@ -1712,12 +1717,16 @@ function envSigText(env: Env): string {
   delete rest.g;
   return `${PFX}|env|${JSON.stringify(rest)}`;
 }
-/** obálka s platným podpisem klíče zakladatele, který v ní je (jiný protokol projde – připojení pak skončí „verze“) */
-async function checkEnv(v: Env): Promise<Env | null> {
+/**
+ * Obálka s platným podpisem klíče zakladatele, který v ní je, a s kódem pozvánky odvozeným z téhož klíče a soli obálky
+ * (OPP-11 – jinak ji poslal někdo jiný se stejným kódem). Jiný protokol projde – připojení pak skončí „verze“.
+ */
+async function checkEnv(v: Env, code: string): Promise<Env | null> {
   if (!v || typeof v !== "object") return null;
   if (v.p !== LIVE_PROTOCOL) return v;
-  if (typeof v.g !== "string" || typeof v.op !== "string") return null;
+  if (typeof v.g !== "string" || typeof v.op !== "string" || typeof v.cs !== "string") return null;
   try {
+    if ((await liveCodeFor(v.op, v.cs)) !== code) return null;
     return (await verifyBytes(await importPub(v.op), v.g, utf8(envSigText(v)))) ? v : null;
   } catch {
     return null;

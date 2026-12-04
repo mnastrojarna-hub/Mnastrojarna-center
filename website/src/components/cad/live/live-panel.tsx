@@ -16,7 +16,8 @@ import { Btn, Modal } from "../ui";
 import { LIVE_COLORS, useLiveEph, type LiveCtl } from "./use-live";
 
 const POS_KEY = "mn-cad-live-panel";
-type PanelPos = { x: number; y: number; collapsed: boolean; edge: "left" | "right" };
+// vh = výška okna při uložení polohy: po zmenšení/zvětšení okna drží panel v dolní polovině stejný odstup od spodku (OPP-13)
+type PanelPos = { x: number; y: number; collapsed: boolean; edge: "left" | "right"; vh?: number };
 const readPos = (): PanelPos | null => {
   try {
     const v = JSON.parse(localStorage.getItem(POS_KEY) ?? "null") as PanelPos | null;
@@ -27,7 +28,7 @@ const readPos = (): PanelPos | null => {
 };
 const savePos = (p: PanelPos) => {
   try {
-    localStorage.setItem(POS_KEY, JSON.stringify(p));
+    localStorage.setItem(POS_KEY, JSON.stringify({ ...p, vh: typeof window === "undefined" ? p.vh : window.innerHeight }));
   } catch {
     /* ignore */
   }
@@ -142,6 +143,26 @@ function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvit
 
 /** výška lišty plovoucího panelu (h-11 + py-1 + okraj) – poloha panelu `pos.y` je horní hrana lišty */
 const BAR_H = 54;
+/** horní lišta aplikace – panel ani vyskakovací okno nad ni nesahají */
+const TOP_GAP = 48;
+/** poloha po změně výšky okna: v dolní polovině drží odstup od spodku (nad stavovým řádkem), v horní odstup od vršku */
+export function livePanelY(y: number, prevH: number, h: number, panelH = BAR_H): number {
+  const ny = y + panelH / 2 >= prevH / 2 ? y + (h - prevH) : y;
+  return Math.min(Math.max(TOP_GAP, ny), h - panelH - 4);
+}
+/** vyskakovací okno panelu: strana s více místem (nahoře přednost, vejde-li se), výška omezená na místo v okně (OPP-14) */
+export function livePopFit(top: number, bottom: number, h: number, want = 640): { up: boolean; max: number } {
+  const above = top - 8 - TOP_GAP;
+  const below = h - bottom - 8 - 8;
+  const up = above >= Math.min(want, 360) || above >= below;
+  return { up, max: Math.max(120, Math.min(want, Math.round(0.72 * h), up ? above : below)) };
+}
+/** nejvzdálenější předek s position: fixed = kořen aplikace (fixed inset-0) – na telefonu mu přidáme spodní odsazení o výšku lišty */
+function appRoot(el: HTMLElement | null): HTMLElement | null {
+  let r: HTMLElement | null = null;
+  for (let p = el?.parentElement ?? null; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).position === "fixed") r = p;
+  return r;
+}
 
 export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string) => void }) {
   const narrow = useNarrowLive();
@@ -162,18 +183,64 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
     const w = ref.current?.offsetWidth ?? 240;
     setPos((p) => ({ ...p, x: Math.max(8, Math.round(window.innerWidth / 2 - w / 2)), y: Math.max(60, window.innerHeight - 110) }));
   }, [narrow, pos.x, live]);
-  // po změně velikosti okna zůstat v okně
+  // po změně velikosti okna zůstat v okně a v dolní polovině držet odstup od spodku – nezakrýt stavový řádek (OPP-13);
+  // totéž při otevření s polohou uloženou v jinak vysokém okně
+  const lastVh = useRef(0);
+  const [vsize, setVsize] = useState("");
   useEffect(() => {
-    const f = () =>
+    const f = () => {
+      const H = window.innerHeight;
+      const before = lastVh.current;
+      lastVh.current = H;
+      setVsize(`${window.innerWidth}x${H}`);
       setPos((p) => {
+        if (p.x < 0) return p;
+        const prev = before || p.vh || H;
         const el = ref.current;
         const w = el?.offsetWidth ?? 240;
-        const h = el?.offsetHeight ?? 56;
-        return { ...p, x: Math.min(Math.max(4, p.x), window.innerWidth - w - 4), y: Math.min(Math.max(48, p.y), window.innerHeight - h - 4) };
+        const y = livePanelY(p.y, prev, H);
+        const x = Math.min(Math.max(4, p.x), window.innerWidth - w - 4);
+        return x === p.x && y === p.y ? p : { ...p, x, y };
       });
+    };
+    f();
     window.addEventListener("resize", f);
     return () => window.removeEventListener("resize", f);
   }, []);
+  // vyskakovací okno: strana a výška podle místa v okně (OPP-14)
+  const [fit, setFit] = useState<{ up: boolean; max: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (narrow || !ctl.panelOpen || !el) {
+      setFit(null);
+      return;
+    }
+    const bar = el.querySelector<HTMLElement>("[data-live-bar]") ?? el;
+    const r = bar.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const n = livePopFit(Math.min(r.top, box.top), Math.max(r.bottom, box.bottom), window.innerHeight);
+    setFit((o) => (o && o.up === n.up && o.max === n.max ? o : n));
+  }, [narrow, ctl.panelOpen, pos.x, pos.y, vsize, ctl.conflicts.length]);
+  // telefon: spodní lišta nesmí zakrýt spodní list formuláře (OK/Storno) ani stavový řádek – obsah aplikace se odsune o její výšku (OPP-12)
+  const barShown = narrow && !pos.collapsed && ctl.status !== "off" && ctl.status !== "ask";
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const root = barShown ? appRoot(el) : null;
+    if (!el || !root) return;
+    const prevPad = root.style.paddingBottom;
+    const set = () => {
+      root.style.paddingBottom = `${Math.ceil(el.getBoundingClientRect().height)}px`;
+      root.dataset.livePad = String(Math.ceil(el.getBoundingClientRect().height));
+    };
+    set();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(set) : null;
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      root.style.paddingBottom = prevPad;
+      delete root.dataset.livePad;
+    };
+  }, [barShown]);
   if (ctl.status === "off" || ctl.status === "ask") return null;
 
   const me = ctl.peers.find((p) => p.me);
@@ -263,8 +330,10 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
         "z-[61] overflow-y-auto border border-[#d5dbe2] bg-[#f9fafb] p-3 text-[12.5px] text-[#26303b] shadow-2xl",
         narrow ? "fixed inset-x-0 bottom-[60px] max-h-[70vh] rounded-t-2xl" : "absolute bottom-[calc(100%+8px)] w-[min(420px,92vw)] max-h-[min(72vh,640px)] rounded-xl",
         !narrow && (pos.x > window.innerWidth / 2 ? "right-0" : "left-0"),
-        !narrow && pos.y < 380 && "bottom-auto top-[calc(100%+8px)]",
+        !narrow && (fit ? !fit.up : pos.y < 380) && "bottom-auto top-[calc(100%+8px)]",
       )}
+      style={!narrow && fit ? { maxHeight: fit.max } : undefined}
+      data-live-pop-side={narrow ? "sheet" : fit ? (fit.up ? "up" : "down") : undefined}
     >
       {open === "peers" && (
         <div className="space-y-2">
@@ -291,6 +360,11 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
                 ) : (
                   <p className="truncate font-medium">
                     {p.name}
+                    {p.dup && (
+                      <span className="ml-1 rounded bg-[#fff5f4] px-1 text-[10.5px] font-semibold text-[#a1231c]" title={tr("Jméno shodné se zakladatelem – nejde o zakladatele relace")} data-live-dup={p.name}>
+                        {tr("⚠ není zakladatel")}
+                      </span>
+                    )}
                     {p.me && (
                       <button type="button" onClick={() => setNameEdit(p.name)} className="ml-1.5 text-[11px] font-normal text-[#6b7785] underline decoration-dotted">
                         {tr("(vy – změnit jméno)")}
@@ -596,7 +670,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
       >
         {popover}
         <div className="flex flex-col gap-1 empty:hidden">{banners}</div>
-        <div className="flex items-center gap-0.5 rounded-full border border-[#d5dbe2] bg-white/95 py-1 pl-1 pr-1 shadow-xl backdrop-blur">
+        <div data-live-bar className="flex items-center gap-0.5 rounded-full border border-[#d5dbe2] bg-white/95 py-1 pl-1 pr-1 shadow-xl backdrop-blur">
           <span
             onPointerDown={onGripDown}
             onPointerMove={onGripMove}
