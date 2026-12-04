@@ -310,6 +310,28 @@ describe("protokol 1 : 1 podle předlohy (R12)", () => {
     expect(() => parseReferenceLine("předloha protokol xls")).toThrow(/neznámá volba „xls“/);
   });
 
+  it("sestava: kusovník předlohy řádek po řádku proti kusovníku sestavy; díl sestavy s předlohou bez protokolu blokuje výstup sestavy", async () => {
+    setLang("cs");
+    const { buildProtocol } = await import("./protocol");
+    const { manualItems } = await import("./inventory");
+    let inv = manualItems(undefined, { kind: "bom", value: "1 Deska 1", bom: { pos: "1", name: "Deska", qty: 1, material: "S235JR" } }, "sestava.dxf").inv;
+    inv = manualItems(inv, { kind: "bom", value: "2 Kolík 4", bom: { pos: "2", name: "Kolík", qty: 4 } }).inv;
+    inv = manualItems(inv, { kind: "bom", value: "3 Šroub 2", bom: { pos: "3", name: "Šroub", qty: 2 } }).inv;
+    const p = buildProtocol({ inv, title: {}, texts: [], kind: "assembly", bom: [{ pos: "1", name: "Deska", qty: 1, material: "S235JR" }, { pos: "2", name: "Kolík 6x20", qty: 2 }] });
+    expect(p.rows.map((x) => `${x.id} ${x.status}`)).toEqual(["P1 match", "P2 mismatch", "P3 missing"]);
+    expect(p.rows[1].note).toMatch(/počet 4 × 2/);
+    expect(p.rows[2].note).toMatch(/pozice 3 v kusovníku chybí/);
+    // díl v sestavě: jeho výkres (výkres dílu ze sestavy) jde přes renderSheet(…, { agent: true }) → brána R12 dílu
+    const { documentSheetJobs } = await import("../engine/files");
+    const part: CadDoc = { app: "mnastrojarna-cad", version: 2, name: "Deska", material: "ocel", features: [], refList: { source: "foto", items: [{ id: "P1", kind: "dim", value: "40", num: 40, read: "sure", src: "manual" }], seq: 1 }, drawings: [{ id: "s1", name: "List 1", options: newSheetOptions() as never, meta: {}, annotations: [], by: "agent" }] };
+    const asm = { app: "mnastrojarna-cad", version: 2, name: "Sestava", kind: "assembly", material: "ocel", features: [], components: [{ id: "c1", name: "Deska", source: { kind: "part", doc: part }, transform: { position: [0, 0, 0], rotation: [0, 0, 0] } }] } as unknown as CadDoc;
+    const jobs = documentSheetJobs(asm);
+    expect(jobs.map((j) => j.doc.name)).toEqual(["Deska"]);
+    const { renderSheet } = await import("../drawing-export");
+    const compute = async (d: CadDoc, meta: never, o: Partial<DrawingOptions>) => makeDrawing(plate(20), meta, o);
+    await expect(renderSheet(jobs[0].doc, jobs[0].index, compute as never, undefined, { agent: true })).rejects.toMatchObject({ code: "drawing.ref-unverified" });
+  });
+
   it("PDF protokolu: tabulka po stránkách, vodoznak „pracovní – neověřeno“ jen u neúplného protokolu", async () => {
     setLang("cs");
     const { protocolPages } = await import("./protocol-pdf");
