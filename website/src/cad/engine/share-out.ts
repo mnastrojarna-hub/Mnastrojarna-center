@@ -46,6 +46,11 @@ export type LastLink = {
   snap?: import("../share-stale").ShareSnap;
   /** běh, který odkaz vytvořil (konec běhu ohlásí odkaz, který změny běhu po sdílení předběhly) – jen v paměti */
   run?: object;
+  /** vlastní úložiště: id a token ke smazání (`odkaz zneplatnit` – vlna 24, kolo 4, 2DSH-016) */
+  id?: string;
+  del?: string;
+  /** odkaz byl zneplatněn (`odkaz zneplatnit`) – další `odkaz kopírovat|zpráva…` ho nepředá */
+  revoked?: boolean;
 };
 let lastLink: LastLink | null = null;
 /** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mncad.share() */

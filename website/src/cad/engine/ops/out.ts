@@ -559,7 +559,7 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const content = shareContent(d);
   // snímek dokumentu v odkazu (R20): `odkaz`, `odkaz ověřit` a konec běhu ho porovnají s dokumentem
   const { shareSnap } = await import("../../share-stale");
-  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}) };
+  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
   reportLink(ctx, l);
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
@@ -582,6 +582,7 @@ async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" 
   if (cmd.verify) return verifyLinkCmd(ctx, e, cmd.verify);
   const l = lastShareLink();
   if (!l) throw new Error(tr("zatím žádný sdílený odkaz – vytvořte ho příkazem „sdílet“"));
+  if (cmd.act) return linkActCmd(ctx, e, l, cmd.act);
   reportLink(ctx, l);
   // R20: odkaz je snímek – dokument změněný po sdílení = ⚠ share.stale (odkaz se sám neaktualizuje), ne ✓
   const stale = await staleLinkText(ctx, l);
@@ -589,6 +590,61 @@ async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" 
   e.console(...lines);
   if (stale) e.code("share.stale", { args: [stale] });
   else e.ok(lines[0].replace(/^✓\s*/, ""));
+}
+
+/**
+ * `odkaz kopírovat|zpráva|whatsapp|e-mail|zneplatnit` (vlna 24, kolo 4 – 2DSH-011 až 2DSH-018): tlačítka dialogu Sdílet
+ * odkazem nad posledním odkazem běhu – pro díl, sestavu i samostatný 2D výkres stejně. Zpráva má týž text jako dialog
+ * (share.ts `shareMessage`), WhatsApp a e-mail tytéž adresy (`https://wa.me/?text=…`, `mailto:?subject=…&body=…`) – agent je
+ * otevře nebo předá. Schránka jen v aplikaci (v CLI ℹ ui.no-view + adresa v protokolu). Zneplatnit jde jen krátký odkaz
+ * vlastního úložiště (jako tlačítko „Zneplatnit odkaz“) – odkaz s dokumentem v adrese nikde uložený není (✗ s důvodem).
+ */
+async function linkActCmd(ctx: OpCtx, e: Emit, l: LastLink, act: NonNullable<Extract<OutCmd, { kind: "link" }>["act"]>): Promise<void> {
+  if (l.revoked) throw new Error(tr("odkaz {0} byl zneplatněn – nový vytvoří „sdílet“", l.url));
+  if (act === "revoke") {
+    if (l.mode !== "self" || !l.id || !l.del) {
+      const why = l.mode === "link" ? tr("dokument je celý v adrese odkazu a nikde uložený není – platí do konce platnosti") : tr("odkaz není z vlastního úložiště webu (jen ten jde smazat tokenem)");
+      throw new Error(tr("odkaz zneplatnit: tento odkaz zneplatnit nejde – {0}; příště „sdílet úložiště“", why));
+    }
+    const { revokeShare } = await import("../../share");
+    const ok = await revokeShare({ mode: l.mode, id: l.id, del: l.del });
+    if (!ok) throw new Error(tr("odkaz zneplatnit: úložiště neodpovědělo – zkuste to znovu (odkaz zatím platí)"));
+    l.revoked = true;
+    const text = tr("odkaz zneplatněn – šifrovaný dokument „{0}“ byl ze serveru smazán, odkaz {1} se už neotevře", l.name, l.url);
+    e.console(`✓ ${text}`);
+    e.ok(text);
+    return;
+  }
+  const { shareMessage } = await import("../../share");
+  const msg = shareMessage(l.name, { url: l.url, mode: l.mode, bytes: l.bytes, exp: l.exp, password: l.password });
+  const stale = await staleLinkText(ctx, l);
+  const clip = ctx.host.ui?.clipboard;
+  const copyLine = async (text: string, what: string) => {
+    if (!clip) return coded(ctx, "ui.no-view", { args: [tr("zkopírovat {0} do schránky", what)] });
+    const ok = await withTimeout(clip(text), 1500, false);
+    if (!ok) throw new Error(tr("kopírování do schránky se nezdařilo (prohlížeč ho nedovolil) – {0} je v protokolu výše", what));
+    e.console(tr("  (zkopírováno do schránky)"));
+  };
+  const done = (text: string) => {
+    if (stale) e.code("share.stale", { args: [stale] });
+    else {
+      e.console(`✓ ${text}`);
+      e.ok(text);
+    }
+  };
+  if (act === "copy") {
+    e.console(`URL: ${l.url}`);
+    await copyLine(l.url, tr("odkaz"));
+    return done(tr("odkaz „{0}“ ({1} znaků) připraven ke vložení do zprávy", l.name, l.url.length));
+  }
+  if (act === "message") {
+    e.console(tr("Zpráva s odkazem:"), ...msg.split("\n").map((x) => `  ${x}`));
+    await copyLine(msg, tr("zpráva s odkazem"));
+    return done(tr("zpráva s odkazem na „{0}“ připravena ({1} znaků)", l.name, msg.length));
+  }
+  const url = act === "whatsapp" ? `https://wa.me/?text=${encodeURIComponent(msg)}` : `mailto:?subject=${encodeURIComponent(`Mnástrojárna CAD – ${l.name}`)}&body=${encodeURIComponent(msg)}`;
+  e.console(act === "whatsapp" ? `WhatsApp: ${url}` : `E-mail: ${url}`);
+  done(act === "whatsapp" ? tr("zpráva s odkazem pro WhatsApp připravena – adresa výše otevře WhatsApp s vloženou zprávou") : tr("e-mail s odkazem připraven – adresa výše otevře poštovní program s předmětem a zprávou"));
 }
 
 /** text ⚠ share.stale pro odkaz `l` proti dokumentu téhož názvu v běhu / prostoru (null = odpovídá nebo dokument není) */
