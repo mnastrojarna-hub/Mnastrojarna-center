@@ -16,12 +16,12 @@ import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runScript } from "../engine/run";
 import { formatConsole } from "../engine/protocol";
 import { realHost } from "../w22/real-host";
-import { dimDuplicates, mergeSmart, sheetMeta, sheetOptions } from "../drawing-agent";
+import { dimDuplicates, mergeSmart, sheetMeta, sheetOptions, type SmartResult } from "../drawing-agent";
 import { withAnnotations, type DrawingResult } from "../drawing";
 import { sheetOverlaps } from "../drawing-overlaps";
 import { dimRuleIssues } from "../drawing-dimrules";
 import { drawExtras } from "../engine/asm-status";
-import type { CadDoc, DrawingAnnotation } from "../types";
+import type { CadDoc, DrawingAnnotation, Vec2 } from "../types";
 
 let host: () => EngineHost;
 beforeAll(async () => {
@@ -41,16 +41,17 @@ async function sheetOf(lines: string[]): Promise<Sheet> {
   const s = doc.drawings![idx];
   const o = sheetOptions(s);
   const ex = await drawExtras(ws, h.kernel as never, doc);
-  const res = (await h.kernel.drawing(doc, sheetMeta(doc, s, idx, ex), o)) as DrawingResult;
+  const res = (await h.kernel.drawing(doc, sheetMeta(doc, s, idx, ex), o)) as SmartResult;
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
-  return { doc, res, anns, txt: formatConsole(r), codes: r.entries.map((e) => e.code) };
+  return { doc, res, anns, txt: formatConsole(r), codes: r.entries.map((e) => e.code ?? "") };
 }
 const overlaps = (x: Sheet) => sheetOverlaps(withAnnotations(x.res, x.anns));
 /** texty kót listu (délkové a Ø / R) v pohledu */
 const dimTexts = (x: Sheet, view?: string) =>
   x.anns.filter((a): a is Extract<DrawingAnnotation, { type: "dim" }> => a.type === "dim" && (!view || a.view === view)).map((a) => {
-    const L = a.kind === "diameter" ? 2 * a.r : a.kind === "radius" ? a.r : a.kind === "angle" ? NaN : Math.hypot((a.b[0] - a.a[0]) * (a.kind === "vertical" ? 0 : 1), (a.b[1] - a.a[1]) * (a.kind === "horizontal" ? 0 : 1));
+    const p = a as unknown as { a: Vec2; b: Vec2 };
+    const L = a.kind === "diameter" ? 2 * a.r : a.kind === "radius" ? a.r : a.kind === "angle" ? NaN : Math.hypot((p.b[0] - p.a[0]) * (a.kind === "vertical" ? 0 : 1), (p.b[1] - p.a[1]) * (a.kind === "horizontal" ? 0 : 1));
     return `${a.prefix ?? ""}${Math.round(L * 1000) / 1000}`;
   });
 
@@ -184,6 +185,17 @@ describe("překryvy – dokótovat a automatické umístění", () => {
   it("značka svaru na výkresu sestavy bez překryvů (deska + žebro, pozice)", async () => {
     const x = await sheetOf(['nový díl "Deska E"', "kvádr 100 60 10", 'nový díl "Žebro E"', "kvádr 10 60 40", 'nová sestava "Svařenec E"', 'vložit "Deska E" ukotvit', 'vložit "Žebro E" v 45 0 10', 'sestava svar "Žebro E" "Deska E" koutový a5 metoda 135', "výkres nový", "výkres stav"]);
     expect(x.res.texts.some((t) => t.s === "a5")).toBe(true);
+    expect(overlaps(x).total).toBe(0);
+  }, 300_000);
+
+  it("detail na listu s bočním pohledem: rámeček detailu mimo pohledy, osa bočního pohledu nevede přes popis „A (2:1)“", async () => {
+    const x = await sheetOf(['nový díl "Deska F"', "kvádr 100 60 12", "díra 21 hloubka 8 dno ploché v 25 30", "díra 9 skrz v 50 10", "výkres A3 měřítko 1:1 pohledy přední,horní,iso", 'výkres list nový "Detail"', "kótovat nic", "výkres detail přední v 25 8 poloměr 6"]);
+    const d = x.res.details![0];
+    const box = { x: d.x, y: d.y - 6, w: d.w, h: d.h + 6 };
+    for (const v of x.res.views) {
+      const r = { x: v.px, y: v.py, w: v.w * v.s, h: v.h * v.s };
+      expect(box.x < r.x + r.w && r.x < box.x + box.w && box.y < r.y + r.h && r.y < box.y + box.h, `detail × ${v.key}`).toBe(false);
+    }
     expect(overlaps(x).total).toBe(0);
   }, 300_000);
 });

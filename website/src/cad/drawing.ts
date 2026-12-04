@@ -2465,13 +2465,19 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
   // detailní pohledy
   const details: NonNullable<DrawingResult["details"]> = [];
+  // vlna 24, kolo 6 (vd1): detail se nepokládá přes jiný pohled, izometrii, razítko ani dřívější detail (dřív 20 mm vpravo od
+  // zdrojového pohledu bez ohledu na boční pohled – osa díry bočního pohledu pak vedla přes popis „A (2:1)“)
+  // pohledy s okrajem 3 mm – osové čáry přesahují obrys o 2–3 mm
+  const dBusy: Rect[] = [...placed.values()].map((q) => ({ x: q.px - 3, y: q.py - 3, w: q.w * q.s + 6, h: q.h * q.s + 6 })).concat(isoRect ? [isoRect] : [], [{ x: SW - M - TB.w, y: SH - M - TBH, w: TB.w, h: TBH }]);
   for (const d of opts.details ?? []) {
     const p = placed.get(d.view);
     if (!p) {
       warnings.push(tr("Detail {0}: pohled {1} není na listu.", d.label, d.view));
       continue;
     }
-    const res = detailView(d, p, SW, SH, TBH, polys, texts, details);
+    const res = detailView(d, p, SW, SH, TBH, polys, texts, details, dBusy);
+    const last = details[details.length - 1];
+    if (res && last) dBusy.push({ x: last.x, y: last.y - 8, w: last.w, h: last.h + 8 });
     if (!res) warnings.push(tr("Detail {0}: v kruhu není žádná geometrie.", d.label));
   }
   // pozice (balónky) komponent sestavy – po pohledech, bez překryvů s texty, kótami, tabulkami a rámem (vlna 22, bod 17)
@@ -4055,7 +4061,7 @@ export function detailScaleAt(d: Pick<DrawingResult, "details">, a: Vec2, b: Vec
 }
 
 /** Vykreslí detailní pohled: kroužek s písmenem v rodičovském pohledu + zvětšená oříznutá kopie na listu. */
-function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: number, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["details"]>): boolean {
+function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: number, polys: Poly[], texts: DText[], out: NonNullable<DrawingResult["details"]>, busy: readonly Rect[] = []): boolean {
   const cs = toSheet(p, [d.cx, d.cy]);
   const rs = d.r * p.s;
   polys.push({ layer: "thin", pts: circlePts(cs, rs, 48) });
@@ -4072,7 +4078,17 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
     }
   if (!clipped.length) return false;
   const size = 2 * d.r * d.scale;
-  const at: Vec2 = d.at ?? [Math.min(SW - M - size - 4, p.px + p.w * p.s + 20), Math.max(M + 12, Math.min(SH - M - TBH - size - 10, p.py))];
+  const at0: Vec2 = [Math.min(SW - M - size - 4, p.px + p.w * p.s + 20), Math.max(M + 12, Math.min(SH - M - TBH - size - 10, p.py))];
+  // rámeček detailu i s popisem „A (2:1)“ nad ním (vd1): výchozí místo, jinak nejbližší volné v rámu (mřížka 2 mm)
+  const boxAt = (q: Vec2): Rect => ({ x: q[0] - 1, y: q[1] - 8, w: size + 2, h: size + 9 });
+  const free = (q: Vec2) => !busy.some((b) => overlaps(boxAt(q), b));
+  let at: Vec2 = d.at ?? at0;
+  if (!d.at && !free(at0)) {
+    const cands: Vec2[] = [];
+    for (let x = M_LEFT + 3; x <= SW - M - size - 3; x += 2) for (let y = M + 10; y <= SH - M - size - 3; y += 2) cands.push([x, y]);
+    cands.sort((a, b) => Math.hypot(a[0] - at0[0], a[1] - at0[1]) - Math.hypot(b[0] - at0[0], b[1] - at0[1]));
+    at = cands.find(free) ?? at0;
+  }
   const map = (q: Vec2): Vec2 => [at[0] + (q[0] - (d.cx - d.r)) * d.scale, at[1] + (q[1] - (d.cy - d.r)) * d.scale];
   for (const c of clipped) polys.push({ layer: c.layer, pts: c.pts.map(map), ...(c.arc ? { arc: mapArc(c.arc, map, d.scale) } : {}) });
   const center: Vec2 = [at[0] + size / 2, at[1] + size / 2];
