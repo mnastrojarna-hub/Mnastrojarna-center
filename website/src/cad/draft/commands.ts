@@ -11,7 +11,7 @@ import { angleOf, dist, sub, unit } from "./geom";
 import { kindOf, type Fmt, type KindCtx } from "./kinds";
 import { spaceEntities, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "./model";
 import { isSelectionWord, parseSelection } from "./select";
-import { setSelection, touch, type DraftCmdResult, type DraftSession } from "./session";
+import { pushHist, setSelection, touch, type DraftCmdResult, type DraftSession } from "./session";
 import { directDistance } from "./snap";
 import { spatialIndex } from "./spatial";
 import { DraftTx } from "./tx";
@@ -597,6 +597,7 @@ export function runScript(model: DraftModel, session: DraftSession, text: string
 
 /** posledních 200 výsledků v relaci (protokol GUI) */
 function keepResult(session: DraftSession, r: DraftCmdResult) {
+  pushHist(session, r.input);
   session.results.push(r);
   if (session.results.length > 200) session.results.splice(0, session.results.length - 200);
 }
