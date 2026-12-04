@@ -10,7 +10,7 @@ import type { DraftBlock, DraftEntity, NewEntity, Vec2 } from "../model";
 import type { DInsert, DInsertArr } from "../layout/types";
 import { attribsFor, blockAttDefs, findBlock } from "../layout/blocks";
 import { nearEnd } from "./cut";
-import { editCurve } from "./param";
+import { editCurve, type EC } from "./param";
 import { arrItem, pathStations, pathXfs, polarItems, polarXfs } from "../layout/insert-arr";
 import { doneSel, editState, EK, entityAfterSelect, kc, nothing, pickObjects, transformIds, unlocked, askKw } from "./shared";
 
