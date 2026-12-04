@@ -1340,6 +1340,11 @@ akce sheet.dxf
 - Referenční bod s odsazením místo absolutních souřadnic (asociativní – sleduje změnu rodiče): \`upravit "Jazýček 1"
   atRef={"kind":"vertex","index":3} atDx=20 atDy=-15\` (odsazení v globálních osách roviny plochy: u vodorovné X, Y); bod z \`atRef\` se přidá
   před \`points\` (ty mohou zůstat prázdné). V GUI pole „Referenční bod (klik v modelu)“ a dvě odsazení.
+- Řada / mřížka s roztečí (vlna 24 kolo 4, Q-U04): \`plech žaluzie 40 8 3 v -50 0 opakovat 3 rozteč 30 [řady 2 rozteč 20]\`
+  (EN \`repeat 3 pitch 30 rows 2 pitch 20\`, DE \`wiederholen 3 teilung 30 reihen 2 teilung 20\`); každý zadaný bod (i bod z
+  \`atRef\`) je první kus, řada jde po 1. ose plochy (u vodorovné X), řady po 2. ose (Y, jinak Z), záporná rozteč = opačně.
+  Obecně \`upravit "Žaluzie 1" count=3 pitch=30 count2=2 pitch2=20\`; v GUI pole „Opakovat – počet kusů v řadě“, „Rozteč v
+  řadě“, „Počet řad“, „Rozteč řad“. Necelý počet nebo nulová rozteč = chyba; překryv kusů hlásí „zvětšete rozteč“.
 - Výkres: úhlopříčky křížového zlomu jsou hrany modelu (kreslí se v pohledech), poznámka \`KŘÍŽOVÝ ZLOM 1,5° nahoru\` se doplní
   do patičky nad razítkem. Ohraňování a tváření nástroji pro výrobu (lis, nástroj) zůstává na technologovi – model je
   geometricky přesná skořepina, tenčení materiálu se nemodeluje.

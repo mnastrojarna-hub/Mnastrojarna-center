@@ -466,6 +466,32 @@ export function refOffsetPoint(p: Vec3, o: Vec3, n: Vec3, dx: number, dy: number
   return pointOnPlane(q, o, n);
 }
 
+/**
+ * Q-U04 (vlna 24, kolo 4): opakování tvaru v řadě / mřížce s roztečí po osách plochy (stejné osy jako odsazení od referenčního
+ * bodu: u vodorovné plochy X a Y, u plochy kolmé na Y X a Z, u plochy kolmé na X Y a Z). `count` × `pitch` po 1. ose,
+ * `count2` × `pitch2` po 2. ose; každý zadaný bod (i referenční) je první kus řady. Rozteč menší než stopa tvaru ohlásí stavba
+ * jako překryv nástrojů. Žádná tichá oprava: počet musí být celé číslo ≥ 1, rozteč nenulová, je-li kusů víc než jeden.
+ */
+export function repeatPoints(pts: Vec3[], o: Vec3, n: Vec3, d: { count?: unknown; pitch?: unknown; count2?: unknown; pitch2?: unknown }): Vec3[] {
+  const cnt = (v: unknown, what: string) => {
+    if (v === undefined || v === null || v === "") return 1;
+    const x = Number(v);
+    if (!Number.isInteger(x) || x < 1) throw new Error(tr("Opakování: {0} musí být celé číslo 1 nebo více (zadáno {1}).", what, String(v)));
+    if (x > 200) throw new Error(tr("Opakování: {0} je nejvýš 200 (zadáno {1}).", what, String(v)));
+    return x;
+  };
+  const n1 = cnt(d.count, tr("počet kusů"));
+  const n2 = cnt(d.count2, tr("počet řad"));
+  const p1 = Number(d.pitch ?? 0) || 0;
+  const p2 = Number(d.pitch2 ?? 0) || 0;
+  if (n1 > 1 && !p1) throw new Error(tr("Opakování: rozteč je 0 – všechny kusy by ležely na sobě. Zadejte rozteč."));
+  if (n2 > 1 && !p2) throw new Error(tr("Opakování: rozteč řad je 0 – zadejte rozteč řad."));
+  if (n1 === 1 && n2 === 1) return pts;
+  const out: Vec3[] = [];
+  for (const P of pts) for (let b = 0; b < n2; b++) for (let a = 0; a < n1; a++) out.push(refOffsetPoint(P, o, n, a * p1, b * p2));
+  return out;
+}
+
 /** Přibližná poloha odkazu bez jádra (rozvin v UI): souřadnice nebo střed otisku entity (vrchol, hrana, plocha). */
 export function refPointApprox(ref: unknown): Vec3 | null {
   if (!ref || typeof ref !== "object") return null;

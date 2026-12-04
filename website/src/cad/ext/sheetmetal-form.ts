@@ -21,7 +21,7 @@ import type { Ref } from "../refs";
 import type { Seg } from "../sketch";
 import { registerExt, type ExtBuildCtx, type ExtParam, type Shape } from "./registry";
 import { baseFeatureIndex, sheetParamsAt } from "./sheetmetal-flat";
-import { CROSS_BREAK_EXT, FORM_EXT, formDims, formPoints, formSection, formToolLabel, halfShell, lipOf, pointOnPlane, refOffsetPoint, sketchChains, tangentAt, toolAxes, type FormSection, type FormTool } from "./sheetmetal-form-geom";
+import { CROSS_BREAK_EXT, FORM_EXT, formDims, formPoints, formSection, formToolLabel, halfShell, lipOf, pointOnPlane, refOffsetPoint, repeatPoints, sketchChains, tangentAt, toolAxes, type FormSection, type FormTool } from "./sheetmetal-form-geom";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -238,7 +238,8 @@ async function buildPointTool(tool: Exclude<FormTool, "bead">, d: Data, ctx: Ext
   if (d.atRef && typeof d.atRef === "object" && !refP) throw new Error(tr("{0}: referenční bod nelze vyřešit – jádro neposkytlo odkazy.", formToolLabel(tool)));
   if (!pts0.length && !refP) throw new Error(tr("{0}: zadejte bod umístění (klik na plochu plechu, referenční bod s odsazením nebo souřadnice).", formToolLabel(tool)));
   const { face, o, n } = await formFace(ctx, d, () => (refP ?? pts0[0]) as number[]);
-  const pts: number[][] = refP ? [refOffsetPoint(refP, o, n, num(d.atDx, 0), num(d.atDy, 0)), ...pts0] : pts0;
+  // Q-U04: řada / mřížka s roztečí – každý zadaný bod je první kus řady
+  const pts: number[][] = repeatPoints((refP ? [refOffsetPoint(refP, o, n, num(d.atDx, 0), num(d.atDy, 0)), ...pts0] : pts0).map((q) => pointOnPlane(q, o, n)), o, n, d);
   const up = d.direction !== "down";
   const n0 = up ? n : mul(n, -1);
   const { u, v } = toolAxes(n, num(d.rotation, 0));
@@ -541,6 +542,13 @@ const REF_PARAMS: ExtParam[] = [
   { key: "atDx", label: tr("Odsazení od bodu – 1. osa plochy"), kind: "number", unit: "mm", step: 0.5, hint: tr("u vodorovné plochy X, u plochy kolmé na Y X, u plochy kolmé na X Y") },
   { key: "atDy", label: tr("Odsazení od bodu – 2. osa plochy"), kind: "number", unit: "mm", step: 0.5, hint: tr("u vodorovné plochy Y, jinak Z") },
 ];
+/** Q-U04: opakování tvaru v řadě s roztečí (po osách plochy jako odsazení od referenčního bodu) */
+const REPEAT_PARAMS: ExtParam[] = [
+  { key: "count", label: tr("Opakovat – počet kusů v řadě"), kind: "number", unit: "×", min: 1, step: 1, hint: tr("1 = bez opakování; řada jde po 1. ose plochy (u vodorovné plochy X)") },
+  { key: "pitch", label: tr("Rozteč v řadě"), kind: "number", unit: "mm", step: 1, hint: tr("vzdálenost středů sousedních kusů; záporná = opačným směrem") },
+  { key: "count2", label: tr("Počet řad"), kind: "number", unit: "×", min: 1, step: 1, hint: tr("řady po 2. ose plochy (u vodorovné plochy Y, jinak Z)") },
+  { key: "pitch2", label: tr("Rozteč řad"), kind: "number", unit: "mm", step: 1 },
+];
 const DIR_PARAM: ExtParam = { key: "direction", label: tr("Směr tvarování"), kind: "enum", options: [{ v: "up", l: tr("Nahoru (od plochy)") }, { v: "down", l: tr("Dolů (do plochy)") }] };
 const ROT_PARAM: ExtParam = { key: "rotation", label: tr("Natočení"), kind: "number", unit: "°", step: 15, hint: tr("kolem normály plochy od osy X (u ploch kolmých na X od osy Y)") };
 const RADIUS_PARAM: ExtParam = { key: "radius", label: tr("Vnitřní poloměr"), kind: "number", min: 0, step: 0.25, hint: tr("0 = automaticky (poloměr plechu, zmenšený, aby se vešel)") };
@@ -666,7 +674,7 @@ for (const def of TOOLS) {
       } else base.points = [];
       return base;
     },
-    params: [FACE_PARAM, ...(isBead ? [] : [POINTS_PARAM, ...REF_PARAMS]), ...def.params, DIR_PARAM, RADIUS_PARAM],
+    params: [FACE_PARAM, ...(isBead ? [] : [POINTS_PARAM, ...REF_PARAMS, ...REPEAT_PARAMS]), ...def.params, DIR_PARAM, RADIUS_PARAM],
     build: (d, ctx) => (isBead ? buildBead(d, ctx) : buildPointTool(def.tool as Exclude<FormTool, "bead">, d, ctx)),
   });
 }
