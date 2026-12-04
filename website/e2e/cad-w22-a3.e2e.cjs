@@ -199,6 +199,8 @@ async function fields(p, tag, lang) {
     n.focus(); setV(n, 'Závit M20'); // ve stejném tiku: název
   }, [setVal, L.dec, L.depth]);
   await p.locator('button[title="OK (Enter)"]').first().click(); // hned (< 450 ms)
+  // PL-017 (x2): OK za výpočtu čeká na výsledek – formulář se zavře až po stavbě (klik na řádek dřív by ho jen zavřel)
+  await p.waitForFunction((lab) => ![...document.querySelectorAll('input')].some((i) => i.getAttribute('aria-label') === lab), L.depth, { timeout: 120000 });
   await p.waitForTimeout(300);
   let f = await p.evaluate((id) => window.mncad.getDocument().features.find((x) => x.id === id), feat.id);
   ok(Math.abs(f.data.depth - 0.82) < 1e-9 && f.name === 'Závit M20', `${tag}22e: hloubka ${L.dec} i název uloženy (depth=${f.data.depth}, název „${f.name}“)`);

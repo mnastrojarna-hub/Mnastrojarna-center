@@ -2,8 +2,12 @@
 // při zápisu (x2) a formulář prvku, v prohlížeči:
 //  TG2-PRESNA-KONTROLA  závit M30×2 (dřív ✗ 8 z 12 vadných ploch): menu (Soubor → STEP, „Uložit jako“) úloha „ok“, text
 //                       „→ věrná kopie modelu · p-křivky zpřesněny při zápisu“ – stejně konzole `kontrola přesně step`,
-//                       window.mncad.exportFile a textový `export step`; kvádr z menu ✓ „věrná kopie“; setback na všech
-//                       hranách (záplata rohu se zaoblení jen dotýká) dál ✗ – týž počet vadných ploch ve všech čtyřech cestách
+//                       window.mncad.exportFile a textový `export step`; kvádr z menu ✓ „věrná kopie“
+//  TXT-01 (x3a)         setback R3/6 na všech hranách (Coonsova záplata s přesnými hranicemi): ✓ věrná kopie ve všech
+//                       čtyřech cestách (menu = konzole = exportFile = text; dřív ✗ 8 z 26)
+//  PL-020 (x3a)         G0 výplň prostorové smyčky (horní okraj „zkosené skříňky“) → uzavřít do tělesa: ✓ ve všech čtyřech
+//                       cestách (dřív výplň odmítnuta přesnou kontrolou); zaoblený kužel = pravdivý ✗, týž počet vadných
+//                       ploch ve všech čtyřech cestách
 //  TV-049               kopule přidáním i průnikem: `kontrola přesně step` ✓ věrná kopie
 //  GEAR-09              šnekové kolo m2 z30: `kontrola přesně step` ✓ věrná kopie (dřív 90 vadných ploch)
 //  PL-017               `měřit plocha horní` u hranolu se šikmými čely: ✗ žádná plocha (ne spodní základna −Z);
@@ -76,20 +80,51 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   ok(!je.entries.some((e) => e.code === 'out.reload-invalid') && (je.files || []).some((f) => f.format === 'step' && f.check && f.check.ok === true), `TG2: textový „export step“ – check=ok, bez out.reload-invalid (${JSON.stringify((je.files || []).map((f) => [f.format, f.check && f.check.ok]))})`);
   await p.screenshot({ path: S + 'tg2-zavit-menu.png' });
 
-  // ── TG2: setback na všech hranách – jediný případ, který zůstává ✗ (průsečnice záplaty a zaoblení neexistuje) ──
-  await run('nový díl "Kvádr S"\nkvádr 60 40 20\nzaoblit 3 setback 6');
+  // ── TXT-01 / PL-020 (x3a): setback na všech hranách a G0 výplň prostorové smyčky – ✓ ve všech čtyřech cestách ──
+  const four = async (name, text) => {
+    const jj = await run(text);
+    ok(jj.counts.errors === 0, `${name}: postaveno bez chyby (chyb ${jj.counts.errors}; ${JSON.stringify(jj.entries.filter((e) => e.level === 'error').map((e) => (e.text || '').slice(0, 140)))})`);
+    await p.evaluate(() => window.mncad.idle());
+    const gm = await menuStep();
+    const gmText = (gm.rec && gm.rec.check && gm.rec.check.text) || '';
+    ok(gm.check === 'ok' && gm.rec && gm.rec.check && gm.rec.check.ok === true && /→ věrná kopie modelu/.test(gmText) && !/NEPROJDE/.test(gmText), `${name}: menu – úloha „ok“, ✓ věrná kopie (${gmText.slice(-160)})`);
+    const jc = await run('kontrola přesně step');
+    ok(jc.counts.errors === 0 && !jc.entries.some((e) => e.code === 'out.reload-invalid') && jc.entries.some((e) => e.level === 'ok' && /kontrola STEP: .*→ věrná kopie modelu/.test(e.text)), `${name}: konzole „kontrola přesně step“ ✓ věrná kopie (${JSON.stringify(jc.entries.filter((e) => /kontrola STEP|out\./.test((e.text || '') + (e.code || ''))).map((e) => [e.level, (e.text || '').slice(-120)]))})`);
+    const ex = await p.evaluate(() => window.mncad.exportFile('step'));
+    ok(ex && ex.check && ex.check.ok === true && /→ věrná kopie modelu/.test(ex.check.text), `${name}: window.mncad.exportFile – týž verdikt ✓ (${ex && ex.check && ex.check.text.slice(-120)})`);
+    const jt = await run('export step');
+    ok(!jt.entries.some((e) => e.code === 'out.reload-invalid') && (jt.files || []).some((f) => f.format === 'step' && f.check && f.check.ok === true), `${name}: textový „export step“ – check=ok, bez out.reload-invalid (${JSON.stringify((jt.files || []).map((f) => [f.format, f.check && f.check.ok]))})`);
+    return jj;
+  };
+  await four('TXT-01 setback R3/6', 'nový díl "Kvádr S"\nkvádr 60 40 20\nzaoblit 3 setback 6');
+  await p.screenshot({ path: S + 'txt01-setback.png' });
+  // zkosená skříňka: 4 rovinné stěny s různou výškou rohů + dno; horní okraj E3 E6 E10 E12 neleží v rovině
+  const BOXW = ['nový díl "Skříňka"',
+    'skica XZ: čára 0 0 20 0 20 14 0 10 uzavřít', 'prvek surf.planar sketchId="Skica 1"',
+    'skica XZ odsazení -20: čára 0 0 20 0 20 10 0 8 uzavřít', 'prvek surf.planar sketchId="Skica 2"',
+    'skica YZ: čára 0 0 20 0 20 8 0 10 uzavřít', 'prvek surf.planar sketchId="Skica 3"',
+    'skica YZ odsazení 20: čára 0 0 20 0 20 10 0 14 uzavřít', 'prvek surf.planar sketchId="Skica 4"',
+    'skica XY: obdélník 20 20 v 10 10', 'prvek surf.planar sketchId="Skica 5"',
+    'prvek surf.sew tolerance=0.01', 'výplň E3 E6 E10 E12 G0 sešít', 'prvek surf.close'].join('\n');
+  const jfill = await four('PL-020 výplň G0', BOXW);
+  ok(!jfill.entries.some((e) => /výplň odmítnuta/.test(e.text || '')), 'PL-020: výplň G0 prostorové smyčky přijata (žádné „výplň odmítnuta“)');
+  ok(jfill.entries.some((e) => e.level === 'ok' && /Uzavřít do tělesa.*přidáno 4[\s\u00a0\u202f]?200(,0+)? mm³.*těleso platné/.test(e.text || '')), `PL-020: uzavřená skříňka – těleso platné, 4 200 mm³ (bilineární plocha přes rohy výšek 10/14/10/8) (${JSON.stringify(jfill.entries.filter((e) => /mm³/.test(e.text || '')).map((e) => e.text.slice(0, 140)))})`);
+  await p.screenshot({ path: S + 'pl020-vypln-g0.png' });
+
+  // ── TG2: zaoblený kužel – pravdivý ✗ (soubor po načtení přesně neplatný), týž počet vadných ploch ve všech čtyřech cestách ──
+  await run('nový díl "Kužel S"\nkužel 20 5 30\nzaoblit 2');
   await p.evaluate(() => window.mncad.idle());
   const gs = await menuStep();
   const gsText = (gs.rec && gs.rec.check && gs.rec.check.text) || '';
-  ok(gs.check === 'fail' && gs.rec && gs.rec.check && gs.rec.check.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gsText) && !/věrná kopie/.test(gsText) && badOf(gsText) !== null, `TG2: setback z menu – úloha „fail“, ✗ nikdy „věrná kopie“ (${badOf(gsText)}; ${gsText.slice(0, 160)})`);
+  ok(gs.check === 'fail' && gs.rec && gs.rec.check && gs.rec.check.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gsText) && !/věrná kopie/.test(gsText) && badOf(gsText) !== null, `TG2: kužel z menu – úloha „fail“, ✗ nikdy „věrná kopie“ (${badOf(gsText)}; ${gsText.slice(0, 160)})`);
   const jks = await run('kontrola přesně step');
   const eks = jks.entries.find((e) => e.code === 'out.reload-invalid');
-  ok(!!eks && eks.level === 'error' && badOf(eks.text) === badOf(gsText), `TG2: setback – konzole ✗ out.reload-invalid (error), vadných ploch ${eks && badOf(eks.text)} = menu ${badOf(gsText)}`);
+  ok(!!eks && eks.level === 'error' && badOf(eks.text) === badOf(gsText), `TG2: kužel – konzole ✗ out.reload-invalid (error), vadných ploch ${eks && badOf(eks.text)} = menu ${badOf(gsText)}`);
   const efs = await p.evaluate(() => window.mncad.exportFile('step'));
-  ok(efs && efs.check && efs.check.ok === false && badOf(efs.check.text) === badOf(gsText), `TG2: setback – exportFile týž verdikt ✗ (${badOf(efs && efs.check && efs.check.text)})`);
+  ok(efs && efs.check && efs.check.ok === false && badOf(efs.check.text) === badOf(gsText), `TG2: kužel – exportFile týž verdikt ✗ (${badOf(efs && efs.check && efs.check.text)})`);
   const jes = await run('export step');
   const ees = jes.entries.find((e) => e.code === 'out.reload-invalid');
-  ok(!!ees && ees.level === 'error' && badOf(ees.text) === badOf(gsText) && (jes.files || []).some((f) => f.format === 'step' && f.check && f.check.ok === false), `TG2: setback – textový „export step“ ✗, check=fail (${badOf(ees && ees.text)})`);
+  ok(!!ees && ees.level === 'error' && badOf(ees.text) === badOf(gsText) && (jes.files || []).some((f) => f.format === 'step' && f.check && f.check.ok === false), `TG2: kužel – textový „export step“ ✗, check=fail (${badOf(ees && ees.text)})`);
 
   // ── kvádr: menu ✓ věrná kopie, kontrola přesně step ✓ ──
   await run('nový díl "Kvádr"\nkvádr 40 30 20');
