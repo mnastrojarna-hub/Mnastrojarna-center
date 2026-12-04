@@ -11,6 +11,7 @@
  *
  * Čistý modul bez jádra a bez DOM (prohlížeč, CLI i testy): inflate přes `DecompressionStream`.
  */
+import { tr } from "./i18n";
 import type { Vec2 } from "./types";
 
 /** text ze souboru: `x`, `y` = bod kotvy `anchor` (PDF: začátek a změřená šířka `w`), velikost písma [mm], otočení [°, po směru hodin] */
@@ -217,6 +218,9 @@ export function readDxfPage(dxf: string, sheet: { w: number; h: number }): RbPag
   const L = dxf.split(/\r?\n/);
   const pairs: [number, string][] = [];
   for (let i = 0; i + 1 < L.length; i += 2) pairs.push([parseInt(L[i].trim(), 10), L[i + 1]]);
+  // hladiny, které se nekreslí (vlna 24 kolo 4, OPP2-14): zmrazená (70 & 1) nebo vypnutá (záporná barva 62) – entity na nich
+  // v CADu nejsou vidět, soubor je neobsahuje
+  const hidden = dxfHiddenLayers(pairs);
   // oddíl ENTITIES
   let k = pairs.findIndex((p, i) => p[0] === 2 && p[1].trim() === "ENTITIES" && pairs[i - 1]?.[0] === 0 && pairs[i - 1][1].trim() === "SECTION");
   if (k < 0) return page;
@@ -245,6 +249,8 @@ export function readDxfPage(dxf: string, sheet: { w: number; h: number }): RbPag
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i];
     const layer = e.g.get(8)?.[0]?.trim();
+    // entita na skryté hladině nebo neviditelná (60 = 1) se nekreslí; VERTEX lomené čáry přeskočí `default`
+    if (hidden.has((layer || "0").toUpperCase()) || num(e, 60) === 1) continue;
     switch (e.type) {
       case "LINE":
         page.lines.push([P(num(e, 10), num(e, 20)), P(num(e, 11), num(e, 21))]);
@@ -309,12 +315,37 @@ export function readDxfPage(dxf: string, sheet: { w: number; h: number }): RbPag
 }
 const pt = (p: Vec2) => ({ x: p[0], y: p[1] });
 
+/** názvy hladin (velkými písmeny) z tabulky LAYER, které jsou zmrazené (70 & 1) nebo vypnuté (62 < 0) */
+function dxfHiddenLayers(pairs: readonly [number, string][]): Set<string> {
+  const out = new Set<string>();
+  let inTables = false;
+  for (let k = 0; k < pairs.length; k++) {
+    const [c, v] = pairs[k];
+    if (c !== 0) continue;
+    const t = v.trim();
+    if (t === "SECTION") inTables = pairs[k + 1]?.[0] === 2 && pairs[k + 1][1].trim() === "TABLES";
+    if (!inTables || t !== "LAYER") continue;
+    let name = "";
+    let flags = 0;
+    let color = 7;
+    for (let j = k + 1; j < pairs.length && pairs[j][0] !== 0; j++) {
+      const [cj, vj] = pairs[j];
+      if (cj === 2) name = vj.trim();
+      else if (cj === 70) flags = parseInt(vj.trim(), 10) || 0;
+      else if (cj === 62) color = parseInt(vj.trim(), 10) || 0;
+    }
+    if (name && (flags & 1 || color < 0)) out.add(name.toUpperCase());
+  }
+  return out;
+}
+
 /* ───────────────────────── DWG ───────────────────────── */
 
 type XYZ = { x: number; y: number; z?: number };
 type DwgEnt = {
   objectName: string;
-  layer?: { name?: string };
+  layer?: { name?: string; layerFlags?: number; isOn?: boolean };
+  isInvisible?: boolean;
   startPoint?: XYZ;
   endPoint?: XYZ;
   vertices?: { location: XYZ }[];
@@ -347,6 +378,8 @@ export async function readDwgPage(bytes: Uint8Array, sheet: { w: number; h: numb
   for (const raw of [...(doc.entities ?? [])]) {
     const e = raw as unknown as DwgEnt;
     const layer = e.layer?.name;
+    // zmrazená / vypnutá hladina, neviditelná entita – v CADu nejsou vidět (OPP2-14, stejně jako DXF)
+    if ((e.layer?.layerFlags ?? 0) & 1 || e.layer?.isOn === false || e.isInvisible) continue;
     switch (e.objectName) {
       case "LINE":
         page.lines.push([P(e.startPoint), P(e.endPoint)]);
@@ -607,9 +640,150 @@ const mul = (m: Mat, n: Mat): Mat => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m
 const ap = (m: Mat, x: number, y: number): Vec2 => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 const ID: Mat = [1, 0, 0, 1, 0, 0];
 
+/* viditelnost obsahu PDF (vlna 24 kolo 4, OPP2-13): CropBox, ořezové cesty (W n), překrývající bílé výplně, neviditelný
+   text (Tr 3 / 7, bílá barva, průhlednost), vypnutý volitelný obsah (OCG) – co na papíře není vidět, soubor nenese */
+
+/** uzavřený mnohoúhelník bez opakovaného posledního bodu a bez dvojic */
+function ring(pts: readonly Vec2[]): Vec2[] {
+  const out: Vec2[] = [];
+  for (const q of pts) if (!out.length || Math.hypot(q[0] - out[out.length - 1][0], q[1] - out[out.length - 1][1]) > 1e-9) out.push(q);
+  if (out.length > 2 && Math.hypot(out[0][0] - out[out.length - 1][0], out[0][1] - out[out.length - 1][1]) <= 1e-9) out.pop();
+  return out;
+}
+const area2 = (r: readonly Vec2[]) => r.reduce((a, q, i) => a + q[0] * r[(i + 1) % r.length][1] - r[(i + 1) % r.length][0] * q[1], 0);
+const cross = (a: Vec2, b: Vec2) => a[0] * b[1] - a[1] * b[0];
+function convex(r: readonly Vec2[]): boolean {
+  if (r.length < 3) return false;
+  let sgn = 0;
+  for (let i = 0; i < r.length; i++) {
+    const a = r[i];
+    const b = r[(i + 1) % r.length];
+    const c = r[(i + 2) % r.length];
+    const z = cross([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
+    if (Math.abs(z) < 1e-12) continue;
+    if (sgn && Math.sign(z) !== sgn) return false;
+    sgn = Math.sign(z);
+  }
+  return sgn !== 0;
+}
+const bboxRing = (pts: readonly Vec2[]): Vec2[] => {
+  if (!pts.length) return [];
+  const xs = pts.map((q) => q[0]);
+  const ys = pts.map((q) => q[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+};
+/** interval parametru t ∈ [0, 1] úsečky a→b uvnitř konvexního mnohoúhelníku (null = mimo) */
+function insideT(a: Vec2, b: Vec2, r: readonly Vec2[]): [number, number] | null {
+  if (r.length < 3) return null;
+  const o = Math.sign(area2(r)) || 1;
+  const d: Vec2 = [b[0] - a[0], b[1] - a[1]];
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < r.length; i++) {
+    const p = r[i];
+    const e: Vec2 = [r[(i + 1) % r.length][0] - p[0], r[(i + 1) % r.length][1] - p[1]];
+    const eps = 1e-7 * Math.hypot(e[0], e[1]);
+    const c0 = o * cross(e, [a[0] - p[0], a[1] - p[1]]);
+    const c1 = o * cross(e, d);
+    if (Math.abs(c1) < 1e-15) {
+      if (c0 < -eps) return null;
+      continue;
+    }
+    const t = (-eps - c0) / c1;
+    if (c1 > 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return null;
+  }
+  return [t0, t1];
+}
+/** lomená čára rozdělená na části: `keep` = intervaly t každé úsečky, které zůstanou */
+function pieces(pl: readonly Vec2[], keep: (a: Vec2, b: Vec2) => [number, number][]): Vec2[][] {
+  const out: Vec2[][] = [];
+  let cur: Vec2[] | null = null;
+  const at = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = 1; i < pl.length; i++) {
+    const a = pl[i - 1];
+    const b = pl[i];
+    const ks = keep(a, b).filter(([t0, t1]) => t1 - t0 >= 1e-9);
+    if (!ks.length) cur = null;
+    for (const [t0, t1] of ks) {
+      if (cur && t0 <= 1e-9) cur.push(at(a, b, t1));
+      else out.push((cur = [at(a, b, t0), at(a, b, t1)]));
+      if (t1 < 1 - 1e-9) cur = null;
+    }
+  }
+  return out;
+}
+const clipLine = (pl: readonly Vec2[], r: readonly Vec2[]): Vec2[][] =>
+  pieces(pl, (a, b) => {
+    const t = insideT(a, b, r);
+    return t ? [t] : [];
+  });
+const cutLine = (pl: readonly Vec2[], r: readonly Vec2[]): Vec2[][] =>
+  pieces(pl, (a, b) => {
+    const t = insideT(a, b, r);
+    return t ? [[0, t[0]], [t[1], 1]] : [[0, 1]];
+  });
+function inPoly(q: Vec2, r: readonly Vec2[]): boolean {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > q[1] !== r[j][1] > q[1] && q[0] < ((r[j][0] - r[i][0]) * (q[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c;
+  return c;
+}
+/** Sutherland–Hodgman: mnohoúhelník `subj` oříznutý konvexním `clip` */
+function clipPoly(subj: readonly Vec2[], clip: readonly Vec2[]): Vec2[] {
+  if (clip.length < 3) return [];
+  const o = Math.sign(area2(clip)) || 1;
+  let out = [...subj];
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const p = clip[i];
+    const e: Vec2 = [clip[(i + 1) % clip.length][0] - p[0], clip[(i + 1) % clip.length][1] - p[1]];
+    const side = (q: Vec2) => o * cross(e, [q[0] - p[0], q[1] - p[1]]);
+    const inp = out;
+    out = [];
+    for (let k = 0; k < inp.length; k++) {
+      const a = inp[k];
+      const b = inp[(k + 1) % inp.length];
+      const sa = side(a);
+      const sb = side(b);
+      if (sa >= 0) out.push(a);
+      if (sa >= 0 !== sb >= 0) {
+        const t = sa / (sa - sb);
+        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    }
+  }
+  return ring(out);
+}
+const centroidOf = (u: readonly Vec2[]): Vec2 => [u.reduce((a, q) => a + q[0], 0) / u.length, u.reduce((a, q) => a + q[1], 0) / u.length];
+/** střed textu (kotva „start“ + polovina šířky, třetina výšky písma nad účařím) */
+const textMid = (t: RbText): Vec2 => {
+  const r = (t.rot * Math.PI) / 180;
+  const w = (t.w ?? 0) / 2;
+  const h = t.size * 0.35;
+  return [t.x + Math.cos(r) * w + Math.sin(r) * h, t.y + Math.sin(r) * w - Math.cos(r) * h];
+};
+/** barva výplně / tahu: „bílá“ = na papíře neviditelná (světlost ≥ 0,85), `a` = krytí (ExtGState ca / CA) */
+type Ink = { white: boolean; a: number };
+function inkOf(op: string, nums: number[]): boolean | null {
+  const g = op.toLowerCase();
+  if (g === "g") return nums.length >= 1 ? nums[nums.length - 1] >= 0.85 : null;
+  if (g === "rg") return nums.length >= 3 ? Math.min(...nums.slice(-3)) >= 0.85 : null;
+  if (g === "k") return nums.length >= 4 ? Math.max(...nums.slice(-4)) <= 0.15 : null;
+  // sc / scn: počet složek určí prostor (1 šedá, 3 RGB, 4 CMYK); vzor (jméno) = viditelný
+  if (nums.length === 1) return nums[0] >= 0.85;
+  if (nums.length === 3) return Math.min(...nums) >= 0.85;
+  if (nums.length === 4) return Math.max(...nums) <= 0.15;
+  return false;
+}
+
 /** Stránky PDF (vlastní čtečka – viz záhlaví) v souřadnicích listu: mm, osa Y dolů. */
 export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
-  const { objs, trailer } = pdfObjects(bytes);
+  const { objs, trailer, src } = pdfObjects(bytes);
+  // useknutý / poškozený konec (OPP2-13): bez startxref a %%EOF, nebo odkaz mimo tabulku xref – prohlížeč soubor nemusí otevřít
+  const sx = /startxref\s+(\d+)\s*%%EOF[\s\0]*$/.exec(src.slice(-1024));
+  if (!sx) throw new Error(tr("soubor je useknutý nebo poškozený – chybí konec PDF (startxref / %%EOF)"));
+  if (!/^\s*(?:xref\b|\d+\s+\d+\s+obj\b)/.test(src.slice(Number(sx[1]), Number(sx[1]) + 64))) throw new Error(tr("soubor je poškozený – startxref {0} nevede na tabulku xref", sx[1]));
   const get = (v: PVal | undefined): PVal | undefined => {
     let x = v;
     for (let n = 0; n < 8 && isRef(x); n++) x = objs.get(x.r)?.v;
@@ -634,22 +808,32 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
     return s;
   };
   // stránky v pořadí: Root → Pages → Kids (zděděné MediaBox / Resources)
-  const pages: { d: Map<string, PVal>; media: number[]; res: Map<string, PVal> | null }[] = [];
-  const walk = (v: PVal | undefined, inh: { media?: number[]; res?: Map<string, PVal> | null }, depth: number) => {
+  const pages: { d: Map<string, PVal>; media: number[]; crop?: number[]; res: Map<string, PVal> | null }[] = [];
+  const box = (v: PVal | undefined): number[] | undefined => {
+    const b = get(v);
+    if (!Array.isArray(b) || b.length < 4) return undefined;
+    const n = b.map(get) as number[];
+    return [Math.min(n[0], n[2]), Math.min(n[1], n[3]), Math.max(n[0], n[2]), Math.max(n[1], n[3])];
+  };
+  const walk = (v: PVal | undefined, inh: { media?: number[]; crop?: number[]; res?: Map<string, PVal> | null }, depth: number) => {
     const d = dict(v);
     if (!d || depth > 32) return;
-    const mb = get(d.get("MediaBox"));
-    const media = Array.isArray(mb) ? (mb.map(get) as number[]) : inh.media;
+    const media = box(d.get("MediaBox")) ?? inh.media;
+    const crop = box(d.get("CropBox")) ?? inh.crop;
     const res = d.has("Resources") ? dict(d.get("Resources")) : inh.res;
     const type = get(d.get("Type"));
     if (isName(type) && type.n === "Page") {
-      pages.push({ d, media: media ?? [0, 0, 595.28, 841.89], res: res ?? null });
+      pages.push({ d, media: media ?? [0, 0, 595.28, 841.89], ...(crop ? { crop } : {}), res: res ?? null });
       return;
     }
     const kids = get(d.get("Kids"));
-    if (Array.isArray(kids)) for (const k of kids) walk(k, { media, res }, depth + 1);
+    if (Array.isArray(kids)) for (const k of kids) walk(k, { media, crop, res }, depth + 1);
   };
   const root = dict(trailer?.d.get("Root"));
+  // vypnuté vrstvy (volitelný obsah): Root → OCProperties → D → OFF
+  const ocOff = new Set<number>();
+  const offArr = get(dict(dict(root?.get("OCProperties"))?.get("D"))?.get("OFF"));
+  if (Array.isArray(offArr)) for (const r of offArr) if (isRef(r)) ocOff.add(r.r);
   if (root) walk(root.get("Pages"), {}, 0);
   if (!pages.length) {
     // bez trailer (poškozený konec): stránky v pořadí objektů
@@ -724,6 +908,13 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
     const Hpt = y1 - y0;
     const page: RbPage = { w: (x1 - x0) * MM, h: Hpt * MM, lines: [], fills: [], texts: [], images: 0 };
     const toMm = (p: Vec2): Vec2 => [(p[0] - x0) * MM, (y1 - p[1]) * MM];
+    // viditelná plocha = MediaBox ∩ CropBox (mm)
+    const cb = pg.crop ?? pg.media;
+    const vx0 = Math.max(x0, cb[0]);
+    const vy0 = Math.max(y0, cb[1]);
+    const vx1 = Math.min(x1, cb[2]);
+    const vy1 = Math.min(y1, cb[3]);
+    const view: Vec2[] = vx1 > vx0 && vy1 > vy0 ? [toMm([vx0, vy0]), toMm([vx1, vy0]), toMm([vx1, vy1]), toMm([vx0, vy1])] : [];
     const cv = get(pg.d.get("Contents"));
     const parts = Array.isArray(pg.d.get("Contents")) ? (pg.d.get("Contents") as PVal[]) : Array.isArray(cv) ? cv : [pg.d.get("Contents")];
     let content = "";
@@ -731,9 +922,12 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
       const data = await streamOf(p);
       if (data) content += latin(data) + "\n";
     }
-    // stav grafiky a textu
-    let ctm: Mat = ID;
-    const stack: Mat[] = [];
+    // stav grafiky a textu (`clip` = průnik konvexních oblastí ořezu v mm, `fill` / `stroke` = barva, `tr` = režim textu)
+    type GS = { ctm: Mat; clip: Vec2[][]; fill: Ink; stroke: Ink; tr: number };
+    let gs: GS = { ctm: ID, clip: [view], fill: { white: false, a: 1 }, stroke: { white: false, a: 1 }, tr: 0 };
+    const stack: GS[] = [];
+    let clipNext = false;
+    const oc: boolean[] = [];
     let path: Vec2[][] = [];
     let cur = null as Vec2[] | null;
     let cp: Vec2 = [0, 0];
@@ -753,20 +947,58 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
       cp = p;
       start = p;
     };
+    const seen = (q: Vec2) => gs.clip.every((r) => r.length > 2 && (convex(r) ? !!insideT(q, q, r) : inPoly(q, r)));
+    const hiddenOc = () => oc.some(Boolean);
+    /** bílá výplň zakryje, co bylo nakresleno dřív (v mezích ořezu) */
+    const cover = (subs: Vec2[][]) => {
+      if (gs.clip.some((c) => c.length < 3)) return;
+      const rings = subs.map(ring).filter((r) => r.length > 2);
+      for (const [i, r0] of rings.entries()) {
+        // podcesta uvnitř jiné (otvor při f* / opačném vinutí) – zakrytí nejisté, vynechat obě
+        if (rings.some((o, j) => j !== i && (o.every((q) => inPoly(q, r0)) || r0.every((q) => inPoly(q, o))))) continue;
+        const cvx = convex(r0);
+        let r = r0;
+        if (cvx) for (const c of gs.clip) r = convex(c) ? clipPoly(r, c) : r;
+        if (r.length < 3) continue;
+        const inside = (q: Vec2) => (cvx ? !!insideT(q, q, r) : inPoly(q, r));
+        page.lines = cvx ? page.lines.flatMap((pl) => cutLine(pl, r)) : page.lines.filter((pl) => !pl.every(inside));
+        page.fills = page.fills.filter((f) => !inside(centroidOf(f)));
+        page.texts = page.texts.filter((t) => !inside(textMid(t)));
+      }
+    };
     const paint = (stroke: boolean, fill: boolean) => {
-      for (const sp of path) {
-        if (sp.length < 2) continue;
-        const pts = sp.map((q) => toMm(ap(ctm, q[0], q[1])));
-        if (fill) page.fills.push(pts);
-        if (stroke) page.lines.push(pts);
+      const subs = path.filter((sp) => sp.length >= 2).map((sp) => sp.map((q) => toMm(ap(gs.ctm, q[0], q[1]))));
+      if (!hiddenOc()) {
+        if (fill && gs.fill.a >= 0.15) {
+          if (gs.fill.white) cover(subs);
+          else for (const f of subs) if (seen(centroidOf(f))) page.fills.push(f);
+        }
+        if (stroke && !gs.stroke.white && gs.stroke.a >= 0.15) for (const sp of subs) page.lines.push(...gs.clip.reduce<Vec2[][]>((acc, r) => (convex(r) ? acc.flatMap((pl) => clipLine(pl, r)) : acc.filter((pl) => pl.some((q) => inPoly(q, r)))), [sp]));
+      }
+      // ořezová cesta (W / W*) platí až po vykreslení: jedna konvexní podcesta přesně, jinak obálka podcest
+      if (clipNext) {
+        const rs = subs.map(ring).filter((r) => r.length > 2);
+        const c = rs.length === 1 && convex(rs[0]) ? rs[0] : bboxRing(rs.flat());
+        gs = { ...gs, clip: [...gs.clip, c] };
+        clipNext = false;
       }
       path = [];
       cur = null;
     };
+    /** text je vidět: režim Tr (3 / 7 = neviditelný), barva výplně / tahu, krytí, vypnutá vrstva */
+    const textSeen = () => {
+      if (hiddenOc()) return false;
+      const fillMode = [0, 2, 4, 6].includes(gs.tr);
+      const strokeMode = [1, 2, 5, 6].includes(gs.tr);
+      return (fillMode && !gs.fill.white && gs.fill.a >= 0.15) || (strokeMode && !gs.stroke.white && gs.stroke.a >= 0.15);
+    };
+    const pushText = (t: RbText) => {
+      if (textSeen() && seen(textMid(t))) page.texts.push(t);
+    };
     const show = async (b: number[]) => {
       if (!font) return;
       const { s, w } = font.decode(b);
-      const m = mul(tm, ctm);
+      const m = mul(tm, gs.ctm);
       const o = ap(m, 0, 0);
       const ex = ap(m, 1, 0);
       const ey = ap(m, 0, 1);
@@ -774,7 +1006,7 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
       const scaleY = Math.hypot(ey[0] - o[0], ey[1] - o[1]);
       const adv = w * fs + tc * s.length;
       const O = toMm(o);
-      if (s.trim()) page.texts.push({ s, x: O[0], y: O[1], size: fs * scaleY * MM, rot: (Math.atan2(-(ex[1] - o[1]), ex[0] - o[0]) * 180) / Math.PI, anchor: "start", w: adv * scaleX * MM });
+      if (s.trim()) pushText({ s, x: O[0], y: O[1], size: fs * scaleY * MM, rot: (Math.atan2(-(ex[1] - o[1]), ex[0] - o[0]) * 180) / Math.PI, anchor: "start", w: adv * scaleX * MM });
       tm = mul([1, 0, 0, 1, adv, 0], tm);
     };
     for (;;) {
@@ -787,13 +1019,66 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
       const op = v.op;
       switch (op) {
         case "q":
-          stack.push(ctm);
+          stack.push(gs);
           break;
         case "Q":
-          ctm = stack.pop() ?? ID;
+          gs = stack.pop() ?? gs;
           break;
         case "cm":
-          ctm = mul([N(6), N(5), N(4), N(3), N(2), N(1)], ctm);
+          gs = { ...gs, ctm: mul([N(6), N(5), N(4), N(3), N(2), N(1)], gs.ctm) };
+          break;
+        case "W":
+        case "W*":
+          clipNext = true;
+          break;
+        case "g":
+        case "rg":
+        case "k":
+        case "sc":
+        case "scn":
+        case "cs":
+          gs = { ...gs, fill: { ...gs.fill, white: op === "cs" ? false : (inkOf(op, ops.filter((x): x is number => typeof x === "number")) ?? gs.fill.white) } };
+          break;
+        case "G":
+        case "RG":
+        case "K":
+        case "SC":
+        case "SCN":
+        case "CS":
+          gs = { ...gs, stroke: { ...gs.stroke, white: op === "CS" ? false : (inkOf(op, ops.filter((x): x is number => typeof x === "number")) ?? gs.stroke.white) } };
+          break;
+        case "gs": {
+          const nm = ops[ops.length - 1];
+          const e = isName(nm) ? dict(dict(pg.res?.get("ExtGState"))?.get(nm.n)) : null;
+          const ca = get(e?.get("ca"));
+          const CA = get(e?.get("CA"));
+          gs = { ...gs, ...(typeof ca === "number" ? { fill: { ...gs.fill, a: ca } } : {}), ...(typeof CA === "number" ? { stroke: { ...gs.stroke, a: CA } } : {}) };
+          break;
+        }
+        case "Tr":
+          gs = { ...gs, tr: N(1) };
+          break;
+        case "BMC":
+          oc.push(false);
+          break;
+        case "BDC": {
+          // /OC /jméno BDC – obsah vrstvy (OCG) nebo skupiny (OCMD): vypnutý = neviditelný
+          const tag = ops[ops.length - 2];
+          const pr = ops[ops.length - 1];
+          let off = false;
+          if (isName(tag) && tag.n === "OC") {
+            const ref = isName(pr) ? dict(pg.res?.get("Properties"))?.get(pr.n) : undefined;
+            const d = dict(ref);
+            const ocgs = get(d?.get("OCGs"));
+            const list = Array.isArray(ocgs) ? ocgs : ocgs !== undefined ? [d!.get("OCGs")!] : [ref];
+            const refs = list.filter((x): x is PRef => isRef(x));
+            off = refs.length > 0 && refs.every((x) => ocOff.has(x.r));
+          }
+          oc.push(off);
+          break;
+        }
+        case "EMC":
+          oc.pop();
           break;
         case "m":
           newSub([N(2), N(1)]);
@@ -855,8 +1140,7 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
           paint(true, true);
           break;
         case "n":
-          path = [];
-          cur = null;
+          paint(false, false);
           break;
         case "Do":
           page.images++;
@@ -921,12 +1205,12 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
               adv += d.w * fs + tc * d.s.length;
             } else if (typeof x === "number") adv -= (x / 1000) * fs;
           }
-          const m = mul(m0, ctm);
+          const m = mul(m0, gs.ctm);
           const o = ap(m, 0, 0);
           const ex = ap(m, 1, 0);
           const ey = ap(m, 0, 1);
           const O = toMm(o);
-          if (s.trim()) page.texts.push({ s, x: O[0], y: O[1], size: fs * Math.hypot(ey[0] - o[0], ey[1] - o[1]) * MM, rot: (Math.atan2(-(ex[1] - o[1]), ex[0] - o[0]) * 180) / Math.PI, anchor: "start", w: adv * Math.hypot(ex[0] - o[0], ex[1] - o[1]) * MM });
+          if (s.trim()) pushText({ s, x: O[0], y: O[1], size: fs * Math.hypot(ey[0] - o[0], ey[1] - o[1]) * MM, rot: (Math.atan2(-(ex[1] - o[1]), ex[0] - o[0]) * 180) / Math.PI, anchor: "start", w: adv * Math.hypot(ex[0] - o[0], ex[1] - o[1]) * MM });
           tm = mul([1, 0, 0, 1, adv, 0], tm);
           break;
         }
