@@ -41,7 +41,7 @@ import { renameProblem } from "@/cad/agent-asm";
 import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
 import { CadIcon } from "./cad-icons";
 import { DirVecField } from "./dir-vec-field";
-import { Num, Vec } from "./props";
+import { ExactVec, Num, Vec } from "./props";
 import type { RMenuEntry } from "./ribbon";
 import type { SelItem } from "./selection";
 
@@ -893,7 +893,7 @@ export function AsmProps({
                   <p className="text-[10.5px] leading-snug text-[#8a95a3]">{tr("Válcová plocha (díra, čep) dá osu i střed pole, rovinná jen směr osy (normála).")}</p>
                 </DirVecField>
               </div>
-              <Vec label={tr("Střed osy")} value={pat.center} onChange={(v: Vec3) => setPat({ ...pat, center: v })} />
+              <ExactVec label={tr("Střed osy")} value={pat.center} onChange={(v: Vec3) => setPat({ ...pat, center: v })} />
             </div>
           )}
           {patIssue && (

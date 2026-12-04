@@ -307,11 +307,23 @@ function NumIn({ label, value, onChange, suffix = "mm", min, step = 1 }: { label
 export function ExtentField({ label, value, onChange, kinds, defaultDistance = 20 }: { label: string; value: Extent; onChange: (e: Extent) => void; kinds?: ExtentKind[]; defaultDistance?: number }) {
   const list = kinds ? EXTENT_KINDS.filter((k) => kinds.includes(k.v)) : EXTENT_KINDS;
   const cur = list.find((k) => k.v === value.kind) ?? list[0];
+  // U6 (vlna 24, K11): hodnota přežije změnu režimu – vzdálenost i odsazení se pamatují, když je režim nepoužívá
+  // (Do vzdálenosti 37 → Skrz vše → Do vzdálenosti = zase 37, ne výchozích 20)
+  const lastD = useRef<number | undefined>(undefined);
+  const lastOffset = useRef<number | undefined>(undefined);
+  // jen délka (Do vzdálenosti / Symetricky) – „d“ u Odsazení od plochy má jiný význam a délku nepřepíše
+  const isLen = value.kind === "blind" || value.kind === "midPlane";
+  if (isLen && typeof value.d === "number") lastD.current = value.d;
+  if (value.kind === "toFace" && typeof value.offset === "number") lastOffset.current = value.offset;
+  const switchTo = (k: ExtentKind) => {
+    const next = defaultExtent(k, isLen ? value.d : (lastD.current ?? defaultDistance));
+    onChange(next.kind === "toFace" && lastOffset.current !== undefined && next.offset === undefined ? { ...next, offset: lastOffset.current } : next);
+  };
   return (
     <div className="space-y-2 rounded-lg border border-ink-700/10 bg-steel-50/60 p-2">
       <label className="block">
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
-        <select className={selectCls} value={cur.v} onChange={(e) => onChange(defaultExtent(e.target.value as ExtentKind, "d" in value ? value.d : defaultDistance))} title={cur.hint}>
+        <select className={selectCls} value={cur.v} onChange={(e) => switchTo(e.target.value as ExtentKind)} title={cur.hint}>
           {list.map((k) => (
             <option key={k.v} value={k.v} title={k.hint}>
               {k.l}

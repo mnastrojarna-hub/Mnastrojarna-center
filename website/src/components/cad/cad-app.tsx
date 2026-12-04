@@ -4471,6 +4471,7 @@ export function CadApp() {
                   selectedFaces={active && Array.isArray((active as { faces?: number[] }).faces) ? ((active as { faces?: number[] }).faces as number[]) : extPicked("faces")}
                   onPickEdge={onPickEdge}
                   onPickFace={onPickFace}
+                  compName={(id) => doc.components?.find((c) => c.id === id || c.id === id.split("/")[0])?.name}
                   selFilter={refPick ? refFilter(refPick.want) : isAsm && asmPick ? pickFilter(asmPick.want) : isAsm && mate && isKinMode(mate.mode) ? kinFilter(mate) : isAsm && repick.want && repick.want !== "face" ? repick.want : selFilter}
                   snapPoints={measure || (!!refPick && (refPick.want === "point" || refPick.want === "vertex" || refPick.want === "any")) || (isAsm && !!asmPick && (asmPick.want === "point" || asmPick.want === "vertex"))}
                   selection={measure ? measureSel : mate ? mateSelection(mate, mateHover) : featSel ? [...new Set(Object.values(featSel).flat())].map((index): SelItem => ({ kind: "face", index })) : selection}

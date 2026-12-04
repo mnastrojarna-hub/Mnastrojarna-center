@@ -7,7 +7,7 @@ import { tr } from "@/cad/i18n";
 import { useState } from "react";
 import type { AxisDef, Direction, Feature, Ref, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
-import { AXES, AXIS_PLANES, Check, Details, Field, Info, Num, PickInfo, Seg, SketchPick, Vec } from "../props";
+import { AXES, AXIS_PLANES, Check, Details, ExactVec, Field, Info, Num, PickInfo, Seg, SketchPick, Vec } from "../props";
 import { AxisField, DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
 
@@ -199,11 +199,12 @@ function PatternForm({ f, doc, set, b, sketches, toolFeatures }: FeatureFormProp
             </div>
           ) : (
             <div className="space-y-2">
-              <Seg label={tr("Osa")} value={f.axis} options={AXES} onChange={(v) => set({ axis: v })} />
-              <Vec label={tr("Střed")} value={f.center} bind={b("center")} onChange={(v) => set({ center: v })} />
-              <button type="button" className={linkCls} onClick={() => set({ axisDef: { kind: "global", axis: f.axis } })}>
+              {/* U1: osa a střed pole klikem (válcová plocha, hrana…) je hlavní cesta; střed čísly až pod „Přesně…“ */}
+              <button type="button" data-pattern-axis-ref onClick={() => set({ axisDef: { kind: "global", axis: f.axis } })} className="w-full rounded-md border border-brand bg-brand px-2 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600">
                 {tr("Zadat osu odkazem (hrana, válcová plocha, 2 body, pomocná rovina…)")}
               </button>
+              <Seg label={tr("Osa")} value={f.axis} options={AXES} onChange={(v) => set({ axis: v })} />
+              <ExactVec label={tr("Střed")} value={f.center} bind={b("center")} onChange={(v) => set({ center: v })} />
             </div>
           )}
           <SkipList items={f.symmetric ? [...chips(Math.round(f.count), "+"), ...chips(Math.round(f.count), "−").map((c) => ({ i: Math.round(f.count) - 1 + c.i, l: c.l }))] : chips(Math.round(f.count))} value={skip} onChange={setSkip} />
