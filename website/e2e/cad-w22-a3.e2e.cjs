@@ -420,7 +420,13 @@ async function menuExport(b, tag) {
   // vlna 24 kolo 3 (QA3-B26): po přepočtu tolerancí do meze = „ok“ a ✓ s poznámkou o přepočtu
   ok((await done.getAttribute('data-export-check')) === 'ok' && !!menuRec && menuRec.check && menuRec.check.ok === true && /věrná kopie modelu \(po načtení přepočteny tolerance/.test(menuRec.check.text) && /^r·[0-9a-f]{6}$/.test(await done.getAttribute('data-export-rev')), `${tag}22h: export z menu – kontrola zpětným načtením provedena: ✓ po přepočtu tolerancí (QA3-B26), revize modelu v záznamu (${((menuRec && menuRec.check && menuRec.check.text) || '').slice(0, 160)})`);
   await p.waitForTimeout(10000);
-  ok(await done.isVisible(), `${tag}22h: záznam exportu zůstal i 10 s po konci`);
+  // vlna 24 (U116): dokončené exporty se po 6 s sbalí do štítku „Exporty (N) ▴“ (plovoucí seznam nesmí trvale zakrývat panel)
+  // – záznam v relaci zůstává a štítek ho jedním klikem rozbalí
+  const folded = p.locator('[data-export-list-folded]');
+  const foldedText = await folded.innerText().catch(() => '');
+  ok(/^Exporty \(\d+\) ▴$/.test(foldedText.trim()) && !(await done.isVisible()), `${tag}22h: 10 s po konci seznam exportů sbalený do štítku „${foldedText.trim()}“`);
+  await folded.click();
+  ok(await done.isVisible(), `${tag}22h: záznam exportu zůstal i 10 s po konci (štítek ho rozbalí)`);
   // kolo 3 (falešná zelená): model změněný BĚHEM exportu z menu (Ctrl+Z, když převod běží) – záznam v dokumentu nese revizi
   // exportovaného modelu a je hned zastaralý, lišta ✓ kontroly se neukáže, hláška to řekne; úloha (stav, čas) je v dokumentu
   const nDone = await p.locator('[data-export-job][data-export-state="done"]').count();

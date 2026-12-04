@@ -101,8 +101,10 @@ async function scenario(args, label) {
   ok((await p.locator('[data-bom-note="stale"]').count()) >= 1, `${label}: okno Kusovník – upozornění na zastaralou kopii`);
   // kolo 6 (22g, recenze): text upozornění v okně = text příkazu `kusovník` – u Desky A rada obnovit, ne „materiál … v dílu“
   const bomNotes = (await p.locator('[data-bom-note]').allInnerTexts().catch(() => [])).join('\n');
-  ok(/Deska A: v kusovníku chybí číslo DA-001, materiál 1\.2379 – díl v záložce je má, kopie v sestavě je starší: sestava obnovit #1/.test(bomNotes) && !/Deska A[^\n]*– materiál 1\.2379 v dílu/.test(bomNotes) && !/bez čísla výkresu: Deska A/.test(bomNotes), `${label}: okno Kusovník – u starší kopie rada „sestava obnovit #1“ (ne „materiál 1.2379 v dílu“) – ` + bomNotes.replace(/\n/g, ' ¦ ').slice(0, 400));
-  ok(/vyráběné díly bez označení materiálu \(jen třída\): Přidržovač – materiál 1\.2379 v dílu/.test(bomNotes), `${label}: okno Kusovník – Přidržovač (bez materiálu v dílu) dál s radou doplnit v dílu`);
+  // vlna 24 kolo 3 (B10d, Q-X7): okno Kusovník radí tlačítka GUI („Obnovit z dílů“, „Analýza › Hmotnost › Materiál“), ne textové
+  // příkazy (`sestava obnovit #1`, „materiál 1.2379 v dílu“) – textový `kusovník` dál radí příkazy
+  ok(/komponenta „Deska A“ je starší než díl „Deska A“ v záložce \([^)]*číslo[^)]*materiál[^)]*\) – obnovit: tlačítko „Obnovit z dílů“/.test(bomNotes) && !/Deska A[^\n]*– (materiál 1\.2379 v dílu|v dílu zvolte materiál)/.test(bomNotes) && !/bez čísla výkresu: Deska A/.test(bomNotes), `${label}: okno Kusovník – u starší kopie rada „Obnovit z dílů“ (ne „materiál … v dílu“) – ` + bomNotes.replace(/\n/g, ' ¦ ').slice(0, 400));
+  ok(/vyráběné díly bez označení materiálu \(jen třída\): Přidržovač – v dílu zvolte materiál s označením \(Analýza › Hmotnost › Materiál\)/.test(bomNotes), `${label}: okno Kusovník – Přidržovač (bez materiálu v dílu) dál s radou doplnit v dílu`);
   await closeModal();
   await p.locator('[data-refresh-btn="all"]').first().click();
   await p.waitForTimeout(2500);
@@ -211,17 +213,19 @@ async function scenario(args, label) {
   await p.keyboard.press('Escape').catch(() => {});
   await openConsole();
   log = await run('záložka "Deska K"\nvýkres smazat vše\nvýkres kóta vodorovně pohled horní 0 0 100 0\nvýkres kóta svisle pohled horní 0 0 0 60\nvýkres kóta svisle pohled přední 0 0 0 20\nvýkres kóta vodorovně pohled horní 35 20 65 20\nvýkres kóta průměr pohled horní střed 15 15 r 4\nvýkres stav');
-  ok(/drawing\.dims-incomplete|kóty neúplné/.test(log) && /polohy 0\/6/.test(log) && /na listu 1× z 2×/.test(log), `${label}: text – ⚠ kóty neúplné, polohy 0/6, Ø8 1× z 2×`);
+  // vlna 24 (R8, stopa f): kontrola z tělesa – polohy 4 děr (X, Y) a 4 stěn výřezu po nástroji (X 35 / 65, Y 20 / 40) = 0/8
+  // (dřív z historie: polohy děr a poloha Kvádru 2 = 0/6)
+  ok(/drawing\.dims-incomplete|kóty neúplné/.test(log) && /polohy 0\/8/.test(log) && /na listu 1× z 2×/.test(log), `${label}: text – ✗ kóty neúplné, polohy 0/8, Ø8 1× z 2×`);
   await run('výkres');
   await closeConsole();
   await p.getByRole('button', { name: /Kontrola kót/ }).first().click().catch(() => {});
   const dc2 = p.locator('[data-dim-check]').first();
   await dc2.waitFor({ timeout: 30000 }).catch(() => {});
-  ok((await dc2.getAttribute('data-dim-incomplete').catch(() => '')) === '1' && (await dc2.getAttribute('data-dim-pos').catch(() => '')) === '0/6', `${label}: panel – chybí polohy (0/6)`);
+  ok((await dc2.getAttribute('data-dim-incomplete').catch(() => '')) === '1' && (await dc2.getAttribute('data-dim-pos').catch(() => '')) === '0/8', `${label}: panel – chybí polohy (0/8)`);
   const addHole = p.locator('[data-dim-add^="holepos:"]').first();
   await addHole.click().catch(() => {});
   await p.waitForTimeout(1200);
-  ok((await p.locator('[data-dim-check]').first().getAttribute('data-dim-pos').catch(() => '')) === '1/6', `${label}: Přidat kótu u polohy díry → polohy 1/6`);
+  ok((await p.locator('[data-dim-check]').first().getAttribute('data-dim-pos').catch(() => '')) === '1/8', `${label}: Přidat kótu u polohy díry → polohy 1/8`);
   await p.locator('[data-dim-add-all]').first().click().catch(() => {});
   await p.waitForTimeout(1500);
   ok((await p.locator('[data-dim-check]').first().getAttribute('data-dim-incomplete').catch(() => '')) === '0', `${label}: Přidat všechny navržené kóty → nic nechybí`);

@@ -368,22 +368,36 @@ const start = async (p, url) => {
     await g.screenshot({ path: S + 'w22g-22a-export-reload.png' });
     // 7d) 22i / 22c (kolo 7): „✓ výkres PDF“ nad ⚠ listu – zápis výkresu s nálezem listu je ℹ „zapsáno, nálezy níže“ (prohlížeč =
     //     CLI); řádek `přísně` = přísný úsek: soubor výkresu s nálezem se nezapíše (žádný F, files=0), čistý list je ✓
-    const DRAW = 'nový díl "Deska D"\nkvádr 60 40 10\nvýkres A4\nvýkres export pdf';
+    // vlna 24 (stopa t, R9a): nový list má nepředepsané tolerance ISO 2768-mK z Nastavení, takže holý kvádr už ⚠ „Výkres nemá
+    // nepředepsané tolerance“ nedá (list je čistý) a zrušení tolerancí je u agenta ✗ R9 s odmítnutým exportem. ⚠ listu, který
+    // zápis nese, dává (jako vitest w22/greens-g) číselná ± na lícovaném Ø (R10): ⚠ drawing.fit-nonstandard u příkazu tolerance
+    // a ⚠ drawing.warning u exportu; přísný úsek s výjimkou fit-nonstandard zastaví až na nálezu exportu (soubor nezapsán)
+    const DRAW = 'nový díl "Deska D"\nkvádr 60 40 10\ndíra 20 skrz v 30 20 10\nvýkres A4\nvýkres tolerance Ø20 ±0,01\nvýkres export pdf';
     const dFull = norm(await runFresh(DRAW, { protocol: 'full' }));
     const dCli = norm(cli(DRAW, ['--full']));
     fs.writeFileSync(S + 'w22g-22i-drawing-browser.txt', dFull + '\n');
     fs.writeFileSync(S + 'w22g-22i-drawing-cli.txt', dCli + '\n');
-    const dl = (t) => linesOf(t, /^ℹ L4 msg\.note "Deska D": výkres PDF: /)[0] || '';
-    ok(/– zapsáno, nálezy níže$/.test(dl(dFull)) && dl(dFull) === dl(dCli) && !/^✓ L4 výkres PDF/m.test(dFull) && /^⚠ L4 drawing\.warning "Deska D": Výkres nemá nepředepsané tolerance/m.test(dFull), '7d: výkres s ⚠ listu → zápis ℹ „zapsáno, nálezy níže“, ne ✓ (prohlížeč = CLI): ' + dl(dFull).slice(0, 120));
-    const sCliD = norm(cli('přísně\n' + DRAW, ['--full']));
-    const sFullD = norm(await runFresh('přísně\n' + DRAW, { protocol: 'full' }));
-    ok(/^MNCAD\/1 STOP /.test(sCliD) && !/^F pdf /m.test(sCliD) && /files=0/.test(sCliD) && /^⚠ L5 drawing\.warning "Deska D": soubor nezapsán \(přísný režim zastaví běh\) – Výkres nemá/m.test(sCliD) && /soubor nezapsán \(přísný režim zastaví běh\)/.test(sFullD) && !/výkres PDF: /.test(sFullD), '7d: `přísně` + výkres s ⚠ → STOP, soubor nezapsán (CLI files=0, prohlížeč bez řádku zápisu)');
+    const dl = (t) => linesOf(t, /^ℹ L6 msg\.note "Deska D": výkres PDF: /)[0] || '';
+    const FIT = /číselná tolerance na lícovaném průměru \(R10\)/;
+    ok(/– zapsáno, nálezy níže$/.test(dl(dFull)) && dl(dFull) === dl(dCli) && !/^✓ L6 výkres PDF/m.test(dFull) && linesOf(dFull, /^⚠ L6 drawing\.warning "Deska D": /).some((l) => FIT.test(l)) && linesOf(dCli, /^⚠ L6 drawing\.warning "Deska D": /).some((l) => FIT.test(l)), '7d: výkres s ⚠ listu → zápis ℹ „zapsáno, nálezy níže“, ne ✓ (prohlížeč = CLI): ' + dl(dFull).slice(0, 120));
+    const sCliD = norm(cli('přísně kromě drawing.fit-nonstandard\n' + DRAW, ['--full']));
+    const sFullD = norm(await runFresh('přísně kromě drawing.fit-nonstandard\n' + DRAW, { protocol: 'full' }));
+    ok(/^MNCAD\/1 STOP /.test(sCliD) && /stop=L7:drawing\.warning/.test(sCliD) && !/^F pdf /m.test(sCliD) && /files=0/.test(sCliD) && /^⚠ L7 drawing\.warning "Deska D": soubor nezapsán \(přísný režim zastaví běh\) – a3 Ø20 skrz ±0,01: číselná tolerance/m.test(sCliD) && /soubor nezapsán \(přísný režim zastaví běh\)/.test(sFullD) && !/výkres PDF: /.test(sFullD), '7d: `přísně` + výkres s ⚠ → STOP, soubor nezapsán (CLI files=0, prohlížeč bez řádku zápisu)');
+    // bez výjimky zastaví přísný běh už ⚠ příkazu tolerance (R10) – ani tehdy se výkres nezapíše
+    const sCliT = norm(cli('přísně\n' + DRAW, ['--full']));
+    ok(/^MNCAD\/1 STOP /.test(sCliT) && /stop=L6:drawing\.fit-nonstandard/.test(sCliT) && /files=0/.test(sCliT) && !/výkres PDF: /.test(sCliT), '7d: `přísně` bez výjimky → STOP na ⚠ tolerance (R10), výkres nezapsán');
     const cCli = norm(cli('přísně\nnový díl "Deska D"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nvýkres export pdf', ['--full']));
     ok(/^✓ L6 výkres PDF: /m.test(cCli) && /^F pdf /m.test(cCli) && !/STOP/.test(cCli), '7d: čistý list v přísném úseku → ✓ zápisu a soubor (F pdf)');
     // 7e) kolo 7 (oponentura): vyhodnocení listu s nálezem u exportu není „✓ … bez nálezů“ (ℹ s řádkem exportu, prohlížeč = CLI);
     //     `přísně kromě drawing.warning` + dokument bez listu: STOP na ⚠ drawing.default-sheet a soubor se NEZAPÍŠE (dřív F pdf, files=1)
-    const sheetNote = /^ℹ L3 msg\.note "Deska D": výkres: list „List 1“ vyhodnocen – nálezy listu hlásí řádek 4$/m;
-    ok(sheetNote.test(dFull) && sheetNote.test(dCli) && !/^✓ L3 výkres: list „List 1“ vyhodnocen bez nálezů/m.test(dFull) && !/vyhodnocen bez nálezů/.test(dCli), '7e: list s ⚠ u exportu → ℹ „nálezy listu hlásí řádek 4“, žádné ✓ listu (prohlížeč i CLI)');
+    //     vlna 24: nález, který list hlásí až u exportu, dává (místo zrušeného ⚠ nepředepsaných tolerancí) konflikt třídy materiálu
+    //     (⚠ material.class-conflict je nález exportu výkresu – vitest w22/r3w-material-export)
+    const MAT = 'nový díl "Deska D"\nkvádr 60 40 10\nmateriál ČSN 11 423\nmateriál nerez\nvýkres A4\nvýkres export pdf';
+    const mFull = norm(await runFresh(MAT, { protocol: 'full' }));
+    const mCli = norm(cli(MAT, ['--full']));
+    fs.writeFileSync(S + 'w22g-22i-sheet-note-cli.txt', mCli + '\n');
+    const sheetNote = /^ℹ L5 msg\.note "Deska D": výkres: list „List 1“ vyhodnocen – nálezy listu hlásí řádek 6$/m;
+    ok(sheetNote.test(mFull) && sheetNote.test(mCli) && /^ℹ L6 msg\.note "Deska D": výkres PDF: .* – zapsáno, nálezy níže$/m.test(mCli) && /^⚠ L6 material\.class-conflict "Deska D": PDF: /m.test(mFull) && !/vyhodnocen bez nálezů/.test(mFull) && !/vyhodnocen bez nálezů/.test(mCli), '7e: list s ⚠ u exportu → ℹ „nálezy listu hlásí řádek 6“, žádné ✓ listu (prohlížeč i CLI)');
     const BARE = 'přísně kromě drawing.warning\nnový díl "Deska E"\nkvádr 60 40 10\nvýkres export pdf';
     const eCli = norm(cli(BARE, ['--full']));
     const eFull = norm(await runFresh(BARE, { protocol: 'full' }));

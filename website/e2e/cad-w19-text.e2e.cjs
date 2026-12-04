@@ -114,7 +114,10 @@ async function pdfText(base64) {
 
     // ── 6. výkres s tabulkou ozubení: SVG, DXF, PDF + přepínač ve výkrese ──
     t0 = Date.now();
-    out = String(await run('výkres A3 tabulka ozubení ano'));
+    // vlna 24 (R8, stopa f): list agenta se vyexportuje jen dokótovaný celý – u kola chce kontrola z tělesa Ø hlavy a paty
+    // a polohu osy; Chytré kóty je u kola nedají (jen 52 · 20), proto „výkres doplnit kóty“ jako v návodu
+    out = String(await run('výkres A3 tabulka ozubení ano\nkótovat\nvýkres doplnit kóty'));
+    ok(!/^\s*✗/m.test(out) && /doplněno kót: \d+/.test(out), 'výkres kola: kótovat + doplnit kóty bez ✗ (R8)' + (/^\s*✗/m.test(out) ? ' – ' + out.split('\n').filter((l) => /✗/.test(l)).join(' | ').slice(0, 300) : ''));
     await idle();
     const ex = (fmt) => p.evaluate((fmt) => window.mncad.exportDrawing(fmt).then((r) => ({ ...r, text: fmt === 'svg' || fmt === 'dxf' ? new TextDecoder().decode(Uint8Array.from(atob(r.base64), (c) => c.charCodeAt(0))) : '' })), fmt);
     const svg = await ex('svg');

@@ -124,13 +124,14 @@ const INTER = pngAdam7(241, 83, (x, y) => (x > 20 && x < 220 && y > 15 && y < 65
   ok(/→ razítko: šablona nástrojářská \(všechna pole\) \(180×64 mm\), logo „firma\.png“ 120×40 px, obrys pro DXF\/DWG \d+ ploch, firma „Mnástrojárna s\.r\.o\.“, kreslil „Claude dle Vojtěchova zadání“, kontroloval „Ing\. Kontrolor“/.test(log), '✓ razítko: šablona, logo z připojeného souboru, firma, kreslil, kontroloval');
   ok(/Šablona razítka: nástrojářská \(všechna pole\) 180×64 mm · promítání ISO E – značka ISO 5456-2 \(1\. kvadrant, kružnice vpravo\) · logo „firma\.png“ 120×40 px/.test(log), 'stav: šablona, promítání značkou, logo');
   ok(/Další pole razítka: firma „Mnástrojárna s\.r\.o\.“ · zákazník „ACME a\.s\.“ · projekt „100 NASTROJ-A“ · kontroloval „Ing\. Kontrolor“ · schválil „Ing\. Schvalovatel“ · polotovar „plech 40×160×185“ · počet kusů „4“ · tepelné zpracování „kalit 58–60 HRC“ · povrchová úprava „černit“ · tolerance úhlů „±0°30′“ · tolerance sražení „±0,2“/.test(log), 'stav: všechna další pole razítka');
-  ok(/Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí/.test(log), 'stav: nepředepsané tolerance nezadané');
+  // vlna 24 (stopa t, R9a): nový list má v hlavičce výchozí nepředepsané tolerance ISO 2768-mK (dřív „nezadané“ a ⚠ při exportu)
+  ok(/Nepředepsané tolerance: ISO 2768-mK \(délky, úhly a sražení třída m – střední, geometrie K\)/.test(log), 'stav: výchozí nepředepsané tolerance ISO 2768-mK');
   ok(/Razítko bez zkracování textu: /.test(log), 'stav: řádek „Razítko bez zkracování textu“ – ' + first(log, /Razítko bez zkracování textu: .*$/m));
 
-  // 4. export SVG bez nepředepsaných tolerancí → ⚠ v protokolu; soubor: logo jako obrázek, pole celá, žádný text „ISO E“
+  // 4. export SVG s výchozí hlavičkou (vlna 24: ISO 2768-mK) → ✓ bez ⚠ tolerancí; soubor: logo jako obrázek, pole celá, žádný text „ISO E“
   log = await run('výkres export svg');
   fs.writeFileSync(S + 'log4.txt', log);
-  ok(/⚠ Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK/.test(log), 'export dílu bez nepředepsaných tolerancí → ⚠ v protokolu');
+  ok(/✓ výkres SVG: /.test(log) && !/nemá nepředepsané tolerance/.test(log) && !/^✗/m.test(log), 'export dílu s výchozími nepředepsanými tolerancemi → ✓ bez ⚠' + (first(log, /^[✗⚠].*$/m) ? ' – ' + first(log, /^[✗⚠].*$/m) : ''));
   const fsvg = await nextDownload(1);
   const svg = fsvg ? fsvg.data.toString('utf8') : '';
   ok(/<image [^>]*href="data:image\/png;base64,/.test(svg), 'SVG: logo jako <image> (data URL PNG)');
@@ -139,7 +140,8 @@ const INTER = pngAdam7(241, 83, (x, y) => (x > 20 && x < 220 && y > 15 && y < 65
   ok(!/>ISO [EA]</.test(svg), 'SVG: promítání značkou ISO 5456-2, ne textem „ISO E“');
 
   // 5. nepředepsané tolerance tabulkou podle desetinných míst → export DXF bez ⚠ tolerancí; logo jako SOLID
-  log = await run('výkres nepředepsané desetinná ±0,1 ±0,1 ±0,01 ±0,005\nvýkres export dxf');
+  // vlna 24 (R9a): s desetinnou tabulkou musí hlavička nést i obecnou geometrickou toleranci (jinak ✗ a export odmítnut)
+  log = await run('výkres nepředepsané desetinná ±0,1 ±0,1 ±0,01 ±0,005\nvýkres razítko geometrie="ISO 2768-2 K"\nvýkres export dxf');
   fs.writeFileSync(S + 'log5.txt', log);
   ok(/→ nepředepsané tolerance X\. ±0,1 \/ X\.X ±0,1 \/ X\.XX ±0,01 \/ X\.XXX ±0,005/.test(log), 'výkres nepředepsané desetinná → tabulka X. / X.X / X.XX / X.XXX');
   ok(!/nemá nepředepsané tolerance/.test(log), 'export s nepředepsanými tolerancemi bez ⚠');
@@ -162,7 +164,8 @@ const INTER = pngAdam7(241, 83, (x, y) => (x > 20 && x < 220 && y > 15 && y < 65
   // 7. anglicky a německy; ISO 2768 třída; kompaktní šablona: pole mimo šablonu v patičce
   log = await run('drawing titleblock template=compact checked="EN check"\nzeichnung schriftfeld genehmigt="DE Freigabe" kunde="Kunde GmbH"\ndrawing general f H\nvýkres razítko');
   fs.writeFileSync(S + 'log7.txt', log);
-  ok(/→ razítko: šablona kompaktní \(180×27 mm\), kontroloval „EN check“/.test(log) && /→ razítko: schválil „DE Freigabe“, zákazník „Kunde GmbH“/.test(log), 'EN / DE klíče razítka');
+  // vlna 24 (stopa t): razítko má technický pás +10 mm (hrany, nepředepsané, drsnost v buňkách) – kompaktní 180×37
+  ok(/→ razítko: šablona kompaktní \(180×37 mm\), kontroloval „EN check“/.test(log) && /→ razítko: schválil „DE Freigabe“, zákazník „Kunde GmbH“/.test(log), 'EN / DE klíče razítka');
   ok(/→ nepředepsané tolerance ISO 2768-fH/.test(log) && /Nepředepsané tolerance: ISO 2768-fH \(délky, úhly a sražení třída f – jemná, geometrie H\)/.test(log), 'drawing general f H → ISO 2768-fH');
   ok(/zákazník „Kunde GmbH“ \(v patičce\)/.test(log), 'kompaktní šablona: zákazník v patičce');
   ok(/✗.*šablona razítka „obří“ neexistuje/.test(await run('výkres razítko šablona=obří')), 'neznámá šablona → ✗ s nabídkou šablon');
@@ -195,7 +198,9 @@ const INTER = pngAdam7(241, 83, (x, y) => (x > 20 && x < 220 && y > 15 && y < 65
   ok(!/^✗/m.test(log) && /→ nepředepsané tolerance X\. ±0,1 \/ X\.X ±0,1 \/ X\.XX ±0,02/.test(log), 'ozvěna CADu „X. … / …“ a „desetinná ±0,1 / ±0,1 …“ bez ✗' + (first(log, /^✗.*$/m) ? ' – ' + first(log, /^✗.*$/m) : ''));
   // druhý list bez nepředepsaných tolerancí (pro kontrolu panelu při přepnutí listu)
   log = await run('výkres list nový "Detail"\nvýkres nepředepsané ne\nvýkres list 1');
-  ok(!/^✗/m.test(log), 'druhý list „Detail“ bez nepředepsaných tolerancí');
+  // vlna 24 (R9a): list agenta bez obecných tolerancí je ✗ (hlavička bez ISO 2768) – změna se provede (panel ji ukáže níže),
+  // jiný ✗ ne
+  ok(/✗ [^\n]*list Detail: hlavička bez obecné tolerance délek a úhlů \(ISO 2768-1\)/.test(log) && !/^✗(?![^\n]*list Detail: hlavička bez obecné tolerance)/m.test(log), 'druhý list „Detail“ bez nepředepsaných tolerancí → ✗ R9 u listu agenta' + (first(log, /^✗.*$/m) ? ' – ' + first(log, /^✗.*$/m).slice(0, 160) : ''));
 
   // ── GUI: výkresové prostředí, panel Razítko ──
   log = await run('výkres razítko šablona=nástrojářská\nvýkres');
