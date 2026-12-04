@@ -11,7 +11,8 @@
  *  * TXT-08: výrobní DXF zapíše kóty jako entity DIMENSION (blok *Dn s geometrií), zpětné čtení R19 projde a po dalším
  *    otevření (import DXF) jsou to kóty s hodnotou;
  *  * TG2-TABULKA-2X: kolo jako polotovar + řezání zubů se stejnými údaji = JEDNA tabulka ozubení na listu (zubů), jiné kolo
- *    dílu zůstane.
+ *    dílu zůstane;
+ *  * VYK-V13: vydání revize s tabulkou revizí přes pohled – rada k překryvu podle tabulky, která koliduje (ne „kusovník“).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -210,5 +211,23 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     const other = { ...doc.features.find((f) => f.name === "Kolo zuby")!, id: "jine", name: "Jiné kolo" } as typeof doc.features[number];
     (other as { data: Record<string, unknown> }).data = { ...(other as { data: Record<string, unknown> }).data, z: 18 };
     expect(drawingGearTables({ features: [...doc.features, other] }).map((t) => t.name)).toEqual(["Kolo zuby", "Jiné kolo"]);
+  }, 240_000);
+
+  it("VYK-V13: vydání revize, tabulka revizí přes pohled – rada míří na tabulku revizí, ne na rozdělení kusovníku", async () => {
+    const r = await runScript(new MemoryWorkspace(), [
+      "nový díl Deska_Rev", "kvádr 250 150 20", "výkres A4 na šířku pohledy horní měřítko 1:1",
+      'výkres revize A "změna: doplněna díra Ø9"', 'výkres revize B "Ø20 → Ø22"', "výkres vydat C", "výkres stav",
+    ].join("\n"), hostOf());
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/vydán jako rev\. C/);
+    const line = txt.split("\n").find((l) => l.startsWith("Překryvy na listu: ") && !l.startsWith("Překryvy na listu: 0"))!;
+    expect(line).toBeTruthy();
+    expect(line).toMatch(/tabulka revizí \(vpravo nahoře\) přes pohled: menší měřítko nebo větší formát listu/);
+    expect(line).not.toMatch(/kusovník/);
+    const { overlapAdvice, overlapIssueText } = await import("../drawing-overlaps");
+    const ov = (what: string) => ({ total: 1, byKind: { "table-geometry": 1 }, hits: [{ kind: "table-geometry" as const, at: [0, 0, 1, 1] as [number, number, number, number], what }], crossings: 0, balloons: 0 });
+    expect(overlapAdvice(ov("bom"))).toMatch(/^kusovník ve sloupcích/); // kusovník přes pohled dál radí kusovník
+    expect(overlapAdvice(ov("holes"))).toBe("tabulka děr přes pohled: menší měřítko nebo větší formát listu");
+    expect(overlapIssueText(ov("revisions"))).toMatch(/např\. tabulka revizí – tabulka revizí \(vpravo nahoře\)/);
   }, 240_000);
 });

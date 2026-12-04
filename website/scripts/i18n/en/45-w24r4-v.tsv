@@ -1,2 +1,6 @@
 # vlna 24, kolo 4, stopa v – výkres z protokolů TEXT/GUI
 DXF (AutoCAD R12, kóty jako objekty DIMENSION – po otevření je jde upravit) – otevře AutoCAD, ZWCAD, DraftSight, LibreCAD	DXF (AutoCAD R12, dimensions as DIMENSION objects – editable after opening) – opens in AutoCAD, ZWCAD, DraftSight, LibreCAD
+{0} přes čáru nebo centrovací značku rámu: jiný formát nebo orientace listu	{0} over a frame line or centring mark: another sheet size or orientation
+{0} přes pohled: menší měřítko nebo větší formát listu	{0} over a view: smaller scale or larger sheet size
+tabulka revizí (vpravo nahoře) přes pohled: menší měřítko nebo větší formát listu, starší revize lze z tabulky smazat (výkres revize smazat A)	revision table (top right) over a view: smaller scale or larger sheet size; older revisions can be deleted from the table (drawing revision delete A)
+tabulka údajů pružiny	spring data table
