@@ -8,3 +8,4 @@ Odebráno duplicitních kót: {0} (týž rozměr list kótuje jinak)	Duplicate d
 text × osa	text × centre line
 duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): {0} – {1}	duplicate dimension (ISO 129-1 – each dimension only once): {0} – {1}
 týž rozměr okótovaný dvakrát i v jiném pohledu nebo druhem kóty (52 přes obrys a Ø52, 165 × 165 a Ø165, popis díry Ø16 a R8) = ⚠ drawing.dim-duplicate (ISO 129-1, vlna 24 kolo 6) – nadbytečnou kótu smažte nebo ji dejte do závorky (výkres upravit aN pomocná=ano); dokótovat duplicitu nevytvoří	the same size dimensioned twice, even in another view or with another dimension kind (52 across the outline and Ø52, 165 × 165 and Ø165, hole callout Ø16 and R8) = ⚠ drawing.dim-duplicate (ISO 129-1, wave 24 round 6) – delete the redundant dimension or put it in parentheses (drawing edit aN aux=yes); auto-complete dimensions never creates a duplicate
+splní ji kóta {0}	satisfied by the {0} dimension

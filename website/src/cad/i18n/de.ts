@@ -10722,6 +10722,7 @@ export const DE: Record<string, string> = {
  "Spline se nepodařilo proložit body – body se nesmí opakovat.": "Der Spline konnte nicht durch die Punkte gelegt werden – Punkte dürfen sich nicht wiederholen.",
  "spline x,y x,y x,y … [uzavřít] | spline metoda řídicí x,y x,y x,y x,y | spline stupeň 2 x,y …": "spline x,y x,y x,y … [schließen] | spline methode skp x,y x,y x,y x,y | spline grad 2 x,y …",
  "splněno": "erfüllt",
+ "splní ji kóta {0}": "erfüllt durch das Maß {0}",
  "spočtené údaje pružin z tabulky v dílu": "berechnete Daten der Tabellenfedern im Teil",
  "spočtené údaje pružiny z tabulky do protokolu: poslední v historii, pojmenovaná nebo všechny pružiny dílu": "berechnete Daten einer Tabellenfeder ins Protokoll: die letzte im Verlauf, eine benannte oder alle Federn des Teils",
  "Spočteno": "Berechnet",

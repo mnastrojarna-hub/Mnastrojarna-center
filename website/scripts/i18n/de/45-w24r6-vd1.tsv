@@ -8,3 +8,4 @@ Odebráno duplicitních kót: {0} (týž rozměr list kótuje jinak)	Doppelte Ma
 text × osa	Text × Mittellinie
 duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): {0} – {1}	doppeltes Maß (ISO 129-1 – jedes Maß nur einmal): {0} – {1}
 týž rozměr okótovaný dvakrát i v jiném pohledu nebo druhem kóty (52 přes obrys a Ø52, 165 × 165 a Ø165, popis díry Ø16 a R8) = ⚠ drawing.dim-duplicate (ISO 129-1, vlna 24 kolo 6) – nadbytečnou kótu smažte nebo ji dejte do závorky (výkres upravit aN pomocná=ano); dokótovat duplicitu nevytvoří	dasselbe Maß zweimal bemaßt, auch in einer anderen Ansicht oder mit anderer Maßart (52 über die Kontur und Ø52, 165 × 165 und Ø165, Bohrungsbeschriftung Ø16 und R8) = ⚠ drawing.dim-duplicate (ISO 129-1, Welle 24 Runde 6) – überzähliges Maß löschen oder in Klammern setzen (zeichnung bearbeiten aN hilfsmass=ja); Maße ergänzen erzeugt kein doppeltes Maß
+splní ji kóta {0}	erfüllt durch das Maß {0}

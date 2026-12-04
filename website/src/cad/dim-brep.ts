@@ -805,13 +805,15 @@ const EQS_RE = () => new RegExp(`${[tr("rovnoměrně"), "rovnoměrně", "EQS", "
  */
 export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], g: PartGeom, bbox: [Vec3, Vec3] | null, baked: boolean, teeth: readonly { tip: number; root: number }[] = []): void {
   if (baked) return;
-  // celkový rozměr napříč osou obalového Ø (vd1 – brepRequirements `coax`): splněn kótou toho Ø
+  // celkový rozměr napříč osou obalového Ø (vd1 – brepRequirements `coax`): splněn kótou toho Ø; dokud Ø chybí, výpis
+  // u položky řekne, kterou kótou ji splnit (ne „165 × 165 i Ø165“ – REG4-2-3)
   for (const q of reqs) {
     if (q.kind !== "size" || !q.coax || q.status === "ok" || q.status === "unchecked") continue;
-    if (reqs.some((x) => x.id === q.coax && x.status === "ok")) {
+    const env = reqs.find((x) => x.id === q.coax);
+    if (env?.status === "ok") {
       q.status = "ok";
       delete q.why;
-    }
+    } else if (env && !q.why) q.why = tr("splní ji kóta {0}", env.label);
   }
   const box = bbox ?? g.bbox;
   const envs = g.cyls.filter((c) => isEnvelope(c, box, teeth));

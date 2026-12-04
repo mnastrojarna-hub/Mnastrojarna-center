@@ -116,6 +116,13 @@ describe("duplicity rotačních dílů – dokótovat je nevytvoří, kontrola j
     expect(x.codes).not.toContain("drawing.dims-incomplete");
   }, 300_000);
 
+  it("příruba bez kót: výpis chybějících u celkových 150 × 150 říká, že je splní kóta Ø150 (ne tři různé kóty)", async () => {
+    const x = await sheetOf(['nový díl "Příruba A"', "skica XY: kružnice 150", "vysunout 15", "výkres A4 na výšku pohledy horní,pravý", "kótovat nic", "výkres kontrola kót"]);
+    const overall = x.txt.split("\n").filter((l) => /\b150 \((délka X|šířka Y)\)/.test(l));
+    expect(overall.length).toBeGreaterThanOrEqual(2);
+    for (const l of overall) expect(l).toMatch(/150 \((délka X|šířka Y)\)[^;]*splní ji kóta Ø150/);
+  }, 300_000);
+
   it("popis díry „Ø16 skrz“ + ruční R8 na téže kružnici → ⚠ duplicita", async () => {
     const x = await sheetOf(['nový díl "Deska B"', "kvádr 60 40 10", "díra 16 skrz v 20 20", "výkres A3 na šířku pohledy horní,přední", "výkres dokótovat", "výkres kóta poloměr pohled horní střed 20 20 r 8", "výkres stav"]);
     const g = dimDuplicates(x.res.views, x.anns);
