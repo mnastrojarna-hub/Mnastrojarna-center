@@ -721,6 +721,12 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       const canvasAt = (h) => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [h.x, h.y]);
       const log = await run(['nový díl "Deska M"', 'kvádr 100 50 10', 'nový díl "Žebro M"', 'kvádr 10 50 40', 'nová sestava "Rám M"', 'vložit "Deska M" ukotvit', 'vložit "Žebro M" v 45 0 10'].join('\n'));
       ok(!/^✗/m.test(log), 'telefon U12: sestava Deska M + Žebro M');
+      // Správce historie otevřený z předchozího kroku zakrývá model – zavřít ho jako uživatel (týmž tlačítkem)
+      const cover = () => p.evaluate(() => { const c = [...document.querySelectorAll('canvas')].map((x) => x.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; const e = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2); return e ? (e.closest('aside') ? 'aside' : e.tagName) : '—'; });
+      const cov0 = await cover();
+      if (cov0 !== 'CANVAS') { const tb = p.getByRole('button', { name: 'Správce historie' }).first(); if (await tb.isVisible().catch(() => false)) { await tb.tap(); await p.waitForTimeout(600); } }
+      const cov1 = await cover();
+      ok(cov1 === 'CANVAS', `telefon U12: model volný ke klepnutí (${cov0} → ${cov1})`);
       await idle(); await run('zobraz přizpůsobit'); await p.waitForTimeout(2500);
       let btn = p.locator('[data-ribbon-group="Svary"] button').first();
       if (!(await btn.isVisible().catch(() => false))) { await p.getByRole('button', { name: 'Sestava', exact: true }).first().tap().catch(() => {}); await p.waitForTimeout(400); }
