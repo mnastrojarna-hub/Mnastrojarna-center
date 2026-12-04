@@ -550,7 +550,11 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       // VAZ-universal (vlna 24, kolo 3b): u tupého úhlu směrů os (cos β < 0 – osa válce z jádra míří „proti“) je f(0) = 180°, takže
       // zachycená fáze (nula = poloha při vytvoření) nedávala nulový zbytek a řešič komponentu převrátil; vztah se bere od f(0)
       const f = Math.atan2(Math.sin(x), Math.cos(x) * Math.cos(st.beta)) - Math.atan2(0, Math.cos(st.beta));
-      return [wrap(st.t2 - m.phase[1] / DEG - f) * L];
+      // REG-3-1 (vlna 24, kolo 4): vztah tan θ2 = tan θ1 / cos β má periodu 180° (vidlice kloubu je souměrná) – zbytek se bere do
+      // ±90°. Starší dokumenty (vztah bez odečtení f(0)) se od nových liší právě o 180°, takže se čtou stejně a nepohnou se;
+      // větev řešení drží spojitost (řešič jde z aktuální polohy, výstup se nikdy „nepřeklopí“)
+      const d = st.t2 - m.phase[1] / DEG - f;
+      return [(d - Math.PI * Math.round(d / Math.PI)) * L];
     }
     case "cam": {
       // vačka (B) – síť plochy v souřadnicích komponenty; zdvihátko (A) se převede do nich
