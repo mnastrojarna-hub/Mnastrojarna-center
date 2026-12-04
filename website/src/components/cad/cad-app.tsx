@@ -77,6 +77,7 @@ import { ShareCta } from "./share-cta";
 import { CommandPalette, type Command } from "./command-palette";
 import { extPickOf, getExtUi, type ExtActionApi } from "./ext";
 import { setDerivedAsmLookup } from "./ext/derived-ui";
+import { refMeasure } from "@/cad/ref-mesh";
 import { asmDocOf } from "@/cad/derived-part";
 import { weldFaceColors } from "@/cad/ext/weld-colors";
 import { extendMncad, runApiCmd, textSelectionNote, type ApiHost } from "./agent-api-host";
@@ -2242,6 +2243,14 @@ export function CadApp() {
     const run = computeBegin("measure", id.doc, histRef.current.present); // id výpočtu a revize vstupu (bod 12)
     const settle = () => run.end(seq === measureSeq.current && id.doc === docId.current ? "done" : "superseded");
     try {
+      // A5 (w24r4): referenční síť – body na síti se měří bez jádra (souřadnice, vzdálenost dvou bodů)
+      const refPts = result?.metrics?.refMesh && items.length <= 2 && items.every((x) => x.kind === "body" && !!x.point) ? items.map((x) => (x.kind === "body" ? x.point : undefined) as Vec3) : null;
+      if (refPts) {
+        const rm = refMeasure(refPts[0], refPts[1]);
+        const mid: Vec3 | null = rm.p2 ? [(rm.p1[0] + rm.p2[0]) / 2, (rm.p1[1] + rm.p2[1]) / 2, (rm.p1[2] + rm.p2[2]) / 2] : null;
+        keepMeasure({ rows: rm.rows, ...(rm.distance !== undefined ? { distance: rm.distance } : {}), p1: rm.p1, ...(rm.p2 ? { p2: rm.p2 } : {}), gfx: { lines: rm.p2 ? [[rm.p1, rm.p2]] : [], points: rm.p2 ? [rm.p1, rm.p2] : [rm.p1], labels: mid && rm.label ? [{ pos: mid, text: rm.label }] : [] } }, id, seq);
+        return settle();
+      }
       if (items.length > 2) {
         keepMeasure(await measureMany(items, (it) => cad.inspect(srcOf(it), refOf(it), densityOf(it))), id, seq);
         return settle();
@@ -3249,6 +3258,7 @@ export function CadApp() {
       }
       if (res.kind === "body") {
         const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data };
+        if (res.ref && f.type === "import") f.ref = true; // A5 (w24r4): velká síť = referenční síť
         openDocInTab({ ...base, kind: "part", features: [...base.features, f] }); // každý model ve vlastní záložce
         // úspěch se ohlásí až po výpočtu a zobrazení (settleImport); do té doby průběh s časem a Zrušit
         pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size };

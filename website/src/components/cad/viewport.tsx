@@ -24,6 +24,20 @@ import { boxPreviewText, boxSpecFor, buildBoxScene, mouseButtons, queryBox, type
 import { bodyOpacity, capModule, capStyles } from "@/cad/section-cap";
 import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updateCapOutline } from "./section-cap-gl";
 import { getListHint, subscribeListHint } from "./list-hint";
+import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
+
+/** A5 (w24r4): bod kliknutí na referenční síť přichycený k vrcholu zasaženého trojúhelníku (měření nad trojúhelníky) */
+function refMeshPoint(h: THREE.Intersection): Vec3 {
+  const pt: Vec3 = [h.point.x, h.point.y, h.point.z];
+  const geo = (h.object as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+  const pos = geo?.getAttribute("position");
+  if (!pos || !h.face) return pt;
+  const v = (i: number): Vec3 => {
+    const w = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(h.object.matrixWorld);
+    return [w.x, w.y, w.z];
+  };
+  return snapToTriangle(pt, [v(h.face.a), v(h.face.b), v(h.face.c)]).p;
+}
 
 /**
  * Režim výběru: „select“ = obecný výběr entit podle filtru; ostatní režimy slouží formulářům prvků
@@ -865,6 +879,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           if (v) return v;
           const ed = pickEdge(e, hc);
           if (ed) return ed;
+          // A5 (w24r4): referenční síť nemá plochy – klik = bod na síti (měření)
+          if (h && faceIdx === REF_FACE) return { kind: "body", point: refMeshPoint(h), ...ids(h.object) };
           return h && faceIdx >= 0 ? { kind: "face", index: faceIdx, point: pt, ...ids(h.object) } : null;
         }
       }

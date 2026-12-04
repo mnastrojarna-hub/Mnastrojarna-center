@@ -2078,6 +2078,13 @@ draft = 2D výkres v nové záložce – **DXF a DWG se s auto / tab / draft ote
 dokončení importu a výpočtu a vrátí protokol + stav dokumentu; chyba (nepodporovaný formát, prázdný soubor) = výjimka
 s důvodem. Export skici do DXF: \`await window.mncad.exportFile("dxf", { sketch: "Skica 1" })\` (výchozí otevřená, jinak
 poslední skica).
+**Referenční síť** (vlna 24 kolo 4, A5): síťový model (STL, OBJ, 3MF, glTF, PLY, OFF) nad 60 tis. trojúhelníků se otevře jako
+**referenční síť** – prvek Import s \`ref=ano\` se nepřevádí na těleso (sešití plošek trvalo u 390 tis. trojúhelníků minuty),
+zobrazí se a měří nad trojúhelníky: \`stav\` / strom prvku \`referenční síť 388 800 trojúhelníků · 100 × 100 × 100 mm · plocha ≈ 600 cm²
+· objem ≈ 1 000 cm³ · … ms (bez převodu na těleso)\` (objem jen u uzavřené sítě, jinak „síť není uzavřená (N hran bez páru) – objem se
+neurčí“ a ⚠ geom.volume-failed), metriky dílu přibližné (\`refMesh=\` trojúhelníků). V aplikaci Měřit: klik na síť = bod (přichytí
+se k vrcholu trojúhelníku), dva body = vzdálenost a ΔX/ΔY/ΔZ. Na síť nejde navázat dalšími prvky – převod na těleso: ve vlastnostech
+prvku Import tlačítko „Převést na těleso“, textem \`upravit "Import x.stl" ref=ne\` (a zpět \`ref=ano\`). Menší sítě se převádějí jako dřív.
 
 **Obraz.** \`await window.mncad.screenshot({ view: "iso", display: "shadedEdges", width: 1200, hints: true })\` vrátí
 \`{ mime: "image/png", width, height, base64 }\` – snímek 3D okna; při otevřené skice snímek skicáře (\`target: "3d"\`
