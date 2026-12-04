@@ -434,12 +434,17 @@ export function checkDims(dims: readonly RefDim[], view: RefView, mod: Geo, al: 
     }
     let model: number | undefined;
     let virtual = false;
+    /** místo kóty v modelu (souřadnice modelGeo – pohled s osou Y nahoru): kontrolní výkres na ně vloží tutéž kótu (K2-3) */
+    let place: RefDimCheck["place"];
     if ((d.kind === "diameter" || d.kind === "radius") && d.center) {
       const c = T(d.center);
       const want = d.kind === "diameter" ? d.value / 2 : d.value;
       let best: Circ | null = null;
       for (const m of mod.circles) if (Math.hypot(m.c[0] - c[0], m.c[1] - c[1]) <= Math.max(2, snapR) && (!best || Math.abs(m.r - want) < Math.abs(best.r - want))) best = m;
-      if (best) model = d.kind === "diameter" ? 2 * best.r : best.r;
+      if (best) {
+        model = d.kind === "diameter" ? 2 * best.r : best.r;
+        place = { c: best.c, r: best.r };
+      }
     } else if (d.p1 && d.p2) {
       const a = ((d.dirDeg ?? 0) * Math.PI) / 180;
       const u = alignVec(al, [Math.cos(a), Math.sin(a)]);
@@ -470,7 +475,10 @@ export function checkDims(dims: readonly RefDim[], view: RefView, mod: Geo, al: 
       };
       const q1 = snap(T(d.p1));
       const q2 = snap(T(d.p2));
-      if (q1 && q2) model = Math.abs((q2[0] - q1[0]) * u[0] + (q2[1] - q1[1]) * u[1]);
+      if (q1 && q2) {
+        model = Math.abs((q2[0] - q1[0]) * u[0] + (q2[1] - q1[1]) * u[1]);
+        place = { a: q1, b: q2, u };
+      }
     }
     if (model === undefined) {
       out.push({ dim: d, ok: false, how: "none", note: tr("bod kóty v modelu nenalezen") });
@@ -478,12 +486,14 @@ export function checkDims(dims: readonly RefDim[], view: RefView, mod: Geo, al: 
     }
     const m = Math.round(model * 1e4) / 1e4;
     const eq = (x: number) => Math.abs(x - m) <= 0.005 + 1e-9;
+    const push0 = out.push.bind(out);
+    const out1 = { push: (x: RefDimCheck) => push0(place ? { ...x, place } : x) };
     const vnote = virtual ? tr("bod ve virtuálním rohu (průsečík hran)") : undefined;
-    if (eq(d.value)) out.push({ dim: d, model: m, ok: true, how: "value", ...(vnote ? { note: vnote } : {}) });
-    else if (d.measured !== undefined && eq(d.measured) && d.check !== "mismatch") out.push({ dim: d, model: m, ok: true, how: "geometry", note: tr("text předlohy je zaokrouhlený – geometrie předlohy {0}", d.measured) });
-    else if (d.tol && m >= d.value + d.tol.lower - 1e-9 && m <= d.value + d.tol.upper + 1e-9) out.push({ dim: d, model: m, ok: true, how: "tolerance", note: tr("v toleranci, ne jmenovitá hodnota") });
-    else if (d.measured !== undefined && eq(d.measured)) out.push({ dim: d, model: m, ok: false, how: "value", note: tr("předloha si odporuje: text {0}, geometrie předlohy {1} – model odpovídá geometrii, ne textu kóty; ověřte u zákazníka", d.text, d.measured) });
-    else out.push({ dim: d, model: m, ok: false, how: "value" });
+    if (eq(d.value)) out1.push({ dim: d, model: m, ok: true, how: "value", ...(vnote ? { note: vnote } : {}) });
+    else if (d.measured !== undefined && eq(d.measured) && d.check !== "mismatch") out1.push({ dim: d, model: m, ok: true, how: "geometry", note: tr("text předlohy je zaokrouhlený – geometrie předlohy {0}", d.measured) });
+    else if (d.tol && m >= d.value + d.tol.lower - 1e-9 && m <= d.value + d.tol.upper + 1e-9) out1.push({ dim: d, model: m, ok: true, how: "tolerance", note: tr("v toleranci, ne jmenovitá hodnota") });
+    else if (d.measured !== undefined && eq(d.measured)) out1.push({ dim: d, model: m, ok: false, how: "value", note: tr("předloha si odporuje: text {0}, geometrie předlohy {1} – model odpovídá geometrii, ne textu kóty; ověřte u zákazníka", d.text, d.measured) });
+    else out1.push({ dim: d, model: m, ok: false, how: "value" });
   }
   return out;
 }
