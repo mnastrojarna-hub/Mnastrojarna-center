@@ -162,6 +162,9 @@ export const CODES = [
   { code: "spring.lost", level: "warn", key: "pružina „{0}“: ztracená dosedací plocha {1} – délka a síla nezkontrolovány; oprava: {2}" },
   // výsledek studie jen pro stav sestavy, pro který vznikl (vlna 22, bod 1); motory: rozsah × rychlost a začátek (body 9, 11) – cad/motor-model.ts
   { code: "motion.stale", level: "warn", key: "výsledek pohybové studie pro nynější stav sestavy neplatí – od výpočtu se změnilo: {0}; přepočítá ho „pohyb spustit“" },
+  // export snímků / videa studie bez prohlížeče (kolo 7b, bod 13 – cad/motion-frames.ts): APNG místo WebM, nebo nic
+  { code: "motion.video-format", level: "warn", key: "video studie: {0}" },
+  { code: "motion.video-failed", level: "error", key: "video studie neuloženo: {0}" },
   { code: "motion.recomputed", level: "note", key: "pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: {0}" },
   { code: "motion.start-jump", level: "warn", key: "motor {0}: začátek {1} neodpovídá aktuální hodnotě vazby {2} – v kroku 0 díl přeskočí" },
   { code: "motion.motor-short", level: "warn", key: "motor {0} nedojede na konec: jízda trvá {1} s, studie má {2} s" },
@@ -177,6 +180,8 @@ export const CODES = [
   { code: "compare.inexact", level: "note", key: "rozdílová tělesa nejsou spolehlivá (kontrola booleovských operací nesedí o {0} mm³) – shoda podle objemu a mapy odchylek" },
   { code: "material.density-assumed", level: "warn", key: "materiál „{0}“ zadán jen označením – hustota {1} g/cm³ ({2})" },
   { code: "material.class", level: "note", key: "materiál „{0}“ zařazen jako {1}" },
+  /** označení oceli u podtřídy oceli (ČSN 11 523 × 1.2311) – stejná skupina, hustota podle zvolené podtřídy (kolo 7b) */
+  { code: "material.class-family", level: "note", key: "materiál „{0}“ je třídy {1} – hustota podle zvolené třídy {2} ({3} g/cm³) ze stejné skupiny" },
   /** označení materiálu patří jiné třídě, než podle které se počítá hustota (vlna 22, bod 22g – kolo 7) */
   { code: "material.class-conflict", level: "warn", key: "materiál „{0}“ je třídy {1}, hustota se ale počítá podle třídy {2} ({3} g/cm³) – označení v razítku a třída si odporují: opravte označení, nebo zvolte třídu {1}" },
   // ── výkresy a předloha (5.2 č. 32, 33; kap. 8) ──
@@ -188,6 +193,10 @@ export const CODES = [
   // kusovník se na list nevejde ani ve sloupcích (vlna 22, bod 17) – rada: větší formát / kusovník na samostatném listu
   { code: "drawing.bom-overflow", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.tolerance-missing", level: "warn", key: "kóta {0} nemá toleranci" },
+  /** označená plocha / základna ze starší revize modelu znovu nalezena podle geometrie (`funkční dohledat`, výkres – kolo 7b) */
+  { code: "functional.refound", level: "note", key: "{0}: plocha po změně modelu dohledána podle geometrie – {1} → {2} ({3})" },
+  /** označenou plochu po změně modelu nejde jednoznačně dohledat – kontrola ji vynechá (nezkontrolováno) */
+  { code: "functional.lost", level: "warn", key: "{0}: plochu {1} po změně modelu nejde jednoznačně dohledat ({2}) – nekontroluje se; označte ji znovu" },
   // kontrola kót pro výrobní úplnost (vlna 22, bod 18 – cad/dim-complete.ts): chybí velikost / poloha prvku; přetolerování (ℹ)
   { code: "drawing.dims-incomplete", level: "warn", key: "list {0}: {1}" },
   // vlna 24, kolo 3 (stopa d – cad/drawing-sheetcheck.ts): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy

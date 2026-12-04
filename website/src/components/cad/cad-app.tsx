@@ -9,7 +9,8 @@ import { geometryText, treeStatus } from "@/cad/feature-levels";
 import { ValidityChip } from "./validity-chip";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { motionStoreVersion, subscribeMotionStore } from "@/cad/motion-cache";
 import { flushSync } from "react-dom";
 import { classifyClashes, clashSig } from "@/cad/clash-class";
 import { countsText, entryClashes, entryCounts, faultLeafIds } from "@/cad/clash-report";
@@ -33,7 +34,7 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
-import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
+import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
@@ -61,6 +62,7 @@ import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc
 import { copyText } from "@/lib/clipboard";
 import { CAD_LINKS } from "@/content/cad-links";
 import { SALES } from "@/content/site";
+import { rfqMail } from "@/cad/rfq";
 import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { pickSaveTarget, type SavedFile, setDirectDownload, writeSaved } from "@/lib/save-file";
@@ -102,6 +104,8 @@ import { bomPartInfo } from "@/cad/bom-model";
 import { kinPickFromModel } from "./asm-mates-kin";
 import { MotionPanel, pushMotionSignal, useMotionView, useMotorHighlight } from "./motion-panel";
 import { MotionDockSlot, useMotionDock } from "./motion-dock";
+import { MotionLiveViews } from "./motion-live-views"; // živé pohledy studie (kolo 7b, bod 14)
+import { findView as findStudyView } from "@/cad/motion-views";
 import { processView, useProcessMeshVer } from "./process-meshes"; // procesní vrstva: obrobek po střihu / otisku a odpad v kroku (vlna 22, bod 4)
 import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle pohybové studie (vlna 22, bod 6)
 import { useSpringBetween } from "./springs/spring-between";
@@ -1272,7 +1276,7 @@ export function CadApp() {
         if (docHasContent(doc)) {
           void storeRecentDoc(docId.current, json);
           const entry = { id: docId.current, name: doc.name, kind: docTabKind(doc), at: Date.now(), features: doc.kind === "assembly" ? (doc.components?.length ?? 0) : doc.kind === "draft" ? (doc.draft?.entities.length ?? 0) : doc.features.length };
-          const limit = loadSettings().recentLimit;
+          const limit = recentLimitOf(loadSettings().recentLimit);
           // náhled nejvýš jednou za 10 s (snímek 3D okna zmenšený na 160×120)
           if (Date.now() - lastThumb.current > 10_000 && vp.current) {
             lastThumb.current = Date.now();
@@ -1545,10 +1549,13 @@ export function CadApp() {
   /** zastaralé výstupy pro panel „Zastaralé výstupy“ (vlna 22, bod 20): uložené analýzy (A1 `staleResults`) a kopie dílů (D1) */
   // výsledky a díly čte z pracovního prostoru (měnitelný ref) – přepočet spouští změna uloženého výsledku kolizí / vazeb
   // (`clashEntry`, `mateRec`), čítač výsledků `resVer` a verze sestavy `asmVer`, proto jsou v závislostech i v těle
+  // + verze úložiště pohybových studií (kolo 7): výsledek studie vstupuje do seznamu sondou motion-cache.ts – po `pohyb spustit`
+  //   (panel, konzole) se doc nemění, panel by jinak dál ukazoval „pohybová studie neplatí“
+  const motionVer = useSyncExternalStore(subscribeMotionStore, motionStoreVersion, motionStoreVersion);
   const staleNow = useMemo(() => {
-    void [clashEntry, mateRec, resVer];
+    void [clashEntry, mateRec, resVer, motionVer];
     return doc.kind === "draft" ? [] : staleResults(engineRef.current!.ws, docKeyNow, doc);
-  }, [doc, docKeyNow, clashEntry, mateRec, resVer]);
+  }, [doc, docKeyNow, clashEntry, mateRec, resVer, motionVer]);
   const copiesNow = useMemo(() => {
     void asmVer;
     return isAsm ? staleCopies(doc, (n) => engineRef.current?.ws.findPart(n) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c) })) : [];
@@ -3153,10 +3160,14 @@ export function CadApp() {
       const file = `${safeName(doc.name)}.step`;
       download(file, () => buf, "application/step");
       track("cad_to_rfq");
-      if (isAutomation()) return flash(tr("STEP {0} stažen – e-mail se v automatizaci neotevírá (dotaz prohlížeče na poštovní program), pošlete ho na {1}.", file, SALES.email));
-      const body = tr("Dobrý den,\n\nposílám model z Mnástrojárna CAD – soubor {0} jsem si stáhl do počítače a přikládám ho.\n\nMnožství:\nMateriál:\nTermín:\n\nS pozdravem\n", file);
+      const mail = rfqMail(SALES.email, doc.name, file);
+      // automatizace (QA-3 SITE-UI-001): poštovní program se neotevírá – návrh e-mailu je v hlášce i v [data-rfq-mail]
+      if (isAutomation()) {
+        document.body.dataset.rfqMail = mail.href;
+        return flash(tr("STEP {0} stažen – e-mail se v automatizaci neotevírá (dotaz prohlížeče na poštovní program), pošlete ho na {1}.", file, SALES.email));
+      }
       setTimeout(() => {
-        window.location.href = `mailto:${SALES.email}?subject=${encodeURIComponent(`Poptávka z webu – ${doc.name}`)}&body=${encodeURIComponent(body)}`;
+        window.location.href = mail.href;
       }, 600);
     } catch (e) {
       flash((e as Error).message);
@@ -4331,7 +4342,7 @@ export function CadApp() {
               <AsmTree doc={doc} selected={asmSel} picked={subPick.ids} onSelect={selectAsmComp} onCommit={(d) => { commit(d); if (d.mates !== doc.mates) void resolveMates(d); }} onContext={(x, y, entries) => setCtx({ x, y, entries })} menuFor={compMenu} mateStatus={mateStatus} mateState={hasMates ? mateState : undefined} onResolve={() => void resolveMates(doc)} onRepick={repick.start} onRepickSpring={repick.startSpring} repickMate={repick.active?.mate ?? null} onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))} />
               </>
             ) : (
-              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} />
+              <Manager doc={doc} status={treeSt} activeId={activeId} sketchId={sketchId} onSelect={selectFeature} onCommit={commit} onContext={(x, y, entries) => setCtx({ x, y, entries })} bodies={result?.bodies} onActivateBody={(name) => commit({ ...doc, activeBody: name })} tab={mgrTab} onTab={setMgrTab} selectedIds={featSel ? Object.keys(featSel) : undefined} bodyHidden={bodyHidden} onToggleBody={result?.mesh ? () => setBodyHidden((v) => !v) : undefined} onMarkProfile={doc.kind !== "assembly" && doc.kind !== "draft" ? (f) => void runAgentRef.current(`funkční profil "${f.name.replace(/"/g, "")}"`).then((t) => flash(t.split("\n").find((l) => /^[✓✗]/.test(l.trim())) ?? t.split("\n")[0])) : undefined} />
             )}
           </aside>
 
@@ -4400,6 +4411,7 @@ export function CadApp() {
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
                   showTriad={prefs.showTriad}
+                  showViewCube={prefs.showViewCube}
                   edgeWidth={prefs.edgeWidth}
                   zoomToCursor={prefs.zoomToCursor}
                   invertZoom={prefs.invertZoom}
@@ -4412,7 +4424,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
+                scene={{ mesh: result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), vertexColors: cmpShown?.colors ?? vertexColors, overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);
@@ -4585,6 +4597,8 @@ export function CadApp() {
                 onDoc={commit}
                 onClose={() => setMotionOpen(false)}
                 flash={flash}
+                // kolo 7b, bod 14: pohledy videa živě a synchronně v panelu (softwarový vykreslovač, WebGL i bez něj)
+                liveViews={<MotionLiveViews views={(doc.motion?.video?.views ?? []).map((r) => findStudyView(doc.motion, r)).filter((v): v is NonNullable<typeof v> => !!v)} scene={{ mesh: null, assembly: asmViews, display: prefs.display === "wireframe" ? "shadedEdges" : prefs.display }} />}
                 // vlna 22 (body 13–14): pohledy studie a export snímků – kamera a řez okna, sejmutí plátna 3D okna / softwarového náhledu
                 player={{
                   camera: () => vp.current?.viewState?.() ?? null,
@@ -5062,6 +5076,7 @@ export function CadApp() {
             onDrawingsCommit={(d) => commitWith((cur) => ({ ...cur, drawings: d }))}
             onExported={(e) => recordOutput((cur) => recordExport(cur, e).doc)}
             onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
+            onRefindMarks={doc.kind !== "assembly" && doc.kind !== "draft" ? () => void runAgentRef.current("funkční dohledat").then((t) => flash(t.split("\n").find((l) => /^\s*(→|✗)/.test(l)) ?? t.split("\n")[0])) : undefined}
             staleCopies={copiesNow}
             onRunText={(t) => runAgentRef.current(t)}
             onPropsChange={(p) => commit({ ...doc, props: p })}

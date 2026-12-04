@@ -357,16 +357,42 @@ export async function loadRecent(): Promise<RecentDoc[]> {
   }
 }
 
-/** Přidá / aktualizuje záznam; bez nového náhledu zůstane dosavadní. */
+/** platný počet nedávných souborů (Nastavení → Soubory): celé číslo 1…30, jinak výchozích 12 */
+export const recentLimitOf = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 30 ? v : 12);
+
+/**
+ * Přidá / aktualizuje záznam; bez nového náhledu zůstane dosavadní. Záznamy nad limitem se odeberou i s uloženým dokumentem
+ * (QA-3 SETF-004, vlna 24 r3: dřív v úložišti zůstal šifrovaný dokument bez záznamu).
+ */
 export async function pushRecent(r: RecentDoc, limit = 12) {
   try {
     const list = await loadRecent();
     const prev = list.find((x) => x.id === r.id);
     const next = list.filter((x) => x.id !== r.id);
     next.unshift({ ...r, thumb: r.thumb ?? prev?.thumb });
-    await vaultSet(RECENT, JSON.stringify(next.slice(0, limit)));
+    await writeRecent(next, limit);
   } catch {
     /* ignore */
+  }
+}
+
+async function writeRecent(list: RecentDoc[], limit: number) {
+  const n = recentLimitOf(limit);
+  await vaultSet(RECENT, JSON.stringify(list.slice(0, n)));
+  for (const x of list.slice(n)) vaultRemove(`mn-cad-doc-${x.id}`);
+}
+
+/**
+ * Nový počet nedávných souborů platí hned (QA-3 SETF-004): seznam se zkrátí po uložení Nastavení, ne až při dalším
+ * automatickém uložení dokumentu. Vrací počet ponechaných záznamů (bez úložiště 0).
+ */
+export async function trimRecent(limit: number): Promise<number> {
+  try {
+    const list = await loadRecent();
+    if (list.length > recentLimitOf(limit)) await writeRecent(list, limit);
+    return Math.min(list.length, recentLimitOf(limit));
+  } catch {
+    return 0;
   }
 }
 

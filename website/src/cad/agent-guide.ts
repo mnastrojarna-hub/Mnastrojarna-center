@@ -954,8 +954,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   kořene skupiny – znaky mezera , : = " % zapsané jako v URL, \`%20\` = mezera; kolo 7).
 - \`pohyb\` / \`pohyb stav\` – definice a souhrn (pohyb tuhých skupin, kolize po třídách – první skutečná, nesplněné vazby); \`pohyb krok 12\` – polohy
   v kroku; \`pohyb export csv\` – tabulka (krok; čas; motory; X Y Z RX RY RZ každé komponenty; stopa; kolize) přímo v protokolu;
-  \`pohyb přehrát [smyčka]\`, \`pohyb zastavit\`, \`pohyb export png|webm\` (snímky ZIP / video z 3D okna, jen v aplikaci; prohlížeč bez kodéru WebM = animované PNG se
-  stejným časováním a ⚠);
+  \`pohyb přehrát [smyčka]\`, \`pohyb zastavit\`, \`pohyb export png|webm\` (snímky ZIP / video; prohlížeč bez kodéru WebM = animované PNG se
+  stejným časováním a ⚠; v CLI/HTTP softwarovým vykreslovačem: PNG = ZIP, WebM = animované PNG ⚠ \`motion.video-format\`);
   \`pohyb kroky 48 čas 2 kolize vyp\`, \`pohyb motor smazat 1\`, \`pohyb smazat\`.
 - API: \`await window.mncad.motion('motor rotační "Klika" 0..360 krok 5')\` (text = volitelný příkaz \`pohyb …\` předem) vrátí
   \`{ steps: [{ step, t, motors, comps: { "Píst": { position, rotation } }, trace?, clashes?, conflicts }], summary, collision, csv }\`;
@@ -1095,12 +1095,16 @@ ostatní snímky \`pohyb krok\` / CSV označí „nekontrolováno“. Kinematick
   moment\`, motor \`tam a zpět\` a \`pohyb stav\` běží v enginu; stručný protokol má strojový řádek studie
   \`= … motion … mode=dyn bodies=2 spring.max=107N@0.24s stops=2 return=0.375s [drift=…%]\`, \`pohyb export csv\` zapíše soubor se
   sloupci dynamiky a STEP sestavy obsahuje pružiny jako skutečná tělesa v aktuální délce. Jen v aplikaci zůstává panel s grafem,
-  přehrání a snímky (\`pohyb přehrát\` ℹ \`ui.no-view\`, \`pohyb export png|webm\` ✗ \`host.app-only\`).
+  přehrání (\`pohyb přehrát\` ℹ \`ui.no-view\`). \`pohyb export png|webm\` v CLI/HTTP vykreslí snímky softwarovým vykreslovačem
+  (stejný plán, polohy, pohledy a řez jako aplikace; bez anotace v obraze): PNG = ZIP \`<sestava>-pohyb-snimky.zip\`, WebM =
+  animované PNG \`<sestava>-pohyb-video.png\` se stejným časováním a ⚠ \`motion.video-format\` (kodér WebM má jen prohlížeč);
+  nehybný nebo neodpovídající soubor = ✗ \`motion.video-failed\`, nic se nezapíše.
 - Pohledy studie a video s pevným časováním (vlna 22): \`pohyb pohled uložit "Řez pružinami" řez Y 50 kamera přední\` uloží do studie
   pohled (kamera: pojmenovaný pohled, nebo \`směr dx dy dz cíl x y z výška H\`; řez osou, \`řez normála …\`, nebo \`bez řezu\`),
   \`pohyb pohled "Řez pružinami"\` ho zvolí pro přehrávání a export (v CLI ℹ \`ui.no-view\`, dokument si volbu pamatuje),
   \`pohyb pohledy\` vypíše uložené. \`pohyb video rychlost 0,25 fps 30\` (nebo \`délka 5\`, \`pohled "A" "B"\` = synchronní dlaždice,
-  \`anotace vyp\`) uloží volby a vypíše plán \`video 2,6 s = 4 × délka studie 0,65 s · rychlost 0,25× · 30 fps · 78 snímků
+  \`anotace vyp\`; pohledy videa se v aplikaci kreslí i živě a synchronně v panelu studie – „Živé pohledy“, každý svou kamerou
+  a řezem) uloží volby a vypíše plán \`video 2,6 s = 4 × délka studie 0,65 s · rychlost 0,25× · 30 fps · 78 snímků
   (tolerance ±1 snímek = ±0,033 s)\` se strojovým řádkem \`= … video seconds=2.6 study=0.65 fps=30 frames=78 speed=0.25 ratio=4\`.
   \`pohyb export webm|png [tytéž volby]\` exportuje snímky s časovou značkou i/fps (žádný záznam obrazovky): délka videa = délka
   studie / rychlost ± 1 snímek nezávisle na počtu kroků a rychlosti vykreslení; aplikace soubor zpětně přečte a obraz zkontroluje
@@ -2144,8 +2148,8 @@ pixely v 3D okně:
    náhled** (\`[data-viewport-fallback="soft"]\`, plátno \`[data-soft-canvas]\`). Horní lišta hlásí neutrálně (ne jako chybu)
    **„Softwarové zobrazení – WebGL není dostupné“** (\`[data-env-status="soft"]\`, klik ukáže omezení) a vedle dál stav
    jádra a přepočtu (\`[data-core-status]\`: \`loading|ready|busy|stale|error\`) – omezení prostředí není chyba modelu.
-   Náhled nekreslí: perspektivu (je pravoúhlý), gizmo přesunu, skici a pomocné roviny v modelu, mřížku, analýzy ploch
-   (zebra, úkosy, tloušťka, křivost), barevnou mapu odchylek, duchy porovnání, grafiku měření a stopu bodu pohybové studie,
+   Náhled nekreslí: perspektivu (je pravoúhlý), gizmo přesunu, skici a pomocné roviny v modelu, mřížku, zebru
+   (mapy křivosti, tloušťky stěny, úkosů a odchylek kreslí barevně – vlna 24), duchy porovnání, grafiku měření (stopu bodu pohybové studie kreslí),
    hřebeny křivosti / řídicí body ploch třídy A – čísla dávají text a panely (\`analýza …\`, \`měřit\`,
    \`porovnat\`, \`pohyb stav\`); seznam je pod „Proč nevidím 3D?“ (\`[data-soft-limit]\`, cad/soft-view.ts).
    Výběr v něm funguje stejně jako ve 3D okně: **klik** vybere plochu (nejbližší ke kameře), hranu (do ~6 px, jen
@@ -2250,6 +2254,13 @@ pixely v 3D okně:
   Kontrola kót u funkčního prvku chce velikost, polohu **od základny** na téže ose a toleranci na kótě (předepsaná musí
   sedět) – bez tolerance ⚠ \`drawing.tolerance-missing\`; přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na rozměru, který funkční
   není = ℹ \`drawing.tol-nonfunctional\` (přetolerování). Bez vyznačení: „tolerance neověřeny (funkční prvky nevyznačeny)“.
+  \`funkční profil "Skica 1" ±0,02\` (EN \`functional profile\`, DE \`funktional profil\`; GUI: pravé tlačítko na skicu / prvek ve
+  stromu → Označit profil jako funkční) označí profil jako celek – funkční jsou všechny velikosti a polohy obrysů skici.
+  Plocha / základna označená na starší revizi modelu se před výpočtem listu (a příkazem \`funkční dohledat\`, GUI „Dohledat
+  podle geometrie“ v kontrole kót) najde znovu jen při geometrické shodě (táž plocha, nebo táž rovina / osa s překryvem) –
+  ℹ \`functional.refound\`; plocha, která se posunula nebo není jednoznačná, ⚠ \`functional.lost\` a zůstává „nezkontrolováno“.
+  Poloha šikmé díry se kontroluje v bodě vstupu (úhel osy „nezkontrolováno“), skica na ploše rovnoběžné se základní rovinou
+  jako na základní rovině; skica v šikmé rovině „nezkontrolováno“.
 - **Výstupní brána výkresu (vlna 24, R19–R21)** – každý soubor výkresu z textové cesty (\`výkres export …\`,
   \`výkres export … dokument\`, CLI \`--formats\`, HTTP, \`window.mncad.exportDrawing\`) projde jedním místem:
   1. **otevřené body** listu: varování listu (nepředepsané tolerance, neúplné kóty, ztracené úpravy, uzavřené řetězce R18b,
@@ -2940,7 +2951,8 @@ díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5
 - Výsledek prvku se v protokolu vypíše **až po výpočtu**. Řádek „→ … – výsledek po výpočtu níže“ (ℹ \`op.accepted\`) jen
   potvrzuje přijetí příkazu – u nového prvku, u úpravy (\`upravit\`, \`smazat\`, \`přesunout\`, \`proměnná\`, \`konfigurace\`,
   entita / kóta skici, \`zpět\`), u příkazů výkresu („… – výsledek po vyhodnocení listu níže“; pak ✓ „list … vyhodnocen bez
-  nálezů“ nebo ✗ / ⚠ listu) i u načtení dokumentu s prvky (JSON na řádku, \`otevřít\`, \`--open\`: po ověřovací stavbě na
+  nálezů“ nebo ✗ / ⚠ listu; ✓ jen u listu bez nálezu i jinde v běhu a – u dílu – se zadanými nepředepsanými tolerancemi,
+  jinak ℹ „list … vyhodnocen – nálezy listu hlásí řádek N“ / „… nepředepsané tolerance nezadány“) i u načtení dokumentu s prvky (JSON na řádku, \`otevřít\`, \`--open\`: po ověřovací stavbě na
   řádku načtení ✗ / ⚠ vadného prvku, nebo ✓ „dokument … postaven: prvků N, bez ⚠ a ✗ · těleso platné“; ℹ \`doc.unchecked\`,
   když se platnost tělesa nekontrolovala). Běžný (ne přísný) běh staví model jednou na konci – ověřen je tedy stav po
   POSLEDNÍ změně. Řádek, po kterém přišla další změna a který nemá výsledek žádného prvku, dostane ℹ \`op.superseded\`
@@ -3080,8 +3092,8 @@ v hostiteli:
 - **Výstupy textem** (\`uložit\`, \`export …\`, \`výkres export …\`, \`skica export dxf\`, \`sdílet\`, \`odkaz\`) fungují v CLI/HTTP
   stejně jako v aplikaci: soubor jde do \`--out\` (HTTP \`files\`), řádek F – viz „Výstupy textem – soubory, PDF všech
   listů, base64, odkazy“ na konci. Navíc volby \`--formats step,pdf,…\` a \`--share\` (HTTP \`formats\`, \`share\`).
-- **Akce jen pro aplikaci** (\`akce …\`, \`barva plochy\`, analýzy a formařské nástroje, \`výkres export png\`, export snímků
-  pohybu) dávají v CLI/HTTP ✗ \`host.app-only\` – nikdy tiše. Výjimka: \`pružina tabulka …\` (= \`akce spring.table\`) čte jen
+- **Akce jen pro aplikaci** (\`akce …\`, \`barva plochy\`, analýzy a formařské nástroje, \`výkres export png\`) dávají
+  v CLI/HTTP ✗ \`host.app-only\` – nikdy tiše (snímky a video pohybu CLI vykreslí samo, viz Pohybová studie). Výjimka: \`pružina tabulka …\` (= \`akce spring.table\`) čte jen
   dokument, provádí ji engine i v CLI/HTTP (řádek \`= … api … springs=1 name=… R=…N/mm Ln=…mm …\`).
 - **Úlohy HTTP** (\`mncad serve\`): každý \`POST /run\` je úloha s id (\`j<n>\`, nebo vlastní \`"id": "…"\` v těle – pak ji lze
   zrušit ještě před odpovědí); \`GET /runs\` a \`GET /run/<id>\` vrátí stav (čeká ve frontě relace / počítá / dokončeno /
@@ -3203,9 +3215,9 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do \`--out\` (řádek \
 - **STEP / BREP** se po zápisu znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen
   kontrola; v přísném režimu proběhne kontrola před zápisem a soubor, jehož nález běh zastaví, se nezapíše (ani soubor
-  bez tělesa / s volnými plochami, ani ⚠ \`out.reload-invalid\` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F \`check=ok|fail\`, při rozdílu ⚠ \`out.check-failed\` (soubor nejde načíst = ✗). „→ věrná kopie
+  bez tělesa / s volnými plochami, ani ⚠ \`out.reload-invalid\` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F \`check=ok|fail|unchecked\` (\`unchecked\` = odpovídá modelu, platnost souboru nezkontrolována), při rozdílu ⚠ \`out.check-failed\` (soubor nejde načíst = ✗). „→ věrná kopie
   modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch, více těles po tělesech – každé do 400 ploch; jinak ℹ „→ odpovídá
-  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ \`out.reload-invalid\` s počtem vadných ploch, a jen soubor
+  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓, řádek F \`check=unchecked\` – přísný režim, \`--strict\` i řádek \`přísně\`, kontroluje platnost souboru bez meze ploch u \`export step\` i u STEP z \`--formats\`), jinak ⚠ \`out.reload-invalid\` s počtem vadných ploch, a jen soubor
   s ≥ 1 objemovým tělesem a bez volných ploch: soubor bez tělesa = ✗ \`out.no-solid\` (i když
   odpovídá modelu z ploch), volné skořepiny / plochy vedle tělesa = ⚠ \`out.free-surfaces\` s počty (u sestavy jména
   komponent). STL / 3MF a \`export step bez kontroly\` soubor zpětně nečtou – posoudí složení modelu (stejné kódy). Objem a
@@ -3324,7 +3336,7 @@ O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb7
     \`…/cad#r=<cesta>.<klíč>[.p<sůl>]\` – úložiště Supabase. V Node odkaz otevře \`openShareLink(parseShareHash(hash))\`
     (share.ts).
 - Mnoho souborů a málo místa ve stručném protokolu: místo jednotlivých řádků F jeden souhrnný
-  \`F <formát|mixed> "*" <bajty>B files=<n> formats=… [check=ok|fail] [run=fail]\`; jednotlivé soubory jsou v
+  \`F <formát|mixed> "*" <bajty>B files=<n> formats=… [check=ok|fail|unchecked] [run=fail]\`; jednotlivé soubory jsou v
   \`protocol-full.txt\` a v JSON \`files\`.
 
 \`\`\`

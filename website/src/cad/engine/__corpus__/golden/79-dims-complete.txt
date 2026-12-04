@@ -34,7 +34,7 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
   přední (x = X, y = Z): x 0…100, y 0…20 mm · 2:1 · na listu x 115…315, y 233…273
   horní (x = X, y = Y): x 0…100, y 0…60 mm · 2:1 · na listu x 115…315, y 89…209
 ℹ řádek 13: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø8 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+ℹ řádek 13: výkres: list „List 1“ vyhodnocen – nálezy listu hlásí řádek 13
 ✓ Kvádr 1 (box) · přidáno 120000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 24000 mm³ · těleso platné
 ✓ Sloučení 1 (combine) · úběr 12000 mm³ (50 % nástroje) · těleso platné
