@@ -298,4 +298,64 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     const flat = bomCsv(computeBom(top, info)).split("\r\n");
     expect(flat.filter((l) => /Díl [AB]/.test(l)).every((l) => l.split(";")[druh] === "vyráběný")).toBe(true);
   });
+  it("GUI-B08 / K1-7: připojovací rozměry listu sestavy – volné díry ukotvené základny (Ø, rozteč), díra s čepem se nepočítá", async () => {
+    const ws = new MemoryWorkspace();
+    const asm = [
+      "nový díl Základna",
+      "kvádr 200 100 10",
+      "díra 9 skrz v 20 20",
+      "díra 9 skrz v 180 20",
+      "díra 9 skrz v 20 80",
+      "díra 9 skrz v 180 80",
+      "díra 10,5 skrz v 100 50",
+      "nový díl Čep",
+      "válec 10 30",
+      "nová sestava Rám",
+      'vložit "Základna" ukotvit',
+      'vložit "Čep" v 100 50 10',
+      "výkres A3 na šířku pohledy přední,horní",
+      "výkres kusovník ano",
+      "výkres balónky ano",
+      "výkres stav",
+    ];
+    const r = await runScript(ws, asm.join("\n"), hostOf());
+    const txt = formatConsole(r);
+    const line = txt.split("\n").find((l) => l.startsWith("Kontrola listu sestavy"))!;
+    expect(line).toContain("připojovací rozměry 0/3 (volné díry ukotvené komponenty Základna)");
+    expect(line).not.toContain("nezkontrolovány");
+    expect(txt).toMatch(/chybí: .*připojovací rozměry \(0\/3: 4× Ø9 \(Základna\), rozteč děr 160 \(X, Základna\), rozteč děr 60 \(Y, Základna\)\)/);
+    // díra Ø10,5 s čepem v ose = vnitřní uložení, ne připojovací rozměr
+    expect(line).not.toContain("10,5");
+    expect(txt).not.toMatch(/připojovací rozměry \([^)]*10,5/);
+    // konstruktér okótuje průměr a rozteče děr základny v pohledu shora → 3/3, chybí jen výkresy dílů
+    const r2 = await runScript(ws, ["výkres kóta průměr pohled horní střed 20 20", "výkres kóta vodorovně pohled horní 20 20 180 20", "výkres kóta svisle pohled horní 180 20 180 80", "výkres stav"].join("\n"), hostOf());
+    const t2 = formatConsole(r2);
+    expect(t2.split("\n").find((l) => l.startsWith("Kontrola listu sestavy"))).toContain("připojovací rozměry 3/3");
+    expect(t2).not.toMatch(/chybí: [^\n]*připojovací rozměry/);
+  });
+
+  it("GUI-B08 / K1-7: sestava bez volných děr základu – výpis beze změny „nezkontrolovány (určí konstruktér)“", async () => {
+    const { asmConnectionDims, connDimCheck } = await import("../drawing-sheetcheck");
+    const { emptyDoc } = await import("../types");
+    const { emptyAssembly, partComponent } = await import("../assembly");
+    const plate = (holes: [number, number][], d = 9): CadDoc => ({ ...emptyDoc("Deska"), features: [{ id: "b", name: "Kvádr 1", type: "box", size: [100, 60, 10], position: [0, 0, 0], centered: false, mode: "new" }, ...holes.map(([x, y], i) => ({ id: `h${i}`, name: `Díra ${i + 1}`, type: "hole", position: [x, y, 10], axis: "Z", flip: false, diameter: d, depth: 0, cbDiameter: 0, cbDepth: 0 }))] } as CadDoc);
+    const box: [[number, number, number], [number, number, number]] = [[0, 0, 0], [100, 60, 10]];
+    // bez ukotvené komponenty / bez děr: null
+    expect(asmConnectionDims({ ...emptyAssembly("S"), components: [partComponent(plate([[10, 10]]))] }, box)).toBeNull();
+    expect(asmConnectionDims({ ...emptyAssembly("S"), components: [{ ...partComponent(plate([])), fixed: true }] }, box)).toBeNull();
+    // díry na kružnici → roztečná kružnice Ø; jediná díra → poloha od kraje (kterýkoli kraj)
+    const ring = plate([0, 90, 180, 270].map((a) => [50 + 20 * Math.cos((a * Math.PI) / 180), 30 + 20 * Math.sin((a * Math.PI) / 180)] as [number, number]));
+    const c1 = asmConnectionDims({ ...emptyAssembly("S"), components: [{ ...partComponent(ring), fixed: true }] }, box)!;
+    expect(c1.dims.map((x) => x.label)).toEqual(["4× Ø9 (Deska)", "roztečná kružnice Ø40 (Deska)"]);
+    const c2 = asmConnectionDims({ ...emptyAssembly("S"), components: [{ ...partComponent(plate([[15, 40]])), fixed: true }] }, box)!;
+    expect(c2.dims.map((x) => [x.label, x.values])).toEqual([["Ø9 (Deska)", [9]], ["poloha díry 15 od kraje (X, Deska)", [15, 85]], ["poloha díry 20 od kraje (Y, Deska)", [40, 20]]]);
+    const chk = connDimCheck(c2.dims, [{ s: "Ø9", layer: "dim" }, { s: "85", layer: "dim" }, { s: "40" }]);
+    expect(chk.map((x) => x.present)).toEqual([true, true, true]);
+    // souosá vazba s poloměrem díry = obsazená díra (šroub / čep), nic ke kontrole
+    const base = { ...partComponent(plate([[15, 40]])), fixed: true };
+    const pin = partComponent(emptyDoc("Kolík"));
+    expect(asmConnectionDims({ ...emptyAssembly("S"), components: [base, pin], mates: [{ id: "m", type: "concentric", a: { compId: pin.id, face: 0 }, b: { compId: base.id, face: 5, radius: 4.5 } }] }, box)).toBeNull();
+    // souosá vazba na základ bez poloměru s komponentou bez osy – obsazenost nelze posoudit → nezkontrolováno
+    expect(asmConnectionDims({ ...emptyAssembly("S"), components: [base, pin], mates: [{ id: "m", type: "concentric", a: { compId: pin.id, face: 0 }, b: { compId: base.id, face: 5 } }] }, box)).toBeNull();
+  });
 });

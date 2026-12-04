@@ -6,3 +6,9 @@ tabulka revizí (vpravo nahoře) přes pohled: menší měřítko nebo větší 
 tabulka údajů pružiny	spring data table
 ✓ výkres zavřen – zpět v modelu; výkres zůstává v dokumentu	✓ drawing closed – back in the model; the drawing stays in the document
 zavře výkresové prostředí jako tlačítko „Zavřít výkres“ – zpět v modelu, výkres zůstává v dokumentu (v CLI jen ℹ)	closes the drawing workspace like the Close drawing button – back in the model, the drawing stays in the document (CLI: ℹ only)
+; úplnost kót dílů kontrolují výkresy dílů	; completeness of part dimensions is checked by the part drawings
+poloha díry {0} od kraje ({1}, {2})	hole position {0} from the edge ({1}, {2})
+připojovací rozměry ({0}/{1}: {2})	connection dimensions ({0}/{1}: {2})
+připojovací rozměry {0}/{1} (volné díry ukotvené komponenty {2})	connection dimensions {0}/{1} (free holes of the fixed component {2})
+rozteč děr {0} ({1}, {2})	hole pitch {0} ({1}, {2})
+roztečná kružnice Ø{0} ({1})	pitch circle Ø{0} ({1})

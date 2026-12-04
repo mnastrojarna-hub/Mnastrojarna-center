@@ -2304,6 +2304,13 @@ pixely v 3D okně:
   `drawing.asm-incomplete` (list agenta ✗, člověka ⚠) – list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu
   některého vyráběného dílu (`výkres kontrola kót` na listu sestavy vypíše „Kontrola listu sestavy: …“; připojovací
   rozměry ověří konstruktér). Svařenec na jednom listu je díl – kontroluje ho kontrola kót z tělesa.
+- **Připojovací rozměry listu sestavy (kolo 4, GUI-B08)**: má-li sestava ukotvenou komponentu (`vložit "X" ukotvit`) s volnými
+  děrami, „Kontrola listu sestavy“ vypíše „připojovací rozměry n/m“ – Ø / závit skupiny děr, rozteč (rozsah středů na osách
+  kolmých k ose díry; díry na kružnici = roztečná kružnice Ø) a u jediné díry polohu od kraje obálky; hodnotou jako celkové
+  rozměry. Díra s čepem / šroubem / pouzdrem v ose (souosá vazba s jejím poloměrem nebo osa válce jiné komponenty) je vnitřní
+  uložení a nepočítá se. Chybějící jsou v `drawing.asm-incomplete` („připojovací rozměry (0/3: 4× Ø9 (Základna), rozteč
+  děr 160 (X, Základna) …)“); kótujte je ručně: `výkres kóta průměr pohled horní střed 20 20`, `výkres kóta vodorovně
+  pohled horní 20 20 180 20`. Bez ukotvené komponenty s volnými děrami výpis říká „nezkontrolovány (určí konstruktér)“.
 - **R18a – závorka jen u pomocné kóty**: kóta v závorce `(…)` je pomocná (odvozená, informativní). Kóta s tolerancí
   nebo funkční rozměr listu (`kótovat … funkční …`) v závorce = `drawing.dim-aux-functional` (list agenta ✗ a export
   odmítnut, list člověka ⚠) s radou `výkres upravit aN pomocná=ne` a dát do závorky jiný, nefunkční článek.
