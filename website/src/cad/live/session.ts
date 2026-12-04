@@ -589,8 +589,23 @@ export class LiveSession {
     for (const p of this.allPeers()) if (p.id === id) return p.name;
     return this.names.get(id) ?? "?";
   }
+  /**
+   * Odvozená data výkresu (razítko přepočtu, Chytré kóty, značka autora kóty) přepisuje každý přepočet listu – kdo přepočítal
+   * později, platí; hlášení „X změnil…“ by bylo jen šum (nic ručního se neztratilo). Ruční kóty a vše ostatní hlášení mají.
+   */
+  private derived(o: Overwrite): boolean {
+    const segs = o.path.split(SEP);
+    if (segs.includes("basis") || segs.includes("smartGen") || segs[segs.length - 1] === "by") return true;
+    const ai = segs.lastIndexOf("annotations");
+    if (ai >= 0 && segs[ai + 1]?.startsWith(EL)) {
+      const el = (ai + 2 === segs.length && o.kind === "del" ? o.mine : undefined) ?? getPath(this.rep.value(), segs.slice(0, ai + 2).join(SEP)) ?? o.mine;
+      if (el && typeof el === "object" && (el as { auto?: unknown }).auto) return true;
+    }
+    return false;
+  }
   private noteOverwrites() {
     for (const o of this.rep.takeOverwrites()) {
+      if (this.derived(o)) continue;
       const c: LiveConflict = { ...o, id: ++this.conflictSeq, byName: this.nameOf(o.by), at: this.now() };
       this.conflicts.set(c.id, c);
       if (this.conflicts.size > 30) this.conflicts.delete(this.conflicts.keys().next().value as number);

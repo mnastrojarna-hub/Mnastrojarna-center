@@ -232,6 +232,22 @@ describe("společné úpravy (L4, L11) – paměťový přenos s modelem aplikac
     expect(feats(C.doc)[0].size).toEqual([41, 31, 12]);
   });
 
+  it("L4: odvozená data výkresu (razítko přepočtu, Chytré kóty) se přepisují bez hlášení, ruční kóta hlášení má", async () => {
+    type Sheet = { id: string; basis: { rev: string; sig: string }; annotations: { id: string; type: string; auto?: string; value: number }[] };
+    const sheet: Sheet = { id: "d1", basis: { rev: "r1", sig: "s1" }, annotations: [{ id: "a1", type: "dim", auto: "box", value: 1 }, { id: "a2", type: "dim", value: 5 }] };
+    const start = { ...mkDoc([box("b1")]), drawings: [sheet] } as unknown as CadDoc;
+    const { A, B, C } = await trio({ delay: 40 }, start);
+    const recompute = (rev: string, auto: number, manual: number) => (d: CadDoc) => {
+      const s0 = (d as unknown as { drawings: Sheet[] }).drawings[0];
+      return { ...d, drawings: [{ ...s0, basis: { rev, sig: rev }, annotations: s0.annotations.map((a) => ({ ...a, value: a.auto ? auto : manual })) }] } as unknown as CadDoc;
+    };
+    A.commit(recompute("r2", 2, 6));
+    await sleep(5);
+    B.commit(recompute("r3", 3, 7)); // pozdější
+    await until(() => same(A, B, C) && JSON.stringify(A.doc).includes('"r3"'), 5000);
+    expect(A.conflicts.map((c) => String(c.path).split("\u001f").slice(-2).join("/"))).toEqual(["\u001ea2/value"]);
+  });
+
   it("jedna skica od dvou lidí naráz: obě entity zůstanou, stejné pořadí u všech; vlastní Zpět vezme jen vlastní entitu", async () => {
     const sk: Feat = { id: "s1", name: "Skica 1", type: "sketch", entities: [{ id: "e1", kind: "line", a: [0, 0] }] };
     const { A, B, C } = await trio({ delay: 30 }, mkDoc([sk]));
