@@ -496,7 +496,9 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
   // 22c: soubor bez objemového tělesa není objemový export – bez ohledu na to, že odpovídá modelu z ploch
   if (file.solids === 0) {
     const v = solidVerdict(statsOf(file), label, "file", parts)!;
-    return { ...base, ok: false, level: "error", code: "out.no-solid", line: `✗ ${tr("kontrola {0}: {1}", label, v.body)}` };
+    // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA): i plochy bez tělesa, které po zpětném načtení přesnou kontrolou neprojdou, řádek řekne
+    const inv = file.validExact === false ? tr("; plochy souboru po zpětném načtení navíc NEPROJDOU úplnou přesnou kontrolou platnosti: vadných ploch {0}", file.faces !== undefined ? tr("{0} z {1}", file.badFaces ?? 1, file.faces) : String(file.badFaces ?? 1)) + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") : "";
+    return { ...base, ok: false, level: "error", code: "out.no-solid", ...(file.validExact === false ? { validCheck: "exact" as const } : {}), line: `✗ ${tr("kontrola {0}: {1}", label, v.body)}${inv}` };
   }
   const freeM = model.free ?? (model.freeShells !== undefined || model.freeFaces !== undefined ? (model.freeShells ?? 0) + (model.freeFaces ?? 0) : undefined);
   const freeF = file.free ?? (file.freeShells !== undefined || file.freeFaces !== undefined ? (file.freeShells ?? 0) + (file.freeFaces ?? 0) : undefined);
@@ -520,9 +522,10 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     const why = !(file.volume > 0) ? tr("objem 0 mm³") : freeF ? tr("ploch mimo tělesa {0}", freeF) : "";
     if (why) return { ...base, ok: false, level: "warn", code: "out.check-failed", line: `⚠ ${tr("kontrola {0}: počet těles v souboru nezjištěn a {1} – objemový model nepotvrzen; export zkontrolujte (stav)", label, why)}` + partsText(parts) };
   }
-  // odpovídá modelu, ale volné skořepiny / plochy vedle těles nejsou objemový model → ⚠ s počty (a jmény komponent)
+  // odpovídá modelu, ale volné skořepiny / plochy vedle těles nejsou objemový model → ⚠ s počty (a jmény komponent); vlna 24
+  // kolo 4 (TG2-PRESNA-KONTROLA): až PO přesné kontrole souboru – soubor s volnými plochami, který po načtení přesnou kontrolou
+  // neprojde, je ✗ out.reload-invalid (dřív jen ⚠ out.free-surfaces a vadná plocha výplně / CV zůstala nezmíněná)
   const fv = file.solids === undefined ? null : solidVerdict(statsOf(file), label, "file", parts);
-  if (fv) return { ...base, ok: false, level: "warn", code: "out.free-surfaces", line: `⚠ ${tr("kontrola {0}: {1}", label, fv.body)}` };
   const same = tr("soubor znovu načten jádrem – {0}objem {1} (rozdíl {2} %), obálka {3} mm (odchylka {4} mm)", solids, vol(file.volume), num(volumeDiffPct, 4), dims, num(bboxDiff, 4));
   // 22a (fáze 2): soubor po zpětném načtení neprojde přesnou kontrolou (model ano → vadu přinesl soubor: čtečka STEP mění
   // tolerance hran); nezávislá kontrola souboru ho odmítne, proto ✗ (vlna 24 kolo 4) a nikdy „věrná kopie“
@@ -565,9 +568,10 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
       level: "error",
       code: "out.reload-invalid",
       validCheck: "exact",
-      line: `✗ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti (BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce): vadných ploch {2} ({3}){4} – soubor nepotvrzen, NENÍ výrobně způsobilý výstup", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + partsText(parts),
+      line: `✗ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti (BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce): vadných ploch {2} ({3}){4} – soubor nepotvrzen, NENÍ výrobně způsobilý výstup", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + (fv ? ` · ${fv.body}` : partsText(parts)),
     };
   }
+  if (fv) return { ...base, ok: false, level: "warn", code: "out.free-surfaces", line: `⚠ ${tr("kontrola {0}: {1}", label, fv.body)}` };
   // přesná kontrola souboru prošla: „věrná kopie“ (ta od 22a zahrnuje i přesnou platnost souboru – návod, kódy)
   // Zásada rychle × přesně (kolo 2): soubor přesně platný, ale model přesnou kontrolou NEPLATNÝ (čtečka vadu zakryla) –
   // výstraha o modelu nesmí zmizet: ⚠, ne „věrná kopie“

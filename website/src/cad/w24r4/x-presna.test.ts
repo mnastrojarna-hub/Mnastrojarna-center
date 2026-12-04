@@ -8,6 +8,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
 import { parseCheckLine } from "../agent-check";
+import { exportCheck } from "../agent-out";
 import { memoryFileSource, type EngineHost, type MemoryFiles } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { finalizeReport } from "../engine/protocol";
@@ -116,5 +117,23 @@ describe("TV-049 / TG2-PRESNA-KONTROLA: kopule – plocha rotace elipsy přežij
     const { ws, h } = await run('nový díl "Kvádr s důlkem"\nkvádr 20 20 10\nprvek adv.dome faces=[5] height=3 radius=2 mode="cut"');
     const m = await h.kernel.build(ws.present());
     expect(Math.abs(m.metrics!.volume - (4000 - (2 / 3) * Math.PI * 4 * 3))).toBeLessThan(1e-4);
+  });
+});
+
+describe("TG2-PRESNA-KONTROLA: přesná kontrola souboru má přednost před výstrahou o volných plochách", () => {
+  const box: [[number, number, number], [number, number, number]] = [[0, 0, 0], [60, 60, 22]];
+  const m = { solids: 1, freeShells: 0, freeFaces: 2, volume: 20_785, bbox: box, valid: true, validExact: true, faces: 9, maxTol: 1e-5 };
+  it("těleso + volné plochy, soubor přesně neplatný (výplň / CV) → ✗ out.reload-invalid i s údajem o volných plochách; přesně platný → ⚠ out.free-surfaces", () => {
+    const f = { solids: 1, freeShells: 2, freeFaces: 0, volume: 20_785, bbox: box, valid: true, validExact: false, badFaces: 1, badFaceIds: [9], faces: 9 };
+    const c = exportCheck(m, f, "STEP");
+    expect(c).toMatchObject({ ok: false, level: "error", code: "out.reload-invalid", validCheck: "exact" });
+    expect(c.line).toMatch(/^✗ kontrola STEP: .*vadných ploch 1 z 9 .*\[v souboru: plochy F9\] · soubor obsahuje vedle těles \(1\) i plochy mimo tělesa/);
+    const ok = exportCheck(m, { ...f, validExact: true, badFaces: 0, badFaceIds: undefined }, "STEP");
+    expect(ok).toMatchObject({ ok: false, level: "warn", code: "out.free-surfaces" });
+  });
+  it("jen plochy (bez tělesa), soubor přesně neplatný → ✗ out.no-solid s údajem o vadných plochách", () => {
+    const c = exportCheck({ ...m, solids: 0, volume: 0 }, { solids: 0, freeShells: 1, freeFaces: 0, volume: 0, bbox: box, valid: true, validExact: false, badFaces: 1, badFaceIds: [1], faces: 1 }, "STEP");
+    expect(c).toMatchObject({ level: "error", code: "out.no-solid" });
+    expect(c.line).toMatch(/plochy souboru po zpětném načtení navíc NEPROJDOU úplnou přesnou kontrolou platnosti: vadných ploch 1 z 1 \[v souboru: plochy F1\]$/);
   });
 });
