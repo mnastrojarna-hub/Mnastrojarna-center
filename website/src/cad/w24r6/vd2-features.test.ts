@@ -209,3 +209,42 @@ describe("R4O1-14 – zápich (rotovaný kruh) uvnitř válce: R8 položka radi�
     expect(sh.dc.items.some((i) => /poloha středu zápichu/.test(i.label))).toBe(false);
   }, T);
 });
+
+describe("R4O1-5 – úkos: úhel úkosu je položka R8 (dřív „nezkontrolováno“ a list bez úhlu HOTOVO)", () => {
+  const BLOCK = ['nový díl "Blok T18"', "kvádr 100 60 10", "skica XY odsazení 10: obdélník 40 30 v 50 30", "vysunout 20 úkos 5", "výkres A3 na šířku pohledy přední,horní,levý"];
+  it("bez kóty úhlu: položka „úhel úkosu 5°“ chybí → ✗ dims-incomplete", async () => {
+    const x = await runLines([...BLOCK, "kótovat nic", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    const q = sh.dc.items.find((i) => i.id.startsWith("brep:draft:"));
+    expect(q?.label).toMatch(/^úhel úkosu 5° \(Vysunutí 1 · F\d+, F\d+, F\d+, F\d+\)$/);
+    expect(q?.status).toBe("missing");
+    expect(sh.dc.unchecked.join(" ")).not.toMatch(/šikmé rovinné plochy/);
+    expect(x.txt).toMatch(/úhel úkosu 5°/);
+  }, T);
+  it("dokótovat doplní úhlovou kótu na ploše úkosu – R8 úplná", async () => {
+    const x = await runLines([...BLOCK, "výkres dokótovat", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.items.find((i) => i.id.startsWith("brep:draft:"))?.status).toBe("ok");
+    expect(sh.s.annotations.some((a) => a.type === "dim" && a.kind === "angle")).toBe(true);
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+  }, T);
+});
+
+describe("R4O1-6 – díra se složeným úhlem: směr osy určí poloha výstupu osy (položky R8)", () => {
+  const BLOCK = ['nový díl "Blok T19"', "kvádr 100 60 40", "díra 8 skrz v 50 30 směr 0,3 0,4 -0,866", "výkres A3 na šířku pohledy přední,horní,levý"];
+  it("bez kót: poloha výstupu X / Y chybí (dřív jen „nezkontrolováno: složený úhel“)", async () => {
+    const x = await runLines([...BLOCK, "kótovat nic", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    const ex = sh.dc.items.filter((i) => i.id.startsWith("holeexit:"));
+    expect(ex.map((i) => i.label)).toEqual(["poloha Díra 1 – X 63,86 (výstup osy díry se složeným úhlem)", "poloha Díra 1 – Y 48,48 (výstup osy díry se složeným úhlem)"]);
+    expect(ex.every((i) => i.status === "missing")).toBe(true);
+    expect(sh.dc.unchecked.join(" ")).not.toMatch(/složený úhel/);
+  }, T);
+  it("dokótovat doplní vstup i výstup – R8 úplná", async () => {
+    const x = await runLines([...BLOCK, "výkres dokótovat", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.items.filter((i) => i.id.startsWith("holeexit:")).every((i) => i.status === "ok")).toBe(true);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+  }, T);
+});

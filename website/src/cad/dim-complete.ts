@@ -565,7 +565,31 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         if (!ax && dir.filter((x) => Math.abs(x) > 1e-6).length === 2) {
           const q: AngReq = { kind: "axis", pts: seeds.length ? seeds : [f.position], dir };
           addReq(c, { id: `holeang:${f.id}`, kind: "size", label: angLabel(q, f.name), source: f.name, featureId: f.id, dim: "ang", value: angNominal(q).value, ang: q });
-        } else if (!ax) c.unchecked.push(tr("úhel osy {0} – osa šikmo ke všem osám modelu (složený úhel), kontrola ho nečte", f.name));
+        } else if (!ax) {
+          // R4O1-6: složený úhel (osa šikmo ke všem třem osám) – směr osy určí poloha VÝSTUPNÍHO bodu osy (díra skrz: průsečík
+          // s plochou obálky, slepá: střed dna) spolu s polohou vstupu; dřív jen „nezkontrolováno“ a list bez směru díry HOTOVO
+          const depth = f.depth > 0 ? f.depth : undefined;
+          seeds.forEach((p, si) => {
+            let t = depth;
+            let ke: 0 | 1 | 2 | undefined;
+            if (t === undefined && bbox)
+              for (const k of [0, 1, 2] as const) {
+                if (Math.abs(dir[k]) < 1e-9) continue;
+                const tk = ((dir[k] > 0 ? bbox[1][k] : bbox[0][k]) - p[k]) / dir[k];
+                if (tk > 1e-6 && (t === undefined || tk < t)) {
+                  t = tk;
+                  ke = k;
+                }
+              }
+            if (t === undefined) return;
+            const q = add(p, mul(dir, t));
+            for (const k of [0, 1, 2] as const) {
+              if (k === ke) continue;
+              if (ke === undefined && k === ka) continue;
+              addReq(c, { id: `holeexit:${f.id}:${si}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2} (výstup osy díry se složeným úhlem)", f.name, AXN[k], fmt(q[k])), source: f.name, featureId: f.id, dim: "lin", value: q[k], axis: k, at: [q[k]], point: q });
+            }
+          });
+        }
         const ring = ax ? circularOf(doc, f, ax.k) : null;
         seeds.forEach((p, si) => {
           for (const k of [0, 1, 2] as const) {

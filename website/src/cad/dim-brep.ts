@@ -145,7 +145,7 @@ export type FormInfo = { name: string; d: number; h: number };
  * polohy odebraných kvádrů / válců / obrysů skic, závity) – co pokrývají, se z tělesa znovu nepožaduje. `names` = názvy
  * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“).
  */
-export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; drafts?: readonly { name: string; a: number }[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
   const unchecked: string[] = [];
   const holes = historyHoles(hist);
@@ -313,6 +313,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   // pružina a její tabulka (EN ISO 2162-2), ne kóty úhlu a polohy; broušené konce tlačné pružiny jsou velké (zůstávají)
   const wireD = Math.max(0, ...(names.wire ?? []));
   const wireEnds: number[] = [];
+  const draftGroups = new Map<string, { a: number; names: string[]; planes: GPlane[] }>();
   for (const p of g.planes) {
     if (wireD > 0 && p.box && Math.max(...[0, 1, 2].map((k) => p.box![1][k] - p.box![0][k])) <= 2.5 * wireD + 1e-6) {
       wireEnds.push(p.face);
@@ -349,10 +350,28 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
         continue;
       }
     }
+    // úkos (R4O1-5): plocha se sklonem úkosu z historie (vysunutí s úkosem, prvek Úkos) – jedna položka úhlu úkosu na prvek
+    // (kóta na kterékoli ploše úkosu), ne „nezkontrolováno“ (list bez úhlu úkosu byl HOTOVO)
+    if (ks.length === 2) {
+      const t = (Math.acos(Math.min(1, Math.max(...p.n.map(Math.abs)))) * 180) / Math.PI;
+      const dr = (names.drafts ?? []).filter((d) => Math.abs(t - d.a) < 0.05);
+      if (dr.length) {
+        const key = fmt(dr[0].a);
+        const e = draftGroups.get(key) ?? { a: dr[0].a, names: [...new Set(dr.map((d) => d.name))], planes: [] };
+        e.planes.push(p);
+        draftGroups.set(key, e);
+        continue;
+      }
+    }
     oblique.push(p.face);
     // úkos (vysunutí s úkosem, prvek Úkos) a úprava svarových ploch (tupý svar V / ½V …) – sklon určuje prvek / značka svaru,
     // ne kóta úhlu na listu: zůstávají „nezkontrolováno“ (úhel a poloha) jako dřív
     if (ks.length === 2 && !fixedTilt(p.n)) tilted.push(p);
+  }
+  for (const [key, e] of draftGroups) {
+    const [p0, ...rest] = e.planes;
+    const q: AngReq = { kind: "plane", p: p0.c, n: p0.n, ...(rest.length ? { alts: rest.map((x) => ({ p: x.c, n: x.n })) } : {}) };
+    reqs.push({ id: `brep:draft:${key}`, kind: "size", label: tr("úhel úkosu {0}° ({1} · {2})", fmt(e.a), e.names.join(", "), facesText(e.planes.map((x) => x.face))), source: SRC(), dim: "ang", value: e.a, ang: q, status: "missing" });
   }
   for (const [key, e] of chams) {
     const faces = [...e.cones.map((c) => c.face), ...e.planes.map((p) => p.face)];
@@ -819,7 +838,7 @@ function viewOf(q: DimReq, views: readonly CheckView[]): string | undefined {
 export const replacedByBrep = (q: DimReq): boolean => q.id.startsWith("v:") && q.dim !== "thread";
 
 /** názvy prvků Zaoblení / Sražení podle hodnoty (popisek položky z tělesa) */
-export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[]; forms: FormInfo[]; wire: number[] } {
+export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[]; forms: FormInfo[]; wire: number[]; drafts: { name: string; a: number }[] } {
   const fillet = new Map<number, string>();
   const chamfer = new Map<number, string>();
   const teeth: { tip: number; root: number; name: string }[] = [];
@@ -828,6 +847,7 @@ export function featureNames(doc: { features: readonly { type: string; name: str
   const forms: FormInfo[] = [];
   /** průměry drátu pružin (REG4-2-2): spring.* (data.d) a šroubovice „spring“ (wire) */
   const wire: number[] = [];
+  const drafts: { name: string; a: number }[] = [];
   for (const f of doc.features) {
     if (f.suppressed) continue;
     if (f.type === "ext" && f.ext && isSpringExt(f.ext) && f.ext !== "spring.disc") {
@@ -842,6 +862,9 @@ export function featureNames(doc: { features: readonly { type: string; name: str
     }
     if (f.type === "extrude" && typeof f.draftAngle === "number" && f.draftAngle) fixedAng.push(Math.abs(f.draftAngle));
     if (f.type === "draft" && typeof f.angle === "number" && f.angle) fixedAng.push(Math.abs(f.angle));
+    // úkos (R4O1-5): úhel a název prvku – položka „úhel úkosu“ z ploch s tímto sklonem
+    if (f.type === "extrude" && typeof f.draftAngle === "number" && f.draftAngle) drafts.push({ name: f.name, a: Math.abs(f.draftAngle) });
+    if (f.type === "draft" && typeof f.angle === "number" && f.angle) drafts.push({ name: f.name, a: Math.abs(f.angle) });
     if (f.type === "ext" && f.ext === "weld.groove") {
       const d = (f.data ?? {}) as { prep?: string; angle?: number };
       const prep = d.prep ?? "V";
@@ -860,7 +883,7 @@ export function featureNames(doc: { features: readonly { type: string; name: str
     if (f.type === "fillet" && typeof f.radius === "number") fillet.set(f.radius, fillet.has(f.radius) ? `${fillet.get(f.radius)}, ${f.name}` : f.name);
     if (f.type === "chamfer" && typeof f.distance === "number") chamfer.set(f.distance, chamfer.has(f.distance) ? `${chamfer.get(f.distance)}, ${f.name}` : f.name);
   }
-  return { fillet, chamfer, teeth, fixedAng, forms, wire };
+  return { fillet, chamfer, teeth, fixedAng, forms, wire, drafts };
 }
 
 /** značka rovnoměrného rozmístění v popisu skupiny děr („rovnoměrně“ / EN „EQS“ / DE „gleichmäßig“) */
