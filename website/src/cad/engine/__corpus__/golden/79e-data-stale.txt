@@ -11,8 +11,10 @@
 ℹ export STEP: Deska_A.step · 15 kB · STEP AP214 – staženo (bez dialogu) · kontrola níže
   ✓ těleso: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 6
   ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 24 000 mm³ (rozdíl 0,0000 %), obálka 60,00 × 40,00 × 10,00 mm (odchylka 0,0000 mm) → věrná kopie modelu
-ℹ výkres PDF: Deska_A_vykres.pdf · 78 kB · výkres PDF – staženo (bez dialogu) · nálezy níže
+ℹ výkres PDF: Deska_A_vykres.pdf · 79 kB · výkres PDF – staženo (bez dialogu) · nálezy níže
   ⚠ funkční poloha F2 – X 60: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
+  ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 36/36 · tabulky 2/2 · čáry 63/63
+  ⚠ stav výstupu PRACOVNÍ – otevřené body (1): 1) funkční poloha F2 – X 60: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

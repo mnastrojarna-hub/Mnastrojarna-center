@@ -30,6 +30,8 @@ export type DimRuleIssue = {
   text: string;
   /** id kót (k označení v GUI a k radě) */
   ids: string[];
+  /** navržená oprava jedním klepnutím (GUI „Udělat pomocnou“ / „Odebrat závorku“): kóta a pomocná ano / ne */
+  fix?: { id: string; aux: boolean };
 };
 
 /** kóta v závorce = pomocná (ISO 129-1): předpona „(“ (Chytré kóty, `výkres upravit … pomocná=ano`) nebo přepsaný text „(…)“ */
@@ -77,7 +79,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
     if (!t && !fun) continue;
     const why = t ? tr("nese toleranci {0}", fmtDimTol(t.tol)) : tr("je funkční rozměr listu {0}", fmt(v));
     const fix = tr("odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu", id(a));
-    out.push({ code: "drawing.dim-aux-functional", level: strict, text: tr(DIM_AUX_KEY, `${label(views, a, id)} ${why}`, fix), ids: [a.id] });
+    out.push({ code: "drawing.dim-aux-functional", level: strict, text: tr(DIM_AUX_KEY, `${label(views, a, id)} ${why}`, fix), ids: [a.id], fix: { id: a.id, aux: false } });
   }
 
   // R18b – uzavřené řetězce délkových kót v pohledu a směru
@@ -192,7 +194,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
       const free = cycle.filter((c) => !dimTolOf(c.a) && !isFunctional(c.d, o.functional ?? []));
       const pick = (free.length ? free : cycle).reduce((m, c) => (c.d > m.d ? c : m));
       const fix = tr("jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})", id(pick.a));
-      out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, fix), ids: cycle.map((c) => c.a.id) });
+      out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, fix), ids: cycle.map((c) => c.a.id), fix: { id: pick.a.id, aux: true } });
     }
   }
   return out;

@@ -4,8 +4,10 @@
 → nový list výkresu „List 1“ (Chytré kóty) – výsledek po vyhodnocení listu níže
 → výkres: A4 – výsledek po vyhodnocení listu níže
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
-ℹ výkres PDF: Deska_A_vykres.pdf · 76 kB · výkres PDF – staženo (bez dialogu) · nálezy níže
+ℹ výkres PDF: Deska_A_vykres.pdf · 78 kB · výkres PDF – staženo (bez dialogu) · nálezy níže
   ⚠ Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK (třída f/m/c/v + H/K/L) nebo výkres nepředepsané desetinná (X. ±0,1 / X.X ±0,1 / X.XX ±0,01 / X.XXX ±0,005)
+  ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 27/27 · tabulky 1/1 · čáry 56/56
+  ⚠ stav výstupu PRACOVNÍ – otevřené body (1): 1) Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK (třída f/m/c/v + H/K/L) nebo výkres nepředepsané desetinná (X. ±0,1 / X.X ±0,1 / X.XX ±0,01 / X.XXX ±0,005)
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
@@ -19,8 +21,10 @@ Prvky:
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ funkční F2 · tolerance ±0,02 (rovina, normála 1; 0; 0, bod 60; 20; 5) – kontrola kót chce velikost, polohu a toleranci
-ℹ výkres PDF: Deska A funkční.pdf · 76 kB · výkres PDF – staženo (bez dialogu) · nálezy níže
+ℹ výkres PDF: Deska A funkční.pdf · 78 kB · výkres PDF – staženo (bez dialogu) · nálezy níže
   ⚠ funkční poloha F2 – X 60: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
+  ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 29/29 · tabulky 1/1 · čáry 58/58
+  ⚠ stav výstupu PRACOVNÍ – otevřené body (1): 1) funkční poloha F2 – X 60: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 60 × 40 × 10 mm (X 0…60, Y 0…40, Z 0…10) · objem 24 cm³ · ploch 6 · hran 12
@@ -37,6 +41,8 @@ Prvky:
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ výkres PDF: Deska_B_vykres.pdf · 76 kB · výkres PDF – staženo (bez dialogu)
+  ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 28/28 · tabulky 1/1 · čáry 58/58
+  ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska B“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

@@ -111,6 +111,7 @@ Polohy:
   → 11. poloha plochy F10 – X 35 (výsledné těleso)
   → 12. poloha plochy F11 – Y 40 (výsledné těleso)
 Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.
+⚠ řádek 2: list List 1: uzavřený řetězec kót bez pomocné kóty v závorce (R18b): a13 35, a12 65, a4 30 – jednu nefunkční kótu dejte do závorky: výkres upravit a12 pomocná=ano (nebo ji smažte: výkres smazat a12)
 ⚠ řádek 2: překryv na listu List 1: 2 překryvů – text × text 1, text × geometrie 1; např. „Ø8“ × „2× Ø8“; „40“ – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 5 (5 ✓, 0 ✗)
@@ -151,6 +152,7 @@ Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení,
 ⚠ řádek 5: funkční poloha Díra 1 – Y 15: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
 ⚠ řádek 5: funkční 2× Ø8 skrz (Díra 1, Díra 2): kóta bez tolerance – výkres tolerance <kóta> <tolerance>
 ℹ řádek 5: list List 1: přesná tolerance na rozměru, který není funkční – 100 ±0,01
+⚠ řádek 5: list List 1: uzavřený řetězec kót bez pomocné kóty v závorce (R18b): a13 35, a12 65, a4 30 – jednu nefunkční kótu dejte do závorky: výkres upravit a12 pomocná=ano (nebo ji smažte: výkres smazat a12)
 ⚠ řádek 5: překryv na listu List 1: 2 překryvů – text × text 1, text × geometrie 1; např. „Ø8“ × „2× Ø8“; „40“ – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 5 (5 ✓, 0 ✗)

@@ -193,6 +193,8 @@ describe("R20 – sdílený odkaz odpovídá poslednímu stavu", () => {
     expect(shareChanges(snap, d3)).toEqual(["výkres"]);
     expect(shareStaleText(snap, d3)).toMatch(/dokument „Deska“ se od sdílení změnil \(výkres\) – odkaz se sám neaktualizuje; vytvořte nový: sdílet/);
     // volné porovnání (dokument z odkazu): jen revize modelu a výkresy
-    expect(shareChanges(snap, { ...d, meta: { ...(d.meta ?? {}), note: "x" } } as CadDoc, { loose: true })).toEqual([]);
+    const other = { ...d, extra: "x" } as unknown as CadDoc;
+    expect(shareChanges(snap, other)).toEqual(["údaje dokumentu"]);
+    expect(shareChanges(snap, other, { loose: true })).toEqual([]);
   });
 });
