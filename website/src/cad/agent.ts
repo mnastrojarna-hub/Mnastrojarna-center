@@ -34,6 +34,7 @@ import { springSummary } from "./springs";
 import { GEAR_COMMANDS, parseGearLine } from "./agent-gears";
 import { gearSummary } from "./gears/data";
 import { paramStatusLines, parseEditLine, type EditOp } from "./agent-edit";
+import { entityVariant, setSketchEntityParser } from "./agent-sketch-tools";
 import { toAxisDef, toDirection } from "./ext/place";
 import { emptyDoc, uid, type Axis, type BuildResult, type CadDoc, type Feature, type PlaneName, type SketchEntity, type SupplyInfo, type Vec2, type Vec3 } from "./types";
 import { parseApiCommand, type ApiOp, type MncadApiExt } from "./agent-api";
@@ -730,7 +731,7 @@ export function parseAgentText(text: string): AgentProgram {
           ops.push({ k: "pop", line: no });
           return;
         }
-        if (ed.block !== "keep") endBlock();
+        if (ed.block !== "keep" && ed.block !== "close") endBlock();
         if (ed.block === "open" && ed.cmd.kind === "openSketch") block = { sketch: ed.cmd.target };
         const blk = ed.block === "end" ? null : (block ??= {});
         if (blk) blk.last = undefined;
@@ -740,6 +741,7 @@ export function parseAgentText(text: string): AgentProgram {
           ops.push(op);
           blk.last = op;
         }
+        if (ed.block === "close") endBlock(); // skica dokončit / zavřít: cílem je ještě skica bloku, další řádky už ne
         return;
       }
       // skica: `skica XY [odsazení 5]: kružnice 165; obdélník 60 40`
@@ -1289,6 +1291,9 @@ export function parseEntity(tokens: string[]): SketchEntity {
     tokens = tokens.slice(1);
   }
   const t = canon(tokens[0] ?? "");
+  // kružnice / obdélník body, oblouk středem – ruční nástroje skicáře textem (agent-sketch-tools.ts, vlna 24 kolo 4)
+  const variant = t === "circle" || t === "rect" || t === "arc" ? entityVariant(t, tokens.slice(1), construction) : null;
+  if (variant) return variant;
   const tg = t === "spline" ? splitSplineTangents(tokens.slice(1)) : null; // tečny splinu (agent-surfaces.ts)
   const pc = t === "polyline" ? takeCloseWords(tokens.slice(1)) : null; // uzavřít / otevřená (poly-close.ts)
   const o = parseOpts(tg ? tg.rest : pc ? pc.rest : tokens.slice(1));
@@ -1359,6 +1364,12 @@ export function parseEntity(tokens: string[]): SketchEntity {
       throw new Error(tr("neznámá entita skici „{0}“ – obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, oblouk, spline, bod, elipsa", tokens[0]));
   }
 }
+
+// kreslení s odkazy na body (úsečka e1.b 50 0 …): agent-sketch-tools.ts dosadí body a entity přečte tímto parserem
+setSketchEntityParser({
+  entities: (line) => parseEntities(tokenize(line)),
+  isEntity: (word) => ENTITY.has(canon(word)),
+});
 
 /* ───────────────────────── JSON ───────────────────────── */
 function isJson(text: string): boolean {

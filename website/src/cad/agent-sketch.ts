@@ -249,7 +249,7 @@ function validKeys(e: SketchEntity): string[] {
   return keys;
 }
 /** český / anglický / německý název bodu → klíč entity (střed úsečky = „mid“, střed kružnice = „center“) */
-function normKey(e: SketchEntity, k: string): string {
+export function normKey(e: SketchEntity, k: string): string {
   const f = fold(k);
   const last = e.type === "polyline" || e.type === "spline" ? `p${e.points.length - 1}` : e.type === "arc" ? "c" : "b";
   if (["stred", "center", "centre", "mitte", "mittelpunkt"].includes(f)) return e.type === "line" ? "mid" : e.type === "point" ? "p" : "center";

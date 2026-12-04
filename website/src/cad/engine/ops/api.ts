@@ -43,12 +43,14 @@ function apiLabel(c: ApiCmd): string {
       return tr("chlazení");
     case "shrinkage":
       return tr("smrštění");
+    case "snap":
+      return tr("uchopení ve skicáři – v textu zadejte bod odkazem: e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y), počátek");
     default:
       return (c as { kind: string }).kind;
   }
 }
 /** příkazy, které jen mění zobrazení / výběr ve 3D okně */
-const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow"]);
+const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow", "snap"]);
 
 export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   const r = runOf(ctx);

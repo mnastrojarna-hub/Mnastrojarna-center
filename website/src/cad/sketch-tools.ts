@@ -8,8 +8,9 @@ import { tr } from "./i18n";
 import { planeBasis } from "./defaults";
 import { evalExpr } from "./params";
 import { arcGeom, prims, type Prim } from "./sketch";
-import { d2, intersect, primParam, trim } from "./sketch-ops";
-import { uid, type SketchConstraint, type SketchEntity, type SketchPlane, type Vec2 } from "./types";
+import { angleBetween, chamferLines, d2, distToEntity, filletLines, intersect, primParam, trim } from "./sketch-ops";
+import { refCircle, refLine } from "./sketch-solver";
+import { uid, type SketchConstraint, type SketchEntity, type SketchPlane, type SketchRef, type Vec2 } from "./types";
 
 const TAU = Math.PI * 2;
 const sub = (a: Vec2, b: Vec2): Vec2 => [a[0] - b[0], a[1] - b[1]];
@@ -692,4 +693,152 @@ export function pointOnCurveOutside(entities: SketchEntity[], c: SketchConstrain
     return t > g.sweep + tol && t < TAU - tol ? { p, curve: "arc" } : null;
   }
   return null;
+}
+
+// ======================= společné jádro skicáře a textových příkazů skici (vlna 24, kolo 4) =======================
+// Tytéž funkce volá skicář (sketcher.tsx) při kliknutí i textové příkazy skici (agent-sketch-tools.ts) – výsledek je stejný.
+
+const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+const R4 = (p: Vec2): Vec2 => [r4(p[0]), r4(p[1])];
+
+/** Oblouk středem: střed `c`, začátek `s` (poloměr), konec ve směru bodu `e`; proti směru hodin (nástroj Oblouk středem). */
+export function arcFromCenter(c: Vec2, s: Vec2, e: Vec2): Extract<SketchEntity, { type: "arc" }> | null {
+  const r = d2(c, s);
+  if (r < 1e-6) return null;
+  const a0 = Math.atan2(s[1] - c[1], s[0] - c[0]);
+  let a1 = Math.atan2(e[1] - c[1], e[0] - c[0]);
+  while (a1 <= a0 + 1e-6) a1 += Math.PI * 2;
+  const P = (t: number): Vec2 => R4([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]);
+  return { id: uid(), type: "arc", a: R4(s), b: P((a0 + a1) / 2), c: P(a1) };
+}
+
+/** Tečný oblouk z konce `ref` úsečky / oblouku (bod `s`) do bodu `e` (nástroj Tečný oblouk); null = konec bez tečny nebo bod v tečně. */
+export function tangentArc(entities: SketchEntity[], ref: SketchRef | undefined, s: Vec2, e: Vec2): Extract<SketchEntity, { type: "arc" }> | null {
+  const src = ref ? entities.find((x) => x.id === ref.e) : undefined;
+  let t: Vec2 | null = null;
+  if (src?.type === "line") t = ref!.k === "b" ? sub(src.b, src.a) : sub(src.a, src.b);
+  else if (src?.type === "arc") {
+    const g = arcGeom(src.a, src.b, src.c);
+    if (g) {
+      const rr = sub(s, g.c);
+      // tečna ve směru pokračování oblouku
+      const ccwAtEnd = (ref!.k === "c") === (d2(src.a, [g.c[0] + g.r * Math.cos(g.a0), g.c[1] + g.r * Math.sin(g.a0)]) < 1e-6);
+      t = ccwAtEnd ? [-rr[1], rr[0]] : [rr[1], -rr[0]];
+    }
+  }
+  if (!t) return null;
+  const tl = Math.hypot(...t);
+  const u: Vec2 = [t[0] / tl, t[1] / tl];
+  const n: Vec2 = [-u[1], u[0]];
+  const v = sub(e, s);
+  const den = 2 * (n[0] * v[0] + n[1] * v[1]);
+  if (Math.abs(den) < 1e-9) return null;
+  const k = (v[0] * v[0] + v[1] * v[1]) / den;
+  const c = add(s, mul(n, k));
+  const r = Math.abs(k);
+  const a0 = Math.atan2(s[1] - c[1], s[0] - c[0]);
+  let a1 = Math.atan2(e[1] - c[1], e[0] - c[0]);
+  const ccw = k > 0;
+  if (ccw) while (a1 <= a0) a1 += Math.PI * 2;
+  else while (a1 >= a0) a1 -= Math.PI * 2;
+  const m = (a0 + a1) / 2;
+  return { id: uid(), type: "arc", a: R4(s), b: R4([c[0] + r * Math.cos(m), c[1] + r * Math.sin(m)]), c: R4(e) };
+}
+
+/** Uchopení Kolmo: pata kolmice z bodu `from` na primitivum (u úsečky jen uvnitř, u kružnice / oblouku bod na kružnici). */
+export function perpFoot(pr: Prim, from: Vec2): Vec2 | null {
+  let foot: Vec2 | null = null;
+  if (pr.kind === "line") {
+    const d = sub(pr.b, pr.a);
+    const t = ((from[0] - pr.a[0]) * d[0] + (from[1] - pr.a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1] || 1e-12);
+    if (t > 0 && t < 1) foot = add(pr.a, mul(d, t));
+  } else {
+    const v = sub(from, pr.c);
+    const L = Math.hypot(...v);
+    if (L > 1e-9) foot = add(pr.c, mul(v, pr.r / L));
+  }
+  return foot && d2(foot, from) > 1e-6 ? foot : null;
+}
+
+/** Uchopení Tečně: body dotyku tečen z bodu `from` ke kružnici / oblouku primitiva (žádný, je-li bod uvnitř). */
+export function tangentPoints(pr: Prim, from: Vec2): Vec2[] {
+  if (pr.kind !== "arc") return [];
+  const v = sub(from, pr.c);
+  const L = Math.hypot(...v);
+  if (!(L > pr.r)) return [];
+  const base = Math.atan2(v[1], v[0]);
+  const off = Math.acos(pr.r / L);
+  return [base + off, base - off].map((a): Vec2 => [pr.c[0] + pr.r * Math.cos(a), pr.c[1] + pr.r * Math.sin(a)]);
+}
+
+/** Vazby, které nesou jen entity se zadanými id (smazané entity vazby a kóty ztratí – jako skicář). */
+export function keepRefs<T extends { refs: SketchRef[] }>(entities: SketchEntity[], items: T[]): T[] {
+  const ids = new Set(entities.map((e) => e.id));
+  return items.filter((c) => c.refs.every((r) => ids.has(r.e)));
+}
+
+/**
+ * Zaoblit / Srazit roh dvou úseček jako ve skicáři: nové entity a vazby rohu – totožnost zkrácených konců s novou entitou
+ * (u zaoblení i tečnost). Bez automatických vazeb (`auto` = false) se jen odeberou totožnosti starého rohu.
+ */
+export function cornerEdit(entities: SketchEntity[], constraints: SketchConstraint[], id1: string, id2: string, kind: "fillet" | "chamfer", v: number, auto: boolean, v2?: number): { entities: SketchEntity[]; constraints: SketchConstraint[]; added: SketchEntity } | null {
+  const r = kind === "fillet" ? filletLines(entities, id1, id2, v) : chamferLines(entities, id1, id2, v, v2 ?? v);
+  if (!r) return null;
+  const added = r.find((x) => !entities.some((o) => o.id === x.id))!;
+  const l1 = r.find((x) => x.id === id1) as Extract<SketchEntity, { type: "line" }>;
+  const l2 = r.find((x) => x.id === id2) as Extract<SketchEntity, { type: "line" }>;
+  const ends = added.type === "arc" ? [added.a, added.c] : added.type === "line" ? [added.a, added.b] : [];
+  const keyNear = (l: Extract<SketchEntity, { type: "line" }>, p: Vec2) => (d2(l.a, p) < d2(l.b, p) ? "a" : "b");
+  const nk = added.type === "arc" ? ["a", "c"] : ["a", "b"];
+  const cons = constraints.filter((c) => !(c.type === "coincident" && c.refs.every((rf) => rf.e === id1 || rf.e === id2)));
+  if (!auto) return { entities: r, constraints: cons, added };
+  cons.push({ id: uid(), type: "coincident", refs: [{ e: id1, k: keyNear(l1, ends[0]) }, { e: added.id, k: nk[0] }] });
+  cons.push({ id: uid(), type: "coincident", refs: [{ e: id2, k: keyNear(l2, ends[1]) }, { e: added.id, k: nk[1] }] });
+  if (added.type === "arc") cons.push({ id: uid(), type: "tangent", refs: [{ e: id1, k: "self" }, { e: added.id, k: "self" }] }, { id: uid(), type: "tangent", refs: [{ e: id2, k: "self" }, { e: added.id, k: "self" }] });
+  return { entities: r, constraints: cons, added };
+}
+
+/** Výběr pro měření (nástroj Měřit): bod, úsečka (i strana tvaru), kružnice / oblouk, jiná entita. */
+export type MeasurePick = { kind: "point"; p: Vec2; ref?: SketchRef } | { kind: "line" | "circle" | "entity"; ref: SketchRef };
+export type MeasureResult = { title: string; rows: [string, string][]; line?: [Vec2, Vec2] };
+const angD = (a: Vec2, b: Vec2) => (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+/** Měření jednoho nebo dvou výběrů – tytéž řádky jako panel nástroje Měřit ve skicáři. `fmt(číslo, desetinná místa)`. */
+export function measurePicks(entities: SketchEntity[], ps: MeasurePick[], fmt: (n: number, d?: number) => string): MeasureResult {
+  const m = new Map(entities.map((x) => [x.id, x]));
+  if (ps.length === 1) {
+    const p = ps[0];
+    if (p.kind === "point") return { title: tr("Bod"), rows: [["X", fmt(p.p[0], 3)], ["Y", fmt(p.p[1], 3)]] };
+    if (p.kind === "line") {
+      const l = refLine(m, p.ref)!;
+      return { title: tr("Úsečka"), rows: [[tr("Délka"), `${fmt(d2(l[0], l[1]), 3)} mm`], [tr("Úhel k ose X"), `${fmt(((angD(l[0], l[1]) % 360) + 360) % 360, 2)}°`]] };
+    }
+    if (p.kind === "circle") {
+      const c = refCircle(m, p.ref)!;
+      return { title: tr("Kružnice / oblouk"), rows: [[tr("Poloměr"), `${fmt(c.r, 3)} mm`], [tr("Průměr"), `${fmt(c.r * 2, 3)} mm`], [tr("Obvod"), `${fmt(2 * Math.PI * c.r, 3)} mm`], [tr("Střed"), `${fmt(c.c[0], 2)} ; ${fmt(c.c[1], 2)}`]] };
+    }
+    return { title: tr("Entita"), rows: [] };
+  }
+  const [a, b] = ps;
+  const P = (x: MeasurePick): Vec2 | null => (x.kind === "point" ? x.p : null);
+  const pa = P(a);
+  const pb = P(b);
+  if (pa && pb) return { title: tr("Vzdálenost bodů"), line: [pa, pb], rows: [[tr("Vzdálenost"), `${fmt(d2(pa, pb), 3)} mm`], ["ΔX", fmt(Math.abs(pb[0] - pa[0]), 3)], ["ΔY", fmt(Math.abs(pb[1] - pa[1]), 3)], [tr("Úhel"), `${fmt(angD(pa, pb), 2)}°`]] };
+  if (a.kind === "line" && b.kind === "line") {
+    const la = refLine(m, a.ref)!;
+    const lb = refLine(m, b.ref)!;
+    const ang = angleBetween(la[0], la[1], lb[0], lb[1]);
+    const rows: [string, string][] = [[tr("Úhel"), `${fmt(ang, 3)}° (${fmt(180 - ang, 3)}°)`]];
+    if (ang < 0.01 || ang > 179.99) rows.push([tr("Vzdálenost (rovnoběžné)"), `${fmt(distToEntity(m.get(a.ref.e)!, lb[0]).d, 3)} mm`]);
+    return { title: tr("Dvě úsečky"), rows };
+  }
+  const pt = pa ?? pb;
+  const other = pa ? b : a;
+  if (pt && other.kind !== "point") {
+    const r = distToEntity(m.get(other.ref.e)!, pt);
+    return { title: tr("Bod – entita"), line: [pt, r.p], rows: [[tr("Nejmenší vzdálenost"), `${fmt(r.d, 3)} mm`]] };
+  }
+  const ca = a.kind !== "point" ? refCircle(m, a.ref) : null;
+  const cb = b.kind !== "point" ? refCircle(m, b.ref) : null;
+  if (ca && cb) return { title: tr("Dvě kružnice"), line: [ca.c, cb.c], rows: [[tr("Vzdálenost středů"), `${fmt(d2(ca.c, cb.c), 3)} mm`], [tr("Mezera"), `${fmt(d2(ca.c, cb.c) - ca.r - cb.r, 3)} mm`]] };
+  return { title: tr("Měření"), rows: [] };
 }

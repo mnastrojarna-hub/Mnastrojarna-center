@@ -14,13 +14,11 @@ import { SplineTangentHandles, SplineTangentPanel } from "./spline-tangent-ui";
 import {
   allIntersections,
   angleBetween,
-  chamferLines,
   circularPattern,
   d2 as dist,
   distToEntity,
   explode,
   extend,
-  filletLines,
   linearPattern,
   nearestOnPrim,
   offsetEntity,
@@ -35,14 +33,17 @@ import {
 } from "@/cad/sketch-ops";
 import { analyzeSketch, measureDim, paramsOf, refCircle, refLine, refPoint, solveSketch, type EntityState, type SketchAnalysis } from "@/cad/sketch-solver";
 import {
+  arcFromCenter,
   arcMidForRadius,
   autoConstraints,
   chainOf,
   chainSide,
   circleFrom2,
+  cornerEdit,
   defaultOpts,
   dynSpec,
   inferLine,
+  measurePicks,
   offsetChain,
   parseInput,
   parseNum,
@@ -61,6 +62,9 @@ import {
   type AutoRef,
   type DrawOpts,
   pointOnCurveOutside,
+  perpFoot,
+  tangentArc,
+  tangentPoints,
 } from "@/cad/sketch-tools";
 import { LINE_CHAIN_MAX, PASTE_FIX_LIMIT, PASTE_MAX_POINTS, anchorPoints, entitiesFromPoints, fitView, fixedPoint, isDynKey, maxShift, moveAnchors, parseCoordList, pointVisible, pruneRedundant, typedAnchor, type ChainKind, type CoordList } from "@/cad/sketch-kbd";
 import { LongPress, TOUCH_SLOP_PX, TouchTracker, canvasToMm, clickSlop, movedBeyond, pinchView } from "@/cad/sketch-touch";
@@ -444,6 +448,19 @@ function loadOpts(): DrawOpts {
   }
 }
 
+// ---- volby kreslení měněné zvenku (textový příkaz `uchopení kóty zap|vyp` – agent-api-host.ts) ----
+const optListeners = new Set<(o: DrawOpts) => void>();
+export const getSketchDrawOpts = (): DrawOpts => loadOpts();
+export function setSketchDrawOpt<K extends keyof DrawOpts>(k: K, v: DrawOpts[K]) {
+  const n = { ...loadOpts(), [k]: v };
+  try {
+    localStorage.setItem(OPTS_KEY, JSON.stringify(n));
+  } catch {
+    /* soukromý režim */
+  }
+  optListeners.forEach((l) => l(n));
+}
+
 function niceStep(x: number) {
   const p = Math.pow(10, Math.floor(Math.log10(x)));
   const n = x / p;
@@ -758,8 +775,12 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   useEffect(() => {
     hydrateSnaps();
     setOpts(loadOpts());
+    optListeners.add(setOpts);
     const lp = longPress.current;
-    return () => lp.cancel();
+    return () => {
+      lp.cancel();
+      optListeners.delete(setOpts);
+    };
   }, []);
   const setSnap = setSketchSnap;
   const setOpt = <K extends keyof DrawOpts>(k: K, v: DrawOpts[K]) =>
@@ -1075,27 +1096,10 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       for (const pr of allPrims) {
         if (ex?.has(pr.id)) continue;
         if (snaps.perp) {
-          let foot: Vec2 | null = null;
-          if (pr.kind === "line") {
-            const d = sub(pr.b, pr.a);
-            const t = ((from[0] - pr.a[0]) * d[0] + (from[1] - pr.a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1] || 1e-12);
-            if (t > 0 && t < 1) foot = addv(pr.a, mulv(d, t));
-          } else {
-            const v = sub(from, pr.c);
-            const L = Math.hypot(...v);
-            if (L > 1e-9) foot = addv(pr.c, mulv(v, pr.r / L));
-          }
-          if (foot && dist(foot, from) > 1e-6) consider(foot, "perp", { e: pr.id, k: "self" });
+          const foot = perpFoot(pr, from);
+          if (foot) consider(foot, "perp", { e: pr.id, k: "self" });
         }
-        if (snaps.tan && pr.kind === "arc") {
-          const v = sub(from, pr.c);
-          const L = Math.hypot(...v);
-          if (L > pr.r) {
-            const base = Math.atan2(v[1], v[0]);
-            const off = Math.acos(pr.r / L);
-            for (const a of [base + off, base - off]) consider([pr.c[0] + pr.r * Math.cos(a), pr.c[1] + pr.r * Math.sin(a)], "tan", { e: pr.id, k: "self" });
-          }
-        }
+        if (snaps.tan) for (const t of tangentPoints(pr, from)) consider(t, "tan", { e: pr.id, k: "self" });
       }
       if (H.best) return H.best;
     }
@@ -2033,20 +2037,10 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           at: raw,
           onOk: (v) => {
             lastVal.current[tool] = v;
-            const r = tool === "fillet" ? filletLines(entities, id1, e.id, v) : chamferLines(entities, id1, e.id, v);
-            if (!r) return note(tr("Roh nelze upravit (hodnota je příliš velká nebo úsečky jsou rovnoběžné)."));
-            // vazby rohu nahradit: totožnost konců s novou entitou (+ tečnost u zaoblení)
-            const added = r.find((x) => !entities.some((o) => o.id === x.id))!;
-            const l1 = r.find((x) => x.id === id1) as Extract<SketchEntity, { type: "line" }>;
-            const l2 = r.find((x) => x.id === e.id) as Extract<SketchEntity, { type: "line" }>;
-            const ends = added.type === "arc" ? [added.a, added.c] : added.type === "line" ? [added.a, added.b] : [];
-            const keyNear = (l: Extract<SketchEntity, { type: "line" }>, p: Vec2) => (dist(l.a, p) < dist(l.b, p) ? "a" : "b");
-            const nk = added.type === "arc" ? ["a", "c"] : ["a", "b"];
-            const cons = constraints.filter((c) => !(c.type === "coincident" && c.refs.every((rf) => rf.e === id1 || rf.e === e.id)));
-            cons.push({ id: uid(), type: "coincident", refs: [{ e: id1, k: keyNear(l1, ends[0]) }, { e: added.id, k: nk[0] }] });
-            cons.push({ id: uid(), type: "coincident", refs: [{ e: e.id, k: keyNear(l2, ends[1]) }, { e: added.id, k: nk[1] }] });
-            if (added.type === "arc") cons.push({ id: uid(), type: "tangent", refs: [{ e: id1, k: "self" }, { e: added.id, k: "self" }] }, { id: uid(), type: "tangent", refs: [{ e: e.id, k: "self" }, { e: added.id, k: "self" }] });
-            commitEdit(r, snaps.auto ? cons : constraints.filter((c) => !(c.type === "coincident" && c.refs.every((rf) => rf.e === id1 || rf.e === e.id))));
+            // vazby rohu nahradit: totožnost konců s novou entitou (+ tečnost u zaoblení) – společné jádro s příkazem `zaoblit roh`
+            const ce = cornerEdit(entities, constraints, id1, e.id, tool, v, snaps.auto);
+            if (!ce) return note(tr("Roh nelze upravit (hodnota je příliš velká nebo úsečky jsou rovnoběžné)."));
+            commitEdit(ce.entities, ce.constraints);
           },
         });
         setPicks([]);
@@ -2238,45 +2232,8 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     setPicks(all);
     setMeasureRes(measureOf(all));
   };
-  const measureOf = (ps: Pick[]): typeof measureRes => {
-    const m = new Map(entities.map((x) => [x.id, x]));
-    if (ps.length === 1) {
-      const p = ps[0];
-      if (p.kind === "point") return { title: tr("Bod"), rows: [["X", fmt(p.p[0], 3)], ["Y", fmt(p.p[1], 3)]] };
-      if (p.kind === "line") {
-        const l = refLine(m, p.ref)!;
-        return { title: tr("Úsečka"), rows: [[tr("Délka"), `${fmt(dist(l[0], l[1]), 3)} mm`], [tr("Úhel k ose X"), `${fmt(((angDeg(l[0], l[1]) % 360) + 360) % 360, 2)}°`]] };
-      }
-      if (p.kind === "circle") {
-        const c = refCircle(m, p.ref)!;
-        return { title: tr("Kružnice / oblouk"), rows: [[tr("Poloměr"), `${fmt(c.r, 3)} mm`], [tr("Průměr"), `${fmt(c.r * 2, 3)} mm`], [tr("Obvod"), `${fmt(2 * Math.PI * c.r, 3)} mm`], [tr("Střed"), `${fmt(c.c[0], 2)} ; ${fmt(c.c[1], 2)}`]] };
-      }
-      return { title: tr("Entita"), rows: [] };
-    }
-    const [a, b] = ps;
-    const P = (x: Pick): Vec2 | null => (x.kind === "point" ? x.p : null);
-    const pa = P(a);
-    const pb = P(b);
-    if (pa && pb) return { title: tr("Vzdálenost bodů"), line: [pa, pb], rows: [[tr("Vzdálenost"), `${fmt(dist(pa, pb), 3)} mm`], ["ΔX", fmt(Math.abs(pb[0] - pa[0]), 3)], ["ΔY", fmt(Math.abs(pb[1] - pa[1]), 3)], [tr("Úhel"), `${fmt(angDeg(pa, pb), 2)}°`]] };
-    if (a.kind === "line" && b.kind === "line") {
-      const la = refLine(m, a.ref)!;
-      const lb = refLine(m, b.ref)!;
-      const ang = angleBetween(la[0], la[1], lb[0], lb[1]);
-      const rows: [string, string][] = [[tr("Úhel"), `${fmt(ang, 3)}° (${fmt(180 - ang, 3)}°)`]];
-      if (ang < 0.01 || ang > 179.99) rows.push([tr("Vzdálenost (rovnoběžné)"), `${fmt(distToEntity(m.get(a.ref.e)!, lb[0]).d, 3)} mm`]);
-      return { title: tr("Dvě úsečky"), rows };
-    }
-    const pt = pa ?? pb;
-    const other = pa ? b : a;
-    if (pt) {
-      const r = distToEntity(m.get(other.ref.e)!, pt);
-      return { title: tr("Bod – entita"), line: [pt, r.p], rows: [[tr("Nejmenší vzdálenost"), `${fmt(r.d, 3)} mm`]] };
-    }
-    const ca = refCircle(m, a.ref);
-    const cb = refCircle(m, b.ref);
-    if (ca && cb) return { title: tr("Dvě kružnice"), line: [ca.c, cb.c], rows: [[tr("Vzdálenost středů"), `${fmt(dist(ca.c, cb.c), 3)} mm`], [tr("Mezera"), `${fmt(dist(ca.c, cb.c) - ca.r - cb.r, 3)} mm`]] };
-    return { title: tr("Měření"), rows: [] };
-  };
+  /** Měření – společné jádro s textovým příkazem `měřit skica …` (measurePicks). */
+  const measureOf = (ps: Pick[]): typeof measureRes => measurePicks(entities, ps, fmt);
 
   // ---------- myš, pero a dotyk ----------
   /**
@@ -3645,48 +3602,6 @@ function promptFor(tool: SketchTool, n: number, picks: number, phase: number, se
 }
 
 // ======================= pomocné tvary =======================
-
-function arcFromCenter(c: Vec2, s: Vec2, e: Vec2): SketchEntity | null {
-  const r = dist(c, s);
-  if (r < 1e-6) return null;
-  const a0 = Math.atan2(s[1] - c[1], s[0] - c[0]);
-  let a1 = Math.atan2(e[1] - c[1], e[0] - c[0]);
-  while (a1 <= a0 + 1e-6) a1 += Math.PI * 2;
-  const P = (t: number): Vec2 => R4([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]);
-  return { id: uid(), type: "arc", a: R4(s), b: P((a0 + a1) / 2), c: P(a1) };
-}
-
-function tangentArc(entities: SketchEntity[], ref: SketchRef | undefined, s: Vec2, e: Vec2): Extract<SketchEntity, { type: "arc" }> | null {
-  const src = ref ? entities.find((x) => x.id === ref.e) : undefined;
-  let t: Vec2 | null = null;
-  if (src?.type === "line") t = ref!.k === "b" ? sub(src.b, src.a) : sub(src.a, src.b);
-  else if (src?.type === "arc") {
-    const g = arcGeom(src.a, src.b, src.c);
-    if (g) {
-      const rr = sub(s, g.c);
-      // tečna ve směru pokračování oblouku
-      const ccwAtEnd = (ref!.k === "c") === (dist(src.a, [g.c[0] + g.r * Math.cos(g.a0), g.c[1] + g.r * Math.sin(g.a0)]) < 1e-6);
-      t = ccwAtEnd ? [-rr[1], rr[0]] : [rr[1], -rr[0]];
-    }
-  }
-  if (!t) return null;
-  const tl = Math.hypot(...t);
-  const u: Vec2 = [t[0] / tl, t[1] / tl];
-  const n: Vec2 = [-u[1], u[0]];
-  const v = sub(e, s);
-  const den = 2 * (n[0] * v[0] + n[1] * v[1]);
-  if (Math.abs(den) < 1e-9) return null;
-  const k = (v[0] * v[0] + v[1] * v[1]) / den;
-  const c = addv(s, mulv(n, k));
-  const r = Math.abs(k);
-  const a0 = Math.atan2(s[1] - c[1], s[0] - c[0]);
-  let a1 = Math.atan2(e[1] - c[1], e[0] - c[0]);
-  const ccw = k > 0;
-  if (ccw) while (a1 <= a0) a1 += Math.PI * 2;
-  else while (a1 >= a0) a1 -= Math.PI * 2;
-  const m = (a0 + a1) / 2;
-  return { id: uid(), type: "arc", a: R4(s), b: R4([c[0] + r * Math.cos(m), c[1] + r * Math.sin(m)]), c: R4(e) };
-}
 
 function GlyphShape({ kind }: { kind: SnapKind }) {
   const st = { fill: "none", stroke: "currentColor", strokeWidth: 1.6 } as const;

@@ -879,6 +879,15 @@ export function CadApp() {
   portDepsRef.current = portDeps;
   const hostDeps = (): AppHostDeps => ({
     openSketchId: () => sketchIdRef.current,
+    // textové `skica dokončit` / `skica zavřít`: editor se zavře hned (další řádky běhu už do skici nepíšou); prázdnou skicu
+    // smaže engine (agent-sketch-tools.ts) – vysunutí po dokončení se textem nenabízí, napište `vysunout H`
+    closeSketch: (id) => {
+      if (sketchIdRef.current !== id) return;
+      sketchIdRef.current = null;
+      setSketchId(null);
+      setSketchSel(null);
+      setTab("create");
+    },
     // výkres běhu se otevře až po vykreslení – jen nad záložkou, se kterou běh skončil, a ne uprostřed dalšího běhu
     // (window.mncad.run hned za sebou: odložené otevření dřív přepnulo záložku dalšímu běhu a ten pracoval nad výkresem)
     openDrawing: () => {
