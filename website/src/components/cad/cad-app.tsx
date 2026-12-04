@@ -118,6 +118,7 @@ import { findView as findStudyView } from "@/cad/motion-views";
 import { processView, useProcessMeshVer } from "./process-meshes"; // procesní vrstva: obrobek po střihu / otisku a odpad v kroku (vlna 22, bod 4)
 import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle pohybové studie (vlna 22, bod 6)
 import { useSpringBetween } from "./springs/spring-between";
+import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
@@ -1538,6 +1539,8 @@ export function CadApp() {
   const leaves = useMemo(() => (isAsm ? flattenLeaves(doc) : []), [isAsm, doc]);
   // Sestava › Pružina mezi díly: výběr dosedacích ploch a tabulka (components/cad/springs/spring-between.tsx)
   const springPick = useSpringBetween({ doc, isAsm, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
+  // U12: značka svaru ISO 2553 v sestavě – klik na hranu spoje a druhou komponentu → `sestava svar …` (asm-weld-dialog.tsx)
+  const asmWeld = useAsmWeld({ doc, isAsm, run: (t) => runAgentRef.current(t).then(String), flash: (t) => flash(t) });
   // ztracená reference vazby (vlna 22, bod 20): nový výběr plochy klikem v modelu nebo ze seznamu ploch (mate-repick.tsx)
   const repick = useMateRepick({ doc, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, entRows: async (leaf, ent) => (await import("@/cad/asm-agent")).compEnts(histRef.current.present, leaf, ent, asmEnvRef.current()), entInfo: (k, i, e) => cad.mateEnt(k, i, e), geo: mateGeo.current, apply: (d) => { commit(d); void resolveMates(d); }, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
   const compKeys = useMemo(() => new Map(leaves.map((l) => [l.id, l.key])), [leaves]);
@@ -3861,6 +3864,7 @@ export function CadApp() {
       { label: tr("Formy"), items: [{ id: "mold", label: tr("Rám formy"), icon: "layers", tone: "create", onClick: () => setMoldOpen(true), hint: tr("kompletní rám vstřikovací formy") }] },
       // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce (táž cesta jako text `sestava odvozený díl`)
       { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "asm-derived" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }] },
+      { label: tr("Svary"), items: [asmWeld.ribbonItem] },
       {
         label: tr("Vazby"),
         big: 0,
@@ -4763,6 +4767,7 @@ export function CadApp() {
             {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
             {compareOpen && !isAsm && <CompareDialog doc={buildDocView} vp={vp} onView={showCmpView} onClose={() => setCompareOpen(false)} />}
             {isAsm && springPick.dialog}
+            {isAsm && asmWeld.dialog}
             {motionOpen && isAsm && (
               <MotionPanel
                 doc={doc}

@@ -58,7 +58,7 @@ const KIND: [SymbolKind, Set<string>][] = [
 const ENT: [AsmWeldEnt["ent"], Set<string>][] = [
   ["edge", W("hrana", "hranu", "hrany", "edge", "kante")],
   ["face", W("plocha", "plochu", "face", "fläche", "flaeche")],
-  ["vertex", W("vrchol", "vertex", "ecke", "punkt")],
+  ["vertex", W("vrchol", "vertex", "ecke", "eckpunkt")],
 ];
 const O = {
   size: W("velikost", "size", "größe", "groesse"),
@@ -266,11 +266,14 @@ export function asmWeldLines(doc: CadDoc): string[] {
   return [tr("= značky svarů sestavy ({0}):", list.length), ...list.map((w, i) => `  ${asmWeldLine(doc, w, i)}`)];
 }
 
+/** text v uvozovkách pro řádek příkazu: "…", s uvozovkou uvnitř „…“; nejde-li zapsat (obojí, konec řádku) = null */
+export const quoteText = (t: string): string | null => (/\n/.test(t) ? null : !t.includes('"') ? `"${t}"` : !/[„“]/.test(t) ? `„${t}“` : null);
+
 /** Text volby značky pro skript / dialog (stejná slova jako rozbor, česky / anglicky / německy). */
 export function asmWeldOptText(sym: Record<string, unknown>, lang: "cs" | "en" | "de" = "cs"): string {
   const s = symbolData(sym);
   const L = (cs: string, en: string, de: string) => (lang === "en" ? en : lang === "de" ? de : cs);
-  const kindWord: Record<SymbolKind, string> = { fillet: L("koutový", "fillet", "kehlnaht"), square: L("lemový", "square", "bördelnaht"), plug: L("děrový", "plug", "lochnaht"), spot: L("bodový", "spot", "punkt"), I: "I", V: "V", Y: "Y", X: "X", halfV: "½V", HY: "½Y", K: "K", U: "U", UU: "2U", J: "J", JJ: "2J" };
+  const kindWord: Record<SymbolKind, string> = { fillet: L("koutový", "fillet", "kehlnaht"), square: L("lemový", "square", "bördelnaht"), plug: L("děrový", "plug", "lochnaht"), spot: L("bodový", "spot", "punktnaht"), I: "I", V: "V", Y: "Y", X: "X", halfV: "½V", HY: "½Y", K: "K", U: "U", UU: "2U", J: "J", JJ: "2J" };
   const n = (v: number) => String(Math.round(v * 1000) / 1000).replace(".", lang === "en" ? "." : ",");
   const pre = s.prefix ?? (s.kind === "fillet" ? "a" : s.kind === "plug" || s.kind === "spot" ? "Ø" : "s");
   const out = [kindWord[s.kind], `${pre}${n(s.size)}`];
@@ -286,7 +289,8 @@ export function asmWeldOptText(sym: Record<string, unknown>, lang: "cs" | "en" |
   if (s.otherSide) out.push(L("druhá strana", "other side", "gegenseite"));
   if (s.both) out.push(L("oboustranně", "both sides", "beidseitig"));
   if (s.process && /^[\w.,/-]+$/.test(s.process)) out.push(`${L("metoda", "process", "prozess")} ${s.process}`);
-  if (s.note && !/["\n]/.test(s.note)) out.push(`${L("poznámka", "note", "notiz")} "${s.note}"`);
+  const nq = s.note ? quoteText(s.note) : null;
+  if (nq) out.push(`${L("poznámka", "note", "notiz")} ${nq}`);
   return out.join(" ");
 }
 
@@ -303,11 +307,12 @@ export function asmWeldsScript(doc: CadDoc, idx: (id: string) => string | null, 
   for (const w of doc.asmWelds ?? []) {
     const a = idx(w.a);
     const b = idx(w.b);
-    if (!a || !b || (w.name && /["\n]/.test(w.name)) || (w.ref && /[\s"]/.test(w.ref))) {
+    const s = symbolData(w.sym);
+    if (!a || !b || (w.name && !quoteText(w.name)) || (w.ref && /[\s"]/.test(w.ref)) || (s.note && !quoteText(s.note)) || (s.process && !/^[\w.,/-]+$/.test(s.process))) {
       skipped++;
       continue;
     }
-    lines.push([head, a, b, w.ref ? `${entW(w.ref)} ${w.ref}` : "", asmWeldOptText(w.sym, lang), w.name ? `${nameW} "${w.name}"` : ""].filter(Boolean).join(" "));
+    lines.push([head, a, b, w.ref ? `${entW(w.ref)} ${w.ref}` : "", asmWeldOptText(w.sym, lang), w.name ? `${nameW} ${quoteText(w.name)}` : ""].filter(Boolean).join(" "));
   }
   return { lines, skipped };
 }

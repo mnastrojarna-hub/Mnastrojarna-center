@@ -1,0 +1,93 @@
+# vlna 24, kolo 4, stopa ux2 – U1 souřadnice jako doplněk výběru klikem, umístění komponenty kliknutím; U7 tabulky všech kol; U12 značka svaru v sestavě (sestava svar)
+ · bez místa spoje (výkres: seznam Svary)	 · no joint location (drawing: Welds list)
+ · spoj v místě dotyku	 · joint at the contact point
+ · spoj {0}	 · joint {0}
+(chybí)	(missing)
+1. Bod komponenty	1. Component point
+1. Hrana spoje (A)	1. Joint edge (A)
+1. Klikněte na hranu spoje komponenty A, 2. na druhou komponentu B. Značka ISO 2553 se váže na spoj a výkres sestavy ji nakreslí šipkou.	1. Click the joint edge of component A, 2. the other component B. The ISO 2553 symbol is tied to the joint and the assembly drawing draws it with an arrow.
+2. Cílové místo	2. Target location
+2. Komponenta B	2. Component B
+= značky svarů sestavy ({0}):	= assembly weld symbols ({0}):
+= značky svarů sestavy: žádné – sestava svar "A" "B" [hrana E7] koutový a5	= assembly weld symbols: none – assembly weld "A" "B" [edge E7] fillet a5
+A: „{0}“ · hrana {1} – {2}	A: “{0}” · edge {1} – {2}
+Bod komponenty	Component point
+Cílové místo	Target location
+Cílové místo vyberte na jiné komponentě.	Pick the target location on another component.
+Hrana spoje (komponenta A)	Joint edge (component A)
+ISO 2553 – klik na hranu spoje a na druhou komponentu; výkres sestavy značku nakreslí	ISO 2553 – click the joint edge and the other component; the assembly drawing draws the symbol
+Komponenta B musí být jiná než komponenta A – klikněte na druhý díl spoje.	Component B must differ from component A – click the other part of the joint.
+Nejdřív vyberte bod této komponenty (1. Bod komponenty).	First pick a point of this component (1. Component point).
+Ověřuji spoj…	Checking the joint…
+Poznámka nesmí obsahovat oba druhy uvozovek (" i „“).	The note must not contain both kinds of quotes (" and „“).
+Přidat značku	Add symbol
+Skrýt tabulky všech kol	Hide the tables of all gears
+Smazat značku {0}	Delete symbol {0}
+Svar {0}	Weld {0}
+Tabulky všech kol ({0})	Tables of all gears ({0})
+Tento spoj už má značku č. {0} – smažte ji v seznamu níže a přidejte novou.	This joint already has symbol no. {0} – delete it in the list below and add a new one.
+Umístit kliknutím	Place by clicking
+Vyberte komponentu A (hranu spoje) a komponentu B.	Pick component A (the joint edge) and component B.
+Značka svaru přidána – výkres sestavy ji nakreslí.	Weld symbol added – the assembly drawing will draw it.
+Značka svaru přidána.	Weld symbol added.
+Značka svaru – sestava	Weld symbol – assembly
+Značka: {0}	Symbol: {0}
+Značky svarů sestavy ({0})	Assembly weld symbols ({0})
+bod komponenty: nevybrán · natočení se nemění · trvale: vazby níže	component point: not picked · rotation does not change · permanently: mates below
+bod komponenty: {0}	component point: {0}
+metoda	process
+nebo jen komponenta A:	or just component A:
+není	does not exist
+otupení	root face
+plochy, vazba, vazby, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary	faces, mate, mates, component, remove, duplicate, isolate, hide, show, fix, release, pattern, mirror, bolt, subassembly, dissolve, edit, done, open, spring, springs, refresh, weld, welds
+posunuto do {0} ({1})	moved to {0} ({1})
+příkazem kolo tabulka vše	with gear table all
+sestava svar "A" "B" [hrana E7|plocha F3|vrchol V2] [koutový|I|V|Y|X|½V|½Y|K|U|2U|J|2J|lemový|děrový|bodový] [a5|z7|s10|Ø6] [délka N] [rozteč N] [počet N] [úhel N] [mezera N] [otupení N] [podložka] [kolem] [montážní] [druhá strana] [oboustranně] [metoda 135] [poznámka "…"] [název "…"] · sestava svar N <volby> · sestava svar N smazat · sestava svary	assembly weld "A" "B" [edge E7|face F3|vertex V2] [fillet|I|V|Y|X|½V|½Y|K|U|2U|J|2J|square|plug|spot] [a5|z7|s10|Ø6] [length N] [pitch N] [count N] [angle N] [gap N] [rootface N] [backing] [all around] [field] [other side] [both sides] [process 135] [note "…"] [name "…"] · assembly weld N <options> · assembly weld N delete · assembly welds
+sestava svary: nečekané „{0}“ – sestava svary vypíše značky svarů sestavy	assembly welds: unexpected “{0}” – assembly welds lists the assembly weld symbols
+sestava zatím žádnou nemá	the assembly has none yet
+svar {0}: co změnit? – typ, velikost, délka, kolem, montážní… nebo smazat	weld {0}: what to change? – type, size, length, all around, field… or delete
+svar: chybí druhá komponenta spoje – sestava svar "A" "B" …	weld: the second component of the joint is missing – assembly weld "A" "B" …
+svar: chybí komponenty – {0}	weld: components missing – {0}
+svar: dva typy svaru ({0} a {1}) – zadejte jeden	weld: two weld types ({0} and {1}) – give one
+svar: díl „{0}“ v komponentě „{1}“ {2} – díly: {3}	weld: part “{0}” in component “{1}” {2} – parts: {3}
+svar: komponenta „{0}“ nemá díl	weld: component “{0}” has no part
+svar: komponenta „{0}“ nemá {1} {2}	weld: component “{0}” has no {1} {2}
+svar: komponenty „{0}“ a „{1}“ se nedotýkají – vzdálenost {2}{3} mm (nejvýš {4} mm); přisuňte je vazbou nebo polohou	weld: components “{0}” and “{1}” do not touch – distance {2}{3} mm (at most {4} mm); bring them together with a mate or the position
+svar: neznámá volba „{0}“ – {1}	weld: unknown option “{0}” – {1}
+svar: nečekané „{0}“ za smazat	weld: unexpected “{0}” after delete
+svar: nečekané „{0}“ za číslem značky	weld: unexpected “{0}” after the symbol number
+svar: nečekaný text „{0}“ – poznámka "…" nebo název "…"	weld: unexpected text “{0}” – note "…" or name "…"
+svar: obě strany spoje jsou komponenta „{0}“ – svar spojuje dvě různé komponenty	weld: both sides of the joint are component “{0}” – a weld joins two different components
+svar: počet musí být celé číslo ≥ 1, ne {0}	weld: count must be a whole number ≥ 1, not {0}
+svar: velikost {0}{1} nepatří k typu {2} ({3}) – {4}	weld: size {0}{1} does not belong to type {2} ({3}) – {4}
+svar: vzdálenost komponent „{0}“ a „{1}“ nejde zjistit (prázdné těleso?)	weld: the distance between components “{0}” and “{1}” cannot be determined (empty body?)
+svar: za „{0}“ čekám číslo entity komponenty A (E7, F3, V2)	weld: after “{0}” an entity number of component A is expected (E7, F3, V2)
+svar: značka spoje „{0}“ × „{1}“{2} už je (č. {3}) – úprava: sestava svar {3} <volby>	weld: the joint “{0}” × “{1}”{2} already has a symbol (no. {3}) – to change it: assembly weld {3} <options>
+svar: značky se číslují od 1	weld: symbols are numbered from 1
+svar: {0} nesmí být záporné ({1})	weld: {0} must not be negative ({1})
+svar: {0} {1} komponenty „{2}“ neleží u komponenty „{3}“ (vzdálenost ≥ {4} mm) – vyberte hranu spoje obou dílů	weld: {0} {1} of component “{2}” does not lie at component “{3}” (distance ≥ {4} mm) – pick the edge where the two parts meet
+svar: {0} – chybí hodnota	weld: {0} – value missing
+svar: {0} – čekám číslo{1}	weld: {0} – a number expected{1}
+svar: číslování entit začíná 1 (E1, F1, V1), ne „{0}“	weld: entity numbering starts at 1 (E1, F1, V1), not “{0}”
+svar: „{0} {1}“ – číslo nesouhlasí s druhem entity (hrana E…, plocha F…, vrchol V…)	weld: “{0} {1}” – the number does not match the entity kind (edge E…, face F…, vertex V…)
+svar: „{0}“ je podsestava – zadejte díl: {1}@<díl> (díly: {2})	weld: “{0}” is a subassembly – give the part: {1}@<part> (parts: {2})
+tlačítkem „Tabulky všech kol“ v panelu výkresu (Zobrazení a kóty)	with the “Tables of all gears” button in the drawing panel (Display and dimensions)
+tupý svar zadejte typem (I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J)	give a butt weld by its type (I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J)
+velikost	size
+zadejte typ děrový nebo bodový	give the type plug or spot
+zadejte typ koutový	give the type fillet
+značka svaru ISO 2553 mezi dvěma dotýkajícími se komponentami (U12): dotyk ověří jádro (≤ 3 mm), hrana spoje komponenty A musí ležet u B; výkres sestavy značku nakreslí šipkou ke spoji; v aplikaci tlačítko Značka svaru (karta Sestava)	ISO 2553 weld symbol between two touching components (U12): the kernel checks the contact (≤ 3 mm), the joint edge of component A must lie at B; the assembly drawing draws the symbol with an arrow to the joint; in the app the Weld symbol button (Assembly tab)
+značka svaru s komponentou mimo skript nebo s textem, který nejde zapsat, se do skriptu nepřenáší ({0})	weld symbols with a component outside the script or with text that cannot be written are not transferred to the script ({0})
+značka svaru sestavy patří do sestavy – otevřený dokument „{0}“ není sestava (u dílu: prvek Svařenec → Značka svaru)	an assembly weld symbol belongs to an assembly – the open document “{0}” is not an assembly (for a part: feature Weldment → Weld symbol)
+značka svaru {0} v sestavě není – {1}	weld symbol {0} is not in the assembly – {1}
+značky 1…{0} (sestava svary)	symbols 1…{0} (assembly welds)
+{0}: podle odkazu výše – souřadnice se nepoužijí.	{0}: from the reference above – the coordinates are not used.
+— klikněte nebo vyberte —	— click or choose —
+— neuvedena —	— not stated —
+ℹ mezera mezi komponentami {0} mm	ℹ gap between the components {0} mm
+ℹ místo spoje = místo dotyku {0} – přesněji: hrana spoje (sestava svar … hrana E…)	ℹ joint location = contact point {0} – more precisely: the joint edge (assembly weld … edge E…)
+⚠ bez místa spoje – výkres ji vypíše do seznamu svarů; zadejte hranu spoje: sestava svar {0} …	⚠ no joint location – the drawing lists it among the welds; give the joint edge: assembly weld {0} …
+⚠ dotyk komponent neověřen – jádro bez výpočtu vzdálenosti	⚠ component contact not verified – the kernel has no distance computation
+✓ značka svaru {0}	✓ weld symbol {0}
+✓ značka svaru {0} – výkres sestavy ji nakreslí šipkou ke spoji	✓ weld symbol {0} – the assembly drawing draws it with an arrow to the joint
+✓ značka svaru {0} „{1}“ smazána	✓ weld symbol {0} “{1}” deleted

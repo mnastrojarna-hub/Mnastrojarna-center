@@ -113,6 +113,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`pohyb kvazistatika\` · \`pohyb kinematika\` · \`pohyb automaticky\` · \`pohyb motor … na mezi stop\|chyba\` · \`sestava vazba N preferovat min\|max\|ne\` | režim a úroveň studie, motor na mezi, preferovaná strana meze (viz „Režim studie, priorita podmínek“) |
 | \`sestava pole "X" N rozteč P [směr Y]\` · \`sestava pole "X" kruhové N [osa Z] [v cx cy cz]\` · \`sestava zrcadlit "X" YZ [tvar]\` · \`sestava šroub "Deska" Ø9 [matice] [bez podložky]\` | pole, zrcadlení (\`tvar\` = zrcadlový díl, bez volby jen poloha), šroubový spoj do díry |
 | \`sestava odvozený díl [jako "Rám"] [oddělené]\` · \`sestava odvozený obnovit\` | svařenec / odvozený díl ze sestavy v nové záložce (s vazbou na sestavu); obnova po změně sestavy |
+| \`sestava svar "A" "B" [hrana E7] [koutový\|V\|…] [a5\|s8\|Ø6] [délka N] [kolem] [montážní] [metoda 135]\` · \`sestava svar N <volby>\|smazat\` · \`sestava svary\` | značka svaru ISO 2553 mezi dvěma dotýkajícími se komponentami (výkres sestavy ji nakreslí – viz „Značka svaru v sestavě“) |
 | \`sestava podsestava "A" "B" [jako "…"]\` · \`sestava rozpustit "P"\` · \`sestava upravit "X"\` … \`sestava hotovo\` · \`sestava otevřít "X"\` | podsestavy, úprava dílu v kontextu sestavy |
 | \`kusovník [strukturovaně] [csv]\` · \`rám formy [šířka délka] [dutina X Y H] …\` · \`záložky\` · \`záložka "název"|N\` · \`zavřít záložku\` | kusovník do protokolu, rám vstřikovací formy, záložky dokumentů |
 | \`výkres\` | otevře výkres otevřeného dokumentu v záložce |
@@ -746,6 +747,18 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    na svých místech sloučené do jednoho tělesa (\`oddělené\` = více objemů v jednom dílu). Vazba na zdroj: po změně dílu
    \`sestava obnovit vše\` v sestavě, potom v odvozeném dílu \`sestava odvozený obnovit\` (✓ obnoven / ✓ už odpovídá / ℹ sestava
    není otevřená). V aplikaci tlačítko **Svařenec / odvozený díl** (karta Sestava) a ve formuláři prvku **Obnovit ze sestavy**.
+   **Značka svaru v sestavě (U12):** \`sestava svar "A" "B" [hrana E7|plocha F3|vrchol V2] [typ] [velikost] [volby]\`
+   (EN \`assembly weld\`, DE \`baugruppe naht\`) – značka ISO 2553 mezi dvěma komponentami, stejná data jako prvek dílu Značka
+   svaru: typ \`koutový\` (výchozí, a4) \`I V Y X ½V ½Y K U 2U J 2J lemový děrový bodový\`, velikost \`a5\`/\`z7\` (koutový),
+   \`s8\` (tupé), \`Ø6\` (děrový, bodový) – písmeno, které k typu nepatří, je ✗ (typ se podle něj nemění); \`délka N\`,
+   \`rozteč N\`, \`počet N\`, \`úhel N\`, \`mezera N\`, \`otupení N\`, \`podložka\`, \`kolem\`, \`montážní\`, \`druhá strana\`,
+   \`oboustranně\`, \`metoda 135\`, \`poznámka "…"\`, \`název "…"\`. Komponenty se musí dotýkat (vzdálenost těles ≤ 3 mm, jinak ✗
+   s naměřenou vzdáleností). Hrana / plocha / vrchol je entita komponenty A (\`E3@Díl\` v podsestavě) – hrana spoje musí ležet
+   u komponenty B (jinak ✗); šipka značky míří na její střed. Bez entity = místo dotyku těles (ℹ). Úprava \`sestava svar 1 a6
+   oboustranně\`, smazání \`sestava svar 1 smazat\`, výpis \`sestava svary\`; stejný spoj dvakrát = ✗ s číslem existující
+   značky. Výkres sestavy značku nakreslí šipkou ke spoji v pohledu podél spoje (SVG, DXF, DWG, PDF); skript dokumentu ji
+   zapíše řádkem \`sestava svar #2 #1 hrana E4 koutový a6 …\`. V aplikaci tlačítko **Značka svaru** (karta Sestava): klik na
+   hranu spoje komponenty A, klik na komponentu B, volby značky → OK pošle tentýž příkaz.
 8. \`sestava podsestava "A" "B" [jako "Vedení"]\` (vazby se převedou), \`sestava rozpustit "Vedení"\`;
    \`sestava upravit "Čep"\` → další řádky pracují s dílem (\`díra 3 skrz v 0 0\`…) → \`sestava hotovo\` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); \`sestava otevřít "Čep"\` = kopie v nové záložce.
