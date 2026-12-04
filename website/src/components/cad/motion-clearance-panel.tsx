@@ -18,7 +18,7 @@ import { leafLabel } from "@/cad/clash-report";
 import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "@/cad/clearance-report";
 import { tr } from "@/cad/i18n";
 import type { MotionResult } from "@/cad/motion";
-import { clearanceOf, type ClearancePair } from "@/cad/motion-clearance";
+import { clearanceOf, REFINE_BUDGET, REFINE_DEPTH, refineBudgetDefault, type ClearancePair } from "@/cad/motion-clearance";
 import type { CadDoc, MotionClearance, MotionStudy, Placement, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
@@ -47,6 +47,36 @@ export function useClearanceGap(): GapGfx | null {
 
 const cap = "mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#4a5664]";
 
+/**
+ * Q-P1 (w24r4): mez zjemnění spojité kontroly v nastavení studie – hloubka půlení úseku a mezipolohy celkem. Mimo rozsah
+ * nebo necelé číslo = upozornění u pole, hodnota se neuloží (žádná tichá oprava).
+ */
+function RefineLimits({ c, steps, set }: { c: MotionClearance; steps: number; set: (p: MotionClearance) => void }) {
+  const [bad, setBad] = useState<string | null>(null);
+  const defBudget = refineBudgetDefault(steps);
+  const put = (key: "depth" | "budget", v: number) => {
+    const r = key === "depth" ? REFINE_DEPTH : REFINE_BUDGET;
+    if (!Number.isInteger(v) || v < r.min || v > r.max) {
+      setBad(key === "depth" ? tr("Hloubka zjemnění: celé číslo {0} až {1}", r.min, r.max) : tr("Mezipolohy: celé číslo {0} až {1}", r.min, r.max));
+      return;
+    }
+    setBad(null);
+    const def = key === "depth" ? REFINE_DEPTH.def : defBudget;
+    set({ [key]: v === def ? undefined : v });
+  };
+  return (
+    <div data-refine-limits className="grid grid-cols-2 gap-1.5">
+      <Num label={tr("Hloubka zjemnění")} value={c.depth ?? REFINE_DEPTH.def} step={1} min={REFINE_DEPTH.min} suffix="" hint={tr("půlení úseku mezi kroky: 6 = 1/64 kroku, 10 = 1/1024")} onChange={(v) => put("depth", v)} />
+      <Num label={tr("Mezipolohy celkem")} value={c.budget ?? defBudget} step={16} min={REFINE_BUDGET.min} suffix="" hint={tr("rozpočet mezipoloh za studii (výchozí 4 × kroky, nejméně 64)")} onChange={(v) => put("budget", v)} />
+      {bad && (
+        <p data-refine-bad className="col-span-2 text-[10.5px] text-brand-600">
+          ⚠ {bad}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Nastavení vůle a spojitosti kontroly (pod volbou kolizí v panelu studie). */
 export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study: MotionStudy; onStudy: (s: Partial<MotionStudy>) => void }) {
   const c: MotionClearance = study.clearance ?? {};
@@ -58,6 +88,8 @@ export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study:
     if (next.refine !== false) delete next.refine;
     if (!next.pairs || (Array.isArray(next.pairs) && !next.pairs.length)) delete next.pairs;
     if (next.limit === undefined) delete next.limit;
+    if (next.depth === undefined) delete next.depth;
+    if (next.budget === undefined) delete next.budget;
     onStudy({ clearance: Object.keys(next).length ? next : undefined });
   };
   const pairs = Array.isArray(c.pairs) ? c.pairs : [];
@@ -77,6 +109,7 @@ export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study:
           {tr("Kolize i mezi kroky (spojitě – zjemnění u kontaktu)")}
         </label>
       )}
+      {study.collisions && c.refine !== false && <RefineLimits c={c} steps={study.steps} set={set} />}
       <div className="flex rounded-md bg-[#eef2f6] p-0.5" role="group" aria-label={tr("Sledovaná vůle")}>
         {(["none", "pairs", "moving"] as const).map((k) => {
           const on = k === "none" ? !c.pairs : k === "moving" ? c.pairs === "moving" : Array.isArray(c.pairs);
@@ -163,6 +196,12 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
       {s && (
         <p data-motion-sweep={s.mode} className={cn("rounded px-2 py-1 text-[10.5px] leading-snug", s.mode === "continuous" ? "bg-[#eef3f8] text-[#2c4a66]" : "bg-[#fff4e5] text-[#8a5300]")}>
           {tr("Kontrola kolizí:")} {sweepLabel(res)}
+        </p>
+      )}
+      {s?.limits && (
+        // Q-P1 (w24r4): nepotvrzené úseky na mezi zjemnění – mez je v nastavení výše (ne text)
+        <p data-refine-hit={`${s.limits.depth}/${s.limits.budget}`} className="rounded bg-[#fff4e5] px-2 py-1 text-[10.5px] leading-snug text-[#8a5300]">
+          {tr("Mez zjemnění dosažena (hloubka {0}, mezipolohy {1}) – zvyšte „Hloubka zjemnění“ / „Mezipolohy celkem“ v nastavení vůle a spusťte studii znovu, nebo zjemněte kroky.", s.limits.depth, s.limits.budget)}
         </p>
       )}
       {between.map((h, i) => (

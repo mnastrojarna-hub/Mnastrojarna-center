@@ -663,7 +663,7 @@ export type MotionPhase = { id: string; name: string; start?: MotionCond; enable
  * `refine` = zjemnění kroků u kontaktu a spojitá kontrola kolizí mezi kroky (výchozí zapnuto; false = jen diskrétně v krocích,
  * výsledek to výslovně uvádí).
  */
-export type MotionClearance = { pairs?: { a: string; b: string }[] | "moving"; limit?: number; refine?: boolean };
+export type MotionClearance = { pairs?: { a: string; b: string }[] | "moving"; limit?: number; refine?: boolean; /** Q-P1 (w24r4): mez zjemnění – nejvyšší hloubka půlení úseku (výchozí 6 = 1/64 kroku) */ depth?: number; /** Q-P1: nejvýš tolik mezipoloh za studii (výchozí max(64, 4 × kroků)) */ budget?: number };
 /**
  * Procesní operace pohybové studie (vlna 22, bod 4 – cad/motion-process.ts, jádro cad/process-kernel.ts): nástroj `tool` při průchodu
  * obrobkem `target` (id komponent nejvyšší úrovně; obrobek = díl) postupně odebírá objem – `cut` = střih / děrování (po prostřižení

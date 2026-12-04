@@ -3540,6 +3540,14 @@ posun) a \`between\` (kontakty mezi kroky). V aplikaci: Pohybová studie › „
 limit, „Kolize i mezi kroky“), výsledek s tlačítkem „Na minimum“ a grafem vůle po krocích (\`data-clearance-chart\`), úsečka
 nejbližších bodů v aktuálním kroku ve 3D i v náhledu bez WebGL (\`data-gap-label\`, pod limitem červená). Pružiny se mezi kroky
 spojitě nekontrolují (mění tvar).
+**Mez zjemnění** (vlna 24 kolo 4, Q-P1): půlení úseku má mez hloubky (výchozí 6 = 1/64 kroku) a rozpočet mezipoloh za studii
+(výchozí 4 × počet kroků, nejméně 64). Při natáčení s malou vůlí (rameno míjí díl o setiny mm) mez nestačí a souhrn řekne „spojitě jen
+částečně … mez zjemnění N×“; ⚠ \`clash.uncertain\` pak připíše „nebo vyšší mez zjemnění (nyní hloubka 6, mezipolohy 64)“. Mez je
+v nastavení studie: \`pohyb vůle zjemnit hloubka 12 mezipolohy 2000\` (EN \`motion clearance refine depth 12 budget 2000\`, DE
+\`bewegung spiel verfeinern tiefe 12 zwischenlagen 2000\`; hloubka 1–20, mezipolohy 16–20000, celé číslo, jinak chyba), skript dokumentu
+ji přenáší (\`pohyb vůle hloubka 12 mezipolohy 2000\`), v aplikaci pole „Hloubka zjemnění“ a „Mezipolohy celkem“ pod „Kolize i mezi
+kroky“ (\`data-refine-limits\`; na mezi výsledek ukáže \`data-refine-hit\`). Před přesnou vzdáleností v jádře se úsek nejdřív zkusí
+dokázat obálkami dílů v koncích úseku (předběžný test, stejný výsledek, méně výpočtů – \`sweep.boxed\`).
 
 **Platnost výsledků (žádné falešné zelené):** každý uložený výsledek platí jen pro dokument + revizi geometrie + konfiguraci +
 polohu mechanismu, pro které vznikl – na jinou záložku se nikdy nepřenese. Ve \`stav\` (řádek \`= … status\`): \`clash=-\` =
