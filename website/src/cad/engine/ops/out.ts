@@ -617,8 +617,11 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
     const exp = r.exp ? new Date(`${r.exp}T00:00:00Z`).toLocaleDateString(cadLocale(), { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }) : tr("bez omezení");
     const where = r.mode === "link" ? tr("dokument v odkazu") : tr("v úložišti");
     const text = tr("odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}", r.chars, where, exp, r.view === "drawing" ? tr("výkres") : tr("model"), shareContentText(r.content));
-    // R20: dokument v odkazu proti dokumentu téhož názvu (revize modelu a výkresy) – starší stav = ⚠ share.stale
-    const stale = r.snap ? await staleLinkText(ctx, { snap: r.snap, name: r.content.doc }, { loose: true }) : null;
+    // R20: dokument v odkazu proti dokumentu téhož názvu – starší stav = ⚠ share.stale. Odkaz z tohoto běhu (`sdílet`) se
+    // porovná stejně jako `odkaz` (snímek při sdílení, celý obsah – OPP2-15); cizí odkaz podle dokumentu, který nese
+    // (revize modelu, výkresy, název, materiál, vlastnosti, popisy ploch)
+    const own = lastShareLink();
+    const stale = own?.snap && own.url === r.url ? await staleLinkText(ctx, own) : r.snap ? await staleLinkText(ctx, { snap: r.snap, name: r.content.doc }, { loose: true }) : null;
     if (stale) {
       e.console(`ℹ ${text}`);
       e.code("share.stale", { args: [stale] });

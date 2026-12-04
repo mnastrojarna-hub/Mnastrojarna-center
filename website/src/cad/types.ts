@@ -489,7 +489,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9);
  * jednotky modelu, y dolů) – díky tomu po změně modelu zůstanou na stejném místě geometrie. `view: "sheet"` = mm listu.
  */
 export type DrawingAnnotation = { id: string; view: string; /** vygenerovala „Chytré kóty“ (klíč významu kóty) – přegenerování nahradí jen tyto */ auto?: string; /** ručně umístěná vygenerovaná kóta / popis (odsazení, posun) – přegenerování po změně modelu polohu zachová (vlna 22, bod 17) */ placed?: "user"; /** revize, ve které se údaj změnil (trojúhelník s písmenem) */ rev?: string; /** kóta s polem tolerance ISO 286: jen značka / + úchylky / + mezní rozměry (jinak podle listu) */ tolShow?: "code" | "dev" | "limits"; /** kdo značku zapsal (vlna 23, R6): "agent" = textová cesta (engine – jazyk mncad, CLI, HTTP, window.mncad.run, JSON / otevřít v běhu – přerazítkuje se vždy), "user" = GUI výkresu; chybí = starší dokument (počítá se jako ruční) */ by?: "agent" | "user" | "loaded"; /** poznámka s odkazem bez cíle v geometrii (volný bod / místo na listu) – počítá se do volného textu nad razítkem (R4) */ free?: boolean } & (
-  | { type: "dim"; a: Vec2; b: Vec2; kind: "aligned" | "horizontal" | "vertical"; offset: number; prefix?: string; suffix?: string; text?: string; /** R13 (vlna 24): strukturovaná tolerance kóty (uložení / úchylky / ± / mezní rozměry) – cad/dim-tol.ts */ tolerance?: DimTol; /** kóta délky hrany – koncové body jsou konce hrany pohledu (dohledávají se v geometrii pohledu) */ edge?: boolean; /** kóta dvou bodů přichycených k vrcholům pohledu – po změně modelu se ověří, že tam vrcholy pořád jsou (cad/drawing-dim-attach.ts) */ geo?: boolean; /** souřadnicová kóta (ISO 129-1): `a` = počátek (základna), `b` = bod; kreslí se jen vynášecí čára z `b` a hodnota na jejím konci, `jog` = posun textu podél řady [mm listu] (cad/drawing-ordinate.ts) */ ord?: boolean; jog?: number }
+  | { type: "dim"; a: Vec2; b: Vec2; kind: "aligned" | "horizontal" | "vertical"; offset: number; prefix?: string; suffix?: string; text?: string; /** R13 (vlna 24): strukturovaná tolerance kóty (uložení / úchylky / ± / mezní rozměry) – cad/dim-tol.ts */ tolerance?: DimTol; /** kóta délky hrany – koncové body jsou konce hrany pohledu (dohledávají se v geometrii pohledu) */ edge?: boolean; /** kóta dvou bodů přichycených k vrcholům pohledu – po změně modelu se ověří, že tam vrcholy pořád jsou (cad/drawing-dim-attach.ts) */ geo?: boolean; /** vazba bodů a, b (vlna 24 kolo 4, R15b): "v" = vrchol / střed kružnice, "e" = na hraně / kružnici, "" = volný bod; po změně modelu bod bez své geometrie = osiřelá kóta (cad/drawing-dim-attach.ts) */ snap?: ("v" | "e" | "")[]; /** souřadnicová kóta (ISO 129-1): `a` = počátek (základna), `b` = bod; kreslí se jen vynášecí čára z `b` a hodnota na jejím konci, `jog` = posun textu podél řady [mm listu] (cad/drawing-ordinate.ts) */ ord?: boolean; jog?: number }
   /** průměr / poloměr kružnice nebo oblouku pohledu: střed `c` a poloměr `r` v souřadnicích pohledu, odkaz ve směru `ang` [°] o délce `offset` [mm listu] od kružnice */
   | { type: "dim"; kind: "diameter" | "radius"; c: Vec2; r: number; ang: number; offset: number; prefix?: string; suffix?: string; text?: string; tolerance?: DimTol }
   /** úhel dvou hran pohledu (a–b, a2–b2): oblouk o poloměru `offset` [mm listu] v sektoru, kam míří směr `ang` [°] */
@@ -519,6 +519,11 @@ export type DrawingDoc = {
   drawing?: string;
   /** vydání listu (`výkres vydat`): písmeno revize, revize modelu, čas – po změně modelu je list zastaralý (cad/doc-outputs.ts) */
   issued?: IssuedSheet;
+  /**
+   * poslední zrušené vydání (`výkres vydat zrušit`, vlna 24 kolo 4 – OPP2-11): stopa, že písmeno revize odešlo s jiným
+   * obsahem. List s tímtéž písmenem v razítku a změněným modelem je otevřený bod (PRACOVNÍ), dokud nevyjde nová revize.
+   */
+  withdrawn?: IssuedSheet;
   /**
    * kdo list naposledy vytvořil nebo změnil (vlna 24, R8): "agent" = textová cesta (příkaz výkresu, JSON / setDocument),
    * "user" = GUI výkresu, "loaded" = soubor z disku, který běh nezměnil; chybí = starší dokument (ruční). Neúplné kóty listu

@@ -266,7 +266,7 @@ describe("protokol 1 : 1 podle předlohy (R12)", () => {
     expect(r2.doc!.refList!.items).toHaveLength(1);
   });
 
-  it("podklad skici je předloha: bez soupisu ✗ u agenta, ⚠ u člověka; export listu agenta přes renderSheet odmítnut", async () => {
+  it("podklad skici je předloha: bez soupisu ℹ u agenta (✗ až export), ⚠ u člověka; export listu agenta přes renderSheet odmítnut", async () => {
     setLang("cs");
     const doc: CadDoc = {
       app: "mnastrojarna-cad",
@@ -278,7 +278,8 @@ describe("protokol 1 : 1 podle předlohy (R12)", () => {
       drawings: [{ id: "L1", name: "List 1", options: { ...newSheetOptions(), views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: false }, dimensions: "none" } as never, meta: {}, annotations: [], by: "agent" }],
     };
     const { refIssue } = await import("./gate");
-    expect(refIssue(doc, doc.drawings![0], true)).toMatchObject({ level: "error", code: "drawing.ref-unverified" });
+    // kolo 4 (OPP2-17): rozpracovaný výkres podle předlohy je u agenta ℹ (--strict nezastaví správný postup R12), ✗ až export níže
+    expect(refIssue(doc, doc.drawings![0], true)).toMatchObject({ level: "note", code: "drawing.ref-unverified" });
     expect(refIssue(doc, doc.drawings![0], false)).toMatchObject({ level: "warn" });
     expect(refIssue(doc, doc.drawings![0], false)!.text).toMatch(/podklad skici \(obrázek \/ PDF, 1×\) nemá soupis/);
     const { renderSheet } = await import("../drawing-export");

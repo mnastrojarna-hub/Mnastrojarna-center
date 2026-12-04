@@ -38,7 +38,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 `2d new "Profile"` · `2d line 0,0 100,0 @0,50` · `2d circle 50,25 20` · `2d export dwg`
 
 ## Check against a reference
-Elsewhere (input files, CLI --files): `compare "ref.step" tolerance 0.05` · `reference "customer.dwg"` · `reference protocol`
+Elsewhere (CLI --files): `compare "ref.step"` · R12 `reference "c.dwg"` · `reference inventory` · `reference control drawing` · `reference item P3 dim a5` · `reference protocol` · `drawing drawings 1`
 
 ## Strict mode and help
 `strict` (every ⚠ stops the run; CLI `--strict`) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `feature help hole`

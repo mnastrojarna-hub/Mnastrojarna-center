@@ -481,8 +481,15 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     const arcCenter = (q: Vec2) => ents.some((e) => e.t === "arc" && near(e.c, q, Math.max(0.02, 0.5 / v.s)));
     if (!arcCenter(q1)) inView(v, q1, name);
     if (!arcCenter(q2)) inView(v, q2, name);
-    const s1 = snapView(v, q1, 1.5, "point");
-    const s2 = snapView(v, q2, 1.5, "point");
+    // vazba bodu (R15b, kolo 4): vrchol / střed kružnice, jinak pata na hraně nebo kružnici, jinak volný bod
+    const bind = (q: Vec2): { q: Vec2; k: "v" | "e" | "" } => {
+      const p = snapView(v, q, 1.5, "point");
+      if (p.what === "point") return { q: p.q, k: "v" };
+      const e = snapView(v, q, 1.5, "any");
+      return e.what === "edge" || e.what === "circle" ? { q: e.q, k: "e" } : { q, k: "" };
+    };
+    const s1 = bind(q1);
+    const s2 = bind(q2);
     const a = s1.q;
     const b = s2.q;
     // dva konce jedné hrany → kóta hrany (sleduje hranu při změně modelu)
@@ -512,10 +519,12 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
       const side = ((M[0] - C[0]) * n[0] + (M[1] - C[1]) * n[1] >= 0 ? 1 : -1) * flip;
       o2 = side * d;
     }
-    // body přichycené k vrcholům (ne hrana) – po změně modelu se ověří, že tam vrcholy pořád jsou (bod 20)
-    const geo = !edge && s1.what === "point" && s2.what === "point";
-    ann = { id, view: v.key, type: "dim", kind, a, b, offset: Math.round(o2 * 100) / 100, ...(edge ? { edge: true } : {}), ...(geo ? { geo: true } : {}), ...extra };
-    how = edge ? tr("hrana") : s1.what || s2.what ? tr("přichyceno ke geometrii") : tr("volné body");
+    // body přichycené k vrcholům (ne hrana) – po změně modelu se ověří, že tam vrcholy pořád jsou (bod 20); vazba každého bodu
+    // (`snap`) – bod na hraně musí na geometrii zůstat, volný bod hodnotu z modelu nedává (R15b / R13, kolo 4)
+    const geo = !edge && s1.k === "v" && s2.k === "v";
+    ann = { id, view: v.key, type: "dim", kind, a, b, offset: Math.round(o2 * 100) / 100, ...(edge ? { edge: true } : {}), ...(geo ? { geo: true } : {}), ...(edge ? {} : { snap: [s1.k, s2.k] }), ...extra };
+    const pt = (k: "v" | "e" | "") => (k === "v" ? tr("vrchol / střed") : k === "e" ? tr("hrana") : tr("volný"));
+    how = edge ? tr("hrana") : s1.k && s2.k ? tr("přichyceno ke geometrii") : s1.k || s2.k ? tr("jen jeden bod na geometrii (bod 1: {0}, bod 2: {1}) – volný bod hodnotu z modelu nedává (R13)", pt(s1.k), pt(s2.k)) : tr("volné body – hodnota nepochází z modelu (R13)");
   }
   return { ann, where: `${name}, ${tr(KIND_NAME[dim.kind])}${how ? `, ${how}` : ""}` };
 }

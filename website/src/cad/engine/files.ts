@@ -404,6 +404,13 @@ function missText(env: DrawEnv, d: CadDoc): string | null {
   return miss.length ? tr("vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}", miss.join(", ")) : null;
 }
 
+/** otevřené body dokumentu pro výstup listů celého dokumentu (kolo 4, R21 – cad/drawing-openpoints.ts) */
+async function docExtraOpen(env: DrawEnv, d: CadDoc): Promise<string[]> {
+  const { docOpenPoints } = await import("../drawing-openpoints");
+  const extras = d.kind === "draft" ? undefined : await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
+  return docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) });
+}
+
 /**
  * Listy rozsahu výkresu jako vstup výstupní brány bez zápisu souboru (R19 – `výkres ověřit výstup "soubor"`): stejné listy
  * a otevřené body dokumentu jako `výkres export` téhož rozsahu (`drawingOutput`).
@@ -414,14 +421,16 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
   if (sheet === "doc") {
     const sheets = await documentSheets(env, d);
     const miss = missText(env, d);
-    return { sheets: sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost })), extra: miss ? [miss] : [] };
+    return { sheets: sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost })), extra: [...(miss ? [miss] : []), ...(await docExtraOpen(env, d))] };
   }
   const { drawingSheetsOut, generalTolWarnings } = await import("../drawing-export");
   const compute: DrawingCompute = drawingMemo(env.kernel);
   const extras = await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
   const ss = await drawingSheetsOut(d, sheet, compute, extras, { agent: true });
   const bom = ss[0]?.meta.bom;
-  return { sheets: ss, extra: generalTolWarnings(d, ss), ...(bom ? { bomRows: bom.length } : {}) };
+  // otevřené body dokumentu (kolo 4, R21): označení materiálu jiné třídy, neověřená předloha (R12) – jako `výkres export`
+  const { docOpenPoints } = await import("../drawing-openpoints");
+  return { sheets: ss, extra: [...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }))], ...(bom ? { bomRows: bom.length } : {}) };
 }
 
 /**
@@ -444,7 +453,7 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
   const { gateOutput } = await import("../drawing-outgate");
   const gs = sheets.map((s, i) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, i }));
-  const extra = [...(miss ? [miss] : []), ...open];
+  const extra = [...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open];
   if (format === "pdf") {
     const fonts = await hostPdfFonts(env.fonts);
     const { file, gate } = await gateOutput(gs, format, async (ss) => ({ data: await drawingsToPdf(ss.map((x, i) => ({ out: x.out, rev: sheets[i].rev })), fonts, d.name, modelId(d).rev) }), { agent: true, extra, ...(fonts ? { fonts } : {}) });
@@ -672,9 +681,11 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
   // a porovnání s listem; rozdíl = ✗ drawing.output-mismatch a soubor se nezapíše
   const { gateOutput, gateEntries } = await import("../drawing-outgate");
+  // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12) – stav výstupu „pracovní“
+  const docOpen = await docExtraOpen(env, d);
   const gated = async <F extends { data: Uint8Array }>(gs: GateIn[], w: (ss: readonly GateIn[]) => Promise<F>): Promise<{ file: F; gate: OutGateT } | null> => {
     try {
-      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, ...(fonts ? { fonts } : {}) });
+      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, extra: docOpen, ...(fonts ? { fonts } : {}) });
       for (const n of gateEntries(r.gate)) note(n);
       return r;
     } catch (e) {

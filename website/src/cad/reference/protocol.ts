@@ -10,6 +10,7 @@
  */
 import { resolveDim, isRadialDim, type DimAnn, type PlacedView } from "../drawing";
 import { dimValue } from "../drawing-marks";
+import { undeterminedPoints } from "../drawing-dim-attach";
 import { dimTextOverrides } from "../dim-complete";
 import { dimTolDeviations, dimTolOf, fmtDimTol, type DimTol } from "../dim-tol";
 import { tr } from "../i18n";
@@ -101,13 +102,21 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     return dimOf(anns.find((a) => !used.has(a.id) && onPlace(a, it)));
   };
   const dimAnn = new Map<string, DimAnn>();
+  // kolo 4 (OPP2-7): jedna kóta kontrolního výkresu patří jedné položce – druhé přiřazení téže kóty je NESHODA
+  const ownerOf = new Map<string, string>();
+  const dup = new Map<string, { ann: string; owner: string }>();
   for (const it of items) {
-    if (it.kind !== "dim") continue;
+    if (it.kind !== "dim" || it.read === "illegible") continue;
     const a = annOf(it);
-    if (a) {
-      dimAnn.set(it.id, a);
-      used.add(a.id);
+    if (!a) continue;
+    const prev = ownerOf.get(a.id);
+    if (prev) {
+      dup.set(it.id, { ann: a.id, owner: prev });
+      continue;
     }
+    ownerOf.set(a.id, it.id);
+    dimAnn.set(it.id, a);
+    used.add(a.id);
   }
   const texts = [...c.texts, ...anns.flatMap((a) => (a.type === "note" || a.type === "text" ? [a.text] : a.type === "callout" ? a.lines : a.type === "datum" ? [a.label] : []))].map(normText).filter(Boolean);
   const textHit = (v: string) => {
@@ -125,8 +134,11 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     };
     if (it.read === "illegible") return row("illegible", { note: tr("nečitelné v předloze – vypsáno, nekontroluje se") });
     switch (it.kind) {
-      case "dim":
+      case "dim": {
+        const d = dup.get(it.id);
+        if (d) return row("mismatch", { ann: d.ann, note: tr("kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu", label.get(d.ann) ?? d.ann, d.owner) });
         return dimRow(it, dimAnn.get(it.id), views, row);
+      }
       case "tol": {
         if (!it.tol) {
           // tolerance tvaru a polohy (rámeček GD&T): značka listu se stejnou hodnotou (a základnou)
@@ -231,6 +243,9 @@ function dimRow(it: RefItem, a: DimAnn | undefined, views: PlacedView[], row: Ro
     }
   }
   const actual = `${isRadialDim(g) && annQty(g) > 1 ? `${annQty(g)}× ` : ""}${g.kind === "diameter" ? "Ø" : g.kind === "radius" ? "R" : ""}${fmt(Math.round(v * 1e4) / 1e4)}${g.kind === "angle" ? "°" : ""}`;
+  // R13 (kolo 4, OPP2-6): bod kóty mimo geometrii / posuvný po hraně ve směru měření – hodnota nepochází z modelu
+  const und = undeterminedPoints(views, g);
+  if (und.length) return row("mismatch", { actual, ann: a.id, note: tr("kóta měří bod, který model neurčuje ({0}) – hodnota nepochází z modelu (R13); kótujte mezi vrcholy, středy nebo hranami kolmými ke směru kóty", und.map((x) => `[${fmt(Math.round(x.p[0] * 1000) / 1000)}; ${fmt(Math.round(-x.p[1] * 1000) / 1000)}] ${x.why === "free" ? tr("mimo geometrii") : tr("posuvný po hraně")}`).join(", ")) });
   if (it.num === undefined) return row("missing", { actual, ann: a.id, note: tr("hodnota položky není číslo") });
   const eps = g.kind === "angle" ? 0.01 : EPS;
   if (Math.abs(v - it.num) > eps) {
