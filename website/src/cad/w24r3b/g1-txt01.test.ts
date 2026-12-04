@@ -37,7 +37,8 @@ describe("TXT-01: setback R3 / 6 mm – přesně platný model a STEP po načten
       const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
       expect(model.validExact, sel).toBe(true);
       expect(model.faces).toBe(sel ? 10 : 26);
-      // věrná kopie: buď přesně platný už po načtení, nebo po přepočtu tolerancí s tolerancí do meze (agent-out.ts)
+      // x3a: soubor přesně platný už po načtení (Coonsova záplata s přesnými hranicemi)
+      expect(file.validExact, sel).toBe(true);
       if (file.validExact !== true) {
         expect(file.retolValid, sel).toBe(true);
         expect(file.retolMaxTol!, sel).toBeLessThanOrEqual(retolLimit(model.maxTol));
@@ -48,18 +49,18 @@ describe("TXT-01: setback R3 / 6 mm – přesně platný model a STEP po načten
   });
 });
 
-// vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, VER-TXT-01 / REG-3-2 – záměrná změna): soubor, který po zpětném načtení neprojde
-// úplnou přesnou kontrolou, je ✗ out.reload-invalid (kolo 3: ✓ check=ok po přepočtu tolerancí, po otevření ⚠ 8/26)
+// vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, VER-TXT-01 / REG-3-2): soubor, který po zpětném načtení neprojde úplnou přesnou
+// kontrolou, je ✗ out.reload-invalid. x3a: záplata rohu setbacku je Coonsova plocha s přesnými hranicemi – soubor po načtení
+// přesně platný → ✓ věrná kopie i v přísném režimu (dřív ✗ 8/26, soubor v přísném režimu nezapsán)
 describe("TXT-01 × QA3-B26: export STEP setbacku na všech hranách – jeden pravdivý verdikt", () => {
-  it("export step: ✗ out.reload-invalid check=fail; přísně: soubor nezapsán", { timeout: 300_000 }, async () => {
+  it("export step: ✓ věrná kopie check=ok; přísně: soubor zapsán", { timeout: 300_000 }, async () => {
     const { r } = await run('nový díl "Kvádr se setbackem"\nkvádr 60 40 20\nzaoblit 3 setback 6\nexport step\npřísně\nexport step');
     const full = r.full ?? "";
-    const inv = r.entries.filter((e) => e.code === "out.reload-invalid");
-    expect(inv.length, full).toBe(2);
-    expect(inv.every((e) => e.level === "error"), full).toBe(true);
-    expect(full).toMatch(/soubor nezapsán \(přísný režim zastaví běh\)/);
+    expect(r.entries.filter((e) => e.code === "out.reload-invalid"), full).toHaveLength(0);
+    expect(full.match(/→ věrná kopie modelu/g)?.length, full).toBe(2);
+    expect(full).not.toMatch(/soubor nezapsán/);
     const fl = full.split("\n").filter((l) => /^F step /.test(l));
-    expect(fl.length, full).toBe(1);
-    expect(fl[0]).toMatch(/ check=fail\b/);
+    expect(fl.length, full).toBe(2);
+    expect(fl.every((l) => / check=ok\b/.test(l))).toBe(true);
   });
 });

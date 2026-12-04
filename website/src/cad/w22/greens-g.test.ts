@@ -263,10 +263,10 @@ describe("„věrná kopie modelu“, F check=ok, ✓ export STEP – jen s obje
 
 describe("„věrná kopie modelu“ – jen po přesné kontrole platnosti souboru (22a, fáze 2)", () => {
   const run = async (t: string) => finalizeReport(await runReport(new MemoryWorkspace(), t, host(), { lang: "cs" }), { full: true });
-  // vlna 24 kolo 4 (x2): závit z prvku Závit už projde (zápis STEP zpřesní průsečnice) – vzorek přesně neplatného souboru je
-  // setback na všech hranách (záplata rohu se zaoblením jen dotýká s mezerou ~3e-4 mm, průsečnice neexistuje)
-  it("kontrola selhala: setback na všech hranách – soubor po načtení přesnou kontrolou neprojde → ✗ out.reload-invalid (vlna 24 kolo 4), F check=fail, žádné „věrná kopie“", { timeout: 300_000 }, async () => {
-    const r = await run('nový díl "Kvádr B"\nkvádr 60 40 20\nzaoblit 3 setback 6\nexport step');
+  // vlna 24 kolo 4 (x2): závit z prvku Závit už projde (zápis STEP zpřesní průsečnice); x3a: setback na všech hranách už projde
+  // (Coonsova záplata s přesnými hranicemi) – vzorek přesně neplatného souboru je zaoblený kužel (model přesně platný, soubor 1/5)
+  it("kontrola selhala: zaoblený kužel – soubor po načtení přesnou kontrolou neprojde → ✗ out.reload-invalid (vlna 24 kolo 4), F check=fail, žádné „věrná kopie“", { timeout: 300_000 }, async () => {
+    const r = await run('nový díl "Kužel B"\nkužel 20 5 30\nzaoblit 2\nexport step');
     expect(r.full).not.toMatch(/věrná kopie/);
     expect(r.protocol).toMatch(/check=fail/);
     expect(r.protocol).not.toMatch(/check=ok/);
@@ -317,11 +317,11 @@ describe("kolo 6: „✓ export STEP“ a pak ⚠ / ✗ – zápis souboru není
     return { r, files: (h.files as MemoryFiles).files, phases };
   };
   const exportOk = (full: string | undefined) => (full ?? "").split("\n").filter((l) => /^✓ L\d+ export (STEP|BREP)/.test(l));
-  it("setback na všech hranách (✗ out.reload-invalid; vlna 24 kolo 4 x2 – dřív závit z prvku Závit): řádek zápisu ℹ „zapsáno, kontrola níže“, žádné „✓ … export STEP“ nad ✗", { timeout: 300_000 }, async () => {
-    const { r } = await run('nový díl "Kvádr B"\nkvádr 60 40 20\nzaoblit 3 setback 6\nexport step');
+  it("zaoblený kužel (✗ out.reload-invalid; vlna 24 kolo 4 – dřív setback na všech hranách, před ním závit z prvku Závit): řádek zápisu ℹ „zapsáno, kontrola níže“, žádné „✓ … export STEP“ nad ✗", { timeout: 300_000 }, async () => {
+    const { r } = await run('nový díl "Kužel B"\nkužel 20 5 30\nzaoblit 2\nexport step');
     expect(r.entries.some((e) => e.code === "out.reload-invalid")).toBe(true);
     expect(exportOk(r.full)).toEqual([]);
-    expect(r.full).toMatch(/^ℹ L4 msg\.note "Kvádr B": export STEP: .* – zapsáno, kontrola níže$/m);
+    expect(r.full).toMatch(/^ℹ L4 msg\.note "Kužel B": export STEP: .* – zapsáno, kontrola níže$/m);
   });
   it("těleso s volnou plochou (známé před zápisem): zápis ℹ, ne ✓; ⚠ out.free-surfaces", { timeout: 180_000 }, async () => {
     const { r } = await run('nový díl "Deska B"\nkvádr 40 30 20\nskica XZ: čára -10 5 50 5 otevřená\nprvek surf.extrude sketchId="Skica 1" distance=60 symmetric=ano\nexport step\nexport stl');
@@ -347,7 +347,7 @@ describe("kolo 6: „✓ export STEP“ a pak ⚠ / ✗ – zápis souboru není
     expect(a.r.entries.find((e) => e.code === "out.no-solid")?.text).toMatch(/^soubor nezapsán \(přísný režim zastaví běh\) – /);
     expect(a.files.size).toBe(0);
     expect(a.r.protocol).not.toMatch(/^F /m);
-    const b = await run('nový díl "Kvádr B"\nkvádr 60 40 20\nzaoblit 3 setback 6\nexport step', true);
+    const b = await run('nový díl "Kužel B"\nkužel 20 5 30\nzaoblit 2\nexport step', true);
     expect(b.r.entries.find((e) => e.code === "out.reload-invalid")?.text).toMatch(/^soubor nezapsán/);
     expect(b.files.size).toBe(0);
     // fáze průběhu (CLI --progress / hostitel): kontrola ano, zápis NE – soubor nevznikl (dřív hlášena fáze „write“)

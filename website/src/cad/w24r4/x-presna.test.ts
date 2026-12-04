@@ -3,7 +3,7 @@
  * zpětném načtení je JEDNA brána (agent-out.ts exportCheck) pro export (text, CLI, HTTP, JSON, GUI) i pro nový příkaz
  * `kontrola přesně step`. Rozhoduje soubor tak, jak ho načte příjemce: přesně neplatný soubor = ✗ out.reload-invalid,
  * nikdy „věrná kopie“ (dřív ✓ po přepočtu tolerancí → po otevření ⚠ geom.exact-invalid – dva různé verdikty téhož souboru).
- * Neutrální geometrie: válec se závitem, kvádr se setbackem, kvádr, kvádr s anuloidem.
+ * Neutrální geometrie: válec se závitem, kvádr se setbackem, zaoblený kužel, kvádr, kvádr s anuloidem.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
@@ -30,6 +30,8 @@ const run = async (text: string, inputs: Record<string, Uint8Array> = {}) => {
 
 const THREAD = 'nový díl "Válec se závitem"\nválec 30 12\nprvek surf.helixSweep profile=thread60 thread=M30×2 side=external turns=5 lefthand=1 mode=cut';
 const SETBACK = 'nový díl "Kvádr se setbackem"\nkvádr 60 40 20\nzaoblit 3 setback 6';
+/** x3a: vzorek přesně neplatného souboru (model přesně platný, STEP po načtení 1 z 5 ploch vadná) – místo setbacku */
+const CONE = 'nový díl "Kužel"\nkužel 20 5 30\nzaoblit 2';
 
 describe("parser: kontrola přesně step", () => {
   it("volba step / stp zapne i přesnou kontrolu tělesa; EN / DE", () => {
@@ -64,19 +66,41 @@ describe("TG2-PRESNA-KONTROLA: jedna brána – soubor, jak ho načte příjemce
     expect(Math.abs(file.volume - model.volume) / model.volume).toBeLessThan(1e-8);
   });
 
-  it("VER-TXT-01 / REG-3-2: setback na všech hranách – export ✗ a po otevření téhož souboru ⚠ geom.exact-invalid (jeden pravdivý verdikt, nikdy ✓ a pak ✗)", { timeout: 300_000 }, async () => {
-    const a = await run(`${SETBACK}\nexport step "sb"`);
+  // vlna 24 kolo 4, x3a (TXT-01): záplata rohu setbacku = Coonsova plocha s přesnými hranicemi – soubor po načtení přesně
+  // platný → ✓ ve všech cestách (dřív ✗ 8/26). Vzorek přesně neplatného souboru pro jednu bránu je teď zaoblený kužel.
+  it("VER-TXT-01 (x3a): setback na všech hranách – export ✓ věrná kopie, po otevření téhož souboru přesně platné, opakovaný export ✓", { timeout: 300_000 }, async () => {
+    const a = await run(`${SETBACK}\nexport step "sb"\nkontrola přesně step`);
+    const fa = a.r.full ?? "";
+    expect(fa.match(/→ věrná kopie modelu/g)?.length, fa).toBe(2);
+    expect(fa).not.toMatch(/out\.reload-invalid|out\.check-failed/);
+    expect(a.r.protocol).toMatch(/check=ok/);
+    const d = a.ws.present();
+    const { model, file: st } = await a.h.kernel.exportStats(d, new Uint8Array(await a.h.kernel.exportFile(d, "step")), "step");
+    expect(model.validExact).toBe(true);
+    expect(st.validExact).toBe(true);
+    expect(st.badFaces ?? 0).toBe(0);
+    expect(st.faces).toBe(26);
+    const file = [...a.out.values()].find((f) => /\.step$/i.test(f.file.name));
+    expect(file, fa).toBeTruthy();
+    const b = await run('otevřít "sb.step"\nkontrola přesně', { "sb.step": file!.data });
+    expect(b.r.full ?? "").toMatch(/valid=1 vcheck=exact/);
+    const c = await run('otevřít "sb.step"\nexport step', { "sb.step": file!.data });
+    expect(c.r.full ?? "").toMatch(/→ věrná kopie modelu/);
+    expect(c.r.full ?? "").not.toMatch(/out\.reload-invalid/);
+  });
+
+  it("REG-3-2: přesně neplatný soubor (zaoblený kužel) – export ✗ a po otevření téhož souboru ✗ (jeden pravdivý verdikt, nikdy ✓ a pak ✗)", { timeout: 300_000 }, async () => {
+    const a = await run(`${CONE}\nexport step "kz"`);
     const fa = a.r.full ?? "";
     expect(fa).toMatch(/✗ L\d+ out\.reload-invalid /);
     expect(fa).not.toMatch(/→ věrná kopie modelu/);
     expect(a.r.protocol).toMatch(/check=fail/);
+    expect(fa).toMatch(/valid=1 vcheck=exact/); // model přesně platný – vadný je soubor
     const file = [...a.out.values()].find((f) => /\.step$/i.test(f.file.name));
     expect(file, fa).toBeTruthy();
-    // otevření téhož souboru a přesná kontrola: neplatné – souhlasí s verdiktem exportu (✗ při exportu, ✗ po otevření)
-    const b = await run('otevřít "sb.step"\nkontrola přesně', { "sb.step": file!.data });
+    const b = await run('otevřít "kz.step"\nkontrola přesně', { "kz.step": file!.data });
     expect(b.r.full ?? "").toMatch(/valid=0 vcheck=exact/);
-    // opakovaný export otevřeného souboru: zase ✗ (nikdy ✓ věrná kopie)
-    const c = await run('otevřít "sb.step"\nexport step', { "sb.step": file!.data });
+    const c = await run('otevřít "kz.step"\nexport step', { "kz.step": file!.data });
     expect(c.r.full ?? "").toMatch(/✗ L\d+ out\.reload-invalid /);
     expect(c.r.full ?? "").not.toMatch(/→ věrná kopie modelu/);
   });

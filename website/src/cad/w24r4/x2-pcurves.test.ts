@@ -126,15 +126,15 @@ describe("x2: bez regrese – co už bylo ✓, se nemění; co opravit nejde, z�
     expect(fa).toEqual(fb);
     expect(fa.valid).toBe(true);
   });
-  it("setback na všech hranách: záplata rohu se zaoblení jen dotýká (průsečnice neexistuje) – soubor beze změny, dál přesně neplatný", { timeout: 300_000 }, async () => {
+  // x3a (TXT-01): záplata rohu je Coonsova plocha s přesnými hranicemi a p-křivky se zpřesní už při stavbě – zápis nemá co
+  // zpřesňovat a soubor je po načtení přesně platný (dřív: záplata se zaoblení jen dotýkala, soubor dál přesně neplatný)
+  it("setback na všech hranách: p-křivky přesné už v modelu – soubor beze změny a po načtení přesně platný", { timeout: 300_000 }, async () => {
     const body = await bodyOf('nový díl "Kvádr S"\nkvádr 60 40 20\nzaoblit 3 setback 6');
-    const dbg: string[] = [];
-    expect(refinePcurves(body, (s) => dbg.push(s))).toBeNull();
-    expect(dbg.some((s) => /průsečnice/.test(s))).toBe(true);
+    expect(refinePcurves(body)).toBeNull();
     const bytes = writeStepFile(body);
     expect(readStepRefine(bytes)).toBeNull();
     const f = await reload(bytes);
-    expect(f.valid).toBe(false);
-    expect(f.bad).toBeGreaterThan(0);
+    expect(f.valid).toBe(true);
+    expect(f.bad).toBe(0);
   });
 });
