@@ -4507,6 +4507,7 @@ export const DE: Record<string, string> = {
  "kóty neúplné – {0}": "Maße unvollständig – {0}",
  "kóty od hran": "Maße von den Kanten",
  "kóty předlohy proti modelu: každá kóta se změří v modelu mezi stejnými body (rozměry, rozteče děr, Ø, R, i od virtuálního rohu) → ✓ / ✗ s hodnotou modelu, ⚠ bez bodu v modelu; u výkresu více dílů jen list, který modelu odpovídá; výsledek se uloží do dokumentu (po změně modelu zastaralý); kontrolu kót vlastního výkresu ukazuje výkres stav": "Maße der Vorlage gegen das Modell: jedes Maß wird im Modell zwischen denselben Punkten gemessen (Abmessungen, Lochabstände, Ø, R, auch von einer virtuellen Ecke) → ✓ / ✗ mit dem Modellwert, ⚠ ohne Punkt im Modell; bei einer Zeichnung mehrerer Teile nur das Blatt, das zum Modell passt; das Ergebnis wird im Dokument gespeichert (nach einer Modelländerung veraltet); die Maßprüfung der eigenen Zeichnung zeigt zeichnung status",
+ "Kóty při kreslení": "Bemaßung beim Zeichnen",
  "Kóty s polem tolerance (H7, g6)": "Maße mit Toleranzklasse (H7, g6)",
  "Kóty s textem jiným než geometrie: {0} ({1}).": "Maße mit anderem Text als die Geometrie: {0} ({1}).",
  "kóty skici": "Skizzenbemaßungen",

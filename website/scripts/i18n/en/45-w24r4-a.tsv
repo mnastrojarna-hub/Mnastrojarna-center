@@ -141,3 +141,4 @@ zrcadlit e1 [e2 …] osa e3 · osa x1 y1 x2 y2 · osa X|Y – zrcadlené kopie (
 # název oddílu návodu pro AI (tr(název) ve výsledcích „nápověda hledat …“)
 #!dynamic
 Ruční nástroje skicáře textem – oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, uchopení	Sketcher hand tools as text – trim, extend, split, corner, move, copy, rotate, mirror, scale, pattern, snap
+Kóty při kreslení	Dimensions while drawing

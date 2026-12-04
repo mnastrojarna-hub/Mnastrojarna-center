@@ -4507,6 +4507,7 @@ export const EN: Record<string, string> = {
  "kóty neúplné – {0}": "dimensions incomplete – {0}",
  "kóty od hran": "dimensions from the edges",
  "kóty předlohy proti modelu: každá kóta se změří v modelu mezi stejnými body (rozměry, rozteče děr, Ø, R, i od virtuálního rohu) → ✓ / ✗ s hodnotou modelu, ⚠ bez bodu v modelu; u výkresu více dílů jen list, který modelu odpovídá; výsledek se uloží do dokumentu (po změně modelu zastaralý); kontrolu kót vlastního výkresu ukazuje výkres stav": "reference dimensions against the model: each dimension is measured in the model between the same points (sizes, hole pitches, Ø, R, also from a virtual corner) → ✓ / ✗ with the model value, ⚠ without a point in the model; for a drawing of several parts only the sheet that matches the model; the result is stored in the document (outdated after a model change); the dimension check of your own drawing is shown by drawing status",
+ "Kóty při kreslení": "Dimensions while drawing",
  "Kóty s polem tolerance (H7, g6)": "Dimensions with a tolerance class (H7, g6)",
  "Kóty s textem jiným než geometrie: {0} ({1}).": "Dimensions whose text differs from the geometry: {0} ({1}).",
  "kóty skici": "sketch dimensions",

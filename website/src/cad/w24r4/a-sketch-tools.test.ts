@@ -297,6 +297,15 @@ describe("uchopení textem (SK-056 až SK-067, SK-051): přepínač `uchopení <
     expect(op).toMatchObject({ k: "api", cmd: { kind: "snap", modes: [mode], on: false } });
     expect(parseSnapCommand(["snap", ...word.split(" "), "on"])).toMatchObject({ modes: [mode], on: true });
   });
+  it("názvy druhů uchopení ve výpisu mají překlad EN / DE", async () => {
+    const { SNAP_MODE_LABEL } = await import("../agent-sketch-tools");
+    const { setLang, tr } = await import("../i18n");
+    for (const lang of ["en", "de"] as const) {
+      setLang(lang);
+      expect(Object.values(SNAP_MODE_LABEL).filter((l) => tr(l) === l)).toEqual([]);
+    }
+    setLang("cs");
+  });
   it("uchopení vše / výpis / přepnutí / EN a DE / chyba", () => {
     expect(parseSnapCommand(["uchopení", "vše", "zap"])).toEqual({ kind: "snap", modes: SNAP_OSNAP, on: true });
     expect(parseSnapCommand(["uchopení"])).toEqual({ kind: "snap", modes: [], on: null });
