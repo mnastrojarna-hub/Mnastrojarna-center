@@ -11,6 +11,7 @@ import { tr } from "./i18n";
 import { shapeOfDoc } from "./asm-kernel";
 import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
+import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
 import type { CadDoc, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
 
@@ -56,6 +57,15 @@ export type KernelShapeStats = {
   devMax?: number;
   devOver?: number;
   devSamples?: number;
+  /** soubor STEP: zpřesnění p-křivek při zápisu (hlavička, formats/step-pcurves.ts) – hran, p-křivek, odchylka před / po [mm] */
+  refinedEdges?: number;
+  refinedPcurves?: number;
+  refinedDevBefore?: number;
+  refinedDevAfter?: number;
+  /** z toho hran s novou 3D křivkou průsečnice (geometrická mezera booleovské operace) */
+  refinedCurves3d?: number;
+  /** soubor STEP: přesnost uvedená v souboru (UNCERTAINTY) [mm] */
+  declaredPrecision?: number;
 };
 
 export { EXPORT_VALID_FACES } from "./validity";
@@ -232,6 +242,13 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     file = format === "step" ? await r.importSTEP(new Blob([bytes as BlobPart])) : importBREP(new TextDecoder().decode(bytes));
     if (!file || (file as { isNull?: boolean }).isNull) throw new Error(tr("soubor neobsahuje žádný tvar"));
     const fileStats = shapeStats(file, true, full);
+    if (format === "step") {
+      // vlna 24 kolo 4 (x2): zpřesnění p-křivek při zápisu a přesnost uvedená v souboru – do řádku kontroly
+      const rf = readStepRefine(bytes);
+      if (rf) Object.assign(fileStats, { refinedEdges: rf.edges, refinedPcurves: rf.pcurves, refinedDevBefore: rf.devBefore, refinedDevAfter: rf.devAfter }, rf.curves3d ? { refinedCurves3d: rf.curves3d } : {});
+      const unc = readStepUncertainty(bytes);
+      if (unc !== null) fileStats.declaredPrecision = unc;
+    }
     // soubor přesně neplatný: příčina doložená přepočtem tolerancí (jen nad načteným souborem, viz retolExact)
     const rt = fileStats.validExact === false ? retolExact(file) : null;
     if (rt) Object.assign(fileStats, { retolValid: rt.valid, retolMaxTol: rt.maxTol }, rt.valid ? {} : { retolBadFaces: rt.badFaces });

@@ -1,8 +1,10 @@
 /**
  * Kontrola a porovnání textem (CAD-HEADLESS-NAVRH.md kap. 6.1, 6.2; balík B5) – rozbor řádku, bez jádra:
  *
- *   kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně]                EN check … exact  DE prüfen … genau
+ *   kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]         EN check … exact step  DE prüfen … genau step
  *     `přesně` = platnost tělesa přesnou metodou BRepCheck (vlna 22, bod 22a) – výpis říká, která kontrola proběhla
+ *     `step` = i přesná kontrola EXPORTU (vlna 24 kolo 4, TG2-PRESNA-KONTROLA): STEP do paměti, zpětné načtení, úplná přesná
+ *     kontrola souboru – týž výsledek a kód (✗ out.reload-invalid) jako `export step`
  *     přesný objem / hmotnost / obálka / tělesa / platnost + hustota (a zda je předpokládaná) a tabulka děr
  *     (souosé úseky sloučené, zahloubení, závit, dno díry); sestava = Σ objem (V.sum i V.union), obálka, vazby, kolize
  *     po třídách a řádek na každý různý díl
@@ -17,8 +19,11 @@ import { tr } from "./i18n";
 import { isReferenceLine } from "./reference/parse";
 
 export type CheckTarget = "active" | "assembly" | "all" | { part: string };
-/** `exact` = přesná kontrola platnosti tělesa (BRepCheck přesnou metodou – vlna 22, bod 22a; validity.ts) */
-export type CheckCmd = { target: CheckTarget; holes: boolean; positions: boolean; exact?: boolean };
+/**
+ * `exact` = přesná kontrola platnosti tělesa (BRepCheck přesnou metodou – vlna 22, bod 22a; validity.ts); `step` = i přesná
+ * kontrola exportu STEP po zpětném načtení (vlna 24 kolo 4 – engine/check.ts `stepReloadCheck`)
+ */
+export type CheckCmd = { target: CheckTarget; holes: boolean; positions: boolean; exact?: boolean; step?: boolean };
 export type CompareAlignMode = "auto" | "center" | "none";
 export type CompareCmd = { file: string; tolerance: number; align: CompareAlignMode; target: Exclude<CheckTarget, "all">; map: boolean; strict: boolean };
 export type CheckOp = { k: "check"; cmd: CheckCmd; line: number } | { k: "compare"; cmd: CompareCmd; line: number };
@@ -42,6 +47,7 @@ const ALIGN = W("zarovnat", "zarovnání", "align", "alignment", "ausrichten", "
 const MAP = W("mapa", "mapu", "map", "karte");
 const STRICT = W("přísně", "strict", "streng");
 const EXACT = W("přesně", "přesná", "přesný", "exact", "exactly", "genau", "exakt");
+const STEP = W("step", "stp");
 const YES = W("ano", "yes", "ja", "zap", "on");
 const NO = W("ne", "no", "nein", "vyp", "off");
 const ALIGN_MODE: Record<string, CompareAlignMode> = Object.fromEntries(
@@ -67,7 +73,7 @@ const num = (s: string | undefined) => {
   return Number.isFinite(v) ? v : NaN;
 };
 
-export const checkUsage = () => tr('kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně]');
+export const checkUsage = () => tr('kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]');
 export const compareUsage = () => tr('porovnat "ref.step" [tolerance 0,05] [zarovnat auto|střed|ne] [díl "A" | sestava] [mapa ne] [přísně]');
 
 /** Řádek `kontrola …` / `porovnat …` → operace bez čísla řádku; null = jiný příkaz. Chyba zápisu = výjimka (✗ parse.error). */
@@ -102,6 +108,7 @@ function parseCheck(w: { w: string; quoted: boolean }[]): CheckCmd {
     else if (HOLES.has(x)) c.holes = true;
     else if (POSITIONS.has(x)) c.positions = c.holes = true;
     else if (EXACT.has(x)) c.exact = true;
+    else if (STEP.has(x)) c.step = c.exact = true;
     else throw new Error(tr("kontrola: neznámá volba „{0}“ – {1}", w[i].w, checkUsage()));
   }
   return c;
@@ -163,6 +170,14 @@ export const CHECK_COMMANDS: { cmd: string; en: string; de: string; desc: string
     de: "prüfen genau",
     desc: tr(
       "platnost tělesa přesnou metodou BRepCheck (odchylka křivek hran od ploch počítaná přesně, ne v několika bodech) – výpis „platné (přesná kontrola)“ nebo „NEPLATNÉ (přesná kontrola: N z M ploch s vadou)“, strojově valid=1|0 vcheck=exact bad=N; výsledek platí pro tuto geometrii: řádek Geometrie ve stav končí „· přesná kontrola“, řádek D nese vcheck=exact, JSON docs[].validCheck = exact (jinak „· rychlá kontrola“ a fast); nad 5000 ploch se přesná kontrola neprovede (ℹ s důvodem). Před exportem STEP / BREP proběhne sama do 400 ploch",
+    ),
+  },
+  {
+    cmd: "kontrola přesně step · kontrola sestava přesně step",
+    en: "check exact step",
+    de: "prüfen genau step",
+    desc: tr(
+      "přesná kontrola EXPORTU: STEP se zapíše do paměti, znovu načte jádrem a zkontroluje úplnou přesnou kontrolou (BRepCheck všemi testy, přesná metoda – jako nezávislá kontrola příjemce); ✓ věrná kopie, jinak ✗ out.reload-invalid s počtem a čísly vadných ploch a doloženou příčinou – týž výsledek jako export step (text, CLI, HTTP, GUI); soubor se nikam nezapíše",
     ),
   },
   {

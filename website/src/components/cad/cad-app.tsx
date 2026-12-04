@@ -3030,8 +3030,43 @@ export function CadApp() {
   };
   /** QA3-U09: první OK nad prvkem s chybou formulář nezavře – ukáže důvod; druhé OK na stejnou chybu ho zavře (záměrné uložení) */
   const okBlocked = useRef<string | null>(null);
-  const okEdit = () => {
-    flushPending("ok"); // rozepsaná hodnota pole (< 450 ms, bez opuštění pole) patří k úpravě – zapsat před zavřením
+  /**
+   * PL-017 (vlna 24 kolo 4, x2): OK za probíhajícího / právě spouštěného výpočtu prvku se přijme a formulář se zavře až
+   * s výsledkem – chyba nového stavu pak jde cestou QA3-U09 (formulář zůstane otevřený s důvodem). Dřív OK rozhodl podle
+   * výsledku PŘEDCHOZÍHO stavu (rozepsaná hodnota zapsaná až tímto OK) – první OK nechal formulář otevřený se starou chybou,
+   * nebo zavřel formulář, aniž chyba nového stavu kdy padla do oka. Storno / jiný formulář čekání zruší.
+   */
+  const [okWait, setOkWait] = useState<string | null>(null);
+  const okWaitRef = useRef<string | null>(null);
+  const okEditRef = useRef<(waited?: unknown) => void>(() => undefined);
+  const okEdit = (waited?: unknown) => {
+    const wid = typeof waited === "string" ? waited : undefined; // onClick předá událost – ta se nepočítá
+    if (wid !== undefined && wid !== activeId) return; // mezitím jiný formulář
+    const flushed = flushPending("ok"); // rozepsaná hodnota pole (< 450 ms, bez opuštění pole) patří k úpravě – zapsat před zavřením
+    // model nepřepočítaný po zrušení / pádu jádra (stale): výsledek nepřijde – OK nečeká
+    const computing = buildBusy() || (!stale && builtKey.current !== geoKey(buildDocViewRef.current));
+    if (wid === undefined && activeId && !rollback && core === "ready" && !isAsm && (flushed > 0 || computing)) {
+      if (okWaitRef.current === activeId) return; // druhé OK během téhož čekání
+      const id = activeId;
+      okWaitRef.current = id;
+      setOkWait(id);
+      flash(tr("OK přijato – formulář se zavře po dokončení výpočtu prvku (Storno = vrátit)."));
+      void (async () => {
+        let idle = 0;
+        for (let i = 0; i < 12_000 && okWaitRef.current === id; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          if (!buildBusy() && builtKey.current === geoKey(buildDocViewRef.current)) break;
+          idle = buildBusy() ? 0 : idle + 1;
+          if (idle >= 20) break; // nic se nepočítá a výsledek k tomuto stavu není (výpočet selhal) – rozhodne OK bez výsledku
+        }
+        await new Promise((r) => setTimeout(r, 60)); // výsledek stavby se promítne do formuláře (render)
+        if (okWaitRef.current !== id) return; // Storno / jiný formulář
+        okWaitRef.current = null;
+        setOkWait(null);
+        okEditRef.current(id);
+      })();
+      return;
+    }
     const st = activeId && !rollback && builtKey.current === geoKey(buildDocViewRef.current) ? result?.status?.find((x) => x.id === activeId) : undefined;
     if (st && !st.ok && st.error) {
       const key = `${activeId}|${st.error}`;
@@ -3052,7 +3087,10 @@ export function CadApp() {
     setActiveId(null);
     setEditBase(null);
   };
+  okEditRef.current = okEdit;
   const cancelEdit = () => {
+    okWaitRef.current = null; // PL-017: Storno zruší čekání OK na výpočet
+    setOkWait(null);
     discardPending("field", "cancel"); // Storno: rozepsaná hodnota se do vráceného dokumentu nezapíše
     if (editBase) {
       // QA3-B38: kroky zrušené úpravy zmizí i z historie (Zpět je už znovu nezavede)
@@ -5083,7 +5121,7 @@ export function CadApp() {
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{active ? `${featureLabel(active)} · ${active.name}` : tr("Entita skici")}</p>
                 {active ? (
                   <>
-                    <button type="button" title={tr("OK (Enter)")} onClick={okEdit} className="grid h-7 w-7 place-items-center rounded bg-[#16a34a] text-white shadow-sm hover:bg-[#15803d]">
+                    <button type="button" title={okWait === active.id ? tr("OK přijato – čeká na výsledek výpočtu") : tr("OK (Enter)")} data-ok-wait={okWait === active.id ? "1" : undefined} onClick={okEdit} className={cn("grid h-7 w-7 place-items-center rounded bg-[#16a34a] text-white shadow-sm hover:bg-[#15803d]", okWait === active.id && "animate-pulse")}>
                       <CadIcon name="check" className="h-4 w-4" />
                     </button>
                     <button type="button" title={tr("Storno (Esc)")} onClick={cancelEdit} className="grid h-7 w-7 place-items-center rounded bg-white text-brand ring-1 ring-[#cfd6de] hover:bg-brand/5">
@@ -5110,6 +5148,7 @@ export function CadApp() {
                     <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
                   )}
                   {viewStale && <p className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-[#8a6d1f]" data-form-computing><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />{tr("Počítám…")}</p>}
+                  {okWait === active.id && <p className="mt-0.5 px-1 text-[11.5px] text-[#15803d]" data-form-ok-wait>{tr("OK přijato – formulář se zavře po dokončení výpočtu prvku (Storno = vrátit).")}</p>}
                 </div>
               )}
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
@@ -5137,7 +5176,7 @@ export function CadApp() {
               </div>
               {active && (
                 <div className="flex gap-2 border-t border-[#d5dbe2] p-3">
-                  <button type="button" className="flex flex-1 items-center justify-center gap-1.5 rounded bg-[#16a34a] py-2 text-[12.5px] font-semibold text-white hover:bg-[#15803d]" onClick={okEdit}>
+                  <button type="button" data-ok-wait={okWait === active.id ? "1" : undefined} className={cn("flex flex-1 items-center justify-center gap-1.5 rounded bg-[#16a34a] py-2 text-[12.5px] font-semibold text-white hover:bg-[#15803d]", okWait === active.id && "animate-pulse")} onClick={okEdit}>
                     <CadIcon name="check" className="h-4 w-4" /> OK
                   </button>
                   <button type="button" className="rounded border border-[#cfd6de] px-3 text-[12.5px] hover:bg-[#f3f6f9]" onClick={cancelEdit}>

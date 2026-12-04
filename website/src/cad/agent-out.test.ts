@@ -221,42 +221,42 @@ describe("kontrola exportu STEP / BREP", () => {
     expect(c.line).toMatch(/→ odpovídá modelu; platnost souboru nezkontrolována$/);
     expect(c.validCheck).toBe("none");
   });
-  it("22a: soubor po zpětném načtení přesnou kontrolou neprojde (model ano) → ⚠ out.reload-invalid s počtem vadných ploch, nikdy „věrná kopie“", () => {
+  it("22a + w24 k4: soubor po zpětném načtení přesnou kontrolou neprojde (model ano) → ✗ out.reload-invalid s počtem vadných ploch, nikdy „věrná kopie“", () => {
     const m = { ...model, valid: true, validExact: true, faces: 19 };
     const c = exportCheck(m, { solids: 1, volume: 120_000, bbox: box(100, 60, 20), valid: true, validExact: false, badFaces: 14, faces: 19 }, "STEP");
     expect(c.ok).toBe(false);
-    expect(c.level).toBe("warn");
+    expect(c.level).toBe("error");
     expect(c.code).toBe("out.reload-invalid");
     expect(c.validCheck).toBe("exact");
-    expect(c.line).toMatch(/^⚠ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 120\s000 mm³ \(rozdíl 0,0000 %\), obálka 100,00 × 60,00 × 20,00 mm \(odchylka 0,0000 mm\) – shoda s modelem, ale soubor po načtení NEPROJDE přesnou kontrolou platnosti \(BRepCheck přesnou metodou\): vadných ploch 14 z 19 \(rychlá kontrola: platné; model přesně platný\)/);
-    expect(c.line).not.toMatch(/věrná kopie modelu/);
+    expect(c.line).toMatch(/^✗ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 120\s000 mm³ \(rozdíl 0,0000 %\), obálka 100,00 × 60,00 × 20,00 mm \(odchylka 0,0000 mm\) – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti \(BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce\): vadných ploch 14 z 19 \(rychlá kontrola: platné; model přesně platný\) – soubor nepotvrzen, NENÍ výrobně způsobilý výstup$/);
+    expect(c.line).not.toMatch(/→ věrná kopie modelu/);
     // model je přesně neplatný už sám (⚠ geom.exact-invalid před exportem) → soubor ho kopíruje i s vadou: také ⚠, ne ✓
     const both = exportCheck({ ...m, validExact: false }, { solids: 1, volume: 120_000, bbox: box(100, 60, 20), valid: true, validExact: false, badFaces: 3, faces: 19 }, "STEP");
     expect(both.code).toBe("out.reload-invalid");
     expect(both.line).toMatch(/vadných ploch 3 z 19 \(rychlá kontrola: platné; model je přesnou kontrolou neplatný také\)/);
-    expect(both.line).not.toMatch(/věrná kopie modelu|model přesně platný/);
+    expect(both.line).not.toMatch(/→ věrná kopie modelu|model přesně platný/);
     // příčina se bez rozboru nepíše (kolo 4: dřív „čtečka nastaví tolerance …“ vždy, i bez ověření)
     expect(c.line).not.toMatch(/čtečka STEP nastaví|přepočtu tolerancí/);
   });
-  it("22a kolo 4 + w24 k3 (QA3-B26): přepočet tolerancí načteného souboru – ✓ věrná kopie jen s tolerancí po přepočtu do meze (číslo v řádku); nad mezí / nezjištěná ⚠", () => {
+  it("22a kolo 4 + w24 k4 (TG2-PRESNA-KONTROLA, REG-3-2): přepočet tolerancí načteného souboru jen doloží příčinu – vždy ✗ out.reload-invalid, nikdy ✓ věrná kopie (soubor, jak ho načte příjemce)", () => {
     const m = { ...model, valid: true, validExact: true, faces: 8, maxTol: 6.3e-5 };
     const f = { solids: 1, volume: 120_000, bbox: box(100, 60, 20), valid: true, validExact: false, badFaces: 2, faces: 8 };
-    // tolerance po přepočtu 6e-7 mm ≤ mez 6,3e-5 mm (největší tolerance modelu) → jen tolerance ze čtečky, geometrie odpovídá;
-    // vlna 24 kolo 3 (QA3-B26): kontrolní načtení hodnotí až po přepočtu tolerancí → ✓ věrná kopie s výslovnou poznámkou a čísly
+    // tolerance po přepočtu 6e-7 mm ≤ mez 6,3e-5 mm (největší tolerance modelu) → příčina doložena (tolerance ze čtečky), ale
+    // soubor sám, jak ho načte příjemce, přesnou kontrolou neprojde → ✗ (kolo 3 dávalo ✓ a po otevření ⚠ – REG-3-2)
     const tol = exportCheck(m, { ...f, retolValid: true, retolMaxTol: 6e-7 }, "STEP");
-    expect(tol).toMatchObject({ ok: true, level: "ok", validCheck: "exact" });
-    expect(tol.code).toBeUndefined();
-    expect(tol.line).toMatch(/^✓ kontrola STEP: .* → věrná kopie modelu \(po načtení přepočteny tolerance hran a vrcholů – čtečka STEP je nastaví menší než odchylka křivek od ploch, bez přepočtu vadných ploch 2 z 8; po přepočtu přesně platné s tolerancí nejvýše 6,0e-7 mm, mez 6,3e-5 mm = největší tolerance modelu\)/);
+    expect(tol).toMatchObject({ ok: false, level: "error", code: "out.reload-invalid", validCheck: "exact" });
+    expect(tol.line).toMatch(/^✗ kontrola STEP: .*vadných ploch 2 z 8 \(rychlá kontrola: platné; model přesně platný\); příčina: STEP nenese tolerance hran – čtečka je odhadne z 23 bodů na hranu a odchylka křivek od ploch mezi body je větší; po přepočtu tolerancí hran a vrcholů by soubor prošel s tolerancí nejvýše 6,0e-7 mm \(mez 6,3e-5 mm = největší tolerance modelu\), soubor sám, jak ho načte příjemce, ale neprojde – soubor nepotvrzen, NENÍ výrobně způsobilý výstup/);
+    expect(tol.line).not.toMatch(/→ věrná kopie/);
     // oponent kolo 4: křivky hran 0,01–0,5 mm od ploch – přepočet tolerance zvětší (0,5 mm) a soubor projde; to NENÍ shoda geometrie
     const wide = exportCheck(m, { ...f, retolValid: true, retolMaxTol: 0.5 }, "STEP");
-    expect(wide).toMatchObject({ ok: false, level: "warn", code: "out.reload-invalid" });
+    expect(wide).toMatchObject({ ok: false, level: "error", code: "out.reload-invalid" });
     expect(wide.line).toMatch(/; po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou projde, ale s tolerancí 0,5000 mm \(mez 6,3e-5 mm = největší tolerance modelu\) – shoda geometrie souboru s modelem nepotvrzena/);
-    expect(wide.line).not.toMatch(/geometrie souboru odpovídá|čtečka STEP nastaví|věrná kopie/);
+    expect(wide.line).not.toMatch(/geometrie souboru odpovídá|čtečka STEP nastaví|→ věrná kopie/);
     // nad mez i o málo (tolerance modelu 6,3e-5, po přepočtu 1e-4) → nepotvrzeno
     expect(exportCheck(m, { ...f, retolValid: true, retolMaxTol: 1e-4 }, "STEP").line).toMatch(/s tolerancí 1,0e-4 mm \(mez 6,3e-5 mm = největší tolerance modelu\) – shoda geometrie souboru s modelem nepotvrzena/);
     // tolerance po přepočtu nezměřena → nepotvrzeno; bez míry modelu mez 0,001 mm
     expect(exportCheck(m, { ...f, retolValid: true }, "STEP").line).toMatch(/projde, ale s tolerancí nezjištěnou \(mez 6,3e-5 mm = největší tolerance modelu\) – shoda geometrie souboru s modelem nepotvrzena/);
-    expect(exportCheck({ ...m, maxTol: undefined }, { ...f, retolValid: true, retolMaxTol: 4e-4 }, "STEP").line).toMatch(/^✓ .*s tolerancí nejvýše 4,0e-4 mm, mez 0,0010 mm\)/);
+    expect(exportCheck({ ...m, maxTol: undefined }, { ...f, retolValid: true, retolMaxTol: 4e-4 }, "STEP").line).toMatch(/^✗ .*by soubor prošel s tolerancí nejvýše 4,0e-4 mm \(mez 0,0010 mm\), soubor sám/);
     expect(exportCheck({ ...m, maxTol: undefined }, { ...f, retolValid: true, retolMaxTol: 2e-3 }, "STEP").line).toMatch(/s tolerancí 0,0020 mm \(mez 0,0010 mm\) – shoda geometrie souboru s modelem nepotvrzena/);
     // tolerance modelu nad 0,001 mm: mez zůstane 0,001 mm (shoda geometrie se netvrdí s tolerancí 0,05 mm jen proto, že model ji má)
     expect(exportCheck({ ...m, maxTol: 0.05 }, { ...f, retolValid: true, retolMaxTol: 0.04 }, "STEP").line).toMatch(/s tolerancí 0,0400 mm \(mez 0,0010 mm = největší tolerance modelu\) – shoda geometrie souboru s modelem nepotvrzena/);
@@ -266,9 +266,9 @@ describe("kontrola exportu STEP / BREP", () => {
     const f = { solids: 1, volume: 120_000, bbox: box(100, 60, 20), valid: true, validExact: false, badFaces: 15, faces: 19, retolValid: false, retolBadFaces: 2, retolMaxTol: 8.2e-5, devSamples: 1000 };
     // stejná odchylka jako model a na vadných plochách nad tolerancí hran → tolerance podhodnocené, zápis odchylku nezvětšil
     const same = exportCheck(m, { ...f, devMax: 6.05e-5, devOver: 3 }, "STEP");
-    expect(same).toMatchObject({ ok: false, level: "warn", code: "out.reload-invalid" });
-    expect(same.line).toMatch(/model přesně platný\); ani po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou neprojde \(vadných ploch 2\): odchylka křivek hran od ploch v souboru nejvýše 6,1e-5 mm, v modelu 6,1e-5 mm \(vzorkováno 1000 bodů na hranu\); na vadných plochách přesahuje odchylka toleranci hrany i po přepočtu \(hran: 3; přepočet vzorkuje\) – zápis odchylku nezvětšil, čtečka STEP a přepočet tolerance hran podhodnotí – soubor nepotvrzen/);
-    expect(same.line).not.toMatch(/geometrie souboru odpovídá|věrná kopie/);
+    expect(same).toMatchObject({ ok: false, level: "error", code: "out.reload-invalid" });
+    expect(same.line).toMatch(/model přesně platný\); ani po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou neprojde \(vadných ploch 2\): odchylka křivek hran od ploch v souboru nejvýše 6,1e-5 mm, v modelu 6,1e-5 mm \(vzorkováno 1000 bodů na hranu\); na vadných plochách přesahuje odchylka toleranci hrany i po přepočtu \(hran: 3; přepočet vzorkuje\) – zápis odchylku nezvětšil, čtečka STEP a přepočet tolerance hran podhodnotí – soubor nepotvrzen, NENÍ výrobně způsobilý/);
+    expect(same.line).not.toMatch(/geometrie souboru odpovídá|→ věrná kopie/);
     // v souboru větší odchylka než v modelu → vadu přinesl zápis / čtení (export, ne tolerance)
     const worse = exportCheck(m, { ...f, devMax: 0.02, devOver: 5 }, "STEP");
     expect(worse.line).toMatch(/neprojde \(vadných ploch 2\): odchylka křivek hran od ploch v souboru nejvýše 0,0200 mm, v modelu 6,1e-5 mm \(vzorkováno 1000 bodů na hranu\) – v souboru větší než v modelu, vadu přinesl zápis nebo čtení souboru/);
@@ -277,7 +277,7 @@ describe("kontrola exportu STEP / BREP", () => {
     expect(exportCheck(m, { ...f, devMax: 6.05e-5, devOver: 0 }, "STEP").line).toMatch(/neprojde \(vadných ploch 2\) – příčina nezjištěna \(odchylka křivek hran od ploch v souboru nejvýše 6,1e-5 mm, v modelu 6,1e-5 mm \(vzorkováno 1000 bodů na hranu\)\)/);
     // bez měření odchylky → příčina nezjištěna (dřív nedoložené „příčina není jen v tolerancích po načtení“)
     const none = exportCheck(m, { ...f }, "STEP");
-    expect(none.line).toMatch(/neprojde \(vadných ploch 2\) – příčina nezjištěna – soubor nepotvrzen/);
+    expect(none.line).toMatch(/neprojde \(vadných ploch 2\) – příčina nezjištěna – soubor nepotvrzen, NENÍ výrobně způsobilý/);
     expect(none.line).not.toMatch(/čtečka STEP nastaví|příčina není jen|zápis odchylku/);
   });
   it("22a + Q-B06: přesná kontrola souboru neproběhla (ploch nad mez) → ℹ „odpovídá modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓ a ne „věrná kopie“", () => {

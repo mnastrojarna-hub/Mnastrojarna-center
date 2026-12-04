@@ -13,7 +13,8 @@
 //  6) etapa G2 (22a, 22d): ⚠ thread.tip-tangent / thread.no-reach místo ✓ (prohlížeč = CLI), „m18 x 1,5 … šroubovice“,
 //     kontrola přesně (Geometrie „· přesná kontrola“, D vcheck=exact), formulář Závit (Provedení, ⚠ ISO 261), čip platnosti
 //  6d) 22d fáze 2: formulář Tažení po šroubovici – čísla z katalogu živě (data-ext-derived)
-//  7c) 22a fáze 2: STEP závitu šroubovicí → ⚠ out.reload-invalid (text = CLI, lišta exportu z menu), nikdy „věrná kopie“
+//  7c) 22a fáze 2: STEP zaobleného kužele (vlna 24 kolo 4 x3a – setback na všech hranách už projde; do x2 závit šroubovicí)
+//      → ✗ out.reload-invalid (text = CLI, lišta exportu z menu), nikdy „věrná kopie“
 //  7) etapa G3 (22c): objemový export bez tělesa – text v prohlížeči = CLI (✗ out.no-solid, nikdy „věrná kopie“ bez tělesa),
 //     export z menu Soubor ▸ STEP / STL ukáže tutéž hlášku ([data-export-check] error / warn / ok), panel „Objem –“
 // Spuštění: E2E_BASE=http://localhost:3532 node e2e/cad-w22-g.e2e.cjs <složka pro výstupy>
@@ -353,18 +354,22 @@ const start = async (p, url) => {
     ok(go.level === 'ok' && /věrná kopie modelu/.test(go.text) && /těles: 1/.test(go.text), '7b: GUI export STEP platného tělesa → ✓ věrná kopie (těles: 1)');
     // 7c) 22a (fáze 2, falešná zelená): závit šroubovicí – soubor STEP po zpětném načtení přesnou kontrolou neprojde (nezávislá
     //     kontrola souboru valid(exact)=false) → ⚠ out.reload-invalid v textu (prohlížeč = CLI) i v liště exportu z menu, nikdy „věrná kopie“
-    const THREAD = 'nový díl "Čep S"\nválec 18 30\nzávit M18×1,5 délka 20 v 0 0 10 šroubovice';
+    // vlna 24 kolo 4, stopa x2: závit z prvku Závit už projde (zápis STEP zpřesní průsečnice); x3a: setback na všech hranách
+    // už projde (Coonsova záplata s přesnými hranicemi) – přesně neplatný soubor dává zaoblený kužel (model přesně platný,
+    // soubor po načtení 1 z 5 ploch vadná)
+    const THREAD = 'nový díl "Kužel S"\nkužel 20 5 30\nzaoblit 2';
     const rFull = norm(await runFresh(THREAD + '\nexport step', { protocol: 'full' }));
     const rCli = norm(cli(THREAD + '\nexport step', ['--full']));
     fs.writeFileSync(S + 'w22g-22a-reload-browser.txt', rFull + '\n');
     fs.writeFileSync(S + 'w22g-22a-reload-cli.txt', rCli + '\n');
-    const rl = (t) => linesOf(t, /^⚠ L\d+ out\.reload-invalid /)[0] || '';
-    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE přesnou kontrolou platnosti/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ⚠ out.reload-invalid v prohlížeči = CLI, žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
+    // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA – vědomá změna): out.reload-invalid je ✗ (úroveň chyba), ne ⚠
+    const rl = (t) => linesOf(t, /^✗ L\d+ out\.reload-invalid /)[0] || '';
+    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ✗ out.reload-invalid v prohlížeči = CLI, žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
     await g.evaluate((t) => window.mncad.run(t), THREAD);
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
     const gr = await menuExport(/STEP AP214 \(\.step\)/);
-    ok(gr.level === 'warn' && /NEPROJDE přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP závitu šroubovicí → ⚠ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
+    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP zaobleného kužele → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
     await g.screenshot({ path: S + 'w22g-22a-export-reload.png' });
     // 7d) 22i / 22c (kolo 7): „✓ výkres PDF“ nad ⚠ listu – zápis výkresu s nálezem listu je ℹ „zapsáno, nálezy níže“ (prohlížeč =
     //     CLI); řádek `přísně` = přísný úsek: soubor výkresu s nálezem se nezapíše (žádný F, files=0), čistý list je ✓

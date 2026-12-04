@@ -31,6 +31,8 @@ import { quote } from "./protocol";
 import { docKeyOf, runOf } from "./run-doc";
 import { asmHooks, coded, sayKv, sayKvAs, type OpCtx, type OpHandler } from "./ops/util";
 import { checkClashes, clashFindings, ctxOut } from "./ops/clash";
+import { modelBytes, verifyExport } from "./files";
+import { modelSolids } from "./solid-check";
 
 type HoleF = Extract<Feature, { type: "hole" }>;
 type ThreadF = Extract<Feature, { type: "thread" }>;
@@ -439,6 +441,28 @@ async function checkPart(ctx: OpCtx, d: CadDoc, cmd: CheckCmd, label = d.name): 
   if (cmd.exact && pv.v && pv.v.method !== "exact") coded(ctx, "msg.note", { text: validityText(pv.v, res.metrics.valid ?? null), doc: label });
   if (c.holes.length) sayKvAs(ctx, label, [`holes=${c.holes.reduce((a, r) => a + r.n, 0)} rows=${c.holes.length}`, ...c.holes.map((r) => holeRowKv(r, cmd.positions))].join("\n"), tr("Díry ({0}):", c.holes.reduce((a, r) => a + r.n, 0)), ...c.holes.map((r) => holeRowText(r, cmd.positions)));
   partWarnings(ctx, label, valid, missing);
+  if (cmd.step) await stepReloadCheck(ctx, d, label);
+}
+
+/**
+ * `kontrola … přesně step` (vlna 24 kolo 4, TG2-PRESNA-KONTROLA): přesná kontrola EXPORTU bez zápisu souboru – STEP se stejnými
+ * bajty jako `export step` (files.ts modelBytes) se znovu načte jádrem a projde úplnou přesnou kontrolou platnosti
+ * (files.ts verifyExport → agent-out.ts exportCheck). Výsledek, text i kód jsou TYTÉŽ jako u exportu (✓ věrná kopie,
+ * ✗ out.reload-invalid, ⚠ out.check-failed, ✗ out.no-solid …) – jedna brána pro text, CLI, HTTP, GUI i JSON.
+ */
+async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<void> {
+  const k = ctx.host.kernel;
+  const ms = await modelSolids(k, ctx.ws, d, asmHooks(ctx));
+  const data = await modelBytes(k, d, "step");
+  const c = await verifyExport(k, d, data, "step", ms?.parts);
+  const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
+  if (c.ok && c.level === "note") return coded(ctx, "msg.note", { text, doc: label });
+  if (c.ok) {
+    ctx.log?.body.push({ line: ctx.line, text: `✓ ${text}` });
+    ctx.report.ok(ctx.line, text, label);
+    return;
+  }
+  coded(ctx, c.code ?? "out.check-failed", { text, doc: label, level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
 }
 
 // dotyk a pracovní kontakt (vlna 22, bod 5 – pravidla dokumentu) jen nenulové na konci
@@ -545,6 +569,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   }
   sayKv(ctx, [`parts=${parts.size}`, ...rows].join("\n"), ...texts);
   for (const p of parts.values()) partWarnings(ctx, p.m.check.part, p.m.check.valid, p.m.missing);
+  if (cmd.step) await stepReloadCheck(ctx, d, d.name);
 }
 
 export const checkOp: OpHandler<"check"> = async (op, ctx) => {

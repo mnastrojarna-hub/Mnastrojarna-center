@@ -120,17 +120,22 @@ describe("MOD-gear.wormwheel – šnekové kolo m2 z30 q10 z1=1 pravé (dřív p
       expect(codes(r, doc, "check.invalid")).toEqual([]);
     }
   }, 240_000);
-  // souhra se z1 (QA3-B26, kontrola exportu s přepočtem tolerancí): STEP téhož kola je věrná kopie – ✓, ne ⚠ out.reload-invalid
-  it("export STEP kola (cesta textem): kontrola zpětným načtením ✓, žádné out.reload-invalid", async () => {
+  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, GEAR-09): rozhoduje STEP, jak ho načte příjemce (bez přepočtu tolerancí). Stopa x2:
+  // zápis STEP zpřesní p-křivky hran (odchylka 3D křivky od plochy pod 1e-7 mm) → soubor po zpětném načtení přesně platný,
+  // ✓ věrná kopie s doloženou poznámkou o zpřesnění (dřív 90 vadných ploch z 242 → ✗ out.reload-invalid)
+  it("export STEP kola (cesta textem): kontrola zpětným načtením ✓ věrná kopie se zpřesněnými p-křivkami, žádné out.reload-invalid", async () => {
     const r = await run(script("worm", ["export step"]));
     expect(codes(r, T("worm"), "out.reload-invalid")).toEqual([]);
-    expect(r.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
-    expect(r.entries.some((e) => e.level === "ok" && /kontrola STEP: .*věrná kopie/.test(e.text)), JSON.stringify(r.entries.filter((e) => /STEP/.test(e.text)).map((e) => `${e.level} ${e.text}`))).toBe(true);
+    const ok = r.entries.filter((e) => e.level === "ok" && /kontrola STEP: .*→ věrná kopie modelu/.test(e.text));
+    expect(ok.length).toBe(1);
+    expect(ok[0].text).toMatch(/· p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-\d+ → [\d,]+e-8 mm\)/);
+    expect(r.entries.filter((e) => e.doc === T("worm") && e.level === "error").map((e) => e.text)).toEqual([]);
   }, 240_000);
 });
 
 describe("MOD-surf.patch – Záplata z hran po celém okraji plochy tvaru L (dřív model přesně neplatný, valid=0)", () => {
-  it("obě cesty: přesně neplatná záplata se odmítne s vysvětlením, model zůstane přesně platný; G0 výplň téže smyčky také, G1 výplň projde", async () => {
+  // vlna 24 kolo 4, x3a (PL-020): G0 výplň prostorové smyčky = Coonsova plocha s přesnými hranicemi – projde (dřív odmítnuta)
+  it("obě cesty: přesně neplatná záplata se odmítne s vysvětlením, model zůstane přesně platný; G0 výplň téže smyčky (Coons) i G1 výplň projdou", async () => {
     const t = { ...SCEN.patch.doc, features: SCEN.patch.doc.features.slice(0, -1) };
     const r = await run(
       script("patch", [
@@ -148,7 +153,7 @@ describe("MOD-surf.patch – Záplata z hran po celém okraji plochy tvaru L (d�
       exactOk(c, 0); // otevřené plochy: 0 těles, ale přesně platné (dřív valid=0)
       expect([...c.min, ...c.max]).toEqual([0, 0, 0, 20, 10, 5]); // plocha L beze změny
     }
-    expect(codes(r, "Výplň G0", "feature.failed").join("\n")).toMatch(/Výplň N-stran: plocha proložená touto smyčkou je přesnou kontrolou neplatná .* výplň odmítnuta/);
+    expect(codes(r, "Výplň G0", "feature.failed")).toEqual([]);
     exactOk(check(r, "Výplň G0"), 0);
     expect(codes(r, "Výplň G0", "check.invalid")).toEqual([]);
     expect(codes(r, "Výplň G1", "feature.failed")).toEqual([]);

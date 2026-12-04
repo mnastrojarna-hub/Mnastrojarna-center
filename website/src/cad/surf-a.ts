@@ -9,9 +9,11 @@
  * Běží ve workeru i v Node (testy) – žádné DOM API.
  */
 import * as r from "replicad";
-import { tr } from "./i18n";
+import { getLang, tr } from "./i18n";
 import { curveData, faceOf, interpCurve, normalCurvature, projectOnSurface, surfaceFromRows, surfD2, surfNormal, tensorInterp, V3, type SurfD2 } from "./surf-geom";
 import type { Vec3 } from "./types";
+import { exactCheck } from "./check";
+import { coonsFace, coonsSurface, edgePiece, evalSurface, orderLoop, type Piece } from "./feat/coons";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -280,7 +282,7 @@ export function curvatureCombs(body: r.AnyShape, edges: number[], n = 48, scale 
 
 // ───────────────────────── (a) N-stranná výplň ─────────────────────────
 
-export type FillResult = { face: r.Face; g0: number; g1: number; g2: number; supported: number; /** G2 jádro nesestavilo – výsledek je z G1 (QA3-B24) */ fromG1?: "planar" | "approx" };
+export type FillResult = { face: r.Face; g0: number; g1: number; g2: number; supported: number; /** G2 jádro nesestavilo – výsledek je z G1 (QA3-B24) */ fromG1?: "planar" | "approx"; /** PL-020: G0 výplň prostorové smyčky jako Coonsova plocha s přesnými hranicemi */ coons?: boolean };
 /**
  * Výplň uzavřené smyčky hran plochou (BRepOffsetAPI_MakeFilling). `cont` 0/1/2 = G0/G1/G2 k ploše, které hrana patří
  * (hrany bez sousední plochy jsou jen G0). Vrací plochu a chyby, které hlásí jádro (G1 ve °).
@@ -319,6 +321,94 @@ function flatFace(f: r.Face): boolean {
   }
 }
 
+/**
+ * PL-020 / TG2-PRESNA-KONTROLA: výplň rovinné smyčky (kruhový otvor v rovině) je z MakeFilling B-spline plocha, na které
+ * hrany smyčky (přesné kružnice) leží jen s odchylkou až ~4e-3 mm – model to unese tolerancí hran, ale STEP tolerance nenese
+ * a soubor po zpětném načtení přesnou kontrolou neprojde. Je-li výplň rovinná, nahradí ji přesná rovinná plocha ze stejných
+ * hran (rovina = G0 / G1 / G2 k rovinnému okolí, hrany na ní leží přesně); jen když vznikne a má stejnou plochu.
+ */
+function planarFill(face: r.Face, edges: r.Edge[]): r.Face {
+  if (!flatFace(face)) return face;
+  try {
+    const pf = r.makeFace(r.assembleWire(edges));
+    const a0 = Math.abs(r.measureArea(face));
+    const a1 = Math.abs(r.measureArea(pf));
+    return pf.geomType === "PLANE" && Math.abs(a1 - a0) <= 1e-4 * Math.max(1, a0) ? pf : face;
+  } catch {
+    return face;
+  }
+}
+
+/** body okrajových křivek (eukleidovsky) – pro rovinnost a obálku smyčky */
+function loopPoints(pcs: Piece[], n = 64): Vec3[] {
+  const out: Vec3[] = [];
+  for (const pc of pcs)
+    for (let i = 0; i <= n; i++) {
+      const h = pc.at(i / n);
+      out.push([h[0] / h[3], h[1] / h[3], h[2] / h[3]]);
+    }
+  return out;
+}
+
+/**
+ * PL-020 (vlna 24 kolo 4, x3a): G0 výplň PROSTOROVÉ smyčky = Coonsova plocha (bilineárně míchaná, feat/coons.ts), jejíž
+ * hranice JSOU hrany smyčky (izočáry B-splajnu) – hrany leží na ploše přesně, model i STEP po zpětném načtení přesně platné.
+ * MakeFilling hranice jen aproximuje (výplň se dřív přesnou kontrolou odmítla). Rovinná smyčka sem nejde (přesná rovina,
+ * planarFill). null = nejde: křivka jiného typu, smyčka se neuzavře, plocha vybočí z obálky smyčky (vyboulení) nebo není
+ * přesně platná – pak zůstane dosavadní cesta (MakeFilling a přesná kontrola).
+ */
+function coonsFill(edges: r.Edge[]): r.Face | null {
+  const pcs: Piece[] = [];
+  for (const e of edges) {
+    const pc = edgePiece(e);
+    if (!pc) return null;
+    pcs.push(pc);
+  }
+  const pts = loopPoints(pcs, 256);
+  const lo = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k])));
+  const hi = [0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k])));
+  const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  if (!(size > 0)) return null;
+  const tolE = Math.max(...edges.map((e) => oc().BRep_Tool.Tolerance(e.wrapped) as number));
+  const loop = orderLoop(pcs, Math.max(1e-6 * size, 10 * tolE));
+  if (!loop) return null;
+  try {
+    const res = coonsSurface(loop, false);
+    if (!res) return null;
+    // bez vyboulení: vnitřek plochy (hustá mřížka; okraj = hrany smyčky přesně) uvnitř obálky smyčky
+    const eps = 1e-6 * size;
+    const N = 24;
+    for (let i = 1; i < N; i++)
+      for (let j = 1; j < N; j++) {
+        const p = evalSurface(res, i / N, j / N);
+        for (let k = 0; k < 3; k++) if (p[k] < lo[k] - eps || p[k] > hi[k] + eps) return null;
+      }
+    const face = coonsFace(res);
+    return exactCheck(face).valid ? face : null;
+  } catch {
+    return null;
+  }
+}
+
+/** smyčka leží v rovině (Newellova normála seřazené smyčky, odchylka bodů do 1e-7 velikosti); null = nelze určit */
+function planarLoop(edges: r.Edge[]): boolean | null {
+  const pcs = edges.map((e) => edgePiece(e));
+  if (pcs.some((p) => !p)) return null;
+  const raw = loopPoints(pcs as Piece[], 2);
+  const ext = Math.max(...[0, 1, 2].map((k) => Math.max(...raw.map((p) => p[k])) - Math.min(...raw.map((p) => p[k]))));
+  const tolE = Math.max(...edges.map((e) => oc().BRep_Tool.Tolerance(e.wrapped) as number));
+  const loop = orderLoop(pcs as Piece[], Math.max(1e-6 * ext, 10 * tolE));
+  if (!loop) return null;
+  const pts = loopPoints(loop, 16);
+  const c = V3.mul(pts.reduce((a, p) => V3.add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
+  let n: Vec3 = [0, 0, 0];
+  for (let i = 0; i < pts.length; i++) n = V3.add(n, V3.cross(V3.sub(pts[i], c), V3.sub(pts[(i + 1) % pts.length], c)));
+  const size = Math.max(...pts.map((p) => V3.len(V3.sub(p, c))));
+  if (!(V3.len(n) > 0) || !(size > 0)) return true;
+  const u = V3.mul(n, 1 / V3.len(n));
+  return Math.max(...pts.map((p) => Math.abs(V3.dot(V3.sub(p, c), u)))) <= 1e-7 * size;
+}
+
 function nSidedFillOnce(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): FillResult {
   const o = oc();
   if (edgeIdx.length < 1) throw new Error(tr("Vyberte hrany tvořící uzavřenou smyčku (otvor v ploše)."));
@@ -327,6 +417,11 @@ function nSidedFillOnce(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): F
     const { edge, faces } = facesAtEdge(body, i);
     return { edge, own: faces.find((f) => f.edges.some((e) => e.isSame(edge))) };
   });
+  // PL-020: G0 prostorové smyčky – přesná Coonsova plocha (rovinná smyčka a G1 / G2 beze změny)
+  if (cont === 0 && planarLoop(cons.map((c) => c.edge)) === false) {
+    const face = coonsFill(cons.map((c) => c.edge));
+    if (face) return { face, g0: 0, g1: 0, g2: 0, supported: 0, coons: true };
+  }
   const mk = new o.BRepOffsetAPI_MakeFilling(3, 30, 3, false, 1e-5, 1e-4, 1e-3, 0.05, 8, 9);
   const order = cont === 2 ? o.GeomAbs_Shape.GeomAbs_G2 : cont === 1 ? o.GeomAbs_Shape.GeomAbs_G1 : o.GeomAbs_Shape.GeomAbs_C0;
   let supported = 0;
@@ -341,7 +436,7 @@ function nSidedFillOnce(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): F
     mk.Build(new o.Message_ProgressRange());
     if (mk.IsDone()) face = r.cast(mk.Shape());
     if (!(face instanceof r.Face)) throw new Error(tr("Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor)."));
-    return { face, g0: mk.G0Error(), g1: supported ? mk.G1Error() * DEG : 0, g2: cont === 2 && supported ? mk.G2Error() : 0, supported };
+    return { face: planarFill(face, cons.map((c) => c.edge)), g0: mk.G0Error(), g1: supported ? mk.G1Error() * DEG : 0, g2: cont === 2 && supported ? mk.G2Error() : 0, supported };
   } catch (e) {
     if (e instanceof Error) throw e;
     throw new Error(tr("Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor)."));
@@ -362,6 +457,36 @@ function sideData(body: r.AnyShape, edgeIdx: number, n: number, reverse: boolean
   const outward: boolean[] = [];
   const frames = pts.map((c) => faceFrameAt(face, c.p, c.t, outward));
   return { pts, frames };
+}
+
+const pct = (v: number) => String(Math.round(v * 1000) / 10).replace(".", getLang() === "en" ? "." : ",");
+/** bod Bézierovy křivky (de Casteljau) */
+function bezierAt(ps: Vec3[], s: number): Vec3 {
+  let q = ps.slice();
+  while (q.length > 1) q = q.slice(1).map((p, i) => V3.add(V3.mul(q[i], 1 - s), V3.mul(p, s)));
+  return q[0];
+}
+/**
+ * PL-021: nejmenší poměr „rozteč sousedních vzorků podél hran uvnitř pásu / menší z roztečí na obou hranách“ (řady = řídicí
+ * body napříč, sloupec k = jeden příčný Bézierův oblouk). Blízko 0 = pás se napříč stahuje do čáry nebo bodu (zkroucení).
+ * Řádný přechod (i rozdílně dlouhé hrany, napětí, G1 / G2) má poměr kolem 0,5–1; obrácená druhá hrana u rovnoběžných hran
+ * pod 0,04 (rozteč vzorků 1/32 délky – skutečné minimum mezi vzorky je 0). Mez 0,1.
+ */
+function blendFold(rows: Vec3[][]): { ratio: number; s: number } {
+  const n = rows[0].length;
+  const S = 400;
+  let best = { ratio: Infinity, s: 0.5 };
+  for (let k = 0; k + 1 < n; k++) {
+    const c0 = rows.map((r) => r[k]);
+    const c1 = rows.map((r) => r[k + 1]);
+    const ref = Math.min(V3.dist(c0[0], c1[0]), V3.dist(c0[c0.length - 1], c1[c1.length - 1]));
+    if (!(ref > 1e-9)) continue;
+    for (let j = 1; j < S; j++) {
+      const ratio = V3.dist(bezierAt(c0, j / S), bezierAt(c1, j / S)) / ref;
+      if (ratio < best.ratio) best = { ratio, s: j / S };
+    }
+  }
+  return best;
 }
 
 /**
@@ -410,6 +535,15 @@ export function blendSurface(body: r.AnyShape, edgeA: number, edgeB: number, o: 
       rows[5].push(P1);
     }
   }
+  // PL-021: pás se nesmí napříč stáhnout do čáry / bodu (obrácená druhá hrana u rovnoběžných hran → body uvnitř plochy
+  // v polovině šíře splynou, plocha je zkroucená a sama sebe protíná) – takovou plochu nepřidat potichu, odmítnout s vysvětlením
+  const fold = blendFold(rows);
+  if (fold.ratio < 0.1)
+    throw new Error(
+      o.flip
+        ? tr("Přechodová plocha: s obrácením druhé hrany se pás v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Vypněte „Obrátit směr druhé hrany“ (hrany se spárují samy podle nejbližších konců).", pct(fold.s), pct(fold.ratio))
+        : tr("Přechodová plocha: pás se v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Zkuste „Obrátit směr druhé hrany“ nebo jiné hrany.", pct(fold.s), pct(fold.ratio)),
+    );
   // parametr podél hran: délky tětiv střední řady
   const mid = rows[Math.floor(deg / 2)].map((p, k) => V3.mul(V3.add(p, rows[Math.ceil(deg / 2)][k]), 0.5));
   const t = [0];

@@ -3,6 +3,7 @@ import { tr } from "../i18n";
 import * as r from "replicad";
 import type { ExportFormat } from "../types";
 import { write3MF, writeBinarySTL, writeGLB, writeOBJ, writeWRL, type NormalMesh } from "./mesh-io";
+import { markStepRefine, refinePcurves } from "./step-pcurves";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -92,8 +93,31 @@ export class StepWriteError extends Error {
  * (dřív 5 = AP242 DIS jako replicad, B122) */
 const STEP_SCHEMA_AP214IS = 4;
 
-export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Array {
+/**
+ * `refine` (výchozí ano, vlna 24 kolo 4 x2): p-křivky hran, které čtečka STEP po načtení přesnou kontrolou nepřijme
+ * (závit šroubovicí, šnekové kolo, průnik kopule…), se před zápisem zpřesní průmětem 3D křivky na plochu, hrany průsečnic
+ * s geometrickou mezerou dostanou novou 3D křivku z přesných bodů průsečnice (formats/step-pcurves.ts) a hlavička souboru to uvede (FILE_DESCRIPTION, kontrola exportu to vypíše). Jedno místo pro
+ * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mncad, menu). Díly bez té vady se nemění.
+ */
+export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { refine?: boolean } = {}): Uint8Array {
   const oc = r.getOC() as unknown as StepOC;
+  let ref: ReturnType<typeof refinePcurves> = null;
+  if (opts.refine !== false) {
+    try {
+      ref = refinePcurves(shape);
+    } catch {
+      ref = null; // zpřesnění je jen vylepšení – zápis jde dál s původním tvarem
+    }
+  }
+  try {
+    const bytes = writeStepRaw(oc, shape, ref?.shape ?? shape, onStage);
+    return ref ? markStepRefine(bytes, ref) : bytes;
+  } finally {
+    (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
+  }
+}
+
+function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: StepStageFn): Uint8Array {
   const solids = subShapes(oc, shape.wrapped, "SOLID");
   const shells = subShapes(oc, shape.wrapped, "SHELL").length;
   const faces = subShapes(oc, shape.wrapped, "FACE").length;
@@ -137,7 +161,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Ar
   try {
     oc.Interface_Static.SetIVal("write.step.schema", STEP_SCHEMA_AP214IS);
     onStage?.("transfer", 0, STEP_STAGES.length, comp);
-    const ts = writer.Transfer(shape.wrapped, oc.STEPControl_StepModelType.STEPControl_AsIs, true, progress);
+    const ts = writer.Transfer(src.wrapped, oc.STEPControl_StepModelType.STEPControl_AsIs, true, progress);
     if (ts !== done) {
       // které těleso přenést nejde (jen při chybě – běžný export nic navíc nedělá)
       const bad = solids.length > 1 ? solids.map((x, i) => (transfer(x) === done ? 0 : i + 1)).filter((i) => i > 0) : [];

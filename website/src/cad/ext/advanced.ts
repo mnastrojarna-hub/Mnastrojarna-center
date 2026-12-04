@@ -570,6 +570,26 @@ registerExt({
 
 // ---------------- 9. kopule ----------------
 
+/**
+ * Hrana s elipsou → tatáž hrana s přesným racionálním B-splajnem (GeomConvert.CurveToBSplineCurve, parametrizace tan(θ/2)
+ * – přesný kuželosečkový oblouk, ne aproximace); ostatní hrany beze změny. Orientace hrany se zachová.
+ */
+function exactConicEdge(e: r.Edge): r.Edge {
+  if (e.geomType !== "ELLIPSE") return e;
+  const o = oc();
+  const c = o.BRep_Tool.Curve(e.wrapped, 0, 0);
+  const trimmed = new o.Geom_TrimmedCurve(c.returnValue, c.First, c.Last, true, true);
+  const mk = new o.BRepBuilderAPI_MakeEdge(o.GeomConvert.CurveToBSplineCurve(trimmed, o.Convert_ParameterisationType.Convert_TgtThetaOver2));
+  try {
+    if (!mk.IsDone()) return e;
+    const E = mk.Edge();
+    return new r.Edge(e.wrapped.Orientation() === o.TopAbs_Orientation.TopAbs_REVERSED ? o.TopoDS.Edge(E.Reversed()) : E);
+  } finally {
+    mk.delete();
+    trimmed.delete();
+  }
+}
+
 registerExt({
   ext: "adv.dome",
   label: tr("Kopule"),
@@ -619,7 +639,11 @@ registerExt({
       const xd = norm(Math.abs(dir[0]) < 0.9 ? cross(dir, [1, 0, 0]) : cross(dir, [0, 1, 0]));
       const pl = new r.Plane(at, xd, cross(xd, dir)); // osa Y roviny = dir
       const prof = new r.Sketcher(pl).hLineTo(R).ellipseTo([0, h], R, h, 0, false, true).close();
-      return prof.revolve(dir, { origin: at }) as Shape;
+      // vlna 24 kolo 4 (TV-049, TG2-PRESNA-KONTROLA): plocha rotace ELIPSY se do STEP zapíše, ale čtečka OCCT jí přiřadí
+      // jiný rozsah parametru než křivkám na ploše → po načtení neplatná plocha a chybný objem (kopule zmizí z obálky).
+      // Oblouk elipsy se proto převede PŘESNĚ na racionální B-splajn (GeomConvert, tan(θ/2) – tentýž tvar, objem beze změny)
+      // a teprve pak rotuje; plocha rotace B-splajnu projde zpětným načtením STEP i přesnou kontrolou.
+      return r.revolution(r.makeFace(r.assembleWire(prof.wire.edges.map(exactConicEdge))), at, dir) as Shape;
     };
     if (mode === "intersect") {
       // Průnik = vyklenutí plochy: těleso se ponechá jen pod kopulí s vrcholem v rovině plochy a základnou o h níž; materiál

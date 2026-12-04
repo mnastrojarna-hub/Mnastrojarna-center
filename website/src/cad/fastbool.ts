@@ -151,6 +151,30 @@ function faceCount(s: Shape, limit: number): number {
 }
 
 /**
+ * REG-2-2 (vlna 24 kolo 4): plochy bez hranic (bez jediné hrany). Sjednocení ploch umí slít dvě plochy anuloidu (rotace kružnice
+ * o 360°) do jedné plochy „v přirozených mezích“ bez drátu – BRepCheck ji přijme, ale zapisovač STEP ji (a s ní celé těleso)
+ * tiše vynechá: STEP dílu s kvádrem a anuloidem nesl jen kvádr. Takové sjednocení se nepřijme.
+ */
+function wirelessFaces(s: Shape): number {
+  const oc: OC = r.getOC();
+  const ex = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+  let n = 0;
+  try {
+    for (; ex.More(); ex.Next()) {
+      const ee = new oc.TopExp_Explorer(ex.Current(), oc.TopAbs_ShapeEnum.TopAbs_EDGE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+      try {
+        if (!ee.More()) n++;
+      } finally {
+        ee.delete();
+      }
+    }
+  } finally {
+    ex.delete();
+  }
+  return n;
+}
+
+/**
  * Q-B03: má tvar B-spline hranu, jejíž 3D křivka je od křivky na některé její ploše dál než tolerance hrany (vzorkováno
  * 16 body)? Takovou hranu dělá spojování hran do jedné B-spline v sjednocení ploch – přesná kontrola pak plochy odmítne.
  */
@@ -250,6 +274,8 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
       (prev as unknown as { delete?: () => void }).delete?.();
     }
     if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
+    // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
+    if (wirelessFaces(simple) > wirelessFaces(out)) return out;
     return simple;
   } catch {
     return out;
