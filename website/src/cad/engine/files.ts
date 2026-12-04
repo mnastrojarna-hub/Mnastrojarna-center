@@ -14,6 +14,7 @@ import { modelSolids } from "./solid-check";
 import type { DrawingResult } from "../drawing";
 import { sourceKey } from "../assembly";
 import { docSupply, docSupplyLine, makeIncomplete, supplyOf } from "../bom-model";
+import { makeIncompleteText } from "../drawing-openpoints";
 import { modelId } from "../doc-outputs";
 import { embedBlobs, missingBlobFiles } from "../blobs";
 import { docHasContent } from "../draft/doc";
@@ -400,8 +401,8 @@ async function hostPdfFonts(fonts?: EngineHost["fonts"]): Promise<PdfFonts | und
  * (bod 22g, kolo 6 – i `výkres export pdf vše`). Null = nic nechybí.
  */
 function missText(env: DrawEnv, d: CadDoc): string | null {
-  const miss = d.kind === "assembly" ? makeIncomplete(docSupply(d, (c) => sourceKey(c.source)), staleHints(d, (x) => env.ws.findPart(x))) : [];
-  return miss.length ? tr("vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}", miss.join(", ")) : null;
+  // tentýž text jako otevřený bod listu sestavy (drawing-openpoints.ts – R4O1-18), aby se v bráně nezdvojil
+  return makeIncompleteText(d, (x) => env.ws.findPart(x));
 }
 
 /** otevřené body dokumentu pro výstup listů celého dokumentu (kolo 4, R21 – cad/drawing-openpoints.ts) */

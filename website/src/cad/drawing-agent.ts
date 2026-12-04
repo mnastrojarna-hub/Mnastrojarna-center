@@ -22,7 +22,7 @@ import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findV
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
 import { agentSheet, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
-import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
+import { asmOverallCheck, asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
@@ -58,8 +58,11 @@ export { annLabel, dimValue, findDims } from "./drawing-marks";
 
 export type SmartResult = DrawingResult & { smart?: SmartDims };
 export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<DrawingOptions>) => Promise<SmartResult>;
-/** Údaje, které zná jen aplikace: hmotnost (výsledek stavby), kusovník a pozice komponent sestavy – jako výkresové prostředí. */
-export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[] };
+/**
+ * Údaje, které zná jen aplikace: hmotnost (výsledek stavby), kusovník a pozice komponent sestavy – jako výkresové prostředí;
+ * `failed` = prvky historie, které se při stavbě nepostavily (✗ feature.failed – otevřený bod výstupu R21, kolo 6 R4O1-17).
+ */
+export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; failed?: { name: string; error: string }[]; /** díl v záložce podle názvu (rada `sestava obnovit` u zastaralé kopie v otevřených bodech sestavy) */ partOf?: (name: string) => CadDoc | null | undefined };
 /**
  * Prostředí příkazů výkresu v aplikaci: doplňky razítka a otevřené záložky (pro „výkres model "záložka"“);
  * `referenceDims` = tolerované kóty předlohy (výtah z DWG/DXF/PDF – balík předlohy) pro `výkres kontrola tolerancí`.
@@ -1510,8 +1513,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         changed = true;
         const row = (r.sheet.meta as Partial<DrawingMeta>).revisions?.find((x) => x.rev.toUpperCase() === r.rev);
         log.push(tr("✓ list „{0}“ vydán jako rev. {1} z modelu {2} ({3}){4}", s.name, r.rev, r.id.rev, row?.date || today(), r.added ? tr(" · do tabulky revizí přidána revize {0} „{1}“", r.rev, row?.note ?? "") : ""));
-        // totéž písmeno revize po změně modelu: papír rev. A a soubor rev. A by se lišily – ⚠ drawing.stale (přísný režim ✗)
-        if (r.sameRevChanged && r.prev) issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: tr("list „{0}“: rev. {1} už byla vydána z modelu {2} a znovu se vydává ze změněného modelu {3} se stejným písmenem – změnu označte novou revizí (výkres vydat {4})", s.name, r.rev, r.prev.modelRev, r.id.rev, nextRevOf(r.rev)), sheetId: s.id });
+        // totéž písmeno revize po změně modelu odmítne už issueSheet (R4O1-7) – papír rev. A a soubor rev. A by se lišily
       }
       return done({ changed, open: false });
     }
@@ -1803,7 +1805,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (dc) L.push(dimCheckLine(dc));
   else if (o.bomOnly) L.push(tr("List jen s kusovníkem – pohledy ani kóty nemá"));
   else {
-    const chk = dimCheck(doc, bbox, out.texts);
+    // sestava: celkové rozměry po osách X / Y / Z jako kontrola listu sestavy (R4O1-15 – osa bez pravoúhlého pohledu chybí)
+    const chk = doc.kind === "assembly" ? asmOverallCheck(out.views, out.texts) : dimCheck(doc, bbox, out.texts);
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
   if (!dc) L.push(...(asmSheetCheck(doc, s, out, o)?.lines ?? []));

@@ -7,16 +7,23 @@
  *  - **označení materiálu jiné třídy než hustota** (⚠ material.class-conflict) – hmotnost v razítku neodpovídá označení;
  *  - **výkres podle předlohy neověřený protokolem 1 : 1** (R12) – i u listu bez razítka původu (soubor bez polí „by“) nebo
  *    listu člověka: výstup je „pracovní – neověřeno“, ne hotový. Protokol se přepočítá z dokumentu (`refStateDeep`) –
- *    podvržené počty v uloženém protokolu (.mncad / JSON) ho neověří.
+ *    podvržené počty v uloženém protokolu (.mncad / JSON) ho neověří;
+ *  - **prvek historie, který se nepostavil** (✗ feature.failed – kolo 6, R4O1-17): model ani list ho nenesou (svar chybí),
+ *    výstup nesmí být „HOTOVO – audit bez ✗“; seznam z výsledku stavby (`DrawingExtras.failed` – jádro hostitele i GUI);
+ *  - **vyráběný díl sestavy bez výkresu nebo bez čísla výkresu** (⚠ bom.make-incomplete – kolo 6, R4O1-18): kusovník listu
+ *    by měl prázdný sloupec „Číslo výkresu“ – u každého listu sestavy, nejen u výstupu celého dokumentu.
  *
  * Výstupní brána (cad/drawing-outgate.ts) je přidá k bodům listu: razítko „PRACOVNÍ“ a stav „pracovní“ se seznamem.
  */
+import { sourceKey } from "./assembly";
+import { staleHints } from "./asm-refresh";
+import { docSupply, makeIncomplete } from "./bom-model";
 import type { DrawingCompute, DrawingExtras } from "./drawing-agent";
 import type { DrawingOptions, DrawingResult } from "./drawing";
 import { dimValue } from "./drawing-marks";
 import { tr } from "./i18n";
 import { materialConflictLines } from "./material-designation";
-import type { CadDoc, DrawingAnnotation } from "./types";
+import type { CadDoc, DrawingAnnotation, FeatureStatus } from "./types";
 
 type SmartRes = Pick<DrawingResult, "views"> & { smart?: { report: { skipped: string[]; ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[] } } | null };
 
@@ -32,12 +39,41 @@ export function smartSkippedText(anns: readonly DrawingAnnotation[] | undefined,
   return skipped.length ? tr("vynecháno: {0}", skipped.join("; ")) : null;
 }
 
+/** prvky historie dílu, které se nepostavily (výsledek stavby `status`) – název a důvod (✗ feature.failed) */
+export function failedFeatures(doc: Pick<CadDoc, "kind" | "features">, status: readonly FeatureStatus[] | undefined): { name: string; error: string }[] {
+  if (doc.kind === "assembly" || doc.kind === "draft" || !status?.length) return [];
+  const names = new Map(doc.features.map((f) => [f.id, f.name]));
+  return status.filter((st) => !st.ok && !st.suppressed).map((st) => ({ name: names.get(st.id) ?? st.id, error: st.error ?? "" }));
+}
+
+/** otevřený bod „prvky historie se nepostavily“ (R21, R4O1-17); null = všechny prvky postavené */
+export function failedFeaturesText(failed: readonly { name: string; error: string }[] | undefined): string | null {
+  if (!failed?.length) return null;
+  const list = failed.slice(0, 4).map((x) => (x.error ? `„${x.name}“ (${x.error.length > 90 ? `${x.error.slice(0, 90)}…` : x.error})` : `„${x.name}“`)).join(", ") + (failed.length > 4 ? tr(" a dalších {0}", failed.length - 4) : "");
+  return tr("prvky historie se nepostavily ({0}): {1} – model ani list je nenesou; opravte nebo potlačte prvek a list přepočítejte", failed.length, list);
+}
+
 /**
- * Otevřené body dokumentu pro stav výstupu (R21): označení materiálu jiné třídy a neověřená předloha (R12). `deep` = výpočet
- * listu (jádro) – protokol předlohy se přepočítá z dokumentu a porovná s uloženým; bez něj jen uložené otisky a počty.
+ * Otevřený bod sestavy „vyráběný díl bez výkresu / čísla výkresu“ (⚠ bom.make-incomplete – R21, R4O1-18). `partOf` = díl
+ * v záložce (zastaralá kopie, jejíž díl výkres / číslo má, dostane radu `sestava obnovit #N`). Null = nic nechybí / není sestava.
  */
-export async function docOpenPoints(doc: CadDoc, deep?: { compute: DrawingCompute; extras?: DrawingExtras }): Promise<string[]> {
+export function makeIncompleteText(doc: CadDoc, partOf?: (name: string) => CadDoc | null | undefined): string | null {
+  if (doc.kind !== "assembly" || !doc.components?.length) return null;
+  const miss = makeIncomplete(docSupply(doc, (c) => sourceKey(c.source)), staleHints(doc, partOf));
+  return miss.length ? tr("vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}", miss.join(", ")) : null;
+}
+
+/**
+ * Otevřené body dokumentu pro stav výstupu (R21): označení materiálu jiné třídy, zrušené vydání, neověřená předloha (R12),
+ * prvky, které se nepostavily (`extras.failed`), a vyráběné díly sestavy bez výkresu / čísla. `deep.compute` = výpočet listu
+ * (jádro) – protokol předlohy se přepočítá z dokumentu a porovná s uloženým; bez něj jen uložené otisky a počty.
+ */
+export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompute; extras?: DrawingExtras }): Promise<string[]> {
   const out: string[] = [];
+  const ff = failedFeaturesText(deep?.extras?.failed);
+  if (ff) out.push(ff);
+  const mi = makeIncompleteText(doc, deep?.extras?.partOf);
+  if (mi) out.push(mi);
   if (doc.kind !== "draft") for (const x of materialConflictLines(doc)) out.push(x.text);
   // zrušené vydání: list nese písmeno revize, které odešlo s jiným obsahem (OPP2-11) – PRACOVNÍ, dokud nevyjde nová revize
   if (doc.kind !== "draft" && doc.drawings?.some((s) => s.withdrawn)) {
@@ -49,7 +85,7 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute: DrawingComput
     }
   }
   const { refState, refStateDeep } = await import("./reference/gate");
-  const st = deep ? await refStateDeep(doc, deep.compute, deep.extras) : refState(doc);
+  const st = deep?.compute ? await refStateDeep(doc, deep.compute, deep.extras) : refState(doc);
   if (st.need && !st.ok) out.push(tr("výkres podle předlohy není ověřený protokolem 1 : 1 (R12, pracovní – neověřeno): {0}", st.why));
   return out;
 }

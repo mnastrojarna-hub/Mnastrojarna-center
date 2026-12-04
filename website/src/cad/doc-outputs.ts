@@ -136,8 +136,6 @@ export type IssueResult = {
   added: boolean;
   /** dosavadní vydání listu */
   prev?: IssuedSheet;
-  /** totéž písmeno revize, ale jiný model – výkres se změnil a nese staré písmeno (⚠ drawing.stale) */
-  sameRevChanged: boolean;
   /** list už byl vydán z téže revize modelu se stejným písmenem – beze změny */
   unchanged: boolean;
 };
@@ -146,6 +144,9 @@ export type IssueResult = {
  * Vydá list: písmeno revize (`rev`, jinak `defaultIssueRev`) – chybí-li v tabulce revizí, přidá se řádek (datum, popis
  * `note` nebo „první vydání“ / „změna modelu r·… → r·…“, kreslil z razítka); revize v razítku = vydané písmeno; `issued` =
  * písmeno + revize modelu + čas. Čistá funkce nad listem.
+ *
+ * Totéž písmeno revize po změně modelu (i po zrušeném vydání) se ODMÍTNE (vlna 24 kolo 6, R4O1-7 – R15d / R21): papír rev. A
+ * a soubor rev. A by nesly jiný obsah a list by byl „odpovídá modelu“ a výstup HOTOVO. Chyba jmenuje písmeno nové revize.
  */
 export function issueSheet(doc: CadDoc, s: DrawingDoc, o: { rev?: string; note?: string; date?: string; at?: string } = {}): IssueResult {
   const id = modelId(doc);
@@ -154,6 +155,9 @@ export function issueSheet(doc: CadDoc, s: DrawingDoc, o: { rev?: string; note?:
   const revs: RevisionItem[] = [...(m.revisions ?? [])];
   // zrušené vydání téhož písmene platí jako dosavadní vydání (stejné písmeno, jiný model = ⚠ drawing.stale – OPP2-11)
   const prev = s.issued ?? withdrawnTrace(s, id) ?? undefined;
+  // R4O1-7: stejné písmeno ze změněného modelu = jiný obsah pod vydaným písmenem → odmítnout, žádné tiché přepsání vydání
+  if (prev && prev.rev.toUpperCase() === rev && !sameModel(prev, id))
+    throw new Error(tr("výkres vydat {0}: list „{1}“ – rev. {0} už byla vydána z modelu {2} a model je teď {3}; pod stejným písmenem by odešel jiný obsah – vydejte novou revizi: výkres vydat {4}", rev, s.name, prev.modelRev, id.rev, defaultIssueRev(doc, s, id)));
   const i = revs.findIndex((r) => r.rev.toUpperCase() === rev);
   const note = o.note?.trim() || (prev && dataOnly(prev, id) ? tr("změna údajů dílu (název, číslo, materiál, druh položky)") : prev && !sameModel(prev, id) ? tr("změna modelu {0} → {1}", prev.modelRev, id.rev) : tr("první vydání"));
   const date = o.date?.trim() || new Date(o.at ?? Date.now()).toLocaleDateString(cadLocale());
@@ -168,7 +172,7 @@ export function issueSheet(doc: CadDoc, s: DrawingDoc, o: { rev?: string; note?:
   const issued: IssuedSheet = unchanged ? prev! : { rev, modelRev: id.rev, sig: id.sig, data: id.data, at: o.at ?? new Date().toISOString(), ...(o.note?.trim() ? { note: o.note.trim() } : {}) };
   const { withdrawn: _w, ...base } = s;
   void _w;
-  return { sheet: { ...base, meta: m as Record<string, unknown>, issued }, rev, id, added, ...(prev ? { prev } : {}), sameRevChanged: !!prev && prev.rev === rev && !sameModel(prev, id), unchanged };
+  return { sheet: { ...base, meta: m as Record<string, unknown>, issued }, rev, id, added, ...(prev ? { prev } : {}), unchanged };
 }
 
 /** zruší vydání listu (list zůstane, tabulka revizí také; zrušené vydání zůstane jako stopa `withdrawn` – OPP2-11) */

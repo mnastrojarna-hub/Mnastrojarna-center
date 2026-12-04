@@ -14,7 +14,7 @@
  */
 import { docSupply } from "./bom-model";
 import { sourceKey, transformPoint } from "./assembly";
-import { dimCheck, presentDims, type DimKind } from "./dim-check";
+import { presentDims, type DimKind } from "./dim-check";
 import { requirements, viewsBbox } from "./dim-complete";
 import { annToSheet, bindDetailDims, type DrawingOptions, type DrawingResult } from "./drawing";
 import type { DrawingIssue } from "./drawing-issues";
@@ -199,6 +199,63 @@ export function connDimCheck(dims: readonly ConnDim[], texts: { s: string; layer
   return dims.map((e) => ({ dim: e, present: have.some((h) => same(e, h) && e.values.some((v) => Math.abs(h.value - v) <= tol(v))) }));
 }
 
+/** celkový rozměr sestavy v ose (kolo 6, R4O1-15): hodnota (null = osu žádný pravoúhlý pohled neukazuje), popis, je na listu */
+export type AsmOverallItem = { axis: 0 | 1 | 2; value: number | null; label: string; present: boolean };
+
+/**
+ * Celkové rozměry listu sestavy PO OSÁCH (vlna 24 kolo 6, R4O1-15): délka X, šířka Y a výška Z. Rozsah osy dá pravoúhlý
+ * pohled, který ji ukazuje (pohled podél osy, ne izometrie ani pomocný pohled); osa bez takového pohledu = chybí (rozměr na
+ * list nejde dát – „0/0“ ani „2/2“ bez hloubky není zelená). Shodné hodnoty dvou os chtějí dvě kóty (jedna „60“ nekryje
+ * výšku i hloubku); kóta průměru kryje obě osy kolmé na osu rotace (rotační sestava). Přerušený pohled rozsah nedá.
+ */
+export function asmOverallCheck(views: Res["views"], texts: Res["texts"]): AsmOverallItem[] {
+  const lo: (number | null)[] = [null, null, null];
+  const hi: (number | null)[] = [null, null, null];
+  const seen = [false, false, false];
+  for (const v of views) {
+    if (!v.cam) continue;
+    const c = v.cam;
+    const ax = axisOf3(c.x);
+    const upv: Vec3 = [c.d[1] * c.x[2] - c.d[2] * c.x[1], c.d[2] * c.x[0] - c.d[0] * c.x[2], c.d[0] * c.x[1] - c.d[1] * c.x[0]];
+    const up = axisOf3(upv);
+    if (ax) seen[ax] = true;
+    if (up !== null) seen[up] = true;
+    if (v.brk) continue;
+    if (ax !== null && lo[ax] === null) {
+      lo[ax] = v.x0;
+      hi[ax] = v.x0 + v.w;
+    }
+    if (up !== null && lo[up] === null) {
+      lo[up] = v.y0;
+      hi[up] = v.y0 + v.h;
+    }
+  }
+  const have = presentDims(texts).filter((h) => h.kind === "lin" || h.kind === "dia");
+  const used = new Set<number>();
+  const tol = (x: number) => Math.max(0.01, Math.abs(x) * 1e-4);
+  const NAME = [tr("délka X"), tr("šířka Y"), tr("výška Z")];
+  const out: AsmOverallItem[] = [];
+  for (const k of [0, 1, 2] as const) {
+    if (lo[k] === null) {
+      // osa jen v přerušeném pohledu: rozsah z listu neznáme – nehlásí se (žádná falešná chyba)
+      if (seen[k]) continue;
+      out.push({ axis: k, value: null, label: tr("{0} – žádný pravoúhlý pohled ji neukazuje (přidejte pohled horní / levý / přední)", NAME[k]), present: false });
+      continue;
+    }
+    const value = (hi[k] as number) - (lo[k] as number);
+    if (!(value > 0.01)) continue;
+    const i = have.findIndex((h, j) => Math.abs(h.value - value) <= tol(value) && (h.kind === "dia" || !used.has(j)));
+    if (i >= 0 && have[i].kind === "lin") used.add(i);
+    out.push({ axis: k, value, label: `${cfmt(value)} (${NAME[k]})`, present: i >= 0 });
+  }
+  return out;
+}
+/** osa modelu, se kterou je směr rovnoběžný (0 X, 1 Y, 2 Z), jinak null */
+function axisOf3(v: Vec3): 0 | 1 | 2 | null {
+  const k = [0, 1, 2].reduce((m, i) => (Math.abs(v[i]) > Math.abs(v[m]) ? i : m), 0) as 0 | 1 | 2;
+  return Math.abs(v[k]) > 0.999 ? k : null;
+}
+
 /** výsledek kontroly listu sestavy (B08 / K1-7) */
 export type AsmSheetCheck = { lines: string[]; issues: DrawingIssue[]; missing: string[] };
 
@@ -214,10 +271,11 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   const lines: string[] = [];
   let connChecked = false;
   if (!o.bomOnly) {
-    const chk = dimCheck(doc, viewsBbox(res.views), res.texts);
+    // celkové rozměry po osách X / Y / Z (R4O1-15): osa bez pravoúhlého pohledu chybí, shodné hodnoty dvou os = dvě kóty
+    const chk = asmOverallCheck(res.views, res.texts);
     const ok = chk.filter((x) => x.present).length;
     lines.push(tr("celkové rozměry {0}/{1}", ok, chk.length));
-    if (ok < chk.length) missing.push(tr("celkové rozměry ({0}/{1}: {2})", ok, chk.length, chk.filter((x) => !x.present).map((x) => String(Math.round(x.value * 100) / 100).replace(".", ",")).join(", ")));
+    if (ok < chk.length) missing.push(tr("celkové rozměry ({0}/{1}: {2})", ok, chk.length, chk.filter((x) => !x.present).map((x) => x.label).join(", ")));
     const sheets = doc.drawings ?? [];
     const bomHere = !!res.bomLayout || !!res.tables?.some((t) => t.kind === "bom");
     const bomElsewhere = sheets.some((x) => (x.options as Partial<DrawingOptions> | undefined)?.bomOnly);
