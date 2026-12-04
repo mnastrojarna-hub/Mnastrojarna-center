@@ -12,6 +12,8 @@ import { sheetParamsAt } from "@/cad/ext/sheetmetal-flat";
 import { CROSS_BREAK_EXT, FORM_EXT, formPoints, formSection, formToolLabel, formToolOf } from "@/cad/ext/sheetmetal-form-geom";
 import type { Feature, Vec3 } from "@/cad/types";
 import { Num, PickInfo, Seg, SketchPick } from "../props";
+import { RefField } from "../ref-field";
+import type { Ref } from "@/cad/refs";
 import { registerIcon } from "./icons";
 import { registerExtUi, type ExtFormProps } from "./registry";
 
@@ -118,6 +120,18 @@ function ParamField({ f, p, onChange }: { f: ExtF; p: ExtParam; onChange: (patch
       );
     case "enum":
       return <Seg label={p.label} value={String(v ?? p.options[0]?.v ?? "")} options={p.options} onChange={(x) => onChange({ [p.key]: x })} />;
+    case "point":
+      // QA3-U37: referenční bod kliknutím (vrchol, střed hrany / kružnice…) – nástroj se umístí od něj o odsazení
+      return (
+        <div data-form-ref={p.key}>
+          <RefField label={p.label} want="point" allowXyz={false} value={(v as Ref | undefined) ?? undefined} onChange={(ref) => onChange({ [p.key]: ref })} hint={p.hint} />
+          {!!v && (
+            <button type="button" className="mt-1 text-[11.5px] text-brand underline" onClick={() => onChange({ [p.key]: null })}>
+              {tr("Zrušit referenční bod")}
+            </button>
+          )}
+        </div>
+      );
     default:
       return null;
   }
@@ -179,7 +193,7 @@ function FormToolForm({ f, doc, onChange }: ExtFormProps) {
         </>
       )}
       {(def.params ?? [])
-        .filter((p) => !skip.has(p.key))
+        .filter((p) => !skip.has(p.key) && ((p.key !== "atDx" && p.key !== "atDy") || !!data.atRef))
         .map((p) => (
           <ParamField key={p.key} f={f} p={p} onChange={onChange} />
         ))}

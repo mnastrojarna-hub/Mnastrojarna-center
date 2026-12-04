@@ -12,6 +12,7 @@ import type * as R from "replicad";
 import { planeBasis, toWorld } from "../defaults";
 import { noteFeatureWarning } from "../feature-notes";
 import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
+import type { Ref } from "../refs";
 import { registerExt, type ExtBuildCtx, type Shape } from "./registry";
 import { baseFeatureIndex, bendAllowance, bendRadius, flangeGeometry, flatLayout, sheetParamsAt, type EdgeGeom } from "./sheetmetal-flat";
 
@@ -588,7 +589,15 @@ registerExt({
       if (!f || f.geomType !== "PLANE") return null;
       return { origin: vt(f.center), normal: norm(vt(f.normalAt(f.center))) };
     };
-    const lay = await flatLayout(ctx.doc, resolve, ctx.index, resolveFace);
+    // referenční bod tvářecího nástroje (QA3-U37) – přes odkazy jádra; nevyřešený = přibližně z otisku
+    const resolvePoint = (ref: unknown) => {
+      try {
+        return ctx.resolvePoint ? ctx.resolvePoint(ref as Ref) : null;
+      } catch {
+        return null;
+      }
+    };
+    const lay = await flatLayout(ctx.doc, resolve, ctx.index, resolveFace, resolvePoint);
     // co rozvin vynechal (úleva ohybu, prolisy, neplechové prvky…), ohlásí varování u prvku – ne tichý ✓ (hlásí se až po
     // vnořených stavbách výše, které hlášky průběžně vybírají)
     for (const w of lay.warnings) noteFeatureWarning(w);

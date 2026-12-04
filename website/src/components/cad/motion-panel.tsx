@@ -39,6 +39,9 @@ import { uid, type CadDoc, type MotionMotor, type MotionStudy, type Placement, t
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Num, Vec } from "./props";
+import { AsmPickButton } from "./asm-pick";
+import { MotorTargetPick } from "./motion-target-pick";
+import { toLocal } from "@/cad/geo-pick";
 import { FloatPanel } from "./ui";
 // vlna 22 (body 13–14): lišta přehrávání, uložené pohledy, anotace, export s pevným časováním
 import { findView } from "@/cad/motion-views";
@@ -797,6 +800,15 @@ export function MotionPanel({
                 </div>
               )}
             </div>
+            {/* QA3-U133: konec lineárního motoru kliknutím – bod řízeného dílu a cíl, podél osy pohybu motoru */}
+            {draft.kind === "linear" && dMate && draft.mode !== "open" && !draft.legs?.length && (
+              <MotorTargetPick
+                axisDir={chk?.reach?.axis && !chk.reach.axis.rotary && preview?.mo ? (chk.reach.axis.dir.map((v) => v * (Math.sign((preview.mo!.legs?.[0]?.to ?? preview.mo!.keys?.[1]?.v ?? preview.mo!.to) - preview.mo!.from) || 1)) as Vec3) : null}
+                current={dCur}
+                mover={chk?.reach?.comps[0] ?? null}
+                onValue={(v) => setDraft({ ...draft, end: "to", to: v })}
+              />
+            )}
             {/* navazující úseky / klíčové polohy (vlna 22, bod 3): kam + čas nebo rychlost; prodleva = stejná hodnota s časem */}
             {draft.legs?.length ? (
               <div data-motor-legs={draft.legs.length} className="space-y-1">
@@ -934,6 +946,20 @@ export function MotionPanel({
                   </option>
                 ))}
               </select>
+              {/* QA3-U143: bod stopy kliknutím – vrchol, střed hrany / kružnice, bod na ploše; převede se do souřadnic komponenty */}
+              <AsmPickButton
+                pick="trace-point"
+                want="point"
+                label={tr("Bod stopy")}
+                className="w-full"
+                onPick={(g) => {
+                  const c = doc.components?.find((x) => x.id === g.compId);
+                  if (!c) return tr("Komponentu se nepodařilo najít.");
+                  setStudy({ trace: { compId: c.id, point: toLocal(c.placement, g.point) } });
+                }}
+              >
+                {tr("Vybrat bod v modelu")}
+              </AsmPickButton>
               <Vec label={tr("Bod v souřadnicích komponenty [mm]")} value={study.trace.point} onChange={(v: Vec3) => setStudy({ trace: { ...study.trace!, point: v } })} />
             </div>
           )}

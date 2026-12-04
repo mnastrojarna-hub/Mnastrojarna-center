@@ -427,7 +427,7 @@ function refPoint(ref: unknown): Vec3 | null {
   return Array.isArray(v) && v.length >= 3 && v.slice(0, 3).every((x) => typeof x === "number" && Number.isFinite(x)) ? [v[0], v[1], v[2]] : null;
 }
 
-export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.features.length, resolveFace?: FaceResolver): Promise<FlatLayout> {
+export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.features.length, resolveFace?: FaceResolver, resolvePoint?: (ref: unknown) => Vec3 | null): Promise<FlatLayout> {
   const bi = baseFeatureIndex(doc, upTo);
   if (bi < 0) throw new Error(tr("Nejdřív vytvořte Základní plech (karta Plech)."));
   const base = doc.features[bi] as ExtF;
@@ -454,6 +454,7 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
   const fctx: FormCtx = {
     t,
     doc,
+    ...(resolvePoint ? { resolvePoint } : {}),
     findPanel: (pts, within) => {
       // plošky křížového zlomu leží až o několik desetin mm nad panelem – nenajde-li se panel přesně, zkusí se volněji
       const hit = findPanel(ctx, pts, within) ?? findPanel(ctx, pts, within, 2);

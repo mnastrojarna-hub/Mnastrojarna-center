@@ -90,6 +90,8 @@ export type ViewportHandle = {
   /** kamera nezávislá na způsobu kreslení (uložené pohledy pohybové studie): směr od cíle ke kameře, cíl, viditelná výška [mm] */
   viewState?: () => NeutralCam | null;
   setViewState?: (c: NeutralCam) => void;
+  /** testovací háček: souřadnice klienta světového bodu (jen WebGL; null = mimo okno) */
+  screenOfPoint?: (p: Vec3) => { x: number; y: number } | null;
 };
 /** kamera pohledu nezávislá na WebGL / softwarovém náhledu a na perspektivě (cad/motion-views.ts) */
 export type NeutralCam = { dir: Vec3; target: Vec3; height: number };
@@ -133,6 +135,8 @@ type Props = {
   vertexColors?: Float32Array | null;
   /** průhledná pomocná tělesa (porovnání s referenčním modelem) */
   ghosts?: Ghost[] | null;
+  /** QA3-U44: klik na průhledné těleso (reference porovnání) – bod na jeho síti, u vrcholu trojúhelníku do 12 px uchopený vrchol */
+  onGhostPick?: (p: Vec3, key: string) => void;
   /** zebra pruhy pro kontrolu hladkosti/návaznosti ploch */
   surface?: SurfaceAnalysis;
   bodyOpacity?: number;
@@ -1000,6 +1004,27 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         return;
       }
       if (e.button !== 0) return;
+      if (propsRef.current.onGhostPick) {
+        const g = s.scene.getObjectByName("ghosts");
+        if (g?.children.length) {
+          setRay(e);
+          const h = ray.intersectObjects(g.children, false).find((x) => clipOk(x.point));
+          if (h) {
+            const geo = (h.object as THREE.Mesh).geometry;
+            const pos = geo.getAttribute("position");
+            let best: { d: number; p: THREE.Vector3 } | null = null;
+            for (const vi of h.face ? [h.face.a, h.face.b, h.face.c] : []) {
+              const v = new THREE.Vector3().fromBufferAttribute(pos, vi).applyMatrix4(h.object.matrixWorld);
+              const [sx, sy] = toScreen(v);
+              const d = Math.hypot(sx - e.clientX, sy - e.clientY);
+              if (d < 12 && (!best || d < best.d)) best = { d, p: v };
+            }
+            const p = best?.p ?? h.point;
+            propsRef.current.onGhostPick([p.x, p.y, p.z], String(h.object.userData.ghost ?? ""));
+            return;
+          }
+        }
+      }
       if (isLegacy()) {
         const { face, edge, point } = legacyPick(e);
         if (edge >= 0) propsRef.current.onPickEdge?.(edge);
@@ -1817,6 +1842,14 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       updateOrthoFrustum();
       s.controls.update();
       s.render();
+    },
+    screenOfPoint: (p: Vec3) => {
+      const s = S.current;
+      if (softView.current || !s) return null;
+      const rect = s.renderer.domElement.getBoundingClientRect();
+      const v = new THREE.Vector3(p[0], p[1], p[2]).project(s.camera);
+      if (v.z < -1 || v.z > 1 || Math.abs(v.x) > 0.98 || Math.abs(v.y) > 0.98) return null;
+      return { x: ((v.x + 1) / 2) * rect.width + rect.left, y: ((1 - v.y) / 2) * rect.height + rect.top };
     },
     screenOf: (q: ProbeQuery) => {
       if (softView.current) return softView.current.screenOf?.(q) ?? null;

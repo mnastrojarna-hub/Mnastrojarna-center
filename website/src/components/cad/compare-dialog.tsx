@@ -7,9 +7,12 @@
  * Mapa odchylek se zobrazuje existujícím mechanismem barev vrcholů viewportu: dialog předá aplikaci síť modelu pro mapu
  * (jemnější než zobrazovací, stejné plochy) a k ní barvy vrcholů (`onView`).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cad, isCancelled } from "@/cad/client";
-import type { CompareOptions, CompareResult, ReferenceFile } from "@/cad/compare";
+import type { CompareAlign, CompareOptions, CompareResult, ReferenceFile } from "@/cad/compare";
+import { apply3, mul3, type Mat3 } from "@/cad/assembly";
+import { fitPairs, fmtPt } from "@/cad/geo-pick";
+import { RefPickContext } from "./ref-field";
 import { alignText, compareReportCsv, compareReportText, regionHint, regionList, sideText, surfacesText, type NumberedRegion } from "@/cad/compare-report";
 import { prepareImport } from "@/cad/formats/import";
 import { dataBytes } from "@/cad/blobs";
@@ -23,7 +26,7 @@ import { Btn, FloatPanel, Segmented, Toggle } from "./ui";
 import type { Ghost, ViewportHandle } from "./viewport";
 
 /** co má viewport ukázat: síť modelu pro mapu + barvy vrcholů (obojí null = běžný model) a průhledná tělesa */
-export type CompareView = { mesh: MeshData | null; colors: Float32Array | null; ghosts: Ghost[] };
+export type CompareView = { mesh: MeshData | null; colors: Float32Array | null; ghosts: Ghost[]; /** QA3-U44: klik na průhlednou referenci při zarovnání podle bodů */ ghostPick?: (p: Vec3) => void };
 
 /** soubory, které jdou použít jako reference (síťové formáty se převedou na STL stejně jako při importu) */
 const ACCEPT = ".step,.stp,.brep,.brp,.igs,.iges,.stl,.obj,.3mf,.ply,.off,.gltf,.glb";
@@ -132,6 +135,10 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
   const [showMap, setShowMap] = useState(true);
   const [showGhost, setShowGhost] = useState(false);
   const [sel, setSel] = useState<number | null>(null);
+  // QA3-U44: zarovnání podle 3 párů bodů (klik na model, pak na odpovídající bod průhledné reference)
+  const [pairs, setPairs] = useState<{ m: Vec3; r?: Vec3 }[] | null>(null);
+  const [fitM, setFitM] = useState<{ matrix: number[]; translate: Vec3; err: number } | null>(null);
+  const refCtx = useContext(RefPickContext);
   const [width] = useState(() => (typeof window === "undefined" ? 360 : Math.max(280, Math.min(360, window.innerWidth - 24))));
 
   const geoKey = useMemo(() => geoKeyOf(doc), [doc]);
@@ -155,20 +162,23 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
       return;
     }
     const ghosts: Ghost[] = [];
-    if (showGhost && res.ghost) ghosts.push({ key: "reference", ...res.ghost, color: "#64748b", opacity: 0.22 });
+    const wantRef = !!pairs && pairs.length > 0 && !pairs[pairs.length - 1].r;
+    if ((showGhost || !!pairs) && res.ghost) ghosts.push({ key: "reference", ...res.ghost, color: "#64748b", opacity: wantRef ? 0.4 : 0.22 });
     if (selected?.mesh) ghosts.push({ key: `region-${selected.n}`, ...selected.mesh, color: selected.side === "extra" ? EXTRA_COLOR : MISSING_COLOR, opacity: 0.6, xray: true });
     const map = showMap && res.map && colors ? res.map : null;
-    onView({ mesh: map ? map.mesh : null, colors: map ? colors : null, ghosts });
-  }, [res, stale, showMap, showGhost, selected, colors, onView]);
+    onView({ mesh: map ? map.mesh : null, colors: map ? colors : null, ghosts, ...(wantRef ? { ghostPick: (p: Vec3) => onRefPoint(p) } : {}) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onRefPoint čte aktuální páry přes setPairs
+  }, [res, stale, showMap, showGhost, selected, colors, onView, pairs]);
   useEffect(() => () => onView(null), [onView]);
 
   const run = useCallback(
-    async (file: ReferenceFile) => {
+    async (file: ReferenceFile, over?: CompareAlign) => {
       setRunning(true);
       setErr(null);
       const key = geoKey;
       try {
-        const opts: CompareOptions = { align: { mode, rotate, offset }, tolerance: tol, booleans: booleans ? "auto" : "never", map: wantMap };
+        const align: CompareAlign = over ?? (mode === "points" && fitM ? { mode, matrix: fitM.matrix, translate: fitM.translate, offset } : { mode: mode === "points" ? "none" : mode, rotate, offset });
+        const opts: CompareOptions = { align, tolerance: tol, booleans: booleans ? "auto" : "never", map: wantMap };
         const out = await cad.compare(doc, file, opts);
         setRes(out);
         setResKey(key);
@@ -181,8 +191,64 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
         setRunning(false);
       }
     },
-    [doc, geoKey, mode, rotate, offset, tol, booleans, wantMap],
+    [doc, geoKey, mode, rotate, offset, tol, booleans, wantMap, fitM],
   );
+
+  /* ── QA3-U44: zarovnání podle 3 bodů ── */
+  const askModelPoint = (k: number) => {
+    refCtx?.request({
+      id: "compare-align",
+      want: "point",
+      label: tr("Zarovnání – bod {0} na modelu", k + 1),
+      onPick: (r) => {
+        refCtx.request(null);
+        void cad.refInfo(doc, r).then(
+          (info) => {
+            const p = info.geo?.point;
+            if (!p) return setErr(tr("Bod modelu se nepodařilo určit – klikněte na vrchol, hranu nebo plochu."));
+            setPairs((cur) => [...(cur ?? []), { m: p }]);
+          },
+          (e: Error) => setErr(e.message),
+        );
+      },
+    });
+  };
+  const startAlign = () => {
+    setErr(null);
+    setPairs([]);
+    askModelPoint(0);
+  };
+  const cancelAlign = () => {
+    setPairs(null);
+    if (refCtx?.target?.id === "compare-align") refCtx.request(null);
+  };
+  /** bod reference (klik na průhlednou referenci, souřadnice v její současné poloze) → po třetím páru výpočet a nové porovnání */
+  const onRefPoint = (p: Vec3) => {
+    if (!pairs?.length || !res || !ref) return;
+    const next = pairs.map((x, i) => (i === pairs.length - 1 ? { ...x, r: p } : x));
+    if (next.length < 3) {
+      setPairs(next);
+      askModelPoint(next.length);
+      return;
+    }
+    const f = fitPairs(next.map((x) => x.r!), next.map((x) => x.m));
+    if ("error" in f) {
+      setErr(f.error);
+      setPairs(null);
+      return;
+    }
+    // složení se současnou polohou reference (p′ = M·p + t): nová poloha = K ∘ současná
+    const cur = res.transform;
+    const R = mul3(f.R, cur.m as Mat3);
+    const tc = apply3(f.R, cur.t as Vec3);
+    const t: Vec3 = [tc[0] + f.t[0], tc[1] + f.t[1], tc[2] + f.t[2]];
+    const fm = { matrix: [...R], translate: t, err: f.maxErr };
+    setFitM(fm);
+    setPairs(null);
+    setMode("points");
+    setOffset([0, 0, 0]);
+    void run(ref.file, { mode: "points", matrix: fm.matrix, translate: fm.translate, offset: [0, 0, 0] });
+  };
 
   const onFile = async (f: File) => {
     setLoadErr(null);
@@ -259,8 +325,35 @@ export function CompareDialog({ doc, vp, onView, onClose }: { doc: CadDoc; vp: R
             { v: "none", l: tr("Jak je"), title: tr("reference v poloze ze souboru") },
             { v: "center", l: tr("Středy"), title: tr("střed obalového kvádru reference na střed kvádru modelu") },
             { v: "auto", l: tr("Automaticky"), title: tr("zkusí polohu ze souboru a 24 otočení po 90° se středy na sobě a vybere nejlépe sedící") },
+            ...(fitM ? [{ v: "points" as AlignMode, l: tr("3 body"), title: tr("obecná poloha z párů bodů model → reference (největší odchylka páru {0} mm)", nf(fitM.err, 4)) }] : []),
           ]}
         />
+        {/* QA3-U44: zarovnání kliknutím – 3 páry bodů model → reference (obecné natočení, ne jen po 90°) */}
+        <div className="mt-1.5 rounded border border-[#d5dbe2] bg-[#f8fafc] p-1.5" data-compare-align-points={pairs ? pairs.length : fitM ? "done" : ""}>
+          {!pairs ? (
+            <button type="button" data-compare-align-start disabled={!res || running || stale} onClick={startAlign} className="w-full rounded border border-[#2563eb] bg-[#eff5ff] py-1 text-[11.5px] font-medium text-[#1d4ed8] hover:bg-[#dbe8ff] disabled:opacity-40">
+              ⌖ {tr("Zarovnat kliknutím – 3 body model → reference")}
+            </button>
+          ) : (
+            <>
+              <p className="text-[11px] leading-snug text-[#26303b]" data-compare-align-step>
+                {pairs.length && !pairs[pairs.length - 1].r
+                  ? tr("Bod {0}: klikněte na odpovídající bod průhledné reference (vrchol se uchopí).", pairs.length)
+                  : tr("Bod {0}: klikněte na bod modelu (vrchol, hranu, plochu).", pairs.length + 1)}
+              </p>
+              {pairs.map((x, i) => (
+                <p key={i} className="font-mono text-[10.5px] text-[#4a5664]">
+                  {i + 1}. {fmtPt(x.m)} → {x.r ? fmtPt(x.r) : "…"}
+                </p>
+              ))}
+              <button type="button" data-compare-align-cancel onClick={cancelAlign} className="mt-1 text-[11px] text-brand underline">
+                {tr("Zrušit zarovnání")}
+              </button>
+            </>
+          )}
+          {!res && <p className="mt-0.5 text-[10.5px] text-[#6b7785]">{tr("Nejdřív porovnejte (reference se zobrazí průhledně).")}</p>}
+          <p className="mt-0.5 text-[10.5px] text-[#6b7785]">{tr("Průhledná reference se kreslí jen ve WebGL – v softwarovém náhledu použijte Automaticky nebo posuny.")}</p>
+        </div>
         <div className="mt-1.5 grid grid-cols-[auto_1fr_1fr_1fr] items-center gap-x-1.5 gap-y-1">
           <span className="text-[11px] text-[#6b7785]">{tr("Otočení")}</span>
           {(["X", "Y", "Z"] as const).map((ax, k) => (

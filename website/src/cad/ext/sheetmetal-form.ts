@@ -17,10 +17,11 @@ import { tr } from "../i18n";
 import type * as R from "replicad";
 import { planeBasis } from "../defaults";
 import type { Vec2, Vec3 } from "../types";
+import type { Ref } from "../refs";
 import type { Seg } from "../sketch";
 import { registerExt, type ExtBuildCtx, type ExtParam, type Shape } from "./registry";
 import { baseFeatureIndex, sheetParamsAt } from "./sheetmetal-flat";
-import { CROSS_BREAK_EXT, FORM_EXT, formDims, formPoints, formSection, formToolLabel, halfShell, lipOf, pointOnPlane, sketchChains, tangentAt, toolAxes, type FormSection, type FormTool } from "./sheetmetal-form-geom";
+import { CROSS_BREAK_EXT, FORM_EXT, formDims, formPoints, formSection, formToolLabel, halfShell, lipOf, pointOnPlane, refOffsetPoint, sketchChains, tangentAt, toolAxes, type FormSection, type FormTool } from "./sheetmetal-form-geom";
 
 type Rep = typeof R;
 let repP: Promise<Rep> | null = null;
@@ -231,9 +232,13 @@ async function buildPointTool(tool: Exclude<FormTool, "bead">, d: Data, ctx: Ext
   const p = sheetParamsAt(ctx.doc, ctx.index);
   const t = p.t;
   const sec = formSection(tool, d, t, p.r);
-  const pts = formPoints(d.points);
-  if (!pts.length) throw new Error(tr("{0}: zadejte bod umístění (klik na plochu plechu nebo souřadnice).", formToolLabel(tool)));
-  const { face, o, n } = await formFace(ctx, d, () => pts[0]);
+  const pts0 = formPoints(d.points);
+  // QA3-U37: referenční bod s odsazením (asociativní – vyřeší se při každém přepočtu z geometrie před prvkem)
+  const refP = d.atRef && typeof d.atRef === "object" ? (ctx.resolvePoint ? ctx.resolvePoint(d.atRef as Ref) : null) : null;
+  if (d.atRef && typeof d.atRef === "object" && !refP) throw new Error(tr("{0}: referenční bod nelze vyřešit – jádro neposkytlo odkazy.", formToolLabel(tool)));
+  if (!pts0.length && !refP) throw new Error(tr("{0}: zadejte bod umístění (klik na plochu plechu, referenční bod s odsazením nebo souřadnice).", formToolLabel(tool)));
+  const { face, o, n } = await formFace(ctx, d, () => (refP ?? pts0[0]) as number[]);
+  const pts: number[][] = refP ? [refOffsetPoint(refP, o, n, num(d.atDx, 0), num(d.atDy, 0)), ...pts0] : pts0;
   const up = d.direction !== "down";
   const n0 = up ? n : mul(n, -1);
   const { u, v } = toolAxes(n, num(d.rotation, 0));
@@ -530,6 +535,12 @@ async function buildCrossBreak(d: Data, ctx: ExtBuildCtx): Promise<Shape> {
 
 const FACE_PARAM: ExtParam = { key: "face", label: tr("Plocha plechu"), kind: "faces", hint: tr("rovinná plocha, ze které se tvaruje; prázdné = horní plocha základního plechu") };
 const POINTS_PARAM: ExtParam = { key: "points", label: tr("Body umístění"), kind: "text", hint: tr("[[x, y], …] v rovině plochy nebo [[x, y, z], …]; klik na plochu přidá bod") };
+/** QA3-U37: referenční bod s odsazením místo absolutních souřadnic (vztah se zachová při změně rodiče) */
+const REF_PARAMS: ExtParam[] = [
+  { key: "atRef", label: tr("Referenční bod (klik v modelu)"), kind: "point", hint: tr("vrchol, střed hrany nebo kružnice, bod skici… – nástroj se umístí od něj o odsazení; asociativní") },
+  { key: "atDx", label: tr("Odsazení od bodu – 1. osa plochy"), kind: "number", unit: "mm", step: 0.5, hint: tr("u vodorovné plochy X, u plochy kolmé na Y X, u plochy kolmé na X Y") },
+  { key: "atDy", label: tr("Odsazení od bodu – 2. osa plochy"), kind: "number", unit: "mm", step: 0.5, hint: tr("u vodorovné plochy Y, jinak Z") },
+];
 const DIR_PARAM: ExtParam = { key: "direction", label: tr("Směr tvarování"), kind: "enum", options: [{ v: "up", l: tr("Nahoru (od plochy)") }, { v: "down", l: tr("Dolů (do plochy)") }] };
 const ROT_PARAM: ExtParam = { key: "rotation", label: tr("Natočení"), kind: "number", unit: "°", step: 15, hint: tr("kolem normály plochy od osy X (u ploch kolmých na X od osy Y)") };
 const RADIUS_PARAM: ExtParam = { key: "radius", label: tr("Vnitřní poloměr"), kind: "number", min: 0, step: 0.25, hint: tr("0 = automaticky (poloměr plechu, zmenšený, aby se vešel)") };
@@ -655,7 +666,7 @@ for (const def of TOOLS) {
       } else base.points = [];
       return base;
     },
-    params: [FACE_PARAM, ...(isBead ? [] : [POINTS_PARAM]), ...def.params, DIR_PARAM, RADIUS_PARAM],
+    params: [FACE_PARAM, ...(isBead ? [] : [POINTS_PARAM, ...REF_PARAMS]), ...def.params, DIR_PARAM, RADIUS_PARAM],
     build: (d, ctx) => (isBead ? buildBead(d, ctx) : buildPointTool(def.tool as Exclude<FormTool, "bead">, d, ctx)),
   });
 }

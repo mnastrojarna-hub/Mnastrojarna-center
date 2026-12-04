@@ -452,6 +452,28 @@ export function toolAxes(n: Vec3, rotationDeg: number): { u: Vec3; v: Vec3 } {
   return { u, v };
 }
 
+/**
+ * QA3-U37: bod umístění z referenčního bodu (vrchol, střed hrany / kružnice, bod skici… – asociativní odkaz) s odsazením
+ * `dx`, `dy` v globálních osách roviny plochy (u vodorovné plochy X, Y; u plochy kolmé na Y X, Z; kolmé na X Y, Z – stejně
+ * jako dvě čísla bodu umístění), promítnutý na rovinu plochy.
+ */
+export function refOffsetPoint(p: Vec3, o: Vec3, n: Vec3, dx: number, dy: number): Vec3 {
+  const k = [0, 1, 2].reduce((a, b) => (Math.abs(n[b]) > Math.abs(n[a]) ? b : a), 0);
+  const [i, j] = k === 0 ? [1, 2] : k === 1 ? [0, 2] : [0, 1];
+  const q: Vec3 = [p[0], p[1], p[2]];
+  q[i] += dx || 0;
+  q[j] += dy || 0;
+  return pointOnPlane(q, o, n);
+}
+
+/** Přibližná poloha odkazu bez jádra (rozvin v UI): souřadnice nebo střed otisku entity (vrchol, hrana, plocha). */
+export function refPointApprox(ref: unknown): Vec3 | null {
+  if (!ref || typeof ref !== "object") return null;
+  const r = ref as { kind?: string; p?: unknown; sig?: { c?: unknown } };
+  const v = r.kind === "xyz" ? r.p : r.sig?.c;
+  return Array.isArray(v) && v.length >= 3 && v.slice(0, 3).every((x) => typeof x === "number" && Number.isFinite(x)) ? [v[0], v[1], v[2]] : null;
+}
+
 /** Body umístění z dat: [[x, y], [x, y, z], …] nebo jeden bod [x, y] / [x, y, z]. */
 export function formPoints(v: unknown): number[][] {
   if (!Array.isArray(v) || !v.length) return [];

@@ -1,0 +1,83 @@
+# vlna 24 kolo 3, stopa z2 – výběr kliknutím ve 3D (sestava a formuláře)
+{0} kliknutím	{0} per Klick
+{0} pružiny „{1}“	{0} der Feder „{1}“
+{0}: klikněte v modelu na {1} · Esc zruší	{0}: im Modell auf {1} klicken · Esc bricht ab
+{0}: referenční bod nelze vyřešit – jádro neposkytlo odkazy.	{0}: Bezugspunkt nicht auflösbar – der Kern lieferte keine Referenzen.
+{0}: referenční bod se v rozvinu nepodařilo určit – nástroj od něj vynechán.	{0}: Bezugspunkt in der Abwicklung nicht bestimmbar – davon platziertes Werkzeug ausgelassen.
+{0}: vybráno – {1}	{0}: gewählt – {1}
+{0}: zadejte bod umístění (klik na plochu plechu, referenční bod s odsazením nebo souřadnice).	{0}: Platzierungspunkt angeben (Klick auf die Blechfläche, Bezugspunkt mit Versatz oder Koordinaten).
+1. Bod dílu	1. Bauteilpunkt
+2. Cíl	2. Ziel
+Bod {0}: klikněte na bod modelu (vrchol, hranu, plochu).	Punkt {0}: auf einen Punkt des Modells klicken (Eckpunkt, Kante, Fläche).
+Bod {0}: klikněte na odpovídající bod průhledné reference (vrchol se uchopí).	Punkt {0}: auf den entsprechenden Punkt der transparenten Referenz klicken (Eckpunkte rasten ein).
+bod dílu: {0}	Bauteilpunkt: {0}
+bod dílu: nevybrán	Bauteilpunkt: nicht gewählt
+bod křivky {0}	Kurvenpunkt {0}
+Bod modelu se nepodařilo určit – klikněte na vrchol, hranu nebo plochu.	Modellpunkt nicht bestimmbar – auf Eckpunkt, Kante oder Fläche klicken.
+bod na rovinné ploše {0}	Punkt auf ebener Fläche {0}
+bod oblouku {0}	Bogenpunkt {0}
+Bod řízeného dílu	Punkt des angetriebenen Bauteils
+Bod stopy	Spurpunkt
+Cíl kliknutím: čekám na směr pohybu motoru (kontrola motoru)…	Ziel per Klick: warte auf die Bewegungsrichtung des Motors (Motorprüfung)…
+Cíl motoru	Motorziel
+Dosedací plocha pružiny musí být rovinná plocha (čelo, dno díry, osazení).	Die Federauflage muss eine ebene Fläche sein (Stirnfläche, Bohrungsgrund, Absatz).
+Dosedací plochy: vybrané kliknutím, jinak nejbližší rovinná plocha komponenty kolmá na osu pružiny. Délka se přepočítá při každém přepočtu vazeb i v pohybové studii.	Auflageflächen: per Klick gewählt, sonst die nächste ebene Fläche der Komponente senkrecht zur Federachse. Die Länge wird bei jeder Lösung der Verknüpfungen und in der Bewegungsstudie neu berechnet.
+Geometrii vybrané entity se nepodařilo načíst.	Die Geometrie des gewählten Elements konnte nicht geladen werden.
+Hranu se nepodařilo načíst.	Die Kante konnte nicht geladen werden.
+Klikněte na plochu, hranu nebo vrchol komponenty.	Auf Fläche, Kante oder Eckpunkt einer Komponente klicken.
+Klikněte v modelu… (Esc)	Im Modell klicken… (Esc)
+Kolmo na čelo	Senkrecht zur Stirnfläche
+Komponentu se nepodařilo najít.	Die Komponente wurde nicht gefunden.
+konec {0} mm ({1})	Ende {0} mm ({1})
+konec hrany {0}	Kantenende {0}
+Konec kliknutím na geometrii	Ende per Klick auf Geometrie
+Mezera k cíli	Abstand zum Ziel
+Nejdřív porovnejte (reference se zobrazí průhledně).	Zuerst vergleichen (die Referenz wird transparent angezeigt).
+Nejdřív vyberte bod řízeného dílu (1. Bod dílu).	Zuerst den Punkt des angetriebenen Bauteils wählen (1. Bauteilpunkt).
+obecná poloha z párů bodů model → reference (největší odchylka páru {0} mm)	allgemeine Lage aus Punktpaaren Modell → Referenz (größte Paarabweichung {0} mm)
+Obrátit osu	Achse umkehren
+Odsazení od bodu – 1. osa plochy	Versatz vom Punkt – 1. Flächenachse
+Odsazení od bodu – 2. osa plochy	Versatz vom Punkt – 2. Flächenachse
+Osa válce / hrana	Zylinderachse / Kante
+osa válce R{0} {1}	Zylinderachse R{0} {1}
+Plocha dílu v podsestavě – vyberte ji ze seznamu dosedacích ploch nebo textem (sestava pružina … mezi "A" F3@díl …).	Fläche eines Bauteils in einer Unterbaugruppe – aus der Auflagenliste oder per Text wählen (sestava pružina … mezi "A" F3@Teil …).
+plocha: nejbližší kolmá (automaticky)	Fläche: nächste senkrechte (automatisch)
+Plochy, hrany i vrcholy vyberte kliknutím v modelu, nebo ze seznamu.	Flächen, Kanten und Eckpunkte per Klick im Modell oder aus der Liste wählen.
+podle 3 bodů (obecné natočení)	nach 3 Punkten (allgemeine Drehung)
+Poloha (začátek osy) – klik v modelu	Position (Achsanfang) – Klick im Modell
+Průhledná reference se kreslí jen ve WebGL – v softwarovém náhledu použijte Automaticky nebo posuny.	Die transparente Referenz wird nur mit WebGL gezeichnet – in der Software-Ansicht Automatisch oder Verschiebungen verwenden.
+pružina jde opačným směrem osy (osa válce / hrany odkazem má směr podle geometrie)	die Feder verläuft in Gegenrichtung der Achse (referenzierte Zylinder-/Kantenachse hat die Richtung der Geometrie)
+Přesně… (souřadnice)	Genau… (Koordinaten)
+Referenční bod (klik v modelu)	Bezugspunkt (Klick im Modell)
+Sedlo A	Auflage A
+Sedlo B	Auflage B
+Sedlo je plocha jiné komponenty než samotné pružiny.	Die Auflage ist eine Fläche einer anderen Komponente als der Feder selbst.
+střed hrany {0}	Kantenmitte {0}
+střed kružnice na čele, vrchol, střed hrany, bod na ploše	Kreismittelpunkt auf der Stirnfläche, Eckpunkt, Kantenmitte, Punkt auf Fläche
+střed kružnice R{0} {1}	Kreismittelpunkt R{0} {1}
+Tady je potřeba osa – klikněte na válcovou plochu (díra, čep), kružnici nebo rovnou hranu.	Hier wird eine Achse benötigt – auf Zylinderfläche (Bohrung, Bolzen), Kreis oder gerade Kante klicken.
+Tady je potřeba rovinná plocha.	Hier wird eine ebene Fläche benötigt.
+Tři body leží na jedné přímce – vyberte body, které tvoří trojúhelník.	Die drei Punkte liegen auf einer Geraden – Punkte wählen, die ein Dreieck bilden.
+u vodorovné plochy X, u plochy kolmé na Y X, u plochy kolmé na X Y	X bei waagrechter Fläche, X bei Fläche senkrecht zu Y, Y bei Fläche senkrecht zu X
+u vodorovné plochy Y, jinak Z	Y bei waagrechter Fläche, sonst Z
+Vazba {0}: {1} – klikněte na {2} v modelu nebo vyberte ze seznamu · Esc zruší	Verknüpfung {0}: {1} – im Modell auf {2} klicken oder aus der Liste wählen · Esc bricht ab
+Vrátit směr	Richtung zurücksetzen
+vrchol {0}	Eckpunkt {0}
+Vrchol se nepodařilo načíst.	Der Eckpunkt konnte nicht geladen werden.
+vrchol, střed hrany nebo kružnice, bod skici… – nástroj se umístí od něj o odsazení; asociativní	Eckpunkt, Kanten- oder Kreismitte, Skizzenpunkt… – das Werkzeug wird davon um den Versatz platziert; assoziativ
+Vyberte prvek komponenty „{0}“.	Element der Komponente „{0}“ wählen.
+Vyberte vrchol.	Eckpunkt wählen.
+Vybrat bod v modelu	Punkt im Modell wählen
+Vybrat v modelu	Im Modell wählen
+začátek hrany {0}	Kantenanfang {0}
+Zarovnání – bod {0} na modelu	Ausrichtung – Punkt {0} am Modell
+Zarovnání podle bodů: chybí natočení (3 páry bodů model → reference).	Ausrichtung nach Punkten: Drehung fehlt (3 Punktpaare Modell → Referenz).
+Zarovnání potřebuje 3 páry bodů (model → reference).	Die Ausrichtung braucht 3 Punktpaare (Modell → Referenz).
+Zarovnat kliknutím – 3 body model → reference	Per Klick ausrichten – 3 Punkte Modell → Referenz
+Zrušit referenční bod	Bezugspunkt entfernen
+Zrušit zarovnání	Ausrichtung abbrechen
+3 body	3 Punkte
+bod (vrchol, hranu, kružnici nebo plochu)	einen Punkt (Eckpunkt, Kante, Kreis oder Fläche)
+osu (válcovou plochu, kružnici nebo rovnou hranu)	eine Achse (Zylinderfläche, Kreis oder gerade Kante)
+rovinnou plochu	eine ebene Fläche
+bod {0}	Punkt {0}

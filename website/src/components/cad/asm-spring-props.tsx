@@ -13,6 +13,22 @@ import { springFixCmd, springLostSideTexts, springRemoveCmd } from "@/cad/spring
 import { tr } from "@/cad/i18n";
 import type { AsmComponent, CadDoc } from "@/cad/types";
 import { Num } from "./props";
+import { AsmPickButton } from "./asm-pick";
+import { flattenLeaves } from "./asm-flatten";
+import type { PickGeo } from "@/cad/geo-pick";
+
+/** QA3-U147: dosedací plocha vybraná kliknutím v modelu – F-číslo (u dílu v podsestavě F3@díl) do textového příkazu */
+export type SeatPick = { comp: string; spec: string; text: string };
+export function seatSpec(doc: CadDoc, g: PickGeo): SeatPick | string {
+  if (g.ent !== "face" || g.kind !== "plane") return tr("Dosedací plocha pružiny musí být rovinná plocha (čelo, dno díry, osazení).");
+  let spec = `F${g.index + 1}`;
+  if (g.leaf) {
+    const name = flattenLeaves(doc).find((l) => l.id === g.leaf)?.path.slice(-1)[0] ?? "";
+    if (!name || /\s|"/.test(name)) return tr("Plocha dílu v podsestavě – vyberte ji ze seznamu dosedacích ploch nebo textem (sestava pružina … mezi \"A\" F3@díl …).");
+    spec += `@${name}`;
+  }
+  return { comp: g.compId, spec, text: `${spec} · ${g.text}` };
+}
 
 /** řádek protokolu, který se ukáže v hlášce po příkazu z panelu (✓ / ⚠ / ✗ pružiny, jinak první ✗) */
 export function springRunNote(out: string): string {
@@ -32,6 +48,8 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
   const [a, setA] = useState(s?.a.compId ?? others[0]?.id ?? "");
   const [b, setB] = useState(s?.b.compId ?? others[1]?.id ?? others[0]?.id ?? "");
   const [free, setFree] = useState(s?.free ?? g?.length ?? 0);
+  const [seatA, setSeatA] = useState<SeatPick | null>(null);
+  const [seatB, setSeatB] = useState<SeatPick | null>(null);
   const [solid, setSolid] = useState(s?.solid ?? 0);
   const [rate, setRate] = useState(s?.rate ?? 0);
   // QA3-U146: hodnoty, které se použijí při 0 – tuhost z geometrie drátu, délka na doraz z modelu (ukázat PŘED potvrzením)
@@ -97,7 +115,7 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
             ).map(([t, v, set]) => (
               <label key={t} className="block">
                 <span className={label}>{t}</span>
-                <select value={v} onChange={(e) => set(e.target.value)} className="w-full rounded border border-ink-700/12 px-1.5 py-1 text-[12px]">
+                <select value={v} data-asm-spring-comp={t === tr("Dosedá na (A)") ? "a" : "b"} onChange={(e) => set(e.target.value)} className="w-full rounded border border-ink-700/12 px-1.5 py-1 text-[12px]">
                   {others.map((x) => (
                     <option key={x.id} value={x.id}>
                       {ref(x.id)} {x.alias ? `[${x.alias}] ` : ""}{x.name}
@@ -105,6 +123,36 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
                   ))}
                 </select>
               </label>
+            ))}
+          </div>
+          {/* QA3-U147: sedla kliknutím v modelu – klik na rovinnou plochu komponenty nastaví komponentu i dosedací plochu */}
+          <div className="grid grid-cols-2 gap-2" data-asm-spring-seats>
+            {(
+              [
+                ["a", seatA, setSeatA, setA, tr("Sedlo A")],
+                ["b", seatB, setSeatB, setB, tr("Sedlo B")],
+              ] as const
+            ).map(([k, seat, setSeat, setComp, lbl]) => (
+              <div key={k} className="min-w-0 space-y-1">
+                <AsmPickButton
+                  pick={`spring-seat-${k}`}
+                  want="plane"
+                  label={tr("{0} pružiny „{1}“", lbl, c.name)}
+                  className="w-full"
+                  onPick={(pg) => {
+                    if (pg.compId === c.id) return tr("Sedlo je plocha jiné komponenty než samotné pružiny.");
+                    const r = seatSpec(doc, pg);
+                    if (typeof r === "string") return r;
+                    setSeat(r);
+                    setComp(r.comp);
+                  }}
+                >
+                  {tr("{0} kliknutím", lbl)}
+                </AsmPickButton>
+                <p className="truncate text-[10.5px] text-[#4a5563]" data-asm-spring-seat={k} title={seat?.text}>
+                  {seat ? seat.text : tr("plocha: nejbližší kolmá (automaticky)")}
+                </p>
+              </div>
             ))}
           </div>
           <Num label={tr("Volná délka L0")} value={free} min={0.1} step={0.5} onChange={setFree} />
@@ -117,14 +165,14 @@ export function AsmInstanceProps({ c, doc, onChange, onRun }: { c: AsmComponent;
             {" · "}
             {rate > 0 ? tr("tuhost ručně {0} N/mm", fmt(rate, 3)) : autoRate != null && autoRate > 0 ? tr("tuhost z geometrie drátu {0} N/mm (EN 13906-1) – použije se v panelu i ve výpočtu", fmt(autoRate, 4)) : tr("tuhost z dílu nejde odvodit (není drátová pružina) – pro sílu ji zadejte ručně")}
           </p>
-          <p className="text-[11px] text-[#6b7785]">{tr("Dosedací plochy: nejbližší rovinná plocha komponenty kolmá na osu pružiny. Délka se přepočítá při každém přepočtu vazeb i v pohybové studii.")}</p>
+          <p className="text-[11px] text-[#6b7785]">{tr("Dosedací plochy: vybrané kliknutím, jinak nejbližší rovinná plocha komponenty kolmá na osu pružiny. Délka se přepočítá při každém přepočtu vazeb i v pohybové studii.")}</p>
           <div className="flex gap-2">
             <button
               type="button"
               data-asm-spring-apply
               disabled={!a || !b || a === b || !(free > 0)}
               // 0 = zrušit dřív zadanou hodnotu (blok 0 = délka na doraz z modelu, tuhost 0 = bez síly) – jinak by stará hodnota zůstala
-              onClick={() => onRun(`sestava pružina ${ref(c.id)} mezi ${ref(a)} ${ref(b)} volná ${free}${solid > 0 || s?.solid !== undefined ? ` blok ${solid}` : ""}${rate > 0 || s?.rate !== undefined ? ` tuhost ${rate}` : ""}`)}
+              onClick={() => onRun(`sestava pružina ${ref(c.id)} mezi ${ref(a)}${seatA?.comp === a ? ` ${seatA.spec}` : ""} ${ref(b)}${seatB?.comp === b ? ` ${seatB.spec}` : ""} volná ${free}${solid > 0 || s?.solid !== undefined ? ` blok ${solid}` : ""}${rate > 0 || s?.rate !== undefined ? ` tuhost ${rate}` : ""}`)}
               className="flex-1 rounded bg-[#2563eb] py-1.5 text-[12px] font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-40"
             >
               {s ? tr("Upravit pružinu") : tr("Nastavit pružinu")}

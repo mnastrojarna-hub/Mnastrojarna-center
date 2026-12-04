@@ -14,6 +14,8 @@ import type { Vec3 } from "@/cad/types";
 import { registerIcon } from "../ext/icons";
 import { registerExtUi, type ExtFormProps } from "../ext/registry";
 import { Num, Seg, Vec } from "../props";
+import { RefField } from "../ref-field";
+import type { Direction, Ref } from "@/cad/refs";
 import { SpringPreview } from "./spring-preview";
 import { SpringTable } from "./spring-table";
 
@@ -45,6 +47,12 @@ const axisKey = (a: unknown): string | null => {
     }
   }
   return null;
+};
+
+/** odkaz osy pružiny daného druhu (osa válce / hrana, nebo normála čela) – pro pole výběru */
+const axisRefOf = (a: unknown, kind: "edge" | "faceNormal"): Ref | undefined => {
+  const o = a as { kind?: string; ref?: Ref } | null;
+  return o && typeof o === "object" && o.kind === kind && o.ref ? o.ref : undefined;
 };
 
 function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
@@ -91,6 +99,11 @@ function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
       <SpringTable rows={k.rows()} data={data} onChange={patch} issues={calc.issues} calc={calc.rows} />
       <div className="space-y-2 rounded border border-[#e3e8ee] p-2">
         <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Umístění")}</p>
+        {/* QA3-U11: poloha a osa kliknutím na geometrii (střed kružnice čela, vrchol, bod plochy; osa válce, hrana, normála čela);
+            souřadnice a šest směrů zůstávají jako „Přesně…“ */}
+        <div data-spring-place-ref>
+          <RefField label={tr("Poloha (začátek osy) – klik v modelu")} want="point" allowXyz={false} value={(data.atRef as Ref | undefined) ?? undefined} onChange={(r) => onChange({ atRef: r })} hint={tr("střed kružnice na čele, vrchol, střed hrany, bod na ploše")} />
+        </div>
         {data.atRef ? (
           <p className="text-[11.5px] text-[#4b5866]">
             {tr("Poloha je zadaná odkazem na geometrii.")}{" "}
@@ -99,14 +112,24 @@ function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
             </button>
           </p>
         ) : (
-          <Vec label={tr("Poloha (začátek osy)")} value={at} bind={`${f.id}:data.at`} onChange={(v: Vec3) => onChange({ at: v })} />
+          <details>
+            <summary className="cursor-pointer text-[11px] text-[#4b5866]">{tr("Přesně… (souřadnice)")}</summary>
+            <Vec label={tr("Poloha (začátek osy)")} value={at} bind={`${f.id}:data.at`} onChange={(v: Vec3) => onChange({ at: v })} />
+          </details>
         )}
+        <div className="grid grid-cols-2 gap-1.5" data-spring-axis-ref>
+          <RefField label={tr("Osa válce / hrana")} want="axis" value={axisRefOf(data.axis, "edge")} onChange={(r) => onChange({ axis: { kind: "edge", ref: r } as Direction })} />
+          <RefField label={tr("Kolmo na čelo")} want="face" value={axisRefOf(data.axis, "faceNormal")} onChange={(r) => onChange({ axis: { kind: "faceNormal", ref: r } as Direction })} />
+        </div>
         {ax ? (
-          <Seg label={tr("Osa pružiny")} value={ax} options={AXES.map((a) => ({ v: a, l: a.replace("-", "−") }))} onChange={(v) => onChange({ axis: v })} />
+          <Seg label={tr("Osa pružiny")} value={ax} options={AXES.map((a) => ({ v: a, l: a.replace("-", "−") }))} onChange={(v) => onChange({ axis: v, axisFlip: undefined })} />
         ) : (
           <p className="text-[11.5px] text-[#4b5866]">
             {tr("Osa je zadaná odkazem na geometrii.")}{" "}
-            <button type="button" className="text-brand underline" onClick={() => onChange({ axis: "Z" })}>
+            <button type="button" data-spring-axis-flip className="text-brand underline" onClick={() => onChange({ axisFlip: data.axisFlip === true ? undefined : true })}>
+              {data.axisFlip === true ? tr("Vrátit směr") : tr("Obrátit směr")}
+            </button>{" "}
+            <button type="button" className="text-brand underline" onClick={() => onChange({ axis: "Z", axisFlip: undefined })}>
               {tr("Osa Z")}
             </button>
           </p>
