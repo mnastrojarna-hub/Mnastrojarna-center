@@ -776,7 +776,7 @@ kliknutí se zapnutými AV: konec / střed křivky / kvadrant → Totožnost, st
 
 **Přepínače skicáře:** `uchopení` (výpis) · `uchopení průsečík kolmo vyp` · `uchopení vše zap` · `uchopení mřížka` / `vazby` /
 `kóty` / `vodítka zap` (EN `snap`, DE `fang`; bez zap / vyp přepne). Platí pro kliknutí v okně skicáře; v CLI bez okna ℹ
-`ui.no-view`.
+`ui.no-view`. `uchopení mřížka` a `uchopení vazby` mění tytéž volby jako okno Nastavení (`nastavení …`).
 
 ```
 # rám skicy nástroji skicáře: sražený roh, otvory polem, zrcadlení, tečný oblouk
@@ -2328,12 +2328,14 @@ podklad převést pomocné     # čáry stránky PDF → entity skici (e…); st
 - `katalog …` provede engine i bez aplikace (v CLI platí oblíbené a nedávné jen po dobu běhu); nic se tiše
   nepřepíná – `přidat` už oblíbené rodiny jen ohlásí „=“, nejednoznačná rodina = ✗ se seznamem id.
 - `podklad …` cílí jako úpravy skici: skica bloku (`skica "Skica 1"`), jinak skica otevřená ve skicáři, jinak
-  poslední. Podklad leží mimo prvek skici – změna nepřestaví model. Vložit obrázek / PDF jde jen tlačítkem Podklad ve
+  poslední. Podklad leží mimo prvek skici – změna nepřestaví model. Obrázek PNG / JPEG vloží textem
+  `skica import "plan.png" šířka 100 [střed x y]` (oddíl Ruční nástroje skicáře textem), PDF jen tlačítkem Podklad ve
   skicáři; převod čar a změna stránky potřebují čtečku PDF a původní soubor relace (jen v aplikaci, jinak ✗ s návodem).
 - **Kopírovat výsledky měření** (panel Měření) má textem `měřit F3`, `měřit E1 E5` – tytéž údaje jsou rovnou text
   v protokolu; strukturovaně `await window.mncad.measure("E1")`.
 - **Body ze seznamu / ze schránky** ve skicáři: souřadnice se píší přímo – `skica XY: lomená 0 0 10 0 10 5` (nebo
   `spline …`, `úsečka …`) a ukotvení jako po vložení `vazba pevně e1.p0` … (celá křivka `vazba pevně e1`).
+  Totéž jako dialog (i s ukotvením bodů) dělá `body ze seznamu [čára|spline|úsečky] [volně] …` (Ruční nástroje skicáře textem).
 - **Ozubení – Výchozí hodnoty** průvodce: `kolo <druh>` bez hodnot začíná vždy z výchozích hodnot (protokol vypíše
   „nezadáno, použita výchozí hodnota …“), výchozí hodnoty a rozsahy vypíše `kolo nápověda <druh>`.
 - **Zobrazit vše** ve skicáři (pravé tlačítko do volné plochy) přizpůsobí pohled geometrii, podkladu
