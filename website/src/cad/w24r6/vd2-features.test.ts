@@ -298,3 +298,31 @@ describe("R4O1-11 – klín / kužel: úhel určený délkami je alternativní �
     expect(z.txt).toMatch(/\(R18b\): úhel kužele F\d+ – vrcholový 22,62° \(sklon k ose 11,31°\) – úhel je určen i délkami na listu/);
   }, T);
 });
+
+describe("R4O1-12 – drážka pro pero na hřídeli: poloha souměrná k ose dílu, dokótovat neměří od hrany, která v místě není", () => {
+  const SHAFT = (y: number) => [
+    'nový díl "Hřídel T22"',
+    "skica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít",
+    "rotovat osa X",
+    `skica XY odsazení 15: drážka 30 8 v 58 ${y}`,
+    "vysunout 4 odebrat obráceně",
+    "výkres A3 na šířku pohledy přední,horní,levý",
+  ];
+  it("drážka souměrná k ose: poloha napříč je určena osou (bez kóty „16“ od siluety Ø40), R8 úplná", async () => {
+    const x = await runLines([...SHAFT(0), "výkres dokótovat", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    const q = sh.dc.items.find((i) => /^skpos:.*:1$/.test(i.id))!;
+    expect(q.label).toBe("poloha Vysunutí 1 – Y -4");
+    expect(q.status).toBe("ok");
+    expect(q.why).toBe("osa souměrnosti");
+    expect(x.txt).not.toMatch(/\(poloha Vysunutí 1 – Y -4\)/);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+  }, T);
+  it("drážka mimo osu: dokótovat kótuje polohu od povrchové přímky čepu Ø30 v místě drážky (14), ne od siluety Ø40 (19)", async () => {
+    const x = await runLines([...SHAFT(3), "výkres dokótovat", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    expect(x.txt).toMatch(/\w+ 14 \(poloha Vysunutí 1 – Y -1\)/);
+    expect(sh.dc.items.find((i) => /^skpos:.*:1$/.test(i.id))?.status).toBe("ok");
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+  }, T);
+});

@@ -25,7 +25,7 @@ import { placementOf } from "./placements";
 import { threadOfFeature } from "./thread-spec";
 import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
-import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, holeInBody, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, holeInBody, hostFrom, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import type { PartGeom } from "./drawing-dims-geom";
@@ -1187,6 +1187,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     };
     reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
     const b = brepRequirements(inp.brep, reqs, bbox, featureNames(doc));
+    // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
+    hostFrom(reqs, inp.brep, bbox);
     reqs = [...reqs, ...b.reqs];
     unchecked.push(...b.unchecked);
   }

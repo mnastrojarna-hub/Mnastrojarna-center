@@ -1000,11 +1000,54 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
       delete q.why;
       continue;
     }
+    // a') prvek souměrný k ose obalového Ø (drážka pro pero na hřídeli: šířka souměrně k vykreslené ose – ISO 129-1, jako drážka
+    // v náboji k ose díry; R4O1-12 – dřív ✗ „poloha … Y -4“, nebo kóta od siluety osazení, které v místě drážky není)
+    const sp = q.span;
+    if (sp && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs((sp[0] + sp[1]) / 2 - c.p[q.axis!]) < 0.01)) {
+      q.status = "ok";
+      q.why = tr("osa souměrnosti");
+      continue;
+    }
     // b) roztečná kružnice s popisem skupiny
     const P = onPcd(q.point);
     if (P && anchored(P) && (axisK(P.cam.x)?.k === q.axis || axisK(upOf(P.cam))?.k === q.axis)) {
       q.status = "ok";
       delete q.why;
     }
+  }
+}
+
+/**
+ * R4O1-12: návrh kóty polohy prvku z historie (drážka, kapsa, díra) na rotačním dílu s osazeními – kraj dílu (silueta
+ * největšího Ø) v místě prvku často není a pomocná čára by visela ve vzduchu („16“ od Ø40 u drážky na čepu Ø30). Kóta vede od
+ * povrchové přímky vnějšího válce, na kterém prvek leží (jako dno drážky na čepu – `from` u rovin tělesa).
+ */
+export function hostFrom(reqs: readonly DimReq[], g: PartGeom, bbox: [Vec3, Vec3] | null): void {
+  if (!bbox) return;
+  // rotační díl: vnější válec, jehož Ø vyplní obálku dílu na obou kolmých osách (osa dílu)
+  const env = g.cyls.find((c) => {
+    const ax = axisK(c.dir);
+    if (!c.ext || !ax) return false;
+    return ([0, 1, 2] as const).filter((k) => k !== ax.k).every((k) => {
+      const t = Math.max(0.05, 0.002 * (bbox[1][k] - bbox[0][k]));
+      return Math.abs(c.p[k] - c.r - bbox[0][k]) <= t && Math.abs(c.p[k] + c.r - bbox[1][k]) <= t;
+    });
+  });
+  if (!env) return;
+  for (const q of reqs) {
+    if (q.entity || q.kind !== "pos" || q.axis === undefined || !q.point || q.from !== undefined || Math.abs(env.dir[q.axis]) > 1e-6) continue;
+    const k = q.axis;
+    const P = q.point;
+    // válec osazení v místě prvku (souosý s osou dílu, prvek v jeho délce a v jeho obrysu na ose kóty)
+    const host = g.cyls
+      .filter((c) => {
+        if (!c.ext || !isFull(c) || Math.abs(Math.abs(dot(c.dir, env.dir)) - 1) > 1e-6 || axisDist(c.p, env.p, env.dir) > 0.01) return false;
+        const t = dot(sub(P, c.p), c.dir);
+        return t > Math.min(c.t0, c.t1) - 1e-6 && t < Math.max(c.t0, c.t1) + 1e-6 && Math.abs(P[k] - c.p[k]) <= c.r + 1e-6;
+      })
+      .sort((a, b) => a.r - b.r)[0];
+    if (!host) continue;
+    const lo = host.p[k] - host.r;
+    if (lo > bbox[0][k] + 1e-6) q.from = lo;
   }
 }
