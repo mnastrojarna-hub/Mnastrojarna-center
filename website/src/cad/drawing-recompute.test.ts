@@ -2,6 +2,7 @@
  * Vlna 24, kolo 3, stopa r – R15 (K14): přepočet výkresu po změně modelu – čisté funkce (cad/drawing-recompute.ts) a příkaz.
  */
 import { describe, expect, it } from "vitest";
+import { parseAgentText } from "./agent";
 import { parseDrawing } from "./agent-drawing";
 import type { ModelId } from "./doc-outputs";
 import type { DimAnn, PlacedView } from "./drawing";
@@ -86,5 +87,12 @@ describe("R15 – razítko přepočtu a zastaralost listu", () => {
     expect(() => parseDrawing(["přepočítat", "list"])).toThrow(/výkres přepočítat \[vše\]/);
     const t = "kóta průměr pohled horní střed 85 45 místo a4".split(" ");
     expect(parseDrawing(t)).toMatchObject({ k: "mdim", replace: "a4", dim: { kind: "diameter", c: [85, 45] } });
+    // celé řádky z nápovědy CLI / taháku (cs / en / de) se přečtou bez chyby
+    for (const line of ["výkres přepočítat", "drawing recompute all", "zeichnung aktualisieren alle", "drawing dim diameter view top center 85 45 replace a4", "zeichnung maß durchmesser ansicht oben mitte 85 45 statt a4"]) {
+      const p = parseAgentText(line);
+      expect(p.errors, line).toEqual([]);
+      expect(p.ops[0], line).toMatchObject({ k: "drawingCmd" });
+      expect(JSON.stringify(p.ops[0]), line).toMatch(/"k":"(recompute|mdim)"/);
+    }
   });
 });

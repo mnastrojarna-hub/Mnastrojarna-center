@@ -8,7 +8,9 @@
  *   přepočítán. Zapíše ho založení listu (`stampBasis` – textová cesta i GUI) a přepočet (`recomputeSheet`), NE úprava listu.
  *   Jiný otisk než nynější model = list je **zastaralý** (`sheetOutdated`): GUI ukáže výrazný pruh „Model se změnil –
  *   Přepočítat výkres“ a list zešedne (volba Nastavení → Výkres „Přepočítávat výkres automaticky“ přepočítá sama);
- *   textová cesta ⚠ `drawing.outdated` ve `výkres stav` a při vyhodnocení listu, export listu agenta ✗ (`recomputeGate`).
+ *   textová cesta: řádek „Přepočet: …“ ve `výkres stav`; zasáhla-li změna ruční kóty (nová hodnota) ⚠ `drawing.outdated`
+ *   ve `výkres stav` a při vyhodnocení listu a export listu agenta ✗ (`recomputeGate`; osiřelé kóty ✗ drawing.dim-detached).
+ *   Pohledy a Chytré kóty jsou vždy z nynějšího modelu – změna, která ruční kóty nezasáhla, export neblokuje.
  * * **Přepočet** (`recomputeSheet`, `výkres přepočítat`, tlačítko): ruční kóta přichycená ke změněné geometrii (kružnice
  *   v tomtéž středu, hrana na téže přímce – cad/drawing-dim-attach.ts) dostane nynější geometrii = novou hodnotu; tolerance
  *   (pole i přípona), uložení, text, předpona, odsazení / poloha popisku, revize a zobrazení úchylek zůstanou (mění se jen
