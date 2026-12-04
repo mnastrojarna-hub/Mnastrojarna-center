@@ -18,6 +18,8 @@ import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDra
 import { rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
 import { hasDrawnSprings, threadsOfDoc } from "@/cad/drawing-doc";
 import { gearTablesOf } from "@/cad/gears/data";
+import { GEAR_TABLES_MAX } from "@/cad/drawing-geartable";
+import { GearTablesAll } from "./gear-tables-all";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
 import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
@@ -209,7 +211,8 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   /** pružiny (i v komponentách sestavy) se kreslí zjednodušeně podle ISO 2162-1 – volba „plným tvarem“ je jen u výkresu s pružinou */
   const hasSprings = useMemo(() => hasDrawnSprings(doc), [doc]);
   // kola a ozubení v dílu → přepínač „Tabulka ozubení“ (drawing-geartable.ts)
-  const hasGears = useMemo(() => doc.kind !== "assembly" && gearTablesOf(doc).length > 0, [doc]);
+  const gearCount = useMemo(() => (doc.kind !== "assembly" ? gearTablesOf(doc).length : 0), [doc]);
+  const hasGears = gearCount > 0;
   const [repeatTool, setRepeatTool] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
   // panel Kontrola podle předlohy (R12): klik na řádek protokolu vybere kótu kontrolního výkresu (i po přepnutí listu)
@@ -1811,6 +1814,8 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                 {tr("Tabulka ozubení (modul, z, průměry, W, M)")}
               </Check>
             )}
+            {/* U7 (w24r4-ux2): na list se vejdou tabulky prvních kol – ostatní vypíše tlačítko (hláška listu na ně odkazuje) */}
+            {gearCount > GEAR_TABLES_MAX && <GearTablesAll doc={doc} n={gearCount} />}
           </Section>
 
           <Section title={tr("Detailní pohledy")}>

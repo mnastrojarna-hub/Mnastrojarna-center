@@ -36,6 +36,7 @@ import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
 import { AsmSupplyFields } from "./asm-supply";
+import { CompPlacePick } from "./asm-place-pick";
 import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
 import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
@@ -806,6 +807,8 @@ export function AsmProps({
       {/* ukotvená komponenta (příznak nebo vazba Ukotvit) se nepřesouvá – jako gizmo a klávesa G; poloha jde změnit po uvolnění */}
       <fieldset disabled={!!c.fixed || fixedByMate} data-placement-locked={!!c.fixed || fixedByMate || undefined} className="space-y-4 disabled:opacity-55">
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
+      {/* U1 (w24r4-ux2): poloha kliknutím (bod komponenty → cílové místo) před čísly; čísla zůstávají jako doplněk */}
+      <CompPlacePick c={c} onMove={(position) => onChange({ placement: { ...c.placement, position } })} />
       <Vec label={tr("Poloha [mm]")} value={c.placement.position} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, position: v } })} />
       <Vec label={tr("Natočení X / Y / Z [°]")} value={c.placement.rotation} length={false} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, rotation: v } })} />
       <div className="grid grid-cols-3 gap-1.5">

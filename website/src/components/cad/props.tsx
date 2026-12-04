@@ -9,6 +9,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ALL_THREADS, FEATURE_LABEL, METRIC_THREADS, planeLabel, threadByName } from "@/cad/defaults";
 import { getExt, hasExtTool, type ExtParam } from "@/cad/ext/registry";
+import { extParamOrder, vecIsComplement, vecRefParam } from "@/cad/ext/param-order";
 import { ExtDirectionParam, ExtAxisParam, LegacyHint } from "./ext-params";
 import { getExtUi } from "./ext/registry";
 import { evalExpr, exprRefs, isExpression } from "@/cad/params";
@@ -1137,7 +1138,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
   return (
     <>
       {def.legacy && <LegacyHint text={def.legacy} />}
-      {def.params.map((p: ExtParam) => {
+      {extParamOrder(def.params).map((p: ExtParam) => {
         const v = data[p.key];
         const dv = derived?.values[p.key];
         if (p.kind === "number" && derived && typeof dv === "number")
@@ -1172,8 +1173,26 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
                 <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={String(v ?? "")} onChange={(e) => patch({ [p.key]: e.target.value })} />
               </Field>
             );
-          case "vec3":
-            return <Vec key={p.key} label={p.label} value={(Array.isArray(v) ? v : [0, 0, 0]) as Vec3} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />;
+          case "vec3": {
+            // U1 (w24r4-ux2): bod rozšíření s výběrem klikem (pole „… odkazem“ = vrchol, střed hrany / kružnice, bod plochy v modelu)
+            // – souřadnice jsou jen doplněk pod „Přesně…“; zadaný odkaz má přednost, čísla se pak neukazují
+            const pairRef = vecRefParam(def.params!, p.key);
+            const val = (Array.isArray(v) ? v : [0, 0, 0]) as Vec3;
+            if (pairRef && data[pairRef.key])
+              return (
+                <p key={p.key} data-ext-vec-by-ref={p.key} className="text-[11.5px] text-[#4b5866]">
+                  {tr("{0}: podle odkazu výše – souřadnice se nepoužijí.", p.label)}
+                </p>
+              );
+            if (vecIsComplement(def.params!))
+              return (
+                <div key={p.key} data-ext-vec-exact={p.key}>
+                  <ExactVec label={p.label} value={val} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />
+                  {p.hint && <p className="mt-1 text-[11px] text-ink-700/45">{p.hint}</p>}
+                </div>
+              );
+            return <Vec key={p.key} label={p.label} value={val} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />;
+          }
           case "sketch":
             return (
               <Field key={p.key} label={p.label}>

@@ -39,6 +39,8 @@ export function guiAdviceTable(): Advice[] {
     { agent: tr("(výkres kusovník sloupce | list)"), gui: tr("(panel Pozice a překryvy › Kusovník: ve sloupcích vlevo od razítka)") },
     { agent: tr("(výkres stav ukáže plochy)"), gui: tr("(plochy ukáže strom modelu › Popisy ploch)") },
     { agent: tr("(výkres pohledy …)"), gui: tr("(sekce Pohledy v okně výkresu)") },
+    // U7 (w24r4-ux2): tabulky ozubení, které se na list nevešly
+    { agent: tr("příkazem kolo tabulka vše"), gui: tr("tlačítkem „Tabulky všech kol“ v panelu výkresu (Zobrazení a kóty)") },
     // stav prvku (závitová díra se starším zápisem zahloubení)
     { agent: tr('Zahloubit: upravit "{0}" head={1}; smazat: upravit "{0}" head=none'), gui: tr("Zahloubit nebo zahloubení smazat: formulář díry › Typ díry") },
   ];
