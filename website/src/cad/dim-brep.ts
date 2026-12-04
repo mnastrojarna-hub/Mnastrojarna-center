@@ -273,7 +273,14 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   }
   for (const e of nodes.values()) {
     if (histAt(e.k, e.c)) continue;
-    reqs.push({ id: `brep:plane:${e.k}:${fmt(e.c)}`, kind: "pos", label: tr("poloha plochy {0} – {1} {2}", facesText(e.faces), AXN[e.k], fmt(e.c)), source: SRC(), dim: "lin", value: e.c, axis: e.k, at: [e.c], point: e.p, entity: { t: "plane", faces: e.faces }, status: "missing" });
+    // rovina uvnitř vnějšího válce s osou napříč (dno drážky pro pero na čepu): návrh kóty od protilehlé povrchové přímky
+    // TOHOTO čepu (d − t1, ČSN 30 1385), ne od kraje dílu (siluety většího osazení – OPP1-14)
+    const host = g.cyls.find((c) => c.ext && isFull(c) && Math.abs(c.dir[e.k]) < 1e-6 && Math.abs(e.c - c.p[e.k]) < c.r - 1e-6 && (() => {
+      const t = dot(sub(e.p, c.p), c.dir);
+      return t > Math.min(c.t0, c.t1) - 1e-6 && t < Math.max(c.t0, c.t1) + 1e-6;
+    })());
+    const from = host ? host.p[e.k] + (e.c > host.p[e.k] ? -host.r : host.r) : undefined;
+    reqs.push({ id: `brep:plane:${e.k}:${fmt(e.c)}`, kind: "pos", label: tr("poloha plochy {0} – {1} {2}", facesText(e.faces), AXN[e.k], fmt(e.c)), source: SRC(), dim: "lin", value: e.c, axis: e.k, at: [e.c], point: e.p, entity: { t: "plane", faces: e.faces }, ...(from !== undefined ? { from } : {}), status: "missing" });
   }
   if (taper.length) unchecked.push(tr("kuželové plochy {0} (úhel a průměry kužele)", facesText(taper)));
   if (oblique.length) unchecked.push(tr("šikmé rovinné plochy {0} (úhel a poloha)", facesText(oblique)));

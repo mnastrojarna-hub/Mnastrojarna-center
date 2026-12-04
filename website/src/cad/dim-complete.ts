@@ -53,6 +53,10 @@ export type DimReq = {
   axis?: 0 | 1 | 2;
   /** velikost: interval na ose (souřadnice modelu) */
   span?: [number, number];
+  /** návrh kóty polohy (dokótovat, „Doplnit“): od této souřadnice – dno drážky na čepu od protilehlé povrchové přímky čepu (d − t1, OPP1-14) */
+  from?: number;
+  /** velikost drážky: interval středů koncových oblouků – vzdálenost středů je rovnocenná celkové délce (OPP1-14) */
+  ctc?: [number, number];
   /** poloha: souřadnice, na které může kóta končit (hrany / střed prvku) */
   at?: number[];
   /** bod prvku (pro návrh kóty „Přidat kótu“) */
@@ -574,13 +578,21 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
               continue;
             }
             const turned = Math.round(ang / 90) % 2 !== 0;
-            const w0 = e.type === "rect" ? e.w : e.length + e.width;
+            // drážka: `length` je CELKOVÁ délka (sketch.ts – středy oblouků ±(length − width)/2); dřív se k ní přičítala šířka
+            // a poloha drážky vyšla o šířku vedle (OPP1-14: „poloha X 39“ u drážky 43…73)
+            const w0 = e.type === "rect" ? e.w : e.length;
             const h0 = e.type === "rect" ? e.h : e.width;
             const half = turned ? [h0 / 2, w0 / 2] : [w0 / 2, h0 / 2];
             axes.forEach((k, j) => {
               const lo = p[k] - half[j];
               const hi = p[k] + half[j];
               if (interior(bbox, k, lo, hi)) addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", f.name, AXN[k], fmt(lo)), source: f.name, featureId: f.id, dim: "lin", value: lo, axis: k, at: [lo, hi, p[k]], span: [lo, hi], point: p });
+              // R8 (OPP1-14): délka drážky (pro pero) podél její osy – celková, nebo vzdálenost středů koncových oblouků
+              const along = turned ? j === 1 : j === 0;
+              if (e.type === "slot" && along && e.length > e.width + 1e-6 && interior(bbox, k, lo, hi)) {
+                const L = (e.length - e.width) / 2;
+                addReq(c, { id: `sklen:${f.id}:${e.id}`, kind: "size", label: tr("délka drážky {0} – {1}", f.name, fmt(e.length)), source: f.name, featureId: f.id, dim: "lin", value: e.length, axis: k, span: [lo, hi], ctc: [p[k] - L, p[k] + L], point: p });
+              }
             });
           } else if (e.type !== "line" && e.type !== "point") general = true;
         }
@@ -731,6 +743,13 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     const lf = f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, q.value) && (overall || [x.c1, x.c2].some((v) => eq(v, q.span![0]) || eq(v, q.span![1]))));
     if (lf) {
       take(lf.i, lf.tol);
+      return done("ok");
+    }
+    // délka drážky i vzdáleností středů koncových oblouků (OPP1-14)
+    const cc = q.ctc;
+    const lc = cc ? f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, cc[1] - cc[0]) && [x.c1, x.c2].some((v) => eq(v, cc[0]) || eq(v, cc[1]))) : undefined;
+    if (lc) {
+      take(lc.i, lc.tol);
       return done("ok");
     }
     // délka závitu i z popisu závitu s hloubkou „M20 ↧25“ (vnitřní závit)
@@ -1322,7 +1341,7 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     b = a - q.value * (q.holes.dir[k] >= 0 ? 1 : -1);
   } else {
     const d = datumsOf(doc?.functional).find((x) => x.k === k);
-    a = q.datum?.c ?? d?.c ?? (bbox ? bbox[0][k] : 0);
+    a = q.datum?.c ?? d?.c ?? q.from ?? (bbox ? bbox[0][k] : 0);
     b = q.at?.[0] ?? q.value;
   }
   if (Math.abs(a - b) < 1e-6) return null;

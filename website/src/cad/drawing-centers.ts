@@ -58,6 +58,12 @@ function onEdgeEnd(vis: readonly ViewEnt[], self: ArcEnt, P: Vec2): boolean {
  * kružnice, které dohromady dají ≥ 300° (kružnice přerušená jinou dírou), se počítají jako kružnice. `minR` = nejmenší
  * poloměr [mm modelu] (menší oblouky se nekreslí ani nekontrolují – značka by byla větší než oblouk).
  */
+/** kolik stupňů kružnice pokrývají oblouky (sjednocení, krok 1°) */
+function coverDeg(arcs: readonly { a0: number; da: number }[]): number {
+  let n = 0;
+  for (let i = 0; i < 360; i++) if (arcs.some((x) => arcSpans(x, ((i + 0.5) * Math.PI) / 180, 1e-3))) n++;
+  return n;
+}
 export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): CenterArc[] {
   const vis = ents.filter((e) => !e.hidden && !(noFit && e.t === "arc" && e.fit));
   const arcs = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= minR);
@@ -66,7 +72,9 @@ export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): Cen
   for (const e of arcs) {
     const tol = Math.max(2e-3, 2e-4 * e.r);
     const same = arcs.filter((x) => Math.abs(x.r - e.r) <= tol && near(x.c, e.c, tol));
-    if (same.reduce((s, x) => s + Math.abs(x.da), 0) >= (300 * Math.PI) / 180) continue; // přerušená kružnice (díra)
+    // přerušená kružnice (díra): oblouky téhož středu a poloměru POKRÝVAJÍ aspoň 300° – sjednocení úhlů, ne součet (konec drážky
+    // pro pero: horní hrana na válci a hrana dna se v pohledu shora kryjí – 2 × 180° je pořád jen půlkruh, OPP1-14)
+    if (coverDeg(same) >= 300) continue;
     if (full.some((x) => Math.abs(x.r - e.r) <= tol && near(x.c, e.c, tol))) continue;
     const ends: [number, number] = [e.a0, e.a0 + e.da];
     // oblouk proložený obrysem křivky (anuloid, zaoblení) jen tam, kde oba konce navazují na hranu nebo kruhový oblouk –

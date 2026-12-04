@@ -127,4 +127,18 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(errs(ok.r, "drawing.dims-incomplete")).toEqual([]);
     expect(pdfs(ok.host.files)).toHaveLength(1);
   }, 240_000);
+  it("OPP1-14 (R8 / R16): drážka pro pero – délka drážky je položka R8, střed druhého koncového oblouku R16, hloubka od čepu (d − t1)", async () => {
+    const ok = await run([...SHAFT, "výkres kontrola kót", "výkres stav", "výkres export pdf"]);
+    expect(ok.txt).toMatch(/délka drážky Vysunutí 1 – 30/);
+    expect(ok.txt).toMatch(/poloha Vysunutí 1 – X 43/);
+    expect(ok.txt).toMatch(/Středy oblouků \(R16\): 5\/5 určeno/);
+    expect(stavLine(ok.r, "přední")).toMatch(/· 26 \*?$|· 26 /);
+    expect(errs(ok.r, "drawing.dims-incomplete")).toEqual([]);
+    expect(pdfs(ok.host.files)).toHaveLength(1);
+    const bad = await run([...SHAFT, "výkres smazat a15", "výkres stav", "výkres export pdf"]);
+    expect(bad.txt).toMatch(/chybí[^\n]*délka drážky Vysunutí 1 – 30/);
+    expect(bad.txt).toMatch(/Středy oblouků \(R16\): \d\/5 určeno – R4/);
+    expect(errs(bad.r, "drawing.dims-incomplete").length).toBeGreaterThan(0);
+    expect(pdfs(bad.host.files)).toEqual([]);
+  }, 240_000);
 });
