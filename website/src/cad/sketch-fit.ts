@@ -100,3 +100,34 @@ export function dimFitPoints(entities: readonly SketchEntity[], dims: readonly S
   const m = new Map(entities.map((e) => [e.id, e]));
   return dims.flatMap((d) => dimPoints(m, d)).filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1]));
 }
+
+/**
+ * Pohled „Zobrazit vše“ skicáře (klávesa F, úvodní zaměření): obálka geometrie (+ podkladu) a bodů kót, okraj `pad`.
+ * Nulový rozměr GEOMETRIE (jediná vodorovná / svislá úsečka, bod) má jako dřív 50 mm – kóty obálku jen rozšíří. Kdyby se
+ * náhradní rozměr posuzoval až s kótami, popisek odsazený o pár mm nad vodorovnou úsečku by z výšky 0 udělal ~3 mm a pohled
+ * by se přiblížil podle šířky: kolem úsečky by nezbylo místo na kreslení (tečný oblouk do [-20; 20]) ani na podklad (kolo 7 –
+ * RES-INT3-B29, RES-INT3-U32). `null` = nic k zobrazení.
+ */
+export function sketchFitView(geom: readonly Vec2[], dimPts: readonly Vec2[], size: { w: number; h: number }, pad = 1.5): { cx: number; cy: number; scale: number } | null {
+  const box = (pts: readonly Vec2[]) => {
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const all = geom.length ? geom : dimPts;
+  if (!all.length) return null;
+  const b = box(all);
+  // nulový rozměr geometrie → 50 mm kolem jejího středu (stejně jako dřív bez kót)
+  if (b.x1 - b.x0 === 0) [b.x0, b.x1] = [b.x0 - 25, b.x1 + 25];
+  if (b.y1 - b.y0 === 0) [b.y0, b.y1] = [b.y0 - 25, b.y1 + 25];
+  if (geom.length && dimPts.length) {
+    const d = box(dimPts);
+    b.x0 = Math.min(b.x0, d.x0);
+    b.x1 = Math.max(b.x1, d.x1);
+    b.y0 = Math.min(b.y0, d.y0);
+    b.y1 = Math.max(b.y1, d.y1);
+  }
+  const w = b.x1 - b.x0;
+  const h = b.y1 - b.y0;
+  return { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, scale: Math.min(size.w / (w * pad), size.h / (h * pad)) };
+}

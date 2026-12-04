@@ -71,7 +71,7 @@ import { LongPress, TOUCH_SLOP_PX, TouchTracker, canvasToMm, clickSlop, movedBey
 import { boxMode, clickMode, mergeSelection, sketchBoxIds, type BoxMods } from "@/cad/box-select-2d";
 import { BoxSelectSvg, boxLabel } from "./box-select-2d-ui";
 import { calibrateUnderlay, moveUnderlay, replaceBitmap, underlayCorners, underlayWidth } from "@/cad/sketch-underlay";
-import { dimFitPoints } from "@/cad/sketch-fit";
+import { dimFitPoints, sketchFitView } from "@/cad/sketch-fit";
 import { uid, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type SketchRef, type SketchUnderlay, type Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "./cad-icons";
@@ -859,14 +859,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
   // úvodní zaměření
   const fit = useCallback(() => {
     const all = [...paths.values()].flatMap((p) => p.pts);
-    all.push(...dimFitPoints(entities, dims)); // KEY-039: i popisky a čáry kót (hodnota odsazená nad obrys zůstávala mimo plátno)
     if (underlay && !underlay.hidden) all.push(...underlayCorners(underlay));
-    if (!all.length) return setView({ cx: 0, cy: 0, scale: Math.min(size.w, size.h) / 160 });
-    const xs = all.map((p) => p[0]);
-    const ys = all.map((p) => p[1]);
-    const w = Math.max(...xs) - Math.min(...xs) || 50;
-    const h = Math.max(...ys) - Math.min(...ys) || 50;
-    setView({ cx: (Math.max(...xs) + Math.min(...xs)) / 2, cy: (Math.max(...ys) + Math.min(...ys)) / 2, scale: Math.min(size.w / (w * 1.5), size.h / (h * 1.5)) });
+    // KEY-039: i popisky a čáry kót (hodnota odsazená nad obrys zůstávala mimo plátno); nulový rozměr geometrie = 50 mm
+    // i s kótou (kolo 7 – RES-INT3-B29 / U32: kóta nad vodorovnou úsečkou pohled nepřiblíží – sketch-fit.ts sketchFitView)
+    const v = sketchFitView(all, dimFitPoints(entities, dims), size);
+    setView(v ?? { cx: 0, cy: 0, scale: Math.min(size.w, size.h) / 160 });
   }, [paths, size, underlay, entities, dims]);
   useEffect(() => {
     if (fitted.current || !size.w || size.w === 800) return;
