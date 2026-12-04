@@ -237,6 +237,10 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
   ok(/vazba Zámek „B“ \[B2\]/.test(log), 'revize: vazba s přezdívkou v protokolu – ' + line(log, /vazba Zámek/));
   ok(/✗ řádek 3: „B2“ je přezdívka komponenty #3 B/.test(log), 'revize: textové přejmenování na přezdívku ✗ – ' + line(log, /✗ řádek 3/));
 
+  // vlna 24 kolo 4 (R22, INT2-R22-ASM): list sestavy agenta, jejíž vyráběné díly (ZAKLAD, B) nemají výkres, je ✗ a
+  // window.mncad.exportDrawing ho odmítne – nejdřív výkresy dílů a obnovit kopie v sestavě (tato sada zkouší kusovník)
+  log = await run('výkresy dílů\nzáložka "T2"\nsestava obnovit vše', 300000);
+  ok(!/^\s*✗/m.test(log), 'revize: výkresy dílů před listem sestavy (R22) bez ✗ – ' + (line(log, /✗/) || line(log, /výkres/)));
   log = await run('výkres A3 na šířku měřítko 1:5 pohledy přední,horní\nvýkres kusovník ano', 300000);
   const svgRows = await p.evaluate(async () => {
     const r = await window.mncad.exportDrawing('svg');
