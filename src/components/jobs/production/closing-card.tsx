@@ -25,6 +25,7 @@ import type { JobPayment } from "@/lib/data/flow-status";
 import { currentDeliveryNotes } from "@/lib/jobs/delivery-notes";
 import { useRunner } from "./production-context";
 import { PaymentDialog } from "./payment-dialog";
+import { toGross } from "@/lib/jobs/vat";
 import { InvoiceInfoDialog, ownInvoiceFile } from "./invoice-dialog";
 import { PrintButton } from "@/components/print/print-button";
 import {
@@ -327,6 +328,12 @@ function InvoiceStep({
             {closing.invoiceDate && <span>vystavena {czDay(closing.invoiceDate)}</span>}
             {closing.invoiceDueDate && <span>· splatnost {czDay(closing.invoiceDueDate)}</span>}
           </p>
+          {margins && (closing.vat?.invoiceGross != null || job.value !== null) && (
+            <p className="mt-1 text-sm tabular-nums" data-testid="invoice-amounts">
+              <span className="font-semibold">{formatMoney(closing.vat?.invoiceGross ?? toGross(job.value, closing.vat?.ratio ?? 1), job.currency)} s DPH</span>
+              <span className="text-xs text-muted-foreground"> · {formatMoney(closing.vat?.invoiceNet ?? job.value, job.currency)} bez DPH</span>
+            </p>
+          )}
           {tone && text && (
             <span className={cn("mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold", INVOICE_TONE[tone])}>
               {text}
@@ -368,7 +375,7 @@ function InvoiceStep({
 
 // ── 3) Zaplaceno ────────────────────────────────────────────
 /** Seznam úhrad s autory (částky jen s právem na marže; v historii částky nejsou). „Odebrat" = jedna úhrada. */
-function PaymentList({ payments, margins, currency }: { payments: JobPayment[]; margins: boolean; currency: string }) {
+function PaymentList({ payments, margins, currency, ratio = 1 }: { payments: JobPayment[]; margins: boolean; currency: string; ratio?: number }) {
   const { run, isBusy } = useRunner();
   if (!payments.length) return null;
   return (
@@ -377,7 +384,7 @@ function PaymentList({ payments, margins, currency }: { payments: JobPayment[]; 
         <li key={p.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2.5 py-1.5">
           <span className="font-medium">{czDay(p.paidOn)}</span>
           <span className="tabular-nums">
-            {p.amount !== null ? formatMoney(p.amount, currency) : p.whole ? "celá / zbývající částka" : "úhrada"}
+            {p.amount !== null ? `${formatMoney(toGross(p.amount, ratio), currency)}${ratio > 1.0001 ? " s DPH" : ""}` : p.whole ? "celá / zbývající částka" : "úhrada"}
           </span>
           {p.settles && <span className="rounded-full bg-emerald-100 px-1.5 text-[10px] font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">vyrovnává</span>}
           <ActorStamp stamp={p.stamp} short className="max-w-[12rem]" />
@@ -405,7 +412,11 @@ function PaidStep({
   const [open, setOpen] = React.useState(false);
   const paidSoFar = job.flow?.paidSoFar ?? 0;
   const value = job.value;
-  const pct = value && value > 0 && paidSoFar > 0 ? Math.min(100, Math.round((paidSoFar / value) * 100)) : null;
+  const ratio = closing.vat?.ratio ?? 1;
+  const withVat = ratio > 1.0001;
+  const netTotal = closing.vat?.invoiceNet ?? value;
+  const grossTotal = closing.vat?.invoiceGross ?? toGross(value, ratio);
+  const pct = netTotal && netTotal > 0 && paidSoFar > 0 ? Math.min(100, Math.round((paidSoFar / netTotal) * 100)) : null;
   const paidAt = closing.paidAt;
   const rank = flowRank(closing.stage);
   const deposits = rank >= 4;
@@ -417,23 +428,24 @@ function PaidStep({
           <p className="font-semibold">Zaplaceno {czDay(paidAt)}</p>
           {margins && (closing.paidAmount !== null || job.value !== null) && (
             <p className="mt-0.5 text-xs tabular-nums">
+              {withVat && <><span className="font-semibold">{formatMoney(toGross(closing.paidAmount ?? job.value, ratio), job.currency)} s DPH</span> · </>}
               {formatMoney(closing.paidAmount ?? job.value, job.currency)} bez DPH{closing.paidAmount === null ? " (hodnota zakázky)" : ""}
             </p>
           )}
           <ByLine job={job} kind="paid" prefix="Zaplaceno" stamp={stamp} />
           {/* oprava omylu = „Odebrat" u konkrétní úhrady (nikdy hromadné zrušení — zálohy zůstanou) */}
-          <div className="mt-2"><PaymentList payments={payments} margins={margins} currency={job.currency} /></div>
+          <div className="mt-2"><PaymentList payments={payments} margins={margins} currency={job.currency} ratio={ratio} /></div>
         </DoneBox>
       ) : margins ? (
         <>
           {pct !== null && (
             <ProgressPill
-              progress={{ done: paidSoFar, total: value ?? 0, pct, label: `${formatMoney(paidSoFar, job.currency)} z ${formatMoney(value, job.currency)}` }}
+              progress={{ done: paidSoFar, total: value ?? 0, pct, label: `${formatMoney(toGross(paidSoFar, ratio), job.currency)} z ${formatMoney(grossTotal, job.currency)}${withVat ? " s DPH" : ""}` }}
               hue="emerald"
               className="text-xs font-medium"
             />
           )}
-          <PaymentList payments={payments} margins={margins} currency={job.currency} />
+          <PaymentList payments={payments} margins={margins} currency={job.currency} ratio={ratio} />
           {!invoiced && (state === "current" || payments.length > 0) && (
             <p className="text-xs text-amber-700 dark:text-amber-400">Faktura zatím není vystavená — zálohu zapíšeš, zakázka se dokončí po faktuře.</p>
           )}
@@ -456,6 +468,7 @@ function PaidStep({
             value={value}
             paidSoFar={paidSoFar}
             currency={job.currency}
+            vat={closing.vat ?? null}
             onDone={(m) => { notify("success", m); refresh(); }}
           />
         </>

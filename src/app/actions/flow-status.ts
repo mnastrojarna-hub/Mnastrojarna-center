@@ -1,5 +1,7 @@
 "use server";
 
+import { fetchJobVat } from "@/lib/data/production";
+import type { JobVat } from "@/lib/jobs/vat";
 import { revalidatePath } from "next/cache";
 import { createOperatorClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { userActor, withChangeNote } from "@/lib/supabase/actor-headers";
@@ -881,6 +883,17 @@ export async function recordJobPayment(
     return { ok: true, ...(back ?? {}), paymentState: after ? paymentKey(flowFactsFromRow(after)) : null };
   } catch (err) {
     return fail(err);
+  }
+}
+
+/** DPH zakázky pro dialog platby (částky se zadávají s DPH, evidují bez DPH). */
+export async function getJobVat(jobId: string): Promise<{ ok: boolean; vat?: JobVat }> {
+  const c = await begin("margins");
+  if ("error" in c || !c.can("margins") || !isUuid(jobId)) return { ok: false };
+  try {
+    return { ok: true, vat: await fetchJobVat(c.db as never, jobId) };
+  } catch {
+    return { ok: false };
   }
 }
 

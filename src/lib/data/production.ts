@@ -1,4 +1,5 @@
 import "server-only";
+import { jobVatOf, type JobVat } from "@/lib/jobs/vat";
 import { createOperatorClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { getAccess } from "@/lib/auth/session";
 import type { JobsDb } from "@/lib/jobs/events";
@@ -55,7 +56,18 @@ export async function fetchJobClosingInfo(db: JobsDb, jobId: string, margins: bo
   if (!isUuid(jobId)) return null;
   const { data, error } = await db.from("orders").select(CLOSING_SELECT).eq("id", jobId).maybeSingle();
   warn("closing", error);
-  return data ? computeClosingInfo(data as unknown as ClosingDbRow, { margins }) : null;
+  if (!data) return null;
+  const info = computeClosingInfo(data as unknown as ClosingDbRow, { margins });
+  return margins ? { ...info, vat: await fetchJobVat(db, jobId) } : info;
+}
+
+/** DPH zakázky z její (poslední nestornované) faktury; bez faktury výchozí sazba. */
+export async function fetchJobVat(db: JobsDb, jobId: string): Promise<JobVat> {
+  if (!isUuid(jobId)) return jobVatOf(null);
+  const { data, error } = await db.from("invoices").select("subtotal, total, status")
+    .eq("order_id", jobId).neq("status", "stornovana").order("issue_date", { ascending: false }).limit(1);
+  warn("vat", error);
+  return jobVatOf(((data ?? []) as { subtotal: unknown; total: unknown }[])[0] ?? null);
 }
 
 // ── Veřejné (s kontrolou práv) ──────────────────────────────

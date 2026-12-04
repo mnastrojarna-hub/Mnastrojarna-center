@@ -9,15 +9,17 @@ import { Switch } from "@/components/ui/switch";
 import { DialogHead, ErrorBox } from "@/components/jobs/detail/confirm-dialog";
 import { formatMoney, parseDecimal } from "@/components/jobs/detail/detail-helpers";
 import { todayInPrague } from "@/components/jobs/book/book-params";
-import { recordJobPayment } from "@/app/actions/flow-status";
+import { getJobVat, recordJobPayment } from "@/app/actions/flow-status";
+import { defaultVatRatio, paymentNetFromGross, toGross, type JobVat } from "@/lib/jobs/vat";
 
 /**
- * „Zadat platbu" (dílčí úhrada, záloha) a „Zaplaceno" (vyrovnání). Částky bez DPH; částku smí
+ * „Zadat platbu" (dílčí úhrada, záloha) a „Zaplaceno" (vyrovnání). Částka se zadává S DPH (tolik přijde
+ * na účet — majitel 4. 12.), do evidence se přepočte bez DPH poměrem z faktury zakázky; částku smí
  * zadat jen role s právem na marže — bez ní jde o celou / zbývající částku, která zakázku vyrovná.
  * Historie částky nikdy neobsahuje, autora zapíše DB.
  */
 export function PaymentDialog({
-  open, onOpenChange, jobId, margins, settle = false, value, paidSoFar, currency = "CZK", onDone,
+  open, onOpenChange, jobId, margins, settle = false, value, paidSoFar, currency = "CZK", vat: vatProp, onDone,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -28,9 +30,21 @@ export function PaymentDialog({
   value: number | null;
   paidSoFar: number;
   currency?: string;
+  /** DPH zakázky (když ho volající zná); jinak si ho dialog načte. */
+  vat?: JobVat | null;
   onDone?: (message: string) => void;
 }) {
-  const remaining = value !== null ? Math.max(0, Math.round((value - paidSoFar) * 100) / 100) : null;
+  const [vatLoaded, setVatLoaded] = React.useState<JobVat | null>(null);
+  const vat = vatProp ?? vatLoaded;
+  const ratio = vat?.ratio ?? defaultVatRatio();
+  const withVat = ratio > 1.0001;
+  const vatWord = withVat ? "s DPH" : "bez DPH";
+  // zbývá bez DPH (evidence) a s DPH (co má přijít na účet); hodnota = faktura, jinak hodnota zakázky
+  const netTotal = vat?.invoiceNet ?? value;
+  const remainingNet = netTotal !== null ? Math.max(0, Math.round((netTotal - paidSoFar) * 100) / 100) : null;
+  const grossTotal = vat?.invoiceGross ?? toGross(value, ratio);
+  const paidGross = toGross(paidSoFar, ratio) ?? 0;
+  const remaining = grossTotal !== null ? Math.max(0, Math.round((grossTotal - paidGross) * 100) / 100) : null;
   const [date, setDate] = React.useState(() => todayInPrague());
   const [amount, setAmount] = React.useState("");
   const [settles, setSettles] = React.useState(settle);
@@ -44,7 +58,8 @@ export function PaymentDialog({
     setAmount("");
     setSettles(settle);
     setError(null);
-  }, [open, settle]);
+    if (margins && !vatProp) void getJobVat(jobId).then((r) => { if (r.ok && r.vat) setVatLoaded(r.vat); }).catch(() => {});
+  }, [open, settle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -54,7 +69,9 @@ export function PaymentDialog({
     setBusy(true);
     setError(null);
     try {
-      const res = await recordJobPayment(jobId, { date, amount: n, settles: n === null ? true : settles });
+      // zadáno s DPH → do evidence bez DPH (doplatek zbytku přesně, bez haléřového dluhu)
+      const net = n === null ? null : paymentNetFromGross(n, ratio, remainingNet);
+      const res = await recordJobPayment(jobId, { date, amount: net, settles: n === null ? true : settles });
       if (!res.ok) return setError(res.error ?? "Úhradu se nepodařilo uložit.");
       onDone?.(res.stage === "dokonceno" ? "Zaplaceno ✓ — zakázka je dokončená." : res.paymentState === "zaplaceno" ? "Zaplaceno ✓" : "Úhrada zapsána.");
       onOpenChange(false);
@@ -72,9 +89,9 @@ export function PaymentDialog({
           icon={Banknote}
           tone="bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
           title={settle ? "Zaplaceno" : "Zadat platbu"}
-          subtitle={margins && value !== null
-            ? `Hodnota ${formatMoney(value, currency)} bez DPH${paidSoFar > 0 ? ` · zaplaceno zatím ${formatMoney(paidSoFar, currency)}` : ""}`
-            : "Částky jsou bez DPH."}
+          subtitle={margins && grossTotal !== null
+            ? `${vat?.invoiceGross != null ? "Vyfakturováno" : "Hodnota"} ${formatMoney(grossTotal, currency)} ${vatWord}${withVat && netTotal !== null ? ` (${formatMoney(netTotal, currency)} bez DPH)` : ""}${paidSoFar > 0 ? ` · zaplaceno zatím ${formatMoney(paidGross, currency)}` : ""}`
+            : `Částky jsou ${vatWord}.`}
         />
         <form onSubmit={submit} className="space-y-4 p-4 sm:p-5">
           <ErrorBox error={error} />
@@ -85,7 +102,7 @@ export function PaymentDialog({
             </div>
             {margins && (
               <div>
-                <label htmlFor={ids.a} className="mb-0.5 block text-[11px] font-medium text-muted-foreground">Částka bez DPH</label>
+                <label htmlFor={ids.a} className="mb-0.5 block text-[11px] font-medium text-muted-foreground">Částka {vatWord}{withVat ? " (jak přišla na účet)" : ""}</label>
                 <Input
                   id={ids.a}
                   inputMode="decimal"
