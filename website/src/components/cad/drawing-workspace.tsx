@@ -38,7 +38,10 @@ import { inheritTitle } from "@/cad/title-block";
 import { generalTolWarnings } from "@/cad/drawing-export";
 import { registerFlush } from "./flush-barrier";
 import { issueSheet, modelId, sameModel, staleExportText, withdrawIssue, type ExportInput } from "@/cad/doc-outputs";
-import { IssueBadge, IssueSection, StaleSheetBanner } from "./drawing-issue";
+import { IssueBadge, IssueSection, OrphanStrip, OutdatedBadge, OutdatedBanner, OutdatedMark, StaleSheetBanner } from "./drawing-issue";
+import { orphanDims, recomputeSheet, sheetOutdated, stampBasis } from "@/cad/drawing-recompute";
+import { annViewName } from "@/cad/drawing-marks";
+import { loadSettings } from "@/cad/settings";
 
 type Props = {
   doc: CadDoc;
@@ -237,8 +240,10 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     return out;
   };
   /** zápis listů aktivního výkresu do dokumentu – do dokumentu, ve kterém změna vznikla (`dirtyKey`), jako krok Zpět */
+  /** R15: list bez razítka přepočtu (nový list) je spočítaný z nynějšího modelu */
+  const fin = (l: DrawingDoc[]) => (mid ? stampBasis(doc, l, mid) : l);
   const emit = (next: DrawingDoc[], record = true) => {
-    const out = withGroup(next);
+    const out = fin(withGroup(next));
     wrote.current = JSON.stringify(out);
     const key = dirtyKey.current ?? docKeyRef.current;
     dirtyKey.current = null;
@@ -381,7 +386,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     void _c;
     void _si;
     void _sc;
-    return inDrawing({ id: saved?.id ?? uid(), name: sheetName, options: { ...opts, section: opts.section } as unknown as Record<string, unknown>, meta: metaRest as unknown as Record<string, unknown>, annotations: ann, ...(saved?.issued ? { issued: saved.issued } : {}) }, group);
+    return inDrawing({ id: saved?.id ?? uid(), name: sheetName, options: { ...opts, section: opts.section } as unknown as Record<string, unknown>, meta: metaRest as unknown as Record<string, unknown>, annotations: ann, ...(saved?.issued ? { issued: saved.issued } : {}), ...(saved?.basis ? { basis: saved.basis } : {}) }, group);
   };
   /** vydání aktivního listu (`výkres vydat`): písmeno revize + revize modelu + datum, krok historie */
   const issueNow = (rev?: string) => {
@@ -391,7 +396,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const m = r.sheet.meta as Partial<DrawingMeta>;
     setMeta((x) => ({ ...x, revisions: m.revisions, revision: m.revision }));
     dirty.current = false;
-    const out = withGroup(next);
+    const out = fin(withGroup(next));
     wrote.current = JSON.stringify(out);
     (onDrawingsCommit ?? onDrawingsChange)?.(out);
     flash(r.unchanged ? tr("List už je vydán jako rev. {0} z modelu {1}", r.rev, r.id.rev) : tr("List vydán jako rev. {0} z modelu {1}", r.rev, r.id.rev));
@@ -400,7 +405,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const next = sheets.length ? [...sheets] : [];
     next[sheetIdx] = withdrawIssue(stampOrigin(saved, sheetDoc(), "user"));
     dirty.current = false;
-    const out = withGroup(next);
+    const out = fin(withGroup(next));
     wrote.current = JSON.stringify(out);
     (onDrawingsCommit ?? onDrawingsChange)?.(out);
     flash(tr("Vydání listu zrušeno – list je rozpracovaný"));
@@ -484,7 +489,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const base = persistNow() ?? all;
     const name = nextDrawingName({ drawings: base } as CadDoc);
     const first: DrawingDoc = inDrawing({ id: uid(), name: tr("List {0}", 1), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "" } as Record<string, unknown>, annotations: [] }, name);
-    const out = [...base, first];
+    const out = fin([...base, first]);
     dirty.current = false;
     wrote.current = JSON.stringify(out);
     (onDrawingsCommit ?? onDrawingsChange)(out);
@@ -621,6 +626,46 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const lost = ann.filter((a) => annState[a.id] === "lost");
     return res && lost.length ? annotationGeometry(res, lost) : null;
   }, [res, ann, annState]);
+  // ---------- přepočet výkresu po změně modelu (vlna 24, R15 – cad/drawing-recompute.ts) ----------
+  /** list spočítaný ze starší revize modelu (razítko přepočtu) – výrazný pruh „Přepočítat výkres“ a zešedlý list */
+  const od = useMemo(() => (mid && saved ? sheetOutdated(doc, saved, mid) : null), [doc, mid, saved]);
+  /** osiřelé kóty: geometrie po změně modelu zanikla – červeně a v seznamu s „Připojit jinam“ */
+  const orphans = useMemo(() => (res ? orphanDims(res.views, ann) : []), [res, ann]);
+  const recomputeNow = (how: "user" | "auto" = "user") => {
+    if (!res || !mid || !fresh.current || !onDrawingsChange) return;
+    const r = recomputeSheet(sheetDoc(), res.views, mid, doc);
+    setAnn(r.sheet.annotations);
+    const next = sheets.length ? [...sheets] : [];
+    next[sheetIdx] = stampOrigin(saved, r.sheet, "user");
+    dirty.current = false;
+    autoOnly.current = false;
+    unregister();
+    emit(next, how === "user");
+    // R15e: po přepočtu znovu kontrola úplnosti kót – panel „Co chybí“ se otevře (nový prvek bez kóty je hned vidět)
+    setCheckOpen(true);
+    flash(
+      tr("Výkres přepočítán z modelu {0}: kóty s novou hodnotou {1}{2}", mid.rev, r.settled.length, r.orphans.length ? tr(" · osiřelé kóty {0} (červeně – připojte jinam nebo smažte)", r.orphans.length) : "") + (how === "auto" ? tr(" · automaticky (Nastavení → Výkres)") : ""),
+    );
+  };
+  /** osiřelá / ztracená kóta: výběr nové geometrie nástrojem Kóta – další kóta ji nahradí (id, tolerance a text zůstanou) */
+  const startRepick = (id: string, ref: string) => {
+    if (repickDim === id) {
+      setRepickDim(null);
+      setAnnTool(null);
+      return;
+    }
+    setRepickDim(id);
+    setAnnTool("dim");
+    setAnnPts([]);
+    setDimSel([]);
+    flash(tr("Vyberte novou geometrii kóty {0} v pohledu (hranu, kružnici nebo dva body) a umístěte ji · Esc zruší", ref));
+  };
+  // Nastavení → Výkres „Přepočítávat výkres automaticky“: zastaralý list se přepočítá sám, jakmile je spočítaný z nynějšího modelu
+  const autoRc = loadSettings().autoRecompute === true;
+  useEffect(() => {
+    if (autoRc && od && res && !busy && fresh.current) recomputeNow("auto");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRc, od, res, busy]);
   /** umístění pohledů na listu (pro automatizované testy a agenty: přepočet mm modelu → list) */
   const viewsAttr = useMemo(() => (res ? JSON.stringify(res.views.map((v) => ({ key: v.key, px: v.px, py: v.py, s: v.s, x0: v.x0, y0: v.y0, w: v.w, h: v.h }))) : undefined), [res]);
 
@@ -1211,6 +1256,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
               </button>
             )}
             <IssueBadge doc={doc} sheet={"issued" in sh ? sh : undefined} mid={mid} />
+            {mid && "options" in sh && <OutdatedBadge od={sheetOutdated(doc, sh, mid)} />}
             {sheets.length > 1 && (
               <button type="button" title={tr("Odstranit list")} onClick={() => removeSheet(i)} className="hidden text-ink-700/40 hover:text-brand group-hover:inline">
                 ×
@@ -1235,6 +1281,16 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
       </div>
       {/* vydaný list ze starší revize modelu (vlna 22, bod 20) */}
       <StaleSheetBanner doc={doc} sheet={saved} mid={mid} onIssue={onDrawingsChange ? issueNow : undefined} onRecompute={onRecomputeAll} />
+      {/* R15b: osiřelé kóty (geometrie po změně modelu zanikla) – červeně, „Připojit jinam“ / „Smazat“ */}
+      <OrphanStrip
+        items={orphans.map((x) => ({ id: x.ann.id, ref: `a${x.index + 1}`, label: dimLabel(x.ann, x.was), view: annViewName(x.ann.view, opts) }))}
+        picking={repickDim}
+        onAttach={startRepick}
+        onDelete={(id) => {
+          setAnn((l) => l.filter((x) => x.id !== id));
+          markDirty();
+        }}
+      />
       {/* list sestavy z kopie dílu starší než díl v záložce (22g, kolo 3) – kusovník a razítko ukazují údaje z vložení */}
       {staleCopies?.length ? (
         <div data-drawing-stale-copy={staleCopies.length} className="border-b border-[#f0c36d] bg-[#fff8e6] px-3 py-1.5 text-[11.5px] leading-snug text-[#7a5300]">
@@ -1356,20 +1412,9 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                         data-ann-flag="lost"
                         data-dim-repick={a.id}
                         data-dim-repicking={repickDim === a.id ? "1" : undefined}
-                        className={cn("shrink-0 cursor-pointer rounded border border-amber-300 bg-white px-1 text-[10.5px] font-semibold text-amber-700 hover:bg-amber-50", repickDim === a.id && "ring-1 ring-blue-400")}
+                        className={cn("shrink-0 cursor-pointer rounded border border-red-300 bg-white px-1 text-[10.5px] font-semibold text-red-700 hover:bg-red-50", repickDim === a.id && "ring-1 ring-blue-400")}
                         title={tr("Hrana nebo kružnice, ke které se kóta váže, v pohledu není (model se změnil). Kliknutím vyberete novou geometrii – kóta si ponechá id, toleranci i text.")}
-                        onClick={() => {
-                          if (repickDim === a.id) {
-                            setRepickDim(null);
-                            setAnnTool(null);
-                            return;
-                          }
-                          setRepickDim(a.id);
-                          setAnnTool("dim");
-                          setAnnPts([]);
-                          setDimSel([]);
-                          flash(tr("Vyberte novou geometrii kóty {0} v pohledu (hranu, kružnici nebo dva body) a umístěte ji · Esc zruší", `a${i + 1}`));
-                        }}
+                        onClick={() => startRepick(a.id, `a${i + 1}`)}
                       >
                         {repickDim === a.id ? tr("⚠ vybírám…") : tr("⚠ Vybrat znovu")}
                       </button>
@@ -1719,11 +1764,15 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
           <div className="absolute inset-0 opacity-[0.18]" style={{ backgroundImage: "radial-gradient(circle,#fff 1px,transparent 1px)", backgroundSize: "22px 22px" }} />
           {res && (
             <div
-              className="absolute left-0 top-0 origin-top-left bg-white shadow-[0_18px_60px_rgba(0,0,0,.45)] [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+              data-sheet-grey={od && !autoRc ? "1" : undefined}
+              className={cn("absolute left-0 top-0 origin-top-left bg-white shadow-[0_18px_60px_rgba(0,0,0,.45)] [&>svg]:block [&>svg]:h-full [&>svg]:w-full", od && !autoRc && "opacity-60 grayscale")}
               style={{ width: res.sheet.w * view.z, height: res.sheet.h * view.z, transform: `translate(${view.x}px,${view.y}px)` }}
               dangerouslySetInnerHTML={{ __html: (out ?? res).svg }}
             />
           )}
+          {/* R15a: model se změnil – výrazný pruh přes horní okraj listu a zešedlý, označený list */}
+          {!autoRc && <OutdatedMark od={od} />}
+          {!autoRc && <OutdatedBanner od={od} busy={busy} onRecompute={onDrawingsChange ? () => recomputeNow("user") : undefined} />}
           {/* překryv: rozpracovaná kóta/poznámka a přichycený bod */}
           {res && annTool && annTool !== "dim" && (
             <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={res.sheet.w * view.z} height={res.sheet.h * view.z} style={{ transform: `translate(${view.x}px,${view.y}px)` }} viewBox={`0 0 ${res.sheet.w} ${res.sheet.h}`}>
@@ -1740,7 +1789,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
           {bsel.hint}
           {res && lostGeom && (
             <svg data-dim-lost className="pointer-events-none absolute left-0 top-0 overflow-visible" width={res.sheet.w * view.z} height={res.sheet.h * view.z} style={{ transform: `translate(${view.x}px,${view.y}px)` }} viewBox={`0 0 ${res.sheet.w} ${res.sheet.h}`} fontFamily="Roboto, Arial, Helvetica, sans-serif">
-              <GeomOverlay g={lostGeom} color="#d97706" width={Math.max(0.35, 1.5 / view.z)} />
+              <GeomOverlay g={lostGeom} color="#dc2626" width={Math.max(0.35, 1.5 / view.z)} />
             </svg>
           )}
           {/* nástroj Kóta: vybraná geometrie (červeně), co by se vybralo pod kurzorem (oranžově) a náhled kóty */}

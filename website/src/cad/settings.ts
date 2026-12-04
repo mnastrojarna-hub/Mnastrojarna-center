@@ -53,6 +53,8 @@ export type Settings = {
   /** pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts) a výchozí pro nové listy (název) */
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   titleTemplateDefault?: string;
+  /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
+  autoRecompute?: boolean;
   // zkratky (příkaz → klávesa)
   shortcuts: Record<string, string>;
 };

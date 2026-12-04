@@ -178,6 +178,7 @@ Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí; zadej
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
+Přepočet: list spočítaný z modelu r·?, model je teď r·? – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi
 Překryvy na listu: 1 (text × geometrie 1) – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
   přední (x = X, y = Z): x 0…110, y 0…20 mm · 1:1 · na listu x 39…149, y 161…181
