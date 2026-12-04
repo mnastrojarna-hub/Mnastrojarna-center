@@ -107,7 +107,8 @@ export function splitSymbols(t: DText, layer: Poly["layer"] = "dim", re: RegExp 
   const polys: Poly[] = [];
   parts.forEach((p, i) => {
     if (GLYPH_RE.test(p)) {
-      for (const l of glyphLines(p)) polys.push({ layer, pts: l.map(([gx, gy]) => P(x + gx * size, gy * size)) });
+      // značka nese jednotku svého textu a znak (R19 – kontrola výstupu počítá zahloubení / hloubky zpětným čtením)
+      for (const l of glyphLines(p)) polys.push({ layer, pts: l.map(([gx, gy]) => P(x + gx * size, gy * size)), sym: p, ...(t.u ? { u: t.u } : {}) });
       x += GW * size;
       return;
     }

@@ -25,13 +25,14 @@ import type { SpringMark } from "./drawing-doc";
 import { inSpringEnvelope, springWireLines } from "./drawing-springs";
 import { drawSpringTables, springTableHeight, type SpringDrawTable } from "./drawing-springtable";
 import { layoutBalloons, type BView } from "./drawing-balloons";
+import { tagUnit } from "./drawing-units";
 
 // ---------------------------------------------------------------- typy
 
 /** `chain` = tlustá čerchovaná čára ISO 128-2 typ 04.2 (oblastní tepelná / povrchová úprava – vlna 23, R3) */
 export type Layer = "visible" | "hidden" | "center" | "cut" | "dim" | "hatch" | "frame" | "thin" | "title" | "chain";
 /** `img` = obrázek na listu (logo v razítku): `pts` je jeho obdélník; SVG / PDF vloží bitmapu, DXF / DWG obrys (title-block.ts) */
-export type Poly = { pts: Vec2[]; layer: Layer; fill?: boolean; width?: number; img?: SheetImage };
+export type Poly = { pts: Vec2[]; layer: Layer; fill?: boolean; width?: number; img?: SheetImage; /** jednotka obsahu listu (R19 – cad/drawing-units.ts); zapisovače ho nečtou */ u?: string; /** značka kreslená čarami (↧ ⌴ ⌵ …) – cad/drawing-symbols.ts */ sym?: string };
 export type DText = {
   x: number;
   y: number;
@@ -43,6 +44,8 @@ export type DText = {
   bold?: boolean;
   layer?: "dim" | "text";
   brand?: boolean;
+  /** jednotka obsahu listu (R19 – cad/drawing-units.ts); zapisovače ho nečtou */
+  u?: string;
 };
 
 export type DrawingMeta = {
@@ -135,6 +138,7 @@ export type GenEdit = { off?: string[]; move?: Record<string, Vec2>; lock?: Reco
 export type GenItem = { id: string; kind: "dim" | "balloon"; polys: Vec2[][]; rects: [number, number, number, number][] };
 /** čáry a texty přidané od indexů `np` / `nt` jako jeden vygenerovaný objekt */
 function genCapture(out: GenItem[], id: string, kind: GenItem["kind"], polys: Poly[], texts: DText[], np: number, nt: number) {
+  tagUnit(`gen:${id}`, polys, np, texts, nt);
   out.push({ id, kind, polys: polys.slice(np).filter((p) => !p.fill).map((p) => p.pts), rects: texts.slice(nt).map(textBox) });
 }
 export type RevisionItem = { rev: string; date: string; note: string; author?: string; /** false = trojúhelníky revize u změněných kót se nekreslí */ marks?: boolean };
@@ -3837,6 +3841,7 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
     out.push({ pos: b.pos, x: b.x, y: b.y, id: b.id, view: b.view, a: b.a, r: R, mode: b.mode, assigned: b.assigned, ...(b.lost ? { lost: true } : {}) });
     // tvar pro výběr: kroužek s číslem (bez odkazové čáry – okno kolem balónku ho vybere)
     gen.out.push({ id: b.id, kind: "balloon", polys: [polys[np].pts], rects: texts.slice(nt).map(textBox) });
+    tagUnit(`pos:${b.pos}`, polys, np, texts, nt);
   }
   return { lost: lay.lost, crossings: lay.crossings, missingView: lay.missingView };
 }
@@ -4855,6 +4860,9 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
       revTriangle(polys, texts, c, a.rev);
       marks.push({ rev: a.rev, at: c });
     }
+    // jednotka listu (R19 – kontrola výstupu zpětným čtením): čáry, šipky, texty i náhradní polohy úchylek
+    tagUnit(`${a.type}:${a.id}`, polys, p0, texts, t0);
+    for (const dv of devs) if (dv.at >= t0) for (const alt of dv.alts) tagUnit(`${a.type}:${a.id}`, [], 0, alt, 0);
   }
   return { polys, texts, marks, fits, devs };
 }

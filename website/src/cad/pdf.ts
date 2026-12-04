@@ -75,6 +75,21 @@ export async function drawingsToPdf(pages: PdfPage[], title?: string, fonts?: Pd
   return new Blob([pdf.output("arraybuffer")], { type: "application/pdf" });
 }
 
+/**
+ * Znaky, které písmo PDF (Roboto) má – stejná tabulka znaků jsPDF jako `drawPage`. Kontrola výstupu zpětným čtením (R19,
+ * cad/drawing-outcheck.ts) z ní ví, které znaky PDF kreslí čarami (`fontSafe`) – jinak by je hledala jako text.
+ */
+export async function pdfCoverage(fonts?: PdfFonts): Promise<(ch: string) => boolean> {
+  const { jsPDF } = await import("jspdf");
+  const f = fonts ?? (await loadFonts());
+  const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  pdf.addFileToVFS("Roboto-Regular.ttf", toBase64(f.regular));
+  pdf.addFont("Roboto-Regular.ttf", "Roboto", "normal");
+  pdf.setFont("Roboto", "normal");
+  const codeMap = (pdf.getFont() as unknown as { metadata?: { cmap?: { unicode?: { codeMap?: Record<number, number> } } } }).metadata?.cmap?.unicode?.codeMap;
+  return codeMap ? (ch) => !!codeMap[ch.codePointAt(0)!] : () => true;
+}
+
 /** Jedna stránka: čáry a plošky po vrstvách (ISO 128), texty Roboto. */
 function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
   pdf.setFont("Roboto", "normal");

@@ -11,6 +11,7 @@ import type { CadDoc, FeatureStatus, Vec2, Vec3 } from "./types";
 import { weldInfoOf } from "./ext/weld-table";
 import { symbolData, symbolText, weldSymbolGeometry, type SymbolData, type SymbolKind } from "./ext/weld-symbol";
 import type { WeldAnchor, WeldInfo } from "./ext/weld-calc";
+import { tagUnit } from "./drawing-units";
 
 export type WeldMark = { id: string; label: string; sym: SymbolData; anchor: WeldAnchor | null };
 
@@ -166,8 +167,10 @@ export function weldSymbolsOnSheet(marks: WeldMark[], views: WeldView[], polys: 
     }
     used.push(rectOf(knee, flip));
     const g = weldSymbolGeometry(sym, knee, tipAt, { flip, len: L });
+    const [np, nt] = [polys.length, texts.length];
     polys.push(...g.polys);
     texts.push(...g.texts);
+    tagUnit(`weld:${placed}`, polys, np, texts, nt); // značka svaru jako jednotka listu (R19)
     placed++;
   }
   // ruční značky bez umístění: seznam vlevo dole
