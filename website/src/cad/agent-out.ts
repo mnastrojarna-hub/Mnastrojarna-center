@@ -477,8 +477,8 @@ export const CHECK_VOLUME_REL = 1e-3;
  *  - soubor bez objemového tělesa → ✗ `out.no-solid` (nikdy „věrná kopie“, ani když model je stejně jen plochy – 22c);
  *  - soubor se od modelu liší (tělesa, plochy mimo tělesa, platnost, objem, obálka) → ⚠ `out.check-failed`;
  *  - soubor odpovídá modelu, ale vedle těles nese volné skořepiny / plochy → ⚠ `out.free-surfaces` s počty;
- *  - soubor odpovídá modelu, ale po načtení neprojde přesnou kontrolou platnosti (model ano) → ⚠ `out.reload-invalid`
- *    (22a: tolerance hran po načtení menší než skutečná odchylka křivek – nezávislá kontrola souboru by ho odmítla; příčina jen doložená rozborem);
+ *  - soubor odpovídá modelu, ale po načtení neprojde úplnou přesnou kontrolou platnosti → ✗ `out.reload-invalid` (vlna 24
+ *    kolo 4, TG2-PRESNA-KONTROLA: rozhoduje soubor, jak ho načte příjemce – bez přepočtu tolerancí; příčina jen doložená rozborem);
  *  - jinak ✓ „… → věrná kopie modelu“ – jen když soubor prošel i přesnou kontrolou platnosti; bez ní (ploch nad mez, míry
  *    bez přesné kontroly) ✓ „… → odpovídá modelu; platnost souboru jen rychlou kontrolou …“ – nikdy „věrná kopie“ (22a).
  * `parts` = komponenty sestavy bez tělesa / s volnými plochami (jména do hlášky).
@@ -525,8 +525,8 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
   if (fv) return { ...base, ok: false, level: "warn", code: "out.free-surfaces", line: `⚠ ${tr("kontrola {0}: {1}", label, fv.body)}` };
   const same = tr("soubor znovu načten jádrem – {0}objem {1} (rozdíl {2} %), obálka {3} mm (odchylka {4} mm)", solids, vol(file.volume), num(volumeDiffPct, 4), dims, num(bboxDiff, 4));
   // 22a (fáze 2): soubor po zpětném načtení neprojde přesnou kontrolou (model ano → vadu přinesl soubor: čtečka STEP mění
-  // tolerance hran); nezávislá kontrola souboru by ho odmítla, proto ⚠ a nikdy „věrná kopie“
-  // model přesně neplatný už sám (⚠ geom.exact-invalid před exportem): soubor ho kopíruje i s vadou – také ⚠, ne ✓
+  // tolerance hran); nezávislá kontrola souboru ho odmítne, proto ✗ (vlna 24 kolo 4) a nikdy „věrná kopie“
+  // model přesně neplatný už sám (⚠ geom.exact-invalid před exportem): soubor ho kopíruje i s vadou – také ✗, ne ✓
   if (file.validExact === false) {
     const of = file.faces !== undefined ? tr("{0} z {1}", file.badFaces ?? 1, file.faces) : String(file.badFaces ?? 1);
     const fast = file.valid === true ? tr("rychlá kontrola: platné") : file.valid === false ? tr("rychlá kontrola: NEPLATNÉ") : tr("rychlá kontrola neproběhla");
@@ -541,24 +541,16 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     //    nezvětšil; větší → vadu přinesl zápis nebo čtení souboru; jinak příčina nezjištěna
     const limit = retolLimit(model.maxTol);
     const limitText = model.maxTol !== undefined ? tr("{0} mm = největší tolerance modelu", tiny(limit)) : tr("{0} mm", tiny(limit));
-    // vlna 24 kolo 3 (QA3-B26): kontrolní načtení HODNOTÍ AŽ PO PŘEPOČTU TOLERANCÍ (krok, který dělá každý přijímající CAD):
-    // soubor po přepočtu přesně platný a tolerance po přepočtu do meze modelu = vadné byly jen tolerance přiřazené čtečkou,
-    // geometrie souboru odpovídá → ✓ „věrná kopie“ s výslovnou poznámkou a číslem tolerance. Výstraha zůstává jen u skutečné
-    // vady (neprojde ani po přepočtu, nebo jen s tolerancí nad mezí).
-    if (file.retolValid === true && file.retolMaxTol !== undefined && file.retolMaxTol <= limit && model.validExact !== false)
-      return {
-        ...base,
-        ok: true,
-        level: "ok",
-        validCheck: "exact",
-        line: tr("✓ kontrola {0}: {1} → věrná kopie modelu (po načtení přepočteny tolerance hran a vrcholů – čtečka {0} je nastaví menší než odchylka křivek od ploch, bez přepočtu vadných ploch {2}; po přepočtu přesně platné s tolerancí nejvýše {3} mm, mez {4})", label, same, of, tiny(file.retolMaxTol), limitText) + partsText(parts),
-      };
+    // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2): rozhoduje soubor TAK, JAK HO NAČTE PŘÍJEMCE – úplná přesná kontrola
+    // (BRepCheck všemi testy, přesná metoda) po zpětném načtení, bez přepočtu tolerancí. Kolo 3 dávalo ✓ „věrná kopie“, když
+    // soubor prošel až po přepočtu tolerancí – nezávislá kontrola (a otevření téhož souboru v MN CAD) ho přitom odmítla:
+    // týž soubor měl dva opačné verdikty. Přepočet tolerancí teď jen dokládá PŘÍČINU v řádku ✗, nikdy ✓.
     const devSame = file.devMax !== undefined && model.devMax !== undefined && file.devMax <= model.devMax * 1.01 + 1e-9;
     const devText = file.devMax !== undefined && model.devMax !== undefined ? tr("odchylka křivek hran od ploch v souboru nejvýše {0} mm, v modelu {1} mm (vzorkováno {2} bodů na hranu)", tiny(file.devMax), tiny(model.devMax), file.devSamples ?? model.devSamples ?? 0) : "";
     const why =
       file.retolValid === true
         ? file.retolMaxTol !== undefined && file.retolMaxTol <= limit
-          ? tr("; čtečka {0} nastaví tolerance hran menší než odchylka křivek od ploch – po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou projde s tolerancí nejvýše {1} mm (mez {2}) → geometrie souboru odpovídá", label, tiny(file.retolMaxTol), limitText)
+          ? tr("; příčina: {0} nenese tolerance hran – čtečka je odhadne z 23 bodů na hranu a odchylka křivek od ploch mezi body je větší; po přepočtu tolerancí hran a vrcholů by soubor prošel s tolerancí nejvýše {1} mm (mez {2}), soubor sám, jak ho načte příjemce, ale neprojde", label, tiny(file.retolMaxTol), limitText)
           : tr("; po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou projde, ale s tolerancí {0} (mez {1}) – shoda geometrie souboru s modelem nepotvrzena", file.retolMaxTol !== undefined ? tr("{0} mm", tiny(file.retolMaxTol)) : tr("nezjištěnou"), limitText)
         : file.retolValid === false
           ? devSame && (file.devOver ?? 0) > 0 && file.devMax! <= RETOL_TOL_MAX
@@ -570,10 +562,10 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     return {
       ...base,
       ok: false,
-      level: "warn",
+      level: "error",
       code: "out.reload-invalid",
       validCheck: "exact",
-      line: `⚠ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po načtení NEPROJDE přesnou kontrolou platnosti (BRepCheck přesnou metodou): vadných ploch {2} ({3}){4} – soubor nepotvrzen jako kopie modelu, jiný CAD může soubor načíst s opravou tolerancí nebo odmítnout", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + partsText(parts),
+      line: `✗ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti (BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce): vadných ploch {2} ({3}){4} – soubor NENÍ věrná kopie modelu ani výrobně způsobilý výstup", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + partsText(parts),
     };
   }
   // přesná kontrola souboru prošla: „věrná kopie“ (ta od 22a zahrnuje i přesnou platnost souboru – návod, kódy)

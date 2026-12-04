@@ -1,0 +1,98 @@
+/**
+ * Vlna 24, kolo 4, stopa x – TG2-PRESNA-KONTROLA, VER-TXT-01 / REG-3-2, REG-2-2: přesná kontrola exportovaného STEP po
+ * zpětném načtení je JEDNA brána (agent-out.ts exportCheck) pro export (text, CLI, HTTP, JSON, GUI) i pro nový příkaz
+ * `kontrola přesně step`. Rozhoduje soubor tak, jak ho načte příjemce: přesně neplatný soubor = ✗ out.reload-invalid,
+ * nikdy „věrná kopie“ (dřív ✓ po přepočtu tolerancí → po otevření ⚠ geom.exact-invalid – dva různé verdikty téhož souboru).
+ * Neutrální geometrie: válec se závitem, kvádr se setbackem, kvádr, kvádr s anuloidem.
+ */
+import { beforeAll, describe, expect, it } from "vitest";
+import { setLang } from "../i18n";
+import { parseCheckLine } from "../agent-check";
+import { memoryFileSource, type EngineHost, type MemoryFiles } from "../engine/host";
+import { MemoryWorkspace } from "../engine/memory-workspace";
+import { finalizeReport } from "../engine/protocol";
+import { runReport } from "../engine/run-protocol";
+import { realHost } from "../w22/real-host";
+
+let host: () => EngineHost;
+beforeAll(async () => {
+  setLang("cs");
+  host = await realHost();
+}, 120_000);
+
+const run = async (text: string, inputs: Record<string, Uint8Array> = {}) => {
+  const ws = new MemoryWorkspace();
+  const h = { ...host(), inputs: memoryFileSource(inputs) };
+  const r = finalizeReport(await runReport(ws, text, h), { full: true });
+  return { r, ws, h, out: (h.files as MemoryFiles).files };
+};
+
+const THREAD = 'nový díl "Válec se závitem"\nválec 30 12\nprvek surf.helixSweep profile=thread60 thread=M30×2 side=external turns=5 lefthand=1 mode=cut';
+const SETBACK = 'nový díl "Kvádr se setbackem"\nkvádr 60 40 20\nzaoblit 3 setback 6';
+
+describe("parser: kontrola přesně step", () => {
+  it("volba step / stp zapne i přesnou kontrolu tělesa; EN / DE", () => {
+    const cmd = (l: string) => parseCheckLine(l)?.cmd as { exact?: boolean; step?: boolean; target?: unknown };
+    expect(cmd("kontrola přesně step")).toMatchObject({ exact: true, step: true });
+    expect(cmd("kontrola step")).toMatchObject({ exact: true, step: true });
+    expect(cmd("kontrola sestava přesně step")).toMatchObject({ exact: true, step: true, target: "assembly" });
+    expect(cmd("check exact step")).toMatchObject({ exact: true, step: true });
+    expect(cmd("prüfen genau stp")).toMatchObject({ exact: true, step: true });
+    expect(cmd("kontrola přesně").step).toBeUndefined();
+  });
+});
+
+describe("TG2-PRESNA-KONTROLA: jedna brána – soubor, jak ho načte příjemce", () => {
+  it("závit M30×2: export ✗ out.reload-invalid (check=fail, žádná „věrná kopie“), kontrola přesně step týž kód a týž počet vadných ploch", { timeout: 300_000 }, async () => {
+    const { r, ws, h } = await run(`${THREAD}\nexport step\nkontrola přesně step`);
+    const full = r.full ?? "";
+    // export (L4) i kontrola přesně step (L5) dají TENTÝŽ nález – stručný protokol je sloučí do jednoho řádku „L4,L5 ×2“
+    const lines = full.split("\n").filter((l) => /out\.reload-invalid/.test(l));
+    expect(lines.length, full).toBe(1);
+    expect(lines[0]).toMatch(/^✗ L4,L5 ×2 out\.reload-invalid .*NEPROJDE úplnou přesnou kontrolou platnosti .*vadných ploch \d+ z \d+/);
+    const bad = [/vadných ploch (\d+)/.exec(lines[0])![1]];
+    expect(full).not.toMatch(/→ věrná kopie modelu/);
+    expect(r.protocol).toMatch(/check=fail/);
+    // doklad z geometrie: model přesně platný, soubor po načtení bez přepočtu přesně neplatný
+    const d = ws.present();
+    const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
+    expect(model.validExact).toBe(true);
+    expect(file.validExact).toBe(false);
+    expect(Number(bad[0])).toBe(file.badFaces);
+  });
+
+  it("VER-TXT-01 / REG-3-2: setback na všech hranách – export ✗ a po otevření téhož souboru ⚠ geom.exact-invalid (jeden pravdivý verdikt, nikdy ✓ a pak ✗)", { timeout: 300_000 }, async () => {
+    const a = await run(`${SETBACK}\nexport step "sb"`);
+    const fa = a.r.full ?? "";
+    expect(fa).toMatch(/✗ L\d+ out\.reload-invalid /);
+    expect(fa).not.toMatch(/→ věrná kopie modelu/);
+    expect(a.r.protocol).toMatch(/check=fail/);
+    const file = [...a.out.values()].find((f) => /\.step$/i.test(f.file.name));
+    expect(file, fa).toBeTruthy();
+    // otevření téhož souboru a přesná kontrola: neplatné – souhlasí s verdiktem exportu (✗ při exportu, ✗ po otevření)
+    const b = await run('otevřít "sb.step"\nkontrola přesně', { "sb.step": file!.data });
+    expect(b.r.full ?? "").toMatch(/valid=0 vcheck=exact/);
+    // opakovaný export otevřeného souboru: zase ✗ (nikdy ✓ věrná kopie)
+    const c = await run('otevřít "sb.step"\nexport step', { "sb.step": file!.data });
+    expect(c.r.full ?? "").toMatch(/✗ L\d+ out\.reload-invalid /);
+    expect(c.r.full ?? "").not.toMatch(/→ věrná kopie modelu/);
+  });
+
+  it("kvádr: export ✓ věrná kopie a kontrola přesně step ✓ věrná kopie (žádný nález)", { timeout: 300_000 }, async () => {
+    const { r } = await run('nový díl "Kvádr"\nkvádr 40 30 20\nexport step\nkontrola přesně step');
+    const full = r.full ?? "";
+    expect(full.match(/→ věrná kopie modelu/g)?.length, full).toBe(2);
+    expect(full).not.toMatch(/out\.reload-invalid|out\.check-failed/);
+    expect(r.protocol).toMatch(/check=ok/);
+  });
+
+  it("REG-2-2: kvádr + anuloid sjednocené jako dvě tělesa – STEP nese obě tělesa (plocha anuloidu bez hran se v souboru neztratí)", { timeout: 300_000 }, async () => {
+    const { r, ws, h } = await run('nový díl "Kvádr a anuloid"\nkvádr 20 20 20\nskica XY: kružnice 4 v 40 0\nrotovat 360 osa Y\nexport step');
+    const d = ws.present();
+    const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
+    expect(model.solids).toBe(2);
+    expect(file.solids).toBe(2);
+    expect(Math.abs(file.volume - model.volume) / model.volume).toBeLessThan(1e-3);
+    expect(r.full ?? "").toMatch(/→ věrná kopie modelu/);
+  });
+});
