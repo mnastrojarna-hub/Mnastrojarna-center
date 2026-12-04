@@ -468,8 +468,10 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
   } else {
     const q1 = agentToView(dim.p1);
     const q2 = agentToView(dim.p2);
-    inView(v, q1, name);
-    inView(v, q2, name);
+    // střed oblouku pohledu smí ležet mimo pohled (kóta polohy středu R75 / R250 – R16, vlna 24 kolo 3)
+    const arcCenter = (q: Vec2) => ents.some((e) => e.t === "arc" && near(e.c, q, Math.max(0.02, 0.5 / v.s)));
+    if (!arcCenter(q1)) inView(v, q1, name);
+    if (!arcCenter(q2)) inView(v, q2, name);
     const s1 = snapView(v, q1, 1.5, "point");
     const s2 = snapView(v, q2, 1.5, "point");
     const a = s1.q;

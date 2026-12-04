@@ -268,9 +268,9 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
           const onEdge = lines.some((l) => Math.abs(l.a[1 - k] - l.b[1 - k]) > 1e-9 && Math.abs(l.a[k] - l.b[k]) <= 1e-6 && eq(l.a[k]));
           const onAxis = cls.some((x) => !x.mark && Math.abs(x.a[k] - x.b[k]) <= 1e-6 && eq(x.a[k]));
           if (onEdge || onAxis) continue;
-          // pohled souměrný podle přímky středem (deska s obloukem mezi boky, drážka uprostřed čepu): automatické osy ji
-          // protáhnou přes celý pohled jako osu souměrnosti, poloha středu je určena souměrností a celkovým rozměrem
-          if (opts.centerLines !== false && symmetricAbout(ents, k, c, tol)) continue;
+          // pohled souměrný podle přímky středem (deska s obloukem mezi boky, drážka uprostřed čepu): značka středu (automatická
+          // i ruční) ji protáhne přes celý pohled jako osu souměrnosti, poloha středu je určena souměrností a celkovým rozměrem
+          if (marked && symmetricAbout(ents, k, c, tol)) continue;
           missing.push(k === 0 ? "x" : "y");
         }
       }
@@ -306,7 +306,7 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
   return { total: groups.length, ok, items };
 }
 
-const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",");
+const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",").replace(/^-/, "−");
 const VIEW_CS: Record<string, string> = { front: "přední", back: "zadní", top: "horní", bottom: "spodní", left: "levý", right: "pravý", section: "řez A–A" };
 const viewName = (k: string) => tr(VIEW_CS[k] ?? k);
 

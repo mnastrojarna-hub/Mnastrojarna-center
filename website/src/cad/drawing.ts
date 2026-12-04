@@ -5085,7 +5085,10 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
           const pv = d.views.find((v) => v.key === a.view);
           const tolM = Math.max(1e-3, 1e-4 * m.r);
           const arc = pv?.ents?.find((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc" && Math.abs(e.r - m.r) <= tolM && Math.hypot(e.c[0] - m.c[0], e.c[1] - m.c[1]) <= tolM);
-          for (const pts of centerMarkLines(S(a.view, m.c), m.r * (pv?.s ?? 1), arc?.a0 ?? 0, arc?.da ?? 2 * Math.PI, d.frameRect)) polys.push({ layer: "center", pts });
+          // pohled souměrný podle přímky středem → osa souměrnosti přes celý pohled (jako automatické osy)
+          const tolS = Math.max(0.01, 0.2 / (pv?.s || 1));
+          const sym = pv?.ents && !pv.brk?.length ? { ...(symmetricAbout(pv.ents, 0, m.c[0], tolS) ? { x: [pv.py, pv.py + pv.h * pv.s] as [number, number] } : {}), ...(symmetricAbout(pv.ents, 1, m.c[1], tolS) ? { y: [pv.px, pv.px + pv.w * pv.s] as [number, number] } : {}) } : {};
+          for (const pts of centerMarkLines(S(a.view, m.c), m.r * (pv?.s ?? 1), arc?.a0 ?? 0, arc?.da ?? 2 * Math.PI, d.frameRect, sym)) polys.push({ layer: "center", pts });
           break;
         }
         polys.push({ layer: "center", pts: [S(a.view, a.a), S(a.view, a.b)] });
