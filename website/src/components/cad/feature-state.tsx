@@ -6,6 +6,7 @@
  */
 import { featureState, levelsText, uncheckedText } from "@/cad/feature-levels";
 import { tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice";
 import type { FeatureStatus } from "@/cad/types";
 
 /** atributy řádku prvku: stav, úroveň účinku, úroveň tělesa a text úrovní (jako za ✓ v protokolu) */
@@ -37,7 +38,7 @@ export function FeatureStateBadge({ st }: { st: FeatureStatus | undefined }) {
     );
   if (state === "warn")
     return (
-      <span data-feature-warning className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-amber-500 text-[10px] font-bold text-white" title={st.warning}>
+      <span data-feature-warning className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-amber-500 text-[10px] font-bold text-white" title={guiAdvice(st.warning)}>
         ⚠
       </span>
     );
@@ -51,8 +52,8 @@ export function FeatureStateBadge({ st }: { st: FeatureStatus | undefined }) {
 /** řádek pod aktivním prvkem: chyba, varování, nebo úrovně stavu (účinek · těleso) */
 export function FeatureStateNote({ st }: { st: FeatureStatus | undefined }) {
   if (!st) return null;
-  if (!st.ok) return <p className="mx-2 mb-1 rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">{st.error}</p>;
-  if (st.warning) return <p className="mx-2 mb-1 rounded bg-amber-500/15 px-2 py-1 text-[11px] text-amber-800">{st.warning}</p>;
+  if (!st.ok) return <p className="mx-2 mb-1 rounded bg-brand/10 px-2 py-1 text-[11px] text-brand-600">{guiAdvice(st.error)}</p>;
+  if (st.warning) return <p className="mx-2 mb-1 rounded bg-amber-500/15 px-2 py-1 text-[11px] text-amber-800">{guiAdvice(st.warning)}</p>;
   const lv = levelsText(st);
   return lv ? (
     <p data-feature-levels-note className="mx-2 mb-1 rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#4a5663]">

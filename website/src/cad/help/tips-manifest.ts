@@ -160,6 +160,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["asm/delete", "Odebrat", "Sestava › Přesun"],
     ["sub", "Podsestava", "Sestava › Přesun"],
     ["mold", "Rám formy", "Sestava › Formy"],
+    ["derive", "Svařenec / odvozený díl", "Sestava › Díl ze sestavy"],
     ["menu:screw/*", "* (M6 × 20, M6 × 40, M6 × 60, M8 × 20, M8 × 40, M8 × 60, M10 × 20, M10 × 40, M10 × 60, M12 × 20, M12 × 40, M12 × 60, M16 × 20, M16 × 40, M16 × 60)", "Sestava › Normálie › Šroub ISO 4762 ▼"],
     ["menu:pillar/*", "* (Ø16 × 80, Ø20 × 100, Ø24 × 120, Ø30 × 150, Ø40 × 200)", "Sestava › Normálie › Vodicí sloupek ▼"],
     ["menu:bush/*", "* (Ø16 × 32, Ø20 × 40, Ø24 × 48, Ø30 × 60, Ø40 × 80)", "Sestava › Normálie › Vodicí pouzdro ▼"],

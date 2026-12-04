@@ -72,6 +72,8 @@ export function useTopology(doc: CadDoc | null): { topo: TopologyResult | null; 
 
 /** A6 / B07e (U3): posun seznamu podle prvku a druhu – po přestavění formuláře se seznam vrátí tam, kde byl */
 const scrollMemo = new Map<string, number>();
+/** VER-A6 / B07e (w24r4): naposledy použitý řádek – po přestavbě formuláře se mu vrátí fokus (klávesnice pokračuje tam, kde byla) */
+const focusMemo = new Map<string, number>();
 
 export function EntityMultiPick({ doc, kind, value, onChange, onClose, title, memoKey }: { doc: CadDoc; kind: Kind; value: number[]; onChange: (v: number[]) => void; onClose: () => void; title?: string; memoKey?: string }) {
   // seznam pracuje se stavem tělesa z otevření (indexy se vztahují k tělesu před prvkem, které se při výběru nemění) –
@@ -85,9 +87,18 @@ export function EntityMultiPick({ doc, kind, value, onChange, onClose, title, me
   const box = useRef<HTMLDivElement>(null);
   const sk = memoKey ? `${memoKey}:${kind}` : null;
   useEffect(() => {
-    if (sk && box.current && topo) box.current.scrollTop = scrollMemo.get(sk) ?? 0;
+    if (!sk || !box.current || !topo) return;
+    box.current.scrollTop = scrollMemo.get(sk) ?? 0;
+    // fokus jen tehdy, když ho nedrží jiné pole dialogu (hledání, pravidlo) – posun se fokusem nemění
+    const fi = focusMemo.get(sk);
+    const act = document.activeElement;
+    if (fi !== undefined && (!act || act === document.body || !box.current.closest("[role=dialog], [data-entity-pick]")?.contains(act))) box.current.querySelector<HTMLInputElement>(`[data-entity-row="${fi}"] input`)?.focus({ preventScroll: true });
   }, [sk, topo]);
   useEffect(() => () => setListHint(null), []);
+  const close = () => {
+    if (sk) focusMemo.delete(sk);
+    onClose();
+  };
   const [rule, setRule] = useState("");
   const [ruleErr, setRuleErr] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -122,7 +133,7 @@ export function EntityMultiPick({ doc, kind, value, onChange, onClose, title, me
     }
   };
   return (
-    <Modal title={title ?? (kind === "faces" ? tr("Vybrat plochy ze seznamu") : tr("Vybrat hrany ze seznamu"))} icon="table" tone="tool" onClose={onClose} width="max-w-2xl" footer={<Btn primary onClick={onClose}>{tr("Hotovo")}</Btn>}>
+    <Modal title={title ?? (kind === "faces" ? tr("Vybrat plochy ze seznamu") : tr("Vybrat hrany ze seznamu"))} icon="table" tone="tool" onClose={close} width="max-w-2xl" footer={<Btn primary onClick={close}>{tr("Hotovo")}</Btn>}>
       <div className="space-y-2 text-[12.5px]" data-entity-pick={kind}>
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-[200px] flex-1">
@@ -172,10 +183,16 @@ export function EntityMultiPick({ doc, kind, value, onChange, onClose, title, me
               data-entity-row={r.index}
               // B07e (U3): najetí na řádek zvýrazní plochu / hranu v modelu (list-hint.ts)
               onMouseEnter={() => setListHint({ kind: kind === "faces" ? "face" : "edge", index: r.index })}
-              onFocus={() => setListHint({ kind: kind === "faces" ? "face" : "edge", index: r.index })}
+              onFocus={() => {
+                setListHint({ kind: kind === "faces" ? "face" : "edge", index: r.index });
+                if (sk) focusMemo.set(sk, r.index);
+              }}
               className={cn("flex cursor-pointer items-center gap-2 border-b border-[#eef2f6] px-2 py-1 last:border-b-0 hover:bg-[#f3f6f9]", sel.has(r.index) && "bg-brand/5")}
             >
-              <input type="checkbox" className="accent-[#E03930]" checked={sel.has(r.index)} onChange={() => toggle(r.index)} />
+              <input type="checkbox" className="accent-[#E03930]" checked={sel.has(r.index)} onChange={() => {
+                if (sk) focusMemo.set(sk, r.index);
+                toggle(r.index);
+              }} />
               <span className="w-[74px] shrink-0 font-medium">
                 {label} {r.index + 1}
               </span>

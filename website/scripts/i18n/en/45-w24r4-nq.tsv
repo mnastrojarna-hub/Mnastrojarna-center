@@ -1,0 +1,143 @@
+# vlna 24, kolo 4, stopa nq – formuláře a obsluha (zrcadlový díl, odvozený díl / svařenec, opakování tvarů plechu, mez zjemnění, referenční síť, náhled kola, rady GUI místo textových příkazů)
+ · pohyb vůle zjemnit [hloubka 6] [mezipolohy 200]	 · motion clearance refine [depth 6] [budget 200]
+ · řady {0} × rozteč {1}	 · rows {0} × pitch {1}
+ (mez zjemnění: hloubka {0}, mezipolohy {1})	 (refinement limit: depth {0}, intermediate positions {1})
+; nebo vyšší mez zjemnění (nyní hloubka {0}, mezipolohy {1}): pohyb vůle zjemnit hloubka N mezipolohy M	; or a higher refinement limit (now depth {0}, intermediate positions {1}): motion clearance refine depth N budget M
+(panel Pozice a překryvy › Kusovník: ve sloupcích vlevo od razítka)	(panel Positions and overlaps › Parts list: in columns left of the title block)
+(plochy ukáže strom modelu › Popisy ploch)	(the model tree › Face notes shows the faces)
+(pohyb kolize)	(motion collisions)
+(pohyb vůle seznam)	(motion clearance list)
+(sekce Pohledy v okně výkresu)	(Views section in the drawing window)
+(všechny dvojice: Tabulka CSV)	(all pairs: CSV table)
+(výkres kusovník sloupce | list)	(drawing bom columns | sheet)
+(výkres pohledy …)	(drawing views …)
+(výkres stav ukáže plochy)	(drawing status shows the faces)
+(zaškrtněte „Kontrolovat kolize v pohybu“)	(tick “Check collisions during motion”)
+{0} – odvozený díl	{0} – derived part
+{0} – svařenec	{0} – weldment
+{0} (zrcadlová)	{0} (mirrored)
+{0} (zrcadlový díl {1})	{0} (mirrored part {1})
+{0} (zrcadlový díl)	{0} (mirrored part)
+{0} (zrcadlový)	{0} (mirrored)
+⚠ sestava „{0}“ se od převzetí změnila – obnovit: sestava odvozený obnovit	⚠ assembly “{0}” has changed since it was taken over – refresh: assembly derived refresh
+⚠ sestava „{0}“ se od převzetí změnila – tlačítko „Obnovit ze sestavy“	⚠ assembly “{0}” has changed since it was taken over – button “Refresh from assembly”
+✓ odpovídá sestavě „{0}“ ({1} komponent)	✓ matches assembly “{0}” ({1} components)
+✓ odvozený díl „{0}“ ze sestavy „{1}“ v nové záložce: {2} komponent {3} – vazba na sestavu: po změně sestavy „Obnovit ze sestavy“ (text sestava odvozený obnovit)	✓ derived part “{0}” from assembly “{1}” in a new tab: {2} components {3} – linked to the assembly: after the assembly changes use “Refresh from assembly” (text assembly derived refresh)
+✓ odvozený díl obnoven ze sestavy „{0}“ ({1} komponent)	✓ derived part refreshed from assembly “{0}” ({1} components)
+✓ odvozený díl už odpovídá sestavě „{0}“	✓ the derived part already matches assembly “{0}”
+✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4}{5} (zrcadlí se poloha a natočení, tvar dílu se nezrcadlí – zrcadlový díl: volba tvar)	✓ mirror of “{0}” about {1}{2} → “{3}” {4}{5} (position and orientation are mirrored, the part shape is not – mirrored part: option geometry)
+✓ zrcadlení „{0}“ podle {1}{2} → zrcadlový díl „{3}“ {4}{5} (přesný zrcadlový obraz; nový díl bez čísla výkresu)	✓ mirror of “{0}” about {1}{2} → mirrored part “{3}” {4}{5} (exact mirror image; new part without a drawing number)
+1 = bez opakování; řada jde po 1. ose plochy (u vodorovné plochy X)	1 = no repetition; the row runs along the 1st axis of the face (X on a horizontal face)
+Bod na síti	Point on mesh
+Body	Points
+Díl ze sestavy	Part from assembly
+díly sestavy na svých místech jako jeden díl s vazbou na sestavu	assembly parts in place as one part linked to the assembly
+Díly sestavy na svých místech jako jeden díl. Po změně dílu převezměte díl do sestavy (Kusovník › Obnovit z dílů) a potom zde Obnovit ze sestavy.	Assembly parts in place as one part. After a part changes, take it over into the assembly (Parts list › Refresh from parts) and then Refresh from assembly here.
+hloubka zjemnění	refinement depth
+Hloubka zjemnění	Refinement depth
+Hloubka zjemnění: celé číslo {0} až {1}	Refinement depth: whole number {0} to {1}
+hloubka zjemnění: celé číslo {0} až {1} (výchozí {2} = 1/64 kroku)	refinement depth: whole number {0} to {1} (default {2} = 1/64 of a step)
+chybí název komponenty: sestava zrcadlit "Čep" XY|XZ|YZ [odsazení N] [tvar|poloha]	component name missing: assembly mirror "Pin" XY|XZ|YZ [offset N] [geometry|position]
+ℹ sestava „{0}“ není otevřená – díl drží stav z převzetí ({1} komponent); obnova po otevření sestavy	ℹ assembly “{0}” is not open – the part keeps the state from the takeover ({1} components); refresh after opening the assembly
+ℹ sestava „{0}“ není otevřená – odvozený díl zůstává ze stavu převzetí (otevřete sestavu a obnovte)	ℹ assembly “{0}” is not open – the derived part stays at the takeover state (open the assembly and refresh)
+jako oddělené objemy	as separate volumes
+Jen poloha	Position only
+Jen poloha: zrcadlí se umístění (poloha počátku dílu a natočení), tvar dílu se nezrcadlí. Zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek – jinak leží kopie posunutá.	Position only: the placement is mirrored (part origin position and orientation), the part shape is not. Only a part symmetric about the plane through its origin matches the mirror image – otherwise the copy lies shifted.
+Jen referenční síť (rychle, bez převodu)	Reference mesh only (fast, no conversion)
+karta Sestava › seznam vazeb: Potlačit, nebo změňte hodnotu vazby	Assembly tab › mate list: Suppress, or change the mate value
+karta Sestava › vazba {0}: Preferovaná strana min / max	Assembly tab › mate {0}: Preferred side min / max
+karta Sestava › vazba {0}: Preferovaná strana žádná	Assembly tab › mate {0}: Preferred side none
+Kopie bude: {0}	The copy will be: {0}
+krok {0} v přehrávači studie	step {0} in the study player
+Mez zjemnění dosažena (hloubka {0}, mezipolohy {1}) – zvyšte „Hloubka zjemnění“ / „Mezipolohy celkem“ v nastavení vůle a spusťte studii znovu, nebo zjemněte kroky.	Refinement limit reached (depth {0}, intermediate positions {1}) – increase “Refinement depth” / “Intermediate positions total” in the clearance settings and run the study again, or use finer steps.
+Mezipolohy celkem	Intermediate positions total
+mezipolohy zjemnění	refinement intermediate positions
+mezipolohy zjemnění: celé číslo {0} až {1} (výchozí 4 × počet kroků, nejméně 64)	refinement intermediate positions: whole number {0} to {1} (default 4 × number of steps, at least 64)
+Mezipolohy: celé číslo {0} až {1}	Intermediate positions: whole number {0} to {1}
+Náhled	Preview
+náhled {0} ms · přesný po Vytvořit	preview {0} ms · exact after Create
+Náhled má hrubší síť; přesný model vznikne po Vytvořit.	The preview has a coarser mesh; the exact model is built after Create.
+objem ≈ {0} cm³	volume ≈ {0} cm³
+Obnovit ze sestavy	Refresh from assembly
+Oddělené objemy	Separate volumes
+Odvozený díl nemá snímek sestavy – vytvořte ho v sestavě tlačítkem Svařenec / odvozený díl.	The derived part has no assembly snapshot – create it in the assembly with the Weldment / derived part button.
+Odvozený díl vytvořen.	Derived part created.
+Odvozený díl vzniká ze sestavy – aktivní dokument není sestava.	A derived part is made from an assembly – the active document is not an assembly.
+Odvozený díl ze sestavy	Derived part from assembly
+Odvozený díl ze sestavy „{0}“	Derived part from assembly “{0}”
+Opakování: {0} je nejvýš 200 (zadáno {1}).	Repetition: {0} is at most 200 (entered {1}).
+Opakování: {0} musí být celé číslo 1 nebo více (zadáno {1}).	Repetition: {0} must be a whole number 1 or more (entered {1}).
+Opakování: rozteč je 0 – všechny kusy by ležely na sobě. Zadejte rozteč.	Repetition: the pitch is 0 – all pieces would lie on top of each other. Enter a pitch.
+Opakování: rozteč řad je 0 – zadejte rozteč řad.	Repetition: the row pitch is 0 – enter the row pitch.
+Opakovat – počet kusů v řadě	Repeat – number of pieces in a row
+opakovat {0} × rozteč {1}{2} = {3} ks	repeat {0} × pitch {1}{2} = {3} pcs
+plech žaluzie DÉLKA ŠÍŘKA VÝŠKA v x y [v x y …] [opakovat N rozteč P [řady M rozteč Q]] [natočení 90] [vlevo|vpravo] [dolů] [plocha F3]	sheet louvre LENGTH WIDTH HEIGHT at x y [at x y …] [repeat N pitch P [rows M pitch Q]] [rotation 90] [left|right] [down] [face F3]
+plech: za „{0}“ patří počet kusů – celé číslo 1 až 200 (zadáno {1})	sheet: “{0}” must be followed by the number of pieces – a whole number 1 to 200 (entered {1})
+počet řad	number of rows
+pohyb dynamika	motion dynamics
+pohyb kolize spojitě	motion collisions continuous
+pohyb krok {0}	motion step {0}
+pohyb kroky N	motion steps N
+pohyb kvazistatika	motion quasistatic
+pohyb motor … na mezi chyba	motion motor … at limit error
+pohyb motor … na mezi stop	motion motor … at limit stop
+pohyb motor … zdvih Δ	motion motor … stroke Δ
+pohyb vůle zjemnit hloubka N mezipolohy M	motion clearance refine depth N budget M
+pole Hloubka zjemnění a Mezipolohy celkem v nastavení vůle	fields Refinement depth and Intermediate positions total in the clearance settings
+pole komponenty (kopie „X (2)“…) a zrcadlení komponenty: „tvar“ = zrcadlový díl (přesný zrcadlový obraz, Q-U07), bez volby jen poloha a natočení; protokol vypíše rozsah kopie	component pattern (copies „X (2)“…) and component mirror: “geometry” = mirrored part (exact mirror image, Q-U07), without the option position and rotation only; the log prints the extent of the copy
+pole Počet kroků v panelu studie	the Number of steps field in the study panel
+Ponechat díly jako oddělené objemy	Keep the parts as separate volumes
+Převést na těleso (může trvat déle)	Convert to solid (may take longer)
+půlení úseku mezi kroky: 6 = 1/64 kroku, 10 = 1/1024	halving of the interval between steps: 6 = 1/64 of a step, 10 = 1/1024
+referenční síť – měřeno nad trojúhelníky (přesnost podle sítě)	reference mesh – measured on the triangles (accuracy as per the mesh)
+referenční síť – síťový model (STL) se nepřevádí na těleso, zobrazí a měří se nad trojúhelníky	reference mesh – the mesh model (STL) is not converted to a solid, it is shown and measured on its triangles
+referenční síť {0} trojúhelníků · {1} mm · plocha ≈ {2} cm² · {3} · {4} ms (bez převodu na těleso)	reference mesh {0} triangles · {1} mm · area ≈ {2} cm² · {3} · {4} ms (no conversion to a solid)
+Referenční síť ze souboru {0}: zobrazení a měření nad trojúhelníky (Měřit – klik na síť, přichytí se k vrcholu), bez převodu na těleso. Na síť nejde navázat dalšími prvky.	Reference mesh from file {0}: display and measurement on the triangles (Measure – click the mesh, snaps to a vertex), without conversion to a solid. Further features cannot build on the mesh.
+Referenční síť: formát {0} není síť – vypněte „Referenční síť“ (převod na těleso).	Reference mesh: format {0} is not a mesh – switch off “Reference mesh” (conversion to a solid).
+režim Dynamika v panelu studie	the Dynamics mode in the study panel
+režim Kvazistatika v panelu studie	the Quasi-statics mode in the study panel
+rozpočet mezipoloh za studii (výchozí 4 × kroky, nejméně 64)	budget of intermediate positions per study (default 4 × steps, at least 64)
+rozsah {0}	extent {0}
+Rozsah kopie se ukáže po načtení dílu.	The extent of the copy is shown once the part is loaded.
+Rozteč řad	Row pitch
+Rozteč v řadě	Pitch in the row
+řady po 2. ose plochy (u vodorovné plochy Y, jinak Z)	rows along the 2nd axis of the face (Y on a horizontal face, otherwise Z)
+Sestava „{0}“ nemá žádné viditelné těleso.	Assembly “{0}” has no visible solid.
+Sestava „{0}“ nemá žádnou viditelnou komponentu – odvozený díl by byl prázdný.	Assembly “{0}” has no visible component – the derived part would be empty.
+sestava (přepočet) a pak pohyb spustit	asm (recompute), then motion run
+sestava obnovit {0}	assembly refresh {0}
+sestava odvozený díl jako: chybí název dílu v uvozovkách	assembly derived part as: the part name in quotes is missing
+sestava odvozený obnovit: díl „{0}“ nemá prvek Odvozený díl ze sestavy – odvozený díl vznikne v sestavě: sestava odvozený díl	assembly derived refresh: part “{0}” has no Derived part from assembly feature – a derived part is created in the assembly: assembly derived part
+sestava odvozený: neznámá volba „{0}“ – sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit	assembly derived: unknown option “{0}” – assembly derived part [as "Name"] [separate] | assembly derived refresh
+sestava vazba {0} preferovat min|max	assembly mate {0} prefer min|max
+sestava vazba {0} preferovat ne	asm mate {0} prefer no
+sestava vazba N potlačit | hodnota	assembly mate N suppress | value
+sestava zrcadlit: neznámá volba „{0}“ – XY | XZ | YZ, odsazení N, tvar (zrcadlový díl) | poloha (jen poloha)	assembly mirror: unknown option “{0}” – XY | XZ | YZ, offset N, geometry (mirrored part) | position (position only)
+síť není uzavřená ({0} hran bez páru) – objem se neurčí	the mesh is not closed ({0} unpaired edges) – the volume is not determined
+Síťový model ({0} trojúhelníků) – otevřen jako referenční síť: zobrazení a měření bez převodu na těleso. Modelovat na něm: ve vlastnostech prvku Import „Převést na těleso“ (trvá déle).	Mesh model ({0} triangles) – opened as a reference mesh: display and measurement without conversion to a solid. To model on it: in the Import feature properties “Convert to solid” (takes longer).
+sloučeno do jednoho tělesa (svařenec)	merged into one solid (weldment)
+Sloučit (svařenec)	Merge (weldment)
+Sloučit do jednoho tělesa (svařenec)	Merge into one solid (weldment)
+Stavba sestavy není v tomto jádře dostupná – odvozený díl nelze postavit.	Building assemblies is not available in this kernel – the derived part cannot be built.
+Svařenec / odvozený díl	Weldment / derived part
+svařenec / odvozený díl ze sestavy (GUI-B09): nový díl v záložce s komponentami na svých místech, sloučenými do jednoho tělesa (oddělené = více objemů); vazba na sestavu – v odvozeném dílu „sestava odvozený obnovit“ převezme změněnou sestavu	weldment / derived part from an assembly (GUI-B09): a new part in a tab with the components in place, merged into one solid (separate = several volumes); linked to the assembly – in the derived part “assembly derived refresh” takes over the changed assembly
+svařenec: díly sestavy na svých místech jako jeden díl, s vazbou na sestavu	weldment: assembly parts in place as one part, linked to the assembly
+tlačítko „Obnovit z dílů“	the “Refresh from parts” button
+tlačítko Přepočítat vazby (karta Sestava) a pak Vypočítat pohyb	the Recompute mates button (Assembly tab), then Compute motion
+v řádku motoru volba „na mezi: chyba“	in the motor row the option “at limit: error”
+v řádku motoru volba „na mezi: stop“	in the motor row the option “at limit: stop”
+v úpravě motoru volba „zdvih (relativní posun)“	in the motor editor the option “stroke (relative move)”
+vydat: tlačítko „Vydat list jako rev. {0}“	issue: the “Issue sheet as rev. {0}” button
+vydat: výkres vydat {0}	issue: drawing issue {0}
+vydejte novou revizi: tlačítko „Vydat novou revizi {0}“	issue a new revision: the “Issue new revision {0}” button
+vydejte novou revizi: výkres vydat {0}	issue a new revision: drawing issue {0}
+Vytvořen zrcadlový díl (přesný zrcadlový obraz komponenty).	Mirrored part created (exact mirror image of the component).
+Vzdálenost (síť)	Distance (mesh)
+vzdálenost středů sousedních kusů; záporná = opačným směrem	distance between the centres of adjacent pieces; negative = the opposite direction
+Zahloubit nebo zahloubení smazat: formulář díry › Typ díry	Counterbore it or remove the counterbore: hole form › Hole type
+Zahloubit: upravit "{0}" head={1}; smazat: upravit "{0}" head=none	Counterbore it: edit "{0}" head={1}; remove it: edit "{0}" head=none
+zaškrtněte „Kolize i mezi kroky (spojitě – zjemnění u kontaktu)“	tick “Collisions between steps too (continuous – refinement at contact)”
+Zdrojová sestava	Source assembly
+Zrcadlový díl	Mirrored part
+Zrcadlový díl – {0}	Mirrored part – {0}
+Zrcadlový díl: kopie je přesný zrcadlový obraz komponenty (levý × pravý díl) – nový díl v kusovníku, bez čísla výkresu.	Mirrored part: the copy is an exact mirror image of the component (left × right part) – a new part in the parts list, without a drawing number.

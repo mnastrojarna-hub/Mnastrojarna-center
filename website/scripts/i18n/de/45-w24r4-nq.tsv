@@ -1,0 +1,143 @@
+# Welle 24, Runde 4, Spur nq – Formulare und Bedienung (gespiegeltes Teil, abgeleitetes Teil / Schweißgruppe, Wiederholung von Blechformen, Verfeinerungsgrenze, Referenznetz, Zahnradvorschau, GUI-Hinweise statt Textbefehlen)
+ · pohyb vůle zjemnit [hloubka 6] [mezipolohy 200]	 · bewegung spiel verfeinern [tiefe 6] [zwischenlagen 200]
+ · řady {0} × rozteč {1}	 · Reihen {0} × Teilung {1}
+ (mez zjemnění: hloubka {0}, mezipolohy {1})	 (Verfeinerungsgrenze: Tiefe {0}, Zwischenlagen {1})
+; nebo vyšší mez zjemnění (nyní hloubka {0}, mezipolohy {1}): pohyb vůle zjemnit hloubka N mezipolohy M	; oder eine höhere Verfeinerungsgrenze (jetzt Tiefe {0}, Zwischenlagen {1}): bewegung spiel verfeinern tiefe N zwischenlagen M
+(panel Pozice a překryvy › Kusovník: ve sloupcích vlevo od razítka)	(Bereich Positionen und Überlappungen › Stückliste: in Spalten links vom Schriftfeld)
+(plochy ukáže strom modelu › Popisy ploch)	(die Flächen zeigt der Modellbaum › Flächenbeschriftungen)
+(pohyb kolize)	(bewegung kollisionen)
+(pohyb vůle seznam)	(bewegung spiel liste)
+(sekce Pohledy v okně výkresu)	(Abschnitt Ansichten im Zeichnungsfenster)
+(všechny dvojice: Tabulka CSV)	(alle Paare: CSV-Tabelle)
+(výkres kusovník sloupce | list)	(zeichnung stückliste spalten | blatt)
+(výkres pohledy …)	(zeichnung ansichten …)
+(výkres stav ukáže plochy)	(zeichnung status zeigt die Flächen)
+(zaškrtněte „Kontrolovat kolize v pohybu“)	(„Kollisionen in der Bewegung prüfen“ ankreuzen)
+{0} – odvozený díl	{0} – abgeleitetes Teil
+{0} – svařenec	{0} – Schweißgruppe
+{0} (zrcadlová)	{0} (gespiegelt)
+{0} (zrcadlový díl {1})	{0} (gespiegeltes Teil {1})
+{0} (zrcadlový díl)	{0} (gespiegeltes Teil)
+{0} (zrcadlový)	{0} (gespiegelt)
+⚠ sestava „{0}“ se od převzetí změnila – obnovit: sestava odvozený obnovit	⚠ Baugruppe „{0}“ hat sich seit der Übernahme geändert – aktualisieren: baugruppe abgeleitet aktualisieren
+⚠ sestava „{0}“ se od převzetí změnila – tlačítko „Obnovit ze sestavy“	⚠ Baugruppe „{0}“ hat sich seit der Übernahme geändert – Schaltfläche „Aus Baugruppe aktualisieren“
+✓ odpovídá sestavě „{0}“ ({1} komponent)	✓ entspricht Baugruppe „{0}“ ({1} Komponenten)
+✓ odvozený díl „{0}“ ze sestavy „{1}“ v nové záložce: {2} komponent {3} – vazba na sestavu: po změně sestavy „Obnovit ze sestavy“ (text sestava odvozený obnovit)	✓ abgeleitetes Teil „{0}“ aus Baugruppe „{1}“ in neuem Tab: {2} Komponenten {3} – Verknüpfung zur Baugruppe: nach Änderung der Baugruppe „Aus Baugruppe aktualisieren“ (Text baugruppe abgeleitet aktualisieren)
+✓ odvozený díl obnoven ze sestavy „{0}“ ({1} komponent)	✓ abgeleitetes Teil aus Baugruppe „{0}“ aktualisiert ({1} Komponenten)
+✓ odvozený díl už odpovídá sestavě „{0}“	✓ das abgeleitete Teil entspricht bereits Baugruppe „{0}“
+✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4}{5} (zrcadlí se poloha a natočení, tvar dílu se nezrcadlí – zrcadlový díl: volba tvar)	✓ Spiegelung von „{0}“ an {1}{2} → „{3}“ {4}{5} (Lage und Drehung werden gespiegelt, die Teilform nicht – gespiegeltes Teil: Option geometrisch)
+✓ zrcadlení „{0}“ podle {1}{2} → zrcadlový díl „{3}“ {4}{5} (přesný zrcadlový obraz; nový díl bez čísla výkresu)	✓ Spiegelung von „{0}“ an {1}{2} → gespiegeltes Teil „{3}“ {4}{5} (exaktes Spiegelbild; neues Teil ohne Zeichnungsnummer)
+1 = bez opakování; řada jde po 1. ose plochy (u vodorovné plochy X)	1 = keine Wiederholung; die Reihe läuft entlang der 1. Flächenachse (bei waagerechter Fläche X)
+Bod na síti	Punkt auf dem Netz
+Body	Punkte
+Díl ze sestavy	Teil aus Baugruppe
+díly sestavy na svých místech jako jeden díl s vazbou na sestavu	Baugruppenteile an ihrer Stelle als ein Teil mit Verknüpfung zur Baugruppe
+Díly sestavy na svých místech jako jeden díl. Po změně dílu převezměte díl do sestavy (Kusovník › Obnovit z dílů) a potom zde Obnovit ze sestavy.	Baugruppenteile an ihrer Stelle als ein Teil. Nach einer Teiländerung das Teil in die Baugruppe übernehmen (Stückliste › Aus Teilen aktualisieren) und dann hier Aus Baugruppe aktualisieren.
+hloubka zjemnění	Verfeinerungstiefe
+Hloubka zjemnění	Verfeinerungstiefe
+Hloubka zjemnění: celé číslo {0} až {1}	Verfeinerungstiefe: ganze Zahl {0} bis {1}
+hloubka zjemnění: celé číslo {0} až {1} (výchozí {2} = 1/64 kroku)	Verfeinerungstiefe: ganze Zahl {0} bis {1} (Standard {2} = 1/64 Schritt)
+chybí název komponenty: sestava zrcadlit "Čep" XY|XZ|YZ [odsazení N] [tvar|poloha]	Komponentenname fehlt: baugruppe spiegeln "Stift" XY|XZ|YZ [versatz N] [geometrisch|lage]
+ℹ sestava „{0}“ není otevřená – díl drží stav z převzetí ({1} komponent); obnova po otevření sestavy	ℹ Baugruppe „{0}“ ist nicht geöffnet – das Teil behält den Stand der Übernahme ({1} Komponenten); Aktualisierung nach Öffnen der Baugruppe
+ℹ sestava „{0}“ není otevřená – odvozený díl zůstává ze stavu převzetí (otevřete sestavu a obnovte)	ℹ Baugruppe „{0}“ ist nicht geöffnet – das abgeleitete Teil bleibt beim Stand der Übernahme (Baugruppe öffnen und aktualisieren)
+jako oddělené objemy	als getrennte Volumen
+Jen poloha	Nur Lage
+Jen poloha: zrcadlí se umístění (poloha počátku dílu a natočení), tvar dílu se nezrcadlí. Zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek – jinak leží kopie posunutá.	Nur Lage: gespiegelt wird die Platzierung (Lage des Teilursprungs und Drehung), die Teilform nicht. Dem Spiegelbild entspricht nur ein zur Ebene durch seinen Ursprung symmetrisches Teil – sonst liegt die Kopie verschoben.
+Jen referenční síť (rychle, bez převodu)	Nur Referenznetz (schnell, ohne Umwandlung)
+karta Sestava › seznam vazeb: Potlačit, nebo změňte hodnotu vazby	Registerkarte Baugruppe › Verknüpfungsliste: Unterdrücken, oder den Wert der Verknüpfung ändern
+karta Sestava › vazba {0}: Preferovaná strana min / max	Registerkarte Baugruppe › Verknüpfung {0}: Bevorzugte Seite min / max
+karta Sestava › vazba {0}: Preferovaná strana žádná	Registerkarte Baugruppe › Verknüpfung {0}: Bevorzugte Seite keine
+Kopie bude: {0}	Die Kopie wird: {0}
+krok {0} v přehrávači studie	Schritt {0} im Studien-Player
+Mez zjemnění dosažena (hloubka {0}, mezipolohy {1}) – zvyšte „Hloubka zjemnění“ / „Mezipolohy celkem“ v nastavení vůle a spusťte studii znovu, nebo zjemněte kroky.	Verfeinerungsgrenze erreicht (Tiefe {0}, Zwischenlagen {1}) – „Verfeinerungstiefe“ / „Zwischenlagen gesamt“ in den Spieleinstellungen erhöhen und die Studie erneut starten, oder feinere Schritte wählen.
+Mezipolohy celkem	Zwischenlagen gesamt
+mezipolohy zjemnění	Verfeinerungs-Zwischenlagen
+mezipolohy zjemnění: celé číslo {0} až {1} (výchozí 4 × počet kroků, nejméně 64)	Verfeinerungs-Zwischenlagen: ganze Zahl {0} bis {1} (Standard 4 × Anzahl Schritte, mindestens 64)
+Mezipolohy: celé číslo {0} až {1}	Zwischenlagen: ganze Zahl {0} bis {1}
+Náhled	Vorschau
+náhled {0} ms · přesný po Vytvořit	Vorschau {0} ms · exakt nach Erstellen
+Náhled má hrubší síť; přesný model vznikne po Vytvořit.	Die Vorschau hat ein gröberes Netz; das exakte Modell entsteht nach Erstellen.
+objem ≈ {0} cm³	Volumen ≈ {0} cm³
+Obnovit ze sestavy	Aus Baugruppe aktualisieren
+Oddělené objemy	Getrennte Volumen
+Odvozený díl nemá snímek sestavy – vytvořte ho v sestavě tlačítkem Svařenec / odvozený díl.	Das abgeleitete Teil hat keinen Baugruppen-Schnappschuss – in der Baugruppe mit der Schaltfläche Schweißgruppe / abgeleitetes Teil erstellen.
+Odvozený díl vytvořen.	Abgeleitetes Teil erstellt.
+Odvozený díl vzniká ze sestavy – aktivní dokument není sestava.	Ein abgeleitetes Teil entsteht aus einer Baugruppe – das aktive Dokument ist keine Baugruppe.
+Odvozený díl ze sestavy	Abgeleitetes Teil aus Baugruppe
+Odvozený díl ze sestavy „{0}“	Abgeleitetes Teil aus Baugruppe „{0}“
+Opakování: {0} je nejvýš 200 (zadáno {1}).	Wiederholung: {0} ist höchstens 200 (eingegeben {1}).
+Opakování: {0} musí být celé číslo 1 nebo více (zadáno {1}).	Wiederholung: {0} muss eine ganze Zahl ab 1 sein (eingegeben {1}).
+Opakování: rozteč je 0 – všechny kusy by ležely na sobě. Zadejte rozteč.	Wiederholung: die Teilung ist 0 – alle Stücke würden übereinander liegen. Teilung eingeben.
+Opakování: rozteč řad je 0 – zadejte rozteč řad.	Wiederholung: die Reihenteilung ist 0 – Reihenteilung eingeben.
+Opakovat – počet kusů v řadě	Wiederholen – Anzahl Stücke in einer Reihe
+opakovat {0} × rozteč {1}{2} = {3} ks	wiederholen {0} × Teilung {1}{2} = {3} Stk.
+plech žaluzie DÉLKA ŠÍŘKA VÝŠKA v x y [v x y …] [opakovat N rozteč P [řady M rozteč Q]] [natočení 90] [vlevo|vpravo] [dolů] [plocha F3]	blech kieme LÄNGE BREITE HÖHE bei x y [bei x y …] [wiederholen N teilung P [reihen M teilung Q]] [drehung 90] [links|rechts] [unten] [fläche F3]
+plech: za „{0}“ patří počet kusů – celé číslo 1 až 200 (zadáno {1})	blech: nach „{0}“ gehört die Stückzahl – ganze Zahl 1 bis 200 (eingegeben {1})
+počet řad	Anzahl Reihen
+pohyb dynamika	bewegung dynamik
+pohyb kolize spojitě	bewegung kollision stetig
+pohyb krok {0}	bewegung schritt {0}
+pohyb kroky N	bewegung schritte N
+pohyb kvazistatika	bewegung quasistatisch
+pohyb motor … na mezi chyba	bewegung antrieb … an grenze fehler
+pohyb motor … na mezi stop	bewegung antrieb … an grenze stopp
+pohyb motor … zdvih Δ	bewegung antrieb … hub Δ
+pohyb vůle zjemnit hloubka N mezipolohy M	bewegung spiel verfeinern tiefe N zwischenlagen M
+pole Hloubka zjemnění a Mezipolohy celkem v nastavení vůle	Felder Verfeinerungstiefe und Zwischenlagen gesamt in den Spieleinstellungen
+pole komponenty (kopie „X (2)“…) a zrcadlení komponenty: „tvar“ = zrcadlový díl (přesný zrcadlový obraz, Q-U07), bez volby jen poloha a natočení; protokol vypíše rozsah kopie	Komponentenmuster (Kopien „X (2)“…) und Spiegeln einer Komponente: „geometrisch“ = gespiegeltes Teil (exaktes Spiegelbild, Q-U07), ohne Option nur Lage und Drehung; das Protokoll gibt den Umfang der Kopie aus
+pole Počet kroků v panelu studie	Feld Anzahl Schritte im Studienbereich
+Ponechat díly jako oddělené objemy	Teile als getrennte Volumen belassen
+Převést na těleso (může trvat déle)	In Volumenkörper umwandeln (kann länger dauern)
+půlení úseku mezi kroky: 6 = 1/64 kroku, 10 = 1/1024	Halbierung des Abschnitts zwischen Schritten: 6 = 1/64 Schritt, 10 = 1/1024
+referenční síť – měřeno nad trojúhelníky (přesnost podle sítě)	Referenznetz – auf den Dreiecken gemessen (Genauigkeit gemäß Netz)
+referenční síť – síťový model (STL) se nepřevádí na těleso, zobrazí a měří se nad trojúhelníky	Referenznetz – das Netzmodell (STL) wird nicht in einen Volumenkörper umgewandelt, es wird auf den Dreiecken angezeigt und gemessen
+referenční síť {0} trojúhelníků · {1} mm · plocha ≈ {2} cm² · {3} · {4} ms (bez převodu na těleso)	Referenznetz {0} Dreiecke · {1} mm · Fläche ≈ {2} cm² · {3} · {4} ms (ohne Umwandlung in Volumenkörper)
+Referenční síť ze souboru {0}: zobrazení a měření nad trojúhelníky (Měřit – klik na síť, přichytí se k vrcholu), bez převodu na těleso. Na síť nejde navázat dalšími prvky.	Referenznetz aus Datei {0}: Anzeige und Messung auf den Dreiecken (Messen – Klick auf das Netz, rastet an einem Eckpunkt ein), ohne Umwandlung in Volumenkörper. Weitere Elemente können nicht auf dem Netz aufbauen.
+Referenční síť: formát {0} není síť – vypněte „Referenční síť“ (převod na těleso).	Referenznetz: Format {0} ist kein Netz – „Referenznetz“ ausschalten (Umwandlung in Volumenkörper).
+režim Dynamika v panelu studie	Modus Dynamik im Studienbereich
+režim Kvazistatika v panelu studie	Modus Quasistatik im Studienbereich
+rozpočet mezipoloh za studii (výchozí 4 × kroky, nejméně 64)	Budget an Zwischenlagen je Studie (Standard 4 × Schritte, mindestens 64)
+rozsah {0}	Umfang {0}
+Rozsah kopie se ukáže po načtení dílu.	Der Umfang der Kopie wird nach dem Laden des Teils angezeigt.
+Rozteč řad	Reihenteilung
+Rozteč v řadě	Teilung in der Reihe
+řady po 2. ose plochy (u vodorovné plochy Y, jinak Z)	Reihen entlang der 2. Flächenachse (bei waagerechter Fläche Y, sonst Z)
+Sestava „{0}“ nemá žádné viditelné těleso.	Baugruppe „{0}“ hat keinen sichtbaren Volumenkörper.
+Sestava „{0}“ nemá žádnou viditelnou komponentu – odvozený díl by byl prázdný.	Baugruppe „{0}“ hat keine sichtbare Komponente – das abgeleitete Teil wäre leer.
+sestava (přepočet) a pak pohyb spustit	baugruppe (Neuberechnung), dann bewegung starten
+sestava obnovit {0}	baugruppe aktualisieren {0}
+sestava odvozený díl jako: chybí název dílu v uvozovkách	baugruppe abgeleitet teil als: Teilname in Anführungszeichen fehlt
+sestava odvozený obnovit: díl „{0}“ nemá prvek Odvozený díl ze sestavy – odvozený díl vznikne v sestavě: sestava odvozený díl	baugruppe abgeleitet aktualisieren: Teil „{0}“ hat kein Element Abgeleitetes Teil aus Baugruppe – ein abgeleitetes Teil entsteht in der Baugruppe: baugruppe abgeleitet teil
+sestava odvozený: neznámá volba „{0}“ – sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit	baugruppe abgeleitet: unbekannte Option „{0}“ – baugruppe abgeleitet teil [als "Name"] [getrennt] | baugruppe abgeleitet aktualisieren
+sestava vazba {0} preferovat min|max	baugruppe verknüpfung {0} bevorzugen min|max
+sestava vazba {0} preferovat ne	baugruppe verknüpfung {0} bevorzugen nein
+sestava vazba N potlačit | hodnota	baugruppe verknüpfung N unterdrücken | wert
+sestava zrcadlit: neznámá volba „{0}“ – XY | XZ | YZ, odsazení N, tvar (zrcadlový díl) | poloha (jen poloha)	baugruppe spiegeln: unbekannte Option „{0}“ – XY | XZ | YZ, versatz N, geometrisch (gespiegeltes Teil) | lage (nur Lage)
+síť není uzavřená ({0} hran bez páru) – objem se neurčí	das Netz ist nicht geschlossen ({0} Kanten ohne Partner) – das Volumen wird nicht bestimmt
+Síťový model ({0} trojúhelníků) – otevřen jako referenční síť: zobrazení a měření bez převodu na těleso. Modelovat na něm: ve vlastnostech prvku Import „Převést na těleso“ (trvá déle).	Netzmodell ({0} Dreiecke) – als Referenznetz geöffnet: Anzeige und Messung ohne Umwandlung in Volumenkörper. Darauf modellieren: in den Eigenschaften des Elements Import „In Volumenkörper umwandeln“ (dauert länger).
+sloučeno do jednoho tělesa (svařenec)	zu einem Volumenkörper vereinigt (Schweißgruppe)
+Sloučit (svařenec)	Vereinigen (Schweißgruppe)
+Sloučit do jednoho tělesa (svařenec)	Zu einem Volumenkörper vereinigen (Schweißgruppe)
+Stavba sestavy není v tomto jádře dostupná – odvozený díl nelze postavit.	Der Baugruppenaufbau ist in diesem Kern nicht verfügbar – das abgeleitete Teil kann nicht aufgebaut werden.
+Svařenec / odvozený díl	Schweißgruppe / abgeleitetes Teil
+svařenec / odvozený díl ze sestavy (GUI-B09): nový díl v záložce s komponentami na svých místech, sloučenými do jednoho tělesa (oddělené = více objemů); vazba na sestavu – v odvozeném dílu „sestava odvozený obnovit“ převezme změněnou sestavu	Schweißgruppe / abgeleitetes Teil aus einer Baugruppe (GUI-B09): neues Teil in einem Tab mit den Komponenten an ihrer Stelle, zu einem Volumenkörper vereinigt (getrennt = mehrere Volumen); Verknüpfung zur Baugruppe – im abgeleiteten Teil übernimmt „baugruppe abgeleitet aktualisieren“ die geänderte Baugruppe
+svařenec: díly sestavy na svých místech jako jeden díl, s vazbou na sestavu	Schweißgruppe: Baugruppenteile an ihrer Stelle als ein Teil, mit Verknüpfung zur Baugruppe
+tlačítko „Obnovit z dílů“	Schaltfläche „Aus Teilen aktualisieren“
+tlačítko Přepočítat vazby (karta Sestava) a pak Vypočítat pohyb	Schaltfläche Verknüpfungen neu berechnen (Registerkarte Baugruppe), dann Bewegung berechnen
+v řádku motoru volba „na mezi: chyba“	in der Antriebszeile die Option „an Grenze: Fehler“
+v řádku motoru volba „na mezi: stop“	in der Antriebszeile die Option „an Grenze: Stopp“
+v úpravě motoru volba „zdvih (relativní posun)“	im Antriebseditor die Option „Hub (relative Verschiebung)“
+vydat: tlačítko „Vydat list jako rev. {0}“	freigeben: Schaltfläche „Blatt als Rev. {0} freigeben“
+vydat: výkres vydat {0}	freigeben: zeichnung freigeben {0}
+vydejte novou revizi: tlačítko „Vydat novou revizi {0}“	neue Revision freigeben: Schaltfläche „Neue Revision {0} freigeben“
+vydejte novou revizi: výkres vydat {0}	neue Revision freigeben: zeichnung freigeben {0}
+Vytvořen zrcadlový díl (přesný zrcadlový obraz komponenty).	Gespiegeltes Teil erstellt (exaktes Spiegelbild der Komponente).
+Vzdálenost (síť)	Abstand (Netz)
+vzdálenost středů sousedních kusů; záporná = opačným směrem	Abstand der Mitten benachbarter Stücke; negativ = in Gegenrichtung
+Zahloubit nebo zahloubení smazat: formulář díry › Typ díry	Senken oder Senkung entfernen: Bohrungsformular › Bohrungsart
+Zahloubit: upravit "{0}" head={1}; smazat: upravit "{0}" head=none	Senken: bearbeiten "{0}" head={1}; entfernen: bearbeiten "{0}" head=none
+zaškrtněte „Kolize i mezi kroky (spojitě – zjemnění u kontaktu)“	„Kollisionen auch zwischen Schritten (stetig – Verfeinerung bei Kontakt)“ ankreuzen
+Zdrojová sestava	Quellbaugruppe
+Zrcadlový díl	Gespiegeltes Teil
+Zrcadlový díl – {0}	Gespiegeltes Teil – {0}
+Zrcadlový díl: kopie je přesný zrcadlový obraz komponenty (levý × pravý díl) – nový díl v kusovníku, bez čísla výkresu.	Gespiegeltes Teil: die Kopie ist ein exaktes Spiegelbild der Komponente (linkes × rechtes Teil) – ein neues Teil in der Stückliste, ohne Zeichnungsnummer.

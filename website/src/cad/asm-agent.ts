@@ -20,6 +20,8 @@ import {
   invertPlacement,
   makeSubassembly,
   mirrorComponent,
+  mirrorPreviewBox,
+  boxRangeText,
   moldBase,
   partComponent,
   patternComponent,
@@ -33,6 +35,7 @@ import {
   type HoleCyl,
   holePlan,
 } from "./assembly";
+import { derivedData, derivedPartDoc, isDerived, refreshDerived } from "./derived-part";
 import {
   aliasProblem,
   renameProblem,
@@ -141,6 +144,8 @@ export type AsmEnv = {
   onFacesTruncated?: (key: string, limit: number) => void;
   /** výsledky pohybové studie podle dokumentu: úložiště pracovního prostoru a klíč dokumentu, se kterým prostředí pracuje (cad/motion-cache.ts) */
   motion?: MotionSlot;
+  /** sestava otevřená v záložce podle názvu – odvozený díl ze sestavy (GUI-B09, `sestava odvozený obnovit`) */
+  asmOf?: (name: string) => CadDoc | null;
   /** díl otevřený v záložce podle názvu (`Workspace.findPart`) – zastaralé kopie a `sestava obnovit` (asm-refresh.ts, bod 22g) */
   partOf?: (name: string) => CadDoc | null;
 };
@@ -971,9 +976,14 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "mirror": {
       asmOnly();
       const c = findComp(d, cmd.comp);
-      const doc = mirrorComponent(d, c.id, cmd.plane, cmd.offset);
+      const mode = cmd.mode ?? "position";
+      const doc = mirrorComponent(d, c.id, cmd.plane, cmd.offset, mode);
       const copy = doc.components![(doc.components ?? []).findIndex((x) => x.id === c.id) + 1];
-      log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4} (zrcadlí se poloha a natočení, geometrie dílu se nezrcadlí)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy)));
+      // Q-U07: rozsah kopie v souřadnicích sestavy (obálka dílu) – výsledek je vidět i bez náhledu
+      const bb = c.source.kind === "asm" ? null : ((await env.parts([{ key: sourceKey(c.source), source: c.source }]))[0]?.result?.metrics?.bbox ?? null);
+      const range = bb ? ` · ${tr("rozsah {0}", boxRangeText(mirrorPreviewBox(bb as [Vec3, Vec3], c.placement, cmd.plane, cmd.offset, mode)))}` : "";
+      if (mode === "geometry") log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → zrcadlový díl „{3}“ {4}{5} (přesný zrcadlový obraz; nový díl bez čísla výkresu)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy), range));
+      else log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4}{5} (zrcadlí se poloha a natočení, tvar dílu se nezrcadlí – zrcadlový díl: volba tvar)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy), range));
       return done(doc, true);
     }
     case "bolt":
@@ -1099,6 +1109,22 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "refresh":
       asmOnly();
       return refreshCmd(d, cmd, env, log, (doc) => resolve(doc));
+    case "derive": {
+      // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce; v odvozeném dílu `obnovit` převezme stav sestavy
+      const asmOf = env.asmOf ?? (() => null);
+      if (cmd.refresh || d.kind !== "assembly") {
+        if (!d.features.some(isDerived)) throw new Error(tr("sestava odvozený obnovit: díl „{0}“ nemá prvek Odvozený díl ze sestavy – odvozený díl vznikne v sestavě: sestava odvozený díl", d.name));
+        const r = refreshDerived(d, asmOf);
+        for (const n of r.missing) log.push(tr("ℹ sestava „{0}“ není otevřená – odvozený díl zůstává ze stavu převzetí (otevřete sestavu a obnovte)", n));
+        for (const n of r.current) log.push(tr("✓ odvozený díl už odpovídá sestavě „{0}“", n));
+        for (const n of r.refreshed) log.push(tr("✓ odvozený díl obnoven ze sestavy „{0}“ ({1} komponent)", n, derivedData(asmOf(n)!).count));
+        return done(r.doc, r.refreshed.length > 0);
+      }
+      const part = derivedPartDoc(d, { name: cmd.name, join: cmd.join });
+      const data = part.features[0].type === "ext" ? (part.features[0].data as { count: number }) : { count: 0 };
+      log.push(tr("✓ odvozený díl „{0}“ ze sestavy „{1}“ v nové záložce: {2} komponent {3} – vazba na sestavu: po změně sestavy „Obnovit ze sestavy“ (text sestava odvozený obnovit)", part.name, d.name, data.count, cmd.join === "fuse" ? tr("sloučeno do jednoho tělesa (svařenec)") : tr("jako oddělené objemy")));
+      return done(part, true, { newTab: true });
+    }
     case "moldbase": {
       const p = cmd.params;
       const doc = moldBase(p, cmd.name ?? tr("Rám formy {0}×{1}", p.width, p.length));

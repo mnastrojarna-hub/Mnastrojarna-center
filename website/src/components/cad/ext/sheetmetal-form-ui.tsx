@@ -110,7 +110,7 @@ function ParamField({ f, p, onChange }: { f: ExtF; p: ExtParam; onChange: (patch
   const v = f.data?.[p.key];
   switch (p.kind) {
     case "number":
-      return <Num label={p.label} value={typeof v === "number" ? v : 0} step={p.step ?? 0.5} min={p.min} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => onChange({ [p.key]: p.max != null ? Math.min(p.max, n) : n })} />;
+      return <Num label={p.label} value={typeof v === "number" ? v : (p.min ?? 0)} step={p.step ?? 0.5} min={p.min} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => onChange({ [p.key]: p.max != null ? Math.min(p.max, n) : n })} />;
     case "bool":
       return (
         <label className="flex items-center gap-2 text-[13px]">

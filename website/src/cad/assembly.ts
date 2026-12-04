@@ -6,6 +6,7 @@ import { groupKey, groupLabel } from "./asm-groups";
 import { bomCsvText, supplyOf, supplyRank, type BomLine } from "./bom-model";
 import { tr } from "./i18n";
 import { springEffective } from "./asm-spring-geom";
+import { bodiesAt } from "./bodies";
 import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
 
 // ---------------- matice ----------------
@@ -846,30 +847,101 @@ export function patternComponent(doc: CadDoc, compId: string, p: CompPattern): C
   return { ...doc, components: next };
 }
 
+/** Způsob zrcadlení komponenty (Q-U07): `position` = kopie se zrcadlenou polohou (tvar dílu stejný), `geometry` = zrcadlový díl. */
+export type MirrorMode = "position" | "geometry";
+const MIRROR_PLANES: Record<"XY" | "XZ" | "YZ", 0 | 1 | 2> = { YZ: 0, XZ: 1, XY: 2 };
+const LOCAL_PLANE: PlaneName3[] = ["YZ", "XZ", "XY"];
+type PlaneName3 = "XY" | "XZ" | "YZ";
+
+/** Poloha zrcadlené kopie: poloha přesně zrcadlená, natočení převedené na vlastní rotaci R' = S·R·S. */
+export function mirroredPlacement(p: Placement, plane: PlaneName3, offset = 0): Placement {
+  const k = MIRROR_PLANES[plane];
+  const S: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  S[k * 4] = -1;
+  const pos: Vec3 = [...p.position] as Vec3;
+  pos[k] = 2 * offset - pos[k];
+  return { position: pos, rotation: eulerXYZ(mul3(mul3(S, rotMatrix(p.rotation)), S)) };
+}
+
 /**
- * Zrcadlení komponenty podle roviny (XY/XZ/YZ s odsazením). Poloha se zrcadlí přesně; natočení se převede
- * na vlastní rotaci (R' = S·R·S), takže geometrie dílu se nezrcadlí – přesné jen pro symetrické díly.
+ * Zdroj komponenty zrcadlený v jejích vlastních souřadnicích rovinou kolmou na osu `k` přes počátek (Q-U07). Spolu s
+ * `mirroredPlacement` dá přesný zrcadlový obraz: S·(R·x + p) + 2·o·e = (S·R·S)·(S·x) + p'. Díl = na konec historie prvek Zrcadlení
+ * (bez originálu) pro každé těleso; importovaný soubor = díl s importem a zrcadlením; podsestava = každá komponenta zrcadlená stejně.
  */
-export function mirrorComponent(doc: CadDoc, compId: string, plane: "XY" | "XZ" | "YZ", offset = 0): CadDoc {
+export function mirrorSource(s: ComponentSource, k: 0 | 1 | 2): ComponentSource {
+  const plane = LOCAL_PLANE[k];
+  const mirrorPart = (d: CadDoc): CadDoc => {
+    const st = bodiesAt(d);
+    const names = st.started ? st.names : [];
+    const feats: Feature[] = names.map((b) => ({ id: uid(), name: names.length > 1 ? tr("Zrcadlový díl – {0}", b) : tr("Zrcadlový díl"), type: "mirror", plane, offset: 0, keepOriginal: false, ...(names.length > 1 ? { body: b } : {}) }));
+    return { ...d, name: tr("{0} (zrcadlový)", d.name), features: [...d.features, ...feats] };
+  };
+  if (s.kind === "part") return { kind: "part", doc: mirrorPart(s.doc) };
+  if (s.kind === "file") return { kind: "part", doc: mirrorPart({ ...emptyDoc(s.fileName.replace(/\.[^.]+$/, "")), features: [{ id: uid(), name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] }) };
+  const sub = s.doc;
+  return { kind: "asm", doc: { ...sub, name: tr("{0} (zrcadlová)", sub.name), components: (sub.components ?? []).map((c) => ({ ...c, placement: mirroredPlacement(c.placement, plane, 0), source: mirrorSource(c.source, k) })) } };
+}
+
+/**
+ * Zrcadlení komponenty podle roviny (XY/XZ/YZ s odsazením). `position` (výchozí, jako dřív): poloha se zrcadlí přesně, natočení se
+ * převede na vlastní rotaci, geometrie dílu se nezrcadlí – přesné jen pro díly souměrné podle roviny přes svůj počátek.
+ * `geometry` (Q-U07): kopie je zrcadlový díl (levý × pravý) – přesný zrcadlový obraz komponenty; nový díl bez čísla výkresu a bez
+ * vazby na záložku (je to jiný díl než originál).
+ */
+export function mirrorComponent(doc: CadDoc, compId: string, plane: PlaneName3, offset = 0, mode: MirrorMode = "position"): CadDoc {
   const comps = doc.components ?? [];
   const i = comps.findIndex((c) => c.id === compId);
   const c = comps[i];
   if (!c) throw new Error(tr("Komponenta nenalezena."));
-  const k = plane === "YZ" ? 0 : plane === "XZ" ? 1 : 2;
-  const S: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  S[k * 4] = -1;
-  const pos: Vec3 = [...c.placement.position] as Vec3;
-  pos[k] = 2 * offset - pos[k];
-  const R = rotMatrix(c.placement.rotation);
-  const R2 = mul3(mul3(S, R), S);
+  const placement = mirroredPlacement(c.placement, plane, offset);
   // jako u pole: druhé zrcadlení téže komponenty dostane volný název „X (zrcadlo 2)“, ne druhé „X (zrcadlo)“
   const names = new Set(comps.map((x) => x.name));
-  let name = `${c.name} (zrcadlo)`;
-  for (let m = 2; names.has(name); m++) name = `${c.name} (zrcadlo ${m})`;
-  const copy: AsmComponent = componentCopy(c, { name, placement: { position: pos, rotation: eulerXYZ(R2) }, fixed: false });
+  const base = mode === "geometry" ? tr("{0} (zrcadlový díl)", c.name) : `${c.name} (zrcadlo)`;
+  let name = base;
+  for (let m = 2; names.has(name); m++) name = mode === "geometry" ? tr("{0} (zrcadlový díl {1})", c.name, m) : `${c.name} (zrcadlo ${m})`;
+  let copy: AsmComponent = componentCopy(c, { name, placement, fixed: false });
+  if (mode === "geometry") {
+    const { number: _n, origin: _o, spring: _s, ...rest } = copy;
+    void _n;
+    void _o;
+    void _s;
+    copy = { ...rest, source: mirrorSource(c.source, MIRROR_PLANES[plane]) };
+  }
   const next = [...comps];
   next.splice(i + 1, 0, copy);
   return { ...doc, components: next };
+}
+
+/**
+ * Náhled zrcadlení (Q-U07): obálka kopie v souřadnicích sestavy z obálky dílu (souřadnice dílu) – pro okno panelu a protokol
+ * textového příkazu ještě před potvrzením. U `geometry` je to přesně zrcadlený obraz obálky originálu.
+ */
+export function mirrorPreviewBox(local: [Vec3, Vec3], p: Placement, plane: PlaneName3, offset: number, mode: MirrorMode): [Vec3, Vec3] {
+  const k = MIRROR_PLANES[plane];
+  const q = mirroredPlacement(p, plane, offset);
+  const lo: Vec3 = [...local[0]] as Vec3;
+  const hi: Vec3 = [...local[1]] as Vec3;
+  if (mode === "geometry") {
+    lo[k] = -local[1][k];
+    hi[k] = -local[0][k];
+  }
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) {
+    const w = transformPoint(q, [x, y, z]);
+    for (let j = 0; j < 3; j++) {
+      min[j] = Math.min(min[j], w[j]);
+      max[j] = Math.max(max[j], w[j]);
+    }
+  }
+  const rd = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
+  return [min.map(rd) as Vec3, max.map(rd) as Vec3];
+}
+
+/** Rozsah obálky textem „X 55…60 · Y 0…10 · Z 0…10“ (náhled zrcadlení v panelu i protokolu). */
+export function boxRangeText(b: [Vec3, Vec3]): string {
+  const f = (v: number) => String(Math.round(v * 1000) / 1000 + 0).replace(".", ",");
+  return ["X", "Y", "Z"].map((a, j) => `${a} ${f(b[0][j])}…${f(b[1][j])}`).join(" · ");
 }
 
 // ---------------- šroubový spoj ----------------

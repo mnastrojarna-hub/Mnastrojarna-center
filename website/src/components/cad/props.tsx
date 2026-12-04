@@ -734,7 +734,26 @@ export function FeatureProps({
               </>
             );
           case "import":
-            return <Info>{tr("Importovaný soubor:")}{" "}{f.fileName} ({f.format.toUpperCase()}{tr("). Na model můžete navázat dalšími prvky (díry, zaoblení, odebrání…).")}</Info>;
+            // A5 (w24r4): síťový model jako referenční síť (bez převodu) × těleso z plošek – velké tlačítko, výchozí u velké sítě
+            if (f.format === "stl" && f.ref)
+              return (
+                <div className="space-y-2" data-import-ref="on">
+                  <Info>{tr("Referenční síť ze souboru {0}: zobrazení a měření nad trojúhelníky (Měřit – klik na síť, přichytí se k vrcholu), bez převodu na těleso. Na síť nejde navázat dalšími prvky.", f.fileName)}</Info>
+                  <button type="button" data-import-convert onClick={() => set({ ref: undefined })} className="w-full rounded-md bg-brand px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-600">
+                    {tr("Převést na těleso (může trvat déle)")}
+                  </button>
+                </div>
+              );
+            return (
+              <div className="space-y-2" data-import-ref="off">
+                <Info>{tr("Importovaný soubor:")}{" "}{f.fileName} ({f.format.toUpperCase()}{tr("). Na model můžete navázat dalšími prvky (díry, zaoblení, odebrání…).")}</Info>
+                {f.format === "stl" && (
+                  <button type="button" data-import-make-ref onClick={() => set({ ref: true })} className="w-full rounded-md border border-[#cfd6de] bg-white px-3 py-2 text-[13px] hover:border-brand hover:text-brand">
+                    {tr("Jen referenční síť (rychle, bez převodu)")}
+                  </button>
+                )}
+              </div>
+            );
         }
       })()}
     </div>

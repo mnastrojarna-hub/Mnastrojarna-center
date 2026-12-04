@@ -598,7 +598,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
         pending = { docId: h().docId(), name: file.name, t0, kind: "asm", bytes: file.size };
       } else {
         const name = file.name.replace(/\.[^.]+$/, "");
-        const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data };
+        const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) };
         const base = as === "tab" || !emptyDocLike(cur) || asm ? { app: "mnastrojarna-cad" as const, version: 2 as const, name, material: "ocel" } : { ...cur, name: cur.name === tr("Nový díl") ? name : cur.name };
         h().openDocInTab({ ...base, kind: "part", features: [f] });
         pending = { docId: h().docId(), name: file.name, t0, kind: "part", featureId: f.id, bytes: file.size };

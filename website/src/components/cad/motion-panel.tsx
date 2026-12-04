@@ -31,6 +31,7 @@ import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
 import { phaseProblems } from "@/cad/motion-phases";
 import { ClearanceResult, ClearanceSettings, clearanceGap, type MidPose } from "./motion-clearance-panel";
 import { gapAt } from "@/cad/clearance-report"; // vůle a spojitá kontrola (vlna 22, bod 6)
+import { guiAdvice } from "@/cad/gui-advice"; // B10d: GUI radí tlačítka a volby místo textových příkazů
 import { ProcessSettings, ProcessState } from "./motion-process-panel"; // procesní vrstva: střih / otisk (vlna 22, bod 4)
 import { ensureProcessMeshes } from "./process-meshes";
 import { processOf } from "@/cad/motion-process";
@@ -760,7 +761,7 @@ export function MotionPanel({
             )}
             {chk?.conflicts.map((c, k) => (
               <p key={k} data-motor-conflict={c.kind} className="rounded bg-brand/10 px-2 py-1 text-[11px] leading-snug text-brand-600">
-                ⚠ {c.text}
+                ⚠ {guiAdvice(c.text)}
               </p>
             ))}
             {!draft.legs?.length && (
@@ -889,7 +890,7 @@ export function MotionPanel({
             )}
             {preview?.notes.map((x, i) => (
               <p key={i} data-motor-warning={x.code} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
-                ⚠ {x.text}
+                ⚠ {guiAdvice(x.text)}
                 {x.code === "motion.start-jump" && (
                   <button type="button" data-motor-use-current onClick={() => setDraft({ ...draft, from: undefined, ...(draft.end === "to" ? { to: dCur + dStroke } : {}) })} className="ml-1 underline">
                     {tr("Začít od aktuální hodnoty {0} {1}", f(dCur, 4), unit)}
@@ -917,7 +918,7 @@ export function MotionPanel({
         {/* upozornění k uloženým motorům pro nynější délku studie (motor nedojede, začátek ≠ aktuální hodnota) – i bez výpočtu */}
         {notes.map((x, i) => (
           <p key={i} data-motion-note={x.code} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
-            ⚠ {x.text}
+            ⚠ {guiAdvice(x.text)}
             {x.code === "motion.end-unused" && (
               <button type="button" data-motor-to-ranged={Number(x.args[0])} onClick={() => toRanged(Number(x.args[0]) - 1)} className="ml-1 underline">
                 {tr("Převést na rozsah × rychlost")}
@@ -1032,7 +1033,7 @@ export function MotionPanel({
             <DynChart res={res} doc={doc} step={step} />
             {findings.map((x, i) => (
               <p key={i} data-motion-finding={x.code} data-motion-finding-steps={x.steps ? `${x.steps[0]}-${x.steps[1]}` : ""} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
-                ⚠ {x.text}
+                ⚠ {guiAdvice(x.text)}
               </p>
             ))}
             <ClearanceResult res={res} doc={doc} step={step} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} mid={mid} onMid={(m) => (setPlay(null), setPos({ res, i: m.k }), setMidPose({ res, m }))} />

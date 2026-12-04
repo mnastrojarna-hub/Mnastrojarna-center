@@ -525,6 +525,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       buf.current = { image: ctx.createImageData(cw, ch), depth: new Float32Array(cw * ch) };
     }
     const c = cam.current;
+    cv.dataset.camAngles = `${Math.round(c.angles.az * 1000) / 1000},${Math.round(c.angles.el * 1000) / 1000}`; // QA2-10 (w24r4): směr pohledu pro e2e
+    cv.dataset.camScale = String(Math.round(c.scale * 10000) / 10000); // Q-X8 (w24r4): měřítko záběru (px/mm) – přizpůsobení po rozložení
     const sc = sceneRef.current;
     const display = sc.display ?? "shadedEdges";
     const basis = basisOf(c.angles);

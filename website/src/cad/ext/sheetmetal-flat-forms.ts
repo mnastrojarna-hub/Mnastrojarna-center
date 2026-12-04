@@ -9,7 +9,7 @@
 import { tr } from "../i18n";
 import type { Seg } from "../sketch";
 import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
-import { CROSS_BREAK_EXT, circleSegs, formFootprint, formPoints, formSection, refOffsetPoint, refPointApprox, formSummary, formToolLabel, formToolOf, pointOnPlane, sketchChains, tangentAt, toolAxes, type FormTool } from "./sheetmetal-form-geom";
+import { CROSS_BREAK_EXT, circleSegs, formFootprint, formPoints, formSection, refOffsetPoint, refPointApprox, repeatPoints, formSummary, formToolLabel, formToolOf, pointOnPlane, sketchChains, tangentAt, toolAxes, type FormTool } from "./sheetmetal-form-geom";
 
 export type FlatForm = {
   /** pořadové číslo (T1, T2 … / Z1 …) */
@@ -191,6 +191,13 @@ export async function flatForms(c: FormCtx, f: Extract<Feature, { type: "ext" }>
       const rp = c.resolvePoint?.(d.atRef) ?? refPointApprox(d.atRef);
       if (rp) pts = [refOffsetPoint(rp, pl.origin, n, num(d.atDx, 0), num(d.atDy, 0)), ...pts];
       else c.warn(tr("{0}: referenční bod se v rozvinu nepodařilo určit – nástroj od něj vynechán.", f.name));
+    }
+    // Q-U04: řada / mřížka s roztečí – tytéž body jako v jádře (buildPointTool)
+    try {
+      pts = repeatPoints(pts.map((q) => pointOnPlane(q, pl.origin, n)), pl.origin, n, d);
+    } catch (e) {
+      c.warn(`${f.name}: ${(e as Error).message}`);
+      return;
     }
     const { u, v } = toolAxes(n, num(d.rotation, 0));
     const fp = formFootprint(tool, d, c.t, sp.r);

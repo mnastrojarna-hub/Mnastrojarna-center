@@ -5,6 +5,7 @@ import { MaterialNoteLine } from "./material-note";
 import { softLimitsText, softStatusText, viewStatusLine, type ViewEnv } from "@/cad/soft-view";
 import { SOFT_WHY_EVENT } from "./viewport-fallback";
 import { cadLocale, getLang, langMeta, missingKeys, tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice"; // B10d (w24r4): stav prvku v GUI radí formulář / tlačítko místo textového příkazu
 import { geometryText, treeStatus } from "@/cad/feature-levels";
 import { ValidityChip } from "./validity-chip";
 import dynamic from "next/dynamic";
@@ -20,7 +21,7 @@ import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/drawing-recompute";
 import { staleCopies, staleCopyText } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
-import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
+import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
@@ -76,6 +77,9 @@ import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import { ShareCta } from "./share-cta";
 import { CommandPalette, type Command } from "./command-palette";
 import { extPickOf, getExtUi, type ExtActionApi } from "./ext";
+import { setDerivedAsmLookup } from "./ext/derived-ui";
+import { refMeasure } from "@/cad/ref-mesh";
+import { asmDocOf } from "@/cad/derived-part";
 import { weldFaceColors } from "@/cad/ext/weld-colors";
 import { extendMncad, runApiCmd, textSelectionNote, type ApiHost } from "./agent-api-host";
 import { LibraryDialog } from "./library-dialog";
@@ -160,7 +164,7 @@ import { SketchDxfImportDialog, pickDxfFile } from "./sketch-dxf-import";
 import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
 import { SectionControls, defaultSection, sectionItems } from "./section-panel";
 import { ViewportBoundary, ViewportFallback } from "./viewport-fallback";
-import { Viewport, type AsmView, type Datum, type DatumGfx, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
+import { Viewport, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -976,6 +980,11 @@ export function CadApp() {
   const cancelRef = useRef<() => void>(() => undefined);
   const runAgentRef = useRef(runAgentText);
   runAgentRef.current = runAgentText;
+  // GUI-B09: formulář odvozeného dílu čte sestavy záložek (stav vazby na zdroj, Obnovit ze sestavy)
+  useEffect(() => {
+    setDerivedAsmLookup((n) => asmDocOf(engineRef.current?.ws.listDocs().map((x) => x.doc) ?? [], n));
+    return () => setDerivedAsmLookup(() => null);
+  }, []);
   /** textový stav aktivního dokumentu (konzole, window.mncad.status) – tentýž výpočet jako příkaz `stav` (engine/asm-status.ts) */
   const agentStatus = () => presentStatusText(engineRef.current!.ws, cad, { onParts: () => setAsmVer((v) => v + 1) });
   // kolo 7 (bod 21): window.mncad.status() uvádí i zobrazení modelu (view=webgl|soft, projekce) – stav prostředí, ne modelu
@@ -2045,15 +2054,68 @@ export function CadApp() {
       flash((e as Error).message);
     }
   };
-  const mirrorSelected = (plane: "XY" | "XZ" | "YZ", offset: number) => {
+  const mirrorSelected = (plane: "XY" | "XZ" | "YZ", offset: number, mode: MirrorMode = "position") => {
     if (!asmSel) return;
     try {
-      commit(mirrorComponent(doc, asmSel, plane, offset));
-      flash(tr("Komponenta zrcadlena (poloha a natočení; geometrie dílu se nezrcadlí)."));
+      commit(mirrorComponent(doc, asmSel, plane, offset, mode));
+      flash(mode === "geometry" ? tr("Vytvořen zrcadlový díl (přesný zrcadlový obraz komponenty).") : tr("Komponenta zrcadlena (poloha a natočení; geometrie dílu se nezrcadlí)."));
     } catch (e) {
       flash((e as Error).message);
     }
   };
+  // Q-U07: náhled zrcadlení – rozsah kopie (z obálky dílu) a duch kopie v modelu, ještě před potvrzením
+  const mirrorGhostQ = useRef<{ plane: "XY" | "XZ" | "YZ"; offset: number; mode: MirrorMode } | null>(null);
+  const [mirrorGhostOn, setMirrorGhostOn] = useState<{ plane: "XY" | "XZ" | "YZ"; offset: number; mode: MirrorMode } | null>(null);
+  const onMirrorGhost = useCallback((q: { plane: "XY" | "XZ" | "YZ"; offset: number; mode: MirrorMode } | null) => {
+    mirrorGhostQ.current = q;
+    setMirrorGhostOn(q);
+  }, []);
+  const mirrorPreview = (plane: "XY" | "XZ" | "YZ", offset: number, mode: MirrorMode): string | null => {
+    const c = asmSel ? doc.components?.find((x) => x.id === asmSel) : undefined;
+    if (!c) return null;
+    let bb: [Vec3, Vec3] | null = null;
+    // obálka v souřadnicích komponenty ze všech jejích listů (podsestava = víc dílů)
+    const inv = placementMatrix(invertPlacement(c.placement));
+    for (const l of leaves) {
+      if (l.topId !== c.id) continue;
+      const m = asmCache.current.get(l.key)?.metrics?.bbox;
+      if (!m) return null;
+      const rel = matrixToPlacement(mul4(inv, l.matrix));
+      for (const x of [m[0][0], m[1][0]]) for (const y of [m[0][1], m[1][1]]) for (const z of [m[0][2], m[1][2]]) {
+        const w = transformPoint(rel, [x, y, z]);
+        bb = bb ? [[Math.min(bb[0][0], w[0]), Math.min(bb[0][1], w[1]), Math.min(bb[0][2], w[2])], [Math.max(bb[1][0], w[0]), Math.max(bb[1][1], w[1]), Math.max(bb[1][2], w[2])]] : [[...w] as Vec3, [...w] as Vec3];
+      }
+    }
+    return bb ? boxRangeText(mirrorPreviewBox(bb, c.placement, plane, offset, mode)) : null;
+  };
+  const mirrorGhosts = useMemo((): Ghost[] | null => {
+    const q = mirrorGhostOn;
+    const c = q && asmSel ? doc.components?.find((x) => x.id === asmSel) : undefined;
+    if (!q || !c) return null;
+    const k = q.plane === "YZ" ? 0 : q.plane === "XZ" ? 1 : 2;
+    const copyM = mul4(placementMatrix(mirroredPlacement(c.placement, q.plane, q.offset)), placementMatrix(invertPlacement(c.placement)));
+    const out: Ghost[] = [];
+    for (const l of leaves) {
+      if (l.topId !== c.id) continue;
+      const mesh = asmCache.current.get(l.key)?.mesh;
+      if (!mesh) continue;
+      const m = q.mode === "geometry" ? l.matrix : mul4(copyM, l.matrix);
+      const pl = matrixToPlacement(m);
+      const v = new Float32Array(mesh.vertices.length);
+      for (let i = 0; i < v.length; i += 3) {
+        const w = transformPoint(pl, [mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2]]);
+        if (q.mode === "geometry") w[k] = 2 * q.offset - w[k];
+        v[i] = w[0];
+        v[i + 1] = w[1];
+        v[i + 2] = w[2];
+      }
+      // zrcadlení obrací orientaci trojúhelníků – prohodit pořadí vrcholů, ať duch není naruby
+      const t = q.mode === "geometry" ? Uint32Array.from(mesh.triangles, (_, i) => mesh.triangles[i - (i % 3) + (2 - (i % 3))]) : mesh.triangles;
+      out.push({ key: `mirror:${l.id}`, vertices: v, triangles: t, color: "#2563eb", opacity: 0.35 });
+    }
+    return out.length ? out : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mirrorGhostOn, asmSel, doc.components, leaves, asmVer]);
   // pozice (balónky) pro výkres sestavy: světové obalové kvádry komponent podle řádků kusovníku
   const balloonItems = useMemo(() => {
     if (!isAsm) return undefined;
@@ -2193,6 +2255,14 @@ export function CadApp() {
     const run = computeBegin("measure", id.doc, histRef.current.present); // id výpočtu a revize vstupu (bod 12)
     const settle = () => run.end(seq === measureSeq.current && id.doc === docId.current ? "done" : "superseded");
     try {
+      // A5 (w24r4): referenční síť – body na síti se měří bez jádra (souřadnice, vzdálenost dvou bodů)
+      const refPts = result?.metrics?.refMesh && items.length <= 2 && items.every((x) => x.kind === "body" && !!x.point) ? items.map((x) => (x.kind === "body" ? x.point : undefined) as Vec3) : null;
+      if (refPts) {
+        const rm = refMeasure(refPts[0], refPts[1]);
+        const mid: Vec3 | null = rm.p2 ? [(rm.p1[0] + rm.p2[0]) / 2, (rm.p1[1] + rm.p2[1]) / 2, (rm.p1[2] + rm.p2[2]) / 2] : null;
+        keepMeasure({ rows: rm.rows, ...(rm.distance !== undefined ? { distance: rm.distance } : {}), p1: rm.p1, ...(rm.p2 ? { p2: rm.p2 } : {}), gfx: { lines: rm.p2 ? [[rm.p1, rm.p2]] : [], points: rm.p2 ? [rm.p1, rm.p2] : [rm.p1], labels: mid && rm.label ? [{ pos: mid, text: rm.label }] : [] } }, id, seq);
+        return settle();
+      }
       if (items.length > 2) {
         keepMeasure(await measureMany(items, (it) => cad.inspect(srcOf(it), refOf(it), densityOf(it))), id, seq);
         return settle();
@@ -3200,6 +3270,7 @@ export function CadApp() {
       }
       if (res.kind === "body") {
         const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data };
+        if (res.ref && f.type === "import") f.ref = true; // A5 (w24r4): velká síť = referenční síť
         openDocInTab({ ...base, kind: "part", features: [...base.features, f] }); // každý model ve vlastní záložce
         // úspěch se ohlásí až po výpočtu a zobrazení (settleImport); do té doby průběh s časem a Zrušit
         pendingImport.current = { docId: docId.current, name: file.name, t0: Date.now(), kind: "part", featureId: f.id, bytes: file.size };
@@ -3788,6 +3859,8 @@ export function CadApp() {
         ],
       },
       { label: tr("Formy"), items: [{ id: "mold", label: tr("Rám formy"), icon: "layers", tone: "create", onClick: () => setMoldOpen(true), hint: tr("kompletní rám vstřikovací formy") }] },
+      // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce (táž cesta jako text `sestava odvozený díl`)
+      { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "asm-derived" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }] },
       {
         label: tr("Vazby"),
         big: 0,
@@ -4507,7 +4580,7 @@ export function CadApp() {
                   bodyColor={doc.color}
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
-                  ghosts={cmpShown?.ghosts}
+                  ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : null)}
                   onGhostPick={cmpShown?.ghostPick}
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
@@ -4769,7 +4842,7 @@ export function CadApp() {
                 {errors.length > 0 && <Chip warn>{errors.length} {tr("prvek s chybou")}</Chip>}
                 {warnings.length > 0 && (
                   <Chip warn>
-                    <span data-warn-chip title={warnings.map((w) => w.warning).join("\n")}>
+                    <span data-warn-chip title={warnings.map((w) => guiAdvice(w.warning)).join("\n")}>
                       {warnings.length} {warnings.length === 1 ? tr("prvek s upozorněním") : tr("prvky s upozorněním")}
                     </span>
                   </Chip>
@@ -4824,6 +4897,8 @@ export function CadApp() {
                   onFaceHover={setMateHover}
                   onPattern={patternSelected}
                   onMirror={mirrorSelected}
+                  mirrorPreview={mirrorPreview}
+                  onMirrorGhost={onMirrorGhost}
                   onBolt={(o) => {
                     setMate(null);
                     setBoltPick((b) => (b ? null : o));
@@ -4869,11 +4944,11 @@ export function CadApp() {
               {active && (
                 <div data-form-status={viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
                   {statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
-                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{statusOf(formResult, active.id)!.error}</p>
+                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
-                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {statusOf(formResult, active.id)!.warning}</p>
+                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {guiAdvice(statusOf(formResult, active.id)!.warning)}</p>
                   ) : formUnknown && formLast?.ok === false ? (
-                    <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", formLast.error ?? "")}</p>
+                    <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
                   ) : (
                     <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
                   )}

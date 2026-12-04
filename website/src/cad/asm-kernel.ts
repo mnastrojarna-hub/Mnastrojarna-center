@@ -10,6 +10,7 @@ import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
 import { missingBlobs } from "./blobs";
 import { subShapes } from "./fastbox";
+import { setAsmShapeBuilder } from "./asm-shape-hook";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 
 type Shape = r.Shape3D;
@@ -145,6 +146,9 @@ export async function assemblyShape(doc: CadDoc, depth = 0): Promise<Shape | nul
   if (!shapes.length) return null;
   return compoundOf(shapes);
 }
+
+// odvozený díl ze sestavy (GUI-B09): prvek dílu staví sestavu toutéž funkcí jako export
+setAsmShapeBuilder((d) => assemblyShape(d));
 
 /**
  * Q-B07 (vlna 24): názvy výrobků STEP sestavy podle komponent. OCCT zapíše compound sestavy jako strom výrobků s výchozími

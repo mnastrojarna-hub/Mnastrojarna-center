@@ -28,7 +28,8 @@ import { datumCycleRef, planeDefLabel, type Extent, type PlaneDef, type Thin } f
 import { findLoops, nestLoops, shapeSegs, splinePoints, type Loop, type Seg } from "./sketch";
 import { hasTangents } from "./spline-tangent";
 import { sketchSplineEdge } from "./spline-occ";
-import { noteFeatureWarning, takeFeatureInfo, takeFeatureNoteCode, takeFeatureNotes } from "./feature-notes";
+import { noteFeatureInfo, noteFeatureWarning, takeFeatureInfo, takeFeatureNoteCode, takeFeatureNotes } from "./feature-notes";
+import { refImports, refMeshOf, refMeshInfo, withRefMeshes } from "./ref-mesh";
 import { hiddenGrooveText, threadHelixTool } from "./feat/thread-helix";
 import { pitchNote } from "./thread-spec";
 import { draftedExtrusion, planeReach, throughLength, tiltCos, wireBounds } from "./extrude-draft";
@@ -1197,6 +1198,13 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           break;
         }
         case "import": {
+          if (f.ref) {
+            // A5 (w24r4): referenční síť – bez převodu na těleso; síť přidá buildDoc do výsledku, tady jen výsledek prvku
+            const rm = refMeshOf(f);
+            noteFeatureInfo(refMeshInfo(rm), { refMesh: rm.triangles, closed: rm.closed, ms: rm.ms });
+            next = body;
+            break;
+          }
           const s = await importBody(f);
           next = body ? body.fuse(s) : s;
           break;
@@ -1495,7 +1503,22 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   if (lastDocResult?.key === key) return { ...copyDocResult(lastDocResult.res), ms: Date.now() - t0 };
   const { body, status, paramErrors, resolved, bodies } = await buildShape(doc, Infinity, { preferActive: true, onProgress: opts.onProgress });
   opts.onProgress?.({ index: doc.features.length, total: doc.features.length, phase: "mesh" });
-  const sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light, quality: opts.quality });
+  let sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light, quality: opts.quality });
+  // A5 (w24r4): referenční sítě (prvek Import s `ref`) – trojúhelníky do sítě výsledku; bez tělesa metriky ze sítě (přibližné)
+  const refs = refImports(doc.features, status).map((f) => refMeshOf(f));
+  if (refs.length) {
+    const tri = refs.reduce((n, x) => n + x.triangles, 0);
+    const mesh = withRefMeshes(sr.mesh, refs);
+    if (sr.metrics) sr = { ...sr, mesh, metrics: { ...sr.metrics, refMesh: tri } };
+    else {
+      const lo = [0, 1, 2].map((k) => Math.min(...refs.map((x) => x.bbox[0][k]))) as Vec3;
+      const hi = [0, 1, 2].map((k) => Math.max(...refs.map((x) => x.bbox[1][k]))) as Vec3;
+      // objem jen u uzavřených sítí; otevřená síť = objem neurčen (⚠ geom.volume-failed), ne „0“ ani odhad
+      const closed = refs.every((x) => x.volume !== null);
+      const vol = closed ? refs.reduce((v, x) => v + (x.volume ?? 0), 0) : 0;
+      sr = { ...sr, mesh, metrics: { volume: vol, area: refs.reduce((a, x) => a + x.area, 0), bbox: [lo, hi], faces: 0, edges: 0, approx: true, refMesh: tri, ...(closed ? {} : { volumeFailed: true }) } };
+    }
+  }
   // neplatné těleso, které žádný prvek nehlásí (velká tělesa se po prvcích nekontrolují) → varování prvku, u kterého vada vznikla
   if (sr.metrics?.valid === false) flagInvalidBody(doc.features, status, cachedSteps(doc));
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
