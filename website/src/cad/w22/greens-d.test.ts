@@ -506,14 +506,14 @@ describe("greens kolo 7 – přepočítat vše, materiál razítka, výkresy dí
     const again = await run(ws, 'záložka "Nástroj"\nvýkresy dílů');
     expect(txt(again)).not.toMatch(/Založeno/);
     expect(formatShort(again)).toMatch(/created=0 existing=2/);
-    // díl zavřený (jen kopie v sestavě) → ⚠ bom.make-incomplete, „Nezaloženo“
+    // díl zavřený (jen kopie v sestavě) → vlna 24 (Q-U11): otevře se z kopie v sestavě a výkres dostane, ohlášeno (nikdy tiše)
     const ws2 = new MemoryWorkspace();
     await run(ws2, 'nový díl "Deska A"\nkvádr 100 60 20\nnová sestava "Nástroj"\nvložit "Deska A" ukotvit');
     await run(ws2, 'zavřít záložku "Deska A"');
     const miss = await run(ws2, 'záložka "Nástroj"\nvýkresy dílů');
-    expect(txt(miss)).not.toMatch(/vyhodnocen bez nálezů/);
-    expect(txt(miss)).toMatch(/Nezaloženo – díl není otevřený v záložce \(1\)/);
-    expect(has(miss, "bom.make-incomplete")).toBe(true);
+    expect(txt(miss)).toMatch(/Otevřeno z kopie v sestavě \(1\) – díl nebyl v záložce: Deska A/);
+    expect(txt(miss)).toMatch(/→ Deska A – list „List 1“ vyhodnocen bez nálezů/);
+    expect(has(miss, "bom.make-incomplete")).toBe(false);
     // v dílu = ✗ s radou (žádné tiché nic)
     const part = await run(new MemoryWorkspace(), 'nový díl "Deska A"\nkvádr 10 10 10\nvýkresy dílů');
     expect(part.entries.some((e) => e.level === "error" && /jen v sestavě/.test(e.text ?? ""))).toBe(true);

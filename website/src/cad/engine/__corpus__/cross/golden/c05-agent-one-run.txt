@@ -19,6 +19,7 @@ Listy (1): 1 „List 1“ A3 (aktivní)
 Kóty a popisy (0, z toho vygenerovaných 0):
 Duplicity: žádné
 Kontrola kót: celkové rozměry 3/3 (sestava – rozměry dílů se kontrolují na výkresech dílů)
+Kontrola listu sestavy: celkové rozměry 3/3 · kusovník ano · pozice 2 · výkresy vyráběných dílů 0/2 · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů
 U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Uložení · číslo — · kreslil — · revize — · datum ?.?.???? · materiál dle kusovníku
 Revize: žádné
@@ -36,7 +37,7 @@ Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty,
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
   přední (x = X, y = Z): x 0…80, y 0…40 mm · 2:1 · na listu x 46…206, y 181…261
   horní (x = X, y = Y): x 0…80, y 0…60 mm · 2:1 · na listu x 46…206, y 37…157
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+✗ řádek 16: list List 1: list sestavy neúplný – chybí: výkres dílu: Deska, Čep (výkresy dílů, pak sestava obnovit vše)
 ✓ Kvádr 1 (box) · přidáno 48000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 865,9 mm³ (4 % nástroje) · těleso platné
 ✓ Válec 1 (cylinder) · přidáno 2356,2 mm³ · těleso platné

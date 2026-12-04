@@ -30,6 +30,7 @@ Listy (1): 1 „List 1“ A3 (aktivní)
 Kóty a popisy (0, z toho vygenerovaných 0):
 Duplicity: žádné
 Kontrola kót: celkové rozměry 3/3 (sestava – rozměry dílů se kontrolují na výkresech dílů)
+Kontrola listu sestavy: celkové rozměry 3/3 · kusovník ano · pozice 2 · výkresy vyráběných dílů 0/2 · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů
 U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Stojan · číslo — · kreslil — · revize — · datum ?.?.???? · materiál dle kusovníku
 Revize: žádné
@@ -47,7 +48,7 @@ Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty,
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
   přední (x = X, y = Z): x 0…60, y 0…50 mm · 2:1 · na listu x 46…166, y 161…261
   horní (x = X, y = Y): x 0…60, y 0…40 mm · 2:1 · na listu x 46…166, y 57…137
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+✗ řádek 4: list List 1: list sestavy neúplný – chybí: výkres dílu: Základ, Sloupek (výkresy dílů, pak sestava obnovit vše)
 
 Dokument: „Stojan“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Základ [0; 0; 0] ⚓ · Sloupek [30; 20; 10]

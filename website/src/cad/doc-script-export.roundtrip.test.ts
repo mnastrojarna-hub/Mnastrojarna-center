@@ -66,9 +66,10 @@ const propsCanon = (d: CadDoc) => Object.fromEntries(Object.entries(d.props ?? {
 
 /**
  * Vlna 24 R8: neúplné kóty na listu agenta jsou ✗ drawing.dims-incomplete (dřív ⚠). Tyto testy ověřují převod dokumentu
- * na skript a zpět, ne úplnost kót – řádek kontroly kót (a odmítnutí exportu) se mezi chyby stavby nepočítá.
+ * na skript a zpět, ne úplnost kót – řádek kontroly kót (a odmítnutí exportu) se mezi chyby stavby nepočítá; totéž kontrola
+ * listu sestavy (vlna 24, B08 – ✗ drawing.asm-incomplete u listu agenta).
  */
-const DIMS_INCOMPLETE = /: (kóty neúplné|dimensions incomplete|Maße unvollständig) – |: (export odmítnut|export refused|Export abgelehnt) – /;
+const DIMS_INCOMPLETE = /: (kóty neúplné|dimensions incomplete|Maße unvollständig) – |: (export odmítnut|export refused|Export abgelehnt) – |: (list sestavy neúplný|assembly sheet incomplete|Baugruppenblatt unvollständig) – /;
 describe("export skript: vše, co agent píše textem, tam a zpět (vlna E)", async () => {
   const lang0 = getLang();
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });

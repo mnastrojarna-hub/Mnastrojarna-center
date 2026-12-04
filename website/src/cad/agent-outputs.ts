@@ -12,7 +12,7 @@
  */
 import { tr } from "./i18n";
 
-export type OutputsCmd = { kind: "exports"; clear?: boolean } | { kind: "outputs"; stale?: boolean } | { kind: "recompute" } | { kind: "partDrawings"; format?: string };
+export type OutputsCmd = { kind: "exports"; clear?: boolean } | { kind: "outputs"; stale?: boolean } | { kind: "recompute" } | { kind: "partDrawings"; format?: string; /** Q-U11 (vlna 24): jen plán – co se založí a co vynechá, nic se nemění */ plan?: true };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const W = (...w: string[]) => new Set(w.map(fold));
@@ -27,6 +27,7 @@ const DRAWINGS = W("výkresy", "drawings", "zeichnungen");
 const PARTS = W("dílů", "díly", "parts", "teile", "teil");
 const DE_PART_DRAWINGS = W("teilezeichnungen", "einzelteilzeichnungen", "fertigungszeichnungen");
 const FORMAT_RE = /^a[0-4]$/i;
+const PLAN_W = W("plán", "plan", "náhled", "preview", "vorschau");
 
 /** usage pro chybové hlášky */
 export const outputsUsage = (): string => tr("exporty [vymazat] · výstupy [zastaralé] · přepočítat vše · výkresy dílů [A4|A3|A2|A1|A0]");
@@ -52,6 +53,8 @@ export function parseOutputsLine(t: readonly string[], q: readonly boolean[] = [
   const pd = (DRAWINGS.has(w[0]) && PARTS.has(w[1] ?? "")) || (w[0] === "part" && DRAWINGS.has(w[1] ?? "")) ? w.slice(2) : DE_PART_DRAWINGS.has(w[0]) ? w.slice(1) : null;
   if (pd) {
     if (!pd.length) return { kind: "partDrawings" };
+    // výkresy dílů plán · part drawings plan · teilezeichnungen plan – předem seznam zpracovaných a vynechaných (Q-U11)
+    if (pd.length === 1 && PLAN_W.has(pd[0])) return { kind: "partDrawings", plan: true };
     if (pd.length === 1 && FORMAT_RE.test(pd[0])) return { kind: "partDrawings", format: pd[0].toUpperCase() };
     throw new Error(tr("výkresy dílů: neznámé „{0}“ – výkresy dílů [A4|A3|A2|A1|A0]", pd.join(" ")));
   }

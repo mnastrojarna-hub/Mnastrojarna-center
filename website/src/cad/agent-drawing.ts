@@ -59,9 +59,12 @@ export type DrawingCmd =
   /** kontrola tolerancí: funkční rozměry (a tolerované rozměry předlohy) bez tolerance na listu */
   | { k: "tolcheck" }
   /** kontrola kót pro výrobní úplnost: velikosti, polohy, funkční prvky, tolerance (vlna 22, bod 18 – cad/dim-complete.ts) */
-  | { k: "dimcheck" }
-  /** doplnit chybějící kóty podle kontroly kót (GUI „Přidat kótu“): polohy / velikosti / vše, nebo položky číslem z `výkres kontrola kót` */
-  | { k: "dimfill"; what: "all" | "size" | "pos"; only?: number[] }
+  | { k: "dimcheck"; /** `výkres kontrola úplnosti` (K1-6): jen n/n a seznam chybějících */ brief?: true }
+  /**
+   * doplnit chybějící kóty podle kontroly kót (GUI „Doplnit“): polohy / velikosti / vše, nebo položky číslem z `výkres kontrola kót`;
+   * `full` = `výkres dokótovat` (K1-6): opakovat, dokud přibývá, a u každé nedoplněné položky důvod
+   */
+  | { k: "dimfill"; what: "all" | "size" | "pos"; only?: number[]; full?: true }
   /** pomocné pohledy, řezy lomenou čarou, částečné řezy, přerušení, uložení, značky revizí, zóny (cad/agent-drawing-views.ts) */
   | { k: "views"; cmd: ViewsCmd }
   /** údaje u razítka: poznámka, nepředepsané tolerance, hrany, drsnost */
@@ -513,12 +516,20 @@ const CHECK_W = W("kontrola", "kontrolovat", "zkontrolovat", "check", "pruefen",
 const DIMS_W = W("kot", "koty", "kotu", "dims", "dimensions", "masse", "mase", "bemassung", "bemassungen");
 const FILL_W = W("doplnit", "dopln", "doplnte", "complete", "fill", "erganzen", "ergaenzen", "vervollstandigen");
 const MISSING_W = W("chybejici", "missing", "fehlende");
+const COMPL_W = W("uplnosti", "uplnost", "completeness", "vollstandigkeit", "vollstaendigkeit");
+const DOKOT_W = W("dokotovat", "dokotuj", "dokotovani", "autodimension", "autodim", "vollbemassen", "vollbemasen");
+const FULLY_W = W("fully", "completely", "vollstandig", "vollstaendig", "uplne", "zcela");
+const DIM_VERB_W = W("dimension", "kotovat", "bemassen", "bemasen");
 const POS_W = W("polohy", "poloha", "position", "positions", "lage", "lagen", "positionen");
 const SIZE_W = W("velikosti", "velikost", "rozmery", "size", "sizes", "grossen", "groessen", "grosse");
 /** `výkres kontrola kót` · `výkres doplnit kóty [polohy|velikosti|vše|1 3 …]` (EN drawing check dims · drawing complete dims / add missing dims, DE zeichnung prüfen maße · zeichnung maße ergänzen) */
 function parseDimCheck(tokens: string[]): DrawingCmd | null {
   const w = tokens.map(fold);
   if (w.length === 2 && CHECK_W.has(w[0]) && DIMS_W.has(w[1])) return { k: "dimcheck" };
+  // K1-6 (vlna 24): výkres kontrola úplnosti · drawing check completeness · zeichnung prüfen vollständigkeit
+  if (w.length === 2 && ((CHECK_W.has(w[0]) && COMPL_W.has(w[1])) || (COMPL_W.has(w[0]) && CHECK_W.has(w[1])))) return { k: "dimcheck", brief: true };
+  // výkres dokótovat · drawing autodimension / dimension fully · zeichnung vollbemaßen / vollständig bemaßen
+  if ((w.length === 1 && DOKOT_W.has(w[0])) || (w.length === 2 && ((FULLY_W.has(w[0]) && DIM_VERB_W.has(w[1])) || (DIM_VERB_W.has(w[0]) && FULLY_W.has(w[1]))))) return { k: "dimfill", what: "all", full: true };
   let rest: string[];
   if ((w[0] === "add" || w[0] === "pridat") && MISSING_W.has(w[1] ?? "") && DIMS_W.has(w[2] ?? "")) rest = w.slice(3);
   else if (FILL_W.has(w[0]) && DIMS_W.has(w[1] ?? "")) rest = w.slice(2);

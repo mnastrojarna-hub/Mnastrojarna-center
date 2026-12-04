@@ -19,8 +19,9 @@ import { gearTablesOf } from "./gears/data";
 import { attachLabel, dimAttachIssue, settleDim, userDimAttach } from "./drawing-dim-attach";
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
-import { dimCheckDetail, dimCheckLine } from "./dim-complete";
-import { agentSheet, dimCheckIssues, sheetDimCheck, suggestionAnn, suggestionsFor } from "./drawing-dimcheck";
+import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
+import { agentSheet, dimCheckIssues, fillDims, sheetDimCheck } from "./drawing-dimcheck";
+import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { classInText, threadClassError } from "./thread-spec";
 import { fmtDimTol } from "./dim-tol";
@@ -955,44 +956,45 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const anns = sheet().annotations;
       const dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet()));
       if (!dc) {
+        // GUI-B08 (K1-7): list sestavy – celkové / připojovací rozměry, kusovník, pozice a výkresy vyráběných dílů
+        const wr = withAnnotations(res, anns);
+        const asm = asmSheetCheck(doc, sheet(), wr, sheetOptions(sheet()), { agent: agentSheet(sheet()) });
+        if (asm) {
+          log.push(...asm.lines);
+          return done({ changed: created, open: false, issues: asm.issues });
+        }
         log.push(tr("kontrola kót: list sestavy – rozměry dílů se kontrolují na výkresech dílů"));
         return done({ changed: created, open: false });
+      }
+      if (cmd.brief) {
+        // K1-6: výkres kontrola úplnosti – n/n a seznam chybějících (entita, pohled), čísla pro `výkres doplnit kóty 3 5`
+        const miss = missingItems(dc);
+        // stav nese hlášení drawing.dims-incomplete (agent ✗, člověk ⚠) – řádky výpisu jsou jen údaje
+        log.push(tr("Úplnost kót: velikosti {0}/{1} · polohy {2}/{3}{4}", dc.size.ok, dc.size.total, dc.pos.ok, dc.pos.total, miss.length ? tr(" – chybí {0}", miss.length) : ""));
+        for (const q of miss) log.push(`  · ${dc.items.indexOf(q) + 1}. ${itemText(q)}`);
+        if (dc.unchecked.length) log.push(tr("  · nezkontrolováno: {0}", dc.unchecked.join("; ")));
+        if (dc.overridden?.length) log.push(tr("  · ručně přepsaný text kóty se nepočítá (R13): {0}", dc.overridden.map((o) => `„${o.text}“`).join(", ")));
+        if (miss.length) log.push(tr("  → výkres dokótovat (doplní chybějící kóty), nebo výkres doplnit kóty {0}", miss.slice(0, 3).map((q) => dc.items.indexOf(q) + 1).join(" ")));
+        return done({ changed: created, open: false, issues: dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentSheet(sheet()) }) });
       }
       log.push(...dimCheckDetail(dc));
       return done({ changed: created, open: false, issues: [...dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentSheet(sheet()) }), ...tolRuleIssues(doc, sheet(), res, anns, dc, { agent: agentSheet(sheet()) })] });
     }
     case "dimfill": {
-      // doplnit chybějící kóty podle kontroly (= GUI „Přidat kótu“): poloha od hrany dílu / základny, velikost mezi hranami prvku, Ø díry
+      // doplnit chybějící kóty podle kontroly (= GUI „Doplnit“): poloha od hrany dílu / základny, velikost mezi hranami prvku, Ø
+      // díry; každá kóta se ověří kontrolou (Q-X6), `výkres dokótovat` opakuje, dokud přibývá (K1-6)
       const res = await computeSheet();
       const o = sheetOptions(sheet());
-      let anns = sheet().annotations;
-      const dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, o);
-      if (!dc) throw new Error(tr("výkres doplnit kóty: jen u výkresu dílu"));
-      const sug = suggestionsFor(dc, doc, res.views, cmd.what).filter((x) => !cmd.only || cmd.only.includes(dc.items.indexOf(x.item) + 1));
-      const added: string[] = [];
-      const failed: string[] = [];
-      const per = new Map<string, number>();
-      for (const { item, dim } of sug) {
-        if (!dim) {
-          failed.push(item.label);
-          continue;
-        }
-        try {
-          const n = per.get(`${dim.view}:${dim.kind}`) ?? 0;
-          per.set(`${dim.view}:${dim.kind}`, n + 1);
-          // sražení z tělesa (R8): popis s odkazem „n× a×b°“ na ploše sražení
-          const ann = suggestionAnn(res, o, item, dim, n); // sražení z tělesa (R8) = popis s odkazem
-          anns = [...anns, ann];
-          added.push(`${shortId(anns.length - 1)} ${annLabel(res.views, ann)} (${item.label})`);
-        } catch (e) {
-          failed.push(`${item.label} – ${e instanceof Error ? e.message : String(e)}`);
-        }
-      }
-      if (added.length) put({ ...sheet(), annotations: anns });
+      const anns0 = sheet().annotations;
+      const wr = withAnnotations(res, anns0);
+      const dc = sheetDimCheck(doc, wr, anns0, o);
+      if (!dc) throw new Error(cmd.full ? tr("výkres dokótovat: jen u výkresu dílu (list sestavy: výkres kontrola kót)") : tr("výkres doplnit kóty: jen u výkresu dílu"));
+      const f = fillDims(doc, wr, anns0, o, { which: cmd.what, passes: cmd.full ? 4 : 1, ...(cmd.only ? { only: (_q: DimReq, i: number) => cmd.only!.includes(i) } : {}) });
+      const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann))} ${annLabel(res.views, x.ann)} (${x.item.label})`);
+      if (added.length) put({ ...sheet(), annotations: f.anns });
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
-      if (failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", failed.join("; ")));
-      const after = sheetDimCheck(doc, withAnnotations(res, anns), anns, o);
-      if (after) log.push(dimCheckLine(after));
+      if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
+      if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
       return done({ changed: added.length > 0, open: added.length > 0 });
     }
     case "tolcheck": {
@@ -1455,7 +1457,8 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const anns = sheet().annotations;
       const { ann, where } = makeManualDim(res, o, cmd.dim, cmd.offset, cmd.text);
       put({ ...sheet(), annotations: [...anns, ann] });
-      log.push(tr("✓ kóta {0} ({1}) · {2}", annLabel(res.views, ann), where, shortId(anns.length)));
+      // kóta v detailu (vazba na list): hodnota v měřítku detailu (E1)
+      log.push(tr("✓ kóta {0} ({1}) · {2}", annLabel(res.views, ann, res), where, shortId(anns.length)));
       const over = overlappingTexts(res, anns, ann);
       if (over.length) issue("overlap", tr("! text kóty se překrývá s „{0}“ – změňte odsazení: výkres upravit {1} odsazení=…", over.join("“, „"), shortId(anns.length)), ann);
       if (outsideFrame(res, ann)) issue("frame", tr("! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit {0} odsazení=…", shortId(anns.length)), ann);
@@ -1649,7 +1652,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const attach = new Map(userDimAttach(views, anns).map((x) => [x.ann, x]));
   const dimText = (a: DrawingAnnotation) => {
     const x = attach.get(a as DimAnn);
-    if (!x) return annLabel(views, a) + (a.auto ? "" : " *");
+    if (!x) return annLabel(views, a, res) + (a.auto ? "" : " *");
     return `${attachLabel(x)} * ⚠`;
   };
   const byView = new Map<string, string[]>();
@@ -1658,7 +1661,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (dims.some((a) => !a.auto)) L.push(attach.size ? tr("  (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)") : tr("  (* = vlastní kóta uživatele)"));
   const others = anns.filter((a) => a.type !== "dim" && a.type !== "callout");
   if (others.length) L.push(tr("Poznámky a značky: {0}", others.map((a) => annLabel(views, a)).join(" · ")));
-  if (anns.length) L.push(tr("Id (výkres upravit / smazat / značka na <id>): {0}", annList(views, anns, o)));
+  if (anns.length) L.push(tr("Id (výkres upravit / smazat / značka na <id>): {0}", annList(views, anns, o, undefined, res)));
   const dup = dimDuplicates(views, dims);
   L.push(dup.length ? tr("Duplicity ({0}): {1}", dup.length, dup.map((g) => g.map((a) => `${annLabel(views, a)} (${VIEW_NAME(a.view, o)})`).join(" = ")).join("; ")) : tr("Duplicity: žádné"));
   const out = withAnnotations(res, anns);
@@ -1672,6 +1675,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
     const chk = dimCheck(doc, bbox, out.texts);
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
+  if (!dc) L.push(...(asmSheetCheck(doc, s, out, o)?.lines ?? []));
   if (res.smart?.report.skipped.length) L.push(tr("Vynecháno (nevešlo se nebo nejde okótovat automaticky): {0}", res.smart.report.skipped.join("; ")));
   // tabulka děr: zapnutá volbou listu, nebo ji zapnuly Chytré kóty (polohy děr tabulkou – B12)
   if (o.holeTable || res.holes?.length) L.push(holeTableLine(res, o));
@@ -1706,6 +1710,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   issues.push(...dimCheckIssues(dc, { sheetId: s.id, withTol: true, agent: agentSheet(s) }));
   // R9–R11 (vlna 24): hlavička tolerancí, tolerance textem, funkční prvky, přednostní uložení, třída závitu
   issues.push(...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }));
+  // detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – vlna 24, cad/drawing-sheetcheck.ts
+  issues.push(...sheetExtraIssues(doc, s, out, anns, o, { agent: agentSheet(s) }));
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });

@@ -164,8 +164,11 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
   // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R9–R11: hlavička, tolerance, uložení, závity (drawing-tolrules.ts)
-  const dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, o);
-  return [...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }), ...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) })];
+  const wr = withAnnotations(res, anns);
+  const dc = sheetDimCheck(doc, wr, anns, o);
+  // vlna 24 (stopa d): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – cad/drawing-sheetcheck.ts
+  const { sheetExtraIssues } = await import("../drawing-sheetcheck");
+  return [...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }), ...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }), ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s), parts: false })];
 }
 
 /** ruční kóty listu po změně modelu (poznámky se sloučenými Chytrými kótami – id jako ve `výkres stav`) → hlášení nebo null */

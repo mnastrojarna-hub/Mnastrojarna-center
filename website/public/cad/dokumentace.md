@@ -5,7 +5,7 @@
 - Aplikace: https://www.mnastrojarna.cz/cad
 - Webová dokumentace: https://www.mnastrojarna.cz/cad/dokumentace
 - Příručka PDF: https://www.mnastrojarna.cz/cad/mnastrojarna-cad-prirucka.pdf
-- Verze: 17. vlna (listopad 2026), aktualizováno 2026-11-15
+- Verze: 24. vlna (prosinec 2026), aktualizováno 2026-12-03
 - Jazyk: čeština · Licence: zdarma, bez registrace · Vydavatel: Mnástrojárna s.r.o., https://www.mnastrojarna.cz
 
 ## Hlavní funkce
@@ -116,7 +116,7 @@ Logo (zpět na web), rychlé akce Nový díl / Otevřít / Uložit, Zpět / Znov
 
 ### Záložky dokumentů
 
-V jednom okně může být otevřeno více dílů, sestav a výkresů najednou – každý ve vlastní záložce (ikona krychle = díl, vrstvy = sestava, list = výkres, lomená čára = 2D výkres). Název aktivní záložky lze přepsat přímo v ní. + otevře nový díl, × (nebo prostřední tlačítko myši) záložku zavře, Nový výkres otevře výkres jako další záložku vedle svého dílu. Záložky se pamatují i po obnovení stránky; dokumenty jsou uložené v nedávných souborech.
+V jednom okně může být otevřeno více dílů, sestav a výkresů najednou – každý ve vlastní záložce (ikona krychle = díl, vrstvy = sestava, list = výkres, lomená čára = 2D výkres). Název aktivní záložky lze přepsat přímo v ní. + otevře nový díl, × (nebo prostřední tlačítko myši) záložku zavře, Nový výkres otevře výkres jako další záložku vedle svého dílu. Po obnovení stránky se záložky vrátí jen se zapnutým šifrovaným úložištěm (Nastavení → Soubory); ve výchozím režimu Neukládat žije práce jen v této kartě prohlížeče – před zavřením nebo obnovením ji uložte (Ctrl+S) nebo exportujte. Přepnutí jazyka CADu otevřené záložky přenese i v režimu Neukládat.
 
 ### Pás karet (ribbon)
 
@@ -729,7 +729,7 @@ Textem: pohyb dynamika čas 0,5 krok 0,0005 gravitace -Z tlumení 0,05 odraz 0,2
 - Kusovník sčítá kusy podle zdrojového dílu: přejmenovaná instance ani přezdívka řádek nerozdělí, jiné číslo výkresu ano. Pružina je jedna položka bez ohledu na aktuální délku.
 - Druh položky v kusovníku: v panelu komponenty pole Druh v kusovníku – výchozí (normálie z knihovny = normálie, importovaný STEP bez prvků = nakupovaný, vlastní díl = vyráběný), vyráběný, normálie nebo nakupovaný; u normálie rozměr a třída, u nakupovaného dílu katalogové číslo a výrobce. Kusovník (tabulka, CSV i tabulka na listu) je v oddílech Vyráběné díly / Normálie / Nakupované díly; normálie má jako materiál pevnostní třídu (12.9), kolík si drží toleranci m6. Výkresy se při exportu dokumentu přibalují jen u vyráběných dílů a protokol vypíše, kterým vyráběným dílům chybí výkres, číslo nebo označení materiálu. Textem druh nakupovaný katalog "SFJ8-30" v dílu, sestava komponenta "X" druh normálie v sestavě.
 - Obnovit z dílu: komponenta je kopie dílu z doby vložení. Když v záložce dílu doplníte číslo, materiál nebo výkres až po vložení, panel komponenty ukáže Kopie je starší než díl a tlačítko Obnovit z dílu (Kusovník: Obnovit z dílů); kusovník, list sestavy a stav sestavy hlásí totéž varování. Obnova převezme díl, poloha, vazby a přezdívka zůstanou. Textem sestava obnovit "Deska A", sestava obnovit vše, … údaje jen číslo, materiál a druh.
-- Výrobní dokumentace: v okně Kusovník tlačítko Výrobní dokumentace (text výkresy dílů [A4|A3…]) založí list výkresu s Chytrými kótami každému vyráběnému dílu otevřenému v záložce, který výkres ještě nemá, a hned ho vyhodnotí. Díly s výkresem nemění, normálie a nakupované díly vynechá; díl, který v záložce otevřený není, jen vypíše s ⚠ (výkres mu založit nejde). Kopie dílů v sestavě se tím neobnoví – výkresy přibudou do výstupů sestavy po Obnovit z dílů (sestava obnovit vše).
+- Výrobní dokumentace: v okně Kusovník tlačítko Výrobní dokumentace (text výkresy dílů [A4|A3…]) nejdřív ukáže seznam dílů, kterým výkres založí, a co vynechá (text výkresy dílů plán); po Založit výkresy založí list výkresu s Chytrými kótami každému vyráběnému dílu sestavy, který výkres ještě nemá, a hned ho vyhodnotí – díl, který v záložce otevřený není, se otevře z kopie v sestavě. Díly s výkresem nemění, normálie a nakupované díly vynechá; díl bez modelu (import souboru) jen vypíše s ⚠. Kopie dílů v sestavě se tím neobnoví – výkresy přibudou do výstupů sestavy po Obnovit z dílů (sestava obnovit vše).
 - Čitelný výkres sestavy: pozice (balónky) se rozmístí kolem pohledů – nejdřív jedna řada kolem všech pohledů, pak další; pozice jde k pohledu, kde díl není zakrytý jinými díly, a co se k hlavnímu pohledu nevejde, přejde k dalšímu. Balónek nikdy neleží přes jiný balónek, kótu, text, tabulku, razítko ani rám a odkazová čára nevede přes cizí balónek. Panel Pozice a překryvy ve výkrese ukáže pohled každé pozice (lze ho změnit), zámek (zamčená pozice zůstane na místě i po změně modelu), umístění kusovníku (nad razítkem, ve sloupcích vlevo od razítka) a počet překryvů na listu s červenými značkami. Dlouhý kusovník se rozdělí do sloupců nebo na samostatný list (výkres kusovník list) – pohledy se kvůli němu nikdy tiše nezmenší. Textem výkres pozice, výkres pozice pohled horní 1-12, výkres pozice zamknout 7, výkres kusovník sloupce.
 - Obálka sestavy v textovém stavu (stav) je přesná – spočítaná jádrem z těles viditelných dílů v jejich umístění, i u pootočených dílů (u velkých importovaných sestav ze sítě, protokol to uvede).
 

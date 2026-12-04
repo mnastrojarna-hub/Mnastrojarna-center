@@ -54,13 +54,19 @@ export type DrawingIssueKind =
   | "dim-detached"
   /** pravidla tolerancí R9–R11 (vlna 24 – cad/drawing-tolrules.ts): hlavička, tolerance textem, funkční prvek, uložení, závit */
   | "tol-rule"
+  /** detail bez jediné kóty (vlna 24, C1 – cad/drawing-sheetcheck.ts) */
+  | "detail-without-dims"
+  /** průměry na soustředných kružnicích téhož pohledu (vlna 24, C4) */
+  | "dia-concentric"
+  /** list sestavy bez celkových rozměrů / kusovníku / pozic / výkresů vyráběných dílů (vlna 24, B08 / K1-7) */
+  | "asm-incomplete"
   /** ostatní varování jádra výkresu (text jako odznak) */
   | "other";
 
 export type DrawingIssue = {
   level: "error" | "warn" | "note";
   /** kód z registru protokolu (cad/engine/codes.ts) */
-  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing";
+  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing" | "drawing.detail-without-dims" | "drawing.dia-concentric" | "drawing.asm-incomplete";
   kind: DrawingIssueKind;
   /** text hlášky (přeložený) */
   text: string;

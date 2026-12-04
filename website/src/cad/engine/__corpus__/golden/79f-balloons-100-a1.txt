@@ -309,6 +309,7 @@ Listy (1): 1 „List 1“ A1 (aktivní)
 Kóty a popisy (0, z toho vygenerovaných 0):
 Duplicity: žádné
 Kontrola kót: celkové rozměry 3/3 (sestava – rozměry dílů se kontrolují na výkresech dílů)
+Kontrola listu sestavy: celkové rozměry 3/3 · kusovník ano · pozice 100 · výkresy vyráběných dílů 0/100 · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů
 U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Nástroj · číslo — · kreslil — · revize — · datum ?.?.???? · materiál dle kusovníku
 Revize: žádné
@@ -327,7 +328,7 @@ Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty,
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 841 × 594):
   přední (x = X, y = Z): x 0…245, y 0…32 mm · 1:1 · na listu x 34…279, y 538…570
   horní (x = X, y = Y): x 0…245, y 0…145 mm · 1:1 · na listu x 34…279, y 369…514
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+✗ řádek 307: list List 1: list sestavy neúplný – chybí: výkres dílu: Deska 1, Deska 2, Deska 3, Deska 4, Deska 5, Deska 6 a dalších 94 (výkresy dílů, pak sestava obnovit vše)
 ✓ Kvádr 1 (box) · přidáno 1000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 1200 mm³ · těleso platné
 ✓ Kvádr 3 (box) · přidáno 1400 mm³ · těleso platné

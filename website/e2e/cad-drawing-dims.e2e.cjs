@@ -90,9 +90,9 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   await move(50, 60); h = await hoverText();
   ok(/Hrana: délka 80/.test(h) && (await p.locator('[data-dim-overlay] [data-pick="line"]').count()) === 1, `nad hranou: zvýrazněná hrana a popisek „${h}“`);
   await move(10.4, 59.8); h = await hoverText();
-  ok(/^Bod$/.test(h) && (await p.locator('[data-dim-overlay] [data-pick="point"]').count()) === 1, 'u konce hrany: bod (přichycení ke konci hrany)');
+  ok(/^Bod/.test(h) && (await p.locator('[data-dim-overlay] [data-pick="point"]').count()) === 1, 'u konce hrany: bod (přichycení ke konci hrany)');
   await move(30.3, 30.2); h = await hoverText();
-  ok(/^Bod$/.test(h), 'uprostřed díry: bod (střed kružnice)');
+  ok(/^Střed kružnice/.test(h), 'uprostřed díry: střed kružnice (vlna 24, B07b – vlastní druh bodu)');
 
   // ── 3. průměr díry Ø + tolerance v poli u kurzoru ──
   await click(36, 30);

@@ -971,7 +971,8 @@ export function AsmProps({
  * Kusovník – tabulka + CSV. Při více druzích položek oddíly Vyráběné díly / Normálie / Nakupované díly (bom-model.ts);
  * upozornění (`notes`): kopie dílu starší než díl v záložce (s tlačítkem Obnovit z dílu) a co chybí vyráběným dílům.
  */
-export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void }) {
+export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
+  const [plan, setPlan] = useState<string | null>(null);
   const total = rows.reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0);
   const sections = kindsIn(rows).length > 1 && !rows.some((r) => (r.level ?? 0) > 0);
   let cur: string | undefined;
@@ -1049,7 +1050,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
           {tr("Export CSV (Excel)")}
         </button>
         {onPartDrawings && rows.some((r) => !r.assembly && (r.kind ?? "make") === "make") && (
-          <button type="button" data-part-drawings onClick={onPartDrawings} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]" title={tr("Založí list výkresu každému vyráběnému dílu otevřenému v záložce, který výkres nemá (text: výkresy dílů)")}>
+          <button type="button" data-part-drawings onClick={() => (onPartDrawingsPlan ? void onPartDrawingsPlan().then(setPlan, (e) => setPlan((e as Error).message)) : onPartDrawings())} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]" title={tr("Založí list výkresu každému vyráběnému dílu sestavy, který výkres nemá – i dílu, který není otevřený v záložce (z kopie v sestavě); předem ukáže seznam (text: výkresy dílů plán / výkresy dílů)")}>
             {tr("Výrobní dokumentace")}
           </button>
         )}
@@ -1059,6 +1060,19 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
           </button>
         )}
       </div>
+      {plan !== null && onPartDrawings && (
+        <div data-part-drawings-plan className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-[12px] text-[#3c4652]">
+          <pre className="whitespace-pre-wrap font-sans">{plan}</pre>
+          <div className="mt-2 flex gap-2">
+            <button type="button" data-part-drawings-go onClick={() => { setPlan(null); onPartDrawings(); }} className="rounded bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-600">
+              {tr("Založit výkresy")}
+            </button>
+            <button type="button" onClick={() => setPlan(null)} className="rounded border border-[#cfd6de] px-3 py-1.5 hover:bg-white">
+              {tr("Zrušit")}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
