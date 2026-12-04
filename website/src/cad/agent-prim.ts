@@ -478,7 +478,8 @@ export function primSummary(f: Feature, fmt0: (n: number, d?: number) => string,
 }
 
 /* ───────────── pomocná geometrie názvem → id ───────────── */
-const DATUM_TYPES: Record<string, string[]> = { datum: ["datum"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
+// TG2-CS-ROVINA: rovina odkazem `{ kind: "datum" }` může být i souřadný systém (jeho rovina XY)
+const DATUM_TYPES: Record<string, string[]> = { datum: ["datum", "csys"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
 /**
  * Odkazy na pomocnou osu / bod / rovinu zadané textem názvem („Osa 1“, „Bod 1“) převede na id prvku (kdekoli v prvku).
  * Neexistující název: `strict` = chyba s výčtem dostupných, jinak se odkaz nechá (stavba ohlásí chybějící pomocnou geometrii).

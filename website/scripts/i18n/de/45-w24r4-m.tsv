@@ -1,0 +1,9 @@
+# vlna 24, kolo 4, stopa m – modelování, reference, proměnné, souřadný systém jako rovina skici
+— vyberte pomocnou rovinu / souř. systém (XY) —	— Hilfsebene / Koordinatensystem (XY) wählen —
+, osa Y skici {0}	, Skizzen-Y-Achse {0}
+{0} – rovina XY	{0} – XY-Ebene
+na rovině XY souřadného systému „{0}“	auf der XY-Ebene des Koordinatensystems „{0}“
+Souřadné systémy	Koordinatensysteme
+Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.	Koordinatensystem „{0}“ lässt sich nicht auflösen – Ursprung und Achsen prüfen.
+Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina "Souřadný systém 1").	Ein Koordinatensystem erzeugt keine Geometrie. Sein Ursprung dient als Punkt („Hilfspunkt“), seine Z-Achse als Achse („Hilfsachse“) und seine XY-Ebene als Skizzenebene (Skizze → „… – XY-Ebene“, Ebenendefinition „Hilfsebene“ oder in der Konsole skizze ebene "Koordinatensystem 1").
+souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}	Koordinatensystem: Ursprung {0} · X-Achse {1} · Y-Achse {2} · Z-Achse {3}

@@ -105,7 +105,8 @@ const BASE_PLANE_AXIS: [string, Axis][] = [
 ];
 function PlaneQuick({ value, list, onChange }: { value: Ref; list: Feature[]; onChange: (r: Ref) => void }) {
   const cur = value.kind === "csys" && value.axis ? `b:${value.axis}` : value.kind === "datum" ? `d:${value.featureId}` : "";
-  const datums = list.filter((x) => x.type === "datum" && !x.suppressed);
+  // TG2-CS-ROVINA: souřadný systém jako rovina = jeho rovina XY
+  const datums = list.filter((x) => (x.type === "datum" || x.type === "csys") && !x.suppressed);
   return (
     <select
       className={selectCls}
@@ -125,7 +126,7 @@ function PlaneQuick({ value, list, onChange }: { value: Ref; list: Feature[]; on
       ))}
       {datums.map((d) => (
         <option key={d.id} value={`d:${d.id}`}>
-          {d.name}
+          {d.type === "csys" ? tr("{0} – rovina XY", d.name) : d.name}
         </option>
       ))}
     </select>
@@ -190,6 +191,13 @@ function DatumInfo({ doc, ref }: { doc: CadDoc; ref: Ref }) {
           if (r.error) return setText("⚠ " + r.error);
           const g = r.geo;
           if (!g?.point) return setText(null);
+          // TV-039: souřadný systém vypíše výsledné osy X, Y a Z (X ortogonalizovaná vůči Z, Y = Z × X)
+          const cs = ref.kind === "datumPoint" && doc.features.find((f) => f.id === ref.featureId)?.type === "csys" ? g.plane : undefined;
+          if (cs) {
+            const [z, x] = [cs.normal, cs.xDir];
+            const y: [number, number, number] = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+            return setText(tr("souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}", fmtVec(g.point), fmtVec(x), fmtVec(y), fmtVec(z)));
+          }
           setText(`${g.kindLabel ?? ""}: bod ${fmtVec(g.point)}${g.dir ? ` · směr ${fmtVec(g.dir)}` : ""}`.trim());
         },
         () => undefined,
@@ -446,6 +454,6 @@ registerFeatureForm("csys", ({ f, doc, set, b }) => (
     <DirectionField label={tr("Osa X (ortogonalizuje se vůči Z)")} value={f.xDir} allowNormal={false} onChange={(d) => set({ xDir: d ?? { kind: "axis", axis: "X" } })} />
     <DatumInfo doc={doc} ref={{ kind: "datumPoint", featureId: f.id }} />
     <Num label={tr("Velikost zobrazení")} value={f.size ?? 50} min={1} bind={b("size")} onChange={(v) => set({ size: v })} />
-    <Info>{tr("Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (definice roviny „Rovnoběžně s plochou“ → odkaz na souřadný systém).")}</Info>
+    <Info>{tr("Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina \"Souřadný systém 1\").")}</Info>
   </>
 ));

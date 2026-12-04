@@ -233,8 +233,13 @@ export function sketchTo3D(plane: SketchPlane, p: [number, number]): Vec3 {
   return V.add(b.origin, V.add(V.mul(b.x, p[0]), V.mul(b.y, p[1])));
 }
 
-function datumOf(ctx: ResolveCtx, id: string) {
+function datumOf(ctx: ResolveCtx, id: string): { origin: Vec3; normal: Vec3; xDir: Vec3 } {
   const d = ctx.features.find((f) => f.id === id);
+  // TG2-CS-ROVINA: souřadný systém slouží jako rovina svou rovinou XY (normála = osa Z, směr X skici = osa X)
+  if (d?.type === "csys") {
+    const p = datumGeo(ctx, id, "point").plane;
+    if (p) return p;
+  }
   if (!d || d.type !== "datum") throw new Error(tr("Pomocná rovina odkazu neexistuje."));
   return d;
 }

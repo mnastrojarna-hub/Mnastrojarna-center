@@ -74,7 +74,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5\` · \`… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]\` | poloha a osa **odkazem** u všech primitiv i u \`závit\` – viz „Primitiva – poloha a osa odkazem“ |
 | \`skica XY|XZ|YZ [odsazení N]: entita; entita…\` | skica na základní rovině; entity i na dalších řádcích |
 | \`skica počátek x y z normála nx ny nz [osax ux uy uz]: …\` | skica na obecné rovině (viz „Souřadnice skici ve 3D“) |
-| \`skica plocha F3|horní|+X [odsazení N] [obráceně]: …\` · \`skica rovina "Rovina 1" [odsazení N]: …\` | skica na rovinné ploše modelu (číslem nebo pravidlem) nebo na pomocné rovině – viz „Vazby a kóty ve skice textem“ |
+| \`skica plocha F3|horní|+X [odsazení N] [obráceně]: …\` · \`skica rovina "Rovina 1" [odsazení N]: …\` | skica na rovinné ploše modelu (číslem nebo pravidlem), na pomocné rovině nebo na rovině XY souřadného systému (\`skica rovina "Souřadný systém 1"\`) – viz „Vazby a kóty ve skice textem“ |
 | \`obdélník W H [v x y]\` / \`obdélník W H roh x y\` | obdélník středem (výchozí počátek) nebo rohem |
 | \`kružnice D [v x y]\` / \`kružnice poloměr r\` | kružnice |
 | \`mnohoúhelník N D [v x y]\` · \`drážka L W [úhel a]\` · \`úsečka x1 y1 x2 y2\` · \`bod x y\` · \`elipsa rx ry\` | další entity; předpona \`pomocná\` = konstrukční |
@@ -289,7 +289,8 @@ Na ně odkazují vazby a kóty:
 (\`window.mncad.hints()\`, Ctrl+Shift+L; F1 = první plocha), nebo pravidlem jako u skořepiny: \`skica plocha horní\`,
 \`skica plocha +X\`, \`skica plocha spodní\` (pravidlo musí vybrat právě jednu rovinnou plochu, jinak chyba vypíše rovinné
 plochy s normálami a středy). \`odsazení N\` posune rovinu po normále, \`obráceně\` otočí normálu. \`skica rovina "Rovina 1"
-[odsazení N]\` = pomocná rovina (prvek datum) podle názvu. Rovina je **asociativní** (při změně modelu se přepočítá; plocha
+[odsazení N]\` = pomocná rovina (prvek datum) podle názvu; \`skica rovina "Souřadný systém 1"\` = rovina XY souřadného systému
+(osa X skici = osa X systému, protokol vypíše i osu Y skici). Rovina je **asociativní** (při změně modelu se přepočítá; plocha
 má otisk, takže ji najde i po změně číslování). Počátek skici na ploše je ve **středu plochy**, normála míří ven z tělesa;
 protokol vypíše počátek, normálu a osu X skici (\`✓ Skica 2 na ploše F6 (horni) – rovina: počátek [40; 25; 20], normála +Z,
 osa X skici …\`), \`vysunout\` jde po normále (ven), \`vysunout 5 odebrat obráceně\` řeže do tělesa.

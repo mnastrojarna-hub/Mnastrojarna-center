@@ -1,0 +1,9 @@
+# vlna 24, kolo 4, stopa m – modelování, reference, proměnné, souřadný systém jako rovina skici
+— vyberte pomocnou rovinu / souř. systém (XY) —	— select a datum plane / coordinate system (XY) —
+, osa Y skici {0}	, sketch Y axis {0}
+{0} – rovina XY	{0} – XY plane
+na rovině XY souřadného systému „{0}“	on the XY plane of coordinate system “{0}”
+Souřadné systémy	Coordinate systems
+Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.	Coordinate system “{0}” cannot be resolved – check its origin and axes.
+Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina "Souřadný systém 1").	A coordinate system creates no geometry. Its origin can be used as a point (“Datum point”), its Z axis as an axis (“Datum axis”) and its XY plane as a sketch plane (Sketch → “… – XY plane”, plane definition “Datum plane”, or in the console sketch plane "Coordinate system 1").
+souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}	coordinate system: origin {0} · X axis {1} · Y axis {2} · Z axis {3}
