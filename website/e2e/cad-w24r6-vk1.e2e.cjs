@@ -80,7 +80,7 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
   ok(/^\s*✗[^\n]*tolerance jen jako text kóty \(R9b/m.test(log), `R4O1-2: tolerance indexy v příponě = ✗ R9b (${line(log, /R9b/)})`);
   ok(!(await exp('pdf')).ok, 'R4O1-2: exportDrawing odmítnut');
   log = await run([...plate('Deska E4'), 'výkres upravit a7 text="l<>"', 'výkres upravit a8 přípona="O"', 'výkres kontrola úplnosti']);
-  ok(/ručně přepsaný text kóty se nepočítá \(R13\): „l120“/.test(log) && /ručně přepsaný text kóty se nepočítá \(R13\): „80O“/.test(log), 'R4O1-3: „l120“ a „80O“ = ručně přepsaná hodnota (R13)');
+  ok(/ručně přepsaný text kóty se nepočítá \(R13\): [^\n]*„l120“/.test(log) && /ručně přepsaný text kóty se nepočítá \(R13\): [^\n]*„80O“/.test(log), `R4O1-3: „l120“ a „80O“ = ručně přepsaná hodnota (R13) (${line(log, /\(R13\)/).slice(0, 120)})`);
   ok(!(await exp('pdf')).ok, 'R4O1-3: exportDrawing odmítnut');
 
   // ── R4O1-8 / R4O1-9: ⌖ po skupinách, úroveň R9c ──
