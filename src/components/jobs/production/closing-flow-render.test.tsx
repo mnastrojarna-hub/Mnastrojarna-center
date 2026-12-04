@@ -307,7 +307,13 @@ describe("dialog „Vystavit fakturu“ = dialog odeslání jako u nabídky (A2,
 
   it("platba: „Doplatit zbytek“ jako rychlá volba v tomtéž dialogu", () => {
     const t = text(render(job(), <PaymentDialog open jobId="j1" margins value={10_000} paidSoFar={3_000} onOpenChange={() => {}} />));
-    expect(t).toMatch(/Doplatit zbytek 7\s000\sKč/);
+    // částky s DPH (majitel 4. 12.): 10 000 bez DPH = 12 100 s DPH, zaplaceno 3 000 bez = 3 630 s DPH → zbývá 8 470
+    expect(t).toMatch(/Doplatit zbytek 8\s470\sKč/);
+    expect(t).toMatch(/Hodnota 12\s100\sKč s DPH/);
+    expect(t).toContain("Částka s DPH");
+    // faktura bez DPH (poměr 1) → částky bez DPH
+    const t0 = text(render(job(), <PaymentDialog open jobId="j1" margins value={10_000} paidSoFar={3_000} vat={{ ratio: 1, invoiceNet: 10_000, invoiceGross: 10_000, ratePct: 0 }} onOpenChange={() => {}} />));
+    expect(t0).toMatch(/Doplatit zbytek 7\s000\sKč/);
     expect(t).toContain("Vyrovnává zakázku");
   });
 });

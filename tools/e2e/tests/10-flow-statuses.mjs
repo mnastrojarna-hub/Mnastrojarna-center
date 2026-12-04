@@ -486,7 +486,7 @@ await T("faktura → Vyfakturováno · autor; úhrada částečná (bez posunu, 
   // dílčí úhrada
   await nextBtn(page, "Zadat platbu").click();
   let dlg = page.getByRole("dialog");
-  await dlg.getByLabel("Částka bez DPH").fill("1000");
+  await dlg.getByLabel(/Částka s DPH/).fill("1210");
   await dlg.getByRole("button", { name: "Zapsat úhradu" }).click();
   await eventually(() => {
     const o = row(J);
