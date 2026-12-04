@@ -30,7 +30,9 @@ const BOX = { id: 'b', name: 'Kvádr 1', type: 'box', size: [40, 20, 10], positi
 /** binární STL: UV koule R 30 (nlat × nlon pásů, póly vějířem) – uzavřená síť */
 function sphereStl(file, nlat, nlon) {
   const R = 30;
-  const P = (i, j) => { const t = (Math.PI * i) / nlat, f = (2 * Math.PI * j) / nlon; return [R * Math.sin(t) * Math.cos(f), R * Math.sin(t) * Math.sin(f), R * Math.cos(t)]; };
+  // souřadnice zaokrouhlené na 1e-4 mm a šev / póly ze stejných bodů – síť je uzavřená (každá hrana má pár)
+  const q = (v) => Math.round(v * 1e4) / 1e4;
+  const P = (i, j) => { if (i === 0) return [0, 0, R]; if (i === nlat) return [0, 0, -R]; const t = (Math.PI * i) / nlat, f = (2 * Math.PI * (j % nlon)) / nlon; return [q(R * Math.sin(t) * Math.cos(f)), q(R * Math.sin(t) * Math.sin(f)), q(R * Math.cos(t))]; };
   const tris = [];
   for (let i = 0; i < nlat; i++)
     for (let j = 0; j < nlon; j++) {
@@ -177,9 +179,10 @@ async function session(env) {
     const picks = [];
     const kept = [];
     for (const k of [nRows - 2, nRows - 6, Math.floor(nRows * 0.75)]) {
-      await list.evaluate((el, k) => { const r = el.querySelectorAll('[data-entity-row]')[k]; if (r) el.scrollTop = Math.max(0, r.offsetTop - el.clientHeight / 2); }, k);
-      await p.waitForTimeout(300);
       const row = p.locator('[data-entity-row]').nth(k);
+      // řádek doprostřed seznamu (posun jako uživatel kolečkem); klik pak už seznam neposouvá
+      await row.evaluate((r) => r.scrollIntoView({ block: 'center' }));
+      await p.waitForTimeout(300);
       const idxAttr = await row.getAttribute('data-entity-row');
       const top0 = await list.evaluate((el) => el.scrollTop);
       await row.locator('input').click();
@@ -299,7 +302,7 @@ async function session(env) {
     ok(lv && lv.data.count === 4, `${T} Q-U04: změna počtu v poli se propíše do prvku (count ${lv && lv.data.count})`);
     const st = await p.evaluate(() => (window.mncad.status ? window.mncad.status() : null)).catch(() => null);
     const info = String(await run('info'));
-    ok(!/✗/.test(info.split('\n').slice(0, 3).join(' ')), `${T} Q-U04: model se postavil (${info.replace(/\s+/g, ' ').slice(0, 100)}${st ? '' : ''})`);
+    ok(/\(\d+ ✓, 0 ✗\)/.test(info), `${T} Q-U04: model se postavil (${info.replace(/\s+/g, ' ').slice(0, 100)}${st ? '' : ''})`);
     await p.screenshot({ path: S + `${env.id}-qu04.png` });
     await closeForm();
   });
@@ -380,7 +383,8 @@ async function session(env) {
     const info = String(await run('info'));
     ok(/síť|mesh|plocha|objem/i.test(info), `${T} A5: info o referenční síti (${info.replace(/\s+/g, ' ').slice(0, 140)})`);
     if (gl) {
-      await p.getByRole('button', { name: /^Měřit/ }).first().click();
+      await blur();
+      await p.keyboard.press('m');
       await p.waitForTimeout(600);
       const box = await p.locator('[data-gl-host]').boundingBox();
       await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
