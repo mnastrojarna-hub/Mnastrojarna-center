@@ -1,0 +1,96 @@
+# vlna 24, kolo 5 – živý sdílený odkaz (K13): panel, pozvánky s QR, připojení, řízení pohledu
+(vy – změnit jméno)	(Sie – Namen ändern)
+{0} má jinou verzi aplikace – obnovte stránku, ať se model počítá stejně.	{0} hat eine andere App-Version – laden Sie die Seite neu, damit das Modell gleich berechnet wird.
+{0} se připojil(a) k živé relaci.	{0} ist der Live-Sitzung beigetreten.
+{0} vede – sledovat?	{0} führt – folgen?
++ Pozvánka k nahlížení	+ Einladung zum Ansehen
++ Pozvánka k úpravám	+ Einladung zum Bearbeiten
+Ano, ukončit pro všechny	Ja, für alle beenden
+Druh odkazu	Linkart
+Jen k nahlížení	Nur ansehen
+K úpravám	Bearbeiten
+Každý má vlastní pohled; úpravy se slévají živě.	Jeder hat eine eigene Ansicht; Änderungen werden live zusammengeführt.
+Každý sám	Jeder für sich
+Kdo s pozvánkou přišel, bude odpojen; nově se s ní nikdo nepřipojí	Wer mit dieser Einladung kam, wird getrennt; niemand kann mehr damit beitreten
+Kód nebo odkaz živé relace	Code oder Link der Live-Sitzung
+Kód živé relace	Code der Live-Sitzung
+Kód živé relace má 10 znaků (písmena a číslice) – nebo vložte celý odkaz.	Der Code der Live-Sitzung hat 10 Zeichen (Buchstaben und Ziffern) – oder fügen Sie den ganzen Link ein.
+nahlíží	sieht zu
+Nahlížíte: vidíte vše živě, ale úpravy se ostatním neposílají. Pro vlastní úpravy použijte Odloučit.	Sie sehen zu: Sie sehen alles live, aber Ihre Änderungen werden nicht an andere gesendet. Für eigene Änderungen verwenden Sie Abkoppeln.
+např. Petr Novák	z. B. Peter Müller
+Neplatné pozvánky ({0})	Ungültige Einladungen ({0})
+Obnovit	Neu laden
+obnovuji spojení…	Verbindung wird wiederhergestellt…
+Obnovuji spojení…	Verbindung wird wiederhergestellt…
+Odejít z relace	Sitzung verlassen
+Odkaz (snímek)	Link (Momentaufnahme)
+Odkaz k nahlížení	Link zum Ansehen
+Odkaz k úpravám	Link zum Bearbeiten
+Odkaz zkopírován – pošlete ho kolegovi.	Link kopiert – senden Sie ihn Ihrem Kollegen.
+Odloučeno – pracujete na vlastní kopii, živá relace běží dál bez vás.	Abgekoppelt – Sie arbeiten an Ihrer eigenen Kopie, die Live-Sitzung läuft ohne Sie weiter.
+Odloučit	Abkoppeln
+Odloučit / odejít	Abkoppeln / verlassen
+offline	offline
+Offline – pracujete dál u sebe	Offline – Sie arbeiten lokal weiter
+Ostatní mohou sledovat můj pohled, záložku a výběr – jako sdílená obrazovka.	Andere können meiner Ansicht, meinem Tab und meiner Auswahl folgen – wie bei einem geteilten Bildschirm.
+Otevřete ho i v telefonu (QR kód) – nové pozvánky vydává zakladatel relace.	Öffnen Sie ihn auch auf dem Telefon (QR-Code) – neue Einladungen gibt der Gründer der Sitzung aus.
+Platnost pozvánky vypršela – dokumenty vám zůstaly jako místní kopie.	Die Einladung ist abgelaufen – die Dokumente bleiben Ihnen als lokale Kopie.
+Platnost pozvánky vypršela – požádejte o novou.	Die Einladung ist abgelaufen – bitten Sie um eine neue.
+Pošlete odkaz nebo ukažte QR kód telefonu. Obsah je šifrovaný v prohlížeči, klíč je jen v odkazu. Kdo má odkaz jen k nahlížení, nemůže nic zapsat.	Senden Sie den Link oder zeigen Sie den QR-Code einem Telefon. Der Inhalt wird im Browser verschlüsselt, der Schlüssel ist nur im Link. Wer nur einen Link zum Ansehen hat, kann nichts schreiben.
+Pozvánka zneplatněna – kdo s ní přišel, byl odpojen; ostatní pokračují s novými klíči.	Einladung widerrufen – wer damit kam, wurde getrennt; die anderen machen mit neuen Schlüsseln weiter.
+Pozvat (odkaz a QR kód)	Einladen (Link und QR-Code)
+Pozvat do živé relace	Zur Live-Sitzung einladen
+Přetáhnout panel	Panel verschieben
+Připojení se nezdařilo (síť) – zkuste to znovu.	Beitritt fehlgeschlagen (Netzwerk) – versuchen Sie es erneut.
+Připojit	Beitreten
+Připojit se k živé relaci	Der Live-Sitzung beitreten
+Připojuji…	Trete bei…
+Pustit	Loslassen
+QR kód pro telefon	QR-Code für das Telefon
+Relace je plná (nejvýš 10 účastníků).	Die Sitzung ist voll (höchstens 10 Teilnehmer).
+Relace skončila	Sitzung beendet
+Řízení pohledu	Ansichtssteuerung
+Řízení pohledu: Každý sám	Ansichtssteuerung: Jeder für sich
+Schovat panel živé relace	Panel der Live-Sitzung ausblenden
+Sledování ukončeno (vlastní pohled). Vrátit se lze v panelu živé relace.	Folgen beendet (eigene Ansicht). Zurück geht es im Panel der Live-Sitzung.
+Sledovat	Folgen
+Sledovat: {0}	Folgen: {0}
+sleduje {0}	folgt {0}
+Sleduji: {0}	Ich folge: {0}
+spojeno	verbunden
+Tato pozvánka byla zneplatněna – požádejte o novou.	Diese Einladung wurde widerrufen – bitten Sie um eine neue.
+Účastníci ({0} z 10)	Teilnehmer ({0} von 10)
+Účastníci ({0})	Teilnehmer ({0})
+Ukončit pro všechny	Für alle beenden
+Ukončit relaci	Sitzung beenden
+Ukončit živou relaci	Live-Sitzung beenden
+upravuje	bearbeitet
+Uvidíte živě model, výkres i všechny záložky kolegy. Vaše jméno a barvu uvidí ostatní u vašeho kurzoru.	Sie sehen Modell, Zeichnung und alle Tabs Ihres Kollegen live. Andere sehen Ihren Namen und Ihre Farbe an Ihrem Cursor.
+Váš odkaz do relace	Ihr Link zur Sitzung
+Vaše jméno	Ihr Name
+Vaše pozvánka byla zneplatněna – dokumenty vám zůstaly jako místní kopie.	Ihre Einladung wurde widerrufen – die Dokumente bleiben Ihnen als lokale Kopie.
+vede	führt
+Vedu	Ich führe
+Vedu já	Ich führe
+Všem se relace ukončí; každému zůstane poslední stav jako místní kopie. Pozvánky přestanou platit.	Die Sitzung endet für alle; jeder behält den letzten Stand als lokale Kopie. Einladungen werden ungültig.
+vypršela	abgelaufen
+Vznikne vaše kopie, živá relace běží dál. Dostanete klasický sdílený odkaz (snímek) na svou kopii.	Es entsteht Ihre Kopie, die Live-Sitzung läuft weiter. Sie erhalten einen klassischen geteilten Link (Momentaufnahme) zu Ihrer Kopie.
+Zadejte své jméno – ostatní ho uvidí u vašeho kurzoru.	Geben Sie Ihren Namen ein – andere sehen ihn an Ihrem Cursor.
+Zahozena nepodepsaná změna – nahlížející odkaz nemůže zapisovat.	Eine nicht signierte Änderung wurde verworfen – ein Link zum Ansehen kann nicht schreiben.
+Zakládám živou relaci…	Live-Sitzung wird gestartet…
+zakladatel	Gründer
+Zakladatel	Gründer
+Zakladatel má jinou verzi aplikace – obnovte stránku (F5).	Der Gründer hat eine andere App-Version – laden Sie die Seite neu (F5).
+Zatím nikdo další – pozvěte kolegu tlačítkem Pozvat.	Noch niemand sonst – laden Sie einen Kollegen mit der Schaltfläche Einladen ein.
+zneplatněna	widerrufen
+Zneplatnit	Widerrufen
+Znovu sledovat {0}	{0} wieder folgen
+Živá relace – rozbalit panel	Live-Sitzung – Panel aufklappen
+Živá relace nenalezena: zkontrolujte kód, nebo zakladatel relace teď není připojen (relaci drží jeho otevřený CAD).	Live-Sitzung nicht gefunden: Prüfen Sie den Code, oder der Gründer der Sitzung ist gerade nicht verbunden (die Sitzung hält sein geöffnetes CAD).
+Živá relace skončila – dokumenty vám zůstaly jako místní kopie.	Die Live-Sitzung ist beendet – die Dokumente bleiben Ihnen als lokale Kopie.
+Živě	Live
+Živé sdílení není v této instalaci zapnuté.	Live-Teilen ist in dieser Installation nicht aktiviert.
+živě-nahlížení	live-ansehen
+živě-úpravy	live-bearbeiten
+Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.	Live: Ihr Kollege sieht Modell, Zeichnung und alle Tabs in Echtzeit und kann mit Ihnen bearbeiten.
+Živou relaci se nepodařilo založit: {0}	Die Live-Sitzung konnte nicht gestartet werden: {0}
