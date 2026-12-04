@@ -907,7 +907,9 @@ function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "an
       if (x) hit = { i: x.i, label: `(${fmt(x.value)}°)` };
     } else {
       const lin = aux.lin.find((x) => (q.axis === undefined || x.k === q.axis) && eq(x.value, q.value) && (q.dim === "dia" ? x.dia : !x.dia));
-      if (lin && q.span && q.axis !== undefined && !q.holes && chained(f, q.axis, q.span[0], q.span[1])) {
+      // konce rozměru: interval položky, jinak konce samotné pomocné kóty (délka válce z historie nemá interval)
+      const ends = lin && (q.span && q.axis !== undefined ? ([q.axis, q.span[0], q.span[1]] as const) : ([lin.k, lin.c1, lin.c2] as const));
+      if (lin && ends && !q.holes && !lin.dia && chained(f, ends[0], ends[1], ends[2])) {
         q.status = "ok";
         q.why = tr("určeno řetězem kót – pomocná ({0}) jen informuje", fmt(lin.value));
         continue;
