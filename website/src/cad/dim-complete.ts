@@ -34,7 +34,9 @@ import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, Vec2, Vec3 } f
 /* ───────────────────────── typy ───────────────────────── */
 
 /** pohled výkresu, jak ho kontrola potřebuje (PlacedView z drawing.ts) */
-export type CheckView = { key: string; x0: number; y0: number; w: number; h: number; cam?: { d: Vec3; x: Vec3 }; brk?: unknown; /** měřítko pohledu (mm listu / mm modelu) – poloha kótovací čáry z odsazení */ s?: number };
+export type CheckView = { key: string; x0: number; y0: number; w: number; h: number; cam?: { d: Vec3; x: Vec3 }; brk?: unknown; /** měřítko pohledu (mm listu / mm modelu) – poloha kótovací čáry z odsazení */ s?: number; /** hrany pohledu (souřadnice `projQ`, `hidden` = čárkovaná) – návrh kóty v pohledu, kde je prvek vidět (R4O1-16) */ ents?: readonly CheckEnt[] };
+/** hrana pohledu pro výběr pohledu návrhu kóty (ViewEnt z drawing.ts: úsečka a–b, oblouk se středem c a poloměrem r) */
+export type CheckEnt = { t: string; hidden?: boolean; a?: Vec2; b?: Vec2; c?: Vec2; r?: number };
 /** řádek tabulky děr (HoleRow z drawing.ts) – střed v souřadnicích pohledu */
 export type CheckHoleRow = { c: Vec2; view: string; d: number };
 
@@ -1398,10 +1400,46 @@ export function torusSuggestions(q: DimReq, views: readonly CheckView[]): DimSug
   return out;
 }
 
+/**
+ * R4O1-16: bod modelu je v pohledu nakreslen viditelnou (ne čárkovanou) čarou – leží na úsečce, na oblouku / kružnici nebo je
+ * jejím středem. Pohled bez hran (kontrola bez výsledku jádra) = null (neznámo).
+ */
+function seenAt(v: CheckView, p: Vec3, tol = 0.02): boolean | null {
+  if (!v.cam || !v.ents) return null;
+  const [x, y] = projQ(v.cam, p);
+  return v.ents.some((e) => {
+    if (e.hidden) return false;
+    if (e.t === "line" && e.a && e.b) {
+      const dx = e.b[0] - e.a[0];
+      const dy = e.b[1] - e.a[1];
+      const l2 = dx * dx + dy * dy;
+      const u = l2 > 0 ? Math.max(0, Math.min(1, ((x - e.a[0]) * dx + (y - e.a[1]) * dy) / l2)) : 0;
+      return Math.hypot(e.a[0] + u * dx - x, e.a[1] + u * dy - y) <= tol;
+    }
+    if (e.t === "arc" && e.c && e.r !== undefined) {
+      const d = Math.hypot(x - e.c[0], y - e.c[1]);
+      return d <= tol || Math.abs(d - e.r) <= tol;
+    }
+    return false;
+  });
+}
+/** R4O1-16: kružnice / oblouk se středem `c` a poloměrem `r` je v pohledu viditelná (ne čárkovaná); bez hran pohledu null */
+function arcSeen(v: CheckView, c: Vec3, r: number, tol = 0.02): boolean | null {
+  if (!v.cam || !v.ents) return null;
+  const [x, y] = projQ(v.cam, c);
+  return v.ents.some((e) => e.t === "arc" && !e.hidden && e.c && e.r !== undefined && Math.abs(e.r - r) <= tol + 1e-4 * r && Math.hypot(e.c[0] - x, e.c[1] - y) <= tol + 1e-4 * r);
+}
+
 export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, doc?: Pick<CadDoc, "functional">): DimSuggestion | null {
   const agent = (cam: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => {
     const v = projQ(cam, p);
     return [v[0], -v[1]];
+  };
+  // R4O1-16: z pohledů podél téže osy (horní / spodní …) ten, kde je kótovaný prvek vidět – kapsa nebo díra zespodu se kótuje
+  // ve spodním pohledu, ne na čárkovaných hranách horního (jako Chytré kóty); bez viditelného výskytu první
+  const alongSeen = (dir: Vec3, c: Vec3, r: number) => {
+    const al = views.filter((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, dir)) > 0.999);
+    return al.find((x) => arcSeen(x, c, r) !== false) ?? al[0];
   };
   // pohled, kde je osa k vodorovně / svisle; přednost má pohled, kde je díra / prvek vidět shora (osa díry k pozorovateli)
   const pick = (k: number, prefer?: Vec3) => {
@@ -1460,7 +1498,7 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     return { kind: c.h ? "horizontal" : "vertical", view: c.v.key, p1: agent(c.v.cam, P1), p2: agent(c.v.cam, P2) };
   }
   if (q.holes && q.kind === "size" && q.dim !== "lin") {
-    const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, q.holes!.dir)) > 0.999);
+    const v = alongSeen(q.holes.dir, q.holes.centers[0], q.holes.r);
     if (!v?.cam) return null;
     return { kind: "diameter", view: v.key, c: agent(v.cam, q.holes.centers[0]), r: q.holes.r };
   }
@@ -1493,7 +1531,7 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
   if (q.entity && q.kind === "size" && q.entity.t === "round" && !q.brepGeom?.cyls?.length) return torusSuggestions(q, views)[0] ?? null;
   if (q.entity && q.kind === "size" && (q.entity.t === "round" || q.entity.t === "cyl")) {
     const c = q.brepGeom?.cyls?.find((x) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, x.dir)) > 0.999));
-    const v = c && views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, c.dir)) > 0.999);
+    const v = c && alongSeen(c.dir, c.p, c.r);
     if (!c || !v?.cam) return null;
     return { kind: q.entity.t === "round" ? "radius" : "diameter", view: v.key, c: agent(v.cam, c.p), r: c.r };
   }
@@ -1501,10 +1539,8 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
   if (q.entity && q.kind === "size") return null;
   if (q.axis === undefined || !q.point) return null;
   const k = q.axis;
-  const c = pick(k, q.holes?.dir ?? (q.featureId ? undefined : undefined));
-  if (!c) return null;
-  const cam = c.v.cam!;
-  const kind = c.h ? "horizontal" : "vertical";
+  const c0 = pick(k, q.holes?.dir ?? (q.featureId ? undefined : undefined));
+  if (!c0) return null;
   let a: number;
   let b: number;
   if (q.kind === "size" && q.span) [a, b] = q.span;
@@ -1521,6 +1557,13 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
   const P2 = [...q.point] as Vec3;
   P1[k] = a;
   P2[k] = b;
+  // R4O1-16: konec kóty na prvku (poloha: P2, velikost: oba konce) je ve vybraném pohledu jen čárkovaný a protilehlý pohled
+  // (spodní k hornímu, zadní k přednímu …) ho ukazuje viditelně → kóta tam (směr osy kóty je v obou pohledech týž)
+  const ends = q.kind === "size" ? [P1, P2] : [P2];
+  const flip = ends.every((p) => seenAt(c0.v, p) === false) ? views.find((x) => x !== c0.v && x.cam && !x.brk && dot(x.cam.d, c0.v.cam!.d) < -0.999 && ends.some((p) => seenAt(x, p) === true)) : undefined;
+  const c = flip ? { v: flip, h: axisOf(flip.cam!.x)?.k === k, vt: axisOf(upOf(flip.cam!))?.k === k } : c0;
+  const cam = c.v.cam!;
+  const kind = c.h ? "horizontal" : "vertical";
   return { kind, view: c.v.key, p1: agent(cam, P1), p2: agent(cam, P2) };
 }
 

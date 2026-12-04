@@ -401,6 +401,20 @@ describe("R4O1-16 – kapsa zespodu: kóty v pohledu, kde je vidět (spodní), k
     expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
     expect(sh.dc.hidden ?? []).toHaveLength(0);
   }, T);
+  it("bez Chytrých kót (`kótovat nic`, GUI „Doplnit vše“): doplnění kótuje polohy kapsy a R5 ve spodním pohledu, ne na čárkovaných hranách horního", async () => {
+    const x = await runLines([...POCKET("přední,horní,spodní"), "kótovat nic", "výkres dokótovat", "výkres kontrola úplnosti", "výkres stav"]);
+    const sh = (await x.sheet())!;
+    const dims = sh.s.annotations.filter((a) => a.type === "dim");
+    // poloha kapsy X 20 / Y 20 a 4× R5: viditelné jen zespodu
+    expect(dims.filter((a) => a.view === "bottom" && (a.kind === "radius" || a.kind === "horizontal" || a.kind === "vertical")).length).toBeGreaterThanOrEqual(3);
+    expect(dims.some((a) => a.view === "bottom" && a.kind === "radius")).toBe(true);
+    expect(dims.some((a) => a.view === "top" && a.kind === "radius")).toBe(false);
+    expect(x.txt).toMatch(/spodní: [^\n]*4× R5/);
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+    // celkové rozměry zůstávají v horním pohledu (obrys dílu je tam vidět)
+    expect(dims.filter((a) => a.view === "top").length).toBeGreaterThanOrEqual(2);
+  }, T);
   it("ruční kóta na čárkované hraně horního pohledu, list má pohled spodní → ⚠ s odkazem na spodní pohled", async () => {
     const x = await runLines([...POCKET("přední,horní,spodní skryté ano"), "výkres kóta vodorovně pohled horní 20 50 70 50", "výkres kontrola úplnosti", "výkres stav"]);
     const sh = (await x.sheet())!;

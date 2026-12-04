@@ -72,8 +72,10 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3784').replace(/\/$/, ''
     await fillAll();
     await complete('R4O1-16');
     const dims = ((await lastDrawing()).annotations || []).filter((a) => a.type === 'dim');
-    const top = dims.filter((a) => a.view === 'top').length; const bot = dims.filter((a) => a.view === 'bottom').length;
-    ok(top === 0 && bot >= 5, `R4O1-16: kapsa okótovaná ve spodním pohledu (spodní ${bot}, horní ${top} – v horním je obrys kapsy čárkovaný)`);
+    const bot = dims.filter((a) => a.view === 'bottom').length;
+    const rTop = dims.filter((a) => a.view === 'top' && a.kind === 'radius').length; const rBot = dims.filter((a) => a.view === 'bottom' && a.kind === 'radius').length;
+    // polohy kapsy a 4× R5 ve spodním pohledu (v horním je obrys kapsy čárkovaný); celkové rozměry dílu zůstávají v horním
+    ok(bot >= 3 && rBot === 1 && rTop === 0, `R4O1-16: kapsa okótovaná ve spodním pohledu (spodní ${bot} kót, R5 spodní ${rBot} / horní ${rTop})`);
     await p.screenshot({ path: S + 'kapsa-spodni.png' });
     await closeDrawing();
     const st = String(await run('nový díl "Kapsa E8"\nkvádr 120 80 20\nskica XY: obdélník 50 30 v 45 35 zaoblení-rohů 5\nvysunout 8 odebrat\nvýkres A3 na šířku pohledy přední,horní,spodní skryté ano\nvýkres kóta vodorovně pohled horní 20 50 70 50\nvýkres stav'));
@@ -101,6 +103,13 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3784').replace(/\/$/, ''
     await openDrawing('nový díl "Blok E11"\nkvádr 100 60 40\ndíra 8 skrz v 50 30 směr 0,3 0,4 -0,866\nvýkres A3 na šířku pohledy přední,horní,levý\nkótovat nic\nvýkres');
     await openCheck();
     ok((await missRows(/výstup osy díry se složeným úhlem/).count()) === 2, `R4O1-6: v „Co chybí“ jsou polohy výstupu osy X a Y (${(await missRows(/výstup osy/).allInnerTexts()).join(' | ').slice(0, 200)})`);
+    // Ø díry šikmé ke všem osám se kótuje v pohledu podél osy – tlačítko „Pomocný pohled“ (jako M1-18), pak „Doplnit vše“
+    const auxBtn = p.locator('[data-dim-aux-fill]').first();
+    ok((await auxBtn.count()) === 1, 'R4O1-6: u Ø díry se složeným úhlem je tlačítko „Pomocný pohled“');
+    if (await auxBtn.count()) {
+      await auxBtn.click();
+      await p.waitForFunction(() => /POHLED B/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 90000 }).catch(() => {});
+    }
     await fillAll();
     await complete('R4O1-6');
     await p.screenshot({ path: S + 'slozeny-uhel.png' });
