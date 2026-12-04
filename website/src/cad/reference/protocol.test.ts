@@ -96,11 +96,12 @@ describe("protokol 1 : 1 podle předlohy (R12)", () => {
     expect(annOf("120")).toMatchObject({ type: "dim", view: "top", kind: "horizontal" });
     const a120 = annOf("120") as { edge?: boolean; geo?: boolean };
     expect(!!(a120.edge || a120.geo)).toBe(true);
-    // 3) protokol: Ø20 × model Ø18 = NESHODA; tolerance, drsnosti, texty, úprava = CHYBÍ; nečitelná = NEČITELNÉ
+    // 3) protokol: Ø20 × model Ø18 = NESHODA; tolerance, drsnost Ra 1,6, texty, úprava = CHYBÍ; nečitelná = NEČITELNÉ
+    // (obecná drsnost Ra 3,2 je už ve výchozí hlavičce kontrolního výkresu – stopa t, R9 → SHODA)
     const p1 = await run("předloha protokol", doc, env);
     doc = p1.doc!;
-    expect(p1.warn).toMatch(/NESHODA 1, CHYBÍ 8/);
-    expect(p1.log[0]).toMatch(/^⚠ protokol 1 : 1 předloha „deska\.dxf“ × kontrolní výkres „Kontrolní výkres“: 21 položek – SHODA 11, NESHODA 1, CHYBÍ 8, NEČITELNÉ 1 → pracovní – neověřeno/);
+    expect(p1.warn).toMatch(/NESHODA 1, CHYBÍ 7/);
+    expect(p1.log[0]).toMatch(/^⚠ protokol 1 : 1 předloha „deska\.dxf“ × kontrolní výkres „Kontrolní výkres“: 21 položek – SHODA 12, NESHODA 1, CHYBÍ 7, NEČITELNÉ 1 → pracovní – neověřeno/);
     const row = (v: string) => doc.refList!.protocol!.rows.find((x) => x.id === it(v).id)!;
     expect(row("Ø20")).toMatchObject({ status: "mismatch", actual: "Ø18" });
     expect(row("4× Ø8")).toMatchObject({ status: "match", actual: "4× Ø8" });
@@ -113,7 +114,7 @@ describe("protokol 1 : 1 podle předlohy (R12)", () => {
     expect(p1.log.some((l) => /^  ≠ P\d+ kóta Ø20 – NESHODA: výkres Ø18 \(a\d+\) – předloha 20, model 18/.test(l))).toBe(true);
     expect(p1.log.at(-1)).toMatch(/nečitelné v předloze: 1 \(P21\)/);
     // brána: list agenta se neexportuje, kontrolní výkres ano, list člověka ano (⚠ jen v hlášení)
-    expect(() => refGate(doc, doc.drawings![0], "List 1", true)).toThrow(/export odmítnut.*NESHODA 1, CHYBÍ 8/);
+    expect(() => refGate(doc, doc.drawings![0], "List 1", true)).toThrow(/export odmítnut.*NESHODA 1, CHYBÍ 7/);
     expect(() => refGate(doc, cs, "Kontrolní výkres", true)).not.toThrow();
     expect(() => refGate(doc, doc.drawings![0], "List 1", false)).not.toThrow();
     // CSV a PDF protokolu (vodoznak „pracovní – neověřeno“)
@@ -122,7 +123,7 @@ describe("protokol 1 : 1 podle předlohy (R12)", () => {
     const csv = new TextDecoder("utf-8", { ignoreBOM: true }).decode(downloads.find((d) => d.name.endsWith(".csv"))!.bytes);
     expect(csv).toMatch(/^\ufeffID;Druh;Předloha;Čitelnost;Výkres;Stav;Kóta;Poznámka;Pohled;Místo\r\n/);
     expect(csv).toMatch(/;Ø20;jisté;Ø18;NESHODA;a\d+;/);
-    expect(csv).toMatch(/Stav;pracovní – neověřeno;SHODA 11;NESHODA 1;CHYBÍ 8;NEČITELNÉ 1/);
+    expect(csv).toMatch(/Stav;pracovní – neověřeno;SHODA 12;NESHODA 1;CHYBÍ 7;NEČITELNÉ 1/);
     const pdf = downloads.find((d) => d.name.endsWith(".pdf"))!.bytes;
     expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe("%PDF-");
     // tabulka + kontrolní výkres jako příloha (2 stránky)

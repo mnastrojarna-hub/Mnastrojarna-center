@@ -80,7 +80,9 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
 
   it("K1-6a skříň z qa1: kontrola úplnosti vypíše chybějící s entitou, dokótovat → n/n (R10 jako R10, ne R9,5 – Q-X6) a export projde", async () => {
     const host = hostOf({ "skrin.mncad": new Uint8Array(fs.readFileSync(QA1)) });
-    const r = await runScript(new MemoryWorkspace(), ['otevřít "skrin.mncad"', "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf"].join("\n"), host);
+    // souhra se stopou t (R9): list nese značku drsnosti Ra 1,6, ale hlavička obecnou drsnost nemá – po změně agentem
+    // (dokótování) platí brána R9 i pro tento list → agent doplní hlavičku (`výkres drsnost Ra 3,2`), pak export projde
+    const r = await runScript(new MemoryWorkspace(), ['otevřít "skrin.mncad"', "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres drsnost Ra 3,2", "výkres export pdf"].join("\n"), host);
     const txt = formatConsole(r);
     expect(txt).toMatch(/Úplnost kót: velikosti \d+\/\d+ · polohy \d+\/\d+ – chybí \d+/);
     expect(txt).toMatch(/· \d+\. 4× R10 \(F\d+/);

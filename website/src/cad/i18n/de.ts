@@ -8307,6 +8307,7 @@ export const DE: Record<string, string> = {
  "přejmenovat potřebuje prvek a nový název: přejmenovat \"Díra 1\" na \"Díra M8\"": "umbenennen braucht ein Feature und einen neuen Namen: umbenennen \"Bohrung 1\" zu \"Bohrung M8\"",
  "přejmenovat: hladina přejmenovat STARÝ NOVÝ": "umbenennen: ebene umbenennen ALT NEU",
  "přejmenuje prvek historie": "benennt ein Feature im Verlauf um",
+ "Překreslení výkresu zákazníka 1 : 1 – soupis, kontrolní výkres, protokol (R12, R13)": "Nachzeichnen einer Kundenzeichnung 1 : 1 – Aufstellung, Kontrollzeichnung, Protokoll (R12, R13)",
  "překročen limit paměti {0} MB": "Speicherlimit von {0} MB überschritten",
  "překryv na listu {0}: {1}": "Überlappung auf Blatt {0}: {1}",
  "překryv s předlohou": "Überlagerung mit der Vorlage",

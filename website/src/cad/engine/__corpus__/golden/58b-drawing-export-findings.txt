@@ -5,6 +5,8 @@
 → výkres: A4 – výsledek po vyhodnocení listu níže
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ výkres PDF: Deska_A_vykres.pdf · 77 kB · výkres PDF – staženo (bez dialogu)
+  ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 34/34 · tabulky 1/1 · čáry 64/64
+  ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
@@ -35,6 +37,8 @@ Prvky:
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ výkres PDF: Deska_B_vykres.pdf · 77 kB · výkres PDF – staženo (bez dialogu)
+  ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 34/34 · tabulky 1/1 · čáry 64/64
+  ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska B“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

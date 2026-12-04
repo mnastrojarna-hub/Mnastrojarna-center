@@ -13,6 +13,8 @@
   ✓ těleso: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 6
   ✓ kontrola STEP: soubor znovu načten jádrem – těles: 1, objem 24 000 mm³ (rozdíl 0,0000 %), obálka 60,00 × 40,00 × 10,00 mm (odchylka 0,0000 mm) → věrná kopie modelu
 ✓ výkres PDF: Deska_A_vykres.pdf · 78 kB · výkres PDF – staženo (bez dialogu)
+  ℹ kontrola výstupu: PDF ověřeno zpětným čtením: kóty 3/3 · šipky 6/6 · texty 41/41 · tabulky 2/2 · čáry 69/69
+  ℹ stav výstupu HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

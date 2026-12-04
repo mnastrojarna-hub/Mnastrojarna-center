@@ -98,7 +98,9 @@ describe("R18a / R18b – závorka jen u pomocné kóty, uzavřené a rozporné 
 
 describe("R21 – stav výstupu pracovní / hotovo", () => {
   it("list s ⚠ (bez nepředepsaných tolerancí): soubor nese razítko „PRACOVNÍ“ a stav pracovní se seznamem bodů", async () => {
-    const doc = human(await run(plateDoc(), "výkres A3"));
+    // výchozí hlavička (stopa t) už nese ISO 2768-mK – list bez nepředepsaných tolerancí vznikne smazáním údaje z hlavičky
+    const noTol = (d: CadDoc): CadDoc => ({ ...d, drawings: d.drawings?.map((x) => ({ ...x, meta: { ...x.meta, tolerance: "" } })) });
+    const doc = human(noTol(await run(plateDoc(), "výkres A3")));
     const r = await exportDrawing(doc, "svg", {}, fixtureCompute);
     expect(r.state?.state).toBe("pracovní");
     expect(r.state?.open.join("\n")).toMatch(/nepředepsané tolerance/);
@@ -194,7 +196,8 @@ describe("R20 – sdílený odkaz odpovídá poslednímu stavu", () => {
     const snapSame = shareSnap(same);
     same.features = [...same.features, (moved as { feature: CadDoc["features"][number] }).feature];
     expect(shareChanges(snapSame, same)[0]).toMatch(/^model r·\w+ → r·\w+$/);
-    const d3 = await run(d, "výkres nepředepsané ISO 2768-mK");
+    // výchozí hlavička už nese ISO 2768-mK (stopa t) – změna výkresu = jiná třída přesnosti
+    const d3 = await run(d, "výkres nepředepsané ISO 2768-fH");
     expect(shareChanges(snap, d3)).toEqual(["výkres"]);
     expect(shareStaleText(snap, d3)).toMatch(/dokument „Deska“ se od sdílení změnil \(výkres\) – odkaz se sám neaktualizuje; vytvořte nový: sdílet/);
     // volné porovnání (dokument z odkazu): jen revize modelu a výkresy

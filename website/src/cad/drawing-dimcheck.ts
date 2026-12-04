@@ -10,6 +10,8 @@ import { makeManualDim } from "./drawing-marks";
 import { DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet } from "./drawing";
+import { centerCheck } from "./drawing-centers";
+import { dimRuleIssues } from "./drawing-dimrules";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
@@ -210,6 +212,23 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       progress = true;
     }
     if (!progress) break;
+  }
+  // R18b (souhra s výstupní bránou R21): doplněná délková kóta, bez které kontrola nic nepostrádá (položku mezitím splnil
+  // řetěz jiných kót – poloha 35 vedle polohy 65 a šířky 30), by jen uzavřela řetězec kót → odebere se (od poslední doplněné)
+  // Odebírá se jen kóta, která je členem uzavřeného řetězce (R18b) a jejíž odebrání nezhorší úplnost kót ani určení středů oblouků (R16).
+  for (let i = added.length - 1; i >= 0 && r; i--) {
+    const x = added[i];
+    if (x.ann.type !== "dim" || !LIN.has(x.ann.kind)) continue;
+    const xi = x.ann.id;
+    const chain = dimRuleIssues(res.views, anns, { agent: true, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).some((q) => q.code === "drawing.dim-chain-closed" && q.ids.includes(xi));
+    if (!chain) continue;
+    const without = anns.filter((a) => a !== x.ann);
+    const r2 = sheetDimCheck(doc, res, without, o);
+    if (!r2 || missingItems(r2).length > missingItems(r).length || r2.size.ok < r.size.ok || r2.pos.ok < r.pos.ok) continue;
+    if (centerCheck(res.views, without, o).ok < centerCheck(res.views, anns, o).ok) continue;
+    anns = without;
+    r = r2;
+    added.splice(i, 1);
   }
   // položka, kterou později splnila jiná kóta (řetěz), už nechybí
   const still = new Set(r ? missingItems(r).map((q) => q.id) : []);
