@@ -39,6 +39,8 @@ import {
   type ScreenshotOptions,
   type SelectionEntry,
   type ShareApiOptions,
+  type ViewBg,
+  type ViewMouse,
 } from "@/cad/agent-api";
 import { shrinkageStep, coolingCircuit, defaultCooling, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors } from "@/cad/mold";
 import { meshAnalysisLine } from "@/cad/analysis-report";
@@ -59,7 +61,9 @@ import { loadSettings, type Settings } from "@/cad/settings";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type Feature, type SketchEntity, type Vec3 } from "@/cad/types";
 import { getExtUi, type ExtActionApi } from "./ext";
 import { isCrossingDrag } from "@/cad/box-select";
-import { applyBoxSel } from "./box-pick-3d";
+import { applyBoxSel, boxThrough, setBoxThrough } from "./box-pick-3d";
+import { deleteBySelection } from "@/cad/delete-selection";
+import { viewStatusLine } from "@/cad/soft-view";
 import { asmImportOutcome, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { flattenLeaves } from "./asm-flatten";
 import { compRef, leafByRef } from "./leaf-ref";
@@ -68,7 +72,7 @@ import { rememberLink, saveProjectFile } from "./agent-out-host";
 import type { MncadOutApi } from "@/cad/agent-out";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import type { CompareView } from "./compare-dialog";
-import type { SelItem } from "./selection";
+import { FILTER_LABEL, type SelFilter, type SelItem } from "./selection";
 import type { DisplayMode, Section, ViewName, ViewportHandle } from "./viewport";
 
 type SketchFeature = Extract<Feature, { type: "sketch" }>;
@@ -122,6 +126,14 @@ export type ApiHost = {
   drawEnv?: () => DrawingExtras;
   /** projekt uložen (neuložené změny = žádné) */
   markSaved?: (d: CadDoc) => void;
+  /** a2 (kolo 4): zobrazení modelu (WebGL / softwarový náhled) – hláška `zobraz pravoúhlá|perspektiva` */
+  viewEnv?: () => "webgl" | "soft" | "none";
+  /** a2 (kolo 4, NA-003): filtr výběru 3D okna */
+  pickFilter?: () => SelFilter;
+  setPickFilter?: (f: SelFilter) => void;
+  /** a2 (kolo 4, TV-035): prvek otevřený ve formuláři a komponenta vybraná ve stromu (tlačítko Smazat) */
+  activeFeature?: () => string | null;
+  asmSel?: () => string | null;
 };
 
 /* ───────────────────────── pomocné ───────────────────────── */
@@ -148,6 +160,8 @@ function base64ToBytes(s: string): Uint8Array {
 const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
 const isPartDoc = (d: CadDoc) => d.kind !== "assembly";
 const emptyDocLike = (d: CadDoc) => !d.features.length && !d.components?.length;
+const BG_LABEL: Record<ViewBg, string> = { blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
+const MOUSE_LABEL: Record<ViewMouse, string> = { zw3d: "ZW3D – pravé otáčí, prostřední posouvá", solidworks: "SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá", simple: "Touchpad – levé otáčí, pravé posouvá" };
 const DISPLAY_LABEL: Record<DisplayMode, string> = { shadedEdges: "Stínovaný s hranami", shaded: "Stínovaný", wireframe: "Drátový", hiddenLine: "Skryté hrany", xray: "Průhledný" };
 const unit = (v: Vec3): Vec3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -243,6 +257,37 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     case "fit":
       host.vp()?.fit();
       return { log: [tr("✓ pohled přizpůsoben modelu")] };
+    case "viewPref": {
+      // a2 (kolo 4, ZO-015/018/019): tytéž volby jako tlačítka karty Zobrazení – uloží se do Nastavení (platí i pro další díly)
+      host.applySettings(applySettingsPatch(host.prefs(), cmd.patch));
+      const p = cmd.patch;
+      const out: string[] = [];
+      if (p.ortho !== undefined) out.push(tr("✓ promítání: {0}", p.ortho ? tr("pravoúhlá") : tr("perspektiva")), viewStatusLine(host.viewEnv?.() ?? "webgl", { ortho: p.ortho }));
+      if (p.bg) out.push(tr("✓ pozadí 3D okna: {0}", tr(BG_LABEL[p.bg])));
+      if (p.mouse) out.push(tr("✓ ovládání myši: {0}", tr(MOUSE_LABEL[p.mouse])));
+      return { log: out };
+    }
+    case "pickFilter": {
+      // a2 (kolo 4, NA-003): filtr výběru (co se vybírá kliknutím) a „Okno vybírá i skryté“ – jako nabídka Filtr
+      const isAsm = d.kind === "assembly";
+      if (cmd.filter) {
+        if (isAsm && cmd.filter === "feature") throw new Error(tr("filtr prvek je jen v dílu – v sestavě: vše | plocha | hrana | bod | těleso | komponenta | podsestava"));
+        if (!isAsm && (cmd.filter === "component" || cmd.filter === "subasm")) throw new Error(tr("filtr {0} je jen v sestavě – v dílu: vše | prvek | plocha | hrana | bod | těleso", tr(FILTER_LABEL[cmd.filter]).toLowerCase()));
+        if (!host.setPickFilter) throw new Error(tr("filtr výběru: tato verze aplikace ho textem nastavit neumí"));
+        host.setPickFilter(cmd.filter);
+      }
+      if (cmd.through !== undefined) setBoxThrough(cmd.through);
+      const f = cmd.filter ?? host.pickFilter?.() ?? "all";
+      const th = cmd.through ?? boxThrough();
+      return { log: [tr("{0} filtr výběru: {1} · okno vybírá i skryté: {2}", cmd.filter || cmd.through !== undefined ? "✓" : "=", tr(FILTER_LABEL[f]), th ? tr("ano") : tr("ne"))] };
+    }
+    case "deleteSel": {
+      // a2 (kolo 4, TV-035): tlačítko Smazat nad aktuálním výběrem (stejné větve jako deleteSelection v cad-app.tsx)
+      const r = deleteBySelection(d, currentSel(host), { active: host.activeFeature?.() ?? null, asmSel: host.asmSel?.() ?? null });
+      setSel(host, []);
+      host.inspect(null);
+      return { doc: r.doc, added: r.added, log: r.log };
+    }
     case "select": {
       // výběr textem (jako klik): indexy se ověří proti dokumentu tohoto běhu (díl se mohl právě změnit)
       const res = isPartDoc(d) ? await cad.build(d).catch(() => null) : null;

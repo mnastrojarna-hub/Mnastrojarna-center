@@ -1022,6 +1022,12 @@ export function CadApp() {
       savedJson.current = JSON.stringify(d);
       if (d === histRef.current.present) dirty.current = false;
     },
+    // a2 (kolo 4): zobraz pravoúhlá|perspektiva (hláška), filtr výběru textem, smazat výběr (tlačítko Smazat)
+    viewEnv: () => viewEnvRef.current.env,
+    pickFilter: () => selFilter,
+    setPickFilter: setSelFilter,
+    activeFeature: () => activeId,
+    asmSel: () => asmSel,
   };
   /** diagnostika prostředí pro podporu (bez dat dokumentu) do schránky */
   const copyDiagnostics = async () => {

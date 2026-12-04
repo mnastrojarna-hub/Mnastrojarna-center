@@ -14,6 +14,7 @@
  * dostanou jako rozhraní `EditKernel`. Slova příkazů platí česky, anglicky i německy bez ohledu na jazyk rozhraní.
  */
 import { addWithAutoClose } from "./poly-close";
+import { SELECTION_WORDS } from "./agent-select";
 import type { EdgeLite, FaceLite } from "./agent";
 import { describeConstraint, describeDim, entityText, solveSketchFeature, targetSketch, withTextIds, type SketchTarget } from "./agent-sketch";
 import { getExt, type ExtParam } from "./ext/registry";
@@ -226,6 +227,8 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   }
   if (DELETE.has(w)) {
     if (!tk.length || (tk.length === 1 && LAST.has(fold(tk[0])))) return { pop: true };
+    // a2 (kolo 4, TV-035): `smazat výběr` = tlačítko Smazat nad výběrem 3D okna (agent-api.ts); „výběr“ v uvozovkách = prvek
+    if (tk.length === 1 && !/^["„]/.test(rest) && SELECTION_WORDS.has(fold(tk[0]))) return null;
     const sketchy = tk.every((t) => SKETCH_ITEM.test(t));
     return { cmd: { kind: "delete", targets: tk }, block: sketchy ? "keep" : inBlock ? "keep" : "end" };
   }
