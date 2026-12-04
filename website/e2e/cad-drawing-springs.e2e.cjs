@@ -13,7 +13,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 const first = (log, re) => (re.exec(log) || [])[0] || '';
 // vlna 24 (R8): list agenta bez úplných kót je ✗ „kóty neúplné“ a export se odmítne – tahle sada kóty netestuje (jen zobrazení
-// pružin), proto u listů bez `kótovat` připouští právě tento ✗; každý jiný ✗ dál selže
+// pružin); u listu samotné pružiny v jednom pohledu a u šneku (normálie: neúčinné „Ořez“ chtějí polohy, Ø jádra – neúplné už
+// před vlnou 24 jako ⚠) připouští právě tento ✗; každý jiný ✗ dál selže
 const errsBut8 = (log) => log.split('\n').filter((l) => /^✗/.test(l) && !/: kóty neúplné – chybí /.test(l));
 
 (async () => {
@@ -101,7 +102,8 @@ const errsBut8 = (log) => log.split('\n').filter((l) => /^✗/.test(l) && !/: k�
   // ── 8. pružina v sedle desky jako nové těleso (příklad z návodu) – řez A–A bez chyby ──
   const r8 = await run(['nový díl "Deska se sedlem"', 'kvádr 100 100 60 v -50 -50 0', 'válec 25 15 v -30 -30 60 osa -Z odebrat', 'pružina 22 stoupání 4 závity 5 drát 2 v -30 -30 45 nové těleso "Pružina"', 'výkres A3 pohledy přední,horní', 'výkres řez XZ odsazení -30 celý', 'výkres stav'].join('\n'));
   fs.writeFileSync(S + 'log8.txt', r8);
-  ok(!errsBut8(r8).length, 'deska se sedlem + řez bez chyby (mimo ✗ R8 – list bez kót)' + (errsBut8(r8)[0] ? ' – ' + errsBut8(r8)[0] : ''));
+  // dno sedla (Z 45) určuje popis „Ø25 ↧15“ v horním pohledu – list je dokótovaný celý, tady žádný ✗ ani R8 (dim-brep: hloubka popisu = délka válce)
+  ok(!/^✗/m.test(r8), 'deska se sedlem + řez bez chyby' + (first(r8, /^✗.*$/m) ? ' – ' + first(r8, /^✗.*$/m) : ''));
   // vlna 15 (B5): Volby uvádějí odsazení a rovinu řezu („řez XZ odsazení -30 (rovina Y = 30) celý“)
   ok(/Volby: .*řez XZ .*celý.*pružiny zjednodušeně/.test(r8), 'deska se sedlem: řez a pružiny zjednodušeně ve Volbách');
 

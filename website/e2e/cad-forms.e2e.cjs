@@ -114,7 +114,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   await p.getByRole('button', { name: 'Zrcadlit', exact: true }).first().click(); await p.waitForTimeout(500);
   await p.getByRole('button', { name: 'Vybrané prvky', exact: true }).click(); await p.waitForTimeout(300);
   await p.locator('[data-mirror-features] label', { hasText: 'Díra 1' }).locator('input').check();
-  await p.getByLabel('Posunutí roviny').fill('50'); await p.getByLabel('Posunutí roviny').press('Tab'); await p.waitForTimeout(300);
+  // vlna 24 kolo 3 (u, GUI-B06): jedno pole „Poloha roviny (X)“ = souřadnice roviny YZ na ose X (dřív „Posunutí roviny“ – u YZ totéž číslo)
+  await p.getByLabel(/Poloha roviny \(X\)/).fill('50'); await p.getByLabel(/Poloha roviny \(X\)/).press('Tab'); await p.waitForTimeout(300);
   await okBtn(); await idle(); await p.waitForTimeout(500);
   const v1 = await vol();
   ok(Math.abs((v0 - v1) - Math.PI * 25 * 20 / 1000) < 0.01, `zrcadlení jen díry přes rovinu YZ +50: přibyla jedna díra (úbytek ${(v0 - v1).toFixed(3)} cm³)`);

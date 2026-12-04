@@ -1559,9 +1559,11 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
             {ann.length > 0 && (
               <ul className="mt-2 max-h-44 space-y-0.5 overflow-y-auto">
                 {ann.map((a, i) => (
-                  <li key={a.id} data-ann-row={a.id} data-ann-selected={bsel.sel.includes(a.id) ? "1" : undefined} className={cn("flex items-center gap-2 rounded px-1.5 py-0.5 text-[11.5px] hover:bg-steel-100", bsel.sel.includes(a.id) && "bg-blue-50 ring-1 ring-blue-300")}>
+                  <li key={a.id} data-ann-row={a.id} data-ann-selected={bsel.sel.includes(a.id) ? "1" : undefined} className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded px-1.5 py-0.5 text-[11.5px] hover:bg-steel-100", bsel.sel.includes(a.id) && "bg-blue-50 ring-1 ring-blue-300")}>
+                    {/* řádek se zalomí: s tlačítkem „Tol.“ (vlna 24, C8) se pole do úzkého panelu nevešla – text kóty měl šířku 0
+                        a seznam přetékal do strany (na mobilu vodorovný posuv v seznamu) */}
                     <span className="w-16 shrink-0 cursor-pointer text-ink-700/50" onClick={(e) => bsel.rowClick(a.id, e)} title={tr("Vybrat (Ctrl+klik přidá)")}>{tr(ANN_LABEL[a.type])}</span>
-                    <span className="min-w-0 flex-1 cursor-pointer truncate" onClick={(e) => bsel.rowClick(a.id, e)}>{a.type === "dim" ? `${dimSymbol(a)} ${a.view}` : a.type === "note" || a.type === "text" ? a.text : a.type === "roughness" ? a.ra : a.type === "gdt" ? `${GDT_LABEL[a.symbol]} ${a.value}${a.datum ? " " + a.datum : ""}` : a.type === "callout" ? a.lines.join(" · ") : a.type === "centerline" ? (a.mark ? tr("značka středu R{0}", String(Math.round(a.mark.r * 100) / 100).replace(".", ",")) : tr("osa souměrnosti")) : a.label}</span>
+                    <span className="min-w-[3.5rem] flex-1 cursor-pointer truncate" onClick={(e) => bsel.rowClick(a.id, e)}>{a.type === "dim" ? `${dimSymbol(a)} ${a.view}` : a.type === "note" || a.type === "text" ? a.text : a.type === "roughness" ? a.ra : a.type === "gdt" ? `${GDT_LABEL[a.symbol]} ${a.value}${a.datum ? " " + a.datum : ""}` : a.type === "callout" ? a.lines.join(" · ") : a.type === "centerline" ? (a.mark ? tr("značka středu R{0}", String(Math.round(a.mark.r * 100) / 100).replace(".", ",")) : tr("osa souměrnosti")) : a.label}</span>
                     {(annState[a.id] ?? "ok") === "ok" && annMoved.has(a.id) && res && (
                       <button
                         type="button"

@@ -77,6 +77,43 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
     expect(formatConsole(r)).toMatch(/SVG ověřeno zpětným čtením: .*čáry (\d+)\/\1/);
   }, 240_000);
 
+  it("sedlo z odebraného válce: popis „Ø25 ↧15“ v horním pohledu určuje dno Z 45 (hloubka = délka válce)", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Sedlo"', "kvádr 100 100 60 v -50 -50 0", "válec 25 15 v -30 -30 60 osa -Z odebrat", "výkres A3 pohledy přední,horní", "výkres stav", "výkres kontrola kót"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/horní: .*Ø25 ↧15/);
+    expect(txt).toMatch(/→ \d+\. poloha plochy F\d+ – Z 45 \(výsledné těleso\)/);
+    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+  }, 240_000);
+
+  it("totéž s hloubkou 20: „Ø25 ↧20“ určuje dno Z 40 (spojí se konce právě toho válce)", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Sedlo 2"', "kvádr 100 100 60 v -50 -50 0", "válec 25 20 v -30 -30 60 osa -Z odebrat", "výkres A3 pohledy přední,horní", "výkres stav", "výkres kontrola kót"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/horní: .*Ø25 ↧20/);
+    expect(txt).toMatch(/→ \d+\. poloha plochy F\d+ – Z 40 \(výsledné těleso\)/);
+    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+  }, 240_000);
+
+  it("závit v odebraném válci: popis „M8-6H ↧12 / Ø6,8 ↧16“ určuje Ø vrtáku i dno díry Z 4", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Závit ve válci"', "kvádr 60 40 20", "válec 6,8 16 v 15 20 20 osa -Z odebrat", "závit M8 délka 12 na střed kružnice E10 osa -Z vnitřní", "výkres A3 na šířku pohledy horní,přední", "kótovat", "výkres stav", "výkres kontrola kót"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/horní: .*M8-6H ↧12 \/ Ø6,8 ↧16/);
+    expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
+    expect(txt).toMatch(/→ \d+\. poloha plochy F\d+ – Z 4 \(výsledné těleso\)/);
+    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+  }, 240_000);
+
+  it("úkos 2° stěn průchozího okna: šikmé plochy jsou „nezkontrolováno“, ne poloha plochy se středem šikmé stěny", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Okno"', "kvádr 120 80 20", "skica XY odsazení 20: obdélník 40 20 v 45 40", "vysunout skrz odebrat obráceně úkos 2 ven", "výkres A3 na šířku pohledy horní,přední", "kótovat", "výkres kontrola kót"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/nezkontrolováno: [^\n]*šikmé rovinné plochy F\d+/);
+    expect(txt).not.toMatch(/poloha plochy F\d+ – [XY] /);
+    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+  }, 240_000);
+
   it("kapsa z odebraného kvádru (Chytré kóty bez popisu ↧) dál chce polohu dna Z 12 – beze změny", async () => {
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), ['nový díl "Kapsa"', "kvádr 100 60 20", "kvádr 40 20 8 v 30 20 12 odebrat", "výkres A3 na šířku pohledy přední,horní", "výkres nepředepsané ISO 2768-mK", "kótovat", "výkres kontrola kót"].join("\n"), host);

@@ -49,7 +49,10 @@ const hintCenter = async (p, pred) => {
   ok((await p.locator('text=/Vysunutí \\d/').count()) > 0, 'po skice se nabídlo vysunutí');
   // výška vysunutí: první číselné pole formuláře
   const dist = p.getByLabel(/^(Výška|Vzdálenost|Hloubka)/).first();
+  // Enter v poli zapíše hodnotu; formulář potvrdí OK – vlna 24 (A7 / QA2-09, pending-edit.ts): nově přidaný prvek s otevřeným
+  // formulářem se při přechodu na jiný příkaz (Díra) nepotvrdí sám, ale zahodí (dřív se tiše potvrdil)
   await dist.fill('20'); await p.keyboard.press('Enter'); await p.waitForTimeout(1800);
+  await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(1200);
   let st = await status(p);
   ok(/Rozměry: 100 × 60 × 20 mm/.test(st), 'vysunutí 100 × 60 × 20 mm (skica myší + číselné zadání)\n' + (st.match(/Rozměry[^\n]*/) || [''])[0]);
   await p.screenshot({ path: S + 'human-extrude.png' });
@@ -81,6 +84,7 @@ const hintCenter = async (p, pred) => {
   ok(picked[picked.length - 1] === '2', `formulář zaoblení hlásí 2 vybrané hrany (po klicích: ${picked.join(' → ')}; štítky ${edges.slice(0, 2).map((e) => `${e.id}@${Math.round(e.x)},${Math.round(e.y)}`).join(' ')})`);
   const rad = p.getByLabel(/^Poloměr/).first();
   await rad.fill('5'); await p.keyboard.press('Enter'); await p.waitForTimeout(1800);
+  await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(1200); // potvrzení formuláře (vlna 24, A7 – viz vysunutí)
   st = await status(p);
   ok(/Zaoblení 1 \[fillet[^\n]*✓/.test(st), 'zaoblení hran vybraných přes štítky\n' + (st.match(/Zaoblení 1[^\n]*/) || [''])[0]);
   ok(volumeOf(st) < volHole, `objem po zaoblení ${volumeOf(st)} cm³ klesl`);

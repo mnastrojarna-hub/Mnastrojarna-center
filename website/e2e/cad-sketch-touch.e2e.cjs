@@ -324,8 +324,13 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   await p.screenshot({ path: S + 'touch-shortcuts-settings.png' });
   const record = async (id, key) => { await p.locator(`[data-shortcut="${id}"] button`).first().click(); await p.waitForTimeout(100); await p.keyboard.press(key); await p.waitForTimeout(150); };
   await record('sketch.line', 'q');
-  await record('sketch.measure', 'c'); // duplicita s Kružnicí (C) – nezakazuje se, vyhrává dřívější příkaz
-  ok((await keyOf('sketch.line')) === 'Q' && (await keyOf('sketch.measure')) === 'C', 'záznam zkratek: Úsečka = Q, Měřit = C');
+  // vlna 24 (QA3-U54): klávesa, která už patří jinému příkazu téže skupiny (C = Kružnice), se výslovně přeřadí dotazem –
+  // dřív se duplicita tiše připustila a vyhrával dřívější příkaz v seznamu
+  await record('sketch.measure', 'c');
+  const ask = p.getByText('Klávesa C už patří příkazu „Kružnice“');
+  ok(await ask.isVisible({ timeout: 3000 }).catch(() => false), 'záznam C pro Měřit: dotaz „Klávesa C už patří příkazu Kružnice“');
+  await p.getByRole('button', { name: 'Přeřadit', exact: true }).click(); await p.waitForTimeout(200);
+  ok((await keyOf('sketch.line')) === 'Q' && (await keyOf('sketch.measure')) === 'C' && (await keyOf('sketch.circle')) === '', 'záznam zkratek: Úsečka = Q, Měřit = C, Kružnice po přeřazení bez klávesy');
   ok((await tool()) === 'select', `klávesy stisknuté při záznamu nespustily příkaz skici (nástroj ${await tool()})`);
   await p.getByRole('button', { name: 'OK', exact: true }).click(); await p.waitForTimeout(300);
   await p.keyboard.press('q'); await p.waitForTimeout(100);
@@ -333,9 +338,9 @@ const SETTINGS_KEY = 'mn-cad-settings-v2';
   await p.keyboard.press('v'); await p.keyboard.press('l'); await p.waitForTimeout(100);
   ok((await tool()) === 'select', `původní klávesa L už úsečku nevybírá (nástroj ${await tool()})`);
   await p.keyboard.press('c'); await p.waitForTimeout(100);
-  ok((await tool()) === 'circle', `duplicitní C (Kružnice i Měřit): provede se dřívější příkaz v seznamu (nástroj ${await tool()})`);
-  await p.keyboard.press('m'); await p.waitForTimeout(100);
-  ok((await tool()) === 'circle', 'uvolněná klávesa M nic nedělá');
+  ok((await tool()) === 'measure', `přeřazená klávesa C spustí Měřit (nástroj ${await tool()})`);
+  await p.keyboard.press('v'); await p.keyboard.press('m'); await p.waitForTimeout(100);
+  ok((await tool()) === 'select', 'uvolněná klávesa M nic nedělá');
   await p.keyboard.press('v'); await p.waitForTimeout(100);
   ok((await p.locator('[data-ribbon] button[aria-keyshortcuts="Q"]', { hasText: 'Úsečka' }).count()) >= 1, 'pás karet ukazuje novou klávesu: „Úsečka (Q)“');
   const stored = await p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}').shortcuts || {}, SETTINGS_KEY);

@@ -199,7 +199,10 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const oblique: number[] = [];
   const size = Math.max(...[0, 1, 2].map((k) => box[1][k] - box[0][k]));
   for (const p of g.planes) {
-    const ax = axisK(p.n);
+    // kolmá na osu přesně – axisK (pro směry pohledů a os) pustí odchylku do ~2,5°: úkos 2° stěny otvoru (střižnice) je šikmá
+    // plocha (nezkontrolováno), ne „poloha plochy … Y 50,297“ se středem šikmé stěny
+    const ax0 = axisK(p.n);
+    const ax = ax0 && Math.abs(p.n[ax0.k]) > 1 - 1e-6 ? ax0 : null;
     if (ax) {
       const c = p.c[ax.k];
       if (isBound(ax.k, c)) continue;
@@ -405,6 +408,14 @@ function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked:
       credit(x.i, x.tol, faces, x.count);
       // Ø válce určuje jeho osu na obou kolmých osách (střed mezi površkami)
       for (const e of ents) if (e.cyl && faces.includes(e.face) && x.kind === "dia") joinAxis(L, e.cyl);
+      // popis „Ø25 ↧15“ v pohledu podél osy: hloubka = délka válce → oba konce válce (vstup a dno zahloubení) jsou spojené
+      // (vlna 24, R8: dno odebraného válce / zahloubení u Chytrých kót jinak chybělo jako „poloha plochy … Z 45“)
+      for (const e of ents) {
+        const c = e.cyl;
+        const ka = c && axisK(c.dir);
+        if (!c || !ka || !faces.includes(e.face) || Math.abs(dot(x.cam.d, c.dir)) < 0.999 || !x.depth.some((h) => eq(h, Math.abs(c.t1 - c.t0)))) continue;
+        L.join(ka.k, c.p[ka.k] + c.dir[ka.k] * c.t0, c.p[ka.k] + c.dir[ka.k] * c.t1);
+      }
     }
     if (t === "cyl") {
       // kóta Ø z boku: délková kóta s „Ø“ přes obě površky na ose kolmé k ose válce

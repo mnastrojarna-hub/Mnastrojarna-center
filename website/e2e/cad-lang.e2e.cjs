@@ -53,7 +53,10 @@ const CZ = /Nástroje|Zobrazení|Výkres|Soubor|Nový díl|Načítám|Přepočí
   for (const name of ['Werkzeuge', 'Ansicht', 'Zeichnung', 'Datei']) ok(await p.getByRole('button', { name, exact: true }).first().isVisible(), `DE karta „${name}“`);
   body = await p.locator('body').innerText();
   ok(!CZ.test(body), 'DE: v rozhraní nezůstala čeština ' + (body.match(CZ) || [''])[0]);
-  log = await run(p, 'schale 2');
+  // vlna 24 (B117, lang-handoff.ts): záložky se při změně jazyka předají – otevřený je dál díl „Plate“ z anglické části;
+  // skořepina na jeho tělese by hlásila jinou chybu (výběr ploch), proto chyba jádra „nic ke skořepinování“ v novém prázdném dílu
+  ok(await p.evaluate(() => window.mncad.getDocument().name) === 'Plate', 'DE: záložka „Plate“ předaná při změně jazyka (B117)');
+  log = await run(p, 'neues teil Leer\nschale 2');
   ok(/Nichts zu schalen\./.test(log), 'DE: chyba jádra přeložená: ' + (log.match(/Nichts[^\n]*/) || [''])[0]);
   log = await run(p, 'neues teil Platte\nwerkstoff edelstahl\nquader 100 60 12\nbohrung 8,5 tiefe 10 bei 20 30 12\nverrunden 2 kanten senkrecht');
   ok(/→ Verrundung 1 \(fillet\)/.test(log) && /✓ Verrundung 1/.test(log), 'DE: německé příkazy, názvy prvků německy (Verrundung 1)\n' + (log.match(/[→✓⚠✗] Verrundung 1[^\n]*/g) || []).join('\n'));

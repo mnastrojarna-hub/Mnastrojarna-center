@@ -296,6 +296,11 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       const kind: DimKind = m[1] === "M" ? "thread" : m[1] === "R" ? "rad" : "dia";
       const depth = a.lines.flatMap((l) => [...l.matchAll(new RegExp(`(?:hl\\.|↧)\\s*${NUM}`, "g"))].map((x) => num(x[1])));
       f.circ.push({ i, view: a.view, cam, c: a.circle?.c ?? a.tip, r: a.circle?.r, tip: a.tip, value: num(m[2]), kind, count: cnt ? Number(cnt[1]) : 1, depth, tol: annTolerance(a), label: a.lines.join(" "), ...(a.tags?.length ? { tags: a.tags } : {}) });
+      // vrták jádra v popisu závitu „M8-6H ↧12 / Ø6,8 ↧16“ (za lomítkem nebo na dalším řádku) je i Ø válce s hloubkou: závit
+      // v odebraném válci – kontrola z tělesa (vlna 24) chce Ø vrtáku a dno díry; kružnice popisu je jmenovitá, proto bez poloměru
+      const drillRe = new RegExp(`^\\s*[Øø⌀]\\s*${NUM}(?:\\s*(?:↧|hl\\.)\\s*${NUM})?`);
+      const drill = kind === "thread" ? [body.split("/").slice(1).join("/"), ...a.lines.slice(1)].map((s) => drillRe.exec(s)).find((x) => !!x) : null;
+      if (drill) f.circ.push({ i, view: a.view, cam, c: a.circle?.c ?? a.tip, tip: a.tip, value: num(drill[1]), kind: "dia", count: cnt ? Number(cnt[1]) : 1, depth: drill[2] ? [num(drill[2])] : [], tol: annTolerance(a), label: a.lines.join(" "), ...(a.tags?.length ? { tags: a.tags } : {}) });
       return;
     }
     // značka středu oblouku (R16) není osa souměrnosti – polohu prvků neurčuje
