@@ -116,4 +116,15 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(errs(r, "drawing.dim-aux-functional").length).toBeGreaterThan(0);
     expect(pdfs(host.files)).toEqual([]);
   }, 240_000);
+  it("VER-R8 / REG-1-1 (R8): délka vnějšího závitu je položka R8 – bez kóty délky ✗ a export odmítnut; dokótovat ji doplní", async () => {
+    const bolt = ['nový díl "Čep V3"', "válec 60 40", "závit M60×2 délka 20 v 0 0 20", "výkres A3 měřítko 1:2 pohledy přední,horní"];
+    const bad = await run([...bolt, "kótovat nic", "výkres kóta vodorovně pohled přední -30 0 30 0 odsazení 10", "výkres kóta svisle pohled přední 30 0 30 40 odsazení 10", "výkres kontrola kót", "výkres export pdf"]);
+    expect(bad.txt).toMatch(/délka závitu M60×2 – 20/);
+    expect(errs(bad.r, "drawing.dims-incomplete").length).toBeGreaterThan(0);
+    expect(pdfs(bad.host.files)).toEqual([]);
+    const ok = await run([...bolt, "výkres dokótovat", "výkres kontrola kót", "výkres export pdf"]);
+    expect(ok.txt).not.toMatch(/chybí[^\n]*délka závitu/);
+    expect(errs(ok.r, "drawing.dims-incomplete")).toEqual([]);
+    expect(pdfs(ok.host.files)).toHaveLength(1);
+  }, 240_000);
 });

@@ -22,6 +22,7 @@ import { dimTextHidesValue } from "./drawing-notes-rules";
 import { tr } from "./i18n";
 import { auxInfo, countOf, expectedDims, presentDims, type DimKind } from "./dim-check";
 import { placementOf } from "./placements";
+import { threadOfFeature } from "./thread-spec";
 import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
 import { BAKED_POS, brepMatch, brepRequirements, featureNames, holeInBody, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
@@ -586,6 +587,25 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         if (general && (f.mode === "cut" || cutTool)) c.unchecked.push(tr("poloha obecného obrysu {0} (lomená čára, oblouk, spline)", f.name));
         break;
       }
+      case "thread":
+      case "ext": {
+        // R8 (vlna 24, kolo 4 – VER-R8 / REG-1-1): závit má dva rozměry – označení (Ø, párování hodnotou výše) a DÉLKU podél osy;
+        // dřív se délka nevyžadovala a list bez ní prošel jako HOTOVO
+        const tv = threadOfFeature(f);
+        if (!tv || !(tv.length > 0)) break;
+        const dd = tv.dirDef;
+        const pl = (f.type === "thread" ? placementOf(f) : null) ?? { position: tv.position, dir: dd?.kind === "vector" ? unit(dd.v) : dd?.kind === "axis" ? AXV[dd.axis] : (AXV[tv.axis ?? "Z"] ?? ([0, 0, 1] as Vec3)) };
+        const ax = axisOf(pl.dir);
+        const label = tr("délka závitu {0} – {1}", tv.designation, fmt(tv.length));
+        if (!ax) {
+          addReq(c, { id: `thrlen:${f.id}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: tv.length, byValue: true });
+          break;
+        }
+        const a = pl.position[ax.k];
+        const b = a + ax.s * tv.length;
+        addReq(c, { id: `thrlen:${f.id}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: tv.length, axis: ax.k, span: [Math.min(a, b), Math.max(a, b)], point: [...pl.position] as Vec3 });
+        break;
+      }
       default:
         break;
     }
@@ -711,6 +731,12 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     const lf = f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, q.value) && (overall || [x.c1, x.c2].some((v) => eq(v, q.span![0]) || eq(v, q.span![1]))));
     if (lf) {
       take(lf.i, lf.tol);
+      return done("ok");
+    }
+    // délka závitu i z popisu závitu s hloubkou „M20 ↧25“ (vnitřní závit)
+    const tc = q.id.startsWith("thrlen:") ? f.circ.find((x) => x.kind === "thread" && x.depth.some((d) => eq(d, q.value))) : undefined;
+    if (tc) {
+      take(tc.i, tc.tol);
       return done("ok");
     }
     // rotační díl: celkový rozměr = největší Ø (kóta průměru)
