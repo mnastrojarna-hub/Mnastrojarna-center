@@ -9,7 +9,7 @@ import { fmt } from "./agent-asm";
 import type { MotionGraphKey, MotionUiCmd } from "./agent-motion-ui";
 import { tr } from "./i18n";
 import type { MotionResult } from "./motion";
-import { clearanceOf } from "./motion-clearance";
+import { clearanceOf, clearancePoints, type ClearancePoint } from "./motion-clearance";
 import { dynCharts, isDyn } from "./motion-dynamic-report";
 import { betweenHits, betweenLabel, bestMinPair, clashMid, jumpStep, minMid } from "./motion-goto";
 import type { CadDoc, Placement } from "./types";
@@ -27,12 +27,12 @@ const pt = (p: Placement) => `[${p.position.map((v) => fmt(v, 4)).join("; ")}]${
 const graphWord = (k: MotionGraphKey): string => ({ pos: tr("poloha"), vel: tr("rychlost"), acc: tr("zrychlení"), force: tr("síla"), clearance: tr("vůle") })[k];
 
 /** řady grafu studie: dynamika (poloha těžiště, rychlost, zrychlení, síly pružin) a sledovaná vůle */
-function graphs(res: MotionResult, doc: CadDoc): { key: MotionGraphKey; label: string; unit: string; t: number[]; series: { name: string; values: (number | null)[] }[] }[] {
+function graphs(res: MotionResult, doc: CadDoc): { key: MotionGraphKey; label: string; unit: string; t: number[]; series: { name: string; values: (number | null)[]; pts?: ClearancePoint[] }[] }[] {
   const out: ReturnType<typeof graphs> = isDyn(res) ? dynCharts(res, doc).map((c) => ({ key: c.key, label: c.label, unit: c.unit, t: c.t, series: c.series.map((s) => ({ name: s.name, values: s.values })) })) : [];
   const c = clearanceOf(res).clearance;
   const name = (id: string) => doc.components?.find((x) => x.id === id)?.name ?? id;
   const pairs = (c?.pairs ?? []).filter((p) => p.series.some((v) => v !== null && v !== undefined));
-  if (pairs.length) out.push({ key: "clearance", label: tr("Vůle"), unit: "mm", t: res.steps.map((s) => s.t), series: pairs.map((p) => ({ name: `„${name(p.a)}“ × „${name(p.b)}“`, values: res.steps.map((_, k) => p.series[k] ?? null) })) });
+  if (pairs.length) out.push({ key: "clearance", label: tr("Vůle"), unit: "mm", t: res.steps.map((s) => s.t), series: pairs.map((p) => ({ name: `„${name(p.a)}“ × „${name(p.b)}“`, values: res.steps.map((_, k) => p.series[k] ?? null), pts: clearancePoints(p, res.steps) })) });
   return out;
 }
 
@@ -64,18 +64,26 @@ export function motionUiCmd(d: CadDoc, cmd: MotionUiCmd, res: MotionResult | nul
         const why = cmd.key === "clearance" ? tr("studie nesleduje vůli – pohyb vůle \"A\" \"B\" [min X]") : tr("graf „{0}“ má jen dynamická studie (pohyb dynamika)", graphWord(cmd.key));
         throw new Error(`${why}${list.length ? tr(" – grafy této studie: {0}", list.map((x) => graphWord(x.key)).join(", ")) : ""}`);
       }
-      log.push(tr("Graf „{0}“ [{1}] – {2} hodnot, t {3}–{4} s:", g.label, g.unit, g.t.length, fmt(g.t[0] ?? 0, 3), fmt(g.t[g.t.length - 1] ?? 0, 3)));
+      const count = Math.max(g.t.length, ...g.series.map((s) => s.pts?.length ?? 0));
+      log.push(tr("Graf „{0}“ [{1}] – {2} hodnot, t {3}–{4} s:", g.label, g.unit, count, fmt(g.t[0] ?? 0, 3), fmt(g.t[g.t.length - 1] ?? 0, 3)));
       for (const s of g.series) {
-        const ok = s.values.map((v, k) => ({ v, k })).filter((x): x is { v: number; k: number } => x.v !== null && Number.isFinite(x.v));
+        // REG4-3-2: vůle má body kroků i zjemněné minimum mezi kroky (stejné body kreslí graf v panelu)
+        const ok = s.pts ?? s.values.map((v, k) => ({ v, t: g.t[k], pos: k })).filter((x): x is { v: number; t: number; pos: number } => x.v !== null && Number.isFinite(x.v));
         if (!ok.length) {
           log.push(tr("  {0}: bez hodnot", s.name));
           continue;
         }
         const lo = ok.reduce((a, b) => (b.v < a.v ? b : a));
         const hi = ok.reduce((a, b) => (b.v > a.v ? b : a));
-        log.push(tr("  {0}: min {1} (t = {2} s) · max {3} (t = {4} s) · začátek {5} · konec {6}", s.name, fmt(lo.v, 4), fmt(g.t[lo.k], 3), fmt(hi.v, 4), fmt(g.t[hi.k], 3), fmt(ok[0].v, 4), fmt(ok[ok.length - 1].v, 4)));
-        const vals = s.values.slice(0, MAX_VALUES).map((v) => (v === null || !Number.isFinite(v) ? "–" : fmt(v, 4)));
-        log.push(`    ${vals.join("; ")}${s.values.length > MAX_VALUES ? tr(" … (celá řada: pohyb export csv)") : ""}`);
+        log.push(tr("  {0}: min {1} (t = {2} s) · max {3} (t = {4} s) · začátek {5} · konec {6}", s.name, fmt(lo.v, 4), fmt(lo.t, 3), fmt(hi.v, 4), fmt(hi.t, 3), fmt(ok[0].v, 4), fmt(ok[ok.length - 1].v, 4)));
+        const mids = s.pts?.filter((x) => x.between) ?? [];
+        const vals = s.pts
+          ? s.pts.slice(0, MAX_VALUES).map((x) => (x.between ? tr("{0} (t = {1} s, zjemněno mezi kroky {2} a {3})", fmt(x.v, 4), fmt(x.t, 3), x.between[0], x.between[1]) : fmt(x.v, 4)))
+          : s.values.slice(0, MAX_VALUES).map((v) => (v === null || !Number.isFinite(v) ? "–" : fmt(v, 4)));
+        const total = s.pts?.length ?? s.values.length;
+        log.push(`    ${vals.join("; ")}${total > MAX_VALUES ? tr(" … (celá řada: pohyb export csv)") : ""}`);
+        if (mids.length && mids.every((x) => x.v < Math.min(...ok.filter((y) => !y.between).map((y) => y.v))))
+          log.push(tr("    minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc (pohyb přejít minimum)"));
       }
       return { open: true, graph: g.key };
     }

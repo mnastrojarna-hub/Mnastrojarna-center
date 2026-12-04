@@ -848,6 +848,9 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    zadané na komponentě zůstane. GUI: panel komponenty → „Obnovit z dílu“, Kusovník → „Obnovit z dílů“ (týž příkaz).
 10. \`rám formy 296 346 [deska-a 56] [deska-b 56] [upínací 27] [opěrná 36] [rozpěrky 96] [šířka-rozpěrek 56] [vyhazovací 22]
     [kotevní 17] [sloupky 24] [dutina 140 180 30 | bez dutiny] [materiál 1.2311]\` – rám formy v nové záložce.
+    Šrouby M12 (upínací → opěrná deska) leží v ose rozpěrek ve čtvrtinách délky; padla-li by čtvrtina do díry vodicího sloupku
+    (malý rám, např. 150×120 nebo 196×196), posunou se na nejbližší polohu se závitem v plné desce (ℹ „Šrouby M12 posunuty …“);
+    kde místo není, šroub se nevloží (ℹ „Šroubů M12 jen 2 ze 4 … všechny 4 umožní sloupky 22 …“). Průvodce totéž ukáže pod parametry.
 11. \`záložky\` (výpis), \`záložka "Čep"\` / \`záložka 2\` (další řádky pracují s ní), \`zavřít záložku ["…"]\`.
 
 API: \`await window.mncad.bom({ structured })\` → \`{ rows: [{ pos, name, number, qty, material, massKg, level }], text, csv }\`;
@@ -1054,6 +1057,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   \`pohyb přejít minimum\` (EN \`motion goto clash [N] | minimum\`, DE \`bewegung springe kollision [N] | minimum\`) = tlačítka
   „⚠ Kolize mezi kroky…“ a „Na minimum…“: vypíšou čas, motory a polohy komponent v mezipoloze a 3D okno ukáže mezipolohu (t mezi
   kroky, anotace „mezipoloha mezi kroky k a k+1“) místo kroku. Bez aplikace (CLI, HTTP) text stejný a okno ℹ \`ui.no-view\`.
+  Graf vůle (text i panel) má kromě hodnot kroků i zjemněné minimum mezi kroky jako bod navíc – \`40; 0 (t = 0,5 s, zjemněno mezi
+  kroky 0 a 1); 10; 110\`, min grafu = minimum souhrnu; v panelu kroužek na křivce (\`data-clearance-chart-mid\`).
 - API: \`await window.mncad.motion('motor rotační "Klika" 0..360 krok 5')\` (text = volitelný příkaz \`pohyb …\` předem) vrátí
   \`{ steps: [{ step, t, motors, comps: { "Píst": { position, rotation } }, trace?, clashes?, conflicts }], summary, collision, csv }\`;
   klíč v \`comps\` = instance: název, u stejně pojmenovaných komponent \`"Šroub #12"\` (pořadí) nebo \`"Šroub [K48]"\` (přezdívka) –
@@ -1212,6 +1217,8 @@ ostatní snímky \`pohyb krok\` / CSV označí „nekontrolováno“. Kinematick
   protokolu jako ostatní výstupy: záznam ✓ \`motion.export\` (data \`{ file, bytes, sha256, frames, seconds }\`), \`files[]\` a řádek F;
   neproběhlý export (bez 3D okna, studie nespočitatelná) = ✗ \`motion.export\` hned, nedoběhlý = ⚠ s odkazem na
   \`window.mncad.motion().lastExport\`. V CLI/HTTP zapíše soubor softwarový vykreslovač (řádek F, viz výše).
+  V CLI/HTTP běh k souboru přidá také ℹ \`motion.export\` „soubor … (N B, K snímků, SHA-256 …)“ se stejnými daty
+  \`{ file, bytes, sha256, frames, seconds }\` jako aplikace (vlna 24, kolo 6 – RPL-POH-media).
 
 Příklad 1 – střižník: horní deska se 4 kapsami Ø21 hl. 10 dolů 30 mm a zpět, stírací deska na 4 pružinách dosedne na matrici:
 

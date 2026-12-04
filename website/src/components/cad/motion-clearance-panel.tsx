@@ -19,7 +19,7 @@ import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "
 import { tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice";
 import type { MotionResult } from "@/cad/motion";
-import { clearanceOf, REFINE_BUDGET, REFINE_DEPTH, refineBudgetDefault } from "@/cad/motion-clearance";
+import { clearanceOf, clearancePoints, REFINE_BUDGET, REFINE_DEPTH, refineBudgetDefault } from "@/cad/motion-clearance";
 import { betweenLabel, clashMid, jumpStep, minMid, type MidPose } from "@/cad/motion-goto";
 import type { CadDoc, MotionClearance, MotionStudy } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -270,7 +270,9 @@ function ClearanceChart({ res, step }: { res: MotionResult; step: number }) {
   const H = 100;
   const pad = { l: 40, r: 6, t: 6, b: 14 };
   const n = Math.max(1, res.steps.length - 1);
-  const vals = pairs.flatMap((p) => p.series.filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v)));
+  // REG4-3-2: body kroků i zjemněné minimum mezi kroky (stejné body jako text `pohyb graf vůle`)
+  const pts = pairs.map((p) => clearancePoints(p, res.steps));
+  const vals = pts.flatMap((l) => l.map((q) => q.v));
   let hi = Math.max(...vals, c.limit ?? 0);
   const lo = 0;
   if (hi - lo < 1e-9) hi = 1;
@@ -293,8 +295,17 @@ function ClearanceChart({ res, step }: { res: MotionResult; step: number }) {
         {n}
       </text>
       {pairs.map((p, i) => (
-        <polyline key={`${p.a}-${p.b}`} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.3" points={p.series.map((v, k) => (v !== null && v !== undefined && Number.isFinite(v) ? `${x(k).toFixed(1)},${y(Math.min(hi, v)).toFixed(1)}` : "")).filter(Boolean).join(" ")} />
+        <polyline key={`${p.a}-${p.b}`} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.3" points={pts[i].map((q) => `${x(q.pos).toFixed(1)},${y(Math.min(hi, q.v)).toFixed(1)}`).join(" ")} />
       ))}
+      {pairs.flatMap((p, i) =>
+        pts[i]
+          .filter((q) => q.between)
+          .map((q) => (
+            <circle key={`${p.a}-${p.b}-${q.pos}`} data-clearance-chart-mid={q.v} data-clearance-chart-mid-t={q.t} cx={x(q.pos)} cy={y(Math.min(hi, q.v))} r="2.4" fill="white" stroke={COLORS[i % COLORS.length]} strokeWidth="1.2">
+              <title>{tr("{0} (t = {1} s, zjemněno mezi kroky {2} a {3})", fmt(q.v, 4), fmt(q.t, 3), q.between![0], q.between![1])}</title>
+            </circle>
+          )),
+      )}
       <line x1={x(step)} x2={x(step)} y1={pad.t} y2={H - pad.b} stroke="#272425" strokeWidth="0.8" strokeDasharray="2 2" />
     </svg>
   );

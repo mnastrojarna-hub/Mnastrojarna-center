@@ -125,6 +125,24 @@ export type ClearanceExt = { clearance?: ClearanceResult; sweep?: SweepInfo; bet
 export type MotionResultC = MotionResult & ClearanceExt;
 export const clearanceOf = (res: MotionResult | null | undefined): ClearanceExt => (res ?? {}) as ClearanceExt;
 
+/** bod grafu vůle: poloha v krocích (`pos`, u zjemnění zlomek kroku), čas, hodnota; `between` = zjemněné minimum mezi kroky */
+export type ClearancePoint = { pos: number; t: number; v: number; between?: [number, number] };
+/**
+ * Body grafu vůle dvojice (REG4-3-2 / AS-526): hodnoty v krocích a navíc zjemněné minimum mezi kroky – dřív graf (text
+ * `pohyb graf vůle` i graf v panelu) kreslil jen hodnoty kroků (40; 10; 110), zatímco souhrn téhož běhu hlásil „nejmenší 0 mm mezi
+ * kroky 0 a 1“. Jedno místo pro text i panel, seřazeno podle polohy.
+ */
+export function clearancePoints(p: ClearancePair, steps: readonly { t: number }[]): ClearancePoint[] {
+  const out: ClearancePoint[] = [];
+  steps.forEach((s, k) => {
+    const v = p.series[k];
+    if (v !== null && v !== undefined && Number.isFinite(v)) out.push({ pos: k, t: s.t, v });
+  });
+  const m = p.min;
+  if (m?.between && Number.isFinite(m.d) && Number.isFinite(m.pos) && !out.some((x) => Math.abs(x.pos - m.pos) < 1e-9)) out.push({ pos: m.pos, t: m.t, v: m.d, between: [m.between[0], m.between[1]] });
+  return out.sort((a, b) => a.pos - b.pos);
+}
+
 /** jádro a kolize pro kontrolu (AsmEnv) */
 export type ClearanceEnv = { clearance?: (req: ClrReq) => Promise<ClrRes>; collide?: (d: CadDoc) => Promise<MotionClashes> };
 /** mezipoloha úseku v čase t: řešič vazeb (kinematika) nebo zaznamenaný snímek (dynamika); null = nejde */

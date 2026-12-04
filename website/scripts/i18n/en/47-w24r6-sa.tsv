@@ -7,3 +7,8 @@ Zadané posunutí {0} se při „auto ano“ přepíše automatickým rozdělen�
 Úroveň	Level
 Nadřazená pozice	Parent item
 └ = díl podsestavy (pozice podsestavy ve sloupci CSV „Nadřazená pozice“): kusy na 1 ks podsestavy, hmotnost je zahrnutá v řádku podsestavy	└ = part of a subassembly (its item in the CSV column “Parent item”): quantity per 1 subassembly, mass already included in the subassembly row
+Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.	M12 screws moved along the spacer axis to Y {0} – at the length quarters they would fall into the Ø{1} guide pillar hole.
+Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní sloupky {4} nebo delší rám.	Only {0} of 4 M12 screws (Y {1}) – no more fit beside the Ø{2} guide pillars on a length of {3} mm; pillars {4} or a longer frame allow all 4.
+Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.	Only {0} of 4 M12 screws (Y {1}) – no more fit beside the Ø{2} guide pillars on a length of {3} mm; a longer frame allows all 4.
+{0} (t = {1} s, zjemněno mezi kroky {2} a {3})	{0} (t = {1} s, refined between steps {2} and {3})
+    minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc (pohyb přejít minimum)	    the minimum lies between steps – it is not among the step values; the panel graph shows it as an extra point (motion goto minimum)

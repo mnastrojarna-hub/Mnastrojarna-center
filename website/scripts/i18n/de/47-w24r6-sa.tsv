@@ -7,3 +7,8 @@ Zadané posunutí {0} se při „auto ano“ přepíše automatickým rozdělen�
 Úroveň	Ebene
 Nadřazená pozice	Übergeordnete Position
 └ = díl podsestavy (pozice podsestavy ve sloupci CSV „Nadřazená pozice“): kusy na 1 ks podsestavy, hmotnost je zahrnutá v řádku podsestavy	└ = Teil einer Unterbaugruppe (deren Position in der CSV-Spalte „Übergeordnete Position“): Stückzahl je 1 Unterbaugruppe, Masse ist in der Zeile der Unterbaugruppe enthalten
+Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.	Schrauben M12 in der Leistenachse auf Y {0} verschoben – in den Längenvierteln lägen sie in der Bohrung der Führungssäule Ø{1}.
+Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní sloupky {4} nebo delší rám.	Nur {0} von 4 Schrauben M12 (Y {1}) – neben den Führungssäulen Ø{2} passt auf {3} mm Länge keine weitere; alle 4 ermöglichen Säulen {4} oder ein längerer Rahmen.
+Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.	Nur {0} von 4 Schrauben M12 (Y {1}) – neben den Führungssäulen Ø{2} passt auf {3} mm Länge keine weitere; alle 4 ermöglicht ein längerer Rahmen.
+{0} (t = {1} s, zjemněno mezi kroky {2} a {3})	{0} (t = {1} s, verfeinert zwischen Schritt {2} und {3})
+    minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc (pohyb přejít minimum)	    das Minimum liegt zwischen Schritten – in den Schrittwerten fehlt es; das Diagramm im Panel zeigt es als zusätzlichen Punkt (bewegung gehe minimum)

@@ -23,6 +23,7 @@ import {
   mirrorPreviewBox,
   boxRangeText,
   moldBase,
+  moldBaseNotes,
   partComponent,
   patternComponent,
   removeComponents,
@@ -1183,6 +1184,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       const doc = moldBase(p, cmd.name ?? tr("Rám formy {0}×{1}", p.width, p.length));
       const height = 2 * p.clamp + p.spacer + p.support + p.aPlate + p.bPlate + 10;
       log.push(tr("✓ rám formy „{0}“ – nová záložka: komponent {1}, {2}×{3} mm, výška {4} mm (se středicím kroužkem), dutina {5}, materiál {6}", doc.name, doc.components?.length ?? 0, p.width, p.length, height, p.cavity ? `${p.cavity.w}×${p.cavity.l}×${p.cavity.depth}` : tr("ne"), MATERIALS.find((m) => m.id === p.material)?.label ?? p.material));
+      for (const n of moldBaseNotes(p)) log.push(`ℹ ${n}`);
       return done(doc, true, { newTab: true });
     }
     case "tabs": {

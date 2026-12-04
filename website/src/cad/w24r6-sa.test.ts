@@ -9,13 +9,17 @@
  *    ⚠ asm.stale-copy, `sestava obnovit` nepřevezme cizí díl), skutečná změna prvního pastorku ⚠ dál vydá;
  *  * RPL-TG2-SOUKOLI-PRUVODCE – `soukolí čelní … b 10 x1 0,3`: zadané posunutí se nezahodí (ℹ auto vypnuto), b₁ 11 vysvětleno;
  *  * RPL-SPRING-01 – `pružina tlačná … materiál 1.4310` v prázdném dílu: materiál dílu i razítko EN 10270-3-1.4310 (nerez);
- *  * RPL-N-BOM-STRUKT – `kusovník strukturovaně csv`: díly podsestavy s úrovní a nadřazenou pozicí, součet hmotností bez dvojího počtu.
+ *  * RPL-N-BOM-STRUKT – `kusovník strukturovaně csv`: díly podsestavy s úrovní a nadřazenou pozicí, součet hmotností bez dvojího počtu;
+ *  * RPL-28_ram – `rám formy 150 120 …`: závit M12 opěrné desky v plném materiálu, šroub bez místa se nevloží (ℹ s radou);
+ *  * REG4-3-2 / VER4-b-AS-526 – `pohyb graf vůle`: zjemněné minimum mezi kroky je bod grafu (text i panel), ne jen hodnoty kroků;
+ *  * RPL-POH-media – `pohyb export png | webm` v CLI: ℹ motion.export se souborem, velikostí, počtem snímků a SHA-256 (jako aplikace).
  */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { apply3, rotMatrix } from "./assembly";
 import { staleCopies } from "./asm-refresh";
+import { clearancePoints } from "./motion-clearance";
 import { planPair } from "@/components/cad/gears/wizard-state";
 import { pairDefaults, solvePair } from "./gears";
 import { parseAgentText } from "./agent";
@@ -179,5 +183,71 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     // plochý kusovník beze změny (bez sloupců stromu)
     const flat = await run(['nový díl VA', 'kvádr 40 30 10', 'nová sestava SB', 'vložit "VA" ukotvit', 'kusovník csv']);
     expect(flat.out).toMatch(/Pozice;Název;Číslo výkresu \/ norma/);
+  }, 300_000);
+
+  it("RPL-28_ram: rám formy 150×120 – závit M12 v plné opěrné desce (dřív v díře vodicího sloupku, ⚠ nástroj se nepřekrývá), nevejde-li se, šroub se nevloží", async () => {
+    // přesný vstup auditora 28_ram.txt (všechny řádky)
+    const r = await run(lines("28_ram.txt", 1, 4).filter((l) => l.trim()));
+    expect(r.out).not.toMatch(/feature\.warning/);
+    expect(r.out).not.toMatch(/nepřekrývá/);
+    expect(r.out).toMatch(/ℹ Šroubů M12 jen 2 ze 4 \(Y -45\) – další se vedle vodicích sloupků Ø24 na délku 120 mm nevejde; všechny 4 umožní sloupky 22 nebo delší rám\./);
+    // šroub sedí v závitu opěrné desky (jádro kontroly sestavy), ne v díře sloupku
+    expect(r.out).toMatch(/clash\.thread "Rám formy 150×120": 2× šroub v závitu „Opěrná deska“ × „Šroub M12×\d+“/);
+    // geometrie: každý závit M12 opěrné desky má stěnu ≥ 2 mm k díře vodicího sloupku
+    const asm = r.ws.present();
+    const src = asm.components!.find((c) => c.name === "Opěrná deska")!.source;
+    if (src.kind !== "part") throw new Error("opěrná deska není díl");
+    const holes = src.doc.features.filter((f) => f.type === "hole") as unknown as { name: string; position: Vec3; diameter: number }[];
+    const taps = holes.filter((h) => h.name === "Závit M12");
+    const guideHoles = holes.filter((h) => h.diameter === 24 + 8.2);
+    expect(taps).toHaveLength(2);
+    for (const t of taps) for (const g of guideHoles) expect(Math.hypot(t.position[0] - g.position[0], t.position[1] - g.position[1]) - g.diameter / 2 - t.diameter / 2).toBeGreaterThanOrEqual(2 - 1e-6);
+    // stavba desky jádrem (jako export STEP v CLI --full): žádný prvek s ⚠ (dřív „Závit M12: … nástroj se s tělesem nepřekrývá“)
+    const built = (await kernel.build(src.doc)) as { status?: { id: string; warning?: string; error?: string }[] };
+    expect((built.status ?? []).filter((x) => x.warning || x.error)).toEqual([]);
+    // průvodcový rozměr 196×196 (dřív šrouby ±49 v díře sloupku): posunuty, všechny 4, bez ⚠
+    const g = await run(["rám formy 196 196"]);
+    expect(g.out).not.toMatch(/feature\.warning/);
+    expect(g.out).toMatch(/ℹ Šrouby M12 posunuty v ose rozpěrek na Y -37; 37 – ve čtvrtinách délky by padly do díry vodicího sloupku Ø24\./);
+    // výchozí rám beze změny polohy šroubů (žádná poznámka)
+    const d = await run(["rám formy"]);
+    expect(d.out).not.toMatch(/Šroub(y|ů) M12/);
+  }, 300_000);
+
+  it("RPL-POH-media: 90_media (pokračování 84_otisk) – pohyb export png / webm v CLI uvede v textu soubor, velikost, počet snímků a SHA-256", async () => {
+    const files = memoryFileSink();
+    const ws = new MemoryWorkspace();
+    const src = [...lines("84_otisk.txt", 1, 5), ...lines("90_media.txt", 1, 3)].filter((l) => l.trim());
+    const out = formatFull(await runScript(ws, src.join("\n"), { ...host(), files }));
+    const zip = [...files.files.values()].find((f) => f.file.format === "zip")!;
+    const apng = [...files.files.values()].find((f) => f.file.name.endsWith("-pohyb-video.png"))!;
+    expect(zip && apng).toBeTruthy();
+    const sha = async (d: Uint8Array) => (await import("node:crypto")).createHash("sha256").update(d).digest("hex");
+    // dřív jen řádek F (název, B) a věta, že SHA-256 uvede jen aplikace
+    const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    expect(out).toMatch(new RegExp(`ℹ L7 motion\\.export "TX4_84_otisk": export snímků / videa: soubor ${esc(zip.file.name)} \\(${zip.data.length} B, 2 snímků, SHA-256 ${await sha(zip.data)}\\)`));
+    expect(out).toMatch(new RegExp(`ℹ L8 motion\\.export "TX4_84_otisk": export snímků / videa: soubor ${esc(apng.file.name)} \\(${apng.data.length} B, 2 snímků, SHA-256 ${await sha(apng.data)}\\)`));
+    expect(out).toMatch(/⚠ L8 motion\.video-format/);
+  }, 300_000);
+
+  it("REG4-3-2 / VER4-b-AS-526: graf vůle obsahuje zjemněné minimum mezi kroky (0 mm v t = 0,5 s) – text i body grafu panelu", async () => {
+    // přesný repro kontrolora (tmp4-v3/s/s4-motion.txt, ř. 1–13)
+    const r = await run([
+      'nový díl "Deska"', "kvádr 100 80 10", 'nový díl "Kolík"', "kvádr 20 20 40", 'nová sestava "Průjezd"', 'vložit "Deska" ukotvit', 'vložit "Kolík" v 40 30 50',
+      'sestava vazba vzdálenost "Kolík" spodní "Deska" horní hodnota 40 název "POSUV"', "sestava vazby přepočítat", 'pohyb motor lineární vazba "POSUV" 40..-160 kroky 2 kolize',
+      'pohyb vůle "Deska" "Kolík" min 1', "pohyb graf", "pohyb graf vůle", "pohyb přejít minimum",
+    ]);
+    expect(r.out).toMatch(/nejmenší 0 mm mezi kroky 0 a 1/);
+    // dřív: „3 hodnot … min 10 (t = 1 s) … 40; 10; 110“ – v rozporu s minimem téhož běhu
+    expect(r.out).toMatch(/Graf „Vůle“ \[mm\] – 4 hodnot, t 0–2 s:/);
+    expect(r.out).toMatch(/„Deska“ × „Kolík“: min 0 \(t = 0,5 s\) · max 110 \(t = 2 s\) · začátek 40 · konec 110/);
+    expect(r.out).toMatch(/\n {2}40; 0 \(t = 0,5 s, zjemněno mezi kroky 0 a 1\); 10; 110/);
+    expect(r.out).toMatch(/minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc/);
+    expect(r.out).toMatch(/Minimum vůle „Deska“ × „Kolík“: 0 mm mezi kroky 0 a 1 \(t = 0,5 s\)/);
+    // body grafu panelu = tatáž funkce
+    const pair = { a: "a", b: "b", min: { d: 0, exact: true, pos: 0.5, t: 0.5, motors: [-10], between: [0, 1] as [number, number] }, series: [40, 10, 110], pts: [], below: [], unproven: 0 };
+    expect(clearancePoints(pair, [{ t: 0 }, { t: 1 }, { t: 2 }])).toEqual([{ pos: 0, t: 0, v: 40 }, { pos: 0.5, t: 0.5, v: 0, between: [0, 1] }, { pos: 1, t: 1, v: 10 }, { pos: 2, t: 2, v: 110 }]);
+    // minimum v kroku (ne mezi kroky) nepřidá bod navíc
+    expect(clearancePoints({ ...pair, min: { d: 10, exact: true, pos: 1, t: 1, motors: [-60] } }, [{ t: 0 }, { t: 1 }, { t: 2 }])).toHaveLength(3);
   }, 300_000);
 });

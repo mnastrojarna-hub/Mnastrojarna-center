@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, moldBaseIssues, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -1208,6 +1208,13 @@ export function MoldWizard({ onCreate, initial, onRebuild }: { onCreate: (p: Mol
       {issues.length > 0 && (
         <ul data-mold-issues className="space-y-0.5 rounded border border-[#e7b4b0] bg-[#fdf1f0] p-2 text-[11.5px] text-[#a3261e]">
           {issues.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {issues.length === 0 && moldBaseNotes(p).length > 0 && (
+        <ul data-mold-notes className="space-y-0.5 rounded border border-[#cfd6de] bg-[#f3f6f9] p-2 text-[11.5px] text-[#4a5664]">
+          {moldBaseNotes(p).map((m) => (
             <li key={m}>{m}</li>
           ))}
         </ul>

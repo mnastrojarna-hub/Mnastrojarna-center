@@ -1,6 +1,7 @@
 /** Německý slovník rozhraní CADu – klíč = český zdrojový text. GENEROVÁNO scripts/cad-i18n-build.mjs ze scripts/i18n/de/*.tsv – needitovat ručně. */
 export const DE: Record<string, string> = {
  "\n\nOdkaz je chráněný heslem – pošlu ho zvlášť.": "\n\nDer Link ist passwortgeschützt – das Passwort sende ich separat.",
+ "    minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc (pohyb přejít minimum)": "    das Minimum liegt zwischen Schritten – in den Schrittwerten fehlt es; das Diagramm im Panel zeigt es als zusätzlichen Punkt (bewegung gehe minimum)",
  "  – kontrola {0} vynechána („bez kontroly“)": "  – {0}-Prüfung ausgelassen („ohne prüfung“)",
  "  … a dalších {0} hran (vypsány jen hrany s horší než G2 návazností)": "  … und {0} weitere Kanten (nur Kanten schlechter als G2 aufgeführt)",
  "  … vypsáno prvních 200 z {0} bodů": "  … die ersten 200 von {0} Punkten aufgeführt",
@@ -797,6 +798,7 @@ export const DE: Record<string, string> = {
  "{0} (stoupání)": "{0} (Steigung)",
  "{0} (šířka drážky)": "{0} (Langlochbreite)",
  "{0} (šířka Y)": "{0} (Breite Y)",
+ "{0} (t = {1} s, zjemněno mezi kroky {2} a {3})": "{0} (t = {1} s, verfeinert zwischen Schritt {2} und {3})",
  "{0} (tabulkový {1})": "{0} (Tabelle {1})",
  "{0} (tloušťka stěny)": "{0} (Wandstärke)",
  "{0} (v tělese)": "{0} (im Körper)",
@@ -11267,6 +11269,9 @@ export const DE: Record<string, string> = {
  "Šroubový spoj do díry": "Schraubverbindung in Bohrung",
  "šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry": "Schraubverbindung in die zylindrische Bohrungsfläche (F12 oder Ø9): Schraube ISO 4762 nach Bohrungsdurchmesser, Länge nach Klemmdicke, Scheibe (Standard) und Mutter, Verknüpfung Konzentrisch; Kopf oben, „umkehren“ = am anderen Bohrungsende",
  "Šroubový spoj: klikněte na válcovou plochu díry (strana kliknutí = hlava šroubu) · Esc zruší": "Schraubverbindung: klicken Sie auf die Zylinderfläche der Bohrung (Klickseite = Schraubenkopf) · Esc bricht ab",
+ "Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.": "Nur {0} von 4 Schrauben M12 (Y {1}) – neben den Führungssäulen Ø{2} passt auf {3} mm Länge keine weitere; alle 4 ermöglicht ein längerer Rahmen.",
+ "Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní sloupky {4} nebo delší rám.": "Nur {0} von 4 Schrauben M12 (Y {1}) – neben den Führungssäulen Ø{2} passt auf {3} mm Länge keine weitere; alle 4 ermöglichen Säulen {4} oder ein längerer Rahmen.",
+ "Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.": "Schrauben M12 in der Leistenachse auf Y {0} verschoben – in den Längenvierteln lägen sie in der Bohrung der Führungssäule Ø{1}.",
  "šrouby, ložiska, ozubená kola, profily… – stačí napsat": "Schrauben, Lager, Zahnräder, Profile… – einfach eingeben",
  "šrouby, ložiska, ozubená kola, profily… – stačí napsat „M8x30“": "Schrauben, Lager, Zahnräder, Profile… – einfach „M8x30“ eingeben",
  "Štěrbina": "Schlitz",

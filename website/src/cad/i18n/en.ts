@@ -1,6 +1,7 @@
 /** Anglický slovník rozhraní CADu – klíč = český zdrojový text. GENEROVÁNO scripts/cad-i18n-build.mjs ze scripts/i18n/en/*.tsv – needitovat ručně. */
 export const EN: Record<string, string> = {
  "\n\nOdkaz je chráněný heslem – pošlu ho zvlášť.": "\n\nThe link is password-protected – I will send the password separately.",
+ "    minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc (pohyb přejít minimum)": "    the minimum lies between steps – it is not among the step values; the panel graph shows it as an extra point (motion goto minimum)",
  "  – kontrola {0} vynechána („bez kontroly“)": "  – {0} check skipped (“no check”)",
  "  … a dalších {0} hran (vypsány jen hrany s horší než G2 návazností)": "  … and {0} more edges (only edges worse than G2 are listed)",
  "  … vypsáno prvních 200 z {0} bodů": "  … first 200 of {0} points listed",
@@ -797,6 +798,7 @@ export const EN: Record<string, string> = {
  "{0} (stoupání)": "{0} (pitch)",
  "{0} (šířka drážky)": "{0} (slot width)",
  "{0} (šířka Y)": "{0} (width Y)",
+ "{0} (t = {1} s, zjemněno mezi kroky {2} a {3})": "{0} (t = {1} s, refined between steps {2} and {3})",
  "{0} (tabulkový {1})": "{0} (table {1})",
  "{0} (tloušťka stěny)": "{0} (wall thickness)",
  "{0} (v tělese)": "{0} (inside the body)",
@@ -11267,6 +11269,9 @@ export const EN: Record<string, string> = {
  "Šroubový spoj do díry": "Bolted joint into hole",
  "šroubový spoj do válcové plochy díry (F12 nebo Ø9): šroub ISO 4762 podle průměru díry, délka podle sevřené tloušťky, podložka (výchozí) a matice, vazba Souosost; hlava nahoře, „obráceně“ = na druhém konci díry": "bolted joint into the cylindrical face of a hole (F12 or Ø9): ISO 4762 screw by hole diameter, length by clamped thickness, washer (default) and nut, Concentric mate; head on top, „flip“ = at the other end of the hole",
  "Šroubový spoj: klikněte na válcovou plochu díry (strana kliknutí = hlava šroubu) · Esc zruší": "Bolted joint: click the cylindrical face of the hole (the clicked side = bolt head) · Esc cancels",
+ "Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.": "Only {0} of 4 M12 screws (Y {1}) – no more fit beside the Ø{2} guide pillars on a length of {3} mm; a longer frame allows all 4.",
+ "Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní sloupky {4} nebo delší rám.": "Only {0} of 4 M12 screws (Y {1}) – no more fit beside the Ø{2} guide pillars on a length of {3} mm; pillars {4} or a longer frame allow all 4.",
+ "Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.": "M12 screws moved along the spacer axis to Y {0} – at the length quarters they would fall into the Ø{1} guide pillar hole.",
  "šrouby, ložiska, ozubená kola, profily… – stačí napsat": "screws, bearings, gears, profiles… – just type",
  "šrouby, ložiska, ozubená kola, profily… – stačí napsat „M8x30“": "screws, bearings, gears, profiles… – just type “M8x30”",
  "Štěrbina": "Slit",
