@@ -1,7 +1,7 @@
 // Vlna 24, kolo 4, stopa v (výkres z protokolů TEXT/GUI 4. 12.) – GUI regrese:
 //  TG2-VYK-48 / VYK-ROZ-07/08  Soubor › Příruba DN50, list bez kót, panel „Co chybí“: „Doplnit“ u Ø88 kótu přidá a kontrola ji
 //                              započte; „Doplnit vše“ → výška 48 (ne 46,5) na listu; opakované dokótování nepřidá duplicitu.
-//  TXT-08                      tlačítko DXF: popisek „kóty jako objekty DIMENSION“.
+//  TXT-08                      tlačítko DXF: bublina „Kóty jsou objekty DIMENSION – v jiném CADu je jde upravit“.
 //  VY-010                      `výkres zavřít` (window.mncad.run) zavře výkresové prostředí jako tlačítko Zavřít, list zůstane.
 //  B07c / Q-U12c               nástroj Kóta: čelo + skrytá stěna slepé díry → nabídka variant (úhel, hloubka, délky hran),
 //                              výchozí hloubka 12; volba „úhel“ vloží úhlovou kótu.
@@ -89,8 +89,12 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3802').replace(/\/$/, ''
     ok(n3 === n2, `TG2-VYK-48: opakované dokótování nepřidá duplicitu (${n2} → ${n3}, kót ${vals})`);
     await p.screenshot({ path: S + 'priruba-vse.png' });
     // TXT-08: tlačítko DXF – kóty jako objekty DIMENSION
-    const dxfTitle = await p.locator('[data-drawing-workspace] button[title*="DXF"]').first().getAttribute('title').catch(() => '');
-    ok(/kóty jako objekty DIMENSION/.test(dxfTitle || ''), `TXT-08: popisek tlačítka DXF „${(dxfTitle || '').slice(0, 90)}“`);
+    // popis tlačítka je v bublině (micro tip) – najet myší a přečíst #cad-microtip
+    const dxfBtn = p.locator('[data-drawing-workspace] header button', { hasText: /^DXF$/ }).first();
+    await dxfBtn.hover(); await p.waitForTimeout(1200);
+    const dxfTip = await p.evaluate(() => document.querySelector('#cad-microtip[role="tooltip"]')?.textContent || '');
+    ok(/Kóty jsou objekty DIMENSION/.test(dxfTip), `TXT-08: popis tlačítka DXF „${dxfTip.replace(/\s+/g, ' ').slice(0, 120)}“`);
+    await p.mouse.move(3, 940); await p.waitForTimeout(500);
     // VY-010: výkres zavřít textem = tlačítko Zavřít
     const sheets0 = ((await getDoc()).drawings || []).length;
     const lc = String(await run('výkres zavřít'));

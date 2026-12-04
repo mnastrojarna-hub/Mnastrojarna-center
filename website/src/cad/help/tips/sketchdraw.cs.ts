@@ -483,7 +483,7 @@ export default {
     what: "Uloží list jako DXF (AutoCAD R12) – přečte ho téměř každý CAD; víc listů = ZIP s DXF na každý list.",
     when: "Výměna s jiným CADem, podklad pro CAM nebo laser, starší software.",
     steps: ["Klikněte na DXF – uloží se <název>_vykres.dxf, u více listů <název>_vykres_dxf_listy.zip."],
-    note: "DXF R12 nezná rozvržení, proto soubor na list.",
+    note: "DXF R12 nezná rozvržení, proto soubor na list. Kóty jsou objekty DIMENSION – v jiném CADu je jde upravit.",
   },
   "drawing-ws/svg": {
     what: "Uloží list jako vektorový obrázek SVG; víc listů = ZIP se SVG na každý list.",

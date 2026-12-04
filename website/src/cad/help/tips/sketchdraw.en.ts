@@ -483,7 +483,7 @@ export default {
     what: "Saves the sheet as DXF (AutoCAD R12) – almost every CAD reads it; more sheets = ZIP with one DXF per sheet.",
     when: "Exchange with another CAD, input for CAM or laser, older software.",
     steps: ["Click DXF – <name>_vykres.dxf is saved, with more sheets <name>_vykres_dxf_listy.zip."],
-    note: "DXF R12 has no layouts, hence one file per sheet.",
+    note: "DXF R12 has no layouts, hence one file per sheet. Dimensions are DIMENSION objects – editable in another CAD.",
   },
   "drawing-ws/svg": {
     what: "Saves the sheet as an SVG vector image; more sheets = ZIP with one SVG per sheet.",
