@@ -1543,8 +1543,9 @@ výkres export pdf
 Dokótovat kótuje u kola hlavovou kružnici jednou (Ø dₐ místo celkové délky), patní kružnici a boky zubů nekótuje (určuje
 je tabulka ozubení / norma – R8 i R16), polohu díry souosé s hlavovou kružnicí nepožaduje (souosost) a drážku pro pero
 v náboji kótuje od osy díry: šířku b souměrně k ose a dno drážky od protilehlé povrchové přímky díry (d + t2).
-Známé omezení: u kola s nábojem dokótovat zatím neodsouvá text kót z obrysu (Ø díry s úchylkami uvnitř náboje, poloha čela
-náboje) – PDF se zapíše, ale stav výstupu je PRACOVNÍ s otevřeným bodem „překryvy na listu“ (kolo bez náboje: HOTOVO).
+Dokótovat i \`výkres tolerance\` rozmístí kóty kola s nábojem i bez něj bez překryvu s obrysem, texty a tabulkou ozubení
+(Ø díry s úchylkami odkazem šikmo ven, poloha čela náboje v řadě mimo obrys – výpis „rozmístěno bez překryvů: …“) a mřížka
+pohledů tabulku ozubení obchází – stav výstupu HOTOVO.
 
 #### Příklad 2 – soukolí s posunutím na osovou vzdálenost 81 a pohybová studie
 \`\`\`
@@ -2244,8 +2245,19 @@ pixely v 3D okně:
   rovin (\`poloha plochy F7 – X 30\`: souřadnice musí být řetězem kót spojena se základnou nebo krajem dílu; souřadnicové
   kótování se uznává). Chybějící položka je vypsaná s plochou \`F…\` a pohledem \`[pohled horní]\`. Kóta se páruje
   **geometrií** (R na zaoblení, ne stejné číslo jinde – \`R5\` díry nesplní \`4× R5\` zaoblení). Odebraný nástroj, ořezový
-  kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): šikmé osy a
-  obecné šikmé roviny, kužel / úkos, volné plochy.
+  kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): díra šikmo ke
+  všem třem osám (složený úhel), kužel se šikmou osou, volné plochy.
+  **Úhly z B-repu (M1-18, kolo 4 vr2)**: **šikmá díra** (osa ve dvou osách modelu) – Ø se kótuje jen v pohledu **kolmém na
+  osu** (pomocný pohled ve směru osy, řez), položka \`úhel osy Díra 1 – 30° od osy Z\` se splní úhlovou kótou v pohledu, kde
+  osa leží v rovině pohledu: jedno rameno na **čerchované ose díry**, druhé na hraně rovnoběžné s osou modelu (60° od plochy
+  vstupu = 30° od osy Z – platí obojí); poloha vstupu (\`poloha Díra 1 – X 50 (vstup šikmé díry)\`); **šikmá rovina**
+  (klín, úkos – normála ve dvou osách) – \`úhel šikmé plochy F3 – 26,57° od osy X\` (rameno na hraně šikmé plochy v pohledu
+  podél ní, druhé ∥ osa modelu; 63,43° od osy Z platí také) a \`poloha šikmé plochy F3 – X 40\` (kde začíná – roh stopy);
+  **kužel** na rotačním dílu – \`úhel kužele F3 – vrcholový 26,27° (sklon k ose 13,13°)\`: kóta mezi površkami (2α), mezi
+  površkou a osou (α) nebo površkou a čelem (90° − α) a polohy konců kužele \`poloha konce kužele F3 – X 30\`; Ø konce kužele,
+  na které nenavazuje válec téhož Ø, je položka \`Ø16 (konec kužele F3)\`. Kóta úhlu se páruje **geometrií** (rameno na
+  prvku, hodnota odpovídá tělesu) – stejné číslo jinde (úhel 90° v rohu) položku nesplní. Ruční kóta úhlu:
+  \`výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4\` (dvě úsečky v mm pohledu, rameno smí ležet na čerchované ose).
   Vlna 24, kolo 4: **souosost** – osa souosá s obalovým vnějším Ø (sahá po kraj dílu: příruba, kolo, hřídel) polohu
   nepotřebuje, určuje ji kóta toho Ø; **roztečná kružnice** \`Ø120\` + popis \`6× Ø11 skrz rovnoměrně\` (nebo úhel u roztečné
   kružnice) určí polohy všech děr pole, když jedna díra leží na osové čáře pohledu (bez „rovnoměrně“ a bez úhlu ne);
@@ -2267,7 +2279,10 @@ pixely v 3D okně:
   \`výkres kóta poloměr\`; bez shody ✗ se seznamem oblouků pohledu (nic se nepřichytí jinam). Kóta smí končit ve středu
   mimo pohled (\`výkres kóta vodorovně pohled horní 0 0 30 -40\`). \`výkres stav\` vypíše „Středy oblouků (R16): 1/2 určeno
   – R75 [pohled horní, střed 30; −40]: chybí poloha středu vodorovně“; list agenta = ✗ \`drawing.arc-center\` a **export
-  odmítnut**, člověk ⚠ a blok „Středy oblouků“ s tlačítkem Doplnit značky středu.
+  odmítnut**, člověk ⚠ a blok „Středy oblouků“ s tlačítkem Doplnit značky středu. **Tečný oblouk** (G1 – na obou koncích
+  z něj pokračuje hrana dopředu: zaoblení, ohyb plechu, prolis, lem díry, R2,5 tvářeného prvku) má střed určený tečností a R
+  – stačí kóta „R…“, značku ani polohu středu nepotřebuje (kolo 4 vr2, OPP1-20); oblouk končící v rohu nebo v bodě vratu
+  (drážka z rotace, výřez na hraně) polohu středu potřebuje dál.
 - **R17 – čáry podle významu** v PDF / SVG / DXF / DWG: viditelná 0,5 plná, skrytá 0,25 čárkovaná, osa 0,18 čerchovaná
   (osa ≠ skrytá), řezová čára tenká čerchovaná s tlustými konci 0,5; DXF/DWG hladiny OBRYS, SKRYTE, OSY, REZY (čerchovaná,
   konce řezu jako křivka s šířkou), UPRAVY, KOTY, SRAFY, RAM. Oblouky a kružnice se zapisují přesně (SVG \`A\`, PDF Bézierovy
@@ -2284,6 +2299,11 @@ pixely v 3D okně:
   nutné kóty (velikosti osazení + celková), dostane jednu doplněnou kótu do závorky – \`(43)\` (R18b). \`výkres kontrola úplnosti\` (EN \`drawing check completeness\`, DE \`zeichnung prüfen
   vollständigkeit\`) = \`Úplnost kót: velikosti n/n · polohy n/n\` + číslovaný seznam chybějících (plocha F…, pohled).
   Postup agenta: \`výkres dokótovat\` → \`výkres kontrola úplnosti\` (n/n) → \`výkres export pdf\`.
+  Dokótovat **sám založí pomocný pohled** ve směru osy šikmé díry, když na listu chybí (výpis \`✓ pomocný pohled B ve směru
+  osy šikmé díry Díra 1 (směr -0,5 0 0,87) – Ø díry se kótuje v něm\`), a doplní Ø v něm, úhel osy (rameno na čerchované ose,
+  mimo šipku pohledu), úhel šikmé plochy (ostrý, od rohu), sklon kužele (oblouk mezi osou a površkou, číslo mimo osu) a polohy.
+  V GUI je u Ø šikmé díry bez pohledu tlačítko „Pomocný pohled“ (a „Doplnit vše“ ho vloží také). Doplněné kóty, jejichž text
+  by narazil na obrys, jiný text nebo tabulku, odsune do volné řady mimo obrys (\`rozmístěno bez překryvů: …\`).
 - **Kontroly listu (vlna 24)**: ⚠ \`drawing.detail-without-dims\` – detail bez jediné kóty ani popisu (C1; kóta v detailu: \`výkres kóta svisle pohled detail A x1 y1 x2 y2\` – body v mm pohledu, ze kterého je detail); ⚠ \`drawing.dia-concentric\` –
   dva a více Ø na soustředných kružnicích téhož pohledu (C4: průměry rotačních ploch kótujte v podélném pohledu / řezu);
   \`drawing.asm-incomplete\` (list agenta ✗, člověka ⚠) – list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu

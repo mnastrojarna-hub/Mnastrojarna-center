@@ -6,7 +6,7 @@
  */
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
-import { angleGeom, annotationGeometry, annToSheet, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
+import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines } from "./drawing-symbols";
 import { sameSize } from "./drawing-functional";
 import { tr } from "./i18n";
@@ -461,7 +461,8 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
       const b = agentToView(l[1]);
       inView(v, a, name);
       inView(v, b, name);
-      return lineEnt(ents, a, b, tol) ?? [a, b];
+      // rameno na ose válce / kužele (osa šikmé díry, osa kužele – M1-18), není-li to hrana pohledu
+      return lineEnt(ents, a, b, tol) ?? lineEnt(axisEnts(v), a, b, tol) ?? [a, b];
     };
     const [a, b] = seg(dim.l1);
     const [a2, b2] = seg(dim.l2);

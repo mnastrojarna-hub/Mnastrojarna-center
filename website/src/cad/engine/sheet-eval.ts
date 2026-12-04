@@ -109,6 +109,13 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   const { dimValue } = await import("../drawing-marks");
   const own = (s.annotations ?? []).filter((a): a is Extract<DrawingAnnotation, { type: "dim" }> => a.type === "dim" && !a.auto);
   const covered = new Set((res.smart?.report.ovSkipped ?? []).filter((q) => own.some((a) => a.view === q.view && a.kind === (q.dir === "h" ? "horizontal" : "vertical") && Math.abs(dimValue(res.views, a) - q.L) <= 1e-3 * Math.max(1, q.L))).map((q) => q.text));
+  // šikmá díra / kužel, které Chytré kóty vynechaly, ale list je kryje (pomocný pohled podél osy, kontrola kót R8 bez chybějící
+  // položky – M1-18): ne „vynecháno“ (jinak by list zůstal PRACOVNÍ i po úplném okótování)
+  if (o.dimensions === "smart" && res.smart?.report.angSkipped?.length) {
+    const [{ mergeSmart }, { sheetDimCheck, skipCovered }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing")]);
+    const anns = mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations;
+    for (const t of skipCovered(res.smart.report, res.views, anns, sheetDimCheck(doc, withAnnotations(res, anns), anns, o))) covered.add(t);
+  }
   const skipped = o.dimensions === "smart" ? (res.smart?.report.skipped ?? []).filter((t) => !covered.has(t)) : [];
   if (skipped.length) out.push({ code: "drawing.warning", sheet: name, text: tr("vynecháno: {0}", skipped.join("; ")) });
   // kontrola kót pro výrobní úplnost (vlna 22, bod 18): ⚠ drawing.dims-incomplete, ℹ drawing.tol-nonfunctional

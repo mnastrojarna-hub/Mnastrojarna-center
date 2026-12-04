@@ -48,6 +48,12 @@ export type SmartReport = {
   posSkipped?: string[];
   /** celkové rozměry, které se nevešly (pohled, směr, délka a text v `skipped`) – kryje-li je vlastní kóta listu, hlášení odpadne */
   ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
+  /**
+   * vynechané šikmé díry (osa mimo směry pohledů) a kuželové plochy (text v `skipped`, M1-18): kryje-li je list sám – pomocný
+   * pohled podél osy díry a kontrola kót (R8) bez chybějící položky té díry / úhly kuželů a jejich průměry na listu – hlášení
+   * „vynecháno“ odpadne (cad/drawing-dimcheck.ts `skipCovered`)
+   */
+  angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[];
   /** pohledy, ve kterých se nevešly ani souřadnicové kóty (automatika přejde na tabulku děr) */
   ordFailed?: string[];
   /** pohled tabulky děr (polohy děr v tabulce na listu, ne kótami) */
@@ -269,6 +275,7 @@ type Ctx = {
   noRoom: number;
   dropped: string[];
   ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
+  angSkipped?: NonNullable<SmartReport["angSkipped"]>;
   rot: ViewRotation;
   /** rotační díl: osa a čela (poloha příčných děr podél osy se kótuje od čela, ne od počátku modelu) */
   turn: { ax: GAxis; tMin: number; tMax: number; rMin: number; rMax: number } | null;
@@ -439,7 +446,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
     gen: smartGenKey(doc, d.views, opts),
     annotations,
     report: {
-      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}),
+      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}),
       ...(Object.keys(c.holeMode).length ? { holeMode: c.holeMode } : {}),
       ...(posSkipped.length ? { posSkipped } : {}),
       ...(c.ordFailed.length ? { ordFailed: c.ordFailed } : {}),
@@ -729,6 +736,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
   // --- sražení (krátké kužely) a jiné kužely
   const chams = new Map<string, { n: number; cone: GCone }>();
   let tapers = 0;
+  const taperRadii: number[] = [];
   for (const x of cones) {
     const dl = Math.abs(x.t1 - x.t0);
     const dr = Math.abs(x.r1 - x.r0);
@@ -737,6 +745,7 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     const std = [15, 20, 30, 45, 60].some((a) => Math.abs(ang - a) < 0.6);
     if (!std || Math.max(dl, dr) > Math.min(6, 0.15 * Math.max(x.r0, x.r1)) + 1e-6 || dl < 1e-6) {
       tapers++;
+      taperRadii.push(...[x.r0, x.r1].filter((r) => r > 0.01));
       continue;
     }
     const label = `${fmtDim(dl)}×${fmtDim(Math.round(ang * 10) / 10)}°`;
@@ -752,7 +761,11 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
     const prefer: Vec2 = horiz ? [toEnd * sgn, -1] : [1, toEnd * sgn];
     call(c, { key: `cham:${label}`, view: sv.key, tip: Q(tm, -rm), lines, prefer }, lines[0]);
   }
-  if (tapers) c.skipped.push(tr("kuželové plochy ({0}): úhel a průměry kuželů kótujte ručně", tapers));
+  if (tapers) {
+    const text = tr("kuželové plochy ({0}): úhel a průměry kuželů kótujte ručně", tapers);
+    c.skipped.push(text);
+    (c.angSkipped ??= []).push({ kind: "taper", radii: taperRadii, text });
+  }
 
   // --- zaoblení (anuloidy): R s počtem
   const fils = new Map<string, { n: number; t: number; R: number; r: number }>();
@@ -937,7 +950,9 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       // pohledy ve směru osy díry, které na listu nejsou; šikmá díra (osa mimo směry pohledů) → pomocný pohled
       const want = missingViewsAlong(c, grp.dir);
       const toViewer = mul(grp.dir, -1).map((x) => fmtDim(Math.round(x * 1000) / 1000)).join(" ");
-      c.skipped.push(want.length ? tr("{0}: chybí pohled ve směru osy díry – zapněte pohled {1}", label[0], want.join(" / ")) : tr("{0}: šikmá díra – osa není ve směru žádného pohledu; kótujte ji v pomocném pohledu kolmém na osu (výkres pohled pomocný směr {1}) ručně", label[0], toViewer));
+      const text = want.length ? tr("{0}: chybí pohled ve směru osy díry – zapněte pohled {1}", label[0], want.join(" / ")) : tr("{0}: šikmá díra – osa není ve směru žádného pohledu; kótujte ji v pomocném pohledu kolmém na osu (výkres pohled pomocný směr {1}) ručně", label[0], toViewer);
+      c.skipped.push(text);
+      if (!want.length) (c.angSkipped ??= []).push({ kind: "hole", dir: grp.dir, text });
       continue;
     }
     // kruhové pole: středy na kružnici kolem společného středu

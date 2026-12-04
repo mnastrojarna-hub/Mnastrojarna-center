@@ -134,18 +134,19 @@ Prvky:
 → Díra 1 (hole) přidán – výsledek po výpočtu níže
 → nový list výkresu „List 1“ (Chytré kóty) – výsledek po vyhodnocení listu níže
 → výkres: A4 – výsledek po vyhodnocení listu níže
-Kontrola kót: velikosti 3/5 · polohy 0/2 – chybí: Ø8 hl. 15 (Díra 1); 15 (hloubka díry) (Díra 1); poloha Díra 1 – X 30 (vstup šikmé díry) [pohled přední]; poloha Díra 1 – Y 20 (vstup šikmé díry) [pohled horní] · tolerance neověřeny (funkční prvky nevyznačeny) · nezkontrolováno: úhel osy Díra 1 (30° od osy Z) – kóty úhlů kontrola nečte; plochy volného tvaru (spline, šroubovice) – 59 mm²
+Kontrola kót: velikosti 3/6 · polohy 0/2 – chybí: úhel osy Díra 1 – 30° od osy Z (Díra 1) [pohled levý]; Ø8 hl. 15 (Díra 1); 15 (hloubka díry) (Díra 1); poloha Díra 1 – X 30 (vstup šikmé díry) [pohled přední]; poloha Díra 1 – Y 20 (vstup šikmé díry) [pohled horní] · tolerance neověřeny (funkční prvky nevyznačeny) · nezkontrolováno: plochy volného tvaru (spline, šroubovice) – 59 mm²
 Velikosti:
   → 1. 100 (délka X) (celkové rozměry)
   → 2. 60 (šířka Y) (celkové rozměry)
   → 3. 20 (výška Z) (celkové rozměry)
-  ✗ 6. Ø8 hl. 15 (Díra 1)
-  ✗ 7. 15 (hloubka díry) (Díra 1)
+  ✗ 4. úhel osy Díra 1 – 30° od osy Z (Díra 1) [pohled levý]
+  ✗ 7. Ø8 hl. 15 (Díra 1)
+  ✗ 8. 15 (hloubka díry) (Díra 1)
 Polohy:
-  ✗ 4. poloha Díra 1 – X 30 (vstup šikmé díry) [pohled přední]
-  ✗ 5. poloha Díra 1 – Y 20 (vstup šikmé díry) [pohled horní]
+  ✗ 5. poloha Díra 1 – X 30 (vstup šikmé díry) [pohled přední]
+  ✗ 6. poloha Díra 1 – Y 20 (vstup šikmé díry) [pohled horní]
 Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.
-✗ řádek 5: list List 1: kóty neúplné – chybí 4 (velikosti 3/5, polohy 0/2): Ø8 hl. 15 (Díra 1); 15 (hloubka díry) (Díra 1); poloha Díra 1 – X 30 (vstup šikmé díry) [pohled přední]; poloha Díra 1 – Y 20 (vstup šikmé díry) [pohled horní]
+✗ řádek 5: list List 1: kóty neúplné – chybí 5 (velikosti 3/6, polohy 0/2): úhel osy Díra 1 – 30° od osy Z (Díra 1) [pohled levý]; Ø8 hl. 15 (Díra 1); 15 (hloubka díry) (Díra 1); poloha Díra 1 – X 30 (vstup šikmé díry) [pohled přední]; poloha Díra 1 – Y 20 (vstup šikmé díry) [pohled horní]
 ⚠ řádek 5: list List 1: vynecháno: Ø8 ↧15: šikmá díra – osa není ve směru žádného pohledu; kótujte ji v pomocném pohledu kolmém na osu (výkres pohled pomocný směr 0 -0,5 0,866) ručně
 ✓ Kvádr 1 (box) · přidáno 120000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 794,3 mm³ (80 % nástroje) · těleso platné

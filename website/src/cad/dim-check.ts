@@ -14,7 +14,7 @@ import { bodiesAt } from "./bodies";
 
 type Vec2Like = readonly [number, number];
 
-export type DimKind = "lin" | "dia" | "rad" | "thread";
+export type DimKind = "lin" | "dia" | "rad" | "thread" | /** úhel (osa šikmé díry, šikmá rovina, kužel – M1-18) */ "ang";
 export type DimExpect = { kind: DimKind; value: number; label: string; source: string };
 export type DimCheckItem = DimExpect & { present: boolean };
 

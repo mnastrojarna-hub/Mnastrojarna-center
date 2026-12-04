@@ -303,7 +303,7 @@ export const defaultDrawingOptions: DrawingOptions = {
 };
 
 /** Umístění pohledu na listu (pro mapování kliknutí → souřadnice pohledu a zpět). */
-export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true; /** oblouky svarového kovu v pohledu (střed, poloměr – souřadnice pohledu): určuje je značka svaru, značky středu a kontrola R16 je neberou */ weld?: { c: Vec2; r: number }[] };
+export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true; /** osy válců a kuželů ležící v rovině pohledu (souřadnice pohledu, čerchované osy listu): rameno úhlové kóty – úhel osy šikmé díry / kužele (M1-18) */ axes?: [Vec2, Vec2][]; /** šipky pomocných pohledů v tomto pohledu (hrot → písmeno, souřadnice pohledu) – úhlová kóta se jim vyhne */ arrows?: [Vec2, Vec2][]; /** oblouky svarového kovu v pohledu (střed, poloměr – souřadnice pohledu): určuje je značka svaru, značky středu a kontrola R16 je neberou */ weld?: { c: Vec2; r: number }[] };
 
 export type DrawingResult = {
   sheet: { name: SheetName; w: number; h: number };
@@ -796,7 +796,7 @@ export function pathToEntities(d: string, hidden = false): ViewEnt[] {
   const out: ViewEnt[] = [];
   const h = hidden ? { hidden: true } : {};
   // přímé úseky jedné souvislé části cesty (kvůli rozpoznání lomené náhrady křivky se ukládají až na jejím konci)
-  type Run = { lo: Vec2; hi: Vec2; dIn: Vec2; dOut: Vec2; next: boolean };
+  type Run = { lo: Vec2; hi: Vec2; dIn: Vec2; dOut: Vec2; next: boolean; /** první a poslední bod úseku v pořadí cesty */ p0: Vec2; p1: Vec2 };
   let runs: Run[] = [];
   let run: Run | null = null;
   let arc: { c: Vec2; r: number; a0: number; da: number } | null = null;
@@ -812,6 +812,28 @@ export function pathToEntities(d: string, hidden = false): ViewEnt[] {
     const keep = runs.map(() => true);
     const len = (q: Run) => dist2(q.lo, q.hi);
     const turn = (a: Vec2, b: Vec2) => Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]));
+    // M1-18: uzavřená lomená čára s vrcholy na kružnici (≥ 8 úseků, zlom 1…40° stále týmž směrem) je průmět křivky, která je
+    // v pohledu kružnicí – elipsa vstupu šikmé díry v pomocném pohledu podél její osy, díra kolmo do šikmé plochy. Projekce ji
+    // vrací jako lomenou náhradu; bez kružnice v pohledu nešlo Ø kótovat ani ho kontrolou najít. Pravidelný mnohoúhelník
+    // (šestihran, osmihran: zlom ≥ 45°) kružnicí není.
+    const sgn = (a: Vec2, b: Vec2) => Math.sign(a[0] * b[1] - a[1] * b[0]);
+    for (let a = 0; a < runs.length; ) {
+      let b = a;
+      const s0 = runs[a].next ? sgn(runs[a].dOut, runs[a + 1].dIn) : 0;
+      const bend = (k: number) => runs[k].next && sgn(runs[k].dOut, runs[k + 1].dIn) === s0 && s0 !== 0 && turn(runs[k].dOut, runs[k + 1].dIn) > Math.PI / 180 && turn(runs[k].dOut, runs[k + 1].dIn) < (40 * Math.PI) / 180;
+      while (b + 1 < runs.length && bend(b)) b++;
+      if (b - a + 1 >= 8) {
+        const pts = [runs[a].p0, ...runs.slice(a, b + 1).map((q) => q.p1)];
+        const f = fitCircle(pts);
+        const closed = f && dist2(pts[0], pts[pts.length - 1]) <= Math.max(1e-4, 1e-3 * f.r);
+        if (f && closed && f.dev <= arcTol(f.r)) {
+          const r3 = Math.round(f.r * 1e3) / 1e3;
+          out.push({ t: "arc", c: [Math.round(f.c[0] * 1e4) / 1e4, Math.round(f.c[1] * 1e4) / 1e4], r: Math.abs(r3 - f.r) < 5e-4 ? r3 : f.r, a0: angOf(f.c, pts[0]), da: TWO_PI, ...h, fit: true });
+          for (let k = a; k <= b; k++) keep[k] = false;
+        }
+      }
+      a = b + 1;
+    }
     const smooth = (k: number) => runs[k].next && turn(runs[k].dOut, runs[k + 1].dIn) < (15 * Math.PI) / 180;
     for (let a = 0; a < runs.length; ) {
       let b = a;
@@ -874,12 +896,13 @@ export function pathToEntities(d: string, hidden = false): ViewEnt[] {
         if (t < 0) run.lo = q;
         else if (t > span) run.hi = q;
         run.dOut = dir;
+        run.p1 = q;
         return;
       }
       run.next = true;
       endRun();
     }
-    run = { lo: p, hi: q, dIn: dir, dOut: dir, next: false };
+    run = { lo: p, hi: q, dIn: dir, dOut: dir, next: false, p0: p, p1: q };
   };
   const curveTo = (pts: Vec2[]) => {
     // křivka (Bézier): přímá → úsečka; jinak se zkouší kružnice společná s předchozími křivkami
@@ -1033,7 +1056,7 @@ export type View = {
   brk?: Brk[];
 };
 
-export type Placed = View & { px: number; py: number; s: number };
+export type Placed = View & { px: number; py: number; s: number; /** osy válců / kuželů v rovině pohledu (souřadnice pohledu) – rameno úhlové kóty osy šikmé díry (M1-18) */ axes?: [Vec2, Vec2][]; /** šipky pomocných pohledů zakreslené v tomto pohledu (od hrotu po písmeno, souřadnice pohledu) – úhlová kóta se jim vyhne (M1-18) */ arrows?: [Vec2, Vec2][] };
 
 export const upOf = (c: Cam) => cross(c.d, c.x);
 /** 3D bod → souřadnice obrazu (SVG, y dolů) */
@@ -2522,7 +2545,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
 
   return {
     sheet: { name: sheet, w: SW, h: SH },
-    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}) })),
+    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(p.axes?.length ? { axes: p.axes } : {}), ...(p.arrows?.length ? { arrows: p.arrows } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}) })),
     scale: scaleLabel(scale),
     scaleValue: scale,
     polys,
@@ -2916,6 +2939,11 @@ function decorateExtras(xt: Extras, placed: Map<string, Placed>, scale: number, 
       const back: Vec2 = [-a[0], -a[1]];
       const t0 = x.onEdge ? 2 : exitDist(A, back, pr.x0, pr.y0, pr.x1, pr.y1) + 2;
       viewArrow([A[0] - a[0] * t0, A[1] - a[1] * t0], a, x.label, polys, texts);
+      // šipka s písmenem v souřadnicích rodiče (hrot → písmeno): úhlová kóta osy šikmé díry ji obchází (M1-18)
+      if (!par.brk) {
+        const toV = (q: Vec2): Vec2 => [(q[0] - par.px) / par.s + par.x0, (q[1] - par.py) / par.s + par.y0];
+        (par.arrows ??= []).push([toV([A[0] - a[0] * t0, A[1] - a[1] * t0]), toV([A[0] - a[0] * (t0 + 18), A[1] - a[1] * (t0 + 18)])]);
+      }
       continue;
     }
     // čára řezu: krajní ramena se prodlouží za obrys pohledu, silné konce a zlomy (ISO 128-44), šipky s písmeny
@@ -3063,6 +3091,11 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
     const ux = (p1[0] - p0[0]) / L;
     const uy = (p1[1] - p0[1]) / L;
     polys.push({ layer: "center", pts: [[p0[0] - ux * ext, p0[1] - uy * ext], [p1[0] + ux * ext, p1[1] + uy * ext]] });
+    // M1-18: osa v souřadnicích pohledu (s přesahem jako na listu) – úhlová kóta osy šikmé díry se na ni váže
+    const q0 = proj(p.cam, add(g.base, mul(g.a, g.tmin)));
+    const q1 = proj(p.cam, add(g.base, mul(g.a, g.tmax)));
+    const e = ext / s / (Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) || 1);
+    (p.axes ??= []).push([[q0[0] - (q1[0] - q0[0]) * e, q0[1] - (q1[1] - q0[1]) * e], [q1[0] + (q1[0] - q0[0]) * e, q1[1] + (q1[1] - q0[1]) * e]]);
   }
   // R16 (vlna 24 kolo 3): značky středu oříznutých a koncových oblouků (R250 mezi boky, profil drážky z rotace) – kříž os,
   // u středu mimo rám / velkého poloměru osa ve směru poloměru (cad/drawing-centers.ts); zaoblení mezi tečnými hranami ne
@@ -4671,6 +4704,8 @@ export function dimFromPicks(d: Pick<DrawingResult, "views">, sel: DimSel[], at:
 
 /** tolerance shody uložené kóty s geometrií pohledu [mm modelu] */
 const REF_TOL = 0.01;
+/** osy pohledu (válce, kužele v rovině pohledu) jako úsečky – ramena úhlových kót (M1-18) */
+export const axisEnts = (v: Pick<PlacedView, "axes">): ViewEnt[] => (v.axes ?? []).map(([a, b]) => ({ t: "line", a, b }));
 
 /** Hrana pohledu odpovídající uložené úsečce a–b: shodné konce, jinak jediná kolineární hrana, která se s ní překrývá (hrana se prodloužila / zkrátila). */
 function resolveLine(ents: ViewEnt[], a: Vec2, b: Vec2): [Vec2, Vec2] | null {
@@ -4720,8 +4755,10 @@ export function resolveDim(views: PlacedView[], a: DimAnn): { a: DimAnn; status:
     return r == null ? { a, status: "lost" } : { a: r === a.r ? a : { ...a, r }, status: "ok" };
   }
   if (a.kind === "angle") {
-    const l1 = resolveLine(v.ents, a.a, a.b);
-    const l2 = resolveLine(v.ents, a.a2, a.b2);
+    // rameno na ose válce / kužele (osa šikmé díry – M1-18): osa pohledu, není-li to hrana
+    const axes = axisEnts(v);
+    const l1 = resolveLine(v.ents, a.a, a.b) ?? resolveLine(axes, a.a, a.b);
+    const l2 = resolveLine(v.ents, a.a2, a.b2) ?? resolveLine(axes, a.a2, a.b2);
     return l1 && l2 ? { a: { ...a, a: l1[0], b: l1[1], a2: l2[0], b2: l2[1] }, status: "ok" } : { a, status: "lost" };
   }
   if (a.edge) {
