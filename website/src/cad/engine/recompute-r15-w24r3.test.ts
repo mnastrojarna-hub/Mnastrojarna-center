@@ -101,13 +101,14 @@ describe("R15 – přepočet výkresu po změně modelu (engine + jádro)", asyn
     const before = dimA4(ws);
     const r = await runScript(ws, ['smazat "Díra 1"', "díra 10 skrz v 85 45 20", "výkres přepočítat", "výkres export pdf"].join("\n"), host);
     const t = formatConsole(r);
-    expect(t).toMatch(/osiřelé kóty \(1\): a4 Ø8 ?H7 \(horní\)/);
+    // kolo 4 (REG-2-1): i polohové kóty a5 / a6 ke středu smazané díry (vazba bodu) jsou osiřelé – ne „přichycené“ k ničemu
+    expect(t).toMatch(/osiřelé kóty \(3\): a4 Ø8 ?H7 \(horní\), a5 15 \(horní\), a6 15 \(horní\)/);
     expect(codes(r, "drawing.dim-detached").some((x) => x.level === "error" && /export odmítnut – osiřelé kóty/.test(x.text))).toBe(true);
     expect(pdfs(host.files)).toEqual([]);
     expect(dimA4(ws).id).toBe(before.id); // kóta zůstala (nesmazána tiše)
     // R15e: nový prvek (díra 10) po přepočtu chybí v kontrole kót
     expect(t).toMatch(/Kontrola kót: [^\n]*chybí/);
-    const r2 = await runScript(ws, ["výkres kóta průměr pohled horní střed 85 45 místo a4", "výkres stav"].join("\n"), host);
+    const r2 = await runScript(ws, ["výkres kóta průměr pohled horní střed 85 45 místo a4", "výkres kóta vodorovně pohled horní 0 45 85 45 místo a5", "výkres kóta svisle pohled horní 85 0 85 45 místo a6", "výkres stav"].join("\n"), host);
     const t2 = formatConsole(r2);
     expect(t2).toMatch(/kóta a4 připojena k nové geometrii: Ø8 ?H7 → Ø10 ?H7/);
     const after = dimA4(ws);
