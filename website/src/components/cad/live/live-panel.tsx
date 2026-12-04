@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ShareQr } from "../share-qr";
 import { Btn, Modal } from "../ui";
-import { LIVE_COLORS, type LiveCtl } from "./use-live";
+import { LIVE_COLORS, useLiveEph, type LiveCtl } from "./use-live";
 
 const POS_KEY = "mn-cad-live-panel";
 type PanelPos = { x: number; y: number; collapsed: boolean; edge: "left" | "right" };
@@ -139,6 +139,8 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
   const [nameEdit, setNameEdit] = useState<string | null>(null);
   const live = ctl.status === "live";
   const open = ctl.panelOpen;
+  useLiveEph(ctl);
+  const E = (p: LivePeer) => ctl.ephOf(p.id) ?? p.eph;
   const setOpen = (v: typeof open) => ctl.setPanelOpen(open === v ? null : v);
   // výchozí poloha: dole uprostřed pracovní plochy (nad stavovým řádkem) – nepřekrývá formuláře vlevo ani panel vpravo
   useLayoutEffect(() => {
@@ -164,7 +166,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
   const others = ctl.peers.filter((p) => !p.me);
   const followed = ctl.follow ? ctl.peers.find((p) => p.id === ctl.follow) : null;
   const offer = ctl.leaderOffer ? ctl.peers.find((p) => p.id === ctl.leaderOffer) : null;
-  const leader = ctl.peers.find((p) => !p.me && p.eph.lead);
+  const leader = ctl.peers.find((p) => !p.me && E(p).lead);
   const shown = ctl.peers.slice(0, 3);
   const more = ctl.peers.length - shown.length;
 
@@ -284,8 +286,8 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
                 )}
                 <p className="truncate text-[11px] text-[#6b7785]">
                   {roleText(p.role)}
-                  {p.eph.lead ? ` · ${tr("vede")}` : ""}
-                  {p.eph.follow ? ` · ${tr("sleduje {0}", ctl.peers.find((x) => x.id === p.eph.follow)?.name ?? "…")}` : ""}
+                  {E(p).lead ? ` · ${tr("vede")}` : ""}
+                  {E(p).follow ? ` · ${tr("sleduje {0}", ctl.peers.find((x) => x.id === E(p).follow)?.name ?? "…")}` : ""}
                 </p>
               </div>
               {!p.me &&
@@ -323,7 +325,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
               <span className={cn("h-3.5 w-3.5 shrink-0 rounded-full border-2", ctl.follow === p.id ? "border-brand bg-brand" : "border-[#9aa5b1]")} />
               <Avatar p={p} size={22} />
               <span className="font-medium">{tr("Sledovat: {0}", p.name)}</span>
-              {p.eph.lead && <span className="ml-auto rounded-full bg-[#fdeceb] px-1.5 text-[10.5px] text-[#b3261e]">{tr("vede")}</span>}
+              {E(p).lead && <span className="ml-auto rounded-full bg-[#fdeceb] px-1.5 text-[10.5px] text-[#b3261e]">{tr("vede")}</span>}
             </button>
           ))}
           {!others.length && <p className="text-[11.5px] text-[#6b7785]">{tr("Zatím nikdo další – pozvěte kolegu tlačítkem Pozvat.")}</p>}
@@ -585,7 +587,8 @@ export function LiveJoinDialog({ ctl }: { ctl: LiveCtl }) {
 
 /** Kurzory ostatních účastníků (barva + jméno) nad pracovní plochou; jen těch na téže záložce */
 export function LiveCursors({ ctl, tabId, screenOf }: { ctl: LiveCtl; tabId: string; screenOf: (p: [number, number, number]) => { x: number; y: number } | null }) {
-  void ctl.ephTick;
+  useLiveEph(ctl);
+  const E = (p: LivePeer) => ctl.ephOf(p.id) ?? p.eph;
   if (ctl.status !== "live") return null;
   const area = typeof document !== "undefined" ? (document.querySelector("main[data-doc-key]") as HTMLElement | null) : null;
   const r = area?.getBoundingClientRect();
@@ -593,9 +596,9 @@ export function LiveCursors({ ctl, tabId, screenOf }: { ctl: LiveCtl; tabId: str
   return (
     <div className="pointer-events-none fixed inset-0 z-[58]" aria-hidden data-live-cursors>
       {ctl.peers
-        .filter((p) => !p.me && p.eph.cur && (!p.eph.tab || p.eph.tab === tabId))
+        .filter((p) => !p.me && E(p).cur && (!E(p).tab || E(p).tab === tabId))
         .map((p) => {
-          const c = p.eph.cur!;
+          const c = E(p).cur!;
           let pt: { x: number; y: number } | null = null;
           if (c.p && c.p.length === 3) pt = screenOf(c.p as [number, number, number]);
           if (!pt && c.s) pt = { x: r.left + c.s[0] * r.width, y: r.top + c.s[1] * r.height };
@@ -618,8 +621,9 @@ export function LiveCursors({ ctl, tabId, screenOf }: { ctl: LiveCtl; tabId: str
 
 /** barevné tečky u záložky dokumentu: kdo na ní je */
 export function LiveTabDots({ ctl, tabId }: { ctl: LiveCtl; tabId: string }) {
+  useLiveEph(ctl);
   if (ctl.status !== "live") return null;
-  const here = ctl.peers.filter((p) => !p.me && p.eph.tab === tabId);
+  const here = ctl.peers.filter((p) => !p.me && (ctl.ephOf(p.id) ?? p.eph).tab === tabId);
   if (!here.length) return null;
   return (
     <span className="flex shrink-0 -space-x-1" data-live-tab-dots={here.length}>

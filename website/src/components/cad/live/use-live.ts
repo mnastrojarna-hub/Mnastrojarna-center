@@ -12,7 +12,7 @@ import { LiveJoinError, LiveSession, type InviteRole, type LiveEph, type LiveHos
 import { SupabaseTransport, type LiveConnState, type LiveTransport } from "@/cad/live/transport";
 import { applyWorkspace, buildWorkspace, isWorkspace, type AppTab } from "@/cad/live/workspace";
 import type { CadDoc, Vec3 } from "@/cad/types";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 /** co relace potřebuje od aplikace (cad-app.tsx) */
 export type LiveHost = {
@@ -90,7 +90,14 @@ export function useLive(host: LiveHost) {
   const [follow, setFollowState] = useState<string | null>(null);
   const followRef = useRef<string | null>(null);
   const [lead, setLeadState] = useState(false);
-  const [ephTick, setEphTick] = useState(0);
+  // prchavá vrstva (kurzory, záložky, vedení) mimo stav aplikace: překresluje se jen panel / kurzory, ne celý CAD
+  const ephSubs = useRef(new Set<() => void>());
+  const ephVer = useRef(0);
+  const subscribeEph = useCallback((cb: () => void) => {
+    ephSubs.current.add(cb);
+    return () => void ephSubs.current.delete(cb);
+  }, []);
+  const ephVersion = useCallback(() => ephVer.current, []);
   const [versionWarn, setVersionWarn] = useState<string | null>(null);
   const [leaderOffer, setLeaderOffer] = useState<string | null>(null);
   const [join, setJoin] = useState<LiveJoinState | null>(null);
@@ -156,7 +163,8 @@ export function useLive(host: LiveHost) {
       // společný stav dorazil dřív, než se relace napojila (rychlá síť) – použít hned
       if (!s.isOwner && s.hasState && s.workspace() !== undefined) onWorkspace(s.workspace());
       s.on("eph", (id, e) => {
-        setEphTick((x) => (x + 1) % 1e9);
+        ephVer.current = (ephVer.current + 1) % 1e9;
+        for (const f of ephSubs.current) f();
         const h = hostRef.current;
         if (e.lead && !leadersSeen.current.has(id)) {
           leadersSeen.current.add(id);
@@ -247,9 +255,9 @@ export function useLive(host: LiveHost) {
     async (code: string, name: string) => {
       setJoin({ code, name, error: null, busy: true });
       setStatus("joining");
+      saveName(name); // i když se připojení nepovede – příště (nová pozvánka) se už nevyplňuje
       try {
         const s = await LiveSession.join(code, { transport: newTransport(), name, ver: LIVE_BUILD, blobs });
-        saveName(name);
         stashLive(code);
         setJoin(null);
         setMyUrl({ url: liveUrl(code), role: s.role === "edit" ? "edit" : "view" });
@@ -507,7 +515,8 @@ export function useLive(host: LiveHost) {
     invites,
     follow,
     lead,
-    ephTick,
+    subscribeEph,
+    ephVersion,
     versionWarn,
     leaderOffer,
     join,
@@ -543,3 +552,7 @@ export function useLive(host: LiveHost) {
   };
 }
 export type LiveCtl = ReturnType<typeof useLive>;
+/** překreslení při změně prchavé vrstvy ostatních (kurzor, záložka, vedení) – jen v komponentě, která to volá */
+export function useLiveEph(ctl: Pick<LiveCtl, "subscribeEph" | "ephVersion">): number {
+  return useSyncExternalStore(ctl.subscribeEph, ctl.ephVersion, () => 0);
+}

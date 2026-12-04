@@ -278,10 +278,10 @@ const sizeIn = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   ok(reL.test(view2) && view2 !== viewUrl && (await A.locator('[data-live-invite="view"] [data-share-qr]').count()) === 1 && (await A.locator('[data-live-revoked]').count()) === 1, 'nová pozvánka k nahlížení: jiný kód, vlastní QR; zneplatněná je v seznamu neplatných');
   await A.locator('[data-live-btn="invite"]').click();
   await B2.goto(view2, { waitUntil: 'domcontentloaded', timeout: 300000 });
-  await B2.locator('[data-live-join] input').first().waitFor({ timeout: 300000 });
-  await B2.locator('[data-live-join] input').first().press('Enter');
-  await B2.waitForFunction(() => window.mncadLive?.status() === 'live' && window.mncad.getDocument().features[0]?.size?.[0] === 77, null, { timeout: 60000 });
-  ok(true, 'B2: připojení novou pozvánkou k nahlížení (jméno zapamatované)');
+  // jméno zadané u odmítnuté pozvánky se zapamatovalo → s novou pozvánkou se připojí bez dialogu
+  await B2.waitForFunction(() => window.mncadLive?.status() === 'live' && window.mncad.getDocument().features[0]?.size?.[0] === 77, null, { timeout: 300000 });
+  await A.waitForFunction(() => window.mncadLive.peers().some((p) => p.name === 'Petr 2'), null, { timeout: 20000 });
+  ok(true, 'B2: novou pozvánkou k nahlížení připojen hned (jméno „Petr 2“ zapamatované), vidí aktuální stav');
 
   // ── odloučení C: vlastní kopie + klasický sdílený odkaz, relace běží dál ──
   await C.locator('[data-live-btn="end"]').click();
