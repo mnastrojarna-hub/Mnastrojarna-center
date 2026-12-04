@@ -319,6 +319,24 @@ function flatFace(f: r.Face): boolean {
   }
 }
 
+/**
+ * PL-020 / TG2-PRESNA-KONTROLA: výplň rovinné smyčky (kruhový otvor v rovině) je z MakeFilling B-spline plocha, na které
+ * hrany smyčky (přesné kružnice) leží jen s odchylkou až ~4e-3 mm – model to unese tolerancí hran, ale STEP tolerance nenese
+ * a soubor po zpětném načtení přesnou kontrolou neprojde. Je-li výplň rovinná, nahradí ji přesná rovinná plocha ze stejných
+ * hran (rovina = G0 / G1 / G2 k rovinnému okolí, hrany na ní leží přesně); jen když vznikne a má stejnou plochu.
+ */
+function planarFill(face: r.Face, edges: r.Edge[]): r.Face {
+  if (!flatFace(face)) return face;
+  try {
+    const pf = r.makeFace(r.assembleWire(edges));
+    const a0 = Math.abs(r.measureArea(face));
+    const a1 = Math.abs(r.measureArea(pf));
+    return pf.geomType === "PLANE" && Math.abs(a1 - a0) <= 1e-4 * Math.max(1, a0) ? pf : face;
+  } catch {
+    return face;
+  }
+}
+
 function nSidedFillOnce(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): FillResult {
   const o = oc();
   if (edgeIdx.length < 1) throw new Error(tr("Vyberte hrany tvořící uzavřenou smyčku (otvor v ploše)."));
@@ -341,7 +359,7 @@ function nSidedFillOnce(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): F
     mk.Build(new o.Message_ProgressRange());
     if (mk.IsDone()) face = r.cast(mk.Shape());
     if (!(face instanceof r.Face)) throw new Error(tr("Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor)."));
-    return { face, g0: mk.G0Error(), g1: supported ? mk.G1Error() * DEG : 0, g2: cont === 2 && supported ? mk.G2Error() : 0, supported };
+    return { face: planarFill(face, cons.map((c) => c.edge)), g0: mk.G0Error(), g1: supported ? mk.G1Error() * DEG : 0, g2: cont === 2 && supported ? mk.G2Error() : 0, supported };
   } catch (e) {
     if (e instanceof Error) throw e;
     throw new Error(tr("Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor)."));
