@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ReportBuilder } from "@/cad/engine/protocol";
 import { formatRun } from "@/cad/engine/run-protocol";
 import { codeDef } from "@/cad/engine/codes";
-import { mediaIntoRun, motionMediaDone, nextMotionMedia, type MotionMedia } from "./run-host";
+import { mediaIntoRun, motionMediaDone, nextMotionMedia, runAwaitsMedia, type MotionMedia } from "./run-host";
 
 const report = () => {
   const rb = new ReportBuilder({ lang: "cs", lines: 2 });
@@ -63,5 +63,18 @@ describe("POH-media: soubor exportu snímků / videa v protokolu běhu", () => {
     await expect(q).resolves.toBeNull();
     // odběr skončil – další hotový export už nikoho nečeká (žádná výjimka)
     expect(() => motionMediaDone(done)).not.toThrow();
+  });
+
+  it("běh čekající na soubor panel nezdržuje (panel by jinak čekal na běh a běh na panel až do vypršení)", async () => {
+    expect(runAwaitsMedia("r7")).toBe(false);
+    const p = nextMotionMedia(5000, undefined, "r7");
+    expect(runAwaitsMedia("r7")).toBe(true);
+    motionMediaDone(done);
+    await expect(p).resolves.toEqual(done);
+    expect(runAwaitsMedia("r7")).toBe(false);
+    const q = nextMotionMedia(10, undefined, "r8");
+    expect(runAwaitsMedia("r8")).toBe(true);
+    await q;
+    expect(runAwaitsMedia("r8")).toBe(false);
   });
 });

@@ -227,10 +227,18 @@ export const MEDIA_WAIT_S = 180;
 const mediaSubs = new Set<(m: MotionMedia) => void>();
 /** panel Pohyb: export snímků / videa skončil (i neúspěšně) */
 export const motionMediaDone = (m: MotionMedia): void => [...mediaSubs].forEach((f) => f(m));
+/**
+ * běhy, které už zapsaly dokument a jen čekají na soubor z panelu Pohyb – panel na ně nečeká (jinak by export čekal na běh
+ * a běh na export až do vypršení)
+ */
+const mediaWaiting = new Set<string>();
+export const runAwaitsMedia = (id: string): boolean => mediaWaiting.has(id);
 /** další dokončený export (odběr hned – export začne až po doručení pokynů); `null` = nedoběhl do `ms` nebo běh zrušen */
-export function nextMotionMedia(ms: number, signal?: AbortSignal): Promise<MotionMedia | null> {
+export function nextMotionMedia(ms: number, signal?: AbortSignal, runId?: string): Promise<MotionMedia | null> {
+  if (runId) mediaWaiting.add(runId);
   return new Promise((resolve) => {
     const fin = (m: MotionMedia | null) => {
+      if (runId) mediaWaiting.delete(runId);
       mediaSubs.delete(sub);
       clearTimeout(timer);
       signal?.removeEventListener("abort", stop);

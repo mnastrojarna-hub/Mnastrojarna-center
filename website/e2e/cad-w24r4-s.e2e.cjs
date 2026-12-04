@@ -274,7 +274,8 @@ const num = (s) => Number(String(s).replace(/\s/g, '').replace(',', '.').replace
   await safe('AS-030', async () => {
     const extra = [{ id: 'kr', name: 'Kryt', source: { kind: 'part', doc: { ...PIN, name: 'Kryt' } }, placement: PL([20, 20, 10]), group: 'Díly' }];
     await openDoc(asmDoc('G podsestava', false, PL([50, 40, 10]), [{ id: 'k1', type: 'coincident', a: { compId: 'cep', face: 1 }, b: { compId: 'zak', face: 5 } }, { id: 'k2', type: 'coincident', a: { compId: 'kr', face: 1 }, b: { compId: 'zak', face: 5 } }], extra));
-    const l0 = await run('sestava vazby');
+    const l0 = await run('sestava vazby přepočítat\nsestava vazby');
+    await idle();
     await tree.getByText('Základna', { exact: true }).first().click(); await p.waitForTimeout(500);
     await tree.getByText('Čep', { exact: true }).first().click({ modifiers: ['Control'] }); await p.waitForTimeout(500);
     await ribbonTab(/^(Sestava|Assembly|Baugruppe)$/);
@@ -288,7 +289,8 @@ const num = (s) => Number(String(s).replace(/\s/g, '').replace(',', '.').replace
     const l1 = await run('sestava vazby');
     await p.screenshot({ path: S + 'as030-podsestava.png' });
     ok(has && (d.components || []).some((c) => c.source && c.source.kind === 'asm'), `AS-030: Vytvořit z vybraných (2) založí podsestavu (${(d.components || []).map((c) => c.name).join(', ')})`);
-    ok(/Ukotvit/.test(l1) && !/chybí/.test(l1) && /\((\d+) ok\)/.test(l1) && /: (\d+) \(\1 ok\)/.test(l1), `AS-030: vazby po seskupení – Ukotvit ok, nic nechybí (${l1.split('\n').slice(0, 4).join(' ⏎ ').slice(0, 220)}; před: ${l0.split('\n')[0].slice(0, 60)})`);
+    ok(/: 3 \(3 ok\)/.test(l0) && !/neodpovídají/.test(l0), `AS-030: před seskupením 3 (3 ok) bez výzvy (${l0.split('\n').slice(0, 2).join(' ⏎ ').slice(0, 160)})`);
+    ok(/Ukotvit/.test(l1) && !/chybí/.test(l1) && !/neodpovídají/.test(l1) && /: (\d+) \(\1 ok\)/.test(l1), `AS-030: vazby po seskupení – Ukotvit ok, nic nechybí (${l1.split('\n').slice(0, 4).join(' ⏎ ').slice(0, 220)}; před: ${l0.split('\n')[0].slice(0, 60)})`);
   });
 
   // ═══ AS-035: šroub do zahloubení, Zpět ═══

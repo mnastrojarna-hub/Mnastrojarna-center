@@ -49,7 +49,7 @@ import { studySpan } from "@/cad/motion-video";
 import { applyStudyView, exportMotion, motionExportRefused, type ExportHost, type ExportReport } from "./motion-export";
 import { MotionPlayer, type PlayerHost } from "./motion-player";
 import { MotionDockButton, useMotionDockTarget } from "./motion-dock"; // ukotvení plného panelu (kolo 7, bod 14)
-import { appRuns } from "./run-host";
+import { appRuns, runAwaitsMedia } from "./run-host";
 import { motionRunOf, trackedMotion } from "./motion-runs";
 import { modelRev } from "@/cad/engine/result-key";
 
@@ -266,7 +266,8 @@ export function MotionPanel({
    * začne až v další mikroúloze – klik na „Vypočítat pohyb“ hned po zařazení by jinak spočítal dokument PŘED během (fáze 2, bod 12)
    */
   const busyRef = useRef<(() => boolean) | undefined>(undefined);
-  busyRef.current = () => !!engineBusy?.() || appRuns.pending().some((e) => e.kind === "script");
+  // POH-media: běh, který už zapsal dokument a čeká jen na soubor snímků / videa z tohoto panelu, se nepočítá (vzájemné čekání)
+  busyRef.current = () => !!engineBusy?.() || appRuns.pending().some((e) => e.kind === "script" && !runAwaitsMedia(e.id));
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;

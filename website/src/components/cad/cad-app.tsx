@@ -968,7 +968,7 @@ export function CadApp() {
         // POH-media: soubor snímků / videa ukládá panel Pohyb po zápisu dokumentu běhu – běh na něj počká a zapíše ho do svého
         // protokolu (záznam s počtem snímků a SHA-256, files[], řádek F) jako ostatní soubory běhu
         for (let i = 0; i < media; i++) {
-          const m = await nextMotionMedia(MEDIA_WAIT_S * 1000, signal);
+          const m = await nextMotionMedia(MEDIA_WAIT_S * 1000, signal, stamp.id); // běh čeká jen na panel – panel na něj nečeká
           mediaIntoRun(r, m, MEDIA_WAIT_S, ws.present().name);
           if (!m) break; // nedoběhl / zrušeno – další export by čekal zbytečně
         }
