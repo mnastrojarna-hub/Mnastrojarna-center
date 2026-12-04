@@ -76,16 +76,61 @@ const unit = (v: Vec3): Vec3 => {
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
-/** body polohy prvku díry (null = odkazem / opakované polem nebo zrcadlením – určí jen geometrie) */
+/**
+ * TXT-02: pozdější prvky Transformace (Přesun / měřítko – i Smrštění formy) posunou, natočí a zvětší díru, kterou prvek díry
+ * vytvořil. Polohu, směr a průměr prvku je proto třeba převést stejně jako těleso (feat/refs-more.ts: měřítko kolem středu,
+ * otočení, posun). Transformace s odkazem (střed, osa, posun z bodu do bodu) se bez jádra spočítat nedá → poloha a směr
+ * neznámé (`known` = false, spojení podle průměru vrtáku × měřítko).
+ */
+type LaterXf = { point: (p: Vec3) => Vec3; dir: (v: Vec3) => Vec3; scale: number; known: boolean };
+function rotateVec(v: Vec3, axis: Vec3, deg: number): Vec3 {
+  const a = (deg * Math.PI) / 180;
+  const k = unit(axis);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const kv = dot(k, v);
+  const x: Vec3 = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
+  return [0, 1, 2].map((i) => v[i] * c + x[i] * s + k[i] * kv * (1 - c)) as Vec3;
+}
+function laterTransforms(doc: CadDoc, f: Feature): LaterXf {
+  const feats = doc.features;
+  const from = feats.indexOf(f);
+  const steps: Extract<Feature, { type: "transform" }>[] = [];
+  for (let i = from + 1; i < feats.length; i++) {
+    const g = feats[i];
+    if (!g.suppressed && g.type === "transform") steps.push(g);
+  }
+  const known = steps.every((g) => !g.centerRef && !g.rotateAxisDef && !g.translateRef);
+  const scale = steps.reduce((k, g) => k * (g.scale > 0 ? g.scale : 1), 1);
+  const dir = (v: Vec3): Vec3 => steps.reduce((d, g) => (g.rotateAngle ? rotateVec(d, AXV[g.rotateAxis] ?? AXV.Z, g.rotateAngle) : d), v);
+  const point = (p: Vec3): Vec3 =>
+    steps.reduce((q, g) => {
+      let x: Vec3 = g.scale > 0 ? (q.map((c) => c * g.scale) as Vec3) : q;
+      if (g.rotateAngle) x = rotateVec(x, AXV[g.rotateAxis] ?? AXV.Z, g.rotateAngle);
+      return [x[0] + g.translate[0], x[1] + g.translate[1], x[2] + g.translate[2]] as Vec3;
+    }, p);
+  return { point, dir, scale, known };
+}
+
+/** body polohy prvku díry (null = odkazem / opakované polem nebo zrcadlením – určí jen geometrie); po pozdějších transformacích */
 function featurePoints(doc: CadDoc, f: HoleF | ThreadF): Vec3[] | null {
   const feats = doc.features;
   const repeated = feats.some((g) => !g.suppressed && ((g.type === "pattern" && (g.featureIds?.length ? g.featureIds : [g.featureId]).includes(f.id)) || (g.type === "mirror" && feats.indexOf(g) > feats.indexOf(f))));
   if (repeated) return null;
-  if (f.type === "thread") return [f.position];
-  if (!f.points?.length) return [f.position];
-  return f.points.every((p) => p.kind === "xyz") ? f.points.map((p) => (p as { p: Vec3 }).p) : null;
+  const xf = laterTransforms(doc, f);
+  if (!xf.known) return null;
+  if (f.type === "thread") return [xf.point(f.position)];
+  if (!f.points?.length) return [xf.point(f.position)];
+  return f.points.every((p) => p.kind === "xyz") ? f.points.map((p) => xf.point((p as { p: Vec3 }).p)) : null;
 }
-const featureDir = (f: HoleF | ThreadF): Vec3 | null => (f.dirDef ? (f.dirDef.kind === "vector" ? unit(f.dirDef.v) : f.dirDef.kind === "axis" ? AXV[f.dirDef.axis] : null) : AXV[f.axis] ?? AXV.Z);
+const featureDir0 = (f: HoleF | ThreadF): Vec3 | null => (f.dirDef ? (f.dirDef.kind === "vector" ? unit(f.dirDef.v) : f.dirDef.kind === "axis" ? AXV[f.dirDef.axis] : null) : AXV[f.axis] ?? AXV.Z);
+/** směr prvku díry po pozdějších transformacích (null = neznámý) */
+function featureDir(f: HoleF | ThreadF, doc?: CadDoc): Vec3 | null {
+  const d = featureDir0(f);
+  if (!d || !doc || !doc.features.includes(f)) return d;
+  const xf = laterTransforms(doc, f);
+  return xf.known ? xf.dir(d) : null;
+}
 
 /** obrátí díru: vstup ↔ výstup, opačný smysl vrtání */
 function flipHole(h: CheckHole): void {
@@ -170,11 +215,11 @@ export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[]): { holes: Ch
   const onAxis = (p: Vec3, h: CheckHole) => lineDist(p, h.entry, h.drill) < 0.05;
   for (const h of merged) {
     const f = feats.find((g) => {
-      const dir = featureDir(g);
+      const dir = featureDir(g, doc);
       if (dir && axisAngle(dir, h.drill) > 0.5) return false;
       const p = pts.get(g.id);
       if (p) return p.some((q) => onAxis(q, h));
-      if (g.type === "hole") return Math.abs(holeDrillD(g) - h.d) < 0.01;
+      if (g.type === "hole") return Math.abs(holeDrillD(g) * laterTransforms(doc, g).scale - h.d) < 0.01;
       return false;
     });
     if (!f) continue;

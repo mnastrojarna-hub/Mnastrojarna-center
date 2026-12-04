@@ -1,3 +1,4 @@
 # vlna 24 kolo 3 – integrace: názvy oddílů návodu pro AI (tr(název) ve výsledcích „nápověda hledat …“)
 #!dynamic
 Překreslení výkresu zákazníka 1 : 1 – soupis, kontrolní výkres, protokol (R12, R13)	Redrawing a customer drawing 1 : 1 – inventory, control drawing, protocol (R12, R13)
+Kontrola geometrie: těles {0}, zkontrolováno {1} ploch a {2} hran (topologie{3}), bez vady. Druh kontroly: rychlá, BRepCheck – přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem; kontrolu před exportem provede nástroj sám.	Check geometry: {0} solid bodies, checked {1} faces and {2} edges (topology{3}), no defects. Check type: fast, BRepCheck – run the exact check (edge-to-face deviation) by clicking the validity badge below the model; the tool runs the pre-export check by itself.

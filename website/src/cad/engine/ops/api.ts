@@ -5,8 +5,11 @@
  * text (tabulka pružin – doc-actions.ts), provádí engine sám v aplikaci i v CLI.
  */
 import type { ApiCmd } from "../../agent-api";
+import { isMeshAnalyze, meshAnalysisLine } from "../../analysis-report";
 import { getExt } from "../../ext/registry";
+import { shrinkageStep } from "../../mold";
 import { tr } from "../../i18n";
+import type { UiApiResult } from "../host";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { docAction } from "./doc-actions";
@@ -58,8 +61,21 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   const report = op.cmd.kind === "action" ? getExt(op.cmd.id)?.report : undefined;
   if (report && op.cmd.kind === "action") return say(ctx, ...report(r.doc, op.cmd.arg));
   const ui = ctx.host.ui?.api;
-  if (!ui) return coded(ctx, VIEW_ONLY.has(op.cmd.kind) ? "ui.no-view" : "host.app-only", { args: [apiLabel(op.cmd)] });
-  const res = await ui(op.cmd, r.doc);
+  // TXT-09: analýzy nad sítí (úkosy, tloušťka, křivost) počítá engine i bez aplikace – text shodný s aplikací
+  // (analysis-report.ts); barevná mapa („zobrazit“) je jen ve 3D okně → ℹ ui.no-view
+  if (!ui && isMeshAnalyze(op.cmd)) {
+    const d = r.doc;
+    if (d.kind === "assembly" || d.kind === "draft") return coded(ctx, "host.app-only", { args: [tr("analýza sestavy")] });
+    const res = await ctx.host.kernel.build(d);
+    if (!res.mesh || !res.mesh.triangles.length) throw new Error(tr("{0}: díl nemá těleso – nejdřív vytvořte tvar", tr("analýza")));
+    say(ctx, meshAnalysisLine(op.cmd, res.mesh));
+    if (op.cmd.show) coded(ctx, "ui.no-view", { args: [tr("barevná mapa analýzy")] });
+    return;
+  }
+  // TXT-02: smrštění mění jen dokument (prvek měřítka) – engine ho provede i bez aplikace, stejně jako aplikace
+  if (!ui && op.cmd.kind !== "shrinkage") return coded(ctx, VIEW_ONLY.has(op.cmd.kind) ? "ui.no-view" : "host.app-only", { args: [apiLabel(op.cmd)] });
+  const res: UiApiResult | null = ui ? await ui(op.cmd, r.doc) : op.cmd.kind === "shrinkage" ? shrinkageStep(r.doc, op.cmd.pct, op.cmd.label) : null;
+  if (!res) return;
   let st: RunDocStart | null = null;
   if (res.open) {
     await flush(ctx);

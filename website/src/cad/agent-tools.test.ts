@@ -254,7 +254,7 @@ describe("analýzy – textové výsledky nad sítí se známým výsledkem", ()
     expect(thicknessReport({ min: 0, avg: 0, below: 0 }, 1)).toMatch(/nepodařilo změřit/);
   });
   it("křivost jako text", () => {
-    expect(curvatureReport({ min: -0.05, max: 0.1, range: 0.1 })).toBe("Křivost: min -0,05 · max 0,1 1/mm (nejmenší poloměr ≈ 10 mm)");
+    expect(curvatureReport({ min: -0.05, max: 0.1, range: 0.1 })).toBe("Hlavní křivost: min -0,05 · max 0,1 1/mm (nejmenší poloměr vypuklé plochy R 10 mm, nejmenší poloměr vydutí R 20 mm)");
     expect(curvatureReport({ min: 0, max: 0, range: 0 })).toMatch(/jen rovinné plochy/);
   });
   it("dělicí rovina dvojitého jehlanu leží uprostřed (i pro směr -Z a v rámu formy)", () => {

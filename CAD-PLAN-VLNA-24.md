@@ -634,7 +634,7 @@ Důsledky pro návrh (zapracovat v L0):
 - Více pozvánek: seznam vydaných odkazů u zakladatele (kdo, k čemu, platnost, zneplatnit).
 
 Ještě chybí od majitele:
-- **Projekt Supabase**: adresa projektu a veřejný (anon) klíč. Do té doby se vše připraví tak, aby po doplnění fungovalo; vývoj a zkoušky poběží proti místní náhradě.
+- ~~Projekt Supabase~~ – **dodáno 4. 12. 2026:** samostatný projekt jen pro MN CAD, adresa `https://qoquknfrhhahlmwznvff.supabase.co`, veřejný klíč (publishable, smí být ve stránce) `sb_publishable_l6RdTX8RH5Akf3q7EwreKA_E2_H3G8B`. Z vývojového kontejneru je projekt dosažitelný (ověřeno 4. 12.). Používá se jen Realtime (Broadcast + Presence), žádné tabulky; tajný klíč ani heslo databáze se nepoužívají a do repozitáře nepatří. Při napojení (etapa L1): hodnoty do konfigurace CADu (jedno místo, s možností přepsat proměnnou prostředí při sestavení), adresa `wss://qoquknfrhhahlmwznvff.supabase.co` do `connect-src` v generovaném `.htaccess`, ověřit limity tarifu a uspávání bezplatného projektu (záložní cesta přes hosting zůstává).
 - Platnost živého odkazu (návrh: stejná jako u běžného, 10 dní; relaci lze ukončit dřív).
 
 ---

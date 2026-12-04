@@ -488,6 +488,7 @@ chybu s platným rozsahem („těleso má 10 ploch (F1 až F10)“).
 | `měřit těleso` | obálka (X/Y/Z od…do), objem, povrch, hmotnost podle materiálu, těžiště, počet ploch / hran / vrcholů |
 | `měřit díry` | všechny válcové díry po skupinách průměru: Ø, vstup (střed na povrchu), skrz + délka / slepá + hloubka, osa / směr vrtání, čísla ploch |
 | `měřit válce` | vnější válce (osazení, čepy): Ø, délka, osa, od…do |
+| `měřit pomocné` (EN `measure datums`, DE `messen Hilfsgeometrie`) | pomocné osy, body a souřadné systémy dílu: řádek `= measure … datum=csys origin=0,0,40 x=1,0,0 y=0,0,-1 z=0,1,0` (osa `datum=axis origin=… dir=… len=…`, bod `datum=point at=…`); stejný řádek dá i přidání `prvek csys|datumAxis|datumPoint …`; bez pomocné geometrie `datums=0` |
 | `měřit plocha horní` · `měřit hrany kruhové poloměr 4` | všechny plochy / hrany podle pravidla jako u `skořepina` / `zaoblit`, každá na řádku |
 | `měřit Hřídel:F3 Deska:F1` · `měřit Deska:díry` | v sestavě: komponenta podle názvu (s mezerou v uvozovkách: `"Víko A":F2`), světové souřadnice; pravidla jen v dílu |
 
@@ -603,6 +604,8 @@ spring…) i prvek rozšíření (`prvek sheet.bend …`, `prvek "Zkrut" …` �
 - Operace rozšíření `mode=add|cut|intersect`: `surf.close` a `surf.thicken` mají výchozí `add` (s tělesem v dílu se sloučí);
   starší JSON s `"mode": "new"` dál tělesa nahradí (formulář ukáže volbu „Nahradit tělesa“). `adv.dome mode=intersect` plochu
   vyklene dovnitř (vrchol v rovině plochy, okraj o `height` níž). `adv.check strict=ne` kontroluje jen topologii.
+  Výsledek `adv.check` je na řádku ✓ prvku („✓ Kontrola geometrie (ext) · Kontrola geometrie: těles 1, zkontrolováno 6 ploch
+  a 12 hran …, bez vady.“); model jen z ploch (objem 0) se neodmítá – řádek uvede zkontrolované plochy a hrany.
 - `prvek sheet.hem edges=… kind=teardrop radius=1 closeAngle=30` = lem Kapka (ohyb 180° + úhel, rameno šikmo k plechu,
   délka ramene se dopočítá); `sheet.flange relief=rect|obround reliefWidth=… reliefDepth=…` platí pro obě polohy materiálu,
   `reliefDepth=0` = tloušťka plechu. `surf.offset faces=… keepOriginal=ne` vybrané volné plochy nahradí odsazenými.
@@ -2166,7 +2169,7 @@ bg (neznámý klíč nebo hodnota = chyba). Zkratky, jazyk a úložiště API ne
 analýza úkosů směr +Z min 1 zobrazit
 # ✓ Úkosy (směr vyhození +Z, min. 1°): Dostatečný 82,1 % · Malý 6,0 % · Svislá stěna 9,8 % · Podkos 2,1 % – nelze vyhodit bez posuvných čelistí
 analýza tloušťky limit 2  # nejtenčí stěna a místo [x; y; z], průměr, % vzorků pod limitem
-analýza křivosti          # min / max 1/mm a nejmenší poloměr
+analýza křivosti          # hlavní křivost min / max 1/mm, nejmenší poloměr vypuklé plochy (válec Ø16 = R 8) a vydutí (díra Ø10 = R 5), zvlášť střední křivost
 analýza zebra · analýza vyp   # „zobrazit“ zapne barevnou mapu v 3D okně (pro screenshot), „analýza vyp“ ji vypne
 dělicí rovina             # Z s největším obvodem průřezu; nastaví řez v této výšce
 vyhazovače Ø 6 rozteč 60 díry      # polohy; „díry“ = díry do dílu, „sestava“ = nová sestava s vyhazovači
@@ -3148,7 +3151,10 @@ v hostiteli:
   listů, base64, odkazy“ na konci. Navíc volby `--formats step,pdf,…` a `--share` (HTTP `formats`, `share`).
 - **Akce jen pro aplikaci** (`akce …`, `barva plochy`, analýzy a formařské nástroje, `výkres export png`) dávají
   v CLI/HTTP ✗ `host.app-only` – nikdy tiše (snímky a video pohybu CLI vykreslí samo, viz Pohybová studie). Výjimka: `pružina tabulka …` (= `akce spring.table`) čte jen
-  dokument, provádí ji engine i v CLI/HTTP (řádek `= … api … springs=1 name=… R=…N/mm Ln=…mm …`).
+  dokument, provádí ji engine i v CLI/HTTP (řádek `= … api … springs=1 name=… R=…N/mm Ln=…mm …`). Také
+  `analýza úkosů|tloušťky|křivosti` počítá engine i v CLI/HTTP (stejný řádek ✓ jako v aplikaci, `zobrazit` = ℹ `ui.no-view`)
+  a `smrštění 2` (prvek měřítka) přidá engine i v CLI/HTTP; kontrola děr převádí polohu a průměr prvku díry pozdějšími
+  transformacemi (díra Ø10 po smrštění 2 % = Ø10,2 spojená s prvkem, žádné `check.hole-missing`).
 - **Úlohy HTTP** (`mncad serve`): každý `POST /run` je úloha s id (`j<n>`, nebo vlastní `"id": "…"` v těle – pak ji lze
   zrušit ještě před odpovědí); `GET /runs` a `GET /run/<id>` vrátí stav (čeká ve frontě relace / počítá / dokončeno /
   zrušeno / chyba), `DELETE /run/<id>` úlohu zruší: čekající se neprovede, běžící se přeruší ukončením vlákna (odpověď

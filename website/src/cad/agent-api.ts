@@ -419,10 +419,16 @@ export function thicknessReport(w: { min: number; avg: number; below: number; at
   return tr("Tloušťka stěn: nejtenčí {0} mm{1} · průměr {2} mm · pod limitem {3} mm: {4} % vzorků", fmtN(w.min, 2), w.at ? tr(" u {0}", vecText(w.at)) : "", fmtN(w.avg, 2), fmtN(limit, 2), fix(w.below * 100, 1));
 }
 
-/** Výsledek analýzy křivosti: rozsah 1/mm a nejmenší poloměr zakřivení. */
-export function curvatureReport(c: { min: number; max: number; range: number }): string {
-  const k = Math.max(Math.abs(c.min), Math.abs(c.max));
-  return tr("Křivost: min {0} · max {1} 1/mm{2}", fmtN(c.min, 4), fmtN(c.max, 4), k > 1e-9 ? tr(" (nejmenší poloměr ≈ {0} mm)", fmtN(1 / k, 2)) : tr(" (jen rovinné plochy)"));
+/**
+ * Výsledek analýzy křivosti (TXT-09): rozsah HLAVNÍ křivosti 1/mm, nejmenší poloměr vypuklé plochy a zvlášť nejmenší poloměr
+ * vydutí (díra, vnitřní zaoblení); střední křivost (průměr hlavních – válec R má 1/2R) je označená samostatně.
+ */
+export function curvatureReport(c: { min: number; max: number; range: number; meanMin?: number; meanMax?: number }): string {
+  const radii: string[] = [];
+  if (c.max > 1e-9) radii.push(tr("nejmenší poloměr vypuklé plochy R {0} mm", fmtN(1 / c.max, 2)));
+  if (c.min < -1e-9) radii.push(tr("nejmenší poloměr vydutí R {0} mm", fmtN(-1 / c.min, 2)));
+  const mean = c.meanMin !== undefined && c.meanMax !== undefined ? tr(" · střední křivost min {0} · max {1} 1/mm", fmtN(c.meanMin, 4), fmtN(c.meanMax, 4)) : "";
+  return tr("Hlavní křivost: min {0} · max {1} 1/mm ({2}){3}", fmtN(c.min, 4), fmtN(c.max, 4), radii.length ? radii.join(", ") : tr("jen rovinné plochy"), mean);
 }
 
 /** Síť převedená do rámu formy (u, v, w = směr vyhození) – odhad dělicí roviny počítá v ose w. */

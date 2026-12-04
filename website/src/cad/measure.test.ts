@@ -46,6 +46,7 @@ function run(text: string, density = 7.85): MeasureReport {
     return measureQuery(() => shape, { kind: "entities", items }, density);
   }
   if (cmd.kind === "rule") throw new Error("rule v testu jádra není");
+  if (cmd.kind === "datums") throw new Error("pomocné prvky měří engine");
   return measureQuery(() => shape, { kind: cmd.kind, src: { kind: "part" }, label: cmd.kind === "body" ? "Těleso" : "" }, density);
 }
 /** číslo plochy F (od 1) podle podmínky */

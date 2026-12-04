@@ -1054,7 +1054,8 @@ registerExt({
       return body;
     }
     if (!solids.every((s) => r.measureVolume(s) > 0)) throw new Error(tr("Těleso má nulový objem."));
-    noteFeatureInfo(tr("Kontrola geometrie (rychlá, BRepCheck{0}): těleso platné. Přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem – kontrolu před exportem provede nástroj sám.", geometry ? "" : tr(", jen topologie")));
+    // MOD-adv.check: výsledek i u tělesa (řádek ✓ prvku a stav ho ukážou – cesta textem i myší stejně); Q-X3: odkaz na přesnou kontrolu
+    noteFeatureInfo(tr("Kontrola geometrie: těles {0}, zkontrolováno {1} ploch a {2} hran (topologie{3}), bez vady. Druh kontroly: rychlá, BRepCheck – přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem; kontrolu před exportem provede nástroj sám.", solids.length, body.faces.length, body.edges.length, geometry ? ` ${tr("i geometrie")}` : ""));
     return body; // beze změny (null by těleso odstranilo)
   },
 });

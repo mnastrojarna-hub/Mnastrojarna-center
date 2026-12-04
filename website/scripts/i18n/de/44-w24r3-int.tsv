@@ -1,3 +1,4 @@
 # vlna 24 kolo 3 – integrace: názvy oddílů návodu pro AI (tr(název) ve výsledcích „nápověda hledat …“)
 #!dynamic
 Překreslení výkresu zákazníka 1 : 1 – soupis, kontrolní výkres, protokol (R12, R13)	Nachzeichnen einer Kundenzeichnung 1 : 1 – Aufstellung, Kontrollzeichnung, Protokoll (R12, R13)
+Kontrola geometrie: těles {0}, zkontrolováno {1} ploch a {2} hran (topologie{3}), bez vady. Druh kontroly: rychlá, BRepCheck – přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem; kontrolu před exportem provede nástroj sám.	Geometrie prüfen: {0} Volumenkörper, {1} Flächen und {2} Kanten geprüft (Topologie{3}), ohne Fehler. Prüfart: schnell, BRepCheck – die genaue Prüfung (Abweichung Kanten zu Flächen) starten Sie per Klick auf das Gültigkeitsabzeichen unter dem Modell; die Prüfung vor dem Export führt das Werkzeug selbst aus.

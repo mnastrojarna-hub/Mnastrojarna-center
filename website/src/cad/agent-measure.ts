@@ -18,6 +18,8 @@ export type MeasureTarget = { comp?: string; ref: EntRef; label: string };
 export type MeasureCmd =
   | { kind: "entities"; items: MeasureTarget[] }
   | { kind: "body" | "holes" | "cylinders"; comp?: string }
+  /** MOD-csys: pomocné osy, body a souřadné systémy dílu – poloha a směry z jádra (engine/ops/feature.ts datumMeasure) */
+  | { kind: "datums" }
   | { kind: "rule"; what: "faces" | "edges"; rule: string[]; comp?: string };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -30,11 +32,12 @@ const CYLS = new Set(["valce", "valec", "cylinders", "cylinder", "zylinder", "pr
 const FACES = new Set(["plocha", "plochy", "face", "faces", "flache", "flaeche", "flachen", "flaechen"]);
 const EDGES = new Set(["hrana", "hrany", "edge", "edges", "kante", "kanten"]);
 const POINT = new Set(["bod", "point", "punkt"]);
+const DATUMS = new Set(["pomocne", "csys", "datums", "datum", "hilfsgeometrie", "referenzen"]);
 const RADIUS = new Set(["polomer", "radius", "r", "halbmesser"]);
 const LONGER = new Set(["delsi", "longer", "langer", "laenger"]);
 const SHORTER = new Set(["kratsi", "shorter", "kurzer", "kuerzer"]);
 
-const usage = () => tr("měřit F3 | E5 | V2 · měřit F3 F7 (dvě entity) · měřit V1 x y z · měřit těleso · měřit díry · měřit válce · měřit plocha <pravidlo> · měřit hrany <pravidlo> · v sestavě Komponenta:F3");
+const usage = () => tr("měřit F3 | E5 | V2 · měřit F3 F7 (dvě entity) · měřit V1 x y z · měřit těleso · měřit díry · měřit válce · měřit plocha <pravidlo> · měřit hrany <pravidlo> · měřit pomocné · v sestavě Komponenta:F3");
 
 /** rozdělí text na slova (uvozovky drží názvy s mezerou pohromadě) – pro window.mncad.measure */
 export function measureTokens(text: string): string[] {
@@ -66,6 +69,7 @@ export function parseMeasure(tokens0: string[]): MeasureCmd {
   const head = fold(toks[0].t);
   const comp = toks[0].comp;
   if (toks.length === 1 && BODY.has(head)) return { kind: "body", comp };
+  if (toks.length === 1 && !comp && DATUMS.has(head)) return { kind: "datums" };
   if (HOLES.has(head)) {
     if (toks.length > 1) throw new Error(tr("měřit díry nemá další volby – vypíše všechny díry tělesa: {0}", usage()));
     return { kind: "holes", comp };

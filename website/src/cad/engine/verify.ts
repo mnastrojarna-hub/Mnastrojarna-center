@@ -309,7 +309,8 @@ export class RunVerifier {
       rb.code("feature.built", { line, doc: doc.name, args: [f.name, lv || f.type], data });
     } else {
       this.flagged.delete(f.id);
-      const text = `${f.name} (${f.type})${lv ? ` · ${lv}` : ""}`;
+      // MOD-adv.check: prvek bez změny tělesa (kontrola geometrie) má na řádku ✓ svůj výsledek, ne holé ✓
+      const text = `${f.name} (${f.type})${lv ? ` · ${lv}` : s.info ? ` · ${s.info}` : ""}`;
       log?.tailLine(`✓ ${text}${took}`);
       rb.add({ line, level: "ok", text, doc: doc.name, data });
     }

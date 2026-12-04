@@ -34,19 +34,79 @@ export function vertexCurvature(mesh: MeshData): Float32Array {
   return out;
 }
 
-/** Barvy vrcholů (RGB) pro mapu křivosti: modrá vydutá – zelená rovina – červená vypuklá; `range` = křivost pro plnou barvu (1/mm). */
-export function curvatureColors(mesh: MeshData, range?: number): { colors: Float32Array; range: number; min: number; max: number } {
-  const k = vertexCurvature(mesh);
+/**
+ * TXT-09: hlavní křivosti v každém vrcholu – největší a nejmenší normálová křivost (n_j − n_i)·(p_j − p_i)/|p_j − p_i|² přes
+ * hrany sítě k sousedům. Na kružnici / válci / kouli s přesnými normálami dá tětiva přesně 1/R, takže válec R8 má k1 = 1/8
+ * (střední křivost je jen 1/16 – proto dřív „nejmenší poloměr ≈ 16 mm“). Kladná = vypuklá, záporná = vydutá (díra).
+ * Hrany mezi plochami síť nemá (vrcholy jsou po plochách zdvojené), ostrá hrana tělesa se tedy nepočítá jako křivost.
+ */
+export function vertexPrincipal(mesh: MeshData): { kMax: Float32Array; kMin: Float32Array } {
+  const v = mesh.vertices;
+  const n = mesh.normals;
+  const tri = mesh.triangles;
+  const count = v.length / 3;
+  const kMax = new Float32Array(count).fill(-Infinity);
+  const kMin = new Float32Array(count).fill(Infinity);
+  const add = (a: number, b: number) => {
+    const dx = v[b * 3] - v[a * 3];
+    const dy = v[b * 3 + 1] - v[a * 3 + 1];
+    const dz = v[b * 3 + 2] - v[a * 3 + 2];
+    const l2 = dx * dx + dy * dy + dz * dz;
+    if (l2 < 1e-12) return;
+    const k = ((n[b * 3] - n[a * 3]) * dx + (n[b * 3 + 1] - n[a * 3 + 1]) * dy + (n[b * 3 + 2] - n[a * 3 + 2]) * dz) / l2;
+    if (k > kMax[a]) kMax[a] = k;
+    if (k < kMin[a]) kMin[a] = k;
+    if (k > kMax[b]) kMax[b] = k;
+    if (k < kMin[b]) kMin[b] = k;
+  };
+  for (let t = 0; t < tri.length; t += 3) {
+    const [a, b, c] = [tri[t], tri[t + 1], tri[t + 2]];
+    add(a, b);
+    add(b, c);
+    add(c, a);
+  }
+  for (let i = 0; i < count; i++) {
+    if (!Number.isFinite(kMax[i])) kMax[i] = 0;
+    if (!Number.isFinite(kMin[i])) kMin[i] = 0;
+  }
+  return { kMax, kMin };
+}
+
+/** Výsledek mapy křivosti: hlavní křivosti (min = nejvíc vydutá, max = nejvíc vypuklá) a zvlášť střední křivost. */
+export type CurvatureMap = { colors: Float32Array; range: number; min: number; max: number; meanMin: number; meanMax: number };
+
+/**
+ * Barvy vrcholů (RGB) pro mapu křivosti: modrá vydutá – zelená rovina – červená vypuklá; barva = hlavní křivost s větší
+ * absolutní hodnotou (válec i díra mají barvu podle 1/R, ne podle střední křivosti 1/2R); `range` = křivost pro plnou barvu
+ * (1/mm). `min` / `max` = nejmenší a největší hlavní křivost, `meanMin` / `meanMax` = rozsah střední křivosti (TXT-09).
+ */
+export function curvatureColors(mesh: MeshData, range?: number): CurvatureMap {
+  const { kMax, kMin } = vertexPrincipal(mesh);
+  const mean = vertexCurvature(mesh);
+  const k = new Float32Array(kMax.length);
   let min = Infinity;
   let max = -Infinity;
-  for (const x of k) {
-    if (x < min) min = x;
-    if (x > max) max = x;
+  let meanMin = Infinity;
+  let meanMax = -Infinity;
+  for (let i = 0; i < k.length; i++) {
+    k[i] = Math.abs(kMin[i]) > Math.abs(kMax[i]) ? kMin[i] : kMax[i];
+    if (kMin[i] < min) min = kMin[i];
+    if (kMax[i] > max) max = kMax[i];
+    if (mean[i] < meanMin) meanMin = mean[i];
+    if (mean[i] > meanMax) meanMax = mean[i];
   }
   if (!Number.isFinite(min)) {
     min = 0;
     max = 0;
   }
+  if (!Number.isFinite(meanMin)) {
+    meanMin = 0;
+    meanMax = 0;
+  }
+  // šum výpočtu z float32 sítě (rovina: ~1e-7) – pod mez se bere jako nula, ať rovina nemá „poloměr 10⁶ mm“
+  const EPS = 1e-6;
+  if (Math.abs(min) < EPS) min = 0;
+  if (Math.abs(max) < EPS) max = 0;
   // robustní rozsah: 95. percentil absolutní hodnoty
   const abs = Array.from(k, Math.abs).sort((a, b) => a - b);
   const r = range ?? Math.max(1e-4, abs[Math.floor(abs.length * 0.95)] || 1e-3);
@@ -63,7 +123,7 @@ export function curvatureColors(mesh: MeshData, range?: number): { colors: Float
     colors[i * 3 + 1] = 0.15 + 0.85 * G;
     colors[i * 3 + 2] = 0.15 + 0.85 * B;
   }
-  return { colors, range: r, min, max };
+  return { colors, range: r, min, max, meanMin, meanMax };
 }
 
 /**

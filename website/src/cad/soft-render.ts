@@ -540,10 +540,10 @@ export function softRender(o: SoftOptions): SoftResult {
         const start = FG ? FG[g * 3] : 0;
         const end = FG ? Math.min(T.length, start + FG[g * 3 + 1]) : T.length;
         const col = FG ? fc![FG[g * 3 + 2]] : undefined;
-        const lut = col ? lutOf(col) : baseLut;
+        const glut = col ? lutOf(col) : baseLut;
         for (let t = start; t + 2 < end; t += 3) {
           const a = T[t], b = T[t + 1], c = T[t + 2];
-          const tl = VC ? triLut(a, b, c) : lut;
+          const tl = VC ? triLut(a, b, c) : glut;
           const x0 = SX[a], y0 = SY[a], x1 = SX[b], y1 = SY[b], x2 = SX[c], y2 = SY[c];
           let minY = y0 < y1 ? y0 : y1;
           if (y2 < minY) minY = y2;

@@ -1130,7 +1130,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const btn = SOFT_BTN;
   const measureLabels = pick?.measure?.labels ?? [];
   return (
-    <div ref={box} data-soft-viewport data-soft-pick={pickMode} data-section-caps={capInfo ? capInfo.n : undefined} data-section-cap-colors={capInfo ? capInfo.colors : undefined} data-section-cap-hatch={capInfo ? capInfo.hatch : undefined} data-section-cap-hatch-mm={capInfo ? capInfo.mm : undefined} data-section-cap-outline={capInfo ? capInfo.outline : undefined} className="absolute inset-0 overflow-hidden">
+    <div ref={box} data-soft-viewport data-soft-pick={pickMode} data-soft-vertex-colors={scene.vertexColors && !scene.assembly ? scene.vertexColors.length / 3 : undefined} data-section-caps={capInfo ? capInfo.n : undefined} data-section-cap-colors={capInfo ? capInfo.colors : undefined} data-section-cap-hatch={capInfo ? capInfo.hatch : undefined} data-section-cap-hatch-mm={capInfo ? capInfo.mm : undefined} data-section-cap-outline={capInfo ? capInfo.outline : undefined} className="absolute inset-0 overflow-hidden">
       <canvas ref={canvas} data-soft-canvas className="absolute inset-0 h-full w-full cursor-grab touch-none select-none active:cursor-grabbing" aria-label={tr("Náhled modelu bez WebGL")} role="img" />
       <canvas ref={overlay} data-soft-overlay className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
       {/* popisky kót měření (polohu nastavuje překryvná vrstva) */}

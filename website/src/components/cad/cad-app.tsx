@@ -85,6 +85,7 @@ import { gearWizardBusy } from "./gears/gear-wizard";
 import { MoldPanel, type EjectorOpts, type DraftSetup, type SurfaceSetup } from "./mold-panel";
 import { CompareDialog, type CompareView } from "./compare-dialog";
 import { curvatureColors, wallThickness } from "@/cad/analysis";
+import { curvatureReport } from "@/cad/agent-api";
 import { cvGizmoProps, setSurfOverlay, useSurfState, type SurfOverlay } from "./surf-overlay";
 import { ClashPanel } from "./clash-panel";
 import { showSurfResult } from "./surf-a-host";
@@ -3567,16 +3568,16 @@ export function CadApp() {
   const draftResult = useMemo<DraftResult | null>(() => (draftSetup.on && !isAsm && result?.mesh ? draftAnalysis(result.mesh, draftSetup.pull, draftSetup.minDeg) : null), [draftSetup, result, isAsm]);
   const analysis = useMemo(() => {
     const mesh = result?.mesh;
-    if (!mesh || isAsm) return { colors: null as Float32Array | null, info: undefined as string | undefined };
+    if (!mesh || isAsm) return { colors: null as Float32Array | null, info: undefined as string | undefined, range: undefined as number | undefined };
     if (surface.mode === "curvature") {
       const c = curvatureColors(mesh);
-      return { colors: c.colors, info: tr("Křivost min {0} · max {1} 1/mm (plná barva při ±{2})", fmtNum(c.min, 4), fmtNum(c.max, 4), fmtNum(c.range, 4)) };
+      return { colors: c.colors, info: curvatureReport(c), range: c.range };
     }
     if (surface.mode === "thickness") {
       const w = wallThickness(mesh, surface.limit);
-      return { colors: w.colors, info: tr("Nejtenčí stěna ≈ {0} mm · průměr {1} mm · pod limitem {2} % vzorků", fmtNum(w.min, 2), fmtNum(w.avg, 2), fmtNum(w.below * 100, 1)) };
+      return { colors: w.colors, info: tr("Nejtenčí stěna ≈ {0} mm · průměr {1} mm · pod limitem {2} % vzorků", fmtNum(w.min, 2), fmtNum(w.avg, 2), fmtNum(w.below * 100, 1)), range: undefined };
     }
-    return { colors: null, info: undefined };
+    return { colors: null, info: undefined, range: undefined };
   }, [result, isAsm, surface.mode, surface.limit]);
   const vertexColors = useMemo(() => analysis.colors ?? (draftResult && result?.mesh ? draftVertexColors(result.mesh, draftResult) : null), [analysis.colors, draftResult, result]);
   // QA3-U50: Ø, max. rozteč a délka dříku zadané v panelu (prázdné = automaticky)
@@ -4509,7 +4510,7 @@ export function CadApp() {
                 hidden={!!sketch}
                 failure={glError}
                 core={core}
-                scene={{ mesh: result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), vertexColors: cmpShown?.colors ?? vertexColors, overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
+                scene={{ mesh: result?.mesh ?? null, assembly: isAsm ? asmViews : undefined, color: doc.color, faceColors: weldFaceColors(doc, result?.bodies, doc.faceColors), vertexColors: isAsm ? null : (cmpShown?.colors ?? vertexColors), overlay: isAsm ? motionOverlay(motionShow.trace, motorHl) : null, display: prefs.display, section, hidden: bodyHidden, dark: bg.dark, bodyOpacity, edgeWidth: prefs.edgeWidth, showTriad: prefs.showTriad, zoomToCursor: prefs.zoomToCursor, invertZoom: prefs.invertZoom }}
                 onRetry={() => {
                   setGlError(null);
                   setGlKey((k) => k + 1);
@@ -4662,7 +4663,7 @@ export function CadApp() {
                 setEjOpts={setEjOpts}
                 ejLenAuto={ejLenAuto}
                 onCooling={addCooling}
-                surface={{ ...surface, info: analysis.info }}
+                surface={{ ...surface, info: analysis.info, range: analysis.range, soft: !!glError }}
                 setSurface={setSurface}
                 onClose={() => {
                   setMoldTools(false);
@@ -4671,7 +4672,7 @@ export function CadApp() {
                 }}
               />
             )}
-            {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} />}
+            {surfSt.panel && !isAsm && <SurfAnalysisPanel doc={doc} selEdges={selEdges} surfaceMode={surface.mode} onSurface={(mode) => setSurface((x) => ({ ...x, mode }))} curv={{ info: analysis.info, range: analysis.range, soft: !!glError }} />}
             {compareOpen && !isAsm && <CompareDialog doc={buildDocView} vp={vp} onView={showCmpView} onClose={() => setCompareOpen(false)} />}
             {isAsm && springPick.dialog}
             {motionOpen && isAsm && (
