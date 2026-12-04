@@ -9,7 +9,7 @@
  * Běží ve workeru i v Node (testy) – žádné DOM API.
  */
 import * as r from "replicad";
-import { tr } from "./i18n";
+import { getLang, tr } from "./i18n";
 import { curveData, faceOf, interpCurve, normalCurvature, projectOnSurface, surfaceFromRows, surfD2, surfNormal, tensorInterp, V3, type SurfD2 } from "./surf-geom";
 import type { Vec3 } from "./types";
 
@@ -364,6 +364,36 @@ function sideData(body: r.AnyShape, edgeIdx: number, n: number, reverse: boolean
   return { pts, frames };
 }
 
+const pct = (v: number) => String(Math.round(v * 1000) / 10).replace(".", getLang() === "en" ? "." : ",");
+/** bod Bézierovy křivky (de Casteljau) */
+function bezierAt(ps: Vec3[], s: number): Vec3 {
+  let q = ps.slice();
+  while (q.length > 1) q = q.slice(1).map((p, i) => V3.add(V3.mul(q[i], 1 - s), V3.mul(p, s)));
+  return q[0];
+}
+/**
+ * PL-021: nejmenší poměr „rozteč sousedních vzorků podél hran uvnitř pásu / menší z roztečí na obou hranách“ (řady = řídicí
+ * body napříč, sloupec k = jeden příčný Bézierův oblouk). Blízko 0 = pás se napříč stahuje do čáry nebo bodu (zkroucení).
+ * Řádný přechod (i rozdílně dlouhé hrany, napětí, G1 / G2) má poměr kolem 0,5–1; obrácená druhá hrana u rovnoběžných hran
+ * pod 0,04 (rozteč vzorků 1/32 délky – skutečné minimum mezi vzorky je 0). Mez 0,1.
+ */
+function blendFold(rows: Vec3[][]): { ratio: number; s: number } {
+  const n = rows[0].length;
+  const S = 400;
+  let best = { ratio: Infinity, s: 0.5 };
+  for (let k = 0; k + 1 < n; k++) {
+    const c0 = rows.map((r) => r[k]);
+    const c1 = rows.map((r) => r[k + 1]);
+    const ref = Math.min(V3.dist(c0[0], c1[0]), V3.dist(c0[c0.length - 1], c1[c1.length - 1]));
+    if (!(ref > 1e-9)) continue;
+    for (let j = 1; j < S; j++) {
+      const ratio = V3.dist(bezierAt(c0, j / S), bezierAt(c1, j / S)) / ref;
+      if (ratio < best.ratio) best = { ratio, s: j / S };
+    }
+  }
+  return best;
+}
+
 /**
  * Přechodová plocha mezi dvěma hranami (každá na své ploše): Hermitův pás napříč – pro G1 kubický (tečna = napětí × vzdálenost
  * × směr ven z plochy), pro G2 kvintický (navíc druhá derivace = normálová křivost plochy ve směru napříč × |tečna|²·n).
@@ -410,6 +440,15 @@ export function blendSurface(body: r.AnyShape, edgeA: number, edgeB: number, o: 
       rows[5].push(P1);
     }
   }
+  // PL-021: pás se nesmí napříč stáhnout do čáry / bodu (obrácená druhá hrana u rovnoběžných hran → body uvnitř plochy
+  // v polovině šíře splynou, plocha je zkroucená a sama sebe protíná) – takovou plochu nepřidat potichu, odmítnout s vysvětlením
+  const fold = blendFold(rows);
+  if (fold.ratio < 0.1)
+    throw new Error(
+      o.flip
+        ? tr("Přechodová plocha: s obrácením druhé hrany se pás v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Vypněte „Obrátit směr druhé hrany“ (hrany se spárují samy podle nejbližších konců).", pct(fold.s), pct(fold.ratio))
+        : tr("Přechodová plocha: pás se v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Zkuste „Obrátit směr druhé hrany“ nebo jiné hrany.", pct(fold.s), pct(fold.ratio)),
+    );
   // parametr podél hran: délky tětiv střední řady
   const mid = rows[Math.floor(deg / 2)].map((p, k) => V3.mul(V3.add(p, rows[Math.ceil(deg / 2)][k]), 0.5));
   const t = [0];

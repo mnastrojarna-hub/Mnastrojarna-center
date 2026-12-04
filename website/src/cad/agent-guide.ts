@@ -1214,7 +1214,7 @@ popisky pro výběr (\`window.mncad.hints()\`). Plochy se přidají jako volné 
 | Příkaz | Význam |
 | --- | --- |
 | \`výplň E3 E4 E5 [G0\|G1\|G2] [sešít]\` | N-stranná výplň otvoru, návaznost na plochy, kterým hrany patří (výchozí G1) |
-| \`přechod E3 E7 [G1\|G2] [G1\|G2] [napětí 1 1,5] [obrátit] [sešít]\` | přechodová plocha mezi dvěma hranami ploch; napětí = délka tečny (1 = přirozená); „obrátit“ = opačný směr 2. hrany |
+| \`přechod E3 E7 [G1\|G2] [G1\|G2] [napětí 1 1,5] [obrátit] [sešít]\` | přechodová plocha mezi dvěma hranami ploch; napětí = délka tečny (1 = přirozená); „obrátit“ = opačný směr 2. hrany (stáhne-li se tím pás do čáry – u rovnoběžných hran vždy –, přechod se odmítne ✗) |
 | \`prodloužit plochu E5 [E6 …] 10 [G1\|G2]\` | plocha pokračuje přes hranu: G1 tečně (rovně), G2 i s křivostí; sešije se s původní plochou |
 | \`plocha F3 cv\` | seznam řídicích bodů (CV) B-spline plochy: \`[u v] (x; y; z)\` |
 | \`plocha F3 cv [síť 4 4] 2 3 posun 0 0 1,5\` | posun CV [u=2, v=3] o vektor; „síť“ = přesné zjemnění (stupeň 3, vložení uzlů) |
@@ -2922,7 +2922,7 @@ třídí. Nejčastější:
 | \`hole.cbore-dropped\` ⚠ | (už se nehlásí) \`díra … zahloubení 20 7 závit M8\` postaví zahloubení + vrták + závit; kód zůstává kvůli starším protokolům | |
 | \`hole.tap-diameter\` ⚠ | zadaný průměr závitové díry nahrazen tabulkovým vrtákem (\`díra 8 závit M8\`) | vrták zadat \`vrták 6,7\` |
 | \`hole.no-surface\` ⚠ | díra \`v x y\` bez z mimo povrch tělesa – začíná na obálce | zadat z |
-| \`select.fallback\` ⚠ / \`select.ambiguous\` ⚠ | pravidlo plochy nenašlo plochu na obálce / našlo víc ploch | plochu číslem F3 |
+| \`select.fallback\` ⚠ / \`select.ambiguous\` ⚠ | pravidlo plochy nenašlo plochu na obálce (vybrána nejkrajnější rovinná plocha s normálou ve SMĚRU strany: horní = +Z; nemá-li ji díl – jen šikmá čela –, ✗ žádná plocha) / našlo víc ploch | plochu číslem F3 |
 | \`name.renamed\` ⚠ / \`name.renamed-auto\` ℹ | obsazený název prvku přečíslován („Díra 1“ → „Díra 2“) | jiný název |
 | \`material.class-conflict\` ⚠ | označení materiálu patří jiné třídě, než podle které se počítá hustota (\`materiál nerez\` po \`materiál ČSN 11 423\`, nabídka Materiál v GUI); označení se samo nemaže | opravit označení, nebo \`materiál <třída označení>\` |
 | \`material.density-assumed\` ⚠ / \`material.class\` ℹ | \`materiál X\` jen označením: hustota zůstává / třída z označení (EN AW-* → hliník, 1.4xxx → nerez, 1.0xxx–1.3xxx, ČSN 1x xxx, S235, C45 → ocel, CuZn → mosaz) | \`materiál hlinik\` + označení |

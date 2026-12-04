@@ -1450,6 +1450,7 @@ const fail = (msg: string): never => {
 };
 const tolOf = (b: Bbox) => Math.max(0.01, 1e-3 * Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]));
 const unitDot = (a: Vec3 | undefined, b: Vec3) => (a ? Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) || 1) : 0);
+const signedDot = (a: Vec3, b: Vec3) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / (Math.hypot(...a) || 1);
 const sideWord = (w: string): { ax: 0 | 1 | 2; max: boolean } | null => {
   const m: Record<string, { ax: 0 | 1 | 2; max: boolean }> = { "+x": { ax: 0, max: true }, "-x": { ax: 0, max: false }, "+y": { ax: 1, max: true }, "-y": { ax: 1, max: false }, "+z": { ax: 2, max: true }, "-z": { ax: 2, max: false }, horni: { ax: 2, max: true }, top: { ax: 2, max: true }, spodni: { ax: 2, max: false }, bottom: { ax: 2, max: false }, dole: { ax: 2, max: false }, nahore: { ax: 2, max: true }, oben: { ax: 2, max: true }, unten: { ax: 2, max: false }, upper: { ax: 2, max: true }, lower: { ax: 2, max: false } };
   return m[w] ?? null;
@@ -1506,8 +1507,11 @@ export function selectFaces(rule: Rule, faces: FaceLite[], bbox: Bbox, onFallbac
       const n: Vec3 = [0, 0, 0];
       n[side.ax] = side.max ? 1 : -1;
       const cands = list.filter((f) => f.planar && f.normal && unitDot(f.normal, n) > 0.999 && f.center && near(f.center[side.ax], bbox[side.max ? 1 : 0][side.ax], tol));
-      if (!cands.length) onFallback?.(w0);
-      list = cands.length ? cands : list.filter((f) => f.planar && f.normal && unitDot(f.normal, n) > 0.999 && f.center).sort((a, b) => (side.max ? b.center![side.ax] - a.center![side.ax] : a.center![side.ax] - b.center![side.ax])).slice(0, 1);
+      // PL-017: náhradní výběr jen z ploch s normálou ve SMĚRU strany (horní = +Z) – dřív |n·Z| a „horní“ u střechy se šikmými čely vybralo spodní základnu (−Z);
+      // nic takového = prázdný výběr (volající ohlásí „žádná plocha neodpovídá pravidlu“), ⚠ select.fallback jen když náhrada opravdu něco vybrala
+      const alt = cands.length ? [] : list.filter((f) => f.planar && f.normal && signedDot(f.normal, n) > 0.999 && f.center).sort((a, b) => (side.max ? b.center![side.ax] - a.center![side.ax] : a.center![side.ax] - b.center![side.ax])).slice(0, 1);
+      if (!cands.length && alt.length) onFallback?.(w0);
+      list = cands.length ? cands : alt;
     } else if (["valcove", "cylindrical", "valec", "oble", "zylindrisch", "zylinder", "rund"].includes(w)) list = list.filter((f) => /cyl|v[aá]l/i.test(f.surface ?? "") || (!f.planar && !!f.surface));
     else if (["rovinne", "planar", "rovne", "ploche", "flat", "eben", "ebene", "flach", "plan"].includes(w)) list = list.filter((f) => f.planar);
     else if (["bocni", "side", "sides", "seitlich", "seite", "seiten"].includes(w)) list = list.filter((f) => f.planar && f.normal && unitDot(f.normal, [0, 0, 1]) < 0.001);

@@ -102,7 +102,8 @@ describe("MOD-adv.check: kontrola geometrie na otevřené ploše s objemem 0", (
       name: "Přechodová plocha (G1/G2) 1",
       type: "ext",
       ext: "surf.blend",
-      data: { edges: [3, 7], contA: "G1", contB: "G2", tensionA: 0.5, tensionB: 2, flip: true, sew: false, edgesSigs: { "3": { t: "LINE", c: [20, 0, 10], s: 40, n: 8 }, "7": { t: "LINE", c: [20, 30, 10], s: 40, n: 8 } } },
+      // PL-021 (kolo 4, stopa x): obrácená druhá hrana u rovnoběžných hran = pás stažený do čáry → přechod se odmítne; kontrola geometrie plochy se zkouší na řádném přechodu
+      data: { edges: [3, 7], contA: "G1", contB: "G2", tensionA: 0.5, tensionB: 2, flip: false, sew: false, edgesSigs: { "3": { t: "LINE", c: [20, 0, 10], s: 40, n: 8 }, "7": { t: "LINE", c: [20, 30, 10], s: 40, n: 8 } } },
     },
   ];
   const doc = (name: string, extra: object[] = []) => JSON.stringify({ app: "mnastrojarna-cad", version: 2, material: "ocel", kind: "part", name, features: [...feats, ...extra] });

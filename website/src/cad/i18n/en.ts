@@ -8414,6 +8414,8 @@ export const EN: Record<string, string> = {
  "Přechod v rozích dráhy": "Transition at path corners",
  "přechodné": "transition",
  "Přechodová plocha (G1/G2)": "Blend surface (G1/G2)",
+ "Přechodová plocha: pás se v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Zkuste „Obrátit směr druhé hrany“ nebo jiné hrany.": "Blend surface: the strip collapses into a line at {0} % of its width (different surface points coincide – the surface is twisted and intersects itself, point spacing there {1} % of the spacing on the edges) – blend refused, the model stays in its last valid state. Try “Reverse the direction of the second edge” or other edges.",
+ "Přechodová plocha: s obrácením druhé hrany se pás v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Vypněte „Obrátit směr druhé hrany“ (hrany se spárují samy podle nejbližších konců).": "Blend surface: with the second edge reversed, the strip collapses into a line at {0} % of its width (different surface points coincide – the surface is twisted and intersects itself, point spacing there {1} % of the spacing on the edges) – blend refused, the model stays in its last valid state. Turn off “Reverse the direction of the second edge” (the edges are then paired by their nearest ends).",
  "přechodový děj s hmotnostmi, gravitací a silami pružin v čase": "transient with masses, gravity and spring forces over time",
  "Přechodový kus (šablonování)": "Transition piece (loft)",
  "Přejmenovat": "Rename",
