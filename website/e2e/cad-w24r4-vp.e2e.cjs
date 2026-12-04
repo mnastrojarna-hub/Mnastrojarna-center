@@ -152,8 +152,9 @@ const PLATE = [
   await attach('foto.png', FOTO);
   log = String(await run(['nový díl "Deska Q"', 'kvádr 100 60 10', 'předloha "foto.png"', 'předloha položka kóta "100"', 'předloha položka kóta "60"', 'předloha soupis výpis', 'předloha odebrat'].join('\n')));
   await idle();
+  fs.writeFileSync(S + 'vp-r12.log', log);
   ok(/P1/.test(log) && /P2/.test(log) && /100/.test(log), `OPP2-22: \`předloha soupis výpis\` vypíše položky (${lines(log, /P1|P2/).slice(0, 200)})`);
-  ok(/agent neodebere/.test(log) && /^\s*✗/m.test(log), `OPP2-5: \`předloha odebrat\` agentovi ✗ (${lines(log, /agent neodebere/).slice(0, 160)})`);
+  ok(/agent předlohu neodebere/.test(log) && /^\s*✗/m.test(log), `OPP2-5: \`předloha odebrat\` agentovi ✗ (${lines(log, /agent předlohu neodebere/).slice(0, 400)})`);
 
   // mobil: hláška exportu se vejde
   await p.setViewportSize({ width: 390, height: 844 });
