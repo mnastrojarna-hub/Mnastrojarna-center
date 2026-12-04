@@ -12,7 +12,8 @@ import { LIVE_HOST_KEY, LIVE_NAME_KEY, liveCodeFrom, liveUrl, readLiveEntry, sta
 import { describePath, fmtValue, pathLabel } from "@/cad/live/describe";
 import { fpMismatches, type LiveFp, type LiveFpMismatch } from "@/cad/live/fingerprint";
 import type { LiveCmd } from "@/cad/live/live-command";
-import { LiveJoinError, LiveSession, type InviteRole, type LiveChange, type LiveConflict, type LiveEph, type LiveHostSaved, type LiveInvite, type LivePeer } from "@/cad/live/session";
+import { setTextIdTag } from "@/cad/agent-sketch";
+import { LiveJoinError, LiveSession, liveTextTag, type InviteRole, type LiveChange, type LiveConflict, type LiveEph, type LiveHostSaved, type LiveInvite, type LivePeer } from "@/cad/live/session";
 import { PhpStore, PhpTransport } from "@/cad/live/php";
 import { SupabaseTransport, type LiveConnState, type LiveTransport } from "@/cad/live/transport";
 import { applyWorkspace, buildWorkspace, isWorkspace, type AppTab, type LiveWorkspace } from "@/cad/live/workspace";
@@ -196,6 +197,8 @@ export function useLive(host: LiveHost) {
   const wire = useCallback(
     (s: LiveSession) => {
       sess.current = s;
+      // OPP-2: textová id entit skici s příponou účastníka (souběžně přidané entity se nesmí slít v jednu)
+      setTextIdTag(() => liveTextTag(s));
       setPeers(s.peers());
       setConn(s.state);
       setInvites(s.invites());
@@ -325,6 +328,7 @@ export function useLive(host: LiveHost) {
       s.on("ended", (why) => {
         const h = hostRef.current;
         sess.current = null;
+        setTextIdTag(null);
         transport.current?.close();
         transport.current = null;
         sessionIds.current = new Set();

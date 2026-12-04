@@ -180,3 +180,11 @@ export async function verifyBytes(pub: CryptoKey, sig: string, data: Uint8Array)
     return false;
   }
 }
+/**
+ * Id účastníka odvozené z jeho veřejného klíče (OPP-6, OPP-10): kdo zprávu podepíše svým klíčem, je tím id – za cizí id
+ * podepsat neumí (druhý vzor otisku SHA-256 na 16 znaků base58 ≈ 94 bitů). Stejná abeceda jako `randomId`.
+ */
+export async function idFromKey(pubRaw: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(`mncad-live-id|${pubRaw}`) as BufferSource));
+  return b58(h, 16);
+}

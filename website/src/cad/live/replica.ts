@@ -122,6 +122,8 @@ function kindOf(v: unknown): Kind {
   if (typeof v === "function") return "none";
   return "leaf";
 }
+/** prázdné pole / prázdný objekt – list, který obsah potomků nepřebije (OPP-1) */
+const isEmptyBox = (v: unknown) => (Array.isArray(v) ? v.length === 0 : isPlain(v) && Object.keys(v).length === 0);
 const leafEq = (a: unknown, b: unknown) => a === b || (typeof a === "object" && typeof b === "object" && a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b));
 const join = (p: string, seg: string) => (p ? p + SEP + seg : seg);
 
@@ -175,6 +177,15 @@ export function diffInto(a: unknown, b: unknown, path: string, out: Op[]) {
     return;
   }
   if (ka === "obj" && kb === "obj") return diffObj(a as Record<string, unknown>, b as Record<string, unknown>, path, out);
+  // OPP-1: pole s id → prázdné pole = prázdné POŘADÍ (+ smazání viděných prvků), ne nový list „[]“ – souběžně vložený prvek
+  // (mazající ho neviděl) tak zůstane živý mimo pořadí a nic se neztratí (stejně jako při mazání jednotlivých prvků)
+  if (ka === "keyed" && Array.isArray(b) && b.length === 0) {
+    out.push(["o", path, []]);
+    for (const e of a as { id: string }[]) out.push(["l", join(path, EL + e.id), 0]);
+    return;
+  }
+  // prázdný kontejner ([] / {}) → obsah: list „prázdný“ zůstane (souběžné vyprázdnění a přidání se pak neperou o list)
+  if (ka === "leaf" && isEmptyBox(a) && (kb === "obj" || kb === "keyed") && Array.isArray(a) === Array.isArray(b)) return addAll(b, path, out);
   if (ka === "keyed" && kb === "keyed") {
     const A = a as { id: string }[];
     const B = b as { id: string }[];
@@ -379,7 +390,10 @@ function compute(n: Node): unknown {
     }
     if (out) return out;
   }
-  if (leafLive && (!n.ct || !newer(n.ct, n.leaf!) || onlyTupleKids(n))) return n.leaf!.v;
+  // prázdný kontejner („[]“ / „{}“) obsah potomků nepřebije: kdo pole / objekt vyprázdnil, smazal jen položky, které viděl
+  // (registry „d“ / „l 0“); položka přidaná souběžně (mazající ji neviděl) zůstane – OPP-1
+  const box = leafLive && isEmptyBox(n.leaf!.v);
+  if (leafLive && !box && (!n.ct || !newer(n.ct, n.leaf!) || onlyTupleKids(n))) return n.leaf!.v;
   if (n.order && !n.order.del) {
     const ids = (n.order.v as string[]) ?? [];
     const out: unknown[] = [];
@@ -600,10 +614,18 @@ function reorder(cur: unknown[], ids: string[]): unknown[] {
   }
   return out.length === cur.length && out.every((e, i) => e === cur[i]) ? cur : out;
 }
-/** cizí dávka použitá na společný stav: kdy, které cesty změnila a stav PŘED ní (pro poznání zastaralé místní hodnoty) */
-export type RemoteNote = { at: number; paths: string[]; prev: unknown };
+/**
+ * cizí dávka použitá na společný stav: kdy, které cesty změnila, stav PŘED ní (pro poznání zastaralé místní hodnoty), od koho
+ * a kdy aplikace poprvé ohlásila stav po jejím přijetí (`ackAt` – změnu už zobrazila)
+ */
+export type RemoteNote = { at: number; paths: string[]; prev: unknown; by?: string; ackAt?: number };
 /** jak dlouho po cizí změně se místní zápis staré hodnoty bere jako zastaralý (příkaz / formulář spočítaný ze stavu před ní) */
 export const STALE_MS = 4000;
+/**
+ * OPP-3: kolik po zobrazení cizí změny ještě může dorazit zápis spočítaný ze stavu PŘED ní (překreslení, krátký asynchronní
+ * příkaz). Pozdější zápis staré hodnoty je VĚDOMÉ vrácení (člověk změnu viděl a nesouhlasí) – odešle se a platí.
+ */
+export const ACK_GRACE_MS = 250;
 const touches = (path: string, q: string) => q === path || path.startsWith(q + SEP) || q.startsWith(path + SEP);
 const opVal = (op: Op): unknown => (op[0] === "s" || op[0] === "o" ? op[2] : op[0] === "l" ? op[2] === 1 : undefined);
 function valBefore(op: Op, prev: unknown): unknown {
@@ -618,9 +640,11 @@ function valBefore(op: Op, prev: unknown): unknown {
  * na cestě, kterou kolega nedávno změnil, s místní hodnotou rovnou hodnotě PŘED jeho změnou, se zahodí (platí kolegova).
  * Záměrně zapsaná jiná hodnota zůstane (pozdější platí, kolega dostane hlášení s Vrátit).
  */
-export function dropStale(ops: Op[], notes: RemoteNote[]): { keep: Op[]; drop: Op[] } {
+export function dropStale(ops: Op[], notes: RemoteNote[], now = Date.now()): { keep: Op[]; drop: Op[]; by: (string | undefined)[] } {
   const keep: Op[] = [];
   const drop: Op[] = [];
+  /** u každé zahozené operace: čí změnu by vrátila */
+  const by: (string | undefined)[] = [];
   // změna druhu uzlu (pole s id ↔ hodnota, pole zaniklo) se bere celá – část takové změny by rozbila tvar stromu
   const n = new Map<string, number>();
   for (const o of ops) n.set(o[1], (n.get(o[1]) ?? 0) + 1);
@@ -632,17 +656,24 @@ export function dropStale(ops: Op[], notes: RemoteNote[]): { keep: Op[]; drop: O
       keep.push(op);
       continue;
     }
+    let who: string | undefined;
     for (const x of notes) {
+      // aplikace cizí změnu už zobrazila a od té doby uplynulo víc než ACK_GRACE_MS → vědomé vrácení, ne zastaralý příkaz
+      if (x.ackAt !== undefined && now - x.ackAt > ACK_GRACE_MS) continue;
       if (!x.paths.some((q) => touches(op[1], q))) continue;
       const before = valBefore(op, x.prev);
       if (before === mine || leafEq(before, mine)) {
         stale = true;
+        who = x.by;
         break;
       }
     }
-    (stale ? drop : keep).push(op);
+    if (stale) {
+      drop.push(op);
+      by.push(who);
+    } else keep.push(op);
   }
-  return { keep, drop };
+  return { keep, drop, by };
 }
 
 /** hodnota na cestě (úseky SEP, prvek pole s id = EL + id) */

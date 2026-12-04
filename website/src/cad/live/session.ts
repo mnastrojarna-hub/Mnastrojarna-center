@@ -3,8 +3,12 @@
  * Nezávislá na Reactu i na přenosu (LiveTransport) – testy jedou na paměťovém přenosu, aplikace na Supabase.
  *
  * Zprávy po drátě (Broadcast, téma `s-<sid>`):
- *   {v: 1, e: epocha, f: odesílatel, s: pořadí, k: druh, x: šifrový text (base64url), g?: podpis, c?: [i, n] část}
+ *   {v: 1, e: epocha, f: odesílatel, s: pořadí, k: druh, x: šifrový text (base64url), g?: podpis, c?: [i, n] část,
+ *    i: veřejný klíč účastníka, h: jeho podpis}
  *   AAD = "mncad-live|1|e|f|s|k"; podpis (ECDSA P-256) přes AAD ‖ šifrový text.
+ *   Odesílatel `f` = otisk jeho veřejného klíče `i` (idFromKey) a KAŽDÁ zpráva i každá její část nese jeho podpis `h` –
+ *   za cizí id nikdo nic nepošle (OPP-6, OPP-9, OPP-10). Role v přítomnosti a v „hi“ dokládá podpis klíčem zakladatele
+ *   (owner) nebo klíčem zápisu (edit); bez dokladu = nahlížející. Přehrání: posuvné okno pořadí na odesílatele (OPP-5).
  * Druhy: hi / by (příchod, odchod), op (dávka změn – podpis zápisu), sn (snímek registrů – podpis zápisu), rs (snímek,
  * který nahradí repliku celou – po F5 zakladatele, podpis zakladatele), nd (žádost
  * o dorovnání), ep (prchavá vrstva), bl (data importu – podpis zápisu), rk (nové klíče – podpis zakladatele), en (konec –
@@ -22,6 +26,7 @@ import {
   concatBytes,
   deriveInvite,
   fromUtf8,
+  idFromKey,
   importPriv,
   importPub,
   newSignPair,
@@ -71,7 +76,8 @@ export type LiveEph = {
   /** OTISK: otisk geometrie posledního přepočtu (fingerprint.ts) – týž model jinak spočítaný → ⚠ oběma */
   fp?: LiveFp | null;
 };
-export type LivePeer = { id: string; name: string; color: number; role: LiveRole; ver: string; eph: LiveEph; me: boolean; inv?: string };
+/** `dup` = jméno shodné se jménem zakladatele, ale bez jeho dokladu (OPP-6 – zvýrazní se) */
+export type LivePeer = { id: string; name: string; color: number; role: LiveRole; ver: string; eph: LiveEph; me: boolean; inv?: string; dup?: boolean };
 /**
  * Jednorázová řídicí zpráva (prchavá, šifrovaná): řízení pohledu (L5) – ask = žádám o řízení, give = předávám řízení
  * (`to`), take = přebírám řízení, deny = nepředám; pt = ukázat prstem (bod ve 3D `p`, poloha v okně `s`, záložka `tab`).
@@ -96,14 +102,21 @@ export class LiveJoinError extends Error {
 }
 
 /** obálka pozvánky (šifrovaná kek z kódu) */
+/** `g` = podpis klíčem zakladatele (op) – živou odpověď v lobby jinak podvrhne kdokoli se stejnou pozvánkou (OPP-11) */
 type Env =
-  | { p: number; sid: string; e: number; k: string; wp: string; ws?: string; op: string; role: InviteRole; inv: string; exp: number; ver: string }
-  | { p: number; x: "revoked" | "expired" | "full" | "ended" };
+  | { p: number; sid: string; e: number; k: string; wp: string; ws?: string; op: string; role: InviteRole; inv: string; exp: number; ver: string; g?: string }
+  | { p: number; x: "revoked" | "expired" | "full" | "ended"; op?: string; g?: string };
 type Secrets = { sid: string; e: number; k: CryptoKey; kRaw: string; wp: CryptoKey; wpRaw: string; ws?: CryptoKey; wsRaw?: string; op: CryptoKey; opRaw: string };
 type HostKeys = { os: CryptoKey; osRaw: string };
-type Kind = "hi" | "by" | "op" | "sn" | "rs" | "nd" | "ep" | "bl" | "rk" | "en" | "pg" | "po" | "cx" | "rm";
+type Kind = "hi" | "by" | "op" | "sn" | "rs" | "nd" | "ep" | "bl" | "rk" | "en" | "pg" | "po" | "cx" | "rm" | "nb";
 const SIGNED: Partial<Record<Kind, "write" | "owner">> = { op: "write", sn: "write", bl: "write", rs: "owner", rk: "owner", en: "owner", rm: "owner" };
 const PFX = "mncad-live|1";
+/** posuvné okno proti přehrání: zpráva starší než tolik pořadí za nejvyšším přijatým od téhož odesílatele se zahodí (OPP-5) */
+export const REPLAY_WINDOW = 4096;
+/** účastník „žije“, když od něj přišla ověřená zpráva nejvýš před tolika ms (zapisující posílají udržovací zprávu po 2,5 s) */
+export const LIVE_ALIVE_MS = 15_000;
+/** zakladatel po zneplatnění pozvánky ještě tak dlouho poslouchá ve starém tématu a opozdilcům pošle nové klíče (OPP-4) */
+export const OLD_ROOM_MS = 10 * 60_000;
 /** největší část zprávy (znaky base64) – Supabase přenese i 1 MB, menší části jsou šetrnější k mobilní síti */
 export const LIVE_CHUNK = 96 * 1024;
 const DAY = 86_400_000;
@@ -151,9 +164,16 @@ type Events = {
 };
 
 /** saved = stav zakladatele pro obnovení po F5 (sessionStorage – jen v tomto prohlížeči) */
-export type LiveHostSaved = { v: 1; me: string; name: string; color: number; sid: string; e: number; k: string; wp: string; ws: string; op: string; os: string; invites: LiveInvite[]; opsN: number };
+export type LiveHostSaved = { v: 1; me: string; name: string; color: number; sid: string; e: number; k: string; wp: string; ws: string; op: string; os: string; invites: LiveInvite[]; opsN: number; ik?: string; ipk?: string; seq?: number };
+/** klíč účastníka (podpis každé zprávy; id = otisk veřejného klíče) */
+type IdKey = { priv: CryptoKey; pubRaw: string; privRaw: string };
 
 export const PALETTE_SIZE = 10;
+/**
+ * Přípona textových id entit skici v živé relaci (OPP-2, agent-sketch `setTextIdTag`): zakladatel žádnou, ostatní písmeno
+ * podle své barvy (barvy jsou mezi účastníky různé) – dva lidé, kteří naráz přidají entitu textem, nedostanou stejné id.
+ */
+export const liveTextTag = (s: { isOwner: boolean; color: number }) => (s.isOwner ? "" : "abcdefghjk"[s.color % PALETTE_SIZE] ?? "x");
 
 export class LiveSession {
   readonly me: string;
@@ -163,7 +183,7 @@ export class LiveSession {
   readonly ver: string;
   private sec!: Secrets;
   private host: HostKeys | null = null;
-  private myInvite: { id: string; code: string; kek: CryptoKey; exp: number } | null = null;
+  private myInvite: { id: string; code: string; kek: CryptoKey; exp: number; lobby: string } | null = null;
   private inviteList: LiveInvite[] = [];
   private lobbies = new Map<string, { room: LiveRoom; kek: CryptoKey; off: () => void; lobby: string }>();
   private room: LiveRoom | null = null;
@@ -176,7 +196,21 @@ export class LiveSession {
   /** přijaté dávky od zapisujících: hi = nejvyšší souvislé pořadí, above = přijaté nad dírou */
   private recvN = new Map<string, { hi: number; above: Set<number> }>();
   private needAt = new Map<string, number>();
-  private seen = new Map<string, Set<number>>();
+  /** přehrání (OPP-5): nejvyšší přijaté pořadí od odesílatele a přijatá pořadí v okně pod ním */
+  private seen = new Map<string, { hi: number; set: Set<number> }>();
+  /** první ověřená zpráva od odesílatele (pořadí) – starší „rs“ je přehrání (pozdě příchozí ho nikdy neviděl) */
+  private firstS = new Map<string, number>();
+  /** kdy přišla poslední ověřená zpráva od účastníka (živost – zakladatel / zapisující, kdo odpovídá a ukládá) */
+  private lastSeen = new Map<string, number>();
+  /** odchod ohlášený podepsaným „by“ / odebrání: starší přítomnost téhož id se už neukáže (duch) */
+  private goneAt = new Map<string, number>();
+  /** ověřené veřejné klíče účastníků (id → klíč) */
+  private idKeys = new Map<string, { raw: string; key: CryptoKey }>();
+  /** ověřené doklady rolí (klíč dokladu → platný?) */
+  private rpOk = new Map<string, boolean>();
+  /** můj doklad role (podpis klíčem zakladatele / zápisu) */
+  private rp: string | null = null;
+  private readonly idk: IdKey;
   private parts = new Map<string, { n: number; got: string[]; cnt: number; g?: string; at: number }>();
   private outq: Promise<unknown> = Promise.resolve();
   private inq: Promise<unknown> = Promise.resolve();
@@ -216,7 +250,8 @@ export class LiveSession {
   /** zakladatel po F5 převzal průběžný snímek z úložiště (aplikace má stav použít hned) */
   restoredFromStore = false;
 
-  private constructor(opts: LiveOptions, me: string, role: LiveRole) {
+  private constructor(opts: LiveOptions, me: string, role: LiveRole, idk: IdKey) {
+    this.idk = idk;
     this.transport = opts.transport;
     this.name = opts.name;
     this.ver = opts.ver ?? "";
@@ -233,13 +268,20 @@ export class LiveSession {
     this.role = role;
     this.color = colorFor(me);
     this.rep = new Replica(me, this.now);
-    this.seq = Math.floor(Date.now());
+    // pořadí z času v µs: nová karta (F5) začne výš než předchozí, i když ta poslala tisíce zpráv (okno proti přehrání)
+    this.seq = Math.floor(Date.now()) * 1000;
+  }
+  private static async idKey(saved?: { ik?: string; ipk?: string }): Promise<{ me: string; idk: IdKey }> {
+    if (saved?.ik && saved.ipk) return { me: await idFromKey(saved.ipk), idk: { priv: await importPriv(saved.ik), pubRaw: saved.ipk, privRaw: saved.ik } };
+    const p = await newSignPair();
+    return { me: await idFromKey(p.pubRaw), idk: { priv: p.priv, pubRaw: p.pubRaw, privRaw: p.privRaw } };
   }
 
   /* ───────── založení, obnovení, připojení ───────── */
   /** Založí relaci (zakladatel). Pozvánky se vytvářejí zvlášť (`createInvite`). */
   static async host(opts: LiveOptions): Promise<LiveSession> {
-    const s = new LiveSession(opts, randomId(12), "owner");
+    const id = await LiveSession.idKey();
+    const s = new LiveSession(opts, id.me, "owner", id.idk);
     const owner = await newSignPair();
     const write = await newSignPair();
     const kRaw = b64u(randomKey());
@@ -251,7 +293,11 @@ export class LiveSession {
   }
   /** Obnoví relaci zakladatele po F5 (uložený stav z `saveHost`). Pracovní plocha se rozešle znovu celá. */
   static async resume(saved: LiveHostSaved, opts: LiveOptions): Promise<LiveSession> {
-    const s = new LiveSession(opts, saved.me, "owner");
+    // klíč účastníka se pamatuje s relací (id zakladatele = otisk klíče, po F5 stejné); starý záznam bez klíče neobnoví
+    const id = await LiveSession.idKey(saved);
+    if (!saved.ik || id.me !== saved.me) throw new LiveJoinError("version");
+    const s = new LiveSession(opts, saved.me, "owner", id.idk);
+    if (typeof saved.seq === "number" && saved.seq + 100_000 > s.seq) s.seq = saved.seq + 100_000;
     s.color = saved.color;
     s.host = { os: await importPriv(saved.os), osRaw: saved.os };
     s.sec = { sid: saved.sid, e: saved.e, k: await aesKey(unb64u(saved.k)), kRaw: saved.k, wp: await importPub(saved.wp), wpRaw: saved.wp, ws: await importPriv(saved.ws), wsRaw: saved.ws, op: await importPub(saved.op), opRaw: saved.op };
@@ -275,19 +321,24 @@ export class LiveSession {
   /** Připojí se kódem pozvánky (z odkazu `/l#KÓD`). Chyba = LiveJoinError (nenalezeno, zneplatněno, vypršelo, plno). */
   static async join(code: string, opts: LiveOptions): Promise<LiveSession> {
     const { lobby, kek } = await deriveInvite(code);
-    const me = randomId(12);
+    const id = await LiveSession.idKey();
+    const me = id.me;
     // obálka ze slotu (zakladatel nemusí být připojen – L10 pozdě příchozí) souběžně s živou odpovědí v lobby
     const fromStore: Promise<Env | null> = opts.store
       ? opts.store
           .get(`l-${lobby}`)
           .then((b) => (b ? unsealJson<Env>(kek, fromUtf8(b), "env|store") : null))
+          .then((v) => (v ? checkEnv(v) : null))
           .catch(() => null)
       : Promise.resolve(null);
     const room = await opts.transport.join(`l-${lobby}`, me);
     const nonce = randomId(10);
     let source = "live" as "live" | "store";
+    const storeWaitMs = opts.storeWaitMs ?? 2500;
     const env = await new Promise<Env | null>((resolve) => {
       let done = false;
+      /** obálka ze slotu (undefined = ještě nepřišla) – zapisuje ji jen zakladatel (token z jeho klíče) */
+      let stored: Env | null | undefined;
       const finish = (v: Env | null, src: "live" | "store" = "live") => {
         if (done) return;
         done = true;
@@ -297,20 +348,33 @@ export class LiveSession {
         off();
         resolve(v);
       };
+      /**
+       * Živá odpověď v lobby (OPP-11): musí být podepsaná klíčem zakladatele; je-li ve slotu obálka, musí být od téhož
+       * zakladatele (stejný klíč) – jinak ji poslal někdo jiný se stejnou pozvánkou a nepoužije se.
+       */
+      const onLive = async (v: Env) => {
+        if (opts.store && stored === undefined) await Promise.race([fromStore, sleep(storeWaitMs)]);
+        if (done) return;
+        if (stored && v.op !== stored.op) return;
+        finish(v);
+      };
       const off = room.onMessage((m) => {
         if (m.k !== "env" || m.n !== nonce || typeof m.d !== "string") return;
-        void unsealJson<Env>(kek, m.d, `env|${nonce}`).then((v) => v && finish(v));
+        void unsealJson<Env>(kek, m.d, `env|${nonce}`)
+          .then((v) => (v ? checkEnv(v) : null))
+          .then((v) => v && onLive(v));
       });
       const hello = () => void room.send({ k: "hello", n: nonce });
       hello();
       const again = setInterval(hello, 1500);
       const timer = setTimeout(() => finish(null), opts.joinTimeoutMs ?? 12_000);
       void fromStore.then((v) => {
+        stored = v;
         if (!v || done) return;
         // zneplatněno / vypršelo / ukončeno: rozhodnutí zakladatele (slot zapisuje jen on) – hned
         if ("x" in v) return finish(v, "store");
         // platná obálka: chvíli ještě počkat na živou odpověď (aktuálnější), pak připojit ze slotu
-        setTimeout(() => finish(v, "store"), opts.storeWaitMs ?? 2500);
+        setTimeout(() => finish(v, "store"), storeWaitMs);
       });
     });
     await room.leave();
@@ -319,8 +383,8 @@ export class LiveSession {
     if (env.p !== LIVE_PROTOCOL) throw new LiveJoinError("version");
     const now = (opts.now ?? Date.now)();
     if (env.exp < now) throw new LiveJoinError("expired");
-    const s = new LiveSession(opts, me, env.role);
-    s.myInvite = { id: env.inv, code, kek, exp: env.exp };
+    const s = new LiveSession(opts, me, env.role, id.idk);
+    s.myInvite = { id: env.inv, code, kek, exp: env.exp, lobby };
     s.sec = await secretsFrom(env);
     s.viaStore = source === "store";
     await s.enterRoom();
@@ -339,7 +403,7 @@ export class LiveSession {
   /** stav zakladatele k uložení (obnovení po F5) */
   saveHost(): LiveHostSaved | null {
     if (!this.host || !this.sec.wsRaw) return null;
-    return { v: 1, me: this.me, name: this.name, color: this.color, sid: this.sec.sid, e: this.sec.e, k: this.sec.kRaw, wp: this.sec.wpRaw, ws: this.sec.wsRaw, op: this.sec.opRaw, os: this.host.osRaw, invites: this.inviteList.map((i) => ({ ...i })), opsN: this.opsN };
+    return { v: 1, me: this.me, name: this.name, color: this.color, sid: this.sec.sid, e: this.sec.e, k: this.sec.kRaw, wp: this.sec.wpRaw, ws: this.sec.wsRaw, op: this.sec.opRaw, os: this.host.osRaw, invites: this.inviteList.map((i) => ({ ...i })), opsN: this.opsN, ik: this.idk.privRaw, ipk: this.idk.pubRaw, seq: this.seq };
   }
   get canWrite() {
     return !!this.sec?.ws;
@@ -379,6 +443,8 @@ export class LiveSession {
         if (connUp(st) && st !== was && this.now() - this.ndAt > 3000) {
           this.ndAt = this.now();
           void this.post("nd", {});
+          // mezitím se mohly změnit klíče (zneplatnění jiné pozvánky) – ověřit obálku ve slotu
+          if (!connUp(was)) void this.probeEpoch();
         }
       }),
     );
@@ -386,6 +452,7 @@ export class LiveSession {
     this.emit("state", this.connState);
     // presence, která přišla dřív, než se relace přihlásila k odběru (rychlý přenos / nouzový režim)
     if (Object.keys(room.peers()).length) void this.onPresence(room.peers());
+    this.rp = await this.roleProof();
     await this.trackMe();
     void this.post("hi", this.info());
     if (!this.keepTimer)
@@ -395,6 +462,9 @@ export class LiveSession {
         const t = this.now();
         for (const [k, p] of this.parts) if (t - p.at > 60_000) this.parts.delete(k);
         for (const [id, h] of this.helloPeers) if (t - h.at > 20_000 && !this.presencePeers.has(id)) this.helloPeers.delete(id);
+        // nikdo živý se neozývá (zakladatel ani zapisující) → možná změnil klíče, zatímco jsem nic neslyšel (ztracené „rk“)
+        if (this.myInvite && !this.isOwner && t - this.probeAt > 20_000 && !this.peers().some((p) => !p.me && p.role !== "view" && this.alive(p))) void this.probeEpoch();
+        if (this.oldRooms.length) this.pruneOldRooms();
       }, 2500);
   }
   /** změna jména (zapamatuje se v aplikaci) – ostatním hned */
@@ -407,7 +477,28 @@ export class LiveSession {
     this.emit("peers", this.peers());
   }
   private info() {
-    return { name: this.name, color: this.color, role: this.role, ver: this.ver, ...(this.myInvite ? { inv: this.myInvite.id } : {}) };
+    return { name: this.name, color: this.color, role: this.role, ver: this.ver, ...(this.myInvite ? { inv: this.myInvite.id } : {}), ...(this.rp ? { rp: this.rp } : {}) };
+  }
+  /** doklad role (OPP-6): zakladatel podepíše své id klíčem zakladatele, upravující klíčem zápisu; nahlížející nemá nic */
+  private async roleProof(): Promise<string | null> {
+    if (this.role === "owner" && this.host) return signBytes(this.host.os, utf8(`${PFX}|role|owner|${this.me}`));
+    if (this.role === "edit" && this.sec.ws) return signBytes(this.sec.ws, utf8(`${PFX}|role|edit|${this.me}|${this.sec.wpRaw}`));
+    return null;
+  }
+  /** ověří doklad role účastníka; neověřená role = nahlížející */
+  private async verifiedRole(id: string, claimed: unknown, rp: unknown): Promise<LiveRole> {
+    if ((claimed !== "owner" && claimed !== "edit") || typeof rp !== "string") return "view";
+    const key = `${claimed}|${id}|${rp}|${this.sec.wpRaw}`;
+    let ok = this.rpOk.get(key);
+    if (ok === undefined) {
+      ok =
+        claimed === "owner"
+          ? await verifyBytes(this.sec.op, rp, utf8(`${PFX}|role|owner|${id}`))
+          : await verifyBytes(this.sec.wp, rp, utf8(`${PFX}|role|edit|${id}|${this.sec.wpRaw}`));
+      this.rpOk.set(key, ok);
+      if (this.rpOk.size > 500) this.rpOk.delete(this.rpOk.keys().next().value as string);
+    }
+    return ok ? claimed : "view";
   }
   private async trackMe() {
     if (!this.room) return;
@@ -437,7 +528,7 @@ export class LiveSession {
     return p;
   }
   /** zašifruje (a podepíše) zprávu celou, bez dělení na části; null = chybí klíč k podpisu */
-  private async encode(k: Kind, body: unknown, sec: Secrets): Promise<{ v: 1; e: number; f: string; s: number; k: Kind; x: string; g?: string } | null> {
+  private async encode(k: Kind, body: unknown, sec: Secrets): Promise<{ v: 1; e: number; f: string; s: number; k: Kind; x: string; g?: string; i: string; h: string } | null> {
     const s = ++this.seq;
     const e = sec.e;
     const aad = `${PFX}|${e}|${this.me}|${s}|${k}`;
@@ -451,7 +542,10 @@ export class LiveSession {
       if (!this.host) return null;
       g = await signBytes(this.host.os, concatBytes(utf8(aad), ct));
     }
-    return { v: 1, e, f: this.me, s, k, x: b64u(ct), ...(g ? { g } : {}) };
+    const x = b64u(ct);
+    // podpis odesílatele (celá zpráva; velká zpráva má navíc podpis každé části – postNow)
+    const h = x.length <= LIVE_CHUNK ? await signBytes(this.idk.priv, concatBytes(utf8(aad), ct)) : "";
+    return { v: 1, e, f: this.me, s, k, x, ...(g ? { g } : {}), i: this.idk.pubRaw, h };
   }
   private async postNow(k: Kind, body: unknown, room: LiveRoom | null, sec: Secrets): Promise<boolean> {
     if (!room || this.closed) return false;
@@ -459,12 +553,14 @@ export class LiveSession {
     if (!msg) return false;
     const { e, s, x, g } = msg;
     this.stats.sent++;
-    if (x.length <= LIVE_CHUNK) return room.send({ v: 1, e, f: this.me, s, k, x, ...(g ? { g } : {}) });
+    if (x.length <= LIVE_CHUNK) return room.send(msg);
     const n = Math.ceil(x.length / LIVE_CHUNK);
     let ok = true;
     for (let i = 0; i < n; i++) {
       const part = x.slice(i * LIVE_CHUNK, (i + 1) * LIVE_CHUNK);
-      ok = (await room.send({ v: 1, e, f: this.me, s, k, x: part, c: [i, n], ...(g && i === n - 1 ? { g } : {}) })) && ok;
+      // každá část podepsaná klíčem odesílatele (OPP-9): podvržená část za cizí id se nepřijme a skládání neotráví
+      const h = await signBytes(this.idk.priv, partData(`${PFX}|${e}|${this.me}|${s}|${k}`, i, n, part));
+      ok = (await room.send({ v: 1, e, f: this.me, s, k, x: part, c: [i, n], ...(g && i === n - 1 ? { g } : {}), i: this.idk.pubRaw, h })) && ok;
       if (i % 8 === 7) await sleep(40); // velké snímky po částech – nezahltit službu (limit zpráv za sekundu)
     }
     return ok;
@@ -474,33 +570,65 @@ export class LiveSession {
   private onWire(m: WireMsg) {
     if (this.closed || m.v !== 1 || typeof m.f !== "string" || m.f === this.me || typeof m.s !== "number" || typeof m.k !== "string" || typeof m.x !== "string") return;
     if (m.e !== this.sec.e) return; // jiná epocha (starý klíč / nový, který nemám) – nečitelné
+    if (m.k === "op") this.stats.lastOpRecvAt = this.now();
+    this.inq = this.inq.then(() => this.receive(m)).catch((e) => this.log(`handle: ${(e as Error).message}`));
+  }
+  /** ověřený veřejný klíč odesílatele: id `f` musí být otiskem klíče `i` (za cizí id nikdo nepodepíše) */
+  private async senderKey(f: string, raw: unknown): Promise<CryptoKey | null> {
+    if (typeof raw !== "string" || raw.length > 400) return null;
+    const c = this.idKeys.get(f);
+    if (c && c.raw === raw) return c.key;
+    if ((await idFromKey(raw)) !== f) return null;
+    try {
+      const key = await importPub(raw);
+      this.idKeys.set(f, { raw, key });
+      if (this.idKeys.size > 500) this.idKeys.delete(this.idKeys.keys().next().value as string);
+      return key;
+    } catch {
+      return null;
+    }
+  }
+  /** zpráva z drátu: podpis odesílatele (i u každé části velké zprávy), skládání částí, pak zpracování */
+  private async receive(m: WireMsg) {
+    if (this.closed || m.e !== this.sec.e) return;
+    const f = m.f as string;
+    const aad = `${PFX}|${m.e}|${f}|${m.s}|${m.k}`;
+    const key = await this.senderKey(f, m.i);
     if (Array.isArray(m.c)) {
       const [i, n] = m.c as [number, number];
       if (!(n > 0 && n < 10_000 && i >= 0 && i < n)) return;
-      const key = `${m.f}|${m.s}`;
-      let p = this.parts.get(key);
-      if (!p) this.parts.set(key, (p = { n, got: new Array(n), cnt: 0, at: this.now() }));
-      if (p.n !== n || p.got[i] !== undefined) return;
-      p.got[i] = m.x;
+      // OPP-9: část bez platného podpisu odesílatele (podvržená za cizí id) se zahodí dřív, než ovlivní skládání
+      if (!key || typeof m.h !== "string" || !(await verifyBytes(key, m.h, partData(aad, i, n, m.x as string)))) {
+        this.stats.forged++;
+        return;
+      }
+      const pk = `${f}|${m.s}|${n}`;
+      let p = this.parts.get(pk);
+      if (!p) this.parts.set(pk, (p = { n, got: new Array(n), cnt: 0, at: this.now() }));
+      if (p.got[i] !== undefined) return;
+      p.got[i] = m.x as string;
       p.cnt++;
       if (typeof m.g === "string") p.g = m.g;
       if (p.cnt < n) return;
-      this.parts.delete(key);
-      m = { ...m, x: p.got.join(""), g: p.g, c: undefined };
+      this.parts.delete(pk);
+      return this.handle({ ...m, x: p.got.join(""), g: p.g, c: undefined }, true);
     }
-    const msg = m;
-    if (msg.k === "op") this.stats.lastOpRecvAt = this.now();
-    this.inq = this.inq.then(() => this.handle(msg)).catch((e) => this.log(`handle: ${(e as Error).message}`));
+    return this.handle(m, false, key);
   }
-  private async handle(m: WireMsg) {
+  /**
+   * Zpracuje celou zprávu. `idOk` = podpis odesílatele už ověřen (složené části), jinak se ověří zde (`key` = klíč odesílatele,
+   * když je znám). `stored` = zpráva ze slotu úložiště (snímek) – okno proti přehrání se neuplatní (nejde o živé doručení).
+   */
+  private async handle(m: WireMsg, idOk = false, key?: CryptoKey | null, stored = false) {
     const f = m.f as string;
     const s = m.s as number;
     const k = m.k as Kind;
     const e = m.e as number;
-    if (e !== this.sec.e) return;
+    if (e !== this.sec.e || typeof m.x !== "string") return;
     let seen = this.seen.get(f);
-    if (!seen) this.seen.set(f, (seen = new Set()));
-    if (seen.has(s)) return; // opakovaná zpráva (přehrání)
+    if (!seen) this.seen.set(f, (seen = { hi: -Infinity, set: new Set() }));
+    // opakovaná zpráva (přehrání): v okně už přijatá, nebo starší než okno (OPP-5 – okno se nezkracuje počtem zpráv)
+    if (!stored && (seen.set.has(s) || s <= seen.hi - REPLAY_WINDOW)) return;
     const aad = `${PFX}|${e}|${f}|${s}|${k}`;
     let ct: Uint8Array;
     try {
@@ -508,6 +636,14 @@ export class LiveSession {
     } catch {
       this.stats.undecryptable++;
       return;
+    }
+    if (!idOk) {
+      const kk = key === undefined ? await this.senderKey(f, m.i) : key;
+      if (!kk || typeof m.h !== "string" || !(await verifyBytes(kk, m.h, concatBytes(utf8(aad), ct)))) {
+        // zpráva za cizí id / bez podpisu odesílatele (OPP-10): zahodit
+        this.stats.forged++;
+        return;
+      }
     }
     const need = SIGNED[k];
     if (need) {
@@ -532,22 +668,29 @@ export class LiveSession {
       this.stats.undecryptable++;
       return;
     }
-    seen.add(s);
-    if (seen.size > 4096) this.seen.set(f, new Set([...seen].slice(-2048)));
+    if (!stored) {
+      seen.set.add(s);
+      if (s > seen.hi) seen.hi = s;
+      if (seen.set.size > REPLAY_WINDOW * 1.5) for (const x of seen.set) if (x <= seen.hi - REPLAY_WINDOW) seen.set.delete(x);
+      if (!this.firstS.has(f)) this.firstS.set(f, s);
+      this.lastSeen.set(f, this.now());
+    }
     this.stats.recv++;
-    await this.dispatch(k, body, f);
+    await this.dispatch(k, body, f, s);
   }
-  private async dispatch(k: Kind, b: Record<string, unknown>, f: string) {
+  private async dispatch(k: Kind, b: Record<string, unknown>, f: string, s = 0) {
     switch (k) {
       case "hi": {
-        const peer = this.peerFrom(f, b);
+        const peer = await this.peerFrom(f, b);
         if (!peer) return;
-        const known = this.presencePeers.has(f) || this.helloPeers.has(f);
+        this.goneAt.delete(f);
+        const old = this.presencePeers.get(f) ?? this.helloPeers.get(f)?.peer;
         this.helloPeers.set(f, { peer, at: this.now() });
-        if (!known) this.peersChanged();
+        if (!old || old.role !== peer.role || old.name !== peer.name || old.color !== peer.color) this.peersChanged();
         return;
       }
       case "by": {
+        this.goneAt.set(f, this.now());
         this.helloPeers.delete(f);
         const p = this.presencePeers.get(f);
         if (p) this.presencePeers.delete(f);
@@ -564,9 +707,10 @@ export class LiveSession {
         this.commitPending();
         const prev = this.rep.value();
         if (this.rep.apply(batch)) {
-          this.noteRemote(prev, batch.ops);
+          this.noteRemote(prev, batch.ops, f);
           this.changed(f, false, prev);
           this.logBatch(f, batch);
+          this.checkBlobs(batch.ops.map((o) => (o[0] === "s" ? o[2] : null)));
         }
         this.noteOverwrites();
         return;
@@ -575,6 +719,12 @@ export class LiveSession {
       case "rs": {
         const regs = b.regs as RegDump[];
         if (!Array.isArray(regs)) return;
+        // OPP-5: „rs“ starší než první zpráva, kterou jsem od zakladatele přijal, je přehrání (pozdě příchozí ho nikdy
+        // neviděl živě) – replika se nesmí vrátit ke starému stavu
+        if (k === "rs" && s < (this.firstS.get(f) ?? -Infinity)) {
+          this.stats.forged++;
+          return;
+        }
         const reset = k === "rs";
         this.stats.snapshots++;
         this.snapInfo = { from: f, n: typeof b.n === "number" ? b.n : 0, mine: f === this.me ? (typeof b.n === "number" ? b.n : undefined) : typeof (b.seen as Record<string, unknown> | undefined)?.[this.me] === "number" ? ((b.seen as Record<string, number>)[this.me] as number) : undefined };
@@ -587,8 +737,11 @@ export class LiveSession {
         const prev = this.rep.value();
         if (this.rep.load(regs, reset) || first) this.changed(f, reset, first ? undefined : prev);
         this.noteOverwrites();
+        this.checkBlobs(this.rep.value());
         return;
       }
+      case "nb":
+        return this.onNeedBlobs(b);
       case "nd":
         return this.onNeed(f, b);
       case "ep": {
@@ -604,7 +757,11 @@ export class LiveSession {
         return;
       }
       case "bl": {
-        if (typeof b.id === "string" && typeof b.d === "string") this.blobs?.put(b.id, unb64u(b.d));
+        if (typeof b.id === "string" && typeof b.d === "string") {
+          this.blobs?.put(b.id, unb64u(b.d));
+          this.blobAsk.delete(b.id);
+          this.blobSentAt.set(b.id, this.now());
+        }
         return;
       }
       case "rk":
@@ -628,6 +785,7 @@ export class LiveSession {
         // odebrání účastníka (podpis zakladatele ověřen): adresát končí, ostatní ho vyřadí ze seznamu
         if (b.id === this.me) this.finish("removed");
         else if (typeof b.id === "string") {
+          this.goneAt.set(b.id, this.now());
           this.helloPeers.delete(b.id);
           this.presencePeers.delete(b.id);
           this.ephs.delete(b.id);
@@ -821,15 +979,9 @@ export class LiveSession {
     if (!this.canWrite) return;
     const to = typeof b.to === "string" ? b.to : null;
     if (to && to !== this.me) return;
-    if (!to) {
-      // žádost bez adresáta (nový účastník, obnovené spojení): odpoví zakladatel; bez něj zapisující s nejmenším id
-      if (!this.isOwner) {
-        const owner = [...this.allPeers()].find((p) => p.role === "owner" && !p.me);
-        if (owner) return;
-        const writers = [...this.allPeers()].filter((p) => p.role !== "view").map((p) => p.id).sort();
-        if (writers[0] !== this.me) return;
-      }
-    }
+    // žádost bez adresáta (nový účastník, obnovené spojení): odpoví zakladatel; bez něj živý zapisující s nejmenším id
+    // (role ověřené dokladem – nahlížející, který se prohlásí za zakladatele, odpovědi nezablokuje)
+    if (!to && !this.responder()) return;
     const after = typeof b.after === "number" ? b.after : null;
     if (to && after !== null && this.sentBuf.length && this.sentBuf[0].n <= after + 1) {
       // díra: poslat znovu chybějící dávky
@@ -848,9 +1000,10 @@ export class LiveSession {
   }
 
   /* ───────── presence a účastníci ───────── */
-  private peerFrom(id: string, b: Record<string, unknown>): LivePeer | null {
+  /** účastník z „hi“ / přítomnosti; role jen ověřená dokladem (OPP-6), jinak nahlížející */
+  private async peerFrom(id: string, b: Record<string, unknown>): Promise<LivePeer | null> {
     if (typeof b.name !== "string") return null;
-    const role: LiveRole = b.role === "owner" || b.role === "edit" ? b.role : "view";
+    const role = await this.verifiedRole(id, b.role, b.rp);
     return { id, name: b.name.slice(0, 60), color: Number(b.color) % PALETTE_SIZE | 0, role, ver: String(b.ver ?? ""), eph: this.ephs.get(id) ?? {}, me: false, ...(typeof b.inv === "string" ? { inv: b.inv.slice(0, 20) } : {}) };
   }
   private async onPresence(p: PresenceState) {
@@ -861,10 +1014,13 @@ export class LiveSession {
       const meta = metas[metas.length - 1];
       if (!meta || meta.e !== e || typeof meta.d !== "string") continue;
       const ck = `${e}|${key}|${meta.d}`;
+      // odchod ohlášený podepsaným „by“: přítomnost téhož id (opožděná nebo přehraná – duch) se neukáže, dokud se znovu neohlásí
+      const gone = this.goneAt.get(key);
+      if (gone !== undefined && (this.lastSeen.get(key) ?? 0) <= gone) continue;
       let info = this.presCache.get(ck);
       if (info === undefined) {
         const v = await unsealJson<Record<string, unknown>>(this.sec.k, meta.d, `pres|${e}|${key}`);
-        const peer = v ? this.peerFrom(key, v) : null;
+        const peer = v ? await this.peerFrom(key, v) : null;
         info = peer ? { name: peer.name, color: peer.color, role: peer.role, ver: peer.ver, ...(peer.inv ? { inv: peer.inv } : {}) } : null;
         this.presCache.set(ck, info);
         if (this.presCache.size > 200) this.presCache.delete(this.presCache.keys().next().value as string);
@@ -881,9 +1037,27 @@ export class LiveSession {
     for (const p of this.presencePeers.values()) yield { ...p, eph: this.ephs.get(p.id) ?? {} };
     for (const [id, h] of this.helloPeers) if (!this.presencePeers.has(id)) yield { ...h.peer, eph: this.ephs.get(id) ?? {} };
   }
-  /** účastníci (já první) */
+  /** účastníci (já první); jméno shodné se jménem zakladatele bez jeho dokladu = `dup` (OPP-6 – zvýrazní se) */
   peers(): LivePeer[] {
-    return [...this.allPeers()];
+    const list = [...this.allPeers()];
+    const owners = new Set(list.filter((p) => p.role === "owner").map((p) => p.name.trim().toLowerCase()));
+    for (const p of list) if (p.role !== "owner" && owners.has(p.name.trim().toLowerCase())) p.dup = true;
+    return list;
+  }
+  /** žije účastník? (já vždy; ostatní – ověřená zpráva nejvýš před LIVE_ALIVE_MS) */
+  private alive(p: LivePeer): boolean {
+    return p.me || this.now() - (this.lastSeen.get(p.id) ?? -Infinity) < LIVE_ALIVE_MS;
+  }
+  /** připojený zakladatel (ověřená role a živý – duch v přítomnosti se nepočítá) */
+  private ownerHere(): boolean {
+    return this.peers().some((p) => p.role === "owner" && !p.me && this.alive(p));
+  }
+  /** odpovídám na žádosti bez adresáta a ukládám snímek já? zakladatel; bez něj živý zapisující s nejmenším id */
+  private responder(): boolean {
+    if (!this.canWrite || this.closed) return false;
+    if (this.isOwner) return true;
+    if (this.ownerHere()) return false;
+    return this.peers().filter((p) => p.role !== "view" && this.alive(p)).map((p) => p.id).sort()[0] === this.me;
   }
   private peersChanged() {
     const list = this.peers();
@@ -923,9 +1097,11 @@ export class LiveSession {
    */
   setLocal(w: unknown) {
     if (this.closed) return;
+    // OPP-3: první místní stav po cizí změně = aplikace ji převzala a zobrazila (od té chvíle běží ACK_GRACE_MS)
+    for (const x of this.remoteNotes) if (x.ackAt === undefined) x.ackAt = this.now();
     this.pendingLocal = { w, at: this.pendingLocal?.at ?? this.now() };
     if (this.flushTimer || this.flushSoon) return;
-    const wait = this.lastFlushAt + this.flushMs - this.now();
+    const wait = this.lastFlushAt + this.opGap() - this.now();
     if (wait <= 0) {
       this.flushSoon = true;
       queueMicrotask(() => {
@@ -941,6 +1117,14 @@ export class LiveSession {
   }
   private flushSoon = false;
   private lastFlushAt = -Infinity;
+  /**
+   * OPP-15: odstup dávek trvalé vrstvy v rychlém sledu (tažení, psaní) podle počtu lidí – do 3 lidí `flushMs` (≈ 33/s),
+   * pak ≈ 80/n za sekundu (10 lidí 8/s) jako tok prchavé vrstvy; první změna po klidu odchází vždy hned
+   */
+  private opGap(): number {
+    const n = this.presencePeers.size + this.helloPeers.size + 1;
+    return n <= 3 ? this.flushMs : Math.max(this.flushMs, Math.round((1000 * n) / 80));
+  }
   /** účastník už má společný stav (snímek od zakladatele / zapisujícího) – do té doby se místní stav neposílá */
   private synced = false;
   /** má společný stav (zakladatel vždy; příchozí po prvním snímku) */
@@ -980,13 +1164,15 @@ export class LiveSession {
     const t = this.now();
     this.remoteNotes = this.remoteNotes.filter((x) => t - x.at < STALE_MS);
     let dropped = 0;
+    let lost: { op: Op; by?: string; theirs: unknown }[] = [];
     if (this.remoteNotes.length) {
       const R = this.rep.value();
-      const { keep, drop } = dropStale(diff(R, w), this.remoteNotes);
+      const { keep, drop, by } = dropStale(diff(R, w), this.remoteNotes, t);
       if (drop.length) {
         w = applyOps(R, keep);
         dropped = drop.length;
         this.stats.stale += dropped;
+        lost = drop.map((op, i) => ({ op, by: by[i], theirs: getPath(R, op[1]) }));
       }
     }
     const b = this.rep.commitLocal(w);
@@ -1001,11 +1187,21 @@ export class LiveSession {
     }
     // aplikace dostane kolegovu změnu znovu (její stav ji přepsal starou hodnotou) – jen rozdíl, jako každou cizí změnu
     if (dropped) this.emit("workspace", this.rep.value(), { from: this.me, reset: false, prev: p.w });
+    // OPP-3: zahozená stará hodnota musí být vidět – zpráva „Jana změnil(a) X: 40 → 22“ s Vrátit moji (= vědomě znovu)
+    for (const x of lost) {
+      if (x.op[0] !== "s" && x.op[0] !== "d") continue;
+      const o: Overwrite = { kind: "set", path: x.op[1], mine: x.op[0] === "s" ? x.op[2] : undefined, theirs: x.theirs, by: x.by ?? "", t: this.now() };
+      if (this.derived(o)) continue;
+      const c: LiveConflict = { ...o, id: ++this.conflictSeq, byName: this.nameOf(o.by), at: this.now() };
+      this.conflicts.set(c.id, c);
+      if (this.conflicts.size > 30) this.conflicts.delete(this.conflicts.keys().next().value as number);
+      this.emit("conflict", c);
+    }
   }
   /** nedávné cizí dávky (cesty + stav před nimi) – poznání zastaralé místní hodnoty */
   private remoteNotes: RemoteNote[] = [];
-  private noteRemote(prev: unknown, ops: Op[]) {
-    this.remoteNotes.push({ at: this.now(), paths: ops.map((o) => o[1]), prev });
+  private noteRemote(prev: unknown, ops: Op[], by?: string) {
+    this.remoteNotes.push({ at: this.now(), paths: ops.map((o) => o[1]), prev, by });
     if (this.remoteNotes.length > 64) this.remoteNotes.splice(0, this.remoteNotes.length - 64);
   }
   /** dávka vlastních změn: data importů (jednou), pak dávka s pořadovým číslem; zápis do záznamu změn */
@@ -1021,6 +1217,39 @@ export class LiveSession {
     });
     this.logBatch(this.me, b);
     this.markSnap();
+  }
+  /* ───────── data importů pro pozdě příchozí (OPP-8) ───────── */
+  /** chybějící data importu: kdy jsem si o ně naposledy řekl a kolikrát */
+  private blobAsk = new Map<string, { at: number; n: number }>();
+  /** kdy jsem data importu naposledy poslal / viděl poslat (odpověď na „nb“ jen jednou za chvíli) */
+  private blobSentAt = new Map<string, number>();
+  /** odkazy na data importů ve stavu, která nemám → vyžádat (snímek je data neposílá – posílají se jednou, při vložení) */
+  private checkBlobs(v: unknown) {
+    if (!this.blobs || this.closed) return;
+    const t = this.now();
+    const want: string[] = [];
+    for (const ref of this.blobs.refsIn(v)) {
+      if (this.blobs.get(ref)) continue;
+      const a = this.blobAsk.get(ref);
+      if (a && (t - a.at < 3000 || a.n >= 5)) continue;
+      this.blobAsk.set(ref, { at: t, n: (a?.n ?? 0) + 1 });
+      want.push(ref);
+    }
+    if (want.length) void this.post("nb", { ids: want.slice(0, 50) });
+    // dokud data nedorazí, zkusit znovu (ztracená odpověď)
+    if (want.length) setTimeout(() => this.checkBlobs(this.rep.value()), 3500);
+  }
+  private onNeedBlobs(b: Record<string, unknown>) {
+    if (!this.blobs || !Array.isArray(b.ids) || !this.responder()) return;
+    const t = this.now();
+    for (const ref of b.ids.slice(0, 50)) {
+      if (typeof ref !== "string" || t - (this.blobSentAt.get(ref) ?? -Infinity) < 1500) continue;
+      const bytes = this.blobs.get(ref);
+      if (!bytes) continue;
+      this.blobSentAt.set(ref, t);
+      this.sentBlobs.add(ref);
+      void this.post("bl", { id: ref, d: b64u(bytes) });
+    }
   }
   private queueBlobs(v: unknown) {
     if (!this.blobs) return;
@@ -1108,6 +1337,8 @@ export class LiveSession {
     if (!this.host) throw new Error("live: pozvánky vydává zakladatel");
     const t = this.now();
     const inv: LiveInvite = { id: randomId(8), code: randomLiveCode(), role, created: t, exp: t + LIVE_INVITE_DAYS * DAY, ...(label ? { label } : {}) };
+    // OPP-7: slot průběžného snímku obsadí zakladatel DŘÍV, než téma relace komukoli prozradí (první zápis určí token)
+    await this.claimSlot(this.sec);
     await this.openLobby(inv);
     this.inviteList.push(inv);
     this.emit("invites", this.invites());
@@ -1121,21 +1352,28 @@ export class LiveSession {
       void this.answerLobby(inv.id, room, kek, m.n);
     });
     this.lobbies.set(inv.id, { room, kek, off, lobby });
-    void this.saveEnv(inv);
+    // obálka ve slotu dřív, než kód pozvánky odejde (slot l-<lobby> pak patří zakladateli)
+    await withTimeout(this.saveEnv(inv), 3000);
   }
   private async answerLobby(invId: string, room: LiveRoom, kek: CryptoKey, nonce: string) {
     const inv = this.inviteList.find((i) => i.id === invId);
     if (!inv || this.closed) return;
-    const env = this.envFor(inv, true);
+    const env = await this.signEnv(this.envFor(inv, true));
     await room.send({ k: "env", n: nonce, d: await sealJson(kek, env, `env|${nonce}`) });
+  }
+  /** obálka podepsaná klíčem zakladatele (OPP-11) */
+  private async signEnv(env: Env): Promise<Env> {
+    if (!this.host) return env;
+    return { ...env, g: await signBytes(this.host.os, utf8(envSigText(env))) };
   }
   private endedForAll = false;
   /** obálka pozvánky (živá odpověď v lobby; `live` = i kontrola plné relace) nebo důvod odmítnutí */
   private envFor(inv: LiveInvite, live: boolean): Env {
-    if (this.endedForAll) return { p: LIVE_PROTOCOL, x: "ended" };
-    if (inv.revoked) return { p: LIVE_PROTOCOL, x: inv.why === "expired" ? "expired" : "revoked" };
-    if (inv.exp < this.now()) return { p: LIVE_PROTOCOL, x: "expired" };
-    if (live && this.peers().length >= LIVE_MAX_PEERS) return { p: LIVE_PROTOCOL, x: "full" };
+    const op = this.sec.opRaw;
+    if (this.endedForAll) return { p: LIVE_PROTOCOL, x: "ended", op };
+    if (inv.revoked) return { p: LIVE_PROTOCOL, x: inv.why === "expired" ? "expired" : "revoked", op };
+    if (inv.exp < this.now()) return { p: LIVE_PROTOCOL, x: "expired", op };
+    if (live && this.peers().length >= LIVE_MAX_PEERS) return { p: LIVE_PROTOCOL, x: "full", op };
     return {
       p: LIVE_PROTOCOL,
       sid: this.sec.sid,
@@ -1159,7 +1397,7 @@ export class LiveSession {
     if (!this.store || !this.host || !l) return false;
     const topic = `l-${l.lobby}`;
     const days = Math.max(1, Math.min(LIVE_INVITE_DAYS, Math.ceil((inv.exp - this.now()) / DAY)));
-    const data = utf8(await sealJson(l.kek, this.envFor(inv, false), "env|store"));
+    const data = utf8(await sealJson(l.kek, await this.signEnv(this.envFor(inv, false)), "env|store"));
     const ok = await this.store.put(topic, data, await slotToken(this.host.osRaw, topic), days);
     if (!ok) this.stats.storeFail++;
     return ok;
@@ -1175,11 +1413,8 @@ export class LiveSession {
   private snapInfo: { from: string; n: number; mine?: number } | null = null;
   /** ukládám průběžný snímek já? zakladatel; bez něj připojený upravující s nejmenším id */
   private snapResponsible(): boolean {
-    if (!this.store || !this.canWrite || !this.hasState || this.closed) return false;
-    if (this.isOwner) return true;
-    const ps = this.peers();
-    if (ps.some((p) => p.role === "owner" && !p.me)) return false;
-    return ps.filter((p) => p.role !== "view").map((p) => p.id).sort()[0] === this.me;
+    if (!this.store || !this.hasState) return false;
+    return this.responder();
   }
   /** změna stavu: snímek po `snapMs` klidu, nejpozději `snapMaxMs` od první neuložené změny */
   private markSnap() {
@@ -1197,13 +1432,22 @@ export class LiveSession {
   snapPending(): boolean {
     return !!this.snapTimer && this.snapResponsible();
   }
+  /** sloty průběžného snímku, které už mají můj token (téma relace) */
+  private claimed = new Set<string>();
+  /** obsadí slot snímku tématu `sec` (zakladatel – před prozrazením tématu pozvánkou nebo novými klíči) */
+  private async claimSlot(sec: Secrets): Promise<void> {
+    if (!this.store || !this.host || this.claimed.has(sec.sid)) return;
+    await withTimeout(this.saveSnapshot({ sec }), 3000);
+  }
   /** Uloží průběžný šifrovaný snímek relace (snímek registrů + data importů, podepsané klíčem zápisu) do slotu `s-<sid>`. */
-  async saveSnapshot(opts: { keepalive?: boolean } = {}): Promise<boolean> {
-    if (!this.store || !this.sec?.wsRaw || !this.hasState) return false;
-    if (this.snapTimer) clearTimeout(this.snapTimer);
-    this.snapTimer = null;
-    this.snapFirstAt = 0;
-    const sec = this.sec;
+  async saveSnapshot(opts: { keepalive?: boolean; sec?: Secrets } = {}): Promise<boolean> {
+    if (!this.store || !(opts.sec ?? this.sec)?.wsRaw || !this.hasState) return false;
+    const sec = opts.sec ?? this.sec;
+    if (sec === this.sec) {
+      if (this.snapTimer) clearTimeout(this.snapTimer);
+      this.snapTimer = null;
+      this.snapFirstAt = 0;
+    }
     const topic = `s-${sec.sid}`;
     const seen: Record<string, number> = {};
     for (const [p, r] of this.recvN) seen[p] = r.hi;
@@ -1218,9 +1462,11 @@ export class LiveSession {
     if (!sn) return false;
     msgs.push(sn);
     const data = await pack(utf8(JSON.stringify({ v: 1, e: sec.e, m: msgs })));
-    const ok = await this.store.put(topic, data, await slotToken(sec.wsRaw!, topic), LIVE_INVITE_DAYS, opts);
-    if (ok) this.stats.stored++;
-    else this.stats.storeFail++;
+    const ok = await this.store.put(topic, data, await slotToken(sec.wsRaw!, topic), LIVE_INVITE_DAYS, opts.keepalive ? { keepalive: true } : {});
+    if (ok) {
+      this.stats.stored++;
+      this.claimed.add(sec.sid);
+    } else this.stats.storeFail++;
     return ok;
   }
   /**
@@ -1243,7 +1489,7 @@ export class LiveSession {
     for (const m of bundle.m) {
       if (!m || typeof m !== "object" || typeof m.f !== "string" || typeof m.s !== "number" || typeof m.k !== "string" || typeof m.x !== "string") continue;
       if (m.k !== "bl" && m.k !== "sn") continue;
-      const p = this.inq.then(() => this.handle(m)).catch((e) => this.log(`stored: ${(e as Error).message}`));
+      const p = this.inq.then(() => this.handle(m, false, undefined, true)).catch((e) => this.log(`stored: ${(e as Error).message}`));
       this.inq = p;
       await p;
     }
@@ -1286,8 +1532,19 @@ export class LiveSession {
       if (!l) continue;
       keys[inv.id] = await sealJson(l.kek, { sid: next.sid, e: next.e, k: next.kRaw, wp: next.wpRaw, ...(inv.role === "edit" ? { ws: next.wsRaw } : {}) }, `rk|${next.e}|${inv.id}`);
     }
-    await this.post("rk", { e: next.e, keys });
-    await this.switchEpoch(next);
+    // OPP-7: slot snímku nového tématu je můj dřív, než se téma komukoli prozradí
+    await this.claimSlot(next);
+    const rk = await this.encode("rk", { e: next.e, keys }, old);
+    const room = this.room;
+    if (rk && room) {
+      this.stats.sent++;
+      const p = this.outq.then(() => room.send(rk));
+      this.outq = p.catch(() => false);
+      await this.outq;
+      // OPP-4: kdo byl při změně klíčů offline, vrátí se do starého tématu – zakladatel tam ještě poslouchá a pošle mu je znovu
+      this.keepOldRoom(room, old, rk);
+    }
+    await this.switchEpoch(next, !!(rk && room));
     // sloty: platné pozvánky dostanou obálku s novými klíči, zneplatněná důvod; snímek do nového tématu relace
     void this.saveEnvs();
     this.markSnap();
@@ -1310,7 +1567,7 @@ export class LiveSession {
     await this.switchEpoch(next);
     void this.post("nd", {});
   }
-  private async switchEpoch(next: Secrets) {
+  private async switchEpoch(next: Secrets, keepOld = false) {
     const old = this.room;
     for (const off of this.roomOffs.splice(0)) off();
     this.sec = next;
@@ -1318,9 +1575,60 @@ export class LiveSession {
     this.helloPeers.clear();
     this.seen.clear();
     this.parts.clear();
-    if (old) await old.leave();
+    if (old && !keepOld) await old.leave();
     await this.enterRoom();
     this.peersChanged();
+  }
+  /** staré téma po změně klíčů (zakladatel): opozdilci s platnou pozvánkou dostanou zprávu „rk“ znovu */
+  private oldRooms: { room: LiveRoom; until: number; off: () => void; sentAt: number }[] = [];
+  private keepOldRoom(room: LiveRoom, old: Secrets, rk: WireMsg) {
+    const entry: { room: LiveRoom; until: number; off: () => void; sentAt: number } = { room, until: this.now() + OLD_ROOM_MS, off: () => undefined, sentAt: 0 };
+    entry.off = room.onMessage((m) => {
+      // kdokoli se ve starém tématu ozve (návrat spojení: „nd“, udržovací zpráva) – nejvýš jednou za 1,5 s
+      if (this.closed || m.e !== old.e || m.f === this.me || this.now() - entry.sentAt < 1500) return;
+      entry.sentAt = this.now();
+      void room.send(rk);
+    });
+    this.oldRooms.push(entry);
+    this.pruneOldRooms();
+  }
+  private pruneOldRooms(all = false) {
+    const t = this.now();
+    this.oldRooms = this.oldRooms.filter((r) => {
+      if (!all && r.until > t && this.oldRooms.length <= 4) return true;
+      r.off();
+      void r.room.leave();
+      return false;
+    });
+  }
+  /**
+   * OPP-4: po návratu spojení (nebo když se dlouho nic neozvalo) ověří účastník obálku své pozvánky ve slotu – změnila-li se
+   * mezitím epocha (zakladatel zneplatnil jinou pozvánku), přejde do nové; zneplatněná / ukončená pozvánka relaci ukončí.
+   * Obálka musí být podepsaná týmž zakladatelem.
+   */
+  private probeAt = 0;
+  async probeEpoch(): Promise<boolean> {
+    const inv = this.myInvite;
+    if (!this.store || !inv || this.closed || this.isOwner) return false;
+    this.probeAt = this.now();
+    let env: Env | null = null;
+    try {
+      const raw = await this.store.get(`l-${inv.lobby}`);
+      env = raw ? await unsealJson<Env>(inv.kek, fromUtf8(raw), "env|store") : null;
+      env = env ? await checkEnv(env) : null;
+    } catch {
+      env = null;
+    }
+    if (!env || this.closed || env.op !== this.sec.opRaw) return false;
+    if ("x" in env) {
+      if (env.x === "ended") this.finish("ended");
+      else if (env.x === "revoked" || env.x === "expired") this.finish(env.x);
+      return true;
+    }
+    if (!(env.e > this.sec.e) || env.inv !== inv.id) return false;
+    await this.switchEpoch(await secretsFrom(env));
+    void this.post("nd", {});
+    return true;
   }
   private startHostTimers() {
     this.expTimer = setInterval(() => {
@@ -1368,6 +1676,7 @@ export class LiveSession {
       void l.room.leave();
     }
     this.lobbies.clear();
+    this.pruneOldRooms(true);
     void this.room?.leave();
     this.room = null;
     for (const t of [this.keepTimer, this.expTimer]) if (t) clearInterval(t);
@@ -1391,10 +1700,33 @@ export class LiveSession {
     const ct = await seal(this.sec.k, await pack(utf8(JSON.stringify(body))), aad);
     const pair = fakeKey ? null : await newSignPair();
     const g = await signBytes(fakeKey ?? pair!.priv, concatBytes(utf8(aad), ct));
-    await this.room?.send({ v: 1, e, f: this.me, s, k, x: b64u(ct), g });
+    // vlastním klíčem účastníka podepsaná (odesílatel je pravý) – zamítnout ji má chybějící oprávnění k zápisu
+    const h = await signBytes(this.idk.priv, concatBytes(utf8(aad), ct));
+    await this.room?.send({ v: 1, e, f: this.me, s, k, x: b64u(ct), g, i: this.idk.pubRaw, h });
   }
 }
 
+/** podepisovaný text obálky (bez podpisu; pořadí klíčů jak je obálka sestavená – JSON.parse ho zachová) */
+function envSigText(env: Env): string {
+  const rest: Record<string, unknown> = { ...env };
+  delete rest.g;
+  return `${PFX}|env|${JSON.stringify(rest)}`;
+}
+/** obálka s platným podpisem klíče zakladatele, který v ní je (jiný protokol projde – připojení pak skončí „verze“) */
+async function checkEnv(v: Env): Promise<Env | null> {
+  if (!v || typeof v !== "object") return null;
+  if (v.p !== LIVE_PROTOCOL) return v;
+  if (typeof v.g !== "string" || typeof v.op !== "string") return null;
+  try {
+    return (await verifyBytes(await importPub(v.op), v.g, utf8(envSigText(v)))) ? v : null;
+  } catch {
+    return null;
+  }
+}
+/** podepisovaná data části velké zprávy: AAD, pořadí a počet částí, text části */
+function partData(aad: string, i: number, n: number, part: string): Uint8Array {
+  return utf8(`${aad}|${i}/${n}|${part}`);
+}
 async function secretsFrom(env: Extract<Env, { sid: string }>): Promise<Secrets> {
   return {
     sid: env.sid,

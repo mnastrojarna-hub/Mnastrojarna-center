@@ -11,7 +11,8 @@ import type { CadDoc } from "../types";
 import { LIVE_PROTOCOL } from "./config";
 import { liveCodeFrom } from "./link";
 import type { LiveStore } from "./php";
-import { LiveJoinError, LiveSession } from "./session";
+import { setTextIdTag } from "../agent-sketch";
+import { LiveJoinError, LiveSession, liveTextTag } from "./session";
 import type { LiveTransport } from "./transport";
 import type { LiveWorkspace, WsTab } from "./workspace";
 
@@ -58,6 +59,9 @@ export class LiveAgent {
     const t1 = Date.now();
     while (s.peers().length < 2 && Date.now() - t1 < 2000) await sleep(40);
     s.setEph({ panel: "agent" });
+    // OPP-2: textová id entit, které agent přidá, s příponou účastníka (nekolidují s entitami ostatních)
+    setTextIdTag(() => liveTextTag(s));
+    s.on("ended", () => setTextIdTag(null));
     return new LiveAgent(s);
   }
 
