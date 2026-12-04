@@ -286,7 +286,8 @@ describe("„věrná kopie modelu“ – jen po přesné kontrole platnosti soub
     const m = { solids: 1, volume: 8860, bbox: box, valid: true, validExact: true, maxTol: 6.3e-5 };
     const f = { solids: 1, volume: 8860, bbox: box, valid: true, validExact: false, badFaces: 3, faces: 7 };
     const ok = exportCheck(m, { ...f, retolValid: true, retolMaxTol: 6e-7 }, "STEP");
-    expect(ok.line).toMatch(/s tolerancí nejvýše 6,0e-7 mm \(mez 6,3e-5 mm = největší tolerance modelu\) → geometrie souboru odpovídá/);
+    // w24 kolo 3 (QA3-B26): po přepočtu do meze = ✓ věrná kopie s poznámkou o přepočtu
+    expect(ok.line).toMatch(/^✓ .*věrná kopie modelu \(po načtení přepočteny tolerance .*s tolerancí nejvýše 6,0e-7 mm, mez 6,3e-5 mm = největší tolerance modelu\)/);
     for (const g of [{ retolValid: true, retolMaxTol: 0.2 }, { retolValid: true }, { retolValid: false, retolBadFaces: 1 }, { retolValid: false, retolBadFaces: 1, devMax: 6e-5, devOver: 0 }]) {
       const c = exportCheck({ ...m, devMax: 6e-5 }, { ...f, ...g }, "STEP");
       expect(c.code, JSON.stringify(g)).toBe("out.reload-invalid");

@@ -32,7 +32,7 @@ type Inst = { i: number; xf: Xf };
 
 export const PATTERN_MAX = 400;
 const vt = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];
-const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const ERR_SOURCE = "Vyberte prvek (vysunutí, díra, primitivum…), který se má opakovat.";
 
 function bboxCenter(shapes: Shape[]): Vec3 {

@@ -541,6 +541,18 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     //    nezvětšil; větší → vadu přinesl zápis nebo čtení souboru; jinak příčina nezjištěna
     const limit = retolLimit(model.maxTol);
     const limitText = model.maxTol !== undefined ? tr("{0} mm = největší tolerance modelu", tiny(limit)) : tr("{0} mm", tiny(limit));
+    // vlna 24 kolo 3 (QA3-B26): kontrolní načtení HODNOTÍ AŽ PO PŘEPOČTU TOLERANCÍ (krok, který dělá každý přijímající CAD):
+    // soubor po přepočtu přesně platný a tolerance po přepočtu do meze modelu = vadné byly jen tolerance přiřazené čtečkou,
+    // geometrie souboru odpovídá → ✓ „věrná kopie“ s výslovnou poznámkou a číslem tolerance. Výstraha zůstává jen u skutečné
+    // vady (neprojde ani po přepočtu, nebo jen s tolerancí nad mezí).
+    if (file.retolValid === true && file.retolMaxTol !== undefined && file.retolMaxTol <= limit && model.validExact !== false)
+      return {
+        ...base,
+        ok: true,
+        level: "ok",
+        validCheck: "exact",
+        line: tr("✓ kontrola {0}: {1} → věrná kopie modelu (po načtení přepočteny tolerance hran a vrcholů – čtečka {0} je nastaví menší než odchylka křivek od ploch, bez přepočtu vadných ploch {2}; po přepočtu přesně platné s tolerancí nejvýše {3} mm, mez {4})", label, same, of, tiny(file.retolMaxTol), limitText) + partsText(parts),
+      };
     const devSame = file.devMax !== undefined && model.devMax !== undefined && file.devMax <= model.devMax * 1.01 + 1e-9;
     const devText = file.devMax !== undefined && model.devMax !== undefined ? tr("odchylka křivek hran od ploch v souboru nejvýše {0} mm, v modelu {1} mm (vzorkováno {2} bodů na hranu)", tiny(file.devMax), tiny(model.devMax), file.devSamples ?? model.devSamples ?? 0) : "";
     const why =

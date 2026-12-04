@@ -13,7 +13,42 @@ import type { Axis, Feature, SketchPlane, Vec3 } from "./types";
 
 type Shape = r.Shape3D;
 type SketchF = Extract<Feature, { type: "sketch" }>;
-export type ResolveCtx = { body: Shape | null; sketches: Map<string, SketchF>; features: Feature[] };
+/**
+ * `body` = aktivní těleso, na kterém se odkazy řeší. `bodies` = všechna tělesa dílu v pořadí složeného tvaru (aktivní první,
+ * pak ostatní) – QA3-B01 / TV-031: odkaz s `body` se řeší na jmenovaném tělese, odkaz bez `body`, který na aktivním tělese
+ * neexistuje, se řeší podle globálního čísla (číslování ploch / hran / vrcholů složeného tvaru, jak je vidí uživatel a agent).
+ */
+export type ResolveCtx = { body: Shape | null; sketches: Map<string, SketchF>; features: Feature[]; bodies?: [string, Shape][] };
+
+type EntRef = Extract<Ref, { kind: "face" | "edge" | "vertex" }>;
+const countOf = (s: Shape, kind: EntRef["kind"]) => (kind === "face" ? s.faces.length : kind === "edge" ? s.edges.length : vertexPositions(s).length / 3);
+
+/**
+ * Těleso a místní číslo entity odkazu (QA3-B01): `ref.body` = jmenované těleso; jinak aktivní těleso, a když tam entita
+ * není, globální číslo napříč tělesy (aktivní první – stejné pořadí jako `bodyInfos` a síť v prohlížeči).
+ */
+export function refTarget(ctx: ResolveCtx, ref: EntRef): { shape: Shape; index: number; body?: string } {
+  if (ref.body && ctx.bodies?.length) {
+    const hit = ctx.bodies.find(([n]) => n === ref.body);
+    if (!hit) throw new Error(tr("Těleso „{0}“ odkazu v dílu není (přejmenované nebo sloučené) – vyberte entitu znovu.", ref.body));
+    return { shape: hit[1], index: entityIndex(hit[1], ref.kind, ref.index, ref.sig), body: hit[0] };
+  }
+  try {
+    return { shape: ctx.body!, index: entityIndex(ctx.body, ref.kind, ref.index, ref.sig) };
+  } catch (e) {
+    if (!ctx.bodies || ctx.bodies.length < 2 || ref.index < 0) throw e;
+    let start = 0;
+    for (const [name, shape] of ctx.bodies) {
+      const n = countOf(shape, ref.kind);
+      if (ref.index < start + n) {
+        if (shape === ctx.body) throw e;
+        return { shape, index: entityIndex(shape, ref.kind, ref.index - start, ref.sig), body: name };
+      }
+      start += n;
+    }
+    throw e;
+  }
+}
 
 // ---------------- vektory ----------------
 export const V = {
@@ -247,13 +282,12 @@ export function resolveRef(ctx: ResolveCtx, ref: Ref): Geo {
     case "csys":
       return { point: [0, 0, 0], dir: ref.axis ? axisVec(ref.axis) : [0, 0, 1], plane: { origin: [0, 0, 0], normal: ref.axis ? axisVec(ref.axis) : [0, 0, 1], xDir: ref.axis === "Z" || !ref.axis ? [1, 0, 0] : ref.axis === "X" ? [0, 1, 0] : [0, 0, 1] } };
     case "vertex": {
-      const i = entityIndex(ctx.body, "vertex", ref.index, ref.sig);
-      const v = vertexPositions(ctx.body!);
+      const { shape, index: i } = refTarget(ctx, ref);
+      const v = vertexPositions(shape);
       return { point: [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], kindLabel: "vrchol" };
     }
     case "edge": {
-      const i = entityIndex(ctx.body, "edge", ref.index, ref.sig);
-      const body = ctx.body!;
+      const { shape: body, index: i } = refTarget(ctx, ref);
       const edge = body.edges[i];
       const info = entityInfo(body, { kind: "edge", index: i });
       const at = ref.at ?? "mid";
@@ -270,8 +304,7 @@ export function resolveRef(ctx: ResolveCtx, ref: Ref): Geo {
       return { point, dir, plane, radius: info.radius, kindLabel: "hrana" };
     }
     case "face": {
-      const i = entityIndex(ctx.body, "face", ref.index, ref.sig);
-      const body = ctx.body!;
+      const { shape: body, index: i } = refTarget(ctx, ref);
       const info = entityInfo(body, { kind: "face", index: i });
       const c = info.center!;
       if (info.normal) {
@@ -377,7 +410,8 @@ function derived(ctx: ResolveCtx, ref: Extract<Ref, { kind: "derived" }>): Geo {
 /** Tečna hrany v místě nejblíže bodu `at` (bez bodu: ve středu hrany). Přímka → její směr; kružnice/oblouk → skutečná tečna, ne osa. */
 function edgeTangent(ctx: ResolveCtx, ref: Ref, at?: Vec3): Vec3 | null {
   if (ref.kind !== "edge" || !ctx.body) return null;
-  const edge = ctx.body.edges[entityIndex(ctx.body, "edge", ref.index, ref.sig)];
+  const tg = refTarget(ctx, ref);
+  const edge = tg.shape.edges[tg.index];
   if (!edge) return null;
   let best = ref.at && typeof ref.at === "object" ? ref.at.t : ref.at === "start" ? 0 : ref.at === "end" ? 1 : 0.5;
   if (at) {
@@ -566,8 +600,8 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
       let t = c.dir;
       if (p.curve.kind === "edge" && ctx.body) {
         // tečna v místě nejblíže bodu (pro oblouky)
-        const i = entityIndex(ctx.body, "edge", p.curve.index, p.curve.sig);
-        const edge = ctx.body.edges[i];
+        const tg = refTarget(ctx, p.curve);
+        const edge = tg.shape.edges[tg.index];
         let best = 0;
         let bestD = Infinity;
         for (let k = 0; k <= 20; k++) {

@@ -184,9 +184,12 @@ registerExt({
     const areaBefore = r.measureArea(face);
     const res = cvEdit(face, moves, rows, grid);
     if (!res.exact) noteFeatureWarning(tr("CV: plocha nebyla B-spline – převedla se prokladem sítí bodů (přibližně)."));
-    // ořezaná plocha (otvory, neobdélníkový obrys) se po úpravě CV vrátí v celém rozsahu parametrů
-    const natural = cvEdit(face, [], [], grid).face;
-    if (Math.abs(r.measureArea(natural) - areaBefore) > 1e-3 * Math.max(1, areaBefore)) noteFeatureWarning(tr("CV: ořez plochy se nezachová – upravená plocha má celý rozsah parametrů (otvory a obrys znovu ořízněte)."));
+    // QA3-U19: ořezaná plocha (otvory, neobdélníkový obrys) se po úpravě CV znovu ořízne původními hranicemi (B-spline
+    // a rovina – parametrizace se nemění); jen když to nejde (plocha proložená sítí bodů), zůstane celý rozsah s výstrahou
+    if (!res.retrimmed) {
+      const natural = cvEdit(face, [], [], grid).face;
+      if (Math.abs(Math.abs(r.measureArea(natural)) - Math.abs(areaBefore)) > 1e-3 * Math.max(1, Math.abs(areaBefore))) noteFeatureWarning(tr("CV: ořez plochy se nezachová – upravená plocha má celý rozsah parametrů (otvory a obrys znovu ořízněte)."));
+    }
     // nahradit na stejném místě (čísla ploch zůstanou)
     const parts = free.map((f, k) => (k === at ? res.face : f));
     return replaceFree(ctx, parts);

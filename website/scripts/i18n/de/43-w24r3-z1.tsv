@@ -1,0 +1,18 @@
+(přes společnou část)	(über den gemeinsamen Teil)
++ strana (ve směru normály)	+ Seite (in Normalenrichtung)
+− strana (proti normále)	− Seite (gegen die Normale)
+✓ asociativní obdélníkové pole {0} × {1}: vložení {2} bloku „{3}“ (sloupce, řádky a rozteče v panelu vlastností; „rozložit {2}“ = samostatné kopie)	✓ assoziative Rechteckreihe {0} × {1}: Einfügung {2} des Blocks „{3}“ (Spalten, Zeilen und Abstände im Eigenschaftenfenster; „ursprung {2}“ = einzelne Kopien)
+✓ kontrola {0}: {1} → věrná kopie modelu (po načtení přepočteny tolerance hran a vrcholů – čtečka {0} je nastaví menší než odchylka křivek od ploch, bez přepočtu vadných ploch {2}; po přepočtu přesně platné s tolerancí nejvýše {3} mm, mez {4})	✓ Prüfung {0}: {1} → getreue Kopie des Modells (Kanten- und Eckentoleranzen nach dem Einlesen neu berechnet – der {0}-Leser setzt sie kleiner als die Abweichung der Kurven von den Flächen, ohne Neuberechnung {2} ungültige Flächen; nach Neuberechnung exakt gültig mit Toleranz höchstens {3} mm, Grenze {4})
+asociativní pole	assoziative Reihe
+Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná. Objemy navíc / chybí jsou proto spočítané přes společnou část (V_navíc = V_model − V_společné), rozdílové oblasti nejsou spolehlivé.	Die Differenzprüfung weicht um {0} mm³ ab (Mehrvolumen − Fehlvolumen soll der Volumendifferenz entsprechen) – die boolesche Operation ist bei diesem Paar ungenau. Mehr- / Fehlvolumen werden daher über den gemeinsamen Teil berechnet (V_mehr = V_Modell − V_gemeinsam); die Differenzbereiche sind nicht zuverlässig.
+Kontrola rozdílů nesedí o {0} mm³ a ani výpočet přes společnou část nedá souhlasný výsledek – výsledek rozdílových těles je NESPOLEHLIVÝ (objemy navíc / chybí se nezobrazují); o shodě rozhodne rozdíl objemů a mapa odchylek.	Die Differenzprüfung weicht um {0} mm³ ab und auch die Berechnung über den gemeinsamen Teil stimmt nicht überein – die Differenzkörper sind UNZUVERLÄSSIG (Mehr- / Fehlvolumen werden nicht angezeigt); über die Übereinstimmung entscheiden Volumendifferenz und Abweichungskarte.
+Materiál chybí v modelu (reference − model): {0}	Material fehlt im Modell (Referenz − Modell): {0}
+Materiál navíc v modelu (model − reference): {0}	Zusätzliches Material im Modell (Modell − Referenz): {0}
+obdélníkové pole: počet sloupců a řádků, vzdálenost sloupců a řádků (záporná = opačný směr), úhel pole; volba Asociativní = jedno vložení bloku s polem (parametry v panelu vlastností, rozložit = kopie)	Rechteckreihe: Anzahl Spalten und Zeilen, Spalten- und Zeilenabstand (negativ = Gegenrichtung), Reihenwinkel; Option Assoziativ = eine Blockeinfügung mit Reihe (Parameter im Eigenschaftenfenster, ursprung = Kopien)
+pole-obdélníkové e1 4 3 25 20 [úhel] [asociativní]	reiherechteck e1 4 3 25 20 [winkel] [assoziativ]
+pole: nic k vložení do asociativního pole	Reihe: nichts für die assoziative Reihe
+pole: objekt {0} nejde natočit do bloku – použijte pole kopií (Vytvořit)	Reihe: Objekt {0} lässt sich nicht in den Block drehen – verwenden Sie eine Reihe aus Kopien (Erstellen)
+prohodí stranu + a − (normála roviny opačně)	vertauscht die Seiten + und − (Ebenennormale umgekehrt)
+souřadnice na kolmé ose: XY → Z, XZ → Y, YZ → X (stejně jako u Rozříznout a Rozdělit na tělesa)	Koordinate auf der senkrechten Achse: XY → Z, XZ → Y, YZ → X (wie bei Schneiden und In Körper teilen)
+Těleso „{0}“ odkazu v dílu není (přejmenované nebo sloučené) – vyberte entitu znovu.	Der Körper „{0}“ des Bezugs ist nicht im Teil (umbenannt oder vereinigt) – wählen Sie das Element erneut.
+výsledek nespolehlivý	Ergebnis unzuverlässig

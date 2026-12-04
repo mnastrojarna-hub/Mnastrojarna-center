@@ -118,15 +118,16 @@ describe("export STEP: přesná kontrola před exportem, export = model (bez Sam
   // platný; soubor STEP po zpětném načtení výchozí čtečkou ne – zapisovač to nespraví (STEP tolerance hran nenese; nastavení
   // zapisovače výsledek čtení nemění), po přepočtu tolerancí načteného souboru projde. Pravda = ⚠ out.reload-invalid
   // s doloženou příčinou, nikdy ✓ „věrná kopie“ – totéž čeká e2e cad-w22-a3 (exportFile i export z menu)
-  it("model z e2e A3 (helixSweep r 9 ve válci Ø20): model přesně platný, soubor po načtení ne, po přepočtu tolerancí ano → ⚠ out.reload-invalid s doloženou příčinou, ne ✓", { timeout: 300_000 }, async () => {
+  // vlna 24 kolo 3 (QA3-B26): kontrolní načtení hodnotí až po přepočtu tolerancí – do meze modelu = ✓ věrná kopie s poznámkou
+  it("model z e2e A3 (helixSweep r 9 ve válci Ø20): model přesně platný, soubor po načtení ne, po přepočtu tolerancí ano (do meze) → ✓ věrná kopie s výslovnou poznámkou o přepočtu", { timeout: 300_000 }, async () => {
     const ws = new MemoryWorkspace();
     const h = host();
     const r = finalizeReport(await runReport(ws, 'nový díl "Export A"\nválec 20 30\nprvek surf.helixSweep profile=thread60 radius=9 depth=0.8 pitch=1.5 turns=12 mode=cut\nexport step', h), { full: true });
     const full = r.full ?? "";
     expect(full).toMatch(/^✓ L4 těleso: přesná kontrola platnosti \(BRepCheck přesnou metodou\) – platné, ploch \d+ · [\d,]+ s$/m);
-    expect(full).toMatch(/^⚠ L4 out\.reload-invalid "Export A": kontrola STEP: .* – shoda s modelem, ale soubor po načtení NEPROJDE přesnou kontrolou platnosti \(BRepCheck přesnou metodou\): vadných ploch \d+ z \d+ \(rychlá kontrola: platné; model přesně platný\); čtečka STEP nastaví tolerance hran menší než odchylka křivek od ploch – po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou projde s tolerancí nejvýše [\d,]+e-\d mm \(mez [\d,]+e-\d mm = největší tolerance modelu\) → geometrie souboru odpovídá/m);
-    expect(full).not.toMatch(/věrná kopie/);
-    expect(r.protocol).toMatch(/check=fail/);
+    expect(full).toMatch(/kontrola STEP: soubor znovu načten jádrem – .* → věrná kopie modelu \(po načtení přepočteny tolerance hran a vrcholů – čtečka STEP je nastaví menší než odchylka křivek od ploch, bez přepočtu vadných ploch \d+ z \d+; po přepočtu přesně platné s tolerancí nejvýše [\d,]+e-\d mm, mez [\d,]+e-\d mm = největší tolerance modelu\)/m);
+    expect(full).not.toMatch(/out\.reload-invalid/);
+    expect(r.protocol).toMatch(/check=ok/);
     const d: CadDoc = ws.present();
     const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
     expect(model.validExact).toBe(true);

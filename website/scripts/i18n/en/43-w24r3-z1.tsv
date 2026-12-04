@@ -1,0 +1,18 @@
+(přes společnou část)	(via the common part)
++ strana (ve směru normály)	+ side (along the normal)
+− strana (proti normále)	− side (against the normal)
+✓ asociativní obdélníkové pole {0} × {1}: vložení {2} bloku „{3}“ (sloupce, řádky a rozteče v panelu vlastností; „rozložit {2}“ = samostatné kopie)	✓ associative rectangular array {0} × {1}: insert {2} of block „{3}“ (columns, rows and spacing in the properties panel; „explode {2}“ = separate copies)
+✓ kontrola {0}: {1} → věrná kopie modelu (po načtení přepočteny tolerance hran a vrcholů – čtečka {0} je nastaví menší než odchylka křivek od ploch, bez přepočtu vadných ploch {2}; po přepočtu přesně platné s tolerancí nejvýše {3} mm, mez {4})	✓ {0} check: {1} → faithful copy of the model (edge and vertex tolerances recomputed after reading – the {0} reader sets them smaller than the curve-to-surface deviation, without recomputation {2} faces invalid; after recomputation exactly valid with tolerance at most {3} mm, limit {4})
+asociativní pole	associative array
+Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná. Objemy navíc / chybí jsou proto spočítané přes společnou část (V_navíc = V_model − V_společné), rozdílové oblasti nejsou spolehlivé.	The difference check is off by {0} mm³ (extra volume − missing volume should equal the volume difference) – the boolean operation is inaccurate on this pair. Extra / missing volumes are therefore computed via the common part (V_extra = V_model − V_common); the difference regions are not reliable.
+Kontrola rozdílů nesedí o {0} mm³ a ani výpočet přes společnou část nedá souhlasný výsledek – výsledek rozdílových těles je NESPOLEHLIVÝ (objemy navíc / chybí se nezobrazují); o shodě rozhodne rozdíl objemů a mapa odchylek.	The difference check is off by {0} mm³ and even the computation via the common part does not agree – the difference bodies are UNRELIABLE (extra / missing volumes are not shown); the volume difference and the deviation map decide the match.
+Materiál chybí v modelu (reference − model): {0}	Material missing in the model (reference − model): {0}
+Materiál navíc v modelu (model − reference): {0}	Extra material in the model (model − reference): {0}
+obdélníkové pole: počet sloupců a řádků, vzdálenost sloupců a řádků (záporná = opačný směr), úhel pole; volba Asociativní = jedno vložení bloku s polem (parametry v panelu vlastností, rozložit = kopie)	rectangular array: number of columns and rows, column and row spacing (negative = opposite direction), array angle; option Associative = one block insert with an array (parameters in the properties panel, explode = copies)
+pole-obdélníkové e1 4 3 25 20 [úhel] [asociativní]	arrayrect e1 4 3 25 20 [angle] [associative]
+pole: nic k vložení do asociativního pole	array: nothing to put into the associative array
+pole: objekt {0} nejde natočit do bloku – použijte pole kopií (Vytvořit)	array: object {0} cannot be rotated into the block – use an array of copies (Create)
+prohodí stranu + a − (normála roviny opačně)	swaps the + and − side (plane normal reversed)
+souřadnice na kolmé ose: XY → Z, XZ → Y, YZ → X (stejně jako u Rozříznout a Rozdělit na tělesa)	coordinate on the perpendicular axis: XY → Z, XZ → Y, YZ → X (same as Split and Split into bodies)
+Těleso „{0}“ odkazu v dílu není (přejmenované nebo sloučené) – vyberte entitu znovu.	The referenced body „{0}“ is not in the part (renamed or merged) – pick the entity again.
+výsledek nespolehlivý	result unreliable

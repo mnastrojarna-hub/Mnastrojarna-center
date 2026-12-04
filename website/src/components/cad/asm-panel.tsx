@@ -794,7 +794,7 @@ export function AsmProps({
       <fieldset disabled={!!c.fixed || fixedByMate} data-placement-locked={!!c.fixed || fixedByMate || undefined} className="space-y-4 disabled:opacity-55">
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
       <Vec label={tr("Poloha [mm]")} value={c.placement.position} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, position: v } })} />
-      <Vec label={tr("Natočení X / Y / Z [°]")} value={c.placement.rotation} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, rotation: v } })} />
+      <Vec label={tr("Natočení X / Y / Z [°]")} value={c.placement.rotation} length={false} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, rotation: v } })} />
       <div className="grid grid-cols-3 gap-1.5">
         {(["X", "Y", "Z"] as const).map((a, i) => (
           <button

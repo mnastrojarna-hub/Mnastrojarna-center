@@ -1,5 +1,8 @@
 "use client";
 
+import { displayUnits, lenScale, lenUnit } from "@/cad/display-units";
+import { fmtResultText } from "@/cad/settings";
+import { useDisplayUnits } from "./use-display-units";
 import { cadLocale, tr } from "@/cad/i18n";
 import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { flushSync } from "react-dom";
@@ -666,6 +669,9 @@ type Snap = { p: Vec2; kind: SnapKind | "free"; ref?: SketchRef; hv?: "h" | "v" 
  */
 export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, snapGrid, setSnapGrid, gridStep: fixedGrid = 0, showConstraints = true, showGrid, onFinish, modelLines, hints, ref, underlay = null }: Props) {
   const entities = sketch.entities;
+  // QA3-B45: kóty, dotazy a číselné zadání v jednotce z Nastavení (mm / in); skica sama je vždy v mm
+  const du = useDisplayUnits();
+  const K = lenScale(du);
   const constraints = useMemo(() => sketch.constraints ?? [], [sketch.constraints]);
   const dims = useMemo(() => sketch.dims ?? [], [sketch.dims]);
   const emap = useMemo(() => new Map(entities.map((e) => [e.id, e])), [entities]);
@@ -1314,11 +1320,14 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     const t = dynT(key);
     if (!t.trim()) return null;
     const v = parseNum(t);
-    return Number.isFinite(v) ? v : null;
+    // délková pole (přípona mm) se zadávají v jednotce z nastavení
+    return Number.isFinite(v) ? v * (spec.find((f) => f.key === key)?.suffix === "mm" ? K : 1) : null;
   };
   const dynTyped = dyn.texts.some((t) => t.trim());
   /** rozbor prvního pole: „x;y“, „@dx;dy“, „délka<úhel“ – u obdélníku dvojice znamená šířka × výška */
-  const firstInput = spec[0] && dynT(spec[0].key).trim() ? parseInput(dynT(spec[0].key)) : null;
+  const firstInput0 = spec[0] && dynT(spec[0].key).trim() ? parseInput(dynT(spec[0].key)) : null;
+  // QA3-B45: souřadnice / délka v prvním poli v jednotce z nastavení (úhel beze změny)
+  const firstInput = !firstInput0 || K === 1 ? firstInput0 : firstInput0.kind === "polar" ? { ...firstInput0, len: firstInput0.len * K } : firstInput0.kind === "num" ? (spec[0].suffix === "mm" ? { ...firstInput0, v: firstInput0.v * K } : firstInput0) : { ...firstInput0, v: [firstInput0.v[0] * K, firstInput0.v[1] * K] as Vec2 };
   const pairWH: [number, number] | null = firstInput && (firstInput.kind === "abs" || firstInput.kind === "rel") && (tool === "rect" || tool === "rectCenter") && pts.length >= 1 ? [Math.abs(firstInput.v[0]), Math.abs(firstInput.v[1])] : null;
 
   /** `fixed` = bod je úplně určen zadanými souřadnicemi (x;y, @dx;dy od pevného bodu…) → ukotví se vazbou „Pevně“ */
@@ -2020,6 +2029,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         setAsk({
           label: tool === "fillet" ? tr("Poloměr") : tr("Vzdálenost"),
           value: lastVal.current[tool],
+          suffix: "mm",
           at: raw,
           onOk: (v) => {
             lastVal.current[tool] = v;
@@ -3356,10 +3366,10 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
                 <span key={f.key} className={cn("flex items-center gap-1 rounded px-1", act && "bg-[#dbeafe] ring-1 ring-[#2563eb]")}>
                   <span className="text-[#6b7785]">{f.label}</span>
                   <span className={cn("min-w-[3ch]", t ? "font-semibold text-[#1d4ed8]" : "text-[#9aa5b1]")}>
-                    {t || liveValue(f.key)}
+                    {t || (f.suffix === "mm" && K !== 1 ? (() => { const lv = liveValue(f.key); const n = parseNum(lv); return lv && Number.isFinite(n) ? fmt(n / K, 3) : lv; })() : liveValue(f.key))}
                     {act && <span className="animate-pulse text-[#2563eb]">|</span>}
                   </span>
-                  {f.suffix && <span className="text-[#9aa5b1]">{f.suffix}</span>}
+                  {f.suffix && <span className="text-[#9aa5b1]">{f.suffix === "mm" ? lenUnit(du) : f.suffix}</span>}
                   {dyn.locked[i] && (
                     <svg viewBox="0 0 12 12" className="h-3 w-3 text-[#1d4ed8]" aria-label={tr("zamčeno")}>
                       <rect x={2} y={5} width={8} height={6} rx={1} fill="currentColor" />
@@ -3387,7 +3397,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           {measureRes.rows.map(([k, v]) => (
             <div key={k} className="flex justify-between gap-3 border-b border-[#edf1f5] py-0.5 last:border-0">
               <span className="text-[#6b7785]">{k}</span>
-              <span className="font-mono">{v}</span>
+              <span className="font-mono" data-sketch-query-value>{fmtResultText(v, du)}</span>
             </div>
           ))}
         </div>
@@ -3740,7 +3750,9 @@ function SnapGlyph({ at, kind }: { at: Vec2; kind: SnapKind }) {
 }
 
 function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void }) {
-  const [v, setV] = useState(String(ask.value).replace(".", ","));
+  // QA3-B45: dotaz na délku (přípona mm) se ukazuje a zadává v jednotce z nastavení, výsledek jde dál v mm
+  const k = ask.suffix === "mm" ? lenScale() : 1;
+  const [v, setV] = useState(String(Math.round((ask.value / k) * 1e6) / 1e6).replace(".", ","));
   const inp = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -3758,7 +3770,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
     }
     if (Number.isFinite(n)) {
       close();
-      ask.onOk(n);
+      ask.onOk(n * k);
     }
   };
   return (
@@ -3777,7 +3789,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
         }}
         className="w-24 rounded border border-[#cfd6de] px-1.5 py-0.5 font-mono text-[12.5px] outline-none focus:border-[#2563eb]"
       />
-      {ask.suffix && <span className="text-[11px] text-[#6b7785]">{ask.suffix}</span>}
+      {ask.suffix && <span className="text-[11px] text-[#6b7785]" data-ask-unit>{ask.suffix === "mm" ? lenUnit() : ask.suffix}</span>}
       <button type="button" onClick={ok} className="rounded bg-[#2563eb] px-2 py-0.5 text-[11.5px] font-semibold text-white">
         OK
       </button>
@@ -3798,7 +3810,10 @@ function renderDim(d: SketchDim, m: Map<string, SketchEntity>, toPx: (p: Vec2) =
   const v = measureDim(m, d);
   if (v == null) return null;
   const col = bad ? "#dc2626" : hot ? "#E03930" : d.driving ? "#1d4ed8" : "#6b7785";
-  const txt = (d.type === "radius" ? "R" : d.type === "diameter" ? "Ø" : d.type === "arcLength" ? "⌒" : "") + fmt(d.driving ? d.value : v, 2) + (d.type === "angle" ? "°" : "");
+  // QA3-B45: délka v jednotce a s desetinnými místy z nastavení, úhel s desetinnými místy úhlu
+  const du = displayUnits();
+  const val = d.driving ? d.value : v;
+  const txt = (d.type === "radius" ? "R" : d.type === "diameter" ? "Ø" : d.type === "arcLength" ? "⌒" : "") + (d.type === "angle" ? fmt(val, du.angleDecimals) + "°" : fmt(val / lenScale(du), du.decimals) + (du.units === "inch" ? " in" : ""));
   const label = d.driving ? txt : `(${txt})`;
   const off = d.offset ?? [0, 10];
   const els: React.ReactNode[] = [];

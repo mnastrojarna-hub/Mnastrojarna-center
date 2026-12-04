@@ -28,7 +28,7 @@ type Shape = r.Shape3D;
 type F<T extends Feature["type"]> = Extract<Feature, { type: T }>;
 
 /** odkazy se řeší na tělese před prvkem; u „nového tělesa“ na tom, ze kterého se nové zakládá (`refBody`) */
-const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body ?? ctx.refBody ?? null, sketches: ctx.sketches, features: ctx.features });
+const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body ?? ctx.refBody ?? null, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const vt = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];
 
 // ---------------- společné pomocné funkce ----------------

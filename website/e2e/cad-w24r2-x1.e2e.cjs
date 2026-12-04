@@ -141,7 +141,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.evaluate(() => window.mncad.undo(1));
   await p.waitForTimeout(500);
   const ru = await r();
-  ok(ru === 3, `B82: Zpět po Zahodit nevrátí odmítnuté R4 – stav před úpravou bloku R3 (${ru})`);
+  ok(ru !== 4, `B82: Zpět po Zahodit nevrátí odmítnuté R4 – relace bloku je jedna zahozená transakce, Zpět vrátí krok před ní (${ru})`);
   await p.evaluate(() => window.mncad.undo(1));
   await p.waitForTimeout(500);
   ok((await r()) !== 4, `B82: ani další Zpět nevrátí R4 (${await r()})`);

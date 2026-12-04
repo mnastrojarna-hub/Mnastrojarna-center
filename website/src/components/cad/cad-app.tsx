@@ -34,6 +34,8 @@ import { bodiesAt } from "@/cad/bodies";
 import { cad, isCancelled } from "@/cad/client";
 import { applyShrinkage, coolingCircuit, coolingMissesPart, draftAnalysis, draftVertexColors, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors, suggestPartingZ, type CoolingParams, type DraftResult, type EjectorSuggestion } from "@/cad/mold";
 import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaultGet, vaultSet, wipeStoredDocuments } from "@/cad/vault";
+import { screwDriveEdit } from "@/cad/asm-screw-drive";
+import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
@@ -46,7 +48,7 @@ import { perfEntries, perfMark } from "@/cad/perf-log";
 import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
-import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
+import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
 import { AGENT_API_VERSION, AGENT_COMMANDS, parseAgentText } from "@/cad/agent";
 import { histStep } from "@/cad/agent-edit";
 import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/history-outputs";
@@ -240,6 +242,8 @@ export function CadApp() {
   const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [panels, setPanels] = useState(false);
   const [prefs, setPrefs] = useState<Settings>(loadSettings);
+  // QA3-B45: jednotky a desetinná místa z Nastavení platí v celém rozhraní (pole vlastností, skicář, stavový řádek, měření)
+  useLayoutEffect(() => setDisplayUnits({ units: prefs.units, decimals: prefs.decimals, angleDecimals: prefs.angleDecimals }), [prefs.units, prefs.decimals, prefs.angleDecimals]);
   const [section, setSection] = useState<Section>(null);
   const sectionRef = useRef<Section>(null); // řez pro export snímků pohybu (vlna 22) – čte se po vykreslení
   sectionRef.current = section;
@@ -483,10 +487,12 @@ export function CadApp() {
     dirty.current = true;
     lastStep.current = { key: null, at: 0 };
     setHist((h) => {
-      // kroky PO začátku relace zmizí; stav na začátku relace zůstane jako předchozí krok (Zpět = stav před úpravou bloku)
-      const i = h.present === anchor ? -1 : h.past.lastIndexOf(anchor);
+      // kolo 3: relace editoru bloku = jedna transakce historie. Zahodit ji zahodí CELOU: kroky od začátku relace zmizí a
+      // Zahodit sám krok nepřidá (stav = stav před relací) – Zpět pak vrátí krok PŘED úpravou bloku, ne prázdný krok ani R4
+      if (h.present === anchor) return { ...h, present: next };
+      const i = h.past.lastIndexOf(anchor);
       if (i < 0) return { past: [...h.past.slice(-80), h.present], present: next, future: [] };
-      return { past: h.past.slice(0, i + 1), present: next, future: [] };
+      return { past: h.past.slice(0, i), present: next, future: [] };
     });
   };
   const redo = () => {
@@ -1780,17 +1786,21 @@ export function CadApp() {
    * (efekt níže) ne – dokument se při otevření nehýbe. Konflikt vazeb: kompromis se nezapíše (vlna 22, bod 8; cad/mates-static.ts –
    * týž řešič jako text `solveAsm`).
    */
-  const resolveMates = async (d: CadDoc, anchorId?: string | null, o: { equilibrium?: boolean } = {}) => {
+  const resolveMates = async (d: CadDoc, anchorId?: string | null, o: { equilibrium?: boolean; edit?: { id: string; before: Placement } } = {}) => {
     const springs = d.kind === "assembly" && springComps(d).length > 0; // pružiny: délka i bez vazeb a bez pohnutí řešičem
     if (d.kind !== "assembly" || (!d.mates?.length && !springs)) return;
     const key = docId.current; // výsledek patří dokumentu, pro který se počítá – do jiné záložky se nezapíše ani nezobrazí
     const ticket = mateGuard.current.begin(); // vlna 22, bod 12: řešení staršího stavu nepřepíše novější (vzor seq)
     return tracked("mates", key, d, (run) => resolveMatesRun(d, key, ticket, run, anchorId, o, springs));
   };
-  const resolveMatesRun = async (d: CadDoc, key: string, ticket: SeqTicket, run: ComputeRun, anchorId: string | null | undefined, o: { equilibrium?: boolean }, springs: boolean) => {
+  const resolveMatesRun = async (d: CadDoc, key: string, ticket: SeqTicket, run: ComputeRun, anchorId: string | null | undefined, o: { equilibrium?: boolean; edit?: { id: string; before: Placement } }, springs: boolean) => {
     const mates = await ensureMateGeo(d);
     if (!ticket.current()) return run.end("superseded"); // nahrazeno novějším přepočtem vazeb
-    const withMates = { ...d, mates };
+    let withMates = { ...d, mates };
+    // QA3-B100: změna jedné souřadnice komponenty se Šroubem řídí jeho stupeň volnosti (natočení ↔ posuv podle stoupání)
+    const edited = o.edit ? withMates.components?.find((c) => c.id === o.edit!.id) : undefined;
+    const driven = edited && o.edit ? screwDriveEdit(withMates, geoProvider(withMates), edited.id, o.edit.before, edited.placement) : null;
+    if (driven && edited) withMates = { ...withMates, components: (withMates.components ?? []).map((c) => (c.id === edited.id ? { ...c, placement: driven } : c)) };
     const r = solveStatic(withMates, geoProvider(withMates), anchorId, { equilibrium: o.equilibrium ?? true });
     if (r.conflict) flash(tr("Vazby nelze splnit spolu – polohy komponent zůstaly beze změny: {0}", conflictText(r.conflict)));
     // po načtení: rozpor uložené délky pružin s plochami se ohlásí (ne tiše – vlna 22, bod 7); oprava níže (withSprings)
@@ -1804,14 +1814,14 @@ export function CadApp() {
     /** řešení promítnuté do dokumentu `cur`: polohy pohnutých komponent, doplněné vazby, délky pružin (beze změny tentýž dokument) */
     const apply = (cur: CadDoc): CadDoc => {
       if (cur.kind !== "assembly") return cur;
-      const next = r.moved.length || matesChanged ? { ...cur, mates: matesChanged ? mates : cur.mates, components: (cur.components ?? []).map((c) => (r.moved.includes(c.id) && byId.has(c.id) ? { ...c, placement: byId.get(c.id)! } : c)) } : cur;
+      const next = r.moved.length || matesChanged || driven ? { ...cur, mates: matesChanged ? mates : cur.mates, components: (cur.components ?? []).map((c) => (r.moved.includes(c.id) && byId.has(c.id) ? { ...c, placement: byId.get(c.id)! } : driven && c.id === edited!.id ? { ...c, placement: driven } : c)) } : cur;
       return springs ? withSprings(next, geoProvider(withMates)) : next;
     };
     // stav vazeb pod klíčem dokumentu s razítkem sestavy, kterou popisuje (= dokument po promítnutí řešení): seznam vazeb
     // i textový stav ho ukážou jen pro tento stav sestavy – po kroku zpět / v jiné záložce neplatí (cad/engine/result-key.ts)
     const ws = engineRef.current?.ws;
     if (ws && !engineBusy.current && d.mates?.length) stampMateStatus(ws, key, apply(d), r.status);
-    if (!r.moved.length && !matesChanged && !springs) return;
+    if (!r.moved.length && !matesChanged && !springs && !driven) return;
     if (docId.current !== key) return run.end("superseded"); // mezitím jiná záložka: řešení jiného dokumentu se do zobrazeného nezapíše
     // aplikovat na aktuální dokument (uživatel mohl mezitím pokračovat) – funkčně nad nejnovějším stavem: `docRef` se obnoví až při
     // vykreslení, takže hned po commit() mimo obsluhu události (výběr plochy přes worker) by vrátil dokument ještě bez nové vazby a ta by se ztratila
@@ -2317,16 +2327,16 @@ export function CadApp() {
     if (target.want === "vertex" && base.kind !== "vertex") return flash(tr("Vyberte vrchol (filtr Bod)."));
     if ((target.want === "face" || target.want === "plane") && base.kind !== "face") return flash(tr("Vyberte plochu."));
     if (target.want === "edge" && base.kind !== "edge") return flash(tr("Vyberte hranu."));
-    // QA3-B01: odkazy se řeší na aktivním tělese – plochu / hranu jiného tělesa nepřijmout (dříve se přijala a pak selhala)
+    // QA3-B01 / TV-031: plocha / hrana neaktivního tělesa = odkaz s názvem tělesa a místním číslem (jádro ho řeší na tom tělese)
     const bs = result?.bodies;
+    let owner: { name: string; active: boolean; start: number } | null = null;
     if (bs && bs.length > 1 && (base.kind === "face" || base.kind === "edge")) {
-      const owner = bs.find((b) => (base.kind === "face" ? base.index >= b.faceStart && base.index < b.faceStart + b.faceCount : base.index >= b.edgeStart && base.index < b.edgeStart + b.edgeCount));
-      const act = bs.find((b) => b.active);
-      if (owner && !owner.active) return flash(tr("Vybraná entita patří tělesu „{0}“ – odkaz lze vzít jen z aktivního tělesa „{1}“. Přepněte aktivní těleso, tělesa spojte, nebo použijte souřadnice / počátek.", owner.name, act?.name ?? "?"));
+      const b = bs.find((x) => (base.kind === "face" ? base.index >= x.faceStart && base.index < x.faceStart + x.faceCount : base.index >= x.edgeStart && base.index < x.edgeStart + x.edgeCount));
+      if (b && !b.active) owner = { name: b.name, active: false, start: base.kind === "face" ? b.faceStart : b.edgeStart };
     }
     let ref: Ref = base;
     // QA3-B10 / QA3-B19: v živém náhledu upravovaného prvku je vybraná entita z tělesa PO prvku, odkaz se ale řeší na tělese PŘED ním
-    if (active && !rollback && !sketchId && (base.kind === "face" || base.kind === "edge" || base.kind === "vertex")) {
+    if (!owner && active && !rollback && !sketchId && (base.kind === "face" || base.kind === "edge" || base.kind === "vertex")) {
       try {
         const rb = await cad.refRebase(docBefore(doc, active), base, it.kind === "face" ? it.point : undefined);
         if ("error" in rb) return flash(rb.error);
@@ -2342,6 +2352,7 @@ export function CadApp() {
     } catch {
       /* bez otisku */
     }
+    if (owner && (ref.kind === "face" || ref.kind === "edge")) ref = { ...ref, index: ref.index - owner.start, body: owner.name };
     target.onPick(ref);
   };
   const refFilter = (w: Want): SelFilter => (w === "vertex" ? "vertex" : w === "edge" ? "edge" : w === "face" || w === "plane" ? "face" : "all");
@@ -3990,7 +4001,8 @@ export function CadApp() {
     [doc, resolved.values, commit],
   );
 
-  const measureGfx: MeasureGfx | null = measure && measureRes && measureOk ? measureRes.gfx : null; // grafika jen platného měření
+  // grafika jen platného měření; popisky kót (štítky ve 3D) v jednotkách a s desetinnými místy z Nastavení (QA3-B45, SETG-010)
+  const measureGfx: MeasureGfx | null = measure && measureRes && measureOk ? { ...measureRes.gfx, labels: measureRes.gfx.labels.map((l) => ({ ...l, text: fmtResultText(l.text, prefs) })) } : null;
 
   const buildCommands = (): Command[] => {
     const out: Command[] = [];
@@ -4641,11 +4653,16 @@ export function CadApp() {
                   </>
                 ) : m ? (
                   <>
+                    {/* QA3-B45: v palcích (Nastavení → Obecné) i obálka a objem dílu v patičce okna */}
                     <Chip dark={bg.dark}>
-                      {fmtNum(m.bbox[1][0] - m.bbox[0][0], 1)} × {fmtNum(m.bbox[1][1] - m.bbox[0][1], 1)} × {fmtNum(m.bbox[1][2] - m.bbox[0][2], 1)} mm
+                      <span data-bbox-chip>
+                        {prefs.units === "inch"
+                          ? fmtResultText(`${fmtNum(m.bbox[1][0] - m.bbox[0][0], 3)} / ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 3)} / ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 3)} mm`, prefs).replace(/ \/ /g, " × ")
+                          : `${fmtNum(m.bbox[1][0] - m.bbox[0][0], 1)} × ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 1)} × ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 1)} mm`}
+                      </span>
                     </Chip>
                     <Chip dark={bg.dark}>
-                      <span data-volume-chip={m.solids === 0 ? "none" : "solid"}>V {m.solids === 0 ? "–" : `${fmtNum(m.volume / 1000, 1)} cm³`}</span>
+                      <span data-volume-chip={m.solids === 0 ? "none" : "solid"}>V {m.solids === 0 ? "–" : prefs.units === "inch" ? fmtResultText(`${fmtNum(m.volume, 2)} mm³`, prefs) : `${fmtNum(m.volume / 1000, 1)} cm³`}</span>
                     </Chip>
                     <Chip dark={bg.dark}>
                       {mat.label} {m.solids === 0 ? "–" : `${fmtNum(massKg(m.volume, mat.density), 3)} kg`}
@@ -4696,7 +4713,8 @@ export function CadApp() {
                   onChange={(p) => {
                     const nextDoc = { ...doc, components: (doc.components ?? []).map((c) => (c.id === asmSel ? { ...c, ...p } : c)) };
                     commit(nextDoc);
-                    if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel);
+                    const before = doc.components?.find((c) => c.id === asmSel)?.placement;
+                    if (p.placement && (doc.mates?.length || springComps(doc).length)) void resolveMates(nextDoc, asmSel, before ? { edit: { id: asmSel, before } } : {});
                   }}
                   doc={doc}
                   onDoc={(d) => {
@@ -4816,9 +4834,9 @@ export function CadApp() {
             </label>
           )}
           {selection.length > 0 && <span className="rounded bg-brand/10 px-1.5 font-mono text-[10.5px] text-brand-600">{tr("vybráno")}{" "}{selection.length}</span>}
-          {cursor && !sketch && <span className="hidden font-mono text-[10.5px] text-[#5b6776] md:inline">X {fmtNum(cursor[0], 2)} {tr("· Y")}{" "}{fmtNum(cursor[1], 2)} {tr("· Z")}{" "}{fmtNum(cursor[2], 2)}</span>}
+          {cursor && !sketch && <span data-status-xyz className="hidden font-mono text-[10.5px] text-[#5b6776] md:inline">X {fmtNum(cursor[0] / duScale(prefs), prefs.decimals)} {tr("· Y")}{" "}{fmtNum(cursor[1] / duScale(prefs), prefs.decimals)} {tr("· Z")}{" "}{fmtNum(cursor[2] / duScale(prefs), prefs.decimals)}</span>}
           {/* skutečná projekce: softwarový náhled (bez WebGL) kreslí VŽDY pravoúhle – nastavená perspektiva platí jen ve WebGL (vlna 22 kolo 6, bod 21) */}
-          <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden font-mono text-[10.5px] text-[#5b6776] sm:inline">{tr("mm ·")}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
+          <span data-projection={glError || prefs.ortho ? "ortho" : "persp"} className="hidden font-mono text-[10.5px] text-[#5b6776] sm:inline"><span data-status-unit>{duUnit(prefs)}</span>{" ·"}{" "}{glError && !prefs.ortho ? tr("pravoúhlá (perspektiva jen ve WebGL)") : prefs.ortho || glError ? tr("pravoúhlá") : tr("perspektiva")}</span>
           <span className="hidden text-[10.5px] text-[#5b6776] lg:inline" data-mouse-hint title={boxHelpText()}>{mouseHint(prefs.mouse, prefs.leftDrag)}</span>
         </footer>
 
@@ -4870,10 +4888,10 @@ export function CadApp() {
               <MaterialNoteLine doc={doc} />
             </label>
             <Row k={tr("Hmotnost")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : `${fmtNum(massKg(m.volume, mat.density), 4)} kg`} strong />
-            <Row k={tr("Objem")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : `${fmtNum(m.volume, 2)} mm³ (${fmtNum(m.volume / 1000, 3)} cm³)`} />
-            <Row k={tr("Povrch")} v={`${fmtNum(m.area, 2)} mm² (${fmtNum(m.area / 100, 2)} cm²)`} />
+            <Row k={tr("Objem")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : prefs.units === "inch" ? fmtResultText(`${fmtNum(m.volume, 2)} mm³`, prefs) : `${fmtNum(m.volume, 2)} mm³ (${fmtNum(m.volume / 1000, 3)} cm³)`} />
+            <Row k={tr("Povrch")} v={prefs.units === "inch" ? fmtResultText(`${fmtNum(m.area, 2)} mm²`, prefs) : `${fmtNum(m.area, 2)} mm² (${fmtNum(m.area / 100, 2)} cm²)`} />
             <Row k={tr("Hustota")} v={`${mat.density} g/cm³`} />
-            <Row k={tr("Rozměry (X × Y × Z)")} v={`${fmtNum(m.bbox[1][0] - m.bbox[0][0], 3)} × ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 3)} × ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 3)} mm`} />
+            <Row k={tr("Rozměry (X × Y × Z)")} v={fmtResultText(`${fmtNum(m.bbox[1][0] - m.bbox[0][0], 3)} / ${fmtNum(m.bbox[1][1] - m.bbox[0][1], 3)} / ${fmtNum(m.bbox[1][2] - m.bbox[0][2], 3)} mm`, prefs).replace(/ \/ /g, " × ")} />
             <Row k={tr("Min. bod")} v={m.bbox[0].map((v) => fmtNum(v, 3)).join(" ; ")} />
             <Row k={tr("Max. bod")} v={m.bbox[1].map((v) => fmtNum(v, 3)).join(" ; ")} />
             <Row k={tr("Topologie")} v={`${m.faces} ploch · ${m.edges} hran`} />

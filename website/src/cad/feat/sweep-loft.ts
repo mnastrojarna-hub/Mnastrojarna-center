@@ -31,7 +31,7 @@ export type PWire = { wire: r.Wire; depth: number; area: number };
 /** Rámec řezu: bod na dráze, tečna, normála (osa X profilu), délkový parametr 0–1. */
 export type Frame = { p: Vec3; t: Vec3; n: Vec3; s: number };
 
-const rctx = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+const rctx = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const vt = (v: r.Vector): Vec3 => [v.x, v.y, v.z];
 const EPS = 1e-9;
 

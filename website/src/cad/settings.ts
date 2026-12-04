@@ -314,7 +314,7 @@ export function fmtLen(mm: number, s: Pick<Settings, "units" | "decimals">): str
  * a s nastaveným počtem desetinných míst délky; úhly (°) s desetinnými místy úhlu. Čísla bez jednotky (souřadnice,
  * směry) zůstávají. Čísla jsou ve formátu jazyka rozhraní (tak je píše jádro).
  */
-export function fmtResultText(text: string, s: Pick<Settings, "units" | "decimals" | "angleDecimals">): string {
+export function fmtResultText(text: string, s: { units: Settings["units"]; decimals: number; angleDecimals: number }): string {
   const loc = cadLocale();
   const parts = new Intl.NumberFormat(loc).formatToParts(12345.6);
   const dec = parts.find((p) => p.type === "decimal")?.value ?? ".";
