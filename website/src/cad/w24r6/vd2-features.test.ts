@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { patternArcs, viewArcs } from "../drawing-centers";
 import { angLabel, angNominal } from "../dim-angles";
-import { runLines } from "./vd2-harness";
+import { kernelOnce, runLines } from "./vd2-harness";
+import { AGENT_GUIDE } from "../agent-guide";
 import type { ViewEnt } from "../drawing";
 
 const T = 180_000;
@@ -324,5 +325,71 @@ describe("R4O1-12 – drážka pro pero na hřídeli: poloha souměrná k ose d�
     expect(x.txt).toMatch(/\w+ 14 \(poloha Vysunutí 1 – Y -1\)/);
     expect(sh.dc.items.find((i) => /^skpos:.*:1$/.test(i.id))?.status).toBe("ok");
     expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+  }, T);
+});
+
+describe("R4O1-16 – kapsa zespodu: kóty v pohledu, kde je vidět (spodní), kóta na skryté hraně ⚠", () => {
+  const POCKET = (views: string) => [
+    'nový díl "Kapsa T23"',
+    "kvádr 120 80 20",
+    "skica XY: obdélník 50 30 v 45 35 zaoblení-rohů 5",
+    "vysunout 8 odebrat",
+    `výkres A3 na šířku pohledy ${views}`,
+  ];
+  it("s pohledem spodní: Chytré kóty i dokótovat kótují kapsu ve spodním pohledu, v horním nic, hloubka jednou – R8 úplná", async () => {
+    const x = await runLines([...POCKET("přední,horní,spodní"), "výkres dokótovat", "výkres kontrola úplnosti", "výkres stav"]);
+    const sh = (await x.sheet())!;
+    const dims = sh.s.annotations.filter((a) => a.type === "dim");
+    expect(dims.filter((a) => a.view === "top")).toHaveLength(0);
+    expect(dims.filter((a) => a.view === "bottom").length).toBeGreaterThanOrEqual(5);
+    expect(x.txt).toMatch(/spodní: [^\n]*↧8/);
+    // hloubka kapsy jen jednou (↧8), ne ještě „8“ v předním pohledu
+    expect(x.txt).not.toMatch(/přední: [^\n]*\b8\b/);
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+    expect(sh.dc.hidden ?? []).toHaveLength(0);
+  }, T);
+  it("ruční kóta na čárkované hraně horního pohledu, list má pohled spodní → ⚠ s odkazem na spodní pohled", async () => {
+    const x = await runLines([...POCKET("přední,horní,spodní skryté ano"), "výkres kóta vodorovně pohled horní 20 50 70 50", "výkres kontrola úplnosti", "výkres stav"]);
+    const sh = (await x.sheet())!;
+    const man = sh.s.annotations.find((a) => a.type === "dim" && a.view === "top" && !a.auto)!;
+    expect(man).toBeDefined();
+    expect(sh.dc.hidden).toEqual([{ ann: man.id, view: "top", alt: "bottom" }]);
+    expect(x.txt).toContain(`kóta ${man.id} na skryté (čárkované) hraně v pohledu horní – v pohledu spodní je hrana viditelná, kótujte tam`);
+  }, T);
+  it("bez pohledu spodní je kóta skryté hrany přípustná (výjimka návodu) – bez ⚠; viditelná hrana bez ⚠", async () => {
+    const x = await runLines([...POCKET("přední,horní skryté ano"), "výkres kóta vodorovně pohled horní 20 50 70 50"]);
+    expect((await x.sheet())!.dc.hidden ?? []).toHaveLength(0);
+    expect(x.txt).not.toMatch(/na skryté \(čárkované\) hraně/);
+    const y = await runLines([...POCKET("přední,horní,spodní skryté ano"), "výkres kóta vodorovně pohled horní 0 80 120 80"]);
+    expect((await y.sheet())!.dc.hidden ?? []).toHaveLength(0);
+  }, T);
+});
+
+describe("R4O1-20 – pravidlo strany plochy u dílu s více tělesy platí pro obálku aktivního tělesa", () => {
+  it("příklad tupého svaru V z návodu projde bez ⚠ select.fallback a vybere čelo aktivní desky (x = 0)", async () => {
+    const block = /```\n(nový díl Tupý spoj\n[\s\S]*?)```/.exec(AGENT_GUIDE)?.[1];
+    expect(block).toBeDefined();
+    const lines = block!.split("\n").map((l) => l.replace(/\s+#.*$/, "").trim()).filter(Boolean);
+    expect(lines).toContain("svar tupý V 60 otupení 1 mezera 2 plocha +X");
+    const x = await runLines(lines);
+    expect(x.txt).not.toMatch(/plocha podle pravidla nenalezena/);
+    expect(x.txt).not.toMatch(/select\.fallback/);
+    const w = x.doc.features.find((f) => f.type === "ext" && f.ext === "weld.groove") as { body?: string; data: { faces: number[] } } | undefined;
+    expect(w?.data.faces).toHaveLength(1);
+    const kernel = await kernelOnce();
+    // indexy ploch svaru patří jeho tělesu PŘED svarem (svar úpravu vyřízne a plochy přečísluje)
+    expect(w!.body).toBe("Těleso 1");
+    const t = (await kernel.topology({ ...x.doc, activeBody: w!.body, features: x.doc.features.slice(0, x.doc.features.indexOf(w as never)) }))!;
+    const f = t.faces.find((q) => q.index === w!.data.faces[0])!;
+    expect(f.normal![0]).toBeCloseTo(1, 6);
+    expect(f.center![0]).toBeCloseTo(0, 6);
+    expect(t.activeBbox?.[1][0]).toBeCloseTo(0, 6);
+  }, T);
+  it("pravidlo +X u druhého tělesa a u jediného tělesa: obálka tělesa, bez ⚠", async () => {
+    const x = await runLines(['nový díl "Dvě desky T24"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "skořepina 2 otevřít +X"]);
+    expect(x.txt).not.toMatch(/plocha podle pravidla nenalezena/);
+    const y = await runLines(['nový díl "Dvě desky T24"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "těleso 1", "skořepina 2 otevřít +X"]);
+    expect(y.txt).not.toMatch(/plocha podle pravidla nenalezena/);
   }, T);
 });

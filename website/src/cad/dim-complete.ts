@@ -140,6 +140,8 @@ export type DimCompleteResult = {
   overridden?: { ann: string; text: string }[];
   /** R4O1-11: úhel na listu kótou úhlu i délkami (předurčený rozměr bez závorky – R18b ⚠): položka, kóta úhlu */
   overdet?: { item: string; label: string; ann: string }[];
+  /** R4O1-16: kóty / popisy na skryté hraně, která je v protilehlém pohledu listu viditelná (⚠): kóta, pohled, protilehlý pohled */
+  hidden?: { ann: string; view: string; alt: string }[];
   tol: {
     /** vyznačené funkční prvky (+ funkční rozměry listu) */
     marked: number;

@@ -11,7 +11,7 @@ import { nextViewLetter } from "./drawing-views-agent";
 import { agentToView, makeManualDim, viewToAgent } from "./drawing-marks";
 import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { isAuxDim } from "./dim-tol";
-import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
+import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet } from "./drawing";
 import { centerCheck } from "./drawing-centers";
 import { dimRuleIssues } from "./drawing-dimrules";
@@ -32,7 +32,7 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
     const other = (doc.drawings ?? []).find((x) => dimmed(x));
     if (other) return { items: [], size: { ok: 0, total: 0 }, pos: { ok: 0, total: 0 }, aux: [], unchecked: [tr("list bez kót – rozměry dílu nese list „{0}“", other.name || tr("list {0}", (doc.drawings ?? []).indexOf(other) + 1))], baked: false, brep: false, overridden: [], tol: { marked: 0, ok: 0, missing: [], over: [] } };
   }
-  return checkSheet({
+  const r = checkSheet({
     doc,
     views: res.views,
     annotations: anns,
@@ -42,6 +42,69 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
     dimFunctional: o.dimFunctional ?? [],
     ...(res.brep ? { brep: res.brep } : {}),
   });
+  // R4O1-16: kóty na skryté hraně, která je v protilehlém pohledu listu vidět
+  const hid = hiddenDims(res.views, anns);
+  if (hid.length) r.hidden = hid;
+  return r;
+}
+
+/**
+ * R4O1-16: kóta / popis na skryté (čárkované) hraně, když list má protilehlý pohled, kde je táž hrana viditelná (kapsa zespodu
+ * kótovaná v pohledu shora s pohledem spodním na listu) – ⚠ (skryté hrany se nekótují). Bez protilehlého pohledu (díra
+ * zespodu, list bez pohledu spodního) se nehlásí. Kóta, jejíž některý konec leží jen na skryté hraně a v protilehlém pohledu
+ * jsou všechny konce na viditelných hranách; Ø / R na skryté kružnici, popis s hrotem na skryté hraně obdobně.
+ */
+export function hiddenDims(views: readonly PlacedView[], anns: readonly DrawingAnnotation[]): { ann: string; view: string; alt: string }[] {
+  const TOL = 0.05;
+  const segD = (a: Vec2, b: Vec2, p: Vec2) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l2 = dx * dx + dy * dy;
+    const u = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+    return Math.hypot(a[0] + u * dx - p[0], a[1] + u * dy - p[1]);
+  };
+  const on = (v: PlacedView, p: Vec2, hidden: boolean) =>
+    (v.ents ?? []).some((e) => !!e.hidden === hidden && (e.t === "line" ? segD(e.a, e.b, p) <= TOL : Math.abs(Math.hypot(p[0] - e.c[0], p[1] - e.c[1]) - e.r) <= TOL));
+  // hrana v souřadnici c osy k pohledu: úsečka kolmá na osu (obě souřadnice k = c) nebo krajní bod kružnice / oblouku
+  const refAt = (v: PlacedView, k: 0 | 1, c: number, hidden: boolean) =>
+    (v.ents ?? []).some((e) => !!e.hidden === hidden && (e.t === "line" ? Math.abs(e.a[k] - c) <= TOL && Math.abs(e.b[k] - c) <= TOL : Math.abs(Math.abs(e.c[k] - c) - e.r) <= TOL));
+  const circ = (v: PlacedView, c: Vec2, r: number, hidden: boolean) => (v.ents ?? []).some((e) => e.t === "arc" && !!e.hidden === hidden && Math.abs(e.r - r) <= TOL && Math.hypot(e.c[0] - c[0], e.c[1] - c[1]) <= TOL);
+  // bod pohledu v → protilehlý pohled w (hloubka podél směru pohledu se v průmětu neuplatní)
+  const map = (v: PlacedView, w: PlacedView, p: Vec2): Vec2 => {
+    const x = v.cam!.x;
+    const up = upOf(v.cam!);
+    return projQ(w.cam!, [x[0] * p[0] - up[0] * p[1], x[1] * p[0] - up[1] * p[1], x[2] * p[0] - up[2] * p[1]]);
+  };
+  const out: { ann: string; view: string; alt: string }[] = [];
+  for (const a of anns) {
+    if (a.type !== "dim" && a.type !== "callout") continue;
+    const v = views.find((x) => x.key === a.view);
+    if (!v?.cam || !v.ents?.length || v.brk?.length) continue;
+    const w = views.find((x) => x !== v && x.cam && x.ents?.length && !x.brk?.length && x.cam.d[0] * v.cam!.d[0] + x.cam.d[1] * v.cam!.d[1] + x.cam.d[2] * v.cam!.d[2] < -0.999);
+    if (!w) continue;
+    if (a.type === "dim" && (a.kind === "diameter" || a.kind === "radius")) {
+      if (circ(v, a.c, a.r, true) && !circ(v, a.c, a.r, false) && circ(w, map(v, w, a.c), a.r, false)) out.push({ ann: a.id, view: v.key, alt: w.key });
+      continue;
+    }
+    if (a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical")) {
+      // vynášecí čáry vodorovné / svislé kóty: hrana v jejich souřadnici (úsečka kolmá na směr kóty, krajní bod oblouku) je
+      // jen skrytá; v protilehlém pohledu (osa kóty tam vodorovně / svisle podle kamery) jsou obě viditelné
+      const k = a.kind === "horizontal" ? 0 : 1;
+      const xv = k === 0 ? v.cam.x : upOf(v.cam);
+      const kw = Math.abs(xv[0] * w.cam!.x[0] + xv[1] * w.cam!.x[1] + xv[2] * w.cam!.x[2]) > 0.99 ? 0 : 1;
+      const hid = [a.a, a.b].some((p) => refAt(v, k, p[k], true) && !refAt(v, k, p[k], false));
+      if (hid && [a.a, a.b].every((p) => refAt(w, kw, map(v, w, p)[kw], false))) out.push({ ann: a.id, view: v.key, alt: w.key });
+      continue;
+    }
+    if (a.type !== "callout" || !a.tip) continue;
+    if (on(v, a.tip, true) && !on(v, a.tip, false) && on(w, map(v, w, a.tip), false)) out.push({ ann: a.id, view: v.key, alt: w.key });
+  }
+  return out;
+}
+
+/** R4O1-16: texty ⚠ kót na skryté hraně (stav, kontrola úplnosti, export) */
+export function hiddenDimTexts(r: DimCompleteResult | null): string[] {
+  return (r?.hidden ?? []).map((x) => tr("kóta {0} na skryté (čárkované) hraně v pohledu {1} – v pohledu {2} je hrana viditelná, kótujte tam (výkres smazat {0} a výkres dokótovat)", x.ann, viewName(x.view), viewName(x.alt)));
 }
 
 const itemShort = itemText;
@@ -62,7 +125,7 @@ export const incompleteWarning = (r: DimCompleteResult) => tr(DIMS_INCOMPLETE_KE
 /** varování listu pro export (cad/drawing-export.ts `renderSheet`): neúplné kóty a funkční prvky bez tolerance */
 export function dimExportWarnings(r: DimCompleteResult | null): string[] {
   if (!r) return [];
-  return [...(dimsIncomplete(r) ? [incompleteWarning(r)] : []), ...dimCheckIssues(r, { withTol: true }).filter((i) => i.kind === "tolerance-missing").map((i) => i.text), ...overdetTexts(r)];
+  return [...(dimsIncomplete(r) ? [incompleteWarning(r)] : []), ...dimCheckIssues(r, { withTol: true }).filter((i) => i.kind === "tolerance-missing").map((i) => i.text), ...overdetTexts(r), ...hiddenDimTexts(r)];
 }
 
 /**
@@ -97,6 +160,7 @@ export function dimCheckIssues(r: DimCompleteResult | null, o: { sheetId?: strin
   if (o.withTol && r.tol.stale)
     out.push({ level: "warn", code: "drawing.tolerance-missing", kind: "tolerance-missing", text: tr("funkční prvky a základny označené na starší revizi modelu ({0}) se nekontrolují – označte je znovu (funkční F… / základna A F…)", r.tol.stale), data: data({ functional: true, stale: r.tol.stale }), ...base });
   for (const [i, t] of overdetTexts(r).entries()) out.push({ level: "warn", code: "drawing.dim-chain-closed", kind: "other", text: t, data: data({ ids: [r.overdet![i].ann], item: r.overdet![i].item }), ...base });
+  for (const [i, t] of hiddenDimTexts(r).entries()) out.push({ level: "warn", code: "drawing.warning", kind: "other", text: t, data: data({ ids: [r.hidden![i].ann], view: r.hidden![i].view, alt: r.hidden![i].alt }), ...base });
   if (r.tol.over.length) out.push({ level: "note", code: "drawing.tol-nonfunctional", kind: "tol-nonfunctional", text: r.tol.over.map((x) => `${x.label} ${x.tol}`).join(", "), data: data({ anns: r.tol.over.map((x) => x.ann) }), ...base });
   return out;
 }

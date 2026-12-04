@@ -274,9 +274,20 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
             edges.push({ index: i });
           }
         }
+        // R4O1-20: víc těles – obálka aktivního tělesa (pravidla stran +X / horní… vybírají z jeho ploch, ne z obálky dílu)
+        const act = res.bodies && res.bodies.length > 1 ? res.bodies[0] : null;
+        let activeBbox: [[number, number, number], [number, number, number]] | undefined;
+        if (act)
+          for (let i = act.faceStart; i < act.faceStart + act.faceCount; i++) {
+            const bb = lists.faces[i]?.boundingBox;
+            if (!bb) continue;
+            const [lo, hi] = bb.bounds;
+            bb.delete?.();
+            activeBbox = activeBbox ? [[0, 1, 2].map((k) => Math.min(activeBbox![0][k], lo[k])) as [number, number, number], [0, 1, 2].map((k) => Math.max(activeBbox![1][k], hi[k])) as [number, number, number]] : [[lo[0], lo[1], lo[2]], [hi[0], hi[1], hi[2]]];
+          }
         body?.delete?.();
         body = sh;
-        reply(post, m, { faces, edges, bbox: res.metrics.bbox, metrics: res.metrics, bodies: res.bodies });
+        reply(post, m, { faces, edges, bbox: res.metrics.bbox, metrics: res.metrics, bodies: res.bodies, ...(activeBbox ? { activeBbox } : {}) });
         break;
       }
       case "inspect": {
