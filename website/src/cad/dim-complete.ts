@@ -1274,14 +1274,17 @@ function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec
   const live = views.filter((v) => v.cam && !v.brk);
   let v: CheckView | undefined;
   let p: Vec3 | undefined;
-  const pl = g.planes?.[0];
-  const cn = g.cones?.[0];
-  if (pl?.box) {
+  // REG4-2-8: kterákoli plocha skupiny, která je v některém pohledu listu úsečkou (pohled podél hrany sražení) – dřív jen první
+  // plocha skupiny (hrana ∥ Y bez předního pohledu → „sražení není v žádném pohledu vidět“, ač pravý pohled hrany ∥ X ukazuje)
+  for (const pl of g.planes ?? []) {
+    if (!pl.box) continue;
     const k = [0, 1, 2].find((j) => Math.abs(pl.n[j]) < 1e-4);
-    if (k === undefined) return null;
+    if (k === undefined) continue;
     v = live.find((x) => Math.abs(x.cam!.d[k]) > 0.999);
     p = [0, 1, 2].map((j) => (pl.box![0][j] + pl.box![1][j]) / 2) as Vec3;
-  } else if (cn) {
+    if (v) break;
+  }
+  for (const cn of v ? [] : (g.cones ?? [])) {
     v = live.find((x) => Math.abs(dot(x.cam!.d, cn.dir)) < 1e-3);
     if (v?.cam) {
       // bod na povrchu kužele ve středu sražení, v rovině pohledu (kolmo na osu, ve směru „nahoru“ pohledu)
@@ -1292,6 +1295,7 @@ function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec
       const perp: Vec3 = [up[0] - u * cn.dir[0], up[1] - u * cn.dir[1], up[2] - u * cn.dir[2]];
       const l = Math.hypot(...perp) || 1;
       p = [0, 1, 2].map((j) => cn.p[j] + cn.dir[j] * t + (perp[j] / l) * r) as Vec3;
+      break;
     }
   }
   if (!v?.cam || !p) return null;

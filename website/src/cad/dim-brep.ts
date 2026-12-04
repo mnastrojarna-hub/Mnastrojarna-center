@@ -719,9 +719,10 @@ function viewOf(q: DimReq, views: readonly CheckView[]): string | undefined {
     if (k) return viewForAxis(views, k.k);
   }
   // šikmá rovina sražení: pohled podél hrany sražení (osa, ve které normála nemá složku) – sražení je tam úsečka
-  const pl = q.brepGeom?.planes?.[0];
-  const k = pl ? [0, 1, 2].find((j) => Math.abs(pl.n[j]) < 1e-4) : undefined;
-  if (k !== undefined) {
+  // (REG4-2-8: kterákoli plocha skupiny – hrany sražení ∥ X jsou úsečkou v pravém pohledu, i když první plocha má hranu ∥ Y)
+  for (const pl of q.brepGeom?.planes ?? []) {
+    const k = [0, 1, 2].find((j) => Math.abs(pl.n[j]) < 1e-4);
+    if (k === undefined) continue;
     const v = views.find((x) => x.cam && !x.brk && Math.abs(x.cam.d[k]) > 0.999);
     if (v) return v.key;
   }

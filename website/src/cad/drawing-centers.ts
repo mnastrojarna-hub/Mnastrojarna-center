@@ -71,7 +71,10 @@ export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): Cen
   const out: CenterArc[] = [];
   for (const e of arcs) {
     const tol = Math.max(2e-3, 2e-4 * e.r);
-    const same = arcs.filter((x) => Math.abs(x.r - e.r) <= tol && near(x.c, e.c, tol));
+    // kružnice rozdělená švem na dvě půlky (zahloubení v kruhovém poli – REG4-2-7): průmět natočené kopie dá půlky se středy
+    // posunutými o setiny mm (0,015 mm u R9) – na sjednocení se bere volnější shoda středu a poloměru (3 ‰ R, aspoň 0,02 mm)
+    const tolM = Math.max(0.02, 3e-3 * e.r);
+    const same = arcs.filter((x) => Math.abs(x.r - e.r) <= tolM && near(x.c, e.c, tolM));
     // přerušená kružnice (díra): oblouky téhož středu a poloměru POKRÝVAJÍ aspoň 300° – sjednocení úhlů, ne součet (konec drážky
     // pro pero: horní hrana na válci a hrana dna se v pohledu shora kryjí – 2 × 180° je pořád jen půlkruh, OPP1-14)
     if (coverDeg(same) >= 300) continue;
@@ -160,6 +163,10 @@ export function patternArcs<T extends { c: Vec2; r: number }>(arcs: readonly T[]
     const grp = [a, ...left.filter((b) => Math.abs(b.r - a.r) <= tolR)];
     for (const b of grp) if (b !== a) left.splice(left.indexOf(b), 1);
     if (grp.length < PATTERN_MIN) continue;
+    // REG4-2-7: aspoň 8 RŮZNÝCH středů (zuby) – půlky kružnic děr / zahloubení kruhového pole (4 díry × 2 oblouky) vzor nejsou
+    const centers: Vec2[] = [];
+    for (const b of grp) if (!centers.some((c) => near(c, b.c, tolR))) centers.push(b.c);
+    if (centers.length < PATTERN_MIN) continue;
     const cx = grp.reduce((m, b) => m + b.c[0], 0) / grp.length;
     const cy = grp.reduce((m, b) => m + b.c[1], 0) / grp.length;
     const d = grp.map((b) => Math.hypot(b.c[0] - cx, b.c[1] - cy));
