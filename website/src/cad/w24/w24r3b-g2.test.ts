@@ -120,6 +120,13 @@ describe("MOD-gear.wormwheel – šnekové kolo m2 z30 q10 z1=1 pravé (dřív p
       expect(codes(r, doc, "check.invalid")).toEqual([]);
     }
   }, 240_000);
+  // souhra se z1 (QA3-B26, kontrola exportu s přepočtem tolerancí): STEP téhož kola je věrná kopie – ✓, ne ⚠ out.reload-invalid
+  it("export STEP kola (cesta textem): kontrola zpětným načtením ✓, žádné out.reload-invalid", async () => {
+    const r = await run(script("worm", ["export step"]));
+    expect(codes(r, T("worm"), "out.reload-invalid")).toEqual([]);
+    expect(r.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
+    expect(r.entries.some((e) => e.level === "ok" && /kontrola STEP: .*věrná kopie/.test(e.text)), JSON.stringify(r.entries.filter((e) => /STEP/.test(e.text)).map((e) => `${e.level} ${e.text}`))).toBe(true);
+  }, 240_000);
 });
 
 describe("MOD-surf.patch – Záplata z hran po celém okraji plochy tvaru L (dřív model přesně neplatný, valid=0)", () => {
