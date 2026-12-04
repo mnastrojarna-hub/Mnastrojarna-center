@@ -303,6 +303,10 @@ let browser = null;
   await pSmall.evaluate(async (base64) => { try { await window.mncad.importFile({ name: 'deska-velka.step', base64 }, { as: 'tab' }); } catch { /* */ } }, b64);
   await pSmall.waitForTimeout(2000);
   const dlgS = await openShare(pSmall);
+  // vlna 24 (R20): obnovené sezení má z kroku výše už odeslaný odkaz na tutéž sestavu → dialog se nejdřív zeptá „Odkaz ukazuje
+  // starší stav – vytvořit nový?“ a sám nic nevytváří; nový odkaz = potvrzení tlačítkem (pak teprve limit úložiště)
+  const staleS = dlgS.locator('[data-share-stale]');
+  if (await staleS.isVisible({ timeout: 8000 }).catch(() => false)) await staleS.getByRole('button', { name: 'Vytvořit nový odkaz', exact: true }).click();
   await pSmall.waitForFunction(() => /příliš velký/.test(document.querySelector('div.fixed.z-\\[70\\]')?.textContent || ''), null, { timeout: 120000 }).catch(() => {});
   const tS = await dlgS.innerText();
   ok(/příliš velký/.test(tS) && /limit úložiště je 0,2 MB/.test(tS), 'nad limit úložiště: hlášení s velikostí a limitem');

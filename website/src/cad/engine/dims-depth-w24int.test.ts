@@ -132,6 +132,18 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
     expect(formatConsole(r)).not.toMatch(/díra v geometrii nenalezena/);
   }, 240_000);
 
+  it("tupý svar V: převýšení housenky (část válce R…) ani boky svarového kovu nejsou položkou kontroly – značka svaru je určí", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Tupý spoj"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "těleso 1", "svar tupý V 60 otupení 1 mezera 2 plocha +X", "výkres A3 na šířku pohledy přední,horní,levý", "výkres kontrola kót", "výkres export svg"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
+    expect(txt).not.toMatch(/chybí: [^\n]*R18,0/);
+    // úkosy desek (příprava svaru) zůstávají „nezkontrolováno“, ne vynechané potichu
+    expect(checkLine(r)).toMatch(/nezkontrolováno: šikmé rovinné plochy F\d+, F\d+ \(/);
+    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+    expect([...host.files.files.keys()].filter((n) => n.endsWith(".svg"))).toHaveLength(1);
+  }, 240_000);
+
   it("kapsa z odebraného kvádru (Chytré kóty bez popisu ↧) dál chce polohu dna Z 12 – beze změny", async () => {
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), ['nový díl "Kapsa"', "kvádr 100 60 20", "kvádr 40 20 8 v 30 20 12 odebrat", "výkres A3 na šířku pohledy přední,horní", "výkres nepředepsané ISO 2768-mK", "kótovat", "výkres kontrola kót"].join("\n"), host);

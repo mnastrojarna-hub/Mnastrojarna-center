@@ -15,6 +15,7 @@ import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } fro
 import { makeDrawing, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing } from "./drawing-dims";
 import { partGeom } from "./drawing-dims-geom";
+import { withoutFaces } from "./dim-brep";
 import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
@@ -31,7 +32,7 @@ import type { CadDoc, MeshData } from "./types";
 import { blobId, missingBlobs, putBlobAs } from "./blobs";
 import { perfMark } from "./perf-log";
 import { formNotesOfDoc, springMarksOf } from "./drawing-doc";
-import { hasWelds, weldMarksOf } from "./drawing-welds";
+import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
 import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
 import { gearTablesOf } from "./gears/data";
@@ -426,7 +427,14 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
         const geom = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
         // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
-        const brep = dd.kind !== "assembly" ? (geom ?? brepOf(body)) : undefined;
+        let brep = dd.kind !== "assembly" ? (geom ?? brepOf(body)) : undefined;
+        // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
+        if (brep && hasWelds(dd)) {
+          const b = await buildShape(dd);
+          const names = weldBodyNames(dd, b.status);
+          const sub = b.bodies.filter((x) => names.has(x.name)).flatMap((x) => brepOf(x.shape as Parameters<typeof partGeom>[0]) ?? []);
+          if (sub.length) brep = withoutFaces(brep, sub);
+        }
         const out = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
         reply(post, m, brep ? { ...out, brep } : out);
         break;

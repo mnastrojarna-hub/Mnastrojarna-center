@@ -102,6 +102,32 @@ export function holeInBody(g: PartGeom, c: V3, dir: V3, r: number): boolean {
   return g.cyls.some((x) => !x.ext && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-3 && axisDist(c, x.p, x.dir) < 0.05 && x.r <= r + 0.01 && x.r >= 0.6 * r - 0.01);
 }
 
+/**
+ * Výtah bez ploch jiných těles (`sub` = výtahy těles svarového kovu): svar určuje značka ISO 2553, ne kóty – převýšení
+ * housenky (část válce R…) ani boky svarového kovu nejsou položkou kontroly. Plocha se páruje podle přesné geometrie
+ * (druh, plocha, osa / normála, poloměry, rozsah) – indexy ploch (F…) ostatních těles zůstávají.
+ */
+export function withoutFaces(g: PartGeom, sub: readonly PartGeom[]): PartGeom {
+  const eq = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]!) <= 1e-6 * (1 + Math.abs(v)));
+  const keyCyl = (x: GCyl) => [...x.p, ...x.dir, x.r, x.t0, x.t1, x.area, x.ext ? 1 : 0];
+  const keyCone = (x: GCone) => [...x.p, ...x.dir, x.r0, x.r1, x.t0, x.t1, x.area];
+  const keyTor = (x: GTorus) => [...x.p, ...x.dir, x.R, x.r, x.t, x.area];
+  const keyPl = (x: GPlane) => [...x.n, ...x.c, x.area];
+  const drop = <T>(xs: readonly T[], others: readonly T[], key: (x: T) => number[]) => {
+    const ks = others.map(key);
+    return xs.filter((x) => !ks.some((k) => eq(key(x), k)));
+  };
+  const all = <T>(f: (s: PartGeom) => readonly T[]) => sub.flatMap(f);
+  return {
+    ...g,
+    cyls: drop(g.cyls, all((s) => s.cyls), keyCyl),
+    cones: drop(g.cones, all((s) => s.cones), keyCone),
+    tori: drop(g.tori, all((s) => s.tori), keyTor),
+    planes: drop(g.planes, all((s) => s.planes), keyPl),
+    otherArea: Math.max(0, g.otherArea - sub.reduce((s, x) => s + x.otherArea, 0)),
+  };
+}
+
 /** úhel sražení: krátký kužel / úzká šikmá rovina se standardním úhlem (jako Chytré kóty – drawing-dims.ts) */
 const STD_ANG = [15, 20, 30, 45, 60, 75];
 const stdAng = (a: number) => STD_ANG.find((x) => Math.abs(a - x) < 0.6);

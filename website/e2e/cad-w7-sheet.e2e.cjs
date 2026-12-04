@@ -118,8 +118,18 @@ const b64 = (s) => Buffer.from(s, 'base64').toString('utf8');
   act = await p.evaluate(() => window.mncad.action('sheet.table'));
   ok(/T1: Žaluzie/.test(act.log) && /T6: Vodítko desky/.test(act.log) && /T7: Žebro podél dráhy/.test(act.log) && /Z1: KŘÍŽOVÝ ZLOM 1,5°/.test(act.log) && /předděr/.test(act.log), 'tabulka: 7 nástrojů, křížový zlom, předděr lemu díry');
   // výkres: poznámka KŘÍŽOVÝ ZLOM v patičce
+  // vlna 24 (R8): výchozí list, který exportuje agent (window.mncad.exportDrawing bez výkresu), je list agenta a musí být
+  // dokótovaný celý – plech s nástroji (R1/R3 ohybů, Ø lemů, polohy) ani po `výkres doplnit kóty` celý není → ✗ a export
+  // odmítnut. Tady se zkouší poznámka křížového zlomu, ne úplnost kót: odmítnutí listu agenta se ověří a výkres pak založí
+  // člověk v GUI (Výkres › Nový výkres) – list člověka brána R8 propustí (nálezy kót ohlásí export jako ⚠)
+  const refused = await p.evaluate(async () => { try { await window.mncad.exportDrawing('svg'); return ''; } catch (e) { return String((e && e.message) || e); } });
+  ok(/export odmítnut – výkres agenta musí být dokótovaný celý \(R8\)/.test(refused), 'výkres SVG výchozího listu agenta: ✗ R8 (kóty neúplné) – ' + refused.slice(0, 100));
+  await p.evaluate(() => { const row = document.querySelector('[data-ribbon]').previousElementSibling; [...row.querySelectorAll(':scope > button')].find((x) => x.innerText.trim() === 'Výkres').click(); });
+  await p.waitForTimeout(400);
+  await p.evaluate(() => [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === 'Nový výkres').click());
+  await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 }); await idle(); await p.waitForTimeout(3000);
   const svgD = await p.evaluate(() => window.mncad.exportDrawing('svg'));
-  ok(b64(svgD.base64).includes('KŘÍŽOVÝ ZLOM 1,5° nahoru'), 'výkres SVG: poznámka „KŘÍŽOVÝ ZLOM 1,5° nahoru“');
+  ok(b64(svgD.base64).includes('KŘÍŽOVÝ ZLOM 1,5° nahoru'), 'výkres SVG (list z GUI): poznámka „KŘÍŽOVÝ ZLOM 1,5° nahoru“');
 
   // ═════════════ text: EN / DE / obecný příkaz / plocha pravidlem ═════════════
   log = await run('nový díl Plech EN\n' + PLATE + '\nsheet forming louvre 30 6 3 at 0 0 rotation 90\nsheet dimple 10 2 at 40 0 down\nsheet cross break angle 2'); await idle();

@@ -54,10 +54,14 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await rb('Oříznout').click();
   await p.waitForTimeout(300);
   ok(/Oříznout objekt/.test(await prompt()), `OŘÍZNOUT z pásu: výzva „${await prompt()}“`);
+  // vlna 24 (B90): rozpracovaný příkaz s úpravou je „rozepsaná změna“ a bariéra před každým voláním window.mncad (22e/22f)
+  // ho ukončí jako Esc – čtení dokumentu getDocument() uprostřed příkazu by OŘÍZNOUT samo ukončilo. Stav uprostřed příkazu
+  // se proto čte bez bariéry: history() (počet kroků Zpět) a pending() (rozepsaná změna čeká)
+  const undoN = () => p.evaluate(() => window.mncad.history().undo);
+  const u0 = await undoN();
   await click(80, 0);
   // během příkazu se ukazuje rozpracovaný výsledek, do dokumentu se zapíše až po Enter (jeden krok historie)
-  let e1 = await ent('e1');
-  ok(P(e1.b, 100, 0), 'během OŘÍZNOUT dokument ještě beze změny (zápis po skončení příkazu)');
+  ok((await undoN()) === u0 && (await p.evaluate(() => window.mncad.pending())) >= 1, 'během OŘÍZNOUT dokument ještě beze změny (zápis po skončení příkazu)');
   // Shift + klik = prodloužit e4 k hraně e2
   const [sx, sy] = await scr(27, 20);
   await p.mouse.move(sx, sy); await p.waitForTimeout(100);
@@ -67,7 +71,8 @@ const P = (q, x, y, eps = 1e-9) => !!q && near(q[0], x, eps) && near(q[1], y, ep
   await p.waitForTimeout(250);
   await p.keyboard.press('Enter');
   await p.waitForTimeout(400);
-  e1 = await ent('e1');
+  ok((await undoN()) === u0 + 1, `OŘÍZNOUT po Enter = jeden krok historie (${u0} → ${await undoN()})`);
+  let e1 = await ent('e1');
   ok(P(e1.a, 0, 0) && P(e1.b, 50, 0), `klik na pravou část e1 → oříznuto přesně v 50,0 (${JSON.stringify([e1.a, e1.b])})`);
   const e4 = await ent('e4');
   ok(P(e4.b, 50, 20), `Shift + klik během OŘÍZNOUT prodlouží e4 přesně na 50,20 (${JSON.stringify(e4.b)})`);

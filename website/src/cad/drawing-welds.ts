@@ -37,6 +37,18 @@ export function symbolOfWeld(w: WeldInfo): SymbolData {
 /** Má díl svary (prvky karty Svařence s výsledkem pro výkres)? */
 export const hasWelds = (doc: CadDoc) => doc.kind !== "assembly" && doc.features.some((f) => f.type === "ext" && !f.suppressed && (f.ext === "weld.bead" || f.ext === "weld.groove" || f.ext === "weld.plug" || f.ext === "weld.spot" || f.ext === "weld.symbol"));
 
+/** Názvy těles svarového kovu (výsledek stavby `status.data.weld.body`) – kontrola kót jejich plochy vynechá (značka svaru je určí). */
+export function weldBodyNames(doc: CadDoc, status: FeatureStatus[] | null | undefined): Set<string> {
+  const st = new Map((status ?? []).map((s) => [s.id, s]));
+  const out = new Set<string>();
+  for (const f of doc.features) {
+    if (f.type !== "ext" || f.suppressed || !f.ext.startsWith("weld.")) continue;
+    const b = weldInfoOf(st.get(f.id))?.body;
+    if (b) out.add(b);
+  }
+  return out;
+}
+
 /** Značky svarů dílu z dokumentu a stavu prvků po stavbě (v pořadí historie). */
 export function weldMarksOf(doc: CadDoc, status: FeatureStatus[] | null | undefined): WeldMark[] {
   const st = new Map((status ?? []).map((s) => [s.id, s]));
