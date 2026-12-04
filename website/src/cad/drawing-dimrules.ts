@@ -52,10 +52,11 @@ function value(views: PlacedView[], a: DimA): number {
   if (a.kind === "diameter") return 2 * a.r;
   if (a.kind === "radius") return a.r;
   if (a.kind === "angle") return 0;
-  if (a.kind === "horizontal") return Math.abs(a.b[0] - a.a[0]);
-  if (a.kind === "vertical") return Math.abs(a.b[1] - a.a[1]);
+  const p = a as unknown as { a: [number, number]; b: [number, number] };
+  if (a.kind === "horizontal") return Math.abs(p.b[0] - p.a[0]);
+  if (a.kind === "vertical") return Math.abs(p.b[1] - p.a[1]);
   void views;
-  return Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]);
+  return Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
 }
 
 /**
@@ -162,40 +163,31 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
       if (seen.has(key)) continue;
       seen.add(key);
       const labels = cycle.map((c) => label(views, c.a, id)).join(", ");
-      // rozpor: hodnoty na listu se v řetězci nesečtou (orientace hran podle souřadnic konců)
-      const pos = new Map<number, number>();
-      const shownOk = cycle.every((c) => c.shown !== null);
-      if (shownOk) {
-        // potenciály uzlů z hodnot na listu po kružnici; uzavírající hrana porovná součet
-        const nodesOf = new Set(cycle.flatMap((c) => [c.u, c.v]));
-        const first = [...nodesOf][0];
-        pos.set(first, 0);
-        let changed = true;
-        let bad: { sum: number; total: number; e: Edge } | null = null;
-        const rest = [...cycle];
-        while (changed && rest.length) {
-          changed = false;
-          for (let i = 0; i < rest.length; i++) {
-            const c = rest[i];
-            const pu2 = pos.get(c.u);
-            const pv2 = pos.get(c.v);
-            if (pu2 === undefined && pv2 === undefined) continue;
-            if (pu2 !== undefined && pv2 !== undefined) {
-              if (Math.abs(pv2 - pu2 - c.shown!) > 0.006 + 0.0005 * cycle.length) bad = { sum: Math.abs(pv2 - pu2), total: c.shown!, e: c };
-            } else if (pu2 !== undefined) pos.set(c.v, pu2 + c.shown!);
-            else pos.set(c.u, pv2! - c.shown!);
-            rest.splice(i, 1);
-            i--;
-            changed = true;
-          }
+      // rozpor: hodnoty na listu se v řetězci nesečtou – celková = nejdelší článek, dílčí = cesta ostatních článků mezi
+      // jejími konci (znaménko podle orientace článku na ose)
+      if (cycle.every((c) => c.shown !== null)) {
+        const total = cycle.reduce((m, c) => (c.d > m.d ? c : m));
+        const parts = cycle.filter((c) => c !== total);
+        let at = total.u;
+        let sum = 0;
+        const left = [...parts];
+        while (left.length) {
+          const i = left.findIndex((c) => c.u === at || c.v === at);
+          if (i < 0) break;
+          const c = left.splice(i, 1)[0];
+          sum += c.u === at ? c.shown! : -c.shown!;
+          at = c.u === at ? c.v : c.u;
         }
-        if (bad) {
-          const fix = tr("opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie", id(bad.e.a));
-          out.push({ code: "drawing.dim-chain-conflict", level: strict, text: tr(DIM_CHAIN_CONFLICT_KEY, labels, fmt(bad.sum), `${id(bad.e.a)} ${fmt(bad.total)}`, fix), ids: cycle.map((c) => c.a.id) });
+        if (at === total.v && Math.abs(sum - total.shown!) > 0.006 + 0.0005 * cycle.length) {
+          // kóta, jejíž text neodpovídá geometrii (přepsaný text), jinak celková
+          const wrong = cycle.find((c) => Math.abs(c.shown! - c.d) > 0.006) ?? total;
+          const fix = tr("opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie", id(wrong.a));
+          out.push({ code: "drawing.dim-chain-conflict", level: strict, text: tr(DIM_CHAIN_CONFLICT_KEY, labels, fmt(sum), `${id(total.a)} ${fmt(total.shown!)}`, fix), ids: cycle.map((c) => c.a.id) });
           continue;
         }
       }
-      if (cycle.some((c) => isAuxDim(c.a))) continue;
+      // týž rozměr dvakrát (dvě kóty mezi stejnými body) = duplicita (výkres stav „Duplicity“), ne uzavřený řetězec
+      if (cycle.length === 2 || cycle.some((c) => isAuxDim(c.a))) continue;
       // pomocnou kótou bude nejdelší článek bez tolerance (jako Chytré kóty – chooseReference)
       const free = cycle.filter((c) => !dimTolOf(c.a) && !isFunctional(c.d, o.functional ?? []));
       const pick = (free.length ? free : cycle).reduce((m, c) => (c.d > m.d ? c : m));

@@ -735,7 +735,7 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
     let ctm: Mat = ID;
     const stack: Mat[] = [];
     let path: Vec2[][] = [];
-    let cur: Vec2[] | null = null;
+    let cur = null as Vec2[] | null;
     let cp: Vec2 = [0, 0];
     let start: Vec2 = [0, 0];
     let tm: Mat = ID;

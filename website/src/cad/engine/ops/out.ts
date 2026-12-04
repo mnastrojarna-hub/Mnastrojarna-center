@@ -9,13 +9,13 @@
  *
  * Konzole prohlížeče dostane tytéž řádky jako dřív (w11, e2e cad-agent-out); stručný protokol záznamy s kódem.
  */
-import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type ExportCheck, type OutCmd, type OutDelivery } from "../../agent-out";
+import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type ExportCheck, type OutCmd, type OutDelivery, type OutDrawingFormat } from "../../agent-out";
 import { cadLocale, tr } from "../../i18n";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
 import type { CadDoc } from "../../types";
 import { drawExtras } from "../asm-status";
 import type { Code, CodeEntryInit } from "../codes";
-import { assertDrawable, bytesToBase64, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
+import { assertDrawable, bytesToBase64, drawingGateSheets, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
 import { sha256Hex } from "../host";
 import { quote } from "../protocol";
 import type { OutFile } from "../protocol-types";
@@ -325,6 +325,7 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   const weak = findings.length || p.gate?.state.state === "pracovní" ? ("findings" as const) : elsewhere ? ("note" as const) : false;
   const f = await deliver(ctx, e, p, what, label, cmd.deliver ?? "file", weak);
   if (f) f.sheets = p.sheets ?? 1;
+  if (f) rememberOut(ctx, [f.name, p.name], { data: p.data, format: cmd.format, ...(cmd.sheet !== undefined ? { sheet: cmd.sheet } : {}) });
   if (f) {
     const rev = ids.length === 1 ? ((d.drawings?.find((s) => s.id === ids[0])?.meta as { revision?: string } | undefined)?.revision ?? "") : "";
     // soubor zastaralého vydaného listu nese staré písmeno revize s jiným obsahem – záznam to nese (bod 20)
@@ -339,6 +340,78 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
     const { gateEntries } = await import("../../drawing-outgate");
     for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  " });
   }
+}
+
+/* ───────────────────────── kontrola hotového výstupu (vlna 24, R19) ───────────────────────── */
+
+type OutSheet = number | string | "all" | "doc";
+type RunFile = { data: Uint8Array; format: OutDrawingFormat; sheet?: OutSheet };
+/** soubory výkresu zapsané během (klíč = protokol běhu): `výkres ověřit výstup "soubor"` je přečte zpět */
+const runFiles = new WeakMap<object, Map<string, RunFile>>();
+function rememberOut(ctx: OpCtx, names: readonly string[], f: RunFile): void {
+  let m = runFiles.get(ctx.report);
+  if (!m) runFiles.set(ctx.report, (m = new Map()));
+  for (const n of names) m.set(n, f);
+}
+
+/** soubor ke kontrole: zapsaný tímto během, jinak přiložený (CLI --in, přílohy) – podle názvu bez ohledu na velikost písmen */
+async function outCheckSource(ctx: OpCtx, file: string): Promise<{ name: string; data: Uint8Array; format?: OutDrawingFormat; sheet?: OutSheet }> {
+  const low = file.toLowerCase();
+  const base = (n: string) => n.slice(Math.max(n.lastIndexOf("/"), n.lastIndexOf("\\")) + 1).toLowerCase();
+  const mem = runFiles.get(ctx.report) ?? new Map<string, RunFile>();
+  const hit = mem.get(file) ?? [...mem].find(([n]) => n.toLowerCase() === low || base(n) === base(low))?.[1];
+  if (hit) return { name: file, ...hit };
+  const names = ctx.host.inputs.list();
+  const n = names.find((x) => x === file) ?? names.find((x) => x.toLowerCase() === low) ?? names.find((x) => base(x) === base(low));
+  if (!n) throw new Error(tr("výkres ověřit výstup: soubor „{0}“ není mezi soubory tohoto běhu ani přiloženými ({1}) – nejdřív „výkres export …“, nebo soubor přiložte", file, [...mem.keys(), ...names].join(", ") || "—"));
+  const r = await ctx.host.inputs.read(n);
+  return { name: r.name, data: r.data };
+}
+
+/** formát souborů v ZIP (DXF / DWG / SVG / PNG po listech) */
+async function zipFormat(data: Uint8Array): Promise<OutDrawingFormat> {
+  const { readZip } = await import("../../formats/zip");
+  const first = readZip(data)[0]?.name ?? "";
+  const ext = first.slice(first.lastIndexOf(".") + 1).toLowerCase();
+  if (ext === "dxf" || ext === "dwg" || ext === "svg" || ext === "png") return ext;
+  throw new Error(tr("výkres ověřit výstup: ZIP neobsahuje listy výkresu (DXF / DWG / SVG) – „{0}“", first || "—"));
+}
+
+/**
+ * `výkres ověřit výstup [formát] [list N|vše|dokument] ["soubor"]` (R19): soubor exportu se přečte ZPĚT a porovná s listem;
+ * bez souboru se list vyexportuje do paměti stejnou branou jako `výkres export` (rozdíl = ✗ drawing.output-mismatch).
+ * Vypíše počty po listech a stav výstupu (R21): ✓ jen soubor shodný s listem a HOTOVO, jinak ℹ / ⚠ / ✗ s výpisem.
+ */
+async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "outcheck" }>): Promise<void> {
+  const d = runOf(ctx).doc;
+  assertDrawable(d);
+  const env: DrawEnv = { kernel: ctx.host.kernel, ws: ctx.ws, flat: ctx.host.ui?.bomFlat?.() ?? true, hooks: asmHooks(ctx), ...(ctx.host.fonts ? { fonts: ctx.host.fonts } : {}) };
+  const src = cmd.file ? await outCheckSource(ctx, cmd.file) : null;
+  const format: OutDrawingFormat = cmd.format ?? src?.format ?? (src ? await zipFormat(src.data) : "pdf");
+  const sheet0 = cmd.sheet ?? src?.sheet;
+  const ids = await exportedSheetIds(d, sheetScope(d, sheet0));
+  const open = await hostOpenPoints(ctx, d, ids);
+  const { verifyFile, stateText } = await import("../../drawing-outgate");
+  const { countsLine } = await import("../../drawing-outcheck");
+  let gate: import("../../drawing-outgate").OutGate;
+  if (src) {
+    const gs = await drawingGateSheets(env, d, sheet0);
+    const fonts = format === "pdf" && ctx.host.fonts ? await ctx.host.fonts() : undefined;
+    gate = await verifyFile(gs.sheets, format, src.data, { extra: [...gs.extra, ...open], ...(fonts ? { fonts } : {}), ...(gs.bomRows !== undefined ? { bomRows: gs.bomRows } : {}) });
+  } else {
+    if (format === "png" && typeof document === "undefined") return coded(ctx, "host.app-only", { args: [tr("výkres ověřit výstup png")] });
+    // export do paměti stejnou branou jako `výkres export` – rozdíl souboru proti listu vyhodí ✗ drawing.output-mismatch
+    const p = await drawingOutput(env, d, format, sheet0, undefined, open);
+    if (!p.gate) throw new Error(tr("výkres ověřit výstup: formát {0} nemá kontrolu výstupu", format.toUpperCase()));
+    gate = p.gate;
+  }
+  const what = src ? `${format.toUpperCase()} „${src.name}“` : format.toUpperCase();
+  const sheets = gate.check.sheets ?? [];
+  if (sheets.length > 1) e.console(...sheets.map((x) => `  ${x.name}: ${countsLine([x])}`));
+  if (gate.check.state === "mismatch") e.code("drawing.output-mismatch", { text: tr("výstup {0} neodpovídá listu (zpětné čtení): {1}", what, gate.check.errors.join("; ")) });
+  else if (gate.check.state === "ok" && gate.state.state === "hotovo") e.ok(src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line);
+  else if (gate.check.state === "ok") e.code("drawing.output-verified", { args: [src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line] });
+  e.code(gate.state.state === "hotovo" ? "drawing.output-ready" : "drawing.output-working", { args: [stateText(gate.state)], indent: "  " });
 }
 
 /**
@@ -557,5 +630,7 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
       return exportScript(ctx, e, cmd);
     case "link":
       return linkCmd(ctx, e, cmd);
+    case "outcheck":
+      return outCheckCmd(ctx, e, cmd);
   }
 };

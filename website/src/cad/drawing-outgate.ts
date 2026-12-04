@@ -20,7 +20,7 @@ export type OutStateName = "hotovo" | "pracovní";
 /** stav výstupu (R21): `open` = konkrétní otevřené body (prázdné = hotovo) */
 export type OutState = { state: OutStateName; open: string[] };
 /** výsledek brány pro protokol / API: souhrn zpětného čtení a stav výstupu */
-export type OutGate = { check: Pick<OutCheck, "state" | "line" | "errors" | "warnings">; state: OutState };
+export type OutGate = { check: Pick<OutCheck, "state" | "line" | "errors" | "warnings"> & { sheets?: OutCheck["sheets"] }; state: OutState };
 
 /** list do brány: hotový list, název a varování z výpočtu listu (renderSheet) */
 export type GateSheet = { out: DrawingResult; name: string; warnings?: readonly string[]; lost?: number };
@@ -94,7 +94,38 @@ export async function gateOutput<F extends { data: Uint8Array }>(
   if (check.state === "mismatch" && o.agent) throw new CodedError("drawing.output-mismatch", [FMT(format), check.errors.join("; ")], undefined, "error");
   if (check.state === "mismatch") open.push(...check.errors.map((x) => tr("výstup {0}: {1}", FMT(format), x)));
   const state: OutState = { state: open.length ? "pracovní" : "hotovo", open };
-  return { file, gate: { check: { state: check.state, line: check.line, errors: check.errors, warnings: check.warnings }, state } };
+  return { file, gate: { check: { state: check.state, line: check.line, errors: check.errors, warnings: check.warnings, sheets: check.sheets }, state } };
+}
+
+/** text razítka „PRACOVNÍ“ v souboru (s libovolným počtem bodů; česky i v jazyce rozhraní) */
+function isStampText(s: string): boolean {
+  const pat = (t: string) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("999", "\\d+")}$`);
+  return pat(workingStampText(999)).test(s) || pat("PRACOVNÍ – neuvolněno pro výrobu, otevřené body: 999").test(s);
+}
+
+/**
+ * Ověření hotového souboru výkresu (R19 – `výkres ověřit výstup "soubor"`): soubor se přečte zpět a porovná s listy, jak
+ * je dokument spočítá teď. Razítko stavu v souboru se nepočítá jako text listu, ale musí odpovídat stavu: soubor bez
+ * razítka u listu s otevřenými body (nebo s razítkem u listu bez nich) je otevřený bod „exportujte znovu“. Nic nevyhazuje –
+ * rozdíl vrátí jako `check.state` „mismatch“ s výpisem (příkaz ho ohlásí ✗).
+ */
+export async function verifyFile(sheets: readonly GateSheet[], format: string, bytes: Uint8Array, o: { extra?: readonly string[]; fonts?: import("./pdf").PdfFonts; bomRows?: number } = {}): Promise<OutGate & { stamped: boolean }> {
+  const open = await openPoints(sheets, o.extra);
+  let stamped = false;
+  const check = await verifyDrawingOutput(sheets, format, bytes, {
+    ...(o.fonts ? { fonts: o.fonts } : {}),
+    ...(o.bomRows !== undefined ? { bomRows: o.bomRows } : {}),
+    skipText: (s) => isStampText(s) && (stamped = true),
+  });
+  const before = open.length;
+  for (const w of check.warnings) if (!open.some((x) => x.includes(w))) open.push(tr("výstup {0}: {1}", FMT(format), w));
+  const readable = check.state !== "unverified" && format !== "csv";
+  if (readable && before && !stamped) open.push(tr("soubor nenese stav „PRACOVNÍ“, ač má list otevřené body – před předáním exportujte znovu (výkres export …)"));
+  if (readable && !open.length && stamped) open.push(tr("soubor nese razítko „PRACOVNÍ“, list už otevřené body nemá – exportujte znovu (výkres export …)"));
+  if (check.state === "unverified") open.push(check.line);
+  if (check.state === "mismatch") open.push(...check.errors.map((x) => tr("výstup {0}: {1}", FMT(format), x)));
+  const state: OutState = { state: open.length ? "pracovní" : "hotovo", open };
+  return { check: { state: check.state, line: check.line, errors: check.errors, warnings: check.warnings, sheets: check.sheets }, state, stamped };
 }
 
 /** jednořádkový text stavu výstupu („PRACOVNÍ – otevřené body (2): …“ / „HOTOVO pro výrobu – …“) */

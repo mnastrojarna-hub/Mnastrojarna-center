@@ -478,7 +478,7 @@ export async function verifyDrawingOutput(
   sheets: readonly OutCheckSheetIn[],
   format: string,
   bytes: Uint8Array,
-  opts: { fonts?: import("./pdf").PdfFonts; bomRows?: number } = {},
+  opts: { fonts?: import("./pdf").PdfFonts; bomRows?: number; /** texty souboru, které list nenese (razítko stavu) – vynechat */ skipText?: (s: string) => boolean } = {},
 ): Promise<OutCheck> {
   const F = FORMAT_LABEL[format] ?? format.toUpperCase();
   if (format === "png") return { format, state: "unverified", sheets: [], errors: [], warnings: [], line: tr("{0}: rastr nejde přečíst zpět – obsah neověřen (ověřte PDF / DXF / DWG / SVG)", F) };
@@ -501,6 +501,7 @@ export async function verifyDrawingOutput(
     const msg = tr("{0} nejde přečíst zpět: {1}", F, e instanceof Error ? e.message : String(e));
     return { format, state: "mismatch", sheets: [], errors: [msg], warnings: [], line: msg };
   }
+  if (opts.skipText) for (const p of pages) p.texts = p.texts.filter((t) => !opts.skipText!(t.s));
   const errors: string[] = [];
   const warnings: string[] = [];
   if (pages.length !== sheets.length) errors.push(tr("{0}: listů v souboru {1}, exportováno {2}", F, pages.length, sheets.length));
