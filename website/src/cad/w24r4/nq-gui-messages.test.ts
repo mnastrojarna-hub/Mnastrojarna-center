@@ -2,8 +2,7 @@
  * Vlna 24, kolo 4, stopa nq – B10d / Q-X7: plný audit hlášek jádra a rozborů zobrazovaných v okně aplikace.
  * Hlášky radí agentovi textový příkaz; v GUI je společné místo `guiAdvice` (gui-advice.ts) přepíše na tlačítko / volbu /
  * cestu v panelu. Test bere skutečné výstupy (sweepLabel, sheetIssueLine) a přesné věty z jádra (tr se stejnými klíči
- * a argumenty jako zdroj) a ověří: v GUI žádný textový příkaz, v konzoli / CLI beze změny. Česky, anglicky (a německy,
- * kde překlad věty úryvek obsahuje).
+ * a argumenty jako zdroj) a ověří: v GUI žádný textový příkaz, v konzoli / CLI beze změny. Česky, anglicky i německy.
  */
 import { afterAll, describe, expect, it } from "vitest";
 import { setLang, tr, type CadLang } from "../i18n";
@@ -65,10 +64,12 @@ describe("B10d – hlášky v GUI radí tlačítka a volby, ne textové příkaz
     });
   }
 
-  it("de: úryvky s jednotným překladem se nahradí také", () => {
+  it("de: každá hláška také (překlad vět používá stejný tvar úryvku – bewegung quasistatisch sjednoceno)", () => {
     setLang("de");
-    const ok = guiMessages().filter((m) => !/quasistati|Neuberechnung/.test(m.text));
-    for (const m of ok) expect(guiAdvice(m.text), m.where).not.toMatch(CMD.de);
+    for (const m of guiMessages()) {
+      expect(m.text, `${m.where}: zdroj má radit příkaz`).toMatch(CMD.de);
+      expect(guiAdvice(m.text), m.where).not.toMatch(CMD.de);
+    }
   });
 
   it("konkrétní GUI cesty: hodnota z úryvku se přenese (krok, revize, číslo vazby)", () => {
