@@ -24,11 +24,11 @@ type SmartRes = Pick<DrawingResult, "views"> & { smart?: { report: { skipped: st
  * Text „vynecháno: …“ (Chytré kóty, které se na list nevešly / nejdou okótovat automaticky), bez celkových rozměrů, které
  * list nese jako vlastní kótu. Null = nic nevynecháno (nebo list bez Chytrých kót). Stejně `výkres stav` (engine/sheet-eval.ts).
  */
-export function smartSkippedText(anns: readonly DrawingAnnotation[] | undefined, res: SmartRes, o: Pick<DrawingOptions, "dimensions"> | Partial<DrawingOptions>): string | null {
+export function smartSkippedText(anns: readonly DrawingAnnotation[] | undefined, res: SmartRes, o: Pick<DrawingOptions, "dimensions"> | Partial<DrawingOptions>, /** vynechané položky, které list sám kryje (šikmá díra, kužel – drawing-dimcheck.ts skipCovered, M1-18) */ also?: ReadonlySet<string>): string | null {
   if (o.dimensions !== "smart") return null;
   const own = (anns ?? []).filter((a): a is Extract<DrawingAnnotation, { type: "dim" }> => a.type === "dim" && !a.auto);
   const covered = new Set((res.smart?.report.ovSkipped ?? []).filter((q) => own.some((a) => a.view === q.view && a.kind === (q.dir === "h" ? "horizontal" : "vertical") && Math.abs(dimValue(res.views, a) - q.L) <= 1e-3 * Math.max(1, q.L))).map((q) => q.text));
-  const skipped = (res.smart?.report.skipped ?? []).filter((t) => !covered.has(t));
+  const skipped = (res.smart?.report.skipped ?? []).filter((t) => !covered.has(t) && !also?.has(t));
   return skipped.length ? tr("vynecháno: {0}", skipped.join("; ")) : null;
 }
 

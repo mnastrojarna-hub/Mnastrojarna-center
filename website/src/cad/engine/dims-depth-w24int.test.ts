@@ -134,8 +134,11 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
 
   it("tupý svar V: převýšení housenky (část válce R…) ani boky svarového kovu nejsou položkou kontroly – značka svaru je určí", async () => {
     const host = hostOf();
-    const r = await runScript(new MemoryWorkspace(), ['nový díl "Tupý spoj"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "těleso 1", "svar tupý V 60 otupení 1 mezera 2 plocha +X", "výkres A3 na šířku pohledy přední,horní,levý", "výkres kontrola kót", "výkres export svg"].join("\n"), host);
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Tupý spoj"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "těleso 1", "svar tupý V 60 otupení 1 mezera 2 plocha +X", "výkres A3 na šířku pohledy přední,horní,levý", "výkres dokótovat", "výkres kontrola kót", "výkres export svg"].join("\n"), host);
     const txt = formatConsole(r);
+    // vlna 24 kolo 4 (OPP1-13): pomocné kóty Chytrých kót „(10)“, „(100)“ polohu desky neurčují – dokótovat je převede na
+    // funkční (na jejich místě, bez duplicity); převýšení housenky dál není položkou
+    expect(txt).toMatch(/doplněno kót: 2 – .*10 \(poloha plochy .*100 \(poloha plochy/);
     expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
     expect(txt).not.toMatch(/chybí: [^\n]*R18,0/);
     // úkosy desek (příprava svaru) zůstávají „nezkontrolováno“, ne vynechané potichu

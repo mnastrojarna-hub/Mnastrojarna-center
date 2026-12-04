@@ -359,10 +359,10 @@ describe("greens D3 – kontrola kót pro výrobu (bod 18)", () => {
     expect(dimCheckLine(r)).toMatch(/polohy 0\/2/);
     expect(dimCheckIssues(r).map((i) => i.code)).toEqual(["drawing.dims-incomplete"]);
   });
-  it("13: kóty zapečené v pohledu – poloha nikdy ✓, jen nezkontrolováno", () => {
+  it("13: kóty zapečené v pohledu – poloha nikdy ✓ (vlna 24 kolo 4, R8: chybí, ne „nezkontrolováno“)", () => {
     const r = checkSheet({ doc: plate(), views: [FRONT, TOP], annotations: [], dimensions: "overall", texts: [{ s: "100", layer: "dim" }, { s: "60", layer: "dim" }, { s: "20", layer: "dim" }] });
-    expect(r.items.filter((q) => q.kind === "pos").map((q) => q.status)).toEqual(["unchecked", "unchecked"]);
-    expect(dimCheckLine(r)).toContain("polohy nezkontrolovány");
+    expect(r.items.filter((q) => q.kind === "pos").map((q) => q.status)).toEqual(["missing", "missing"]);
+    expect(dimCheckLine(r)).toMatch(/polohy 0\/2/);
   });
 });
 

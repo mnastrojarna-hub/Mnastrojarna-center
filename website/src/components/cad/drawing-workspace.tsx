@@ -1544,6 +1544,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                 <DimCheckPanel
                   doc={doc}
                   out={out}
+                  base={res}
                   ann={ann}
                   opts={opts}
                   flash={flash}
@@ -1554,6 +1555,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                     setAnn((l) => [...l, ...made]);
                     markDirty();
                   }}
+                  onAux={(aux) => set("aux", aux)}
                 >
                   <TolCheckBlock views={out?.views ?? []} ann={ann} opts={opts} />
                   <DimRulesBlock

@@ -114,13 +114,14 @@ describe("bod 18 – polohy a počty podle geometrie, ne podle čísla", () => {
     const call = checkSheet({ doc: d, views: VIEWS, annotations: [...overall(), callout(top(50, 30), 6, ["Ø12 ↧10"])], dimensions: "smart" });
     expect(call.items.find((q) => q.id.startsWith("holedepth:"))!.status).toBe("ok");
   });
-  it("kóty zapečené v pohledu (Auto): polohy „nezkontrolováno“, nikdy ✓", () => {
+  it("kóty zapečené v pohledu (Auto): polohy chybí (R8 – kontrola z geometrie, vlna 24 kolo 4 OPP1-1), nikdy ✓", () => {
     const d = reproA();
     const r = checkSheet({ doc: d, views: VIEWS, annotations: [], dimensions: "auto", texts: [{ s: "100", layer: "dim" }, { s: "60", layer: "dim" }, { s: "20", layer: "dim" }, { s: "2× Ø8", layer: "dim" }] });
-    expect(r.items.filter((q) => q.kind === "pos").every((q) => q.status === "unchecked")).toBe(true);
-    expect(r.pos.total).toBe(0);
-    expect(dimCheckLine(r)).toContain("polohy nezkontrolovány");
-    expect(r.unchecked.join(" ")).toContain("polohy prvků (kóty zapečené v pohledu");
+    const pos = r.items.filter((q) => q.kind === "pos");
+    expect(pos.length).toBeGreaterThan(0);
+    expect(pos.every((q) => q.status === "missing" && /zapečená kóta/.test(q.why ?? ""))).toBe(true);
+    expect(r.pos.ok).toBe(0);
+    expect(dimCheckLine(r)).toMatch(/polohy 0\/\d+ – chybí/);
   });
   it("tabulka děr na listu: polohy i počet děr", () => {
     const d = doc([plate(), hole("Díra 1", 15, 15), hole("Díra 2", 85, 45)]);
@@ -364,13 +365,15 @@ describe("bod 18, kolo 7b – profil jako celek, šikmá díra, skica v obecné 
     expect(t.reqs.some((q) => q.kind === "pos" && q.featureId === tilt.ex.id)).toBe(false);
     expect(t.unchecked.join("; ")).toMatch(/poloha Vysunutí 1 \(skica v šikmé rovině/);
   });
-  it("šikmá díra: poloha bodu vstupu X / Y se kontroluje (kóta s pomocnou čárou na vstup), úhel osy nezkontrolováno", () => {
+  it("šikmá díra: poloha bodu vstupu X / Y se kontroluje (kóta s pomocnou čárou na vstup), úhel osy je položka (M1-18)", () => {
     const slant = F({ name: "Díra 1", type: "hole", position: [30, 20, 20], axis: "Z", dirDef: { kind: "vector", v: [0, 0.5, -0.866] }, flip: false, diameter: 8, depth: 15, cbDiameter: 0, cbDepth: 0, kind: "simple" });
     const d = doc([plate(), slant]);
     const r0 = requirements(d, viewsBbox(VIEWS));
     const pos = r0.reqs.filter((q) => q.kind === "pos" && q.featureId === slant.id);
     expect(pos.map((q) => q.label)).toEqual(["poloha Díra 1 – X 30 (vstup šikmé díry)", "poloha Díra 1 – Y 20 (vstup šikmé díry)"]);
-    expect(r0.unchecked.join("; ")).toMatch(/úhel osy Díra 1 \(30° od osy Z\)/);
+    // vlna 24 kolo 4 (vr2, M1-18): úhel osy je položka velikosti (kóta úhlu s ramenem na ose díry), ne „nezkontrolováno“
+    expect(r0.reqs.filter((q) => q.id === `holeang:${slant.id}`).map((q) => [q.kind, q.dim, q.label])).toEqual([["size", "ang", "úhel osy Díra 1 – 30° od osy Z"]]);
+    expect(r0.unchecked.join("; ")).not.toMatch(/úhel osy/);
     expect(r0.unchecked.join("; ")).not.toMatch(/šikmá osa díry/);
     // bez kót polohy: chybí (dřív „nezkontrolováno“ – kontrola nic neříkala); s kótami od hran na vstup: splněno
     const miss = checkSheet({ doc: d, views: VIEWS, annotations: overall(), dimensions: "smart" });

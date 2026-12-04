@@ -109,7 +109,15 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   // celkový rozměr, který Chytré kóty neumístily, ale list ho má jako vlastní kótu (výkres doplnit kóty / ruční): ne „vynecháno“
   // (týž text jde do otevřených bodů výstupu – cad/drawing-openpoints.ts)
   const { smartSkippedText } = await import("../drawing-openpoints");
-  const skipped = smartSkippedText(s.annotations, res, o);
+  // šikmá díra / kužel, které Chytré kóty vynechaly, ale list je kryje (pomocný pohled podél osy, kontrola kót R8 bez chybějící
+  // položky – M1-18): ne „vynecháno“ (jinak by list zůstal PRACOVNÍ i po úplném okótování)
+  let covered: Set<string> | undefined;
+  if (o.dimensions === "smart" && res.smart?.report.angSkipped?.length) {
+    const [{ mergeSmart }, { sheetDimCheck, skipCovered }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing")]);
+    const anns = mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations;
+    covered = skipCovered(res.smart.report, res.views, anns, sheetDimCheck(doc, withAnnotations(res, anns), anns, o));
+  }
+  const skipped = smartSkippedText(s.annotations, res, o, covered);
   if (skipped) out.push({ code: "drawing.warning", sheet: name, text: skipped });
   // kontrolní výkres (R12, příloha protokolu 1 : 1): úplnost kót R8 a pravidla výrobního výkresu se na něj nevztahují –
   // kóty předlohy porovná protokol (kolo 4, OPP2-18)

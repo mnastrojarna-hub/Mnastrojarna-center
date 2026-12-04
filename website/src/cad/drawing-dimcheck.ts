@@ -6,13 +6,16 @@
  * listu na konci bloku / běhu, export a okno výkresu.
  */
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
+import type { AuxViewOpt } from "./drawing-views";
+import { nextViewLetter } from "./drawing-views-agent";
 import { agentToView, makeManualDim, viewToAgent } from "./drawing-marks";
 import { DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
-import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
+import { isAuxDim } from "./dim-tol";
+import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet } from "./drawing";
 import { centerCheck } from "./drawing-centers";
-import { linMeaning } from "./drawing-dims";
 import { dimRuleIssues } from "./drawing-dimrules";
+import { clearDims, type ClearMove } from "./drawing-dims-clear";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
@@ -48,6 +51,8 @@ export function incompleteText(r: DimCompleteResult): string {
   const miss = missingItems(r);
   const list = miss.slice(0, 6).map(itemShort).join("; ") + (miss.length > 6 ? tr("; a dalších {0}", miss.length - 6) : "");
   const over = r.overridden?.length ? tr(" · ručně přepsaný text kóty se nepočítá (R13): {0}", r.overridden.map((o) => `„${o.text}“`).join(", ")) : "";
+  // R13 (vlna 24, kolo 4): přepsaná hodnota je neshoda, i když položku pokrývá jiná kóta – opravte text / předponu / příponu
+  if (!miss.length && r.overridden?.length) return tr("ručně přepsaná hodnota kóty (R13 – hodnota není z modelu): {0} – vraťte hodnotu z modelu (výkres upravit <kóta> text=\"\" přípona=\"\")", r.overridden.map((o) => `„${o.text}“`).join(", "));
   return tr("chybí {0} (velikosti {1}/{2}, polohy {3}/{4}): {5}", miss.length, r.size.ok, r.size.total, r.pos.ok, r.pos.total, list) + over;
 }
 
@@ -97,9 +102,12 @@ export function missingData(r: DimCompleteResult): { id: string; kind: "size" | 
 
 /**
  * List agenta (R8): vytvořil / naposledy změnil ho agent textovou cestou (`DrawingDoc.by`); výchozí list dokumentu bez
- * výkresu, který agent exportuje, je také jeho. Člověk (GUI, starší dokument) a soubor z disku, který běh nezměnil, ne.
+ * výkresu, který agent exportuje, je také jeho. Člověk (GUI, starší dokument) ne.
  */
-export const agentSheet = (s: Pick<DrawingDoc, "by"> | undefined): boolean => !s || s.by === "agent";
+// vlna 24, kolo 4 (OPP1-15): list ze souboru otevřeného textovou cestou (`otevřít`, CLI `--open`, HTTP open – původ „loaded“)
+// nemá důvěryhodný podpis původu – agent si jinak mohl zapsat soubor bez kót a otevřít ho, aby obešel R8 / R16 / R9–R11 (jen ⚠
+// a PDF PRACOVNÍ); pro pravidla listu je to list agenta. Texty listu (R1–R7) dál rozlišují „loaded“ (drawing-notes-rules.ts).
+export const agentSheet = (s: Pick<DrawingDoc, "by"> | undefined): boolean => !s || s.by === "agent" || s.by === "loaded";
 
 /**
  * Brána exportu (R8, všechny cesty agenta – `výkres export`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`; GUI ne):
@@ -109,6 +117,62 @@ export const agentSheet = (s: Pick<DrawingDoc, "by"> | undefined): boolean => !s
 export function dimsGate(s: Pick<DrawingDoc, "by" | "name"> | undefined, sheetName: string, r: DimCompleteResult | null): void {
   if (!r || !agentSheet(s) || !dimsIncomplete(r)) return;
   throw new CodedError("drawing.dims-incomplete", [sheetName, tr("export odmítnut – výkres agenta musí být dokótovaný celý (R8): {0}; doplňte kóty (výkres doplnit kóty, výkres kóta …), podrobně výkres kontrola kót", incompleteText(r))], undefined, "error");
+}
+
+/** osa šikmo k osám modelu (aspoň dvě nenulové složky) – díra v ose modelu pomocný pohled nepotřebuje */
+const inclined = (d: Vec3) => d.filter((x) => Math.abs(x) > 1e-6).length >= 2;
+
+/**
+ * Pomocné pohledy pro Ø šikmých děr (M1-18): chybějící Ø díry, jejíž osa nemá na listu pohled ve svém směru, se kótuje jen
+ * v pohledu podél osy. Vrátí seznam pomocných pohledů listu doplněný o pohled ve směru PROTI vrtání (pohled do díry) pro každý
+ * takový směr a co přibylo – jedna cesta pro `výkres dokótovat` i GUI („Pomocný pohled“ / „Doplnit vše“). `only` = jen položky.
+ */
+export function obliqueHoleAux(dc: DimCompleteResult, views: readonly PlacedView[], o: Partial<DrawingOptions>, only?: (q: DimReq) => boolean): { aux: AuxViewOpt[]; made: { label: string; name: string; dir: Vec3; id: string }[] } {
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const along = (d: Vec3) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, d)) > 0.999);
+  let aux: AuxViewOpt[] = [...(o.aux ?? [])];
+  // jen šikmá díra (osa mimo osy modelu): díře v ose modelu chybí na listu pohled hlavní (přední / horní / levý), ne pomocný
+  const made: { label: string; name: string; dir: Vec3; id: string }[] = [];
+  for (const q of missingItems(dc)) {
+    const h = q.holes;
+    if (!h || !inclined(h.dir) || q.kind !== "size" || q.dim === "lin" || (only && !only(q)) || along(h.dir) || made.some((x) => Math.abs(dot(x.dir, h.dir)) > 0.999)) continue;
+    const dir = h.dir.map((x) => Math.round(-x * 1e6) / 1e6 + 0) as Vec3;
+    const label = nextViewLetter({ ...o, aux });
+    aux = [...aux, { id: uid(), label, dir }];
+    made.push({ label, name: q.source, dir, id: q.id });
+  }
+  return { aux, made };
+}
+
+/** položka „Ø šikmé díry“ bez pohledu ve směru osy – GUI místo „Doplnit“ nabídne „Pomocný pohled“ (M1-18) */
+export const needsHoleAux = (q: DimReq, views: readonly PlacedView[]) =>
+  !!q.holes && inclined(q.holes.dir) && q.kind === "size" && q.dim !== "lin" && isMissing(q) && !views.some((v) => v.cam && !v.brk && Math.abs(v.cam.d[0] * q.holes!.dir[0] + v.cam.d[1] * q.holes!.dir[1] + v.cam.d[2] * q.holes!.dir[2]) > 0.999);
+
+/**
+ * Vynechané šikmé díry a kužely Chytrých kót, které list sám kryje (M1-18): díra – na listu je pohled podél její osy (pomocný
+ * pohled, řez) a kontrola kót (R8) nepostrádá její Ø ani úhel osy; kužel – úhly kuželů (R8) jsou okótované a průměry konců
+ * kuželů jsou na listu jako kóta Ø. Bez kontroly (sestava) nic. Texty hlášení „vynecháno“, které odpadnou.
+ */
+export function skipCovered(rep: { angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[] } | undefined, views: readonly PlacedView[], anns: readonly DrawingAnnotation[], dc: DimCompleteResult | null): Set<string> {
+  const out = new Set<string>();
+  if (!dc || !rep?.angSkipped?.length) return out;
+  const miss = missingItems(dc);
+  for (const sk of rep.angSkipped) {
+    if (sk.kind === "hole") {
+      const d = sk.dir;
+      const par = (a: Vec3) => Math.abs(a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) > 0.999;
+      const seen = views.some((v) => v.cam && !v.brk && par(v.cam.d));
+      const open = miss.some((q) => (q.holes && par(q.holes.dir)) || (q.ang?.kind === "axis" && par(q.ang.dir)));
+      if (seen && !open) out.add(sk.text);
+      continue;
+    }
+    // kužel: úhly z tělesa splněné a každý průměr konce kužele je na listu jako Ø (kóta průměru / délková kóta „Ø“ / popis)
+    const cones = dc.items.filter((q) => q.ang?.kind === "cone");
+    const dias = anns.flatMap((a) => (a.type === "dim" && a.kind === "diameter" ? [2 * a.r] : a.type === "dim" && "a" in a && a.kind !== "angle" && /^\s*(?:\d+×\s*)?[Ø⌀]/.test(a.prefix ?? "") ? [a.kind === "horizontal" ? Math.abs(a.b[0] - a.a[0]) : a.kind === "vertical" ? Math.abs(a.b[1] - a.a[1]) : Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1])] : []));
+    const has = (r: number) => dias.some((x) => Math.abs(x - 2 * r) <= Math.max(0.01, 1e-4 * r));
+    if (cones.length && cones.every((q) => !isMissing(q)) && sk.radii.every(has)) out.add(sk.text);
+  }
+  return out;
 }
 
 /** návrhy kót pro chybějící položky (GUI „Přidat kótu“, `výkres doplnit kóty`) */
@@ -135,6 +199,11 @@ export function withGroupCount(item: DimReq, ann: DrawingAnnotation): DrawingAnn
  */
 export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, item: DimReq, dim: DimSuggestion, n: number): DrawingAnnotation {
   if (dim.kind === "callout") return { id: uid(), view: dim.view, type: "callout", tip: dim.tip, at: dim.at, lines: dim.lines };
+  if (dim.kind === "angle") {
+    // úhel (M1-18): oblouk kóty v poloměru `r` od průsečíku ramen (vrchol kužele mimo díl), jinak 12 mm listu (+ řada)
+    const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
+    return makeManualDim(res, o, { kind: "angle", view: dim.view, l1: dim.l1, l2: dim.l2 }, (dim.r ? Math.max(12, dim.r * s) : 12) + 7 * n).ann;
+  }
   const ann = withGroupCount(item, makeManualDim(res, o, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
   // C4: Ø válce z boku = délková kóta s předponou „Ø“ (počet kusů skupiny „2× Ø…“)
   if ("prefix" in dim && dim.prefix && ann.type === "dim") {
@@ -154,9 +223,43 @@ export type FillResult = {
   failed: { item: DimReq; why: string }[];
   /** kontrola po doplnění */
   after: DimCompleteResult | null;
+  /** doplněné kóty přesunuté mimo překryv (OPP1-23 – jen s `base`) */
+  moved?: ClearMove[];
 };
 
 const LIN = new Set(["horizontal", "vertical"]);
+/** dvě délkové kóty téhož pohledu a směru mezi stejnými body (na ose kóty) – duplicita */
+function sameLinDim(a: DrawingAnnotation, b: DrawingAnnotation): boolean {
+  if (a.type !== "dim" || b.type !== "dim" || a.view !== b.view || a.kind !== b.kind || !LIN.has(a.kind)) return false;
+  const i = a.kind === "horizontal" ? 0 : 1;
+  const pa = a as unknown as { a: Vec2; b: Vec2 };
+  const pb = b as unknown as { a: Vec2; b: Vec2 };
+  const sa = [pa.a[i], pa.b[i]].sort((x, y) => x - y);
+  const sb = [pb.a[i], pb.b[i]].sort((x, y) => x - y);
+  return Math.abs(sa[0] - sb[0]) < 1e-3 && Math.abs(sa[1] - sb[1]) < 1e-3;
+}
+/**
+ * Pomocná kóta Chytrých kót (auto, „(…)“) převedená na funkční, splní-li tím chybějící položku a celkově ubude chybějících
+ * (dokótovat – R8 × R18a, OPP1-13): poloha a odsazení zůstanou, zmizí jen závorka; null = žádná taková kóta
+ */
+function convertAux(anns: DrawingAnnotation[], item: DimReq | DimCompleteResult["items"][number], check: (next: DrawingAnnotation[]) => DimCompleteResult | null, r: DimCompleteResult | null): { anns: DrawingAnnotation[]; r: DimCompleteResult; ann: DrawingAnnotation } | null {
+  if (!r) return null;
+  const before = missingItems(r).length;
+  for (const a of anns) {
+    if (a.type !== "dim" || !a.auto || a.text || !isAuxDim(a)) continue;
+    const { auto: _auto, placed: _placed, ...keep } = a;
+    void _auto;
+    void _placed;
+    const prefix = (keep.prefix ?? "").replace(/^\s*\(/, "") || undefined;
+    const suffix = (keep.suffix ?? "").replace(/\)\s*$/, "") || undefined;
+    const c = { ...keep, id: uid(), prefix, suffix } as DrawingAnnotation;
+    const next = anns.map((b) => (b === a ? c : b));
+    const r2 = check(next);
+    const it2 = r2?.items.find((q) => q.id === item.id);
+    if (r2 && (!it2 || !isMissing(it2)) && missingItems(r2).length < before) return { anns: next, r: r2, ann: c };
+  }
+  return null;
+}
 const sugLen = (d: DimSuggestion) => ("p1" in d ? Math.hypot(d.p2[0] - d.p1[0], d.p2[1] - d.p1[1]) : 0);
 
 /**
@@ -165,17 +268,6 @@ const sugLen = (d: DimSuggestion) => ("p1" in d ? Math.hypot(d.p2[0] - d.p1[0], 
  * sleduje model). Volí se dvojice vrcholů s nejkratší pomocnou čárou (nejmenší rozdíl v příčném směru), přednost mají viditelné
  * hrany. Konec, který už leží u vrcholu se stejnou souřadnicí, zůstává. null = není kam (navržená kóta zůstane, jak je).
  */
-/** délková kóta stejného významu (osa a souřadnice konců – jako `Duplicity` ve `výkres stav`) už na listu je */
-function dupLin(views: DrawingResult["views"], anns: readonly DrawingAnnotation[], ann: DrawingAnnotation): boolean {
-  const key = (a: DrawingAnnotation) => {
-    if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical")) return null;
-    const cam = views.find((x) => x.key === a.view)?.cam;
-    return cam ? linMeaning(cam, a.kind === "horizontal" ? "h" : "v", a.a, a.b, a.prefix ?? a.text ?? "") : null;
-  };
-  const k = key(ann);
-  return !!k && anns.some((a) => key(a) === k);
-}
-
 export function anchorSuggestion(views: DrawingResult["views"], dim: DimSuggestion): DimSuggestion | null {
   if (!("p1" in dim) || !LIN.has(dim.kind)) return null;
   const v = views.find((x) => x.key === dim.view);
@@ -220,7 +312,7 @@ export function anchorSuggestion(views: DrawingResult["views"], dim: DimSuggesti
  * směru nejkratší kóta nejblíž obrysu (C6), řada pokračuje za kótami, které na listu už jsou. `passes` > 1 = opakovat, dokud
  * něco přibývá (dokótovat: kóta polohy může odkrýt další položku řetězu).
  */
-export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { which?: "all" | "size" | "pos"; only?: (q: DimReq, i: number) => boolean; passes?: number } = {}): FillResult {
+export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { which?: "all" | "size" | "pos"; only?: (q: DimReq, i: number) => boolean; passes?: number; /** výsledek listu BEZ poznámek – doplněné kóty se rozmístí bez překryvů (OPP1-23) */ base?: DrawingResult } = {}): FillResult {
   let anns = [...anns0];
   const added: FillResult["added"] = [];
   const failedM = new Map<string, { item: DimReq; why: string }>();
@@ -240,13 +332,25 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     const per = new Map<string, number>();
     let progress = false;
     for (const { item, dim: dim0 } of sug) {
+      // REG-1-3 / K1-6a: položku mezitím splnila kóta přidaná v tomto kole (poloha plochy X 30 = konec velikosti 30 od kraje;
+      // poloha Y 0 středu i díry na téže osové čáře, TG2-VYK-48) – další kóta by byla duplicitní
+      const now = r?.items.find((q) => q.id === item.id);
+      if (now && !isMissing(now)) continue;
+      // pomocná kóta Chytrých kót „(100)“ / „(10)“, která je jedinou kótou rozměru, polohu neurčuje (R18a, OPP1-13): nejdřív
+      // zkusit ji převést na funkční (bez závorky, na jejím místě, v kterémkoli pohledu) – jinak by dokótovat přidal tentýž
+      // rozměr podruhé (tupý svar: tloušťka desky, délka desky; `výkres stav` „Duplicity“)
+      const conv = convertAux(anns, item, (next) => sheetDimCheck(doc, res, next, o), r);
+      if (conv) {
+        anns = conv.anns;
+        r = conv.r;
+        added.push({ item, ann: conv.ann });
+        progress = true;
+        continue;
+      }
       if (!dim0) {
         failedM.set(item.id, { item, why: noSuggestionWhy(item) });
         continue;
       }
-      // položka, kterou mezitím splnila kóta přidaná dřív v témže průchodu (poloha Y 0 středu i díry na téže osové čáře)
-      const now = r!.items.find((q) => q.id === item.id);
-      const done = !!now && !isMissing(now);
       // celkový rozměr: konce na vrcholech pohledu (ne ve volném rohu obálky); ostatní: opora o vrcholy, když návrh sám neprojde
       const anchored = anchorSuggestion(res.views, dim0);
       const tries = anchored ? (item.id.startsWith("overall:") ? [anchored, dim0] : [dim0, anchored]) : [dim0];
@@ -256,9 +360,12 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       const base = per.get(key) ?? (LIN.has(dim.kind) ? anns.filter((a) => a.type === "dim" && a.view === dim.view && a.kind === dim.kind && !a.auto).length : 0);
       if (!per.has(key)) per.set(key, base);
       const n = base + (rank.get(dim) ?? 0);
-      let ok: { ann: DrawingAnnotation; r2: DimCompleteResult } | null = null;
       let err = "";
-      for (const t of tries) {
+      let why = "";
+      let ok: { ann: DrawingAnnotation; next: DrawingAnnotation[]; r2: DimCompleteResult; ours: boolean; dup?: DrawingAnnotation } | null = null;
+      // R anuloidu (OPP1-20, OPP1-21): více kandidátů (anuloidy skupiny, pohledy, strany obrysu); kóta opřená o vrcholy pohledu
+      // (TG2-VYK-48) – první, který jde nakreslit a kontrola ho přijme
+      for (const t of [...tries, ...(item.entity?.t === "round" && item.brepGeom?.tori?.length ? torusSuggestions(item, res.views).slice(1) : [])]) {
         let ann: DrawingAnnotation;
         try {
           ann = suggestionAnn(res, o, item, t, n);
@@ -266,27 +373,47 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
           err ||= e instanceof Error ? e.message : String(e);
           continue;
         }
-        // … nedostane druhou stejnou kótu – „Duplicity (1)“ hned po dokótování (TG2-VYK-48: bez duplikátu)
-        if (done && dupLin(res.views, anns, ann)) {
-          ok = null;
-          err = "";
-          break;
+        // týž rozměr v témže pohledu a směru už na listu je (duplicita – `výkres stav` „Duplicity“): nepřidá se; vygenerovaná
+        // celková kóta bez „Ø“ na místě navrženého Ø (hlavová kružnice kola „52“ → „Ø52“, OPP1-23) se nahradí – rozměr jednou
+        const cand = ann;
+        const dup = cand.type === "dim" && LIN.has(cand.kind) ? anns.find((b) => sameLinDim(b, cand)) : undefined;
+        // totéž u celkové kóty, kterou doplnilo toto dokótování dřív (hřídel: „30 (šířka Y)“ → „Ø30“, C4) – jen když se tím
+        // úplnost celkově zlepší (celková položka zůstane splněná Ø kótou, nebo ji nahradí položka Ø)
+        const ours = !!dup && added.some((x) => x.ann === dup);
+        const newPre = (ann as { prefix?: string }).prefix ?? "";
+        // pomocná kóta „(10)“ z Chytrých kót, která je jedinou kótou rozměru, polohu neurčuje (R18a, OPP1-13) – dokótovat ji
+        // převede na funkční (bez závorky, na jejím místě), místo aby hlásil duplicitu (tupý svar: tloušťka desky „(10)“)
+        const auxSwap = !!dup && dup.type === "dim" && (!!dup.auto || ours) && !dup.text && isAuxDim(dup) && !/^\s*\(/.test(newPre);
+        const swap = auxSwap || (!!dup && dup.type === "dim" && (!!dup.auto || ours) && !dup.text && !/^\s*[ØM⌀(]/.test(dup.prefix ?? "") && /^\s*(?:\d+×\s*)?[Ø⌀]/.test(newPre));
+        if (dup && !swap) {
+          why ||= tr("navržená kóta by byla duplicitní (stejný rozměr v pohledu už je) – kontrola ji k položce nepřiřadila; zadejte kótu ručně");
+          continue;
         }
-        const r2 = sheetDimCheck(doc, res, [...anns, ann], o);
+        if (swap && dup && dup.type === "dim") {
+          // poloha a odsazení vygenerované kóty zůstanou (rozmístila je Chytré kóty), mění se jen význam (Ø) a původ
+          const { auto: _auto, placed: _placed, ...keep } = dup;
+          void _auto;
+          void _placed;
+          const suffix = auxSwap ? (keep.suffix ?? "").replace(/\)\s*$/, "") || undefined : keep.suffix;
+          ann = { ...keep, id: ann.id, prefix: newPre || undefined, suffix, ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
+        }
+        const next = [...anns.filter((b) => !swap || b !== dup), ann];
+        const r2 = sheetDimCheck(doc, res, next, o);
         const it2 = r2?.items.find((q) => q.id === item.id);
-        const better = !!r2 && (!it2 || !isMissing(it2) || (it2.status === "partial" && item.status === "missing") || missingItems(r2).length < missingItems(r!).length);
+        const better = !!r2 && (ours || auxSwap ? missingItems(r2).length < missingItems(r!).length : !it2 || !isMissing(it2) || (it2.status === "partial" && item.status === "missing") || missingItems(r2).length < missingItems(r!).length);
         if (better) {
-          ok = { ann, r2: r2! };
+          ok = { ann, next, r2: r2!, ours, dup };
           break;
         }
+        why = tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …");
       }
-      if (!ok && done) continue;
       if (!ok) {
-        failedM.set(item.id, { item, why: err || tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
+        failedM.set(item.id, { item, why: why || err || tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
         continue;
       }
-      anns = [...anns, ok.ann];
+      anns = ok.next;
       r = ok.r2;
+      if (ok.ours) added.splice(added.findIndex((x) => x.ann === ok!.dup), 1); // nahrazená kóta tohoto dokótování se nevypisuje
       added.push({ item, ann: ok.ann });
       progress = true;
     }
@@ -309,15 +436,61 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     r = r2;
     added.splice(i, 1);
   }
+  // R18b (REG-1-3): řetěz, který uzavírají jen nutné kóty (velikosti prvků + celková), dostane jednu doplněnou kótu do
+  // závorky (pomocná, ISO 129-1) – nejdelší doplněnou bez tolerance, jen když tím úplnost kót ani určení středů neklesne
+  for (let guard = 0; guard < 8 && r; guard++) {
+    const closed = dimRuleIssues(res.views, anns, { agent: true, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).filter((q) => q.code === "drawing.dim-chain-closed");
+    let done = false;
+    for (const q of closed) {
+      const mine = added.filter((x) => x.ann.type === "dim" && LIN.has(x.ann.kind) && q.ids.includes(x.ann.id) && !(x.ann as { tolerance?: unknown }).tolerance);
+      const val = (a: DrawingAnnotation) => (a.type === "dim" && "b" in a ? Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]) : 0);
+      mine.sort((a, b) => val(b.ann) - val(a.ann));
+      for (const x of mine) {
+        const aux = { ...x.ann, prefix: `(${(x.ann as { prefix?: string }).prefix ?? ""}`, suffix: `${(x.ann as { suffix?: string }).suffix ?? ""})` } as DrawingAnnotation;
+        const next = anns.map((a) => (a === x.ann ? aux : a));
+        const r2 = sheetDimCheck(doc, res, next, o);
+        if (!r2 || missingItems(r2).length > missingItems(r).length || r2.size.ok < r.size.ok || r2.pos.ok < r.pos.ok) continue;
+        if (centerCheck(res.views, next, o).ok < centerCheck(res.views, anns, o).ok) continue;
+        anns = next;
+        r = r2;
+        x.ann = aux;
+        done = true;
+        break;
+      }
+      if (done) break;
+    }
+    if (!done) break;
+  }
+  // OPP1-23: doplněná kóta, jejíž text překrývá obrys / jiný text / tabulku, se odsune do volné řady mimo obrys (Ø / R odkazem
+  // ven z obrysu) – měřené body zůstanou; přesun nesmí zhoršit úplnost kót ani určení středů oblouků
+  let moved: ClearMove[] = [];
+  if (opt.base && r && added.length) {
+    const r0 = r;
+    const c0 = centerCheck(res.views, anns, o).ok;
+    const guard = (next: DrawingAnnotation[]) => {
+      const r2 = sheetDimCheck(doc, res, next, o);
+      return !!r2 && missingItems(r2).length <= missingItems(r0).length && r2.size.ok >= r0.size.ok && r2.pos.ok >= r0.pos.ok && centerCheck(res.views, next, o).ok >= c0;
+    };
+    const cl = clearDims(opt.base, anns, added.map((x) => x.ann.id), guard);
+    if (cl.moved.length) {
+      const byId = new Map(cl.anns.map((a) => [a.id, a]));
+      for (const x of added) x.ann = byId.get(x.ann.id) ?? x.ann;
+      anns = cl.anns;
+      r = sheetDimCheck(doc, res, anns, o);
+      moved = cl.moved;
+    }
+  }
   // položka, kterou později splnila jiná kóta (řetěz), už nechybí
   const still = new Set(r ? missingItems(r).map((q) => q.id) : []);
   const failed = [...failedM.values()].filter((f) => still.has(f.item.id));
-  return { anns, added, failed, after: r };
+  return { anns, added, failed, after: r, ...(moved.length ? { moved } : {}) };
 }
 
 /** proč kontrola pro položku kótu nenavrhla (Q-X6 – u každé položky důvod) */
 function noSuggestionWhy(q: DimReq): string {
+  if (q.ang) return q.why ?? tr("úhel nejde okótovat automaticky – v pohledu, kde je vidět skutečně, chybí hrana nebo osa pro rameno kóty; zadejte ho ručně: výkres kóta úhel pohled <pohled> x1 y1 x2 y2 x3 y3 x4 y4");
   if (q.byValue) return tr("rozměr je známý jen hodnotou z historie modelu (bez geometrie na listu)");
+  if (q.entity?.t === "round" && q.brepGeom?.tori?.length && !q.brepGeom.cyls?.length) return tr("poloměr anuloidu (toroidní drážka, zaoblení rotační hrany) se kótuje v pohledu kolmém na osu, kde je obrys průřezu oblouk – na listu takový pohled není; přidejte ho, nebo kótujte ručně: výkres kóta poloměr pohled <pohled> střed x y r R");
   if (q.entity?.t === "round" || q.entity?.t === "cyl") return tr("na listu není pohled podél osy plochy – přidejte pohled, nebo kótujte Ø / R ručně");
   if (q.entity?.t === "chamfer") return tr("sražení není v žádném pohledu vidět jako úsečka – popis zadejte ručně");
   if (q.holes && q.kind === "size") return tr("na listu není pohled podél osy díry – přidejte pohled, nebo kótujte Ø ručně");

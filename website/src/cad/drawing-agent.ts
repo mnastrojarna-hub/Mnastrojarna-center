@@ -21,12 +21,13 @@ import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, set
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
-import { agentSheet, dimCheckIssues, fillDims, sheetDimCheck } from "./drawing-dimcheck";
+import { agentSheet, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
 import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
 import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
+import { clearDims } from "./drawing-dims-clear";
 import { leaderIssue } from "./drawing-notes-place";
 import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
@@ -1035,19 +1036,37 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
     case "dimfill": {
       // doplnit chybějící kóty podle kontroly (= GUI „Doplnit“): poloha od hrany dílu / základny, velikost mezi hranami prvku, Ø
       // díry; každá kóta se ověří kontrolou (Q-X6), `výkres dokótovat` opakuje, dokud přibývá (K1-6)
-      const res = await computeSheet();
-      const o = sheetOptions(sheet());
-      const anns0 = sheet().annotations;
-      const wr = withAnnotations(res, anns0);
-      const dc = sheetDimCheck(doc, wr, anns0, o);
+      let res = await computeSheet();
+      let o = sheetOptions(sheet());
+      let anns0 = sheet().annotations;
+      let wr = withAnnotations(res, anns0);
+      let dc = sheetDimCheck(doc, wr, anns0, o);
       if (!dc) throw new Error(cmd.full ? tr("výkres dokótovat: jen u výkresu dílu (list sestavy: výkres kontrola kót)") : tr("výkres doplnit kóty: jen u výkresu dílu"));
-      const f = fillDims(doc, wr, anns0, o, { which: cmd.what, passes: cmd.full ? 4 : 1, ...(cmd.only ? { only: (_q: DimReq, i: number) => cmd.only!.includes(i) } : {}) });
+      // M1-18: Ø šikmé díry se kótuje jen v pohledu podél její osy – dokótovat ho založí sám (pomocný pohled ve směru proti
+      // vrtání, jako by se do díry dívalo), pak kótu doplní; úhel osy patří do pohledu, kde osa leží v rovině pohledu
+      let auxMade = false;
+      if (cmd.full) {
+        const { aux, made } = obliqueHoleAux(dc, res.views, o);
+        for (const x of made) log.push(tr("✓ pomocný pohled {0} ve směru osy šikmé díry {1} (směr {2}) – Ø díry se kótuje v něm", x.label, x.name, x.dir.map(fmtN).join(" ")));
+        if (made.length) {
+          put({ ...sheet(), options: { ...sheet().options, aux } as Record<string, unknown> });
+          res = await computeSheet();
+          o = sheetOptions(sheet());
+          anns0 = sheet().annotations;
+          wr = withAnnotations(res, anns0);
+          dc = sheetDimCheck(doc, wr, anns0, o) ?? dc;
+          auxMade = true;
+        }
+      }
+      const f = fillDims(doc, wr, anns0, o, { which: cmd.what, passes: cmd.full ? 4 : 1, base: res, ...(cmd.only ? { only: (_q: DimReq, i: number) => cmd.only!.includes(i) } : {}) });
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann))} ${annLabel(res.views, x.ann)} (${x.item.label})`);
       if (added.length) put({ ...sheet(), annotations: f.anns });
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
+      // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
+      if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
-      return done({ changed: added.length > 0, open: added.length > 0 });
+      return done({ changed: added.length > 0 || auxMade, open: added.length > 0 || auxMade });
     }
     case "tolcheck": {
       const res = await computeSheet();
@@ -1165,9 +1184,22 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
         return a;
       });
-      put({ ...sheet(), annotations: next });
+      // OPP1-23: text kóty prodloužený o toleranci („Ø20 H7 (+0,021/0)“) by překryl obrys / jiný text → kóta se odsune do volné
+      // řady mimo obrys (Ø odkazem ven); měřené body zůstanou, přesun se ohlásí (nic tichého)
+      let laid = next;
+      let movedTxt = "";
+      if (h.type === "dim" || h.type === "callout") {
+        const base = views === res.views ? res : await computeSheet();
+        const cl = clearDims(base, next, [h.id], (cand) => centerCheck(base.views, cand, so).ok >= centerCheck(base.views, next, so).ok);
+        if (cl.moved.length) {
+          laid = cl.anns;
+          const m = cl.moved[0];
+          movedTxt = m.to.ang !== undefined ? tr(" · odsunuto bez překryvu (odkaz {0}°, {1} mm)", fmtN(((-m.to.ang % 360) + 360) % 360), fmtN(m.to.offset)) : tr(" · odsunuto bez překryvu (odsazení {0})", fmtN(m.to.offset));
+        }
+      }
+      put({ ...sheet(), annotations: laid });
       const dev = iso ? fitSuffix(nominal, iso, cmd.show ?? h.tolShow ?? so.fitShow ?? "dev") : "";
-      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, next.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted);
+      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, laid.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted + movedTxt);
       return done({ changed: true, open: false });
     }
     case "views": {
@@ -1759,7 +1791,10 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const cc = dc ? centerCheck(out.views, anns, o) : null;
   const ccl = cc && centerLine(cc);
   if (ccl) L.push(ccl);
-  if (res.smart?.report.skipped.length) L.push(tr("Vynecháno (nevešlo se nebo nejde okótovat automaticky): {0}", res.smart.report.skipped.join("; ")));
+  // šikmá díra / kužel kryté listem (pomocný pohled, R8 bez chybějící položky – M1-18) se jako vynechané nevypisují
+  const covSk = skipCovered(res.smart?.report, out.views, anns, dc);
+  const skippedNow = (res.smart?.report.skipped ?? []).filter((t) => !covSk.has(t));
+  if (skippedNow.length) L.push(tr("Vynecháno (nevešlo se nebo nejde okótovat automaticky): {0}", skippedNow.join("; ")));
   // tabulka děr: zapnutá volbou listu, nebo ji zapnuly Chytré kóty (polohy děr tabulkou – B12)
   if (o.holeTable || res.holes?.length) L.push(holeTableLine(res, o));
   if (o.springTable) L.push(res.springTables ? tr("Tabulka pružiny: {0}× nad razítkem (EN ISO 2162-2)", res.springTables) : tr("Tabulka pružiny: v dílu není pružina z tabulky (pružina tlačná | tažná | zkrutná | talířová)"));

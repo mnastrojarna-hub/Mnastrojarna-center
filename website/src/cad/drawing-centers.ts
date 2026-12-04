@@ -58,6 +58,12 @@ function onEdgeEnd(vis: readonly ViewEnt[], self: ArcEnt, P: Vec2): boolean {
  * kružnice, které dohromady dají ≥ 300° (kružnice přerušená jinou dírou), se počítají jako kružnice. `minR` = nejmenší
  * poloměr [mm modelu] (menší oblouky se nekreslí ani nekontrolují – značka by byla větší než oblouk).
  */
+/** kolik stupňů kružnice pokrývají oblouky (sjednocení, krok 1°) */
+function coverDeg(arcs: readonly { a0: number; da: number }[]): number {
+  let n = 0;
+  for (let i = 0; i < 360; i++) if (arcs.some((x) => arcSpans(x, ((i + 0.5) * Math.PI) / 180, 1e-3))) n++;
+  return n;
+}
 export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): CenterArc[] {
   const vis = ents.filter((e) => !e.hidden && !(noFit && e.t === "arc" && e.fit));
   const arcs = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= minR);
@@ -66,40 +72,56 @@ export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): Cen
   for (const e of arcs) {
     const tol = Math.max(2e-3, 2e-4 * e.r);
     const same = arcs.filter((x) => Math.abs(x.r - e.r) <= tol && near(x.c, e.c, tol));
-    if (same.reduce((s, x) => s + Math.abs(x.da), 0) >= (300 * Math.PI) / 180) continue; // přerušená kružnice (díra)
+    // přerušená kružnice (díra): oblouky téhož středu a poloměru POKRÝVAJÍ aspoň 300° – sjednocení úhlů, ne součet (konec drážky
+    // pro pero: horní hrana na válci a hrana dna se v pohledu shora kryjí – 2 × 180° je pořád jen půlkruh, OPP1-14)
+    if (coverDeg(same) >= 300) continue;
     if (full.some((x) => Math.abs(x.r - e.r) <= tol && near(x.c, e.c, tol))) continue;
     const ends: [number, number] = [e.a0, e.a0 + e.da];
     // oblouk proložený obrysem křivky (anuloid, zaoblení) jen tam, kde oba konce navazují na hranu nebo kruhový oblouk –
     // kousky obecných ploch (boky zubů šnekového kola, šroubovice), které na kružnici leží jen náhodou, nejsou oblouk výkresu
     if (e.fit && !ends.every((t) => onEdgeEnd(vis, e, arcPt(e, t)))) continue;
     const fixed = { x: false, y: false };
-    // konec je tečný, když v něm navazuje tečná hrana a žádná jiná hrana tam nekončí šikmo / kolmo (drážka z rotace: oblouk
-    // končí na obrysu válce kolmo, svislé čáry okrajů drážky jsou sice tečné, ale konec je roh obrysu → oříznutý oblouk)
-    const tan = ends.map((t) => {
+    // konec je tečný, když z něj tečně POKRAČUJE hrana obrysu – odchází z bodu dál ve směru oblouku (G1), ne zpět podél něj.
+    // Drážka z rotace: oblouk končí kolmo na obrysu válce a svislé okraje drážky jsou sice rovnoběžné s tečnou, ale vedou zpět
+    // na stranu oblouku (bod vratu) → konec je roh, oblouk oříznutý. Tvářený prvek plechu (prolis, lem díry – OPP1-20): oblouk
+    // R2,5 navazuje na bok tečně, v témž bodě průmětu končí i hrany čela prolisu z jiné hloubky – tečnost to neruší (dřív „roh“).
+    // Hrana, která bodem jen prochází (líc plechu za prolisem), nabízí oba směry.
+    const tan = ends.map((t, j) => {
       const P = arcPt(e, t);
-      const T: Vec2 = [-Math.sin(t), Math.cos(t)];
+      const sg = e.da >= 0 ? 1 : -1;
+      // směr, kterým musí tečná hrana z konce odcházet: na začátku proti směru oblouku, na konci po něm
+      const o: Vec2 = j === 0 ? [sg * Math.sin(t), -sg * Math.cos(t)] : [-sg * Math.sin(t), sg * Math.cos(t)];
       const pt = Math.max(1e-3, 1e-4 * e.r, 0.01);
-      const cross = (d: Vec2) => Math.abs(d[0] * T[1] - d[1] * T[0]);
+      const fwd = (d: Vec2) => Math.abs(d[0] * o[1] - d[1] * o[0]) < 0.035 && d[0] * o[0] + d[1] * o[1] > 0;
       let tangent: Vec2 | null = null;
-      let corner = false;
       for (const x of vis) {
         if (x === e) continue;
         if (x.t === "line") {
-          if (!near(x.a, P, pt) && !near(x.b, P, pt)) continue;
           const L = Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]);
           if (L < 1e-9) continue;
           const d: Vec2 = [(x.b[0] - x.a[0]) / L, (x.b[1] - x.a[1]) / L];
-          if (cross(d) < 0.035) tangent = d;
-          else corner = true;
+          const dirs: Vec2[] = near(x.a, P, pt) ? [d] : near(x.b, P, pt) ? [[-d[0], -d[1]]] : (() => {
+            // bod uvnitř úsečky (vzdálenost od přímky a průmět mezi konci)
+            const w: Vec2 = [P[0] - x.a[0], P[1] - x.a[1]];
+            const u = w[0] * d[0] + w[1] * d[1];
+            return u > pt && u < L - pt && Math.abs(w[0] * d[1] - w[1] * d[0]) <= pt ? [d, [-d[0], -d[1]] as Vec2] : [];
+          })();
+          for (const q of dirs) if (fwd(q)) tangent = tangent ?? q;
         } else if (Math.abs(x.da) < TWO_PI - 1e-6) {
-          for (const u of [x.a0, x.a0 + x.da]) {
-            if (!near(arcPt(x, u), P, pt)) continue;
-            if (cross([-Math.sin(u), Math.cos(u)]) < 0.035) tangent = tangent ?? [-Math.sin(u), Math.cos(u)];
-            else corner = true;
+          const s2 = x.da >= 0 ? 1 : -1;
+          const u0 = x.a0;
+          const u1 = x.a0 + x.da;
+          if (near(arcPt(x, u0), P, pt)) {
+            const q: Vec2 = [-s2 * Math.sin(u0), s2 * Math.cos(u0)];
+            if (fwd(q)) tangent = tangent ?? q;
+          }
+          if (near(arcPt(x, u1), P, pt)) {
+            const q: Vec2 = [s2 * Math.sin(u1), -s2 * Math.cos(u1)];
+            if (fwd(q)) tangent = tangent ?? q;
           }
         }
       }
-      if (!tangent || corner) return false;
+      if (!tangent) return false;
       if (Math.abs(tangent[1]) < 0.035) fixed.y = true;
       if (Math.abs(tangent[0]) < 0.035) fixed.x = true;
       return true;
@@ -285,7 +307,11 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
     const cam = v.cam;
     const ax = cam ? axisIdx(cam.x) : null;
     const up = cam ? axisIdx(upOf(cam)) : null;
+    // vlna 24 kolo 4 (OPP1-19 × R16): u kola se hlavová a patní kružnice rozpadnou na oblouky mezi zuby (týž střed a poloměr,
+    // ≥ 3 kusy) – průměry dₐ / d_f a střed určuje tabulka ozubení, ne značka středu (kolo s perem bez náboje nemá celou kružnici)
+    const ring = (a: CenterArc): boolean => noFit && ents.filter((e) => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && Math.abs(e.r - a.r) <= Math.max(2e-3, 2e-4 * a.r) && near(e.c, a.c, Math.max(2e-3, 2e-4 * a.r))).length >= 3;
     for (const a of markedArcs(ents, MIN_MARK_R / s, noFit, v.weld)) {
+      if (ring(a)) continue;
       const missing: CenterItem["missing"] = [];
       // značka: automatické osy listu, ruční značka středu tohoto oblouku nebo osa přes střed
       const marked =
@@ -384,6 +410,7 @@ export function centerIssues(r: CenterCheck | null, o: { sheetId?: string; sheet
  * neexportuje. List člověka / ze souboru projde (⚠ v hlášení listu).
  */
 export function centerGate(s: Pick<DrawingDoc, "by"> | undefined, sheetName: string, r: CenterCheck | null): void {
-  if (!r?.items.length || !(!s || s.by === "agent")) return;
+  // „loaded“ (otevřít / --open / HTTP open) = list agenta jako u brány R8 (OPP1-15)
+  if (!r?.items.length || !(!s || s.by === "agent" || s.by === "loaded")) return;
   throw new CodedError("drawing.arc-center", [sheetName, tr("export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}", r.items.slice(0, 6).map(centerItemText).join("; "), HOW())], undefined, "error");
 }

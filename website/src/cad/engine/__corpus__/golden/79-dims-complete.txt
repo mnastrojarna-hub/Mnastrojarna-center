@@ -95,6 +95,7 @@ Prvky:
  5. Díra 2 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [85; 45; 20], osa Z
 === run 3 ===
 → doplněno kót: 8 – a6 2× Ø8 (2× Ø8 skrz) · a7 15 (poloha Díra 1 – X 15) · a8 15 (poloha Díra 1 – Y 15) · a9 85 (poloha Díra 2 – X 85) · a10 45 (poloha Díra 2 – Y 45) · a11 20 (poloha plochy F8 – Y 20) · a12 65 (poloha plochy F9 – X 65) · a13 40 (poloha plochy F11 – Y 40) – výsledek po vyhodnocení listu níže
+  rozmístěno bez překryvů: a6 2× Ø8 · a13 40
 Kontrola kót: velikosti 4/4 · polohy 8/8 · pomocná tělesa (nekótují se): Nástroj (odebráno) · tolerance neověřeny (funkční prvky nevyznačeny)
 Kontrola kót: velikosti 4/4 · polohy 8/8 · pomocná tělesa (nekótují se): Nástroj (odebráno) · tolerance neověřeny (funkční prvky nevyznačeny)
 Velikosti:
@@ -113,7 +114,7 @@ Polohy:
   → 12. poloha plochy F11 – Y 40 (výsledné těleso)
 Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.
 ℹ řádek 2: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø8 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖
-⚠ řádek 2: překryv na listu List 1: 2 překryvů – text × text 1, text × geometrie 1; např. „Ø8“ × „2× Ø8“; „40“ – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
+ℹ řádek 2: výkres: list „List 1“ vyhodnocen – nálezy listu hlásí řádek 2
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 5 (5 ✓, 0 ✗)
 Rozměry: 100 × 60 × 20 mm (X 0…100, Y 0…60, Z 0…20) · objem 105,99 cm³ · ploch 12 · hran 30
@@ -155,7 +156,6 @@ Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení,
 ℹ řádek 5: list List 1: přesná tolerance na rozměru, který není funkční – 100 ±0,01
 ✗ řádek 5: list List 1: funkční prvky z modelu bez tolerance (R9c): poloha Díra 1 – X 15; poloha Díra 1 – Y 15; 2× Ø8 skrz – zadejte uložení / úchylky: výkres tolerance <kóta> H7
 ℹ řádek 5: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø8 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖
-⚠ řádek 5: překryv na listu List 1: 2 překryvů – text × text 1, text × geometrie 1; např. „Ø8“ × „2× Ø8“; „40“ – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 5 (5 ✓, 0 ✗)
 Rozměry: 100 × 60 × 20 mm (X 0…100, Y 0…60, Z 0…20) · objem 105,99 cm³ · ploch 12 · hran 30

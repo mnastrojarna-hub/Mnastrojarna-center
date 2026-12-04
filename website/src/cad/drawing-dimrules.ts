@@ -3,7 +3,8 @@
  *
  *  R18a – funkční (tolerovaná) kóta nikdy v závorce: kóta v závorce (pomocná, „(…)“) nesmí nést toleranci ani být
  *         funkčním rozměrem listu (`kótovat … funkční …`) → `drawing.dim-aux-functional`.
- *  R18b – žádný uzavřený rozporný řetězec: délkové kóty jednoho pohledu a směru tvoří graf (uzly = souřadnice konců na ose,
+ *  R18b – žádný uzavřený rozporný řetězec: délkové kóty jedné osy modelu (přes všechny pohledy; šikmé kóty v rámci pohledu
+ *         a směru) tvoří graf (uzly = souřadnice konců na ose,
  *         hrany = kóty); kružnice v grafu = uzavřený řetězec. Bez pomocné kóty v závorce → ⚠ `drawing.dim-chain-closed`;
  *         hodnoty na listu (i přepsaný text) se v řetězci nesečtou (součet dílčích ≠ celková) → `drawing.dim-chain-conflict`.
  *
@@ -13,7 +14,7 @@
  * (sheet-eval.ts) a panel kontroly kót v GUI.
  */
 import { dimLabel, type PlacedView } from "./drawing";
-import { dimTolOf, fmtDimTol } from "./dim-tol";
+import { dimAffixes, dimTolOf, fmtDimTol, isAuxDim } from "./dim-tol";
 import { isFunctional } from "./drawing-functional";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
@@ -35,7 +36,15 @@ export type DimRuleIssue = {
 };
 
 /** kóta v závorce = pomocná (ISO 129-1): předpona „(“ (Chytré kóty, `výkres upravit … pomocná=ano`) nebo přepsaný text „(…)“ */
-export const isAuxDim = (a: DrawingAnnotation): boolean => a.type === "dim" && ((a.prefix ?? "").startsWith("(") || /^\(.*\)$/.test((a.text ?? "").trim()));
+export { isAuxDim };
+
+type V3 = [number, number, number];
+const upOfCam = (c: { d: V3; x: V3 }): V3 => [c.d[1] * c.x[2] - c.d[2] * c.x[1], c.d[2] * c.x[0] - c.d[0] * c.x[2], c.d[0] * c.x[1] - c.d[1] * c.x[0]];
+/** osa modelu (±), se kterou je vektor kamery rovnoběžný, jinak null (šikmý pomocný pohled) */
+function axisOfCam(v: V3): { k: 0 | 1 | 2; s: 1 | -1 } | null {
+  const k = [0, 1, 2].reduce((m, i) => (Math.abs(v[i]) > Math.abs(v[m]) ? i : m), 0) as 0 | 1 | 2;
+  return Math.abs(v[k]) > 0.999 ? { k, s: v[k] > 0 ? 1 : -1 } : null;
+}
 
 const isLinear = (a: DrawingAnnotation): a is LinDim => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical" || a.kind === "aligned") && !(a as LinDim).ord && a.view !== "sheet";
 
@@ -74,17 +83,23 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
   for (const a of anns) {
     if (a.type !== "dim" || !isAuxDim(a)) continue;
     const t = dimTolOf(a);
+    // tolerance kdekoli v doplňku kóty („ ±0,1 mm)“) – vlna 24, kolo 4
+    const tx = t ? fmtDimTol(t.tol) : dimAffixes(a).tol[0];
     const v = value(views, a);
     const fun = a.kind !== "diameter" && a.kind !== "radius" && a.kind !== "angle" && isFunctional(v, o.functional ?? []);
-    if (!t && !fun) continue;
-    const why = t ? tr("nese toleranci {0}", fmtDimTol(t.tol)) : tr("je funkční rozměr listu {0}", fmt(v));
+    if (!tx && !fun) continue;
+    const why = tx ? tr("nese toleranci {0}", tx) : tr("je funkční rozměr listu {0}", fmt(v));
     const fix = tr("odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu", id(a));
     out.push({ code: "drawing.dim-aux-functional", level: strict, text: tr(DIM_AUX_KEY, `${label(views, a, id)} ${why}`, fix), ids: [a.id], fix: { id: a.id, aux: false } });
   }
 
-  // R18b – uzavřené řetězce délkových kót v pohledu a směru
+  // R18b – uzavřené řetězce délkových kót na ose modelu (přes pohledy) nebo v pohledu a směru (šikmé)
   type Edge = { a: LinDim; u: number; v: number; d: number; shown: number | null };
   const groups = new Map<string, LinDim[]>();
+  // vlna 24, kolo 4 (OPP1-9): kóty rovnoběžné s osou modelu se seskupí podle OSY MODELU přes všechny pohledy (řetěz 60 + 60
+  // v čelním pohledu a celková 120 v půdorysu je týž uzavřený řetězec); souřadnice konců = souřadnice modelu (jako R8 –
+  // vodorovně a[0]·s, svisle −a[1]·s). Šikmé kóty a pohledy bez osové kamery zůstávají ve skupině pohledu a směru.
+  const model = new Map<LinDim, (p: [number, number]) => number>();
   for (const a of anns) {
     if (!isLinear(a)) continue;
     let dir: string;
@@ -92,7 +107,15 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
       const ang = Math.atan2(a.b[1] - a.a[1], a.b[0] - a.a[0]);
       dir = `al:${Math.round((((ang % Math.PI) + Math.PI) % Math.PI) * 1000)}`;
     } else dir = a.kind;
-    const k = `${a.view}|${dir}`;
+    const h = a.kind === "horizontal" || (a.kind === "aligned" && Math.abs(a.b[1] - a.a[1]) < 1e-6);
+    const vv = a.kind === "vertical" || (a.kind === "aligned" && !h && Math.abs(a.b[0] - a.a[0]) < 1e-6);
+    const cam = views.find((v) => v.key === a.view)?.cam;
+    const A = cam && (h || vv) ? axisOfCam(h ? cam.x : upOfCam(cam)) : null;
+    let k = `${a.view}|${dir}`;
+    if (A) {
+      k = `model|${A.k}`;
+      model.set(a, (p) => (h ? p[0] * A.s : -p[1] * A.s));
+    }
     const l = groups.get(k);
     if (l) l.push(a);
     else groups.set(k, [a]);
@@ -102,6 +125,8 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
     if (dims.length < 2) continue;
     // souřadnice konců kót na ose směru (mm modelu), shluk 0,001 mm
     const axis = (a: LinDim, p: [number, number]): number => {
+      const m = model.get(a);
+      if (m) return m(p);
       if (a.kind === "horizontal") return p[0];
       if (a.kind === "vertical") return p[1];
       const ux = a.b[0] - a.a[0];
@@ -208,6 +233,6 @@ export function dimRulesGate(sheetName: string, issues: readonly DimRuleIssue[])
 
 /** nálezy R18 jako hlášení listu (`výkres stav`, vyhodnocení listu na konci bloku / běhu – kód, úroveň podle provenance) */
 export function dimRuleSheetIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { dimFunctional?: readonly number[] }, s: Pick<DrawingDoc, "by" | "id"> | undefined): DrawingIssue[] {
-  const agent = !s || s.by === "agent";
+  const agent = !s || s.by === "agent" || s.by === "loaded"; // „loaded“ = list agenta (OPP1-15, jako drawing-dimcheck agentSheet)
   return dimRuleIssues(views, anns, { agent, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).map((i) => ({ level: i.level, code: i.code, kind: "other" as const, text: i.text, ...(s?.id ? { sheetId: s.id } : {}), data: { ids: i.ids } }));
 }

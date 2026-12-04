@@ -18,6 +18,8 @@ import { dimCheck, presentDims, type DimKind } from "./dim-check";
 import { requirements, viewsBbox } from "./dim-complete";
 import { annToSheet, bindDetailDims, type DrawingOptions, type DrawingResult } from "./drawing";
 import type { DrawingIssue } from "./drawing-issues";
+import { CodedError } from "./engine/codes";
+import { gearTablesOf } from "./gears/data";
 import { tr } from "./i18n";
 import type { AsmComponent, CadDoc, DrawingAnnotation, DrawingDoc, Vec2, Vec3 } from "./types";
 
@@ -249,7 +251,31 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
   return { lines: [head], issues, missing };
 }
 
-/** Všechny kontroly listu stopy d (C1, C4, B08) pro vyhodnocení listu / `výkres stav`. */
+/**
+ * R22a (vlna 24, kolo 4 – OPP1-12): díl s ozubeným kolem bez tabulky ozubení na listu (`výkres tabulka ozubení ne`). Profil
+ * zubu určuje jen tabulka (kontrola kót i R16 ho proto vynechávají) – list agenta ✗ a export odmítnut, člověk ⚠.
+ */
+export function gearTableIssues(doc: CadDoc, s: Pick<DrawingDoc, "id"> | undefined, o: Partial<DrawingOptions>, opt: { agent?: boolean } = {}): DrawingIssue[] {
+  if (doc.kind === "assembly" || o.gearTable !== false || o.bomOnly) return [];
+  const gears = gearTablesOf(doc);
+  if (!gears.length) return [];
+  const text = tr("díl s ozubením bez tabulky ozubení (R22a): {0} – profil zubu určuje jen tabulka; zapněte ji: výkres tabulka ozubení ano", gears.map((g) => g.name).join(", "));
+  return [{ level: opt.agent ? "error" : "warn", code: "drawing.gear-table-missing", kind: "other", text, data: { gears: gears.map((g) => g.name), agent: !!opt.agent }, ...(s?.id ? { sheetId: s.id } : {}) }];
+}
+
+/** Všechny kontroly listu stopy d (C1, C4, B08) a R22a pro vyhodnocení listu / `výkres stav`. */
 export function sheetExtraIssues(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean; parts?: boolean } = {}): DrawingIssue[] {
-  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id, doc), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? [])];
+  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id, doc), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? []), ...gearTableIssues(doc, s, o, opt)];
+}
+
+/**
+ * Brána exportu R22 (vlna 24, kolo 4 – OPP1-11, OPP1-12): list agenta s ✗ úplnosti listu sestavy (kusovník, pozice, celkové
+ * rozměry – obsah listu) nebo bez tabulky ozubení se nezapíše; výkresy dílů posuzuje výslovná kontrola, ne export listu.
+ * Vrací nálezy pro varování exportu (člověk: otevřené body → PRACOVNÍ).
+ */
+export function sheetTablesGate(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, sheetName: string, res: Res, o: Partial<DrawingOptions>, agent: boolean, gate: boolean): DrawingIssue[] {
+  const issues = [...(asmSheetCheck(doc, s, res, o, { agent, parts: false })?.issues ?? []), ...gearTableIssues(doc, s, o, { agent })];
+  const bad = gate ? issues.find((x) => x.level === "error") : undefined;
+  if (bad) throw new CodedError(bad.code, [sheetName, tr("export odmítnut – {0}", bad.text)], undefined, "error");
+  return issues;
 }

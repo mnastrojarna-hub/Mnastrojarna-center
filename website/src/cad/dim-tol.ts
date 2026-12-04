@@ -12,8 +12,8 @@
  * `text` (ručně přepsaný text kóty – R13: přepis není údaj z modelu, tolerance v něm se nepočítá).
  * Pravidla tolerancí (co kde musí být) dělá stopa t; tady je jen model a čtení.
  */
-import { fitDeviations, fitOfSuffix } from "./drawing-fits";
-import { cadLocale } from "./i18n";
+import { fitDeviations, fitOfSuffix, itValue, FIT_MAX_SIZE } from "./drawing-fits";
+import { cadLocale, tr } from "./i18n";
 import type { DrawingAnnotation } from "./types";
 
 export type DimTol =
@@ -65,6 +65,102 @@ export function dimTolOf(a: DrawingAnnotation): { tol: DimTol; src: DimTolSource
   const m = /(±\s*[0-9][0-9.,]*|[+\-−]\s*[0-9][0-9.,]*\s*(?:\/|\s)\s*[+\-−]?\s*[0-9][0-9.,]*|\b[A-Za-z]{1,2}\d{1,2}(?:\/[A-Za-z]{1,2}\d{1,2})?)\s*$/.exec(t);
   const txt = m ? parseDimTol(m[1]) : null;
   return txt ? { tol: txt, src: "text" } : null;
+}
+
+/* ───────── R13 / R9b (vlna 24, kolo 4): předpona, přípona a text kóty s „<>“ ───────── */
+
+const N = String.raw`\d+(?:[.,]\d+)?`;
+/** tolerance zapsaná textem kdekoli v doplňku kóty: „±0,1“, „±0°30′“, „-0,1“, „+0,1/-0,05“, „+0,1 0“, „(20,1/19,95)“, „H7“, „H7/g6“ */
+const TOL_TOKEN = new RegExp(String.raw`±\s*${N}\s*(?:°\s*(?:${N}\s*['′])?|['′])?|\(\s*${N}\s*\/\s*${N}\s*\)|[+\-−]\s*${N}(?:\s*(?:\/|\s)\s*[+\-−]?\s*${N})?|(?<![A-Za-z])[A-Za-z]{1,2}\d{1,2}(?:\/[A-Za-z]{1,2}\d{1,2})?(?![A-Za-z\d])`, "g");
+/** počet „n× “ na začátku předpony (Chytré kóty: díry, stejné rozteče) */
+const COUNT = /^\s*(\d+)\s*[×x]\s*/;
+/** značka před hodnotou: Ø, M (závit), R, SR, SØ, □, zahloubení */
+const SYMBOL = /^\s*(?:S\s*Ø|SR|Ø|⌀|M|R|□|⌴|⌵)\s*/;
+
+/**
+ * Rozbor doplňků kóty (předpona, přípona, text s „<>“ = měřená hodnota): části, které tvoří Chytré kóty a příkazy (počet „n× “,
+ * značka Ø / M / R, stoupání a toleranční třída závitu „×1,5-6g“, sražení „×45°“, „ (=celkem)“ stejných roztečí, závorka pomocné
+ * kóty, slova bez číslic „TYP“), se vynechají; co zbude:
+ *  - `tol` – tolerance zapsaná textem (R9b: patří do pole kóty, `výkres tolerance`),
+ *  - `stray` – cizí číslice (R13: mění čtenou hodnotu – předpona „1“ u 20 = „120“, přípona „0“ u 80 = „800“, text „1<>“).
+ * `value` = měřená hodnota (kontrola „ (=celkem)“ = počet × rozteč).
+ */
+export function dimAffixes(a: DrawingAnnotation, value?: number): { tol: string[]; stray: string[] } {
+  const tol: string[] = [];
+  const stray: string[] = [];
+  if (a.type !== "dim") return { tol, stray };
+  const thread = /^\s*\(?\s*(?:\d+\s*[×x]\s*)?M\s*$/.test(a.prefix ?? "");
+  let count = 1;
+  const pre = (s0: string) => {
+    let p = s0.replace(/^\s*\(\s*/, "");
+    const c = COUNT.exec(p);
+    if (c) {
+      count = Number(c[1]);
+      p = p.slice(c[0].length);
+    }
+    p = p.replace(SYMBOL, "");
+    if (/\d/.test(p)) stray.push(s0.trim());
+  };
+  const suf = (s0: string, th: boolean) => {
+    let s = s0.replace(/\)\s*$/, "");
+    const tot = new RegExp(String.raw`\s*\(=\s*(${N})\s*\)\s*$`).exec(s);
+    if (tot) {
+      // „n× rozteč (=celkem)“: celkem musí být počet × rozteč (jinak text lže o rozměru)
+      if (value !== undefined && count > 1 && Math.abs(count * value - num(tot[1])) > Math.max(0.01, count * value * 1e-4)) stray.push(tot[0].trim());
+      s = s.slice(0, tot.index);
+    }
+    if (th) s = s.replace(new RegExp(String.raw`^\s*[×x]\s*${N}`), "").replace(/-\s*[3-9][A-Za-z](?:[3-9][A-Za-z])?/, "");
+    s = s.replace(new RegExp(String.raw`[×x]\s*${N}\s*°`, "g"), " ");
+    for (const m of s.matchAll(TOL_TOKEN)) tol.push(m[0].trim());
+    s = s.replace(TOL_TOKEN, " ").replace(/\bmm\b/g, " ");
+    if (/\d/.test(s)) stray.push(s0.trim());
+  };
+  pre(a.prefix ?? "");
+  suf(a.suffix ?? "", thread);
+  const t = a.text ?? "";
+  const at = t.indexOf("<>");
+  if (at >= 0) {
+    const before = t.slice(0, at);
+    pre(before);
+    suf(t.slice(at + 2).replace(/<>/g, " "), thread || /M\s*$/.test(before));
+  }
+  return { tol, stray };
+}
+
+/** kóta v závorce = pomocná (ISO 129-1): předpona „(“ (i s mezerou před ní) nebo přepsaný text „(…)“ */
+export const isAuxDim = (a: DrawingAnnotation): boolean => a.type === "dim" && ((a.prefix ?? "").trimStart().startsWith("(") || /^\(.*\)$/.test((a.text ?? "").trim()));
+
+/** text kóty, jak ho list ukáže (bez jádra – jako drawing.ts `dimLabel`): „<>“ = hodnota s předponou a příponou */
+export function dimShownText(a: DrawingAnnotation, value: number): string {
+  if (a.type !== "dim") return "";
+  const v = (Math.round(value * 1000) / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 3, useGrouping: false });
+  const sym = a.kind === "diameter" ? "Ø" : a.kind === "radius" ? "R" : "";
+  const base = `${a.prefix ?? ""}${sym}${v}${a.kind === "angle" ? "°" : ""}${a.suffix ?? ""}${a.tolerance ? ` ${fmtDimTol(a.tolerance)}` : ""}`;
+  return a.text != null ? a.text.split("<>").join(base) : base;
+}
+
+/**
+ * R9 / R10 (vlna 24, kolo 4): věrohodnost strukturované tolerance k jmenovitému rozměru – null = v pořádku, jinak důvod.
+ * Neplatná struktura (± ≤ 0, horní úchylka ≤ dolní, max ≤ min, pole ISO 286, které pro rozměr není) a zjevný nesmysl: dolní
+ * mezní rozměr ≤ 0 nebo pásmo širší než IT18 i čtvrtina rozměru (±999 na Ø30).
+ */
+export function dimTolImplausible(t: DimTol, nominal: number): string | null {
+  if (t.kind === "sym" && !(t.v > 0)) return tr("souměrná úchylka ±{0} musí být kladná", mm(t.v));
+  if (t.kind === "dev" && !(t.upper > t.lower)) return tr("horní úchylka {0} musí být větší než dolní {1}", signed(t.upper), signed(t.lower));
+  if (t.kind === "limits" && !(t.max > t.min && t.min > 0)) return tr("mezní rozměry {0}/{1}: horní musí být větší než dolní a dolní kladný", mm(t.max), mm(t.min));
+  if (!(nominal > 0)) return null;
+  // uložení dvojicí polí („H7/g6“ – kóta sestavy): každé pole musí být pro rozměr definované, pásma jsou z tabulek
+  if (t.kind === "fit" && t.code.includes("/")) {
+    const bad = t.code.split("/").find((z) => !fitDeviations(nominal, z.trim()));
+    return bad ? tr("pole {0} není pro rozměr {1} mm v ISO 286 definováno", bad, mm(nominal)) : null;
+  }
+  const d = dimTolDeviations(t, nominal);
+  if (!d) return t.kind === "fit" ? tr("pole {0} není pro rozměr {1} mm v ISO 286 definováno", t.code, mm(nominal)) : null;
+  if (nominal + d.lower <= 1e-9) return tr("dolní mezní rozměr {0} mm není kladný – tolerance je větší než rozměr", mm(nominal + d.lower));
+  const band = d.upper - d.lower;
+  const it18 = nominal <= FIT_MAX_SIZE ? itValue(nominal, 18) / 1000 : 0;
+  if (band > Math.max(it18, nominal / 4) + 1e-9) return tr("pásmo {0} mm je širší než IT18 i čtvrtina rozměru {1} mm – zjevně nesmyslná tolerance", mm(band), mm(nominal));
+  return null;
 }
 
 /** Mezní úchylky [mm] tolerance k jmenovitému rozměru; null = pole ISO 286 mimo rozsah. */

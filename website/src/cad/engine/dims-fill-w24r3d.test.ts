@@ -89,7 +89,9 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(txt).toMatch(/doplněno kót: \d+ – .*4× R10 \(4× R10\)/);
     expect(txt).not.toMatch(/R9,5/);
     expect(full(txt.split("Úplnost kót po dokótování")[1] ?? "")).toBe(true);
-    expect(codes(r, "drawing.dims-incomplete").filter((e) => e.level === "error")).toEqual([]);
+    // vlna 24 kolo 4 (OPP1-15): list otevřený textovou cestou (původ „loaded“) je pro pravidla listu list agenta – první kontrola
+    // (řádek 2, před dokótováním) je proto ✗; po dokótování už žádná chyba úplnosti
+    expect(codes(r, "drawing.dims-incomplete").filter((e) => e.level === "error").map((e) => e.line)).toEqual([2]);
     expect(pdfs(host.files).length).toBeGreaterThanOrEqual(1);
   }, 240_000);
 

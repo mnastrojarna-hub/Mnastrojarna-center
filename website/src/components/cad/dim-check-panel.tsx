@@ -9,7 +9,8 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { isMissing, itemText, markLabel, type DimReq } from "@/cad/dim-complete";
 import type { DrawingOptions, DrawingResult } from "@/cad/drawing";
-import { fillDims, itemMarker, sheetDimCheck } from "@/cad/drawing-dimcheck";
+import { fillDims, itemMarker, needsHoleAux, obliqueHoleAux, sheetDimCheck } from "@/cad/drawing-dimcheck";
+import type { AuxViewOpt } from "@/cad/drawing-views";
 import { asmSheetCheck, concentricIssues, detailIssues } from "@/cad/drawing-sheetcheck";
 import { tr } from "@/cad/i18n";
 import type { CadDoc, DrawingAnnotation, Vec2 } from "@/cad/types";
@@ -19,6 +20,8 @@ type Props = {
   doc: CadDoc;
   /** výsledek listu s poznámkami listu */
   out: DrawingResult | null;
+  /** výsledek listu BEZ poznámek – doplněné kóty se rozmístí bez překryvů s obrysem a texty (OPP1-23) */
+  base?: DrawingResult | null;
   ann: DrawingAnnotation[];
   opts: Partial<DrawingOptions>;
   /** přidat kóty (návrh kontroly) do poznámek listu */
@@ -33,11 +36,13 @@ type Props = {
   focusId?: string | null;
   /** dohledat označené plochy ze starší revize modelu (`funkční dohledat`, kolo 7b) */
   onRefind?: () => void;
+  /** M1-18: nové pomocné pohledy listu (Ø šikmé díry se kótuje v pohledu podél osy – stejná cesta jako `výkres dokótovat`) */
+  onAux?: (aux: AuxViewOpt[]) => void;
 };
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onFocus, focusId, onRefind }: Props) {
+export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, children, onFocus, focusId, onRefind, onAux }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
@@ -80,12 +85,24 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onF
     );
   /** doplnit chybějící kóty (jedna cesta s `výkres doplnit kóty` / `výkres dokótovat` – každá kóta ověřená kontrolou) */
   const add = (only?: DimReq) => {
-    const f = fillDims(doc, out, ann, opts, { which: "all", passes: only ? 1 : 4, ...(only ? { only: (q: DimReq) => q.id === only.id } : {}) });
+    // M1-18: Ø šikmé díry bez pohledu podél osy – nejdřív pomocný pohled ve směru osy (stejně jako `výkres dokótovat`); kóta Ø
+    // se doplní, až je pohled na listu (další „Doplnit“), ostatní chybějící kóty hned
+    const ax = onAux && r ? obliqueHoleAux(r, out.views, opts, only ? (q) => q.id === only.id : undefined) : null;
+    const auxLabels = ax?.made.map((x) => x.label).join(", ") ?? "";
+    if (ax?.made.length) onAux!(ax.aux);
+    if (only && ax?.made.length) return flash?.(tr("Pomocný pohled {0} vložen ve směru osy šikmé díry {1} – Ø díry doplníte v něm („Doplnit“)", ax.made[0].label, ax.made[0].name));
+    const f = fillDims(doc, out, ann, opts, { which: "all", passes: only ? 1 : 4, ...(only ? { only: (q: DimReq) => q.id === only.id } : {}), ...(base ? { base } : {}) });
     const made = f.added.map((x) => x.ann);
-    setFailed(f.failed.map((x) => ({ id: x.item.id, label: x.item.label, why: x.why })));
+    // Ø děr, pro které se právě vložil pomocný pohled, nejsou „nejde automaticky“ – doplní se v novém pohledu
+    const waits = (q: DimReq) => !!q.holes && !!ax?.made.some((m) => Math.abs(m.dir[0] * q.holes!.dir[0] + m.dir[1] * q.holes!.dir[1] + m.dir[2] * q.holes!.dir[2]) > 0.999);
+    const failed = f.failed.filter((x) => !waits(x.item));
+    setFailed(failed.map((x) => ({ id: x.item.id, label: x.item.label, why: x.why })));
     if (made.length) onAdd(made);
     if (only?.id === focusId) onFocus?.(null);
-    flash?.(made.length ? tr("Přidáno kót: {0}{1}", made.length, f.failed.length ? tr(" · nejde automaticky: {0}", f.failed.length) : "") : tr("Kótu nejde navrhnout automaticky: {0} – použijte nástroj Kóta", f.failed.map((x) => x.item.label).join("; ") || "—"));
+    const auxNote = auxLabels ? tr(" · pomocný pohled {0} ve směru osy šikmé díry – Ø doplníte v něm („Doplnit“)", auxLabels) : "";
+    if (made.length) flash?.(tr("Přidáno kót: {0}{1}", made.length, failed.length ? tr(" · nejde automaticky: {0}", failed.length) : "") + (f.moved?.length ? tr(" · rozmístěno bez překryvů: {0}", f.moved.length) : "") + auxNote);
+    else if (auxLabels) flash?.(tr("Pomocný pohled {0} vložen ve směru osy šikmé díry – Ø díry doplníte v něm („Doplnit“)", auxLabels));
+    else flash?.(tr("Kótu nejde navrhnout automaticky: {0} – použijte nástroj Kóta", f.failed.map((x) => x.item.label).join("; ") || "—"));
   };
   const focus = (q: DimReq) => {
     if (!onFocus) return;
@@ -105,7 +122,11 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onF
         {q.why ? <span className="text-ink-700/50"> · {q.why}</span> : null}
         {q.functional ? <span className={cn("ml-1 rounded px-1 text-[10px]", q.tolState === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{q.tolState === "ok" ? tr("funkční · tol. {0}", (q.tols ?? []).find((t) => t.trim()) ?? "") : q.tolState === "differs" ? tr("funkční · tol. ≠ {0}", q.tol ?? "") : tr("funkční · bez tolerance")}</span> : null}
       </span>
-      {isMissing(q) ? (
+      {isMissing(q) && onAux && needsHoleAux(q, out.views) ? (
+        <button type="button" data-dim-aux-add={q.id} onClick={() => add(q)} className="shrink-0 rounded border border-brand/40 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-brand hover:bg-brand/5" title={tr("Ø šikmé díry se kótuje v pohledu podél její osy – vloží pomocný pohled ve směru osy")}>
+          {tr("Pomocný pohled")}
+        </button>
+      ) : isMissing(q) ? (
         <button type="button" data-dim-add={q.id} onClick={() => add(q)} className="shrink-0 rounded border border-brand/40 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-brand hover:bg-brand/5" title={tr("Doplnit navrženou kótu (od hrany dílu / základny) – upravíte ji v seznamu kót")}>
           {tr("Doplnit")}
         </button>
@@ -125,6 +146,10 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onF
         <span className="shrink-0 text-[10px] text-ink-700/55" title={tr("Toleranci zapíše výkres tolerance <kóta> <tolerance> nebo pole Tolerance u kóty")}>
           {q.tol ?? tr("bez tolerance")}
         </span>
+      ) : onAux && needsHoleAux(q, out.views) ? (
+        <button type="button" data-dim-aux-fill={q.id} onClick={() => add(q)} className="shrink-0 rounded border border-brand/40 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-brand hover:bg-brand/5" title={tr("Ø šikmé díry se kótuje v pohledu podél její osy – vloží pomocný pohled ve směru osy")}>
+          {tr("Pomocný pohled")}
+        </button>
       ) : (
         <button type="button" data-dim-fill={q.id} onClick={() => add(q)} className="shrink-0 rounded border border-brand/40 bg-white px-1.5 py-0.5 text-[10.5px] font-semibold text-brand hover:bg-brand/5">
           {tr("Doplnit")}
