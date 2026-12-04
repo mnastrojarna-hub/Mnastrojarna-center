@@ -4,9 +4,10 @@
  * nebo vrchol) → volby značky ISO 2553 ze stejných dat jako prvek dílu Značka svaru (`weld.symbol`: typ, velikost, délka,
  * rozteč, po obvodu, montážní, druhá strana, oboustranný, metoda ISO 4063 z nabídky, poznámka) → OK pošle textový příkaz
  * `sestava svar #A #B hrana E… <volby>` (cad/asm-weld.ts) – tatáž cesta jako text, CLI a HTTP. Dotyk komponent a polohu hrany
- * ověří příkaz; chyba zůstane v dialogu. Seznam značek sestavy se smazáním. Velká tlačítka i na telefonu.
+ * ověří příkaz; chyba zůstane v dialogu. Seznam značek sestavy se smazáním. Velká tlačítka i na telefonu; na telefonu se
+ * dialog během výběru v modelu sbalí na tlačítka výběru, aby prst dosáhl na díl (`data-weld-compact`).
  */
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { asmWeldOptText, quoteText, WELD_DEFAULT } from "@/cad/asm-weld";
 import { getExt } from "@/cad/ext/registry";
 import { PROCESSES } from "@/cad/ext/weld-calc";
@@ -15,7 +16,7 @@ import { tr } from "@/cad/i18n";
 import type { PickGeo } from "@/cad/geo-pick";
 import { guiAdvice } from "@/cad/gui-advice";
 import type { CadDoc } from "@/cad/types";
-import { AsmPickButton } from "./asm-pick";
+import { AsmPickButton, AsmPickContext } from "./asm-pick";
 import { FloatPanel } from "./ui";
 import { DecimalInput } from "./springs/decimal-input";
 
@@ -73,6 +74,9 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const phone = typeof window !== "undefined" && window.innerWidth < 640;
+  // telefon: během výběru v modelu jen tlačítka výběru – zbytek dialogu by zakryl díl, na který se má klepnout
+  const pickCtx = useContext(AsmPickContext);
+  const compact = phone && !!pickCtx?.target;
   const aId = a?.compId ?? aComp;
   const name = (id: string) => comps.find((c) => c.id === id)?.name ?? "?";
   const [bad, setBad] = useState<Record<string, boolean>>({});
@@ -128,13 +132,13 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
   const field = "w-full rounded border border-[#cfd6de] bg-white px-2 py-1.5 text-[12.5px]";
   return (
     <FloatPanel title={tr("Značka svaru – sestava")} icon="weld-symbol" tone="ref" width={phone ? Math.min(360, window.innerWidth - 16) : 360} initial={{ x: phone ? 8 : 380, y: phone ? 8 : 56 }} onClose={onClose}>
-      <div data-asm-weld className="max-h-[62vh] space-y-2.5 overflow-y-auto text-[12px]">
-        <p className="text-[11.5px] text-[#4a5664]">{tr("1. Klikněte na hranu spoje komponenty A, 2. na druhou komponentu B. Značka ISO 2553 se váže na spoj a výkres sestavy ji nakreslí šipkou.")}</p>
+      <div data-asm-weld data-weld-compact={compact ? "1" : undefined} className="max-h-[62vh] space-y-2.5 overflow-y-auto text-[12px]">
+        <p className={compact ? "hidden" : "text-[11.5px] text-[#4a5664]"}>{tr("1. Klikněte na hranu spoje komponenty A, 2. na druhou komponentu B. Značka ISO 2553 se váže na spoj a výkres sestavy ji nakreslí šipkou.")}</p>
         <div className="grid grid-cols-1 gap-1.5">
           <AsmPickButton pick="weld-a" want="edge" label={tr("Hrana spoje (komponenta A)")} onPick={pickA} className="min-h-[38px] text-[12.5px]">
             {tr("1. Hrana spoje (A)")}
           </AsmPickButton>
-          {a ? (
+          {compact ? null : a ? (
             <p data-weld-a={a.label} className="rounded bg-[#eef2f6] px-2 py-1 text-[11.5px]">
               {tr("A: „{0}“ · hrana {1} – {2}", name(a.compId), a.label, a.text)}
             </p>
@@ -152,7 +156,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
           <AsmPickButton pick="weld-b" want="point" label={tr("Komponenta B")} onPick={pickB} className="min-h-[38px] text-[12.5px]">
             {tr("2. Komponenta B")}
           </AsmPickButton>
-          <label className="flex items-center gap-2 text-[11.5px] text-[#4a5664]">
+          <label className={compact ? "hidden" : "flex items-center gap-2 text-[11.5px] text-[#4a5664]"}>
             <span className="shrink-0">B:</span>
             <select data-weld-b-comp value={b} onChange={(e) => setB(e.target.value)} className={field}>
               <option value="">{tr("— klikněte nebo vyberte —")}</option>
@@ -162,6 +166,8 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
             </select>
           </label>
         </div>
+        {/* skryté (ne odebrané) – rozepsaná čísla a jejich chyby zůstanou */}
+        <div className={compact ? "hidden" : "space-y-2.5"}>
         <div className="grid grid-cols-2 gap-x-2 gap-y-1.5" data-weld-fields>
           {params.map((p) => {
             const v = sym[p.key];
@@ -248,6 +254,7 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
             ))}
           </div>
         )}
+        </div>
       </div>
     </FloatPanel>
   );
