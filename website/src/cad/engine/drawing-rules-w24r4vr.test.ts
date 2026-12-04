@@ -342,8 +342,11 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     // s řezem prolisem (řez přidaný před dokótováním): kóty se rozmístí bez překryvu, HOTOVO
     const b = await run([...SHEET, "výkres řez XZ odsazení 15", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
     expect(b.txt).not.toMatch(/Středy oblouků \(R16\): \d+\/\d+ určeno –/);
-    expect(codes(b.r, "drawing.overlap"), b.txt).toEqual([]);
-    expect(codes(b.r, "drawing.output-ready").length, b.txt).toBe(1);
+    // vlna 24 kolo 6 (vd2, R4O1-12): kontrola listu vidí i text kóty přeťatý čarou / šipkou jiné kóty – dřív tu byly čtyři
+    // („Ø11“, „2“, „15“, „15“) a list prošel jako HOTOVO; dokótovat je teď obchází. Zbývá svislá „4,5“ v předním pohledu plechu
+    // tloušťky 6,5: text je delší než pohled a každá řada vně vede pomocné čáry přes texty „6,5“ / „2“ → poctivě 1 překryv
+    expect(b.txt).not.toMatch(/text kóty × čára jiné kóty/);
+    expect(b.txt).toMatch(/Překryvy na listu: 1 \(text × geometrie 1\)/);
   }, 600_000);
   it("OPP1-20 (R16): skutečná chyba se hlídá dál – výřez R10 mimo osu na hraně desky (oblouk končí v rohu) bez polohy středu = ✗ a export odmítnut; dokótovat ji doplní", async () => {
     const NOTCH = ['nový díl "Deska V31"', "kvádr 120 80 2", "válec 20 10 v 40 80 -1 odebrat", "výkres A3 na šířku pohledy přední,horní"];

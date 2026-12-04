@@ -7,7 +7,10 @@ import { patternArcs, viewArcs } from "../drawing-centers";
 import { angLabel, angNominal } from "../dim-angles";
 import { kernelOnce, runLines } from "./vd2-harness";
 import { AGENT_GUIDE } from "../agent-guide";
-import type { ViewEnt } from "../drawing";
+import type { Poly, ViewEnt } from "../drawing";
+import { withAnnotations } from "../drawing";
+import { sheetOverlaps } from "../drawing-overlaps";
+import { dimTextCrossings } from "../drawing-overlaps-dim";
 
 const T = 180_000;
 
@@ -328,6 +331,55 @@ describe("R4O1-12 – drážka pro pero na hřídeli: poloha souměrná k ose d�
   }, T);
 });
 
+describe("R4O1-12 – kontrola listu: text kóty přeťatý čarou / šipkou jiné kóty je překryv; dokótovat ho obchází", () => {
+  const T0 = { s: "16", size: 3.5, anchor: "middle" as const, layer: "dim" as const, u: "dim:a1" };
+  const line = (a: [number, number], b: [number, number], u = "dim:a2"): Poly => ({ pts: [a, b], layer: "dim", u });
+  it("geometrie: čára tělem písma = zásah; čára pod účařím, vlastní čára kóty a čára mimo kótu ne; svislý text; šipka", () => {
+    const t = { ...T0, x: 100, y: 100 };
+    expect(dimTextCrossings({ polys: [line([90, 98.5], [110, 98.5])], texts: [t] })).toHaveLength(1);
+    expect(dimTextCrossings({ polys: [line([90, 100.3], [110, 100.3])], texts: [t] })).toHaveLength(0);
+    expect(dimTextCrossings({ polys: [line([90, 98.5], [110, 98.5], "dim:a1")], texts: [t] })).toHaveLength(0);
+    expect(dimTextCrossings({ polys: [{ pts: [[90, 98.5], [110, 98.5]], layer: "visible" }], texts: [t] })).toHaveLength(0);
+    // svislý text (otočený o -90°): vodorovná čára přes jeho střed
+    const v = { ...T0, x: 50, y: 50, rotate: -90 };
+    expect(dimTextCrossings({ polys: [line([40, 50], [60, 50])], texts: [v] })).toHaveLength(1);
+    expect(dimTextCrossings({ polys: [line([40, 46], [60, 46])], texts: [v] })).toHaveLength(0);
+    const arrow: Poly = { pts: [[99.5, 98.5], [102.5, 98], [102.5, 99]], layer: "dim", fill: true, u: "dim:a3" };
+    const h = dimTextCrossings({ polys: [arrow], texts: [t] });
+    expect(h.map((x) => [x.by, x.arrow])).toEqual([["dim:a3", true]]);
+    // Chytrá kóta (gen:dim:…) je také kóta
+    expect(dimTextCrossings({ polys: [line([90, 98.5], [110, 98.5], "gen:dim:front:w")], texts: [t] })).toHaveLength(1);
+  });
+  it("hřídel: ruční kóta „16“ přes šipku jiné kóty → Překryvy na listu ≥ 1 (text kóty × čára jiné kóty), ne „0“", async () => {
+    const x = await runLines([
+      'nový díl "Hřídel T25"',
+      "skica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít",
+      "rotovat osa X",
+      "skica XY odsazení 15: drážka 30 8 v 58 0",
+      "vysunout 4 odebrat obráceně",
+      "srazit 1,5 hrany -X kruhové",
+      "výkres A3 na šířku pohledy přední,horní,levý",
+      "výkres dokótovat",
+      "výkres kóta svisle pohled horní 58 -4 58 4",
+      "výkres kóta svisle pohled horní 58 -20 58 -4",
+      "výkres stav",
+    ]);
+    const sh = (await x.sheet())!;
+    const ov = sheetOverlaps(withAnnotations(sh.res, sh.s.annotations));
+    expect(ov.byKind["text-dim"]).toBeGreaterThanOrEqual(1);
+    expect(ov.hits.some((h) => h.kind === "text-dim" && h.what.startsWith("„16“ × "))).toBe(true);
+    expect(x.txt).toMatch(/Překryvy na listu: [1-9]\d* \([^)]*text kóty × čára jiné kóty/);
+  }, T);
+  it("plech s prolisem a lemem: dokótovat rozmístí kóty tak, že žádný text kóty nepřetíná čára jiné kóty – HOTOVO", async () => {
+    const x = await runLines(['nový díl "Plech T26"', "skica XY: obdélník 100 60", "prvek sheet.base sketchId=$last t=2 r=1,5", "plech prolis 10 1,5 v 20 0", "plech lem díry 6 2 v -30 -15 dolů", "výkres A3 na šířku pohledy přední,horní", "výkres dokótovat", "výkres stav"]);
+    const sh = (await x.sheet())!;
+    const out = withAnnotations(sh.res, sh.s.annotations);
+    expect(dimTextCrossings(out).map((h) => h.text.s)).toEqual([]);
+    expect(sheetOverlaps(out).total).toBe(0);
+    expect(x.txt).toMatch(/Překryvy na listu: 0/);
+  }, T);
+});
+
 describe("R4O1-16 – kapsa zespodu: kóty v pohledu, kde je vidět (spodní), kóta na skryté hraně ⚠", () => {
   const POCKET = (views: string) => [
     'nový díl "Kapsa T23"',
@@ -392,4 +444,25 @@ describe("R4O1-20 – pravidlo strany plochy u dílu s více tělesy platí pro 
     const y = await runLines(['nový díl "Dvě desky T24"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "těleso 1", "skořepina 2 otevřít +X"]);
     expect(y.txt).not.toMatch(/plocha podle pravidla nenalezena/);
   }, T);
+});
+
+describe("R4O1-21 – návod: úkos, složený úhel, pero na hřídeli, úhel určený délkami, skryté hrany v souladu s dokótovat", () => {
+  it("návod popisuje postupy a nemá rozpor s kontrolou kót", () => {
+    const g = AGENT_GUIDE.replace(/\s+/g, " ");
+    // úkos: položka R8 (úhel + rozměr u základny), ne „nezkontrolováno“
+    expect(g).toMatch(/\*\*úkos\*\* .*je položka `úhel úkosu 5° \(Vysunutí 1 · F3, F4, F5, F6\)`: úhlová kóta na kterékoli ploše úkosu .*\*\*a\*\* rozměr u základny/);
+    expect(g).not.toMatch(/úkos \(`vysunout … úkos 2`, prvek Úkos\) a úprava svarových ploch tupého svaru \(V, ½V …\) – zůstávají/);
+    // složený úhel: výstup osy ve dvou osách, ne „nezkontrolováno“
+    expect(g).toMatch(/\*\*díra se složeným úhlem\*\* .*poloha Díra 1 – X 63,86 \(výstup osy díry se složeným úhlem\)/);
+    expect(g).not.toMatch(/Nezkontrolováno \(ověří konstruktér\): díra šikmo ke všem třem osám/);
+    // drážka pro pero na hřídeli: šířka souměrně k ose, hloubka t1 / d − t1, ne od siluety jiného osazení
+    expect(g).toMatch(/\*\*drážka pro pero na hřídeli\*\* .*souměrně k ose čepu .*hloubka t1 od povrchu nebo d − t1 od protilehlé površky/);
+    // úhel klínu / kužele určený délkami + R18b
+    expect(g).toMatch(/\*\*Úhel určený délkami\*\* .*drawing\.dim-chain-closed.*úhel je určen i délkami na listu/);
+    // skryté hrany: dokótovat kótuje v pohledu, kde je obrys vidět; ⚠ kóta na skryté hraně
+    expect(g).toMatch(/\*\*Chytré kóty i `výkres dokótovat` kótují prvek v pohledu, kde je jeho obrys vidět\*\*/);
+    expect(g).toMatch(/kóta a5 na skryté \(čárkované\) hraně v pohledu horní – v pohledu spodní je hrana viditelná/);
+    // pravidlo strany u více těles (R4O1-20)
+    expect(g).toMatch(/Pravidlo strany .* u dílu s více tělesy vybírá z ploch \*\*aktivního tělesa\*\*/);
+  });
 });

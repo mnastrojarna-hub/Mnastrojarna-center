@@ -9,6 +9,7 @@
  */
 import { annotationGeometry, placeDevs, type DrawingResult, type DText, type PlacedView } from "./drawing";
 import { OverlapProbe, segInBox } from "./drawing-overlaps";
+import { dimTextCrossings } from "./drawing-overlaps-dim";
 import { textBox } from "./drawing";
 import { segmentsCross } from "./drawing-balloons";
 import { annToSheet } from "./drawing";
@@ -187,7 +188,9 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     const others = anns.filter((_, k) => k !== i);
     const agO = annotationGeometry(base, others);
     const ctxTexts: DText[] = [...base.texts, ...placeDevs(base.texts, agO)];
-    const probe = new OverlapProbe({ polys: base.polys, texts: ctxTexts, balloons: base.balloons, tables: base.tables, frameRect: base.frameRect });
+    // čáry ostatních poznámek v sondě jako v kontrole listu: kóty (text kóty přes cizí kótu je překryv – R4O1-12) i tenké
+    // čáry poznámek (osy, značky středů), přes které by přesunutý text jinak padl
+    const probe = new OverlapProbe({ polys: [...base.polys, ...agO.polys], texts: ctxTexts, balloons: base.balloons, tables: base.tables, frameRect: base.frameRect });
     const ctxDims: Seg[] = [...dimSegs(base.polys), ...dimSegs(agO.polys)];
     const score = (c: Movable): [number, number, number] => {
       const g = annotationGeometry(base, [c]);
@@ -204,7 +207,9 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
         const r: [number, number, number, number] = [b[0] + 0.2, b[1] + 0.2, b[2] - 0.2, b[3] - 0.2];
         if (ctxDims.some(([p, q]) => segInBox(p, q, r))) cross++;
       }
-      return [probe.textHits(t), cross, spread(base, c)];
+      // čára / šipka této kóty přes tělo textu jiné kóty – stejné kritérium jako kontrola listu (R4O1-12)
+      const over = dimTextCrossings({ polys: g.polys, texts: ctxTexts }).length;
+      return [probe.textHits(t) + over, cross, spread(base, c)];
     };
     const better = (x: [number, number, number], y: [number, number, number]) => x[0] !== y[0] ? x[0] < y[0] : x[1] !== y[1] ? x[1] < y[1] : x[2] < y[2] - 1e-6;
     const now = score(a);
