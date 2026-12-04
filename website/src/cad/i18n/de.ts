@@ -10048,6 +10048,7 @@ export const DE: Record<string, string> = {
  "Stav dokumentu": "Dokumentstatus",
  "stav hran (ISO 13715)": "Kantenzustand (ISO 13715)",
  "stav modelu po tomto příkazu se samostatně nestavěl (následovala další změna) – ověřen je až stav po řádku {0}": "der Modellstand nach diesem Befehl wurde nicht eigens aufgebaut (eine weitere Änderung folgte) – geprüft ist erst der Stand nach Zeile {0}",
+ "Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.": "Der Status des Features wird nach OK geprüft – die Vorschau zeigt das Modell vor diesem Feature.",
  "Stav prvku: ✓ / ⚠ / ✗ – co znamená": "Feature-Status: ✓ / ⚠ / ✗ – was er bedeutet",
  "stav sestavy": "Zustand der Baugruppe",
  "stav vazeb": "Zustand der Verknüpfungen",

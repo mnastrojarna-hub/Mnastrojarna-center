@@ -13,7 +13,7 @@ import { sectionKey, sectionPlane, type SectionState } from "@/cad/section-plane
 import { entityPath } from "@/cad/sketch";
 import type { Feature, MeshData, Vec3 } from "@/cad/types";
 import { entityCandidates, findOnScreen, type ProbeHit, type ProbeQuery } from "@/cad/screen-probe"; // testovací háček screenOf (bod 20, kolo 7)
-import { SNAP_LABEL, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
+import { SNAP_LABEL, sameSel, selKey, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { CandCycle, candTip, isDense, mergeCands, type PickCand } from "./pick-cands";
 import { drawSurfOverlay } from "./viewport-surf-overlay";
 import type { SurfOverlay } from "./surf-overlay";
@@ -976,6 +976,17 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       }
       return out;
     };
+    /** průsečíky paprsku i s odvrácenými plochami (zakrytá plocha za přední je z kamery odvrácená – FrontSide by ji vynechal) */
+    const intersectBothSides = (objs: THREE.Mesh[]): THREE.Intersection[] => {
+      const saved: [THREE.Material, THREE.Side][] = [];
+      for (const o of objs) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) saved.push([m, m.side]);
+      for (const [m] of saved) m.side = THREE.DoubleSide;
+      try {
+        return ray.intersectObjects(objs, false);
+      } finally {
+        for (const [m, side] of saved) m.side = side;
+      }
+    };
     /** kandidáti pod kurzorem podle filtru: výchozí (stejný jako klik) první, pak vrcholy, hrany a plochy / tělesa podél paprsku */
     const candidatesAt = (e: PointerEvent | MouseEvent, filterOverride?: SelFilter): PickCand[] => {
       const s = S.current!;
@@ -989,7 +1000,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       if (filter !== "vertex" && filter !== "edge") {
         setRay(e);
         const tolD = Math.max(1e-6, s.radius * 1e-3);
-        for (const h of ray.intersectObjects(meshTargets(), false)) {
+        for (const h of intersectBothSides(meshTargets())) {
           if (!clipOk(h.point)) continue;
           const pt: Vec3 = [h.point.x, h.point.y, h.point.z];
           const vis = h.distance <= frontD + tolD;
@@ -1024,7 +1035,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     let lastEv: { clientX: number; clientY: number } | null = null;
     let candTimer: ReturnType<typeof setTimeout> | null = null;
     let overCanvas = false;
-    let lastTap: { x: number; y: number; t: number; idx: number } | null = null;
+    let lastTap: { x: number; y: number; t: number; key: string } | null = null;
     let tipHide: ReturnType<typeof setTimeout> | null = null;
     const LOUPE = 150;
     const LOUPE_ZOOM = 4;
@@ -1307,8 +1318,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         if (e.pointerType !== "touch") return null;
         const now = performance.now();
         const again = !!lastTap && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= 12 && now - lastTap.t < 2500 && list.length > 1;
-        const idx = again ? (lastTap!.idx + 1) % list.length : 0;
-        lastTap = { x: e.clientX, y: e.clientY, t: now, idx };
+        // další za naposledy vybraným (podle entity, ne pořadí – po výběru se pořadí kandidátů může změnit)
+        const prev = again ? list.findIndex((c) => selKey(c.item) === lastTap!.key) : -1;
+        const idx = again ? (prev + 1) % list.length : 0;
+        lastTap = list[idx] ? { x: e.clientX, y: e.clientY, t: now, key: selKey(list[idx].item) } : null;
         cyc.list = list;
         cyc.idx = idx;
         showTip(e, candTip(list, idx, true), list.length);
@@ -1330,12 +1343,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       propsRef.current.onPick?.(tapped?.item ?? pinnedAt(e) ?? pickSel(e, effFilter()), tapped ? false : e.ctrlKey || e.shiftKey || e.metaKey);
     };
     const onCtx = (e: MouseEvent) => e.preventDefault();
-    const onLeave = () => {
+    const onLeave = (e: PointerEvent) => {
       propsRef.current.onCursor?.(null);
       overCanvas = false;
       if (candTimer) clearTimeout(candTimer);
       candTimer = null;
-      showTip(null, "", 0);
+      // dotyk: zvednutí prstu = opuštění okna – popisek klepnutí zmizí sám po 2,5 s (tipHide)
+      if (e.pointerType !== "touch") showTip(null, "", 0);
       if (loupeAt) setLoupe(null);
       const s = S.current!;
       if (s.hoverItem) {

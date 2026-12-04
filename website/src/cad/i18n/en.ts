@@ -10048,6 +10048,7 @@ export const EN: Record<string, string> = {
  "Stav dokumentu": "Document status",
  "stav hran (ISO 13715)": "edge condition (ISO 13715)",
  "stav modelu po tomto příkazu se samostatně nestavěl (následovala další změna) – ověřen je až stav po řádku {0}": "the model state after this command was not built on its own (another change followed) – only the state after line {0} is verified",
+ "Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.": "The feature status is checked after OK – the preview shows the model before this feature.",
  "Stav prvku: ✓ / ⚠ / ✗ – co znamená": "Feature status: ✓ / ⚠ / ✗ – what it means",
  "stav sestavy": "state of the assembly",
  "stav vazeb": "mate status",

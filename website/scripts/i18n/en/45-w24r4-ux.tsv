@@ -26,3 +26,4 @@ Toleranční třída závitu	Thread tolerance class
 Vlastní závit	Custom thread
 Vlastní závit – průměr a stoupání…	Custom thread – diameter and pitch…
 Vrchol V{0}	Vertex V{0}
+Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.	The feature status is checked after OK – the preview shows the model before this feature.
