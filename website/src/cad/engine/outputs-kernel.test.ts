@@ -146,7 +146,9 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     expect(notes.filter((n) => n.code !== "drawing.warning" && !GATE.has(n.code))).toEqual([...docNotes, ...docNotes]);
     // vlna 24 (R19/R21): PDF výkresu projde výstupní branou – ℹ ověřeno zpětným čtením + ℹ HOTOVO (výchozí hlavička stopy t
     // nese nepředepsané tolerance, drsnost i hrany → listy bez otevřených bodů)
-    expect(notes.filter((n) => GATE.has(n.code)).map((n) => n.code)).toEqual(["drawing.output-verified", "drawing.output-ready"]);
+    // vlna 24 kolo 6 (R4O1-18, test vědomě upraven): vyráběné díly bez čísla výkresu (⚠ bom.make-incomplete) jsou otevřený bod
+    // výstupu → PRACOVNÍ, ne HOTOVO
+    expect(notes.filter((n) => GATE.has(n.code)).map((n) => n.code)).toEqual(["drawing.output-verified", "drawing.output-working"]);
     expect(String(notes.find((n) => n.code === "drawing.output-verified")?.args?.[0])).toMatch(/^PDF ověřeno zpětným čtením: kóty (\d+)\/\1 · šipky (\d+)\/\2/);
     // opakovaný STEP sestavy: stejné bajty
     const again = await writeDocFormat({ kernel, files: sink }, ws, asm, "step", () => undefined);

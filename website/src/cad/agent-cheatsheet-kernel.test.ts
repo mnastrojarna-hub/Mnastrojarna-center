@@ -124,7 +124,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         e[SAMPLE.contact],
         e[SAMPLE.weld], // U12 (w24r4-ux2): značka svaru mezi dotýkajícími se komponentami
         e[SAMPLE.rotary],
-        "výkres A3 pohledy přední,iso",
+        "výkres A3 pohledy přední,horní,iso", // kolo 6 (R4O1-15, vědomě): list sestavy ukáže celkové rozměry ve všech třech osách
         e[SAMPLE.drawingBom],
         // řetězec R12 končí výběrem hlavního listu (kolo 4, OPP2-21) – funguje i bez předlohy
         e[SAMPLE.refSheets],
