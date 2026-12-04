@@ -90,6 +90,9 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
 
   // ── TXT-02: smrštění myší (Formařské nástroje → Smrštění → PE-HD 2 % → Použít) – přesná kontrola díru najde ──
   await run('nový díl "Deska smrštění G1"\nkvádr 80 60 20\ndíra 10 skrz v 40 30 20'); await idle(); await p.waitForTimeout(1500);
+  // panel „Návaznost a křivost hran“ z TXT-09 leží přes Formařské nástroje – zavřít jako uživatel (křížek panelu)
+  const surfPanel = p.locator('div').filter({ has: p.locator('[data-surf-analysis]') }).filter({ has: p.getByRole('button', { name: 'Zavřít' }) }).last();
+  if (await surfPanel.isVisible().catch(() => false)) { await surfPanel.getByRole('button', { name: 'Zavřít' }).first().click(); await p.waitForTimeout(400); }
   if (!(await p.getByRole('button', { name: 'Smrštění', exact: true }).first().isVisible().catch(() => false))) {
     await tab('Nástroje').catch(() => {});
     await p.getByRole('button', { name: /Formařské nástroje/ }).first().click(); await p.waitForTimeout(800);
@@ -119,4 +122,4 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
 
   ok(!errs.length, 'bez chyb stránky ' + errs.slice(0, 3).join(' | '));
   await b.close();
-})().catch((e) => { console.log('FAIL: výjimka ' + e.message); process.exitCode = 1; });
+})().catch((e) => { console.log('FAIL: výjimka ' + e.message.split('\n')[0]); process.exit(1); });
