@@ -189,6 +189,11 @@ describe("R20 – sdílený odkaz odpovídá poslednímu stavu", () => {
     const moved = parseAgentText("díra 10 skrz v 30 0 20").ops[0];
     const d2 = { ...d, features: [...d.features, (moved as { feature: CadDoc["features"][number] }).feature] };
     expect(shareChanges(snap, d2)[0]).toMatch(/^model r·\w+ → r·\w+$/);
+    // běh doplní dokument NA MÍSTĚ (týž objekt): revize se nesmí vzít z paměti podle objektu
+    const same = structuredClone(d);
+    const snapSame = shareSnap(same);
+    same.features = [...same.features, (moved as { feature: CadDoc["features"][number] }).feature];
+    expect(shareChanges(snapSame, same)[0]).toMatch(/^model r·\w+ → r·\w+$/);
     const d3 = await run(d, "výkres nepředepsané ISO 2768-mK");
     expect(shareChanges(snap, d3)).toEqual(["výkres"]);
     expect(shareStaleText(snap, d3)).toMatch(/dokument „Deska“ se od sdílení změnil \(výkres\) – odkaz se sám neaktualizuje; vytvořte nový: sdílet/);

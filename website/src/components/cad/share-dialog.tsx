@@ -163,7 +163,8 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
             <p className="mt-1 text-[12px] text-[#6b5a2a]">
               {tr("Odkaz odeslaný {0} je snímek dokumentu; od té doby se změnilo: {1}. Příjemce by viděl starší stav.", new Date(stale.at).toLocaleString(cadLocale(), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }), stale.changes.join(", "))}
             </p>
-            <p className="mt-1 break-all font-mono text-[11px] text-[#8a95a3]">{stale.url}</p>
+            {/* starý odkaz jen jedním řádkem (dlouhý odkaz by na mobilu odsunul tlačítko pod okraj) */}
+            <p className="mt-1 truncate font-mono text-[11px] text-[#8a95a3]" title={stale.url}>{stale.url}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Btn primary onClick={() => setHold(false)} className="min-h-[40px] px-4" title={tr("Vytvoří nový odkaz z nynějšího stavu dokumentu")}>
                 {tr("Vytvořit nový odkaz")}

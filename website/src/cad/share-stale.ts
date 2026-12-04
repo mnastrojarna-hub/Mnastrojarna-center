@@ -30,8 +30,8 @@ function content(doc: CadDoc): CadDoc {
 /** snímek dokumentu pro odkaz (při sdílení) – a stejně z dokumentu, který odkaz nese (ověření odkazu) */
 export function shareSnap(doc: CadDoc): ShareSnap {
   const c = content(doc);
-  // revize přímo (ne paměť modelId podle objektu dokumentu – běh může dokument doplnit na místě)
-  return { rev: modelRev(doc), drawings: docSig({ drawings: c.drawings ?? [] } as unknown as CadDoc), sig: docSig(c) };
+  // revize z mělké kopie: paměť otisku dílu je podle objektu dokumentu a běh může dokument doplnit na místě (stará revize)
+  return { rev: modelRev({ ...doc }), drawings: docSig({ drawings: c.drawings ?? [] } as unknown as CadDoc), sig: docSig(c) };
 }
 
 /**

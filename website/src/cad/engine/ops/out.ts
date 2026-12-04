@@ -409,7 +409,12 @@ async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "ou
   const sheets = gate.check.sheets ?? [];
   if (sheets.length > 1) e.console(...sheets.map((x) => `  ${x.name}: ${countsLine([x])}`));
   if (gate.check.state === "mismatch") e.code("drawing.output-mismatch", { text: tr("výstup {0} neodpovídá listu (zpětné čtení): {1}", what, gate.check.errors.join("; ")) });
-  else if (gate.check.state === "ok" && gate.state.state === "hotovo") e.ok(src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line);
+  else if (gate.check.state === "ok" && gate.state.state === "hotovo") {
+    // ✓ do protokolu i do konzole prohlížeče (výchozí protokol window.mncad.run ukazuje konzoli – výsledek kontroly v ní musí být)
+    const line = src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line;
+    e.console(`✓ ${line}`);
+    e.ok(line);
+  }
   else if (gate.check.state === "ok") e.code("drawing.output-verified", { args: [src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line] });
   e.code(gate.state.state === "hotovo" ? "drawing.output-ready" : "drawing.output-working", { args: [stateText(gate.state)], indent: "  " });
 }
