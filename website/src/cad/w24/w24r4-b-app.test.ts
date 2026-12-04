@@ -154,3 +154,39 @@ describe("DA-028 až DA-031 – Data › Program textem", () => {
     expect(out).toContain("Dokumentace: https://www.mnastrojarna.cz/cad/dokumentace"); // adresa i v aplikaci (agent ji může stáhnout)
   });
 });
+
+describe("návod pro AI, nápověda CLI a hledání: každá nová textová cesta kola 4 (stopa b) je popsaná", () => {
+  const PATHS = [
+    "ukázka [příruba",
+    "program dokumentace",
+    "sestava rozložit [N %]",
+    "pohyb panel ukotvit",
+    "pohyb přejít kolize [N]",
+    "pohyb graf [poloha",
+    "odkaz kopírovat | zpráva | whatsapp | e-mail | zneplatnit",
+    "2d režimy",
+    "2d panel vlastnosti",
+    "2d historie [N]",
+  ];
+  it("AGENT_GUIDE (schema-pro-ai.md) i AGENT_COMMANDS (mncad help) obsahují příkazy; EN / DE zápisy se přečtou bez chyby", async () => {
+    const { AGENT_GUIDE } = await import("../agent-guide");
+    const { AGENT_COMMANDS } = await import("../agent");
+    for (const p of PATHS) expect(AGENT_GUIDE, p).toContain(p);
+    const rows = (w: string) => AGENT_COMMANDS.filter((r) => r.cmd.includes(w));
+    for (const w of ["ukázka [", "sestava rozložit", "pohyb panel ukotvit", "pohyb přejít kolize", "odkaz kopírovat"]) expect(rows(w).length, w).toBe(1);
+    for (const t of ["assembly explode 150", "assembly collapse", "motion panel dock", "motion close", "motion chart clearance", "motion export cancel", "motion goto minimum", "link copy", "link revoke", "example 3", "program palette"]) {
+      expect(parseAgentText(t).errors, t).toEqual([]);
+    }
+    setLang("de");
+    for (const t of ["baugruppe explodieren 150", "baugruppe zusammenfügen", "bewegung panel einklappen", "bewegung schließen", "bewegung diagramm kraft", "bewegung export abbrechen", "bewegung springe kollision 1", "link widerrufen", "beispiel welle", "programm handbuch"]) {
+      expect(parseAgentText(t).errors, t).toEqual([]);
+    }
+  });
+  it("nápověda hledat najde nové příkazy (konzole i CLI)", async () => {
+    const r = await runScript(new MemoryWorkspace(), "nápověda hledat rozložený pohled\nnápověda hledat mezipoloha kolize\nnápověda hledat zneplatnit odkaz", hostOf());
+    const out = formatConsole(r);
+    expect(out).toMatch(/sestava rozložit/);
+    expect(out).toMatch(/pohyb přejít kolize/);
+    expect(out).toMatch(/odkaz kopírovat \| zpráva/);
+  });
+});
