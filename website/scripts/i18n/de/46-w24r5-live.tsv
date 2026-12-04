@@ -94,3 +94,38 @@ Znovu sledovat {0}	{0} wieder folgen
 živě-úpravy	live-bearbeiten
 Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.	Live: Ihr Kollege sieht Modell, Zeichnung und alle Tabs in Echtzeit und kann mit Ihnen bearbeiten.
 Živou relaci se nepodařilo založit: {0}	Die Live-Sitzung konnte nicht gestartet werden: {0}
+# vlna 24, kolo 5 – etapa 2: společné úpravy (přepsání, Vrátit moji, kdo co změnil), řízení pohledu, ukázat prstem, odebrat účastníka
+{0} odebrán(a) z relace; jeho/její pozvánka je zneplatněná.	{0} aus der Sitzung entfernt; die Einladung ist widerrufen.
+{0} odebrán(a) z relace. Pozvánku sdílí další účastníci – pro trvalé odebrání ji zneplatněte.	{0} aus der Sitzung entfernt. Weitere Teilnehmer nutzen dieselbe Einladung – zum endgültigen Entfernen die Einladung widerrufen.
+{0} položek	{0} Einträge
+{0} převzal(a) řízení – sledujete jeho/její pohled (Pustit = vlastní pohled).	{0} hat die Führung übernommen – Sie folgen dieser Ansicht (Loslassen = eigene Ansicht).
+{0} řízení nepředal(a).	{0} hat die Führung nicht übergeben.
+{0} smazal(a) {1}, který jste právě upravoval(a).	{0} hat {1} gelöscht, das Sie gerade bearbeitet haben.
+{0} vám předal(a) řízení – vedete; ostatní sledují váš pohled.	{0} hat Ihnen die Führung übergeben – Sie führen; die anderen folgen Ihrer Ansicht.
+{0} změnil(a) {1}: {2} → {3}	{0} hat {1} geändert: {2} → {3}
+{0} změnil(a) model – výkres je zastaralý. Přepočítejte ho tlačítkem „Přepočítat výkres“ nad listem.	{0} hat das Modell geändert – die Zeichnung ist veraltet. Aktualisieren Sie sie mit „Zeichnung aktualisieren“ über dem Blatt.
+{0} žádá o řízení pohledu	{0} bittet um die Ansichtsführung
+dokument	Dokument
+entity skici	Skizzenelemente
+hloubka	Tiefe
+Kdo co změnil ({0})	Wer hat was geändert ({0})
+komponenty	Komponenten
+kóty a poznámky	Maße und Notizen
+listy výkresu	Zeichnungsblätter
+Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie)	Teilnehmer aus der Sitzung trennen (die Dokumente bleiben ihm als Kopie)
+proměnné	Variablen
+Předat	Übergeben
+Předat řízení	Führung übergeben
+Předat řízení pohledu – {0} povede, vy budete sledovat	Ansichtsführung übergeben – {0} führt, Sie folgen
+Převzít řízení	Führung übernehmen
+Sledování neblokuje úpravy – měnit model můžete i při sledování. Ukázat místo ostatním: Alt+klik (na dotyku dlouhý stisk).	Folgen blockiert das Bearbeiten nicht – Sie können das Modell auch beim Folgen ändern. Den anderen eine Stelle zeigen: Alt+Klick (auf Touch langes Drücken).
+Vede {0}	{0} führt
+vlastnosti	Eigenschaften
+Vrátit moji	Meine wiederherstellen
+Vrátit prvek	Element wiederherstellen
+Vrátit už nejde – prvek se mezitím změnil nebo zmizel.	Wiederherstellen nicht mehr möglich – das Element hat sich inzwischen geändert oder ist verschwunden.
+výraz	Ausdruck
+Vyžádat řízení	Führung anfordern
+Zakladatel vás odebral z živé relace – dokumenty vám zůstaly jako místní kopie.	Der Gastgeber hat Sie aus der Live-Sitzung entfernt – die Dokumente bleiben Ihnen als lokale Kopie.
+záložky	Registerkarten
+Žádost o řízení odeslána – {0} ji potvrdí.	Anfrage zur Führung gesendet – {0} bestätigt sie.

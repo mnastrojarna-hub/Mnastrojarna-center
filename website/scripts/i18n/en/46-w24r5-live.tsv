@@ -94,3 +94,38 @@ Znovu sledovat {0}	Follow {0} again
 živě-úpravy	live-edit
 Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.	Live: your colleague sees the model, drawing and all tabs in real time and can edit with you.
 Živou relaci se nepodařilo založit: {0}	Could not start the live session: {0}
+# vlna 24, kolo 5 – etapa 2: společné úpravy (přepsání, Vrátit moji, kdo co změnil), řízení pohledu, ukázat prstem, odebrat účastníka
+{0} odebrán(a) z relace; jeho/její pozvánka je zneplatněná.	{0} removed from the session; their invitation is revoked.
+{0} odebrán(a) z relace. Pozvánku sdílí další účastníci – pro trvalé odebrání ji zneplatněte.	{0} removed from the session. Other participants share the invitation – revoke it to remove them for good.
+{0} položek	{0} items
+{0} převzal(a) řízení – sledujete jeho/její pohled (Pustit = vlastní pohled).	{0} took control – you are following their view (Release = your own view).
+{0} řízení nepředal(a).	{0} did not hand over control.
+{0} smazal(a) {1}, který jste právě upravoval(a).	{0} deleted {1}, which you were just editing.
+{0} vám předal(a) řízení – vedete; ostatní sledují váš pohled.	{0} handed control to you – you are leading; others follow your view.
+{0} změnil(a) {1}: {2} → {3}	{0} changed {1}: {2} → {3}
+{0} změnil(a) model – výkres je zastaralý. Přepočítejte ho tlačítkem „Přepočítat výkres“ nad listem.	{0} changed the model – the drawing is outdated. Recompute it with “Recompute drawing” above the sheet.
+{0} žádá o řízení pohledu	{0} asks for view control
+dokument	document
+entity skici	sketch entities
+hloubka	depth
+Kdo co změnil ({0})	Who changed what ({0})
+komponenty	components
+kóty a poznámky	dimensions and notes
+listy výkresu	drawing sheets
+Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie)	Disconnect the participant from the session (they keep the documents as a copy)
+proměnné	variables
+Předat	Hand over
+Předat řízení	Hand over control
+Předat řízení pohledu – {0} povede, vy budete sledovat	Hand over view control – {0} will lead, you will follow
+Převzít řízení	Take control
+Sledování neblokuje úpravy – měnit model můžete i při sledování. Ukázat místo ostatním: Alt+klik (na dotyku dlouhý stisk).	Following does not block editing – you can change the model while following. Point a spot out to others: Alt+click (long press on touch).
+Vede {0}	{0} is leading
+vlastnosti	properties
+Vrátit moji	Restore mine
+Vrátit prvek	Restore item
+Vrátit už nejde – prvek se mezitím změnil nebo zmizel.	Cannot restore any more – the item changed or disappeared in the meantime.
+výraz	expression
+Vyžádat řízení	Request control
+Zakladatel vás odebral z živé relace – dokumenty vám zůstaly jako místní kopie.	The host removed you from the live session – you keep the documents as a local copy.
+záložky	tabs
+Žádost o řízení odeslána – {0} ji potvrdí.	Control request sent – {0} will confirm it.
