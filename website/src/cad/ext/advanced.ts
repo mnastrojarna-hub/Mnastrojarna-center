@@ -296,11 +296,17 @@ registerExt({
  */
 export function mirrorCandidates(doc: Pick<CadDoc, "features">, featureId: string): Feature[] {
   const idx = doc.features.findIndex((x) => x.id === featureId);
-  return doc.features.slice(0, idx < 0 ? doc.features.length : idx).filter((x) => x.type !== "sketch" && x.type !== "datum" && (x.type !== "ext" || hasExtTool(x)));
+  return doc.features.slice(0, idx < 0 ? doc.features.length : idx).filter((x) => !NO_TOOL.has(x.type) && (x.type !== "ext" || hasExtTool(x)));
 }
 
 /** prvky bez geometrie – těleso nezakládají */
 const NO_GEOMETRY = new Set<Feature["type"]>(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
+/**
+ * MIRROR-05: vestavěné prvky, které nástrojové těleso neukládají (stavba je počítá přímo z tělesa – zaoblení, skořepina,
+ * zrcadlení, pole…). V nabídce Zrcadlit prvky je nenabízet a náhled „Všechny“ je nesmí počítat (dřív „Zahrne: Zrcadlení 1“
+ * a stavba pak odmítla, že nic není).
+ */
+const NO_TOOL = new Set<Feature["type"]>([...NO_GEOMETRY, "import", "fillet", "chamfer", "shell", "draft", "split", "splitBodies", "copyBody", "combine", "transform", "pattern", "pushPull", "offsetFace", "deleteFace", "thicken", "rib", "mirror"]);
 
 /**
  * „Všechny dosavadní prvky“: nástrojová tělesa dřívějších prvků v pořadí historie BEZ prvků, které těleso zakládají (operace
@@ -309,30 +315,38 @@ const NO_GEOMETRY = new Set<Feature["type"]>(["sketch", "datum", "datumAxis", "d
  */
 export function mirrorAllIds(ctx: Pick<ExtBuildCtx, "doc" | "index" | "tools">): string[] {
   const out: string[] = [];
+  const base: string[] = [];
   let geometry = false;
   for (const f of ctx.doc.features.slice(0, ctx.index)) {
     if (f.suppressed || NO_GEOMETRY.has(f.type)) continue;
     const t = ctx.tools.get(f.id);
-    if (t && t.mode !== "new" && geometry) out.push(f.id);
+    if (t) (t.mode !== "new" && geometry ? out : base).push(f.id);
     geometry = true;
   }
-  return out;
+  // MIRROR-05: kromě prvků zakládajících těleso tu nic není (např. jen šablonování) → zrcadlí se ony, stejně jako při ručním
+  // výběru (dřív odmítnuto „bez prvků“, ač ruční výběr téhož prvku kopii vytvořil); dírám ani kapsám tu zaplnění nehrozí
+  return out.length ? out : base;
 }
 
 /** QA3-U14: náhled volby „Všechny dosavadní prvky“ pro formulář – co se zrcadlí a které prvky (zakládající těleso) se vynechají */
-export function mirrorAllPreview(doc: Pick<CadDoc, "features">, featureId: string): { included: string[]; skipped: string[] } {
+export function mirrorAllPreview(doc: Pick<CadDoc, "features">, featureId: string): { included: string[]; skipped: string[]; copiesBase?: boolean } {
   const idx = doc.features.findIndex((x) => x.id === featureId);
   const cand = new Set(mirrorCandidates(doc, featureId).map((x) => x.id));
   const included: string[] = [];
   const skipped: string[] = [];
+  const baseTools: string[] = [];
   let geometry = false;
   for (const f of doc.features.slice(0, idx < 0 ? doc.features.length : idx)) {
     if (f.suppressed || NO_GEOMETRY.has(f.type)) continue;
     const mode = (f as { mode?: string }).mode ?? (f.type === "ext" ? (f.data.mode as string | undefined) : undefined);
-    if (!geometry || mode === "new") skipped.push(f.name);
-    else if (cand.has(f.id)) included.push(f.name);
+    if (!geometry || mode === "new") {
+      skipped.push(f.name);
+      if (cand.has(f.id)) baseTools.push(f.name);
+    } else if (cand.has(f.id)) included.push(f.name);
     geometry = true;
   }
+  // MIRROR-05: jako mirrorAllIds – bez dalších prvků se zrcadlí prvky zakládající těleso
+  if (!included.length && baseTools.length) return { included: baseTools, skipped: skipped.filter((n) => !baseTools.includes(n)), copiesBase: true };
   return { included, skipped };
 }
 
@@ -378,7 +392,7 @@ registerExt({
     const origin: Vec3 = plane === "YZ" ? [off, 0, 0] : plane === "XZ" ? [0, off, 0] : [0, 0, off];
     const all = bool(d, "all");
     const list = all ? mirrorAllIds(ctx) : mirrorPickedIds(d, ctx);
-    if (!list.length) throw new Error(all ? tr("Kromě základního tělesa tu nejsou žádné prvky k zrcadlení – celé těleso zrcadlí vestavěné Zrcadlení.") : tr("Vyberte prvky, které se mají zrcadlit (nebo zaškrtněte Všechny)."));
+    if (!list.length) throw new Error(all ? tr("Před zrcadlením tu nejsou žádné prvky s nástrojovým tělesem (vysunutí, rotace, primitiva, díry, tažení, šablonování, text…) – celé těleso zrcadlí vestavěné Zrcadlení.") : tr("Vyberte prvky, které se mají zrcadlit (nebo zaškrtněte Všechny)."));
     let acc = body;
     for (const id of list) {
       const t = ctx.tools.get(id);

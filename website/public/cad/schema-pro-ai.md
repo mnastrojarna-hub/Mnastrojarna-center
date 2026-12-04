@@ -614,7 +614,7 @@ spring…) i prvek rozšíření (`prvek sheet.bend …`, `prvek "Zkrut" …` �
   rozšíření s nástrojovým tělesem (`adv.twist`, `adv.dome`, `adv.textOnCyl`, `adv.lipGroove`, `adv.holesAtPoints`,
   `surf.helixSweep`, `weld.member` bez `separate`); rovina `plane=XY|XZ|YZ offset=…` nebo odkazem `planeDef={…}` (má
   přednost). `all=ano` = všechny dřívější prvky s nástrojem KROMĚ toho, který těleso založil (zrcadlený základ by zaplnil
-  dřívější kapsy a díry); celé těleso zrcadlí vestavěné `zrcadlit`. `adv.dome` s `radius=0` bere poloměr k vnějšímu obrysu
+  dřívější kapsy a díry), jen když nic jiného není, zrcadlí se zakládající prvky (jako ruční výběr); celé těleso zrcadlí `zrcadlit`. `adv.dome` s `radius=0` bere poloměr k vnějšímu obrysu
   plochy (díry se nepočítají); kopule celá nad dírou / mimo plochu skončí chybou. `sheet.unfold` hlásí ⚠, co rozvin vynechal.
 - Prvky `adv.varFillet`, `adv.fullRound`, `adv.chamfer2`, `adv.curvePattern`, `adv.fillPattern` a `adv.holesAtPoints` jsou
   starší duplicity – na pásu karet už nejsou, staré dokumenty i `prvek …` je dál postaví. Pro nové díly použijte
