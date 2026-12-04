@@ -1,0 +1,7 @@
+# vlna 24, kolo 3b, stopa h2 – vazby sestavy (text × myš): sestava vazby přepočítat
+= tlačítko Přepočítat vazby: polohy komponent podle vazeb se zapíší do dokumentu (po ⚠ „polohy v dokumentu vazbám neodpovídají“, např. u ručně psaného JSON); konflikt = polohy beze změny	= the Recompute mates button: component positions from the mates are written to the document (after ⚠ “the positions in the document do not satisfy the mates”, e.g. hand-written JSON); conflict = positions unchanged
+⚠ vazby přepočítány: nelze je splnit spolu – polohy komponent beze změny	⚠ mates recomputed: they cannot all be satisfied – component positions unchanged
+✓ vazby přepočítány: {0}	✓ mates recomputed: {0}
+polohy už vazbám odpovídaly – beze změny	positions already satisfied the mates – unchanged
+přepočet: sestava vazby přepočítat	recompute: assembly mates resolve
+sestava nemá žádné vazby – není co přepočítat (sestava vazba …)	the assembly has no mates – nothing to recompute (assembly mate …)

@@ -333,6 +333,23 @@ export function curveNearest(g: FaceGeo, p: Vec3): { q: Vec3; s: number } | null
 /* ───────────────────────── zbytky vazeb ───────────────────────── */
 
 const vecL = (v: Vec3) => [v[0] * L, v[1] * L, v[2] * L];
+/**
+ * VAZ-coincident (vlna 24, kolo 3b): směr `a` kolmo na `b` – odchylka úhlu od 90° z atan2 (×L), ne kosinus: u osy podél normály
+ * roviny má cos nulovou derivaci, řešič komponentu nenatočil a hlásil konflikt (jako B93 u Kolmo).
+ */
+const perpAngRes = (a: Vec3, b: Vec3) => (Math.PI / 2 - Math.atan2(len(cross(a, b)), dot(a, b))) * L;
+/**
+ * VAZ-symmetric (vlna 24, kolo 3b): směr `a` na směr `b` – vektor (a − b)·L prodloužený na délku úhlu θ·L. U řešení se chová jako
+ * (a − b)·L (hladký, přesná konvergence), z PROTISMĚRU (θ = 180°) má na rozdíl od něj nenulový spád: |a − b| tam má maximum
+ * a Levenbergův–Marquardtův krok by komponentu nepřeklopil (konflikt „215 mm“).
+ */
+function dirRes(a: Vec3, b: Vec3): number[] {
+  const d = sub(a, b);
+  const c = len(d) / 2;
+  if (c < 1e-12) return vecL(d);
+  const th = Math.atan2(len(cross(a, b)), dot(a, b));
+  return vecL(scale(d, th / (2 * Math.asin(Math.min(1, c)))));
+}
 /** souosost dvou os (válec, úsečka): směry rovnoběžně, bod osy A na ose B */
 const axisRes = (A: FaceGeo, B: FaceGeo) => [...vecL(cross(A.normal, B.normal)), ...perpPart(sub(A.origin, B.origin), B.normal)];
 /** penalizace mezí: 0 uvnitř ⟨min, max⟩ */
@@ -372,7 +389,7 @@ function tangentRes(A: FaceGeo, B: FaceGeo, flip: boolean): number[] | null {
   const pl = isPlane(A) ? A : isPlane(B) ? B : null;
   const other = pl === A ? B : A;
   if (pl && other !== pl) {
-    if (other.kind === "cylinder") return [dot(other.normal, pl.normal) * L, dot(sub(other.origin, pl.origin), pl.normal) - s * (other.radius ?? 0)];
+    if (other.kind === "cylinder") return [perpAngRes(other.normal, pl.normal), dot(sub(other.origin, pl.origin), pl.normal) - s * (other.radius ?? 0)];
     if (other.kind === "sphere") return [dot(sub(other.origin, pl.origin), pl.normal) - s * (other.radius ?? 0)];
     return null;
   }
@@ -393,8 +410,8 @@ function coincidentRes(A: FaceGeo, B: FaceGeo): number[] | null {
   if (isAxis(A) && isPoint(B)) return perpPart(sub(pointOf(B), A.origin), A.normal);
   if (isPlane(A) && isPoint(B)) return [dot(sub(pointOf(B), A.origin), A.normal)];
   if (isAxis(A) && isAxis(B)) return axisRes(A, B);
-  if (isAxis(A) && isPlane(B)) return [dot(A.normal, B.normal) * L, dot(sub(A.origin, B.origin), B.normal)];
-  if (isPlane(A) && isAxis(B)) return [dot(A.normal, B.normal) * L, dot(sub(B.origin, A.origin), A.normal)];
+  if (isAxis(A) && isPlane(B)) return [perpAngRes(A.normal, B.normal), dot(sub(A.origin, B.origin), B.normal)];
+  if (isPlane(A) && isAxis(B)) return [perpAngRes(A.normal, B.normal), dot(sub(B.origin, A.origin), A.normal)];
   if (isPlane(A) && isPlane(B)) return [...vecL(cross(A.normal, B.normal)), dot(sub(A.origin, B.origin), B.normal)];
   return null;
 }
@@ -444,7 +461,7 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       if (!C || !isPlane(C)) return null;
       const pA = mirrorPt(A.origin, C);
       const nA = mirrorDir(A.normal, C);
-      if (isPlane(A) && isPlane(B)) return [...vecL(sub(nA, scale(B.normal, m.flip ? -1 : 1))), dot(sub(pA, B.origin), B.normal)];
+      if (isPlane(A) && isPlane(B)) return [...dirRes(nA, scale(B.normal, m.flip ? -1 : 1)), dot(sub(pA, B.origin), B.normal)];
       if (isAxis(A) && isAxis(B)) return axisRes({ ...A, origin: pA, normal: nA }, B);
       if (isPoint(A) && isPoint(B)) return sub(pA, B.origin);
       return null;
@@ -456,7 +473,7 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       if (len(cross(B.normal, D.normal)) > 1e-4 || Math.abs(dot(sub(D.origin, B.origin), B.normal)) < 1e-6) return [L];
       const mid = scale(add(B.origin, D.origin), 0.5);
       // válcový jazýček (čep): osa rovnoběžně se stěnami drážky, osa ve střední rovině drážky
-      if (A.kind === "cylinder") return [dot(A.normal, B.normal) * L, dot(sub(A.origin, mid), B.normal)];
+      if (A.kind === "cylinder") return [perpAngRes(A.normal, B.normal), dot(sub(A.origin, mid), B.normal)];
       const C = wgeo(ctx, m.c);
       if (!C || !isPlane(A) || !isPlane(C)) return null;
       if (len(cross(A.normal, C.normal)) > 1e-4 || Math.abs(dot(sub(C.origin, A.origin), A.normal)) < 1e-6) return [L];
@@ -530,7 +547,9 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       if (!m.phase) return [0];
       const st = ujState(ctx.pose(m.a.compId)!, ctx.geo(m.a)!, ctx.pose(m.b.compId)!, ctx.geo(m.b)!);
       const x = st.t1 - m.phase[0] / DEG;
-      const f = Math.atan2(Math.sin(x), Math.cos(x) * Math.cos(st.beta));
+      // VAZ-universal (vlna 24, kolo 3b): u tupého úhlu směrů os (cos β < 0 – osa válce z jádra míří „proti“) je f(0) = 180°, takže
+      // zachycená fáze (nula = poloha při vytvoření) nedávala nulový zbytek a řešič komponentu převrátil; vztah se bere od f(0)
+      const f = Math.atan2(Math.sin(x), Math.cos(x) * Math.cos(st.beta)) - Math.atan2(0, Math.cos(st.beta));
       return [wrap(st.t2 - m.phase[1] / DEG - f) * L];
     }
     case "cam": {

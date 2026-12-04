@@ -755,6 +755,8 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    Protokol napíše stav vazby (ok / konflikt) a novou polohu: `✓ vazba Souosost „Čep“ F2 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]`.
 4. `sestava vazby` – očíslovaný výpis (druh, komponenty a plochy, hodnota, stav); `sestava vazba 3 hodnota=8`,
    `… obráceně`, `… potlačit`, `… zapnout`, `… smazat` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
+   `sestava vazby přepočítat` (EN `assembly mates resolve`, DE `baugruppe verknüpfungen neuberechnen`) = tlačítko Přepočítat
+   vazby: polohy podle vazeb se zapíší do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
 5. `sestava` (bez podpříkazu) vypíše komponenty `#1 Deska · díl · poloha [0; 0; 0] · ukotvená ⚓`; komponentu lze zadat
    názvem, pořadím `#2` nebo **přezdívkou**: `vložit "Šroub M6x20" v … jako "K48"` (EN `insert … as "K48"`, DE
    `einfügen … als "K48"`) nebo `sestava komponenta #25 přezdívka "K48"` (EN `alias`; prázdná `přezdívka ""` ji zruší) –

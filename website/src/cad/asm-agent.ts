@@ -592,7 +592,7 @@ export const movedText = (doc: CadDoc, ids: string[]) =>
     .join(" · ");
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** výpis vazeb nad dokumentem, jehož polohy vazbám neodpovídají: stav platí až pro polohy po přepočtu (žádné tiché „ok“) */
-const unsolvedNote = (solved: CadDoc, moved: string[]) => tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved));
+const unsolvedNote = (solved: CadDoc, moved: string[]) => `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}`;
 
 /** Provede příkaz sestavy nad dokumentem `d` (kopie – nemění se); vrátí nový dokument, protokol a stav vazeb. */
 export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<AsmResult> {
@@ -674,6 +674,16 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     }
     case "mates": {
       asmOnly();
+      if (cmd.resolve) {
+        // = tlačítko Přepočítat vazby (cad-app.tsx resolveMates – týž solveStatic s rovnováhou): polohy podle vazeb se zapíší
+        // do dokumentu; konflikt = polohy beze změny (kompromis se nezapisuje). Výpis vazeb pak už nehlásí „polohy neodpovídají“.
+        if (!d.mates?.length) throw new Error(tr("sestava nemá žádné vazby – není co přepočítat (sestava vazba …)"));
+        const s = await resolveEdit(d);
+        log.push(s.conflict ? tr("⚠ vazby přepočítány: nelze je splnit spolu – polohy komponent beze změny") : tr("✓ vazby přepočítány: {0}", s.moved.length ? movedText(s.doc, s.moved) : tr("polohy už vazbám odpovídaly – beze změny")));
+        log.push(...solveNotes(s.doc, s));
+        log.push(...mateLines(s.doc, s.status));
+        return done(s.doc, s.moved.length > 0, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
+      }
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...mateLines(d, s?.status));
       if (s?.moved.length) log.push(unsolvedNote(s.doc, s.moved));
