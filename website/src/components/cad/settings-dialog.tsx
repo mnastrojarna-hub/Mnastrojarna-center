@@ -5,7 +5,7 @@ import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, reservedShortcut, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { templateLabel, TITLE_TEMPLATES } from "@/cad/title-block";
 import { cn } from "@/lib/cn";
@@ -16,49 +16,8 @@ import { askConfirm, askNotice } from "./ask-dialog";
 
 type Tab = "general" | "display" | "mouse" | "sketch" | "drawing" | "files" | "keys";
 
-export const SHORTCUT_LABELS: Record<string, string> = {
-  "view.iso": "Pohled: izometrie",
-  "view.front": "Pohled: přední",
-  "view.top": "Pohled: horní",
-  "view.right": "Pohled: pravý",
-  "view.back": "Pohled: zadní",
-  "view.bottom": "Pohled: spodní",
-  "view.left": "Pohled: levý",
-  "view.fit": "Přizpůsobit model oknu",
-  "view.ortho": "Perspektiva / pravoúhlá",
-  "tool.measure": "Měření",
-  "tool.section": "Řez modelem",
-  "feature.extrude": "Vysunutí",
-  "feature.hole": "Díra",
-  "feature.fillet": "Zaoblení",
-  "feature.chamfer": "Sražení",
-  "sketch.new": "Nová skica",
-  palette: "Paleta příkazů",
-  "file.save": "Uložit projekt",
-  "file.open": "Otevřít / import",
-  "edit.undo": "Zpět",
-  "edit.redo": "Znovu",
-  // skica (skupina „Skica“ – platí jen při otevřené skice)
-  "sketch.select": "Výběr",
-  "sketch.line": "Úsečka",
-  "sketch.polyline": "Lomená čára",
-  "sketch.centerline": "Osa",
-  "sketch.rect": "Obdélník",
-  "sketch.circle": "Kružnice",
-  "sketch.arc": "Oblouk 3 body",
-  "sketch.ellipse": "Elipsa",
-  "sketch.spline": "Spline",
-  "sketch.point": "Bod",
-  "sketch.polygon": "Mnohoúhelník",
-  "sketch.slot": "Drážka",
-  "sketch.trim": "Oříznout",
-  "sketch.offset": "Odsadit",
-  "sketch.dimension": "Kóta",
-  "sketch.measure": "Měřit",
-  "sketch.horizontal": "Vazba vodorovně (vybrané entity)",
-  "sketch.fit": "Zobrazit vše",
-  "sketch.grid": "Přichytit k mřížce",
-};
+// popisky příkazů zkratek jsou v @/cad/settings (čte je i textový příkaz `nastavení zkratka …`)
+export { SHORTCUT_LABELS };
 
 /** Nadpis a vysvětlení skupiny zkratek (kontextu kláves) v Nastavení → Klávesové zkratky. */
 const shortcutGroupText = (id: (typeof SHORTCUT_GROUPS)[number]["id"]): { title: string; hint: string } =>
@@ -72,8 +31,16 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   // načtení by je panel neukazoval a OK by je přepsal starším stavem
   const [draft, setDraft] = useState<Settings>(() => withStoredTemplates(settings));
   const [recording, setRecording] = useState<string | null>(null);
+  // pevně obsazená kombinace (Ctrl+Y = Znovu …) se nepřiřadí – hláška u zkratky místo tichého uložení nefunkční klávesy
+  const [reserved, setReserved] = useState<{ id: string; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  // B50 / SETS-002 (vlna 24 r4): krok mřížky se tiše neopravuje – neplatný zápis (−5, 2000, text) zůstane v poli s hláškou
+  // a platí poslední platný krok; `base` = krok, ke kterému zápis patří (Obnovit výchozí / Import ho přepíšou)
+  const [gridRaw, setGridRaw] = useState<{ text: string; base: number } | null>(null);
+  const gridShown = gridRaw && gridRaw.base === draft.gridStep ? gridRaw.text : String(draft.gridStep);
+  const gridParse = (t: string) => (/^\s*\d+(?:[.,]\d+)?\s*$/.test(t) ? Number(t.replace(",", ".")) : NaN);
+  const gridBad = !(gridParse(gridShown) <= 1000);
   const apply = () => {
     onChange(draft);
     // QA-3 SETF-004: menší počet nedávných souborů zkrátí seznam hned (i uložené dokumenty nad limitem)
@@ -254,7 +221,21 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
             <>
               <Toggle label={tr("Přichytávat k mřížce")} checked={draft.snapGrid} onChange={(v) => set("snapGrid", v)} />
               <Field label={tr("Krok mřížky [mm]")} hint={tr("0 = automaticky podle přiblížení")}>
-                <input type="number" min={0} step={0.5} value={draft.gridStep} onChange={(e) => set("gridStep", cleanGridStep(Number(e.target.value)))} className={inputCls} />
+                <input
+                  inputMode="decimal"
+                  data-settings-grid-step
+                  value={gridShown}
+                  aria-invalid={gridBad}
+                  onChange={(e) => {
+                    const t = e.target.value;
+                    const v = gridParse(t);
+                    const okv = v <= 1000 ? cleanGridStep(v) : null;
+                    if (okv != null) set("gridStep", okv);
+                    setGridRaw({ text: t, base: okv ?? draft.gridStep });
+                  }}
+                  className={inputCls}
+                />
+                {gridBad && <p data-settings-grid-invalid role="alert" className="mt-1 text-[11.5px] text-brand">{tr("Zadejte 0 (automaticky) nebo kladné číslo do 1000 mm – „{0}“ neplatí, zůstává {1}.", gridShown, draft.gridStep ? `${draft.gridStep} mm` : tr("automaticky"))}</p>}
               </Field>
               <Toggle label={tr("Automatické vazby při kreslení")} hint={tr("vodorovně/svisle/totožnost/tečně se přidají při přichycení")} checked={draft.autoConstraints} onChange={(v) => set("autoConstraints", v)} />
               <Toggle label={tr("Zobrazovat značky vazeb")} checked={draft.showConstraints} onChange={(v) => set("showConstraints", v)} />
@@ -354,11 +335,11 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                   <p className="mb-1.5 text-[11px] text-[#6b7785]">{shortcutGroupText(g.id).hint}</p>
                   <div className="divide-y divide-[#edf1f5] rounded border border-[#e3e8ee]">
                     {Object.keys(g.defaults).map((id) => (
-                      <div key={id} data-shortcut={id} className="flex items-center gap-3 px-3 py-1.5 text-[12.5px]">
+                      <div key={id} data-shortcut={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-[12.5px]">
                         <span className="flex-1">{tr(SHORTCUT_LABELS[id] ?? id)}</span>
                         <button
                           type="button"
-                          onClick={() => setRecording(id)}
+                          onClick={() => (setRecording(id), setReserved(null))}
                           onKeyDown={async (e) => {
                             if (recording !== id) return;
                             e.preventDefault();
@@ -367,6 +348,9 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                             if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
                             const combo = keyCombo(e.nativeEvent);
                             setRecording(null);
+                            const fixed = reservedShortcut(id, combo);
+                            setReserved(fixed ? { id, text: tr("Kombinace {0} je v aplikaci pevně obsazená („{1}“) – zůstává {2}. Zvolte jinou.", combo, fixed, shortcutOf(draft.shortcuts, id) || tr("bez klávesy")) } : null);
+                            if (fixed) return;
                             // QA3-U54: klávesa už patří jinému příkazu téže skupiny – výslovně přeřadit, nebo nechat
                             const other = shortcutConflict(draft.shortcuts, g.id, id, combo);
                             if (other) {
@@ -386,6 +370,11 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                           <button type="button" title={tr("Výchozí")} onClick={() => set("shortcuts", { ...draft.shortcuts, [id]: g.defaults[id] })} className="text-[#8a95a3] hover:text-brand">
                             <CadIcon name="undo" className="h-3.5 w-3.5" />
                           </button>
+                        )}
+                        {reserved?.id === id && (
+                          <p data-shortcut-reserved role="alert" className="basis-full text-[11.5px] text-[#b42318]">
+                            {reserved.text}
+                          </p>
                         )}
                       </div>
                     ))}

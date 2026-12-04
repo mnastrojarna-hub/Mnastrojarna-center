@@ -27,6 +27,7 @@ import { SELECTION_WORDS, parseSelectCommand, type SelectCmd } from "./agent-sel
 import { parseCatalog, type CatalogCmd } from "./agent-catalog";
 import { parseSnapCommand, type SnapCmd } from "./agent-sketch-tools";
 import { parseAppCommand, type AppCmd } from "./agent-app";
+import type { SettingsCmd } from "./agent-settings";
 
 /* ───────────────────────── příkazy ───────────────────────── */
 export type DisplayStyle = "shadedEdges" | "shaded" | "wireframe" | "hiddenLine" | "xray";
@@ -45,6 +46,8 @@ export type ApiCmd =
   | { kind: "analyze"; what: "curvature"; show: boolean }
   | { kind: "analyze"; what: "zebra" }
   | { kind: "analyze"; what: "off" }
+  /** SURF-39 (vlna 24 r4): jako tlačítko „Skrýt barvy a hřebeny“ – skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává */
+  | { kind: "analyze"; what: "hide" }
   | { kind: "parting"; dir: Vec3 }
   | { kind: "ejectors"; d?: number; spacing?: number; dir: Vec3; mode: "list" | "holes" | "assembly" }
   | { kind: "cooling"; d?: number; depth?: number; rows?: number; overhang?: number; dir: Vec3; mode: "list" | "part" | "assembly" }
@@ -62,7 +65,9 @@ export type ApiCmd =
   /** a2 (kolo 4): tlačítko Smazat / klávesa Delete nad aktuálním výběrem (TV-035) */
   | { kind: "deleteSel" }
   /** a2 (kolo 4): katalog normálií – hledat, kategorie, oblíbené, nedávné (agent-catalog.ts; provede engine) */
-  | { kind: "catalog"; cmd: CatalogCmd };
+  | { kind: "catalog"; cmd: CatalogCmd }
+  /** nastavení <klíč> <hodnota> · výpis · výchozí · export · import · zkratka (agent-settings.ts) – provádí engine */
+  | SettingsCmd;
 /** pozadí 3D okna (Zobrazení ▸ Pozadí) */
 export type ViewBg = "blue" | "light" | "dark" | "white";
 /** ovládání myši (Zobrazení ▸ Ovládání myši) */
@@ -86,6 +91,8 @@ const num = (t: string) => {
 const set = (...w: string[]) => new Set(w.map(foldWord));
 const AXES: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const DIR_WORDS = set("směr", "smer", "direction", "dir", "richtung", "vyhození", "vyhozeni", "pull");
+/** `analýza skrýt` (SURF-39): skryje barvy hran a hřebeny (tlačítko „Skrýt barvy a hřebeny“ v panelu Návaznost a křivost hran) */
+const ANALYZE_HIDE = set("skrýt", "skryj", "hide", "ausblenden", "verbergen");
 const OFF_WORDS = set("vyp", "vypnout", "vypnuto", "off", "none", "zrušit", "zrusit", "ne", "no", "aus", "ausschalten", "nein", "konec");
 const SHOW_WORDS = set("zobrazit", "zobraz", "mapa", "show", "display", "map", "anzeigen", "zeigen", "karte");
 /** číslo na nejvýš `d` desetinných míst bez koncových nul, desetinná čárka (anglicky tečka) */
@@ -246,7 +253,7 @@ const usage = {
   section: () => tr("řez X|Y|Z [poloha] [obráceně] · řez vyp"),
   display: () => tr("zobraz iso|přední|zadní|horní|spodní|levý|pravý · zobraz stínovaný|hrany|drátový|skryté|průhledný · zobraz přizpůsobit"),
   color: () => tr("barva plochy F3 [F5 …] | <pravidlo: horní, +X, válcové…> #rrggbb | červená | výchozí"),
-  analyze: () => tr("analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza vyp"),
+  analyze: () => tr("analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza skrýt · analýza vyp"),
   parting: () => tr("dělicí rovina [směr +Z]"),
   ejectors: () => tr("vyhazovače [Ø 6] [rozteč 60] [směr +Z] [díry|sestava]"),
   cooling: () => tr("chlazení [Ø8] [hloubka 15] [větve 4] [přesah 10] [směr +Z] [díl|sestava]"),
@@ -382,6 +389,10 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   // ── analýzy ──
   if (ANALYZE_HEADS.has(head)) {
     if (OFF_WORDS.has(f1)) return { kind: "analyze", what: "off" };
+    if (ANALYZE_HIDE.has(f1)) {
+      if (rest.length > 1) throw new Error(tr("analýza skrýt: za příkazem nic nepatří – {0}", usage.analyze()));
+      return { kind: "analyze", what: "hide" };
+    }
     const what = ANALYZE_WHAT.find(([ws]) => ws.has(f1))?.[1];
     if (!what) throw new Error(tr("analýza: neznámý druh „{0}“ – {1}", rest[0] ?? "", usage.analyze()));
     let i = 1;
@@ -601,7 +612,9 @@ export function sectionReport(s: SectionState | null, bbox?: [Vec3, Vec3] | null
 }
 
 /* ───────────────────────── nastavení (window.mncad.setSettings) ───────────────────────── */
-export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag"] as const;
+// vlna 24 r4 (SET*, stopa n): všechny volby okna Nastavení kromě jazyka, úložiště a zkratek (ty mají vlastní cestu –
+// `nastavení zkratka …`); stejné klíče čte textový příkaz `nastavení <klíč> <hodnota>` (agent-settings.ts)
+export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute"] as const;
 export type AgentSettingsKey = (typeof AGENT_SETTINGS_KEYS)[number];
 export type AgentSettingsPatch = Partial<Pick<Settings, AgentSettingsKey>>;
 const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)[]>> = {
@@ -615,9 +628,15 @@ const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)
   bg: ["blue", "light", "dark", "white"],
   mouse: ["zw3d", "solidworks", "simple"],
   leftDrag: ["window", "orbit"],
+  edgeWidth: [1, 2],
+  titleTemplate: ["iso7200", "compact", "toolmaker"],
 };
-const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid"]);
-const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance"]);
+const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "zoomToCursor", "invertZoom", "showConstraints", "autoRecompute"]);
+const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance", "roughness", "edges"]);
+/** hodnoty voleb s výčtem (textový příkaz `nastavení výpis`, chybové hlášky) */
+export const settingsOptions = (k: AgentSettingsKey): readonly (string | number)[] | undefined => (k === "defaultMaterial" ? MATERIALS.map((m) => m.id) : ENUM_SETTINGS[k]);
+export const isBoolSetting = (k: AgentSettingsKey) => BOOL_SETTINGS.has(k);
+export const isTextSetting = (k: AgentSettingsKey) => TEXT_SETTINGS.has(k);
 
 /**
  * Ověří a použije změnu nastavení od agenta. Povolené jsou jen klíče, které mění chování a výstup (ne zkratky, jazyk
@@ -640,6 +659,16 @@ export function applySettingsPatch(cur: Settings, patch: unknown): Settings {
       if (typeof v !== "number" || !(v >= 0) || v > 1000) throw new Error(tr("Nastavení „gridStep“ je krok mřížky skici v mm (0 = automaticky) – zadáno {0}", JSON.stringify(v)));
     } else if (kk === "defaultMaterial") {
       if (!MATERIALS.some((m) => m.id === v)) throw new Error(tr("Nastavení „defaultMaterial“ má hodnoty {0} – zadáno {1}", MATERIALS.map((m) => m.id).join(" | "), JSON.stringify(v)));
+    } else if (kk === "recentLimit") {
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 30) throw new Error(tr("Nastavení „recentLimit“ je celé číslo 1–30 – zadáno {0}", JSON.stringify(v)));
+    } else if (kk === "titleTemplateDefault") {
+      // výchozí pojmenovaná šablona hlavičky: jen uložená (panel Razítko / výkres hlavička uložit), prázdné = žádná
+      const names = (cur.titleTemplates ?? []).map((t) => t.name);
+      if (v === "" || v === null || v === undefined) {
+        next[k] = undefined;
+        continue;
+      }
+      if (typeof v !== "string" || !names.includes(v)) throw new Error(tr("Nastavení „titleTemplateDefault“ je název uložené šablony hlavičky ({0}) nebo prázdný text – zadáno {1}", names.join(" | ") || tr("žádná uložená – výkres hlavička uložit „Název“"), JSON.stringify(v)));
     }
     next[k] = v;
   }

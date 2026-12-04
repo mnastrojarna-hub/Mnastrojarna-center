@@ -115,6 +115,51 @@ export const DEFAULT_SKETCH_SHORTCUTS: Record<string, string> = {
   "sketch.grid": "G",
 };
 
+/** Popisky příkazů zkratek (Nastavení → Klávesové zkratky, `nastavení zkratky`) – český text = klíč překladu (tr). */
+export const SHORTCUT_LABELS: Record<string, string> = {
+  "view.iso": "Pohled: izometrie",
+  "view.front": "Pohled: přední",
+  "view.top": "Pohled: horní",
+  "view.right": "Pohled: pravý",
+  "view.back": "Pohled: zadní",
+  "view.bottom": "Pohled: spodní",
+  "view.left": "Pohled: levý",
+  "view.fit": "Přizpůsobit model oknu",
+  "view.ortho": "Perspektiva / pravoúhlá",
+  "tool.measure": "Měření",
+  "tool.section": "Řez modelem",
+  "feature.extrude": "Vysunutí",
+  "feature.hole": "Díra",
+  "feature.fillet": "Zaoblení",
+  "feature.chamfer": "Sražení",
+  "sketch.new": "Nová skica",
+  palette: "Paleta příkazů",
+  "file.save": "Uložit projekt",
+  "file.open": "Otevřít / import",
+  "edit.undo": "Zpět",
+  "edit.redo": "Znovu",
+  // skica (skupina „Skica“ – platí jen při otevřené skice)
+  "sketch.select": "Výběr",
+  "sketch.line": "Úsečka",
+  "sketch.polyline": "Lomená čára",
+  "sketch.centerline": "Osa",
+  "sketch.rect": "Obdélník",
+  "sketch.circle": "Kružnice",
+  "sketch.arc": "Oblouk 3 body",
+  "sketch.ellipse": "Elipsa",
+  "sketch.spline": "Spline",
+  "sketch.point": "Bod",
+  "sketch.polygon": "Mnohoúhelník",
+  "sketch.slot": "Drážka",
+  "sketch.trim": "Oříznout",
+  "sketch.offset": "Odsadit",
+  "sketch.dimension": "Kóta",
+  "sketch.measure": "Měřit",
+  "sketch.horizontal": "Vazba vodorovně (vybrané entity)",
+  "sketch.fit": "Zobrazit vše",
+  "sketch.grid": "Přichytit k mřížce",
+};
+
 /** Skupiny zkratek pro Nastavení → Klávesové zkratky (každá skupina = jeden kontext kláves). */
 export const SHORTCUT_GROUPS: { id: "model" | "sketch"; defaults: Record<string, string> }[] = [
   { id: "model", defaults: DEFAULT_SHORTCUTS },
@@ -437,6 +482,22 @@ export function shortcutConflict(shortcuts: Record<string, string> | null | unde
   if (!g || !combo.trim()) return null;
   for (const other of Object.keys(g.defaults)) if (other !== id && shortcutMatch(shortcutOf(shortcuts, other), combo, false)) return other;
   return null;
+}
+
+/**
+ * Kombinace s Ctrl, které aplikace obsluhuje pevně (Zpět / Znovu, Uložit, Otevřít, paleta a konzole, knihovna a štítky,
+ * Nastavení) bez ohledu na Shift a Alt: vlastní zkratka jiného příkazu by se na nich nikdy nespustila (vlna 24 r4 –
+ * Ctrl+Shift+Y se uložila, ale stisk provedl Znovu). Vrací název pevné funkce, nebo null. Příkazy, které tu funkci samy
+ * jsou (edit.undo, file.save …), výjimkou nejsou potřeba – jejich výchozí klávesa je právě ta pevná.
+ */
+const FIXED_CTRL_KEYS = (): Record<string, string> => ({ Z: tr("Zpět / Znovu"), Y: tr("Znovu"), S: tr("Uložit"), O: tr("Otevřít"), K: tr("Paleta příkazů / AI konzole"), L: tr("Knihovna / Štítky"), ",": tr("Nastavení") });
+const FIXED_SHORTCUT_IDS = new Set(["edit.undo", "edit.redo", "file.save", "file.open", "palette"]);
+export function reservedShortcut(id: string, combo: string): string | null {
+  if (FIXED_SHORTCUT_IDS.has(id)) return null;
+  const parts = combo.split("+").map((x) => x.trim());
+  const key = (parts.pop() ?? "").toUpperCase();
+  const ctrl = parts.some((x) => /^(ctrl|strg|cmd|meta|control)$/i.test(x) || x.toUpperCase() === tr("Ctrl").toUpperCase());
+  return (ctrl && FIXED_CTRL_KEYS()[key]) || null;
 }
 
 /** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */

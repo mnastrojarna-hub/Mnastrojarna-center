@@ -12,6 +12,7 @@ import type { PdfFonts } from "../pdf";
 import type { PdfJs } from "../pdfjs";
 import type { SurfQueryResult } from "../surf-query";
 import type { CadDoc, Feature } from "../types";
+import type { Settings } from "../settings";
 import type { KernelApi } from "./kernel";
 import type { OutFile } from "./protocol-types";
 
@@ -61,6 +62,8 @@ export type UiHooks = {
   restoreKernel?(): void;
   /** po běhu, který změnil dokument (statistika, zavření úvodní obrazovky) */
   afterRun?(): void;
+  /** příkaz `nastavení …` změnil nastavení – aplikace ho použije jako OK v okně Nastavení (bez háčku = CLI, jen paměť) */
+  settings?(s: Settings): void;
 };
 
 export type EngineHost = {

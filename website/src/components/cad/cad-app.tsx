@@ -935,6 +935,7 @@ export function CadApp() {
       track("cad_agent_run");
     },
     download: (name, data, mime) => writeSaved({ name, handle: null }, data as BlobPart, mime), // výstupy textových příkazů: vždy bez dialogu (w11)
+    settings: (n) => applySettings(n), // `nastavení …` (vlna 24 r4, SET*): jako OK v okně Nastavení
   });
   const hostDepsRef = useRef(hostDeps);
   hostDepsRef.current = hostDeps;

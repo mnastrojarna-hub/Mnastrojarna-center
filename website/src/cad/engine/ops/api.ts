@@ -16,6 +16,7 @@ import { startRunDoc, type RunDocStart } from "../runs";
 import { appOp } from "./app";
 import { docAction } from "./doc-actions";
 import { surfOp } from "./surf";
+import { settingsOp } from "./settings";
 import { coded, say, sayKv, type OpHandler } from "./util";
 
 /** popis příkazu pro hlášku bez aplikace */
@@ -60,6 +61,8 @@ function apiLabel(c: ApiCmd): string {
       return tr("program");
     case "explode":
       return tr("rozložený pohled sestavy");
+    case "settings":
+      return tr("nastavení");
     default:
       return (c as { kind: string }).kind;
   }
@@ -68,6 +71,8 @@ function apiLabel(c: ApiCmd): string {
 const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow", "snap", "viewPref", "pickFilter"]);
 
 export const apiOp: OpHandler<"api"> = async (op, ctx) => {
+  // nastavení … (vlna 24 r4, SET* / KSET): engine stejně v aplikaci i v CLI, aplikace jen použije výsledek (engine/ops/settings.ts)
+  if (op.cmd.kind === "settings") return settingsOp(op.cmd, ctx);
   const r = runOf(ctx);
   // vlna 24, kolo 4 (DA-020 až DA-031): ukázka a program … – ukázka a adresy i v CLI, okna aplikace přes host.ui.api (ops/app.ts)
   if (op.cmd.kind === "example" || op.cmd.kind === "app" || op.cmd.kind === "explode") return appOp(op.cmd, ctx);
@@ -112,6 +117,8 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
     if (op.cmd.show) coded(ctx, "ui.no-view", { args: [tr("barevná mapa analýzy")] });
     return;
   }
+  // SURF-39 (vlna 24 r4): `analýza skrýt` mění jen překryv 3D okna – v CLI ℹ ui.no-view (ne „jen v aplikaci“)
+  if (!ui && op.cmd.kind === "analyze" && op.cmd.what === "hide") return coded(ctx, "ui.no-view", { args: [tr("barvy hran a hřebeny křivosti")] });
   // TXT-02: smrštění mění jen dokument (prvek měřítka) – engine ho provede i bez aplikace, stejně jako aplikace
   if (!ui && op.cmd.kind !== "shrinkage") return coded(ctx, VIEW_ONLY.has(op.cmd.kind) ? "ui.no-view" : "host.app-only", { args: [apiLabel(op.cmd)] });
   const res: UiApiResult | null = ui ? await ui(op.cmd, r.doc) : op.cmd.kind === "shrinkage" ? shrinkageStep(r.doc, op.cmd.pct, op.cmd.label) : null;

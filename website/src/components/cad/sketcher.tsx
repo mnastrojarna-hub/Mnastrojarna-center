@@ -2919,8 +2919,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       return <polyline data-sketch-preview={tool} points={path.map(P).join(" ")} {...stroke} />;
     }
     if (!c) return null;
-    const label = (p: Vec2, s: string) => {
+    // B45 (r4): délka bez značky (obdélník 30 × 20, R 10, Ø 20) – v palcích převedená a se značkou in
+    const L = (v: number) => (K === 1 ? fmt(v) : `${(v / K).toLocaleString(cadLocale(), { maximumFractionDigits: du.decimals })} ${lenUnit(du)}`);
+    const label = (p: Vec2, s0: string) => {
       const [x, y] = toPx(p);
+      const s = fmtResultText(s0, du); // B45 (r4): délky a úhly u kurzoru v jednotce a s desetinnými místy z Nastavení
       return (
         <g>
           <rect x={x + 12} y={y + 10} width={s.length * 6.6 + 12} height={19} rx={4} fill="#1f2933" opacity={0.92} />
@@ -2933,7 +2936,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     const ghost = (es: SketchEntity[]) => es.map((e) => <polyline key={e.id} points={entityPath(e).pts.map(P).join(" ")} {...stroke} />);
     if (SEL_TOOLS.has(tool) && phase === 1) {
       const chosen = entities.filter((e) => sel.has(e.id));
-      if ((tool === "move" || tool === "copy") && pts.length) return <g>{ghost(chosen.map((e) => transformEntity(e, xfMove(sub(c, pts[0])), true)))}{label(c, tr("Δ {0} ; {1}", fmt(c[0] - pts[0][0]), fmt(c[1] - pts[0][1])))}</g>;
+      if ((tool === "move" || tool === "copy") && pts.length) return <g>{ghost(chosen.map((e) => transformEntity(e, xfMove(sub(c, pts[0])), true)))}{label(c, tr("Δ {0} ; {1}", `${fmt(c[0] - pts[0][0])} mm`, `${fmt(c[1] - pts[0][1])} mm`))}</g>;
       if (tool === "rotate" && pts.length === 2) {
         const a = dynNum("ang") ?? angDeg(pts[0], c) - angDeg(pts[0], pts[1]);
         return <g>{ghost(chosen.map((e) => transformEntity(e, xfRotate(pts[0], a), true)))}{label(c, `${fmt(a)}°`)}</g>;
@@ -2999,14 +3002,14 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         return (
           <g>
             <polygon points={[q, [c[0], q[1]] as Vec2, c, [q[0], c[1]] as Vec2].map(P).join(" ")} {...stroke} fill="rgba(37,99,235,.05)" />
-            {label(c, `${fmt(Math.abs(c[0] - q[0]))} × ${fmt(Math.abs(c[1] - q[1]))}`)}
+            {label(c, `${L(Math.abs(c[0] - q[0]))} × ${L(Math.abs(c[1] - q[1]))}`)}
           </g>
         );
       }
       case "rect3": {
         if (pts.length === 1) return <g><polyline points={[pts[0], c].map(P).join(" ")} {...stroke} />{label(c, tr("{0} mm · {1}°", fmt(dist(pts[0], c)), fmt(((angDeg(pts[0], c) % 360) + 360) % 360)))}</g>;
         const r3 = rectFrom3(pts[0], pts[1], c);
-        return r3 ? <g><polygon points={entityPath(r3).pts.map(P).join(" ")} {...stroke} fill="rgba(37,99,235,.05)" />{label(c, `${fmt(r3.w)} × ${fmt(r3.h)}`)}</g> : <polyline points={[pts[0], pts[1]].map(P).join(" ")} {...stroke} />;
+        return r3 ? <g><polygon points={entityPath(r3).pts.map(P).join(" ")} {...stroke} fill="rgba(37,99,235,.05)" />{label(c, `${L(r3.w)} × ${L(r3.h)}`)}</g> : <polyline points={[pts[0], pts[1]].map(P).join(" ")} {...stroke} />;
       }
       case "circle":
       case "circle2":
@@ -3019,38 +3022,38 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
             <g>
               <circle cx={cx} cy={cy} r={r * view.scale} {...stroke} strokeDasharray="2 4" />
               {pg && <polygon points={entityPath(pg).pts.map(P).join(" ")} {...stroke} fill="rgba(37,99,235,.05)" />}
-              {label(c, tr("{0} stran · R {1} ({2})", opts.sides, fmt(r), opts.circumscribed ? tr("vepsaná") : tr("opsaná")))}
+              {label(c, tr("{0} stran · R {1} ({2})", opts.sides, L(r), opts.circumscribed ? tr("vepsaná") : tr("opsaná")))}
             </g>
           );
         }
         if (tool === "circle2") {
           const c2 = circleFrom2(pts[0], c);
-          return c2 ? <g><circle cx={toPx([c2.cx, c2.cy])[0]} cy={toPx([c2.cx, c2.cy])[1]} r={c2.r * view.scale} {...stroke} fill="rgba(37,99,235,.05)" />{label(c, `Ø ${fmt(r)}`)}</g> : null;
+          return c2 ? <g><circle cx={toPx([c2.cx, c2.cy])[0]} cy={toPx([c2.cx, c2.cy])[1]} r={c2.r * view.scale} {...stroke} fill="rgba(37,99,235,.05)" />{label(c, `Ø ${L(r)}`)}</g> : null;
         }
         return (
           <g>
             <circle cx={cx} cy={cy} r={r * view.scale} {...stroke} fill="rgba(37,99,235,.05)" />
             <line x1={cx} y1={cy} x2={toPx(c)[0]} y2={toPx(c)[1]} stroke="#2563eb" strokeDasharray="2 3" />
-            {label(c, opts.diameter ? `Ø ${fmt(r * 2)}` : `R ${fmt(r)}`)}
+            {label(c, opts.diameter ? `Ø ${L(r * 2)}` : `R ${L(r)}`)}
           </g>
         );
       }
       case "slotArc": {
-        if (pts.length === 1) return <g><polyline points={[pts[0], c].map(P).join(" ")} {...stroke} />{label(c, `R ${fmt(dist(pts[0], c))}`)}</g>;
+        if (pts.length === 1) return <g><polyline points={[pts[0], c].map(P).join(" ")} {...stroke} />{label(c, `R ${L(dist(pts[0], c))}`)}</g>;
         if (pts.length === 2) {
           const a = arcFromCenter(pts[0], pts[1], c);
           return a ? <g><polyline points={entityPath(a).pts.map(P).join(" ")} {...stroke} />{label(c, `${fmt(((angDeg(pts[0], c) - angDeg(pts[0], pts[1]) + 720) % 360))}°`)}</g> : null;
         }
         const w = Math.abs(dist(c, pts[0]) - dist(pts[1], pts[0])) * 2;
         const sa = slotArcEntities(pts[0], pts[1], pts[2], w);
-        return sa ? <g>{ghost(sa.entities)}{label(c, tr("šířka {0}", fmt(w)))}</g> : label(c, tr("šířka > poloměr"));
+        return sa ? <g>{ghost(sa.entities)}{label(c, tr("šířka {0}", L(w)))}</g> : label(c, tr("šířka > poloměr"));
       }
       case "circle3": {
         if (pts.length < 2) return <polyline points={[...pts, c].map(P).join(" ")} {...stroke} />;
         const cc = circleFrom3(pts[0], pts[1], c);
         if (!cc) return null;
         const [cx, cy] = toPx(cc.c);
-        return <g><circle cx={cx} cy={cy} r={cc.r * view.scale} {...stroke} />{label(c, `Ø ${fmt(cc.r * 2)}`)}</g>;
+        return <g><circle cx={cx} cy={cy} r={cc.r * view.scale} {...stroke} />{label(c, `Ø ${L(cc.r * 2)}`)}</g>;
       }
       case "arc": {
         if (pts.length === 1) return <polyline points={[pts[0], c].map(P).join(" ")} {...stroke} />;
@@ -3058,18 +3061,18 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         return (
           <g>
             <polyline points={entityPath({ id: "_", type: "arc", a: pts[0], b: c, c: pts[1] }).pts.map(P).join(" ")} {...stroke} />
-            {cc && label(c, `R ${fmt(cc.r)}`)}
+            {cc && label(c, `R ${L(cc.r)}`)}
           </g>
         );
       }
       case "arcCenter": {
-        if (pts.length === 1) return <g><polyline points={[pts[0], c].map(P).join(" ")} {...stroke} />{label(c, `R ${fmt(dist(pts[0], c))}`)}</g>;
+        if (pts.length === 1) return <g><polyline points={[pts[0], c].map(P).join(" ")} {...stroke} />{label(c, `R ${L(dist(pts[0], c))}`)}</g>;
         const a = arcFromCenter(pts[0], pts[1], c);
         return a ? <polyline points={entityPath(a).pts.map(P).join(" ")} {...stroke} /> : null;
       }
       case "arcTangent": {
         const a = tangentArc(entities, ptRefs[0], pts[0], c);
-        return a ? <g><polyline points={entityPath(a).pts.map(P).join(" ")} {...stroke} />{label(c, `R ${fmt(circleFrom3(a.a, a.b, a.c)?.r ?? 0)}`)}</g> : null;
+        return a ? <g><polyline points={entityPath(a).pts.map(P).join(" ")} {...stroke} />{label(c, `R ${L(circleFrom3(a.a, a.b, a.c)?.r ?? 0)}`)}</g> : null;
       }
       case "ellipse": {
         if (pts.length === 1) return <polyline points={[pts[0], c].map(P).join(" ")} {...stroke} />;
@@ -3200,7 +3203,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
                 })}
                 {b && (
                   <text x={(ax + toPx(b)[0]) / 2 + 6} y={(ay + toPx(b)[1]) / 2 - 6} fontSize={11} fill="#b91c1c" fontFamily="ui-monospace,monospace">
-                    {fmt(dist(a, b))} mm
+                    {fmtResultText(`${fmt(dist(a, b))} mm`, du)}
                   </text>
                 )}
               </g>

@@ -12,14 +12,14 @@ Large assembly: every part as a block `new part "…"`, then in the assembly tab
 ## Part (tab “Plate”)
 `box 100 60 12` · `sketch XY: rect 30 18 corner 60 36` · `constraint fixed e1.c0` · `dim length e1.s0 30` → `extrude 4 cut`
 `fillet 2 edges vertical` · `chamfer 1 edges top` · `material 1.2379` · `variable t = 12` · edits: `edit "Fillet 1" radius=3` · `suppress "Chamfer 1"` · `delete last`
-Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` (part from the table) · `undo` (between runs only – undoes a whole run, not a line)
+Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` · `undo` (between runs only – undoes a whole run, not a line)
 
 ## Holes and threads
 `hole 21 depth 8 flat bottom at 25 30` · `hole 9 through at 50 10` · `hole thread M8 depth 10 at 50 50` · `hole 6.8 through at 10 10 counterbore 11 6.5` · `pattern 2 spacing 80 direction X` · `hole 16.5 through at 75 20` · `thread M18x1.5 length 12 at 75 20 12 internal`
 Part check: `status` · `measure body` · `measure holes` · `check`
 
 ## Assembly (tab “Tool”)
-`new part "Pin"` · `cylinder 20 30` · `material 1.0503` · `tab "Tool"` · `insert "Plate" at 0 0 0 fixed as "D1"` · `insert "Pin" at 25 30 40` · `assembly component #2 alias "K48" number "MN-2"` · `assembly component "D1" number "MN-1"` · `assembly` (components, count) · `assembly faces "K48"`
+`new part "Pin"` · `cylinder 20 30` · `material 1.0503` · `tab "Tool"` · `insert "Plate" at 0 0 0 fixed as "D1"` · `insert "Pin" at 25 30 40` · `assembly component #2 alias "K48" number "MN-2"` · `assembly component "D1" number "MN-1"` · `assembly` · `assembly faces "K48"`
 `assembly mate concentric "K48" Ø20 "D1" Ø21` · `assembly mate distance "K48" -Z "D1" top value 20` · `assembly mates` · `clash` · `bom` · `check assembly`. Elsewhere: `assembly mate contact "K48" -Z "D1" top`
 
 ## Springs and motion
@@ -41,4 +41,4 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (CLI --files): `compare "ref.step"` · R12 `reference "c.dwg"` · `reference inventory` · `reference control drawing` · `reference item P3 dim a5` · `reference protocol` · `drawing drawings 1`
 
 ## Strict mode and help
-`strict` (every ⚠ stops the run; CLI `--strict`) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim`
+`strict` (every ⚠ stops the run) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide`

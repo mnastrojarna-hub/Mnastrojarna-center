@@ -26,6 +26,7 @@ import { appAttachments } from "@/cad/engine/attachments";
 import type { KernelApi } from "@/cad/engine/kernel";
 import type { MateStatus, PartFace } from "@/cad/mates";
 import type { BuildResult, CadDoc } from "@/cad/types";
+import type { Settings } from "@/cad/settings";
 
 /** přepnutí záložky se do ~5 s nepromítlo do stavu aplikace – dřív tiše pokračovalo nad jiným dokumentem (5.2 č. 22) */
 const settled = (ok: boolean | void) => {
@@ -294,6 +295,8 @@ export type AppHostDeps = Required<Pick<UiHooks, "openSketchId" | "openDrawing" 
   download(name: string, data: Uint8Array, mime: string): Promise<void> | void;
   /** zavřít editor skici (textové `skica dokončit` / `skica zavřít`) */
   closeSketch?(sketchId: string, mode: "finish" | "close"): void;
+  /** `nastavení …` (engine/ops/settings.ts): použít nové nastavení jako OK v okně Nastavení */
+  settings(s: Settings): void;
 };
 
 /** hostitel enginu v aplikaci: jádro `cad` (Web Worker), stažení souborů, háčky UI */
@@ -325,6 +328,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     bomFlat: () => get().bomFlat(),
     restoreKernel: () => get().restoreKernel(),
     afterRun: () => get().afterRun(),
+    settings: (s) => get().settings(s),
   };
   // vstupy příkazů (porovnat "ref.step", otevřít "díl.mncad"): soubory přiložené v konzoli / window.mncad.attach
   // předloha PDF (`předloha "výkres.pdf"`): pdf.js z /public/vendor s cestami k písmům a tabulkám znaků

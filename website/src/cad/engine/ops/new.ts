@@ -4,7 +4,7 @@
  */
 import { emptyAssembly } from "../../assembly";
 import { tr } from "../../i18n";
-import { emptyDoc } from "../../types";
+import { newPartDoc } from "../../settings";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc } from "../runs";
 import { coded, say, type OpHandler } from "./util";
@@ -19,7 +19,8 @@ export const newOp: OpHandler<"new"> = async (op, ctx) => {
   const name = op.name === dflt ? ctx.ws.freshName(dflt) : op.name;
   const what = op.assembly ? tr("nová sestava") : tr("nový díl");
   // název zadaný textovou cestou = text agenta (vlna 23, D5 – tiskne se v razítku)
-  const doc = { ...(op.assembly ? emptyAssembly(name) : emptyDoc(name)), ...(name !== dflt && op.name !== dflt ? { nameBy: "agent" as const } : {}) };
+  // nový díl má výchozí materiál z Nastavení (B46 / SETG-019 – stejně jako tlačítko Nový díl; v CLI výchozí ocel nebo `nastavení materiál …`)
+  const doc = { ...(op.assembly ? emptyAssembly(name) : newPartDoc(name)), ...(name !== dflt && op.name !== dflt ? { nameBy: "agent" as const } : {}) };
   // pojmenovaný dokument: záložka stejného názvu z dřívějšího běhu se použije znovu (ℹ doc.reused – nikdy tiše)
   const st = await startRunDoc(ctx, doc, { origin: "new", ...(op.reuse ? { mode: op.reuse } : {}), fresh: op.name === dflt });
   const ni = op.name !== dflt ? docNameIssue(name) : null;

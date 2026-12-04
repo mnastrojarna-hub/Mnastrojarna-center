@@ -306,9 +306,12 @@ export function Num({
 
 export function Vec({ label, value, onChange, bind, length = true }: { label: string; value: Vec3 | Vec2; onChange: (v: never) => void; bind?: string; /** false = složky nejsou délky (natočení, směrový vektor) – bez převodu jednotek */ length?: boolean }) {
   const names = ["X", "Y", "Z"];
+  const du = useDisplayUnits();
+  // B45 (r4): popisek „Poloha [mm]“ u délek ukazuje jednotku z Nastavení (složky převádí Num)
+  const shown = length && du.units === "inch" ? label.replace("[mm]", `[${lenUnit(du)}]`) : label;
   return (
     <div>
-      <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>
+      <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55" data-vec-label>{shown}</p>
       <div className={cn("grid gap-1.5", value.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {value.map((v, i) => (
           <Num key={i} label={names[i]} value={v} suffix="" length={length} bind={bind ? `${bind}.${i}` : undefined} onChange={(n) => onChange(value.map((x, k) => (k === i ? n : x)) as never)} />
