@@ -418,3 +418,40 @@ describe("jedna rodina příkazů: názvy jako samostatný 2D CAD (cad/draft) a 
     for (const l of ["zrcadlit XY", "pole 4 rozteč 20 směr X", "kopie těleso 2 posun 0 0 10", "rozdělit XY odsazení 5", "měřit F3 F7", "prodloužit E5 10 G1", "srazit 2 hrany horní", "otočit"]) expect([l, parseSketchToolLine(l)]).toEqual([l, null]);
   });
 });
+
+describe("návod: ukázka rodiny ručních nástrojů skicáře", () => {
+  it("blok kódu z AGENT_GUIDE proběhne bez chyby (sražený roh, pole, zrcadlení, odkazy, tečný oblouk, měření, dokončení)", async () => {
+    const { AGENT_GUIDE } = await import("../agent-guide");
+    const block = /```\n(# rám skicy nástroji skicáře[\s\S]*?)```/.exec(AGENT_GUIDE)?.[1];
+    expect(block).toBeTruthy();
+    const r = await runText(block!);
+    expect(r.errors).toEqual([]);
+    const sk = sketchOf(r.doc);
+    expect(sk.entities.length).toBe(9);
+    expect(r.log.join("\n")).toMatch(/Úsečka: Délka 55 mm/);
+    expect(r.log.join("\n")).toMatch(/dokončena/);
+  });
+});
+
+describe("R14: rodina v návodu, taháku a nápovědě CLI", () => {
+  it("návod má oddíl s tabulkou, tahák odkazuje hledáním (cs / en / de, ≤ 5 kB), AGENT_COMMANDS nese všechny příkazy rodiny", async () => {
+    const { AGENT_GUIDE } = await import("../agent-guide");
+    const { AGENT_CHEATSHEET } = await import("../agent-cheatsheet");
+    const { AGENT_COMMANDS } = await import("../agent");
+    const { searchSections } = await import("../help/answer");
+    const { setLang } = await import("../i18n");
+    expect(AGENT_GUIDE).toMatch(/### Ruční nástroje skicáře textem – oříznout/);
+    expect(AGENT_GUIDE).not.toMatch(/nemají vlastní\s+příkaz/);
+    for (const [lang, q] of [["cs", "nápověda hledat oříznout"], ["en", "help search trim"], ["de", "hilfe suchen stutzen"]] as const) {
+      expect(AGENT_CHEATSHEET[lang]).toContain(q);
+      expect(new TextEncoder().encode(AGENT_CHEATSHEET[lang]).length).toBeLessThanOrEqual(5120);
+      setLang(lang);
+      const hits = searchSections(q.split(" ").slice(2).join(" "), lang);
+      expect(hits[0].chunk.title).toMatch(/Ruční nástroje skicáře textem/);
+    }
+    setLang("cs");
+    const all = AGENT_COMMANDS.map((c) => c.cmd).join("\n");
+    for (const w of ["oříznout e2", "prodloužit e1.b", "rozdělit e1 v", "zaoblit roh", "srazit roh", "rozložit e1", "přesunout e1 o", "kopírovat e1", "otočit e1", "měřítko e1", "zrcadlit e1 osa", "pole e1 3 krok", "pole e1 kruhové", "kružnice body", "obdélník body", "oblouk středem", "oblouk tečně", "drážka oblouk", "body ze seznamu", "měřit skica", "skica import", "skica dokončit", "skica zavřít", "uchopení", "kolmo(e1)"])
+      expect(all, w).toContain(w);
+  });
+});

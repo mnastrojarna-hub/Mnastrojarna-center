@@ -55,7 +55,7 @@ Kontrola dílu: \`stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontro
 Jinde (vstupní soubory, CLI --files): \`porovnat "ref.step" tolerance 0,05\` · \`předloha "zakaznik.dwg"\` · \`předloha protokol\`
 
 ## Přísný režim a nápověda
-\`přísně\` (každé ⚠ zastaví běh; CLI \`--strict\`) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`prvek nápověda díra\`
+\`přísně\` (každé ⚠ zastaví běh; CLI \`--strict\`) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nápověda hledat oříznout\`
 `;
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
@@ -101,7 +101,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (input files, CLI --files): \`compare "ref.step" tolerance 0.05\` · \`reference "customer.dwg"\` · \`reference protocol\`
 
 ## Strict mode and help
-\`strict\` (every ⚠ stops the run; CLI \`--strict\`) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`feature help hole\`
+\`strict\` (every ⚠ stops the run; CLI \`--strict\`) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`help search trim\`
 `;
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
@@ -147,7 +147,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 Sonst (Eingabedateien, CLI --files): \`vergleichen "ref.step" toleranz 0,05\` · \`vorlage "kunde.dwg"\` · \`vorlage protokoll\`
 
 ## Strenger Modus und Hilfe
-\`streng\` (jede ⚠ stoppt den Lauf; CLI \`--strict\`) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`element hilfe bohrung\`
+\`streng\` (jede ⚠ stoppt den Lauf; CLI \`--strict\`) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\`
 `;
 
 export const AGENT_CHEATSHEET: Record<CheatLang, string> = { cs: CS, en: EN, de: DE };

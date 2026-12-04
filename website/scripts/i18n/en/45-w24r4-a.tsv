@@ -1,0 +1,140 @@
+# vlna 24 kolo 4 – stopa a: textové příkazy ručních nástrojů skici (oříznout, prodloužit, roh, přesun, pole, uchopení, import, dokončit / zavřít)
+ · další krok: vysunout H / rotovat …	 · next step: extrude H / revolve …
+ · dosavadní podklad nahrazen	 · previous underlay replaced
+ · jednotky souboru {0}	 · file units {0}
+ · opakované body vynechány: {0}	 · repeated points skipped: {0}
+ · přeskočeno: {0}	 · skipped: {0}
+ · vazby k uchopeným bodům: {0}	 · constraints to snapped points: {0}
+ (bez vazeb)	 (no constraints)
+ (počátek – střed nezadán)	 (origin – no centre given)
+ (přepnuto)	 (toggled)
+ v hladinách {0}	 on layers {0}
+„{0}“ není bod – x y, e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y) nebo počátek	“{0}” is not a point – x y, e1.b, x(e1,e2), perp(e3), tan(e5), near(e3,x,y) or origin
+„{0}“ není čitelné DXF: {1}	“{0}” is not a readable DXF: {1}
+{0} nelze rozdělit v {1} (bod musí ležet uvnitř křivky, ne na jejím konci)	{0} cannot be split at {1} (the point must lie inside the curve, not at its end)
+{0}: hodnota musí být kladná	{0}: the value must be positive
+{0}: chybí předchozí bod – kolmo / tečně navazuje na bod zadaný před ním (úsečka 0 0 kolmo(e3))	{0}: previous point missing – perp / tan continues from the point given before it (line 0 0 perp(e3))
+{0}: roh tvoří dvě úsečky – {1} je {2}, {3} je {4}	{0}: a corner is formed by two lines – {1} is {2}, {3} is {4}
+{0}× kolem {1}	{0}× around {1}
+✓ skica „{0}“ zavřena – byla prázdná, proto smazána (jako tlačítko Zavřít)	✓ sketch “{0}” closed – it was empty, so it was deleted (like the Close button)
+bez ukotvení	not anchored
+bez ukotvení (bodů je příliš mnoho)	not anchored (too many points)
+beze změny	unchanged
+body kružnice jsou totožné	the circle points coincide
+body ukotveny vazbou „Pevně“	points anchored with a “Fixed” constraint
+body ze seznamu [čára|spline|úsečky] [volně] x1 y1 x2 y2 … – čísla po dvojicích X Y (jako dialog Body ze seznamu)	points from list [polyline|spline|lines] [free] x1 y1 x2 y2 … – numbers in X Y pairs (like the Points from list dialog)
+část výběru zůstala na místě – drží ji vazby nebo kóty k entitám mimo výběr (např. „Pevně“, kóta od počátku); přidejte je do příkazu, nebo vazbu smažte	part of the selection stayed in place – constraints or dimensions to entities outside the selection hold it (e.g. “Fixed”, a dimension from the origin); add them to the command or delete the constraint
+do skici „{0}“ importováno z „{1}“: {2} entit ({3}){4}	imported into sketch “{0}” from “{1}”: {2} entities ({3}){4}
+do skici „{0}“: {1}	into sketch “{0}”: {1}
+drážka oblouk cx cy x1 y1 x2 y2 šířka w – střed osy, začátek a konec osy (proti směru hodin), šířka drážky	slot arc cx cy x1 y1 x2 y2 width w – axis centre, axis start and end (counter-clockwise), slot width
+drážka oblouk: šířka {0} musí být menší než dvojnásobek poloměru osy ({1}) a body osy různé	slot arc: width {0} must be less than twice the axis radius ({1}) and the axis points must differ
+drážka oblouk: šířka musí být kladná	slot arc: the width must be positive
+DWG do skici: v aplikaci window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}), v textu převeďte výkres na DXF (2d otevřít → 2d export dxf)	DWG into a sketch: in the app window.mncad.importFile({{ name, base64 }}, {{ as: "sketch" }}); in text convert the drawing to DXF (2d open → 2d export dxf)
+entita {0} nemá bod „{1}“ – body: {2}	entity {0} has no point “{1}” – points: {2}
+entita {0} nemá křivku (bod, elipsa) – odkaz ji nepoužije	entity {0} has no curve (point, ellipse) – the reference does not use it
+entita smazána celá (bez průsečíků)	entity deleted entirely (no intersections)
+entitu {0} nelze oříznout	entity {0} cannot be trimmed
+entitu {0} nelze změřit	entity {0} cannot be measured
+entity {0} a {1} mají {2} průsečíků: {3} – vyberte x({0},{1},číslo) nebo x({0},{1},x,y)	entities {0} and {1} have {2} intersections: {3} – choose x({0},{1},number) or x({0},{1},x,y)
+entity {0} a {1} se neprotínají	entities {0} and {1} do not intersect
+jednotky DXF: {0} nebo soubor	DXF units: {0} or file
+kolmo(e3) – pata kolmice z předchozího bodu na entitu e3	perp(e3) – foot of the perpendicular from the previous point to entity e3
+kopírovat e1 [e2 …] o dx dy [počet N] · kopírovat e1 z x1 y1 do x2 y2 [počet N]	copy e1 [e2 …] by dx dy [count N] · copy e1 from x1 y1 to x2 y2 [count N]
+kopírovat: počet kopií 1 až 500	copy: number of copies 1 to 500
+kreslení s odkazy na body potřebuje rozbor entit (textové příkazy)	drawing with point references needs the entity parser (text commands)
+kreslicí nástroje skicáře: kružnice 3 nebo 2 body, obdélník 3 body (i natočený), oblouk středem, tečný oblouk z konce úsečky / oblouku, drážka obloukem, seznam souřadnic jako dialog Body ze seznamu ([čára|spline|úsečky] [volně])	sketcher drawing tools: circle by 3 or 2 points, rectangle by 3 points (also rotated), arc by centre, tangent arc from the end of a line / arc, arc slot, coordinate list like the Points from list dialog ([polyline|spline|lines] [free])
+kruhové {0} ks v {1}° kolem {2}	circular {0} pcs over {1}° around {2}
+kružnice body x1 y1 x2 y2 (průměr) · kružnice body x1 y1 x2 y2 x3 y3 (tři body na kružnici)	circle points x1 y1 x2 y2 (diameter) · circle points x1 y1 x2 y2 x3 y3 (three points on the circle)
+kružnici rozdělí dva body: rozdělit {0} v x1 y1 x2 y2	a circle is split by two points: split {0} at x1 y1 x2 y2
+křivka ukotvena jednou vazbou „Pevně“	curve anchored with one “Fixed” constraint
+lineární {0} ks po [{1}; {2}]	linear {0} pcs every [{1}; {2}]
+měření ve skice (tytéž řádky jako panel Měřit), DXF do entit skici a obrázek PNG / JPEG jako podklad skici (vstupní soubor), dokončení a zavření skici (prázdná se při zavření smaže)	measuring in a sketch (the same rows as the Measure panel), DXF into sketch entities and a PNG / JPEG image as the sketch underlay (input file), finishing and closing the sketch (an empty one is deleted on close)
+měřit skica e1 [e2] · měřit e1.a e2.b – jedna nebo dvě entity / body skici (jako nástroj Měřit)	measure sketch e1 [e2] · measure e1.a e2.b – one or two sketch entities / points (like the Measure tool)
+měřit ve skice „{0}“ {1}	measure in sketch “{0}” {1}
+měřítko e1 [e2 …] k [kolem x y] – k > 0 (2 = dvojnásobek), střed bez zadání = počátek	scale e1 [e2 …] k [around x y] – k > 0 (2 = double), no centre given = origin
+měřítko musí být kladné (zadáno {0})	the scale must be positive (given {0})
+na(e3,x,y) – bod entity e3 nejblíž bodu x y	near(e3,x,y) – the point of entity e3 nearest to x y
+o {0}° kolem {1}	by {0}° around {1}
+obdélník body x1 y1 x2 y2 x3 y3 – hrana p1→p2, výška k bodu p3 (jako Obdélník 3 body)	rect points x1 y1 x2 y2 x3 y3 – edge p1→p2, height to point p3 (like Rectangle 3 points)
+obdélník body: první dva body musí být různé a třetí mimo jejich přímku	rect points: the first two points must differ and the third must lie off their line
+oblouk středem cx cy x1 y1 x2 y2 – střed, začátek (poloměr) a směr konce, proti směru hodin	arc center cx cy x1 y1 x2 y2 – centre, start (radius) and end direction, counter-clockwise
+oblouk středem: začátek nesmí ležet ve středu	arc center: the start must not lie at the centre
+oblouk tečně <konec> <bod> – začátek je konec úsečky / oblouku (e1.b), konec bod x y nebo odkaz: oblouk tečně e1.b 60 20	arc tangent <end> <point> – the start is the end of a line / arc (e1.b), the end a point x y or a reference: arc tangent e1.b 60 20
+obrázek „{0}“ je pro podklad příliš velký ({1} kB, nejvýš {2} kB) – zmenšete ho, nebo ho vložte v aplikaci tlačítkem Podklad (zmenší ho sám)	image “{0}” is too large for an underlay ({1} kB, at most {2} kB) – shrink it, or insert it in the app with the Underlay button (it shrinks it itself)
+oříznout {0} u x y – {0} protínají jiné entity, zadejte bod úseku, který se odstraní	trim {0} at x y – other entities intersect {0}, give a point of the segment to remove
+oříznout e3 [u x y] – úsek entity e3 u bodu x y se odstraní (bez bodu celá entita mezi průsečíky, je-li jediný úsek)	trim e3 [at x y] – the segment of entity e3 at point x y is removed (without a point the whole entity, if it has no intersections)
+osa {0}–{1}	axis {0}–{1}
+osa zrcadlení je úsečka – {0} je {1}	the mirror axis is a line – {0} is {1}
+osa zrcadlení: dva různé body	mirror axis: two different points
+otočeno	rotated
+otočit e1 [e2 …] o úhel [kolem x y] – kladný úhel proti směru hodin, střed bez zadání = počátek	rotate e1 [e2 …] by angle [around x y] – positive angle counter-clockwise, no centre given = origin
+PDF jako podklad skici vložte v aplikaci (skicář → Podklad); text vloží obrázek PNG nebo JPEG	insert a PDF as a sketch underlay in the app (sketcher → Underlay); text inserts a PNG or JPEG image
+pole e1 [e2 …] N krok dx dy [N2 krok dx dy] · pole e1 kruhové N [úhel 360] [kolem x y] – N = počet kusů včetně originálu	pattern e1 [e2 …] N step dx dy [N2 step dx dy] · pattern e1 circular N [angle 360] [around x y] – N = number of pieces including the original
+pole: počet kusů včetně originálu musí být aspoň 2	pattern: the number of pieces including the original must be at least 2
+prodloužit e1 u x y · prodloužit e1.b – úsečka se prodlouží ke nejbližší entitě	extend e1 at x y · extend e1.b – the line is extended to the nearest entity
+prodloužit e1.b – konec úsečky, který se prodlouží k nejbližší entitě (nebo prodloužit e1 u x y)	extend e1.b – the line end that is extended to the nearest entity (or extend e1 at x y)
+prodloužit: {0} není úsečka (prodlužuje se úsečka)	extend: {0} is not a line (a line is extended)
+prodloužit: konec úsečky je {0}.a nebo {0}.b	extend: the line end is {0}.a or {0}.b
+průsečík {0}: entity {1} a {2} mají {3} průsečíků: {4}	intersection {0}: entities {1} and {2} have {3} intersections: {4}
+průsečík: x(e1,e2) · x(e1,e2,2) = druhý průsečík · x(e1,e2,x,y) = průsečík nejblíž bodu	intersection: x(e1,e2) · x(e1,e2,2) = second intersection · x(e1,e2,x,y) = intersection nearest to the point
+přesun, kopie, otočení, měřítko, zrcadlení a pole entit skici (i z bodu do bodu: přesunout e1 z e1.b do e2.p); bez „kolem“ je střed počátek; počet pole včetně originálu	move, copy, rotate, scale, mirror and pattern sketch entities (also point to point: move e1 from e1.b to e2.p); without “around” the centre is the origin; the pattern count includes the original
+přesunout e1 [e2 …] o dx dy · přesunout e1 z x1 y1 do x2 y2 (body i odkazem: z e1.a do e3.b)	move e1 [e2 …] by dx dy · move e1 from x1 y1 to x2 y2 (points also by reference: from e1.a to e3.b)
+přesunuto	moved
+roh {0}–{1} nelze upravit (hodnota je příliš velká nebo úsečky jsou rovnoběžné)	corner {0}–{1} cannot be edited (the value is too large or the lines are parallel)
+rozdělit e1 v x y – úsečka / oblouk v bodě; kružnice dvěma body: rozdělit e2 v x1 y1 x2 y2	split e1 at x y – a line / arc at the point; a circle by two points: split e2 at x1 y1 x2 y2
+rozdělit lze úsečku, oblouk nebo kružnici – {0} je {1} (nejdřív rozložit {0})	only a line, arc or circle can be split – {0} is {1} (explode {0} first)
+rozložit e3 [e4 …] – obdélník, mnohoúhelník, drážka a lomená čára se rozloží na úsečky a oblouky	explode e3 [e4 …] – a rectangle, polygon, slot and polyline are exploded into lines and arcs
+rozložit lze obdélník, mnohoúhelník, drážku a lomenou čáru – {0}	only a rectangle, polygon, slot and polyline can be exploded – {0}
+rozsah kruhového pole musí být nenulový a nejvýš 360°	the circular pattern range must be non-zero and at most 360°
+ruční nástroje skicáře textem (názvy jako 2D CAD): oříznutí úseku mezi průsečíky, prodloužení konce k nejbližší entitě, rozdělení v bodě, zaoblení / sražení rohu dvou úseček s vazbami, rozložení obdélníku / drážky / lomené čáry	sketcher hand tools as text (names as in 2D CAD): trim a segment between intersections, extend an end to the nearest entity, split at a point, fillet / chamfer the corner of two lines with constraints, explode a rectangle / slot / polyline
+seznam má jediný bod – čára potřebuje aspoň dva	the list has a single point – a line needs at least two
+seznam souřadnic je prázdný – čísla po dvojicích X Y	the coordinate list is empty – numbers in X Y pairs
+seznam souřadnic je příliš dlouhý	the coordinate list is too long
+seznam souřadnic má lichý počet čísel ({0}) – čísla musí jít po dvojicích X Y	the coordinate list has an odd count of numbers ({0}) – numbers must come in X Y pairs
+seznam souřadnic: „{0}“ není číslo (čísla po dvojicích X Y)	coordinate list: “{0}” is not a number (numbers in X Y pairs)
+skica „{0}“ dokončena	sketch “{0}” finished
+skica „{0}“ zavřena	sketch “{0}” closed
+skica „{0}“: podklad „{1}“ {2} × {3} px, šířka {4} mm, střed {5}{6}	sketch “{0}”: underlay “{1}” {2} × {3} px, width {4} mm, centre {5}{6}
+skica import "soubor.dxf" [jednotky mm|cm|m|in|ft] [k počátku] [posun dx dy] [hladiny A;B] · skica import "obrázek.png" [šířka W] [střed x y] (podklad)	sketch import "file.dxf" [units mm|cm|m|in|ft] [to origin] [offset dx dy] [layers A;B] · sketch import "image.png" [width W] [center x y] (underlay)
+skica import: „{0}“ – do skici lze importovat DXF (entity) nebo obrázek PNG / JPEG (podklad)	sketch import: “{0}” – a sketch can import DXF (entities) or a PNG / JPEG image (underlay)
+skica import: soubor „{0}“ přiložte (CLI --input, konzole: přiložit soubor, window.mncad.attach)	sketch import: attach the file “{0}” (CLI --input, console: attach file, window.mncad.attach)
+srazit roh	chamfer corner
+srazit roh e1 e2 D [D2] – roh dvou úseček srazí (D2 = druhá vzdálenost, jinak stejná)	chamfer corner e1 e2 D [D2] – chamfers the corner of two lines (D2 = second distance, otherwise equal)
+sražen {0}	chamfered {0}
+šířka podkladu musí být kladná	the underlay width must be positive
+tečně(e5[,1|2]) – bod dotyku tečny z předchozího bodu ke kružnici / oblouku e5	tan(e5[,1|2]) – the tangent point from the previous point to circle / arc e5
+tečný oblouk z {0} do {1} nelze vytvořit (bod leží na tečně – použijte úsečku)	a tangent arc from {0} to {1} cannot be created (the point lies on the tangent – use a line)
+tečný oblouk začíná na konci úsečky (e1.a / e1.b) nebo oblouku (e2.a / e2.c) – {0}	a tangent arc starts at the end of a line (e1.a / e1.b) or arc (e2.a / e2.c) – {0}
+tři body kružnice leží v přímce	the three circle points lie on a line
+uchopení	snap
+uchopení [koncový bod|střed úsečky|střed křivky|kvadrant|průsečík|na křivce|kolmo|tečně|počátek|mřížka|vodítka|vazby|kóty|vše …] [zap|vyp] – bez druhu výpis; bez zap/vyp přepne	snap [endpoint|midpoint|center|quadrant|intersection|near|perpendicular|tangent|origin|grid|guides|constraints|dims|all …] [on|off] – without a kind it lists; without on/off it toggles
+uchopení skicáře: přepínače pro kliknutí v okně (v CLI bez okna ℹ); v textu se bod zadá odkazem – e1.b konec, e1.střed, e2.q1 kvadrant, x(e1,e3) průsečík, na(e3,x,y) na křivce, kolmo(e1), tečně(e5[,1]), počátek; vazby jako při kliknutí se zapnutými AV, „bez vazeb“ je vypne	sketcher snapping: switches for clicking in the window (in the CLI without a window ℹ); in text a point is given by reference – e1.b end, e1.mid, e2.q1 quadrant, x(e1,e3) intersection, near(e3,x,y) on curve, perp(e1), tan(e5[,1]), origin; constraints as when clicking with automatic constraints on, “no constraints” turns them off
+uchopení ve skicáři – v textu zadejte bod odkazem: e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y), počátek	snapping in the sketcher – in text give the point by reference: e1.b, x(e1,e2), perp(e3), tan(e5), near(e3,x,y), origin
+uchopení: neznámé slovo „{0}“ – {1}	snap: unknown word “{0}” – {1}
+úsečku {0} nelze k ničemu prodloužit (ve směru konce u {1} nic neleží)	line {0} cannot be extended to anything (nothing lies in the direction of the end at {1})
+úsečku / oblouk rozdělí jeden bod: rozdělit {0} v x y	a line / arc is split by one point: split {0} at x y
+úsek entity {0} u bodu {1} nelze oříznout (kružnice potřebuje 2 průsečíky)	the segment of entity {0} at point {1} cannot be trimmed (a circle needs 2 intersections)
+v „{0}“ nejsou entity pro skicu (úsečky, oblouky, kružnice, křivky){1}	“{0}” has no entities for a sketch (lines, arcs, circles, curves){1}
+vazba {0} nepřidána – skicu by přeurčila (tutéž geometrii už určují jiné vazby)	constraint {0} not added – it would over-define the sketch (other constraints already define the same geometry)
+ve skice „{0}“ {1} {2} {3}	in sketch “{0}” {1} {2} {3}
+ve skice „{0}“ drážka obloukem R{1} šířka {2} → {3}	in sketch “{0}” arc slot R{1} width {2} → {3}
+ve skice „{0}“ oříznuto {1} u {2}: {3}	in sketch “{0}” trimmed {1} at {2}: {3}
+ve skice „{0}“ pole {1} z {2} → nové entity {3}	in sketch “{0}” pattern {1} of {2} → new entities {3}
+ve skice „{0}“ prodlouženo: {1}	in sketch “{0}” extended: {1}
+ve skice „{0}“ roh {1}–{2} {3} → {4}	in sketch “{0}” corner {1}–{2} {3} → {4}
+ve skice „{0}“ rozděleno {1} v {2} → {3}	in sketch “{0}” split {1} at {2} → {3}
+ve skice „{0}“ rozloženo {1} → {2}	in sketch “{0}” exploded {1} → {2}
+ve skice „{0}“ tečný oblouk {1}	in sketch “{0}” tangent arc {1}
+ve skice „{0}“ ze seznamu {1} bodů → {2} {3}, {4}	in sketch “{0}” from a list of {1} points → {2} {3}, {4}
+ve skice „{0}“ zkopírováno {1} {2}{3} → {4}	in sketch “{0}” copied {1} {2}{3} → {4}
+ve skice „{0}“ zrcadleno {1} podle {2} → kopie {3}	in sketch “{0}” mirrored {1} about {2} → copies {3}
+z bodu {0} nevede kolmice na {1} (pata mimo úsečku)	no perpendicular from point {0} to {1} (foot outside the line)
+z bodu {0} nevede tečna ke {1} (bod je uvnitř nebo {1} není kružnice / oblouk)	no tangent from point {0} to {1} (the point is inside or {1} is not a circle / arc)
+z bodu {0} vedou ke {1} {2} tečny: {3} – vyberte tečně({1},číslo)	from point {0} there are {2} tangents to {1}: {3} – choose tan({1},number)
+zaoblen R{0}	filleted R{0}
+zaoblit roh	fillet corner
+zaoblit roh e1 e2 R – roh dvou úseček zaoblí poloměrem R (jako nástroj Zaoblit ve skicáři)	fillet corner e1 e2 R – fillets the corner of two lines with radius R (like the Fillet tool in the sketcher)
+zap	on
+zbylé úseky {0}	remaining segments {0}
+změněno měřítko	scaled
+zrcadlit e1 [e2 …] osa e3 · osa x1 y1 x2 y2 · osa X|Y – zrcadlené kopie (jako nástroj Zrcadlit ve skicáři)	mirror e1 [e2 …] axis e3 · axis x1 y1 x2 y2 · axis X|Y – mirrored copies (like the Mirror tool in the sketcher)
