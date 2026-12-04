@@ -9,7 +9,7 @@ import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
 import type { AuxViewOpt } from "./drawing-views";
 import { nextViewLetter } from "./drawing-views-agent";
 import { agentToView, makeManualDim, viewToAgent } from "./drawing-marks";
-import { DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
+import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { isAuxDim } from "./dim-tol";
 import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet } from "./drawing";
@@ -62,7 +62,15 @@ export const incompleteWarning = (r: DimCompleteResult) => tr(DIMS_INCOMPLETE_KE
 /** varování listu pro export (cad/drawing-export.ts `renderSheet`): neúplné kóty a funkční prvky bez tolerance */
 export function dimExportWarnings(r: DimCompleteResult | null): string[] {
   if (!r) return [];
-  return [...(dimsIncomplete(r) ? [incompleteWarning(r)] : []), ...dimCheckIssues(r, { withTol: true }).filter((i) => i.kind === "tolerance-missing").map((i) => i.text)];
+  return [...(dimsIncomplete(r) ? [incompleteWarning(r)] : []), ...dimCheckIssues(r, { withTol: true }).filter((i) => i.kind === "tolerance-missing").map((i) => i.text), ...overdetTexts(r)];
+}
+
+/**
+ * R4O1-11: úhel šikmé plochy / kužele na listu kótou úhlu i délkami (rohy stopy, průměry a délka kužele) – předurčený rozměr
+ * bez pomocné kóty v závorce (ISO 129-1) = ⚠ R18b (otevřený bod výstupu – stav PRACOVNÍ)
+ */
+export function overdetTexts(r: DimCompleteResult | null): string[] {
+  return (r?.overdet ?? []).map((x) => tr(DIM_CHAIN_KEY, tr("{0} – úhel je určen i délkami na listu", x.label), tr("úhel nebo jednu z délek dejte do závorky: výkres upravit {0} pomocná=ano", x.ann)));
 }
 
 /**
@@ -88,6 +96,7 @@ export function dimCheckIssues(r: DimCompleteResult | null, o: { sheetId?: strin
   // označené plochy / základny ze starší revize modelu: požadavek uživatele se neověřil – ⚠, ne „bez nálezů“ (bod 18, kolo 3)
   if (o.withTol && r.tol.stale)
     out.push({ level: "warn", code: "drawing.tolerance-missing", kind: "tolerance-missing", text: tr("funkční prvky a základny označené na starší revizi modelu ({0}) se nekontrolují – označte je znovu (funkční F… / základna A F…)", r.tol.stale), data: data({ functional: true, stale: r.tol.stale }), ...base });
+  for (const [i, t] of overdetTexts(r).entries()) out.push({ level: "warn", code: "drawing.dim-chain-closed", kind: "other", text: t, data: data({ ids: [r.overdet![i].ann], item: r.overdet![i].item }), ...base });
   if (r.tol.over.length) out.push({ level: "note", code: "drawing.tol-nonfunctional", kind: "tol-nonfunctional", text: r.tol.over.map((x) => `${x.label} ${x.tol}`).join(", "), data: data({ anns: r.tol.over.map((x) => x.ann) }), ...base });
   return out;
 }
@@ -325,7 +334,10 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     if (!sug.length) break;
     // poloha díry (pomocná čára musí vést přes kružnici díry) před polohou jiného prvku: kóta díry na osové čáře Y 0 splní
     // i polohu otvoru Ø61 na téže souřadnici – jinak dvě stejné kóty 82,5 („Duplicity (1)“, TG2-VYK-48)
-    sug.sort((a, b) => Number(a.item.kind === "pos" && !a.item.hole) - Number(b.item.kind === "pos" && !b.item.hole));
+    // R4O1-11: úhel šikmé plochy / kužele, který jde určit i délkami, až po délkách – průměry a polohy konců kužele (rohy
+    // stopy) ho často už určí; úhlová kóta navíc by byla předurčená (bez závorky R18b ⚠)
+    const ord = (q: DimReq) => Number(q.kind === "pos" && !q.hole) + (q.angAlt?.length ? 2 : 0);
+    sug.sort((a, b) => ord(a.item) - ord(b.item));
     // C6: v řadě (pohled + směr) nejkratší kóta nejblíž obrysu – pořadí řady podle délky (pořadí výpisu zůstává)
     const rank = new Map<DimSuggestion, number>();
     for (const x of sug) if (x.dim && LIN.has(x.dim.kind)) rank.set(x.dim, sug.filter((y) => y.dim && y.dim.view === x.dim!.view && y.dim.kind === x.dim!.kind && (sugLen(y.dim) < sugLen(x.dim!) || (sugLen(y.dim) === sugLen(x.dim!) && sug.indexOf(y) < sug.indexOf(x)))).length);

@@ -248,3 +248,53 @@ describe("R4O1-6 – díra se složeným úhlem: směr osy určí poloha výstup
     expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
   }, T);
 });
+
+describe("R4O1-11 – klín / kužel: úhel určený délkami je alternativní úplné okótování; úhel i délky = R18b ⚠", () => {
+  const WEDGE = ['nový díl "Klín T20"', "skica XZ: čára 0 0 80 0 80 20 40 40 0 40 uzavřít", "vysunout 50", "výkres A3 na šířku pohledy přední,horní,levý"];
+  const CONE = ['nový díl "Čep T21"', "skica XZ: čára 0 0 0 10 30 10 50 6 70 6 70 0 uzavřít", "rotovat osa X", "výkres A3 na šířku pohledy přední,levý"];
+  const angAnn = (sh: { s: { annotations: readonly { type: string; kind?: string; id: string }[] } }) => sh.s.annotations.find((a) => a.type === "dim" && a.kind === "angle");
+  it("klín okótovaný výškami a délkou (bez úhlu): úhel šikmé plochy splněn délkami, R8 úplná", async () => {
+    const x = await runLines([...WEDGE, "výkres dokótovat"]);
+    const ang = /(\w+) 26,57° \(úhel šikmé plochy/.exec(x.txt)?.[1];
+    expect(ang).toBeDefined();
+    const y = await runLines([...WEDGE, "výkres dokótovat", `výkres smazat ${ang}`, "výkres kóta svisle pohled přední 80 0 80 20", "výkres kontrola úplnosti"]);
+    const sh = (await y.sheet())!;
+    expect(angAnn(sh)).toBeUndefined();
+    const q = sh.dc.items.find((i) => i.id.startsWith("brep:obl:"))!;
+    expect(q.status).toBe("ok");
+    expect(q.why).toBe("určeno délkami (alternativní okótování)");
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+    expect(sh.dc.overdet ?? []).toHaveLength(0);
+    expect(y.txt).not.toMatch(/chybí.*úhel šikmé plochy/);
+  }, T);
+  it("klín s úhlem i oběma výškami: předurčený rozměr → ⚠ R18b drawing.dim-chain-closed", async () => {
+    const x = await runLines([...WEDGE, "výkres dokótovat", "výkres kóta svisle pohled přední 80 0 80 20", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.overdet?.map((o) => o.ann)).toEqual([angAnn(sh)!.id]);
+    expect(x.txt).toMatch(/uzavřený řetězec kót bez pomocné kóty v závorce \(R18b\): úhel šikmé plochy F\d+ – 26,57° od osy X – úhel je určen i délkami na listu/);
+  }, T);
+  it("kužel: dokótovat doplní průměry a polohy obou konců, úhel nepřidá (určen délkami) – R8 úplná, bez R18b", async () => {
+    const x = await runLines([...CONE, "výkres dokótovat", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    expect(angAnn(sh)).toBeUndefined();
+    expect(sh.dc.items.find((i) => i.id.startsWith("brep:cone:"))?.status).toBe("ok");
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+    expect(sh.dc.overdet ?? []).toHaveLength(0);
+  }, T);
+  it("kužel s úhlem a polohou jednoho konce: druhý konec je dopočtený – R8 úplná; s oběma polohami ⚠ R18b", async () => {
+    const x = await runLines([...CONE, "výkres dokótovat"]);
+    const p30 = /(\w+) 30 \(poloha konce kužele F\d+ – X 30\)/.exec(x.txt)?.[1];
+    expect(p30).toBeDefined();
+    const ANG = "výkres kóta úhel pohled přední 30 10 50 6 0 0 70 0";
+    const y = await runLines([...CONE, "výkres dokótovat", `výkres smazat ${p30}`, ANG, "výkres kontrola úplnosti"]);
+    const sh = (await y.sheet())!;
+    expect(sh.dc.items.filter((i) => i.id.startsWith("brep:conepos:")).every((i) => i.status === "ok")).toBe(true);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+    expect(sh.dc.overdet ?? []).toHaveLength(0);
+    const z = await runLines([...CONE, "výkres dokótovat", ANG, "výkres kontrola úplnosti"]);
+    expect((await z.sheet())!.dc.overdet).toHaveLength(1);
+    expect(z.txt).toMatch(/\(R18b\): úhel kužele F\d+ – vrcholový 22,62° \(sklon k ose 11,31°\) – úhel je určen i délkami na listu/);
+  }, T);
+});

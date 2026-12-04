@@ -115,6 +115,14 @@ export type DimReq = {
   coneEnd?: { c: Vec3; dir: Vec3; r: number };
   /** Ø prolisu plechu (R4O1-10): středy kružnic Ø na ploše plechu (všechny prolisy prvku), osa – kóta / popis Ø na prolisu, ne hodnotou kdekoli */
   form?: { centers: Vec3[]; dir: Vec3; r: number };
+  /**
+   * úhel šikmé plochy / kužele určený i délkami (R4O1-11, ISO 129-1 – alternativní okótování): sada je splněná, když jsou
+   * všechny souřadnice `coords` (rohy stopy plochy, konce kužele) kótami spojené se základnou / krajem dílu a položky `reqs`
+   * (průměry konců kužele) splněné; stačí jedna sada
+   */
+  angAlt?: { coords: { k: number; c: number }[]; reqs?: string[] }[];
+  /** úhel je určen délkami (R4O1-11) – je-li na listu i úhlová kóta bez závorky, je rozměr předurčen (R18b ⚠) */
+  byLengths?: boolean;
 };
 export type DimCompleteResult = {
   items: DimReq[];
@@ -130,6 +138,8 @@ export type DimCompleteResult = {
   brep?: boolean;
   /** R13: kóty s ručně přepsaným textem – na listu jsou, jako přítomné se nepočítají */
   overridden?: { ann: string; text: string }[];
+  /** R4O1-11: úhel na listu kótou úhlu i délkami (předurčený rozměr bez závorky – R18b ⚠): položka, kóta úhlu */
+  overdet?: { item: string; label: string; ann: string }[];
   tol: {
     /** vyznačené funkční prvky (+ funkční rozměry listu) */
     marked: number;
@@ -1185,6 +1195,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   // texty kót listu (i vygenerované kóty mimo poznámky listu – celkové rozměry, popisy) pro položky párované hodnotou
   const facts = sheetFacts(inp.views, inp.annotations, inp.holeRows ?? [], inp.texts ?? []);
   const used = new Map<number, string[]>();
+  const overdet: NonNullable<DimCompleteResult["overdet"]> = [];
   for (const q of reqs) if (!q.entity) matchReq(q, facts, inp.views, baked, used);
   if (inp.brep) {
     const rev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
@@ -1200,6 +1211,15 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     for (const [q, t] of tolsOf) q.tols = t;
     // souosost s obalovým Ø a roztečná kružnice s popisem „rovnoměrně“ určují polohy os bez souřadnicových kót (OPP1-17)
     coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked);
+    // R4O1-11: úhel určený délkami a zároveň kótou úhlu bez závorky = předurčený rozměr (jeden má být pomocný „(…)“)
+    for (const q of reqs) {
+      if (!q.byLengths || !q.ang) continue;
+      for (const [i, ids] of used) {
+        const a = inp.annotations[i];
+        if (!ids.includes(q.id) || a?.type !== "dim" || a.kind !== "angle" || isAuxDim(a)) continue;
+        overdet.push({ item: q.id, label: q.label, ann: a.id });
+      }
+    }
     // pohled, kde chybějící položku z historie kótovat (výpis „chybí … v pohledu …“)
     for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
   }
@@ -1249,6 +1269,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     baked,
     brep: !!inp.brep,
     overridden: facts.overridden.map((o) => ({ ann: o.ann, text: o.text })),
+    ...(overdet.length ? { overdet } : {}),
     tol: { marked, ok: tolOk, missing: tolMissing, over, ...(am.stale ? { stale: am.stale } : {}) },
   };
 }

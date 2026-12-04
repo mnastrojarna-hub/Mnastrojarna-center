@@ -332,14 +332,16 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     const SHEET = ['nový díl "Plech V30"', "skica XY: obdélník 120 80", "prvek sheet.base sketchId=$last t=1,5 r=1", "plech prolis 12 2 v 45 -15 v 45 15", "plech lem díry 8 3 v -45 -25 dolů", "výkres A3 na šířku pohledy přední,horní"];
     // dřív „Středy oblouků (R16): 12/16 určeno – R2,5 … chybí poloha středu vodorovně“ → ✗ a export odmítnut
     const a = await run([...SHEET, "výkres dokótovat", "výkres stav", "výkres export pdf"]);
-    expect(a.txt).toMatch(/Středy oblouků \(R16\): (\d+)\/\1 určeno/);
+    // vlna 24, kolo 6 (vd2, REG4-2-7): půlky kružnic prolisu v pohledu shora (šev, středy posunuté o tisíciny mm) se sjednotí na
+    // kružnice – R16 je nekontroluje (polohu osy prolisu žádá R8); řádek R16 buď chybí, nebo je úplný
+    expect(a.txt).not.toMatch(/Středy oblouků \(R16\): \d+\/\d+ určeno –/);
     expect(a.txt).not.toMatch(/R2,5 \[pohled/);
     expect(codes(a.r, "drawing.arc-center"), a.txt).toEqual([]);
     expect(codes(a.r, "drawing.output-ready").length, a.txt).toBe(1);
     expect(pdfs(a.host.files).length, a.txt).toBe(1);
     // s řezem prolisem (řez přidaný před dokótováním): kóty se rozmístí bez překryvu, HOTOVO
     const b = await run([...SHEET, "výkres řez XZ odsazení 15", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
-    expect(b.txt).toMatch(/Středy oblouků \(R16\): (\d+)\/\1 určeno/);
+    expect(b.txt).not.toMatch(/Středy oblouků \(R16\): \d+\/\d+ určeno –/);
     expect(codes(b.r, "drawing.overlap"), b.txt).toEqual([]);
     expect(codes(b.r, "drawing.output-ready").length, b.txt).toBe(1);
   }, 600_000);
@@ -392,7 +394,8 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(codes(ok.r, "drawing.output-ready").length, ok.txt).toBe(1);
     expect(pdfs(ok.host.files).length, ok.txt).toBe(1);
     // úhel 90° v rohu klínu (horní a levá hrana) místo úhlu šikmé plochy → ✗, export odmítnut
-    const wrong = await run([...WEDGE, "výkres dokótovat", "výkres smazat a4", "výkres kóta úhel pohled přední 0 30 40 30 0 30 0 0", "výkres kontrola úplnosti", "výkres export pdf"]);
+    // (vlna 24, kolo 6, vd2 R4O1-11: dokótovat doplní úhel až po poloze – úhlová kóta je a5)
+    const wrong = await run([...WEDGE, "výkres dokótovat", "výkres smazat a5", "výkres kóta úhel pohled přední 0 30 40 30 0 30 0 0", "výkres kontrola úplnosti", "výkres export pdf"]);
     expect(wrong.txt).toMatch(/chybí[^\n]*úhel šikmé plochy F3/);
     expect(pdfs(wrong.host.files)).toEqual([]);
   }, 600_000);
@@ -404,7 +407,10 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(bad.txt).toMatch(/poloha konce kužele F3 – X 60/);
     expect(pdfs(bad.host.files)).toEqual([]);
     const ok = await run([...PIN, "výkres dokótovat", "výkres stav", "výkres export pdf"]);
-    expect(ok.txt).toMatch(/13,13° \(úhel kužele F3/);
+    // vlna 24, kolo 6 (vd2, R4O1-11): Ø obou konců a polohy konců kužel určují (alternativní okótování) – dokótovat úhel
+    // nepřidá (byl by předurčený bez závorky)
+    expect(ok.txt).not.toMatch(/13,13° \(úhel kužele F3/);
+    expect(ok.txt).toMatch(/30 \(poloha konce kužele F3 – X 30\)[^\n]*60 \(poloha konce kužele F3 – X 60\)/);
     expect(ok.txt).toMatch(/Úplnost kót po dokótování: velikosti 6\/6 · polohy 4\/4/);
     expect(codes(ok.r, "drawing.output-ready").length, ok.txt).toBe(1);
     expect(pdfs(ok.host.files).length, ok.txt).toBe(1);

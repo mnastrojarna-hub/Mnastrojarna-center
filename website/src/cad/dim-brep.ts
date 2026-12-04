@@ -437,7 +437,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const c = cs[0];
     const q: AngReq = { kind: "cone", p: c.p, dir: c.dir, t0: c.t0, t1: c.t1, r0: c.r0, r1: c.r1 };
     const faces = cs.map((x) => x.face);
-    reqs.push({ id: `brep:cone:${key}`, kind: "size", label: angLabel(q, facesText(faces)), source: SRC(), dim: "ang", value: angNominal(q).value, ang: q, status: "missing" });
+    const coneReq: DimReq = { id: `brep:cone:${key}`, kind: "size", label: angLabel(q, facesText(faces)), source: SRC(), dim: "ang", value: angNominal(q).value, ang: q, status: "missing" };
+    reqs.push(coneReq);
     // konce kužele (M1-18): poloha podél osy (není-li tam rovina dílu nebo kraj) a průměr (není-li to průměr souosého válce –
     // ten je položkou sám); kužel mezi dvěma válci tak má úhel, oba průměry i délku, ne jen „nezkontrolováno“
     const ax = axisK(c.dir);
@@ -462,6 +463,19 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       const cyl = g.cyls.some((y) => eq(y.r, e.r) && Math.abs(Math.abs(dot(y.dir, c.dir)) - 1) < 1e-6 && axisDist(y.p, c.p, c.dir) < 0.01);
       if (e.r > 0.01 && !cyl && !reqs.some((r) => r.id === `brep:conedia:${key}:${fmt(2 * e.r)}`))
         reqs.push({ id: `brep:conedia:${key}:${fmt(2 * e.r)}`, kind: "size", label: tr("Ø{0} (konec kužele {1})", fmt(2 * e.r), facesText(faces)), source: SRC(), dim: "dia", value: 2 * e.r, byValue: true, coneEnd: { c: at, dir: c.dir, r: e.r }, status: "missing" });
+    }
+    // R4O1-11: úhel kužele určí i průměry obou konců a jejich polohy (délka kužele) – alternativní okótování; průměr konce je
+    // položka konce kužele nebo souosého válce téhož poloměru
+    {
+      const diaReq = (r: number): string | null | undefined => {
+        if (r <= 0.01) return null;
+        const cd = reqs.find((x) => x.id === `brep:conedia:${key}:${fmt(2 * r)}`);
+        if (cd) return cd.id;
+        return reqs.find((x) => x.entity?.t === "cyl" && (x.brepGeom?.cyls ?? []).some((y) => eq(y.r, r) && Math.abs(Math.abs(dot(y.dir, c.dir)) - 1) < 1e-6 && axisDist(y.p, c.p, c.dir) < 0.01))?.id;
+      };
+      const ids = [tMin, tMax].map((e) => diaReq(e.r));
+      if (ids.every((x) => x !== undefined))
+        coneReq.angAlt = [{ coords: [tMin, tMax].map((e) => ({ k: ax.k, c: add(c.p, mul(c.dir, e.t))[ax.k] })), reqs: ids.filter((x): x is string => !!x) }];
     }
   }
   // prolis plechu (R4O1-10): Ø u plochy plechu a hloubka (hodnotou z prvku, návrh kóty na ose prolisu) a poloha osy na obou
@@ -497,7 +511,12 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const faces = ps.map((x) => x.face);
     // jedna z rovnoběžných ploch stačí – položka splněná kótou kterékoli z nich (`alts`)
     const alts = ps.slice(1).map((x) => ({ kind: "plane" as const, p: x.c, n: x.n }));
-    reqs.push({ id: `brep:obl:${key}`, kind: "size", label: angLabel(q, facesText(faces)), source: SRC(), dim: "ang", value: angNominal(q).value, ang: alts.length ? { ...q, alts } : q, status: "missing" });
+    // R4O1-11: úhel určí i oba rohy stopy plochy okótované délkami (výšky + délka klínu) – alternativní okótování
+    const angAlt = ps.flatMap((p) => {
+      const ends = traceEnds(p);
+      return ends ? [{ coords: ends.flatMap((V) => ends.ks.map((k) => ({ k, c: V[k] }))) }] : [];
+    });
+    reqs.push({ id: `brep:obl:${key}`, kind: "size", label: angLabel(q, facesText(faces)), source: SRC(), dim: "ang", value: angNominal(q).value, ang: alts.length ? { ...q, alts } : q, ...(angAlt.length ? { angAlt } : {}), status: "missing" });
   }
   // poloha šikmé roviny (M1-18): stopa v pohledu podél hrany je úsečka mezi dvěma rohy obálky plochy; s úhlem ji určí kóta, která
   // končí v souřadnici rohu UVNITŘ dílu (kde šikmá plocha začíná – „40“, nebo výška konce „10“); roh v kraji dílu určují celkové
@@ -529,6 +548,25 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
 
   if (g.otherArea > 1e-6) unchecked.push(tr("plochy volného tvaru (spline, šroubovice) – {0} mm²", fmt(Math.round(g.otherArea))));
   return { reqs, unchecked };
+}
+
+/** konce stopy šikmé roviny (normála ve dvou osách `ks`) v pohledu podél třetí osy – rohy obálky plochy */
+function traceEnds(p: GPlane): (V3[] & { ks: (0 | 1 | 2)[] }) | null {
+  if (!p.box) return null;
+  const ks = ([0, 1, 2] as const).filter((k) => Math.abs(p.n[k]) > 1e-4);
+  if (ks.length !== 2) return null;
+  const [k1, k2] = ks;
+  const k3 = ([0, 1, 2] as const).find((k) => !ks.includes(k))!;
+  const [lo, hi] = p.box;
+  const corner = (a: number, b: number): V3 => {
+    const v: V3 = [0, 0, 0];
+    v[k1] = a;
+    v[k2] = b;
+    v[k3] = (lo[k3] + hi[k3]) / 2;
+    return v;
+  };
+  const ends = p.n[k1] * p.n[k2] > 0 ? [corner(lo[k1], hi[k2]), corner(hi[k1], lo[k2])] : [corner(lo[k1], lo[k2]), corner(hi[k1], hi[k2])];
+  return Object.assign(ends, { ks: [k1, k2] });
 }
 
 /**
@@ -717,6 +755,26 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
     }
     // chybí = souřadnice roviny není řetězem kót spojena se základnou ani s krajem dílu (vysvětlení v detailu kontroly)
     q.status = base(q.axis, q.value) ? "ok" : "missing";
+  }
+  // R4O1-11: úhel šikmé plochy / kužele určený délkami (rohy stopy, konce kužele spojené se základnou; průměry konců na listu) –
+  // alternativní úplné okótování (ISO 129-1); dřív ✗ „chybí úhel“, i když list tvar určoval
+  for (const q of reqs) {
+    if (!q.angAlt?.length) continue;
+    const okId = (id: string) => reqs.find((r) => r.id === id)?.status === "ok";
+    // kužel s kótou úhlu: oba průměry, úhel a poloha jednoho konce určí i druhý konec (délka kužele je dopočtená) – druhá
+    // poloha není potřeba (s ní by byl rozměr předurčený)
+    if (q.status === "ok" && q.id.startsWith("brep:cone:") && q.angAlt.some((s) => (s.reqs ?? []).every(okId) && s.coords.some((x) => base(x.k, x.c))))
+      for (const r of reqs)
+        if (r.id.startsWith(`brep:conepos:${q.id.slice("brep:cone:".length)}:`) && r.status !== "ok") {
+          r.status = "ok";
+          r.why = tr("určeno úhlem kužele a polohou druhého konce");
+        }
+    const alt = q.angAlt.some((s) => s.coords.every((x) => base(x.k, x.c)) && (s.reqs ?? []).every(okId));
+    if (!alt) continue;
+    q.byLengths = true;
+    if (q.status === "ok") continue;
+    q.status = "ok";
+    q.why = tr("určeno délkami (alternativní okótování)");
   }
 }
 
