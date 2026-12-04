@@ -405,7 +405,27 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
   }
   // výkres bez entit kót (PDF, rozložené kóty): číselné texty u rovnoběžné kótovací čáry → kóta s délkou čáry;
   // měřítko listu = medián poměru délka / text, rozpor = text, který s tímto měřítkem nesedí
-  if (!dims.length) dims.push(...textDims(texts, geom, sheets, sheetOf, viewOf, (t) => tableTexts.has(t) || inTable(t.p) || labelRe.test(t.s.trim())));
+  const skipDimText = (t: TextItem) => tableTexts.has(t) || inTable(t.p) || labelRe.test(t.s.trim());
+  if (!dims.length) dims.push(...textDims(texts, geom, sheets, sheetOf, viewOf, skipDimText));
+  else {
+    // výkres s entitami DIMENSION (vlna 24 kolo 4 – i export MN CAD): popisy děr s odkazem jsou dál texty → kóty průměru;
+    // měřítko listu, jinak poměr délka / hodnota kót DIMENSION téhož listu (medián)
+    const ids = new Set(dims.map((d) => d.id));
+    for (const d of holeCallouts(texts, geom, sheetOf, skipDimText, (id) => ids.has(id))) {
+      const sh = sheetN(d.sheet);
+      const rs = dims.filter((x) => x.sheet === d.sheet && (x.kind === "linear" || x.kind === "aligned") && x.raw && x.measured).map((x) => x.raw! / x.measured!).sort((p, q) => p - q);
+      const k = sh?.scaleValue !== undefined ? sh.scaleValue * sh.unitPerMm : rs.length ? rs[Math.floor(rs.length / 2)] : undefined;
+      const { _r, ...c } = d;
+      void _r;
+      if (k) {
+        c.measured = r6(c.raw! / k);
+        c.check = checkDimText({ text: `Ø${c.value}`, value: c.value, decimals: c.decimals }, c.measured);
+      }
+      const v = viewOf(c.center!, c.sheet);
+      if (v) c.view = v;
+      dims.push(c);
+    }
+  }
   // počty „4*“ (AutoCAD Mechanical je píše zvlášť vedle kóty) – nejbližší kóta do 4 výšek textu
   for (const ct of countTexts) {
     let best: RefDim | undefined;
@@ -616,6 +636,41 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     const p2 = extOrigin(best.b, best.a, lines);
     out.push({ id: t.top, sheet, kind: "text", text: info.text, value: info.value, decimals: info.decimals, raw: r6(best.L), ...(info.tol ? { tol: info.tol } : {}), ...(info.fit ? { fit: info.fit } : {}), ...(info.reference ? { reference: true } : {}), ...(info.dia ? { dia: true } : {}), ...(info.radius ? { radius: true } : {}), ...(info.count ? { count: info.count } : {}), at: t.p, p1, p2, dirDeg: (Math.atan2(best.b[1] - best.a[1], best.b[0] - best.a[0]) * 180) / Math.PI, check: "none", _ratio: best.L / info.value });
   }
+  const callouts = holeCallouts(texts, geom, sheetOf, skipText, (id) => out.some((d) => d.id === id));
+  for (const sh of sheets) {
+    const ds = out.filter((d) => d.sheet === sh.n && d._ratio! > 0);
+    if (!ds.length) continue;
+    const rs = ds.map((d) => d._ratio!).sort((a, b) => a - b);
+    // k = jednotky výkresu na 1 mm skutečné velikosti (měřítko listu × jednotky listu), jinak medián poměrů
+    const k = sh.scaleValue !== undefined ? sh.scaleValue * sh.unitPerMm : rs[Math.floor(rs.length / 2)];
+    if (sh.scaleValue === undefined && rs.length >= 3) {
+      const sv = k / sh.unitPerMm;
+      sh.scaleValue = r6(sv);
+      sh.scale = tr("{0} (odhad z kót)", sv >= 1 ? `${+sv.toFixed(3)}:1` : `1:${+(1 / sv).toFixed(3)}`);
+    }
+    for (const d of ds) {
+      d.measured = r6(d.raw! / k);
+      d.check = checkDimText({ text: d.text, value: d.value, decimals: d.decimals }, d.measured);
+      const v = viewOf(d.p1!, d.sheet);
+      if (v) d.view = v;
+    }
+    for (const d of callouts.filter((x) => x.sheet === sh.n)) {
+      d.measured = r6(d.raw! / k);
+      d.check = checkDimText({ text: `Ø${d.value}`, value: d.value, decimals: d.decimals }, d.measured);
+      const v = viewOf(d.center!, d.sheet);
+      if (v) d.view = v;
+    }
+  }
+  return [...out.map(({ _ratio, ...d }) => (void _ratio, d)), ...callouts.map(({ _r, ...d }) => (void _r, d))];
+}
+
+/**
+ * Popisy děr s odkazem („2× Ø10 skrz“) jako kóty průměru – textové kóty (textDims) i výkres s entitami DIMENSION (export
+ * MN CAD od kola 4 píše kóty jako DIMENSION, popis díry zůstává textem s odkazovou čarou). `raw` = průměr kružnice v
+ * jednotkách listu; měřítko doplní volající.
+ */
+function holeCallouts(texts: TextItem[], geom: GeomItem[], sheetOf: (p: Vec2) => number, skipText: (t: TextItem) => boolean, taken: (id: string) => boolean): (RefDim & { _r: number })[] {
+  const lines = geom.filter((g) => g.curve.k === "line" && g.lt !== "center").map((g) => g.curve as { k: "line"; a: Vec2; b: Vec2 });
   // kolo 4 (REG-1-4, K2-2a): popis díry s odkazem („2× Ø10 skrz“, „Ø8 H7“, „4× Ø6,6 ⌴Ø11“) = kóta průměru s počtem kusů –
   // střed = kružnice, na kterou míří odkazová čára (jinak nejbližší celá kružnice); hodnota se porovná s modelem (R13)
   const circles = geom.filter((g) => g.curve.k === "arc" && Math.abs(g.curve.sweep) >= 2 * Math.PI - 1e-6 && g.lt !== "hidden" && g.lt !== "center").map((g) => g.curve as { k: "arc"; c: Vec2; r: number });
@@ -624,7 +679,7 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     if (t.attrib || t.acm || skipText(t)) continue;
     const s = t.s.trim();
     const m = /^(?:(\d+)\s*[x×*]\s*)?[Ø∅⌀]\s*(\d+(?:[.,]\d+)?)(?:\s+(?:skrz|thru|durch|H\d{1,2}|[A-Za-z]{1,2}\d{1,2}|↧\s*[\d.,]+|[⌴⌵].*|hl(?:\.|oubka)?\s*[\d.,]+))*\s*$/i.exec(s);
-    if (!m || out.some((d) => d.id === t.top)) continue;
+    if (!m || taken(t.top)) continue;
     const value = parseFloat(m[2].replace(",", "."));
     if (!(value > 0)) continue;
     const box = { x0: t.p[0] - t.h, x1: t.p[0] + 0.7 * t.h * s.length + t.h, y0: t.p[1] - t.h, y1: t.p[1] + 2 * t.h };
@@ -653,31 +708,7 @@ function textDims(texts: TextItem[], geom: GeomItem[], sheets: RefSheet[], sheet
     const count = m[1] ? parseInt(m[1], 10) : undefined;
     callouts.push({ id: t.top, sheet, kind: "diameter", text: s, value, decimals: (m[2].split(/[.,]/)[1] ?? "").length, raw: r6(2 * hit.r), dia: true, ...(count && count > 1 ? { count } : {}), at: t.p, center: hit.c, p2: [hit.c[0] + hit.r, hit.c[1]], check: "none", _r: hit.r });
   }
-  for (const sh of sheets) {
-    const ds = out.filter((d) => d.sheet === sh.n && d._ratio! > 0);
-    if (!ds.length) continue;
-    const rs = ds.map((d) => d._ratio!).sort((a, b) => a - b);
-    // k = jednotky výkresu na 1 mm skutečné velikosti (měřítko listu × jednotky listu), jinak medián poměrů
-    const k = sh.scaleValue !== undefined ? sh.scaleValue * sh.unitPerMm : rs[Math.floor(rs.length / 2)];
-    if (sh.scaleValue === undefined && rs.length >= 3) {
-      const sv = k / sh.unitPerMm;
-      sh.scaleValue = r6(sv);
-      sh.scale = tr("{0} (odhad z kót)", sv >= 1 ? `${+sv.toFixed(3)}:1` : `1:${+(1 / sv).toFixed(3)}`);
-    }
-    for (const d of ds) {
-      d.measured = r6(d.raw! / k);
-      d.check = checkDimText({ text: d.text, value: d.value, decimals: d.decimals }, d.measured);
-      const v = viewOf(d.p1!, d.sheet);
-      if (v) d.view = v;
-    }
-    for (const d of callouts.filter((x) => x.sheet === sh.n)) {
-      d.measured = r6(d.raw! / k);
-      d.check = checkDimText({ text: `Ø${d.value}`, value: d.value, decimals: d.decimals }, d.measured);
-      const v = viewOf(d.center!, d.sheet);
-      if (v) d.view = v;
-    }
-  }
-  return [...out.map(({ _ratio, ...d }) => (void _ratio, d)), ...callouts.map(({ _r, ...d }) => (void _r, d))];
+  return callouts;
 }
 
 /**

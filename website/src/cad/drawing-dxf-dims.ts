@@ -7,8 +7,12 @@
 
 type Pair = [string, string];
 
-/** DXF (ASCII) → týž DXF, v ENTITIES místo každé DIMENSION s blokem entity tohoto bloku; bez DIMENSION beze změny. */
-export function inlineDimBlocks(dxf: string): string {
+/**
+ * DXF (ASCII) → týž DXF, v ENTITIES místo každé DIMENSION s blokem entity tohoto bloku; bez DIMENSION beze změny.
+ * Jako v CADu: kóta na skryté hladině (`hiddenLayer`) nebo neviditelná (60 = 1) se nevykreslí vůbec; entity bloku na
+ * hladině „0“ převezmou hladinu kóty.
+ */
+export function inlineDimBlocks(dxf: string, hiddenLayer?: (layer: string) => boolean): string {
   if (!/\r?\nDIMENSION\r?\n/.test(dxf) || !/\r?\nBLOCKS\r?\n/.test(dxf)) return dxf;
   const L = dxf.split(/\r?\n/);
   const pairs: Pair[] = [];
@@ -37,7 +41,11 @@ export function inlineDimBlocks(dxf: string): string {
     for (; j < pairs.length && pairs[j][0] !== "0"; j++);
     const ent = pairs.slice(i, j);
     const blk = is0(ent[0], "DIMENSION") ? blocks.get(ent.find((p) => p[0] === "2")?.[1].trim() ?? "") : undefined;
-    out.push(...(blk ?? ent));
+    if (blk) {
+      const layer = ent.find((p) => p[0] === "8")?.[1].trim() ?? "0";
+      const off = ent.some((p) => p[0] === "60" && p[1].trim() === "1") || !!hiddenLayer?.(layer);
+      if (!off) out.push(...blk.map((p): Pair => (p[0] === "8" && p[1].trim() === "0" ? ["8", layer] : p)));
+    } else out.push(...ent);
     i = j;
   }
   out.push(...pairs.slice(i));

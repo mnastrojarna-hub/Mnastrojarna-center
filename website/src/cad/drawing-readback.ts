@@ -216,12 +216,17 @@ export function readSvgPage(svg: string): RbPage {
 export function readDxfPage(dxf: string, sheet: { w: number; h: number }): RbPage {
   const H = sheet.h;
   const page: RbPage = { w: sheet.w, h: sheet.h, lines: [], fills: [], texts: [], images: 0 };
-  const L = inlineDimBlocks(dxf).split(/\r?\n/); // kóty DIMENSION → geometrie jejich bloků (TXT-08)
-  const pairs: [number, string][] = [];
-  for (let i = 0; i + 1 < L.length; i += 2) pairs.push([parseInt(L[i].trim(), 10), L[i + 1]]);
+  const toPairs = (L: string[]) => {
+    const out: [number, string][] = [];
+    for (let i = 0; i + 1 < L.length; i += 2) out.push([parseInt(L[i].trim(), 10), L[i + 1]]);
+    return out;
+  };
   // hladiny, které se nekreslí (vlna 24 kolo 4, OPP2-14): zmrazená (70 & 1) nebo vypnutá (záporná barva 62) – entity na nich
   // v CADu nejsou vidět, soubor je neobsahuje
-  const hidden = dxfHiddenLayers(pairs);
+  const hidden = dxfHiddenLayers(toPairs(dxf.split(/\r?\n/)));
+  // kóty DIMENSION → geometrie jejich bloků (TXT-08); kóta na skryté hladině / neviditelná se nevloží, entity bloku na
+  // hladině 0 převezmou hladinu kóty (souhra stop vp × v)
+  const pairs = toPairs(inlineDimBlocks(dxf, (l) => hidden.has((l || "0").toUpperCase())).split(/\r?\n/));
   // oddíl ENTITIES
   let k = pairs.findIndex((p, i) => p[0] === 2 && p[1].trim() === "ENTITIES" && pairs[i - 1]?.[0] === 0 && pairs[i - 1][1].trim() === "SECTION");
   if (k < 0) return page;
