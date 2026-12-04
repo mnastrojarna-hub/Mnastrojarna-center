@@ -23,7 +23,8 @@ import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
 import { agentSheet, dimCheckIssues, fillDims, sheetDimCheck } from "./drawing-dimcheck";
 import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
-import { refIssue } from "./reference/gate";
+import { refIssue, refStateQuick } from "./reference/gate";
+import { isControlSheet } from "./reference/print";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
 import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
 import { leaderIssue } from "./drawing-notes-place";
@@ -651,11 +652,13 @@ export function notesSheetIssues(doc: CadDoc, idx: number, res?: Pick<DrawingRes
   // R5: list, který jen opakuje pohledy jiného listu dokumentu (rozdělení „výkres + poznámky“ v jakémkoli pořadí i přes další
   // výkres): jeho pohledy jsou podmnožinou pohledů jiného listu ve stejném měřítku, nemá řez / detail / model navíc a kromě
   // vygenerovaných kót nese jen volný text
-  if (!noViews && !o.bomOnly && plainViews(o) && (doc.drawings?.length ?? 0) > 1) {
+  // kontrolní výkres (R12) má záměrně tytéž pohledy jako výrobní list – kopií není a za kopii se nepočítá (kolo 4, OPP2-19)
+  const ctlId = (doc as { refList?: { sheet?: string } }).refList?.sheet;
+  if (!noViews && !o.bomOnly && plainViews(o) && (doc.drawings?.length ?? 0) > 1 && s.id !== ctlId) {
     const mine = res ? [...res.views.map((v) => v.key), ...(o.views.iso ? ["iso"] : [])] : viewsOnSheet(o);
     const own = s.annotations.some((a) => !a.auto && a.type !== "text" && !(a.type === "note" && isFreeAnn(a)));
     const twin = orderedSheets(doc).find((j) => {
-      if (j === idx) return false;
+      if (j === idx || doc.drawings![j].id === ctlId) return false;
       const tw = sheetOptions(doc.drawings![j]);
       if (tw.bomOnly) return false; // list jen s kusovníkem pohledy nemá – kopií pohledů být nemůže
       const has = new Set(viewsOnSheet(tw));
@@ -1019,10 +1022,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (dc.unchecked.length) log.push(tr("  · nezkontrolováno: {0}", dc.unchecked.join("; ")));
         if (dc.overridden?.length) log.push(tr("  · ručně přepsaný text kóty se nepočítá (R13): {0}", dc.overridden.map((o) => `„${o.text}“`).join(", ")));
         if (miss.length) log.push(tr("  → výkres dokótovat (doplní chybějící kóty), nebo výkres doplnit kóty {0}", miss.slice(0, 3).map((q) => dc.items.indexOf(q) + 1).join(" ")));
-        return done({ changed: created, open: false, issues: dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentSheet(sheet()) }) });
+        return done({ changed: created, open: false, issues: dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentSheet(sheet()) && !isControlSheet(doc, sheet()) }) });
       }
       log.push(...dimCheckDetail(dc));
-      return done({ changed: created, open: false, issues: [...dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentSheet(sheet()) }), ...tolRuleIssues(doc, sheet(), res, anns, dc, { agent: agentSheet(sheet()) })] });
+      const agentC = agentSheet(sheet()) && !isControlSheet(doc, sheet());
+      return done({ changed: created, open: false, issues: [...dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentC }), ...tolRuleIssues(doc, sheet(), res, anns, dc, { agent: agentC })] });
     }
     case "dimfill": {
       // doplnit chybějící kóty podle kontroly (= GUI „Doplnit“): poloha od hrany dílu / základny, velikost mezi hranami prvku, Ø
@@ -1782,19 +1786,23 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const issues = issuesOf(res);
   // řez mimo těleso: přesný důvod a rozsah odsazení (odznak ve výkresovém prostředí je stručný)
   for (const i of issues) if (i.level === "error") L.push(issueLine(i));
+  // kontrolní výkres (R12): příloha protokolu 1 : 1 s kótami předlohy – úplnost kót R8, R16, R18 a pravidla výrobního výkresu
+  // se na něj nevztahují (kolo 4, OPP2-18); jeho kóty porovná `předloha protokol`
+  const ctl = isControlSheet(doc, s);
+  const agentS = agentSheet(s) && !ctl;
   // neúplné kóty, funkční prvek bez tolerance, přetolerování (bod 18) → ⚠ / ℹ s kódem na řádku `výkres stav`
-  issues.push(...dimCheckIssues(dc, { sheetId: s.id, withTol: true, agent: agentSheet(s) }));
+  if (!ctl) issues.push(...dimCheckIssues(dc, { sheetId: s.id, withTol: true, agent: agentS }));
   // R9–R11 (vlna 24): hlavička tolerancí, tolerance textem, funkční prvky, přednostní uložení, třída závitu
-  issues.push(...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }));
+  issues.push(...tolRuleIssues(doc, s, res, anns, dc, { agent: agentS }));
   // detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – vlna 24, cad/drawing-sheetcheck.ts
-  issues.push(...sheetExtraIssues(doc, s, out, anns, o, { agent: agentSheet(s) }));
+  if (!ctl) issues.push(...sheetExtraIssues(doc, s, out, anns, o, { agent: agentS }));
   // výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12) → ✗ agent / ⚠ člověk
-  const ri = refIssue(doc, s, agentSheet(s));
+  const ri = refIssue(doc, s, agentSheet(s), await refStateQuick(doc, compute as never, async () => extras));
   if (ri) issues.push(ri);
   // závorky a uzavřené řetězce kót (vlna 24, R18): ✗ list agenta / ⚠ list člověka na řádku `výkres stav`
-  issues.push(...dimRuleSheetIssues(views, anns, o, s));
+  if (!ctl) issues.push(...dimRuleSheetIssues(views, anns, o, s));
   // střed oblouku neurčen (R16) → ✗ list agenta / ⚠ člověk
-  issues.push(...centerIssues(cc, { sheetId: s.id, agent: agentSheet(s) }));
+  if (!ctl) issues.push(...centerIssues(cc, { sheetId: s.id, agent: agentS }));
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });

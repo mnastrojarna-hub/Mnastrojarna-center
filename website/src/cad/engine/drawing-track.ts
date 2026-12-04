@@ -17,7 +17,7 @@ import type { OpCtx } from "./ops/registry";
 import { asmHooks } from "./ops/util";
 import type { Entry } from "./protocol-types";
 import { runOf } from "./run-doc";
-import { drawingMemo, evaluateSheet, recheckIssue, sameSheetFinding, sheetIssueText, sheetLabel, type SheetIssue } from "./sheet-eval";
+import { drawingMemo, evaluateSheet, recheckIssue, sameSheetFinding, sheetIssue, sheetIssueText, sheetLabel, type SheetIssue } from "./sheet-eval";
 import { tr } from "../i18n";
 import { verifyKey } from "./verify";
 
@@ -85,6 +85,13 @@ export class DrawingTracker {
         // list jen s kusovníkem (`výkres kusovník list`, vlna 22 bod 17) se mění s listem sestavy – vyhodnotí se na konci běhu taky
         for (const s of d.drawings ?? []) if ((s.options as { bomOnly?: boolean } | undefined)?.bomOnly && s.id !== sheet.id) this.touched.set(`${verifyKey(ctx)}\u0000${s.id}`, { key: verifyKey(ctx), sheetId: s.id, lines, docName: d.name });
         if (strict) for (const x of await evaluateSheet(d, idx, compute, extras, { knownTexts: this.known.get(sheet.id) ?? [] })) this.addSheet(line, x, d.name, lines);
+        else {
+          // R12 (kolo 4, OPP2-23): stav ověření předlohy v okamžiku konce bloku (ne až ze stavu na konci běhu – protokol může
+          // vzniknout později a hláška řádku bloku by popisovala budoucí stav); levné, bez jádra
+          const [{ refIssue, refStateQuick }, { agentSheet }] = await Promise.all([import("../reference/gate"), import("../drawing-dimcheck")]);
+          const ri = refIssue(d, sheet, agentSheet(sheet), await refStateQuick(d, compute as never, extras));
+          if (ri) this.addSheet(line, sheetIssue(ri, sheetLabel(d, idx)), d.name, lines);
+        }
       }
     } catch (e) {
       if (isCancelled(e)) throw e;
@@ -112,7 +119,8 @@ export class DrawingTracker {
         const extras = () => drawExtras(ctx.ws, ctx.host.kernel, d, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
         // nález listu, který protokol už má na jiném řádku (export listu – 22i kolo 7): řádek toho záznamu
         let dupLine: number | null = null;
-        for (const x of await evaluateSheet(d, idx, compute, extras, { knownTexts: this.known.get(t.sheetId) ?? [] })) {
+        // stav předlohy (R12) hlásí konec bloku (stav v té chvíli) – na konci běhu jen souhrn listu níže (kolo 4, OPP2-23)
+        for (const x of await evaluateSheet(d, idx, compute, extras, { knownTexts: this.known.get(t.sheetId) ?? [], ref: false })) {
           const at = this.addSheet(line, x, d.name, t.lines);
           if (at !== undefined && dupLine === null) dupLine = at;
         }
@@ -131,7 +139,11 @@ export class DrawingTracker {
           const sheet = d.drawings![idx]!;
           // rady ℹ k ručnímu textu se neztratí ani tady: „· ruční text: N rad ℹ“
           const hintTail = hints ? ` · ${tr("ruční text: {0} rad ℹ (pravidla pro agenty, člověka neomezují)", hints)}` : "";
+          // výkres podle předlohy neověřený protokolem 1 : 1 (R12) na konci běhu: ne „✓ bez nálezů“
+          const { refIssue, refStateQuick } = await import("../reference/gate");
+          const ref = refIssue(d, sheet, false, await refStateQuick(d, compute as never, extras));
           if (at !== null) this.sheetNote(line, d.name, tr("výkres: list „{0}“ vyhodnocen – nálezy listu hlásí řádek {1}", label, at) + hintTail, t.lines);
+          else if (ref) this.sheetNote(line, d.name, tr("výkres: list „{0}“ vyhodnocen – pohledy, řezy a Chytré kóty bez nálezů; na konci běhu {1} (export listu agenta odmítne, výstup člověka je „pracovní“)", label, ref.text) + hintTail, t.lines);
           // stejná podmínka jako ⚠ exportu (drawing-export.ts `generalTolWarnings`): list dílu bez nepředepsaných tolerancí
           else if (d.kind !== "assembly" && !(await import("../title-block")).generalTolOf(sheet.meta as Parameters<typeof import("../title-block").generalTolOf>[0])) this.sheetNote(line, d.name, tr("výkres: list „{0}“ vyhodnocen – pohledy, řezy a Chytré kóty bez nálezů, nepředepsané tolerance nezadány (export výkresu je hlásí ⚠; výkres nepředepsané ISO 2768-mK)", label) + hintTail, t.lines);
           else this.sheetOk(line, d.name, label, t.lines, hints);

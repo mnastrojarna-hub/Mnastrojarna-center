@@ -22,6 +22,7 @@
  *   tolerance, obecná drsnost) mimo razítko.
  */
 import { tr } from "./i18n";
+import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
@@ -514,6 +515,12 @@ export function stampOrigin(prev: DrawingDoc | undefined, next: DrawingDoc, by: 
     map.viewLabels = by;
     mChanged = true;
   }
+  // kolo 4 (OPP2-12): logo razítka – obrázek může nést text, původ jako u buňky razítka
+  const lg = logoSig(nm.logo);
+  if (lg && lg !== logoSig(pm.logo) && map.logo !== by) {
+    map.logo = by;
+    mChanged = true;
+  }
   const revs = nm.revisions as Rev[] | undefined;
   if (Array.isArray(revs)) {
     const prevRevs = (pm.revisions as Rev[] | undefined) ?? [];
@@ -535,6 +542,9 @@ export function stampOrigin(prev: DrawingDoc | undefined, next: DrawingDoc, by: 
   const sheetBy = next.by !== by && (!prev || sheetSig(prev) !== sheetSig(next)) ? { by } : {};
   return changed ? { ...next, annotations, meta, ...sheetBy } : "by" in sheetBy ? { ...next, ...sheetBy } : next;
 }
+
+/** podstata loga (zdroj obrázku / SVG) – změna = nové logo */
+const logoSig = (l: unknown): string => (l && typeof l === "object" ? String((l as { svg?: unknown }).svg ?? (l as { src?: unknown }).src ?? "") : "");
 
 /** podstata listu bez razítek původu (změna = list změnil autor) */
 const sheetSig = (s: DrawingDoc): string => {
@@ -581,6 +591,7 @@ export function stampAgentNotes<T extends Pick<CadDoc, "drawings"> & Partial<Pic
       if (s.name?.trim()) map.sheetName = keep(old.sheetName);
       if (s.drawing?.trim()) map.drawingName = keep(old.drawingName);
       if (viewLabels(s).length) map.viewLabels = keep(old.viewLabels);
+      if (logoSig(m.logo)) map.logo = keep(old.logo);
       if (Object.keys(map).length) m.by = map;
       else delete m.by;
       if (!str(m.note).trim()) delete m.noteBy;
@@ -1310,6 +1321,35 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
       }
     }),
   );
+  // -- logo razítka (kolo 4, OPP2-12): logo je znak firmy – obrázek s blokem textu / SVG s pokyny nebo údaji razítka je kanál
+  //    poznámek mimo R1 / R4 (logo agenta ✗, člověka ℹ)
+  ds.forEach((s, si) => {
+    const m = s.meta as Record<string, unknown>;
+    const lg = m.logo as Parameters<typeof logoText>[0];
+    if (!lg?.src) return;
+    const { texts, lines } = logoText(lg);
+    if (!lines) return;
+    const by = metaBy(m, "logo");
+    const name = lg.name ?? tr("data URL");
+    const at = { by, sheet: si, key: "meta:logo", item: `logo:${name}:${lines}` };
+    if (lines > LOGO_TEXT_LINES_MAX) {
+      push({ code: "drawing.note-style", ...at, text: tr("logo „{0}“ nese {1} řádků textu – logo je znak firmy (nejvýš {2} řádky: název, heslo), ne kanál poznámek; poznámky nad razítko (nejvýš 5 řádků), údaje do buněk razítka", name, lines, LOGO_TEXT_LINES_MAX), data: { lines, max: LOGO_TEXT_LINES_MAX } });
+      return;
+    }
+    for (const t of texts) {
+      const cls = classifyNote(t);
+      if (cls?.parts.length) {
+        push({ code: "drawing.note-title-data", ...at, text: tr("text loga „{0}“ obsahuje údaj razítka ({1}) – patří do razítka: {2}", cut(t), cls.parts.map((p) => titleDataLabel(p.key)).join(", "), titleHint(cls.parts)) });
+        return;
+      }
+      const pw = processWords(t);
+      const iw = instructionWord(t);
+      if (pw.length || iw) {
+        push({ code: "drawing.note-style", ...at, text: tr("text loga „{0}“ je pokyn („{1}“) – logo nese název firmy, pokyny na výkres nepatří", cut(t), pw[0] ?? iw ?? "") });
+        return;
+      }
+    }
+  });
   // -- buňky razítka a tabulka revizí
   const agentRevs: string[] = [];
   ds.forEach((s, si) => {
@@ -1438,6 +1478,7 @@ export function auditItems(doc: AuditInput, gen: GenText = {}): Map<string, stri
     out.set(`${si}|meta:sheetName`, s.name ?? "");
     out.set(`${si}|meta:drawingName`, s.drawing ?? "");
     out.set(`${si}|meta:viewLabels`, viewLabelSig(s));
+    if (logoSig(m.logo)) out.set(`${si}|meta:logo`, logoSig(m.logo));
     for (const r of (m.revisions as Rev[] | undefined) ?? []) out.set(`${si}|rev:${r.rev}`, r.note ?? "");
   });
   for (const m of pmiMarks(doc)) out.set(`-1|pmi:${m.id}`, m.text ?? "");

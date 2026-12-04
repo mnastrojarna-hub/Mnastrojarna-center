@@ -74,7 +74,8 @@ export function sheetIssue(i: DrawingIssue, sheet: string): SheetIssue {
   const code = issueCode(i);
   // kód s výchozí úrovní ✗ (chyba příkazu agenta – vlna 23) jako nález listu: úroveň hlášení (⚠ / ℹ)
   // pravidla R9–R11 (drawing-tolrules): ℹ (soubor z disku, odhad z geometrie) zůstává ℹ – nesmí se z něj stát ⚠
-  const own = (i.level !== "error" && codeDef(code)?.level === "error") || (i.level === "note" && TOL_RULE_CODES.has(code)) ? { level: i.level } : {};
+  // R12 (kolo 4, OPP2-17): rozpracovaný výkres podle předlohy agenta je ℹ (✗ až export) – ℹ musí zůstat ℹ
+  const own = (i.level !== "error" && codeDef(code)?.level === "error") || (i.level === "note" && (TOL_RULE_CODES.has(code) || code === "drawing.ref-unverified")) ? { level: i.level } : {};
   return { code, sheet, text: i.text, ...(code === "drawing.section-miss" || i.level === "error" ? { level: "error" as const } : own), ...(i.data ? { data: i.data } : {}) };
 }
 
@@ -96,7 +97,7 @@ export const sameSheetFinding = (a: { code?: string; doc?: string; text: string 
  * strukturovaná hlášení jádra (cad/drawing-issues.ts: řez mimo těleso, pohledy se nevejdou, ztracený pohled, tabulka děr
  * přes pohled, ostatní varování) a vynechané Chytré kóty (jeden záznam za list). Bez listů / 2D výkres → prázdný seznam.
  */
-export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras: () => Promise<DrawingExtras>, o2: { knownTexts?: Iterable<string> } = {}): Promise<SheetIssue[]> {
+export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras: () => Promise<DrawingExtras>, o2: { knownTexts?: Iterable<string>; ref?: boolean } = {}): Promise<SheetIssue[]> {
   if (doc.kind === "draft" || !doc.drawings?.length) return [];
   const s = doc.drawings[idx];
   if (!s) return [];
@@ -106,22 +107,25 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   const name = sheetLabel(doc, idx);
   const out: SheetIssue[] = issuesOf(res).map((i) => sheetIssue(i, name));
   // celkový rozměr, který Chytré kóty neumístily, ale list ho má jako vlastní kótu (výkres doplnit kóty / ruční): ne „vynecháno“
-  const { dimValue } = await import("../drawing-marks");
-  const own = (s.annotations ?? []).filter((a): a is Extract<DrawingAnnotation, { type: "dim" }> => a.type === "dim" && !a.auto);
-  const covered = new Set((res.smart?.report.ovSkipped ?? []).filter((q) => own.some((a) => a.view === q.view && a.kind === (q.dir === "h" ? "horizontal" : "vertical") && Math.abs(dimValue(res.views, a) - q.L) <= 1e-3 * Math.max(1, q.L))).map((q) => q.text));
-  const skipped = o.dimensions === "smart" ? (res.smart?.report.skipped ?? []).filter((t) => !covered.has(t)) : [];
-  if (skipped.length) out.push({ code: "drawing.warning", sheet: name, text: tr("vynecháno: {0}", skipped.join("; ")) });
+  // (týž text jde do otevřených bodů výstupu – cad/drawing-openpoints.ts)
+  const { smartSkippedText } = await import("../drawing-openpoints");
+  const skipped = smartSkippedText(s.annotations, res, o);
+  if (skipped) out.push({ code: "drawing.warning", sheet: name, text: skipped });
+  // kontrolní výkres (R12, příloha protokolu 1 : 1): úplnost kót R8 a pravidla výrobního výkresu se na něj nevztahují –
+  // kóty předlohy porovná protokol (kolo 4, OPP2-18)
+  const { isControlSheet } = await import("../reference/print");
+  const ctl = isControlSheet(doc, s);
   // kontrola kót pro výrobní úplnost (vlna 22, bod 18): ⚠ drawing.dims-incomplete, ℹ drawing.tol-nonfunctional
-  out.push(...(await dimSheetIssues(doc, s, res, o)).map((i) => sheetIssue(i, name)));
+  if (!ctl) out.push(...(await dimSheetIssues(doc, s, res, o)).map((i) => sheetIssue(i, name)));
   // ruční kóty, které po změně modelu neodpovídají geometrii (vlna 22, bod 20): ⚠ drawing.dim-detached – jinak „✓ bez nálezů“ nad visící kótou
   const det = await dimAttachSheetIssue(s, res, o);
   if (det) out.push(sheetIssue(det, name));
   // výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12): ✗ list agenta, ⚠ člověk
-  const [{ refIssue }, { agentSheet }] = await Promise.all([import("../reference/gate"), import("../drawing-dimcheck")]);
-  const ri = refIssue(doc, s, agentSheet(s));
+  const [{ refIssue, refStateQuick }, { agentSheet }] = await Promise.all([import("../reference/gate"), import("../drawing-dimcheck")]);
+  const ri = o2.ref === false ? null : refIssue(doc, s, agentSheet(s), await refStateQuick(doc, compute as never, extras));
   if (ri) out.push(sheetIssue(ri, name));
   // závorky a uzavřené řetězce kót (vlna 24, R18): ✗ list agenta / ⚠ list člověka
-  {
+  if (!ctl) {
     const [{ mergeSmart }, { dimRuleSheetIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimrules")]);
     const anns = o.dimensions === "smart" && res.smart ? (mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations) : s.annotations;
     for (const i of dimRuleSheetIssues(res.views, anns, o, s)) out.push(sheetIssue(i, name));

@@ -2,6 +2,7 @@
  * Otisky pro platnost výsledků předlohy (lehký modul bez výtahu a čtení souborů – načítá ho i brána exportu výkresu).
  */
 import { blobId } from "../blobs";
+import { withoutGenerated } from "../drawing-notes-rules";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingDoc } from "../types";
 
@@ -14,9 +15,22 @@ export function modelPrint(doc: CadDoc): string {
   return blobId(new TextEncoder().encode(key));
 }
 
-/** otisk listu (volby, razítko, kóty a značky) – protokol platí jen pro nezměněný kontrolní výkres */
+/**
+ * otisk listu (volby, razítko, kóty a značky) – protokol platí jen pro nezměněný kontrolní výkres. Bez razítek původu
+ * (`meta.by`, `meta.noteBy`, `by` značek): načtení dokumentu (`--open`, JSON, `otevřít`) je přerazítkuje na „loaded“ /
+ * „agent“ a obsah listu se tím nemění (kolo 4, OPP2-16 – ověřený dokument po znovuotevření nebyl „zastaralý“ právem).
+ */
 export function sheetPrint(s: Pick<DrawingDoc, "options" | "meta" | "annotations"> | undefined): string {
-  return s ? blobId(new TextEncoder().encode(JSON.stringify([s.options, s.meta, s.annotations]))) : "";
+  if (!s) return "";
+  // údaje generátoru (kusovník, hmotnost, revize modelu …) načtení zahodí a list je spočítá znovu – do otisku nepatří
+  const { by: _b, noteBy: _n, ...meta } = withoutGenerated({ ...((s.meta ?? {}) as Record<string, unknown>) });
+  void _b, void _n;
+  const anns = (s.annotations ?? []).map((a) => {
+    const { by: _x, ...rest } = a as DrawingDoc["annotations"][number] & { by?: unknown };
+    void _x;
+    return rest;
+  });
+  return blobId(new TextEncoder().encode(JSON.stringify([s.options, meta, anns])));
 }
 
 /** otisk obsahu (soupis předlohy bez výsledků kontroly) */

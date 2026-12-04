@@ -16,7 +16,9 @@ import { generalTolOf } from "./title-block";
 import type { CadDoc } from "./types";
 import { agentSheet, dimExportWarnings, dimsGate, sheetDimCheck } from "./drawing-dimcheck";
 import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
-import { refGate } from "./reference/gate";
+import { refGate, refSource, refStateDeep } from "./reference/gate";
+import { isControlSheet } from "./reference/print";
+import { docOpenPoints, smartSkippedText } from "./drawing-openpoints";
 import { dimRuleIssues, dimRulesGate } from "./drawing-dimrules";
 import type { OutGate } from "./drawing-outgate";
 import { centerCheck, centerGate, centerLine } from "./drawing-centers";
@@ -140,6 +142,9 @@ export function toBase64(u8: Uint8Array): string {
   return btoa(b);
 }
 
+/** otevřený bod výstupu kontrolního výkresu (R12): příloha protokolu, ne výrobní výkres (kolo 4, OPP2-18) */
+export const controlSheetPoint = (name: string) => tr("list „{0}“ je kontrolní výkres – příloha protokolu 1 : 1 (R12), ne výrobní výkres; výrobní list: výkres výkresy 1", name);
+
 /** Hotový list výkresu (výpočet jako výkresové prostředí včetně Chytrých kót, které ještě nejsou na listu). */
 export type SheetOut = { out: DrawingResult; meta: DrawingMeta; name: string; lost: number; warnings: string[] };
 
@@ -159,17 +164,22 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   }
   const st = annotationStatus(res, anns);
   const out = withAnnotations(res, anns);
+  // kontrolní výkres (R12): příloha protokolu 1 : 1 s kótami předlohy – R8 a brány výrobního výkresu se na něj nevztahují
+  // (kolo 4, OPP2-18); jeho výstup není „hotovo pro výrobu“ (otevřený bod níže)
+  const ctl = has && isControlSheet(doc, s);
   // neúplné kóty a funkční prvky bez tolerance – export je ohlásí u listu (vlna 22, bod 18 – cad/drawing-dimcheck.ts)
-  const dc = has || opts.agent ? sheetDimCheck(doc, out, anns, o) : null;
+  const dc = (has || opts.agent) && !ctl ? sheetDimCheck(doc, out, anns, o) : null;
   // R15 (vlna 24): list agenta nepřepočítaný po změně modelu / s osiřelými kótami se nezapíše (✗ drawing.outdated / dim-detached)
   if (opts.agent && has && agentSheet(s)) recomputeGate(doc, s, s.name || tr("list {0}", idx + 1), res.views, anns, o);
   // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
-  // R12 (vlna 24, K2-7): dokument s předlohou – list agenta bez platného úplného protokolu 1 : 1 se nezapíše (✗ drawing.ref-unverified)
-  refGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), !!opts.agent && agentSheet(has ? s : undefined));
+  // R12 (vlna 24, K2-7): dokument s předlohou – list agenta bez platného úplného protokolu 1 : 1 se nezapíše (✗ drawing.ref-unverified);
+  // uložený protokol se přepočítá z dokumentu (kolo 4, OPP2-8 – podvržené počty v .mncad / JSON neprojdou)
+  const refAgent = !!opts.agent && agentSheet(has ? s : undefined) && !ctl;
+  refGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), refAgent, refAgent && refSource(doc) ? await refStateDeep(doc, compute as never, extras) : undefined);
   if (opts.agent) dimsGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), dc);
   // R9–R11 (vlna 24 – drawing-tolrules.ts): hlavička tolerancí, tolerance textem, funkční prvky, třída závitu – list agenta
   // s ✗ se nezapíše; ostatní nálezy (⚠ uložení, odhad funkce) jdou do varování exportu
-  const tolIssues = has || opts.agent ? tolRuleIssues(doc, s, res, anns, dc, { agent: opts.agent ? agentSheet(has ? s : undefined) : false }) : [];
+  const tolIssues = has || opts.agent ? tolRuleIssues(doc, s, res, anns, dc, { agent: opts.agent && !ctl ? agentSheet(has ? s : undefined) : false }) : [];
   if (opts.agent) tolGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), tolIssues);
   // R16 (vlna 24 kolo 3): střed každého oříznutého / koncového oblouku určen (značka + poloha ve dvou osách) – list agenta
   // se jinak nezapíše (✗ drawing.arc-center), list člověka ⚠ v hlášení exportu
@@ -177,7 +187,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   if (opts.agent) centerGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), cc);
   const ccl = has && cc?.items.length ? centerLine(cc) : null;
   // R18 (vlna 24): funkční kóta v závorce, uzavřený / rozporný řetězec kót – list agenta s ✗ se nezapíše, ⚠ = otevřený bod
-  const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined), ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) });
+  const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined) && !ctl, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) });
   if (opts.agent) dimRulesGate(s.name || tr("list {0}", idx + 1), rules);
   const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text)];
   // člověk: nepřepočítaný list se exportuje, ale ne bez výhrady
@@ -185,8 +195,10 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const moved = od ? pendingOf(res.views, anns).moved : [];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
+  // vynechané Chytré kóty („vynecháno: …“ – výkres stav je hlásí ⚠) jsou otevřený bod výstupu (kolo 4, R21 / REG-1-2)
+  const skipped = has ? smartSkippedText(s.annotations, res, o) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
-  return { out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : [])] };
+  return { out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...(skipped ? [skipped] : []), ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : []), ...(ctl ? [controlSheetPoint(s.name)] : [])] };
 }
 
 /**
@@ -265,7 +277,7 @@ export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, op
   // výstupní brána (R19–R21): otevřené body → razítko „PRACOVNÍ“ → zápis → zpětné čtení a porovnání s listem (rozdíl = ✗)
   const { gateOutput } = await import("./drawing-outgate");
   const fo = { base, title: meta.name, dwgVersion: opts.dwgVersion, bom: meta.bom, width: opts.width, modelRev: meta.modelRev, rev: meta.revision || undefined };
-  const { file: f, gate } = await gateOutput(sheets, format, (ss) => drawingFileSheets(ss as SheetOut[], format, fo), { agent: true, extra: [...generalTolWarnings(doc, sheets), ...(opts.open ?? [])], ...(meta.bom ? { bomRows: meta.bom.length } : {}) });
+  const { file: f, gate } = await gateOutput(sheets, format, (ss) => drawingFileSheets(ss as SheetOut[], format, fo), { agent: true, extra: [...generalTolWarnings(doc, sheets), ...(await docOpenPoints(doc, { compute, ...(extras ? { extras } : {}) })), ...(opts.open ?? [])], ...(meta.bom ? { bomRows: meta.bom.length } : {}) });
   const multi = sheets.length > 1;
   const lost = sheets.reduce((n, x) => n + x.lost, 0);
   const warnings = [...sheets.flatMap((x) => x.warnings.map((w) => (multi ? `${x.name}: ${w}` : w))), ...(lost ? [tr("Kóty a poznámky bez geometrie: {0}", lost)] : []), ...generalTolWarnings(doc, sheets)];
