@@ -33,6 +33,8 @@ export type UiHooks = {
   openSketchId?(): string | null;
   /** otevřít výkres aktivního dokumentu v záložce */
   openDrawing?(): void;
+  /** zavřít výkresové prostředí (`výkres zavřít` – tlačítko „Zavřít výkres“, VY-010) */
+  closeDrawing?(): void;
   /** zásobník úprav v kontextu sestavy se změnil (`doc` = dokument, se kterým běh pokračuje) */
   asmStack?(stack: { asm: CadDoc; key: string }[], doc: CadDoc): void;
   /** pokyn panelu pohybové studie (přehrát, zastavit, krok, export snímků) */

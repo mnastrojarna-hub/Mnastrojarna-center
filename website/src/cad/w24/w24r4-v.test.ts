@@ -12,7 +12,9 @@
  *    otevření (import DXF) jsou to kóty s hodnotou;
  *  * TG2-TABULKA-2X: kolo jako polotovar + řezání zubů se stejnými údaji = JEDNA tabulka ozubení na listu (zubů), jiné kolo
  *    dílu zůstane;
- *  * VYK-V13: vydání revize s tabulkou revizí přes pohled – rada k překryvu podle tabulky, která koliduje (ne „kusovník“).
+ *  * VYK-V13: vydání revize s tabulkou revizí přes pohled – rada k překryvu podle tabulky, která koliduje (ne „kusovník“);
+ *  * VY-010: `výkres zavřít` (drawing close / zeichnung schließen) = tlačítko „Zavřít výkres“ – háček aplikace closeDrawing,
+ *    list ani dokument se nemění.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -229,5 +231,27 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     expect(overlapAdvice(ov("bom"))).toMatch(/^kusovník ve sloupcích/); // kusovník přes pohled dál radí kusovník
     expect(overlapAdvice(ov("holes"))).toBe("tabulka děr přes pohled: menší měřítko nebo větší formát listu");
     expect(overlapIssueText(ov("revisions"))).toMatch(/např\. tabulka revizí – tabulka revizí \(vpravo nahoře\)/);
+  }, 240_000);
+
+  it("VY-010: výkres zavřít / drawing close / zeichnung schließen – zavře výkresové prostředí, výkres zůstane", async () => {
+    const { parseAgentText } = await import("../agent");
+    for (const t of ["výkres zavřít", "drawing close", "zeichnung schließen"]) {
+      const p = parseAgentText(t);
+      expect(p.errors, t).toEqual([]);
+      expect(p.ops[0], t).toMatchObject({ k: "drawingCmd", cmd: { k: "close" } });
+    }
+    const ws = new MemoryWorkspace();
+    const calls: string[] = [];
+    const host = (): EngineHost => ({ ...hostOf(), ui: { openDrawing: () => calls.push("open"), closeDrawing: () => calls.push("close") } });
+    await runScript(ws, ["nový díl Deska_Zavrit", "kvádr 40 30 8", "výkres A4 pohledy přední,horní"].join("\n"), host());
+    expect(calls).toEqual(["open"]);
+    const before = JSON.stringify(ws.present().drawings);
+    const r = await runScript(ws, "výkres zavřít", host());
+    expect(formatConsole(r)).toMatch(/výkres zavřen – zpět v modelu/);
+    expect(calls).toEqual(["open", "close"]);
+    expect(JSON.stringify(ws.present().drawings)).toBe(before);
+    // otevření v témže běhu po zavření má přednost (poslední slovo běhu)
+    await runScript(ws, ["výkres zavřít", "výkres A4 pohledy přední,horní"].join("\n"), host());
+    expect(calls.slice(2)).toEqual(["open"]);
   }, 240_000);
 });

@@ -431,7 +431,7 @@ export function dimDuplicates(views: PlacedView[], anns: DrawingAnnotation[]): D
  * listu (řez mimo těleso ✗, pohledy se nevejdou ⚠ … – cad/drawing-issues.ts) a vlastní nálezy příkazu (překryv poznámky,
  * vynechané kóty, řádky „! …“) pro protokol – engine podle druhu rozhodne, kdy je zapíše (cad/engine/ops/drawing-cmd.ts).
  */
-export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; issues?: DrawingIssue[] };
+export type DrawingCmdResult = { doc: CadDoc; log: string[]; changed: boolean; open: boolean; file?: DrawingExportResult; issues?: DrawingIssue[]; /** VY-010: zavřít výkresové prostředí */ close?: boolean };
 
 const TITLE_KEY: Record<TitleField, string> = { name: "název", number: "číslo", author: "kreslil", revision: "revize", date: "datum", material: "materiál", tolerance: "nepředepsané", edges: "hrany", note: "poznámka" };
 const today = () => new Date().toLocaleDateString(cadLocale());
@@ -804,6 +804,8 @@ function guardAgentText(doc0: CadDoc, doc: CadDoc): void {
 }
 
 async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, env: DrawingEnv): Promise<DrawingCmdResult> {
+  // VY-010 (kolo 4): `výkres zavřít` = tlačítko „Zavřít výkres“ – aplikace se vrátí do modelu, list se nezakládá ani nemění
+  if (cmd.k === "close") return { doc: doc0, log: [tr("✓ výkres zavřen – zpět v modelu; výkres zůstává v dokumentu")], changed: false, open: false, close: true };
   if (doc0.kind === "assembly" && cmd.k === "dim" && cmd.mode === "smart") throw new Error(tr("Chytré kóty jsou pro díly – u sestavy použijte „kótovat celkově“ a pozice"));
   const doc: CadDoc = { ...doc0, drawings: doc0.drawings?.length ? [...doc0.drawings] : [newSheet(doc0)] };
   const created = !doc0.drawings?.length;

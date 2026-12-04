@@ -4,3 +4,5 @@ DXF (AutoCAD R12, kóty jako objekty DIMENSION – po otevření je jde upravit)
 {0} přes pohled: menší měřítko nebo větší formát listu	{0} über einer Ansicht: kleinerer Maßstab oder größeres Blattformat
 tabulka revizí (vpravo nahoře) přes pohled: menší měřítko nebo větší formát listu, starší revize lze z tabulky smazat (výkres revize smazat A)	Änderungstabelle (oben rechts) über einer Ansicht: kleinerer Maßstab oder größeres Blattformat; ältere Revisionen können aus der Tabelle gelöscht werden (zeichnung revision löschen A)
 tabulka údajů pružiny	Federdatentabelle
+✓ výkres zavřen – zpět v modelu; výkres zůstává v dokumentu	✓ Zeichnung geschlossen – zurück im Modell; die Zeichnung bleibt im Dokument
+zavře výkresové prostředí jako tlačítko „Zavřít výkres“ – zpět v modelu, výkres zůstává v dokumentu (v CLI jen ℹ)	schließt die Zeichnungsumgebung wie die Schaltfläche „Zeichnung schließen“ – zurück im Modell, die Zeichnung bleibt im Dokument (CLI: nur ℹ)

@@ -59,6 +59,8 @@ export interface RunState {
   currentBody?: string | null;
   /** po běhu otevřít výkres (aplikace) */
   openDrawingAfter?: boolean;
+  /** po běhu zavřít výkresové prostředí (aplikace – `výkres zavřít`, VY-010) */
+  closeDrawingAfter?: boolean;
   /** poslední operace skriptu („stav“ na konci vypíše jen závěrečný stav) */
   lastOp?: AgentOp;
   /** díly vložené během do sestavy (název malými písmeny → řádek vložení) – pozdější změna dílu = ⚠ asm.stale-copy */

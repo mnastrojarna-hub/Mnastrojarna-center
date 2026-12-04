@@ -4,3 +4,5 @@ DXF (AutoCAD R12, kóty jako objekty DIMENSION – po otevření je jde upravit)
 {0} přes pohled: menší měřítko nebo větší formát listu	{0} over a view: smaller scale or larger sheet size
 tabulka revizí (vpravo nahoře) přes pohled: menší měřítko nebo větší formát listu, starší revize lze z tabulky smazat (výkres revize smazat A)	revision table (top right) over a view: smaller scale or larger sheet size; older revisions can be deleted from the table (drawing revision delete A)
 tabulka údajů pružiny	spring data table
+✓ výkres zavřen – zpět v modelu; výkres zůstává v dokumentu	✓ drawing closed – back in the model; the drawing stays in the document
+zavře výkresové prostředí jako tlačítko „Zavřít výkres“ – zpět v modelu, výkres zůstává v dokumentu (v CLI jen ℹ)	closes the drawing workspace like the Close drawing button – back in the model, the drawing stays in the document (CLI: ℹ only)

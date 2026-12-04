@@ -85,6 +85,8 @@ export type DrawingCmd =
   | { k: "drawings"; op: "delete"; ref: SheetRef }
   /** export do souboru: aktivní list, list N nebo všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP) */
   | { k: "export"; format: DrawingFileFormat; sheet?: SheetRef | "all"; dwgVersion?: string }
+  /** VY-010 (kolo 4): zavřít výkresové prostředí (tlačítko „Zavřít výkres“) – výkres zůstává v dokumentu */
+  | { k: "close" }
   /** razítko (prázdné = vypsat); pole včetně šablony a loga – cad/agent-title.ts */
   | { k: "title"; fields: Partial<Record<TitleCmdField, string>> }
   /** tabulka revizí */
@@ -563,6 +565,7 @@ const REPLACE_W = W("misto", "namisto", "instead", "replace", "statt", "anstelle
 const DRAWINGS_W = W("vykresy", "drawings", "zeichnungen");
 const NEW_DRAWING_W = W("novy", "new", "neu", "neue");
 const EXPORT_W = W("export", "exportovat", "exportieren");
+const CLOSE_W = W("zavrit", "zavri", "close", "schliessen", "schließen");
 const FORMAT_W = W("pdf", "dxf", "dwg", "svg", "csv", "png");
 const CUSTOM_W = W("vlastni", "custom", "eigene", "benutzer");
 const ON_W = W("na", "on", "an", "auf");
@@ -681,6 +684,7 @@ function parseDrawingMore(rt: RawTok[]): DrawingCmd | null {
   if (isKw(head, NEW_DRAWING_W)) return { k: "drawings", op: "new", ...(rest[0] ? { name: rest.map((t) => t.s).join(" ") } : {}) };
   if (isKw(head, DRAWINGS_W)) return parseDrawings(rest);
   if (isKw(head, EXPORT_W)) return parseExport(rest);
+  if (isKw(head, CLOSE_W) && !rest.length) return { k: "close" }; // VY-010: výkres zavřít
   switch (sub) {
     case "sheets":
       return { k: "sheet", op: "list" };

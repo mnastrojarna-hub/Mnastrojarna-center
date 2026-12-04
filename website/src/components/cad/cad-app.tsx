@@ -752,6 +752,12 @@ export function CadApp() {
   };
   const openDrawingTabRef = useRef(openDrawingTab);
   openDrawingTabRef.current = openDrawingTab;
+  const closeDrawingRef = useRef(() => {});
+  closeDrawingRef.current = () => {
+    const t = docTabs.find((x) => x.id === tabId);
+    if (t?.kind === "drawing") closeTab(t.id);
+    else setDrawingOpen(false);
+  };
   const openDocInTabRef = useRef(openDocInTab);
   openDocInTabRef.current = openDocInTab;
   /** dokument ze sdíleného odkazu (snímek): nová záložka + informační pruh; nic se neukládá */
@@ -888,6 +894,8 @@ export function CadApp() {
         openDrawingTabRef.current();
       }, 400);
     },
+    // VY-010: `výkres zavřít` = tlačítko „Zavřít výkres“ (záložka výkresu se zavře, jinak se skryje výkresové prostředí)
+    closeDrawing: () => setTimeout(() => closeDrawingRef.current(), 0),
     asmStack: (_st, d) => {
       setAsmSel(null);
       setTab(d.kind === "assembly" ? "asm" : "create");
