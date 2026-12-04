@@ -55,7 +55,8 @@ const ASM = (views, k) => [`nový díl "Deska E18${k}"`, 'kvádr 100 60 10', 'v�
   // ── R4O1-17: neprostavený svar = otevřený bod (agent i GUI) ──
   let log = String(await run(FRAME));
   await idle();
-  ok(/se nepostavil/.test(log), `R4O1-17: svar na vnější hraně se nepostaví (${lines(log, /se nepostavil/).slice(0, 160)})`);
+  log = String(await run('stav')); // model se v prohlížeči počítá ve vlákně jádra – výsledek prvků až ve stavu
+  ok(/\(\d+ ✓, 1 ✗\)/.test(log) || /se nepostavil/.test(log), `R4O1-17: svar na vnější hraně se nepostaví (${lines(log, /✗|nepostavil/).slice(0, 160)})`);
   let pdf = await exp('pdf');
   let open = (pdf.state && pdf.state.open) || [];
   ok(pdf.ok && pdf.state.state === 'pracovní' && open.some((o) => /nepostavily/.test(o)), `R4O1-17: exportDrawing – stav ${pdf.state && pdf.state.state}, body: ${open.map((o) => o.slice(0, 80)).join(' | ') || pdf.msg}`);
