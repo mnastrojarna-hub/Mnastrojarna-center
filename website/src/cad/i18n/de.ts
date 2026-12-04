@@ -14753,6 +14753,7 @@ export const DE: Record<string, string> = {
  "Žebro: skica dráhy neobsahuje úsečku ani oblouk.": "Sicke: die Pfadskizze enthält keine Linie und keinen Bogen.",
  "Žebro: šířka {0} mm je pro výšku {1} mm a úhel stěny {2}° malá.": "Sicke: die Breite {0} mm ist für Höhe {1} mm und Wandwinkel {2}° zu klein.",
  "Žebro: šířka a výška musí být kladné.": "Sicke: Breite und Höhe müssen positiv sein.",
+ "Živá relace – agent jako pojmenovaný účastník (CLI --live, konzole živě …)": "Live-Sitzung – der Agent als benannter Teilnehmer (CLI --live, Konsole live …)",
  "Živá relace – rozbalit panel": "Live-Sitzung – Panel aufklappen",
  "živá relace byla ukončena": "die Live-Sitzung wurde beendet",
  "živá relace je plná (nejvýš 10 účastníků)": "die Live-Sitzung ist voll (höchstens 10 Teilnehmer)",

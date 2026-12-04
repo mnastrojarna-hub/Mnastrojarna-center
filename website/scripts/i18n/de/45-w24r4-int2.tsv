@@ -1,2 +1,5 @@
 # vlna 24 kolo 4 – integrace (2. část): souhra vr × vp × v – dokótovat zapne skryté hrany, jen když pomohou
 ✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich	✓ verdeckte Kanten eingeschaltet – nur verdeckt sichtbare Elemente (Tasche, Bohrung von unten) werden an ihnen bemaßt
+# souhra live × nápověda: název oddílu návodu (výsledky hledání v jazyce běhu – tr(název) za běhu)
+#!dynamic
+Živá relace – agent jako pojmenovaný účastník (CLI --live, konzole živě …)	Live-Sitzung – der Agent als benannter Teilnehmer (CLI --live, Konsole live …)

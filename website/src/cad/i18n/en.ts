@@ -14753,6 +14753,7 @@ export const EN: Record<string, string> = {
  "Žebro: skica dráhy neobsahuje úsečku ani oblouk.": "Bead: the path sketch contains no line or arc.",
  "Žebro: šířka {0} mm je pro výšku {1} mm a úhel stěny {2}° malá.": "Bead: the width {0} mm is too small for height {1} mm and wall angle {2}°.",
  "Žebro: šířka a výška musí být kladné.": "Bead: width and height must be positive.",
+ "Živá relace – agent jako pojmenovaný účastník (CLI --live, konzole živě …)": "Live session – the agent as a named participant (CLI --live, console live …)",
  "Živá relace – rozbalit panel": "Live session – expand the panel",
  "živá relace byla ukončena": "the live session was ended",
  "živá relace je plná (nejvýš 10 účastníků)": "the live session is full (at most 10 participants)",
