@@ -85,7 +85,8 @@ const near = (a, b, tol = 0.01) => Number.isFinite(a) && Math.abs(a - b) <= tol;
     log = await run('díra závit M8 skrz zahloubení 15 9 kuželové 16 v -10 -10 30');
     ok(/✗ řádek 1: díra: „zahloubení“ a „kuželové“ najednou nejde/.test(log), 'B4: zahloubení + kuželové → ✗ řádku');
     log = await run('výkres A3 pohledy přední,horní\nvýkres stav');
-    ok(/M8 skrz \/ Ø6,8 skrz \/ ⌴ Ø20 ↧7/.test(log), 'B4: výkres stav – popis „M8 skrz / Ø6,8 skrz / ⌴ Ø20 ↧7“');
+    // vlna 24 (stopa t): popis závitu nese toleranční třídu „M8-6H“ (i v tabulce děr)
+    ok(/M8(-6H)? skrz \/ Ø6,8 skrz \/ ⌴ Ø20 ↧7/.test(log), 'B4: výkres stav – popis „M8-6H skrz / Ø6,8 skrz / ⌴ Ø20 ↧7“');
     ok(!/Kontrola kót: [^\n]*chybí: [^\n]*(zahloubení|vrták závitu)/.test(log), 'B4: kontrola kót nehlásí chybějící zahloubení / vrták');
 
     // ── formulář závitové díry: Zahloubení závitové díry ──
@@ -143,11 +144,11 @@ const near = (a, b, tol = 0.01) => Number.isFinite(a) && Math.abs(a - b) <= tol;
     log = await run('{"type":"hole","name":"Stara","position":[10,50,20],"axis":"Z","diameter":6.8,"depth":0,"kind":"tapped","thread":"M8","cbDiameter":20,"cbDepth":7}');
     ok(/⚠ Stara \(hole\): Uložené zahloubení Ø20×7 se nevrtá – závitová díra nemá head/.test(log) && /\(uložené zahl\. Ø20×7 se nevrtá – chybí head\)/.test(log), 'revize: starší JSON díra bez head s uloženým zahloubením → ⚠ a poznámka ve stavu (nález: ✓ bez stopy)');
     log = await run('výkres A3 pohledy přední,horní tabulka děr ano\nvýkres stav');
-    ok(/Tabulka děr \(pohled horní, 4\): /.test(log) && /M8 Ø6,8 ⌴Ø11 \[/.test(log) && /M8 Ø6,8 ⌴Ø20 \[/.test(log) && !/[A-Z]\d+ Ø(11|20) \[/.test(log), 'revize: tabulka děr – závitové díry se zahloubením jedním řádkem s M8 a ⌴ (nález: zahloubení jako další díra)');
+    ok(/Tabulka děr \(pohled horní, 4\): /.test(log) && /M8(-6H)? Ø6,8 ⌴Ø11 \[/.test(log) && /M8(-6H)? Ø6,8 ⌴Ø20 \[/.test(log) && !/[A-Z]\d+ Ø(11|20) \[/.test(log), 'revize: tabulka děr – závitové díry se zahloubením jedním řádkem s M8 a ⌴ (nález: zahloubení jako další díra)');
     log = await run('nový díl W15 rev hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít\nrotovat osa X\ndíra 6 hloubka 15 v 0 0 osa X\ndíra 5 skrz obousměrně v 60 0 0 osa Y\nvýkres A3 pohledy přední,levý,pravý,horní tabulka děr ano\nvýkres stav');
     ok(/Tabulka děr \(pohled přední, 1\): A1 Ø5 \[60; 20\] · díry s jinou osou nejsou v tabulce \(1\): Ø6 osa X/.test(log) && !/Tabulka děr: žádné díry/.test(log), 'revize: hřídel podél X – tabulka děr z pohledu přední, Ø6 (osa X) vyjmenovaná (nález: „žádné díry … vnější válce“)');
     log = await run('nový díl W15 rev závit\nkvádr 80 40 30\ndíra 6,8 skrz v 20 20 zahloubení 20 7 závit M8 hloubka-závitu 12\nvýkres A3 pohledy přední,horní\nkótovat chytře\nvýkres stav');
-    ok(/M8 ↧12 \/ Ø6,8 skrz \/ ⌴ Ø20 ↧7/.test(log) && /zahl\. Ø20×7, délka závitu 12/.test(log), 'revize: průchozí závit s hloubka-závitu – výkres „M8 ↧12 / Ø6,8 skrz / ⌴ Ø20 ↧7“, stav „délka závitu 12“');
+    ok(/M8(-6H)? ↧12 \/ Ø6,8 skrz \/ ⌴ Ø20 ↧7/.test(log) && /zahl\. Ø20×7, délka závitu 12/.test(log), 'revize: průchozí závit s hloubka-závitu – výkres „M8-6H ↧12 / Ø6,8 skrz / ⌴ Ø20 ↧7“, stav „délka závitu 12“');
     // formulář: zahloubená díra → Typ díry „Závit“ zahloubení ponechá (jako upravit)
     log = await run('nový díl W15 rev formulář\nkvádr 60 60 20\ndíra 6,6 skrz v 20 20 zahloubení 11 6,8');
     await p.keyboard.press('Escape'); await p.waitForTimeout(600);

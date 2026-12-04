@@ -99,6 +99,11 @@ const linkValue = async (dlg, page, notEqual) => {
   await p.getByRole('button', { name: /Výkres PDF/ }).click(); await p.waitForTimeout(2500);
   ok(/Výkres/.test(await p.locator('[role=tab][aria-selected="true"]').innerText()), 'odesílatel: aktivní výkresová záložka');
   await p.locator('[data-drawing-workspace]').getByRole('button', { name: 'Sdílet odkazem', exact: true }).click();
+  // vlna 24 (R20): odkaz už byl odeslán (Kopírovat odkaz / zprávu) a dokument se od té doby změnil (přibyl výkres) → dialog
+  // nejdřív upozorní „Odkaz ukazuje starší stav – vytvořit nový?“ a nový odkaz vznikne až po potvrzení
+  const stale = dlg.locator('[data-share-stale]');
+  ok(await stale.waitFor({ timeout: 20000 }).then(() => true, () => false) && /od té doby se změnilo: výkres/.test(await stale.innerText()), 'R20: dialog upozorní, že odeslaný odkaz ukazuje starší stav (změna: výkres)');
+  await stale.getByRole('button', { name: 'Vytvořit nový odkaz', exact: true }).click();
   const urlDrw = await linkValue(dlg, p);
   ok(/příjemci se otevře rovnou výkres/.test(await dlg.innerText()), 'dialog: sdílí se včetně výkresu');
   await dlg.getByRole('button', { name: 'Zavřít', exact: true }).last().click();

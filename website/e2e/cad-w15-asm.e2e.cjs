@@ -135,7 +135,8 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
   await st.waitFor({ timeout: 30000 });
   const stText = await st.innerText();
   ok(/délka 30 mm · L0 44 · Ln 18 · F 350 N/.test(stText), 'panel komponenty › pružina: ' + stText);
-  const rate = p.getByLabel('Tuhost c (0 = neuvádět)');
+  // vlna 24 (kolo 2, QA3-U140/U146): 0 = tuhost automaticky z geometrie drátu – pole se jmenuje „Tuhost c (0 = automaticky)“
+  const rate = p.getByLabel('Tuhost c (0 = automaticky)');
   await rate.fill('30');
   await rate.press('Enter');
   await p.locator('[data-asm-spring-apply]').click();
@@ -204,7 +205,7 @@ const line = (log, re) => (log.split('\n').find((l) => re.test(l)) || '').trim()
   await input.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => {});
   await treeRow(springTab, 0).click();
   await p.locator('[data-asm-spring-state]').waitFor({ timeout: 30000 });
-  for (const [lab, v] of [['Tuhost c (0 = neuvádět)', '0'], ['Délka na doraz Ln (0 = z modelu)', '0']]) {
+  for (const [lab, v] of [['Tuhost c (0 = automaticky)', '0'], ['Délka na doraz Ln (0 = z modelu)', '0']]) {
     const f = p.getByLabel(lab);
     await f.fill(v);
     await f.press('Enter');

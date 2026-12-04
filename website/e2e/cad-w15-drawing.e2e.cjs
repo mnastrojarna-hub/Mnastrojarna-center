@@ -101,12 +101,14 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   // ── B7: desetinná místa a tolerance hodnotou / id ──
   log = await consoleRun('nový díl Presny\nkvádr 74,175 40 20\nvýkres A3 pohledy přední,horní,iso\nkótovat\nvýkres tolerance 74,175 -0,005\nvýkres stav');
   fs.writeFileSync(S + 'b7.txt', log);
-  ok(/→ tolerance -0,005 → 74,175-0,005 \(přední\)/.test(log), 'B7: výkres tolerance 74,175 najde kótu hodnotou (ne „74,18“)');
-  ok(/přední: 74,175-0,005/.test(log) && /x 0…74,175, y 0…20 mm/.test(log) && !/74,18\b/.test(log), 'B7: výkres stav – kóta i rozsah pohledu s tisícinami 74,175');
-  ok(await waitSheetText('74,175-0,005'), 'B7 GUI: list ukazuje 74,175-0,005');
+  // vlna 24 (stopa t, C8): tolerance je strukturovaná – jedna úchylka se píše podle ISO 129-1 oběma mezemi „0/−0,005“
+  // (typografické minus), souměrná s mezerou „42 ±0,05“, uložení s úchylkami „74,175 h7 (0/−0,030)“
+  ok(/→ tolerance -0,005 → 74,175 0\/−0,005 \(přední\)/.test(log), 'B7: výkres tolerance 74,175 najde kótu hodnotou (ne „74,18“)');
+  ok(/přední: 74,175 0\/−0,005/.test(log) && /x 0…74,175, y 0…20 mm/.test(log) && !/74,18\b/.test(log), 'B7: výkres stav – kóta i rozsah pohledu s tisícinami 74,175');
+  ok(await waitSheetText('74,175 0/−0,005'), 'B7 GUI: list ukazuje 74,175 0/−0,005');
   await closeDrawing();
   log = await consoleRun('výkres tolerance a1 h7');
-  ok(/→ tolerance h7 → 74,175h7/.test(log), 'B7: výkres tolerance a1 h7 (id kóty)');
+  ok(/→ tolerance h7 → 74,175 h7 \(0\/−0,030\)/.test(log), 'B7: výkres tolerance a1 h7 (id kóty)');
   await closeDrawing();
 
   // ── B8 + 5.3: funkční rozměry, převod pomocné kóty, kontrola tolerancí ──
@@ -118,18 +120,18 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   ok(/Funkční rozměry: 50, 30 · kontrola tolerancí: bez tolerance 2 z 2 funkčních rozměrů/.test(log), 'B8: výkres stav – řádek Funkční rozměry s kontrolou tolerancí');
   await closeDrawing();
   log = await consoleRun('výkres tolerance 42 ±0,05');
-  ok(/→ tolerance ±0,05 → 42±0,05 \(přední\) – rozměr 42 je nyní funkční \(pomocnou kótou řetězu je \(15\)\)/.test(log), 'B8: tolerance na pomocnou kótu (42) ji převede na funkční, pomocná je (15)');
+  ok(/→ tolerance ±0,05 → 42 ±0,05 \(přední\) – rozměr 42 je nyní funkční \(pomocnou kótou řetězu je \(15\)\)/.test(log), 'B8: tolerance na pomocnou kótu (42) ji převede na funkční, pomocná je (15)');
   await closeDrawing();
   log = await consoleRun('výkres tolerance 50 -0,1\nvýkres kontrola tolerancí\nvýkres');
   fs.writeFileSync(S + 'tolcheck.txt', log);
   ok(/⚠ kontrola tolerancí: bez tolerance 1 z 3 funkčních rozměrů \(předloha není připojena/.test(log), '5.3: výkres kontrola tolerancí – 1 ze 3 funkčních bez tolerance');
   ok(/⚠ (řádek \d+: )?30 \(funkční\): kóta bez tolerance a\d+ 30 \(přední\) – výkres tolerance a\d+ …/.test(log), '5.3: řádek s kótou 30 bez tolerance a radou s id');
-  await waitSheetText('42±0,05');
+  await waitSheetText('42 ±0,05');
   const side = p.locator('[data-drawing-workspace] aside');
   const fun = await side.locator('[data-functional]').inputValue().catch(() => '');
   ok(fun === '50; 30; 42', `B8 GUI: pole Funkční rozměry = „${fun}“`);
   const t8 = await sheetTexts();
-  ok(t8.includes('(15)') && t8.includes('50-0,1') && t8.includes('42±0,05') && !t8.includes('(42)'), 'B8 GUI: list – (15) pomocná, 50-0,1 a 42±0,05 bez závorek');
+  ok(t8.includes('(15)') && t8.includes('50 0/−0,1') && t8.includes('42 ±0,05') && !t8.includes('(42)'), 'B8 GUI: list – (15) pomocná, 50 0/−0,1 a 42 ±0,05 bez závorek');
   await p.screenshot({ path: S + 'b8-shaft.png' });
   await closeDrawing();
 
@@ -166,13 +168,13 @@ const SHAFT = 'nový díl Hřídel\nskica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,
   // ── 2. kontrola: přeurčený řetěz ──
   log = await consoleRun(`${SHAFT}\nvýkres A3 na šířku pohledy přední,levý,iso\nkótovat funkční 30 3 50 15 42\nvýkres tolerance 50 -0,1\nvýkres tolerance 140 ±0,2`);
   fs.writeFileSync(S + 'r2-overdetermined.txt', log);
-  ok(/→ tolerance ±0,2 → 140±0,2 \(přední\) – rozměr 140 je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance \(42\)/.test(log), 'B8 (2. kontrola): tolerance celkové délky u přeurčeného řetězu – pomocná je funkční rozměr bez tolerance (42)');
-  ok(await waitSheetText('140±0,2'), 'B8 GUI: 140±0,2 na listu');
+  ok(/→ tolerance ±0,2 → 140 ±0,2 \(přední\) – rozměr 140 je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance \(42\)/.test(log), 'B8 (2. kontrola): tolerance celkové délky u přeurčeného řetězu – pomocná je funkční rozměr bez tolerance (42)');
+  ok(await waitSheetText('140 ±0,2'), 'B8 GUI: 140 ±0,2 na listu');
   const tr2 = await sheetTexts();
-  ok(tr2.includes('(42)') && tr2.includes('50-0,1') && !tr2.some((t) => /^\(50/.test(t || '')), 'B8 GUI: (42) pomocná, 50-0,1 bez závorek – žádná „(50-0,1)“');
+  ok(tr2.includes('(42)') && tr2.includes('50 0/−0,1') && !tr2.some((t) => /^\(50/.test(t || '')), 'B8 GUI: (42) pomocná, 50 0/−0,1 bez závorek – žádná „(50 0/−0,1)“');
   await closeDrawing();
   log = await consoleRun('výkres tolerance 50 -0,1');
-  ok(/→ tolerance -0,1 → 50-0,1 \(přední\)/.test(log), 'B8: tolerance 50 znovu ✓ (dřív ✗ „pomocná kóta se netoleruje“)');
+  ok(/→ tolerance -0,1 → 50 0\/−0,1 \(přední\)/.test(log), 'B8: tolerance 50 znovu ✓ (dřív ✗ „pomocná kóta se netoleruje“)');
   await closeDrawing();
 
   // ── 2. kontrola: tabulka děr v levém pohledu ──

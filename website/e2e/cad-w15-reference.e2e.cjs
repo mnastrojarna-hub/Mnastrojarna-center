@@ -139,8 +139,13 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
   await p.screenshot({ path: S + 'predloha-2d.png' }).catch(() => {});
 
   // 9. vektorové PDF jako předloha: výkres modelu 1:2 → PDF (stažení z konzole) → připojit → porovnat
-  const nPdf = dl.length;
+  // vlna 24 (R12): díl s připojenou předlohou bez úplného protokolu 1 : 1 list agenta nevyexportuje (✗ drawing.ref-unverified);
+  // vektorové PDF a DXF modelu proto exportuje dvojče dílu bez předlohy – táž geometrie (deska, 4× Ø8, Ø30 skrz po 6b)
   log = await run('záložka "Deska předloha"\nvýkres A3 na šířku měřítko 1:2 pohledy přední,horní\nvýkres export pdf');
+  fs.writeFileSync(S + 'log9r12.txt', log);
+  ok(/✗ [^\n]*export odmítnut – výkres podle předlohy není ověřený protokolem 1 : 1 \(R12\)/.test(log), 'R12: list dílu s předlohou bez protokolu 1 : 1 se nevyexportuje' + (first(log, /^✗.*$/m) ? ' – ' + first(log, /^✗.*$/m) : ''));
+  const nPdf = dl.length;
+  log = await run(['nový díl Deska výstup', ...PLATE(20), 'díra 30 skrz v 0 0 20', 'výkres A3 na šířku měřítko 1:2 pohledy přední,horní', 'výkres export pdf'].join('\n'));
   fs.writeFileSync(S + 'log9a.txt', log);
   const pdf = await nextDownload(nPdf + 1);
   ok(!!pdf && /\.pdf$/.test(pdf.name) && pdf.data.slice(0, 5).toString() === '%PDF-', 'výkres 1:2 exportován do PDF' + (pdf ? ` (${pdf.name}, ${pdf.data.length} B)` : '') + (first(log, /^✗.*$/m) ? ' – ' + first(log, /^✗.*$/m) : ''));
@@ -148,7 +153,7 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
     await openConsole();
     await p.locator('[data-agent-attach-input]').setInputFiles({ name: pdf.name, mimeType: 'application/pdf', buffer: pdf.data });
     await p.waitForSelector(`[data-attached="${pdf.name}"]`, { timeout: 10000 }).catch(() => {});
-    log = await run(`předloha "${pdf.name}"\nporovnat předloha pohled horní bez skrytých tolerance 0,1`);
+    log = await run(`záložka "Deska předloha"\npředloha "${pdf.name}"\nporovnat předloha pohled horní bez skrytých tolerance 0,1`);
     fs.writeFileSync(S + 'log9b.txt', log);
     ok(new RegExp(`✓ připojeno: předloha „${pdf.name.replace(/[.()]/g, '\\$&')}“ \\(PDF, [^)]*\\): listy 1 \\(1× A3\\)`).test(log), 'PDF předloha: 1 list A3');
     const pc = Number((/předloha pokryta modelem ([\d,]+) %, model pokryt předlohou ([\d,]+) %/.exec(log) || [])[1]?.replace(',', '.'));
@@ -158,7 +163,7 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
 
   // 10. vlastní výkres jako předloha: export DXF R12 (rozložené kóty, výkres 1:2) → připojit → porovnat 100 %
   const nDxf = dl.length;
-  log = await run('záložka "Deska předloha"\nvýkres A3 na šířku měřítko 1:2 pohledy přední,horní,pravý\nvýkres export dxf');
+  log = await run('záložka "Deska výstup"\nvýkres A3 na šířku měřítko 1:2 pohledy přední,horní,pravý\nvýkres export dxf');
   fs.writeFileSync(S + 'log10a.txt', log);
   const dxf = await nextDownload(nDxf + 1);
   ok(!!dxf && /\.dxf$/i.test(dxf.name), 'výkres exportován do DXF' + (dxf ? ` (${dxf.name}, ${dxf.data.length} B)` : '') + (first(log, /^✗.*$/m) ? ' – ' + first(log, /^✗.*$/m) : ''));
@@ -166,7 +171,7 @@ const PLATE = (dc) => ['kvádr 120 80 20 střed', 'díra 8 skrz v -45 -25 20 v 4
     await openConsole();
     await p.locator('[data-agent-attach-input]').setInputFiles({ name: 'vlastni.dxf', mimeType: 'application/dxf', buffer: dxf.data });
     await p.waitForSelector('[data-attached="vlastni.dxf"]', { timeout: 10000 }).catch(() => {});
-    log = await run('předloha "vlastni"\npředloha výtah pohledy\nporovnat předloha pohled horní\nporovnat s předlohou pohled přední');
+    log = await run('záložka "Deska předloha"\npředloha "vlastni"\npředloha výtah pohledy\nporovnat předloha pohled horní\nporovnat s předlohou pohled přední');
     fs.writeFileSync(S + 'log10b.txt', log);
     ok(/✓ připojeno: předloha „vlastni\.dxf“ [^\n]*listy 1 \(1× A3\)/.test(log), 'vlastní DXF: list A3 (rámeček z čar / křivek), název bez přípony');
     ok(/✓ porovnání pohled horní × předloha [\d.]+ [^\n]*pokryta modelem 100 %, model pokryt předlohou 100 %/.test(log), 'vlastní DXF 1:2: porovnání horní 100 % / 100 % (kóty a rámeček mimo obrys)' + (first(log, /porovnání pohled horní.*$/m) ? ' – ' + first(log, /porovnání pohled horní.*$/m) : first(log, /^✗.*$/m)));

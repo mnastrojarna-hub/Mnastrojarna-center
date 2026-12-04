@@ -24,7 +24,7 @@ import { auxInfo, countOf, expectedDims, presentDims, type DimKind } from "./dim
 import { placementOf } from "./placements";
 import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
-import { brepMatch, brepRequirements, featureNames, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { brepMatch, brepRequirements, featureNames, holeInBody, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
 import { fmtDimTol } from "./dim-tol";
 import type { PartGeom } from "./drawing-dims-geom";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, Vec2, Vec3 } from "./types";
@@ -1014,6 +1014,18 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     // (drážka pera na hřídeli: hloubka nad válcem); plochy výsledku určí roviny tělesa (brepRequirements)
     const cutBox = new Set(doc.features.filter((f) => !f.suppressed && f.type === "box" && !f.dirDef && !f.positionRef && (f.mode === "cut" || aux.some((b) => b.op === "cut" && b.features.includes(f.id)))).map((f) => f.id));
     reqs = reqs.filter((q) => !replacedByBrep(q) && !(/^box(?:pos)?:/.test(q.id) && cutBox.has(q.featureId ?? "")));
+    // díra z historie, kterou další prvek celou odebral (Ø20 uvnitř Ø30 skrz), v tělese není: její Ø a poloha se nepožadují
+    // (R8 by jinak odmítl export kvůli kótě, kterou nejde nakreslit) – jde do „nezkontrolováno“ jako u Chytrých kót
+    const brep = inp.brep;
+    const gone = new Set<string>();
+    for (const q of reqs) {
+      const m = /^hole:(\d+)$/.exec(q.id);
+      if (!m || !q.holes || q.holes.centers.some((c) => holeInBody(brep, c, q.holes!.dir, q.holes!.r))) continue;
+      gone.add(m[1]);
+      unchecked.push(tr("{0}: díra v geometrii nenalezena", q.source));
+    }
+    const goneAt = (q: DimReq) => q.id.startsWith("holepos:") && !!q.hole && !!q.point && !holeInBody(brep, q.point, AXV[AXN[q.hole.ka]], q.hole.r);
+    reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
     const b = brepRequirements(inp.brep, reqs, bbox, featureNames(doc));
     reqs = [...reqs, ...b.reqs];
     unchecked.push(...b.unchecked);

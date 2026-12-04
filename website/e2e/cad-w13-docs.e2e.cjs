@@ -121,7 +121,9 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       const has = (t) => cm.some((x) => x.t === t && !x.d);
       ok(has('Upravit podsestavu v kontextu') && has('Otevřít v nové záložce (kopie)') && has('Rozpustit podsestavu') && has('Uložit podsestavu (.mncad)') && !cm.some((x) => /^Upravit díl|^Uložit díl/.test(x.t)), '14: pravé tlačítko na podsestavě ve stromu ' + JSON.stringify(cm.map((x) => x.t + (x.d ? '(off)' : ''))));
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-      await treeRow(p, sub.name).click(); await p.waitForTimeout(300);
+      // vlna 24 (QA3-U05): Esc zavře jen kontextovou nabídku a výběr nezruší – podsestava vybraná pravým tlačítkem zůstává
+      // vybraná (dřív Esc výběr zrušil a sada ji klikem vybírala znovu; teď by ten klik výběr přepnul na „nic“)
+      ok(/bg-\[#dbe7f5\]/.test(await treeRow(p, sub.name).getAttribute('class')), '14: Esc zavře nabídku, podsestava zůstane vybraná (QA3-U05)');
       await clickRibbon(p, 'Podsestava'); await p.waitForTimeout(300);
       m = await menuItems(p);
       ok(m.some((x) => x.t === 'Otevřít v nové záložce (kopie)' && !x.d) && m.some((x) => x.t === 'Upravit v kontextu' && !x.d), '14: nabídka má Otevřít v nové záložce (kopie) a Upravit v kontextu: ' + JSON.stringify(m.map((x) => x.t)));
@@ -280,8 +282,9 @@ const zipNames = (buf) => { const out = []; for (let i = 0; i + 46 < buf.length;
       const log = await run(p, 'výkres export pdf vše');
       f = await dl.catch(() => null);
       const txtPages = f ? pdfPages(fs.readFileSync(await f.path())) : 0;
-      // kolo 7 (22i, vědomě upraveno): listy bez nepředepsaných tolerancí mají ⚠ – zápis ℹ „· nálezy níže“, ne ✓
-      ok(/ℹ výkres PDF, listů 2: Hridel_Vykres_2_vykres\.pdf · [\d\s,.]+ (B|kB|MB) · výkres PDF – staženo \(bez dialogu\) · nálezy níže/.test(log) && f && f.suggestedFilename() === 'Hridel_Vykres_2_vykres.pdf' && txtPages === 2, '17: text výkres export pdf vše → ' + ((log.match(/✓ výkres[^\n]*/) || [''])[0]) + ' · stažení ' + (f && f.suggestedFilename()) + `, stran ${txtPages}`);
+      // kolo 7 (22i): listy bez nepředepsaných tolerancí měly ⚠ – zápis ℹ „· nálezy níže“; vlna 24 (stopa t, R9a): nový list má
+      // v hlavičce výchozí ISO 2768-mK, nálezy nejsou → zápis ✓ bez „nálezy níže“
+      ok(/✓ výkres PDF, listů 2: Hridel_Vykres_2_vykres\.pdf · [\d\s,.]+ (B|kB|MB) · výkres PDF – staženo \(bez dialogu\)(?! · nálezy)/.test(log) && f && f.suggestedFilename() === 'Hridel_Vykres_2_vykres.pdf' && txtPages === 2, '17: text výkres export pdf vše → ' + ((log.match(/✓ výkres[^\n]*/) || [''])[0]) + ' · stažení ' + (f && f.suggestedFilename()) + `, stran ${txtPages}`);
       // jiný výkres téhož dílu = jiný soubor (nepřepíše export Výkresu 2)
       await p.selectOption('[data-drawing-select]', ''); await p.waitForTimeout(4000);
       dl = p.waitForEvent('download', { timeout: 120000 });

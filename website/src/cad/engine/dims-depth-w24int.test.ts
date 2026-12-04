@@ -114,6 +114,24 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
     expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
   }, 240_000);
 
+  it("díra Ø20 celá uvnitř pozdější díry Ø30 skrz: v tělese není → kóta se nepožaduje (nezkontrolováno), export projde", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Deska dvě díry"', "kvádr 120 80 20 střed", "díra 8 skrz v -45 -25 20 v 45 -25 20", "díra 20 skrz v 0 0 20", "díra 30 skrz v 0 0 20", "výkres A3 na šířku pohledy přední,horní", "výkres stav", "výkres export pdf"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
+    expect(checkLine(r)).toMatch(/nezkontrolováno: [^\n]*Díra 2: díra v geometrii nenalezena/);
+    expect(txt).not.toMatch(/chybí: [^\n]*Ø20 skrz/);
+    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+    expect(pdfs(host.files)).toHaveLength(1);
+  }, 240_000);
+
+  it("díra jen částečně překrytá jinou dírou zůstává položkou kontroly (Ø10 vedle Ø30)", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Deska díra vedle"', "kvádr 120 80 20 střed", "díra 10 skrz v 18 0 20", "díra 30 skrz v 0 0 20", "výkres A3 na šířku pohledy přední,horní", "výkres kontrola kót"].join("\n"), host);
+    expect(formatConsole(r)).toMatch(/\d+\. Ø10 skrz \(Díra 1\)/);
+    expect(formatConsole(r)).not.toMatch(/díra v geometrii nenalezena/);
+  }, 240_000);
+
   it("kapsa z odebraného kvádru (Chytré kóty bez popisu ↧) dál chce polohu dna Z 12 – beze změny", async () => {
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), ['nový díl "Kapsa"', "kvádr 100 60 20", "kvádr 40 20 8 v 30 20 12 odebrat", "výkres A3 na šířku pohledy přední,horní", "výkres nepředepsané ISO 2768-mK", "kótovat", "výkres kontrola kót"].join("\n"), host);

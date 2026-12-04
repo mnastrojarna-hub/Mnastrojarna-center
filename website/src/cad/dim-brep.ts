@@ -94,6 +94,14 @@ function historyHoles(hist: readonly DimReq[]): HistHole[] {
 }
 const coaxialHole = (hs: readonly HistHole[], p: V3, d: V3) => hs.some((h) => Math.abs(Math.abs(dot(h.dir, d)) - 1) < 1e-3 && axisDist(h.c, p, d) < 0.05);
 
+/**
+ * díra z historie je ve výsledném tělese: souosý vnitřní válec s poloměrem vrtání (u závitu vrták jádra ≈ 0,8 × jmenovitý
+ * poloměr). Díra, kterou další prvek celou odebral (Ø20 uvnitř Ø30 skrz), v tělese není – její kótu nejde nakreslit.
+ */
+export function holeInBody(g: PartGeom, c: V3, dir: V3, r: number): boolean {
+  return g.cyls.some((x) => !x.ext && Math.abs(Math.abs(dot(x.dir, dir)) - 1) < 1e-3 && axisDist(c, x.p, x.dir) < 0.05 && x.r <= r + 0.01 && x.r >= 0.6 * r - 0.01);
+}
+
 /** úhel sražení: krátký kužel / úzká šikmá rovina se standardním úhlem (jako Chytré kóty – drawing-dims.ts) */
 const STD_ANG = [15, 20, 30, 45, 60, 75];
 const stdAng = (a: number) => STD_ANG.find((x) => Math.abs(a - x) < 0.6);
