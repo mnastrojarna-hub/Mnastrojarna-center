@@ -38,6 +38,7 @@ import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaul
 import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
+import { uniqueTabTitle } from "@/cad/engine/runs";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
@@ -3477,7 +3478,8 @@ export function CadApp() {
       flash((e as Error).message);
     }
   };
-  const loadExample = (make: () => CadDoc) => openDocInTab(make());
+  // REG4-3-6: tatáž ukázka podruhé = „Příruba DN50 (2)“ (stejné pravidlo jako text `ukázka`, engine/runs.ts)
+  const loadExample = (make: () => CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(make()));
 
   // ---------- nástroje ----------
   const toggleMeasure = () => {

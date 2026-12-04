@@ -12,3 +12,4 @@ Nadřazená pozice	Übergeordnete Position
 Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.	Nur {0} von 4 Schrauben M12 (Y {1}) – neben den Führungssäulen Ø{2} passt auf {3} mm Länge keine weitere; alle 4 ermöglicht ein längerer Rahmen.
 {0} (t = {1} s, zjemněno mezi kroky {2} a {3})	{0} (t = {1} s, verfeinert zwischen Schritt {2} und {3})
     minimum leží mezi kroky – v hodnotách kroků není; graf v panelu ho ukazuje jako bod navíc (pohyb přejít minimum)	    das Minimum liegt zwischen Schritten – in den Schrittwerten fehlt es; das Diagramm im Panel zeigt es als zusätzlichen Punkt (bewegung gehe minimum)
+záložka „{0}“ už je otevřená – ukázka má název „{1}“ (záložka "{1}")	Registerkarte „{0}“ ist bereits offen – das Beispiel heißt „{1}“ (registerkarte "{1}")

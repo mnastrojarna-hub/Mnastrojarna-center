@@ -14167,6 +14167,7 @@ export const DE: Record<string, string> = {
  "záložka „{0}“ je otevřená {1}× – zadejte číslo: {2}": "Registerkarte „{0}“ ist {1}× offen – Nummer angeben: {2}",
  "záložka „{0}“ neexistuje – otevřené: {1}": "Registerkarte „{0}“ existiert nicht – geöffnet: {1}",
  "záložka „{0}“ není otevřená – záložky: {1}": "Registerkarte „{0}“ ist nicht offen – Registerkarten: {1}",
+ "záložka „{0}“ už je otevřená – ukázka má název „{1}“ (záložka \"{1}\")": "Registerkarte „{0}“ ist bereits offen – das Beispiel heißt „{1}“ (registerkarte \"{1}\")",
  "záložka „{0}“ už je otevřená, ale nezaložil ji stejný druh příkazu běhu (otevřený soubor, JSON, ruční práce) – dokument je v nové záložce (u nový díl / nová sestava ji převezme volba „znovu“)": "Tab „{0}“ ist bereits geöffnet, wurde aber nicht von derselben Art von Laufbefehl angelegt (geöffnete Datei, JSON, manuelle Arbeit) – das Dokument steht in einem neuen Tab (bei neues Teil / neue Baugruppe übernimmt ihn die Option „erneut“)",
  "záložka „{0}“ z dřívějšího běhu použita znovu – obsah nahrazen (novou záložku dá u nový díl / nová sestava volba „nový“)": "Tab „{0}“ aus einem früheren Lauf wiederverwendet – Inhalt ersetzt (bei neues Teil / neue Baugruppe gibt die Option „neu“ einen neuen Tab)",
  "záložka {0} není – záložky: {1}": "Registerkarte {0} gibt es nicht – Registerkarten: {1}",

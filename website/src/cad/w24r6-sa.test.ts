@@ -12,7 +12,8 @@
  *  * RPL-N-BOM-STRUKT – `kusovník strukturovaně csv`: díly podsestavy s úrovní a nadřazenou pozicí, součet hmotností bez dvojího počtu;
  *  * RPL-28_ram – `rám formy 150 120 …`: závit M12 opěrné desky v plném materiálu, šroub bez místa se nevloží (ℹ s radou);
  *  * REG4-3-2 / VER4-b-AS-526 – `pohyb graf vůle`: zjemněné minimum mezi kroky je bod grafu (text i panel), ne jen hodnoty kroků;
- *  * RPL-POH-media – `pohyb export png | webm` v CLI: ℹ motion.export se souborem, velikostí, počtem snímků a SHA-256 (jako aplikace).
+ *  * RPL-POH-media – `pohyb export png | webm` v CLI: ℹ motion.export se souborem, velikostí, počtem snímků a SHA-256 (jako aplikace);
+ *  * REG4-3-6 – `ukázka příruba` dvakrát: druhá záložka „Příruba DN50 (2)“ (text i menu Ukázky), opakovaný běh obě převezme.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -29,6 +30,7 @@ import { memoryFileSink, memoryFileSource, type EngineHost } from "./engine/host
 import { MemoryWorkspace } from "./engine/memory-workspace";
 import { formatFull } from "./engine/protocol";
 import { runScript } from "./engine/run";
+import { uniqueTabTitle } from "./engine/runs";
 import { emptyDoc, type CadDoc, type Feature, type Vec3 } from "./types";
 import { springDocMaterial } from "./springs";
 
@@ -228,6 +230,28 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     expect(out).toMatch(new RegExp(`ℹ L7 motion\\.export "TX4_84_otisk": export snímků / videa: soubor ${esc(zip.file.name)} \\(${zip.data.length} B, 2 snímků, SHA-256 ${await sha(zip.data)}\\)`));
     expect(out).toMatch(new RegExp(`ℹ L8 motion\\.export "TX4_84_otisk": export snímků / videa: soubor ${esc(apng.file.name)} \\(${apng.data.length} B, 2 snímků, SHA-256 ${await sha(apng.data)}\\)`));
     expect(out).toMatch(/⚠ L8 motion\.video-format/);
+  }, 300_000);
+
+  it("REG4-3-6: ukázka příruba dvakrát – druhá záložka „Příruba DN50 (2)“, záložka \"…\" rozhodne; opakovaný běh obě převezme", async () => {
+    // přesný repro kontrolora (tmp4-v3/s/s1-ukazka.txt ř. 1–3) + výběr záložky
+    const ws = new MemoryWorkspace();
+    const script = ["ukázka", "ukázka příruba", "ukázka příruba", 'záložka "Příruba DN50"', 'záložka "Příruba DN50 (2)"'].join("\n");
+    const out = formatFull(await runScript(ws, script, host()));
+    expect(out).toMatch(/✓ L2 ukázka „Příruba DN50“ – nová záložka \(6 prvků\)/);
+    expect(out).toMatch(/✓ L3 ukázka „Příruba DN50 \(2\)“ – nová záložka \(6 prvků\)/);
+    expect(out).toMatch(/ℹ L3 msg\.note .*záložka „Příruba DN50“ už je otevřená – ukázka má název „Příruba DN50 \(2\)“/);
+    expect(out).not.toMatch(/je otevřená 2×/);
+    expect(out).not.toMatch(/✗/);
+    expect(ws.tabs().map((t) => t.title).filter((t) => t.startsWith("Příruba"))).toEqual(["Příruba DN50", "Příruba DN50 (2)"]);
+    // druhý běh téhož skriptu (jako --resume / window.mncad.run podruhé): převezme obě záložky, žádná třetí
+    const again = formatFull(await runScript(ws, script, host()));
+    expect(again).toMatch(/✓ L2 ukázka „Příruba DN50“ – znovu použitá záložka z dřívějšího běhu/);
+    expect(again).toMatch(/✓ L3 ukázka „Příruba DN50 \(2\)“ – znovu použitá záložka z dřívějšího běhu/);
+    expect(ws.tabs().filter((t) => t.title.startsWith("Příruba"))).toHaveLength(2);
+    // GUI menu Ukázky: stejné pravidlo (uniqueTabTitle)
+    expect(uniqueTabTitle("Příruba DN50", ["Příruba DN50"])).toBe("Příruba DN50 (2)");
+    expect(uniqueTabTitle("Příruba DN50", ["příruba dn50 ", "Příruba DN50 (2)"])).toBe("Příruba DN50 (3)");
+    expect(uniqueTabTitle("Čep", ["Příruba DN50"])).toBe("Čep");
   }, 300_000);
 
   it("REG4-3-2 / VER4-b-AS-526: graf vůle obsahuje zjemněné minimum mezi kroky (0 mm v t = 0,5 s) – text i body grafu panelu", async () => {

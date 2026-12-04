@@ -14167,6 +14167,7 @@ export const EN: Record<string, string> = {
  "záložka „{0}“ je otevřená {1}× – zadejte číslo: {2}": "tab „{0}“ is open {1}× – give its number: {2}",
  "záložka „{0}“ neexistuje – otevřené: {1}": "tab “{0}” does not exist – open: {1}",
  "záložka „{0}“ není otevřená – záložky: {1}": "tab „{0}“ is not open – tabs: {1}",
+ "záložka „{0}“ už je otevřená – ukázka má název „{1}“ (záložka \"{1}\")": "tab “{0}” is already open – the example is named “{1}” (tab \"{1}\")",
  "záložka „{0}“ už je otevřená, ale nezaložil ji stejný druh příkazu běhu (otevřený soubor, JSON, ruční práce) – dokument je v nové záložce (u nový díl / nová sestava ji převezme volba „znovu“)": "the tab “{0}” is already open but was not created by the same kind of run command (opened file, JSON, manual work) – the document is in a new tab (for new part / new assembly the option “again” takes it over)",
  "záložka „{0}“ z dřívějšího běhu použita znovu – obsah nahrazen (novou záložku dá u nový díl / nová sestava volba „nový“)": "the tab “{0}” from an earlier run was reused – content replaced (for new part / new assembly the option “new” gives a new tab)",
  "záložka {0} není – záložky: {1}": "there is no tab {0} – tabs: {1}",

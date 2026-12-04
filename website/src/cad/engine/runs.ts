@@ -39,6 +39,32 @@ export function planRunDoc(ws: Workspace, name: string, kind: RunDocKind, origin
   return hit ? { reuse: hit.id } : { taken: free.length > 0 };
 }
 
+/**
+ * REG4-3-6: první název „Název“, „Název (2)“, „Název (3)“…, který nemá žádná otevřená záložka (bez ohledu na velikost písmen,
+ * shodně s `záložka "…"`) – nebo který opakovaný běh převezme (`planRunDoc` → reuse). Dokument, který běh zakládá vždy znovu
+ * pod pevným názvem (`ukázka příruba` dvakrát), tak nedá dvě záložky „Příruba DN50“, mezi kterými by `záložka "Příruba DN50"`
+ * nerozhodla. Stejné pravidlo pro menu Ukázky v aplikaci (`uniqueTabTitle`).
+ */
+export function freeRunDocName(ws: Workspace, name: string, kind: RunDocKind, origin: RunOrigin): string {
+  const titles = ws.tabs().map((t) => t.title);
+  for (let k = 1; k < 1000; k++) {
+    const n = k === 1 ? name : `${name} (${k})`;
+    if (planRunDoc(ws, n, kind, origin).reuse !== undefined) return n;
+    if (n === uniqueTabTitle(n, titles)) return n;
+  }
+  return name;
+}
+
+/** první z „Název“, „Název (2)“… mimo `titles` (bez ohledu na velikost písmen a okrajové mezery) */
+export function uniqueTabTitle(name: string, titles: readonly string[]): string {
+  const taken = new Set(titles.map((t) => t.trim().toLowerCase()));
+  for (let k = 1; k < 1000; k++) {
+    const n = k === 1 ? name : `${name} (${k})`;
+    if (!taken.has(n.trim().toLowerCase())) return n;
+  }
+  return name;
+}
+
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * Výchozí (i číslovaný) název dokumentu – „Nový díl“, „Nová sestava 3“, „Nový 2D výkres“ v jazyce běhu i česky. Takový
