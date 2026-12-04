@@ -1,0 +1,99 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-14 CELO",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "bumf8e4",
+   "name": "Ozubené kolo m2 z12",
+   "type": "ext",
+   "ext": "gear.spur",
+   "data": {
+    "m": 2,
+    "z": 12,
+    "b": 10,
+    "alpha": 20,
+    "x": 0.3,
+    "rack": "A",
+    "ha": 1,
+    "hf": 1.25,
+    "rho": 0.38,
+    "k": 0.1,
+    "ballD": 4,
+    "bore": 0,
+    "keyway": false,
+    "hubD": 0,
+    "hubL": 0,
+    "hubSide": "top",
+    "setScrew": "",
+    "holesN": 0,
+    "holesD": 0,
+    "holesPcd": 0,
+    "webT": 0,
+    "chamfer": 0,
+    "mateZ": 36,
+    "aw": 48.6,
+    "jn": 0.05,
+    "out": "blank",
+    "mode": "new",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  },
+  {
+   "id": "ybgnpku",
+   "name": "Ozubené kolo m2 z12 (2)",
+   "type": "ext",
+   "ext": "gear.spur",
+   "data": {
+    "m": 2,
+    "z": 12,
+    "b": 10,
+    "alpha": 20,
+    "x": 0.3,
+    "rack": "A",
+    "ha": 1,
+    "hf": 1.25,
+    "rho": 0.38,
+    "k": 0.1,
+    "ballD": 4,
+    "bore": 0,
+    "keyway": false,
+    "hubD": 0,
+    "hubL": 0,
+    "hubSide": "top",
+    "setScrew": "",
+    "holesN": 0,
+    "holesD": 0,
+    "holesPcd": 0,
+    "webT": 0,
+    "chamfer": 0,
+    "mateZ": 36,
+    "aw": 48.6,
+    "jn": 0.05,
+    "out": "teeth",
+    "mode": "cut",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  }
+ ],
+ "modelRev": "r·cc2931"
+}

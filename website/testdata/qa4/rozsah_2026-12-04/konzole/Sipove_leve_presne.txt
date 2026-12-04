@@ -1,0 +1,122 @@
+Browser tab: 17, Title: "Mnástrojárna CAD – online 3D/2D CAD zdarma | Mnástrojárna", URL: "https://www.mnastrojarna.cz/cad/".
+0 AXWebArea Mnástrojárna CAD – online 3D/2D CAD zdarma | Mnástrojárna, URL: mnastrojarna.cz/cad/
+	1 link Description: Přeskočit na obsah, Value: mnastrojarna.cz/cad/#obsah
+	2 container
+		3 link Description: MNÁSTROJÁRNA CAD, Help: Zpět na web mnastrojarna.cz, Value: mnastrojarna.cz/
+		4 button Nový díl
+		5 button Otevřít / importovat (Ctrl+O)
+		6 button Uložit projekt (Ctrl+S)
+		7 button Zpět (Ctrl+Z)
+		8 button (disabled) Znovu (Ctrl+Y)
+		9 tab group Otevřené dokumenty
+			10 tab (selectable, settable, boolean) Description: Zavřít Pastorek m2 z21, Value: 0, Pastorek m2 z21 Zavřít Pastorek m2 z21
+Pastorek m2 z21
+			241 tab (selectable, settable, boolean) Description: Zavřít Kolo m2 z60, Value: 0, Kolo m2 z60 Zavřít Kolo m2 z60
+Kolo m2 z60
+			242 tab (selectable, settable, boolean) Description: Zavřít Soukolí m2 z21/z60, Value: 0, Soukolí m2 z21/z60 Zavřít Soukolí m2 z21/z60
+Soukolí m2 z21/z60
+			243 tab (selected, settable, boolean) Ozubené kolo m2 z24 Zavřít Ozubené kolo m2 z24, Value: 1
+				244 button Ozubené kolo m2 z24, Help: Aktivní dokument – název lze přepsat
+					245 text field (settable) Description: Název dokumentu, Value: Ozubené kolo m2 z24
+				246 button Description: Zavřít Ozubené kolo m2 z24, Help: Zavřít záložku (prostřední tlačítko)
+			14 button Description: Nová záložka, Help: Nový díl v nové záložce
+		15 button Softwarové zobrazení – WebGL není dostupné · omezení, Help: Bez WebGL náhled nekreslí: • perspektiva – náhled je vždy pravoúhlý → pohledy a otáčení fungují • gizmo přesunu a otočení komponenty → poloha číslem v panelu komponenty nebo textem „sestava komponenta …“ • skici v modelu → skica se kreslí a upravuje ve 2D editoru skici • pomocné roviny, osy a body → seznam v historii prvků, textem „stav“ • mřížka a osy prostoru → rozměry ukazuje „stav“ a panel Měření • analýzy ploch – zebra, úkosy, tloušťka stěny, křivost → číselné výsledky textem („analýza úkosů“, „měřit“) • barevná mapa odchylek a úkosů na modelu → odchylky číselně v protokolu „porovnat“ • duchové – průhledné porovnání s referencí nebo předchozí polohou → výsledek „porovnat“ v protokolu • grafika měření a stopa bodu pohybové studie → hodnoty v panelu Měření, v panelu Pohyb a textem „měřit“ / „pohyb stav“ • hřebeny křivosti a řídicí body ploch třídy A → návaznost ploch textem („analýza návaznosti“, „analýza hřebenu“) Výběr hran a ploch bez 3D okna: • klik v náhledu vybere plochu, hranu nebo vrchol (Ctrl / Shift přidá, tažení = výběr oknem) • „Ze seznamu…“ ve formuláři prvku – plochy a hrany podle čísla a popisu • textem „vyber F3 E2“ nebo window.mncad.select([…])
+			16 text Softwarové zobrazení – WebGL není dostupné
+			17 text · 
+			18 text omezení
+		19 text OCCT · 3364 ms
+		20 container Výpočty aplikace (id, stav, revize vstupu): v6 stavba modelu · dokončeno · Ozubené kolo m2 z24 r·600351 · 3,4 s v5 stavba modelu · dokončeno · Ozubené kolo m2 z24 r·98fb62 · 19,1 s v4 stavba modelu · dokončeno · Nový díl r·f4ef29 · 0,0 s v3 stavba modelu · dokončeno · Kolo m2 z60 r·3de576 · 1,9 s v2 stavba modelu · nahrazeno · Pastorek m2 z21 r·425912 · 1,1 s v1 stavba modelu · dokončeno · Nový díl r·f4ef29 · 0,0 s
+			21 text v6 stavba modelu  ·  dokončeno  · r·600351
+		22 button Paleta příkazů (Ctrl+K)
+		23 button Nastavení (Ctrl+,)
+		24 button Description: Sdílet odkazem, Help: Sdílet odkazem (WhatsApp, e-mail, Teams…) – příjemce otevře díl v prohlížeči
+		25 button (collapsed) Description: Nápověda, Help: Nápověda: dokumentace a návod k obsluze, příručka PDF, klávesové zkratky, Secondary Actions: Expand
+		26 button Poptat výrobu
+			27 text Poptat
+			28 text výrobu
+		29 button Soubor
+		247 button Tvorba
+		248 button Plochy
+		249 button Plech
+		250 button Svařence
+		34 button Nástroje
+		35 button Zobrazení
+		36 button Výkres
+		37 button Data
+		348 button Měřit
+		349 button Vlastnosti
+		350 button Filtr: Vše
+			351 text Filtr: Vše
+			352 text ▼
+		353 button Hmotnost
+		354 button Řez
+		355 button Porovnat s referencí
+		356 text Analýza
+		357 button Proměnné
+		358 button Stavy dílu
+		359 text Parametrizace
+		360 button Formařské nástroje
+		361 text Formy
+		362 button Kontrola geometrie
+		363 button Sjednotit plochy
+		364 button Tloušťka stěn
+		365 text Geometrie
+		107 container
+			320 button Historie
+			321 button Proměnné
+			322 button Stavy
+			323 text Ozubené kolo m2 z24 Rovina XY Rovina XZ Rovina YZ
+			366 text Ozubené kolo m2 z24
+			370 text Kontrola geometrie 1 MATERIÁL
+			324 pop up button (collapsed, settable) MATERIÁL, Value: Ocel (7.85 g/cm³), Secondary Actions: Expand
+				325 menu
+					326 (selected) Ocel (7.85 g/cm³)
+					327 Nerez (7.95 g/cm³)
+					328 Hliník (2.7 g/cm³)
+					329 Mosaz (8.5 g/cm³)
+					330 Měď (8.96 g/cm³)
+					331 Titan (4.43 g/cm³)
+					332 POM (plast) (1.41 g/cm³)
+					333 1.2311 (40CrMnMo7) – formy (7.85 g/cm³)
+					334 1.2343 (X38CrMoV5-1) – kalená (7.8 g/cm³)
+					335 1.2738 (40CrMnNiMo8-6-4) (7.85 g/cm³)
+					336 1.1730 (C45U) – desky (7.85 g/cm³)
+					337 1.7131 (16MnCr5) – vedení (7.85 g/cm³)
+					338 1.2516 – vyhazovače (7.85 g/cm³)
+			339 text OZNAČENÍ MATERIÁLU (RAZÍTKO)
+			340 text field (settable) Description: Označení materiálu do razítka, Help: Volný text do razítka výkresu, např. ČSN 11 423 nebo 1.0503 – pozná-li se z něj třída (ocel, nerez, hliník…), nastaví i hustotu; jinak hustota zůstává podle třídy výše (⚠); přenáší se odkazem i souborem
+		129 container
+			130 container
+				131 image Náhled modelu bez WebGL
+				133 checkbox Izometrie, Help: Pohled: Izometrie, Value: 1
+				134 checkbox Přední, Help: Pohled: Přední, Value: 0
+				135 checkbox Zadní, Help: Pohled: Zadní, Value: 0
+				136 checkbox Horní, Help: Pohled: Horní, Value: 0
+				137 checkbox Spodní, Help: Pohled: Spodní, Value: 0
+				138 checkbox Levý, Help: Pohled: Levý, Value: 0
+				139 checkbox Pravý, Help: Pohled: Pravý, Value: 0
+				140 button Přizpůsobit, Help: Vejít celý model do okna (F)
+				141 button Oddálit
+				142 button Přiblížit
+				143 button (collapsed) Proč nevidím 3D?, Secondary Actions: Expand
+				371 text Softwarový náhled · 36 126 trojúhelníků · 33 ms
+			144 container
+				145 text Softwarové zobrazení – WebGL není dostupné . Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení), kolečko zoom. Klik vybere plochu, hranu nebo vrchol (Ctrl/Shift přidá), textem „vyber F3 E2“ nebo window.mncad.select([…]). Plné 3D: Chrome s --enable-unsafe-swiftshader bez --disable-software-rasterizer.
+				146 button Skrýt
+			368 text 59,4  ×  59,4  ×  30,0  mm V  35,4 cm³ Ocel 0,278 kg
+			369 button platné · přesná kontrola, Help: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 358 · 0,73 s
+		148 text » Filtr výběru: Vše · klikněte na entitu · pravé tlačítko = nabídka
+		149 container Filtr výběru (co se vybírá kliknutím)
+			150 text Filtr
+			151 pop up button (collapsed, settable) Filtr, Value: Vše, Secondary Actions: Expand
+				152 menu
+					153 (selected) Vše
+					343 Prvek
+					155 Plocha
+					156 Hrana
+					157 Bod
+					158 Těleso / tvar
+		159 text mm · pravoúhlá (perspektiva jen ve WebGL)
+		160 text Otáčení: pravé tl. · Posun: prostřední · Okno: levé tl. (← křížení)
+
+The focused UI element is 0 AXWebArea Mnástrojárna CAD – online 3D/2D CAD zdarma | Mnástrojárna, URL: mnastrojarna.cz/cad/

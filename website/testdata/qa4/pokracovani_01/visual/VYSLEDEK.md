@@ -1,0 +1,7 @@
+# Živá kontrola 106, 108 a 109 · 3. 12. 2026
+
+V nové kartě pracovního CADu otevřena uživatelským tlačítkem dodaná ukázka Příruba DN50. Jeden díl, objem 406,62 cm³, izometrie, softwarový náhled. Snímky jsou z plátna po zavření konzole. Každý snímek doprovází strom viditelného UI. Textové příkazy jsou také v záznamech konzole. Výsledky platí pro tento jeden díl a zkoušený režim.
+
+* **106 · prošlo pro drátové zobrazení**. Tlačítko Drátový (02) i „zobraz drátový“ (06) zobrazují zadní obrysy a průchozí otvory bez výplní. Text se spouštěl po ruční změně na stínovaný s hranami. Ve stejném výřezu x=474…2199, y=400…1389 obou snímků se liší o více než 25 v alespoň jednom barevném kanálu jen 30 z 1 708 740 pixelů. Snímky 03–05 dokládají také tři oddělené ruční volby. Snímek 01 ukazuje výchozí vzhled, nikoli nově zadaný styl.
+* **108 · prošlo pro „řez X 0“**. Vstup „zobraz hrany“ a „řez X 0“. Snímek 07 ukazuje otevření náboje, průchozí válcový otvor a červeně odlišená čela roviny řezu. Po „řez vyp“ jsou na snímku 08 znovu všechny montážní otvory a celý náboj. Objem tělesa se nemění.
+* **109 · prošlo pro „barva plochy horní #f02010“ i obnovu**. Na 08 je červený pouze horní mezikruhový povrch náboje, tělo i spodní příruba zůstaly šedé. Po „barva plochy horní výchozí“ je na 09 stejná plocha opět šedá. Z 43 081 červených pixelů (R>150, G<80, B<80) ve výřezu zbylo 0. Zobrazení se tedy ověřilo také v softwarovém režimu. Vizuální shoda s plným WebGL se samostatně neposuzovala.

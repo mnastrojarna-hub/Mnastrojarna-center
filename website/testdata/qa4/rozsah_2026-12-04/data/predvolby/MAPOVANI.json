@@ -1,0 +1,73 @@
+{
+  "dil": "Příruba DN50, více nově otevřených instancí, 165,0 × 165,0 × 48,0 mm, 406,6 cm³, 4 212 trojúhelníků",
+  "predvolby": [
+    {
+      "id": "SETV-015",
+      "alias": [
+        "ZO-014",
+        "ZO-015"
+      ],
+      "ovladac": "Nastavení → Zobrazení → Pravoúhlé promítání jako výchozí.",
+      "vysledek": "Uložení a převzetí novým dokumentem prošlo v obou směrech. Pás Perspektiva / Pravoúhlá mění stejnou trvalou předvolbu.",
+      "vizualni_omezeni": "Při žádané perspektivě se rozsvítí Perspektiva, ale stavový řádek hlásí „mm · pravoúhlá (perspektiva jen ve WebGL)“. Ověření perspektivního obrazu je blokováno.",
+      "nova_funkce": false
+    },
+    {
+      "id": "SETV-016",
+      "alias": [
+        "ZO-016"
+      ],
+      "ovladac": "Nastavení → Zobrazení → Mřížka a osy.",
+      "vysledek": "Uložení a převzetí novým dokumentem prošlo v obou směrech. Mřížka a osy z pásu mění stejnou trvalou předvolbu.",
+      "vizualni_omezeni": "Nápověda u softwarového náhledu výslovně uvádí mřížku a osy prostoru mezi nevykreslenými prvky. Ověření viditelné mřížky v prostoru je blokováno.",
+      "nova_funkce": false
+    }
+  ],
+  "postup": [
+    "Při otevření v nastavení této relace bylo pravoúhlé promítání vypnuto a mřížka zapnuta.",
+    "V Nastavení zapnout pravoúhlé promítání, vypnout mřížku a uložit OK. V nové kartě z úvodní obrazovky otevřít samostatnou kopii Příruba DN50. Stav pásu i uložených předvoleb odpovídá.",
+    "Vrátit původní hodnoty (pravoúhlé vypnuto, mřížka zapnuta) a v další nové kartě otevřít stejnou přírubu. Stav potvrzuje opačný výsledek.",
+    "Přímo na pásu Zobrazení kliknout Pravoúhlá a Mřížka a osy a ověřit, že nastavení změnilo obě hodnoty. V další nové kartě opět otevřít stejnou přírubu. Počáteční stav pásu a Nastavení znovu převzal tutéž dvojici jako po změně v předvolbách.",
+    "Obnovit obě původní hodnoty a po OK znovu otevřít předvolby. Konečný stav odpovídá vstupu."
+  ],
+  "nove_dily": {
+    "novy_dil_ON_OFF.json": {
+      "aktivni": [
+        "Pravoúhlá"
+      ],
+      "stav": "mm · pravoúhlá",
+      "sit": "Softwarový náhled · 4 212 trojúhelníků · 52 ms"
+    },
+    "novy_dil_OFF_ON.json": {
+      "aktivni": [
+        "Perspektiva",
+        "Mřížka a osy"
+      ],
+      "stav": "mm · pravoúhlá (perspektiva jen ve WebGL)",
+      "sit": "Softwarový náhled · 4 212 trojúhelníků · 38 ms"
+    },
+    "14_novy_dil_po_pasu.json": {
+      "aktivni": [
+        "Pravoúhlá"
+      ],
+      "stav": "mm · pravoúhlá",
+      "sit": "Softwarový náhled · 4 212 trojúhelníků · 69 ms"
+    }
+  },
+  "faze_a_soubory": [
+    "03_zobrazeni_pred.txt",
+    "04_docasne_ON_OFF.txt",
+    "08_nova_relace_predvolby.txt",
+    "11_overene_obnoveni.txt",
+    "13_predvolby_po_pasu.txt",
+    "15_nova_relace_po_pasu.txt",
+    "16_obnoveno_po_pasu.txt"
+  ],
+  "omezujici_hlaseni": "10_omezeni.txt",
+  "snimky": [
+    "promitani_ON_mrizka_OFF.png",
+    "promitani_OFF_mrizka_ON.png"
+  ],
+  "dopad_na_jmenovatel": 0,
+  "poznámka": "Vykreslení v plném WebGL nebylo v tomto softwarovém prostředí pozorovatelné. Snímky obrazovky slouží jako ilustrace konkrétního softwarového náhledu."
+}

@@ -1,0 +1,11 @@
+# Výrobní výkres · porovnání skutečných příkazů se seznamem 772
+
+Ve skutečném editoru výkresů při práci na přírubě DN50 (model r·ae3050) a vrtané desce (r·b23f8e) bylo identifikováno a předvedeno osm odlišných uživatelských úkonů bez samostatného přesně odpovídajícího ID v původním seznamu 772. Šest běžných scénářů vyhovělo a dva selhaly. Úplná tabulka s kroky a soubory je v [VYKRES_ROZSIRENI.csv](VYKRES_ROZSIRENI.csv). Původních 67 řádků pro výrobní výkres znamená 59 VY + 7 VYK-DIM + 1 VYK-REV. Některé nově rozlišené operace už dříve uváděla textová konzole. Čísla se vztahují na samostatně vedené ruční operace.
+
+Pro režim poloh děr se započítává jedna funkce, i když má čtyři volby. Standardní průměty se rovněž počítají jen jednou. Podobně jsou obě délky posunu skupiny jediná funkce. Nad rámec těchto osmi operací proběhly dva samostatné navigační testy výkresového editoru. Po započtení přiblížení/oddálení jako jednoho příkazu a návratu na celý list jako dalšího vychází deset nově vykázaných funkcí (8 prošlo, 2 selhaly). Změny reálné velikosti a umístění papíru ve viewportu a výroby v měřítku 1:1 zachycuje [VYKRES_NAVIGACE.csv](VYKRES_NAVIGACE.csv).
+
+Nejzávažnější společný projev je uvnitř kontroly výkresu. Nad položkou „Ø88 · Náboj“ je i ve výkresu s jednoznačně válcovým nábojem nabídnuté tlačítko k vložení konkrétní kóty. Do listu se kóta nepřenesla. Hromadné vložení devíti návrhů pak vyřešilo dvě z devíti původně chybějících velikostí. Podklady obsahují stav před akcí, výkresy po ní a výsledek provedení přes konzoli. Vývojáři mohou pro tento díl ověřit, zda každá navržená operace vkládá správnou kótu, případně proveditelnost oznámit u daného návrhu už při výběru.
+
+**Chybná výrobní hodnota je přiřazena ke konkrétnímu návrhu.** V nativním protokolu 23 má příkaz na řádku 3 výsledek „a4 46,5 (48 (výška Z))“. Model má podle měření obálku 165 × 165 × 48 mm. Při druhém požadavku se znovu vloží 46,5; kontrola dále požaduje rozměr 48 a navíc hlásí překryv textů. Ve výrobním SVG 21–22 je vidět 46,5. Akceptační test má porovnat vytvořenou hodnotu s požadovanými 48 mm a zabránit opakovanému vkládání téhož chybného údaje.
+
+Kontrola byla cílená na nabídky a stavy zde popsaných dvou výkresů. Další kontexty u jiných druhů výkresů mohou zpřístupnit další ovladače.

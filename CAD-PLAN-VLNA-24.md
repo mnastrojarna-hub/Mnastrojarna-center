@@ -766,6 +766,27 @@ Rejstřík `website/testdata/qa4/REJSTRIK_NALEZU_TEXT_GUI.csv` má **177 řádk�
 a analýzy), g2 (modelové prvky), h1 (2D, akce, soukolí, média) a h2 (vazby a kolize). Každá stopa pracuje ve vlastním worktree
 `w24r3b-<stopa>`. Sloučí je až integrátor kola 4.
 
+### 13.3 Navázání protokolu TEXT/GUI (dodáno 4. 12. dopoledne) – kolo 4
+
+Druhá dodávka testovala stále produkci z 29. 11. a evidovala 871 ručních ovladačů: 753 prošlo, 101 selhalo a 17 je blokovaných.
+Data jsou ve `website/testdata/qa4/` a podrobnosti v kapitole „Navázání 4. 12.“ v README. Rejstřík TEXT/GUI má nově
+**261 řádků**: přibylo 84 a u 40 existujících se doplnil doklad.
+
+| Skupina | Řádků | Jak se řeší v kole 4 |
+| --- | --- | --- |
+| Selhání s odkazem na nález QA-3 (B13, B17, B20–B24, B45, B55, B80, B91 aj.) | 62 + část doplněných | Scénář 4. 12. se zopakuje na HEAD. Když projde, řádek převezme stav nálezu QA-3 a odkáže na jeho regresní test. Když neprojde, je to nová oprava se samostatným testem. |
+| Rychlá kontrola tělesa projde, přesná po načtení STEP ne (`TG2-PRESNA-KONTROLA`, souhrnný řádek) | závit M30×2, šnekové kolo, šnekové soukolí, kopule, N-stranná výplň, průnik těles, STEP se setbackem | Výstupní brána musí dělat úplnou kontrolu po zpětném načtení STEP. Každý případ dostane test na objem a na počet vadných ploch, který musí být 0. |
+| Výkres | `TG2-VYK-48`, VYK-ROZ-07/08 | Výšku 48 mm nesmí brána vložit jako 46,5 mm. Opakované přidání nesmí vytvořit duplikát. Jednotlivé „Přidat kótu“ kótu skutečně přidá. |
+| Ozubení | `TG2-TABULKA-2X`, `TG2-SOUKOLI-PRUVODCE`, GEAR-09, PAIR-08 | Na listu je jedna tabulka pro vyráběné ozubení (R22). Průvodce soukolím převezme šířku i posunutí profilu. Šnek a šnekové kolo projdou přesnou kontrolou. |
+| Modelování | TV-005 (směr šablonování), TV-034 (průnik těles), TV-036 (rovina ze dvou mimoběžných hran), PL-021 (přechodová plocha se složí), NAV-04 (smazání použité proměnné) | Každý řádek se zopakuje, opraví a dostane regresní test. U PL-021 musí CAD na degenerovaný přechod upozornit. |
+| Ovládání | KEY-039 (Zobrazit vše ořízne text kóty ve skice), SETV-018/019 (vypnutí osového kříže a štítků nefunguje), 2DTR-004 (2D Kopie: posunutí + Enter vytvoří 0 kopií) | Oprava a e2e. |
+| Souřadný systém | TV-039, `TG2-CS-ROVINA` | Rámec jde použít jako rovina skici z GUI i z konzole. Panel vypíše výsledné osy X a Y. |
+| Blokováno prostředím auditu (bez WebGL) | 6 + doplněné | Ověří se v e2e s WebGL (swiftshader). Kde jde o čistě vizuální funkci, doplní se číselná nebo textová cesta. Jinak řádek dostane stav „není chyba CADu“ s dokladem. |
+
+Řádky NAB-106, NAB-108, NAB-109 a POH-media auditor 4. 12. doložil jako správné. Při přestavbě rejstříku se uzavřou jako
+„není chyba CADu“ s odkazem na `pokracovani_01/visual` a `pokracovani_01/media`. NAB-157 zůstává otevřený: chybí doklad
+o nahrání souboru na veřejný server z textové konzole.
+
 **Mimo kolo 1 zůstává:** pravidla R8–R21 a protokol 1 : 1 (K1, K2), živý odkaz (K13), přepočet výkresu (K14), audit ovládání (K11),
 zbylá selhání QA-3 mimo seznam výše (plochy PL-007/011/015/020/022, kopule, lem, vačka, skica SK-001/019/039 aj.), rozdělané
 kolo 7b vlny 22 a kolo 5 vlny 23.

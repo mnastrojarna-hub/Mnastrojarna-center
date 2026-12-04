@@ -1,0 +1,54 @@
+{
+  "jednotka": "mm³",
+  "vnejsi_vychozi_valec": 8482.300164692442,
+  "vnitrni_vychozi_trubka": 9236.282401553992,
+  "soubory": {
+    "Helix_pred.step": {
+      "sha256": "624227feea0beeb03f98ff3a73215db0a8e6a9facda2b9c5db2ce946bc4cfb2e",
+      "telesa": 1,
+      "plochy": 11,
+      "objem": 8163.146073574813,
+      "rychla_platnost": true,
+      "presna_platnost": false,
+      "pocet_presne_neplatnych_ploch": 7
+    },
+    "Helix_prunik.step": {
+      "sha256": "4fc644bbf77855cbf47f4b0e47d5cfbc4388a52c229e2736f0c2d1374c2c55ee",
+      "telesa": 1,
+      "plochy": 9,
+      "objem": 319.1540910759059,
+      "rychla_platnost": true,
+      "presna_platnost": false,
+      "pocet_presne_neplatnych_ploch": 6
+    },
+    "Helix_vnitrni_pridat.step": {
+      "sha256": "d94e1d2cbdf036dfd698fc309c734c6f269879923408fb8e9cf40fe6f586581e",
+      "telesa": 1,
+      "plochy": 12,
+      "objem": 9517.815072474486,
+      "rychla_platnost": true,
+      "presna_platnost": false,
+      "pocet_presne_neplatnych_ploch": 7
+    },
+    "Helix_vnitrni_odebrat.step": {
+      "sha256": "aaf521a1289373870a96cbfb33353d331fffcc232f2fd62cc2779d913c6d511a",
+      "telesa": 1,
+      "plochy": 10,
+      "objem": 9077.358315630183,
+      "rychla_platnost": true,
+      "presna_platnost": false,
+      "pocet_presne_neplatnych_ploch": 6
+    },
+    "Helix_vnitrni_prunik.step": {
+      "sha256": "ce412754e0577b7c64d1918a913ce55fecaf6385dbe5e759464b4b1b968124a4",
+      "telesa": 1,
+      "plochy": 8,
+      "objem": 158.92408498397515,
+      "rychla_platnost": true,
+      "presna_platnost": false,
+      "pocet_presne_neplatnych_ploch": 5
+    }
+  },
+  "vnejsi_odchylka_od_identity_rozdil_plus_prunik_minus_valec": -4.172215994913131e-08,
+  "vnitrni_odchylka_od_identity_rozdil_plus_prunik_minus_trubka": -9.398336260346696e-07
+}
