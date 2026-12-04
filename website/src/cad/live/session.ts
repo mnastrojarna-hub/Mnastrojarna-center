@@ -572,7 +572,19 @@ export class LiveSession {
     if (this.closed || m.v !== 1 || typeof m.f !== "string" || m.f === this.me || typeof m.s !== "number" || typeof m.k !== "string" || typeof m.x !== "string") return;
     if (m.e !== this.sec.e) return; // jiná epocha (starý klíč / nový, který nemám) – nečitelné
     if (m.k === "op") this.stats.lastOpRecvAt = this.now();
-    this.inq = this.inq.then(() => this.receive(m)).catch((e) => this.log(`handle: ${(e as Error).message}`));
+    // podpis odesílatele se ověřuje hned (souběžně – WebCrypto mimo hlavní vlákno), zpracování jde dál v pořadí příchodu
+    const idv = Array.isArray(m.c) ? null : this.verifyId(m);
+    this.inq = this.inq.then(() => this.receive(m, idv)).catch((e) => this.log(`handle: ${(e as Error).message}`));
+  }
+  /** podpis odesílatele celé zprávy (klíč identity, jehož otiskem je id `f`) */
+  private async verifyId(m: WireMsg): Promise<boolean> {
+    try {
+      const key = await this.senderKey(m.f as string, m.i);
+      if (!key || typeof m.h !== "string") return false;
+      return await verifyBytes(key, m.h, concatBytes(utf8(`${PFX}|${m.e}|${m.f}|${m.s}|${m.k}`), unb64u(m.x as string)));
+    } catch {
+      return false;
+    }
   }
   /** ověřený veřejný klíč odesílatele: id `f` musí být otiskem klíče `i` (za cizí id nikdo nepodepíše) */
   private async senderKey(f: string, raw: unknown): Promise<CryptoKey | null> {
@@ -590,8 +602,16 @@ export class LiveSession {
     }
   }
   /** zpráva z drátu: podpis odesílatele (i u každé části velké zprávy), skládání částí, pak zpracování */
-  private async receive(m: WireMsg) {
+  private async receive(m: WireMsg, idv: Promise<boolean> | null = null) {
     if (this.closed || m.e !== this.sec.e) return;
+    if (idv) {
+      // OPP-10: zpráva za cizí id / bez podpisu odesílatele se zahodí
+      if (!(await idv)) {
+        this.stats.forged++;
+        return;
+      }
+      return this.handle(m, true);
+    }
     const f = m.f as string;
     const aad = `${PFX}|${m.e}|${f}|${m.s}|${m.k}`;
     const key = await this.senderKey(f, m.i);
