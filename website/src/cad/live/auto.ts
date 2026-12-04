@@ -221,6 +221,8 @@ class AutoRoom {
           }),
           r.onState(() => this.evaluate()),
         );
+        // účastníci známí už z prvního dotazu (PHP je hlásí před připojením posluchačů – změna by nepřišla)
+        this.mergePeers();
         this.evaluate();
       })
       .catch((e) => {
