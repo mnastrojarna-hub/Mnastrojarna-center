@@ -6739,6 +6739,7 @@ export const DE: Record<string, string> = {
  "ověřit": "prüfen",
  "Ověřit": "Prüfen",
  "Ověřte hodnotu atributu {0}": "Attributwert {0} prüfen",
+ "Ovladače oken a panelů textem – zobrazení, filtr, Smazat, katalog, podklad skici": "Fenster- und Panel-Bedienelemente per Text – Ansicht, Filter, Löschen, Katalog, Skizzenunterlage",
  "Ovládání": "Bedienung",
  "Ovládání a zkratky": "Bedienung und Tastenkürzel",
  "Ovládání myši": "Mausbedienung",

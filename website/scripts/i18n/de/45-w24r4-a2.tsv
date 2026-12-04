@@ -103,3 +103,5 @@ zobraz myš: {0} – volby: zw3d (pravé otáčí, prostřední posouvá) | soli
 zobraz pozadí: {0} – volby: modré | světlé | grafit | bílé	ansicht hintergrund: {0} – Optionen: blau | hell | dunkel | weiß
 zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad	ansicht orthogonal|perspektive · ansicht hintergrund blau|hell|dunkel|weiß · ansicht maus zw3d|solidworks|touchpad
 zobrazen	eingeblendet
+#!dynamic – název oddílu návodu (nápověda hledat překládá tr(název) za běhu)
+Ovladače oken a panelů textem – zobrazení, filtr, Smazat, katalog, podklad skici	Fenster- und Panel-Bedienelemente per Text – Ansicht, Filter, Löschen, Katalog, Skizzenunterlage
