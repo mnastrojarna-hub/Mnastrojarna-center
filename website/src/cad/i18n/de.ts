@@ -11048,7 +11048,7 @@ export const DE: Record<string, string> = {
  "typy čar": "Linientypen",
  "Typy čar": "Linientypen",
  "typy čar: načíst z knihovny (BORDER, CENTER, DASHDOT, DASHED, DIVIDE, DOT, HIDDEN, PHANTOM + varianty 2 a X2; vše), aktuální typ nových entit, smazat nepoužitý, seznam": "Linientypen: aus der Bibliothek laden (BORDER, CENTER, DASHDOT, DASHED, DIVIDE, DOT, HIDDEN, PHANTOM + Varianten 2 und X2; alles), aktueller Linientyp neuer Objekte, unbenutzte löschen, Liste",
- "Týž model ({0}) se u {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.": "Dasselbe Modell ({0}) wurde bei {1} anders berechnet: Volumen {2} / {3} mm³, Flächen {4} / {5}, Kanten {6} / {7} (Sie / Kollege). Laden Sie die Seite neu; weicht es weiter ab, vergleichen Sie die App-Versionen.",
+ "Týž model ({0}) se u účastníka {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.": "Dasselbe Modell ({0}) wurde bei {1} anders berechnet: Volumen {2} / {3} mm³, Flächen {4} / {5}, Kanten {6} / {7} (Sie / Kollege). Laden Sie die Seite neu; weicht es weiter ab, vergleichen Sie die App-Versionen.",
  "U – jednostranný U": "U – U-Naht",
  "u 1. vynášecí čáry": "an 1. Hilfslinie",
  "u 2. vynášecí čáry": "an 2. Hilfslinie",

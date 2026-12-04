@@ -237,7 +237,7 @@ async function latency(src, dst, id, k, v) {
     const t5 = Date.now();
     const outJoin = await run(F, `živě připojit ${editUrl} jako "Robot"`);
     const tJoin5 = Date.now() - t5;
-    ok(/^✓ .*Robot/.test(outJoin) && (await F.evaluate(() => window.mncadLive.status())) === 'live', `L5: konzole „živě připojit … jako "Robot"“ → ${outJoin.split('\n')[0].slice(0, 140)} (${tJoin5} ms)`);
+    ok(/^✓ .*Robot/.test(outJoin) && /Jana \(zakladatel\)/.test(outJoin) && (await F.evaluate(() => window.mncadLive.status())) === 'live', `L5: konzole „živě připojit … jako "Robot"“ → ${outJoin.split('\n')[0].slice(0, 140)} (${tJoin5} ms)`);
     await A.waitForFunction(() => window.mncadLive.peers().some((p) => p.name === 'Robot' && p.role === 'edit'), null, { timeout: 20000 });
     await F.waitForFunction(() => window.mncad.getDocument().features.length === 2, null, { timeout: 30000 });
     const wsA = JSON.stringify(await A.evaluate(() => window.mncadLive.workspace()));

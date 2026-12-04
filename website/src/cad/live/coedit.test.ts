@@ -186,6 +186,31 @@ describe("společné úpravy (L4, L11) – paměťový přenos s modelem aplikac
     expect(A.conflicts.length + B.conflicts.length).toBe(n0);
   });
 
+  it("L4: zprávu o přepsání zruší moje pozdější změna téže položky (jiné pole zprávu nechá); kolega dostane zprávu o mé změně", async () => {
+    const { A, B, C, sA, sB } = await trio({ delay: 30 });
+    const gone: number[] = [];
+    sA.on("conflictGone", (ids) => gone.push(...ids));
+    A.commit((d) => setSize("b2", 1, 31)(setSize("b1", 0, 21)(d)));
+    await until(() => feats(B.doc)[0].size![0] === 21 && feats(B.doc)[1].size![1] === 31);
+    // Petr vědomě změní obě hodnoty Jany (do 30 s od její změny) → Jana má dvě zprávy
+    B.commit((d) => setSize("b2", 1, 35)(setSize("b1", 0, 24)(d)));
+    await until(() => sA.openConflicts().length === 2);
+    expect(sA.openConflicts().map((c) => [c.mine, c.theirs])).toEqual([
+      [21, 24],
+      [31, 35],
+    ]);
+    // Jana pak sama nastaví X = 23 → zpráva k X neplatí (rozhodla novější změnou), zpráva k Y zůstane
+    A.commit(setSize("b1", 0, 23));
+    await until(() => feats(B.doc)[0].size![0] === 23 && feats(C.doc)[0].size![0] === 23);
+    expect(sA.openConflicts().map((c) => [c.mine, c.theirs])).toEqual([[31, 35]]);
+    expect(gone).toHaveLength(1);
+    // Petr (jeho X = 24 přepsáno Janou do 30 s) dostane zprávu „Jana změnila X: 24 → 23“
+    await until(() => sB.openConflicts().length === 1);
+    expect(sB.openConflicts()[0]).toMatchObject({ kind: "set", byName: "Jana", mine: 24, theirs: 23 });
+    await sleep(100);
+    expect(same(A, B, C)).toBe(true);
+  });
+
   it("L4: smazání prvku, který druhý právě upravuje → u něj zpráva; Vrátit ho vloží zpět na původní místo všem", async () => {
     const { A, B, C, sB } = await trio({ delay: 40 });
     B.commit(setSize("b2", 0, 99));

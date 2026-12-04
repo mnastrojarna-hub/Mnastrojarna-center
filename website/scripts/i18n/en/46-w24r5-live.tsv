@@ -140,7 +140,7 @@ pozvánka do živé relace byla zneplatněna	the live session invitation was rev
 pozvánky	invitations
 připojení k živé relaci selhalo: {0}	joining the live session failed: {0}
 spojení	connection
-Týž model ({0}) se u {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.	The same model ({0}) computed differently for {1}: volume {2} / {3} mm³, faces {4} / {5}, edges {6} / {7} (you / colleague). Reload the page; if it still differs, compare the app versions.
+Týž model ({0}) se u účastníka {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.	The same model ({0}) computed differently for {1}: volume {2} / {3} mm³, faces {4} / {5}, edges {6} / {7} (you / colleague). Reload the page; if it still differs, compare the app versions.
 účastníci	participants
 v živé relaci není dokument k práci	the live session has no document to work on
 v živé relaci není záložka „{0}“	the live session has no tab “{0}”

@@ -280,6 +280,7 @@ export function useLive(host: LiveHost) {
             : tr("{0} změnil(a) {1}: {2} → {3}", c.byName, pathLabel(pi), fmtValue(c.mine), fmtValue(c.theirs));
         setConflicts((l) => [...l.filter((x) => x.path !== c.path), { ...c, text }].slice(-4));
       });
+      s.on("conflictGone", (ids) => setConflicts((l) => l.filter((x) => !ids.includes(x.id))));
       s.on("log", (l) => setChanges(l));
       s.on("control", (from, c) => {
         const h = hostRef.current;
@@ -869,6 +870,9 @@ export function useLive(host: LiveHost) {
           else {
             const name = (c.name || readName() || "Agent").slice(0, 40);
             const err = await doJoin(c.code, name);
+            // přítomnost ostatních dorazí chvíli po vstupu – nejvýš 2 s, ať stav vypíše i ostatní účastníky
+            const t1 = Date.now();
+            while (!err && sess.current && sess.current.peers().length < 2 && Date.now() - t1 < 2000) await new Promise((r) => setTimeout(r, 50));
             const now = sess.current;
             out.push(err || !now ? `✗ ${tr("živě:")} ${err ?? "?"}` : `✓ ${tr("živě: připojeno jako „{0}“ ({1})", name, now.canWrite ? tr("upravuje") : tr("jen nahlíží"))} · ${statusLine()}`);
           }

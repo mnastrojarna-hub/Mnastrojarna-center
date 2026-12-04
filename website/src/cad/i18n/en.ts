@@ -11048,7 +11048,7 @@ export const EN: Record<string, string> = {
  "typy čar": "linetypes",
  "Typy čar": "Linetypes",
  "typy čar: načíst z knihovny (BORDER, CENTER, DASHDOT, DASHED, DIVIDE, DOT, HIDDEN, PHANTOM + varianty 2 a X2; vše), aktuální typ nových entit, smazat nepoužitý, seznam": "linetypes: load from the library (BORDER, CENTER, DASHDOT, DASHED, DIVIDE, DOT, HIDDEN, PHANTOM + variants 2 and X2; all), current linetype of new entities, delete unused, list",
- "Týž model ({0}) se u {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.": "The same model ({0}) computed differently for {1}: volume {2} / {3} mm³, faces {4} / {5}, edges {6} / {7} (you / colleague). Reload the page; if it still differs, compare the app versions.",
+ "Týž model ({0}) se u účastníka {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.": "The same model ({0}) computed differently for {1}: volume {2} / {3} mm³, faces {4} / {5}, edges {6} / {7} (you / colleague). Reload the page; if it still differs, compare the app versions.",
  "U – jednostranný U": "U – single-U",
  "u 1. vynášecí čáry": "next to 1st extension line",
  "u 2. vynášecí čáry": "next to 2nd extension line",

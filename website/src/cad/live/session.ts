@@ -137,6 +137,8 @@ type Events = {
   /** nový společný stav; `prev` = stav těsně před touto změnou (aplikace přenese do místního stavu jen rozdíl prev → w) */
   workspace: (w: unknown, info: { from: string; reset: boolean; prev?: unknown }) => void;
   conflict: (c: LiveConflict) => void;
+  /** zprávy o přepsání, které už neplatí (sám jsem tu položku mezitím znovu změnil) */
+  conflictGone: (ids: number[]) => void;
   /** řídicí zpráva od účastníka `from` (řízení pohledu, ukázat prstem) */
   control: (from: string, c: LiveControl) => void;
   log: (list: LiveChange[]) => void;
@@ -688,6 +690,19 @@ export class LiveSession {
       this.emit("conflict", c);
     }
   }
+  /**
+   * Zpráva „Petr změnil X: 21 → 24“ přestane platit, když tutéž položku (nebo její nadřazený / podřízený údaj) mezitím
+   * změním sám – mé novější rozhodnutí platí a „Vrátit moji“ by vrátilo starou hodnotu. Smazání prvku zůstává hlášené.
+   */
+  private supersedeConflicts(paths: string[]) {
+    if (!this.conflicts.size || !paths.length) return;
+    const hit = (a: string, b: string) => a === b || a.startsWith(b + SEP) || b.startsWith(a + SEP);
+    const gone: number[] = [];
+    for (const c of this.conflicts.values()) if (c.kind === "set" && paths.some((p) => hit(c.path, p))) gone.push(c.id);
+    if (!gone.length) return;
+    for (const id of gone) this.conflicts.delete(id);
+    this.emit("conflictGone", gone);
+  }
   /** otevřené zprávy o přepsání */
   openConflicts(): LiveConflict[] {
     return [...this.conflicts.values()];
@@ -980,7 +995,10 @@ export class LiveSession {
       void this.sendSnapshot(true);
       return;
     }
-    if (b) this.sendBatch(b, p.at);
+    if (b) {
+      this.sendBatch(b, p.at);
+      this.supersedeConflicts(b.ops.map((o) => o[1]));
+    }
     // aplikace dostane kolegovu změnu znovu (její stav ji přepsal starou hodnotou) – jen rozdíl, jako každou cizí změnu
     if (dropped) this.emit("workspace", this.rep.value(), { from: this.me, reset: false, prev: p.w });
   }

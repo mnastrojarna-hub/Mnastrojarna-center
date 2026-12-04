@@ -531,7 +531,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#e03930] bg-[#fff5f4] px-2 py-1.5 text-[11.5px] text-[#a1231c]" role="alert" data-live-fp-warn={ctl.fpWarn.map((m) => m.name).join(",")}>
           <span>
             {"⚠ "}
-            {tr("Týž model ({0}) se u {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.", ctl.fpWarn[0].rev, ctl.fpWarn.map((m) => m.name).join(", "), ctl.fpWarn[0].mine.v, ctl.fpWarn[0].theirs.v, ctl.fpWarn[0].mine.f, ctl.fpWarn[0].theirs.f, ctl.fpWarn[0].mine.e, ctl.fpWarn[0].theirs.e)}
+            {tr("Týž model ({0}) se u účastníka {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.", ctl.fpWarn[0].rev, ctl.fpWarn.map((m) => m.name).join(", "), ctl.fpWarn[0].mine.v, ctl.fpWarn[0].theirs.v, ctl.fpWarn[0].mine.f, ctl.fpWarn[0].theirs.f, ctl.fpWarn[0].mine.e, ctl.fpWarn[0].theirs.e)}
           </span>
           <Btn onClick={() => location.reload()} className="min-h-[30px]">
             {tr("Obnovit")}
