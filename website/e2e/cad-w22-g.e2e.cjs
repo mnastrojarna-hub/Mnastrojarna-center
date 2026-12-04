@@ -13,7 +13,8 @@
 //  6) etapa G2 (22a, 22d): ⚠ thread.tip-tangent / thread.no-reach místo ✓ (prohlížeč = CLI), „m18 x 1,5 … šroubovice“,
 //     kontrola přesně (Geometrie „· přesná kontrola“, D vcheck=exact), formulář Závit (Provedení, ⚠ ISO 261), čip platnosti
 //  6d) 22d fáze 2: formulář Tažení po šroubovici – čísla z katalogu živě (data-ext-derived)
-//  7c) 22a fáze 2: STEP závitu šroubovicí → ⚠ out.reload-invalid (text = CLI, lišta exportu z menu), nikdy „věrná kopie“
+//  7c) 22a fáze 2: STEP setbacku na všech hranách (do vlny 24 kolo 4 x2 závit šroubovicí – ten už projde) → ✗ out.reload-invalid
+//      (text = CLI, lišta exportu z menu), nikdy „věrná kopie“
 //  7) etapa G3 (22c): objemový export bez tělesa – text v prohlížeči = CLI (✗ out.no-solid, nikdy „věrná kopie“ bez tělesa),
 //     export z menu Soubor ▸ STEP / STL ukáže tutéž hlášku ([data-export-check] error / warn / ok), panel „Objem –“
 // Spuštění: E2E_BASE=http://localhost:3532 node e2e/cad-w22-g.e2e.cjs <složka pro výstupy>
@@ -353,7 +354,9 @@ const start = async (p, url) => {
     ok(go.level === 'ok' && /věrná kopie modelu/.test(go.text) && /těles: 1/.test(go.text), '7b: GUI export STEP platného tělesa → ✓ věrná kopie (těles: 1)');
     // 7c) 22a (fáze 2, falešná zelená): závit šroubovicí – soubor STEP po zpětném načtení přesnou kontrolou neprojde (nezávislá
     //     kontrola souboru valid(exact)=false) → ⚠ out.reload-invalid v textu (prohlížeč = CLI) i v liště exportu z menu, nikdy „věrná kopie“
-    const THREAD = 'nový díl "Čep S"\nválec 18 30\nzávit M18×1,5 délka 20 v 0 0 10 šroubovice';
+    // vlna 24 kolo 4, stopa x2: závit z prvku Závit už projde (zápis STEP zpřesní průsečnice) – přesně neplatný soubor dává
+    // setback na všech hranách (záplata rohu se zaoblení jen dotýká, průsečnice neexistuje)
+    const THREAD = 'nový díl "Kvádr S"\nkvádr 60 40 20\nzaoblit 3 setback 6';
     const rFull = norm(await runFresh(THREAD + '\nexport step', { protocol: 'full' }));
     const rCli = norm(cli(THREAD + '\nexport step', ['--full']));
     fs.writeFileSync(S + 'w22g-22a-reload-browser.txt', rFull + '\n');
@@ -365,7 +368,7 @@ const start = async (p, url) => {
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
     const gr = await menuExport(/STEP AP214 \(\.step\)/);
-    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP závitu šroubovicí → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
+    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP setbacku → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
     await g.screenshot({ path: S + 'w22g-22a-export-reload.png' });
     // 7d) 22i / 22c (kolo 7): „✓ výkres PDF“ nad ⚠ listu – zápis výkresu s nálezem listu je ℹ „zapsáno, nálezy níže“ (prohlížeč =
     //     CLI); řádek `přísně` = přísný úsek: soubor výkresu s nálezem se nezapíše (žádný F, files=0), čistý list je ✓

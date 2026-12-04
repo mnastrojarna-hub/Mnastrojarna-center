@@ -120,15 +120,16 @@ describe("MOD-gear.wormwheel – šnekové kolo m2 z30 q10 z1=1 pravé (dřív p
       expect(codes(r, doc, "check.invalid")).toEqual([]);
     }
   }, 240_000);
-  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, GEAR-09 – záměrná změna): rozhoduje STEP, jak ho načte příjemce. Model kola je přesně
-  // platný, ale soubor po zpětném načtení bez přepočtu tolerancí ne (čtečka odhadne tolerance hran z 23 bodů) → ✗
-  // out.reload-invalid s doloženou příčinou; kolo 3 tu dávalo ✓ věrná kopie po přepočtu tolerancí
-  it("export STEP kola (cesta textem): kontrola zpětným načtením ✗ out.reload-invalid s příčinou, nikdy „věrná kopie“", async () => {
+  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, GEAR-09): rozhoduje STEP, jak ho načte příjemce (bez přepočtu tolerancí). Stopa x2:
+  // zápis STEP zpřesní p-křivky hran (odchylka 3D křivky od plochy pod 1e-7 mm) → soubor po zpětném načtení přesně platný,
+  // ✓ věrná kopie s doloženou poznámkou o zpřesnění (dřív 90 vadných ploch z 242 → ✗ out.reload-invalid)
+  it("export STEP kola (cesta textem): kontrola zpětným načtením ✓ věrná kopie se zpřesněnými p-křivkami, žádné out.reload-invalid", async () => {
     const r = await run(script("worm", ["export step"]));
-    const inv = codes(r, T("worm"), "out.reload-invalid");
-    expect(inv.length).toBe(1);
-    expect(inv[0]).toMatch(/NEPROJDE úplnou přesnou kontrolou platnosti .*vadných ploch \d+ z \d+ \(rychlá kontrola: platné; model přesně platný\); příčina: STEP nenese tolerance hran/);
-    expect(r.entries.some((e) => e.level === "ok" && /→ věrná kopie/.test(e.text))).toBe(false);
+    expect(codes(r, T("worm"), "out.reload-invalid")).toEqual([]);
+    const ok = r.entries.filter((e) => e.level === "ok" && /kontrola STEP: .*→ věrná kopie modelu/.test(e.text));
+    expect(ok.length).toBe(1);
+    expect(ok[0].text).toMatch(/· p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-\d+ → [\d,]+e-8 mm\)/);
+    expect(r.entries.filter((e) => e.doc === T("worm") && e.level === "error").map((e) => e.text)).toEqual([]);
   }, 240_000);
 });
 

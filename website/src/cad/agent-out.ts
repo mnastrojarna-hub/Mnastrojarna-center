@@ -443,7 +443,15 @@ export function fileLogLine(what: string, name: string, bytes: number, format: s
  * `valid` = BRepCheck tvaru (rychlá metoda; null / chybí = nezkontrolováno), `validExact` = BRepCheck přesnou metodou (null /
  * chybí = přesná neproběhla), `badFaces` = vadných ploch podle přesné kontroly, `faces` = počet ploch.
  */
-export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number; badFaceIds?: number[]; badEdgeIds?: number[]; exactSkipped?: number; exactChecked?: number };
+export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number; badFaceIds?: number[]; badEdgeIds?: number[]; exactSkipped?: number; exactChecked?: number; refinedEdges?: number; refinedPcurves?: number; refinedDevBefore?: number; refinedDevAfter?: number; refinedCurves3d?: number; declaredPrecision?: number };
+/**
+ * vlna 24 kolo 4 (x2): doplněk řádku kontroly STEP – p-křivky zpřesněné při zápisu (formats/step-pcurves.ts: hran, odchylka
+ * 3D křivek od ploch přes p-křivky před → po) a přesnost uvedená v souboru (UNCERTAINTY). Prázdný, když se nic nezpřesňovalo.
+ */
+export const refineText = (file: ShapeStats): string =>
+  file.refinedEdges
+    ? ` · ${tr("p-křivky zpřesněny při zápisu: hran {0} (odchylka 3D křivek od ploch {1} → {2} mm){3}", file.refinedEdges, tiny(file.refinedDevBefore ?? 0), tiny(file.refinedDevAfter ?? 0), (file.refinedCurves3d ? tr(", z toho {0} hran s novou 3D křivkou průsečnice", file.refinedCurves3d) : "") + (file.declaredPrecision !== undefined ? tr(", přesnost uvedená v souboru {0} mm", tiny(file.declaredPrecision)) : ""))}`
+    : "";
 /**
  * Mez tolerance po přepočtu (22a, kolo 4), do které smí kontrola exportu říct „geometrie souboru odpovídá“: největší tolerance
  * hran a vrcholů modelu (`maxTol`), nejméně 1e-6 mm a nejvýš `RETOL_TOL_MAX`; bez míry modelu `RETOL_TOL_MAX`. Přepočet
@@ -590,7 +598,7 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
       ok: true,
       level: "ok",
       validCheck: "exact",
-      line: tr("✓ kontrola {0}: soubor znovu načten jádrem – {1}objem {2} (rozdíl {3} %), obálka {4} mm (odchylka {5} mm) → věrná kopie modelu", label, solids, vol(file.volume), num(volumeDiffPct, 4), dims, num(bboxDiff, 4)),
+      line: tr("✓ kontrola {0}: soubor znovu načten jádrem – {1}objem {2} (rozdíl {3} %), obálka {4} mm (odchylka {5} mm) → věrná kopie modelu", label, solids, vol(file.volume), num(volumeDiffPct, 4), dims, num(bboxDiff, 4)) + refineText(file),
     };
   // přesná kontrola souboru neproběhla: shoda v mírách ano, „věrná kopie“ ne – řádek řekne, co chybí (slabší tvrzení)
   // platnost souboru nezkontrolovaná vůbec (ani rychle – ploch nad `EXPORT_VALID_FACES`): shoda v mírách platí, ale řádek je

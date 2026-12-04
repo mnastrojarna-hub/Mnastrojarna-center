@@ -15,7 +15,6 @@ import { finalizeReport } from "../engine/protocol";
 import { runScript } from "../engine/run";
 import { runReport } from "../engine/run-protocol";
 import { exactBeforeExport } from "../engine/validity-store";
-import { retolLimit } from "../agent-out";
 import { emptyDoc, type CadDoc } from "../types";
 import type { ValidityResult } from "../validity";
 import { greenThenRed, realHost } from "./real-host";
@@ -66,8 +65,10 @@ describe("přesná kontrola platnosti – co proběhlo, se vždy vypíše", () =
 
 describe("export STEP: přesná kontrola před exportem, export = model (bez SameParameter)", () => {
   // fáze 2 (22a, falešná zelená): dřív tu stálo „✓ kontrola STEP … → věrná kopie modelu“, ale soubor po zpětném načtení
-  // přesnou kontrolou neprojde (nezávislá kontrola souboru: valid(exact)=false). Nově ⚠ out.reload-invalid, nikdy „věrná kopie“.
-  it("vnější a vnitřní závit šroubovicí: ✓ těleso přesně platné, STEP zpětně = model (objem, obálka, tělesa), ale soubor přesně neplatný → ✗ out.reload-invalid (vlna 24 kolo 4), ne „věrná kopie“; model po exportu beze změny", { timeout: 300_000 }, async () => {
+  // přesnou kontrolou neprošel; vlna 24 kolo 4 (x) ✗ out.reload-invalid. Vlna 24 kolo 4 (x2, QA3-B26 / DA-008 – záměrná
+  // změna): zápis STEP zpřesní p-křivky a hranám průsečnic s mezerou (prvek Závit: odchylka ~6e-5 mm) dá novou 3D křivku
+  // z přesných bodů průsečnice (formats/step-pcurves.ts) → soubor po zpětném načtení přesně platný = ✓ věrná kopie.
+  it("vnější a vnitřní závit šroubovicí: ✓ těleso přesně platné, STEP zpětně = model a přesně platný (p-křivky a průsečnice zpřesněny při zápisu) → ✓ věrná kopie; model po exportu beze změny", { timeout: 300_000 }, async () => {
     for (const [name, body, thr] of [
       ["Šroub", "válec 18 30", "závit M18×1,5 délka 20 v 0 0 10 šroubovice"],
       ["Matice", "trubka 30 16.5 20", "závit M18×1,5 délka 18 v 0 0 1 vnitřní šroubovice"],
@@ -76,13 +77,14 @@ describe("export STEP: přesná kontrola před exportem, export = model (bez Sam
       const h = host();
       const r = finalizeReport(await runReport(ws, `nový díl "${name}"\n${body}\n${thr}\nexport step`, h), { full: true });
       const lines = (r.full ?? "").split("\n");
-      // kolo 6 (22i): zápis STEP s kontrolou není ✓ – ℹ „zapsáno, kontrola níže“; ✓ nad ⚠ out.reload-invalid byl falešně zelený
+      // kolo 6 (22i): zápis STEP s kontrolou není ✓ – ℹ „zapsáno, kontrola níže“
       const at = lines.findIndex((l) => /^ℹ L4 msg\.note ".*": export STEP: .* – zapsáno, kontrola níže$/.test(l));
       expect(at, name).toBeGreaterThanOrEqual(0);
       expect(lines.some((l) => /^✓ L4 export STEP/.test(l)), name).toBe(false);
       expect(lines[at + 1], name).toMatch(/^✓ L4 těleso: přesná kontrola platnosti \(BRepCheck přesnou metodou\) – platné, ploch \d+ · [\d,]+ s$/);
-      expect(lines[at + 2], name).toMatch(/^✗ L4 out\.reload-invalid .*kontrola STEP: soubor znovu načten jádrem – těles: 1, .*rozdíl 0,0000 %.* – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti \(BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce\): vadných ploch \d+ z \d+ \(rychlá kontrola: platné; model přesně platný\)/);
-      expect(r.full ?? "", name).not.toMatch(/věrná kopie/);
+      expect(lines[at + 2], name).toMatch(/^✓ L4 kontrola STEP: soubor znovu načten jádrem – těles: 1, .*rozdíl 0,0000 %.* → věrná kopie modelu · p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-\d → [\d,]+e-8 mm\)(, z toho \d+ hran s novou 3D křivkou průsečnice)?, přesnost uvedená v souboru [\d,]+e-\d mm$/);
+      expect(r.full ?? "", name).not.toMatch(/out\.reload-invalid/);
+      expect(r.protocol, name).toMatch(/check=ok/);
       // export model neupravil: znovu načtený soubor = model a model je i po exportu přesně platný
       const d: CadDoc = ws.present();
       expect(d.name).toBe(name);
@@ -91,52 +93,35 @@ describe("export STEP: přesná kontrola před exportem, export = model (bez Sam
       expect(file.solids).toBe(model.solids);
       expect(Math.abs(file.volume - model.volume) / model.volume).toBeLessThan(1e-6);
       for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) expect(Math.abs(file.bbox[j][i] - model.bbox[j][i])).toBeLessThan(1e-4);
-      // soubor: rychlá kontrola platné, přesná ne (tolerance hran ze čtečky STEP); model přesně platný
-      expect(file, name).toMatchObject({ valid: true, validExact: false });
-      expect(file.badFaces, name).toBeGreaterThan(0);
+      // soubor přesně platný bez přepočtu tolerancí (jak ho načte příjemce); model přesně platný
+      expect(file, name).toMatchObject({ valid: true, validExact: true });
+      expect(file.badFaces ?? 0, name).toBe(0);
+      expect(file.refinedEdges, name).toBeGreaterThan(0);
+      expect(file.refinedDevAfter!, name).toBeLessThan(1e-7);
       expect(model.validExact, name).toBe(true);
-      // kolo 4 (rozbor příčiny, oponent): u závitu z prvku Závit nepomůže ani přepočet tolerancí po načtení – přepočet BRepLib
-      // vzorkuje a tolerance pár hran podhodnotí. Naměřená odchylka křivek hran od ploch je v souboru STEJNÁ jako v modelu (zápis
-      // geometrii nezhoršil – není to vada exportu) a na vadných plochách přesahuje toleranci hran i po přepočtu.
-      expect(file.retolValid, name).toBe(false);
-      expect(file.retolMaxTol, name).toBeGreaterThan(0);
-      expect(model.maxTol, name).toBeGreaterThan(0);
-      expect(file.devSamples, name).toBeGreaterThanOrEqual(50);
-      expect(model.devSamples, name).toBe(file.devSamples);
-      expect(file.devMax!, name).toBeGreaterThan(0);
-      expect(file.devMax!, name).toBeLessThanOrEqual(model.devMax! * 1.01 + 1e-9);
-      expect(file.devMax!, name).toBeLessThan(1e-3);
-      expect(file.devOver!, name).toBeGreaterThan(0);
-      expect(lines[at + 2], name).toMatch(/ani po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou neprojde \(vadných ploch \d+\): odchylka křivek hran od ploch v souboru nejvýše [\d,]+e-\d mm, v modelu [\d,]+e-\d mm \(vzorkováno \d+ bodů na hranu\); na vadných plochách přesahuje odchylka toleranci hrany i po přepočtu \(hran: \d+; přepočet vzorkuje\) – zápis odchylku nezvětšil, čtečka STEP a přepočet tolerance hran podhodnotí/);
-      expect(lines[at + 2], name).not.toMatch(/geometrie souboru odpovídá|příčina není jen|příčina nezjištěna/);
       const after = await h.kernel.validity(d);
       expect(after).toMatchObject({ method: "exact", valid: true });
       expect(r.docs[0], name).toMatchObject({ valid: true, validCheck: "exact" });
     }
   });
   // kolo 4 (rozbor cad-w22-a3 22h): model z e2e A3 (válec Ø20 + helixSweep radius 9 = skrytý kanál) je přesnou kontrolou
-  // platný; soubor STEP po zpětném načtení výchozí čtečkou ne – zapisovač to nespraví (STEP tolerance hran nenese; nastavení
-  // zapisovače výsledek čtení nemění), po přepočtu tolerancí načteného souboru projde. Pravda = ⚠ out.reload-invalid
-  // s doloženou příčinou, nikdy ✓ „věrná kopie“ – totéž čeká e2e cad-w22-a3 (exportFile i export z menu)
-  // vlna 24 kolo 3 (QA3-B26) dávalo po přepočtu tolerancí do meze ✓ věrná kopie; kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2 –
-  // záměrná změna): rozhoduje soubor, jak ho načte příjemce → ✗ out.reload-invalid, přepočet jen doloží příčinu
-  it("model z e2e A3 (helixSweep r 9 ve válci Ø20): model přesně platný, soubor po načtení ne, po přepočtu tolerancí ano (do meze) → ✗ out.reload-invalid s doloženou příčinou", { timeout: 300_000 }, async () => {
+  // platný; soubor STEP po zpětném načtení výchozí čtečkou dřív ne (p-křivky hran ~4e-7 mm vedle). Vlna 24 kolo 4 (x2):
+  // p-křivky se při zápisu zpřesní → ✓ věrná kopie; totéž čeká e2e cad-w22-a3 (exportFile i export z menu)
+  it("model z e2e A3 (helixSweep r 9 ve válci Ø20): model i soubor po načtení přesně platné → ✓ věrná kopie se zpřesněnými p-křivkami", { timeout: 300_000 }, async () => {
     const ws = new MemoryWorkspace();
     const h = host();
     const r = finalizeReport(await runReport(ws, 'nový díl "Export A"\nválec 20 30\nprvek surf.helixSweep profile=thread60 radius=9 depth=0.8 pitch=1.5 turns=12 mode=cut\nexport step', h), { full: true });
     const full = r.full ?? "";
     expect(full).toMatch(/^✓ L4 těleso: přesná kontrola platnosti \(BRepCheck přesnou metodou\) – platné, ploch \d+ · [\d,]+ s$/m);
-    expect(full).toMatch(/^✗ L4 out\.reload-invalid .*kontrola STEP: soubor znovu načten jádrem – .*vadných ploch \d+ z \d+ \(rychlá kontrola: platné; model přesně platný\); příčina: STEP nenese tolerance hran – čtečka je odhadne z 23 bodů na hranu a odchylka křivek od ploch mezi body je větší; po přepočtu tolerancí hran a vrcholů by soubor prošel s tolerancí nejvýše [\d,]+e-\d mm \(mez [\d,]+e-\d mm = největší tolerance modelu\)/m);
-    expect(full).not.toMatch(/→ věrná kopie/);
-    expect(r.protocol).toMatch(/check=fail/);
+    expect(full).toMatch(/^✓ L4 kontrola STEP: soubor znovu načten jádrem – .* → věrná kopie modelu · p-křivky zpřesněny při zápisu: hran \d+/m);
+    expect(full).not.toMatch(/out\.reload-invalid/);
+    expect(r.protocol).toMatch(/check=ok/);
     const d: CadDoc = ws.present();
     const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
     expect(model.validExact).toBe(true);
-    expect(file).toMatchObject({ valid: true, validExact: false, retolValid: true });
-    // „geometrie souboru odpovídá“ jen s tolerancí po přepočtu do meze (oponent kolo 4: změřeno 6e-7 mm, model 6,3e-5 mm)
-    expect(file.retolMaxTol!).toBeLessThanOrEqual(retolLimit(model.maxTol));
-    expect(file.retolMaxTol!).toBeLessThan(1e-5);
-    // rozbor mění jen tolerance načteného souboru, ne model (mezipaměť stavby): model je po exportu stále přesně platný
+    expect(file).toMatchObject({ valid: true, validExact: true });
+    expect(file.retolValid).toBeUndefined(); // přepočet tolerancí se nedělá – soubor platí tak, jak ho načte příjemce
+    // model je po exportu stále přesně platný (zpřesnění pracuje na kopii)
     expect(await h.kernel.validity(d)).toMatchObject({ method: "exact", valid: true });
   });
   it("kontrolní těleso bez závitu (válec s průchozí dírou): soubor projde i přesnou kontrolou → ✓ „věrná kopie modelu“", { timeout: 180_000 }, async () => {

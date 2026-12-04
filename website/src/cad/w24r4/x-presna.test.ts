@@ -44,22 +44,24 @@ describe("parser: kontrola přesně step", () => {
 });
 
 describe("TG2-PRESNA-KONTROLA: jedna brána – soubor, jak ho načte příjemce", () => {
-  it("závit M30×2: export ✗ out.reload-invalid (check=fail, žádná „věrná kopie“), kontrola přesně step týž kód a týž počet vadných ploch", { timeout: 300_000 }, async () => {
+  // vlna 24 kolo 4, x2 (QA3-B26, DA-008): p-křivky hran závitu se při zápisu STEP zpřesní (formats/step-pcurves.ts) – soubor
+  // po zpětném načtení přesně platný; dřív ✗ out.reload-invalid (8 z 12 vadných ploch). Táž brána, týž verdikt obou cest.
+  it("závit M30×2: export i kontrola přesně step ✓ věrná kopie se zpřesněnými p-křivkami (check=ok), soubor po načtení přesně platný", { timeout: 300_000 }, async () => {
     const { r, ws, h } = await run(`${THREAD}\nexport step\nkontrola přesně step`);
     const full = r.full ?? "";
-    // export (L4) i kontrola přesně step (L5) dají TENTÝŽ nález – stručný protokol je sloučí do jednoho řádku „L4,L5 ×2“
-    const lines = full.split("\n").filter((l) => /out\.reload-invalid/.test(l));
-    expect(lines.length, full).toBe(1);
-    expect(lines[0]).toMatch(/^✗ L4,L5 ×2 out\.reload-invalid .*NEPROJDE úplnou přesnou kontrolou platnosti .*vadných ploch \d+ z \d+/);
-    const bad = [/vadných ploch (\d+)/.exec(lines[0])![1]];
-    expect(full).not.toMatch(/→ věrná kopie modelu/);
-    expect(r.protocol).toMatch(/check=fail/);
-    // doklad z geometrie: model přesně platný, soubor po načtení bez přepočtu přesně neplatný
+    const ok = full.match(/^✓ L\d kontrola STEP: .* → věrná kopie modelu · p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-7 → [\d,]+e-8 mm\), přesnost uvedená v souboru [\d,]+e-\d mm/gm);
+    expect(ok?.length, full).toBe(2);
+    expect(full).not.toMatch(/out\.reload-invalid|out\.check-failed/);
+    expect(r.protocol).toMatch(/check=ok/);
+    // doklad z geometrie: model i soubor po načtení (bez přepočtu tolerancí) přesně platné, objem souboru = objem modelu
     const d = ws.present();
     const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
     expect(model.validExact).toBe(true);
-    expect(file.validExact).toBe(false);
-    expect(Number(bad[0])).toBe(file.badFaces);
+    expect(file.validExact).toBe(true);
+    expect(file.badFaces ?? 0).toBe(0);
+    expect(file.refinedEdges).toBeGreaterThan(0);
+    expect(file.refinedDevAfter!).toBeLessThan(1e-7);
+    expect(Math.abs(file.volume - model.volume) / model.volume).toBeLessThan(1e-8);
   });
 
   it("VER-TXT-01 / REG-3-2: setback na všech hranách – export ✗ a po otevření téhož souboru ⚠ geom.exact-invalid (jeden pravdivý verdikt, nikdy ✓ a pak ✗)", { timeout: 300_000 }, async () => {

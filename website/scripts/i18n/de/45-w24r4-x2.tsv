@@ -1,0 +1,3 @@
+p-křivky zpřesněny při zápisu: hran {0} (odchylka 3D křivek od ploch {1} → {2} mm){3}	P-Kurven beim Schreiben präzisiert: {0} Kanten (Abweichung der 3D-Kurven von den Flächen {1} → {2} mm){3}
+, přesnost uvedená v souboru {0} mm	, in der Datei angegebene Genauigkeit {0} mm
+, z toho {0} hran s novou 3D křivkou průsečnice	, davon {0} Kanten mit neuer 3D-Schnittkurve

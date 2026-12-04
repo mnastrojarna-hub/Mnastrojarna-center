@@ -25,19 +25,19 @@ const run = async (text: string) => {
 };
 
 describe("QA3-B26: kontrolní načtení STEP hodnotí po přepočtu tolerancí", () => {
-  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2 – záměrná změna): rozhoduje soubor, jak ho načte příjemce; přepočet tolerancí
-  // jen doloží příčinu v řádku ✗ out.reload-invalid (kolo 3: ✓ věrná kopie a po otevření téhož souboru ⚠ geom.exact-invalid)
-  it("levý závit M30×2 na válci Ø30: soubor bez přepočtu přesně neplatný → ✗ out.reload-invalid s doloženou příčinou (po přepočtu do meze by prošel), check=fail", { timeout: 300_000 }, async () => {
+  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2): rozhoduje soubor, jak ho načte příjemce (bez přepočtu tolerancí). Kolo 4
+  // x2 (záměrná změna): zápis STEP zpřesní p-křivky (formats/step-pcurves.ts) → soubor přesně platný bez přepočtu = ✓
+  it("levý závit M30×2 na válci Ø30: soubor po načtení přesně platný (p-křivky zpřesněny při zápisu) → ✓ věrná kopie, check=ok", { timeout: 300_000 }, async () => {
     const { r, ws, h } = await run('nový díl "Válec se závitem"\nválec 30 12\nprvek surf.helixSweep profile=thread60 thread=M30×2 side=external turns=5 lefthand=1 mode=cut\nexport step');
     const full = r.full ?? "";
-    expect(full).toMatch(/✗ L4 out\.reload-invalid .*kontrola STEP: soubor znovu načten jádrem – .*NEPROJDE úplnou přesnou kontrolou platnosti .*vadných ploch \d+ z \d+ .*příčina: STEP nenese tolerance hran .*by soubor prošel s tolerancí nejvýše [\d,]+e-\d mm \(mez [\d,]+e-\d mm = největší tolerance modelu\)/);
-    expect(full).not.toMatch(/→ věrná kopie modelu/);
-    expect(r.protocol).toMatch(/check=fail/);
+    expect(full).toMatch(/^✓ L4 kontrola STEP: soubor znovu načten jádrem – těles: 1, .* → věrná kopie modelu · p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-7 → [\d,]+e-8 mm\)/m);
+    expect(full).not.toMatch(/out\.reload-invalid/);
+    expect(r.protocol).toMatch(/check=ok/);
     const d = ws.present();
     const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
     expect(model.validExact).toBe(true);
-    expect(file).toMatchObject({ validExact: false, retolValid: true });
-    expect(file.retolMaxTol!).toBeLessThan(model.maxTol!);
+    expect(file).toMatchObject({ validExact: true });
+    expect(file.retolValid).toBeUndefined();
   });
   it("anuloid z rotace a svařenec ze sloučených profilů: soubor přesně platný i bez přepočtu → ✓ věrná kopie", { timeout: 300_000 }, async () => {
     for (const text of [
@@ -50,10 +50,19 @@ describe("QA3-B26: kontrolní načtení STEP hodnotí po přepočtu tolerancí",
       expect(r.full ?? "", text).not.toMatch(/out\.reload-invalid/);
     }
   });
-  it("skutečná vada zůstává: závit M18×1,5 z prvku Závit neprojde ani po přepočtu → ✗ out.reload-invalid, check=fail", { timeout: 300_000 }, async () => {
-    const { r } = await run('nový díl "Šroub"\nválec 18 30\nzávit M18×1,5 délka 20 v 0 0 10 šroubovice\nexport step');
-    expect(r.full ?? "").toMatch(/✗ L4 out\.reload-invalid .*ani po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou neprojde/);
-    expect(r.full ?? "").not.toMatch(/→ věrná kopie/);
-    expect(r.protocol).toMatch(/check=fail/);
+  // vlna 24 kolo 4 (x2, záměrná změna): závit M18×1,5 z prvku Závit má hrany průsečnic s geometrickou mezerou ~6e-5 mm
+  // (dřív ✗ ani po přepočtu tolerancí) – zápis STEP jim dá novou 3D křivku i p-křivky z přesných bodů průsečnice
+  it("závit M18×1,5 z prvku Závit: hrany průsečnic s mezerou dostanou při zápisu novou 3D křivku → ✓ věrná kopie, check=ok", { timeout: 300_000 }, async () => {
+    const { r, ws, h } = await run('nový díl "Šroub"\nválec 18 30\nzávit M18×1,5 délka 20 v 0 0 10 šroubovice\nexport step');
+    expect(r.full ?? "").toMatch(/^✓ L4 kontrola STEP: .* → věrná kopie modelu · p-křivky zpřesněny při zápisu: hran \d+ \(odchylka 3D křivek od ploch [\d,]+e-5 → [\d,]+e-8 mm\), z toho \d+ hran s novou 3D křivkou průsečnice/m);
+    expect(r.full ?? "").not.toMatch(/out\.reload-invalid/);
+    expect(r.protocol).toMatch(/check=ok/);
+    const d = ws.present();
+    const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
+    expect(file).toMatchObject({ validExact: true });
+    expect(file.refinedCurves3d).toBeGreaterThan(0);
+    // průsečnice posune okraje ploch nejvýš o mezeru ~6e-5 mm: objem +2,0e-3 mm³ (2,8e-7 relativně) – pod šumem výpočtu objemu
+    // jádra na plochách závitu (výchozí vs. adaptivní integrace téhož modelu: 4e-7), viz w24r4/x2-pcurves.test.ts
+    expect(Math.abs(file.volume - model.volume) / model.volume).toBeLessThan(1e-6);
   });
 });
