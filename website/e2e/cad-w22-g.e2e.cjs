@@ -358,13 +358,14 @@ const start = async (p, url) => {
     const rCli = norm(cli(THREAD + '\nexport step', ['--full']));
     fs.writeFileSync(S + 'w22g-22a-reload-browser.txt', rFull + '\n');
     fs.writeFileSync(S + 'w22g-22a-reload-cli.txt', rCli + '\n');
-    const rl = (t) => linesOf(t, /^⚠ L\d+ out\.reload-invalid /)[0] || '';
-    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE přesnou kontrolou platnosti/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ⚠ out.reload-invalid v prohlížeči = CLI, žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
+    // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA – vědomá změna): out.reload-invalid je ✗ (úroveň chyba), ne ⚠
+    const rl = (t) => linesOf(t, /^✗ L\d+ out\.reload-invalid /)[0] || '';
+    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ✗ out.reload-invalid v prohlížeči = CLI, žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
     await g.evaluate((t) => window.mncad.run(t), THREAD);
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
     const gr = await menuExport(/STEP AP214 \(\.step\)/);
-    ok(gr.level === 'warn' && /NEPROJDE přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP závitu šroubovicí → ⚠ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
+    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP závitu šroubovicí → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
     await g.screenshot({ path: S + 'w22g-22a-export-reload.png' });
     // 7d) 22i / 22c (kolo 7): „✓ výkres PDF“ nad ⚠ listu – zápis výkresu s nálezem listu je ℹ „zapsáno, nálezy níže“ (prohlížeč =
     //     CLI); řádek `přísně` = přísný úsek: soubor výkresu s nálezem se nezapíše (žádný F, files=0), čistý list je ✓

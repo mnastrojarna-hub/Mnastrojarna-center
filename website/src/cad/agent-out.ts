@@ -565,7 +565,7 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
       level: "error",
       code: "out.reload-invalid",
       validCheck: "exact",
-      line: `✗ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti (BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce): vadných ploch {2} ({3}){4} – soubor NENÍ věrná kopie modelu ani výrobně způsobilý výstup", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + partsText(parts),
+      line: `✗ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti (BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce): vadných ploch {2} ({3}){4} – soubor nepotvrzen, NENÍ výrobně způsobilý výstup", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + partsText(parts),
     };
   }
   // přesná kontrola souboru prošla: „věrná kopie“ (ta od 22a zahrnuje i přesnou platnost souboru – návod, kódy)

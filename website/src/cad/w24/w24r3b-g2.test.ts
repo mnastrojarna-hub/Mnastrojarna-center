@@ -120,12 +120,15 @@ describe("MOD-gear.wormwheel – šnekové kolo m2 z30 q10 z1=1 pravé (dřív p
       expect(codes(r, doc, "check.invalid")).toEqual([]);
     }
   }, 240_000);
-  // souhra se z1 (QA3-B26, kontrola exportu s přepočtem tolerancí): STEP téhož kola je věrná kopie – ✓, ne ⚠ out.reload-invalid
-  it("export STEP kola (cesta textem): kontrola zpětným načtením ✓, žádné out.reload-invalid", async () => {
+  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, GEAR-09 – záměrná změna): rozhoduje STEP, jak ho načte příjemce. Model kola je přesně
+  // platný, ale soubor po zpětném načtení bez přepočtu tolerancí ne (čtečka odhadne tolerance hran z 23 bodů) → ✗
+  // out.reload-invalid s doloženou příčinou; kolo 3 tu dávalo ✓ věrná kopie po přepočtu tolerancí
+  it("export STEP kola (cesta textem): kontrola zpětným načtením ✗ out.reload-invalid s příčinou, nikdy „věrná kopie“", async () => {
     const r = await run(script("worm", ["export step"]));
-    expect(codes(r, T("worm"), "out.reload-invalid")).toEqual([]);
-    expect(r.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
-    expect(r.entries.some((e) => e.level === "ok" && /kontrola STEP: .*věrná kopie/.test(e.text)), JSON.stringify(r.entries.filter((e) => /STEP/.test(e.text)).map((e) => `${e.level} ${e.text}`))).toBe(true);
+    const inv = codes(r, T("worm"), "out.reload-invalid");
+    expect(inv.length).toBe(1);
+    expect(inv[0]).toMatch(/NEPROJDE úplnou přesnou kontrolou platnosti .*vadných ploch \d+ z \d+ \(rychlá kontrola: platné; model přesně platný\); příčina: STEP nenese tolerance hran/);
+    expect(r.entries.some((e) => e.level === "ok" && /→ věrná kopie/.test(e.text))).toBe(false);
   }, 240_000);
 });
 

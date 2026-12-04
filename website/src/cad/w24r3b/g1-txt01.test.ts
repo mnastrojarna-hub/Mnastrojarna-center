@@ -48,14 +48,18 @@ describe("TXT-01: setback R3 / 6 mm – přesně platný model a STEP po načten
   });
 });
 
-describe("TXT-01 × QA3-B26 (z1): export STEP setbacku na všech hranách = věrná kopie", () => {
-  it("export step (i přísně): ✓ check=ok, žádné out.reload-invalid", { timeout: 300_000 }, async () => {
+// vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, VER-TXT-01 / REG-3-2 – záměrná změna): soubor, který po zpětném načtení neprojde
+// úplnou přesnou kontrolou, je ✗ out.reload-invalid (kolo 3: ✓ check=ok po přepočtu tolerancí, po otevření ⚠ 8/26)
+describe("TXT-01 × QA3-B26: export STEP setbacku na všech hranách – jeden pravdivý verdikt", () => {
+  it("export step: ✗ out.reload-invalid check=fail; přísně: soubor nezapsán", { timeout: 300_000 }, async () => {
     const { r } = await run('nový díl "Kvádr se setbackem"\nkvádr 60 40 20\nzaoblit 3 setback 6\nexport step\npřísně\nexport step');
     const full = r.full ?? "";
-    expect(r.counts?.errors ?? 0, full).toBe(0);
-    expect(r.entries.filter((e) => e.code === "out.reload-invalid"), full).toEqual([]);
+    const inv = r.entries.filter((e) => e.code === "out.reload-invalid");
+    expect(inv.length, full).toBe(2);
+    expect(inv.every((e) => e.level === "error"), full).toBe(true);
+    expect(full).toMatch(/soubor nezapsán \(přísný režim zastaví běh\)/);
     const fl = full.split("\n").filter((l) => /^F step /.test(l));
-    expect(fl.length, full).toBeGreaterThanOrEqual(1);
-    for (const l of fl) expect(l).toMatch(/ check=ok\b/);
+    expect(fl.length, full).toBe(1);
+    expect(fl[0]).toMatch(/ check=fail\b/);
   });
 });

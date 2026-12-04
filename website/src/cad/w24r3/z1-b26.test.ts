@@ -25,12 +25,14 @@ const run = async (text: string) => {
 };
 
 describe("QA3-B26: kontrolní načtení STEP hodnotí po přepočtu tolerancí", () => {
-  it("levý závit M30×2 na válci Ø30: soubor bez přepočtu přesně neplatný, po přepočtu do meze → ✓ věrná kopie s poznámkou, check=ok", { timeout: 300_000 }, async () => {
+  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2 – záměrná změna): rozhoduje soubor, jak ho načte příjemce; přepočet tolerancí
+  // jen doloží příčinu v řádku ✗ out.reload-invalid (kolo 3: ✓ věrná kopie a po otevření téhož souboru ⚠ geom.exact-invalid)
+  it("levý závit M30×2 na válci Ø30: soubor bez přepočtu přesně neplatný → ✗ out.reload-invalid s doloženou příčinou (po přepočtu do meze by prošel), check=fail", { timeout: 300_000 }, async () => {
     const { r, ws, h } = await run('nový díl "Válec se závitem"\nválec 30 12\nprvek surf.helixSweep profile=thread60 thread=M30×2 side=external turns=5 lefthand=1 mode=cut\nexport step');
     const full = r.full ?? "";
-    expect(full).toMatch(/kontrola STEP: soubor znovu načten jádrem – .* → věrná kopie modelu \(po načtení přepočteny tolerance hran a vrcholů – .*bez přepočtu vadných ploch \d+ z \d+; po přepočtu přesně platné s tolerancí nejvýše [\d,]+e-\d mm, mez [\d,]+e-\d mm = největší tolerance modelu\)/);
-    expect(full).not.toMatch(/out\.reload-invalid/);
-    expect(r.protocol).toMatch(/check=ok/);
+    expect(full).toMatch(/✗ L4 out\.reload-invalid .*kontrola STEP: soubor znovu načten jádrem – .*NEPROJDE úplnou přesnou kontrolou platnosti .*vadných ploch \d+ z \d+ .*příčina: STEP nenese tolerance hran .*by soubor prošel s tolerancí nejvýše [\d,]+e-\d mm \(mez [\d,]+e-\d mm = největší tolerance modelu\)/);
+    expect(full).not.toMatch(/→ věrná kopie modelu/);
+    expect(r.protocol).toMatch(/check=fail/);
     const d = ws.present();
     const { model, file } = await h.kernel.exportStats(d, new Uint8Array(await h.kernel.exportFile(d, "step")), "step");
     expect(model.validExact).toBe(true);
@@ -48,10 +50,10 @@ describe("QA3-B26: kontrolní načtení STEP hodnotí po přepočtu tolerancí",
       expect(r.full ?? "", text).not.toMatch(/out\.reload-invalid/);
     }
   });
-  it("skutečná vada zůstává: závit M18×1,5 z prvku Závit neprojde ani po přepočtu → ⚠ out.reload-invalid, check=fail", { timeout: 300_000 }, async () => {
+  it("skutečná vada zůstává: závit M18×1,5 z prvku Závit neprojde ani po přepočtu → ✗ out.reload-invalid, check=fail", { timeout: 300_000 }, async () => {
     const { r } = await run('nový díl "Šroub"\nválec 18 30\nzávit M18×1,5 délka 20 v 0 0 10 šroubovice\nexport step');
-    expect(r.full ?? "").toMatch(/⚠ L4 out\.reload-invalid .*ani po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou neprojde/);
-    expect(r.full ?? "").not.toMatch(/věrná kopie/);
+    expect(r.full ?? "").toMatch(/✗ L4 out\.reload-invalid .*ani po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou neprojde/);
+    expect(r.full ?? "").not.toMatch(/→ věrná kopie/);
     expect(r.protocol).toMatch(/check=fail/);
   });
 });

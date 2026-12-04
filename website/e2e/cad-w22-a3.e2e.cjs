@@ -108,9 +108,9 @@ async function exports(p, tag) {
   ok(rk.job && rk.job.state === 'done' && rk.check?.ok === true && /→ věrná kopie modelu$/.test(rk.check.text) && !rk.warning, `${tag}22h: exportFile modelu bez aproximovaných hran – kontrola ✓ věrná kopie (${(rk.check?.text || '').slice(0, 160)})`);
   await p.evaluate((t) => window.mncad.run(t), THREAD('Export A', 12));
   const r = await p.evaluate(() => window.mncad.exportFile('step'));
-  // vlna 24 kolo 3 (QA3-B26, vědomá změna): kontrolní načtení hodnotí až po přepočtu tolerancí – do meze modelu = ✓ věrná kopie
-  // s výslovnou poznámkou o přepočtu (číslo tolerance a mez v textu); ⚠ out.reload-invalid zůstává jen u skutečné vady
-  ok(r.job && r.job.state === 'done' && r.job.phases.map((x) => x.phase).join() === 'model,convert,verify,write' && r.check?.ok === true && /věrná kopie modelu \(po načtení přepočteny tolerance hran a vrcholů/.test(r.check.text) && /po přepočtu přesně platné s tolerancí nejvýše [\d,]+e-\d mm, mez [\d,]+e-\d mm = největší tolerance modelu/.test(r.check.text) && !r.warning && /^r·[0-9a-f]{6}$/.test(r.modelRev), `${tag}22h: exportFile závitu šroubovicí = úloha s fázemi, kontrola po přepočtu tolerancí ✓ s poznámkou (QA3-B26), revize (${r.job?.phases.map((x) => `${x.phase}:${x.ms}`).join(' ')}; ${(r.check?.text || '').slice(0, 220)})`);
+  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2 – vědomá změna): rozhoduje soubor, jak ho načte příjemce; přepočet tolerancí
+  // jen doloží příčinu → ✗ out.reload-invalid (kolo 3: ✓ věrná kopie po přepočtu a po otevření téhož souboru ⚠)
+  ok(r.job && r.job.state === 'done' && r.job.phases.map((x) => x.phase).join() === 'model,convert,verify,write' && r.check?.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(r.check.text) && /by soubor prošel s tolerancí nejvýše [\d,]+e-\d mm \(mez [\d,]+e-\d mm = největší tolerance modelu\)/.test(r.check.text) && !/věrná kopie/.test(r.check.text) && /^r·[0-9a-f]{6}$/.test(r.modelRev), `${tag}22h: exportFile závitu šroubovicí = úloha s fázemi, kontrola ✗ out.reload-invalid s doloženou příčinou (TG2-PRESNA-KONTROLA), revize (${r.job?.phases.map((x) => `${x.phase}:${x.ms}`).join(' ')}; ${(r.check?.text || '').slice(0, 220)})`);
   // zrušení exportu přes API: model se nejdřív změní (30 závitů – export pak trvá sekundy), úloha exportu se počká ve frontě
   // a zruší se, až v seznamu Exporty skutečně je (fáze 2: dřív pevných 200 ms a „upravit“ na neexistující název prvku –
   // export nezměněného modelu doběhl dřív, než přišlo zrušení)
@@ -417,8 +417,8 @@ async function menuExport(b, tag) {
   // kolo 4 (vědomá úprava, viz exports()): soubor závitu šroubovicí přesnou kontrolou po načtení neprojde → záznam úlohy „fail“
   // a v dokumentu ⚠ text kontroly s doloženou příčinou; nikdy „věrná kopie“ (dřív test čekal „ok“)
   const menuRec = await p.evaluate(() => ((window.mncad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);
-  // vlna 24 kolo 3 (QA3-B26): po přepočtu tolerancí do meze = „ok“ a ✓ s poznámkou o přepočtu
-  ok((await done.getAttribute('data-export-check')) === 'ok' && !!menuRec && menuRec.check && menuRec.check.ok === true && /věrná kopie modelu \(po načtení přepočteny tolerance/.test(menuRec.check.text) && /^r·[0-9a-f]{6}$/.test(await done.getAttribute('data-export-rev')), `${tag}22h: export z menu – kontrola zpětným načtením provedena: ✓ po přepočtu tolerancí (QA3-B26), revize modelu v záznamu (${((menuRec && menuRec.check && menuRec.check.text) || '').slice(0, 160)})`);
+  // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA): soubor po zpětném načtení přesně neplatný = „fail“ a ✗, ne ✓
+  ok((await done.getAttribute('data-export-check')) === 'fail' && !!menuRec && menuRec.check && menuRec.check.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(menuRec.check.text) && !/věrná kopie/.test(menuRec.check.text) && /^r·[0-9a-f]{6}$/.test(await done.getAttribute('data-export-rev')), `${tag}22h: export z menu – kontrola zpětným načtením provedena: ✗ soubor po načtení přesně neplatný (TG2-PRESNA-KONTROLA), revize modelu v záznamu (${((menuRec && menuRec.check && menuRec.check.text) || '').slice(0, 160)})`);
   await p.waitForTimeout(10000);
   // vlna 24 (U116): dokončené exporty se po 6 s sbalí do štítku „Exporty (N) ▴“ (plovoucí seznam nesmí trvale zakrývat panel)
   // – záznam v relaci zůstává a štítek ho jedním klikem rozbalí

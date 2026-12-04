@@ -263,21 +263,21 @@ describe("„věrná kopie modelu“, F check=ok, ✓ export STEP – jen s obje
 
 describe("„věrná kopie modelu“ – jen po přesné kontrole platnosti souboru (22a, fáze 2)", () => {
   const run = async (t: string) => finalizeReport(await runReport(new MemoryWorkspace(), t, host(), { lang: "cs" }), { full: true });
-  it("kontrola selhala: závit šroubovicí – soubor po načtení přesnou kontrolou neprojde → ⚠ out.reload-invalid, F check=fail, žádné „věrná kopie“", { timeout: 300_000 }, async () => {
+  it("kontrola selhala: závit šroubovicí – soubor po načtení přesnou kontrolou neprojde → ✗ out.reload-invalid (vlna 24 kolo 4), F check=fail, žádné „věrná kopie“", { timeout: 300_000 }, async () => {
     const r = await run('nový díl "Šroub B"\nválec 18 30\nzávit M18×1,5 délka 20 v 0 0 10 šroubovice\nexport step');
     expect(r.full).not.toMatch(/věrná kopie/);
     expect(r.protocol).toMatch(/check=fail/);
     expect(r.protocol).not.toMatch(/check=ok/);
-    expect(r.entries.some((e) => e.code === "out.reload-invalid" && e.level === "warn")).toBe(true);
+    expect(r.entries.some((e) => e.code === "out.reload-invalid" && e.level === "error")).toBe(true);
   });
-  it("kolo 4: soubor projde přesnou kontrolou až po přepočtu tolerancí hran – pořád ⚠ out.reload-invalid (výchozí čtečka ho odmítne), nikdy „věrná kopie“ ani ✓", async () => {
+  it("kolo 4: soubor projde přesnou kontrolou až po přepočtu tolerancí hran – pořád out.reload-invalid (výchozí čtečka ho odmítne; od vlny 24 kolo 4 ✗), nikdy „věrná kopie“ ani ✓", async () => {
     const { exportCheck } = await import("../agent-out");
     const box: [[number, number, number], [number, number, number]] = [[0, 0, 0], [20, 20, 30]];
     const c = exportCheck({ solids: 1, volume: 8860, bbox: box, valid: true, validExact: true }, { solids: 1, volume: 8860, bbox: box, valid: true, validExact: false, badFaces: 3, faces: 7, retolValid: true }, "STEP");
     expect(c.ok).toBe(false);
-    expect(c.level).toBe("warn");
+    expect(c.level).toBe("error");
     expect(c.code).toBe("out.reload-invalid");
-    expect(c.line.startsWith("⚠")).toBe(true);
+    expect(c.line.startsWith("✗")).toBe(true);
     expect(c.line).not.toMatch(/věrná kopie|^✓/);
   });
   it("kolo 4 (oponent): „geometrie souboru odpovídá“ jen s tolerancí po přepočtu do meze – ne s tolerancí 0,2 mm, ne bez změřené tolerance, ne když soubor neprojde ani po přepočtu", async () => {
@@ -286,8 +286,10 @@ describe("„věrná kopie modelu“ – jen po přesné kontrole platnosti soub
     const m = { solids: 1, volume: 8860, bbox: box, valid: true, validExact: true, maxTol: 6.3e-5 };
     const f = { solids: 1, volume: 8860, bbox: box, valid: true, validExact: false, badFaces: 3, faces: 7 };
     const ok = exportCheck(m, { ...f, retolValid: true, retolMaxTol: 6e-7 }, "STEP");
-    // w24 kolo 3 (QA3-B26): po přepočtu do meze = ✓ věrná kopie s poznámkou o přepočtu
-    expect(ok.line).toMatch(/^✓ .*věrná kopie modelu \(po načtení přepočteny tolerance .*s tolerancí nejvýše 6,0e-7 mm, mez 6,3e-5 mm = největší tolerance modelu\)/);
+    // w24 kolo 3 (QA3-B26) tu dávalo ✓ věrná kopie; kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2 – záměrná změna): ✗ s doloženou příčinou
+    expect(ok).toMatchObject({ ok: false, level: "error", code: "out.reload-invalid" });
+    expect(ok.line).toMatch(/^✗ .*příčina: STEP nenese tolerance hran .*by soubor prošel s tolerancí nejvýše 6,0e-7 mm \(mez 6,3e-5 mm = největší tolerance modelu\)/);
+    expect(ok.line).not.toMatch(/věrná kopie/);
     for (const g of [{ retolValid: true, retolMaxTol: 0.2 }, { retolValid: true }, { retolValid: false, retolBadFaces: 1 }, { retolValid: false, retolBadFaces: 1, devMax: 6e-5, devOver: 0 }]) {
       const c = exportCheck({ ...m, devMax: 6e-5 }, { ...f, ...g }, "STEP");
       expect(c.code, JSON.stringify(g)).toBe("out.reload-invalid");
