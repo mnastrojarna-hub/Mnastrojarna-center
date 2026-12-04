@@ -255,3 +255,29 @@ describe("2DOR-001…004 (B80) – Pořadí Dopředu / Dozadu / Nad / Pod objekt
     expect(svgIdx("#ff0000")).toBeLessThan(svgIdx("#0000ff"));
   });
 });
+
+describe("2DX-007 / 2DX-014 (B92) – DIMLWD/DIMLWE po ASCII i binárním DXF: −1 / −2 / −3 i kladné hodnoty", () => {
+  // −1 = DleHladiny (v modelu undefined), −2 = DleBloku, −3 = Výchozí (v modelu undefined = „výchozí“ v panelu – panel ani
+  // parser jinou hodnotu „Default“ nenabízí); nikdy ne číslo 2,11 mm
+  const cases: [unknown, unknown, unknown, unknown][] = [
+    ["ByBlock", "ByLayer", "ByBlock", undefined],
+    ["ByLayer", "ByBlock", undefined, "ByBlock"],
+    ["Default", "ByBlock", undefined, "ByBlock"],
+    [0.25, "Default", 0.25, undefined],
+    [0.5, 0.18, 0.5, 0.18],
+  ];
+  for (const binary of [false, true])
+    it(`${binary ? "binární" : "ASCII"} DXF: export → import`, async () => {
+      const { draftExport, draftImport } = await import("./io/index");
+      const { fullModel } = await import("./io/__fixtures__/full-model");
+      for (const [d, e, d2, e2] of cases) {
+        const m0 = fullModel();
+        const ds = { ...m0.dimStyles![0], dimlwd: d, dimlwe: e };
+        const f = await draftExport({ ...m0, dimStyles: [ds] } as DraftModel, "dxf", { binary });
+        const back = (await draftImport("t.dxf", f.data)).model;
+        for (const b of back.dimStyles!) for (const v of [b.dimlwd, b.dimlwe]) expect(v === 2.11).toBe(false);
+        const b = back.dimStyles!.find((x) => x.name === ds.name)!;
+        expect([b.dimlwd, b.dimlwe], `${d}/${e}`).toEqual([d2, e2]);
+      }
+    });
+});
