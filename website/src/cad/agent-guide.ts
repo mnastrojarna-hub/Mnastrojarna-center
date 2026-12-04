@@ -597,6 +597,10 @@ prvky \`fillet\` (pole \`kind\`) a \`draft\` (pole \`partingSketchId\`, \`step\`
   pro jeden vrchol: \`vrchol V3 8\` (číslo vrcholu jako popisek pro výběr) nebo \`vrchol x y z 8\`. JSON:
   \`{"type":"fillet","kind":"setback","radius":3,"setback":5,"setbacks":[{"at":{"kind":"vertex","index":2},"d":8}],"edges":[…]}\`.
   Přesně pro rohy z rovinných ploch a přímých hran; jiné rohy dostanou běžný roh a prvek hlásí ⚠.
+  Záplata rohu je Coonsova plocha, jejíž hranice JSOU oblouky zaoblení a kuželosečky na plochách rohu – model i STEP
+  po zpětném načtení přesně platné (✓ věrná kopie); setback = poloměr u pravoúhlého rohu = přesně kulový roh.
+  Nestejné poloměry hran: \`prvek fillet kind=setback radius=3 setback=7 edges=all radii={"0":3,"4":5}\` (index hrany →
+  R jako u proměnného zaoblení); setback rohu musí být ≥ největší poloměr jeho hran.
 - **Eliptické / kuželosečkové** – \`zaoblit eliptické 4 2 hrany horní\`: průřez je oblouk elipsy tečný k oběma plochám,
   D1 = 4 mm se odměří na **první** ploše (s normálou nejvíc nahoru: +Z, pak +Y, +X – u horní hrany kvádru tedy na
   horní ploše), D2 = 2 mm na druhé. \`rho 0,5\` = kuželosečka (parabola; < 0,5 plošší, > 0,5 ostřejší). JSON:
@@ -1230,6 +1234,9 @@ Obecně: \`prvek surf.fill edges=2;3;4 continuity=G2\`, \`prvek surf.blend edges
 (v obecném příkazu \`prvek\` a v JSON jsou hrany / plochy indexy od 0 – E3 = 2, F3 = 2; řídicí body [i j] jsou od 1).
 Výplň (\`surf.fill\`) i záplata (\`surf.patch\`), kterou přesná kontrola neuzná, se odmítne ✗ s vysvětlením a model zůstane
 v posledním platném stavu; smyčka musí být celá – kružnice otvoru jsou dvě půlkruhové hrany (obě do \`edges\`).
+Výplň G0 **prostorové** smyčky (hrany neleží v jedné rovině, 3–8 a více stran, úsečky i oblouky) je Coonsova plocha,
+jejíž hranice jsou přesně hrany smyčky – přesně platná, STEP po načtení platný, plocha nevybočí z obálky smyčky; rovinná
+smyčka = přesná rovina, G1 / G2 = MakeFilling beze změny.
 
 Třídy návaznosti: **G2** = mezera ≤ 0,01 mm, úhel ≤ 0,1° a rozdíl křivostí ≤ 5 % (min. 0,0001 1/mm), **G1** = tečně,
 **G0** = jen dotyk (ostrá hrana), **mezera**, **volná hrana** (bez sousední plochy). Nesešité plochy se párují podle
