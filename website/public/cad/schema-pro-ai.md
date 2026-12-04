@@ -36,7 +36,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje jen do razítka, volný text nad ním ≤ 5 krátkých řádků všemi kanály, revize = popis změny, popis plochy odkazem z modelu) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (soubor čtený zpět: HOTOVO, nebo PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje do razítka, nad ním ≤ 5 krátkých řádků, revize = popis změny, popis plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (soubor čtený zpět: HOTOVO, nebo PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (adresa znovu; ⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
@@ -48,7 +48,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha protokol`
 
 ### Přísný režim a nápověda
-`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda tahák` · `prvek nápověda díra`
+`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `prvek nápověda díra`
 
 Mnástrojárna CAD (https://www.mnastrojarna.cz/cad) je parametrický 3D/2D CAD v prohlížeči. Kromě myši ho lze
 kompletně ovládat **textem** – to je určeno pro AI agenty (ChatGPT Agent, Claude, vlastní skripty) i pro lidi, kteří
@@ -1560,19 +1560,20 @@ ozubení; pro pohybovou studii vložte rám a vazby závěs (příklad 2).
 modul, z, základní profil, α, β a smysl, x, průměry d / dₐ / d_f / d_b, výšku zubu, tloušťku zubu, rozměr přes zuby W_k (k),
 rozměr přes kuličky M_dK (D_M), u soukolí z protikola a osovou vzdálenost; řetězové kolo p, d₁, d, dₐ, d_f, M_R. Funguje i bez
 prohlížeče (CLI `mncad run`). V sestavě je to ✗ – přepněte na záložku dílu. `stav` má u každého kola jeden řádek
-(`čelní m2 z24 x0 b20 · d 48 · dₐ 52 · W3 15,433 · díra 20 pero · kolo`). **Na výkres:** `výkres tabulka ozubení ano`
-(EN `drawing gear table yes`, DE `zeichnung verzahnungstabelle ja`; ve výkrese přepínač „Tabulka ozubení“) – tabulka nad
-razítkem (nad kusovníkem a tabulkou děr), 110 mm na kolo, nejvýš dvě kola vedle sebe; v SVG, PDF, DXF i DWG; `výkres stav`
-ji vypíše řádkem „Tabulka ozubení: …“. Překryv s pohledy = ⚠ (větší list nebo menší měřítko). Umístění se odchyluje od
-ISO 1340 (pravý horní roh drží tabulka revizí); zjednodušené zobrazení ozubení podle ISO 2203 výkres nekreslí (pohledy
-ukazují skutečné zuby).
+(`čelní m2 z24 x0 b20 · d 48 · dₐ 52 · W3 15,433 · díra 20 pero · kolo`). **Na výkres (R22):** tabulka ozubení je u listu
+dílu s ozubeným kolem **zapnutá sama** – `výkres tabulka ozubení ne` ji vypne, `… ano` znovu zapne (EN `drawing gear table
+yes|no`, DE `zeichnung verzahnungstabelle ja|nein`; ve výkrese přepínač „Tabulka ozubení“). Leží v **pravém horním rohu**
+listu podle ISO 1340 (pod tabulkou revizí), 110 mm na kolo, nejvýš dvě kola vedle sebe; v SVG, PDF, DXF i DWG; `výkres stav`
+ji vypíše řádkem „Tabulka ozubení: …“. Normová tabulka se do limitu 5 řádků textu nad razítkem nepočítá. Překryv s pohledy
+= ⚠ (větší list nebo menší měřítko). Zjednodušené zobrazení ozubení podle ISO 2203 výkres nekreslí (pohledy ukazují
+skutečné zuby).
 
 #### Příklad 1 – čelní kolo s nábojem, tabulka ozubení a výkres
 ```
 nový díl "Kolo z24"
 kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15     # d 48 · dₐ 52 · W3 15,433 · M_dK 52,951
 kolo tabulka
-výkres A3 tabulka ozubení ano
+výkres A3               # tabulka ozubení vpravo nahoře je zapnutá sama (R22)
 výkres dokótovat        # R8: list agenta musí být dokótovaný celý (Ø díry, náboj, drážka pera), jinak export ✗
 výkres stav
 výkres export pdf
@@ -2358,6 +2359,33 @@ Výkres se kótuje **podle prvků modelu** (Chytré kóty), ne podle každé pro
 právě jednou, kóty stojí v úhledných řadách mimo obrys a díry mají jeden popis se značkami. Agent kóty **nepíše ručně**
 – nechá je vygenerovat příkazem `kótovat`, zkontroluje je příkazem `výkres stav` a doplní jen tolerance.
 
+### Pravidla výkresu pro agenty R8–R22 – přehled (vlna 24)
+
+Platí pro **každou cestu agenta** (textové příkazy, CLI `mncad`, HTTP, řádek JSON dokumentu, `window.mncad.*`) a vynucuje
+je nástroj (R14): list agenta s porušením = ✗ a **export listu se odmítne** (v přísném režimu STOP), nikdy ✓. Člověk v GUI
+dostane tytéž kontroly jako ⚠ a panel „Kontrola kót – co chybí“, nic se mu nezakazuje. Podrobnosti jsou v odstavcích výše.
+
+| # | Pravidlo | Kód hlášky (agent) | Jak splnit |
+| --- | --- | --- | --- |
+| R8 | 100 % kót z geometrie (velikost i poloha každé entity výsledného tělesa) | ✗ `drawing.dims-incomplete` | `výkres dokótovat` → `výkres kontrola úplnosti` (n/n) |
+| R9 | hlavička: obecné tolerance délek / úhlů, geometrie, drsnost, hrany; tolerance kóty strukturovaně; funkční prvky tolerované | ✗ `drawing.title-tolerances-missing`, `drawing.dim-tol-unstructured`, `drawing.dim-untoleranced-functional` | `výkres nepředepsané ISO 2768-mK`, `výkres razítko geometrie="ISO 2768-2 K"`, `výkres drsnost Ra 3,2`, `výkres hrany ISO 13715 -0,3`, `výkres tolerance aN H7` (i `±0,1`, `úchylky +0,1 -0,05`, `mezní 20,1 19,95`, `ne` = volný rozměr) |
+| R10 | přednostní uložení ISO 286 na lícovaném Ø | ⚠ `drawing.fit-nonstandard` | `výkres tolerance Ø20 H7` (nápověda nejbližšího uložení) |
+| R11 | závit s toleranční třídou ISO 965 (6H / 6g), závity M2–M100 i jemné | ✗ `drawing.thread-class-missing` | `výkres tolerance a6 6H`, `závit M60×2-6g …` |
+| R12 | překreslení podle předlohy = soupis, kontrolní výkres, protokol 1 : 1 | ✗ `drawing.ref-unverified`, ⚠ `reference.unverified` | `předloha soupis` → `předloha kontrolní výkres` → `předloha protokol pdf` |
+| R13 | přepsaný text kóty není shoda; tolerance je pole kóty | (kóta se nepočítá; v protokolu NESHODA) | text kóty jen `<>` + doplněk, tolerance `výkres tolerance` |
+| R14 | pravidla platí pro všechny agenty, jsou v návodu, taháku a nápovědě CLI a vynucuje je nástroj | – | `mncad help guide`, `mncad help cheat`, `nápověda hledat …` |
+| R15 | výkres po změně modelu přepočítat; osiřelé kóty připojit nebo smazat | ✗ `drawing.outdated`, `drawing.dim-detached` | `výkres přepočítat [vše]`, `výkres kóta … místo aN` |
+| R16 | střed každého oříznutého / koncového oblouku určen (značka + poloha ve dvou osách) | ✗ `drawing.arc-center` | `výkres osy ano`, `výkres značka středu pohled … střed x y`, kóta ke středu |
+| R17 | čáry podle významu (obrys, skrytá, osa, řez, šrafy – ISO 128) v PDF / SVG / DXF / DWG | – (nástroj kreslí sám) | `výkres skryté v řezech ano` |
+| R18 | funkční kóta nikdy v závorce, žádný uzavřený / rozporný řetězec | ✗ `drawing.dim-aux-functional`, `drawing.dim-chain-conflict`, ⚠ `drawing.dim-chain-closed` | `výkres upravit aN pomocná=ano` (`pomocná=ne` závorku odebere) |
+| R19 | hotový soubor přečíst zpět a porovnat s listem | ✗ `drawing.output-mismatch`, ℹ `drawing.output-verified` | samo při exportu; na požádání `výkres ověřit výstup pdf` (i dxf, dwg, svg) |
+| R20 | sdílený odkaz odpovídá poslednímu stavu | ⚠ `share.stale` | `odkaz ověřit`, pak `sdílet` znovu |
+| R21 | bez „hotovo pro výrobu“ při otevřených bodech | ⚠ `drawing.output-working` (PRACOVNÍ + body), ℹ `drawing.output-ready` | odstranit otevřené body a exportovat znovu |
+| R22 | normové tabulky (ozubení vpravo nahoře, kusovník sestavy, díry, pružina …) – výjimka z limitu 5 řádků | ✗ `drawing.asm-incomplete` (list sestavy bez kusovníku / pozic / výkresů dílů) | tabulka ozubení je u dílu s kolem zapnutá sama (`výkres tabulka ozubení ano`), `výkres kusovník ano`, `výkres balónky ano`, `výkresy dílů` |
+
+Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `výkres kontrola úplnosti` → tolerance funkčních rozměrů
+(`výkres tolerance …`) → `výkres stav` (bez ✗) → `výkres export pdf` (brána R19 ověří soubor; HOTOVO jen bez otevřených bodů).
+
 ### Postup (vždy v tomto pořadí)
 
 1. **Model** textovými příkazy, `stav` → Geometrie: platná, žádné ✗ / ⚠. Díry dělejte příkazem `díra` (ne vysunutím
@@ -2905,7 +2933,7 @@ předloha soupis
 předloha kontrolní výkres
 # ✓ kontrolní výkres „Kontrolní výkres“: 7 z 8 kót soupisu na místech předlohy, hodnota z geometrie modelu (pohledy přední, horní)
 předloha protokol pdf
-# ⚠ protokol 1 : 1 předloha „deska.dxf“ × kontrolní výkres „Kontrolní výkres“: 21 položek – SHODA 11, NESHODA 1, CHYBÍ 8, NEČITELNÉ 1 → pracovní – neověřeno
+# ⚠ protokol 1 : 1 předloha „deska.dxf“ × kontrolní výkres „Kontrolní výkres“: 21 položek – SHODA 12, NESHODA 1, CHYBÍ 7, NEČITELNÉ 1 → pracovní – neověřeno
 #   ≠ P5 kóta Ø20 – NESHODA: výkres Ø18 (a5) – předloha 20, model 18
 #   ≠ P9 tolerance H7 – CHYBÍ (a5) – kóta P5 nemá toleranci
 výkres export pdf

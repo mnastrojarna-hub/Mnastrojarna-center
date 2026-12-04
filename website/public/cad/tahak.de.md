@@ -6,8 +6,8 @@ Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D
 Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ eigenständige Beispiele.
 
 ## Dokumente und Registerkarten
-`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (die nächsten Zeilen gehören ihr) – jedes Teil = Registerkarte; eine Baugruppe fügt nur offene Registerkarten ein (erneutes Einfügen = weitere Instanz). Sonst: `registerkarte schließen`
-Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Registerkarte der Baugruppe `einfügen "…" bei 100 0 0` für jede Instanz; der Befehl baugruppe listet die Komponentenzahl, stückliste die Stückzahlen.
+`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (die nächsten Zeilen gehören ihr) – jedes Teil = Registerkarte; eine Baugruppe fügt nur offene Registerkarten ein (erneut = weitere Instanz). Sonst: `registerkarte schließen`
+Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Registerkarte der Baugruppe `einfügen "…" bei 100 0 0` für jede Instanz; baugruppe = Komponentenzahl, stückliste = Stückzahlen.
 
 ## Teil (Registerkarte „Platte“)
 `quader 100 60 12` · `skizze XY: rechteck 30 18 ecke 60 36` · `bedingung fest e1.c0` · `bemaßung länge e1.s0 30` → `extrudieren 4 abziehen`
@@ -23,7 +23,7 @@ Teil prüfen: `status` · `messen körper` · `messen bohrungen` · `prüfen`
 `baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21` · `baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20` · `baugruppe verknüpfungen` · `kollision` · `stückliste` · `prüfen baugruppe`. Sonst: `baugruppe verknüpfung kontakt "K48" -Z "D1" oben`
 
 ## Federn und Bewegung
-`baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten` („alle bohrungen“ am Ende = in jede Bohrung des Musters) · `baugruppe federn`
+`baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten` („alle bohrungen“ = jede Bohrung des Musters) · `baugruppe federn`
 `bewegung antrieb linear verknüpfung 2 20..12 schritt 4 kollision` (Verknüpfung 2 = Abstand; kein Antrieb auf Kontakt) · `bewegung status` · `bewegung dynamik zeit 0,1 schwerkraft -Z` · `bewegung masse "K48" 2,5` · `bewegung kinematik`
 Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9`. Sonst: `bewegung antrieb dreh "K48" 0..360 schritt 5`
 
@@ -41,4 +41,4 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 Sonst (Eingabedateien, CLI --files): `vergleichen "ref.step" toleranz 0,05` · `vorlage "kunde.dwg"` · `vorlage protokoll`
 
 ## Strenger Modus und Hilfe
-`streng` (jede ⚠ stoppt den Lauf; CLI `--strict`) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe spickzettel` · `element hilfe bohrung`
+`streng` (jede ⚠ stoppt den Lauf; CLI `--strict`) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `element hilfe bohrung`

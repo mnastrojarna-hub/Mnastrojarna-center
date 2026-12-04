@@ -29,7 +29,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 
 ## Drawing (part tab)
 `tab "Plate"` · `drawing A3 scale 1:1 views front,top,iso` · `drawing section XZ offset -30` (plane Y = 30; without the offset it lies on the face) · `dimension smart functional 100` · `drawing tolerance 100 ±0.05` · `drawing tolerance Ø21 H7`
-`drawing autodimension` (else export ✗) · `drawing titleblock template=iso7200` · `drawing general ISO 2768-mK` (+ roughness, edges: else export ✗) · `drawing titleblock hardness="58 HRC" roughness="Ra 3.2"` (data only in the title block, free text above it ≤ 5 short lines over all channels, revision = change, face notes as leaders from the model) · `drawing sheet new "Detail"` · `dimension none` · `drawing detail front at 25 8 radius 6` · `drawing dim vertical view detail A 25 4 25 12` · `drawing status all` · `drawing recompute` (after a model change) · `drawing export pdf all` · `drawing verify output` (file read back; READY only without ✗ and open points, else WORKING + list). Elsewhere (assembly drawing): `drawing bom yes`
+`drawing autodimension` (else export ✗) · `drawing titleblock template=iso7200` · `drawing general ISO 2768-mK` (+ roughness, edges: else export ✗) · `drawing titleblock hardness="58 HRC" roughness="Ra 3.2"` (data in the title block, ≤ 5 short lines above it, revision = change, face notes as leaders) · `drawing sheet new "Detail"` · `dimension none` · `drawing detail front at 25 8 radius 6` · `drawing dim vertical view detail A 25 4 25 12` · `drawing status all` · `drawing recompute` (after a model change) · `drawing export pdf all` · `drawing verify output` (file read back; READY only without ✗ and open points, else WORKING + list). Elsewhere (assembly drawing): `drawing bom yes`
 
 ## Outputs and links
 `save` · `export step` · `export script` · `share` · `link` (address again; ⚠ share.stale → share again) · CLI `--formats step,pdf,dxf` and `--share`. Elsewhere (storage): `share days 30` · `export step link`
@@ -41,4 +41,4 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (input files, CLI --files): `compare "ref.step" tolerance 0.05` · `reference "customer.dwg"` · `reference protocol`
 
 ## Strict mode and help
-`strict` (every ⚠ stops the run; CLI `--strict`) · `strict off` · `help search spring between parts` · `help cheatsheet` · `feature help hole`
+`strict` (every ⚠ stops the run; CLI `--strict`) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `feature help hole`
