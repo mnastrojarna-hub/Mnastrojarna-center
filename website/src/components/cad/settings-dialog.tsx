@@ -5,7 +5,7 @@ import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { templateLabel, TITLE_TEMPLATES } from "@/cad/title-block";
 import { cn } from "@/lib/cn";
@@ -16,49 +16,8 @@ import { askConfirm, askNotice } from "./ask-dialog";
 
 type Tab = "general" | "display" | "mouse" | "sketch" | "drawing" | "files" | "keys";
 
-export const SHORTCUT_LABELS: Record<string, string> = {
-  "view.iso": "Pohled: izometrie",
-  "view.front": "Pohled: přední",
-  "view.top": "Pohled: horní",
-  "view.right": "Pohled: pravý",
-  "view.back": "Pohled: zadní",
-  "view.bottom": "Pohled: spodní",
-  "view.left": "Pohled: levý",
-  "view.fit": "Přizpůsobit model oknu",
-  "view.ortho": "Perspektiva / pravoúhlá",
-  "tool.measure": "Měření",
-  "tool.section": "Řez modelem",
-  "feature.extrude": "Vysunutí",
-  "feature.hole": "Díra",
-  "feature.fillet": "Zaoblení",
-  "feature.chamfer": "Sražení",
-  "sketch.new": "Nová skica",
-  palette: "Paleta příkazů",
-  "file.save": "Uložit projekt",
-  "file.open": "Otevřít / import",
-  "edit.undo": "Zpět",
-  "edit.redo": "Znovu",
-  // skica (skupina „Skica“ – platí jen při otevřené skice)
-  "sketch.select": "Výběr",
-  "sketch.line": "Úsečka",
-  "sketch.polyline": "Lomená čára",
-  "sketch.centerline": "Osa",
-  "sketch.rect": "Obdélník",
-  "sketch.circle": "Kružnice",
-  "sketch.arc": "Oblouk 3 body",
-  "sketch.ellipse": "Elipsa",
-  "sketch.spline": "Spline",
-  "sketch.point": "Bod",
-  "sketch.polygon": "Mnohoúhelník",
-  "sketch.slot": "Drážka",
-  "sketch.trim": "Oříznout",
-  "sketch.offset": "Odsadit",
-  "sketch.dimension": "Kóta",
-  "sketch.measure": "Měřit",
-  "sketch.horizontal": "Vazba vodorovně (vybrané entity)",
-  "sketch.fit": "Zobrazit vše",
-  "sketch.grid": "Přichytit k mřížce",
-};
+// popisky příkazů zkratek jsou v @/cad/settings (čte je i textový příkaz `nastavení zkratka …`)
+export { SHORTCUT_LABELS };
 
 /** Nadpis a vysvětlení skupiny zkratek (kontextu kláves) v Nastavení → Klávesové zkratky. */
 const shortcutGroupText = (id: (typeof SHORTCUT_GROUPS)[number]["id"]): { title: string; hint: string } =>

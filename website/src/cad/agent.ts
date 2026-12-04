@@ -37,6 +37,7 @@ import { paramStatusLines, parseEditLine, type EditOp } from "./agent-edit";
 import { toAxisDef, toDirection } from "./ext/place";
 import { emptyDoc, uid, type Axis, type BuildResult, type CadDoc, type Feature, type PlaneName, type SketchEntity, type SupplyInfo, type Vec2, type Vec3 } from "./types";
 import { parseApiCommand, type ApiOp, type MncadApiExt } from "./agent-api";
+import { parseSettingsCommand } from "./agent-settings";
 import { parseShapesLine, shapesSummary } from "./agent-shapes";
 import { holeBottomText, holeDirText, holeDrillText, holeFieldRules, holeHeadText, holePointsText, holePositions, holeTextExtras, holeThreadDrill, holeThreadLenText } from "./agent-hole";
 import { applySplineTangents, parseSurfaceLine, splitSplineTangents, type SurfCmd } from "./agent-surfaces";
@@ -845,7 +846,8 @@ export function parseAgentText(text: string): AgentProgram {
         return;
       }
       // řez, styl zobrazení, barva plochy, akce, analýzy, formařské nástroje (agent-api.ts) – null = jiný příkaz
-      const api = parseApiCommand(tokenize(line));
+      // nastavení <klíč> <hodnota> · výpis · výchozí · export · import · zkratka (agent-settings.ts, vlna 24 r4 – SET*, KSET)
+      const api = parseSettingsCommand(tokenize(line)) ?? parseApiCommand(tokenize(line));
       if (api) {
         ops.push({ k: "api", cmd: api, line: no });
         return;

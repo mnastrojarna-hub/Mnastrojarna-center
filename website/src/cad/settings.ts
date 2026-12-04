@@ -115,6 +115,51 @@ export const DEFAULT_SKETCH_SHORTCUTS: Record<string, string> = {
   "sketch.grid": "G",
 };
 
+/** Popisky příkazů zkratek (Nastavení → Klávesové zkratky, `nastavení zkratky`) – český text = klíč překladu (tr). */
+export const SHORTCUT_LABELS: Record<string, string> = {
+  "view.iso": "Pohled: izometrie",
+  "view.front": "Pohled: přední",
+  "view.top": "Pohled: horní",
+  "view.right": "Pohled: pravý",
+  "view.back": "Pohled: zadní",
+  "view.bottom": "Pohled: spodní",
+  "view.left": "Pohled: levý",
+  "view.fit": "Přizpůsobit model oknu",
+  "view.ortho": "Perspektiva / pravoúhlá",
+  "tool.measure": "Měření",
+  "tool.section": "Řez modelem",
+  "feature.extrude": "Vysunutí",
+  "feature.hole": "Díra",
+  "feature.fillet": "Zaoblení",
+  "feature.chamfer": "Sražení",
+  "sketch.new": "Nová skica",
+  palette: "Paleta příkazů",
+  "file.save": "Uložit projekt",
+  "file.open": "Otevřít / import",
+  "edit.undo": "Zpět",
+  "edit.redo": "Znovu",
+  // skica (skupina „Skica“ – platí jen při otevřené skice)
+  "sketch.select": "Výběr",
+  "sketch.line": "Úsečka",
+  "sketch.polyline": "Lomená čára",
+  "sketch.centerline": "Osa",
+  "sketch.rect": "Obdélník",
+  "sketch.circle": "Kružnice",
+  "sketch.arc": "Oblouk 3 body",
+  "sketch.ellipse": "Elipsa",
+  "sketch.spline": "Spline",
+  "sketch.point": "Bod",
+  "sketch.polygon": "Mnohoúhelník",
+  "sketch.slot": "Drážka",
+  "sketch.trim": "Oříznout",
+  "sketch.offset": "Odsadit",
+  "sketch.dimension": "Kóta",
+  "sketch.measure": "Měřit",
+  "sketch.horizontal": "Vazba vodorovně (vybrané entity)",
+  "sketch.fit": "Zobrazit vše",
+  "sketch.grid": "Přichytit k mřížce",
+};
+
 /** Skupiny zkratek pro Nastavení → Klávesové zkratky (každá skupina = jeden kontext kláves). */
 export const SHORTCUT_GROUPS: { id: "model" | "sketch"; defaults: Record<string, string> }[] = [
   { id: "model", defaults: DEFAULT_SHORTCUTS },

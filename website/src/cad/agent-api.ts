@@ -24,6 +24,7 @@ import type { SectionState } from "./section-plane";
 import type { Settings } from "./settings";
 import type { CadDoc, MeshData, Vec3 } from "./types";
 import { parseSelectCommand, type SelectCmd } from "./agent-select";
+import type { SettingsCmd } from "./agent-settings";
 
 /* ───────────────────────── příkazy ───────────────────────── */
 export type DisplayStyle = "shadedEdges" | "shaded" | "wireframe" | "hiddenLine" | "xray";
@@ -47,7 +48,9 @@ export type ApiCmd =
   | { kind: "cooling"; d?: number; depth?: number; rows?: number; overhang?: number; dir: Vec3; mode: "list" | "part" | "assembly" }
   | { kind: "shrinkage"; pct: number; label?: string }
   /** výběr entit textem: vyber F3 E2 [přidat] · vyber nic · vyber (agent-select.ts) */
-  | SelectCmd;
+  | SelectCmd
+  /** nastavení <klíč> <hodnota> · výpis · výchozí · export · import · zkratka (agent-settings.ts) – provádí engine */
+  | SettingsCmd;
 /** operace programu textových příkazů (agent.ts) – provede ji aplikace (agent-api-host.ts) */
 export type ApiOp = { k: "api"; cmd: ApiCmd; line: number };
 
@@ -485,7 +488,9 @@ export function sectionReport(s: SectionState | null, bbox?: [Vec3, Vec3] | null
 }
 
 /* ───────────────────────── nastavení (window.mncad.setSettings) ───────────────────────── */
-export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag"] as const;
+// vlna 24 r4 (SET*, stopa n): všechny volby okna Nastavení kromě jazyka, úložiště a zkratek (ty mají vlastní cestu –
+// `nastavení zkratka …`); stejné klíče čte textový příkaz `nastavení <klíč> <hodnota>` (agent-settings.ts)
+export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute"] as const;
 export type AgentSettingsKey = (typeof AGENT_SETTINGS_KEYS)[number];
 export type AgentSettingsPatch = Partial<Pick<Settings, AgentSettingsKey>>;
 const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)[]>> = {
@@ -499,9 +504,15 @@ const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)
   bg: ["blue", "light", "dark", "white"],
   mouse: ["zw3d", "solidworks", "simple"],
   leftDrag: ["window", "orbit"],
+  edgeWidth: [1, 2],
+  titleTemplate: ["iso7200", "compact", "toolmaker"],
 };
-const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid"]);
-const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance"]);
+const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "zoomToCursor", "invertZoom", "showConstraints", "autoRecompute"]);
+const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance", "roughness", "edges"]);
+/** hodnoty voleb s výčtem (textový příkaz `nastavení výpis`, chybové hlášky) */
+export const settingsOptions = (k: AgentSettingsKey): readonly (string | number)[] | undefined => (k === "defaultMaterial" ? MATERIALS.map((m) => m.id) : ENUM_SETTINGS[k]);
+export const isBoolSetting = (k: AgentSettingsKey) => BOOL_SETTINGS.has(k);
+export const isTextSetting = (k: AgentSettingsKey) => TEXT_SETTINGS.has(k);
 
 /**
  * Ověří a použije změnu nastavení od agenta. Povolené jsou jen klíče, které mění chování a výstup (ne zkratky, jazyk
@@ -524,6 +535,16 @@ export function applySettingsPatch(cur: Settings, patch: unknown): Settings {
       if (typeof v !== "number" || !(v >= 0) || v > 1000) throw new Error(tr("Nastavení „gridStep“ je krok mřížky skici v mm (0 = automaticky) – zadáno {0}", JSON.stringify(v)));
     } else if (kk === "defaultMaterial") {
       if (!MATERIALS.some((m) => m.id === v)) throw new Error(tr("Nastavení „defaultMaterial“ má hodnoty {0} – zadáno {1}", MATERIALS.map((m) => m.id).join(" | "), JSON.stringify(v)));
+    } else if (kk === "recentLimit") {
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 30) throw new Error(tr("Nastavení „recentLimit“ je celé číslo 1–30 – zadáno {0}", JSON.stringify(v)));
+    } else if (kk === "titleTemplateDefault") {
+      // výchozí pojmenovaná šablona hlavičky: jen uložená (panel Razítko / výkres hlavička uložit), prázdné = žádná
+      const names = (cur.titleTemplates ?? []).map((t) => t.name);
+      if (v === "" || v === null || v === undefined) {
+        next[k] = undefined;
+        continue;
+      }
+      if (typeof v !== "string" || !names.includes(v)) throw new Error(tr("Nastavení „titleTemplateDefault“ je název uložené šablony hlavičky ({0}) nebo prázdný text – zadáno {1}", names.join(" | ") || tr("žádná uložená – výkres hlavička uložit „Název“"), JSON.stringify(v)));
     }
     next[k] = v;
   }

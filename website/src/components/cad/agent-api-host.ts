@@ -372,6 +372,9 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       // jen dokument – stejný krok jako CLI (mold.ts shrinkageStep, TXT-02)
       return shrinkageStep(d, cmd.pct, cmd.label);
     }
+    case "settings":
+      // `nastavení …` provádí engine (engine/ops/settings.ts) a aplikace jen použije výsledek (háček settings)
+      throw new Error(tr("nastavení: příkaz provádí běh textových příkazů"));
   }
 }
 

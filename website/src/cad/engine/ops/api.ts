@@ -14,6 +14,7 @@ import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { docAction } from "./doc-actions";
 import { surfOp } from "./surf";
+import { settingsOp } from "./settings";
 import { coded, say, sayKv, type OpHandler } from "./util";
 
 /** popis příkazu pro hlášku bez aplikace */
@@ -43,6 +44,8 @@ function apiLabel(c: ApiCmd): string {
       return tr("chlazení");
     case "shrinkage":
       return tr("smrštění");
+    case "settings":
+      return tr("nastavení");
     default:
       return (c as { kind: string }).kind;
   }
@@ -51,6 +54,8 @@ function apiLabel(c: ApiCmd): string {
 const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow"]);
 
 export const apiOp: OpHandler<"api"> = async (op, ctx) => {
+  // nastavení … (vlna 24 r4, SET* / KSET): engine stejně v aplikaci i v CLI, aplikace jen použije výsledek (engine/ops/settings.ts)
+  if (op.cmd.kind === "settings") return settingsOp(op.cmd, ctx);
   const r = runOf(ctx);
   // akce nad samotným dokumentem (`pružina tabulka`, `akce spring.table`) provádí engine – v aplikaci i v CLI stejně (doc-actions.ts)
   const own = op.cmd.kind === "action" && op.cmd.id ? docAction(op.cmd.id) : null;
