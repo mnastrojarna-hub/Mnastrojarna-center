@@ -738,6 +738,9 @@ kliknutí se zapnutými AV: konec / střed křivky / kvadrant → Totožnost, st
 **Přepínače skicáře:** \`uchopení\` (výpis) · \`uchopení průsečík kolmo vyp\` · \`uchopení vše zap\` · \`uchopení mřížka\` / \`vazby\` /
 \`kóty\` / \`vodítka zap\` (EN \`snap\`, DE \`fang\`; bez zap / vyp přepne). Platí pro kliknutí v okně skicáře; v CLI bez okna ℹ
 \`ui.no-view\`. \`uchopení mřížka\` a \`uchopení vazby\` mění tytéž volby jako okno Nastavení (\`nastavení …\`).
+Vlna 24, kolo 6: v CLI / HTTP zapíší \`uchopení mřížka|vazby [zap|vyp]\` tentýž klíč (snapGrid / autoConstraints) jako
+\`nastavení přichytávat|autovazby\` (stejné ✓, platí do konce běhu, ℹ \`ui.no-view\`) a \`uchopení\` vypíše jejich stav;
+ℹ \`ui.no-view\` dají jen bodová uchopení (koncový bod, průsečík …) – v textu se bod zadá odkazem.
 
 \`\`\`
 # rám skicy nástroji skicáře: sražený roh, otvory polem, zrcadlení, tečný oblouk
@@ -1311,6 +1314,7 @@ popisky pro výběr (\`window.mncad.hints()\`). Plochy se přidají jako volné 
 | \`výplň E3 E4 E5 [G0\|G1\|G2] [sešít]\` | N-stranná výplň otvoru, návaznost na plochy, kterým hrany patří (výchozí G1) |
 | \`přechod E3 E7 [G1\|G2] [G1\|G2] [napětí 1 1,5] [obrátit] [sešít]\` | přechodová plocha mezi dvěma hranami ploch; napětí = délka tečny (1 = přirozená); „obrátit“ = opačný směr 2. hrany |
 | \`prodloužit plochu E5 [E6 …] 10 [G1\|G2]\` | plocha pokračuje přes hranu: G1 tečně (rovně), G2 i s křivostí; sešije se s původní plochou |
+| \`prodloužit E5 10\` (vlna 24, kolo 6) | totéž bez slova „plochu“ – hrana plochy je **velké E**; malé \`e1\` je entita skici (\`prodloužit e1 u x y\`), proto \`prodloužit e1 5\` = ✗ s oběma zápisy |
 | \`plocha F3 cv\` | seznam řídicích bodů (CV) B-spline plochy: \`[u v] (x; y; z)\` |
 | \`plocha F3 cv [síť 4 4] 2 3 posun 0 0 1,5\` | posun CV [u=2, v=3] o vektor; „síť“ = přesné zjemnění (stupeň 3, vložení uzlů) |
 | \`plocha F3 cv řada u 2 posun 0 0 1\` | posun celé řady CV (u nebo v, od 1); více posunů lze psát za sebou v jednom řádku |
@@ -1785,6 +1789,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | kóta-oblouku · dimarc (DAR), kóta-souřadnicová · dimordinate (DOR) | \`2d kóta-oblouku e4 0,60\` · \`… část p1 p2 x,y\` · \`kóta-souřadnicová 50,20 50,60\` (X; vodorovně = Y) · \`… xbáze / ybáze / počátek x,y\` |
 | kóta-základnicová · dimbaseline (DBA), kóta-řetězová · dimcontinue (DCO) | po kótě: \`2d kóta-základnicová 150,0 200,0\` (rozestup DIMDLI) · \`kóta-řetězová 150,0 200,0\` · \`vybrat e7\` jiná výchozí kóta |
 | kótovací-styl · dimstyle (D, DST) | \`2d kótovací-styl nový Strojní z ISO-25 dimtxt 3.5 dimdec 1\` · \`aktuální Strojní\` · \`upravit Strojní dimtol 1 dimtp 0.1 dimtm 0.05\` · \`přepsat e5 dimdec 3\` · \`použít Strojní e5 e6\` · \`vypsat\` · \`měřítko-poznámek 1:50\` |
+| (tloušťky stylu, vlna 24, kolo 6) | \`upravit ISO-25 dimlwd 0,35 dimlwe byblock\` – DIMLWD / DIMLWE jako každá tloušťka čáry: 0–2,11 mm, ByLayer / ByBlock / Default nebo kód DXF −1 / −2 / −3 (= ByLayer / ByBlock / Default); jiné číslo = ✗, export DXF zapíše 371 / 372 beze změny |
 | značka-středu · centermark (CM) | \`2d značka-středu e3 e4\` (kříž + osy CENTER) · \`velikost 5\` · \`osa e1 e2\` (osa mezi úsečkami) |
 | odkaz · mleader (MLD, LE) | \`2d odkaz 10,10 30,25 "Sražení 1×45°"\` (šipka, zalomení, text) · \`odkaz šipka tečka …\` · \`… bod x,y …\` (další vrchol) · \`… ""\` bez textu |
 | tolerance (TOL) | \`2d tolerance poloha ø0.05M A,B,C 120,40\` (charakteristika, hodnota, základny nebo \`-\`, bod) · \`tolerance řetězec "{\\Fgdt;j}%%v0.1%%vA" x,y\` |
@@ -2089,6 +2094,10 @@ Data ▸ Export ▸ Textový skript (.txt).
   Razítko se píše proti stavu při čtení: \`výkres list nový\` převezme razítko aktivního listu, proto má další list jen
   řádek s tím, co se liší – i vyprázdnění (\`výkres razítko šablona=iso7200 číslo="" zákazník=""\`, \`logo=ne\`); popisové
   údaje dokumentu (číslo, kreslil, revize) se na konci dorovnají (\`výkres list 1\` · \`výkres razítko číslo="…"\` · \`výkres list 2\`).
+  Vlna 24, kolo 6: první list výkresu (\`výkres\`, \`výkres nový\`) bere při čtení šablonu razítka, nepředepsané, drsnost, hrany,
+  promítání a (bez kreslil v dokumentu) autora z Nastavení TOHO, kdo skript čte – skript je proto píše vždy, i když se shodují
+  s Nastavením exportujícího (\`výkres A3 promítání E\`, \`výkres razítko šablona=iso7200 kreslil="" nepředepsané="ISO 2768-mK" …\`);
+  revize bez autora má kreslil listu zapsaný před sebou. Přehrání dá týž list a týž verdikt u kohokoli.
 - **Přesnost:** každý řádek prvku se před zápisem přečte stejným rozborem jako konzole, doplní nad prvky tak, jak budou
   v dokumentu PO PŘEČTENÍ skriptu (nová id), a porovná s původním prvkem. Co vlastní příkaz neumí, zapíše se obecným
   \`prvek <typ> klíč=hodnota\`, a co ani ten, jako jednořádkový JSON – protokol napíše pokrytí („183 prvků: 183 vlastním
@@ -2265,6 +2274,10 @@ kontrolou), \`nastavení zkratky\`, \`nastavení zkratka feature.fillet Ctrl+Shi
 \`žádná\`; klávesa jiného příkazu téže skupiny = chyba, \`… přeřadit\` ji výslovně přeřadí; pevně obsazené Ctrl+Z/Y/S/O/K/L/,
 včetně Shift a Alt = chyba). Neplatná hodnota = chyba
 s možnostmi, nic se tiše neopraví. V CLI platí do konce procesu (nový díl, nový list); volby okna a myši tam dají ℹ ui.no-view.
+Vlna 24, kolo 6: \`nastavení import\` (i tlačítko Import v okně) kontroluje každou hodnotu ze souboru jako \`nastavení <klíč>\`
+a zkratky jako \`nastavení zkratka\` (pevně obsazená, klávesa jiného příkazu, neznámá klávesa) – nález = ✗ s výčtem všech a nic se
+nezmění (záporný krok mřížky se už tiše nepřepíše na 0). Prázdná hodnota v uvozovkách textový klíč vyprázdní:
+\`nastavení kreslil ""\` = autor prázdný (bez hodnoty \`nastavení kreslil\` = výpis).
 \`window.mncad.settings()\` vrátí nastavení, \`window.mncad.setSettings({ askWhereToSave: false })\` změní tytéž klíče jako
 \`nastavení\` (askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author, sheet, projection,
 tolerance, confirmDelete, autoExtrude, autoConstraints, snapGrid, gridStep, display, ortho, showGrid, bg, mouse, leftDrag,
@@ -2296,6 +2309,8 @@ teil|baugruppe\`, \`schwindung 0,5\`.
 
 Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, \`mncad\`, HTTP, JSON řádek \`{"cmd": "…"}\`,
 \`window.mncad.run\`) – všechny cesty jdou týmž rozborem a toutéž obsluhou:
+(JSON řádek \`{"cmd": "katalog hledat m8x30"}\` – objekt s jediným klíčem \`cmd\` – se čte jako tentýž textový řádek, se svým číslem
+řádku, i uprostřed skriptu; jiný JSON řádek je dokument nebo prvek \`{"type": …}\` – vlna 24, kolo 6.)
 
 \`\`\`
 zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
@@ -2318,6 +2333,8 @@ podklad převést pomocné     # čáry stránky PDF → entity skici (e…); st
   tlačítko pásu. \`smazat výběr\` se na nic neptá (potvrzení je jen pro myš) a co smazal, vypíše; prázdný výběr nebo
   samotná hrana / bod = ✗ s návodem, bez aplikace ✗ \`host.app-only\`. Textem je přesnější \`smazat <prvek>\`
   a \`prvek deleteFace faces=F3\` – nezávisí na tom, co je zrovna vybrané.
+- Vlna 24, kolo 6: \`zobraz pravoúhlá|perspektiva\`, \`zobraz pozadí …\` a \`zobraz myš …\` zapíší i v CLI / HTTP tentýž
+  klíč jako \`nastavení\` (ortho, bg, mouse + leftDrag; stejné ✓, platí do konce běhu, ℹ \`ui.no-view\`).
 - \`katalog …\` provede engine i bez aplikace (v CLI platí oblíbené a nedávné jen po dobu běhu); nic se tiše
   nepřepíná – \`přidat\` už oblíbené rodiny jen ohlásí „=“, nejednoznačná rodina = ✗ se seznamem id.
 - \`podklad …\` cílí jako úpravy skici: skica bloku (\`skica "Skica 1"\`), jinak skica otevřená ve skicáři, jinak

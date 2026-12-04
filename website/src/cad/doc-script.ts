@@ -1627,10 +1627,11 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     keys.push("bomTable");
   }
   flag("balloons", "balloons");
-  if (diff("projection") && (o.projection === "A" || o.projection === "E")) {
-    parts.push(`${c.w("projection")} ${o.projection}`);
-    keys.push("projection");
-  }
+  // promítání se zapíše vždy: nový list při čtení dostane promítání z Nastavení čtenáře (sheetPrefs) – bez řádku by přehrání
+  // u čtenáře s jiným nastavením dalo jiný list (vlna 24, kolo 6 – R4O2-2)
+  const proj = o.projection === "A" ? "A" : "E";
+  parts.push(`${c.w("projection")} ${proj}`);
+  keys.push("projection");
   // pružiny plně / zjednodušeně (doc-script-sheet.ts)
   const extra = sheetLineExtra(c.sheetOut, o);
   parts.push(...extra.parts);
@@ -1702,7 +1703,7 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
     }
     setName = s.drawing;
     const { line, keys } = sheetLine(c, o);
-    if (check(line, (cmd) => cmd.k === "set" && keys.every((k) => (k === "section" ? stable(secNorm((cmd.opts as Rec)[k])) === stable(secNorm(o[k])) : stable((cmd.opts as Rec)[k]) === stable(k === "sheet" ? (o.sheet ?? "auto") : o[k]))))) c.line(line);
+    if (check(line, (cmd) => cmd.k === "set" && keys.every((k) => (k === "section" ? stable(secNorm((cmd.opts as Rec)[k])) === stable(secNorm(o[k])) : stable((cmd.opts as Rec)[k]) === stable(k === "sheet" ? (o.sheet ?? "auto") : k === "projection" ? (o.projection === "A" ? "A" : "E") : o[k]))))) c.line(line);
     else {
       c.line(`${c.w("drawing")} ${c.w("format")} auto`);
       c.note(tr("volby listu „{0}“ se nepodařilo zapsat příkazem výkres – list vznikne s výchozími volbami", s.name));

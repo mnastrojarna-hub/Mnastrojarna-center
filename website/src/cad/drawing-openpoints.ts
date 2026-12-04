@@ -44,7 +44,7 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute: DrawingComput
   // značky svarů sestavy, které porušují pravidla (data z JSON / souboru) nebo spojují nedotýkající se komponenty (vlna 24,
   // kolo 6 – R4O2-5, R4O2-6): výstup PRACOVNÍ, ne HOTOVO
   // (doplňky výkresu z enginu je už nesou spočítané s jádrem; jinak data + dotyk přes `o.clearance`, je-li)
-  if (doc.kind === "assembly" && doc.asmWelds?.length) out.push(...(deep?.extras?.weldIssues ?? (await asmWeldAllIssues(doc, o.clearance)).map(asmWeldIssueText)));
+  if (doc.kind === "assembly" && doc.asmWelds?.length) out.push(...(deep?.extras?.weldIssues ?? (await asmWeldAllIssues(doc, o.clearance ?? deep?.extras?.weldClearance)).map(asmWeldIssueText)));
   // zrušené vydání: list nese písmeno revize, které odešlo s jiným obsahem (OPP2-11) – PRACOVNÍ, dokud nevyjde nová revize
   if (doc.kind !== "draft" && doc.drawings?.some((s) => s.withdrawn)) {
     const { modelId, withdrawnTrace, withdrawnTraceText } = await import("./doc-outputs");

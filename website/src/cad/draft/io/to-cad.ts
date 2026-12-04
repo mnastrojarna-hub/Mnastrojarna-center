@@ -104,6 +104,7 @@ import { kindOf, type KindCtx } from "../kinds";
 import { textFrame } from "../kinds-core";
 import { LAYER0, snapLineweight, type DArc, type DCircle, type DEllipse, type DLine, type DPoint, type DPolyline, type DRay, type DraftColor, type DraftDimStyle, type DraftEntity, type DraftLayout, type DraftLw, type DraftModel, type DSpline, type DText, type DXLine, type NewEntity, type TextHAlign, type TextVAlign, type Vec2 } from "../model";
 import { UNITS } from "../units";
+import { LW_CODES } from "../lineweight";
 import { applyAcadPatches } from "./acad-patch";
 import { encodeNonCp1250, geomKey, MNCAD_APP, rad } from "./common";
 import { dimensionGeometry } from "./dimgeom";
@@ -160,6 +161,8 @@ export function cadLw(lw: DraftLw | undefined): LineWeightType {
   if (lw === undefined || lw === "ByLayer") return LineWeightType.ByLayer;
   if (lw === "ByBlock") return LineWeightType.ByBlock;
   if (lw === "Default") return LineWeightType.Default;
+  // kód DXF uložený číslem (−1 / −2 / −3 – starší model, kótovací styl před vlnou 24 kolo 6) = pojmenovaná hodnota, ne 0,00 mm
+  if (LW_CODES[lw]) return cadLw(LW_CODES[lw]);
   return Math.round(snapLineweight(lw) * 100) as LineWeightType;
 }
 /** průhlednost 0–90 % → hodnota DXF 440 (alfa 0–255 + příznak 0x02000000) */

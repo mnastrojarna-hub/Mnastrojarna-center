@@ -3705,6 +3705,8 @@ export function CadApp() {
   /** výkres pro textové příkazy a window.mncad.exportDrawing: hmotnost, kusovník a pozice jako ve výkresovém prostředí */
   const drawEnvRef = useRef<DrawingExtras>({});
   drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined };
+  // dotyk komponent spoje u značek svarů (vlna 24, kolo 6 – R4O2-6): window.mncad.exportDrawing / drawingStatus jako výkres v okně
+  if (isAsm) drawEnvRef.current.weldClearance = (req) => cad.clearance(req);
   const m = result?.metrics;
   const errors = result?.status.filter((s) => !s.ok) ?? [];
   const warnings = result?.status.filter((s) => s.ok && s.warning) ?? [];

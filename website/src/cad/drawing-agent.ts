@@ -60,7 +60,7 @@ export { annLabel, dimValue, findDims } from "./drawing-marks";
 export type SmartResult = DrawingResult & { smart?: SmartDims };
 export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<DrawingOptions>) => Promise<SmartResult>;
 /** Údaje, které zná jen aplikace: hmotnost (výsledek stavby), kusovník a pozice komponent sestavy – jako výkresové prostředí. */
-export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; /** nálezy značek svarů sestavy včetně dotyku v jádře (vlna 24, kolo 6 – asm-weld-check.ts) – otevřené body výstupu */ weldIssues?: string[] };
+export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; /** nálezy značek svarů sestavy včetně dotyku v jádře (vlna 24, kolo 6 – asm-weld-check.ts) – otevřené body výstupu */ weldIssues?: string[]; /** vzdálenost těles v jádře hostitele (okno: `cad.clearance`) – dotyk komponent spoje, když nálezy nejsou spočtené předem */ weldClearance?: import("./asm-weld-check").WeldClearance };
 /**
  * Prostředí příkazů výkresu v aplikaci: doplňky razítka a otevřené záložky (pro „výkres model "záložka"“);
  * `referenceDims` = tolerované kóty předlohy (výtah z DWG/DXF/PDF – balík předlohy) pro `výkres kontrola tolerancí`.

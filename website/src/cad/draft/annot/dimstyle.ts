@@ -9,6 +9,7 @@ import { parseColor } from "../colors";
 import { invalidateGeometry } from "../kinds";
 import type { DraftColor, DraftDimStyle, DraftModel } from "../model";
 import { evalNumber } from "../units";
+import { parseLw } from "../lineweight";
 import type { DDimension } from "./types";
 
 export const ISO25_NAME = "ISO-25";
@@ -311,8 +312,12 @@ export function parseDimVar(def: DimVarDef, raw: string, m?: DraftModel): unknow
     return c as DraftColor;
   }
   if (def.kind === "lw") {
-    if (/^bylayer$/i.test(t)) return "ByLayer";
-    if (/^byblock$/i.test(t)) return "ByBlock";
+    // DIMLWD / DIMLWE: totéž pravidlo jako tloušťka entity a hladiny (−2 = ByBlock, −1 = ByLayer, jiné záporné = chyba)
+    try {
+      return parseLw(t);
+    } catch (e) {
+      throw new Error(`${def.key.toUpperCase()}: ${(e as Error).message}`);
+    }
   }
   const v = evalNumber(t, true);
   if (!Number.isFinite(v)) throw new Error(tr("{0}: očekávám číslo, ne „{1}“", def.key.toUpperCase(), raw));

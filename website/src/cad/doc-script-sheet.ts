@@ -28,7 +28,6 @@ import type { DrawingOptions, DetailView, ModelView, RevisionItem, GenEdit, Draw
 import type { AuxViewOpt, CutSectionOpt, ViewBreakOpt } from "./drawing-views";
 import { tr } from "./i18n";
 import { rangesText } from "./drawing-balloons";
-import { sheetPrefs } from "./drawing-agent";
 import { applyTemplate, defaultTemplateName, sameName, TEMPLATE_FIELDS } from "./title-templates";
 import type { CadDoc, DrawingDoc, Vec2 } from "./types";
 
@@ -240,12 +239,16 @@ export const titleState = (docName: string): TitleState => ({ docName, props: { 
  * dokumentu a jeho popisové údaje; výchozí šablona ISO 7200), `sheet` = `výkres list nový` (převezme údaje aktivního =
  * naposledy zapsaného listu, title-block.ts inheritTitle), `same` = list se založit nepodařilo, řádky míří na předchozí.
  */
+/** hodnota pole nového listu, kterou při čtení skriptu doplní Nastavení čtenáře – neshoduje se s ničím, takže se pole zapíše */
+const FROM_SETTINGS = "\u0000nastavení čtenáře";
+
 function titleBase(st: TitleState, how: "new" | "sheet" | "same"): Rec {
   const prev = st.sheets[st.sheets.length - 1]?.meta;
   if (!prev || how === "new") {
-    // nový list při čtení skriptu dostane obecné tolerance, drsnost a hrany z Nastavení firmy (R9a, vlna 24 – newSheet)
-    const pm = sheetPrefs().meta;
-    return { name: st.docName, number: st.props.number, author: st.props.author, revision: st.props.revision, tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}) };
+    // nový list při čtení skriptu dostane obecné tolerance, drsnost, hrany, šablonu razítka a (bez kreslil v dokumentu) autora
+    // z Nastavení TOHO, kdo skript čte (R9a, vlna 24 – newSheet). Skript je proto zapíše vždy – přehrání dá týž list a týž verdikt
+    // nezávisle na nastavení přehrávajícího (vlna 24, kolo 6 – R4O2-2); dřív se porovnávaly s nastavením toho, kdo exportoval.
+    return { name: st.docName, number: st.props.number, author: st.props.author || FROM_SETTINGS, revision: st.props.revision, tolerance: FROM_SETTINGS, roughness: FROM_SETTINGS, edges: FROM_SETTINGS, template: FROM_SETTINGS };
   }
   if (how === "same") return { ...prev };
   const m: Rec = {};
@@ -264,6 +267,18 @@ export function emitTitle(o: SheetOut, doc: CadDoc, s: DrawingDoc, st: TitleStat
   const last = st.sheets[st.sheets.length - 1];
   const at = how === "same" && last ? last : how === "sheet" && last ? { set: last.set, pos: st.sheets.filter((x) => x.set === last.set).length + 1 } : { set: (last?.set ?? 0) + 1, pos: 1 };
   const revs: RevisionItem[] = Array.isArray(meta.revisions) ? meta.revisions : [];
+  // revize bez autora dostane při čtení kreslil z razítka listu – u nového listu bez kreslil v dokumentu je to Nastavení toho, kdo
+  // skript čte; kreslil listu se proto zapíše před tabulkou revizí (vlna 24, kolo 6 – R4O2-2: přehrání nezávislé na nastavení)
+  if (str(M.author) === FROM_SETTINGS && revs.some((r) => !r.author)) {
+    const v = str(meta.author);
+    const q = o.q(v, true);
+    const l = `${head(o)} ${w(o, "title")} ${TITLE_FIELDS.find(([k]) => k === "author")![1][o.li]}=${q ?? ""}`;
+    if (q && sameCmd(l, { k: "title", fields: { author: v } })) {
+      o.line(l);
+      M.author = v;
+      st.props.author = v;
+    }
+  }
   for (const r of revs) {
     const rev = String(r.rev ?? "");
     const parts = [`${head(o)} ${w(o, "rev")} ${rev}`];
@@ -284,7 +299,8 @@ export function emitTitle(o: SheetOut, doc: CadDoc, s: DrawingDoc, st: TitleStat
     o.line(l);
     M.revision = rev;
     // řádek revize bez autora dostane při čtení autora z razítka listu (zděděného z předchozího listu) – prázdného zapsat nejde
-    if (!r.author && str(M.author)) o.note(tr("revize „{0}“ listu „{1}“ nemá autora – po přečtení skriptu dostane autora z razítka („{2}“)", rev, s.name, str(M.author)));
+    if (!r.author && str(M.author) === FROM_SETTINGS) o.note(tr("revize „{0}“ listu „{1}“ nemá autora – po přečtení skriptu dostane autora z razítka nového listu, tj. kreslil z Nastavení toho, kdo skript čte", rev, s.name));
+    else if (!r.author && str(M.author)) o.note(tr("revize „{0}“ listu „{1}“ nemá autora – po přečtení skriptu dostane autora z razítka („{2}“)", rev, s.name, str(M.author)));
     if (typeof r.marks === "boolean") {
       const ml = `${head(o)} ${w(o, "rev")} ${rev} ${w(o, "revMarks")} ${w(o, r.marks ? "yes" : "no")}`;
       if (sameCmd(ml, { k: "views", cmd: { op: "rev-marks", rev, on: r.marks } })) o.line(ml);
