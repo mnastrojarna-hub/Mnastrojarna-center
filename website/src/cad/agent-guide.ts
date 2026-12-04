@@ -2251,8 +2251,10 @@ pixely v 3D okně:
   osu** (pomocný pohled ve směru osy, řez), položka \`úhel osy Díra 1 – 30° od osy Z\` se splní úhlovou kótou v pohledu, kde
   osa leží v rovině pohledu: jedno rameno na **čerchované ose díry**, druhé na hraně rovnoběžné s osou modelu (60° od plochy
   vstupu = 30° od osy Z – platí obojí); poloha vstupu (\`poloha Díra 1 – X 50 (vstup šikmé díry)\`); **šikmá rovina**
-  (klín, úkos – normála ve dvou osách) – \`úhel šikmé plochy F3 – 26,57° od osy X\` (rameno na hraně šikmé plochy v pohledu
+  (klín – normála ve dvou osách) – \`úhel šikmé plochy F3 – 26,57° od osy X\` (rameno na hraně šikmé plochy v pohledu
   podél ní, druhé ∥ osa modelu; 63,43° od osy Z platí také) a \`poloha šikmé plochy F3 – X 40\` (kde začíná – roh stopy);
+  plochy se sklonem daným prvkem – úkos (\`vysunout … úkos 2\`, prvek Úkos) a úprava svarových ploch tupého svaru (V, ½V …)
+  – zůstávají \`nezkontrolováno: šikmé rovinné plochy …\` (sklon určuje prvek / značka svaru);
   **kužel** na rotačním dílu – \`úhel kužele F3 – vrcholový 26,27° (sklon k ose 13,13°)\`: kóta mezi površkami (2α), mezi
   površkou a osou (α) nebo površkou a čelem (90° − α) a polohy konců kužele \`poloha konce kužele F3 – X 30\`; Ø konce kužele,
   na které nenavazuje válec téhož Ø, je položka \`Ø16 (konec kužele F3)\`. Kóta úhlu se páruje **geometrií** (rameno na
@@ -2302,7 +2304,9 @@ pixely v 3D okně:
   Dokótovat **sám založí pomocný pohled** ve směru osy šikmé díry, když na listu chybí (výpis \`✓ pomocný pohled B ve směru
   osy šikmé díry Díra 1 (směr -0,5 0 0,87) – Ø díry se kótuje v něm\`), a doplní Ø v něm, úhel osy (rameno na čerchované ose,
   mimo šipku pohledu), úhel šikmé plochy (ostrý, od rohu), sklon kužele (oblouk mezi osou a površkou, číslo mimo osu) a polohy.
-  V GUI je u Ø šikmé díry bez pohledu tlačítko „Pomocný pohled“ (a „Doplnit vše“ ho vloží také). Doplněné kóty, jejichž text
+  V GUI je u Ø šikmé díry bez pohledu tlačítko „Pomocný pohled“ (a „Doplnit vše“ ho vloží také). Jen u díry s osou šikmo
+  k osám modelu – díře v ose modelu chybí hlavní pohled (\`výkres pohledy …\`), dokótovat ji hlásí jako „nejde doplnit
+  automaticky … na listu není pohled podél osy díry“. Doplněné kóty, jejichž text
   by narazil na obrys, jiný text nebo tabulku, odsune do volné řady mimo obrys (\`rozmístěno bez překryvů: …\`).
 - **Kontroly listu (vlna 24)**: ⚠ \`drawing.detail-without-dims\` – detail bez jediné kóty ani popisu (C1; kóta v detailu: \`výkres kóta svisle pohled detail A x1 y1 x2 y2\` – body v mm pohledu, ze kterého je detail); ⚠ \`drawing.dia-concentric\` –
   dva a více Ø na soustředných kružnicích téhož pohledu (C4: průměry rotačních ploch kótujte v podélném pohledu / řezu);

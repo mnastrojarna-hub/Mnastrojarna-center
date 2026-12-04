@@ -374,6 +374,12 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     const del = await run([...HOLE_B, "výkres dokótovat", "výkres smazat a4", "výkres kontrola úplnosti", "výkres export pdf"]);
     expect(del.txt).toMatch(/chybí[^\n]*úhel osy Díra 1/);
     expect(pdfs(del.host.files)).toEqual([]);
+    // řez kolmý na osu díry (řez lomenou čarou o jednom úseku) Ø také nese – dokótovat pak pomocný pohled nezakládá
+    const sec = await run([...HOLE_B, "výkres řez zalomený přední body 32,5 0,3 84,5 30,3", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(sec.txt).not.toMatch(/pomocný pohled B/);
+    expect(sec.txt).toMatch(/a5 Ø8 \(řez B–B\)/);
+    expect(sec.txt).toMatch(/Úplnost kót po dokótování: velikosti 5\/5 · polohy 2\/2/);
+    expect(codes(sec.r, "drawing.output-ready").length, sec.txt).toBe(1);
   }, 600_000);
   it("M1-18 (R8): šikmá rovina (klín) – úhel stopy od osy X a poloha šikmé plochy; dokótovat → HOTOVO; úhel jinde než na šikmé ploše položku nesplní", async () => {
     const WEDGE = ['nový díl "Klín V41"', "skica XZ: čára 0 0 80 0 80 10 40 30 0 30 uzavřít", "vysunout 40", ...DRAW("přední,horní,levý")];

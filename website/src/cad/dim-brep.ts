@@ -142,7 +142,7 @@ export type BrepReqs = { reqs: DimReq[]; unchecked: string[] };
  * polohy odebraných kvádrů / válců / obrysů skic, závity) – co pokrývají, se z tělesa znovu nepožaduje. `names` = názvy
  * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“).
  */
-export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
   const unchecked: string[] = [];
   const holes = historyHoles(hist);
@@ -287,6 +287,10 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   /** šikmé roviny s normálou ve dvou osách – úhel je vidět v pohledu podél třetí osy (M1-18) */
   const tilted: GPlane[] = [];
   const size = Math.max(...[0, 1, 2].map((k) => box[1][k] - box[0][k]));
+  const fixedTilt = (n: V3) => {
+    const t = (Math.acos(Math.min(1, Math.max(...n.map(Math.abs)))) * 180) / Math.PI;
+    return (names.fixedAng ?? []).some((a) => Math.abs(t - a) < 0.05 || Math.abs(t - (90 - a)) < 0.05);
+  };
   for (const p of g.planes) {
     // kolmá na osu přesně – axisK (pro směry pohledů a os) pustí odchylku do ~2,5°: úkos 2° stěny otvoru (střižnice) je šikmá
     // plocha (nezkontrolováno), ne „poloha plochy … Y 50,297“ se středem šikmé stěny
@@ -320,7 +324,9 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       }
     }
     oblique.push(p.face);
-    if (ks.length === 2) tilted.push(p);
+    // úkos (vysunutí s úkosem, prvek Úkos) a úprava svarových ploch (tupý svar V / ½V …) – sklon určuje prvek / značka svaru,
+    // ne kóta úhlu na listu: zůstávají „nezkontrolováno“ (úhel a poloha) jako dřív
+    if (ks.length === 2 && !fixedTilt(p.n)) tilted.push(p);
   }
   for (const [key, e] of chams) {
     const faces = [...e.cones.map((c) => c.face), ...e.planes.map((p) => p.face)];
@@ -730,12 +736,22 @@ function viewOf(q: DimReq, views: readonly CheckView[]): string | undefined {
 export const replacedByBrep = (q: DimReq): boolean => q.id.startsWith("v:") && q.dim !== "thread";
 
 /** názvy prvků Zaoblení / Sražení podle hodnoty (popisek položky z tělesa) */
-export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[] } {
+export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[] } {
   const fillet = new Map<number, string>();
   const chamfer = new Map<number, string>();
   const teeth: { tip: number; root: number; name: string }[] = [];
+  /** sklony ploch daných prvkem (M1-18): úkos vysunutí / prvku Úkos, úprava tupého svaru (V / X: ½ úhlu na desku, ½V / K: celý) */
+  const fixedAng: number[] = [];
   for (const f of doc.features) {
     if (f.suppressed) continue;
+    if (f.type === "extrude" && typeof f.draftAngle === "number" && f.draftAngle) fixedAng.push(Math.abs(f.draftAngle));
+    if (f.type === "draft" && typeof f.angle === "number" && f.angle) fixedAng.push(Math.abs(f.angle));
+    if (f.type === "ext" && f.ext === "weld.groove") {
+      const d = (f.data ?? {}) as { prep?: string; angle?: number };
+      const prep = d.prep ?? "V";
+      const a = typeof d.angle === "number" && d.angle > 0 ? d.angle : prep === "V" || prep === "Y" || prep === "X" ? 60 : prep === "HV" || prep === "HY" || prep === "K" ? 45 : 10;
+      fixedAng.push(a, a / 2);
+    }
     if (f.type === "ext" && f.ext) {
       // kolo / řetězka / řemenice: hlavová a patní kružnice ozubení (pásmo zubů – profil určuje tabulka ozubení / norma)
       try {
@@ -748,7 +764,7 @@ export function featureNames(doc: { features: readonly { type: string; name: str
     if (f.type === "fillet" && typeof f.radius === "number") fillet.set(f.radius, fillet.has(f.radius) ? `${fillet.get(f.radius)}, ${f.name}` : f.name);
     if (f.type === "chamfer" && typeof f.distance === "number") chamfer.set(f.distance, chamfer.has(f.distance) ? `${chamfer.get(f.distance)}, ${f.name}` : f.name);
   }
-  return { fillet, chamfer, teeth };
+  return { fillet, chamfer, teeth, fixedAng };
 }
 
 /** značka rovnoměrného rozmístění v popisu skupiny děr („rovnoměrně“ / EN „EQS“ / DE „gleichmäßig“) */
