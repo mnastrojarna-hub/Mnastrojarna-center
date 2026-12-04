@@ -12457,6 +12457,8 @@ export const EN: Record<string, string> = {
  "Výplň": "Fill",
  "výplň E3 E4 E5 [G0|G1|G2] [sešít]": "fill E3 E4 E5 [G0|G1|G2] [sew]",
  "Výplň N-stran (G0/G1/G2)": "N-sided fill (G0/G1/G2)",
+ "Výplň N-stran: plocha proložená touto smyčkou je přesnou kontrolou neplatná (hrany smyčky neleží na proložené ploše v toleranci) – výplň odmítnuta, model zůstává v posledním platném stavu. Zkuste jinou návaznost (G1), méně hran, nebo smyčku rozdělte na menší, rovinnější části.": "N-sided fill: the surface fitted through this loop is invalid by the exact check (the loop edges do not lie on the fitted surface within tolerance) – fill rejected, the model stays in its last valid state. Try another continuity (G1), fewer edges, or split the loop into smaller, flatter parts.",
+ "Výplň N-stran: vybrané hrany netvoří uzavřenou smyčku (otvor má ještě další hrany – kružnice bývá ze dvou půlkruhů) – výplň odmítnuta, model zůstává v posledním platném stavu. Vyberte všechny hrany otvoru.": "N-sided fill: the selected edges do not form a closed loop (the opening has more edges – a circle is often made of two semicircles) – fill rejected, the model stays in its last valid state. Select all edges of the opening.",
  "výplň potřebuje hrany otvoru: {0}": "fill needs the edges of the hole: {0}",
  "Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor).": "The fill could not be created – the edges must form a single closed loop (hole).",
  "Výplň: {0} z {1} hran nemá sousední plochu – u nich je jen G0.": "Fill: {0} of {1} edges have no neighbouring face – only G0 there.",

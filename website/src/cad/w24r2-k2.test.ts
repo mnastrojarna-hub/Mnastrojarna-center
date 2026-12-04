@@ -173,9 +173,11 @@ describe("QA3-B24 – výplň G2 rovinného kruhového otvoru", () => {
   it("G2 na rovinné ploše s kruhovým otvorem vytvoří výplň (rovina = G2), bez chybné hlášky o smyčce", async () => {
     const sk = sketch("s", "XY", [{ id: "r", type: "rect", cx: 0, cy: 0, w: 60, h: 60, r: 0, angle: 0 }, { id: "c", type: "circle", cx: 0, cy: 0, r: 10 }]);
     const base = await buildShape(doc([sk, ext("p", "surf.planar", { sketchId: "s" })]));
-    const ei = base.body!.edges.findIndex((e) => (e.geomType as string) === "CIRCLE");
+    // otvor = obě půlkruhové hrany kružnice (MOD-surf.patch, kolo 3b: jen jedna hrana je neuzavřená smyčka – přesně neplatná výplň se odmítne)
+    const circ = base.body!.edges.flatMap((e, i) => ((e.geomType as string) === "CIRCLE" ? [i] : []));
+    expect(circ).toHaveLength(2);
     for (const c of ["G1", "G2"]) {
-      const res = await buildShape(doc([sk, ext("p", "surf.planar", { sketchId: "s" }), ext("f", "surf.fill", { edges: [ei], continuity: c, sew: false })]));
+      const res = await buildShape(doc([sk, ext("p", "surf.planar", { sketchId: "s" }), ext("f", "surf.fill", { edges: circ, continuity: c, sew: false })]));
       expect(st(res, "f")?.ok).toBe(true);
       expect(st(res, "f")?.warning).toBeUndefined();
       expect(res.body!.faces.length).toBe(2);
