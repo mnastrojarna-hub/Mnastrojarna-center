@@ -16,7 +16,7 @@ Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` →
 
 ## Bohrungen und Gewinde
 `bohrung 21 tiefe 8 flacher grund bei 25 30` · `bohrung 9 durch bei 50 10` · `bohrung gewinde M8 tiefe 10 bei 50 50` · `bohrung 6,8 durch bei 10 10 senkung 11 6,5` · `muster 2 abstand 80 richtung X` · `bohrung 16,5 durch bei 75 20` · `gewinde M18×1,5 länge 12 bei 75 20 12 innen`
-Teil prüfen: `status` · `messen körper` · `messen bohrungen` · `prüfen`
+Teil prüfen: `status` · `skizze status` · `messen körper` · `messen bohrungen` · `prüfen`
 
 ## Baugruppe (Registerkarte „Werkzeug“)
 `neues teil "Stift"` · `zylinder 20 30` · `werkstoff 1.0503` · `registerkarte "Werkzeug"` · `einfügen "Platte" bei 0 0 0 fixieren als "D1"` · `einfügen "Stift" bei 25 30 40` · `baugruppe komponente #2 alias "K48" nummer "MN-2"` · `baugruppe komponente "D1" nummer "MN-1"` · `baugruppe` (Komponenten, Anzahl) · `baugruppe flächen "K48"`

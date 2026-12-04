@@ -15,7 +15,7 @@ import { bodyOfOpts, opOfOpts, readAxis, type OptsLike } from "./agent-prim";
 import type { AxisDef, Direction, PlaneDef, Ref } from "./refs";
 import { uid, type Feature, type Vec3 } from "./types";
 
-type GapOp = { k: "feature"; feature: Feature; line: number } | { k: "select"; feature: Feature; rule: string[]; line: number };
+type GapOp = { k: "feature"; feature: Feature; line: number } | { k: "select"; feature: Feature; rule: string[]; line: number; faceRule?: string[] };
 export type GapParse = { parse: (t: string[]) => OptsLike; canon: (t: string) => string; isKey: (t: string) => boolean };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -152,23 +152,37 @@ function parseGap(cmd: string, tk: string[], opts: GapParse, named: (type: Featu
     case "chamfer": {
       const fi = w.findIndex((x, i) => FACE.has(x) && /^f\d+$/i.test(tk[i + 1] ?? ""));
       const hasAngle = tk.some((t) => opts.canon(t) === "angle");
+      // RPL-68_prurez_cv (kolo 6): referenční plocha i pravidlem jako u skořepiny (`plocha horní`, `plocha +X`) – slova až po „hrany“
+      let faceRule: string[] | null = null;
+      let ruleAt: [number, number] = [-1, -1];
       if (fi < 0) {
-        if (hasAngle) throw new Error(tr("sražení s úhlem potřebuje referenční plochu (na ní se měří vzdálenost): srazit 2 úhel 30 plocha F3 [hrany …]"));
+        const fr = w.findIndex((x, i) => FACE.has(x) && tk[i + 1] !== undefined && !EDGES.has(fold(tk[i + 1])) && !opts.isKey(tk[i + 1]) && !/^-?\d/.test(tk[i + 1]));
+        if (fr >= 0) {
+          let j = fr + 1;
+          while (j < tk.length && !EDGES.has(fold(tk[j])) && !opts.isKey(tk[j]) && !/^-?\d/.test(tk[j])) j++;
+          faceRule = tk.slice(fr + 1, j).map(fold);
+          ruleAt = [fr, j];
+        }
+      }
+      if (fi < 0 && !faceRule) {
+        if (hasAngle) throw new Error(tr("sražení s úhlem potřebuje referenční plochu (na ní se měří vzdálenost): srazit 2 úhel 30 plocha F3 | horní | +X [hrany …]"));
         return null;
       }
-      const m = /^f(\d+)$/i.exec(tk[fi + 1])!;
-      if (Number(m[1]) < 1) throw new Error(tr("čísla ploch, hran a vrcholů začínají 1 (F1, E1, V1) – „{0}“", tk[fi + 1]));
-      const rest = tk.filter((_, i) => i !== fi && i !== fi + 1);
+      const m = fi >= 0 ? /^f(\d+)$/i.exec(tk[fi + 1])! : null;
+      if (m && Number(m[1]) < 1) throw new Error(tr("čísla ploch, hran a vrcholů začínají 1 (F1, E1, V1) – „{0}“", tk[fi + 1]));
+      const rest = tk.filter((_, i) => (m ? i !== fi && i !== fi + 1 : i < ruleAt[0] || i >= ruleAt[1]));
       const ei = rest.findIndex((t) => EDGES.has(fold(t)));
       const rule = ei >= 0 ? rest.slice(ei + 1).filter((t) => !opts.isKey(t) || EDGES.has(fold(t))).map(fold) : [];
       const o = opts.parse(ei >= 0 ? rest.slice(0, ei) : rest);
       const [d1, d2] = o.free;
       if (!(d1 > 0)) throw new Error(tr("srazit potřebuje velikost: srazit 1 [hrany horní]"));
-      const faceRef: Ref = { kind: "face", index: Number(m[1]) - 1 };
+      // plocha pravidlem: index doplní výběr po stavbě (engine/ops/select.ts – právě jedna plocha, jinak chyba)
+      const faceRef: Ref = { kind: "face", index: m ? Number(m[1]) - 1 : -1 };
       const f: Feature = hasAngle
         ? { id: uid(), name: named("chamfer"), type: "chamfer", distance: d1, edges: "all", kind: "distanceAngle", angle: o.nums.angle?.[0] ?? 45, faceRef }
         : { id: uid(), name: named("chamfer"), type: "chamfer", distance: d1, edges: "all", kind: "twoDistances", d2: d2 ?? d1, faceRef };
       const all = !rule.length || rule.some((x) => ["vse", "all", "vsechny", "alle", "alles"].includes(x));
+      if (faceRule) return { k: "select", feature: f, rule: all ? [] : rule, faceRule, line };
       return all ? { k: "feature", feature: f, line } : { k: "select", feature: f, rule, line };
     }
   }

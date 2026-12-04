@@ -9,6 +9,7 @@ import { runCatalog } from "../../agent-catalog";
 import { isMeshAnalyze, meshAnalysisLine } from "../../analysis-report";
 import { getExt } from "../../ext/registry";
 import { shrinkageStep } from "../../mold";
+import { isMoldCmd, moldBody, moldStep, moldWhat } from "../../mold-step";
 import { tr } from "../../i18n";
 import type { UiApiResult } from "../host";
 import { flush, runOf } from "../run-doc";
@@ -119,9 +120,25 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   }
   // SURF-39 (vlna 24 r4): `analýza skrýt` mění jen překryv 3D okna – v CLI ℹ ui.no-view (ne „jen v aplikaci“)
   if (!ui && op.cmd.kind === "analyze" && op.cmd.what === "hide") return coded(ctx, "ui.no-view", { args: [tr("barvy hran a hřebeny křivosti")] });
+  // R4O2-14 (vlna 24 r6): zebra a vypnutí barevných map jsou taky jen překryv 3D okna → ℹ ui.no-view jako `analýza skrýt`
+  // (zebra na sestavě je chyba stejně jako v aplikaci)
+  if (!ui && op.cmd.kind === "analyze" && (op.cmd.what === "zebra" || op.cmd.what === "off")) {
+    if (op.cmd.what === "zebra" && r.doc.kind === "assembly") throw new Error(tr("analýza: otevřený dokument je sestava – formařské nástroje a analýzy pracují s dílem"));
+    return coded(ctx, "ui.no-view", { args: [op.cmd.what === "zebra" ? tr("zebra pruhy (návaznost ploch)") : tr("vypnutí barevných analýz")] });
+  }
+  // R4O2-14: dělicí rovina, vyhazovače a chlazení jsou čistě geometrické – engine je počítá i bez aplikace (mold-step.ts,
+  // tentýž kód jako aplikace); řez dělicí rovinou je jen ve 3D okně → ℹ ui.no-view
+  let mold: UiApiResult | null = null;
+  let moldView = false;
+  if (!ui && isMoldCmd(op.cmd)) {
+    const b = await moldBody(r.doc, moldWhat(op.cmd), (d) => ctx.host.kernel.build(d));
+    const m = moldStep(op.cmd, r.doc, { mesh: b.mesh, bbox: b.metrics.bbox }, false);
+    mold = { log: m.log, ...(m.doc ? { doc: m.doc } : {}), ...(m.added ? { added: m.added } : {}), ...(m.open ? { open: m.open } : {}) };
+    moldView = !!m.section;
+  }
   // TXT-02: smrštění mění jen dokument (prvek měřítka) – engine ho provede i bez aplikace, stejně jako aplikace
-  if (!ui && op.cmd.kind !== "shrinkage") return coded(ctx, VIEW_ONLY.has(op.cmd.kind) ? "ui.no-view" : "host.app-only", { args: [apiLabel(op.cmd)] });
-  const res: UiApiResult | null = ui ? await ui(op.cmd, r.doc) : op.cmd.kind === "shrinkage" ? shrinkageStep(r.doc, op.cmd.pct, op.cmd.label) : null;
+  if (!ui && !mold && op.cmd.kind !== "shrinkage") return coded(ctx, VIEW_ONLY.has(op.cmd.kind) ? "ui.no-view" : "host.app-only", { args: [apiLabel(op.cmd)] });
+  const res: UiApiResult | null = ui ? await ui(op.cmd, r.doc) : mold ?? (op.cmd.kind === "shrinkage" ? shrinkageStep(r.doc, op.cmd.pct, op.cmd.label) : null);
   if (!res) return;
   let st: RunDocStart | null = null;
   if (res.open) {
@@ -134,5 +151,6 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   }
   r.added.push(...(res.added ?? []));
   say(ctx, ...res.log);
+  if (moldView) coded(ctx, "ui.no-view", { args: [tr("řez dělicí rovinou")] });
   st?.report();
 };

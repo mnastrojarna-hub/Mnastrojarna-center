@@ -377,7 +377,9 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
           if (isCancelled(e)) throw e;
           return null;
         });
-  hooks.opEnd?.(null, "build", now() - tFinal);
+  // R4O2-13 (vlna 24 r6): rozpracovaný dokument běhu jako po každé operaci – `--live` jinak poslal stav záložky PŘED během
+  // (zápis do záložky je až flush níž) a hostitel na chvíli / natrvalo viděl změnu vrácenou
+  hooks.opEnd?.(null, "build", now() - tFinal, { doc: r.doc, tab: r.openNew && !r.tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null) });
   if (r.changed) {
     try {
       await flush(ctx);

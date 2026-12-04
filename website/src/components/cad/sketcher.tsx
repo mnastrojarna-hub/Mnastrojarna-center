@@ -23,6 +23,8 @@ import {
   nearestOnPrim,
   offsetEntity,
   offsetSide,
+  patternCountError,
+  scaleFactorError,
   transformEntity,
   trim,
   xfMirror,
@@ -664,7 +666,7 @@ const EntityLayer = memo(function EntityLayer({ paths, entities, sel, hover, sta
 
 // ======================= hlavní komponenta =======================
 
-type Ask = { label: string; value: number; suffix?: string; at: Vec2; onOk: (v: number) => void; key?: string };
+type Ask = { label: string; value: number; suffix?: string; at: Vec2; onOk: (v: number) => void; key?: string; check?: (v: number) => string | null };
 type DragS =
   | { kind: "pan"; from: Vec2; view: { cx: number; cy: number; scale: number } }
   | { kind: "handle"; id: string; key: string }
@@ -2120,7 +2122,10 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
         if (tool === "rotate") transformSel(xfRotate(c, dynNum("ang") ?? angDeg(c, p) - angDeg(c, r0)));
         else {
           const k = dynNum("k") ?? dist(c, p) / (dist(c, r0) || 1);
-          if (k > 1e-6) transformSel(xfScale(c, k));
+          // R4O2-10: nulové / záporné měřítko dřív tiše nic neudělalo – teď hláška jako v textu (`měřítko e1 k`)
+          const kErr = scaleFactorError(k);
+          if (kErr) note(kErr);
+          else transformSel(xfScale(c, k));
         }
         setDyn(emptyDyn);
         setTool("select");
@@ -2134,9 +2139,11 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           value: lastVal.current.count,
           suffix: "ks",
           at: raw,
+          // R4O2-11: počet se neohýbá potichu (2,5 → 3, 0 → 2) – chyba přímo v poli, stejná kontrola jako text `pole e1 N …`
+          check: (v) => patternCountError(v),
           onOk: (v) => {
-            lastVal.current.count = Math.max(2, Math.round(v));
-            addEntities(linearPattern(chosen, step, Math.max(2, Math.round(v))));
+            lastVal.current.count = v;
+            addEntities(linearPattern(chosen, step, v));
             setTool("select");
           },
         });
@@ -2149,9 +2156,9 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
           value: lastVal.current.ccount,
           suffix: "ks",
           at: raw,
+          check: (v) => patternCountError(v),
           onOk: (v) => {
-            if (!(v >= 2)) return note(tr("Kruhové pole potřebuje aspoň 2 kusy (včetně originálu)."));
-            const n = Math.round(v);
+            const n = v;
             lastVal.current.ccount = n;
             setAsk({
               label: tr("Rozsah pole (°): 360 = celý kruh, jinak úhel mezi prvním a posledním kusem; záporný = po směru hodin"),
@@ -3676,6 +3683,7 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
   // QA3-B45: dotaz na délku (přípona mm) se ukazuje a zadává v jednotce z nastavení, výsledek jde dál v mm
   const k = ask.suffix === "mm" ? lenScale() : 1;
   const [v, setV] = useState(String(Math.round((ask.value / k) * 1e6) / 1e6).replace(".", ","));
+  const [err, setErr] = useState<string | null>(null);
   const inp = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -3692,6 +3700,13 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
       n = Number(v.replace(",", "."));
     }
     if (Number.isFinite(n)) {
+      // R4O2-10/11: neplatná hodnota (např. počet kusů pole) – hláška u pole, dialog zůstává otevřený
+      const e = ask.check?.(n * k) ?? null;
+      if (e) {
+        setErr(e);
+        inp.current?.select();
+        return;
+      }
       close();
       ask.onOk(n * k);
     }
@@ -3703,7 +3718,10 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
         ref={inp}
         autoFocus
         value={v}
-        onChange={(e) => setV(e.target.value)}
+        onChange={(e) => {
+          setV(e.target.value);
+          setErr(null);
+        }}
         onFocus={(e) => e.target.select()}
         onKeyDown={(e) => {
           e.stopPropagation();
@@ -3716,6 +3734,11 @@ function AskBox({ ask, pos, close }: { ask: Ask; pos: Vec2; close: () => void })
       <button type="button" onClick={ok} className="rounded bg-[#2563eb] px-2 py-0.5 text-[11.5px] font-semibold text-white">
         OK
       </button>
+      {err && (
+        <span role="alert" data-ask-error className="absolute left-0 top-full mt-1 max-w-[320px] rounded border border-[#fca5a5] bg-[#fef2f2] px-1.5 py-0.5 text-[11px] text-[#b91c1c] shadow">
+          {err}
+        </span>
+      )}
     </div>
   );
 }

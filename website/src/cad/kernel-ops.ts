@@ -268,7 +268,21 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         for (let i = 0; i < res.metrics.edges; i++) {
           try {
             const info = entityInfo(sh, { kind: "edge", index: i }, undefined, lists);
-            edges.push({ index: i, curve: info.curve ?? info.title, dir: info.dir, center: info.center ?? info.mid ?? info.point, radius: info.radius, length: info.length });
+            // RPL-05_telesa (kolo 6): hrana obecnou křivkou (B-spline zkrutu, šroubovice…) dřív neměla střed ani směr – pravidla
+            // „horní“ / „rovné“ ji pak nikdy nevybrala. Střed = bod v polovině délky, směr jen u přímé křivky (tětiva = délka).
+            let dir = info.dir;
+            let center = info.center ?? info.mid ?? info.point;
+            if (!center && info.length) {
+              const e = lists.edges[i];
+              const pa = e.startPoint;
+              const pb = e.endPoint;
+              const pm = e.pointAt(0.5);
+              center = [pm.x, pm.y, pm.z];
+              const ch = [pb.x - pa.x, pb.y - pa.y, pb.z - pa.z];
+              const cl = Math.hypot(ch[0], ch[1], ch[2]);
+              if (cl > 1e-9 && Math.abs(info.length - cl) <= 1e-6 * Math.max(1, info.length)) dir = [ch[0] / cl, ch[1] / cl, ch[2] / cl];
+            }
+            edges.push({ index: i, curve: info.curve ?? info.title, dir, center, radius: info.radius, length: info.length });
           } catch {
             edges.push({ index: i });
           }

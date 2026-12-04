@@ -150,8 +150,11 @@ registerCommand({
   desc: () => tr("export výkresu do DXF (R12, R2000–R2018, ASCII i binární) nebo DWG (R2000–R2018); soubor se stáhne (v API je v results[].data.file)"),
   usage: () => tr("export dxf | export dxf verze R12 | export dxf binární | export dwg verze R2013 | export dxf název \"Deska\""),
   async: async (c, a) => {
-    const fmt = (a[0] ?? "dxf").toLowerCase() as DraftExportFormat;
-    if (fmt !== "dxf" && fmt !== "dwg") throw new Error(tr("export: dxf nebo dwg"));
+    const f0 = (a[0] ?? "dxf").toLowerCase();
+    // R4O2-15: SVG / PNG / PDF výkresu dělá tisk (PLOT) – chyba radí příkaz, který jde provést
+    if (f0 === "svg" || f0 === "png" || f0 === "pdf") throw new Error(tr("export: {0} výkresu zapisuje tisk – 2d tisk {1} (export umí jen DXF a DWG)", f0.toUpperCase(), f0));
+    const fmt = f0 as DraftExportFormat;
+    if (fmt !== "dxf" && fmt !== "dwg") throw new Error(tr("export: dxf nebo dwg (SVG, PNG a PDF výkresu: 2d tisk svg | png | pdf)"));
     let version: DraftExportVersion | undefined;
     let name: string | undefined;
     let binary = false;

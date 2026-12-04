@@ -16,7 +16,7 @@ Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` �
 
 ## Holes and threads
 `hole 21 depth 8 flat bottom at 25 30` · `hole 9 through at 50 10` · `hole thread M8 depth 10 at 50 50` · `hole 6.8 through at 10 10 counterbore 11 6.5` · `pattern 2 spacing 80 direction X` · `hole 16.5 through at 75 20` · `thread M18x1.5 length 12 at 75 20 12 internal`
-Part check: `status` · `measure body` · `measure holes` · `check`
+Part check: `status` · `sketch status` · `measure body` · `measure holes` · `check`
 
 ## Assembly (tab “Tool”)
 `new part "Pin"` · `cylinder 20 30` · `material 1.0503` · `tab "Tool"` · `insert "Plate" at 0 0 0 fixed as "D1"` · `insert "Pin" at 25 30 40` · `assembly component #2 alias "K48" number "MN-2"` · `assembly component "D1" number "MN-1"` · `assembly` (components, count) · `assembly faces "K48"`

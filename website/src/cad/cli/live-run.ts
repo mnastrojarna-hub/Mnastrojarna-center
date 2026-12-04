@@ -58,6 +58,14 @@ export async function liveAttach(req: LiveRunRequest, ws: MemoryWorkspace, rb: R
   const key = opened.id;
   rb.add({ line: null, level: "note", code: "live.joined", text: tr("živě: připojeno jako „{0}“ ({1}), záložka „{2}“ – {3}", req.name || "Agent", agent.canWrite ? tr("upravuje") : tr("jen nahlíží"), tab.title, agent.statusText()) });
   let last = JSON.stringify(ws.docOf(key));
+  // R4O2-13: stav ostatních záložek běhu při připojení – práce mimo sdílenou záložku (nový díl, ukázka, řádek JSON dokumentu,
+  // který otevřel novou záložku) do relace nejde; finish() to řekne ⚠ live.local-only, nikdy tiše
+  const before = new Map(ws.tabs().map((t) => [t.id, JSON.stringify(ws.docOf(t.id))] as const));
+  const localOnly = (): string[] =>
+    ws
+      .tabs()
+      .filter((t) => t.id !== key && before.get(t.id) !== JSON.stringify(ws.docOf(t.id)))
+      .map((t) => `„${t.title}“`);
   const run: LiveRun = {
     agent,
     tabId: tab.id,
@@ -76,6 +84,9 @@ export async function liveAttach(req: LiveRunRequest, ws: MemoryWorkspace, rb: R
       run.sync();
       await agent.finish();
       transport.close();
+      const loc = agent.canWrite ? localOnly() : [];
+      if (loc.length)
+        rb.add({ line: null, level: "warn", code: "live.local-only", text: tr("živě: změna jen lokálně, do živé relace nejde: {0} – relace sdílí jen záložku „{1}“ (úpravy v ní: záložka \"{1}\" a příkazy dál)", loc.join(", "), tab.title) });
       rb.add({ line: null, level: "note", code: "live.left", text: agent.canWrite ? tr("živě: odesláno změn {0}, odpojeno (relace běží dál)", agent.published) : tr("živě: jen nahlížel(a), odpojeno") });
     },
   };

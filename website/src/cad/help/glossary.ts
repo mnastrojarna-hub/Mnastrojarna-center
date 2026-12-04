@@ -145,4 +145,6 @@ export const HELP_GLOSSARY: Glossary = [
   ["analýza", "analyze", "analysis", "analyse"],
   ["dokument", "dokumenty", "document", "documents", "dokumente"],
   ["zobrazení", "zobraz", "view", "display", "ansicht", "darstellung"],
+  // R4O2-12 (vlna 24, kolo 6): „help search 2d modes“ / „hilfe suchen 2d modi“ najdou `2d režimy · dsettings`
+  ["režim", "režimy", "režimů", "mode", "modes", "modus", "modi", "betriebsart", "dsettings"],
 ];

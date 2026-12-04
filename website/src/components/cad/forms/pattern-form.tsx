@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { AXES, AXIS_PLANES, Check, Details, ExactVec, Field, Info, Num, PickInfo, Seg, SketchPick, Vec } from "../props";
 import { AxisField, DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
+import { spacingModePatch } from "@/cad/pattern-spacing";
 
 type PatternF = Extract<Feature, { type: "pattern" }>;
 type ShellF = Extract<Feature, { type: "shell" }>;
@@ -159,7 +160,7 @@ function PatternForm({ f, doc, set, b, sketches, toolFeatures }: FeatureFormProp
             <Num label={tr("Počet kusů")} value={f.count} min={1} suffix="ks" bind={b("count")} onChange={(v) => set({ count: Math.max(1, Math.round(v)) })} />
             <Num label={f.spacingMode === "total" ? tr("Celková délka") : tr("Rozteč")} value={f.spacing} bind={b("spacing")} onChange={(v) => set({ spacing: v })} />
           </div>
-          <Seg label={tr("Vzdálenost zadaná jako")} value={f.spacingMode ?? "step"} options={[{ v: "step", l: tr("Krok mezi kusy") }, { v: "total", l: tr("Celková délka") }]} onChange={(v) => set({ spacingMode: v })} />
+          <Seg label={tr("Vzdálenost zadaná jako")} value={f.spacingMode ?? "step"} options={[{ v: "step", l: tr("Krok mezi kusy") }, { v: "total", l: tr("Celková délka") }]} onChange={(v) => set(spacingModePatch(f, v))} />
           <DirSpec label={tr("Směr 1")} vec={f.direction} def={f.dirDef} onVec={(direction) => set({ direction })} onDef={(dirDef) => set({ dirDef })} />
           <Check
             label={tr("Druhý směr (mřížka)")}

@@ -1376,6 +1376,22 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           }
           const m = mirrored(body);
           next = f.keepOriginal ? body.fuse(m) : m;
+          // RPL-05_telesa (kolo 6): zrcadlený celek souměrného dílu zaplní dřívější díry – nikdy tiše (⚠ u zrcadlení, ne až kontrolou děr)
+          if (f.keepOriginal) {
+            const filled: string[] = [];
+            for (const [id, t] of tools) {
+              const ff = features.find((x) => x.id === id);
+              if (!ff || ff.type !== "hole" || t.mode !== "cut" || filled.length >= 5) continue;
+              try {
+                const before = r.measureVolume(body.clone().intersect(t.tool.clone()) as Shape);
+                const after = r.measureVolume(next.clone().intersect(t.tool.clone()) as Shape);
+                if (after - before > Math.max(0.5, 0.01 * r.measureVolume(t.tool))) filled.push(ff.name);
+              } catch {
+                /* průnik nešel spočítat – bez hlášky */
+              }
+            }
+            if (filled.length) noteFeatureWarning(tr("Zrcadlení celého tělesa zaplnilo díru: {0} (zrcadlený materiál ji překryl – díl je podle roviny souměrný). Zrcadlit jen díru: prvek adv.mirrorFeatures features=\"{1}\" plane={2}.", filled.map((n) => `„${n}“`).join(", "), filled[0], f.plane));
+          }
           break;
         }
         case "ext": {

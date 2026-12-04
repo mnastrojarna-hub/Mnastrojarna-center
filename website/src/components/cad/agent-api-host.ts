@@ -20,12 +20,8 @@ import {
   bytesToBase64,
   captureActionApi,
   checkScreenshotOptions,
-  coolingReport,
-  ejectorsReport,
   fileLine,
   parseSelectionId,
-  partingPlane,
-  partingReport,
   resolveAction,
   apiActions,
   sectionReport,
@@ -43,9 +39,9 @@ import {
   type ViewBg,
   type ViewMouse,
 } from "@/cad/agent-api";
-import { shrinkageStep, coolingCircuit, defaultCooling, ejectorHoles, ejectorLength, ejectorPinComponents, suggestEjectors } from "@/cad/mold";
+import { shrinkageStep } from "@/cad/mold";
+import { moldBody, moldStep, moldWhat } from "@/cad/mold-step";
 import { meshAnalysisLine } from "@/cad/analysis-report";
-import { emptyAssembly, partComponent } from "@/cad/assembly";
 import { prepareImport } from "@/cad/formats/import";
 import { b64ToBytes, dataBytes, internBlobs } from "@/cad/blobs";
 import { appAttachments, attachBytes, type AttachInput } from "@/cad/engine/attachments";
@@ -374,57 +370,15 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       }
       return { log: [line] };
     }
-    case "parting": {
-      const r = await bodyOf(d, tr("dělicí rovina"));
-      const p = partingPlane(r.mesh, cmd.dir);
-      if (!(p.perimeter > 0)) throw new Error(partingReport(p, cmd.dir));
-      host.setSection(p.section);
-      host.setPartingZ(cmd.dir[0] === 0 && cmd.dir[1] === 0 && cmd.dir[2] > 0 ? { z: p.offset, perimeter: p.perimeter } : null);
-      return { log: ["✓ " + partingReport(p, cmd.dir)] };
-    }
-    case "ejectors": {
-      const r = await bodyOf(d, tr("vyhazovače"));
-      const bbox = r.metrics.bbox;
-      const list = suggestEjectors(bbox, { dir: cmd.dir, ...(cmd.d !== undefined ? { diameter: cmd.d } : {}), ...(cmd.spacing !== undefined ? { maxSpacing: cmd.spacing } : {}) });
-      const log = ["✓ " + ejectorsReport(list, cmd.dir)];
-      if (cmd.mode === "holes") {
-        const fs = ejectorHoles(list, bbox[1][2]);
-        log.push(tr("→ {0} děr pro vyhazovače přidáno do historie (Vyhazovač 1…) – výsledek po výpočtu níže", fs.length));
-        return { log, doc: { ...d, features: [...d.features, ...fs] }, added: fs };
-      }
-      if (cmd.mode === "assembly") {
-        const len = ejectorLength(bbox, cmd.dir);
-        const a = emptyAssembly(tr("Sestava – {0}", d.name));
-        a.components = [
-          partComponent(d, {}, { group: "Díly", fixed: true, color: d.color ?? "#b9c2cc" }),
-          ...ejectorPinComponents(list, bbox, len),
-        ];
-        log.push(tr("✓ sestava „{0}“: díl + {1} vyhazovačů Ø{2} × {3} mm – nová záložka", a.name, list.length, list[0]?.d ?? 0, len));
-        return { log, open: a };
-      }
-      return { log };
-    }
+    case "parting":
+    case "ejectors":
     case "cooling": {
-      const r = await bodyOf(d, tr("chlazení"));
-      const p = { ...defaultCooling(r.metrics.bbox), dir: cmd.dir };
-      if (cmd.d !== undefined) p.diameter = cmd.d;
-      if (cmd.depth !== undefined) p.depth = cmd.depth;
-      if (cmd.rows !== undefined) p.rows = cmd.rows;
-      if (cmd.overhang !== undefined) p.overhang = cmd.overhang;
-      const c = coolingCircuit(p);
-      const log = ["✓ " + coolingReport(p, c)];
-      if (cmd.mode === "part") {
-        const fs = c.features.map((f) => ({ ...f, id: uid(), ...(f.type === "cylinder" ? { mode: "cut" as const } : {}) })) as Feature[];
-        log.push(tr("→ chladicí kanály vyvrtány do dílu ({0} prvků Kanál / Propojka) – výsledek po výpočtu níže", fs.length));
-        return { log, doc: { ...d, features: [...d.features, ...fs] }, added: fs };
-      }
-      if (cmd.mode === "assembly") {
-        const a = emptyAssembly(tr("Sestava – {0}", d.name));
-        a.components = [partComponent(d, {}, { group: "Díly", fixed: true, color: d.color ?? "#b9c2cc" }), partComponent(c, {}, { group: "Chlazení", color: "#1c7ed6" })];
-        log.push(tr("✓ sestava „{0}“: díl + chladicí okruh – nová záložka", a.name));
-        return { log, open: a };
-      }
-      return { log };
+      // R4O2-14: výpočet sdílí engine bez aplikace (mold-step.ts) – aplikace navíc ukáže řez dělicí rovinou
+      const r = await moldBody(d, moldWhat(cmd), (x) => cad.build(x));
+      const res = moldStep(cmd, d, { mesh: r.mesh, bbox: r.metrics.bbox }, true);
+      if (res.section) host.setSection(res.section);
+      if (res.partingZ !== undefined) host.setPartingZ(res.partingZ);
+      return { log: res.log, ...(res.doc ? { doc: res.doc } : {}), ...(res.added ? { added: res.added } : {}), ...(res.open ? { open: res.open } : {}) };
     }
     case "shrinkage": {
       // jen dokument – stejný krok jako CLI (mold.ts shrinkageStep, TXT-02)

@@ -5,7 +5,7 @@
  */
 import { dropResults } from "./result-key";
 import { docSig } from "./doc-sig";
-import { bodiesAt, isNewBodyMode, nextBodyName } from "../bodies";
+import { bodiesAt, bodyRef, isNewBodyMode, nextBodyName } from "../bodies";
 import { resolveDatumNames } from "../agent-prim";
 import { freeName } from "../agent-edit";
 import { getExt } from "../ext/registry";
@@ -157,6 +157,22 @@ export function prepare(ctx: OpCtx, f0: Feature, keepName = false): Feature {
     (f as { data: Record<string, unknown> }).data = data;
   }
   resolveDatumNames(f, d.features, !keepName); // pomocná rovina / osa / bod názvem → id (agent-prim.ts); celý dokument bez chyby
+  // RPL-05_telesa: číslo tělesa (`kopie těleso 2`, `sloučit 1 2`) = N-té těleso dílu, když „Těleso N“ v dílu není – nikdy tiše (ℹ)
+  if (f.type === "copyBody" || f.type === "combine") {
+    const names = bodiesAt(d).names;
+    const fix = (v: string | undefined): string | undefined => {
+      const t = v?.trim();
+      if (!t) return v;
+      const hit = bodyRef(names, t);
+      if (hit && hit !== t) note(ctx, "body.by-number", { args: [t.replace(/^Těleso /, ""), hit] });
+      return hit ?? v;
+    };
+    if (f.type === "copyBody") f.source = fix(f.source) ?? "";
+    else {
+      f.target = fix(f.target) ?? "";
+      f.tool = fix(f.tool) ?? "";
+    }
+  }
   // více těles: „nové“ = nové těleso s dalším volným názvem; „těleso N“ = cílové těleso dalších prvků
   if (f.body === "$new") f.body = hasSolid(d) ? nextBodyName(bodiesAt(d).names) : undefined;
   if (f.body) {

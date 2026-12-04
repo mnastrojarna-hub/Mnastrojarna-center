@@ -354,7 +354,7 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
     expect(j.files[0].sha256).toMatch(/^[0-9a-f]{64}$/);
   }, 480_000);
 
-  it("recenze (nález 8): vedlejší dokument běhu jen se skicou není ✗ build.failed (běh OK jako dřív); hlavní dokument bez tělesa ano", async () => {
+  it("recenze (nález 8): vedlejší dokument běhu jen se skicou není ✗ build.failed (běh OK jako dřív); hlavní dokument jen se skicou také ne (kolo 6, RPL-SK_01)", async () => {
     const r = await cliRun(new MemoryWorkspace(), 'nový díl "Profil"\nskica XY\nobdélník 40 20\nnový díl "Pevný"\nkvádr 10 10 10\n', hostOf(kernel));
     expect(codes(r, "build.failed")).toEqual([]);
     expect(r.counts.errors).toBe(0);
@@ -362,7 +362,10 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
     // vlna 22 (úrovně stavu): díl s tělesem nese solids= valid=, díl bez tělesa ne
     expect(r.docs.map(docLine)).toEqual(['D "Profil" part feat=1/0/0 V=- bbox=-', 'D "Pevný" part feat=1/0/0 V=1cm3 m=0.008kg bbox=10x10x10 solids=1 valid=1']);
     const main = await cliRun(new MemoryWorkspace(), 'nový díl "Profil"\nskica XY\nobdélník 40 20\n', hostOf(kernel));
-    expect(codes(main, "build.failed").map((e) => e.doc)).toEqual(["Profil"]);
+    // vlna 24 kolo 6 (RPL-SK_01 / REG4-1-3, záměrná změna): hlavní díl jen se skicou není ✗ build.failed – výstupy bez tělesa
+    // hlásí závěr běhu ⚠ out.no-body (zde --formats none = žádné výstupy), .mncad se zapíše (w24r6/tc2.test.ts)
+    expect(codes(main, "build.failed")).toEqual([]);
+    expect(main.counts.errors).toBe(0);
   }, 240_000);
 
   it("stručný protokol enginu (prohlížeč) = CLI `--formats none` kromě t= / slow= / mem=", async () => {

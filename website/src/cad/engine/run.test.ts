@@ -76,12 +76,13 @@ describe("runScript – protokol konzole a záznamy s kódem", () => {
     expect(finalizeReport(r).console).toBeUndefined();
     expect(JSON.parse(JSON.stringify(finalizeReport(r)))).not.toHaveProperty("console");
   });
-  // TXT-09 (vlna 24, kolo 3b): analýzy nad sítí (úkosy, tloušťka, křivost) počítá engine i bez aplikace – app-only zůstává
-  // dělicí rovina (nastavuje řez ve 3D okně) a ostatní formařské nástroje
-  it("bez aplikace: pohled / zobrazení / výkres = ℹ ui.no-view, dělicí rovina = ✗ host.app-only; uložit = soubor přes FileSink (B3)", async () => {
+  // TXT-09 (vlna 24, kolo 3b): analýzy nad sítí (úkosy, tloušťka, křivost) počítá engine i bez aplikace;
+  // R4O2-14 (vlna 24, kolo 6): formařské nástroje (dělicí rovina, vyhazovače, chlazení) taky (mold-step.ts, test w24r6/tc2-kernel),
+  // zebra a `analýza vyp` jsou jen překryv 3D okna = ℹ ui.no-view; ✗ host.app-only zůstává pro barvu plochy apod.
+  it("bez aplikace: pohled / zobrazení / výkres / zebra = ℹ ui.no-view, barva plochy = ✗ host.app-only; uložit = soubor přes FileSink (B3)", async () => {
     const ws = new MemoryWorkspace();
-    const r = await runScript(ws, "nový díl V\nkvádr 4 4 4\nzobraz iso\nřez X 1\nuložit\ndělicí rovina\nvýkres", hostOf(fakeKernel().kernel));
-    expect(r.entries.filter((e) => e.code === "ui.no-view" || e.code === "host.app-only").map((e) => `${e.line} ${e.code}`)).toEqual(["3 ui.no-view", "4 ui.no-view", "6 host.app-only", "7 ui.no-view"]);
+    const r = await runScript(ws, "nový díl V\nkvádr 4 4 4\nzobraz iso\nřez X 1\nuložit\nanalýza zebra\nvýkres\nbarva plochy F1 červená", hostOf(fakeKernel().kernel));
+    expect(r.entries.filter((e) => e.code === "ui.no-view" || e.code === "host.app-only").map((e) => `${e.line} ${e.code}`)).toEqual(["3 ui.no-view", "4 ui.no-view", "6 ui.no-view", "7 ui.no-view", "8 host.app-only"]);
     expect(formatConsole(r)).toMatch(/^ℹ řádek 3: bez 3D okna nemá příkaz účinek: pohled iso$/m);
     expect(formatConsole(r)).toMatch(/^✓ uloženo: V\.mncad · \d+ B · projekt Mnástrojárna CAD \(\.mncad\) – staženo \(bez dialogu\)$/m);
   });
