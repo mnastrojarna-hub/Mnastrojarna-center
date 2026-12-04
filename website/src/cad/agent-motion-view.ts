@@ -381,7 +381,7 @@ export async function applyMotionViewCmd(d: CadDoc, cmd: MotionViewCmd, opts: { 
       else log.push(tr("{0} s pevným časováním: {1}", cmd.format === "webm" ? tr("Video WebM") : tr("Snímky PNG"), planText(plan)));
       // POH-media: soubor vzniká v panelu Pohyb po zápisu dokumentu běhu (3D okno); běh v aplikaci na něj počká a zapíše ho do
       // svého protokolu (kolo 4: záznam se snímky a SHA-256, files[], řádek F)
-      log.push(tr("soubor uloží panel Pohyb po zápisu dokumentu běhu – běh na něj počká a uvede ho na konci protokolu (název, velikost, počet snímků, SHA-256; také window.mncad.motion().lastExport); v CLI/HTTP export snímků není – host.app-only"));
+      log.push(tr("soubor: v aplikaci ho uloží panel Pohyb po zápisu dokumentu běhu – běh na něj počká a uvede ho na konci protokolu (název, velikost, počet snímků, SHA-256; také window.mncad.motion().lastExport); v CLI/HTTP ho vykreslí softwarový vykreslovač (řádek F)"));
       if (video.views?.length) log.push(tr("  pohledy: {0}{1}", viewNames(s, video.views).map((x) => `„${x}“`).join(", "), video.views.length > 1 ? tr(" (synchronně vedle sebe)") : ""));
       else if (activeView(s)) log.push(tr("  pohled: „{0}“", activeView(s)!.name));
       return result(d, log, false, { open: true, export: cmd.format, video: signal }, codes, perStep ? undefined : planKv(plan));

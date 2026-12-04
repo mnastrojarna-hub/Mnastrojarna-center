@@ -625,9 +625,9 @@ export const GEAR_COMMANDS: { cmd: string; en: string; de: string; desc: string 
     desc: tr("další druhy: šikmé kolo (β, smysl stoupání), hřeben (lineární ozubení, h = výška celkem), řetězové kolo ISO 606 (08B…24B, ANSI 35–80, 1–3 řady, náboj B/C), cykloidní (hodinové kolo / pastorek), hypoidní (člen pastorek | talířové, přesazení E; tvar zubů je přibližný)"),
   },
   {
-    cmd: "soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [vůle 0,05] [b 20] [díra1 12] [díra2 20] [název \"…\"]",
-    en: "gearpair spur m 2 z1 20 z2 60 [a 81] [x1 0.3] [x2 0.2] [backlash 0.05] [b 20] [bore1 12] [bore2 20]",
-    de: "radpaar stirnrad m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [spiel 0,05] [b 20] [bohrung1 12] [bohrung2 20]",
+    cmd: "soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [vůle 0,05] [b 20] [b1 21] [díra1 12] [díra2 20] [název \"…\"]",
+    en: "gearpair spur m 2 z1 20 z2 60 [a 81] [x1 0.3] [x2 0.2] [backlash 0.05] [b 20] [b1 21] [bore1 12] [bore2 20]",
+    de: "radpaar stirnrad m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [spiel 0,05] [b 20] [b1 21] [bohrung1 12] [bohrung2 20]",
     desc: tr("soukolí: oba díly s koly, nová sestava, vložení ve správném záběru a vazba ozubení / hřeben; zadaná osová vzdálenost a → posunutí x1/x2 se dopočítá a rozdělí (DIN 3992); protokol vypíše převod, a_w, ε_α a varování (podřezání, špičatý zub, interference); druhy: čelní, šikmé, šípové, vnitřní, hřeben, kuželové, hypoidní, šnek, cykloidní, cyklodisk, řetězové, řemenice"),
   },
   {

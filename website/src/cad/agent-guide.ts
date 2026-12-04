@@ -131,6 +131,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`výkres značka drsnost Ra 1,6 na Ø40\` · \`výkres kóta vodorovně pohled přední x1 y1 x2 y2\` · \`výkres upravit a3 odsazení=8\` · \`výkres smazat a3\` · \`výkres detail přední v x y poloměr r\` · \`výkres model "Hřídel"\` | značky, ruční kóty, úpravy, detaily a další modely – vše, co jde ve výkrese myší; export \`window.mncad.exportDrawing("pdf")\` |
 | \`kolo čelní|šikmé|šípové|vnitřní|hřeben|kuželové|hypoidní|šnek|šnekové|cykloidní|cyklodisk|řetězové|řemenice|rohatka m 2 z 24 … [díra 20 pero] [náboj 40 15] [polotovar|zuby]\` · \`kolo tabulka [vše|"název"]\` · \`kolo nápověda [druh]\` | ozubené kolo z tabulky (jeden prvek „Ozubené kolo …“), tabulka ozubení do protokolu, řádky tabulky druhu (viz „Kola a ozubení“) |
 | \`soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 …] [x2 …] [vůle 0,05] [díra1 12] [díra2 20]\` · \`výkres tabulka ozubení ano|ne\` | soukolí: dva díly + sestava s vazbou ozubení ve správném záběru, posunutí z osové vzdálenosti; tabulka ozubení na výkrese |
+| \`soukolí čelní m 2 z1 21 z2 60 b 10 b1 10 x1 0,3 auto ne\` | šířka kola 2 \`b\` a pastorku \`b1\` (0 = o 0,5·m širší než kolo 2), ruční posunutí \`x1\` / \`x2\` s \`auto ne\`; průvodce „Soukolí s tímto kolem…“ převezme z otevřeného kola šířku, díru a posunutí (pastorek = toto kolo) |
 | \`smazat poslední\` · \`stav\` · \`zobraz iso|přední|horní…\` · \`kolize\` · \`kolize seznam [třída]\` · \`kolize pravidlo pracovní "A" "B" [kroky 10..20]\` · \`kolize tolerance 0,01\` | správa; kolize = kontrola průniků komponent sestavy po třídách (viz „Třídy, místo a pravidla kolizí“) |
 | \`uložit [název]\` · \`export step|stl|brep|obj|glb|3mf|wrl|mncad [název]\` · \`výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]\` · \`skica export dxf ["Skica 1"]\` | výstupy **bez dialogu** – soubor se rovnou stáhne, protokol napíše název, velikost a formát; u STEP / BREP kontrolu „věrná kopie modelu“ (viz „Výstupy z konzole bez dialogů“) |
 | \`sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]\` · \`odkaz\` · \`odkaz ověřit [odkaz] [heslo X]\` | sdílený odkaz – konzole vypíše řádek \`URL: …\`, CLI / JSON výpis \`= L<n> link … url=… mode=… exp=… content=…\` (každý odkaz běhu) a řádek \`O\`; \`odkaz\` ho vypíše znovu, \`odkaz ověřit\` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
@@ -1119,6 +1120,10 @@ ostatní snímky \`pohyb krok\` / CSV označí „nekontrolováno“. Kinematick
   (✗ když se nemění, ⚠ část snímků). PNG bez voleb = snímek na každý vypočtený krok. Anotace (čas, krok, motory, vůle z kontroly
   vůle) jsou v okně i vypálené v obraze; \`pohyb anotace vyp\` je vypne. \`window.mncad.motion().video\` vrátí plán
   \`{ seconds, study, fps, frames, speed, ratio, tol, views, annot, text }\`.
+  V aplikaci běh, který \`pohyb export png|webm\` vyžádal, počká na soubor z panelu Pohyb (nejvýš 180 s) a uvede ho ve SVÉM
+  protokolu jako ostatní výstupy: záznam ✓ \`motion.export\` (data \`{ file, bytes, sha256, frames, seconds }\`), \`files[]\` a řádek F;
+  neproběhlý export (bez 3D okna, studie nespočitatelná) = ✗ \`motion.export\` hned, nedoběhlý = ⚠ s odkazem na
+  \`window.mncad.motion().lastExport\`. V CLI/HTTP zapíše soubor softwarový vykreslovač (řádek F, viz výše).
 
 Příklad 1 – střižník: horní deska se 4 kapsami Ø21 hl. 10 dolů 30 mm a zpět, stírací deska na 4 pružinách dosedne na matrici:
 

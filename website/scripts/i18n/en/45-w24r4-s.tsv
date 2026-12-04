@@ -2,7 +2,7 @@
 Šířka pastorku b₁	Pinion width b₁
 0 = o 0,5·m širší než kolo 2	0 = 0.5·m wider than gear 2
 export snímků / videa nedoběhl do {0} s – výsledek: window.mncad.motion().lastExport	frame / video export did not finish within {0} s – result: window.mncad.motion().lastExport
-soubor uloží panel Pohyb po zápisu dokumentu běhu – běh na něj počká a uvede ho na konci protokolu (název, velikost, počet snímků, SHA-256; také window.mncad.motion().lastExport); v CLI/HTTP export snímků není – host.app-only	the Motion panel saves the file after the run's document is written – the run waits for it and lists it at the end of the protocol (name, size, frame count, SHA-256; also window.mncad.motion().lastExport); no frame export in CLI/HTTP – host.app-only
+soubor: v aplikaci ho uloží panel Pohyb po zápisu dokumentu běhu – běh na něj počká a uvede ho na konci protokolu (název, velikost, počet snímků, SHA-256; také window.mncad.motion().lastExport); v CLI/HTTP ho vykreslí softwarový vykreslovač (řádek F)	the file: in the app the Motion panel saves it after the run's document is written – the run waits for it and lists it at the end of the protocol (name, size, frame count, SHA-256; also window.mncad.motion().lastExport); in CLI/HTTP the software renderer draws it (line F)
 Export snímků neproběhl – studii pohybu se pro dokument běhu nepodařilo spočítat.	Frame export did not run – the motion study could not be computed for the run's document.
 #!dynamic – text kódu motion.export (src/cad/engine/codes.ts, tr(def.key))
 export snímků / videa: {0}	frame / video export: {0}
