@@ -184,3 +184,28 @@ describe("REG4-2-2 / RPL-67_pruzina_vykres – pružina: konce drátu a očka ur
     expect(sh.dc.items.some((q) => q.ang?.kind === "plane")).toBe(true);
   }, T);
 });
+
+describe("R4O1-14 – zápich (rotovaný kruh) uvnitř válce: R8 položka radiální polohy středu, dokótovat ji doplní, R16 projde", () => {
+  const DISC = ['nový díl "Kotouč T16"', "válec 60 40", "skica XZ: kružnice 6 v 28 20", "rotovat odebrat", "výkres A3 na šířku pohledy přední,horní"];
+  it("bez kót: položka „poloha středu zápichu R3 – Ø56“ chybí", async () => {
+    const x = await runLines([...DISC, "kótovat nic", "výkres kontrola úplnosti"]);
+    const sh = (await x.sheet())!;
+    const q = sh.dc.items.find((i) => /poloha středu zápichu/.test(i.label));
+    expect(q?.label).toBe("poloha středu zápichu R3 – Ø56");
+    expect(q?.status).toBe("missing");
+  }, T);
+  it("dokótovat doplní Ø56 přes středy oblouků – R8 úplná a R16 1/1, export projde", async () => {
+    const x = await runLines([...DISC, "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+    expect(sh.cc.items).toHaveLength(0);
+    expect(x.txt).not.toMatch(/drawing\.arc-center/);
+    expect(x.pdfs).toHaveLength(1);
+  }, T);
+  it("drážka se středem na povrchu válce (R = poloměr válce) položku nepřidá – střed určuje Ø válce", async () => {
+    const x = await runLines(['nový díl "Kotouč T17"', "válec 60 40", "skica XZ: kružnice 6 v 30 20", "rotovat odebrat", "výkres A3 na šířku pohledy přední,horní", "kótovat nic"]);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.items.some((i) => /poloha středu zápichu/.test(i.label))).toBe(false);
+  }, T);
+});

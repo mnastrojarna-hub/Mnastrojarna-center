@@ -222,6 +222,18 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     if (isBound(ax.k, c) || reqs.some((q) => q.kind === "pos" && q.axis === ax.k && eq(q.value, c))) continue;
     reqs.push({ id: `brep:groove:${ax.k}:${fmt(c)}`, kind: "pos", label: tr("poloha drážky R{0} – {1} {2}", fmt(t.r), AXN[ax.k], fmt(c)), source: src([], [t.face]), dim: "lin", value: c, axis: ax.k, at: [c], point: pt, entity: { t: "plane", faces: [t.face] }, status: "missing" });
   }
+  // zápich uvnitř válce (R4O1-14): radiální poloha středu průřezu – průměr kružnice středů Ø2R (délková kóta „Ø“ přes oba
+  // středy oblouků v podélném pohledu; ta zároveň určí středy oblouků R16). Drážka na povrchu (střed na válci) ji nepotřebuje –
+  // tam střed určuje Ø válce.
+  for (const t of g.tori) {
+    if (!t.groove || !axisK(t.dir)) continue;
+    const onSurface = g.cyls.some((c) => Math.abs(Math.abs(dot(c.dir, t.dir)) - 1) < 1e-6 && axisDist(c.p, t.p, t.dir) < 0.01 && Math.abs(c.r - t.R) < 0.01);
+    if (onSurface || t.R < 1e-6) continue;
+    const id = `brep:groovedia:${fmt(2 * t.R)}:${fmt(t.t)}`;
+    if (reqs.some((q) => q.id === id)) continue;
+    const pt = add(t.p, mul(t.dir, t.t));
+    reqs.push({ id, kind: "size", label: tr("poloha středu zápichu R{0} – Ø{1}", fmt(t.r), fmt(2 * t.R)), source: src([], [t.face]), dim: "dia", value: 2 * t.R, byValue: true, coneEnd: { c: pt, dir: t.dir, r: t.R }, status: "missing" });
+  }
   for (const [key, e] of rounds) {
     const faces = [...e.cyls.map((c) => c.face), ...e.tori.map((t) => t.face)];
     const n = faces.length;

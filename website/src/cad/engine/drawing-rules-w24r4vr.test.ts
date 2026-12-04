@@ -325,7 +325,8 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(miss.txt).toMatch(/poloha drážky R3 – Z 20/);
     const sh = await run(['nový díl "Plech V18"', "skica XY: obdélník 120 80", "prvek sheet.base sketchId=$last t=1,5 r=1", "plech prolis 12 2 v 45 -15 v 45 15", "plech lem díry 8 3 v -45 -25 dolů", "výkres A3 na šířku pohledy přední,horní", "výkres dokótovat", "výkres kontrola úplnosti"]);
     expect(sh.txt).not.toMatch(/R1,708|R0,683/);
-    expect(sh.txt).toMatch(/Úplnost kót po dokótování: velikosti 8\/8/);
+    // vlna 24 kolo 6 (R4O1-10): prolis má položky Ø a hloubka, kuželová stěna už není sražení „4× 0,25×30°“ → 9 velikostí
+    expect(sh.txt).toMatch(/Úplnost kót po dokótování: velikosti 9\/9/);
   }, 300_000);
   it("OPP1-20 (R16): plech s prolisem a lemem díry – tečné oblouky R1 / R2,5 tvářeného prvku určuje tečnost a R (bez značky a polohy) → dokótovat → HOTOVO", async () => {
     const SHEET = ['nový díl "Plech V30"', "skica XY: obdélník 120 80", "prvek sheet.base sketchId=$last t=1,5 r=1", "plech prolis 12 2 v 45 -15 v 45 15", "plech lem díry 8 3 v -45 -25 dolů", "výkres A3 na šířku pohledy přední,horní"];
