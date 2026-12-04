@@ -60,15 +60,26 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
 
   // ═══ dvě soukolí se stejnými názvy, x1 bez auto ═══
   await safe('PAIR', async () => {
-    const log = await run(['soukolí čelní m 2 z1 20 z2 40', 'soukolí šikmé m 2 z1 20 z2 40 beta 25', 'záložka 3', 'stav']);
+    const made = await run(['soukolí čelní m 2 z1 20 z2 40', 'soukolí šikmé m 2 z1 20 z2 40 beta 25']);
+    await idle();
+    // první sestava „Soukolí m2 z20/z40“ podle seznamu záložek (před ní jsou záložky předchozích částí e2e)
+    const tabs0 = await run('záložky');
+    const n1 = (tabs0.match(/^\s*(\d+)\. Soukolí m2 z20\/z40 · /m) || [])[1];
+    ok(!!n1, `REG4-1-2: první sestava v seznamu záložek (${first(tabs0, /Soukolí/)})`);
+    const log = made + '\n' + (await run([`záložka ${n1}`, 'stav']));
     await idle();
     ok(!/asm\.stale-copy|jako kopie/.test(log) && /Soukolí m2 z20\/z40/.test(log), `REG4-1-2: dvě soukolí se stejnými názvy – bez ⚠ zastaralé kopie (${first(log, /^= |Sestava|stav/)})`);
     await ribbonTab(/^(Sestava|Assembly|Baugruppe)$/);
     await ribbonBtn('bom').click().catch(() => {});
     await p.waitForTimeout(1500);
-    const modal = await p.locator('[role="dialog"]').last().innerText().catch(() => '');
+    // okno Kusovník (Modal bez role dialog): řádky [data-bom-row], hlášky [data-bom-note="stale" | "missing"]
+    await p.locator('[data-bom-row]').first().waitFor({ timeout: 15000 }).catch(() => {});
+    const title = await p.getByText('Kusovník – Soukolí m2 z20/z40', { exact: true }).count();
+    const rows = await p.locator('[data-bom-row]').allInnerTexts().catch(() => []);
+    const stale = await p.locator('[data-bom-note="stale"]').count();
+    const notes = await p.locator('[data-bom-notes]').first().innerText().catch(() => '');
     await p.screenshot({ path: S + 'pair-bom.png' });
-    ok(modal.includes('Pastorek m2 z20') && !/jako kopie|zastaral/i.test(modal), `RPL-PAIR-02: Kusovník první sestavy bez hlášky o zastaralé kopii (${modal.split('\n').slice(0, 3).join(' ⏎ ').slice(0, 140)})`);
+    ok(title > 0 && rows.some((r) => r.includes('Pastorek m2 z20')) && stale === 0 && !/jako kopie|zastaral/i.test(notes), `RPL-PAIR-02: Kusovník první sestavy bez hlášky o zastaralé kopii (titulek ${title}, řádků ${rows.length}, zastaralých ${stale})`);
     await p.keyboard.press('Escape');
     const tg = await run('soukolí čelní m 2 z1 21 z2 60 b 10 x1 0,3');
     await idle();
@@ -126,8 +137,14 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
     const log = await run(['ukázka příruba', 'ukázka příruba']);
     await idle();
     ok(/✓ ukázka „Příruba DN50 \(2\)“ – nová záložka/.test(log) && /záložka „Příruba DN50“ už je otevřená – ukázka má název „Příruba DN50 \(2\)“/.test(log), `REG4-3-6: text – druhá ukázka „Příruba DN50 (2)“ (${first(log, /\(2\)/)})`);
+    // přepnout na první přírubu a zpět na druhou: obě jména rozhodnou jednoznačně (žádné „otevřená 2×“)
+    const sel1 = await run('záložka "Příruba DN50"');
+    await idle();
+    const n1 = (await getDoc()).name;
     const sel = await run('záložka "Příruba DN50 (2)"');
-    ok(!/✗|2×/.test(sel) && (await getDoc()).name === 'Příruba DN50 (2)', `REG4-3-6: záložka "Příruba DN50 (2)" jednoznačná (${sel.split('\n')[0].slice(0, 100)})`);
+    await idle();
+    const n2 = (await getDoc()).name;
+    ok(/✓ záložka „Příruba DN50“/.test(sel1) && /✓ záložka „Příruba DN50 \(2\)“/.test(sel) && !/^✗|otevřená 2×/m.test(sel1 + '\n' + sel) && n1 === 'Příruba DN50' && n2 === 'Příruba DN50 (2)', `REG4-3-6: záložka "Příruba DN50" / "Příruba DN50 (2)" jednoznačná (${n1} → ${n2}; ${sel.replace(/\n/g, ' ⏎ ').slice(0, 160)})`);
     await ribbonTab(/^(Data)$/);
     await ribbonBtn('ex').click();
     await p.locator('[data-cad-menu]').getByText('Příruba DN50', { exact: true }).first().click();

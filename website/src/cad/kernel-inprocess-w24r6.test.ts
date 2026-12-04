@@ -16,7 +16,7 @@ const gc = vm.runInNewContext("gc") as () => void;
 const box = (n: number): CadDoc => ({ app: "mnastrojarna-cad", version: 2, name: `Kvádr ${n}`, material: "ocel", features: [{ id: "b1", name: "Kvádr 1", type: "box", size: [10 + n, 20, 30], position: [0, 0, 0], mode: "new" } as CadDoc["features"][number]] });
 
 describe("RPL-G_06_11: in-process jádro – úklid FinalizationRegistry mezi požadavky", () => {
-  it("objekt zahozený před požadavky je uklizen nejpozději po dvou odpovědích jádra (dřív nikdy během běhu)", { timeout: 120_000 }, async () => {
+  it("objekt zahozený před požadavky je uklizen během tří požadavků jádra (dřív nikdy během běhu)", { timeout: 120_000 }, async () => {
     const kernel = makeKernelClient(inProcessTransport({ locateFile: (f) => (f.endsWith(".wasm") ? WASM : f) }));
     await kernel.init();
     await kernel.build(box(0)); // zahřátí (načtení OCCT má vlastní makroúlohy)

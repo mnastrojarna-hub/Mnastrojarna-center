@@ -68,7 +68,7 @@ export function motionUiCmd(d: CadDoc, cmd: MotionUiCmd, res: MotionResult | nul
       log.push(tr("Graf „{0}“ [{1}] – {2} hodnot, t {3}–{4} s:", g.label, g.unit, count, fmt(g.t[0] ?? 0, 3), fmt(g.t[g.t.length - 1] ?? 0, 3)));
       for (const s of g.series) {
         // REG4-3-2: vůle má body kroků i zjemněné minimum mezi kroky (stejné body kreslí graf v panelu)
-        const ok = s.pts ?? s.values.map((v, k) => ({ v, t: g.t[k], pos: k })).filter((x): x is { v: number; t: number; pos: number } => x.v !== null && Number.isFinite(x.v));
+        const ok: { v: number; t: number; pos: number; between?: [number, number] }[] = s.pts ?? s.values.map((v, k) => ({ v, t: g.t[k], pos: k })).filter((x): x is { v: number; t: number; pos: number } => x.v !== null && Number.isFinite(x.v));
         if (!ok.length) {
           log.push(tr("  {0}: bez hodnot", s.name));
           continue;
