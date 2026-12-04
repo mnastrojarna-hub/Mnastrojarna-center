@@ -89,6 +89,21 @@ describe("živá relace – paměťový přenos", () => {
     for (const w of seen) expect((w as ReturnType<typeof ws>).tabs[0].doc.features.every((f) => (f as { type?: string }).type === "box")).toBe(true);
   });
 
+  it("zpráva „připojil(a) se“: zakladatel ji dostane o příchozím, příchozí ne o těch, které zastihl", async () => {
+    const hub = new MemoryHub();
+    const A = await host(hub.client("A"));
+    const inv = await A.createInvite("view");
+    const notesA: LiveNotice[] = [];
+    A.on("notice", (n) => notesA.push(n));
+    const B = await join(hub.client("B"), inv.code, "Petr");
+    const notesB: LiveNotice[] = [];
+    B.on("notice", (n) => notesB.push(n));
+    await until(() => notesA.some((n) => n.kind === "joined") && B.peers().length === 2);
+    await sleep(300);
+    expect(notesA.filter((n) => n.kind === "joined").map((n) => (n as { peer: { name: string } }).peer.name)).toEqual(["Petr"]);
+    expect(notesB.filter((n) => n.kind === "joined")).toHaveLength(0);
+  });
+
   it("VERZE: jiná verze aplikace u účastníka → oba dostanou výzvu (jednou), žádný tichý rozjezd", async () => {
     const hub = new MemoryHub();
     const A = await host(hub.client("A"));

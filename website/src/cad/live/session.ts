@@ -280,7 +280,9 @@ export class LiveSession {
     return this.connState;
   }
 
+  private enteredAt = 0;
   private async enterRoom() {
+    if (!this.enteredAt) this.enteredAt = this.now();
     for (const off of this.roomOffs.splice(0)) off();
     const room = await this.transport.join(`s-${this.sec.sid}`, this.me);
     this.room = room;
@@ -632,7 +634,8 @@ export class LiveSession {
     const ids = new Set(list.map((p) => p.id));
     for (const p of list) {
       if (p.me) continue;
-      if (!this.knownPeers.has(p.id)) this.emit("notice", { kind: "joined", peer: p });
+      // „připojil(a) se“ jen u skutečného příchodu – ne u těch, které příchozí zastihne (první 4 s po mém vstupu)
+      if (!this.knownPeers.has(p.id) && (this.role === "owner" || this.now() - this.enteredAt > 4000)) this.emit("notice", { kind: "joined", peer: p });
       if (this.ver && p.ver && p.ver !== this.ver && !this.warnedVer.has(p.id)) {
         this.warnedVer.add(p.id);
         this.emit("notice", { kind: "version", peer: p });
