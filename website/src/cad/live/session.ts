@@ -35,7 +35,7 @@ import {
   utf8,
   verifyBytes,
 } from "./crypto";
-import { applyOps, EL, getPath, Replica, SEP, type Op, type OpBatch, type Overwrite, type RegDump } from "./replica";
+import { applyOps, diff, dropStale, EL, getPath, Replica, SEP, STALE_MS, type Op, type OpBatch, type Overwrite, type RegDump, type RemoteNote } from "./replica";
 import type { LiveConnState, LiveRoom, LiveTransport, PresenceState, WireMsg } from "./transport";
 
 export type LiveRole = "owner" | "edit" | "view";
@@ -190,7 +190,7 @@ export class LiveSession {
   private readonly joinTimeoutMs: number;
   private readonly log: (m: string) => void;
   /** měření: odeslané / přijaté / zamítnuté zprávy, díry, dorovnání, poslední použitá změna */
-  stats = { sent: 0, recv: 0, forged: 0, undecryptable: 0, gaps: 0, snapshots: 0, resent: 0, applied: 0, lastApplyAt: 0, lastApplyFrom: "", lastOpLocalAt: 0, lastOpSentAt: 0, lastOpRecvAt: 0 };
+  stats = { sent: 0, recv: 0, forged: 0, undecryptable: 0, gaps: 0, snapshots: 0, resent: 0, applied: 0, lastApplyAt: 0, lastApplyFrom: "", lastOpLocalAt: 0, lastOpSentAt: 0, lastOpRecvAt: 0, stale: 0 };
 
   private constructor(opts: LiveOptions, me: string, role: LiveRole) {
     this.transport = opts.transport;
@@ -489,6 +489,7 @@ export class LiveSession {
         this.commitPending();
         const prev = this.rep.value();
         if (this.rep.apply(batch)) {
+          this.noteRemote(prev, batch.ops);
           this.changed(f, false, prev);
           this.logBatch(f, batch);
         }
@@ -862,13 +863,35 @@ export class LiveSession {
       }
       return;
     }
-    const b = this.rep.commitLocal(p.w);
+    // L4: místní stav spočítaný ze stavu PŘED nedávnou cizí změnou (příkaz / formulář) ji nesmí potichu vrátit
+    let w = p.w;
+    const t = this.now();
+    this.remoteNotes = this.remoteNotes.filter((x) => t - x.at < STALE_MS);
+    let dropped = 0;
+    if (this.remoteNotes.length) {
+      const R = this.rep.value();
+      const { keep, drop } = dropStale(diff(R, w), this.remoteNotes);
+      if (drop.length) {
+        w = applyOps(R, keep);
+        dropped = drop.length;
+        this.stats.stale += dropped;
+      }
+    }
+    const b = this.rep.commitLocal(w);
     if (this.needReset) {
       this.needReset = false;
       void this.sendSnapshot(true);
       return;
     }
     if (b) this.sendBatch(b, p.at);
+    // aplikace dostane kolegovu změnu znovu (její stav ji přepsal starou hodnotou) – jen rozdíl, jako každou cizí změnu
+    if (dropped) this.emit("workspace", this.rep.value(), { from: this.me, reset: false, prev: p.w });
+  }
+  /** nedávné cizí dávky (cesty + stav před nimi) – poznání zastaralé místní hodnoty */
+  private remoteNotes: RemoteNote[] = [];
+  private noteRemote(prev: unknown, ops: Op[]) {
+    this.remoteNotes.push({ at: this.now(), paths: ops.map((o) => o[1]), prev });
+    if (this.remoteNotes.length > 64) this.remoteNotes.splice(0, this.remoteNotes.length - 64);
   }
   /** dávka vlastních změn: data importů (jednou), pak dávka s pořadovým číslem; zápis do záznamu změn */
   private sendBatch(b: OpBatch, at: number) {

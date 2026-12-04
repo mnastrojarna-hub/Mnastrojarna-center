@@ -167,6 +167,7 @@ import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live
 import { LiveMarks, LivePings } from "./live/live-panel";
 import { setShareLive } from "./live/share-live";
 import { rebaseHist } from "@/cad/live/workspace";
+import { rebaseDoc } from "@/cad/live/workspace";
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -3136,6 +3137,7 @@ export function CadApp() {
         // L11: kolegova změna i do kroků Zpět/Znovu – Ctrl+Z vrátí jen můj krok
         const { prev, next } = r.rebase;
         setHist((h) => rebaseHist(h, prev, next));
+        setEditBase((b) => (b ? rebaseDoc(b, prev, next) : b)); // Storno rozpracované úpravy kolegovu změnu nevrátí
       } else if (r.present) {
         const next = r.present;
         setHist((h) => ({ ...h, present: next }));

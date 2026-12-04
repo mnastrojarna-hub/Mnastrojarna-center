@@ -140,6 +140,9 @@ function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvit
   );
 }
 
+/** výška lišty plovoucího panelu (h-11 + py-1 + okraj) – poloha panelu `pos.y` je horní hrana lišty */
+const BAR_H = 54;
+
 export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string) => void }) {
   const narrow = useNarrowLive();
   const [pos, setPos] = useState<PanelPos>(() => readPos() ?? { x: -1, y: -1, collapsed: false, edge: "right" });
@@ -573,7 +576,13 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
   return (
     <>
       {followed && <div className="pointer-events-none fixed inset-0 z-[55] border-[3px]" style={{ borderColor: colorOf(followed) }} data-live-follow-frame />}
-      <div ref={ref} data-live-panel="desktop" className="fixed z-[60] flex flex-col items-stretch gap-1.5" style={{ left: Math.max(0, pos.x), top: Math.max(0, pos.y) }}>
+      <div
+        ref={ref}
+        data-live-panel="desktop"
+        className="fixed z-[60] flex flex-col items-stretch gap-1.5"
+        // v dolní polovině ukotvený dole: hlášení (přepsání, žádost o řízení…) přibývají nad lištou, lišta neodjede z okna
+        style={pos.y >= 380 ? { left: Math.max(0, pos.x), bottom: Math.max(0, window.innerHeight - pos.y - BAR_H) } : { left: Math.max(0, pos.x), top: Math.max(0, pos.y) }}
+      >
         {popover}
         <div className="flex flex-col gap-1 empty:hidden">{banners}</div>
         <div className="flex items-center gap-0.5 rounded-full border border-[#d5dbe2] bg-white/95 py-1 pl-1 pr-1 shadow-xl backdrop-blur">

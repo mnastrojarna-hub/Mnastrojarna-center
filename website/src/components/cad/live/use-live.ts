@@ -218,7 +218,7 @@ export function useLive(host: LiveHost) {
         const pi = describePath(ws, c.path);
         const text =
           c.kind === "del"
-            ? tr("{0} smazal(a) {1}, který jste právě upravoval(a).", c.byName, pi.item || pathLabel(pi))
+            ? tr("{0} smazal(a) {1}, který jste právě upravoval(a).", c.byName, c.mine && typeof c.mine === "object" && !Array.isArray(c.mine) ? fmtValue(c.mine) : pi.item || pathLabel(pi))
             : tr("{0} změnil(a) {1}: {2} → {3}", c.byName, pathLabel(pi), fmtValue(c.mine), fmtValue(c.theirs));
         setConflicts((l) => [...l.filter((x) => x.path !== c.path), { ...c, text }].slice(-4));
       });

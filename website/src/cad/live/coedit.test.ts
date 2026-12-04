@@ -205,6 +205,33 @@ describe("společné úpravy (L4, L11) – paměťový přenos s modelem aplikac
     expect(same(A, B, C)).toBe(true);
   });
 
+  it("L4: příkaz spočítaný ze stavu PŘED kolegovou změnou ji nevrátí – zastaralá hodnota se zahodí, aplikace změnu dostane zpět", async () => {
+    const { A, B, C, sB } = await trio({ delay: 20 });
+    const snap = B.doc; // příkaz u Petra si přečte dokument…
+    A.commit(setSize("b1", 1, 31)); // …mezitím Jana změní šířku a změna k Petrovi dorazí
+    await until(() => feats(B.doc)[0].size?.[1] === 31);
+    // …příkaz dopočítá ze starého snímku (šířka 20) a zapíše celý dokument s novou výškou 12 (jako cad-app: krok historie)
+    B.hist = { past: [...B.hist.past, B.hist.present], present: setSize("b1", 2, 12)(snap), future: [] };
+    B.local();
+    await until(() => feats(A.doc)[0].size?.[2] === 12 && same(A, B, C), 5000);
+    expect(feats(A.doc)[0].size).toEqual([40, 31, 12]);
+    expect(feats(B.doc)[0].size).toEqual([40, 31, 12]); // aplikace Petra dostala šířku Jany zpět
+    expect(sB.stats.stale).toBeGreaterThan(0);
+    expect(A.conflicts).toEqual([]); // nic se nepřepsalo – žádné hlášení
+    // záměrně jiná hodnota ze starého snímku platí (pozdější), Jana dostane hlášení s Vrátit
+    const snap2 = B.doc;
+    A.commit(setSize("b1", 0, 41));
+    await until(() => feats(B.doc)[0].size?.[0] === 41);
+    B.hist = { past: [...B.hist.past, B.hist.present], present: setSize("b1", 0, 45)(snap2), future: [] };
+    B.local();
+    await until(() => feats(A.doc)[0].size?.[0] === 45 && same(A, B, C), 5000);
+    expect(A.conflicts.some((c) => c.kind === "set" && c.mine === 41 && c.theirs === 45)).toBe(true);
+    // Zpět u Petra vrátí jen jeho krok (45 → 41), šířka Jany zůstane
+    B.undo();
+    await until(() => feats(A.doc)[0].size?.[0] === 41 && same(A, B, C), 5000);
+    expect(feats(C.doc)[0].size).toEqual([41, 31, 12]);
+  });
+
   it("jedna skica od dvou lidí naráz: obě entity zůstanou, stejné pořadí u všech; vlastní Zpět vezme jen vlastní entitu", async () => {
     const sk: Feat = { id: "s1", name: "Skica 1", type: "sketch", entities: [{ id: "e1", kind: "line", a: [0, 0] }] };
     const { A, B, C } = await trio({ delay: 30 }, mkDoc([sk]));
@@ -223,7 +250,7 @@ describe("společné úpravy (L4, L11) – paměťový přenos s modelem aplikac
 
   it("200 náhodných operací od každého (vč. Zpět/Znovu), zpoždění, rozptyl a 3 % ztrát → stavy relace i aplikace se shodnou", { timeout: 120_000 }, async () => {
     const { A, B, C, hub } = await trio({ delay: 25, jitter: 20, loss: 0.03 });
-    let seed = 99;
+    let seed = Number(process.env.COEDIT_SEED ?? 99); // jiné semínko: COEDIT_SEED=7 npx vitest run …
     const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
     let uidN = 0;
     const step = (app: App, who: string) => {
@@ -254,7 +281,14 @@ describe("společné úpravy (L4, L11) – paměťový přenos s modelem aplikac
     await A.s.flush();
     await B.s.flush();
     // klid: stavy se dorovnají (díry → dorovnání, keepalive s pořadím poslední dávky)
-    await until(() => JSON.stringify(A.s.workspace()) === JSON.stringify(B.s.workspace()) && JSON.stringify(C.s.workspace()) === JSON.stringify(A.s.workspace()), 30_000, 50);
+    await until(() => JSON.stringify(A.s.workspace()) === JSON.stringify(B.s.workspace()) && JSON.stringify(C.s.workspace()) === JSON.stringify(A.s.workspace()), 30_000, 50).catch((e) => {
+      const fA = feats(docOf(A.s)!), fB = feats(docOf(B.s)!), fC = feats(docOf(C.s)!);
+      const ja = JSON.stringify(A.s.workspace()), jb = JSON.stringify(B.s.workspace()), jc = JSON.stringify(C.s.workspace());
+      const at = (x: string, y: string) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return i < Math.max(x.length, y.length) ? `@${i}: ${x.slice(Math.max(0, i - 120), i + 80)}\n   vs ${y.slice(Math.max(0, i - 120), i + 80)}` : "same"; };
+      console.log("DBG diff AB", at(ja, jb), "\nDBG diff AC", at(ja, jc));
+      console.log("DBG stale", A.s.stats.stale, B.s.stats.stale, "\nA", JSON.stringify(fA.map((f) => [f.id, f.name, f.size])), "\nB", JSON.stringify(fB.map((f) => [f.id, f.name, f.size])), "\nC", JSON.stringify(fC.map((f) => [f.id, f.name, f.size])), "\nAapp", JSON.stringify(feats(A.doc).map((f) => [f.id, f.name, f.size])));
+      throw e;
+    });
     await sleep(200);
     await A.s.flush();
     await B.s.flush();

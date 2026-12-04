@@ -1,6 +1,6 @@
 // Vlna 24 kolo 5 (K13): replika dokumentu – rozdíl, slévání po položkách, snímek, shoda stavů při libovolném pořadí.
 import { describe, expect, it } from "vitest";
-import { applyOps, diff, EL, getPath, isKeyed, OVERWRITE_WINDOW_MS, Replica, SEP, TUP, type OpBatch } from "./replica";
+import { applyOps, diff, dropStale, EL, getPath, isKeyed, OVERWRITE_WINDOW_MS, Replica, SEP, TUP, type Op, type OpBatch } from "./replica";
 
 const doc = <T,>(features: T[], extra: Record<string, unknown> = {}) => ({ app: "mnastrojarna-cad", version: 2, name: "Díl", material: "ocel", features, ...extra });
 const box = (id: string, size = [40, 20, 10]) => ({ id, name: `Kvádr ${id}`, type: "box", size, position: [0, 0, 0], mode: "new" });
@@ -278,5 +278,70 @@ describe("přepsaná vlastní změna (L4)", () => {
     const o = B.takeOverwrites();
     expect(o).toHaveLength(1);
     expect(o[0]).toMatchObject({ kind: "del", by: "A", index: 1, mine: { id: "b2", size: [9, 9, 9] } });
+  });
+});
+
+describe("zastaralá místní hodnota (L4 – příkaz spočítaný ze stavu před cizí změnou)", () => {
+  const P = (...a: string[]) => a.join(SEP);
+  const prev = { features: [{ id: "b1", size: [40, 20, 10], name: "Kvádr 1" }, { id: "b2", size: [5, 5, 5] }] };
+  it("stará hodnota na cestě, kterou kolega právě změnil, se zahodí; jiná hodnota i jiná cesta zůstanou", () => {
+    const tup1 = P("features", EL + "b1", "size", TUP + "1");
+    const notes = [{ at: 0, paths: [tup1], prev }];
+    const ops: Op[] = [["s", tup1, 20], ["s", P("features", EL + "b1", "size", TUP + "2"), 12]];
+    const r = dropStale(ops, notes);
+    expect(r.drop).toEqual([ops[0]]);
+    expect(r.keep).toEqual([ops[1]]);
+    expect(dropStale([["s", tup1, 25]], notes).keep).toHaveLength(1); // záměrně jiná hodnota
+    // kolega zapsal celý vektor, místní rozdíl je po složkách (a naopak)
+    expect(dropStale([["s", tup1, 20]], [{ at: 0, paths: [P("features", EL + "b1", "size")], prev }]).drop).toHaveLength(1);
+    expect(dropStale([["s", P("features", EL + "b1", "size"), [40, 20, 10]]], notes).drop).toHaveLength(1);
+  });
+  it("prvek, který kolega právě přidal / smazal: zastaralé pořadí a „žije“ se zahodí (vložení ani smazání se neztratí)", () => {
+    const arr = "features";
+    const b3 = P(arr, EL + "b3");
+    const add = [{ at: 0, paths: [arr, b3, P(b3, "size")], prev }];
+    const stale: Op[] = [["o", arr, ["b1", "b2"]], ["l", b3, 0]];
+    expect(dropStale(stale, add).drop).toEqual(stale);
+    const b2 = P(arr, EL + "b2");
+    const del = [{ at: 0, paths: [arr, b2], prev }];
+    const stale2: Op[] = [["o", arr, ["b1", "b2"]], ["l", b2, 1], ["s", P(b2, "size"), [5, 5, 5]]];
+    expect(dropStale(stale2, del).drop).toEqual(stale2);
+    // vlastní nová položka mimo kolegovy cesty zůstane
+    expect(dropStale([["s", P(arr, EL + "b1", "name"), "Deska"]], del).keep).toHaveLength(1);
+  });
+});
+
+describe("pořadí položek nezávislé na pořadí doručení (otisk modelu z JSON sedí u všech)", () => {
+  it("změna prvku doručená dřív než jeho vznik: klíče v pořadí vzniku – stejný JSON jako u autora i v pozdějším snímku", () => {
+    let t = 1000;
+    const now = () => t;
+    const A = new Replica("A", now);
+    const B = new Replica("B", now);
+    const C = new Replica("C", now);
+    const base = { features: [{ id: "b1", name: "Kvádr 1", type: "box", size: [1, 2, 3] }] };
+    const b0 = A.commitLocal(base)!;
+    B.apply(b0);
+    C.apply(b0);
+    t += 10;
+    const add = A.commitLocal({ features: [...base.features, { id: "b2", name: "Kvádr 2", type: "box", size: [4, 5, 6] }] })!;
+    B.apply(add);
+    t += 10;
+    const ren = B.commitLocal({ features: [base.features[0], { id: "b2", name: "Deska", type: "box", size: [4, 5, 6] }] })!;
+    A.apply(ren);
+    // C dostane přejmenování dřív než vznik prvku (ztráta + dorovnání)
+    C.apply(ren);
+    C.apply(add);
+    const j = JSON.stringify(A.value());
+    expect(JSON.stringify(B.value())).toBe(j);
+    expect(JSON.stringify(C.value())).toBe(j);
+    expect(Object.keys((C.value() as { features: Record<string, unknown>[] }).features[1])).toEqual(["id", "name", "type", "size"]);
+    // snímek od C (s „zrodem“ uzlů) dá nově příchozímu totéž pořadí
+    const D = new Replica("D", now);
+    D.load(C.dump());
+    expect(JSON.stringify(D.value())).toBe(j);
+    // starší výpis bez zrodu (5 položek) se načte taky
+    const E = new Replica("E", now);
+    E.load(A.dump().map((r) => r.slice(0, 5) as typeof r));
+    expect(E.value()).toEqual(A.value());
   });
 });

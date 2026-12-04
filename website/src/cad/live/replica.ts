@@ -32,7 +32,15 @@ export type Stamp = { t: number; a: string };
 export type Op = ["s", string, unknown] | ["d", string] | ["o", string, string[] | null] | ["l", string, 0 | 1];
 export type OpBatch = { t: number; a: string; ops: Op[] };
 /** registr ve snímku: [cesta, druh, hodnota, t, a] */
-export type RegDump = [string, "s" | "d" | "o" | "l", unknown, number, string];
+/**
+ * Výpis registru (snímek): cesta, druh, hodnota, razítko zápisu (t, a) a „zrod“ uzlu [t, a, i] – nejstarší zápis, který uzlem
+ * prošel (i = pořadí operace v dávce). Podle zrodu se řadí položky objektu: pořadí klíčů je u všech stejné bez ohledu na
+ * pořadí doručení (otisk modelu z JSON pak sedí u všech). Starší výpis bez zrodu = zrod z razítka zápisu.
+ */
+export type RegDump = [string, "s" | "d" | "o" | "l", unknown, number, string, Born?];
+/** zrod uzlu: [čas HLC, autor, pořadí operace v dávce] */
+export type Born = [number, string, number];
+const bornLess = (x: Born, y: Born) => x[0] < y[0] || (x[0] === y[0] && (x[1] < y[1] || (x[1] === y[1] && x[2] < y[2])));
 
 export const newer = (x: Stamp, y: Stamp | undefined) => !y || x.t > y.t || (x.t === y.t && x.a > y.a);
 /**
@@ -53,6 +61,8 @@ class Node {
   kids?: Map<string, Node>;
   /** nejnovější zápis pod uzlem jako kontejnerem (potomci, pořadí) */
   ct?: Stamp;
+  /** zrod: nejstarší zápis, který uzlem prošel – pořadí položek objektu (stejné u všech) */
+  born?: Born;
   cache: unknown = undefined;
   dirty = true;
   kid(seg: string): Node {
@@ -61,6 +71,33 @@ class Node {
     if (!n) this.kids.set(seg, (n = new Node()));
     return n;
   }
+}
+
+/**
+ * Pořadí položek objektu podle zrodu: nový / starší uzel `n` přeřadí na jeho místo (běžný případ – nový klíč s nejnovějším
+ * zrodem na konci – nic nepřeřazuje). Vrátí true, když se pořadí změnilo.
+ */
+function sortKids(parent: Node, n: Node): boolean {
+  const kids = parent.kids!;
+  let prev: Node | undefined;
+  let ok = true;
+  let seen = false;
+  for (const k of kids.values()) {
+    if (k === n) {
+      seen = true;
+      if (prev?.born && n.born && bornLess(n.born, prev.born)) ok = false;
+    } else if (seen) {
+      if (k.born && n.born && bornLess(k.born, n.born)) ok = false;
+      break;
+    }
+    if (!ok) break;
+    prev = k;
+  }
+  if (ok) return false;
+  const all = [...kids.entries()];
+  all.sort((x, y) => (x[1].born && y[1].born ? (bornLess(x[1].born, y[1].born) ? -1 : bornLess(y[1].born, x[1].born) ? 1 : 0) : 0));
+  parent.kids = new Map(all);
+  return true;
 }
 
 const isPlain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -233,19 +270,27 @@ export class Replica {
     // stav před dávkou (z mezipaměti – levné): poloha smazaného prvku pro „Vrátit“
     this.pre = b.a !== this.actor && this.localAt.size ? this.value() : undefined;
     let changed = false;
-    for (const op of b.ops) if (this.applyOp(op, st)) changed = true;
+    for (let i = 0; i < b.ops.length; i++) if (this.applyOp(b.ops[i], st, [st.t, st.a, i])) changed = true;
     this.pre = undefined;
     return changed;
   }
   private pre: unknown = undefined;
-  private applyOp(op: Op, st: Stamp): boolean {
+  private applyOp(op: Op, st: Stamp, born: Born): boolean {
     const segs = op[1] ? op[1].split(SEP) : [];
     let n = this.root;
     const chain: Node[] = [n];
+    let moved = false;
     for (const s of segs) {
+      const parent = n;
       n = n.kid(s);
       chain.push(n);
+      if (!n.born || bornLess(born, n.born)) {
+        n.born = born;
+        if (!s.startsWith(EL) && !s.startsWith(TUP) && sortKids(parent, n)) moved = true;
+      }
     }
+    // položky objektu přeřazené podle zrodu (zápis doručený dřív než vznik prvku) – hodnota předků se musí přepočítat
+    if (moved) for (const c of chain) c.dirty = true;
     const target = n;
     let reg: Reg | undefined;
     let slot: "leaf" | "order" | "alive";
@@ -284,9 +329,10 @@ export class Replica {
   dump(): RegDump[] {
     const out: RegDump[] = [];
     const walk = (n: Node, path: string) => {
-      if (n.leaf) out.push([path, n.leaf.del ? "d" : "s", n.leaf.v, n.leaf.t, n.leaf.a]);
-      if (n.order) out.push([path, "o", n.order.del ? null : n.order.v, n.order.t, n.order.a]);
-      if (n.alive) out.push([path, "l", n.alive.v ? 1 : 0, n.alive.t, n.alive.a]);
+      const b = n.born;
+      if (n.leaf) out.push([path, n.leaf.del ? "d" : "s", n.leaf.v, n.leaf.t, n.leaf.a, ...(b ? [b] : [])] as RegDump);
+      if (n.order) out.push([path, "o", n.order.del ? null : n.order.v, n.order.t, n.order.a, ...(b ? [b] : [])] as RegDump);
+      if (n.alive) out.push([path, "l", n.alive.v ? 1 : 0, n.alive.t, n.alive.a, ...(b ? [b] : [])] as RegDump);
       if (n.kids) for (const [s, k] of n.kids) walk(k, join(path, s));
     };
     walk(this.root, "");
@@ -299,10 +345,11 @@ export class Replica {
       this.regs = 0;
     }
     let changed = reset;
-    for (const [p, k, v, t, a] of regs) {
+    for (const [p, k, v, t, a, b] of regs) {
       this.observe(t);
       const op: Op = k === "s" ? ["s", p, v] : k === "d" ? ["d", p] : k === "o" ? ["o", p, (v as string[] | null) ?? null] : ["l", p, v ? 1 : 0];
-      if (this.applyOp(op, stampOf(t, a))) changed = true;
+      const born: Born = Array.isArray(b) && b.length === 3 && typeof b[0] === "number" && typeof b[1] === "string" && typeof b[2] === "number" ? b : [t, a, 0];
+      if (this.applyOp(op, stampOf(t, a), born)) changed = true;
     }
     return changed;
   }
@@ -553,6 +600,51 @@ function reorder(cur: unknown[], ids: string[]): unknown[] {
   }
   return out.length === cur.length && out.every((e, i) => e === cur[i]) ? cur : out;
 }
+/** cizí dávka použitá na společný stav: kdy, které cesty změnila a stav PŘED ní (pro poznání zastaralé místní hodnoty) */
+export type RemoteNote = { at: number; paths: string[]; prev: unknown };
+/** jak dlouho po cizí změně se místní zápis staré hodnoty bere jako zastaralý (příkaz / formulář spočítaný ze stavu před ní) */
+export const STALE_MS = 4000;
+const touches = (path: string, q: string) => q === path || path.startsWith(q + SEP) || q.startsWith(path + SEP);
+const opVal = (op: Op): unknown => (op[0] === "s" || op[0] === "o" ? op[2] : op[0] === "l" ? op[2] === 1 : undefined);
+function valBefore(op: Op, prev: unknown): unknown {
+  const v = getPath(prev, op[1]);
+  if (op[0] === "l") return v !== undefined;
+  if (op[0] === "o") return Array.isArray(v) ? v.map((e) => (isPlain(e) ? e.id : e)) : null;
+  return v;
+}
+/**
+ * Zastaralá místní hodnota (L4): textový příkaz nebo formulář spočítal dokument ze stavu PŘED cizí změnou, která mezitím
+ * dorazila, a zapsal ho celý – rozdíl proti společnému stavu by kolegovu změnu potichu vrátil (ztracená změna). Operace
+ * na cestě, kterou kolega nedávno změnil, s místní hodnotou rovnou hodnotě PŘED jeho změnou, se zahodí (platí kolegova).
+ * Záměrně zapsaná jiná hodnota zůstane (pozdější platí, kolega dostane hlášení s Vrátit).
+ */
+export function dropStale(ops: Op[], notes: RemoteNote[]): { keep: Op[]; drop: Op[] } {
+  const keep: Op[] = [];
+  const drop: Op[] = [];
+  // změna druhu uzlu (pole s id ↔ hodnota, pole zaniklo) se bere celá – část takové změny by rozbila tvar stromu
+  const n = new Map<string, number>();
+  for (const o of ops) n.set(o[1], (n.get(o[1]) ?? 0) + 1);
+  const hard = ops.filter((o) => (o[0] === "o" && o[2] === null) || (n.get(o[1]) ?? 0) > 1).map((o) => o[1]);
+  for (const op of ops) {
+    const mine = opVal(op);
+    let stale = false;
+    if (hard.some((h) => op[1] === h || op[1].startsWith(h + SEP))) {
+      keep.push(op);
+      continue;
+    }
+    for (const x of notes) {
+      if (!x.paths.some((q) => touches(op[1], q))) continue;
+      const before = valBefore(op, x.prev);
+      if (before === mine || leafEq(before, mine)) {
+        stale = true;
+        break;
+      }
+    }
+    (stale ? drop : keep).push(op);
+  }
+  return { keep, drop };
+}
+
 /** hodnota na cestě (úseky SEP, prvek pole s id = EL + id) */
 export function getPath(root: unknown, path: string): unknown {
   let n = root;

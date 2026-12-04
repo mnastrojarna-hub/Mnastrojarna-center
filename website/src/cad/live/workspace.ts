@@ -43,6 +43,14 @@ export function rebaseHist<H extends HistLike>(h: H, prev: CadDoc, next: CadDoc,
   return { ...h, past: h.past.map(map), present, future: h.future.map(map) };
 }
 
+/** totéž pro jeden dokument (výchozí stav rozpracované úpravy – Storno pak kolegovu změnu nevrátí) */
+export function rebaseDoc(d: CadDoc, prev: CadDoc, next: CadDoc): CadDoc {
+  if (prev === next || d === next) return d;
+  if (d === prev) return next;
+  const o = diff(prev, next);
+  return o.length ? (applyOps(d, o) as CadDoc) : d;
+}
+
 export function isWorkspace(w: unknown): w is LiveWorkspace {
   return !!w && typeof w === "object" && Array.isArray((w as LiveWorkspace).tabs);
 }
