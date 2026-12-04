@@ -215,10 +215,13 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   d2.features.find((f) => f.type === 'hole').diameter = 14;
   d2.features.find((f) => f.type === 'box').size = [120, 60, 20];
   const log2 = await run(JSON.stringify(d2));
-  // dokument z JSON (setDocument) je dokument agenta (vlna 23) a list s šesti ručními kótami není dokótovaný celý → vlna 24 (R8):
-  // ✗ drawing.dims-incomplete „kóty neúplné“ (dřív ⚠); jiné ✗ změna modelu dát nesmí
+  // dokument z JSON (setDocument) je dokument agenta (vlna 23), takže list ručních kót z GUI teď posuzují pravidla agenta
+  // vlny 24 – samotným převzetím listu, ne změnou modelu: R8 ✗ „kóty neúplné“ (šest ručních kót), R9 ✗ hlavička bez obecné
+  // drsnosti a stavu hran (lícovaná Ø12H7) a R9b/R13 ✗ tolerance jen jako text kóty (Ø12H7, 80±0,1 napsané v GUI do textu).
+  // Jiné ✗ změna modelu dát nesmí
   const x2 = String(log2).split('\n').filter((l) => /^✗/.test(l));
-  ok(!x2.filter((l) => !/: kóty neúplné – chybí /.test(l)).length, 'model změněn (díra Ø14, délka 120)' + (x2.length ? ' – ' + x2.join(' | ').slice(0, 600) : ''));
+  const agentRule = (l) => /: kóty neúplné – chybí /.test(l) || /: hlavička bez .*\(R9\)/.test(l) || /: tolerance jen jako text kóty \(R9b, R13\)/.test(l);
+  ok(!x2.filter((l) => !agentRule(l)).length, 'model změněn (díra Ø14, délka 120)' + (x2.length ? ' – ' + x2.join(' | ').slice(0, 600) : ''));
   await p.waitForTimeout(1500);
   await openDrawing();
   t = await sheetTexts();

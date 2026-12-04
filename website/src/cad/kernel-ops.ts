@@ -429,11 +429,14 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
         let brep = dd.kind !== "assembly" ? (geom ?? brepOf(body)) : undefined;
         // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
-        if (brep && hasWelds(dd)) {
+        // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
+        if (hasWelds(dd)) {
           const b = await buildShape(dd);
           const names = weldBodyNames(dd, b.status);
           const sub = b.bodies.filter((x) => names.has(x.name)).flatMap((x) => brepOf(x.shape as Parameters<typeof partGeom>[0]) ?? []);
-          if (sub.length) brep = withoutFaces(brep, sub);
+          if (sub.length && brep) brep = withoutFaces(brep, sub);
+          const arcs = sub.flatMap((g) => g.cyls.map((c) => ({ p: c.p, dir: c.dir, r: c.r })));
+          if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
         }
         const out = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
         reply(post, m, brep ? { ...out, brep } : out);

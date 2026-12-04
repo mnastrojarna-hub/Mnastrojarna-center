@@ -144,6 +144,21 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
     expect([...host.files.files.keys()].filter((n) => n.endsWith(".svg"))).toHaveLength(1);
   }, 240_000);
 
+  it("T spoj s ½V: oblouk převýšení housenky není položkou R16 (značka středu, poloha středu) – export listu agenta projde", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "T spoj"', "kvádr 200 100 12 v -100 0 0", "kvádr 10 100 80 v -5 0 12 nové", "svar tupý HV otupení 1 mezera 0 hrana u 5 50 12", "svar koutový a4 hrana u -5 50 12", "výkres A3 na šířku pohledy přední,horní,levý", "výkres doplnit kóty", "výkres kontrola kót", "výkres export svg"].join("\n"), host);
+    const txt = formatConsole(r);
+    expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
+    // převýšení ½V (úseč nad spárou: R ≈ 9,08) dřív chtělo značku a polohu středu ve dvou osách → ✗ a export odmítnut
+    expect(codes(r, "drawing.arc-center")).toEqual([]);
+    expect(txt).not.toMatch(/R9,08/);
+    const svg = [...host.files.files.entries()].filter(([n]) => n.endsWith(".svg"));
+    expect(svg).toHaveLength(1);
+    const body = new TextDecoder().decode(svg[0]![1].data);
+    expect(body).toContain(">s10<");
+    expect(body).toContain(">a4<");
+  }, 240_000);
+
   it("kapsa z odebraného kvádru (Chytré kóty bez popisu ↧) dál chce polohu dna Z 12 – beze změny", async () => {
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), ['nový díl "Kapsa"', "kvádr 100 60 20", "kvádr 40 20 8 v 30 20 12 odebrat", "výkres A3 na šířku pohledy přední,horní", "výkres nepředepsané ISO 2768-mK", "kótovat", "výkres kontrola kót"].join("\n"), host);

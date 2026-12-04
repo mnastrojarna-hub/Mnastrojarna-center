@@ -181,7 +181,9 @@ stav`;
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.getByRole('button', { name: /STEP AP214/ }).click()]);
   ok(/\.step$/.test(dl.suggestedFilename()), `export z nabídky bez dialogu: stažen ${dl.suggestedFilename()}`);
   await p.waitForTimeout(800);
-  ok(/Export STEP[^\n]*hotov/.test(await p.locator('body').innerText()), 'stav exportu je zobrazen (hotov + název a velikost)');
+  // vlna 24 (stopa e, d616430e): stav exportu říká, co se se souborem stalo – „… vygenerováno a předáno prohlížeči ke stažení:
+  // <název> (<velikost>)“ (bez dialogu), „… uloženo: …“ s místem z dialogu; dřív „Export STEP hotov: …“
+  ok(/Export STEP[^\n]*(vygenerováno a předáno prohlížeči ke stažení|uloženo): [^\n]*\.step \(\d+ k?B\)/.test(await p.locator('body').innerText()), 'stav exportu je zobrazen (předáno ke stažení + název a velikost)');
 
   ok(errs.length === 0 && errs2.length === 0, 'bez JS chyb ' + [...errs, ...errs2].join(' | '));
   await b.close();

@@ -94,6 +94,11 @@ export type DrawingMeta = {
   sheetCount?: number;
   /** značky svarů ISO 2553 z 3D svarů dílu (drawing-welds.ts – `weldMarksOf`) */
   welds?: WeldMark[];
+  /**
+   * válcové plochy svarového kovu (převýšení housenky, zaoblený kořen): osa a poloměr – oblouky pohledu z nich nedostanou
+   * značku středu ani nejsou položkou kontroly R16 (svar určuje značka ISO 2553, ne kóty ke středu převýšení)
+   */
+  weldArcs?: { p: Vec3; dir: Vec3; r: number }[];
   /** údaje pružin z tabulky (drawing-springtable.ts – `springDrawTables`), kreslí se při volbě springTable
    *  (pole `springs` níže jsou osy drátu zjednodušených pružin ISO 2162-1 – jiná věc) */
   springData?: SpringDrawTable[];
@@ -298,7 +303,7 @@ export const defaultDrawingOptions: DrawingOptions = {
 };
 
 /** Umístění pohledu na listu (pro mapování kliknutí → souřadnice pohledu a zpět). */
-export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true };
+export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true; /** oblouky svarového kovu v pohledu (střed, poloměr – souřadnice pohledu): určuje je značka svaru, značky středu a kontrola R16 je neberou */ weld?: { c: Vec2; r: number }[] };
 
 export type DrawingResult = {
   sheet: { name: SheetName; w: number; h: number };
@@ -1039,6 +1044,8 @@ const toSheet = (v: Placed, q: Vec2): Vec2 => {
   return [v.px + (c[0] - v.x0) * v.s, v.py + (c[1] - v.y0) * v.s];
 };
 const at = (v: Placed, p: Vec3) => toSheet(v, proj(v.cam, p));
+/** oblouky svarového kovu v pohledu: válce svaru s osou ve směru pohledu → střed a poloměr v souřadnicích pohledu */
+const weldInView = (cam: Cam, arcs: DrawingMeta["weldArcs"]): { c: Vec2; r: number }[] => (arcs ?? []).filter((a) => Math.abs(dot(a.dir, cam.d)) > 0.999).map((a) => ({ c: proj(cam, a.p), r: a.r }));
 /** čára pohledu na list; přesný oblouk se přenese (podobnost), u přerušeného pohledu (nestejnoměrné zkrácení) se zahodí */
 function polyToSheet(v: Placed, pl: Poly, layer: Layer): Poly {
   const pts = pl.pts.map((q) => toSheet(v, q));
@@ -2336,7 +2343,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const ortho = ownViews();
   if (opts.centerLines) {
     const frame = { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M };
-    for (const p of ortho) centerLines(p, circles, polys, frame, !!meta.gears?.length);
+    for (const p of ortho) centerLines(p, circles, polys, frame, !!meta.gears?.length, weldInView(p.cam, meta.weldArcs));
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
     // A–A (obal pružiny se v řezu nešrafuje, osy drátu ho odliší od pouzdra)
     if (meta.springs?.length) for (const p of ortho) for (const pts of springWireLines(p.cam, p.polys, meta.springs, (q) => toSheet(p, q))) polys.push({ layer: "center", pts });
@@ -2511,7 +2518,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
 
   return {
     sheet: { name: sheet, w: SW, h: SH },
-    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}) })),
+    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}) })),
     scale: scaleLabel(scale),
     scaleValue: scale,
     polys,
@@ -3013,7 +3020,7 @@ function linearDim(polys: Poly[], texts: DText[], p1: Vec2, p2: Vec2, n: Vec2, o
   texts.push({ x: (a[0] + b[0]) / 2 + nx * 1, y: (a[1] + b[1]) / 2 + ny * 1, s: label ?? prefix + fmt(value), size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 1e-6 ? 0 : ang, layer: "dim" });
 }
 
-function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }, teeth = false) {
+function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }, teeth = false, weld: readonly { c: Vec2; r: number }[] = []) {
   const d = p.cam.d;
   const s = p.s;
   const ext = 2.5;
@@ -3056,7 +3063,7 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
   // R16 (vlna 24 kolo 3): značky středu oříznutých a koncových oblouků (R250 mezi boky, profil drážky z rotace) – kříž os,
   // u středu mimo rám / velkého poloměru osa ve směru poloměru (cad/drawing-centers.ts); zaoblení mezi tečnými hranami ne
   if (p.brk?.length) return;
-  for (const a of markedArcs(p.ents, 1 / s, teeth)) {
+  for (const a of markedArcs(p.ents, 1 / s, teeth, weld)) {
     const C = toSheet(p, a.c);
     if ([...faceOn.values()].some((f) => f.r >= a.r - 1e-6 && Math.hypot(f.c[0] - C[0], f.c[1] - C[1]) < 0.05)) continue;
     // pohled souměrný podle přímky středem oblouku → osa souměrnosti přes celý pohled (R16: poloha středu souměrností)

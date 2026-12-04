@@ -148,13 +148,15 @@ export function patternArcs<T extends { c: Vec2; r: number }>(arcs: readonly T[]
   return out;
 }
 
-export function markedArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): CenterArc[] {
+/** `weld` = oblouky svarového kovu pohledu (převýšení housenky – `PlacedView.weld`): určuje je značka svaru, ne značka středu */
+export function markedArcs(ents: readonly ViewEnt[], minR = 0, noFit = false, weld: readonly { c: Vec2; r: number }[] = []): CenterArc[] {
   const out: CenterArc[] = [];
   const all = viewArcs(ents, minR, noFit).filter((a) => a.kind !== "fillet");
   const pat = patternArcs(all);
   for (const a of all) {
     if (pat.has(a)) continue;
     const tol = Math.max(2e-3, 2e-4 * a.r);
+    if (weld.some((w) => Math.abs(w.r - a.r) <= tol && near(w.c, a.c, tol))) continue;
     if (out.some((x) => Math.abs(x.r - a.r) <= tol && near(x.c, a.c, tol))) continue;
     out.push(a);
   }
@@ -283,7 +285,7 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
     const cam = v.cam;
     const ax = cam ? axisIdx(cam.x) : null;
     const up = cam ? axisIdx(upOf(cam)) : null;
-    for (const a of markedArcs(ents, MIN_MARK_R / s, noFit)) {
+    for (const a of markedArcs(ents, MIN_MARK_R / s, noFit, v.weld)) {
       const missing: CenterItem["missing"] = [];
       // značka: automatické osy listu, ruční značka středu tohoto oblouku nebo osa přes střed
       const marked =
