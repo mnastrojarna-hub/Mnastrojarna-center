@@ -40,7 +40,7 @@ describe("OPP2-15 – snímek odkazu: údaje dokumentu mimo geometrii", () => {
 
 describe("OPP2-11 – zrušené vydání nechá stopu", () => {
   it("čisté funkce: stopa jen při stejném písmenu a jiném modelu; další písmeno; vydání stopu smaže", () => {
-    const d = { ...emptyDoc("Deska"), drawings: [{ id: "s1", name: "List 1", meta: {}, annotations: [] }] } as ReturnType<typeof emptyDoc>;
+    const d: ReturnType<typeof emptyDoc> = { ...emptyDoc("Deska"), drawings: [{ id: "s1", name: "List 1", options: {}, meta: {}, annotations: [] }] };
     const r = issueSheet(d, d.drawings![0], { rev: "A", at: "2026-12-04T10:00:00Z" });
     const w = withdrawIssue(r.sheet);
     expect(w.issued).toBeUndefined();
