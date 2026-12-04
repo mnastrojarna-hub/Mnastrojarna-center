@@ -109,6 +109,9 @@ type MetaLike = { revision?: string; revisions?: RevisionItem[]; author?: string
 export function defaultIssueRev(doc: CadDoc, s: DrawingDoc, id: ModelId = modelId(doc)): string {
   const m = s.meta as MetaLike;
   const revs = m.revisions ?? [];
+  // zrušené vydání téhož písmene s jiným modelem (OPP2-11): písmeno už odešlo s jiným obsahem → další písmeno
+  const w = withdrawnTrace(s, id);
+  if (w) return nextRev(w.rev);
   const st = sheetState(doc, s, id);
   // vydaný list: stejný model = totéž písmeno (opakované vydání nic nemění); změněný model = nové písmeno
   if (st === "current") return s.issued!.rev;
@@ -149,7 +152,8 @@ export function issueSheet(doc: CadDoc, s: DrawingDoc, o: { rev?: string; note?:
   const rev = (o.rev?.trim() || defaultIssueRev(doc, s, id)).toUpperCase();
   const m = { ...(s.meta as MetaLike & Record<string, unknown>) };
   const revs: RevisionItem[] = [...(m.revisions ?? [])];
-  const prev = s.issued;
+  // zrušené vydání téhož písmene platí jako dosavadní vydání (stejné písmeno, jiný model = ⚠ drawing.stale – OPP2-11)
+  const prev = s.issued ?? withdrawnTrace(s, id) ?? undefined;
   const i = revs.findIndex((r) => r.rev.toUpperCase() === rev);
   const note = o.note?.trim() || (prev && dataOnly(prev, id) ? tr("změna údajů dílu (název, číslo, materiál, druh položky)") : prev && !sameModel(prev, id) ? tr("změna modelu {0} → {1}", prev.modelRev, id.rev) : tr("první vydání"));
   const date = o.date?.trim() || new Date(o.at ?? Date.now()).toLocaleDateString(cadLocale());
@@ -162,19 +166,37 @@ export function issueSheet(doc: CadDoc, s: DrawingDoc, o: { rev?: string; note?:
   m.revision = rev;
   const unchanged = !!prev && prev.rev === rev && sameModel(prev, id);
   const issued: IssuedSheet = unchanged ? prev! : { rev, modelRev: id.rev, sig: id.sig, data: id.data, at: o.at ?? new Date().toISOString(), ...(o.note?.trim() ? { note: o.note.trim() } : {}) };
-  return { sheet: { ...s, meta: m as Record<string, unknown>, issued }, rev, id, added, ...(prev ? { prev } : {}), sameRevChanged: !!prev && prev.rev === rev && !sameModel(prev, id), unchanged };
+  const { withdrawn: _w, ...base } = s;
+  void _w;
+  return { sheet: { ...base, meta: m as Record<string, unknown>, issued }, rev, id, added, ...(prev ? { prev } : {}), sameRevChanged: !!prev && prev.rev === rev && !sameModel(prev, id), unchanged };
 }
 
-/** zruší vydání listu (list zůstane, tabulka revizí také) */
+/** zruší vydání listu (list zůstane, tabulka revizí také; zrušené vydání zůstane jako stopa `withdrawn` – OPP2-11) */
 export function withdrawIssue(s: DrawingDoc): DrawingDoc {
-  const { issued: _gone, ...rest } = s;
-  void _gone;
-  return rest;
+  const { issued: gone, ...rest } = s;
+  return gone ? { ...rest, withdrawn: gone } : rest;
+}
+
+/**
+ * Stopa zrušeného vydání (vlna 24 kolo 4, OPP2-11): list není vydán, v razítku je písmeno zrušeného vydání a model se od
+ * něj změnil → vydání (písmeno odešlo s jiným obsahem); jinak null. Otevřený bod výstupu (R21) a ⚠ drawing.stale.
+ */
+export function withdrawnTrace(s: Pick<DrawingDoc, "issued" | "withdrawn" | "meta"> | undefined, id: ModelId): IssuedSheet | null {
+  if (!s || s.issued || !s.withdrawn) return null;
+  const cur = String((s.meta as MetaLike).revision ?? "").trim().toUpperCase();
+  return cur && cur === s.withdrawn.rev.toUpperCase() && !sameModel(s.withdrawn, id) ? s.withdrawn : null;
+}
+
+/** text stopy zrušeného vydání (⚠ drawing.stale, otevřený bod výstupu) */
+export function withdrawnTraceText(sheetName: string, w: IssuedSheet, id: ModelId): string {
+  return tr("list „{0}“ nese rev. {1}, která byla vydána z modelu {2} ({3}); vydání bylo zrušeno a model je teď {4} – pod písmenem {1} je jiný obsah než na vydaném výkresu; vydejte novou revizi: výkres vydat {5}", sheetName, w.rev, w.modelRev, fmtDate(w.at), nowRev(w, id), nextRev(w.rev));
 }
 
 /** řádek „Vydání: …“ do `výkres stav` (a stejný text v GUI) */
 export function sheetIssueLine(doc: CadDoc, s: DrawingDoc, id: ModelId = modelId(doc)): string {
   const st = sheetState(doc, s, id);
+  const w = withdrawnTrace(s, id);
+  if (w) return `⚠ ${tr("Vydání: zrušeno")} · ${withdrawnTraceText(s.name, w, id)}`;
   if (st === "none") return tr("Vydání: nevydáno · list z modelu {0} (vydat: výkres vydat {1})", id.rev, defaultIssueRev(doc, s, id));
   const is = s.issued!;
   if (st === "current") return tr("Vydání: rev. {0} z modelu {1} ({2}) – odpovídá modelu", is.rev, is.modelRev, fmtDate(is.at));
@@ -194,7 +216,11 @@ export function staleExportText(sheetName: string, is: IssuedSheet, id: ModelId)
 /** zastaralé vydané listy dokumentu: index v `doc.drawings`, list, vydání */
 export function staleSheets(doc: CadDoc, id: ModelId = modelId(doc)): { idx: number; sheet: DrawingDoc; issued: IssuedSheet }[] {
   if (doc.kind === "draft") return [];
-  return (doc.drawings ?? []).flatMap((s, idx) => (s.issued && !sameModel(s.issued, id) ? [{ idx, sheet: s, issued: s.issued }] : []));
+  return (doc.drawings ?? []).flatMap((s, idx) => {
+    // vydaný ze starší revize modelu, nebo zrušené vydání téhož písmene se změněným modelem (OPP2-11)
+    const is = s.issued && !sameModel(s.issued, id) ? s.issued : withdrawnTrace(s, id);
+    return is ? [{ idx, sheet: s, issued: is }] : [];
+  });
 }
 
 /* ───────────────────────── záznamy exportů ───────────────────────── */

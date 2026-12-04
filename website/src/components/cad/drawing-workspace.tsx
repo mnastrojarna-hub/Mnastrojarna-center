@@ -407,7 +407,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     void _c;
     void _si;
     void _sc;
-    return inDrawing({ id: saved?.id ?? uid(), name: sheetName, options: { ...opts, section: opts.section } as unknown as Record<string, unknown>, meta: metaRest as unknown as Record<string, unknown>, annotations: ann, ...(saved?.issued ? { issued: saved.issued } : {}), ...(saved?.basis ? { basis: saved.basis } : {}) }, group);
+    return inDrawing({ id: saved?.id ?? uid(), name: sheetName, options: { ...opts, section: opts.section } as unknown as Record<string, unknown>, meta: metaRest as unknown as Record<string, unknown>, annotations: ann, ...(saved?.issued ? { issued: saved.issued } : {}), ...(saved?.withdrawn ? { withdrawn: saved.withdrawn } : {}), ...(saved?.basis ? { basis: saved.basis } : {}) }, group);
   };
   /** vydání aktivního listu (`výkres vydat`): písmeno revize + revize modelu + datum, krok historie */
   const issueNow = (rev?: string) => {

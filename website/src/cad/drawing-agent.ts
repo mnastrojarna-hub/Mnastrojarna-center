@@ -51,7 +51,7 @@ import { formNotesOfDoc } from "./drawing-doc";
 import { draftNotesAudit } from "./draft/agent-notes";
 import type { DraftModel } from "./draft/model";
 import { CodedError, scopedText } from "./engine/codes";
-import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue } from "./doc-outputs";
+import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
 
 export { annLabel, dimValue, findDims } from "./drawing-marks";
 
@@ -1440,6 +1440,9 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           doc.drawings![i] = withdrawIssue(s);
           changed = true;
           log.push(tr("✓ vydání listu „{0}“ (rev. {1} z modelu {2}) zrušeno – list je rozpracovaný", s.name, s.issued.rev, s.issued.modelRev));
+          // písmeno revize zůstává v razítku a model se od vydání změnil → stopa (OPP2-11): ⚠ a výstup PRACOVNÍ do nové revize
+          const w = withdrawnTrace(doc.drawings![i], modelId(doc));
+          if (w) issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: withdrawnTraceText(s.name, w, modelId(doc)), sheetId: s.id });
           continue;
         }
         const r = issueSheet(doc, s, { ...(cmd.rev ? { rev: cmd.rev } : {}), ...(cmd.note ? { note: cmd.note } : {}), ...(cmd.date ? { date: cmd.date } : {}) });
@@ -1806,6 +1809,11 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });
+  else {
+    // zrušené vydání téhož písmene se změněným modelem (OPP2-11)
+    const w = withdrawnTrace(sh, modelId(doc));
+    if (w) issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: withdrawnTraceText(sh.name, w, modelId(doc)) });
+  }
   // nepřepočítaný list po změně modelu → ⚠ drawing.outdated (R15)
   if (od && pend.moved.length) issues.push(outdatedIssue(sh, od, pend.moved));
   // ruční kóty bez geometrie / přichycené ke změněné geometrii → ⚠ drawing.dim-detached (bod 20)

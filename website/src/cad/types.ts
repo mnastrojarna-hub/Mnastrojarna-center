@@ -520,6 +520,11 @@ export type DrawingDoc = {
   /** vydání listu (`výkres vydat`): písmeno revize, revize modelu, čas – po změně modelu je list zastaralý (cad/doc-outputs.ts) */
   issued?: IssuedSheet;
   /**
+   * poslední zrušené vydání (`výkres vydat zrušit`, vlna 24 kolo 4 – OPP2-11): stopa, že písmeno revize odešlo s jiným
+   * obsahem. List s tímtéž písmenem v razítku a změněným modelem je otevřený bod (PRACOVNÍ), dokud nevyjde nová revize.
+   */
+  withdrawn?: IssuedSheet;
+  /**
    * kdo list naposledy vytvořil nebo změnil (vlna 24, R8): "agent" = textová cesta (příkaz výkresu, JSON / setDocument),
    * "user" = GUI výkresu, "loaded" = soubor z disku, který běh nezměnil; chybí = starší dokument (ruční). Neúplné kóty listu
    * agenta = ✗ a export listu se odmítne; u člověka ⚠ (cad/drawing-dimcheck.ts `dimsGate`)

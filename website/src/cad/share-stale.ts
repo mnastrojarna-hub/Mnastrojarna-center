@@ -13,8 +13,27 @@ import { pruneUnderlays } from "./sketch-underlay";
 import { tr } from "./i18n";
 import type { CadDoc } from "./types";
 
-/** snímek dokumentu v odkazu: revize modelu, otisk výkresů a otisk celého obsahu */
-export type ShareSnap = { rev: string; drawings: string; sig: string };
+/**
+ * snímek dokumentu v odkazu: revize modelu, otisk výkresů, otisk celého obsahu a otisk údajů dokumentu mimo geometrii
+ * (`meta`: název, materiál, vlastnosti, popisy a úpravy ploch, barvy – vlna 24 kolo 4, OPP2-15; starší snímek ho nemá)
+ */
+export type ShareSnap = { rev: string; drawings: string; sig: string; meta?: string };
+
+/** údaje dokumentu mimo geometrii a výkresy – bez značek původu („by“, materialBy, nameBy) a prázdných hodnot */
+function metaOf(doc: CadDoc): unknown {
+  const clean = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(clean);
+    if (!v || typeof v !== "object") return v;
+    const o: Record<string, unknown> = {};
+    for (const k of Object.keys(v).sort()) {
+      const x = (v as Record<string, unknown>)[k];
+      if (k === "by" || x === undefined || x === null || x === "" || (Array.isArray(x) && !x.length)) continue;
+      o[k] = clean(x);
+    }
+    return o;
+  };
+  return clean({ name: doc.name, material: doc.material, materialName: doc.materialName, props: doc.props, supply: doc.supply, color: doc.color, faceColors: doc.faceColors, functional: doc.functional });
+}
 
 /** obsah dokumentu, který odkaz nese (bez evidence exportů / chyb exportu a bez vložených dat importů) */
 function content(doc: CadDoc): CadDoc {
@@ -31,19 +50,22 @@ function content(doc: CadDoc): CadDoc {
 export function shareSnap(doc: CadDoc): ShareSnap {
   const c = content(doc);
   // revize z mělké kopie: paměť otisku dílu je podle objektu dokumentu a běh může dokument doplnit na místě (stará revize)
-  return { rev: modelRev({ ...doc }), drawings: docSig({ drawings: c.drawings ?? [] } as unknown as CadDoc), sig: docSig(c) };
+  return { rev: modelRev({ ...doc }), drawings: docSig({ drawings: c.drawings ?? [] } as unknown as CadDoc), sig: docSig(c), meta: docSig(metaOf(doc) as CadDoc) };
 }
 
 /**
  * Co se od snímku změnilo (prázdné = odkaz ukazuje nynější stav). `loose` = snímek z dokumentu, který prošel odkazem
- * (JSON, převod verze při otevření): jen revize modelu a výkresy, ne otisk celého obsahu.
+ * (JSON, převod verze při otevření): revize modelu, výkresy a údaje dokumentu (název, materiál, vlastnosti, popisy ploch),
+ * ne otisk celého obsahu (vlna 24 kolo 4, OPP2-15 – dřív jen revize a výkresy: změna materiálu po sdílení prošla ✓).
  */
 export function shareChanges(snap: ShareSnap, doc: CadDoc, o: { loose?: boolean } = {}): string[] {
   const now = shareSnap(doc);
-  if (now.sig === snap.sig || (o.loose && now.rev === snap.rev && now.drawings === snap.drawings)) return [];
+  const metaSame = !snap.meta || now.meta === snap.meta;
+  if (now.sig === snap.sig || (o.loose && now.rev === snap.rev && now.drawings === snap.drawings && metaSame)) return [];
   const out: string[] = [];
   if (now.rev !== snap.rev) out.push(tr("model {0} → {1}", snap.rev, now.rev));
   if (now.drawings !== snap.drawings) out.push(tr("výkres"));
+  if (!metaSame) out.push(tr("údaje dokumentu – název, materiál, vlastnosti nebo popisy ploch"));
   if (!out.length) out.push(tr("údaje dokumentu"));
   return out;
 }
