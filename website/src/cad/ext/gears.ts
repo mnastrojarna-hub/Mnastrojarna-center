@@ -309,7 +309,8 @@ function buildWorm(def: AnyKind, i: WormIn, c: WormC): Built {
 /**
  * Šnekové kolo (vlna 24, kolo 4, PAIR-08): boky = obálka šneku ZA odvalovaného jako fréza (gears/wormenv.ts), řezy kolmé na
  * osu kola sešité do tělesa bez booleovských operací – vnější obrys každého řezu leží na toroidu hrdla nebo na válci d_e2,
- * hrdlo se tedy už neodebírá řezem toroidem (dřív ~8 s a průsečíkové hrany s nepřesnou tolerancí). Dřív evolventní šroubová
+ * hrdlo se tedy už neodebírá řezem toroidem (dřív ~8 s a průsečíkové hrany s nepřesnou tolerancí; odebrání hlav rotačním
+ * nástrojem by stálo ~14 s – průsečíky B-splinových boků s toroidem). Dřív evolventní šroubová
  * plocha (šikmé kolo se sklonem γ): mimo střední rovinu se od obálky lišila o desetiny mm → průnik se šnekem 0,2 mm³.
  */
 function buildWormWheel(def: AnyKind, i: WormWheelIn, c: WormWheelC): Built {

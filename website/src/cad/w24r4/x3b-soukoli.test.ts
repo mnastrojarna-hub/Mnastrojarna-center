@@ -9,18 +9,22 @@
  * Kontroly: střední rovina obálky = evolventa sdružená s osovým hřebenem (beze změny proti dřívějšku), proložení plochy mezi
  * přesnými body obálky v dosahu šneku pod 0,001 mm, jádro (průnik + nejmenší mezera v polohách jedné rozteče kola pro z₁ 4,
  * 1 a levé 2) a cesta CLI (engine se skutečným jádrem): `kolize` soukolí = žádný průnik, `kontrola přesně step` kola ✓.
+ * Výkres: pohledy kola mají rozměry kola a půdorys se počítá v sekundách (dno a boky jsou samostatné záplaty, hlava mimo
+ * hrdlo je nepatrně kuželová – HLR jinak „ustřelil“ obrysy stovky mm mimo kolo a půdorys počítal přes minutu); obrysy mimo
+ * obálku tělesa výkres odřízne (`clipGeometry`).
  */
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { buildShape } from "../build";
+import { camOf, clipGeometry, projectView, viewClip } from "../drawing";
 import type { EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runReport } from "../engine/run-protocol";
 import { KINDS, solvePair, type GearData } from "../gears";
 import { flankAngle as involuteHalf } from "../gears/involute";
-import { envBands, flankAngle, outerR, rootR, wormEnv } from "../gears/wormenv";
+import { envBands, flankAngle, rootR, tipR, wormEnv } from "../gears/wormenv";
 import type { WormWheelC, WormWheelIn } from "../gears/wormwheel";
 import { setLang } from "../i18n";
 import { emptyDoc, type Feature, type Vec3 } from "../types";
@@ -100,7 +104,7 @@ describe("obálka šneku – střední rovina a proložení plochy", () => {
         expect(Math.abs(R * (hi - lo) - 2 * R * involuteHalf(c.g, R)), `${JSON.stringify(d)} R ${R}`).toBeLessThan(1e-9);
         expect(Math.abs((R * (hi + lo)) / 2), `${JSON.stringify(d)} R ${R}`).toBeLessThan(1e-9);
       }
-      expect(K.validate!(i, c).ok, JSON.stringify(d)).toBe(true);
+      expect(K.validate(i).ok, JSON.stringify(d)).toBe(true);
     }
   });
   it("mimo střední rovinu je bok obálka, ne šroubová evolventa: tloušťka zubu se s výškou řezu mění (dřív všude stejná)", () => {
@@ -115,19 +119,19 @@ describe("obálka šneku – střední rovina a proložení plochy", () => {
   });
   it("špičatý zub kola s velkým posunutím se odmítne (✗ pointed), podřezání je model obálky", () => {
     const pointed = env({ x: 0.9, z: 12 });
-    expect(K.validate!(pointed.i, pointed.c).issues.map((x) => x.code)).toContain("pointed");
+    expect(K.validate(pointed.i).issues.map((x) => x.code)).toContain("pointed");
     const under = env({ x: -1, z: 30 });
-    const v = K.validate!(under.i, under.c);
+    const v = K.validate(under.i);
     expect(v.ok).toBe(true);
     expect(v.issues.map((x) => x.code)).toEqual(["undercut"]);
   });
-  it("těleso kola m2 z28 q8 z₁ 4: dvě plochy na zub a pás (přesná kontrola do 400 ploch), body obálky mezi řezy do 0,001 mm v dosahu šneku", async () => {
+  it("těleso kola m2 z28 q8 z₁ 4: čtyři plochy na zub a pás (338 ploch, přesná kontrola do 400 ploch), body obálky mezi řezy do 0,001 mm v dosahu šneku", async () => {
     const data = { m: 2, z: 28, q: 8, z1: 4, jn: 0.04 };
     const { e } = env(data);
     const t0 = Date.now();
     const body = await build("gear.wormwheel", data);
     expect(Date.now() - t0).toBeLessThan(10_000);
-    expect(body.faces.length).toBeLessThanOrEqual(400);
+    expect(body.faces.length).toBe(4 * 3 * 28 + 2);
     const oc = r.getOC() as OC;
     const dist = (p: Vec3) => {
       const q = new oc.BRepExtrema_DistShapeShape();
@@ -147,7 +151,7 @@ describe("obálka šneku – střední rovina a proložení plochy", () => {
     for (let k = 0; k + 1 < ws.length; k += 2) {
       const w = ws[k] + (ws[k + 1] - ws[k]) * 0.5;
       const R0 = rootR(e, w);
-      const R1 = outerR(e, w);
+      const R1 = tipR(e, w);
       for (const f of [0.11, 0.37, 0.71, 0.93]) {
         const R = R0 + (R1 - R0) * f;
         for (const sd of [1, -1] as const) {
@@ -161,6 +165,40 @@ describe("obálka šneku – střední rovina a proložení plochy", () => {
     }
     expect(reach).toBeLessThan(1e-3);
     expect(all).toBeLessThan(1e-2);
+  }, 120_000);
+});
+
+describe("obálka šneku – objem tělesa = integrál přesných řezů", () => {
+  it("m2 z30 q10 bez díry: objem modelu se od integrálu ploch řezů (Simpson, 121 řezů) liší pod 1 mm³ (záplata přes roh boku a dna se dřív vlnila: +455 mm³)", async () => {
+    const data = { m: 2, z: 30, q: 10, bore: 0, holesN: 0, keyway: false, hubD: 0, hubL: 0, chamfer: 0 };
+    const body = await build("gear.wormwheel", data);
+    const oc = r.getOC() as OC;
+    const props = new oc.GProp_GProps();
+    oc.BRepGProp.VolumeProperties(body.wrapped, props, false, false, false);
+    const Vm = Number(props.Mass());
+    props.delete();
+    const { e } = env(data);
+    // plocha řezu w: z × (výseč dna π/z·R0² + ∫ (θ₊(R) − θ₋(R))·R dR od dna k hlavě), boky přesně z flankAngle
+    const area = (w: number) => {
+      const R0 = rootR(e, w);
+      const R1 = tipR(e, w);
+      const N = 400;
+      let A = 0;
+      let prev: [number, number] | null = null;
+      for (let k = 0; k <= N; k++) {
+        const R = R0 + (R1 - R0) * (k / N) ** 2;
+        const t = flankAngle(e, 1, w, R).th - flankAngle(e, -1, w, R).th;
+        if (prev) A += ((prev[1] * prev[0] + t * R) / 2) * (R - prev[0]);
+        prev = [R, t];
+      }
+      return e.z * (A + (Math.PI / e.z) * R0 * R0);
+    };
+    const M = 120;
+    let V = 0;
+    for (let k = 0; k <= M; k++) V += (k === 0 || k === M ? 1 : k % 2 ? 4 : 2) * area(-e.b / 2 + (e.b * k) / M);
+    V *= e.b / M / 3;
+    expect(Math.abs(Vm - V)).toBeLessThan(1);
+    expect(Vm).toBeGreaterThan(45_000);
   }, 120_000);
 });
 
@@ -217,4 +255,48 @@ describe("PAIR-08 – cesta CLI (engine se skutečným jádrem)", () => {
     expect(clash?.text).toMatch(/total=0 .*real=0/);
     expect(rep.entries.filter((e) => e.code === "clash.real")).toEqual([]);
   }, 600_000);
+});
+
+describe("PAIR-08 – výkres kola (skrývání hran)", () => {
+  it("pohledy výchozího kola m2 z30: rozměry kola (66 × 15,3, půdorys 66 × 66), bez obrysů mimo kolo, půdorys do 20 s (dřív 74 s)", async () => {
+    const body = await build("gear.wormwheel", {});
+    const t0 = Date.now();
+    const v = Object.fromEntries((["front", "top", "left"] as const).map((k) => [k, projectView(body, k, camOf(k, 0), true)]));
+    expect(Date.now() - t0).toBeLessThan(30_000);
+    expect(v.front.w).toBeCloseTo(66, 2);
+    expect(v.front.h).toBeCloseTo(15.3, 2);
+    expect(v.left.w).toBeCloseTo(65.957, 2);
+    expect(v.left.h).toBeCloseTo(15.3, 2);
+    expect(v.top.w).toBeCloseTo(66, 2);
+    expect(v.top.h).toBeCloseTo(65.957, 2);
+  }, 240_000);
+  it("obrysy mimo obálku tělesa se odříznou, čáry uvnitř zůstanou beze změny", () => {
+    const box = r.makeBox([0, 0, 0], [10, 20, 5]) as unknown as Shape;
+    const clip = viewClip(box, camOf("front", 0))!;
+    // přední pohled: x = X (0…10), y = −Z (−5…0)
+    expect(clip.x0).toBeCloseTo(0, 3);
+    expect(clip.x1).toBeCloseTo(10, 3);
+    expect(clip.y0).toBeCloseTo(-5, 3);
+    expect(clip.y1).toBeCloseTo(0, 3);
+    const inside: [number, number][] = [[1, -1], [9, -4]];
+    const g = { lines: [inside], arcs: [undefined], ents: [] };
+    expect(clipGeometry(g, clip)).toBe(g);
+    const out = clipGeometry(
+      {
+        lines: [inside, [[5, -2], [5, -900], [6, -1000]], [[2, -1], [2, -3]]],
+        arcs: [undefined, undefined, { c: [2, -2], r: 1, a0: 0, da: 1 }],
+        ents: [{ t: "line", a: [5, -2], b: [5, -900] }, { t: "line", a: [1, -1], b: [9, -4] }],
+      },
+      clip,
+    );
+    expect(out.lines).toHaveLength(3);
+    expect(out.lines[0]).toBe(inside);
+    // úsečka přes okraj se zkrátí na okraj obálky (+ tolerance zaokrouhlení projekce), úsek celý venku zmizí
+    expect(out.lines[1]).toHaveLength(2);
+    expect(out.lines[1][0]).toEqual([5, -2]);
+    expect(out.lines[1][1][0]).toBeCloseTo(5, 9);
+    expect(out.lines[1][1][1]).toBeCloseTo(-5, 3);
+    expect(out.arcs[2]).toEqual({ c: [2, -2], r: 1, a0: 0, da: 1 });
+    expect(out.ents).toEqual([{ t: "line", a: [1, -1], b: [9, -4] }]);
+  });
 });

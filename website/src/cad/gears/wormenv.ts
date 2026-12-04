@@ -11,9 +11,10 @@
  * po přímce X = r₂ (posun t ↔ natočení t/r₂). Bok zubu na poloměru R = nejmenší (pro druhý bok největší) úhel, kam bok
  * závitu v některé poloze sáhne – přesné maximum přes celý bok i hranu hlavy frézy (přechodová křivka, podřezání).
  *
- * Řezy: v hrdle (|w| < w_c) je vnější obrys kola kružnice toroidu hrdla a − √(r_k² − w²), dál válec d_e2/2 – každá řada
- * leží celá na skutečné ploše, toroid se tedy neodebírá booleovskou operací. Kde šnek kola nedosáhne (|w| ≥ w_free), zůstane
- * profil posledního řezu (šnek se ho nedotkne). Pás záplat = řezy mezi lomy obrysu (válec | hrdlo | válec).
+ * Řezy: v hrdle (|w| < w_c) je vnější obrys kola kružnice toroidu hrdla a − √(r_k² − w²), dál válec d_e2/2 (s nepatrným
+ * sklonem `TIP_TAPER` kvůli skrývání hran ve výkresu) – každá řada leží celá na skutečné ploše, toroid se tedy neodebírá
+ * booleovskou operací. Kde šnek kola nedosáhne (|w| ≥ w_free), zůstane profil posledního řezu (šnek se ho nedotkne). Pás
+ * záplat = řezy mezi lomy obrysu (válec | hrdlo | válec); v řadě čtyři úseky (hlava, bok, dno, bok) = čtyři plochy na zub.
  */
 import { tr } from "../i18n";
 import { nf } from "./common";
@@ -172,17 +173,29 @@ const N_ROOT = 6;
 const F_SPLIT = 0.2;
 
 /**
- * Řez w: `tip` = hlava zubu 0 (od boku − k boku +), `space` = zubová mezera nad ním (bok + dolů, dno, bok − dalšího zubu
- * nahoru, konec = začátek hlavy otočený o 2π/z). Dvě plochy na zub a pás – jako dřív u kola s hrdlem (do 400 ploch se
- * vejde kolo do z ≈ 65, přesná kontrola i STEP je pak úplná).
+ * Řez w, čtyři úseky = čtyři plochy na zub a pás: hlava zubu 0 (od boku − k boku +), bok + dolů ke dnu, dno zubové
+ * mezery, bok − dalšího zubu nahoru (konec = začátek hlavy otočený o 2π/z). Dno a boky jsou samostatné plochy: daleko od
+ * střední roviny (dno nad roztečnou kružnicí) se bok a dno potkávají v ostrém rohu (až ~60°) a jedna záplata přes roh by se
+ * mezi body vlnila – obrysové čáry výkresu (HLR) pak „ustřelily“ stovky mm mimo kolo. 3 pásy × 4 plochy na zub: kolo z30
+ * má 362 ploch, do 400 ploch (přesná kontrola i STEP úplné) se vejde kolo do z = 33.
  */
-export type EnvSection = { w: number; Rroot: number; Rout: number; segs: [Vec2[], Vec2[]]; tip: number };
+export type EnvSection = { w: number; Rroot: number; Rout: number; segs: Vec2[][]; tip: number };
+
+/**
+ * Sklon hlavy zubu ve válcových pásech (mimo hrdlo): poloměr hlavy klesá od d_e2/2 na okraji hrdla o TIP_TAPER na mm šířky
+ * (na čele kola o desetitisíciny mm). Hlava ležící přesně na válci má normálu všude kolmou k ose a skrývání hran (HLR) by
+ * v pohledu podél osy hledalo obrysové čáry po celé ploše (šum proložení, výkres minutu místo sekund) – nepatrný kužel má
+ * normálu se stálým znaménkem a obrys v tom pohledu nemá.
+ */
+export const TIP_TAPER = 1e-4;
+/** poloměr hlavy zubu v řezu w (toroid hrdla, mimo hrdlo d_e2/2 s nepatrným sklonem `TIP_TAPER`) */
+export const tipR = (e: WormEnv, w: number) => (Math.abs(w) < e.wC ? outerR(e, w) : e.Rtip - TIP_TAPER * (Math.abs(w) - e.wC));
 
 const pol = (R: number, a: number): Vec2 => [R * Math.cos(a), R * Math.sin(a)];
 
 export function envSection(e: WormEnv, w: number): EnvSection {
   const R0 = rootR(e, w);
-  const R1 = outerR(e, w);
+  const R1 = tipR(e, w);
   const span = R1 - R0;
   if (!(span > 0.05 * e.m)) throw new Error(tr("Šnekové kolo: v rovině {0} mm od střední roviny je zubová mezera mělčí než 0,05·m – zmenšete šířku kola b.", nf(w, 2)));
   /** bok strany sd od dna (R0) k vnějšímu obrysu (R1): pata s body houstnoucími ke dnu, pak bok rovnoměrně */
@@ -216,10 +229,10 @@ export function envSection(e: WormEnv, w: number): EnvSection {
   const th1 = Math.atan2(next[0][1], next[0][0]);
   const dth = (((th1 - th0) % TAU) + TAU) % TAU;
   if (!(dth > 0 && dth < TAU / e.z)) throw new Error(tr("Šnekové kolo: v rovině {0} mm od střední roviny se zubové mezery na dně překrývají – zmenšete úhel profilu nebo zvětšete počet zubů.", nf(w, 2)));
-  const root: Vec2[] = [];
+  const root: Vec2[] = [hi[0]];
   for (let k = 1; k < N_ROOT; k++) root.push(pol(R0, th0 + (dth * k) / N_ROOT));
-  const space = [...[...hi].reverse(), ...root, ...next];
-  return { w, Rroot: R0, Rout: R1, tip: tip * R1, segs: [tipArc, space] };
+  root.push(next[0]);
+  return { w, Rroot: R0, Rout: R1, tip: tip * R1, segs: [tipArc, [...hi].reverse(), root, next] };
 }
 
 /** řezy w (vzestupně) v pásech: [válec] [hrdlo] [válec]; hranice pásů = lomy vnějšího obrysu */
@@ -242,8 +255,8 @@ function chordParams(pts: Vec2[]): number[] {
 }
 
 /**
- * Pásy záplat jednoho zubu šnekového kola pro `toothVolume`: řady = řezy z = b/2 + w, dva úseky obrysu (hlava, zubová
- * mezera). Kde je kolo širší než dosah šneku, přidá se na obou stranách přímkový pás s profilem krajního řezu.
+ * Pásy záplat jednoho zubu šnekového kola pro `toothVolume`: řady = řezy z = b/2 + w, čtyři úseky obrysu (hlava, bok,
+ * dno, bok). Kde je kolo širší než dosah šneku, přidá se na obou stranách přímkový pás s profilem krajního řezu.
  */
 export function wormWheelGroups(e: WormEnv): PatchGroup[] {
   const bands = envBands(e);
@@ -254,7 +267,7 @@ export function wormWheelGroups(e: WormEnv): PatchGroup[] {
     return s;
   };
   const mid = sec(0);
-  const tus = [Array.from({ length: N_TIP + 1 }, (_, j) => j / N_TIP), chordParams(mid.segs[1])];
+  const tus = mid.segs.map((sg, k) => (k === 0 ? Array.from({ length: N_TIP + 1 }, (_, j) => j / N_TIP) : chordParams(sg)));
   const zm = e.b / 2;
   const grids = (rows: { z: number; s: EnvSection }[]): PatchGroup => ({
     grids: tus.map((tu, k) => ({ rows: rows.map((r) => r.s.segs[k].map((p) => [p[0], p[1], r.z])), tu }) as unknown as PatchGridData),
@@ -262,18 +275,22 @@ export function wormWheelGroups(e: WormEnv): PatchGroup[] {
   });
   const out: PatchGroup[] = [];
   const clamp = e.wLim < e.b / 2 - 1e-9;
-  if (clamp) out.push(grids([{ z: 0, s: sec(-e.wLim) }, { z: zm - e.wLim, s: sec(-e.wLim) }]));
+  // krajní pás mimo dosah šneku: profil krajního řezu, k čelu nepatrně radiálně zmenšený (sklon TIP_TAPER – desetitisíciny
+  // mm): přesně svislé B-splinové plochy by skrývání hran v pohledu podél osy zpomalily stejně jako hlava na válci
+  const inward = (sc: EnvSection, d: number): EnvSection => ({ ...sc, segs: sc.segs.map((pts) => pts.map((p): Vec2 => { const k = 1 - d / Math.hypot(p[0], p[1]); return [p[0] * k, p[1] * k]; })) });
+  const dz = zm - e.wLim;
+  if (clamp) out.push(grids([{ z: 0, s: inward(sec(-e.wLim), TIP_TAPER * dz) }, { z: zm - e.wLim, s: sec(-e.wLim) }]));
   for (const band of bands) out.push(grids(band.map((w) => ({ z: zm + w, s: sec(w) }))));
-  if (clamp) out.push(grids([{ z: zm + e.wLim, s: sec(e.wLim) }, { z: e.b, s: sec(e.wLim) }]));
+  if (clamp) out.push(grids([{ z: zm + e.wLim, s: sec(e.wLim) }, { z: e.b, s: inward(sec(e.wLim), TIP_TAPER * dz) }]));
   return out;
 }
 
-/** nejmenší tloušťka hlavy zubu přes řezy (mm na oblouku) – pro kontrolu špičatého zubu */
+/** nejmenší tloušťka hlavy zubu přes všechny řezy stavby (mm na oblouku) – pro kontrolu špičatého zubu */
 export function minTipThickness(e: WormEnv): number {
   let t = Infinity;
   for (const band of envBands(e)) {
-    for (const w of [band[0], band[Math.floor(band.length / 2)], band[band.length - 1]]) {
-      const R1 = outerR(e, w);
+    for (const w of band) {
+      const R1 = tipR(e, w);
       t = Math.min(t, R1 * (flankAngle(e, 1, w, R1).th - flankAngle(e, -1, w, R1).th));
     }
   }

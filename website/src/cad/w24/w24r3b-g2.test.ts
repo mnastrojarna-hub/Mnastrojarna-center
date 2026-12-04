@@ -112,13 +112,15 @@ describe("MOD-sheet.rib – Prolis (žebro) ze skici na ploše plechu (dřív zm
 
 describe("MOD-gear.wormwheel – šnekové kolo m2 z30 q10 z1=1 pravé (dřív přesná kontrola: 90 vadných ploch)", () => {
   // vlna 24 kolo 4, stopa x3b (PAIR-08): boky kola = obálka šneku (dřív šroubová evolventa, 43,179 cm³) – zuby mimo střední
-  // rovinu jsou silnější (řez šneku tam protíná závit na větším poloměru), objem 45,698 cm³
-  it("obě cesty: těleso přesně platné, 1 těleso, objem 45,698 cm³ (obálka šneku, x3b)", async () => {
+  // rovinu jsou silnější (řez šneku tam protíná závit na větším poloměru), objem 45,243 cm³ = integrál přesných ploch řezů
+  // obálky (Simpson, 121 řezů: 45 242,9 mm³). Mezistav s jednou záplatou přes dno a oba boky měl 45,698 – záplata se v ostrém
+  // rohu boku a dna daleko od střední roviny vlnila
+  it("obě cesty: těleso přesně platné, 1 těleso, objem 45,243 cm³ (obálka šneku, x3b)", async () => {
     const r = await run(script("worm"));
     for (const doc of [R("worm"), T("worm")]) {
       const c = check(r, doc);
       exactOk(c, 1);
-      expect(Math.abs(c.V - 45.698)).toBeLessThan(0.002);
+      expect(Math.abs(c.V - 45.243)).toBeLessThan(0.002);
       expect(codes(r, doc, "check.invalid")).toEqual([]);
     }
   }, 240_000);
