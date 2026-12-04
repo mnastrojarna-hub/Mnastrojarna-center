@@ -14,6 +14,7 @@ import { drawingDoc } from "./drawing-doc";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing } from "./drawing-dims";
+import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { partGeom } from "./drawing-dims-geom";
 import { withoutFaces } from "./dim-brep";
 import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
@@ -441,7 +442,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           const arcs = sub.flatMap((g) => g.cyls.map((c) => ({ p: c.p, dir: c.dir, r: c.r })));
           if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
         }
-        const out = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
+        const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
+        // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
+        const out = { ...out0, views: withAnchors(out0.views, featureAnchors(m.doc)) };
         reply(post, m, brep ? { ...out, brep } : out);
         break;
       }

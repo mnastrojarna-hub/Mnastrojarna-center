@@ -11,6 +11,7 @@ import { realPartGeom } from "./drawing-models";
 import { shapeOfDoc } from "./asm-kernel";
 import { makeDrawing, type DrawingMeta, type DrawingOptions } from "./drawing";
 import { makeSmartDrawing } from "./drawing-dims";
+import { featureAnchors, withAnchors } from "./drawing-anchors";
 import { applyDrawingCmd } from "./drawing-agent";
 import { entityInfo } from "./inspect";
 import { emptyDoc, uid, type CadDoc, type Feature } from "./types";
@@ -85,7 +86,8 @@ export async function smartDrawing(doc: CadDoc, opts: Partial<DrawingOptions> = 
   if (!res.body) throw new Error("model je prázdný");
   const marks = springs === "simple" ? springMarksOf(dd) : [];
   const meta = { name: doc.name, material: "", threads: threadsOfDoc(doc), ...(marks.length ? { springs: marks } : {}) };
-  const d = makeSmartDrawing(res.body, doc, meta, { ...opts, dimensions: "smart" }, {}, await realPartGeom(doc, springs, shapeOfDoc));
+  const d0 = makeSmartDrawing(res.body, doc, meta, { ...opts, dimensions: "smart" }, {}, await realPartGeom(doc, springs, shapeOfDoc));
+  const d = { ...d0, views: withAnchors(d0.views, featureAnchors(doc)) }; // R15b (kolo 6): kotvy prvků jako jádro
   return { doc, drawing: d, smart: d.smart, bbox: res.metrics!.bbox };
 }
 
@@ -97,5 +99,6 @@ export async function computeDrawing(doc: CadDoc, meta: DrawingMeta, opts: Parti
   if (!res.body) throw new Error("model je prázdný");
   const marks = springs === "simple" && !meta.springs ? springMarksOf(dd) : [];
   const m2 = marks.length ? { ...meta, springs: marks } : meta;
-  return opts.dimensions === "smart" ? makeSmartDrawing(res.body, doc, m2, opts, {}, await realPartGeom(doc, springs, shapeOfDoc)) : makeDrawing(res.body, m2, opts);
+  const out = opts.dimensions === "smart" ? makeSmartDrawing(res.body, doc, m2, opts, {}, await realPartGeom(doc, springs, shapeOfDoc)) : makeDrawing(res.body, m2, opts);
+  return { ...out, views: withAnchors(out.views, featureAnchors(doc)) }; // R15b (kolo 6): kotvy prvků jako jádro
 }

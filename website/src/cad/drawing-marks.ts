@@ -11,6 +11,8 @@ import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, vie
 import { calloutLines } from "./drawing-symbols";
 import { sameSize } from "./drawing-functional";
 import { tr } from "./i18n";
+import { bindAnchors } from "./drawing-anchors"; // R15b (kolo 6)
+import { undeterminedPoints } from "./drawing-dim-points"; // REG4-2-4 (kolo 6)
 import { uid, type DrawingAnnotation, type Vec2, type Vec3 } from "./types";
 
 const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",").replace(/^-/, "−");
@@ -491,13 +493,19 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     const exact = arcs.find((e) => Math.abs(e.r - r!) < 1e-3)!;
     ann = { id, view: v.key, type: "dim", kind: dim.kind, c: exact.c, r: exact.r, ang: -(dim.ang ?? 45), offset: offset ?? 8, ...extra };
   } else if ("l1" in dim) {
+    // vazba ramen (R4O1-19, kolo 6): "e" hrana, "x" osa, "" rameno neleží na hraně ani ose – hlášení to řekne hned při vložení
+    // a pozdější ⚠ / ✗ drawing.dim-detached neříká „po změně modelu“ (model se neměnil)
+    const arms: ("e" | "x" | "")[] = [];
     const seg = (l: [Vec2, Vec2]): [Vec2, Vec2] => {
       const a = agentToView(l[0]);
       const b = agentToView(l[1]);
       inView(v, a, name);
       inView(v, b, name);
       // rameno na ose válce / kužele (osa šikmé díry, osa kužele – M1-18), není-li to hrana pohledu
-      return lineEnt(ents, a, b, tol) ?? lineEnt(axisEnts(v), a, b, tol) ?? [a, b];
+      const e = lineEnt(ents, a, b, tol);
+      const x = e ? null : lineEnt(axisEnts(v), a, b, tol);
+      arms.push(e ? "e" : x ? "x" : "");
+      return e ?? x ?? [a, b];
     };
     const [a, b] = seg(dim.l1);
     const [a2, b2] = seg(dim.l2);
@@ -509,7 +517,34 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     if (Math.abs(d1[0] * d2[1] - d1[1] * d2[0]) < 1e-6) throw new Error(tr("kóta úhel: hrany jsou rovnoběžné – pro jejich vzdálenost použijte kótu šikmo / vodorovně / svisle"));
     const bis: Vec2 = [d1[0] + d2[0], d1[1] + d2[1]];
     const ang = Math.hypot(bis[0], bis[1]) < 1e-9 ? Math.atan2(-d1[0], d1[1]) : Math.atan2(bis[1], bis[0]);
-    ann = { id, view: v.key, type: "dim", kind: "angle", a, b, a2, b2, ang: Math.round((ang * 180) / Math.PI * 100) / 100, offset: Math.max(3, Math.abs(offset ?? 12)), ...extra };
+    let angDeg = Math.round((ang * 180) / Math.PI * 100) / 100;
+    let off = Math.max(3, Math.abs(offset ?? 12));
+    // R4O1-19 (kolo 6, A6): vrchol ramen daleko mimo jejich úsečky (osa šikmé díry × hrana dílu) – oblouk 12 mm kolem
+    // vzdáleného vrcholu vyjel za rám (⚠ překryv, ✗ výstup neodpovídá listu); bez zadaného odsazení se oblouk položí přes
+    // úsečky ramen (sektor, ve kterém úsečky leží, poloměr v jejich společném rozsahu) – kóta zůstane u dílu uvnitř listu
+    if (offset === undefined) {
+      const P = [S(a), S(b), S(a2), S(b2)];
+      const g = angleGeom(P[0], P[1], P[2], P[3], angDeg);
+      const span = (p: Vec2, q: Vec2) => {
+        const m: Vec2 = [(p[0] + q[0]) / 2 - g!.X[0], (p[1] + q[1]) / 2 - g!.X[1]];
+        const l = Math.hypot(m[0], m[1]);
+        if (l < 1e-9) return null;
+        const u: Vec2 = [m[0] / l, m[1] / l];
+        const t = [p, q].map((x) => (x[0] - g!.X[0]) * u[0] + (x[1] - g!.X[1]) * u[1]);
+        return { u, lo: Math.min(t[0], t[1]), hi: Math.max(t[0], t[1]) };
+      };
+      const s1 = g ? span(P[0], P[1]) : null;
+      const s2 = g ? span(P[2], P[3]) : null;
+      if (s1 && s2 && s1.lo > off && s2.lo > off) {
+        const lo = Math.max(s1.lo, s2.lo);
+        const hi = Math.min(s1.hi, s2.hi);
+        off = Math.round((lo <= hi ? (lo + hi) / 2 : (Math.min(s1.hi, s2.hi) + Math.max(s1.lo, s2.lo)) / 2) * 100) / 100;
+        angDeg = Math.round((Math.atan2(s1.u[1] + s2.u[1], s1.u[0] + s2.u[0]) * 180) / Math.PI * 100) / 100;
+      }
+    }
+    ann = { id, view: v.key, type: "dim", kind: "angle", a, b, a2, b2, ang: angDeg, offset: off, ...extra, ...({ arms } as object) };
+    const free = arms.flatMap((k, i) => (k ? [] : [i + 1]));
+    if (free.length) how = tr("rameno {0} neleží na hraně ani ose v pohledu – úhel nepochází z modelu (R13); zadejte rameno koncovými body hrany nebo osy pohledu (výkres stav ukáže hrany)", free.join(", "));
   } else {
     const q1 = agentToView(dim.p1);
     const q2 = agentToView(dim.p2);
@@ -565,8 +600,12 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     const geo = !edge && s1.k === "v" && s2.k === "v";
     ann = { id, view: v.key, type: "dim", kind, a, b, offset: Math.round(o2 * 100) / 100, ...(edge ? { edge: true } : {}), ...(geo ? { geo: true } : {}), ...(edge ? {} : { snap: [s1.k, s2.k] }), ...extra };
     const pt = (k: "v" | "e" | "") => (k === "v" ? tr("vrchol / střed") : k === "e" ? tr("hrana") : tr("volný"));
-    how = edge ? tr("hrana") : s1.k && s2.k ? tr("přichyceno ke geometrii") : s1.k || s2.k ? tr("jen jeden bod na geometrii (bod 1: {0}, bod 2: {1}) – volný bod hodnotu z modelu nedává (R13)", pt(s1.k), pt(s2.k)) : tr("volné body – hodnota nepochází z modelu (R13)");
+    // R13 × R12 (REG4-2-4, kolo 6): „přichyceno“ jen když hodnotu určuje model – stejná funkce jako protokol 1 : 1
+    const und = edge || !(s1.k && s2.k) ? [] : undeterminedPoints(res.views, ann);
+    how = edge ? tr("hrana") : und.length ? tr("bod {0} leží na hraně ve směru kóty – jeho polohu model neurčuje, hodnota nepochází z modelu (R13); kótujte k vrcholu, středu, ose díry nebo hraně kolmé ke směru kóty", und.map((x) => fmtP(viewToAgent(x.p))).join(", ")) : s1.k && s2.k ? tr("přichyceno ke geometrii") : s1.k || s2.k ? tr("jen jeden bod na geometrii (bod 1: {0}, bod 2: {1}) – volný bod hodnotu z modelu nedává (R13)", pt(s1.k), pt(s2.k)) : tr("volné body – hodnota nepochází z modelu (R13)");
   }
+  // R15b (kolo 6): bod na středu díry / válce se váže na prvek – po posunutí díry jde kóta s ní (cad/drawing-anchors.ts)
+  ann = bindAnchors(res.views, ann);
   return { ann, where: `${name}, ${tr(KIND_NAME[dim.kind])}${how ? `, ${how}` : ""}` };
 }
 

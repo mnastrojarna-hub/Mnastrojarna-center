@@ -1791,7 +1791,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const byView = new Map<string, string[]>();
   for (const a of dims) byView.set(a.view, [...(byView.get(a.view) ?? []), dimText(a)]);
   for (const [k, list] of byView) L.push(`  ${VIEW_NAME(k, o)}: ${list.join(" · ")}`);
-  if (dims.some((a) => !a.auto)) L.push(attach.size ? tr("  (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)") : tr("  (* = vlastní kóta uživatele)"));
+  // R4O1-19 (kolo 6): kóta bez vazby od vložení (rameno úhlu mimo hranu / osu) není „po změně modelu“
+  const unboundOnly = attach.size > 0 && [...attach.values()].every((x) => x.why === "unbound");
+  if (dims.some((a) => !a.auto)) L.push(!attach.size ? tr("  (* = vlastní kóta uživatele)") : unboundOnly ? tr("  (* = vlastní kóta uživatele · ⚠ = neleží na geometrii pohledu – viz hlášení níže)") : tr("  (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)"));
   const others = anns.filter((a) => a.type !== "dim" && a.type !== "callout");
   if (others.length) L.push(tr("Poznámky a značky: {0}", others.map((a) => annLabel(views, a)).join(" · ")));
   if (anns.length) L.push(tr("Id (výkres upravit / smazat / značka na <id>): {0}", annList(views, anns, o, undefined, res)));

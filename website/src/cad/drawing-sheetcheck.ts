@@ -218,7 +218,7 @@ export function asmOverallCheck(views: Res["views"], texts: Res["texts"]): AsmOv
     const ax = axisOf3(c.x);
     const upv: Vec3 = [c.d[1] * c.x[2] - c.d[2] * c.x[1], c.d[2] * c.x[0] - c.d[0] * c.x[2], c.d[0] * c.x[1] - c.d[1] * c.x[0]];
     const up = axisOf3(upv);
-    if (ax) seen[ax] = true;
+    if (ax !== null) seen[ax] = true;
     if (up !== null) seen[up] = true;
     if (v.brk) continue;
     if (ax !== null && lo[ax] === null) {

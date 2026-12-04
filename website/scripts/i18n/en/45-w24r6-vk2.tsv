@@ -1,0 +1,16 @@
+# vlna 24 kolo 6 – stopa vk2: výkres – stav HOTOVO (R21), revize, přepočet (R15b), úhlová kóta, list sestavy po osách
+  (* = vlastní kóta uživatele · ⚠ = neleží na geometrii pohledu – viz hlášení níže)	  (* = user's own dimension · ⚠ = does not lie on the view geometry – see the message below)
+{0} – jde s posunutým prvkem (hodnota beze změny)	{0} – follows the moved feature (value unchanged)
+{0} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil) – úhel nepochází z modelu	{0} – a leg of the dimension lies on no edge or axis of the view (since it was placed, the model did not change) – the angle does not come from the model
+{0} – žádný pravoúhlý pohled ji neukazuje (přidejte pohled horní / levý / přední)	{0} – no orthographic view shows it (add a top / left / front view)
+{0} {1} (jde s prvkem, hodnota beze změny)	{0} {1} (follows the feature, value unchanged)
+bod {0} leží na hraně ve směru kóty – jeho polohu model neurčuje, hodnota nepochází z modelu (R13); kótujte k vrcholu, středu, ose díry nebo hraně kolmé ke směru kóty	point {0} lies on an edge running along the dimension – the model does not define its position, the value does not come from the model (R13); dimension to a vertex, centre, hole axis or an edge perpendicular to the dimension
+délka X	length X
+kóty bez vazby na model ({0}): {1} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil), úhel nepochází z modelu – vložte kótu znovu mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {2}) nebo ji smažte (výkres smazat {2})	dimensions not bound to the model ({0}): {1} – a leg of the dimension lies on no edge or axis of the view (since it was placed, the model did not change), the angle does not come from the model – place the dimension again between two edges or axes of the view (drawing dim angle … replace {2}) or delete it (drawing delete {2})
+prvky historie se nepostavily ({0}): {1} – model ani list je nenesou; opravte nebo potlačte prvek a list přepočítejte	history features failed to build ({0}): {1} – neither the model nor the sheet carries them; fix or suppress the feature and recompute the sheet
+rameno {0} neleží na hraně ani ose v pohledu – úhel nepochází z modelu (R13); zadejte rameno koncovými body hrany nebo osy pohledu (výkres stav ukáže hrany)	leg {0} lies on no edge or axis of the view – the angle does not come from the model (R13); give the leg by the end points of a view edge or axis (drawing status lists the edges)
+ruční kóty neleží na geometrii pohledu ({0}): {1} – {2}	manual dimensions do not lie on the view geometry ({0}): {1} – {2}
+šířka Y	width Y
+úhlovou kótu vložte mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {0}) nebo smažte (výkres smazat {0})	place the angular dimension between two edges or axes of the view (drawing dim angle … replace {0}) or delete it (drawing delete {0})
+výkres vydat {0}: list „{1}“ – rev. {0} už byla vydána z modelu {2} a model je teď {3}; pod stejným písmenem by odešel jiný obsah – vydejte novou revizi: výkres vydat {4}	drawing issue {0}: sheet “{1}” – rev. {0} was already issued from model {2} and the model is now {3}; the same letter would carry different content – issue a new revision: drawing issue {4}
+výška Z	height Z

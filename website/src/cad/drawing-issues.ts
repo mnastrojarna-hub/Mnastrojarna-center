@@ -101,6 +101,8 @@ export const DIM_CHAIN_KEY = "uzavřený řetězec kót bez pomocné kóty v zá
 export const DIM_CHAIN_CONFLICT_KEY = "rozporný řetězec kót (R18b): {0} – součet dílčích {1} ≠ {2}; {3}";
 /** klíč hlášení ruční kóty bez geometrie po změně modelu (cad/drawing-dim-attach.ts, vlna 22 bod 20) */
 export const DIM_DETACHED_KEY = "ruční kóty po změně modelu neodpovídají geometrii ({0}): {1} – {2}";
+/** ruční kóty bez vazby na geometrii už od vložení (rameno úhlové kóty mimo hranu / osu – R4O1-19, kolo 6) – klíč překladu */
+export const DIM_UNBOUND_KEY = "ruční kóty neleží na geometrii pohledu ({0}): {1} – {2}";
 
 /** odznak řezu mimo těleso (drawing.ts) – klíč překladu */
 export const SECTION_MISS_BADGE = "Rovina řezu neprotíná těleso – upravte odsazení.";
@@ -117,6 +119,7 @@ export function isTextOfKey(text: string, key: string): boolean {
 export function warningIssue(text: string): DrawingIssue {
   if (isTextOfKey(text, DIMS_INCOMPLETE_KEY)) return { level: "warn", code: "drawing.dims-incomplete", kind: "dims-incomplete", text };
   if (isTextOfKey(text, DIM_DETACHED_KEY)) return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text };
+  if (isTextOfKey(text, DIM_UNBOUND_KEY)) return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text }; // R4O1-19 (kolo 6)
   return isTextOfKey(text, SECTION_MISS_BADGE) ? { level: "error", code: "drawing.section-miss", kind: "section-miss", text } : { level: "warn", code: "drawing.warning", kind: "other", text };
 }
 
