@@ -1,4 +1,5 @@
 /** 2D geometrie skici — čisté funkce bez CAD jádra (testované ve vitestu). */
+import { tr } from "./i18n";
 import type { SketchEntity, Vec2 } from "./types";
 import { hasTangents, hermitePoints } from "./spline-tangent";
 
@@ -48,6 +49,18 @@ export function arcPoints(a: Vec2, m: Vec2, b: Vec2, n = 24): Vec2[] {
   }
   return pts;
 }
+
+/**
+ * QA2-08: zaoblení obdélníku větší než polovina kratší strany geometrie neumí (dřív se tiše zmenšilo – formulář R15, těleso R10).
+ * Vrací text chyby, nebo null. Rovnost (R = polovina kratší strany, půlkruhové konce) je povolená.
+ */
+export function rectRadiusError(w: number, h: number, r: number): string | null {
+  const lim = Math.min(w, h) / 2;
+  if (r < 0) return tr("Zaoblení rohů nesmí být záporné.");
+  if (r > lim + 1e-9) return tr("Zaoblení R{0} se do obdélníku {1} × {2} nevejde – nejvýš R{3} (polovina kratší strany).", fmtN(r), fmtN(w), fmtN(h), fmtN(lim));
+  return null;
+}
+const fmtN = (v: number) => String(Math.round(v * 1e4) / 1e4).replace(".", ",");
 
 /** Segmenty uzavřených tvarů (obdélník, mnohoúhelník, drážka). */
 export function shapeSegs(e: SketchEntity): Seg[] | null {
@@ -533,7 +546,10 @@ export function prims(e: SketchEntity): Prim[] {
     // eslint-disable-next-line no-fallthrough
     default: {
       const segs = shapeSegs(e) ?? [];
-      return segs.map((sg, i) => segPrim(sg, e.id, e.type === "rect" && !e.r ? `s${i}` : e.type === "polygon" ? `s${i}` : undefined)).filter((x): x is Prim => !!x);
+      // Q-U01: i zaoblený obdélník má strany s0–s3 (rovné úseky mezi oblouky, pořadí jako u ostrého) – kóta strany pak
+      // váže celou šířku / výšku (rohy obdélníku), ne délku úseku 104 místo 120, a obdélník se nemusí rozkládat
+      const part = (i: number) => (e.type === "rect" ? (!e.r ? `s${i}` : segs.length === 8 && i % 2 === 0 ? `s${i / 2}` : undefined) : e.type === "polygon" ? `s${i}` : undefined);
+      return segs.map((sg, i) => segPrim(sg, e.id, part(i))).filter((x): x is Prim => !!x);
     }
   }
 }

@@ -151,6 +151,7 @@ import { allColored, colorComponents, colorTargets } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
 import type { PlaneDef, Ref } from "@/cad/refs";
+import { holeFromFace, threadFromFace } from "@/cad/face-preset";
 import { ContextMenu, Dropdown, HudBar, Ribbon, type RGroup, type RMenuEntry } from "./ribbon";
 import { SheetAside } from "./bottom-sheet";
 import { Sketcher, getSketchSnaps, hydrateSnaps, setSketchSnap, sketchRibbon, useSketchSnaps, type SketchPatch, type SketchTool, type SketcherHandle } from "./sketcher";
@@ -382,6 +383,14 @@ export function CadApp() {
   }, [doc]);
   const setParentAsm = (v: null) => setAsmStack(v === null ? [] : []);
   const vp = useRef<ViewportHandle>(null);
+  // Q-X8: po rozložení / složení sestavy (i tažení posuvníku) se pohled přizpůsobí sám – rozložené díly nezůstanou mimo okno
+  const explodeSeen = useRef(explode);
+  useEffect(() => {
+    if (explodeSeen.current === explode) return;
+    explodeSeen.current = explode;
+    const t = setTimeout(() => vp.current?.fit(), 250);
+    return () => clearTimeout(t);
+  }, [explode]);
   /** kolo 7, bod 5: klik na nález v panelu Kolize přiblíží 3D okno (WebGL i softwarový náhled) na místo průniku */
   const [clashFocus, setClashFocus] = useState("");
   const focusClash = useCallback((at: Vec3, box?: [Vec3, Vec3]) => {
@@ -1570,7 +1579,7 @@ export function CadApp() {
   }, [doc, docKeyNow, clashEntry, mateRec, resVer, motionVer]);
   const copiesNow = useMemo(() => {
     void asmVer;
-    return isAsm ? staleCopies(doc, (n) => engineRef.current?.ws.findPart(n) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c) })) : [];
+    return isAsm ? staleCopies(doc, (n) => engineRef.current?.ws.findPart(n) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
   }, [isAsm, doc, asmVer]);
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
@@ -2668,6 +2677,8 @@ export function CadApp() {
     setMeasure(false);
   };
   // ---------- prvky rozšíření (plochy, plech, pokročilé…) ----------
+  /** B10e: zobrazený výsledek (náhled, objem, hlášky prvku) patří staršímu stavu dokumentu – běží nebo čeká přepočet */
+  const viewStale = core === "ready" && busy;
   const extActionApi = (): ExtActionApi => ({
     doc,
     result,
@@ -2737,6 +2748,19 @@ export function CadApp() {
     commit({ ...doc, features: [...doc.features, f] });
     beginEdit(f.id, doc);
     track("cad_feature", { type });
+    // Q-U02: předvybraná plocha určí počátek – díra ve středu rovinné plochy, závit na čele válcové plochy (ne v 0;0;0)
+    if ((type === "hole" || type === "thread") && selFaces.length === 1) {
+      const face = selFaces[0];
+      void cad
+        .refInfo(doc, { kind: "face", index: face })
+        .then((info) => {
+          const p = type === "hole" ? holeFromFace(info.geo) : threadFromFace(info.geo);
+          if (p) updateFeature(f.id, p as Partial<Feature>, false);
+        })
+        .catch(() => {
+          /* bez předvolby – jako dřív */
+        });
+    }
   };
   const addPattern = () => {
     const last = [...doc.features].reverse().find((f) => ["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text"].includes(f.type));
@@ -4693,7 +4717,13 @@ export function CadApp() {
             )}
 
             {!sketch && prefs.showChips && (
-              <div data-info-chips className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 font-mono text-[10.5px]", bg.dark ? "text-white/80" : "text-[#26303b]")}>
+              <div data-info-chips data-stale={viewStale && !isAsm ? "1" : undefined} className={cn("pointer-events-none absolute bottom-2 left-24 right-24 flex flex-wrap justify-center gap-1.5 font-mono text-[10.5px]", bg.dark ? "text-white/80" : "text-[#26303b]")}>
+                {/* B10e (U8): během přepočtu jsou rozměry, objem a hmotnost z předchozího výpočtu – zešednou a ukáže se „Počítám…“ */}
+                {viewStale && !isAsm && m && (
+                  <Chip dark={bg.dark}>
+                    <span data-chips-computing className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />{tr("Počítám…")}</span>
+                  </Chip>
+                )}
                 {isAsm ? (
                   <>
                     <Chip dark={bg.dark}>{doc.components?.length ?? 0} {tr("komponent ·")}{" "}{bom.length} {tr("položek kusovníku")}</Chip>
@@ -4701,7 +4731,7 @@ export function CadApp() {
                     {asmLoading > 0 && <Chip dark={bg.dark}>{tr("Stavím komponenty…")}</Chip>}
                   </>
                 ) : m ? (
-                  <>
+                  <span className={cn("contents", viewStale && "[&>*]:opacity-45")} data-chips-values>
                     {/* QA3-B45: v palcích (Nastavení → Obecné) i obálka a objem dílu v patičce okna */}
                     <Chip dark={bg.dark}>
                       <span data-bbox-chip>
@@ -4716,7 +4746,7 @@ export function CadApp() {
                     <Chip dark={bg.dark}>
                       {mat.label} {m.solids === 0 ? "–" : `${fmtNum(massKg(m.volume, mat.density), 3)} kg`}
                     </Chip>
-                  </>
+                  </span>
                 ) : (
                   <Chip dark={bg.dark}>{tr("Prázdný model")}</Chip>
                 )}
@@ -4818,11 +4848,19 @@ export function CadApp() {
                   </button>
                 )}
               </div>
-              {active && statusOf(result, active.id) && !statusOf(result, active.id)!.ok && (
-                <p className="mx-3 mt-3 rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600">{statusOf(result, active.id)!.error}</p>
-              )}
-              {active && statusOf(result, active.id)?.ok && statusOf(result, active.id)?.warning && (
-                <p data-form-warning className="mx-3 mt-3 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">⚠ {statusOf(result, active.id)!.warning}</p>
+              {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
+                  (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
+              {active && (
+                <div data-form-status={viewStale ? "computing" : statusOf(result, active.id)?.ok === false ? "error" : statusOf(result, active.id)?.warning ? "warning" : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
+                  {statusOf(result, active.id) && !statusOf(result, active.id)!.ok ? (
+                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{statusOf(result, active.id)!.error}</p>
+                  ) : statusOf(result, active.id)?.ok && statusOf(result, active.id)?.warning ? (
+                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {statusOf(result, active.id)!.warning}</p>
+                  ) : (
+                    <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : tr("Prvek je v pořádku.")}</p>
+                  )}
+                  {viewStale && <p className="mt-0.5 flex items-center gap-1.5 px-1 text-[11.5px] text-[#8a6d1f]" data-form-computing><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-500" />{tr("Počítám…")}</p>}
+                </div>
               )}
               <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {active && <FeatureProps f={active} doc={doc} onChange={(p) => updateFeature(active.id, p)} />}

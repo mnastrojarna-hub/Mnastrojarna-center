@@ -573,7 +573,7 @@ function DatumPick({ value, onChange, types = ["datum"], placeholder = "— vybe
 const PLANES: PlaneName[] = ["XY", "XZ", "YZ"];
 
 /** Definice roviny (15 způsobů) – pro skicu, pomocnou rovinu, zrcadlení, řez, úkos. */
-export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone, noneLabel = tr("Základní / podle osy (původní zadání)"), allowedDatums }: { label?: string; value: PlaneDef | undefined; onChange: (p: PlaneDef | undefined) => void; allowNone?: boolean; noneLabel?: string; allowedDatums?: { id: string }[] }) {
+export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone, noneLabel = tr("Základní / podle osy (původní zadání)"), allowedDatums, hideKinds }: { label?: string; value: PlaneDef | undefined; onChange: (p: PlaneDef | undefined) => void; allowNone?: boolean; noneLabel?: string; allowedDatums?: { id: string }[]; /** GUI-B06: druhy, které formulář pokrývá vlastním polem (jedno pole, jeden význam) – uložený starší druh se dál ukáže */ hideKinds?: PlaneDef["kind"][] }) {
   const NOF: Ref = { kind: "face", index: -1 };
   const NOV: Ref = { kind: "vertex", index: -1 };
   const NOE: Ref = { kind: "edge", index: -1 };
@@ -614,7 +614,7 @@ export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
         <select className={selectCls} value={v?.kind ?? "none"} onChange={(e) => change(e.target.value as PlaneDef["kind"] | "none")}>
           {allowNone && <option value="none">{noneLabel}</option>}
-          {PLANE_KINDS.map((k) => (
+          {PLANE_KINDS.filter((k) => !hideKinds?.includes(k.v) || v?.kind === k.v).map((k) => (
             <option key={k.v} value={k.v}>
               {k.l}
             </option>
@@ -723,6 +723,18 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
   const ctx = useContext(RefPickContext);
   const [id] = useState(nid);
   const active = ctx?.target?.id === id;
+  // B10c (U1): „+ XYZ“ nepřidá bod 0;0;0 – otevře rovnou číselný editor nového bodu; bod vznikne až po potvrzení
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const commitNew = () => {
+    const p = parseXyz(text, ctx?.lastPoint ?? null);
+    if (!p) return setErr(tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)"));
+    setErr(null);
+    setTyping(false);
+    setText("");
+    onChange([...value, { kind: "xyz", p }]);
+  };
   const addPick = () => {
     if (!ctx) return;
     if (active) return ctx.request(null);
@@ -756,11 +768,12 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
         </div>
       ))}
       <div className="flex gap-1">
-        <button type="button" onClick={addPick} className={cn("flex-1 rounded-md border border-dashed px-2 py-1.5 text-[12px]", active ? "border-brand bg-brand/5 text-brand" : "border-ink-700/25 text-ink-700/70 hover:bg-steel-100")}>
+        {/* výchozí cesta = klik do modelu (výrazné tlačítko); souřadnice až jako druhá možnost */}
+        <button type="button" data-reflist-pick onClick={addPick} className={cn("flex-1 rounded-md border px-2 py-1.5 text-[12px] font-medium", active ? "border-brand bg-brand/5 text-brand" : "border-brand bg-brand text-white hover:bg-brand-600")}>
           {active ? tr("Klikejte na {0} v modelu… (Esc = konec)", tr(ITEMS_LABEL[want])) : tr("+ Přidat {0} klikem", tr(ITEMS_LABEL[want]))}
         </button>
         {(want === "point" || want === "any") && (
-          <button type="button" onClick={() => onChange([...value, { kind: "xyz", p: [0, 0, 0] }])} className="rounded-md border border-ink-700/12 bg-white px-2 py-1.5 text-[12px]" title={tr("Přidat bod zadaný souřadnicemi")}>
+          <button type="button" data-reflist-xyz onClick={() => (setTyping(true), setErr(null))} className="rounded-md border border-ink-700/12 bg-white px-2 py-1.5 text-[12px]" title={tr("Přidat bod zadaný souřadnicemi")}>
             {tr("+ XYZ")}
           </button>
         )}
@@ -770,6 +783,31 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
           </button>
         )}
       </div>
+      {typing && (
+        <div className="space-y-0.5">
+          <input
+            autoFocus
+            data-reflist-xyz-input
+            className="w-full rounded-lg border border-brand px-2 py-1 text-[12.5px] outline-none"
+            placeholder={tr("X; Y; Z  nebo  @dx; dy; dz")}
+            value={text}
+            onChange={(e) => (setText(e.target.value), setErr(null))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitNew();
+              }
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setTyping(false);
+                setText("");
+                setErr(null);
+              }
+            }}
+          />
+          <p className={cn("text-[11px]", err ? "text-brand" : "text-ink-700/45")}>{err ?? tr("Enter = přidat bod · Esc = zrušit")}</p>
+        </div>
+      )}
     </div>
   );
 }

@@ -217,6 +217,11 @@ export function removeComponents(doc: CadDoc, ids: Iterable<string>): { doc: Cad
 }
 
 /** Název zdroje komponenty (název vloženého dílu / podsestavy, u souboru název souboru) – název řádku kusovníku, když se instance jmenují různě. */
+/** B10a: název položky kusovníku – název dílu (zdroje), jen bez něj název instance */
+export function bomItemName(c: AsmComponent): string {
+  return sourceName(c.source) || c.name;
+}
+
 export function sourceName(s: ComponentSource): string {
   return (s.kind === "file" ? s.fileName.replace(/\.[^.]+$/, "") : s.doc.name)?.trim() ?? "";
 }
@@ -224,7 +229,8 @@ export function sourceName(s: ComponentSource): string {
 /**
  * Řádky kusovníku podle ZDROJE (stejný vložený díl – obsah, název dílu a materiál – → jeden řádek, počty se sčítají), bez ohledu na
  * názvy a přezdívky instancí: přejmenovaná instance („… -1“) řádek nerozdělí (B15). Různá čísla výkresu (komponenta / vlastnosti
- * dílu) jsou různé položky. Název řádku = společný název instancí, jinak název zdroje (dílu).
+ * dílu) jsou různé položky. Název řádku = název dílu (zdroje) – B10a: název instance je jen přezdívka umístění; instance
+ * bez pojmenovaného dílu (vložený soubor bez názvu) dá svůj název.
  */
 function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level: number): BomRow[] {
   const rows = new Map<string, BomRow>();
@@ -240,11 +246,11 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     if (r) {
       r.qty += n;
       r.ids.push(c.id);
-      if (r.name !== c.name) r.name = sourceName(c.source) || r.name;
+      // B10a: položka kusovníku = díl (název dílu), ne název instance – přejmenovaná instance položku nepřejmenuje
     } else {
       const i = compInfo(c, info);
       const sup: Partial<BomRow> = c.source.kind === "asm" ? {} : { kind: s.kind, ...(s.standard ? { standard: s.standard } : {}), ...(s.size ? { size: s.size } : {}), ...(s.grade ? { grade: s.grade } : {}), ...(s.catalog ? { catalog: s.catalog } : {}), ...(s.vendor ? { vendor: s.vendor } : {}) };
-      rows.set(key, { pos: 0, name: c.name, number, qty: n, material: i.material, massKg: i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) });
+      rows.set(key, { pos: 0, name: bomItemName(c), number, qty: n, material: i.material, massKg: i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) });
     }
   }
   return [...rows.values()].sort(byGroup);

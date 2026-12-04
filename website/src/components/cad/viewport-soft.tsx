@@ -23,6 +23,7 @@ import { attachBoxDrag } from "./box-drag-3d";
 import { boxPreviewText, boxSpecFor, buildBoxScene, dragAction, queryBox, type BoxSceneOf, type DragAction } from "./box-pick-3d";
 import type { AsmView, DisplayMode, Section } from "./viewport";
 import { bodyOpacity, capModule, softCapStyles } from "@/cad/section-cap";
+import { useListHint } from "./list-hint";
 
 /** Co se má vykreslit – stejná data, jaká dostává 3D okno. */
 export type SoftScene = {
@@ -215,9 +216,12 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const sel = useMemo(() => pick?.selection ?? [], [pick?.selection]);
   const selFaces = legacy ? (pick?.selectedFaces ?? []) : [];
   const hoverFaceOk = !!hover && (hover.kind === "face" || hover.kind === "body" || hover.kind === "component");
-  const faceKey = [sel.filter((s) => s.kind === "face" || s.kind === "body" || s.kind === "component").map(selKey).join(","), selFaces.join(","), legacy && pickMode !== "edges" ? lhover.face : -1, hoverFaceOk ? selKey(hover!) : ""].join("|");
+  const listHint = useListHint();
+  const listHintRef = useRef(listHint);
+  listHintRef.current = listHint;
+  const faceKey = [listHint?.kind === "face" ? listHint.index : -1, sel.filter((s) => s.kind === "face" || s.kind === "body" || s.kind === "component").map(selKey).join(","), selFaces.join(","), legacy && pickMode !== "edges" ? lhover.face : -1, hoverFaceOk ? selKey(hover!) : ""].join("|");
   const items = useMemo(
-    () => highlightItems(baseItems, { sel, hover: hoverFaceOk ? hover : null, faces: selFaces, hoverFace: legacy && pickMode !== "edges" ? lhover.face : -1 }),
+    () => highlightItems(baseItems, { sel, hover: hoverFaceOk ? hover : null, faces: selFaces, hoverFace: listHint?.kind === "face" ? listHint.index : legacy && pickMode !== "edges" ? lhover.face : -1 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [baseItems, faceKey],
   );
@@ -447,6 +451,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       const le = lhoverRef.current.edge;
       if (le >= 0 && mode === "edges") marks.push([{ kind: "edge", index: le }, (pp?.selectedEdges ?? []).length ? SEL_CSS : HOVER_CSS]);
     }
+    const lh = listHintRef.current; // A6 / B07e: řádek seznamu hran pod kurzorem
+    if (lh?.kind === "edge") marks.push([{ kind: "edge", index: lh.index }, HOVER_CSS]);
     for (const [it, col] of marks) {
       if (it.kind === "edge") {
         const src = itemOf(it.compId);
@@ -630,7 +636,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   // model: první zobrazení, výrazná změna velikosti nebo přesun → celé plátno (stejně jako 3D okno); jinak se pohled drží
   useEffect(() => {
     const v = softCamOnModel(cam.current, softBounds(baseItems));
-    if (v) fit(v);
+    if (v === "keep") fit();
+    else if (v) fit(v);
     else schedule();
   }, [baseItems, fit, schedule]);
   // zvýraznění ploch / těles (výběr, entita pod kurzorem) – jen překreslení
@@ -638,7 +645,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const secKey = scene.section ? JSON.stringify(sectionPlane(scene.section)) : "";
   useEffect(schedule, [scene.display, secKey, schedule]);
   // hrany a body výběru, body uchopení, kóty měření – jen překryvná vrstva
-  const ovKey = [sel.filter((s) => s.kind === "edge" || s.kind === "vertex").map(selKey).join(","), legacy ? (pick?.selectedEdges ?? []).join(",") : "", lhover.edge, hover && (hover.kind === "edge" || hover.kind === "vertex") ? selKey(hover) : "", pick?.snapPoints ? 1 : 0].join("|");
+  const ovKey = [listHint?.kind === "edge" ? listHint.index : -1, sel.filter((s) => s.kind === "edge" || s.kind === "vertex").map(selKey).join(","), legacy ? (pick?.selectedEdges ?? []).join(",") : "", lhover.edge, hover && (hover.kind === "edge" || hover.kind === "vertex") ? selKey(hover) : "", pick?.snapPoints ? 1 : 0].join("|");
   useEffect(scheduleOverlay, [ovKey, pick?.measure, pick?.gap, scheduleOverlay]);
   // popisky entit: zapnutí / vypnutí
   const hintsOn = !!pick?.hints;

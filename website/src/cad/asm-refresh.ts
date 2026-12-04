@@ -116,8 +116,15 @@ export function staleHints(asm: CadDoc, partOf: PartLookup | undefined): Map<str
 }
 
 /** text ⚠ jedné zastaralé kopie s příkazem, který ji obnoví */
-export function staleCopyText(s: StaleCopy): string {
+export function staleCopyText(s: StaleCopy, gui = false): string {
   const ref = s.comp.alias ? `"${s.comp.alias}"` : `#${s.index + 1}`;
+  // B10d (U7): v GUI tlačítko místo textového příkazu
+  if (gui) {
+    const g = s.legacy
+      ? tr("komponenta „{0}“ se liší od dílu „{1}“ v záložce ({2}) – převzít z dílu: tlačítko „Obnovit z dílů“ (nebo „Obnovit z dílu“ v panelu komponenty); kusovník a výkres ukazují údaje kopie v sestavě", s.comp.name, s.part, copyFieldsText(s.stale))
+      : tr("komponenta „{0}“ je starší než díl „{1}“ v záložce ({2}) – obnovit: tlačítko „Obnovit z dílů“ (nebo „Obnovit z dílu“ v panelu komponenty); kusovník a výkres ukazují údaje z vložení", s.comp.name, s.part, copyFieldsText(s.stale));
+    return s.local.length ? `${g} ${tr("(pozor: kopie byla upravena i v sestavě – {0}; obnova úpravu přepíše)", copyFieldsText(s.local))}` : g;
+  }
   const base = s.legacy
     ? tr("komponenta „{0}“ se liší od dílu „{1}“ v záložce ({2}) – převzít z dílu: sestava obnovit {3}; kusovník a výkres ukazují údaje kopie v sestavě", s.comp.name, s.part, copyFieldsText(s.stale), ref)
     : tr("komponenta „{0}“ je starší než díl „{1}“ v záložce ({2}) – obnovit: sestava obnovit {3}; kusovník a výkres ukazují údaje z vložení", s.comp.name, s.part, copyFieldsText(s.stale), ref);

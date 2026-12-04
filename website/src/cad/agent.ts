@@ -14,6 +14,7 @@ import type { MotionVideoApi } from "./motion-video";
 import { getLang, tr } from "./i18n";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { threadByName, threadLabel } from "./defaults";
+import { rectRadiusError } from "./sketch";
 import { mergeThreadText, mergeThreadTokens } from "./thread-spec";
 import { allExt } from "./ext/registry";
 import { parseDimension, parseDrawing, type DrawingCmd } from "./agent-drawing";
@@ -1295,7 +1296,10 @@ export function parseEntity(tokens: string[]): SketchEntity {
       const [w, h = w] = o.free;
       if (!(w > 0 && h > 0)) throw new Error(tr("obdélník potřebuje šířku a výšku: obdélník 60 40 [v x y] (střed) nebo roh x y"));
       const corner = o.nums.corner;
-      return { ...base, type: "rect", cx: corner ? corner[0] + w / 2 : cx, cy: corner ? corner[1] + h / 2 : cy, w, h, r: o.nums["rect-r"]?.[0] ?? 0, angle: o.nums.angle?.[0] ?? 0 };
+      const rr = o.nums["rect-r"]?.[0] ?? 0;
+      const rErr = rectRadiusError(w, h, rr); // QA2-08: nic tiše nezmenšovat
+      if (rErr) throw new Error(rErr);
+      return { ...base, type: "rect", cx: corner ? corner[0] + w / 2 : cx, cy: corner ? corner[1] + h / 2 : cy, w, h, r: rr, angle: o.nums.angle?.[0] ?? 0 };
     }
     case "circle": {
       const d = o.free[0] ?? o.nums.diameter?.[0];

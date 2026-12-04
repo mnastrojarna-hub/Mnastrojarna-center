@@ -1409,7 +1409,7 @@ export function bomText(rows: BomRow[], docName: string, structured: boolean): s
  * Upozornění kusovníku jako řádky ⚠ (kód `bom.make-incomplete`): vyráběné díly bez čísla výkresu a bez označení materiálu.
  * Prázdný seznam = nic nechybí v TĚCHTO řádcích – kusovník nic dalšího netvrdí (výkresy hlídá `docSupply`).
  */
-export function bomWarnings(rows: BomRow[], hints?: ReadonlyMap<string, StaleHint>): string[] {
+export function bomWarnings(rows: BomRow[], hints?: ReadonlyMap<string, StaleHint>, gui = false): string[] {
   const n = bomNotes(rows);
   const out: string[] = [];
   // údaj, který má díl v záložce, ale kopie v sestavě je starší: neradit „v dílu“, ale obnovit kopii (bod 22g, kolo 6)
@@ -1417,12 +1417,23 @@ export function bomWarnings(rows: BomRow[], hints?: ReadonlyMap<string, StaleHin
   const mat = (x: string) => hints?.get(x)?.material;
   const noNumber = n.noNumber.filter((x) => !num(x));
   const noMaterial = n.noMaterial.filter((x) => !mat(x));
-  if (noNumber.length) out.push(tr("vyráběné díly bez čísla výkresu: {0} – číslo: výkres razítko číslo=\"…\" v dílu, nebo sestava komponenta \"…\" číslo \"…\"", noNumber.join(", ")));
-  if (noMaterial.length) out.push(tr("vyráběné díly bez označení materiálu (jen třída): {0} – materiál 1.2379 v dílu", noMaterial.join(", ")));
+  // B10d / Q-X7 (U7): v GUI hláška nabídne cestu myší (panel, nabídka), textový příkaz jen v konzoli a CLI
+  if (noNumber.length)
+    out.push(
+      gui
+        ? tr("vyráběné díly bez čísla výkresu: {0} – doplňte pole „Číslo / norma“ v panelu komponenty (klik na díl v modelu nebo ve stromu), nebo číslo v razítku výkresu dílu", noNumber.join(", "))
+        : tr("vyráběné díly bez čísla výkresu: {0} – číslo: výkres razítko číslo=\"…\" v dílu, nebo sestava komponenta \"…\" číslo \"…\"", noNumber.join(", ")),
+    );
+  if (noMaterial.length)
+    out.push(
+      gui
+        ? tr("vyráběné díly bez označení materiálu (jen třída): {0} – v dílu zvolte materiál s označením (Analýza › Hmotnost › Materiál)", noMaterial.join(", "))
+        : tr("vyráběné díly bez označení materiálu (jen třída): {0} – materiál 1.2379 v dílu", noMaterial.join(", ")),
+    );
   for (const x of [...new Set([...n.noNumber.filter(num), ...n.noMaterial.filter(mat)])]) {
     const h = hints!.get(x)!;
     const what = [n.noNumber.includes(x) && h.number ? tr("číslo {0}", h.number) : "", n.noMaterial.includes(x) && h.material ? tr("materiál {0}", h.material) : ""].filter(Boolean).join(", ");
-    out.push(tr("{0}: v kusovníku chybí {1} – díl v záložce je má, kopie v sestavě je starší: sestava obnovit {2}", x, what, h.ref));
+    out.push(gui ? tr("{0}: v kusovníku chybí {1} – díl v záložce je má, kopie v sestavě je starší: tlačítko „Obnovit z dílů“ níže", x, what) : tr("{0}: v kusovníku chybí {1} – díl v záložce je má, kopie v sestavě je starší: sestava obnovit {2}", x, what, h.ref));
   }
   return out;
 }

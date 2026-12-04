@@ -8,6 +8,7 @@ import { rememberSentLink, staleSentLink } from "@/cad/share-stale";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
+import { ShareQr } from "./share-qr";
 import { Btn, Modal } from "./ui";
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
@@ -314,6 +315,13 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
             </p>
           )}
         </div>
+
+        {res && !busy && !revoked && (
+          <div>
+            <p className="mb-1 font-semibold">{tr("QR kód")}</p>
+            <ShareQr url={res.url} name={doc.name} onUsed={used} />
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <Btn primary disabled={off || busy} onClick={() => void copy("url")} title={tr("Zkopíruje odkaz do schránky")}>

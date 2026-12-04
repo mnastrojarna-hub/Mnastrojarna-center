@@ -112,7 +112,7 @@ export type PlaneDef =
 export type ResolvedPlane = { origin: Vec3; normal: Vec3; xDir: Vec3 };
 
 /** Vyřešený odkaz – podle druhu entity může mít bod, směr, rovinu, poloměr. */
-export type Geo = { point?: Vec3; dir?: Vec3; plane?: ResolvedPlane; radius?: number; kindLabel?: string };
+export type Geo = { point?: Vec3; dir?: Vec3; plane?: ResolvedPlane; radius?: number; kindLabel?: string; /** Q-U02: válcová plocha – rozsah po ose od `point` (min, max) a zda je vnitřní (díra) */ span?: [number, number]; inner?: boolean };
 
 // ---------------- popisky a seznamy pro UI ----------------
 
@@ -358,4 +358,12 @@ export function optionRangeError(v: number, min?: number, max?: number): string 
   if (min != null && v < min) return tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", v, min);
   if (max != null && v > max) return tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", v, max);
   return null;
+}
+
+/**
+ * GUI-B06: poloha základní roviny na její kolmé ose z „odsazení po normále“ (PlaneDef base). Normála XZ míří do −Y,
+ * proto odsazení 10 u XZ = rovina v Y = −10. Formulář zrcadlení pracuje jen s polohou na ose (jedno pole, jeden význam).
+ */
+export function basePlanePosition(name: "XY" | "XZ" | "YZ", offset: number): number {
+  return name === "XZ" ? -offset : offset;
 }

@@ -23,6 +23,7 @@ import { attachBoxDrag } from "./box-drag-3d";
 import { boxPreviewText, boxSpecFor, buildBoxScene, mouseButtons, queryBox, type BoxMode, type BoxResolve, type BoxSceneOf, type DragAction, type LeftDrag } from "./box-pick-3d";
 import { bodyOpacity, capModule, capStyles } from "@/cad/section-cap";
 import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updateCapOutline } from "./section-cap-gl";
+import { getListHint, subscribeListHint } from "./list-hint";
 
 /**
  * Režim výběru: „select“ = obecný výběr entit podle filtru; ostatní režimy slouží formulářům prvků
@@ -194,6 +195,7 @@ type St = {
   cap?: THREE.Mesh;
   edges?: THREE.LineSegments;
   edgeHi?: THREE.LineSegments;
+  listHi?: THREE.LineSegments;
   grid: THREE.Group;
   hoverFace: number;
   hoverEdge: number;
@@ -1182,7 +1184,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     for (const g of geo.groups) {
       const fi = (g as THREE.GeometryGroup & { face: number }).face;
       const fc = faceColors?.[fi];
-      g.materialIndex = selectedFaces.includes(fi) ? 2 : legacy && fi === s.hoverFace && pickMode !== "edges" ? 1 : fc && colorIdx?.has(fc) ? colorIdx.get(fc)! : 0;
+      const lh = getListHint();
+      g.materialIndex = lh?.kind === "face" && lh.index === fi ? 1 : selectedFaces.includes(fi) ? 2 : legacy && fi === s.hoverFace && pickMode !== "edges" ? 1 : fc && colorIdx?.has(fc) ? colorIdx.get(fc)! : 0;
     }
     if (s.edgeHi) {
       s.model.remove(s.edgeHi);
@@ -1191,6 +1194,23 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     }
     const want = new Set(selectedEdges);
     if (legacy && s.hoverEdge >= 0) want.add(s.hoverEdge);
+    // A6 / B07e: řádek seznamu hran / ploch pod kurzorem (list-hint.ts) – vlastní vrstva barvy „najeto“
+    if (s.listHi) {
+      s.model.remove(s.listHi);
+      s.listHi.geometry.dispose();
+      s.listHi = undefined;
+    }
+    const lh = getListHint();
+    if (lh?.kind === "edge" && s.edges && s.partGeo) {
+      const src = s.edges.geometry.getAttribute("position").array as Float32Array;
+      const pts: number[] = [];
+      for (let seg = 0; seg < s.partGeo.edgeOf.length; seg++) if (s.partGeo.edgeOf[seg] === lh.index) pts.push(...src.slice(seg * 6, seg * 6 + 6));
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      s.listHi = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xf59e0b, depthTest: false, transparent: true }));
+      s.listHi.renderOrder = 6;
+      s.model.add(s.listHi);
+    }
     if (want.size && s.edges && s.partGeo) {
       const src = s.edges.geometry.getAttribute("position").array as Float32Array;
       const pts: number[] = [];
@@ -1390,9 +1410,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.radius = bs.radius || 100;
       s.center.copy(bs.center);
       if (firstFit.current || changed) {
+        // QA2-10: jen první zobrazení nastaví izometrii; pozdější výrazná změna modelu (Zpět / Znovu, strana ořezu) přizpůsobí
+        // velikost, ale směr pohledu (Horní, Přední…) zachová
+        const first = firstFit.current;
         firstFit.current = false;
         buildGrid(s.radius);
-        fitTo("iso");
+        if (first) fitTo("iso");
+        else fitKeepDir();
       }
     }
     paint();
@@ -1581,6 +1605,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
   }, [props.ghosts]);
 
   useEffect(paint, [props.selectedEdges, props.selectedFaces, props.pickMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => subscribeListHint(() => paint()), []); // eslint-disable-line react-hooks/exhaustive-deps
   const selKeyStr = (props.selection ?? []).map((x) => JSON.stringify(x)).join("|");
   useEffect(drawHilite, [selKeyStr, props.assembly]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -1704,9 +1729,13 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       s.radius = sp.radius * 0.8 || 100;
       s.center.copy(sp.center);
       if (firstFit.current || changed) {
+        // QA2-10: jen první zobrazení nastaví izometrii; pozdější výrazná změna modelu (Zpět / Znovu, strana ořezu) přizpůsobí
+        // velikost, ale směr pohledu (Horní, Přední…) zachová
+        const first = firstFit.current;
         firstFit.current = false;
         buildGrid(s.radius);
-        fitTo("iso");
+        if (first) fitTo("iso");
+        else fitKeepDir();
       }
     }
     drawHilite();
@@ -1733,6 +1762,22 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     s.tc.attach(s.proxy);
     s.render();
   }, [gizmoKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** přizpůsobí model oknu beze změny směru pohledu (tlačítko Přizpůsobit; QA2-10: automatické přizpůsobení po změně modelu) */
+  function fitKeepDir() {
+    const s = S.current;
+    if (!s) return;
+    const dir = s.camera.position.clone().sub(s.controls.target).normalize();
+    const dist = (s.radius / Math.sin((s.persp.fov * Math.PI) / 360)) * 1.12;
+    s.persp.position.copy(s.center).addScaledVector(dir, dist);
+    s.orthoCam.position.copy(s.persp.position);
+    s.orthoCam.zoom = 1;
+    s.orthoCam.updateProjectionMatrix();
+    s.controls.target.copy(s.center);
+    updateOrthoFrustum();
+    s.controls.update();
+    s.render();
+  }
 
   function fitTo(v: ViewName) {
     if (softView.current) return softView.current.setView(v);
@@ -1766,18 +1811,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     setView: fitTo,
     fit: () => {
       if (softView.current) return softView.current.fit();
-      const s = S.current;
-      if (!s) return;
-      const dir = s.camera.position.clone().sub(s.controls.target).normalize();
-      const dist = (s.radius / Math.sin((s.persp.fov * Math.PI) / 360)) * 1.12;
-      s.persp.position.copy(s.center).addScaledVector(dir, dist);
-      s.orthoCam.position.copy(s.persp.position);
-      s.orthoCam.zoom = 1;
-      s.orthoCam.updateProjectionMatrix();
-      s.controls.target.copy(s.center);
-      updateOrthoFrustum();
-      s.controls.update();
-      s.render();
+      fitKeepDir();
     },
     snapshot: () => {
       if (softView.current) return softView.current.snapshot();
