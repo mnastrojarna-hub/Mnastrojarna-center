@@ -1,0 +1,147 @@
+# vlna 24, kolo 4, stopa b – mapa rozhraní: 2D režimy / panel / historie, odkaz kopírovat…, ukázka, program, pohyb panel / graf / přejít, sestava rozložit
+  {0}: bez hodnot	  {0}: keine Werte
+  {0}: min {1} (t = {2} s) · max {3} (t = {4} s) · začátek {5} · konec {6}	  {0}: min {1} (t = {2} s) · max {3} (t = {4} s) · Anfang {5} · Ende {6}
+  textem: příkazy píšete rovnou; hledání v nápovědě = nápověda hledat <slova>	  als Text: Befehle direkt eingeben; Suche in der Hilfe = hilfe suchen <Wörter>
+ – grafy této studie: {0}	 – Diagramme dieser Studie: {0}
+ … (celá řada: pohyb export csv)	 … (ganze Reihe: bewegung export csv)
+, motory {0}	, Antriebe {0}
+= posuvník Rozložený pohled ve 3D okně: bez čísla 120 %, rozsah 0–300 %, složit = 0 %; mění jen pohled, ne polohy v dokumentu; bez aplikace ℹ ui.no-view	= Schieberegler Explosionsansicht im 3D-Fenster: ohne Zahl 120 %, Bereich 0–300 %, zusammenfügen = 0 %; ändert nur die Ansicht, nicht die Lagen im Dokument; ohne Anwendung ℹ ui.no-view
+▸ export snímků / videa: zrušit (běžící export skončí hláškou „Export zrušen.“; když žádný neběží, nic se nestane)	▸ Bild- / Videoexport: abbrechen (ein laufender Export endet mit „Export abgebrochen.“; läuft keiner, passiert nichts)
+▸ panel studie: plovoucí nad modelem	▸ Studienpanel: schwebend über dem Modell
+▸ panel studie: rozbalit z lišty	▸ Studienpanel: aus der Leiste ausklappen
+▸ panel studie: sbalit na lištu přehrávání (pohyb panel rozbalit = zpět)	▸ Studienpanel: auf die Wiedergabeleiste einklappen (bewegung panel ausklappen = zurück)
+▸ panel studie: ukotvit vpravo vedle 3D okna (na okně užším než 768 px zůstává plovoucí)	▸ Studienpanel: rechts neben dem 3D-Fenster andocken (in einem Fenster schmaler als 768 px bleibt es schwebend)
+▸ pohybová studie: zavřít panel i lištu (studie v dokumentu zůstává – pohyb přehrát ji znovu otevře)	▸ Bewegungsstudie: Panel und Leiste schließen (die Studie bleibt im Dokument – bewegung abspielen öffnet sie wieder)
+✓ {0} otevřena v nové záložce prohlížeče	✓ {0} in einem neuen Browser-Tab geöffnet
+✓ historie rozbalena (F2)	✓ Verlauf ausgeklappt (F2)
+✓ historie sbalena	✓ Verlauf eingeklappt
+✓ paleta příkazů otevřena – hledá „{0}“	✓ Befehlspalette geöffnet – sucht „{0}“
+✓ paleta příkazů otevřena (Ctrl+K)	✓ Befehlspalette geöffnet (Strg+K)
+✓ panel {0} otevřen	✓ Panel {0} geöffnet
+✓ panel zavřen	✓ Panel geschlossen
+✓ režimy: {0}	✓ Modi: {0}
+✓ rozložený pohled {0} % (posuvník 0–300 %; sestava složit = zpět)	✓ Explosionsansicht {0} % (Schieberegler 0–300 %; baugruppe zusammenfügen = zurück)
+✓ sestava složena (rozložení 0 %)	✓ Baugruppe zusammengefügt (Explosion 0 %)
+✓ ukázka „{0}“ – nová záložka ({1} prvků)	✓ Beispiel „{0}“ – neuer Tab ({1} Elemente)
+✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu ({1} prvků)	✓ Beispiel „{0}“ – Tab aus einem früheren Lauf wiederverwendet ({1} Elemente)
+✓ úvodní obrazovka otevřena	✓ Startbildschirm geöffnet
+bod vložení	Einfügepunkt
+dokument je celý v adrese odkazu a nikde uložený není – platí do konce platnosti	das ganze Dokument steckt in der Link-Adresse und ist nirgends gespeichert – er gilt bis zum Ablauf
+dokumentace	Dokumentation
+e-mail s odkazem připraven – adresa výše otevře poštovní program s předmětem a zprávou	E-Mail mit dem Link vorbereitet – die Adresse oben öffnet das Mailprogramm mit Betreff und Nachricht
+Export snímků se ruší (pohyb export zrušit)…	Bildexport wird abgebrochen (bewegung export abbrechen)…
+export zrušit	export abbrechen
+graf	diagramm
+Graf „{0}“ [{1}] – {2} hodnot, t {3}–{4} s:	Diagramm „{0}“ [{1}] – {2} Werte, t {3}–{4} s:
+graf „{0}“ má jen dynamická studie (pohyb dynamika)	das Diagramm „{0}“ hat nur eine dynamische Studie (bewegung dynamik)
+graf v panelu studie	Diagramm im Studienpanel
+Grafy studie: {0}	Diagramme der Studie: {0}
+historie | historie 50 | historie sbalit	verlauf | verlauf 50 | verlauf zuklappen
+Historie příkazového řádku – posledních {0} z {1}:	Befehlszeilenverlauf – letzte {0} von {1}:
+historie příkazového řádku (F2): vypíše posledních N zadaných příkazů (výchozí 20) a v okně historii rozbalí; „sbalit“ ji sbalí	Befehlszeilenverlauf (F2): listet die letzten N eingegebenen Befehle (Standard 20) und klappt den Verlauf im Fenster aus; „zuklappen“ klappt ihn ein
+historie: počet řádků 1–200, rozbalit nebo sbalit – ne „{0}“	verlauf: Zeilenzahl 1–200, aufklappen oder zuklappen – nicht „{0}“
+ℹ bez okna 2D výkresu nemá příkaz účinek: {0} – otevřete záložku 2D výkresu v aplikaci	ℹ ohne Fenster der 2D-Zeichnung hat der Befehl keine Wirkung: {0} – öffnen Sie den Tab der 2D-Zeichnung in der Anwendung
+ℹ paletu příkazů se nepodařilo otevřít	ℹ die Befehlspalette konnte nicht geöffnet werden
+ℹ poloha kolize mezi kroky není dohledána – zobrazí se krok {0}	ℹ die Lage der Kollision zwischen den Schritten wurde nicht ermittelt – Schritt {0} wird angezeigt
+ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše	ℹ der Browser hat den neuen Tab blockiert ({0}) – die Adresse steht oben
+ℹ úvodní obrazovku se nepodařilo otevřít	ℹ der Startbildschirm konnte nicht geöffnet werden
+karta Data textem: ukázkový díl jako nový dokument v nové záložce (bez názvu výpis ukázek, i v CLI); dokumentace a příručka PDF = adresa v protokolu a v aplikaci nová záložka prohlížeče; paleta příkazů (s hledaným textem) a úvodní obrazovka jen v aplikaci – v CLI ℹ ui.no-view	Register Daten als Text: Beispielteil als neues Dokument in einem neuen Tab (ohne Namen Liste der Beispiele, auch im CLI); Dokumentation und PDF-Handbuch = Adresse im Protokoll und in der Anwendung ein neuer Browser-Tab; Befehlspalette (mit Suchtext) und Startbildschirm nur in der Anwendung – im CLI ℹ ui.no-view
+Kolize {0}/{1}	Kollision {0}/{1}
+kolizí mezi kroky je {0} – pohyb přejít kolize 1…{0}	Kollisionen zwischen Schritten: {0} – bewegung springe kollision 1…{0}
+koncový bod	Endpunkt
+kopírování do schránky se nezdařilo (prohlížeč ho nedovolil) – {0} je v protokolu výše	Kopieren in die Zwischenablage fehlgeschlagen (der Browser hat es nicht erlaubt) – {0} steht im Protokoll oben
+kvadrant	Quadrant
+Mezipoloha (posuvník na kroku {0}):	Zwischenlage (Schieberegler auf Schritt {0}):
+mezipoloha mezi kroky {0} a {1}	Zwischenlage zwischen den Schritten {0} und {1}
+Minimum vůle „{0}“ × „{1}“: {2} mm mezi kroky {3} a {4} (t = {5} s)	Minimales Spiel „{0}“ × „{1}“: {2} mm zwischen den Schritten {3} und {4} (t = {5} s)
+Minimum vůle „{0}“ × „{1}“: {2} mm v kroku {3}	Minimales Spiel „{0}“ × „{1}“: {2} mm in Schritt {3}
+nejbližší	Nächster
+neznámá ukázka „{0}“ – {1}	unbekanntes Beispiel „{0}“ – {1}
+odkaz „{0}“ ({1} znaků) připraven ke vložení do zprávy	Link „{0}“ ({1} Zeichen) bereit zum Einfügen in eine Nachricht
+odkaz {0} byl zneplatněn – nový vytvoří „sdílet“	Link {0} wurde widerrufen – „freigeben“ erstellt einen neuen
+odkaz {0}: bez dalších voleb – pracuje s posledním sdíleným odkazem (nový vytvoří „sdílet“)	link {0}: keine weiteren Optionen – arbeitet mit dem letzten freigegebenen Link („freigeben“ erstellt einen neuen)
+odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“	link hat keine weiteren Optionen – gibt den letzten freigegebenen Link aus („link prüfen [Link] [passwort X]“ prüft ihn; kopieren, nachricht, whatsapp, email, widerrufen = Schaltflächen des Freigabe-Dialogs); „freigeben“ erstellt einen neuen
+odkaz není z vlastního úložiště webu (jen ten jde smazat tokenem)	der Link stammt nicht aus dem eigenen Speicher der Website (nur dieser lässt sich per Token löschen)
+odkaz zneplatněn – šifrovaný dokument „{0}“ byl ze serveru smazán, odkaz {1} se už neotevře	Link widerrufen – das verschlüsselte Dokument „{0}“ wurde vom Server gelöscht, Link {1} öffnet sich nicht mehr
+odkaz zneplatnit: tento odkaz zneplatnit nejde – {0}; příště „sdílet úložiště“	link widerrufen: dieser Link lässt sich nicht widerrufen – {0}; nächstes Mal „freigeben speicher“
+odkaz zneplatnit: úložiště neodpovědělo – zkuste to znovu (odkaz zatím platí)	link widerrufen: der Speicher hat nicht geantwortet – versuchen Sie es erneut (der Link gilt noch)
+otevře panel pracovní plochy (Vlastnosti, Hladiny, Styly poznámek, DWG / DXF, Bloky, Stránka, Tisk) nebo ho zavře – jako tlačítko panelu, záložky a křížek	öffnet ein Panel der Arbeitsfläche (Eigenschaften, Layer, Beschriftungsstile, DWG / DXF, Blöcke, Seite, Plot) oder schließt es – wie die Panel-Schaltfläche, ihre Register und das Schließen-Kreuz
+otevřít dokumentaci v prohlížeči	Dokumentation im Browser öffnen
+otevřít příručku PDF v prohlížeči	PDF-Handbuch im Browser öffnen
+paleta [hledat …]	palette [suchen …]
+paleta příkazů	Befehlspalette
+paleta příkazů (Ctrl+K)	Befehlspalette (Strg+K)
+panel	panel
+panel {0}	Panel {0}
+panel pohybové studie	Panel der Bewegungsstudie
+panel pohybové studie textem (= tlačítka panelu): ukotvit vpravo / plovoucí, sbalit na lištu, zavřít; graf = hodnoty veličiny v protokolu (min / max s časem, řada hodnot) a graf v panelu; export zrušit = Zrušit běžícího exportu snímků / videa; přejít kolize / minimum = mezipoloha kolize mezi kroky nebo minima vůle (čas, motory, polohy komponent) ve 3D okně; bez aplikace text stejný, okno ℹ ui.no-view	Panel der Bewegungsstudie als Text (= Panel-Schaltflächen): rechts andocken / schwebend, auf die Leiste einklappen, schließen; Diagramm = Werte der Größe im Protokoll (Min / Max mit Zeit, Wertereihe) und Diagramm im Panel; export abbrechen = Abbrechen eines laufenden Bild- / Videoexports; springe kollision / minimum = Zwischenlage einer Kollision zwischen Schritten oder des minimalen Spiels (Zeit, Antriebe, Lagen der Komponenten) im 3D-Fenster; ohne Anwendung derselbe Text, das Fenster ℹ ui.no-view
+panel vlastnosti | panel hladiny | panel tisk | panel zavřít	panel eigenschaften | panel layer | panel plot | panel schließen
+panel: jeden panel – {0}	panel: ein Panel – {0}
+panel: neznámý panel „{0}“ – {1}, zavřít	panel: unbekanntes Panel „{0}“ – {1}, schließen
+Panely: {0} · zavřít = panel zavřít	Panels: {0} · schließen = panel schließen
+pohyb {0}: bez dalších voleb („{1}“) – {2}	bewegung {0}: keine weiteren Optionen („{1}“) – {2}
+pohyb graf {0}: neznámá veličina – poloha | rychlost | zrychlení | síla | vůle (bez veličiny výpis grafů studie)	bewegung diagramm {0}: unbekannte Größe – lage | geschwindigkeit | beschleunigung | kraft | spiel (ohne Größe Liste der Diagramme der Studie)
+pohyb panel {0}: ukotvit | plovoucí | sbalit | rozbalit | zavřít	bewegung panel {0}: andocken | schwebend | einklappen | ausklappen | schließen
+pohyb panel ukotvit|plovoucí|sbalit|rozbalit|zavřít · pohyb graf [poloha|rychlost|zrychlení|síla|vůle] · pohyb export zrušit · pohyb přejít kolize [N] | minimum	bewegung panel andocken|schwebend|einklappen|ausklappen|schließen · bewegung diagramm [lage|geschwindigkeit|beschleunigung|kraft|spiel] · bewegung export abbrechen · bewegung springe kollision [N] | minimum
+pohyb přejít kolize N: pořadí kolize 1, 2, … (výpis kolizí: pohyb stav)	bewegung springe kollision N: Nummer der Kollision 1, 2, … (Liste der Kollisionen: bewegung status)
+pohyb přejít: kolize [N] | minimum – mezipoloha kolize mezi kroky nebo minima vůle	bewegung springe: kollision [N] | minimum – Zwischenlage einer Kollision zwischen Schritten oder des minimalen Spiels
+polovina	Mittelpunkt
+POZADÍ	HINTERGRUND
+prodloužení	Verlängerung
+program	programm
+Program (Data › Program, Nápověda):	Programm (Daten › Programm, Hilfe):
+program {0}: bez dalších voleb – {1}	programm {0}: keine weiteren Optionen – {1}
+program {0}: neznámé slovo – {1}	programm {0}: unbekanntes Wort – {1}
+program dokumentace | příručka | paleta [hledat …] | úvodní obrazovka	programm dokumentation | handbuch | palette [suchen …] | start
+průsečík	Schnittpunkt
+přejít kolize	springe kollision
+přejít minimum	springe minimum
+přepínače stavového řádku jako tlačítka a klávesy F: MŘÍŽKA (F7), KROK (F9), ORTHO (F8), POLÁRNÍ (F10) s přírůstkem, UCHOP (F3) s druhy, tmavé / světlé pozadí; bez voleb = výpis stavu; bez zap / vyp = přepnout	Schalter der Statusleiste wie die Schaltflächen und F-Tasten: RASTER (F7), FANG (F9), ORTHO (F8), POLAR (F10) mit Inkrement, OFANG (F3) mit Arten, dunkler / heller Hintergrund; ohne Optionen = Statusliste; ohne ein / aus = umschalten
+příručka PDF	PDF-Handbuch
+režimy [mřížka|krok|ortho|polární|uchop [zap|vyp]] [polární úhel 30] [uchop koncový střed průsečík …|vše] [pozadí tmavé|světlé]	zeichenmodi [raster|fang|ortho|polar|ofang [ein|aus]] [polar winkel 30] [ofang endpunkt mittelpunkt schnittpunkt …|alle] [hintergrund dunkel|hell]
+režimy {0}	zeichenmodi {0}
+Režimy okna 2D výkresu: {0}	Modi des 2D-Zeichnungsfensters: {0}
+režimy polární úhel: 0 < úhel ≤ 90° – ne „{0}“ (nabídka {1})	zeichenmodi polar winkel: 0 < Winkel ≤ 90° – nicht „{0}“ (Angebot {1})
+režimy polární úhel: chybí číslo (stupně) – nabídka {0}	zeichenmodi polar winkel: Zahl fehlt (Grad) – Angebot {0}
+režimy pozadí: tmavé nebo světlé – ne „{0}“	zeichenmodi hintergrund: dunkel oder hell – nicht „{0}“
+režimy: neznámé slovo „{0}“ – {1}	zeichenmodi: unbekanntes Wort „{0}“ – {1}
+rozbalit historii	Verlauf ausklappen
+rozložený pohled má jen sestava	nur eine Baugruppe hat eine Explosionsansicht
+rozložený pohled má jen sestava – „{0}“ je díl (nová sestava / záložka "<sestava>")	nur eine Baugruppe hat eine Explosionsansicht – „{0}“ ist ein Teil (neue baugruppe / tab "<Baugruppe>")
+rozložený pohled sestavy	Explosionsansicht der Baugruppe
+sbalit historii	Verlauf einklappen
+sestava rozložit [0–{0} %] (bez čísla {1} % jako tlačítko Rozložit) · sestava složit	baugruppe explodieren [0–{0} %] (ohne Zahl {1} % wie die Schaltfläche Explodieren) · baugruppe zusammenfügen
+sestava rozložit {0}: rozložení 0–{1} % (posuvník Rozložený pohled) – {2}	baugruppe explodieren {0}: Explosion 0–{1} % (Schieberegler Explosionsansicht) – {2}
+sestava složit: bez dalších voleb – {0}	baugruppe zusammenfügen: keine weiteren Optionen – {0}
+studie nemá graf veličiny – grafy má dynamická studie (pohyb dynamika: poloha, rychlost, zrychlení, síla pružin) a sledovaná vůle (pohyb vůle "A" "B")	die Studie hat kein Diagramm einer Größe – Diagramme hat eine dynamische Studie (bewegung dynamik: Lage, Geschwindigkeit, Beschleunigung, Federkraft) und ein überwachtes Spiel (bewegung spiel "A" "B")
+studie nemá kolizi mezi kroky – kolize v krocích ukáže pohyb krok N; kontrolu kolizí zapne pohyb kolize	die Studie hat keine Kollision zwischen Schritten – Kollisionen in Schritten zeigt bewegung schritt N; bewegung kollision schaltet die Kollisionsprüfung ein
+studie nesleduje vůli – pohyb vůle "A" "B" [min X]	die Studie überwacht kein Spiel – bewegung spiel "A" "B" [min X]
+světlé	hell
+Text pro agenty (Markdown)	Text für Agenten (Markdown)
+tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava, 2D výkres): kopírovat = adresa + schránka, zpráva = text zprávy s odkazem + schránka, whatsapp / e-mail = adresa wa.me / mailto s touž zprávou, zneplatnit = smaže krátký odkaz vlastního úložiště; bez aplikace schránka ℹ ui.no-view (adresa i zpráva v protokolu)	Schaltflächen des Freigabe-Dialogs für den letzten Link des Laufs (Teil, Baugruppe, 2D-Zeichnung): kopieren = Adresse + Zwischenablage, nachricht = Nachrichtentext mit dem Link + Zwischenablage, whatsapp / email = wa.me- / mailto-Adresse mit derselben Nachricht, widerrufen = löscht einen kurzen Link des eigenen Speichers; ohne Anwendung ist die Zwischenablage ℹ ui.no-view (Adresse und Nachricht stehen im Protokoll)
+tmavé	dunkel
+ukázka {0} (nebo číslo 1–{1}) – bez názvu výpis ukázek	beispiel {0} (oder Nummer 1–{1}) – ohne Namen Liste der Beispiele
+ukázka {0}: bez dalších voleb – {1}	beispiel {0}: keine weiteren Optionen – {1}
+Ukázky (Data › Ukázky › Ukázkové díly) – otevře se jako nový dokument v nové záložce:	Beispiele (Daten › Beispiele › Beispielteile) – öffnet sich als neues Dokument in einem neuen Tab:
+úvodní obrazovka	Startbildschirm
+uzel	Knoten
+vůle	spiel
+Vůle	Spiel
+vůle v mezipoloze: {0} mm	Spiel in der Zwischenlage: {0} mm
+zap	ein
+zápis: {0}	Schreibweise: {0}
+zápis: pohyb graf {0}	Schreibweise: bewegung diagramm {0}
+zápis: ukázka {0} · ukázka 2	Schreibweise: beispiel {0} · beispiel 2
+zavřít	schließen
+zavřít panel	Panel schließen
+zdánlivý průsečík	scheinbarer Schnittpunkt
+zkopírovat {0} do schránky	{0} in die Zwischenablage kopieren
+zobrazení mezipolohy ve 3D okně	Anzeige der Zwischenlage im 3D-Fenster
+zpráva s odkazem	Nachricht mit dem Link
+zpráva s odkazem na „{0}“ připravena ({1} znaků)	Nachricht mit dem Link zu „{0}“ vorbereitet ({1} Zeichen)
+zpráva s odkazem pro WhatsApp připravena – adresa výše otevře WhatsApp s vloženou zprávou	Nachricht mit dem Link für WhatsApp vorbereitet – die Adresse oben öffnet WhatsApp mit der eingefügten Nachricht
+Zpráva s odkazem:	Nachricht mit dem Link:
+zrušení exportu v panelu studie (v CLI se export zruší zrušením běhu)	Abbrechen des Exports im Studienpanel (im CLI wird der Export durch Abbrechen des Laufs abgebrochen)
+zrychlení	beschleunigung
+žádný druh	keine Art
+Žádný export snímků neběží – pohyb export zrušit nemá co zrušit.	Es läuft kein Bildexport – bewegung export abbrechen hat nichts abzubrechen.

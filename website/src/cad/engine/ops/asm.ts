@@ -11,6 +11,7 @@ import { isCode } from "../codes";
 import { docKeyOf, flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { motionUiLabel } from "../../asm-agent-motion-ui";
 
 export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -53,6 +54,8 @@ export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
     else if (res.motion.play) coded(ctx, "ui.no-view", { args: [tr("přehrání pohybu")] });
     // aktivní pohled studie se uloží do dokumentu; zobrazit ho (kamera, řez) bez 3D okna nejde (vlna 22, bod 14)
     else if (res.motion.view) coded(ctx, "ui.no-view", { args: [tr("zobrazení pohledu studie")] });
+    // vlna 24, kolo 4: panel, graf, zrušení exportu, mezipoloha – text vypsal příkaz, okno bez aplikace není (asm-agent-motion-ui.ts)
+    else if (motionUiLabel(res.motion)) coded(ctx, "ui.no-view", { args: [motionUiLabel(res.motion)!] });
   }
   if (res.stackChanged) {
     ctx.ws.asm.stack = stack;

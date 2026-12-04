@@ -55,7 +55,7 @@ export type OutCmd =
    * znovu vypsat poslední odkaz; `verify` (vlna 22, bod 16: `odkaz ověřit [<odkaz|kód>] [heslo X]`) = odkaz otevřít jako
    * příjemce a vypsat režim, platnost a obsah, nebo důvod, proč se neotevře (useknutý / poškozený / heslo / platnost…)
    */
-  | { kind: "link"; verify?: { url?: string; password?: string } }
+  | { kind: "link"; verify?: { url?: string; password?: string }; /** vlna 24, kolo 4 (2DSH-*): tlačítka dialogu Sdílet nad posledním odkazem */ act?: LinkAct }
   /**
    * kontrola hotového výstupu výkresu (vlna 24, R19 – drawing-outcheck.ts): `file` = soubor exportu (z tohoto běhu nebo
    * přiložený) se přečte ZPĚT a porovná s listem; bez souboru se list vyexportuje do paměti a ověří stejnou branou jako
@@ -67,6 +67,11 @@ export type OutCmd =
   /** výstupy dokumentu: záznamy exportů, zastaralé výstupy, přepočítat vše (vlna 22, bod 20 – agent-outputs.ts) */
   | OutputsCmd;
 export type OutOp = { k: "out"; cmd: OutCmd; line: number };
+/**
+ * `odkaz kopírovat|zpráva|whatsapp|e-mail|zneplatnit` – tlačítka dialogu Sdílet odkazem (Kopírovat odkaz, Kopírovat zprávu
+ * s odkazem, WhatsApp, E-mail, Zneplatnit odkaz) nad posledním sdíleným odkazem (vlna 24, kolo 4, 2DSH-011 až 2DSH-018)
+ */
+export type LinkAct = "copy" | "message" | "whatsapp" | "email" | "revoke";
 
 /* ───────────────────────── slova (CS / EN / DE) ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -76,6 +81,14 @@ const EXPORT = W("export", "exportovat", "exportuj", "exportieren", "exportiere"
 // DE „teilen“ NE: je to rozdělit tělesa (splitbodies, agent.ts) – sdílení je „freigeben“
 const SHARE = W("sdílet", "sdílej", "sdílení", "share", "freigeben");
 const LINK = W("odkaz", "link");
+/** podpříkazy `odkaz …` = tlačítka dialogu Sdílet (vlna 24, kolo 4) */
+const LINK_ACTS: [LinkAct, Set<string>][] = [
+  ["copy", W("kopírovat", "zkopírovat", "kopie", "schránka", "copy", "clipboard", "kopieren", "zwischenablage")],
+  ["message", W("zpráva", "zprávu", "zprava", "message", "text", "nachricht")],
+  ["whatsapp", W("whatsapp", "wa")],
+  ["email", W("e-mail", "email", "mail", "pošta", "posta", "e-mailem")],
+  ["revoke", W("zneplatnit", "zrušit", "smazat", "revoke", "invalidate", "delete", "widerrufen", "ungültig", "ungueltig", "löschen", "loeschen")],
+];
 /** `odkaz ověřit` (EN `link verify`, DE `link prüfen`) */
 const VERIFY = W("ověřit", "ověř", "zkontrolovat", "verify", "check", "prüfen", "pruefen", "überprüfen", "ueberpruefen");
 /** `výkres ověřit výstup` (EN `drawing verify output`, DE `zeichnung prüfen ausgabe`) */
@@ -364,7 +377,12 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
       }
       return { kind: "link", verify: v };
     }
-    if (t.length > 1) throw new Error(tr("odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří); nový vytvoří „sdílet“"));
+    const act = t.length > 1 && !tq[1] ? LINK_ACTS.find(([, ws]) => ws.has(fold(t[1])))?.[0] : undefined;
+    if (act) {
+      if (t.length > 2) throw new Error(tr("odkaz {0}: bez dalších voleb – pracuje s posledním sdíleným odkazem (nový vytvoří „sdílet“)", t[1]));
+      return { kind: "link", act };
+    }
+    if (t.length > 1) throw new Error(tr("odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“"));
     return { kind: "link" };
   }
   return null;
@@ -680,6 +698,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     en: "link verify",
     de: "link prüfen",
     desc: tr("otevře sdílený odkaz jako příjemce a nic nezmění: ✓ s režimem, platností a obsahem (komponenty, díly, listy, přílohy), nebo ✗ s důvodem – useknutý, změněný, heslo, platnost, nenalezen; bez odkazu ověří poslední odkaz běhu"),
+  },
+  {
+    cmd: "odkaz kopírovat | zpráva | whatsapp | e-mail | zneplatnit",
+    en: "link copy, link message, link whatsapp, link email, link revoke",
+    de: "link kopieren, link nachricht, link whatsapp, link email, link widerrufen",
+    desc: tr("tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava, 2D výkres): kopírovat = adresa + schránka, zpráva = text zprávy s odkazem + schránka, whatsapp / e-mail = adresa wa.me / mailto s touž zprávou, zneplatnit = smaže krátký odkaz vlastního úložiště; bez aplikace schránka ℹ ui.no-view (adresa i zpráva v protokolu)"),
   },
   {
     cmd: "výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]",

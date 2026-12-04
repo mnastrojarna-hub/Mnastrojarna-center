@@ -15,6 +15,8 @@ export type CmdLineHandle = {
   focus: () => void;
   clear: () => void;
   value: () => string;
+  /** rozbalí / sbalí historii (F2, text `2d historie`) */
+  history: (open: boolean) => void;
 };
 
 type Props = {
@@ -48,6 +50,7 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
     focus: () => input.current?.focus(),
     clear: () => setValue(""),
     value: () => value,
+    history: (v) => setOpen(v),
   }));
 
   useEffect(() => {
@@ -126,7 +129,7 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
   const shown = open ? history.slice(-200) : history.slice(-3);
   return (
     <div data-draft-cmdline className={cn("relative shrink-0 border-t text-[12px]", dark ? "border-white/10 bg-[#1b2128] text-white/85" : "border-[#d5dbe2] bg-[#f6f8fa] text-[#1f2933]")}>
-      <div ref={logRef} className={cn("overflow-y-auto px-2 py-0.5 font-mono text-[11.5px] leading-[1.45]", open ? "max-h-[38vh]" : "max-h-[54px]")} data-draft-log>
+      <div ref={logRef} className={cn("overflow-y-auto px-2 py-0.5 font-mono text-[11.5px] leading-[1.45]", open ? "max-h-[38vh]" : "max-h-[54px]")} data-draft-log data-open={open ? "1" : "0"}>
         {shown.map((h, i) => (
           <div key={i} className={cn("whitespace-pre-wrap break-words", h.kind === "err" ? "text-[#f87171]" : h.kind === "ok" ? (dark ? "text-[#86efac]" : "text-[#15803d]") : h.kind === "cmd" ? (dark ? "text-white/60" : "text-[#6b7785]") : "")}>
             {h.text}

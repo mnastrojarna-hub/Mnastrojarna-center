@@ -14,6 +14,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { scriptOfDoc } from "./doc-script-host";
 import { selectFaces, type MncadApi } from "@/cad/agent";
 import { pendingSelection } from "@/cad/agent-select";
+import type { AppWhat } from "@/cad/agent-app";
 import {
   applySettingsPatch,
   bytesToBase64,
@@ -137,6 +138,9 @@ export type ApiHost = {
   /** a2 (kolo 4, TV-035): prvek otevřený ve formuláři a komponenta vybraná ve stromu (tlačítko Smazat) */
   activeFeature?: () => string | null;
   asmSel?: () => string | null;
+  /** vlna 24, kolo 4 (DA-028 až DA-031): okno programu – paleta (s hledaným textem), úvodní obrazovka, dokumentace / příručka
+   *  v nové záložce prohlížeče; false = prohlížeč záložku zablokoval */
+  openApp?: (what: AppWhat, query?: string) => boolean;
 };
 
 /* ───────────────────────── pomocné ───────────────────────── */
@@ -445,6 +449,23 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     case "catalog":
       // a2 (kolo 4): provádí engine (engine/ops/api.ts) – sem se dostane jen při přímém volání hostitele
       return { log: runCatalog(cmd.cmd) };
+    case "example":
+      return { log: [] }; // ukázku otevře engine sám (engine/ops/app.ts)
+    case "explode": {
+      // ASM-VIEW-001: totéž jako tlačítko Rozložit / Složit a posuvník panelu Rozložený pohled (0–300 %)
+      if (isPartDoc(d)) throw new Error(tr("rozložený pohled má jen sestava"));
+      host.setExplode(cmd.pct / 100);
+      return { log: [cmd.pct ? tr("✓ rozložený pohled {0} % (posuvník 0–300 %; sestava složit = zpět)", cmd.pct) : tr("✓ sestava složena (rozložení 0 %)")] };
+    }
+    case "app": {
+      // vlna 24, kolo 4 (DA-028 až DA-031): Data › Program textem
+      if (!cmd.what) return { log: [] };
+      const ok = host.openApp?.(cmd.what, cmd.query) ?? false;
+      if (cmd.what === "palette") return { log: [ok ? (cmd.query ? tr("✓ paleta příkazů otevřena – hledá „{0}“", cmd.query) : tr("✓ paleta příkazů otevřena (Ctrl+K)")) : tr("ℹ paletu příkazů se nepodařilo otevřít")] };
+      if (cmd.what === "start") return { log: [ok ? tr("✓ úvodní obrazovka otevřena") : tr("ℹ úvodní obrazovku se nepodařilo otevřít")] };
+      const what = cmd.what === "docs" ? tr("dokumentace") : tr("příručka PDF");
+      return { log: [ok ? tr("✓ {0} otevřena v nové záložce prohlížeče", what) : tr("ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše", what)] };
+    }
   }
 }
 
@@ -743,7 +764,7 @@ async function share(host: ApiHost, o: ShareApiOptions = {}) {
   if (o.mode !== undefined && o.mode !== "link" && o.mode !== "store" && o.mode !== "self") throw new Error(tr("share: mode je link | store | self"));
   if (o.days !== undefined && o.days !== null && !(typeof o.days === "number" && o.days > 0)) throw new Error(tr("share: days je počet dní (např. 10) nebo null = bez omezení"));
   const r = await createShareLink(doc, { days: o.days === undefined ? SHARE_DEFAULT_DAYS : o.days, password: o.password || undefined, from: o.from || undefined, view: o.view ?? "model", mode: o.mode });
-  rememberLink({ url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: doc.name, view: o.view ?? "model", password: r.password, content: shareContent(doc), snap: shareSnap(doc), ...(r.code ? { code: r.code } : {}) }); // příkaz „odkaz“ (s obsahem odkazu – bod 16)
+  rememberLink({ url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: doc.name, view: o.view ?? "model", password: r.password, content: shareContent(doc), snap: shareSnap(doc), ...(r.code ? { code: r.code } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) }); // příkaz „odkaz“ (s obsahem odkazu – bod 16)
   return { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, message: shareMessage(doc.name, r), chars: r.url.length, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}) };
 }
 

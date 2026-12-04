@@ -38,6 +38,7 @@ import { clearancePost, clearanceTracker, type PoseAt } from "./motion-clearance
 import { clearanceCodes, clearanceKv, clearanceStepLines } from "./clearance-report";
 import { applyClearanceCmd } from "./agent-clearance";
 import { applyProcessCmd, processListLines } from "./agent-process";
+import { motionUiCmd, type MotionUiSignal } from "./asm-agent-motion-ui";
 import { processCodes, processKv, processLines, processRun, productLines, type MotionStepCut } from "./motion-process";
 // kinematická studie beze změny (cad/motion.ts), dynamická navíc s řádky / sloupci dynamiky (vlna 21)
 import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "./motion-dynamic-report";
@@ -45,7 +46,7 @@ import type { DynMotionStep } from "./motion-dynamic";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
-export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string };
+export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string } & /** panel, graf, zrušení exportu, mezipoloha – vlna 24, kolo 4 (asm-agent-motion-ui.ts) */ MotionUiSignal;
 
 /* ───────────────────────── entity komponent ───────────────────────── */
 
@@ -765,6 +766,13 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       }
       log.push(cmd.format === "png" ? tr("Snímky PNG ({0}) se uloží z 3D okna (jen v aplikaci)", res.steps.length) : tr("Video WebM se nahraje z 3D okna (jen v aplikaci)"));
       return signal(d, log, false, { open: true, export: cmd.format }, codes);
+    }
+    case "ui": {
+      // vlna 24, kolo 4: panel / graf / zrušení exportu / mezipoloha – graf a mezipoloha z výsledku studie (asm-agent-motion-ui.ts)
+      const need = cmd.cmd.op === "graph" || cmd.cmd.op === "goto";
+      if (need) noteRecompute(d);
+      const sig = motionUiCmd(d, cmd.cmd, need ? await motionRun(d, env) : null, log);
+      return signal(d, log, false, sig, codes);
     }
     case "removeMotor": {
       if (!study.motors[cmd.n - 1]) throw new Error(tr("motor {0} ve studii není – motorů: {1}", cmd.n, study.motors.length));

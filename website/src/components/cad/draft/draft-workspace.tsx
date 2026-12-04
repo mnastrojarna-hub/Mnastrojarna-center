@@ -7,7 +7,7 @@
  * Každý dokončený příkaz = jeden krok historie (Ctrl+Z / Ctrl+Y). Balíky fáze B přidávají své prvky přes UI_EXTS.
  */
 import { getLang, tr } from "@/cad/i18n";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import "@/cad/draft";
 import { cmdName, CmdRun, findCommand, runCommandLineAsync, tokenize, type DraftUiHooks, type Prompt } from "@/cad/draft/commands";
 import { angleOf, dist, sub } from "@/cad/draft/geom";
@@ -15,8 +15,9 @@ import { kindOf, type SnapKind } from "@/cad/draft/kinds";
 import { findLayer, setCurrentLayer } from "@/cad/draft/layers";
 import { entityById, spaceEntities, type DraftEntity, type DraftModel, type DraftSpace, type Vec2 } from "@/cad/draft/model";
 import { syncAssocHatches } from "@/cad/draft/annot/boundary";
-import { pruneSelection, sessionFor, setSelection, subscribe, type DraftCmdResult } from "@/cad/draft/session";
-import { DEFAULT_SNAPS, SNAP_KINDS } from "@/cad/draft/snap";
+import { pruneSelection, pushHist, sessionFor, setSelection, subscribe, type DraftCmdResult } from "@/cad/draft/session";
+import { SNAP_KINDS } from "@/cad/draft/snap";
+import { attachDraftView, DEFAULT_DRAFT_PREFS, draftPrefs, setDraftPrefs, subscribeDraftPrefs } from "@/cad/draft/ui-state";
 import { normalizeDraftDoc, emptyDraftDoc } from "@/cad/draft/doc";
 import { displayHex } from "@/cad/draft/colors";
 import { DRAFT_IMPORT_ACCEPT, draftImport } from "@/cad/draft/io";
@@ -51,16 +52,8 @@ type Props = {
   onSquash?: (d: CadDoc, anchor: CadDoc) => void;
 };
 
-const PREFS_KEY = "mn-cad-draft-prefs-v1";
-const DEFAULT_PREFS: DraftPrefs = { dark: true, grid: false, gridSnap: false, ortho: false, polar: true, polarInc: 45, osnap: true, osmodes: DEFAULT_SNAPS };
-function loadPrefs(): DraftPrefs {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    return raw ? { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<DraftPrefs>) } : DEFAULT_PREFS;
-  } catch {
-    return DEFAULT_PREFS;
-  }
-}
+/** přepínače stavového řádku: jeden stav pro tlačítka, klávesy F i text `2d režimy …` (cad/draft/ui-state.ts) */
+const serverPrefs = (): DraftPrefs => DEFAULT_DRAFT_PREFS;
 
 type HistLine = { text: string; kind?: "ok" | "err" | "cmd" | "info" };
 
@@ -81,24 +74,16 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   useEffect(() => subscribe(force), []);
   const [tab, setTab] = useState<DraftRibbonTab>("draw");
   const [panel, setPanel] = useState<string | null>(() => (typeof window !== "undefined" && window.innerWidth >= 1024 ? "properties" : null));
-  const [prefs, setPrefsState] = useState<DraftPrefs>(DEFAULT_PREFS);
-  useEffect(() => setPrefsState(loadPrefs()), []);
-  const setPrefs = (p: Partial<DraftPrefs>) =>
-    setPrefsState((cur) => {
-      const n = { ...cur, ...p };
-      try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify(n));
-      } catch {
-        /* soukromý režim */
-      }
-      return n;
-    });
+  const prefs = useSyncExternalStore(subscribeDraftPrefs, draftPrefs, serverPrefs);
+  const setPrefs = (p: Partial<DraftPrefs>) => void setDraftPrefs(p);
   const [history, setHistory] = useState<HistLine[]>(() => [{ text: tr("2D výkres – napište příkaz (čára, kružnice, hladina…, zkratky L, C, PL…) nebo vyberte nástroj na pásu karet."), kind: "info" }]);
   const log = useCallback((...lines: HistLine[]) => setHistory((h) => [...h, ...lines].slice(-500)), []);
   const runRef = useRef<CmdRun | null>(null);
   const [, setRunVer] = useState(0);
   const canvas = useRef<DraftCanvasHandle>(null);
   const cmdline = useRef<CmdLineHandle>(null);
+  // textové příkazy okna (`2d panel …`, `2d historie`) ze všech cest agenta – cad/draft/ui-state.ts (2DP-011, 2DP-030)
+  useEffect(() => attachDraftView((r) => ("panel" in r ? setPanel(r.panel) : cmdline.current?.history(r.history))), []);
   const fileInput = useRef<HTMLInputElement>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   // nabídka uchopení: pevná poloha nad tlačítkem – stavový řádek má overflow-x-auto a absolutní nabídku by ořízl (B91)
@@ -347,6 +332,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const def = findCommand(name);
     if (!def) return log({ text: tr("✗ neznámý příkaz „{0}“", name), kind: "err" });
     session.lastCmd = def.id;
+    pushHist(session, [cmdName(def), ...pre].join(" "));
     log({ text: `> ${cmdName(def)}${pre.length ? ` ${pre.join(" ")}` : ""}`, kind: "cmd" });
     if (def.line || def.async) {
       void runLine([name, ...pre].join(" "));
@@ -390,6 +376,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (!def) return log({ text: tr("✗ neznámý příkaz „{0}“ – nápověda: napište „nápověda“", toks[0] ?? t), kind: "err" });
     if (def.line || def.async) {
       session.lastCmd = def.id;
+      pushHist(session, t);
       log({ text: `> ${t}`, kind: "cmd" });
       void runLine(t);
       return;

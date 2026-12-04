@@ -16,6 +16,7 @@ import { parseMotionViewText, type MotionViewCmd } from "./agent-motion-view";
 import { parseClearanceText, type ClearanceCmd } from "./agent-clearance";
 import { parsePhaseText, type PhaseCmd } from "./agent-motion-phases";
 import { parseProcessAlias, parseProcessText, type ProcessCmd } from "./agent-process";
+import { parseMotionUiText, type MotionUiCmd } from "./agent-motion-ui";
 import type { MotorLeg } from "./motor-model";
 import type { Vec3 } from "./types";
 
@@ -81,7 +82,9 @@ export type MotionCmd =
   | { op: "step"; n: number }
   | { op: "export"; format: "csv" | "png" | "webm" }
   | { op: "removeMotor"; n: number }
-  | { op: "clear" };
+  | { op: "clear" }
+  /** vlna 24, kolo 4 (AS-458, AS-470 až AS-472, AS-498, AS-526): panel, graf, zrušení exportu, mezipoloha (agent-motion-ui.ts) */
+  | { op: "ui"; cmd: MotionUiCmd };
 
 const K = {
   status: W("stav", "status", "zustand", "info"),
@@ -246,6 +249,8 @@ export function parseMotionText(line: string): MotionCmd {
   // procesní vrstva (cad/agent-process.ts)
   const proc = parseProcessText(c) ?? parseProcessAlias(c);
   if (proc) return { op: "process", cmd: proc };
+  const ui = parseMotionUiText(c); // panel, graf, export zrušit, přejít kolize | minimum (agent-motion-ui.ts)
+  if (ui) return { op: "ui", cmd: ui };
   if (c.is(K.motor)) {
     c.i++;
     if (c.is(K.del)) {

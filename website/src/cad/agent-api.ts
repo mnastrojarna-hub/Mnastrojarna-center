@@ -26,6 +26,7 @@ import type { CadDoc, MeshData, Vec3 } from "./types";
 import { SELECTION_WORDS, parseSelectCommand, type SelectCmd } from "./agent-select";
 import { parseCatalog, type CatalogCmd } from "./agent-catalog";
 import { parseSnapCommand, type SnapCmd } from "./agent-sketch-tools";
+import { parseAppCommand, type AppCmd } from "./agent-app";
 
 /* ───────────────────────── příkazy ───────────────────────── */
 export type DisplayStyle = "shadedEdges" | "shaded" | "wireframe" | "hiddenLine" | "xray";
@@ -48,6 +49,8 @@ export type ApiCmd =
   | { kind: "ejectors"; d?: number; spacing?: number; dir: Vec3; mode: "list" | "holes" | "assembly" }
   | { kind: "cooling"; d?: number; depth?: number; rows?: number; overhang?: number; dir: Vec3; mode: "list" | "part" | "assembly" }
   | { kind: "shrinkage"; pct: number; label?: string }
+  /** vlna 24, kolo 4 (DA-020 až DA-031): ukázka, program dokumentace | příručka | paleta | úvodní obrazovka (agent-app.ts) */
+  | AppCmd
   /** výběr entit textem: vyber F3 E2 [přidat] · vyber nic · vyber (agent-select.ts) */
   | SelectCmd
   /** přepínače uchopení skicáře: uchopení průsečík vyp · uchopení (výpis) – agent-sketch-tools.ts */
@@ -293,6 +296,8 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   if (snap) return snap;
   const cat = parseCatalog(tokens);
   if (cat) return { kind: "catalog", cmd: cat };
+  const app = parseAppCommand(tokens); // ukázka, program … (agent-app.ts)
+  if (app) return app;
 
   // ── řez ──
   if (SECTION_HEADS.has(head)) {

@@ -24,16 +24,9 @@ import { perfMark } from "@/cad/perf-log";
 import { boxMode, CLICK_PX, clickMode, HOLD_MS, HOLD_SLOP_PX, holdPhase, isCrossing, isDoubleClick, isDrag, rectFrom, type BoxMods, type ClickMode } from "@/cad/box-select-2d";
 import { boxLabel, drawBoxSelect } from "../box-select-2d-ui";
 
-export type DraftPrefs = {
-  dark: boolean;
-  grid: boolean;
-  gridSnap: boolean;
-  ortho: boolean;
-  polar: boolean;
-  polarInc: number;
-  osnap: boolean;
-  osmodes: SnapKind[];
-};
+/** přepínače stavového řádku (jeden stav pro tlačítka, klávesy F i text `2d režimy` – cad/draft/ui-state.ts) */
+import type { DraftPrefs } from "@/cad/draft/ui-state";
+export type { DraftPrefs };
 
 export type DraftCanvasHandle = {
   zoomExtents: () => void;
