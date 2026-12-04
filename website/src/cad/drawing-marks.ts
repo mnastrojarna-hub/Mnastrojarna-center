@@ -6,6 +6,7 @@
  */
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
+import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { angleGeom, annotationGeometry, annToSheet, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines } from "./drawing-symbols";
 import { sameSize } from "./drawing-functional";
@@ -34,6 +35,9 @@ export function dimValue(views: PlacedView[], a: Extract<DrawingAnnotation, { ty
 
 /** Hodnota délkové kóty s vazbou na list (mm listu): v kruhu detailu dělená měřítkem detailu (E1), jinak měřítkem listu. */
 export function sheetDimValue(res: Pick<DrawingResult, "details" | "scaleValue">, a: Extract<DrawingAnnotation, { type: "dim" }>): number {
+  // B07b (kolo 4): kóta v detailu s vazbou na model – hodnota přímo ze souřadnic pohledu (mm modelu), při každém měřítku detailu
+  const det = dimDetailRef(a);
+  if (det && "a" in a && a.kind !== "angle") return a.kind === "horizontal" ? Math.abs(det.p2[0] - det.p1[0]) : a.kind === "vertical" ? Math.abs(det.p2[1] - det.p1[1]) : Math.hypot(det.p2[0] - det.p1[0], det.p2[1] - det.p1[1]);
   if (isRadialDim(a) || a.kind === "angle") return dimValue([], a);
   const len = dimValue([], a);
   return len / (detailScaleAt(res, a.a, a.b) ?? res.scaleValue ?? 1);
@@ -567,12 +571,14 @@ function detailDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDi
   const pv = res.views.find((x) => x.key === d.view);
   const k = placed.scale ?? d.scale;
   const snapped: string[] = [];
+  const inView: Vec2[] = []; // B07b: body v souřadnicích pohledu, ze kterého je detail (vazba kóty na model)
   const toSheetD = (p: Vec2): Vec2 => {
     const q0 = agentToView(p);
     if (Math.hypot(q0[0] - d.cx, q0[1] - d.cy) > d.r * 1.05) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(p), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
     // přichycení ke geometrii pohledu, ze kterého je detail (1,5 mm v detailu)
     const s = pv ? snapView(pv, q0, (1.5 * pv.s) / k, "point") : { q: q0, what: null };
     if (s.what) snapped.push(s.what);
+    inView.push([s.q[0], s.q[1]]);
     return [placed.x + (s.q[0] - (d.cx - d.r)) * k, placed.y + (s.q[1] - (d.cy - d.r)) * k];
   };
   const A = toSheetD(dim.p1);
@@ -611,7 +617,7 @@ function detailDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDi
     const M: Vec2 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
     o2 = ((M[0] - C[0]) * n[0] + (M[1] - C[1]) * n[1] >= 0 ? 1 : -1) * flip * dd;
   }
-  const ann: DimAnn = { id: uid(), view: "sheet", type: "dim", kind, a: A, b: B, offset: Math.round(o2 * 100) / 100, ...(text !== undefined ? { text } : {}) };
+  const ann: DimAnn = { id: uid(), view: "sheet", type: "dim", kind, a: A, b: B, offset: Math.round(o2 * 100) / 100, ...(text !== undefined ? { text } : {}), ...{ det: { label, view: d.view, p1: inView[0], p2: inView[1] } } };
   const how = snapped.length === 2 ? tr("přichyceno ke geometrii") : snapped.length ? tr("přichyceno ke geometrii (jeden bod)") : tr("volné body");
   return { ann, where: `${name} (${scaleLabel(k)}), ${tr(KIND_NAME[dim.kind])}, ${how}` };
 }

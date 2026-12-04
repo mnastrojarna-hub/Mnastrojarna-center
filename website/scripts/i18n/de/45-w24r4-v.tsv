@@ -12,3 +12,8 @@ připojovací rozměry ({0}/{1}: {2})	Anschlussmaße ({0}/{1}: {2})
 připojovací rozměry {0}/{1} (volné díry ukotvené komponenty {2})	Anschlussmaße {0}/{1} (freie Bohrungen der fixierten Komponente {2})
 rozteč děr {0} ({1}, {2})	Bohrungsabstand {0} ({1}, {2})
 roztečná kružnice Ø{0} ({1})	Lochkreis Ø{0} ({1})
+délka hrany 1 {0}	Länge Kante 1 {0}
+délka hrany 2 {0}	Länge Kante 2 {0}
+hloubka {0} (hrana 1 od hrany 2)	Tiefe {0} (Kante 1 von Kante 2)
+hloubka {0} (hrana 2 od hrany 1)	Tiefe {0} (Kante 2 von Kante 1)
+Kóta dvou hran:	Maß zweier Kanten:

@@ -12,3 +12,8 @@ připojovací rozměry ({0}/{1}: {2})	connection dimensions ({0}/{1}: {2})
 připojovací rozměry {0}/{1} (volné díry ukotvené komponenty {2})	connection dimensions {0}/{1} (free holes of the fixed component {2})
 rozteč děr {0} ({1}, {2})	hole pitch {0} ({1}, {2})
 roztečná kružnice Ø{0} ({1})	pitch circle Ø{0} ({1})
+délka hrany 1 {0}	length of edge 1 {0}
+délka hrany 2 {0}	length of edge 2 {0}
+hloubka {0} (hrana 1 od hrany 2)	depth {0} (edge 1 from edge 2)
+hloubka {0} (hrana 2 od hrany 1)	depth {0} (edge 2 from edge 1)
+Kóta dvou hran:	Two-edge dimension:

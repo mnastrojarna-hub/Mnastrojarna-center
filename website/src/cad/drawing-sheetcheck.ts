@@ -16,7 +16,7 @@ import { docSupply } from "./bom-model";
 import { sourceKey, transformPoint } from "./assembly";
 import { dimCheck, presentDims, type DimKind } from "./dim-check";
 import { requirements, viewsBbox } from "./dim-complete";
-import { annToSheet, type DrawingOptions, type DrawingResult } from "./drawing";
+import { annToSheet, bindDetailDims, type DrawingOptions, type DrawingResult } from "./drawing";
 import type { DrawingIssue } from "./drawing-issues";
 import { tr } from "./i18n";
 import type { AsmComponent, CadDoc, DrawingAnnotation, DrawingDoc, Vec2, Vec3 } from "./types";
@@ -40,7 +40,8 @@ function annPoints(res: Res, a: DrawingAnnotation): Vec2[] {
 }
 
 /** C1: detaily listu bez jediné kóty / popisu → ⚠ drawing.detail-without-dims (jedno hlášení na list) */
-export function detailIssues(res: Res, anns: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
+export function detailIssues(res: Res, anns0: readonly DrawingAnnotation[], sheetId?: string): DrawingIssue[] {
+  const anns = bindDetailDims(res, anns0); // B07b: kóty v detailu podle nynější polohy a měřítka detailu
   const empty: string[] = [];
   for (const d of res.details ?? []) {
     const inside = anns.some((a) => (a.type === "dim" || a.type === "callout") && annPoints(res, a).some((p) => p[0] >= d.x - 0.5 && p[0] <= d.x + d.w + 0.5 && p[1] >= d.y - 0.5 && p[1] <= d.y + d.h + 0.5));

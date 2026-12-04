@@ -14,6 +14,8 @@ import { cad } from "@/cad/client";
 import { internBlobs } from "@/cad/blobs";
 import { freeTextLines, linesOf, NOTE_MAX_LINES, stampOrigin } from "@/cad/drawing-notes-rules";
 import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDrawingOptions, nextDetailLabel, dimFromPicks, dimLabel, GDT_LABEL, isRadialDim, LAYER_STYLE, pickViewEnt, scaleLabel, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, viewAt, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DimPick, type DimSel, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type NewDim, type PlacedView, type RevisionItem, type SheetName, type ViewKey, type ViewRotation } from "@/cad/drawing";
+import { withDetailRef } from "@/cad/drawing"; // B07b (kolo 4)
+import { defaultEdgeVariant, twoEdgeDim, twoEdgeVariants, type DimVariantKey } from "@/cad/drawing-dim-variants"; // B07c (kolo 4)
 import { rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
 import { hasDrawnSprings, threadsOfDoc } from "@/cad/drawing-doc";
 import { gearTablesOf } from "@/cad/gears/data";
@@ -291,6 +293,8 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   const [circKind, setCircKind] = useState<CircKind>("auto");
   /** vybraná geometrie rozpracované kóty; `inv` = kružnice vybraná se Shiftem (průměr ↔ poloměr) */
   const [dimSel, setDimSel] = useState<(DimSel & { inv?: boolean })[]>([]);
+  // B07c (kolo 4): zvolená varianta kóty dvou hran (úhel / vzdálenost / hloubka / délka hrany) – platí pro tentýž výběr
+  const [dimVar, setDimVar] = useState<{ sel: string; v: DimVariantKey } | null>(null);
   /** ztracená kóta (⚠ geometrie v pohledu není), které uživatel vybírá novou geometrii – další kóta nástroje ji nahradí (kolo 4/6) */
   const [repickDim, setRepickDim] = useState<string | null>(null);
   /** kurzor nad listem: poloha v mm listu, v px náhledu a stav klávesy Shift */
@@ -958,7 +962,9 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   };
   const addAnn = (a0: DrawingAnnotation) => {
     // poznámka / text z GUI = ruční (vlna 23, R6): pravidla poznámek pro agenty člověka neomezují, jen nenápadně radí
-    const a: DrawingAnnotation = a0.type === "note" || a0.type === "text" ? { ...a0, by: "user" } : a0;
+    const a1: DrawingAnnotation = a0.type === "note" || a0.type === "text" ? { ...a0, by: "user" } : a0;
+    // B07b (kolo 4): kóta naklikaná v detailu = vazba na model (souřadnice pohledu, ze kterého je detail)
+    const a = res ? withDetailRef(res, a1) : a1;
     setAnn((list) => [...list, a]);
     markDirty();
     setAnnPts([]);
@@ -1009,6 +1015,9 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     return { sel: { view: loc.view, pick: { kind: "point", p: loc.pts[0] } }, hit: p !== q };
   };
   const dimModes = (shift: boolean) => ({ linear: dimKind, circle: circKind, invert: shift || !!dimSel[0]?.inv });
+  // B07c: varianty kóty dvou hran a nynější volba (výchozí: u kolmé skryté hrany díry hloubka, jinak úhel / vzdálenost)
+  const edgeVars = twoEdgeVariants(dimSel);
+  const edgeVar: DimVariantKey | null = !edgeVars.length || !res ? null : dimVar && dimVar.sel === JSON.stringify(dimSel) && edgeVars.some((x) => x.key === dimVar.v) ? dimVar.v : defaultEdgeVariant(res, dimSel);
   /** co se stane v místě kurzoru: další výběr (`next`), nebo vložení kóty (`place`) */
   const dimStep = (q: Vec2, shift: boolean): { next?: { sel: DimSel; hit: boolean }; place?: NewDim | null } => {
     const first = dimSel[0];
@@ -1018,6 +1027,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
       const t = dimTarget(q, "line", first.view);
       if (t && !samePick(t.sel.pick, first.pick)) return { next: t };
     }
+    if (res && edgeVar) return { place: twoEdgeDim(res, dimSel, q, dimModes(shift), edgeVar) };
     return { place: res ? dimFromPicks(res, dimSel, q, dimModes(shift)) : null };
   };
   const onDimClick = (e: React.PointerEvent, raw: Vec2) => {
@@ -1495,6 +1505,16 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
             <p className="mt-2 text-[11px] leading-snug text-ink-700/55">
               {annTool ? (annTool === "detail" ? tr("Detail: 1. klik = střed, 2. klik = poloměr, 3. klik = umístění na listu ({0}/3).", annPts.length) : annTool === "dim" ? dimHint() : annTool === "note" || annTool === "gdt" ? tr("1. klik = kam šipka ukazuje, 2. klik = umístění. ({0}/2)", annPts.length) : annTool === "cmark" ? tr("Klikněte na oblouk nebo kružnici v pohledu.") : annTool === "text" ? tr("Klikněte kamkoli na list – text se vloží do bloku nad razítkem.") : tr("Klikněte na místo ve výkresu.")) : tr("Kóty a poznámky jsou asociativní – drží se geometrie pohledu i po změně modelu. Ukládají se do dokumentu.")}
             </p>
+            {annTool === "dim" && edgeVars.length > 1 && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1" data-dim-variants="">
+                <span className="text-[11px] text-ink-700/60">{tr("Kóta dvou hran:")}</span>
+                {edgeVars.map((x) => (
+                  <button key={x.key} type="button" data-dim-variant={x.key} aria-pressed={edgeVar === x.key} onClick={() => setDimVar({ sel: JSON.stringify(dimSel), v: x.key })} className={`rounded border px-1.5 py-0.5 text-[11px] ${edgeVar === x.key ? "border-brand bg-brand/10 text-brand" : "border-ink-700/15 hover:bg-steel-100"}`}>
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="mt-2">
               <button type="button" onClick={() => setCheckOpen((v) => !v)} className="w-full rounded-md border border-ink-700/15 px-2 py-1 text-[11.5px] hover:bg-steel-100">
                 {checkOpen ? tr("Skrýt kontrolu kót") : tr("Kontrola kót – co chybí")}

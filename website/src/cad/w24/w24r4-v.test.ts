@@ -358,4 +358,89 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     // souosá vazba na základ bez poloměru s komponentou bez osy – obsazenost nelze posoudit → nezkontrolováno
     expect(asmConnectionDims({ ...emptyAssembly("S"), components: [base, pin], mates: [{ id: "m", type: "concentric", a: { compId: pin.id, face: 0 }, b: { compId: base.id, face: 5 } }] }, box)).toBeNull();
   });
+  it("B07b: kóta v detailu má vazbu na model – po změně měřítka detailu zůstane na geometrii detailu a hodnota je 4", async () => {
+    const { bindDetailDims, dimDetailRef, withAnnotations, withDetailRef } = await import("../drawing");
+    const { sheetMeta, sheetOptions } = await import("../drawing-agent");
+    const { drawExtras } = await import("../engine/asm-status");
+    const ws = new MemoryWorkspace();
+    const pin = ['nový díl "Čep"', "skica XY: čára 0 0 0 20 30 20 30 17 34 17 34 20 60 20 60 0", "rotovat osa X", "výkres A3 na šířku pohledy přední,pravý", "kótovat nic"];
+    const r = await runScript(ws, [...pin, "výkres detail přední v 32 18 poloměr 6 měřítko 4:1", "výkres kóta vodorovně pohled detail A 30 20 34 20", "výkres stav"].join("\n"), hostOf());
+    expect(formatConsole(r)).toMatch(/kóta 4 \(detail A \(4:1\), vodorovně, přichyceno ke geometrii\)/);
+    const dim = dimsOf(ws).find((a) => dimDetailRef(a))!;
+    // body kóty v souřadnicích pohledu, ze kterého je detail (osa zápichu šířky 4 na povrchu čepu)
+    expect(dimDetailRef(dim)).toEqual({ label: "A", view: "front", p1: [30, -20], p2: [34, -20] });
+    const sheetRes = async () => {
+      const d = ws.present();
+      const sh = d.drawings![0];
+      return { res: await kernel.drawing(d, sheetMeta(d, sh, 0, await drawExtras(ws, kernel, d)), sheetOptions(sh)), anns: sh.annotations ?? [] };
+    };
+    /** kóta 4 na listu: body a text leží v kruhu detailu */
+    const inDetail = async () => {
+      const { res, anns } = await sheetRes();
+      const det = res.details!.find((x) => x.label === "A")!;
+      const C = [det.x + det.w / 2, det.y + det.h / 2];
+      const bound = bindDetailDims(res, anns).find((a) => a.id === dim.id) as unknown as { a: [number, number]; b: [number, number] };
+      const pts = [bound.a, bound.b];
+      const txt = withAnnotations(res, anns).texts.find((t) => t.layer === "dim" && t.s === "4");
+      return { det, pts, inside: pts.every((p) => Math.hypot(p[0] - C[0], p[1] - C[1]) <= det.w / 2 + 0.01), txt };
+    };
+    const at4 = await inDetail();
+    expect(at4.det.scale).toBe(4);
+    expect(at4.inside).toBe(true);
+    expect(at4.txt).toBeTruthy();
+    // měřítko detailu 6:1 – detail se zvětší a posune; kóta jde s ním (dřív zůstala na místě listu a hodnota byla 16/6)
+    const r2 = await runScript(ws, ["výkres detail A měřítko 6:1", "výkres stav"].join("\n"), hostOf());
+    const t2 = formatConsole(r2);
+    expect(t2).toMatch(/Kóty a popisy \(1, z toho vygenerovaných 0\):\n {2}list: 4 \*/);
+    expect(t2).not.toMatch(/detail A nemá jedinou kótu/);
+    const at6 = await inDetail();
+    expect(at6.det.scale).toBe(6);
+    expect(at6.inside).toBe(true);
+    expect(at6.txt).toBeTruthy();
+    // vzdálenost bodů na listu = 4 × měřítko detailu (24 mm), body na geometrii: 30 a 34 v pohledu → x detailu
+    expect(Math.abs(at6.pts[1][0] - at6.pts[0][0])).toBeCloseTo(24, 6);
+    const src = at6.det.src!;
+    expect(at6.pts[0][0]).toBeCloseTo(at6.det.x + (30 - (src.cx - src.r)) * 6, 6);
+    // GUI: kóta naklikaná v kruhu detailu dostane tutéž vazbu (zpětný převod listu → pohled)
+    const { res } = await sheetRes();
+    const gui = withDetailRef(res, { id: "g", view: "sheet", type: "dim", kind: "horizontal", a: at6.pts[0], b: at6.pts[1], offset: 8 } as typeof dim);
+    expect(dimDetailRef(gui)!.label).toBe("A");
+    expect(dimDetailRef(gui)!.p1[0]).toBeCloseTo(30, 6);
+    expect(dimDetailRef(gui)!.p2[0]).toBeCloseTo(34, 6);
+    // kóta mimo detail zůstane s vazbou jen na list
+    expect(dimDetailRef(withDetailRef(res, { id: "h", view: "sheet", type: "dim", kind: "horizontal", a: [20, 20], b: [40, 20], offset: 8 } as typeof dim))).toBeUndefined();
+  }, 240_000);
+  it("B07c / Q-U12c: dvě hrany – nabídka variant (úhel, hloubka, délky hran; rovnoběžné vzdálenost), u skryté stěny díry výchozí hloubka", async () => {
+    const { defaultEdgeVariant, twoEdgeDim, twoEdgeVariants } = await import("../drawing-dim-variants");
+    const { dimValue } = await import("../drawing-marks");
+    // řez slepou dírou se zahloubením (souřadnice pohledu, y dolů): čelo y 0, stěna díry skrytá od zahloubení (y 4) ke dnu (y 12)
+    const face = { a: [0, 0] as [number, number], b: [40, 0] as [number, number] };
+    const wall = { a: [15, 4] as [number, number], b: [15, 12] as [number, number] };
+    const bottom = { a: [15, 12] as [number, number], b: [25, 12] as [number, number] };
+    const views = [{ key: "front", px: 50, py: 50, x0: 0, y0: 0, w: 40, h: 20, s: 2, ents: [{ t: "line", ...face }, { t: "line", ...wall, hidden: true }, { t: "line", ...bottom, hidden: true }] }] as never;
+    const sel = (...ls: { a: [number, number]; b: [number, number] }[]) => ls.map((l) => ({ view: "front", pick: { kind: "line" as const, ...l } }));
+    const M = { linear: "auto" as const, circle: "auto" as const };
+    const v = twoEdgeVariants(sel(face, wall));
+    expect(v.map((x) => x.label)).toEqual(["úhel 90°", "hloubka 25 (hrana 1 od hrany 2)", "hloubka 12 (hrana 2 od hrany 1)", "délka hrany 1 40", "délka hrany 2 8"]);
+    // dosud: dvě kolmé hrany = jen úhel 90°; teď u skryté stěny díry výchozí hloubka 12 (od čela ke dnu, ne délka stěny 8)
+    expect(defaultEdgeVariant({ views } as never, sel(face, wall))).toBe("depth2");
+    const at: [number, number] = [120, 60];
+    const depth = twoEdgeDim({ views } as never, sel(face, wall), at, M, "depth2")!;
+    expect(depth).toMatchObject({ type: "dim", kind: "vertical", view: "front" });
+    expect(dimValue(views, depth as never)).toBeCloseTo(12, 9);
+    expect(dimValue(views, twoEdgeDim({ views } as never, sel(face, wall), at, M, "edge2")! as never)).toBeCloseTo(8, 9);
+    expect(twoEdgeDim({ views } as never, sel(face, wall), at, M, "angle")).toMatchObject({ kind: "angle" });
+    // stěna, která začíná na čele: délka hrany = hloubka – nabídne se jednou (hloubka)
+    const wall2 = { a: [15, 0] as [number, number], b: [15, 12] as [number, number] };
+    expect(twoEdgeVariants(sel(face, wall2)).map((x) => x.key)).toEqual(["angle", "depth1", "depth2", "edge1"]);
+    // rovnoběžné hrany (čelo a dno): vzdálenost 12 výchozí, délky hran v nabídce
+    const par = twoEdgeVariants(sel(face, bottom));
+    expect(par.map((x) => x.label)).toEqual(["vzdálenost 12", "délka hrany 1 40", "délka hrany 2 10"]);
+    expect(defaultEdgeVariant({ views } as never, sel(face, bottom))).toBe("dist");
+    // obě hrany viditelné a kolmé (roh kvádru): výchozí zůstává úhel jako dosud
+    const side = { a: [40, 0] as [number, number], b: [40, 20] as [number, number] };
+    expect(defaultEdgeVariant({ views: [{ key: "front", px: 0, py: 0, x0: 0, y0: 0, w: 40, h: 20, s: 1, ents: [{ t: "line", ...face }, { t: "line", ...side }] }] } as never, sel(face, side))).toBe("angle");
+    // jiný výběr než dvě hrany: žádná nabídka
+    expect(twoEdgeVariants([{ view: "front", pick: { kind: "point", p: [0, 0] } }])).toEqual([]);
+  });
 });

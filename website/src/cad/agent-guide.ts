@@ -2271,6 +2271,10 @@ pixely v 3D okně:
   uložení a nepočítá se. Chybějící jsou v \`drawing.asm-incomplete\` („připojovací rozměry (0/3: 4× Ø9 (Základna), rozteč
   děr 160 (X, Základna) …)“); kótujte je ručně: \`výkres kóta průměr pohled horní střed 20 20\`, \`výkres kóta vodorovně
   pohled horní 20 20 180 20\`. Bez ukotvené komponenty s volnými děrami výpis říká „nezkontrolovány (určí konstruktér)“.
+- **Kóta v detailu je vázaná na model (kolo 4, B07b)**: \`výkres kóta vodorovně|svisle|šikmo pohled detail A x1 y1 x2 y2\` i kóta
+  naklikaná v kruhu detailu v GUI si pamatují body v souřadnicích pohledu, ze kterého je detail; po změně měřítka detailu
+  (\`výkres detail A měřítko 6:1\`), jeho umístění nebo přeskládání listu zůstane kóta na geometrii detailu a hodnota je
+  skutečný rozměr modelu (ne délka na listu dělená novým měřítkem).
 - **R18a – závorka jen u pomocné kóty**: kóta v závorce \`(…)\` je pomocná (odvozená, informativní). Kóta s tolerancí
   nebo funkční rozměr listu (\`kótovat … funkční …\`) v závorce = \`drawing.dim-aux-functional\` (list agenta ✗ a export
   odmítnut, list člověka ⚠) s radou \`výkres upravit aN pomocná=ne\` a dát do závorky jiný, nefunkční článek.

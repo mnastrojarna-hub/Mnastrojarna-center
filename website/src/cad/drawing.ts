@@ -345,7 +345,7 @@ export type DrawingResult = {
   /** počet tabulek údajů pružin na listu (volba springTable) */
   springTables?: number;
   /** umístěné detailní pohledy (list: levý horní roh, velikost) */
-  details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number }[];
+  details?: { id: string; label: string; x: number; y: number; w: number; h: number; /** měřítko detailu (mm listu na mm modelu) */ scale?: number; /** B07b: pohled a kruh detailu v souřadnicích pohledu */ src?: { view: string; cx: number; cy: number; r: number } }[];
   /**
    * pozice (balónky) – střed kroužku na listu; vlna 22, bod 17: pohled, kotva odkazové čáry `a`, poloměr, způsob umístění
    * (auto / posunutá / zamčená), přiřazení pohledu (ručně / auto) a `lost` = nenašlo se volné místo
@@ -4006,7 +4006,7 @@ function detailView(d: DetailView, p: Placed, SW: number, SH: number, TBH: numbe
   const center: Vec2 = [at[0] + size / 2, at[1] + size / 2];
   polys.push({ layer: "thin", pts: circlePts(center, size / 2, 64) });
   texts.push({ x: center[0], y: at[1] - 3, s: `${d.label} (${scaleLabel(d.scale)})`, size: 4.5, bold: true, anchor: "middle", layer: "text" });
-  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: size, h: size, scale: d.scale });
+  out.push({ id: d.id, label: d.label, x: at[0], y: at[1], w: size, h: size, scale: d.scale, src: { view: d.view, cx: d.cx, cy: d.cy, r: d.r } });
   return true;
 }
 
@@ -4397,6 +4397,7 @@ function fitTable(d: DrawingResult, rows: ReturnType<typeof fitRows>, polys: Pol
 // ---------------- uživatelské kóty a poznámky (asociativní) ----------------
 
 import type { DrawingAnnotation, GdtSymbol } from "./types";
+import type { DetailDimRef } from "./types"; // B07b (kolo 4)
 import { calloutGeometry, calloutLines, symbolsAsGeometry } from "./drawing-symbols";
 import { ordinateGeom } from "./drawing-ordinate";
 
@@ -4939,8 +4940,49 @@ function revTriangle(polys: Poly[], texts: DText[], c: Vec2, rev: string) {
   texts.push({ x: c[0], y: c[1] + 1.35, s: rev, size: 2.4, anchor: "middle", bold: true, layer: "text" });
 }
 
+/** B07b: odkaz kóty na detail (body v souřadnicích pohledu, ze kterého je detail) – chybí = kóta s vazbou jen na list */
+export const dimDetailRef = (a: DrawingAnnotation): DetailDimRef | undefined => (a.type === "dim" ? (a as { det?: DetailDimRef }).det : undefined);
+
+/** B07b: bod pohledu, ze kterého je detail → bod listu v nynějším umístění a měřítku detailu (null = detail na listu není) */
+export function detailToSheet(d: Partial<Pick<DrawingResult, "details">>, label: string, q: Vec2): Vec2 | null {
+  const x = d.details?.find((t) => t.label === label);
+  if (!x?.src || !x.scale) return null;
+  return [x.x + (q[0] - (x.src.cx - x.src.r)) * x.scale, x.y + (q[1] - (x.src.cy - x.src.r)) * x.scale];
+}
+
+/**
+ * B07b (kolo 4): kóty v detailu s odkazem `det` (souřadnice pohledu, ze kterého je detail) se na list převedou přes NYNĚJŠÍ
+ * polohu a měřítko detailu – po změně měřítka detailu, jeho umístění nebo přeskládání listu kóta zůstane na geometrii detailu
+ * (dřív zůstala na starém místě listu). Kóta bez odkazu a kóta detailu, který na listu není, zůstávají beze změny.
+ */
+export function bindDetailDims<T extends DrawingAnnotation>(d: Partial<Pick<DrawingResult, "details">>, anns: readonly T[]): T[] {
+  if (!d.details?.length || !anns.some((a) => dimDetailRef(a))) return anns as T[];
+  return anns.map((a) => {
+    const r = dimDetailRef(a);
+    if (!r) return a;
+    const A = detailToSheet(d, r.label, r.p1);
+    const B = detailToSheet(d, r.label, r.p2);
+    return A && B ? ({ ...a, a: A, b: B } as T) : a;
+  });
+}
+
+/**
+ * B07b: délková kóta s vazbou na list, jejíž oba body leží v kruhu téhož detailu (kóta naklikaná v detailu v GUI) – odkaz na
+ * detail v souřadnicích pohledu, ze kterého je detail; jinak beze změny.
+ */
+export function withDetailRef<T extends DrawingAnnotation>(d: Partial<Pick<DrawingResult, "details">>, a: T): T {
+  if (a.type !== "dim" || a.view !== "sheet" || !("a" in a) || !("b" in a) || a.kind === "angle" || dimDetailRef(a)) return a;
+  const pa = a.a as Vec2;
+  const pb = a.b as Vec2;
+  const x = d.details?.find((t) => t.src && t.scale && [pa, pb].every((q) => Math.hypot(q[0] - (t.x + t.w / 2), q[1] - (t.y + t.h / 2)) <= t.w / 2 + 0.5));
+  if (!x?.src || !x.scale) return a;
+  const back = (q: Vec2): Vec2 => [x.src!.cx - x.src!.r + (q[0] - x.x) / x.scale!, x.src!.cy - x.src!.r + (q[1] - x.y) / x.scale!];
+  return { ...a, det: { label: x.label, view: x.src.view, p1: back(pa), p2: back(pb) } };
+}
+
 /** Geometrie (čáry + texty v mm listu) pro uživatelské poznámky a kóty. */
 export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"> & Partial<Pick<DrawingResult, "fitShow" | "revHide" | "details" | "frameRect">>, annotations: DrawingAnnotation[]): AnnGeometry {
+  annotations = bindDetailDims(d, annotations); // B07b: kóty v detailu podle nynější polohy a měřítka detailu
   const polys: Poly[] = [];
   const texts: DText[] = [];
   const marks: AnnGeometry["marks"] = [];
