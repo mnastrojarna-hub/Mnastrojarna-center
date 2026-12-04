@@ -902,8 +902,8 @@ function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "an
     if (q.kind !== "size" || (q.status !== "missing" && q.status !== "partial")) continue;
     let hit: { i: number; label: string } | undefined;
     if (q.ang) {
-      // úhel osy od osy modelu i jeho doplněk do 90° / 180° (kóta úhlu ke hraně)
-      const x = aux.ang.find((y) => [q.value, 90 - q.value, 180 - q.value].some((v) => Math.abs(y.value - v) < 0.06));
+      // úhel osy od osy modelu i jeho doplněk do 90° / 180° (kóta úhlu ke hraně); u kužele i sklon k ose (polovina vrcholového)
+      const x = aux.ang.find((y) => [q.value, 90 - q.value, 180 - q.value, q.value / 2, 90 - q.value / 2].some((v) => Math.abs(y.value - v) < 0.06));
       if (x) hit = { i: x.i, label: `(${fmt(x.value)}°)` };
     } else {
       const lin = aux.lin.find((x) => (q.axis === undefined || x.k === q.axis) && eq(x.value, q.value) && (q.dim === "dia" ? x.dia : !x.dia));
