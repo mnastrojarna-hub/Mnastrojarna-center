@@ -1,5 +1,5 @@
 === run 1 ===
-= L3 help cheat=cs bytes=5113
+= L3 help cheat=cs bytes=5101
 # Tahák pro AI agenty – Mnástrojárna CAD
 Celý návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · hledání: `nápověda hledat záložky` · pole prvku: `prvek nápověda díra`
 Bez prohlížeče: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · v prohlížeči `await window.mncad.run(text)`
@@ -7,7 +7,7 @@ Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D 
 Příkazy taháku jdou za sebou jako jeden skript (deska → čep → sestava → výkres); za „Jinde:“ jsou samostatné ukázky.
 ## Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
-Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v záložce sestavy `vložit "…" v 100 0 0` pro každou instanci; počet komponent vypíše příkaz sestava, kusy kusovník.
+Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v záložce sestavy `vložit "…" v 100 0 0` pro každou instanci.
 ## Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
@@ -17,7 +17,7 @@ Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `ro
 Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 ## Sestava (záložka „Nástroj“)
 `nový díl "Čep"` · `válec 20 30` · `materiál 1.0503` · `záložka "Nástroj"` · `vložit "Deska" v 0 0 0 ukotvit jako "D1"` · `vložit "Čep" v 25 30 40` · `sestava komponenta #2 přezdívka "K48" číslo "MN-2"` · `sestava komponenta "D1" číslo "MN-1"` · `sestava` (komponenty, počet) · `sestava plochy "K48"`
-`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní`
+`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní` · `sestava svar "K48" "D1" a3` (značka svaru)
 ## Pružiny a pohyb
 `sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` (na konci „do děr vzoru“ = do všech děr vzoru) · `sestava pružiny`
 `pohyb motor lineární vazba 2 20..12 krok 4 kolize` (vazba 2 = Vzdálenost; motor nejde na Kontakt) · `pohyb stav` · `pohyb dynamika čas 0,1 gravitace -Z` · `pohyb hmotnost "K48" 2,5` · `pohyb kinematika`

@@ -55,7 +55,7 @@ prvek nápověda <typ> vypíše všechna pole typu pro „prvek <typ> klíč=hod
  • shell (Skořepina): text ✓ · jen prvek: thicknesses, outward
  • pattern (Pole): text ✓ · jen prvek: skip, spacingMode, stagger, geometryOnly, featureIds, symmetric, equalSpacing, radial, sketchId, align, margin, layout
  • mirror (Zrcadlení): text ✓ · jen prvek: keepOriginal, featureIds
- • import (Import): bez textového příkazu · jen prvek: fileName, format, data
+ • import (Import): bez textového příkazu · jen prvek: fileName, format, data, ref
  • sweep (Tažení): bez textového příkazu · jen prvek: profileId, pathId, mode, frenet, guideId, twist, twistTurns, thin, circleRadius, keepNormal, transition, scaleEnd
  • loft (Šablonování): bez textového příkazu · jen prvek: sketchIds, ruled, mode, guideIds, centerlineId, closed, smooth, startCond, endCond, startDir, endDir, startLen, endLen, thin, startPoint, endPoint
  • draft (Úkos): text ✓ · jen prvek: planeDef, tangentChain
@@ -77,7 +77,7 @@ prvek nápověda <typ> vypíše všechna pole typu pro „prvek <typ> klíč=hod
  • datumAxis (Osa): bez textového příkazu · jen prvek: def, length
  • datumPoint (Bod): bez textového příkazu · jen prvek: ref
  • csys (Souřadný systém): bez textového příkazu · jen prvek: origin, xDir, zDir, size
-rozšíření (86): prvek nápověda <id> – např. prvek nápověda sheet.bend
+rozšíření (87): prvek nápověda <id> – např. prvek nápověda sheet.bend
 společná pole všech prvků: name, suppressed, body
 hledání v návodu, příkazech a příručce: nápověda hledat <slova> (např. nápověda hledat záložky) · tahák pro agenty: nápověda tahák
 

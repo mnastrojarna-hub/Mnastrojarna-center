@@ -7,7 +7,7 @@ Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe �
 
 ## Dokumente und Registerkarten
 `neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (die nächsten Zeilen gehören ihr) – jedes Teil = Registerkarte; eine Baugruppe fügt nur offene Registerkarten ein (erneut = weitere Instanz). Sonst: `registerkarte schließen`
-Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Registerkarte der Baugruppe `einfügen "…" bei 100 0 0` für jede Instanz; baugruppe = Komponentenzahl, stückliste = Stückzahlen.
+Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Registerkarte der Baugruppe `einfügen "…" bei 100 0 0` für jede Instanz.
 
 ## Teil (Registerkarte „Platte“)
 `quader 100 60 12` · `skizze XY: rechteck 30 18 ecke 60 36` · `bedingung fest e1.c0` · `bemaßung länge e1.s0 30` → `extrudieren 4 abziehen`
@@ -20,7 +20,7 @@ Teil prüfen: `status` · `messen körper` · `messen bohrungen` · `prüfen`
 
 ## Baugruppe (Registerkarte „Werkzeug“)
 `neues teil "Stift"` · `zylinder 20 30` · `werkstoff 1.0503` · `registerkarte "Werkzeug"` · `einfügen "Platte" bei 0 0 0 fixieren als "D1"` · `einfügen "Stift" bei 25 30 40` · `baugruppe komponente #2 alias "K48" nummer "MN-2"` · `baugruppe komponente "D1" nummer "MN-1"` · `baugruppe` (Komponenten, Anzahl) · `baugruppe flächen "K48"`
-`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21` · `baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20` · `baugruppe verknüpfungen` · `kollision` · `stückliste` · `prüfen baugruppe`. Sonst: `baugruppe verknüpfung kontakt "K48" -Z "D1" oben`
+`baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21` · `baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20` · `baugruppe verknüpfungen` · `kollision` · `stückliste` · `prüfen baugruppe`. Sonst: `baugruppe verknüpfung kontakt "K48" -Z "D1" oben` · `baugruppe naht "K48" "D1" a3` (Schweißsymbol)
 
 ## Federn und Bewegung
 `baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten` („alle bohrungen“ = jede Bohrung des Musters) · `baugruppe federn`

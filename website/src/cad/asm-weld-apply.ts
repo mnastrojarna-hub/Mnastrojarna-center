@@ -69,7 +69,7 @@ function anchorOfEnt(g: PartFace, ent: AsmWeldEnt["ent"]): { p: Vec3; dir: Vec3;
     }
     const m = Math.floor(pts.length / 2);
     const p = pts[m];
-    const dir = pts.length >= 3 ? unit(sub(pts[Math.min(pts.length - 1, m + 1)], pts[Math.max(0, m - 1)])) : g.kind === "circle" ? perp(g.normal) : [1, 0, 0];
+    const dir: Vec3 = pts.length >= 3 ? unit(sub(pts[Math.min(pts.length - 1, m + 1)], pts[Math.max(0, m - 1)])) : g.kind === "circle" ? perp(g.normal) : ([1, 0, 0] as Vec3);
     return { p, dir, out: g.kind === "circle" ? unit(sub(p, g.origin)) : perp(dir) };
   }
   if (ent === "face") {
