@@ -31,10 +31,11 @@ registerIcon(
   </>,
 );
 
-/** jak kolo zadat textem (protokol akce bez okna) */
-const textHelp = () =>
+/** jak kolo zadat textem (protokol akce bez okna); AKCE-gear.*: přesný příkaz kola i soukolí, akce s parametry je provede */
+const textHelp = (pair = false) =>
   [
     tr("Průvodce Kola a ozubení je okno pro práci myší. Textem se kolo zadá obecným příkazem prvku:"),
+    ...(pair ? ["  soukolí čelní m 2 z1 20 z2 40 b 20", "  akce gear.pair čelní m 2 z1 20 z2 40 b 20"] : ["  kolo čelní m 2 z 24 b 20 díra 20 pero", "  akce gear.wizard čelní m 2 z 24 b 20"]),
     "  prvek gear.spur m=2 z=24 b=20 bore=20 keyway=true",
     "  prvek gear.helical m=2 z=24 beta=15 hand=left",
     "  prvek gear.sprocket chain=08B z=19 rows=2",
@@ -45,7 +46,7 @@ const textHelp = () =>
 /** Otevře průvodce z akce rozšíření (pás karet, paleta, úvodní obrazovka, knihovna). */
 export function openGears(api: ExtActionApi, opts: GearWizardOpts = {}): Promise<void> {
   if (!api.runText) {
-    api.notice(tr("Kola a ozubení"), textHelp());
+    api.notice(tr("Kola a ozubení"), textHelp(!!opts.pair));
     return Promise.resolve();
   }
   return openGearWizard({ doc: api.doc, commit: api.commit, flash: api.flash, runText: api.runText, refs: api.refs }, opts);

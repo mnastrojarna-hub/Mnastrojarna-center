@@ -1078,7 +1078,9 @@ export function instructionWord(text: string): string | null {
 export function nameIssue(t: string, max = TITLE_FREE_MAX): { code: "drawing.note-style" | "drawing.note-title-data"; why?: string; data?: NoteClass["parts"]; word?: string } | null {
   const why = noteStyle(t, max, 6);
   if (why) return { code: "drawing.note-style", why };
-  const bad = titleDataIn(t, [], false);
+  // holé „N10“ v názvu je počet / velikost („Kotouč N10“ = 10 čepů), ne třída drsnosti – drsnost jen s Ra / Rz nebo slovem (SOUK-cyklodisk)
+  const roughCtx = RA_RE.test(t) || /√/.test(t) || words(t).some((x) => startsAny(x, ROUGH));
+  const bad = titleDataIn(t, [], false).filter((p) => p.key !== "roughness" || roughCtx);
   if (bad.length) return { code: "drawing.note-title-data", data: bad };
   const w = instructionWord(t);
   if (w) return { code: "drawing.note-style", word: w };

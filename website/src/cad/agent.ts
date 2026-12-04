@@ -143,7 +143,7 @@ export type AgentOp =
   /** plochy: analýza návaznosti hran, hřebeny křivosti, seznam řídicích bodů (agent-surfaces.ts, provedení surf-a-host.ts) */
   | { k: "surf"; cmd: SurfCmd; line: number }
   /** 2D výkres: řádek za předponou `2d` (cad/draft/agent.ts) */
-  | { k: "draft"; text: string; line: number }
+  | { k: "draft"; text: string; line: number; /** řádek skriptu každého řádku `text` (dávka navazujících `2d …` – TXT-04) */ lines?: number[] }
   /** jen text do protokolu (nápověda polí prvku – agent-help.ts); `help` = hledání v nápovědě / tahák, vypíše engine (help/answer.ts) */
   | { k: "info"; lines: string[]; line: number; help?: HelpRequest }
   /** předloha DWG / DXF / PDF: připojení, stav, výtah, porovnání s modelem, kontrola kót (cad/reference) */
@@ -672,8 +672,11 @@ export function parseAgentText(text: string): AgentProgram {
         const undo = draftUndoLine(dl);
         const prev = ops[ops.length - 1];
         if (undo) for (const op of parseAgentText(undo).ops) ops.push({ ...op, line: no });
-        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl)) prev.text += `\n${dl}`; // navazující 2D řádky = jeden běh (rychlost)
-        else ops.push({ k: "draft", text: dl, line: no });
+        else if (prev?.k === "draft" && !/^(nový|novy|nová|nova|new|neu)(\s|$)/i.test(dl)) {
+          // navazující 2D řádky = jeden běh (rychlost); protokol ale ukazuje skutečný řádek každého členu dávky (TXT-04)
+          prev.text += `\n${dl}`;
+          (prev.lines ??= [prev.line]).push(no);
+        } else ops.push({ k: "draft", text: dl, line: no });
         return;
       }
       // přísný režim od tohoto řádku: přísně [vyp] [kromě kód,…] (EN strict, DE streng) – agent-strict.ts, engine/strict.ts
@@ -764,7 +767,9 @@ export function parseAgentText(text: string): AgentProgram {
         return;
       }
       // kola a ozubení (agent-gears.ts): kolo <druh> … / soukolí … / kolo tabulka / kolo nápověda – null = jiný příkaz
-      const gearOps = parseGearLine(line, no, { sub: parseAgentText });
+      // `akce gear.wizard <druh> …` = `kolo <druh> …`, `akce gear.pair <druh> …` = `soukolí <druh> …` (akce s parametry provede, AKCE-gear.*)
+      const gearAct = /^(?:akce|action|aktion)\s+gear\.(wizard|pair)\s+(\S.*)$/i.exec(line);
+      const gearOps = parseGearLine(gearAct ? `${gearAct[1].toLowerCase() === "pair" ? "soukolí" : "kolo"} ${gearAct[2]}` : line, no, { sub: parseAgentText });
       if (gearOps) {
         ops.push(...gearOps);
         return;
@@ -1851,7 +1856,7 @@ export type MncadApi = MncadApiExt & MncadOutApi & {
    * pohybová studie otevřené sestavy: volitelně nejdřív příkaz „pohyb …“ (např. 'motor rotační "Klika" 0..360 krok 5'), pak výpočet;
    * vrátí tabulku kroků (čas, motory, poloha a natočení komponent podle názvu, stopa, kolize), souhrn, první kolizi a CSV
    */
-  motion?: (cmd?: string | MotionApiOpts) => Promise<{ steps: { step: number; t: number; motors: number[]; comps: Record<string, { position: Vec3; rotation: Vec3 }>; trace?: Vec3; clashes?: string[]; /** dvojice kroku s třídou a místem (vlna 22, bod 5) */ clashList?: { a: string; b: string; cls: string; volume: number; at?: Vec3 }[]; conflicts: number; dyn?: Record<string, { p: Vec3; v: Vec3; a: Vec3 }> }[]; summary: string[]; /** první SKUTEČNÁ kolize (šroub v závitu, dotyk ani pracovní kontakt ne) s popisem instance */ collision: { step: number; t: number; a: string; b: string; volume: number; cls?: string; at?: Vec3 } | null; /** kroky se skutečnou kolizí, šrouby v závitu, dotyk, pracovní kontakt */ collisions?: { steps: number; of: number; thread: number; real: number; firstReal: number | null; touch?: number; work?: number; between?: number; firstBetween?: number }; csv: string; dynamic?: MotionApiDynamic; /** časový plán videa s uloženými volbami studie (vlna 22, bod 13) */ video?: MotionVideoApi; /** vůle sledovaných dvojic: limit, nejmenší (dvojice, poloha, body), řada po krocích (vlna 22, bod 6) */ clearance?: { limit: number | null; moving: boolean; min: (Record<string, unknown> & { d: number; a: string; b: string }) | null; pairs: { a: string; b: string; min: unknown; below: number[]; series: (number | null)[]; unproven: number }[]; poses: number; refined: number }; /** jak se kolize kontrolovaly: continuous / partial / discrete, polohy, zjemnění, největší posun mezi polohami */ sweep?: { mode: "continuous" | "partial" | "discrete"; poses: number; refined: number; unproven: number; maxStep: number; maxTurn: number }; /** kolize nalezené mezi kroky (zjemnění) */ between?: { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; at?: Vec3; clashes: number }[]; /** procesní vrstva: operace (střih / otisk), stav výrobku po krocích, úroveň „geometric-approximation“ (vlna 22, bod 4) */ process?: NonNullable<ReturnType<typeof import("./motion-process").processApi>> }>;
+  motion?: (cmd?: string | MotionApiOpts) => Promise<{ steps: { step: number; t: number; motors: number[]; comps: Record<string, { position: Vec3; rotation: Vec3 }>; trace?: Vec3; clashes?: string[]; /** dvojice kroku s třídou a místem (vlna 22, bod 5) */ clashList?: { a: string; b: string; cls: string; volume: number; at?: Vec3 }[]; conflicts: number; dyn?: Record<string, { p: Vec3; v: Vec3; a: Vec3 }> }[]; summary: string[]; /** první SKUTEČNÁ kolize (šroub v závitu, dotyk ani pracovní kontakt ne) s popisem instance */ collision: { step: number; t: number; a: string; b: string; volume: number; cls?: string; at?: Vec3 } | null; /** kroky se skutečnou kolizí, šrouby v závitu, dotyk, pracovní kontakt */ collisions?: { steps: number; of: number; thread: number; real: number; firstReal: number | null; touch?: number; work?: number; between?: number; firstBetween?: number }; csv: string; dynamic?: MotionApiDynamic; /** časový plán videa s uloženými volbami studie (vlna 22, bod 13) */ video?: MotionVideoApi; /** vůle sledovaných dvojic: limit, nejmenší (dvojice, poloha, body), řada po krocích (vlna 22, bod 6) */ clearance?: { limit: number | null; moving: boolean; min: (Record<string, unknown> & { d: number; a: string; b: string }) | null; pairs: { a: string; b: string; min: unknown; below: number[]; series: (number | null)[]; unproven: number }[]; poses: number; refined: number }; /** jak se kolize kontrolovaly: continuous / partial / discrete, polohy, zjemnění, největší posun mezi polohami */ sweep?: { mode: "continuous" | "partial" | "discrete"; poses: number; refined: number; unproven: number; maxStep: number; maxTurn: number }; /** kolize nalezené mezi kroky (zjemnění) */ between?: { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; at?: Vec3; clashes: number }[]; /** procesní vrstva: operace (střih / otisk), stav výrobku po krocích, úroveň „geometric-approximation“ (vlna 22, bod 4) */ process?: NonNullable<ReturnType<typeof import("./motion-process").processApi>>; /** poslední export snímků PNG / videa WebM (i z textu `pohyb export …`): soubor, velikost, SHA-256, snímky (POH-media) */ lastExport?: { ok: boolean; kind: "png" | "webm"; file: string | null; bytes: number; sha256: string | null; frames: number; seconds: number | null; fps: number | null; encoder: string; text: string } }>;
   /** kusovník otevřené sestavy (plochý / strukturovaný) – řádky, textová tabulka a CSV (jako „kusovník“ a Export CSV) */
   bom: (opts?: { structured?: boolean }) => Promise<{ rows: { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; level?: number }[]; text: string; csv: string }>;
   /** otevřené záložky dokumentů (pořadí jako v titulní liště) */

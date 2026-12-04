@@ -13,6 +13,7 @@ import type { UiApiResult } from "../host";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { docAction } from "./doc-actions";
+import { surfOp } from "./surf";
 import { coded, say, sayKv, type OpHandler } from "./util";
 
 /** popis příkazu pro hlášku bez aplikace */
@@ -56,6 +57,24 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   if (own && op.cmd.kind === "action") {
     const out = await own(r.doc, op.cmd.arg ?? "");
     return sayKv(ctx, out.kv, ...out.lines);
+  }
+  // TXT-06: panel „Návaznost a křivost hran“ textem = tatáž analýza jako `analýza návaznosti` (tabulka všech hran z jádra),
+  // ne „akce nic nevytvořila“ – stejně v aplikaci i v CLI; vybrané hrany a obarvení řekne přesný příkaz
+  if (op.cmd.kind === "action" && op.cmd.id === "surf.analysis") {
+    await surfOp({ k: "surf", cmd: { kind: "continuity", edges: [], show: false }, line: op.line }, ctx);
+    return say(ctx, tr("  (panel Návaznost a křivost hran textem; jen vybrané hrany a obarvení ve 3D okně: analýza návaznosti E3 E5 zobrazit · hřebeny křivosti: analýza hřebenu E3)"));
+  }
+  // AKCE-gear.wizard / gear.pair bez parametrů: průvodce je okno pro myš – textem ✓ a přesné příkazy (dřív v CLI ✗ host.app-only,
+  // v aplikaci návod jen s `prvek gear.*`); s parametry je provede rozbor jako `kolo …` / `soukolí …` (agent.ts)
+  if (op.cmd.kind === "action" && (op.cmd.id === "gear.wizard" || op.cmd.id === "gear.pair")) {
+    const pair = op.cmd.id === "gear.pair";
+    return say(
+      ctx,
+      pair ? tr("✓ akce Soukolí – průvodce je okno pro myš; textem se soukolí (dva díly, sestava, vazba ozubení) zadá přímo:") : tr("✓ akce Kola a ozubení – průvodce je okno pro myš; textem se kolo zadá přímo:"),
+      ...(pair
+        ? ["soukolí čelní m 2 z1 20 z2 40 b 20", "akce gear.pair čelní m 2 z1 20 z2 40 b 20", tr("druhy a slova: soukolí nápověda čelní")]
+        : ["kolo čelní m 2 z 24 b 20 díra 20 pero", "akce gear.wizard čelní m 2 z 24 b 20", "prvek gear.spur m=2 z=24 b=20 bore=20 keyway=true", tr("druhy a slova: kolo nápověda · soukolí: akce gear.pair")]),
+    );
   }
   // akce s čistým textovým výstupem (tabulka ozubení): engine ji provede sám – stejně v aplikaci i v CLI
   const report = op.cmd.kind === "action" ? getExt(op.cmd.id)?.report : undefined;

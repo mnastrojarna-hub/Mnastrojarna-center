@@ -1503,9 +1503,11 @@ Výstup: \`polotovar\` = jen soustružené tělo Ø dₐ × b s nábojem a díro
 aktivního tělesa (operace Odebrat). Operace: v dílu, který už těleso má, vznikne kolo jako **nové těleso**; \`přidat\` = sloučit
 s aktivním tělesem. Poloha \`v x y z\`, osa \`osa X|Y|Z|x y z\`, natočení zubů \`natočení 7,5\`, název \`název "Pastorek"\`.
 
-**Soukolí** \`soukolí <druh> …\` (druhy čelní, šikmé, šípové, vnitřní, hřeben, kuželové, hypoidní, šnek, cykloidní, cyklodisk,
+**Soukolí** \`soukolí <druh> …\` (druhy čelní, šikmé, šípové, vnitřní, hřeben, kuželové, hypoidní, šnek, cykloidní,
 řetězové, řemenice) založí **dva díly s koly, novou sestavu, vloží obě kola ve správném záběru a spojí je vazbou ozubení**
-(hřeben: vazba hřeben) – stejnými existujícími příkazy, jaké vypíše průvodce (\`nový díl\`, \`prvek gear.*\`, \`nová sestava\`,
+(hřeben: vazba hřeben). **Výjimka cyklodisk** (\`soukolí cyklodisk n 10 dp 60 čep 6 e 1,5\`): vzniknou 2 díly (kotouč posunutý
+o výstřednost e, věnec s čepy) a sestava **bez vazby** – převod N−1 dává až výstředníkový hřídel (vstup) a unašeč s kolíky
+(výstup); ty doplňte jako díly a spojte vazbami sami (protokol to připomene ⚠) – stejnými existujícími příkazy, jaké vypíše průvodce (\`nový díl\`, \`prvek gear.*\`, \`nová sestava\`,
 \`vložit\`, \`sestava vazba ozubení\`). Zadaná osová vzdálenost \`a\` → součet posunutí Σx se dopočítá a rozdělí podle DIN 3992
 (\`x1\`, \`x2\` přepíšou, \`auto ne\` vypne dělení), hlava se zkrátí na hlavovou vůli 0,25·m; \`vůle\` = celková boční vůle
 (výchozí 0,04·m), \`díra1\` / \`díra2\` (výchozí asi čtvrtina roztečného průměru). Protokol vypíše převod, a_w, α_w, Σx, x1/x2,
@@ -1766,6 +1768,8 @@ Příklad – okótovaná příruba se šrafou, odkazem, tolerancí a drsností:
 
 **Úpravy 2D (balík edit):** výběr objektů je na začátku příkazu (\`e3 e5\`, \`vše\`, \`poslední\`, \`předchozí\`,
 \`okno x,y x,y\`, \`křížení x,y x,y\`, \`hladina X\`, \`typ line\`); bez výběru se použije aktuální výběr (\`2d vyber …\`).
+Výslovný výběr na řádku má přednost před předvýběrem (\`2d vyber e1\` → \`2d výpis e2\` vypíše e2; samotné \`2d výpis\` e1).
+Navazující řádky \`2d …\` běží jako jedna dávka, ale každý záznam protokolu nese svůj skutečný řádek skriptu (L5, ne L1).
 Výběr končí prvním slovem, které výběrem není – následuje-li výzva na jeden objekt (dráha pole), oddělte ho \`""\`
 (Enter) nebo zadejte objekt s bodem \`e5@x,y\`. U ořezu, prodloužení, zaoblení a přerušení rozhoduje **bod výběru**
 \`e3@x,y\` (který díl se odebere, který konec se prodlouží, která strana zůstane). Každý příkaz = jeden krok historie,
@@ -3116,7 +3120,10 @@ v hostiteli:
   dokument, provádí ji engine i v CLI/HTTP (řádek \`= … api … springs=1 name=… R=…N/mm Ln=…mm …\`). Také
   \`analýza úkosů|tloušťky|křivosti\` počítá engine i v CLI/HTTP (stejný řádek ✓ jako v aplikaci, \`zobrazit\` = ℹ \`ui.no-view\`)
   a \`smrštění 2\` (prvek měřítka) přidá engine i v CLI/HTTP; kontrola děr převádí polohu a průměr prvku díry pozdějšími
-  transformacemi (díra Ø10 po smrštění 2 % = Ø10,2 spojená s prvkem, žádné \`check.hole-missing\`).
+  transformacemi (díra Ø10 po smrštění 2 % = Ø10,2 spojená s prvkem, žádné \`check.hole-missing\`). Také engine (i CLI/HTTP):
+  \`akce surf.analysis\` = tabulka \`analýza návaznosti\` všech hran (panel je v aplikaci; vybrané hrany: \`analýza návaznosti
+  E3 E5\`); \`akce gear.wizard\` / \`akce gear.pair\` bez parametrů = ✓ a přesné příkazy, s parametry je provedou
+  (\`akce gear.wizard čelní m 2 z 24 b 20\` = \`kolo …\`, \`akce gear.pair čelní m 2 z1 20 z2 40\` = \`soukolí …\`).
 - **Úlohy HTTP** (\`mncad serve\`): každý \`POST /run\` je úloha s id (\`j<n>\`, nebo vlastní \`"id": "…"\` v těle – pak ji lze
   zrušit ještě před odpovědí); \`GET /runs\` a \`GET /run/<id>\` vrátí stav (čeká ve frontě relace / počítá / dokončeno /
   zrušeno / chyba), \`DELETE /run/<id>\` úlohu zruší: čekající se neprovede, běžící se přeruší ukončením vlákna (odpověď

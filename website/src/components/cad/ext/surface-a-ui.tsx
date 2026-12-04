@@ -62,7 +62,13 @@ const I: Record<string, React.ReactNode> = {
 for (const [name, node] of Object.entries(I)) registerIcon(name, node);
 
 // ───────── akce: panel analýzy ─────────
-registerExtUi("surf.analysis", { action: () => setSurfPanel(true) });
+// TXT-06: bez okna (window.mncad.action – zachytávací API nemá runText) panel otevře a řekne to i s přesným příkazem
+registerExtUi("surf.analysis", {
+  action: (api) => {
+    setSurfPanel(true);
+    if (!api.runText) api.notice(tr("Návaznost a křivost hran"), tr("✓ panel otevřen – tabulka textem: analýza návaznosti [E3 E5] [zobrazit] · hřebeny: analýza hřebenu E3"));
+  },
+});
 
 const CLS_COLOR: Record<EdgeContinuity["cls"], string> = { G2: "#16a34a", G1: "#eab308", G0: "#ea580c", gap: "#dc2626", free: "#7c3aed" };
 const clsText = (c: EdgeContinuity["cls"]) => (c === "gap" ? tr("mezera") : c === "free" ? tr("volná") : c);
