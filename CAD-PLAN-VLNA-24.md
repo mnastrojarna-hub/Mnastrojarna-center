@@ -764,7 +764,7 @@ Rejstřík `website/testdata/qa4/REJSTRIK_NALEZU_TEXT_GUI.csv` má **177 řádk�
 
 **Kolo 3b** (spuštěno 3. 12. ve 22:35 souběžně s kolem 3, běh `wf_6a0ebe35-0a9`) má 4 stopy a 30 řádků: g1 (geometrie
 a analýzy), g2 (modelové prvky), h1 (2D, akce, soukolí, média) a h2 (vazby a kolize). Každá stopa pracuje ve vlastním worktree
-`w24r3b-<stopa>`. Sloučí je až integrátor kola 4.
+`w24r3b-<stopa>`. Sloučil je integrátor kola 3 spolu se stopami kola 3 (výsledek v 13.4).
 
 ### 13.3 Navázání protokolu TEXT/GUI (dodáno 4. 12. dopoledne) – kolo 4
 
@@ -783,9 +783,70 @@ Data jsou ve `website/testdata/qa4/` a podrobnosti v kapitole „Navázání 4. 
 | Souřadný systém | TV-039, `TG2-CS-ROVINA` | Rámec jde použít jako rovina skici z GUI i z konzole. Panel vypíše výsledné osy X a Y. |
 | Blokováno prostředím auditu (bez WebGL) | 6 + doplněné | Ověří se v e2e s WebGL (swiftshader). Kde jde o čistě vizuální funkci, doplní se číselná nebo textová cesta. Jinak řádek dostane stav „není chyba CADu“ s dokladem. |
 
-Řádky NAB-106, NAB-108, NAB-109 a POH-media auditor 4. 12. doložil jako správné. Při přestavbě rejstříku se uzavřou jako
-„není chyba CADu“ s odkazem na `pokracovani_01/visual` a `pokracovani_01/media`. NAB-157 zůstává otevřený: chybí doklad
-o nahrání souboru na veřejný server z textové konzole.
+Řádky NAB-106, NAB-108 a NAB-109 auditor 4. 12. doložil jako správné. Při přestavbě rejstříku se uzavřely jako
+„není chyba CADu“ s odkazem na `pokracovani_01/visual`. POH-media zůstává otevřený: export médií auditor ověřil, ale textová
+cesta musí vrátit velikost souborů, SHA-256 a počet snímků. NAB-157 zůstává otevřený: chybí doklad o nahrání souboru
+na veřejný server z textové konzole.
+
+### 13.4 Výsledek kola 3 a 3b (3.–4. 12., sloučeno a pushnuto, HEAD e09f2ca9)
+
+Patnáct stop, 152 řádků: pravidla R8–R21 v nástroji (K1, K2, K12, K14), zbytky kola 2, formuláře, QR u sdílení a hlavní nálezy
+protokolu TEXT/GUI. **Uzavřeno 137 ze 152.**
+
+| Stopa | Kolo | Řádků | Uzavřeno | Zbývá | Co zbývá |
+| --- | --- | --- | --- | --- | --- |
+| w dokončení vlny 22 (kolo 7b), 13 blokovaných příkazů auditu | 3 | 18 | 18 | 0 | – |
+| f kontrola úplnosti kót z geometrie (R8) | 3 | 7 | 5 | 2 | R13, M1-18 |
+| t tolerance, hlavička, uložení, závity (R9–R11) | 3 | 9 | 9 | 0 | – |
+| d dokótování, panel Co chybí, kótování v GUI | 3 | 14 | 11 | 3 | GUI-B08 / K1-7, B07b, B07c / Q-U12c |
+| p kontrolní výkres a protokol 1 : 1 (R12, R13) | 3 | 10 | 10 | 0 | – |
+| o výstupní brána (R18–R21) | 3 | 7 | 7 | 0 | – |
+| k výkres jako strojařský (R16, R17, oblouky) | 3 | 8 | 8 | 0 | – |
+| r přepočet výkresu po změně modelu (R15) | 3 | 6 | 6 | 0 | – |
+| z1 zbytky kola 2: jádro a ostatní | 3 | 12 | 11 | 1 | QA3-U77 |
+| z2 výběr kliknutím ve 3D | 3 | 7 | 7 | 0 | – |
+| u formuláře, obsluha, QR u sdílení | 3 | 24 | 16 | 8 | B10d / Q-X7, Q-U04, Q-U07, Q-P1, Q-X8, Q-X9, A5, GUI-B09 |
+| g1 geometrie a analýzy | 3b | 6 | 6 | 0 | – |
+| g2 modelové prvky | 3b | 6 | 6 | 0 | – |
+| h1 2D, akce, soukolí, média | 3b | 9 | 8 | 1 | POH-media |
+| h2 vazby a kolize | 3b | 9 | 9 | 0 | – |
+| **Celkem** | | **152** | **137** | **15** | |
+
+Kontroly po sloučení: slovníky, tsc, lint, **celý vitest (415 souborů, 5257 testů zelených)**, parita korpusu 130/130, `build:ftp`,
+zkouška CLI (díl → výkres → dokótovat → export PDF ověřený zpětným čtením) a 24 sad `cad-w24*` v prohlížeči.
+Potom **celá sada e2e** (všechny `website/e2e/*.e2e.cjs` proti jednomu sestavení): selhání byla jen záměrné změny vlny 24
+(list agenta musí být dokótovaný, výchozí hlavička ISO 2768-mK, nové popisky) a tři drobné regrese (hloubka kapsy v kontrole kót,
+celé kružnice v SVG, zalomení dlouhého příkazu na mobilu). Vše opraveno a pushnuto.
+
+Tři kontroloři ověřili 136 tvrzení: **119 drží, 17 ne**, a našli 13 regresí. Dva oponenti pravidel našli 46 míst
+(24 obejití, 7 falešných zelených, 8 falešných chyb, 4 mezery v návodu, 3 jiné) a potvrdili 33 pravidel jako odolná.
+Příklady: délka závitu se v kontrole kót nevyžaduje, zástupný symbol `<>` v textu kóty projde, NEČITELNÉ po NESHODĚ
+smaže nesouhlas z protokolu, poškozený export DXF brána nepozná. Vše jde do kola 4 jako řádky `VER-*`, `REG-*` a `OPP*`.
+
+**Stav rejstříků po kole 3:** QA-3 **290 z 293 uzavřeno**, ostatní nálezy 226 z 261, TEXT/GUI 63 z 261 (zbytek je hlavně
+mapa rozhraní a navázání ze 4. 12., obojí řeší kolo 4).
+
+### 13.5 Kolo 4 (spuštěno 4. 12. odpoledne)
+
+Třináct stop, 322 řádků. Seznamy vznikají skriptem z otevřených řádků všech tří rejstříků a z nálezů kontrolorů a oponentů:
+
+| Stopa | Řádků | Obsah |
+| --- | --- | --- |
+| vr | 34 | pravidla výkresu R8–R11, R13, R16, R18, R22 (oponent 1, kontrolor, R13, M1-18) |
+| vp | 38 | předloha R12, přepočet R15, výstupní brána R19–R21 (oponent 2, kontrolor, K2) |
+| v | 16 | výkres z protokolů (TXT-07/08/11, VYK-ROZ-07/08, TG2-VYK-48, TG2-TABULKA-2X, GUI-B08, B07b/c) |
+| x | 22 | přesná kontrola po načtení STEP a plochy (TG2-PRESNA-KONTROLA, TXT-01, PL-*, šnek, kopule) |
+| m | 22 | modelování, reference, proměnné, souřadný systém jako rovina skici |
+| s | 25 | sestava, vazby, soukolí, pohyb, média |
+| d2 | 17 | samostatný 2D CAD |
+| a | 38 | textové příkazy skici pro každý ruční nástroj (mapa rozhraní SK-*) |
+| a2 | 18 | textové cesty: díl, zobrazení, katalog, měření, podklad skici, klávesy |
+| b | 35 | textové cesty: data, sestava, sdílení 2D |
+| n | 32 | nastavení (SET*, KSET), blokované bez WebGL |
+| nq | 15 | formuláře a obsluha (zbytky kola 3) |
+| ux | 12 | audit ovládání U1–U12 skutečnou myší a klávesnicí |
+
+Běží ve třech souběžných bězích po dvou stopách. Kolo 5 (živý odkaz) běží souběžně od 4. 12. dopoledne.
 
 **Mimo kolo 1 zůstává:** pravidla R8–R21 a protokol 1 : 1 (K1, K2), živý odkaz (K13), přepočet výkresu (K14), audit ovládání (K11),
 zbylá selhání QA-3 mimo seznam výše (plochy PL-007/011/015/020/022, kopule, lem, vačka, skica SK-001/019/039 aj.), rozdělané
