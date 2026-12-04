@@ -217,6 +217,10 @@ export const CODES = [
   // vydaný list ze starší revize modelu (vlna 22, bod 20 – cad/doc-outputs.ts); export se stejným písmenem v přísném režimu ✗
   { code: "drawing.stale", level: "warn", key: "vydaný výkres neodpovídá modelu: {0}" },
   { code: "reference.mismatch", level: "warn", key: "předloha se liší: {0}" },
+  // R12 (vlna 24, K2): výkres podle předlohy bez platného úplného protokolu 1 : 1 – u listu agenta ✗ a export odmítnut, člověk ⚠
+  { code: "drawing.ref-unverified", level: "warn", key: "list {0}: {1}" },
+  // protokol 1 : 1 s položkami NESHODA / CHYBÍ (pracovní – neověřeno)
+  { code: "reference.unverified", level: "warn", key: "předloha: {0}" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },

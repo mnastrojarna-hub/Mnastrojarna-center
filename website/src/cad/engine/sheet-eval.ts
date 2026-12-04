@@ -105,6 +105,10 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   // ruční kóty, které po změně modelu neodpovídají geometrii (vlna 22, bod 20): ⚠ drawing.dim-detached – jinak „✓ bez nálezů“ nad visící kótou
   const det = await dimAttachSheetIssue(s, res, o);
   if (det) out.push(sheetIssue(det, name));
+  // výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12): ✗ list agenta, ⚠ člověk
+  const [{ refIssue }, { agentSheet }] = await Promise.all([import("../reference/gate"), import("../drawing-dimcheck")]);
+  const ri = refIssue(doc, s, agentSheet(s));
+  if (ri) out.push(sheetIssue(ri, name));
   // překryvy celého listu (vlna 22, bod 17): balónky, odkazy, texty, kóty, geometrie, tabulky, rám → ⚠ drawing.overlap s počtem a radou
   const ov = await sheetOverlapIssue(doc, s, res, o, o2.knownTexts);
   if (ov) out.push(sheetIssue(ov, name));

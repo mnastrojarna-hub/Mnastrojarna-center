@@ -14,6 +14,7 @@
  */
 import { tr } from "../i18n";
 import type { Align } from "./compare";
+import type { ManualItemSpec, RefItemKind, RefLegibility } from "./inventory";
 
 export type RefExtractWhat = "all" | "dims" | "holes" | "bom" | "title" | "notes" | "symbols" | "views" | "sheets" | "contradictions" | "balloons";
 export type ModelViewKey = "front" | "top" | "left" | "right" | "back" | "bottom";
@@ -24,7 +25,15 @@ export type RefCmd =
   | { kind: "open" }
   | { kind: "remove" }
   | { kind: "compare"; view: ModelViewKey; refView?: string; sheet?: number; tol?: number; hidden?: boolean; align?: Partial<Align>; scale?: number }
-  | { kind: "checkDims"; view?: ModelViewKey; refView?: string; sheet?: number; tol?: number; scale?: number };
+  | { kind: "checkDims"; view?: ModelViewKey; refView?: string; sheet?: number; tol?: number; scale?: number }
+  /** soupis předlohy (R12): z výtahu DWG / DXF / PDF, nebo jen výpis */
+  | { kind: "inventory"; sheet?: number; list?: boolean }
+  /** ruční položka soupisu / úprava položky: smazat, přiřadit kótu kontrolního výkresu, čitelnost, místo, hodnota */
+  | { kind: "item"; spec?: ManualItemSpec; id?: string; del?: boolean; ann?: string; read?: RefLegibility; at?: [number, number]; value?: string }
+  /** kontrolní výkres: tytéž kóty na týchž místech modelu */
+  | { kind: "control"; sheet?: number }
+  /** protokol 1 : 1 (výpis, CSV, PDF) */
+  | { kind: "protocol"; format?: "csv" | "pdf"; all?: boolean };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const W = (...w: string[]) => new Set(w.map(fold));
@@ -50,6 +59,41 @@ const MIRROR = W("zrcadlit", "zrcadlově", "mirror", "spiegeln");
 const ROT = W("otočení", "otoceni", "rotation", "rotate", "drehung");
 const OFFSET = W("posun", "offset", "versatz");
 const ALL = W("vše", "vse", "all", "alle");
+const INVENTORY = W("soupis", "inventory", "inventar", "inventář", "verzeichnis");
+const ITEM = W("položka", "polozka", "položku", "item", "eintrag", "position");
+const PROTOCOL = W("protokol", "protocol", "report", "protokoll", "prüfprotokoll");
+const CONTROL1 = W("kontrolní", "kontrolni", "control", "kontroll");
+const DRAWING = W("výkres", "vykres", "drawing", "sheet", "zeichnung", "blatt");
+const CONTROL_ONE = W("kontrollzeichnung", "kontrolnívýkres", "controldrawing");
+const LIST = W("výpis", "vypis", "list", "show", "liste", "anzeigen", "zobrazit");
+const CSV = W("csv");
+const PDF = W("pdf");
+const ITEM_KINDS: [RefItemKind, Set<string>][] = [
+  ["dim", W("kóta", "kota", "kótu", "dim", "dimension", "maß", "bemaßung", "bemassung")],
+  ["tol", W("tolerance", "tol", "toleranz", "gdt")],
+  ["rough", W("drsnost", "roughness", "rauheit", "rautiefe", "ra")],
+  ["text", W("text", "poznámka", "poznamka", "note", "notiz", "hinweis")],
+  ["ref", W("odkaz", "ref", "verweis", "link")],
+  ["treat", W("úprava", "uprava", "treatment", "behandlung", "wärmebehandlung", "oberfläche")],
+  ["title", W("razítko", "razitko", "title", "titleblock", "schriftfeld")],
+  ["bom", W("kusovník", "kusovnik", "bom", "stückliste", "stuckliste")],
+  ["mass", W("hmotnost", "mass", "weight", "gewicht", "masse")],
+];
+const TITLE_KEYS: [string, Set<string>][] = [
+  ["name", W("název", "nazev", "name", "benennung")],
+  ["number", W("číslo", "cislo", "number", "nummer", "zeichnungsnummer")],
+  ["material", W("materiál", "material", "werkstoff")],
+  ["treatment", W("úprava", "uprava", "treatment", "behandlung")],
+];
+const LEGIBLE: [RefLegibility, Set<string>][] = [
+  ["illegible", W("nečitelné", "necitelne", "nečitelná", "nečitelný", "illegible", "unreadable", "unleserlich")],
+  ["likely", W("pravděpodobné", "pravdepodobne", "pravděpodobná", "likely", "probable", "wahrscheinlich")],
+  ["sure", W("jisté", "jiste", "jistá", "sure", "certain", "sicher")],
+];
+const COUNT = W("počet", "pocet", "count", "qty", "anzahl", "ks");
+const AT = W("místo", "misto", "at", "position", "stelle", "ort");
+const VALUE = W("hodnota", "value", "wert");
+const MATERIAL = W("materiál", "material", "werkstoff");
 const WHAT: [RefExtractWhat, Set<string>][] = [
   ["dims", W("kóty", "koty", "kót", "dims", "dimensions", "maße", "masse")],
   ["holes", W("díry", "diry", "holes", "bohrungen", "löcher")],
@@ -152,6 +196,37 @@ export function parseReferenceLine(line: string): RefCmd | null {
     }
     return c;
   }
+  // soupis / položka / kontrolní výkres / protokol (R12, vlna 24)
+  if (INVENTORY.has(sub)) {
+    const c: Extract<RefCmd, { kind: "inventory" }> = { kind: "inventory" };
+    for (let i = 2; i < w.length; i++) {
+      const x = fold(w[i]);
+      if (SHEET.has(x)) c.sheet = num(w[++i]);
+      else if (LIST.has(x) || ALL.has(x)) c.list = true;
+      else throw new Error(tr("předloha soupis: neznámá volba „{0}“ – list N, výpis", w[i]));
+    }
+    return c;
+  }
+  if (ITEM.has(sub)) return parseItem(w.slice(2));
+  if (CONTROL_ONE.has(sub) || (CONTROL1.has(sub) && isWord(DRAWING)(w[2]))) {
+    const c: Extract<RefCmd, { kind: "control" }> = { kind: "control" };
+    for (let i = CONTROL_ONE.has(sub) ? 2 : 3; i < w.length; i++) {
+      if (SHEET.has(fold(w[i]))) c.sheet = num(w[++i]);
+      else throw new Error(tr("předloha kontrolní výkres: neznámá volba „{0}“ – list N (list předlohy)", w[i]));
+    }
+    return c;
+  }
+  if (PROTOCOL.has(sub)) {
+    const c: Extract<RefCmd, { kind: "protocol" }> = { kind: "protocol" };
+    for (let i = 2; i < w.length; i++) {
+      const x = fold(w[i]);
+      if (CSV.has(x)) c.format = "csv";
+      else if (PDF.has(x)) c.format = "pdf";
+      else if (ALL.has(x) || LIST.has(x)) c.all = true;
+      else throw new Error(tr("předloha protokol: neznámá volba „{0}“ – csv, pdf, vše", w[i]));
+    }
+    return c;
+  }
   if (VIEW.has(sub)) throw new Error(tr("porovnání s předlohou: porovnat předloha pohled přední [N.M] [tolerance 0,06]"));
   // předloha "soubor.dwg" [data] – název i bez přípony (připojené soubory se hledají i podle názvu bez přípony)
   const name = w[1];
@@ -237,6 +312,72 @@ function parseCheck(w: string[]): RefCmd {
   return c;
 }
 
+const ITEM_HELP = () => tr("předloha položka kóta|tolerance|drsnost|text|odkaz|úprava|razítko|kusovník|hmotnost \"hodnota\" [tolerance H7] [pohled X] [počet N] [nečitelné|pravděpodobné] [místo x y] · předloha položka PN smazat | kóta aN | nečitelné | místo x y | hodnota V");
+
+/** `předloha položka …`: nová ruční položka, nebo úprava položky PN */
+function parseItem(w: string[]): RefCmd {
+  if (!w.length) throw new Error(ITEM_HELP());
+  // úprava existující položky
+  if (/^P\d+$/i.test(w[0])) {
+    const c: Extract<RefCmd, { kind: "item" }> = { kind: "item", id: w[0].toUpperCase() };
+    for (let i = 1; i < w.length; i++) {
+      const x = fold(w[i]);
+      const lg = LEGIBLE.find(([, set]) => set.has(x));
+      if (REMOVE.has(x)) c.del = true;
+      else if (lg) c.read = lg[0];
+      else if (ITEM_KINDS[0][1].has(x) || /^a\d+$/i.test(w[i])) {
+        const a = /^a\d+$/i.test(w[i]) ? w[i] : w[++i];
+        if (!a || !/^(a\d+|[\w-]{6,})$/i.test(a)) throw new Error(tr("předloha položka {0} kóta: id kóty kontrolního výkresu (a1, a2 … z výkres stav)", c.id!));
+        c.ann = a;
+      } else if (AT.has(x)) {
+        const p = [num(w[++i]), num(w[++i])];
+        if (p[0] === undefined || p[1] === undefined) throw new Error(tr("místo: dvě čísla x y (souřadnice předlohy, u fotografie podíl šířky a výšky 0–1)"));
+        c.at = [p[0], p[1]];
+      } else if (VALUE.has(x)) {
+        c.value = w[++i];
+        if (c.value === undefined) throw new Error(tr("hodnota: nová hodnota položky (např. hodnota 20)"));
+      } else throw new Error(tr("předloha položka {0}: neznámá volba „{1}“ – smazat, kóta aN, nečitelné | pravděpodobné | jisté, místo x y, hodnota V", c.id!, w[i]));
+    }
+    if (!c.del && !c.ann && !c.read && !c.at && c.value === undefined) throw new Error(tr("předloha položka {0}: co s ní – smazat, kóta aN, nečitelné | pravděpodobné | jisté, místo x y, hodnota V", c.id!));
+    return c;
+  }
+  const kind = ITEM_KINDS.find(([, set]) => set.has(fold(w[0])))?.[0];
+  if (!kind) throw new Error(tr("předloha položka: druh „{0}“ neznám – {1}", w[0], ITEM_HELP()));
+  const spec: ManualItemSpec = { kind, value: "" };
+  let i = 1;
+  if (kind === "title") {
+    const k = TITLE_KEYS.find(([, set]) => set.has(fold(w[1] ?? "")))?.[0];
+    if (!k) throw new Error(tr("předloha položka razítko: pole název | číslo | materiál | úprava, pak hodnota"));
+    spec.key = k;
+    i = 2;
+  }
+  const vals: string[] = [];
+  for (; i < w.length; i++) {
+    const x = fold(w[i]);
+    const lg = LEGIBLE.find(([, set]) => set.has(x));
+    if (lg) spec.read = lg[0];
+    else if (TOL.has(x) && kind !== "tol") spec.tol = w[++i];
+    else if (VIEW.has(x)) spec.view = w[++i];
+    else if (COUNT.has(x)) spec.qty = num(w[++i]);
+    else if (AT.has(x)) {
+      const p = [num(w[++i]), num(w[++i])];
+      if (p[0] === undefined || p[1] === undefined) throw new Error(tr("místo: dvě čísla x y (souřadnice předlohy, u fotografie podíl šířky a výšky 0–1)"));
+      spec.at = [p[0], p[1]];
+    } else if (MATERIAL.has(x) && kind === "bom") spec.bom = { ...(spec.bom ?? { pos: "" }), material: w[++i] };
+    else vals.push(w[i]);
+  }
+  if (kind === "bom") {
+    // kusovník pozice "název" počet: 1 "Deska" 2
+    const [pos, name, qty] = vals;
+    const q = num(qty);
+    if (!pos) throw new Error(tr("předloha položka kusovník: pozice, název a počet – kusovník 1 \"Deska\" 2 [materiál S235JR]"));
+    spec.bom = { ...spec.bom, pos, ...(name ? { name } : {}), ...(q !== undefined ? { qty: q } : {}) };
+    spec.value = vals.join(" ");
+  } else spec.value = vals.join(" ");
+  if (!spec.value.trim() && spec.read !== "illegible") throw new Error(tr("předloha položka {0}: chybí hodnota – {1}", w[0], ITEM_HELP()));
+  return { kind: "item", spec };
+}
+
 /** řádky do seznamu příkazů (AGENT_COMMANDS) a návodu */
 export const REFERENCE_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
   {
@@ -256,5 +397,17 @@ export const REFERENCE_COMMANDS: { cmd: string; en: string; de: string; desc: st
     en: "reference check dimensions, check dimensions",
     de: "vorlage maße prüfen, maße prüfen",
     desc: tr("kóty předlohy proti modelu: každá kóta se změří v modelu mezi stejnými body (rozměry, rozteče děr, Ø, R, i od virtuálního rohu) → ✓ / ✗ s hodnotou modelu, ⚠ bez bodu v modelu; u výkresu více dílů jen list, který modelu odpovídá; výsledek se uloží do dokumentu (po změně modelu zastaralý); kontrolu kót vlastního výkresu ukazuje výkres stav"),
+  },
+  {
+    cmd: "předloha soupis [list N] [výpis] · předloha položka kóta|tolerance|drsnost|text|odkaz|úprava|razítko|kusovník|hmotnost \"hodnota\" [tolerance H7] [pohled X] [počet N] [nečitelné|pravděpodobné] [místo x y] · předloha položka PN smazat|kóta aN|nečitelné|místo x y|hodnota V",
+    en: "reference inventory, reference item",
+    de: "vorlage verzeichnis, vorlage eintrag",
+    desc: tr("R12 – soupis předlohy: každá kóta, tolerance, drsnost, text, odkaz, tepelná / povrchová úprava, pole razítka, řádek kusovníku a hmotnost s ID (P1, P2 …), hodnotou, pohledem, místem a čitelností (jisté / pravděpodobné / nečitelné); z DWG / DXF / vektorového PDF automaticky (předloha soupis), z fotografie / skenu ručně (předloha položka …); ukládá se v dokumentu"),
+  },
+  {
+    cmd: "předloha kontrolní výkres [list N] · předloha protokol [csv|pdf] [vše]",
+    en: "reference control drawing, reference protocol",
+    de: "vorlage kontrollzeichnung, vorlage protokoll",
+    desc: tr("R12 – kontrolní výkres: list „Kontrolní výkres“ s týmiž kótami na týchž místech modelu jako předloha (hodnota z geometrie); protokol 1 : 1 položku po položce SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE (kóty z modelu, ne z přepsaného textu – R13; tolerance, drsnost, texty, úpravy, razítko, kusovník, hmotnost), vykáže „parametr sedí, kóta chybí“, nemodelované a nevyřešené položky; CSV / PDF s vodoznakem „pracovní – neověřeno“; dokument s předlohou bez úplného platného protokolu agent nevyexportuje (✗ drawing.ref-unverified)"),
   },
 ];

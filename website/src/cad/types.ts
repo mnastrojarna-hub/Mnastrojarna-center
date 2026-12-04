@@ -314,6 +314,11 @@ export type CadDoc = {
   underlays?: Record<string, SketchUnderlay>;
   /** předloha (výkres zákazníka DWG / DXF / PDF): název, otisk souboru, souhrn výtahu a výsledky kontrol – cad/reference */
   reference?: RefDocInfo;
+  /**
+   * soupis předlohy (vlna 24, R12 – cad/reference/inventory.ts): položky výkresu, podle kterého se překresluje (kóta, tolerance,
+   * drsnost, text, odkaz, úprava, razítko, kusovník, hmotnost), kontrolní výkres a poslední protokol 1 : 1
+   */
+  refList?: import("./reference/inventory").RefInventory;
 };
 
 /**

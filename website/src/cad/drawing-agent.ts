@@ -21,6 +21,7 @@ import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findV
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine } from "./dim-complete";
 import { agentSheet, dimCheckIssues, sheetDimCheck, suggestionAnn, suggestionsFor } from "./drawing-dimcheck";
+import { refIssue } from "./reference/gate";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
 import { cadLocale, getLang, tr } from "./i18n";
@@ -1642,6 +1643,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   for (const i of issues) if (i.level === "error") L.push(issueLine(i));
   // neúplné kóty, funkční prvek bez tolerance, přetolerování (bod 18) → ⚠ / ℹ s kódem na řádku `výkres stav`
   issues.push(...dimCheckIssues(dc, { sheetId: s.id, withTol: true, agent: agentSheet(s) }));
+  // výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12) → ✗ agent / ⚠ člověk
+  const ri = refIssue(doc, s, agentSheet(s));
+  if (ri) issues.push(ri);
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });

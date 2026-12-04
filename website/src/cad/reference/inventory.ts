@@ -43,15 +43,33 @@ export type RefItem = {
   refDim?: string;
   /** kóta kontrolního výkresu svázaná s položkou (id značky listu) */
   bind?: string;
-  /** hodnota modelu změřená mezi body kóty předlohy (kontrola kót předlohy) a kdy – pro „parametr sedí, kóta chybí“ (C10) */
+  /** hodnota modelu změřená mezi body kóty předlohy (kontrola kót předlohy) – pro „parametr sedí, kóta chybí“ (C10) */
   meas?: number;
-  /** pohled modelu, ve kterém kóta předlohy leží (přední, horní …) */
+  /** pohled modelu, ve kterém kóta předlohy leží (front, top …), a místo kóty v něm (osa Y nahoru): body se směrem měření, nebo kružnice */
   mview?: string;
+  pl?: { a: [number, number]; b: [number, number]; u: [number, number] } | { c: [number, number]; r: number };
+  /** kontrola kót předlohy hledala body kóty v modelu a nenašla je (nemodelováno – C10) */
+  nomodel?: boolean;
+  /** poznámka ručního zásahu (hodnota upravena, čitelnost změněna) */
+  edit?: string;
 };
 
 export type RefProtocolStatus = "match" | "mismatch" | "missing" | "illegible";
-export type RefProtocolRow = { id: string; kind: RefItemKind; value: string; actual?: string; status: RefProtocolStatus; note?: string; ann?: string; read: RefLegibility };
-export type RefProtocol = { at: string; rows: RefProtocolRow[]; counts: Record<RefProtocolStatus, number> };
+/**
+ * třída nevyřešené položky (C10): param = parametr modelu sedí, kóta na výkresu chybí; unmodeled = v modelu není;
+ * unresolved = předloha si odporuje / čitelnost pravděpodobná; unbound = ruční položka bez přiřazené kóty
+ */
+export type RefProtocolClass = "param" | "unmodeled" | "unresolved" | "unbound";
+export type RefProtocolRow = { id: string; kind: RefItemKind; value: string; actual?: string; status: RefProtocolStatus; note?: string; /** kóta / značka kontrolního výkresu: aN (pořadí na listu jako ve výkres stav) a její id */ ann?: string; annId?: string; read: RefLegibility; cls?: RefProtocolClass };
+export type RefProtocol = {
+  at: string;
+  rows: RefProtocolRow[];
+  counts: Record<RefProtocolStatus, number>;
+  /** otisky, pro které protokol platí: model, soupis, kontrolní výkres (print.ts) */
+  model: string;
+  inv: string;
+  sheet: string;
+};
 
 export type RefInventory = {
   /** odkud soupis je: název souboru předlohy nebo „fotografie“ */
