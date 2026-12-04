@@ -28,8 +28,8 @@ Teil prüfen: `status` · `messen körper` · `messen bohrungen` · `prüfen`
 Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9`. Sonst: `bewegung antrieb dreh "K48" 0..360 schritt 5`
 
 ## Zeichnung (Registerkarte des Teils)
-`registerkarte "Platte"` · `zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso` · `zeichnung schnitt XZ versatz -30` (Ebene Y = 30; ohne Versatz auf der Fläche) · `bemaßen intelligent funktional 100` · `zeichnung toleranz 100 ±0,05` · `zeichnung toleranz Ø21 H7`
-`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` (Angaben ins Schriftfeld, darüber ≤ 5 Zeilen) · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG / ARBEITSSTAND + offene Punkte). Sonst (Baugruppe): `zeichnung stückliste ja`
+`registerkarte "Platte"` · `zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso` · `zeichnung schnitt XZ versatz -30` (Ebene Y = 30) · `bemaßen intelligent funktional 100` · `zeichnung toleranz 100 ±0,05` · `zeichnung toleranz Ø21 H7`
+`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` (Angaben ins Schriftfeld, darüber ≤ 5 Zeilen) · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG / ARBEITSSTAND + offene Punkte). Sonst (Baugruppe): `zeichnung stückliste ja`
 
 ## Ausgaben und Links
 `speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (Adresse; ⚠ share.stale → neu) · CLI `--formats step,pdf,dxf` und `--share`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`

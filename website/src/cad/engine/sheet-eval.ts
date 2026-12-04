@@ -126,6 +126,12 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
     const anns = o.dimensions === "smart" && res.smart ? (mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations) : s.annotations;
     for (const i of dimRuleSheetIssues(res.views, anns, o, s)) out.push(sheetIssue(i, name));
   }
+  // list nepřepočítaný po změně modelu, jehož ruční kóty změna zasáhla (vlna 24, R15): ⚠ drawing.outdated – „výkres přepočítat“
+  // (export listu agenta ✗); osiřelé kóty hlásí drawing.dim-detached výše
+  const { outdatedIssue, pendingOf, sheetOutdated } = await import("../drawing-recompute");
+  const od = sheetOutdated(doc, s);
+  const moved = od ? pendingOf(res.views, s.annotations).moved : [];
+  if (od && moved.length) out.push(sheetIssue(outdatedIssue(s, od, moved), name));
   // překryvy celého listu (vlna 22, bod 17): balónky, odkazy, texty, kóty, geometrie, tabulky, rám → ⚠ drawing.overlap s počtem a radou
   const ov = await sheetOverlapIssue(doc, s, res, o, o2.knownTexts);
   if (ov) out.push(sheetIssue(ov, name));

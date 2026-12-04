@@ -39,11 +39,13 @@ Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – s
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
+⚠ Přepočet: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a1 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
   přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
   horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
+⚠ řádek 4: list List 1: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a1 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
 ⚠ řádek 4: list List 1: ruční kóty po změně modelu neodpovídají geometrii (2): a1 60 (přední) – přichycena ke změněné geometrii, na listu teď 30; a2 Ø8 (horní) – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů – přichycenou kótu zkontrolujte a potvrďte (výkres upravit a1 odsazení=…); kótu bez geometrie vložte znovu nebo smažte (výkres smazat a2)
 ✓ Kvádr 1 (box) · přidáno 12000 mm³ · těleso platné
 
@@ -74,6 +76,7 @@ Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – s
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
+Přepočet: list spočítaný z modelu r·?, model je teď r·? – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
   přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176

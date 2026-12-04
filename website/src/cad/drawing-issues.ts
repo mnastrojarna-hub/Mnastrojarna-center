@@ -62,13 +62,15 @@ export type DrawingIssueKind =
   | "dia-concentric"
   /** list sestavy bez celkových rozměrů / kusovníku / pozic / výkresů vyráběných dílů (vlna 24, B08 / K1-7) */
   | "asm-incomplete"
+  /** list spočítaný ze starší revize modelu – nepřepočítaný po změně modelu (`data`: from, to – vlna 24, R15) */
+  | "outdated"
   /** ostatní varování jádra výkresu (text jako odznak) */
   | "other";
 
 export type DrawingIssue = {
   level: "error" | "warn" | "note";
   /** kód z registru protokolu (cad/engine/codes.ts) */
-  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing" | "drawing.detail-without-dims" | "drawing.dia-concentric" | "drawing.asm-incomplete" | "drawing.ref-unverified" | "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict" | "drawing.arc-center";
+  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing" | "drawing.detail-without-dims" | "drawing.dia-concentric" | "drawing.asm-incomplete" | "drawing.ref-unverified" | "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict" | "drawing.arc-center" | "drawing.outdated";
   kind: DrawingIssueKind;
   /** text hlášky (přeložený) */
   text: string;

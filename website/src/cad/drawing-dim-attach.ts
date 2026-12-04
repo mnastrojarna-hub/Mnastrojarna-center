@@ -85,6 +85,8 @@ export function rebindDim(old: DimAnn, fresh: DimAnn): DimAnn {
     id: old.id,
     ...(old.text ? { text: old.text } : {}),
     ...(old.suffix ? { suffix: old.suffix } : {}),
+    // R13 / R15b (vlna 24): strukturovaná tolerance kóty (uložení, úchylky) zůstává i u kóty připojené jinam
+    ...(old.tolerance ? { tolerance: old.tolerance } : {}),
     ...(keepPrefix ? { prefix: old.prefix } : {}),
     ...(old.rev ? { rev: old.rev } : {}),
     ...(old.tolShow ? { tolShow: old.tolShow } : {}),

@@ -20,6 +20,7 @@ import { refGate } from "./reference/gate";
 import { dimRuleIssues, dimRulesGate } from "./drawing-dimrules";
 import type { OutGate } from "./drawing-outgate";
 import { centerCheck, centerGate, centerLine } from "./drawing-centers";
+import { outdatedText, pendingOf, recomputeGate, sheetOutdated } from "./drawing-recompute";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type DrawingExportOptions = {
@@ -160,6 +161,8 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const out = withAnnotations(res, anns);
   // neúplné kóty a funkční prvky bez tolerance – export je ohlásí u listu (vlna 22, bod 18 – cad/drawing-dimcheck.ts)
   const dc = has || opts.agent ? sheetDimCheck(doc, out, anns, o) : null;
+  // R15 (vlna 24): list agenta nepřepočítaný po změně modelu / s osiřelými kótami se nezapíše (✗ drawing.outdated / dim-detached)
+  if (opts.agent && has && agentSheet(s)) recomputeGate(doc, s, s.name || tr("list {0}", idx + 1), res.views, anns, o);
   // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
   // R12 (vlna 24, K2-7): dokument s předlohou – list agenta bez platného úplného protokolu 1 : 1 se nezapíše (✗ drawing.ref-unverified)
   refGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), !!opts.agent && agentSheet(has ? s : undefined));
@@ -177,10 +180,13 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined), ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) });
   if (opts.agent) dimRulesGate(s.name || tr("list {0}", idx + 1), rules);
   const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text)];
+  // člověk: nepřepočítaný list se exportuje, ale ne bez výhrady
+  const od = has ? sheetOutdated(doc, s) : null;
+  const moved = od ? pendingOf(res.views, anns).moved : [];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
-  return { out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : [])] };
+  return { out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : [])] };
 }
 
 /**

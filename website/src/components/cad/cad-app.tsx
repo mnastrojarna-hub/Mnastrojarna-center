@@ -15,7 +15,8 @@ import { classifyClashes, clashSig } from "@/cad/clash-class";
 import { countsText, entryClashes, entryCounts, faultLeafIds } from "@/cad/clash-report";
 import { withRule, withoutRule } from "@/cad/clash-rules";
 import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
-import { recordExport } from "@/cad/doc-outputs";
+import { modelId, recordExport } from "@/cad/doc-outputs";
+import { modelChanges } from "@/cad/drawing-recompute";
 import { staleCopies, staleCopyText } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
 import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
@@ -355,6 +356,18 @@ export function CadApp() {
     if (asmStack.length) asmStacks.current.set(docId.current, asmStack);
     else asmStacks.current.delete(docId.current);
   }, [asmStack]);
+  /**
+   * R15d (vlna 24, kolo 3): událost „model se změnil“ pro živou relaci (K13) – při změně otisku geometrie TÉHOŽ dokumentu
+   * (ne při přepnutí záložky). Výkres zastaralost pozná sám z razítka přepočtu listu (drawing-recompute.ts).
+   */
+  const lastModel = useRef<{ key: string; rev: string; sig: string } | null>(null);
+  useEffect(() => {
+    if (doc.kind === "draft") return;
+    const id = modelId(doc);
+    const was = lastModel.current;
+    lastModel.current = { key: docId.current, rev: id.rev, sig: id.sig };
+    if (was && was.key === docId.current && was.sig !== id.sig) modelChanges.emit({ key: docId.current, from: was.rev, to: id.rev, sig: id.sig });
+  }, [doc]);
   const setParentAsm = (v: null) => setAsmStack(v === null ? [] : []);
   const vp = useRef<ViewportHandle>(null);
   /** kolo 7, bod 5: klik na nález v panelu Kolize přiblíží 3D okno (WebGL i softwarový náhled) na místo průniku */

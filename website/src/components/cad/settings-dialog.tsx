@@ -278,6 +278,7 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                   <Segmented value={draft.projection} options={[{ v: "E", l: tr("ISO E (Evropa)") }, { v: "A", l: tr("ISO A (USA)") }]} onChange={(v) => set("projection", v)} />
                 </Field>
               </div>
+              <Toggle label={tr("Přepočítávat výkres automaticky po změně modelu")} hint={tr("vypnuto = nad listem vyskočí výrazné tlačítko „Přepočítat výkres“; kóty dostanou nové hodnoty, tolerance a styl zůstanou")} checked={!!draft.autoRecompute} onChange={(v) => set("autoRecompute", v)} />
               <Field label={tr("Nepředepsané tolerance")} hint={tr("délky, úhly a geometrie – např. ISO 2768-mK, ISO 2768-m / ISO 22081")}>
                 <input value={draft.tolerance} onChange={(e) => set("tolerance", e.target.value)} className={inputCls} aria-label={tr("Nepředepsané tolerance")} />
               </Field>
