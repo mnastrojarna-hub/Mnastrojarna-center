@@ -518,6 +518,12 @@ export type DrawingDoc = {
    * agenta = ✗ a export listu se odmítne; u člověka ⚠ (cad/drawing-dimcheck.ts `dimsGate`)
    */
   by?: "agent" | "user" | "loaded";
+  /**
+   * revize modelu, ze které byl list naposledy přepočítán (vlna 24, R15 – cad/drawing-recompute.ts): `rev` = `r·…`, `sig` =
+   * otisk geometrie (`modelId`). Jiný otisk než nynější model = list je zastaralý – pruh „Přepočítat výkres“, ⚠ drawing.outdated;
+   * zapíše ho založení listu a `výkres přepočítat` / tlačítko Přepočítat (ne úprava listu). Chybí = starší dokument (nezastaralý).
+   */
+  basis?: { rev: string; sig: string };
 };
 
 /**

@@ -216,6 +216,9 @@ export const CODES = [
   { code: "drawing.pmi-range", level: "warn", key: "list {0}: {1}" },
   // vydaný list ze starší revize modelu (vlna 22, bod 20 – cad/doc-outputs.ts); export se stejným písmenem v přísném režimu ✗
   { code: "drawing.stale", level: "warn", key: "vydaný výkres neodpovídá modelu: {0}" },
+  // list spočítaný ze starší revize modelu, nepřepočítaný (vlna 24, R15 – cad/drawing-recompute.ts): `výkres přepočítat`; export
+  // listu agenta se odmítne (úroveň ✗ u záznamu), člověk dostane výrazný pruh „Přepočítat výkres“
+  { code: "drawing.outdated", level: "warn", key: "list {0}: {1}" },
   { code: "reference.mismatch", level: "warn", key: "předloha se liší: {0}" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },

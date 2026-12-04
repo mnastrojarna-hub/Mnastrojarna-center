@@ -16,7 +16,8 @@ import { overdeterminedChain, sameSize, toleranceCheck, type ChainMember, type R
 import { hasDrawnSprings, threadsOfDoc } from "./drawing-doc";
 import { gearTableStatus } from "./drawing-geartable";
 import { gearTablesOf } from "./gears/data";
-import { attachLabel, dimAttachIssue, settleDim, userDimAttach } from "./drawing-dim-attach";
+import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
+import { orphanText, outdatedIssue, outdatedLine, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine } from "./dim-complete";
@@ -741,11 +742,14 @@ function stampDoc(doc0: CadDoc, doc: CadDoc): CadDoc {
   if (!doc.drawings?.length) return doc;
   const prev = new Map((doc0.drawings ?? []).map((s) => [s.id, s]));
   let changed = false;
-  const drawings = doc.drawings.map((s) => {
+  const stamped = doc.drawings.map((s) => {
     const n = stampOrigin(prev.get(s.id), s, "agent");
     if (n !== s) changed = true;
     return n;
   });
+  // R15: nový list (a list staršího dokumentu bez razítka) je spočítaný z nynějšího modelu – razítko přepočtu
+  const drawings = stampBasis(doc, stamped);
+  if (drawings !== stamped) changed = true;
   const mat = doc.materialName !== doc0.materialName && doc.materialName?.trim() ? { materialBy: "agent" as const } : {};
   return changed || Object.keys(mat).length ? { ...doc, drawings, ...mat } : doc;
 }
@@ -917,6 +921,41 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       for (const v of o.dimFunctional ?? []) if (!rep.functional?.some((x) => x === v)) issue("other", tr("! funkční rozměr {0}: na listu není délková kóta s touto hodnotou (hodnoty kót: výkres stav)", fmtN3(v)));
       for (const s of rep.skipped) issue("dims-skipped", tr("! vynecháno: {0}", s));
       return done({ changed: true, open: true });
+    }
+    case "recompute": {
+      // R15: přepočet výkresu po změně modelu – kóty dostanou nové hodnoty (tolerance a styl zůstanou), osiřelé kóty se
+      // vypíšou (nesmažou), razítko přepočtu = nynější model; potom znovu kontrola úplnosti kót a překryvů (R15e). Nálezy
+      // s kódem (neúplné kóty, osiřelé kóty, překryvy) dá vyhodnocení listu na konci bloku – tady jen přehled
+      const id = modelId(doc);
+      const list = cmd.all ? doc.drawings!.map((_, j) => j) : [idx];
+      const cur = idx;
+      let any = false;
+      for (const j of list) {
+        idx = j;
+        const res = await computeSheet();
+        const s0 = sheet();
+        const o = sheetOptions(s0);
+        const r = recomputeSheet(s0, res.views, id, doc);
+        if (r.changed) {
+          put(r.sheet);
+          any = true;
+        }
+        const name = s0.name || tr("List {0}", j + 1);
+        const head = r.outdated ? tr("✓ výkres přepočítán: list „{0}“ z modelu {1} → {2}", name, r.outdated.from, r.outdated.to) : tr("✓ list „{0}“ odpovídá modelu {1} – přepočet", name, id.rev);
+        const vals = r.settled.length ? tr(" · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly", r.settled.length, r.settled.slice(0, 8).map((x) => settledText(x, res.views)).join(", ") + (r.settled.length > 8 ? " …" : "")) : tr(" · kóty sedí na geometrii (žádná nová hodnota)");
+        log.push(head + vals);
+        const orph = orphanText(r.orphans, o);
+        if (orph) log.push(`  ${orph}`);
+        if (s0.issued && sheetState(doc, s0) === "stale") log.push(tr("  vydání: rev. {0} z modelu {1} se přepočtem nepřepisuje – list zůstává zastaralý, vydejte novou revizi (výkres vydat {2})", s0.issued.rev, s0.issued.modelRev, nextRevOf(s0.issued.rev)));
+        // R15e: znovu kontrola úplnosti kót (stopa f) a překryvů listu – nový prvek bez kóty je hned vidět
+        const anns = sheet().annotations;
+        const out = withAnnotations(res, anns);
+        const dc = sheetDimCheck(doc, out, anns, o);
+        if (dc) log.push(`  ${dimCheckLine(dc)}`);
+        log.push(`  ${tr("Překryvy na listu: {0}", sheetOverlaps(out).total)}`);
+      }
+      idx = cur;
+      return done({ changed: any, open: false });
     }
     case "dimcheck": {
       // kontrola kót pro výrobní úplnost po položkách (bod 18): ✓ / ◐ / ✗ / – (nezkontrolováno), čísla pro `výkres doplnit kóty 3 5`
@@ -1392,6 +1431,16 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const o = sheetOptions(sheet());
       const anns = sheet().annotations;
       const { ann, where } = makeManualDim(res, o, cmd.dim, cmd.offset, cmd.text);
+      if (cmd.replace) {
+        // R15b: osiřelá kóta se připojí k nové geometrii – id, tolerance, text, předpona, revize zůstanou (= GUI „Připojit jinam“)
+        const k = resolveOne(res.views, anns, cmd.replace, o);
+        const old = anns[k];
+        if (old.type !== "dim" || old.auto) throw new Error(tr("{0} není vlastní kóta – místo … nahrazuje jen vlastní kótu (výkres stav)", shortId(k)));
+        const nb = rebindDim(old as DimAnn, { ...(ann as DimAnn), id: old.id });
+        put({ ...sheet(), annotations: anns.map((a, j) => (j === k ? nb : a)) });
+        log.push(tr("✓ kóta {0} připojena k nové geometrii: {1} → {2} ({3}) – tolerance, text a revize zůstaly", shortId(k), annLabel(res.views, old), annLabel(res.views, nb), where));
+        return done({ changed: true, open: true });
+      }
       put({ ...sheet(), annotations: [...anns, ann] });
       log.push(tr("✓ kóta {0} ({1}) · {2}", annLabel(res.views, ann), where, shortId(anns.length)));
       const over = overlappingTexts(res, anns, ann);
@@ -1630,6 +1679,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (res.pmi?.length) L.push(tr("Z modelu: {0}", res.pmi.map((x) => `${x.kind === "treatment" ? `${x.ref ?? ""} ` : ""}F${x.face + 1} „${x.text}“ → ${x.state === "ok" ? `${VIEW_NAME(x.view ?? "", o)} (${x.how === "chain" ? tr("tlustá čerchovaná 04.2 + kóta rozsahu") : x.how === "dot" ? tr("odkaz s tečkou na ploše") : tr("odkaz se šipkou")})${x.range ? tr(" ⚠ rozsah {0}–{1} přesahuje plochu {2} mm", fmtN(x.range.from), fmtN(x.range.to), fmtN(x.range.len)) : ""}` : x.state === "lost" ? tr("⚠ plocha se změnila – nekreslí se") : tr("⚠ nevidět v žádném pohledu")}`).join(" · ")));
   // vydání listu a revize modelu, ze které list vznikl (vlna 22, bod 20 – cad/doc-outputs.ts)
   L.push(sheetIssueLine(doc, doc.drawings![idx]));
+  // R15: list spočítaný ze starší revize modelu (nepřepočítaný) – řádek jen u zastaralého listu
+  const od = sheetOutdated(doc, s);
+  if (od) L.push(outdatedLine(s, od));
   if (o.models?.length) L.push(tr("Další modely: {0}", o.models.map((x) => `„${x.name}“ (${VIEW_NAME(x.view)}, ${x.scale === "auto" ? tr("auto") : scaleLabel(x.scale)})`).join(" · ")));
   L.push(...viewsStatusLines(res, o, anns, s.meta as Partial<DrawingMeta>));
   // pozice po pohledech, kusovník a překryvy celého listu (vlna 22, bod 17 – cad/drawing-overlaps.ts)
@@ -1645,6 +1697,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });
+  // nepřepočítaný list po změně modelu → ⚠ drawing.outdated (R15)
+  if (od) issues.push(outdatedIssue(sh, od));
   // ruční kóty bez geometrie / přichycené ke změněné geometrii → ⚠ drawing.dim-detached (bod 20)
   const det = dimAttachIssue(views, anns, o, sh.id);
   if (det) issues.push(det);

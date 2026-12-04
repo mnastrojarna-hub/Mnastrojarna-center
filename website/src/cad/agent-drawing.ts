@@ -95,7 +95,9 @@ export type DrawingCmd =
   /** značka s odkazem (poznámka, drsnost, GD&T, základna, text); `shift` = posun popisku [mm listu, y nahoru] */
   | { k: "mark"; mark: MarkSpec; target: MarkTarget; shift?: Vec2 }
   /** ruční kóta; `offset` [mm listu], `text` = vlastní text místo hodnoty */
-  | { k: "mdim"; dim: ManualDim; offset?: number; text?: string }
+  | { k: "mdim"; dim: ManualDim; offset?: number; text?: string; /** `místo aN` (R15b): nová kóta nahradí osiřelou kótu aN – id, tolerance, text, revize zůstanou */ replace?: string }
+  /** přepočet výkresu po změně modelu (vlna 24, R15 – cad/drawing-recompute.ts): aktivní list, `all` = všechny listy dokumentu */
+  | { k: "recompute"; all?: boolean }
   /** úprava kóty / značky podle id (a1…) nebo popisku */
   | { k: "edit"; target: string; patch: AnnPatch }
   /** smazání kót / značek: id nebo popisky, „vlastní“ = všechny vlastní, „vše“ = všechny */
@@ -537,6 +539,8 @@ const NEW_W = W("novy", "nova", "nove", "new", "neu", "neues", "pridat", "add");
 const RENAME_W = W("prejmenovat", "rename", "umbenennen", "nazev");
 const DEL_W = W("smazat", "odstranit", "delete", "remove", "loschen", "loeschen", "entfernen");
 const ALL_W = W("vse", "vsechny", "all", "alle");
+/** `výkres kóta … místo a4` – nová kóta nahradí (osiřelou) kótu a4 (R15b) */
+const REPLACE_W = W("misto", "namisto", "instead", "replace", "statt", "anstelle", "ersetzen");
 const DRAWINGS_W = W("vykresy", "drawings", "zeichnungen");
 const NEW_DRAWING_W = W("novy", "new", "neu", "neue");
 const EXPORT_W = W("export", "exportovat", "exportieren");
@@ -608,7 +612,7 @@ const PATCH_W: Record<string, keyof AnnPatch> = {
   vyska: "height", height: "height", hohe: "height", hoehe: "height",
   posun: "shift", shift: "shift", move: "shift", verschiebung: "shift", verschieben: "shift",
 };
-const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | "mdim" | "edit" | "del" | "detail" | "model" | "issue"> = {
+const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | "mdim" | "edit" | "del" | "detail" | "model" | "issue" | "recompute"> = {
   ...Object.fromEntries([...SHEET_W].map((w) => [w, "sheet" as const])),
   ...Object.fromEntries([...SHEETS_W].map((w) => [w, "sheets" as const])),
   razitko: "title", titleblock: "title", title: "title", schriftfeld: "title",
@@ -620,6 +624,7 @@ const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | 
   smazat: "del", odstranit: "del", delete: "del", remove: "del", loschen: "del", loeschen: "del", entfernen: "del",
   detail: "detail", einzelheit: "detail",
   model: "model", modell: "model",
+  prepocitat: "recompute", prepocti: "recompute", prepocet: "recompute", recompute: "recompute", regenerate: "recompute", rebuild: "recompute", aktualisieren: "recompute", neuberechnen: "recompute", regenerieren: "recompute",
 };
 
 const isFormat = (t?: RawTok) => !!t && !t.q && /^(a[0-4]|auto)$/i.test(t.s);
@@ -678,6 +683,10 @@ function parseDrawingMore(rt: RawTok[]): DrawingCmd | null {
       return parseDetail(rest);
     case "model":
       return parseModel(rest);
+    case "recompute":
+      if (!rest.length) return { k: "recompute" };
+      if (rest.length === 1 && isKw(rest[0], ALL_W)) return { k: "recompute", all: true };
+      throw new Error(tr("výkres přepočítat [vše] – přepočet výkresu po změně modelu: aktivní list, „vše“ = všechny listy dokumentu"));
     default:
       return null;
   }
@@ -937,11 +946,14 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
   let c: Vec2 | undefined;
   let r: number | undefined;
   let ang: number | undefined;
+  let replace: string | undefined;
   const nums: number[] = [];
   for (; i < rt.length; i++) {
     const t = rt[i];
     const kv = t.key ? fold(t.key) : null;
-    if (kv && OFFSET_W.has(kv)) offset = toNum(t.s);
+    if (kv && REPLACE_W.has(kv)) replace = t.s;
+    else if (isKw(t, REPLACE_W) && rt[i + 1]) replace = rt[++i].s;
+    else if (kv && OFFSET_W.has(kv)) offset = toNum(t.s);
     else if (kv && TEXT_W.has(kv)) text = t.s;
     else if (isKw(t, OFFSET_W) && isNumTok(rt[i + 1])) offset = toNum(rt[++i].s);
     else if (isKw(t, TEXT_W) && rt[i + 1]) text = rt[++i].s;
@@ -968,7 +980,7 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
     if (nums.length !== 4) throw new Error(tr("kóta: zadejte dva body čtyřmi čísly – x1 y1 x2 y2 (mm modelu v rovině pohledu)"));
     dim = { kind, view, p1: [nums[0], nums[1]], p2: [nums[2], nums[3]] };
   }
-  return { k: "mdim", dim, ...(offset !== undefined ? { offset } : {}), ...(text !== undefined ? { text } : {}) };
+  return { k: "mdim", dim, ...(offset !== undefined ? { offset } : {}), ...(text !== undefined ? { text } : {}), ...(replace !== undefined ? { replace } : {}) };
 }
 
 function parseEdit(rt: RawTok[]): DrawingCmd {

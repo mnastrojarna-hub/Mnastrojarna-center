@@ -211,16 +211,25 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
     const x = fixLine(tr("pohybová studie znovu (pohyb spustit)"), f, still ? "stale" : "ok", "");
     (x.ok ? done : warned).push(x.text);
   }
-  // 3) listy dokumentu: výpočet každého listu z nynějšího modelu (Chytré kóty se doplní, varování listů do výpisu)
-  const d = r.doc;
+  // 3) listy dokumentu: přepočet každého listu z nynějšího modelu (R15 – cad/drawing-recompute.ts: kóty přichycené ke změněné
+  //    geometrii dostanou novou hodnotu, tolerance a styl zůstanou, razítko přepočtu; Chytré kóty se doplní, varování do výpisu)
+  let d = r.doc;
   const sheets = d.kind === "draft" ? [] : (d.drawings ?? []);
   if (sheets.length) {
     const { renderSheet } = await import("../drawing-export");
+    const { recomputeSheet } = await import("../drawing-recompute");
     const compute = drawingMemo(ctx.host.kernel);
     const extras = await drawExtras(ctx.ws, ctx.host.kernel, d, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
     const id = modelId(d);
     for (let i = 0; i < sheets.length; i++) {
-      const s = await renderSheet(d, i, compute, extras);
+      let s = await renderSheet(d, i, compute, extras);
+      const rc = recomputeSheet(d.drawings![i], s.out.views, id, d);
+      if (rc.changed) {
+        d = { ...d, drawings: d.drawings!.map((x, k) => (k === i ? rc.sheet : x)) };
+        r.doc = d;
+        r.changed = true;
+        if (rc.settled.length) s = await renderSheet(d, i, compute, extras);
+      }
       const t = tr("list „{0}“ přepočten z modelu {1}{2}", s.name, id.rev, s.warnings.length ? tr(" – varování: {0}", s.warnings.join("; ")) : "");
       // list s varováním (ruční kóta bez geometrie, neúplné kóty …) není „✓ přepočten“ bez výhrad (vlna 22, bod 20 – kolo 3)
       if (s.warnings.length) warned.push(t);
