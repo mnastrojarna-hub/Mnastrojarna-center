@@ -7,3 +7,9 @@ Souřadné systémy	Koordinatensysteme
 Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.	Koordinatensystem „{0}“ lässt sich nicht auflösen – Ursprung und Achsen prüfen.
 Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina "Souřadný systém 1").	Ein Koordinatensystem erzeugt keine Geometrie. Sein Ursprung dient als Punkt („Hilfspunkt“), seine Z-Achse als Achse („Hilfsachse“) und seine XY-Ebene als Skizzenebene (Skizze → „… – XY-Ebene“, Ebenendefinition „Hilfsebene“ oder in der Konsole skizze ebene "Koordinatensystem 1").
 souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}	Koordinatensystem: Ursprung {0} · X-Achse {1} · Y-Achse {2} · Z-Achse {3}
+ – přepsáno i v: {0}	 – auch umgeschrieben in: {0}
+✓ proměnná {0} přejmenována na {1}{2}	✓ Variable {0} umbenannt in {1}{2}
+✓ vazba {0} = {1} u „{2}“ zrušena – ponechána aktuální hodnota {3}	✓ Bindung {0} = {1} bei „{2}“ aufgehoben – aktueller Wert {3} bleibt
+parametr {0} prvku „{1}“ není vázaný na proměnné – vázané: {2}	Parameter {0} von „{1}“ ist nicht an Variablen gebunden – gebunden: {2}
+proměnná odvázat "<prvek>" <parametr> – např. proměnná odvázat "Kvádr 1" size.1 (parametr si nechá aktuální hodnotu)	variable lösen "<Element>" <Parameter> – z. B. variable lösen "Quader 1" size.1 (der Parameter behält seinen aktuellen Wert)
+proměnná přejmenovat <starý název> <nový název> – např. proměnná přejmenovat delka L	variable umbenennen <alter Name> <neuer Name> – z. B. variable umbenennen laenge L

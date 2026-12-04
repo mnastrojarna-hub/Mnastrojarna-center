@@ -7,3 +7,9 @@ Souřadné systémy	Coordinate systems
 Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.	Coordinate system “{0}” cannot be resolved – check its origin and axes.
 Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina "Souřadný systém 1").	A coordinate system creates no geometry. Its origin can be used as a point (“Datum point”), its Z axis as an axis (“Datum axis”) and its XY plane as a sketch plane (Sketch → “… – XY plane”, plane definition “Datum plane”, or in the console sketch plane "Coordinate system 1").
 souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}	coordinate system: origin {0} · X axis {1} · Y axis {2} · Z axis {3}
+ – přepsáno i v: {0}	 – also rewritten in: {0}
+✓ proměnná {0} přejmenována na {1}{2}	✓ variable {0} renamed to {1}{2}
+✓ vazba {0} = {1} u „{2}“ zrušena – ponechána aktuální hodnota {3}	✓ binding {0} = {1} on “{2}” removed – current value {3} kept
+parametr {0} prvku „{1}“ není vázaný na proměnné – vázané: {2}	parameter {0} of “{1}” is not bound to variables – bound: {2}
+proměnná odvázat "<prvek>" <parametr> – např. proměnná odvázat "Kvádr 1" size.1 (parametr si nechá aktuální hodnotu)	variable unbind "<feature>" <parameter> – e.g. variable unbind "Box 1" size.1 (the parameter keeps its current value)
+proměnná přejmenovat <starý název> <nový název> – např. proměnná přejmenovat delka L	variable rename <old name> <new name> – e.g. variable rename length L
