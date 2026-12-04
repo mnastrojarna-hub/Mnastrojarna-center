@@ -94,8 +94,8 @@ Prvky:
  4. Díra 1 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [15; 15; 20], osa Z
  5. Díra 2 [hole, id #] ✓ úběr 1005,3 mm³ (6 % nástroje) · těleso platné – Ø8 skrz v [85; 45; 20], osa Z
 === run 3 ===
-→ doplněno kót: 8 – a6 2× Ø8 (2× Ø8 skrz) · a7 15 (poloha Díra 1 – X 15) · a8 15 (poloha Díra 1 – Y 15) · a9 85 (poloha Díra 2 – X 85) · a10 45 (poloha Díra 2 – Y 45) · a11 20 (poloha plochy F8 – Y 20) · a12 65 (poloha plochy F9 – X 65) · a13 40 (poloha plochy F11 – Y 40) – výsledek po vyhodnocení listu níže
-  rozmístěno bez překryvů: a6 2× Ø8 · a13 40
+→ doplněno kót: 8 – a5 2× Ø8 (2× Ø8 skrz) · a6 15 (poloha Díra 1 – X 15) · a7 15 (poloha Díra 1 – Y 15) · a8 85 (poloha Díra 2 – X 85) · a9 45 (poloha Díra 2 – Y 45) · a10 20 (poloha plochy F8 – Y 20) · a11 65 (poloha plochy F9 – X 65) · a12 40 (poloha plochy F11 – Y 40) – výsledek po vyhodnocení listu níže
+  rozmístěno bez překryvů: a12 40
 Kontrola kót: velikosti 4/4 · polohy 8/8 · pomocná tělesa (nekótují se): Nástroj (odebráno) · tolerance neověřeny (funkční prvky nevyznačeny)
 Kontrola kót: velikosti 4/4 · polohy 8/8 · pomocná tělesa (nekótují se): Nástroj (odebráno) · tolerance neověřeny (funkční prvky nevyznačeny)
 Velikosti:

@@ -130,6 +130,16 @@ describe("duplicity rotačních dílů – dokótovat je nevytvoří, kontrola j
     expect(x.codes).toContain("drawing.dim-duplicate");
   }, 300_000);
 
+  it("ruční Ø8 u první díry skupiny 2×: dokótovat doplní počet do té kóty (2× Ø8), ne druhou kótu téže kružnice", async () => {
+    const x = await sheetOf(['nový díl "Deska C"', "kvádr 100 60 20", "díra 8 skrz v 15 15", "díra 8 skrz v 85 45", "výkres A3 na šířku pohledy přední,horní", "kótovat", "výkres smazat vše", "výkres kóta průměr pohled horní střed 15 15 r 4", "výkres doplnit kóty", "výkres stav"]);
+    const onHole = x.anns.filter((a) => a.type === "dim" && a.kind === "diameter" && Math.hypot(a.c[0] - 15, a.c[1] + 15) < 0.01); // y pohledu dolů
+    expect(onHole.length).toBe(1);
+    expect((onHole[0] as { prefix?: string }).prefix ?? "").toMatch(/^2×/);
+    expect(dimDuplicates(x.res.views, x.anns)).toEqual([]);
+    expect(x.txt).toMatch(/Kontrola kót: velikosti (\d+)\/\1/);
+    expect(x.codes).not.toContain("drawing.dim-duplicate");
+  }, 300_000);
+
   it("týž Ø na dvou místech osy (osazení Ø100 dole, zápich Ø100 ↧5 nahoře) není duplicita; obrys Ø160 dvakrát ano", async () => {
     const x = await sheetOf(['nový díl "Kotouč S"', "válec 160 20", "válec 100 10 v 0 0 -10", "díra 100 hloubka 5 dno ploché v 0 0", "výkres A3", "výkres dokótovat", "výkres stav"]);
     expect(dimTexts(x, "front")).toContain("Ø100");

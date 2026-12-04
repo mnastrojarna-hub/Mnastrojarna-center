@@ -235,6 +235,19 @@ export type FillResult = {
 };
 
 const LIN = new Set(["horizontal", "vertical"]);
+/**
+ * `cand` je táž kóta kružnice jako `b`, jen s počtem kusů navíc („Ø8“ → „2× Ø8“, vd1): stejný pohled, druh (Ø / R),
+ * kružnice a předpona bez počtu; `b` bez přepsaného textu a bez počtu
+ */
+function countUpgrade(b: DrawingAnnotation, cand: DrawingAnnotation): boolean {
+  if (b.type !== "dim" || cand.type !== "dim" || b.text || b.view !== cand.view) return false;
+  if ((b.kind !== "diameter" && b.kind !== "radius") || (cand.kind !== "diameter" && cand.kind !== "radius") || cand.kind !== b.kind) return false;
+  if (Math.abs(b.r - cand.r) > 0.01 || Math.hypot(b.c[0] - cand.c[0], b.c[1] - cand.c[1]) > 0.01) return false;
+  const cnt = /^\s*\d+×\s*/;
+  const bare = (p: string) => p.replace(cnt, "").replace(/[Ø⌀R]/g, "").trim();
+  return !cnt.test(b.prefix ?? "") && cnt.test(cand.prefix ?? "") && bare(b.prefix ?? "") === bare(cand.prefix ?? "");
+}
+
 /** popisek kóty pro důvod „duplicitní“ (hodnota z geometrie jako na listu, pohled) */
 function dupLabel(b: DrawingAnnotation): string {
   if (b.type === "callout") return `${b.lines.join(" ")} (${b.view})`;
@@ -419,7 +432,14 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
         // vd1 (R4O1-13, REG4-2-3): týž rozměr jinde na listu (jiný pohled, jiný druh kóty – „52“ v půdorysu vedle navrženého
         // „Ø52“, „165 × 165“ vedle „Ø165“, R3 drážky na druhé straně osy; cad/drawing-dimdup.ts). Vygenerovanou / tímto
         // dokótováním přidanou prostou kótu nahradí navržená informativnější (Ø, R, popis); jinak se navržená nepřidá.
-        const xd = dimSameMeaning(res.views, anns, cand).filter((b) => b !== dup && !isAuxDim(b));
+        let xd = dimSameMeaning(res.views, anns, cand).filter((b) => b !== dup && !isAuxDim(b));
+        // týž Ø / R na téže kružnici bez počtu kusů („Ø8“ u první díry skupiny) a navržené „2× Ø8“: doplní se počet do té kóty
+        // (poloha, odsazení, id i tolerance zůstanou) – ne druhá kóta téže kružnice
+        const cntUp = !swap && xd.length === 1 && countUpgrade(xd[0], cand) ? xd[0] : undefined;
+        if (cntUp && cntUp.type === "dim") {
+          ann = { ...cntUp, prefix: newPre || undefined } as DrawingAnnotation;
+          xd = [];
+        }
         const xRemovable = xd.every((b) => b.type === "dim" && (!!b.auto || added.some((x) => x.ann === b)) && !b.text && dimDupRank(b) >= dimDupRank(cand) && dimDupRank(b) > 1);
         if (xd.length && !xRemovable) {
           why ||= tr("navržená kóta by byla duplicitní – týž rozměr už list kótuje ({0}); zadejte kótu ručně, nebo tu na listu upravte", xd.map(dupLabel).join(", "));
@@ -433,7 +453,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
           const suffix = auxSwap ? (keep.suffix ?? "").replace(/\)\s*$/, "") || undefined : keep.suffix;
           ann = { ...keep, id: ann.id, prefix: newPre || undefined, suffix, ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
         }
-        const next = [...anns.filter((b) => (!swap || b !== dup) && !xd.includes(b)), ann];
+        const next = cntUp ? anns.map((b) => (b === cntUp ? ann : b)) : [...anns.filter((b) => (!swap || b !== dup) && !xd.includes(b)), ann];
         const r2 = sheetDimCheck(doc, res, next, o);
         const it2 = r2?.items.find((q) => q.id === item.id);
         let better = !!r2 && (ours || auxSwap ? missingItems(r2).length < missingItems(r!).length : !it2 || !isMissing(it2) || (it2.status === "partial" && item.status === "missing") || missingItems(r2).length < missingItems(r!).length);
