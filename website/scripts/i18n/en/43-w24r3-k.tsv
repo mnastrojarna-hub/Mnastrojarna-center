@@ -48,3 +48,4 @@ značka středu se zadává v pohledu, ne v detailu – použijte pohled, ze kte
 Značka středu tohoto oblouku už na listu je.	This arc already has a center mark on the sheet.
 značka středu: nečekané „{0}“ – {1}	center mark: unexpected “{0}” – {1}
 značka středu: poloměr musí být kladné číslo	center mark: radius must be a positive number
+Klikněte kamkoli na list – text se vloží do bloku nad razítkem.	Click anywhere on the sheet – the text goes into the block above the title block.

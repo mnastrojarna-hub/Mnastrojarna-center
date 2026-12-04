@@ -3814,6 +3814,7 @@ export const EN: Record<string, string> = {
  "Klikněte do pravoúhlého pohledu.": "Click into a principal view.",
  "Klikněte dovnitř křivky, ne na její konec.": "Click inside the curve, not at its end.",
  "klikněte dovnitř uzavřené oblasti": "click inside a closed area",
+ "Klikněte kamkoli na list – text se vloží do bloku nad razítkem.": "Click anywhere on the sheet – the text goes into the block above the title block.",
  "Klikněte na 2 body geometrie (přichytávání k vrcholům) a pak na místo kótovací čáry. Vybráno {0}/3.": "Click 2 geometry points (snapping to vertices), then the dimension line position. Selected {0}/3.",
  "Klikněte na bod zdroje, který se má položit na dráhu (např. roh)": "Click the source point that should lie on the path (e.g. a corner)",
  "Klikněte na bod, hranu, plochu nebo těleso. Druhá entita změří vzdálenost a úhel mezi nimi.": "Click a point, edge, face or body. A second entity measures the distance and angle between them.",
