@@ -30,6 +30,7 @@ import {
   XYZ,
 } from "@node-projects/acad-ts";
 import type { DText, DrawingResult, Layer as DLayer, Poly } from "../drawing";
+import { cadArcAngles, polyArcOk } from "../drawing-arcs";
 import { imageRects, nearestAci } from "../title-block";
 import { circleFrom3, entityPath } from "../sketch";
 import type { SketchEntity, Vec2 } from "../types";
@@ -168,6 +169,16 @@ function addPoly(ctx: Ctx, p: Poly, H: number) {
     return;
   }
   if (p.pts.length < 2) return;
+  // přesný oblouk / kružnice (K5 – A3, E5): entita ARC / CIRCLE, ne lomená čára
+  const arc = polyArcOk(p);
+  if (arc) {
+    const g = cadArcAngles(arc);
+    const ent: Entity = g.full ? new Circle(new XYZ(arc.c[0], Y(arc.c[1]), 0), arc.r) : new Arc(new XYZ(arc.c[0], Y(arc.c[1]), 0), arc.r, g.start, g.end);
+    ent.layer = layer;
+    if (p.width != null) ent.lineWeight = weight(p.width, LineWeightType.ByLayer);
+    ctx.doc.entities!.add(ent);
+    return;
+  }
   const pl = new LwPolyline(p.pts.map(([x, y]) => new XY(x, Y(y))));
   pl.layer = layer;
   if (p.width != null) pl.lineWeight = weight(p.width, LineWeightType.ByLayer);

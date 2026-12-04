@@ -6,7 +6,7 @@ import { tr } from "./i18n";
 import { parseDataUrl } from "./title-logo";
 import { svgPdfPaths } from "./title-logo-svg";
 import { hostFont } from "./host-assets";
-import { LAYER_STYLE, type DrawingResult } from "./drawing";
+import { LAYER_STYLE, polyArcOk, type DrawingResult, type PolyArc } from "./drawing";
 import { fontSafe } from "./drawing-symbols";
 
 export type PdfFonts = { regular: ArrayBuffer; bold?: ArrayBuffer };
@@ -39,6 +39,26 @@ const DASH: Record<string, number[]> = {
 };
 
 const PT_PER_MM = 72 / 25.4;
+
+/**
+ * Oblouk jako kubické Bézierovy křivky (PDF nemá příkaz oblouku): úseky ≤ 45°, kontrolní body k = 4/3 · tan(Δ/4) · R –
+ * radiální odchylka ≈ 4·10⁻⁶ · R (R250 na listu 1 : 2 = 0,0005 mm).
+ */
+export function arcBeziers(a: PolyArc): { start: [number, number]; curves: [number, number, number, number, number, number][] } {
+  const n = Math.max(1, Math.ceil(Math.abs(a.da) / (Math.PI / 4)));
+  const d = a.da / n;
+  const k = (4 / 3) * Math.tan(d / 4) * a.r;
+  const P = (t: number): [number, number] => [a.c[0] + a.r * Math.cos(t), a.c[1] + a.r * Math.sin(t)];
+  const curves: [number, number, number, number, number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const t0 = a.a0 + d * i;
+    const t1 = t0 + d;
+    const p0 = P(t0);
+    const p1 = P(t1);
+    curves.push([p0[0] - k * Math.sin(t0), p0[1] + k * Math.cos(t0), p1[0] + k * Math.sin(t1), p1[1] - k * Math.cos(t1), p1[0], p1[1]]);
+  }
+  return { start: P(a.a0), curves };
+}
 
 export async function drawingToPdf(d: Pick<DrawingResult, "sheet" | "polys" | "texts"> & { title?: string; info?: PdfInfo }, fonts?: PdfFonts): Promise<Blob> {
   return drawingsToPdf([d], d.title, fonts, d.info);
@@ -132,6 +152,15 @@ function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
     pdf.setLineWidth(p.width ?? st.w);
     const dash = p.width == null ? DASH[p.layer] : undefined;
     pdf.setLineDashPattern(dash ?? [], 0);
+    const arc = polyArcOk(p);
+    if (arc) {
+      // přesný oblouk (K5 – A3): Bézierovy křivky po ≤ 45° (odchylka < 0,00001 × R), ne lomená čára
+      const bz = arcBeziers(arc);
+      pdf.moveTo(bz.start[0], bz.start[1]);
+      for (const c of bz.curves) pdf.curveTo(c[0], c[1], c[2], c[3], c[4], c[5]);
+      pdf.stroke();
+      continue;
+    }
     pdf.moveTo(p.pts[0][0], p.pts[0][1]);
     for (let i = 1; i < p.pts.length; i++) pdf.lineTo(p.pts[i][0], p.pts[i][1]);
     pdf.stroke();

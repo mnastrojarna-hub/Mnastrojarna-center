@@ -431,9 +431,10 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
   let how = "";
   if ("c" in dim) {
     const c = agentToView(dim.c);
-    inView(v, c, name);
     const tolC = Math.max(0.02, 0.5 / v.s);
     const arcs = ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc" && near(e.c, c, tolC));
+    // velký oblouk (R250) má střed daleko mimo pohled – stačí, že oblouk se středem v pohledu je (R16, vlna 24 kolo 3)
+    if (!arcs.length) inView(v, c, name);
     const radii = [...new Set(arcs.map((e) => Math.round(e.r * 1000) / 1000))].sort((x, y) => x - y);
     let r: number | undefined;
     if (dim.r !== undefined) r = radii.find((x) => Math.abs(x - dim.r!) <= Math.max(tolC, 0.01 * dim.r!));
