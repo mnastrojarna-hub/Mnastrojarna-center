@@ -12577,6 +12577,7 @@ export const DE: Record<string, string> = {
  "výraz „{0}“ neobsahuje proměnnou – číslo zadejte bez „=“ ({1}={0})": "der Ausdruck „{0}“ enthält keine Variable – Zahl ohne „=“ angeben ({1}={0})",
  "výraz nejde zapsat na řádek": "der Ausdruck lässt sich nicht in eine Zeile schreiben",
  "Výraz proměnné": "Variablenausdruck",
+ "Výrazy a hodnoty proměnných jsou v jednotkách modelu – délky v mm, úhly ve stupních (1 in = 25,4 mm). Palce z Nastavení platí pro pole parametrů, skicář, měření a stavový řádek, ne pro proměnné.": "Ausdrücke und Variablenwerte sind in Modelleinheiten – Längen in mm, Winkel in Grad (1 in = 25,4 mm). Zoll aus den Einstellungen gilt für Parameterfelder, Skizzierer, Messungen und Statusleiste, nicht für Variablen.",
  "výrobce": "Hersteller",
  "Výrobce": "Hersteller",
  "výrobce „{0}“": "Hersteller „{0}“",

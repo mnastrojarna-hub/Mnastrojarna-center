@@ -2242,14 +2242,14 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     const m = new Map(entities.map((x) => [x.id, x]));
     if (ps.length === 1) {
       const p = ps[0];
-      if (p.kind === "point") return { title: tr("Bod"), rows: [["X", fmt(p.p[0], 3)], ["Y", fmt(p.p[1], 3)]] };
+      if (p.kind === "point") return { title: tr("Bod"), rows: [["X", `${fmt(p.p[0], 3)} mm`], ["Y", `${fmt(p.p[1], 3)} mm`]] }; // B45 (r4): souřadnice s jednotkou → v palcích také
       if (p.kind === "line") {
         const l = refLine(m, p.ref)!;
         return { title: tr("Úsečka"), rows: [[tr("Délka"), `${fmt(dist(l[0], l[1]), 3)} mm`], [tr("Úhel k ose X"), `${fmt(((angDeg(l[0], l[1]) % 360) + 360) % 360, 2)}°`]] };
       }
       if (p.kind === "circle") {
         const c = refCircle(m, p.ref)!;
-        return { title: tr("Kružnice / oblouk"), rows: [[tr("Poloměr"), `${fmt(c.r, 3)} mm`], [tr("Průměr"), `${fmt(c.r * 2, 3)} mm`], [tr("Obvod"), `${fmt(2 * Math.PI * c.r, 3)} mm`], [tr("Střed"), `${fmt(c.c[0], 2)} ; ${fmt(c.c[1], 2)}`]] };
+        return { title: tr("Kružnice / oblouk"), rows: [[tr("Poloměr"), `${fmt(c.r, 3)} mm`], [tr("Průměr"), `${fmt(c.r * 2, 3)} mm`], [tr("Obvod"), `${fmt(2 * Math.PI * c.r, 3)} mm`], [tr("Střed"), `${fmt(c.c[0], 2)} mm ; ${fmt(c.c[1], 2)} mm`]] };
       }
       return { title: tr("Entita"), rows: [] };
     }
@@ -2257,7 +2257,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     const P = (x: Pick): Vec2 | null => (x.kind === "point" ? x.p : null);
     const pa = P(a);
     const pb = P(b);
-    if (pa && pb) return { title: tr("Vzdálenost bodů"), line: [pa, pb], rows: [[tr("Vzdálenost"), `${fmt(dist(pa, pb), 3)} mm`], ["ΔX", fmt(Math.abs(pb[0] - pa[0]), 3)], ["ΔY", fmt(Math.abs(pb[1] - pa[1]), 3)], [tr("Úhel"), `${fmt(angDeg(pa, pb), 2)}°`]] };
+    if (pa && pb) return { title: tr("Vzdálenost bodů"), line: [pa, pb], rows: [[tr("Vzdálenost"), `${fmt(dist(pa, pb), 3)} mm`], ["ΔX", `${fmt(Math.abs(pb[0] - pa[0]), 3)} mm`], ["ΔY", `${fmt(Math.abs(pb[1] - pa[1]), 3)} mm`], [tr("Úhel"), `${fmt(angDeg(pa, pb), 2)}°`]] };
     if (a.kind === "line" && b.kind === "line") {
       const la = refLine(m, a.ref)!;
       const lb = refLine(m, b.ref)!;
@@ -2960,8 +2960,9 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
       return <polyline data-sketch-preview={tool} points={path.map(P).join(" ")} {...stroke} />;
     }
     if (!c) return null;
-    const label = (p: Vec2, s: string) => {
+    const label = (p: Vec2, s0: string) => {
       const [x, y] = toPx(p);
+      const s = fmtResultText(s0, du); // B45 (r4): délky a úhly u kurzoru v jednotce a s desetinnými místy z Nastavení
       return (
         <g>
           <rect x={x + 12} y={y + 10} width={s.length * 6.6 + 12} height={19} rx={4} fill="#1f2933" opacity={0.92} />
@@ -2974,7 +2975,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     const ghost = (es: SketchEntity[]) => es.map((e) => <polyline key={e.id} points={entityPath(e).pts.map(P).join(" ")} {...stroke} />);
     if (SEL_TOOLS.has(tool) && phase === 1) {
       const chosen = entities.filter((e) => sel.has(e.id));
-      if ((tool === "move" || tool === "copy") && pts.length) return <g>{ghost(chosen.map((e) => transformEntity(e, xfMove(sub(c, pts[0])), true)))}{label(c, tr("Δ {0} ; {1}", fmt(c[0] - pts[0][0]), fmt(c[1] - pts[0][1])))}</g>;
+      if ((tool === "move" || tool === "copy") && pts.length) return <g>{ghost(chosen.map((e) => transformEntity(e, xfMove(sub(c, pts[0])), true)))}{label(c, tr("Δ {0} ; {1}", `${fmt(c[0] - pts[0][0])} mm`, `${fmt(c[1] - pts[0][1])} mm`))}</g>;
       if (tool === "rotate" && pts.length === 2) {
         const a = dynNum("ang") ?? angDeg(pts[0], c) - angDeg(pts[0], pts[1]);
         return <g>{ghost(chosen.map((e) => transformEntity(e, xfRotate(pts[0], a), true)))}{label(c, `${fmt(a)}°`)}</g>;

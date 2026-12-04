@@ -15,6 +15,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import type { RMenuEntry } from "./ribbon";
+import { useDisplayUnits } from "./use-display-units";
 
 export const FEATURE_TONE: Record<string, Tone> = {
   sketch: "sketch",
@@ -337,6 +338,21 @@ export function Manager({
 
 const fmt = (n: number | undefined) => (n == null || !Number.isFinite(n) ? "—" : (Math.round(n * 1e4) / 1e4).toLocaleString(cadLocale()));
 
+/**
+ * QA3-B45 (vlna 24 r4): proměnné jsou čísla bez jednotky a výrazy počítají v jednotkách modelu (délky mm, úhly °) – jedna
+ * proměnná může řídit délku, úhel i počet. Při palcích v Nastavení to panel řekne výslovně (omezený rozsah volby jednotek
+ * je označený, ne tichý); pole parametrů, skicář, měření a stavový řádek palce používají.
+ */
+function VarUnitsNote() {
+  const du = useDisplayUnits();
+  if (du.units !== "inch") return null;
+  return (
+    <p data-vars-units-note className="mx-1 mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] leading-snug text-amber-900">
+      {tr("Výrazy a hodnoty proměnných jsou v jednotkách modelu – délky v mm, úhly ve stupních (1 in = 25,4 mm). Palce z Nastavení platí pro pole parametrů, skicář, měření a stavový řádek, ne pro proměnné.")}
+    </p>
+  );
+}
+
 function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Record<string, number>; errors: string[]; onCommit: (d: CadDoc) => void }) {
   const vars = doc.variables ?? [];
   const set = (next: Variable[]) => onCommit({ ...doc, variables: next });
@@ -347,6 +363,7 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
       <p className="px-1 pb-2 leading-relaxed text-[#6b7785]">
         {tr("Proměnné řídí rozměry modelu. V poli parametru napište název proměnné nebo výraz (např.")}{" "}<code className="rounded bg-[#eef2f6] px-1">=d/2+3</code>).
       </p>
+      <VarUnitsNote />
       <table className="w-full border-collapse">
         <thead>
           <tr className="text-left text-[10px] uppercase tracking-wider text-[#8a95a3]">

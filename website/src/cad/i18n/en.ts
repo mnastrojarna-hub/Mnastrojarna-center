@@ -12577,6 +12577,7 @@ export const EN: Record<string, string> = {
  "výraz „{0}“ neobsahuje proměnnou – číslo zadejte bez „=“ ({1}={0})": "the expression “{0}” contains no variable – give a number without “=” ({1}={0})",
  "výraz nejde zapsat na řádek": "the expression cannot be written on a line",
  "Výraz proměnné": "Variable expression",
+ "Výrazy a hodnoty proměnných jsou v jednotkách modelu – délky v mm, úhly ve stupních (1 in = 25,4 mm). Palce z Nastavení platí pro pole parametrů, skicář, měření a stavový řádek, ne pro proměnné.": "Expressions and variable values are in model units – lengths in mm, angles in degrees (1 in = 25.4 mm). Inches from Settings apply to parameter fields, the sketcher, measurements and the status bar, not to variables.",
  "výrobce": "vendor",
  "Výrobce": "Vendor",
  "výrobce „{0}“": "vendor “{0}”",
