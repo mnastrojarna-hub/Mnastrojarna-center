@@ -1,7 +1,9 @@
 /**
  * Přenos živé relace za JEDNÍM rozhraním (vlna 24, kolo 5 – K13): relace (session.ts) neví, kudy zprávy jdou.
  *  – SupabaseTransport: Supabase Realtime (Broadcast + Presence) přes vlastního klienta realtime.ts – hlavní cesta;
- *  – PhpTransport: nouzový režim „omezené spojení“ přes public/cad/share/store.php (PHP 5.6) – zatím jen rozhraní (L4);
+ *  – PhpTransport (php.ts): nouzový režim „omezené spojení“ přes public/cad/share/store.php (PHP 5.6) – dotazování po ~1 s;
+ *  – AutoTransport: Supabase jako hlavní cesta, PHP jako záloha (výpadek služby / síť bez WebSocketu) i most k účastníkům,
+ *    kteří jsou jen na PHP (souběh: zprávy jdou oběma cestami, relace duplicity zahodí podle odesílatele a pořadí);
  *  – MemoryTransport: paměťová pro testy – umí zpoždění, kolísání, ztráty zpráv, výpadek a pozdní příchod.
  * Zprávy jsou obyčejné objekty JSON (už zašifrované relací); přenos je jen přeposílá ostatním v kanálu (ne odesílateli).
  */
@@ -11,7 +13,10 @@ import { RealtimeSocket, type PresenceState, type RtChannelState, type WsCtor } 
 export type { PresenceState };
 export type WireMsg = Record<string, unknown>;
 /** stav spojení pro účastníka: zelená / oranžová „obnovuji“ / šedá „offline“ (L10) */
-export type LiveConnState = "online" | "connecting" | "offline";
+/** limited = nouzový režim přes PHP (omezené spojení – pomalejší, ale nic se neztrácí) */
+export type LiveConnState = "online" | "limited" | "connecting" | "offline";
+/** je spojení použitelné (online nebo nouzový režim) */
+export const connUp = (s: LiveConnState) => s === "online" || s === "limited";
 
 export interface LiveRoom {
   readonly topic: string;
@@ -27,9 +32,11 @@ export interface LiveRoom {
   leave(): Promise<void>;
 }
 export interface LiveTransport {
-  readonly kind: "supabase" | "php" | "memory";
+  readonly kind: "supabase" | "php" | "memory" | "auto";
   /** vstoupí do kanálu `topic`; `presenceKey` = id účastníka v presence */
   join(topic: string, presenceKey: string): Promise<LiveRoom>;
+  /** místnost hned (zprávy čekají ve frontě) + slib vstupu – AutoTransport nečeká na hlavní přenos donekonečna */
+  open?(topic: string, presenceKey: string): { room: LiveRoom; joined: Promise<void> };
   /** stav celého spojení */
   state(): LiveConnState;
   close(): void;
@@ -50,6 +57,11 @@ export class SupabaseTransport implements LiveTransport {
     return this.socket.status === "open" ? "online" : this.socket.status === "connecting" ? "connecting" : "offline";
   }
   async join(topic: string, presenceKey: string): Promise<LiveRoom> {
+    const o = this.open(topic, presenceKey);
+    await o.joined;
+    return o.room;
+  }
+  open(topic: string, presenceKey: string): { room: LiveRoom; joined: Promise<void> } {
     const ch = this.socket.channel(`mncad:${topic}`, { presenceKey });
     const room: LiveRoom = {
       topic,
@@ -62,29 +74,16 @@ export class SupabaseTransport implements LiveTransport {
       onState: (cb) => ch.onState((s) => cb(rtState(s))),
       leave: () => ch.leave(),
     };
-    await ch.join();
-    return room;
+    return { room, joined: ch.join() };
+  }
+  /** síť je zpět (prohlížeč „online“): nové spojení hned, ne až po odstupu opětovného připojení */
+  reconnectNow() {
+    this.socket.dropSocket();
+    this.socket.connect();
   }
   close() {
     this.socket.disconnect();
   }
-}
-
-/* ───────────────────────── PHP nouzový režim (L4) ───────────────────────── */
-/**
- * Nouzový režim „omezené spojení“ přes store.php (PHP 5.6.40 na Hosting90): dotazování po ~1 s, pomalejší, ale bez
- * ztráty práce. Zatím jen rozhraní – implementace v etapě L4 (poznámky kola 5).
- */
-export class PhpTransport implements LiveTransport {
-  readonly kind = "php" as const;
-  constructor(readonly store: string) {}
-  state(): LiveConnState {
-    return "offline";
-  }
-  join(): Promise<LiveRoom> {
-    return Promise.reject(new Error("live: nouzový režim přes PHP zatím není (etapa L4)"));
-  }
-  close() {}
 }
 
 /* ───────────────────────── paměťová (testy) ───────────────────────── */
