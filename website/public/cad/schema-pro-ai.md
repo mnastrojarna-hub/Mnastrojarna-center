@@ -151,7 +151,8 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `sestava pružina nová [d 2] [De 20] [L0 35] [n 6] [tuhost c] [blok Ln] mezi "A" Ø21 "B" horní [v x y z] [do děr vzoru] [název "P"]` · `sestava pružina "P" mezi "A" "B" do děr vzoru` | nová pružina z tabulky mezi díly (osa z díry / roviny, zámek k A) a kopie do všech děr vzoru (viz „Pružina v sestavě“) |
 | `pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e]` · `pohyb hmotnost "X" kg` · `pohyb síla vazba N F` · `pohyb kinematika` | dynamická pohybová studie: síly pružin, gravitace a zadané síly hýbou díly, dorazy s odrazem (viz „Dynamika“) |
 | `pohyb kvazistatika` · `pohyb kinematika` · `pohyb automaticky` · `pohyb motor … na mezi stop|chyba` · `sestava vazba N preferovat min|max|ne` | režim a úroveň studie, motor na mezi, preferovaná strana meze (viz „Režim studie, priorita podmínek“) |
-| `sestava pole "X" N rozteč P [směr Y]` · `sestava pole "X" kruhové N [osa Z] [v cx cy cz]` · `sestava zrcadlit "X" YZ` · `sestava šroub "Deska" Ø9 [matice] [bez podložky]` | pole, zrcadlení, šroubový spoj do díry |
+| `sestava pole "X" N rozteč P [směr Y]` · `sestava pole "X" kruhové N [osa Z] [v cx cy cz]` · `sestava zrcadlit "X" YZ [tvar]` · `sestava šroub "Deska" Ø9 [matice] [bez podložky]` | pole, zrcadlení (`tvar` = zrcadlový díl, bez volby jen poloha), šroubový spoj do díry |
+| `sestava odvozený díl [jako "Rám"] [oddělené]` · `sestava odvozený obnovit` | svařenec / odvozený díl ze sestavy v nové záložce (s vazbou na sestavu); obnova po změně sestavy |
 | `sestava podsestava "A" "B" [jako "…"]` · `sestava rozpustit "P"` · `sestava upravit "X"` … `sestava hotovo` · `sestava otevřít "X"` | podsestavy, úprava dílu v kontextu sestavy |
 | `kusovník [strukturovaně] [csv]` · `rám formy [šířka délka] [dutina X Y H] …` · `záložky` · `záložka "název"|N` · `zavřít záložku` | kusovník do protokolu, rám vstřikovací formy, záložky dokumentů |
 | `výkres` | otevře výkres otevřeného dokumentu v záložce |
@@ -827,8 +828,17 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    po přesunu se vazby přepočítají (přesunutá komponenta drží). `sestava odebrat "X"` (i s jejími vazbami),
    `sestava duplikovat "X" [posun 50 0 0]`, `sestava izolovat "X"`, `sestava zobrazit vše`.
 7. `sestava pole "X" 4 rozteč 25 [směr Y|dx dy dz]`, `sestava pole "X" kruhové 6 [úhel 360] [osa Z] [v cx cy cz]` (kopie
-   „X (2)“…), `sestava zrcadlit "X" YZ [odsazení N]`, `sestava šroub "Deska" Ø9|F8 [matice] [bez podložky] [obráceně]` –
+   „X (2)“…), `sestava zrcadlit "X" YZ [odsazení N] [tvar|poloha]`, `sestava šroub "Deska" Ø9|F8 [matice] [bez podložky] [obráceně]` –
    šroub ISO 4762 podle průměru díry, délka podle tloušťky, hlava nahoře (`obráceně` = dole), vazba Souosost.
+   **Zrcadlení komponenty (Q-U07):** bez volby (`poloha`) se zrcadlí jen poloha počátku a natočení – tvar dílu zůstává
+   (zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek). `tvar` (EN `geometry`, DE `geometrisch`)
+   = **zrcadlový díl**: přesný zrcadlový obraz (levý × pravý díl), nová položka kusovníku „X (zrcadlový)“ bez čísla výkresu.
+   Protokol vypíše `rozsah X 55…60 · Y … · Z …` kopie – pouzdro X0…5 na X−60 zrcadlené podle YZ: `tvar` X55…60, `poloha` X60…65.
+   **Svařenec / odvozený díl (GUI-B09):** `sestava odvozený díl [jako "Rám"] [oddělené]` (EN `assembly derived part`,
+   DE `baugruppe abgeleitet teil`) založí v nové záložce díl „Sestava – svařenec“ s prvkem Odvozený díl ze sestavy: komponenty
+   na svých místech sloučené do jednoho tělesa (`oddělené` = více objemů v jednom dílu). Vazba na zdroj: po změně dílu
+   `sestava obnovit vše` v sestavě, potom v odvozeném dílu `sestava odvozený obnovit` (✓ obnoven / ✓ už odpovídá / ℹ sestava
+   není otevřená). V aplikaci tlačítko **Svařenec / odvozený díl** (karta Sestava) a ve formuláři prvku **Obnovit ze sestavy**.
 8. `sestava podsestava "A" "B" [jako "Vedení"]` (vazby se převedou), `sestava rozpustit "Vedení"`;
    `sestava upravit "Čep"` → další řádky pracují s dílem (`díra 3 skrz v 0 0`…) → `sestava hotovo` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); `sestava otevřít "Čep"` = kopie v nové záložce.
@@ -1437,6 +1447,11 @@ akce sheet.dxf
 - Referenční bod s odsazením místo absolutních souřadnic (asociativní – sleduje změnu rodiče): `upravit "Jazýček 1"
   atRef={"kind":"vertex","index":3} atDx=20 atDy=-15` (odsazení v globálních osách roviny plochy: u vodorovné X, Y); bod z `atRef` se přidá
   před `points` (ty mohou zůstat prázdné). V GUI pole „Referenční bod (klik v modelu)“ a dvě odsazení.
+- Řada / mřížka s roztečí (vlna 24 kolo 4, Q-U04): `plech žaluzie 40 8 3 v -50 0 opakovat 3 rozteč 30 [řady 2 rozteč 20]`
+  (EN `repeat 3 pitch 30 rows 2 pitch 20`, DE `wiederholen 3 teilung 30 reihen 2 teilung 20`); každý zadaný bod (i bod z
+  `atRef`) je první kus, řada jde po 1. ose plochy (u vodorovné X), řady po 2. ose (Y, jinak Z), záporná rozteč = opačně.
+  Obecně `upravit "Žaluzie 1" count=3 pitch=30 count2=2 pitch2=20`; v GUI pole „Opakovat – počet kusů v řadě“, „Rozteč v
+  řadě“, „Počet řad“, „Rozteč řad“. Necelý počet nebo nulová rozteč = chyba; překryv kusů hlásí „zvětšete rozteč“.
 - Výkres: úhlopříčky křížového zlomu jsou hrany modelu (kreslí se v pohledech), poznámka `KŘÍŽOVÝ ZLOM 1,5° nahoru` se doplní
   do patičky nad razítkem. Ohraňování a tváření nástroji pro výrobu (lis, nástroj) zůstává na technologovi – model je
   geometricky přesná skořepina, tenčení materiálu se nemodeluje.
@@ -2175,6 +2190,13 @@ draft = 2D výkres v nové záložce – **DXF a DWG se s auto / tab / draft ote
 dokončení importu a výpočtu a vrátí protokol + stav dokumentu; chyba (nepodporovaný formát, prázdný soubor) = výjimka
 s důvodem. Export skici do DXF: `await window.mncad.exportFile("dxf", { sketch: "Skica 1" })` (výchozí otevřená, jinak
 poslední skica).
+**Referenční síť** (vlna 24 kolo 4, A5): síťový model (STL, OBJ, 3MF, glTF, PLY, OFF) nad 60 tis. trojúhelníků se otevře jako
+**referenční síť** – prvek Import s `ref=ano` se nepřevádí na těleso (sešití plošek trvalo u 390 tis. trojúhelníků minuty),
+zobrazí se a měří nad trojúhelníky: `stav` / strom prvku `referenční síť 388 800 trojúhelníků · 100 × 100 × 100 mm · plocha ≈ 600 cm²
+· objem ≈ 1 000 cm³ · … ms (bez převodu na těleso)` (objem jen u uzavřené sítě, jinak „síť není uzavřená (N hran bez páru) – objem se
+neurčí“ a ⚠ geom.volume-failed), metriky dílu přibližné (`refMesh=` trojúhelníků). V aplikaci Měřit: klik na síť = bod (přichytí
+se k vrcholu trojúhelníku), dva body = vzdálenost a ΔX/ΔY/ΔZ. Na síť nejde navázat dalšími prvky – převod na těleso: ve vlastnostech
+prvku Import tlačítko „Převést na těleso“, textem `upravit "Import x.stl" ref=ne` (a zpět `ref=ano`). Menší sítě se převádějí jako dřív.
 
 **Obraz.** `await window.mncad.screenshot({ view: "iso", display: "shadedEdges", width: 1200, hints: true })` vrátí
 `{ mime: "image/png", width, height, base64 }` – snímek 3D okna; při otevřené skice snímek skicáře (`target: "3d"`
@@ -3735,6 +3757,14 @@ posun) a `between` (kontakty mezi kroky). V aplikaci: Pohybová studie › „V�
 limit, „Kolize i mezi kroky“), výsledek s tlačítkem „Na minimum“ a grafem vůle po krocích (`data-clearance-chart`), úsečka
 nejbližších bodů v aktuálním kroku ve 3D i v náhledu bez WebGL (`data-gap-label`, pod limitem červená). Pružiny se mezi kroky
 spojitě nekontrolují (mění tvar).
+**Mez zjemnění** (vlna 24 kolo 4, Q-P1): půlení úseku má mez hloubky (výchozí 6 = 1/64 kroku) a rozpočet mezipoloh za studii
+(výchozí 4 × počet kroků, nejméně 64). Při natáčení s malou vůlí (rameno míjí díl o setiny mm) mez nestačí a souhrn řekne „spojitě jen
+částečně … mez zjemnění N×“; ⚠ `clash.uncertain` pak připíše „nebo vyšší mez zjemnění (nyní hloubka 6, mezipolohy 64)“. Mez je
+v nastavení studie: `pohyb vůle zjemnit hloubka 12 mezipolohy 2000` (EN `motion clearance refine depth 12 budget 2000`, DE
+`bewegung spiel verfeinern tiefe 12 zwischenlagen 2000`; hloubka 1–20, mezipolohy 16–20000, celé číslo, jinak chyba), skript dokumentu
+ji přenáší (`pohyb vůle hloubka 12 mezipolohy 2000`), v aplikaci pole „Hloubka zjemnění“ a „Mezipolohy celkem“ pod „Kolize i mezi
+kroky“ (`data-refine-limits`; na mezi výsledek ukáže `data-refine-hit`). Před přesnou vzdáleností v jádře se úsek nejdřív zkusí
+dokázat obálkami dílů v koncích úseku (předběžný test, stejný výsledek, méně výpočtů – `sweep.boxed`).
 
 **Platnost výsledků (žádné falešné zelené):** každý uložený výsledek platí jen pro dokument + revizi geometrie + konfiguraci +
 polohu mechanismu, pro které vznikl – na jinou záložku se nikdy nepřenese. Ve `stav` (řádek `= … status`): `clash=-` =
@@ -3966,7 +3996,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; body?: s
   | { type: "pattern"; featureId: string; kind: "sketch"; sketchId: string; skip?: number[]; featureIds?: string[]; geometryOnly?: boolean }
   | { type: "pattern"; featureId: string; kind: "fill"; sketchId: string; spacing: number; margin: number; layout: "grid" | "stagger" | "circular"; skip?: number[]; featureIds?: string[]; geometryOnly?: boolean }
   | { type: "mirror"; plane: PlaneName; offset: number; keepOriginal: boolean; planeDef?: PlaneDef; featureIds?: string[] }
-  | { type: "import"; fileName: string; format: KernelImportFormat | "iges"; data: string /* base64 */ }
+  | { type: "import"; fileName: string; format: KernelImportFormat | "iges"; data: string /* base64 */; /** A5 (w24r4): referenční síť – síťový model se nepřevádí na těleso, zobrazí a měří se nad trojúhelníky (cad/ref-mesh.ts) */ ref?: boolean }
   /** Tažení profilu po křivce (profil = uzavřená skica, dráha = skica s otevřenou/uzavřenou křivkou). */
   | { type: "sweep"; profileId: string; pathId: string; mode: BoolMode; frenet: boolean; guideId?: string; twist?: number; twistTurns?: number; thin?: Thin; circleRadius?: number; keepNormal?: boolean; transition?: "right" | "round" | "transformed"; scaleEnd?: number }
   /** Šablonování mezi 2+ skicami (profily v různých rovinách). */

@@ -169,7 +169,15 @@ export function clearanceCodes(res: Res, doc: CadDoc): ClrCode[] {
   }
   if (res.collisionsChecked) {
     const s = sweepOf(res);
-    if (s.mode === "partial") out.push({ code: "clash.uncertain", args: [s.unproven], text: tr("kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách; jemnější kroky: pohyb kroky N", s.unproven, s.unprovenAt.join(", ")) });
+    if (s.mode === "partial")
+      out.push({
+        code: "clash.uncertain",
+        args: [s.unproven],
+        text:
+          tr("kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách; jemnější kroky: pohyb kroky N", s.unproven, s.unprovenAt.join(", ")) +
+          // Q-P1 (w24r4): úseky na mezi zjemnění – mez je v nastavení vůle studie (hloubka půlení, mezipolohy)
+          (s.limits ? tr("; nebo vyšší mez zjemnění (nyní hloubka {0}, mezipolohy {1}): pohyb vůle zjemnit hloubka N mezipolohy M", s.limits.depth, s.limits.budget) : ""),
+      });
     else if (s.mode === "discrete") out.push({ code: "clash.discrete", args: [s.poses], text: sweepLabel(res) });
   }
   return out;

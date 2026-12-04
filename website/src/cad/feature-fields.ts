@@ -277,6 +277,7 @@ export function featureFields(): FieldTable {
         fileName: { k: "text", desc: tr("název souboru") },
         format: { k: "enum", values: ["step", "brep", "stl", "iges"], desc: tr("formát") },
         data: { k: "text", desc: tr("obsah souboru (base64) – raději window.mncad.importFile()") },
+        ref: B(tr("referenční síť – síťový model (STL) se nepřevádí na těleso, zobrazí a měří se nad trojúhelníky")),
       },
     },
     sweep: {

@@ -5,6 +5,7 @@
  * kót a razítka; uprostřed živý náhled listu (kolečko = zoom, tažení = posun); nahoře export PDF / DWG / DXF / SVG / tisk.
  */
 import { cadLocale, tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice"; // B10d: upozornění listu radí tlačítka / panely místo textových příkazů
 import { saveFile } from "@/lib/save-file";
 import { savedText } from "@/cad/save-text";
 import { isAutomation } from "@/lib/automation";
@@ -2079,7 +2080,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
             <span className="rounded-full bg-white/90 px-3 py-1 text-ink-700/70">{busy ? tr("Přepočítávám…") : res ? tr("{0} {1}×{2} mm · {3} · {4} ms", res.sheet.name, res.sheet.w, res.sheet.h, res.scale, ms) : "—"}</span>
             {res?.warnings.map((w) => (
               <span key={w} className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
-                {w}
+                {guiAdvice(w)}
               </span>
             ))}
             {(res?.issues ?? [])

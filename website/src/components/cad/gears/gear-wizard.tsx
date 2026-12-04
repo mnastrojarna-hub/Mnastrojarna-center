@@ -19,7 +19,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { cad } from "@/cad/client";
 import { tr } from "@/cad/i18n";
 import { KINDS, rowsToParams, type GearData, type GearKind, type PairKind } from "@/cad/gears";
-import { emptyDoc, uid, type BuildResult, type CadDoc, type Feature } from "@/cad/types";
+import type { BuildResult, CadDoc } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
 import { MiniViewport } from "../mini-viewport";
@@ -31,7 +31,7 @@ import { gearRefRow } from "./gear-ref-row";
 import { RefPickContext } from "../ref-field";
 import type { Ref } from "@/cad/refs";
 import { GearTable } from "./gear-table";
-import { currentData, currentPair, evaluate, featureData, gearLine, gearName, initState, isPart, loadLast, partHasBody, planCreate, planPair, protocolErrors, saveLast, wizardReducer, type Op, type OutMode, type Target } from "./wizard-state";
+import { currentData, currentPair, evaluate, gearLine, gearName, initState, isPart, loadLast, partHasBody, planCreate, planPair, PREVIEW_BUILD, previewDoc, protocolErrors, saveLast, wizardReducer, type Op, type OutMode, type Target } from "./wizard-state";
 
 /** co průvodce potřebuje od aplikace (podmnožina ExtActionApi) */
 export type GearWizardApi = {
@@ -120,8 +120,6 @@ function GearWizardHost() {
   );
 }
 
-/** tělo dočasného dílu pro 3D náhled (jen kolo, bez umístění) */
-const previewDoc = (kind: GearKind, data: GearData, out: OutMode): CadDoc => ({ ...emptyDoc("náhled"), features: [{ id: uid(), name: gearName(kind, data), type: "ext", ext: KINDS[kind].ext, data: { ...featureData({ kind, data, out: out === "teeth" ? "wheel" : out, op: "new", target: "this" }, false), position: [0, 0, 0], positionRef: undefined, axis: { kind: "axis", axis: "Z" }, turn: 0 } } as Feature] });
 
 export function GearWizard({ api, opts, onClose }: { api: GearWizardApi; opts: GearWizardOpts; onClose: () => void }) {
   const [s, dispatch] = useReducer(wizardReducer, opts, (o) => {
@@ -334,6 +332,7 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [built, setBuilt] = useState("");
+  const [ms, setMs] = useState<number | null>(null);
   const key = JSON.stringify([kind, data, out]);
   const auto = !(Number(data.z ?? data.N ?? 0) > 80);
   // klíč vyžádaný tlačítkem (velká kola se nestaví při každé změně tabulky)
@@ -346,7 +345,9 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
       const [k, d, o] = JSON.parse(want) as [GearKind, GearData, OutMode];
       setBusy(true);
       try {
-        const r = await cad.build(previewDoc(k, d, o));
+        const t0 = performance.now();
+        const r = await cad.build(previewDoc(k, d, o), PREVIEW_BUILD.quality, { light: PREVIEW_BUILD.light });
+        if (alive) setMs(Math.round(performance.now() - t0));
         if (!alive) return;
         setRes(r);
         const bad = r.status.find((x) => !x.ok);
@@ -382,6 +383,11 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
     <div className="relative h-48 overflow-hidden rounded border border-[#e3e8ee]" style={{ background: "linear-gradient(180deg,#9fb1c4 0%,#d3dce6 52%,#f3f5f8 100%)" }} data-gear-3d={busy ? "busy" : err ? "error" : res?.mesh ? "ready" : "on"}>
       <MiniViewport mesh={res?.mesh ?? null} color="#c9a46a" />
       {busy && <span className="absolute right-2 top-2 rounded bg-white/85 px-2 py-0.5 font-mono text-[10.5px] text-[#5b6776]">{tr("stavím…")}</span>}
+      {!busy && ms !== null && res?.mesh && (
+        <span data-gear-3d-ms={ms} className="absolute left-2 bottom-2 rounded bg-white/85 px-1.5 text-[10.5px] text-[#5b6776]" title={tr("Náhled má hrubší síť; přesný model vznikne po Vytvořit.")}>
+          {tr("náhled {0} ms · přesný po Vytvořit", ms)}
+        </span>
+      )}
       {!auto && built !== key && !busy && (
         <button type="button" onClick={() => setAsked(key)} className="absolute left-2 top-2 rounded bg-white/90 px-2 py-0.5 text-[11px] text-[#26303b] hover:text-brand">
           {tr("Obnovit 3D náhled")}

@@ -9,6 +9,7 @@
  */
 import { defaultIssueRev, fmtDate, nextRev, nowRev, sheetIssueLine, sheetState, type ModelId } from "@/cad/doc-outputs";
 import { tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice";
 import type { Outdated } from "@/cad/drawing-recompute";
 import type { CadDoc, DrawingDoc } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -59,7 +60,7 @@ export function IssueSection({ doc, sheet, mid, onIssue, onWithdraw }: { doc: Ca
   const rev = defaultIssueRev(doc, sheet, mid);
   return (
     <div data-issue-section={st} className={cn("mt-2 rounded border p-1.5 text-[11.5px] leading-snug", st === "stale" ? "border-amber-300 bg-amber-50 text-amber-900" : "border-ink-700/10 text-ink-700/70")}>
-      <div data-issue-state>{sheetIssueLine(doc, sheet, mid)}</div>
+      <div data-issue-state>{guiAdvice(sheetIssueLine(doc, sheet, mid))}</div>
       <div className="mt-1 flex gap-1">
         {onIssue && st !== "current" && (
           <button type="button" data-issue-btn={rev} onClick={() => onIssue(rev)} className="flex-1 rounded border border-ink-700/20 py-0.5 hover:border-brand hover:text-brand">

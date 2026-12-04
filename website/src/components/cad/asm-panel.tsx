@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, moldBaseIssues, patternIssue, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, moldBaseIssues, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -727,6 +727,8 @@ export function AsmProps({
   onFaceHover,
   onPattern,
   onMirror,
+  mirrorPreview,
+  onMirrorGhost,
   onBolt,
   bolting,
   onRun,
@@ -751,7 +753,11 @@ export function AsmProps({
   /** zvýraznění plochy v modelu při najetí na řádek seznamu ploch */
   onFaceHover?: (it: SelItem | null) => void;
   onPattern?: (p: CompPattern) => void;
-  onMirror?: (plane: PlaneName, offset: number) => void;
+  onMirror?: (plane: PlaneName, offset: number, mode: MirrorMode) => void;
+  /** Q-U07: náhled zrcadlení před potvrzením – rozsah kopie v souřadnicích sestavy („X 55…60 · …“), null = díl ještě není postavený */
+  mirrorPreview?: (plane: PlaneName, offset: number, mode: MirrorMode) => string | null;
+  /** Q-U07: duch zrcadlené kopie v modelu, dokud je zapnutý náhled (null = skrýt) */
+  onMirrorGhost?: (q: { plane: PlaneName; offset: number; mode: MirrorMode } | null) => void;
   onBolt?: (opts: { washer: boolean; nut: boolean }) => void;
   bolting?: boolean;
   /** textový příkaz z panelu (pružina mezi komponentami) – provede ho konzole aplikace */
@@ -762,6 +768,13 @@ export function AsmProps({
   const [pat, setPat] = useState<CompPattern>({ kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] });
   const [mirrorPlane, setMirrorPlane] = useState<PlaneName>("YZ");
   const [mirrorOffset, setMirrorOffset] = useState(0);
+  // Q-U07: zrcadlový díl (tvar) × kopie se zrcadlenou polohou; náhled (rozsah + duch v modelu) před potvrzením
+  const [mirrorMode, setMirrorMode] = useState<MirrorMode>("geometry");
+  const [mirrorShow, setMirrorShow] = useState(false);
+  useEffect(() => {
+    onMirrorGhost?.(mirrorShow ? { plane: mirrorPlane, offset: mirrorOffset, mode: mirrorMode } : null);
+  }, [mirrorShow, mirrorPlane, mirrorOffset, mirrorMode, onMirrorGhost]);
+  useEffect(() => () => onMirrorGhost?.(null), [onMirrorGhost, c.id]);
   const [bolt, setBolt] = useState({ washer: true, nut: false });
   const activeMode = mate && mate.mode !== "dir" ? mate.mode : null;
   const dirPicking = mate?.mode === "dir";
@@ -919,10 +932,47 @@ export function AsmProps({
             </div>
             <Num label={tr("Odsazení roviny")} value={mirrorOffset} onChange={setMirrorOffset} />
           </div>
-          <button type="button" onClick={() => onMirror(mirrorPlane, mirrorOffset)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9]">
-            {tr("Zrcadlit komponentu")}
-          </button>
-          <p data-mirror-note className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Zrcadlí se jen umístění (poloha počátku dílu a natočení), tvar dílu se nezrcadlí. Skutečnému zrcadlovému obrazu odpovídá jen díl souměrný podle roviny, která prochází jeho počátkem rovnoběžně s rovinou zrcadlení – jinak (např. čep s počátkem na čele) leží kopie posunutá. Zrcadlový díl vytvořte v editoru dílu prvkem Zrcadlit (celé těleso).")}</p>
+          <div data-mirror-mode={mirrorMode} className="mt-2 grid grid-cols-2 gap-1 rounded-md bg-[#eef2f6] p-0.5">
+            {(
+              [
+                ["geometry", tr("Zrcadlový díl")],
+                ["position", tr("Jen poloha")],
+              ] as [MirrorMode, string][]
+            ).map(([m, l]) => (
+              <button key={m} type="button" data-mirror-mode-opt={m} aria-pressed={mirrorMode === m} onClick={() => setMirrorMode(m)} className={cn("rounded py-1.5 text-[12px]", mirrorMode === m ? "bg-white font-medium shadow-sm" : "text-[#5b6776]")}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {(() => {
+            const range = mirrorPreview?.(mirrorPlane, mirrorOffset, mirrorMode) ?? null;
+            return (
+              <p data-mirror-preview={range ?? ""} className="mt-1.5 rounded bg-[#f6f8fa] px-2 py-1 text-[11px] leading-snug text-[#3d4a5a]">
+                {range ? tr("Kopie bude: {0}", range) : tr("Rozsah kopie se ukáže po načtení dílu.")}
+              </p>
+            );
+          })()}
+          <div className="mt-2 grid grid-cols-[auto_1fr] gap-2">
+            <button type="button" data-mirror-show aria-pressed={mirrorShow} onClick={() => setMirrorShow((v) => !v)} className={cn("rounded border px-3 py-1.5 text-[12px]", mirrorShow ? "border-brand bg-brand/10 text-brand" : "border-[#cfd6de] hover:bg-[#f3f6f9]")}>
+              {tr("Náhled")}
+            </button>
+            <button
+              type="button"
+              data-mirror-create
+              onClick={() => {
+                setMirrorShow(false);
+                onMirror(mirrorPlane, mirrorOffset, mirrorMode);
+              }}
+              className="rounded bg-[#2563eb] py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#1d4ed8]"
+            >
+              {tr("Zrcadlit komponentu")}
+            </button>
+          </div>
+          <p data-mirror-note className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">
+            {mirrorMode === "geometry"
+              ? tr("Zrcadlový díl: kopie je přesný zrcadlový obraz komponenty (levý × pravý díl) – nový díl v kusovníku, bez čísla výkresu.")
+              : tr("Jen poloha: zrcadlí se umístění (poloha počátku dílu a natočení), tvar dílu se nezrcadlí. Zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek – jinak leží kopie posunutá.")}
+          </p>
         </div>
       )}
       {onBolt && (

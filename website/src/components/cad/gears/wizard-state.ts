@@ -9,7 +9,7 @@
 import { bodiesAt, nextBodyName } from "@/cad/bodies";
 import { GEAR_KINDS, KINDS, PAIR_ROWS, gearDataRows, gearKeyValues, gearValidate, pairDefaults, pairScript, solvePair, type GearData, type GearDataRow, type GearKind, type GearRow, type Issue, type PairKind, type PairResult } from "@/cad/gears";
 import { tr } from "@/cad/i18n";
-import { uid, type CadDoc, type Feature } from "@/cad/types";
+import { emptyDoc, uid, type CadDoc, type Feature } from "@/cad/types";
 
 export type View = "gallery" | "table" | "pair";
 export type OutMode = "wheel" | "blank" | "teeth";
@@ -408,3 +408,13 @@ export const GALLERY: { label: () => string; kinds: GearKind[] }[] = [
 /** kontrola úplnosti galerie (test) */
 export const galleryKinds = () => GALLERY.flatMap((g) => g.kinds);
 export { GEAR_KINDS };
+
+/** tělo dočasného dílu pro 3D náhled (jen kolo, bez umístění) */
+export const previewDoc = (kind: GearKind, data: GearData, out: OutMode): CadDoc => ({ ...emptyDoc("náhled"), features: [{ id: uid(), name: gearName(kind, data), type: "ext", ext: KINDS[kind].ext, data: { ...featureData({ kind, data, out: out === "teeth" ? "wheel" : out, op: "new", target: "this" }, false), position: [0, 0, 0], positionRef: undefined, axis: { kind: "axis", axis: "Z" }, turn: 0 } } as Feature] });
+
+/**
+ * Q-X9 (vlna 24 kolo 4): 3D náhled v průvodci staví jádro v režimu náhledu – hrubší síť a metriky ze sítě (bez přesného objemu
+ * a kontroly platnosti B-rep, které u šroubových a šnekových ploch trvaly sekundy). Tvar je tentýž; přesný model (síť, objem,
+ * kontrola) vznikne až po Vytvořit v dílu.
+ */
+export const PREVIEW_BUILD = { quality: "draft", light: true } as const;

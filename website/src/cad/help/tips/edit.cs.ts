@@ -644,4 +644,12 @@ export default {
     cmd: "rám formy 246 296",
     note: "Rám se otevře v nové záložce; vložky do něj přidejte až potom (Vložit díl / model).",
   },
+  // ── Sestava › Díl ze sestavy (GUI-B09) ──
+  derive: {
+    what: "Založí v nové záložce díl „Sestava – svařenec“: díly sestavy na svých místech sloučené do jednoho tělesa.",
+    when: "Svařenec nebo jiný díl, který se vyrábí jako celek z dílů sestavy.",
+    steps: ["Sestavte díly (vazby, polohy).", "Klikněte na Svařenec / odvozený díl.", "Po změně sestavy otevřete prvek a klikněte na Obnovit ze sestavy."],
+    cmd: "sestava odvozený díl",
+    note: "Díl si pamatuje sestavu; ve formuláři prvku přepnete Sloučit (svařenec) × Oddělené objemy.",
+  },
 } satisfies Record<string, MicroTip>;

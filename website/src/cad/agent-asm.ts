@@ -78,7 +78,7 @@ export type AsmCmd =
   | { k: "isolate"; comp: string }
   | { k: "showAll" }
   | { k: "pattern"; comp: string; pattern: CompPattern }
-  | { k: "mirror"; comp: string; plane: "XY" | "XZ" | "YZ"; offset: number }
+  | { k: "mirror"; comp: string; plane: "XY" | "XZ" | "YZ"; offset: number; /** Q-U07: zrcadlový díl (tvar) místo kopie se zrcadlenou polohou */ mode?: "position" | "geometry" }
   | { k: "bolt"; comp: string; face?: FaceSpec; washer: boolean; nut: boolean; flip: boolean }
   | { k: "sub"; comps: string[]; name?: string }
   | { k: "dissolve"; comp: string }
@@ -88,6 +88,8 @@ export type AsmCmd =
   | { k: "bom"; structured: boolean; csv: boolean }
   /** obnova komponent z dílů záložek (asm-refresh.ts, bod 22g): `metaOnly` = jen číslo, materiál a druh */
   | { k: "refresh"; comps: string[] | "all"; metaOnly: boolean }
+  /** GUI-B09: svařenec / odvozený díl ze sestavy (cad/derived-part.ts) – nový díl v záložce; `refresh` = v odvozeném dílu převzít stav sestavy */
+  | { k: "derive"; name?: string; join: "fuse" | "keep"; refresh?: boolean }
   | { k: "moldbase"; params: MoldBaseParams; name?: string }
   | { k: "tabs" }
   | { k: "tab"; target: string | number }
@@ -151,8 +153,16 @@ const SUB: [AsmSub, Set<string>][] = [
   ["spring", W("pružina", "pružinu", "spring", "feder")],
   ["springs", W("pružiny", "springs", "federn")],
   ["refresh", W("obnovit", "aktualizovat", "refresh", "update", "aktualisieren")],
+  ["derive", W("odvozený", "odvozeny", "odvodit", "svařenec", "svarenec", "derived", "derive", "weldment", "abgeleitet", "ableiten", "schweißgruppe", "schweissgruppe")],
 ];
-type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh";
+type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive";
+/** sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit (GUI-B09) */
+const DERIVE = {
+  part: W("díl", "dil", "part", "teil"),
+  keep: W("oddělené", "oddělená", "oddelene", "tělesa", "separate", "bodies", "keep", "getrennt", "körper", "koerper"),
+  fuse: W("sloučit", "sloučené", "jedno", "fuse", "merged", "single", "vereinigen", "verschmelzen"),
+  refresh: W("obnovit", "aktualizovat", "refresh", "update", "aktualisieren"),
+};
 const ALL = W("vše", "všechny", "všechno", "all", "everything", "alle", "alles");
 /** sestava vazby přepočítat (resolve / neu berechnen) */
 const RESOLVE = W("přepočítat", "přepočti", "vyřešit", "resolve", "solve", "recompute", "neuberechnen", "berechnen", "aktualisieren");
@@ -528,9 +538,10 @@ function parseAssembly(c: Cur): AsmCmd {
     case "pattern":
       return parsePattern(c);
     case "mirror": {
-      const comp = compArg(c, tr("chybí název komponenty: sestava zrcadlit \"Čep\" XY|XZ|YZ [odsazení N]"));
+      const comp = compArg(c, tr("chybí název komponenty: sestava zrcadlit \"Čep\" XY|XZ|YZ [odsazení N] [tvar|poloha]"));
       let plane: "XY" | "XZ" | "YZ" = "YZ";
       let offset = 0;
+      let mode: "position" | "geometry" | undefined;
       while (!c.done) {
         const u = c.peek()!.t.toUpperCase();
         if (u === "XY" || u === "XZ" || u === "YZ") {
@@ -539,9 +550,15 @@ function parseAssembly(c: Cur): AsmCmd {
         } else if (c.is(O.offset)) {
           c.i++;
           offset = c.num(tr("odsazení"));
-        } else throw new Error(tr("sestava zrcadlit: neznámá volba „{0}“ – XY | XZ | YZ, odsazení N", c.peek()!.t));
+        } else if (c.is(MIRROR_GEOM)) {
+          c.i++;
+          mode = "geometry";
+        } else if (c.is(MIRROR_POS)) {
+          c.i++;
+          mode = "position";
+        } else throw new Error(tr("sestava zrcadlit: neznámá volba „{0}“ – XY | XZ | YZ, odsazení N, tvar (zrcadlový díl) | poloha (jen poloha)", c.peek()!.t));
       }
-      return { k: "mirror", comp, plane, offset };
+      return { k: "mirror", comp, plane, offset, ...(mode ? { mode } : {}) };
     }
     case "bolt": {
       const comp = compArg(c, tr("chybí název komponenty: sestava šroub \"Deska\" F12|Ø9 [matice] [bez podložky] [obráceně]"));
@@ -601,6 +618,32 @@ function parseAssembly(c: Cur): AsmCmd {
       }
       if (!all && !comps.length) throw new Error(tr("chybí název komponenty: sestava obnovit \"Deska A\" | vše [údaje]"));
       return { k: "refresh", comps: all ? "all" : comps, metaOnly };
+    }
+    case "derive": {
+      // sestava odvozený díl [jako "Svařenec"] [oddělené] · sestava odvozený obnovit (v odvozeném dílu)
+      let name: string | undefined;
+      let join: "fuse" | "keep" = "fuse";
+      let refresh = false;
+      while (!c.done) {
+        const t = c.peek()!;
+        if (!t.q && DERIVE.part.has(c.word())) c.i++;
+        else if (!t.q && DERIVE.keep.has(c.word())) {
+          c.i++;
+          join = "keep";
+        } else if (!t.q && DERIVE.fuse.has(c.word())) {
+          c.i++;
+          join = "fuse";
+        } else if (!t.q && DERIVE.refresh.has(c.word())) {
+          c.i++;
+          refresh = true;
+        } else if (!t.q && (O.as.has(c.word()) || O.name.has(c.word()))) {
+          c.i++;
+          if (c.done) throw new Error(tr("sestava odvozený díl jako: chybí název dílu v uvozovkách"));
+          name = c.peek()!.t;
+          c.i++;
+        } else throw new Error(tr("sestava odvozený: neznámá volba „{0}“ – sestava odvozený díl [jako \"Název\"] [oddělené] | sestava odvozený obnovit", t.t));
+      }
+      return { k: "derive", join, ...(name ? { name } : {}), ...(refresh ? { refresh } : {}) };
     }
   }
 }
@@ -937,6 +980,9 @@ function parseMate(c: Cur): AsmCmd {
   return out;
 }
 
+/** sestava zrcadlit … tvar = zrcadlový díl (Q-U07, vlna 24) × poloha = kopie se zrcadlenou polohou (výchozí) */
+const MIRROR_GEOM = W("tvar", "geometricky", "geometrie", "zrcadlový", "geometry", "shape", "geometrisch", "form");
+const MIRROR_POS = W("poloha", "polohu", "position", "placement", "lage");
 const LIMIT_WORD = W("mez", "limit", "grenze", "grenzwert");
 /** preferovaná strana meze (vlna 22, bod 2) */
 const PREFER_WORD = W("preferovat", "preference", "preferovaná", "prefer", "preferred", "bevorzugen", "bevorzugt");

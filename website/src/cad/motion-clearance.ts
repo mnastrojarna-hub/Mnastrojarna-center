@@ -113,6 +113,10 @@ export type SweepInfo = {
   between: "solver" | "frames" | "none";
   /** rozpočet zjemnění vyčerpán */
   budget?: boolean;
+  /** Q-P1 (w24r4): úseky nepotvrzené kvůli mezi zjemnění – použitá hloubka a rozpočet mezipoloh (nastavení studie) */
+  limits?: { depth: number; budget: number };
+  /** Q-P1: úseky dokázané předběžným testem obálek bez přesného výpočtu vzdálenosti (započtené i v `bounded`) */
+  boxed?: number;
 };
 /** kontakt nalezený mezi polohami: úsek, poloha (zlomek kroku), čas, motory, dvojice a zařazené kolize v té poloze */
 export type BetweenHit = { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; p?: Vec3; clashes: MotionCollision[]; /** polohy komponent v mezipoloze nálezu (QA3-U144) */ place?: Record<string, Placement> };
@@ -225,7 +229,15 @@ export type ClearanceOptions = {
   budget?: number;
   /** počet kroků studie (rozpočet) */
   steps?: number;
+  /** Q-P1: předběžný test obálek před přesnou vzdáleností (výchozí zapnutý; vypnutí jen pro porovnání v testech) */
+  prefilter?: boolean;
 };
+
+/** Q-P1: rozsah mezí zjemnění v nastavení studie (hloubka půlení, mezipolohy celkem) */
+export const REFINE_DEPTH = { min: 1, max: 20, def: 6 } as const;
+export const REFINE_BUDGET = { min: 16, max: 20000 } as const;
+export const refineBudgetDefault = (steps: number | undefined): number => Math.max(64, 4 * (steps ?? 36));
+const okInt = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
 
 /** sledovače studie: `step` po každém kroku (kinematika – mezipolohy z řešiče), `finish` připojí výsledek */
 export type ClearanceTracker = {
@@ -247,8 +259,10 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   const wantCC = o.collisions;
   if (!wantClr && !wantCC) return null;
   const limit = cfg.limit !== undefined && cfg.limit >= 0 ? cfg.limit : null;
-  const depthMax = o.depth ?? 6;
-  let budget = o.budget ?? Math.max(64, 4 * (o.steps ?? study.steps ?? 36));
+  // Q-P1: mez zjemnění z nastavení studie (hloubka, mezipolohy); volby volajícího mají přednost
+  const depthMax = o.depth ?? (okInt(cfg.depth, REFINE_DEPTH.min, REFINE_DEPTH.max) ? cfg.depth : REFINE_DEPTH.def);
+  let budget = o.budget ?? (okInt(cfg.budget, REFINE_BUDGET.min, REFINE_BUDGET.max) ? cfg.budget : refineBudgetDefault(o.steps ?? study.steps));
+  const budget0 = budget;
   const comps = (doc.components ?? []).filter((c) => !c.hidden);
   /** pružiny mění tvar s polohou – spojitě se nekontrolují (jen v polohách), sledovat je jako dvojici vůle lze */
   const springs = new Set(comps.filter((c) => c.spring).map((c) => c.id));
@@ -298,6 +312,12 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   const boxAt = (s: Sample, id: string): Box | null => {
     const l = sphere(id);
     return l ? worldBox(l.box, rtAt(s, id)) : null;
+  };
+  /** Q-P1: mezera obálek (kvádrů) dvojice ve vzorku – dolní mez vzdálenosti těles; bez místních obálek 0 (nic se nedokazuje) */
+  const gapOf = (s: Sample, a: string, b: string): number => {
+    const ba = boxAt(s, a);
+    const bb = boxAt(s, b);
+    return ba && bb ? boxGap(ba, bb) : 0;
   };
   /** obálka dráhy komponenty přes polohy (zvětšená o průhyb oblouku při natočení) */
   const pathBox = (ss: Sample[], id: string): Box | null => {
@@ -460,10 +480,37 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   const interval = async (s0: Sample, s1: Sample, list: { a: string; b: string; cc: boolean; clr: boolean }[], poseAt: PoseAt | undefined, depth: number, k0: number, k1: number): Promise<void> => {
     if (!list.length || o.cancel?.()) return;
     const cut = (x: { a: string; b: string; clr: boolean }) => (x.clr && !moving ? Infinity : x.clr ? reach : 1e-6);
-    await measure(list.flatMap((x) => [{ s: s0, a: x.a, b: x.b, cutoff: cut(x) }, { s: s1, a: x.a, b: x.b, cutoff: cut(x) }]));
     // mezipoloha (jednou pro úsek): mez posunu přes ni (pohyb tam a zpět v úseku), přímost posuvu
     let mid: Sample | null | undefined;
     const getMid = () => (mid === undefined ? (mid = midOf(s0, s1, poseAt)) : mid);
+    // Q-P1: předběžný test obálek – mezera kvádrů obálek v obou koncích úseku je dolní mez vzdálenosti; stačí-li i s mezí
+    // posunu, úsek je dokázaný bez přesného výpočtu vzdálenosti v jádře (jen kolize; sledovaná vůle potřebuje přesnou hodnotu)
+    if (o.prefilter !== false) {
+      const keep: typeof list = [];
+      for (const x of list) {
+        const pk = pairKey(x.a, x.b);
+        // konec už změřený přesně → přesná hodnota, jinak mezera obálek (dolní mez); oba změřené = rozhodne přesný výpočet níže
+        const e0 = s0.dist.get(pk);
+        const e1 = s1.dist.get(pk);
+        if (x.cc && !x.clr && (!e0 || !e1)) {
+          const g0 = e0 ? e0.d : gapOf(s0, x.a, x.b);
+          const g1 = e1 ? e1.d : gapOf(s1, x.a, x.b);
+          if (g0 > 1e-9 && g1 > 1e-9) {
+            const m = getMid();
+            const delta = m ? bound(s0, m, x.a, x.b) + bound(m, s1, x.a, x.b) : bound(s0, s1, x.a, x.b) * 1.05;
+            if ((g0 + g1 - delta) / 2 > 1e-9) {
+              info.bounded++;
+              info.boxed = (info.boxed ?? 0) + 1;
+              continue;
+            }
+          }
+        }
+        keep.push(x);
+      }
+      list = keep;
+      if (!list.length) return;
+    }
+    await measure(list.flatMap((x) => [{ s: s0, a: x.a, b: x.b, cutoff: cut(x) }, { s: s1, a: x.a, b: x.b, cutoff: cut(x) }]));
     const split: typeof list = [];
     for (const x of list) {
       const pk = pairKey(x.a, x.b);
@@ -573,6 +620,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     const m = getMid();
     if (!m || depth >= depthMax) {
       for (const x of split.filter((y) => y.cc)) unprovenCC(k0, false);
+      if (split.some((y) => y.cc) && (m || budget <= 0)) info.limits = { depth: depthMax, budget: budget0 };
       for (const x of split.filter((y) => y.clr)) {
         const p = pairs.get(pairKey(x.a, x.b));
         if (p) p.unproven++;
@@ -581,7 +629,9 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       return;
     }
     clrRefined++;
-    await measure(split.map((x) => ({ s: m, a: x.a, b: x.b, cutoff: cut(x) })));
+    // Q-P1: v mezipoloze přesně jen dvojice, jejichž obálky se tam překrývají (možný kontakt) nebo se sleduje vůle; ostatní
+    // změří až podúsek, pokud je předběžný test obálek nedokáže
+    await measure(split.filter((x) => o.prefilter === false || x.clr || gapOf(m, x.a, x.b) <= 1e-9).map((x) => ({ s: m, a: x.a, b: x.b, cutoff: cut(x) })));
     const left: typeof split = [];
     for (const x of split) {
       const pk = pairKey(x.a, x.b);

@@ -7,5 +7,6 @@ import "./weld-ui";
 import "./sheetmetal-form-ui";
 import "../springs/register";
 import "./gears-ui";
+import "./derived-ui";
 export * from "./registry";
 export { EXTRA_ICONS, registerIcon } from "./icons";
