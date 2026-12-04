@@ -71,6 +71,11 @@ export type DimReq = {
   hole?: { ka: 0 | 1 | 2; r: number; lo: number; hi: number; /** jiné díry (střed, poloměr) se stejnou souřadnicí na ose polohy – na téže osové čáře */ peers?: { c: Vec3; r: number }[] };
   /** jen hodnotou (bez geometrie) – dosavadní kontrola */
   byValue?: boolean;
+  /**
+   * kde položku hodnotou kótovat (vlna 24, stopa d): další rozměr díry (zahloubení – průměr, hloubka) na ose díry `c` ∥ `dir`
+   * se vstupem `entry` na ose díry; párování zůstává hodnotou, slouží jen návrhu kóty (`výkres dokótovat`, „Doplnit“)
+   */
+  hint?: { c: Vec3; dir: Vec3; entry?: number };
   functional?: boolean;
   /** předepsaná tolerance funkčního prvku */
   tol?: string;
@@ -577,7 +582,8 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
     if (f.depth > 0) addReq(c, { id: `holedepth:${gi}`, kind: "size", label: tr("{0} (hloubka díry)", fmt(f.depth)), source: names, featureId: f.id, dim: "lin", value: f.depth, holes, ...(ax ? { axis: ax.k } : {}), point: g.centers[0] });
     // zahloubení, vrták závitu…: dosavadní očekávání hodnotou (bez hlavního průměru a hloubky)
     const more = expectedDims({ ...doc, features: [f] }, null, { aux: { cut: new Set(), skip: new Set(), bodies: [] } }).slice(1).filter((e) => e.label !== tr("{0} (hloubka díry)", fmt(f.depth)));
-    more.forEach((e, i) => addReq(c, { id: `holex:${gi}:${i}`, kind: "size", label: e.label, source: names, featureId: f.id, dim: e.kind, value: e.value, byValue: true }));
+    const hint = { c: g.centers[0], dir, ...(entry ? { entry: entry[0] } : {}) };
+    more.forEach((e, i) => addReq(c, { id: `holex:${gi}:${i}`, kind: "size", label: e.label, source: names, featureId: f.id, dim: e.kind, value: e.value, byValue: true, hint }));
     gi++;
   }
   return { reqs: c.reqs, aux: aux.bodies, unchecked: c.unchecked };
@@ -1077,6 +1083,24 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     const pref = prefer ? cands.find((x) => Math.abs(dot(x.v.cam!.d, prefer)) > 0.999) : undefined;
     return pref ?? cands.find((x) => x.v.key === "top") ?? cands.find((x) => x.v.key === "front") ?? cands[0];
   };
+  // další rozměr díry hodnotou (zahloubení): Ø v pohledu podél osy díry, hloubka podél osy od vstupu v pohledu z boku
+  if (q.byValue && q.hint && q.kind === "size") {
+    const h = q.hint;
+    if (q.dim === "dia" || q.dim === "rad") {
+      const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, h.dir)) > 0.999);
+      if (!v?.cam) return null;
+      return { kind: q.dim === "dia" ? "diameter" : "radius", view: v.key, c: agent(v.cam, h.c), r: q.dim === "dia" ? q.value / 2 : q.value };
+    }
+    const ax = axisOf(h.dir);
+    if (q.dim !== "lin" || !ax || h.entry === undefined) return null;
+    const c = pick(ax.k);
+    if (!c?.v.cam || Math.abs(dot(c.v.cam.d, h.dir)) > 1e-3) return null;
+    const P1 = [...h.c] as Vec3;
+    const P2 = [...h.c] as Vec3;
+    P1[ax.k] = h.entry;
+    P2[ax.k] = h.entry - q.value * (h.dir[ax.k] >= 0 ? 1 : -1);
+    return { kind: c.h ? "horizontal" : "vertical", view: c.v.key, p1: agent(c.v.cam, P1), p2: agent(c.v.cam, P2) };
+  }
   if (q.holes && q.kind === "size" && q.dim !== "lin") {
     const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, q.holes!.dir)) > 0.999);
     if (!v?.cam) return null;

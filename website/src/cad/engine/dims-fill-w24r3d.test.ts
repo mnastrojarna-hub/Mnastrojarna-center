@@ -36,6 +36,8 @@ const BLOCK = ['nový díl "Blok"', "kvádr 80 50 20", "zaoblit 5 hrany svislé"
 const PIN = ['nový díl "Cep"', "skica XY: čára 0 0 0 20 30 20 30 17 34 17 34 20 60 20 60 0", "rotovat osa X", "výkres A3 na šířku pohledy přední,pravý", ...HEAD];
 const SHAFT = ['nový díl "Hridel"', "skica XY: čára 0 0 0 15 40 15 40 10 100 10 100 0", "rotovat osa X", "kvádr 20 6 4,5 v 60 -3 6,5 odebrat", "výkres A3 na šířku pohledy přední,horní,pravý", ...HEAD];
 const POCKET = ['nový díl "Kapsa"', "kvádr 100 60 20", "kvádr 40 20 8 v 30 20 12 odebrat", "výkres A3 na šířku pohledy přední,horní", ...HEAD];
+/** díra se zahloubením: průměr a hloubka zahloubení jsou položky „hodnotou“ – dokótování je navrhne na ose díry (e2e stopy d) */
+const CBORE = ['nový díl "Zahloubeni"', "kvádr 100 60 20", "díra 12 skrz v 30 30 zahloubení 18 4", "výkres A3 na šířku pohledy přední,horní", "kótovat nic", ...HEAD];
 
 describe("parser – výkres dokótovat / kontrola úplnosti (K1-6a)", () => {
   it("cs / en / de", () => {
@@ -63,6 +65,7 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     ["čep se zápichem", PIN],
     ["hřídel s osazením a drážkou", SHAFT],
     ["kapsa", POCKET],
+    ["díra se zahloubením", CBORE],
   ])("K1-6a %s: výkres dokótovat → kontrola úplnosti n/n, export PDF agenta projde", async (_n, lines) => {
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), [...lines, "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf"].join("\n"), host);
@@ -71,6 +74,8 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
     expect(full(txt)).toBe(true);
     expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
     expect(pdfs(host.files)).toHaveLength(1);
+    // C4: díra se zahloubením (Ø díry + Ø zahloubení na společné ose) není „Ø na soustředných kružnicích“
+    expect(codes(r, "drawing.dia-concentric")).toEqual([]);
   }, 240_000);
 
   it("K1-6a skříň z qa1: kontrola úplnosti vypíše chybějící s entitou, dokótovat → n/n (R10 jako R10, ne R9,5 – Q-X6) a export projde", async () => {

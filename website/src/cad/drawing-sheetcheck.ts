@@ -51,7 +51,14 @@ export function detailIssues(res: Res, anns: readonly DrawingAnnotation[], sheet
 }
 
 /** C4: průměry na soustředných kružnicích téhož pohledu → ⚠ drawing.dia-concentric */
-export function concentricIssues(res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, sheetId?: string): DrawingIssue[] {
+export function concentricIssues(res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, sheetId?: string, doc?: Pick<CadDoc, "features">): DrawingIssue[] {
+  // díra se zahloubením / závitem (Ø díry + Ø zahloubení na společné ose) je obvyklé kótování – hlásí se jen skupina, kde aspoň
+  // jeden průměr není průměrem díry (vnější rotační plocha – hřídel, čep)
+  const holeR = new Set<number>();
+  for (const f of doc?.features ?? []) {
+    if (f.type !== "hole") continue;
+    for (const d of [f.diameter, f.cbDiameter, f.csDiameter ?? 0, f.thread ? parseFloat(f.thread.replace(/^m/i, "")) : 0]) if (d > 0) holeR.add(Math.round((d / 2) * 1000) / 1000);
+  }
   const groups = new Map<string, { view: string; r: Set<number> }>();
   for (const a of anns) {
     if (a.type !== "dim" || a.kind !== "diameter" || !("c" in a) || !a.c) continue;
@@ -60,7 +67,7 @@ export function concentricIssues(res: Res, anns: readonly DrawingAnnotation[], o
     g.r.add(Math.round((a as { r: number }).r * 1000) / 1000);
     groups.set(key, g);
   }
-  const bad = [...groups.values()].filter((g) => g.r.size >= 2);
+  const bad = [...groups.values()].filter((g) => g.r.size >= 2 && [...g.r].some((r) => !holeR.has(r)));
   if (!bad.length) return [];
   void o;
   const list = bad.map((g) => `${[...g.r].sort((x, y) => y - x).map((r) => `Ø${(Math.round(r * 2 * 100) / 100).toString().replace(".", ",")}`).join(", ")} (${g.view})`).join("; ");
@@ -111,5 +118,5 @@ export function asmSheetCheck(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | un
 
 /** Všechny kontroly listu stopy d (C1, C4, B08) pro vyhodnocení listu / `výkres stav`. */
 export function sheetExtraIssues(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, res: Res, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { agent?: boolean; partHasDrawing?: (name: string) => boolean; parts?: boolean } = {}): DrawingIssue[] {
-  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? [])];
+  return [...detailIssues(res, anns, s?.id), ...concentricIssues(res, anns, o, s?.id, doc), ...(asmSheetCheck(doc, s, res, o, opt)?.issues ?? [])];
 }

@@ -40,7 +40,7 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onF
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
   // kontroly listu (C1 detail bez kót, C4 Ø na soustředných kružnicích, B08 list sestavy) – cad/drawing-sheetcheck.ts
-  const extra = useMemo(() => (out ? [...detailIssues(out, ann), ...concentricIssues(out, ann, opts)] : []), [out, ann, opts]);
+  const extra = useMemo(() => (out ? [...detailIssues(out, ann), ...concentricIssues(out, ann, opts, undefined, doc)] : []), [out, ann, opts, doc]);
   const asm = useMemo(() => (out && !r ? asmSheetCheck(doc, undefined, out, opts) : null), [doc, out, opts, r]);
   if (!out) return null;
   const extraBlock = extra.length > 0 && (
