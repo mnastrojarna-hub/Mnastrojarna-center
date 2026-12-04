@@ -546,6 +546,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
           }
           syncCube(s.camera);
           syncLabels(s.camera);
+          // QA2-10 (w24r4): směr pohledu (od cíle ke kameře, zaokrouhlený) pro e2e – Zpět / Znovu kameru nemění
+          el.dataset.camDir = v3.copy(s.camera.position).sub(s.controls.target).normalize().toArray().map((x) => Math.round(x * 1000) / 1000).join(",");
+          // Q-X8 (w24r4): velikost záběru (vzdálenost kamery / zoom pravoúhlé) – po rozložení sestavy se pohled přizpůsobí
+          el.dataset.camSpan = String(Math.round((s.camera === s.orthoCam ? s.persp.position.distanceTo(s.controls.target) / (s.orthoCam.zoom || 1) : s.camera.position.distanceTo(s.controls.target)) * 10) / 10);
         }
         dirty = false;
       }
