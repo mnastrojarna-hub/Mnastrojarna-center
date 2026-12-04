@@ -63,8 +63,10 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3814').replace(/\/$/, ''
     const failed = await p.locator('[data-dim-failed-item]').allInnerTexts();
     ok((await dc().getAttribute('data-dim-incomplete')) === '0' && /^(\d+)\/\1$/.test(sz) && /^(\d+)\/\1$/.test(ps), `OPP1-23: „Doplnit vše“ → velikosti ${sz}, polohy ${ps}${failed.length ? ' (nedoplněno: ' + failed.join(' | ') + ')' : ''}`);
     const st = await sheetState();
-    const ov = st.split('\n').filter((l) => /překryv/i.test(l) && !/bez překryv/i.test(l));
-    ok(ov.length === 0, `OPP1-23: list kola s nábojem po „Doplnit vše“ bez překryvů${ov.length ? ' – ' + ov.join(' | ').slice(0, 300) : ''}`);
+    // souhrn „Překryvy na listu: 0 (…)“ je úspěch; vadí jen nenulový souhrn nebo řádek ⚠ překryv …
+    const sum = /Překryvy na listu: (\d+)/.exec(st);
+    const ov = st.split('\n').filter((l) => /překryv/i.test(l) && !/bez překryv/i.test(l) && !/Překryvy na listu: 0\b/.test(l));
+    ok(!!sum && sum[1] === '0' && ov.length === 0, `OPP1-23: list kola s nábojem po „Doplnit vše“ bez překryvů (${sum ? sum[0] : 'souhrn překryvů chybí'})${ov.length ? ' – ' + ov.join(' | ').slice(0, 300) : ''}`);
     await p.screenshot({ path: S + 'kolo-naboj.png' });
     await closeDrawing();
   });
