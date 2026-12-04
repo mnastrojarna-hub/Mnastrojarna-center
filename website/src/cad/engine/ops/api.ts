@@ -49,7 +49,7 @@ function apiLabel(c: ApiCmd): string {
     case "pickFilter":
       return tr("filtr výběru");
     case "deleteSel":
-      return tr("smazat výběr (výběr je jen v 3D okně – textem smazat <prvek>, prvek deleteFace plochy=F3)");
+      return tr("smazat výběr (výběr je jen v 3D okně – textem smazat <prvek>, prvek deleteFace faces=F3)");
     case "catalog":
       return tr("katalog");
     default:

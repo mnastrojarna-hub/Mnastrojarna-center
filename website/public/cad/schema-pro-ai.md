@@ -2192,6 +2192,46 @@ EN: `analyze draft direction +Z min 1 show`, `analyze thickness limit 2`, `analy
 `analyse aus`, `trennebene`, `auswerfer ø 6 teilung 60 bohrungen|baugruppe`, `kühlung ø8 tiefe 15 reihen 4 überstand 10
 teil|baugruppe`, `schwindung 0,5`.
 
+### Ovladače oken a panelů textem – zobrazení, filtr, Smazat, katalog, podklad skici
+
+Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, `mncad`, HTTP, JSON řádek `{"cmd": "…"}`,
+`window.mncad.run`) – všechny cesty jdou týmž rozborem a toutéž obsluhou:
+
+```
+zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
+zobraz pozadí bílé          # modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
+zobraz myš touchpad         # zw3d | solidworks | touchpad (Zobrazení ▸ Ovládání myši; touchpad = levé tažení otáčí)
+filtr plocha                # vše | prvek | plocha | hrana | bod | těleso | komponenta | podsestava (Nástroje ▸ Filtr)
+filtr skryté zap            # „Okno vybírá i skryté“; samotné „filtr“ vypíše stav
+smazat výběr                # tlačítko Smazat / Delete nad výběrem: vyber F3 → prvek Odstranit plochu, prvek, komponenty, těleso
+katalog hledat m8x30        # okno Normálie: shody s označením, rodinou a id (vložení: normálie M8x30)
+katalog kategorie ložiska   # bez skupiny = kategorie s počty rodin
+katalog oblíbené přidat ISO 4762   # odebrat … · samotné „katalog oblíbené“ = seznam; rodina názvem, normou nebo id
+katalog nedávné             # nedávno použité (z okna i z „normálie …“)
+podklad                     # podklad skici: soubor, rozměr, mm/px, měřítko PDF, střed, natočení, krytí
+podklad kalibrovat -50 0 50 0 délka 120   # dva body v mm skici; px 120 40 880 40 = pixely obrázku; e3.a e3.b = body entity
+podklad posun 10 -5         # střed x y · šířka 300 · natočení 90 · krytí 40 · skrýt | zobrazit · odebrat
+podklad převést pomocné     # čáry stránky PDF → entity skici (e…); strana 2 = jiná stránka PDF
+```
+
+- Volby zobrazení a filtr mění jen 3D okno (v CLI ℹ `ui.no-view`); volby zobrazení se uloží do Nastavení jako
+  tlačítko pásu. `smazat výběr` se na nic neptá (potvrzení je jen pro myš) a co smazal, vypíše; prázdný výběr nebo
+  samotná hrana / bod = ✗ s návodem, bez aplikace ✗ `host.app-only`. Textem je přesnější `smazat <prvek>`
+  a `prvek deleteFace faces=F3` – nezávisí na tom, co je zrovna vybrané.
+- `katalog …` provede engine i bez aplikace (v CLI platí oblíbené a nedávné jen po dobu běhu); nic se tiše
+  nepřepíná – `přidat` už oblíbené rodiny jen ohlásí „=“, nejednoznačná rodina = ✗ se seznamem id.
+- `podklad …` cílí jako úpravy skici: skica bloku (`skica "Skica 1"`), jinak skica otevřená ve skicáři, jinak
+  poslední. Podklad leží mimo prvek skici – změna nepřestaví model. Vložit obrázek / PDF jde jen tlačítkem Podklad ve
+  skicáři; převod čar a změna stránky potřebují čtečku PDF a původní soubor relace (jen v aplikaci, jinak ✗ s návodem).
+- **Kopírovat výsledky měření** (panel Měření) má textem `měřit F3`, `měřit E1 E5` – tytéž údaje jsou rovnou text
+  v protokolu; strukturovaně `await window.mncad.measure("E1")`.
+- **Body ze seznamu / ze schránky** ve skicáři: souřadnice se píší přímo – `skica XY: lomená 0 0 10 0 10 5` (nebo
+  `spline …`, `úsečka …`) a ukotvení jako po vložení `vazba pevně e1.p0` … (celá křivka `vazba pevně e1`).
+- **Ozubení – Výchozí hodnoty** průvodce: `kolo <druh>` bez hodnot začíná vždy z výchozích hodnot (protokol vypíše
+  „nezadáno, použita výchozí hodnota …“), výchozí hodnoty a rozsahy vypíše `kolo nápověda <druh>`.
+- **Zobrazit vše** ve skicáři (pravé tlačítko do volné plochy) přizpůsobí pohled geometrii, podkladu
+  i popiskům kót – hodnota kóty odsazená mimo obrys zůstane na plátně.
+
 ## Modelování myší jako člověk (pro agenty s ovládáním prohlížeče)
 
 Kdo chce CAD ovládat jako uživatel – klikat na pás karet, kreslit skicu, vybírat plochy a hrany – nemusí trefovat

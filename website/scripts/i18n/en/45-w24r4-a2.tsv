@@ -1,0 +1,105 @@
+# Vlna 24, kolo 4, stopa a2: textové cesty – zobrazení, filtr, smazat výběr, katalog, podklad skici
+ (strana {0} z {1})	 (page {0} of {1})
+, měřítko {0}	, scale {0}
+, pomocné	, construction
+{0} filtr výběru: {1} · okno vybírá i skryté: {2}	{0} selection filter: {1} · window selects hidden too: {2}
+{0} potřebuje čtečku PDF a původní soubor – jen v aplikaci v prohlížeči (panel Podklad skici)	{0} needs the PDF reader and the original file – only in the app in the browser (Sketch underlay panel)
+{0}{1} · {2} × {3} px · {4} × {5} mm ({6} mm/px{7}) · střed {8} · natočení {9}° · krytí {10} % · {11}	{0}{1} · {2} × {3} px · {4} × {5} mm ({6} mm/px{7}) · center {8} · rotation {9}° · opacity {10} % · {11}
+= katalog „{0}“: nic nenalezeno – zkuste normu (ISO 4762), název (matice, ložisko, jäkl) nebo rozměr (M8x30)	= catalog „{0}“: nothing found – try a standard (ISO 4762), a name (nut, bearing, tube) or a size (M8x30)
+= nedávno použité: zatím nic – přibývá vložením z okna Normálie nebo příkazem normálie <označení>	= recently used: nothing yet – items are added by inserting from the Library window or with library <designation>
+= oblíbené: zatím žádné – katalog oblíbené přidat <rodina> (nebo hvězdička v okně Normálie)	= favorites: none yet – catalog favorites add <family> (or the star in the Library window)
+= podklad už je skrytý	= underlay is already hidden
+= podklad už je strana {0}	= underlay already shows page {0}
+= podklad už je zobrazen	= underlay is already shown
+= rodina „{0}“ už je v oblíbených (id {1})	= family „{0}“ is already a favorite (id {1})
+= rodina „{0}“ v oblíbených není (id {1})	= family „{0}“ is not a favorite (id {1})
+= skica „{0}“ nemá podklad – vložíte ho ve skicáři tlačítkem Podklad (obrázek PNG / JPG nebo stránka PDF)	= sketch „{0}“ has no underlay – insert one in the sketcher with the Underlay button (PNG / JPG image or a PDF page)
+✓ {0}: plochy {1} – prvek „{2}“ (jako tlačítko Smazat nad vybranou plochou)	✓ {0}: faces {1} – feature „{2}“ (like the Delete button on the selected face)
+✓ katalog „{0}“: {1} shod (nejlepší první; vloží ji normálie {0})	✓ catalog „{0}“: {1} matches (best first; library {0} inserts it)
+✓ katalog normálií: {0} rodin v {1} kategoriích · oblíbené {2} · nedávno použité {3}	✓ standard parts catalog: {0} families in {1} categories · favorites {2} · recently used {3}
+✓ katalog: {0} kategorií (rodiny jedné: katalog kategorie <skupina>)	✓ catalog: {0} categories (families of one: catalog category <group>)
+✓ kategorie „{0}“: {1} rodin	✓ category „{0}“: {1} families
+✓ krytí podkladu {0} %	✓ underlay opacity {0} %
+✓ natočení podkladu {0}° kolem středu	✓ underlay rotation {0}° about its center
+✓ nedávno použité: {0} (nejnovější první; znovu vložit: normálie <označení>)	✓ recently used: {0} (newest first; insert again: library <designation>)
+✓ oblíbené rodiny: {0}	✓ favorite families: {0}
+✓ oblíbené: odebrána rodina „{0}“ (id {1}) – oblíbených {2}	✓ favorites: family „{0}“ removed (id {1}) – favorites {2}
+✓ oblíbené: přidána rodina „{0}“ (id {1}) – oblíbených {2}	✓ favorites: family „{0}“ added (id {1}) – favorites {2}
+✓ odebráno ze sestavy: {0}	✓ removed from the assembly: {0}
+✓ ovládání myši: {0}	✓ mouse controls: {0}
+✓ podklad „{0}“ odebrán ze skici „{1}“ (Zpět ho vrátí)	✓ underlay „{0}“ removed from sketch „{1}“ (Undo restores it)
+✓ podklad posunut o {0} – střed {1}	✓ underlay moved by {0} – center {1}
+✓ podklad skici „{0}“: {1}	✓ underlay of sketch „{0}“: {1}
+✓ podklad skryt (zůstává ve skice; zobrazí ho podklad zobrazit)	✓ underlay hidden (stays in the sketch; underlay show shows it again)
+✓ podklad zkalibrován: {0} mm mezi body {1} a {2} (bylo {3} mm) – {4}	✓ underlay calibrated: {0} mm between points {1} and {2} (was {3} mm) – {4}
+✓ podklad zobrazen	✓ underlay shown
+✓ podklad: strana {0} z {1} (poloha, natočení a měřítko zůstaly)	✓ underlay: page {0} of {1} (position, rotation and scale kept)
+✓ pozadí 3D okna: {0}	✓ 3D view background: {0}
+✓ promítání: {0}	✓ projection: {0}
+✓ smazán upravovaný prvek „{0}“	✓ edited feature „{0}“ deleted
+✓ smazáno celé těleso – všech {0} prvků historie dílu (Zpět je vrátí)	✓ whole body deleted – all {0} features of the part history (Undo restores them)
+✓ smazáno z historie: {0}	✓ deleted from history: {0}
+✓ střed podkladu {0} (posun o {1})	✓ underlay center {0} (moved by {1})
+✓ šířka podkladu {0} mm (měřítko kolem středu) – {1}	✓ underlay width {0} mm (scaled about its center) – {1}
+✓ z PDF vloženo do skici „{0}“ entit: {1} ({2}){3} – úsečky a lomené čáry {4}, oblouky a kružnice {5}, křivky {6}	✓ inserted from PDF into sketch „{0}“ entities: {1} ({2}){3} – lines and polylines {4}, arcs and circles {5}, curves {6}
+filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr (výpis)	filter [selection] all|feature|face|edge|vertex|solid|component|subassembly · filter hidden on|off · filter (status)
+filtr {0} je jen v sestavě – v dílu: vše | prvek | plocha | hrana | bod | těleso	filter {0} is only in an assembly – in a part: all | feature | face | edge | vertex | solid
+filtr prvek je jen v dílu – v sestavě: vše | plocha | hrana | bod | těleso | komponenta | podsestava	filter feature is only in a part – in an assembly: all | face | edge | vertex | solid | component | subassembly
+filtr skryté: napište zap nebo vyp (okno vybírá i skryté entity) – {0}	filter hidden: write on or off (the window selects hidden entities too) – {0}
+filtr výběru	selection filter
+filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby vypíše stav; prvek jen v dílu, komponenta a podsestava jen v sestavě; v CLI ℹ ui.no-view	selection filter of the 3D view (Tools ▸ Filter) and „Window selects hidden too“; without an option it lists the state; feature only in a part, component and subassembly only in an assembly; in the CLI ℹ ui.no-view
+filtr výběru: tato verze aplikace ho textem nastavit neumí	selection filter: this version of the app cannot set it from text
+filtr: jen jeden druh entity – {0}	filter: only one entity kind – {0}
+filtr: neznámé slovo „{0}“ – {1}	filter: unknown word „{0}“ – {1}
+chybí volba	option missing
+ℹ stránka má {0} čar – vloženo {1} nejdelších	ℹ the page has {0} lines – the {1} longest were inserted
+katalog hledat <text> · katalog kategorie [<skupina>] · katalog oblíbené [přidat|odebrat <rodina>] · katalog nedávné · vložit: normálie <označení>	catalog search <text> · catalog category [<group>] · catalog favorites [add|remove <family>] · catalog recent · insert: library <designation>
+katalog hledat: chybí text – např. katalog hledat m8x30 · katalog hledat ložisko 6204	catalog search: text missing – e.g. catalog search m8x30 · catalog search bearing 6204
+katalog kategorie: „{0}“ neznám – kategorie: {1}	catalog category: „{0}“ unknown – categories: {1}
+katalog kategorie: „{0}“ odpovídá víc kategoriím – {1}	catalog category: „{0}“ matches several categories – {1}
+katalog normálií (okno Normálie) textem: vyhledání podle názvu, normy a rozměru, kategorie s počty rodin, oblíbené rodiny (výslovně přidat / odebrat; rodina názvem, normou nebo id, nejednoznačná = ✗ se seznamem id), nedávno použité (i z normálie …); vložení dílu: normálie <označení>; v CLI platí oblíbené a nedávné jen po dobu běhu	standard parts catalog (Library window) as text: search by name, standard and size, categories with family counts, favorite families (explicit add / remove; family by name, standard or id, an ambiguous one = ✗ with a list of ids), recently used (also from library …); insert a part: library <designation>; in the CLI favorites and recent items last only for the run
+katalog oblíbené {0}: chybí rodina (název, norma nebo id z katalog hledat)	catalog favorites {0}: family missing (name, standard or id from catalog search)
+katalog oblíbené: napište přidat nebo odebrat a rodinu – např. katalog oblíbené přidat ISO 4762	catalog favorites: write add or remove and a family – e.g. catalog favorites add ISO 4762
+katalog: neznámé slovo „{0}“ – {1}	catalog: unknown word „{0}“ – {1}
+napište číslo stránky	write the page number
+napište krytí v % (5 až 100)	write the opacity in % (5 to 100)
+napište posun dx dy v mm	write the shift dx dy in mm
+napište souřadnice středu x y v mm	write the center coordinates x y in mm
+napište šířku v mm	write the width in mm
+napište úhel ve stupních	write the angle in degrees
+Není co odebrat – vyberte komponentu (vyber comp:Název, klik v 3D okně nebo ve stromu); textem také sestava komponenta "Název" odebrat	Nothing to remove – select a component (select comp:Name, a click in the 3D view or in the tree); in text also assembly component "Name" remove
+Není co smazat – výběr je prázdný: vyber F3 (plocha) · vyber "feature:Díra 1" (prvek) · vyber těleso; nebo přímo smazat <prvek>	Nothing to delete – the selection is empty: select F3 (face) · select "feature:Hole 1" (feature) · select body; or directly delete <feature>
+neznámá volba „{0}“	unknown option „{0}“
+podklad · podklad kalibrovat x1 y1 x2 y2 délka L (nebo px x y / e3.a) · podklad posun dx dy · podklad střed x y · podklad šířka W · podklad natočení A · podklad krytí P · podklad skrýt|zobrazit · podklad odebrat · podklad převést [pomocné] · podklad strana N	underlay · underlay calibrate x1 y1 x2 y2 length L (or px x y / e3.a) · underlay move dx dy · underlay center x y · underlay width W · underlay angle A · underlay opacity P · underlay hide|show · underlay remove · underlay convert [construction] · underlay page N
+podklad „{0}“ je obrázek, ne stránka PDF – {1} jde jen u podkladu z PDF; obrázek lze obkreslit	underlay „{0}“ is an image, not a PDF page – {1} works only for an underlay from a PDF; an image can be traced
+podklad {0}: {1} – {2}	underlay {0}: {1} – {2}
+podklad {0}: neznámé slovo „{1}“ – podklad kalibrovat x1 y1 x2 y2 délka L · podklad kalibrovat px 120 40 880 40 délka 200 · podklad kalibrovat e3.a e3.b délka 120	underlay {0}: unknown word „{1}“ – underlay calibrate x1 y1 x2 y2 length L · underlay calibrate px 120 40 880 40 length 200 · underlay calibrate e3.a e3.b length 120
+podklad kalibrovat potřebuje dva body a skutečnou vzdálenost: podklad kalibrovat x1 y1 x2 y2 délka L (body v mm skici; px x y = pixel obrázku; e3.a = bod entity)	underlay calibrate needs two points and the real distance: underlay calibrate x1 y1 x2 y2 length L (points in sketch mm; px x y = image pixel; e3.a = entity point)
+podklad kalibrovat: bod „{0}“ ve skice „{1}“ není – entity: {2}	underlay calibrate: point „{0}“ is not in sketch „{1}“ – entities: {2}
+podklad kalibrovat: body {0} a {1} splývají – zvolte dva různé body	underlay calibrate: points {0} and {1} coincide – choose two different points
+podklad kalibrovat: vzdálenost musí být kladné číslo (zadáno {0})	underlay calibrate: the distance must be a positive number (given {0})
+podklad kalibrovat: za „{0}“ napište skutečnou vzdálenost v mm	underlay calibrate: after „{0}“ write the real distance in mm
+podklad krytí: 5 až 100 % jako posuvník panelu (zadáno {0})	underlay opacity: 5 to 100 % like the panel slider (given {0})
+podklad převést: neznámé slovo „{0}“ – podklad převést [pomocné]	underlay convert: unknown word „{0}“ – underlay convert [construction]
+podklad skici (panel Podklad skici) textem: výpis, kalibrace měřítka dvěma body (x y v mm skici, px x y = pixel obrázku, e3.a = bod entity) a skutečnou vzdáleností, posun / střed, šířka, natočení, krytí 5–100 %, skrýt, odebrat; převod vektorových čar PDF na entity skici (e…, pomocné) a jiná strana PDF jen v aplikaci (čtečka PDF a původní soubor relace); cíl jako u úprav skici (skica bloku, otevřená ve skicáři, jinak poslední); podklad se vkládá tlačítkem Podklad ve skicáři	sketch underlay (Sketch underlay panel) as text: status, scale calibration with two points (x y in sketch mm, px x y = image pixel, e3.a = entity point) and the real distance, move / center, width, rotation, opacity 5–100 %, hide, remove; converting PDF vector lines to sketch entities (e…, construction) and another PDF page only in the app (PDF reader and the original file of the session); target as for sketch edits (sketch of the block, the one open in the sketcher, otherwise the last one); the underlay is inserted with the Underlay button in the sketcher
+podklad strana: celé číslo od 1 (zadáno {0})	underlay page: a whole number from 1 (given {0})
+podklad strana: PDF má {0} stran (zadáno {1})	underlay page: the PDF has {0} pages (given {1})
+podklad šířka: musí být kladné číslo (zadáno {0})	underlay width: must be a positive number (given {0})
+podklad: neznámé slovo „{0}“ – {1}	underlay: unknown word „{0}“ – {1}
+převod čar na entity	converting lines to entities
+převod čar PDF na entity	converting PDF lines to entities
+Původní PDF podkladu „{0}“ v této relaci není (dokument obsahuje jen obrázek stránky) – v panelu Podklad skici klikněte na Převést čáry na entity skici a vyberte soubor znovu.	The original PDF of underlay „{0}“ is not in this session (the document holds only the page image) – in the Sketch underlay panel click Convert lines to sketch entities and choose the file again.
+rodina „{0}“ není jednoznačná – napište id: {1}	family „{0}“ is ambiguous – write the id: {1}
+rodinu „{0}“ katalog nezná – zkuste katalog hledat {0}	the catalog does not know family „{0}“ – try catalog search {0}
+skica „{0}“ nemá podklad – vložte ho ve skicáři tlačítkem Podklad (obrázek nebo PDF); podklady mají skici: {1}	sketch „{0}“ has no underlay – insert one in the sketcher with the Underlay button (image or PDF); sketches with an underlay: {1}
+skrytý	hidden
+smazat výběr (výběr je jen v 3D okně – textem smazat <prvek>, prvek deleteFace faces=F3)	delete selection (the selection exists only in the 3D view – in text delete <feature>, feature deleteFace faces=F3)
+tlačítko Smazat / klávesa Delete nad výběrem 3D okna: vyber F3 → nový prvek Odstranit plochu, vyber "feature:Díra 1" → smaže prvek, v sestavě odebere vybrané komponenty, těleso → celá historie dílu; prázdný výběr nebo samotná hrana = ✗ s návodem; bez aplikace ✗ host.app-only – textem přímo smazat <prvek> nebo prvek deleteFace faces=F3	Delete button / Delete key on the selection of the 3D view: select F3 → new Delete face feature, select "feature:Hole 1" → deletes the feature, in an assembly removes the selected components, body → the whole part history; an empty selection or an edge alone = ✗ with a hint; without the app ✗ host.app-only – in text directly delete <feature> or feature deleteFace faces=F3
+volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI ℹ ui.no-view	View tab options like the ribbon buttons (saved in Settings and valid for other documents too): projection, 3D view background, mouse controls (touchpad = left drag orbits); the protocol prints the view state view=webgl|soft projection=persp|ortho; in the CLI ℹ ui.no-view
+volby zobrazení	view options
+změna stránky	page change
+změna stránky PDF	PDF page change
+zobraz myš: {0} – volby: zw3d (pravé otáčí, prostřední posouvá) | solidworks (prostřední otáčí, Ctrl+prostřední posouvá) | touchpad (levé otáčí, pravé posouvá)	view mouse: {0} – options: zw3d (right orbits, middle pans) | solidworks (middle orbits, Ctrl+middle pans) | touchpad (left orbits, right pans)
+zobraz pozadí: {0} – volby: modré | světlé | grafit | bílé	view background: {0} – options: blue | light | dark | white
+zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad	view orthographic|perspective · view background blue|light|dark|white · view mouse zw3d|solidworks|touchpad
+zobrazen	shown
