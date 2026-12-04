@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cmdJsonLine, parseAgentText } from "../agent";
 import { parseSketchToolLine } from "../agent-sketch-tools";
 import { setLang } from "../i18n";
+import { runText } from "../w24r4/a-helpers";
 
 afterEach(() => setLang("cs"));
 const ops = (t: string) => parseAgentText(t);
@@ -30,6 +31,10 @@ describe("R4O2-1 – malé e1 je entita skici, hrana plochy velké E", () => {
     expect(parseSketchToolLine("prodloužit e1 u 10 20")?.cmd).toMatchObject({ kind: "extend", id: "e1" });
     // oříznout se netýká
     expect(() => parseSketchToolLine("oříznout e1 5")).toThrow(/oříznout e3/);
+  });
+  it("samotné prodloužit e1 (bez konce a bodu) = rada nástroje skici i zápis hrany plochy velkým E", async () => {
+    const r = await runText("skica XY: úsečka 0 0 10 0; úsečka 30 -10 30 10\nprodloužit e1");
+    expect(r.errors.join()).toMatch(/prodloužit e1: chybí konec úsečky – prodloužit e1\.b nebo prodloužit e1 u x y .*hrana plochy se píše velkým E – prodloužit E1 5 \[G1\|G2\]/);
   });
   it("anglicky a německy přeložená hláška", () => {
     setLang("en");

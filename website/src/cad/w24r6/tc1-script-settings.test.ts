@@ -59,7 +59,7 @@ describe("R4O2-2 – skript nese údaje listu z Nastavení", () => {
   });
   it("list bez volby promítání (starší soubor) = promítání E na řádku listu, volby listu se nezahodí (žádné „formát auto“)", () => {
     const d = partWithSheet({});
-    const o = { ...(d.drawings![0].options as Record<string, unknown>), sheet: "A4", orientation: "portrait" };
+    const o: Record<string, unknown> = { ...(d.drawings![0].options as Record<string, unknown>), sheet: "A4", orientation: "portrait" };
     delete o.projection;
     d.drawings = [{ ...d.drawings![0], options: o as never }];
     const s = docToScript(d);

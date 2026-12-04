@@ -93,7 +93,7 @@ describe("R4O2-8 – zobraz / uchopení v CLI zapíší tentýž klíč jako nas
     expect(text).toMatch(/= uchopení \(bez okna – volby Nastavení\): Přichytit k mřížce vyp \(nastavení snapGrid\) · .* vyp \(nastavení autoConstraints\)/);
     expect(r.entries.filter((e) => e.level === "error")).toEqual([]);
     // bodová uchopení jsou stav okna – ℹ s odkazem na zápis bodu textem
-    expect(r.entries.some((e) => e.code === "ui.no-view" && e.line === 5 && /e1\.b/.test(String(e.args?.[0] ?? e.text ?? "")))).toBe(true);
+    expect(r.entries.some((e) => e.code === "ui.no-view" && e.line === 5 && /e1\.b/.test(e.text))).toBe(true);
   });
   it("zobraz pravoúhlá / pozadí bílé / myš touchpad → ortho, bg, mouse; ℹ platí v aplikaci", async () => {
     const { r, text } = await run("zobraz pravoúhlá\nzobraz pozadí bílé\nzobraz myš touchpad\nnastavení pravoúhlé\nnastavení pozadí\nnastavení myš");

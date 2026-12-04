@@ -235,7 +235,7 @@ výkres revize A "první vydání" datum 3.3.2026`,
     await sameAgain();
     // list, který razítko listu 1 převzal (vznikl až po něm), ho nese dál a skript ho nepíše dvakrát
     const inherit = await roundTrip(`nový díl "Dva listy"\nkvádr 80 60 10\nvýkres A3 pohledy přední\nvýkres razítko šablona=kompaktní číslo="D-8" zákazník="Z"\nvýkres list nový "Detaily"\nvýkres A4 pohledy iso\nvýkres razítko projekt="P2"`, "Dva listy");
-    expect(inherit.script.text.split("\n").filter((l) => l.startsWith("výkres razítko"))).toEqual(['výkres razítko šablona=kompaktní číslo="D-8" zákazník="Z"', 'výkres razítko projekt="P2"']);
+    expect(inherit.script.text.split("\n").filter((l) => l.startsWith("výkres razítko"))).toEqual(['výkres razítko šablona=kompaktní číslo="D-8" kreslil="" zákazník="Z" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3"', 'výkres razítko projekt="P2"']); // vlna 24 kolo 6 (R4O2-2): první list nese pole z Nastavení vždy
     expect(sheetCanon(inherit.rt, 1)).toEqual(sheetCanon(inherit.orig, 1));
   }, 600_000);
 
@@ -363,7 +363,7 @@ výkres A2 měřítko 1:1 pohledy přední`,
     const { orig, rt, script } = await roundTrip(`${PART}\nvýkres A3 pohledy přední\nvýkres razítko číslo="MN-1" kreslil="AI" revize="C"\nvýkres revize A "doplněna díra 8" datum 1.10.2026\nvýkres revize C "Ø8 → Ø10" datum 19.11.2026`, "Deska");
     expect(orig.props).toEqual({ number: "MN-1", author: "AI", revision: "C" });
     expect(rt.props).toEqual(orig.props);
-    expect(script.text).toMatch(/^výkres razítko číslo="MN-1" kreslil="AI" revize="C"$/m);
+    expect(script.text).toMatch(/^výkres razítko šablona=iso7200 číslo="MN-1" kreslil="AI" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3" revize="C"$/m); // vlna 24 kolo 6 (R4O2-2)
     expect(sheetCanon(rt)).toEqual(sheetCanon(orig));
   }, 300_000);
 
