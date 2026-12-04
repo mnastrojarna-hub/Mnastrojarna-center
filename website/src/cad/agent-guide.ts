@@ -2598,16 +2598,21 @@ válec 100 20
 díra 40 skrz v 0 0 20
 výkres A3 na šířku pohledy přední,horní,iso
 kótovat
+výkres doplnit kóty
 výkres značka drsnost Ra 1,6 na Ø40
 výkres značka tolerance kolmost 0,02 A na Ø40
 výkres značka základna A pohled přední v 0 0
 výkres razítko číslo="MN-2026-001" kreslil="AI" materiál="ČSN 11 523"
 výkres revize A "první vydání"
 výkres list nový "Detail"
-výkres pohledy přední měřítko 2:1
+výkres pohledy přední,horní měřítko 1:1
 výkres detail přední v 45 10 poloměr 5 měřítko 5:1
+výkres doplnit kóty
 výkres stav vše
 \`\`\`
+
+Každý list agenta musí být dokótovaný celý (R8): Chytré kóty souosou díru od kraje nekótují, \`výkres doplnit kóty\` doplní
+polohy díry (X, Y) – proto i druhý list má pohled shora, z jednoho předního pohledu Ø díry skrz ani poloha Y nejdou.
 
 Pak \`window.mncad.exportDrawing("pdf", { sheet: "all" })\` (oba listy v jednom PDF) a \`exportDrawing("png", { sheet: 2 })\` pro
 kontrolu očima; totéž textem \`výkres export pdf vše\`. Druhý výkres téhož dílu (např. montážní) založí \`výkres nový "Montážní"\` –

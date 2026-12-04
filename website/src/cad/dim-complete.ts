@@ -1024,7 +1024,13 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       gone.add(m[1]);
       unchecked.push(tr("{0}: díra v geometrii nenalezena", q.source));
     }
-    const goneAt = (q: DimReq) => q.id.startsWith("holepos:") && !!q.hole && !!q.point && !holeInBody(brep, q.point, AXV[AXN[q.hole.ka]], q.hole.r);
+    // poloha jedné díry: jen osová díra (šikmá má v `hole` převládající osu a poloosu elipsy vstupu, ne osu a poloměr válce)
+    const goneAt = (q: DimReq) => {
+      if (!q.id.startsWith("holepos:") || !q.hole || !q.point) return false;
+      const f = doc.features.find((x): x is HoleF => x.id === q.featureId && x.type === "hole");
+      const dir = f ? holeDir(f) : null;
+      return !!dir && !!axisOf(dir) && !holeInBody(brep, q.point, dir, q.hole.r);
+    };
     reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
     const b = brepRequirements(inp.brep, reqs, bbox, featureNames(doc));
     reqs = [...reqs, ...b.reqs];
