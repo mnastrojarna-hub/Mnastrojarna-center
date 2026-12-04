@@ -148,7 +148,7 @@ export function hashPair(str: string): [number, number] {
  * Řádek kusovníku. `level` = úroveň zanoření (0 = hlavní sestava) ve strukturovaném kusovníku. Druh (vyráběný / normálie /
  * nakupovaný), norma, rozměr, třída, katalog a výrobce – cad/bom-model.ts `supplyOf` (vlna 22, bod 19).
  */
-export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean } & Pick<BomLine, "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
+export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean } & Pick<BomLine, "parent" | "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
 /** materiál a hmotnost komponenty do kusovníku (bom-model.ts `bomPartInfo`) */
 export type BomInfo = (c: AsmComponent) => { material?: string; massKg?: number; noDesignation?: boolean };
 
@@ -277,15 +277,20 @@ export function computeBom(asm: CadDoc, info: BomInfo, opts: { structured?: bool
     list = aggregate(leafs, info, 0);
   } else {
     list = [];
-    const walk = (doc: CadDoc, level: number) => {
+    const up = new Map<BomRow, BomRow>(); // díl podsestavy → řádek podsestavy (sloupec Nadřazená pozice, RPL-N-BOM-STRUKT)
+    const walk = (doc: CadDoc, level: number, parent?: BomRow) => {
       if (level > MAX_DEPTH) return;
       for (const row of aggregate((doc.components ?? []).map((c) => ({ c, n: 1 })), info, level)) {
         list.push(row);
+        if (parent) up.set(row, parent);
         const c = (doc.components ?? []).find((x) => x.id === row.ids[0]);
-        if (c?.source.kind === "asm") walk(c.source.doc, level + 1);
+        if (c?.source.kind === "asm") walk(c.source.doc, level + 1, row);
       }
     };
     walk(asm, 0);
+    list.forEach((r, i) => (r.pos = i + 1));
+    for (const [r, p] of up) r.parent = p.pos;
+    return list;
   }
   list.forEach((r, i) => (r.pos = i + 1));
   return list;

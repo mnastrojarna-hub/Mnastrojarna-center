@@ -6,7 +6,10 @@
  *    Vidlice má periodu 180°: Z 0 i Z 180 vazbu splňují, Z 30 ne – ⚠ je pravdivé a nově jmenuje vazbu a odchylku v uložené poloze;
  *  * RPL-VAZ-slot – M_04 L22–28: uložená Drážka F9+F9 (tatáž plocha) – výpis i stav uvedou důvod a běh vydá ⚠;
  *  * REG4-1-2 / RPL-PAIR-02 – druhé soukolí se stejnojmennými díly: první sestava zůstane vázaná na SVŮJ pastorek (bez falešného
- *    ⚠ asm.stale-copy, `sestava obnovit` nepřevezme cizí díl), skutečná změna prvního pastorku ⚠ dál vydá.
+ *    ⚠ asm.stale-copy, `sestava obnovit` nepřevezme cizí díl), skutečná změna prvního pastorku ⚠ dál vydá;
+ *  * RPL-TG2-SOUKOLI-PRUVODCE – `soukolí čelní … b 10 x1 0,3`: zadané posunutí se nezahodí (ℹ auto vypnuto), b₁ 11 vysvětleno;
+ *  * RPL-SPRING-01 – `pružina tlačná … materiál 1.4310` v prázdném dílu: materiál dílu i razítko EN 10270-3-1.4310 (nerez);
+ *  * RPL-N-BOM-STRUKT – `kusovník strukturovaně csv`: díly podsestavy s úrovní a nadřazenou pozicí, součet hmotností bez dvojího počtu.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -14,14 +17,16 @@ import { describe, expect, it } from "vitest";
 import { apply3, rotMatrix } from "./assembly";
 import { staleCopies } from "./asm-refresh";
 import { planPair } from "@/components/cad/gears/wizard-state";
-import { pairDefaults } from "./gears";
+import { pairDefaults, solvePair } from "./gears";
+import { parseAgentText } from "./agent";
 import { setHostAssets } from "./host-assets";
 import { makeKernelClient } from "./kernel-client";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "./engine/host";
 import { MemoryWorkspace } from "./engine/memory-workspace";
 import { formatFull } from "./engine/protocol";
 import { runScript } from "./engine/run";
-import type { CadDoc, Vec3 } from "./types";
+import { emptyDoc, type CadDoc, type Feature, type Vec3 } from "./types";
+import { springDocMaterial } from "./springs";
 
 const WASM = path.resolve(__dirname, "../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../public/fonts");
@@ -113,5 +118,66 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     const asms = ws.tabs().filter((t) => t.kind === "assembly");
     expect(asms).toHaveLength(2);
     for (const t of asms) expect(staleCopies(ws.docOf(t.id)!, (n, w) => ws.findPart(n, w))).toEqual([]);
+  }, 300_000);
+  it("RPL-TG2-SOUKOLI-PRUVODCE: x1 zadané bez „auto“ platí (dřív tiše x₁ 0), auto ano = ⚠, b₁ = b + 0,5·m vysvětleno", () => {
+    const info = (line: string) => parseAgentText(line).ops.filter((o) => o.k === "info").flatMap((o) => (o as { lines: string[] }).lines).join("\n");
+    // přesný repro kontrolora (s/f_souk)
+    const a = info("soukolí čelní m 2 z1 21 z2 60 b 10 x1 0,3");
+    expect(a).toMatch(/Σx 0,3000 · x₁ 0,3000 · x₂ 0,0000/);
+    expect(a).toMatch(/1: Pastorek m2 z21 – čelní m2 z21 x0,3 b11/);
+    expect(a).toMatch(/ℹ Zadané posunutí x₁ 0,3 – automatické rozdělení Σx je vypnuté \(jako „auto ne“\)/);
+    expect(a).toMatch(/ℹ Šířka pastorku b₁ 11 mm = b \+ 0,5·m .*stejně široký: b1 10\./);
+    expect(info("soukolí čelní m 2 z1 21 z2 60 b 10 x1 0.3")).toMatch(/x₁ 0,3000/); // desetinná tečka (f_souk2)
+    // x2 samotné, b1 zadané → bez ℹ o šířce
+    const b = info("soukolí čelní m 2 z1 21 z2 60 b 10 b1 10 x2 0,2");
+    expect(b).toMatch(/x₁ 0,0000 · x₂ 0,2000/);
+    expect(b).not.toMatch(/Šířka pastorku/);
+    // výslovné auto ano: automatické rozdělení platí, ale zadané posunutí se nezahodí tiše
+    const c = info("soukolí čelní m 2 z1 21 z2 60 b 10 x1 0,3 auto ano");
+    expect(c).toMatch(/x₁ 0,0000/);
+    expect(c).toMatch(/⚠ Zadané posunutí x₁ 0,3 se při „auto ano“ přepíše automatickým rozdělením Σx/);
+    // bez zadaného posunutí beze změny (žádná ℹ / ⚠ navíc), auto ne + b1 (f_souk3) dál x₁ 0,3 b 10
+    expect(info("soukolí čelní m 2 z1 21 z2 60")).not.toMatch(/Zadané posunutí|Šířka pastorku/);
+    expect(info("soukolí čelní m 2 z1 21 z2 60 b 10 b1 10 x1 0,3 auto ne")).toMatch(/x0,3 b10/);
+    // průvodce (GUI) – stejné jádro solvePair: vyplněné x₁ bez zaškrtnutí auto platí
+    const g = solvePair({ kind: "spur", values: { m: 2, z1: 21, z2: 60, b: 10, x1: 0.3 } });
+    expect(g.wheels[0].data.x).toBe(0.3);
+    const d = solvePair({ kind: "spur", values: pairDefaults("spur") });
+    expect(d.issues.filter((x) => x.code === "x-explicit" || x.code === "x-overridden" || x.code === "b1-auto")).toEqual([]);
+  });
+  it("RPL-SPRING-01: pružina s materiálem 1.4310 v prázdném dílu – materiál dílu a razítko nerez (text = průvodce)", async () => {
+    const W = ["nový díl P_SH", "pružina tlačná d 2 De 20 L0 50 n 8", "stav", "nový díl P_nerez", "pružina tlačná d 2 De 20 L0 50 n 8 materiál 1.4310", "stav", "výkres A4", "výkres stav"];
+    const r = await run(W);
+    expect(r.out).toMatch(/✓ L5 materiál „EN 10270-3-1\.4310“ = označení do razítka, třída „Nerez“/);
+    expect(r.out).toMatch(/Dokument: „P_nerez“ · díl · materiál EN 10270-3-1\.4310 \(hustota podle: Nerez\)/); // dřív „materiál Ocel (7.85 g/cm³)“
+    expect(r.out).toMatch(/Razítko: název P_nerez .* materiál EN 10270-3-1\.4310/);
+    expect(r.out).toMatch(/Dokument: „P_SH“ · díl · materiál EN 10270-1-SH \(hustota podle: Ocel\)/); // výchozí drát SH jako průvodce
+    const nerez = r.ws.listDocs().find((x) => x.title === "P_nerez")!.doc;
+    expect([nerez.material, nerez.materialName]).toEqual(["nerez", "EN 10270-3-1.4310"]);
+    // díl s prvky si materiál ponechá (pravidlo průvodce: jen prázdný díl se „stane pružinou“)
+    const keep = await run(["nový díl Drzak", "kvádr 40 40 10", "pružina tlačná d 2 De 20 L0 50 n 8 materiál 1.4310 v 20 20 10 přidat"]);
+    expect(keep.out).toMatch(/✓ L3 .*Tlačná pružina/);
+    expect(keep.out).not.toMatch(/materiál „EN 10270-3-1\.4310“ = označení/);
+    expect(keep.ws.present().materialName ?? "").toBe("");
+    // stejné jádro jako průvodce (springs/create.ts)
+    const f = { id: "f1", name: "P", type: "ext", ext: "spring.compression", data: { material: "1.4310" } } as unknown as Feature;
+    expect(springDocMaterial({ ...emptyDoc("X"), features: [] }, f)).toEqual({ material: "nerez", materialName: "EN 10270-3-1.4310" });
+  }, 300_000);
+  it("RPL-N-BOM-STRUKT: strukturovaný kusovník – díly podsestavy s úrovní a nadřazenou pozicí, součet CSV = Σ (ne dvojnásobek)", async () => {
+    // přesný repro kontrolora (s/f_vy59)
+    const r = await run(['nový díl VA', 'kvádr 40 30 10', 'nový díl VB', 'válec 10 30', 'nová sestava SA', 'vložit "VA" ukotvit jako "Zakl"', 'vložit "VB" v 0 0 10 jako "Cep"', 'sestava podsestava "Zakl" "Cep" jako "Pod1"', 'kusovník strukturovaně', 'kusovník strukturovaně csv']);
+    expect(r.out).toMatch(/Kusovník „SA“ \(strukturovaný\): položek 3, kusů 1, hmotnost Σ 0,113 kg/);
+    expect(r.out).toMatch(/2 \| └ VA \|/);
+    expect(r.out).toMatch(/3 \| └ VB \|/);
+    const csv = r.out.split("\n").map((l) => l.trim()).filter((l) => /^(Pozice|\d+);/.test(l));
+    const head = csv[0].split(";");
+    expect(head.slice(0, 4)).toEqual(["Pozice", "Úroveň", "Nadřazená pozice", "Název"]);
+    expect(csv.slice(1).map((l) => l.split(";").slice(0, 4).join(";"))).toEqual(["1;0;;Pod1", "2;1;1;VA", "3;1;1;VB"]);
+    const tot = head.indexOf("Hmotnost celkem [kg]");
+    const sum = csv.slice(1).reduce((a, l) => a + (Number(l.split(";")[tot].replace(",", ".")) || 0), 0);
+    expect(sum).toBeCloseTo(0.113, 3); // dřív 0,225 (podsestava + její díly)
+    // plochý kusovník beze změny (bez sloupců stromu)
+    const flat = await run(['nový díl VA', 'kvádr 40 30 10', 'nová sestava SB', 'vložit "VA" ukotvit', 'kusovník csv']);
+    expect(flat.out).toMatch(/Pozice;Název;Číslo výkresu \/ norma/);
   }, 300_000);
 });

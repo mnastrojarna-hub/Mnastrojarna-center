@@ -1453,6 +1453,9 @@ export function bomText(rows: BomRow[], docName: string, structured: boolean): s
   const unknown = rows.some((r) => r.massKg == null);
   const head = tr("Kusovník „{0}“ ({1}): položek {2}, kusů {3}, hmotnost Σ {4} kg{5}", docName, structured ? tr("strukturovaný") : tr("plochý"), rows.length, qty, fmt(total, 3), unknown ? tr(" (bez dílů, které se nepostavily)") : "");
   const lines = [head, tr("Poz. | Název | Číslo / norma | Ks | Materiál | kg/ks")];
+  // RPL-N-BOM-STRUKT: díly podsestavy „└ “ pod jejím řádkem – kusy na 1 ks podsestavy, hmotnost už v řádku podsestavy
+  const tree = structured && rows.some((r) => (r.level ?? 0) > 0);
+  if (tree) lines.splice(1, 0, tr("└ = díl podsestavy (pozice podsestavy ve sloupci CSV „Nadřazená pozice“): kusy na 1 ks podsestavy, hmotnost je zahrnutá v řádku podsestavy"));
   const sections = !structured && kindsIn(rows).length > 1;
   let cur: SupplyKind | undefined;
   for (const r of rows) {
@@ -1461,7 +1464,7 @@ export function bomText(rows: BomRow[], docName: string, structured: boolean): s
       lines.push(`— ${supplySection(cur)} —`);
     }
     const number = r.number ?? r.catalog ?? "";
-    lines.push(`${"  ".repeat(r.level ?? 0)}${r.pos} | ${r.name}${r.vendor ? ` (${r.vendor})` : ""} | ${number} | ${r.qty} | ${r.material ?? ""} | ${r.massKg != null ? fmt(r.massKg, 3) : "–"}`);
+    lines.push(`${"  ".repeat(r.level ?? 0)}${r.pos} | ${r.level ? `${"· ".repeat(r.level - 1)}└ ` : ""}${r.name}${r.vendor ? ` (${r.vendor})` : ""} | ${number} | ${r.qty} | ${r.material ?? ""} | ${r.massKg != null ? fmt(r.massKg, 3) : "–"}`);
   }
   return lines.join("\n");
 }

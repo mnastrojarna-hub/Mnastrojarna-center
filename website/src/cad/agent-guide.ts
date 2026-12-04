@@ -1614,6 +1614,10 @@ o výstřednost e, věnec s čepy) a sestava **bez vazby** – převod N−1 dá
 (výchozí 0,04·m), \`díra1\` / \`díra2\` (výchozí asi čtvrtina roztečného průměru). Protokol vypíše převod, a_w, α_w, Σx, x1/x2,
 ε_α, ε_β a varování (podřezání, špičatý zub, interference, malé ε_α). Sestava nemá rám – kola jsou volná, drží je jen vazba
 ozubení; pro pohybovou studii vložte rám a vazby závěs (příklad 2).
+Zadané \`x1\` / \`x2\` BEZ slova \`auto\` = \`auto ne\`: posunutí platí tak, jak je zadané (při zadaném \`a\` se dopočítá jen
+druhé kolo), protokol to řekne ℹ „Zadané posunutí x₁ 0,3 – automatické rozdělení Σx je vypnuté (jako „auto ne“)“; \`auto ano\`
+s nenulovým x1/x2 = ⚠ „Zadané posunutí … se při „auto ano“ přepíše automatickým rozdělením Σx“. Šířka \`b\` je šířka kola 2,
+pastorek je o 0,5·m širší (ℹ „Šířka pastorku b₁ 11 mm = b + 0,5·m …; stejně široký: b1 10“), \`b1\` zadá vlastní šířku pastorku.
 
 **Tabulka ozubení:** \`kolo tabulka\` vypíše tabulku posledního kola aktivního dílu (\`vše\` = všech kol, \`"název"\` = jednoho):
 modul, z, základní profil, α, β a smysl, x, průměry d / dₐ / d_f / d_b, výšku zubu, tloušťku zubu, rozměr přes zuby W_k (k),

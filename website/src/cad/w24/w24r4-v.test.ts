@@ -297,7 +297,9 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     // díly podsestavy i plochý kusovník druh mají dál
     for (const n of ["Díl A", "Díl B"]) expect(csv.find((l) => l.includes(n))!.split(";")[druh]).toBe("vyráběný");
     const flat = bomCsv(computeBom(top, info)).split("\r\n");
-    expect(flat.filter((l) => /Díl [AB]/.test(l)).every((l) => l.split(";")[druh] === "vyráběný")).toBe(true);
+    // plochý kusovník nemá sloupce Úroveň / Nadřazená pozice strukturovaného (vlna 24, kolo 6, RPL-N-BOM-STRUKT) – vlastní index
+    const druhFlat = flat[0].replace(/^\uFEFF/, "").split(";").indexOf("Druh");
+    expect(flat.filter((l) => /Díl [AB]/.test(l)).every((l) => l.split(";")[druhFlat] === "vyráběný")).toBe(true);
   });
   it("GUI-B08 / K1-7: připojovací rozměry listu sestavy – volné díry ukotvené základny (Ø, rozteč), díra s čepem se nepočítá", async () => {
     const ws = new MemoryWorkspace();

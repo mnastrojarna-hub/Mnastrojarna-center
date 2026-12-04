@@ -5,6 +5,8 @@
 import { topAt } from "../../agent";
 import { fillHoleTops } from "../../agent-hole";
 import { tr } from "../../i18n";
+import { springDocMaterial } from "../../springs";
+import { MATERIALS } from "@/lib/mesh-metrics";
 import { buildDoc, prepare, runOf } from "../run-doc";
 import { kv, vec } from "../kv";
 import { fmtNum } from "../protocol";
@@ -50,10 +52,17 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
       f.plane.offset = h ?? res.metrics.bbox[1][f.plane.name === "XY" ? 2 : f.plane.name === "XZ" ? 1 : 0];
     }
   }
+  // RPL-SPRING-01: prázdný díl s první pružinou převezme její materiál (třída + označení do razítka) – jako průvodce pružin
+  const springMat = springDocMaterial(r.doc, f);
   r.doc.features.push(f);
   r.added.push(f);
   r.changed = true;
   say(ctx, tr("→ {0} ({1}) přidán – výsledek po výpočtu níže", f.name, f.type));
+  if (springMat && (springMat.material !== r.doc.material || springMat.materialName !== r.doc.materialName)) {
+    r.doc = { ...r.doc, ...springMat, materialBy: "agent" };
+    const cls = MATERIALS.find((x) => x.id === springMat.material) ?? MATERIALS[0];
+    say(ctx, tr("✓ materiál „{0}“ = označení do razítka, třída „{1}“ ({2} g/cm³)", springMat.materialName, cls.label, cls.density));
+  }
   if (op.note) say(ctx, `  ${op.note}`); // např. vrták závitové díry zadaný ručně (agent-hole.ts)
   if (f.type === "datumAxis" || f.type === "datumPoint" || f.type === "csys") await datumMeasure(ctx, f.id, f.name);
   const selNote = ctx.host.ui?.selectionNote?.(f) ?? null; // zaoblit 3 při vybraných hranách: všechny hrany, ne výběr

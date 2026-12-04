@@ -7,6 +7,7 @@ import { calcCompression, compressionDefaults, readCompression } from "./compres
 import { calcDisc, discDefaults, readDisc } from "./disc";
 import { calcExtension, extensionDefaults, readExtension } from "./extension";
 import { compressionPath, compressionSpec, extensionPieces, piecesPath, torsionPieces, type CoilSpec } from "./path";
+import { springPartMaterial } from "./materials";
 import { rowsOf } from "./rows";
 import { calcTorsion, readTorsion, torsionDefaults } from "./torsion";
 import type { CalcRow, Lang, SpringCalc, SpringData, SpringExt, SpringKind, SpringModel, SpringPath, SpringRow } from "./types";
@@ -190,4 +191,18 @@ export function springPartGeom(doc: CadDoc | undefined): { base: Vec3; axis: Vec
   const at = Array.isArray(data.at) ? (data.at as number[]).map((x) => Number(x) || 0) : [0, 0, 0];
   const len = typeof data.len === "number" && data.len > 0 ? data.len : c.model.free;
   return { base: [at[0], at[1], at[2]], axis, length: len, free: c.model.free, ...(c.model.solid !== undefined ? { solid: c.model.solid } : {}), rate: c.model.rate, ...(c.model.preload !== undefined ? { preload: c.model.preload } : {}), ring: c.model.D / 2, featureId: f.id, ext: f.ext as SpringExt };
+}
+
+/**
+ * RPL-SPRING-01 (vlna 24, kolo 6): prázdný díl (bez prvků mimo pomocné roviny), do kterého přibude pružina (`spring.*`),
+ * převezme materiál pružiny – třídu pro hustotu (nerez / ocel) a označení do razítka podle normy drátu („EN 10270-3-1.4310“).
+ * Jedno pravidlo pro průvodce (springs/create.ts) i text (`pružina tlačná … materiál 1.4310`, engine/ops/feature.ts);
+ * díl s prvky si materiál ponechá. null = pravidlo neplatí.
+ */
+export function springDocMaterial(doc: CadDoc, f: Feature): { material: string; materialName: string } | null {
+  if (f.type !== "ext" || !isSpringExt(String((f as { ext?: string }).ext)) || doc.kind === "assembly" || doc.kind === "draft") return null;
+  if (doc.features.some((x) => x.type !== "datum" && x.id !== f.id)) return null;
+  const k = kindOfExt(String((f as { ext?: string }).ext))!;
+  const data = ((f as { data?: Record<string, unknown> }).data ?? {}) as Record<string, unknown>;
+  return springPartMaterial(data.material ?? (k.defaults() as Record<string, unknown>).material);
 }

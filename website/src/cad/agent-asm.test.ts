@@ -481,7 +481,7 @@ describe("provedení: podsestavy, úprava v kontextu, otevřít, kusovník, rám
       ["Deska", 1, 0],
     ]);
     expect(s.text).toMatch(/\(strukturovaný\)/);
-    expect(s.text).toMatch(/\n {2}2 \| Čep \|/);
+    expect(s.text).toMatch(/\n {2}2 \| └ Čep \|/); // RPL-N-BOM-STRUKT (vlna 24, kolo 6): díl podsestavy označen „└“
     const rows: BomRow[] = [{ pos: 1, name: "A", qty: 2, massKg: 1.5, ids: [] }];
     expect(bomText(rows, "X", false)).toBe("Kusovník „X“ (plochý): položek 1, kusů 2, hmotnost Σ 3 kg\nPoz. | Název | Číslo / norma | Ks | Materiál | kg/ks\n1 | A |  | 2 |  | 1,5");
   });
