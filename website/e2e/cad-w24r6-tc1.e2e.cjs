@@ -50,9 +50,10 @@ const KEY = 'mn-cad-settings-v2';
     await blur();
     await p.keyboard.press('Control+,');
     await p.waitForTimeout(600);
-    await p.locator('input[type=file]').last().setInputFiles(bad);
-    await p.waitForSelector('[data-ask-body]', { timeout: 15000 });
-    const body = await p.locator('[data-ask-title], [data-ask-body]').allInnerTexts().then((x) => x.join(' '));
+    await p.locator('input[type=file][accept=".json"]').setInputFiles(bad); // vstup Importu okna Nastavení (ostatní vstupy berou .mncad, obrázky …)
+    // hláška askNotice: text je v nadpisu dotazu [data-ask-title] (bez [data-ask-body])
+    await p.waitForSelector('[data-ask] [data-ask-ok]', { timeout: 15000 });
+    const body = await p.locator('[data-ask]').innerText();
     ok(/neplatných hodnot – nic se nezměnilo/.test(body) && /gridStep/.test(body) && /Ctrl\+Z: kombinace je v aplikaci pevně obsazená/.test(body) && /Ctrl\+S/.test(body), `Import špatného souboru: hláška s výčtem (${body.slice(0, 220)})`);
     await p.locator('[data-ask-ok]').click();
     await p.waitForTimeout(300);
@@ -65,9 +66,9 @@ const KEY = 'mn-cad-settings-v2';
     await blur();
     await p.keyboard.press('Control+,');
     await p.waitForTimeout(600);
-    await p.locator('input[type=file]').last().setInputFiles(good);
+    await p.locator('input[type=file][accept=".json"]').setInputFiles(good);
     await p.waitForTimeout(600);
-    const noticed = await p.locator('[data-ask-body]').isVisible().catch(() => false);
+    const noticed = await p.locator('[data-ask]').isVisible().catch(() => false);
     await p.getByRole('button', { name: 'OK', exact: true }).click();
     await p.waitForTimeout(500);
     const g = await ls();
@@ -111,8 +112,10 @@ const KEY = 'mn-cad-settings-v2';
 
   await safe('R4O2-2', async () => {
     await run('nastavení tolerance "ISO 2768-f"\nnastavení drsnost "Ra 1,6"');
-    await run('nový díl "Deska"\nkvádr 40 30 10\nvýkres');
+    // list s volbami vznikne hned (holé `výkres` v aplikaci jen otevře záložku, list založí plocha výkresu)
+    await run('nový díl "Deska"\nkvádr 40 30 10\nvýkres A3 pohledy přední');
     await idle();
+    await p.waitForFunction(() => (window.mncad.getDocument().drawings || []).length > 0, null, { timeout: 60000 });
     const s = await p.evaluate(() => window.mncad.script());
     ok(/nepředepsané="ISO 2768-f"/.test(s) && /drsnost="Ra 1,6"/.test(s) && /hrany=/.test(s) && /promítání [AE]/.test(s), `window.mncad.script(): razítko nese údaje z Nastavení (${(s.split('\n').find((l) => /razítko/.test(l)) || '').slice(0, 200)})`);
     await run('nastavení tolerance výchozí\nnastavení drsnost výchozí');
