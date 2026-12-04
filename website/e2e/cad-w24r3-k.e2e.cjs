@@ -160,8 +160,11 @@ const step = async (name, fn) => {
     sh = await sheet0();
     const t1 = (sh.annotations || []).filter((a) => a.type === 'text').pop();
     const titleX = W - 10 - 180;
-    const titleTop = H - 10 - 38;
-    ok(!!t1 && Math.abs(t1.at[0] - (titleX + 1.5)) < 0.01 && t1.at[1] < titleTop && t1.at[1] > titleTop - 10, `C2: text vložen do bloku nad razítkem (${t1 && t1.at.map((x) => x.toFixed(1)).join('; ')}; razítko x ${titleX}, horní okraj ${titleTop})`);
+    // výchozí hlavička listu (vlna 24 kolo 3, stopa t): razítko ISO 7200 180 × 38 + technický pás 10 mm (nepředepsané
+    // tolerance, drsnost, hrany) = 48 mm; bez pásu 38 mm
+    const titleTop = H - 10 - 48;
+    const above = (y, top) => y < top && y > top - 10;
+    ok(!!t1 && Math.abs(t1.at[0] - (titleX + 1.5)) < 0.01 && (above(t1.at[1], titleTop) || above(t1.at[1], titleTop + 10)), `C2: text vložen do bloku nad razítkem (${t1 && t1.at.map((x) => x.toFixed(1)).join('; ')}; razítko x ${titleX}, horní okraj ${titleTop} s technickým pásem)`);
     await annBtn('Text').click();
     await clickAt(q);
     await inp.waitFor({ timeout: 10000 });
