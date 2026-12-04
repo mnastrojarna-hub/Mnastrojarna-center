@@ -1,0 +1,50 @@
+# vlna 24 kolo 3, stopa k – středy oblouků (R16), čáry (R17), poznámky a odkazy (C2), částečný řez (C3), návrh formátu (B10f)
+ · nezkontrolováno: opakovaný profil (ozubení, drážkování) – {0} oblouků, určuje ho tabulka / norma	 · not checked: repeated profile (gear teeth, splines) – {0} arcs, defined by the table / standard
+{0} v měřítku {1}	{0} at scale {1}
+{0}, střed {1} R{2}	{0}, center {1} R{2}
+✓ značka středu {0} · {1}	✓ center mark {0} · {1}
+bez skrytých hran v pohledech s řezem	no hidden edges in views with a section
+Částečný řez 1 klikem	Broken-out section in 1 click
+Částečný řez vložen (hloubka {0} mm – upravíte v seznamu).	Broken-out section added (depth {0} mm – edit it in the list).
+Doplnit značky středu ({0})	Add center marks ({0})
+doplňte značku (výkres osy ano, výkres značka středu pohled <p> střed x y [r R]) a kótu do středu nebo k vrcholu oblouku (výkres kóta vodorovně|svisle …)	add a mark (drawing axes yes, drawing mark center view <v> center x y [r R]) and a dimension to the center or to the arc apex (drawing dim horizontal|vertical …)
+export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}	export refused – an agent drawing must define the center of every arc (R16): {0}; {1}
+ℹ značka středu {0} už na listu je	ℹ center mark {0} is already on the sheet
+klik do pohledu na místo, které má řez ukázat – oblast kolem bodu do poloviny hloubky dílu (C3)	click into a view where the section should show – area around the point to half the part depth (C3)
+klik na oblouk nebo kružnici – kříž os svázaný se středem (R16)	click an arc or circle – axis cross bound to the center (R16)
+Klikněte do pravoúhlého pohledu.	Click into a principal view.
+Klikněte na oblouk nebo kružnici v pohledu.	Click an arc or circle in a view.
+Návrh: {0}.	Suggestion: {0}.
+odkaz {0} je dlouhý {1} mm – přes půl listu	leader {0} is {1} mm long – across half the sheet
+odkaz {0} kříží izometrii	leader {0} crosses the isometric view
+odkaz {0} kříží pohled {1}	leader {0} crosses view {1}
+odkazové čáry: {0} – popisek posuňte blíž k ploše (výkres upravit <id> posun="dx dy" nebo táhnout myší); odkaz nesmí křížit jiný pohled ani vést přes půl listu	leader lines: {0} – move the label closer to the face (drawing edit <id> shift="dx dy" or drag with the mouse); a leader must not cross another view or run across half the sheet
+poloha středu svisle	vertical center position
+poloha středu vodorovně	horizontal center position
+Polohu středu doplňte nástrojem Kóta – od hrany ke středu oblouku nebo k jeho vrcholu.	Add the center position with the Dimension tool – from an edge to the arc center or to its apex.
+Poloviční řez jedním klikem	Half section in one click
+Použít {0} {1}	Use {0} {1}
+Pozor: {0} – popisek dejte blíž k ploše.	Note: {0} – put the label closer to the face.
+Přidáno značek středu: {0}	Center marks added: {0}
+R{0} [pohled {1}, střed {2}; {3}]: chybí {4}	R{0} [view {1}, center {2}; {3}]: missing {4}
+skryté ano|ne · skryté v řezech ano|ne	hidden yes|no · hidden in sections yes|no
+skryté hrany i v pohledech s řezem	hidden edges also in views with a section
+Skryté hrany i v pohledech s řezem (jinak se tam nekreslí)	Hidden edges also in views with a section (otherwise not drawn there)
+skryté hrany v řezech	hidden edges in sections
+střed oblouku neurčen (R16) – {0}/{1} určeno: {2}; {3}	arc center not defined (R16) – {0}/{1} defined: {2}; {3}
+Středy oblouků (R16): {0}/{0} určeno (značka středu a poloha ve dvou osách)	Arc centers (R16): {0}/{0} defined (center mark and position in two axes)
+Středy oblouků (R16): {0}/{1} určeno	Arc centers (R16): {0}/{1} defined
+Středy oblouků (R16): {0}/{1} určeno – {2}	Arc centers (R16): {0}/{1} defined – {2}
+Středy oblouků (R16): žádný oblouk ke kontrole	Arc centers (R16): no arc to check
+Text vložen do bloku nad razítkem (výchozí umístění poznámek) – posunout ho můžete výběrem a tažením.	Text placed in the block above the title block (default place for notes) – select and drag to move it.
+Umístit kam jsem klikl (jinak do bloku nad razítkem)	Place where I clicked (otherwise in the block above the title block)
+v bodě {0} je více oblouků (R {1}) – zadejte r	there are several arcs at {0} (R {1}) – give r
+v pohledu {0} není oblouk se středem {1}{2} – oblouky: {3}	view {0} has no arc with center {1}{2} – arcs: {3}
+výkres značka středu pohled <přední…> střed x y [r R] – střed oblouku v mm modelu v rovině pohledu (jako výkres kóta poloměr)	drawing mark center view <front…> center x y [r R] – arc center in model mm in the view plane (like drawing dim radius)
+značka středu	center mark
+značka středu oblouku / kružnice (R16): střed v mm modelu v rovině pohledu jako u kóty poloměru, svázaná s obloukem; bez oblouku v bodě ✗ se seznamem oblouků. Střed každého oblouku musí být označen a u oříznutého oblouku určen ve dvou osách – jinak list agenta ✗ drawing.arc-center a export odmítnut. Skryté hrany se v pohledu s částečným / lomeným řezem nekreslí, „skryté v řezech ano“ je vrátí	center mark of an arc / circle (R16): center in model mm in the view plane as for a radius dimension, bound to the arc; no arc at the point ✗ with a list of arcs. Every arc center must be marked and, for a trimmed arc, defined in two axes – otherwise an agent sheet gets ✗ drawing.arc-center and the export is refused. Hidden edges are not drawn in a view with a broken-out / stepped section; “hidden in sections yes” brings them back
+značka středu R{0}	center mark R{0}
+značka středu se zadává v pohledu, ne v detailu – použijte pohled, ze kterého je detail	a center mark is given in a view, not in a detail – use the view the detail comes from
+Značka středu tohoto oblouku už na listu je.	This arc already has a center mark on the sheet.
+značka středu: nečekané „{0}“ – {1}	center mark: unexpected “{0}” – {1}
+značka středu: poloměr musí být kladné číslo	center mark: radius must be a positive number

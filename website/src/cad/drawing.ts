@@ -291,7 +291,7 @@ export const defaultDrawingOptions: DrawingOptions = {
 };
 
 /** Umístění pohledu na listu (pro mapování kliknutí → souřadnice pohledu a zpět). */
-export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[] };
+export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true };
 
 export type DrawingResult = {
   sheet: { name: SheetName; w: number; h: number };
@@ -711,7 +711,7 @@ function arcToPointsN(p0: Vec2, p1: Vec2, rx: number, ry: number, phiDeg: number
  */
 export type ViewEnt =
   | { t: "line"; a: Vec2; b: Vec2; hidden?: boolean }
-  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean };
+  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean; /** oblouk proložený body křivky (obrys anuloidu, zaoblení), ne kruhová hrana */ fit?: true };
 
 const dist2 = (a: Vec2, b: Vec2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 /** dovolená odchylka od přímky (výstup projekce je zaokrouhlen na 5 desetinných míst) */
@@ -834,7 +834,7 @@ export function pathToEntities(d: string, hidden = false): ViewEnt[] {
       // jen oblouk se smysluplným rozsahem (≥ 10° a vzepětí ≥ 0,001 mm) – kratší kousek křivky poloměr spolehlivě neurčí
       if (a && Math.abs(a.da) >= (10 * Math.PI) / 180 && a.r * (1 - Math.cos(Math.min(Math.PI, Math.abs(a.da)) / 2)) >= 1e-3) {
         const r3 = Math.round(a.r * 1e3) / 1e3; // šum aproximace obrysu: poloměr na 0,001 mm
-        out.push({ t: "arc", c: [Math.round(a.c[0] * 1e4) / 1e4, Math.round(a.c[1] * 1e4) / 1e4], r: Math.abs(r3 - a.r) < 5e-4 ? r3 : a.r, a0: a.a0, da: Math.max(-TWO_PI, Math.min(TWO_PI, a.da)), ...h });
+        out.push({ t: "arc", c: [Math.round(a.c[0] * 1e4) / 1e4, Math.round(a.c[1] * 1e4) / 1e4], r: Math.abs(r3 - a.r) < 5e-4 ? r3 : a.r, a0: a.a0, da: Math.max(-TWO_PI, Math.min(TWO_PI, a.da)), ...h, fit: true });
       }
     }
     fit = null;
@@ -2300,8 +2300,10 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   let isoPlaced: Placed | null = null;
   if (iso) {
     const busy = [...arr.items.map((it) => inflate(it.rect, it.grid ? atLeast(it.pad, 10) : it.pad)), ...arr.fixed];
-    // C7 (vlna 24 kolo 3): izometrie je jen názorná – nejvýš v polovičním měřítku listu, místo patří kótovaným pohledům
-    const best = largestFree({ x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 }, busy, iso.w, iso.h, scale * ISO_SCALE);
+    // C7 (vlna 24 kolo 3): izometrie výkresu dílu je jen názorná – nejvýš v polovičním měřítku listu, místo patří kótovaným
+    // pohledům; izometrie sestavy nese pozice (balónky) a zůstává v měřítku listu
+    const isoCap = opts.balloons && meta.components?.length ? 1 : ISO_SCALE;
+    const best = largestFree({ x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 }, busy, iso.w, iso.h, scale * isoCap);
     if (best && best.s > 0) {
       const p: Placed = { ...iso, s: best.s, px: best.x + (best.w - iso.w * best.s) / 2, py: best.y + (best.h - iso.h * best.s) / 2 };
       for (const pl of p.polys) polys.push(polyToSheet(p, pl, "thin"));
@@ -2315,7 +2317,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const ortho = ownViews();
   if (opts.centerLines) {
     const frame = { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M };
-    for (const p of ortho) centerLines(p, circles, polys, frame);
+    for (const p of ortho) centerLines(p, circles, polys, frame, !!meta.gears?.length);
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
     // A–A (obal pružiny se v řezu nešrafuje, osy drátu ho odliší od pouzdra)
     if (meta.springs?.length) for (const p of ortho) for (const pts of springWireLines(p.cam, p.polys, meta.springs, (q) => toSheet(p, q))) polys.push({ layer: "center", pts });
@@ -2490,7 +2492,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
 
   return {
     sheet: { name: sheet, w: SW, h: SH },
-    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}) })),
+    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}) })),
     scale: scaleLabel(scale),
     scaleValue: scale,
     polys,
@@ -2996,7 +2998,7 @@ function linearDim(polys: Poly[], texts: DText[], p1: Vec2, p2: Vec2, n: Vec2, o
   texts.push({ x: (a[0] + b[0]) / 2 + nx * 1, y: (a[1] + b[1]) / 2 + ny * 1, s: label ?? prefix + fmt(value), size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 1e-6 ? 0 : ang, layer: "dim" });
 }
 
-function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }) {
+function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }, teeth = false) {
   const d = p.cam.d;
   const s = p.s;
   const ext = 2.5;
@@ -3039,7 +3041,7 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
   // R16 (vlna 24 kolo 3): značky středu oříznutých a koncových oblouků (R250 mezi boky, profil drážky z rotace) – kříž os,
   // u středu mimo rám / velkého poloměru osa ve směru poloměru (cad/drawing-centers.ts); zaoblení mezi tečnými hranami ne
   if (p.brk?.length) return;
-  for (const a of markedArcs(p.ents, 1 / s)) {
+  for (const a of markedArcs(p.ents, 1 / s, teeth)) {
     const C = toSheet(p, a.c);
     if ([...faceOn.values()].some((f) => f.r >= a.r - 1e-6 && Math.hypot(f.c[0] - C[0], f.c[1] - C[1]) < 0.05)) continue;
     // pohled souměrný podle přímky středem oblouku → osa souměrnosti přes celý pohled (R16: poloha středu souměrností)

@@ -135,11 +135,13 @@ describe("B6 – „nevejde se na list“ jako strukturované hlášení", () =>
   it("výkres A2 měřítko 1:2 u velkého dílu: ⚠ v protokolu příkazu, `issues` sheet-fit, stav výkresu", async () => {
     const doc = (await runText("nový díl Q\nkvádr 800 600 300")).doc;
     const r1 = await apply(doc, "výkres A2 měřítko 1:2 pohledy přední,horní,levý,iso");
-    expect(r1.log).toContain("⚠ Pohledy se v měřítku 1:2 nevejdou na list A2.");
-    expect(r1.issues).toContainEqual(expect.objectContaining({ level: "warn", code: "drawing.warning", kind: "sheet-fit", data: { scale: "1:2", sheet: "A2" } }));
+    // vlna 24 kolo 3 (B10f): za větou následuje návrh formátu / měřítka
+    expect(r1.log.find((l) => l.startsWith("⚠ Pohledy se v měřítku 1:2 nevejdou na list A2."))).toMatch(/A2\. Návrh: A\d v měřítku 1:2 nebo A2 v měřítku 1:\d+\.$/);
+    // vlna 24 kolo 3 (B10f): hlášení nese i návrh formátu / měřítka (data.suggest)
+    expect(r1.issues).toContainEqual(expect.objectContaining({ level: "warn", code: "drawing.warning", kind: "sheet-fit", data: { scale: "1:2", sheet: "A2", suggest: expect.arrayContaining([expect.objectContaining({ sheet: "A2" })]) } }));
     const st = await drawingStatus(r1.doc, computeDrawing);
     expect(st.text).toContain("Varování výkresu: Pohledy se v měřítku 1:2 nevejdou na list A2.");
-    expect(st.issues).toContainEqual(expect.objectContaining({ kind: "sheet-fit", data: { scale: "1:2", sheet: "A2", sheetName: "List 1" } }));
+    expect(st.issues).toContainEqual(expect.objectContaining({ kind: "sheet-fit", data: expect.objectContaining({ scale: "1:2", sheet: "A2", sheetName: "List 1" }) }));
     // výkres stav jako příkaz vrací totéž v `issues`
     const r2 = await apply(r1.doc, "výkres stav");
     expect(r2.issues?.some((i) => i.kind === "sheet-fit")).toBe(true);

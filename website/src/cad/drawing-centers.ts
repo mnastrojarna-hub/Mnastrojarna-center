@@ -47,13 +47,19 @@ export function arcSpans(e: { a0: number; da: number }, t: number, eps = 1e-6): 
   return rel <= Math.abs(e.da) + eps || rel >= TWO_PI - eps;
 }
 
+/** v bodě P končí úsečka nebo kruhový (neproložený) oblouk pohledu */
+function onEdgeEnd(vis: readonly ViewEnt[], self: ArcEnt, P: Vec2): boolean {
+  const pt = Math.max(1e-3, 1e-4 * self.r, 0.01);
+  return vis.some((x) => x !== self && (x.t === "line" ? near(x.a, P, pt) || near(x.b, P, pt) : !x.fit && Math.abs(x.da) < TWO_PI - 1e-6 && (near(arcPt(x, x.a0), P, pt) || near(arcPt(x, x.a0 + x.da), P, pt))));
+}
+
 /**
  * Oblouky pohledu, které nejsou celou kružnicí (díry a válce kreslí osy samy), s druhem podle tečnosti konců. Oblouky téže
  * kružnice, které dohromady dají ≥ 300° (kružnice přerušená jinou dírou), se počítají jako kružnice. `minR` = nejmenší
  * poloměr [mm modelu] (menší oblouky se nekreslí ani nekontrolují – značka by byla větší než oblouk).
  */
-export function viewArcs(ents: readonly ViewEnt[], minR = 0): CenterArc[] {
-  const vis = ents.filter((e) => !e.hidden);
+export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): CenterArc[] {
+  const vis = ents.filter((e) => !e.hidden && !(noFit && e.t === "arc" && e.fit));
   const arcs = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= minR);
   const full = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) >= TWO_PI - 1e-6);
   const out: CenterArc[] = [];
@@ -63,6 +69,9 @@ export function viewArcs(ents: readonly ViewEnt[], minR = 0): CenterArc[] {
     if (same.reduce((s, x) => s + Math.abs(x.da), 0) >= (300 * Math.PI) / 180) continue; // přerušená kružnice (díra)
     if (full.some((x) => Math.abs(x.r - e.r) <= tol && near(x.c, e.c, tol))) continue;
     const ends: [number, number] = [e.a0, e.a0 + e.da];
+    // oblouk proložený obrysem křivky (anuloid, zaoblení) jen tam, kde oba konce navazují na hranu nebo kruhový oblouk –
+    // kousky obecných ploch (boky zubů šnekového kola, šroubovice), které na kružnici leží jen náhodou, nejsou oblouk výkresu
+    if (e.fit && !ends.every((t) => onEdgeEnd(vis, e, arcPt(e, t)))) continue;
     const fixed = { x: false, y: false };
     // konec je tečný, když v něm navazuje tečná hrana a žádná jiná hrana tam nekončí šikmo / kolmo (drážka z rotace: oblouk
     // končí na obrysu válce kolmo, svislé čáry okrajů drážky jsou sice tečné, ale konec je roh obrysu → oříznutý oblouk)
@@ -112,10 +121,39 @@ export function viewArcs(ents: readonly ViewEnt[], minR = 0): CenterArc[] {
 }
 
 /** oblouky, které potřebují značku středu (koncové a oříznuté), bez opakování téže kružnice */
-export function markedArcs(ents: readonly ViewEnt[], minR = 0): CenterArc[] {
+/** nejmenší počet stejných oblouků kolem společného středu, který je opakovaný profil (ozubení, drážkování, rýhování) */
+const PATTERN_MIN = 8;
+
+/**
+ * Oblouky opakovaného profilu: aspoň 8 oblouků stejného poloměru se středy na společné kružnici kolem jednoho bodu (zuby
+ * ozubeného kola, drážkování hřídele, rýhování). Profil zubu určuje tabulka ozubení / norma, ne značky středu – takové oblouky
+ * se neoznačují ani nekontrolují (výpis „nezkontrolováno: opakovaný profil“).
+ */
+export function patternArcs<T extends { c: Vec2; r: number }>(arcs: readonly T[]): Set<T> {
+  const out = new Set<T>();
+  const left = [...arcs];
+  while (left.length) {
+    const a = left.shift()!;
+    const tolR = Math.max(0.01, 0.01 * a.r);
+    const grp = [a, ...left.filter((b) => Math.abs(b.r - a.r) <= tolR)];
+    for (const b of grp) if (b !== a) left.splice(left.indexOf(b), 1);
+    if (grp.length < PATTERN_MIN) continue;
+    const cx = grp.reduce((m, b) => m + b.c[0], 0) / grp.length;
+    const cy = grp.reduce((m, b) => m + b.c[1], 0) / grp.length;
+    const d = grp.map((b) => Math.hypot(b.c[0] - cx, b.c[1] - cy));
+    const R = Math.max(...d);
+    // středy na kružnici kolem těžiště (celý věnec zubů); oblouky se společným středem (kusy jedné kružnice) vzorem nejsou
+    if (R > 0.05 && R - Math.min(...d) <= Math.max(0.05, 0.02 * R)) for (const b of grp) out.add(b);
+  }
+  return out;
+}
+
+export function markedArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): CenterArc[] {
   const out: CenterArc[] = [];
-  for (const a of viewArcs(ents, minR)) {
-    if (a.kind === "fillet") continue;
+  const all = viewArcs(ents, minR, noFit).filter((a) => a.kind !== "fillet");
+  const pat = patternArcs(all);
+  for (const a of all) {
+    if (pat.has(a)) continue;
     const tol = Math.max(2e-3, 2e-4 * a.r);
     if (out.some((x) => Math.abs(x.r - a.r) <= tol && near(x.c, a.c, tol))) continue;
     out.push(a);
@@ -194,7 +232,7 @@ export type CenterItem = {
   /** chybí značka středu / poloha ve vodorovném (x) / svislém (y) směru pohledu */
   missing: ("mark" | "x" | "y")[];
 };
-export type CenterCheck = { total: number; ok: number; items: CenterItem[] };
+export type CenterCheck = { total: number; ok: number; items: CenterItem[]; /** oblouky opakovaného profilu (ozubení…), které se nekontrolují */ pattern?: number };
 
 type DimLike = Extract<DrawingAnnotation, { type: "dim" }>;
 const isRadial = (a: DimLike): a is Extract<DimLike, { kind: "diameter" | "radius" }> => a.kind === "diameter" || a.kind === "radius";
@@ -216,9 +254,14 @@ const upOf = (c: { d: Vec3; x: Vec3 }): Vec3 => [c.d[1] * c.x[2] - c.d[2] * c.x[
 export function centerCheck(views: readonly PlacedView[], anns: readonly DrawingAnnotation[], opts: Pick<Partial<DrawingOptions>, "centerLines">): CenterCheck {
   type Inst = { view: PlacedView; a: CenterArc; ok: boolean; missing: CenterItem["missing"]; model: Map<number, number> };
   const insts: Inst[] = [];
+  let pattern = 0;
   for (const v of views) {
     if (v.brk?.length || v.key.startsWith("m:") || !v.ents?.length) continue;
     const s = v.s || 1;
+    // díl s ozubeným kolem: oblouky proložené obrysem (boky zubů, obrys věnce) se neberou – profil zubů určuje tabulka ozubení
+    const noFit = !!v.teeth;
+    const fitSkipped = noFit ? viewArcs(v.ents, MIN_MARK_R / s).filter((a) => a.kind !== "fillet").length - viewArcs(v.ents, MIN_MARK_R / s, true).filter((a) => a.kind !== "fillet").length : 0;
+    pattern = Math.max(pattern, patternArcs(viewArcs(v.ents, MIN_MARK_R / s, noFit).filter((a) => a.kind !== "fillet")).size + fitSkipped);
     const tol = Math.max(0.01, 0.2 / s);
     const ents = v.ents;
     const lines = ents.filter((e): e is Extract<ViewEnt, { t: "line" }> => e.t === "line" && !e.hidden);
@@ -240,7 +283,7 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
     const cam = v.cam;
     const ax = cam ? axisIdx(cam.x) : null;
     const up = cam ? axisIdx(upOf(cam)) : null;
-    for (const a of markedArcs(ents, MIN_MARK_R / s)) {
+    for (const a of markedArcs(ents, MIN_MARK_R / s, noFit)) {
       const missing: CenterItem["missing"] = [];
       // značka: automatické osy listu, ruční značka středu tohoto oblouku nebo osa přes střed
       const marked =
@@ -303,7 +346,7 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
     const best = g.reduce((m, x) => (x.missing.length < m.missing.length ? x : m));
     items.push({ view: best.view.key, c: [best.a.c[0], -best.a.c[1] || 0], r: best.a.r, kind: best.a.kind, missing: best.missing });
   }
-  return { total: groups.length, ok, items };
+  return { total: groups.length, ok, items, ...(pattern ? { pattern } : {}) };
 }
 
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",").replace(/^-/, "−");
@@ -318,9 +361,10 @@ export function centerItemText(q: CenterItem): string {
 
 /** řádek `výkres stav`: „Středy oblouků (R16): 2/3 určeno – …“ */
 export function centerLine(r: CenterCheck): string | null {
-  if (!r.total) return null;
-  if (!r.items.length) return tr("Středy oblouků (R16): {0}/{0} určeno (značka středu a poloha ve dvou osách)", r.total);
-  return tr("Středy oblouků (R16): {0}/{1} určeno – {2}", r.ok, r.total, r.items.slice(0, 6).map(centerItemText).join("; ") + (r.items.length > 6 ? tr("; a dalších {0}", r.items.length - 6) : ""));
+  const pat = r.pattern ? tr(" · nezkontrolováno: opakovaný profil (ozubení, drážkování) – {0} oblouků, určuje ho tabulka / norma", r.pattern) : "";
+  if (!r.total) return pat ? tr("Středy oblouků (R16): žádný oblouk ke kontrole") + pat : null;
+  if (!r.items.length) return tr("Středy oblouků (R16): {0}/{0} určeno (značka středu a poloha ve dvou osách)", r.total) + pat;
+  return tr("Středy oblouků (R16): {0}/{1} určeno – {2}", r.ok, r.total, r.items.slice(0, 6).map(centerItemText).join("; ") + (r.items.length > 6 ? tr("; a dalších {0}", r.items.length - 6) : "")) + pat;
 }
 
 /** rada k doplnění */

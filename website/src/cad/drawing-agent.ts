@@ -1622,15 +1622,15 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // tělesa, funkční prvky; nikdy „všech N“ – sestava: jen celkové rozměry (rozměry dílů patří na výkresy dílů)
   const dc = sheetDimCheck(doc, out, anns, o);
   if (dc) L.push(dimCheckLine(dc));
-  // středy oblouků (R16, vlna 24 kolo 3): značka středu a poloha ve dvou osách u oříznutých / koncových oblouků
-  const cc = dc ? centerCheck(out.views, anns, o) : null;
-  const ccl = cc && centerLine(cc);
-  if (ccl) L.push(ccl);
   else if (o.bomOnly) L.push(tr("List jen s kusovníkem – pohledy ani kóty nemá"));
   else {
     const chk = dimCheck(doc, bbox, out.texts);
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
+  // středy oblouků (R16, vlna 24 kolo 3): značka středu a poloha ve dvou osách u oříznutých / koncových oblouků
+  const cc = dc ? centerCheck(out.views, anns, o) : null;
+  const ccl = cc && centerLine(cc);
+  if (ccl) L.push(ccl);
   if (res.smart?.report.skipped.length) L.push(tr("Vynecháno (nevešlo se nebo nejde okótovat automaticky): {0}", res.smart.report.skipped.join("; ")));
   // tabulka děr: zapnutá volbou listu, nebo ji zapnuly Chytré kóty (polohy děr tabulkou – B12)
   if (o.holeTable || res.holes?.length) L.push(holeTableLine(res, o));

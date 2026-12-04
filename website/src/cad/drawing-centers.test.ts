@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { parseDrawing } from "./agent-drawing";
 import { toDxf, toSvg, type DrawingResult, type PlacedView, type Poly, type ViewEnt } from "./drawing";
 import { arcStep } from "./drawing-arcs";
-import { centerCheck, centerGate, centerIssues, centerMarkLines, markedArcs, symmetricAbout, viewArcs } from "./drawing-centers";
+import { centerCheck, centerGate, centerIssues, centerLine, centerMarkLines, markedArcs, patternArcs, symmetricAbout, viewArcs } from "./drawing-centers";
 import { makeCenterMark } from "./drawing-centers-cmd";
 import { drawingToDwg } from "./formats/dwg";
 import { arcBeziers, drawingToPdf } from "./pdf";
@@ -101,6 +101,37 @@ describe("R16 – druhy oblouků a značky středu (drawing-centers.ts)", () => 
     expect(() => centerGate({ by: "agent" }, "List 1", half)).toThrow(/R16/);
     expect(() => centerGate({ by: "user" }, "List 1", half)).not.toThrow();
     expect(() => centerGate({ by: "agent" }, "List 1", full)).not.toThrow();
+  });
+
+  it("opakovaný profil (věnec ≥ 8 stejných oblouků kolem společného středu – zuby) se neoznačuje ani nekontroluje; kusy jedné kružnice ano", () => {
+    // 24 oblouků R1,2 se středy na kružnici R22 (paty zubů) + oříznutý oblouk R30 mimo věnec
+    const teeth = Array.from({ length: 24 }, (_, i) => A([22 * Math.cos((i * 15 * D)), 22 * Math.sin(i * 15 * D)], 1.2, i * 15 * D + 60 * D, 60 * D));
+    const lone = A([100, 0], 30, 100 * D, 40 * D);
+    const pat = patternArcs([...teeth, lone] as Extract<ViewEnt, { t: "arc" }>[]);
+    expect(pat.size).toBe(24);
+    expect(pat.has(lone as Extract<ViewEnt, { t: "arc" }>)).toBe(false);
+    expect(markedArcs([...teeth, lone]).map((a) => a.r)).toEqual([30]);
+    // osm kusů jedné kružnice (stejný střed) vzor není
+    const pieces = Array.from({ length: 8 }, (_, i) => A([0, 0], 26, i * 45 * D, 20 * D)) as Extract<ViewEnt, { t: "arc" }>[];
+    expect(patternArcs(pieces).size).toBe(0);
+    // kontrola: věnec se vypíše jako nezkontrolovaný, ne jako „určeno“
+    const v: PlacedView = { key: "top", px: 0, py: 0, s: 1, x0: -40, y0: -40, w: 160, h: 80, ents: [...teeth, lone] };
+    const r = centerCheck([v], [], { centerLines: true });
+    expect(r.pattern).toBe(24);
+    expect(centerLine(r)).toContain("nezkontrolováno: opakovaný profil (ozubení, drážkování) – 24 oblouků");
+  });
+
+  it("oblouk proložený obrysem křivky platí jen s konci na hranách; u dílu s ozubením (teeth) se proložené oblouky neberou", () => {
+    const F = (c: [number, number], r: number, a0: number, da: number): ViewEnt => ({ t: "arc", c, r, a0, da, fit: true });
+    // profil drážky z rotace (proložený, konce na obrysu válce) a volný kus křivky bez navazujících hran (bok zubu)
+    const groove = [L([0, -20], [26, -20]), F([30, -20], 4, 180 * D, -180 * D), L([34, -20], [60, -20])];
+    const flank = F([80, 5], 9, 200 * D, 30 * D);
+    expect(viewArcs([...groove, flank]).map((a) => a.r)).toEqual([4]);
+    expect(viewArcs([...groove, flank], 0, true)).toEqual([]);
+    const v: PlacedView = { key: "front", px: 0, py: 0, s: 1, x0: 0, y0: -30, w: 100, h: 40, ents: [...groove, flank], teeth: true };
+    const r = centerCheck([v], [], { centerLines: true });
+    expect(r.total).toBe(0);
+    expect(r.pattern).toBe(1);
   });
 
   it("příkaz agenta `výkres značka středu …` a značka svázaná s obloukem pohledu (bez tichého přichycení)", () => {
