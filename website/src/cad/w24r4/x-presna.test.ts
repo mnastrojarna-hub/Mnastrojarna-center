@@ -96,3 +96,25 @@ describe("TG2-PRESNA-KONTROLA: jedna brána – soubor, jak ho načte příjemce
     expect(r.full ?? "").toMatch(/→ věrná kopie modelu/);
   });
 });
+
+describe("TV-049 / TG2-PRESNA-KONTROLA: kopule – plocha rotace elipsy přežije zpětné načtení STEP", () => {
+  it("kopule odebrat / přidat (R 2, h 2 i 3) na kvádru: STEP = model (objem, obálka) a přesně platný → ✓ věrná kopie; dřív plocha kopule po načtení vadná a objem jiný", { timeout: 300_000 }, async () => {
+    const { r } = await run(
+      [
+        'nový díl "Kvádr s důlkem"\nkvádr 20 20 10\nprvek adv.dome faces=[5] height=2 radius=2 mode="cut"\nkontrola přesně step',
+        'nový díl "Kvádr s důlkem B"\nkvádr 20 20 10\nprvek adv.dome faces=[5] height=3 radius=2 mode="cut"\nkontrola přesně step',
+        'nový díl "Kvádr s kopulí"\nkvádr 20 20 10\nprvek adv.dome faces=[5] height=2 radius=2 mode="add"\nkontrola přesně step',
+      ].join("\n"),
+    );
+    const full = r.full ?? "";
+    expect(full.match(/^✓ L\d+ kontrola STEP: .* → věrná kopie modelu$/gm)?.length, full).toBe(3);
+    expect(full).not.toMatch(/out\.check-failed|out\.reload-invalid/);
+    // kopule přidat: obálka souboru nese vrchol kopule (20 × 20 × 12), dřív 20 × 20 × 10
+    expect(full).toMatch(/objem 4\s017 mm³ \(rozdíl 0,0000 %\), obálka 20,00 × 20,00 × 12,00 mm/);
+  });
+  it("objem kopule beze změny (přesná kuželosečka jako racionální B-splajn): úběr = 2/3·π·R²·h", { timeout: 300_000 }, async () => {
+    const { ws, h } = await run('nový díl "Kvádr s důlkem"\nkvádr 20 20 10\nprvek adv.dome faces=[5] height=3 radius=2 mode="cut"');
+    const m = await h.kernel.build(ws.present());
+    expect(Math.abs(m.metrics!.volume - (4000 - (2 / 3) * Math.PI * 4 * 3))).toBeLessThan(1e-4);
+  });
+});
