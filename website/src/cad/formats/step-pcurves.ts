@@ -398,7 +398,10 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
  * Nový tvar se zpřesněnými p-křivkami, nebo null (není co zpřesnit / nejde to bezpečně). Vstupní tvar se nemění;
  * vrácený tvar (`shape`) patří volajícímu (uvolnit `delete()`).
  */
-export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void): PcurveRefine | null {
+export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?: { tolSkip?: number }): PcurveRefine | null {
+  // x3a: `tolSkip` – mez tolerance kandidátů (stavba záplaty setbacku zkoumá všechny hrany: sešití nechá u hrany toleranci
+  // 1,48e-7, i když se její p-křivka od 3D křivky odchyluje o 7e-5 mm)
+  const tolSkip = opt?.tolSkip ?? TOL_SKIP;
   const t0 = Date.now();
   const o = r.getOC() as any;
   const trash: { delete: () => void }[] = [];
@@ -428,7 +431,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void): Pcu
     const tols = edges.map((e) => o.BRep_Tool.Tolerance(e) as number);
     const cand = new Set<number>();
     tols.forEach((t, k) => {
-      if (t > TOL_SKIP && !o.BRep_Tool.Degenerated(edges[k])) cand.add(k);
+      if (t > tolSkip && !o.BRep_Tool.Degenerated(edges[k])) cand.add(k);
     });
     if (!cand.size) return null;
     // výskyty kandidátů v plochách (hrana tak, jak leží v ploše – orientace určuje p-křivku švu)
