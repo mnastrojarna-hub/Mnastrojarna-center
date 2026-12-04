@@ -1,15 +1,18 @@
 /**
  * Protokol 1 : 1 jako PDF (vlna 24, K2-6): tabulka položka po položce na stránkách A4 na šířku (stejný zapisovač jako výkres –
  * vektorové PDF s písmem Roboto). Dokud nejsou všechny položky SHODA nebo NEČITELNÉ, nese každá stránka vodoznak
- * „PRACOVNÍ – NEOVĚŘENO“ (korporátní červená) a stav v záhlaví.
+ * „PRACOVNÍ – NEOVĚŘENO“ (korporátní červená) a stav v záhlaví. Za tabulkou následuje kontrolní výkres (příloha protokolu –
+ * kóty na místech předlohy s čísly aN ze sloupce „Kóta“), u neověřeného protokolu se stejným vodoznakem.
  */
-import type { DText, Poly } from "../drawing";
+import type { DrawingResult, DText, Poly } from "../drawing";
 import { tr } from "../i18n";
 import type { Vec2 } from "../types";
 import { kindName, readName, statusName, type RefInventory, type RefProtocol } from "./inventory";
 import { classSummary, protocolOk } from "./protocol";
 
 type Page = { sheet: { name: "A4"; w: number; h: number }; polys: Poly[]; texts: DText[] };
+/** list výkresu jako stránka PDF */
+export type SheetPage = Pick<DrawingResult, "sheet" | "polys" | "texts">;
 
 const W = 297;
 const H = 210;
@@ -80,9 +83,17 @@ export function protocolPages(p: RefProtocol, inv: RefInventory, o: { title: str
   return pages;
 }
 
-/** protokol jako PDF (bajty) */
-export async function protocolPdf(p: RefProtocol, inv: RefInventory, o: { title: string; source: string }): Promise<Uint8Array> {
+/** příloha: list kontrolního výkresu, u neověřeného protokolu s vodoznakem „pracovní – neověřeno“ */
+export function attachPage(sheet: SheetPage, ok: boolean): SheetPage {
+  if (ok) return sheet;
+  const { w, h } = sheet.sheet;
+  return { ...sheet, texts: [...sheet.texts, { x: w / 2, y: h / 2, s: tr("PRACOVNÍ – NEOVĚŘENO"), size: Math.max(14, Math.min(w, h) / 9), anchor: "middle", rotate: -20, brand: true, bold: true }] };
+}
+
+/** protokol jako PDF (bajty); `attach` = kontrolní výkres za tabulkou */
+export async function protocolPdf(p: RefProtocol, inv: RefInventory, o: { title: string; source: string; attach?: SheetPage[] }): Promise<Uint8Array> {
   const { drawingsToPdf } = await import("../pdf");
-  const blob = await drawingsToPdf(protocolPages(p, inv, o), tr("Protokol 1 : 1 – {0}", o.title), undefined, { subject: protocolOk(p) ? tr("ověřeno") : tr("pracovní – neověřeno"), keywords: `match=${p.counts.match} mismatch=${p.counts.mismatch} missing=${p.counts.missing} illegible=${p.counts.illegible}` });
+  const ok = protocolOk(p);
+  const blob = await drawingsToPdf([...(protocolPages(p, inv, o) as unknown as SheetPage[]), ...(o.attach ?? []).map((x) => attachPage(x, ok))], tr("Protokol 1 : 1 – {0}", o.title), undefined, { subject: protocolOk(p) ? tr("ověřeno") : tr("pracovní – neověřeno"), keywords: `match=${p.counts.match} mismatch=${p.counts.mismatch} missing=${p.counts.missing} illegible=${p.counts.illegible}` });
   return new Uint8Array(await blob.arrayBuffer());
 }

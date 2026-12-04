@@ -448,6 +448,7 @@ async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc: CadD
   const s = controlSheetOf(doc);
   const extras = env.extras && doc.kind !== "draft" ? await env.extras(doc).catch(() => ({})) : {};
   let control: { views: PlacedView[]; anns: DrawingAnnotation[] } | undefined;
+  let sheetOut: import("./protocol-pdf").SheetPage | undefined;
   let title: { name?: string; number?: string; material?: string; roughness?: string };
   const texts = docTexts(doc, s?.id);
   if (s) {
@@ -459,6 +460,7 @@ async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc: CadD
     if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
     const out = withAnnotations(res, anns);
     control = { views: res.views, anns };
+    sheetOut = out;
     texts.push(...out.texts.map((t) => t.s));
     title = { name: meta.name, number: meta.number || doc.props?.number, material: meta.material, roughness: meta.roughness };
   } else {
@@ -480,7 +482,7 @@ async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc: CadD
       log.push(tr("· protokol CSV: {0}", `${base}.csv`));
     } else {
       const { protocolPdf } = await import("./protocol-pdf");
-      await env.download(`${base}.pdf`, await protocolPdf(p, inv, { title: title.name || doc.name, source: inv.source }), "application/pdf");
+      await env.download(`${base}.pdf`, await protocolPdf(p, inv, { title: title.name || doc.name, source: inv.source, ...(sheetOut ? { attach: [sheetOut] } : {}) }), "application/pdf");
       log.push(tr("· protokol PDF: {0}{1}", `${base}.pdf`, protocolOk(p) ? "" : tr(" (vodoznak „pracovní – neověřeno“)")));
     }
   }

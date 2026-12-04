@@ -11,6 +11,14 @@
  *                                                       (i „porovnat s předlohou“, „compare with reference“, „top view“)
  *   předloha kontrola kót [pohled přední] [N.M] [list N] [tolerance 0,06] [měřítko 1:2]   (i kontrola kót, kontrola kót předlohy)
  *                                                       reference check dimensions …   vorlage maße prüfen …   Maßprüfung
+ *
+ * Překreslení 1 : 1 (vlna 24, R12):
+ *   předloha soupis [list N] [výpis]                    reference inventory [sheet N] [show]   vorlage verzeichnis [blatt N] [anzeigen]
+ *   předloha položka kóta|tolerance|drsnost|text|odkaz|úprava|razítko|kusovník|hmotnost "hodnota" [tolerance H7] [pohled X]
+ *                    [počet N] [nečitelné|pravděpodobné] [místo x y]          (ruční soupis z fotografie / skenu)
+ *   předloha položka PN smazat | kóta aN | nečitelné | místo x y | hodnota V   reference item PN delete | dim aN | illegible | at x y | value V
+ *   předloha kontrolní výkres [list N]                  reference control drawing        vorlage kontrollzeichnung
+ *   předloha protokol [csv|pdf] [vše]                   reference protocol [csv|pdf] [all]   vorlage protokoll [csv|pdf] [alle]
  */
 import { tr } from "../i18n";
 import type { Align } from "./compare";
@@ -65,7 +73,7 @@ const PROTOCOL = W("protokol", "protocol", "report", "protokoll", "prüfprotokol
 const CONTROL1 = W("kontrolní", "kontrolni", "control", "kontroll");
 const DRAWING = W("výkres", "vykres", "drawing", "sheet", "zeichnung", "blatt");
 const CONTROL_ONE = W("kontrollzeichnung", "kontrolnívýkres", "controldrawing");
-const LIST = W("výpis", "vypis", "list", "show", "liste", "anzeigen", "zobrazit");
+const LIST = W("výpis", "vypis", "show", "liste", "anzeigen", "zobrazit");
 const CSV = W("csv");
 const PDF = W("pdf");
 const ITEM_KINDS: [RefItemKind, Set<string>][] = [

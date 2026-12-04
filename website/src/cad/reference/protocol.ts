@@ -280,25 +280,29 @@ export function classSummary(p: Pick<RefProtocol, "rows">): string {
   return out.join(" · ");
 }
 
-const MARK: Record<RefProtocolStatus, string> = { match: "✓", mismatch: "✗", missing: "✗", illegible: "·" };
+/** značka položky v konzoli (ne ✓ / ✗ – řádek položky je poznámka protokolu, ne výsledek / chyba běhu) */
+const MARK: Record<RefProtocolStatus, string> = { match: "=", mismatch: "≠", missing: "≠", illegible: "?" };
 
-/** řádky protokolu do konzole: souhrn, nevyřešené položky, třídy C10; `all` = i položky SHODA */
+/**
+ * řádky protokolu do konzole: souhrn (✓ ověřeno / ⚠ pracovní – neověřeno), odsazené položky (poznámky protokolu, ne chyby
+ * běhu – chybou je až odmítnutý export listu), třídy C10; `all` = i položky SHODA
+ */
 export function protocolLines(p: RefProtocol, o: { source: string; sheet?: string; all?: boolean; stale?: string } = { source: "" }): string[] {
   const ok = protocolOk(p);
   const c = p.counts;
-  const head = tr("{0} protokol 1 : 1 předloha „{1}“ × kontrolní výkres{2}: {3} položek – SHODA {4}, NESHODA {5}, CHYBÍ {6}, NEČITELNÉ {7} → {8}", ok ? "✓" : "✗", o.source, o.sheet ? ` „${o.sheet}“` : "", p.rows.length, c.match, c.mismatch, c.missing, c.illegible, ok ? tr("ověřeno") : tr("pracovní – neověřeno"));
+  const head = tr("{0} protokol 1 : 1 předloha „{1}“ × kontrolní výkres{2}: {3} položek – SHODA {4}, NESHODA {5}, CHYBÍ {6}, NEČITELNÉ {7} → {8}", ok ? "✓" : "⚠", o.source, o.sheet ? ` „${o.sheet}“` : "", p.rows.length, c.match, c.mismatch, c.missing, c.illegible, ok ? tr("ověřeno") : tr("pracovní – neověřeno"));
   const out = [head];
   if (o.stale) out.push(`⚠ ${o.stale}`);
   for (const r of p.rows) {
     if (!o.all && r.status === "match") continue;
-    out.push(rowLine(r));
+    out.push(`  ${rowLine(r)}`);
   }
   const cs = classSummary(p);
-  if (cs) out.push(`· ${cs}`);
+  if (cs) out.push(`  · ${cs}`);
   return out;
 }
 
-/** jeden řádek protokolu: „✗ P7 kóta 19,8 – NESHODA: výkres 20 (a9) – předloha 19,8, model 20“ */
+/** jeden řádek protokolu: „≠ P7 kóta 19,8 – NESHODA: výkres 20 (a9) – předloha 19,8, model 20“ */
 export function rowLine(r: RefProtocolRow): string {
   return `${MARK[r.status]} ${r.id} ${kindName(r.kind)} ${r.value} – ${statusName(r.status)}${r.actual !== undefined ? tr(": výkres {0}", r.actual) : ""}${r.ann ? ` (${r.ann})` : ""}${r.read !== "sure" && r.status !== "illegible" ? ` · ${readName(r.read)}` : ""}${r.note ? ` – ${r.note}` : ""}`;
 }

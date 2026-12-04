@@ -22,6 +22,7 @@ import { getLang, tr } from "../i18n";
 import { staleCopies, staleCopyText, staleHints } from "../asm-refresh";
 import type { PdfFonts } from "../pdf";
 import { CodedError } from "./codes";
+import { isControlSheet } from "../reference/print";
 import { sketchToDxf } from "../sketch";
 import type { AsmComponent, CadDoc, ExportFormat, Feature } from "../types";
 import type { AsmEnvOptions } from "./asm-env";
@@ -246,7 +247,11 @@ export type SheetJob = { doc: CadDoc; index: number; label: string; comp?: AsmCo
 export function documentSheetJobs(d: CadDoc): SheetJob[] {
   const jobs: SheetJob[] = [];
   const own = d.drawings ?? [];
-  own.forEach((s, i) => jobs.push({ doc: d, index: i, label: own.length > 1 ? `${d.name}: ${s.name}` : d.name }));
+  // kontrolní výkres předlohy (R12) je příloha protokolu 1 : 1 (předloha protokol pdf), ne výrobní list dokumentu
+  const prod = own.filter((s) => !isControlSheet(d, s)).length;
+  own.forEach((s, i) => {
+    if (!isControlSheet(d, s)) jobs.push({ doc: d, index: i, label: prod > 1 ? `${d.name}: ${s.name}` : d.name });
+  });
   if (d.kind !== "assembly") return jobs;
   const seen = new Set<string>();
   const walk = (comps: AsmComponent[], depth: number) => {
@@ -259,7 +264,10 @@ export function documentSheetJobs(d: CadDoc): SheetJob[] {
       seen.add(key);
       const sub = c.source.doc;
       const list = sub.drawings ?? [];
-      list.forEach((s, i) => jobs.push({ doc: sub, index: i, label: list.length > 1 ? `${sub.name}: ${s.name}` : sub.name, comp: c }));
+      const n = list.filter((s) => !isControlSheet(sub, s)).length;
+      list.forEach((s, i) => {
+        if (!isControlSheet(sub, s)) jobs.push({ doc: sub, index: i, label: n > 1 ? `${sub.name}: ${s.name}` : sub.name, comp: c });
+      });
       if (c.source.kind === "asm" && depth < 8) walk(sub.components ?? [], depth + 1);
     }
   };
