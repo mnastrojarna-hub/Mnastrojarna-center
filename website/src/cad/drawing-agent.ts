@@ -413,7 +413,9 @@ export function dimDuplicates(views: PlacedView[], anns: DrawingAnnotation[]): D
     const v = views.find((x) => x.key === a.view);
     if (a.type === "dim") {
       if ((a.kind === "horizontal" || a.kind === "vertical") && v?.cam) key = linMeaning(v.cam, a.kind === "horizontal" ? "h" : "v", a.a, a.b, a.prefix ?? a.text ?? "");
-      else if (isRadialDim(a)) key = `R:${a.view}:${a.kind}:${a.c.map((x) => x.toFixed(3)).join()}:${a.r.toFixed(3)}`;
+      // TXT-11 (kolo 4): Ø12 a R6 na téže kružnici jsou totéž kótování (klíč = kružnice, ne druh kóty); pomocná kóta v závorce
+      // (výslovně informativní – výkres upravit aN pomocná=ano) se nepočítá
+      else if (isRadialDim(a)) key = a.prefix?.startsWith("(") ? null : `R:${a.view}:${a.c.map((x) => x.toFixed(3)).join()}:${a.r.toFixed(3)}`;
       else if (a.kind === "aligned") key = `A:${a.view}:${[a.a, a.b].map((p) => p.map((x) => x.toFixed(3)).join()).sort().join("|")}`;
     } else if (a.type === "callout") key = `C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}`;
     if (!key) continue;

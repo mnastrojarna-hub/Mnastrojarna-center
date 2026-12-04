@@ -15,6 +15,7 @@ import { mateLost } from "../mates";
 import { lostSpringComps } from "../spring-lost";
 import type { MeasureCyl, MeasureEnt, MeasureReport } from "../measure";
 import { featureCounts } from "../feature-levels";
+import { drawingSets, sheetPos } from "../drawing-sets";
 import type { BuildResult, CadDoc, Vec3 } from "../types";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { docKv, fmtNum, quote } from "./protocol";
@@ -226,13 +227,20 @@ export function statusKv(doc: CadDoc, res: BuildResult | null, asm?: AsmStatus, 
   return `${`${base} ${kv([["bodies", res.bodies && res.bodies.length > 1 ? res.bodies.length : undefined]])}`.trimEnd()}${tail}`;
 }
 
-/** Strojová část výpisů výkresu (`= Ln drawing …`): aktivní list / počet listů, formát, orientace, měřítko. */
+/**
+ * Strojová část výpisů výkresu (`= Ln drawing …`): list / počet listů VE SVÉM VÝKRESU (jako „List 1/1“ v razítku), u více
+ * výkresů dílu zvlášť `drawing=i/n` (TXT-07: dva výkresy po jednom listu nejsou listy 1/2 a 2/2), formát, orientace, měřítko.
+ */
 export function drawingKv(doc: CadDoc, activeSheet: number): string {
   const sheets = doc.drawings ?? [];
   const s = sheets[activeSheet];
   const o = (s?.options ?? {}) as { sheet?: string; orientation?: string; scale?: unknown };
+  const sets = drawingSets(doc);
+  const set = sets.findIndex((x) => x.sheets.includes(activeSheet));
+  const pos = s ? sheetPos(doc, activeSheet) : null;
   return kv([
-    ["sheet", sheets.length ? `${activeSheet + 1}/${sheets.length}` : "-"],
+    ["drawing", sets.length > 1 && set >= 0 ? `${set + 1}/${sets.length}` : undefined],
+    ["sheet", sheets.length ? (pos ? `${pos.pos + 1}/${pos.count}` : `${activeSheet + 1}/${sheets.length}`) : "-"],
     ["format", o.sheet],
     ["orient", o.orientation],
     ["scale", typeof o.scale === "number" && o.scale > 0 ? (o.scale >= 1 ? `${fmtNum(o.scale, 3)}:1` : `1:${fmtNum(1 / o.scale, 3)}`) : typeof o.scale === "string" ? o.scale : undefined],

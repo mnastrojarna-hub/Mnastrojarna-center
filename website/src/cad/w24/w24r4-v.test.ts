@@ -4,7 +4,10 @@
  *  * TG2-VYK-48 / VYK-ROZ-08: ukázková příruba (165 × 165 × 48, sražení 1,5 všech hran), list A4 horní + pravý bez kót →
  *    dokótování vloží výšku 48 (ne 46,5 z vrcholu sražení), polohu horní plochy desky Z 18, bez duplicity; opakování nic nepřidá;
  *  * VYK-ROZ-07: doplnění jediné položky Ø88 (náboj) ji skutečně přidá a kontrola ji započte;
- *  * ruční kóta s konci přesně na dně a na vrcholu (−82,5 0 → −82,5 48) se nepřichytí k vrcholu sražení (48, ne 46,5).
+ *  * ruční kóta s konci přesně na dně a na vrcholu (−82,5 0 → −82,5 48) se nepřichytí k vrcholu sražení (48, ne 46,5);
+ *  * TXT-07: dva výkresy dílu po jednom listu – strojový výpis `drawing=i/n sheet=1/1` (ne sheet=1/2 a 2/2);
+ *  * TXT-11: Ø12 a R6 na téže kružnici = duplicita; pomocná (informativní) kóta v závorce se nepočítá;
+ *  * NAB-71 / VY-037: čtyři díry Ø10 v tabulce děr – Ks 1× v každém řádku (součet 4), i v exportovaném SVG.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,7 +16,7 @@ import { setHostAssets } from "../host-assets";
 import { makeKernelClient } from "../kernel-client";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
-import { formatConsole } from "../engine/protocol";
+import { formatConsole, formatShort } from "../engine/protocol";
 import { runScript } from "../engine/run";
 import { clearDrawingMemo } from "../engine/sheet-eval";
 import { exampleFlange } from "../defaults";
@@ -38,6 +41,8 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     return ws;
   };
   afterEach(() => clearDrawingMemo());
+  let files = memoryFileSink();
+  const hostF = (): EngineHost => ({ kernel, files: (files = memoryFileSink()), inputs: memoryFileSource({}), now: () => Date.now() });
 
   it("TG2-VYK-48 / VYK-ROZ-08: dokótování příruby vloží výšku 48 (ne 46,5), polohu Z 18, bez duplicit; opakování nic nepřidá", async () => {
     const ws = flange();
@@ -88,5 +93,60 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     expect(txt).toMatch(/kóta 48 \(pravý, svisle/);
     expect(txt).not.toMatch(/kóta 46,5/);
     expect(dimsOf(ws).map(vval)).toEqual([48, 48]);
+  }, 240_000);
+
+  it("TXT-07: dva výkresy po jednom listu – drawing=1/2 · 2/2 a sheet=1/1 u obou (jako „List 1/1“ v razítku)", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, [
+      'nový díl Deska_Poradi', "kvádr 40 30 8", "výkres A4 pohledy přední,horní", "výkres stav",
+      'výkres nový "Montážní"', "výkres A3 pohledy přední,horní", "výkres stav", "výkres výkresy 1", "výkres stav",
+    ].join("\n"), hostOf());
+    const kv = formatShort(r, { budget: Infinity }).split("\n").filter((l) => /^= L\d+ drawing /.test(l) && /format=/.test(l));
+    const sheetsOf = kv.map((l) => /sheet=(\S+)/.exec(l)?.[1]);
+    expect(sheetsOf.length).toBeGreaterThanOrEqual(3);
+    expect(sheetsOf.every((x) => x === "1/1")).toBe(true);
+    const st = kv.filter((l) => /format=A[34]/.test(l));
+    expect(st.some((l) => /drawing=2\/2 .*format=A3/.test(l))).toBe(true);
+    expect(st.some((l) => /drawing=1\/2 .*format=A4/.test(l))).toBe(true);
+    // jediný výkres: žádný údaj drawing= (beze změny dřívějšího výpisu)
+    const one = await runScript(new MemoryWorkspace(), ['nový díl Deska_Sam', "kvádr 40 30 8", "výkres A4 pohledy přední,horní", "výkres stav"].join("\n"), hostOf());
+    const l1 = formatShort(one, { budget: Infinity }).split("\n").filter((l) => /^= L\d+ drawing .*format=/.test(l));
+    expect(l1.length).toBeGreaterThan(0);
+    expect(l1.every((l) => /sheet=1\/1/.test(l) && !/drawing=\d/.test(l))).toBe(true);
+  }, 240_000);
+
+  it("TXT-11: Ø12 a R6 na téže kružnici jsou duplicita; pomocná kóta (v závorce) se nepočítá", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, [
+      "nový díl Deska_Kruh", "kvádr 80 60 12 v -40 -30 0", "díra 12 skrz v 0 0 12",
+      "výkres A3 na šířku pohledy horní,přední měřítko 1:1", "kótovat nic",
+      "výkres kóta průměr pohled horní střed 0 0 r 6 úhel 30", "výkres kóta poloměr pohled horní střed 0 0 r 6 úhel 130", "výkres stav",
+    ].join("\n"), hostOf());
+    const txt = formatConsole(r);
+    expect(txt).toMatch(/Duplicity \(1\)/);
+    expect(txt).not.toMatch(/Duplicity: žádné/);
+    const rid = /a(\d+) R6 \(horní\)/.exec(txt)?.[1];
+    expect(rid).toBeTruthy();
+    const r2 = await runScript(ws, [`výkres upravit a${rid} pomocná=ano`, "výkres stav"].join("\n"), hostOf());
+    const t2 = formatConsole(r2);
+    expect(t2).toMatch(/Duplicity: žádné/);
+  }, 240_000);
+
+  it("NAB-71 / VY-037: tabulka děr 4× Ø10 – Ks 1× v každém řádku, součet 4 (stav i exportované SVG)", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, [
+      "nový díl Deska_Dery", "kvádr 100 70 15", "díra 10 skrz v 20 15 15 v 80 15 15 v 20 55 15 v 80 55 15",
+      "výkres A3 na šířku pohledy horní,přední,levý měřítko 1:1 tabulka děr ano", "kótovat chytře díry tabulka",
+      "výkres export svg list 1 Tabulka_Der",
+    ].join("\n"), hostF());
+    expect(formatConsole(r)).not.toMatch(/^✗/m);
+    const svg = [...files.files.values()].map((f) => new TextDecoder().decode(f.data)).find((s) => s.includes("<svg"));
+    expect(svg).toBeTruthy();
+    const texts = [...svg!.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1].replace(/&#?\w+;/g, (e) => (e === "&amp;" ? "&" : e)));
+    const ks = texts.filter((t) => /^\d+×$/.test(t.trim()));
+    // čtyři řádky A1–A4, každý 1×; nikde 4× (dřívější chyba: 4× v každém řádku = součet 16)
+    expect(ks.filter((t) => t.trim() === "1×").length).toBeGreaterThanOrEqual(4);
+    expect(ks.some((t) => t.trim() === "4×")).toBe(false);
+    for (const tag of ["A1", "A2", "A3", "A4"]) expect(texts.some((t) => t.trim() === tag), tag).toBe(true);
   }, 240_000);
 });
