@@ -15,7 +15,7 @@ import { linMeaning, type SmartDims, type SmartReport } from "./drawing-dims";
 import { overdeterminedChain, sameSize, toleranceCheck, type ChainMember, type RefTolDim, type TolDim } from "./drawing-functional";
 import { hasDrawnSprings, threadsOfDoc } from "./drawing-doc";
 import { gearTableStatus } from "./drawing-geartable";
-import { gearTablesOf } from "./gears/data";
+import { drawingGearTables } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
 import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
@@ -746,7 +746,7 @@ export function exportGuard(doc: CadDoc, sheets: number[]): AuditFinding[] {
 /** příkazy, u kterých protokol ukáže hlášení výpočtu listu řádkem ✗ / ⚠ (ostatní je vrací jen v `issues`) */
 const ISSUE_LINES = new Set<DrawingCmd["k"]>(["set", "dim", "views"]);
 /** kola dílu pro stav výkresu (sestava = žádná) */
-const gearsOf = (doc: CadDoc) => (doc.kind === "assembly" ? [] : gearTablesOf(doc));
+const gearsOf = (doc: CadDoc) => (doc.kind === "assembly" ? [] : drawingGearTables(doc)); // TG2-TABULKA-2X
 const ISSUE_KINDS = new Set<DrawingIssue["kind"]>(["section-miss", "section-legacy", "sheet-fit", "view-lost", "hole-table-overlap", "gear-table-overlap"]);
 
 /**

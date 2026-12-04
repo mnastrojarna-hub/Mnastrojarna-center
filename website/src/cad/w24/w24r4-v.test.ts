@@ -9,7 +9,9 @@
  *  * TXT-11: Ø12 a R6 na téže kružnici = duplicita; pomocná (informativní) kóta v závorce se nepočítá;
  *  * NAB-71 / VY-037: čtyři díry Ø10 v tabulce děr – Ks 1× v každém řádku (součet 4), i v exportovaném SVG;
  *  * TXT-08: výrobní DXF zapíše kóty jako entity DIMENSION (blok *Dn s geometrií), zpětné čtení R19 projde a po dalším
- *    otevření (import DXF) jsou to kóty s hodnotou.
+ *    otevření (import DXF) jsou to kóty s hodnotou;
+ *  * TG2-TABULKA-2X: kolo jako polotovar + řezání zubů se stejnými údaji = JEDNA tabulka ozubení na listu (zubů), jiné kolo
+ *    dílu zůstane.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -186,5 +188,27 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     expect(bd.filter((d) => d.kind === "linear")).toHaveLength(3);
     expect(bd.filter((d) => d.kind === "diameter")).toHaveLength(1);
     expect(bd.map((d) => d.text).filter(Boolean).sort()).toEqual(["10", "40", "80", "Ø10"].sort());
+  }, 240_000);
+
+  it("TG2-TABULKA-2X: polotovar kola + řezání zubů se stejnými údaji – na listu jedna tabulka ozubení (zubů)", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, [
+      "nový díl Kolo_Tabulka", 'kolo čelní m 2 z 12 b 10 x 0,3 polotovar název "Kolo polotovar"', 'kolo čelní m 2 z 12 b 10 x 0,3 zuby název "Kolo zuby"',
+      "výkres A3 na šířku pohledy přední,horní měřítko 1:1", "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav", "výkres export svg list 1 Kolo_Tabulka",
+    ].join("\n"), hostF());
+    const txt = formatConsole(r);
+    expect(txt.match(/^Tabulka ozubení: /gm) ?? []).toHaveLength(1);
+    expect(txt).toMatch(/^Tabulka ozubení: Kolo zuby – /m);
+    const svg = [...files.files.values()].map((f) => new TextDecoder().decode(f.data)).find((x) => x.includes("<svg"))!;
+    expect(svg.match(/Tabulka ozubení – /g) ?? []).toHaveLength(1);
+    expect(svg).toContain("Tabulka ozubení – Kolo zuby");
+    // jiné kolo v dílu (jiné údaje) má vlastní tabulku dál
+    const { drawingGearTables, gearTablesOf } = await import("../gears/data");
+    const doc = ws.present();
+    expect(gearTablesOf(doc)).toHaveLength(2); // `kolo tabulka vše` vypíše oba prvky
+    expect(drawingGearTables(doc).map((t) => t.name)).toEqual(["Kolo zuby"]);
+    const other = { ...doc.features.find((f) => f.name === "Kolo zuby")!, id: "jine", name: "Jiné kolo" } as typeof doc.features[number];
+    (other as { data: Record<string, unknown> }).data = { ...(other as { data: Record<string, unknown> }).data, z: 18 };
+    expect(drawingGearTables({ features: [...doc.features, other] }).map((t) => t.name)).toEqual(["Kolo zuby", "Jiné kolo"]);
   }, 240_000);
 });
