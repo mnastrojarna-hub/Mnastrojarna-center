@@ -18,3 +18,30 @@ Osa X roviny je rovnoběžná s normálou – zadejte směr X, který s normálo
 Směr náběhu šablonování: normála plochy „{0}“ (R {1} mm) není jeden směr – v každém bodě pláště je jiná. Zvolte rovinnou plochu, hranu, tečnu křivky nebo vektor; osu válce zadejte volbou „Podél hrany / osy válce“.	Loft start/end direction: the normal of “{0}” (R {1} mm) is not a single direction – it differs at every point of the surface. Pick a planar face, an edge, a curve tangent or a vector; for the cylinder axis use “Along edge / cylinder axis”.
 Před zrcadlením tu nejsou žádné prvky s nástrojovým tělesem (vysunutí, rotace, primitiva, díry, tažení, šablonování, text…) – celé těleso zrcadlí vestavěné Zrcadlení.	There are no features with a tool body before the mirror (extrusions, revolves, primitives, holes, sweeps, lofts, text…) – the built-in Mirror mirrors the whole body.
 Zahrne: {0} – jiné prvky než ty, které zakládají těleso, tu nejsou, zrcadlí se proto ony (jako při ručním výběru).	Includes: {0} – there are no features other than those creating the body, so these are mirrored (as with a manual selection).
+ (ve výkresu není)	 (not in the drawing)
+{0} položek · dráha {1}{2} · {3} · zarovnat {4}	{0} items · path {1}{2} · {3} · align {4}
+{0} položek · vyplnění {1} · střed {2} · otáčet {3}	{0} items · fill {1} · center {2} · rotate {3}
+✓ asociativní polární pole {0} položek po {1}: vložení {2} bloku „{3}“ (počet, úhel vyplnění, střed a otáčení v panelu vlastností; „rozložit {2}“ = samostatné kopie)	✓ associative polar array of {0} items every {1}: insert {2} of block “{3}” (count, fill angle, center and rotation in the properties panel; “explode {2}” = separate copies)
+✓ asociativní pole po dráze {0}: {1} položek, vložení {2} bloku „{3}“ (počet / vzdálenost položek a zarovnání v panelu vlastností, položky se přepočtou z aktuální dráhy; „rozložit {2}“ = samostatné kopie)	✓ associative path array along {0}: {1} items, insert {2} of block “{3}” (item count / spacing and alignment in the properties panel, items are recomputed from the current path; “explode {2}” = separate copies)
+Dráha pole	Array path
+dráha pole {0} ve výkresu není – pole nejde přepočítat (rozložit = samostatné kopie)	array path {0} is not in the drawing – the array cannot be recomputed (explode = separate copies)
+Otáčet položky	Rotate items
+počet položek musí být 2–100 000	item count must be 2–100,000
+Polární pole	Polar array
+Polární pole {0} položek po {1}	Polar array of {0} items every {1}
+polární pole kolem středu: počet položek, úhel vyplnění (360 = rovnoměrně po kruhu), otáčet položky; volba Asociativní = jedno vložení bloku s parametry pole v panelu vlastností (rozložit = kopie)	polar array around a center: item count, fill angle (360 = evenly around the circle), rotate items; option Associative = a single block insert with the array parameters in the properties panel (explode = copies)
+pole kopií vybraných entit: obdélníkové (sloupce, řádky, vzdálenosti, úhel), polární (střed, počet, úhel vyplnění, otáčet) nebo po dráze (rozdělit / měřit, zarovnat); na konci volba Asociativní = jedno vložení bloku s parametry pole	array of copies of the selected entities: rectangular (columns, rows, spacing, angle), polar (center, count, fill angle, rotate) or along a path (divide / measure, align); at the end option Associative = a single block insert with the array parameters
+Pole po dráze	Path array
+pole po dráze (úsečka, oblouk, křivka, spline, elipsa): Rozdělit = počet položek, Měřit = vzdálenost; základní bod = začátek dráhy; zarovnat s tečnou; volba Asociativní = jedno vložení svázané s dráhou (počet / vzdálenost a zarovnání v panelu vlastností)	path array (line, arc, polyline, spline, ellipse): Divide = item count, Measure = spacing; base point = start of the path; align with the tangent; option Associative = a single insert linked to the path (count / spacing and alignment in the properties panel)
+Pole po dráze {0}: {1} položek	Path array along {0}: {1} items
+pole-po-dráze e1 "" e5 rozdělit 8 ano [asociativní] | pole-po-dráze e1 e5@0,0 měřit 25 ne	arraypath e1 "" e5 divide 8 yes [associative] | arraypath e1 e5@0,0 measure 25 no
+pole-polární e1 0,0 6 [360] [ano | ne] [asociativní]	arraypolar e1 0,0 6 [360] [yes | no] [associative]
+Položky po dráze	Items along path
+Položky pole	Array items
+rozdělit na {0}	divide into {0}
+Střed pole	Array center
+Úhel vyplnění	Fill angle
+Vzdálenost položek	Item spacing
+vzdálenost položek musí být kladná	item spacing must be positive
+Zarovnat s dráhou	Align with path
+po {0}	every {0}

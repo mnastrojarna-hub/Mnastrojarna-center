@@ -1329,7 +1329,9 @@ function insertEnts(ctx: Ctx, e: DInsert): Entity[] {
   }
   for (const a of e.attribs ?? []) I.attributes.push(attribEnt(ctx, a, e));
   const ns = (e.attribs ?? []).map((a, i) => (a.style ? -1 : i)).filter((i) => i >= 0);
-  return [withJson(I, ns.length ? { ans: ns } : undefined)];
+  // QA3-U77: asociativní polární pole / pole po dráze – DXF ho nezná, položky se zapíší jako samostatná vložení bloku
+  const items = (e.arr?.items ?? []).flatMap((it, k) => insertEnts(ctx, { ...e, id: `${e.id}~${k + 1}`, p: it.p, rot: it.rot, arr: undefined, attribs: undefined }));
+  return [withJson(I, ns.length ? { ans: ns } : undefined), ...items];
 }
 function attribEnt(ctx: Ctx, a: DAttrib, ins: DInsert): AttributeEntity {
   const A = new AttributeEntity();

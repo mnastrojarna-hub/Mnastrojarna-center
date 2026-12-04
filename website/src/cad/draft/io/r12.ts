@@ -396,6 +396,11 @@ function extBox(ctx: Ctx, e: DraftEntity, memo: Map<string, Box | null>, depth: 
           }
         }
         for (const a of ins.attribs ?? []) if (!a.invisible) pts.push(a.p);
+        // QA3-U77: položky asociativního pole = další vložení téhož bloku
+        for (const it of ins.arr?.items ?? []) {
+          const b2 = extBox(ctx, { ...ins, p: it.p, rot: it.rot, arr: undefined, attribs: undefined } as DraftEntity, memo, depth);
+          if (b2) pts.push([b2.x0, b2.y0], [b2.x1, b2.y1]);
+        }
         return boxOf(pts);
       }
       case "hatch":
@@ -656,6 +661,8 @@ function writeEntity(ctx: Ctx, w: W, e: DraftEntity) {
         w.g(0, "SEQEND");
         w.g(8, ctx.layer.get(e.layer) ?? "0");
       }
+      // QA3-U77: položky asociativního pole = samostatná vložení téhož bloku
+      for (const [k, it] of (ins.arr?.items ?? []).entries()) writeEntity(ctx, w, { ...ins, id: `${ins.id}~${k + 1}`, p: it.p, rot: it.rot, arr: undefined, attribs: undefined } as DraftEntity);
       return;
     }
     case "attdef": {

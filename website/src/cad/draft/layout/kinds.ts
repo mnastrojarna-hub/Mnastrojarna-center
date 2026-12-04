@@ -14,7 +14,8 @@ import { TITLE_BLOCK, titleCellWidth } from "./sheets";
 import { parsePt, textFont } from "../kinds-core";
 import type { DText, DraftEntity, DraftModel, NewEntity, TextHAlign, TextVAlign, Vec2 } from "../model";
 import { evalNumber, normDeg } from "../units";
-import { attToText, blockDrawList, blockLocalBox, findBlock, insertCells, transformAttrib, withBlock, xfBox } from "./blocks";
+import { attToText, blockDrawList, blockLocalBox, findBlock, insertCells, insertItemXfs, transformAttrib, withBlock, xfBox } from "./blocks";
+import { arrayPathCurve, recomputeArr } from "./insert-arr";
 import type { DAttDef, DAttrib, DInsert, DViewport } from "./types";
 import { cosSinDeg, insertXf, parseRatio, ratioToScale, scaleToRatio, unitMm, vpPolygon, vpScaleLabel, vpXf } from "./util";
 import { annoScaledList } from "../annot/anno";
@@ -41,7 +42,7 @@ const textKind = () => kindOf("text")!;
 function cellXfs(e: DInsert, ctx: KindCtx): { xf: Affine; blk: ReturnType<typeof findBlock> }[] {
   const blk = findBlock(ctx.model, e.block);
   if (!blk) return [];
-  return insertCells(e).map(([c, r]) => ({ xf: insertXf(e, blk.base, c, r), blk }));
+  return insertItemXfs(e, blk.base).map((xf) => ({ xf, blk }));
 }
 
 /** atributy jako texty k vykreslení (hladina chybí = hladina vložení, barva chybí = ByBlock) */
@@ -122,7 +123,9 @@ registerKind<"insert">({
     let b = emptyBox();
     const blk = findBlock(ctx.model, e.block);
     const lb = blk ? blockLocalBox(blk, ctx) : null;
-    if (blk && lb) {
+    // asociativní polární pole / po dráze (QA3-U77): obálka všech položek
+    if (blk && lb && e.arr) for (const xf of insertItemXfs(e, blk.base)) b = boxUnion(b, xfBox(lb, xf));
+    else if (blk && lb) {
       const cells = insertCells(e);
       const cols = Math.max(...cells.map((x) => x[0]));
       const rows = Math.max(...cells.map((x) => x[1]));
@@ -138,7 +141,8 @@ registerKind<"insert">({
   snaps: (e, ctx) => {
     const out: SnapPt[] = [];
     const cells = cellXfs(e, ctx);
-    for (const [c, r] of insertCells(e)) out.push({ kind: "ins", p: c || r ? xfPt(insertXf(e, [0, 0], c, r), [0, 0]) : e.p });
+    if (e.arr) for (const p of [e.p, ...e.arr.items.map((it) => it.p)]) out.push({ kind: "ins", p });
+    else for (const [c, r] of insertCells(e)) out.push({ kind: "ins", p: c || r ? xfPt(insertXf(e, [0, 0], c, r), [0, 0]) : e.p });
     withBlock(
       e.block,
       () => {
@@ -177,6 +181,16 @@ registerKind<"insert">({
       out.colSpacing = (e.colSpacing ?? 0) * (dc.sx / (e.sx || 1));
       out.rowSpacing = (e.rowSpacing ?? 0) * (dc.sy / (e.sy || 1));
     }
+    if (e.arr) {
+      // QA3-U77: položky pole se transformují s vložením (střed polárního pole také; zrcadlení obrátí smysl vyplnění)
+      const items: { p: Vec2; rot: number }[] = [];
+      for (const it of e.arr.items) {
+        const di = decompose({ ...e, p: it.p, rot: it.rot }, m);
+        if (!di) return null;
+        items.push({ p: xfPt(m, it.p), rot: di.rot });
+      }
+      out.arr = { ...e.arr, items, ...(e.arr.center ? { center: xfPt(m, e.arr.center) } : {}), ...(e.arr.fill !== undefined && xfDet(m) < 0 ? { fill: -e.arr.fill } : {}) };
+    }
     if (e.attribs) {
       const at: DAttrib[] = [];
       for (const a of e.attribs) {
@@ -197,6 +211,9 @@ registerKind<"insert">({
       [tr("Natočení"), F.ang(e.rot ?? 0)],
     ];
     if ((e.cols ?? 1) > 1 || (e.rows ?? 1) > 1) rows.push([tr("Pole (sloupce × řádky)"), `${e.cols ?? 1} × ${e.rows ?? 1} · ${F.len(e.colSpacing ?? 0)} / ${F.len(e.rowSpacing ?? 0)}`]);
+    if (e.arr?.kind === "polar") rows.push([tr("Polární pole"), tr("{0} položek · vyplnění {1} · střed {2} · otáčet {3}", 1 + e.arr.items.length, F.ang(e.arr.fill ?? 360), F.pt(e.arr.center ?? e.p), e.arr.rotate !== false ? tr("ano") : tr("ne"))]);
+    if (e.arr?.kind === "path")
+      rows.push([tr("Pole po dráze"), tr("{0} položek · dráha {1}{2} · {3} · zarovnat {4}", 1 + e.arr.items.length, e.arr.path ?? "—", arrayPathCurve(ctx.model, e.arr.path) ? "" : tr(" (ve výkresu není)"), e.arr.method === "measure" ? tr("po {0}", F.len(e.arr.dist ?? 0)) : tr("rozdělit na {0}", e.arr.count ?? 2), e.arr.align !== false ? tr("ano") : tr("ne"))]);
     for (const a of e.attribs ?? []) rows.push([`${tr("Atribut")} ${a.tag}`, `${a.value}${a.invisible ? ` (${tr("neviditelný")})` : ""}`]);
     return rows;
   },
@@ -209,9 +226,45 @@ registerKind<"insert">({
     ...((e.cols ?? 1) > 1 || (e.rows ?? 1) > 1
       ? [f("cols", tr("Sloupce"), e.cols ?? 1, "int"), f("rows", tr("Řádky"), e.rows ?? 1, "int"), f("colSpacing", tr("Rozteč sloupců"), e.colSpacing ?? 0, "num"), f("rowSpacing", tr("Rozteč řádků"), e.rowSpacing ?? 0, "num")]
       : []),
+    // QA3-U77: parametry asociativního pole – změna přepočte položky
+    ...(e.arr?.kind === "polar"
+      ? [f("arr.n", tr("Položky pole"), 1 + e.arr.items.length, "int"), f("arr.fill", tr("Úhel vyplnění"), F.ang(e.arr.fill ?? 360), "angle"), f("arr.center", tr("Střed pole"), ptStr(e.arr.center ?? e.p), "pt"), f("arr.rotate", tr("Otáčet položky"), e.arr.rotate !== false ? 1 : 0, "bool")]
+      : []),
+    ...(e.arr?.kind === "path"
+      ? [
+          f("arr.path", tr("Dráha pole"), e.arr.path ?? "", "text", true),
+          e.arr.method === "measure" ? f("arr.dist", tr("Vzdálenost položek"), e.arr.dist ?? 0, "num") : f("arr.count", tr("Položky po dráze"), e.arr.count ?? 2, "int"),
+          f("arr.align", tr("Zarovnat s dráhou"), e.arr.align !== false ? 1 : 0, "bool"),
+        ]
+      : []),
     ...(e.attribs ?? []).map((a) => f(`att.${a.tag}`, a.tag, a.value, "text")),
   ],
   setField: (e, key, raw, ctx) => {
+    const blkBase = findBlock(ctx.model, e.block)?.base ?? e.p;
+    // QA3-U77: asociativní pole – změna vložení i parametru pole přepočte položky (po dráze z aktuální dráhy)
+    if (e.arr && (key.startsWith("arr.") || key === "p" || key === "sx" || key === "sy" || key === "rot")) {
+      const a = { ...e.arr };
+      if (key === "arr.n" || key === "arr.count") {
+        const v = Math.round(num(raw, key));
+        if (v < 2 || v > 100000) throw new Error(tr("počet položek musí být 2–100 000"));
+        if (key === "arr.n") a.n = v;
+        else a.count = v;
+      } else if (key === "arr.fill") {
+        const v = num(raw.replace("°", ""), key);
+        if (Math.abs(v) < 1e-9 || Math.abs(v) > 360 + 1e-9) throw new Error(tr("úhel vyplnění musí být v rozsahu −360° až 360° (ne 0)"));
+        a.fill = v;
+      } else if (key === "arr.center") a.center = parsePt(raw);
+      else if (key === "arr.rotate") a.rotate = bool(raw);
+      else if (key === "arr.align") a.align = bool(raw);
+      else if (key === "arr.dist") {
+        const v = num(raw, key);
+        if (!(v > 0)) throw new Error(tr("vzdálenost položek musí být kladná"));
+        a.dist = v;
+      } else if (key.startsWith("arr.")) throw unknownField(key, a.kind === "polar" ? ["arr.n", "arr.fill", "arr.center", "arr.rotate"] : ["arr.count", "arr.dist", "arr.align"]);
+      if (a.kind === "path" && key.startsWith("arr.") && !arrayPathCurve(ctx.model, a.path)) throw new Error(tr("dráha pole {0} ve výkresu není – pole nejde přepočítat (rozložit = samostatné kopie)", a.path ?? "—"));
+      const base = key.startsWith("arr.") ? e : kindOf({ ...e, arr: undefined } as DInsert)!.setField!({ ...e, arr: undefined } as DInsert, key, raw, ctx) as DInsert;
+      return recomputeArr({ ...base, arr: a }, ctx.model, blkBase);
+    }
     if (key === "block") {
       const b = findBlock(ctx.model, raw.trim());
       if (!b) throw new Error(tr("blok „{0}“ ve výkresu není – bloky: {1}", raw, (ctx.model.blocks ?? []).filter((x) => !x.anonymous).map((x) => x.name).join(", ")));
@@ -247,7 +300,7 @@ registerKind<"insert">({
       attribs[i] = { ...attribs[i], value: raw };
       return { ...e, attribs };
     }
-    throw unknownField(key, ["block", "p", "sx", "sy", "rot", "cols", "rows", "colSpacing", "rowSpacing", "att.ZNAČKA"]);
+    throw unknownField(key, ["block", "p", "sx", "sy", "rot", "cols", "rows", "colSpacing", "rowSpacing", "att.ZNAČKA", ...(e.arr ? ["arr.…"] : [])]);
   },
   hitDist: (e, p, ctx) => {
     const cs = entityCurves(e, ctx);
