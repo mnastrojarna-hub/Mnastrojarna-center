@@ -1,3 +1,5 @@
 p-křivky zpřesněny při zápisu: hran {0} (odchylka 3D křivek od ploch {1} → {2} mm){3}	p-curves refined on write: {0} edges (deviation of 3D curves from surfaces {1} → {2} mm){3}
 , přesnost uvedená v souboru {0} mm	, precision declared in the file {0} mm
 , z toho {0} hran s novou 3D křivkou průsečnice	, of which {0} edges with a new 3D intersection curve
+OK přijato – formulář se zavře po dokončení výpočtu prvku (Storno = vrátit).	OK accepted – the form closes once the feature computation finishes (Cancel = revert).
+OK přijato – čeká na výsledek výpočtu	OK accepted – waiting for the computation result

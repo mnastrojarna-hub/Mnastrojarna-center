@@ -3444,6 +3444,14 @@ z jiné záložky vypíše \`= … check "Beta" part …\` (i JSON \`entries[].d
   kontrola EXPORTU bez zápisu souboru: STEP se stejnými bajty jako \`export step\` se znovu načte jádrem a projde úplnou přesnou
   kontrolou (BRepCheck všemi testy, přesná metoda – jako nezávislá kontrola příjemce). Výsledek i kód jsou tytéž jako u exportu:
   ✓ „→ věrná kopie modelu“, nebo ✗ \`out.reload-invalid\` s počtem a čísly vadných ploch a doloženou příčinou (vlna 24 kolo 4).
+- Zápis STEP (všechny cesty: \`export step\`, menu, CLI, HTTP, \`window.mncad.exportFile\`) hranám, jejichž p-křivka leží od 3D
+  křivky dál než 7e-8 mm, dá přesnější p-křivku; hraně s geometrickou mezerou mezi plochami (prvek Závit, kopule průnikem) novou
+  3D křivku z přesných bodů průsečnice. Pak ✓ zní „→ věrná kopie modelu · p-křivky zpřesněny při zápisu: hran N (odchylka 3D
+  křivek od ploch před → po mm), z toho M hran s novou 3D křivkou průsečnice, přesnost uvedená v souboru … mm“ (hlavička STEP
+  nese \`MN CAD pcurve-refine …\`). Kde průsečnice neexistuje (záplata rohu \`zaoblit … setback\` se zaoblení jen dotýká, mezera
+  až 6e-4 mm), soubor zůstane ✗ \`out.reload-invalid\` – nastavení přesnosti souboru to nezmění.
+- Formulář prvku: OK hned po zápisu hodnoty (výpočet ještě běží) se přijme („OK přijato – formulář se zavře po dokončení výpočtu
+  prvku“) a rozhodne až výsledek nového stavu – chyba nechá formulář otevřený s důvodem, úspěch ho zavře; Storno čekání zruší.
 - \`rho.assumed=1\` = materiál je zadaný jen označením (\`materiál EN AW-6082\`) a hustota je hustota třídy (ocel 7,85) –
   pro správnou hmotnost zadejte třídu (\`materiál hliník\`).
 - ⚠ \`check.hole-missing\` = prvek díry (nebo některá jeho poloha) nemá v geometrii díru (díru zakryl pozdější prvek, nepostavila

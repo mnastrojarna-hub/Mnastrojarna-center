@@ -6390,6 +6390,8 @@ export const EN: Record<string, string> = {
  "Ochrana dokumentace:": "Document protection:",
  "OK – potvrdit prvek": "OK – confirm feature",
  "OK (Enter)": "OK (Enter)",
+ "OK přijato – čeká na výsledek výpočtu": "OK accepted – waiting for the computation result",
+ "OK přijato – formulář se zavře po dokončení výpočtu prvku (Storno = vrátit).": "OK accepted – the form closes once the feature computation finishes (Cancel = revert).",
  "okno": "window",
  "Okno": "Window",
  "Okno – klikněte na první roh": "Window – click the first corner",
