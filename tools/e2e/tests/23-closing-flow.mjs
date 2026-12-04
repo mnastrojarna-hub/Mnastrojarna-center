@@ -299,7 +299,7 @@ await test("záloha: „Zadat platbu“ 3 000 v kartě, pak starý přímý záp
   const closing = page.getByRole("region", { name: "Dodání, faktura a platba" });
   await closing.getByRole("button", { name: "Zadat platbu" }).click();
   const pay = page.getByRole("dialog").filter({ hasText: "Zadat platbu" });
-  await pay.getByLabel("Částka bez DPH").fill("3000");
+  await pay.getByLabel(/Částka s DPH/).fill("3630");
   await pay.getByRole("button", { name: "Zapsat úhradu" }).click();
   await eventually(() => expect(row(D).soFar === 3000 && row(D).status === "fakturovano", `záloha 3 000 (${JSON.stringify(row(D))})`));
   // stará cesta (dřív tlačítko „Zaplaceno" v kartě): zápis celé částky přímo do zakázky
@@ -365,7 +365,7 @@ await test("ve výrobě: záloha „Zadat platbu“ před fakturou; dílčí dod
   expect(await page.getByRole("menuitem", { name: /Faktura vystavená mimo systém/ }).count() === 0, "⋯: bez faktury mimo systém (nic nedodáno)");
   await page.getByRole("menuitem", { name: "Zadat platbu" }).click();
   const pay = page.getByRole("dialog").filter({ hasText: "Zadat platbu" });
-  await pay.getByLabel("Částka bez DPH").fill("2000");
+  await pay.getByLabel(/Částka s DPH/).fill("2420");
   await pay.getByRole("button", { name: "Zapsat úhradu" }).click();
   await eventually(() => expect(row(Z).soFar === 2000 && row(Z).status === "ve_vyrobe", `záloha 2 000, stav Ve výrobě (${JSON.stringify(row(Z))})`), { timeout: 20_000 });
   // dílčí dodávka (Příruba 10/10, Hřídel 0/4)

@@ -99,7 +99,7 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
             <Tile label="Vyfakturováno bez DPH" value={formatMoney(net.value, net.currency)} sub={net.converted ? "vč. cizí měny (kurz ČNB k DUZP)" : undefined} strong />
             <Tile label="Vyfakturováno s DPH" value={formatMoney(gross.value, gross.currency)} sub={gross.converted ? "vč. cizí měny (kurz ČNB k DUZP)" : undefined} />
             <Tile
-              label="Nezaplaceno"
+              label="Nezaplaceno s DPH"
               value={formatMoney(unpaid.value, unpaid.currency)}
               tone={unpaid.value > 0 ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"}
               sub={totals.count ? `zaplaceno ${totals.paidCount} z ${totals.count}${totals.overdueCount ? ` · po splatnosti ${totals.overdueCount}${overdue ? ` (${formatMoney(overdue)})` : ""}` : ""}` : undefined}
