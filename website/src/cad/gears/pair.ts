@@ -46,6 +46,8 @@ const cylRows = (kind: "spur" | "helical" | "herringbone" | "internal"): GearRow
   alphaRow(),
   jnRow(),
   widthRow(20, kind === "herringbone" ? tr("šířka obou kol – šípová kola jsou stejně široká, aby se vrcholy šípů kryly") : tr("šířka kola 2; pastorek je o 0,5·m širší")),
+  // TG2-SOUKOLI-PRUVODCE (vlna 24, kolo 4): vlastní šířka pastorku – „Soukolí s tímto kolem“ zachová šířku zadaného kola
+  ...(kind === "herringbone" ? [] : [row("b1", tr("Šířka pastorku b₁"), "number", 0, tr("0 = o 0,5·m širší než kolo 2"), "basic", W(["b1", "šířka1"], ["b1", "width1"], ["b1", "breite1"]), { unit: "mm", min: 0, symbol: "b₁" })]),
   ...boreRows(),
 ];
 
@@ -274,6 +276,7 @@ function solveCyl(kind: "spur" | "helical" | "herringbone" | "internal", v: Gear
   if (!(z2 >= 5)) issues.push(err("z2", "z2", tr("Kolo 2 musí mít aspoň 5 zubů (zadejte z₂ nebo převod i).")));
   if (internal && z2 - z1 < 1) issues.push(err("z2", "int", tr("Věnec musí mít víc zubů než pastorek.")));
   if (!(b > 0)) issues.push(err("b", "b", tr("Šířka kola musí být kladná.")));
+  const b1 = kind === "herringbone" ? b : num(v.b1) > 0 ? num(v.b1) : b + 0.5 * m;
   const a0 = ((m / Math.cos(beta * DEG)) * (internal ? z2 - z1 : z1 + z2)) / 2;
   const awIn = num(v.a);
   if (awIn > 0 && Math.abs(awIn - a0) > 1.5 * m) issues.push(err("a", "a-range", tr("Osová vzdálenost {0} mm je příliš daleko od jmenovité {1} mm – posunutím profilu lze upravit nejvýš asi ±1,5·m.", nf(awIn, 3), nf(a0, 3))));
@@ -295,7 +298,7 @@ function solveCyl(kind: "spur" | "helical" | "herringbone" | "internal", v: Gear
   // vnitřní pastorek je čelní kolo (u šikmého vnitřního soukolí šikmé se stejným smyslem)
   const Kp = internal && beta > 0 ? KINDS.helical : K1;
   // šípová kola stejně široká: širší pastorek by měl vrchol šípu o 0,25·m výš než kolo a zuby by se v celé šířce protínaly
-  const w1 = wheel(Kp, { ...common, ...(internal && beta > 0 ? { beta } : {}), z: z1, x: r4(p.x1), k: r4(p.k), b: kind === "herringbone" ? b : b + 0.5 * m, bore: bore1, mateZ: z2, ...(Kp.kind !== "spur" ? { hand } : {}) }, tr("Pastorek"));
+  const w1 = wheel(Kp, { ...common, ...(internal && beta > 0 ? { beta } : {}), z: z1, x: r4(p.x1), k: r4(p.k), b: b1, bore: bore1, mateZ: z2, ...(Kp.kind !== "spur" ? { hand } : {}) }, tr("Pastorek"));
   const ring = (k2: number) => wheel(K2, { ...common, z: z2, x: r4(p.x2), k: r4(k2), b, ...(internal ? {} : { bore: bore2 }), mateZ: z1, ...(kind === "spur" ? {} : { hand: hand2 }) }, internal ? tr("Věnec") : tr("Kolo"));
   let w2 = ring(p.k2);
   // 2D kontrola záběru v poloze sestavy; v čelní rovině je boční vůle na stranu jₙ / (2·cos β_b)

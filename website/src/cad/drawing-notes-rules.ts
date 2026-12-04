@@ -1090,13 +1090,15 @@ export function nameIssue(t: string, max = TITLE_FREE_MAX): { code: "drawing.not
   const why = noteStyle(t, max, 6);
   if (why) return { code: "drawing.note-style", why };
   // holé „N10“ v názvu je počet / velikost („Kotouč N10“ = 10 čepů), ne třída drsnosti – drsnost jen s Ra / Rz nebo slovem (SOUK-cyklodisk)
-  const roughCtx = RA_RE.test(t) || /√/.test(t) || words(t).some((x) => startsAny(x, ROUGH));
-  const bad = titleDataIn(t, [], false).filter((p) => p.key !== "roughness" || roughCtx);
+  const bad = titleDataIn(t, [], false).filter((p) => p.key !== "roughness" || roughCtx(t));
   if (bad.length) return { code: "drawing.note-title-data", data: bad };
   const w = instructionWord(t);
   if (w) return { code: "drawing.note-style", word: w };
   return null;
 }
+
+/** drsnost v názvu / buňce kusovníku jen s Ra / Rz, √ nebo slovem drsnosti – holé „N12“ je počet (čepů, zubů), ne třída (SOUK-cyklodisk, REG-3-3) */
+const roughCtx = (t: string): boolean => RA_RE.test(t) || /√/.test(t) || words(t).some((x) => startsAny(x, ROUGH));
 
 /** název dílu (D5): krátce, bez vět, bez údajů razítka a pokynů – kontrola i pro příkaz `nový díl` / `název` */
 export function docNameIssue(name: string): { code: "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet"; text: string } | null {
@@ -1132,7 +1134,9 @@ export function bomCellIssue(field: BomField, value: string): { code: "drawing.n
   // pevnosti / tvrdosti jako součást označení podle normy – to není údaj razítka
   const std = STANDARD_PART_RE.test(v);
   const bad = (field === "material" || field === "grade" ? titleDataIn(v, ["material"], true) : titleDataIn(v, [], false))
-    .filter((p) => !(std && (p.key === "hardness" || p.key === "material")));
+    .filter((p) => !(std && (p.key === "hardness" || p.key === "material")))
+    // REG-3-3 (vlna 24, kolo 4): holé „N12“ v názvu komponenty („Kotouč N12“) je počet čepů, ne drsnost – stejně jako u názvu dílu
+    .filter((p) => p.key !== "roughness" || roughCtx(v));
   if (bad.length) return { code: "drawing.note-title-data", text: tr("„{0}“ obsahuje údaj razítka ({1}) – v kusovníku jen označení materiálu (např. „1.2379“); tepelné zpracování, tvrdost a povrch patří do razítka výkresu dílu: {2}", cut(v), bad.map((p) => titleDataLabel(p.key)).join(", "), titleHint(bad)) };
   return null;
 }

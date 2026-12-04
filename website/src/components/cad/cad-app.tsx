@@ -133,6 +133,7 @@ import { ComputeChip, progressLabel } from "./compute-chip";
 import { discardPending, flushPending, historyRule, pendingCount, setDocKeyGetter } from "./flush-barrier";
 import { histCancelEdit, histWithoutPending, isNewPending, offeredExtrude, resultIsStale, withoutPending } from "@/cad/pending-edit";
 import { appRuns, guardApi, motionSignalHold, outputGate, runsSnapshot, textRun } from "./run-host";
+import { MEDIA_WAIT_S, mediaIntoRun, nextMotionMedia } from "./run-host"; // POH-media (vlna 24, kolo 4): soubor exportu snímků v protokolu běhu
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
 import { ComputeStatus } from "./compute-status";
@@ -949,14 +950,15 @@ export function CadApp() {
         engineBusy.current++;
         motionSignalHold.begin();
         let cancelled = true; // výjimka / zrušení: pokyny běhu se zahodí (dokument běhu se nezapsal)
+        let media = 0; // POH-media (vlna 24, kolo 4): kolik exportů snímků PNG / videa WebM běh vyžádal
+        let r: Awaited<ReturnType<typeof runScript>>;
         try {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
           const withReport = protocol !== "console" || opts.source === "console";
-          const r = withReport ? await runReport(ws, text, host, { inPlace: opts.inPlace, signal }) : await runScript(ws, text, host, { inPlace: opts.inPlace, signal });
+          r = withReport ? await runReport(ws, text, host, { inPlace: opts.inPlace, signal }) : await runScript(ws, text, host, { inPlace: opts.inPlace, signal });
           cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
           r.run = { ...stamp, state: cancelled ? "cancelled" : "done" };
-          return { text: protocol !== "console" ? formatRun(r, opts) : formatConsole(r), cancelled, ...(opts.source === "console" ? { report: r } : {}) };
         } finally {
           engineBusy.current--;
           // pokyny pohybu až teď – dokument běhu je zapsaný a promítnutý (engine `flush` + `settle`); razítko = dokument po běhu
@@ -965,12 +967,21 @@ export function CadApp() {
             cancelled
               ? () => undefined
               : (sg) => {
+                  if (sg.export === "png" || sg.export === "webm") media++;
                   if (sg.open || sg.play) setMotionOpen(true);
                   pushMotionSignal(sg);
                 },
             cancelled ? undefined : { id: stamp.id, docKey: ws.docKey(), rev: modelRev(d) },
           );
         }
+        // POH-media: soubor snímků / videa ukládá panel Pohyb po zápisu dokumentu běhu – běh na něj počká a zapíše ho do svého
+        // protokolu (záznam s počtem snímků a SHA-256, files[], řádek F) jako ostatní soubory běhu
+        for (let i = 0; i < media; i++) {
+          const m = await nextMotionMedia(MEDIA_WAIT_S * 1000, signal, stamp.id); // běh čeká jen na panel – panel na něj nečeká
+          mediaIntoRun(r, m, MEDIA_WAIT_S, ws.present().name);
+          if (!m) break; // nedoběhl / zrušeno – další export by čekal zbytečně
+        }
+        return { text: protocol !== "console" ? formatRun(r, opts) : formatConsole(r), cancelled, ...(opts.source === "console" ? { report: r } : {}) };
       },
     });
   };

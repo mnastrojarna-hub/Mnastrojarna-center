@@ -96,6 +96,15 @@ export function seedPair(pk: PairKind, kind: GearKind, d: GearData | undefined):
   if (kind === "internal" && typeof d.z === "number") out.z2 = d.z;
   if (kind === "wormwheel" && typeof d.z === "number") out.z2 = d.z;
   if (kind === "wormwheel" && typeof d.z1 === "number") out.z1 = d.z1;
+  // TG2-SOUKOLI-PRUVODCE (vlna 24, kolo 4): „Soukolí s tímto kolem“ zachová zadané kolo – šířku (pastorek b₁, věnec b),
+  // díru a posunutí profilu (bez automatického rozdělení Σx, které by ho přepsalo); dřív b + 0,5·m a x = 0 z výchozích hodnot
+  const cyl = kind === pk && (pk === "spur" || pk === "helical" || pk === "herringbone" || pk === "internal");
+  if (cyl && kind !== "internal" && has("b1") && typeof d.b === "number" && d.b > 0) out.b1 = d.b;
+  if (cyl && kind !== "internal" && has("bore1") && typeof d.bore === "number" && d.bore > 0) out.bore1 = d.bore;
+  if (cyl && typeof d.x === "number") {
+    out[kind === "internal" ? "x2" : "x1"] = d.x;
+    out.xAuto = false;
+  }
   return out;
 }
 
