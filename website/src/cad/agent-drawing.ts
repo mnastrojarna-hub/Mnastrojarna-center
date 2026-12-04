@@ -41,7 +41,7 @@ export type ManualDim =
 /** Pole razítka. */
 export type TitleField = "name" | "number" | "author" | "revision" | "date" | "material" | "tolerance" | "edges" | "note";
 /** Úprava kóty / značky (výkres upravit). */
-export type AnnPatch = { offset?: number; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2 };
+export type AnnPatch = { offset?: number; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2; /** kóta pomocná v závorce „(…)“ (ISO 129-1, vlna 24 R18) – ano / ne */ aux?: boolean };
 
 export type DrawingCmd =
   /** volby listu (výkres A3 …) */
@@ -618,6 +618,7 @@ const PATCH_W: Record<string, keyof AnnPatch> = {
   zakladna: "datum", datum: "datum", bezug: "datum",
   vyska: "height", height: "height", hohe: "height", hoehe: "height",
   posun: "shift", shift: "shift", move: "shift", verschiebung: "shift", verschieben: "shift",
+  pomocna: "aux", aux: "aux", auxiliary: "aux", reference: "aux", hilfsmass: "aux", hilfsmasz: "aux",
 };
 const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | "mdim" | "edit" | "del" | "detail" | "model" | "issue"> = {
   ...Object.fromEntries([...SHEET_W].map((w) => [w, "sheet" as const])),
@@ -983,7 +984,7 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
 }
 
 function parseEdit(rt: RawTok[]): DrawingCmd {
-  const usage = tr("výkres upravit <id|popisek> odsazení=8 text=\"…\" přípona=\"…\" [hodnota=… základna=… výška=… posun=\"dx dy\"]");
+  const usage = tr("výkres upravit <id|popisek> odsazení=8 text=\"…\" přípona=\"…\" [hodnota=… základna=… výška=… posun=\"dx dy\" pomocná=ano|ne]");
   const target = rt.filter((t) => !t.key).map((t) => t.s).join(" ").trim();
   const patch: AnnPatch = {};
   for (const t of rt.filter((x) => x.key)) {
@@ -993,6 +994,11 @@ function parseEdit(rt: RawTok[]): DrawingCmd {
       const n = toNum(t.s);
       if (!Number.isFinite(n)) throw new Error(tr("výkres upravit: {0} musí být číslo", t.key));
       patch[k] = n;
+    } else if (k === "aux") {
+      // pomocná=ano|ne (vlna 24, R18): kóta v závorce – jen pomocná odvozená, nikdy funkční / tolerovaná
+      const f = fold(t.s);
+      if (!["ano", "ne", "yes", "no", "ja", "nein", "1", "0", "true", "false"].includes(f)) throw new Error(tr("výkres upravit: pomocná=ano|ne (kóta v závorce – jen pomocná odvozená, ne funkční)"));
+      patch.aux = ["ano", "yes", "ja", "1", "true"].includes(f);
     } else if (k === "shift") {
       const v = t.s.trim().split(/[\s;]+/).map(toNum);
       if (v.length !== 2 || !v.every(Number.isFinite)) throw new Error(tr("výkres upravit: posun=\"dx dy\" (mm listu, y nahoru), např. posun=\"5 -3\""));

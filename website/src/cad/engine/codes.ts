@@ -233,6 +233,18 @@ export const CODES = [
   { code: "drawing.ref-unverified", level: "warn", key: "list {0}: {1}" },
   // protokol 1 : 1 s položkami NESHODA / CHYBÍ (pracovní – neověřeno)
   { code: "reference.unverified", level: "warn", key: "předloha: {0}" },
+  // výstupní brána výkresu (vlna 24, R18–R21 – cad/drawing-outgate.ts, drawing-outcheck.ts, drawing-dimrules.ts): soubor
+  // přečtený zpět neodpovídá listu (✗, export agenta odmítnut), ověřeno (ℹ), stav výstupu pracovní (⚠) / hotovo (ℹ);
+  // funkční kóta v závorce a uzavřený / rozporný řetězec kót (agent ✗, člověk ⚠ – úroveň u záznamu)
+  { code: "drawing.output-mismatch", level: "error", key: "výstup {0} neodpovídá listu (zpětné čtení) – export odmítnut: {1}" },
+  { code: "drawing.output-verified", level: "note", short: true, key: "kontrola výstupu: {0}" },
+  { code: "drawing.output-working", level: "warn", key: "stav výstupu {0}" },
+  { code: "drawing.output-ready", level: "note", short: true, key: "stav výstupu {0}" },
+  { code: "drawing.dim-aux-functional", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-chain-closed", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-chain-conflict", level: "warn", key: "list {0}: {1}" },
+  // sdílený odkaz (vlna 24, R20 – engine/share-out.ts): snímek v odkazu je starší než dokument
+  { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },

@@ -1,0 +1,213 @@
+/**
+ * Závorky a řetězce kót (vlna 24, R18 – ISO 129-1) z GEOMETRIE kót listu, ne z textu:
+ *
+ *  R18a – funkční (tolerovaná) kóta nikdy v závorce: kóta v závorce (pomocná, „(…)“) nesmí nést toleranci ani být
+ *         funkčním rozměrem listu (`kótovat … funkční …`) → `drawing.dim-aux-functional`.
+ *  R18b – žádný uzavřený rozporný řetězec: délkové kóty jednoho pohledu a směru tvoří graf (uzly = souřadnice konců na ose,
+ *         hrany = kóty); kružnice v grafu = uzavřený řetězec. Bez pomocné kóty v závorce → ⚠ `drawing.dim-chain-closed`;
+ *         hodnoty na listu (i přepsaný text) se v řetězci nesečtou (součet dílčích ≠ celková) → `drawing.dim-chain-conflict`.
+ *
+ * Agent (list agenta – provenance `by`): R18a a rozpor = ✗ a export odmítnut; uzavřený řetězec bez závorky = ⚠ (otevřený
+ * bod – stav výstupu „pracovní“, R21). Člověk: vše ⚠ a nabídka v panelu kontroly kót (nic se nezakazuje).
+ * Čistý modul (bez jádra): volá ho renderSheet (export všech cest), drawingStatus (`výkres stav`), vyhodnocení listu
+ * (sheet-eval.ts) a panel kontroly kót v GUI.
+ */
+import { dimLabel, type PlacedView } from "./drawing";
+import { dimTolOf, fmtDimTol } from "./dim-tol";
+import { isFunctional } from "./drawing-functional";
+import { tr } from "./i18n";
+import { CodedError } from "./engine/codes";
+import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, type DrawingIssue } from "./drawing-issues";
+import type { DrawingAnnotation, DrawingDoc } from "./types";
+
+type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
+type LinDim = Extract<DrawingAnnotation, { type: "dim"; kind: "horizontal" | "vertical" | "aligned" }>;
+
+
+export type DimRuleIssue = {
+  code: "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict";
+  level: "error" | "warn";
+  text: string;
+  /** id kót (k označení v GUI a k radě) */
+  ids: string[];
+  /** navržená oprava jedním klepnutím (GUI „Udělat pomocnou“ / „Odebrat závorku“): kóta a pomocná ano / ne */
+  fix?: { id: string; aux: boolean };
+};
+
+/** kóta v závorce = pomocná (ISO 129-1): předpona „(“ (Chytré kóty, `výkres upravit … pomocná=ano`) nebo přepsaný text „(…)“ */
+export const isAuxDim = (a: DrawingAnnotation): boolean => a.type === "dim" && ((a.prefix ?? "").startsWith("(") || /^\(.*\)$/.test((a.text ?? "").trim()));
+
+const isLinear = (a: DrawingAnnotation): a is LinDim => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical" || a.kind === "aligned") && !(a as LinDim).ord && a.view !== "sheet";
+
+/** číslo z popisku kóty na listu („(70)“, „25 ±0,1“, „2× 12,5“) – hodnota, kterou čte dílna */
+function shownValue(label: string): number | null {
+  const m = /(?:^|[^\d,.])(\d+(?:[.,]\d+)?)/.exec(label.replace(/^\s*\d+×\s*/, ""));
+  return m ? Number(m[1].replace(",", ".")) : null;
+}
+
+const fmt = (n: number) => String(Math.round(n * 1000) / 1000).replace(".", ",");
+
+/** popisek kóty pro hlášení („a7 (70)“) – id a text jako na listu */
+const label = (views: PlacedView[], a: DimA, id: (a: DrawingAnnotation) => string) => `${id(a)} ${dimLabel(a, value(views, a))}`;
+
+function value(views: PlacedView[], a: DimA): number {
+  if (a.kind === "diameter") return 2 * a.r;
+  if (a.kind === "radius") return a.r;
+  if (a.kind === "angle") return 0;
+  const p = a as unknown as { a: [number, number]; b: [number, number] };
+  if (a.kind === "horizontal") return Math.abs(p.b[0] - p.a[0]);
+  if (a.kind === "vertical") return Math.abs(p.b[1] - p.a[1]);
+  void views;
+  return Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
+}
+
+/**
+ * Nálezy R18a / R18b listu. `views` = umístěné pohledy (směr šikmé kóty), `anns` = poznámky listu (se sloučenými Chytrými
+ * kótami), `functional` = funkční rozměry listu, `agent` = list agenta (úroveň ✗ / ⚠), `id` = zobrazované id kóty (a1…).
+ */
+export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { agent: boolean; functional?: readonly number[]; id?: (a: DrawingAnnotation) => string }): DimRuleIssue[] {
+  const id = o.id ?? ((a: DrawingAnnotation) => `a${anns.indexOf(a) + 1}`);
+  const out: DimRuleIssue[] = [];
+  const strict = o.agent ? ("error" as const) : ("warn" as const);
+
+  // R18a – kóta v závorce s tolerancí nebo funkčním rozměrem
+  for (const a of anns) {
+    if (a.type !== "dim" || !isAuxDim(a)) continue;
+    const t = dimTolOf(a);
+    const v = value(views, a);
+    const fun = a.kind !== "diameter" && a.kind !== "radius" && a.kind !== "angle" && isFunctional(v, o.functional ?? []);
+    if (!t && !fun) continue;
+    const why = t ? tr("nese toleranci {0}", fmtDimTol(t.tol)) : tr("je funkční rozměr listu {0}", fmt(v));
+    const fix = tr("odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu", id(a));
+    out.push({ code: "drawing.dim-aux-functional", level: strict, text: tr(DIM_AUX_KEY, `${label(views, a, id)} ${why}`, fix), ids: [a.id], fix: { id: a.id, aux: false } });
+  }
+
+  // R18b – uzavřené řetězce délkových kót v pohledu a směru
+  type Edge = { a: LinDim; u: number; v: number; d: number; shown: number | null };
+  const groups = new Map<string, LinDim[]>();
+  for (const a of anns) {
+    if (!isLinear(a)) continue;
+    let dir: string;
+    if (a.kind === "aligned") {
+      const ang = Math.atan2(a.b[1] - a.a[1], a.b[0] - a.a[0]);
+      dir = `al:${Math.round((((ang % Math.PI) + Math.PI) % Math.PI) * 1000)}`;
+    } else dir = a.kind;
+    const k = `${a.view}|${dir}`;
+    const l = groups.get(k);
+    if (l) l.push(a);
+    else groups.set(k, [a]);
+  }
+  const seen = new Set<string>();
+  for (const dims of groups.values()) {
+    if (dims.length < 2) continue;
+    // souřadnice konců kót na ose směru (mm modelu), shluk 0,001 mm
+    const axis = (a: LinDim, p: [number, number]): number => {
+      if (a.kind === "horizontal") return p[0];
+      if (a.kind === "vertical") return p[1];
+      const ux = a.b[0] - a.a[0];
+      const uy = a.b[1] - a.a[1];
+      const L = Math.hypot(ux, uy) || 1;
+      const s = ux < 0 || (Math.abs(ux) < 1e-9 && uy < 0) ? -1 : 1;
+      return (s * (p[0] * ux + p[1] * uy)) / L;
+    };
+    const nodes: number[] = [];
+    const node = (x: number) => {
+      let i = nodes.findIndex((y) => Math.abs(y - x) < 1e-3);
+      if (i < 0) i = nodes.push(x) - 1;
+      return i;
+    };
+    const edges: Edge[] = [];
+    for (const a of dims) {
+      const x0 = axis(a, a.a);
+      const x1 = axis(a, a.b);
+      if (Math.abs(x1 - x0) < 1e-6) continue;
+      const [u, v] = x0 < x1 ? [node(x0), node(x1)] : [node(x1), node(x0)];
+      edges.push({ a, u, v, d: Math.abs(x1 - x0), shown: shownValue(dimLabel(a, value(views, a))) });
+    }
+    // kostra (BFS) a základní kružnice: každá hrana mimo kostru uzavírá řetězec
+    const adj = new Map<number, { e: Edge; to: number }[]>();
+    for (const e of edges) {
+      adj.set(e.u, [...(adj.get(e.u) ?? []), { e, to: e.v }]);
+      adj.set(e.v, [...(adj.get(e.v) ?? []), { e, to: e.u }]);
+    }
+    const parent = new Map<number, { from: number; e: Edge } | null>();
+    const tree = new Set<Edge>();
+    for (const start of adj.keys()) {
+      if (parent.has(start)) continue;
+      parent.set(start, null);
+      const q = [start];
+      while (q.length) {
+        const n = q.shift()!;
+        for (const { e, to } of adj.get(n) ?? []) {
+          if (parent.has(to)) continue;
+          parent.set(to, { from: n, e });
+          tree.add(e);
+          q.push(to);
+        }
+      }
+    }
+    const pathUp = (n: number): Edge[] => {
+      const out: Edge[] = [];
+      for (let p = parent.get(n); p; p = parent.get(p.from)) out.push(p.e);
+      return out;
+    };
+    for (const e of edges) {
+      if (tree.has(e)) continue;
+      // kružnice = cesta u→kořen a v→kořen bez společné části + hrana e
+      const pu = pathUp(e.u);
+      const pv = pathUp(e.v);
+      const common = new Set(pu.filter((x) => pv.includes(x)));
+      const cycle = [...pu.filter((x) => !common.has(x)), ...pv.filter((x) => !common.has(x)), e];
+      const key = cycle
+        .map((c) => c.a.id)
+        .sort()
+        .join(",");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const labels = cycle.map((c) => label(views, c.a, id)).join(", ");
+      // rozpor: hodnoty na listu se v řetězci nesečtou – celková = nejdelší článek, dílčí = cesta ostatních článků mezi
+      // jejími konci (znaménko podle orientace článku na ose)
+      if (cycle.every((c) => c.shown !== null)) {
+        const total = cycle.reduce((m, c) => (c.d > m.d ? c : m));
+        const parts = cycle.filter((c) => c !== total);
+        let at = total.u;
+        let sum = 0;
+        const left = [...parts];
+        while (left.length) {
+          const i = left.findIndex((c) => c.u === at || c.v === at);
+          if (i < 0) break;
+          const c = left.splice(i, 1)[0];
+          sum += c.u === at ? c.shown! : -c.shown!;
+          at = c.u === at ? c.v : c.u;
+        }
+        if (at === total.v && Math.abs(sum - total.shown!) > 0.006 + 0.0005 * cycle.length) {
+          // kóta, jejíž text neodpovídá geometrii (přepsaný text), jinak celková
+          const wrong = cycle.find((c) => Math.abs(c.shown! - c.d) > 0.006) ?? total;
+          const fix = tr("opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie", id(wrong.a));
+          out.push({ code: "drawing.dim-chain-conflict", level: strict, text: tr(DIM_CHAIN_CONFLICT_KEY, labels, fmt(sum), `${id(total.a)} ${fmt(total.shown!)}`, fix), ids: cycle.map((c) => c.a.id) });
+          continue;
+        }
+      }
+      // týž rozměr dvakrát (dvě kóty mezi stejnými body) = duplicita (výkres stav „Duplicity“), ne uzavřený řetězec
+      if (cycle.length === 2 || cycle.some((c) => isAuxDim(c.a))) continue;
+      // pomocnou kótou bude nejdelší článek bez tolerance (jako Chytré kóty – chooseReference)
+      const free = cycle.filter((c) => !dimTolOf(c.a) && !isFunctional(c.d, o.functional ?? []));
+      const pick = (free.length ? free : cycle).reduce((m, c) => (c.d > m.d ? c : m));
+      const fix = tr("jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})", id(pick.a));
+      out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, fix), ids: cycle.map((c) => c.a.id), fix: { id: pick.a.id, aux: true } });
+    }
+  }
+  return out;
+}
+
+/** ✗ nález R18 na listu agenta → export odmítnut (stejně jako R8 `dimsGate`; všechny cesty agenta přes renderSheet) */
+export function dimRulesGate(sheetName: string, issues: readonly DimRuleIssue[]): void {
+  const bad = issues.find((x) => x.level === "error");
+  if (bad) throw new CodedError(bad.code, [sheetName, tr("export odmítnut – {0}", bad.text)], undefined, "error");
+}
+
+/** nálezy R18 jako hlášení listu (`výkres stav`, vyhodnocení listu na konci bloku / běhu – kód, úroveň podle provenance) */
+export function dimRuleSheetIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { dimFunctional?: readonly number[] }, s: Pick<DrawingDoc, "by" | "id"> | undefined): DrawingIssue[] {
+  const agent = !s || s.by === "agent";
+  return dimRuleIssues(views, anns, { agent, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).map((i) => ({ level: i.level, code: i.code, kind: "other" as const, text: i.text, ...(s?.id ? { sheetId: s.id } : {}), data: { ids: i.ids } }));
+}

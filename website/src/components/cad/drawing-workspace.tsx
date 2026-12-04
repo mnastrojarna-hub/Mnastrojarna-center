@@ -23,6 +23,8 @@ import { DimCheckPanel } from "./dim-check-panel";
 import { candLabel, pickCandidates, snapToOutline } from "@/cad/drawing-pick";
 import { ReferencePanel } from "./reference-panel";
 import { refSource, refState } from "@/cad/reference/gate";
+import { DimRulesBlock } from "./dim-rules-block";
+import { patchAnn } from "@/cad/drawing-marks";
 import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS, newSheetOptions, sheetPrefs } from "@/cad/drawing-agent";
 import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, type DrawingExportFormat } from "@/cad/drawing-export";
 import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawing-sets";
@@ -656,9 +658,24 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const revs = { ...(mid ? { modelRev: mid.rev } : {}), ...(meta.revision ? { rev: meta.revision } : {}) };
     // náhled ještě není přepočtený (změna hlavičky / zobrazení těsně před exportem) → list se spočítá z aktuálních polí
     const cur = fresh.current || f === "csv" ? out! : withAnnotations(await computeSheet(), ann);
-    if (!exportAll || f === "csv") return drawingFile(cur, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
-    const outs = await allSheetsOut();
-    return drawingFileSheets(outs, f, { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs });
+    // výstupní brána (vlna 24, R19 / R21 – cad/drawing-outgate.ts): soubor přečtený zpět a porovnaný s listem; člověku jen
+    // hláška u exportu (soubor se zapíše vždy, bez razítka „PRACOVNÍ“)
+    const { gateOutput } = await import("@/cad/drawing-outgate");
+    const fo = { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs };
+    const list = !exportAll || f === "csv" ? [{ out: cur, name: sheetName, warnings: cur.warnings }] : (await allSheetsOut()).map((x) => ({ out: x.out, name: x.name, warnings: x.warnings, lost: x.lost }));
+    const tol = tolNote() ? [tr("výkres nemá nepředepsané tolerance")] : [];
+    const r = await gateOutput(list, f, (ss) => (!exportAll || f === "csv" ? drawingFile(ss[0].out, f, fo) : drawingFileSheets([...ss], f, fo)), { agent: false, extra: tol, ...(bom?.length ? { bomRows: bom.length } : {}) });
+    lastGate.current = r.gate;
+    return r.file;
+  };
+  /** výsledek výstupní brány posledního exportu (hláška u uložení souboru) */
+  const lastGate = useRef<import("@/cad/drawing-outgate").OutGate | null>(null);
+  const gateNote = () => {
+    const g = lastGate.current;
+    if (!g) return "";
+    const head = g.check.state === "ok" ? `✓ ${g.check.line}` : g.check.state === "mismatch" ? `✗ ${tr("soubor neodpovídá listu: {0}", g.check.errors.slice(0, 2).join("; "))}` : `ℹ ${g.check.line}`;
+    const st = g.state.state === "hotovo" ? tr("HOTOVO pro výrobu") : tr("PRACOVNÍ – otevřené body {0}: {1}", g.state.open.length, g.state.open.slice(0, 2).join("; "));
+    return ` · ${head} · ${st}`;
   };
   /** listy exportu (id) */
   const exportedIds = () => (exportAll ? sheets.map((x) => x.id) : [saved?.id ?? ""]).filter(Boolean);
@@ -697,7 +714,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
         return new Blob([(await fileOf("pdf")).data as BlobPart], { type: "application/pdf" });
       }, "application/pdf");
       if (saved) {
-        flash(savedText("PDF", saved) + tolNote() + staleNote());
+        flash(savedText("PDF", saved) + tolNote() + staleNote() + gateNote());
         noteExport("pdf", saved.name);
       }
     } catch (e) {
@@ -714,7 +731,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
         return new Blob([f.data as BlobPart], { type: f.mime });
       }, exportAll ? "application/zip" : "application/acad");
       if (saved) {
-        flash(savedText(`DWG ${dwgVer}`, saved) + tolNote() + staleNote());
+        flash(savedText(`DWG ${dwgVer}`, saved) + tolNote() + staleNote() + gateNote());
         noteExport("dwg", saved.name);
       }
     } catch (e) {
@@ -730,7 +747,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
         const saved = await saveFile(x.name, new Blob([x.data as BlobPart], { type: x.mime }), x.mime);
         if (!saved) return;
         noteExport(f, saved.name);
-        const note = f !== "csv" ? tolNote() + staleNote() : "";
+        const note = (f !== "csv" ? tolNote() + staleNote() : "") + gateNote();
         if (note) flash(note.replace(/^ · /, ""));
       })
       .catch((e) => flash((e as Error).message));
@@ -1429,6 +1446,16 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                   }}
                 >
                   <TolCheckBlock views={out?.views ?? []} ann={ann} opts={opts} />
+                  <DimRulesBlock
+                    views={out?.views ?? []}
+                    ann={ann}
+                    opts={opts}
+                    onAux={(id, aux) => {
+                      setAnn((l) => l.map((a) => (a.id === id ? patchAnn(a, { aux }) : a)));
+                      markDirty();
+                      flash(aux ? tr("Kóta dána do závorky – pomocná (R18b)") : tr("Závorka odebrána – kóta je funkční (R18a)"));
+                    }}
+                  />
                 </DimCheckPanel>
               )}
             </div>

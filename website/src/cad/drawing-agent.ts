@@ -23,6 +23,7 @@ import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } fro
 import { agentSheet, dimCheckIssues, fillDims, sheetDimCheck } from "./drawing-dimcheck";
 import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue } from "./reference/gate";
+import { dimRuleSheetIssues } from "./drawing-dimrules";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { classInText, threadClassError } from "./thread-spec";
 import { fmtDimTol } from "./dim-tol";
@@ -1716,6 +1717,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12) → ✗ agent / ⚠ člověk
   const ri = refIssue(doc, s, agentSheet(s));
   if (ri) issues.push(ri);
+  // závorky a uzavřené řetězce kót (vlna 24, R18): ✗ list agenta / ⚠ list člověka na řádku `výkres stav`
+  issues.push(...dimRuleSheetIssues(views, anns, o, s));
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });

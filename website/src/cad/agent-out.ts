@@ -56,6 +56,12 @@ export type OutCmd =
    * příjemce a vypsat režim, platnost a obsah, nebo důvod, proč se neotevře (useknutý / poškozený / heslo / platnost…)
    */
   | { kind: "link"; verify?: { url?: string; password?: string } }
+  /**
+   * kontrola hotového výstupu výkresu (vlna 24, R19 – drawing-outcheck.ts): `file` = soubor exportu (z tohoto běhu nebo
+   * přiložený) se přečte ZPĚT a porovná s listem; bez souboru se list vyexportuje do paměti a ověří stejnou branou jako
+   * `výkres export` (bez zápisu). Vypíše počty kót, šipek, značek, textů a tabulek a stav výstupu (hotovo / pracovní).
+   */
+  | { kind: "outcheck"; format?: OutDrawingFormat; sheet?: number | string | "all" | "doc"; file?: string }
   /** dokument jako textový skript `.mncad.txt` (cad/doc-script.ts); lang = jazyk klíčových slov (bez hodnoty jazyk rozhraní) */
   | { kind: "script"; name?: string; lang?: "cs" | "en" | "de"; deliver?: OutDelivery }
   /** výstupy dokumentu: záznamy exportů, zastaralé výstupy, přepočítat vše (vlna 22, bod 20 – agent-outputs.ts) */
@@ -72,6 +78,8 @@ const SHARE = W("sdílet", "sdílej", "sdílení", "share", "freigeben");
 const LINK = W("odkaz", "link");
 /** `odkaz ověřit` (EN `link verify`, DE `link prüfen`) */
 const VERIFY = W("ověřit", "ověř", "zkontrolovat", "verify", "check", "prüfen", "pruefen", "überprüfen", "ueberpruefen");
+/** `výkres ověřit výstup` (EN `drawing verify output`, DE `zeichnung prüfen ausgabe`) */
+const OUTPUT = W("výstup", "výstupu", "výstupy", "output", "outputs", "ausgabe");
 const SCRIPT = W("skript", "skriptu", "script", "textový-skript");
 const DRAWING = W("výkres", "drawing", "zeichnung");
 const SKETCH = W("skica", "skicu", "náčrt", "sketch", "skizze");
@@ -116,6 +124,7 @@ export const outUsage = {
   drawing: () => tr("výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]"),
   sketch: () => tr("skica export dxf [\"Skica 1\"] [jako název]"),
   share: () => tr("sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
+  outcheck: () => tr("výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]"),
 };
 
 const isNum = (t: string) => /^[+-]?(\d+[.,]?\d*|[.,]\d+)$/.test(t);
@@ -263,6 +272,36 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
     const deliver = takeDelivery(rest);
     const name = nameOf(rest);
     return { kind: "drawing", format: f as OutDrawingFormat, ...(sheet !== undefined ? { sheet } : {}), ...(name ? { name } : {}), ...(deliver ? { deliver } : {}) };
+  }
+
+  // výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"] (vlna 24, R19)
+  if (DRAWING.has(h) && (VERIFY.has(second) || second === "kontrola") && OUTPUT.has(fold(t[2] ?? ""))) {
+    const cmd: Extract<OutCmd, { kind: "outcheck" }> = { kind: "outcheck" };
+    for (let i = 3; i < t.length; i++) {
+      const w = tq[i] ? "" : fold(t[i]);
+      const f = w ? FORMAT_ALIAS[w.replace(/^\./, "")] : undefined;
+      if (f && !cmd.format && (OUT_DRAWING as string[]).includes(f)) cmd.format = f as OutDrawingFormat;
+      else if (SHEET_KW.has(w)) {
+        const v = t[i + 1];
+        if (!v) throw new Error(tr("výkres ověřit výstup: za „{0}“ chybí číslo nebo název listu – {1}", t[i], outUsage.outcheck()));
+        cmd.sheet = ALL.has(fold(v)) ? "all" : isNum(v) ? sheetNo(v) : v;
+        i++;
+      } else if (ALL.has(w)) cmd.sheet = "all";
+      else if (DOC_SCOPE.has(w)) cmd.sheet = "doc";
+      else if (cmd.sheet === undefined && !tq[i] && isNum(t[i])) cmd.sheet = sheetNo(t[i]);
+      else {
+        const k = NAME_KW.has(w) && t[i + 1] ? i + 1 : i;
+        cmd.file = t.slice(k).join(" ");
+        break;
+      }
+    }
+    if (cmd.file && !cmd.format) {
+      const ext = fold(cmd.file).match(/\.([a-z0-9]{2,5})$/)?.[1] ?? "";
+      const f = FORMAT_ALIAS[ext];
+      if (f && (OUT_DRAWING as string[]).includes(f)) cmd.format = f as OutDrawingFormat;
+      else if (ext !== "zip") throw new Error(tr("výkres ověřit výstup: neznámý formát souboru „{0}“ – {1}", cmd.file, outUsage.outcheck()));
+    }
+    return cmd;
   }
 
   if (SKETCH.has(h) && EXPORT.has(second)) {
@@ -629,6 +668,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     en: "link verify",
     de: "link prüfen",
     desc: tr("otevře sdílený odkaz jako příjemce a nic nezmění: ✓ s režimem, platností a obsahem (komponenty, díly, listy, přílohy), nebo ✗ s důvodem – useknutý, změněný, heslo, platnost, nenalezen; bez odkazu ověří poslední odkaz běhu"),
+  },
+  {
+    cmd: "výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]",
+    en: "drawing verify output",
+    de: "zeichnung prüfen ausgabe",
+    desc: tr("kontrola hotového výstupu (běží sama po každém výkres export): soubor se přečte ZPĚT a porovná s listem – počty kót, šipek, značek (drsnost, svar, zahloubení, hloubka, Ø, GD&T, základny, pozice), textů a tabulek, oříznutí mimo list, překryvy textů kót; rozdíl = ✗ drawing.output-mismatch s výpisem; se souborem ověří soubor z tohoto běhu nebo přiložený, bez souboru list vyexportuje do paměti; stav výstupu HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů, jinak PRACOVNÍ se seznamem bodů (a razítkem na listu)"),
   },
   {
     cmd: "výkres export pdf dokument · export step base64 · export step odkaz · sdílet úložiště nebo odkaz",

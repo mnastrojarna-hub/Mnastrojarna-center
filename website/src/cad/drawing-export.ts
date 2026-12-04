@@ -17,6 +17,8 @@ import type { CadDoc } from "./types";
 import { agentSheet, dimExportWarnings, dimsGate, sheetDimCheck } from "./drawing-dimcheck";
 import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
 import { refGate } from "./reference/gate";
+import { dimRuleIssues, dimRulesGate } from "./drawing-dimrules";
+import type { OutGate } from "./drawing-outgate";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type DrawingExportOptions = {
@@ -26,9 +28,24 @@ export type DrawingExportOptions = {
   dwgVersion?: DwgVersion;
   /** šířka PNG v pixelech (výchozí 2000) */
   width?: number;
+  /** otevřené body hostitele pro stav výstupu (R21 – neplatné těleso, list ze starší revize modelu; cad/drawing-outgate.ts) */
+  open?: string[];
 };
 /** `sheets` = počet listů v souboru; `files` = soubory uvnitř ZIP (více listů DXF / DWG / SVG / PNG) */
-export type DrawingExportResult = { name: string; mime: string; bytes: number; base64: string; width?: number; height?: number; warnings?: string[]; sheets?: number; files?: string[] };
+export type DrawingExportResult = {
+  name: string;
+  mime: string;
+  bytes: number;
+  base64: string;
+  width?: number;
+  height?: number;
+  warnings?: string[];
+  sheets?: number;
+  files?: string[];
+  /** kontrola hotového výstupu zpětným čtením souboru (R19 / R18c) a stav výstupu hotovo / pracovní s otevřenými body (R21) */
+  check?: OutGate["check"];
+  state?: OutGate["state"];
+};
 
 export const DRAWING_FORMATS: DrawingExportFormat[] = ["pdf", "dxf", "dwg", "svg", "csv", "png"];
 const MIME: Record<DrawingExportFormat, string> = { pdf: "application/pdf", dxf: "application/dxf", dwg: "application/acad", svg: "image/svg+xml", csv: "text/csv;charset=utf-8", png: "image/png" };
@@ -150,7 +167,10 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // s ✗ se nezapíše; ostatní nálezy (⚠ uložení, odhad funkce) jdou do varování exportu
   const tolIssues = has || opts.agent ? tolRuleIssues(doc, s, res, anns, dc, { agent: opts.agent ? agentSheet(has ? s : undefined) : false }) : [];
   if (opts.agent) tolGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), tolIssues);
-  const dims = has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, has ? s.meta : undefined)] : [];
+  // R18 (vlna 24): funkční kóta v závorce, uzavřený / rozporný řetězec kót – list agenta s ✗ se nezapíše, ⚠ = otevřený bod
+  const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined), ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) });
+  if (opts.agent) dimRulesGate(s.name || tr("list {0}", idx + 1), rules);
+  const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...rules.map((x) => x.text)];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
@@ -230,11 +250,14 @@ export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, op
   const meta = sheets[0].meta;
   const sheet0 = doc.drawings?.[exportSheets(doc, opts.sheet)[0]];
   const base = drawingBase(meta.name || doc.name, doc, sheet0 ? drawingKey(sheet0) : "");
-  const f = await drawingFileSheets(sheets, format, { base, title: meta.name, dwgVersion: opts.dwgVersion, bom: meta.bom, width: opts.width, modelRev: meta.modelRev, rev: meta.revision || undefined });
+  // výstupní brána (R19–R21): otevřené body → razítko „PRACOVNÍ“ → zápis → zpětné čtení a porovnání s listem (rozdíl = ✗)
+  const { gateOutput } = await import("./drawing-outgate");
+  const fo = { base, title: meta.name, dwgVersion: opts.dwgVersion, bom: meta.bom, width: opts.width, modelRev: meta.modelRev, rev: meta.revision || undefined };
+  const { file: f, gate } = await gateOutput(sheets, format, (ss) => drawingFileSheets(ss as SheetOut[], format, fo), { agent: true, extra: [...generalTolWarnings(doc, sheets), ...(opts.open ?? [])], ...(meta.bom ? { bomRows: meta.bom.length } : {}) });
   const multi = sheets.length > 1;
   const lost = sheets.reduce((n, x) => n + x.lost, 0);
   const warnings = [...sheets.flatMap((x) => x.warnings.map((w) => (multi ? `${x.name}: ${w}` : w))), ...(lost ? [tr("Kóty a poznámky bez geometrie: {0}", lost)] : []), ...generalTolWarnings(doc, sheets)];
   const px = f as { width?: number; height?: number };
   const one = !multi && px.width ? { width: px.width, height: px.height } : {};
-  return { name: f.name, mime: f.mime, bytes: f.data.length, base64: toBase64(f.data), ...one, ...(warnings.length ? { warnings } : {}), ...(multi && format !== "csv" ? { sheets: sheets.length } : {}), ...("files" in f && f.files ? { files: f.files } : {}) };
+  return { name: f.name, mime: f.mime, bytes: f.data.length, base64: toBase64(f.data), ...one, ...(warnings.length ? { warnings } : {}), ...(multi && format !== "csv" ? { sheets: sheets.length } : {}), ...("files" in f && f.files ? { files: f.files } : {}), check: gate.check, state: gate.state };
 }

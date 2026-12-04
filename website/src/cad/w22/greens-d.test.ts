@@ -246,7 +246,8 @@ describe("greens D2 – vydání listu a zastaralé výstupy (bod 20)", async ()
     const r = await run(ws, 'záložka "Deska A"\nmateriál 1.2379\nvýkres razítko číslo="DA-001"\nzáložka "Nástroj"\nvýkres A3\nvýkres export pdf vše');
     clean(r);
     const exp = r.entries.filter((e) => e.line === 6);
-    const miss = exp.filter((e) => /chybí výkres, číslo nebo označení materiálu/.test(e.text ?? "")).map((e) => e.text ?? "");
+    // stav výstupu (⚠ drawing.output-working, vlna 24 R21) bod opakuje v seznamu otevřených bodů – tady jen hlášky exportu
+    const miss = exp.filter((e) => e.code !== "drawing.output-working" && /chybí výkres, číslo nebo označení materiálu/.test(e.text ?? "")).map((e) => e.text ?? "");
     expect(miss).toHaveLength(1);
     expect(miss[0]).not.toMatch(/Deska A \(bez výkresu/);
     expect(miss[0]).toMatch(/Deska A \(výkres, číslo má díl v záložce, kopie v sestavě je starší: sestava obnovit #1\)/);

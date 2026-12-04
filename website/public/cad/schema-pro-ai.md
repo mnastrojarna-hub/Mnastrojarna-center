@@ -36,10 +36,10 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje jen do razítka, volný text nad ním ≤ 5 krátkých řádků všemi kanály, revize = popis změny, popis plochy odkazem z modelu) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres export pdf vše`. Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje jen do razítka, volný text nad ním ≤ 5 krátkých řádků všemi kanály, revize = popis změny, popis plochy odkazem z modelu) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres export pdf vše` · `výkres ověřit výstup` (soubor čtený zpět; HOTOVO jen bez ✗ a otevřených bodů, jinak PRACOVNÍ + body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
-`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (adresa znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
+`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (adresa znovu; ⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
 
 ### 2D výkres
 `2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`
@@ -164,6 +164,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `výkres list 2` · `výkres list nový "Detail"` · `výkres list přejmenovat 2 "…"` · `výkres list smazat 2` · `výkres stav [list N|vše]` | listy výkresu – další příkazy výkresu pracují s vybraným listem (viz „Výkres textem: listy, značky, kóty, export“) |
 | `výkres nový ["Montážní"]` · `výkres výkresy` · `výkres výkresy 2` · `výkres výkresy přejmenovat 2 "…"` · `výkres výkresy smazat 2` | další výkres téhož dílu (Výkres 2…) s vlastními listy; čísla listů, razítko „List 1/2“ a `vše` platí uvnitř aktivního výkresu |
 | `výkres export pdf|dxf|dwg|svg|csv|png [vše|list N] [R2018]` | soubor výkresu (v aplikaci se uloží / stáhne); `vše` = všechny listy aktivního výkresu: PDF vícestránkové, DXF / DWG / SVG / PNG jako ZIP s jedním souborem na list |
+| `výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]` (`drawing verify output` · `zeichnung prüfen ausgabe`) | kontrola hotového výstupu (po každém `výkres export` běží sama): soubor se přečte zpět a porovná s listem – kóty, šipky, značky, texty, tabulky, oříznutí, překryvy; stav výstupu **HOTOVO** jen bez ✗ a bez otevřených bodů, jinak **PRACOVNÍ** se seznamem bodů (viz „Výstupní brána výkresu“) |
 | `výkres razítko číslo="MN-1" kreslil="AI" …` · `výkres revize B "popis"` · `výkres otočení 90` · `výkres řez XZ poloviční` · `výkres kusovník ano` · `výkres balónky ne` · `kótovat základní` | razítko, revize a další volby listu |
 | `výkres pohled pomocný přední hrana x1 y1 x2 y2` · `výkres řez zalomený|natočený|částečný …` · `výkres přerušení přední x od 50 do 250` · `výkres uložení Ø40 H7` · `výkres revize značka B na Ø40` · `výkres zóny ano` | pomocný pohled, řezy lomenou čarou, částečný řez, přerušený pohled, uložení ISO 286 s Tabulkou uložení, trojúhelníky revizí a zóny (viz „Pomocné pohledy, řezy lomenou čarou, přerušení, uložení a revize“) |
 | `výkres značka drsnost Ra 1,6 na Ø40` · `výkres kóta vodorovně pohled přední x1 y1 x2 y2` · `výkres upravit a3 odsazení=8` · `výkres smazat a3` · `výkres detail přední v x y poloměr r` · `výkres model "Hřídel"` | značky, ruční kóty, úpravy, detaily a další modely – vše, co jde ve výkrese myší; export `window.mncad.exportDrawing("pdf")` |
@@ -2256,6 +2257,15 @@ pixely v 3D okně:
   `drawing.asm-incomplete` (list agenta ✗, člověka ⚠) – list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu
   některého vyráběného dílu (`výkres kontrola kót` na listu sestavy vypíše „Kontrola listu sestavy: …“; připojovací
   rozměry ověří konstruktér). Svařenec na jednom listu je díl – kontroluje ho kontrola kót z tělesa.
+- **R18a – závorka jen u pomocné kóty**: kóta v závorce `(…)` je pomocná (odvozená, informativní). Kóta s tolerancí
+  nebo funkční rozměr listu (`kótovat … funkční …`) v závorce = `drawing.dim-aux-functional` (list agenta ✗ a export
+  odmítnut, list člověka ⚠) s radou `výkres upravit aN pomocná=ne` a dát do závorky jiný, nefunkční článek.
+- **R18b – žádný uzavřený rozporný řetězec**: délkové kóty jednoho pohledu a směru, které tvoří uzavřený řetězec (dílčí
+  40 + 60 a celková 100), musí mít aspoň jednu kótu v závorce – jinak ⚠ `drawing.dim-chain-closed` s návrhem
+  `výkres upravit aN pomocná=ano` (nejdelší článek bez tolerance). Součet dílčích hodnot ≠ celková (přepsaný text) =
+  `drawing.dim-chain-conflict` (agent ✗ a export odmítnut, člověk ⚠). Týž rozměr dvakrát je duplicita (`výkres stav`
+  „Duplicity“), ne řetězec. GUI: panel „Kontrola kót – co chybí“ → blok „Řetězce a závorky kót“ s tlačítky
+  „Udělat pomocnou“ / „Odebrat závorku“.
 - **R13 – přepis není shoda**: kóta s ručně přepsaným textem s číslem (`výkres upravit a2 text="60"`) se jako přítomná
   nepočítá (výpis „přepsaný text … se nepočítá“); hodnota z modelu + doplněk `text="<> H7"` přepisem není. Tolerance je
   strukturovaný údaj kóty (pole `tolerance`: uložení / úchylky / ± / mezní rozměry), ne text.
@@ -2265,6 +2275,27 @@ pixely v 3D okně:
   Kontrola kót u funkčního prvku chce velikost, polohu **od základny** na téže ose a toleranci na kótě (předepsaná musí
   sedět) – bez tolerance ⚠ `drawing.tolerance-missing`; přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na rozměru, který funkční
   není = ℹ `drawing.tol-nonfunctional` (přetolerování). Bez vyznačení: „tolerance neověřeny (funkční prvky nevyznačeny)“.
+- **Výstupní brána výkresu (vlna 24, R19–R21)** – každý soubor výkresu z textové cesty (`výkres export …`,
+  `výkres export … dokument`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`) projde jedním místem:
+  1. **otevřené body** listu: varování listu (nepředepsané tolerance, neúplné kóty, ztracené úpravy, uzavřené řetězce R18b,
+     pohled mimo list …), překryvy na listu a body hostitele – model není platné těleso (STEP by nebyl platný), vydaný list
+     ze starší revize modelu (shoda modelu a výkresu neověřena), vyráběný díl sestavy bez výkresu;
+  2. **razítko stavu**: list s otevřenými body nese v horním okraji text `PRACOVNÍ – neuvolněno pro výrobu, otevřené body: N`;
+  3. **zpětné čtení (R19 / R18c)**: zapsaný PDF / DXF / DWG / SVG (i ZIP po listech) se přečte ZPĚT a porovná s listem:
+     počty kót, šipek, popisů, značek (drsnost, svar, zahloubení ⌴, hloubka ↧, Ø, GD&T, základny, pozice), textů, tabulek
+     a čar, oříznutí mimo list a překryvy textů kót. Protokol: ℹ `drawing.output-verified` „PDF ověřeno zpětným čtením:
+     kóty 12/12 · šipky 24/24 · …“. **Rozdíl = ✗ `drawing.output-mismatch`** s výpisem („chybí kóta a7 „100““, „šipky:
+     v souboru 23, na listu 24“) a soubor agenta se nedoručí; PNG se zpět přečíst nedá (otevřený bod „neověřeno“);
+  4. **stav výstupu (R21)**: ℹ `drawing.output-ready` „HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů“, jinak
+     ⚠ `drawing.output-working` „PRACOVNÍ – otevřené body (N): 1) … 2) …“ a zápis souboru je ℹ „zapsáno, nálezy níže“
+     (nikdy zelený ✓). `window.mncad.exportDrawing` vrací `check` (`state ok|mismatch|unverified`, `line`,
+     `errors`) a `state` (`{ state: "hotovo"|"pracovní", open: [...] }`).
+  - `výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]` (EN `drawing verify output`, DE
+    `zeichnung prüfen ausgabe`) totéž na požádání: se souborem přečte soubor zapsaný tímto během (nebo přiložený, CLI
+    `--files`) a porovná ho s listem, jak je teď; bez souboru list vyexportuje do paměti (bez zápisu). ✓ jen soubor shodný
+    s listem a HOTOVO; soubor bez razítka „PRACOVNÍ“ u listu s otevřenými body = otevřený bod „exportujte znovu“.
+  - Člověk v GUI dostane totéž jako hlášku u uloženého souboru („✓ PDF ověřeno zpětným čtením … · PRACOVNÍ – otevřené
+    body …“); soubor se zapíše vždy a razítko se nepřidá.
 - Ukládání a export z **konzole** (`uložit`, `export step`, `výkres export pdf`, `sdílet`) se nikdy neptají – soubor se
   rovnou stáhne. Tlačítka se člověka ptají na místo a název (systémový dialog), v prohlížeči ovládaném automatizací
   (`navigator.webdriver`, `?agent=1`) stahují rovnou; trvale to zapne Nastavení → Soubory (přímé stažení). Pro skripty
@@ -2496,6 +2527,7 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | `výkres kóta vodorovně|svisle|šikmo pohled přední x1 y1 x2 y2 [odsazení 10] [text "…"]` | ruční kóta dvou bodů; konce jedné hrany = kóta hrany (sleduje změny modelu); kladné odsazení = ven z pohledu; `pohled detail A` = délková kóta v detailu (body v mm pohledu, ze kterého je detail; hodnota v měřítku detailu) |
 | `výkres kóta průměr|poloměr pohled horní střed x y [r R] [úhel 45]` · `výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4` | kóta kružnice (dohledá se podle středu a poloměru) a úhlu dvou hran (mezi směry 1→2 a 3→4) |
 | `výkres upravit a3 odsazení=8 přípona="H7" text="(20)"` · `výkres upravit a5 posun="5 -3"` | úprava kóty / značky (také `hodnota=`, `základna=`, `výška=`; `posun` přesune popisek značky v mm listu); cíl id nebo popisek |
+| `výkres upravit a3 pomocná=ano|ne` (`aux=yes|no` · `hilfsmass=ja|nein`) | kóta v závorce `(100)` = **pomocná** odvozená kóta (ISO 129-1); `ne` závorku odebere. Funkční / tolerovaná kóta v závorce být nesmí (R18a), uzavřený řetězec potřebuje právě jednu pomocnou kótu (R18b) |
 | `výkres smazat a3 a5` · `výkres smazat "Ra 1,6"` · `výkres smazat vlastní` · `výkres smazat vše` | smazání; smazané vygenerované kóty se při přegenerování nevrátí |
 | `výkres detail přední v 45 10 poloměr 5 [měřítko 4:1] [umístit 330 200]` · `výkres detail A měřítko 5:1` · `výkres detail smazat A` | detailní pohled (střed v mm modelu, umístění středu v mm listu od levého dolního rohu; `umístit 330 97 odshora` = od levého horního rohu – nezávisí na výšce listu, která se u automatického formátu mění s dalšími pohledy; en `from-top`, de `von-oben`) |
 | `výkres model "Hřídel" [pohled horní] [měřítko 1:2]` · `výkres model smazat "Hřídel"` | další model na listu: komponenta sestavy nebo otevřená záložka |
@@ -2877,6 +2909,10 @@ třídí. Nejčastější:
 | `drawing.detail-without-dims` ⚠ | detail na listu nemá jedinou kótu ani popis (vlna 24, C1) | `výkres kóta … pohled detail A …`, nebo detail odeberte |
 | `drawing.dia-concentric` ⚠ | dva a více Ø na soustředných kružnicích téhož pohledu (vlna 24, C4) | Ø rotačních ploch v podélném pohledu / řezu (`výkres dokótovat` je tam dá sám) |
 | `drawing.asm-incomplete` ⚠ / ✗ | list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu vyráběného dílu (vlna 24, B08); list agenta ✗ | `výkres kusovník ano`, `výkres balónky ano`, `výkresy dílů` + `sestava obnovit vše` |
+| `drawing.output-mismatch` ✗ / `drawing.output-verified` ℹ | výstupní brána (R19 / R18c): soubor výkresu přečtený zpět neodpovídá listu – chybí kóta, šipka, značka, text nebo tabulka, obsah mimo list (výpis „chybí kóta a7 „100““, „šipky: v souboru 23, na listu 24“); soubor agenta se nedoručí / ℹ „PDF ověřeno zpětným čtením: kóty 12/12 · šipky 24/24 · …“ | znovu `výkres export …`; přetrvá-li, nahlásit (chyba zápisu formátu) |
+| `drawing.output-working` ⚠ / `drawing.output-ready` ℹ | stav výstupu (R21): PRACOVNÍ s číslovaným seznamem otevřených bodů (varování listu, překryvy, neplatné těleso, starší revize modelu, neověřený formát) – list nese razítko „PRACOVNÍ“; HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů | vyřešit body ze seznamu a exportovat znovu |
+| `drawing.dim-aux-functional` ✗ / ⚠, `drawing.dim-chain-closed` ⚠, `drawing.dim-chain-conflict` ✗ / ⚠ | pravidla kót (R18): funkční / tolerovaná kóta v závorce; uzavřený řetězec kót bez pomocné kóty v závorce; součet dílčích ≠ celková – `výkres stav`, konec bloku, export (agent ✗ a export odmítnut) | `výkres upravit aN pomocná=ano|ne`, opravit přepsaný text |
+| `share.stale` ⚠ | sdílený odkaz ukazuje starší stav dokumentu (R20): `odkaz`, `odkaz ověřit`, konec běhu, který odkaz vytvořil a pak dokument změnil | `sdílet` znovu a předat nový odkaz |
 | `drawing.dim-detached` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (`výkres stav` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu – `výkres stav`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | potvrdit přichycenou kótu `výkres upravit aN odsazení=…`, jinak `výkres smazat aN` |
 | `drawing.tol-nonfunctional` ℹ | přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na kótě, která nesplňuje žádný vyznačený funkční prvek (přetolerování) | vyznačit prvek `funkční …`, nebo toleranci uvolnit |
 | `drawing.stale` ⚠ | vydaný list (`výkres vydat`) neodpovídá nynější revizi modelu: `výkres stav`, `stav`, konec běhu, který model změnil; export listu se starým písmenem revize a nové vydání se stejným písmenem po změně (v přísném režimu ✗, export se nezapíše) | `výkres vydat B` (nová revize), přehled `výstupy zastaralé` |
@@ -3264,6 +3300,12 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
     krátkých odkazů je vypnuté – dokument je celý v odkazu (N znaků)“) – vidět i ve stručném protokolu. Náhradní dlouhý
     odkaz vede vždy na stránku CADu (`MNCAD_ORIGIN`, jinak https://www.mnastrojarna.cz/cad), nikdy na web nedostupného
     úložiště z `--share-store`.
+  - **Odkaz je snímek (R20):** odkaz nese stav dokumentu v okamžiku `sdílet` a sám se neaktualizuje. `odkaz` a
+    `odkaz ověřit` porovnají snímek s dokumentem téhož názvu (revize modelu `r·…`, výkresy, ostatní údaje) a po změně
+    dají místo ✓ ⚠ `share.stale` „odkaz ukazuje starší stav – dokument „X“ se od sdílení změnil (model r·a → r·b, výkres)
+    – odkaz se sám neaktualizuje; vytvořte nový: sdílet“; totéž na konci běhu, který odkaz vytvořil a pak dokument změnil.
+    Agent předá jen odkaz bez ⚠ `share.stale`. GUI: dialog Sdílet u dřív odeslaného (zkopírovaného) odkazu, který
+    ukazuje starší stav, nejdřív ukáže „Odkaz ukazuje starší stav – vytvořit nový?“ s tlačítkem „Vytvořit nový odkaz“.
   - **Ověření odkazu textem:** `odkaz ověřit [<odkaz|kód>] [heslo X]` (EN `link verify`, DE `link prüfen`) otevře odkaz
     jako příjemce a nic nezmění: `✓ odkaz se otevře (288 znaků, dokument v odkazu, platí do: 20. 12. 2026, model): díl
     „Konzola“ – prvků 1, listů výkresu 0, příloh 0` + `= L<n> link "<dokument>" url=… ok=1 mode=… exp=… chars=… content=…`;

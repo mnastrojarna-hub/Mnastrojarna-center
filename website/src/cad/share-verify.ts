@@ -12,10 +12,11 @@
 import { tr } from "./i18n";
 import { openErrorText, openShareLink, parseShareInput, SELF_STORE_PATH, shareCodeProblem, type OpenResult, type ParsedShare, type ShareDamage, type ShareMode, type ShareView } from "./share";
 import { shareContent, type ShareContent } from "./engine/share-content";
+import { shareSnap, type ShareSnap } from "./share-stale";
 
 export type VerifyReason = Extract<OpenResult, { ok: false }>["reason"] | ShareDamage | "unrecognized";
 export type VerifyResult =
-  | { ok: true; url: string; chars: number; kind: ParsedShare["kind"]; mode: ShareMode; exp: string | null; view: ShareView; from?: string; content: ShareContent }
+  | { ok: true; url: string; chars: number; kind: ParsedShare["kind"]; mode: ShareMode; exp: string | null; view: ShareView; from?: string; content: ShareContent; /** snímek dokumentu v odkazu (R20 – share-stale.ts) */ snap?: ShareSnap }
   | { ok: false; url: string; chars: number; kind?: ParsedShare["kind"]; reason: VerifyReason; text: string; exp?: string | null };
 
 const isoDay = (t: number | null | undefined) => (t ? new Date(t).toISOString().slice(0, 10) : null);
@@ -46,7 +47,7 @@ export async function verifyShareLink(text: string, o: { password?: string; stor
   const r = await openShareLink(parsed, o.password, store !== undefined ? { store } : {});
   if (r.ok) {
     const p = r.payload;
-    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc) };
+    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), snap: shareSnap(p.doc) };
   }
   const reason: VerifyReason = r.reason === "invalid" && r.damage ? r.damage : r.reason;
   const t = r.reason === "password" && !o.password ? tr("Odkaz je chráněný heslem – ověřte ho s heslem: odkaz ověřit <odkaz> heslo <heslo>.") : openErrorText(r.reason, r.exp, parsed.kind, r);
