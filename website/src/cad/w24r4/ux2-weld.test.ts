@@ -126,7 +126,8 @@ describe("U12 – jádro: dotyk, hrana spoje, výkres sestavy", () => {
     expect(found, "hrana spoje žebra").toBeGreaterThan(0);
     expect(far, "hrana nahoře žebra je mimo spoj").toBeGreaterThan(0);
     const host1 = host();
-    const r = await runScript(ws, [`sestava svar "Žebro" "Deska" hrana E${found} koutový a6 délka 50 metoda 135 název "Kořen"`, "výkres A3", "výkres export svg"].join("\n"), host1);
+    // R22 (int3): list sestavy agenta se zapíše jen s výkresy vyráběných dílů
+    const r = await runScript(ws, [`sestava svar "Žebro" "Deska" hrana E${found} koutový a6 délka 50 metoda 135 název "Kořen"`, "výkresy dílů", 'záložka "Rám"', "sestava obnovit vše", "výkres A3", "výkres export svg"].join("\n"), host1);
     expect(r.counts.errors, JSON.stringify(r.entries.filter((e) => e.level === "error"))).toBe(0);
     expect(r.entries.find((e) => e.line === 1 && e.level === "ok")?.text).toMatch(new RegExp(`značka svaru 1 „Kořen“ #2 Žebro × #1 Deska · Koutový a6 50 135 · spoj E${found}`));
     const doc = ws.present();
@@ -148,8 +149,9 @@ describe("U12 – jádro: dotyk, hrana spoje, výkres sestavy", () => {
     // čep na desce (kontakt): nad pohledem není místo a dolů vedou odkazové čáry pozic – značka jde vodorovně ven z pohledu
     const ws = new MemoryWorkspace();
     const h = host();
-    const r = await runScript(ws, ['nový díl "Deska"', "kvádr 100 60 12", "díra 21 hloubka 8 dno ploché v 25 30", 'nový díl "Čep"', "válec 20 30", 'nová sestava "Sestava"', 'vložit "Deska" v 0 0 0 ukotvit jako "D1"', 'vložit "Čep" v 25 30 12 jako "K48"', 'sestava vazba souosost "K48" Ø20 "D1" Ø21', 'sestava vazba kontakt "K48" -Z "D1" horní', 'sestava svar "K48" "D1" a3', "výkres A3 pohledy přední,iso", "výkres kusovník ano", "výkres stav", "výkres export svg"].join("\n"), h);
-    const overlap = r.entries.filter((e) => e.code === "drawing.overlap");
+    // R22 (int3): list sestavy agenta se zapíše jen s výkresy vyráběných dílů (překryvy se posuzují na listu sestavy)
+    const r = await runScript(ws, ['nový díl "Deska"', "kvádr 100 60 12", "díra 21 hloubka 8 dno ploché v 25 30", 'nový díl "Čep"', "válec 20 30", 'nová sestava "Sestava"', 'vložit "Deska" v 0 0 0 ukotvit jako "D1"', 'vložit "Čep" v 25 30 12 jako "K48"', 'sestava vazba souosost "K48" Ø20 "D1" Ø21', 'sestava vazba kontakt "K48" -Z "D1" horní', 'sestava svar "K48" "D1" a3', "výkresy dílů", 'záložka "Sestava"', "sestava obnovit vše", "výkres A3 pohledy přední,iso", "výkres kusovník ano", "výkres stav", "výkres export svg"].join("\n"), h);
+    const overlap = r.entries.filter((e) => e.code === "drawing.overlap" && e.doc === "Sestava");
     expect(overlap.map((e) => e.text)).toEqual([]);
     expect(formatConsole(r)).toMatch(/Překryvy na listu: 0 /);
     const files = [...(h.files as unknown as { files: Map<string, { data: Uint8Array }> }).files];

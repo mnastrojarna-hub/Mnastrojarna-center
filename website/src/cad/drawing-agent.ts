@@ -58,8 +58,15 @@ export { annLabel, dimValue, findDims } from "./drawing-marks";
 
 export type SmartResult = DrawingResult & { smart?: SmartDims };
 export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<DrawingOptions>) => Promise<SmartResult>;
-/** Údaje, které zná jen aplikace: hmotnost (výsledek stavby), kusovník a pozice komponent sestavy – jako výkresové prostředí. */
-export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[] };
+/**
+ * Údaje, které zná jen aplikace: hmotnost (výsledek stavby), kusovník a pozice komponent sestavy – jako výkresové prostředí.
+ * `partDrawings` = vyráběné díly sestavy, jejichž kopie v sestavě je starší, ale díl v záložce výkres má (vlna 22, bod 22g):
+ * R22 je nepočítá jako „bez výkresu“ – rada je obnovit kopii. `staleCopies` = texty zastaralých kopií (asm-refresh
+ * `staleCopyText`): otevřený bod stavu výstupu (R21) – soubor sestavy nese údaje z vložení, není HOTOVO (vlna 24 kolo 4, int3).
+ */
+export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; partDrawings?: string[]; staleCopies?: string[] };
+/** `partHasDrawing` pro kontrolu listu sestavy (B08 / R22) z doplňků hostitele */
+export const partDrawingOf = (extras: Pick<DrawingExtras, "partDrawings"> | undefined) => (name: string) => !!extras?.partDrawings?.includes(name);
 /**
  * Prostředí příkazů výkresu v aplikaci: doplňky razítka a otevřené záložky (pro „výkres model "záložka"“);
  * `referenceDims` = tolerované kóty předlohy (výtah z DWG/DXF/PDF – balík předlohy) pro `výkres kontrola tolerancí`.
@@ -1010,7 +1017,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (!dc) {
         // GUI-B08 (K1-7): list sestavy – celkové / připojovací rozměry, kusovník, pozice a výkresy vyráběných dílů
         const wr = withAnnotations(res, anns);
-        const asm = asmSheetCheck(doc, sheet(), wr, sheetOptions(sheet()), { agent: agentSheet(sheet()) });
+        const asm = asmSheetCheck(doc, sheet(), wr, sheetOptions(sheet()), { agent: agentSheet(sheet()), partHasDrawing: partDrawingOf(extras) });
         if (asm) {
           log.push(...asm.lines);
           return done({ changed: created, open: false, issues: asm.issues });
@@ -1806,7 +1813,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
     const chk = dimCheck(doc, bbox, out.texts);
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
-  if (!dc) L.push(...(asmSheetCheck(doc, s, out, o)?.lines ?? []));
+  if (!dc) L.push(...(asmSheetCheck(doc, s, out, o, { partHasDrawing: partDrawingOf(extras) })?.lines ?? []));
   // středy oblouků (R16, vlna 24 kolo 3): značka středu a poloha ve dvou osách u oříznutých / koncových oblouků
   const cc = dc ? centerCheck(out.views, anns, o) : null;
   const ccl = cc && centerLine(cc);
@@ -1857,7 +1864,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // R9–R11 (vlna 24): hlavička tolerancí, tolerance textem, funkční prvky, přednostní uložení, třída závitu
   issues.push(...tolRuleIssues(doc, s, res, anns, dc, { agent: agentS }));
   // detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – vlna 24, cad/drawing-sheetcheck.ts
-  if (!ctl) issues.push(...sheetExtraIssues(doc, s, out, anns, o, { agent: agentS }));
+  if (!ctl) issues.push(...sheetExtraIssues(doc, s, out, anns, o, { agent: agentS, partHasDrawing: partDrawingOf(extras) }));
   // výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12) → ✗ agent / ⚠ člověk
   const ri = refIssue(doc, s, agentSheet(s), await refStateQuick(doc, compute as never, async () => extras));
   if (ri) issues.push(ri);

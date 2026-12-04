@@ -19,7 +19,7 @@ import { withRule, withoutRule } from "@/cad/clash-rules";
 import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/drawing-recompute";
-import { staleCopies, staleCopyText } from "@/cad/asm-refresh";
+import { staleCopies, staleCopyText, staleHints } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
 import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
@@ -1678,6 +1678,16 @@ export function CadApp() {
   const copiesNow = useMemo(() => {
     void asmVer;
     return isAsm ? staleCopies(doc, (n) => engineRef.current?.ws.findPart(n) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
+  }, [isAsm, doc, asmVer]);
+  /**
+   * pro výkres sestavy (DrawingExtras): starší kopie, jejíž díl v záložce výkres má – R22 ji nepočítá jako „bez výkresu“;
+   * texty zastaralých kopií – otevřený bod stavu výstupu (window.mncad.exportDrawing jako textová cesta)
+   */
+  const asmStaleNow = useMemo(() => {
+    void asmVer;
+    if (!isAsm) return { partDrawings: [] as string[], staleCopies: [] as string[] };
+    const partOf = (n: string) => engineRef.current?.ws.findPart(n) ?? null;
+    return { partDrawings: [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k), staleCopies: staleCopies(doc, partOf).map((c) => staleCopyText(c)) };
   }, [isAsm, doc, asmVer]);
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
@@ -3742,7 +3752,7 @@ export function CadApp() {
   const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
   /** výkres pro textové příkazy a window.mncad.exportDrawing: hmotnost, kusovník a pozice jako ve výkresovém prostředí */
   const drawEnvRef = useRef<DrawingExtras>({});
-  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined };
+  drawEnvRef.current = isAsm ? { massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0), bom: bom.map(bomItemOf), balloons: balloonItems, ...asmStaleNow } : { massKg: result?.metrics && densityConfirmed(doc) ? massKg(result.metrics.volume, mat.density) : undefined };
   const m = result?.metrics;
   const errors = result?.status.filter((s) => !s.ok) ?? [];
   const warnings = result?.status.filter((s) => s.ok && s.warning) ?? [];
@@ -5482,6 +5492,7 @@ export function CadApp() {
             onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
             onRefindMarks={doc.kind !== "assembly" && doc.kind !== "draft" ? () => void runAgentRef.current("funkční dohledat").then((t) => flash(t.split("\n").find((l) => /^\s*(→|✗)/.test(l)) ?? t.split("\n")[0])) : undefined}
             staleCopies={copiesNow}
+            partDrawings={asmStaleNow.partDrawings}
             onRunText={(t) => runAgentRef.current(t)}
             onPropsChange={(p) => commit({ ...doc, props: p })}
             onTitleTemplates={(t) => commitWith((cur) => ({ ...cur, titleTemplates: t?.length ? t : undefined }))}

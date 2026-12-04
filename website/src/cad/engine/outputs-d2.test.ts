@@ -130,7 +130,8 @@ describe("bod 20 (výkresy a výstupy) – engine se skutečným jádrem", async
     const c = formatConsole(r);
     expect(c).toMatch(/⚠ Deska A – komponenta „Deska A“ je starší než díl „Deska A“ v záložce .* → sestava obnovit #1 \(přepočítat vše\)/);
     expect(c).toMatch(/✓ kopie dílů v sestavě obnoveny z dílů \(sestava obnovit vše\)/);
-    expect(c).toMatch(/✓ list „List 1“ přepočten z modelu r·\w{6}/);
+    // R22 (int3): Přidržovač výkres nemá – list sestavy agenta to řekne i při přepočtu (jeden verdikt s `výkres stav` a exportem)
+    expect(c).toMatch(/⚠ list „List 1“ přepočten z modelu r·\w{6} – varování: list sestavy neúplný – chybí: výkres dílu: Přidržovač \(výkresy dílů, pak sestava obnovit vše\)/);
     expect(c).toMatch(/1 \| Deska A \| DA-001 \| 1 \| 1\.2379 \|/);
     // číslo / materiál geometrii nemění (revize modelu r·… zůstala), ale kusovník vydaného listu sestavy ano → vydaný list je
     // zastaralý a nová revize je úkol pro člověka (vlna 22, bod 20 – kolo 3; dřív „Zbývá: nic … odpovídají modelu“ = falešně zelené)

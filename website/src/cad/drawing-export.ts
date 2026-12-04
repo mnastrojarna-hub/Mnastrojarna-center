@@ -5,8 +5,8 @@
  * SVG / DXF R12 / PDF (jsPDF) / DWG (acad-ts) / PNG (rastr SVG v prohlížeči).
  */
 import { dimAttachText, userDimAttach } from "./drawing-dim-attach";
-import { annotationStatus, bomToCsv, withAnnotations, type DrawingMeta, type DrawingResult } from "./drawing";
-import { activeSheetIndex, lostEditsText, mergeSmart, newSheet, resolveSheet, sheetMeta, sheetOptions, type DrawingCompute, type DrawingExtras } from "./drawing-agent";
+import { annotationStatus, bomToCsv, withAnnotations, type DrawingMeta, type DrawingOptions, type DrawingResult } from "./drawing";
+import { activeSheetIndex, lostEditsText, mergeSmart, newSheet, partDrawingOf, resolveSheet, sheetMeta, sheetOptions, type DrawingCompute, type DrawingExtras } from "./drawing-agent";
 import { drawingKey, drawingLabel, drawingSets, setSheets } from "./drawing-sets";
 import type { DwgVersion } from "./formats/dwg-versions";
 import { DWG_VERSIONS } from "./formats/dwg-versions";
@@ -193,7 +193,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // R22 (vlna 24, kolo 4 – OPP1-11, OPP1-12): list sestavy bez kusovníku / pozic, díl s ozubením bez tabulky ozubení – list
   // agenta se nezapíše (✗ drawing.asm-incomplete / drawing.gear-table-missing), u člověka otevřený bod
   // (kontrolní výkres předlohy R12 je příloha protokolu, ne výrobní list – tabulky R22 se na něj nevztahují, souhra vp × vr)
-  const tabs = (has || opts.agent) && !opts.csv && !ctl ? sheetTablesGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), out, o, agentSheet(has ? s : undefined), !!opts.agent) : [];
+  const tabs = (has || opts.agent) && !opts.csv && !ctl ? sheetTablesGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), out, o, agentSheet(has ? s : undefined), !!opts.agent, partDrawingOf(extras)) : [];
   const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text), ...tabs.map((x) => x.text)];
   // člověk: nepřepočítaný list se exportuje, ale ne bez výhrady
   const od = has ? sheetOutdated(doc, s) : null;
@@ -205,6 +205,16 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const skipped = has ? smartSkippedText(s.annotations, res, o, skipCovered(res.smart?.report, res.views, anns, dc)) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
   return { out, meta, name: s.name, lost: Object.values(st).filter((x) => x !== "ok").length, warnings: [...res.warnings, ...(skipped ? [skipped] : []), ...(userLost ? [lostEditsText(userLost)] : []), ...dims, ...(det ? [det] : []), ...(od && moved.length ? [outdatedText(s.name || tr("list {0}", idx + 1), od, moved)] : []), ...(ctl ? [controlSheetPoint(s.name)] : [])] };
+}
+
+/**
+ * Otevřené body R22 listu ve výkresovém prostředí (člověk, export jednoho listu z obrazovky – vlna 24 kolo 4, INT2-R22-ASM):
+ * list sestavy bez kusovníku / pozic / výkresů dílů, díl s ozubením bez tabulky – stejné nálezy jako `renderSheet` (export
+ * agenta je odmítne), tady jen jako body stavu výstupu PRACOVNÍ. Kontrolní výkres předlohy (R12) je výjimka.
+ */
+export function guiSheetPoints(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], name: string, out: DrawingResult, o: Partial<DrawingOptions>, extras?: Pick<DrawingExtras, "partDrawings">): string[] {
+  if (isControlSheet(doc, s)) return [];
+  return sheetTablesGate(doc, s, name, out, o, false, false, partDrawingOf(extras)).map((x) => x.text);
 }
 
 /**

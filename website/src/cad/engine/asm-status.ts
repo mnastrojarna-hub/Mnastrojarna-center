@@ -7,6 +7,7 @@
  */
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
+import { staleCopies, staleCopyText, staleHints } from "../asm-refresh";
 import { motionStatusOf, motionStoreOf } from "../motion-cache";
 import { sourceKey, transformPoint } from "../assembly";
 import { clashStale, countClasses } from "../clash-class";
@@ -211,9 +212,14 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     const boxes = r.ids.map((id) => leavesBox(cache, leaves.filter((l) => l.topId === id && !l.hidden))).filter((b): b is [Vec3, Vec3] => !!b);
     if (bb) balloons.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}) });
   }
+  // starší kopie, jejíž díl v záložce výkres má: R22 ji nepočítá jako „bez výkresu“ (rada je sestava obnovit – vlna 22, bod 22g)
+  const partDrawings = [...staleHints(doc, (n) => ws.findPart(n))].filter(([, h]) => h.drawing).map(([k]) => k);
+  const stale = staleCopies(doc, (n) => ws.findPart(n)).map((sc) => staleCopyText(sc));
   return {
     massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0),
     bom: bom.map(bomItemOf),
     balloons,
+    ...(partDrawings.length ? { partDrawings } : {}),
+    ...(stale.length ? { staleCopies: stale } : {}),
   };
 }

@@ -7,8 +7,9 @@
  * - **C4** `drawing.dia-concentric` ⚠ – dva a více průměrů téhož pohledu se společným středem (Ø na soustředných kružnicích
  *   v čelním pohledu); průměry rotačních ploch patří do podélného pohledu nebo řezu (`výkres dokótovat` je tam dává sám);
  * - **B08 / K1-7** `drawing.asm-incomplete` – list sestavy: celkové rozměry, kusovník, pozice (balónky) a výkres každého
- *   vyráběného dílu; list agenta ✗, list člověka ⚠ (export brání jen kontrola kót dílu – viz poznámky stopy d). Chybějící
- *   výkresy dílů hlásí výslovná kontrola (výkres stav / kontrola kót / panel), samočinné vyhodnocení listu jen obsah listu.
+ *   vyráběného dílu; list agenta ✗ a export odmítnut, list člověka ⚠ a výstup PRACOVNÍ (R22 – jeden verdikt pro `výkres
+ *   stav`, export i `výkres ověřit výstup`; vlna 24 kolo 4, INT2-R22-ASM). Samočinné vyhodnocení listu na konci bloku
+ *   posuzuje jen obsah listu (sestava se kreslí dřív než výkresy dílů).
  *
  * Svařenec kreslený jedním listem je díl (svary jsou prvky dílu) – kontroluje ho kontrola kót dílu z výsledného tělesa.
  */
@@ -269,12 +270,12 @@ export function sheetExtraIssues(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> |
 }
 
 /**
- * Brána exportu R22 (vlna 24, kolo 4 – OPP1-11, OPP1-12): list agenta s ✗ úplnosti listu sestavy (kusovník, pozice, celkové
- * rozměry – obsah listu) nebo bez tabulky ozubení se nezapíše; výkresy dílů posuzuje výslovná kontrola, ne export listu.
- * Vrací nálezy pro varování exportu (člověk: otevřené body → PRACOVNÍ).
+ * Brána exportu R22 (vlna 24, kolo 4 – OPP1-11, OPP1-12, INT2-R22-ASM): list agenta s ✗ úplnosti listu sestavy (kusovník,
+ * pozice, celkové rozměry i výkres každého vyráběného dílu – stejné položky jako `výkres stav`) nebo bez tabulky ozubení se
+ * nezapíše. Vrací nálezy pro varování exportu (člověk: otevřené body → PRACOVNÍ, soubor se zapíše).
  */
-export function sheetTablesGate(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, sheetName: string, res: Res, o: Partial<DrawingOptions>, agent: boolean, gate: boolean): DrawingIssue[] {
-  const issues = [...(asmSheetCheck(doc, s, res, o, { agent, parts: false })?.issues ?? []), ...gearTableIssues(doc, s, o, { agent })];
+export function sheetTablesGate(doc: CadDoc, s: Pick<DrawingDoc, "id" | "by"> | undefined, sheetName: string, res: Res, o: Partial<DrawingOptions>, agent: boolean, gate: boolean, partHasDrawing?: (name: string) => boolean): DrawingIssue[] {
+  const issues = [...(asmSheetCheck(doc, s, res, o, { agent, partHasDrawing })?.issues ?? []), ...gearTableIssues(doc, s, o, { agent })];
   const bad = gate ? issues.find((x) => x.level === "error") : undefined;
   if (bad) throw new CodedError(bad.code, [sheetName, tr("export odmítnut – {0}", bad.text)], undefined, "error");
   return issues;

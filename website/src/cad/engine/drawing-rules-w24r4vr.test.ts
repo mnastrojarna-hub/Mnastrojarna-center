@@ -152,8 +152,12 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(errs(bad.r, "drawing.asm-incomplete").some((e) => /export odmítnut/.test(e.text))).toBe(true);
     expect(codes(bad.r, "drawing.output-ready")).toEqual([]);
     expect(pdfs(bad.host.files)).toEqual([]);
-    const ok = await run([...asm, "výkres stav", "výkres export pdf"]);
-    expect(errs(ok.r, "drawing.asm-incomplete").filter((e) => /export odmítnut/.test(e.text))).toEqual([]);
+    // obsah listu úplný, ale vyráběné díly bez výkresu: jeden verdikt s `výkres stav` – export agenta odmítnut (int3, R22)
+    const noParts = await run([...asm, "výkres stav", "výkres export pdf"]);
+    expect(errs(noParts.r, "drawing.asm-incomplete").some((e) => /export odmítnut/.test(e.text) && /výkres dílu/.test(e.text)), noParts.txt).toBe(true);
+    expect(pdfs(noParts.host.files)).toEqual([]);
+    const ok = await run([...asm, "výkresy dílů", 'záložka "Stojan V5"', "sestava obnovit vše", "výkres stav", "výkres export pdf"]);
+    expect(errs(ok.r, "drawing.asm-incomplete"), ok.txt).toEqual([]);
     expect(pdfs(ok.host.files)).toHaveLength(1);
   }, 240_000);
 

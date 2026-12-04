@@ -39,6 +39,9 @@ export function smartSkippedText(anns: readonly DrawingAnnotation[] | undefined,
 export async function docOpenPoints(doc: CadDoc, deep?: { compute: DrawingCompute; extras?: DrawingExtras }): Promise<string[]> {
   const out: string[] = [];
   if (doc.kind !== "draft") for (const x of materialConflictLines(doc)) out.push(x.text);
+  // zastaralá kopie dílu v sestavě (hostitel ví víc – DrawingExtras.staleCopies): kusovník a razítko souboru nesou údaje
+  // z vložení – výstup není HOTOVO, dokud se kopie neobnoví (vlna 24 kolo 4, int3: dřív ⚠ u exportu a pod ním „HOTOVO“)
+  for (const t of deep?.extras?.staleCopies ?? []) out.push(t);
   // zrušené vydání: list nese písmeno revize, které odešlo s jiným obsahem (OPP2-11) – PRACOVNÍ, dokud nevyjde nová revize
   if (doc.kind !== "draft" && doc.drawings?.some((s) => s.withdrawn)) {
     const { modelId, withdrawnTrace, withdrawnTraceText } = await import("./doc-outputs");
