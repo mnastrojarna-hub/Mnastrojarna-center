@@ -206,9 +206,10 @@ function takePt(tk: string[], i: number, usage: string): { p: PtSpec; n: number 
  * Nástroj skici poznáme podle id entity skici (e3) nebo odkazu na bod (e1.b) hned za příkazem.
  */
 export function parseSketchToolLine(line: string): SketchToolParse | null {
-  const m = /^\s*(\S+)\s*([\s\S]*)$/.exec(line);
+  // „změnit měřítko e1 2“ (dvě slova; samotné „změnit“ je upravit prvek – agent-edit.ts)
+  const m = /^\s*(?:změnit|zmenit|change|ändern|aendern)\s+(měřítko|meritko|scale|maßstab|massstab)\s+([\s\S]*)$/i.exec(line) ?? /^\s*(\S+)\s*([\s\S]*)$/.exec(line);
   if (!m) return null;
-  const head = fold(m[1]);
+  const head = fold(m[1]) === "massstab" ? "meritko" : fold(m[1]);
   const rest = m[2].trim();
   let tk = joinPhrases(words(rest), [FREE, ORIGIN_DEST, CORNER]);
   const free = tk.some((t) => FREE.has(fold(t)));
@@ -634,12 +635,15 @@ export function resolvePt(sk: SketchF, spec: PtSpec, prev: Vec2 | null = null): 
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 
 /** Automatické vazby k uchopenému bodu jako ve skicáři (lastAuto): koncový bod / střed / kvadrant = totožnost, střed úsečky = ve středu, na křivce = bod na křivce. */
-function snapConstraints(sk: SketchF, e: SketchEntity, r: Resolved): SketchConstraint[] {
+function snapConstraints(sk: SketchF, e: SketchEntity, r: Resolved, forceKey?: string): SketchConstraint[] {
   if (!r.ref || !r.kind) return [];
   const kp = keyPoints(e);
-  const keys = Object.entries(kp)
-    .filter(([, p]) => d2(p, r.p) < 1e-6)
-    .map(([k]) => k);
+  // souřadnice entit se zaokrouhlují na 1e-4 mm (r4) – shoda bodu s tolerancí 1e-3
+  const keys = forceKey
+    ? [forceKey]
+    : Object.entries(kp)
+        .filter(([, p]) => d2(p, r.p) < 1e-3)
+        .map(([k]) => k);
   const key = keys.find((k) => !/^(mid|m\d)$/.test(k)) ?? keys[0];
   const uidc = () => Math.random().toString(36).slice(2, 9);
   if (!key) {
@@ -984,7 +988,8 @@ export async function applySketchTool(doc0: CadDoc, si: number, cmd: SketchToolC
       if (!r) throw new Error(tr("drážka oblouk: šířka {0} musí být menší než dvojnásobek poloměru osy ({1}) a body osy různé", fmt(cmd.w), fmt(2 * d2(c.p, s0.p))));
       const nm = renameNew(sk.entities, [...sk.entities, ...r.entities], r.constraints);
       const center = nm.entities.find((x) => x.id === nm.added[0])!;
-      const extra = cmd.free ? [] : snapConstraints(sk, center, c);
+      // jako skicář: bod středu se váže ke středu vnějšího oblouku (k: "center")
+      const extra = cmd.free ? [] : snapConstraints(sk, center, c, "center");
       const base: SketchF = {
         ...sk,
         entities: nm.entities,
