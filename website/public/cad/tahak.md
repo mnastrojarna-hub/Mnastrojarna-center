@@ -38,7 +38,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 `2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`
 
 ## Kontrola proti předloze
-Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha kontrola kót`
+Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha protokol`
 
 ## Přísný režim a nápověda
 `přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda tahák` · `prvek nápověda díra`

@@ -8,7 +8,7 @@ import type { DrawingResult, DText, Poly } from "../drawing";
 import { tr } from "../i18n";
 import type { Vec2 } from "../types";
 import { kindName, readName, statusName, type RefInventory, type RefProtocol } from "./inventory";
-import { classSummary, protocolOk } from "./protocol";
+import { classSummary, countCells, protocolOk } from "./protocol";
 
 type Page = { sheet: { name: "A4"; w: number; h: number }; polys: Poly[]; texts: DText[] };
 /** list výkresu jako stránka PDF */
@@ -51,7 +51,7 @@ export function protocolPages(p: RefProtocol, inv: RefInventory, o: { title: str
     texts.push({ x: x0, y: 14, s: tr("Protokol 1 : 1 – kontrola podle předlohy"), size: 5, bold: true });
     texts.push({ x: x0, y: 21, s: clip(`${o.title} · ${tr("předloha")} „${o.source}“ · ${p.at} · ${tr("strana {0}/{1}", c + 1, chunks)}`, 200, 3), size: 3 });
     texts.push({ x: W - 10, y: 14, s: ok ? tr("OVĚŘENO") : tr("PRACOVNÍ – NEOVĚŘENO"), size: 5, bold: true, anchor: "end", ...(ok ? {} : { brand: true }) });
-    texts.push({ x: W - 10, y: 21, s: `SHODA ${p.counts.match} · NESHODA ${p.counts.mismatch} · CHYBÍ ${p.counts.missing} · NEČITELNÉ ${p.counts.illegible}`, size: 3, anchor: "end" });
+    texts.push({ x: W - 10, y: 21, s: countCells(p).join(" · "), size: 3, anchor: "end" });
     const y0 = 26;
     const head = [tr("ID"), tr("Druh"), tr("Předloha"), tr("Čitelnost"), tr("Výkres"), tr("Stav"), tr("Kóta"), tr("Poznámka")];
     let x = x0;

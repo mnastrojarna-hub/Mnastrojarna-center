@@ -13,7 +13,7 @@ import { drawEntities, fitView, installTextMeasure, toScreen, toWorld, type View
 import { tr } from "@/cad/i18n";
 import { refState } from "@/cad/reference/gate";
 import { KIND_ORDER, kindName, readName, statusName, type RefItem, type RefItemKind, type RefLegibility, type RefProtocolRow, type RefProtocolStatus } from "@/cad/reference/inventory";
-import { classSummary } from "@/cad/reference/protocol";
+import { classSummary, countCells } from "@/cad/reference/protocol";
 import { controlSheetOf } from "@/cad/reference/print";
 import { referenceStore } from "@/cad/reference/store";
 import type { CadDoc } from "@/cad/types";
@@ -200,7 +200,7 @@ export function ReferencePanel({ doc, run, onShowAnn, onClose }: Props) {
             {tr("Soupis: {0} položek", rows.length)}
             {p && (
               <span className="ml-1 font-normal text-ink-700/70">
-                · SHODA {p.counts.match} · NESHODA {p.counts.mismatch} · CHYBÍ {p.counts.missing} · NEČITELNÉ {p.counts.illegible}
+                · {countCells(p).join(" · ")}
               </span>
             )}
           </p>

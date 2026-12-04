@@ -38,7 +38,7 @@ Schraube erst nach der Dynamik in die Bohrung (ein freies Teil fiele unter Schwe
 `2d neu "Profil"` · `2d linie 0,0 100,0 @0,50` · `2d kreis 50,25 20` · `2d exportieren dwg`
 
 ## Prüfen gegen eine Vorlage
-Sonst (Eingabedateien, CLI --files): `vergleichen "ref.step" toleranz 0,05` · `vorlage "kunde.dwg"` · `vorlage maße prüfen`
+Sonst (Eingabedateien, CLI --files): `vergleichen "ref.step" toleranz 0,05` · `vorlage "kunde.dwg"` · `vorlage protokoll`
 
 ## Strenger Modus und Hilfe
 `streng` (jede ⚠ stoppt den Lauf; CLI `--strict`) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe spickzettel` · `element hilfe bohrung`

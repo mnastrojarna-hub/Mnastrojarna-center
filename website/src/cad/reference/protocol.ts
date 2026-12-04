@@ -307,6 +307,9 @@ export function rowLine(r: RefProtocolRow): string {
   return `${MARK[r.status]} ${r.id} ${kindName(r.kind)} ${r.value} – ${statusName(r.status)}${r.actual !== undefined ? tr(": výkres {0}", r.actual) : ""}${r.ann ? ` (${r.ann})` : ""}${r.read !== "sure" && r.status !== "illegible" ? ` · ${readName(r.read)}` : ""}${r.note ? ` – ${r.note}` : ""}`;
 }
 
+/** počty stavů protokolu: „SHODA 11“, „NESHODA 1“, „CHYBÍ 8“, „NEČITELNÉ 1“ (CSV, PDF, panel) */
+export const countCells = (p: Pick<RefProtocol, "counts">): string[] => [tr("SHODA {0}", p.counts.match), tr("NESHODA {0}", p.counts.mismatch), tr("CHYBÍ {0}", p.counts.missing), tr("NEČITELNÉ {0}", p.counts.illegible)];
+
 const csvCell = (s: string) => (/[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 /** protokol jako CSV (středník, UTF-8 s BOM): ID; druh; předloha; čitelnost; výkres; stav; kóta; poznámka; pohled; místo */
@@ -320,6 +323,6 @@ export function protocolCsv(p: RefProtocol, inv: RefInventory): string {
   }
   const ok = protocolOk(p);
   lines.push("");
-  lines.push([tr("Stav"), ok ? tr("ověřeno") : tr("pracovní – neověřeno"), `SHODA ${p.counts.match}`, `NESHODA ${p.counts.mismatch}`, `CHYBÍ ${p.counts.missing}`, `NEČITELNÉ ${p.counts.illegible}`, p.at].map(csvCell).join(";"));
+  lines.push([tr("Stav"), ok ? tr("ověřeno") : tr("pracovní – neověřeno"), ...countCells(p), p.at].map(csvCell).join(";"));
   return `﻿${lines.join("\r\n")}\r\n`;
 }
