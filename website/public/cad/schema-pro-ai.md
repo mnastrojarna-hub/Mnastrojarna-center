@@ -48,7 +48,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha protokol`
 
 ### Přísný režim a nápověda
-`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `prvek nápověda díra`
+`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout`
 
 Mnástrojárna CAD (https://www.mnastrojarna.cz/cad) je parametrický 3D/2D CAD v prohlížeči. Kromě myši ho lze
 kompletně ovládat **textem** – to je určeno pro AI agenty (ChatGPT Agent, Claude, vlastní skripty) i pro lidi, kteří
@@ -719,8 +719,7 @@ otevře hotovou skicu jako cíl dalších řádků – entity, `vazba`, `kóta` 
 | `odsadit e1 [e2 …] 5 [ven|dovnitř|vlevo|vpravo] [řetězec]` (EN `offset … out|in|left|right chain`, DE `versetzen … außen|innen kette`) | odsazená kopie entity; `řetězec` = celý navazující řetězec úseček a oblouků (u uzavřeného obrysu `ven` = větší obrys); nové entity dostanou další id |
 | `promítnout hrany E3;E7` · `promítnout hrany vše` · `promítnout hrany` [`pomocné`] (EN `project edges … construction`, DE `projizieren kanten … hilfs`) | průmět hran tělesa před skicou do roviny skici (E čísla jako popisky pro výběr); bez čísel jen hrany ležící v rovině skici |
 
-Oříznutí, prodloužení, rozdělení, zaoblení / sražení rohu, přesun, otočení, zrcadlení, měřítko a pole entit nemají vlastní
-příkaz: výsledek zapište příkazy `entita` (nové souřadnice), `smazat e…` a novými entitami (`úsečka`, `oblouk` + `vazba tečně`).
+Oříznutí, prodloužení, rozdělení, roh, přesun, kopie, otočení, zrcadlení, měřítko, pole a uchopení – oddíl **Ruční nástroje skicáře textem** níže.
 
 ```
 # příruba z příkladu níže: větší díry, výška přes proměnnou, varianta bez děr, oprava a návrat
@@ -738,6 +737,51 @@ stav
 **API:** `await window.mncad.undo(n?)` / `await window.mncad.redo(n?)` (vrátí protokol + stav), `window.mncad.history()` →
 `{ undo, redo }` (počet kroků), `await window.mncad.setDocument(doc, { inPlace: true })` nahradí dokument **aktivní záložky**
 jako jeden krok historie (bez `inPlace` se dokument otevře v nové záložce) – univerzální únik pro změny bez vlastního příkazu.
+
+### Ruční nástroje skicáře textem – oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, uchopení
+
+Jedna rodina příkazů se stejnými názvy jako samostatný 2D CAD (CS / EN / DE: `oříznout` =
+`trim` = `stutzen`, `přesunout` = `move` = `verschieben` …). Geometrii počítá totéž jádro jako kliknutí ve skicáři, takže text a klik dají
+tutéž entitu. Entity se zadávají id (`e1`), body souřadnicemi nebo odkazem (viz níže); řádek bez id entity (např. `zaoblit 2 hrany …`,
+`pole kruhové 6 osa Z`, `zrcadlit XY`) zůstává 3D prvkem.
+
+| Příkaz ve skice | Význam |
+| --- | --- |
+| `oříznout e2 u 25 -5` (EN `trim … at`, DE `stutzen … bei`) | odstraní úsek entity mezi průsečíky u zadaného bodu (zbylé úseky dostanou nová id); bez bodu jen entita bez průsečíků (smaže ji) |
+| `prodloužit e1.b` · `prodloužit e1 u 9 0` (EN `extend`, DE `dehnen`) | prodlouží konec úsečky / oblouku k nejbližší entitě |
+| `rozdělit e1 v 10 0` · `rozdělit e3 v 10 0 -10 0` (kružnice dvěma body; EN `split … at`) | rozdělí křivku v bodě |
+| `zaoblit roh e1 e2 5` · `srazit roh e1 e2 5 [8]` (EN `fillet corner` / `chamfer corner`, DE `abrunden ecke` / `fase ecke`) | zaoblení / sražení rohu dvou úseček; vazby Totožnost (+ Tečně) jako skicář |
+| `přesunout e1 [e2 …] o 5 -2` · `přesunout e1 z e1.b do e2.p` · `kopírovat e1 o 10 0 [počet 3]` (EN `move / copy … by · from … to · count`) | přesun / kopie entit (kopie dostanou další id) |
+| `otočit e1 o 90 [kolem 10 0]` · `měřítko e1 2 [kolem 0 0]` (i `změnit měřítko`) · `zrcadlit e1 osa e2` / `osa X` / `osa 0 0 1 1` | otočení, měřítko, zrcadlená kopie; bez `kolem` je střed počátek (protokol to uvede) |
+| `pole e1 3 krok 10 0 [2 krok 0 10]` · `pole e1 kruhové 6 [úhel 90] [kolem 0 0]` (EN `pattern … step · circular … angle`) | lineární / kruhové pole; počet včetně originálu, úhel = první až poslední kus (bez úhlu 360°) |
+| `rozložit e1` (EN `explode`) | obdélník / drážku / lomenou čáru na úsečky a oblouky |
+| `měřit skica e1 [e2]` · `měřit e1.a e2.b` (EN `measure sketch`) | tytéž řádky jako panel Měřit (délka, vzdálenost, úhel, mezera); skica se nemění |
+| `kružnice body 0 0 20 0 10 10` · `kružnice 2 body 0 0 20 0` · `obdélník body 0 0 40 0 10 20` · `oblouk středem 0 0 10 0 0 10` · `oblouk tečně e1.b 30 10` · `drážka oblouk 0 0 20 0 0 20 šířka 8` | kreslicí nástroje skicáře: kružnice 3 / 2 body, obdélník 3 body (i natočený), oblouk středem (proti směru hodin), tečný oblouk z konce úsečky / oblouku, drážka obloukem (střed, začátek a konec osy, šířka) |
+| `body ze seznamu [čára / spline / úsečky] [volně] 0 0 10 5 20 0` (EN `points from list`) | seznam souřadnic jako dialog Body ze seznamu (body ukotvené vazbou Pevně, `volně` bez ní) |
+| `skica import "obrys.dxf" [posun 10 0] [hladiny A;B]` · `skica import "plan.png" šířka 100 [střed 50 25]` | DXF do entit skici, obrázek PNG / JPEG jako podklad skici (vstupní soubor: CLI `--files`, příloha konzole) |
+| `skica dokončit` · `skica zavřít` (EN `sketch finish / close`) | ukončí blok skici a zavře editor (jako tlačítka Dokončit / Zavřít); `zavřít` prázdnou skicu smaže |
+
+**Body odkazem (uchopení textem):** místo `x y` lze v entitách i úpravách psát `e1.a` / `e1.b` (konec), `e1.střed` (střed úsečky
+/ křivky), `e2.q1` (kvadrant), `x(e1,e3)` nebo `x(e1,e3,2)` (průsečík; víc průsečíků = výběr číslem), `na(e3,60,20)` (bod křivky
+nejblíž bodu), `kolmo(e1)` / `tečně(e5,1)` (pata kolmice / bod dotyku z předchozího bodu), `počátek`. Vazby se přidají jako při
+kliknutí se zapnutými AV: konec / střed křivky / kvadrant → Totožnost, střed úsečky → Ve středu, na křivce → Bod na křivce;
+`bez vazeb` na konci řádku je vypne a vazba, která by skicu přeurčila, se nepřidá (ℹ).
+
+**Přepínače skicáře:** `uchopení` (výpis) · `uchopení průsečík kolmo vyp` · `uchopení vše zap` · `uchopení mřížka` / `vazby` /
+`kóty` / `vodítka zap` (EN `snap`, DE `fang`; bez zap / vyp přepne). Platí pro kliknutí v okně skicáře; v CLI bez okna ℹ
+`ui.no-view`.
+
+```
+# rám skicy nástroji skicáře: sražený roh, otvory polem, zrcadlení, tečný oblouk
+skica XY: úsečka 0 0 60 0; úsečka 60 0 60 40; kružnice 8 v 15 20
+srazit roh e1 e2 5
+pole e3 3 krok 15 0
+zrcadlit e3 osa X
+úsečka e2.b 0 40
+oblouk tečně e1.a -10 10
+měřit skica e1
+skica dokončit
+```
 
 ### Sestava textem – plochy, vazby, komponenty, kusovník, záložky
 
