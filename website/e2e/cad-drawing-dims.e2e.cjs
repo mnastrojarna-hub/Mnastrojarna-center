@@ -215,7 +215,10 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   d2.features.find((f) => f.type === 'hole').diameter = 14;
   d2.features.find((f) => f.type === 'box').size = [120, 60, 20];
   const log2 = await run(JSON.stringify(d2));
-  ok(!/^✗/m.test(log2), 'model změněn (díra Ø14, délka 120)' + ((/^✗.*$/m.exec(log2) || [''])[0] ? ' – ' + (/^✗.*$/m.exec(log2) || [''])[0] : ''));
+  // dokument z JSON (setDocument) je dokument agenta (vlna 23) a list s šesti ručními kótami není dokótovaný celý → vlna 24 (R8):
+  // ✗ drawing.dims-incomplete „kóty neúplné“ (dřív ⚠); jiné ✗ změna modelu dát nesmí
+  const x2 = String(log2).split('\n').filter((l) => /^✗/.test(l));
+  ok(!x2.filter((l) => !/: kóty neúplné – chybí /.test(l)).length, 'model změněn (díra Ø14, délka 120)' + (x2.length ? ' – ' + x2.join(' | ').slice(0, 600) : ''));
   await p.waitForTimeout(1500);
   await openDrawing();
   t = await sheetTexts();

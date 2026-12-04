@@ -17,7 +17,8 @@ export function rich(text: string): ReactNode[] {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1]) out.push(<strong key={k++}>{m[1]}</strong>);
-    else out.push(<code key={k++}>{m[2]}</code>);
+    // dlouhý příkaz (celé razítko, řez s body…) se smí zalomit – jinak na mobilu roztáhne stránku do šířky
+    else out.push(<code key={k++} className={m[2].length > 32 ? "doc-code-long" : undefined}>{m[2]}</code>);
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));

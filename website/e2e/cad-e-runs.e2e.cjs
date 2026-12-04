@@ -238,7 +238,9 @@ const start = async (p, url) => {
     await r.close();
   }
   // 6d – soubory skriptu: řádky F a Σ files= jako CLI (čerstvá stránka = čerstvá relace)
-  for (const sc of ['nový díl "E"\nkvádr 10 10 10\nexport step', 'nový díl "E2"\nkvádr 10 10 10\nvýkres A4 pohledy přední\nkótovat\nvýkres export pdf']) {
+  // list PDF má pohledy přední,horní: vlna 24 (R8) odmítne export listu agenta, který není dokótovaný celý – samotný přední
+  // pohled kostky hloubku neukáže (✗ drawing.dims-incomplete „10 (šířka Y)“, žádný řádek F)
+  for (const sc of ['nový díl "E"\nkvádr 10 10 10\nexport step', 'nový díl "E2"\nkvádr 10 10 10\nvýkres A4 pohledy přední,horní\nkótovat\nvýkres export pdf']) {
     const q = await ctx.newPage();
     await start(q, BASE + '/cad');
     const web = await q.evaluate((t) => window.mncad.run(t, { protocol: 'short' }), sc);
