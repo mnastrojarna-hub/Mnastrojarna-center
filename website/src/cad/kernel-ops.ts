@@ -36,6 +36,7 @@ import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
 import { asmWeldMarks } from "./asm-weld";
 import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
+import { isSpringExt } from "./springs/registry";
 import { drawingGearTables } from "./gears/data";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
@@ -420,6 +421,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres
         // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
         if (m.opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(m.doc) };
+        // díl s pružinou (REG4-2-2): očka / háky určuje tabulka pružiny – R16 je nekontroluje (drawing-centers); z dokumentu, ne z meta
+        if (dd.kind !== "assembly" && m.doc.features.some((f) => !f.suppressed && f.type === "ext" && isSpringExt(f.ext))) meta = { ...meta, springPart: true };
         // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts; R22: výchozí zapnuto
         if (!meta.gears && m.opts?.gearTable !== false && dd.kind !== "assembly") meta = { ...meta, gears: drawingGearTables(m.doc) }; // TG2-TABULKA-2X: polotovar + zuby = jedna tabulka
         // osy drátu zjednodušených pružin (poloha odkazem je známá ze stavby výše)

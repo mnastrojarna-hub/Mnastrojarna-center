@@ -172,7 +172,10 @@ export function angNominal(q: AngReq): { value: number; ref?: string } {
   }
   // šikmá rovina: úhel stopy (přímky plochy v pohledu podél její hrany) od bližší z obou os modelu, ke kterým je šikmo –
   // stopa ⟂ normála v rovině těch os: složka stopy na ose k1 = složka normály na k2
-  const ks = [0, 1, 2].filter((k) => Math.abs(v[k]) > 1e-6);
+  // složka pod 1e-4 je šum (týž práh jako výběr šikmých rovin v dim-brep.ts) – jinak „0° od osy “ bez osy (REG4-2-2); rovina
+  // šikmo ke všem třem osám: rozhodují dvě největší složky
+  let ks = [0, 1, 2].filter((k) => Math.abs(v[k]) > 1e-4);
+  if (ks.length === 3) ks = ks.sort((a, b) => Math.abs(v[b]) - Math.abs(v[a])).slice(0, 2).sort();
   if (ks.length !== 2) return { value: 0 };
   const t = [0, 0, 0];
   t[ks[0]] = Math.abs(v[ks[1]]);

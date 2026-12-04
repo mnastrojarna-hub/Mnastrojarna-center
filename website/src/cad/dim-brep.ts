@@ -20,6 +20,7 @@
  */
 import { gearProfile } from "./gears/data";
 import type { GearData } from "./gears/types";
+import { isSpringExt } from "./springs/registry";
 import { tr } from "./i18n";
 import type { GBox, GCone, GCyl, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
 import type { CheckView, DimReq, Facts } from "./dim-complete";
@@ -144,7 +145,7 @@ export type FormInfo = { name: string; d: number; h: number };
  * polohy odebraných kvádrů / válců / obrysů skic, závity) – co pokrývají, se z tělesa znovu nepožaduje. `names` = názvy
  * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“).
  */
-export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
   const unchecked: string[] = [];
   const holes = historyHoles(hist);
@@ -296,7 +297,15 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const t = (Math.acos(Math.min(1, Math.max(...n.map(Math.abs)))) * 180) / Math.PI;
     return (names.fixedAng ?? []).some((a) => Math.abs(t - a) < 0.05 || Math.abs(t - (90 - a)) < 0.05);
   };
+  // konce drátu pružiny (REG4-2-2, RPL-67): malé rovinné plochy (řez drátu – šikmo o úhel stoupání, u oček i kolmo) určuje
+  // pružina a její tabulka (EN ISO 2162-2), ne kóty úhlu a polohy; broušené konce tlačné pružiny jsou velké (zůstávají)
+  const wireD = Math.max(0, ...(names.wire ?? []));
+  const wireEnds: number[] = [];
   for (const p of g.planes) {
+    if (wireD > 0 && p.box && Math.max(...[0, 1, 2].map((k) => p.box![1][k] - p.box![0][k])) <= 2.5 * wireD + 1e-6) {
+      wireEnds.push(p.face);
+      continue;
+    }
     // kolmá na osu přesně – axisK (pro směry pohledů a os) pustí odchylku do ~2,5°: úkos 2° stěny otvoru (střižnice) je šikmá
     // plocha (nezkontrolováno), ne „poloha plochy … Y 50,297“ se středem šikmé stěny
     const ax0 = axisK(p.n);
@@ -480,6 +489,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const a0 = alts[0];
     reqs.push({ id: `brep:oblpos:${p.face}`, kind: "pos", label: tr("poloha šikmé plochy {0} – {1} {2}", facesText([p.face]), AXN[a0.k], fmt(a0.c)), source: SRC(), dim: "lin", value: a0.c, axis: a0.k, at: [a0.c], point: a0.point, oblPos: alts.map(({ k, c, o }) => ({ k, c, o })), entity: { t: "plane", faces: [p.face] }, status: "missing" });
   }
+  if (wireEnds.length) unchecked.push(tr("konce drátu pružiny {0} (určuje pružina – tabulka pružiny)", facesText(wireEnds)));
   if (coneOblique.length) unchecked.push(tr("kuželové plochy {0} (průměry a délka kužele)", facesText(coneOblique)));
   const flat = taper.filter((f) => !taperCones.some((c) => c.face === f));
   if (flat.length) unchecked.push(tr("kuželové plochy {0} (úhel a průměry kužele)", facesText(flat)));
@@ -797,15 +807,22 @@ function viewOf(q: DimReq, views: readonly CheckView[]): string | undefined {
 export const replacedByBrep = (q: DimReq): boolean => q.id.startsWith("v:") && q.dim !== "thread";
 
 /** názvy prvků Zaoblení / Sražení podle hodnoty (popisek položky z tělesa) */
-export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[]; forms: FormInfo[] } {
+export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[]; forms: FormInfo[]; wire: number[] } {
   const fillet = new Map<number, string>();
   const chamfer = new Map<number, string>();
   const teeth: { tip: number; root: number; name: string }[] = [];
   /** sklony ploch daných prvkem (M1-18): úkos vysunutí / prvku Úkos, úprava tupého svaru (V / X: ½ úhlu na desku, ½V / K: celý) */
   const fixedAng: number[] = [];
   const forms: FormInfo[] = [];
+  /** průměry drátu pružin (REG4-2-2): spring.* (data.d) a šroubovice „spring“ (wire) */
+  const wire: number[] = [];
   for (const f of doc.features) {
     if (f.suppressed) continue;
+    if (f.type === "ext" && f.ext && isSpringExt(f.ext) && f.ext !== "spring.disc") {
+      const d = (f.data ?? {}) as { d?: number };
+      if (typeof d.d === "number" && d.d > 0) wire.push(d.d);
+    }
+    if (f.type === "spring" && typeof (f as { wire?: number }).wire === "number") wire.push((f as { wire: number }).wire);
     // prolis plechu (R4O1-10): průměr u plochy plechu a hloubka – osy a dno najde těleso (formAxes)
     if (f.type === "ext" && f.ext === "sheet.dimple") {
       const d = (f.data ?? {}) as { diameter?: number; height?: number };
@@ -831,7 +848,7 @@ export function featureNames(doc: { features: readonly { type: string; name: str
     if (f.type === "fillet" && typeof f.radius === "number") fillet.set(f.radius, fillet.has(f.radius) ? `${fillet.get(f.radius)}, ${f.name}` : f.name);
     if (f.type === "chamfer" && typeof f.distance === "number") chamfer.set(f.distance, chamfer.has(f.distance) ? `${chamfer.get(f.distance)}, ${f.name}` : f.name);
   }
-  return { fillet, chamfer, teeth, fixedAng, forms };
+  return { fillet, chamfer, teeth, fixedAng, forms, wire };
 }
 
 /** značka rovnoměrného rozmístění v popisu skupiny děr („rovnoměrně“ / EN „EQS“ / DE „gleichmäßig“) */

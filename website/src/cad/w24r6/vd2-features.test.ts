@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { patternArcs, viewArcs } from "../drawing-centers";
+import { angLabel, angNominal } from "../dim-angles";
 import { runLines } from "./vd2-harness";
 import type { ViewEnt } from "../drawing";
 
@@ -116,5 +117,70 @@ describe("R4O1-10 / REG4-2-6 – prolis plechu: Ø, hloubka a poloha osy jsou po
     expect(q.status).toBe("ok");
     const used = sh.s.annotations.find((a) => a.type === "callout" && a.lines[0] === "Ø10");
     expect(used).toBeTruthy();
+  }, T);
+});
+
+describe("REG4-2-2 / RPL-67_pruzina_vykres – pružina: konce drátu a očka určuje tabulka pružiny, ne kóty úhlu / středu", () => {
+  it("REG4-2-2: šikmá rovina s šumem ve třetí složce normály má úhel i osu (ne „0° od osy “)", () => {
+    const q = { kind: "plane" as const, p: [0, 0, 0] as [number, number, number], n: [0.6, 0.8, 5e-5] as [number, number, number] };
+    const a = angNominal(q);
+    expect(a.ref).toBeTruthy();
+    expect(a.value).toBeGreaterThan(30);
+    expect(angLabel(q, "F1")).not.toMatch(/od osy\s*$/);
+  });
+
+  it("REG4-2-2: tažná pružina s očky – dokótovat + tabulka pružiny, R8 úplná bez úhlů čelních ploch drátu, export projde", async () => {
+    const x = await runLines([
+      'nový díl "Pružina T12"',
+      "pružina tažná d 2 De 16 n 10,5 F0 8 očka boční",
+      "výkres A3 na šířku pohledy přední,levý měřítko 2:1",
+      "výkres tabulka pružiny ano",
+      "výkres dokótovat",
+      "výkres export pdf",
+    ]);
+    expect(x.txt).not.toMatch(/úhel šikmé plochy/);
+    expect(x.txt).not.toMatch(/drawing\.dims-incomplete/);
+    expect(x.pdfs).toHaveLength(1);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.unchecked.join(" ")).toMatch(/konce drátu pružiny/);
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+  }, T);
+
+  it("REG4-2-2: poloviční očko – oblouky oček R16 nekontroluje (tabulka pružiny), list bez ✗ arc-center", async () => {
+    const x = await runLines([
+      'nový díl "Pružina T13"',
+      "pružina tažná d 2 De 16 n 10,5 F0 8 očka boční očko2 poloviční",
+      "výkres A3 na šířku pohledy přední,levý měřítko 2:1",
+      "výkres dokótovat",
+      "výkres stav",
+    ]);
+    const sh = (await x.sheet())!;
+    expect(sh.cc.items).toHaveLength(0);
+    expect(sh.cc.spring ?? 0).toBeGreaterThan(0);
+    expect(x.txt).not.toMatch(/drawing\.arc-center/);
+    expect(x.txt).toMatch(/oblouky pružiny \(očka, háky\)/);
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+  }, T);
+
+  it("RPL-67_pruzina_vykres: tlačná pružina s broušenými konci – žádný požadavek úhlu stoupání drátu, R8 úplná", async () => {
+    const x = await runLines([
+      'nový díl "Pružina T14"',
+      "pružina tlačná d 2,5 De 20 L0 45 n 7 konce broušené",
+      "výkres A3 pohledy přední,horní pružiny plně",
+      "výkres pružiny zjednodušeně",
+      "výkres stav",
+    ]);
+    expect(x.txt).not.toMatch(/úhel šikmé plochy|poloha šikmé plochy/);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.items.some((q) => q.ang)).toBe(false);
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+  }, T);
+
+  it("díl bez pružiny: malé šikmé plochy dál žádají úhel (výjimka jen pro drát pružiny)", async () => {
+    const x = await runLines(['nový díl "Klín T15"', "skica XZ: čára 0 0 80 0 80 20 40 40 0 40 uzavřít", "vysunout 50", "výkres A3 na šířku pohledy přední,horní", "kótovat nic"]);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.items.some((q) => q.ang?.kind === "plane")).toBe(true);
   }, T);
 });
