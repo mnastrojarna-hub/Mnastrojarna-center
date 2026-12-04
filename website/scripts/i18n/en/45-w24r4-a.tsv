@@ -138,3 +138,6 @@ zap	on
 zbylé úseky {0}	remaining segments {0}
 změněno měřítko	scaled
 zrcadlit e1 [e2 …] osa e3 · osa x1 y1 x2 y2 · osa X|Y – zrcadlené kopie (jako nástroj Zrcadlit ve skicáři)	mirror e1 [e2 …] axis e3 · axis x1 y1 x2 y2 · axis X|Y – mirrored copies (like the Mirror tool in the sketcher)
+# název oddílu návodu pro AI (tr(název) ve výsledcích „nápověda hledat …“)
+#!dynamic
+Ruční nástroje skicáře textem – oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, uchopení	Sketcher hand tools as text – trim, extend, split, corner, move, copy, rotate, mirror, scale, pattern, snap

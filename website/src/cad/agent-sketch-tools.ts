@@ -146,6 +146,8 @@ export const TOOL_WORDS = {
   sketch: W("skica", "náčrt", "nacrt", "sketch", "skizze"),
 };
 const CORNER = W("roh", "rohu", "corner", "ecke");
+/** slova nástrojů skici bez 3D významu – samotné slovo vypíše zápis příkazu (prodloužit, rotovat, zrcadlit… mají vlastní 3D příkaz) */
+const BARE_USE = W("oříznout", "oriznout", "ořízni", "orizni", "trim", "stutzen", "zuschneiden", "rozložit", "rozlozit", "explode", "zerlegen", "otočit", "otocit", "měřítko", "meritko", "skalieren");
 const SKETCH_KW = W("skica", "skice", "sketch", "skizze");
 const BY = W("o", "by", "um", "delta");
 const FROM = W("z", "ze", "od", "from", "von", "base", "zakladni");
@@ -266,6 +268,17 @@ export function parseSketchToolLine(line: string): SketchToolParse | null {
     const [id, end] = first.split(".");
     return keep({ kind: "extend", id, end });
   }
+  // samotné slovo nástroje, které nemá 3D význam (oříznout, rozložit, otočit, měřítko): zápis místo „neznámý příkaz“
+  if (!tk.length && BARE_USE.has(head))
+    throw new Error(
+      isTool("trim")
+        ? tr("oříznout e3 [u x y] – úsek entity e3 u bodu x y se odstraní (bez bodu celá entita mezi průsečíky, je-li jediný úsek)")
+        : isTool("explode")
+          ? tr("rozložit e3 [e4 …] – obdélník, mnohoúhelník, drážka a lomená čára se rozloží na úsečky a oblouky")
+          : isTool("rotate")
+            ? tr("otočit e1 [e2 …] o úhel [kolem x y] – kladný úhel proti směru hodin, střed bez zadání = počátek")
+            : tr("měřítko e1 [e2 …] k [kolem x y] – k > 0 (2 = dvojnásobek), střed bez zadání = počátek"),
+    );
   if (!isId(first)) return null;
   if (isTool("trim") || isTool("extend")) {
     const kind = isTool("trim") ? "trim" : "extend";

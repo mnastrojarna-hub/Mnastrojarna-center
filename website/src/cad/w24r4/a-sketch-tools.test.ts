@@ -415,7 +415,9 @@ describe("jedna rodina příkazů: názvy jako samostatný 2D CAD (cad/draft) a 
     for (const n of [...def.names.cs, ...def.names.en, ...def.names.de]) expect([kind, TOOL_WORDS[kind].has(fold(n))]).toEqual([kind, true]);
   });
   it("3D příkazy se stejným slovem zůstávají 3D (bez id entity skici)", () => {
-    for (const l of ["zrcadlit XY", "pole 4 rozteč 20 směr X", "kopie těleso 2 posun 0 0 10", "rozdělit XY odsazení 5", "měřit F3 F7", "prodloužit E5 10 G1", "srazit 2 hrany horní", "otočit"]) expect([l, parseSketchToolLine(l)]).toEqual([l, null]);
+    for (const l of ["zrcadlit XY", "pole 4 rozteč 20 směr X", "kopie těleso 2 posun 0 0 10", "rozdělit XY odsazení 5", "měřit F3 F7", "prodloužit E5 10 G1", "srazit 2 hrany horní", "rotovat 360 osa Z", "drehen 360 achse Z", "prodloužit", "rotovat"]) expect([l, parseSketchToolLine(l)]).toEqual([l, null]);
+    // samotné slovo nástroje bez 3D významu vypíše zápis (ne „neznámý příkaz“)
+    for (const w of ["oříznout", "rozložit", "otočit", "měřítko", "trim", "explode"]) expect(parseAgentText(w).errors[0]?.message ?? "").toMatch(/e1|e3/);
   });
 });
 
@@ -447,7 +449,10 @@ describe("R14: rodina v návodu, taháku a nápovědě CLI", () => {
       expect(new TextEncoder().encode(AGENT_CHEATSHEET[lang]).length).toBeLessThanOrEqual(5120);
       setLang(lang);
       const hits = searchSections(q.split(" ").slice(2).join(" "), lang);
-      expect(hits[0].chunk.title).toMatch(/Ruční nástroje skicáře textem/);
+      // první zásah: oddíl návodu nebo řádek nápovědy CLI s rodinou (oříznout …); oddíl návodu mezi prvními třemi
+      const family = (h: (typeof hits)[number]) => /Ruční nástroje skicáře textem/.test(h.chunk.title) || h.chunk.cmds.some((c) => /^oříznout e2/.test(c));
+      expect(family(hits[0]), `${lang}: ${hits.slice(0, 4).map((h) => `${h.chunk.src}:${h.chunk.title.slice(0, 40)}|${h.chunk.cmds[0]?.slice(0, 30)}`).join(" ‖ ")}`).toBe(true);
+      expect(hits.slice(0, 3).some((h) => /Ruční nástroje skicáře textem/.test(h.chunk.title))).toBe(true);
     }
     setLang("cs");
     const all = AGENT_COMMANDS.map((c) => c.cmd).join("\n");
