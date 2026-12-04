@@ -583,7 +583,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       await dlg.waitFor({ timeout: 10000 });
       // panel stranou od modelu (tažením za záhlaví), ať klik do modelu nepadne na dialog
       const pb = await dlg.evaluate((el) => { const r = el.closest('.absolute').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width }; });
-      const cv = await p.locator('canvas').first().boundingBox();
+      const cv = await p.evaluate(() => { const r = [...document.querySelectorAll('canvas')].map((c) => c.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; return { x: r.x, y: r.y, width: r.width, height: r.height }; });
       await p.mouse.move(pb.x + 60, pb.y + 12); await p.mouse.down(); await p.mouse.move(cv.x + cv.width - pb.w - 10 + 60, cv.y + 10, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(300);
       await p.locator('[data-weld-field="size"]').fill('5'); await p.keyboard.press('Tab');
       await p.locator('[data-weld-field="process"]').selectOption('135');

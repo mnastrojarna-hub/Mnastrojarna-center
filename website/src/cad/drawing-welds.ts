@@ -12,6 +12,7 @@ import { weldInfoOf } from "./ext/weld-table";
 import { symbolData, symbolText, weldSymbolGeometry, type SymbolData, type SymbolKind } from "./ext/weld-symbol";
 import type { WeldAnchor, WeldInfo } from "./ext/weld-calc";
 import { tagUnit } from "./drawing-units";
+import { segmentsCross } from "./drawing-balloons";
 
 export type WeldMark = { id: string; label: string; sym: SymbolData; anchor: WeldAnchor | null };
 
@@ -98,8 +99,9 @@ function segHitsRect(A: Vec2, B: Vec2, r: Rect): boolean {
 /**
  * Nakreslí značky do listu. `views` = pravoúhlé pohledy (bez izometrie), `busy` = obsazená místa (pohledy, razítko, tabulky),
  * `bounds` = vnitřek rámu. Vrací počet umístěných značek a texty legendy (ruční značky bez hrany).
+ * `cross` = čáry, které odkazová čára značky nesmí křížit (U12, w24r4-ux2: odkazové čáry pozic na výkresu sestavy).
  */
-export function weldSymbolsOnSheet(marks: WeldMark[], views: WeldView[], polys: Poly[], texts: DText[], bounds: { left: number; right: number; top: number; bottom: number }, busy: Rect[] = []): { placed: number; legend: number } {
+export function weldSymbolsOnSheet(marks: WeldMark[], views: WeldView[], polys: Poly[], texts: DText[], bounds: { left: number; right: number; top: number; bottom: number }, busy: Rect[] = [], cross: [Vec2, Vec2][] = []): { placed: number; legend: number } {
   const used: Rect[] = [];
   let placed = 0;
   const legend: WeldMark[] = [];
@@ -144,7 +146,7 @@ export function weldSymbolsOnSheet(marks: WeldMark[], views: WeldView[], polys: 
     const others = views.filter((o) => o !== v).map((o) => ({ x: o.rect[0], y: o.rect[1], w: o.rect[2], h: o.rect[3] }));
     const fit = (k: Vec2, f: boolean, from: Vec2 = tip) => {
       const rr = rectOf(k, f);
-      return rr.x >= bounds.left && rr.x + rr.w <= bounds.right && rr.y >= bounds.top && rr.y + rr.h <= bounds.bottom && !used.some((u) => hit(u, rr)) && !busy.some((u) => hit(u, rr)) && !others.some((o) => segHitsRect(from, k, o));
+      return rr.x >= bounds.left && rr.x + rr.w <= bounds.right && rr.y >= bounds.top && rr.y + rr.h <= bounds.bottom && !used.some((u) => hit(u, rr)) && !busy.some((u) => hit(u, rr)) && !others.some((o) => segHitsRect(from, k, o)) && !cross.some(([c, d]) => segmentsCross(from, k, c, d) || segHitsRect(c, d, rr));
     };
     let ok = false;
     let tipAt = tip;
@@ -158,6 +160,11 @@ export function weldSymbolsOnSheet(marks: WeldMark[], views: WeldView[], polys: 
     for (let j = 0; j < 14; j++) tries.push({ k: [tip[0] + dx * (t + 10 + j * 7), tip[1] + dy * (t + 10 + j * 7)], other: false });
     if (back) for (let j = 0; j < 14; j++) tries.push({ k: [back[0] - dx * (tb + 10 + j * 7), back[1] - dy * (tb + 10 + j * 7)], other: true });
     for (let k = 1; k < 24; k++) tries.push({ k: [knee[0], knee[1] + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 9], other: false });
+    // U12 (w24r4-ux2): až nakonec vodorovně ven z pohledu (bližší strana první) ve výšce šipky a kolem – když nad / pod pohledem
+    // není místo nebo by odkaz křížil odkazové čáry pozic; dřívější pokusy mají přednost, rozvržení, která už vyšla, se nemění
+    for (const side of tip[0] - rx > rx + rw - tip[0] ? [1, -1] : [-1, 1])
+      for (let j = 0; j < 8; j++)
+        for (let k = 0; k < 9; k++) tries.push({ k: [side > 0 ? rx + rw + 10 + j * 7 : rx - 10 - j * 7, tip[1] + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 9], other: false });
     for (const tr0 of tries) {
       const kk = tr0.k;
       for (const f of [kk[0] < cx, kk[0] >= cx]) {

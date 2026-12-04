@@ -10,6 +10,7 @@ import { parseAgentText } from "../agent";
 import type { EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runScript } from "../engine/run";
+import { formatConsole } from "../engine/protocol";
 import { realHost } from "../w22/real-host";
 import { asmWeldMarks, asmWeldOptText, asmWeldsScript, mergeSym, WELD_DEFAULT } from "../asm-weld";
 import { symbolData } from "../ext/weld-symbol";
@@ -141,6 +142,18 @@ describe("U12 – jádro: dotyk, hrana spoje, výkres sestavy", () => {
     const line = script.split("\n").find((l) => l.startsWith("sestava svar "))!;
     expect(line).toBe(`sestava svar #2 #1 hrana E${found} koutový a6 délka 50 metoda 135 název "Kořen"`);
     expect(asmWeldsScript(doc, () => null).skipped).toBe(1);
+  }, 300_000);
+
+  it("výkres sestavy s pozicemi: odkaz značky nekříží odkazové čáry pozic (bez ⚠ překryvu), značka je na listu", async () => {
+    // čep na desce (kontakt): nad pohledem není místo a dolů vedou odkazové čáry pozic – značka jde vodorovně ven z pohledu
+    const ws = new MemoryWorkspace();
+    const h = host();
+    const r = await runScript(ws, ['nový díl "Deska"', "kvádr 100 60 12", "díra 21 hloubka 8 dno ploché v 25 30", 'nový díl "Čep"', "válec 20 30", 'nová sestava "Sestava"', 'vložit "Deska" v 0 0 0 ukotvit jako "D1"', 'vložit "Čep" v 25 30 12 jako "K48"', 'sestava vazba souosost "K48" Ø20 "D1" Ø21', 'sestava vazba kontakt "K48" -Z "D1" horní', 'sestava svar "K48" "D1" a3', "výkres A3 pohledy přední,iso", "výkres kusovník ano", "výkres stav", "výkres export svg"].join("\n"), h);
+    const overlap = r.entries.filter((e) => e.code === "drawing.overlap");
+    expect(overlap.map((e) => e.text)).toEqual([]);
+    expect(formatConsole(r)).toMatch(/Překryvy na listu: 0 /);
+    const files = [...(h.files as unknown as { files: Map<string, { data: Uint8Array }> }).files];
+    expect(new TextDecoder().decode(files.find(([n]) => n.endsWith(".svg"))![1].data)).toContain(">a3<");
   }, 300_000);
 });
 
