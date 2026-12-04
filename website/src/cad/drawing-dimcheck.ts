@@ -13,6 +13,7 @@ import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, s
 import { annToSheet } from "./drawing";
 import { centerCheck } from "./drawing-centers";
 import { dimRuleIssues } from "./drawing-dimrules";
+import { clearDims, type ClearMove } from "./drawing-dims-clear";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
@@ -159,6 +160,8 @@ export type FillResult = {
   failed: { item: DimReq; why: string }[];
   /** kontrola po doplnění */
   after: DimCompleteResult | null;
+  /** doplněné kóty přesunuté mimo překryv (OPP1-23 – jen s `base`) */
+  moved?: ClearMove[];
 };
 
 const LIN = new Set(["horizontal", "vertical"]);
@@ -203,7 +206,7 @@ const sugLen = (d: DimSuggestion) => ("p1" in d ? Math.hypot(d.p2[0] - d.p1[0], 
  * směru nejkratší kóta nejblíž obrysu (C6), řada pokračuje za kótami, které na listu už jsou. `passes` > 1 = opakovat, dokud
  * něco přibývá (dokótovat: kóta polohy může odkrýt další položku řetězu).
  */
-export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { which?: "all" | "size" | "pos"; only?: (q: DimReq, i: number) => boolean; passes?: number } = {}): FillResult {
+export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, opt: { which?: "all" | "size" | "pos"; only?: (q: DimReq, i: number) => boolean; passes?: number; /** výsledek listu BEZ poznámek – doplněné kóty se rozmístí bez překryvů (OPP1-23) */ base?: DrawingResult } = {}): FillResult {
   let anns = [...anns0];
   const added: FillResult["added"] = [];
   const failedM = new Map<string, { item: DimReq; why: string }>();
@@ -341,10 +344,29 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     }
     if (!done) break;
   }
+  // OPP1-23: doplněná kóta, jejíž text překrývá obrys / jiný text / tabulku, se odsune do volné řady mimo obrys (Ø / R odkazem
+  // ven z obrysu) – měřené body zůstanou; přesun nesmí zhoršit úplnost kót ani určení středů oblouků
+  let moved: ClearMove[] = [];
+  if (opt.base && r && added.length) {
+    const r0 = r;
+    const c0 = centerCheck(res.views, anns, o).ok;
+    const guard = (next: DrawingAnnotation[]) => {
+      const r2 = sheetDimCheck(doc, res, next, o);
+      return !!r2 && missingItems(r2).length <= missingItems(r0).length && r2.size.ok >= r0.size.ok && r2.pos.ok >= r0.pos.ok && centerCheck(res.views, next, o).ok >= c0;
+    };
+    const cl = clearDims(opt.base, anns, added.map((x) => x.ann.id), guard);
+    if (cl.moved.length) {
+      const byId = new Map(cl.anns.map((a) => [a.id, a]));
+      for (const x of added) x.ann = byId.get(x.ann.id) ?? x.ann;
+      anns = cl.anns;
+      r = sheetDimCheck(doc, res, anns, o);
+      moved = cl.moved;
+    }
+  }
   // položka, kterou později splnila jiná kóta (řetěz), už nechybí
   const still = new Set(r ? missingItems(r).map((q) => q.id) : []);
   const failed = [...failedM.values()].filter((f) => still.has(f.item.id));
-  return { anns, added, failed, after: r };
+  return { anns, added, failed, after: r, ...(moved.length ? { moved } : {}) };
 }
 
 /** proč kontrola pro položku kótu nenavrhla (Q-X6 – u každé položky důvod) */

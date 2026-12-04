@@ -1521,6 +1521,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                 <DimCheckPanel
                   doc={doc}
                   out={out}
+                  base={res}
                   ann={ann}
                   opts={opts}
                   flash={flash}

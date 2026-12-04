@@ -263,9 +263,36 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(errs(g.r, "drawing.dims-incomplete")).toEqual([]);
     expect(errs(g.r, "drawing.dim-untoleranced-functional")).toEqual([]);
     expect(pdfs(g.host.files).length, g.txt).toBe(1);
+    // OPP1-23: kolo s nábojem po dokótování a tolerancích bez překryvů – HOTOVO (dřív „Ø20 H7 (+0,021/0)“ a „20“ přes obrys = PRACOVNÍ)
+    expect(codes(g.r, "drawing.overlap"), g.txt).toEqual([]);
+    expect(codes(g.r, "drawing.output-ready").length, g.txt).toBe(1);
+    expect(g.txt).toMatch(/odsunuto bez překryvu/);
     const plain = await run(['nový díl "Kolo V13"', "kolo čelní m 2 z 24 b 20 díra 20", "výkres A3", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
     expect(codes(plain.r, "drawing.output-ready").length, plain.txt).toBe(1);
   }, 300_000);
+  /** katalogové kolo → dokótovat → tolerance díry s perem (H7) a šířky drážky (JS9) → export: HOTOVO, žádný překryv na listu */
+  const gearSheet = async (name: string, gear: string, tols: string[]) => {
+    const x = await run([`nový díl "${name}"`, gear, "výkres A3", "výkres dokótovat", ...tols, "výkres stav", "výkres export pdf"]);
+    expect(codes(x.r, "drawing.overlap"), x.txt).toEqual([]);
+    expect(errs(x.r, "drawing.dims-incomplete"), x.txt).toEqual([]);
+    expect(codes(x.r, "drawing.output-ready").length, x.txt).toBe(1);
+    expect(pdfs(x.host.files).length, x.txt).toBe(1);
+    return x;
+  };
+  it("OPP1-23 (R21): katalogová kola S NÁBOJEM – dokótovat a tolerance rozmístí kóty bez překryvu s obrysem / texty / tabulkou ozubení → HOTOVO", async () => {
+    const h = await gearSheet("Kolo V24", "kolo šikmé m 2 z 30 b 18 díra 25 pero náboj 45 12 obě strany", ["výkres tolerance Ø25 H7", "výkres tolerance 8 JS9"]);
+    expect(h.txt).toMatch(/rozmístěno bez překryvů: /);
+    await gearSheet("Řetězka V25", "kolo řetězové 08B z 19 díra 25 pero náboj 50 25", ["výkres tolerance Ø25 H7", "výkres tolerance 8 JS9"]);
+    await gearSheet("Kolo V26", "kolo kuželové m 2 z 20 díra 15 pero náboj 30 12", ["výkres tolerance Ø15 H7", "výkres tolerance 5 JS9"]);
+    await gearSheet("Kolo V27", "kolo čelní m 2 z 24 b 20 díra 20 náboj 40 15", []);
+  }, 600_000);
+  it("OPP1-23 (R21 / R22): katalogová kola BEZ NÁBOJE – tabulka ozubení nepřekryje pohled (mřížka ji obchází), kóty drážky od osy díry → HOTOVO", async () => {
+    // m3 z40 (Ø126) na A3: dřív „Tabulka ozubení překrývá pohled Zleva“ a polohy drážky ∓4 nesplněné (díra jen popisem „Ø30 skrz“)
+    const a = await gearSheet("Kolo V28", "kolo čelní m 3 z 40 b 30 díra 30 pero", ["výkres tolerance Ø30 H7", "výkres tolerance 8 JS9"]);
+    expect(a.txt).not.toMatch(/Tabulka ozubení překrývá/);
+    expect(a.txt).toMatch(/Úplnost kót po dokótování: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
+    await gearSheet("Kolo V29", "kolo čelní m 2 z 30 b 20 díra 25 pero", ["výkres tolerance Ø25 H7", "výkres tolerance 8 JS9"]);
+  }, 600_000);
   it("OPP1-17 / OPP1-18 (R8): roztečná kružnice + „n× … rovnoměrně“ určuje polohy děr pole, souosý středový otvor polohu nepotřebuje – návodový příklad B exportuje", async () => {
     const f = await run(['nový díl "Příruba V14"', "válec 120 10", "válec 10 20 v 45 0 -5 odebrat", "pole kruhové 6", "výkres A3 na šířku pohledy přední,horní", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
     expect(f.txt).toMatch(/Úplnost kót po dokótování: velikosti 5\/5 · polohy 8\/8/);
@@ -298,6 +325,31 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(sh.txt).not.toMatch(/R1,708|R0,683/);
     expect(sh.txt).toMatch(/Úplnost kót po dokótování: velikosti 8\/8/);
   }, 300_000);
+  it("OPP1-20 (R16): plech s prolisem a lemem díry – tečné oblouky R1 / R2,5 tvářeného prvku určuje tečnost a R (bez značky a polohy) → dokótovat → HOTOVO", async () => {
+    const SHEET = ['nový díl "Plech V30"', "skica XY: obdélník 120 80", "prvek sheet.base sketchId=$last t=1,5 r=1", "plech prolis 12 2 v 45 -15 v 45 15", "plech lem díry 8 3 v -45 -25 dolů", "výkres A3 na šířku pohledy přední,horní"];
+    // dřív „Středy oblouků (R16): 12/16 určeno – R2,5 … chybí poloha středu vodorovně“ → ✗ a export odmítnut
+    const a = await run([...SHEET, "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(a.txt).toMatch(/Středy oblouků \(R16\): (\d+)\/\1 určeno/);
+    expect(a.txt).not.toMatch(/R2,5 \[pohled/);
+    expect(codes(a.r, "drawing.arc-center"), a.txt).toEqual([]);
+    expect(codes(a.r, "drawing.output-ready").length, a.txt).toBe(1);
+    expect(pdfs(a.host.files).length, a.txt).toBe(1);
+    // s řezem prolisem (řez přidaný před dokótováním): kóty se rozmístí bez překryvu, HOTOVO
+    const b = await run([...SHEET, "výkres řez XZ odsazení 15", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(b.txt).toMatch(/Středy oblouků \(R16\): (\d+)\/\1 určeno/);
+    expect(codes(b.r, "drawing.overlap"), b.txt).toEqual([]);
+    expect(codes(b.r, "drawing.output-ready").length, b.txt).toBe(1);
+  }, 600_000);
+  it("OPP1-20 (R16): skutečná chyba se hlídá dál – výřez R10 mimo osu na hraně desky (oblouk končí v rohu) bez polohy středu = ✗ a export odmítnut; dokótovat ji doplní", async () => {
+    const NOTCH = ['nový díl "Deska V31"', "kvádr 120 80 2", "válec 20 10 v 40 80 -1 odebrat", "výkres A3 na šířku pohledy přední,horní"];
+    const bad = await run([...NOTCH, "kótovat nic", "výkres kóta vodorovně pohled horní 0 0 120 0 odsazení -10", "výkres stav", "výkres export pdf"]);
+    expect(bad.txt).toMatch(/Středy oblouků \(R16\): 0\/1 určeno – R10 \[pohled horní, střed 40; 80\]: chybí poloha středu vodorovně/);
+    expect(errs(bad.r, "drawing.arc-center").length, bad.txt).toBeGreaterThan(0);
+    expect(pdfs(bad.host.files)).toEqual([]);
+    const ok = await run([...NOTCH, "kótovat nic", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(ok.txt).toMatch(/Středy oblouků \(R16\): 1\/1 určeno/);
+    expect(codes(ok.r, "drawing.output-ready").length, ok.txt).toBe(1);
+  }, 600_000);
   it("OPP1-22 (R22a): tabulka ozubení čelního kola nese stupeň přesnosti ISO 1328-1 (výchozí 8, zadatelný „přesnost 7“)", async () => {
     const a = await run(['nový díl "Kolo V20"', "kolo čelní m 2 z 24 b 20 díra 20", "kolo tabulka"]);
     expect(a.txt).toMatch(/Stupeň přesnosti\s+= 8 ISO 1328-1/);

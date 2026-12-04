@@ -19,6 +19,8 @@ type Props = {
   doc: CadDoc;
   /** výsledek listu s poznámkami listu */
   out: DrawingResult | null;
+  /** výsledek listu BEZ poznámek – doplněné kóty se rozmístí bez překryvů s obrysem a texty (OPP1-23) */
+  base?: DrawingResult | null;
   ann: DrawingAnnotation[];
   opts: Partial<DrawingOptions>;
   /** přidat kóty (návrh kontroly) do poznámek listu */
@@ -37,7 +39,7 @@ type Props = {
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onFocus, focusId, onRefind }: Props) {
+export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, children, onFocus, focusId, onRefind }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
@@ -80,12 +82,12 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children, onF
     );
   /** doplnit chybějící kóty (jedna cesta s `výkres doplnit kóty` / `výkres dokótovat` – každá kóta ověřená kontrolou) */
   const add = (only?: DimReq) => {
-    const f = fillDims(doc, out, ann, opts, { which: "all", passes: only ? 1 : 4, ...(only ? { only: (q: DimReq) => q.id === only.id } : {}) });
+    const f = fillDims(doc, out, ann, opts, { which: "all", passes: only ? 1 : 4, ...(only ? { only: (q: DimReq) => q.id === only.id } : {}), ...(base ? { base } : {}) });
     const made = f.added.map((x) => x.ann);
     setFailed(f.failed.map((x) => ({ id: x.item.id, label: x.item.label, why: x.why })));
     if (made.length) onAdd(made);
     if (only?.id === focusId) onFocus?.(null);
-    flash?.(made.length ? tr("Přidáno kót: {0}{1}", made.length, f.failed.length ? tr(" · nejde automaticky: {0}", f.failed.length) : "") : tr("Kótu nejde navrhnout automaticky: {0} – použijte nástroj Kóta", f.failed.map((x) => x.item.label).join("; ") || "—"));
+    flash?.(made.length ? tr("Přidáno kót: {0}{1}", made.length, f.failed.length ? tr(" · nejde automaticky: {0}", f.failed.length) : "") + (f.moved?.length ? tr(" · rozmístěno bez překryvů: {0}", f.moved.length) : "") : tr("Kótu nejde navrhnout automaticky: {0} – použijte nástroj Kóta", f.failed.map((x) => x.item.label).join("; ") || "—"));
   };
   const focus = (q: DimReq) => {
     if (!onFocus) return;

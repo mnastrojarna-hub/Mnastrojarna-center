@@ -26,6 +26,7 @@ import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue } from "./reference/gate";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
 import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
+import { clearDims } from "./drawing-dims-clear";
 import { leaderIssue } from "./drawing-notes-place";
 import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
@@ -1033,10 +1034,12 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const wr = withAnnotations(res, anns0);
       const dc = sheetDimCheck(doc, wr, anns0, o);
       if (!dc) throw new Error(cmd.full ? tr("výkres dokótovat: jen u výkresu dílu (list sestavy: výkres kontrola kót)") : tr("výkres doplnit kóty: jen u výkresu dílu"));
-      const f = fillDims(doc, wr, anns0, o, { which: cmd.what, passes: cmd.full ? 4 : 1, ...(cmd.only ? { only: (_q: DimReq, i: number) => cmd.only!.includes(i) } : {}) });
+      const f = fillDims(doc, wr, anns0, o, { which: cmd.what, passes: cmd.full ? 4 : 1, base: res, ...(cmd.only ? { only: (_q: DimReq, i: number) => cmd.only!.includes(i) } : {}) });
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann))} ${annLabel(res.views, x.ann)} (${x.item.label})`);
       if (added.length) put({ ...sheet(), annotations: f.anns });
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
+      // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
+      if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
       return done({ changed: added.length > 0, open: added.length > 0 });
@@ -1157,9 +1160,22 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
         return a;
       });
-      put({ ...sheet(), annotations: next });
+      // OPP1-23: text kóty prodloužený o toleranci („Ø20 H7 (+0,021/0)“) by překryl obrys / jiný text → kóta se odsune do volné
+      // řady mimo obrys (Ø odkazem ven); měřené body zůstanou, přesun se ohlásí (nic tichého)
+      let laid = next;
+      let movedTxt = "";
+      if (h.type === "dim" || h.type === "callout") {
+        const base = views === res.views ? res : await computeSheet();
+        const cl = clearDims(base, next, [h.id], (cand) => centerCheck(base.views, cand, so).ok >= centerCheck(base.views, next, so).ok);
+        if (cl.moved.length) {
+          laid = cl.anns;
+          const m = cl.moved[0];
+          movedTxt = m.to.ang !== undefined ? tr(" · odsunuto bez překryvu (odkaz {0}°, {1} mm)", fmtN(((-m.to.ang % 360) + 360) % 360), fmtN(m.to.offset)) : tr(" · odsunuto bez překryvu (odsazení {0})", fmtN(m.to.offset));
+        }
+      }
+      put({ ...sheet(), annotations: laid });
       const dev = iso ? fitSuffix(nominal, iso, cmd.show ?? h.tolShow ?? so.fitShow ?? "dev") : "";
-      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, next.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted);
+      log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, laid.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted + movedTxt);
       return done({ changed: true, open: false });
     }
     case "views": {

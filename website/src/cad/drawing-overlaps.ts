@@ -79,7 +79,7 @@ function segPointDist(a: Vec2, b: Vec2, c: Vec2): { dist: number; t: number } {
 }
 
 /** úsečka protíná obdélník (Liang–Barsky) */
-function segInBox(a: Vec2, b: Vec2, r: Box): boolean {
+export function segInBox(a: Vec2, b: Vec2, r: [number, number, number, number]): boolean {
   let t0 = 0;
   let t1 = 1;
   const dx = b[0] - a[0];
@@ -281,4 +281,53 @@ export function overlapIssueText(o: SheetOverlaps): string | null {
   if (!o.total) return null;
   const ex = o.hits.slice(0, 3).map((h) => h.what).join("; ");
   return tr("{0} překryvů – {1}; např. {2} – {3}", o.total, OVERLAP_KINDS.filter((k) => o.byKind[k]).map((k) => `${overlapKindText(k)} ${o.byKind[k]}`).join(", "), ex, overlapAdvice(o));
+}
+
+/**
+ * Sonda překryvů pro rozmístění kót (vlna 24, kolo 4 – OPP1-23: `výkres dokótovat`, `výkres tolerance`, GUI „Doplnit vše“):
+ * kontext listu (geometrie pohledů, texty mimo tabulky, tabulky, balónky, rám) se postaví jednou a `textHits(texts)` vrátí,
+ * kolik překryvů by přidaly nové texty – stejná kritéria jako `sheetOverlaps` (text × text, text × geometrie, text přes rám),
+ * přísněji jen tam, kde `sheetOverlaps` text v tabulce nevidí (text kóty v tabulce / razítku je také překryv).
+ * `lineHits(segs)` = úsečky kóty přes texty kontextu (kótovací / odkazová čára přes cizí číslo).
+ */
+export class OverlapProbe {
+  private readonly geo = new SegIndex();
+  private readonly boxes: Box[];
+  private readonly tables: Box[];
+  private readonly balloons: Box[];
+  private readonly frame: Box | null;
+  constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">) {
+    for (const p of res.polys) {
+      if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin")) continue;
+      for (let i = 0; i + 1 < p.pts.length; i++) this.geo.add(p.pts[i], p.pts[i + 1]);
+    }
+    this.tables = (res.tables ?? []).map(rbox);
+    this.balloons = (res.balloons ?? []).filter((b) => b.a && b.r).map((b) => [b.x - (b.r ?? 4), b.y - (b.r ?? 4), b.x + (b.r ?? 4), b.y + (b.r ?? 4)] as Box);
+    this.frame = res.frameRect ? rbox(res.frameRect) : null;
+    this.boxes = res.texts.filter((t) => t.s.trim()).map((t) => textBox(t) as Box).filter((b) => !this.tables.some((t) => inside(shrink(b, 0.3), t)));
+  }
+  /** překryvy, které přidají texty `texts` (každý text nejvýš jednou) */
+  textHits(texts: readonly DText[]): number {
+    let n = 0;
+    for (const t of texts) {
+      if (!t.s.trim()) continue;
+      const box = textBox(t) as Box;
+      const a = shrink(box, 0.25);
+      const g = shrink(box, 0.35);
+      if (this.boxes.some((b) => hit(a, shrink(b, 0.25)))) n++;
+      else if (this.geo.near(g).some(([p, q]) => segInBox(p, q, g))) n++;
+      else if (this.tables.some((b) => hit(g, b)) || this.balloons.some((b) => hit(g, b))) n++;
+      else if (this.frame && !inside(shrink(box, 0.3), this.frame)) n++;
+    }
+    return n;
+  }
+  /** úsečky (kótovací, pomocné, odkazové čáry) přes texty kontextu */
+  lineHits(segs: readonly [Vec2, Vec2][]): number {
+    let n = 0;
+    for (const b of this.boxes) {
+      const s = shrink(b, 0.2);
+      if (segs.some(([p, q]) => segInBox(p, q, s))) n++;
+    }
+    return n;
+  }
 }

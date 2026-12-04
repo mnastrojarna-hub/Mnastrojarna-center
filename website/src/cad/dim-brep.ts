@@ -471,11 +471,24 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
   // k ose díry (ISO 129-1 – souměrnost k ose) určuje polohu obou boků
   const axes = [...f.centers];
   for (const x of f.circ) {
-    if (x.kind === "rad" || x.r === undefined) continue;
+    if (x.kind === "rad") continue;
+    let c: Vec2 | null = x.r === undefined ? null : x.c;
+    // popis díry bez osové kružnice (Chytré kóty „Ø30 skrz“ u díry kola bez náboje – OPP1-23): střed je osa válce tělesa
+    // o poloměru Ø/2 podél směru pohledu, na jehož obvodu leží šipka popisu
+    if (!c && x.tip && x.kind === "dia") {
+      const rr = x.value / 2;
+      for (const q of sizes)
+        for (const cy of q.brepGeom?.cyls ?? []) {
+          if (c || !eq(cy.r, rr) || Math.abs(Math.abs(dot(cy.dir, x.cam.d)) - 1) > 1e-6) continue;
+          const cc = projQ(x.cam, cy.p);
+          if (Math.abs(Math.hypot(x.tip[0] - cc[0], x.tip[1] - cc[1]) - rr) < Math.max(0.05, rr * 0.02)) c = cc;
+        }
+    }
+    if (!c) continue;
     const ax = axisK(x.cam.x);
     const up = axisK(upOf(x.cam));
-    if (ax) axes.push({ k: ax.k, c: x.c[0] * ax.s });
-    if (up) axes.push({ k: up.k, c: -x.c[1] * up.s });
+    if (ax) axes.push({ k: ax.k, c: c[0] * ax.s });
+    if (up) axes.push({ k: up.k, c: -c[1] * up.s });
   }
   for (let it = 0; it < 4; it++)
     for (const cl of axes) {
