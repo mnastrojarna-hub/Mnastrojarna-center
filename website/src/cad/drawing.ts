@@ -2430,12 +2430,37 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
 
   // tabulka děr: značky v pohledu
   if (holeRows.length) {
+    const marks: { h: (typeof holeRows)[number]; p: Placed; q: Vec2 }[] = [];
     for (const h of holeRows) {
       const p = placed.get(h.view);
       if (!p) continue;
       const q = toSheet(p, h.c);
       polys.push({ layer: "dim", pts: [[q[0] - 2, q[1]], [q[0] + 2, q[1]]] }, { layer: "dim", pts: [[q[0], q[1] - 2], [q[0], q[1] + 2]] });
-      texts.push({ x: q[0] + 1.2, y: q[1] - 1.2, s: h.tag, size: 2.5, layer: "dim" });
+      marks.push({ h, p, q });
+    }
+    // vlna 24, kolo 6 (vd1 – REG4-2-9): písmeno díry (A1 …) mimo kružnici díry, obrys, osy a jiné texty – šikmo u kružnice,
+    // první volné místo (vpravo nahoře, vlevo nahoře, vpravo dole, vlevo dole; dál od díry); dřív 1,2 mm od středu = přes
+    // kružnici Ø8 v 1:1 (⚠ text × geometrie u každé díry → stav výstupu pracovní)
+    const occT = new Occupancy();
+    for (const pl of polys) if (!pl.fill && !pl.img) occT.addPoly(pl.pts);
+    for (const t of texts) occT.addText(t);
+    for (const { h, p, q } of marks) {
+      const size = 2.5;
+      const w = h.tag.length * size * CHAR_W;
+      const rs = (h.d / 2) * p.s;
+      const at = (dist: number, sx: number, sy: number): DText => {
+        const o = dist * Math.SQRT1_2;
+        return { x: sx > 0 ? q[0] + o : q[0] - o - w, y: sy < 0 ? q[1] - o - 0.2 * size : q[1] + o + 0.8 * size, s: h.tag, size, layer: "dim" };
+      };
+      const cands: DText[] = [];
+      for (const dist of [rs + 1, rs + 2.5, rs + 5, rs + 8]) for (const [sx, sy] of [[1, -1], [-1, -1], [1, 1], [-1, 1]]) cands.push(at(dist, sx, sy));
+      const free = (t: DText) => {
+        const b = textBox(t);
+        return occT.free({ x: b[0], y: b[1], w: b[2] - b[0], h: b[3] - b[1] });
+      };
+      const t = cands.find(free) ?? { x: q[0] + 1.2, y: q[1] - 1.2, s: h.tag, size, layer: "dim" };
+      texts.push(t);
+      occT.addText(t);
     }
   }
   // detailní pohledy
@@ -2543,9 +2568,11 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     drawSpringTables(SW - M - TB.w, yTop - holeTableHeight(holeTableColumns(holeRows)[0]), TB.w, meta.springData, polys, texts);
     tables.push({ kind: "springs", x: SW - M - TB.w, y: yTop - holeTableHeight(holeTableColumns(holeRows)[0]) - springH, w: TB.w, h: springH });
   }
+  let gearBox: Rect | null = null;
   if (gearTabs.length) {
     // pravý horní roh (R22): spodní hrana pásu = horní hrana + výška; překryv s pohledy = varování jako u tabulky děr
     const g = drawGearTables(SW - M, gearTop + gearH, gearTabs, polys, texts);
+    gearBox = g;
     warnings.push(...g.warnings);
     const hit = ownViews().filter((p) => overlaps({ x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, g));
     if (hit.length) {
@@ -2556,7 +2583,9 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   }
   const revZoneAt = meta.revisions?.length ? revisionTable(SW, meta.revisions, polys, texts, !!zones) : [];
   if (meta.revisions?.length) tables.push({ kind: "revisions", x: SW - M - 124, y: M, w: 124, h: 6 + (meta.revisions.length + 1) * 6 });
-  trimCentringMarks(marks, tables, SW, SH);
+  // vlna 24, kolo 6 (vd1 – RPL-QA-FULL-14-TAB-RAM): centrovací značka rámu končí na rámu i u tabulky ozubení (pravý horní roh
+  // sahá na A4 na šířku přes polovinu výšky listu – značka vedla přes hodnotu „36“ v tabulce: ⚠ text × rám)
+  trimCentringMarks(marks, gearBox ? [...tables, gearBox] : tables, SW, SH);
 
   return {
     sheet: { name: sheet, w: SW, h: SH },

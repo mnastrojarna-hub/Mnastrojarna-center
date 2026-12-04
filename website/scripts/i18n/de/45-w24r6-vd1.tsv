@@ -1,0 +1,10 @@
+# vlna 24, kolo 6 – stopa vd1: duplicitní kóty (ISO 129-1), středová osa × text
+  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}	  doppelte Maße entfernt (das Blatt bemaßt dasselbe Maß bereits anders): {0}
+ · odebráno duplicitních: {0}	 · doppelte entfernt: {0}
+nadbytečnou kótu smažte (výkres smazat {0}) nebo ji dejte do závorky (výkres upravit {0} pomocná=ano)	überzähliges Maß löschen (výkres smazat {0}) oder in Klammern setzen (výkres upravit {0} pomocná=ano)
+nadbytečný popis smažte (výkres smazat {0}) nebo smažte druhou kótu	überzählige Beschriftung löschen (výkres smazat {0}) oder das andere Maß löschen
+navržená kóta by byla duplicitní – týž rozměr už list kótuje ({0}); zadejte kótu ručně, nebo tu na listu upravte	das vorgeschlagene Maß wäre doppelt – das Blatt bemaßt dasselbe Maß bereits ({0}); Maß manuell eintragen oder das vorhandene bearbeiten
+Odebráno duplicitních kót: {0} (týž rozměr list kótuje jinak)	Doppelte Maße entfernt: {0} (das Blatt bemaßt dasselbe Maß bereits anders)
+text × osa	Text × Mittellinie
+duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): {0} – {1}	doppeltes Maß (ISO 129-1 – jedes Maß nur einmal): {0} – {1}
+týž rozměr okótovaný dvakrát i v jiném pohledu nebo druhem kóty (52 přes obrys a Ø52, 165 × 165 a Ø165, popis díry Ø16 a R8) = ⚠ drawing.dim-duplicate (ISO 129-1, vlna 24 kolo 6) – nadbytečnou kótu smažte nebo ji dejte do závorky (výkres upravit aN pomocná=ano); dokótovat duplicitu nevytvoří	dasselbe Maß zweimal bemaßt, auch in einer anderen Ansicht oder mit anderer Maßart (52 über die Kontur und Ø52, 165 × 165 und Ø165, Bohrungsbeschriftung Ø16 und R8) = ⚠ drawing.dim-duplicate (ISO 129-1, Welle 24 Runde 6) – überzähliges Maß löschen oder in Klammern setzen (zeichnung bearbeiten aN hilfsmass=ja); Maße ergänzen erzeugt kein doppeltes Maß

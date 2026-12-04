@@ -262,6 +262,8 @@ export const CODES = [
   { code: "drawing.dim-aux-functional", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.dim-chain-closed", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.dim-chain-conflict", level: "warn", key: "list {0}: {1}" },
+  // týž rozměr kótovaný dvakrát (vlna 24, kolo 6 – cad/drawing-dimdup.ts): Ø52 i 52 téže kružnice, R popisu i ruční R …
+  { code: "drawing.dim-duplicate", level: "warn", key: "list {0}: {1}" },
   // sdílený odkaz (vlna 24, R20 – engine/share-out.ts): snímek v odkazu je starší než dokument
   { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──

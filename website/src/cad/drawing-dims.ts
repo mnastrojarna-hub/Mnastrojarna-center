@@ -16,8 +16,9 @@
  * - rozmístění: cad/drawing-dims-layout.ts (řady mimo obrys, texty bez překryvů; co se nevejde, se vynechá a nahlásí).
  */
 import type * as r from "replicad";
-import { camOf, holeTableViewOf, makeDrawing, proj, viewExtent, type Cam, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt, type ViewKey, type ViewRotation } from "./drawing";
+import { camOf, holeTableViewOf, makeDrawing, proj, viewExtent, withAnnotations, type Cam, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt, type ViewKey, type ViewRotation } from "./drawing";
 import { DimLayout, type CallReq, type LinReq, type Side } from "./drawing-dims-layout";
+import { sheetOverlaps } from "./drawing-overlaps";
 import { chooseReference, sameSize } from "./drawing-functional";
 import { partGeom, type GAxis, type GCone, type GCyl, type PartGeom } from "./drawing-dims-geom";
 import { threadByName } from "./defaults";
@@ -504,8 +505,19 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
     }
     return x;
   };
-  // lepší výsledek: bez varování, méně nevešlých kót, menší formát, větší měřítko; při shodě dřívější pokus
-  const rank = (x: Res) => [x.d.warnings.length, x.smart.report.noRoom, x.d.sheet.w * x.d.sheet.h, -x.d.scaleValue];
+  // vlna 24, kolo 6 (vd1 – REG4-2-5): text Chytré kóty přes rám listu (deska 140 × 70 v automatickém měřítku 2:1 na A3 –
+  // řada kót „30“ vyjela za rám) = kóta, která se nevešla; jako `noRoom` → další pokus s větším místem / menším měřítkem
+  const outMemo = new Map<Res, number>();
+  const frameOut = (x: Res): number => {
+    let n = outMemo.get(x);
+    if (n === undefined) {
+      n = x.smart.annotations.length && x.d.frameRect ? (sheetOverlaps(withAnnotations(x.d, x.smart.annotations)).byKind["text-frame"] ?? 0) : 0;
+      outMemo.set(x, n);
+    }
+    return n;
+  };
+  // lepší výsledek: bez varování, méně nevešlých kót (i textů přes rám), menší formát, větší měřítko; při shodě dřívější pokus
+  const rank = (x: Res) => [x.d.warnings.length, x.smart.report.noRoom + frameOut(x), x.d.sheet.w * x.d.sheet.h, -x.d.scaleValue];
   let best: Res | null = null;
   const consider = (x: Res): Res => {
     const a = rank(x);
@@ -526,7 +538,7 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
   }
   for (const room of [10, 24]) {
     const x = consider(run({ dimRoom: room, dimRoomMin: 0 }));
-    if (x.smart.report.noRoom) continue;
+    if (x.smart.report.noRoom || frameOut(x)) continue;
     // kóty se vešly, ale měřítko zmenšil pás razítka (nástrojářská šablona 180×64): ještě s místem jen tam, kde kóty jsou –
     // pohledy se pak často vejdou nad / vedle razítka v původním měřítku (vlna 22, bod 19, kolo 6: dřív 1:2 místo 1:1)
     if (x.d.tbLimited && x.pads) consider(run({ dimRoom: 0, dimRoomMin: -6, dimPads: x.pads }));

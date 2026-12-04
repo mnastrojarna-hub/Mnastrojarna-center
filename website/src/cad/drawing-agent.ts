@@ -10,8 +10,9 @@ import { overlapIssueText, sheetOverlaps } from "./drawing-overlaps";
 import { positionLines } from "./drawing-pos-agent";
 import type { DrawingCmd, SheetRef, TitleField } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
-import { defaultDrawingOptions, holeRowText, nextDetailLabel, isRadialDim, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem } from "./drawing";
-import { linMeaning, type SmartDims, type SmartReport } from "./drawing-dims";
+import { defaultDrawingOptions, holeRowText, nextDetailLabel, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem } from "./drawing";
+import { type SmartDims, type SmartReport } from "./drawing-dims";
+import { dimDuplicates } from "./drawing-dimdup";
 import { overdeterminedChain, sameSize, toleranceCheck, type ChainMember, type RefTolDim, type TolDim } from "./drawing-functional";
 import { hasDrawnSprings, threadsOfDoc } from "./drawing-doc";
 import { gearTableStatus } from "./drawing-geartable";
@@ -407,24 +408,12 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
 
 // ---------------------------------------------------------------- popisky a duplicity
 
-/** Skupiny kót se stejným významem (stejná osa a interval, stejná kružnice, stejný popis) – duplicity. */
-export function dimDuplicates(views: PlacedView[], anns: DrawingAnnotation[]): DrawingAnnotation[][] {
-  const groups = new Map<string, DrawingAnnotation[]>();
-  for (const a of anns) {
-    let key: string | null = null;
-    const v = views.find((x) => x.key === a.view);
-    if (a.type === "dim") {
-      if ((a.kind === "horizontal" || a.kind === "vertical") && v?.cam) key = linMeaning(v.cam, a.kind === "horizontal" ? "h" : "v", a.a, a.b, a.prefix ?? a.text ?? "");
-      // TXT-11 (kolo 4): Ø12 a R6 na téže kružnici jsou totéž kótování (klíč = kružnice, ne druh kóty); pomocná kóta v závorce
-      // (výslovně informativní – výkres upravit aN pomocná=ano) se nepočítá
-      else if (isRadialDim(a)) key = a.prefix?.startsWith("(") ? null : `R:${a.view}:${a.c.map((x) => x.toFixed(3)).join()}:${a.r.toFixed(3)}`;
-      else if (a.kind === "aligned") key = `A:${a.view}:${[a.a, a.b].map((p) => p.map((x) => x.toFixed(3)).join()).sort().join("|")}`;
-    } else if (a.type === "callout") key = `C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}`;
-    if (!key) continue;
-    groups.set(key, [...(groups.get(key) ?? []), a]);
-  }
-  return [...groups.values()].filter((g) => g.length > 1);
-}
+/**
+ * Skupiny kót se stejným významem – duplicity (stejná osa a interval, stejná kružnice i přes Ø / R / popis díry / délkovou
+ * kótu přes kružnici, stejný průměr z boku, stejné R rotační plochy, stejný popis). Vlna 24, kolo 6 (vd1): sdílený čistý
+ * modul cad/drawing-dimdup.ts – totéž hlásí pravidla kót R18 (⚠ drawing.dim-duplicate) a hlídá dokótování.
+ */
+export { dimDuplicates };
 
 // ---------------------------------------------------------------- provedení příkazů
 
@@ -1073,20 +1062,27 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const f2 = fillDims(doc, withAnnotations(res2, anns2), anns2, o2, { which: cmd.what, passes: 4, base: res2, ...onlyOpt });
         if (f2.added.length && f2.failed.length < f.failed.length) {
           const first = f.added.map((x) => ({ item: x.item, ann: f2.anns.find((a) => a.id === x.ann.id) ?? x.ann }));
-          f = { ...f2, added: [...first, ...f2.added], moved: [...(f.moved ?? []), ...(f2.moved ?? [])] };
+          f = { ...f2, added: [...first, ...f2.added], moved: [...(f.moved ?? []), ...(f2.moved ?? [])], removed: [...(f.removed ?? []), ...(f2.removed ?? [])], off: [...(f.off ?? []), ...(f2.off ?? [])] };
           res = res2;
           hidMade = true;
           log.push(tr("✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich"));
         } else put(prev);
       }
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann))} ${annLabel(res.views, x.ann)} (${x.item.label})`);
-      if (added.length) put({ ...sheet(), annotations: f.anns });
+      // vd1: duplicitní kóty nahrazené informativnější (52 → Ø52, 165 × 165 → Ø165) – odebrané vygenerované se už negenerují
+      const offKeys = f.off ?? [];
+      const dropped = f.removed ?? [];
+      if (added.length || dropped.length) {
+        const prev = sheet();
+        put({ ...prev, annotations: f.anns, ...(offKeys.length ? { options: { ...prev.options, smartOff: [...new Set([...((prev.options as { smartOff?: string[] }).smartOff ?? []), ...offKeys])] } as Record<string, unknown> } : {}) });
+      }
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
+      if (dropped.length) log.push(tr("  odebrány duplicitní kóty (týž rozměr list kótuje jinak): {0}", dropped.map((a) => annLabel(res.views, a)).join(" · ")));
       // OPP1-23: kóty, jejichž text by překryl obrys / jiný text, jsou odsunuté do volné řady mimo obrys (Ø / R odkazem ven)
       if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
-      return done({ changed: added.length > 0 || auxMade || hidMade, open: added.length > 0 || auxMade || hidMade });
+      return done({ changed: added.length > 0 || dropped.length > 0 || auxMade || hidMade, open: added.length > 0 || dropped.length > 0 || auxMade || hidMade });
     }
     case "tolcheck": {
       const res = await computeSheet();

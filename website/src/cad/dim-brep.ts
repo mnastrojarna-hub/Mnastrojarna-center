@@ -137,10 +137,26 @@ const stdAng = (a: number) => STD_ANG.find((x) => Math.abs(a - x) < 0.6);
 
 export type BrepReqs = { reqs: DimReq[]; unchecked: string[] };
 
+const envTol = (box: readonly [Vec3, Vec3], k: number) => Math.max(0.05, 0.002 * (box[1][k] - box[0][k]));
+/**
+ * Obalový vnější válec dílu (hlavy zubů kola, největší Ø hřídele / příruby): jeho Ø sahá na obou kolmých osách po kraj dílu.
+ * Vlna 24, kolo 6 (vd1 – VER4-vr-OPP1-23, x-tab2x): hlavový válec kola s lichým počtem zubů kraj dílu nedosahuje (rozpětí hlav
+ * 50,629 × 50,889 u dₐ 51) – je obalový, když obrys dílu leží uvnitř jeho kružnice a za patní kružnicí (pásmo zubů).
+ */
+export function isEnvelope(c: GCyl, box: readonly [Vec3, Vec3], teeth: readonly { tip: number; root: number }[] = []): boolean {
+  const ax = axisK(c.dir);
+  if (!c.ext || !ax) return false;
+  const ks = ([0, 1, 2] as const).filter((k) => k !== ax.k);
+  if (ks.every((k) => Math.abs(c.p[k] - c.r - box[0][k]) <= envTol(box, k) && Math.abs(c.p[k] + c.r - box[1][k]) <= envTol(box, k))) return true;
+  const z = teeth.find((t) => Math.abs(c.r - t.tip) < 0.02);
+  return !!z && ks.every((k) => box[0][k] >= c.p[k] - c.r - envTol(box, k) && box[1][k] <= c.p[k] + c.r + envTol(box, k) && box[1][k] - box[0][k] >= 2 * z.root - envTol(box, k));
+}
+
 /**
  * Položky kontroly z výsledného tělesa. `hist` = položky z historie, které zůstávají (celkové rozměry, díry po skupinách,
  * polohy odebraných kvádrů / válců / obrysů skic, závity) – co pokrývají, se z tělesa znovu nepožaduje. `names` = názvy
- * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“).
+ * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“). Položkám celkových rozměrů z `hist` napříč
+ * osou obalového Ø doplní `coax` (id položky toho Ø – vlna 24, kolo 6).
  */
 export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
@@ -227,16 +243,17 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   // obalový vnější válec (hlavy zubů kola, největší Ø hřídele / příruby): jeho Ø sahá na obou kolmých osách po kraj dílu –
   // osa souosá s ním je určena kótou toho Ø (souosost, ISO 129-1: souosé prvky na společné ose polohu nepotřebují – OPP1-17,
   // OPP1-23); položka polohy zůstává (počet se nemění), splní ji kóta obalového Ø
-  const envOf = (c: GCyl): boolean => {
-    const ax = axisK(c.dir);
-    if (!c.ext || !ax) return false;
-    return ([0, 1, 2] as const).filter((k) => k !== ax.k).every((k) => {
-      const t = Math.max(0.05, 0.002 * (box[1][k] - box[0][k]));
-      return Math.abs(c.p[k] - c.r - box[0][k]) <= t && Math.abs(c.p[k] + c.r - box[1][k]) <= t;
-    });
-  };
   const envs: { id: string; c: GCyl }[] = [];
-  for (const [key, e] of fulls) for (const c of e.cyls) if (envOf(c)) envs.push({ id: `brep:cyl:${key}`, c });
+  for (const [key, e] of fulls) for (const c of e.cyls) if (isEnvelope(c, box, names.teeth)) envs.push({ id: `brep:cyl:${key}`, c });
+  // vlna 24, kolo 6 (vd1 – REG4-2-3, VER4-vr-OPP1-23): celkový rozměr napříč osou obalového Ø (165 × 165 příruby Ø165, 52 × 52
+  // kola s dₐ 52, rozpětí hlav zubů 50,629 × 50,889 kola z15 s dₐ 51) určuje kóta toho Ø – položka celkového rozměru je splněna
+  // s ním (rozměr jednou, ISO 129-1); dokótovat ji proto nekótuje zvlášť a „52“ vedle „Ø52“ je duplicita (drawing-dimdup.ts)
+  for (const q of hist) {
+    if (!q.id.startsWith("overall:") || q.axis === undefined || !q.span) continue;
+    const k = q.axis;
+    const env = envs.find((x) => Math.abs(x.c.dir[k]) < 1e-6 && q.span![0] >= x.c.p[k] - x.c.r - envTol(box, k) && q.span![1] <= x.c.p[k] + x.c.r + envTol(box, k));
+    if (env) q.coax = env.id;
+  }
   for (const [key, e] of fulls) {
     // souosé úseky téhož válce (přerušené zápichem, drážkou) = jedna osa; počet = různé osy
     const axes: GCyl[] = [];
@@ -594,7 +611,13 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
         if (L.same(cl.k, a, b) || L.same(cl.k, a, cl.c)) L.join(cl.k, a, b, cl.c);
       }
     }
-  const base = (k: number, c: number) => (bbox ? L.same(k, c, bbox[0][k]) || L.same(k, c, bbox[1][k]) : false) || o.datums.some((d) => d.k === k && L.same(k, c, d.c));
+  // vlna 24, kolo 6 (vd1 – VER4-vr-OPP1-23): osa obalového vnějšího Ø, jehož kóta je na listu (souosé položky mají `coax`),
+  // je základnou rotačního dílu (ISO 129-1) – kolo z30 má rozpětí hlav 95,68 < dₐ 96, kraj dílu tedy s osou kóta Ø nespojí;
+  // hloubka drážky v náboji (33,3 od protilehlé površky díry) je pak řetězem spojená s osou bez celkového rozměru 95,68 navíc
+  const envAx: { k: number; c: number }[] = [];
+  for (const id of new Set(reqs.map((q) => q.coax).filter((x): x is string => !!x)))
+    for (const c of reqs.find((x) => x.id === id && x.status === "ok")?.brepGeom?.cyls ?? []) for (const k of [0, 1, 2]) if (Math.abs(c.dir[k]) < 1e-3) envAx.push({ k, c: c.p[k] });
+  const base = (k: number, c: number) => (bbox ? L.same(k, c, bbox[0][k]) || L.same(k, c, bbox[1][k]) : false) || o.datums.some((d) => d.k === k && L.same(k, c, d.c)) || envAx.some((d) => d.k === k && L.same(k, c, d.c));
   for (const q of reqs) {
     if (!q.entity || q.kind !== "pos" || q.axis === undefined) continue;
     q.view ??= viewForAxis(views, q.axis);
@@ -780,19 +803,18 @@ const EQS_RE = () => new RegExp(`${[tr("rovnoměrně"), "rovnoměrně", "EQS", "
  *     pohledu přes střed → polohy všech děr určuje roztečná kružnice s popisem.
  * Kóty zapečené v pohledu (baked) polohy neurčují – pak se nic nemění.
  */
-export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], g: PartGeom, bbox: [Vec3, Vec3] | null, baked: boolean): void {
+export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], g: PartGeom, bbox: [Vec3, Vec3] | null, baked: boolean, teeth: readonly { tip: number; root: number }[] = []): void {
   if (baked) return;
+  // celkový rozměr napříč osou obalového Ø (vd1 – brepRequirements `coax`): splněn kótou toho Ø
+  for (const q of reqs) {
+    if (q.kind !== "size" || !q.coax || q.status === "ok" || q.status === "unchecked") continue;
+    if (reqs.some((x) => x.id === q.coax && x.status === "ok")) {
+      q.status = "ok";
+      delete q.why;
+    }
+  }
   const box = bbox ?? g.bbox;
-  const envs = g.cyls.filter((c) => {
-    const ax = axisK(c.dir);
-    if (!c.ext || !ax) return false;
-    return ([0, 1, 2] as const)
-      .filter((k) => k !== ax.k)
-      .every((k) => {
-        const t = Math.max(0.05, 0.002 * (box[1][k] - box[0][k]));
-        return Math.abs(c.p[k] - c.r - box[0][k]) <= t && Math.abs(c.p[k] + c.r - box[1][k]) <= t;
-      });
-  });
+  const envs = g.cyls.filter((c) => isEnvelope(c, box, teeth));
   // obalový Ø je na listu (položka velikosti válce s touto plochou, Ø z historie nebo celkový rozměr = Ø splněn)
   const shown = envs.filter((c) => reqs.some((q) => q.kind === "size" && q.status === "ok" && ((q.brepGeom?.cyls ?? []).some((x) => x.face === c.face) || ((q.dim === "dia" || q.id.startsWith("overall:")) && eq(q.value, 2 * c.r)))));
   if (!shown.length) return;
@@ -819,6 +841,14 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
     if (q.kind !== "pos" || q.axis === undefined || !q.point || q.status === "ok" || q.status === "unchecked") continue;
     // a) souosost s obalovým Ø (osa položky napříč osou Ø)
     if (shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && onAxis(c, q.point!))) {
+      q.status = "ok";
+      delete q.why;
+      continue;
+    }
+    // a2) vlna 24, kolo 6 (vd1 – REG4-2-3): díra se středem na osové čáře obalového Ø (příruba Ø165, díra v X 62,5 / Y 0 –
+    // souřadnice Y je souřadnice středu Ø): poloha daná souměrností; kóta od kraje kulatého obrysu (82,5) by byla R Ø165
+    // podruhé (drawing-dimdup.ts – duplicita)
+    if (q.hole && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(q.point![q.axis!] - c.p[q.axis!]) < 0.01)) {
       q.status = "ok";
       delete q.why;
       continue;
