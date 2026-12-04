@@ -1653,6 +1653,7 @@ export const EN: Record<string, string> = {
  "✓ síla {0} N na vazbě „{1}“ (kladná zvětšuje hodnotu vazby)": "✓ force {0} N on mate “{1}” (positive increases the mate value)",
  "✓ skica „{0}“ je cílem dalších řádků (entity, vazby, kóty, entita, smazat e…, kóta k…) – {1}": "✓ sketch “{0}” is the target of the next lines (entities, constraints, dimensions, entity, delete e…, dim k…) – {1}",
  "✓ skica „{0}“ zavřena – byla prázdná, proto smazána (jako tlačítko Zavřít)": "✓ sketch “{0}” closed – it was empty, so it was deleted (like the Close button)",
+ "✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich": "✓ hidden lines turned on – features visible only as hidden lines (pocket, hole from below) are dimensioned on them",
  "✓ smazán upravovaný prvek „{0}“": "✓ edited feature „{0}“ deleted",
  "✓ smazána všechna přerušení ({0})": "✓ all breaks deleted ({0})",
  "✓ smazáno {0}: {1} – id dalších poznámek se posunula (výkres stav)": "✓ deleted {0}: {1} – ids of the following annotations have shifted (drawing status)",

@@ -192,7 +192,8 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   if (opts.agent) dimRulesGate(s.name || tr("list {0}", idx + 1), rules);
   // R22 (vlna 24, kolo 4 – OPP1-11, OPP1-12): list sestavy bez kusovníku / pozic, díl s ozubením bez tabulky ozubení – list
   // agenta se nezapíše (✗ drawing.asm-incomplete / drawing.gear-table-missing), u člověka otevřený bod
-  const tabs = (has || opts.agent) && !opts.csv ? sheetTablesGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), out, o, agentSheet(has ? s : undefined), !!opts.agent) : [];
+  // (kontrolní výkres předlohy R12 je příloha protokolu, ne výrobní list – tabulky R22 se na něj nevztahují, souhra vp × vr)
+  const tabs = (has || opts.agent) && !opts.csv && !ctl ? sheetTablesGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), out, o, agentSheet(has ? s : undefined), !!opts.agent) : [];
   const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text), ...tabs.map((x) => x.text)];
   // člověk: nepřepočítaný list se exportuje, ale ne bez výhrady
   const od = has ? sheetOutdated(doc, s) : null;

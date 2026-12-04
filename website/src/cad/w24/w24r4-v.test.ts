@@ -181,7 +181,8 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
       const v = (c: string) => L[L.findIndex((x, i) => i % 2 === 0 && x.trim() === c) + 1];
       return { block: v("2"), type: Number(v("70")), text: v("1") };
     });
-    expect(dims.map((d) => d.text).sort()).toEqual(["10", "40", "80", "\\U+00D810"].sort());
+    // (souhra v × vr, kolo 4: kóty zapečené „kótovat celkově“ polohu díry neurčují (OPP1-1) – dokótovat doplní polohy 20 a 20)
+    expect(dims.map((d) => d.text).sort()).toEqual(["10", "20", "20", "40", "80", "\\U+00D810"].sort());
     expect(dims.find((d) => d.text === "80")!.type).toBe(0);
     expect(dims.find((d) => d.text.endsWith("10") && d.text.length > 2)!.type).toBe(3);
     // geometrie kóty jen v bloku (ne podruhé v ENTITIES): text „80“ na hladině KOTY v ENTITIES není
@@ -192,10 +193,10 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     const { draftImport } = await import("../draft/io/index");
     const back = (await draftImport("Deska_Dxf.dxf", f!.data)).model;
     const bd = back.entities.filter((e) => e.type === "dimension") as unknown as { kind: string; text?: string; rot?: number }[];
-    expect(bd).toHaveLength(4);
-    expect(bd.filter((d) => d.kind === "linear")).toHaveLength(3);
+    expect(bd).toHaveLength(6);
+    expect(bd.filter((d) => d.kind === "linear")).toHaveLength(5);
     expect(bd.filter((d) => d.kind === "diameter")).toHaveLength(1);
-    expect(bd.map((d) => d.text).filter(Boolean).sort()).toEqual(["10", "40", "80", "Ø10"].sort());
+    expect(bd.map((d) => d.text).filter(Boolean).sort()).toEqual(["10", "20", "20", "40", "80", "Ø10"].sort());
   }, 240_000);
 
   it("TG2-TABULKA-2X: polotovar kola + řezání zubů se stejnými údaji – na listu jedna tabulka ozubení (zubů)", async () => {

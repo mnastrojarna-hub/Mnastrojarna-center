@@ -524,7 +524,10 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
       const p = snapKeep(v, q, keep);
       if (p.what === "point") return { q: p.q, k: "v" };
       const e = snapView(v, q, 1.5, "any");
-      return e.what === "edge" || e.what === "circle" ? { q: e.q, k: "e" } : { q, k: "" };
+      // pata na hraně / kružnici nesmí posunout měřenou souřadnici vodorovné / svislé kóty – jinak tichá změna hodnoty
+      // (souhra R15b × TG2-VYK-48: Ø hlavové kružnice kola s lichým počtem zubů → pata na krajní hraně zubu = 82,016 místo Ø82,402)
+      const kept = keep === null || Math.abs(e.q[keep] - q[keep]) <= 1e-6 * Math.max(1, Math.abs(q[keep]));
+      return (e.what === "edge" || e.what === "circle") && kept ? { q: e.q, k: "e" } : { q, k: "" };
     };
     const s1 = bind(q1);
     const s2 = bind(q2);

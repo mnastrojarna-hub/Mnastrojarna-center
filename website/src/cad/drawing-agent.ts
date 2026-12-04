@@ -1058,7 +1058,27 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           auxMade = true;
         }
       }
-      const f = fillDims(doc, wr, anns0, o, { which: cmd.what, passes: cmd.full ? 4 : 1, base: res, ...(cmd.only ? { only: (_q: DimReq, i: number) => cmd.only!.includes(i) } : {}) });
+      const onlyOpt = cmd.only ? { only: (_q: DimReq, i: number) => cmd.only!.includes(i) } : {};
+      let f = fillDims(doc, wr, anns0, o, { which: cmd.what, passes: cmd.full ? 4 : 1, base: res, ...onlyOpt });
+      // kapsa / zaoblení / díra zespodu: v pohledech je jen jako skryté hrany (list bez skrytých hran ji neukazuje, R4 kapsy
+      // nemá kružnici, ke které by se kóta přichytila) – dokótovat zkusí skryté hrany a ponechá je, jen když kóty přibydou
+      // (souhra kol 4: kapsa R4 zespodu „nejde doplnit automaticky“)
+      let hidMade = false;
+      if (cmd.full && f.failed.length && !o.hidden) {
+        const prev = sheet();
+        put({ ...prev, options: { ...prev.options, hidden: true } as Record<string, unknown>, annotations: f.anns });
+        const res2 = await computeSheet();
+        const o2 = sheetOptions(sheet());
+        const anns2 = sheet().annotations;
+        const f2 = fillDims(doc, withAnnotations(res2, anns2), anns2, o2, { which: cmd.what, passes: 4, base: res2, ...onlyOpt });
+        if (f2.added.length && f2.failed.length < f.failed.length) {
+          const first = f.added.map((x) => ({ item: x.item, ann: f2.anns.find((a) => a.id === x.ann.id) ?? x.ann }));
+          f = { ...f2, added: [...first, ...f2.added], moved: [...(f.moved ?? []), ...(f2.moved ?? [])] };
+          res = res2;
+          hidMade = true;
+          log.push(tr("✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich"));
+        } else put(prev);
+      }
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann))} ${annLabel(res.views, x.ann)} (${x.item.label})`);
       if (added.length) put({ ...sheet(), annotations: f.anns });
       log.push(added.length ? tr("✓ doplněno kót: {0} – {1}", added.length, added.join(" · ")) : tr("ℹ žádná kóta nedoplněna"));
@@ -1066,7 +1086,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (f.moved?.length) log.push(tr("  rozmístěno bez překryvů: {0}", f.moved.map((m) => { const k = f.anns.findIndex((a) => a.id === m.id); return `${shortId(k)} ${annLabel(res.views, f.anns[k])}`; }).join(" · ")));
       if (f.failed.length) issue("other", tr("! nejde doplnit automaticky: {0} – zadejte kótu sami (výkres kóta …)", f.failed.map((x) => `${x.item.label} – ${x.why}`).join("; ")));
       if (f.after) log.push(cmd.full ? tr("Úplnost kót po dokótování: velikosti {0}/{1} · polohy {2}/{3}", f.after.size.ok, f.after.size.total, f.after.pos.ok, f.after.pos.total) : dimCheckLine(f.after));
-      return done({ changed: added.length > 0 || auxMade, open: added.length > 0 || auxMade });
+      return done({ changed: added.length > 0 || auxMade || hidMade, open: added.length > 0 || auxMade || hidMade });
     }
     case "tolcheck": {
       const res = await computeSheet();

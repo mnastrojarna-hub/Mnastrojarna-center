@@ -232,9 +232,14 @@ describe("vp – R12 / R13 / R15b / R21 / logo se skutečným jádrem", async ()
     const lines = ['nový díl "Čep T"', "válec 60 40", "závit M60×2 délka 20 v 0 0 40", "výkres A3 měřítko 1:2 pohledy přední,horní", "výkres dokótovat", "výkres stav", "výkres export pdf"];
     const t = await run(lines);
     // co `výkres stav` hlásí jako vynechané, je otevřený bod výstupu (soulad stavu a výstupu, ať je vynecháno cokoli)
+    // (souhra vp × vr, kolo 4: délka závitu je položka R8 – závit mimo materiál (z 40…60) zůstane vynechaný i neokótovaný, takže
+    // export agenta odmítne už brána R8 ✗ drawing.dims-incomplete; jinak PRACOVNÍ s otevřeným bodem – nikdy HOTOVO)
     if (/vynecháno/.test(t.text(6))) {
-      expect(t.codes(7), t.text(7)).toContain("drawing.output-working");
-      expect(t.text(7)).toMatch(/vynecháno/);
+      expect(t.codes(7), t.text(7)).not.toContain("drawing.output-ready");
+      if (!t.codes(7).includes("drawing.dims-incomplete")) {
+        expect(t.codes(7), t.text(7)).toContain("drawing.output-working");
+        expect(t.text(7)).toMatch(/vynecháno/);
+      }
     } else expect(t.text(7)).not.toMatch(/vynecháno/);
   }, 240_000);
 

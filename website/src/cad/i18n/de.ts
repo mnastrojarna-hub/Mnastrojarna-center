@@ -1653,6 +1653,7 @@ export const DE: Record<string, string> = {
  "✓ síla {0} N na vazbě „{1}“ (kladná zvětšuje hodnotu vazby)": "✓ Kraft {0} N an Verknüpfung „{1}“ (positiv vergrößert den Verknüpfungswert)",
  "✓ skica „{0}“ je cílem dalších řádků (entity, vazby, kóty, entita, smazat e…, kóta k…) – {1}": "✓ Skizze „{0}“ ist das Ziel der nächsten Zeilen (Elemente, Bedingungen, Bemaßungen, objekt, löschen e…, bemaßung k…) – {1}",
  "✓ skica „{0}“ zavřena – byla prázdná, proto smazána (jako tlačítko Zavřít)": "✓ Skizze „{0}“ geschlossen – sie war leer und wurde daher gelöscht (wie die Schaltfläche Schließen)",
+ "✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich": "✓ verdeckte Kanten eingeschaltet – nur verdeckt sichtbare Elemente (Tasche, Bohrung von unten) werden an ihnen bemaßt",
  "✓ smazán upravovaný prvek „{0}“": "✓ bearbeitetes Element „{0}“ gelöscht",
  "✓ smazána všechna přerušení ({0})": "✓ alle Unterbrechungen gelöscht ({0})",
  "✓ smazáno {0}: {1} – id dalších poznámek se posunula (výkres stav)": "✓ gelöscht {0}: {1} – Ids der folgenden Anmerkungen haben sich verschoben (zeichnung status)",

@@ -102,13 +102,16 @@ export function dimAffixes(a: DrawingAnnotation, value?: number): { tol: string[
     if (/\d/.test(p)) stray.push(s0.trim());
   };
   const suf = (s0: string, th: boolean) => {
-    let s = s0.replace(/\)\s*$/, "");
-    const tot = new RegExp(String.raw`\s*\(=\s*(${N})\s*\)\s*$`).exec(s);
+    // „ (=celkem)“ se hledá PŘED odebráním závorky pomocné kóty – jinak „(=30)“ ztratí „)“ a Chytrá kóta stejných roztečí
+    // „2× 15 (=30)“ by byla „přepsaná“ (R13 ✗, souhra vr × Chytré kóty, kolo 4)
+    let s = s0;
+    const tot = new RegExp(String.raw`\s*\(=\s*(${N})\s*\)(\s*\))?\s*$`).exec(s);
     if (tot) {
       // „n× rozteč (=celkem)“: celkem musí být počet × rozteč (jinak text lže o rozměru)
       if (value !== undefined && count > 1 && Math.abs(count * value - num(tot[1])) > Math.max(0.01, count * value * 1e-4)) stray.push(tot[0].trim());
-      s = s.slice(0, tot.index);
+      s = s.slice(0, tot.index) + (tot[2] ? ")" : "");
     }
+    s = s.replace(/\)\s*$/, "");
     if (th) s = s.replace(new RegExp(String.raw`^\s*[×x]\s*${N}`), "").replace(/-\s*[3-9][A-Za-z](?:[3-9][A-Za-z])?/, "");
     s = s.replace(new RegExp(String.raw`[×x]\s*${N}\s*°`, "g"), " ");
     for (const m of s.matchAll(TOL_TOKEN)) tol.push(m[0].trim());
