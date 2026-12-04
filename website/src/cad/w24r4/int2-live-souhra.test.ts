@@ -143,7 +143,7 @@ describe("souhra kola 4 × živý odkaz (kolo 5): nové příkazy jdou do relace
     const welded = ws.docOf(asmId)!;
     expect(welded.asmWelds?.length).toBe(1);
 
-    const r2 = await runScript(ws, "výkres A3 pohledy přední,iso", host);
+    const r2 = await runScript(ws, "výkres A3 pohledy přední,horní,iso", host); // kolo 6 (R4O1-15, vědomě): list sestavy jen přední + iso = ✗ celkové rozměry 2/3
     expect(r2.entries.filter((e) => e.level === "error"), formatConsole(r2)).toEqual([]);
     const drawn = ws.docOf(asmId)!;
 
