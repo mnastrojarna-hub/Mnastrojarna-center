@@ -236,6 +236,11 @@ export class LiveSession {
   private lastSeen = new Map<string, number>();
   /** odchod ohlášený podepsaným „by“ / odebrání: starší přítomnost téhož id se už neukáže (duch) */
   private goneAt = new Map<string, number>();
+  /**
+   * REG4-3-3: kdy účastník zmizel z přítomnosti (zavřená karta bez „by“). Jeho opožděné „hi“ (odeslané těsně před zavřením,
+   * doručené až po změně přítomnosti) ho do seznamu nevrátí – dřív tam zůstal dalších 20 s a za zakladatele nikdo neodpovídal.
+   */
+  private leftAt = new Map<string, number>();
   /** ověřené veřejné klíče účastníků (id → klíč) */
   private idKeys = new Map<string, { raw: string; key: CryptoKey }>();
   /** ověřené doklady rolí (klíč dokladu → platný?) */
@@ -766,6 +771,8 @@ export class LiveSession {
       case "hi": {
         const peer = await this.peerFrom(f, b);
         if (!peer) return;
+        // odešlý z přítomnosti (REG4-3-3): „hi“ z doby před odchodem ho nevrátí; skutečný návrat ukáže přítomnost
+        if (!this.presencePeers.has(f) && this.now() - (this.leftAt.get(f) ?? -Infinity) < LIVE_ALIVE_MS) return;
         this.goneAt.delete(f);
         const old = this.presencePeers.get(f) ?? this.helloPeers.get(f)?.peer;
         this.helloPeers.set(f, { peer, at: this.now() });
@@ -1123,7 +1130,8 @@ export class LiveSession {
     const left = [...this.presencePeers.keys()].filter((id) => !next.has(id));
     this.presencePeers = next;
     for (const id of next.keys()) this.helloPeers.delete(id);
-    for (const id of left) this.helloPeers.delete(id);
+    for (const id of left) this.helloPeers.delete(id), this.leftAt.set(id, this.now());
+    for (const id of next.keys()) this.leftAt.delete(id);
     this.peersChanged();
     if (left.length) this.askState();
   }
@@ -1792,6 +1800,7 @@ export class LiveSession {
     this.sec = next;
     this.presencePeers.clear();
     this.helloPeers.clear();
+    this.leftAt.clear();
     this.seen.clear();
     this.parts.clear();
     if (old && !keepOld) await old.leave();

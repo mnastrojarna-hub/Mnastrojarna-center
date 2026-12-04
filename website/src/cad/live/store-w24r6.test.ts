@@ -94,13 +94,28 @@ describe("REG4-3-3: zakladatel zmizí uprostřed snímku příchozímu – stav 
     const ed = await A.createInvite("edit");
     const C = track(await LiveSession.join(ed.code, { transport: hub.client("C"), name: "Eva", store, joinTimeoutMs: 4000, storeWaitMs: 200, ...O }));
     await until(() => ids(C).join() === "b1");
-    // „hi“ zakladatele po přítomnosti (změna jména → nové „hi“): dřív ho C drželo v seznamu z „hi“ i po zavření karty
+    // zprávy zakladatele zadržené „v síti“: jeho nové „hi“ (změna jména) dorazí až PO přítomnosti, která ohlásí jeho odchod
+    // (deterministicky – dřív to záviselo na souběhu zpoždění zpráv × přítomnosti a test 18. běh z 20 padl)
+    const held: WireMsg[] = [];
+    const orig = hub.deliver.bind(hub);
+    const fromA = { r: null as Parameters<typeof orig>[0] | null };
+    hub.deliver = (from, msg: WireMsg) => {
+      if (from.client.name === "A") {
+        fromA.r = from;
+        held.push(msg);
+        return;
+      }
+      orig(from, msg);
+    };
     A.setName("Jana N");
-    await until(() => C.peers().some((p) => p.name === "Jana N"));
-    await A.flush();
+    await until(() => C.peers().some((p) => p.name === "Jana N") && held.length > 0); // jméno z přítomnosti, „hi“ zadrženo
     kill(A, ta);
     const gone = await until(() => C.peers().length === 1, 10_000);
     expect(gone).toBeLessThan(2000);
+    // opožděné zprávy zavřené karty (mezi nimi „hi“) dorazí až teď – zakladatele do seznamu nevrátí
+    for (const m of held.splice(0)) orig(fromA.r!, m);
+    await sleep(300);
+    expect(C.peers().map((p) => p.name)).toEqual(["Eva"]);
     C.setLocal(ws([box("b1"), box("e1")]));
     await until(() => C.stats.stored > 0, 10_000);
   });
