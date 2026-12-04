@@ -117,27 +117,45 @@ export function orphanText(list: readonly DimAttach[], o?: Parameters<typeof ann
   return tr("osiřelé kóty ({0}): {1} – geometrie, ke které se kóta váže, po změně modelu zanikla; kóta zůstává (nesmaže se tiše) – připojte ji jinam (výkres kóta … místo {2}; v okně výkresu „Připojit jinam“) nebo smažte (výkres smazat {2})", list.length, items, id);
 }
 
-/** text ⚠ drawing.outdated: list spočítaný ze starší revize modelu */
-export function outdatedText(sheetName: string, od: Outdated): string {
-  return tr("model se změnil – list „{0}“ je spočítaný z modelu {1}, model je teď {2}: přepočítejte výkres (výkres přepočítat) – kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót", sheetName, od.from, od.to);
+/** co přepočet listu změní: kóty přichycené ke změněné geometrii (nová hodnota) a osiřelé kóty (geometrie zanikla) */
+export function pendingOf(views: PlacedView[], anns: DrawingDoc["annotations"]): { moved: DimAttach[]; orphans: DimAttach[] } {
+  const att = userDimAttach(views, anns);
+  return { moved: att.filter((x) => x.state === "moved"), orphans: att.filter((x) => x.state === "lost") };
 }
-
-/** hlášení ⚠ drawing.outdated listu (`výkres stav`, vyhodnocení listu) – `agent` = list agenta (✗ při exportu) */
-export function outdatedIssue(s: Pick<DrawingDoc, "id" | "name">, od: Outdated): DrawingIssue {
-  return { level: "warn", code: "drawing.outdated", kind: "outdated", text: outdatedText(s.name, od), sheetId: s.id, data: { from: od.from, to: od.to } };
-}
-
-/** řádek `výkres stav` (jen u zastaralého listu – nezastaralý list řádek nemá) */
-export const outdatedLine = (s: Pick<DrawingDoc, "name">, od: Outdated): string => tr("⚠ Přepočet: {0}", outdatedText(s.name, od));
 
 /**
- * Export listu agenta (R15 + R13): zastaralý list (model se změnil, list nepřepočítaný) nebo osiřelé kóty (hodnota, která
- * není z modelu) → ✗ export odmítnut. Člověk dostane jen varování (volající).
+ * text ⚠ drawing.outdated: list spočítaný ze starší revize modelu (`od`) a kóty, které po změně modelu mají jinou hodnotu,
+ * než byla zadána (`moved` – na listu už je nová hodnota, ale nikdo ji nepotvrdil)
+ */
+export function outdatedText(sheetName: string, od: Outdated | null, moved: readonly DimAttach[] = []): string {
+  const head = od ? tr("model se změnil – list „{0}“ je spočítaný z modelu {1}, model je teď {2}", sheetName, od.from, od.to) : tr("model se změnil – list „{0}“", sheetName);
+  const vals = moved.length ? tr(": kóty mají novou hodnotu ({0})", moved.slice(0, 6).map((x) => settledText(x)).join(", ") + (moved.length > 6 ? " …" : "")) : "";
+  return head + vals + tr(" – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót");
+}
+
+/** hlášení ⚠ drawing.outdated listu (`výkres stav`, vyhodnocení listu) */
+export function outdatedIssue(s: Pick<DrawingDoc, "id" | "name">, od: Outdated | null, moved: readonly DimAttach[] = []): DrawingIssue {
+  return { level: "warn", code: "drawing.outdated", kind: "outdated", text: outdatedText(s.name, od, moved), sheetId: s.id, data: { ...(od ? { from: od.from, to: od.to } : {}), moved: moved.map((x) => shortId(x.index)) } };
+}
+
+/**
+ * řádek `výkres stav` o přepočtu (jen u zastaralého listu): změna zasáhla kóty listu = ⚠ s radou; nezasáhla = jen informace
+ * (pohledy a Chytré kóty se počítají z nynějšího modelu vždy – přepočet zapíše nynější revizi)
+ */
+export function outdatedLine(s: Pick<DrawingDoc, "name">, od: Outdated, p: { moved: readonly DimAttach[]; orphans: readonly DimAttach[] }): string {
+  if (p.moved.length || p.orphans.length) return tr("⚠ Přepočet: {0}", outdatedText(s.name, od, p.moved));
+  return tr("Přepočet: list spočítaný z modelu {0}, model je teď {1} – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi", od.from, od.to);
+}
+
+/**
+ * Export listu agenta (R15 + R13): kóty, které po změně modelu ukazují jinou hodnotu, než agent zadal (nepřepočítaný list),
+ * nebo osiřelé kóty (hodnota, která není z modelu) → ✗ export odmítnut. Pohledy a Chytré kóty se počítají z nynějšího
+ * modelu vždy – list, jehož ruční kóty změna modelu nezasáhla, se exportuje. Člověk dostane jen varování (volající).
  */
 export function recomputeGate(doc: CadDoc, s: DrawingDoc, sheetName: string, views: PlacedView[], anns: DrawingDoc["annotations"], o?: Parameters<typeof annViewName>[1]): void {
-  const od = sheetOutdated(doc, s);
-  if (od) throw new CodedError("drawing.outdated", [sheetName, tr("export odmítnut – {0}", outdatedText(sheetName, od))], undefined, "error");
-  const orph = orphanText(orphanDims(views, anns), o);
+  const p = pendingOf(views, anns);
+  if (p.moved.length) throw new CodedError("drawing.outdated", [sheetName, tr("export odmítnut – {0}", outdatedText(sheetName, sheetOutdated(doc, s), p.moved))], undefined, "error");
+  const orph = orphanText(p.orphans, o);
   if (orph) throw new CodedError("drawing.dim-detached", [sheetName, tr("export odmítnut – {0}", orph)], undefined, "error");
 }
 

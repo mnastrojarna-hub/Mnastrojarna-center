@@ -17,7 +17,7 @@ import { hasDrawnSprings, threadsOfDoc } from "./drawing-doc";
 import { gearTableStatus } from "./drawing-geartable";
 import { gearTablesOf } from "./gears/data";
 import { attachLabel, dimAttachIssue, rebindDim, settleDim, userDimAttach } from "./drawing-dim-attach";
-import { orphanText, outdatedIssue, outdatedLine, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
+import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, settledText, sheetOutdated, stampBasis } from "./drawing-recompute";
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine } from "./dim-complete";
@@ -1681,7 +1681,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   L.push(sheetIssueLine(doc, doc.drawings![idx]));
   // R15: list spočítaný ze starší revize modelu (nepřepočítaný) – řádek jen u zastaralého listu
   const od = sheetOutdated(doc, s);
-  if (od) L.push(outdatedLine(s, od));
+  const pend = pendingOf(views, anns);
+  if (od) L.push(outdatedLine(s, od, pend));
   if (o.models?.length) L.push(tr("Další modely: {0}", o.models.map((x) => `„${x.name}“ (${VIEW_NAME(x.view)}, ${x.scale === "auto" ? tr("auto") : scaleLabel(x.scale)})`).join(" · ")));
   L.push(...viewsStatusLines(res, o, anns, s.meta as Partial<DrawingMeta>));
   // pozice po pohledech, kusovník a překryvy celého listu (vlna 22, bod 17 – cad/drawing-overlaps.ts)
@@ -1698,7 +1699,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });
   // nepřepočítaný list po změně modelu → ⚠ drawing.outdated (R15)
-  if (od) issues.push(outdatedIssue(sh, od));
+  if (od && pend.moved.length) issues.push(outdatedIssue(sh, od, pend.moved));
   // ruční kóty bez geometrie / přichycené ke změněné geometrii → ⚠ drawing.dim-detached (bod 20)
   const det = dimAttachIssue(views, anns, o, sh.id);
   if (det) issues.push(det);
