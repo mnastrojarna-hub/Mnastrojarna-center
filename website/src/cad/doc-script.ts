@@ -32,6 +32,7 @@
 import { FEATURE_LABEL, parseAgentText, type AgentOp } from "./agent";
 import { materialClass } from "./agent-strict";
 import { clashRulesScript } from "./agent-clash";
+import { asmWeldsScript } from "./asm-weld";
 import { clearanceScript } from "./agent-clearance";
 import { processScript } from "./agent-process";
 import { stripLineComment } from "./agent-comment";
@@ -2247,6 +2248,10 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
   const cr = clashRulesScript(doc, c.li, (p) => (p.length === 1 && idx.has(p[0]) ? `#${idx.get(p[0])}` : null), (id) => mateNo.get(id));
   for (const l of cr.lines) c.line(l);
   if (cr.skipped) c.note(tr("pravidla kolizí s komponentou v podsestavě nebo s vazbou mimo skript se do skriptu nepřenášejí ({0})", cr.skipped));
+  // značky svarů sestavy ISO 2553 (U12, cad/asm-weld.ts)
+  const aw = asmWeldsScript(doc, (id) => (idx.has(id) ? `#${idx.get(id)}` : null), (["cs", "en", "de"] as const)[c.li]);
+  for (const l of aw.lines) c.line(l);
+  if (aw.skipped) c.note(tr("značka svaru s komponentou mimo skript nebo s textem, který nejde zapsat, se do skriptu nepřenáší ({0})", aw.skipped));
   emitDrawings(c, doc);
 }
 

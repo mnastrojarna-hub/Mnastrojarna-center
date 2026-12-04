@@ -24,6 +24,7 @@ import { lostSpringComps, springFixCmd } from "./spring-lost";
 import type { MotionCmd } from "./agent-motion";
 import type { AsmComponent, CadDoc, LostRef, Mate, MateRef, SupplyKind, Vec3 } from "./types";
 import type { StaleHint } from "./asm-refresh";
+import { parseAsmWeld, type AsmWeldCmd } from "./asm-weld";
 
 /* ───────────────────────── typy ───────────────────────── */
 
@@ -98,7 +99,9 @@ export type AsmCmd =
   | { k: "motion"; cmd: MotionCmd }
   /** pružina mezi dvěma komponentami (cad/asm-spring-agent.ts): dosedací plochy A / B (bez plochy = nejbližší kolmá rovina), L0, Ln, c */
   | { k: "spring"; comp: string; a?: string; faceA?: FaceSpec; b?: string; faceB?: FaceSpec; free?: number; solid?: number; rate?: number; remove?: boolean; /** vedená dírou / kapsou nebo trnem (`vedená ano|ne` – vzpěr se pak nehlásí) */ guided?: boolean; /** nová pružina z tabulky (cad/asm-spring-between.ts) */ create?: { d?: number; De?: number; n?: number; at?: Vec3; name?: string; material?: string }; /** do všech děr vzoru (stejný Ø a osa) */ holes?: boolean; /** `sestava pružina nápověda` */ help?: boolean }
-  | { k: "springs" };
+  | { k: "springs" }
+  /** značka svaru ISO 2553 mezi dvěma komponentami (U12, cad/asm-weld.ts) */
+  | AsmWeldCmd;
 
 /* ───────────────────────── tokeny a slova ───────────────────────── */
 
@@ -154,8 +157,10 @@ const SUB: [AsmSub, Set<string>][] = [
   ["springs", W("pružiny", "springs", "federn")],
   ["refresh", W("obnovit", "aktualizovat", "refresh", "update", "aktualisieren")],
   ["derive", W("odvozený", "odvozeny", "odvodit", "svařenec", "svarenec", "derived", "derive", "weldment", "abgeleitet", "ableiten", "schweißgruppe", "schweissgruppe")],
+  ["weld", W("svar", "weld", "naht", "schweißnaht", "schweissnaht")],
+  ["welds", W("svary", "welds", "nähte", "naehte", "schweißnähte", "schweissnaehte")],
 ];
-type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive";
+type AsmSub = "faces" | "mate" | "mates" | "comp" | "list" | "remove" | "duplicate" | "isolate" | "hide" | "show" | "fix" | "release" | "pattern" | "mirror" | "bolt" | "sub" | "dissolve" | "edit" | "done" | "open" | "spring" | "springs" | "refresh" | "derive" | "weld" | "welds";
 /** sestava odvozený díl [jako "Název"] [oddělené] | sestava odvozený obnovit (GUI-B09) */
 const DERIVE = {
   part: W("díl", "dil", "part", "teil"),
@@ -354,7 +359,7 @@ export { Cur as AsmCursor, W as asmWords, isNum as asmIsNum, num as asmNum };
 /** číslo nebo název (záložka, vazba) */
 const target = (t: Tok): string | number => (!t.q && /^#?\d+$/.test(t.t) ? Number(t.t.replace("#", "")) : t.t.trim());
 
-const SUB_HELP = () => tr("plochy, vazba, vazby, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit");
+const SUB_HELP = () => tr("plochy, vazba, vazby, komponenta, odebrat, duplikovat, izolovat, skrýt, zobrazit, ukotvit, uvolnit, pole, zrcadlit, šroub, podsestava, rozpustit, upravit, hotovo, otevřít, pružina, pružiny, obnovit, svar, svary");
 
 /**
  * Rozbor příkazu sestavy. `cmd` = kanonický název příkazu z agent.ts (assembly, bom, moldbase, tabs, tab, closetab, closed),
@@ -602,6 +607,9 @@ function parseAssembly(c: Cur): AsmCmd {
       return { k: "springs" };
     case "spring":
       return c.done ? { k: "springs" } : parseSpring(c);
+    case "weld":
+    case "welds":
+      return parseAsmWeld(c, sub);
     case "refresh": {
       // sestava obnovit "Deska A" ["Čep" …] | vše [údaje] – kopie dílu z dílu v záložce (asm-refresh.ts, bod 22g)
       const comps: string[] = [];
