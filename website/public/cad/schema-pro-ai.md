@@ -1518,6 +1518,9 @@ svar tupý V 60 otupení 1 mezera 2 plocha +X       # čelo desky A u desky B �
 svar tabulka
 ```
 
+Pravidlo strany (`plocha +X`, `horní` …) u dílu s více tělesy vybírá z ploch **aktivního tělesa** a jeho obálky
+(`těleso 1` → +X = čelo desky A v x = 0, i když deska B sahá dál) – bez ⚠ `select.fallback` (kolo 6, R4O1-20).
+
 ```
 nový díl T spoj
 kvádr 200 100 12 v -100 0 0                       # pásnice
@@ -2447,20 +2450,34 @@ pixely v 3D okně:
   rovin (`poloha plochy F7 – X 30`: souřadnice musí být řetězem kót spojena se základnou nebo krajem dílu; souřadnicové
   kótování se uznává). Chybějící položka je vypsaná s plochou `F…` a pohledem `[pohled horní]`. Kóta se páruje
   **geometrií** (R na zaoblení, ne stejné číslo jinde – `R5` díry nesplní `4× R5` zaoblení). Odebraný nástroj, ořezový
-  kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): díra šikmo ke
-  všem třem osám (složený úhel), kužel se šikmou osou, volné plochy.
+  kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): kužel se šikmou
+  osou, volné plochy.
   **Úhly z B-repu (M1-18, kolo 4 vr2)**: **šikmá díra** (osa ve dvou osách modelu) – Ø se kótuje jen v pohledu **kolmém na
   osu** (pomocný pohled ve směru osy, řez), položka `úhel osy Díra 1 – 30° od osy Z` se splní úhlovou kótou v pohledu, kde
   osa leží v rovině pohledu: jedno rameno na **čerchované ose díry**, druhé na hraně rovnoběžné s osou modelu (60° od plochy
   vstupu = 30° od osy Z – platí obojí); poloha vstupu (`poloha Díra 1 – X 50 (vstup šikmé díry)`); **šikmá rovina**
   (klín – normála ve dvou osách) – `úhel šikmé plochy F3 – 26,57° od osy X` (rameno na hraně šikmé plochy v pohledu
   podél ní, druhé ∥ osa modelu; 63,43° od osy Z platí také) a `poloha šikmé plochy F3 – X 40` (kde začíná – roh stopy);
-  plochy se sklonem daným prvkem – úkos (`vysunout … úkos 2`, prvek Úkos) a úprava svarových ploch tupého svaru (V, ½V …)
-  – zůstávají `nezkontrolováno: šikmé rovinné plochy …` (sklon určuje prvek / značka svaru);
+  úprava svarových ploch tupého svaru (V, ½V …) zůstává `nezkontrolováno: šikmé rovinné plochy …` (sklon určuje značka svaru);
+  **úkos** (`vysunout … úkos 5`, prvek Úkos – kolo 6, R4O1-5) je položka `úhel úkosu 5° (Vysunutí 1 · F3, F4, F5, F6)`:
+  úhlová kóta na kterékoli ploše úkosu (jedno rameno na hraně stěny úkosu v pohledu podél ní, druhé rovnoběžně se směrem
+  vysunutí – „5°“) **a** rozměr u základny (obrys skici v rovině skici – velikost a poloha jako u kapsy; dokótovat obojí
+  doplní). Bez úhlu je list neúplný (✗ u agenta) – úkos se nekótuje jen délkami horního obrysu;
+  **díra se složeným úhlem** (osa šikmo ke všem třem osám – R4O1-6): kromě Ø (v pohledu kolmém na osu / v řezu) a polohy
+  vstupu jsou položky `poloha Díra 1 – X 63,86 (výstup osy díry se složeným úhlem)` a `… – Y 48,48 (…)` – směr osy
+  určí bod výstupu osy na protější ploše kótovaný ve dvou osách (souřadnicově od týchž základen jako vstup); Ø díry
+  v pomocném pohledu ve směru osy (`výkres pohled pomocný …`) nebo v řezu. Dva úhly osy (v průmětech) kontrola kót
+  nečte – smějí být na listu jen jako pomocné kóty v závorce, položky výstupu splní kóty polohy. Dokótovat doplní vstup
+  i výstup;
   **kužel** na rotačním dílu – `úhel kužele F3 – vrcholový 26,27° (sklon k ose 13,13°)`: kóta mezi površkami (2α), mezi
   površkou a osou (α) nebo površkou a čelem (90° − α) a polohy konců kužele `poloha konce kužele F3 – X 30`; Ø konce kužele,
   na které nenavazuje válec téhož Ø, je položka `Ø16 (konec kužele F3)`. Kóta úhlu se páruje **geometrií** (rameno na
-  prvku, hodnota odpovídá tělesu) – stejné číslo jinde (úhel 90° v rohu) položku nesplní. Ruční kóta úhlu:
+  prvku, hodnota odpovídá tělesu) – stejné číslo jinde (úhel 90° v rohu) položku nesplní. **Úhel určený délkami** (kolo 6,
+  R4O1-11) je alternativní úplné okótování: klín – obě souřadnice konců stopy šikmé plochy (výšky obou konců a délka, kde
+  začíná) jsou kótami na listu; kužel – Ø obou konců a polohy obou konců (s úhlem kužele stačí poloha jednoho konce – druhý
+  se dopočte). Dokótovat úhel přidá až tehdy, když délky na listu nejsou. Úhel **i** všechny délky zároveň = předurčení:
+  ⚠ `drawing.dim-chain-closed` (R18b, PRACOVNÍ) „… – úhel je určen i délkami na listu“ – úhel nebo jednu z délek dejte
+  do závorky (`výkres upravit a7 pomocná=ano`). Ruční kóta úhlu:
   `výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4` (dvě úsečky v mm pohledu, rameno smí ležet na čerchované ose).
   Vlna 24, kolo 4: **souosost** – osa souosá s obalovým vnějším Ø (sahá po kraj dílu: příruba, kolo, hřídel) polohu
   nepotřebuje, určuje ji kóta toho Ø; **roztečná kružnice** `Ø120` + popis `6× Ø11 skrz rovnoměrně` (nebo úhel u roztečné
@@ -2468,7 +2485,11 @@ pixely v 3D okně:
   **ozubení** – patní kružnici a boky / patní zaoblení zubů (kolo, řetězka) určuje tabulka ozubení / norma, kótuje se jen
   hlavová kružnice Ø dₐ; **drážka pro pero** – délka drážky je položka (celková, nebo vzdálenost středů koncových oblouků),
   v náboji šířka b souměrně k ose díry a dno od protilehlé povrchové přímky díry (d + t2), na čepu dno od protilehlé
-  površky (d − t1); **délka vnějšího závitu** je položka (bez kóty délky ✗); **toroidní drážka** (`rotovat odebrat`
+  površky (d − t1); **drážka pro pero na hřídeli** (kolo 6, R4O1-12): šířka b (P9 / N9) souměrně k ose čepu – drážka
+  středem na ose hřídele má polohu napříč určenou osou souměrnosti (kóta polohy se nekreslí, položka „osa souměrnosti“),
+  hloubka t1 od povrchu nebo d − t1 od protilehlé površky v pohledu zepředu / v řezu, délka a poloha podél osy od bližšího
+  čela nebo osazení; drážka mimo osu se kótuje od povrchové přímky čepu **v místě drážky** (Ø30 → 14), nikdy od siluety
+  jiného osazení, které tam není; **délka vnějšího závitu** je položka (bez kóty délky ✗); **toroidní drážka** (`rotovat odebrat`
   kružnice) – poloměr R v pohledu **kolmém na osu** (obrys průřezu je oblouk) a poloha drážky podél osy (`poloha drážky R3 –
   Z 20`), obojí doplní dokótovat; **tvářený plech** (prolis, lem díry) – poloměry ohybů jsou skutečné R (vnitřní r a
   vnější r + t), kótují se v předním pohledu nebo v řezu (`výkres kóta poloměr pohled přední střed x y r 2,5`).
@@ -2699,6 +2720,11 @@ Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `v
   jsou-li funkční všechny články, je pomocná celková délka (je-li funkční i ta, funkční rozměr bez tolerance).
 - Prvek se kótuje v pohledu, kde je vidět ve skutečném tvaru; **nikdy na skryté (čárkované) hraně** – vnitřní tvary v řezu
   (jediná výjimka: díra zespodu, když list nemá pohled spodní – popis na skryté kružnici nese „ze spodní strany“).
+  Kolo 6 (R4O1-16): **Chytré kóty i `výkres dokótovat` kótují prvek v pohledu, kde je jeho obrys vidět** – kapsa / díra
+  zespodu na listu s pohledem spodní se kótuje ve spodním pohledu (i hloubka ↧ jen tam, ne ještě v předním). Kóta na
+  čárkované hraně pohledu, k němuž list má protilehlý pohled s viditelnou hranou, je ⚠ „kóta a5 na skryté (čárkované)
+  hraně v pohledu horní – v pohledu spodní je hrana viditelná, kótujte tam (výkres smazat a5 a výkres dokótovat)“
+  (`výkres stav`, kontrola kót, otevřený bod → PRACOVNÍ). Hlídá se jen se zapnutými skrytými hranami (`skryté ano`).
 - **Rotační díl** (osa vodorovně): průměry osazení naskládané na straně (nejmenší nejblíž dílu, rozestup 7 mm), délky
   osazení **řetězově na jedné čáře**, celková délka ve vnější řadě (`kótovat od základny` = všechny délky od jednoho čela);
   zápich šířkou (v řetězu) a Ø popisem; sražení „1,5×45°“ a zaoblení „R1“ jednou s počtem „2×“; vnější závit

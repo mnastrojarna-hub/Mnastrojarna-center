@@ -1,0 +1,17 @@
+# vlna 24 kolo 6 – stopa vd2: rozpoznání prvků pro R8 / R16 (úkos, složený úhel, pružina, prolis, zápich, pero, úhel určený délkami, skryté hrany, text kóty × čára jiné kóty)
+ · nezkontrolováno: oblouky pružiny (očka, háky) – {0}, určuje je tabulka pružiny (EN ISO 2162-2)	 · not checked: spring arcs (loops, hooks) – {0}, defined by the spring table (EN ISO 2162-2)
+{0} – úhel je určen i délkami na listu	{0} – the angle is also defined by lengths on the sheet
+{0}Ø{1} prolisu ({2})	{0}Ø{1} of dimple ({2})
+čára kóty {0}	line of dimension {0}
+hloubka prolisu {0} ({1})	dimple depth {0} ({1})
+konce drátu pružiny {0} (určuje pružina – tabulka pružiny)	spring wire ends {0} (defined by the spring – spring table)
+kóta {0} na skryté (čárkované) hraně v pohledu {1} – v pohledu {2} je hrana viditelná, kótujte tam (výkres smazat {0} a výkres dokótovat)	dimension {0} on a hidden (dashed) edge in view {1} – the edge is visible in view {2}, dimension it there (drawing delete {0} and drawing autodimension)
+poloha {0} – {1} {2} (výstup osy díry se složeným úhlem)	position {0} – {1} {2} (axis exit of compound-angle hole)
+poloha osy prolisu Ø{0} – {1} {2}	position of dimple axis Ø{0} – {1} {2}
+poloha středu zápichu R{0} – Ø{1}	position of groove centre R{0} – Ø{1}
+šipka kóty {0}	arrow of dimension {0}
+text kóty × čára jiné kóty	dimension text × line of another dimension
+úhel nebo jednu z délek dejte do závorky: výkres upravit {0} pomocná=ano	put the angle or one of the lengths in brackets: drawing edit {0} aux=yes
+úhel úkosu {0}° ({1} · {2})	draft angle {0}° ({1} · {2})
+určeno délkami (alternativní okótování)	defined by lengths (alternative dimensioning)
+určeno úhlem kužele a polohou druhého konce	defined by the cone angle and the position of the other end
