@@ -14,7 +14,10 @@
  *    dílu zůstane;
  *  * VYK-V13: vydání revize s tabulkou revizí přes pohled – rada k překryvu podle tabulky, která koliduje (ne „kusovník“);
  *  * VY-010: `výkres zavřít` (drawing close / zeichnung schließen) = tlačítko „Zavřít výkres“ – háček aplikace closeDrawing,
- *    list ani dokument se nemění.
+ *    list ani dokument se nemění;
+ *  * VY-038 (duplicita QA3-B129 / U157): tažná pružina s očky boční + poloviční – v tabulce listu obě očka, titulek s n 12,38;
+ *  * VY-059 (duplicita QA3-B135): strukturovaný kusovník s jednou podsestavou (1 ks) – CSV má u podsestavy Druh „vyráběný“
+ *    jako tabulka panelu (tatáž funkce bomCsv jako tlačítko Export CSV).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -27,7 +30,7 @@ import { formatConsole, formatShort } from "../engine/protocol";
 import { runScript } from "../engine/run";
 import { clearDrawingMemo } from "../engine/sheet-eval";
 import { exampleFlange } from "../defaults";
-import type { DrawingAnnotation } from "../types";
+import type { CadDoc, DrawingAnnotation } from "../types";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -144,9 +147,11 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     const r = await runScript(ws, [
       "nový díl Deska_Dery", "kvádr 100 70 15", "díra 10 skrz v 20 15 15 v 80 15 15 v 20 55 15 v 80 55 15",
       "výkres A3 na šířku pohledy horní,přední,levý měřítko 1:1 tabulka děr ano", "kótovat chytře díry tabulka",
-      "výkres export svg list 1 Tabulka_Der",
+      "výkres export svg list 1 Tabulka_Der", "výkres export pdf list 1 Tabulka_Der",
     ].join("\n"), hostF());
     expect(formatConsole(r)).not.toMatch(/^✗/m);
+    // VY-037 / QA3-B05: PDF – značky tabulky děr zpětným čtením souboru shodné s listem
+    expect(formatConsole(r)).toMatch(/PDF ověřeno zpětným čtením: .*Ø (\d+)\/\1/);
     const svg = [...files.files.values()].map((f) => new TextDecoder().decode(f.data)).find((s) => s.includes("<svg"));
     expect(svg).toBeTruthy();
     const texts = [...svg!.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1].replace(/&#?\w+;/g, (e) => (e === "&amp;" ? "&" : e)));
@@ -254,4 +259,43 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     await runScript(ws, ["výkres zavřít", "výkres A4 pohledy přední,horní"].join("\n"), host());
     expect(calls.slice(2)).toEqual(["open"]);
   }, 240_000);
+
+  it("VY-038 (QA3-B129/U157): tažná pružina boční + poloviční očko – tabulka údajů listu s oběma očky, titulek n 12,38", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, [
+      "nový díl Pruzina_Tazna", "pružina tažná d 1,6 De 12 n 12,375 F0 5 očka boční očko2 poloviční",
+      "výkres A3 na šířku pohledy přední,levý měřítko 2:1", "výkres tabulka pružiny ano", "výkres stav",
+    ].join("\n"), hostOf());
+    expect(formatConsole(r)).toMatch(/Tabulka pružiny: 1× nad razítkem \(EN ISO 2162-2\)/);
+    const f = ws.present().features.find((x) => x.type === "ext") as { data?: { loop?: string; loop2?: string; n?: number } } | undefined;
+    expect([f?.data?.loop, f?.data?.loop2, f?.data?.n]).toEqual(["side", "half", 12.375]);
+    // tatáž data, která list kreslí do tabulky (kernel-ops → meta.springData → drawing.ts)
+    const { springDrawTables } = await import("../drawing-springtable");
+    const t = springDrawTables(ws.present())[0];
+    expect(t.rows.find((x) => x[0] === "očka")![1]).toBe("celé očko boční / poloviční očko");
+    expect(t.title).toContain("12,38");
+    expect(t.title).not.toContain("12,25");
+  }, 240_000);
+
+  it("VY-059 (QA3-B135): strukturovaný kusovník – podsestava 1 ks má v CSV Druh „vyráběný“ jako v tabulce panelu", async () => {
+    const { asmComponent, bomCsv, computeBom, emptyAssembly, partComponent } = await import("../assembly");
+    const { emptyDoc } = await import("../types");
+    const part = (name: string): CadDoc => ({ ...emptyDoc(name), features: [{ id: "b", name: "Kvádr", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: true, mode: "new" }] } as CadDoc);
+    const sub: CadDoc = { ...emptyAssembly("Podsestava 1"), components: [partComponent(part("Díl A")), partComponent(part("Díl B"), { position: [20, 0, 0] })] };
+    const top: CadDoc = { ...emptyAssembly("Sestava"), components: [asmComponent(sub)] };
+    const info = () => ({ material: "Ocel", massKg: 0.3635 });
+    const st = computeBom(top, info, { structured: true });
+    const subRow = st.find((x) => x.assembly)!;
+    expect(subRow.qty).toBe(1);
+    const csv = bomCsv(st).split("\r\n");
+    const head = csv[0].replace(/^\uFEFF/, "").split(";");
+    const druh = head.indexOf("Druh");
+    expect(druh).toBeGreaterThanOrEqual(0);
+    const subLine = csv.find((l) => l.includes("Podsestava 1"))!.split(";");
+    expect(subLine[druh]).toBe("vyráběný");
+    // díly podsestavy i plochý kusovník druh mají dál
+    for (const n of ["Díl A", "Díl B"]) expect(csv.find((l) => l.includes(n))!.split(";")[druh]).toBe("vyráběný");
+    const flat = bomCsv(computeBom(top, info)).split("\r\n");
+    expect(flat.filter((l) => /Díl [AB]/.test(l)).every((l) => l.split(";")[druh] === "vyráběný")).toBe(true);
+  });
 });
