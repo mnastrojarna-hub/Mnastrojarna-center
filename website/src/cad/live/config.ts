@@ -8,6 +8,8 @@
  * Přepsání při sestavení (Next dosadí `process.env.NEXT_PUBLIC_…` do kódu):
  *   NEXT_PUBLIC_CAD_LIVE_URL = https://<projekt>.supabase.co   (off / 0 = živé sdílení vypnout)
  *   NEXT_PUBLIC_CAD_LIVE_KEY = <veřejný klíč projektu>
+ *   NEXT_PUBLIC_CAD_LIVE_STORE = off | https://…/cad/share/   (nouzový režim a sloty přes store.php; výchozí = vlastní
+ *                                 úložiště na webu `<origin>/cad/share/`, vypnuté i s NEXT_PUBLIC_CAD_SHARE_SELF=off)
  */
 export const LIVE_DEFAULT_URL = "https://qoquknfrhhahlmwznvff.supabase.co";
 export const LIVE_DEFAULT_KEY = "sb_publishable_l6RdTX8RH5Akf3q7EwreKA_E2_H3G8B";
@@ -30,6 +32,30 @@ export function liveConfig(): LiveConfig | null {
   const url = (envUrl || LIVE_DEFAULT_URL).replace(/\/+$/, "");
   const key = envKey || LIVE_DEFAULT_KEY;
   return url && key ? { url, key } : null;
+}
+
+let storeOverride: string | null | undefined;
+/** testy / hostitel (CLI): jiná adresa store.php pro nouzový režim a sloty; null = bez nich, undefined = zpět na prostředí */
+export function setLiveStoreBase(b: string | null | undefined) {
+  storeOverride = b;
+}
+/**
+ * Adresa store.php (`…/cad/share/`) pro nouzový režim živé relace (když Supabase nejde) a pro sloty (obálky pozvánek,
+ * průběžný šifrovaný snímek – pozdě příchozí bez zakladatele, F5). null = vypnuto.
+ */
+export function liveStoreBase(): string | null {
+  if (storeOverride !== undefined) return storeOverride;
+  const off = /^(0|off|false|no)$/i;
+  const env = (process.env.NEXT_PUBLIC_CAD_LIVE_STORE ?? "").trim();
+  if (off.test(env)) return null;
+  if (/^https?:\/\//i.test(env)) return env.replace(/\/?$/, "/");
+  const self = (process.env.NEXT_PUBLIC_CAD_SHARE_SELF ?? "").trim();
+  if (!env && off.test(self)) return null;
+  const pick = env || self;
+  if (/^https?:\/\//i.test(pick)) return pick.replace(/\/?$/, "/");
+  const origin = typeof location !== "undefined" ? location.origin : "";
+  if (!origin || origin === "null" || !/^https?:/.test(origin)) return null;
+  return origin + (pick.startsWith("/") ? pick.replace(/\/?$/, "/") : "/cad/share/");
 }
 
 /** nejvýš účastníků v jedné relaci (rozhodnutí majitele 28. 11.) */

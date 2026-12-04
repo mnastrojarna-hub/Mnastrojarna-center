@@ -46,7 +46,7 @@ Kontrola dílu: \`stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontro
 \`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ drsnost, hrany: jinak export ✗) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (údaje do razítka, nad ním ≤ 5 krátkých řádků, revize = popis změny, popis plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (soubor čtený zpět: HOTOVO, nebo PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
 
 ## Výstupy a odkazy
-\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (adresa znovu; ⚠ share.stale → sdílet znovu) · v CLI \`--formats step,pdf,dxf\` a \`--share\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
+\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (adresa znovu; ⚠ share.stale → sdílet) · v CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
 
 ## 2D výkres
 \`2d nový "Profil"\` · \`2d čára 0,0 100,0 @0,50\` · \`2d kružnice 50,25 20\` · \`2d export dwg\`
@@ -92,7 +92,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`drawing autodimension\` (else export ✗) · \`drawing titleblock template=iso7200\` · \`drawing general ISO 2768-mK\` (+ roughness, edges: else export ✗) · \`drawing titleblock hardness="58 HRC" roughness="Ra 3.2"\` (data in the title block, ≤ 5 short lines above it, revision = change, face notes as leaders) · \`drawing sheet new "Detail"\` · \`dimension none\` · \`drawing detail front at 25 8 radius 6\` · \`drawing dim vertical view detail A 25 4 25 12\` · \`drawing status all\` · \`drawing recompute\` (after a model change) · \`drawing export pdf all\` · \`drawing verify output\` (file read back; READY only without ✗ and open points, else WORKING + list). Elsewhere (assembly drawing): \`drawing bom yes\`
 
 ## Outputs and links
-\`save\` · \`export step\` · \`export script\` · \`share\` · \`link\` (address again; ⚠ share.stale → share again) · CLI \`--formats step,pdf,dxf\` and \`--share\`. Elsewhere (storage): \`share days 30\` · \`export step link\`
+\`save\` · \`export step\` · \`export script\` · \`share\` · \`link\` (address again; ⚠ share.stale → share again) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\` (join a live session). Elsewhere (storage): \`share days 30\` · \`export step link\`
 
 ## 2D drawing
 \`2d new "Profile"\` · \`2d line 0,0 100,0 @0,50\` · \`2d circle 50,25 20\` · \`2d export dwg\`
@@ -138,7 +138,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 \`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` (Angaben ins Schriftfeld, darüber ≤ 5 Zeilen) · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG / ARBEITSSTAND + offene Punkte). Sonst (Baugruppe): \`zeichnung stückliste ja\`
 
 ## Ausgaben und Links
-\`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (Adresse; ⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\` und \`--share\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
+\`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (Adresse; ⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
 
 ## 2D-Zeichnung
 \`2d neu "Profil"\` · \`2d linie 0,0 100,0 @0,50\` · \`2d kreis 50,25 20\` · \`2d exportieren dwg\`

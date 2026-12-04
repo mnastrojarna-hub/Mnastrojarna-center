@@ -3264,6 +3264,28 @@ se nepodařilo přiřadit … – „01 Deska: 1, …“\`); plný protokol a JS
 volný text v jazyce běhu. Lokalizovaný text měření a stavu (jako v konzoli) je v \`--full\` / \`protocol-full.txt\` a v JSON
 \`entries[].detail\`; \`entries[].text\` je strojová část.
 
+## Živá relace – agent jako pojmenovaný účastník (CLI \`--live\`, konzole \`živě …\`)
+
+Živý sdílený odkaz (\`…/cad/l#KÓD\`, kód má 10 znaků) spojí až 10 lidí nad týmiž dokumenty; agent se připojí stejnou
+pozvánkou jako člověk a ostatní ho vidí v seznamu účastníků jeho jménem. Pozvánka **k úpravám** = agent mění model a každou
+operaci hned vidí ostatní; pozvánka **k nahlížení** = agent jen čte (měření, kontrola, výstupy ze živého modelu), nic neodešle.
+Obsah je šifrovaný v prohlížeči / CLI, klíč je jen v odkazu.
+
+- **CLI:** \`mncad run skript.txt --live "https://…/cad/l#KÓD" --live-name "Agent"\` (také jen \`--live KÓD\`). Skript pracuje
+  na dokumentu záložky relace – \`--live-tab "Deska"\` (název nebo část názvu), jinak záložka, na které je zakladatel, jinak
+  první díl / sestava. Po **každé** operaci skriptu se změna pošle ostatním; na konci se agent odpojí a relace běží dál.
+  Protokol: ℹ \`live.joined\` (jméno, role, záložka, \`role= spojení= účastníci=\`), ℹ \`live.left\` (počet odeslaných změn).
+  Nepovede-li se připojit (neplatný kód, zneplatněná / prošlá pozvánka, plná relace), běh skončí chybou s důvodem a nic nezapíše.
+- **Konzole aplikace / \`window.mncad.run\`:** \`živě připojit <odkaz|kód> jako "Jméno"\` (EN \`live join\`, DE \`live beitreten\`),
+  \`živě stav\` (role, spojení, účastníci, u zakladatele adresy pozvánek), \`živě odejít\` (odpojit se – relace běží dál),
+  \`živě založit\` (založí relaci, vrátí odkazy k úpravám a k nahlížení), \`živě ukončit\` (zakladatel ukončí relaci všem).
+  Tyto řádky se provádějí samostatně (ne uprostřed skriptu modelu); ostatní příkazy pak pracují na sdíleném dokumentu.
+- **Spojení:** zelená = živě; „nouzový režim“ = služba Realtime nejde, zprávy jdou přes úložiště webu (pomalejší, nic se
+  neztratí); oranžová = obnovuji; šedá = offline (pracuje se dál u sebe, po obnovení se změny slijí – stejný prvek: novější
+  vyhrává a druhý dostane zprávu „přepsáno“). Kdo přijde později, dostane celý stav – i když zakladatel není připojen
+  (průběžný šifrovaný snímek). Jiná verze aplikace u účastníka = výzva k obnovení stránky; spočítá-li se týž model u dvou
+  účastníků jinak (objem, plochy, hrany), oba dostanou ⚠ s hodnotami.
+
 ## Výstupy textem – soubory, PDF všech listů, base64, odkazy (aplikace, CLI, HTTP)
 
 Výstupní příkazy provádí engine stejně v konzoli aplikace, v \`mncad run\` i v \`POST /run\`; liší se jen, kam soubor

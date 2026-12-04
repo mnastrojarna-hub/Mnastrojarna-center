@@ -6,10 +6,14 @@
  */
 import { blobOf, blobRefsIn, putBlobAs } from "@/cad/blobs";
 import { tr } from "@/cad/i18n";
-import { liveConfig, LIVE_PROTOCOL } from "@/cad/live/config";
+import { AutoTransport } from "@/cad/live/auto";
+import { liveConfig, liveStoreBase, LIVE_PROTOCOL } from "@/cad/live/config";
 import { LIVE_HOST_KEY, LIVE_NAME_KEY, liveCodeFrom, liveUrl, readLiveEntry, stashLive } from "@/cad/live/link";
 import { describePath, fmtValue, pathLabel } from "@/cad/live/describe";
+import { fpMismatches, type LiveFp, type LiveFpMismatch } from "@/cad/live/fingerprint";
+import type { LiveCmd } from "@/cad/live/live-command";
 import { LiveJoinError, LiveSession, type InviteRole, type LiveChange, type LiveConflict, type LiveEph, type LiveHostSaved, type LiveInvite, type LivePeer } from "@/cad/live/session";
+import { PhpStore, PhpTransport } from "@/cad/live/php";
 import { SupabaseTransport, type LiveConnState, type LiveTransport } from "@/cad/live/transport";
 import { applyWorkspace, buildWorkspace, isWorkspace, type AppTab, type LiveWorkspace } from "@/cad/live/workspace";
 import type { CadDoc, Vec3 } from "@/cad/types";
@@ -48,6 +52,14 @@ export type LiveJoinState = { code: string | null; name: string; error: string |
 
 /** verze aplikace pro porovnání mezi účastníky (jiná → výzva k obnovení stránky) */
 export const LIVE_BUILD = `${LIVE_PROTOCOL}:${process.env.NEXT_PUBLIC_CAD_BUILD ?? ""}`;
+/** verze pro relaci; zkoušky (e2e VERZE) ji smí podvrhnout přes localStorage `mncad-live-build` */
+const liveBuild = (): string => {
+  try {
+    return localStorage.getItem("mncad-live-build") || LIVE_BUILD;
+  } catch {
+    return LIVE_BUILD;
+  }
+};
 /** barvy účastníků (rozlišitelné pro 10 lidí) */
 export const LIVE_COLORS = ["#e03930", "#1f6fd1", "#1f9d55", "#8e44ad", "#f08c00", "#0fa3b1", "#8c564b", "#d63384", "#6b7d00", "#2c3e7a"];
 
@@ -79,6 +91,8 @@ const joinErrorText = (e: unknown): string => {
       return tr("Relace je plná (nejvýš 10 účastníků).");
     case "version":
       return tr("Zakladatel má jinou verzi aplikace – obnovte stránku (F5).");
+    case "ended":
+      return tr("Zakladatel živou relaci ukončil – požádejte o novou pozvánku.");
     default:
       return tr("Připojení se nezdařilo (síť) – zkuste to znovu.");
   }
@@ -121,6 +135,33 @@ export function useLive(host: LiveHost) {
   const pingedAt = useRef(0);
   const lastCur = useRef<{ p: Vec3 | null; at: number }>({ p: null, at: 0 });
 
+  // OTISK: můj otisk geometrie a s kým nesouhlasí (týž model jinak spočítaný → ⚠ oběma)
+  const [fpWarn, setFpWarn] = useState<LiveFpMismatch[]>([]);
+  const myFp = useRef<LiveFp | null>(null);
+  const checkFp = useCallback(() => {
+    const s = sess.current;
+    const list = s ? fpMismatches(myFp.current, s.peers()) : [];
+    const sig = (l: LiveFpMismatch[]) => l.map((m) => `${m.id}|${m.rev}|${m.mine.v}|${m.theirs.v}|${m.theirs.f}|${m.theirs.e}`).join(",");
+    setFpWarn((prev) => (sig(prev) === sig(list) ? prev : list));
+  }, []);
+  /** aplikace po přepočtu: otisk výsledku (null = bez tělesa / výsledek nepatří celému dokumentu) */
+  const setFingerprint = useCallback(
+    (fp: LiveFp | null) => {
+      let skew = 0;
+      try {
+        skew = Number(localStorage.getItem("mncad-live-fp-skew") || 0); // zkoušky (e2e OTISK): podvržený výsledek
+      } catch {
+        /* ignore */
+      }
+      const next = fp && skew ? { ...fp, v: Number((fp.v * (1 + skew)).toPrecision(7)) } : fp;
+      if (JSON.stringify(next) === JSON.stringify(myFp.current)) return;
+      myFp.current = next;
+      sess.current?.setEph({ fp: next });
+      checkFp();
+    },
+    [checkFp],
+  );
+
   const saveHost = useCallback(() => {
     const s = sess.current;
     if (!s?.isOwner) return;
@@ -137,10 +178,17 @@ export function useLive(host: LiveHost) {
       /* ignore */
     }
   };
+  /** Supabase Realtime + nouzový režim přes store.php (PHP-NOUZE, L10) */
   const newTransport = (): LiveTransport => {
-    const t = new SupabaseTransport(liveConfig());
+    const base = liveStoreBase();
+    const t = new AutoTransport(new SupabaseTransport(liveConfig()), base ? new PhpTransport({ base }) : null);
     transport.current = t;
     return t;
+  };
+  /** sloty v store.php: obálky pozvánek a průběžný šifrovaný snímek (pozdě příchozí bez zakladatele, F5) */
+  const newStore = () => {
+    const base = liveStoreBase();
+    return base ? new PhpStore(base) : undefined;
   };
   const blobs = useMemo(() => ({ refsIn: (v: unknown) => [...blobRefsIn(v)], get: (ref: string) => blobOf(ref), put: (ref: string, bytes: Uint8Array) => putBlobAs(ref.replace(/^mnblob:/, ""), bytes) }), []);
 
@@ -151,7 +199,11 @@ export function useLive(host: LiveHost) {
       setPeers(s.peers());
       setConn(s.state);
       setInvites(s.invites());
-      s.on("peers", (p) => setPeers(p));
+      s.on("peers", (p) => {
+        setPeers(p);
+        checkFp();
+      });
+      if (myFp.current) s.setEph({ fp: myFp.current });
       s.on("state", (st) => setConn(st));
       s.on("invites", (l) => {
         setInvites(l);
@@ -194,8 +246,14 @@ export function useLive(host: LiveHost) {
       s.on("workspace", onWorkspace);
       // společný stav dorazil dřív, než se relace napojila (rychlá síť) – použít hned
       if (!s.isOwner && s.hasState && s.workspace() !== undefined) onWorkspace(s.workspace());
+      // zakladatel po F5: průběžný snímek v úložišti obsahuje všechny jeho změny i práci ostatních mezitím → převzít ho
+      if (s.isOwner && s.restoredFromStore && s.workspace() !== undefined) {
+        onWorkspace(s.workspace());
+        hostRef.current.flash(tr("Živá relace obnovena i se změnami ostatních účastníků."));
+      }
       s.on("eph", (id, e) => {
         ephVer.current = (ephVer.current + 1) % 1e9;
+        checkFp();
         for (const f of ephSubs.current) f();
         const h = hostRef.current;
         if (e.lead && !leadersSeen.current.has(id)) {
@@ -289,12 +347,13 @@ export function useLive(host: LiveHost) {
         setChanges([]);
         setAskFrom(null);
         setPings([]);
+        setFpWarn([]);
       });
       setStatus("live");
       // první stav plochy hned
       void Promise.resolve().then(() => localRef.current());
     },
-    [saveHost],
+    [saveHost, checkFp],
   );
   const firstEphDone = useRef(false);
   const modelNoteAt = useRef(0);
@@ -319,7 +378,7 @@ export function useLive(host: LiveHost) {
     setStatus("starting");
     try {
       const name = readName() || tr("Zakladatel");
-      const s = await LiveSession.host({ transport: newTransport(), name, ver: LIVE_BUILD, blobs });
+      const s = await LiveSession.host({ transport: newTransport(), store: newStore(), name, ver: liveBuild(), blobs });
       sessionIds.current = new Set(hostRef.current.tabs().map((t) => t.id));
       wire(s);
       await Promise.all([s.createInvite("edit"), s.createInvite("view")]);
@@ -334,23 +393,25 @@ export function useLive(host: LiveHost) {
 
   /** připojení kódem pozvánky */
   const doJoin = useCallback(
-    async (code: string, name: string) => {
+    async (code: string, name: string): Promise<string | null> => {
       setJoin({ code, name, error: null, busy: true });
       setStatus("joining");
       saveName(name); // i když se připojení nepovede – příště (nová pozvánka) se už nevyplňuje
       try {
-        const s = await LiveSession.join(code, { transport: newTransport(), name, ver: LIVE_BUILD, blobs });
+        const s = await LiveSession.join(code, { transport: newTransport(), store: newStore(), name, ver: liveBuild(), blobs });
         stashLive(code);
         setJoin(null);
         setMyUrl({ url: liveUrl(code), role: s.role === "edit" ? "edit" : "view" });
         firstApply.current = false;
         wire(s);
+        return null;
       } catch (e) {
         transport.current?.close();
         transport.current = null;
         setStatus("ask");
         setJoin({ code, name, error: joinErrorText(e), busy: false });
         if (e instanceof LiveJoinError && (e.reason === "revoked" || e.reason === "expired")) stashLive(null);
+        return joinErrorText(e);
       }
     },
     [blobs, wire],
@@ -387,7 +448,7 @@ export function useLive(host: LiveHost) {
       if (saved?.v === 1 && liveConfig()) {
         setStatus("starting");
         try {
-          const s = await LiveSession.resume(saved, { transport: newTransport(), name: saved.name, ver: LIVE_BUILD, blobs });
+          const s = await LiveSession.resume(saved, { transport: newTransport(), store: newStore(), name: saved.name, ver: liveBuild(), blobs });
           sessionIds.current = new Set(hostRef.current.tabs().map((t) => t.id));
           wire(s);
           return;
@@ -781,6 +842,78 @@ export function useLive(host: LiveHost) {
 
   const inviteUrl = useCallback((inv: LiveInvite) => liveUrl(inv.code), []);
 
+  /** stav relace jedním řádkem (příkaz `živě stav`, protokol agenta) */
+  const statusLine = (): string => {
+    const s = sess.current;
+    if (!s) return tr("nejste v živé relaci");
+    const ps = s.peers();
+    const who = ps.map((p) => `${p.name}${p.role === "owner" ? ` (${tr("zakladatel")})` : p.role === "view" ? ` (${tr("nahlíží")})` : ""}${p.me ? ` = ${tr("já")}` : ""}`).join(", ");
+    const inv = s.isOwner
+      ? s
+          .invites()
+          .filter((i) => !i.revoked)
+          .map((i) => `${i.role === "edit" ? tr("k úpravám") : tr("k nahlížení")} ${liveUrl(i.code)}`)
+          .join(" · ")
+      : "";
+    return `role=${s.role} ${tr("spojení")}=${s.state} ${tr("účastníci")}=${ps.length} [${who}]${inv ? ` · ${tr("pozvánky")}: ${inv}` : ""}`;
+  };
+  /** L5: textové příkazy živé relace (konzole aplikace, window.mncad.run) → text protokolu (✓ / ✗ / =) */
+  const textCommand = useCallback(
+    async (cmds: LiveCmd[]): Promise<string> => {
+      const out: string[] = [];
+      for (const c of cmds) {
+        const s = sess.current;
+        if (c.t === "join") {
+          if (s) out.push(`✗ ${tr("živě: už jste v živé relaci – nejdřív „živě odejít“")}`);
+          else if (!c.code) out.push(`✗ ${tr("živě: kód živé relace má 10 znaků (písmena a číslice) – nebo vložte celý odkaz")}`);
+          else {
+            const name = (c.name || readName() || "Agent").slice(0, 40);
+            const err = await doJoin(c.code, name);
+            const now = sess.current;
+            out.push(err || !now ? `✗ ${tr("živě:")} ${err ?? "?"}` : `✓ ${tr("živě: připojeno jako „{0}“ ({1})", name, now.canWrite ? tr("upravuje") : tr("jen nahlíží"))} · ${statusLine()}`);
+          }
+        } else if (c.t === "status") out.push(s ? `= ${statusLine()}` : `ℹ ${tr("živě: nejste v živé relaci")}`);
+        else if (c.t === "leave") {
+          if (!s) out.push(`ℹ ${tr("živě: nejste v živé relaci")}`);
+          else {
+            await s.leave();
+            out.push(`✓ ${tr("živě: odpojeno – relace běží dál, dokumenty zůstaly jako místní kopie")}`);
+          }
+        } else if (c.t === "start") {
+          if (!s) await start();
+          out.push(sess.current ? `✓ ${tr("živě: relace běží")} · ${statusLine()}` : `✗ ${tr("živě: relaci se nepodařilo založit")}`);
+        } else if (c.t === "end") {
+          if (!s?.isOwner) out.push(`✗ ${tr("živě: relaci ukončí jen zakladatel („živě odejít“ = odpojit se)")}`);
+          else {
+            await s.end();
+            out.push(`✓ ${tr("živě: relace ukončena všem")}`);
+          }
+        }
+      }
+      return out.join("\n");
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [doJoin, start],
+  );
+
+  // skrytí / zavření karty: neuložená změna hned do průběžného snímku (L10 – pozdě příchozí, F5); relace se neukončí
+  useEffect(() => {
+    if (status !== "live") return;
+    const save = () => {
+      const s = sess.current;
+      if (s?.snapPending()) void s.saveSnapshot({ keepalive: true });
+    };
+    const onVis = () => {
+      if (document.visibilityState === "hidden") save();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", save);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [status]);
+
   // ladění a zkoušky (e2e): stav relace bez klikání
   useEffect(() => {
     const w = window as unknown as { mncadLive?: unknown };
@@ -800,6 +933,17 @@ export function useLive(host: LiveHost) {
       changes: () => sess.current?.changes() ?? [],
       eph: () => sess.current?.peers().map((p) => ({ name: p.name, me: p.me, ...p.eph })) ?? [],
       lead: () => !!sess.current?.eph.lead,
+      /** OTISK: můj otisk a nesoulady */
+      fp: () => myFp.current,
+      fpWarn: () => (sess.current ? fpMismatches(myFp.current, sess.current.peers()).map((m) => ({ name: m.name, mine: m.mine, theirs: m.theirs })) : []),
+      /** nouzový režim: režim místností (primary / dual / fallback) a stav přenosu */
+      modes: () => (transport.current instanceof AutoTransport ? transport.current.modes() : {}),
+      transport: () => transport.current?.state() ?? null,
+      viaStore: () => !!sess.current?.viaStore,
+      restoredFromStore: () => !!sess.current?.restoredFromStore,
+      saveSnapshot: () => sess.current?.saveSnapshot() ?? Promise.resolve(false),
+      /** síť prohlížeče (e2e: výpadek bez zavření karty) */
+      setNetwork: (up: boolean) => (transport.current instanceof AutoTransport ? transport.current.setNetwork(up) : undefined),
     };
   }, [status, peers, invites]);
 
@@ -861,6 +1005,11 @@ export function useLive(host: LiveHost) {
     setFocus,
     removePeer,
     workspace: () => sess.current?.workspace(),
+    // OTISK geometrie (K13)
+    fpWarn,
+    setFingerprint,
+    // L5: textové příkazy živé relace
+    textCommand,
   };
 }
 export type LiveCtl = ReturnType<typeof useLive>;

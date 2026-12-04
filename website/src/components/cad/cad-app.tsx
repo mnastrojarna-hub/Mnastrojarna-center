@@ -144,6 +144,8 @@ import { ExportList, RunWaitChip } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
+import { makeFp } from "@/cad/live/fingerprint";
+import { parseLiveScript, type LiveCmd } from "@/cad/live/live-command";
 import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
@@ -931,12 +933,17 @@ export function CadApp() {
   const asmEnv = (stack?: { asm: CadDoc; key: string }[]): AsmEnv => makeAsmEnv(engineRef.current!.ws, cad, { stack, onParts: () => setAsmVer((v) => v + 1) });
   const asmEnvRef = useRef(asmEnv);
   asmEnvRef.current = asmEnv;
+  /** příkazy živé relace (`živě …`) provádí useLive níže (L5, K13) */
+  const liveTextRef = useRef<(c: LiveCmd[]) => Promise<string>>(async () => "");
   /**
    * Textové rozhraní (AI agenti, automatizace): provede příkazy / JSON nad otevřeným dokumentem a vrátí protokol
    * + textový stav – smyčka je engine (cad/engine/run.ts), stejná jako v CLI `mncad` a `mncad serve`.
    */
   const runAgentText = async (text: string, opts: { inPlace?: boolean; source?: "console" | "api"; onQueued?: (id: string) => void } & RunApiOptions = {}): Promise<string> => {
     flushPending("run"); // rozepsané pole / list výkresu patří do dokumentu PŘED během (22e, 22f)
+    // L5 (K13): živá relace textem – `živě připojit <odkaz> jako "Jméno"`, `živě stav`, `živě odejít`, `živě založit`, `živě ukončit`
+    const liveCmds = parseLiveScript(text);
+    if (liveCmds) return liveTextRef.current(liveCmds);
     const { ws, host } = engineRef.current!;
     const protocol = checkProtocol(opts.protocol);
     // fronta běhů (vlna 22, bod 12 – run-host.ts): nikdy dva běhy enginu najednou, každý má id a revizi vstupu, jde zrušit
@@ -3161,6 +3168,15 @@ export function CadApp() {
   // kdo co upravuje (L3): prvek ve formuláři / skica a vybrané prvky – ostatní vidí rámeček ve stromu
   const liveSetFocus = liveCtl.setFocus;
   useEffect(() => liveSetFocus({ edit: sketchId ?? activeId ?? null, sel: featSel ? Object.keys(featSel) : [] }), [sketchId, activeId, featSel, liveSetFocus, liveStatus]);
+  liveTextRef.current = liveCtl.textCommand;
+  // OTISK (K13): po přepočtu otisk geometrie (revize modelu, objem, plochy, hrany) do živé relace – týž model jinak spočítaný → ⚠ oběma
+  const liveSetFp = liveCtl.setFingerprint;
+  useEffect(() => {
+    if (liveStatus !== "live") return;
+    const d = histRef.current.present;
+    const full = !!result && resultFor.current?.key === docId.current && resultFor.current.geo === geoKey(d);
+    liveSetFp(full ? makeFp(tabIdRef.current, modelRev(d), result?.metrics) : null);
+  }, [result, liveStatus, liveSetFp]);
   // ukázat prstem dlouhým stiskem (L5): kontextová nabídka téhož stisku se neotevře
   useLayoutEffect(() => {
     if (ctx && liveCtl.justPinged()) setCtx(null);

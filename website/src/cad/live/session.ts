@@ -14,6 +14,7 @@
  * pozdě příchozí se připojí i bez zakladatele; `s-<sid>` = průběžný snímek relace (snímek registrů + data importů jako
  * podepsané zprávy, zapisuje jeden upravující – token z klíče zápisu, nahlížející ho nemá a podvrhnout neumí).
  */
+import type { LiveFp } from "./fingerprint";
 import { LIVE_INVITE_DAYS, LIVE_MAX_PEERS, LIVE_PROTOCOL } from "./config";
 import {
   aesKey,
@@ -67,6 +68,8 @@ export type LiveEph = {
   panel?: string | null;
   /** pořadové číslo poslední dávky změn (zapisující) – příjemce pozná ztracený konec */
   n?: number;
+  /** OTISK: otisk geometrie posledního přepočtu (fingerprint.ts) – týž model jinak spočítaný → ⚠ oběma */
+  fp?: LiveFp | null;
 };
 export type LivePeer = { id: string; name: string; color: number; role: LiveRole; ver: string; eph: LiveEph; me: boolean; inv?: string };
 /**
@@ -1164,6 +1167,10 @@ export class LiveSession {
       this.snapTimer = null;
       void this.saveSnapshot();
     }, wait);
+  }
+  /** čeká neuložená změna na průběžný snímek (a ukládám ho já)? – při skrytí / zavření karty se uloží hned */
+  snapPending(): boolean {
+    return !!this.snapTimer && this.snapResponsible();
   }
   /** Uloží průběžný šifrovaný snímek relace (snímek registrů + data importů, podepsané klíčem zápisu) do slotu `s-<sid>`. */
   async saveSnapshot(opts: { keepalive?: boolean } = {}): Promise<boolean> {

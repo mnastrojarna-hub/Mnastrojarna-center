@@ -93,8 +93,8 @@ function Avatar({ p, size = 28, ring }: { p: Pick<LivePeer, "name" | "color">; s
 }
 
 function ConnDot({ conn }: { conn: LiveCtl["conn"] }) {
-  const t = conn === "online" ? tr("spojeno") : conn === "connecting" ? tr("obnovuji spojení…") : tr("offline");
-  return <span data-live-conn={conn} title={t} className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", conn === "online" ? "bg-[#1f9d55]" : conn === "connecting" ? "animate-pulse bg-[#f08c00]" : "bg-[#9aa5b1]")} />;
+  const t = conn === "online" ? tr("spojeno") : conn === "limited" ? tr("omezené spojení – nouzový režim přes web (pomalejší, nic se neztratí)") : conn === "connecting" ? tr("obnovuji spojení…") : tr("offline");
+  return <span data-live-conn={conn} title={t} className={cn("inline-block h-2.5 w-2.5 shrink-0 rounded-full", conn === "online" ? "bg-[#1f9d55]" : conn === "limited" ? "bg-[#1f9d55] ring-2 ring-[#e9b949]" : conn === "connecting" ? "animate-pulse bg-[#f08c00]" : "bg-[#9aa5b1]")} />;
 }
 
 /** Odkaz pozvánky: kopírovat + QR (sdílený kodér a komponenta – stejné jako u statického odkazu) */
@@ -216,7 +216,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
       return n;
     });
 
-  const statusText = ctl.status === "starting" ? tr("Zakládám živou relaci…") : ctl.status === "joining" ? tr("Připojuji…") : ctl.status === "ended" ? tr("Relace skončila") : ctl.conn === "online" ? tr("Živě") : ctl.conn === "connecting" ? tr("Obnovuji spojení…") : tr("Offline – pracujete dál u sebe");
+  const statusText = ctl.status === "starting" ? tr("Zakládám živou relaci…") : ctl.status === "joining" ? tr("Připojuji…") : ctl.status === "ended" ? tr("Relace skončila") : ctl.conn === "online" ? tr("Živě") : ctl.conn === "limited" ? tr("Živě – nouzový režim (pomalejší)") : ctl.conn === "connecting" ? tr("Obnovuji spojení…") : tr("Offline – pracujete dál u sebe");
 
   // ── jazýček (sbaleno) ──
   if (pos.collapsed) {
@@ -522,6 +522,17 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
       {ctl.versionWarn && (
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#e9b949] bg-[#fffaf0] px-2 py-1.5 text-[11.5px] text-[#8a5a00]" role="alert" data-live-version>
           <span>{tr("{0} má jinou verzi aplikace – obnovte stránku, ať se model počítá stejně.", ctl.versionWarn)}</span>
+          <Btn onClick={() => location.reload()} className="min-h-[30px]">
+            {tr("Obnovit")}
+          </Btn>
+        </div>
+      )}
+      {ctl.fpWarn.length > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border-2 border-[#e03930] bg-[#fff5f4] px-2 py-1.5 text-[11.5px] text-[#a1231c]" role="alert" data-live-fp-warn={ctl.fpWarn.map((m) => m.name).join(",")}>
+          <span>
+            {"⚠ "}
+            {tr("Týž model ({0}) se u {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.", ctl.fpWarn[0].rev, ctl.fpWarn.map((m) => m.name).join(", "), ctl.fpWarn[0].mine.v, ctl.fpWarn[0].theirs.v, ctl.fpWarn[0].mine.f, ctl.fpWarn[0].theirs.f, ctl.fpWarn[0].mine.e, ctl.fpWarn[0].theirs.e)}
+          </span>
           <Btn onClick={() => location.reload()} className="min-h-[30px]">
             {tr("Obnovit")}
           </Btn>
