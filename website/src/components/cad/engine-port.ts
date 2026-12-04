@@ -292,6 +292,8 @@ export type AppHostDeps = Required<Pick<UiHooks, "openSketchId" | "openDrawing" 
   closeDrawing?(): void;
   /** stažení souboru z textových příkazů – vždy bez dialogu (uložit, export, výkres export, pohyb export csv) */
   download(name: string, data: Uint8Array, mime: string): Promise<void> | void;
+  /** zavřít editor skici (textové `skica dokončit` / `skica zavřít`) */
+  closeSketch?(sketchId: string, mode: "finish" | "close"): void;
 };
 
 /** hostitel enginu v aplikaci: jádro `cad` (Web Worker), stažení souborů, háčky UI */
@@ -308,6 +310,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
   };
   const ui: UiHooks = {
     openSketchId: () => get().openSketchId(),
+    closeSketch: (id, mode) => get().closeSketch?.(id, mode),
     openDrawing: () => get().openDrawing(),
     closeDrawing: () => get().closeDrawing?.(),
     asmStack: (s, d) => get().asmStack(s, d),

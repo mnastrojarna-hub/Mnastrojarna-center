@@ -41,4 +41,4 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 Jinde (CLI --files): `porovnat "ref.step"` · R12 `předloha "z.dwg"` · `předloha soupis` · `předloha kontrolní výkres` · `předloha položka P3 kóta a5` · `předloha protokol` · `výkres výkresy 1`
 
 ## Přísný režim a nápověda
-`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `prvek nápověda díra`
+`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout`

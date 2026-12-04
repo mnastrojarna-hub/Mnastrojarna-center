@@ -31,6 +31,8 @@ export type UiApiResult = { log: string[]; doc?: CadDoc; added?: Feature[]; open
 export type UiHooks = {
   /** id skici otevřené v editoru skici (příkazy skici bez názvu pracují s ní) */
   openSketchId?(): string | null;
+  /** zavřít editor skice `sketchId` (textové `skica dokončit` / `skica zavřít` = tlačítka Dokončit / Zavřít skicáře) */
+  closeSketch?(sketchId: string, mode: "finish" | "close"): void;
   /** otevřít výkres aktivního dokumentu v záložce */
   openDrawing?(): void;
   /** zavřít výkresové prostředí (`výkres zavřít` – tlačítko „Zavřít výkres“, VY-010) */

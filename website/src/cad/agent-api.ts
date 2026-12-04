@@ -24,6 +24,7 @@ import type { SectionState } from "./section-plane";
 import type { Settings } from "./settings";
 import type { CadDoc, MeshData, Vec3 } from "./types";
 import { parseSelectCommand, type SelectCmd } from "./agent-select";
+import { parseSnapCommand, type SnapCmd } from "./agent-sketch-tools";
 
 /* ───────────────────────── příkazy ───────────────────────── */
 export type DisplayStyle = "shadedEdges" | "shaded" | "wireframe" | "hiddenLine" | "xray";
@@ -47,7 +48,9 @@ export type ApiCmd =
   | { kind: "cooling"; d?: number; depth?: number; rows?: number; overhang?: number; dir: Vec3; mode: "list" | "part" | "assembly" }
   | { kind: "shrinkage"; pct: number; label?: string }
   /** výběr entit textem: vyber F3 E2 [přidat] · vyber nic · vyber (agent-select.ts) */
-  | SelectCmd;
+  | SelectCmd
+  /** přepínače uchopení skicáře: uchopení průsečík vyp · uchopení (výpis) – agent-sketch-tools.ts */
+  | SnapCmd;
 /** operace programu textových příkazů (agent.ts) – provede ji aplikace (agent-api-host.ts) */
 export type ApiOp = { k: "api"; cmd: ApiCmd; line: number };
 
@@ -234,6 +237,8 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   if (!head) return null;
   const pick = parseSelectCommand(tokens);
   if (pick) return pick;
+  const snap = parseSnapCommand(tokens);
+  if (snap) return snap;
 
   // ── řez ──
   if (SECTION_HEADS.has(head)) {

@@ -27,6 +27,7 @@ import { offsetEntity } from "./sketch-ops";
 import { isSplineTangentKey, patchSplineTangentKey } from "./agent-surfaces";
 import { changedHoleKeys, holeFieldRules } from "./agent-hole";
 import { chainOf, offsetChain, projectModelLines, type ChainSeg } from "./sketch-tools";
+import { applySketchTool, parseSketchToolLine, type SketchToolCmd, type SketchToolEnv } from "./agent-sketch-tools";
 import { uid, type CadDoc, type Config, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type Vec2, type Vec3 } from "./types";
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
@@ -62,11 +63,13 @@ export type EditCmd =
   | { kind: "dimEdit"; id: string; value?: number; driving?: boolean }
   | { kind: "offset"; ids: string[]; dist: number; side: "out" | "in" | "left" | "right"; chain: boolean }
   /** edges: indexy hran (E3 → 2), „all“ = všechny hrany (kolmý průmět), „plane“ = hrany v rovině skici */
-  | { kind: "project"; edges: number[] | "all" | "plane"; construction: boolean };
+  | { kind: "project"; edges: number[] | "all" | "plane"; construction: boolean }
+  /** nástroje skici textem: oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, rozložit, měřit… (agent-sketch-tools.ts) */
+  | { kind: "sketchTool"; tool: SketchToolCmd };
 /** operace programu (AgentOp v agent.ts); `sketch` = skica bloku u úprav skici */
 export type EditOp = { k: "edit"; cmd: EditCmd; line: number; sketch?: SketchTarget };
 /** výsledek rozboru řádku: `pop` = smazat poslední prvek (dosavadní operace); `block` = co s blokem skici; `entities` = text za dvojtečkou */
-export type EditParse = { pop: true } | { cmd: EditCmd; block: "end" | "keep" | "open"; entities?: string };
+export type EditParse = { pop: true } | { cmd: EditCmd; block: "end" | "keep" | "open" | "close"; entities?: string };
 
 /* ───────────────────────── pomocné ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -215,6 +218,9 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   const w = fold(m[1]);
   const rest = m[2].trim();
   const tk = words(rest);
+  // nástroje skici (oříznout e3 u x y, zaoblit roh e1 e2 5, přesunout e1 o 10 0, skica dokončit …) – agent-sketch-tools.ts
+  const st = parseSketchToolLine(line);
+  if (st) return { cmd: { kind: "sketchTool", tool: st.cmd }, block: st.block };
   if (SKETCH.has(w)) {
     // `skica "Skica 1"` / `skica "Skica 1": kružnice 10` – jen samotný název v uvozovkách (jinak nová skica, viz agent.ts)
     const q = /^(?:"([^"]+)"|„([^“]+)“)\s*(?::\s*([\s\S]*))?$/.exec(rest);
@@ -558,7 +564,7 @@ export type EditKernel = {
   /** stavba dokumentu (hrany modelu pro průmět do skici) – `cad.build` */
   build?: (doc: CadDoc) => Promise<{ mesh: { lines: ArrayLike<number>; edgeGroups: ArrayLike<number> } | null }>;
 };
-export type EditCtx = { kernel?: EditKernel; /** skica otevřená ve skicáři (cíl úprav skici bez bloku) */ openSketchId?: string | null };
+export type EditCtx = { kernel?: EditKernel; /** skica otevřená ve skicáři (cíl úprav skici bez bloku) */ openSketchId?: string | null } & SketchToolEnv;
 /** `touched` = prvky, jejichž výsledek (✓ / ⚠ / ✗) má protokol vypsat po stavbě; `removed` = smazané prvky */
 export type EditResult = { doc: CadDoc; log: string[]; changed: boolean; touched: string[]; removed: string[] };
 
@@ -650,6 +656,17 @@ export async function applyEdit(doc0: CadDoc, cmd: EditCmd, ctx: EditCtx = {}, s
     case "offset":
     case "project":
       return sketchEdit(res, cmd, ctx, sketch);
+    case "sketchTool": {
+      const si = targetSketch(doc.features, sketch, ctx.openSketchId);
+      const id = doc.features[si].id;
+      const r = await applySketchTool(doc, si, cmd.tool, ctx);
+      res.doc = r.doc;
+      res.log = r.log;
+      res.changed = r.changed;
+      res.removed = r.removed;
+      res.touched = r.changed && !r.removed.includes(id) ? [id, ...dependentsDeep(r.doc, [id])] : [];
+      return res;
+    }
   }
 }
 

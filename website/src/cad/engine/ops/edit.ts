@@ -30,7 +30,7 @@ export const editOp: OpHandler<"edit"> = async (op, ctx) => {
     return;
   }
   const before = r.doc;
-  const res = await applyEdit(r.doc, op.cmd, { kernel: { topology: k.topology, selectFaces, selectEdges, stamp: (before, f) => stampFeature(k, before, f), build: k.build }, openSketchId: openSketchFor(ctx) }, op.sketch);
+  const res = await applyEdit(r.doc, op.cmd, { kernel: { topology: k.topology, selectFaces, selectEdges, stamp: (before, f) => stampFeature(k, before, f), build: k.build }, openSketchId: openSketchFor(ctx), readInput: (n) => ctx.host.inputs.read(n), closeSketch: ctx.host.ui?.closeSketch }, op.sketch);
   r.doc = res.doc;
   r.changed = r.changed || res.changed;
   for (const id of res.removed)

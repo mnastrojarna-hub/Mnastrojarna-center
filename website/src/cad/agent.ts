@@ -34,6 +34,7 @@ import { springSummary } from "./springs";
 import { GEAR_COMMANDS, parseGearLine } from "./agent-gears";
 import { gearSummary } from "./gears/data";
 import { paramStatusLines, parseEditLine, type EditOp } from "./agent-edit";
+import { entityVariant, setSketchEntityParser } from "./agent-sketch-tools";
 import { toAxisDef, toDirection } from "./ext/place";
 import { emptyDoc, uid, type Axis, type BuildResult, type CadDoc, type Feature, type PlaneName, type SketchEntity, type SupplyInfo, type Vec2, type Vec3 } from "./types";
 import { parseApiCommand, type ApiOp, type MncadApiExt } from "./agent-api";
@@ -730,7 +731,7 @@ export function parseAgentText(text: string): AgentProgram {
           ops.push({ k: "pop", line: no });
           return;
         }
-        if (ed.block !== "keep") endBlock();
+        if (ed.block !== "keep" && ed.block !== "close") endBlock();
         if (ed.block === "open" && ed.cmd.kind === "openSketch") block = { sketch: ed.cmd.target };
         const blk = ed.block === "end" ? null : (block ??= {});
         if (blk) blk.last = undefined;
@@ -740,6 +741,7 @@ export function parseAgentText(text: string): AgentProgram {
           ops.push(op);
           blk.last = op;
         }
+        if (ed.block === "close") endBlock(); // skica dokončit / zavřít: cílem je ještě skica bloku, další řádky už ne
         return;
       }
       // skica: `skica XY [odsazení 5]: kružnice 165; obdélník 60 40`
@@ -1293,6 +1295,9 @@ export function parseEntity(tokens: string[]): SketchEntity {
     tokens = tokens.slice(1);
   }
   const t = canon(tokens[0] ?? "");
+  // kružnice / obdélník body, oblouk středem – ruční nástroje skicáře textem (agent-sketch-tools.ts, vlna 24 kolo 4)
+  const variant = t === "circle" || t === "rect" || t === "arc" ? entityVariant(t, tokens.slice(1), construction) : null;
+  if (variant) return variant;
   const tg = t === "spline" ? splitSplineTangents(tokens.slice(1)) : null; // tečny splinu (agent-surfaces.ts)
   const pc = t === "polyline" ? takeCloseWords(tokens.slice(1)) : null; // uzavřít / otevřená (poly-close.ts)
   const o = parseOpts(tg ? tg.rest : pc ? pc.rest : tokens.slice(1));
@@ -1363,6 +1368,12 @@ export function parseEntity(tokens: string[]): SketchEntity {
       throw new Error(tr("neznámá entita skici „{0}“ – obdélník, kružnice, mnohoúhelník, drážka, úsečka, čára, oblouk, spline, bod, elipsa", tokens[0]));
   }
 }
+
+// kreslení s odkazy na body (úsečka e1.b 50 0 …): agent-sketch-tools.ts dosadí body a entity přečte tímto parserem
+setSketchEntityParser({
+  entities: (line) => parseEntities(tokenize(line)),
+  isEntity: (word) => ENTITY.has(canon(word)),
+});
 
 /* ───────────────────────── JSON ───────────────────────── */
 function isJson(text: string): boolean {
@@ -1760,6 +1771,11 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "skica \"<název skici>\"[: entity…]", en: "sketch \"<name>\"", de: "skizze \"<name>\"", desc: tr("znovu otevře existující skicu jako cíl dalších řádků (entity, vazby, kóty, entita, smazat e3, kóta k1)") },
   { cmd: "entita e3 klíč=hodnota … · smazat e3 [v1 k2 …] · kóta k1 65 | referenční | řídicí", en: "entity, delete e3, dim k1", de: "objekt, löschen e3, bemaßung k1", desc: tr("úprava skici: souřadnice / rozměry / pomocná entity (cx, cy, r, průměr, a=x;y, b=…, w, h, úhel, pomocná=ano), smazání entit (i s jejich vazbami a kótami), vazeb v1… a kót k1… (čísla vypíše stav), hodnota kóty a řídicí ↔ referenční; po řádku se skica vyřeší") },
   { cmd: "odsadit e1 [e2 …] <vzdálenost> [ven|dovnitř|vlevo|vpravo] [řetězec] · promítnout hrany E3;E7|vše|rovina [pomocné]", en: "offset … out|in chain, project edges … construction", de: "versetzen … außen|innen kette, projizieren kanten … hilfs", desc: tr("odsazení entity nebo navazujícího řetězce úseček a oblouků; průmět hran modelu (tělesa před skicou) do roviny skici – E čísla jako popisky pro výběr") },
+  { cmd: "oříznout e2 [u x y] · prodloužit e1.b · rozdělit e1 v x y · zaoblit roh e1 e2 5 · srazit roh e1 e2 5 · rozložit e1", en: "trim e2 at x y, extend e1.b, split e1 at x y, fillet corner e1 e2 5, chamfer corner e1 e2 5, explode e1", de: "stutzen e2 bei x y, dehnen e1.b, teilen e1 bei x y, abrunden ecke e1 e2 5, fase ecke e1 e2 5, ursprung e1", desc: tr("ruční nástroje skicáře textem (názvy jako 2D CAD): oříznutí úseku mezi průsečíky, prodloužení konce k nejbližší entitě, rozdělení v bodě, zaoblení / sražení rohu dvou úseček s vazbami, rozložení obdélníku / drážky / lomené čáry") },
+  { cmd: "přesunout e1 o 5 -2 · kopírovat e1 o 10 0 počet 3 · otočit e1 o 90 kolem 0 0 · měřítko e1 2 kolem 0 0 · zrcadlit e1 osa e2 · pole e1 3 krok 10 0 · pole e1 kruhové 6 kolem 0 0", en: "move e1 by dx dy, copy e1 by dx dy count 3, rotate e1 by 90 around 0 0, scale e1 2 around 0 0, mirror e1 axis e2, pattern e1 3 step 10 0, pattern e1 circular 6 around 0 0", de: "verschieben e1 um dx dy, kopieren e1 um dx dy anzahl 3, drehen e1 um 90 bei 0 0, skalieren e1 2 bei 0 0, spiegeln e1 achse e2, muster e1 3 schritt 10 0, muster e1 kreis 6 bei 0 0", desc: tr("přesun, kopie, otočení, měřítko, zrcadlení a pole entit skici (i z bodu do bodu: přesunout e1 z e1.b do e2.p); bez „kolem“ je střed počátek; počet pole včetně originálu") },
+  { cmd: "kružnice body 0 0 20 0 10 10 · obdélník body 0 0 40 0 10 20 · oblouk středem 0 0 10 0 0 10 · oblouk tečně e1.b 30 10 · drážka oblouk 0 0 20 0 0 20 šířka 8 · body ze seznamu 0 0 10 5 20 0", en: "circle points …, rect points …, arc center …, arc tangent e1.b x y, slot arc … width 8, points from list …", de: "kreis punkte …, rechteck punkte …, bogen mittelpunkt …, bogen tangential e1.b x y, nut bogen … breite 8, punkte aus liste …", desc: tr("kreslicí nástroje skicáře: kružnice 3 nebo 2 body, obdélník 3 body (i natočený), oblouk středem, tečný oblouk z konce úsečky / oblouku, drážka obloukem, seznam souřadnic jako dialog Body ze seznamu ([čára|spline|úsečky] [volně])") },
+  { cmd: "měřit skica e1 [e2] · měřit e1.a e2.b · skica import \"obrys.dxf\" [posun x y] [hladiny A;B] · skica import \"plan.png\" šířka 100 · skica dokončit · skica zavřít", en: "measure sketch e1 e2, sketch import \"file\", sketch finish, sketch close", de: "messen skizze e1 e2, skizze import \"datei\", skizze fertig, skizze schließen", desc: tr("měření ve skice (tytéž řádky jako panel Měřit), DXF do entit skici a obrázek PNG / JPEG jako podklad skici (vstupní soubor), dokončení a zavření skici (prázdná se při zavření smaže)") },
+  { cmd: "uchopení [konec|střed|kvadrant|průsečík|na křivce|kolmo|tečně|počátek|vodítka|vazby|kóty|mřížka|vše] [zap|vyp] · úsečka e1.b x(e1,e3) · úsečka 10 25 kolmo(e1) · kružnice 6 v e2.střed", en: "snap …, line e1.b x(e1,e3), line 10 25 perp(e1)", de: "fang …, linie e1.b x(e1,e3), linie 10 25 lot(e1)", desc: tr("uchopení skicáře: přepínače pro kliknutí v okně (v CLI bez okna ℹ); v textu se bod zadá odkazem – e1.b konec, e1.střed, e2.q1 kvadrant, x(e1,e3) průsečík, na(e3,x,y) na křivce, kolmo(e1), tečně(e5[,1]), počátek; vazby jako při kliknutí se zapnutými AV, „bez vazeb“ je vypne") },
   { cmd: "zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit", en: "view shaded / view edges / view wireframe / view hidden / view xray / view fit", de: "ansicht schattiert / ansicht kanten / ansicht drahtmodell / ansicht verdeckt / ansicht röntgen / ansicht einpassen", desc: tr("styl 3D okna (trvale, jako Zobrazení ▸ styl) a přizpůsobení pohledu; snímek pro agenta: window.mncad.screenshot()") },
   { cmd: "vyber F3 E2 V5 [přidat] · vyber Čep:F3|#2:F3|comp:Čep · vyber nic · vyber", en: "select F3 E2 / select F4 add / select none", de: "auswählen F3 E2 / auswählen F4 hinzufügen / auswählen nichts", desc: tr("výběr entit textem stejně jako klik do modelu (i v náhledu bez WebGL): čísla jako popisky pro výběr a měřit; přidat = Ctrl + klik; nic = Esc; bez id vypíše výběr; v sestavě se stejnými komponentami #2:F3. Výběr převezmou tlačítka Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“ ve formulářích – textové příkazy ne: zaoblit 3 bez hran zaoblí všechny hrany, vybrané zadejte čísly (zaoblit 3 hrany E2;E5, skica plocha F3); také window.mncad.select()") },
   { cmd: "řez X|Y|Z [poloha] [obráceně] · řez vyp", en: "section x 25 flip / section off", de: "schnitt x 25 umkehren / schnitt aus", desc: tr("řez modelem rovinou kolmou na osu v poloze (mm, bez polohy střed modelu); obráceně = druhá strana; protokol vypíše rozsah modelu v ose; v sestavě má každá komponenta s objemem čelo řezu v rovině řezu (barva komponenty a šrafy – sousední díly se liší; kolize červeně), i bez WebGL, při přehrávání studie a ve snímcích / videu; čelo se nevybírá; v drátovém zobrazení čela nejsou") },

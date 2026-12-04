@@ -58,6 +58,8 @@ import { sketchToDxf } from "@/cad/sketch";
 import { loadSettings, type Settings } from "@/cad/settings";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type Feature, type SketchEntity, type Vec3 } from "@/cad/types";
 import { getExtUi, type ExtActionApi } from "./ext";
+import { getSketchDrawOpts, getSketchSnaps, setSketchDrawOpt, setSketchSnap } from "./sketcher";
+import { snapStateText, type SnapMode } from "@/cad/agent-sketch-tools";
 import { isCrossingDrag } from "@/cad/box-select";
 import { applyBoxSel } from "./box-pick-3d";
 import { asmImportOutcome, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
@@ -371,6 +373,28 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     case "shrinkage": {
       // jen dokument – stejný krok jako CLI (mold.ts shrinkageStep, TXT-02)
       return shrinkageStep(d, cmd.pct, cmd.label);
+    }
+    case "snap": {
+      // přepínače skicáře: panel uchopení, ⋯ vodítka, AV (= Nastavení „Automatické vazby“), Kóty, Přichytit k mřížce (Nastavení) –
+      // tentýž stav jako tlačítka, pamatuje se jako klik (vlna 24, kolo 4 – SK-051, SK-056 až SK-067)
+      const p0 = host.prefs();
+      const s0 = getSketchSnaps();
+      const before: Record<SnapMode, boolean> = { end: s0.end, mid: s0.mid, center: s0.center, quad: s0.quad, int: s0.int, near: s0.near, perp: s0.perp, tan: s0.tan, origin: s0.origin, grid: p0.snapGrid && s0.grid, infer: s0.infer, auto: s0.auto, dims: getSketchDrawOpts().autoDim };
+      if (!cmd.modes.length) return { log: [`= ${tr("uchopení")}: ${snapStateText(before)}`] };
+      const after = { ...before };
+      let prefs = p0;
+      for (const m of cmd.modes) {
+        const v = cmd.on ?? !before[m];
+        after[m] = v;
+        if (m === "grid") {
+          prefs = { ...prefs, snapGrid: v };
+          if (v && !s0.grid) setSketchSnap("grid", true);
+        } else if (m === "auto") prefs = { ...prefs, autoConstraints: v };
+        else if (m === "dims") setSketchDrawOpt("autoDim", v);
+        else setSketchSnap(m, v);
+      }
+      if (prefs !== p0) host.applySettings(prefs);
+      return { log: [`✓ ${tr("uchopení")}: ${snapStateText(after, cmd.modes)}${cmd.on === null ? tr(" (přepnuto)") : ""}`] };
     }
   }
 }
