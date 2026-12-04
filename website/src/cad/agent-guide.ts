@@ -2239,7 +2239,7 @@ pixely v 3D okně:
      \`errors\`) a \`state\` (\`{ state: "hotovo"|"pracovní", open: [...] }\`).
   - \`výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]\` (EN \`drawing verify output\`, DE
     \`zeichnung prüfen ausgabe\`) totéž na požádání: se souborem přečte soubor zapsaný tímto během (nebo přiložený, CLI
-    \`--in\`) a porovná ho s listem, jak je teď; bez souboru list vyexportuje do paměti (bez zápisu). ✓ jen soubor shodný
+    \`--files\`) a porovná ho s listem, jak je teď; bez souboru list vyexportuje do paměti (bez zápisu). ✓ jen soubor shodný
     s listem a HOTOVO; soubor bez razítka „PRACOVNÍ“ u listu s otevřenými body = otevřený bod „exportujte znovu“.
   - Člověk v GUI dostane totéž jako hlášku u uloženého souboru („✓ PDF ověřeno zpětným čtením … · PRACOVNÍ – otevřené
     body …“); soubor se zapíše vždy a razítko se nepřidá.

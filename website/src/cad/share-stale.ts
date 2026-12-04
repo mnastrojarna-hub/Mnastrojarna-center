@@ -7,8 +7,8 @@
  * Používají ho: `sdílet` / `odkaz` / `odkaz ověřit` (engine/ops/out.ts), konec běhu (engine/run.ts), window.mncad.share
  * (agent-api-host.ts) a dialog Sdílet v GUI (components/cad/share-dialog.tsx – dřív odeslaný odkaz téhož dokumentu).
  */
-import { modelId } from "./doc-outputs";
 import { docSig } from "./engine/doc-sig";
+import { modelRev } from "./engine/result-key";
 import { pruneUnderlays } from "./sketch-underlay";
 import { tr } from "./i18n";
 import type { CadDoc } from "./types";
@@ -30,7 +30,8 @@ function content(doc: CadDoc): CadDoc {
 /** snímek dokumentu pro odkaz (při sdílení) – a stejně z dokumentu, který odkaz nese (ověření odkazu) */
 export function shareSnap(doc: CadDoc): ShareSnap {
   const c = content(doc);
-  return { rev: modelId(doc).rev, drawings: docSig({ drawings: c.drawings ?? [] } as unknown as CadDoc), sig: docSig(c) };
+  // revize přímo (ne paměť modelId podle objektu dokumentu – běh může dokument doplnit na místě)
+  return { rev: modelRev(doc), drawings: docSig({ drawings: c.drawings ?? [] } as unknown as CadDoc), sig: docSig(c) };
 }
 
 /**

@@ -362,7 +362,8 @@ describe("kolo 6: řez výkresu mimo těleso se při výstupu PDF ohlásí jedno
     const r = finalizeReport(await runReport(new MemoryWorkspace(), `${TEXT}\nvýkres export pdf`, host(), { lang: "cs" }), { full: true });
     const miss = r.entries.filter((e) => e.code === "drawing.section-miss");
     expect(miss.map((e) => e.line)).toEqual([4]);
-    expect(r.entries.some((e) => /Rovina řezu neprotíná/.test(e.text))).toBe(false);
+    // stav výstupu (⚠ drawing.output-working, vlna 24 R21) vyjmenuje otevřený bod listu – není to druhá hláška s odznakem
+    expect(r.entries.some((e) => e.code !== "drawing.output-working" && /Rovina řezu neprotíná/.test(e.text))).toBe(false);
     expect(r.full).not.toMatch(/bez nálezů/);
   });
   it("CLI --formats pdf (finishRun): nález z řádku příkazu se v závěru nezopakuje (dřív druhý ✗ L-, err=2)", { timeout: 180_000 }, async () => {
