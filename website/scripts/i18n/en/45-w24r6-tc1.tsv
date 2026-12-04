@@ -1,0 +1,18 @@
+# Vlna 24, kolo 6, stopa tc1 – pravidla značky svaru (asm-weld-check.ts), sdílení v CLI, nastavení, JSON řádek
+{0} {1} – nesmí být záporná	{0} {1} – must not be negative
+id „{0}“ má i značka {1}	id “{0}” is also used by symbol {1}
+komponenta A „{0}“ v sestavě není	component A “{0}” is not in the assembly
+komponenta B „{0}“ v sestavě není	component B “{0}” is not in the assembly
+komponenty „{0}“ a „{1}“ se nedotýkají – vzdálenost {2}{3} mm (nejvýš {4} mm); přisuňte je, nebo značku smažte (sestava svar {5} smazat)	components “{0}” and “{1}” do not touch – distance {2}{3} mm (at most {4} mm); bring them together or delete the symbol (assembly weld {5} delete)
+metoda „{0}“ – metoda je číslo ISO 4063 (111, 131, 135, 136, 141, 21)	process “{0}” – the process is an ISO 4063 number (111, 131, 135, 136, 141, 21)
+obě strany spoje jsou komponenta „{0}“ – svar spojuje dvě různé komponenty	both sides of the joint are component “{0}” – a weld joins two different components
+počet {0} – celé číslo ≥ 1	count {0} – whole number ≥ 1
+svar: úhel úkosu je 0 až méně než 180°, ne {0}	weld: the groove angle is 0 to less than 180°, not {0}
+svar: velikost musí být větší než 0, ne {0} – koutový a5, tupý s10, děrový / bodový Ø6	weld: the size must be greater than 0, not {0} – fillet a5, butt s10, plug / spot Ø6
+typ „{0}“ není typ svaru (koutový, I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J, lemový, děrový, bodový)	type “{0}” is not a weld type (fillet, I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J, square, plug, spot)
+týž spoj „{0}“ × „{1}“{2} jako značka {3}	same joint “{0}” × “{1}”{2} as symbol {3}
+úhel {0} – úhel úkosu je 0 až méně než 180°	angle {0} – the groove angle is 0 to less than 180°
+velikost {0} – musí být větší než 0	size {0} – must be greater than 0
+velikost {0}{1} nepatří k typu {2} ({3})	size {0}{1} does not belong to type {2} ({3})
+značka bez dat svaru	symbol without weld data
+značka svaru {0}: {1}	weld symbol {0}: {1}

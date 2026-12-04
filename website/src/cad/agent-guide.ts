@@ -812,6 +812,12 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    značky. Výkres sestavy značku nakreslí šipkou ke spoji v pohledu podél spoje (SVG, DXF, DWG, PDF); skript dokumentu ji
    zapíše řádkem \`sestava svar #2 #1 hrana E4 koutový a6 …\`. V aplikaci tlačítko **Značka svaru** (karta Sestava): klik na
    hranu spoje komponenty A, klik na komponentu B, volby značky → OK pošle tentýž příkaz.
+   **Pravidla značky (vlna 24, kolo 6 – stejná pro \`svar\` v dílu i \`sestava svar\`):** \`metoda\` je číslo ISO 4063 (111, 131,
+   135, 136, 141, 21), velikost větší než 0 (\`a0\` = ✗), úhel úkosu 0 až méně než 180°, počet celé číslo ≥ 1 – jinak ✗ s týmž
+   textem. Značky z načteného dokumentu (JSON řádek, \`otevřít\`, CLI \`--open\`, soubor z okna) se nenormalizují: porušení =
+   ⚠ \`asm.weld-invalid\` u každé značky. Dotyk komponent spoje se hlídá i po změně polohy (\`sestava komponenta … v\`, vazba):
+   \`sestava svary\` a \`kontrola sestava\` (\`welds.bad=N\`) dají ⚠ \`asm.weld-invalid\` s naměřenou vzdáleností a výstup výkresu
+   sestavy je PRACOVNÍ s otevřeným bodem „značka svaru N: …“ (ne HOTOVO), dokud značku neopravíte nebo nesmažete.
 8. \`sestava podsestava "A" "B" [jako "Vedení"]\` (vazby se převedou), \`sestava rozpustit "Vedení"\`;
    \`sestava upravit "Čep"\` → další řádky pracují s dílem (\`díra 3 skrz v 0 0\`…) → \`sestava hotovo\` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); \`sestava otevřít "Čep"\` = kopie v nové záložce.

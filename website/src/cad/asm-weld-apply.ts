@@ -12,6 +12,7 @@ import { apply3, flattenAssembly, invertPlacement, rotMatrix, transformPoint, ty
 import { findComp, fmt, pt } from "./agent-asm";
 import { ensureBuilt, faceInfo, pathNames, type AsmEnv, type AsmResult } from "./asm-agent";
 import { asmWeldLine, asmWeldLines, mergeSym, WELD_DEFAULT, WELD_GAP_MAX, type AsmWeldCmd, type AsmWeldEnt } from "./asm-weld";
+import { asmWeldAllIssues } from "./asm-weld-check";
 import { symbolData, symbolText } from "./ext/weld-symbol";
 import { tr } from "./i18n";
 import { entKey } from "./mate-geo";
@@ -105,7 +106,8 @@ const boxDist = (p: Vec3, [lo, hi]: [Vec3, Vec3]) => Math.hypot(...([0, 1, 2] as
 export async function applyAsmWeld(d: CadDoc, cmd: AsmWeldCmd, env: AsmEnv): Promise<AsmResult> {
   if (d.kind !== "assembly") throw new Error(tr("značka svaru sestavy patří do sestavy – otevřený dokument „{0}“ není sestava (u dílu: prvek Svařenec → Značka svaru)", d.name));
   const list = d.asmWelds ?? [];
-  if (cmd.k === "welds") return { doc: d, log: asmWeldLines(d), changed: false };
+  // výpis přepočte pravidla značek (data z JSON / souboru, dotyk po změně polohy – vlna 24, kolo 6: R4O2-5, R4O2-6)
+  if (cmd.k === "welds") return { doc: d, log: asmWeldLines(d), changed: false, codes: (await asmWeldAllIssues(d, env.clearance)).map((x) => ({ code: "asm.weld-invalid", args: [x.label, x.problems.join("; ")] })) };
   if (cmd.op === "edit" || cmd.op === "del") {
     const w = list[cmd.ref - 1];
     if (!w) throw new Error(tr("značka svaru {0} v sestavě není – {1}", cmd.ref, list.length ? tr("značky 1…{0} (sestava svary)", list.length) : tr("sestava zatím žádnou nemá")));

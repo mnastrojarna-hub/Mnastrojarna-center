@@ -19,6 +19,7 @@ import { tr } from "./i18n";
 import { getExt } from "./ext/registry";
 import { PREPS, type GroovePrep } from "./ext/weld-calc";
 import { emptyDoc, uid, type Feature } from "./types";
+import { WELD_ANGLE_MAX, WELD_PROCESS_RE, weldAngleError, weldProcessError } from "./asm-weld-check";
 
 export type WeldOp =
   | { k: "feature"; feature: Feature; line: number }
@@ -227,7 +228,11 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
       data.rootFace = nextNum("root face");
       continue;
     }
-    if (ANGLE.has(w)) data.angle = nextNum(raw);
+    if (ANGLE.has(w)) {
+      data.angle = nextNum(raw);
+      // úhel úkosu – stejné pravidlo jako `sestava svar … úhel` (vlna 24, kolo 6 – R4O2-4, asm-weld-check.ts)
+      if (!(Number(data.angle) >= 0 && Number(data.angle) < WELD_ANGLE_MAX)) throw new Error(weldAngleError(Number(data.angle)));
+    }
     else if (ROOTFACE.has(w)) data.rootFace = nextNum(raw);
     else if (GAP.has(w)) data.gap = nextNum(raw);
     else if (RADIUS.has(w)) data.radius = nextNum(raw);
@@ -255,7 +260,7 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
     } else if (FIELD.has(w)) data.field = true;
     else if (PROCESS.has(w)) {
       const t = rest[i]?.t;
-      if (!t || !/^\d{2,3}$/.test(t)) throw new Error(tr("svar: metoda je číslo ISO 4063 (111, 131, 135, 136, 141, 21)"));
+      if (!t || !WELD_PROCESS_RE.test(t)) throw new Error(weldProcessError());
       data.process = t;
       i++;
     } else if (EFF.has(w)) data.eff = nextNum(raw);
@@ -287,7 +292,10 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
   // poziční číslo: koutový = velikost a; tupý = úhel; děrový / bodový = průměr
   if (free.length) {
     if (kind === "fillet" && data.a === getExt(ext)!.make({ ...emptyDoc(""), features: [] }).a) data.a = free[0];
-    else if (kind === "groove" && data.angle === undefined) data.angle = free[0];
+    else if (kind === "groove" && data.angle === undefined) {
+      if (!(free[0] >= 0 && free[0] < WELD_ANGLE_MAX)) throw new Error(weldAngleError(free[0]));
+      data.angle = free[0];
+    }
     else if ((kind === "plug" || kind === "spot" || kind === "slot") && free.length) data.d = free[0];
   }
   if (kind === "slot" && !(typeof data.slot === "number" && data.slot > 0)) throw new Error(tr("žlábkový svar potřebuje délku žlábku: svar žlábkový 30×10 … nebo délka 30 Ø10"));

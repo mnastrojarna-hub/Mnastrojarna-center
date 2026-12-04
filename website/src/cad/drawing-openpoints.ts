@@ -7,11 +7,13 @@
  *  - **označení materiálu jiné třídy než hustota** (⚠ material.class-conflict) – hmotnost v razítku neodpovídá označení;
  *  - **výkres podle předlohy neověřený protokolem 1 : 1** (R12) – i u listu bez razítka původu (soubor bez polí „by“) nebo
  *    listu člověka: výstup je „pracovní – neověřeno“, ne hotový. Protokol se přepočítá z dokumentu (`refStateDeep`) –
- *    podvržené počty v uloženém protokolu (.mncad / JSON) ho neověří.
+ *    podvržené počty v uloženém protokolu (.mncad / JSON) ho neověří;
+ *  - **značka svaru sestavy** mimo pravidla zápisu textem nebo bez dotyku komponent spoje (vlna 24, kolo 6 – asm-weld-check.ts).
  *
  * Výstupní brána (cad/drawing-outgate.ts) je přidá k bodům listu: razítko „PRACOVNÍ“ a stav „pracovní“ se seznamem.
  */
 import type { DrawingCompute, DrawingExtras } from "./drawing-agent";
+import { asmWeldAllIssues, asmWeldIssueText, type WeldClearance } from "./asm-weld-check";
 import type { DrawingOptions, DrawingResult } from "./drawing";
 import { dimValue } from "./drawing-marks";
 import { tr } from "./i18n";
@@ -36,9 +38,13 @@ export function smartSkippedText(anns: readonly DrawingAnnotation[] | undefined,
  * Otevřené body dokumentu pro stav výstupu (R21): označení materiálu jiné třídy a neověřená předloha (R12). `deep` = výpočet
  * listu (jádro) – protokol předlohy se přepočítá z dokumentu a porovná s uloženým; bez něj jen uložené otisky a počty.
  */
-export async function docOpenPoints(doc: CadDoc, deep?: { compute: DrawingCompute; extras?: DrawingExtras }): Promise<string[]> {
+export async function docOpenPoints(doc: CadDoc, deep?: { compute: DrawingCompute; extras?: DrawingExtras }, /** vzdálenost těles v jádře – dotyk komponent spoje u značek svarů sestavy (R4O2-6) */ o: { clearance?: WeldClearance } = {}): Promise<string[]> {
   const out: string[] = [];
   if (doc.kind !== "draft") for (const x of materialConflictLines(doc)) out.push(x.text);
+  // značky svarů sestavy, které porušují pravidla (data z JSON / souboru) nebo spojují nedotýkající se komponenty (vlna 24,
+  // kolo 6 – R4O2-5, R4O2-6): výstup PRACOVNÍ, ne HOTOVO
+  // (doplňky výkresu z enginu je už nesou spočítané s jádrem; jinak data + dotyk přes `o.clearance`, je-li)
+  if (doc.kind === "assembly" && doc.asmWelds?.length) out.push(...(deep?.extras?.weldIssues ?? (await asmWeldAllIssues(doc, o.clearance)).map(asmWeldIssueText)));
   // zrušené vydání: list nese písmeno revize, které odešlo s jiným obsahem (OPP2-11) – PRACOVNÍ, dokud nevyjde nová revize
   if (doc.kind !== "draft" && doc.drawings?.some((s) => s.withdrawn)) {
     const { modelId, withdrawnTrace, withdrawnTraceText } = await import("./doc-outputs");

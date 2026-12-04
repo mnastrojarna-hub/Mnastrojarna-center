@@ -724,7 +724,8 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const list = !exportAll || f === "csv" ? [{ out: cur, name: sheetName, warnings: cur.warnings }] : (await allSheetsOut()).map((x) => ({ out: x.out, name: x.name, warnings: x.warnings, lost: x.lost }));
     const tol = tolNote() ? [tr("výkres nemá nepředepsané tolerance")] : [];
     // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12) – stav výstupu „pracovní“
-    const docOpen = await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all });
+    // značky svarů sestavy: pravidla dat + dotyk komponent spoje v jádře (vlna 24, kolo 6 – R4O2-5, R4O2-6)
+    const docOpen = await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, undefined, { clearance: (req) => cad.clearance(req) });
     const r = await gateOutput(list, f, (ss) => (!exportAll || f === "csv" ? drawingFile(ss[0].out, f, fo) : drawingFileSheets([...ss], f, fo)), { agent: false, extra: [...tol, ...docOpen], ...(bom?.length ? { bomRows: bom.length } : {}) });
     lastGate.current = r.gate;
     return r.file;

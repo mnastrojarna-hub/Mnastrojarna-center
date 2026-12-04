@@ -53,13 +53,14 @@ import { draftNotesAudit } from "./draft/agent-notes";
 import type { DraftModel } from "./draft/model";
 import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
+import { asmWeldIssues } from "./asm-weld-check";
 
 export { annLabel, dimValue, findDims } from "./drawing-marks";
 
 export type SmartResult = DrawingResult & { smart?: SmartDims };
 export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<DrawingOptions>) => Promise<SmartResult>;
 /** Údaje, které zná jen aplikace: hmotnost (výsledek stavby), kusovník a pozice komponent sestavy – jako výkresové prostředí. */
-export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[] };
+export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; /** nálezy značek svarů sestavy včetně dotyku v jádře (vlna 24, kolo 6 – asm-weld-check.ts) – otevřené body výstupu */ weldIssues?: string[] };
 /**
  * Prostředí příkazů výkresu v aplikaci: doplňky razítka a otevřené záložky (pro „výkres model "záložka"“);
  * `referenceDims` = tolerované kóty předlohy (výtah z DWG/DXF/PDF – balík předlohy) pro `výkres kontrola tolerancí`.
@@ -688,7 +689,7 @@ export function notesSheetIssues(doc: CadDoc, idx: number, res?: Pick<DrawingRes
  * pravidel textu po kódech (počet + první nález) pro řádek ✗ načtení. Načtený dokument zůstane otevřený (agent ho opraví
  * příkazy `výkres smazat …`), ale běh skončí chybou a export listu s porušením se odmítne.
  */
-export type IngestFinding = { code: AuditFinding["code"] | "drawing.notes-loaded"; args: [string, string]; /** text nálezu celého dokumentu bez „list …:“ (kolo 5, correct-F7) */ text?: string };
+export type IngestFinding = { code: AuditFinding["code"] | "drawing.notes-loaded" | "asm.weld-invalid"; args: [string, string]; /** text nálezu celého dokumentu bez „list …:“ (kolo 5, correct-F7) */ text?: string };
 export function ingestFindings(doc: CadDoc): IngestFinding[] {
   if (doc.kind === "draft") return draftIngest(doc);
   const audit = auditOf(doc);
@@ -705,6 +706,9 @@ export function ingestFindings(doc: CadDoc): IngestFinding[] {
   // D1: soubor otevřený z disku – jeho text agent nevytvořil: ⚠ (žádná zelená), export povolen
   const loaded = audit.filter((f) => f.by === "loaded");
   if (loaded.length) out.push(at(loaded[0].sheet, "drawing.notes-loaded", loadedText(doc, loaded)));
+  // značky svarů sestavy (vlna 24, kolo 6 – R4O2-5): data, která by zápis textem odmítl (velikost ≤ 0, metoda mimo ISO 4063,
+  // písmeno k jinému typu, počet < 1, duplicitní spoj, chybějící komponenta) – ⚠ u každé značky, výstup výkresu PRACOVNÍ
+  for (const x of asmWeldIssues(doc)) out.push({ code: "asm.weld-invalid", args: [x.label, x.problems.join("; ")] });
   return out;
 }
 

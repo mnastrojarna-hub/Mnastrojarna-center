@@ -211,9 +211,13 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     const boxes = r.ids.map((id) => leavesBox(cache, leaves.filter((l) => l.topId === id && !l.hidden))).filter((b): b is [Vec3, Vec3] => !!b);
     if (bb) balloons.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}) });
   }
+  // značky svarů sestavy: pravidla dat + dotyk komponent spoje v poloze dokumentu (vlna 24, kolo 6 – R4O2-5, R4O2-6)
+  const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
+  const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];
   return {
     massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0),
     bom: bom.map(bomItemOf),
     balloons,
+    ...(wc ? { weldIssues: welds } : {}),
   };
 }

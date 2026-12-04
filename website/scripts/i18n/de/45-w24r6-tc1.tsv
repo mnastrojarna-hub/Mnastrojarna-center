@@ -1,0 +1,18 @@
+# Vlna 24, kolo 6, stopa tc1 – pravidla značky svaru (asm-weld-check.ts), sdílení v CLI, nastavení, JSON řádek
+{0} {1} – nesmí být záporná	{0} {1} – darf nicht negativ sein
+id „{0}“ má i značka {1}	die ID „{0}“ hat auch Symbol {1}
+komponenta A „{0}“ v sestavě není	Komponente A „{0}“ ist nicht in der Baugruppe
+komponenta B „{0}“ v sestavě není	Komponente B „{0}“ ist nicht in der Baugruppe
+komponenty „{0}“ a „{1}“ se nedotýkají – vzdálenost {2}{3} mm (nejvýš {4} mm); přisuňte je, nebo značku smažte (sestava svar {5} smazat)	die Komponenten „{0}“ und „{1}“ berühren sich nicht – Abstand {2}{3} mm (höchstens {4} mm); bringen Sie sie zusammen oder löschen Sie das Symbol (baugruppe naht {5} löschen)
+metoda „{0}“ – metoda je číslo ISO 4063 (111, 131, 135, 136, 141, 21)	Verfahren „{0}“ – das Verfahren ist eine ISO-4063-Nummer (111, 131, 135, 136, 141, 21)
+obě strany spoje jsou komponenta „{0}“ – svar spojuje dvě různé komponenty	beide Seiten der Verbindung sind die Komponente „{0}“ – eine Naht verbindet zwei verschiedene Komponenten
+počet {0} – celé číslo ≥ 1	Anzahl {0} – ganze Zahl ≥ 1
+svar: úhel úkosu je 0 až méně než 180°, ne {0}	Naht: der Öffnungswinkel ist 0 bis unter 180°, nicht {0}
+svar: velikost musí být větší než 0, ne {0} – koutový a5, tupý s10, děrový / bodový Ø6	Naht: die Größe muss größer als 0 sein, nicht {0} – Kehlnaht a5, Stumpfnaht s10, Loch- / Punktnaht Ø6
+typ „{0}“ není typ svaru (koutový, I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J, lemový, děrový, bodový)	Typ „{0}“ ist kein Nahttyp (Kehlnaht, I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J, Bördelnaht, Lochnaht, Punktnaht)
+týž spoj „{0}“ × „{1}“{2} jako značka {3}	dieselbe Verbindung „{0}“ × „{1}“{2} wie Symbol {3}
+úhel {0} – úhel úkosu je 0 až méně než 180°	Winkel {0} – der Öffnungswinkel ist 0 bis unter 180°
+velikost {0} – musí být větší než 0	Größe {0} – muss größer als 0 sein
+velikost {0}{1} nepatří k typu {2} ({3})	Größe {0}{1} gehört nicht zum Typ {2} ({3})
+značka bez dat svaru	Symbol ohne Nahtdaten
+značka svaru {0}: {1}	Schweißsymbol {0}: {1}
