@@ -31,6 +31,9 @@ const PLATE = ['nový díl "Deska V1"', "kvádr 120 80 20", "díra 6,8 závit M8
 /** hřídel s osazeními, zápichem, drážkou pro pero, zaoblením, sražením a závitem */
 const SHAFT = ['nový díl "Hřídel V2"', "skica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít", "rotovat osa X", "skica XY odsazení 15: drážka 30 8 v 58 0", "vysunout 4 odebrat obráceně", "zaoblit 1 hrany kruhové poloměr 12,5", "srazit 1,5 hrany -X kruhové", "závit M20×1,5 délka 25 v 0 0 0 osa X", "výkres A3 na šířku pohledy přední,horní,levý", "výkres dokótovat"];
 
+/** R9c (OPP1-16): čep s drážkou pro pero lícovaný, šířka drážky kótovaná s polem P9 */
+const KEY_TOL = ["výkres tolerance Ø30 k6", "výkres kóta svisle pohled horní 58 -4 58 4 odsazení 12", "výkres tolerance 8 P9"];
+
 describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async () => {
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });
   const { inProcessTransport } = await import("../kernel-inprocess");
@@ -128,7 +131,7 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(pdfs(ok.host.files)).toHaveLength(1);
   }, 240_000);
   it("OPP1-14 (R8 / R16): drážka pro pero – délka drážky je položka R8, střed druhého koncového oblouku R16, hloubka od čepu (d − t1)", async () => {
-    const ok = await run([...SHAFT, "výkres kontrola kót", "výkres stav", "výkres export pdf"]);
+    const ok = await run([...SHAFT, ...KEY_TOL, "výkres kontrola kót", "výkres stav", "výkres export pdf"]);
     expect(ok.txt).toMatch(/délka drážky Vysunutí 1 – 30/);
     expect(ok.txt).toMatch(/poloha Vysunutí 1 – X 43/);
     expect(ok.txt).toMatch(/Středy oblouků \(R16\): 5\/5 určeno/);
@@ -140,5 +143,181 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     expect(bad.txt).toMatch(/Středy oblouků \(R16\): \d\/5 určeno – R4/);
     expect(errs(bad.r, "drawing.dims-incomplete").length).toBeGreaterThan(0);
     expect(pdfs(bad.host.files)).toEqual([]);
+  }, 240_000);
+  it("OPP1-11 (R22b): list sestavy agenta bez kusovníku a pozic = ✗ drawing.asm-incomplete a export odmítnut (ne HOTOVO)", async () => {
+    const asm = ['nový díl "Základ V5"', "kvádr 60 40 10", 'nový díl "Sloupek V5"', "válec 10 40", 'nová sestava "Stojan V5"', 'vložit "Základ V5" ukotvit', 'vložit "Sloupek V5" v 30 20 10'];
+    const bad = await run([...asm, "výkres kusovník ne", "výkres balónky ne", "výkres stav", "výkres export pdf"]);
+    expect(errs(bad.r, "drawing.asm-incomplete").some((e) => /export odmítnut/.test(e.text))).toBe(true);
+    expect(codes(bad.r, "drawing.output-ready")).toEqual([]);
+    expect(pdfs(bad.host.files)).toEqual([]);
+    const ok = await run([...asm, "výkres stav", "výkres export pdf"]);
+    expect(errs(ok.r, "drawing.asm-incomplete").filter((e) => /export odmítnut/.test(e.text))).toEqual([]);
+    expect(pdfs(ok.host.files)).toHaveLength(1);
+  }, 240_000);
+
+  it("OPP1-12 (R22a): díl s ozubením – vypnutá tabulka ozubení na listu agenta = ✗ drawing.gear-table-missing, export odmítnut", async () => {
+    const gear = ['nový díl "Kolo V6"', "kolo čelní m 2 z 24 b 20 díra 20", "výkres A3", "výkres dokótovat"];
+    const bad = await run([...gear, "výkres tabulka ozubení ne", "výkres stav", "výkres export pdf"]);
+    expect(errs(bad.r, "drawing.gear-table-missing").length).toBeGreaterThan(0);
+    expect(errs(bad.r, "drawing.gear-table-missing").some((e) => /export odmítnut/.test(e.text)), bad.txt).toBe(true);
+    expect(pdfs(bad.host.files)).toEqual([]);
+    const on = await run([...gear, "výkres tabulka ozubení ano", "výkres stav"]);
+    expect(codes(on.r, "drawing.gear-table-missing")).toEqual([]);
+  }, 240_000);
+  it("OPP1-5 (R9a): vlastní obecná tolerance „±…“ v hlavičce musí být věrohodná a mít i úhly – ±999 / jen délky = ✗, export odmítnut", async () => {
+    const huge = await run([...PLATE, "výkres nepředepsané ±999", 'výkres razítko geometrie="K"', "výkres stav", "výkres export pdf"]);
+    expect(errs(huge.r, "drawing.title-tolerances-missing").some((e) => /±999 mm není věrohodná/.test(e.text))).toBe(true);
+    expect(pdfs(huge.host.files)).toEqual([]);
+    const noAng = await run([...PLATE, "výkres nepředepsané ±0,2", 'výkres razítko geometrie="K"', "výkres stav"]);
+    expect(errs(noAng.r, "drawing.title-tolerances-missing").some((e) => /tolerance úhlů chybí/.test(e.text))).toBe(true);
+    const ok = await run([...PLATE, "výkres nepředepsané ±0,2", 'výkres razítko geometrie="K" úhly="±0°30′"', "výkres stav"]);
+    expect(codes(ok.r, "drawing.title-tolerances-missing")).toEqual([]);
+  }, 240_000);
+
+  it("OPP1-7 (R10): pole díry na vnějším Ø čepu = ✗ záměna díra / hřídel; nepřednostní pole hřídele = ⚠ s nejbližším přednostním", async () => {
+    const { r, host } = await run([...SHAFT, "výkres tolerance Ø40 ZC11", "výkres tolerance Ø25 a9", "výkres stav", "výkres export pdf"]);
+    expect(errs(r, "drawing.fit-nonstandard").some((e) => /ZC11 je pole díry, kóta je hřídel/.test(e.text))).toBe(true);
+    expect(codes(r, "drawing.fit-nonstandard").some((e) => e.level === "warn" && /a9 není přednostní uložení ISO 286.*nejbližší h\d+/.test(e.text))).toBe(true);
+    expect(pdfs(host.files)).toEqual([]);
+    const ok = await run([...SHAFT, "výkres tolerance Ø40 h6", "výkres stav"]);
+    expect(codes(ok.r, "drawing.fit-nonstandard").filter((e) => /Ø40/.test(e.text))).toEqual([]);
+  }, 240_000);
+  it("OPP1-8 (R11): třída závitu díry vlastností (upravit … threadClass=\"9Z\") projde validací ISO 965 – chyba prvku, popis „M8-9Z“ na list nejde", async () => {
+    const { r, host, txt } = await run([...PLATE, 'upravit "Díra 1" threadClass="9Z"', "výkres stav", "výkres export pdf"]);
+    expect(txt, txt).toMatch(/„9Z“ není toleranční třída závitu ISO 965/);
+    expect(r.entries.some((e) => e.level === "error" && /9Z/.test(e.text))).toBe(true);
+    // popis „M8-9Z“ se na list nedostane (prvek je chybný – model stav vypíše ✗ Díra 1)
+    expect(stavLine(r, "horní")).not.toContain("9Z");
+    void host;
+    const ok = await run([...PLATE, 'upravit "Díra 1" threadClass="6H"', "výkres stav"]);
+    expect(ok.txt).not.toMatch(/není toleranční třída/);
+  }, 240_000);
+  it("OPP1-16 (R9c): čep / díra s drážkou pro pero a šířka drážky jsou funkční z geometrie – bez tolerance ✗, export odmítnut", async () => {
+    const bad = await run([...SHAFT, "výkres stav", "výkres export pdf"]);
+    const e = errs(bad.r, "drawing.dim-untoleranced-functional").map((x) => x.text).join("\n");
+    expect(e, bad.txt).toMatch(/čep Ø30 s drážkou pro pero/);
+    expect(e).toMatch(/šířka drážky pro pero 8/);
+    expect(pdfs(bad.host.files)).toEqual([]);
+    const ok = await run([...SHAFT, ...KEY_TOL, "výkres stav"]);
+    expect(errs(ok.r, "drawing.dim-untoleranced-functional").filter((x) => /drážk/.test(x.text)), ok.txt).toEqual([]);
+    const gear = await run(['nový díl "Kolo V7"', "kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15", "výkres A3", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(errs(gear.r, "drawing.dim-untoleranced-functional").some((x) => /díra Ø20 s drážkou pro pero/.test(x.text)), gear.txt).toBe(true);
+    expect(pdfs(gear.host.files)).toEqual([]);
+  }, 300_000);
+  it("REG-1-5: popis díry s číselnou tolerancí má mezeru („Ø20 ±0,01“); H7 na 2× Ø8 není zároveň ℹ „není funkční“ a ⚠ „spojovací funkce“", async () => {
+    const hub = ['nový díl "Náboj V8"', "kvádr 100 60 20", "díra 20 skrz v 30 30", "díra 8 skrz v 70 15", "díra 8 skrz v 70 45", 'funkční "Díra 1"', "výkres A3 měřítko 1:1 pohledy přední,horní", "výkres dokótovat"];
+    const a = await run([...hub, "výkres tolerance Ø20 ±0,01", "výkres stav"]);
+    expect(stavLine(a.r, "horní")).toMatch(/Ø20 ±0,01 skrz/);
+    const b = await run([...hub, "výkres tolerance Ø8 H7", "výkres stav"]);
+    expect(stavLine(b.r, "horní")).toMatch(/Ø8H7 skrz/);
+    expect(codes(b.r, "drawing.tol-nonfunctional").filter((e) => /Ø8/.test(e.text))).toEqual([]);
+    expect(codes(b.r, "drawing.dim-untoleranced-functional").some((e) => /2× Ø8/.test(e.text))).toBe(true);
+  }, 240_000);
+  it("OPP1-15 (R8 – původ): soubor otevřený agentem (otevřít) bez kót, s „by“ odstraněným / „user“ = list agenta – ✗ a export odmítnut", async () => {
+    const base = await run(['nový díl "Deska V9"', "kvádr 120 80 20", "díra 10 skrz v 60 40", "výkres A3 na šířku pohledy přední,horní", "kótovat nic"]);
+    const doc = base.ws.present() as CadDoc;
+    const strip = (by?: string) => new TextEncoder().encode(JSON.stringify({ ...doc, drawings: doc.drawings!.map((s) => ({ ...s, annotations: [], by })) }));
+    for (const by of [undefined, "user"]) {
+      const { r, host } = await run(['otevřít "deska-v9.mncad"', "výkres stav", "výkres export pdf"], { "deska-v9.mncad": strip(by) });
+      expect(errs(r, "drawing.dims-incomplete").some((e) => /export odmítnut/.test(e.text)), formatConsole(r)).toBe(true);
+      expect(pdfs(host.files)).toEqual([]);
+    }
+    // i brány R9 (tolerance) platí pro „loaded“ list: dokótovaná hřídel s perem bez lícování otevřená ze souboru = ✗, bez PDF
+    const sh = await run(SHAFT);
+    const sdoc = sh.ws.present() as CadDoc;
+    const file = new TextEncoder().encode(JSON.stringify({ ...sdoc, drawings: sdoc.drawings!.map((x) => ({ ...x, by: "user" })) }));
+    const t = await run(['otevřít "hridel-v9.mncad"', "výkres export pdf"], { "hridel-v9.mncad": file });
+    expect(errs(t.r, "drawing.dim-untoleranced-functional").some((e) => /export odmítnut/.test(e.text)), t.txt).toBe(true);
+    expect(pdfs(t.host.files)).toEqual([]);
+  }, 300_000);
+  it("OPP1-9 (R18b): řetěz 60 + 60 v čelním pohledu a celková 120 v půdorysu je týž uzavřený řetězec osy X – ⚠ (a ne HOTOVO)", async () => {
+    const { r, txt } = await run([...PLATE, "výkres kóta vodorovně pohled přední 0 0 60 0", "výkres kóta vodorovně pohled přední 60 0 120 0", "výkres stav", "výkres export pdf"]);
+    const w = codes(r, "drawing.dim-chain-closed");
+    expect(w.some((e) => /60/.test(e.text) && /120/.test(e.text)), txt).toBe(true);
+    expect(codes(r, "drawing.output-ready")).toEqual([]);
+    // jediná kóta 60 v čelním pohledu (bez druhé) řetěz neuzavře
+    const ok = await run([...PLATE, "výkres kóta vodorovně pohled přední 0 0 60 0", "výkres stav"]);
+    expect(codes(ok.r, "drawing.dim-chain-closed")).toEqual([]);
+  }, 240_000);
+  it("REG-1-3 / K1-6a: dokótovat na osazeném kvádru nepřidá duplicitní kóty a uzavřený řetězec dá do závorky (celková)", async () => {
+    const { r, txt } = await run(['nový díl "Blok V10"', "kvádr 100 40 20", "kvádr 30 40 15 v 0 0 20", "kvádr 55 40 8 v 0 0 35", "výkres A3 měřítko 1:1 pohledy přední,horní", "kótovat nic", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(txt).toMatch(/Duplicity: žádné/);
+    expect(codes(r, "drawing.dim-chain-closed"), txt).toEqual([]);
+    expect(txt).toMatch(/Úplnost kót po dokótování: velikosti 8\/8 · polohy 3\/3/);
+    expect(stavLine(r, "přední")).toMatch(/\(43\)/);
+    expect(codes(r, "drawing.output-ready").length, txt).toBe(1);
+  }, 240_000);
+  it("OPP1-19 / OPP1-23: kolo – boky a patní kružnici určuje tabulka ozubení (R8 je nežádá), Ø dₐ jednou, drážka v náboji od osy díry", async () => {
+    const spr = await run(['nový díl "Řetězka V11"', "kolo řetězové 08B z 19 díra 25 pero náboj 50 25", "výkres A3", "výkres dokótovat", "výkres stav"]);
+    expect(spr.txt).not.toMatch(/R29,138/);
+    expect(spr.txt).toMatch(/Úplnost kót po dokótování: velikosti 6\/6 · polohy 6\/6/);
+    expect(errs(spr.r, "drawing.dims-incomplete")).toEqual([]);
+    const g = await run(['nový díl "Kolo V12"', "kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15", "výkres A3", "výkres dokótovat", "výkres tolerance Ø20 H7", "výkres tolerance 6 JS9", "výkres stav", "výkres export pdf"]);
+    // hlavová kružnice jednou jako Ø52 (ne „52“ i „Ø52“), patní Ø43 se nekótuje, šířka drážky 6 souměrně k ose díry, dno d + t2
+    expect(stavLine(g.r, "přední")).toMatch(/Ø52/);
+    expect(stavLine(g.r, "přední")).not.toMatch(/(^|· )52( |$)/);
+    expect(g.txt).not.toMatch(/Ø43/);
+    expect(stavLine(g.r, "horní")).toMatch(/6 JS9|6JS9/);
+    expect(stavLine(g.r, "horní")).toMatch(/22,8/);
+    expect(stavLine(g.r, "horní")).not.toMatch(/25,99/);
+    expect(errs(g.r, "drawing.dims-incomplete")).toEqual([]);
+    expect(errs(g.r, "drawing.dim-untoleranced-functional")).toEqual([]);
+    expect(pdfs(g.host.files).length, g.txt).toBe(1);
+    const plain = await run(['nový díl "Kolo V13"', "kolo čelní m 2 z 24 b 20 díra 20", "výkres A3", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(codes(plain.r, "drawing.output-ready").length, plain.txt).toBe(1);
+  }, 300_000);
+  it("OPP1-17 / OPP1-18 (R8): roztečná kružnice + „n× … rovnoměrně“ určuje polohy děr pole, souosý středový otvor polohu nepotřebuje – návodový příklad B exportuje", async () => {
+    const f = await run(['nový díl "Příruba V14"', "válec 120 10", "válec 10 20 v 45 0 -5 odebrat", "pole kruhové 6", "výkres A3 na šířku pohledy přední,horní", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(f.txt).toMatch(/Úplnost kót po dokótování: velikosti 5\/5 · polohy 8\/8/);
+    expect(stavLine(f.r, "horní")).toMatch(/^\s*horní: Ø90 · 6× Ø10 skrz rovnoměrně$/);
+    expect(pdfs(f.host.files).length, f.txt).toBe(1);
+    // návodový příklad B (agent-guide.ts) doslova + export
+    const { AGENT_GUIDE } = await import("../agent-guide");
+    const at = AGENT_GUIDE.indexOf("### Příklad B");
+    const block = /```\n([\s\S]*?)```/.exec(AGENT_GUIDE.slice(at))![1];
+    expect(block).toMatch(/výkres dokótovat/);
+    const b = await run([...block.trim().split("\n"), "výkres export pdf"]);
+    expect(b.txt).toMatch(/polohy 4\/4/);
+    expect(stavLine(b.r, "horní")).not.toMatch(/ 80 /);
+    expect(codes(b.r, "drawing.output-ready").length, b.txt).toBe(1);
+    // bez „rovnoměrně“ a bez úhlu polohy děr pole určené nejsou
+    const bad = await run(['nový díl "Příruba V16"', "válec 120 10", "válec 10 20 v 45 0 -5 odebrat", "pole kruhové 6", "výkres A3 na šířku pohledy přední,horní", "kótovat nic", "výkres kóta průměr pohled horní střed 0 0 r 45", "výkres kontrola úplnosti"]);
+    expect(bad.txt).toMatch(/poloha osy Ø10/);
+  }, 300_000);
+  it("OPP1-21 / OPP1-20 (R8): toroidní drážka – R v pohledu kolmém na osu a poloha drážky (dokótovat obojí); prolis plechu – skutečné poloměry R1 / R2,5", async () => {
+    const t = await run(['nový díl "Kotouč V17"', "válec 60 40", "skica XZ: kružnice 6 v 30 20", "rotovat odebrat", "výkres A3 na šířku pohledy přední,horní", "výkres dokótovat", "výkres stav", "výkres export pdf"]);
+    expect(t.txt).toMatch(/Úplnost kót po dokótování: velikosti 5\/5 · polohy 3\/3/);
+    expect(stavLine(t.r, "přední")).toMatch(/R3/);
+    expect(t.txt).toMatch(/poloha drážky R3 – Z 20/);
+    expect(t.txt).not.toMatch(/oblouk zaoblení v pohledu nenalezen/);
+    expect(codes(t.r, "drawing.output-ready").length, t.txt).toBe(1);
+    // bez kóty polohy drážky R8 chybí (dřív „polohy 2/2“ bez ní)
+    const miss = await run(['nový díl "Kotouč V18"', "válec 60 40", "skica XZ: kružnice 6 v 30 20", "rotovat odebrat", "výkres A3 na šířku pohledy přední,horní", "výkres kontrola úplnosti"]);
+    expect(miss.txt).toMatch(/poloha drážky R3 – Z 20/);
+    const sh = await run(['nový díl "Plech V18"', "skica XY: obdélník 120 80", "prvek sheet.base sketchId=$last t=1,5 r=1", "plech prolis 12 2 v 45 -15 v 45 15", "plech lem díry 8 3 v -45 -25 dolů", "výkres A3 na šířku pohledy přední,horní", "výkres dokótovat", "výkres kontrola úplnosti"]);
+    expect(sh.txt).not.toMatch(/R1,708|R0,683/);
+    expect(sh.txt).toMatch(/Úplnost kót po dokótování: velikosti 8\/8/);
+  }, 300_000);
+  it("OPP1-22 (R22a): tabulka ozubení čelního kola nese stupeň přesnosti ISO 1328-1 (výchozí 8, zadatelný „přesnost 7“)", async () => {
+    const a = await run(['nový díl "Kolo V20"', "kolo čelní m 2 z 24 b 20 díra 20", "kolo tabulka"]);
+    expect(a.txt).toMatch(/Stupeň přesnosti\s+= 8 ISO 1328-1/);
+    const b = await run(['nový díl "Kolo V21"', "kolo čelní m 2 z 24 b 20 díra 20 přesnost 7", "kolo tabulka", "výkres A3", "výkres dokótovat", "výkres export svg"]);
+    expect(b.txt).toMatch(/Stupeň přesnosti\s+= 7 ISO 1328-1/);
+    const svg = [...b.host.files.files.entries()].find(([n]) => n.endsWith(".svg"));
+    expect(new TextDecoder().decode(svg![1].data)).toContain("ISO 1328-1");
+    // úchylky kontrolního rozměru W zadá konstruktér (z úchylek tloušťky zubu) – tabulka je uvede; prohozené = chyba prvku
+    const w = await run(['nový díl "Kolo V22"', "kolo čelní m 2 z 24 b 20 díra 20 ews -0,05 ewi -0,1", "kolo tabulka"]);
+    expect(w.txt).toMatch(/Úchylky rozměru přes zuby E_ws \/ E_wi\s+= −0,050 \/ −0,100 mm/);
+    const bad = await run(['nový díl "Kolo V23"', "kolo čelní m 2 z 24 b 20 díra 20 ews -0,1 ewi -0,05"]);
+    expect(bad.txt).toMatch(/horní −?-?0,1\d* mm musí být větší než dolní/);
+  }, 240_000);
+  it("VER-M1-doc (22g): ⚠ material.class-conflict i u `stav` na konci skriptu; razítko textem třídu pozná (ℹ material.class)", async () => {
+    const a = await run(['nový díl "Deska V22"', "kvádr 60 40 10", "materiál ČSN 11 423", "materiál nerez", "stav"]);
+    const lines = codes(a.r, "material.class-conflict").map((e) => e.line);
+    expect(lines).toContain(4); // řádek změny
+    expect(lines).toContain(5); // `stav` jako poslední řádek (dřív mlčel)
+    const b = await run(['nový díl "Deska V23"', "kvádr 60 40 10", "materiál hliník", "výkres A4", 'výkres razítko materiál="ČSN 11 523"', "stav"]);
+    expect(codes(b.r, "material.class").some((e) => e.line === 5 && /zařazen jako Ocel/.test(e.text))).toBe(true);
+    expect(b.txt).toMatch(/materiál ČSN 11 523 \(hustota podle: Ocel\)/);
   }, 240_000);
 });

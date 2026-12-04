@@ -96,11 +96,11 @@ describe("R13 – přepis textu kóty, strukturovaná tolerance", () => {
 describe("K1-kódy – brána exportu a úroveň drawing.dims-incomplete", () => {
   const miss: DimReq = { id: "brep:round:5", kind: "size", label: "4× R5 (Zaoblení 1 · F11, F12, F13, F14)", source: "výsledné těleso", dim: "rad", value: 5, status: "missing", entity: { t: "round", faces: [10, 11, 12, 13] }, view: "top" } as DimReq;
   const res = { items: [miss], size: { ok: 0, total: 1 }, pos: { ok: 0, total: 0 }, aux: [], unchecked: [], baked: false, brep: true, overridden: [{ ann: "a2", text: "60" }], tol: { marked: 0, ok: 0, missing: [], over: [] } } as unknown as DimCompleteResult;
-  it("list agenta (nebo bez původu) = ✗ a export odmítnut; list člověka / ze souboru projde", () => {
+  it("list agenta (nebo bez původu, nebo ze souboru otevřeného agentem – OPP1-15) = ✗ a export odmítnut; list člověka projde", () => {
     expect(agentSheet(undefined)).toBe(true);
     expect(agentSheet({ by: "agent" })).toBe(true);
     expect(agentSheet({ by: "user" })).toBe(false);
-    expect(agentSheet({ by: "loaded" })).toBe(false);
+    expect(agentSheet({ by: "loaded" })).toBe(true);
     let err: unknown = null;
     try {
       dimsGate({ by: "agent", name: "List 1" }, "List 1", res);
@@ -111,7 +111,7 @@ describe("K1-kódy – brána exportu a úroveň drawing.dims-incomplete", () =>
     expect((err as CodedError).code).toBe("drawing.dims-incomplete");
     expect((err as CodedError).level).toBe("error");
     expect(() => dimsGate({ by: "user", name: "List 1" }, "List 1", res)).not.toThrow();
-    expect(() => dimsGate({ by: "loaded", name: "List 1" }, "List 1", res)).not.toThrow();
+    expect(() => dimsGate({ by: "loaded", name: "List 1" }, "List 1", res)).toThrow(CodedError);
   });
   it("hláška panelu: agent error, člověk warn; data nesou položky s plochami, entitou a pohledem", () => {
     const a = dimCheckIssues(res, { sheetName: "List 1", agent: true }).find((i) => i.code === "drawing.dims-incomplete")!;

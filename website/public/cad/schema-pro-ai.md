@@ -1575,9 +1575,16 @@ kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15     # d 48 · dₐ 52 · W
 kolo tabulka
 výkres A3               # tabulka ozubení vpravo nahoře je zapnutá sama (R22)
 výkres dokótovat        # R8: list agenta musí být dokótovaný celý (Ø díry, náboj, drážka pera), jinak export ✗
+výkres tolerance Ø20 H7 # R9c: díra s drážkou pro pero je funkční – lícovaná, jinak export ✗
+výkres tolerance 6 JS9  # R9c: šířka drážky pro pero v náboji (JS9 / P9; dokótovat ji kótuje souměrně k ose díry)
 výkres stav
 výkres export pdf
 ```
+Dokótovat kótuje u kola hlavovou kružnici jednou (Ø dₐ místo celkové délky), patní kružnici a boky zubů nekótuje (určuje
+je tabulka ozubení / norma – R8 i R16), polohu díry souosé s hlavovou kružnicí nepožaduje (souosost) a drážku pro pero
+v náboji kótuje od osy díry: šířku b souměrně k ose a dno drážky od protilehlé povrchové přímky díry (d + t2).
+Známé omezení: u kola s nábojem dokótovat zatím neodsouvá text kót z obrysu (Ø díry s úchylkami uvnitř náboje, poloha čela
+náboje) – PDF se zapíše, ale stav výstupu je PRACOVNÍ s otevřeným bodem „překryvy na listu“ (kolo bez náboje: HOTOVO).
 
 #### Příklad 2 – soukolí s posunutím na osovou vzdálenost 81 a pohybová studie
 ```
@@ -1624,8 +1631,14 @@ kolo cyklodisk n 10 dp 60 čep 6 e 1,5 b 8 věnec
 | řetězové | oblouky ISO 606, průměry | boční sražení zubu zjednodušené |
 | řemenice | rozteč, průměry | tvar drážky HTD (oblouk + zaoblení) |
 
-Mimo rozsah: pevnostní výpočet (ISO 6336), stupně přesnosti (ISO 1328) kromě jmenovité boční vůle, modifikace boků, planetové
-soukolí jedním příkazem, rám soukolí, zjednodušené zobrazení ISO 2203 na výkrese.
+**Stupeň přesnosti** čelních kol (ISO 1328-1) nese tabulka ozubení řádkem „Stupeň přesnosti = 8 ISO 1328-1“ (výchozí 8;
+`kolo čelní m 2 z 24 b 20 přesnost 7`, EN `accuracy 7`, DE `genauigkeit 7`). Úchylky kontrolního rozměru W tabulka sama
+nepočítá (odvozují se z úchylek tloušťky zubu podle DIN 3967 / ISO 21771 a zvolené řady) – zadá je konstruktér:
+`kolo čelní m 2 z 24 b 20 ews -0,05 ewi -0,1` (CS i `wh` / `wd`, EN `wu` / `wl`, DE `wo` / `wu`; horní větší než dolní) → řádek
+„Úchylky rozměru přes zuby E_ws / E_wi = −0,050 / −0,100 mm“; jmenovité ztenčení zubu v modelu dává boční vůle `vůle 0,05` (řádek jₙ).
+
+Mimo rozsah: pevnostní výpočet (ISO 6336), tolerance jednotlivých úchylek ISO 1328 (fp, Fp, Fα, Fβ), výpočet úchylek W z řady tloušťky zubu, modifikace
+boků, planetové soukolí jedním příkazem, rám soukolí, zjednodušené zobrazení ISO 2203 na výkrese.
 
 ### Příklad – příruba DN50 (6 řádků)
 
@@ -2273,6 +2286,18 @@ pixely v 3D okně:
   **geometrií** (R na zaoblení, ne stejné číslo jinde – `R5` díry nesplní `4× R5` zaoblení). Odebraný nástroj, ořezový
   kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): šikmé osy a
   obecné šikmé roviny, kužel / úkos, volné plochy.
+  Vlna 24, kolo 4: **souosost** – osa souosá s obalovým vnějším Ø (sahá po kraj dílu: příruba, kolo, hřídel) polohu
+  nepotřebuje, určuje ji kóta toho Ø; **roztečná kružnice** `Ø120` + popis `6× Ø11 skrz rovnoměrně` (nebo úhel u roztečné
+  kružnice) určí polohy všech děr pole, když jedna díra leží na osové čáře pohledu (bez „rovnoměrně“ a bez úhlu ne);
+  **ozubení** – patní kružnici a boky / patní zaoblení zubů (kolo, řetězka) určuje tabulka ozubení / norma, kótuje se jen
+  hlavová kružnice Ø dₐ; **drážka pro pero** – délka drážky je položka (celková, nebo vzdálenost středů koncových oblouků),
+  v náboji šířka b souměrně k ose díry a dno od protilehlé povrchové přímky díry (d + t2), na čepu dno od protilehlé
+  površky (d − t1); **délka vnějšího závitu** je položka (bez kóty délky ✗); **toroidní drážka** (`rotovat odebrat`
+  kružnice) – poloměr R v pohledu **kolmém na osu** (obrys průřezu je oblouk) a poloha drážky podél osy (`poloha drážky R3 –
+  Z 20`), obojí doplní dokótovat; **tvářený plech** (prolis, lem díry) – poloměry ohybů jsou skutečné R (vnitřní r a
+  vnější r + t), kótují se v předním pohledu nebo v řezu (`výkres kóta poloměr pohled přední střed x y r 2,5`).
+  **Soubor otevřený agentem** (`otevřít`, CLI `--open`, HTTP) je list agenta (původ `ze souboru` = agent) – bez kót ✗
+  a export odmítnut, jako list vytvořený příkazy.
 - **R16 – střed každého oblouku** (vlna 24 kolo 3): oblouk / kružnice v pohledu (i oříznutý oblouk, koncový poloměr a drážka
   z rotace – anuloid) musí mít **značku středu** (kříž os; daleký střed velkého oblouku = zkrácená osa ve směru poloměru
   k oblouku) a u oříznutého / koncového oblouku **polohu středu v obou osách**: konec kóty na souřadnici středu, osa
@@ -2294,7 +2319,9 @@ pixely v 3D okně:
   vollbemaßen`) doplní VŠECHNY chybějící kóty svázané s entitami (polohy rovin, Ø, R s počtem, popisy sražení; Ø válce z boku
   v podélném pohledu), v řadě nejkratší nejblíž obrysu, a opakuje, dokud přibývá. Každá navržená kóta se ověří kontrolou –
   co doplnit nejde, je vypsané **s důvodem** (`! nejde doplnit automaticky: Ø8 – na listu není pohled podél osy díry`),
-  nikdy „přidáno“ bez výsledku. `výkres kontrola úplnosti` (EN `drawing check completeness`, DE `zeichnung prüfen
+  nikdy „přidáno“ bez výsledku. Duplicitní kótu nepřidá (položku už splnila kóta z téhož kola, nebo týž rozměr v pohledu
+  už je – vygenerovanou celkovou „52“ na místě navrženého Ø nahradí „Ø52“ se stejnou polohou) a řetězec, který uzavřou jen
+  nutné kóty (velikosti osazení + celková), dostane jednu doplněnou kótu do závorky – `(43)` (R18b). `výkres kontrola úplnosti` (EN `drawing check completeness`, DE `zeichnung prüfen
   vollständigkeit`) = `Úplnost kót: velikosti n/n · polohy n/n` + číslovaný seznam chybějících (plocha F…, pohled).
   Postup agenta: `výkres dokótovat` → `výkres kontrola úplnosti` (n/n) → `výkres export pdf`.
 - **Kontroly listu (vlna 24)**: ⚠ `drawing.detail-without-dims` – detail bez jediné kóty ani popisu (C1; kóta v detailu: `výkres kóta svisle pohled detail A x1 y1 x2 y2` – body v mm pohledu, ze kterého je detail); ⚠ `drawing.dia-concentric` –
@@ -2305,7 +2332,8 @@ pixely v 3D okně:
 - **R18a – závorka jen u pomocné kóty**: kóta v závorce `(…)` je pomocná (odvozená, informativní). Kóta s tolerancí
   nebo funkční rozměr listu (`kótovat … funkční …`) v závorce = `drawing.dim-aux-functional` (list agenta ✗ a export
   odmítnut, list člověka ⚠) s radou `výkres upravit aN pomocná=ne` a dát do závorky jiný, nefunkční článek.
-- **R18b – žádný uzavřený rozporný řetězec**: délkové kóty jednoho pohledu a směru, které tvoří uzavřený řetězec (dílčí
+- **R18b – žádný uzavřený rozporný řetězec**: délkové kóty téže **osy modelu** (i v různých pohledech: řetěz 60 + 60
+  v čelním pohledu a celková 120 v půdorysu; šikmé kóty v rámci pohledu a směru), které tvoří uzavřený řetězec (dílčí
   40 + 60 a celková 100), musí mít aspoň jednu kótu v závorce – jinak ⚠ `drawing.dim-chain-closed` s návrhem
   `výkres upravit aN pomocná=ano` (nejdelší článek bez tolerance). Součet dílčích hodnot ≠ celková (přepsaný text) =
   `drawing.dim-chain-conflict` (agent ✗ a export odmítnut, člověk ⚠). Týž rozměr dvakrát je duplicita (`výkres stav`
@@ -2381,7 +2409,7 @@ dostane tytéž kontroly jako ⚠ a panel „Kontrola kót – co chybí“, nic
 | R19 | hotový soubor přečíst zpět a porovnat s listem | ✗ `drawing.output-mismatch`, ℹ `drawing.output-verified` | samo při exportu; na požádání `výkres ověřit výstup pdf` (i dxf, dwg, svg) |
 | R20 | sdílený odkaz odpovídá poslednímu stavu | ⚠ `share.stale` | `odkaz ověřit`, pak `sdílet` znovu |
 | R21 | bez „hotovo pro výrobu“ při otevřených bodech | ⚠ `drawing.output-working` (PRACOVNÍ + body), ℹ `drawing.output-ready` | odstranit otevřené body a exportovat znovu |
-| R22 | normové tabulky (ozubení vpravo nahoře, kusovník sestavy, díry, pružina …) – výjimka z limitu 5 řádků | ✗ `drawing.asm-incomplete` (list sestavy bez kusovníku / pozic / výkresů dílů) | tabulka ozubení je u dílu s kolem zapnutá sama (`výkres tabulka ozubení ano`), `výkres kusovník ano`, `výkres balónky ano`, `výkresy dílů` |
+| R22 | normové tabulky (ozubení vpravo nahoře, kusovník sestavy, díry, pružina …) – výjimka z limitu 5 řádků | ✗ `drawing.asm-incomplete` (list sestavy bez kusovníku / pozic / výkresů dílů), ✗ `drawing.gear-table-missing` (díl s ozubením bez tabulky) – u agenta **export odmítnut** | tabulka ozubení je u dílu s kolem zapnutá sama (`výkres tabulka ozubení ano`), `výkres kusovník ano`, `výkres balónky ano`, `výkresy dílů` |
 
 Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `výkres kontrola úplnosti` → tolerance funkčních rozměrů
 (`výkres tolerance …`) → `výkres stav` (bez ✗) → `výkres export pdf` (brána R19 ověří soubor; HOTOVO jen bez otevřených bodů).
@@ -2437,6 +2465,14 @@ Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `v
    i jemné, M60×2), jiný průměr jen se stoupáním (`M110×3`). Funkční prvky z modelu (`funkční`) bez tolerance =
    ✗ `drawing.dim-untoleranced-functional`; rozteč / poloha skupiny děr (≥ 2 nebo závitových) bez tolerance i bez ⌖ =
    ⚠, mají-li díry uložení (kolíky), jinak ℹ nápověda (odhad z geometrie export nezastaví).
+   Vlna 24, kolo 4: vlastní obecná tolerance `±…` v hlavičce musí být věrohodná (0 < ± ≤ 8 mm) a mít i úhly
+   (`výkres razítko úhly="±0°30′"` nebo `±…°` v textu) – `±999` / jen délky = ✗ (R9a). Kód uložení se kontroluje
+   z geometrie (R10): pole díry (velké písmeno) na vnějším Ø čepu nebo pole hřídele na díře = ✗ `drawing.fit-nonstandard`
+   (záměna díra / hřídel), nepřednostní pole (`a9`, `ZC11`) = ⚠ s nejbližším přednostním; nesmyslná tolerance (`±999`,
+   větší než rozměr) příkaz odmítne. **Drážka pro pero** je funkční z geometrie (R9c): čep / díra s drážkou (`kolo … díra 20
+   pero`, drážka na čepu) bez uložení a šířka drážky bez pole = ✗ `drawing.dim-untoleranced-functional` (`výkres tolerance
+   Ø20 H7`, `výkres tolerance 6 JS9` – náboj JS9 / P9, hřídel N9 / P9). Třída závitu díry zadaná vlastností
+   (`upravit "Díra 1" threadClass=…`) projde validací ISO 965 jako `závit …-6g` – neplatná (`9Z`) = chyba prvku (R11).
 6. **Tolerance** jen na funkční rozměry: `výkres tolerance Ø30 h6`, `výkres tolerance 42 ±0,05`,
    `výkres tolerance M20 6g`, `výkres tolerance Ø50 H7`. Kóta se najde **číselnou hodnotou modelu** (±0,000001 – kóty
    nesou až 3 desetinná místa modelu, `74,175`, ne zaokrouhlené `74,18`), druhem (Ø, M, R) nebo id z `výkres stav`
@@ -2523,12 +2559,16 @@ pole kruhové 6
 srazit 1 hrany kruhové poloměr 80
 výkres A3 na šířku pohledy přední,horní,iso
 kótovat
+výkres dokótovat        # R8: doplní, co Chytré kóty nepokryly (tady nic – viz níže)
 výkres tolerance Ø50 H7
 výkres stav
 ```
 
 Hotový výkres: přední pohled `Ø160`, tloušťka `20`, `2× 1×45°`; horní pohled `Ø50 skrz` (s tolerancí `Ø50H7 skrz`),
 roztečná kružnice `Ø120` (čerchovaná osová kružnice), popis děr `6× Ø11 skrz rovnoměrně` + `⌴ Ø18 ↧11`.
+Kontrola kót (R8) dá „velikosti 7/7 · polohy 4/4“ bez souřadnicových kót: středový otvor je souosý s obalovým `Ø160`
+(souosost polohu určuje) a polohy všech děr pole určuje roztečná kružnice `Ø120` s popisem `6× … rovnoměrně` (jedna
+díra leží na osové čáře pohledu). Bez „rovnoměrně“ musí roztečná kružnice nést úhel (`Ø120` + `60°`).
 
 ### Příklad C – deska se slepými závitovými dírami, průchozími dírami a kapsou
 
@@ -2985,6 +3025,7 @@ třídí. Nejčastější:
 | `drawing.title-tolerances-missing` ✗ agent / ⚠ člověk | hlavička dílu bez obecných tolerancí délek a úhlů, geometrie (ISO 2768-2 / ISO 22081), obecné drsnosti nebo hran ISO 13715 (R9a, C5); u agenta export listu odmítnut | `výkres nepředepsané ISO 2768-mK`, `výkres drsnost Ra 3,2`, `výkres hrany ISO 13715 -0,3`, `výkres razítko geometrie="ISO 2768-2 K"` |
 | `drawing.dim-tol-unstructured` ✗ agent / ⚠ člověk | tolerance jen v příponě / přepsaném textu kóty (R9b) – kontrola s ní nepočítá | `výkres tolerance aN H7` / `±0,1` / `úchylky …` / `mezní …` |
 | `drawing.dim-untoleranced-functional` ✗ / ⚠ | funkční prvek z modelu s kótou bez tolerance (✗ u agenta); rozteč / poloha skupiny děr bez tolerance i bez ⌖ (⚠ – odhad z geometrie) (R9c) | `výkres tolerance aN …`, polohová tolerance ⌖ |
+| `drawing.gear-table-missing` ✗ agent / ⚠ člověk | list dílu s ozubeným kolem / řetězkou bez tabulky ozubení (`výkres tabulka ozubení ne` smí jen člověk – R22a); u agenta export odmítnut | `výkres tabulka ozubení ano` |
 | `drawing.fit-nonstandard` ⚠ | číselná ± / úchylky na lícovaném průměru (pásmo ≤ IT9) místo přednostního uložení ISO 286 (R10) – řádek jmenuje nejbližší (díra / hřídel) | `výkres tolerance aN H7` |
 | `drawing.thread-class-missing` ✗ agent / ⚠ člověk | označení závitu na listu bez toleranční třídy ISO 965 (R11) | `výkres tolerance aN 6H` (vnější 6g), `závit M20×1,5-6g …` |
 | `drawing.tolerance-missing` ⚠ | `výkres kontrola tolerancí`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | `výkres tolerance aN …` |

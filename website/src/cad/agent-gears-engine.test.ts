@@ -29,7 +29,7 @@ describe("kola a ozubení přes engine (jádro v procesu)", async () => {
     const host = hostOf();
     const ws = new MemoryWorkspace();
     const t0 = Date.now();
-    const r = await runScript(ws, "nový díl Kolo\nkolo čelní m 2 z 24 b 20 díra 20 pero\nkolo tabulka\nstav\nvýkres A3 tabulka ozubení ano\nvýkres doplnit kóty\nvýkres stav\nvýkres export svg\nvýkres export dxf", host);
+    const r = await runScript(ws, "nový díl Kolo\nkolo čelní m 2 z 24 b 20 díra 20 pero\nkolo tabulka\nstav\nvýkres A3 tabulka ozubení ano\nvýkres doplnit kóty\nvýkres tolerance Ø20 H7\nvýkres tolerance 6 JS9\nvýkres stav\nvýkres export svg\nvýkres export dxf", host);
     const ms = Date.now() - t0;
     const out = formatConsole(r);
     expect(r.counts.errors, out).toBe(0);

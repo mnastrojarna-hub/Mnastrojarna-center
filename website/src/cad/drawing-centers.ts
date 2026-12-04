@@ -293,7 +293,11 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
     const cam = v.cam;
     const ax = cam ? axisIdx(cam.x) : null;
     const up = cam ? axisIdx(upOf(cam)) : null;
+    // vlna 24 kolo 4 (OPP1-19 × R16): u kola se hlavová a patní kružnice rozpadnou na oblouky mezi zuby (týž střed a poloměr,
+    // ≥ 3 kusy) – průměry dₐ / d_f a střed určuje tabulka ozubení, ne značka středu (kolo s perem bez náboje nemá celou kružnici)
+    const ring = (a: CenterArc): boolean => noFit && ents.filter((e) => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && Math.abs(e.r - a.r) <= Math.max(2e-3, 2e-4 * a.r) && near(e.c, a.c, Math.max(2e-3, 2e-4 * a.r))).length >= 3;
     for (const a of markedArcs(ents, MIN_MARK_R / s, noFit, v.weld)) {
+      if (ring(a)) continue;
       const missing: CenterItem["missing"] = [];
       // značka: automatické osy listu, ruční značka středu tohoto oblouku nebo osa přes střed
       const marked =
@@ -392,6 +396,7 @@ export function centerIssues(r: CenterCheck | null, o: { sheetId?: string; sheet
  * neexportuje. List člověka / ze souboru projde (⚠ v hlášení listu).
  */
 export function centerGate(s: Pick<DrawingDoc, "by"> | undefined, sheetName: string, r: CenterCheck | null): void {
-  if (!r?.items.length || !(!s || s.by === "agent")) return;
+  // „loaded“ (otevřít / --open / HTTP open) = list agenta jako u brány R8 (OPP1-15)
+  if (!r?.items.length || !(!s || s.by === "agent" || s.by === "loaded")) return;
   throw new CodedError("drawing.arc-center", [sheetName, tr("export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}", r.items.slice(0, 6).map(centerItemText).join("; "), HOW())], undefined, "error");
 }

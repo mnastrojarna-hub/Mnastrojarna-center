@@ -350,8 +350,9 @@ describe("návod pro AI – kapitola Kola a ozubení", () => {
       expect(p.errors, b).toEqual([]);
       return p.ops.map((o) => o.k);
     });
-    // vlna 24 R8: příklad 1 dokótuje list agenta (`výkres doplnit kóty`) – jinak export ✗
-    expect(kinds[0]).toEqual(["new", "feature", "api", "drawingCmd", "drawingCmd", "drawingCmd", "out"]);
+    // vlna 24 R8: příklad 1 dokótuje list agenta (`výkres doplnit kóty`) – jinak export ✗; kolo 4 (R9c, OPP1-16): díra
+    // s drážkou pro pero a šířka drážky jsou funkční – příklad je lícuje (`výkres tolerance Ø20 H7`, `výkres tolerance 6 JS9`)
+    expect(kinds[0]).toEqual(["new", "feature", "api", "drawingCmd", "drawingCmd", "drawingCmd", "drawingCmd", "drawingCmd", "out"]);
     expect(kinds[1].filter((k) => k === "feature")).toHaveLength(5); // kvádr, 2 díry, 2 kola
     expect(kinds[1].filter((k) => k === "asm").length).toBeGreaterThanOrEqual(3); // vazba ozubení + 2 závěsy
     expect(kinds[1]).toContain("insert");

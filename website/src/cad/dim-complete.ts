@@ -25,7 +25,7 @@ import { placementOf } from "./placements";
 import { threadOfFeature } from "./thread-spec";
 import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
-import { BAKED_POS, brepMatch, brepRequirements, featureNames, holeInBody, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, holeInBody, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim } from "./dim-tol";
 import type { PartGeom } from "./drawing-dims-geom";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, Vec2, Vec3 } from "./types";
@@ -55,6 +55,8 @@ export type DimReq = {
   span?: [number, number];
   /** návrh kóty polohy (dokótovat, „Doplnit“): od této souřadnice – dno drážky na čepu od protilehlé povrchové přímky čepu (d − t1, OPP1-14) */
   from?: number;
+  /** poloha osy souosé s obalovým vnějším válcem: id položky jeho Ø – kóta toho Ø osu určuje (souosost, OPP1-17 / OPP1-23) */
+  coax?: string;
   /** velikost drážky: interval středů koncových oblouků – vzdálenost středů je rovnocenná celkové délce (OPP1-14) */
   ctc?: [number, number];
   /** poloha: souřadnice, na které může kóta končit (hrany / střed prvku) */
@@ -608,7 +610,7 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         const dd = tv.dirDef;
         const pl = (f.type === "thread" ? placementOf(f) : null) ?? { position: tv.position, dir: dd?.kind === "vector" ? unit(dd.v) : dd?.kind === "axis" ? AXV[dd.axis] : (AXV[tv.axis ?? "Z"] ?? ([0, 0, 1] as Vec3)) };
         const ax = axisOf(pl.dir);
-        const label = tr("délka závitu {0} – {1}", tv.designation, fmt(tv.length));
+        const label = tr("délka závitu {0} – {1}", threadLabel(tv.designation), fmt(tv.length));
         if (!ax) {
           addReq(c, { id: `thrlen:${f.id}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: tv.length, byValue: true });
           break;
@@ -1113,6 +1115,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       },
     });
     for (const [q, t] of tolsOf) q.tols = t;
+    // souosost s obalovým Ø a roztečná kružnice s popisem „rovnoměrně“ určují polohy os bez souřadnicových kót (OPP1-17)
+    coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked);
     // pohled, kde chybějící položku z historie kótovat (výpis „chybí … v pohledu …“)
     for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
   }
@@ -1141,6 +1145,9 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       const t = annTolerance(a);
       if (!t || !tightTolerance(t)) return;
       if ((used.get(i) ?? []).some((id) => fun.has(id))) return;
+      // skupina děr (≥ 2) s uložením = kolíky / pouzdra – funkční podle geometrie (R9c b, drawing-tolrules.ts); ℹ „není funkční“
+      // by odporovalo ⚠ „poloha děr se spojovací funkcí“ (REG-1-5)
+      if ((used.get(i) ?? []).some((id) => reqs.some((q) => q.id === id && (q.holes?.n ?? 0) >= 2))) return;
       const lf = facts.lin.find((x) => x.i === i);
       const cf = facts.circ.find((x) => x.i === i);
       const value = lf?.value ?? cf?.value;
@@ -1261,6 +1268,22 @@ function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec
 }
 
 /** Návrh kóty pro chybějící položku: poloha od hrany dílu / základny, velikost mezi hranami prvku, průměr díry. null = nejde. */
+/** kandidáti kóty R anuloidu: každý anuloid skupiny × pohled kolmý na osu × obě strany obrysu (viditelný oblouk vybere doplnění) */
+export function torusSuggestions(q: DimReq, views: readonly CheckView[]): DimSuggestion[] {
+  const out: DimSuggestion[] = [];
+  for (const t of q.brepGeom?.tori ?? [])
+    for (const v of views) {
+      if (!v.cam || v.brk || Math.abs(dot(v.cam.d, t.dir)) > 1e-3) continue;
+      const e = cross(v.cam.d, t.dir);
+      const L = Math.hypot(e[0], e[1], e[2]) || 1;
+      for (const sg of [1, -1]) {
+        const pv = projQ(v.cam, add(add(t.p, mul(t.dir, t.t)), mul(e, (sg * t.R) / L)));
+        out.push({ kind: "radius", view: v.key, c: [pv[0], -pv[1]], r: t.r });
+      }
+    }
+  return out;
+}
+
 export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, doc?: Pick<CadDoc, "functional">): DimSuggestion | null {
   const agent = (cam: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => {
     const v = projQ(cam, p);
@@ -1319,6 +1342,9 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
       }
     }
   }
+  // anuloid (zaoblení rotační hrany, toroidní drážka – OPP1-21): R v pohledu kolmém na osu anuloidu – obrys průřezu je tam
+  // oblouk se středem na kružnici středů (osa ± R ve směru kolmém na osu i na směr pohledu); další kandidáty zkusí doplnění
+  if (q.entity && q.kind === "size" && q.entity.t === "round" && !q.brepGeom?.cyls?.length) return torusSuggestions(q, views)[0] ?? null;
   if (q.entity && q.kind === "size" && (q.entity.t === "round" || q.entity.t === "cyl")) {
     const c = q.brepGeom?.cyls?.find((x) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, x.dir)) > 0.999));
     const v = c && views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, c.dir)) > 0.999);

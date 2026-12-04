@@ -186,7 +186,8 @@ export function calloutLines(a: Pick<Callout, "lines" | "tol">): string[] {
   const [first, ...rest] = a.lines;
   const m = /(M\d+(?:[.,]\d+)?(?:×\d+(?:[.,]\d+)?)?|Ø\d+(?:[.,]\d+)?|R\d+(?:[.,]\d+)?)/.exec(first);
   if (!m) return [`${first} ${tol}`, ...rest];
-  const sep = m[1].startsWith("M") ? "-" : "";
+  // pole uložení se píše hned za Ø (Ø8,5H7), číselná tolerance s mezerou jako u délkové kóty (Ø20 ±0,01 – REG-1-5)
+  const sep = m[1].startsWith("M") ? "-" : /^[A-Za-z]/.test(tol) ? "" : " ";
   const at = m.index + m[1].length;
   return [`${first.slice(0, at)}${sep}${tol}${first.slice(at)}`, ...rest];
 }

@@ -24,12 +24,16 @@ export function reportStaleCopies(ctx: OpCtx, doc: CadDoc): void {
  * hustota (kolo 7b, bod 22g): `stav`, kusovník a list výkresu – dřív jen na řádku `materiál` (pak stav, kusovník i PDF
  * ukázaly označení oceli s hmotností nerezu bez slova). Stejný díl v běhu jednou.
  */
-export function reportMaterialConflicts(ctx: OpCtx, doc: CadDoc): void {
+export function reportMaterialConflicts(ctx: OpCtx, doc: CadDoc, o: { end?: boolean; statusLine?: number | null } = {}): void {
   if (doc.kind === "draft") return;
   for (const x of materialConflictLines(doc)) {
     // stejný text z tohoto hlášení jednou za běh (`stav` i list v témže skriptu); záznam řádku příkazu `materiál` se
     // nepočítá – stav ho zopakuje (dřív stav po ⚠ příkazu mlčel)
     if (ctx.report.entries.some((e) => e.code === "material.class-conflict" && e.text === x.text && (e.data as { conflictOf?: string } | undefined)?.conflictOf === x.part)) continue;
-    coded(ctx, "material.class-conflict", { text: x.text, data: { conflictOf: x.part } });
+    const init = { text: x.text, data: { conflictOf: x.part } };
+    // vlna 24 kolo 4 (VER-M1-doc): `stav` jako poslední řádek vypisuje závěrečná stavba (run.ts) – i tam ⚠ na řádku stavu
+    if (!o.end) coded(ctx, "material.class-conflict", init);
+    else if (ctx.log) ctx.log.coded(o.statusLine ?? null, "material.class-conflict", { doc: doc.name, ...init });
+    else ctx.report.code("material.class-conflict", { line: o.statusLine ?? null, doc: doc.name, ...init });
   }
 }

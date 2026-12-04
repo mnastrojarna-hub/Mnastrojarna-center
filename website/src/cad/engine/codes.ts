@@ -204,6 +204,8 @@ export const CODES = [
   { code: "drawing.detail-without-dims", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.dia-concentric", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.asm-incomplete", level: "warn", key: "list {0}: {1}" },
+  // R22a (vlna 24, kolo 4 – cad/drawing-sheetcheck.ts): díl s ozubením bez tabulky ozubení na listu; list agenta ✗ a export odmítnut
+  { code: "drawing.gear-table-missing", level: "warn", key: "list {0}: {1}" },
   // střed oblouku neurčen (vlna 24 kolo 3, R16 – cad/drawing-centers.ts): oříznutý / koncový oblouk bez značky středu nebo bez
   // polohy středu ve dvou osách; list agenta ✗ a export odmítnut, list člověka ⚠
   { code: "drawing.arc-center", level: "warn", key: "list {0}: {1}" },

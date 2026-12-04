@@ -11,7 +11,7 @@ export type GAxis = { /** jednotkový směr (největší složka kladná) */ dir
 export type GBox = [Vec3, Vec3];
 export type GCyl = GAxis & { r: number; t0: number; t1: number; /** vnější plocha (materiál uvnitř) */ ext: boolean; area: number; face: number; /** úhel plochy kolem osy [rad] z plochy (2π = celý válec; méně = zaoblení, konec drážky) */ sweep?: number; box?: GBox };
 export type GCone = GAxis & { t0: number; t1: number; r0: number; r1: number; ext: boolean; area: number; face: number; box?: GBox };
-export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number; box?: GBox };
+export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number; box?: GBox; /** toroidní drážka / výstupek (obě okrajové kružnice na stejném poloměru) – poloha podél osy se kótuje */ groove?: true };
 export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** poloměry kruhových hran (střed, poloměr) */ circles: { c: Vec3; r: number }[]; box?: GBox };
 export type PartGeom = { bbox: [Vec3, Vec3]; cyls: GCyl[]; cones: GCone[]; tori: GTorus[]; planes: GPlane[]; otherArea: number; faces: number };
 
@@ -174,6 +174,19 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
         const m = { t: dot(sub(mid, ax.p), ax.dir), r: len(radialOf(ax, mid)) };
         const cands = [{ t: a.t, r: b.r }, { t: b.t, r: a.r }];
         const best = cands.reduce((x, y) => (Math.abs(Math.hypot(m.t - x.t, m.r - x.r) - rr) <= Math.abs(Math.hypot(m.t - y.t, m.r - y.r) - rr) ? x : y));
+        // průřez anuloidu = kružnice přes obě okrajové kružnice a bod plochy (rovina t–r): přesně pro zaoblení i pro jiný výsek
+        // (prolis plechu – boky pod úhlem, toroidní drážka / výstupek – OPP1-20, OPP1-21); předpoklad čtvrtkruhu jen záložně
+        const D = 2 * (a.t * (b.r - m.r) + b.t * (m.r - a.r) + m.t * (a.r - b.r));
+        if (Math.abs(D) > 1e-9) {
+          const A2 = a.t * a.t + a.r * a.r;
+          const B2 = b.t * b.t + b.r * b.r;
+          const M2 = m.t * m.t + m.r * m.r;
+          const tc = (A2 * (b.r - m.r) + B2 * (m.r - a.r) + M2 * (a.r - b.r)) / D;
+          const rc = (A2 * (m.t - b.t) + B2 * (a.t - m.t) + M2 * (b.t - a.t)) / D;
+          const groove = Math.abs(b.r - a.r) < 1e-6 * (1 + a.r);
+          out.tori.push({ ...ax, t: tc, R: rc, r: Math.hypot(tc - a.t, rc - a.r), area, face: index, ...(groove ? { groove: true as const } : {}), ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
+          return;
+        }
         out.tori.push({ ...ax, t: best.t, R: best.r, r: rr, area, face: index, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
       }
     } catch {

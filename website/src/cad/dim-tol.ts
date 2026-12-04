@@ -149,6 +149,11 @@ export function dimTolImplausible(t: DimTol, nominal: number): string | null {
   if (t.kind === "dev" && !(t.upper > t.lower)) return tr("horní úchylka {0} musí být větší než dolní {1}", signed(t.upper), signed(t.lower));
   if (t.kind === "limits" && !(t.max > t.min && t.min > 0)) return tr("mezní rozměry {0}/{1}: horní musí být větší než dolní a dolní kladný", mm(t.max), mm(t.min));
   if (!(nominal > 0)) return null;
+  // uložení dvojicí polí („H7/g6“ – kóta sestavy): každé pole musí být pro rozměr definované, pásma jsou z tabulek
+  if (t.kind === "fit" && t.code.includes("/")) {
+    const bad = t.code.split("/").find((z) => !fitDeviations(nominal, z.trim()));
+    return bad ? tr("pole {0} není pro rozměr {1} mm v ISO 286 definováno", bad, mm(nominal)) : null;
+  }
   const d = dimTolDeviations(t, nominal);
   if (!d) return t.kind === "fit" ? tr("pole {0} není pro rozměr {1} mm v ISO 286 definováno", t.code, mm(nominal)) : null;
   if (nominal + d.lower <= 1e-9) return tr("dolní mezní rozměr {0} mm není kladný – tolerance je větší než rozměr", mm(nominal + d.lower));

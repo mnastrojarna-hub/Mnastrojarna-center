@@ -52,7 +52,7 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
   horní (x = X, y = Y): x 0…100, y 0…60 mm · 1:1 · na listu x 44…144, y 157…217
 Varování výkresu: oblastní úprava Z2 „cernit“ (F4): rozsah 0–400 mm přesahuje plochu dlouhou 100 mm – na listu oříznuto; opravte rozsah v modelu (úprava F4 … od a do b)
 ⚠ řádek 27: list List 1: oblastní úprava Z2 „cernit“ (F4): rozsah 0–400 mm přesahuje plochu dlouhou 100 mm – na listu oříznuto; opravte rozsah v modelu (úprava F4 … od a do b)
-✗ řádek 27: list List 1: hlavička bez obecné geometrické tolerance (ISO 2768-2 H/K/L nebo ISO 22081) (R9) – doplňte: výkres nepředepsané ISO 2768-mK
+✗ řádek 27: list List 1: hlavička bez obecné tolerance délek a úhlů (ISO 2768-1), obecné geometrické tolerance (ISO 2768-2 H/K/L nebo ISO 22081) (R9) – doplňte: výkres nepředepsané ISO 2768-mK · obecná tolerance úhlů chybí (výkres razítko úhly="±0°30′")
 ✓ Kvádr 1 (box) · přidáno 72000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 763,4 mm³ (5 % nástroje) · těleso platné
 

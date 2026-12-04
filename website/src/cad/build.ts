@@ -30,7 +30,7 @@ import { hasTangents } from "./spline-tangent";
 import { sketchSplineEdge } from "./spline-occ";
 import { noteFeatureWarning, takeFeatureInfo, takeFeatureNoteCode, takeFeatureNotes } from "./feature-notes";
 import { hiddenGrooveText, threadHelixTool } from "./feat/thread-helix";
-import { pitchNote } from "./thread-spec";
+import { pitchNote, threadClassError } from "./thread-spec";
 import { draftedExtrusion, planeReach, throughLength, tiltCos, wireBounds } from "./extrude-draft";
 import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
@@ -526,6 +526,10 @@ function revolvedAlongAny(profile: [number, number][], dir: Vec3, at: Vec3): Sha
 
 /** Všechny díry prvku (více poloh), s ukončením slepá / skrz / k dalšímu / k ploše. */
 function holeTools(f: HoleF, ctx: Ctx, strict = false): Shape {
+  // R11 (vlna 24, kolo 4 – OPP1-8): třída závitu díry zadaná vlastností (upravit … threadClass=, JSON) prochází stejnou
+  // validací ISO 965 jako příkaz díra / závit – „9Z“ je chyba prvku, ne popis „M8-9Z“ na výkrese
+  const ce = f.kind === "tapped" && f.threadClass?.trim() ? threadClassError(f.threadClass.trim(), true) : null;
+  if (ce) throw new Error(ce);
   const rc = rctx(ctx);
   const body = ctx.body;
   const pts: Vec3[] = f.points?.length ? f.points.map((p) => pointOf(rc, p, tr("bod díry"))) : [f.position];

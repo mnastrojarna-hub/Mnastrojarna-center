@@ -20,6 +20,7 @@ import { refGate } from "./reference/gate";
 import { dimRuleIssues, dimRulesGate } from "./drawing-dimrules";
 import type { OutGate } from "./drawing-outgate";
 import { centerCheck, centerGate, centerLine } from "./drawing-centers";
+import { sheetTablesGate } from "./drawing-sheetcheck";
 import { outdatedText, pendingOf, recomputeGate, sheetOutdated } from "./drawing-recompute";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
@@ -144,7 +145,7 @@ export function toBase64(u8: Uint8Array): string {
 export type SheetOut = { out: DrawingResult; meta: DrawingMeta; name: string; lost: number; warnings: string[] };
 
 /** list `idx` dokumentu (index v doc.drawings) – výpočet jako výkresové prostředí; engine/files.ts z něj skládá listy celého dokumentu */
-export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean } = {}): Promise<SheetOut> {
+export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean; /** kusovník CSV: obsah listu (tabulky R22) se nekontroluje */ csv?: boolean } = {}): Promise<SheetOut> {
   const has = !!doc.drawings?.length;
   const s = has ? doc.drawings![idx] : newSheet(doc);
   const o = sheetOptions(s);
@@ -179,7 +180,10 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // R18 (vlna 24): funkční kóta v závorce, uzavřený / rozporný řetězec kót – list agenta s ✗ se nezapíše, ⚠ = otevřený bod
   const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined), ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) });
   if (opts.agent) dimRulesGate(s.name || tr("list {0}", idx + 1), rules);
-  const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text)];
+  // R22 (vlna 24, kolo 4 – OPP1-11, OPP1-12): list sestavy bez kusovníku / pozic, díl s ozubením bez tabulky ozubení – list
+  // agenta se nezapíše (✗ drawing.asm-incomplete / drawing.gear-table-missing), u člověka otevřený bod
+  const tabs = (has || opts.agent) && !opts.csv ? sheetTablesGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), out, o, agentSheet(has ? s : undefined), !!opts.agent) : [];
+  const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text), ...tabs.map((x) => x.text)];
   // člověk: nepřepočítaný list se exportuje, ale ne bez výhrady
   const od = has ? sheetOutdated(doc, s) : null;
   const moved = od ? pendingOf(res.views, anns).moved : [];
@@ -204,7 +208,7 @@ export function exportSheets(doc: CadDoc, sheet: DrawingExportOptions["sheet"]):
 }
 
 /** Hotové listy pro export / tisk (stejný výpočet jako exportDrawing). */
-export async function drawingSheetsOut(doc: CadDoc, sheet: DrawingExportOptions["sheet"], compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean } = {}): Promise<SheetOut[]> {
+export async function drawingSheetsOut(doc: CadDoc, sheet: DrawingExportOptions["sheet"], compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean; csv?: boolean } = {}): Promise<SheetOut[]> {
   const out: SheetOut[] = [];
   for (const i of exportSheets(doc, sheet)) out.push(await renderSheet(doc, i, compute, extras, opts));
   return out;
@@ -258,7 +262,7 @@ export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, op
   // neexportuje (vlna 23, R4/R5/R7 – soubor s 10 větami nad razítkem ani „list poznámek“ nevznikne); export z GUI jde jinudy
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál v razítku)
   (await import("./drawing-agent")).exportGuard(doc, doc.drawings?.length ? exportSheets(doc, opts.sheet) : []);
-  const sheets = await drawingSheetsOut(doc, opts.sheet, compute, extras, { agent: true });
+  const sheets = await drawingSheetsOut(doc, opts.sheet, compute, extras, { agent: true, ...(format === "csv" ? { csv: true } : {}) });
   const meta = sheets[0].meta;
   const sheet0 = doc.drawings?.[exportSheets(doc, opts.sheet)[0]];
   const base = drawingBase(meta.name || doc.name, doc, sheet0 ? drawingKey(sheet0) : "");
