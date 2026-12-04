@@ -48,7 +48,8 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   const run = (t) => p.evaluate((t) => window.mncad.run(t, { protocol: 'json' }), t).then((x) => JSON.parse(String(x)));
   // export z menu; úloha = NOVÝ prvek seznamu exportů (data-export-job = id úlohy; pořadí v seznamu nehraje roli)
   const menuStep = async () => {
-    const before = await p.evaluate(() => [...document.querySelectorAll('[data-export-job]')].map((e) => e.getAttribute('data-export-job')));
+    // dřívější úlohy podle window.mncad.exports() – sbalený seznam (U116) je v DOM nemá a po rozbalení by se počítaly jako nové
+    const before = await p.evaluate(() => [...new Set([...window.mncad.exports().map((x) => x.id), ...[...document.querySelectorAll('[data-export-job]')].map((e) => e.getAttribute('data-export-job'))])]);
     await p.getByRole('button', { name: 'Soubor', exact: true }).click();
     await p.getByRole('button', { name: /STEP/ }).first().click();
     const h = await p.waitForFunction((before) => [...document.querySelectorAll('[data-export-job][data-export-state="done"]')].find((e) => !before.includes(e.getAttribute('data-export-job'))), before, { timeout: 300000 });
@@ -123,56 +124,57 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   ok(!!er && /žádná plocha neodpovídá pravidlu „horní“/.test(er.text) && !jr.entries.some((e) => e.code === 'select.fallback'), `PL-017: měřit plocha horní – ✗ žádná plocha, ne spodní základna (${er ? er.text.slice(0, 140) : 'bez chyby'})`);
 
   // ── PL-017: formulář prvku – OK hned po zápisu hodnoty (výpočet ještě běží) ──
-  const docJson = (r) => JSON.stringify({ app: 'mnastrojarna-cad', version: 2, material: 'ocel', kind: 'part', name: 'Kvádr F', features: [
+  // prvek s celou stavbou za úpravy (ne „po prvek“ jako zaoblení / díra): odebraný kvádr; šířka 100 ubere celé těleso = chyba
+  const docJson = (w) => JSON.stringify({ app: 'mnastrojarna-cad', version: 2, material: 'ocel', kind: 'part', name: 'Kvádr F', features: [
     { id: 'b', name: 'Kvádr 1', type: 'box', size: [40, 20, 10], position: [0, 0, 0], centered: false, mode: 'new' },
-    { id: 'f', name: 'Zaoblení 1', type: 'fillet', radius: r, edges: 'all' },
+    { id: 'c', name: 'Kvádr 2', type: 'box', size: [w, 30, 20], position: [-5, -5, -5], centered: false, mode: 'cut' },
   ] });
-  const radius = async () => { const d = await p.evaluate(() => window.mncad.getDocument()); const f = d.features.find((x) => x.type === 'fillet'); return f && f.radius; };
+  const width = async () => { const d = await p.evaluate(() => window.mncad.getDocument()); const f = d.features.find((x) => x.id === 'c'); return f && f.size[0]; };
   const formOpen = () => p.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'OK' && b.offsetParent !== null));
-  const openFillet = async () => {
-    await p.locator('aside').first().getByText('Zaoblení 1', { exact: true }).first().click();
+  const openForm = async () => {
+    await p.locator('aside').first().getByText('Kvádr 2', { exact: true }).first().click();
     await p.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'OK' && b.offsetParent !== null), null, { timeout: 20000 });
     await p.evaluate(() => window.mncad.idle()); await p.waitForTimeout(600);
-    const idx = await p.locator('input').evaluateAll((els, v) => els.findIndex((e) => e.offsetParent !== null && e.value === v), String(await radius()));
+    const idx = await p.locator('input').evaluateAll((els, v) => els.findIndex((e) => e.offsetParent !== null && e.value === v), String(await width()));
     return p.locator('input').nth(idx);
   };
   const watch = () => p.evaluate(() => { window.__w = { wait: 0, st: new Set() }; if (window.__mo17) window.__mo17.disconnect(); window.__mo17 = new MutationObserver(() => { if (document.querySelector('[data-ok-wait]') || document.querySelector('[data-form-ok-wait]')) window.__w.wait++; const s = document.querySelector('[data-form-status]'); if (s) window.__w.st.add(s.getAttribute('data-form-status')); }); window.__mo17.observe(document.body, { subtree: true, childList: true, attributes: true }); });
   const seen = () => p.evaluate(() => ({ wait: window.__w.wait, st: [...window.__w.st] }));
   const bottomBtn = (label) => p.evaluate((label) => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === label && x.offsetParent !== null); if (b) b.click(); return !!b; }, label);
   try {
-    await run(docJson(2));
+    await run(docJson(10));
     await p.evaluate(() => window.mncad.idle());
-    let inp = await openFillet();
-    ok(await formOpen(), 'PL-017 GUI: formulář „Zaoblení 1“ otevřen');
-    // 1) chybná hodnota + OK ihned: formulář zůstane otevřený s důvodem (QA3-U09), OK čekalo na výsledek
+    let inp = await openForm();
+    ok(await formOpen(), 'PL-017 GUI: formulář „Kvádr 2“ otevřen');
+    // 1) hodnota s chybou + OK ihned: OK přijato, čeká na výsledek; chyba nového stavu nechá formulář otevřený s důvodem (QA3-U09)
     await watch();
-    await inp.fill('30');
+    await inp.fill('100');
     await bottomBtn('OK');
-    await p.waitForTimeout(400);
+    await p.waitForTimeout(300);
     const w1 = await seen();
     await p.evaluate(() => window.mncad.idle()); await p.waitForTimeout(2500);
     const st1 = await p.evaluate(() => { const s = document.querySelector('[data-form-status]'); return s ? s.getAttribute('data-form-status') : null; });
-    ok(w1.wait > 0 && (await formOpen()) && st1 === 'error' && (await radius()) === 30, `PL-017 GUI: poloměr 30 + OK hned – OK přijato a čekalo na výpočet, formulář zůstal otevřený se stavem chyby (čekání ${w1.wait}, stav ${st1}, poloměr ${await radius()})`);
+    ok(w1.wait > 0 && (await formOpen()) && st1 === 'error' && (await width()) === 100, `PL-017 GUI: šířka 100 + OK hned – OK přijato a čekalo na výpočet, formulář zůstal otevřený se stavem chyby (čekání ${w1.wait}, stav ${st1}, šířka ${await width()})`);
     await p.screenshot({ path: S + 'pl017-ok-chyba.png' });
     await bottomBtn('Storno'); await p.waitForTimeout(800); await p.evaluate(() => window.mncad.idle());
-    ok(!(await formOpen()) && (await radius()) === 2, `PL-017 GUI: Storno vrátí poloměr 2 (${await radius()})`);
+    ok(!(await formOpen()) && (await width()) === 10, `PL-017 GUI: Storno vrátí šířku 10 (${await width()})`);
     // 2) platná hodnota + OK ihned: čeká na výsledek, pak formulář zavře
-    inp = await openFillet();
+    inp = await openForm();
     await watch();
-    await inp.fill('3');
+    await inp.fill('20');
     await bottomBtn('OK');
     const w2 = await seen();
     await p.waitForFunction(() => ![...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'OK' && b.offsetParent !== null), null, { timeout: 60000 }).catch(() => {});
     const w2b = await seen();
-    ok((w2.wait > 0 || w2b.wait > 0) && !(await formOpen()) && (await radius()) === 3, `PL-017 GUI: poloměr 3 + OK hned – čekalo na výsledek, pak formulář zavřen, poloměr 3 (čekání ${w2b.wait}, stavy ${w2b.st.join(',')}, poloměr ${await radius()})`);
+    ok((w2.wait > 0 || w2b.wait > 0) && !(await formOpen()) && (await width()) === 20, `PL-017 GUI: šířka 20 + OK hned – čekalo na výsledek, pak formulář zavřen, šířka 20 (čekání ${w2b.wait}, stavy ${w2b.st.join(',')}, šířka ${await width()})`);
     // 3) OK a hned Storno: čekání zrušeno, formulář zavřený, hodnota vrácená; nově otevřený formulář staré čekání nezavře
     await p.evaluate(() => window.mncad.idle());
-    inp = await openFillet();
-    await inp.fill('4');
+    inp = await openForm();
+    await inp.fill('25');
     await p.evaluate(() => { const bs = [...document.querySelectorAll('button')].filter((x) => x.offsetParent !== null); const okb = bs.find((x) => x.textContent.trim() === 'OK'); const st = bs.find((x) => x.textContent.trim() === 'Storno'); okb.click(); st.click(); });
     await p.waitForTimeout(800); await p.evaluate(() => window.mncad.idle());
-    ok(!(await formOpen()) && (await radius()) === 3, `PL-017 GUI: OK + Storno – formulář zavřen, poloměr zůstal 3 (${await radius()})`);
-    await openFillet();
+    ok(!(await formOpen()) && (await width()) === 20, `PL-017 GUI: OK + Storno – formulář zavřen, šířka zůstala 20 (${await width()})`);
+    await openForm();
     await p.waitForTimeout(2500);
     ok(await formOpen(), 'PL-017 GUI: znovu otevřený formulář zrušené čekání OK nezavřelo');
     await bottomBtn('Storno'); await p.waitForTimeout(500);
