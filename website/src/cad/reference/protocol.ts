@@ -10,6 +10,7 @@
  */
 import { resolveDim, isRadialDim, type DimAnn, type PlacedView } from "../drawing";
 import { dimValue } from "../drawing-marks";
+import { undeterminedPoints } from "../drawing-dim-attach";
 import { dimTextOverrides } from "../dim-complete";
 import { dimTolDeviations, dimTolOf, fmtDimTol, type DimTol } from "../dim-tol";
 import { tr } from "../i18n";
@@ -231,6 +232,9 @@ function dimRow(it: RefItem, a: DimAnn | undefined, views: PlacedView[], row: Ro
     }
   }
   const actual = `${isRadialDim(g) && annQty(g) > 1 ? `${annQty(g)}× ` : ""}${g.kind === "diameter" ? "Ø" : g.kind === "radius" ? "R" : ""}${fmt(Math.round(v * 1e4) / 1e4)}${g.kind === "angle" ? "°" : ""}`;
+  // R13 (kolo 4, OPP2-6): bod kóty mimo geometrii / posuvný po hraně ve směru měření – hodnota nepochází z modelu
+  const und = undeterminedPoints(views, g);
+  if (und.length) return row("mismatch", { actual, ann: a.id, note: tr("kóta měří bod, který model neurčuje ({0}) – hodnota nepochází z modelu (R13); kótujte mezi vrcholy, středy nebo hranami kolmými ke směru kóty", und.map((x) => `[${fmt(Math.round(x.p[0] * 1000) / 1000)}; ${fmt(Math.round(-x.p[1] * 1000) / 1000)}] ${x.why === "free" ? tr("mimo geometrii") : tr("posuvný po hraně")}`).join(", ")) });
   if (it.num === undefined) return row("missing", { actual, ann: a.id, note: tr("hodnota položky není číslo") });
   const eps = g.kind === "angle" ? 0.01 : EPS;
   if (Math.abs(v - it.num) > eps) {

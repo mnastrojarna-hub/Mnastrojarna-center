@@ -38,6 +38,59 @@ function onVertex(v: PlacedView, p: Vec2): boolean {
   return !!pk && pk.kind === "point" && near(pk.p, p);
 }
 
+/**
+ * Kde bod leží na geometrii pohledu (vlna 24 kolo 4, R15b / R13): `v` = vrchol / střed kružnice, `e` = na hraně nebo
+ * kružnici (s tečným směrem v bodě), null = mimo geometrii (volný bod).
+ */
+export function pointOn(v: Pick<PlacedView, "ents">, p: Vec2, tol = 2 * TOL): { k: "v" } | { k: "e"; dir: Vec2 } | null {
+  const ents = v.ents ?? [];
+  const pk = pickViewEnt(ents, p, tol, "point");
+  if (pk?.kind === "point") return { k: "v" };
+  const e = pickViewEnt(ents, p, tol, "any");
+  if (e?.kind === "line") {
+    const l = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) || 1;
+    return { k: "e", dir: [(e.b[0] - e.a[0]) / l, (e.b[1] - e.a[1]) / l] };
+  }
+  if (e?.kind === "circle") {
+    const l = Math.hypot(p[0] - e.c[0], p[1] - e.c[1]) || 1;
+    return { k: "e", dir: [-(p[1] - e.c[1]) / l, (p[0] - e.c[0]) / l] };
+  }
+  return null;
+}
+
+/** směr měření délkové kóty (jednotkový vektor v souřadnicích pohledu) */
+const measureDir = (a: Extract<DimAnn, { a: Vec2 }>): Vec2 => {
+  if (a.kind === "horizontal") return [1, 0];
+  if (a.kind === "vertical") return [0, 1];
+  const l = Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]) || 1;
+  return [(a.b[0] - a.a[0]) / l, (a.b[1] - a.a[1]) / l];
+};
+
+/**
+ * Body délkové kóty (ne kóty hrany), jejichž poloha ve směru měření není dána modelem (R13, kolo 4 – OPP2-6): bod mimo
+ * geometrii, nebo bod na hraně / kružnici, po které se dá posouvat ve směru měření (bod „někde na horní hraně“ u vodorovné
+ * kóty). Vrchol, střed, bod na hraně kolmé ke směru měření a krajní bod kružnice určené jsou. Prázdné = hodnota je z modelu.
+ */
+export function undeterminedPoints(views: readonly PlacedView[], a: DimAnn): { p: Vec2; why: "free" | "slide" }[] {
+  if (a.view === "sheet" || !("a" in a) || a.kind === "angle" || ("edge" in a && a.edge)) return [];
+  const v = views.find((x) => x.key === a.view);
+  if (!v?.ents) return [];
+  const d = measureDir(a as Extract<DimAnn, { a: Vec2 }>);
+  const out: { p: Vec2; why: "free" | "slide" }[] = [];
+  for (const p of [a.a, a.b]) {
+    const on = pointOn(v, p);
+    if (!on) out.push({ p, why: "free" });
+    else if (on.k === "e" && Math.abs(on.dir[0] * d[0] + on.dir[1] * d[1]) > 1e-3) out.push({ p, why: "slide" });
+  }
+  return out;
+}
+
+/** vazba bodů kóty dvou bodů: uložená (`snap`), u starší kóty `geo` = oba vrcholy; null = bez vazby (starší kóta) */
+function snapOf(a: DimAnn): ("v" | "e" | "")[] | null {
+  if ("snap" in a && Array.isArray(a.snap) && a.snap.length === 2) return a.snap;
+  return "geo" in a && a.geo ? ["v", "v"] : null;
+}
+
 /** změnila se poloha kóty po dohledání geometrie (jiný průměr, jiné konce hrany) */
 function moved(a: DimAnn, b: DimAnn): boolean {
   if (a === b) return false;
@@ -60,8 +113,13 @@ export function userDimAttach(views: PlacedView[], anns: readonly DrawingAnnotat
     if (rs.status === "noView") return void out.push({ index, ann: a, state: "noView", was, now: was });
     if (rs.status === "lost") return void out.push({ index, ann: a, state: "lost", was, now: was });
     const v = views.find((x) => x.key === a.view);
-    // kóta dvou bodů přichycených k vrcholům (`geo`): oba body musí být pořád vrcholy pohledu
-    if (v?.ents && "geo" in a && a.geo && "a" in a && (!onVertex(v, a.a) || !onVertex(v, a.b))) return void out.push({ index, ann: a, state: "lost", was, now: was });
+    // kóta dvou bodů přichycených ke geometrii (`snap` / starší `geo`): bod na vrcholu / středu musí být pořád vrchol, bod na
+    // hraně pořád na hraně nebo kružnici – jinak je kóta osiřelá (R15b, kolo 4 – REG-2-1, OPP2-10: smazaná / posunutá díra)
+    const snap = snapOf(a);
+    if (v?.ents && snap && "a" in a && !("edge" in a && a.edge)) {
+      const gone = [a.a, a.b].some((p, i) => (snap[i] === "v" ? !onVertex(v, p) : snap[i] === "e" ? !pointOn(v, p) : false));
+      if (gone) return void out.push({ index, ann: a, state: "lost", was, now: was });
+    }
     if (moved(a, rs.a)) out.push({ index, ann: a, state: "moved", was, now: dimValue(views, rs.a) });
   });
   return out;
