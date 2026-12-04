@@ -129,3 +129,39 @@ Vyžádat řízení	Request control
 Zakladatel vás odebral z živé relace – dokumenty vám zůstaly jako místní kopie.	The host removed you from the live session – you keep the documents as a local copy.
 záložky	tabs
 Žádost o řízení odeslána – {0} ji potvrdí.	Control request sent – {0} will confirm it.
+# vlna 24, kolo 5 – K13 etapa 3: nouzový režim, OTISK, agent v živé relaci (CLI --live, živě …)
+jen nahlíží	view only
+k nahlížení	to view
+k úpravám	to edit
+nejste v živé relaci	you are not in a live session
+omezené spojení – nouzový režim přes web (pomalejší, nic se neztratí)	limited connection – fallback mode via the website (slower, nothing is lost)
+platnost pozvánky do živé relace vypršela	the live session invitation has expired
+pozvánka do živé relace byla zneplatněna	the live session invitation was revoked
+pozvánky	invitations
+připojení k živé relaci selhalo: {0}	joining the live session failed: {0}
+spojení	connection
+Týž model ({0}) se u {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.	The same model ({0}) computed differently for {1}: volume {2} / {3} mm³, faces {4} / {5}, edges {6} / {7} (you / colleague). Reload the page; if it still differs, compare the app versions.
+účastníci	participants
+v živé relaci není dokument k práci	the live session has no document to work on
+v živé relaci není záložka „{0}“	the live session has no tab “{0}”
+Zakladatel živou relaci ukončil – požádejte o novou pozvánku.	The host ended the live session – ask for a new invitation.
+živá relace byla ukončena	the live session was ended
+živá relace je plná (nejvýš 10 účastníků)	the live session is full (at most 10 participants)
+živá relace má jinou verzi protokolu	the live session uses a different protocol version
+živá relace nenalezena (kód, nebo zakladatel není připojen)	live session not found (code, or the host is not connected)
+Živá relace obnovena i se změnami ostatních účastníků.	Live session restored, including the other participants' changes.
+Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní.	Live session: --live <link /l#CODE or code> = join as a participant (name --live-name, default Agent; tab --live-tab); the script works on the session document and the others see every operation at once.
+Živě – nouzový režim (pomalejší)	Live – fallback mode (slower)
+živě:	live:
+živě: jen nahlížel(a), odpojeno	live: viewed only, disconnected
+živě: kód živé relace má 10 znaků (písmena a číslice) – nebo vložte celý odkaz	live: a live session code has 10 characters (letters and digits) – or paste the whole link
+živě: nejste v živé relaci	live: you are not in a live session
+živě: odesláno změn {0}, odpojeno (relace běží dál)	live: {0} changes sent, disconnected (the session continues)
+živě: odpojeno – relace běží dál, dokumenty zůstaly jako místní kopie	live: disconnected – the session continues, the documents stay as local copies
+živě: připojeno jako „{0}“ ({1})	live: joined as “{0}” ({1})
+živě: připojeno jako „{0}“ ({1}), záložka „{2}“ – {3}	live: joined as “{0}” ({1}), tab “{2}” – {3}
+živě: relace běží	live: the session is running
+živě: relace ukončena všem	live: the session was ended for everyone
+živě: relaci se nepodařilo založit	live: the session could not be started
+živě: relaci ukončí jen zakladatel („živě odejít“ = odpojit se)	live: only the host can end the session (“live leave” = disconnect)
+živě: už jste v živé relaci – nejdřív „živě odejít“	live: you are already in a live session – first “live leave”

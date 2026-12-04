@@ -104,4 +104,41 @@ describe.skipIf(!run)("živá relace přes Supabase Realtime (skutečná síť)"
     await A.end();
     for (const t of ts) t.close();
   });
+
+  // L5: agent z CLI jako pojmenovaný účastník – jen s MNCAD_CLI=<cesta k mncad.mjs> (node scripts/cad-cli-build.mjs --out …)
+  it.skipIf(!process.env.MNCAD_CLI)("CLI mncad run --live: agent „Robot“ se připojí, změní model, ostatní to vidí živě", { timeout: 180_000 }, async () => {
+    const { spawn } = await import("node:child_process");
+    const fs = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const tA = new SupabaseTransport();
+    const A = await LiveSession.host({ transport: tA, name: "Jana", ver: "net" });
+    A.setLocal(ws([box("b1")]));
+    const inv = await A.createInvite("edit");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mncad-live-"));
+    fs.writeFileSync(path.join(dir, "s.txt"), "válec 10 30 v 0 0 10\nválec 6 40 v 10 0 10\n");
+    let sawRobot = false;
+    const off = A.on("peers", (ps) => {
+      if (ps.some((p) => p.name === "Robot" && p.role === "edit")) sawRobot = true;
+    });
+    const t0 = Date.now();
+    const out = await new Promise<{ code: number | null; text: string }>((resolve) => {
+      const ch = spawn(process.execPath, [process.env.MNCAD_CLI!, "run", path.join(dir, "s.txt"), "--live", inv.code, "--live-name", "Robot", "--formats", "none", "--full"], { cwd: dir });
+      let text = "";
+      ch.stdout.on("data", (b) => (text += b));
+      ch.stderr.on("data", (b) => (text += b));
+      ch.on("close", (code) => resolve({ code, text }));
+    });
+    const ms = Date.now() - t0;
+    console.log(`# CLI --live: ${ms} ms, kód ${out.code}\n${out.text.split("\n").filter((l) => /live|živě|Σ|✗/.test(l)).join("\n")}`);
+    expect(out.code).toBe(0);
+    expect(out.text).toMatch(/živě: připojeno jako „Robot“/);
+    expect(out.text).toMatch(/odesláno změn [2-9]/); // po každé operaci (2 válce)
+    await until(() => ((A.workspace() as ReturnType<typeof ws>).tabs[0].doc.features.length === 3), 20_000);
+    expect(sawRobot).toBe(true);
+    await until(() => A.peers().length === 1, 20_000);
+    off();
+    await A.end();
+    tA.close();
+  });
 });

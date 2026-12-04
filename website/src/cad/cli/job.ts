@@ -131,7 +131,8 @@ export type FromJob =
 /** háčky průběhu – hlídač z nich zná rozpracovanou operaci a poslední stav */
 export type RunHooks = {
   opStart(line: number | null, op: string): void;
-  opEnd(line: number | null, op: string, ms: number): void;
+  /** `cur` = rozpracovaný dokument běhu a jeho záložka (engine/run.ts) – živá relace `--live` */
+  opEnd(line: number | null, op: string, ms: number, cur?: { doc: CadDoc; tab: string | null }): void;
 };
 export type JobRunOptions = { strict: StrictOpt; open: string[]; allowEmpty?: boolean };
 /** podpis smyčky běhu CLI / HTTP (`engineRun` = `--open` + engine `runInto`) */
@@ -196,7 +197,7 @@ export const engineRun: JobRunner = async (ws, text, host, rb, o, hooks) => {
     preloaded,
     hooks: {
       opStart: (line, op) => hooks.opStart(line, op),
-      opEnd: (line, op, ms) => hooks.opEnd(line, op, ms),
+      opEnd: (line, op, ms, cur) => hooks.opEnd(line, op, ms, cur),
     },
   });
 };
@@ -497,14 +498,14 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       post({ t: "op-start", id, line, op });
       applyFault(st, "op");
     },
-    opEnd(line, op, ms) {
+    opEnd(line, op, ms, cur) {
       const files = writtenList();
       const mem = memorySample();
       publishWasmHeap(st.init.memSab, mem.heapMB);
       post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: files.slice(sentFiles), mem });
       sentEntries = rb.entries.length;
       sentFiles = files.length;
-      live?.sync();
+      live?.sync(cur);
     },
   };
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)

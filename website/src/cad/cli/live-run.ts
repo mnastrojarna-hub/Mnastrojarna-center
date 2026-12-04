@@ -7,6 +7,7 @@
 import type { ReportBuilder } from "../engine/protocol";
 import type { MemoryWorkspace } from "../engine/memory-workspace";
 import { tr } from "../i18n";
+import type { CadDoc } from "../types";
 import { LiveAgent } from "../live/agent-live";
 import { liveConfig } from "../live/config";
 import { SupabaseTransport, type LiveTransport } from "../live/transport";
@@ -17,8 +18,8 @@ export type LiveRun = {
   /** záložka relace / záložka pracovního prostoru běhu */
   tabId: string;
   key: string;
-  /** po operaci: pošle změnu dokumentu (true = odesláno) */
-  sync(): boolean;
+  /** po operaci: pošle změnu dokumentu (true = odesláno); `cur` = rozpracovaný dokument běhu a jeho záložka */
+  sync(cur?: { doc: CadDoc; tab: string | null }): boolean;
   finish(): Promise<void>;
 };
 
@@ -61,9 +62,10 @@ export async function liveAttach(req: LiveRunRequest, ws: MemoryWorkspace, rb: R
     agent,
     tabId: tab.id,
     key,
-    sync() {
+    sync(cur) {
       if (!agent.canWrite) return false;
-      const d = ws.docOf(key);
+      // rozpracovaný dokument běhu (engine zapisuje do záložky až na konci bloku) – jinak zapsaný stav záložky
+      const d = cur && cur.tab === key ? cur.doc : ws.docOf(key);
       if (!d) return false;
       const j = JSON.stringify(d);
       if (j === last) return false;

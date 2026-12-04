@@ -129,3 +129,39 @@ Vyžádat řízení	Führung anfordern
 Zakladatel vás odebral z živé relace – dokumenty vám zůstaly jako místní kopie.	Der Gastgeber hat Sie aus der Live-Sitzung entfernt – die Dokumente bleiben Ihnen als lokale Kopie.
 záložky	Registerkarten
 Žádost o řízení odeslána – {0} ji potvrdí.	Anfrage zur Führung gesendet – {0} bestätigt sie.
+# vlna 24, kolo 5 – K13 etapa 3: nouzový režim, OTISK, agent v živé relaci (CLI --live, živě …)
+jen nahlíží	nur Ansicht
+k nahlížení	zum Ansehen
+k úpravám	zum Bearbeiten
+nejste v živé relaci	Sie sind in keiner Live-Sitzung
+omezené spojení – nouzový režim přes web (pomalejší, nic se neztratí)	eingeschränkte Verbindung – Notbetrieb über die Website (langsamer, nichts geht verloren)
+platnost pozvánky do živé relace vypršela	die Einladung zur Live-Sitzung ist abgelaufen
+pozvánka do živé relace byla zneplatněna	die Einladung zur Live-Sitzung wurde widerrufen
+pozvánky	Einladungen
+připojení k živé relaci selhalo: {0}	Beitritt zur Live-Sitzung fehlgeschlagen: {0}
+spojení	Verbindung
+Týž model ({0}) se u {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.	Dasselbe Modell ({0}) wurde bei {1} anders berechnet: Volumen {2} / {3} mm³, Flächen {4} / {5}, Kanten {6} / {7} (Sie / Kollege). Laden Sie die Seite neu; weicht es weiter ab, vergleichen Sie die App-Versionen.
+účastníci	Teilnehmer
+v živé relaci není dokument k práci	die Live-Sitzung enthält kein Dokument zum Bearbeiten
+v živé relaci není záložka „{0}“	die Live-Sitzung hat keinen Tab „{0}“
+Zakladatel živou relaci ukončil – požádejte o novou pozvánku.	Der Gastgeber hat die Live-Sitzung beendet – bitten Sie um eine neue Einladung.
+živá relace byla ukončena	die Live-Sitzung wurde beendet
+živá relace je plná (nejvýš 10 účastníků)	die Live-Sitzung ist voll (höchstens 10 Teilnehmer)
+živá relace má jinou verzi protokolu	die Live-Sitzung verwendet eine andere Protokollversion
+živá relace nenalezena (kód, nebo zakladatel není připojen)	Live-Sitzung nicht gefunden (Code, oder der Gastgeber ist nicht verbunden)
+Živá relace obnovena i se změnami ostatních účastníků.	Live-Sitzung wiederhergestellt, einschließlich der Änderungen der anderen Teilnehmer.
+Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní.	Live-Sitzung: --live <Link /l#CODE oder Code> = als Teilnehmer beitreten (Name --live-name, Standard Agent; Tab --live-tab); das Skript arbeitet am Dokument der Sitzung, die anderen sehen jede Operation sofort.
+Živě – nouzový režim (pomalejší)	Live – Notbetrieb (langsamer)
+živě:	live:
+živě: jen nahlížel(a), odpojeno	live: nur angesehen, getrennt
+živě: kód živé relace má 10 znaků (písmena a číslice) – nebo vložte celý odkaz	live: ein Live-Sitzungscode hat 10 Zeichen (Buchstaben und Ziffern) – oder fügen Sie den ganzen Link ein
+živě: nejste v živé relaci	live: Sie sind in keiner Live-Sitzung
+živě: odesláno změn {0}, odpojeno (relace běží dál)	live: {0} Änderungen gesendet, getrennt (die Sitzung läuft weiter)
+živě: odpojeno – relace běží dál, dokumenty zůstaly jako místní kopie	live: getrennt – die Sitzung läuft weiter, die Dokumente bleiben als lokale Kopien
+živě: připojeno jako „{0}“ ({1})	live: beigetreten als „{0}“ ({1})
+živě: připojeno jako „{0}“ ({1}), záložka „{2}“ – {3}	live: beigetreten als „{0}“ ({1}), Tab „{2}“ – {3}
+živě: relace běží	live: die Sitzung läuft
+živě: relace ukončena všem	live: die Sitzung wurde für alle beendet
+živě: relaci se nepodařilo založit	live: die Sitzung konnte nicht gestartet werden
+živě: relaci ukončí jen zakladatel („živě odejít“ = odpojit se)	live: nur der Gastgeber kann die Sitzung beenden („live verlassen“ = trennen)
+živě: už jste v živé relaci – nejdřív „živě odejít“	live: Sie sind bereits in einer Live-Sitzung – zuerst „live verlassen“

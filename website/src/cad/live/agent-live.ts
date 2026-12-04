@@ -54,6 +54,9 @@ export class LiveAgent {
       await s.leave().catch(() => undefined);
       throw new Error("live: společný stav relace nedorazil");
     }
+    // presence ostatních (kdo je v relaci) – nejvýš 2 s, ať protokol vypíše účastníky
+    const t1 = Date.now();
+    while (s.peers().length < 2 && Date.now() - t1 < 2000) await sleep(40);
     s.setEph({ panel: "agent" });
     return new LiveAgent(s);
   }
