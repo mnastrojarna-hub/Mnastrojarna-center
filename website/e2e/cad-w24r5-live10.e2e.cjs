@@ -49,8 +49,13 @@ const sizeOf = (p) => p.evaluate(() => { try { return window.mncad.getDocument()
   for (const p of others) await p.waitForFunction(() => window.mncadLive?.status() === 'live' && window.mncad.getDocument().features[0]?.size?.[0] === 40, null, { timeout: 120000 });
   await A.waitForFunction(() => window.mncadLive.peers().length === 10, null, { timeout: 60000 });
   ok(true, `10 účastníků připojeno (${Math.round((Date.now() - t0) / 1000)} s vč. načtení 9 CADů)`);
-  const peers = await A.evaluate(() => window.mncadLive.peers());
-  ok(peers.filter((p) => p.role === 'view').length === 8 && peers.filter((p) => p.role === 'edit').length === 1 && new Set(peers.map((p) => p.color)).size === 10, `přítomnost: 1 zakladatel, 1 upravuje, 8 nahlíží; 10 různých barev`);
+  // barvy se při shodě dorovnají (účastník s větším id si vezme volnou a ohlásí ji) → chvíli počkat na ustálení
+  const presOk = (ps) => ps.filter((p) => p.role === 'view').length === 8 && ps.filter((p) => p.role === 'edit').length === 1 && new Set(ps.map((p) => p.color)).size === 10;
+  const tP = Date.now();
+  let peers = await A.evaluate(() => window.mncadLive.peers());
+  while (!presOk(peers) && Date.now() - tP < 10000) { await new Promise((r) => setTimeout(r, 250)); peers = await A.evaluate(() => window.mncadLive.peers()); }
+  console.log('# přítomnost: ' + peers.map((p) => `${p.name}:${p.role}:${p.color}`).join(', ') + ` (ustáleno za ${Date.now() - tP} ms)`);
+  ok(presOk(peers), `přítomnost: 1 zakladatel, 1 upravuje, 8 nahlíží; 10 různých barev`);
   const E = others[0];
 
   // 11. účastník se nevejde
