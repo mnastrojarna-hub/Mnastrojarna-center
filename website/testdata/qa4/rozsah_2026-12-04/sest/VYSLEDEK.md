@@ -1,0 +1,14 @@
+# Sestava a pohyb · porovnání s aktuálními nabídkami, 4. 12. 2026
+
+Původní fronta 772 obsahuje 111 příkazů s názvem začínajícím „Sestava /“. Původní podrobný checklist rozlišuje 615 položek samostatné řady AS-001 až AS-615, z nich má 99 vyplněné pole Příkaz (1×). Obsahují i jednotlivé směry, modely, parametry, neplatné vstupy, zrušení a obnovu. Další identifikátory sestavy a pohybu mají vlastní předpony. Výčet v MAPA_SESTAVA.csv přímo spojuje skutečně zobrazené ovladače s historickými záznamy. Je to výběr prověřených nabídek sestavy. Sám neurčuje celkový počet možností celé aplikace.
+
+**Tři doložené operace mohou rozšířit jmenný součet 772.**
+
+1. Kontextové **Ukotvit / Uvolnit** mění příznak pevné instance. Na zkušební kopii vstup_ukotvit.mncad vyberte pravým tlačítkem QA106 CEP. Po Ukotvit zůstala právě jedna vazba (základna), příznak „Ukotvená (nepohyblivá)“ se změnil na 1 a pole polohy znepřístupnila. Po Uvolnit se příznak vrátil na 0. Tlačítko Ukotvit v panelu trvalých vazeb za stejného vstupu přidalo druhou vazbu „Ukotvit QA106 CEP“. AS-024 výslovně popisuje jen výsledek druhého postupu. Důkaz tvoří stavy 04–08. Oba stavy kontextového přepínače počítáme jako jednu funkci.
+2. **Nahradit motor**. Na vstup_motor.mncad otevřete Pohybová studie, + Nový motor, ponechte 9. Závěs řízený motorem 1. Konec pohybu nastavte na 90°, potvrďte Nahradit motor 1 a spusťte výpočet. Jediný původní sinusový pohon 0 → 180 → 0° za 2 s změnil zákon pohybu na 0 → 90° za 2 s. CSV potvrdilo skutečné natočení QA106 CEP ve všech 37 polohách, bez nesplněných vazeb. V širší historii je náhrada už popsaná jako AS-360, v registru 772 nemá samostatný protějšek.
+
+3. **Upravit motor 1**. Otevření existujícího pohonu umožňuje opravit odkaz na odstraněnou vazbu při zachování jeho identity, rozsahu a rychlosti. Doloženo na modelu QA3_SESTAVA113_CREATE_LEVY8 se změnou skutečného cíle na šroubový spoj, 720° a čep Z0 → Z16. Podrobnosti a 516 jednotlivých historických scénářů jsou v AS_trideni.md a AS_trideni.csv.
+
+**Podmíněná cesta Navázat úsek za motor 1.** Ve stejném dialogu na právě upravené sestavě ponechte nově navrhovaný konec 360°. Stiskněte Navázat úsek za motor 1 a Uložit motor 1. Výsledkem je stále jeden motor. Prvních 90° za dvě sekundy zůstalo, následovalo dalších 270° za 0,5 s. Z 37 hodnot určených řešičem odpovídá každá změřenému natočení čepu modulo 360° a žádná vazba neselhala. Důkaz tvoří oba výpočtové protokoly 18/20, dva samostatné exporty CSV a kontrola_motoru.json. Tato podmíněná cesta měla vlastní starší scénář AS-357. Pro její podobnost s přidáním úseku AS-285 nezvyšuje konzervativní součet přidaných funkcí.
+
+Výsledky uvedených nových funkčních zkoušek platí pro tyto kopie dílů, komponent a vazeb. Rotační motor byl na uživatelském vstupu skutečně přepsán a následně rozšířen. Žádné zveřejnění dat ani úprava produkční sestavy neproběhly.

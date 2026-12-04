@@ -6,7 +6,7 @@ Každý řádek se nejdřív zkusí reprodukovat na aktuální verzi.
 
 - `REPORT_TEXT_GUI.md`: zpráva auditu s nálezy TXT-01 až TXT-11. Odkazy na `beh/` a `mys/*.jpg|png` nejsou
   v repu (12 MB nativních odpovědí a snímků obrazovky); vývojář je má v pracovní kopii protokolu.
-- `REJSTRIK_NALEZU_TEXT_GUI.csv`: **jediný zdroj stavu uzavírání**, se 177 řádky:
+- `REJSTRIK_NALEZU_TEXT_GUI.csv`: **jediný zdroj stavu uzavírání**. Původních 177 řádků z 3. 12.:
   - 11 hlavních nálezů,
   - 9 modelových prvků,
   - pořadí ve 2D,
@@ -19,3 +19,22 @@ Každý řádek se nejdřív zkusí reprodukovat na aktuální verzi.
   `AKCE.csv`, `MAPA_ROZHRANI.csv`, `BEHY.csv` a `kontroly/`: verdikt auditu u každého řádku.
 
 Data jsou syntetická (zkušební díly QA, TX4, QA3_*). Nejsou odvozená od podkladů zákazníků.
+
+## Navázání 4. 12. 2026
+
+Druhá dodávka téhož protokolu, stále proti produkci z 29. 11.:
+- `FRONTA_GUI.csv`: 871 ovladačů, z toho 753 prošlo, 101 selhalo a 17 je blokovaných.
+- `ZBYVAJICI_DUVODY.csv` a `NAVAZANI.md`.
+- Aktualizované `REPORT_TEXT_GUI.md`, `NABIDKA_TEXT.csv` a `MAPA_ROZHRANI.csv`.
+- `rozsah_2026-12-04/` a `pokracovani_01/`: jen textové reprodukce, na které odkazují selhané a blokované řádky. Jsou to `.mncad`, `.md`, `.json`, `.csv` a `.svg`.
+
+Snímky, videa a soubory nad 300 kB v repu nejsou. Odkazy na přílohy v knihovně auditora jsou odstraněné.
+
+V rejstříku přibylo 84 řádků a u 40 existujících se doplnil doklad z 4. 12.
+
+| Druh řádku | Počet | Význam |
+| --- | --- | --- |
+| duplicita QA3-Bxx/Uxx | 62 | Scénář 4. 12. se ověří na HEAD a řádek převezme stav nálezu QA-3. Odchylku proti scénáři QA-3 řeší kolo 4. |
+| nový nález | 16 | Patří sem i souhrnné `TG2-*`. |
+| blokováno | 6 | Prostředí auditu neumí WebGL nebo chyběla oprávnění. Řádek se ověří v e2e s WebGL, jinak se doplní textová nebo číselná cesta. |
+

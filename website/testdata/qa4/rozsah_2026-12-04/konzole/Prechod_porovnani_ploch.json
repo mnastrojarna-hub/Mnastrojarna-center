@@ -1,0 +1,190 @@
+[
+  {
+    "soubor": "Prechod_vychozi.step",
+    "pocet_ploch": 3,
+    "presna_topologicka_platnost_kazde_plochy": [
+      true,
+      true,
+      true
+    ],
+    "plocha_prechodu_mm2": 1788.0608136066116,
+    "max_z_mm": 23.09609831521848,
+    "velikost_cross_du_dv_ve_stredu": 59.59580653242307,
+    "pary_v_polovine_prechodu": [
+      {
+        "u_pomer": [
+          0.0,
+          1.0
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            0.0,
+            15.0,
+            21.71875
+          ],
+          [
+            40.0,
+            15.0,
+            21.71875
+          ]
+        ],
+        "odstup_mm": 40.0
+      },
+      {
+        "u_pomer": [
+          0.1,
+          0.9
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            3.999999999999999,
+            15.0,
+            21.71875
+          ],
+          [
+            36.0,
+            15.0,
+            21.71875
+          ]
+        ],
+        "odstup_mm": 32.0
+      },
+      {
+        "u_pomer": [
+          0.25,
+          0.75
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            10.0,
+            15.0,
+            21.71875
+          ],
+          [
+            30.0,
+            15.0,
+            21.71875
+          ]
+        ],
+        "odstup_mm": 20.0
+      },
+      {
+        "u_pomer": [
+          0.4,
+          0.6
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            16.0,
+            15.0,
+            21.71875
+          ],
+          [
+            24.0,
+            15.0,
+            21.71875
+          ]
+        ],
+        "odstup_mm": 8.0
+      }
+    ]
+  },
+  {
+    "soubor": "Prechod_obraceny.step",
+    "pocet_ploch": 3,
+    "presna_topologicka_platnost_kazde_plochy": [
+      true,
+      true,
+      true
+    ],
+    "plocha_prechodu_mm2": 1866.0934927192166,
+    "max_z_mm": 31.826830458697447,
+    "velikost_cross_du_dv_ve_stredu": 1.6500780757040838e-13,
+    "pary_v_polovine_prechodu": [
+      {
+        "u_pomer": [
+          0.0,
+          1.0
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            20.0,
+            15.0,
+            29.53125
+          ],
+          [
+            20.0,
+            15.0,
+            29.53125
+          ]
+        ],
+        "odstup_mm": 0.0
+      },
+      {
+        "u_pomer": [
+          0.1,
+          0.9
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            19.999999999999996,
+            15.0,
+            27.96875000135057
+          ],
+          [
+            20.0,
+            15.0,
+            27.968750001350575
+          ]
+        ],
+        "odstup_mm": 5.0242958677880805e-15
+      },
+      {
+        "u_pomer": [
+          0.25,
+          0.75
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            20.000000000000004,
+            15.0,
+            25.624999460395728
+          ],
+          [
+            19.999999999999993,
+            15.0,
+            25.624999460395724
+          ]
+        ],
+        "odstup_mm": 1.1234667099445444e-14
+      },
+      {
+        "u_pomer": [
+          0.4,
+          0.6
+        ],
+        "v_pomer": 0.5,
+        "krajni_body_mm": [
+          [
+            19.999999999999996,
+            15.0,
+            23.28117189248081
+          ],
+          [
+            20.0,
+            15.0,
+            23.281171892480817
+          ]
+        ],
+        "odstup_mm": 7.944109290391274e-15
+      }
+    ]
+  }
+]
