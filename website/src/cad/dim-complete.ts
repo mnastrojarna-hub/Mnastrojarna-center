@@ -24,6 +24,9 @@ import { auxInfo, countOf, expectedDims, presentDims, type DimKind } from "./dim
 import { placementOf } from "./placements";
 import { threadByName, threadLabel } from "./defaults";
 import { modelRev } from "./engine/result-key";
+import { brepMatch, brepRequirements, featureNames, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { fmtDimTol } from "./dim-tol";
+import type { PartGeom } from "./drawing-dims-geom";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, Vec2, Vec3 } from "./types";
 
 /* ───────────────────────── typy ───────────────────────── */
@@ -82,6 +85,12 @@ export type DimReq = {
   tols?: string[];
   /** funkční položka: stav tolerance */
   tolState?: "ok" | "missing" | "differs";
+  /** R8 (vlna 24): položka z výsledného tělesa – plochy B-repu (F = index + 1) a druh (cad/dim-brep.ts) */
+  entity?: BrepRef;
+  /** geometrie ploch položky z tělesa (párování kóty s plochou) */
+  brepGeom?: BrepGeom;
+  /** pohled, kde položku kótovat (výpis „chybí …“, návrh kóty) */
+  view?: string;
 };
 export type DimCompleteResult = {
   items: DimReq[];
@@ -93,6 +102,10 @@ export type DimCompleteResult = {
   unchecked: string[];
   /** kóty zapečené v pohledu (Auto / jen celkové) – polohy nejdou ověřit */
   baked: boolean;
+  /** R8 (vlna 24): položky odvozené z výsledného tělesa (B-rep listu); false = jen z historie prvků (bez výtahu tělesa) */
+  brep?: boolean;
+  /** R13: kóty s ručně přepsaným textem – na listu jsou, jako přítomné se nepočítají */
+  overridden?: { ann: string; text: string }[];
   tol: {
     /** vyznačené funkční prvky (+ funkční rozměry listu) */
     marked: number;
@@ -118,13 +131,13 @@ const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", "
 const tolOf = (v: number) => Math.max(0.01, Math.abs(v) * 1e-4);
 const eq = (a: number, b: number) => Math.abs(a - b) <= tolOf(Math.max(Math.abs(a), Math.abs(b)));
 /** osa souřadnic, se kterou je vektor rovnoběžný (±), jinak null */
-function axisOf(v: Vec3): { k: 0 | 1 | 2; s: 1 | -1 } | null {
+export function axisOf(v: Vec3): { k: 0 | 1 | 2; s: 1 | -1 } | null {
   const k = [0, 1, 2].reduce((m, i) => (Math.abs(v[i]) > Math.abs(v[m]) ? i : m), 0) as 0 | 1 | 2;
   return Math.abs(v[k]) > 0.999 ? { k, s: v[k] > 0 ? 1 : -1 } : null;
 }
-const upOf = (c: { d: Vec3; x: Vec3 }) => cross(c.d, c.x);
+export const upOf = (c: { d: Vec3; x: Vec3 }) => cross(c.d, c.x);
 /** bod modelu → souřadnice pohledu (SVG, y dolů – jako drawing.ts `proj`) */
-const projQ = (c: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => [dot(p, c.x), -dot(p, upOf(c))];
+export const projQ = (c: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => [dot(p, c.x), -dot(p, upOf(c))];
 const near2 = (a: Vec2, b: Vec2, t: number) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= t;
 
 /* ───────────────────────── obálka z pohledů ───────────────────────── */
@@ -156,10 +169,14 @@ export function viewsBbox(views: readonly CheckView[]): [Vec3, Vec3] | null {
 /* ───────────────────────── kóty na listu jako fakta ───────────────────────── */
 
 /** délková kóta: osa modelu `k`, souřadnice konců `c1`, `c2`; `ko` = druhá osa v rovině pohledu a souřadnice konců na ní (`o1`, `o2`) – kde kóta leží */
-type LinFact = { i: number; k: 0 | 1 | 2; c1: number; c2: number; ko: 0 | 1 | 2 | null; o1: number; o2: number; /** souřadnice kótovací čáry na ose `ko` (kam vedou pomocné čáry; NaN = neznámá) */ line: number; tol: string; label: string; value: number; dia: boolean; ord: boolean };
-type CircFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; c: Vec2; r?: number; tip?: Vec2; value: number; kind: DimKind; count: number; depth: number[]; tol: string; label: string; tags?: { c: Vec2; r: number }[] };
-type CenterFact = { k: 0 | 1 | 2; c: number };
-type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: { c: Vec2; view: string; d: number }[]; texts: { kind: DimKind; value: number; text: string; count: number }[] };
+export type LinFact = { i: number; k: 0 | 1 | 2; c1: number; c2: number; ko: 0 | 1 | 2 | null; o1: number; o2: number; /** souřadnice kótovací čáry na ose `ko` (kam vedou pomocné čáry; NaN = neznámá) */ line: number; tol: string; label: string; value: number; dia: boolean; ord: boolean };
+export type CircFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; c: Vec2; r?: number; tip?: Vec2; value: number; kind: DimKind; count: number; depth: number[]; tol: string; label: string; tags?: { c: Vec2; r: number }[] };
+export type CenterFact = { k: 0 | 1 | 2; c: number };
+/** popis sražení „2× 1×45°“ (popis s odkazem nebo kóta s příponou „×45°“): délka, úhel, kam míří */
+export type ChamFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; tip: Vec2; value: number; ang: number; count: number; tol: string; label: string };
+/** kóta s ručně přepsaným textem (R13 – přepis není shoda): na listu je, ale jako přítomná se nepočítá */
+export type OverriddenDim = { i: number; ann: string; text: string };
+export type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: { c: Vec2; view: string; d: number }[]; texts: { kind: DimKind; value: number; text: string; count: number }[]; cham: ChamFact[]; overridden: OverriddenDim[] };
 
 const NUM = String.raw`(\d+(?:[.,]\d+)?)`;
 const num = (s: string) => parseFloat(s.replace(",", "."));
@@ -167,6 +184,7 @@ const num = (s: string) => parseFloat(s.replace(",", "."));
 export function annTolerance(a: DrawingAnnotation): string {
   if (a.type === "callout") return a.tol?.trim() ?? "";
   if (a.type !== "dim") return "";
+  if (a.tolerance) return fmtDimTol(a.tolerance); // R13: strukturované pole kóty (cad/dim-tol.ts)
   // přípona: stoupání závitu „×1,5“ na začátku a „)“ / „ (=90)“ na konci tvoří Chytré kóty – tolerance je mezi nimi
   let s = a.suffix ?? "";
   if (a.prefix === "M") s = s.replace(/^×\d+(?:[.,]\d+)?/, "");
@@ -174,6 +192,34 @@ export function annTolerance(a: DrawingAnnotation): string {
   if (s) return s;
   return a.text && /[±+\-−]\s*\d|\b[A-Za-z]{1,2}\d{1,2}\b/.test(a.text) ? a.text.trim() : "";
 }
+/**
+ * R13: kóta, jejíž hodnotu nahradil ručně zapsaný text s číslem („50“, „Ø30 H7“, „(120)“) – hodnota nepochází z modelu.
+ * Text s „<>“ (hodnota z modelu + doplněk) přepisem není; text bez čísla řeší D2 (`dimTextHidesValue`).
+ */
+export function dimTextOverrides(a: DrawingAnnotation): boolean {
+  if (a.type !== "dim") return false;
+  const t = (a.text ?? "").trim();
+  return !!t && !t.includes("<>") && /\d/.test(t);
+}
+
+/** popis sražení: „1×45°“, „4× 0,5×45°“ (popis s odkazem) nebo délková kóta s příponou „×45°“ */
+function chamFact(a: DrawingAnnotation, i: number, view: string, cam: { d: Vec3; x: Vec3 }): ChamFact | null {
+  if (a.type === "callout") {
+    const first = a.lines[0] ?? "";
+    const m = new RegExp(`^\\s*(?:(\\d+)\\s*×\\s+)?${NUM}\\s*[×x]\\s*${NUM}\\s*°`).exec(first);
+    if (!m) return null;
+    return { i, view, cam, tip: a.tip, value: num(m[2]), ang: num(m[3]), count: m[1] ? Number(m[1]) : 1, tol: annTolerance(a), label: first.trim() };
+  }
+  if (a.type === "dim" && "a" in a && a.kind !== "angle") {
+    const m = new RegExp(`^×\\s*${NUM}\\s*°`).exec((a.suffix ?? "").trim());
+    if (!m) return null;
+    const value = Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]);
+    const cnt = /^(\d+)\s*×\s/.exec(a.prefix ?? "");
+    return { i, view, cam, tip: [(a.a[0] + a.b[0]) / 2, (a.a[1] + a.b[1]) / 2], value, ang: num(m[1]), count: cnt ? Number(cnt[1]) : 1, tol: "", label: `${fmt(value)}${a.suffix}` };
+  }
+  return null;
+}
+
 /** popisek kóty na listu (hodnota s předponou) – bez jádra */
 function factLabel(a: DrawingAnnotation, value: number): string {
   if (a.type === "callout") return a.lines.join(" ");
@@ -183,7 +229,7 @@ function factLabel(a: DrawingAnnotation, value: number): string {
 
 /** Fakta kót listu: délkové kóty (osa modelu + souřadnice konců), kružnice a popisy (střed v pohledu), osy souměrnosti, tabulka děr. */
 export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAnnotation[], holeRows: readonly CheckHoleRow[] = [], bakedTexts: readonly { s: string; layer?: string }[] = []): Facts {
-  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [] };
+  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [], cham: [], overridden: [] };
   anns.forEach((a, i) => {
     const v = views.find((x) => x.key === a.view);
     const cam = v?.cam;
@@ -192,6 +238,19 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
     const up = axisOf(upOf(cam));
     // D2 (vlna 23): kóta, jejíž text nahradil hodnotu slovy („Odmastit“), rozměr na listu neukazuje – velikost nepokrývá
     if (dimTextHidesValue(a)) return;
+    // R13 (vlna 24): ručně přepsaný text kóty s číslem (bez „<>“ = hodnota z modelu) není hodnota z modelu – kóta se jako
+    // přítomná nepočítá (ani když číslo náhodou sedí: po změně modelu by lhalo) a výsledek ji vypíše
+    if (dimTextOverrides(a)) {
+      f.overridden.push({ i, ann: a.id, text: (a as { text?: string }).text!.trim() });
+      return;
+    }
+    if (a.type === "callout" || (a.type === "dim" && /×\s*\d+(?:[.,]\d+)?\s*°/.test(a.suffix ?? ""))) {
+      const ch = chamFact(a, i, a.view, cam);
+      if (ch) {
+        f.cham.push(ch);
+        if (a.type === "callout") return;
+      }
+    }
     if (a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical" || a.kind === "aligned")) {
       let dir: "h" | "v" | null = a.kind === "horizontal" ? "h" : a.kind === "vertical" ? "v" : null;
       if (!dir && a.kind === "aligned") dir = Math.abs(a.b[1] - a.a[1]) < 1e-6 ? "h" : Math.abs(a.b[0] - a.a[0]) < 1e-6 ? "v" : null;
@@ -243,6 +302,11 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
   for (const x of f.lin) {
     if (x.ord || x.dia) continue;
     const j = f.texts.findIndex((t) => t.kind === "lin" && Math.abs(t.value - x.value) <= Math.max(0.01, Math.abs(x.value) * 1e-4));
+    if (j >= 0) f.texts.splice(j, 1);
+  }
+  // R13: text přepsané kóty se hodnotou nepáruje ani jako text listu
+  for (const o of f.overridden) {
+    const j = f.texts.findIndex((t) => t.text.includes(o.text));
     if (j >= 0) f.texts.splice(j, 1);
   }
   return f;
@@ -812,20 +876,50 @@ export type SheetInput = {
   dimFunctional?: readonly number[];
   /** obálka (jinak z pohledů) */
   bbox?: [Vec3, Vec3] | null;
+  /** výtah výsledného tělesa (`DrawingResult.brep`) – R8: co se kótuje, určí těleso, ne historie */
+  brep?: PartGeom;
 };
 
 /** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
 export function checkSheet(inp: SheetInput): DimCompleteResult {
   const { doc } = inp;
-  const bbox = inp.bbox ?? viewsBbox(inp.views);
+  const bbox = inp.bbox ?? viewsBbox(inp.views) ?? inp.brep?.bbox ?? null;
   const baked = inp.dimensions === "auto" || inp.dimensions === "overall";
-  const { reqs, aux, unchecked } = requirements(doc, bbox);
+  const hist = requirements(doc, bbox);
+  const { aux, unchecked } = hist;
+  // R8: s výtahem tělesa určí položky těleso (zaoblení, válce, sražení, polohy rovin a os); z historie zůstanou celkové
+  // rozměry, díry po skupinách, polohy odebraných tvarů a závity – velikosti známé jen hodnotou nahradí těleso
+  let reqs = hist.reqs;
+  if (inp.brep) {
+    // E2: odebraný osový kvádr (drážka, kapsa, výřez) – rozměr nástroje oříznutý jen obálkou může být zaniklý úsek
+    // (drážka pera na hřídeli: hloubka nad válcem); plochy výsledku určí roviny tělesa (brepRequirements)
+    const cutBox = new Set(doc.features.filter((f) => !f.suppressed && f.type === "box" && !f.dirDef && !f.positionRef && (f.mode === "cut" || aux.some((b) => b.op === "cut" && b.features.includes(f.id)))).map((f) => f.id));
+    reqs = reqs.filter((q) => !replacedByBrep(q) && !(/^box(?:pos)?:/.test(q.id) && cutBox.has(q.featureId ?? "")));
+    const b = brepRequirements(inp.brep, reqs, bbox, featureNames(doc));
+    reqs = [...reqs, ...b.reqs];
+    unchecked.push(...b.unchecked);
+  }
   const am = applyMarks(doc, reqs, unchecked);
   const marked = am.n + (inp.dimFunctional?.length ?? 0);
   // texty kót listu (i vygenerované kóty mimo poznámky listu – celkové rozměry, popisy) pro položky párované hodnotou
   const facts = sheetFacts(inp.views, inp.annotations, inp.holeRows ?? [], inp.texts ?? []);
   const used = new Map<number, string[]>();
-  for (const q of reqs) matchReq(q, facts, inp.views, baked, used);
+  for (const q of reqs) if (!q.entity) matchReq(q, facts, inp.views, baked, used);
+  if (inp.brep) {
+    const rev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
+    const tolsOf = new Map<DimReq, string[]>();
+    brepMatch(reqs, facts, inp.views, bbox, {
+      baked,
+      datums: datumsOf(doc.functional, rev),
+      take: (q, i, tol) => {
+        used.set(i, [...(used.get(i) ?? []), q.id]);
+        tolsOf.set(q, [...(tolsOf.get(q) ?? []), tol]);
+      },
+    });
+    for (const [q, t] of tolsOf) q.tols = t;
+    // pohled, kde chybějící položku z historie kótovat (výpis „chybí … v pohledu …“)
+    for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
+  }
   // tolerance funkčních položek
   const tolMissing: DimReq[] = [];
   let tolOk = 0;
@@ -868,6 +962,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     aux,
     unchecked: [...new Set(unchecked)],
     baked,
+    brep: !!inp.brep,
+    overridden: facts.overridden.map((o) => ({ ann: o.ann, text: o.text })),
     tol: { marked, ok: tolOk, missing: tolMissing, over, ...(am.stale ? { stale: am.stale } : {}) },
   };
 }
@@ -880,7 +976,11 @@ export const missingItems = (r: DimCompleteResult) => {
 /** list není okótovaný ani podle toho, co kontrola zná (⚠ drawing.dims-incomplete) */
 export const dimsIncomplete = (r: DimCompleteResult) => missingItems(r).length > 0;
 
-const itemText = (q: DimReq) => `${q.kind === "size" ? `${q.label} (${q.source})` : q.label}${q.why ? ` – ${q.why}` : ""}`;
+/** název pohledu pro výpis (bez jádra výkresu) */
+export const viewName = (key: string): string =>
+  (({ front: tr("přední"), top: tr("horní"), right: tr("pravý"), left: tr("levý"), back: tr("zadní"), bottom: tr("spodní"), section: tr("řez") }) as Record<string, string>)[key] ?? key;
+/** položka pro výpis: popisek, prvek / plochy, kde kótovat, proč chybí */
+export const itemText = (q: DimReq) => `${q.kind === "size" ? `${q.label} (${q.source})` : q.entity ? `${q.label} (${q.source})` : q.label}${q.view && q.status !== "ok" ? tr(" [pohled {0}]", viewName(q.view)) : ""}${q.why ? ` – ${q.why}` : ""}`;
 const listText = (xs: string[], max = 8) => (xs.length > max ? `${xs.slice(0, max).join("; ")}; ${tr("a dalších {0}", xs.length - max)}` : xs.join("; "));
 
 /**
@@ -898,6 +998,7 @@ export function dimCheckLine(r: DimCompleteResult): string {
     if (r.tol.over.length) s += tr(" · přesná tolerance na nefunkčním rozměru: {0}", r.tol.over.map((o) => `${o.label} ${o.tol}`).join(", "));
   } else if (r.tol.stale) s += tr(" · tolerance neověřeny (funkční prvky označené na starší revizi modelu – označte je znovu)");
   else s += tr(" · tolerance neověřeny (funkční prvky nevyznačeny)");
+  if (r.overridden?.length) s += tr(" · ručně přepsaný text kóty (nepočítá se – R13): {0}", r.overridden.map((o) => `„${o.text}“`).join(", "));
   if (r.unchecked.length) s += tr(" · nezkontrolováno: {0}", listText(r.unchecked, 4));
   return s;
 }
@@ -915,14 +1016,54 @@ export function dimCheckDetail(r: DimCompleteResult): string[] {
   sec(tr("Velikosti:"), r.items.filter((q) => q.kind === "size"));
   sec(tr("Polohy:"), r.items.filter((q) => q.kind === "pos"));
   for (const o of r.tol.over) L.push(tr("  ℹ přesná tolerance {0} u kóty {1}, která není funkční – je opravdu potřeba?", o.tol, o.label));
-  L.push(tr("Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér."));
+  L.push(r.brep ? tr("Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.") : tr("Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér."));
   return L;
 }
 
 /* ───────────────────────── návrh chybějící kóty („Přidat kótu“) ───────────────────────── */
 
 /** Kóta v souřadnicích agenta (pohled, y nahoru) jako `výkres kóta …` – drawing-marks `makeManualDim` z ní udělá poznámku listu. */
-export type DimSuggestion = { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2 } | { kind: "diameter"; view: string; c: Vec2; r: number };
+export type DimSuggestion =
+  | { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2 }
+  | { kind: "diameter" | "radius"; view: string; c: Vec2; r: number }
+  /** popis s odkazem (sražení z tělesa „2× 5×45°“): `tip` a `at` v souřadnicích pohledu (jako DrawingAnnotation callout) */
+  | { kind: "callout"; view: string; tip: Vec2; at: Vec2; lines: string[] };
+
+/**
+ * R8: popis sražení z tělesa – pohled, kde je sražení vidět jako úsečka (šikmá rovina: pohled podél hrany sražení; kužel:
+ * pohled kolmo na osu), šipka na střed plochy sražení, text „n× a×b°“ (štítek položky).
+ */
+function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null): DimSuggestion | null {
+  const g = q.brepGeom!;
+  const live = views.filter((v) => v.cam && !v.brk);
+  let v: CheckView | undefined;
+  let p: Vec3 | undefined;
+  const pl = g.planes?.[0];
+  const cn = g.cones?.[0];
+  if (pl?.box) {
+    const k = [0, 1, 2].find((j) => Math.abs(pl.n[j]) < 1e-4);
+    if (k === undefined) return null;
+    v = live.find((x) => Math.abs(x.cam!.d[k]) > 0.999);
+    p = [0, 1, 2].map((j) => (pl.box![0][j] + pl.box![1][j]) / 2) as Vec3;
+  } else if (cn) {
+    v = live.find((x) => Math.abs(dot(x.cam!.d, cn.dir)) < 1e-3);
+    if (v?.cam) {
+      // bod na povrchu kužele ve středu sražení, v rovině pohledu (kolmo na osu, ve směru „nahoru“ pohledu)
+      const up = upOf(v.cam);
+      const t = (cn.t0 + cn.t1) / 2;
+      const r = (cn.r0 + cn.r1) / 2;
+      const u = dot(up, cn.dir);
+      const perp: Vec3 = [up[0] - u * cn.dir[0], up[1] - u * cn.dir[1], up[2] - u * cn.dir[2]];
+      const l = Math.hypot(...perp) || 1;
+      p = [0, 1, 2].map((j) => cn.p[j] + cn.dir[j] * t + (perp[j] / l) * r) as Vec3;
+    }
+  }
+  if (!v?.cam || !p) return null;
+  const tip = projQ(v.cam, p);
+  const size = bbox ? Math.max(...[0, 1, 2].map((j) => bbox[1][j] - bbox[0][j])) : 50;
+  const off = Math.min(15, Math.max(5, 0.12 * size));
+  return { kind: "callout", view: v.key, tip, at: [tip[0] + off, tip[1] - off], lines: [q.label] };
+}
 
 /** Návrh kóty pro chybějící položku: poloha od hrany dílu / základny, velikost mezi hranami prvku, průměr díry. null = nejde. */
 export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, doc?: Pick<CadDoc, "functional">): DimSuggestion | null {
@@ -941,6 +1082,15 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     if (!v?.cam) return null;
     return { kind: "diameter", view: v.key, c: agent(v.cam, q.holes.centers[0]), r: q.holes.r };
   }
+  // R8: zaoblení / válec z tělesa – R / Ø v pohledu podél osy plochy (anuloid a sražení: popis zadá agent sám)
+  if (q.entity && q.kind === "size" && (q.entity.t === "round" || q.entity.t === "cyl")) {
+    const c = q.brepGeom?.cyls?.find((x) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, x.dir)) > 0.999));
+    const v = c && views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, c.dir)) > 0.999);
+    if (!c || !v?.cam) return null;
+    return { kind: q.entity.t === "round" ? "radius" : "diameter", view: v.key, c: agent(v.cam, c.p), r: c.r };
+  }
+  if (q.entity?.t === "chamfer" && q.brepGeom) return chamferCallout(q, views, bbox);
+  if (q.entity && q.kind === "size") return null;
   if (q.axis === undefined || !q.point) return null;
   const k = q.axis;
   const c = pick(k, q.holes?.dir ?? (q.featureId ? undefined : undefined));

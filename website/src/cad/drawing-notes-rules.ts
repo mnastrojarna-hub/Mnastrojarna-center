@@ -531,8 +531,18 @@ export function stampOrigin(prev: DrawingDoc | undefined, next: DrawingDoc, by: 
     if (Object.keys(map).length) meta.by = map;
     changed = true;
   }
-  return changed ? { ...next, annotations, meta } : next;
+  // vlna 24 (R8): původ celého listu – nový list nebo jakákoli změna (volby, kóty, razítko) = list toho, kdo ho změnil
+  const sheetBy = next.by !== by && (!prev || sheetSig(prev) !== sheetSig(next)) ? { by } : {};
+  return changed ? { ...next, annotations, meta, ...sheetBy } : "by" in sheetBy ? { ...next, ...sheetBy } : next;
 }
+
+/** podstata listu bez razítek původu (změna = list změnil autor) */
+const sheetSig = (s: DrawingDoc): string => {
+  const meta = { ...(s.meta as Record<string, unknown>) };
+  delete meta.by;
+  delete meta.noteBy;
+  return JSON.stringify([s.name, s.drawing ?? "", s.options, meta, s.annotations.map((a) => ({ ...a, by: undefined }))]);
+};
 
 /**
  * Dokument, který přišel textovou cestou (D1): `by = "agent"` – JSON řádek skriptu, `window.mncad.setDocument`, mncad.run
@@ -575,7 +585,7 @@ export function stampAgentNotes<T extends Pick<CadDoc, "drawings"> & Partial<Pic
       else delete m.by;
       if (!str(m.note).trim()) delete m.noteBy;
       if (Array.isArray(m.revisions)) m.revisions = (m.revisions as Rev[]).map((r) => ({ ...r, by: keep(r.by) }));
-      return { ...s, meta: m, annotations: (s.annotations ?? []).map((a) => ({ ...a, by: keep(a.by) })) };
+      return { ...s, meta: m, annotations: (s.annotations ?? []).map((a) => ({ ...a, by: keep(a.by) })), by: keep(s.by) };
     });
   }
   if (doc.functional?.length) out.functional = doc.functional.map((f) => (f.kind === "note" || f.kind === "treatment" ? { ...f, by: keep(f.by) } : f));

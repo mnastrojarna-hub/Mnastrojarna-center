@@ -1,0 +1,15 @@
+# vlna 24 kolo 3, stopa f – kontrola úplnosti kót z výsledného tělesa (R8, R13, K1)
+ · ručně přepsaný text kóty (nepočítá se – R13): {0}	 · manuell überschriebener Maßtext (zählt nicht – R13): {0}
+ · ručně přepsaný text kóty se nepočítá (R13): {0}	 · manuell überschriebener Maßtext zählt nicht (R13): {0}
+ [pohled {0}]	 [Ansicht {0}]
+export odmítnut – výkres agenta musí být dokótovaný celý (R8): {0}; doplňte kóty (výkres doplnit kóty, výkres kóta …), podrobně výkres kontrola kót	Export abgelehnt – eine Zeichnung des Agenten muss vollständig bemaßt sein (R8): {0}; Maße ergänzen (zeichnung maße ergänzen, zeichnung maß …), Details: zeichnung prüfen maße
+kontrola kót pro výrobu (bod 18, R8): velikosti i polohy prvků výsledného tělesa podle geometrie kót – zaoblení, sražení, Ø, polohy ploch F… a díry po skupinách s počtem n× (pomocná tělesa sloučit … odebrat se nekótují; přepsaný text kóty se nepočítá), funkční prvky a základny vyznačené v modelu (velikost, poloha od základny, tolerance; přesná tolerance na nefunkčním rozměru = ℹ drawing.tol-nonfunctional); chybějící = drawing.dims-incomplete ve výkres stav, na konci běhu a při exportu – list agenta ✗ a export odmítnut, list člověka ⚠; nikdy „kompletní“ – výkres doplnit kóty přidá navržené kóty i popisy sražení (jako tlačítko Přidat kótu)	Maßprüfung für die Fertigung (Punkt 18, R8): Größen und Lagen der Elemente des resultierenden Körpers nach Maßgeometrie – Rundungen, Fasen, Ø, Flächenlagen F… und Bohrungen gruppiert mit Anzahl n× (Hilfskörper aus kombinieren … abziehen werden nicht bemaßt; überschriebener Maßtext zählt nicht), im Modell markierte Funktionselemente und Bezüge (Größe, Lage vom Bezug, Toleranz; enge Toleranz an nicht funktionalem Maß = ℹ drawing.tol-nonfunctional); fehlend = drawing.dims-incomplete in zeichnung status, am Laufende und beim Export – Blatt des Agenten ✗ und Export abgelehnt, Blatt des Menschen ⚠; nie „vollständig“ – zeichnung maße ergänzen fügt vorgeschlagene Maße und Fasenhinweise hinzu (wie die Schaltfläche Maß hinzufügen)
+Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.	Die Prüfung geht vom resultierenden Körper aus (Ebenen, Zylinder, Rundungen, Fasen, Achsen) sowie von Bohrungen und Gewinden des Modells; die Lage einer Fläche fehlt, wenn ihre Koordinate nicht über eine Maßkette mit einem Bezug oder dem Teilrand verbunden ist; was oben „nicht geprüft“ ist, prüft der Konstrukteur.
+kuželové plochy {0} (úhel a průměry kužele)	Kegelflächen {0} (Kegelwinkel und Durchmesser)
+plochy volného tvaru (spline, šroubovice) – {0} mm²	Freiformflächen (Spline, Helix) – {0} mm²
+podle textu kóty – poloha neověřena	nach Maßtext – Lage nicht geprüft
+poloha osy Ø{0} – {1} {2}	Lage der Achse Ø{0} – {1} {2}
+poloha plochy {0} – {1} {2}	Lage der Fläche {0} – {1} {2}
+poloha šikmé osy Ø{0} ({1})	Lage der schrägen Achse Ø{0} ({1})
+šikmé rovinné plochy {0} (úhel a poloha)	schräge ebene Flächen {0} (Winkel und Lage)
+výsledné těleso	resultierender Körper

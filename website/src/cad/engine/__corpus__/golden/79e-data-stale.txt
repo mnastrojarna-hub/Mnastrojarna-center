@@ -86,7 +86,7 @@ Velikosti:
   → 1. 50 (délka X) (celkové rozměry)
   → 2. 40 (šířka Y) (celkové rozměry)
   → 3. 10 (výška Z) (celkové rozměry)
-Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.
+Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.
 ⚠ řádek 3: funkční prvky a základny označené na starší revizi modelu (2) se nekontrolují – označte je znovu (funkční F… / základna A F…)
 ✓ Kvádr 1 (box) · přidáno 20000 mm³ · těleso platné
 

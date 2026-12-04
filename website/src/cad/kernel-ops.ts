@@ -14,6 +14,7 @@ import { drawingDoc } from "./drawing-doc";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing } from "./drawing-dims";
+import { partGeom } from "./drawing-dims-geom";
 import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
@@ -422,7 +423,10 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         }
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
         const geom = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
-        reply(post, m, smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra));
+        // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
+        const brep = dd.kind !== "assembly" ? (geom ?? brepOf(body)) : undefined;
+        const out = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
+        reply(post, m, brep ? { ...out, brep } : out);
         break;
       }
       default: {
@@ -438,6 +442,15 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       return post({ id: m.id, ok: false, error: fatal, fatal: true });
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });
+  }
+}
+
+/** výtah tělesa pro kontrolu kót; selhání výtahu výkres neshodí (kontrola pak jede z historie prvků) */
+function brepOf(body: Parameters<typeof partGeom>[0]): ReturnType<typeof partGeom> | undefined {
+  try {
+    return partGeom(body);
+  } catch {
+    return undefined;
   }
 }
 

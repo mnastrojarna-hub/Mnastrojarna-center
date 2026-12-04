@@ -337,7 +337,8 @@ async function computeSheets(env: DrawEnv, d: CadDoc, jobs: SheetJob[]): Promise
   const out: DocSheet[] = [];
   for (const j of list) {
     const x = await extras(j);
-    const s = await renderSheet(j.doc, j.index, compute, x);
+    // R8: listy dokumentu z textové cesty (CLI --formats, HTTP, `výkres export … doc`) – list agenta s neúplnými kótami se nezapíše
+    const s = await renderSheet(j.doc, j.index, compute, x, { agent: true });
     // výkres dílu bez nepředepsaných tolerancí není úplný – export to ohlásí u listu (vlna 15, drawing-export.ts)
     out.push({ out: s.out, label: j.label, name: s.name, warnings: [...s.warnings, ...generalTolWarnings(j.doc, [s])], lost: s.lost, issue: j.doc === d ? sheetLabel(j.doc, j.index) : j.label, ...(s.meta.modelRev ? { modelRev: s.meta.modelRev } : {}), ...(s.meta.revision ? { rev: s.meta.revision } : {}) });
   }
@@ -604,7 +605,15 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
       return [];
     }
   }
-  const sheets = await documentSheets(env, d);
+  let sheets: Awaited<ReturnType<typeof documentSheets>>;
+  try {
+    sheets = await documentSheets(env, d);
+  } catch (e) {
+    // R8: list agenta s neúplnými kótami (✗ drawing.dims-incomplete) – soubor výkresu se nezapíše
+    if (!(e instanceof CodedError)) throw e;
+    note({ code: e.code as OutNote["code"], args: e.args, level: "error" });
+    return [];
+  }
   // kód podle textu jádra (sheet-eval.ts): rovina řezu mimo těleso = ✗ drawing.section-miss (B5), jinak ⚠ drawing.warning;
   // list jako vyhodnocení listu během běhu (engine/drawing-track.ts) – job.ts tutéž hlášku podruhé nepřidá
   for (const s of sheets) {

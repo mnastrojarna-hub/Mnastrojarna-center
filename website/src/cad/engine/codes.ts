@@ -246,6 +246,8 @@ export class CodedError extends Error {
     readonly args: unknown[] = [],
     /** vlastní (už lokalizovaný) text místo textu kódu – nález celého dokumentu (`scopedText`) */
     text?: string,
+    /** úroveň záznamu, když se liší od výchozí úrovně kódu (vlna 24: odmítnutý export listu agenta s neúplnými kótami = ✗, kód je jinak ⚠) */
+    readonly level?: CodeLevel,
   ) {
     super(text ?? tr(BY_CODE.get(code)!.key, ...args));
   }

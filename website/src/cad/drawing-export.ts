@@ -14,7 +14,7 @@ import { writeZip } from "./formats/zip";
 import { tr } from "./i18n";
 import { generalTolOf } from "./title-block";
 import type { CadDoc } from "./types";
-import { dimExportWarnings, sheetDimCheck } from "./drawing-dimcheck";
+import { dimExportWarnings, dimsGate, sheetDimCheck } from "./drawing-dimcheck";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type DrawingExportOptions = {
@@ -123,7 +123,7 @@ export function toBase64(u8: Uint8Array): string {
 export type SheetOut = { out: DrawingResult; meta: DrawingMeta; name: string; lost: number; warnings: string[] };
 
 /** list `idx` dokumentu (index v doc.drawings) – výpočet jako výkresové prostředí; engine/files.ts z něj skládá listy celého dokumentu */
-export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras): Promise<SheetOut> {
+export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean } = {}): Promise<SheetOut> {
   const has = !!doc.drawings?.length;
   const s = has ? doc.drawings![idx] : newSheet(doc);
   const o = sheetOptions(s);
@@ -139,7 +139,10 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const st = annotationStatus(res, anns);
   const out = withAnnotations(res, anns);
   // neúplné kóty a funkční prvky bez tolerance – export je ohlásí u listu (vlna 22, bod 18 – cad/drawing-dimcheck.ts)
-  const dims = has ? dimExportWarnings(sheetDimCheck(doc, out, anns, o)) : [];
+  const dc = has || opts.agent ? sheetDimCheck(doc, out, anns, o) : null;
+  // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
+  if (opts.agent) dimsGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), dc);
+  const dims = has ? dimExportWarnings(dc) : [];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
@@ -161,9 +164,9 @@ export function exportSheets(doc: CadDoc, sheet: DrawingExportOptions["sheet"]):
 }
 
 /** Hotové listy pro export / tisk (stejný výpočet jako exportDrawing). */
-export async function drawingSheetsOut(doc: CadDoc, sheet: DrawingExportOptions["sheet"], compute: DrawingCompute, extras?: DrawingExtras): Promise<SheetOut[]> {
+export async function drawingSheetsOut(doc: CadDoc, sheet: DrawingExportOptions["sheet"], compute: DrawingCompute, extras?: DrawingExtras, opts: { agent?: boolean } = {}): Promise<SheetOut[]> {
   const out: SheetOut[] = [];
-  for (const i of exportSheets(doc, sheet)) out.push(await renderSheet(doc, i, compute, extras));
+  for (const i of exportSheets(doc, sheet)) out.push(await renderSheet(doc, i, compute, extras, opts));
   return out;
 }
 
@@ -215,7 +218,7 @@ export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, op
   // neexportuje (vlna 23, R4/R5/R7 – soubor s 10 větami nad razítkem ani „list poznámek“ nevznikne); export z GUI jde jinudy
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál v razítku)
   (await import("./drawing-agent")).exportGuard(doc, doc.drawings?.length ? exportSheets(doc, opts.sheet) : []);
-  const sheets = await drawingSheetsOut(doc, opts.sheet, compute, extras);
+  const sheets = await drawingSheetsOut(doc, opts.sheet, compute, extras, { agent: true });
   const meta = sheets[0].meta;
   const sheet0 = doc.drawings?.[exportSheets(doc, opts.sheet)[0]];
   const base = drawingBase(meta.name || doc.name, doc, sheet0 ? drawingKey(sheet0) : "");

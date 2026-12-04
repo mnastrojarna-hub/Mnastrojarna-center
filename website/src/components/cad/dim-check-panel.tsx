@@ -9,8 +9,7 @@ import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { isMissing, markLabel, type DimReq } from "@/cad/dim-complete";
 import type { DrawingOptions, DrawingResult } from "@/cad/drawing";
-import { sheetDimCheck, suggestionsFor, withGroupCount } from "@/cad/drawing-dimcheck";
-import { makeManualDim } from "@/cad/drawing-marks";
+import { sheetDimCheck, suggestionAnn, suggestionsFor } from "@/cad/drawing-dimcheck";
 import { tr } from "@/cad/i18n";
 import type { CadDoc, DrawingAnnotation } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -55,7 +54,7 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children }: P
         const k = `${dim.view}:${dim.kind}`;
         const n = per.get(k) ?? 0;
         per.set(k, n + 1);
-        made.push(withGroupCount(item, makeManualDim(out, opts, dim, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann));
+        made.push(suggestionAnn(out, opts, item, dim, n));
       } catch (e) {
         failed.push(`${item.label} – ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -125,7 +124,12 @@ export function DimCheckPanel({ doc, out, ann, opts, onAdd, flash, children }: P
         )}
       </div>
       {r.unchecked.length > 0 && <p data-dim-unchecked className="mt-1 text-ink-700/45">{tr("Nezkontrolováno: {0}", r.unchecked.join("; "))}</p>}
-      <p className="mt-1 leading-snug text-ink-700/55">{tr("Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.")}</p>
+      <p data-dim-basis={r.brep ? "brep" : "history"} className="mt-1 leading-snug text-ink-700/55">
+        {r.brep
+          ? tr("Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.")
+          : tr("Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér.")}
+      </p>
+      {r.overridden && r.overridden.length > 0 && <p data-dim-overridden className="mt-1 text-red-700">{tr(" · ručně přepsaný text kóty se nepočítá (R13): {0}", r.overridden.map((o) => `${o.ann} „${o.text}“`).join(", ")).replace(/^\s*·\s*/, "")}</p>}
     </div>
   );
 }

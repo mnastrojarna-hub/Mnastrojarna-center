@@ -7,10 +7,12 @@ import * as r from "replicad";
 import type { Vec3 } from "./types";
 
 export type GAxis = { /** jednotkový směr (největší složka kladná) */ dir: Vec3; /** bod osy nejblíž počátku */ p: Vec3 };
-export type GCyl = GAxis & { r: number; t0: number; t1: number; /** vnější plocha (materiál uvnitř) */ ext: boolean; area: number; face: number };
-export type GCone = GAxis & { t0: number; t1: number; r0: number; r1: number; ext: boolean; area: number; face: number };
-export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number };
-export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** poloměry kruhových hran (střed, poloměr) */ circles: { c: Vec3; r: number }[] };
+/** obálka bodů hran plochy (souřadnice modelu) – kde plocha leží; kontrola kót (cad/dim-brep.ts) podle ní páruje kótu s plochou */
+export type GBox = [Vec3, Vec3];
+export type GCyl = GAxis & { r: number; t0: number; t1: number; /** vnější plocha (materiál uvnitř) */ ext: boolean; area: number; face: number; /** úhel plochy kolem osy [rad] z plochy (2π = celý válec; méně = zaoblení, konec drážky) */ sweep?: number; box?: GBox };
+export type GCone = GAxis & { t0: number; t1: number; r0: number; r1: number; ext: boolean; area: number; face: number; box?: GBox };
+export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number; box?: GBox };
+export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** poloměry kruhových hran (střed, poloměr) */ circles: { c: Vec3; r: number }[]; box?: GBox };
 export type PartGeom = { bbox: [Vec3, Vec3]; cyls: GCyl[]; cones: GCone[]; tori: GTorus[]; planes: GPlane[]; otherArea: number; faces: number };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -53,6 +55,20 @@ function edgeInfo(f: r.Face): { pts: Vec3[]; circles: { c: Vec3; r: number; n: V
     }
   }
   return { pts, circles };
+}
+
+/** obálka bodů (null = žádné body) */
+function boxOf(pts: Vec3[]): GBox | undefined {
+  if (!pts.length) return undefined;
+  const lo: Vec3 = [Infinity, Infinity, Infinity];
+  const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const p of pts)
+    for (let k = 0; k < 3; k++) {
+      lo[k] = Math.min(lo[k], p[k]);
+      hi[k] = Math.max(hi[k], p[k]);
+    }
+  const r6 = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
+  return [lo.map(r6) as Vec3, hi.map(r6) as Vec3];
 }
 
 function circumcenter(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
@@ -106,8 +122,7 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
     try {
       if (type === "PLANE") {
         const { pts, circles } = edgeInfo(f);
-        void pts;
-        out.planes.push({ n: V(f.normalAt(f.center)), c: V(f.center), area, face: index, circles });
+        out.planes.push({ n: V(f.normalAt(f.center)), c: V(f.center), area, face: index, circles, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
         return;
       }
       if (type !== "CYLINDRE" && type !== "CONE" && type !== "TORUS") {
@@ -125,7 +140,11 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
           const cyl = ad.Cylinder() as unknown as { Radius(): number; Axis(): { Location(): never; Direction(): never } };
           const ax = normAxis(pnt(cyl.Axis().Location()), pnt(cyl.Axis().Direction()));
           const ts = pts.map((q) => dot(sub(q, ax.p), ax.dir));
-          out.cyls.push({ ...ax, r: cyl.Radius(), t0: Math.min(...ts), t1: Math.max(...ts), ext: dot(radialOf(ax, mid), nrm) > 0, area, face: index });
+          const t0 = Math.min(...ts);
+          const t1 = Math.max(...ts);
+          // úhel plochy kolem osy z plochy (A = r·φ·délka); díra proříznutá jinou dírou má o kousek méně než 2π
+          const sweep = Math.min(2 * Math.PI, area / Math.max(1e-12, cyl.Radius() * Math.max(1e-9, t1 - t0)));
+          out.cyls.push({ ...ax, r: cyl.Radius(), t0, t1, ext: dot(radialOf(ax, mid), nrm) > 0, area, face: index, sweep, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
         } finally {
           ad.delete();
         }
@@ -147,7 +166,7 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
       tr.sort((a, b) => a.t - b.t);
       if (type === "CONE") {
         const ts = pts.map((q) => dot(sub(q, ax.p), ax.dir));
-        out.cones.push({ ...ax, t0: Math.min(...ts, tr[0].t), t1: Math.max(...ts, tr[tr.length - 1].t), r0: tr[0].r, r1: tr[tr.length - 1].r, ext: dot(radialOf(ax, mid), nrm) > 0, area, face: index });
+        out.cones.push({ ...ax, t0: Math.min(...ts, tr[0].t), t1: Math.max(...ts, tr[tr.length - 1].t), r0: tr[0].r, r1: tr[tr.length - 1].r, ext: dot(radialOf(ax, mid), nrm) > 0, area, face: index, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
       } else {
         const a = tr[0];
         const b = tr[tr.length - 1];
@@ -155,7 +174,7 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
         const m = { t: dot(sub(mid, ax.p), ax.dir), r: len(radialOf(ax, mid)) };
         const cands = [{ t: a.t, r: b.r }, { t: b.t, r: a.r }];
         const best = cands.reduce((x, y) => (Math.abs(Math.hypot(m.t - x.t, m.r - x.r) - rr) <= Math.abs(Math.hypot(m.t - y.t, m.r - y.r) - rr) ? x : y));
-        out.tori.push({ ...ax, t: best.t, R: best.r, r: rr, area, face: index });
+        out.tori.push({ ...ax, t: best.t, R: best.r, r: rr, area, face: index, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
       }
     } catch {
       out.otherArea += area;

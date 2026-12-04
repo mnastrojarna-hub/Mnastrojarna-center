@@ -64,6 +64,11 @@ const docNamed = (ws: MemoryWorkspace, name: string) => ws.listDocs().find((x) =
 /** popisové údaje dokumentu (prázdný = nezadaný) */
 const propsCanon = (d: CadDoc) => Object.fromEntries(Object.entries(d.props ?? {}).filter(([, v]) => v));
 
+/**
+ * Vlna 24 R8: neúplné kóty na listu agenta jsou ✗ drawing.dims-incomplete (dřív ⚠). Tyto testy ověřují převod dokumentu
+ * na skript a zpět, ne úplnost kót – řádek kontroly kót (a odmítnutí exportu) se mezi chyby stavby nepočítá.
+ */
+const DIMS_INCOMPLETE = /: (kóty neúplné|dimensions incomplete|Maße unvollständig) – |: (export odmítnut|export refused|Export abgelehnt) – /;
 describe("export skript: vše, co agent píše textem, tam a zpět (vlna E)", async () => {
   const lang0 = getLang();
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });
@@ -77,7 +82,7 @@ describe("export skript: vše, co agent píše textem, tam a zpět (vlna E)", as
       const h = host();
       const r = await runScript(ws, text, h, { lang });
       const con = formatConsole(r);
-      return { ws, r, con, h, errors: con.split("\n").filter((l) => /^\s*✗/.test(l)) };
+      return { ws, r, con, h, errors: con.split("\n").filter((l) => /^\s*✗/.test(l) && !DIMS_INCOMPLETE.test(l)) };
     } finally {
       setLang(lang0);
     }

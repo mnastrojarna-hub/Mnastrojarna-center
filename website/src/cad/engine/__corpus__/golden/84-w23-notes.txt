@@ -25,7 +25,7 @@
 → výkres: pohledy iso · list 2 „Detail“ – výsledek po vyhodnocení listu níže
 ✗ řádek 24: list Detail: poznámky mimo hlavní list – text „Technicke pozadavky viz list 1“ – volný text patří jen na hlavní list „List 1“ (pohledy s kótami) nad razítko, nejvýš 5 řádků v celém dokumentu; na dalších listech a výkresech jen pohledy, řezy, detaily, kóty a odkazy na geometrii
 ⚠ řádek 24: list Detail: vynecháno: Ø9 skrz: chybí pohled ve směru osy díry – zapněte pohled horní / spodní; celkový rozměr 60: žádný pohled ho neukazuje v pravé délce
-⚠ řádek 24: list Detail: kóty neúplné – chybí 4 (velikosti 2/4, polohy 0/2): 60 (Kvádr 1); Ø9 skrz (Díra 1); poloha Díra 1 – X 50; poloha Díra 1 – Y 30
+✗ řádek 24: list Detail: kóty neúplné – chybí 4 (velikosti 3/5, polohy 0/2): 60 (šířka Y) (celkové rozměry); Ø9 skrz (Díra 1); poloha Díra 1 – X 50 [pohled přední]; poloha Díra 1 – Y 30
 → list 1 „List 1“ – další příkazy výkresu pracují s ním – výsledek po vyhodnocení listu níže
 Výkres „List 1“ (list 1/2): list A3 na šířku · měřítko 1:1 · pohledy: přední, horní, izometrie · kóty: Chytré kóty (řetězově)
 Listy (2): 1 „List 1“ A3 (aktivní) · 2 „Detail“ auto

@@ -36,7 +36,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje jen do razítka, volný text nad ním ≤ 5 krátkých řádků všemi kanály, revize = popis změny, popis plochy odkazem z modelu) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres stav vše` · `výkres export pdf vše`. Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres doplnit kóty` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje jen do razítka, volný text nad ním ≤ 5 krátkých řádků všemi kanály, revize = popis změny, popis plochy odkazem z modelu) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres stav vše` · `výkres export pdf vše`. Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (adresa znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
@@ -1549,6 +1549,7 @@ nový díl "Kolo z24"
 kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15     # d 48 · dₐ 52 · W3 15,433 · M_dK 52,951
 kolo tabulka
 výkres A3 tabulka ozubení ano
+výkres doplnit kóty     # R8: list agenta musí být dokótovaný celý (Ø díry, náboj, drážka pera), jinak export ✗
 výkres stav
 výkres export pdf
 ```
@@ -1911,8 +1912,8 @@ sdílet
 
 - Kontrola STEP / BREP: `✓ … věrná kopie modelu` = soubor obsahuje totéž těleso (objem do 0,1 %, obálka do 0,01 mm) a po
   načtení projde přesnou kontrolou platnosti; `⚠ … NEPROJDE přesnou kontrolou platnosti` (`out.reload-invalid`) = míry
-  sedí, ale soubor po načtení přesnou kontrolou neprojde; `✓ … → odpovídá modelu; platnost souboru jen rychlou kontrolou`
-  = přesná kontrola souboru neproběhla (nad 400 ploch).
+  sedí, ale soubor po načtení přesnou kontrolou neprojde (s čísly vadných ploch a hran souboru); `ℹ … → odpovídá modelu; PŘESNĚ NEOVĚŘENO – …`
+  = přesná kontrola souboru neproběhla (těleso nad 400 ploch; soubor s více tělesy se kontroluje po tělesech, každé do 400 ploch).
   `⚠ kontrola STEP: soubor se od modelu liší – …` napíše, co nesedí (tělesa, objem, obálka) – opravte prvky s ⚠ / ✗
   (`stav`) a export zopakujte. `✗ kontrola …: soubor se nepodařilo znovu načíst` = soubor je poškozený nebo prázdný.
 - Chybný zápis skončí řádkem ✗ se správným zápisem (`export pdf` → „výkres se exportuje příkazem výkres export pdf“).
@@ -2232,6 +2233,19 @@ pixely v 3D okně:
   Těleso spotřebované `sloučit … odebrat` (nástroj) se nekótuje – kontroluje se výsledný tvar (okno 30 × 20 a jeho
   poloha, ne výška nástroje). Chybí-li něco: ⚠ `drawing.dims-incomplete` ve `výkres stav`, na konci běhu a při exportu.
   `výkres doplnit kóty [polohy|velikosti|vše|3 5]` přidá navržené kóty (od hrany dílu / základny; v GUI „Přidat kótu“).
+- **R8 – 100 % kót z geometrie** (vlna 24): kontrola vychází z **výsledného tělesa** (B-rep), ne z historie: zaoblení
+  (`4× R5` – skupina ploch se stejným R), válce (Ø a poloha osy), sražení (`8× 0,5×45°` – kužel i šikmá rovina), polohy
+  rovin (`poloha plochy F7 – X 30`: souřadnice musí být řetězem kót spojena se základnou nebo krajem dílu; souřadnicové
+  kótování se uznává). Chybějící položka je vypsaná s plochou `F…` a pohledem `[pohled horní]`. Kóta se páruje
+  **geometrií** (R na zaoblení, ne stejné číslo jinde – `R5` díry nesplní `4× R5` zaoblení). Odebraný nástroj, ořezový
+  kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): šikmé osy a
+  obecné šikmé roviny, kužel / úkos, volné plochy.
+- **List agenta** (vytvořený nebo změněný textovou cestou – příkazy, CLI, HTTP, JSON, `window.mncad.*`) s neúplnými kótami
+  = ✗ `drawing.dims-incomplete` a **export listu se odmítne** (`výkres export …`, `--formats pdf`,
+  `window.mncad.exportDrawing`) – nic se nezapíše. List člověka (GUI) a list ze souboru dostane ⚠ a panel „Kontrola kót“.
+- **R13 – přepis není shoda**: kóta s ručně přepsaným textem s číslem (`výkres upravit a2 text="60"`) se jako přítomná
+  nepočítá (výpis „přepsaný text … se nepočítá“); hodnota z modelu + doplněk `text="<> H7"` přepisem není. Tolerance je
+  strukturovaný údaj kóty (pole `tolerance`: uložení / úchylky / ± / mezní rozměry), ne text.
 - **Funkční prvky a základny** v modelu: `funkční F7 H7` (plocha, změří se), `funkční "Díra 1" ±0,02` (prvek),
   `základna A F3` / `funkční základna A F3` (rovinná plocha), `funkční` = výpis, `funkční zrušit …` (EN `functional`,
   `functional datum A F3`, DE `funktional`, `bezug A F3`; GUI: pravé tlačítko na plochu → Označit jako funkční / základnu).
@@ -2775,7 +2789,7 @@ třídí. Nejčastější:
 | `drawing.section-legacy` ⚠ (přísně ✗) | odsazení řezu ve starším zápisu (souřadnice osy), které dnešní výklad mine – vyloženo postaru | psát odsazení jako u skici (`dnes pište: …` v hlášce) |
 | `drawing.tolerance-missing` ⚠ | `výkres kontrola tolerancí`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | `výkres tolerance aN …` |
 | `drawing.bom-overflow` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); `drawing.overlap` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, `výkres kusovník list`, `výkres pozice pohled …`, `výkres pozice zamknout …` |
-| `drawing.dims-incomplete` ⚠ | kontrola kót (bod 18): na listu chybí velikost nebo poloha prvku výsledného dílu (díra, skupina děr s počtem, kapsa / okno, obrys skici) – `výkres stav`, konec běhu, export listu | `výkres doplnit kóty`, `výkres kóta …`, podrobně `výkres kontrola kót` |
+| `drawing.dims-incomplete` ⚠ / ✗ | kontrola kót (bod 18, R8): na listu chybí velikost nebo poloha prvku výsledného tělesa (díra, skupina děr s počtem, zaoblení, sražení, Ø, poloha plochy F…, kapsa / okno) nebo kóta s přepsaným textem – `výkres stav`, konec běhu, export listu; list agenta = ✗ a export odmítnut, list člověka / ze souboru = ⚠ | `výkres doplnit kóty`, `výkres kóta …`, podrobně `výkres kontrola kót` |
 | `drawing.dim-detached` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (`výkres stav` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu – `výkres stav`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | potvrdit přichycenou kótu `výkres upravit aN odsazení=…`, jinak `výkres smazat aN` |
 | `drawing.tol-nonfunctional` ℹ | přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na kótě, která nesplňuje žádný vyznačený funkční prvek (přetolerování) | vyznačit prvek `funkční …`, nebo toleranci uvolnit |
 | `drawing.stale` ⚠ | vydaný list (`výkres vydat`) neodpovídá nynější revizi modelu: `výkres stav`, `stav`, konec běhu, který model změnil; export listu se starým písmenem revize a nové vydání se stejným písmenem po změně (v přísném režimu ✗, export se nezapíše) | `výkres vydat B` (nová revize), přehled `výstupy zastaralé` |
@@ -3088,8 +3102,8 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen
   kontrola; v přísném režimu proběhne kontrola před zápisem a soubor, jehož nález běh zastaví, se nezapíše (ani soubor
   bez tělesa / s volnými plochami, ani ⚠ `out.reload-invalid` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F `check=ok|fail`, při rozdílu ⚠ `out.check-failed` (soubor nejde načíst = ✗). „→ věrná kopie
-  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch; jinak ✓ „→ odpovídá
-  modelu; platnost souboru jen rychlou kontrolou …“; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ `out.reload-invalid` s počtem vadných ploch, a jen soubor
+  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch, více těles po tělesech – každé do 400 ploch; jinak ℹ „→ odpovídá
+  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ `out.reload-invalid` s počtem vadných ploch, a jen soubor
   s ≥ 1 objemovým tělesem a bez volných ploch: soubor bez tělesa = ✗ `out.no-solid` (i když
   odpovídá modelu z ploch), volné skořepiny / plochy vedle tělesa = ⚠ `out.free-surfaces` s počty (u sestavy jména
   komponent). STL / 3MF a `export step bez kontroly` soubor zpětně nečtou – posoudí složení modelu (stejné kódy). Objem a
@@ -3389,6 +3403,7 @@ import { tr } from "./i18n";
 import type { RefDocInfo } from "./reference/types";
 import type { AxisDef, Direction, Extent, PlaneDef, Ref, Sig, StartFrom, Thin } from "./refs";
 import type { DraftModel } from "./draft/model";
+import type { DimTol } from "./dim-tol";
 export type { AxisDef, Direction, Extent, PlaneDef, Ref, StartFrom, Thin } from "./refs";
 
 /** Ukončení díry. */
@@ -3626,6 +3641,8 @@ export type CadDoc = {
   activeConfig?: string | null;
   /** popisové údaje (razítko výkresu) */
   props?: { number?: string; author?: string; revision?: string; note?: string };
+  /** QA3-U156: parametry generátoru, který sestavu vytvořil (rám formy) – průvodce je předvyplní a sestavu přestaví */
+  generator?: { kind: "moldBase"; params: Record<string, unknown> };
   /** druh položky kusovníku dílu (vyráběný / normálie / nakupovaný) a údaje normálie / nakupované položky – cad/bom-model.ts */
   supply?: SupplyInfo;
   /** „part“ (výchozí) = díl z historie prvků; „assembly“ = sestava z komponent; „draft“ = 2D výkres (model v `draft`) */

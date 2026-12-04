@@ -84,13 +84,14 @@ describe("bod 18 (kontrola kót pro výrobu) – engine se skutečným jádrem",
     expect(formatConsole(r)).toMatch(/Polohy děr: .* – na listu (\d+)\/\1/);
   }, 240_000);
 
-  it("repro A po smazání kót: ⚠ drawing.dims-incomplete na řádku výkres stav, polohy 0/6, Ø8 jen 1× z 2×", async () => {
+  it("repro A po smazání kót: ✗ drawing.dims-incomplete (list agenta) na řádku výkres stav, polohy 0/n, Ø8 jen 1× z 2×", async () => {
     const ws = new MemoryWorkspace();
     const r = await runScript(ws, `${REPRO_A}\nvýkres smazat vše\nvýkres kóta vodorovně pohled horní 0 0 100 0\nvýkres kóta svisle pohled horní 0 0 0 60\nvýkres kóta svisle pohled přední 0 0 0 20\nvýkres kóta vodorovně pohled horní 35 20 65 20\nvýkres kóta průměr pohled horní střed 15 15 r 4\nvýkres stav`, hostOf());
     const w = codes(r, "drawing.dims-incomplete");
     expect(w.length).toBeGreaterThanOrEqual(1);
-    expect(w[0].level).toBe("warn");
-    expect(w[0].text).toMatch(/^list List 1: kóty neúplné – chybí \d+ \(velikosti \d+\/6, polohy 0\/6\)/);
+    // vlna 24 R8: list agenta s neúplnými kótami = ✗ (dřív ⚠); člověk / list ze souboru dál ⚠
+    expect(w[0].level).toBe("error");
+    expect(w[0].text).toMatch(/^list List 1: kóty neúplné – chybí \d+ \(velikosti \d+\/\d+, polohy 0\/\d+\)/);
     expect(statusLine(r).join("\n")).toContain("2× Ø8 skrz (Díra 1, Díra 2) – na listu 1× z 2×");
   }, 240_000);
 
@@ -188,6 +189,9 @@ describe("bod 18 (kontrola kót pro výrobu) – engine se skutečným jádrem",
       "pole kruhové 6",
       "výkres A3 na šířku pohledy přední,horní,iso",
       "kótovat",
+      // vlna 24 R8: kontrola z tělesa – Chytré kóty nekótují zaoblení R10, sražení 5×45° a výřez obrysu (dřív falešně n/n);
+      // agent je doplní příkazem `výkres doplnit kóty`
+      "výkres doplnit kóty",
       "výkres stav",
       "výkres kontrola kót",
     ].join("\n");
