@@ -78,7 +78,7 @@ export type AsmCmd =
   | { k: "isolate"; comp: string }
   | { k: "showAll" }
   | { k: "pattern"; comp: string; pattern: CompPattern }
-  | { k: "mirror"; comp: string; plane: "XY" | "XZ" | "YZ"; offset: number }
+  | { k: "mirror"; comp: string; plane: "XY" | "XZ" | "YZ"; offset: number; /** Q-U07: zrcadlový díl (tvar) místo kopie se zrcadlenou polohou */ mode?: "position" | "geometry" }
   | { k: "bolt"; comp: string; face?: FaceSpec; washer: boolean; nut: boolean; flip: boolean }
   | { k: "sub"; comps: string[]; name?: string }
   | { k: "dissolve"; comp: string }
@@ -528,9 +528,10 @@ function parseAssembly(c: Cur): AsmCmd {
     case "pattern":
       return parsePattern(c);
     case "mirror": {
-      const comp = compArg(c, tr("chybí název komponenty: sestava zrcadlit \"Čep\" XY|XZ|YZ [odsazení N]"));
+      const comp = compArg(c, tr("chybí název komponenty: sestava zrcadlit \"Čep\" XY|XZ|YZ [odsazení N] [tvar|poloha]"));
       let plane: "XY" | "XZ" | "YZ" = "YZ";
       let offset = 0;
+      let mode: "position" | "geometry" | undefined;
       while (!c.done) {
         const u = c.peek()!.t.toUpperCase();
         if (u === "XY" || u === "XZ" || u === "YZ") {
@@ -539,9 +540,15 @@ function parseAssembly(c: Cur): AsmCmd {
         } else if (c.is(O.offset)) {
           c.i++;
           offset = c.num(tr("odsazení"));
-        } else throw new Error(tr("sestava zrcadlit: neznámá volba „{0}“ – XY | XZ | YZ, odsazení N", c.peek()!.t));
+        } else if (c.is(MIRROR_GEOM)) {
+          c.i++;
+          mode = "geometry";
+        } else if (c.is(MIRROR_POS)) {
+          c.i++;
+          mode = "position";
+        } else throw new Error(tr("sestava zrcadlit: neznámá volba „{0}“ – XY | XZ | YZ, odsazení N, tvar (zrcadlový díl) | poloha (jen poloha)", c.peek()!.t));
       }
-      return { k: "mirror", comp, plane, offset };
+      return { k: "mirror", comp, plane, offset, ...(mode ? { mode } : {}) };
     }
     case "bolt": {
       const comp = compArg(c, tr("chybí název komponenty: sestava šroub \"Deska\" F12|Ø9 [matice] [bez podložky] [obráceně]"));
@@ -937,6 +944,9 @@ function parseMate(c: Cur): AsmCmd {
   return out;
 }
 
+/** sestava zrcadlit … tvar = zrcadlový díl (Q-U07, vlna 24) × poloha = kopie se zrcadlenou polohou (výchozí) */
+const MIRROR_GEOM = W("tvar", "geometricky", "geometrie", "zrcadlový", "geometry", "shape", "geometrisch", "form");
+const MIRROR_POS = W("poloha", "polohu", "position", "placement", "lage");
 const LIMIT_WORD = W("mez", "limit", "grenze", "grenzwert");
 /** preferovaná strana meze (vlna 22, bod 2) */
 const PREFER_WORD = W("preferovat", "preference", "preferovaná", "prefer", "preferred", "bevorzugen", "bevorzugt");

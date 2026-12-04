@@ -20,7 +20,7 @@ import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/drawing-recompute";
 import { staleCopies, staleCopyText } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
-import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
+import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
@@ -160,7 +160,7 @@ import { SketchDxfImportDialog, pickDxfFile } from "./sketch-dxf-import";
 import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
 import { SectionControls, defaultSection, sectionItems } from "./section-panel";
 import { ViewportBoundary, ViewportFallback } from "./viewport-fallback";
-import { Viewport, type AsmView, type Datum, type DatumGfx, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
+import { Viewport, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -2034,15 +2034,68 @@ export function CadApp() {
       flash((e as Error).message);
     }
   };
-  const mirrorSelected = (plane: "XY" | "XZ" | "YZ", offset: number) => {
+  const mirrorSelected = (plane: "XY" | "XZ" | "YZ", offset: number, mode: MirrorMode = "position") => {
     if (!asmSel) return;
     try {
-      commit(mirrorComponent(doc, asmSel, plane, offset));
-      flash(tr("Komponenta zrcadlena (poloha a natočení; geometrie dílu se nezrcadlí)."));
+      commit(mirrorComponent(doc, asmSel, plane, offset, mode));
+      flash(mode === "geometry" ? tr("Vytvořen zrcadlový díl (přesný zrcadlový obraz komponenty).") : tr("Komponenta zrcadlena (poloha a natočení; geometrie dílu se nezrcadlí)."));
     } catch (e) {
       flash((e as Error).message);
     }
   };
+  // Q-U07: náhled zrcadlení – rozsah kopie (z obálky dílu) a duch kopie v modelu, ještě před potvrzením
+  const mirrorGhostQ = useRef<{ plane: "XY" | "XZ" | "YZ"; offset: number; mode: MirrorMode } | null>(null);
+  const [mirrorGhostOn, setMirrorGhostOn] = useState<{ plane: "XY" | "XZ" | "YZ"; offset: number; mode: MirrorMode } | null>(null);
+  const onMirrorGhost = useCallback((q: { plane: "XY" | "XZ" | "YZ"; offset: number; mode: MirrorMode } | null) => {
+    mirrorGhostQ.current = q;
+    setMirrorGhostOn(q);
+  }, []);
+  const mirrorPreview = (plane: "XY" | "XZ" | "YZ", offset: number, mode: MirrorMode): string | null => {
+    const c = asmSel ? doc.components?.find((x) => x.id === asmSel) : undefined;
+    if (!c) return null;
+    let bb: [Vec3, Vec3] | null = null;
+    // obálka v souřadnicích komponenty ze všech jejích listů (podsestava = víc dílů)
+    const inv = placementMatrix(invertPlacement(c.placement));
+    for (const l of leaves) {
+      if (l.topId !== c.id) continue;
+      const m = asmCache.current.get(l.key)?.metrics?.bbox;
+      if (!m) return null;
+      const rel = matrixToPlacement(mul4(inv, l.matrix));
+      for (const x of [m[0][0], m[1][0]]) for (const y of [m[0][1], m[1][1]]) for (const z of [m[0][2], m[1][2]]) {
+        const w = transformPoint(rel, [x, y, z]);
+        bb = bb ? [[Math.min(bb[0][0], w[0]), Math.min(bb[0][1], w[1]), Math.min(bb[0][2], w[2])], [Math.max(bb[1][0], w[0]), Math.max(bb[1][1], w[1]), Math.max(bb[1][2], w[2])]] : [[...w] as Vec3, [...w] as Vec3];
+      }
+    }
+    return bb ? boxRangeText(mirrorPreviewBox(bb, c.placement, plane, offset, mode)) : null;
+  };
+  const mirrorGhosts = useMemo((): Ghost[] | null => {
+    const q = mirrorGhostOn;
+    const c = q && asmSel ? doc.components?.find((x) => x.id === asmSel) : undefined;
+    if (!q || !c) return null;
+    const k = q.plane === "YZ" ? 0 : q.plane === "XZ" ? 1 : 2;
+    const copyM = mul4(placementMatrix(mirroredPlacement(c.placement, q.plane, q.offset)), placementMatrix(invertPlacement(c.placement)));
+    const out: Ghost[] = [];
+    for (const l of leaves) {
+      if (l.topId !== c.id) continue;
+      const mesh = asmCache.current.get(l.key)?.mesh;
+      if (!mesh) continue;
+      const m = q.mode === "geometry" ? l.matrix : mul4(copyM, l.matrix);
+      const pl = matrixToPlacement(m);
+      const v = new Float32Array(mesh.vertices.length);
+      for (let i = 0; i < v.length; i += 3) {
+        const w = transformPoint(pl, [mesh.vertices[i], mesh.vertices[i + 1], mesh.vertices[i + 2]]);
+        if (q.mode === "geometry") w[k] = 2 * q.offset - w[k];
+        v[i] = w[0];
+        v[i + 1] = w[1];
+        v[i + 2] = w[2];
+      }
+      // zrcadlení obrací orientaci trojúhelníků – prohodit pořadí vrcholů, ať duch není naruby
+      const t = q.mode === "geometry" ? Uint32Array.from(mesh.triangles, (_, i) => mesh.triangles[i - (i % 3) + (2 - (i % 3))]) : mesh.triangles;
+      out.push({ key: `mirror:${l.id}`, vertices: v, triangles: t, color: "#2563eb", opacity: 0.35 });
+    }
+    return out.length ? out : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mirrorGhostOn, asmSel, doc.components, leaves, asmVer]);
   // pozice (balónky) pro výkres sestavy: světové obalové kvádry komponent podle řádků kusovníku
   const balloonItems = useMemo(() => {
     if (!isAsm) return undefined;
@@ -4495,7 +4548,7 @@ export function CadApp() {
                   bodyColor={doc.color}
                   mouse={prefs.mouse}
                   vertexColors={cmpShown?.colors ?? vertexColors}
-                  ghosts={cmpShown?.ghosts}
+                  ghosts={cmpShown?.ghosts ?? (isAsm ? mirrorGhosts : null)}
                   onGhostPick={cmpShown?.ghostPick}
                   surface={surface.mode === "zebra" ? "zebra" : "none"}
                   showGrid={showGrid}
@@ -4812,6 +4865,8 @@ export function CadApp() {
                   onFaceHover={setMateHover}
                   onPattern={patternSelected}
                   onMirror={mirrorSelected}
+                  mirrorPreview={mirrorPreview}
+                  onMirrorGhost={onMirrorGhost}
                   onBolt={(o) => {
                     setMate(null);
                     setBoltPick((b) => (b ? null : o));

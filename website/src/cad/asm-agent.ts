@@ -20,6 +20,8 @@ import {
   invertPlacement,
   makeSubassembly,
   mirrorComponent,
+  mirrorPreviewBox,
+  boxRangeText,
   moldBase,
   partComponent,
   patternComponent,
@@ -971,9 +973,14 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "mirror": {
       asmOnly();
       const c = findComp(d, cmd.comp);
-      const doc = mirrorComponent(d, c.id, cmd.plane, cmd.offset);
+      const mode = cmd.mode ?? "position";
+      const doc = mirrorComponent(d, c.id, cmd.plane, cmd.offset, mode);
       const copy = doc.components![(doc.components ?? []).findIndex((x) => x.id === c.id) + 1];
-      log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4} (zrcadlí se poloha a natočení, geometrie dílu se nezrcadlí)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy)));
+      // Q-U07: rozsah kopie v souřadnicích sestavy (obálka dílu) – výsledek je vidět i bez náhledu
+      const bb = c.source.kind === "asm" ? null : ((await env.parts([{ key: sourceKey(c.source), source: c.source }]))[0]?.result?.metrics?.bbox ?? null);
+      const range = bb ? ` · ${tr("rozsah {0}", boxRangeText(mirrorPreviewBox(bb as [Vec3, Vec3], c.placement, cmd.plane, cmd.offset, mode)))}` : "";
+      if (mode === "geometry") log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → zrcadlový díl „{3}“ {4}{5} (přesný zrcadlový obraz; nový díl bez čísla výkresu)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy), range));
+      else log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4}{5} (zrcadlí se poloha a natočení, tvar dílu se nezrcadlí – zrcadlový díl: volba tvar)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy), range));
       return done(doc, true);
     }
     case "bolt":
