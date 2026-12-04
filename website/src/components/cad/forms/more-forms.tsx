@@ -296,7 +296,7 @@ registerFeatureForm("thread", ({ f, set, b }) => {
       </Field>
       <Field label={tr("Označení (text)")}>
         <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" aria-label={tr("Označení závitu")} value={f.designation} placeholder={tr("např. M18×1,5")} onChange={(e) => set({ designation: e.target.value })} />
-        {!t && f.designation.trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – zadejte M2 až M48, volitelně se stoupáním (M18×1,5).")}</span>}
+        {!t && f.designation.trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – zadejte M2 až M100, volitelně se stoupáním (M18×1,5).")}</span>}
       </Field>
       <Check label={tr("Vnitřní závit (v díře)")} value={!!f.internal} onChange={(v) => set({ internal: v })} />
       <Num label={tr("Délka závitu")} value={f.length} min={0.1} bind={b("length")} onChange={(v) => set({ length: v })} />

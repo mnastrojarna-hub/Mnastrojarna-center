@@ -9,8 +9,7 @@
 → Chytré kóty (řetězově): 4 kót a popisů – horní 3, přední 1 · očekávaných rozměrů 4 – výsledek po vyhodnocení listu níže
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 → razítko: číslo „MN-1“, tepelné zpracování „kalit a popustit“, tvrdost „58-60 HRC“, povrchová úprava „černit“, hrany „ISO 13715 -0,3“, drsnost „Ra 3,2“ – výsledek po vyhodnocení listu níže
-ℹ řádek 11: list List 1: přesunuto do razítka – „Ra 1,6“ → drsnost „Ra 3,2“ (rozpor – ponecháno) (údaje razítka se nepíšou jako poznámka)
-⚠ řádek 11: list List 1: rozpor v razítku – drsnost: v razítku „Ra 3,2“, poznámka „Ra 1,6“ – ponecháno „Ra 3,2“ (jednu hodnotu zvolte příkazem výkres razítko drsnost="…")
+ℹ řádek 11: list List 1: přesunuto do razítka – „Ra 1,6“ → drsnost „Ra 1,6“ (místo výchozí „Ra 3,2“) (údaje razítka se nepíšou jako poznámka)
 → značka text Brousit → list [30; 55] · a7 – výsledek po vyhodnocení listu níže
 → značka text Odmastit, konzervovat → list [30; 50] · a8 – výsledek po vyhodnocení listu níže
 ✗ řádek 14: list List 1: údaj razítka mimo svou buňku razítka – „Tepelně zpracovat kalit a popustit na tvrdost 58 až 60 HRC podle předpisu výrobce oceli“ obsahuje údaj razítka (tvrdost, tepelné zpracování) – do poznámky nepatří; zapište ho do razítka: výkres razítko tvrdost="58 až 60 HRC" tepelné="…" – hodnota buňky razítka heslovitě, nejvýš 32 znaků (např. hrany="ISO 13715 -0,3")
@@ -41,8 +40,8 @@ U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · pozn
 Razítko: název Deska · číslo MN-1 · kreslil — · revize — · datum ?.?.???? · materiál 1.2379
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · drsnost „Ra 3,2“
-Údaje razítka (technické, v buňkách): tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (6 polí)
+Další pole razítka: tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · drsnost „Ra 1,6“
+Údaje razítka (technické, v buňkách): tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 1,6“ · technický pás razítka +10 mm (6 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 5/5 řádků (agent 5) · místní popisy 1/8
@@ -52,7 +51,7 @@ Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty,
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
   přední (x = X, y = Z): x 0…100, y 0…12 mm · 1:1 · na listu x 44…144, y 251…263
   horní (x = X, y = Y): x 0…100, y 0…60 mm · 1:1 · na listu x 44…144, y 157…217
-⚠ řádek 26: list List 1: rozpor v razítku – drsnost: v razítku „Ra 3,2“, poznámka „Ra 1,6“ – ponecháno „Ra 3,2“ (jednu hodnotu zvolte příkazem výkres razítko drsnost="…")
+✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ Kvádr 1 (box) · přidáno 72000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 763,4 mm³ (5 % nástroje) · těleso platné
 
@@ -79,8 +78,8 @@ U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · pozn
 Razítko: název Deska · číslo MN-1 · kreslil — · revize — · datum ?.?.???? · materiál 1.2379
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · drsnost „Ra 3,2“
-Údaje razítka (technické, v buňkách): tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (6 polí)
+Další pole razítka: tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · drsnost „Ra 1,6“
+Údaje razítka (technické, v buňkách): tepelné zpracování „kalit a popustit“ · tvrdost „58-60 HRC“ · povrchová úprava „černit“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 1,6“ · technický pás razítka +10 mm (6 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 5/5 řádků (agent 5) · místní popisy 1/8
@@ -90,7 +89,7 @@ Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty,
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
   přední (x = X, y = Z): x 0…100, y 0…12 mm · 1:1 · na listu x 44…144, y 251…263
   horní (x = X, y = Y): x 0…100, y 0…60 mm · 1:1 · na listu x 44…144, y 157…217
-⚠ řádek 2: list List 1: rozpor v razítku – drsnost: v razítku „Ra 3,2“, poznámka „Ra 1,6“ – ponecháno „Ra 3,2“ (jednu hodnotu zvolte příkazem výkres razítko drsnost="…")
+✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 
 Dokument: „Deska“ · díl · materiál 1.2379 (hustota podle: Ocel) · prvků 2 (2 ✓, 0 ✗)
 Popisy ploch (2): F3 úprava tepelná „62+2 HRC“ · F2 „Brousit“

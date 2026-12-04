@@ -446,12 +446,13 @@ describe("recenze B4: výkres – mezistav bloku, list v normálním běhu, kód
   // překryv, proto přísný běh výjimkou `kromě drawing.dims-incomplete` a výpis kódů bez ní (její přítomnost se ověří zvlášť).
   const overlapCodes = (r: RunReport) => coded(r).filter((c) => c.includes("drawing.") && !c.includes("drawing.dims-incomplete"));
   it("nález 3: překryv opravený dalším příkazem bloku nezastaví ani nehlásí ⚠; trvající překryv = ⚠ drawing.overlap na řádku značky", async () => {
-    const fixed = await runReal(`přísně kromě drawing.dims-incomplete\n${T7}\nvýkres upravit a4 posun="-150 120"\nválec 2 2`);
+    // vlna 24 (R9a): razítko s technickým pásem (výchozí tolerance, drsnost, hrany) je o 10 mm vyšší – pohledy leží výš, volné místo je vlevo
+    const fixed = await runReal(`přísně kromě drawing.dims-incomplete\n${T7}\nvýkres upravit a4 posun="-200 140"\nválec 2 2`);
     expect(fixed.stopped).toBeUndefined();
     expect(overlapCodes(fixed)).toEqual([]);
     // vlna 24 R8: list agenta s neúplnými kótami = ✗ (dřív ⚠)
     expect(coded(fixed)).toContain("L6 error drawing.dims-incomplete");
-    const normal = await runReal(`${T7}\nvýkres upravit a4 posun="-150 120"\nválec 2 2`);
+    const normal = await runReal(`${T7}\nvýkres upravit a4 posun="-200 140"\nválec 2 2`);
     expect(overlapCodes(normal)).toEqual([]);
     const kept = await runReal(`${T7}\nválec 2 2`);
     expect(overlapCodes(kept)).toEqual(["L4 warn drawing.overlap", "L4 warn drawing.overlap"]);

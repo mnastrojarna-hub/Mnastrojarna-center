@@ -460,7 +460,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const cur = sheets.length ? [...sheets] : [];
     cur[sheetIdx] = stampOrigin(saved, sheetDoc(), "user");
     const n = cur.length + 1;
-    cur.push({ id: uid(), name: tr("List {0}", n), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "" } as Record<string, unknown>, annotations: [] });
+    cur.push({ id: uid(), name: tr("List {0}", n), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "", roughness: meta.roughness || sheetPrefs().meta.roughness, edges: meta.edges || sheetPrefs().meta.edges } as Record<string, unknown>, annotations: [] });
     dirty.current = false;
     emit(cur);
     setSheetIdx(n - 1, cur[n - 1].id);
@@ -483,7 +483,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     // Chytrých kót bez kroku); založení výkresu je další, samostatný krok – Ctrl+Z hned potom vrátí jen nový výkres
     const base = persistNow() ?? all;
     const name = nextDrawingName({ drawings: base } as CadDoc);
-    const first: DrawingDoc = inDrawing({ id: uid(), name: tr("List {0}", 1), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "" } as Record<string, unknown>, annotations: [] }, name);
+    const first: DrawingDoc = inDrawing({ id: uid(), name: tr("List {0}", 1), options: newSheetOptions() as unknown as Record<string, unknown>, meta: { ...inheritTitle(meta), name: meta.name, number: meta.number, author: meta.author || sheetPrefs().meta.author || "", revision: meta.revision, date: meta.date, tolerance: meta.tolerance || sheetPrefs().meta.tolerance || "", roughness: meta.roughness || sheetPrefs().meta.roughness, edges: meta.edges || sheetPrefs().meta.edges } as Record<string, unknown>, annotations: [] }, name);
     const out = [...base, first];
     dirty.current = false;
     wrote.current = JSON.stringify(out);

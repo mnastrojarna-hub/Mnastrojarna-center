@@ -241,7 +241,8 @@ describe("w23 greens – kolo 4 (✓ jen tam, kde pravidla opravdu prošla)", ()
     const r = await run(new MemoryWorkspace(), [...PART, 'výkres upravit a4 přípona=" lapovat"', ...NOTES, "výkres stav"]);
     expect(codes(r, "error")).toContain("drawing.notes-limit");
     expect(txt(r)).not.toMatch(OK_RE);
-    const r2 = await run(new MemoryWorkspace(), [...PART, 'výkres upravit a4 přípona=" H7"', ...NOTES.slice(0, 4), "výkres stav"]);
+    // vlna 24 (R9b): tolerance se zadává strukturovaně (výkres tolerance), v příponě by byla ✗ drawing.dim-tol-unstructured
+    const r2 = await run(new MemoryWorkspace(), [...PART, "výkres tolerance a4 H7", ...NOTES.slice(0, 4), "výkres stav"]);
     expect(txt(r2)).toMatch(OK_RE);
   }, 180000);
   it("„✓ … bez nálezů“: ne, když buňka razítka nese pokyn (tepelné=\"Konzervovat olejem\"); s hodnotou svého druhu ano", async () => {

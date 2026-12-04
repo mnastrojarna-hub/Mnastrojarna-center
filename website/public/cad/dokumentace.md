@@ -413,7 +413,7 @@ Kvádr, Válec, Trubka, Kužel, Koule – poloha čísly nebo odkazem (vrchol, s
 
 *Průvodce dírou: typ, norma, ukončení, více poloh naráz, osa libovolným směrem.*
 
-- Typ: vrtaná, válcové zahloubení (pro ISO 4762), kuželové zahloubení (úhel 90°), závitová (M2–M48, hrubé i jemné stoupání; závit se uvede ve výkrese).
+- Typ: vrtaná, válcové zahloubení (pro ISO 4762), kuželové zahloubení (úhel 90°), závitová (M2–M100, hrubé i jemné stoupání; závit se uvede ve výkrese).
 - Vrták pro závit: výchozí je Tabulkový vrták (M8 → Ø6,8); volba Jádro D1 vrtá malý průměr závitu podle ISO 965-1 (M8 → Ø6,647) a Vlastní průměr, který zadáte – zadaný průměr se zachová a výkres ho uvede vedle označení závitu. Vrták musí být menší než závit.
 - Pro šroub: průchozí díra podle ISO 273 v řadě jemná / střední / hrubá; rozměry zahloubení podle normy.
 - Ukončení: slepá, skrz vše, k dalšímu, k ploše (+ odsazení), k vrcholu / bodu, odsazeně od plochy, k tělesu.

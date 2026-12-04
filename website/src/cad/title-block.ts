@@ -57,7 +57,7 @@ export type GeneralTol =
 /** Pole razítka (klíč v `DrawingDoc.meta` / DrawingMeta). */
 export type TitleFieldKey =
   | "name" | "number" | "author" | "checkedBy" | "approvedBy" | "revision" | "date" | "material" | "stock" | "quantity"
-  | "heatTreatment" | "hardness" | "surfaceTreatment" | "tolerance" | "angleTol" | "chamferTol" | "edges" | "roughness" | "customer" | "project"
+  | "heatTreatment" | "hardness" | "surfaceTreatment" | "tolerance" | "angleTol" | "chamferTol" | "geoTol" | "edges" | "roughness" | "customer" | "project"
   | "company" | "note";
 
 /** Buňka šablony: pole razítka nebo údaj listu (firma / logo, promítání, měřítko, formát, hmotnost, list). */
@@ -173,11 +173,11 @@ const TEMPLATES: Record<TitleTemplate, TemplateDef> = {
 export const titleTemplateOf = (meta: Pick<DrawingMeta, "template"> | undefined): TitleTemplate => (meta?.template && meta.template in TEMPLATES ? meta.template : "iso7200");
 
 /** technické údaje razítka (R1): pořadí a poměr šířky buněk technického pásu */
-export const TECH_KEYS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "tolerance", "angleTol", "chamferTol", "roughness"] as const;
-const TECH_WEIGHT: Record<(typeof TECH_KEYS)[number], number> = { heatTreatment: 1.25, hardness: 0.85, surfaceTreatment: 1.1, edges: 1.05, tolerance: 1.3, angleTol: 0.75, chamferTol: 0.75, roughness: 0.85 };
+export const TECH_KEYS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "tolerance", "geoTol", "angleTol", "chamferTol", "roughness"] as const;
+const TECH_WEIGHT: Record<(typeof TECH_KEYS)[number], number> = { heatTreatment: 1.25, hardness: 0.85, surfaceTreatment: 1.1, edges: 1.05, tolerance: 1.3, geoTol: 1.05, angleTol: 0.75, chamferTol: 0.75, roughness: 0.85 };
 /** výška technického pásu razítka [mm] */
 export const TECH_ROW_H = 10;
-type TechMeta = Partial<Pick<DrawingMeta, "template" | "heatTreatment" | "hardness" | "surfaceTreatment" | "edges" | "tolerance" | "tolTable" | "angleTol" | "chamferTol" | "roughness">>;
+type TechMeta = Partial<Pick<DrawingMeta, "template" | "heatTreatment" | "hardness" | "surfaceTreatment" | "edges" | "tolerance" | "tolTable" | "angleTol" | "chamferTol" | "geoTol" | "roughness">>;
 /** vyplněná technická pole, která šablona v buňkách nemá (ta dostanou technický pás) */
 export function techStripKeys(meta: TechMeta | undefined): string[] {
   const def = TEMPLATES[titleTemplateOf(meta)];
@@ -461,6 +461,7 @@ export function fieldLabel(k: string): string {
     case "tolerance": return tr("Nepředepsané tolerance");
     case "angleTol": return tr("Tolerance úhlů");
     case "chamferTol": return tr("Tolerance sražení");
+    case "geoTol": return tr("Obecné geometrické tolerance");
     case "edges": return tr("Hrany");
     case "customer": return tr("Zákazník");
     case "project": return tr("Projekt");
@@ -775,7 +776,7 @@ export function nearestAci(hex: string): number {
 // ---------------------------------------------------------------- nový list a výpis
 
 /** údaje razítka, které nový list převezme z aktivního (šablona, logo, firma, zákazník, projekt, schválil …) */
-export const INHERITED_TITLE: (keyof DrawingMeta)[] = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "edges", "roughness"];
+export const INHERITED_TITLE: (keyof DrawingMeta)[] = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
 export function inheritTitle(cur: Partial<DrawingMeta>): Partial<DrawingMeta> {
   const out: Record<string, unknown> = {};
   for (const k of INHERITED_TITLE) if (cur[k] !== undefined) out[k] = cur[k];

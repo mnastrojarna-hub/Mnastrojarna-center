@@ -193,6 +193,13 @@ export const CODES = [
   // ruční kóta po změně modelu neleží na geometrii / přichytila se ke změněné geometrii (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   { code: "drawing.dim-detached", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.tol-nonfunctional", level: "note", key: "list {0}: přesná tolerance na rozměru, který není funkční – {1}" },
+  // pravidla tolerancí pro agenty (vlna 24, R9–R11 – cad/drawing-tolrules.ts): u listu agenta ✗ a odmítnutý export (úroveň
+  // u záznamu), člověk ⚠; R10 a odhad funkce z geometrie jen ⚠
+  { code: "drawing.title-tolerances-missing", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-tol-unstructured", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-untoleranced-functional", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.fit-nonstandard", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.thread-class-missing", level: "warn", key: "list {0}: {1}" },
   // pravidla poznámek výkresu pro agenty (vlna 23, R1–R7 – cad/drawing-notes-rules.ts): příkaz agenta, který by je porušil,
   // skončí ✗ s radou; vyhodnocení listu je hlásí ✗ za text agenta (i z JSON / otevřeného dokumentu) a ℹ (rada) za ruční
   // text z GUI (úroveň u záznamu); export listu s porušením agenta se odmítne

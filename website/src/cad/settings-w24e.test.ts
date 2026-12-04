@@ -55,15 +55,16 @@ describe("B55 – předvolby výkresu na nový list", () => {
     const before = newSheet(docWithSketch());
     expect((before.options as { projection: string }).projection).toBe("E");
     expect(before.meta?.author ?? "").toBe("");
-    expect(before.meta?.tolerance ?? "").toBe("");
+    // R9a (vlna 24): výchozí hlavička firmy – obecné tolerance, drsnost, hrany
+    expect(before.meta).toMatchObject({ tolerance: "ISO 2768-mK", roughness: "Ra 3,2", edges: "ISO 13715 -0,3" });
     saveSettings({ ...DEFAULT_SETTINGS, author: "J. Novák", sheet: "A2", projection: "A", tolerance: "ISO 2768-fH", shortcuts: withDefaultShortcuts() });
     const s = newSheet(docWithSketch());
     expect(s.options).toMatchObject({ sheet: "A2", projection: "A" });
     expect(s.meta).toMatchObject({ author: "J. Novák", tolerance: "ISO 2768-fH" });
     expect(newSheetOptions()).toMatchObject({ sheet: "A2", projection: "A", dimensions: "smart" });
   });
-  it("výchozí nastavení nepředepisuje tolerance (prázdné = nic se nedoplní)", () => {
-    expect(DEFAULT_SETTINGS.tolerance).toBe("");
+  it("R9a (vlna 24): výchozí nastavení předepisuje obecné tolerance, drsnost a hrany (hlavička dílu je povinná)", () => {
+    expect([DEFAULT_SETTINGS.tolerance, DEFAULT_SETTINGS.roughness, DEFAULT_SETTINGS.edges]).toEqual(["ISO 2768-mK", "Ra 3,2", "ISO 13715 -0,3"]);
   });
 });
 

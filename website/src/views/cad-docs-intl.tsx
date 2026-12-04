@@ -32,7 +32,7 @@ const T = {
       h: "What the CAD can do",
       items: [
         "**Sketching** – lines, rectangles, circles, arcs, slots, polygons, splines, points; constraints (horizontal, vertical, coincident, tangent, equal, symmetric…) and driving dimensions; numeric input at the cursor (Tab/Enter).",
-        "**Solids** – extrude, revolve, sweep, loft, holes (simple, counterbored, countersunk, tapped), fillets (constant, variable, full round), chamfers, shell, draft, rib, tapped holes with a counterbore or countersink, linear/circular/curve/fill patterns, mirror, threads (cosmetic or modelled, M2–M48 incl. fine pitch), text, push/pull and other direct edits.",
+        "**Solids** – extrude, revolve, sweep, loft, holes (simple, counterbored, countersunk, tapped), fillets (constant, variable, full round), chamfers, shell, draft, rib, tapped holes with a counterbore or countersink, linear/circular/curve/fill patterns, mirror, threads (cosmetic or modelled, M2–M100 incl. fine pitch), text, push/pull and other direct edits.",
         "**Surfaces** – planar, extruded and revolved surfaces, loft, sweep, helix sweep (threads, springs), offset, extend, trim, sew, patch, thicken, close into a solid.",
         "**Sheet metal** – base flange, edge and sketched bends, hems, cut-outs, beads, corner reliefs, bend table and a flat pattern exported to DXF/SVG.",
         "**Weldments** – structural profiles along sketch lines (hollow sections, tubes, L, U, IPE/HEB), end caps, gussets, plates; fillet, butt (edge preparation to ISO 9692-1), plug and spot welds as weld-metal bodies with mass, automatic ISO 2553 symbols on drawings, cut list and weld table.",
@@ -117,7 +117,7 @@ const T = {
       h: "Was das CAD kann",
       items: [
         "**Skizzieren** – Linien, Rechtecke, Kreise, Bögen, Langlöcher, Vielecke, Splines, Punkte; Beziehungen (horizontal, vertikal, koinzident, tangential, gleich, symmetrisch…) und treibende Bemaßungen; Zahleneingabe am Cursor (Tab/Enter).",
-        "**Volumenkörper** – Extrudieren, Drehen, Austragung, Ausformung, Bohrungen (einfach, Senkung, Kegelsenkung, Gewinde), Verrundungen (konstant, variabel, Vollverrundung), Fasen, Schale, Formschräge, Rippe, Gewindebohrungen mit Senkung oder Kegelsenkung, lineare/kreisförmige/Kurven-/Füllmuster, Spiegeln, Gewinde (kosmetisch oder modelliert, M2–M48 inkl. Feingewinde), Text, Ziehen/Drücken und weitere Direktbearbeitungen.",
+        "**Volumenkörper** – Extrudieren, Drehen, Austragung, Ausformung, Bohrungen (einfach, Senkung, Kegelsenkung, Gewinde), Verrundungen (konstant, variabel, Vollverrundung), Fasen, Schale, Formschräge, Rippe, Gewindebohrungen mit Senkung oder Kegelsenkung, lineare/kreisförmige/Kurven-/Füllmuster, Spiegeln, Gewinde (kosmetisch oder modelliert, M2–M100 inkl. Feingewinde), Text, Ziehen/Drücken und weitere Direktbearbeitungen.",
         "**Flächen** – ebene, extrudierte und gedrehte Flächen, Ausformung, Austragung, Helix-Austragung (Gewinde, Federn), Versetzen, Verlängern, Trimmen, Nähen, Flicken, Verdicken, zu Körper schließen.",
         "**Blech** – Grundblech, Kanten- und Skizzenbiegungen, Falze, Ausschnitte, Sicken, Eckfreistiche, Biegetabelle und Abwicklung mit Export nach DXF/SVG.",
         "**Schweißkonstruktionen** – Konstruktionsprofile entlang von Skizzenlinien (Hohlprofile, Rohre, L, U, IPE/HEB), Deckel, Knotenbleche, Platten; Kehl-, Stumpf- (Nahtvorbereitung nach ISO 9692-1), Loch- und Punktnähte als Schweißgut-Körper mit Masse, automatische Symbole nach ISO 2553 in Zeichnungen, Zuschnittliste und Schweißtabelle.",

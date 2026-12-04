@@ -52,13 +52,15 @@ export type DrawingIssueKind =
   | "tol-nonfunctional"
   /** ruční kóta po změně modelu neodpovídá geometrii pohledu (`data.dims`: id, stav lost/moved/noView, hodnoty – vlna 22, bod 20) */
   | "dim-detached"
+  /** pravidla tolerancí R9–R11 (vlna 24 – cad/drawing-tolrules.ts): hlavička, tolerance textem, funkční prvek, uložení, závit */
+  | "tol-rule"
   /** ostatní varování jádra výkresu (text jako odznak) */
   | "other";
 
 export type DrawingIssue = {
   level: "error" | "warn" | "note";
   /** kód z registru protokolu (cad/engine/codes.ts) */
-  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded";
+  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing";
   kind: DrawingIssueKind;
   /** text hlášky (přeložený) */
   text: string;

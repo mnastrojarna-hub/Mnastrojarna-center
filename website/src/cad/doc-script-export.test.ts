@@ -15,7 +15,9 @@ const op = (line: string) => {
   expect(p.errors, line).toEqual([]);
   return p.ops[0] as unknown as { k: string; cmd: Record<string, unknown> };
 };
-const part = (drawing: Record<string, unknown> = {}, meta: Record<string, unknown> = {}): CadDoc =>
+/** R9a (vlna 24): nový list má z Nastavení firmy obecné tolerance, drsnost a hrany – list testu je má také (jinak je skript vyprázdní) */
+const DEF_META = { tolerance: "ISO 2768-mK", roughness: "Ra 3,2", edges: "ISO 13715 -0,3" };
+const part = (drawing: Record<string, unknown> = {}, meta0: Record<string, unknown> = {}, meta = { ...DEF_META, ...meta0 }): CadDoc =>
   ({
     app: "mnastrojarna-cad",
     version: 2,
@@ -238,7 +240,7 @@ describe("převodník: volby listu a poznámky", () => {
     const logo = { src: "data:image/png;base64,AAAA", w: 4, h: 4 };
     const m1 = { template: "toolmaker", number: "D-7", customer: "Zákazník G", stock: "P 10×80×60", tolerance: "X. ±0,2 / X.X ±0,1 / X.XX ±0,02 / X.XXX ±0,01", tolTable: ["±0,2", "±0,1", "±0,02", "±0,01"], revision: "A", revisions: [{ rev: "A", date: "3.3.2026", note: "první vydání", author: "" }], logo };
     // list 2 má vlastní (prázdné / výchozí) razítko: bez zápisu by při čtení převzal šablonu, číslo, revizi, zákazníka, polotovar, tolerance i logo listu 1
-    const d = sheet2(part({}, m1), "Detaily", { name: "Deska", number: "", author: "", revision: "", date: "", tolerance: "" });
+    const d = sheet2(part({}, m1), "Detaily", { name: "Deska", number: "", author: "", revision: "", date: "", tolerance: "", roughness: "Ra 3,2", edges: "ISO 13715 -0,3" });
     const r = docToScript({ ...d, props: { number: "D-7" } } as CadDoc);
     const ls = linesOf(r.text);
     const i2 = ls.indexOf('výkres list nový "Detaily"');
@@ -256,12 +258,12 @@ describe("převodník: volby listu a poznámky", () => {
     expect(linesOf(de.text).slice(-5)).toEqual(['zeichnung schriftfeld vorlage=iso7200 nummer="" revision="" kunde="" rohteil="" allgemeintoleranz=""', "zeichnung schriftfeld logo=nein", "zeichnung blatt 1", 'zeichnung schriftfeld nummer="D-7"', "zeichnung blatt 2"]);
     expect([...en.notes, ...de.notes].filter((n) => /razítk|popisové/.test(n))).toEqual([]);
     // list 2 se stejným razítkem jako list 1 (převzatým): žádný řádek razítka ani logo znovu; jiná hodnota jen ta
-    const same = docToScript(sheet2(part({}, m1), "Detaily", { ...m1, name: "Deska", author: "", date: "", revisions: undefined, customer: "Jiný" }));
+    const same = docToScript(sheet2(part({}, m1), "Detaily", { ...DEF_META, ...m1, name: "Deska", author: "", date: "", revisions: undefined, customer: "Jiný" }));
     const ss = linesOf(same.text);
     expect(ss.slice(ss.indexOf('výkres list nový "Detaily"')).filter((l) => l.includes("razítko"))).toEqual(['výkres razítko zákazník="Jiný"']);
     expect(ss.filter((l) => l.includes("logo="))).toHaveLength(1);
     // další VÝKRES (výkres nový) začíná z popisových údajů dokumentu, ne z předchozího listu
-    const set2 = docToScript(sheet2(part({}, { number: "D-7", customer: "Z" }), "List 1", { number: "D-7" }, { drawing: "Výkres 2" }));
+    const set2 = docToScript(sheet2(part({}, { number: "D-7", customer: "Z" }), "List 1", { ...DEF_META, number: "D-7" }, { drawing: "Výkres 2" }));
     const s2 = linesOf(set2.text);
     expect(s2.slice(s2.indexOf('výkres nový "Výkres 2"')).filter((l) => l.includes("razítko"))).toEqual([]);
     // řádek revize bez autora na listu se zděděným autorem: autora při čtení doplní aplikace – poznámka

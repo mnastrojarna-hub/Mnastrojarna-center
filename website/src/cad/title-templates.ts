@@ -16,7 +16,7 @@ import { templateLabel, titleTemplateOf, type TitleFieldKey, type TitleLogo, typ
 import type { CadDoc } from "./types";
 
 /** pole razítka, která šablona hlavičky nese (údaje listu jako název, číslo, revize, datum, materiál, kusy ne) */
-export const TEMPLATE_FIELDS = ["company", "customer", "project", "author", "checkedBy", "approvedBy", "tolerance", "angleTol", "chamferTol", "edges", "heatTreatment", "surfaceTreatment", "note"] as const satisfies readonly TitleFieldKey[];
+export const TEMPLATE_FIELDS = ["company", "customer", "project", "author", "checkedBy", "approvedBy", "tolerance", "angleTol", "chamferTol", "geoTol", "edges", "heatTreatment", "surfaceTreatment", "note"] as const satisfies readonly TitleFieldKey[];
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];
 
 export type TitleTemplateRec = {

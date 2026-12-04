@@ -11,6 +11,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { annToSheet, pickViewEnt, sheetToAnn, VIEW_LABEL, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type RevisionItem, type ViewKey } from "@/cad/drawing";
 import { describeFit, fitSuffix, HOLE_LETTERS, parseFit, PREFERRED_FITS, SHAFT_LETTERS, type FitShow } from "@/cad/drawing-fits";
 import { splitSuffix } from "@/cad/drawing-agent";
+import { dimTolDeviations, dimTolOf, fmtDimTol, parseDimTol, type DimTol } from "@/cad/dim-tol";
+import { nearestPreferredFit, parseTolArg, PREFERRED_HOLE, PREFERRED_SHAFT } from "@/cad/drawing-tolrules";
 import { dimValue } from "@/cad/drawing-marks";
 import { nextViewLetter, viewNameOf } from "@/cad/drawing-views-agent";
 import { uid, type DrawingAnnotation, type Vec2 } from "@/cad/types";
@@ -374,18 +376,32 @@ function withRev(a: DrawingAnnotation, rev: string): DrawingAnnotation {
   return rest as DrawingAnnotation;
 }
 
-/** Pole tolerance a revize u kóty / popisu díry v seznamu kót: tlačítko výběru uložení ISO 286 a výběr revize. */
+/** tolerance kóty / popisu díry: strukturované pole kóty, starší přípona, nebo tolerance popisu díry (C8, R13) */
+function annTol(a: DrawingAnnotation): DimTol | null {
+  if (a.type === "callout") return a.tol?.trim() ? parseDimTol(a.tol) : null;
+  const t = dimTolOf(a);
+  return t && t.src !== "text" ? t.tol : null;
+}
+
+/**
+ * Pole tolerance a revize u kóty / popisu díry v seznamu kót: tlačítko výběru tolerance (uložení ISO 286 s přednostními poli
+ * jedním klikem, souměrná ±, úchylky, mezní rozměry – C8, K1) a výběr revize. Tolerance se zapíše STRUKTUROVANĚ (pole kóty
+ * `tolerance`), dřívější ručně psaná přípona z kóty zmizí (R13).
+ */
 export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotation; res: DrawingResult | null; revisions: RevisionItem[]; onChange: (next: DrawingAnnotation) => void }) {
   const [open, setOpen] = useState<null | { x: number; y: number }>(null);
+  const dia = a.type === "callout" || (a.type === "dim" && (a.kind === "diameter" || /Ø/.test(a.prefix ?? "")));
   const size = !res ? 0 : a.type === "dim" && a.kind !== "angle" && a.prefix !== "M" && a.prefix !== "(" && a.text == null ? dimValue(res.views, a) : a.type === "callout" ? Number(/Ø(\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "")?.[1]?.replace(",", ".") ?? 0) : 0;
-  const current = a.type === "dim" ? splitSuffix(a).user.trim() : a.type === "callout" ? (a.tol ?? "").trim() : "";
-  const fit = current && parseFit(current) ? current : "";
-  const apply = (code: string | null, show?: FitShow | "") => {
+  const cur = annTol(a);
+  const label = cur ? fmtDimTol(cur) : "";
+  const apply = (tol: DimTol | null, show?: FitShow | "") => {
     let next: DrawingAnnotation = a;
     if (a.type === "dim") {
       const p = splitSuffix(a);
-      next = { ...a, suffix: code ? `${p.head}${code}${p.tail}` : p.head + p.tail || undefined };
-    } else if (a.type === "callout") next = { ...a, tol: code ?? undefined };
+      const { tolerance: _o, ...rest } = a;
+      void _o;
+      next = { ...rest, suffix: p.head + p.tail || undefined, ...(tol ? { tolerance: tol } : {}) } as DrawingAnnotation;
+    } else if (a.type === "callout") next = { ...a, tol: tol ? fmtDimTol(tol) : undefined };
     if (show !== undefined) {
       const { tolShow: _t, ...rest } = next;
       void _t;
@@ -400,14 +416,15 @@ export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotatio
         <button
           type="button"
           data-fit-open
-          title={tr("Uložení ISO 286 (pole tolerance a úchylky)")}
+          data-tol-current={label}
+          title={tr("Tolerance kóty – uložení ISO 286, ±, úchylky, mezní rozměry")}
           onClick={(e) => {
             const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
             setOpen(open ? null : { x: r.right + 6, y: r.top });
           }}
-          className={cn("shrink-0 rounded border px-1 py-0.5 font-mono text-[10px]", fit ? "border-brand/40 text-brand" : "border-ink-700/15 text-ink-700/55 hover:text-brand")}
+          className={cn("shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px]", label ? "border-brand/40 text-brand" : "border-ink-700/20 text-ink-700/70 hover:text-brand")}
         >
-          {fit || "ISO"}
+          {label || tr("Tol.")}
         </button>
       )}
       {revisions.length > 0 && (
@@ -420,20 +437,29 @@ export function AnnFitRev({ a, res, revisions, onChange }: { a: DrawingAnnotatio
           ))}
         </select>
       )}
-      {open && <FitPicker x={open.x} y={open.y} size={size} hole={a.type === "callout" || (a.type === "dim" && a.kind === "diameter")} value={fit} show={a.tolShow ?? ""} onApply={apply} onClose={() => setOpen(null)} />}
+      {open && <FitPicker x={open.x} y={open.y} size={size} dia={dia} hole={a.type === "callout" || (a.type === "dim" && a.kind === "diameter")} value={cur} show={a.tolShow ?? ""} onApply={apply} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
-/** Výběr pole tolerance ISO 286: díra / hřídel, písmeno, stupeň IT, doporučená uložení, náhled úchylek a zobrazení. */
-function FitPicker({ x, y, size, hole: hole0, value, show: show0, onApply, onClose }: { x: number; y: number; size: number; hole: boolean; value: string; show: FitShow | ""; onApply: (code: string | null, show?: FitShow | "") => void; onClose: () => void }) {
-  const f = parseFit(value);
+/**
+ * Výběr tolerance kóty (C8, K1): druh (uložení ISO 286 / ± / úchylky / mezní rozměry). Uložení: přednostní pole jedním
+ * klikem (R10 – díry H7 H8 H11 …, hřídele f7 g6 h6 …), doporučená uložení dvojicí, nebo písmeno a stupeň IT; náhled úchylek.
+ * Číselná tolerance na průměru v jakosti uložení ukáže nejbližší přednostní pole (R10) – jedním klikem ho použije.
+ */
+function FitPicker({ x, y, size, dia, hole: hole0, value, show: show0, onApply, onClose }: { x: number; y: number; size: number; dia: boolean; hole: boolean; value: DimTol | null; show: FitShow | ""; onApply: (tol: DimTol | null, show?: FitShow | "") => void; onClose: () => void }) {
+  const fitV = value?.kind === "fit" ? value.code : "";
+  const f = fitV ? parseFit(fitV) : null;
   const z0 = f?.hole ?? f?.shaft;
+  const [kind, setKind] = useState<DimTol["kind"]>(value?.kind ?? "fit");
   const [hole, setHole] = useState(z0 ? z0.hole : hole0);
   const [letter, setLetter] = useState(z0?.letter ?? (hole0 ? "H" : "h"));
   const [grade, setGrade] = useState(z0?.grade ?? (hole0 ? 7 : 6));
-  const [pair, setPair] = useState(f?.hole && f?.shaft ? value : "");
+  const [pair, setPair] = useState(f?.hole && f?.shaft ? fitV : "");
   const [show, setShow] = useState<FitShow | "">(show0);
+  const n0 = (v: number | undefined) => (v === undefined ? "" : String(Math.round(v * 10000) / 10000).replace(".", ","));
+  const [a1, setA1] = useState(value?.kind === "sym" ? n0(value.v) : value?.kind === "dev" ? n0(value.upper) : value?.kind === "limits" ? n0(value.max) : "");
+  const [a2, setA2] = useState(value?.kind === "dev" ? n0(value.lower) : value?.kind === "limits" ? n0(value.min) : "");
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
   useLayoutEffect(() => {
@@ -443,81 +469,147 @@ function FitPicker({ x, y, size, hole: hole0, value, show: show0, onApply, onClo
     setPos({ x: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)), y: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) });
   }, [x, y]);
   const code = pair || `${letter}${grade}`;
-  let preview = "";
+  // zadání číselné tolerance → strukturovaná hodnota (chyba = text pod poli, nic se nezapíše)
+  let tol: DimTol | null = null;
+  let err = "";
   try {
-    preview = describeFit(size, code);
+    const arg = kind === "fit" ? code : kind === "sym" ? `±${a1}` : kind === "dev" ? `úchylky ${/^[+\-−]/.test(a1) ? a1 : `+${a1}`} ${/^[+\-−]/.test(a2) || a2 === "0" ? a2 : `-${a2}`}` : `mezní ${a1} ${a2}`;
+    tol = parseTolArg(arg, size).tol;
+    // pole „max“ a „min“: prohozené meze se neopravují potichu – ohlásí se
+    const n = (v: string) => Number(v.replace(",", ".").replace("−", "-"));
+    if (kind === "limits" && n(a1) < n(a2)) throw new Error(tr("největší rozměr {0} je menší než nejmenší {1} – prohoďte meze", a1, a2));
   } catch (e) {
-    preview = (e as Error).message;
+    tol = null;
+    err = (e as Error).message;
   }
-  const dev = fitSuffix(size, code, show || "dev");
+  let preview = "";
+  if (kind === "fit") {
+    try {
+      preview = describeFit(size, code);
+    } catch (e) {
+      preview = (e as Error).message;
+    }
+  }
+  const dev = kind === "fit" ? fitSuffix(size, code, show || "dev") : "";
+  // R10: číselná tolerance na průměru v jakosti uložení → nejbližší přednostní pole
+  const near = dia && tol && tol.kind !== "fit" ? (() => {
+    const d = dimTolDeviations(tol, size);
+    return d && d.upper - d.lower <= 0.2 ? nearestPreferredFit(size, d, hole0 ? "hole" : "shaft") : null;
+  })() : null;
   const letters = hole ? HOLE_LETTERS : SHAFT_LETTERS;
+  const preferred = hole ? PREFERRED_HOLE : PREFERRED_SHAFT;
   const sel = "rounded border border-ink-700/15 bg-white px-1 py-0.5 text-[12px]";
+  const num = cn(sel, "w-20 font-mono");
+  const KINDS: { k: DimTol["kind"]; l: string }[] = [
+    { k: "fit", l: tr("Uložení") },
+    { k: "sym", l: "±" },
+    { k: "dev", l: tr("Úchylky") },
+    { k: "limits", l: tr("Mezní") },
+  ];
   return (
-    <div ref={ref} data-fit-picker className="fixed z-50 w-72 rounded-lg border border-ink-700/15 bg-white p-3 text-[12px] shadow-2xl" style={{ left: pos.x, top: pos.y }} onKeyDown={(e) => e.key === "Escape" && onClose()}>
-      <p className="mb-2 font-semibold">{tr("Uložení ISO 286 – Ø{0}", fmt(size))}</p>
-      <div className="mb-2 flex rounded-md bg-steel-100 p-0.5">
-        {[true, false].map((h) => (
-          <button
-            key={String(h)}
-            type="button"
-            onClick={() => {
-              setHole(h);
-              setPair("");
-              setLetter(h ? letter.toUpperCase() : letter.toLowerCase());
-            }}
-            className={cn("flex-1 rounded px-1.5 py-1 text-[11.5px]", hole === h && !pair ? "bg-white font-semibold shadow-sm" : "text-ink-700/60")}
-          >
-            {h ? tr("Díra (velká)") : tr("Hřídel (malá)")}
+    <div ref={ref} data-fit-picker className="fixed z-50 w-80 max-w-[calc(100vw-16px)] rounded-lg border border-ink-700/15 bg-white p-3 text-[12px] shadow-2xl" style={{ left: pos.x, top: pos.y }} onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <p className="mb-2 font-semibold">{tr("Tolerance kóty – {0}{1}", dia ? "Ø" : "", fmt(size))}</p>
+      <div className="mb-2 flex rounded-md bg-steel-100 p-0.5" role="tablist">
+        {KINDS.map((x) => (
+          <button key={x.k} type="button" data-tol-kind={x.k} onClick={() => setKind(x.k)} className={cn("flex-1 rounded px-1.5 py-1.5 text-[12px]", kind === x.k ? "bg-white font-semibold shadow-sm" : "text-ink-700/60")}>
+            {x.l}
           </button>
         ))}
       </div>
-      <div className="mb-2 flex items-center gap-2">
-        <select data-fit-letter aria-label={tr("Základní úchylka")} className={sel} value={letter} onChange={(e) => (setLetter(e.target.value), setPair(""))}>
-          {letters.map((l) => (
-            <option key={l} value={l}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <select data-fit-grade aria-label={tr("Stupeň přesnosti IT")} className={sel} value={grade} onChange={(e) => (setGrade(Number(e.target.value)), setPair(""))}>
-          {Array.from({ length: 18 }, (_, i) => i + 1).map((g) => (
-            <option key={g} value={g}>
-              {`IT${g}`}
-            </option>
-          ))}
-        </select>
-        <span className="font-mono text-[12px] font-semibold text-brand">{code}</span>
-      </div>
-      <div className="mb-2 flex flex-wrap gap-1">
-        {PREFERRED_FITS.slice(0, 12).map((p) => (
-          <button key={p} type="button" onClick={() => setPair(p)} className={cn("rounded border px-1 py-0.5 font-mono text-[10.5px]", pair === p ? "border-brand bg-brand/10 text-brand" : "border-ink-700/15 hover:bg-steel-100")}>
-            {p}
-          </button>
-        ))}
-      </div>
-      <p data-fit-preview className="mb-2 min-h-[2.4em] text-[11px] leading-snug text-ink-700/70">
-        {preview}
-        {dev ? ` · ${tr("na výkrese")} ${code} ${dev}` : ""}
-      </p>
-      <label className="mb-2 flex items-center gap-2 text-[11.5px]">
-        <span className="text-ink-700/55">{tr("Zobrazení")}</span>
-        <select aria-label={tr("Zobrazení úchylek u kóty")} className={sel} value={show} onChange={(e) => setShow(e.target.value as FitShow | "")}>
-          <option value="">{tr("podle listu")}</option>
-          <option value="code">{tr("jen značka")}</option>
-          <option value="dev">{tr("úchylky")}</option>
-          <option value="limits">{tr("mezní rozměry")}</option>
-        </select>
-      </label>
+      {kind === "fit" ? (
+        <>
+          <div className="mb-2 flex rounded-md bg-steel-100 p-0.5">
+            {[true, false].map((h) => (
+              <button
+                key={String(h)}
+                type="button"
+                onClick={() => {
+                  setHole(h);
+                  setPair("");
+                  setLetter(h ? letter.toUpperCase() : letter.toLowerCase());
+                }}
+                className={cn("flex-1 rounded px-1.5 py-1 text-[11.5px]", hole === h && !pair ? "bg-white font-semibold shadow-sm" : "text-ink-700/60")}
+              >
+                {h ? tr("Díra (velká)") : tr("Hřídel (malá)")}
+              </button>
+            ))}
+          </div>
+          <p className="mb-1 text-[10.5px] text-ink-700/55">{tr("Přednostní uložení – kliknutím použít")}</p>
+          <div className="mb-2 flex flex-wrap gap-1">
+            {preferred.map((p) => (
+              <button key={p} type="button" data-fit-pref={p} onClick={() => onApply({ kind: "fit", code: p }, show)} className={cn("min-w-[2.6rem] rounded-md border px-2 py-1.5 font-mono text-[12.5px] font-semibold", code === p ? "border-brand bg-brand/10 text-brand" : "border-brand/30 text-brand hover:bg-brand/10")}>
+                {p}
+              </button>
+            ))}
+          </div>
+          <div className="mb-2 flex items-center gap-2">
+            <select data-fit-letter aria-label={tr("Základní úchylka")} className={sel} value={letter} onChange={(e) => (setLetter(e.target.value), setPair(""))}>
+              {letters.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+            <select data-fit-grade aria-label={tr("Stupeň přesnosti IT")} className={sel} value={grade} onChange={(e) => (setGrade(Number(e.target.value)), setPair(""))}>
+              {Array.from({ length: 18 }, (_, i) => i + 1).map((g) => (
+                <option key={g} value={g}>
+                  {`IT${g}`}
+                </option>
+              ))}
+            </select>
+            <span className="font-mono text-[12px] font-semibold text-brand">{code}</span>
+          </div>
+          <div className="mb-2 flex flex-wrap gap-1">
+            {PREFERRED_FITS.slice(0, 12).map((p) => (
+              <button key={p} type="button" onClick={() => setPair(p)} className={cn("rounded border px-1 py-0.5 font-mono text-[10.5px]", pair === p ? "border-brand bg-brand/10 text-brand" : "border-ink-700/15 hover:bg-steel-100")}>
+                {p}
+              </button>
+            ))}
+          </div>
+          <p data-fit-preview className="mb-2 min-h-[2.4em] text-[11px] leading-snug text-ink-700/70">
+            {preview}
+            {dev ? ` · ${tr("na výkrese")} ${code} ${dev}` : ""}
+          </p>
+          <label className="mb-2 flex items-center gap-2 text-[11.5px]">
+            <span className="text-ink-700/55">{tr("Zobrazení")}</span>
+            <select aria-label={tr("Zobrazení úchylek u kóty")} className={sel} value={show} onChange={(e) => setShow(e.target.value as FitShow | "")}>
+              <option value="">{tr("podle listu")}</option>
+              <option value="code">{tr("jen značka")}</option>
+              <option value="dev">{tr("úchylky")}</option>
+              <option value="limits">{tr("mezní rozměry")}</option>
+            </select>
+          </label>
+        </>
+      ) : (
+        <div className="mb-2 flex items-center gap-2">
+          <label className="flex items-center gap-1">
+            <span className="text-ink-700/55">{kind === "sym" ? "±" : kind === "dev" ? tr("horní") : tr("max")}</span>
+            <input data-tol-a1 inputMode="decimal" aria-label={kind === "sym" ? tr("Souměrná úchylka ±") : kind === "dev" ? tr("Horní úchylka") : tr("Největší rozměr")} className={num} value={a1} onChange={(e) => setA1(e.target.value)} />
+          </label>
+          {kind !== "sym" && (
+            <label className="flex items-center gap-1">
+              <span className="text-ink-700/55">{kind === "dev" ? tr("dolní") : tr("min")}</span>
+              <input data-tol-a2 inputMode="decimal" aria-label={kind === "dev" ? tr("Dolní úchylka") : tr("Nejmenší rozměr")} className={num} value={a2} onChange={(e) => setA2(e.target.value)} />
+            </label>
+          )}
+        </div>
+      )}
+      {kind !== "fit" && (a1 || a2) && err && <p data-tol-error className="mb-2 text-[11px] text-brand-600">{err}</p>}
+      {near && (
+        <button type="button" data-fit-near={near.code} onClick={() => onApply({ kind: "fit", code: near.code }, show)} className="mb-2 w-full rounded-md border border-amber-400 bg-amber-50 px-2 py-1.5 text-left text-[11.5px] text-amber-900">
+          {tr("Lícovaný průměr: použijte přednostní uložení {0} (nejbližší) – kliknutím", near.code)}
+        </button>
+      )}
       <div className="flex justify-end gap-1.5">
         {value && (
-          <button type="button" onClick={() => onApply(null, "")} className="rounded-md border border-ink-700/15 px-2 py-1 text-[11.5px] hover:bg-steel-100">
-            {tr("Odebrat")}
+          <button type="button" data-tol-remove onClick={() => onApply(null, "")} className="rounded-md border border-ink-700/15 px-2 py-1.5 text-[12px] hover:bg-steel-100">
+            {tr("Volný rozměr")}
           </button>
         )}
-        <button type="button" onClick={onClose} className="rounded-md border border-ink-700/15 px-2 py-1 text-[11.5px] hover:bg-steel-100">
+        <button type="button" onClick={onClose} className="rounded-md border border-ink-700/15 px-2 py-1.5 text-[12px] hover:bg-steel-100">
           {tr("Zrušit")}
         </button>
-        <button type="button" data-fit-apply onClick={() => onApply(code, show)} className="rounded-md bg-brand px-3 py-1 text-[11.5px] font-medium text-white hover:bg-brand-600">
+        <button type="button" data-fit-apply disabled={!tol} onClick={() => tol && onApply(tol, kind === "fit" ? show : undefined)} className="rounded-md bg-brand px-3 py-1.5 text-[12px] font-medium text-white hover:bg-brand-600 disabled:opacity-40">
           {tr("Použít")}
         </button>
       </div>

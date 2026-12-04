@@ -6,6 +6,7 @@ výkres A4
 výkres nepředepsané ISO 2768-mK
 funkční F2 ±0,02
 základna A F1
+výkres tolerance 60 ±0,02
 výkres vydat
 export step
 výkres export pdf

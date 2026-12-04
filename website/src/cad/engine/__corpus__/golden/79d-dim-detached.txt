@@ -29,12 +29,12 @@ Kóty a popisy (5, z toho vygenerovaných 3):
 Id (výkres upravit / smazat / značka na <id>): a1 60 (přední) · a2 Ø8 (horní) · a3 30 (přední) · a4 40 (horní) · a5 10 (přední)
 Duplicity: žádné
 Kontrola kót: velikosti 3/3 · polohy 0/0 · tolerance neověřeny (funkční prvky nevyznačeny)
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
@@ -64,12 +64,12 @@ Kóty a popisy (4, z toho vygenerovaných 3):
 Id (výkres upravit / smazat / značka na <id>): a1 30 (přední) · a2 30 (přední) · a3 40 (horní) · a4 10 (přední)
 Duplicity (1): 30 (přední) = 30 (přední)
 Kontrola kót: velikosti 3/3 · polohy 0/0 · tolerance neověřeny (funkční prvky nevyznačeny)
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8

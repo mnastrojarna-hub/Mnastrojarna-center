@@ -1750,7 +1750,7 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
     // pozice po pohledech, zámky pozic, kusovník na samostatném listu (vlna 22, bod 17)
     emitPositions(c.sheetOut, doc, s, c.genKeys[s.id]);
     emitIssue(c.sheetOut, doc, s); // vydání listu (vlna 22, bod 20 – doc-outputs.ts)
-    const edited = ann.filter((a) => a.auto && ((a.type === "dim" && (a.text !== undefined || /[±+\-]\d|[A-Za-z]\d/.test(a.suffix ?? ""))) || (a.type === "callout" && a.tol) || a.rev || a.tolShow)).length;
+    const edited = ann.filter((a) => a.auto && ((a.type === "dim" && (a.text !== undefined || !!a.tolerance || /[±+\-]\d|[A-Za-z]\d/.test(a.suffix ?? ""))) || (a.type === "callout" && a.tol) || a.rev || a.tolShow)).length;
     if (edited) {
       c.sum("editedDims", edited);
       c.sum("editedSheets");

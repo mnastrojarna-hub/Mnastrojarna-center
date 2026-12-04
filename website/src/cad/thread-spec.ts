@@ -18,7 +18,7 @@ import type { Direction, Ref } from "./refs";
 import type { Axis, Feature, Vec3 } from "./types";
 
 /**
- * ISO 261 (výběr řad 1–3 pro M2 až M48): hrubé stoupání + jemná stoupání. Stoupání mimo řadu se dá zadat (dopočítá se
+ * ISO 261 (výběr řad 1–3 pro M2 až M100): hrubé stoupání + jemná stoupání. Stoupání mimo řadu se dá zadat (dopočítá se
  * jádro), ale je nestandardní – ⚠ `thread.pitch-nonstandard`.
  */
 export const ISO261: Readonly<Record<string, readonly number[]>> = {
@@ -45,6 +45,19 @@ export const ISO261: Readonly<Record<string, readonly number[]>> = {
   "42": [4.5, 4, 3, 2, 1.5],
   "45": [4.5, 4, 3, 2, 1.5],
   "48": [5, 4, 3, 2, 1.5],
+  // vlna 24 (K6): do M100 (od M72 bez hrubé řady – první je největší stoupání)
+  "52": [5, 4, 3, 2, 1.5],
+  "56": [5.5, 4, 3, 2, 1.5],
+  "60": [5.5, 4, 3, 2, 1.5],
+  "64": [6, 4, 3, 2, 1.5],
+  "68": [6, 4, 3, 2, 1.5],
+  "72": [6, 4, 3, 2, 1.5],
+  "76": [6, 4, 3, 2, 1.5],
+  "80": [6, 4, 3, 2, 1.5],
+  "85": [6, 4, 3, 2],
+  "90": [6, 4, 3, 2],
+  "95": [6, 4, 3, 2],
+  "100": [6, 4, 3, 2],
 };
 
 /** řada stoupání ISO 261 pro jmenovitý průměr (prázdná = průměr mimo katalog) */
@@ -64,7 +77,8 @@ const num = (v: number) => {
 export function pitchNote(t: Pick<MetricThread, "d" | "pitch" | "name"> | undefined | null): string | null {
   if (!t || isIsoPitch(t.d, t.pitch)) return null;
   const row = isoPitches(t.d);
-  if (!row.length) return null;
+  // K6: vlastní jmenovitý průměr mimo ISO 261 (M110×3, M17×1,5) – postaví se, ale ⚠ (nástroj ani kalibr nejsou běžné)
+  if (!row.length) return tr("vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M2 až M100) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).", t.name, num(t.d));
   return tr("stoupání {0} mm není pro M{1} v ISO 261 (řada: {2}) – závit {3} se postaví, ale je nestandardní (nástroj, kalibr a protikus nejsou běžné).", num(t.pitch), num(t.d), row.map(num).join(" / "), t.name);
 }
 
@@ -128,6 +142,36 @@ export function helixThreadDims(t: Pick<MetricThread, "d" | "pitch">, internal: 
   return { radius, depth: Math.round((t.d / 2 - radius) * 1e6) / 1e6, pitch: P };
 }
 
+/**
+ * R11 (vlna 24): toleranční třída závitu ISO 965-1 – vnitřní (matice) G / H, vnější (šroub) e / f / g / h, stupeň 3–9, volitelně
+ * zvlášť pro střední a malý / velký průměr („5H6H“, „5g6g“). Výchozí 6H / 6g (střední jakost, nejběžnější).
+ */
+export const defaultThreadClass = (internal: boolean): string => (internal ? "6H" : "6g");
+const CLASS_IN = /^[3-9][GH](?:[3-9][GH])?$/;
+const CLASS_EX = /^[3-9][efgh](?:[3-9][efgh])?$/;
+/** je `cls` toleranční třída ISO 965 pro vnitřní / vnější závit? */
+export const isThreadClass = (cls: string, internal?: boolean): boolean => (internal === undefined ? CLASS_IN.test(cls) || CLASS_EX.test(cls) : internal ? CLASS_IN.test(cls) : CLASS_EX.test(cls));
+/** chyba zadané třídy (text pro hlášku), nebo null */
+export function threadClassError(cls: string, internal: boolean): string | null {
+  if (isThreadClass(cls, internal)) return null;
+  if (isThreadClass(cls, !internal)) return internal ? tr("třída {0} je pro vnější závit (šroub) – vnitřní závit má velké písmeno, např. 6H", cls) : tr("třída {0} je pro vnitřní závit (matice) – vnější závit má malé písmeno, např. 6g", cls);
+  return tr("„{0}“ není toleranční třída závitu ISO 965 – např. 6H (vnitřní), 6g (vnější), 5H6H", cls);
+}
+/** třída závitu prvku (zadaná, jinak výchozí podle strany) */
+export function threadClassOf(f: Feature): string {
+  if (f.type === "thread") return f.cls?.trim() || defaultThreadClass(!!f.internal);
+  if (f.type === "hole") return f.threadClass?.trim() || defaultThreadClass(true);
+  if (f.type === "ext" && f.ext === "surf.helixSweep") {
+    const c = typeof f.data?.cls === "string" ? f.data.cls.trim() : "";
+    return c || defaultThreadClass(f.data?.side === "internal");
+  }
+  return "";
+}
+/** úplné označení na výkres: „M18×1,5-6g“ (R11) */
+export const withThreadClass = (designation: string, cls: string): string => (cls ? `${designation}-${cls}` : designation);
+/** třída v textu označení („M8-6H hl. 12“, „×1,5-6g“) – null = bez třídy */
+export const classInText = (s: string): string | null => /-\s*([3-9][A-Za-z](?:[3-9][A-Za-z])?)\b/.exec(s)?.[1] ?? null;
+
 /** Provedení závitu: kosmetický (jen výkres), soustružené drážky (prstence), skutečná šroubovice. */
 export type ThreadGeometry = "cosmetic" | "rings" | "helix";
 export const threadGeometryOf = (f: { modeled?: boolean; helix?: boolean }): ThreadGeometry => (!f.modeled ? "cosmetic" : f.helix ? "helix" : "rings");
@@ -148,6 +192,8 @@ export type ThreadView = {
   positionRef?: Ref;
   geometry: ThreadGeometry;
   source: "thread" | "helixSweep";
+  /** toleranční třída ISO 965 (R11) – zadaná nebo výchozí 6H / 6g */
+  cls: string;
 };
 
 const AXES = new Set(["X", "Y", "Z"]);
@@ -177,7 +223,7 @@ export function threadOfFeature(f: Feature): ThreadView | null {
   if (f.type === "thread") {
     const t = threadByName(f.designation);
     if (!t) return null;
-    return { id: f.id, name: f.name, designation: t.name, t, internal: !!f.internal, length: f.length, position: f.position, axis: f.axis, ...(f.dirDef ? { dirDef: f.dirDef } : {}), ...(f.positionRef ? { positionRef: f.positionRef } : {}), geometry: threadGeometryOf(f), source: "thread" };
+    return { id: f.id, name: f.name, designation: t.name, t, internal: !!f.internal, length: f.length, position: f.position, axis: f.axis, ...(f.dirDef ? { dirDef: f.dirDef } : {}), ...(f.positionRef ? { positionRef: f.positionRef } : {}), geometry: threadGeometryOf(f), source: "thread", cls: threadClassOf(f) };
   }
   if (f.type === "ext" && f.ext === "surf.helixSweep") {
     const d = f.data ?? {};
@@ -187,7 +233,7 @@ export function threadOfFeature(f: Feature): ThreadView | null {
     const dirDef = extAxisDirection(d.axis);
     const position = isVec(d.position) ? d.position : ([0, 0, 0] as Vec3);
     const ref = d.positionRef && typeof d.positionRef === "object" ? (d.positionRef as Ref) : undefined;
-    return { id: f.id, name: f.name, designation: t.name, t, internal: d.side === "internal", length: turns * t.pitch, position, ...(dirDef ? { dirDef } : {}), ...(ref ? { positionRef: ref } : {}), geometry: "helix", source: "helixSweep" };
+    return { id: f.id, name: f.name, designation: t.name, t, internal: d.side === "internal", length: turns * t.pitch, position, ...(dirDef ? { dirDef } : {}), ...(ref ? { positionRef: ref } : {}), geometry: "helix", source: "helixSweep", cls: threadClassOf(f) };
   }
   return null;
 }
@@ -195,5 +241,5 @@ export function threadOfFeature(f: Feature): ThreadView | null {
 /** závity dílu jednotně (v pořadí historie) */
 export const threadsOfFeatures = (features: readonly Feature[]): ThreadView[] => features.map(threadOfFeature).filter((x): x is ThreadView => !!x);
 
-/** jmenovité průměry katalogu (M2 … M48) – pro hlášky */
+/** jmenovité průměry katalogu (M2 … M100) – pro hlášky */
 export const THREAD_SIZES = METRIC_THREADS.map((t) => t.d);

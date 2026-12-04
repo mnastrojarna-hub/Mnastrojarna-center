@@ -18,24 +18,24 @@ Prvky:
 → nový list výkresu „List 1“ (Chytré kóty) – výsledek po vyhodnocení listu níže
 → výkres: A3, na šířku, měřítko 1:1, pohledy přední, horní, iso – výsledek po vyhodnocení listu níže
 → Chytré kóty (řetězově): 5 kót a popisů – horní 4, přední 1 · očekávaných rozměrů 4 – výsledek po vyhodnocení listu níže
-→ tolerance ±0,1 → 80±0,1 (horní) – výsledek po vyhodnocení listu níže
+→ tolerance ±0,1 → 80 ±0,1 (horní) – výsledek po vyhodnocení listu níže
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 Výkres „List 1“: list A3 na šířku · měřítko 1:1 · pohledy: přední, horní, izometrie · kóty: Chytré kóty (řetězově)
 Listy (1): 1 „List 1“ A3 (aktivní)
 Kóty a popisy (5, z toho vygenerovaných 5):
-  horní: 40 · 2× Ø10 skrz · 80±0,1 · 50
+  horní: 40 · 2× Ø10 skrz · 80 ±0,1 · 50
   přední: 20
 Poznámky a značky: osa souměrnosti · osa souměrnosti
-Id (výkres upravit / smazat / značka na <id>): a1 osa souměrnosti (horní) · a2 osa souměrnosti (horní) · a3 40 (horní) · a4 2× Ø10 skrz (horní) · a5 80±0,1 (horní) · a6 50 (horní) · a7 20 (přední)
+Id (výkres upravit / smazat / značka na <id>): a1 osa souměrnosti (horní) · a2 osa souměrnosti (horní) · a3 40 (horní) · a4 2× Ø10 skrz (horní) · a5 80 ±0,1 (horní) · a6 50 (horní) · a7 20 (přední)
 Duplicity: žádné
 Kontrola kót: velikosti 4/4 · polohy 4/4 · tolerance neověřeny (funkční prvky nevyznačeny)
 Polohy děr: kóty od hran (horní) – na listu 4/4
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Výkres dílu · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
@@ -44,6 +44,7 @@ Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty,
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
   přední (x = X, y = Z): x 0…80, y 0…20 mm · 1:1 · na listu x 44…124, y 243…263
   horní (x = X, y = Y): x 0…80, y 0…50 mm · 1:1 · na listu x 44…124, y 159…209
+ℹ řádek 5: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø10 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 
 Dokument: „Výkres dílu“ · díl · materiál Ocel (7.85 g/cm³) · prvků 3 (3 ✓, 0 ✗)

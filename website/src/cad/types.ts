@@ -127,6 +127,8 @@ export type Feature = { id: string; name: string; suppressed?: boolean; body?: s
       csAngle?: number;
       /** závit, např. "M8" (u kind = "tapped" se vrtá průměr podle `tapDrill`) */
       thread?: string;
+      /** toleranční třída závitu ISO 965 (R11, vlna 24): chybí = 6H */
+      threadClass?: string;
       /** vrták závitové díry: chybí / "table" = z tabulky závitů (M8 → 6,8), "minor" = jádro D1 podle ISO 965-1 (6,647), "custom" = `diameter` */
       tapDrill?: "table" | "minor" | "custom";
       threadDepth?: number;
@@ -214,7 +216,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; body?: s
   | { type: "thicken"; faces: number[]; thickness: number; mode: BoolMode; faceSigs?: PickSigs }
   /** Vnější závit na válcové ploše (kosmetický = jen ve výkrese, modelovaný = šroubovice). */
   /** závit na válci (vnější) nebo v díře (`internal`); `modeled` = drážky v geometrii, jinak kosmetický (jen výkres); označení i s jemným stoupáním („M18×1,5“); `helix` (jen s `modeled`) = skutečná šroubovice z označení místo soustružených drážek (vlna 22, bod 22d – thread-spec.ts) */
-  | { type: "thread"; designation: string; position: Vec3; axis: Axis; length: number; modeled: boolean; internal?: boolean; helix?: boolean; positionRef?: Ref; dirDef?: Direction }
+  | { type: "thread"; designation: string; position: Vec3; axis: Axis; length: number; modeled: boolean; internal?: boolean; helix?: boolean; positionRef?: Ref; dirDef?: Direction; /** toleranční třída ISO 965 (R11, vlna 24): chybí = výchozí 6H vnitřní / 6g vnější */ cls?: string }
   /** Prvek z modulu rozšíření (plochy, plech, pokročilé modelování…) – definice v `cad/ext/registry.ts`, data podle modulu. */
   | { type: "ext"; ext: string; data: Record<string, unknown> }
   /** Více těles: booleovská operace dvou těles dílu (výsledek do `target`, `tool` se volitelně ponechá). */

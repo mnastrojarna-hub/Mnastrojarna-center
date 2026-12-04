@@ -195,7 +195,7 @@ describe("B4: zahloubení + závit = zahloubení + vrták + závit (text CS / EN
     const doc: CadDoc = { ...emptyDoc("old"), features: [...p.ops.flatMap((o) => (o.k === "feature" ? [o.feature] : [])), f] };
     const res = await buildDoc(doc);
     expect(BOXV - res.metrics!.volume).toBeCloseTo(PI * 3.4 * 3.4 * 30, 3);
-    expect(holeCallout(f, 1)).toEqual(["M8 skrz"]);
+    expect(holeCallout(f, 1)).toEqual(["M8-6H skrz"]);
     // revize: dřív ✓ bez ⚠ a stav bez stopy po zahloubení
     const st = res.status.find((x) => x.id === "h")!;
     expect(st.ok).toBe(true);
@@ -266,10 +266,10 @@ describe("B4: prvek hole a upravit – stejná pravidla jako text", () => {
 describe("B4: výkres, kontrola kót, měřit", () => {
   it("popis díry: M8 + vrták + ⌴ / ⌵ (s počtem, slepá s hloubkou závitu)", () => {
     const base = { kind: "tapped" as const, thread: "M8", diameter: 6.8, depth: 0, cbDiameter: 20, cbDepth: 7 };
-    expect(holeCallout({ ...base, head: "counterbore" }, 4)).toEqual(["4× M8 skrz", "Ø6,8 skrz", "⌴ Ø20 ↧7"]);
-    expect(holeCallout({ ...base, head: "counterbore", depth: 20, threadDepth: 16 }, 1)).toEqual(["M8 ↧16", "Ø6,8 ↧20", "⌴ Ø20 ↧7"]);
-    expect(holeCallout({ ...base, head: "counterbore", depth: 20 }, 1)).toEqual(["M8 ↧20", "Ø6,8 ↧20", "⌴ Ø20 ↧7"]);
-    expect(holeCallout({ ...base, head: "countersink", csDiameter: 10, csAngle: 90 }, 1)).toEqual(["M8 skrz", "Ø6,8 skrz", "⌵ Ø10 × 90°"]);
+    expect(holeCallout({ ...base, head: "counterbore" }, 4)).toEqual(["4× M8-6H skrz", "Ø6,8 skrz", "⌴ Ø20 ↧7"]);
+    expect(holeCallout({ ...base, head: "counterbore", depth: 20, threadDepth: 16 }, 1)).toEqual(["M8-6H ↧16", "Ø6,8 ↧20", "⌴ Ø20 ↧7"]);
+    expect(holeCallout({ ...base, head: "counterbore", depth: 20 }, 1)).toEqual(["M8-6H ↧20", "Ø6,8 ↧20", "⌴ Ø20 ↧7"]);
+    expect(holeCallout({ ...base, head: "countersink", csDiameter: 10, csAngle: 90 }, 1)).toEqual(["M8-6H skrz", "Ø6,8 skrz", "⌵ Ø10 × 90°"]);
     // zahloubená díra bez závitu beze změny
     expect(holeCallout({ kind: "counterbore", diameter: 9, depth: 0, cbDiameter: 15, cbDepth: 9 }, 2)).toEqual(["2× Ø9 skrz", "⌴ Ø15 ↧9"]);
   });
@@ -277,8 +277,8 @@ describe("B4: výkres, kontrola kót, měřit", () => {
     const { doc } = await runText("kvádr 80 50 30\ndíra 6,8 skrz v 20 25 zahloubení 20 7 závit M8\ndíra závit M8 hloubka 20 hloubka-závitu 16 kuželové 10 v 60 25");
     const d = await smartDrawing(doc, { sheet: "A3", views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: false } });
     const L = d.smart.annotations.map((a) => annLabel(d.drawing.views, a));
-    expect(L).toContain("M8 skrz / Ø6,8 skrz / ⌴ Ø20 ↧7");
-    expect(L).toContain("M8 ↧16 / Ø6,8 ↧20 / ⌵ Ø10 × 90°");
+    expect(L).toContain("M8-6H skrz / Ø6,8 skrz / ⌴ Ø20 ↧7");
+    expect(L).toContain("M8-6H ↧16 / Ø6,8 ↧20 / ⌵ Ø10 × 90°");
     expect(d.smart.report.skipped.filter((s) => /nenalezena/.test(s))).toEqual([]);
     const exp = expectedDims(d.doc, d.bbox).map((x) => x.label);
     expect(exp).toEqual(expect.arrayContaining(["Ø20 (zahloubení)", "7 (hloubka zahloubení)", "Ø10 (kuželové zahloubení)", "Ø6,8 (vrták závitu M8)"]));

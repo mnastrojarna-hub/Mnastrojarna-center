@@ -72,7 +72,8 @@ describe("výkres razítko – nová pole česky, anglicky, německy", () => {
     expect(st).toMatch(/Razítko: název Deska · číslo — · kreslil Claude dle Vojtěchova zadání/);
     expect(st).toMatch(/Šablona razítka: nástrojářská \(všechna pole\) 180×64 mm · promítání ISO E – značka ISO 5456-2 \(1\. kvadrant, kružnice vpravo\)/);
     expect(st).toMatch(/Další pole razítka: zákazník „ACME a\.s\.“ · kontroloval „Ing\. Kontrolor“ · schválil „Ing\. Schvalovatel“ · polotovar „Ø14×20“ · počet kusů „4“/);
-    expect(st).toMatch(/Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí/);
+    // R9a (vlna 24): nový list má obecné tolerance z Nastavení firmy
+    expect(st).toMatch(/Nepředepsané tolerance: ISO 2768-mK/);
     expect(st).not.toMatch(/⚠/);
     expect(st).toMatch(/Razítko bez zkracování textu: .*Kreslil (písmo|\d řádky) [\d,]+ mm/);
     // šablona ISO 7200: pole mimo šablonu jsou v patičce
@@ -83,9 +84,9 @@ describe("výkres razítko – nová pole česky, anglicky, německy", () => {
   });
   it("stav výkresu (výkres stav) obsahuje řádky razítka i v angličtině", async () => {
     const { doc } = await run(plateDoc(), 'výkres razítko zákazník="ACME"');
-    expect((await drawingStatus(doc, fixtureCompute)).text).toMatch(/Šablona razítka: ISO 7200 \(výchozí\) 180×38 mm/);
+    expect((await drawingStatus(doc, fixtureCompute)).text).toMatch(/Šablona razítka: ISO 7200 \(výchozí\) 180×48 mm/); // R9a: technický pás (tolerance, drsnost, hrany z Nastavení)
     setLang("en");
-    expect((await drawingStatus(doc, fixtureCompute)).text).toMatch(/Title block template: ISO 7200 \(default\) 180×38 mm · projection ISO E – ISO 5456-2 symbol \(first angle, circles on the right\)/);
+    expect((await drawingStatus(doc, fixtureCompute)).text).toMatch(/Title block template: ISO 7200 \(default\) 180×48 mm · projection ISO E – ISO 5456-2 symbol \(first angle, circles on the right\)/);
   });
 });
 
@@ -136,13 +137,17 @@ describe("nepředepsané tolerance textem a ⚠ při exportu", () => {
     expect(meta(doc).tolerance).toBe("ISO 2768-mK");
   });
   it("export dílu bez nepředepsaných tolerancí → varování (i u více listů s jejich názvy); s nimi a u sestavy bez varování", async () => {
-    let { doc } = await run(plateDoc(), "výkres A3");
+    // R9a (vlna 24): nový list má výchozí tolerance z Nastavení – bez nich jen po výslovném „nepředepsané ne“
+    let { doc } = await run(plateDoc(), "výkres A3\nvýkres nepředepsané ne");
     const r = await exportDrawing(human(doc), "svg", {}, fixtureCompute);
     expect(r.warnings).toEqual([DIMS_WARN, expect.stringMatching(/^Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK/)]);
     ({ doc } = await run(doc, 'výkres nepředepsané mK\nvýkres list nový "Detail"\nvýkres nepředepsané ne'));
     const all = await exportDrawing(human(doc), "svg", { sheet: "all" }, fixtureCompute);
     expect(all.warnings?.some((w) => /^Výkres nemá nepředepsané tolerance \(listy: „Detail“\)/.test(w))).toBe(true);
     ({ doc } = await run(doc, "výkres nepředepsané desetinná"));
+    // R9a (vlna 24): tabulka podle desetinných míst nekryje úhly ani geometrii – člověk dostane ⚠ s příkazy, export proběhne
+    expect((await exportDrawing(human(doc), "svg", {}, fixtureCompute)).warnings ?? []).toEqual([DIMS_WARN, expect.stringMatching(/^hlavička bez obecné tolerance délek a úhlů .*výkres razítko úhly=.*geometrie="ISO 2768-2 K"/)]);
+    ({ doc } = await run(doc, 'výkres razítko úhly="±0°30′" geometrie="ISO 2768-2 K"'));
     expect((await exportDrawing(human(doc), "svg", {}, fixtureCompute)).warnings ?? []).toEqual([DIMS_WARN]); // s nimi už bez varování tolerancí
     expect(generalTolWarnings({ ...doc, kind: "assembly" }, [{ name: "L", meta: { name: "S", material: "" } }])).toEqual([]);
   });

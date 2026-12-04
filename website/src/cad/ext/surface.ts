@@ -17,6 +17,7 @@ import { pushPull, replacePlanarFace } from "../direct";
 import { noteFeatureWarning } from "../feature-notes";
 import { helixOf, reachNote, sweepOnHelix, threadGroove, threadReach } from "../feat/thread-helix";
 import { helixSweepThread, helixThreadDims, pitchNote } from "../thread-spec";
+import { cutGroove } from "../feat/thread-helix";
 import { recordPlacement } from "../placements";
 import { countSub, exactCheck } from "../check";
 import { solidFromClosedFace } from "../surf-geom";
@@ -967,6 +968,7 @@ registerExt({
   params: [
     { key: "profile", label: tr("Profil"), kind: "enum", options: [{ v: "circle", l: tr("Kruh (drát)") }, { v: "thread60", l: tr("Závit 60°") }, { v: "sketch", l: tr("Skica") }] },
     { key: "thread", label: tr("Závit z katalogu"), kind: "text", hint: tr("jen Závit 60°: označení M18×1,5 / M8 – poloměr, stoupání a hloubku doplní katalog podle strany (vnější: válec Ø d; vnitřní: díra vrtaná vrtákem závitu); prázdné = čísla níže") },
+    { key: "cls", label: tr("Toleranční třída (ISO 965)"), kind: "text", hint: tr("jen Závit 60°: třída závitu na výkrese (M60×2-6H); prázdné = výchozí 6H vnitřní / 6g vnější") },
     { key: "wire", label: tr("Průměr drátu"), kind: "number", min: 0.01, hint: tr("pro profil Kruh") },
     { key: "depth", label: tr("Hloubka závitu"), kind: "number", min: 0.01, hint: tr("pro profil Závit 60°") },
     { key: "side", label: tr("Závit"), kind: "enum", options: [{ v: "external", l: tr("Vnější (na válci)") }, { v: "internal", l: tr("Vnitřní (v díře)") }], hint: tr("poloměr = povrch, kde závit začíná: válec, nebo díra (jádro); hloubka jde do materiálu") },
@@ -1077,6 +1079,16 @@ registerExt({
           throw new Error(tr("Profil skici protíná osu šroubovice – vzniklo by těleso s nulovým objemem. Posuňte profil celý na jednu stranu osy, k poloze šroubovice."));
       }
       groove = sweepOnHelix(h.helix, wire);
+    }
+    // K6 (QA1-02): drážka závitu, kterou jádro neodebere (konec přesně na čele díry – M60×2, R 29, 19,5 otáčky), se postaví
+    // od druhého konce (geometricky totožná) – jinak „neudělá nic“ a rada R 29 by byla v rozporu s výsledkem
+    if (profile === "thread60" && mode === "cut" && ctx.body && solidsOf(ctx.body).length) {
+      const spec = { R, depth, pitch: p, turns: t, center, dir, lefthand, internal, removing };
+      const v0 = r.measureVolume(fuseAll(solidsOf(ctx.body) as Shape[]));
+      const res = cutGroove((tool) => applySolid(ctx, tool, mode), v0, groove, spec);
+      groove = res.tool;
+      setExtTool(ctx, groove, mode);
+      if (leadIn <= 0) return res.out;
     }
     setExtTool(ctx, groove, mode === "new" ? "add" : mode); // zrcadlení / pole prvků (bez výbrusu náběhu)
     if (leadIn <= 0) return applySolid(ctx, groove, mode);

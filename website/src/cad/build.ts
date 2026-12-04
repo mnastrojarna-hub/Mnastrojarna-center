@@ -586,7 +586,7 @@ export function threadProfile(t: { d: number; pitch: number }, length: number, i
   return pts;
 }
 
-export const THREAD_HINT = "zadejte M2 až M48, hrubé nebo jemné stoupání (např. M18×1,5)";
+export const THREAD_HINT = "zadejte M2 až M100, hrubé nebo jemné stoupání (např. M18×1,5); jiný průměr se stoupáním (M110×3)";
 
 /**
  * Modelovaný závit: soustružené V-drážky (vizuálně i hmotnostně odpovídá závitu), nebo s `helix` skutečná šroubovice

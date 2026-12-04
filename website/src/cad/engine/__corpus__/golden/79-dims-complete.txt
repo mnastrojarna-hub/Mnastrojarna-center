@@ -19,12 +19,12 @@ Id (výkres upravit / smazat / značka na <id>): a1 osa souměrnosti (horní) ·
 Duplicity: žádné
 Kontrola kót: velikosti 4/4 · polohy 8/8 · pomocná tělesa (nekótují se): Nástroj (odebráno) · tolerance neověřeny (funkční prvky nevyznačeny)
 Polohy děr: kóty od hran (horní) – na listu 4/4
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
@@ -33,6 +33,7 @@ Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty,
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
   přední (x = X, y = Z): x 0…100, y 0…20 mm · 2:1 · na listu x 115…315, y 233…273
   horní (x = X, y = Y): x 0…100, y 0…60 mm · 2:1 · na listu x 115…315, y 89…209
+ℹ řádek 13: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø8 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ Kvádr 1 (box) · přidáno 120000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 24000 mm³ · těleso platné
@@ -66,12 +67,12 @@ Id (výkres upravit / smazat / značka na <id>): a1 100 (horní) · a2 60 (horn�
 Duplicity: žádné
 Kontrola kót: velikosti 3/4 · polohy 0/8 – chybí: 2× Ø8 skrz (Díra 1, Díra 2) – na listu 1× z 2×; poloha Díra 1 – X 15 [pohled přední]; poloha Díra 1 – Y 15 [pohled horní]; poloha Díra 2 – X 85 [pohled přední]; poloha Díra 2 – Y 45 [pohled horní]; poloha plochy F8 – Y 20 (výsledné těleso) [pohled horní]; poloha plochy F9 – X 65 (výsledné těleso) [pohled přední]; poloha plochy F10 – X 35 (výsledné těleso) [pohled přední]; a dalších 1 · pomocná tělesa (nekótují se): Nástroj (odebráno) · tolerance neověřeny (funkční prvky nevyznačeny)
 Polohy děr: kóty od hran (horní) – na listu 0/4
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
@@ -111,6 +112,7 @@ Polohy:
   → 11. poloha plochy F10 – X 35 (výsledné těleso)
   → 12. poloha plochy F11 – Y 40 (výsledné těleso)
 Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.
+ℹ řádek 2: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø8 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖
 ⚠ řádek 2: překryv na listu List 1: 2 překryvů – text × text 1, text × geometrie 1; např. „Ø8“ × „2× Ø8“; „40“ – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 5 (5 ✓, 0 ✗)
@@ -129,7 +131,7 @@ Funkční prvky a základny (2):
   f1 funkční Díra 1 · tolerance H7
   f2 základna A (F1) · rovina, normála -1; 0; 0, bod 0; 30; 10
   (geometrie plochy je z doby označení – po změně modelu plochu označte znovu)
-→ tolerance ±0,01 → 100±0,01 (horní) – výsledek po vyhodnocení listu níže
+→ tolerance ±0,01 → 100 ±0,01 (horní) – výsledek po vyhodnocení listu níže
 Kontrola kót: velikosti 4/4 · polohy 8/8 · pomocná tělesa (nekótují se): Nástroj (odebráno) · funkční prvky: tolerance 0/3 · přesná tolerance na nefunkčním rozměru: 100 ±0,01
 Velikosti:
   → 1. 100 (délka X) (celkové rozměry)
@@ -151,6 +153,8 @@ Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení,
 ⚠ řádek 5: funkční poloha Díra 1 – Y 15: kóta bez tolerance – výkres tolerance <kóta> <tolerance>
 ⚠ řádek 5: funkční 2× Ø8 skrz (Díra 1, Díra 2): kóta bez tolerance – výkres tolerance <kóta> <tolerance>
 ℹ řádek 5: list List 1: přesná tolerance na rozměru, který není funkční – 100 ±0,01
+✗ řádek 5: list List 1: funkční prvky z modelu bez tolerance (R9c): poloha Díra 1 – X 15; poloha Díra 1 – Y 15; 2× Ø8 skrz – zadejte uložení / úchylky: výkres tolerance <kóta> H7
+ℹ řádek 5: list List 1: rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): 2× Ø8 skrz – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖
 ⚠ řádek 5: překryv na listu List 1: 2 překryvů – text × text 1, text × geometrie 1; např. „Ø8“ × „2× Ø8“; „40“ – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 5 (5 ✓, 0 ✗)

@@ -22,6 +22,9 @@ import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine } from "./dim-complete";
 import { agentSheet, dimCheckIssues, sheetDimCheck, suggestionAnn, suggestionsFor } from "./drawing-dimcheck";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
+import { classInText, threadClassError } from "./thread-spec";
+import { fmtDimTol } from "./dim-tol";
+import { parseTolArg, tolRuleIssues } from "./drawing-tolrules";
 import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
 import { cadLocale, getLang, tr } from "./i18n";
 import { applyGeneralTol, applyTitleFields, titleRevisionCheck, titleStatusLines, titleValueProblem, type TitleCmdField } from "./agent-title";
@@ -144,14 +147,17 @@ export const NEW_DRAWING_OPTIONS: DrawingOptions = { ...defaultDrawingOptions, d
  * Předvolby nového listu z Nastavení → Výkres (B55): formát (mimo „auto“), systém promítání, autor a nepředepsané
  * tolerance. Prázdné hodnoty se nepřenáší – výrobní požadavek na výkrese je jen ten, který uživatel zadal.
  */
-export function sheetPrefs(): { options: Partial<DrawingOptions>; meta: { author?: string; tolerance?: string } } {
+export function sheetPrefs(): { options: Partial<DrawingOptions>; meta: { author?: string; tolerance?: string; roughness?: string; edges?: string } } {
   const s = loadSettings();
   const options: Partial<DrawingOptions> = {};
   if (s.sheet && s.sheet !== "auto") options.sheet = s.sheet;
   if (s.projection === "A" || s.projection === "E") options.projection = s.projection;
-  const meta: { author?: string; tolerance?: string } = {};
+  const meta: { author?: string; tolerance?: string; roughness?: string; edges?: string } = {};
   if (s.author?.trim()) meta.author = s.author.trim();
   if (s.tolerance?.trim()) meta.tolerance = s.tolerance.trim();
+  // R9a (vlna 24): obecná drsnost a hrany z Nastavení firmy do hlavičky nového listu
+  if (s.roughness?.trim()) meta.roughness = s.roughness.trim();
+  if (s.edges?.trim()) meta.edges = s.edges.trim();
   return { options, meta };
 }
 
@@ -165,7 +171,7 @@ export function newSheet(doc: CadDoc, n = 1): DrawingDoc {
     id: uid(),
     name: tr("List {0}", n),
     options: newSheetOptions() as unknown as Record<string, unknown>,
-    meta: withDefaultTitle({ name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...defaultTemplate() }),
+    meta: withDefaultTitle({ name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...defaultTemplate() }),
     annotations: [],
   };
 }
@@ -247,7 +253,8 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
  */
 export function splitSuffix(a: { prefix?: string; suffix?: string }): { head: string; user: string; tail: string } {
   const s = a.suffix ?? "";
-  const head = a.prefix === "M" ? (/^×\d+(?:[.,]\d+)?/.exec(s)?.[0] ?? "") : "";
+  // závit: stoupání „×1,5“ a toleranční třída „-6g“ (R11, vlna 24 – Chytré kóty ji píší samy) jsou část vygenerovaná
+  const head = a.prefix === "M" ? (/^(?:×\d+(?:[.,]\d+)?)?(?:-[3-9][A-Za-z](?:[3-9][A-Za-z])?)?/.exec(s)?.[0] ?? "") : "";
   const tail = a.prefix === "(" ? (s.endsWith(")") ? ")" : "") : a.prefix && /^\d+× $/.test(a.prefix) ? (/ \(=[^()]*\)$/.exec(s)?.[0] ?? "") : "";
   return { head, user: s.slice(head.length, s.length - tail.length), tail };
 }
@@ -279,6 +286,18 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
           keep.suffix = `${n.head}${user}${n.tail}`;
         }
         if (o.text !== undefined && o.text !== keep.text) keep.text = o.text;
+        // R11: třída závitu změněná uživatelem (výkres tolerance M8 5H) zůstane i po přegenerování
+        if (o.prefix === "M" && keep.prefix === "M") {
+          const oc = classInText(splitSuffix(o).head);
+          const nc = classInText(splitSuffix(keep).head);
+          if (oc && nc && oc !== nc) keep.suffix = (keep.suffix ?? "").replace(`-${nc}`, `-${oc}`);
+          else if (oc && !nc) {
+            const n = splitSuffix(keep);
+            keep.suffix = `${n.head}-${oc}${n.user}${n.tail}`;
+          }
+        }
+        // R13: strukturovaná tolerance kóty (cad/dim-tol.ts) jde s kótou
+        if (o.tolerance && !keep.tolerance) keep.tolerance = o.tolerance;
       }
       if (keep.type === "callout" && o.type === "callout" && o.tol) keep.tol = o.tol;
       // ruční poloha (odsazení / posun) vygenerované kóty a popisu přežije přegenerování po změně modelu (vlna 22, bod 17)
@@ -317,7 +336,7 @@ function keepPlacement(keep: DrawingAnnotation, o: DrawingAnnotation) {
 /** vygenerovaná poznámka s úpravou uživatele (tolerance / přípona, vlastní text, revize, zobrazení úchylek, ruční poloha) */
 function userEdited(a: DrawingAnnotation): boolean {
   if (a.rev || a.tolShow || a.placed) return true;
-  if (a.type === "dim") return !!splitSuffix(a).user.trim() || a.text !== undefined;
+  if (a.type === "dim") return !!a.tolerance || !!splitSuffix(a).user.trim() || a.text !== undefined;
   return a.type === "callout" && !!a.tol?.trim();
 }
 
@@ -328,7 +347,7 @@ type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
 const isChainDim = (a: DrawingAnnotation): a is DimA => a.type === "dim" && !!a.auto && (a.auto.startsWith("len:c:") || a.auto === "len:all");
 /** rozměry řetězu v pohledu `view` (hodnota, nese-li toleranci) – přeurčený řetěz (B8) */
 function chainMembers(views: PlacedView[], anns: DrawingAnnotation[], view: string): ChainMember[] {
-  return anns.filter((a): a is DimA => isChainDim(a) && a.view === view).map((a) => ({ value: dimValue(views, a), tol: !!splitSuffix(a).user.trim() }));
+  return anns.filter((a): a is DimA => isChainDim(a) && a.view === view).map((a) => ({ value: dimValue(views, a), tol: !!a.tolerance || !!splitSuffix(a).user.trim() }));
 }
 
 /** doplněk řádku „✓ Chytré kóty …“: funkční rozměry a způsob kótování poloh děr podle pohledů */
@@ -348,7 +367,7 @@ export function tolCheckLines(views: PlacedView[], anns: DrawingAnnotation[], o:
   // null = předloha není připojena (výtah kót předlohy dodá balík předlohy) – kontrolují se jen funkční rozměry
   const ref = refDims ?? [];
   const dims: TolDim[] = anns.flatMap((a, i): TolDim[] => {
-    if (a.type === "dim" && a.kind !== "angle") return [{ id: shortId(i), label: annLabel(views, a), value: dimValue(views, a), view: a.view, tolerance: splitSuffix(a).user.trim() || (a.text && /[±+\-]\d|[A-Za-z]{1,2}\d/.test(a.text) ? a.text : ""), reference: a.prefix === "(", dia: a.kind === "diameter" || a.kind === "radius" || /^[ØM]/.test(a.prefix ?? "") }];
+    if (a.type === "dim" && a.kind !== "angle") return [{ id: shortId(i), label: annLabel(views, a), value: dimValue(views, a), view: a.view, tolerance: (a.tolerance ? fmtDimTol(a.tolerance) : "") || splitSuffix(a).user.trim() || (a.text && /[±+\-]\d|[A-Za-z]{1,2}\d/.test(a.text) ? a.text : ""), reference: a.prefix === "(", dia: a.kind === "diameter" || a.kind === "radius" || /^[ØM]/.test(a.prefix ?? "") }];
     if (a.type === "callout") {
       const m = /[ØM](\d+(?:[.,]\d+)?)/.exec(a.lines[0] ?? "");
       return m ? [{ id: shortId(i), label: annLabel(views, a), value: Number(m[1].replace(",", ".")), view: a.view, tolerance: a.tol ?? "", reference: false, dia: true }] : [];
@@ -528,7 +547,7 @@ function moveToTitle(doc: CadDoc, idx: number, m: Record<string, unknown>, cls: 
         done.push(tr("nepředepsané „{0}“", String(m.tolerance)));
         continue;
       }
-      if (old && fold(old) !== fold(p.value) && !fold(old).includes(fold(p.value))) {
+      if (old && fold(old) !== fold(p.value) && !fold(old).includes(fold(p.value)) && !isPrefDefault("tolerance", old)) {
         conflicts.push(tr("nepředepsané: v razítku „{0}“, poznámka „{1}“ – ponecháno „{0}“", old, p.value));
         keepConflict(m, "tolerance", old, p.value);
         done.push(tr("nepředepsané „{0}“ (rozpor – ponecháno)", old));
@@ -540,6 +559,12 @@ function moveToTitle(doc: CadDoc, idx: number, m: Record<string, unknown>, cls: 
     }
     const old = typeof m[p.key] === "string" ? (m[p.key] as string).trim() : "";
     // D3: buňka už nese JINOU hodnotu (dřívější poznámka, příkaz razítka, ruční zápis) – první hodnota zůstane, obě se ukážou ⚠
+    // R9a (vlna 24): výchozí hodnota firmy z Nastavení (nový list ji dostal sám) není rozpor – údaj z poznámky ji nahradí
+    if (old && fold(old) !== fold(p.value) && isPrefDefault(p.key, old)) {
+      m[p.key] = p.value;
+      done.push(tr("{0} „{1}“ (místo výchozí „{2}“)", titleDataLabel(p.key), p.value, old));
+      continue;
+    }
     if (old && fold(old) !== fold(p.value)) {
       conflicts.push(tr("{0}: v razítku „{1}“, poznámka „{2}“ – ponecháno „{1}“ (jednu hodnotu zvolte příkazem výkres razítko {3}=\"…\")", titleDataLabel(p.key), old, p.value, TITLE_DATA_CMD[p.key]));
       keepConflict(m, p.key, old, p.value);
@@ -550,6 +575,12 @@ function moveToTitle(doc: CadDoc, idx: number, m: Record<string, unknown>, cls: 
     done.push(`${titleDataLabel(p.key)} „${p.value}“`);
   }
   return tr("„{0}“ → {1} (údaje razítka se nepíšou jako poznámka)", text, done.join(", "));
+}
+
+/** hodnota razítka je výchozí hodnota firmy z Nastavení (obecné tolerance, drsnost, hrany – R9a), kterou nový list dostal sám */
+function isPrefDefault(key: string, v: string): boolean {
+  const pm = sheetPrefs().meta as Record<string, string | undefined>;
+  return (key === "tolerance" || key === "roughness" || key === "edges") && !!pm[key] && fold(pm[key]!) === fold(v);
 }
 
 /** rada pro údaj, který se nepřesune beze ztráty: jedno pole = celý text do jeho buňky, víc polí = hodnoty po polích */
@@ -894,7 +925,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (!res.smart) throw new Error(tr("jádro nevrátilo Chytré kóty"));
       let m = mergeSmart(sheet().annotations, o, res.smart, true)!;
       // B8: pomocná kóta s tolerancí = řetěz přeurčený funkčními rozměry → pomocnou bude funkční rozměr bez tolerance
-      const tolRef = m.annotations.find((a): a is DimA => isChainDim(a) && a.prefix === "(" && !!splitSuffix(a).user.trim());
+      const tolRef = m.annotations.find((a): a is DimA => isChainDim(a) && a.prefix === "(" && (!!a.tolerance || !!splitSuffix(a).user.trim()));
       let overNote = "";
       if (tolRef && o.dimFunctional?.length) {
         const value = dimValue(res.views, tolRef);
@@ -928,7 +959,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         return done({ changed: created, open: false });
       }
       log.push(...dimCheckDetail(dc));
-      return done({ changed: created, open: false, issues: dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentSheet(sheet()) }) });
+      return done({ changed: created, open: false, issues: [...dimCheckIssues(dc, { sheetId: sheet().id, withTol: true, agent: agentSheet(sheet()) }), ...tolRuleIssues(doc, sheet(), res, anns, dc, { agent: agentSheet(sheet()) })] });
     }
     case "dimfill": {
       // doplnit chybějící kóty podle kontroly (= GUI „Přidat kótu“): poloha od hrany dílu / základny, velikost mezi hranami prvku, Ø díry
@@ -1028,7 +1059,6 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       }
       if (hits.length > 1) throw new Error(tr("kóta „{0}“ není jednoznačná ({1}×: {2}) – upřesněte ji id (výkres tolerance a3 …) nebo pohledem (… pohled horní)", cmd.target, hits.length, hits.map((a) => `${shortId(anns.indexOf(a))} ${annLabel(views, a)} (${VIEW_NAME(a.view, so)})`).join(", ")));
       const h = hits[0];
-      const fit = /^[A-Za-z]{1,2}\d/.test(tolS); // lícování (h6, H7, 6H) bez mezery, ±0,1 také bez mezery (ISO 129)
       // pole tolerance ISO 286 (H7, g6, H7/g6): úchylky podle jmenovitého rozměru kóty (výkres uložení je vyžaduje)
       const holeD = h.type === "callout" ? /Ø(\d+(?:[.,]\d+)?)/.exec(h.lines[0] ?? "") : null;
       const iso = parseFit(tolS) && ((h.type === "dim" && h.prefix !== "M") || holeD) ? tolS.replace(/\s+/g, "") : null;
@@ -1038,16 +1068,48 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         if (!iso) throw new Error(tr("uložení ISO 286 patří ke kótě rozměru nebo díry (Ø40, 25, Ø12 skrz) – u závitu použijte výkres tolerance M8 6H"));
         if (!(iso && (iso.includes("/") ? iso.split("/").every((z) => fitDeviations(nominal, z)) : fitDeviations(nominal, iso)))) throw new Error(tr("pole {0} není pro rozměr {1} mm v ISO 286 definováno (tabulky do 500 mm)", tolS, fmtN(nominal)));
       }
+      // C8 / R13 (vlna 24): tolerance kóty je STRUKTUROVANÝ údaj (pole `tolerance` – uložení / úchylky / ± / mezní rozměry),
+      // ne přípona textu; závit: toleranční třída ISO 965 v označení („M20×1,5-6g“ – R11)
+      const structured = h.type === "dim" && h.prefix !== "M" ? parseTolArg(tolS, nominal || dimValue(views, h)) : null;
+      if (h.type === "dim" && h.prefix === "M") {
+        const cls = tolS.replace(/^-/, "");
+        const internal = /^[3-9][GH]/.test(classInText(splitSuffix(h).head) ?? "") || /^[3-9][GH]/.test(cls);
+        const err = threadClassError(cls, internal);
+        if (err) throw new Error(tr("závit {0}: {1}", annLabel(views, h), err));
+      }
       const next = anns.map((a) => {
         if (a.id !== h.id) return a;
         if (a.type === "dim") {
-          // závit: „M20×1,5“ + „-6g“; jinak tolerance za hodnotou. Vygenerovaná část přípony (stoupání, „ (=90)“) zůstane,
-          // dřívější tolerance se nahradí
+          // závit: „M20×1,5“ + „-6g“ (třída nahradí vygenerovanou); jinak strukturované pole a z přípony zmizí dřívější
+          // ručně psaná tolerance (vygenerovaná část – „ (=90)“, závorka – zůstane)
           const p = splitSuffix(a);
-          const t = a.prefix === "M" ? `-${tolS}` : fit || /^[±+-]/.test(tolS) ? tolS : ` ${tolS}`;
-          return { ...a, suffix: `${p.head}${t}${p.tail}`, ...(cmd.show ? { tolShow: cmd.show } : {}) };
+          if (a.prefix === "M") {
+            const pitch = p.head.replace(/-[3-9][A-Za-z](?:[3-9][A-Za-z])?$/, "");
+            return { ...a, suffix: `${pitch}-${tolS.replace(/^-/, "")}${p.tail}` || undefined, ...(cmd.show ? { tolShow: cmd.show } : {}) };
+          }
+          const { tolerance: _old, ...rest } = a;
+          void _old;
+          const suffix = `${p.head}${p.tail}`;
+          return { ...rest, ...(structured!.tol ? { tolerance: structured!.tol } : {}), suffix: suffix || undefined, ...(cmd.show ? { tolShow: cmd.show } : {}) } as DrawingAnnotation;
         }
-        return a.type === "callout" ? { ...a, tol: tolS, ...(cmd.show ? { tolShow: cmd.show } : {}) } : a;
+        // popis díry: tolerance ověřená stejně jako u kóty (žádná tichá oprava), zapsaná jednotně („±0,01“, „H7“); u závitové
+        // díry toleranční třída ISO 965
+        if (a.type === "callout") {
+          const thread = /^(?:\d+×\s*)?M\d/.test(a.lines[0] ?? "");
+          const t = thread ? null : holeD ? parseTolArg(tolS, Number(holeD[1].replace(",", "."))) : null;
+          if (thread) {
+            const cls = tolS.replace(/^-/, "");
+            const err = threadClassError(cls, true);
+            if (err) throw new Error(tr("závit {0}: {1}", a.lines[0], err));
+            // třída patří do označení („M8-6H hl. 12“), ne za popis
+            const l0 = a.lines[0];
+            const line = classInText(l0) ? l0.replace(/-\s*[3-9][A-Za-z](?:[3-9][A-Za-z])?\b/, `-${cls}`) : l0.replace(/^((?:\d+×\s*)?M\d+(?:[.,]\d+)?(?:×\d+(?:[.,]\d+)?)?)/, `$1-${cls}`);
+            return { ...a, lines: [line, ...a.lines.slice(1)] };
+          }
+          const tol = t ? (t.tol ? fmtDimTol(t.tol) : undefined) : tolS;
+          return { ...a, tol, ...(cmd.show ? { tolShow: cmd.show } : {}) };
+        }
+        return a;
       });
       put({ ...sheet(), annotations: next });
       const dev = iso ? fitSuffix(nominal, iso, cmd.show ?? h.tolShow ?? so.fitShow ?? "dev") : "";
@@ -1642,6 +1704,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   for (const i of issues) if (i.level === "error") L.push(issueLine(i));
   // neúplné kóty, funkční prvek bez tolerance, přetolerování (bod 18) → ⚠ / ℹ s kódem na řádku `výkres stav`
   issues.push(...dimCheckIssues(dc, { sheetId: s.id, withTol: true, agent: agentSheet(s) }));
+  // R9–R11 (vlna 24): hlavička tolerancí, tolerance textem, funkční prvky, přednostní uložení, třída závitu
+  issues.push(...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }));
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });

@@ -14,7 +14,8 @@ import { writeZip } from "./formats/zip";
 import { tr } from "./i18n";
 import { generalTolOf } from "./title-block";
 import type { CadDoc } from "./types";
-import { dimExportWarnings, dimsGate, sheetDimCheck } from "./drawing-dimcheck";
+import { agentSheet, dimExportWarnings, dimsGate, sheetDimCheck } from "./drawing-dimcheck";
+import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type DrawingExportOptions = {
@@ -142,7 +143,11 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const dc = has || opts.agent ? sheetDimCheck(doc, out, anns, o) : null;
   // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
   if (opts.agent) dimsGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), dc);
-  const dims = has ? dimExportWarnings(dc) : [];
+  // R9–R11 (vlna 24 – drawing-tolrules.ts): hlavička tolerancí, tolerance textem, funkční prvky, třída závitu – list agenta
+  // s ✗ se nezapíše; ostatní nálezy (⚠ uložení, odhad funkce) jdou do varování exportu
+  const tolIssues = has || opts.agent ? tolRuleIssues(doc, s, res, anns, dc, { agent: opts.agent ? agentSheet(has ? s : undefined) : false }) : [];
+  if (opts.agent) tolGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), tolIssues);
+  const dims = has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, has ? s.meta : undefined)] : [];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)
