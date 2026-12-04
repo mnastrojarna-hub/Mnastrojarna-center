@@ -111,7 +111,8 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`sestava pružina nová [d 2] [De 20] [L0 35] [n 6] [tuhost c] [blok Ln] mezi "A" Ø21 "B" horní [v x y z] [do děr vzoru] [název "P"]\` · \`sestava pružina "P" mezi "A" "B" do děr vzoru\` | nová pružina z tabulky mezi díly (osa z díry / roviny, zámek k A) a kopie do všech děr vzoru (viz „Pružina v sestavě“) |
 | \`pohyb dynamika [čas T] [krok dt] [gravitace -Z\|vyp] [tlumení c] [odraz e]\` · \`pohyb hmotnost "X" kg\` · \`pohyb síla vazba N F\` · \`pohyb kinematika\` | dynamická pohybová studie: síly pružin, gravitace a zadané síly hýbou díly, dorazy s odrazem (viz „Dynamika“) |
 | \`pohyb kvazistatika\` · \`pohyb kinematika\` · \`pohyb automaticky\` · \`pohyb motor … na mezi stop\|chyba\` · \`sestava vazba N preferovat min\|max\|ne\` | režim a úroveň studie, motor na mezi, preferovaná strana meze (viz „Režim studie, priorita podmínek“) |
-| \`sestava pole "X" N rozteč P [směr Y]\` · \`sestava pole "X" kruhové N [osa Z] [v cx cy cz]\` · \`sestava zrcadlit "X" YZ\` · \`sestava šroub "Deska" Ø9 [matice] [bez podložky]\` | pole, zrcadlení, šroubový spoj do díry |
+| \`sestava pole "X" N rozteč P [směr Y]\` · \`sestava pole "X" kruhové N [osa Z] [v cx cy cz]\` · \`sestava zrcadlit "X" YZ [tvar]\` · \`sestava šroub "Deska" Ø9 [matice] [bez podložky]\` | pole, zrcadlení (\`tvar\` = zrcadlový díl, bez volby jen poloha), šroubový spoj do díry |
+| \`sestava odvozený díl [jako "Rám"] [oddělené]\` · \`sestava odvozený obnovit\` | svařenec / odvozený díl ze sestavy v nové záložce (s vazbou na sestavu); obnova po změně sestavy |
 | \`sestava podsestava "A" "B" [jako "…"]\` · \`sestava rozpustit "P"\` · \`sestava upravit "X"\` … \`sestava hotovo\` · \`sestava otevřít "X"\` | podsestavy, úprava dílu v kontextu sestavy |
 | \`kusovník [strukturovaně] [csv]\` · \`rám formy [šířka délka] [dutina X Y H] …\` · \`záložky\` · \`záložka "název"|N\` · \`zavřít záložku\` | kusovník do protokolu, rám vstřikovací formy, záložky dokumentů |
 | \`výkres\` | otevře výkres otevřeného dokumentu v záložce |
@@ -734,8 +735,17 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    po přesunu se vazby přepočítají (přesunutá komponenta drží). \`sestava odebrat "X"\` (i s jejími vazbami),
    \`sestava duplikovat "X" [posun 50 0 0]\`, \`sestava izolovat "X"\`, \`sestava zobrazit vše\`.
 7. \`sestava pole "X" 4 rozteč 25 [směr Y|dx dy dz]\`, \`sestava pole "X" kruhové 6 [úhel 360] [osa Z] [v cx cy cz]\` (kopie
-   „X (2)“…), \`sestava zrcadlit "X" YZ [odsazení N]\`, \`sestava šroub "Deska" Ø9|F8 [matice] [bez podložky] [obráceně]\` –
+   „X (2)“…), \`sestava zrcadlit "X" YZ [odsazení N] [tvar|poloha]\`, \`sestava šroub "Deska" Ø9|F8 [matice] [bez podložky] [obráceně]\` –
    šroub ISO 4762 podle průměru díry, délka podle tloušťky, hlava nahoře (\`obráceně\` = dole), vazba Souosost.
+   **Zrcadlení komponenty (Q-U07):** bez volby (\`poloha\`) se zrcadlí jen poloha počátku a natočení – tvar dílu zůstává
+   (zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek). \`tvar\` (EN \`geometry\`, DE \`geometrisch\`)
+   = **zrcadlový díl**: přesný zrcadlový obraz (levý × pravý díl), nová položka kusovníku „X (zrcadlový)“ bez čísla výkresu.
+   Protokol vypíše \`rozsah X 55…60 · Y … · Z …\` kopie – pouzdro X0…5 na X−60 zrcadlené podle YZ: \`tvar\` X55…60, \`poloha\` X60…65.
+   **Svařenec / odvozený díl (GUI-B09):** \`sestava odvozený díl [jako "Rám"] [oddělené]\` (EN \`assembly derived part\`,
+   DE \`baugruppe abgeleitet teil\`) založí v nové záložce díl „Sestava – svařenec“ s prvkem Odvozený díl ze sestavy: komponenty
+   na svých místech sloučené do jednoho tělesa (\`oddělené\` = více objemů v jednom dílu). Vazba na zdroj: po změně dílu
+   \`sestava obnovit vše\` v sestavě, potom v odvozeném dílu \`sestava odvozený obnovit\` (✓ obnoven / ✓ už odpovídá / ℹ sestava
+   není otevřená). V aplikaci tlačítko **Svařenec / odvozený díl** (karta Sestava) a ve formuláři prvku **Obnovit ze sestavy**.
 8. \`sestava podsestava "A" "B" [jako "Vedení"]\` (vazby se převedou), \`sestava rozpustit "Vedení"\`;
    \`sestava upravit "Čep"\` → další řádky pracují s dílem (\`díra 3 skrz v 0 0\`…) → \`sestava hotovo\` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); \`sestava otevřít "Čep"\` = kopie v nové záložce.

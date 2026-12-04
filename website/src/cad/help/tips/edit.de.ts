@@ -644,4 +644,12 @@ export default {
     cmd: "formaufbau 246 296",
     note: "Der Formaufbau öffnet sich in einem neuen Tab; Einsätze danach hinzufügen (Teil / Modell einfügen).",
   },
+  // ── Baugruppe › Teil aus Baugruppe (GUI-B09) ──
+  derive: {
+    what: "Legt im neuen Tab das Teil „Baugruppe – Schweißgruppe“ an: die Teile der Baugruppe an ihren Stellen zu einem Körper vereinigt.",
+    when: "Eine Schweißgruppe oder ein anderes Teil, das als Ganzes aus den Baugruppenteilen gefertigt wird.",
+    steps: ["Teile zusammenbauen (Verknüpfungen, Lagen).", "Auf Schweißgruppe / abgeleitetes Teil klicken.", "Nach einer Änderung der Baugruppe das Feature öffnen und Aus Baugruppe aktualisieren klicken."],
+    cmd: "baugruppe abgeleitet teil",
+    note: "Das Teil merkt sich die Baugruppe; im Formular wählen Sie Vereinigen (Schweißgruppe) × Getrennte Volumen.",
+  },
 } satisfies Record<string, MicroTip>;

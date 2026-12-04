@@ -644,4 +644,12 @@ export default {
     cmd: "moldbase 246 296",
     note: "The base opens in a new tab; add inserts to it afterwards (Insert part / model).",
   },
+  // ── Assembly › Part from assembly (GUI-B09) ──
+  derive: {
+    what: "Creates the part “Assembly – weldment” in a new tab: the assembly parts in their places merged into one body.",
+    when: "A weldment or another part made as a whole from the assembly parts.",
+    steps: ["Assemble the parts (mates, positions).", "Click Weldment / derived part.", "After the assembly changes, open the feature and click Refresh from assembly."],
+    cmd: "assembly derived part",
+    note: "The part remembers the assembly; the feature form switches Merge (weldment) × Separate volumes.",
+  },
 } satisfies Record<string, MicroTip>;

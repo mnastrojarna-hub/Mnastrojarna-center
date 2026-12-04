@@ -10,4 +10,5 @@ import "./weld";
 import "./sheetmetal-form";
 import "./springs";
 import "./gears";
+import "./derived";
 export * from "./registry";

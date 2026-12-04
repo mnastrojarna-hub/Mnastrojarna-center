@@ -35,6 +35,7 @@ import {
   type HoleCyl,
   holePlan,
 } from "./assembly";
+import { derivedData, derivedPartDoc, isDerived, refreshDerived } from "./derived-part";
 import {
   aliasProblem,
   renameProblem,
@@ -143,6 +144,8 @@ export type AsmEnv = {
   onFacesTruncated?: (key: string, limit: number) => void;
   /** výsledky pohybové studie podle dokumentu: úložiště pracovního prostoru a klíč dokumentu, se kterým prostředí pracuje (cad/motion-cache.ts) */
   motion?: MotionSlot;
+  /** sestava otevřená v záložce podle názvu – odvozený díl ze sestavy (GUI-B09, `sestava odvozený obnovit`) */
+  asmOf?: (name: string) => CadDoc | null;
   /** díl otevřený v záložce podle názvu (`Workspace.findPart`) – zastaralé kopie a `sestava obnovit` (asm-refresh.ts, bod 22g) */
   partOf?: (name: string) => CadDoc | null;
 };
@@ -1106,6 +1109,22 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "refresh":
       asmOnly();
       return refreshCmd(d, cmd, env, log, (doc) => resolve(doc));
+    case "derive": {
+      // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce; v odvozeném dílu `obnovit` převezme stav sestavy
+      const asmOf = env.asmOf ?? (() => null);
+      if (cmd.refresh || d.kind !== "assembly") {
+        if (!d.features.some(isDerived)) throw new Error(tr("sestava odvozený obnovit: díl „{0}“ nemá prvek Odvozený díl ze sestavy – odvozený díl vznikne v sestavě: sestava odvozený díl", d.name));
+        const r = refreshDerived(d, asmOf);
+        for (const n of r.missing) log.push(tr("ℹ sestava „{0}“ není otevřená – odvozený díl zůstává ze stavu převzetí (otevřete sestavu a obnovte)", n));
+        for (const n of r.current) log.push(tr("✓ odvozený díl už odpovídá sestavě „{0}“", n));
+        for (const n of r.refreshed) log.push(tr("✓ odvozený díl obnoven ze sestavy „{0}“ ({1} komponent)", n, derivedData(asmOf(n)!).count));
+        return done(r.doc, r.refreshed.length > 0);
+      }
+      const part = derivedPartDoc(d, { name: cmd.name, join: cmd.join });
+      const data = part.features[0].type === "ext" ? (part.features[0].data as { count: number }) : { count: 0 };
+      log.push(tr("✓ odvozený díl „{0}“ ze sestavy „{1}“ v nové záložce: {2} komponent {3} – vazba na sestavu: po změně sestavy „Obnovit ze sestavy“ (text sestava odvozený obnovit)", part.name, d.name, data.count, cmd.join === "fuse" ? tr("sloučeno do jednoho tělesa (svařenec)") : tr("jako oddělené objemy")));
+      return done(part, true, { newTab: true });
+    }
     case "moldbase": {
       const p = cmd.params;
       const doc = moldBase(p, cmd.name ?? tr("Rám formy {0}×{1}", p.width, p.length));

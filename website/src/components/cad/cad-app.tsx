@@ -76,6 +76,8 @@ import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import { ShareCta } from "./share-cta";
 import { CommandPalette, type Command } from "./command-palette";
 import { extPickOf, getExtUi, type ExtActionApi } from "./ext";
+import { setDerivedAsmLookup } from "./ext/derived-ui";
+import { asmDocOf } from "@/cad/derived-part";
 import { weldFaceColors } from "@/cad/ext/weld-colors";
 import { extendMncad, runApiCmd, textSelectionNote, type ApiHost } from "./agent-api-host";
 import { LibraryDialog } from "./library-dialog";
@@ -971,6 +973,11 @@ export function CadApp() {
   const cancelRef = useRef<() => void>(() => undefined);
   const runAgentRef = useRef(runAgentText);
   runAgentRef.current = runAgentText;
+  // GUI-B09: formulář odvozeného dílu čte sestavy záložek (stav vazby na zdroj, Obnovit ze sestavy)
+  useEffect(() => {
+    setDerivedAsmLookup((n) => asmDocOf(engineRef.current?.ws.listDocs().map((x) => x.doc) ?? [], n));
+    return () => setDerivedAsmLookup(() => null);
+  }, []);
   /** textový stav aktivního dokumentu (konzole, window.mncad.status) – tentýž výpočet jako příkaz `stav` (engine/asm-status.ts) */
   const agentStatus = () => presentStatusText(engineRef.current!.ws, cad, { onParts: () => setAsmVer((v) => v + 1) });
   // kolo 7 (bod 21): window.mncad.status() uvádí i zobrazení modelu (view=webgl|soft, projekce) – stav prostředí, ne modelu
@@ -3830,6 +3837,8 @@ export function CadApp() {
         ],
       },
       { label: tr("Formy"), items: [{ id: "mold", label: tr("Rám formy"), icon: "layers", tone: "create", onClick: () => setMoldOpen(true), hint: tr("kompletní rám vstřikovací formy") }] },
+      // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce (táž cesta jako text `sestava odvozený díl`)
+      { label: tr("Díl ze sestavy"), items: [{ id: "derive", label: tr("Svařenec / odvozený díl"), icon: "asm-derived" as CadIconName, tone: "create", disabled: !(doc.components?.length ?? 0), why: tr("Sestava zatím nemá komponenty."), onClick: () => void runAgentRef.current("sestava odvozený díl").then((out) => flash(String(out).split("\n").find((l) => /odvozený díl/.test(l)) ?? tr("Odvozený díl vytvořen.")), (e) => flash((e as Error).message)), hint: tr("díly sestavy na svých místech jako jeden díl s vazbou na sestavu") }] },
       {
         label: tr("Vazby"),
         big: 0,
