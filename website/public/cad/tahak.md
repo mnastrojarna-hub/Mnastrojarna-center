@@ -25,14 +25,14 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 ## Pružiny a pohyb
 `sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` („do děr vzoru“ = do všech děr) · `sestava pružiny`
 `pohyb motor lineární vazba 2 20..12 krok 4 kolize` (vazba 2 = Vzdálenost; motor nejde na Kontakt) · `pohyb stav` · `pohyb dynamika čas 0,1 gravitace -Z` · `pohyb hmotnost "K48" 2,5` · `pohyb kinematika`
-Šroub do díry až po dynamice (volný díl by v gravitaci spadl): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
+Šroub do díry až po dynamice (volný díl by spadl): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
 
 ## Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
 `výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ## Výstupy a odkazy
-`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
+`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
 
 ## 2D výkres
 `2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`

@@ -214,15 +214,25 @@ export function parseDims(text: string): DimSpec[] {
 }
 
 /* ───────────────────────── id entit ───────────────────────── */
+/**
+ * Přípona textových id v živé relaci (vlna 24 kolo 5, OPP-2): dva lidé, kteří současně přidají entitu textem do téže skici,
+ * by oba dostali `e3` a slily by se v jednu. Zakladatel relace má id bez přípony, ostatní zapisující písmeno (`e3b`).
+ * Mimo živou relaci null → beze změny.
+ */
+let textIdTag: (() => string) | null = null;
+export function setTextIdTag(fn: (() => string) | null) {
+  textIdTag = fn;
+}
 /** Krátká id (`e1`, `e2`…) pro entity zadané textem: v pořadí vzniku, za nejvyšším `eN` ve skice, bez kolize s jinými id. */
 export function withTextIds(existing: SketchEntity[], added: SketchEntity[]): SketchEntity[] {
   const used = new Set(existing.map((e) => e.id));
-  let n = existing.reduce((m, e) => Math.max(m, Number(/^e(\d+)$/.exec(e.id)?.[1] ?? 0)), 0);
+  const tag = textIdTag?.() ?? "";
+  let n = existing.reduce((m, e) => Math.max(m, Number((textIdTag ? /^e(\d+)[a-z]?$/ : /^e(\d+)$/).exec(e.id)?.[1] ?? 0)), 0);
   return added.map((e) => {
     do n++;
-    while (used.has(`e${n}`));
-    used.add(`e${n}`);
-    return { ...e, id: `e${n}` };
+    while (used.has(`e${n}${tag}`));
+    used.add(`e${n}${tag}`);
+    return { ...e, id: `e${n}${tag}` };
   });
 }
 /** „e1–e4“ pro souvislou řadu, jinak výčet */

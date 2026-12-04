@@ -23,7 +23,7 @@ Teil prüfen: `status` · `messen körper` · `messen bohrungen` · `prüfen`
 `baugruppe verknüpfung konzentrisch "K48" Ø20 "D1" Ø21` · `baugruppe verknüpfung abstand "K48" -Z "D1" oben wert 20` · `baugruppe verknüpfungen` · `kollision` · `stückliste` · `prüfen baugruppe`. Sonst: `baugruppe verknüpfung kontakt "K48" -Z "D1" oben` · `baugruppe naht "K48" "D1" a3` (Schweißsymbol)
 
 ## Federn und Bewegung
-`baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten` („alle bohrungen“ = jede Bohrung des Musters) · `baugruppe federn`
+`baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten` („alle bohrungen“ = jede Bohrung) · `baugruppe federn`
 `bewegung antrieb linear verknüpfung 2 20..12 schritt 4 kollision` (Verknüpfung 2 = Abstand; kein Antrieb auf Kontakt) · `bewegung status` · `bewegung dynamik zeit 0,1 schwerkraft -Z` · `bewegung masse "K48" 2,5` · `bewegung kinematik`
 Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9`. Sonst: `bewegung antrieb dreh "K48" 0..360 schritt 5`
 
@@ -32,7 +32,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 `zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG / ARBEITSSTAND). Sonst (Baugruppe): `zeichnung stückliste ja`
 
 ## Ausgaben und Links
-`speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf` und `--share`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`
+`speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`
 
 ## 2D-Zeichnung
 `2d neu "Profil"` · `2d linie 0,0 100,0 @0,50` · `2d kreis 50,25 20` · `2d exportieren dwg`

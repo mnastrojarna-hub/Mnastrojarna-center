@@ -31,6 +31,7 @@ import { emptyDoc, type CadDoc, type Feature } from "../types";
 import { loadsModel, modelTail } from "../engine/accept";
 import { CODE_RE, codeEntry } from "../engine/codes";
 import { memoryFileSink, memoryFileSource, MissingInputError, OutPathError, safeFileName, type EngineHost, type FileSink, type MemoryFiles, type OutWrite } from "../engine/host";
+import { liveAttach, type LiveRun, type LiveRunRequest } from "./live-run";
 import { MemoryWorkspace, loadWorkspace } from "../engine/memory-workspace";
 import { readDocument } from "../engine/open-file";
 import { ReportBuilder } from "../engine/protocol";
@@ -106,6 +107,8 @@ export type JobRequest = {
   allowEmpty?: boolean;
   /** id běhu (vlna 22, bod 12): `mncad run` = `r1`, `mncad serve` = id úlohy `j<n>` – `RunReport.run.id`, Σ `run=` */
   runId?: string;
+  /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
+  live?: LiveRunRequest;
 };
 
 export type ToJob = { t: "run"; id: number; req: JobRequest } | { t: "selftest"; id: number } | { t: "close" };
@@ -128,7 +131,8 @@ export type FromJob =
 /** háčky průběhu – hlídač z nich zná rozpracovanou operaci a poslední stav */
 export type RunHooks = {
   opStart(line: number | null, op: string): void;
-  opEnd(line: number | null, op: string, ms: number): void;
+  /** `cur` = rozpracovaný dokument běhu a jeho záložka (engine/run.ts) – živá relace `--live` */
+  opEnd(line: number | null, op: string, ms: number, cur?: { doc: CadDoc; tab: string | null }): void;
 };
 export type JobRunOptions = { strict: StrictOpt; open: string[]; allowEmpty?: boolean };
 /** podpis smyčky běhu CLI / HTTP (`engineRun` = `--open` + engine `runInto`) */
@@ -193,7 +197,7 @@ export const engineRun: JobRunner = async (ws, text, host, rb, o, hooks) => {
     preloaded,
     hooks: {
       opStart: (line, op) => hooks.opStart(line, op),
-      opEnd: (line, op, ms) => hooks.opEnd(line, op, ms),
+      opEnd: (line, op, ms, cur) => hooks.opEnd(line, op, ms, cur),
     },
   });
 };
@@ -479,18 +483,29 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   if (req.resume) rb.code("session.history");
   let sentEntries = 0;
   let sentFiles = 0;
+  // L5: živá relace – dokument záložky relace dovnitř, po každé operaci změna ven (cli/live-run.ts)
+  let live: LiveRun | null = null;
+  if (req.live) {
+    try {
+      live = await liveAttach(req.live, ws, rb);
+    } catch (e) {
+      post({ t: "failed", id, error: errText(e) });
+      return;
+    }
+  }
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
       applyFault(st, "op");
     },
-    opEnd(line, op, ms) {
+    opEnd(line, op, ms, cur) {
       const files = writtenList();
       const mem = memorySample();
       publishWasmHeap(st.init.memSab, mem.heapMB);
       post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: files.slice(sentFiles), mem });
       sentEntries = rb.entries.length;
       sentFiles = files.length;
+      live?.sync(cur);
     },
   };
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)
@@ -501,7 +516,9 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // listy výkresů spočítané v běhu (`výkres export pdf dokument`) převezme `--formats pdf` téhož dokumentu (jen v tomto běhu)
   const closeSheets = sheetCacheScope();
   try {
-    await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume }, hooks);
+    await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
+    if (live) await live.finish();
+    live = null;
     const fin = await finishRun(ws, host, rb, { formats: req.formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict }, hooks);
     if (sink instanceof CliFileSink) for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
     // pojistka přísného režimu: ⚠/✗ v přísném úseku z jakékoli cesty, kterou smyčka nezastavila, je STOP (hlavička, JSON
@@ -517,6 +534,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     const session = req.saveSession ? ws.save() : undefined;
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {
+    if (live) await live.finish().catch(() => undefined);
     closeSheets();
     stopProgress();
   }

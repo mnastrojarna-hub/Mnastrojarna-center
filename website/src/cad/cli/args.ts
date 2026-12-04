@@ -49,6 +49,10 @@ export type RunArgs = {
   maxMem: number;
   progress: boolean;
   noOutputOnError: boolean;
+  /** L5: živá relace – odkaz / kód pozvánky, jméno agenta, záložka */
+  live?: string;
+  liveName?: string;
+  liveTab?: string;
 };
 export type ServeArgs = {
   cmd: "serve";
@@ -129,6 +133,9 @@ const RUN_SPEC: Record<string, Spec> = {
   "max-mem": { kind: "value" },
   progress: { kind: "flag" },
   "no-output-on-error": { kind: "flag" },
+  live: { kind: "value" },
+  "live-name": { kind: "value" },
+  "live-tab": { kind: "value" },
 };
 const SERVE_SPEC: Record<string, Spec> = {
   port: { kind: "value" },
@@ -300,6 +307,9 @@ export function parseArgs(argv: string[]): CliArgs {
       maxMem: intOpt(p, "max-mem", DEFAULTS.maxMem, 0, 1_048_576),
       progress: p.opts.has("progress"),
       noOutputOnError: p.opts.has("no-output-on-error"),
+      ...(str("live") !== undefined ? { live: str("live")!.trim() } : {}),
+      ...(str("live-name") !== undefined ? { liveName: str("live-name")!.trim().slice(0, 40) } : {}),
+      ...(str("live-tab") !== undefined ? { liveTab: str("live-tab")!.trim() } : {}),
     };
   }
   if (cmd === "serve") {
@@ -339,6 +349,7 @@ export function usageText(): string {
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",
     "            [--timeout 300] [--max-mem 2048] [--progress] [--no-output-on-error]",
+    "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900]",
     "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
@@ -348,6 +359,7 @@ export function usageText(): string {
     tr("Protokol: stručný (≤ 2 048 B, přebytek v protocol-full.txt), --json = jeden JSON objekt, --full = celý protokol."),
     tr("mncad help guide = celý návod pro AI agenty · mncad help commands = seznam textových příkazů"),
     tr("mncad help cheat = tahák pro agenty (≤ 5 kB) · mncad help search <slova> = hledání v návodu, příkazech a příručce"),
+    tr("Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní."),
     tr("Prostředí: MNCAD_LANG = jazyk · MNCAD_WASM = jádro replicad_single.wasm jinde než vedle mncad.mjs · MNCAD_FONTS = složka písem · MNCAD_ORIGIN = adresa odkazů"),
   ].join("\n");
 }

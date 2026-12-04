@@ -1,0 +1,183 @@
+# vlna 24, kolo 5 – živý sdílený odkaz (K13): panel, pozvánky s QR, připojení, řízení pohledu
+(vy – změnit jméno)	(you – change name)
+{0} má jinou verzi aplikace – obnovte stránku, ať se model počítá stejně.	{0} has a different app version – reload the page so the model is computed the same way.
+{0} se připojil(a) k živé relaci.	{0} joined the live session.
+{0} vede – sledovat?	{0} is leading – follow?
++ Pozvánka k nahlížení	+ View invitation
++ Pozvánka k úpravám	+ Edit invitation
+Ano, ukončit pro všechny	Yes, end for everyone
+Druh odkazu	Link type
+Jen k nahlížení	View only
+K úpravám	Can edit
+Každý má vlastní pohled; úpravy se slévají živě.	Everyone has their own view; edits are merged live.
+Každý sám	Everyone on their own
+Kdo s pozvánkou přišel, bude odpojen; nově se s ní nikdo nepřipojí	Whoever came with this invitation will be disconnected; nobody can join with it any more
+Kód nebo odkaz živé relace	Live session code or link
+Kód živé relace	Live session code
+Kód živé relace má 10 znaků (písmena a číslice) – nebo vložte celý odkaz.	A live session code has 10 characters (letters and digits) – or paste the whole link.
+nahlíží	viewing
+Nahlížíte: vidíte vše živě, ale úpravy se ostatním neposílají. Pro vlastní úpravy použijte Odloučit.	You are viewing: you see everything live, but your edits are not sent to others. Use Detach to edit on your own.
+např. Petr Novák	e.g. Peter Smith
+Neplatné pozvánky ({0})	Invalid invitations ({0})
+Obnovit	Reload
+obnovuji spojení…	reconnecting…
+Obnovuji spojení…	Reconnecting…
+Odejít z relace	Leave the session
+Odkaz (snímek)	Link (snapshot)
+Odkaz k nahlížení	View link
+Odkaz k úpravám	Edit link
+Odkaz zkopírován – pošlete ho kolegovi.	Link copied – send it to your colleague.
+Odloučeno – pracujete na vlastní kopii, živá relace běží dál bez vás.	Detached – you are working on your own copy, the live session continues without you.
+Odloučit	Detach
+Odloučit / odejít	Detach / leave
+offline	offline
+Offline – pracujete dál u sebe	Offline – you keep working locally
+Ostatní mohou sledovat můj pohled, záložku a výběr – jako sdílená obrazovka.	Others can follow my view, tab and selection – like a shared screen.
+Otevřete ho i v telefonu (QR kód) – nové pozvánky vydává zakladatel relace.	Open it on your phone too (QR code) – new invitations are issued by the session founder.
+Platnost pozvánky vypršela – dokumenty vám zůstaly jako místní kopie.	The invitation has expired – the documents stay with you as a local copy.
+Platnost pozvánky vypršela – požádejte o novou.	The invitation has expired – ask for a new one.
+Pošlete odkaz nebo ukažte QR kód telefonu. Obsah je šifrovaný v prohlížeči, klíč je jen v odkazu. Kdo má odkaz jen k nahlížení, nemůže nic zapsat.	Send the link or show the QR code to a phone. The content is encrypted in the browser, the key is only in the link. Whoever has a view-only link cannot write anything.
+Pozvánka zneplatněna – kdo s ní přišel, byl odpojen; ostatní pokračují s novými klíči.	Invitation revoked – whoever came with it was disconnected; the others continue with new keys.
+Pozvat (odkaz a QR kód)	Invite (link and QR code)
+Pozvat do živé relace	Invite to the live session
+Přetáhnout panel	Drag the panel
+Připojení se nezdařilo (síť) – zkuste to znovu.	Joining failed (network) – try again.
+Připojit	Join
+Připojit se k živé relaci	Join the live session
+Připojuji…	Joining…
+Pustit	Let go
+QR kód pro telefon	QR code for a phone
+Relace je plná (nejvýš 10 účastníků).	The session is full (at most 10 participants).
+Relace skončila	Session ended
+Řízení pohledu	View control
+Řízení pohledu: Každý sám	View control: Everyone on their own
+Schovat panel živé relace	Hide the live session panel
+Sledování ukončeno (vlastní pohled). Vrátit se lze v panelu živé relace.	Following stopped (own view). You can return in the live session panel.
+Sledovat	Follow
+Sledovat: {0}	Follow: {0}
+sleduje {0}	follows {0}
+Sleduji: {0}	Following: {0}
+spojeno	connected
+Tato pozvánka byla zneplatněna – požádejte o novou.	This invitation has been revoked – ask for a new one.
+Účastníci ({0} z 10)	Participants ({0} of 10)
+Účastníci ({0})	Participants ({0})
+Ukončit pro všechny	End for everyone
+Ukončit relaci	End the session
+Ukončit živou relaci	End the live session
+upravuje	editing
+Uvidíte živě model, výkres i všechny záložky kolegy. Vaše jméno a barvu uvidí ostatní u vašeho kurzoru.	You will see your colleague's model, drawing and all tabs live. Others will see your name and colour at your cursor.
+Váš odkaz do relace	Your link to the session
+Vaše jméno	Your name
+Vaše pozvánka byla zneplatněna – dokumenty vám zůstaly jako místní kopie.	Your invitation was revoked – the documents stay with you as a local copy.
+vede	leads
+Vedu	I lead
+Vedu já	I lead
+Všem se relace ukončí; každému zůstane poslední stav jako místní kopie. Pozvánky přestanou platit.	The session ends for everyone; each keeps the last state as a local copy. Invitations stop being valid.
+vypršela	expired
+Vznikne vaše kopie, živá relace běží dál. Dostanete klasický sdílený odkaz (snímek) na svou kopii.	You get your own copy, the live session continues. You will get a classic shared link (snapshot) to your copy.
+Zadejte své jméno – ostatní ho uvidí u vašeho kurzoru.	Enter your name – others will see it at your cursor.
+Zahozena nepodepsaná změna – nahlížející odkaz nemůže zapisovat.	An unsigned change was discarded – a view link cannot write.
+Zakládám živou relaci…	Starting the live session…
+zakladatel	founder
+Zakladatel	Founder
+Zakladatel má jinou verzi aplikace – obnovte stránku (F5).	The founder has a different app version – reload the page (F5).
+Zatím nikdo další – pozvěte kolegu tlačítkem Pozvat.	Nobody else yet – invite a colleague with the Invite button.
+zneplatněna	revoked
+Zneplatnit	Revoke
+Znovu sledovat {0}	Follow {0} again
+Živá relace – rozbalit panel	Live session – expand the panel
+Živá relace nenalezena: zkontrolujte kód, nebo zakladatel relace teď není připojen (relaci drží jeho otevřený CAD).	Live session not found: check the code, or the session founder is not connected right now (the session is held by their open CAD).
+Živá relace skončila – dokumenty vám zůstaly jako místní kopie.	The live session has ended – the documents stay with you as a local copy.
+Živě	Live
+Živé sdílení není v této instalaci zapnuté.	Live sharing is not enabled in this installation.
+živě-nahlížení	live-view
+živě-úpravy	live-edit
+Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.	Live: your colleague sees the model, drawing and all tabs in real time and can edit with you.
+Živou relaci se nepodařilo založit: {0}	Could not start the live session: {0}
+# vlna 24, kolo 5 – etapa 2: společné úpravy (přepsání, Vrátit moji, kdo co změnil), řízení pohledu, ukázat prstem, odebrat účastníka
+{0} odebrán(a) z relace; jeho/její pozvánka je zneplatněná.	{0} removed from the session; their invitation is revoked.
+{0} odebrán(a) z relace. Pozvánku sdílí další účastníci – pro trvalé odebrání ji zneplatněte.	{0} removed from the session. Other participants share the invitation – revoke it to remove them for good.
+{0} položek	{0} items
+{0} převzal(a) řízení – sledujete jeho/její pohled (Pustit = vlastní pohled).	{0} took control – you are following their view (Release = your own view).
+{0} řízení nepředal(a).	{0} did not hand over control.
+{0} smazal(a) {1}, který jste právě upravoval(a).	{0} deleted {1}, which you were just editing.
+{0} vám předal(a) řízení – vedete; ostatní sledují váš pohled.	{0} handed control to you – you are leading; others follow your view.
+{0} změnil(a) {1}: {2} → {3}	{0} changed {1}: {2} → {3}
+{0} změnil(a) model – výkres je zastaralý. Přepočítejte ho tlačítkem „Přepočítat výkres“ nad listem.	{0} changed the model – the drawing is outdated. Recompute it with “Recompute drawing” above the sheet.
+{0} žádá o řízení pohledu	{0} asks for view control
+dokument	document
+entity skici	sketch entities
+hloubka	depth
+Kdo co změnil ({0})	Who changed what ({0})
+komponenty	components
+kóty a poznámky	dimensions and notes
+listy výkresu	drawing sheets
+proměnné	variables
+Předat	Hand over
+Předat řízení	Hand over control
+Předat řízení pohledu – {0} povede, vy budete sledovat	Hand over view control – {0} will lead, you will follow
+Převzít řízení	Take control
+Sledování neblokuje úpravy – měnit model můžete i při sledování. Ukázat místo ostatním: Alt+klik (na dotyku dlouhý stisk).	Following does not block editing – you can change the model while following. Point a spot out to others: Alt+click (long press on touch).
+Vede {0}	{0} is leading
+vlastnosti	properties
+Vrátit moji	Restore mine
+Vrátit prvek	Restore item
+Vrátit už nejde – prvek se mezitím změnil nebo zmizel.	Cannot restore any more – the item changed or disappeared in the meantime.
+výraz	expression
+Vyžádat řízení	Request control
+Zakladatel vás odebral z živé relace – dokumenty vám zůstaly jako místní kopie.	The host removed you from the live session – you keep the documents as a local copy.
+záložky	tabs
+Žádost o řízení odeslána – {0} ji potvrdí.	Control request sent – {0} will confirm it.
+# vlna 24, kolo 5 – K13 etapa 3: nouzový režim, OTISK, agent v živé relaci (CLI --live, živě …)
+jen nahlíží	view only
+k nahlížení	to view
+k úpravám	to edit
+nejste v živé relaci	you are not in a live session
+omezené spojení – nouzový režim přes web (pomalejší, nic se neztratí)	limited connection – fallback mode via the website (slower, nothing is lost)
+platnost pozvánky do živé relace vypršela	the live session invitation has expired
+pozvánka do živé relace byla zneplatněna	the live session invitation was revoked
+pozvánky	invitations
+připojení k živé relaci selhalo: {0}	joining the live session failed: {0}
+spojení	connection
+Týž model ({0}) se u účastníka {1} spočítal jinak: objem {2} / {3} mm³, plochy {4} / {5}, hrany {6} / {7} (vy / kolega). Obnovte stránku; nesouhlasí-li dál, porovnejte verze aplikace.	The same model ({0}) computed differently for {1}: volume {2} / {3} mm³, faces {4} / {5}, edges {6} / {7} (you / colleague). Reload the page; if it still differs, compare the app versions.
+účastníci	participants
+v živé relaci není dokument k práci	the live session has no document to work on
+v živé relaci není záložka „{0}“	the live session has no tab “{0}”
+Zakladatel živou relaci ukončil – požádejte o novou pozvánku.	The host ended the live session – ask for a new invitation.
+živá relace byla ukončena	the live session was ended
+živá relace je plná (nejvýš 10 účastníků)	the live session is full (at most 10 participants)
+živá relace má jinou verzi protokolu	the live session uses a different protocol version
+živá relace nenalezena (kód, nebo zakladatel není připojen)	live session not found (code, or the host is not connected)
+Živá relace obnovena i se změnami ostatních účastníků.	Live session restored, including the other participants' changes.
+Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní.	Live session: --live <link /l#CODE or code> = join as a participant (name --live-name, default Agent; tab --live-tab); the script works on the session document and the others see every operation at once.
+Živě – nouzový režim (pomalejší)	Live – fallback mode (slower)
+živě:	live:
+živě: jen nahlížel(a), odpojeno	live: viewed only, disconnected
+živě: kód živé relace má 10 znaků (písmena a číslice) – nebo vložte celý odkaz	live: a live session code has 10 characters (letters and digits) – or paste the whole link
+živě: nejste v živé relaci	live: you are not in a live session
+živě: odesláno změn {0}, odpojeno (relace běží dál)	live: {0} changes sent, disconnected (the session continues)
+živě: odpojeno – relace běží dál, dokumenty zůstaly jako místní kopie	live: disconnected – the session continues, the documents stay as local copies
+živě: připojeno jako „{0}“ ({1})	live: joined as “{0}” ({1})
+živě: připojeno jako „{0}“ ({1}), záložka „{2}“ – {3}	live: joined as “{0}” ({1}), tab “{2}” – {3}
+živě: relace běží	live: the session is running
+živě: relace ukončena všem	live: the session was ended for everyone
+živě: relaci se nepodařilo založit	live: the session could not be started
+živě: relaci ukončí jen zakladatel („živě odejít“ = odpojit se)	live: only the host can end the session (“live leave” = disconnect)
+živě: už jste v živé relaci – nejdřív „živě odejít“	live: you are already in a live session – first “live leave”
+Jméno shodné se zakladatelem – nejde o zakladatele relace	Same name as the session owner – this is not the owner
+⚠ není zakladatel	⚠ not the owner
+Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie). Jeho pozvánka přestane platit, ostatní zůstanou připojení; pro nové příchozí vznikne náhradní.	Disconnect the participant from the session (they keep the documents as a copy). Their invite stops working, the others stay connected; a replacement invite is created for newcomers.
+{0} odebrán(a) z relace. Jeho/její pozvánka přestala platit; ostatní zůstali připojeni s novými klíči. Pro nové příchozí je náhradní pozvánka (nový kód a QR).	{0} was removed from the session. Their invite no longer works; the others stayed connected with new keys. Newcomers get a replacement invite (new code and QR).
+{0} odebrán(a) z relace. Nešlo doložit, se kterou pozvánkou přišel(a) – všechny dosavadní pozvánky přestaly platit a místo nich jsou nové (nový kód a QR). Ostatní zůstali připojeni s novými klíči.	{0} was removed from the session. It could not be proven which invite they used – all previous invites stopped working and were replaced by new ones (new code and QR). The others stayed connected with new keys.
+dialog {0}	dialog {0}
+formulář {0}	form {0}
+neplatí – odebrán(a) {0}; nahrazena novou	invalid – {0} removed; replaced by a new one
+Nová – místo pozvánky, kterou měl(a) {0}	New – replaces the invite {0} had
+Odkaz se změnil: zakladatel odebral jednoho z účastníků a pozvánka, se kterou jste přišli, přestala platit. Vy zůstáváte připojeni; kolegy zvěte tímto novým odkazem (nový kód i QR).	Your link changed: the host removed one of the participants and the invite you came with stopped working. You stay connected; invite colleagues with this new link (new code and QR).
+panel {0}	panel {0}
+Po odebrání účastníka přestala jeho pozvánka platit. Kdo s ní už byl připojen, zůstal (dostal nové klíče). Nové kolegy zvěte novou pozvánkou – má nový kód i QR.	After a participant was removed, their invite stopped working. Whoever was already connected with it stayed (they received new keys). Invite new colleagues with the new invite – it has a new code and QR.
+skica	sketch
+Stará pozvánka přestala platit po odebrání účastníka – kdo byl připojen, zůstal; noví se připojí touto	The old invite stopped working after a participant was removed – whoever was connected stayed; newcomers join with this one
+textové příkazy (agent)	text commands (agent)
+Zakladatel odebral jednoho z účastníků – zůstáváte připojeni s novými klíči. Pozvánka, se kterou jste přišli, byla nahrazena: váš odkaz je teď {0}	The host removed one of the participants – you stay connected with new keys. The invite you came with was replaced: your link is now {0}
+{0} – výběr	{0} – selection

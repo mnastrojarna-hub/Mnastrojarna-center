@@ -9,6 +9,7 @@ import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { ShareQr } from "./share-qr";
+import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
@@ -25,6 +26,8 @@ const SHORT_CHARS = 200;
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
 export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void }) {
+  /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
+  const onLive = useShareLive();
   const [days, setDays] = useState<number | null>(SHARE_DEFAULT_DAYS);
   const [password, setPassword] = useState("");
   const [from, setFrom] = useState(() => {
@@ -157,6 +160,19 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
   return (
     <Modal title={tr("Sdílet odkazem")} icon="share" tone="file" onClose={onClose} width="max-w-2xl" footer={<Btn onClick={onClose}>{tr("Zavřít")}</Btn>}>
       <div className="space-y-4 text-[12.5px] text-[#26303b]">
+        {onLive && (
+          // vlna 24 kolo 5 (K13, L1): snímek × živý odkaz – „Živě“ hned založí relaci, vytvoří odkazy s QR a vysune panel
+          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={tr("Druh odkazu")} data-share-kind>
+            <button type="button" role="radio" aria-checked="true" className="rounded-full border border-brand bg-brand px-3 py-1.5 text-[12.5px] font-semibold text-white">
+              {tr("Odkaz (snímek)")}
+            </button>
+            <button type="button" role="radio" aria-checked="false" onClick={onLive} data-share-live className="inline-flex items-center gap-1.5 rounded-full border border-[#cfd6de] bg-white px-3 py-1.5 text-[12.5px] font-semibold hover:border-brand/50">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-brand" />
+              {tr("Živě")}
+            </button>
+            <span className="text-[11.5px] text-[#6b7785]">{tr("Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.")}</span>
+          </div>
+        )}
         {stale && hold && (
           // R20: odeslaný odkaz je snímek – po změně dokumentu ukazuje starší stav; nový odkaz jedním klepnutím
           <div className="rounded-md border-2 border-[#e9b949] bg-[#fffaf0] p-3 leading-relaxed" role="alert" data-share-stale>

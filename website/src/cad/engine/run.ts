@@ -43,7 +43,8 @@ import type { Workspace } from "./workspace";
 /** háčky běhu pro hlídače CLI (průběh, rozpracovaná operace) a přísný režim */
 export type RunHooks = {
   opStart?(line: number | null, op: string): void;
-  opEnd?(line: number | null, op: string, ms: number): void;
+  /** `cur` = rozpracovaný dokument běhu po operaci a jeho záložka (null = nový dokument, ještě bez záložky) – živá relace (CLI --live) */
+  opEnd?(line: number | null, op: string, ms: number, cur?: { doc: CadDoc; tab: string | null }): void;
   /** po každé operaci: záznamy, které operace přidala; true = zastavit běh (přísný režim – STOP zapíše volající) */
   stopAfter?(entries: readonly Entry[], line: number): boolean;
 };
@@ -228,7 +229,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         // popis plochy / oblastní úprava v modelu (vlna 23) mění list výkresu a JSON dokument s listy je přináší – list se
         // vyhodnotí jako po příkazu výkresu (pravidla poznámek, R7)
         if (op.k === "drawingCmd" || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
-        hooks.opEnd?.(op.line, label, now() - t0);
+        hooks.opEnd?.(op.line, label, now() - t0, { doc: runOf(ctx).doc, tab: runOf(ctx).openNew && !runOf(ctx).tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null) });
         const fresh = rb.entries.slice(before);
         if (stopOn(fresh, op.line)) break;
         if (hooks.stopAfter?.(fresh, op.line)) break;

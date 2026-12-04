@@ -150,6 +150,8 @@ import { ExportList, RunWaitChip } from "./run-chip";
 import { projectJson, stripModelRev } from "@/cad/engine/project-json";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
+import { makeFp } from "@/cad/live/fingerprint";
+import { parseLiveScript, type LiveCmd } from "@/cad/live/live-command";
 import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
@@ -167,6 +169,14 @@ import { applySketchPatch, pruneUnderlays } from "@/cad/sketch-underlay";
 import { SectionControls, defaultSection, sectionItems } from "./section-panel";
 import { ViewportBoundary, ViewportFallback } from "./viewport-fallback";
 import { Viewport, type AsmView, type Datum, type DatumGfx, type Ghost, type Gizmo, type DisplayMode, type MouseScheme, type PickMode, type Section, type ViewName, type ViewportHandle } from "./viewport";
+// vlna 24 kolo 5 (K13): živý sdílený odkaz – relace, plovoucí panel, kurzory ostatních
+import { useLive } from "./live/use-live";
+import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
+import { LiveMarks, LivePings } from "./live/live-panel";
+import { LiveViewSel } from "./live/live-panel";
+import { setShareLive } from "./live/share-live";
+import { rebaseHist } from "@/cad/live/workspace";
+import { rebaseDoc } from "@/cad/live/workspace";
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -957,12 +967,17 @@ export function CadApp() {
   const asmEnv = (stack?: { asm: CadDoc; key: string }[]): AsmEnv => makeAsmEnv(engineRef.current!.ws, cad, { stack, onParts: () => setAsmVer((v) => v + 1) });
   const asmEnvRef = useRef(asmEnv);
   asmEnvRef.current = asmEnv;
+  /** příkazy živé relace (`živě …`) provádí useLive níže (L5, K13) */
+  const liveTextRef = useRef<(c: LiveCmd[]) => Promise<string>>(async () => "");
   /**
    * Textové rozhraní (AI agenti, automatizace): provede příkazy / JSON nad otevřeným dokumentem a vrátí protokol
    * + textový stav – smyčka je engine (cad/engine/run.ts), stejná jako v CLI `mncad` a `mncad serve`.
    */
   const runAgentText = async (text: string, opts: { inPlace?: boolean; source?: "console" | "api"; onQueued?: (id: string) => void } & RunApiOptions = {}): Promise<string> => {
     flushPending("run"); // rozepsané pole / list výkresu patří do dokumentu PŘED během (22e, 22f)
+    // L5 (K13): živá relace textem – `živě připojit <odkaz> jako "Jméno"`, `živě stav`, `živě odejít`, `živě založit`, `živě ukončit`
+    const liveCmds = parseLiveScript(text);
+    if (liveCmds) return liveTextRef.current(liveCmds);
     const { ws, host } = engineRef.current!;
     const protocol = checkProtocol(opts.protocol);
     // fronta běhů (vlna 22, bod 12 – run-host.ts): nikdy dva běhy enginu najednou, každý má id a revizi vstupu, jde zrušit
@@ -3256,6 +3271,70 @@ export function CadApp() {
   };
   /** Sdílet: z dokončeného stavu (rozepsané změny zapsané, fronta a stavba doběhly) – jinak se dialog neotevře */
   const openShare = () => void waitOutputs(tr("sdílení")).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
+  // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
+  // jedno místo pro všechny zápisy: po každé změně dokumentu / záložek relace sama zjistí rozdíl proti společnému stavu
+  const liveCtl = useLive({
+    tabs: () => (docTabsRef.current.length ? docTabsRef.current : fallbackTabs()),
+    tabId: () => tabIdRef.current,
+    activeEntry: () => docEntryId(docTabsRef.current.length ? docTabsRef.current : fallbackTabs(), tabIdRef.current),
+    present: () => histRef.current.present,
+    apply: (r) => {
+      setDocTabs(r.tabs as DocTab[]);
+      if (r.tabId) activateTab(r.tabId, r.tabs as DocTab[]);
+      else if (r.rebase) {
+        // L11: kolegova změna i do kroků Zpět/Znovu – Ctrl+Z vrátí jen můj krok
+        const { prev, next } = r.rebase;
+        setHist((h) => rebaseHist(h, prev, next));
+        setEditBase((b) => (b ? rebaseDoc(b, prev, next) : b)); // Storno rozpracované úpravy kolegovu změnu nevrátí
+      } else if (r.present) {
+        const next = r.present;
+        setHist((h) => ({ ...h, present: next }));
+      }
+    },
+    activate: (id) => activateTab(id),
+    camera: () => vp.current?.viewState?.() ?? null,
+    setCamera: (c) => {
+      if (c && typeof c === "object") vp.current?.setViewState?.(c as Parameters<NonNullable<ViewportHandle["setViewState"]>>[0]);
+    },
+    screenOf: (p) => vp.current?.screenOfPoint?.(p) ?? null,
+    flash: (m) => flash(m),
+    loaded: () => loaded.current,
+    openShare: () => openShare(),
+    hasContent: (d) => docHasContent(d),
+  });
+  const { local: liveLocal, setTab: liveSetTab, cursor3d: liveCursor3d, status: liveStatus } = liveCtl;
+  useEffect(() => liveLocal(), [hist.present, docTabs, tabId, liveLocal]);
+  useEffect(() => liveSetTab(tabId), [tabId, liveSetTab, liveStatus]);
+  useEffect(() => liveCursor3d(cursor), [cursor, liveCursor3d]);
+  // kdo co upravuje (L3): prvek ve formuláři / skica a vybrané prvky – ostatní vidí rámeček ve stromu
+  const liveSetFocus = liveCtl.setFocus;
+  useEffect(() => liveSetFocus({ edit: sketchId ?? activeId ?? null, sel: featSel ? Object.keys(featSel) : [] }), [sketchId, activeId, featSel, liveSetFocus, liveStatus]);
+  liveTextRef.current = liveCtl.textCommand;
+  // OTISK (K13): po přepočtu otisk geometrie (revize modelu, objem, plochy, hrany) do živé relace – týž model jinak spočítaný → ⚠ oběma
+  const liveSetFp = liveCtl.setFingerprint;
+  useEffect(() => {
+    if (liveStatus !== "live") return;
+    const d = histRef.current.present;
+    const full = !!result && resultFor.current?.key === docId.current && resultFor.current.geo === geoKey(d);
+    liveSetFp(full ? makeFp(tabIdRef.current, modelRev(d), result?.metrics) : null);
+  }, [result, liveStatus, liveSetFp]);
+  // ukázat prstem dlouhým stiskem (L5): kontextová nabídka téhož stisku se neotevře
+  useLayoutEffect(() => {
+    if (ctx && liveCtl.justPinged()) setCtx(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx]);
+  // příchod přes /l#KÓD: úvodní obrazovka by zakryla dialog připojení i model kolegy
+  useEffect(() => {
+    if (liveStatus === "ask" || liveStatus === "joining") setStartOpen(false);
+  }, [liveStatus]);
+  const liveStart = liveCtl.start;
+  useEffect(() => {
+    setShareLive(() => {
+      setShareOpen(false);
+      void liveStart();
+    });
+    return () => setShareLive(null);
+  }, [liveStart]);
   const newAssembly = (withCurrent = false) => {
     const a = emptyAssembly(withCurrent ? tr("Sestava – {0}", doc.name) : tr("Nová sestava"));
     if (withCurrent && !isAsm && doc.features.length) a.components = [partComponent(doc, {}, { group: "Díly", fixed: true, color: doc.color ?? "#b9c2cc" })];
@@ -4296,6 +4375,7 @@ export function CadApp() {
             ) : (
               <span className="truncate font-medium">{t.title}</span>
             )}
+            <LiveTabDots ctl={liveCtl} tabId={t.id} />
           </button>
           {t.id === tabId && doc.activeConfig && <span className="rounded bg-[#0e7490] px-1.5 text-[10px] font-semibold">{doc.configs?.find((c) => c.id === doc.activeConfig)?.name}</span>}
           <button type="button" aria-label={tr("Zavřít {0}", t.title)} title={tr("Zavřít záložku (prostřední tlačítko)")} onClick={() => closeTab(t.id)} className="rounded px-1 text-[14px] leading-none text-white/40 hover:bg-white/15 hover:text-white">
@@ -4619,6 +4699,7 @@ export function CadApp() {
                 <Viewport
                   key={glKey}
                   ref={vp}
+                  onShownSel={liveCtl.setSel3d}
                   onRenderError={setGlError}
                   hints={hintsOn}
                   mesh={cmpShown?.mesh ?? result?.mesh ?? null}
@@ -5239,6 +5320,12 @@ export function CadApp() {
         <AskHost />
         {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} />}
+        <LivePanel ctl={liveCtl} onFlash={flash} />
+        <LiveJoinDialog ctl={liveCtl} />
+        <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
+        <LiveMarks ctl={liveCtl} tabId={tabId} />
+        <LiveViewSel ctl={liveCtl} tabId={tabId} target={() => vp.current} />
+        <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
         {sharePass && (

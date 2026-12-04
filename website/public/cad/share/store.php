@@ -394,6 +394,7 @@ function mn_gc($force = false)
     if ($complete) @file_put_contents("$d/.usage", (string)$usage);
     // počítadla IP po uplynutí okna: projde se celá složka (ne jen prvních pár tisíc souborů – střídáním adres by
     // jinak rostla bez omezení), nejdéle MN_GC_RL_SECONDS
+    mn_live_gc($now); // živá relace: témata bez dotazu hodinu, vypršelé sloty
     $rl = @opendir("$d/rl");
     if ($rl) {
         $n = 0;
@@ -592,6 +593,349 @@ function mn_store_body($file, $limit, $offset)
     return $over ? -1 : $n;
 }
 
+// ───────── živá relace: nouzový přenos a průběžné snímky (vlna 24, kolo 5 – K13) ─────────
+/*
+ * Nouzový režim „omezené spojení“ živého sdíleného odkazu (/l#KÓD), když služba Supabase Realtime nejde (firemní síť bez
+ * WebSocketu, výpadek služby): prohlížeče se dotazují po ~1 s. Zprávy jsou šifrované už v prohlížeči (AES-GCM klíčem,
+ * který je jen v odkazu) – server vidí jen náhodná témata a šifrový text, nic nečte ani neověřuje.
+ *
+ *   POST ?live=<téma>&k=<účastník>   tělo JSON {"c": kurzor|null, "s": [zprávy…], "tr": presence|null, "v": "sb"|"php", "bye": 1}
+ *        → {"ok":true,"c":"<generace>.<bajt>","m":[zprávy ostatních od kurzoru…],"p":{účastník:{"m":presence,"v":…}},"more":bool,"gap":bool}
+ *        jeden požadavek = odeslání dávky + presence (živý účastník) + příjem; bez kurzoru se začíná od konce (jako
+ *        broadcast – pozdě příchozí dostane stav od ostatních, ne historii). Téma bez zpráv a presence se nezakládá.
+ *   GET  ?live=slot&t=<téma>          → uložený šifrovaný blob (obálka pozvánky / průběžný snímek) | 404
+ *   POST ?live=slot&t=<téma>&days=1..10   (hlavička X-Live-Token, tělo application/octet-stream) → {"ok":true,"size"}
+ *        první zápis určí token (uloží se jen jeho otisk), další zápisy musí mít stejný – token zná jen ten, kdo smí
+ *        zapisovat (zakladatel u obálky, upravující u snímku: odvozený z jejich klíče, nahlížející ho nemá)
+ *   POST ?live=slot&t=<téma>&del=1     (X-Live-Token) → smazání
+ * Log zpráv tématu je soubor po řádcích (generace po 2 MB, drží se aktuální a předchozí), presence s časem posledního
+ * dotazu (bez dotazu 12 s = odešel). Úklid: téma bez dotazu hodinu, sloty po vypršení (mn_gc). Ochrana: stejný původ,
+ * objem dat z IP (mn_rate), počet nových témat z IP za hodinu, neexistující slot = neúspěšný dotaz (mn_miss).
+ */
+const MN_LIVE_LOG_MAX = 2097152;   // log zpráv tématu: po 2 MB nová generace (drží se aktuální + předchozí)
+const MN_LIVE_MSG_MAX = 262144;    // jedna zpráva (část šifrového textu ≤ 96 kB base64 + obálka)
+const MN_LIVE_POST_MAX = 1048576;  // jeden požadavek s dávkou zpráv
+const MN_LIVE_READ_MAX = 1572864;  // nejvýš tolik bajtů zpráv v jedné odpovědi (zbytek v další, "more")
+const MN_LIVE_PRES_TTL = 12;       // presence bez dotazu déle = účastník odešel
+const MN_LIVE_IDLE = 3600;         // téma bez dotazu hodinu → úklid
+const MN_LIVE_SLOT_DAYS = 10;      // nejdelší platnost slotu (platnost pozvánky)
+const MN_LIVE_TOPICS = 400;        // nových témat / slotů za hodinu z jedné IP
+
+function mn_live_dir()
+{
+    $d = mn_data_dir() . '/live';
+    if (!@is_dir($d)) @mkdir($d, 0700);
+    return $d;
+}
+function mn_live_topic_ok($t)
+{
+    return is_string($t) && (bool)preg_match('/^[a-z]-[A-Za-z0-9_-]{6,64}$/D', $t);
+}
+function mn_live_key_ok($k)
+{
+    return is_string($k) && (bool)preg_match('/^[A-Za-z0-9_-]{4,40}$/D', $k);
+}
+/** soubory tématu: otisk názvu (název se na disk nezapisuje) */
+function mn_live_base($t)
+{
+    return mn_live_dir() . '/' . substr(hash('sha256', 'mn-live|' . $t), 0, 40);
+}
+/** nové téma / slot z této IP: počítadlo za hodinu; vrátí sekundy do konce okna po překročení, jinak null */
+function mn_live_new_topic()
+{
+    $f = mn_data_dir() . '/rl/' . substr(hash('sha256', mn_secret() . '|live|' . mn_client_net()), 0, 32);
+    $fh = @fopen($f, 'c+');
+    if (!$fh) return null;
+    flock($fh, LOCK_EX);
+    $st = json_decode(stream_get_contents($fh) ?: '', true);
+    $now = time();
+    if (!is_array($st) || $now - (int)(isset($st['t']) ? $st['t'] : 0) > MN_RATE_WINDOW) $st = ['t' => $now, 'n' => 0];
+    $over = (int)$st['n'] >= mn_env_int('MN_LIVE_TOPICS', MN_LIVE_TOPICS);
+    if (!$over) {
+        $st['n'] = (int)$st['n'] + 1;
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode($st));
+    }
+    flock($fh, LOCK_UN);
+    fclose($fh);
+    return $over ? max(1, MN_RATE_WINDOW - ($now - (int)$st['t'])) : null;
+}
+/** přečte řádky logu od pozice $off (bez zpráv účastníka $key); vrací [zprávy JSON, nová pozice, víc?] */
+function mn_live_read($file, $off, $key, &$budget)
+{
+    $out = [];
+    $h = @fopen($file, 'rb');
+    if (!$h) return [$out, $off, false];
+    $st = fstat($h);
+    $size = $st ? (int)$st['size'] : 0;
+    if ($off > $size) $off = $size;
+    fseek($h, $off);
+    $pos = $off;
+    $more = false;
+    while ($pos < $size) {
+        $line = fgets($h);
+        if ($line === false) break;
+        $len = strlen($line);
+        if (substr($line, -1) !== "\n") break; // nedopsaný řádek (nemělo by nastat – zápis je pod zámkem)
+        if ($budget - $len < 0 && $out) {
+            $more = true;
+            break;
+        }
+        $pos += $len;
+        $tab = strpos($line, "\t");
+        if ($tab === false) continue;
+        if (substr($line, 0, $tab) === $key) continue; // vlastní zprávy se nevracejí
+        $budget -= $len;
+        $out[] = rtrim(substr($line, $tab + 1), "\n");
+    }
+    fclose($h);
+    return [$out, $pos, $more];
+}
+function mn_live_json_out($status, $raw)
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo $raw;
+    exit;
+}
+/** jeden dotaz účastníka: odeslání dávky, presence, příjem zpráv ostatních od kurzoru */
+function mn_live_room($topic)
+{
+    $key = mn_str_param('k');
+    if (!mn_live_topic_ok($topic) || !mn_live_key_ok($key)) mn_fail(400, 'invalid_topic');
+    $ct = strtolower(trim(explode(';', (string)(isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTENT_TYPE'] : ''))[0]));
+    if ($ct !== 'application/json' && $ct !== 'text/plain') mn_fail(415, 'content_type');
+    $raw = (string)file_get_contents('php://input', false, null, 0, MN_LIVE_POST_MAX + 1);
+    if (strlen($raw) > MN_LIVE_POST_MAX) mn_fail(413, 'too_large');
+    $req = json_decode($raw, true);
+    if (!is_array($req)) mn_fail(400, 'invalid_json');
+    if (($retry = mn_rate(strlen($raw), false)) !== null) mn_fail(429, 'rate_limited', [], ['Retry-After: ' . $retry]);
+    $send = isset($req['s']) && is_array($req['s']) ? $req['s'] : [];
+    $bye = !empty($req['bye']);
+    $via = isset($req['v']) && $req['v'] === 'sb' ? 'sb' : 'php';
+    $base = mn_live_base($topic);
+    $now = time();
+    $ttl = mn_env_int('MN_LIVE_PRES_TTL', MN_LIVE_PRES_TTL);
+    $exists = is_file($base . '.st');
+    if (!$exists && !$send && !isset($req['tr'])) {
+        // téma bez zpráv a bez presence se nezakládá (dotaz na neexistující relaci nic nevytvoří)
+        mn_live_json_out(200, '{"ok":true,"c":"1.0","m":[],"p":{},"more":false,"gap":false}');
+    }
+    if (!$exists && !$bye && ($retry = mn_live_new_topic()) !== null) mn_fail(429, 'rate_limited', [], ['Retry-After: ' . $retry]);
+    $lock = @fopen($base . '.lock', 'c');
+    if (!$lock) mn_fail(503, 'storage_unavailable');
+    flock($lock, LOCK_EX);
+    $st = $exists ? json_decode((string)@file_get_contents($base . '.st'), true) : null;
+    if (!is_array($st)) $st = ['g' => 1, 'p' => []];
+    $g = max(1, (int)$st['g']);
+    $pres = isset($st['p']) && is_array($st['p']) ? $st['p'] : [];
+    $dirty = !$exists;
+    // presence: kdo se ptá, žije; bez dotazu MN_LIVE_PRES_TTL s = odešel
+    foreach ($pres as $pk => $pv) {
+        if (!is_array($pv) || (int)(isset($pv['t']) ? $pv['t'] : 0) < $now - $ttl) {
+            unset($pres[$pk]);
+            $dirty = true;
+        }
+    }
+    if ($bye) {
+        if (isset($pres[$key])) {
+            unset($pres[$key]);
+            $dirty = true;
+        }
+    } else {
+        $old = isset($pres[$key]) ? $pres[$key] : null;
+        $meta = array_key_exists('tr', $req) ? $req['tr'] : ($old ? $old['m'] : null);
+        if ($meta !== null && (!is_array($meta) || strlen(json_encode($meta)) > 8192)) $meta = null;
+        if (!$old || $old['m'] !== $meta || $old['v'] !== $via || (int)$old['t'] < $now - max(1, (int)($ttl / 4))) {
+            $pres[$key] = ['m' => $meta, 'v' => $via, 't' => $now];
+            $dirty = true;
+        }
+    }
+    // zprávy na konec logu aktuální generace (po MN_LIVE_LOG_MAX nová generace, předchozí zůstane pro opožděné kurzory)
+    $log = $base . '.' . $g . '.log';
+    if ($send) {
+        $buf = '';
+        foreach ($send as $m) {
+            if (!is_array($m)) continue;
+            $j = json_encode($m, JSON_UNESCAPED_SLASHES);
+            if ($j === false || strlen($j) > MN_LIVE_MSG_MAX) continue;
+            $buf .= $key . "\t" . $j . "\n";
+        }
+        if ($buf !== '') {
+            clearstatcache(true, $log);
+            $size = is_file($log) ? (int)filesize($log) : 0;
+            if ($size > 0 && $size + strlen($buf) > mn_env_int('MN_LIVE_LOG_MAX', MN_LIVE_LOG_MAX)) {
+                @unlink($base . '.' . ($g - 1) . '.log');
+                $g++;
+                $log = $base . '.' . $g . '.log';
+                $dirty = true;
+            }
+            if (@file_put_contents($log, $buf, FILE_APPEND) === false) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+                mn_fail(503, 'storage_unavailable');
+            }
+        }
+    }
+    if ($dirty) {
+        $st = ['g' => $g, 'p' => $pres];
+        $tmp = $base . '.st.' . mn_rand62(6, false) . '.tmp';
+        if (@file_put_contents($tmp, json_encode($st)) !== false) @rename($tmp, $base . '.st');
+    }
+    // příjem od kurzoru „<generace>.<bajt>“; bez kurzoru od konce (jen nové zprávy)
+    clearstatcache(true, $log);
+    $end = is_file($log) ? (int)filesize($log) : 0;
+    $cur = isset($req['c']) && is_string($req['c']) && preg_match('/^(\d{1,9})\.(\d{1,12})$/D', $req['c'], $mm) ? [(int)$mm[1], (int)$mm[2]] : null;
+    $msgs = [];
+    $more = false;
+    $gap = false;
+    $budget = MN_LIVE_READ_MAX;
+    $cg = $g;
+    $pos = $end;
+    if ($cur !== null) {
+        if ($cur[0] === $g) {
+            list($msgs, $pos, $more) = mn_live_read($log, $cur[1], $key, $budget);
+        } elseif ($cur[0] === $g - 1) {
+            list($msgs, $p1, $more) = mn_live_read($base . '.' . ($g - 1) . '.log', $cur[1], $key, $budget);
+            if ($more) {
+                $cg = $g - 1;
+                $pos = $p1;
+            } else {
+                list($m2, $pos, $more) = mn_live_read($log, 0, $key, $budget);
+                $msgs = array_merge($msgs, $m2);
+            }
+        } else {
+            // kurzor z dávno odrotované generace (nebo z jiného běhu): mezera – relace si chybějící vyžádá sama
+            $gap = true;
+            list($msgs, $pos, $more) = mn_live_read($log, 0, $key, $budget);
+        }
+    }
+    flock($lock, LOCK_UN);
+    fclose($lock);
+    $p = [];
+    foreach ($pres as $pk => $pv) $p[$pk] = ['m' => $pv['m'], 'v' => $pv['v']];
+    $pj = $p ? json_encode($p, JSON_UNESCAPED_SLASHES) : '{}';
+    mn_live_json_out(200, '{"ok":true,"c":"' . $cg . '.' . $pos . '","m":[' . implode(',', $msgs) . '],"p":' . $pj . ',"more":' . ($more ? 'true' : 'false') . ',"gap":' . ($gap ? 'true' : 'false') . '}');
+}
+/** slot tématu: uložený šifrovaný blob (obálka pozvánky, průběžný snímek relace) */
+function mn_live_slot($method)
+{
+    $topic = mn_str_param('t');
+    if (!mn_live_topic_ok($topic)) mn_fail(400, 'invalid_topic');
+    $base = mn_live_base($topic);
+    $bin = $base . '.slot';
+    $metaFile = $base . '.slotm';
+    $now = time();
+    if ($method === 'GET') {
+        if (($retry = mn_miss(false)) !== null) mn_miss_fail($retry);
+        $m = mn_read_meta($metaFile);
+        if (!$m || !is_file($bin)) mn_miss_reply(404, 'not_found');
+        if ((int)$m['exp'] < $now) {
+            @unlink($bin);
+            @unlink($metaFile);
+            mn_miss_reply(404, 'not_found');
+        }
+        $size = filesize($bin);
+        http_response_code(200);
+        header('Content-Type: application/octet-stream');
+        header('Content-Length: ' . $size);
+        header('Cache-Control: no-store');
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        readfile($bin);
+        exit;
+    }
+    $tok = (string)(isset($_SERVER['HTTP_X_LIVE_TOKEN']) ? $_SERVER['HTTP_X_LIVE_TOKEN'] : '');
+    if (!preg_match('/^[0-9a-f]{64}$/D', $tok)) mn_fail(403, 'bad_token');
+    $lock = @fopen($base . '.slotl', 'c');
+    if (!$lock) mn_fail(503, 'storage_unavailable');
+    flock($lock, LOCK_EX);
+    $m = mn_read_meta($metaFile);
+    if ($m && (int)$m['exp'] < $now) $m = null;
+    if ($m && !hash_equals((string)$m['tok'], hash('sha256', $tok))) {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        mn_fail(403, 'bad_token');
+    }
+    if (isset($_GET['del'])) {
+        @unlink($bin);
+        @unlink($metaFile);
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        mn_json(200, ['ok' => true]);
+    }
+    $ct = strtolower(trim(explode(';', (string)(isset($_SERVER['CONTENT_TYPE']) ? $_SERVER['CONTENT_TYPE'] : ''))[0]));
+    $days = mn_int_param('days');
+    $len = isset($_SERVER['CONTENT_LENGTH']) && ctype_digit((string)$_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : -1;
+    $max = min(mn_max_bytes(), mn_chunk_bytes());
+    $err = null;
+    if ($ct !== 'application/octet-stream') $err = [415, 'content_type'];
+    elseif ($days === null || $days < 1 || $days > MN_LIVE_SLOT_DAYS) $err = [400, 'invalid_days'];
+    elseif ($len > $max) $err = [413, 'too_large'];
+    elseif (($retry = mn_rate(max(0, $len), false)) !== null) $err = [429, 'rate_limited'];
+    elseif (!$m && ($retry = mn_live_new_topic()) !== null) $err = [429, 'rate_limited'];
+    if ($err) {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        mn_fail($err[0], $err[1], $err[0] === 413 ? ['max_bytes' => $max] : []);
+    }
+    $tmp = $bin . '.' . mn_rand62(6, false) . '.tmp';
+    $n = mn_store_body($tmp, $max, 0);
+    if ($n <= 0) {
+        @unlink($tmp);
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        mn_fail($n === 0 ? 400 : 413, $n === 0 ? 'empty_body' : 'too_large');
+    }
+    @rename($tmp, $bin);
+    mn_write_meta($metaFile, ['exp' => $now + $days * 86400, 'tok' => $m ? $m['tok'] : hash('sha256', $tok), 'size' => $n]);
+    flock($lock, LOCK_UN);
+    fclose($lock);
+    mn_json(200, ['ok' => true, 'size' => $n]);
+}
+/** úklid živých témat (bez dotazu hodinu) a vypršelých slotů – volá mn_gc */
+function mn_live_gc($now)
+{
+    $d = mn_data_dir() . '/live';
+    $h = @opendir($d);
+    if (!$h) return;
+    $n = 0;
+    $t0 = microtime(true);
+    while (($f = readdir($h)) !== false) {
+        if ($f[0] === '.') continue;
+        if ((++$n & 255) === 0 && microtime(true) - $t0 > MN_GC_RL_SECONDS) break;
+        $p = "$d/$f";
+        if (substr($f, -6) === '.slotm') {
+            $m = mn_read_meta($p);
+            if (!$m || (int)$m['exp'] < $now) {
+                @unlink(substr($p, 0, -1));
+                @unlink($p);
+                @unlink(substr($p, 0, -1) . 'l');
+            }
+            continue;
+        }
+        if (substr($f, -5) === '.slot' || substr($f, -6) === '.slotl') continue;
+        $t = @filemtime($p);
+        if ($t !== false && $now - $t > MN_LIVE_IDLE) @unlink($p);
+    }
+    closedir($h);
+}
+function mn_live_handle($method)
+{
+    mn_data_dir();
+    // stránka CADu volá vždy ze stejného původu; cizí stránka nesmí zapisovat ani číst (ani počítat neúspěšné dotazy)
+    if (!mn_same_origin()) mn_fail(403, 'cross_origin');
+    mn_gc();
+    $live = mn_str_param('live');
+    if ($live === 'slot') {
+        if ($method !== 'GET' && $method !== 'POST') mn_fail(405, 'method_not_allowed', [], ['Allow: GET, POST']);
+        mn_live_slot($method);
+    }
+    if ($method !== 'POST') mn_fail(405, 'method_not_allowed', [], ['Allow: POST']);
+    mn_live_room($live);
+}
+
 // ───────── požadavek ─────────
 header_remove('X-Powered-By');
 header('X-Content-Type-Options: nosniff');
@@ -601,6 +945,9 @@ header('Vary: Origin');
 
 $method = strtoupper((string)(isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET'));
 $allow = ['Allow: GET, POST, DELETE'];
+
+// živá relace (/l#KÓD): nouzový přenos a sloty snímků – vlastní větev (mn_live_handle výše)
+if (isset($_GET['live'])) mn_live_handle($method);
 
 if ($method === 'GET' && isset($_GET['diag'])) {
     // diagnostika pro správce webu: verze PHP, kam se ukládá, co hosting zakázal (bez cest a bez tajných údajů)
