@@ -30,6 +30,7 @@ import {
   XYZ,
 } from "@node-projects/acad-ts";
 import type { DText, DrawingResult, Layer as DLayer, Poly } from "../drawing";
+import { cadArcAngles, polyArcOk } from "../drawing-arcs";
 import { imageRects, nearestAci } from "../title-block";
 import { circleFrom3, entityPath } from "../sketch";
 import type { SketchEntity, Vec2 } from "../types";
@@ -57,6 +58,8 @@ const LAYERS: LayerDef[] = [
   { name: "SKRYTE", aci: 8, lt: "HIDDEN", lw: LineWeightType.W25 },
   { name: "OSY", aci: 5, lt: "CENTER", lw: LineWeightType.W18 },
   { name: "UPRAVY", aci: 1, lt: "CENTER", lw: LineWeightType.W70 },
+  // řezová čára (R17): vlastní hladina, tenká čerchovaná; zesílené konce nesou tloušťku entity
+  { name: "REZY", aci: 6, lt: "CENTER", lw: LineWeightType.W18 },
   { name: "KOTY", aci: 3, lt: "CONTINUOUS", lw: LineWeightType.W18 },
   { name: "SRAFY", aci: 9, lt: "CONTINUOUS", lw: LineWeightType.W18 },
   { name: "RAM", aci: 7, lt: "CONTINUOUS", lw: LineWeightType.W50 },
@@ -70,7 +73,7 @@ const DWG_LAYER: Record<DLayer, string> = {
   hidden: "SKRYTE",
   center: "OSY",
   chain: "UPRAVY",
-  cut: "OSY",
+  cut: "REZY",
   dim: "KOTY",
   hatch: "SRAFY",
   frame: "RAM",
@@ -91,7 +94,7 @@ function weight(mm: number | undefined, fallback: LineWeightType): LineWeightTyp
   return allowed.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a)) as LineWeightType;
 }
 
-type Ctx = { doc: CadDocument; layers: Map<string, Layer>; style: TextStyle; unicode: boolean };
+type Ctx = { doc: CadDocument; layers: Map<string, Layer>; style: TextStyle; unicode: boolean; continuous?: LineType };
 
 /** Nový dokument s vrstvami, typy čar, stylem textu a jednotkami mm. */
 function newDocument(version: DwgVersion): Ctx {
@@ -128,7 +131,7 @@ function newDocument(version: DwgVersion): Ctx {
   const style = new TextStyle("ISO");
   style.filename = "isocp.shx";
   doc.textStyles!.add(style);
-  return { doc, layers, style, unicode };
+  return { doc, layers, style, unicode, continuous: lts.get("CONTINUOUS") };
 }
 
 /** Text pro starší verze (ANSI kódová stránka): znaky mimo ASCII jako \U+XXXX, které AutoCAD zobrazí správně. */
@@ -168,9 +171,21 @@ function addPoly(ctx: Ctx, p: Poly, H: number) {
     return;
   }
   if (p.pts.length < 2) return;
+  // přesný oblouk / kružnice (K5 – A3, E5): entita ARC / CIRCLE, ne lomená čára
+  const arc = polyArcOk(p);
+  if (arc) {
+    const g = cadArcAngles(arc);
+    const ent: Entity = g.full ? new Circle(new XYZ(arc.c[0], Y(arc.c[1]), 0), arc.r) : new Arc(new XYZ(arc.c[0], Y(arc.c[1]), 0), arc.r, g.start, g.end);
+    ent.layer = layer;
+    if (p.width != null) ent.lineWeight = weight(p.width, LineWeightType.ByLayer);
+    ctx.doc.entities!.add(ent);
+    return;
+  }
   const pl = new LwPolyline(p.pts.map(([x, y]) => new XY(x, Y(y))));
   pl.layer = layer;
   if (p.width != null) pl.lineWeight = weight(p.width, LineWeightType.ByLayer);
+  // zesílené konce řezové čáry a šipky směru pohledu: souvislá čára (R17), hladina REZY je čerchovaná
+  if (p.layer === "cut" && p.width != null && ctx.continuous) pl.lineType = ctx.continuous;
   const first = p.pts[0];
   const last = p.pts[p.pts.length - 1];
   if (p.pts.length > 2 && Math.hypot(first[0] - last[0], first[1] - last[1]) < 1e-6) {

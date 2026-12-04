@@ -57,7 +57,7 @@ export function annLabel(views: PlacedView[], a: DrawingAnnotation, sheet?: Pick
     case "datum":
       return a.label;
     case "centerline":
-      return tr("osa souměrnosti");
+      return a.mark ? tr("značka středu R{0}", fmtN(a.mark.r)) : tr("osa souměrnosti");
   }
 }
 
@@ -439,9 +439,10 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
   let how = "";
   if ("c" in dim) {
     const c = agentToView(dim.c);
-    inView(v, c, name);
     const tolC = Math.max(0.02, 0.5 / v.s);
     const arcs = ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc" && near(e.c, c, tolC));
+    // velký oblouk (R250) má střed daleko mimo pohled – stačí, že oblouk se středem v pohledu je (R16, vlna 24 kolo 3)
+    if (!arcs.length) inView(v, c, name);
     const radii = [...new Set(arcs.map((e) => Math.round(e.r * 1000) / 1000))].sort((x, y) => x - y);
     let r: number | undefined;
     // nejbližší poloměr v toleranci (Q-X6: R10 vedle R9,5 téže osy nesmí vzít R9,5 jen proto, že je menší)
@@ -476,8 +477,10 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
   } else {
     const q1 = agentToView(dim.p1);
     const q2 = agentToView(dim.p2);
-    inView(v, q1, name);
-    inView(v, q2, name);
+    // střed oblouku pohledu smí ležet mimo pohled (kóta polohy středu R75 / R250 – R16, vlna 24 kolo 3)
+    const arcCenter = (q: Vec2) => ents.some((e) => e.t === "arc" && near(e.c, q, Math.max(0.02, 0.5 / v.s)));
+    if (!arcCenter(q1)) inView(v, q1, name);
+    if (!arcCenter(q2)) inView(v, q2, name);
     const s1 = snapView(v, q1, 1.5, "point");
     const s2 = snapView(v, q2, 1.5, "point");
     const a = s1.q;

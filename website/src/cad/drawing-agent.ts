@@ -24,6 +24,9 @@ import { agentSheet, dimCheckIssues, fillDims, sheetDimCheck } from "./drawing-d
 import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue } from "./reference/gate";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
+import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
+import { leaderIssue } from "./drawing-notes-place";
+import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { classInText, threadClassError } from "./thread-spec";
 import { fmtDimTol } from "./dim-tol";
@@ -1466,6 +1469,20 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (outsideFrame(res, ann)) issue("frame", tr("! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit {0} odsazení=…", shortId(anns.length)), ann);
       return done({ changed: true, open: true });
     }
+    case "cmark": {
+      // značka středu oblouku (R16): svázaná se středem a poloměrem oblouku pohledu
+      const res = await computeSheet();
+      const o = sheetOptions(sheet());
+      const anns = sheet().annotations;
+      const { ann, where } = makeCenterMark(res, o, cmd.view, cmd.c, cmd.r);
+      if (anns.some((a) => a.type === "centerline" && a.mark && a.view === ann.view && Math.abs(a.mark.r - ann.mark.r) < 1e-3 && Math.hypot(a.mark.c[0] - ann.mark.c[0], a.mark.c[1] - ann.mark.c[1]) < 1e-3)) {
+        log.push(tr("ℹ značka středu {0} už na listu je", where));
+        return done({ changed: false, open: false });
+      }
+      put({ ...sheet(), annotations: [...anns, { ...ann, by: "agent" }] });
+      log.push(tr("✓ značka středu {0} · {1}", where, shortId(anns.length)));
+      return done({ changed: true, open: true });
+    }
     case "edit": {
       const res = await computeSheet();
       const o = sheetOptions(sheet());
@@ -1678,6 +1695,10 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
   if (!dc) L.push(...(asmSheetCheck(doc, s, out, o)?.lines ?? []));
+  // středy oblouků (R16, vlna 24 kolo 3): značka středu a poloha ve dvou osách u oříznutých / koncových oblouků
+  const cc = dc ? centerCheck(out.views, anns, o) : null;
+  const ccl = cc && centerLine(cc);
+  if (ccl) L.push(ccl);
   if (res.smart?.report.skipped.length) L.push(tr("Vynecháno (nevešlo se nebo nejde okótovat automaticky): {0}", res.smart.report.skipped.join("; ")));
   // tabulka děr: zapnutá volbou listu, nebo ji zapnuly Chytré kóty (polohy děr tabulkou – B12)
   if (o.holeTable || res.holes?.length) L.push(holeTableLine(res, o));
@@ -1719,6 +1740,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (ri) issues.push(ri);
   // závorky a uzavřené řetězce kót (vlna 24, R18): ✗ list agenta / ⚠ list člověka na řádku `výkres stav`
   issues.push(...dimRuleSheetIssues(views, anns, o, s));
+  // střed oblouku neurčen (R16) → ✗ list agenta / ⚠ člověk
+  issues.push(...centerIssues(cc, { sheetId: s.id, agent: agentSheet(s) }));
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });
@@ -1730,6 +1753,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // překryvy na listu → ⚠ drawing.overlap s počtem a radou na řádku `výkres stav` (bod 17)
   const ovText = overlapIssueText(ov);
   if (ovText) issues.push({ level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text: ovText, sheetId: sh.id, data: { total: ov.total, byKind: ov.byKind, crossings: ov.crossings } });
+  // odkazová čára přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap s radou
+  const li = leaderIssue(out, anns, sh.id);
+  if (li) issues.push(li);
   return { text: L.join("\n"), changed, issues };
 }
 

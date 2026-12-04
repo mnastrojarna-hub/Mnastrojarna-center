@@ -128,7 +128,8 @@ function moveAnnotation0(views: PlacedView[], a: DrawingAnnotation, d: Vec2): Dr
     case "callout":
       return { ...a, at: shiftPt(views, a.view, a.at, d) };
     case "centerline":
-      return { ...a, a: shiftPt(views, a.view, a.a, d), b: shiftPt(views, a.view, a.b, d) };
+      // značka středu je svázaná se středem oblouku (R16) – posunem se nemění
+      return a.mark ? a : { ...a, a: shiftPt(views, a.view, a.a, d), b: shiftPt(views, a.view, a.b, d) };
     case "dim": {
       if (isRadialDim(a)) {
         const v = views.find((x) => x.key === a.view);

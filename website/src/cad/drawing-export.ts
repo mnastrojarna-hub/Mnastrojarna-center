@@ -19,6 +19,7 @@ import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
 import { refGate } from "./reference/gate";
 import { dimRuleIssues, dimRulesGate } from "./drawing-dimrules";
 import type { OutGate } from "./drawing-outgate";
+import { centerCheck, centerGate, centerLine } from "./drawing-centers";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type DrawingExportOptions = {
@@ -167,10 +168,15 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // s ✗ se nezapíše; ostatní nálezy (⚠ uložení, odhad funkce) jdou do varování exportu
   const tolIssues = has || opts.agent ? tolRuleIssues(doc, s, res, anns, dc, { agent: opts.agent ? agentSheet(has ? s : undefined) : false }) : [];
   if (opts.agent) tolGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), tolIssues);
+  // R16 (vlna 24 kolo 3): střed každého oříznutého / koncového oblouku určen (značka + poloha ve dvou osách) – list agenta
+  // se jinak nezapíše (✗ drawing.arc-center), list člověka ⚠ v hlášení exportu
+  const cc = dc ? centerCheck(out.views, anns, o) : null;
+  if (opts.agent) centerGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), cc);
+  const ccl = has && cc?.items.length ? centerLine(cc) : null;
   // R18 (vlna 24): funkční kóta v závorce, uzavřený / rozporný řetězec kót – list agenta s ✗ se nezapíše, ⚠ = otevřený bod
   const rules = dimRuleIssues(res.views, anns, { agent: agentSheet(has ? s : undefined), ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) });
   if (opts.agent) dimRulesGate(s.name || tr("list {0}", idx + 1), rules);
-  const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...rules.map((x) => x.text)];
+  const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text)];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)

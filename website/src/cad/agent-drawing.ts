@@ -1,7 +1,7 @@
 /**
  * Textové příkazy výkresu (čistý parser – bez jádra, testovatelný v Node):
  * - `výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,iso] [řez XZ [odsazení N]|ne]
- *   [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [tabulka ozubení ano|ne] [promítání E|A]` – volby listu (tabulka VOLBY, další volba = řádek);
+ *   [skryté ano|ne] [skryté v řezech ano|ne] [osy ano|ne] [tabulka děr ano|ne] [tabulka ozubení ano|ne] [promítání E|A]` – volby listu (tabulka VOLBY, další volba = řádek);
  * - `kótovat [chytře|celkově|nic] [řetězově|od základny]` – (pře)generuje Chytré kóty;
  * - `výkres tolerance <kóta> <tolerance>`, `výkres poznámka "…"`, `výkres nepředepsané ISO 2768-mK`, `výkres hrany …`,
  *   `výkres drsnost Ra 3,2`, `výkres stav [list N|vše]`;
@@ -99,6 +99,8 @@ export type DrawingCmd =
   | { k: "mark"; mark: MarkSpec; target: MarkTarget; shift?: Vec2 }
   /** ruční kóta; `offset` [mm listu], `text` = vlastní text místo hodnoty */
   | { k: "mdim"; dim: ManualDim; offset?: number; text?: string }
+  /** značka středu oblouku pohledu (R16 – cad/drawing-centers.ts): střed `c` v mm modelu v rovině pohledu, `r` = poloměr, je-li jich ve středu víc */
+  | { k: "cmark"; view: ViewRef; c: Vec2; r?: number }
   /** úprava kóty / značky podle id (a1…) nebo popisku */
   | { k: "edit"; target: string; patch: AnnPatch }
   /** smazání kót / značek: id nebo popisky, „vlastní“ = všechny vlastní, „vše“ = všechny */
@@ -248,8 +250,14 @@ export const VOLBY: OptRow[] = [
   },
   {
     words: ["skryte", "hidden", "verdeckt", "verdeckte"],
-    help: () => tr("skryté ano|ne"),
+    help: () => tr("skryté ano|ne · skryté v řezech ano|ne"),
     read: (t, i, o, sum) => {
+      // C3 (vlna 24 kolo 3): v pohledu s částečným / lomeným řezem se skryté hrany nekreslí – `skryté v řezech ano` je vrátí
+      if (["v", "in"].includes(fold(t[i + 1] ?? "")) && ["rezech", "rezy", "sections", "schnitten", "schnitte"].includes(fold(t[i + 2] ?? ""))) {
+        o.hiddenInSections = bool(t[i + 3], tr("skryté hrany v řezech"));
+        sum.push(o.hiddenInSections ? tr("skryté hrany i v pohledech s řezem") : tr("bez skrytých hran v pohledech s řezem"));
+        return 4;
+      }
       o.hidden = bool(t[i + 1], tr("skryté hrany"));
       sum.push(o.hidden ? tr("skryté hrany") : tr("bez skrytých hran"));
       return 2;
@@ -562,6 +570,8 @@ const OFFSET_W = W("odsazeni", "offset", "versatz", "abstand");
 const TEXT_W = W("text");
 const CENTER_W = W("stred", "center", "centre", "mitte", "mittelpunkt");
 const RADIUS_W = W("r", "polomer", "radius");
+/** značka středu oblouku (výkres značka středu pohled horní střed 40 −216,78 [r 250]) */
+const CMARK_W = W("stredu", "stred", "center", "centre", "centermark", "mittelpunkt", "zentrum", "mitte");
 const ANGLE_W = W("uhel", "angle", "winkel", "smer");
 const SCALE_W = W("meritko", "scale", "massstab");
 const PLACE_W = W("umistit", "umisteni", "place", "platzieren", "position");
@@ -855,6 +865,7 @@ function viewRef(rt: RawTok[], i: number): [ViewRef, number] {
 function parseMark(rt0: RawTok[]): DrawingCmd {
   const usage = tr("výkres značka poznámka \"text\" | drsnost Ra 1,6 | tolerance kolmost 0,02 A | základna A | text \"…\" v x y [výška 5] – cíl: na <kóta> | pohled <přední…> v x y; [posun dx dy]");
   const t0 = rt0[0];
+  if (isKw(t0, CMARK_W)) return parseCenterMark(rt0.slice(1));
   const type = t0 && !t0.q ? MARK_W[fold(t0.s)] : undefined;
   if (!type) throw new Error(usage);
   let rt = rt0.slice(1);
@@ -933,6 +944,33 @@ function parseMark(rt0: RawTok[]): DrawingCmd {
       break;
   }
   return { k: "mark", mark, target, ...(shift ? { shift } : {}) };
+}
+
+/** výkres značka středu pohled <p> střed x y [r R] (R16) – střed oblouku v mm modelu v rovině pohledu (jako kóta poloměru) */
+function parseCenterMark(rt: RawTok[]): DrawingCmd {
+  const usage = tr("výkres značka středu pohled <přední…> střed x y [r R] – střed oblouku v mm modelu v rovině pohledu (jako výkres kóta poloměr)");
+  let i = 0;
+  if (isKw(rt[i], VIEW_W)) i++;
+  if (!rt[i]) throw new Error(usage);
+  const [view, n] = viewRef(rt, i);
+  i += n;
+  let c: Vec2 | undefined;
+  let r: number | undefined;
+  const nums: number[] = [];
+  for (; i < rt.length; i++) {
+    const t = rt[i];
+    if (isKw(t, CENTER_W) || isKw(t, AT_W)) {
+      c = two(rt, i + 1, tr("střed"));
+      i += 2;
+    } else if (isKw(t, RADIUS_W) && isNumTok(rt[i + 1])) r = toNum(rt[++i].s);
+    else if (isNumTok(t)) nums.push(toNum(t.s));
+    else throw new Error(tr("značka středu: nečekané „{0}“ – {1}", t.s, usage));
+  }
+  if (!c && nums.length >= 2) c = [nums[0], nums[1]];
+  if (r === undefined && nums.length === 3) r = nums[2];
+  if (!c) throw new Error(usage);
+  if (r !== undefined && !(r > 0)) throw new Error(tr("značka středu: poloměr musí být kladné číslo"));
+  return { k: "cmark", view, c, ...(r !== undefined ? { r } : {}) };
 }
 
 function parseManualDim(rt: RawTok[]): DrawingCmd {

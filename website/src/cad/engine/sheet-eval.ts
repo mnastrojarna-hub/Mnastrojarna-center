@@ -129,6 +129,10 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   // překryvy celého listu (vlna 22, bod 17): balónky, odkazy, texty, kóty, geometrie, tabulky, rám → ⚠ drawing.overlap s počtem a radou
   const ov = await sheetOverlapIssue(doc, s, res, o, o2.knownTexts);
   if (ov) out.push(sheetIssue(ov, name));
+  // odkazová čára poznámky přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap
+  const { leaderIssue } = await import("../drawing-notes-place");
+  const li = leaderIssue(res, s.annotations, s.id);
+  if (li) out.push(sheetIssue(li, name));
   // pravidla poznámek výkresu (vlna 23, R1/R4/R5/R7): ⚠ za text agenta, ℹ za ruční text – žádné „✓ bez nálezů“ nad
   // výkresem s 10 poznámkami, s tvrdostí v poznámce nebo s listem jen s poznámkami
   const { notesSheetIssues } = await import("../drawing-agent");
@@ -177,12 +181,14 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
   const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet }, { withAnnotations }, { tolRuleIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing"), import("../drawing-tolrules")]);
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
-  // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R9–R11: hlavička, tolerance, uložení, závity (drawing-tolrules.ts)
+  // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R9–R11: hlavička, tolerance, uložení, závity (drawing-tolrules.ts);
+  // R16 (kolo 3): střed oblouku neurčen – stejně
+  const { centerCheck, centerIssues } = await import("../drawing-centers");
   const wr = withAnnotations(res, anns);
   const dc = sheetDimCheck(doc, wr, anns, o);
   // vlna 24 (stopa d): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – cad/drawing-sheetcheck.ts
   const { sheetExtraIssues } = await import("../drawing-sheetcheck");
-  return [...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }), ...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }), ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s), parts: false })];
+  return [...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }), ...centerIssues(dc ? centerCheck(wr.views, anns, o) : null, { sheetId: s.id, agent: agentSheet(s) }), ...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }), ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s), parts: false })];
 }
 
 /** ruční kóty listu po změně modelu (poznámky se sloučenými Chytrými kótami – id jako ve `výkres stav`) → hlášení nebo null */
