@@ -23,7 +23,8 @@ import { SHRINKAGE, isPlusZ, moldFrame, suggestPartingZ, type CoolingParams, typ
 import type { SectionState } from "./section-plane";
 import type { Settings } from "./settings";
 import type { CadDoc, MeshData, Vec3 } from "./types";
-import { parseSelectCommand, type SelectCmd } from "./agent-select";
+import { SELECTION_WORDS, parseSelectCommand, type SelectCmd } from "./agent-select";
+import { parseCatalog, type CatalogCmd } from "./agent-catalog";
 import { parseSnapCommand, type SnapCmd } from "./agent-sketch-tools";
 
 /* ───────────────────────── příkazy ───────────────────────── */
@@ -50,7 +51,22 @@ export type ApiCmd =
   /** výběr entit textem: vyber F3 E2 [přidat] · vyber nic · vyber (agent-select.ts) */
   | SelectCmd
   /** přepínače uchopení skicáře: uchopení průsečík vyp · uchopení (výpis) – agent-sketch-tools.ts */
-  | SnapCmd;
+  | SnapCmd
+  /** a2 (kolo 4): volby karty Zobrazení – promítání, pozadí, ovládání myši (uloží se do Nastavení jako tlačítko pásu) */
+  | { kind: "viewPref"; patch: ViewPrefPatch }
+  /** a2 (kolo 4): filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby = výpis stavu */
+  | { kind: "pickFilter"; filter?: PickFilter; through?: boolean }
+  /** a2 (kolo 4): tlačítko Smazat / klávesa Delete nad aktuálním výběrem (TV-035) */
+  | { kind: "deleteSel" }
+  /** a2 (kolo 4): katalog normálií – hledat, kategorie, oblíbené, nedávné (agent-catalog.ts; provede engine) */
+  | { kind: "catalog"; cmd: CatalogCmd };
+/** pozadí 3D okna (Zobrazení ▸ Pozadí) */
+export type ViewBg = "blue" | "light" | "dark" | "white";
+/** ovládání myši (Zobrazení ▸ Ovládání myši) */
+export type ViewMouse = "zw3d" | "solidworks" | "simple";
+export type ViewPrefPatch = { ortho?: boolean; bg?: ViewBg; mouse?: ViewMouse; leftDrag?: "window" | "orbit" };
+/** filtr výběru (shodně se SelFilter v components/cad/selection.ts) */
+export type PickFilter = "all" | "feature" | "face" | "edge" | "vertex" | "body" | "component" | "subasm";
 /** operace programu textových příkazů (agent.ts) – provede ji aplikace (agent-api-host.ts) */
 export type ApiOp = { k: "api"; cmd: ApiCmd; line: number };
 
@@ -188,6 +204,40 @@ const PARTING_ONE = set("trennebene", "teilungsebene", "partingplane", "deliciro
 const EJECTOR_HEADS = set("vyhazovače", "vyhazovace", "vyhazovač", "vyhazovac", "ejectors", "ejector", "ejectorpins", "auswerfer", "auswerferstifte");
 const COOLING_HEADS = set("chlazení", "chlazeni", "chladicí", "chladici", "cooling", "kühlung", "kuehlung", "kuhlung", "kühlkanäle");
 const SHRINK_HEADS = set("smrštění", "smrsteni", "smrštit", "smrstit", "shrinkage", "shrink", "schwindung", "schwund", "schrumpfung");
+/* a2 (kolo 4): volby karty Zobrazení, filtr výběru, Smazat nad výběrem */
+const ORTHO_WORDS = set("pravoúhlá", "pravouhla", "pravoúhlé", "pravouhle", "pravoúhlý", "pravouhly", "ortho", "orthographic", "orthogonal", "orthografisch", "orthogonale", "parallel", "parallelprojektion");
+const PERSP_WORDS = set("perspektiva", "perspektivní", "perspektivni", "perspektivu", "perspective", "persp", "perspektive", "perspektivisch");
+const PROJ_FILLER = set("promítání", "promitani", "projekce", "projection", "projektion", "kamera", "camera");
+const BG_HEADS = set("pozadí", "pozadi", "background", "hintergrund");
+const BG_WORDS: [Set<string>, ViewBg][] = [
+  [set("modré", "modre", "modrošedé", "modrosede", "modrošedý", "modrosedy", "přechod", "prechod", "blue", "gradient", "blau", "verlauf"), "blue"],
+  [set("světlé", "svetle", "světlý", "svetly", "light", "hell"), "light"],
+  [set("grafit", "tmavé", "tmave", "tmavý", "tmavy", "dark", "graphite", "dunkel", "graphit"), "dark"],
+  [set("bílé", "bile", "bílý", "bily", "tisk", "white", "print", "weiß", "weiss", "druck"), "white"],
+];
+const MOUSE_HEADS = set("myš", "mys", "myši", "mysi", "mouse", "maus", "ovládání", "ovladani", "controls", "steuerung");
+const MOUSE_FILLER = set("myš", "mys", "myši", "mysi", "mouse", "maus", "ovládání", "ovladani", "controls", "steuerung");
+const MOUSE_WORDS: [Set<string>, ViewMouse][] = [
+  [set("zw3d"), "zw3d"],
+  [set("solidworks", "sw"), "solidworks"],
+  [set("touchpad", "jednoduché", "jednoduche", "jednoduchá", "jednoducha", "simple", "einfach"), "simple"],
+];
+const FILTER_HEADS = set("filtr", "filter");
+const FILTER_FILLER = set("výběru", "vyberu", "výběr", "vyber", "selection", "select", "auswahl", "na", "to", "auf");
+const FILTER_WORDS: [Set<string>, PickFilter][] = [
+  [set("vše", "vse", "všechno", "vsechno", "all", "alles", "alle"), "all"],
+  [set("prvek", "prvky", "feature", "features", "element", "elemente"), "feature"],
+  [set("plocha", "plochy", "face", "faces", "fläche", "flache", "flaeche", "flächen", "flaechen"), "face"],
+  [set("hrana", "hrany", "edge", "edges", "kante", "kanten"), "edge"],
+  // „body“ = CS body (vrcholy) i EN body (těleso) – záměrně ani jedno (žádný tichý výklad), píše se bod / vrchol / těleso
+  [set("bod", "vrchol", "vrcholy", "vertex", "vertices", "point", "points", "punkt", "punkte", "eckpunkt", "eckpunkte"), "vertex"],
+  [set("těleso", "teleso", "tělesa", "telesa", "tvar", "solid", "solids", "körper", "korper", "koerper"), "body"],
+  [set("komponenta", "komponenty", "component", "components", "komponente", "komponenten"), "component"],
+  [set("podsestava", "podsestavy", "subassembly", "subassemblies", "subasm", "unterbaugruppe", "unterbaugruppen"), "subasm"],
+];
+const THROUGH_WORDS = set("skryté", "skryte", "skrytých", "skrytych", "hidden", "verdeckte", "verdeckt", "verdeckten");
+const ON_WORDS = set("zap", "zapnout", "zapnuto", "ano", "on", "yes", "ein", "einschalten", "ja", "true");
+const DELETE_HEADS = set("smazat", "odstranit", "delete", "remove", "löschen", "loeschen", "entfernen");
 
 const usage = {
   section: () => tr("řez X|Y|Z [poloha] [obráceně] · řez vyp"),
@@ -198,6 +248,8 @@ const usage = {
   ejectors: () => tr("vyhazovače [Ø 6] [rozteč 60] [směr +Z] [díry|sestava]"),
   cooling: () => tr("chlazení [Ø8] [hloubka 15] [větve 4] [přesah 10] [směr +Z] [díl|sestava]"),
   shrink: () => tr("smrštění 0,5 (%) · smrštění ABS|PP|PA6…"),
+  viewPref: () => tr("zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad"),
+  filter: () => tr("filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr (výpis)"),
 };
 
 /** akce rozšíření (tlačítka bez prvku v historii) + export skici do DXF */
@@ -239,6 +291,8 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   if (pick) return pick;
   const snap = parseSnapCommand(tokens);
   if (snap) return snap;
+  const cat = parseCatalog(tokens);
+  if (cat) return { kind: "catalog", cmd: cat };
 
   // ── řez ──
   if (SECTION_HEADS.has(head)) {
@@ -270,6 +324,8 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   // ── styl zobrazení (zobraz drátový…); pohledy iso / přední… zůstávají stávajícímu příkazu ──
   if (VIEW_HEADS.has(head)) {
     if (!rest.length || VIEW_NAMES.has(f1)) return null;
+    const vp = parseViewPref(rest);
+    if (vp) return vp;
     const words = rest.map(foldWord).filter((w) => !STYLE_FILLER.has(w));
     let mode: DisplayStyle | "fit" | null = null;
     for (const [ws, m] of STYLE_WORDS) if (words.some((w) => ws.has(w))) {
@@ -282,6 +338,10 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
     if (extra) throw new Error(tr("zobraz: neznámé slovo „{0}“ – {1}", extra, usage.display()));
     return mode === "fit" ? { kind: "fit" } : { kind: "display", mode };
   }
+
+  // ── a2 (kolo 4): filtr výběru (NA-003) a Smazat nad výběrem (TV-035) ──
+  if (FILTER_HEADS.has(head)) return parseFilter(rest);
+  if (DELETE_HEADS.has(head) && rest.length === 1 && SELECTION_WORDS.has(f1)) return { kind: "deleteSel" };
 
   // ── barva plochy ──
   if (COLOR_HEADS.has(head) && FACE_WORDS.has(f1)) {
@@ -404,6 +464,52 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
     return { kind: "shrinkage", pct: m.pct, label: m.label };
   }
   return null;
+}
+
+/**
+ * a2 (kolo 4, ZO-015/018/019): `zobraz pravoúhlá|perspektiva`, `zobraz pozadí <volba>`, `zobraz myš <volba>` – tytéž
+ * volby jako tlačítka karty Zobrazení (uloží se do Nastavení). Jiný zápis `zobraz …` → null (styl, pohled).
+ */
+function parseViewPref(rest: string[]): ApiCmd | null {
+  const w = rest.map(foldWord).filter((x) => !PROJ_FILLER.has(x));
+  if (!w.length) return null;
+  if (w.length === 1 && ORTHO_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: true } };
+  if (w.length === 1 && PERSP_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: false } };
+  if (BG_HEADS.has(w[0])) {
+    const opts = w.slice(1);
+    const hit = BG_WORDS.find(([ws]) => opts.length === 1 && ws.has(opts[0]));
+    if (!hit) throw new Error(tr("zobraz pozadí: {0} – volby: modré | světlé | grafit | bílé", opts.length ? tr("neznámá volba „{0}“", rest.slice(1).join(" ")) : tr("chybí volba")));
+    return { kind: "viewPref", patch: { bg: hit[1] } };
+  }
+  if (MOUSE_HEADS.has(w[0])) {
+    const opts = w.filter((x) => !MOUSE_FILLER.has(x));
+    const hit = MOUSE_WORDS.find(([ws]) => opts.length === 1 && ws.has(opts[0]));
+    if (!hit) throw new Error(tr("zobraz myš: {0} – volby: zw3d (pravé otáčí, prostřední posouvá) | solidworks (prostřední otáčí, Ctrl+prostřední posouvá) | touchpad (levé otáčí, pravé posouvá)", opts.length ? tr("neznámá volba „{0}“", opts.join(" ")) : tr("chybí volba")));
+    // Touchpad = levé tažení otáčí (QA3-U52, jako položka nabídky Ovládání myši)
+    return { kind: "viewPref", patch: hit[1] === "simple" ? { mouse: "simple", leftDrag: "orbit" } : { mouse: hit[1] } };
+  }
+  return null;
+}
+
+/** a2 (kolo 4, NA-003): `filtr [výběru] plocha|hrana|…` · `filtr skryté zap|vyp` · `filtr` (výpis) */
+function parseFilter(rest: string[]): ApiCmd {
+  const w = rest.map(foldWord).filter((x) => !FILTER_FILLER.has(x));
+  if (!w.length) return { kind: "pickFilter" };
+  const out: { kind: "pickFilter"; filter?: PickFilter; through?: boolean } = { kind: "pickFilter" };
+  for (let i = 0; i < w.length; i++) {
+    if (THROUGH_WORDS.has(w[i])) {
+      const v = w[i + 1];
+      if (!v || !(ON_WORDS.has(v) || OFF_WORDS.has(v))) throw new Error(tr("filtr skryté: napište zap nebo vyp (okno vybírá i skryté entity) – {0}", usage.filter()));
+      out.through = ON_WORDS.has(v);
+      i++;
+      continue;
+    }
+    const hit = FILTER_WORDS.find(([ws]) => ws.has(w[i]));
+    if (!hit) throw new Error(tr("filtr: neznámé slovo „{0}“ – {1}", rest.find((r) => foldWord(r) === w[i]) ?? w[i], usage.filter()));
+    if (out.filter && out.filter !== hit[1]) throw new Error(tr("filtr: jen jeden druh entity – {0}", usage.filter()));
+    out.filter = hit[1];
+  }
+  return out;
 }
 
 /* ───────────────────────── výsledky jako text ───────────────────────── */

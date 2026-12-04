@@ -14,6 +14,8 @@
  * dostanou jako rozhraní `EditKernel`. Slova příkazů platí česky, anglicky i německy bez ohledu na jazyk rozhraní.
  */
 import { addWithAutoClose } from "./poly-close";
+import { SELECTION_WORDS } from "./agent-select";
+import { UNDERLAY_HEADS, applyUnderlay, parseUnderlay, type UnderlayCmd } from "./agent-underlay";
 import type { EdgeLite, FaceLite } from "./agent";
 import { describeConstraint, describeDim, entityText, solveSketchFeature, targetSketch, withTextIds, type SketchTarget } from "./agent-sketch";
 import { getExt, type ExtParam } from "./ext/registry";
@@ -65,7 +67,9 @@ export type EditCmd =
   /** edges: indexy hran (E3 → 2), „all“ = všechny hrany (kolmý průmět), „plane“ = hrany v rovině skici */
   | { kind: "project"; edges: number[] | "all" | "plane"; construction: boolean }
   /** nástroje skici textem: oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, rozložit, měřit… (agent-sketch-tools.ts) */
-  | { kind: "sketchTool"; tool: SketchToolCmd };
+  | { kind: "sketchTool"; tool: SketchToolCmd }
+  /** a2 (kolo 4, SK-BG-001…004): `podklad …` – panel Podklad skici textem (agent-underlay.ts) */
+  | { kind: "underlay"; cmd: UnderlayCmd };
 /** operace programu (AgentOp v agent.ts); `sketch` = skica bloku u úprav skici */
 export type EditOp = { k: "edit"; cmd: EditCmd; line: number; sketch?: SketchTarget };
 /** výsledek rozboru řádku: `pop` = smazat poslední prvek (dosavadní operace); `block` = co s blokem skici; `entities` = text za dvojtečkou */
@@ -236,6 +240,8 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   }
   if (DELETE.has(w)) {
     if (!tk.length || (tk.length === 1 && LAST.has(fold(tk[0])))) return { pop: true };
+    // a2 (kolo 4, TV-035): `smazat výběr` = tlačítko Smazat nad výběrem 3D okna (agent-api.ts); „výběr“ v uvozovkách = prvek
+    if (tk.length === 1 && !/^["„]/.test(rest) && SELECTION_WORDS.has(fold(tk[0]))) return null;
     const sketchy = tk.every((t) => SKETCH_ITEM.test(t));
     return { cmd: { kind: "delete", targets: tk }, block: sketchy ? "keep" : inBlock ? "keep" : "end" };
   }
@@ -271,6 +277,7 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   if (DIM.has(w) && /^k\d+$/i.test(tk[0] ?? "")) return { cmd: parseDimEdit(tk), block: "keep" };
   if (OFFSET.has(w)) return { cmd: parseOffset(tk), block: "keep" };
   if (PROJECT.has(w)) return { cmd: parseProject(tk), block: "keep" };
+  if (UNDERLAY_HEADS.has(w)) return { cmd: { kind: "underlay", cmd: parseUnderlay(tk) }, block: "keep" };
   return null;
 }
 
@@ -666,6 +673,10 @@ export async function applyEdit(doc0: CadDoc, cmd: EditCmd, ctx: EditCtx = {}, s
       res.removed = r.removed;
       res.touched = r.changed && !r.removed.includes(id) ? [id, ...dependentsDeep(r.doc, [id])] : [];
       return res;
+    }
+    case "underlay": {
+      const u = await applyUnderlay(doc, cmd.cmd, ctx.openSketchId, sketch);
+      return { ...res, doc: u.doc, log: u.log, changed: u.changed, touched: u.touched.length ? [...u.touched, ...dependentsDeep(u.doc, u.touched)] : [] };
     }
   }
 }

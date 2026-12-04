@@ -22,6 +22,9 @@ export const SELECT_HEADS = set("vyber", "vybrat", "vyberte", "výběr", "select
 const ADD_WORDS = set("přidat", "přidej", "add", "plus", "hinzufügen", "dazu", "zusätzlich");
 const NONE_WORDS = set("nic", "zrušit", "zrus", "vyp", "žádný", "zadny", "prázdný", "none", "nothing", "clear", "off", "nichts", "aufheben", "leeren", "keine");
 
+/** a2 (kolo 4, TV-035): `smazat výběr` – slovo výběru za příkazem smazat (agent-edit.ts ho nechá agent-api.ts) */
+export const SELECTION_WORDS = set("výběr", "vyber", "vybrané", "vybrane", "vybraný", "vybrany", "selection", "selected", "auswahl", "ausgewählte", "ausgewaehlte", "markierte");
+
 export const selectUsage = () => tr("vyber F3 E2 V5 [přidat] · vyber Čep:F3 | #2:F3 | comp:Čep | \"feature:Díra 1\" | těleso · vyber nic · vyber (vypíše výběr)");
 
 /** Id entity: F3 / E2 / V5 / těleso, s komponentou „Čep:F3“, nebo comp:Název / feature:Název. */

@@ -1,0 +1,107 @@
+# Vlna 24, kolo 4, stopa a2: textové cesty – zobrazení, filtr, smazat výběr, katalog, podklad skici
+ (strana {0} z {1})	 (Seite {0} von {1})
+, měřítko {0}	, Maßstab {0}
+, pomocné	, Hilfsgeometrie
+{0} filtr výběru: {1} · okno vybírá i skryté: {2}	{0} Auswahlfilter: {1} · Fenster wählt auch Verdecktes: {2}
+{0} potřebuje čtečku PDF a původní soubor – jen v aplikaci v prohlížeči (panel Podklad skici)	{0} braucht den PDF-Leser und die Originaldatei – nur in der App im Browser (Panel Skizzenunterlage)
+{0}{1} · {2} × {3} px · {4} × {5} mm ({6} mm/px{7}) · střed {8} · natočení {9}° · krytí {10} % · {11}	{0}{1} · {2} × {3} px · {4} × {5} mm ({6} mm/px{7}) · Mitte {8} · Drehung {9}° · Deckkraft {10} % · {11}
+= katalog „{0}“: nic nenalezeno – zkuste normu (ISO 4762), název (matice, ložisko, jäkl) nebo rozměr (M8x30)	= Katalog „{0}“: nichts gefunden – versuchen Sie eine Norm (ISO 4762), einen Namen (Mutter, Lager, Rohr) oder eine Größe (M8x30)
+= nedávno použité: zatím nic – přibývá vložením z okna Normálie nebo příkazem normálie <označení>	= zuletzt verwendet: noch nichts – Einträge entstehen beim Einfügen aus dem Fenster Normteile oder mit normteil <Bezeichnung>
+= oblíbené: zatím žádné – katalog oblíbené přidat <rodina> (nebo hvězdička v okně Normálie)	= Favoriten: noch keine – katalog favoriten hinzufügen <Familie> (oder der Stern im Fenster Normteile)
+= podklad už je skrytý	= Unterlage ist bereits ausgeblendet
+= podklad už je strana {0}	= Unterlage zeigt bereits Seite {0}
+= podklad už je zobrazen	= Unterlage ist bereits eingeblendet
+= rodina „{0}“ už je v oblíbených (id {1})	= Familie „{0}“ ist bereits Favorit (id {1})
+= rodina „{0}“ v oblíbených není (id {1})	= Familie „{0}“ ist kein Favorit (id {1})
+= skica „{0}“ nemá podklad – vložíte ho ve skicáři tlačítkem Podklad (obrázek PNG / JPG nebo stránka PDF)	= Skizze „{0}“ hat keine Unterlage – fügen Sie sie im Skizzierer mit der Schaltfläche Unterlage ein (Bild PNG / JPG oder PDF-Seite)
+✓ {0}: plochy {1} – prvek „{2}“ (jako tlačítko Smazat nad vybranou plochou)	✓ {0}: Flächen {1} – Element „{2}“ (wie die Schaltfläche Löschen über der gewählten Fläche)
+✓ katalog „{0}“: {1} shod (nejlepší první; vloží ji normálie {0})	✓ Katalog „{0}“: {1} Treffer (bester zuerst; normteil {0} fügt ihn ein)
+✓ katalog normálií: {0} rodin v {1} kategoriích · oblíbené {2} · nedávno použité {3}	✓ Normteilkatalog: {0} Familien in {1} Kategorien · Favoriten {2} · zuletzt verwendet {3}
+✓ katalog: {0} kategorií (rodiny jedné: katalog kategorie <skupina>)	✓ Katalog: {0} Kategorien (Familien einer Kategorie: katalog kategorie <Gruppe>)
+✓ kategorie „{0}“: {1} rodin	✓ Kategorie „{0}“: {1} Familien
+✓ krytí podkladu {0} %	✓ Deckkraft der Unterlage {0} %
+✓ natočení podkladu {0}° kolem středu	✓ Drehung der Unterlage {0}° um ihre Mitte
+✓ nedávno použité: {0} (nejnovější první; znovu vložit: normálie <označení>)	✓ zuletzt verwendet: {0} (neueste zuerst; erneut einfügen: normteil <Bezeichnung>)
+✓ oblíbené rodiny: {0}	✓ Favoritenfamilien: {0}
+✓ oblíbené: odebrána rodina „{0}“ (id {1}) – oblíbených {2}	✓ Favoriten: Familie „{0}“ entfernt (id {1}) – Favoriten {2}
+✓ oblíbené: přidána rodina „{0}“ (id {1}) – oblíbených {2}	✓ Favoriten: Familie „{0}“ hinzugefügt (id {1}) – Favoriten {2}
+✓ odebráno ze sestavy: {0}	✓ aus der Baugruppe entfernt: {0}
+✓ ovládání myši: {0}	✓ Maussteuerung: {0}
+✓ podklad „{0}“ odebrán ze skici „{1}“ (Zpět ho vrátí)	✓ Unterlage „{0}“ aus Skizze „{1}“ entfernt (Rückgängig stellt sie wieder her)
+✓ podklad posunut o {0} – střed {1}	✓ Unterlage verschoben um {0} – Mitte {1}
+✓ podklad skici „{0}“: {1}	✓ Unterlage der Skizze „{0}“: {1}
+✓ podklad skryt (zůstává ve skice; zobrazí ho podklad zobrazit)	✓ Unterlage ausgeblendet (bleibt in der Skizze; unterlage einblenden zeigt sie wieder)
+✓ podklad zkalibrován: {0} mm mezi body {1} a {2} (bylo {3} mm) – {4}	✓ Unterlage kalibriert: {0} mm zwischen den Punkten {1} und {2} (war {3} mm) – {4}
+✓ podklad zobrazen	✓ Unterlage eingeblendet
+✓ podklad: strana {0} z {1} (poloha, natočení a měřítko zůstaly)	✓ Unterlage: Seite {0} von {1} (Lage, Drehung und Maßstab bleiben)
+✓ pozadí 3D okna: {0}	✓ Hintergrund der 3D-Ansicht: {0}
+✓ promítání: {0}	✓ Projektion: {0}
+✓ smazán upravovaný prvek „{0}“	✓ bearbeitetes Element „{0}“ gelöscht
+✓ smazáno celé těleso – všech {0} prvků historie dílu (Zpět je vrátí)	✓ ganzer Körper gelöscht – alle {0} Elemente der Teilehistorie (Rückgängig stellt sie wieder her)
+✓ smazáno z historie: {0}	✓ aus der Historie gelöscht: {0}
+✓ střed podkladu {0} (posun o {1})	✓ Mitte der Unterlage {0} (verschoben um {1})
+✓ šířka podkladu {0} mm (měřítko kolem středu) – {1}	✓ Breite der Unterlage {0} mm (skaliert um die Mitte) – {1}
+✓ z PDF vloženo do skici „{0}“ entit: {1} ({2}){3} – úsečky a lomené čáry {4}, oblouky a kružnice {5}, křivky {6}	✓ aus PDF in Skizze „{0}“ eingefügte Objekte: {1} ({2}){3} – Linien und Polylinien {4}, Bögen und Kreise {5}, Kurven {6}
+filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr (výpis)	filter [auswahl] alles|element|fläche|kante|punkt|körper|komponente|unterbaugruppe · filter verdeckte ein|aus · filter (Status)
+filtr {0} je jen v sestavě – v dílu: vše | prvek | plocha | hrana | bod | těleso	Filter {0} gibt es nur in der Baugruppe – im Teil: alles | element | fläche | kante | punkt | körper
+filtr prvek je jen v dílu – v sestavě: vše | plocha | hrana | bod | těleso | komponenta | podsestava	Filter Element gibt es nur im Teil – in der Baugruppe: alles | fläche | kante | punkt | körper | komponente | unterbaugruppe
+filtr skryté: napište zap nebo vyp (okno vybírá i skryté entity) – {0}	filter verdeckte: schreiben Sie ein oder aus (das Fenster wählt auch verdeckte Objekte) – {0}
+filtr výběru	Auswahlfilter
+filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby vypíše stav; prvek jen v dílu, komponenta a podsestava jen v sestavě; v CLI ℹ ui.no-view	Auswahlfilter der 3D-Ansicht (Werkzeuge ▸ Filter) und „Fenster wählt auch Verdecktes“; ohne Option wird der Zustand ausgegeben; Element nur im Teil, Komponente und Unterbaugruppe nur in der Baugruppe; in der CLI ℹ ui.no-view
+filtr výběru: tato verze aplikace ho textem nastavit neumí	Auswahlfilter: diese Version der App kann ihn per Text nicht setzen
+filtr: jen jeden druh entity – {0}	filter: nur eine Objektart – {0}
+filtr: neznámé slovo „{0}“ – {1}	filter: unbekanntes Wort „{0}“ – {1}
+chybí volba	Option fehlt
+ℹ stránka má {0} čar – vloženo {1} nejdelších	ℹ die Seite hat {0} Linien – die {1} längsten wurden eingefügt
+katalog hledat <text> · katalog kategorie [<skupina>] · katalog oblíbené [přidat|odebrat <rodina>] · katalog nedávné · vložit: normálie <označení>	katalog suchen <Text> · katalog kategorie [<Gruppe>] · katalog favoriten [hinzufügen|entfernen <Familie>] · katalog zuletzt · einfügen: normteil <Bezeichnung>
+katalog hledat: chybí text – např. katalog hledat m8x30 · katalog hledat ložisko 6204	katalog suchen: Text fehlt – z. B. katalog suchen m8x30 · katalog suchen lager 6204
+katalog kategorie: „{0}“ neznám – kategorie: {1}	katalog kategorie: „{0}“ unbekannt – Kategorien: {1}
+katalog kategorie: „{0}“ odpovídá víc kategoriím – {1}	katalog kategorie: „{0}“ passt zu mehreren Kategorien – {1}
+katalog normálií (okno Normálie) textem: vyhledání podle názvu, normy a rozměru, kategorie s počty rodin, oblíbené rodiny (výslovně přidat / odebrat; rodina názvem, normou nebo id, nejednoznačná = ✗ se seznamem id), nedávno použité (i z normálie …); vložení dílu: normálie <označení>; v CLI platí oblíbené a nedávné jen po dobu běhu	Normteilkatalog (Fenster Normteile) per Text: Suche nach Name, Norm und Größe, Kategorien mit Anzahl der Familien, Favoritenfamilien (ausdrücklich hinzufügen / entfernen; Familie per Name, Norm oder id, mehrdeutig = ✗ mit id-Liste), zuletzt verwendet (auch aus normteil …); Teil einfügen: normteil <Bezeichnung>; in der CLI gelten Favoriten und Verlauf nur für den Lauf
+katalog oblíbené {0}: chybí rodina (název, norma nebo id z katalog hledat)	katalog favoriten {0}: Familie fehlt (Name, Norm oder id aus katalog suchen)
+katalog oblíbené: napište přidat nebo odebrat a rodinu – např. katalog oblíbené přidat ISO 4762	katalog favoriten: schreiben Sie hinzufügen oder entfernen und eine Familie – z. B. katalog favoriten hinzufügen ISO 4762
+katalog: neznámé slovo „{0}“ – {1}	katalog: unbekanntes Wort „{0}“ – {1}
+napište číslo stránky	schreiben Sie die Seitennummer
+napište krytí v % (5 až 100)	schreiben Sie die Deckkraft in % (5 bis 100)
+napište posun dx dy v mm	schreiben Sie die Verschiebung dx dy in mm
+napište souřadnice středu x y v mm	schreiben Sie die Mittelpunktkoordinaten x y in mm
+napište šířku v mm	schreiben Sie die Breite in mm
+napište úhel ve stupních	schreiben Sie den Winkel in Grad
+Není co odebrat – vyberte komponentu (vyber comp:Název, klik v 3D okně nebo ve stromu); textem také sestava komponenta "Název" odebrat	Nichts zu entfernen – wählen Sie eine Komponente (auswählen comp:Name, Klick in der 3D-Ansicht oder im Baum); per Text auch baugruppe komponente "Name" entfernen
+Není co smazat – výběr je prázdný: vyber F3 (plocha) · vyber "feature:Díra 1" (prvek) · vyber těleso; nebo přímo smazat <prvek>	Nichts zu löschen – die Auswahl ist leer: auswählen F3 (Fläche) · auswählen "feature:Bohrung 1" (Element) · auswählen körper; oder direkt löschen <Element>
+neznámá volba „{0}“	unbekannte Option „{0}“
+podklad · podklad kalibrovat x1 y1 x2 y2 délka L (nebo px x y / e3.a) · podklad posun dx dy · podklad střed x y · podklad šířka W · podklad natočení A · podklad krytí P · podklad skrýt|zobrazit · podklad odebrat · podklad převést [pomocné] · podklad strana N	unterlage · unterlage kalibrieren x1 y1 x2 y2 länge L (oder px x y / e3.a) · unterlage verschieben dx dy · unterlage mitte x y · unterlage breite W · unterlage winkel A · unterlage deckkraft P · unterlage ausblenden|einblenden · unterlage entfernen · unterlage umwandeln [hilfs] · unterlage seite N
+podklad „{0}“ je obrázek, ne stránka PDF – {1} jde jen u podkladu z PDF; obrázek lze obkreslit	Unterlage „{0}“ ist ein Bild, keine PDF-Seite – {1} geht nur bei einer Unterlage aus PDF; ein Bild lässt sich nachzeichnen
+podklad {0}: {1} – {2}	unterlage {0}: {1} – {2}
+podklad {0}: neznámé slovo „{1}“ – podklad kalibrovat x1 y1 x2 y2 délka L · podklad kalibrovat px 120 40 880 40 délka 200 · podklad kalibrovat e3.a e3.b délka 120	unterlage {0}: unbekanntes Wort „{1}“ – unterlage kalibrieren x1 y1 x2 y2 länge L · unterlage kalibrieren px 120 40 880 40 länge 200 · unterlage kalibrieren e3.a e3.b länge 120
+podklad kalibrovat potřebuje dva body a skutečnou vzdálenost: podklad kalibrovat x1 y1 x2 y2 délka L (body v mm skici; px x y = pixel obrázku; e3.a = bod entity)	unterlage kalibrieren braucht zwei Punkte und den echten Abstand: unterlage kalibrieren x1 y1 x2 y2 länge L (Punkte in mm der Skizze; px x y = Bildpixel; e3.a = Objektpunkt)
+podklad kalibrovat: bod „{0}“ ve skice „{1}“ není – entity: {2}	unterlage kalibrieren: Punkt „{0}“ gibt es in Skizze „{1}“ nicht – Objekte: {2}
+podklad kalibrovat: body {0} a {1} splývají – zvolte dva různé body	unterlage kalibrieren: die Punkte {0} und {1} fallen zusammen – wählen Sie zwei verschiedene Punkte
+podklad kalibrovat: vzdálenost musí být kladné číslo (zadáno {0})	unterlage kalibrieren: der Abstand muss eine positive Zahl sein (angegeben {0})
+podklad kalibrovat: za „{0}“ napište skutečnou vzdálenost v mm	unterlage kalibrieren: schreiben Sie nach „{0}“ den echten Abstand in mm
+podklad krytí: 5 až 100 % jako posuvník panelu (zadáno {0})	unterlage deckkraft: 5 bis 100 % wie der Schieberegler im Panel (angegeben {0})
+podklad převést: neznámé slovo „{0}“ – podklad převést [pomocné]	unterlage umwandeln: unbekanntes Wort „{0}“ – unterlage umwandeln [hilfs]
+podklad skici (panel Podklad skici) textem: výpis, kalibrace měřítka dvěma body (x y v mm skici, px x y = pixel obrázku, e3.a = bod entity) a skutečnou vzdáleností, posun / střed, šířka, natočení, krytí 5–100 %, skrýt, odebrat; převod vektorových čar PDF na entity skici (e…, pomocné) a jiná strana PDF jen v aplikaci (čtečka PDF a původní soubor relace); cíl jako u úprav skici (skica bloku, otevřená ve skicáři, jinak poslední); podklad se vkládá tlačítkem Podklad ve skicáři	Skizzenunterlage (Panel Skizzenunterlage) per Text: Status, Maßstabskalibrierung mit zwei Punkten (x y in mm der Skizze, px x y = Bildpixel, e3.a = Objektpunkt) und dem echten Abstand, Verschieben / Mitte, Breite, Drehung, Deckkraft 5–100 %, ausblenden, entfernen; Umwandeln der PDF-Vektorlinien in Skizzenobjekte (e…, Hilfsgeometrie) und eine andere PDF-Seite nur in der App (PDF-Leser und Originaldatei der Sitzung); Ziel wie bei Skizzenänderungen (Skizze des Blocks, die im Skizzierer geöffnete, sonst die letzte); die Unterlage wird mit der Schaltfläche Unterlage im Skizzierer eingefügt
+podklad strana: celé číslo od 1 (zadáno {0})	unterlage seite: ganze Zahl ab 1 (angegeben {0})
+podklad strana: PDF má {0} stran (zadáno {1})	unterlage seite: das PDF hat {0} Seiten (angegeben {1})
+podklad šířka: musí být kladné číslo (zadáno {0})	unterlage breite: muss eine positive Zahl sein (angegeben {0})
+podklad: neznámé slovo „{0}“ – {1}	unterlage: unbekanntes Wort „{0}“ – {1}
+převod čar na entity	Umwandeln der Linien in Objekte
+převod čar PDF na entity	Umwandeln der PDF-Linien in Objekte
+Původní PDF podkladu „{0}“ v této relaci není (dokument obsahuje jen obrázek stránky) – v panelu Podklad skici klikněte na Převést čáry na entity skici a vyberte soubor znovu.	Das Original-PDF der Unterlage „{0}“ ist in dieser Sitzung nicht vorhanden (das Dokument enthält nur das Seitenbild) – klicken Sie im Panel Skizzenunterlage auf Linien in Skizzenobjekte umwandeln und wählen Sie die Datei erneut.
+rodina „{0}“ není jednoznačná – napište id: {1}	Familie „{0}“ ist mehrdeutig – schreiben Sie die id: {1}
+rodinu „{0}“ katalog nezná – zkuste katalog hledat {0}	Familie „{0}“ kennt der Katalog nicht – versuchen Sie katalog suchen {0}
+skica „{0}“ nemá podklad – vložte ho ve skicáři tlačítkem Podklad (obrázek nebo PDF); podklady mají skici: {1}	Skizze „{0}“ hat keine Unterlage – fügen Sie sie im Skizzierer mit der Schaltfläche Unterlage ein (Bild oder PDF); Skizzen mit Unterlage: {1}
+skrytý	ausgeblendet
+smazat výběr (výběr je jen v 3D okně – textem smazat <prvek>, prvek deleteFace faces=F3)	löschen auswahl (die Auswahl gibt es nur in der 3D-Ansicht – per Text löschen <Element>, element deleteFace faces=F3)
+tlačítko Smazat / klávesa Delete nad výběrem 3D okna: vyber F3 → nový prvek Odstranit plochu, vyber "feature:Díra 1" → smaže prvek, v sestavě odebere vybrané komponenty, těleso → celá historie dílu; prázdný výběr nebo samotná hrana = ✗ s návodem; bez aplikace ✗ host.app-only – textem přímo smazat <prvek> nebo prvek deleteFace faces=F3	Schaltfläche Löschen / Entf-Taste über der Auswahl der 3D-Ansicht: auswählen F3 → neues Element Fläche löschen, auswählen "feature:Bohrung 1" → löscht das Element, in der Baugruppe entfernt es die gewählten Komponenten, Körper → die ganze Teilehistorie; leere Auswahl oder nur eine Kante = ✗ mit Hinweis; ohne App ✗ host.app-only – per Text direkt löschen <Element> oder element deleteFace faces=F3
+volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI ℹ ui.no-view	Optionen der Registerkarte Ansicht wie die Schaltflächen des Menübands (werden in den Einstellungen gespeichert und gelten auch für weitere Dokumente): Projektion, Hintergrund der 3D-Ansicht, Maussteuerung (Touchpad = Ziehen mit links dreht); das Protokoll gibt den Ansichtszustand view=webgl|soft projection=persp|ortho aus; in der CLI ℹ ui.no-view
+volby zobrazení	Ansichtsoptionen
+změna stránky	Seitenwechsel
+změna stránky PDF	PDF-Seitenwechsel
+zobraz myš: {0} – volby: zw3d (pravé otáčí, prostřední posouvá) | solidworks (prostřední otáčí, Ctrl+prostřední posouvá) | touchpad (levé otáčí, pravé posouvá)	ansicht maus: {0} – Optionen: zw3d (rechts dreht, Mitte verschiebt) | solidworks (Mitte dreht, Strg+Mitte verschiebt) | touchpad (links dreht, rechts verschiebt)
+zobraz pozadí: {0} – volby: modré | světlé | grafit | bílé	ansicht hintergrund: {0} – Optionen: blau | hell | dunkel | weiß
+zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad	ansicht orthogonal|perspektive · ansicht hintergrund blau|hell|dunkel|weiß · ansicht maus zw3d|solidworks|touchpad
+zobrazen	eingeblendet
+#!dynamic – název oddílu návodu (nápověda hledat překládá tr(název) za běhu)
+Ovladače oken a panelů textem – zobrazení, filtr, Smazat, katalog, podklad skici	Fenster- und Panel-Bedienelemente per Text – Ansicht, Filter, Löschen, Katalog, Skizzenunterlage

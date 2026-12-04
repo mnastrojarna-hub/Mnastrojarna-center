@@ -5,6 +5,7 @@
  * text (tabulka pružin – doc-actions.ts), provádí engine sám v aplikaci i v CLI.
  */
 import type { ApiCmd } from "../../agent-api";
+import { runCatalog } from "../../agent-catalog";
 import { isMeshAnalyze, meshAnalysisLine } from "../../analysis-report";
 import { getExt } from "../../ext/registry";
 import { shrinkageStep } from "../../mold";
@@ -45,12 +46,20 @@ function apiLabel(c: ApiCmd): string {
       return tr("smrštění");
     case "snap":
       return tr("uchopení ve skicáři – v textu zadejte bod odkazem: e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y), počátek");
+    case "viewPref":
+      return tr("volby zobrazení");
+    case "pickFilter":
+      return tr("filtr výběru");
+    case "deleteSel":
+      return tr("smazat výběr (výběr je jen v 3D okně – textem smazat <prvek>, prvek deleteFace faces=F3)");
+    case "catalog":
+      return tr("katalog");
     default:
       return (c as { kind: string }).kind;
   }
 }
 /** příkazy, které jen mění zobrazení / výběr ve 3D okně */
-const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow", "snap"]);
+const VIEW_ONLY = new Set<ApiCmd["kind"]>(["section", "sectionOff", "display", "fit", "select", "selectClear", "selectShow", "snap", "viewPref", "pickFilter"]);
 
 export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -81,6 +90,8 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   // akce s čistým textovým výstupem (tabulka ozubení): engine ji provede sám – stejně v aplikaci i v CLI
   const report = op.cmd.kind === "action" ? getExt(op.cmd.id)?.report : undefined;
   if (report && op.cmd.kind === "action") return say(ctx, ...report(r.doc, op.cmd.arg));
+  // a2 (kolo 4, CAT-002…006): katalog normálií čte jen knihovnu – engine ho provede sám v aplikaci i v CLI
+  if (op.cmd.kind === "catalog") return say(ctx, ...runCatalog(op.cmd.cmd));
   const ui = ctx.host.ui?.api;
   // TXT-09: analýzy nad sítí (úkosy, tloušťka, křivost) počítá engine i bez aplikace – text shodný s aplikací
   // (analysis-report.ts); barevná mapa („zobrazit“) je jen ve 3D okně → ℹ ui.no-view

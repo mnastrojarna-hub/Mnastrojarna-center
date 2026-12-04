@@ -133,31 +133,41 @@ export type LibRecent = { familyId: string; values: Values; designation: string;
 const FAV = "mn-cad-lib-fav";
 const REC = "mn-cad-lib-recent";
 
+/** a2 (kolo 4): bez úložiště prohlížeče (CLI, testy) drží oblíbené a nedávné paměť po dobu běhu – `katalog …` textem */
+const mem = new Map<string, string>();
+const hasLs = () => typeof localStorage !== "undefined";
 function read<T>(k: string, d: T): T {
   try {
-    return (JSON.parse(localStorage.getItem(k) ?? "null") as T) ?? d;
+    return (JSON.parse((hasLs() ? localStorage.getItem(k) : mem.get(k)) ?? "null") as T) ?? d;
   } catch {
     return d;
+  }
+}
+function write(k: string, v: unknown) {
+  try {
+    if (hasLs()) localStorage.setItem(k, JSON.stringify(v));
+    else mem.set(k, JSON.stringify(v));
+  } catch {
+    /* ignore */
   }
 }
 export const loadFavorites = () => read<string[]>(FAV, []);
 export function toggleFavorite(id: string): string[] {
   const f = loadFavorites();
   const next = f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
-  try {
-    localStorage.setItem(FAV, JSON.stringify(next));
-  } catch {
-    /* ignore */
-  }
+  write(FAV, next);
+  return next;
+}
+/** výslovné přidání / odebrání (text `katalog oblíbené přidat|odebrat`) – bez přepínání */
+export function setFavorite(id: string, on: boolean): string[] {
+  const f = loadFavorites().filter((x) => x !== id);
+  const next = on ? [...f, id] : f;
+  write(FAV, next);
   return next;
 }
 export const loadLibRecent = () => read<LibRecent[]>(REC, []);
 export function pushLibRecent(r: Omit<LibRecent, "at">) {
   const list = loadLibRecent().filter((x) => x.designation !== r.designation);
   list.unshift({ ...r, at: Date.now() });
-  try {
-    localStorage.setItem(REC, JSON.stringify(list.slice(0, 20)));
-  } catch {
-    /* ignore */
-  }
+  write(REC, list.slice(0, 20));
 }

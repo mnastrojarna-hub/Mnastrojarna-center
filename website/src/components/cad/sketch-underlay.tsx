@@ -9,7 +9,8 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { extractPdfPaths, pdfPathsToEntities, type Mat, type PdfEntities } from "@/cad/pdf-vector";
 import { loadPdfJs, pdfDocOptions } from "@/cad/pdfjs";
-import { UNDERLAY_MAX_SIDE, fieldNum, newUnderlay, parseFieldNum, pdfPageUnderlay, pdfScaleLabel, pdfToSketch, rotateUnderlay, setUnderlayWidth, shrinkToFit, underlayMatrix, underlayWidth, type BitmapEncode } from "@/cad/sketch-underlay";
+import { UNDERLAY_MAX_SIDE, fieldNum, newUnderlay, parseFieldNum, pdfPageUnderlay, pdfScaleLabel, pdfToSketch, replaceBitmap, rotateUnderlay, setUnderlayWidth, shrinkToFit, underlayMatrix, underlayWidth, type BitmapEncode } from "@/cad/sketch-underlay";
+import { setUnderlayPdfHost } from "@/cad/agent-underlay";
 import type { SketchEntity, SketchUnderlay, Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { useEffect, useRef, useState } from "react";
@@ -165,6 +166,18 @@ export function pdfEntitiesSummary(r: PdfEntities): string {
   const s = tr("Z PDF vloženo entit: {0} (úsečky a lomené čáry {1}, oblouky a kružnice {2}, křivky {3}).", r.entities.length, c(["line", "polyline"]), c(["arc", "circle"]), c(["spline"]));
   return r.found > r.entities.length ? s + tr(" Stránka má {0} čar – vloženo {1} nejdelších.", r.found, r.entities.length) : s;
 }
+
+/** Původní PDF podkladu z paměti relace; po znovunačtení dokumentu chybí (dokument nese jen obrázek stránky). */
+function needPdf(u: SketchUnderlay): Uint8Array {
+  const d = pdfOf(u.id);
+  if (!d) throw new Error(tr("Původní PDF podkladu „{0}“ v této relaci není (dokument obsahuje jen obrázek stránky) – v panelu Podklad skici klikněte na Převést čáry na entity skici a vyberte soubor znovu.", u.name ?? "PDF"));
+  return d;
+}
+// a2 (kolo 4, SK-BG-004): převod čar a jiná stránka PDF pro textový příkaz `podklad převést | strana N` (cad/agent-underlay.ts)
+setUnderlayPdfHost({
+  entities: (u, o) => pdfPageEntities(needPdf(u), u, o),
+  page: async (u, n) => replaceBitmap(u, await pdfUnderlay(needPdf(u), n, u.name, [u.x, u.y])),
+});
 
 // ======================= vykreslení =======================
 
