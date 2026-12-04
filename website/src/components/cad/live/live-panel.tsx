@@ -6,7 +6,8 @@
  * Kurzory ostatních (barva + jméno) kreslí `LiveCursors` nad pracovní plochou.
  */
 import { cadLocale, tr } from "@/cad/i18n";
-import type { LiveInvite, LivePeer } from "@/cad/live/session";
+import { describePath, pathLabel } from "@/cad/live/describe";
+import type { LiveChange, LiveInvite, LivePeer } from "@/cad/live/session";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -69,6 +70,15 @@ const I = {
   grip: <><circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" /></>,
   down: <path d="M6 9l6 6 6-6" />,
 };
+
+/** tlačítko jako Btn (ui.tsx), navíc s atributy data-* (zkoušky) */
+function LBtn({ primary, danger, className, children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean; danger?: boolean; [k: `data-${string}`]: string | boolean | undefined }) {
+  return (
+    <button type="button" {...rest} className={cn("rounded px-3 py-1.5 text-[12.5px] font-medium transition disabled:opacity-40", primary ? "bg-brand text-white shadow hover:bg-brand-600" : danger ? "border border-brand/40 text-brand hover:bg-brand/5" : "border border-[#cfd6de] bg-white hover:bg-[#f3f6f9]", className)}>
+      {children}
+    </button>
+  );
+}
 
 function Avatar({ p, size = 28, ring }: { p: Pick<LivePeer, "name" | "color">; size?: number; ring?: boolean }) {
   return (
@@ -136,6 +146,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmRm, setConfirmRm] = useState<string | null>(null);
   const [nameEdit, setNameEdit] = useState<string | null>(null);
   const live = ctl.status === "live";
   const open = ctl.panelOpen;
@@ -300,8 +311,30 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
                     {tr("Sledovat")}
                   </Btn>
                 ))}
+              {!p.me && ctl.lead && (
+                <LBtn onClick={() => ctl.handTo(p.id)} className="min-h-[34px]" title={tr("Předat řízení pohledu – {0} povede, vy budete sledovat", p.name)} data-live-hand={p.name}>
+                  {tr("Předat")}
+                </LBtn>
+              )}
+              {!p.me && ctl.isOwner && (
+                confirmRm === p.id ? (
+                  <span className="flex items-center gap-1">
+                    <LBtn danger onClick={() => (setConfirmRm(null), void ctl.removePeer(p.id))} className="min-h-[34px]" data-live-remove-yes={p.name}>
+                      {tr("Odebrat")}
+                    </LBtn>
+                    <button type="button" onClick={() => setConfirmRm(null)} className="px-1 text-[#6b7785]" aria-label={tr("Zpět")}>
+                      ×
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => setConfirmRm(p.id)} className="rounded px-1.5 py-1 text-[11px] text-[#6b7785] underline decoration-dotted hover:text-[#b3261e]" title={tr("Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie)")} data-live-remove={p.name}>
+                    {tr("Odebrat")}
+                  </button>
+                )
+              )}
             </div>
           ))}
+          <ChangeLog ctl={ctl} />
           {!ctl.canWrite && <p className="rounded-md border border-[#cfd6de] bg-white px-2 py-1.5 text-[11.5px] text-[#4a5663]">{tr("Nahlížíte: vidíte vše živě, ale úpravy se ostatním neposílají. Pro vlastní úpravy použijte Odloučit.")}</p>}
         </div>
       )}
@@ -329,6 +362,30 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
             </button>
           ))}
           {!others.length && <p className="text-[11.5px] text-[#6b7785]">{tr("Zatím nikdo další – pozvěte kolegu tlačítkem Pozvat.")}</p>}
+          {ctl.lead && others.length > 0 && (
+            <div className="space-y-1 rounded-lg border border-[#e3e8ee] bg-white p-2" data-live-handover>
+              <p className="text-[11.5px] font-semibold">{tr("Předat řízení")}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {others.map((p) => (
+                  <LBtn key={p.id} onClick={() => ctl.handTo(p.id)} className="min-h-[32px]" data-live-hand={p.name}>
+                    <Avatar p={p} size={18} /> {p.name}
+                  </LBtn>
+                ))}
+              </div>
+            </div>
+          )}
+          {!ctl.lead && leader && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#e3e8ee] bg-white p-2 text-[11.5px]">
+              <span className="mr-auto">{tr("Vede {0}", leader.name)}</span>
+              <LBtn onClick={ctl.requestLead} className="min-h-[32px]" data-live-ask-lead>
+                {tr("Vyžádat řízení")}
+              </LBtn>
+              <LBtn onClick={ctl.takeLead} className="min-h-[32px]" data-live-take>
+                {tr("Převzít řízení")}
+              </LBtn>
+            </div>
+          )}
+          <p className="text-[11px] leading-relaxed text-[#6b7785]">{tr("Sledování neblokuje úpravy – měnit model můžete i při sledování. Ukázat místo ostatním: Alt+klik (na dotyku dlouhý stisk).")}</p>
         </div>
       )}
       {open === "invite" && (
@@ -433,8 +490,32 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
     </>
   );
 
+  const asker = ctl.askFrom ? ctl.peers.find((p) => p.id === ctl.askFrom) : null;
   const banners = (
     <>
+      {ctl.conflicts.map((c) => (
+        <div key={c.id} className="flex max-w-[min(520px,94vw)] items-center gap-2 rounded-lg border-2 border-[#e9b949] bg-[#fffaf0] px-2 py-1.5 text-[11.5px] text-[#5c3d00] shadow" role="alert" data-live-conflict={c.kind} data-live-conflict-by={c.byName}>
+          <span className="min-w-0 flex-1">{c.text}</span>
+          <LBtn onClick={() => ctl.revertConflict(c.id)} className="min-h-[30px] shrink-0" data-live-revert>
+            {c.kind === "del" ? tr("Vrátit prvek") : tr("Vrátit moji")}
+          </LBtn>
+          <button type="button" onClick={() => ctl.dismissConflict(c.id)} className="shrink-0 px-1 text-[#8a5a00]" aria-label={tr("Zavřít")}>
+            ×
+          </button>
+        </div>
+      ))}
+      {asker && ctl.lead && (
+        <div className="flex items-center gap-2 rounded-lg border-2 border-brand/40 bg-white px-2 py-1.5 text-[11.5px] shadow" role="alert" data-live-ask={asker.name}>
+          <Avatar p={asker} size={20} />
+          <span>{tr("{0} žádá o řízení pohledu", asker.name)}</span>
+          <Btn primary onClick={() => ctl.answerAsk(true)} className="min-h-[30px]">
+            {tr("Předat")}
+          </Btn>
+          <Btn onClick={() => ctl.answerAsk(false)} className="min-h-[30px]">
+            {tr("Ne")}
+          </Btn>
+        </div>
+      )}
       {ctl.versionWarn && (
         <div className="flex items-center gap-2 rounded-lg border-2 border-[#e9b949] bg-[#fffaf0] px-2 py-1.5 text-[11.5px] text-[#8a5a00]" role="alert" data-live-version>
           <span>{tr("{0} má jinou verzi aplikace – obnovte stránku, ať se model počítá stejně.", ctl.versionWarn)}</span>
@@ -611,6 +692,13 @@ export function LiveCursors({ ctl, tabId, screenOf }: { ctl: LiveCtl; tabId: str
               </svg>
               <span className="ml-3 mt-[-4px] inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-white shadow" style={{ background: col }}>
                 {p.name}
+                {E(p).typ && !E(p).edit ? (
+                  <span className="font-normal" data-live-typing-cursor={p.name}>
+                    {" "}
+                    · {E(p).typ!.l ? `${E(p).typ!.l}: ` : ""}
+                    {E(p).typ!.v}▍
+                  </span>
+                ) : null}
               </span>
             </div>
           );
@@ -631,5 +719,124 @@ export function LiveTabDots({ ctl, tabId }: { ctl: LiveCtl; tabId: string }) {
         <span key={p.id} className="inline-block h-2.5 w-2.5 rounded-full ring-1 ring-black/30" style={{ background: colorOf(p) }} title={p.name} />
       ))}
     </span>
+  );
+}
+
+const timeOf = (t: number) => new Date(t).toLocaleTimeString(cadLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+/** Kdo co změnil (L11): poslední změny relace – vlastní i ostatních */
+function ChangeLog({ ctl }: { ctl: LiveCtl }) {
+  const list = ctl.changes.slice(-12).reverse();
+  if (!list.length) return null;
+  const ws = ctl.workspace();
+  const sym = (k: LiveChange["items"][number]["k"]) => (k === "add" ? "+" : k === "del" ? "−" : k === "order" ? "⇅" : "✎");
+  return (
+    <details className="rounded-lg bg-white px-2 py-1.5" open data-live-log={list.length}>
+      <summary className="cursor-pointer text-[11.5px] font-semibold">{tr("Kdo co změnil ({0})", ctl.changes.length)}</summary>
+      <ul className="mt-1 max-h-[180px] space-y-0.5 overflow-y-auto text-[11px] text-[#4a5663]">
+        {list.map((c) => {
+          const p = ctl.peers.find((x) => x.id === c.by);
+          return (
+            <li key={c.id} className="flex gap-1.5" data-live-log-by={c.me ? "me" : c.name}>
+              <span className="mt-[3px] inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: p ? colorOf(p) : "#9aa5b1" }} />
+              <span className="shrink-0 tabular-nums text-[#9aa5b1]">{timeOf(c.at)}</span>
+              <span className="shrink-0 font-medium">{c.me ? tr("vy") : c.name}</span>
+              <span className="min-w-0 truncate">
+                {c.items.map((it) => `${sym(it.k)} ${pathLabel(describePath(ws, it.p))}`).join(" · ")}
+                {c.more ? ` +${c.more}` : ""}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
+/**
+ * Kdo co upravuje (L3): barevný rámeček se jménem kolem prvku ve stromu ([data-feature-row]) a kóty / poznámky výkresu
+ * ([data-ann-row]), které kolega právě upravuje (plný) nebo má vybrané (čárkovaný); u rámečku rozpracované psaní (L2).
+ * Vrstva nad aplikací – stromu ani výkresu se nedotýká, polohy se obnovují 5× za sekundu.
+ */
+export function LiveMarks({ ctl, tabId }: { ctl: LiveCtl; tabId: string }) {
+  useLiveEph(ctl);
+  const [, tick] = useState(0);
+  const live = ctl.status === "live";
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => tick((x) => (x + 1) % 1e6), 200);
+    return () => clearInterval(t);
+  }, [live]);
+  if (!live || typeof document === "undefined") return null;
+  const marks: React.ReactNode[] = [];
+  for (const p of ctl.peers) {
+    if (p.me) continue;
+    const e = ctl.ephOf(p.id) ?? p.eph;
+    if (e.tab && e.tab !== tabId) continue;
+    const col = colorOf(p);
+    const targets: { key: string; kind: "edit" | "sel" }[] = [];
+    if (e.edit) targets.push({ key: e.edit, kind: "edit" });
+    for (const k of e.sel ?? []) if (k !== e.edit) targets.push({ key: k, kind: "sel" });
+    let labelled = false;
+    for (const t of targets) {
+      const [kind, id] = [t.key.slice(0, 2), t.key.slice(2)];
+      const sel = kind === "f:" ? `[data-feature-row="${CSS.escape(id)}"]` : kind === "a:" ? `[data-ann-row="${CSS.escape(id)}"]` : null;
+      const el = sel ? (document.querySelector(sel) as HTMLElement | null) : null;
+      const r = el?.getBoundingClientRect();
+      if (!r || r.width < 4 || r.height < 4) continue;
+      const showLabel = !labelled;
+      labelled = true;
+      marks.push(
+        <div key={`${p.id}|${t.key}`} className="absolute rounded" style={{ left: r.left - 2, top: r.top - 1, width: r.width + 4, height: r.height + 2, border: `2px ${t.kind === "edit" ? "solid" : "dashed"} ${col}` }} data-live-mark={p.name} data-live-mark-kind={t.kind} data-live-mark-target={t.key}>
+          {showLabel && (
+            <span className="absolute -top-[9px] right-1 whitespace-nowrap rounded px-1 text-[10px] font-semibold leading-[14px] text-white shadow" style={{ background: col }}>
+              {p.name}
+              {t.kind === "edit" && e.typ ? (
+                <span data-live-typing={p.name} className="font-normal">
+                  {" "}
+                  · {e.typ.l ? `${e.typ.l}: ` : ""}
+                  {e.typ.v}▍
+                </span>
+              ) : null}
+            </span>
+          )}
+        </div>,
+      );
+    }
+    // psaní bez prvku ve stromu (formulář, razítko): bublina u jména v kurzoru se ukáže v LiveCursors
+  }
+  if (!marks.length) return null;
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[57]" aria-hidden data-live-marks={marks.length}>
+      {marks}
+    </div>
+  );
+}
+
+/** Ukázat prstem (L5): kroužek „tady“ se jménem na 2,5 s u všech na téže záložce */
+export function LivePings({ ctl, tabId, screenOf }: { ctl: LiveCtl; tabId: string; screenOf: (p: [number, number, number]) => { x: number; y: number } | null }) {
+  if (ctl.status !== "live" || !ctl.pings.length || typeof document === "undefined") return null;
+  const area = document.querySelector("main[data-doc-key]") as HTMLElement | null;
+  const r = area?.getBoundingClientRect();
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[59]" aria-hidden>
+      {ctl.pings
+        .filter((g) => !g.tab || g.tab === tabId)
+        .map((g) => {
+          let pt: { x: number; y: number } | null = null;
+          if (g.p && g.p.length === 3) pt = screenOf(g.p as [number, number, number]);
+          if (!pt && g.s && r) pt = { x: r.left + g.s[0] * r.width, y: r.top + g.s[1] * r.height };
+          if (!pt) return null;
+          const col = LIVE_COLORS[g.color % LIVE_COLORS.length];
+          return (
+            <div key={g.id} className="absolute left-0 top-0" style={{ transform: `translate(${pt.x}px, ${pt.y}px)` }} data-live-ping={g.name}>
+              <span className="absolute -left-6 -top-6 h-12 w-12 animate-ping rounded-full border-4" style={{ borderColor: col }} />
+              <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full border-[3px] bg-white/40" style={{ borderColor: col }} />
+              <span className="absolute left-4 top-3 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold text-white shadow" style={{ background: col }}>
+                {g.name}
+              </span>
+            </div>
+          );
+        })}
+    </div>
   );
 }

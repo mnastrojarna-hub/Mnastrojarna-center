@@ -164,6 +164,7 @@ import { Viewport, type AsmView, type Datum, type DatumGfx, type Gizmo, type Dis
 // vlna 24 kolo 5 (K13): živý sdílený odkaz – relace, plovoucí panel, kurzory ostatních
 import { useLive } from "./live/use-live";
 import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
+import { LiveMarks, LivePings } from "./live/live-panel";
 import { setShareLive } from "./live/share-live";
 import { rebaseHist } from "@/cad/live/workspace";
 
@@ -3155,6 +3156,14 @@ export function CadApp() {
   useEffect(() => liveLocal(), [hist.present, docTabs, tabId, liveLocal]);
   useEffect(() => liveSetTab(tabId), [tabId, liveSetTab, liveStatus]);
   useEffect(() => liveCursor3d(cursor), [cursor, liveCursor3d]);
+  // kdo co upravuje (L3): prvek ve formuláři / skica a vybrané prvky – ostatní vidí rámeček ve stromu
+  const liveSetFocus = liveCtl.setFocus;
+  useEffect(() => liveSetFocus({ edit: sketchId ?? activeId ?? null, sel: featSel ? Object.keys(featSel) : [] }), [sketchId, activeId, featSel, liveSetFocus, liveStatus]);
+  // ukázat prstem dlouhým stiskem (L5): kontextová nabídka téhož stisku se neotevře
+  useLayoutEffect(() => {
+    if (ctx && liveCtl.justPinged()) setCtx(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx]);
   // příchod přes /l#KÓD: úvodní obrazovka by zakryla dialog připojení i model kolegy
   useEffect(() => {
     if (liveStatus === "ask" || liveStatus === "joining") setStartOpen(false);
@@ -5129,6 +5138,8 @@ export function CadApp() {
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} />
         <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
+        <LiveMarks ctl={liveCtl} tabId={tabId} />
+        <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
         {sharePass && (

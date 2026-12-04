@@ -8,9 +8,10 @@ import { blobOf, blobRefsIn, putBlobAs } from "@/cad/blobs";
 import { tr } from "@/cad/i18n";
 import { liveConfig, LIVE_PROTOCOL } from "@/cad/live/config";
 import { LIVE_HOST_KEY, LIVE_NAME_KEY, liveCodeFrom, liveUrl, readLiveEntry, stashLive } from "@/cad/live/link";
-import { LiveJoinError, LiveSession, type InviteRole, type LiveEph, type LiveHostSaved, type LiveInvite, type LivePeer } from "@/cad/live/session";
+import { describePath, fmtValue, pathLabel } from "@/cad/live/describe";
+import { LiveJoinError, LiveSession, type InviteRole, type LiveChange, type LiveConflict, type LiveEph, type LiveHostSaved, type LiveInvite, type LivePeer } from "@/cad/live/session";
 import { SupabaseTransport, type LiveConnState, type LiveTransport } from "@/cad/live/transport";
-import { applyWorkspace, buildWorkspace, isWorkspace, type AppTab } from "@/cad/live/workspace";
+import { applyWorkspace, buildWorkspace, isWorkspace, type AppTab, type LiveWorkspace } from "@/cad/live/workspace";
 import type { CadDoc, Vec3 } from "@/cad/types";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
@@ -39,6 +40,10 @@ export type LiveHost = {
 };
 
 export type LiveStatus = "off" | "starting" | "ask" | "joining" | "live" | "ended";
+/** ukázání prstem (L5): kdo, kam (bod ve 3D / poloha v okně), na které záložce; zobrazí se na 2,5 s */
+export type LivePing = { id: number; from: string; name: string; color: number; p: number[] | null; s: [number, number] | null; tab: string | null; at: number };
+/** zpráva o přepsání vlastní změny (L4) – text pro panel */
+export type LiveConflictView = LiveConflict & { text: string };
 export type LiveJoinState = { code: string | null; name: string; error: string | null; busy: boolean };
 
 /** verze aplikace pro porovnání mezi účastníky (jiná → výzva k obnovení stránky) */
@@ -107,6 +112,14 @@ export function useLive(host: LiveHost) {
   const [panelOpen, setPanelOpen] = useState<"peers" | "view" | "invite" | "end" | null>(null);
   const leadersSeen = useRef(new Set<string>());
   const [myUrl, setMyUrl] = useState<{ url: string; role: InviteRole } | null>(null);
+  // společné úpravy (L4, L11) a řízení (L5)
+  const [conflicts, setConflicts] = useState<LiveConflictView[]>([]);
+  const [changes, setChanges] = useState<LiveChange[]>([]);
+  const [askFrom, setAskFrom] = useState<string | null>(null);
+  const [pings, setPings] = useState<LivePing[]>([]);
+  const pingSeq = useRef(0);
+  const pingedAt = useRef(0);
+  const lastCur = useRef<{ p: Vec3 | null; at: number }>({ p: null, at: 0 });
 
   const saveHost = useCallback(() => {
     const s = sess.current;
@@ -144,14 +157,30 @@ export function useLive(host: LiveHost) {
         setInvites(l);
         saveHost();
       });
-      const onWorkspace = (w: unknown, info?: { prev?: unknown }) => {
+      /** R15d: kolega změnil model dokumentu, jehož výkres mám otevřený → výkres je zastaralý všem (pruh Přepočítat výkres) */
+      const noteModelChange = (prevWs: LiveWorkspace, w: LiveWorkspace, from: string) => {
+        const h = hostRef.current;
+        const cur = h.tabs().find((t) => t.id === h.tabId());
+        const src = cur?.kind === "drawing" ? cur.srcTabId : null;
+        if (!src) return;
+        const a = prevWs.tabs.find((t) => t.id === src)?.doc as { features?: unknown; components?: unknown; drawings?: unknown[] } | undefined;
+        const b = w.tabs.find((t) => t.id === src)?.doc as { features?: unknown; components?: unknown; drawings?: unknown[] } | undefined;
+        if (!a || !b || !b.drawings?.length || (a.features === b.features && a.components === b.components)) return;
+        const t = Date.now();
+        if (t - modelNoteAt.current < 4000) return;
+        modelNoteAt.current = t;
+        h.flash(tr("{0} změnil(a) model – výkres je zastaralý. Přepočítejte ho tlačítkem „Přepočítat výkres“ nad listem.", s.peers().find((p) => p.id === from)?.name ?? "?"));
+      };
+      const onWorkspace = (w: unknown, info?: { prev?: unknown; from?: string }) => {
         if (!isWorkspace(w)) return;
         const h = hostRef.current;
         const first = !firstApply.current && !s.isOwner;
         const local = { tabs: h.tabs(), tabId: h.tabId(), active: h.activeEntry(), present: h.present() };
         // první příchod: prázdnou vlastní záložku („Nový díl“) nahradí dokumenty relace
         if (first) local.tabs = local.tabs.filter((t) => t.kind === "drawing" || h.hasContent(t.id === local.active ? local.present : t.hist.present));
-        const r = applyWorkspace(local, w, sessionIds.current, uidLocal, !first && isWorkspace(info?.prev) ? info.prev : null);
+        const prevWs = !first && isWorkspace(info?.prev) ? info.prev : null;
+        const r = applyWorkspace(local, w, sessionIds.current, uidLocal, prevWs);
+        if (prevWs && info?.from && info.from !== s.me) noteModelChange(prevWs, w, info.from);
         sessionIds.current = r.ids;
         if (first) {
           firstApply.current = true;
@@ -184,6 +213,50 @@ export function useLive(host: LiveHost) {
           if (e.tab && e.tab !== h.tabId() && sessionIds.current.has(e.tab)) h.activate(e.tab);
         }
       });
+      s.on("conflict", (c) => {
+        const ws = s.workspace();
+        const pi = describePath(ws, c.path);
+        const text =
+          c.kind === "del"
+            ? tr("{0} smazal(a) {1}, který jste právě upravoval(a).", c.byName, pi.item || pathLabel(pi))
+            : tr("{0} změnil(a) {1}: {2} → {3}", c.byName, pathLabel(pi), fmtValue(c.mine), fmtValue(c.theirs));
+        setConflicts((l) => [...l.filter((x) => x.path !== c.path), { ...c, text }].slice(-4));
+      });
+      s.on("log", (l) => setChanges(l));
+      s.on("control", (from, c) => {
+        const h = hostRef.current;
+        const who = s.peers().find((p) => p.id === from);
+        const name = who?.name ?? "?";
+        if (c.t === "pt") {
+          const id = ++pingSeq.current;
+          setPings((l) => [...l.filter((x) => Date.now() - x.at < 2600), { id, from, name, color: who?.color ?? 0, p: c.p ?? null, s: c.s ?? null, tab: c.tab ?? null, at: Date.now() }]);
+          setTimeout(() => setPings((l) => l.filter((x) => x.id !== id)), 2600);
+          return;
+        }
+        if (c.t === "ask") {
+          if (c.to === s.me && leadRef.current) setAskFrom(from);
+          return;
+        }
+        if (c.t === "deny") {
+          if (c.to === s.me) h.flash(tr("{0} řízení nepředal(a).", name));
+          return;
+        }
+        if (c.t === "give") {
+          if (c.to === s.me) {
+            setLeadRef.current(true);
+            h.flash(tr("{0} vám předal(a) řízení – vedete; ostatní sledují váš pohled.", name));
+          } else if (followRef.current === from && c.to) setFollowRef.current(c.to);
+          return;
+        }
+        if (c.t === "take") {
+          if (leadRef.current) {
+            setLeadRef.current(false);
+            setFollowRef.current(from);
+            h.flash(tr("{0} převzal(a) řízení – sledujete jeho/její pohled (Pustit = vlastní pohled).", name));
+          } else if (followRef.current && followRef.current !== from && s.ephOf(followRef.current)?.lead) setFollowRef.current(from);
+          setAskFrom(null);
+        }
+      });
       s.on("notice", (n) => {
         const h = hostRef.current;
         if (n.kind === "joined") h.flash(tr("{0} se připojil(a) k živé relaci.", n.peer.name));
@@ -211,6 +284,11 @@ export function useLive(host: LiveHost) {
         if (why === "ended") h.flash(tr("Živá relace skončila – dokumenty vám zůstaly jako místní kopie."));
         else if (why === "revoked") h.flash(tr("Vaše pozvánka byla zneplatněna – dokumenty vám zůstaly jako místní kopie."));
         else if (why === "expired") h.flash(tr("Platnost pozvánky vypršela – dokumenty vám zůstaly jako místní kopie."));
+        else if (why === "removed") h.flash(tr("Zakladatel vás odebral z živé relace – dokumenty vám zůstaly jako místní kopie."));
+        setConflicts([]);
+        setChanges([]);
+        setAskFrom(null);
+        setPings([]);
       });
       setStatus("live");
       // první stav plochy hned
@@ -219,6 +297,7 @@ export function useLive(host: LiveHost) {
     [saveHost],
   );
   const firstEphDone = useRef(false);
+  const modelNoteAt = useRef(0);
   useEffect(() => {
     // „nově příchozí“ = první 4 s po připojení
     if (status !== "live") return;
@@ -374,6 +453,7 @@ export function useLive(host: LiveHost) {
   const setTab = useCallback((id: string) => sess.current?.setEph({ tab: id }), []);
   /** kurzor ve 3D (bod na modelu) */
   const cursor3d = useCallback((p: Vec3 | null) => {
+    if (p) lastCur.current = { p, at: Date.now() };
     const s = sess.current;
     if (!s) return;
     s.setEph({ cur: { ...(s.eph.cur ?? {}), p } });
@@ -458,6 +538,214 @@ export function useLive(host: LiveHost) {
     sess.current?.setEph({ lead: on, ...(on ? { follow: null } : {}) });
   };
 
+  const setLeadRef = useRef(setLead);
+  setLeadRef.current = setLead;
+
+  /* ── řízení pohledu (L5): předat, vyžádat, převzít ── */
+  const leaderId = (): string | null => {
+    const s = sess.current;
+    return s?.peers().find((p) => !p.me && p.eph.lead)?.id ?? null;
+  };
+  /** předat řízení (vedu → `id` vede, já ho sleduji) */
+  const handTo = (id: string) => {
+    const s = sess.current;
+    if (!s) return;
+    s.control({ t: "give", to: id });
+    setLead(false);
+    setFollow(id);
+    setAskFrom(null);
+  };
+  /** požádat toho, kdo vede, o řízení */
+  const requestLead = () => {
+    const s = sess.current;
+    const l = leaderId();
+    if (!s || !l) return;
+    s.control({ t: "ask", to: l });
+    hostRef.current.flash(tr("Žádost o řízení odeslána – {0} ji potvrdí.", s.peers().find((p) => p.id === l)?.name ?? "?"));
+  };
+  /** převzít řízení hned (bez potvrzení) */
+  const takeLead = () => {
+    const s = sess.current;
+    if (!s) return;
+    s.control({ t: "take" });
+    setLead(true);
+  };
+  /** odpověď na žádost o řízení */
+  const answerAsk = (give: boolean) => {
+    const s = sess.current;
+    const id = askFrom;
+    setAskFrom(null);
+    if (!s || !id) return;
+    if (give) handTo(id);
+    else s.control({ t: "deny", to: id });
+  };
+  /** ukázat prstem: bod (3D pod kurzorem, je-li čerstvý) a poloha v okně → kroužek u všech na téže záložce */
+  const pointAt = useCallback((x: number, y: number) => {
+    const s = sess.current;
+    if (!s) return;
+    const area = (document.querySelector("main[data-doc-key]") as HTMLElement | null) ?? document.documentElement;
+    const r = area.getBoundingClientRect();
+    const sp: [number, number] | null = r.width > 10 ? [Math.round(((x - r.left) / r.width) * 1e4) / 1e4, Math.round(((y - r.top) / r.height) * 1e4) / 1e4] : null;
+    const p = Date.now() - lastCur.current.at < 500 ? lastCur.current.p : null;
+    const tab = hostRef.current.tabId();
+    pingedAt.current = Date.now();
+    s.control({ t: "pt", p, s: sp, tab });
+    const me = s.peers().find((q) => q.me);
+    const id = ++pingSeq.current;
+    setPings((l) => [...l, { id, from: s.me, name: me?.name ?? "", color: me?.color ?? 0, p, s: sp, tab, at: Date.now() }]);
+    setTimeout(() => setPings((l) => l.filter((q) => q.id !== id)), 2600);
+  }, []);
+  // Alt+klik (myš) a dlouhý stisk (dotyk) nad pracovní plochou = ukázat prstem
+  useEffect(() => {
+    if (status !== "live") return;
+    const inArea = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("main[data-doc-key]") && !(t as Element | null)?.closest?.("[data-live-panel],input,textarea,select,button");
+    let lp: { id: number; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null = null;
+    const cancel = () => {
+      if (lp) clearTimeout(lp.timer);
+      lp = null;
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!inArea(e.target)) return;
+      if (e.altKey && e.button === 0 && e.pointerType !== "touch") {
+        e.preventDefault();
+        e.stopPropagation();
+        pointAt(e.clientX, e.clientY);
+        return;
+      }
+      if (e.pointerType === "touch") {
+        if (lp) return cancel(); // druhý prst = gesto pohledu
+        const x = e.clientX;
+        const y = e.clientY;
+        lp = { id: e.pointerId, x, y, timer: setTimeout(() => {
+          lp = null;
+          pointAt(x, y);
+        }, 550) };
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      if (lp && e.pointerId === lp.id && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancel();
+    };
+    const onUp = (e: PointerEvent) => {
+      if (lp && e.pointerId === lp.id) cancel();
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.altKey && inArea(e.target)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onUp, true);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      cancel();
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onUp, true);
+      window.removeEventListener("click", onClick, true);
+    };
+  }, [status, pointAt]);
+
+  /* ── kdo co upravuje (L3) a rozpracované psaní (L2) ── */
+  const focusRef = useRef<{ edit: string | null; sel: string[] }>({ edit: null, sel: [] });
+  const annFocus = useRef<{ edit: string | null; sel: string[] }>({ edit: null, sel: [] });
+  const pushFocus = () => {
+    const s = sess.current;
+    if (!s) return;
+    const edit = annFocus.current.edit ?? focusRef.current.edit;
+    const sel = [...focusRef.current.sel, ...annFocus.current.sel].slice(0, 20);
+    const e = s.eph;
+    if (e.edit === edit && JSON.stringify(e.sel ?? []) === JSON.stringify(sel)) return;
+    s.setEph({ edit, sel });
+  };
+  /** aplikace hlásí, co uživatel upravuje (prvek ve stromu / skica) a co má vybrané */
+  const setFocus = useCallback((f: { edit: string | null; sel: string[] }) => {
+    focusRef.current = { edit: f.edit ? `f:${f.edit}` : null, sel: f.sel.map((x) => `f:${x}`) };
+    pushFocus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (status !== "live") return;
+    const label = (t: HTMLInputElement) => {
+      const l = t.getAttribute("aria-label") || (t.labels && t.labels[0]?.innerText) || (t.closest("label") as HTMLElement | null)?.innerText || t.placeholder || t.name || "";
+      return l.replace(/\s+/g, " ").trim().slice(0, 40);
+    };
+    const field = (t: EventTarget | null): HTMLInputElement | null => {
+      const el = t as Element | null;
+      if (!el || !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return null;
+      if ((el as HTMLInputElement).type === "password" || el.closest("[data-live-panel],[data-live-join],[data-live-pop]")) return null;
+      return el as HTMLInputElement;
+    };
+    const onInput = (e: Event) => {
+      const t = field(e.target);
+      const s = sess.current;
+      if (!t || !s) return;
+      s.setEph({ typ: { l: label(t), v: String(t.value).slice(0, 40) } });
+    };
+    const onIn = (e: FocusEvent) => {
+      const row = (e.target as Element | null)?.closest?.("[data-ann-row]");
+      annFocus.current.edit = row ? `a:${row.getAttribute("data-ann-row")}` : null;
+      pushFocus();
+    };
+    const onOut = (e: FocusEvent) => {
+      const s = sess.current;
+      if (field(e.target) && s?.eph.typ) s.setEph({ typ: null });
+      if ((e.target as Element | null)?.closest?.("[data-ann-row]")) {
+        annFocus.current.edit = null;
+        pushFocus();
+      }
+    };
+    // výběr kót na výkrese (data-ann-sel-ids) – výkres je samostatná komponenta, čte se z jejího výstupu
+    const poll = setInterval(() => {
+      const ids = (document.querySelector("[data-ann-sel-ids]")?.getAttribute("data-ann-sel-ids") ?? "").split(" ").filter(Boolean);
+      const sel = ids.map((x) => `a:${x}`);
+      if (JSON.stringify(sel) !== JSON.stringify(annFocus.current.sel)) {
+        annFocus.current.sel = sel;
+        pushFocus();
+      }
+    }, 300);
+    document.addEventListener("input", onInput, true);
+    document.addEventListener("focusin", onIn, true);
+    document.addEventListener("focusout", onOut, true);
+    return () => {
+      clearInterval(poll);
+      document.removeEventListener("input", onInput, true);
+      document.removeEventListener("focusin", onIn, true);
+      document.removeEventListener("focusout", onOut, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+
+  /* ── přepsané vlastní změny (L4) ── */
+  const revertConflict = useCallback((id: number) => {
+    const s = sess.current;
+    setConflicts((l) => l.filter((c) => c.id !== id));
+    if (!s) return;
+    if (!s.revertConflict(id)) hostRef.current.flash(tr("Vrátit už nejde – prvek se mezitím změnil nebo zmizel."));
+  }, []);
+  const dismissConflict = useCallback((id: number) => {
+    sess.current?.dismissConflict(id);
+    setConflicts((l) => l.filter((c) => c.id !== id));
+  }, []);
+  // zprávy o přepsání zmizí samy po 25 s
+  useEffect(() => {
+    if (!conflicts.length) return;
+    const t = setTimeout(() => setConflicts((l) => l.filter((c) => Date.now() - c.at < 25_000)), 25_500);
+    return () => clearTimeout(t);
+  }, [conflicts]);
+
+  /* ── odebrání účastníka (zakladatel) ── */
+  const removePeer = useCallback(async (id: string) => {
+    const s = sess.current;
+    if (!s?.isOwner) return;
+    const name = s.peers().find((p) => p.id === id)?.name ?? "?";
+    const r = await s.removePeer(id);
+    if (r.ok) hostRef.current.flash(r.revoked ? tr("{0} odebrán(a) z relace; jeho/její pozvánka je zneplatněná.", name) : tr("{0} odebrán(a) z relace. Pozvánku sdílí další účastníci – pro trvalé odebrání ji zneplatněte.", name));
+  }, []);
+
   const createInvite = useCallback(async (role: InviteRole) => {
     const s = sess.current;
     if (!s?.isOwner) return;
@@ -508,6 +796,10 @@ export function useLive(host: LiveHost) {
       ping: () => sess.current?.ping(),
       pongs: () => sess.current?.pongs ?? [],
       camera: () => hostRef.current.camera(),
+      conflicts: () => sess.current?.openConflicts().map((c) => ({ id: c.id, kind: c.kind, path: c.path, mine: c.mine, theirs: c.theirs, by: c.byName })) ?? [],
+      changes: () => sess.current?.changes() ?? [],
+      eph: () => sess.current?.peers().map((p) => ({ name: p.name, me: p.me, ...p.eph })) ?? [],
+      lead: () => !!sess.current?.eph.lead,
     };
   }, [status, peers, invites]);
 
@@ -552,6 +844,23 @@ export function useLive(host: LiveHost) {
     dismissOffer: () => setLeaderOffer(null),
     lastFollow,
     ephOf: (id: string): LiveEph | undefined => sess.current?.ephOf(id),
+    // společné úpravy a řízení (L2–L5, L9, L11)
+    conflicts,
+    revertConflict,
+    dismissConflict,
+    changes,
+    askFrom,
+    answerAsk,
+    handTo,
+    requestLead,
+    takeLead,
+    pings,
+    pointAt,
+    /** právě odeslané ukázání prstem (dlouhý stisk) – aplikace nechá kontextovou nabídku zavřenou */
+    justPinged: () => Date.now() - pingedAt.current < 1500,
+    setFocus,
+    removePeer,
+    workspace: () => sess.current?.workspace(),
   };
 }
 export type LiveCtl = ReturnType<typeof useLive>;

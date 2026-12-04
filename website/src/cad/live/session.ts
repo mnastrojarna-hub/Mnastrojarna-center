@@ -55,12 +55,21 @@ export type LiveEph = {
   follow?: string | null;
   /** vedu (ostatním se nabídne sledování) */
   lead?: boolean;
-  /** co právě upravuji (id prvku / pole) */
+  /** co právě upravuji: „f:<id prvku>“ (strom), „a:<id kóty / poznámky>“ (výkres) */
   edit?: string | null;
+  /** rozpracované psaní do pole (L2 – průběžně, ještě nepotvrzené): l = popisek pole, v = text */
+  typ?: { l: string; v: string } | null;
+  /** otevřený panel / formulář (název) */
+  panel?: string | null;
   /** pořadové číslo poslední dávky změn (zapisující) – příjemce pozná ztracený konec */
   n?: number;
 };
-export type LivePeer = { id: string; name: string; color: number; role: LiveRole; ver: string; eph: LiveEph; me: boolean };
+export type LivePeer = { id: string; name: string; color: number; role: LiveRole; ver: string; eph: LiveEph; me: boolean; inv?: string };
+/**
+ * Jednorázová řídicí zpráva (prchavá, šifrovaná): řízení pohledu (L5) – ask = žádám o řízení, give = předávám řízení
+ * (`to`), take = přebírám řízení, deny = nepředám; pt = ukázat prstem (bod ve 3D `p`, poloha v okně `s`, záložka `tab`).
+ */
+export type LiveControl = { t: "ask" | "give" | "take" | "deny"; to?: string } | { t: "pt"; p?: number[] | null; s?: [number, number] | null; tab?: string | null };
 export type LiveNotice =
   | { kind: "joined"; peer: LivePeer }
   | { kind: "left"; peer: LivePeer }
@@ -85,8 +94,8 @@ type Env =
   | { p: number; x: "revoked" | "expired" | "full" };
 type Secrets = { sid: string; e: number; k: CryptoKey; kRaw: string; wp: CryptoKey; wpRaw: string; ws?: CryptoKey; wsRaw?: string; op: CryptoKey; opRaw: string };
 type HostKeys = { os: CryptoKey; osRaw: string };
-type Kind = "hi" | "by" | "op" | "sn" | "rs" | "nd" | "ep" | "bl" | "rk" | "en" | "pg" | "po";
-const SIGNED: Partial<Record<Kind, "write" | "owner">> = { op: "write", sn: "write", bl: "write", rs: "owner", rk: "owner", en: "owner" };
+type Kind = "hi" | "by" | "op" | "sn" | "rs" | "nd" | "ep" | "bl" | "rk" | "en" | "pg" | "po" | "cx" | "rm";
+const SIGNED: Partial<Record<Kind, "write" | "owner">> = { op: "write", sn: "write", bl: "write", rs: "owner", rk: "owner", en: "owner", rm: "owner" };
 const PFX = "mncad-live|1";
 /** největší část zprávy (znaky base64) – Supabase přenese i 1 MB, menší části jsou šetrnější k mobilní síti */
 export const LIVE_CHUNK = 96 * 1024;
@@ -114,6 +123,8 @@ type Events = {
   /** nový společný stav; `prev` = stav těsně před touto změnou (aplikace přenese do místního stavu jen rozdíl prev → w) */
   workspace: (w: unknown, info: { from: string; reset: boolean; prev?: unknown }) => void;
   conflict: (c: LiveConflict) => void;
+  /** řídicí zpráva od účastníka `from` (řízení pohledu, ukázat prstem) */
+  control: (from: string, c: LiveControl) => void;
   log: (list: LiveChange[]) => void;
   peers: (peers: LivePeer[]) => void;
   state: (s: LiveConnState) => void;
@@ -327,7 +338,7 @@ export class LiveSession {
     this.emit("peers", this.peers());
   }
   private info() {
-    return { name: this.name, color: this.color, role: this.role, ver: this.ver };
+    return { name: this.name, color: this.color, role: this.role, ver: this.ver, ...(this.myInvite ? { inv: this.myInvite.id } : {}) };
   }
   private async trackMe() {
     if (!this.room) return;
@@ -523,6 +534,28 @@ export class LiveSession {
       case "en":
         this.finish("ended");
         return;
+      case "cx": {
+        const t = b.t;
+        if (t === "ask" || t === "give" || t === "take" || t === "deny") this.emit("control", f, { t, ...(typeof b.to === "string" ? { to: b.to } : {}) });
+        else if (t === "pt")
+          this.emit("control", f, {
+            t: "pt",
+            p: Array.isArray(b.p) && b.p.length === 3 && b.p.every((x) => typeof x === "number") ? (b.p as number[]) : null,
+            s: Array.isArray(b.s) && b.s.length === 2 && b.s.every((x) => typeof x === "number") ? (b.s as [number, number]) : null,
+            tab: typeof b.tab === "string" ? b.tab : null,
+          });
+        return;
+      }
+      case "rm":
+        // odebrání účastníka (podpis zakladatele ověřen): adresát končí, ostatní ho vyřadí ze seznamu
+        if (b.id === this.me) this.finish("removed");
+        else if (typeof b.id === "string") {
+          this.helloPeers.delete(b.id);
+          this.presencePeers.delete(b.id);
+          this.ephs.delete(b.id);
+          this.peersChanged();
+        }
+        return;
       case "pg":
         void this.post("po", { t: b.t, to: f });
         return;
@@ -705,7 +738,7 @@ export class LiveSession {
   private peerFrom(id: string, b: Record<string, unknown>): LivePeer | null {
     if (typeof b.name !== "string") return null;
     const role: LiveRole = b.role === "owner" || b.role === "edit" ? b.role : "view";
-    return { id, name: b.name.slice(0, 60), color: Number(b.color) % PALETTE_SIZE | 0, role, ver: String(b.ver ?? ""), eph: this.ephs.get(id) ?? {}, me: false };
+    return { id, name: b.name.slice(0, 60), color: Number(b.color) % PALETTE_SIZE | 0, role, ver: String(b.ver ?? ""), eph: this.ephs.get(id) ?? {}, me: false, ...(typeof b.inv === "string" ? { inv: b.inv.slice(0, 20) } : {}) };
   }
   private async onPresence(p: PresenceState) {
     const next = new Map<string, LivePeer>();
@@ -719,7 +752,7 @@ export class LiveSession {
       if (info === undefined) {
         const v = await unsealJson<Record<string, unknown>>(this.sec.k, meta.d, `pres|${e}|${key}`);
         const peer = v ? this.peerFrom(key, v) : null;
-        info = peer ? { name: peer.name, color: peer.color, role: peer.role, ver: peer.ver } : null;
+        info = peer ? { name: peer.name, color: peer.color, role: peer.role, ver: peer.ver, ...(peer.inv ? { inv: peer.inv } : {}) } : null;
         this.presCache.set(ck, info);
         if (this.presCache.size > 200) this.presCache.delete(this.presCache.keys().next().value as string);
       }
@@ -900,6 +933,32 @@ export class LiveSession {
   ephOf(id: string): LiveEph | undefined {
     return id === this.me ? this.myEph : this.ephs.get(id);
   }
+  /** jednorázová řídicí zpráva všem (řízení pohledu, ukázat prstem) – šifrovaná, bez podpisu (pohled není zápis) */
+  control(c: LiveControl) {
+    if (this.closed) return;
+    void this.post("cx", c);
+  }
+
+  /* ───────── odebrání účastníka (zakladatel, L9) ───────── */
+  /**
+   * Odebere účastníka: podepsaná zpráva zakladatele ho odpojí (jeho CAD relaci ukončí, dokumenty mu zůstanou jako kopie).
+   * Přišel-li s pozvánkou, kterou nikdo jiný z přítomných nepoužívá, pozvánka se navíc zneplatní (nová epocha klíčů) –
+   * pak se nevrátí ani upraveným klientem. Vrátí, zda byla pozvánka zneplatněna.
+   */
+  async removePeer(id: string): Promise<{ ok: boolean; revoked: boolean }> {
+    if (!this.host || this.closed || id === this.me) return { ok: false, revoked: false };
+    const peer = this.peers().find((p) => p.id === id);
+    await this.post("rm", { id });
+    this.helloPeers.delete(id);
+    this.presencePeers.delete(id);
+    this.ephs.delete(id);
+    this.peersChanged();
+    const inv = peer?.inv;
+    const shared = inv ? this.peers().some((p) => !p.me && p.id !== id && p.inv === inv) : true;
+    let revoked = false;
+    if (inv && !shared) revoked = await this.revokeInvite(inv);
+    return { ok: true, revoked };
+  }
 
   /* ───────── pozvánky (zakladatel) ───────── */
   invites(): LiveInvite[] {
@@ -1066,7 +1125,7 @@ export class LiveSession {
 
   /* ───────── testy: podvržená zpráva ───────── */
   /** @internal pošle zprávu bez oprávnění (test L9: nahlížející podvrhne zápis vlastním klíčem) */
-  async forgeForTest(k: "op" | "sn" | "en", body: unknown, fakeKey?: CryptoKey): Promise<void> {
+  async forgeForTest(k: "op" | "sn" | "en" | "rm", body: unknown, fakeKey?: CryptoKey): Promise<void> {
     const s = ++this.seq;
     const e = this.sec.e;
     const aad = `${PFX}|${e}|${this.me}|${s}|${k}`;

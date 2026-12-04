@@ -396,4 +396,73 @@ describe("živá relace – paměťový přenos", () => {
     const C = await join(hub.client("C"), vi.code, "Pavel");
     await until(() => docOf(C)?.features[0]?.id === "b2");
   });
+
+  it("L5: řídicí zprávy (vyžádat, předat, převzít, ukázat prstem) dojdou všem; jsou šifrované", async () => {
+    const hub = new MemoryHub();
+    const wire: string[] = [];
+    const A = await host(hub.client("A"));
+    const iv = await A.createInvite("view");
+    const ie = await A.createInvite("edit");
+    const B = await join(hub.client("B"), iv.code, "Petr");
+    const C = await join(hub.client("C"), ie.code, "Eva");
+    await until(() => A.peers().length === 3 && B.peers().length === 3 && C.peers().length === 3);
+    const got: { at: string; from: string; c: unknown }[] = [];
+    for (const [n, s] of [["A", A], ["B", B], ["C", C]] as const) s.on("control", (from, c) => got.push({ at: n, from, c }));
+    const tap = hub.client("spy");
+    const room = await tap.join(A.topic, "spy");
+    room.onMessage((m: WireMsg) => wire.push(JSON.stringify(m)));
+    B.control({ t: "ask", to: A.me });
+    A.control({ t: "give", to: B.me });
+    C.control({ t: "take" });
+    A.control({ t: "pt", p: [1, 2, 3], s: [0.5, 0.25], tab: "t1" });
+    await until(() => got.length >= 8);
+    expect(got.filter((g) => g.at === "A").map((g) => (g.c as { t: string }).t).sort()).toEqual(["ask", "take"]);
+    expect(got.find((g) => g.at === "B" && (g.c as { t: string }).t === "give")).toMatchObject({ from: A.me, c: { to: B.me } });
+    expect(got.find((g) => g.at === "C" && (g.c as { t: string }).t === "pt")).toMatchObject({ c: { p: [1, 2, 3], s: [0.5, 0.25], tab: "t1" } });
+    // po drátě žádný text řídicí zprávy
+    expect(wire.join("").includes("give")).toBe(false);
+    expect(wire.join("").includes("ask")).toBe(false);
+    await room.leave();
+  });
+
+  it("L9: zakladatel odebere účastníka – jen podepsaná zpráva platí; jeho pozvánka (nikdo jiný ji nemá) se zneplatní", async () => {
+    const hub = new MemoryHub();
+    const A = await host(hub.client("A"));
+    A.setLocal(ws([box("b1")]));
+    await A.flush();
+    const ie = await A.createInvite("edit");
+    const iv = await A.createInvite("view");
+    const B = await join(hub.client("B"), ie.code, "Petr");
+    const C = await join(hub.client("C"), iv.code, "Eva");
+    const D = await join(hub.client("D"), iv.code, "Pavel");
+    await until(() => A.peers().length === 4 && B.peers().length === 4 && C.hasState && D.hasState);
+    await until(() => A.peers().every((p) => p.me || !!p.inv));
+    const endB: LiveEndWhy[] = [];
+    const endC: LiveEndWhy[] = [];
+    B.on("ended", (w) => endB.push(w));
+    C.on("ended", (w) => endC.push(w));
+    // upravující podvrhne odebrání nahlížejícího – zahodí se (podpis zakladatele chybí)
+    await B.forgeForTest("rm", { id: C.me });
+    await sleep(150);
+    expect(C.ended).toBe(false);
+    // zakladatel odebere C (pozvánku sdílí i D → nezneplatní se)
+    const r1 = await A.removePeer(C.me);
+    expect(r1).toEqual({ ok: true, revoked: false });
+    await until(() => C.ended);
+    expect(endC).toEqual(["removed"]);
+    await until(() => !A.peers().some((p) => p.name === "Eva") && !D.peers().some((p) => p.name === "Eva"));
+    expect(D.ended).toBe(false);
+    // odebrání B (jediný s pozvánkou k úpravám) → pozvánka zneplatněna, nová epocha; D pokračuje
+    const e0 = A.epoch;
+    const r2 = await A.removePeer(B.me);
+    expect(r2).toEqual({ ok: true, revoked: true });
+    await until(() => B.ended);
+    expect(endB[0]).toBe("removed");
+    expect(A.epoch).toBe(e0 + 1);
+    expect(A.invites().find((i) => i.id === ie.id)?.revoked).toBeTruthy();
+    await until(() => D.epoch === A.epoch);
+    A.setLocal(ws([box("b1", [5, 5, 5])]));
+    await until(() => (docOf(D)?.features[0] as { size: number[] } | undefined)?.size[0] === 5);
+    await expect(join(hub.client("B2"), ie.code, "Petr znovu")).rejects.toMatchObject({ reason: "revoked" });
+  });
 });
