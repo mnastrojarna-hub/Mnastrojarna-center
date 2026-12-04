@@ -6,9 +6,7 @@
 import { tr } from "../i18n";
 import { b64ToBytes, bytesToB64 } from "../blobs";
 import { emptyDraftDoc } from "../draft/doc";
-import type { CadDoc, DrawingAnnotation } from "../types";
-import type { PlacedView } from "../drawing";
-import type { SmartResult } from "../drawing-agent";
+import type { CadDoc } from "../types";
 import { checkDims, compareGeo, modelGeo, refGeo, type Align, type Geo, type ModelEnt } from "./compare";
 import { viewGeometry } from "./extract";
 import { loadReference, type LoadOpts } from "./load";
@@ -17,10 +15,10 @@ import { modelPrint } from "./print";
 import { referenceStore, type RefState } from "./store";
 import { compareLines, dimCheckLines, extractLines, statusLines } from "./text";
 import { buildControlSheet, controlLines } from "./control";
-import { IMAGE_MAX_BYTES, imageMime, imageSize, inventoryFromExtract, inventorySummary, itemLine, manualItems, readName, type RefInventory, type RefItem } from "./inventory";
-import { buildProtocol, protocolCsv, protocolLines, protocolOk, type ProtoBomRow } from "./protocol";
-import { controlSheetOf, sheetPrint } from "./print";
-import { invPrint, refState } from "./gate";
+import { IMAGE_MAX_BYTES, imageMime, imageSize, inventoryFromExtract, inventorySummary, itemLine, manualItems, readName, statusName, type RefInventory, type RefItem } from "./inventory";
+import { protocolCsv, protocolLines, protocolOk } from "./protocol";
+import { controlSheetOf } from "./print";
+import { refSource, refState } from "./gate";
 import type { RefCompare, RefDimCheck, RefDocInfo, RefView } from "./types";
 
 type DrawingLike = { views: { key: string; ents?: ModelEnt[] }[] };
@@ -242,6 +240,8 @@ export async function runReferenceCmd(cmd: RefCmd, doc: CadDoc, env: RefEnv): Pr
     }
     case "remove": {
       const info = docRef(doc);
+      // kolo 4 (OPP2-5): agent předlohu neodebere – jinak jedním příkazem obejde kontrolu 1 : 1 (R12); odebere ji člověk
+      if (env.by === "agent" && refSource(doc)) throw new Error(tr("{0}: agent předlohu neodebere – výkres podle předlohy se ověřuje protokolem 1 : 1 (R12); nesouhlasí-li model s předlohou, opravte model / výkres, nebo rozhodne člověk (panel Kontrola podle předlohy → Odebrat)", refSource(doc)!));
       if (!info) {
         if (!doc.refList) return { log: [tr("· k dokumentu není připojená předloha")] };
         const { refList: _l, ...rest } = doc;
@@ -256,7 +256,7 @@ export async function runReferenceCmd(cmd: RefCmd, doc: CadDoc, env: RefEnv): Pr
     case "inventory":
       return inventoryCmd(cmd, doc, env);
     case "item":
-      return itemCmd(cmd, doc);
+      return itemCmd(cmd, doc, env);
     case "control":
       return controlCmd(cmd, doc, env);
     case "protocol":
@@ -342,14 +342,15 @@ function inventorySheet(doc: CadDoc, st: RefState, cmd: { sheet?: number }): num
 }
 
 async function inventoryCmd(cmd: Extract<RefCmd, { kind: "inventory" }>, doc: CadDoc, env: RefEnv): Promise<RefResult> {
-  if (cmd.list || !docRef(doc)) {
+  // kolo 4 (OPP2-22): `předloha soupis výpis` bez soupisu u připojeného výkresu soupis založí a vypíše celý
+  if (!docRef(doc) || (cmd.list && doc.refList)) {
     if (!doc.refList) throw new Error(tr("soupis předlohy zatím není – připojte výkres DWG / DXF / PDF (předloha \"výkres.dxf\") a zadejte předloha soupis, u fotografie / skenu zapište položky ručně: předloha položka kóta \"40\" …"));
     return { log: inventoryLines(doc.refList, cmd.list ? 1000 : 80), data: doc.refList };
   }
   const st = await current(doc, env);
   const sheet = inventorySheet(doc, st, cmd);
   const inv = inventoryFromExtract(st.extract, { sheet, keep: doc.refList });
-  const log = inventoryLines(inv);
+  const log = inventoryLines(inv, cmd.list ? 1000 : 80);
   if (sheet !== undefined) log[0] += tr(" (list {0})", sheet);
   log.push(tr("· další krok: model podle předlohy, pak předloha kontrolní výkres a předloha protokol; nečitelnou položku označte: předloha položka PN nečitelné"));
   return { log, doc: { ...doc, refList: inv }, data: inv };
@@ -378,7 +379,33 @@ const numOf = (s: string) => {
   return Number.isFinite(v) ? v : undefined;
 };
 
-function itemCmd(cmd: Extract<RefCmd, { kind: "item" }>, doc: CadDoc): RefResult {
+/**
+ * Kolo 4 (OPP2-1 … OPP2-4): co agent u položky soupisu nesmí – soupis předlohy je úplný výčet a hodnoty předlohy se podle
+ * modelu nepřepisují (R12 / R13). Položka vytažená z výkresu (DWG / DXF / PDF) a položka, kterou už porovnal protokol, se
+ * agentovi nemaže, nepřepisuje ani neprohlašuje za nečitelnou (jistě přečtená); rozhodne člověk v panelu. Null = smí.
+ */
+function agentItemBan(it: RefItem, inv: RefInventory, what: "del" | "value" | "illegible"): string | null {
+  const row = inv.protocol?.rows.find((r) => r.id === it.id);
+  const auto = it.src === "auto";
+  if (what === "illegible") {
+    if (auto && it.read === "sure") return tr("položku {0} soupis přečetl z výkresu „{1}“ jako jistou – nečitelná není", it.id, inv.source);
+    if (row && row.status !== "illegible") return tr("položka {0} už je v protokolu porovnaná ({1}) – nečitelnou ji po porovnání prohlásit nejde", it.id, statusName(row.status));
+    if (it.bind) return tr("položka {0} už má kótu kontrolního výkresu (hodnota z modelu je vidět) – nečitelnou ji pak prohlásit nejde", it.id);
+    return null;
+  }
+  if (auto) return tr("položka {0} je vytažená z výkresu „{1}“ – hodnotu předlohy agent nemění ani nemaže", it.id, inv.source);
+  if (row) return tr("položka {0} už je v protokolu porovnaná ({1}) – po porovnání ji agent nemění ani nemaže", it.id, statusName(row.status));
+  // přepis podle modelu: položka s přiřazenou kótou kontrolního výkresu (hodnota modelu je vidět) – překlep opravte hned po zápisu
+  if (it.bind) return tr("položka {0} už má kótu kontrolního výkresu – hodnotu předlohy podle modelu agent nemění ani nemaže (překlep opravte hned po zápisu položky)", it.id);
+  return null;
+}
+
+function itemCmd(cmd: Extract<RefCmd, { kind: "item" }>, doc: CadDoc, env: RefEnv): RefResult {
+  const agent = env.by === "agent";
+  const ban = (it: RefItem, inv: RefInventory, what: "del" | "value" | "illegible") => {
+    const why = agent ? agentItemBan(it, inv, what) : null;
+    if (why) throw new Error(tr("{0} – soupis předlohy je úplný výčet a hodnoty předlohy se podle modelu nepřepisují (R12 / R13); nesouhlasí-li, opravte model / výkres, nebo rozhodne člověk (panel Kontrola podle předlohy)", why));
+  };
   if (cmd.spec) {
     const spec = { ...cmd.spec };
     // u fotografie / skenu (bez připojeného výkresu) je místo podíl šířky a výšky obrázku
@@ -391,6 +418,7 @@ function itemCmd(cmd: Extract<RefCmd, { kind: "item" }>, doc: CadDoc): RefResult
   const it = inv.items.find((x) => x.id === cmd.id);
   if (!it) throw new Error(tr("položka {0} v soupisu není – položky: {1}", cmd.id ?? "?", inv.items.map((x) => x.id).slice(0, 40).join(", ")));
   if (cmd.del) {
+    ban(it, inv, "del");
     const gone = new Set([it.id, ...inv.items.filter((x) => x.of === it.id).map((x) => x.id)]);
     const next = { ...inv, items: inv.items.filter((x) => !gone.has(x.id)) };
     return { log: [tr("✓ položka {0} smazána ze soupisu{1}", it.id, gone.size > 1 ? tr(" (i tolerance {0})", [...gone].filter((x) => x !== it.id).join(", ")) : "")], doc: { ...doc, refList: next } };
@@ -404,10 +432,14 @@ function itemCmd(cmd: Extract<RefCmd, { kind: "item" }>, doc: CadDoc): RefResult
     const m = /^a(\d+)$/i.exec(cmd.ann);
     const ann = m ? s.annotations[Number(m[1]) - 1] : s.annotations.find((a) => a.id === cmd.ann);
     if (!ann || ann.type !== "dim") throw new Error(tr("kóta {0} na kontrolním výkresu „{1}“ není – kóty: {2}", cmd.ann, s.name, s.annotations.map((a, i) => (a.type === "dim" ? `a${i + 1}` : "")).filter(Boolean).join(", ") || "—"));
+    // kolo 4 (OPP2-7): jedna kóta = jedna položka předlohy
+    const other = inv.items.find((y) => y.id !== it.id && y.bind === ann.id);
+    if (other) throw new Error(tr("kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu (přidejte kótu: výkres kóta …)", cmd.ann, other.id));
     x = { ...x, bind: ann.id };
     notes.push(tr("kóta {0} kontrolního výkresu", cmd.ann));
   }
   if (cmd.read) {
+    if (cmd.read === "illegible") ban(it, inv, "illegible");
     x = { ...x, read: cmd.read, edit: tr("čitelnost zadána ručně") };
     notes.push(readName(cmd.read));
   }
@@ -416,6 +448,7 @@ function itemCmd(cmd: Extract<RefCmd, { kind: "item" }>, doc: CadDoc): RefResult
     notes.push(tr("místo {0}", cmd.at.join(" ")));
   }
   if (cmd.value !== undefined) {
+    ban(it, inv, "value");
     const n = numOf(cmd.value);
     x = { ...x, value: x.kind === "dim" && n !== undefined ? cmd.value : cmd.value, ...(n !== undefined && (x.kind === "dim" || x.kind === "rough" || x.kind === "mass") ? { num: n } : {}), edit: tr("hodnota upravena ručně (předloha „{0}“)", it.value) };
     notes.push(tr("hodnota {0}", cmd.value));
@@ -445,53 +478,14 @@ async function controlCmd(cmd: Extract<RefCmd, { kind: "control" }>, doc: CadDoc
   return { log: [...pre, ...controlLines(r)], doc: r.doc, data: { sheet: r.sheet.id, placed: r.placed.map((x) => x.id), nomodel: r.nomodel.map((x) => x.id), unplaced: r.unplaced.map((x) => x.id) } };
 }
 
-/** texty výkresu, proti kterým se porovnají textové položky soupisu (poznámky, razítko, úpravy, popisy z modelu) */
-function docTexts(doc: CadDoc, skip?: string): string[] {
-  const out: string[] = [];
-  for (const s of doc.drawings ?? []) {
-    const m = s.meta as Record<string, unknown>;
-    for (const k of ["note", "hardness", "heatTreatment", "surfaceTreatment", "roughness", "edges", "tolerance", "name", "number"]) if (typeof m[k] === "string" && m[k]) out.push(m[k] as string);
-    if (s.id === skip) continue;
-    for (const a of s.annotations) {
-      if (a.type === "note" || a.type === "text") out.push(a.text);
-      else if (a.type === "callout") out.push(...a.lines);
-    }
-  }
-  for (const f of doc.functional ?? []) if (f.text) out.push(f.text);
-  return out;
-}
-
 async function protocolCmd(cmd: Extract<RefCmd, { kind: "protocol" }>, doc: CadDoc, env: RefEnv): Promise<RefResult> {
   const inv0 = doc.refList;
   if (!inv0?.items.length) throw new Error(tr("soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken); pak předloha kontrolní výkres"));
-  const { sheetMeta, sheetOptions, mergeSmart, newSheet } = await import("../drawing-agent");
-  const { withAnnotations } = await import("../drawing");
   const s = controlSheetOf(doc);
   const extras = env.extras && doc.kind !== "draft" ? await env.extras(doc).catch(() => ({})) : {};
-  let control: { views: PlacedView[]; anns: DrawingAnnotation[] } | undefined;
-  let sheetOut: import("./protocol-pdf").SheetPage | undefined;
-  let title: { name?: string; number?: string; material?: string; roughness?: string };
-  const texts = docTexts(doc, s?.id);
-  if (s) {
-    const idx = doc.drawings!.indexOf(s);
-    const o = sheetOptions(s);
-    const meta = sheetMeta(doc, s, idx, extras as never);
-    const res = (await env.drawing(doc, meta as never, o as Record<string, unknown>)) as unknown as SmartResult;
-    let anns = s.annotations;
-    if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
-    const out = withAnnotations(res, anns);
-    control = { views: res.views, anns };
-    sheetOut = out;
-    texts.push(...out.texts.map((t) => t.s));
-    title = { name: meta.name, number: meta.number || doc.props?.number, material: meta.material, roughness: meta.roughness };
-  } else {
-    const main = doc.drawings?.[0] ?? newSheet(doc);
-    const meta = sheetMeta(doc, main, 0, extras as never);
-    title = { name: meta.name, number: meta.number || doc.props?.number, material: meta.material, roughness: meta.roughness };
-  }
-  const bom: ProtoBomRow[] | undefined = (extras as { bom?: { pos: number; name: string; qty: number; material?: string }[] }).bom?.map((b) => ({ pos: String(b.pos), qty: b.qty, name: b.name, ...(b.material ? { material: b.material } : {}) }));
-  const others = (doc.drawings ?? []).filter((x) => x.id !== s?.id).map((x) => x.annotations);
-  const p = buildProtocol({ inv: inv0, control, others, title, texts, massKg: (extras as { massKg?: number }).massKg, bom, kind: doc.kind ?? "part", prints: { model: modelPrint(doc), inv: invPrint(inv0), sheet: sheetPrint(s) }, at: stamp() });
+  // týž výpočet jako přepočet protokolu v bráně exportu (proto-doc.ts – kolo 4, OPP2-8)
+  const { docProtocol } = await import("./proto-doc");
+  const { p, sheetOut, title } = await docProtocol(doc, env.drawing as never, extras, stamp());
   const inv: RefInventory = { ...inv0, protocol: p };
   const nextDoc: CadDoc = { ...doc, refList: inv };
   const log = protocolLines(p, { source: inv.source, sheet: s?.name, all: cmd.all });

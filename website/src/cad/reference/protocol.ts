@@ -102,13 +102,21 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     return dimOf(anns.find((a) => !used.has(a.id) && onPlace(a, it)));
   };
   const dimAnn = new Map<string, DimAnn>();
+  // kolo 4 (OPP2-7): jedna kóta kontrolního výkresu patří jedné položce – druhé přiřazení téže kóty je NESHODA
+  const ownerOf = new Map<string, string>();
+  const dup = new Map<string, { ann: string; owner: string }>();
   for (const it of items) {
-    if (it.kind !== "dim") continue;
+    if (it.kind !== "dim" || it.read === "illegible") continue;
     const a = annOf(it);
-    if (a) {
-      dimAnn.set(it.id, a);
-      used.add(a.id);
+    if (!a) continue;
+    const prev = ownerOf.get(a.id);
+    if (prev) {
+      dup.set(it.id, { ann: a.id, owner: prev });
+      continue;
     }
+    ownerOf.set(a.id, it.id);
+    dimAnn.set(it.id, a);
+    used.add(a.id);
   }
   const texts = [...c.texts, ...anns.flatMap((a) => (a.type === "note" || a.type === "text" ? [a.text] : a.type === "callout" ? a.lines : a.type === "datum" ? [a.label] : []))].map(normText).filter(Boolean);
   const textHit = (v: string) => {
@@ -126,8 +134,11 @@ export function buildProtocol(c: ProtoCtx): RefProtocol {
     };
     if (it.read === "illegible") return row("illegible", { note: tr("nečitelné v předloze – vypsáno, nekontroluje se") });
     switch (it.kind) {
-      case "dim":
+      case "dim": {
+        const d = dup.get(it.id);
+        if (d) return row("mismatch", { ann: d.ann, note: tr("kóta {0} už patří položce {1} – každá položka předlohy má vlastní kótu kontrolního výkresu", label.get(d.ann) ?? d.ann, d.owner) });
         return dimRow(it, dimAnn.get(it.id), views, row);
+      }
       case "tol": {
         if (!it.tol) {
           // tolerance tvaru a polohy (rámeček GD&T): značka listu se stejnou hodnotou (a základnou)
