@@ -65,16 +65,17 @@ const example = (guide, title) => {
   ok(/→ Chytré kóty \(řetězově\): 14 kót a popisů – přední 14/.test(log), 'kótovat: 14 kót v předním pohledu');
   ok(/Duplicity: žádné/.test(log), 'výkres stav: žádné duplicity');
   ok(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log), 'výkres stav: Kontrola kót bez chybějících rozměrů');
-  const want = ['M20×1,5', 'Ø30h6', 'Ø40', 'Ø25', 'Ø17', '30', '3', '(50)', '15', '42', '140', '25', '1,5×45°', '2× R1'];
+  // vlna 24 (stopa t, R11 / R13): závit nese třídu („M20×1,5-6g“), strukturovaná tolerance se píše s mezerou („Ø30 h6“)
+  const want = ['M20×1,5-6g', 'Ø30 h6', 'Ø40', 'Ø25', 'Ø17', '30', '3', '(50)', '15', '42', '140', '25', '1,5×45°', '2× R1'];
   const st0 = /přední: (.*)/.exec(log)?.[1] ?? '';
   const parts = st0.split(' · ');
   ok(want.every((w) => parts.includes(w)) && parts.length === 14, `výkres stav vypíše všechny kóty předního pohledu (${parts.join(' · ')})`);
 
   // výkres se otevřel v záložce s vygenerovanými kótami
   await waitSheet();
-  await p.waitForFunction(() => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === 'Ø30h6'), null, { timeout: 120000 }).catch(() => {});
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === 'Ø30 h6'), null, { timeout: 120000 }).catch(() => {});
   let t = await sheetTexts();
-  const onSheet = ['M20×1,5', 'Ø30h6', 'Ø40', 'Ø25', 'Ø17', '(50)', '140', '1,5×45°', '2× R1'];
+  const onSheet = ['M20×1,5-6g', 'Ø30 h6', 'Ø40', 'Ø25', 'Ø17', '(50)', '140', '1,5×45°', '2× R1'];
   ok(onSheet.every((w) => t.includes(w)), 'list: vygenerované kóty jsou na listu (' + onSheet.filter((w) => !t.includes(w)).join(', ') + ')');
   ok(await p.locator('[data-smart-dims]').isVisible(), 'výkresové prostředí: volba Chytré kóty s řetězově / od základny a Přegenerovat kóty');
   const ov = await textOverlaps();
@@ -94,7 +95,7 @@ const example = (guide, title) => {
   await side.getByRole('button', { name: 'Přegenerovat kóty', exact: true }).click();
   await p.waitForTimeout(800);
   t = await sheetTexts();
-  ok(t.includes('(50)') && t.includes('Ø30h6'), 'řetězově + Přegenerovat kóty: řetěz zpět, tolerance Ø30h6 se přenesla');
+  ok(t.includes('(50)') && t.includes('Ø30 h6'), 'řetězově + Přegenerovat kóty: řetěz zpět, tolerance Ø30 h6 se přenesla');
 
   // ── 2. deska (příklad C): popis díry se značkou hloubky, tolerance, PDF ──
   await p.locator('[data-drawing-workspace] header').getByRole('button', { name: 'Zavřít', exact: true }).click();
@@ -102,17 +103,18 @@ const example = (guide, title) => {
   const C = example(guide, '### Příklad C');
   const log2 = await run(C);
   fs.writeFileSync(S + 'smart-plate-log.txt', log2);
-  ok(!/^✗/m.test(log2) && /Duplicity: žádné/.test(log2) && /Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log2), 'příklad C: bez chyb, bez duplicit, Kontrola kót bez chybějících');
+  ok(!/^✗/m.test(log2) && /Duplicity: žádné/.test(log2) && /Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log2), 'příklad C: bez chyb, bez duplicit, Kontrola kót bez chybějících' + ((/^✗.*$/m.exec(log2) || [''])[0] ? ' – ' + (/^✗.*$/m.exec(log2) || [''])[0] : ''));
   const st = await p.evaluate(() => window.mncad.drawingStatus());
-  ok(/4× M8 ↧10 \/ Ø6,8 ↧14/.test(st) && /2× Ø8,5 skrz/.test(st) && /90±0,05/.test(st), 'window.mncad.drawingStatus(): popis díry se značkou hloubky ↧ a tolerance 90±0,05');
+  // vlna 24 (stopa t): třída závitu v popisu díry („M8-6H“), tolerance s mezerou („90 ±0,05“)
+  ok(/4× M8-6H ↧10 \/ Ø6,8 ↧14/.test(st) && /2× Ø8,5 skrz/.test(st) && /90 ±0,05/.test(st), 'window.mncad.drawingStatus(): popis díry se značkou hloubky ↧ a tolerance 90 ±0,05');
   await waitSheet();
-  await p.waitForFunction(() => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === '4× M8'), null, { timeout: 120000 }).catch(() => {});
+  await p.waitForFunction(() => [...document.querySelectorAll('[data-sheet] > div svg text')].some((t) => t.textContent === '4× M8-6H'), null, { timeout: 120000 }).catch(() => {});
   t = await sheetTexts();
-  ok(t.includes('4× M8') && t.includes('Ø6,8') && t.includes('10') && t.includes('14') && !t.some((x) => /[↧⌴⌵]/.test(x)), 'list: popis „4× M8 ↧10 / Ø6,8 ↧14“ – text bez značky, ↧ kreslená čarami');
+  ok(t.includes('4× M8-6H') && t.includes('Ø6,8') && t.includes('10') && t.includes('14') && !t.some((x) => /[↧⌴⌵]/.test(x)), 'list: popis „4× M8-6H ↧10 / Ø6,8 ↧14“ – text bez značky, ↧ kreslená čarami');
   const glyph = await p.evaluate(() => {
     // značka hloubky: svislá čára + šipka + vodorovná čára mezi „4× M8“ a „10“
     const svg = document.querySelector('[data-sheet] > div svg');
-    const txt = [...svg.querySelectorAll('text')].find((x) => x.textContent === '4× M8');
+    const txt = [...svg.querySelectorAll('text')].find((x) => x.textContent === '4× M8-6H');
     if (!txt) return 0;
     const x = Number(txt.getAttribute('x'));
     const y = Number(txt.getAttribute('y'));

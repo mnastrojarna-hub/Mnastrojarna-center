@@ -181,7 +181,9 @@ export type CenterFact = { k: 0 | 1 | 2; c: number };
 export type ChamFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; tip: Vec2; value: number; ang: number; count: number; tol: string; label: string };
 /** kóta s ručně přepsaným textem (R13 – přepis není shoda): na listu je, ale jako přítomná se nepočítá */
 export type OverriddenDim = { i: number; ann: string; text: string };
-export type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: { c: Vec2; view: string; d: number }[]; texts: { kind: DimKind; value: number; text: string; count: number }[]; cham: ChamFact[]; overridden: OverriddenDim[] };
+/** popis hloubky odebrání „↧8“ (kapsa, drážka – Chytré kóty u odebraného tvaru) v pohledu ve směru odebrání */
+export type DepthFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; tip: Vec2; value: number };
+export type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: { c: Vec2; view: string; d: number }[]; texts: { kind: DimKind; value: number; text: string; count: number }[]; cham: ChamFact[]; overridden: OverriddenDim[]; depth: DepthFact[] };
 
 const NUM = String.raw`(\d+(?:[.,]\d+)?)`;
 const num = (s: string) => parseFloat(s.replace(",", "."));
@@ -234,7 +236,7 @@ function factLabel(a: DrawingAnnotation, value: number): string {
 
 /** Fakta kót listu: délkové kóty (osa modelu + souřadnice konců), kružnice a popisy (střed v pohledu), osy souměrnosti, tabulka děr. */
 export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAnnotation[], holeRows: readonly CheckHoleRow[] = [], bakedTexts: readonly { s: string; layer?: string }[] = []): Facts {
-  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [], cham: [], overridden: [] };
+  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [], cham: [], overridden: [], depth: [] };
   anns.forEach((a, i) => {
     const v = views.find((x) => x.key === a.view);
     const cam = v?.cam;
@@ -285,7 +287,12 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       const cnt = /^\s*(\d+)\s*×\s/.exec(first);
       const body = first.replace(/^\s*\d+\s*×\s+/, "").replace(/^\s*[⌴⌵]\s*/, "");
       const m = new RegExp(`^([ØøM⌀R])\\s*${NUM}`).exec(body);
-      if (!m) return;
+      if (!m) {
+        // samotná hloubka odebrání „↧8“ (kapsa, drážka): dno leží o hodnotu pod plochou, kterou pohled vidí (brepMatch)
+        const dm = new RegExp(`^↧\\s*${NUM}$`).exec(first.trim());
+        if (dm && a.lines.length === 1 && a.tip) f.depth.push({ i, view: a.view, cam, tip: a.tip, value: num(dm[1]) });
+        return;
+      }
       const kind: DimKind = m[1] === "M" ? "thread" : m[1] === "R" ? "rad" : "dia";
       const depth = a.lines.flatMap((l) => [...l.matchAll(new RegExp(`(?:hl\\.|↧)\\s*${NUM}`, "g"))].map((x) => num(x[1])));
       f.circ.push({ i, view: a.view, cam, c: a.circle?.c ?? a.tip, r: a.circle?.r, tip: a.tip, value: num(m[2]), kind, count: cnt ? Number(cnt[1]) : 1, depth, tol: annTolerance(a), label: a.lines.join(" "), ...(a.tags?.length ? { tags: a.tags } : {}) });

@@ -68,7 +68,9 @@ export function subArc(a: PolyArc, pts: Vec2[]): PolyArc | undefined {
 export function svgArcPath(a: PolyArc, f: (n: number) => string = (n) => String(n)): string {
   const P = (t: number) => `${f(a.c[0] + a.r * Math.cos(t))} ${f(a.c[1] + a.r * Math.sin(t))}`;
   const sw = a.da > 0 ? 1 : 0;
-  if (Math.abs(a.da) >= TWO_PI - 1e-9) return `M ${P(a.a0)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0 + a.da / 2)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0)}`;
+  // celá kružnice dvěma půloblouky: i „skoro celá“ z projekce (2π − 6e-8 u děr se závitem) – oblouk SVG se shodným počátkem
+  // a koncem (po zaokrouhlení) prohlížeč vůbec nenakreslí a zpětné čtení (R19) ho postrádá
+  if (Math.abs(a.da) >= TWO_PI - 1e-6 || (Math.abs(a.da) > Math.PI && P(a.a0) === P(a.a0 + a.da))) return `M ${P(a.a0)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0 + a.da / 2)} A ${f(a.r)} ${f(a.r)} 0 0 ${sw} ${P(a.a0)}`;
   return `M ${P(a.a0)} A ${f(a.r)} ${f(a.r)} 0 ${Math.abs(a.da) > Math.PI ? 1 : 0} ${sw} ${P(a.a0 + a.da)}`;
 }
 
@@ -78,7 +80,7 @@ export function svgArcPath(a: PolyArc, f: (n: number) => string = (n) => String(
  */
 export function cadArcAngles(a: PolyArc): { full: boolean; start: number; end: number } {
   const norm = (t: number) => ((t % TWO_PI) + TWO_PI) % TWO_PI;
-  if (Math.abs(a.da) >= TWO_PI - 1e-9) return { full: true, start: 0, end: TWO_PI };
+  if (Math.abs(a.da) >= TWO_PI - 1e-6) return { full: true, start: 0, end: TWO_PI };
   return a.da > 0 ? { full: false, start: norm(-(a.a0 + a.da)), end: norm(-a.a0) } : { full: false, start: norm(-a.a0), end: norm(-(a.a0 + a.da)) };
 }
 

@@ -105,7 +105,9 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     const f4 = await nextDownload(4);
     ok(f3 && /\.pdf$/.test(f3.name) && fs.readFileSync(f3.path).subarray(0, 5).toString() === '%PDF-', `výkres export pdf → ${f3 && f3.name} (${f3 && f3.bytes} B, %PDF)`);
     // kolo 7 (22i, vědomě upraveno): list bez nepředepsaných tolerancí má ⚠ – zápis výkresu s nálezem listu je ℹ „· nálezy níže“, ne ✓
-    ok(/ℹ výkres PDF: \S+\.pdf · [\d,]+ kB · výkres PDF – staženo \(bez dialogu\) · nálezy níže/.test(log) && /⚠ Výkres nemá nepředepsané tolerance/.test(log) && !/✓ výkres PDF/.test(log), 'protokol: výkres PDF s názvem a velikostí (zápis ℹ, nález listu pod ním)');
+    // vlna 24 (R9a, stopa t): hlavička má výchozí nepředepsané tolerance ISO 2768-mK z Nastavení firmy → ⚠ „nemá nepředepsané
+    // tolerance“ už nepřijde; nález listu pod zápisem je tu překryv popisu díry s rámem (stejný jako před vlnou 24)
+    ok(/ℹ výkres PDF: \S+\.pdf · [\d,]+ kB · výkres PDF – staženo \(bez dialogu\) · nálezy níže/.test(log) && /^⚠ /m.test(log) && !/Výkres nemá nepředepsané tolerance/.test(log) && !/✓ výkres PDF/.test(log), 'protokol: výkres PDF s názvem a velikostí (zápis ℹ, nález listu pod ním)' + ` – ${(/^.*výkres PDF.*$/m.exec(log) || ['?'])[0]} | ${(/^⚠.*$/m.exec(log) || ['bez ⚠'])[0].slice(0, 120)}`);
     ok(f4 && f4.name === 'Skica_1.dxf' && fs.readFileSync(f4.path, 'utf8').includes('SECTION'), `skica export dxf → ${f4 && f4.name}`);
     ok(/✓ skica „Skica 1“: Skica_1\.dxf · [\d,]+ (B|kB) · skica DXF, 1 entit/.test(log), 'protokol: skica DXF');
 
@@ -397,7 +399,8 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     n = dl.length;
     log = await run('výkres export pdf 1');
     // kolo 7 (22i): list bez nepředepsaných tolerancí → zápis ℹ „· nálezy níže“, ne ✓
-    ok(/ℹ výkres PDF, list 1: Tezky_vykres\.pdf .*· nálezy níže/.test(log) && (await waitDl(n + 1)) === 'Tezky_vykres.pdf', '„výkres export pdf 1“ → list 1 v protokolu');
+    // vlna 24 (R9a, stopa t): výchozí hlavička má ISO 2768-mK → list je čistý a zápis je ✓ (stav výstupu HOTOVO)
+    ok(/✓ výkres PDF, list 1: Tezky_vykres\.pdf /.test(log) && !/nálezy níže/.test(log) && (await waitDl(n + 1)) === 'Tezky_vykres.pdf', '„výkres export pdf 1“ → list 1 v protokolu' + ` – ${(/^.*výkres PDF.*$/m.exec(log) || ['?'])[0]}`);
     const tisk = p.getByRole('button', { name: 'Tisk', exact: true });
     if (!(await tisk.isVisible({ timeout: 5000 }).catch(() => false))) await p.evaluate(() => window.mncad.run('výkres'));
     n = dl.length;

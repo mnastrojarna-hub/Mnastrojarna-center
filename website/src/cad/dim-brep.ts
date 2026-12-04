@@ -319,6 +319,15 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
     if (ax) L.join(ax.k, r.c[0] * ax.s, bbox[0][ax.k]);
     if (up) L.join(up.k, -r.c[1] * up.s, bbox[0][up.k]);
   }
+  // hloubka odebrání „↧h“ (kapsa, drážka) v pohledu ve směru odebrání: dno je o h pod plochou dílu, kterou pohled vidí –
+  // poloha dna je tím spojená s krajem dílu (jako dno slepé díry popisem díry); bez toho by Chytré kóty nesplnily R8 (příklad C)
+  if (bbox)
+    for (const x of f.depth ?? []) {
+      const d = axisK(x.cam.d);
+      if (!d) continue;
+      const near = d.s > 0 ? bbox[1][d.k] : bbox[0][d.k];
+      L.join(d.k, near, near - d.s * x.value);
+    }
   // průměry válců z tělesa spárované níže určují i osu (Ø = osa uprostřed površek) – doplní se po párování velikostí
   const sizes = reqs.filter((q) => q.entity && q.kind === "size");
   for (const q of sizes) matchSize(q, f, views, o, L);

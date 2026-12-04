@@ -215,7 +215,7 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   d2.features.find((f) => f.type === 'hole').diameter = 14;
   d2.features.find((f) => f.type === 'box').size = [120, 60, 20];
   const log2 = await run(JSON.stringify(d2));
-  ok(!/^✗/m.test(log2), 'model změněn (díra Ø14, délka 120)');
+  ok(!/^✗/m.test(log2), 'model změněn (díra Ø14, délka 120)' + ((/^✗.*$/m.exec(log2) || [''])[0] ? ' – ' + (/^✗.*$/m.exec(log2) || [''])[0] : ''));
   await p.waitForTimeout(1500);
   await openDrawing();
   t = await sheetTexts();

@@ -259,7 +259,9 @@ const ready = async (p, url = CAD) => {
   await p.waitForTimeout(400);
 
   // ════════ 6) výkres: list, Chytré kóty, kontrola ════════
-  r = await consoleRun('výkres A3 na šířku pohledy přední,horní,iso\nkótovat\nvýkres stav');
+  // vlna 24 (R8, stopa f/d): kontrola kót bere položky z výsledného tělesa (zaoblení, sražení, polohy rovin) a list agenta
+  // musí být dokótovaný celý (jinak ✗ a odmítnutý export) – Chytré kóty doplní `výkres doplnit kóty`
+  r = await consoleRun('výkres A3 na šířku pohledy přední,horní,iso\nkótovat\nvýkres doplnit kóty\nvýkres stav');
   const dup = /Duplicity: žádné/.test(r.log);
   const allDims = /Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(r.log); // vlna 22, bod 18: nikdy „všech N“ – velikosti i polohy n/n bez „chybí“
   const missing = (/Kontrola kót: [^\n]*/.exec(r.log) || ['?'])[0];

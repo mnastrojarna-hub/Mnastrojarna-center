@@ -39,6 +39,8 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
     'díra 40 skrz v 0 0 20',
     'výkres A3 na šířku pohledy přední,horní,iso',
     'kótovat',
+    // vlna 24 (R8): list agenta musí být dokótovaný celý, jinak ✗ a odmítnutý export – Chytré kóty nedají polohu díry (X, Y)
+    'výkres doplnit kóty',
     'výkres značka drsnost Ra 1,6 na Ø40',
     'výkres značka tolerance kolmost 0,02 A na Ø40',
     'výkres značka základna A pohled přední v 0 0',

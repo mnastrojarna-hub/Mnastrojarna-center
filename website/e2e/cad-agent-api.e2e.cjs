@@ -91,7 +91,8 @@ const evalErr = (p, fn, arg) => p.evaluate(fn, arg).then(() => '', (e) => String
     log = await run('analýza tloušťky limit 30 zobrazit');
     ok(/✓ Tloušťka stěn: nejtenčí 20 mm u \[/.test(log) && /pod limitem 30 mm: [\d,]+ % vzorků/.test(log), 'analýza tloušťky → nejtenčí 20 mm a místo');
     log = await run('analýza křivosti');
-    ok(/✓ Křivost: min /.test(log), 'analýza křivosti → rozsah');
+    // vlna 24 kolo 3b (g1, TXT-09): výstup je „Hlavní křivost: min … · max … 1/mm (poloměry | jen rovinné plochy)“ místo „Křivost: min …“
+    ok(/✓ Hlavní křivost: min -?[\d,]+ · max -?[\d,]+ 1\/mm \(/.test(log), 'analýza křivosti → rozsah');
     const s4 = await p.evaluate(() => window.mncad.screenshot({ width: 400 }));
     fs.writeFileSync(S + 'api-shot-thickness.png', png(s4.base64).buf);
     ok(png(s4.base64).sig, 'screenshot s barevnou mapou tloušťky');

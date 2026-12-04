@@ -71,7 +71,7 @@ const PIN = {
   const firstMs = await settled();
   console.log(`   (první projekce modelu B v prohlížeči: ${firstMs} ms podle stavového řádku, ${Date.now() - t0} ms od příkazu)`);
   ok(Number.isFinite(firstMs), `výkres otevřen (${await status()})`);
-  ok((await check('Skryté hrany').isChecked()) === false, 'nový výkres: skryté hrany vypnuté');
+  ok((await check('Skryté hrany (čárkovaně)').isChecked()) === false, 'nový výkres: skryté hrany vypnuté');
   ok((await p.locator('[data-sheet] > div svg [stroke-dasharray="3 1.5"]').count()) === 0, 'na listu nejsou čárkované skryté hrany');
   // nový výkres má Chytré kóty (podle prvků modelu, víc místa kolem pohledů) – jen se ověří, že se texty nepřekrývají
   let cl = await dimClashes();
@@ -128,11 +128,11 @@ const PIN = {
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 
   // ── 5. skryté hrany: zapnutí bez nové projekce (rychle), čárkovaně ──
-  await check('Skryté hrany').check();
+  await check('Skryté hrany (čárkovaně)').check();
   const hidMs = await settled();
   const dashed = await p.locator('[data-sheet] > div svg [stroke-dasharray="3 1.5"]').count();
   ok(dashed > 0 && hidMs < 5000, `skryté hrany zapnuté: ${dashed} čárkovaných čar, přepočet ${hidMs} ms (bez nové projekce)`);
-  await check('Skryté hrany').uncheck();
+  await check('Skryté hrany (čárkovaně)').uncheck();
   await settled();
 
   // ── 6. další model ze souboru na tomtéž listu ──
