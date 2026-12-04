@@ -625,14 +625,23 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
         const edge = tg.shape.edges[tg.index];
         let best = 0;
         let bestD = Infinity;
-        for (let k = 0; k <= 20; k++) {
-          const q = vt(edge.pointAt(k / 20));
-          const d = V.len(V.sub(q, at));
+        const dist = (u: number) => V.len(V.sub(vt(edge.pointAt(u)), at));
+        for (let k = 0; k <= 72; k++) {
+          const d = dist(k / 72);
           if (d < bestD) {
             bestD = d;
-            best = k / 20;
+            best = k / 72;
           }
         }
+        // TV-036 (REF-10): zpřesnění nejbližšího bodu křivky; bod mimo zakřivenou hranu se odmítne (dřív tiše rovina jinde)
+        let [lo, hi] = [Math.max(0, best - 1 / 72), Math.min(1, best + 1 / 72)];
+        for (let k = 0; k < 40; k++) {
+          const [m1, m2] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3];
+          if (dist(m1) < dist(m2)) hi = m2;
+          else lo = m1;
+        }
+        if (dist((lo + hi) / 2) < bestD) [best, bestD] = [(lo + hi) / 2, dist((lo + hi) / 2)];
+        if ((edge.geomType as string) !== "LINE" && bestD > 1e-3) throw new Error(tr("Bod leží mimo křivku (nejblíže {0} mm) – rovina kolmá na křivku potřebuje bod na křivce: vyberte vrchol nebo bod na hraně (střed hrany, bod v % délky).", Math.round(bestD * 1000) / 1000));
         t = V.norm(vt(edge.tangentAt(best)));
       }
       return { origin: at, normal: t, xDir: V.perp(t) };
@@ -654,8 +663,15 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
       const n = V.norm(d.normal);
       return { origin: V.add(d.origin, V.mul(n, p.offset ?? 0)), normal: n, xDir: V.norm(d.xDir) };
     }
-    case "custom":
-      return { origin: p.origin, normal: V.norm(p.normal), xDir: V.norm(p.xDir) };
+    case "custom": {
+      // TV-036 (REF-13): osa X rovnoběžná s normálou rovinu neurčí (dřív se přijala a rovina měla X = normála); šikmá X se
+      // ortogonalizuje vůči normále (stejně jako u skici `skica počátek … normála … osax …`)
+      const n = V.norm(p.normal);
+      if (!(V.len(p.normal) > 1e-9)) throw new Error(tr("Normála roviny nesmí být nulová."));
+      const xp = V.sub(p.xDir, V.mul(n, V.dot(p.xDir, n)));
+      if (V.len(xp) < 1e-6 * Math.max(1, V.len(p.xDir))) throw new Error(tr("Osa X roviny je rovnoběžná s normálou – zadejte směr X, který s normálou svírá úhel (např. kolmý)."));
+      return { origin: p.origin, normal: n, xDir: V.norm(xp) };
+    }
   }
 }
 
