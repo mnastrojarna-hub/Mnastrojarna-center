@@ -188,6 +188,11 @@ export type DrawingOptions = {
   projection: "E" | "A";
   views: Record<ViewKey | "iso", boolean>;
   hidden: boolean;
+  /**
+   * skryté hrany i v pohledech s řezem (částečný řez v pohledu, řez lomenou čarou) – výchozí ne: kde je řez, skryté hrany se
+   * nekreslí (vlna 24 kolo 3, C3 – řez tvar vysvětluje, skryté hrany by ho zaplnily)
+   */
+  hiddenInSections?: boolean;
   section: null | SectionOpt;
   centerLines: boolean;
   /** "smart" = Chytré kóty (cad/drawing-dims.ts): kóty podle prvků modelu jako upravitelné poznámky (`auto`) */
@@ -331,6 +336,8 @@ export type DrawingResult = {
   tables?: { kind: "title" | "bom" | "holes" | "springs" | "revisions"; x: number; y: number; w: number; h: number }[];
   /** vnitřní obdélník rámu listu */
   frameRect?: { x: number; y: number; w: number; h: number };
+  /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
+  isoRect?: { x: number; y: number; w: number; h: number };
   /**
    * měřítko listu je menší, než by dovolil list bez pásu razítka a tabulek (vysoké razítko – nástrojářská šablona): Chytré
    * kóty pak zkusí ještě rozvržení s místem pro kóty jen tam, kde kóty jsou (vlna 22, bod 19, kolo 6)
@@ -1588,6 +1595,8 @@ function slotOf(key: ViewKey, projection: "E" | "A"): Slot {
 }
 
 const M_LEFT = 20; // ISO 5457: okraj pro vazbu
+/** izometrie nejvýš v tomto zlomku měřítka listu (C7) */
+const ISO_SCALE = 0.5;
 const M = 10;
 const TB = { w: 180, h: 38 };
 let GAP = 24; // mezera mezi pohledy (místo pro kóty); chytré kóty ji zvětší (opts.dimRoom)
@@ -1838,8 +1847,10 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const keys = ISO_KEYS.filter((k) => opts.views[k]);
   if (!keys.length) keys.push("front");
   const views = new Map<ViewKey, View>();
+  // C3: pohled s částečným řezem kreslí skryté hrany jen na výslovné přání (hiddenInSections)
+  const hiddenIn = (k: string) => opts.hidden && (opts.hiddenInSections === true || !(opts.brokenOut ?? []).some((b) => b.view === k));
   for (const k of keys) {
-    const v = projectView(shape, k, camOf(k, rot), opts.hidden);
+    const v = projectView(shape, k, camOf(k, rot), hiddenIn(k));
     if (v.w > 0 || v.h > 0) views.set(k, v);
   }
   // tabulka děr: polohy od levého dolního rohu obrysu pohledu (základna jako u souřadnicových kót), ne od krajní díry
@@ -2158,9 +2169,14 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     else {
       scale = opts.scale;
       if (!fits(sheet, scale)) {
-        const t = tr("Pohledy se v měřítku {0} nevejdou na list {1}.", scaleLabel(scale), sheet);
+        // B10f (vlna 24 kolo 3): přetečení s návrhem – nejmenší formát, kam se pohledy v tomto měřítku vejdou, a největší
+        // normalizované měřítko na zadaném formátu (GUI tlačítko „Použít“, agent `výkres A2` / `výkres měřítko 1:5`)
+        const bigger = SHEET_ORDER.find((n) => fits(n, scale));
+        const smaller = bestScale(sheet);
+        const sug = [...(bigger ? [{ sheet: bigger, scale }] : []), ...(smaller ? [{ sheet, scale: smaller }] : [])];
+        const t = tr("Pohledy se v měřítku {0} nevejdou na list {1}.", scaleLabel(scale), sheet) + (sug.length ? " " + tr("Návrh: {0}.", sug.map((x) => tr("{0} v měřítku {1}", x.sheet, scaleLabel(x.scale))).join(tr(" nebo "))) : "");
         warnings.push(t);
-        issues.push({ level: "warn", code: "drawing.warning", kind: "sheet-fit", text: t, data: { scale: scaleLabel(scale), sheet } });
+        issues.push({ level: "warn", code: "drawing.warning", kind: "sheet-fit", text: t, data: { scale: scaleLabel(scale), sheet, suggest: sug } });
       }
     }
   } else if (opts.scale !== "auto") {
@@ -2284,7 +2300,8 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   let isoPlaced: Placed | null = null;
   if (iso) {
     const busy = [...arr.items.map((it) => inflate(it.rect, it.grid ? atLeast(it.pad, 10) : it.pad)), ...arr.fixed];
-    const best = largestFree({ x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 }, busy, iso.w, iso.h, scale);
+    // C7 (vlna 24 kolo 3): izometrie je jen názorná – nejvýš v polovičním měřítku listu, místo patří kótovaným pohledům
+    const best = largestFree({ x: M_LEFT + 6, y: M + 6, w: SW - M_LEFT - M - 12, h: SH - 2 * M - 12 }, busy, iso.w, iso.h, scale * ISO_SCALE);
     if (best && best.s > 0) {
       const p: Placed = { ...iso, s: best.s, px: best.x + (best.w - iso.w * best.s) / 2, py: best.y + (best.h - iso.h * best.s) / 2 };
       for (const pl of p.polys) polys.push(polyToSheet(p, pl, "thin"));
@@ -2490,6 +2507,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     ...(balloonInfo ? { balloonInfo } : {}),
     tables,
     frameRect: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M },
+    ...(isoRect ? { isoRect } : {}),
     ...(tbLimited ? { tbLimited } : {}),
     ...(bomRows.length ? { bomLayout: { mode: bomPlan.mode === "none" ? "above" : bomPlan.mode, cols: bomPlan.cols.filter((c) => c.length).length, rows: bomRows.length, hidden: bomPlan.hidden } } : {}),
     generated: generated.length ? generated : undefined,
@@ -2721,7 +2739,7 @@ function extraViewsOf(shape: r.Shape3D, opts: DrawingOptions, views: Map<ViewKey
       continue;
     }
     try {
-      const res = brokenOut(shape, b, v, opts.hidden, projectView, springs);
+      const res = brokenOut(shape, b, v, opts.hidden && opts.hiddenInSections === true, projectView, springs);
       views.set(b.view as ViewKey, res.view);
       boLoops.set(b.view, [...(boLoops.get(b.view) ?? []), ...res.loops]);
     } catch (e) {
@@ -2752,7 +2770,7 @@ function extraViewsOf(shape: r.Shape3D, opts: DrawingOptions, views: Map<ViewKey
       continue;
     }
     try {
-      list.push(cutSection(shape, c, pv, opts.hidden, projectView, springs));
+      list.push(cutSection(shape, c, pv, opts.hidden && opts.hiddenInSections === true, projectView, springs));
     } catch (e) {
       warnings.push(tr("Řez {0}–{0}: {1}", c.label, errText(e)));
     }

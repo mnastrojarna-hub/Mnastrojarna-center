@@ -20,6 +20,9 @@ import { gearTablesOf } from "@/cad/gears/data";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
 import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
+import { CenterCheckBlock } from "./center-check-block";
+import { centerMarkAnn, pickArc } from "@/cad/drawing-centers-cmd";
+import { leaderProblemText, leaderProblems, notesBlockAt } from "@/cad/drawing-notes-place";
 import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS, newSheetOptions, sheetPrefs } from "@/cad/drawing-agent";
 import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, type DrawingExportFormat } from "@/cad/drawing-export";
 import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawing-sets";
@@ -78,7 +81,7 @@ type Props = {
   staleCopies?: { name: string; why: string }[];
 };
 
-type AnnTool = "dim" | "note" | "roughness" | "gdt" | "datum" | "text" | "detail";
+type AnnTool = "dim" | "note" | "roughness" | "gdt" | "datum" | "text" | "detail" | "cmark";
 type DimKind = "auto" | "aligned" | "horizontal" | "vertical";
 /** kóta kružnice / oblouku: auto = kružnice průměrem, oblouk poloměrem */
 type CircKind = "auto" | "diameter" | "radius";
@@ -90,6 +93,7 @@ const ANN_TOOLS: { id: AnnTool; label: string; kbd: string; hint: string }[] = [
   { id: "datum", label: tr("Základna"), kbd: "B", hint: tr("A, B, C…") },
   { id: "text", label: tr("Text"), kbd: "T", hint: tr("volný text na listu") },
   { id: "detail", label: tr("Detail"), kbd: "L", hint: tr("detailní pohled: střed, poloměr, umístění") },
+  { id: "cmark", label: tr("Značka středu"), kbd: "M", hint: tr("klik na oblouk nebo kružnici – kříž os svázaný se středem (R16)") },
 ];
 /** nástroje, které se po jednom vložení vypnou (kóty a detaily zůstávají aktivní pro sérii) */
 const ONE_SHOT = new Set<DrawingAnnotation["type"]>(["text", "note", "roughness", "gdt", "datum"]);
@@ -968,7 +972,11 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
         const v = await ask("note", e);
         if (!v?.text) return setAnnPts([]);
         const loc = localize([pts[1], pts[0]]);
-        return addAnn({ id: uid(), view: loc.view, type: "note", at: loc.pts[0], leader: loc.pts[1], text: v.text });
+        const note: DrawingAnnotation = { id: uid(), view: loc.view, type: "note", at: loc.pts[0], leader: loc.pts[1], text: v.text };
+        // C2: odkaz přes jiný pohled / izometrii / přes půl listu – rada, nástroj nic nezakazuje
+        const bad = leaderProblems(res, [note]);
+        if (bad.length) flash(tr("Pozor: {0} – popisek dejte blíž k ploše.", bad.map(leaderProblemText).join("; ")));
+        return addAnn(note);
       }
       case "roughness": {
         const v = await ask("roughness", e);
@@ -990,7 +998,25 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
       case "text": {
         const v = await ask("text", e);
         if (!v?.text) return setAnnPts([]);
-        return addAnn({ id: uid(), view: "sheet", type: "text", at: raw, text: v.text, size: Number(v.size) || 3.5 });
+        const size = Number(v.size) || 3.5;
+        // C2: volný text patří do bloku nad razítkem (R4) – výchozí umístění; „kam jsem klikl“ jen na výslovné přání
+        const at = v.here === "1" ? raw : notesBlockAt(res, ann, size);
+        if (v.here !== "1") flash(tr("Text vložen do bloku nad razítkem (výchozí umístění poznámek) – posunout ho můžete výběrem a tažením."));
+        return addAnn({ id: uid(), view: "sheet", type: "text", at, text: v.text, size });
+      }
+      case "cmark": {
+        // značka středu oblouku / kružnice (R16): svázaná se středem a poloměrem oblouku pohledu
+        const v = entViewAt(raw, 10 / view.z);
+        const arc = v ? pickArc(v, sheetToAnn(v, raw), 10 / view.z / v.s) : null;
+        if (!v || !arc) {
+          flash(tr("Klikněte na oblouk nebo kružnici v pohledu."));
+          return setAnnPts([]);
+        }
+        if (ann.some((a) => a.type === "centerline" && a.mark && a.view === v.key && Math.abs(a.mark.r - arc.r) < 1e-3 && Math.hypot(a.mark.c[0] - arc.c[0], a.mark.c[1] - arc.c[1]) < 1e-3)) {
+          flash(tr("Značka středu tohoto oblouku už na listu je."));
+          return setAnnPts([]);
+        }
+        return addAnn(centerMarkAnn(v, arc));
       }
       case "detail": {
         if (pts.length < 3) return setAnnPts(pts);
@@ -1320,6 +1346,16 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                   }}
                 >
                   <TolCheckBlock views={out?.views ?? []} ann={ann} opts={opts} />
+                  <CenterCheckBlock
+                    views={out?.views ?? []}
+                    ann={ann}
+                    opts={opts}
+                    onAdd={(made) => {
+                      setAnn((l) => [...l, ...made]);
+                      markDirty();
+                      flash(tr("Přidáno značek středu: {0}", made.length));
+                    }}
+                  />
                 </DimCheckPanel>
               )}
             </div>
@@ -1328,7 +1364,7 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                 {ann.map((a, i) => (
                   <li key={a.id} data-ann-row={a.id} data-ann-selected={bsel.sel.includes(a.id) ? "1" : undefined} className={cn("flex items-center gap-2 rounded px-1.5 py-0.5 text-[11.5px] hover:bg-steel-100", bsel.sel.includes(a.id) && "bg-blue-50 ring-1 ring-blue-300")}>
                     <span className="w-16 shrink-0 cursor-pointer text-ink-700/50" onClick={(e) => bsel.rowClick(a.id, e)} title={tr("Vybrat (Ctrl+klik přidá)")}>{tr(ANN_LABEL[a.type])}</span>
-                    <span className="min-w-0 flex-1 cursor-pointer truncate" onClick={(e) => bsel.rowClick(a.id, e)}>{a.type === "dim" ? `${dimSymbol(a)} ${a.view}` : a.type === "note" || a.type === "text" ? a.text : a.type === "roughness" ? a.ra : a.type === "gdt" ? `${GDT_LABEL[a.symbol]} ${a.value}${a.datum ? " " + a.datum : ""}` : a.type === "callout" ? a.lines.join(" · ") : a.type === "centerline" ? tr("osa souměrnosti") : a.label}</span>
+                    <span className="min-w-0 flex-1 cursor-pointer truncate" onClick={(e) => bsel.rowClick(a.id, e)}>{a.type === "dim" ? `${dimSymbol(a)} ${a.view}` : a.type === "note" || a.type === "text" ? a.text : a.type === "roughness" ? a.ra : a.type === "gdt" ? `${GDT_LABEL[a.symbol]} ${a.value}${a.datum ? " " + a.datum : ""}` : a.type === "callout" ? a.lines.join(" · ") : a.type === "centerline" ? (a.mark ? tr("značka středu R{0}", String(Math.round(a.mark.r * 100) / 100).replace(".", ",")) : tr("osa souměrnosti")) : a.label}</span>
                     {(annState[a.id] ?? "ok") === "ok" && annMoved.has(a.id) && res && (
                       <button
                         type="button"
@@ -1483,6 +1519,12 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
           </Section>
 
           <Section title={tr("Řez A–A")}>
+            {!opts.section && (
+              // C3: polovina pohled / polovina řez jedním klikem (rovina čelní středem dílu)
+              <button type="button" data-half-section onClick={() => set("section", sectionAt("XZ", centerOf("XZ"), "half"))} className="mb-1.5 w-full rounded-md border-2 border-brand/60 px-2 py-1.5 text-[12px] font-semibold text-brand hover:bg-brand/5">
+                {tr("Poloviční řez jedním klikem")}
+              </button>
+            )}
             <Check
               checked={!!opts.section}
               onChange={(v) => set("section", v ? sectionAt("XZ", centerOf("XZ")) : null)}
@@ -1525,6 +1567,11 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
             <Check checked={opts.hidden} onChange={(v) => set("hidden", v)}>
               {tr("Skryté hrany (čárkovaně)")}
             </Check>
+            {opts.hidden && (
+              <Check checked={!!opts.hiddenInSections} onChange={(v) => set("hiddenInSections", v)}>
+                <span data-hidden-sections>{tr("Skryté hrany i v pohledech s řezem (jinak se tam nekreslí)")}</span>
+              </Check>
+            )}
             <Check checked={opts.centerLines} onChange={(v) => set("centerLines", v)}>
               {tr("Osy děr a válců")}
             </Check>
@@ -1794,6 +1841,18 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
                 {w}
               </span>
             ))}
+            {(res?.issues ?? [])
+              .filter((i) => i.kind === "sheet-fit" && Array.isArray(i.data?.suggest))
+              .flatMap((i) => i.data!.suggest as { sheet: SheetName; scale: number }[])
+              .map((x) => (
+                // B10f: návrh formátu / měřítka při přetečení jedním klikem
+                <button key={`${x.sheet}:${x.scale}`} type="button" data-fit-suggest={`${x.sheet} ${scaleLabel(x.scale)}`} onClick={() => {
+                    markDirty();
+                    setOpts((o) => ({ ...o, sheet: x.sheet, scale: x.scale }));
+                  }} className="pointer-events-auto rounded-full border-2 border-brand bg-white px-3 py-1 font-semibold text-brand hover:bg-brand/5">
+                  {tr("Použít {0} {1}", x.sheet, scaleLabel(x.scale))}
+                </button>
+              ))}
             {flagged > 0 && (
               <span data-ann-flagged className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
                 {tr("Kóty a poznámky bez geometrie: {0} (⚠ v seznamu)", flagged)}
@@ -1911,6 +1970,10 @@ function AnnPrompt({ kind, x, y, onDone, onCancel }: { kind: AnnTool; x: number;
         <>
           {field("text", tr("Text"), tr("např. Odmastit"))}
           {field("size", tr("Výška písma [mm]"))}
+          <label className="flex items-center gap-1.5 text-[11px] text-ink-700/70">
+            <input type="checkbox" data-text-here checked={v.here === "1"} onChange={(e) => setV({ ...v, here: e.target.checked ? "1" : "" })} />
+            {tr("Umístit kam jsem klikl (jinak do bloku nad razítkem)")}
+          </label>
         </>
       )}
       {kind === "roughness" && field("ra", tr("Drsnost"), tr("Ra 3,2 / Rz 25"))}

@@ -24,7 +24,9 @@ import { MemoryWorkspace } from "./memory-workspace";
 import { formatConsole } from "./protocol";
 import type { RunReport } from "./protocol-types";
 import { runScript } from "./run";
-import { clearDrawingMemo } from "./sheet-eval";
+import { clearDrawingMemo, drawingMemo, evaluateSheet } from "./sheet-eval";
+import { leaderIssue, leaderProblems, notesBlockAt } from "../drawing-notes-place";
+import type { DrawingAnnotation } from "../types";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -36,6 +38,8 @@ export const GROOVE = ['nový díl "Cep R4"', "skica XZ: čára 0 0 0 20 60 20 6
 /** deska s nesouměrným oříznutým obloukem R75 (střed 30; −40): vrchol nahoře v X 30 – poloha středu vodorovně nic neurčuje */
 export const ARC75 = ['nový díl "Deska R75"', "skica XY", "čára 0 28,738613 0 0 80 0 80 15,901699", "oblouk 80 15,901699 30 35 0 28,738613", "vysunout 10"];
 const HEAD = ["výkres nepředepsané ISO 2768-mK", "kótovat", "výkres doplnit kóty"];
+/** blok 60 × 40 × 20 se dvěma slepými dírami shora (v předním pohledu skryté hrany) */
+const BLOCK = ['nový díl "Blok"', "kvádr 60 40 20", "díra 10 hloubka 12 v 30 20 20", "díra 6 hloubka 8 v 10 20 20"];
 
 const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code === code);
 
@@ -186,5 +190,92 @@ describe("K5 / R16 / R17 – výkres jako strojařský (engine + jádro)", async
     expect(g.polys).toHaveLength(1);
     const xMid = top.px + (40 - top.x0) * top.s;
     expect(g.polys[0].pts.every((p) => Math.abs(p[0] - xMid) < 1e-6)).toBe(true);
+  }, 240_000);
+
+  it("C3: v pohledu s částečným řezem se skryté hrany nekreslí (jen na přání `skryté v řezech ano`); jinde zůstávají", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, [...BLOCK, "výkres A4 na šířku měřítko 1:1 pohledy přední,horní,levý", "výkres skryté ano"].join("\n"), hostOf());
+    expect(r.entries.filter((e) => e.level === "error")).toEqual([]);
+    const hid = (res: Awaited<ReturnType<typeof sheetOf>>, k: string) => (res.views.find((v) => v.key === k)?.ents ?? []).filter((e) => e.hidden).length;
+    const r0 = await sheetOf(ws, "Blok");
+    expect(hid(r0, "front")).toBeGreaterThan(0);
+    expect(hid(r0, "left")).toBeGreaterThan(0);
+    // částečný řez přes větší díru (x 22…38) do poloviny hloubky dílu
+    const r1 = await runScript(ws, "výkres řez částečný přední body 22 6 38 6 38 19 22 19 hloubka 20", hostOf());
+    expect(r1.entries.filter((e) => e.level === "error")).toEqual([]);
+    const a = await sheetOf(ws, "Blok");
+    expect(hid(a, "front")).toBe(0);
+    expect(hid(a, "left")).toBeGreaterThan(0);
+    // výslovné přání: skryté hrany i v pohledu s řezem (menší díra mimo oblast řezu je zase čárkovaně)
+    const r2 = await runScript(ws, "výkres skryté v řezech ano", hostOf());
+    expect(formatConsole(r2)).toContain("skryté hrany i v pohledech s řezem");
+    const b = await sheetOf(ws, "Blok");
+    expect(hid(b, "front")).toBeGreaterThan(0);
+  }, 240_000);
+
+  it("C7: izometrie nejvýš v polovičním měřítku listu – kótované pohledy 1:1, izometrie ≤ 1:2", async () => {
+    const ws = new MemoryWorkspace();
+    await runScript(ws, [...BLOCK, "výkres A3 na šířku měřítko 1:1 pohledy přední,horní,levý,iso"].join("\n"), hostOf());
+    const res = await sheetOf(ws, "Blok");
+    expect(res.views.find((v) => v.key === "front")!.s).toBe(1);
+    expect(res.isoRect).toBeTruthy();
+    // průmět kvádru je nejvýš jeho tělesová úhlopříčka (74,8 mm) – v polovičním měřítku nejvýš 37,4 mm
+    const diag = Math.hypot(60, 40, 20);
+    expect(res.isoRect!.w).toBeLessThanOrEqual(0.5 * diag + 1e-6);
+    expect(res.isoRect!.h).toBeLessThanOrEqual(0.5 * diag + 1e-6);
+    expect(res.isoRect!.w).toBeGreaterThan(0.25 * diag);
+  }, 240_000);
+
+  it("B10f: pohledy se nevejdou → varování s návrhem formátu a měřítka; návrh použitý agentem list opraví", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runScript(ws, ['nový díl "Deska velká"', "kvádr 400 250 30", "výkres A4 na šířku měřítko 1:1 pohledy přední,horní", "výkres stav"].join("\n"), hostOf());
+    const con = formatConsole(r);
+    expect(con).toMatch(/Pohledy se v měřítku 1:1 nevejdou na list A4\. Návrh: A\d v měřítku 1:1 nebo A4 v měřítku 1:\d+/);
+    const res = await sheetOf(ws, "Deska velká");
+    const fit = res.issues!.find((i) => i.kind === "sheet-fit")!;
+    const sug = fit.data!.suggest as { sheet: string; scale: number }[];
+    expect(sug.length).toBe(2);
+    expect(sug[0].scale).toBe(1);
+    expect(sug[1].sheet).toBe("A4");
+    expect(sug[1].scale).toBeLessThan(1);
+    // návrh použitý příkazem: list bez přetečení
+    const den = Math.round(1 / sug[1].scale);
+    const r2 = await runScript(ws, [`výkres A4 měřítko 1:${den}`, "výkres stav"].join("\n"), hostOf());
+    expect(formatConsole(r2)).not.toContain("nevejdou na list");
+    const res2 = await sheetOf(ws, "Deska velká");
+    expect((res2.issues ?? []).filter((i) => i.kind === "sheet-fit")).toEqual([]);
+  }, 240_000);
+
+  it("C2: volný text do bloku nad razítkem; odkazová čára přes izometrii / přes půl listu → ⚠ drawing.overlap (i v hodnocení listu)", async () => {
+    const ws = new MemoryWorkspace();
+    await runScript(ws, [...BLOCK, "výkres A3 na šířku měřítko 1:1 pohledy přední,horní,levý,iso"].join("\n"), hostOf());
+    const res = await sheetOf(ws, "Blok");
+    const title = res.tables!.find((t) => t.kind === "title")!;
+    const top = Math.min(...res.tables!.filter((t) => t.x < title.x + title.w && t.x + t.w > title.x).map((t) => t.y));
+    const p = notesBlockAt(res, [], 3.5);
+    expect(p[0]).toBeCloseTo(title.x + 1.5, 6);
+    expect(p[1]).toBeLessThan(top);
+    expect(p[1]).toBeGreaterThan(top - 8);
+    // druhý řádek nad prvním
+    const first: DrawingAnnotation = { id: "t1", view: "sheet", type: "text", at: p, text: "Odmastit", size: 3.5 };
+    const q = notesBlockAt(res, [first], 3.5);
+    expect(q[0]).toBeCloseTo(p[0], 6);
+    expect(q[1]).toBeLessThan(p[1] - 3);
+    // odkaz uvnitř izometrie a odkaz přes celou šířku rámu podél horního okraje
+    const iso = res.isoRect!;
+    const fr = res.frameRect!;
+    const viaIso: DrawingAnnotation = { id: "n1", view: "sheet", type: "note", at: [iso.x + iso.w * 0.3, iso.y + iso.h / 2], leader: [iso.x + iso.w * 0.7, iso.y + iso.h / 2], text: "Lapovat" };
+    const long: DrawingAnnotation = { id: "n2", view: "sheet", type: "note", at: [fr.x + 2, fr.y + 2], leader: [fr.x + fr.w - 2, fr.y + 2], text: "Brousit" };
+    const ok: DrawingAnnotation = { id: "n3", view: "sheet", type: "note", at: [fr.x + 2, fr.y + 2], leader: [fr.x + 12, fr.y + 2], text: "Srazit" };
+    expect(leaderProblems(res, [viaIso, long, ok]).map((x) => [x.ann.id, x.why])).toEqual([["n1", "iso"], ["n2", "long"]]);
+    const li = leaderIssue(res, [viaIso, long, ok], "S1")!;
+    expect(li).toMatchObject({ level: "warn", code: "drawing.overlap", sheetId: "S1" });
+    expect(li.text).toContain("odkaz „Lapovat“ kříží izometrii");
+    expect(li.text).toMatch(/odkaz „Brousit“ je dlouhý \d+ mm – přes půl listu/);
+    // hodnocení listu (konec bloku, `výkres stav`, brána exportu) hlášení vidí
+    const d = docOf(ws, "Blok");
+    d.drawings![0].annotations.push(viaIso);
+    const ev = await evaluateSheet(d, 0, drawingMemo(kernel), () => drawExtras(ws, kernel, d));
+    expect(ev.some((x) => x.code === "drawing.overlap" && x.text.includes("kříží izometrii"))).toBe(true);
   }, 240_000);
 });

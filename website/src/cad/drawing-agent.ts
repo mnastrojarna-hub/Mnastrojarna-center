@@ -22,6 +22,7 @@ import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine } from "./dim-complete";
 import { agentSheet, dimCheckIssues, sheetDimCheck, suggestionAnn, suggestionsFor } from "./drawing-dimcheck";
 import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
+import { leaderIssue } from "./drawing-notes-place";
 import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
@@ -1675,6 +1676,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // překryvy na listu → ⚠ drawing.overlap s počtem a radou na řádku `výkres stav` (bod 17)
   const ovText = overlapIssueText(ov);
   if (ovText) issues.push({ level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text: ovText, sheetId: sh.id, data: { total: ov.total, byKind: ov.byKind, crossings: ov.crossings } });
+  // odkazová čára přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap s radou
+  const li = leaderIssue(out, anns, sh.id);
+  if (li) issues.push(li);
   return { text: L.join("\n"), changed, issues };
 }
 

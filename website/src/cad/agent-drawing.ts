@@ -1,7 +1,7 @@
 /**
  * Textové příkazy výkresu (čistý parser – bez jádra, testovatelný v Node):
  * - `výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,iso] [řez XZ [odsazení N]|ne]
- *   [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [tabulka ozubení ano|ne] [promítání E|A]` – volby listu (tabulka VOLBY, další volba = řádek);
+ *   [skryté ano|ne] [skryté v řezech ano|ne] [osy ano|ne] [tabulka děr ano|ne] [tabulka ozubení ano|ne] [promítání E|A]` – volby listu (tabulka VOLBY, další volba = řádek);
  * - `kótovat [chytře|celkově|nic] [řetězově|od základny]` – (pře)generuje Chytré kóty;
  * - `výkres tolerance <kóta> <tolerance>`, `výkres poznámka "…"`, `výkres nepředepsané ISO 2768-mK`, `výkres hrany …`,
  *   `výkres drsnost Ra 3,2`, `výkres stav [list N|vše]`;
@@ -247,8 +247,14 @@ export const VOLBY: OptRow[] = [
   },
   {
     words: ["skryte", "hidden", "verdeckt", "verdeckte"],
-    help: () => tr("skryté ano|ne"),
+    help: () => tr("skryté ano|ne · skryté v řezech ano|ne"),
     read: (t, i, o, sum) => {
+      // C3 (vlna 24 kolo 3): v pohledu s částečným / lomeným řezem se skryté hrany nekreslí – `skryté v řezech ano` je vrátí
+      if (["v", "in"].includes(fold(t[i + 1] ?? "")) && ["rezech", "rezy", "sections", "schnitten", "schnitte"].includes(fold(t[i + 2] ?? ""))) {
+        o.hiddenInSections = bool(t[i + 3], tr("skryté hrany v řezech"));
+        sum.push(o.hiddenInSections ? tr("skryté hrany i v pohledech s řezem") : tr("bez skrytých hran v pohledech s řezem"));
+        return 4;
+      }
       o.hidden = bool(t[i + 1], tr("skryté hrany"));
       sum.push(o.hidden ? tr("skryté hrany") : tr("bez skrytých hran"));
       return 2;

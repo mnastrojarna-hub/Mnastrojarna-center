@@ -108,6 +108,10 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   // překryvy celého listu (vlna 22, bod 17): balónky, odkazy, texty, kóty, geometrie, tabulky, rám → ⚠ drawing.overlap s počtem a radou
   const ov = await sheetOverlapIssue(doc, s, res, o, o2.knownTexts);
   if (ov) out.push(sheetIssue(ov, name));
+  // odkazová čára poznámky přes jiný pohled / izometrii / přes půl listu (C2, vlna 24 kolo 3) → ⚠ drawing.overlap
+  const { leaderIssue } = await import("../drawing-notes-place");
+  const li = leaderIssue(res, s.annotations, s.id);
+  if (li) out.push(sheetIssue(li, name));
   // pravidla poznámek výkresu (vlna 23, R1/R4/R5/R7): ⚠ za text agenta, ℹ za ruční text – žádné „✓ bez nálezů“ nad
   // výkresem s 10 poznámkami, s tvrdostí v poznámce nebo s listem jen s poznámkami
   const { notesSheetIssues } = await import("../drawing-agent");

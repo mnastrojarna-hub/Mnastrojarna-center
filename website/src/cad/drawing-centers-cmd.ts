@@ -40,3 +40,25 @@ export function makeCenterMark(res: Pick<DrawingResult, "views">, o: Partial<Dra
   const e = at.find((x) => Math.abs(x.r - rr) < 1e-3)!;
   return { ann: centerMarkAnn(v, e), where: tr("{0}, střed {1} R{2}", name, fmtP(viewToAgent(e.c)), fmtN(e.r)) };
 }
+
+/**
+ * Oblouk / kružnice pohledu pod kurzorem (nástroj „Značka středu“): bod `q` v souřadnicích pohledu blíž než `tol` k oblouku
+ * nebo k jeho středu; nejbližší vyhrává. Skryté hrany se neberou.
+ */
+export function pickArc(v: Pick<PlacedView, "ents">, q: Vec2, tol: number): ArcEnt | null {
+  let best: ArcEnt | null = null;
+  let bd = Infinity;
+  for (const e of v.ents ?? []) {
+    if (e.t !== "arc" || e.hidden) continue;
+    const dc = Math.hypot(q[0] - e.c[0], q[1] - e.c[1]);
+    const t = Math.atan2(q[1] - e.c[1], q[0] - e.c[0]);
+    const rel = ((((e.da > 0 ? t - e.a0 : e.a0 - t) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+    const onArc = Math.abs(e.da) >= 2 * Math.PI - 1e-6 || rel <= Math.abs(e.da) + 1e-6;
+    const d = Math.min(dc, onArc ? Math.abs(dc - e.r) : Infinity);
+    if (d <= tol && d < bd) {
+      bd = d;
+      best = e;
+    }
+  }
+  return best;
+}

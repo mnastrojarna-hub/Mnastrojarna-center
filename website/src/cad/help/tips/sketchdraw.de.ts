@@ -575,9 +575,16 @@ export default {
   "drawing-ws/ann-text": {
     what: "Setzt freien Text auf das Blatt, ohne Hinweislinie.",
     when: "Kurzer Hinweis über dem Schriftfeld (stichwortartig, max. 5 Zeilen). Wärmebehandlung, Härte, Oberfläche und Kanten ins Schriftfeld.",
-    steps: ["Position des Textes auf dem Blatt anklicken.", "Text eingeben, Schrifthöhe [mm] anpassen (Standard 3,5) und mit OK bestätigen."],
+    steps: ["Irgendwo aufs Blatt klicken – der Text kommt in den Block über dem Schriftfeld.", "Text eingeben, Schrifthöhe [mm] anpassen (Standard 3,5) und mit OK bestätigen."],
     cmd: 'zeichnung symbol text "Entfetten" bei 20 30',
-    note: "Der Text gehört zum Blatt, nicht zu einer Ansicht – er bleibt stehen, wenn eine Ansicht verschoben wird.",
+    note: "Anderswo: Dort platzieren, wo ich klickte ankreuzen. Der Text gehört zum Blatt und bleibt beim Verschieben stehen.",
+  },
+  "drawing-ws/ann-cmark": {
+    what: "Mittelpunktkennzeichen eines Bogens oder Kreises: Achsenkreuz, an Mittelpunkt und Radius des Bogens gebunden.",
+    when: "Ein Bogen, dessen Mittelpunkt weder Maß, Achse noch Symmetrie festlegt (R16) – geprüft im Block Bogenmittelpunkte.",
+    steps: ["Bogen oder Kreis in einer Ansicht anklicken (oder nahe seinem Mittelpunkt).", "Das Kennzeichen wird gesetzt; nach Modelländerung folgt es dem neuen Bogen."],
+    cmd: "zeichnung symbol mittelpunkt ansicht oben mitte 40 0",
+    note: "Ein ferner Mittelpunkt eines großen Bogens wird als verkürzte Achse zum Bogen gezeichnet. Gesammelt: Mittelpunkte ergänzen.",
   },
   "drawing-ws/ann-detail": {
     what: "Detailansicht eines kreisförmigen Bereichs in vergrößertem Maßstab (Standard etwa 2× Blattmaßstab).",
@@ -615,6 +622,13 @@ export default {
     steps: ["Tiefe (mm von vorne) und ggf. glatte Grenze einstellen.", "Punkte des Bereichs in einer Ansicht anklicken (mindestens 3).", "Enter oder Klick auf den ersten Punkt schließt den Bereich."],
     cmd: "zeichnung schnitt ausbruch vorne punkte 0 0 9 0 9 9 tiefe 5",
     note: "Nur in Hauptansichten (vorne, oben, Seite…), nicht in einem Schnitt oder der Isometrie.",
+  },
+  "drawing-ws/vt-bo1": {
+    what: "Ausbruch mit einem Klick: glatter Bereich um die angeklickte Stelle bis zur halben Teildicke.",
+    when: "Schneller Blick ins Innere (Bohrung, Gewinde, Hohlraum) ohne Grenze zu klicken – Tiefe und Form später änderbar.",
+    steps: ["In eine Hauptansicht an die Stelle klicken, die der Schnitt zeigen soll.", "Tiefe in der Ausbruch-Liste ändern; verdeckte Kanten entfallen in Ansichten mit Schnitt."],
+    cmd: "zeichnung schnitt ausbruch vorne punkte 0 0 9 0 9 9 tiefe 5",
+    note: "Nur Hauptansichten. Verdeckte Kanten auch in Ansichten mit Schnitt: Option bei Verdeckte Kanten.",
   },
   "drawing-ws/vt-break": {
     what: "Unterbrochene Ansicht: lässt den Mittelteil eines langen Teils weg, Maße behalten die wahre Länge.",

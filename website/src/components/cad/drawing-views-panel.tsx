@@ -17,12 +17,13 @@ import { uid, type DrawingAnnotation, type Vec2 } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { TipBox, microTipsEnabled } from "./micro-tip";
 
-export type ViewTool = "aux" | "stepped" | "aligned" | "bo" | "break";
+export type ViewTool = "aux" | "stepped" | "aligned" | "bo" | "bo1" | "break";
 const TOOLS: { id: ViewTool; label: () => string; hint: () => string }[] = [
   { id: "aux", label: () => tr("Pomocný pohled"), hint: () => tr("pohled kolmo na šikmou plochu: klik na její hranu v pohledu, pak umístění (Enter = zarovnaně)") },
   { id: "stepped", label: () => tr("Zalomený řez"), hint: () => tr("body čáry řezu v pohledu (úseky se přichytí vodorovně / svisle), Enter = hotovo") },
   { id: "aligned", label: () => tr("Natočený řez"), hint: () => tr("3 body: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena") },
   { id: "bo", label: () => tr("Částečný řez"), hint: () => tr("body oblasti v pohledu (≥ 3), Enter nebo klik na první bod = hotovo") },
+  { id: "bo1", label: () => tr("Částečný řez 1 klikem"), hint: () => tr("klik do pohledu na místo, které má řez ukázat – oblast kolem bodu do poloviny hloubky dílu (C3)") },
   { id: "break", label: () => tr("Přerušení"), hint: () => tr("2 kliky v pohledu: začátek a konec vynechané části (směr podle delšího posunu)") },
 ];
 const PRINCIPAL = new Set(["front", "top", "left", "right", "back", "bottom"]);
@@ -117,8 +118,32 @@ export function useViewTools(p: Params) {
     p.set("breaks", [...(p.opts.breaks ?? []), { id: uid(), view, axis: horiz ? "x" : "y", from: Math.min(f, t), to: Math.max(f, t), gap, style }]);
     done(tr("Přerušení vloženo."));
   };
+  /** C3: částečný řez jedním klikem – hladká oblast kolem bodu, hloubka do poloviny dílu ve směru pohledu */
+  const createBo1 = (v: PlacedView, q: Vec2) => {
+    const c = sheetToAnn(v, q);
+    const R = Math.max(2, 0.2 * Math.min(v.w, v.h));
+    const list: Vec2[] = Array.from({ length: 8 }, (_, i) => [c[0] + R * Math.cos((i * Math.PI) / 4), c[1] + R * Math.sin((i * Math.PI) / 4)] as Vec2);
+    // tloušťka dílu ve směru pohledu = šířka / výška sousedního pohledu, jehož osa x / svislá osa míří podél směru pohledu
+    const d = v.cam?.d;
+    let full = 0;
+    for (const u of views) {
+      if (!d || !u.cam || u.key === v.key) continue;
+      const ux = u.cam.x;
+      const uu = [u.cam.d[1] * ux[2] - u.cam.d[2] * ux[1], u.cam.d[2] * ux[0] - u.cam.d[0] * ux[2], u.cam.d[0] * ux[1] - u.cam.d[1] * ux[0]];
+      if (Math.abs(ux[0] * d[0] + ux[1] * d[1] + ux[2] * d[2]) > 0.999) full = Math.max(full, u.w);
+      else if (Math.abs(uu[0] * d[0] + uu[1] * d[1] + uu[2] * d[2]) > 0.999) full = Math.max(full, u.h);
+    }
+    const dep = full > 0 ? Math.round((full / 2) * 100) / 100 : depth;
+    p.set("brokenOut", [...(p.opts.brokenOut ?? []), { id: uid(), view: v.key, pts: list, depth: dep, spline: true }]);
+    done(tr("Částečný řez vložen (hloubka {0} mm – upravíte v seznamu).", fmt(dep)));
+  };
   const click = (q: Vec2) => {
     if (!tool || !p.res) return;
+    if (tool === "bo1") {
+      const v = viewUnder(q);
+      if (!v || !PRINCIPAL.has(v.key)) return p.flash(tr("Klikněte do pravoúhlého pohledu."));
+      return createBo1(v, q);
+    }
     if (tool === "aux") {
       if (edge) return createAux(q);
       const v = viewUnder(q);
