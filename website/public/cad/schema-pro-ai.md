@@ -48,7 +48,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha protokol`
 
 ### Přísný režim a nápověda
-`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nastavení výpis`
+`přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nastavení výpis` · `analýza skrýt`
 
 Mnástrojárna CAD (https://www.mnastrojarna.cz/cad) je parametrický 3D/2D CAD v prohlížeči. Kromě myši ho lze
 kompletně ovládat **textem** – to je určeno pro AI agenty (ChatGPT Agent, Claude, vlastní skripty) i pro lidi, kteří
@@ -1261,6 +1261,7 @@ popisky pro výběr (`window.mncad.hints()`). Plochy se přidají jako volné pl
 | `plocha F3 cv řada u 2 posun 0 0 1` | posun celé řady CV (u nebo v, od 1); více posunů lze psát za sebou v jednom řádku |
 | `analýza návaznosti [E3 E5 …] [zobrazit]` | G0 mezera (mm), G1 úhel normál (°), G2 rozdíl křivostí napříč hranou (1/mm) a třída; bez hran všechny |
 | `analýza hřebenu [E3 …] [měřítko 50] [zobrazit]` | hřebeny křivosti hran: křivost min/max, nejmenší poloměr; „zobrazit“ = hřebeny v 3D okně |
+| `analýza skrýt` | jako tlačítko „Skrýt barvy a hřebeny“: skryje obarvení hran a hřebeny v 3D okně, mapa ploch (zebra / křivost) zůstává – vypne ji `analýza vyp`; v CLI ℹ ui.no-view (EN `analyze hide`, DE `analyse ausblenden`) |
 
 EN: `fill`, `blend … tension`, `extend surface`, `face F3 cv 2 3 move 0 0 1.5`, `face F3 cv row u 2 move …`,
 `grid 4 4`, `analyze continuity`, `analyze comb … scale 50 show`; DE: `füllen`, `übergang … spannung`,

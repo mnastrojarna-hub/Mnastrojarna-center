@@ -64,6 +64,7 @@ import { asmImportOutcome, partImportOutcome, subassemblyComponent, type Pending
 import { flattenLeaves } from "./asm-flatten";
 import { compRef, leafByRef } from "./leaf-ref";
 import type { DraftSetup, SurfaceSetup } from "./mold-panel";
+import { setSurfOverlay } from "./surf-overlay";
 import { rememberLink, saveProjectFile } from "./agent-out-host";
 import type { MncadOutApi } from "@/cad/agent-out";
 import type { DrawingExtras } from "@/cad/drawing-agent";
@@ -293,6 +294,11 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
         host.setSurface((x) => ({ ...x, mode: "none" }));
         host.setCmpView(null);
         return { log: [tr("✓ barevné analýzy vypnuty")] };
+      }
+      if (cmd.what === "hide") {
+        // SURF-39 (vlna 24 r4): totéž jako tlačítko „Skrýt barvy a hřebeny“ – mapa ploch (zebra / křivost) zůstává
+        setSurfOverlay(null);
+        return { log: [tr("✓ barvy hran a hřebeny křivosti skryté – mapa ploch zůstává (vypne ji analýza vyp)")] };
       }
       if (cmd.what === "zebra") {
         if (!isPartDoc(d)) throw new Error(tr("analýza: otevřený dokument je sestava – formařské nástroje a analýzy pracují s dílem"));

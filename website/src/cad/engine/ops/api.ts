@@ -96,6 +96,8 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
     if (op.cmd.show) coded(ctx, "ui.no-view", { args: [tr("barevná mapa analýzy")] });
     return;
   }
+  // SURF-39 (vlna 24 r4): `analýza skrýt` mění jen překryv 3D okna – v CLI ℹ ui.no-view (ne „jen v aplikaci“)
+  if (!ui && op.cmd.kind === "analyze" && op.cmd.what === "hide") return coded(ctx, "ui.no-view", { args: [tr("barvy hran a hřebeny křivosti")] });
   // TXT-02: smrštění mění jen dokument (prvek měřítka) – engine ho provede i bez aplikace, stejně jako aplikace
   if (!ui && op.cmd.kind !== "shrinkage") return coded(ctx, VIEW_ONLY.has(op.cmd.kind) ? "ui.no-view" : "host.app-only", { args: [apiLabel(op.cmd)] });
   const res: UiApiResult | null = ui ? await ui(op.cmd, r.doc) : op.cmd.kind === "shrinkage" ? shrinkageStep(r.doc, op.cmd.pct, op.cmd.label) : null;

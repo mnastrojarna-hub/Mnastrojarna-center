@@ -55,7 +55,7 @@ Kontrola dílu: \`stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontro
 Jinde (vstupní soubory, CLI --files): \`porovnat "ref.step" tolerance 0,05\` · \`předloha "zakaznik.dwg"\` · \`předloha protokol\`
 
 ## Přísný režim a nápověda
-\`přísně\` (každé ⚠ zastaví běh; CLI \`--strict\`) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nastavení výpis\`
+\`přísně\` (každé ⚠ zastaví běh) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nastavení výpis\` · \`analýza skrýt\`
 `;
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
@@ -101,7 +101,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (input files, CLI --files): \`compare "ref.step" tolerance 0.05\` · \`reference "customer.dwg"\` · \`reference protocol\`
 
 ## Strict mode and help
-\`strict\` (every ⚠ stops the run; CLI \`--strict\`) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`settings list\`
+\`strict\` (every ⚠ stops the run) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`settings list\` · \`analyze hide\`
 `;
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
@@ -147,7 +147,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 Sonst (Eingabedateien, CLI --files): \`vergleichen "ref.step" toleranz 0,05\` · \`vorlage "kunde.dwg"\` · \`vorlage protokoll\`
 
 ## Strenger Modus und Hilfe
-\`streng\` (jede ⚠ stoppt den Lauf; CLI \`--strict\`) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`einstellungen liste\`
+\`streng\` (jede ⚠ stoppt den Lauf) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`einstellungen liste\` · \`analyse ausblenden\`
 `;
 
 export const AGENT_CHEATSHEET: Record<CheatLang, string> = { cs: CS, en: EN, de: DE };

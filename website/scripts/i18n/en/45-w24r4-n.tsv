@@ -45,3 +45,9 @@ soubor není platný JSON	the file is not valid JSON
 text v uvozovkách	text in quotes
 žádná uložená – výkres hlavička uložit „Název“	none saved – drawing header save “Name”
 Výrazy a hodnoty proměnných jsou v jednotkách modelu – délky v mm, úhly ve stupních (1 in = 25,4 mm). Palce z Nastavení platí pro pole parametrů, skicář, měření a stavový řádek, ne pro proměnné.	Expressions and variable values are in model units – lengths in mm, angles in degrees (1 in = 25.4 mm). Inches from Settings apply to parameter fields, the sketcher, measurements and the status bar, not to variables.
+Zadejte 0 (automaticky) nebo kladné číslo do 1000 mm – „{0}“ neplatí, zůstává {1}.	Enter 0 (automatic) or a positive number up to 1000 mm – “{0}” is not valid, {1} stays.
+✓ barvy hran a hřebeny křivosti skryté – mapa ploch zůstává (vypne ji analýza vyp)	✓ edge colours and curvature combs hidden – the surface map stays (analyze off turns it off)
+analýza skrýt: za příkazem nic nepatří – {0}	analyze hide: nothing may follow the command – {0}
+analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza skrýt · analýza vyp	analyze draft [direction +Z|vx vy vz] [min 1] [show] · analyze thickness [limit 2] [show] · analyze curvature [show] · analyze zebra · analyze hide · analyze off
+barvy hran a hřebeny křivosti	edge colours and curvature combs
+jako tlačítko Skrýt barvy a hřebeny v panelu Návaznost a křivost hran: skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává (vypne ji analýza vyp)	like the Hide colours and combs button in the Edge continuity and curvature panel: hides edge colouring and curvature combs, the surface map stays (analyze off turns it off)

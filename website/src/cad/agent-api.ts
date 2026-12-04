@@ -43,6 +43,8 @@ export type ApiCmd =
   | { kind: "analyze"; what: "curvature"; show: boolean }
   | { kind: "analyze"; what: "zebra" }
   | { kind: "analyze"; what: "off" }
+  /** SURF-39 (vlna 24 r4): jako tlačítko „Skrýt barvy a hřebeny“ – skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává */
+  | { kind: "analyze"; what: "hide" }
   | { kind: "parting"; dir: Vec3 }
   | { kind: "ejectors"; d?: number; spacing?: number; dir: Vec3; mode: "list" | "holes" | "assembly" }
   | { kind: "cooling"; d?: number; depth?: number; rows?: number; overhang?: number; dir: Vec3; mode: "list" | "part" | "assembly" }
@@ -67,6 +69,8 @@ const num = (t: string) => {
 const set = (...w: string[]) => new Set(w.map(foldWord));
 const AXES: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const DIR_WORDS = set("směr", "smer", "direction", "dir", "richtung", "vyhození", "vyhozeni", "pull");
+/** `analýza skrýt` (SURF-39): skryje barvy hran a hřebeny (tlačítko „Skrýt barvy a hřebeny“ v panelu Návaznost a křivost hran) */
+const ANALYZE_HIDE = set("skrýt", "skryj", "hide", "ausblenden", "verbergen");
 const OFF_WORDS = set("vyp", "vypnout", "vypnuto", "off", "none", "zrušit", "zrusit", "ne", "no", "aus", "ausschalten", "nein", "konec");
 const SHOW_WORDS = set("zobrazit", "zobraz", "mapa", "show", "display", "map", "anzeigen", "zeigen", "karte");
 /** číslo na nejvýš `d` desetinných míst bez koncových nul, desetinná čárka (anglicky tečka) */
@@ -193,7 +197,7 @@ const usage = {
   section: () => tr("řez X|Y|Z [poloha] [obráceně] · řez vyp"),
   display: () => tr("zobraz iso|přední|zadní|horní|spodní|levý|pravý · zobraz stínovaný|hrany|drátový|skryté|průhledný · zobraz přizpůsobit"),
   color: () => tr("barva plochy F3 [F5 …] | <pravidlo: horní, +X, válcové…> #rrggbb | červená | výchozí"),
-  analyze: () => tr("analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza vyp"),
+  analyze: () => tr("analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza skrýt · analýza vyp"),
   parting: () => tr("dělicí rovina [směr +Z]"),
   ejectors: () => tr("vyhazovače [Ø 6] [rozteč 60] [směr +Z] [díry|sestava]"),
   cooling: () => tr("chlazení [Ø8] [hloubka 15] [větve 4] [přesah 10] [směr +Z] [díl|sestava]"),
@@ -315,6 +319,10 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   // ── analýzy ──
   if (ANALYZE_HEADS.has(head)) {
     if (OFF_WORDS.has(f1)) return { kind: "analyze", what: "off" };
+    if (ANALYZE_HIDE.has(f1)) {
+      if (rest.length > 1) throw new Error(tr("analýza skrýt: za příkazem nic nepatří – {0}", usage.analyze()));
+      return { kind: "analyze", what: "hide" };
+    }
     const what = ANALYZE_WHAT.find(([ws]) => ws.has(f1))?.[1];
     if (!what) throw new Error(tr("analýza: neznámý druh „{0}“ – {1}", rest[0] ?? "", usage.analyze()));
     let i = 1;

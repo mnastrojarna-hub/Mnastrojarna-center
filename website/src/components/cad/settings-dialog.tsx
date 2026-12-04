@@ -33,6 +33,12 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   const [recording, setRecording] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  // B50 / SETS-002 (vlna 24 r4): krok mřížky se tiše neopravuje – neplatný zápis (−5, 2000, text) zůstane v poli s hláškou
+  // a platí poslední platný krok; `base` = krok, ke kterému zápis patří (Obnovit výchozí / Import ho přepíšou)
+  const [gridRaw, setGridRaw] = useState<{ text: string; base: number } | null>(null);
+  const gridShown = gridRaw && gridRaw.base === draft.gridStep ? gridRaw.text : String(draft.gridStep);
+  const gridParse = (t: string) => (/^\s*\d+(?:[.,]\d+)?\s*$/.test(t) ? Number(t.replace(",", ".")) : NaN);
+  const gridBad = !(gridParse(gridShown) <= 1000);
   const apply = () => {
     onChange(draft);
     // QA-3 SETF-004: menší počet nedávných souborů zkrátí seznam hned (i uložené dokumenty nad limitem)
@@ -213,7 +219,21 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
             <>
               <Toggle label={tr("Přichytávat k mřížce")} checked={draft.snapGrid} onChange={(v) => set("snapGrid", v)} />
               <Field label={tr("Krok mřížky [mm]")} hint={tr("0 = automaticky podle přiblížení")}>
-                <input type="number" min={0} step={0.5} value={draft.gridStep} onChange={(e) => set("gridStep", cleanGridStep(Number(e.target.value)))} className={inputCls} />
+                <input
+                  inputMode="decimal"
+                  data-settings-grid-step
+                  value={gridShown}
+                  aria-invalid={gridBad}
+                  onChange={(e) => {
+                    const t = e.target.value;
+                    const v = gridParse(t);
+                    const okv = v <= 1000 ? cleanGridStep(v) : null;
+                    if (okv != null) set("gridStep", okv);
+                    setGridRaw({ text: t, base: okv ?? draft.gridStep });
+                  }}
+                  className={inputCls}
+                />
+                {gridBad && <p data-settings-grid-invalid role="alert" className="mt-1 text-[11.5px] text-brand">{tr("Zadejte 0 (automaticky) nebo kladné číslo do 1000 mm – „{0}“ neplatí, zůstává {1}.", gridShown, draft.gridStep ? `${draft.gridStep} mm` : tr("automaticky"))}</p>}
               </Field>
               <Toggle label={tr("Automatické vazby při kreslení")} hint={tr("vodorovně/svisle/totožnost/tečně se přidají při přichycení")} checked={draft.autoConstraints} onChange={(v) => set("autoConstraints", v)} />
               <Toggle label={tr("Zobrazovat značky vazeb")} checked={draft.showConstraints} onChange={(v) => set("showConstraints", v)} />
