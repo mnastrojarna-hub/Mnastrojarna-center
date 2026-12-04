@@ -26,7 +26,7 @@ export type AngReq =
 /** úhlová kóta listu: ramena v souřadnicích pohledu (y dolů) a zobrazená hodnota [°] */
 export type AngFact = { i: number; view: string; l1: [Vec2, Vec2]; l2: [Vec2, Vec2]; value: number; tol: string; label: string };
 /** pohled s geometrií (PlacedView z drawing.ts) – návrh kóty hledá hrany a osy pohledu */
-type GeoView = CheckView & { ents?: readonly ({ t: "line"; a: Vec2; b: Vec2; hidden?: boolean } | { t: "arc" })[]; axes?: readonly [Vec2, Vec2][]; arrows?: readonly [Vec2, Vec2][] };
+type GeoView = Omit<CheckView, "ents"> & { ents?: readonly ({ t: "line"; a: Vec2; b: Vec2; hidden?: boolean } | { t: "arc" })[]; axes?: readonly [Vec2, Vec2][]; arrows?: readonly [Vec2, Vec2][] };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
