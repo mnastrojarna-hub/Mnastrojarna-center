@@ -1,0 +1,8 @@
+# vlna 24, kolo 4, stopa s – soukolí (šířka pastorku b₁), pohyb (soubor snímků / videa v protokolu běhu)
+Šířka pastorku b₁	Ritzelbreite b₁
+0 = o 0,5·m širší než kolo 2	0 = 0,5·m breiter als Rad 2
+export snímků / videa nedoběhl do {0} s – výsledek: window.mncad.motion().lastExport	Bild- / Videoexport nicht innerhalb von {0} s beendet – Ergebnis: window.mncad.motion().lastExport
+soubor uloží panel Pohyb po zápisu dokumentu běhu – běh na něj počká a uvede ho na konci protokolu (název, velikost, počet snímků, SHA-256; také window.mncad.motion().lastExport); v CLI/HTTP export snímků není – host.app-only	das Panel Bewegung speichert die Datei, nachdem das Dokument des Laufs geschrieben ist – der Lauf wartet darauf und führt sie am Ende des Protokolls auf (Name, Größe, Bildanzahl, SHA-256; auch window.mncad.motion().lastExport); kein Bildexport in CLI/HTTP – host.app-only
+Export snímků neproběhl – studii pohybu se pro dokument běhu nepodařilo spočítat.	Bildexport nicht ausgeführt – die Bewegungsstudie konnte für das Dokument des Laufs nicht berechnet werden.
+#!dynamic – text kódu motion.export (src/cad/engine/codes.ts, tr(def.key))
+export snímků / videa: {0}	Bild- / Videoexport: {0}

@@ -152,6 +152,8 @@ export const CODES = [
   { code: "motion.process-miss", level: "warn", key: "procesní operace {0}: nástroj „{1}“ obrobek „{2}“ v okně operace nezasáhl – obrobek beze změny" },
   { code: "motion.process-partial", level: "note", key: "procesní operace {0}: obrobek „{1}“ neprostřižen – hloubka {2} mm" },
   { code: "motion.process-pierced", level: "warn", key: "procesní operace {0}: otisk proděravěl obrobek „{1}“ – nástroj prošel celou tloušťkou {2} mm (průchozí otvor, ne otisk); zmenšete hloubku pod tloušťku, nebo použijte střih" },
+  // POH-media (vlna 24, kolo 4): soubor snímků PNG / videa WebM z `pohyb export` v protokolu téhož běhu (název, B, snímky, SHA-256); úroveň podle výsledku exportu
+  { code: "motion.export", level: "note", key: "export snímků / videa: {0}" },
   { code: "motion.process-between", level: "warn", key: "procesní operace {0}: nástroj „{1}“ mohl obrobek „{2}“ zasáhnout jen mezi kroky – mezipolohy nešly spočítat, výsledek procesu nezjištěn (jemnější kroky: pohyb kroky N)" },
   { code: "motion.process-approx", level: "note", key: "procesní operace {0}: booleovsky spočítáno {1} z {2} kroků se záběrem (strop výkonu) – mezikroky převzaty" },
   { code: "motion.process-failed", level: "warn", key: "procesní operace {0}: booleovská operace selhala ({1}) – výsledek jen do posledního platného stavu" },

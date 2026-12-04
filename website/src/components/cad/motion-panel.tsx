@@ -46,7 +46,7 @@ import { FloatPanel } from "./ui";
 // vlna 22 (body 13–14): lišta přehrávání, uložené pohledy, anotace, export s pevným časováním
 import { findView } from "@/cad/motion-views";
 import { studySpan } from "@/cad/motion-video";
-import { applyStudyView, exportMotion, type ExportHost, type ExportReport } from "./motion-export";
+import { applyStudyView, exportMotion, motionExportRefused, type ExportHost, type ExportReport } from "./motion-export";
 import { MotionPlayer, type PlayerHost } from "./motion-player";
 import { MotionDockButton, useMotionDockTarget } from "./motion-dock"; // ukotvení plného panelu (kolo 7, bod 14)
 import { appRuns } from "./run-host";
@@ -403,7 +403,10 @@ export function MotionPanel({
   const exportFrames = async (r: MotionResult, kind: "png" | "webm", sig?: MotionSignal["video"]) => {
     const d = docRef.current;
     const st = d.motion ?? study;
-    if (!player) return flash(tr("Export snímků potřebuje 3D okno."));
+    if (!player) {
+      motionExportRefused(kind, `✗ ${tr("Export snímků potřebuje 3D okno.")}`); // POH-media: čekající běh textu dostane důvod hned
+      return flash(tr("Export snímků potřebuje 3D okno."));
+    }
     // volby z textového příkazu už obsahují uložené volby studie (agent-motion-view.ts mergeVideo) – jinak volby studie
     const v = sig ?? st.video ?? {};
     const ids = sig?.views ?? st.video?.views ?? (st.view ? [st.view] : []);
@@ -448,10 +451,12 @@ export function MotionPanel({
   };
   /** export jen z výsledku, který platí pro zobrazený dokument – jinak se nejdřív spočítá */
   const runExport = async (kind: "csv" | "png" | "webm", video?: MotionSignal["video"]) => {
-    if (!(await waitEngine())) return;
+    // POH-media: export, který neproběhne, dá čekajícímu běhu textu důvod hned (jinak by čekal do vypršení)
+    const refuse = () => kind !== "csv" && motionExportRefused(kind, `✗ ${tr("Export snímků neproběhl – studii pohybu se pro dokument běhu nepodařilo spočítat.")}`);
+    if (!(await waitEngine())) return void refuse();
     const d = docRef.current;
     const r = motionCached(d, envRef.current()) ?? (await compute());
-    if (!r || motionCached(docRef.current, envRef.current()) !== r) return;
+    if (!r || motionCached(docRef.current, envRef.current()) !== r) return void refuse();
     setPlay(null);
     if (kind === "csv") save(`${d.name || "sestava"}-pohyb.csv`, motionCsv(r, d), "text/csv;charset=utf-8");
     else await exportFrames(r, kind, video);
@@ -481,7 +486,10 @@ export function MotionPanel({
           if (s.play || s.step !== undefined || (s.export && s.export !== "csv")) {
             // výsledek platný pro dokument, který je teď v záložce (běh ho už zapsal); jinak se spočítá pro něj
             const r = motionCached(docRef.current, envRef.current()) ?? (await handlers.current.compute());
-            if (!r) continue;
+            if (!r) {
+              if (s.export && s.export !== "csv") motionExportRefused(s.export, `✗ ${tr("Export snímků neproběhl – studii pohybu se pro dokument běhu nepodařilo spočítat.")}`); // POH-media
+              continue;
+            }
             if (s.step !== undefined) {
               setPlay(null);
               setPos({ res: r, i: s.step });

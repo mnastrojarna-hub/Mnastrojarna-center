@@ -216,6 +216,50 @@ export const runsSnapshot = (kind?: RunEntry["kind"]) => appRuns.list(kind).map(
 /** pokyny pohybové studie z textových běhů (`pohyb přehrát`, `pohyb krok`) – doručí se až po zápisu dokumentu běhu */
 export const motionSignalHold = new SignalHold<MotionSignal>();
 
+/**
+ * POH-media (vlna 24, kolo 4): snímky PNG / video WebM z textu `pohyb export …` ukládá panel Pohyb až po zápisu dokumentu běhu
+ * (3D okno). Běh, který export vyžádal, na jeho dokončení počká a soubor zapíše do SVÉHO protokolu – záznam s počtem snímků
+ * a SHA-256, `files[]` (název, velikost, SHA-256) a řádek F, stejně jako soubory exportu modelu.
+ */
+export type MotionMedia = { ok: boolean; kind: "png" | "webm"; file: string | null; bytes: number; sha256: string | null; frames: number; seconds: number | null; text: string };
+/** jak dlouho běh na export snímků / videa čeká (výpočet studie + vykreslení snímků ve 3D okně) */
+export const MEDIA_WAIT_S = 180;
+const mediaSubs = new Set<(m: MotionMedia) => void>();
+/** panel Pohyb: export snímků / videa skončil (i neúspěšně) */
+export const motionMediaDone = (m: MotionMedia): void => [...mediaSubs].forEach((f) => f(m));
+/** další dokončený export (odběr hned – export začne až po doručení pokynů); `null` = nedoběhl do `ms` nebo běh zrušen */
+export function nextMotionMedia(ms: number, signal?: AbortSignal): Promise<MotionMedia | null> {
+  return new Promise((resolve) => {
+    const fin = (m: MotionMedia | null) => {
+      mediaSubs.delete(sub);
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", stop);
+      resolve(m);
+    };
+    const sub = (m: MotionMedia) => fin(m);
+    const stop = () => fin(null);
+    const timer = setTimeout(stop, ms);
+    signal?.addEventListener("abort", stop, { once: true });
+    mediaSubs.add(sub);
+  });
+}
+/** výsledek exportu do protokolu běhu: ✓ / ✗ záznam, soubor v `files[]` (řádek F); nedoběhl = ⚠ s odkazem na lastExport */
+export function mediaIntoRun(r: RunReport, m: MotionMedia | null, waitedS: number, doc: string): void {
+  const text = m ? m.text.replace(/^[✓⚠✗ℹ]\s*/u, "") : tr("export snímků / videa nedoběhl do {0} s – výsledek: window.mncad.motion().lastExport", waitedS);
+  const level = !m ? "warn" : !m.ok ? "error" : /^⚠/u.test(m.text) ? "warn" : /^ℹ/u.test(m.text) ? "note" : "ok";
+  r.entries.push({ line: null, level, code: "motion.export", text, doc, ...(m ? { data: { file: m.file, bytes: m.bytes, sha256: m.sha256, frames: m.frames, seconds: m.seconds } } : {}) });
+  // text konzole (výchozí protokol window.mncad.run) dostane týž řádek
+  if (r.console !== undefined) r.console = `${r.console.replace(/\n+$/, "")}\n${{ ok: "✓", note: "ℹ", warn: "⚠", error: "✗" }[level]} ${text}`;
+  if (level === "ok") r.counts.ok++;
+  else if (level === "note") r.counts.notes++;
+  else if (level === "warn") r.counts.warnings++;
+  else {
+    r.counts.errors++;
+    r.ok = false;
+  }
+  if (m?.ok && m.file) r.files.push({ name: m.file, format: m.file.split(".").pop() ?? m.kind, bytes: m.bytes, sha256: m.sha256 ?? "", doc });
+}
+
 /* ───────────────────────── window.mncad: bariéra a čekání ───────────────────────── */
 
 /** metody, které vytvářejí výstup z dokumentu – počkají na dokončený stav (fronta běhů + stavba), nebo skončí chybou */
