@@ -81,7 +81,44 @@ export type RefInventory = {
   protocol?: RefProtocol;
   /** další volné číslo položky */
   seq: number;
+  /**
+   * fotografie / sken předlohy (`předloha "foto.jpg"`): obrázek jako data URL a jeho rozměr [px] – panel „Kontrola podle
+   * předlohy“ ho ukáže vedle tabulky, klik do obrázku = místo položky (podíl šířky a výšky, `atRel`)
+   */
+  image?: RefImage;
 };
+
+export type RefImage = { name: string; src: string; w?: number; h?: number };
+
+/** největší fotografie předlohy uložená v dokumentu */
+export const IMAGE_MAX_BYTES = 12 * 1024 * 1024;
+
+/** druh obrázku podle obsahu (PNG / JPEG / WebP / GIF) – jinak null */
+export function imageMime(u8: Uint8Array): string | null {
+  if (u8.length > 8 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47) return "image/png";
+  if (u8.length > 3 && u8[0] === 0xff && u8[1] === 0xd8 && u8[2] === 0xff) return "image/jpeg";
+  if (u8.length > 12 && String.fromCharCode(...u8.slice(0, 4)) === "RIFF" && String.fromCharCode(...u8.slice(8, 12)) === "WEBP") return "image/webp";
+  if (u8.length > 6 && String.fromCharCode(...u8.slice(0, 4)) === "GIF8") return "image/gif";
+  return null;
+}
+
+/** rozměr obrázku z hlavičky (PNG IHDR, JPEG SOFn, GIF) bez dekódování; WebP a neznámé = undefined */
+export function imageSize(u8: Uint8Array, mime: string): { w: number; h: number } | undefined {
+  const be16 = (i: number) => (u8[i] << 8) | u8[i + 1];
+  if (mime === "image/png" && u8.length >= 24) return { w: (be16(16) << 16) | be16(18), h: (be16(20) << 16) | be16(22) };
+  if (mime === "image/gif" && u8.length >= 10) return { w: u8[6] | (u8[7] << 8), h: u8[8] | (u8[9] << 8) };
+  if (mime === "image/jpeg") {
+    let i = 2;
+    while (i + 9 < u8.length) {
+      if (u8[i] !== 0xff) return undefined;
+      const m = u8[i + 1];
+      const len = be16(i + 2);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: be16(i + 7), h: be16(i + 5) };
+      i += 2 + len;
+    }
+  }
+  return undefined;
+}
 
 export const KIND_ORDER: RefItemKind[] = ["dim", "tol", "rough", "text", "ref", "treat", "title", "bom", "mass"];
 export const kindName = (k: RefItemKind): string =>

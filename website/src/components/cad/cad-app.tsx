@@ -5049,6 +5049,7 @@ export function CadApp() {
             onExported={(e) => recordOutput((cur) => recordExport(cur, e).doc)}
             onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
             staleCopies={copiesNow}
+            onRunText={(t) => runAgentRef.current(t)}
             onPropsChange={(p) => commit({ ...doc, props: p })}
             onTitleTemplates={(t) => commitWith((cur) => ({ ...cur, titleTemplates: t?.length ? t : undefined }))}
             onClose={() => {

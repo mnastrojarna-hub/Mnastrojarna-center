@@ -234,6 +234,37 @@ describe("protokol 1 : 1 podle předlohy (R12)", () => {
     expect(refState(rm.doc!)).toMatchObject({ need: false });
   }, 120_000);
 
+  it("fotografie předlohy: předloha \"foto.png\" uloží obrázek u soupisu (rozměr z hlavičky), položky pak s místem v obrázku", async () => {
+    setLang("cs");
+    const { imageMime, imageSize } = await import("./inventory");
+    // PNG: podpis + IHDR 640 × 480
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 2, 0x80, 0, 0, 1, 0xe0, 8, 2, 0, 0, 0]);
+    // JPEG: SOI, APP0 (délka 4), SOF0 300 × 200
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0, 200, 1, 44, 3, 1, 1, 1]);
+    expect(imageMime(png)).toBe("image/png");
+    expect(imageSize(png, "image/png")).toEqual({ w: 640, h: 480 });
+    expect(imageSize(jpg, imageMime(jpg)!)).toEqual({ w: 300, h: 200 });
+    expect(imageMime(new TextEncoder().encode("0\nSECTION"))).toBeNull();
+    const env: RefEnv = { drawing: async () => ({ views: [] }), file: (n) => (n === "foto.png" ? { name: n, bytes: png } : null) };
+    let doc: CadDoc = { app: "mnastrojarna-cad", version: 2, name: "Deska", material: "ocel", features: [] };
+    const r = await run('předloha "foto.png"', doc, env);
+    doc = r.doc!;
+    expect(r.log[0]).toMatch(/^✓ fotografie předlohy „foto\.png“ \(640 × 480 px\) u soupisu \(0 položek\)/);
+    expect(doc.refList).toMatchObject({ source: "foto.png", items: [], image: { name: "foto.png", w: 640, h: 480 } });
+    expect(doc.refList!.image!.src.startsWith("data:image/png;base64,")).toBe(true);
+    expect(doc.reference).toBeUndefined();
+    expect(refState(doc)).toMatchObject({ need: true, ok: false });
+    expect(refState(doc).why).toMatch(/soupis předlohy „foto\.png“ nemá soupis/);
+    doc = (await run('předloha položka kóta "40" místo 0,5 0,25', doc, env)).doc!;
+    expect(doc.refList!.items[0]).toMatchObject({ id: "P1", at: [0.5, 0.25], atRel: true });
+    expect(doc.refList!.source).toBe("foto.png");
+    // data URL přímo v příkazu (panel v aplikaci posílá obrázek takto)
+    const b64 = btoa(String.fromCharCode(...jpg));
+    const r2 = await run(`předloha "sken.jpg" data:image/jpeg;base64,${b64}`, doc, env);
+    expect(r2.doc!.refList).toMatchObject({ source: "foto.png", image: { name: "sken.jpg", w: 300, h: 200 } });
+    expect(r2.doc!.refList!.items).toHaveLength(1);
+  });
+
   it("podklad skici je předloha: bez soupisu ✗ u agenta, ⚠ u člověka; export listu agenta přes renderSheet odmítnut", async () => {
     setLang("cs");
     const doc: CadDoc = {

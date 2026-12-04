@@ -4,7 +4,7 @@
  * dokument (`doc.reference`) nebo nový dokument (předloha jako 2D výkres v nové záložce), data pro API.
  */
 import { tr } from "../i18n";
-import { b64ToBytes } from "../blobs";
+import { b64ToBytes, bytesToB64 } from "../blobs";
 import { emptyDraftDoc } from "../draft/doc";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import type { PlacedView } from "../drawing";
@@ -17,7 +17,7 @@ import { modelPrint } from "./print";
 import { referenceStore, type RefState } from "./store";
 import { compareLines, dimCheckLines, extractLines, statusLines } from "./text";
 import { buildControlSheet, controlLines } from "./control";
-import { inventoryFromExtract, inventorySummary, itemLine, manualItems, readName, type RefInventory, type RefItem } from "./inventory";
+import { IMAGE_MAX_BYTES, imageMime, imageSize, inventoryFromExtract, inventorySummary, itemLine, manualItems, readName, type RefInventory, type RefItem } from "./inventory";
 import { buildProtocol, protocolCsv, protocolLines, protocolOk, type ProtoBomRow } from "./protocol";
 import { controlSheetOf, sheetPrint } from "./print";
 import { invPrint, refState } from "./gate";
@@ -210,6 +210,9 @@ export async function runReferenceCmd(cmd: RefCmd, doc: CadDoc, env: RefEnv): Pr
   switch (cmd.kind) {
     case "load": {
       const { bytes, name } = fileBytes(cmd, env);
+      // fotografie / sken předlohy: obrázek k ručnímu soupisu (R12), ne výkres k výtahu
+      const mime = imageMime(bytes);
+      if (mime) return photoLoad(doc, name, bytes, mime);
       const st = referenceStore.put(await loadReference(name, bytes, env.load));
       const info: RefDocInfo = { ...st.info, ...(docRef(doc)?.id === st.info.id && docRef(doc)?.checks ? { checks: docRef(doc)!.checks } : {}) };
       st.info = info;
@@ -350,6 +353,24 @@ async function inventoryCmd(cmd: Extract<RefCmd, { kind: "inventory" }>, doc: Ca
   if (sheet !== undefined) log[0] += tr(" (list {0})", sheet);
   log.push(tr("· další krok: model podle předlohy, pak předloha kontrolní výkres a předloha protokol; nečitelnou položku označte: předloha položka PN nečitelné"));
   return { log, doc: { ...doc, refList: inv }, data: inv };
+}
+
+/** `předloha "foto.jpg"`: fotografie / sken předlohy uložená u soupisu (položky se zapisují ručně, místo = podíl obrázku) */
+function photoLoad(doc: CadDoc, name: string, bytes: Uint8Array, mime: string): RefResult {
+  if (bytes.length > IMAGE_MAX_BYTES) throw new Error(tr("fotografie předlohy „{0}“ má {1} MB – nejvýš {2} MB (zmenšete ji)", name, (bytes.length / 1048576).toFixed(1), IMAGE_MAX_BYTES / 1048576));
+  const size = imageSize(bytes, mime);
+  const image = { name, src: `data:${mime};base64,${bytesToB64(bytes)}`, ...(size ? size : {}) };
+  const cur = doc.refList;
+  const inv: RefInventory = cur ? { ...cur, image, ...(cur.items.length ? {} : { source: name }) } : { source: name, items: [], seq: 0, image };
+  const px = size ? ` (${size.w} × ${size.h} px)` : "";
+  return {
+    log: [
+      tr("✓ fotografie předlohy „{0}“{1} u soupisu ({2} položek)", name, px, inv.items.length),
+      tr("· soupis z fotografie zapisujte ručně: předloha položka kóta \"40\" [tolerance H7] [pohled přední] [místo 0,42 0,30] – místo = podíl šířky a výšky obrázku zleva shora; v aplikaci panel Kontrola podle předlohy (klik do obrázku)"),
+    ],
+    doc: { ...doc, refList: inv },
+    data: { name, mime, ...(size ? size : {}), bytes: bytes.length },
+  };
 }
 
 const numOf = (s: string) => {

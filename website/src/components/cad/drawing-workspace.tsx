@@ -20,6 +20,8 @@ import { gearTablesOf } from "@/cad/gears/data";
 import { sectionAt, sectionText } from "@/cad/drawing-section";
 import { SmartDimsExtra, TolCheckBlock } from "./drawing-smart-extra";
 import { DimCheckPanel } from "./dim-check-panel";
+import { ReferencePanel } from "./reference-panel";
+import { refSource, refState } from "@/cad/reference/gate";
 import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS, newSheetOptions, sheetPrefs } from "@/cad/drawing-agent";
 import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, type DrawingExportFormat } from "@/cad/drawing-export";
 import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawing-sets";
@@ -76,6 +78,8 @@ type Props = {
   onRecomputeAll?: () => void;
   /** komponenty sestavy, jejichž kopie dílu je starší než díl v záložce (asm-refresh.ts) – kusovník a razítko listu ukazují údaje z vložení (22g) */
   staleCopies?: { name: string; why: string }[];
+  /** textový příkaz přes běh aplikace (panel Kontrola podle předlohy – vlna 24, R12) */
+  onRunText?: (text: string) => Promise<string>;
 };
 
 type AnnTool = "dim" | "note" | "roughness" | "gdt" | "datum" | "text" | "detail";
@@ -171,7 +175,7 @@ function loadOpts(): DrawingOptions {
   return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
 }
 
-export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, staleCopies }: Props) {
+export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, staleCopies, onRunText }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
   const mid = useMemo(() => (doc.kind !== "draft" ? modelId(doc) : null), [doc]);
   const [opts, setOpts] = useState<DrawingOptions>(NEW_DRAWING_OPTIONS);
@@ -195,6 +199,9 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   const hasGears = useMemo(() => doc.kind !== "assembly" && gearTablesOf(doc).length > 0, [doc]);
   const [repeatTool, setRepeatTool] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
+  // panel Kontrola podle předlohy (R12): klik na řádek protokolu vybere kótu kontrolního výkresu (i po přepnutí listu)
+  const [refOpen, setRefOpen] = useState(false);
+  const refPick = useRef<string | null>(null);
   const [dwgVer, setDwgVer] = useState<DwgVersion>(() => {
     try {
       const v = localStorage.getItem("mn-cad-dwg-version") as DwgVersion | null;
@@ -791,6 +798,15 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
       if (d) setViewTf((v) => ({ ...v, x: d.vx, y: d.vy }));
     },
   });
+  // kóta vybraná v panelu Kontrola podle předlohy na jiném listu: vybrat, jakmile se list načte
+  useEffect(() => {
+    const id = refPick.current;
+    if (id && ann.some((a) => a.id === id)) {
+      refPick.current = null;
+      bsel.setSel([id]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ann]);
 
   // Klávesy: posluchač se registruje jednou a aktuální stav čte přes ref. Kdyby se při každé změně stavu registroval znovu,
   // ztratil by se stisk klávesy, během jehož zpracování se výkres překreslí (překreslení vyvolá posluchač kláves aplikace,
@@ -1306,6 +1322,23 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
               <button type="button" onClick={() => setCheckOpen((v) => !v)} className="w-full rounded-md border border-ink-700/15 px-2 py-1 text-[11.5px] hover:bg-steel-100">
                 {checkOpen ? tr("Skrýt kontrolu kót") : tr("Kontrola kót – co chybí")}
               </button>
+              {onRunText && (
+                <button type="button" data-ref-open onClick={() => setRefOpen((v) => !v)} className={cn("mt-1 w-full rounded-md border px-2 py-1 text-[11.5px]", refSource(doc) && !refState(doc).ok ? "border-brand/50 bg-brand/5 font-semibold text-brand hover:bg-brand/10" : "border-ink-700/15 hover:bg-steel-100")}>
+                  {refOpen ? tr("Skrýt kontrolu podle předlohy") : refSource(doc) && !refState(doc).ok ? tr("Kontrola podle předlohy – pracovní, neověřeno") : tr("Kontrola podle předlohy")}
+                </button>
+              )}
+              {refOpen && onRunText && (
+                <ReferencePanel
+                  doc={doc}
+                  run={onRunText}
+                  onClose={() => setRefOpen(false)}
+                  onShowAnn={(sheetId, annId) => {
+                    refPick.current = annId;
+                    if (saved?.id === sheetId) bsel.setSel([annId]);
+                    else activeSheet.set(sheetId);
+                  }}
+                />
+              )}
               {checkOpen && (
                 // kontrola kót pro výrobu (vlna 22, bod 18): velikosti / polohy, „Přidat kótu“, funkční prvky – cad/dim-complete.ts
                 <DimCheckPanel
