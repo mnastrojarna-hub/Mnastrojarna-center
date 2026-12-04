@@ -6,11 +6,12 @@
  * listu na konci bloku / běhu, export a okno výkresu.
  */
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
-import { makeManualDim } from "./drawing-marks";
+import { agentToView, makeManualDim, viewToAgent } from "./drawing-marks";
 import { DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
 import { annToSheet } from "./drawing";
 import { centerCheck } from "./drawing-centers";
+import { linMeaning } from "./drawing-dims";
 import { dimRuleIssues } from "./drawing-dimrules";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
@@ -159,6 +160,60 @@ const LIN = new Set(["horizontal", "vertical"]);
 const sugLen = (d: DimSuggestion) => ("p1" in d ? Math.hypot(d.p2[0] - d.p1[0], d.p2[1] - d.p1[1]) : 0);
 
 /**
+ * TG2-VYK-48 (kolo 4): navržená délková kóta s koncem ve volném místě pohledu (roh obálky, střed plochy uvnitř náboje) se
+ * opře o skutečné vrcholy pohledu se STEJNOU měřenou souřadnicí – hodnota kóty se nemění, konce leží na geometrii (kóta
+ * sleduje model). Volí se dvojice vrcholů s nejkratší pomocnou čárou (nejmenší rozdíl v příčném směru), přednost mají viditelné
+ * hrany. Konec, který už leží u vrcholu se stejnou souřadnicí, zůstává. null = není kam (navržená kóta zůstane, jak je).
+ */
+/** délková kóta stejného významu (osa a souřadnice konců – jako `Duplicity` ve `výkres stav`) už na listu je */
+function dupLin(views: DrawingResult["views"], anns: readonly DrawingAnnotation[], ann: DrawingAnnotation): boolean {
+  const key = (a: DrawingAnnotation) => {
+    if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical")) return null;
+    const cam = views.find((x) => x.key === a.view)?.cam;
+    return cam ? linMeaning(cam, a.kind === "horizontal" ? "h" : "v", a.a, a.b, a.prefix ?? a.text ?? "") : null;
+  };
+  const k = key(ann);
+  return !!k && anns.some((a) => key(a) === k);
+}
+
+export function anchorSuggestion(views: DrawingResult["views"], dim: DimSuggestion): DimSuggestion | null {
+  if (!("p1" in dim) || !LIN.has(dim.kind)) return null;
+  const v = views.find((x) => x.key === dim.view);
+  if (!v?.ents?.length) return null;
+  const m = dim.kind === "horizontal" ? 0 : 1;
+  const o = 1 - m;
+  const tol = 1.5 / v.s;
+  const q1 = agentToView(dim.p1);
+  const q2 = agentToView(dim.p2);
+  const pts: { q: Vec2; hidden: boolean }[] = [];
+  for (const e of v.ents) if (e.t === "line") pts.push({ q: e.a, hidden: !!e.hidden }, { q: e.b, hidden: !!e.hidden });
+  const at = (q: Vec2) => {
+    const all = pts.filter((p) => Math.abs(p.q[m] - q[m]) < 1e-6);
+    const vis = all.filter((p) => !p.hidden);
+    return (vis.length ? vis : all).map((p) => p.q);
+  };
+  const d = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const c1 = at(q1);
+  const c2 = at(q2);
+  if (!c1.length || !c2.length) return null;
+  const fix = (q: Vec2, c: Vec2[]) => c.filter((p) => d(p, q) <= tol).sort((a, b) => d(a, q) - d(b, q))[0];
+  const f1 = fix(q1, c1);
+  const f2 = fix(q2, c2);
+  if (f1 && f2) return null;
+  let best: [Vec2, Vec2] | null = null;
+  let bs = Infinity;
+  for (const a of f1 ? [f1] : c1)
+    for (const b of f2 ? [f2] : c2) {
+      const sc = Math.abs(a[o] - b[o]) + 1e-3 * (d(a, q1) + d(b, q2));
+      if (sc < bs) {
+        bs = sc;
+        best = [a, b];
+      }
+    }
+  return best ? { ...dim, p1: viewToAgent(best[0]), p2: viewToAgent(best[1]) } : null;
+}
+
+/**
  * Doplnění chybějících kót (K1-6, Q-X6) – jedna cesta pro agenta (`výkres doplnit kóty`, `výkres dokótovat`) i GUI (panel
  * „Co chybí“: „Doplnit“ u řádku, „Doplnit vše“). Každá navržená kóta se OVĚŘÍ kontrolou: kóta, po které položka dál chybí,
  * se nepřidá a položka dostane důvod (žádné „přidáno 5“, když kontrola dál hlásí totéž). Rozmístění: v řadě téhož pohledu a
@@ -176,39 +231,63 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
     const cur = r!;
     const sug = suggestionsFor(cur, doc, res.views, opt.which ?? "all").filter((x) => !failedM.has(x.item.id) && (!opt.only || opt.only(x.item, cur.items.indexOf(x.item) + 1)));
     if (!sug.length) break;
+    // poloha díry (pomocná čára musí vést přes kružnici díry) před polohou jiného prvku: kóta díry na osové čáře Y 0 splní
+    // i polohu otvoru Ø61 na téže souřadnici – jinak dvě stejné kóty 82,5 („Duplicity (1)“, TG2-VYK-48)
+    sug.sort((a, b) => Number(a.item.kind === "pos" && !a.item.hole) - Number(b.item.kind === "pos" && !b.item.hole));
     // C6: v řadě (pohled + směr) nejkratší kóta nejblíž obrysu – pořadí řady podle délky (pořadí výpisu zůstává)
     const rank = new Map<DimSuggestion, number>();
     for (const x of sug) if (x.dim && LIN.has(x.dim.kind)) rank.set(x.dim, sug.filter((y) => y.dim && y.dim.view === x.dim!.view && y.dim.kind === x.dim!.kind && (sugLen(y.dim) < sugLen(x.dim!) || (sugLen(y.dim) === sugLen(x.dim!) && sug.indexOf(y) < sug.indexOf(x)))).length);
     const per = new Map<string, number>();
     let progress = false;
-    for (const { item, dim } of sug) {
-      if (!dim) {
+    for (const { item, dim: dim0 } of sug) {
+      if (!dim0) {
         failedM.set(item.id, { item, why: noSuggestionWhy(item) });
         continue;
       }
+      // položka, kterou mezitím splnila kóta přidaná dřív v témže průchodu (poloha Y 0 středu i díry na téže osové čáře)
+      const now = r!.items.find((q) => q.id === item.id);
+      const done = !!now && !isMissing(now);
+      // celkový rozměr: konce na vrcholech pohledu (ne ve volném rohu obálky); ostatní: opora o vrcholy, když návrh sám neprojde
+      const anchored = anchorSuggestion(res.views, dim0);
+      const tries = anchored ? (item.id.startsWith("overall:") ? [anchored, dim0] : [dim0, anchored]) : [dim0];
+      const dim = tries[0];
       const key = `${dim.view}:${dim.kind}`;
       // řada pokračuje za kótami téhož pohledu a směru, které na listu už jsou (nepřekrývat je)
       const base = per.get(key) ?? (LIN.has(dim.kind) ? anns.filter((a) => a.type === "dim" && a.view === dim.view && a.kind === dim.kind && !a.auto).length : 0);
       if (!per.has(key)) per.set(key, base);
       const n = base + (rank.get(dim) ?? 0);
-      let ann: DrawingAnnotation;
-      try {
-        ann = suggestionAnn(res, o, item, dim, n);
-      } catch (e) {
-        failedM.set(item.id, { item, why: e instanceof Error ? e.message : String(e) });
+      let ok: { ann: DrawingAnnotation; r2: DimCompleteResult } | null = null;
+      let err = "";
+      for (const t of tries) {
+        let ann: DrawingAnnotation;
+        try {
+          ann = suggestionAnn(res, o, item, t, n);
+        } catch (e) {
+          err ||= e instanceof Error ? e.message : String(e);
+          continue;
+        }
+        // … nedostane druhou stejnou kótu – „Duplicity (1)“ hned po dokótování (TG2-VYK-48: bez duplikátu)
+        if (done && dupLin(res.views, anns, ann)) {
+          ok = null;
+          err = "";
+          break;
+        }
+        const r2 = sheetDimCheck(doc, res, [...anns, ann], o);
+        const it2 = r2?.items.find((q) => q.id === item.id);
+        const better = !!r2 && (!it2 || !isMissing(it2) || (it2.status === "partial" && item.status === "missing") || missingItems(r2).length < missingItems(r!).length);
+        if (better) {
+          ok = { ann, r2: r2! };
+          break;
+        }
+      }
+      if (!ok && done) continue;
+      if (!ok) {
+        failedM.set(item.id, { item, why: err || tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
         continue;
       }
-      const next = [...anns, ann];
-      const r2 = sheetDimCheck(doc, res, next, o);
-      const it2 = r2?.items.find((q) => q.id === item.id);
-      const better = !!r2 && (!it2 || !isMissing(it2) || (it2.status === "partial" && item.status === "missing") || missingItems(r2).length < missingItems(r!).length);
-      if (!better) {
-        failedM.set(item.id, { item, why: tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
-        continue;
-      }
-      anns = next;
-      r = r2;
-      added.push({ item, ann });
+      anns = [...anns, ok.ann];
+      r = ok.r2;
+      added.push({ item, ann: ok.ann });
       progress = true;
     }
     if (!progress) break;

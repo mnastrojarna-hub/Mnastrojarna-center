@@ -191,6 +191,37 @@ export function snapView(v: PlacedView, q: Vec2, tolSheet = 1.5, want: "any" | "
   return { q: [pick.c[0] + ((q[0] - pick.c[0]) / d) * pick.r, pick.c[1] + ((q[1] - pick.c[1]) / d) * pick.r], what: "circle" };
 }
 
+/**
+ * TG2-VYK-48 (kolo 4): konec délkové kóty se přichytí k vrcholu, který ZACHOVÁ měřenou souřadnici (`m` = 0 vodorovně, 1 svisle).
+ * Roh se sražením má dva vrcholy stejně daleko (1,5 nad dnem a 1,5 vedle) – kóta výšky 48 od dna (bod přesně na dně) nesmí
+ * vzít vrchol sražení a tiše dát 46,5. Bez vrcholu se stejnou souřadnicí platí obvyklé přichycení (klik myší je přibližný).
+ */
+function snapKeep(v: PlacedView, q: Vec2, m: 0 | 1 | null): ReturnType<typeof snapView> {
+  const s = snapView(v, q, 1.5, "point");
+  if (m === null || s.what !== "point" || Math.abs(s.q[m] - q[m]) < 1e-6) return s;
+  const tol = 1.5 / v.s;
+  let best: Vec2 | null = null;
+  let bd = Infinity;
+  const take = (p: Vec2) => {
+    if (Math.abs(p[m] - q[m]) > 1e-6) return;
+    const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (d <= tol && d < bd) {
+      bd = d;
+      best = p;
+    }
+  };
+  for (const e of v.ents ?? []) {
+    if (e.t === "line") {
+      take(e.a);
+      take(e.b);
+    } else {
+      take(e.c);
+      if (Math.abs(e.da) < 2 * Math.PI - 1e-9) for (const t of [0, 1]) take([e.c[0] + e.r * Math.cos(e.a0 + e.da * t), e.c[1] + e.r * Math.sin(e.a0 + e.da * t)]);
+    }
+  }
+  return best ? { q: best, what: "point" } : s;
+}
+
 /** bod pohledu musí ležet v pohledu (s okrajem 10 % a aspoň 2 mm) */
 function inView(v: PlacedView, q: Vec2, name: string) {
   const m = Math.max(2, 0.1 * Math.max(v.w, v.h));
@@ -481,8 +512,9 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     const arcCenter = (q: Vec2) => ents.some((e) => e.t === "arc" && near(e.c, q, Math.max(0.02, 0.5 / v.s)));
     if (!arcCenter(q1)) inView(v, q1, name);
     if (!arcCenter(q2)) inView(v, q2, name);
-    const s1 = snapView(v, q1, 1.5, "point");
-    const s2 = snapView(v, q2, 1.5, "point");
+    const keep = dim.kind === "horizontal" ? 0 : dim.kind === "vertical" ? 1 : null;
+    const s1 = snapKeep(v, q1, keep);
+    const s2 = snapKeep(v, q2, keep);
     const a = s1.q;
     const b = s2.q;
     // dva konce jedné hrany → kóta hrany (sleduje hranu při změně modelu)
