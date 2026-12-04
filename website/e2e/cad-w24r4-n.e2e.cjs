@@ -2,21 +2,24 @@
 //  SET*/KSET/SETA  textový příkaz `nastavení …` v aplikaci (window.mncad.run): výpis, změna s okamžitým účinkem v okně
 //  QA3-B45         palce: kóty, dotaz Měřit a náhled kreslení ve skicáři, dotaz na hodnotu kóty (0,5 in → 12,7 mm),
 //                  vazba sestavy, popisek Poloha [in], poznámka v Proměnných; stavový řádek
+//  SETG-006/010    desetinná místa délky a úhlu v dotazu Měřit skicáře (úhel 360/7: 51,4° / 51,43° / 51°)
 //  B46 / SETG-019  výchozí materiál → tlačítko Nová záložka i `nový díl`
 //  B47 / SETG-015  Nabídnout vysunutí po skice vyp/zap → tlačítko Dokončit skicu (a vysunout)
 //  B48 / SETG-013  potvrzení mazání: formulář (Smazat prvek) i kontextová nabídka historie; vyp = bez dotazu
 //  B50 / SETS-*    krok mřížky 5 + přichytávání → body obdélníku po 5 mm; okno Nastavení: −5 s hláškou, bez tiché opravy
-//  B53 / KSET-*    zkratka Ctrl+Shift+B nahraná v okně Nastavení i zadaná textem funguje; `výchozí` ji vrátí
+//  B53 / KSET-*    zkratka Ctrl+Shift+B nahraná v okně Nastavení i Alt+F zadaná textem funguje; `výchozí` ji vrátí;
+//                  pevně obsazená Ctrl+Shift+Y (Znovu) se nepřiřadí ani textem, ani v okně
 //  B55 / SETD-*    autor, formát A0, promítání A, tolerance, druh razítka → nový list výkresu
 //  SETG-014/016    mikronávody vyp (žádné data-tip-id), úvodní obrazovka v nové kartě vyp/zap
 //  SETM-005        levé tažení = otáčení (štítky se posunou), okno = beze změny pohledu
-//  B49 / SETM-006/007  kolečko: obrácený směr a přiblížení ke kurzoru – WebGL (swiftshader) i softwarový náhled
+//  B49 / SETM-006/007  kolečko: obrácený směr a přiblížení ke kurzoru (pevný bod přiblížení ze štítků vrcholů) –
+//                  WebGL (swiftshader) i softwarový náhled
 //  U53 / SETV-010  kvalita sítě: válec Ø20×40 Hrubá / Normální / Jemná v softwarovém náhledu (data-tris)
 //  SURF-39-SKRYT / SURF-KRIV-HREB  WebGL: hřebeny zakřivených hran a „Skrýt barvy a hřebeny“ mění obraz (pixely),
 //                  mapa křivosti zůstane; textem `analýza hřebenu zobrazit` / `analýza skrýt`
 //  NAB-157         výkres export pdf dokument · export step base64 · export step odkaz (php úložiště → stránka ke stažení,
 //                  SHA-256 = base64) · sdílet úložiště / nebo odkaz
-// Spuštění: E2E_BASE=http://localhost:3810 node e2e/cad-w24r4-n.e2e.cjs <složka>
+// Spuštění: E2E_BASE=http://localhost:3810 node e2e/cad-w24r4-n.e2e.cjs <složka>  (E2E_ONLY=B49,SURF = jen vybrané oddíly)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const os = require('os');
@@ -36,6 +39,8 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3810').replace(/\/$/, ''
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 const NO_GL = ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--disable-gpu'];
 const KEY = 'mn-cad-settings-v2';
+// E2E_ONLY=B49,SURF – jen vybrané oddíly (ladění); bez proměnné běží vše
+const ONLY = process.env.E2E_ONLY ? process.env.E2E_ONLY.split(',') : null;
 const num = (s) => Number(String(s).replace(/\s| /g, '').replace(',', '.'));
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
@@ -64,7 +69,7 @@ async function openApp(ctx) {
   const getDoc = () => p.evaluate(() => window.mncad.getDocument());
   const idle = async () => { await p.waitForTimeout(300); await p.waitForFunction(() => !window.mncad.progress(), null, { timeout: 180000 }).catch(() => {}); await p.waitForTimeout(400); };
   const ls = () => p.evaluate((k) => { try { return JSON.parse(localStorage.getItem(k) || '{}'); } catch { return {}; } }, KEY);
-  const safe = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
+  const safe = async (name, fn) => { if (ONLY && !ONLY.some((n) => name.startsWith(n))) return; try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `fail-${name}.png` }).catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); await p.keyboard.press('Escape').catch(() => {}); } };
   const featRow = async (pred) => { const d = await getDoc(); const f = d.features.find(pred); await p.locator(`[data-feature-row="${f.id}"]`).first().click(); await p.waitForTimeout(500); return f; };
   const tab = (name) => p.getByRole('button', { name, exact: true }).first().click().then(() => p.waitForTimeout(400));
   const clickRibbon = async (label) => { await p.evaluate((l) => { const b = [...document.querySelectorAll('[data-ribbon] button')].find((x) => (x.getAttribute('aria-label') || x.innerText).replace('▼', '').trim() === l); if (!b) throw new Error('tlačítko ' + l); b.click(); }, label); await p.waitForTimeout(400); };
@@ -92,7 +97,8 @@ async function wheelTest(A, canvasSel, at, dy) {
   const { p, run, hints } = A;
   await run('pohled izo\nzobraz přizpůsobit');
   await p.waitForTimeout(1200);
-  const s0 = spreadOf(await hints());
+  const h0 = await hints();
+  const s0 = spreadOf(h0);
   const bx = await p.locator(canvasSel).first().boundingBox();
   const x = bx.x + bx.width * at[0];
   const y = bx.y + bx.height * at[1];
@@ -100,9 +106,10 @@ async function wheelTest(A, canvasSel, at, dy) {
   await p.waitForTimeout(200);
   for (let i = 0; i < 3; i++) { await p.mouse.wheel(0, dy); await p.waitForTimeout(120); }
   await p.waitForTimeout(1200);
-  const s1 = spreadOf(await hints());
+  const h1 = await hints();
+  const s1 = spreadOf(h1);
   await p.mouse.move(5, 5);
-  return { s0, s1, cursor: [x - bx.x, y - bx.y] };
+  return { s0, s1, h0, h1, cursor: [x - bx.x, y - bx.y] };
 }
 
 async function zoomChecks(A, canvasSel, tag) {
@@ -116,17 +123,29 @@ async function zoomChecks(A, canvasSel, tag) {
     await run('nastavení obrátit kolečko ano');
     const inv = await wheelTest(A, canvasSel, [0.5, 0.5], 120);
     ok(n.s0 && n.s1 && inv.s1 && n.s1.d < n.s0.d * 0.95 && inv.s1.d > inv.s0.d * 1.05, `B49/SETM-007 ${tag}: kolečko dolů oddálí (${n.s0?.d.toFixed(0)} → ${n.s1?.d.toFixed(0)} px), s „obrátit kolečko ano“ přiblíží (${inv.s0?.d.toFixed(0)} → ${inv.s1?.d.toFixed(0)} px)`);
-    // přiblížení ke kurzoru (SETM-006): kurzor vlevo nahoře, kolečko nahoru = přiblížit
+    // přiblížení ke kurzoru (SETM-006): kurzor vlevo nahoře, kolečko dolů = oddálit (všechny vrcholy zůstanou na plátně)
     await run('nastavení obrátit kolečko ne\nnastavení přiblížení ke kurzoru ano');
-    const on = await wheelTest(A, canvasSel, [0.2, 0.2], -120);
+    const on = await wheelTest(A, canvasSel, [0.2, 0.2], 120);
     await run('nastavení přiblížení ke kurzoru ne');
-    const off = await wheelTest(A, canvasSel, [0.2, 0.2], -120);
-    // pevný bod přiblížení: obraz se škáluje kolem F (k = d1/d0, c1 = F + k·(c0 − F)) → F = (c1 − k·c0)/(1 − k)
-    const fixedPt = (r) => { if (!r.s0 || !r.s1) return null; const k = r.s1.d / r.s0.d; return [(r.s1.cx - k * r.s0.cx) / (1 - k), (r.s1.cy - k * r.s0.cy) / (1 - k)]; };
+    const off = await wheelTest(A, canvasSel, [0.2, 0.2], 120);
+    // pevný bod přiblížení: obraz se škáluje kolem F (c1 = F + k·(c0 − F)) → F = (c1 − k·c0)/(1 − k); jen štítky viditelné
+    // před i po (stejné id) – štítky, které přiblížením odjedou z plátna, by těžiště zkreslily
+    const fixedPt = (r) => {
+      // jen vrcholy: jejich štítek je čistý průmět bodu (štítek plochy / hrany sedí ve viditelné části, ta se přiblížením mění)
+      const isPt = (h) => h.kind === 'vertex';
+      const m0 = new Map(r.h0.filter(isPt).map((h) => [h.id ?? h.title, h]));
+      const pr = r.h1.filter(isPt).map((h) => [m0.get(h.id ?? h.title), h]).filter(([a]) => a);
+      if (pr.length < 3) return null;
+      const c = (i) => [pr.reduce((s, q) => s + q[i].x, 0) / pr.length, pr.reduce((s, q) => s + q[i].y, 0) / pr.length];
+      const c0 = c(0), c1 = c(1);
+      const v = (i, cc) => pr.reduce((s, q) => s + (q[i].x - cc[0]) ** 2 + (q[i].y - cc[1]) ** 2, 0);
+      const k = Math.sqrt(v(1, c1) / v(0, c0));
+      return [(c1[0] - k * c0[0]) / (1 - k), (c1[1] - k * c0[1]) / (1 - k)];
+    };
     const toCursor = (r) => { const f = fixedPt(r); return f ? Math.hypot(f[0] - r.cursor[0], f[1] - r.cursor[1]) : NaN; };
-    ok(on.s1 && off.s1 && on.s1.d > on.s0.d * 1.05 && off.s1.d > off.s0.d * 1.05, `B49 ${tag}: kolečko nahoru přibližuje v obou režimech (${on.s0?.d.toFixed(0)} → ${on.s1?.d.toFixed(0)}, ${off.s0?.d.toFixed(0)} → ${off.s1?.d.toFixed(0)} px)`);
+    ok(on.s1 && off.s1 && on.s1.d < on.s0.d * 0.95 && off.s1.d < off.s0.d * 0.95, `B49 ${tag}: kolečko dolů oddaluje v obou režimech (${on.s0?.d.toFixed(0)} → ${on.s1?.d.toFixed(0)}, ${off.s0?.d.toFixed(0)} → ${off.s1?.d.toFixed(0)} px)`);
     const fOn = fixedPt(on), fOff = fixedPt(off);
-    ok(toCursor(on) < 60 && toCursor(off) > 150, `B49/SETM-006 ${tag}: pevný bod přiblížení – ke kurzoru zap ${toCursor(on).toFixed(0)} px od kurzoru, vyp ${toCursor(off).toFixed(0)} px od kurzoru (kurzor [${on.cursor.map((v) => v.toFixed(0))}], F zap [${fOn ? fOn.map((v) => v.toFixed(0)) : '—'}], F vyp [${fOff ? fOff.map((v) => v.toFixed(0)) : '—'}])`);
+    ok(toCursor(on) < 25 && toCursor(off) > 150, `B49/SETM-006 ${tag}: pevný bod přiblížení – ke kurzoru zap ${toCursor(on).toFixed(0)} px od kurzoru, vyp ${toCursor(off).toFixed(0)} px od kurzoru (kurzor [${on.cursor.map((v) => v.toFixed(0))}], F zap [${fOn ? fOn.map((v) => v.toFixed(0)) : '—'}], F vyp [${fOff ? fOff.map((v) => v.toFixed(0)) : '—'}])`);
     await run('nastavení přiblížení ke kurzoru výchozí\nnastavení obrátit kolečko výchozí');
   });
 }
@@ -237,6 +256,41 @@ async function zoomChecks(A, canvasSel, tag) {
     await run('nastavení výchozí');
   });
 
+  // ═══ SETG-006 / SETG-010: desetinná místa délky a úhlu v dotazu Měřit (úhel 360/7 = 51,42857°) ═══
+  await safe('SETG-010', async () => {
+    const c = 40 * Math.cos((2 * Math.PI) / 7), s7 = 40 * Math.sin((2 * Math.PI) / 7);
+    await run(['nový díl "Uhel"', 'skica XY', 'úsečka 0 0 40 0', `úsečka 0 0 ${c.toFixed(6)} ${s7.toFixed(6)}`].join('\n'));
+    await idle();
+    await historyTab();
+    const read = async (ad, dd) => {
+      await run(`nastavení desetinná místa úhlu ${ad}\nnastavení desetinná místa ${dd}`);
+      await p.getByText('Skica 1', { exact: true }).first().dblclick();
+      await p.waitForSelector('[data-sketch-canvas]', { timeout: 10000 });
+      await p.waitForTimeout(600);
+      await blur();
+      const hs = await p.evaluate(() => window.mncad.hints());
+      const m1 = hs.find((h) => /úsečka 1 – střed/.test(h.title));
+      const m2 = hs.find((h) => /úsečka 2 – střed/.test(h.title));
+      const cv = await p.locator('[data-sketch-canvas]').boundingBox();
+      await clickRibbon('Měřit');
+      if (m1 && m2) { await p.mouse.click(cv.x + m1.x + 40, cv.y + m1.y); await p.waitForTimeout(250); await p.mouse.click(cv.x + m2.x + 30 * Math.cos((2 * Math.PI) / 7), cv.y + m2.y - 30 * Math.sin((2 * Math.PI) / 7)); }
+      await p.waitForTimeout(500);
+      const q = await p.$$eval('[data-sketch-query-value]', (els) => els.map((e) => e.textContent || ''));
+      await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+      const fin = p.getByRole('button', { name: /Dokončit skicu/ }).first();
+      if (await fin.isVisible().catch(() => false)) await fin.click();
+      await p.waitForSelector('[data-sketch-canvas]', { state: 'detached', timeout: 8000 }).catch(() => {});
+      await idle();
+      await historyTab();
+      return q.join(' | ');
+    };
+    const a1 = await read(1, 2);
+    const a2 = await read(2, 2);
+    const a0 = await read(0, 2);
+    ok(/^51,4° \(128,6°\)$/.test(a1) && /^51,43° \(128,57°\)$/.test(a2) && /^51° \(129°\)$/.test(a0), `SETG-010: Měřit dvě úsečky ve skicáři – úhel podle nastavení 1 / 2 / 0 desetinných míst (${a1} · ${a2} · ${a0})`);
+    await run('nastavení desetinná místa úhlu výchozí\nnastavení desetinná místa výchozí');
+  });
+
   // ═══ B46 / SETG-019: výchozí materiál nového dílu ═══
   await safe('B46', async () => {
     await run('nastavení materiál hliník');
@@ -293,7 +347,8 @@ async function zoomChecks(A, canvasSel, tag) {
     await p.keyboard.press('Escape');
     await p.locator(`[data-feature-row="${cyl.id}"]`).first().click({ button: 'right' });
     await p.waitForTimeout(400);
-    await p.evaluate(() => { const b = [...document.querySelectorAll('[data-cad-menu] button, div.fixed button')].find((x) => x.innerText.trim().startsWith('Smazat')); if (!b) throw new Error('položka Smazat'); b.click(); });
+    // položka „Smazat · Del“ kontextové nabídky historie (ne tlačítko Smazat na pásu karet)
+    await p.locator('button').filter({ hasText: /^\s*Smazat\s*Del\s*$/ }).last().click({ timeout: 5000 });
     const ask2 = await p.waitForSelector('[data-ask="confirm"]', { timeout: 4000 }).then(() => true, () => false);
     await p.locator('[data-ask-ok]').first().click();
     await p.waitForTimeout(600);
@@ -311,13 +366,16 @@ async function zoomChecks(A, canvasSel, tag) {
 
   // ═══ B50 / SETS-001/002: krok mřížky a přichytávání ═══
   await safe('B50', async () => {
-    await run('nastavení přichytávat ano\nnastavení krok mřížky 5\nnastavení automatické vazby ne\nnový díl "Mrizka"');
+    const log0 = await run('nastavení přichytávat ano\nnastavení krok mřížky 5\nnastavení automatické vazby ne\nnový díl "Mrizka"');
     await idle();
-    await p.getByRole('button', { name: /^Tvorba$/ }).click().catch(() => {});
-    await p.getByRole('button', { name: /^Skica/ }).first().click().catch(() => {});
-    await p.getByRole('button', { name: /Rovina XY/ }).click({ timeout: 4000 }).catch(() => {});
-    let opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 6000 }).then(() => true, () => false);
-    if (!opened) { await p.keyboard.press('s'); opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 6000 }).then(() => true, () => false); }
+    // nová skica klávesou S (nabídka rovin u kurzoru) → Rovina XY; tlačítko podle názvu by trefilo i záložku „Skica B45“
+    await blur();
+    const vb = await p.locator('canvas').first().boundingBox();
+    await p.mouse.move(vb.x + vb.width * 0.6, vb.y + vb.height * 0.5);
+    await p.keyboard.press('s');
+    await p.getByText('Rovina XY (půdorys)', { exact: true }).last().click({ timeout: 4000 }).catch(() => {});
+    const opened = await p.waitForSelector('[data-sketch-canvas]', { timeout: 8000 }).then(() => true, () => false);
+    if (!opened) throw new Error(`skicář se neotevřel – dokument „${(await getDoc()).name}“; ${log0.split('\n').slice(0, 5).join(' | ')}`);
     await p.waitForTimeout(500);
     const cv = await p.locator('[data-sketch-canvas]').boundingBox();
     await p.keyboard.press('r');
@@ -471,16 +529,21 @@ async function zoomChecks(A, canvasSel, tag) {
   // ═══ SETG-016: úvodní obrazovka v nové kartě ═══
   await safe('SETG-016', async () => {
     await run('nastavení úvodní obrazovka ne');
-    const p2 = await ctx.newPage();
-    await p2.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
-    await p2.waitForTimeout(4000);
-    const off = await p2.getByText(/Prázdný díl: skica/).first().isVisible().catch(() => false);
-    await p2.close();
+    // nová karta: počkat na aplikaci (window.mncad), teprve pak hledat úvodní obrazovku
+    const fresh = async () => {
+      const q = await ctx.newPage();
+      await q.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
+      await q.waitForFunction(() => !!window.mncad, null, { timeout: 240000 }).catch(() => {});
+      await q.waitForTimeout(3000);
+      const vis = await q.getByText(/Prázdný díl: skica/).first().isVisible().catch(() => false);
+      await q.screenshot({ path: S + `setg016-${vis ? 'uvod' : 'bez'}.png` }).catch(() => {});
+      await q.close();
+      return vis;
+    };
+    const off = await fresh();
     await run('nastavení úvodní obrazovka ano');
-    const p3 = await ctx.newPage();
-    await p3.goto(BASE + '/cad', { waitUntil: 'networkidle', timeout: 240000 });
-    const on = await p3.getByText(/Prázdný díl: skica/).first().isVisible({ timeout: 15000 }).catch(() => false);
-    await p3.close();
+    const on = await fresh();
+    await p.bringToFront();
     ok(!off && on, `SETG-016: úvodní obrazovka ne → nová karta bez ní (${off}); ano → s ní (${on})`);
     await run('nastavení úvodní obrazovka výchozí');
   });
@@ -489,6 +552,8 @@ async function zoomChecks(A, canvasSel, tag) {
   await safe('SETM-005', async () => {
     await run('nový díl "Tazeni"\nkvádr 60 40 20');
     await idle();
+    await p.keyboard.press('Escape');
+    await p.screenshot({ path: S + 'setm005-start.png' }).catch(() => {});
     const drag = async () => {
       await run('pohled izo\nzobraz přizpůsobit');
       await p.waitForTimeout(1200);
@@ -597,7 +662,7 @@ async function zoomChecks(A, canvasSel, tag) {
       await ctx.route(isShare, forward);
       log = await run('export step odkaz');
       const url = (/^URL: (\S+)$/m.exec(log) || [])[1] || '';
-      ok(/^✓ /m.test(log) && /\/cad\/soubor\/index\.html#f=/.test(url), `NAB-157: export step odkaz → soubor v úložišti, odkaz na stránku ke stažení (${url.length} znaků; ${(log.split('\n').find((l) => /^✓/.test(l)) || log.slice(0, 160)).slice(0, 200)})`);
+      ok(!/^✗/m.test(log) && /v úložišti, odkaz ke stažení platí do/.test(log) && /\/cad\/soubor\/index\.html#f=/.test(url), `NAB-157: export step odkaz → soubor v úložišti, odkaz na stránku ke stažení (${url.length} znaků; ${(log.split('\n').find((l) => /v úložišti/.test(l)) || log.slice(0, 160)).slice(0, 200)})`);
       if (url) {
         const pg = await ctx.newPage();
         await pg.goto(url, { waitUntil: 'load', timeout: 60000 });
