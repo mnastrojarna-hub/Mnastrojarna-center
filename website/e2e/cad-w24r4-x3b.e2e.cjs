@@ -48,7 +48,7 @@ const start = async (p, url) => {
   await p.locator('[data-gear-pair-kind]').selectOption('worm');
   await p.waitForTimeout(500);
   for (const [k, v] of [['m', '2'], ['q', '8'], ['z1', '4'], ['z2', '28']]) { await rowIn(k).fill(v); await rowIn(k).press('Tab'); await p.waitForTimeout(250); }
-  const calc = await p.locator('[data-gear-calc]').first().innerText().catch(() => '');
+  const calc = (await p.locator('[data-gear-calc]').allInnerTexts().catch(() => [])).join(' · ');
   ok(/36/.test(calc), `průvodce: osová vzdálenost a 36 mm v souhrnu (${calc.replace(/\s+/g, ' ').slice(0, 160)})`);
   await p.screenshot({ path: S + 'x3b-1-pruvodce.png' });
   await p.locator('[data-gear-pair-create] button').first().click();
@@ -86,8 +86,13 @@ const start = async (p, url) => {
   const mo = jm.entries.find((e) => /motion steps=4 /.test(e.text || ''));
   ok(jm.counts.errors === 0 && !!mo && /clash\.steps=0\/5 .*real=0/.test(mo.text) && !jm.entries.some((e) => e.code === 'clash.real'), `pohyb šnek 0 → 90° (rozteč kola) ve 4 krocích: žádný průnik v 5 polohách (${mo ? mo.text.slice(0, 220) : JSON.stringify(jm.entries.map((e) => [e.level, e.code, (e.text || '').slice(0, 100)]))})`);
   const turn = (mo && mo.text) || '';
-  const all = jm.entries.map((e) => e.text || '').join('\n');
-  ok(/„Šnekové kolo m2 z28“: Δ 0 mm · natáčí se 12,857°/.test(all) && /„Šnek m2 q8 z4“: Δ 0 mm · natáčí se 90°/.test(all), `pohyb: šnek 90°, kolo 12,857° = jeden zub (${turn.slice(0, 60)})`);
+  // natočení po dílech: text konzole (protokol json nese jen záznamy s kódem) – `pohyb detail` = řádek na díl s „natáčí se“
+  const con = String(await p.evaluate(() => window.mncad.run('pohyb detail', { protocol: 'console' })));
+  await idle();
+  const line = (re) => (con.split('\n').find((l) => re.test(l)) || '').trim();
+  const wl = line(/Šnekové kolo m2 z28.*rozsah pohybu/);
+  const sl = line(/Šnek m2 q8 z4.*rozsah pohybu/);
+  ok(/natáčí se 12,857°/.test(wl) && /natáčí se 90°/.test(sl), `pohyb: šnek 90°, kolo 12,857° = jeden zub (${turn.slice(0, 40)} | ${wl} | ${sl})`);
   await p.screenshot({ path: S + 'x3b-3-pohyb.png' });
 
   ok(errs.length === 0, 'bez chyb stránky: ' + errs.slice(0, 3).join(' | '));
