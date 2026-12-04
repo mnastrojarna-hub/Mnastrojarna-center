@@ -24,6 +24,7 @@ import type { SectionState } from "./section-plane";
 import type { Settings } from "./settings";
 import type { CadDoc, MeshData, Vec3 } from "./types";
 import { SELECTION_WORDS, parseSelectCommand, type SelectCmd } from "./agent-select";
+import { parseCatalog, type CatalogCmd } from "./agent-catalog";
 
 /* ───────────────────────── příkazy ───────────────────────── */
 export type DisplayStyle = "shadedEdges" | "shaded" | "wireframe" | "hiddenLine" | "xray";
@@ -53,7 +54,9 @@ export type ApiCmd =
   /** a2 (kolo 4): filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby = výpis stavu */
   | { kind: "pickFilter"; filter?: PickFilter; through?: boolean }
   /** a2 (kolo 4): tlačítko Smazat / klávesa Delete nad aktuálním výběrem (TV-035) */
-  | { kind: "deleteSel" };
+  | { kind: "deleteSel" }
+  /** a2 (kolo 4): katalog normálií – hledat, kategorie, oblíbené, nedávné (agent-catalog.ts; provede engine) */
+  | { kind: "catalog"; cmd: CatalogCmd };
 /** pozadí 3D okna (Zobrazení ▸ Pozadí) */
 export type ViewBg = "blue" | "light" | "dark" | "white";
 /** ovládání myši (Zobrazení ▸ Ovládání myši) */
@@ -283,6 +286,8 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   if (!head) return null;
   const pick = parseSelectCommand(tokens);
   if (pick) return pick;
+  const cat = parseCatalog(tokens);
+  if (cat) return { kind: "catalog", cmd: cat };
 
   // ── řez ──
   if (SECTION_HEADS.has(head)) {

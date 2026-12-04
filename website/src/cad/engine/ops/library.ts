@@ -1,7 +1,7 @@
 /** `normálie <označení>`: v dílu nová záložka s normálií, v sestavě komponenta. */
 import { partComponent } from "../../assembly";
 import { tr } from "../../i18n";
-import { makeFromText } from "../../library";
+import { makeFromText, pushLibRecent } from "../../library";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc } from "../runs";
 import { say, type OpHandler } from "./util";
@@ -10,6 +10,8 @@ export const libraryOp: OpHandler<"library"> = async (op, ctx) => {
   const r = runOf(ctx);
   const made = makeFromText(op.query);
   if (!made) throw new Error(tr("normálii „{0}“ knihovna nezná – zkuste např. M8x30, ložisko 6204, pero 8x7x40", op.query));
+  // a2 (kolo 4, CAT-005): vložení textem přibude do „Nedávno použité“ jako vložení z okna Normálie
+  pushLibRecent({ familyId: made.result.family.id, values: made.result.values, designation: made.result.designation });
   if (r.doc.kind === "assembly") {
     r.doc = { ...r.doc, components: [...(r.doc.components ?? []), partComponent(made.doc, { position: op.at ?? [0, 0, 0] }, { group: "Normálie", number: made.doc.props?.number, color: made.doc.color ?? "#b9c2cc" })] };
     r.changed = true;

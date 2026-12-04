@@ -5,6 +5,7 @@
  * text (tabulka pružin – doc-actions.ts), provádí engine sám v aplikaci i v CLI.
  */
 import type { ApiCmd } from "../../agent-api";
+import { runCatalog } from "../../agent-catalog";
 import { isMeshAnalyze, meshAnalysisLine } from "../../analysis-report";
 import { getExt } from "../../ext/registry";
 import { shrinkageStep } from "../../mold";
@@ -49,6 +50,8 @@ function apiLabel(c: ApiCmd): string {
       return tr("filtr výběru");
     case "deleteSel":
       return tr("smazat výběr (výběr je jen v 3D okně – textem smazat <prvek>, prvek deleteFace plochy=F3)");
+    case "catalog":
+      return tr("katalog");
     default:
       return (c as { kind: string }).kind;
   }
@@ -85,6 +88,8 @@ export const apiOp: OpHandler<"api"> = async (op, ctx) => {
   // akce s čistým textovým výstupem (tabulka ozubení): engine ji provede sám – stejně v aplikaci i v CLI
   const report = op.cmd.kind === "action" ? getExt(op.cmd.id)?.report : undefined;
   if (report && op.cmd.kind === "action") return say(ctx, ...report(r.doc, op.cmd.arg));
+  // a2 (kolo 4, CAT-002…006): katalog normálií čte jen knihovnu – engine ho provede sám v aplikaci i v CLI
+  if (op.cmd.kind === "catalog") return say(ctx, ...runCatalog(op.cmd.cmd));
   const ui = ctx.host.ui?.api;
   // TXT-09: analýzy nad sítí (úkosy, tloušťka, křivost) počítá engine i bez aplikace – text shodný s aplikací
   // (analysis-report.ts); barevná mapa („zobrazit“) je jen ve 3D okně → ℹ ui.no-view

@@ -62,6 +62,7 @@ import { uid, type AsmComponent, type BuildResult, type CadDoc, type Feature, ty
 import { getExtUi, type ExtActionApi } from "./ext";
 import { isCrossingDrag } from "@/cad/box-select";
 import { applyBoxSel, boxThrough, setBoxThrough } from "./box-pick-3d";
+import { runCatalog } from "@/cad/agent-catalog";
 import { deleteBySelection } from "@/cad/delete-selection";
 import { viewStatusLine } from "@/cad/soft-view";
 import { asmImportOutcome, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
@@ -417,6 +418,9 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       // jen dokument – stejný krok jako CLI (mold.ts shrinkageStep, TXT-02)
       return shrinkageStep(d, cmd.pct, cmd.label);
     }
+    case "catalog":
+      // a2 (kolo 4): provádí engine (engine/ops/api.ts) – sem se dostane jen při přímém volání hostitele
+      return { log: runCatalog(cmd.cmd) };
   }
 }
 

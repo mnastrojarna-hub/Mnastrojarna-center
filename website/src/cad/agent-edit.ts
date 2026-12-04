@@ -15,6 +15,7 @@
  */
 import { addWithAutoClose } from "./poly-close";
 import { SELECTION_WORDS } from "./agent-select";
+import { UNDERLAY_HEADS, applyUnderlay, parseUnderlay, type UnderlayCmd } from "./agent-underlay";
 import type { EdgeLite, FaceLite } from "./agent";
 import { describeConstraint, describeDim, entityText, solveSketchFeature, targetSketch, withTextIds, type SketchTarget } from "./agent-sketch";
 import { getExt, type ExtParam } from "./ext/registry";
@@ -60,7 +61,9 @@ export type EditCmd =
   | { kind: "dimEdit"; id: string; value?: number; driving?: boolean }
   | { kind: "offset"; ids: string[]; dist: number; side: "out" | "in" | "left" | "right"; chain: boolean }
   /** edges: indexy hran (E3 → 2), „all“ = všechny hrany (kolmý průmět), „plane“ = hrany v rovině skici */
-  | { kind: "project"; edges: number[] | "all" | "plane"; construction: boolean };
+  | { kind: "project"; edges: number[] | "all" | "plane"; construction: boolean }
+  /** a2 (kolo 4, SK-BG-001…004): `podklad …` – panel Podklad skici textem (agent-underlay.ts) */
+  | { kind: "underlay"; cmd: UnderlayCmd };
 /** operace programu (AgentOp v agent.ts); `sketch` = skica bloku u úprav skici */
 export type EditOp = { k: "edit"; cmd: EditCmd; line: number; sketch?: SketchTarget };
 /** výsledek rozboru řádku: `pop` = smazat poslední prvek (dosavadní operace); `block` = co s blokem skici; `entities` = text za dvojtečkou */
@@ -264,6 +267,7 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   if (DIM.has(w) && /^k\d+$/i.test(tk[0] ?? "")) return { cmd: parseDimEdit(tk), block: "keep" };
   if (OFFSET.has(w)) return { cmd: parseOffset(tk), block: "keep" };
   if (PROJECT.has(w)) return { cmd: parseProject(tk), block: "keep" };
+  if (UNDERLAY_HEADS.has(w)) return { cmd: { kind: "underlay", cmd: parseUnderlay(tk) }, block: "keep" };
   return null;
 }
 
@@ -635,6 +639,10 @@ export async function applyEdit(doc0: CadDoc, cmd: EditCmd, ctx: EditCtx = {}, s
     case "offset":
     case "project":
       return sketchEdit(res, cmd, ctx, sketch);
+    case "underlay": {
+      const u = await applyUnderlay(doc, cmd.cmd, ctx.openSketchId, sketch);
+      return { ...res, doc: u.doc, log: u.log, changed: u.changed, touched: u.touched.length ? [...u.touched, ...dependentsDeep(u.doc, u.touched)] : [] };
+    }
   }
 }
 
