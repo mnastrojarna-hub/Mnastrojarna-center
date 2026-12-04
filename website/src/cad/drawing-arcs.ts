@@ -44,7 +44,18 @@ export function polyArcOk(p: { pts: Vec2[]; arc?: PolyArc }): PolyArc | null {
   const e = arcAt(a, a.a0 + a.da);
   const p0 = p.pts[0];
   const p1 = p.pts[p.pts.length - 1];
-  return Math.hypot(s[0] - p0[0], s[1] - p0[1]) <= tol && Math.hypot(e[0] - p1[0], e[1] - p1[1]) <= tol ? a : null;
+  if (!(Math.hypot(s[0] - p0[0], s[1] - p0[1]) <= tol && Math.hypot(e[0] - p1[0], e[1] - p1[1]) <= tol)) return null;
+  // body čáry postupují po oblouku jedním směrem (souhra x3a × R19): čára tam a zpět po téže kružnici má krajní body na
+  // koncích kratšího oblouku, ale kreslí víc – zapíše se lomenou čarou, ne obloukem, který by část čáry vynechal
+  let travel = 0;
+  for (let k = 1; k < p.pts.length; k++) {
+    let d = (Math.atan2(p.pts[k][1] - a.c[1], p.pts[k][0] - a.c[0]) - Math.atan2(p.pts[k - 1][1] - a.c[1], p.pts[k - 1][0] - a.c[0])) % TWO_PI;
+    if (d > Math.PI) d -= TWO_PI;
+    if (d <= -Math.PI) d += TWO_PI;
+    if (Math.sign(d) === -Math.sign(a.da) && Math.abs(d) * a.r > tol) return null;
+    travel += Math.abs(d);
+  }
+  return travel * a.r <= Math.abs(a.da) * a.r + 2 * tol ? a : null;
 }
 /** oblouk přenesený podobností (posun + měřítko `k` + otočení o `th` rad) – `f` = zobrazení bodu */
 export function mapArc(a: PolyArc, f: (q: Vec2) => Vec2, k: number, th = 0): PolyArc {

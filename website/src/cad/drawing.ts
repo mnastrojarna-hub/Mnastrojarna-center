@@ -568,7 +568,15 @@ export function pathToPolys(d: string): { pts: Vec2[]; arc?: PolyArc }[] {
     const f = fitCircle(pts);
     if (!f || f.dev > arcTol(f.r)) return null;
     let da = 0;
-    for (let k = 1; k < pts.length; k++) da += angDiff(angOf(f.c, pts[k - 1]), angOf(f.c, pts[k]));
+    let travel = 0;
+    for (let k = 1; k < pts.length; k++) {
+      const d = angDiff(angOf(f.c, pts[k - 1]), angOf(f.c, pts[k]));
+      da += d;
+      travel += Math.abs(d);
+    }
+    // řetěz křivek téže kružnice tam a zpět (dvě hrany přes sebe – roh setbacku z Coonsovy záplaty v půdorysu, souhra x3a × R19)
+    // oblouk není: součet úhlů by dal kratší oblouk, než čára opravdu kreslí, a PDF / SVG / DXF by zbytek vynechaly
+    if (travel - Math.abs(da) > Math.max(1e-4, 1e-3 * travel)) return null;
     if (Math.abs(da) < (10 * Math.PI) / 180 || f.r * (1 - Math.cos(Math.min(Math.PI, Math.abs(da)) / 2)) < 1e-3) return null;
     return { c: f.c, r: f.r, a0: angOf(f.c, pts[0]), da: Math.max(-TWO_PI, Math.min(TWO_PI, da)) };
   };
