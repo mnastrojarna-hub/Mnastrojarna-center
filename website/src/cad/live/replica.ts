@@ -18,6 +18,12 @@
 /** oddělovač úseků cesty / značka prvku pole s id (znaky, které v klíčích dokumentu nejsou) */
 export const SEP = "\u001f";
 export const EL = "\u001e";
+/**
+ * složka vektoru: krátké číselné pole (rozměr [x, y, z], bod [x, y], barva …) se slévá po složkách – dva lidé mění délku
+ * a šířku téhož kvádru naráz → platí obojí (`size` + TUP + index). Změna délky pole = celý registr.
+ */
+export const TUP = "\u001d";
+const isTuple = (v: unknown): v is number[] => Array.isArray(v) && v.length >= 2 && v.length <= 4 && v.every((x) => typeof x === "number");
 /** razítko: čas HLC [ms + čítač] a autor (id účastníka) – porovnání lexikograficky */
 export type Stamp = { t: number; a: string };
 /**
@@ -29,6 +35,14 @@ export type OpBatch = { t: number; a: string; ops: Op[] };
 export type RegDump = [string, "s" | "d" | "o" | "l", unknown, number, string];
 
 export const newer = (x: Stamp, y: Stamp | undefined) => !y || x.t > y.t || (x.t === y.t && x.a > y.a);
+/**
+ * Přepsaná vlastní změna (L4): cizí novější zápis přepsal pole, které jsem sám nedávno změnil (`set`), nebo cizí smazání
+ * odstranilo prvek, ve kterém jsem nedávno měnil (`del`). `mine` = moje hodnota (u `del` celý prvek), `theirs` = nová,
+ * `index` = poloha smazaného prvku v poli (Vrátit ho vloží zpět na totéž místo).
+ */
+export type Overwrite = { kind: "set" | "del"; path: string; mine: unknown; theirs: unknown; by: string; t: number; index?: number };
+/** okno „nedávno“ pro zprávu o přepsání [ms] – starší vlastní hodnotu kolega běžně mění dál, to není souběh */
+export const OVERWRITE_WINDOW_MS = 30_000;
 const stampOf = (t: number, a: string): Stamp => ({ t, a });
 
 type Reg = { t: number; a: string; v: unknown; del: boolean };
@@ -116,6 +130,10 @@ export function diffInto(a: unknown, b: unknown, path: string, out: Op[]) {
   const ka = kindOf(a);
   const kb = kindOf(b);
   if (ka === "leaf" && kb === "leaf") {
+    if (isTuple(a) && isTuple(b) && a.length === b.length) {
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) out.push(["s", join(path, TUP + i), b[i]]);
+      return;
+    }
     if (!leafEq(a, b)) out.push(["s", path, b]);
     return;
   }
@@ -158,9 +176,18 @@ export class Replica {
   private readonly now: () => number;
   /** počet registrů (měření) */
   regs = 0;
-  constructor(actor: string, now: () => number = Date.now) {
+  /** kdy jsem naposledy zapsal danou cestu (místní hodiny) – pro zprávu o přepsání (L4) */
+  private localAt = new Map<string, number>();
+  private overwrites: Overwrite[] = [];
+  readonly windowMs: number;
+  constructor(actor: string, now: () => number = Date.now, windowMs = OVERWRITE_WINDOW_MS) {
     this.actor = actor;
     this.now = now;
+    this.windowMs = windowMs;
+  }
+  /** přepsané vlastní změny od posledního volání (L4) */
+  takeOverwrites(): Overwrite[] {
+    return this.overwrites.splice(0);
   }
   /** hybridní logické hodiny: čas zápisu ≥ hodiny a > každé dosud viděné razítko */
   tick(): number {
@@ -184,16 +211,33 @@ export class Replica {
     const t = this.tick();
     const b: OpBatch = { t, a: this.actor, ops };
     this.apply(b);
+    const at = this.now();
+    for (const op of ops) this.localAt.set(op[1], at);
+    if (this.localAt.size > 4000) for (const [p, x] of this.localAt) if (at - x > this.windowMs) this.localAt.delete(p);
     return b;
+  }
+  /** nedávný vlastní zápis na cestě `p` (nebo pod ní, `under`) */
+  private recentMine(p: string, under: boolean): boolean {
+    const lim = this.now() - this.windowMs;
+    const x = this.localAt.get(p);
+    if (x !== undefined && x >= lim) return true;
+    if (!under) return false;
+    const pre = p + SEP;
+    for (const [k, at] of this.localAt) if (at >= lim && k.startsWith(pre)) return true;
+    return false;
   }
   /** použije dávku (vlastní i cizí); vrátí true, když se něco změnilo */
   apply(b: OpBatch): boolean {
     this.observe(b.t);
     const st = stampOf(b.t, b.a);
+    // stav před dávkou (z mezipaměti – levné): poloha smazaného prvku pro „Vrátit“
+    this.pre = b.a !== this.actor && this.localAt.size ? this.value() : undefined;
     let changed = false;
     for (const op of b.ops) if (this.applyOp(op, st)) changed = true;
+    this.pre = undefined;
     return changed;
   }
+  private pre: unknown = undefined;
   private applyOp(op: Op, st: Stamp): boolean {
     const segs = op[1] ? op[1].split(SEP) : [];
     let n = this.root;
@@ -212,6 +256,18 @@ export class Replica {
     else slot = "alive";
     reg = target[slot];
     if (reg && !newer(st, reg)) return false;
+    // L4: cizí novější zápis přes moji nedávnou změnu → zpráva „X změnil 20 → 22“ s možností vrátit
+    if (reg && st.a !== this.actor) {
+      if (slot === "leaf" && reg.a === this.actor && !reg.del && this.recentMine(op[1], false) && !leafEq(reg.v, del ? undefined : v))
+        this.overwrites.push({ kind: "set", path: op[1], mine: reg.v, theirs: del ? undefined : v, by: st.a, t: st.t });
+      else if (slot === "alive" && reg.v === true && v === false && this.recentMine(op[1], true)) {
+        const cut = op[1].lastIndexOf(SEP);
+        const arr = getPath(this.pre, cut < 0 ? "" : op[1].slice(0, cut));
+        const id = segs[segs.length - 1]?.slice(1);
+        const index = Array.isArray(arr) ? arr.findIndex((e) => isPlain(e) && e.id === id) : -1;
+        this.overwrites.push({ kind: "del", path: op[1], mine: getPath(this.pre, op[1]) ?? elemVal(target), theirs: undefined, by: st.a, t: st.t, ...(index >= 0 ? { index } : {}) });
+      }
+    }
     if (!reg) this.regs++;
     target[slot] = { t: st.t, a: st.a, v: del ? undefined : v, del };
     // kontejnerové razítko předků (a u pořadí i samotného uzlu)
@@ -264,7 +320,19 @@ function val(n: Node): unknown {
 }
 function compute(n: Node): unknown {
   const leafLive = n.leaf && !n.leaf.del;
-  if (leafLive && (!n.ct || !newer(n.ct, n.leaf!))) return n.leaf!.v;
+  if (leafLive && n.kids && Array.isArray(n.leaf!.v)) {
+    // vektor: celé pole + novější zápisy jednotlivých složek
+    let out: unknown[] | null = null;
+    for (const [s, k] of n.kids) {
+      if (!s.startsWith(TUP) || !k.leaf || k.leaf.del || !newer(k.leaf, n.leaf)) continue;
+      const i = Number(s.slice(1));
+      const base = n.leaf!.v as unknown[];
+      if (!(i >= 0 && i < base.length)) continue;
+      (out ??= [...base])[i] = k.leaf.v;
+    }
+    if (out) return out;
+  }
+  if (leafLive && (!n.ct || !newer(n.ct, n.leaf!) || onlyTupleKids(n))) return n.leaf!.v;
   if (n.order && !n.order.del) {
     const ids = (n.order.v as string[]) ?? [];
     const out: unknown[] = [];
@@ -297,7 +365,7 @@ function compute(n: Node): unknown {
   if (n.kids) {
     let obj: Record<string, unknown> | null = null;
     for (const [s, k] of n.kids) {
-      if (s.startsWith(EL)) continue;
+      if (s.startsWith(EL) || s.startsWith(TUP)) continue;
       const v = val(k);
       if (v === undefined) continue;
       (obj ??= {})[s] = v;
@@ -305,6 +373,11 @@ function compute(n: Node): unknown {
     if (obj) return obj;
   }
   return leafLive ? n.leaf!.v : undefined;
+}
+function onlyTupleKids(n: Node): boolean {
+  if (!n.kids || n.order) return false;
+  for (const s of n.kids.keys()) if (!s.startsWith(TUP)) return false;
+  return true;
 }
 function elemVal(k: Node): unknown {
   if (!k.dirty) return k.cache;
@@ -319,4 +392,178 @@ function elemVal(k: Node): unknown {
     }
   k.cache = obj;
   return obj;
+}
+
+/* ───────── operace na obyčejném stromu JSON (historie aplikace, místní stav) ───────── */
+const SKIP = Symbol("skip");
+/**
+ * Použije operace (z `diff`) na obyčejný strom JSON – bez razítek, s copy-on-write (nezměněné větve drží identitu).
+ * Slouží k přenesení cizí změny do MÍSTNÍHO stavu a do kroků historie (L11 – Zpět vrací jen moje kroky): kroky Zpět/Znovu
+ * dostanou kolegovu změnu, takže Ctrl+Z ji nevrátí. Operace na prvek, který v daném stavu není (smazaný), se přeskočí;
+ * pořadí pole s id se srovná podle operace a prvky, které v ní nejsou (vložené jen místně), zůstanou za svým předchůdcem.
+ */
+export function applyOps(root: unknown, ops: Op[]): unknown {
+  const fresh = new WeakSet<object>();
+  const own = <T extends object>(o: T): T => {
+    if (fresh.has(o)) return o;
+    const c = (Array.isArray(o) ? [...o] : { ...o }) as T;
+    fresh.add(c);
+    return c;
+  };
+  const orders = new Map<string, string[]>();
+  /** projde cestu a na jejím konci zavolá `fn`; `create` = chybějící objekty po cestě založit */
+  const upd = (node: unknown, segs: string[], i: number, fn: (v: unknown) => unknown, create: boolean): unknown => {
+    if (i === segs.length) return fn(node);
+    const seg = segs[i];
+    if (seg.startsWith(TUP)) {
+      const k = Number(seg.slice(1));
+      if (!Array.isArray(node) || !(k >= 0 && k < node.length) || i !== segs.length - 1) return SKIP;
+      const nv = fn(node[k]);
+      if (nv === node[k] || nv === undefined) return node;
+      const arr = own(node);
+      arr[k] = nv;
+      return arr;
+    }
+    if (seg.startsWith(EL)) {
+      if (!Array.isArray(node)) return SKIP;
+      const id = seg.slice(1);
+      const idx = node.findIndex((e) => isPlain(e) && e.id === id);
+      if (idx < 0) return SKIP;
+      const cur = node[idx];
+      const nv = upd(cur, segs, i + 1, fn, create);
+      if (nv === SKIP || nv === cur) return nv === SKIP ? SKIP : node;
+      const arr = own(node);
+      if (nv === undefined) arr.splice(idx, 1);
+      else arr[idx] = nv;
+      return arr;
+    }
+    let obj: Record<string, unknown>;
+    if (isPlain(node)) obj = node;
+    else if (create) obj = {};
+    else return node === undefined ? node : SKIP;
+    const cur = obj[seg];
+    const nv = upd(cur, segs, i + 1, fn, create);
+    if (nv === SKIP) return SKIP;
+    if (nv === cur && obj === node) return node;
+    const o = obj === node ? own(obj) : obj;
+    if (!fresh.has(o)) fresh.add(o);
+    if (nv === undefined) {
+      delete o[seg];
+      // jako replika: objekt, kterému zmizely všechny položky, zanikne
+      for (const _k in o) return o;
+      return undefined;
+    }
+    o[seg] = nv;
+    return o;
+  };
+  let r = root;
+  const run = (path: string, fn: (v: unknown) => unknown, create: boolean) => {
+    const segs = path ? path.split(SEP) : [];
+    const nv = upd(r, segs, 0, fn, create);
+    if (nv !== SKIP) r = nv;
+  };
+  for (const op of ops) {
+    const path = op[1];
+    switch (op[0]) {
+      case "s": {
+        const v = op[2];
+        run(path, (cur) => (leafEq(cur, v) ? cur : v), true);
+        break;
+      }
+      case "d":
+        run(path, () => undefined, false);
+        break;
+      case "o": {
+        const ids = op[2];
+        if (ids === null) {
+          run(path, () => undefined, false);
+          break;
+        }
+        orders.set(path, ids);
+        run(path, (cur) => (Array.isArray(cur) ? reorder(cur, ids) : []), true);
+        break;
+      }
+      case "l": {
+        const cut = path.lastIndexOf(SEP);
+        const parent = cut < 0 ? "" : path.slice(0, cut);
+        const id = path.slice(cut + 1).slice(1);
+        const alive = op[2] === 1;
+        run(
+          parent,
+          (cur) => {
+            const arr = Array.isArray(cur) ? cur : alive ? [] : cur;
+            if (!Array.isArray(arr)) return cur;
+            const idx = arr.findIndex((e) => isPlain(e) && e.id === id);
+            if (alive) {
+              if (idx >= 0) return cur;
+              const ord = orders.get(parent);
+              let at = arr.length;
+              if (ord) {
+                const k = ord.indexOf(id);
+                for (let j = k + 1; k >= 0 && j < ord.length; j++) {
+                  const x = arr.findIndex((e) => isPlain(e) && e.id === ord[j]);
+                  if (x >= 0) {
+                    at = x;
+                    break;
+                  }
+                }
+              }
+              const out = [...arr];
+              out.splice(at, 0, { id });
+              fresh.add(out);
+              fresh.add(out[at] as object);
+              return out;
+            }
+            if (idx < 0) return cur;
+            const out = [...arr];
+            out.splice(idx, 1);
+            fresh.add(out);
+            return out;
+          },
+          alive,
+        );
+        break;
+      }
+    }
+  }
+  return r;
+}
+/** pole s id seřazené podle `ids`; prvky mimo `ids` zůstanou za svým (původním) předchůdcem */
+function reorder(cur: unknown[], ids: string[]): unknown[] {
+  const byId = new Map<string, unknown>();
+  for (const e of cur) if (isPlain(e) && typeof e.id === "string") byId.set(e.id, e);
+  const out: unknown[] = [];
+  const used = new Set<string>();
+  for (const id of ids) {
+    const e = byId.get(id);
+    if (e === undefined || used.has(id)) continue;
+    used.add(id);
+    out.push(e);
+  }
+  let prev: unknown = undefined;
+  for (const e of cur) {
+    const id = isPlain(e) && typeof e.id === "string" ? e.id : null;
+    if (id !== null && used.has(id)) {
+      prev = e;
+      continue;
+    }
+    const at = prev === undefined ? 0 : out.indexOf(prev) + 1;
+    out.splice(at, 0, e);
+    prev = e;
+  }
+  return out.length === cur.length && out.every((e, i) => e === cur[i]) ? cur : out;
+}
+/** hodnota na cestě (úseky SEP, prvek pole s id = EL + id) */
+export function getPath(root: unknown, path: string): unknown {
+  let n = root;
+  for (const seg of path ? path.split(SEP) : []) {
+    if (seg.startsWith(EL)) {
+      if (!Array.isArray(n)) return undefined;
+      const id = seg.slice(1);
+      n = n.find((e) => isPlain(e) && e.id === id);
+    } else if (seg.startsWith(TUP)) n = Array.isArray(n) ? n[Number(seg.slice(1))] : undefined;
+    else n = isPlain(n) ? n[seg] : undefined;
+    if (n === undefined) return undefined;
+  }
+  return n;
 }

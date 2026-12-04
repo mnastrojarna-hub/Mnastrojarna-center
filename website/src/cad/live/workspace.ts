@@ -6,6 +6,7 @@
  * zdrojovou záložkou. Dokumenty se předávají tytéž objekty (bez kopie) – rozdíl repliky pak prochází jen změněné větve.
  */
 import type { CadDoc } from "../types";
+import { applyOps, diff, type Op } from "./replica";
 
 export type WsTab = { id: string; kind: "part" | "assembly" | "drawing" | "draft"; title: string; src?: string; doc?: CadDoc };
 export type LiveWorkspace = { tabs: WsTab[] };
@@ -26,6 +27,22 @@ export function buildWorkspace(tabs: AppTab[], active: string, present: CadDoc, 
   return { tabs: out };
 }
 
+/** historie záložky (cad-app.tsx `hist`) */
+export type HistLike = { past: CadDoc[]; present: CadDoc; future: CadDoc[] };
+/**
+ * Přenese cizí změnu dokumentu (rozdíl `prev` → `next` společného stavu) do místní historie (L4 + L11):
+ *  – současný stav dostane jen tu změnu (moje rozepsané / ještě neodeslané změny zůstanou),
+ *  – kroky Zpět i Znovu ji dostanou taky → Ctrl+Z vrátí jen můj krok, kolegovu práci ne.
+ */
+export function rebaseHist<H extends HistLike>(h: H, prev: CadDoc, next: CadDoc, ops?: Op[]): H {
+  if (prev === next) return h;
+  const o = ops ?? diff(prev, next);
+  if (!o.length) return h;
+  const map = (d: CadDoc) => applyOps(d, o) as CadDoc;
+  const present = h.present === prev ? next : map(h.present);
+  return { ...h, past: h.past.map(map), present, future: h.future.map(map) };
+}
+
 export function isWorkspace(w: unknown): w is LiveWorkspace {
   return !!w && typeof w === "object" && Array.isArray((w as LiveWorkspace).tabs);
 }
@@ -35,26 +52,44 @@ export function isWorkspace(w: unknown): w is LiveWorkspace {
  * účastníka (mimo relaci) zůstanou. Dokument se mění jen u záložek, kde se opravdu změnil (identita objektu).
  * `sessionIds` = záložky, které do relace patřily dosud (zmizí-li z plochy, zavřou se i místně).
  * Vrátí nový seznam záložek, případně nový dokument aktivního záznamu a novou aktivní záložku (zavřená aktivní).
+ *
+ * `prevRemote` = společný stav těsně před touto změnou (L4/L11): je-li znám, přenese se do záložky jen ROZDÍL prev → nový
+ * (současný stav i kroky Zpět/Znovu – `rebaseHist`), takže moje neodeslané změny zůstanou a Zpět kolegovu práci nevrátí.
+ * U aktivního záznamu se rozdíl vrátí v `rebase` (aplikace ho použije funkčně na nejnovější `hist`). Bez `prevRemote`
+ * (první příchod, obnovení zakladatele) se dokument nahradí celý.
  */
 export function applyWorkspace(
   local: { tabs: AppTab[]; tabId: string; active: string; present: CadDoc },
   remote: LiveWorkspace,
   sessionIds: Set<string>,
   newId: () => string,
-): { tabs: AppTab[]; present: CadDoc | null; tabId: string | null; ids: Set<string> } {
+  prevRemote?: LiveWorkspace | null,
+): { tabs: AppTab[]; present: CadDoc | null; rebase: { prev: CadDoc; next: CadDoc } | null; tabId: string | null; ids: Set<string> } {
   const remoteIds = new Set(remote.tabs.map((t) => t.id));
   const byId = new Map(local.tabs.map((t) => [t.id, t]));
+  const prevById = new Map((prevRemote?.tabs ?? []).map((t) => [t.id, t]));
   const own = local.tabs.filter((t) => !remoteIds.has(t.id) && !sessionIds.has(t.id));
   const next: AppTab[] = [];
   let present: CadDoc | null = null;
+  let rebase: { prev: CadDoc; next: CadDoc } | null = null;
   for (const r of remote.tabs) {
     if (r.kind === "drawing" || !r.doc) continue;
     const cur = byId.get(r.id);
     const curDoc = cur ? (cur.id === local.active ? local.present : cur.hist.present) : null;
     if (cur) {
-      const changed = curDoc !== r.doc;
-      if (changed && cur.id === local.active) present = r.doc;
-      next.push({ ...cur, kind: r.kind, title: r.title, hist: changed ? { ...cur.hist, present: r.doc } : cur.hist });
+      const prevDoc = prevRemote ? prevById.get(r.id)?.doc : undefined;
+      const active = cur.id === local.active;
+      let hist = cur.hist;
+      if (prevDoc && prevDoc === r.doc) {
+        // tuto záložku změna nezasáhla – místní stav (i neodeslané změny) beze změny
+      } else if (prevDoc) {
+        if (active) rebase = { prev: prevDoc, next: r.doc };
+        else hist = rebaseHist(cur.hist, prevDoc, r.doc);
+      } else if (curDoc !== r.doc) {
+        if (active) present = r.doc;
+        hist = { ...cur.hist, present: r.doc };
+      }
+      next.push({ ...cur, kind: r.kind, title: r.title, hist });
     } else next.push({ id: r.id, kind: r.kind, title: r.title, hist: { past: [], present: r.doc, future: [] }, docId: newId() });
   }
   // výkresové záložky sdílejí historii zdrojové
@@ -73,5 +108,5 @@ export function applyWorkspace(
   const tabs = [...own, ...list];
   let tabId: string | null = null;
   if (!tabs.some((t) => t.id === local.tabId)) tabId = (list[0] ?? tabs[0])?.id ?? null;
-  return { tabs, present, tabId, ids: new Set(list.map((t) => t.id)) };
+  return { tabs, present, rebase, tabId, ids: new Set(list.map((t) => t.id)) };
 }

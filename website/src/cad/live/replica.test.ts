@@ -1,6 +1,6 @@
 // Vlna 24 kolo 5 (K13): replika dokumentu – rozdíl, slévání po položkách, snímek, shoda stavů při libovolném pořadí.
 import { describe, expect, it } from "vitest";
-import { diff, isKeyed, Replica, type OpBatch } from "./replica";
+import { applyOps, diff, EL, getPath, isKeyed, OVERWRITE_WINDOW_MS, Replica, SEP, TUP, type OpBatch } from "./replica";
 
 const doc = <T,>(features: T[], extra: Record<string, unknown> = {}) => ({ app: "mnastrojarna-cad", version: 2, name: "Díl", material: "ocel", features, ...extra });
 const box = (id: string, size = [40, 20, 10]) => ({ id, name: `Kvádr ${id}`, type: "box", size, position: [0, 0, 0], mode: "new" });
@@ -16,7 +16,10 @@ describe("replika dokumentu (trvalá vrstva)", () => {
     const a = doc([box("b1"), box("b2")]);
     const b = { ...a, features: [a.features[0], { ...(a.features[1] as object), size: [50, 20, 10] }] };
     const ops = diff(a, b);
-    expect(ops).toEqual([["s", "features\u001f\u001eb2\u001fsize", [50, 20, 10]]]);
+    // vektor (rozměr) se mění po složkách
+    expect(ops).toEqual([["s", "features\u001f\u001eb2\u001fsize\u001f\u001d0", 50]]);
+    // změna délky pole = celý registr
+    expect(diff(a, { ...a, features: [a.features[0], { ...(a.features[1] as object), size: [50, 20] }] })).toEqual([["s", "features\u001f\u001eb2\u001fsize", [50, 20]]]);
   });
   it("A → B přes dávky: B má přesně dokument A (vložení, změna, smazání, přesun, prázdné pole)", () => {
     const A = new Replica("A");
@@ -153,5 +156,127 @@ describe("replika dokumentu (trvalá vrstva)", () => {
     expect(after.name).toBe("Nový");
     expect(after.features).toBe(before.features);
     expect(after.drawings).toBe(before.drawings);
+  });
+});
+
+describe("operace na obyčejném stromu (applyOps – místní stav a historie, L4 / L11)", () => {
+  it("applyOps(a, diff(a, b)) = b pro náhodné dokumenty; nezměněné větve drží identitu", () => {
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    let d: Record<string, unknown> = doc([box("b1"), box("b2")], { props: { number: "V-1" }, drawings: [{ id: "d1", annotations: [{ id: "a1", v: 1 }] }] });
+    for (let i = 0; i < 300; i++) {
+      const n = JSON.parse(JSON.stringify(d)) as { features: { id: string; size: number[]; name: string }[]; props?: Record<string, unknown>; drawings: { annotations: { id: string; v: number }[] }[]; name: string };
+      const x = rnd();
+      if (x < 0.2 && n.features.length) n.features[Math.floor(rnd() * n.features.length)].size[Math.floor(rnd() * 3)] = Math.round(rnd() * 100);
+      else if (x < 0.35) n.features.splice(Math.floor(rnd() * (n.features.length + 1)), 0, box(`n${i}`));
+      else if (x < 0.5 && n.features.length) n.features.splice(Math.floor(rnd() * n.features.length), 1);
+      else if (x < 0.6 && n.features.length > 1) n.features.reverse();
+      else if (x < 0.7) n.props = rnd() < 0.3 ? undefined : { ...(n.props ?? {}), author: `A${i}` };
+      else if (x < 0.85) n.drawings[0].annotations.push({ id: `a${i}`, v: i });
+      else if (x < 0.95 && n.drawings[0].annotations.length) n.drawings[0].annotations.shift();
+      else n.name = `D${i}`;
+      const next = JSON.parse(JSON.stringify(n)) as Record<string, unknown>;
+      const got = applyOps(d, diff(d, next)) as Record<string, unknown>;
+      expect(got).toEqual(next);
+      if (JSON.stringify((d as { drawings: unknown }).drawings) === JSON.stringify(next.drawings)) expect(got.drawings).toBe(d.drawings);
+      d = got;
+    }
+  });
+  it("cizí změna přenesená do starších stavů: prvek smazaný jen místně se přeskočí, místní vložení zůstane na svém místě", () => {
+    const base = doc([box("a"), box("b")]);
+    const remote = diff(base, { ...base, features: [base.features[0], { ...base.features[1], size: [1, 2, 3] }, box("z")] });
+    // starší místní stav: navíc prvek „y“ mezi a a b
+    const mine = { ...base, features: [base.features[0], box("y"), base.features[1]] };
+    const got = applyOps(mine, remote) as { features: { id: string; size: number[] }[] };
+    expect(got.features.map((f) => f.id)).toEqual(["a", "y", "b", "z"]);
+    expect(got.features[2].size).toEqual([1, 2, 3]);
+    expect(got.features[0]).toBe(base.features[0]);
+    // stav, ve kterém „b“ už není (místně smazáno): změna pole b se přeskočí, nový prvek z přibude
+    const gone = applyOps({ ...base, features: [base.features[0]] }, remote) as { features: { id: string }[] };
+    expect(gone.features.map((f) => f.id)).toEqual(["a", "z"]);
+  });
+  it("getPath najde hodnotu podle id prvku", () => {
+    const d = doc([box("a"), box("b", [5, 6, 7])]);
+    expect(getPath(d, `features${SEP}${EL}b${SEP}size`)).toEqual([5, 6, 7]);
+    expect(getPath(d, `features${SEP}${EL}x${SEP}size`)).toBeUndefined();
+  });
+});
+
+describe("vektor po složkách (rozměr kvádru: délka × šířka naráz)", () => {
+  it("dva lidé mění různé složky téhož rozměru → platí obojí; táž složka = pozdější; celé pole novější přebije starší složky", () => {
+    let t = 1;
+    const now = () => t;
+    const A = new Replica("A", now);
+    const B = new Replica("B", now);
+    const base = doc([box("b1")]);
+    B.apply(A.commitLocal(base)!);
+    t = 5;
+    const a = A.commitLocal({ ...base, features: [{ ...base.features[0], size: [70, 20, 10] }] })!;
+    const b = B.commitLocal({ ...base, features: [{ ...base.features[0], size: [40, 20, 7] }] })!;
+    A.apply(b);
+    B.apply(a);
+    expect(A.value()).toEqual(B.value());
+    expect((A.value() as { features: { size: number[] }[] }).features[0].size).toEqual([70, 20, 7]);
+    expect(A.takeOverwrites()).toHaveLength(0);
+    // snímek nese složky taky
+    const D = new Replica("D");
+    D.load(A.dump());
+    expect(D.value()).toEqual(A.value());
+    // celé pole (jiná délka) novějším razítkem: starší složky už neplatí
+    t = 9;
+    B.apply(A.commitLocal({ ...base, features: [{ ...base.features[0], size: [1, 2] }] })!);
+    expect((B.value() as { features: { size: number[] }[] }).features[0].size).toEqual([1, 2]);
+    // applyOps (místní stav) zná složky
+    const plain = { size: [1, 2, 3] };
+    expect(applyOps(plain, diff(plain, { size: [1, 5, 3] }))).toEqual({ size: [1, 5, 3] });
+    expect(getPath({ size: [4, 5] }, `size${SEP}${TUP}1`)).toBe(5);
+  });
+});
+
+describe("přepsaná vlastní změna (L4)", () => {
+  it("totéž pole naráz: kdo má starší razítko, dostane zprávu (moje → jejich); u pozdějšího žádná", () => {
+    let t = 1000;
+    const now = () => t;
+    const A = new Replica("A", now);
+    const B = new Replica("B", now);
+    const base = doc([box("b1")]);
+    B.apply(A.commitLocal(base)!);
+    t = 2000;
+    const a = A.commitLocal({ ...base, features: [{ ...base.features[0], size: [20, 20, 10] }] })!;
+    t = 2001;
+    const b = B.commitLocal({ ...base, features: [{ ...base.features[0], size: [22, 20, 10] }] })!;
+    A.apply(b);
+    B.apply(a);
+    expect(A.value()).toEqual(B.value());
+    const oa = A.takeOverwrites();
+    expect(oa).toHaveLength(1);
+    expect(oa[0]).toMatchObject({ kind: "set", mine: 20, theirs: 22, by: "B" });
+    expect(B.takeOverwrites()).toHaveLength(0);
+    // stará vlastní hodnota (mimo okno) – běžná práce, žádná zpráva
+    t = 2001 + OVERWRITE_WINDOW_MS + 10;
+    A.apply(B.commitLocal({ ...(B.value() as object), name: "nové" })!);
+    t += 5;
+    B.apply(A.commitLocal({ ...(A.value() as object), material: "hliník" })!);
+    t += OVERWRITE_WINDOW_MS + 10;
+    A.apply(B.commitLocal({ ...(B.value() as object), material: "mosaz" })!);
+    expect(A.takeOverwrites()).toHaveLength(0);
+  });
+  it("smazání prvku, který jsem právě upravoval → zpráva „del“ s prvkem a jeho polohou", () => {
+    let t = 1;
+    const now = () => t;
+    const A = new Replica("A", now);
+    const B = new Replica("B", now);
+    const base = doc([box("b1"), box("b2"), box("b3")]);
+    B.apply(A.commitLocal(base)!);
+    t = 10;
+    const edit = B.commitLocal({ ...base, features: [base.features[0], { ...base.features[1], size: [9, 9, 9] }, base.features[2]] })!;
+    t = 11;
+    const del = A.commitLocal({ ...base, features: [base.features[0], base.features[2]] })!;
+    B.apply(del);
+    A.apply(edit);
+    expect(A.value()).toEqual(B.value());
+    const o = B.takeOverwrites();
+    expect(o).toHaveLength(1);
+    expect(o[0]).toMatchObject({ kind: "del", by: "A", index: 1, mine: { id: "b2", size: [9, 9, 9] } });
   });
 });

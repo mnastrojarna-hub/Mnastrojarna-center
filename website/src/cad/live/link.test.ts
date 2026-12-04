@@ -125,6 +125,19 @@ describe("pracovní plocha relace (všechny záložky)", () => {
     const same = applyWorkspace({ tabs: r.tabs, tabId: "t1", active: "t1", present: p2 }, { tabs: [{ id: "t1", kind: "part", title: "Díl", doc: p2 }] }, r.ids, id);
     expect(same.present).toBeNull();
     expect(same.tabs.find((t) => t.id === "t1")!.hist).toBe(r.tabs.find((t) => t.id === "t1")!.hist);
+    // se známým předchozím stavem (prev): aktivní záznam dostane jen rozdíl (rebase), neaktivní záložka přepsanou historii
+    const p3 = { ...p2, name: "Díl 3" } as typeof p2;
+    const reb = applyWorkspace({ tabs: r.tabs, tabId: "t1", active: "t1", present: p2 }, { tabs: [{ id: "t1", kind: "part", title: "Díl 3", doc: p3 }] }, r.ids, id, { tabs: [{ id: "t1", kind: "part", title: "Díl", doc: p2 }] });
+    expect(reb.present).toBeNull();
+    expect(reb.rebase).toEqual({ prev: p2, next: p3 });
+    const other = applyWorkspace({ tabs: r.tabs, tabId: "m1", active: "m1", present: mine.hist.present }, { tabs: [{ id: "t1", kind: "part", title: "Díl 3", doc: p3 }] }, r.ids, id, { tabs: [{ id: "t1", kind: "part", title: "Díl", doc: p2 }] });
+    expect(other.rebase).toBeNull();
+    expect(other.tabs.find((t) => t.id === "t1")!.hist.present).toBe(p3);
+    // prev = nový stav (záložku změna nezasáhla) → beze změny, i když se místní dokument liší (neodeslaná vlastní změna)
+    const mineLocal = { ...p2, name: "rozepsáno" } as typeof p2;
+    const keep = applyWorkspace({ tabs: r.tabs, tabId: "t1", active: "t1", present: mineLocal }, { tabs: [{ id: "t1", kind: "part", title: "Díl", doc: p2 }] }, r.ids, id, { tabs: [{ id: "t1", kind: "part", title: "Díl", doc: p2 }] });
+    expect(keep.present).toBeNull();
+    expect(keep.rebase).toBeNull();
     // zakladatel zavře díl i výkres → zmizí i u účastníka, aktivní se přepne na vlastní
     const closed = applyWorkspace({ tabs: r.tabs, tabId: "t1", active: "t1", present: p2 }, { tabs: [] }, r.ids, id);
     expect(closed.tabs.map((t) => t.id)).toEqual(["m1"]);

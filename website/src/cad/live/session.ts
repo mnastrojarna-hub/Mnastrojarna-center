@@ -35,7 +35,7 @@ import {
   utf8,
   verifyBytes,
 } from "./crypto";
-import { Replica, type OpBatch, type RegDump } from "./replica";
+import { applyOps, EL, getPath, Replica, SEP, type Op, type OpBatch, type Overwrite, type RegDump } from "./replica";
 import type { LiveConnState, LiveRoom, LiveTransport, PresenceState, WireMsg } from "./transport";
 
 export type LiveRole = "owner" | "edit" | "view";
@@ -67,7 +67,11 @@ export type LiveNotice =
   | { kind: "forged"; from: string; what: string }
   | { kind: "version"; peer: LivePeer }
   | { kind: "readonly" };
-export type LiveEndWhy = "ended" | "revoked" | "expired" | "left";
+export type LiveEndWhy = "ended" | "revoked" | "expired" | "left" | "removed";
+/** přepsaná vlastní změna (L4) – zpráva „Petr změnil 20 → 22“ s Vrátit moji */
+export type LiveConflict = Overwrite & { id: number; byName: string; at: number };
+/** záznam změny v relaci (kdo co změnil – L11): k = set / add / del / order, p = cesta v pracovní ploše */
+export type LiveChange = { id: number; at: number; by: string; name: string; me: boolean; items: { k: "set" | "add" | "del" | "order"; p: string }[]; more: number };
 export type LiveJoinFail = "notfound" | "revoked" | "expired" | "full" | "version" | "network";
 export class LiveJoinError extends Error {
   constructor(readonly reason: LiveJoinFail) {
@@ -107,7 +111,10 @@ export type LiveOptions = {
   log?: (m: string) => void;
 };
 type Events = {
-  workspace: (w: unknown, info: { from: string; reset: boolean }) => void;
+  /** nový společný stav; `prev` = stav těsně před touto změnou (aplikace přenese do místního stavu jen rozdíl prev → w) */
+  workspace: (w: unknown, info: { from: string; reset: boolean; prev?: unknown }) => void;
+  conflict: (c: LiveConflict) => void;
+  log: (list: LiveChange[]) => void;
   peers: (peers: LivePeer[]) => void;
   state: (s: LiveConnState) => void;
   eph: (peerId: string, eph: LiveEph) => void;
@@ -468,7 +475,13 @@ export class LiveSession {
         if (!batch || !Array.isArray(batch.ops)) return;
         const gap = this.noteN(f, n);
         if (gap !== null) this.requestFrom(f, gap);
-        if (this.rep.apply(batch)) this.changed(f, false);
+        this.commitPending();
+        const prev = this.rep.value();
+        if (this.rep.apply(batch)) {
+          this.changed(f, false, prev);
+          this.logBatch(f, batch);
+        }
+        this.noteOverwrites();
         return;
       }
       case "sn":
@@ -482,7 +495,10 @@ export class LiveSession {
           for (const [p, n] of Object.entries(b.seen as Record<string, number>)) if (p !== this.me && !this.recvN.has(p) && typeof n === "number") this.coverN(p, n);
         const first = !this.synced;
         this.synced = true;
-        if (this.rep.load(regs, reset) || first) this.changed(f, reset);
+        this.commitPending();
+        const prev = this.rep.value();
+        if (this.rep.load(regs, reset) || first) this.changed(f, reset, first ? undefined : prev);
+        this.noteOverwrites();
         return;
       }
       case "nd":
@@ -521,13 +537,107 @@ export class LiveSession {
   ping() {
     void this.post("pg", { t: this.now() });
   }
-  private changed(from: string, reset: boolean) {
+  private changed(from: string, reset: boolean, prev?: unknown) {
     // před prvním snímkem jen dílčí stav (dávky, které předběhly snímek) – aplikaci by dal neúplný dokument
     if (!this.hasState) return;
     this.stats.applied++;
     this.stats.lastApplyAt = this.now();
     this.stats.lastApplyFrom = from;
-    this.emit("workspace", this.rep.value(), { from, reset });
+    this.emit("workspace", this.rep.value(), { from, reset, ...(prev !== undefined && !reset ? { prev } : {}) });
+  }
+
+  /* ───────── přepsané vlastní změny (L4) a záznam změn (L11) ───────── */
+  private conflictSeq = 0;
+  private conflicts = new Map<number, LiveConflict>();
+  private names = new Map<string, string>();
+  private nameOf(id: string): string {
+    if (id === this.me) return this.name;
+    for (const p of this.allPeers()) if (p.id === id) return p.name;
+    return this.names.get(id) ?? "?";
+  }
+  private noteOverwrites() {
+    for (const o of this.rep.takeOverwrites()) {
+      const c: LiveConflict = { ...o, id: ++this.conflictSeq, byName: this.nameOf(o.by), at: this.now() };
+      this.conflicts.set(c.id, c);
+      if (this.conflicts.size > 30) this.conflicts.delete(this.conflicts.keys().next().value as number);
+      this.emit("conflict", c);
+    }
+  }
+  /** otevřené zprávy o přepsání */
+  openConflicts(): LiveConflict[] {
+    return [...this.conflicts.values()];
+  }
+  dismissConflict(id: number) {
+    this.conflicts.delete(id);
+  }
+  /**
+   * „Vrátit moji“ (L4): moje přepsaná hodnota (nebo smazaný prvek na původní místo) se zapíše znovu – novější razítko,
+   * u všech. Vrátí false, když už nejde (prvek mezitím zmizel, nahlížející, konec relace).
+   */
+  revertConflict(id: number): boolean {
+    const c = this.conflicts.get(id);
+    this.conflicts.delete(id);
+    if (!c || !this.canWrite || this.closed || !this.hasState) return false;
+    this.commitPending();
+    const prev = this.rep.value();
+    let next: unknown;
+    if (c.kind === "set") next = applyOps(prev, [c.mine === undefined ? ["d", c.path] : ["s", c.path, c.mine]]);
+    else {
+      const cut = c.path.lastIndexOf(SEP);
+      const parentPath = cut < 0 ? "" : c.path.slice(0, cut);
+      const id = c.path.slice(cut + 1).slice(EL.length);
+      const arr = getPath(prev, parentPath);
+      const list = Array.isArray(arr) ? [...arr] : [];
+      if (!c.mine || list.some((e) => (e as { id?: unknown })?.id === id)) return false;
+      list.splice(Math.min(c.index ?? list.length, list.length), 0, c.mine);
+      next = applyOps(prev, [["s", parentPath, list]]);
+    }
+    const b = this.rep.commitLocal(next);
+    if (!b) return false;
+    this.sendBatch(b, this.now());
+    this.emit("workspace", this.rep.value(), { from: this.me, reset: false, prev });
+    return true;
+  }
+  private logSeq = 0;
+  private changeLog: LiveChange[] = [];
+  /** záznam změn relace (nejnovější poslední) – kdo co změnil */
+  changes(): LiveChange[] {
+    return this.changeLog.slice();
+  }
+  private logBatch(by: string, b: OpBatch) {
+    const els = new Set<string>();
+    const arrs = new Set<string>();
+    for (const op of b.ops)
+      if (op[0] === "l") {
+        els.add(op[1]);
+        arrs.add(op[1].slice(0, Math.max(0, op[1].lastIndexOf(SEP))));
+      }
+    const under = (p: string) => {
+      for (const e of els) if (p.startsWith(e + SEP)) return true;
+      return false;
+    };
+    const items: LiveChange["items"] = [];
+    const seen = new Set<string>();
+    let more = 0;
+    for (const op of b.ops as Op[]) {
+      let it: LiveChange["items"][number] | null = null;
+      if (op[0] === "l") it = { k: op[2] ? "add" : "del", p: op[1] };
+      else if (op[0] === "o") it = op[2] && !arrs.has(op[1]) ? { k: "order", p: op[1] } : null;
+      else if (!under(op[1])) it = { k: op[0] === "d" ? "del" : "set", p: op[1] };
+      if (!it || seen.has(it.k + it.p)) continue;
+      seen.add(it.k + it.p);
+      if (items.length < 6) items.push(it);
+      else more++;
+    }
+    if (!items.length) return;
+    const last = this.changeLog[this.changeLog.length - 1];
+    // psaní / tažení: souvislé změny téhož od téhož člověka = jeden záznam
+    if (last && last.by === by && this.now() - last.at < 3000 && last.items.length === items.length && last.items.every((x, i) => x.k === items[i].k && x.p === items[i].p)) last.at = this.now();
+    else {
+      this.changeLog.push({ id: ++this.logSeq, at: this.now(), by, name: this.nameOf(by), me: by === this.me, items, more });
+      if (this.changeLog.length > 80) this.changeLog.splice(0, this.changeLog.length - 80);
+    }
+    this.emit("log", this.changes());
   }
   /** zapíše přijatou dávku `n` od `f`; vrátí pořadí, po kterém chybí (díra), jinak null */
   private noteN(f: string, n: number): number | null {
@@ -584,7 +694,7 @@ export class LiveSession {
     void this.sendSnapshot(false);
   }
   private async sendSnapshot(reset: boolean) {
-    await this.sendBlobsFor(this.rep.value());
+    this.queueBlobs(this.rep.value());
     const seen: Record<string, number> = {};
     for (const [p, r] of this.recvN) seen[p] = r.hi;
     // „rs“ (nahradit celé) jen zakladatel po F5 – podepsané jeho klíčem, editor ho podvrhnout neumí
@@ -643,6 +753,7 @@ export class LiveSession {
     }
     for (const id of this.knownPeers) if (!ids.has(id)) this.emit("notice", { kind: "left", peer: { id, name: "", color: 0, role: "view", ver: "", eph: {}, me: false } });
     this.knownPeers = new Set([...ids].filter((x) => x !== this.me));
+    for (const p of list) this.names.set(p.id, p.name);
     // barvy: při shodě s účastníkem s menším id si vezmu první volnou (rozlišitelné barvy pro 10 lidí)
     const others = list.filter((p) => !p.me);
     if (others.some((p) => p.color === this.color && p.id < this.me)) {
@@ -692,6 +803,15 @@ export class LiveSession {
   }
   /** odešle čekající místní změnu hned (testy, odchod) */
   async flush(): Promise<void> {
+    this.commitPending();
+    await this.outq;
+  }
+  /**
+   * Zapíše čekající místní změnu do repliky HNED (synchronně) a zařadí ji k odeslání. Volá se i před každou cizí dávkou
+   * (L4): moje změna má být v replice dřív, než se na ni položí cizí – jinak by ji pozdější odeslání starého stavu přepsalo
+   * zpátky (a kolegova změna by se ztratila).
+   */
+  private commitPending(): void {
     if (this.flushTimer) clearTimeout(this.flushTimer);
     this.flushTimer = null;
     const p = this.pendingLocal;
@@ -712,27 +832,32 @@ export class LiveSession {
     const b = this.rep.commitLocal(p.w);
     if (this.needReset) {
       this.needReset = false;
-      await this.sendSnapshot(true);
+      void this.sendSnapshot(true);
       return;
     }
-    if (!b) return;
-    await this.sendBlobsFor(b.ops.map((o) => (o[0] === "s" ? o[2] : null)));
+    if (b) this.sendBatch(b, p.at);
+  }
+  /** dávka vlastních změn: data importů (jednou), pak dávka s pořadovým číslem; zápis do záznamu změn */
+  private sendBatch(b: OpBatch, at: number) {
+    this.queueBlobs(b.ops.map((o) => (o[0] === "s" ? o[2] : null)));
     const n = ++this.opsN;
     this.sentBuf.push({ n, b });
     if (this.sentBuf.length > 300) this.sentBuf.splice(0, this.sentBuf.length - 300);
-    await this.post("op", { n, b });
-    // měření zpoždění (e2e, ladění): kdy vznikla místní změna a kdy odešla
-    this.stats.lastOpLocalAt = p.at;
-    this.stats.lastOpSentAt = this.now();
+    void this.post("op", { n, b }).then(() => {
+      // měření zpoždění (e2e, ladění): kdy vznikla místní změna a kdy odešla
+      this.stats.lastOpLocalAt = at;
+      this.stats.lastOpSentAt = this.now();
+    });
+    this.logBatch(this.me, b);
   }
-  private async sendBlobsFor(v: unknown) {
+  private queueBlobs(v: unknown) {
     if (!this.blobs) return;
     for (const ref of this.blobs.refsIn(v)) {
       if (this.sentBlobs.has(ref)) continue;
       const bytes = this.blobs.get(ref);
       if (!bytes) continue;
       this.sentBlobs.add(ref);
-      await this.post("bl", { id: ref, d: b64u(bytes) });
+      void this.post("bl", { id: ref, d: b64u(bytes) });
     }
   }
   /** společný stav pracovní plochy */

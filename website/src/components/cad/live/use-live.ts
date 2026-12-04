@@ -21,8 +21,11 @@ export type LiveHost = {
   /** id záznamu s aktuální historií (výkres → zdrojová záložka) */
   activeEntry: () => string;
   present: () => CadDoc;
-  /** zapíše změnu ze společné plochy (záložky; nová aktivní záložka; nový dokument aktivního záznamu – bez kroku Zpět) */
-  apply: (r: { tabs: AppTab[]; present: CadDoc | null; tabId: string | null }) => void;
+  /**
+   * zapíše změnu ze společné plochy (záložky; nová aktivní záložka; u aktivního záznamu buď `rebase` = cizí rozdíl prev → next
+   * do současného stavu i kroků Zpět/Znovu (L11), nebo `present` = nahradit celý dokument – vše bez kroku Zpět)
+   */
+  apply: (r: { tabs: AppTab[]; present: CadDoc | null; rebase: { prev: CadDoc; next: CadDoc } | null; tabId: string | null }) => void;
   activate: (tabId: string) => void;
   camera: () => unknown;
   setCamera: (c: unknown) => void;
@@ -141,14 +144,14 @@ export function useLive(host: LiveHost) {
         setInvites(l);
         saveHost();
       });
-      const onWorkspace = (w: unknown) => {
+      const onWorkspace = (w: unknown, info?: { prev?: unknown }) => {
         if (!isWorkspace(w)) return;
         const h = hostRef.current;
         const first = !firstApply.current && !s.isOwner;
         const local = { tabs: h.tabs(), tabId: h.tabId(), active: h.activeEntry(), present: h.present() };
         // první příchod: prázdnou vlastní záložku („Nový díl“) nahradí dokumenty relace
         if (first) local.tabs = local.tabs.filter((t) => t.kind === "drawing" || h.hasContent(t.id === local.active ? local.present : t.hist.present));
-        const r = applyWorkspace(local, w, sessionIds.current, uidLocal);
+        const r = applyWorkspace(local, w, sessionIds.current, uidLocal, !first && isWorkspace(info?.prev) ? info.prev : null);
         sessionIds.current = r.ids;
         if (first) {
           firstApply.current = true;
