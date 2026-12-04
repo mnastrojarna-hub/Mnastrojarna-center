@@ -574,7 +574,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
     await step('ux2-u12-weld', async () => {
       const log = await run(['nový díl "Deska W"', 'kvádr 100 50 10', 'nový díl "Žebro W"', 'kvádr 10 50 40', 'nová sestava "Rám W"', 'vložit "Deska W" ukotvit', 'vložit "Žebro W" v 45 0 10'].join('\n'));
       ok(!/^✗/m.test(String(log)), 'U12: sestava Deska W + Žebro W (dotýkají se)');
-      await idle(); await p.waitForTimeout(2500);
+      await idle(); await run('zobraz přizpůsobit'); await p.waitForTimeout(2500);
       await p.keyboard.press('Escape');
       const rb = await ribbonBtn('Svary');
       ok(/Značka svaru/.test(await rb.innerText()), `U12: pás karet Sestava › Svary › „${(await rb.innerText()).trim()}“`);
@@ -590,7 +590,8 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       const prev = await p.locator('[data-weld-preview]').innerText();
       ok(/a5/.test(prev) && /135/.test(prev), `U12: náhled značky z voleb dialogu („${prev}“)`);
       let okEdge = null; let far = null; const tried = [];
-      for (let i = 0; i < 12 && !okEdge; i++) {
+      // od posledních hran (nahoře žebra – mimo spoj, chyba v dialogu) k hranám spoje dole
+      for (let i = 11; i >= 0 && !okEdge; i--) {
         const h = await scr('Žebro W', 'edge', i);
         if (!h || !(await canvasAt(h))) continue;
         await p.locator('[data-asm-pick="weld-a"]').click(); await p.waitForTimeout(250);
@@ -619,7 +620,8 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       ok(!!w && w.a === ids['Žebro W'] && w.b === ids['Deska W'] && okEdge && w.ref === okEdge.aLab && w.sym.size === 5 && w.sym.process === '135', `U12: data značky = výběr klikem a volby dialogu (${JSON.stringify(w && { a: w.a === ids['Žebro W'], b: w.b === ids['Deska W'], ref: w.ref, size: w.sym.size, process: w.sym.process })})`);
       ok((await p.locator('[data-weld-list]').getAttribute('data-weld-list')) === '1', 'U12: seznam značek sestavy v dialogu (1)');
       const txt = String(await run('sestava svary'));
-      ok(/Koutový a5 135/.test(txt) && /Žebro W × #1 Deska W|Žebro W/.test(txt), `U12: totéž v textu (${txt.split('\n').slice(-1)[0].trim()})`);
+      const wl = txt.split('\n').find((l) => /Koutový/.test(l)) || '';
+      ok(/Žebro W × #1 Deska W · Koutový a5 135/.test(wl), `U12: totéž v textu (${wl.trim()})`);
       await p.screenshot({ path: S + 'ux2-u12-dialog.png' });
       // výkres sestavy: značka na listu
       await p.getByRole('button', { name: 'Výkres', exact: true }).first().click().catch(() => {});
@@ -719,7 +721,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       const canvasAt = (h) => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', [h.x, h.y]);
       const log = await run(['nový díl "Deska M"', 'kvádr 100 50 10', 'nový díl "Žebro M"', 'kvádr 10 50 40', 'nová sestava "Rám M"', 'vložit "Deska M" ukotvit', 'vložit "Žebro M" v 45 0 10'].join('\n'));
       ok(!/^✗/m.test(log), 'telefon U12: sestava Deska M + Žebro M');
-      await idle(); await p.waitForTimeout(2500);
+      await idle(); await run('zobraz přizpůsobit'); await p.waitForTimeout(2500);
       let btn = p.locator('[data-ribbon-group="Svary"] button').first();
       if (!(await btn.isVisible().catch(() => false))) { await p.getByRole('button', { name: 'Sestava', exact: true }).first().tap().catch(() => {}); await p.waitForTimeout(400); }
       await btn.scrollIntoViewIfNeeded().catch(() => {});
@@ -736,10 +738,10 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
         await p.locator('[data-asm-pick="weld-a"]').tap(); await p.waitForTimeout(350);
         compactSeen = compactSeen || (await p.locator('[data-weld-compact="1"]').count()) > 0;
         const h = await scr('Žebro M', 'edge', i);
-        if (!h || !(await canvasAt(h))) { await p.locator('[data-asm-pick="weld-a"]').tap(); await p.waitForTimeout(200); continue; }
+        if (!h || !(await canvasAt(h))) { tried.push(`E${i + 1}:${h ? 'zakrytá' : 'mimo'}`); await p.locator('[data-asm-pick="weld-a"]').tap(); await p.waitForTimeout(200); continue; }
         await p.touchscreen.tap(h.x, h.y); await p.waitForTimeout(800);
         const aLab = await p.locator('[data-weld-a]').getAttribute('data-weld-a').catch(() => null);
-        if (!aLab) { if (await p.locator('[data-asm-pick="weld-a"][data-asm-pick-active]').count()) await p.locator('[data-asm-pick="weld-a"]').tap(); continue; }
+        if (!aLab) { tried.push(`E${i + 1}:nevybrána`); if (await p.locator('[data-asm-pick="weld-a"][data-asm-pick-active]').count()) await p.locator('[data-asm-pick="weld-a"]').tap(); continue; }
         await p.locator('[data-asm-pick="weld-b"]').tap(); await p.waitForTimeout(350);
         let hb = null;
         for (let j = 0; j < 6 && !hb; j++) { const x = await scr('Deska M', 'face', j); if (x && await canvasAt(x)) hb = x; }
@@ -758,9 +760,11 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       const sw = await p.evaluate(() => document.documentElement.scrollWidth);
       ok(sw <= 391, `telefon U12: bez vodorovného posunu stránky (${sw} px)`);
       await p.screenshot({ path: S + 'm-ux2-u12.png' });
-      await p.locator('[data-weld-del="1"]').scrollIntoViewIfNeeded().catch(() => {});
-      await p.locator('[data-weld-del="1"]').tap(); await p.waitForTimeout(800);
-      ok(!((await getDoc()).asmWelds || []).length, 'telefon U12: Smazat klepnutím značku odebere');
+      if (await p.locator('[data-weld-del="1"]').count()) {
+        await p.locator('[data-weld-del="1"]').scrollIntoViewIfNeeded().catch(() => {});
+        await p.locator('[data-weld-del="1"]').tap(); await p.waitForTimeout(800);
+      }
+      ok(!!okEdge && !((await getDoc()).asmWelds || []).length, 'telefon U12: Smazat klepnutím značku odebere');
     });
     ok(!errs.length, `telefon: bez chyb stránky (${errs.slice(0, 3).join(' | ')})`);
     await ctx.close();
