@@ -696,7 +696,8 @@ export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone
       )}
       {v?.kind === "datum" && (
         <>
-          <DatumPick value={v.featureId} allowed={allowedDatums} onChange={(featureId) => onChange({ ...v, featureId })} />
+          {/* TG2-CS-ROVINA: i souřadný systém (jeho rovina XY) */}
+          <DatumPick value={v.featureId} types={["datum", "csys"]} placeholder={tr("— vyberte pomocnou rovinu / souř. systém (XY) —")} allowed={allowedDatums} onChange={(featureId) => onChange({ ...v, featureId })} />
           <NumIn label={tr("Odsazení")} value={v.offset ?? 0} onChange={(offset) => onChange({ ...v, offset })} />
         </>
       )}

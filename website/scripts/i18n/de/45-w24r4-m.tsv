@@ -1,0 +1,47 @@
+# vlna 24, kolo 4, stopa m – modelování, reference, proměnné, souřadný systém jako rovina skici
+— vyberte pomocnou rovinu / souř. systém (XY) —	— Hilfsebene / Koordinatensystem (XY) wählen —
+, osa Y skici {0}	, Skizzen-Y-Achse {0}
+{0} – rovina XY	{0} – XY-Ebene
+na rovině XY souřadného systému „{0}“	auf der XY-Ebene des Koordinatensystems „{0}“
+Souřadné systémy	Koordinatensysteme
+Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.	Koordinatensystem „{0}“ lässt sich nicht auflösen – Ursprung und Achsen prüfen.
+Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina "Souřadný systém 1").	Ein Koordinatensystem erzeugt keine Geometrie. Sein Ursprung dient als Punkt („Hilfspunkt“), seine Z-Achse als Achse („Hilfsachse“) und seine XY-Ebene als Skizzenebene (Skizze → „… – XY-Ebene“, Ebenendefinition „Hilfsebene“ oder in der Konsole skizze ebene "Koordinatensystem 1").
+souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}	Koordinatensystem: Ursprung {0} · X-Achse {1} · Y-Achse {2} · Z-Achse {3}
+ – přepsáno i v: {0}	 – auch umgeschrieben in: {0}
+✓ proměnná {0} přejmenována na {1}{2}	✓ Variable {0} umbenannt in {1}{2}
+✓ vazba {0} = {1} u „{2}“ zrušena – ponechána aktuální hodnota {3}	✓ Bindung {0} = {1} bei „{2}“ aufgehoben – aktueller Wert {3} bleibt
+parametr {0} prvku „{1}“ není vázaný na proměnné – vázané: {2}	Parameter {0} von „{1}“ ist nicht an Variablen gebunden – gebunden: {2}
+proměnná odvázat "<prvek>" <parametr> – např. proměnná odvázat "Kvádr 1" size.1 (parametr si nechá aktuální hodnotu)	variable lösen "<Element>" <Parameter> – z. B. variable lösen "Quader 1" size.1 (der Parameter behält seinen aktuellen Wert)
+proměnná přejmenovat <starý název> <nový název> – např. proměnná přejmenovat delka L	variable umbenennen <alter Name> <neuer Name> – z. B. variable umbenennen laenge L
+Bod leží mimo křivku (nejblíže {0} mm) – rovina kolmá na křivku potřebuje bod na křivce: vyberte vrchol nebo bod na hraně (střed hrany, bod v % délky).	Der Punkt liegt nicht auf der Kurve (nächster Abstand {0} mm) – eine Ebene senkrecht zur Kurve braucht einen Punkt auf der Kurve: Eckpunkt oder Punkt auf der Kante wählen (Kantenmitte, Punkt bei % der Länge).
+Osa X roviny je rovnoběžná s normálou – zadejte směr X, který s normálou svírá úhel (např. kolmý).	Die X-Achse der Ebene ist parallel zur Normalen – eine X-Richtung im Winkel zur Normalen angeben (z. B. senkrecht).
+Směr náběhu šablonování: normála plochy „{0}“ (R {1} mm) není jeden směr – v každém bodě pláště je jiná. Zvolte rovinnou plochu, hranu, tečnu křivky nebo vektor; osu válce zadejte volbou „Podél hrany / osy válce“.	Anlaufrichtung der Ausformung: die Normale von „{0}“ (R {1} mm) ist keine einzelne Richtung – sie ist an jedem Punkt der Mantelfläche anders. Ebene Fläche, Kante, Kurventangente oder Vektor wählen; die Zylinderachse über „Entlang Kante / Zylinderachse“ angeben.
+Před zrcadlením tu nejsou žádné prvky s nástrojovým tělesem (vysunutí, rotace, primitiva, díry, tažení, šablonování, text…) – celé těleso zrcadlí vestavěné Zrcadlení.	Vor dem Spiegeln gibt es keine Elemente mit Werkzeugkörper (Extrusionen, Rotationen, Grundkörper, Bohrungen, Sweeps, Ausformungen, Text…) – den ganzen Körper spiegelt das eingebaute Spiegeln.
+Zahrne: {0} – jiné prvky než ty, které zakládají těleso, tu nejsou, zrcadlí se proto ony (jako při ručním výběru).	Umfasst: {0} – außer den körperbildenden Elementen gibt es keine weiteren, daher werden diese gespiegelt (wie bei manueller Auswahl).
+ (ve výkresu není)	 (nicht in der Zeichnung)
+{0} položek · dráha {1}{2} · {3} · zarovnat {4}	{0} Elemente · Pfad {1}{2} · {3} · ausrichten {4}
+{0} položek · vyplnění {1} · střed {2} · otáčet {3}	{0} Elemente · Füllwinkel {1} · Mitte {2} · drehen {3}
+✓ asociativní polární pole {0} položek po {1}: vložení {2} bloku „{3}“ (počet, úhel vyplnění, střed a otáčení v panelu vlastností; „rozložit {2}“ = samostatné kopie)	✓ assoziative polare Reihe mit {0} Elementen je {1}: Einfügung {2} des Blocks „{3}“ (Anzahl, Füllwinkel, Mitte und Drehung im Eigenschaftenfenster; „ursprung {2}“ = einzelne Kopien)
+✓ asociativní pole po dráze {0}: {1} položek, vložení {2} bloku „{3}“ (počet / vzdálenost položek a zarovnání v panelu vlastností, položky se přepočtou z aktuální dráhy; „rozložit {2}“ = samostatné kopie)	✓ assoziative Pfadreihe entlang {0}: {1} Elemente, Einfügung {2} des Blocks „{3}“ (Anzahl / Abstand und Ausrichtung im Eigenschaftenfenster, Elemente werden aus dem aktuellen Pfad neu berechnet; „ursprung {2}“ = einzelne Kopien)
+Dráha pole	Reihenpfad
+dráha pole {0} ve výkresu není – pole nejde přepočítat (rozložit = samostatné kopie)	Reihenpfad {0} ist nicht in der Zeichnung – die Reihe kann nicht neu berechnet werden (ursprung = einzelne Kopien)
+Otáčet položky	Elemente drehen
+počet položek musí být 2–100 000	Anzahl der Elemente muss 2–100 000 sein
+Polární pole	Polare Reihe
+Polární pole {0} položek po {1}	Polare Reihe mit {0} Elementen je {1}
+polární pole kolem středu: počet položek, úhel vyplnění (360 = rovnoměrně po kruhu), otáčet položky; volba Asociativní = jedno vložení bloku s parametry pole v panelu vlastností (rozložit = kopie)	polare Reihe um eine Mitte: Anzahl der Elemente, Füllwinkel (360 = gleichmäßig im Kreis), Elemente drehen; Option Assoziativ = eine Blockeinfügung mit den Reihenparametern im Eigenschaftenfenster (ursprung = Kopien)
+pole kopií vybraných entit: obdélníkové (sloupce, řádky, vzdálenosti, úhel), polární (střed, počet, úhel vyplnění, otáčet) nebo po dráze (rozdělit / měřit, zarovnat); na konci volba Asociativní = jedno vložení bloku s parametry pole	Reihe von Kopien der gewählten Objekte: rechteckig (Spalten, Zeilen, Abstände, Winkel), polar (Mitte, Anzahl, Füllwinkel, drehen) oder entlang eines Pfads (teilen / messen, ausrichten); am Ende Option Assoziativ = eine Blockeinfügung mit den Reihenparametern
+Pole po dráze	Pfadreihe
+pole po dráze (úsečka, oblouk, křivka, spline, elipsa): Rozdělit = počet položek, Měřit = vzdálenost; základní bod = začátek dráhy; zarovnat s tečnou; volba Asociativní = jedno vložení svázané s dráhou (počet / vzdálenost a zarovnání v panelu vlastností)	Pfadreihe (Linie, Bogen, Polylinie, Spline, Ellipse): Teilen = Anzahl, Messen = Abstand; Basispunkt = Pfadanfang; an Tangente ausrichten; Option Assoziativ = eine mit dem Pfad verknüpfte Einfügung (Anzahl / Abstand und Ausrichtung im Eigenschaftenfenster)
+Pole po dráze {0}: {1} položek	Pfadreihe entlang {0}: {1} Elemente
+pole-po-dráze e1 "" e5 rozdělit 8 ano [asociativní] | pole-po-dráze e1 e5@0,0 měřit 25 ne	reihepfad e1 "" e5 teilen 8 ja [assoziativ] | reihepfad e1 e5@0,0 messen 25 nein
+pole-polární e1 0,0 6 [360] [ano | ne] [asociativní]	reihepolar e1 0,0 6 [360] [ja | nein] [assoziativ]
+Položky po dráze	Elemente entlang Pfad
+Položky pole	Reihenelemente
+rozdělit na {0}	teilen in {0}
+Střed pole	Reihenmitte
+Úhel vyplnění	Füllwinkel
+Vzdálenost položek	Elementabstand
+vzdálenost položek musí být kladná	Elementabstand muss positiv sein
+Zarovnat s dráhou	Am Pfad ausrichten
+po {0}	je {0}

@@ -47,7 +47,7 @@ function MirrorForm({ f, doc, onChange }: ExtFormProps) {
         const pv = mirrorAllPreview(doc, f.id);
         return (
           <p className="text-[11.5px] text-ink-700/60" data-mirror-all-preview>
-            {pv.included.length ? tr("Zahrne: {0}.", pv.included.join(", ")) : tr("Nezahrne nic – kromě prvků, které zakládají těleso, tu nejsou žádné prvky.")}{" "}
+            {pv.copiesBase ? tr("Zahrne: {0} – jiné prvky než ty, které zakládají těleso, tu nejsou, zrcadlí se proto ony (jako při ručním výběru).", pv.included.join(", ")) : pv.included.length ? tr("Zahrne: {0}.", pv.included.join(", ")) : tr("Nezahrne nic – kromě prvků, které zakládají těleso, tu nejsou žádné prvky.")}{" "}
             {pv.skipped.length ? tr("Vynechá prvky zakládající těleso: {0} (celé těleso zrcadlí příkaz Zrcadlení).", pv.skipped.join(", ")) : ""}
           </p>
         );

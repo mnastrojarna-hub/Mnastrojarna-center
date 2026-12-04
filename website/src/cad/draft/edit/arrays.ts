@@ -1,16 +1,17 @@
 /**
- * BALÍK 1 (edit) – POLE (obdélníkové – kopie nebo asociativní vložení; polární, po dráze – neasociativní kopie), ROZDĚLIT (DIVIDE) a ROZMĚŘIT (MEASURE):
+ * BALÍK 1 (edit) – POLE (obdélníkové, polární i po dráze – kopie nebo asociativní vložení, QA3-U77), ROZDĚLIT (DIVIDE) a ROZMĚŘIT (MEASURE):
  * body nebo bloky v rovnoměrných délkových odstupech po objektu.
  */
 import { tr } from "../../i18n";
 import { kw, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
-import { add, angleOf, boxUnion, deg, emptyBox, isEmptyBox, mul, rad, xfMove, xfMul, xfRotate, type Affine } from "../geom";
+import { add, angleOf, boxUnion, deg, emptyBox, isEmptyBox, mul, rad, xfMove, xfRotate, type Affine } from "../geom";
 import { entityBox, kindOf } from "../kinds";
 import type { DraftBlock, DraftEntity, NewEntity, Vec2 } from "../model";
-import type { DInsert } from "../layout/types";
+import type { DInsert, DInsertArr } from "../layout/types";
 import { attribsFor, blockAttDefs, findBlock } from "../layout/blocks";
 import { nearEnd } from "./cut";
 import { editCurve, type EC } from "./param";
+import { arrItem, pathStations, pathXfs, polarItems, polarXfs } from "../layout/insert-arr";
 import { doneSel, editState, EK, entityAfterSelect, kc, nothing, pickObjects, transformIds, unlocked, askKw } from "./shared";
 
 /** obálka výběru */
@@ -139,21 +140,32 @@ function* rectArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
 
 // ---------------------------------------------------------------- polární
 
-/** transformace polárního pole: n položek, vyplněný úhel [°] (360 = celý kruh), otáčet položky */
-export function polarXfs(center: Vec2, n: number, fillDeg: number, rotate: boolean, ref: Vec2): Affine[] {
-  const full = Math.abs(Math.abs(fillDeg) - 360) < 1e-9;
-  const step = full ? fillDeg / n : fillDeg / (n - 1);
-  const out: Affine[] = [];
-  for (let k = 1; k < n; k++) {
-    const m = xfRotate(rad(step * k), center);
-    if (rotate) out.push(m);
-    else {
-      // bez otáčení: posun referenčního bodu výběru na otočenou polohu
-      const r = [m[0] * ref[0] + m[2] * ref[1] + m[4], m[1] * ref[0] + m[3] * ref[1] + m[5]];
-      out.push(xfMove(r[0] - ref[0], r[1] - ref[1]));
-    }
-  }
-  return out;
+export { pathXfs, polarXfs };
+
+/**
+ * QA3-U77: asociativní polární pole / pole po dráze = blok „POLE-n“ se zdrojovými objekty (základní bod bloku = referenční
+ * bod výběru, resp. základní bod dráhy) a JEDNO vložení s parametry pole a položkami (layout/insert-arr.ts). Parametry se
+ * mění v panelu vlastností vložení, „rozložit“ vrátí samostatné kopie ve stejných polohách jako pole kopií.
+ */
+function assocArray(c: CmdCtx, ids: string[], base: Vec2, arr: Omit<DInsertArr, "items">, items: (ins: DInsert) => DInsertArr["items"]): { insert: string; block: string; items: number } {
+  const src = ids.map((id) => c.tx.get(id)).filter((e): e is DraftEntity => !!e && e.type !== "viewport");
+  if (!src.length) throw new Error(tr("pole: nic k vložení do asociativního pole"));
+  let k = 1;
+  while (findBlock(c.tx.model, `POLE-${k}`)) k++;
+  const blk: DraftBlock = { name: `POLE-${k}`, base, entities: src.map((e) => ({ ...e, id: c.tx.newId() }) as DraftEntity), desc: tr("asociativní pole") } as DraftBlock;
+  const ins0 = { type: "insert", block: blk.name, p: base, sx: 1, sy: 1, rot: 0 } as DInsert;
+  const full: DInsertArr = { ...arr, items: items(ins0) } as DInsertArr;
+  for (const e of src) c.tx.remove(e.id);
+  c.tx.setModel((m) => ({ ...m, blocks: [...(m.blocks ?? []), blk] }));
+  const id = c.tx.add({ ...ins0, arr: full, layer: src[0].layer } as unknown as NewEntity);
+  return { insert: id, block: blk.name, items: 1 + full.items.length };
+}
+
+/** potvrzení pole: Vytvořit (kopie) / Asociativní (jedno vložení s parametry v panelu vlastností) */
+function* askAssoc(msg: string): Generator<Prompt, boolean | null, Input> {
+  const ok = yield { k: "kw", msg, kw: [ARR_KW.ok, ARR_KW.assoc], def: "ok" };
+  if (ok.k !== "kw") return null;
+  return ok.id === "associative";
 }
 
 function* polarArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
@@ -172,15 +184,25 @@ function* polarArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
   const rot = !(r.k === "kw" && r.id === "no");
   const b = selBox(c, ids);
   const ref: Vec2 = b ? [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] : C;
-  const xfs = polarXfs(C, cnt.v, f.v, rot, ref);
-  const n = copies(c, ids, xfs);
   const full = Math.abs(Math.abs(f.v) - 360) < 1e-9;
-  c.out("items", cnt.v);
-  c.out("step", full ? f.v / cnt.v : f.v / (cnt.v - 1));
   // U107: malý nenulový krok (100000 položek / 360°) se nesmí vypsat jako 0°
   const step = full ? f.v / cnt.v : f.v / (cnt.v - 1);
   const stepTxt = c.fmt.ang(step);
-  c.log(tr("✓ polární pole {0} položek po {1}: {2} nových entit", cnt.v, step !== 0 && !/[1-9]/.test(stepTxt) ? `${+step.toPrecision(4)}°` : stepTxt, n));
+  const stepShown = step !== 0 && !/[1-9]/.test(stepTxt) ? `${+step.toPrecision(4)}°` : stepTxt;
+  // QA3-U77: Vytvořit = kopie (výchozí, Enter), Asociativní = jedno vložení s parametry pole v panelu vlastností
+  const assoc = yield* askAssoc(tr("Polární pole {0} položek po {1}", cnt.v, stepShown));
+  if (assoc === null) return;
+  c.out("items", cnt.v);
+  c.out("step", step);
+  if (assoc) {
+    const r = assocArray(c, ids, ref, { kind: "polar", center: C, n: cnt.v, fill: f.v, rotate: rot }, (ins) => polarItems(ins, { center: C, n: cnt.v, fill: f.v, rotate: rot }));
+    c.out("insert", r.insert);
+    c.out("block", r.block);
+    c.log(tr("✓ asociativní polární pole {0} položek po {1}: vložení {2} bloku „{3}“ (počet, úhel vyplnění, střed a otáčení v panelu vlastností; „rozložit {2}“ = samostatné kopie)", cnt.v, stepShown, r.insert, r.block));
+    return;
+  }
+  const n = copies(c, ids, polarXfs(C, cnt.v, f.v, rot, ref));
+  c.log(tr("✓ polární pole {0} položek po {1}: {2} nových entit", cnt.v, stepShown, n));
 }
 
 // ---------------------------------------------------------------- po dráze
@@ -189,18 +211,6 @@ const isPath = (c: CmdCtx) => (e: DraftEntity) => {
   const ec = editCurve(e, kc(c));
   return !!ec && Number.isFinite(ec.lo) && Number.isFinite(ec.hi);
 };
-
-/** transformace pole po dráze: položky v délkách `s` od začátku, základní bod B, zarovnat s tečnou */
-export function pathXfs(ec: EC, s: number[], B: Vec2, align: boolean): Affine[] {
-  const u0 = ec.lo;
-  const t0 = angleOf(ec.tan(u0));
-  return s.map((len) => {
-    const u = ec.atLen(u0, len);
-    const P = ec.at(u);
-    const mv = xfMove(P[0] - B[0], P[1] - B[1]);
-    return align ? xfMul(xfRotate(angleOf(ec.tan(u)) - t0, P), mv) : mv;
-  });
-}
 
 function* pathArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
   const p = yield* entityAfterSelect(c, tr("Vyberte dráhu"), isPath(c));
@@ -224,28 +234,38 @@ function* pathArray(c: CmdCtx, ids: string[]): Generator<Prompt, void, Input> {
     method = m.id;
     break;
   }
-  let s: number[] = [];
+  let count = 6;
+  let dist = L / 5;
   if (method === "divide") {
     const n = yield { k: "int", msg: tr("Zadejte počet položek po dráze"), def: 6, min: 2, max: 100000 };
     if (n.k !== "num") return;
-    const step = ec.periodic ? L / n.v : L / (n.v - 1);
-    for (let i = 1; i < n.v; i++) s.push(step * i);
+    count = n.v;
   } else {
     const d = yield { k: "dist", msg: tr("Zadejte vzdálenost položek"), min: 1e-9, def: L / 5 };
     if (d.k !== "num") return;
-    for (let x = d.v; x <= L + 1e-9 * Math.max(1, L); x += d.v) s.push(Math.min(x, L));
-    if (s.length > 100000) throw new Error(tr("pole by mělo víc než 100 000 položek"));
+    dist = d.v;
   }
-  if (ec.periodic) s = s.filter((x) => x < L - 1e-9);
-  // základní bod mimo začátek dráhy: zdroj na stanici 0 neleží → i tam patří kopie (B79)
+  // stanice: rozdělit / měřit, uzavřená dráha bez zdvojení konce; základní bod mimo začátek dráhy → kopie i na stanici 0 (B79)
+  const s = pathStations(ec, method === "measure" ? "measure" : "divide", count, dist, B);
   const P0 = ec.at(ec.lo);
   const offPath = Math.hypot(B[0] - P0[0], B[1] - P0[1]) > 1e-9 * Math.max(1, L);
-  if (offPath) s.unshift(0);
   const a = yield* askKw(tr("Zarovnat položky s dráhou?"), [EK.yes, EK.no], "yes");
   const align = !(a.k === "kw" && a.id === "no");
-  const n = copies(c, ids, pathXfs(ec, s, B, align));
   const items = offPath ? s.length : s.length + 1;
+  // QA3-U77: Vytvořit = kopie (výchozí, Enter), Asociativní = jedno vložení svázané s dráhou (parametry v panelu vlastností)
+  const assoc = yield* askAssoc(tr("Pole po dráze {0}: {1} položek", path.id, items));
+  if (assoc === null) return;
   c.out("items", items);
+  if (assoc) {
+    const xfs = pathXfs(ec, s, B, align);
+    // položky = obraz vložení (bod vložení = základní bod B) každou transformací pole kopií
+    const r = assocArray(c, ids, B, { kind: "path", path: path.id, method: method === "measure" ? "measure" : "divide", count, dist, base: B, align }, (ins) => xfs.map((X) => arrItem(ins, X)));
+    c.out("insert", r.insert);
+    c.out("block", r.block);
+    c.log(tr("✓ asociativní pole po dráze {0}: {1} položek, vložení {2} bloku „{3}“ (počet / vzdálenost položek a zarovnání v panelu vlastností, položky se přepočtou z aktuální dráhy; „rozložit {2}“ = samostatné kopie)", path.id, items, r.insert, r.block));
+    return;
+  }
+  const n = copies(c, ids, pathXfs(ec, s, B, align));
   c.log(tr("✓ pole po dráze {0}: {1} položek, {2} nových entit", path.id, items, n));
 }
 
@@ -256,7 +276,7 @@ registerCommand({
   names: { cs: ["pole"], en: ["array"], de: ["reihe"] },
   alias: ["AR"],
   group: "modify",
-  desc: () => tr("pole kopií vybraných entit: obdélníkové (sloupce, řádky, vzdálenosti, úhel), polární (střed, počet, úhel vyplnění, otáčet) nebo po dráze (rozdělit / měřit, zarovnat)"),
+  desc: () => tr("pole kopií vybraných entit: obdélníkové (sloupce, řádky, vzdálenosti, úhel), polární (střed, počet, úhel vyplnění, otáčet) nebo po dráze (rozdělit / měřit, zarovnat); na konci volba Asociativní = jedno vložení bloku s parametry pole"),
   usage: () => tr("pole e1 obdélníkové 4 3 20 15 | pole e1 polární 0,0 6 360 ano | pole e1 dráha e5 rozdělit 8 ano"),
   run: function* (c): CmdGen {
     const ids = unlocked(c, yield* pickObjects(c, tr("Vyberte objekty pole")));
@@ -288,8 +308,8 @@ registerCommand({
   id: "ARRAYPOLAR",
   names: { cs: ["pole-polární", "pole-polarni"], en: ["arraypolar"], de: ["reihepolar", "reihe-polar"] },
   group: "modify",
-  desc: () => tr("polární pole kolem středu: počet položek, úhel vyplnění (360 = rovnoměrně po kruhu), otáčet položky"),
-  usage: () => tr("pole-polární e1 0,0 6 [360] [ano | ne]"),
+  desc: () => tr("polární pole kolem středu: počet položek, úhel vyplnění (360 = rovnoměrně po kruhu), otáčet položky; volba Asociativní = jedno vložení bloku s parametry pole v panelu vlastností (rozložit = kopie)"),
+  usage: () => tr("pole-polární e1 0,0 6 [360] [ano | ne] [asociativní]"),
   run: function* (c): CmdGen {
     const ids = unlocked(c, yield* pickObjects(c, tr("Vyberte objekty pole")));
     if (!ids.length) return nothing(c);
@@ -302,8 +322,8 @@ registerCommand({
   id: "ARRAYPATH",
   names: { cs: ["pole-po-dráze", "pole-po-draze"], en: ["arraypath"], de: ["reihepfad", "reihe-pfad"] },
   group: "modify",
-  desc: () => tr("pole po dráze (úsečka, oblouk, křivka, spline, elipsa): Rozdělit = počet položek, Měřit = vzdálenost; základní bod = začátek dráhy; zarovnat s tečnou"),
-  usage: () => tr("pole-po-dráze e1 \"\" e5 rozdělit 8 ano | pole-po-dráze e1 e5@0,0 měřit 25 ne"),
+  desc: () => tr("pole po dráze (úsečka, oblouk, křivka, spline, elipsa): Rozdělit = počet položek, Měřit = vzdálenost; základní bod = začátek dráhy; zarovnat s tečnou; volba Asociativní = jedno vložení svázané s dráhou (počet / vzdálenost a zarovnání v panelu vlastností)"),
+  usage: () => tr("pole-po-dráze e1 \"\" e5 rozdělit 8 ano [asociativní] | pole-po-dráze e1 e5@0,0 měřit 25 ne"),
   run: function* (c): CmdGen {
     const ids = unlocked(c, yield* pickObjects(c, tr("Vyberte objekty pole")));
     if (!ids.length) return nothing(c);

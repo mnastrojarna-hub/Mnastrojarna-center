@@ -426,7 +426,7 @@ describe("kontrola 1 – Zrcadlit prvky „Všechny dosavadní prvky“: bez zá
     expect(errs(all)).toEqual([]);
     expect(all.metrics!.volume).toBeCloseTo(80000 - 2 * Math.PI * 16 * 20, 0); // 77 989 mm³
   });
-  it("základní těleso s operací Přidat (bez tělesa před ním) se také vynechá; jen základní těleso = srozumitelná chyba", async () => {
+  it("základní těleso s operací Přidat (bez tělesa před ním) se také vynechá; jen základní těleso se zrcadlí jako při ručním výběru (MIRROR-05)", async () => {
     const b: Feature = { ...box([100, 40, 20]), mode: "add" } as Feature;
     const h = holeAt(20, 20);
     const all = await buildDoc(doc([b, h, ext(doc([b, h]), "adv.mirrorFeatures", { all: true, plane: "YZ", offset: 50 })]));
@@ -434,7 +434,9 @@ describe("kontrola 1 – Zrcadlit prvky „Všechny dosavadní prvky“: bez zá
     const sk = sketch("Profil", XY, [rect(10, 10, 20, 20)]);
     const tw = ext(doc([sk]), "adv.twist", { sketch: sk.id, height: 10, angle: 45, mode: "new" });
     const only = await buildDoc(doc([sk, tw, ext(doc([sk, tw]), "adv.mirrorFeatures", { all: true, plane: "YZ", offset: 50 })]));
-    expect(errs(only)[0]).toMatch(/základního tělesa/);
+    // MIRROR-05 (vlna 24, kolo 4): kromě prvků zakládajících těleso tu nic není → „Všechny“ je zrcadlí jako ruční výběr (dřív chyba)
+    expect(errs(only)).toEqual([]);
+    expect(only.metrics!.volume).toBeCloseTo(2000, 0);
     // výslovně vybrané základní těleso se zrcadlí dál (uživatel ho zaškrtl)
     const pick = await buildDoc(doc([sk, tw, ext(doc([sk, tw]), "adv.mirrorFeatures", { features: [tw.id], plane: "YZ", offset: 50 })]));
     expect(pick.metrics!.volume).toBeCloseTo(2000, 0);

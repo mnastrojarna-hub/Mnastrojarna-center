@@ -74,7 +74,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5\` · \`… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]\` | poloha a osa **odkazem** u všech primitiv i u \`závit\` – viz „Primitiva – poloha a osa odkazem“ |
 | \`skica XY|XZ|YZ [odsazení N]: entita; entita…\` | skica na základní rovině; entity i na dalších řádcích |
 | \`skica počátek x y z normála nx ny nz [osax ux uy uz]: …\` | skica na obecné rovině (viz „Souřadnice skici ve 3D“) |
-| \`skica plocha F3|horní|+X [odsazení N] [obráceně]: …\` · \`skica rovina "Rovina 1" [odsazení N]: …\` | skica na rovinné ploše modelu (číslem nebo pravidlem) nebo na pomocné rovině – viz „Vazby a kóty ve skice textem“ |
+| \`skica plocha F3|horní|+X [odsazení N] [obráceně]: …\` · \`skica rovina "Rovina 1" [odsazení N]: …\` | skica na rovinné ploše modelu (číslem nebo pravidlem), na pomocné rovině nebo na rovině XY souřadného systému (\`skica rovina "Souřadný systém 1"\`) – viz „Vazby a kóty ve skice textem“ |
 | \`obdélník W H [v x y]\` / \`obdélník W H roh x y\` | obdélník středem (výchozí počátek) nebo rohem |
 | \`kružnice D [v x y]\` / \`kružnice poloměr r\` | kružnice |
 | \`mnohoúhelník N D [v x y]\` · \`drážka L W [úhel a]\` · \`úsečka x1 y1 x2 y2\` · \`bod x y\` · \`elipsa rx ry\` | další entity; předpona \`pomocná\` = konstrukční |
@@ -291,7 +291,8 @@ Na ně odkazují vazby a kóty:
 (\`window.mncad.hints()\`, Ctrl+Shift+L; F1 = první plocha), nebo pravidlem jako u skořepiny: \`skica plocha horní\`,
 \`skica plocha +X\`, \`skica plocha spodní\` (pravidlo musí vybrat právě jednu rovinnou plochu, jinak chyba vypíše rovinné
 plochy s normálami a středy). \`odsazení N\` posune rovinu po normále, \`obráceně\` otočí normálu. \`skica rovina "Rovina 1"
-[odsazení N]\` = pomocná rovina (prvek datum) podle názvu. Rovina je **asociativní** (při změně modelu se přepočítá; plocha
+[odsazení N]\` = pomocná rovina (prvek datum) podle názvu; \`skica rovina "Souřadný systém 1"\` = rovina XY souřadného systému
+(osa X skici = osa X systému, protokol vypíše i osu Y skici). Rovina je **asociativní** (při změně modelu se přepočítá; plocha
 má otisk, takže ji najde i po změně číslování). Počátek skici na ploše je ve **středu plochy**, normála míří ven z tělesa;
 protokol vypíše počátek, normálu a osu X skici (\`✓ Skica 2 na ploše F6 (horni) – rovina: počátek [40; 25; 20], normála +Z,
 osa X skici …\`), \`vysunout\` jde po normále (ven), \`vysunout 5 odebrat obráceně\` řeže do tělesa.
@@ -575,7 +576,7 @@ spring…) i prvek rozšíření (\`prvek sheet.bend …\`, \`prvek "Zkrut" …\
   rozšíření s nástrojovým tělesem (\`adv.twist\`, \`adv.dome\`, \`adv.textOnCyl\`, \`adv.lipGroove\`, \`adv.holesAtPoints\`,
   \`surf.helixSweep\`, \`weld.member\` bez \`separate\`); rovina \`plane=XY|XZ|YZ offset=…\` nebo odkazem \`planeDef={…}\` (má
   přednost). \`all=ano\` = všechny dřívější prvky s nástrojem KROMĚ toho, který těleso založil (zrcadlený základ by zaplnil
-  dřívější kapsy a díry); celé těleso zrcadlí vestavěné \`zrcadlit\`. \`adv.dome\` s \`radius=0\` bere poloměr k vnějšímu obrysu
+  dřívější kapsy a díry), jen když nic jiného není, zrcadlí se zakládající prvky (jako ruční výběr); celé těleso zrcadlí \`zrcadlit\`. \`adv.dome\` s \`radius=0\` bere poloměr k vnějšímu obrysu
   plochy (díry se nepočítají); kopule celá nad dírou / mimo plochu skončí chybou. \`sheet.unfold\` hlásí ⚠, co rozvin vynechal.
 - Prvky \`adv.varFillet\`, \`adv.fullRound\`, \`adv.chamfer2\`, \`adv.curvePattern\`, \`adv.fillPattern\` a \`adv.holesAtPoints\` jsou
   starší duplicity – na pásu karet už nejsou, staré dokumenty i \`prvek …\` je dál postaví. Pro nové díly použijte
@@ -655,7 +656,8 @@ JSON → \`setDocument()\`. Prvek se zadává názvem v uvozovkách (\`"Díra 1"
 | \`přesunout <prvek> před|za <prvek>\` · \`… nahoru|dolů [N]\` · \`… na začátek|konec\` (EN \`move … before|after|up|down\`, DE \`verschieben … vor|nach|hoch|runter\`) | pořadí v historii; skica a jiné použité prvky musí zůstat **před** prvky, které je používají – jinak \`✗ … „Vysunutí 1“ používá „Skica 1“ (sketchId)\` a nic se nezmění |
 | \`duplikovat <prvek> [jako "Název"]\` (EN \`duplicate … as\`, DE \`duplizieren … als\`) | kopie hned za originálem |
 | \`zpět [N]\` · \`znovu [N]\` (EN \`undo\` / \`redo\`, DE \`rückgängig\` / \`wiederherstellen\`) | **kroky historie** dokumentu jako Ctrl+Z / Ctrl+Y; jeden běh \`run\` (jeden vstup konzole) = jeden krok. Pozor: dříve \`zpět\` mazalo poslední prvek – to je teď \`smazat poslední\` |
-| \`proměnná d = 20 [poznámka "…"]\` · \`proměnná h = d*1,5\` · \`proměnná smazat d\` · \`proměnné\` (EN \`variable|var\`, \`variables\`; DE \`variable\`, \`variablen\`) | proměnné dílu; chybný výraz (neznámá proměnná, cyklus) se nezapíše; \`proměnné\` vypíše hodnoty, chyby a vazby parametrů |
+| \`proměnná d = 20 [poznámka "…"]\` · \`proměnná h = d*1,5\` · \`proměnná smazat d\` · \`proměnné\` (EN \`variable|var\`, \`variables\`; DE \`variable\`, \`variablen\`) | proměnné dílu; chybný výraz (neznámá proměnná, cyklus) se nezapíše; \`proměnné\` vypíše hodnoty, chyby a vazby parametrů; smazání použité proměnné dosadí do vazeb její poslední hodnotu (model se nezmění) |
+| \`proměnná přejmenovat delka L\` · \`proměnná odvázat "Kvádr 1" size.1\` (EN \`variable rename\`, \`variable unbind\`; DE \`variable umbenennen\`, \`variable lösen\`) | přejmenování přepíše i výrazy, vazby a stavy dílu; odvázání zruší vazbu parametru a ponechá jeho **aktuální** hodnotu (jako panel Proměnné → Zrušit vazbu) |
 | \`konfigurace "Krátká" t=10 [potlačit "Díra 1";"Pole 1"]\` · \`konfigurace aktivní "Krátká"|žádná\` · \`konfigurace smazat "Krátká"\` · \`konfigurace\` (EN \`config … suppress\`, \`config active\`, \`config delete\`; DE \`konfiguration … unterdrücken\`, \`konfiguration aktiv\`, \`konfiguration löschen\`; také \`varianta\`) | stavy dílu (varianty): hodnoty proměnných a potlačené prvky; založení konfiguraci neaktivuje |
 
 \`stav\` vypíše navíc řádky \`Vazby parametrů: Vysunutí 1.distance = h*2 (= 40)\` a \`Konfigurace: Krátká (aktivní), Dlouhá\`.
@@ -1701,7 +1703,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | přerušit · break (BR) | \`2d přerušit e1@20,0 60,0\` (vyjme část) · \`přerušit e1 první 20,0 60,0\` · \`přerušit-v-bodě e1 50,0\` (rozdělí na dvě) |
 | spojit · join (J) | \`2d spojit e1 e2 e3\` (kolineární úsečky → úsečka, oblouky jedné kružnice → oblouk / kružnice, navazující → křivka, se splajnem → spline) |
 | rozložit · explode (X) | \`2d rozložit e3\` (křivka → úsečky a oblouky; blok, kóta, šrafa → části) |
-| pole · array (AR) | \`2d pole e1 obdélníkové 4 3 20 15 [úhel] [asociativní]\` (asociativní = jedno vložení bloku POLE-n se sloupci a řádky – mění se v panelu, \`rozložit\` = kopie) · \`pole e1 polární 0,0 6 360 ano\` · \`pole e1 dráha e5 rozdělit 8 ano\` · \`pole-po-dráze e1 "" e5 …\` (\`""\` ukončí výběr) · \`pole-obdélníkové\` \`pole-polární\` \`pole-po-dráze\` přímo |
+| pole · array (AR) | \`2d pole e1 obdélníkové 4 3 20 15 [úhel] [asociativní]\` (asociativní = jedno vložení bloku POLE-n se sloupci a řádky – mění se v panelu, \`rozložit\` = kopie) · \`pole e1 polární 0,0 6 360 ano [asociativní]\` · \`pole e1 dráha e5 rozdělit 8 ano [asociativní]\` (asociativní polární / po dráze = jedno vložení s položkami; počet, úhel, střed, otáčení / počet či vzdálenost a zarovnání v panelu vlastností, po dráze se přepočte z aktuální dráhy; DXF = samostatná vložení) · \`pole-po-dráze e1 "" e5 …\` (\`""\` ukončí výběr) · \`pole-obdélníkové\` \`pole-polární\` \`pole-po-dráze\` přímo |
 | prodloužení · lengthen (LEN) | \`2d prodloužení delta 10 e1@95,0\` · \`celkem 120 …\` · \`procenta 50 …\` · \`delta úhel 30 e4@x,y\` (oblouk) · \`prodloužení e1\` (výpis délky) |
 | upravit-křivku · pedit (PE) | \`2d upravit-křivku e3 uzavřít\` · \`… šířka 0.5\` · \`… proložit\` · \`… spline\` · \`… vyrovnat\` · \`… obrátit\` · \`… vložit-vrchol x,y\` · \`… odebrat-vrchol x,y\` · \`upravit-křivku e1 ano spojit e2 e3\` (úsečku převede) · \`upravit-křivku více e1 e2 ano proložit\` (\`ano\` = převést úsečky / oblouky / splajny – otázka padne jen, jsou-li ve výběru; samé křivky: \`upravit-křivku více e1 e2 proložit\`) · \`vyrovnat\` vrátí vrcholy před Proložit / Spline |
 | upravit-spline · splinedit (SPE) | \`2d upravit-spline e3 uzavřít\` · \`… posunout-bod 2 10,5\` · \`… zjemnit x,y\` · \`… zvýšit-stupeň 4\` · \`… křivka 0.01\` (na křivku) · \`… obrátit\` · \`… spojit e4\` |

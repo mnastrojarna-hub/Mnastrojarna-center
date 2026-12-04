@@ -36,6 +36,29 @@ export interface DInsert extends DraftBase {
   rows?: number;
   colSpacing?: number;
   rowSpacing?: number;
+  /** QA3-U77: asociativní polární pole / pole po dráze – další položky téhož vložení (layout/insert-arr.ts) */
+  arr?: DInsertArr;
+}
+
+/**
+ * QA3-U77: asociativní pole vložení. `items` = další položky (bod vložení a natočení každé kopie; vložení samo je položka 0),
+ * přepočtou se z parametrů pole při každé jejich změně v panelu vlastností. DXF je zapíše jako samostatná vložení bloku.
+ */
+export interface DInsertArr {
+  kind: "polar" | "path";
+  items: { p: Vec2; rot: number }[];
+  /** polární: střed, počet položek (i se zdrojem), úhel vyplnění [°] (360 = celý kruh), otáčet položky */
+  center?: Vec2;
+  n?: number;
+  fill?: number;
+  rotate?: boolean;
+  /** po dráze: id entity dráhy, rozmístění (počet / vzdálenost), základní bod v soustavě bloku, zarovnat s tečnou */
+  path?: string;
+  method?: "divide" | "measure";
+  count?: number;
+  dist?: number;
+  base?: Vec2;
+  align?: boolean;
 }
 
 /** definice atributu v bloku (ATTDEF) */

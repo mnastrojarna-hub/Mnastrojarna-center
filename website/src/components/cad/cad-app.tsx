@@ -2863,7 +2863,7 @@ export function CadApp() {
       const ref: Ref | null =
         (f.type === "datumPoint" || f.type === "csys") && (w === "point" || w === "vertex" || w === "any")
           ? { kind: "datumPoint", featureId: f.id }
-          : f.type === "datum" && (w === "plane" || w === "face" || w === "any")
+          : (f.type === "datum" || f.type === "csys") && (w === "plane" || w === "face" || w === "any") // TG2-CS-ROVINA: csys = jeho rovina XY
             ? { kind: "datum", featureId: f.id }
             : f.type === "datumAxis" && (w === "axis" || w === "edge" || w === "any")
               ? { kind: "datumAxis", featureId: f.id }
@@ -3556,6 +3556,20 @@ export function CadApp() {
     if (v3.len(n0) < 1e-6) return flash(tr("Body leží na jedné přímce – rovinu nelze určit."));
     createSketch({ kind: "custom", origin: p0, normal: v3.norm(n0), xDir: x, label: tr("Rovina 3 body") });
   };
+  // TG2-CS-ROVINA: skica na rovině XY souřadného systému (osy vyřeší jádro – totéž, co kreslí 3D okno)
+  const csysFeats = doc.features.filter((f) => f.type === "csys" && !f.suppressed);
+  const sketchOnCsys = (id: string, name: string) =>
+    void cad.datumGfx(doc).then(
+      (list) => {
+        const g = list.find((x) => x.id === id)?.gfx;
+        if (!g || g.kind !== "csys") return flash(tr("Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.", name));
+        createSketch({ kind: "custom", origin: g.origin, normal: g.z, xDir: g.x, label: name }, { kind: "datum", featureId: id });
+      },
+      (e) => flash(tr("Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.", name) + ` (${e instanceof Error ? e.message : String(e)})`),
+    );
+  const csysSketchPlanes: RMenuEntry[] = csysFeats.length
+    ? [{ divider: true, label: tr("Souřadné systémy") }, ...csysFeats.map((c) => ({ id: `cs-${c.id}`, label: tr("{0} – rovina XY", c.name), icon: "csys" as CadIconName, tone: "ref" as const, onClick: () => sketchOnCsys(c.id, c.name) }))]
+    : [];
   const sketchPlanes: RMenuEntry[] = [
     { divider: true, label: tr("Rovina skici") },
     { id: "xy", label: tr("Rovina XY (půdorys)"), icon: "datum", tone: "ref", onClick: () => createSketch({ kind: "base", name: "XY", offset: 0 }) },
@@ -3570,6 +3584,7 @@ export function CadApp() {
     { id: "mid", label: tr("Střední rovina mezi 2 plochami"), icon: "face", tone: "sketch", disabled: selFaces.length !== 2, hint: tr("nejdřív vyberte 2 plochy"), why: tr("nejdřív vyberte 2 plochy"), onClick: midPlane },
     { id: "pts", label: tr("Třemi body (3 vybrané vrcholy)"), icon: "datum", tone: "ref", disabled: selVerts.length !== 3, hint: tr("filtr výběru Bod → vyberte 3 vrcholy"), why: tr("filtr výběru Bod → vyberte 3 vrcholy"), onClick: threePoints },
     ...(datums.length ? ([{ divider: true, label: tr("Pomocné roviny") }, ...datums.map((d) => ({ id: d.id, label: d.name, icon: "datum" as CadIconName, tone: "ref" as const, onClick: () => createSketch({ kind: "custom", origin: d.origin, normal: d.normal, xDir: d.xDir, label: d.name }, { kind: "datum", featureId: d.id }) }))] as RMenuEntry[]) : []),
+    ...csysSketchPlanes,
   ];
   const exportEntries: RMenuEntry[] = EXPORTS.map((e) => ({ id: e.f, label: e.label, icon: "export", tone: "file", hint: e.hint, disabled: !hasBody, why: WHY_BODY, onClick: () => exportModel(e.f) }));
   // dokument jako textové příkazy (cad/doc-script.ts) – díl i sestava, i bez tělesa

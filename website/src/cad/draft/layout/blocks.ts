@@ -209,6 +209,15 @@ export function withBlock<T>(name: string, fn: () => T, fallback: T): T {
   }
 }
 
+/**
+ * Transformace všech položek vložení (blok → výkres): buňky MINSERT, nebo vložení + položky asociativního polárního pole /
+ * pole po dráze (QA3-U77, `arr.items` = bod vložení a natočení každé kopie).
+ */
+export function insertItemXfs(e: DInsert, base: Vec2): Affine[] {
+  if (e.arr?.items.length) return [insertXf(e, base), ...e.arr.items.map((it) => insertXf({ ...e, p: it.p, rot: it.rot }, base))];
+  return insertCells(e).map(([c, r]) => insertXf(e, base, c, r));
+}
+
 /** buňky pole vložení (MINSERT) – [sloupec, řádek] */
 export function insertCells(e: Pick<DInsert, "cols" | "rows">): [number, number][] {
   const cols = Math.max(1, Math.floor(e.cols ?? 1));
@@ -379,7 +388,7 @@ export type AttRow = { id: string; space: string; block: string; layer: string; 
 function bomRows(m: DraftModel, i: DInsert, space: string, xf: Affine | null, mult: number, path: string, depth: number, out: AttRow[]) {
   const b = findBlock(m, i.block);
   const defs = blockAttDefs(b);
-  const count = mult * Math.max(1, i.cols ?? 1) * Math.max(1, i.rows ?? 1);
+  const count = mult * (i.arr ? 1 + i.arr.items.length : Math.max(1, i.cols ?? 1) * Math.max(1, i.rows ?? 1));
   const values: Record<string, string> = Object.fromEntries((i.attribs ?? []).map((a) => [a.tag, a.value]));
   for (const d of defs) if (d.constant && values[d.tag] === undefined) values[d.tag] = d.def;
   const p = xf ? xfPt(xf, i.p) : i.p;

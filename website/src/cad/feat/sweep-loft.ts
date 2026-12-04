@@ -15,7 +15,7 @@
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { applyMode, combine, needSketch, planeOf, profileSketch, sketchPathWire, sketchWires } from "../build";
-import { pointOf, resolveDirection, V, type ResolveCtx } from "../ref-resolve";
+import { pointOf, resolveDirection, resolveRef, V, type ResolveCtx } from "../ref-resolve";
 import type { Thin } from "../refs";
 import type { Feature, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
@@ -284,6 +284,12 @@ function condShift(rc: ResolveCtx, sk: SketchF, section: r.Wire, toward: Vec3, c
   if (!cond || cond === "none") return null;
   const pl = planeOf(sk.plane);
   const normal = vt(pl.zDir);
+  // TV-005: „Normála plochy“ u válcové / kuželové plochy dávala osu (jako +Z), ne normálu pláště – směr náběhu by tiše neodpovídal
+  // výběru. Normála pláště není jeden směr, proto se takové zadání srozumitelně odmítne (osa válce = volba Podél hrany / osy válce).
+  if (cond === "direction" && dir?.kind === "faceNormal") {
+    const g = resolveRef(rc, dir.ref);
+    if (g.radius !== undefined) throw new Error(tr("Směr náběhu šablonování: normála plochy „{0}“ (R {1} mm) není jeden směr – v každém bodě pláště je jiná. Zvolte rovinnou plochu, hranu, tečnu křivky nebo vektor; osu válce zadejte volbou „Podél hrany / osy válce“.", g.kindLabel ?? tr("plocha"), Math.round(g.radius * 1000) / 1000));
+  }
   let d = cond === "direction" ? resolveDirection(rc, dir, { normal, xDir: vt(pl.xDir) }) : normal;
   const c = bboxCenter(section);
   const dist = V.len(V.sub(toward, c));

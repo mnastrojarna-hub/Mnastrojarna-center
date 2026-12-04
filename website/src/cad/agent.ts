@@ -777,6 +777,16 @@ export function parseAgentText(text: string): AgentProgram {
       if (cmd === "sketch") {
         // id doplní založená skica; nepovede-li se řádek přečíst, entity bloku ohlásí, že skica nevznikla (nepřidají se do jiné skici)
         const blk: NonNullable<typeof block> & { sketch: SketchTarget } = (block = { sketch: { id: "", line: no } });
+        // REG-2-4: entity za dvojtečkou se přečtou PŘED založením skici (i před číslem názvu) – odmítnutý řádek (✗ parse.error) nesmí nechat prázdnou skicu
+        const ents =
+          colon >= 0
+            ? line
+                .slice(colon + 1)
+                .split(";")
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .flatMap((s) => parseEntities(tokenize(s)))
+            : [];
         const o = parseOpts(headTokens.slice(1));
         const on = sketchOnSpec(headTokens.slice(1), o);
         const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
@@ -795,12 +805,6 @@ export function parseAgentText(text: string): AgentProgram {
         blk.sketch.id = f.id;
         ops.push(on ? { k: "sketchOn", feature: f, ...on, line: no } : { k: "feature", feature: f, line: no });
         if (colon >= 0) {
-          const ents = line
-            .slice(colon + 1)
-            .split(";")
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .flatMap((s) => parseEntities(tokenize(s)));
           const op: Extract<AgentOp, { k: "entities" }> = { k: "entities", entities: ents, line: no, sketch: blk.sketch };
           ops.push(op);
           blk.last = op;
@@ -1666,7 +1670,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "drážka L W [v x y] [úhel a]", en: "slot", de: "langloch", desc: tr("drážka") },
   { cmd: "úsečka x1 y1 x2 y2 · čára x1 y1 x2 y2 [r N] x3 y3 … [uzavřít] · oblouk x1 y1 xm ym x2 y2 · spline x1 y1 x2 y2 … [uzavřít] · bod x y · elipsa rx ry", en: "line, polyline, arc, spline, point, ellipse", de: "linie, polylinie, bogen, spline, punkt, ellipse", desc: tr("další entity; „r N“ za bodem čáry zaoblí tento roh; oblouk = začátek, bod na oblouku, konec; předpona „pomocná“ = konstrukční") },
   { cmd: "čára x1 y1 x2 y2 x3 y3 … [uzavřít|otevřená]", en: "polyline … [close|open]", de: "polylinie … [schließen|offen]", desc: tr("uzavření lomené čáry (i se zaoblenými rohy): „uzavřít“ / „otevřená“ platí vždy, první bod = poslední → uzavřená; jinak rozhodne skica – tvoří-li čára s dalšími entitami uzavřený obrys (oba konce propojené přes jiné entity), je otevřená, jinak se uzavře a protokol to ohlásí (ne, kdyby ji uzavírací úsek křížil); vznikne-li obrys později, čára se otevře; jako dráha (tažení, žebro, dělicí čára, pole podél křivky) se automatické uzavření nepoužije") },
-  { cmd: "skica plocha F3|horní|+X [odsazení N] [obráceně]: … · skica rovina <název pomocné roviny> [odsazení N]: …", en: "sketch face, sketch plane", de: "skizze fläche, skizze ebene", desc: tr("skica na rovinné ploše modelu – číslem (F1, F2… jako popisky pro výběr / window.mncad.hints()) nebo pravidlem jako u skořepiny (horní, +X…) – nebo na pomocné rovině podle názvu; rovina je asociativní – přepočítá se se změnou modelu, protokol vypíše její počátek a osy") },
+  { cmd: "skica plocha F3|horní|+X [odsazení N] [obráceně]: … · skica rovina <název pomocné roviny | souř. systému (XY)> [odsazení N]: …", en: "sketch face, sketch plane", de: "skizze fläche, skizze ebene", desc: tr("skica na rovinné ploše modelu – číslem (F1, F2… jako popisky pro výběr / window.mncad.hints()) nebo pravidlem jako u skořepiny (horní, +X…) – nebo na pomocné rovině podle názvu; rovina je asociativní – přepočítá se se změnou modelu, protokol vypíše její počátek a osy") },
   { cmd: "vazba <druh> <odkaz> [<odkaz> …]; <druh> …", en: "constraint", de: "bedingung", desc: tr("vazba ve skice: vodorovně, svisle, shodně, rovnoběžně, kolmo, tečně, stejně, pevně, soustředně, středem, na křivce, symetricky, kolineárně; odkaz = e3 (celá entita; id entit ukazuje stav), e3.a / e3.b / e3.c / e3.střed / e3.p0 (bod), e3.s0 (strana obdélníku) nebo počátek; po řádku se skica vyřeší a protokol napíše Plně určeno / Nedourčeno (N st. volnosti) / Přeurčeno") },
   { cmd: "kóta <druh> <odkaz> [<odkaz>] <hodnota> [referenční]; <druh> …", en: "dim", de: "bemaßung, maß", desc: tr("kóta ve skice: délka, vzdálenost, vodorovně, svisle, poloměr, průměr, úhel, délka oblouku; hodnota i s desetinnou čárkou, Ø20 / R10; řídicí kóta změní geometrii, „referenční“ jen měří") },
   {
@@ -1751,7 +1755,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "přesunout <prvek> před|za <prvek> · přesunout <prvek> nahoru|dolů [N] · přesunout <prvek> na začátek|konec", en: "move … before|after … / move … up|down [N]", de: "verschieben … vor|nach … / verschieben … hoch|runter [N]", desc: tr("změní pořadí v historii; skica (použitý prvek) musí zůstat před prvky, které ji používají – jinak ✗ s důvodem") },
   { cmd: "duplikovat <prvek> [jako \"Název\"]", en: "duplicate … as …", de: "duplizieren … als …", desc: tr("kopie prvku hned za originálem") },
   { cmd: "zpět [N] · znovu [N]", en: "undo [N], redo [N]", de: "rückgängig [N], wiederherstellen [N]", desc: tr("kroky historie dokumentu jako Ctrl+Z / Ctrl+Y (jeden běh příkazů = jeden krok); také window.mncad.undo(n) / redo(n) / history()") },
-  { cmd: "proměnná <název> = <výraz> [poznámka \"…\"] · proměnná smazat <název> · proměnné", en: "variable, var, variables", de: "variable, variablen", desc: tr("proměnné dílu (rovnice): přidat / změnit výraz, smazat, výpis s hodnotami a chybami; parametr na ni navážete: upravit \"Vysunutí 1\" distance==h*2") },
+  { cmd: "proměnná <název> = <výraz> [poznámka \"…\"] · proměnná smazat <název> · proměnná přejmenovat <starý> <nový> · proměnná odvázat \"<prvek>\" <parametr> · proměnné", en: "variable, var, variables", de: "variable, variablen", desc: tr("proměnné dílu (rovnice): přidat / změnit výraz, smazat, výpis s hodnotami a chybami; parametr na ni navážete: upravit \"Vysunutí 1\" distance==h*2") },
   { cmd: "konfigurace \"<název>\" [proměnná=hodnota …] [potlačit <prvek>;<prvek>] · konfigurace aktivní \"<název>\"|žádná · konfigurace smazat \"<název>\" · konfigurace", en: "config, config active, config delete", de: "konfiguration, konfiguration aktiv, konfiguration löschen", desc: tr("stavy dílu (varianty): hodnoty proměnných a potlačené prvky; založí / přepíše, aktivuje, smaže, vypíše") },
   { cmd: "skica \"<název skici>\"[: entity…]", en: "sketch \"<name>\"", de: "skizze \"<name>\"", desc: tr("znovu otevře existující skicu jako cíl dalších řádků (entity, vazby, kóty, entita, smazat e3, kóta k1)") },
   { cmd: "entita e3 klíč=hodnota … · smazat e3 [v1 k2 …] · kóta k1 65 | referenční | řídicí", en: "entity, delete e3, dim k1", de: "objekt, löschen e3, bemaßung k1", desc: tr("úprava skici: souřadnice / rozměry / pomocná entity (cx, cy, r, průměr, a=x;y, b=…, w, h, úhel, pomocná=ano), smazání entit (i s jejich vazbami a kótami), vazeb v1… a kót k1… (čísla vypíše stav), hodnota kóty a řídicí ↔ referenční; po řádku se skica vyřeší") },

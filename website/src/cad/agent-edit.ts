@@ -19,7 +19,7 @@ import { describeConstraint, describeDim, entityText, solveSketchFeature, target
 import { getExt, type ExtParam } from "./ext/registry";
 import { toAxisDef, toDirection } from "./ext/place";
 import { getLang, tr } from "./i18n";
-import { deleteVariable, evalExpr, exprRefs, getPath as numAt, resolveVariables, VAR_NAME, variableUses } from "./params";
+import { deleteVariable, evalExpr, exprRefs, getPath as numAt, renameVariable, resolveVariables, unbindParam, VAR_NAME, variableUses } from "./params";
 import { pickFieldsOf } from "./pick-fields";
 import { EXTRUDE_EDIT_FIELDS, extrudeFieldValue } from "./agent-extr";
 import { measureDim } from "./sketch-solver";
@@ -47,6 +47,9 @@ export type EditCmd =
   | { kind: "undo" | "redo"; n: number }
   | { kind: "var"; name: string; expr: string; note?: string }
   | { kind: "varDelete"; name: string }
+  /** NAV-03 / NAV-07: textová cesta k Proměnné → Přejmenovat a Zrušit vazbu (stejné funkce jako panel, params.ts) */
+  | { kind: "varRename"; from: string; to: string }
+  | { kind: "varUnbind"; target: string; path: string }
   | { kind: "vars" }
   /** založí / přepíše konfiguraci: hodnoty proměnných (výrazy), potlačené prvky (undefined = beze změny) */
   | { kind: "config"; name: string; values: [string, string][]; suppress?: string[] }
@@ -170,6 +173,7 @@ const UNDO = W("zpět", "zpet", "undo", "rückgängig", "rueckgaengig", "zurück
 const REDO = W("znovu", "redo", "wiederherstellen");
 const VAR = W("proměnná", "promenna", "variable", "var", "variabel");
 const VARS = W("proměnné", "promenne", "variables", "variablen", "vars");
+const UNBIND = W("odvázat", "odvazat", "unbind", "lösen", "loesen");
 const NOTE = W("poznámka", "poznamka", "note", "notiz");
 const CONFIG = W("konfigurace", "config", "configuration", "configs", "configurations", "konfiguration", "konfigurationen", "varianta", "varianty", "variant", "variants", "variante", "varianten");
 const ACTIVE = W("aktivní", "aktivni", "aktivovat", "active", "activate", "aktiv", "aktivieren");
@@ -324,6 +328,17 @@ function parseMove(tk: string[]): EditCmd {
 function parseVar(rest: string): EditCmd {
   const usage = tr("proměnná <název> = <výraz> [poznámka \"…\"] · proměnná smazat <název> · proměnné (výpis)");
   const tk = words(rest);
+  // NAV-03: proměnná přejmenovat <starý> [na] <nový>
+  if (tk.length && RENAME.has(fold(tk[0]))) {
+    const a = tk.slice(1).filter((t, i, all) => !(RENAME_TO.has(fold(t)) && i === 1 && all.length === 3));
+    if (a.length !== 2) throw new Error(tr("proměnná přejmenovat <starý název> <nový název> – např. proměnná přejmenovat delka L"));
+    return { kind: "varRename", from: a[0], to: a[1] };
+  }
+  // NAV-07: proměnná odvázat "<prvek>" <parametr> – zruší vazbu, parametr si nechá aktuální hodnotu
+  if (tk.length && UNBIND.has(fold(tk[0]))) {
+    if (tk.length < 3) throw new Error(tr("proměnná odvázat \"<prvek>\" <parametr> – např. proměnná odvázat \"Kvádr 1\" size.1 (parametr si nechá aktuální hodnotu)"));
+    return { kind: "varUnbind", target: tk.slice(1, -1).join(" "), path: tk[tk.length - 1] };
+  }
   if (tk.length >= 2 && (DELETE.has(fold(tk[0])) || DELETE.has(fold(tk[1])))) {
     const name = DELETE.has(fold(tk[0])) ? tk[1] : tk[0];
     if (tk.length !== 2) throw new Error(usage);
@@ -615,6 +630,9 @@ export async function applyEdit(doc0: CadDoc, cmd: EditCmd, ctx: EditCtx = {}, s
     case "varDelete":
     case "vars":
       return variables(res, cmd);
+    case "varRename":
+    case "varUnbind":
+      return varRenameUnbind(res, cmd);
     case "config":
     case "configActive":
     case "configDelete":
@@ -1001,6 +1019,36 @@ const bindingsUsing = (doc: CadDoc, name: string) =>
     const f = doc.features.find((x) => x.id === k.slice(0, k.indexOf(":")));
     return f ? [{ f, path: k.slice(k.indexOf(":") + 1) }] : [];
   });
+/** NAV-03 / NAV-07: přejmenování proměnné (přepíše vazby, výrazy i konfigurace) a zrušení vazby parametru s ponecháním aktuální hodnoty. */
+function varRenameUnbind(res: EditResult, cmd: Extract<EditCmd, { kind: "varRename" | "varUnbind" }>): EditResult {
+  const doc = res.doc;
+  if (cmd.kind === "varRename") {
+    if (!(doc.variables ?? []).some((v) => v.name === cmd.from)) throw new Error(tr("proměnná „{0}“ není – proměnné: {1}", cmd.from, (doc.variables ?? []).map((v) => v.name).join(", ") || "—"));
+    if (!VAR_NAME.test(cmd.to)) throw new Error(tr("neplatný název proměnné „{0}“ – písmena, číslice, podtržítko; nesmí začínat číslicí", cmd.to));
+    const users = variableUses(doc, cmd.from);
+    const next = renameVariable(doc, cmd.from, cmd.to);
+    doc.variables = next.variables;
+    if (next.bindings) doc.bindings = next.bindings;
+    if (next.configs) doc.configs = next.configs;
+    res.changed = true;
+    res.touched = bindingsUsing(next, cmd.to).map((x) => x.f.id);
+    res.log.push(tr("✓ proměnná {0} přejmenována na {1}{2}", cmd.from, cmd.to, users.length ? tr(" – přepsáno i v: {0}", users.join(", ")) : ""));
+    return res;
+  }
+  const f = oneFeature(doc, cmd.target);
+  const key = `${f.id}:${cmd.path}`;
+  const bound = Object.keys(doc.bindings ?? {}).filter((k) => k.startsWith(`${f.id}:`));
+  if (doc.bindings?.[key] === undefined) throw new Error(tr("parametr {0} prvku „{1}“ není vázaný na proměnné – vázané: {2}", cmd.path, f.name, bound.map((k) => k.slice(k.indexOf(":") + 1)).join(", ") || "—"));
+  const expr = doc.bindings[key];
+  const next = unbindParam(doc, key);
+  doc.features = next.features;
+  doc.bindings = next.bindings;
+  const v = numAt(next.features.find((x) => x.id === f.id) as unknown as Record<string, unknown>, cmd.path);
+  res.changed = true;
+  res.touched = [f.id];
+  res.log.push(tr("✓ vazba {0} = {1} u „{2}“ zrušena – ponechána aktuální hodnota {3}", cmd.path, expr, f.name, typeof v === "number" ? fmt(v) : "?"));
+  return res;
+}
 function variables(res: EditResult, cmd: Extract<EditCmd, { kind: "var" | "varDelete" | "vars" }>): EditResult {
   const doc = res.doc;
   const vars = [...(doc.variables ?? [])];

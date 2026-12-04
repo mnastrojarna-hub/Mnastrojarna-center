@@ -568,7 +568,8 @@ const hasSolid = (feats: Feature[]) => feats.some((f) => SOLID.has(f.type) && !f
 const lastSketch = (feats: Feature[]) => [...feats].reverse().find((f) => f.type === "sketch");
 const fold2 = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/−/g, "-").trim();
 /** pomocná geometrie odkazem `{ kind, featureId }` – stejné typy prvků jako `resolveDatumNames` (agent-prim.ts) */
-const DATUM_KINDS: Record<string, string[]> = { datum: ["datum"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
+// TG2-CS-ROVINA: rovina odkazem `{ kind: "datum" }` může být i souřadný systém (jeho rovina XY)
+const DATUM_KINDS: Record<string, string[]> = { datum: ["datum", "csys"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
 
 /**
  * Místo v prvku, které drží id dřívějšího prvku:
