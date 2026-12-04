@@ -22,6 +22,7 @@ import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
 import { agentSheet, dimCheckIssues, fillDims, sheetDimCheck } from "./drawing-dimcheck";
 import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
+import { refIssue } from "./reference/gate";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { classInText, threadClassError } from "./thread-spec";
 import { fmtDimTol } from "./dim-tol";
@@ -1712,6 +1713,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   issues.push(...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }));
   // detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – vlna 24, cad/drawing-sheetcheck.ts
   issues.push(...sheetExtraIssues(doc, s, out, anns, o, { agent: agentSheet(s) }));
+  // výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12) → ✗ agent / ⚠ člověk
+  const ri = refIssue(doc, s, agentSheet(s));
+  if (ri) issues.push(ri);
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });

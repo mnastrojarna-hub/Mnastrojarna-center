@@ -1,0 +1,197 @@
+# vlna 24 kolo 3, stopa p – soupis předlohy, kontrolní výkres, protokol 1 : 1 a brána exportu (R12, R13, K2)
+ · ručně	 · manual
+ (i soupis a protokol – kontrola R12 se už nevyžaduje)	 (inventory and protocol too – the R12 check is no longer required)
+ (i tolerance {0})	 (and tolerance {0})
+ (list {0})	 (sheet {0})
+ (vodoznak „pracovní – neověřeno“)	 (watermark “working – unverified”)
+ (výrobní výkres {0})	 (production drawing {0})
+— vyberte kótu —	— select a dimension —
+, kontrolní výkres „{0}“	, control drawing “{0}”
+: výkres {0}	: drawing {0}
+· … dalších {0} položek (předloha soupis výpis)	· … {0} more items (reference inventory show)
+· bez místa v modelu (úhel, závit, sražení, ruční položka, pohled předlohy bez protějšku): {0} – kótu přidejte na list (výkres kóta …) a přiřaďte: předloha položka PN kóta aN	· no place in the model (angle, thread, chamfer, manual item, reference view without counterpart): {0} – add the dimension to the sheet (drawing dim …) and assign it: reference item PN dim aN
+· další krok: model podle předlohy, pak předloha kontrolní výkres a předloha protokol; nečitelnou položku označte: předloha položka PN nečitelné	· next step: model to the reference, then reference control drawing and reference protocol; mark an illegible item: reference item PN illegible
+· další krok: předloha protokol (SHODA / NESHODA / CHYBÍ / NEČITELNÉ položku po položce)	· next step: reference protocol (MATCH / MISMATCH / MISSING / ILLEGIBLE item by item)
+· protokol CSV: {0}	· protocol CSV: {0}
+· protokol PDF: {0}{1}	· protocol PDF: {0}{1}
+· soupis předlohy založen: {0} položek ({1})	· reference inventory created: {0} items ({1})
+· soupis předlohy: {0} položek ({1}){2}	· reference inventory: {0} items ({1}){2}
+· soupis z fotografie zapisujte ručně: předloha položka kóta "40" [tolerance H7] [pohled přední] [místo 0,42 0,30] – místo = podíl šířky a výšky obrázku zleva shora; v aplikaci panel Kontrola podle předlohy (klik do obrázku)	· enter the inventory of a photo manually: reference item dim "40" [tolerance H7] [view front] [at 0.42 0.30] – place = share of the image width and height from the top left; in the app the Check against reference panel (click into the image)
+· soupis: {0} položek ({1})	· inventory: {0} items ({1})
+· výkres podle předlohy je ověřený – export jako hotový je povolen (do další změny modelu, soupisu nebo kontrolního výkresu)	· the drawing is verified against the reference – export as finished is allowed (until the model, inventory or control drawing changes)
+{0} nemá soupis – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken), pak předloha kontrolní výkres a předloha protokol	{0} has no inventory – reference inventory (DWG / DXF / PDF) or reference item … (photo, scan), then reference control drawing and reference protocol
+{0} protokol 1 : 1 předloha „{1}“ × kontrolní výkres{2}: {3} položek – SHODA {4}, NESHODA {5}, CHYBÍ {6}, NEČITELNÉ {7} → {8}	{0} protocol 1 : 1 reference “{1}” × control drawing{2}: {3} items – MATCH {4}, MISMATCH {5}, MISSING {6}, ILLEGIBLE {7} → {8}
+{0}: protokol – NESHODA {1}, CHYBÍ {2} ({3}) – opravte model / výkres, pak předloha protokol znovu	{0}: protocol – MISMATCH {1}, MISSING {2} ({3}) – fix the model / drawing, then reference protocol again
+{0}: protokol je zastaralý ({1}) – předloha protokol znovu	{0}: the protocol is outdated ({1}) – reference protocol again
+{0}: soupis {1} položek bez protokolu – předloha kontrolní výkres, předloha protokol	{0}: inventory of {1} items without a protocol – reference control drawing, reference protocol
+⚠ kontrolní výkres zatím není – kóty se porovnaly jen s modelem (předloha kontrolní výkres)	⚠ no control drawing yet – dimensions were compared with the model only (reference control drawing)
+⚠ nemodelováno (body kóty předlohy v modelu nejsou): {0}	⚠ not modelled (the points of the reference dimension are not in the model): {0}
+✓ fotografie předlohy „{0}“{1} u soupisu ({2} položek)	✓ reference photo “{0}”{1} attached to the inventory ({2} items)
+✓ kontrolní výkres „{0}“: {1} z {2} kót soupisu na místech předlohy, hodnota z geometrie modelu (pohledy {3})	✓ control drawing “{0}”: {1} of {2} inventory dimensions at the reference places, value from the model geometry (views {3})
+✓ položka {0} smazána ze soupisu{1}	✓ item {0} deleted from the inventory{1}
+✓ položka {0}: {1}	✓ item {0}: {1}
+✓ položka soupisu: {0}	✓ inventory item: {0}
+✓ protokol 1 : 1 ({0}): SHODA {1}, NEČITELNÉ {2} – ověřeno	✓ protocol 1 : 1 ({0}): MATCH {1}, ILLEGIBLE {2} – verified
+✓ soupis předlohy „{0}“ a protokol odebrány z dokumentu – kontrola R12 se už nevyžaduje	✓ reference inventory “{0}” and protocol removed from the document – the R12 check is no longer required
+✓ soupis předlohy „{0}“: {1} položek ({2}) – čitelnost: {3} {4}, {5} {6}, {7} {8}	✓ reference inventory “{0}”: {1} items ({2}) – legibility: {3} {4}, {5} {6}, {7} {8}
+1. Soupis z předlohy	1. Inventory from reference
+2. Kontrolní výkres	2. Control drawing
+3. Protokol 1 : 1	3. Protocol 1 : 1
+bez předlohy	no reference
+bez přiřazené kóty	no assigned dimension
+Čitelnost	Legibility
+čitelnost předlohy jen pravděpodobná – ověřte	the reference is only probably legible – verify
+čitelnost zadána ručně	legibility entered manually
+díl – řádek kusovníku proti razítku	part – BOM row against the title block
+díl nemá kusovník – víc řádků kusovníku předlohy se kontroluje na sestavě	a part has no BOM – several reference BOM rows are checked on the assembly
+Druh položky	Item kind
+export odmítnut – výkres podle předlohy není ověřený protokolem 1 : 1 (R12): {0}	export refused – the drawing made to a reference is not verified by a protocol 1 : 1 (R12): {0}
+fotografie	photo
+fotografie předlohy „{0}“ má {1} MB – nejvýš {2} MB (zmenšete ji)	reference photo “{0}” has {1} MB – at most {2} MB (make it smaller)
+hmotnost modelu není známa	the model mass is not known
+Hodnota položky	Item value
+hodnota položky není číslo	the item value is not a number
+hodnota upravena ručně (předloha „{0}“)	value edited manually (reference “{0}”)
+hodnota: nová hodnota položky (např. hodnota 20)	value: the new item value (e.g. value 20)
+CHYBÍ	MISSING
+CHYBÍ {0}	MISSING {0}
+jisté	certain
+Klikněte do předlohy = místo položky {0}	Click into the reference = place of item {0}
+Kontrola podle předlohy	Check against reference
+Kontrola podle předlohy – pracovní, neověřeno	Check against reference – working, unverified
+Kontrolní výkres	Control drawing
+kontrolní výkres potřebuje 3D díl nebo sestavu (otevřený dokument je 2D výkres)	a control drawing needs a 3D part or assembly (the open document is a 2D drawing)
+kontrolní výkres se od protokolu změnil	the control drawing changed since the protocol
+kontrolní výkres zatím není – předloha kontrolní výkres (pak kóty přidejte příkazem výkres kóta … a přiřaďte)	no control drawing yet – reference control drawing (then add dimensions with drawing dim … and assign them)
+kóta {0} kontrolního výkresu	dimension {0} of the control drawing
+kóta {0} na kontrolním výkresu „{1}“ není – kóty: {2}	dimension {0} is not on the control drawing “{1}” – dimensions: {2}
+kóta {0} na kontrolním výkresu chybí – tolerance nemá kde být	dimension {0} is missing on the control drawing – the tolerance has no place
+kóta {0} už neleží na geometrii modelu (výkres stav)	dimension {0} no longer lies on the model geometry (drawing status)
+Kóta kontrolního výkresu:	Control drawing dimension:
+kóta na kontrolním výkresu chybí	the dimension is missing on the control drawing
+kóta není přiřazena – předloha položka {0} kóta aN (v panelu: řádek a klik na kótu)	no dimension assigned – reference item {0} dim aN (in the panel: row and click on the dimension)
+List „Kontrolní výkres“ s týmiž kótami na týchž místech modelu (hodnota z geometrie)	Sheet “Control drawing” with the same dimensions at the same places of the model (value from geometry)
+materiál {0} × {1}	material {0} × {1}
+materiál {0} chybí	material {0} missing
+Místo	Place
+místo {0}	place {0}
+Místo položky: klikněte do obrázku předlohy výše.	Item place: click into the reference image above.
+místo: dvě čísla x y (souřadnice předlohy, u fotografie podíl šířky a výšky 0–1)	at: two numbers x y (reference coordinates, for a photo the share of width and height 0–1)
+model {0} a kóta na kontrolním výkresu chybí	model {0} and the dimension is missing on the control drawing
+model je prázdný – nejdřív vymodelujte díl podle předlohy	the model is empty – first model the part to the reference
+model se od protokolu změnil	the model changed since the protocol
+na kontrolním výkresu nejsou kóty	the control drawing has no dimensions
+na výkresu jen: {0}	on the drawing only: {0}
+na výkresu poloměr, v předloze průměr	radius on the drawing, diameter in the reference
+na výkresu průměr, v předloze poloměr	diameter on the drawing, radius in the reference
+např. 1,43	e.g. 1.43
+např. 40, Ø20, 4× Ø8, R5	e.g. 40, Ø20, 4× Ø8, R5
+např. H7, ±0,1	e.g. H7, ±0.1
+název „{0}“ × „{1}“	name “{0}” × “{1}”
+nečitelné	illegible
+NEČITELNÉ {0}	ILLEGIBLE {0}
+nečitelné v předloze	illegible in the reference
+NEČITELNÉ V PŘEDLOZE	ILLEGIBLE IN REFERENCE
+nečitelné v předloze – vypsáno, nekontroluje se	illegible in the reference – listed, not checked
+nemodelováno	not modelled
+nemodelováno – body kóty předlohy v modelu nejsou	not modelled – the points of the reference dimension are not in the model
+Neověřené ({0})	Unverified ({0})
+NESHODA	MISMATCH
+NESHODA {0}	MISMATCH {0}
+Neshody ({0})	Mismatches ({0})
+nevyřešeno (předloha si odporuje / čitelnost)	unresolved (the reference contradicts itself / legibility)
+obecná drsnost v razítku	general roughness in the title block
+Obrázek předlohy: připojte výkres DWG / DXF / PDF nebo fotografii / sken (tlačítko Připojit předlohu…).	Reference image: attach a DWG / DXF / PDF drawing or a photo / scan (button Attach reference…).
+Opravit hodnotu	Correct value
+ověřeno	verified
+OVĚŘENO	VERIFIED
+parametr modelu sedí ({0}), kóta na kontrolním výkresu chybí	the model parameter fits ({0}), the dimension is missing on the control drawing
+parametr sedí, kóta chybí	parameter fits, dimension missing
+počet {0} × {1}	count {0} × {1}
+počet {0} × 1	count {0} × 1
+počet kusů: předloha {0}×, výkres {1}×	quantity: reference {0}×, drawing {1}×
+podklad skici	sketch underlay
+podklad skici (obrázek / PDF, {0}×)	sketch underlay (image / PDF, {0}×)
+Pohled	View
+pohled kóty {0} na listu není	the view of dimension {0} is not on the sheet
+Pole razítka	Title block field
+pole razítka „{0}“ je prázdné	title block field “{0}” is empty
+položka {0} v soupisu není – položky: {1}	item {0} is not in the inventory – items: {1}
+Porovnat položku po položce: SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE	Compare item by item: MATCH / MISMATCH / MISSING / ILLEGIBLE IN REFERENCE
+Postup: připojte předlohu → soupis (z výkresu automaticky, z fotografie ručně) → vymodelujte díl → kontrolní výkres → protokol. Hotovo je jen při SHODA nebo NEČITELNÉ u všech položek; jinak má výkres i protokol stav „pracovní – neověřeno“.	Procedure: attach the reference → inventory (from a drawing automatically, from a photo manually) → model the part → control drawing → protocol. Finished only with MATCH or ILLEGIBLE for all items; otherwise the drawing and the protocol are “working – unverified”.
+pozice	item no.
+pozice {0} v kusovníku chybí	item {0} is missing in the BOM
+pracovní – neověřeno	working – unverified
+PRACOVNÍ – NEOVĚŘENO	WORKING – UNVERIFIED
+pravděpodobné	probable
+Protokol 1 : 1 – {0}	Protocol 1 : 1 – {0}
+Protokol 1 : 1 – kontrola podle předlohy	Protocol 1 : 1 – check against reference
+protokol 1 : 1 – NESHODA {0}, CHYBÍ {1}: pracovní – neověřeno	protocol 1 : 1 – MISMATCH {0}, MISSING {1}: working – unverified
+Protokol CSV	Protocol CSV
+Protokol PDF	Protocol PDF
+předloha	reference
+Předloha	Reference
+Předloha – vyberte řádek tabulky; klik do obrázku pak určí místo položky.	Reference – select a table row; a click into the image then sets the item place.
+předloha „{0}“	reference “{0}”
+předloha {0}, model {1}	reference {0}, model {1}
+předloha kontrolní výkres: neznámá volba „{0}“ – list N (list předlohy)	reference control drawing: unknown option “{0}” – sheet N (reference sheet)
+předloha má {0} listů s kótami / razítkem ({1}) – soupis jednoho dílu: předloha soupis list N (nebo nejdřív předloha kontrola kót – vybere list, který odpovídá modelu)	the reference has {0} sheets with dimensions / title block ({1}) – inventory of one part: reference inventory sheet N (or first reference check dimensions – it picks the sheet that matches the model)
+předloha nemá list {0} – listy: {1}	the reference has no sheet {0} – sheets: {1}
+předloha položka {0} kóta: id kóty kontrolního výkresu (a1, a2 … z výkres stav)	reference item {0} dim: id of a control drawing dimension (a1, a2 … from drawing status)
+předloha položka {0} kóta: kótu kontrolního výkresu lze přiřadit jen položce druhu kóta	reference item {0} dim: a control drawing dimension can only be assigned to an item of kind dimension
+předloha položka {0}: co s ní – smazat, kóta aN, nečitelné | pravděpodobné | jisté, místo x y, hodnota V	reference item {0}: what to do – delete, dim aN, illegible | probable | certain, at x y, value V
+předloha položka {0}: číslo (ne „{1}“)	reference item {0}: a number (not “{1}”)
+předloha položka {0}: chybí hodnota – {1}	reference item {0}: value missing – {1}
+předloha položka {0}: chybí text	reference item {0}: text missing
+předloha položka {0}: neznámá volba „{1}“ – smazat, kóta aN, nečitelné | pravděpodobné | jisté, místo x y, hodnota V	reference item {0}: unknown option “{1}” – delete, dim aN, illegible | probable | certain, at x y, value V
+předloha položka kóta: hodnota jako 40, Ø20, R5, 4× Ø8 nebo 30° (ne „{0}“); nečitelnou kótu zapište s volbou nečitelné	reference item dim: a value like 40, Ø20, R5, 4× Ø8 or 30° (not “{0}”); write an illegible dimension with the option illegible
+předloha položka kóta|tolerance|drsnost|text|odkaz|úprava|razítko|kusovník|hmotnost "hodnota" [tolerance H7] [pohled X] [počet N] [nečitelné|pravděpodobné] [místo x y] · předloha položka PN smazat | kóta aN | nečitelné | místo x y | hodnota V	reference item dim|tolerance|roughness|text|ref|treatment|title|bom|mass "value" [tolerance H7] [view X] [count N] [illegible|probable] [at x y] · reference item PN delete | dim aN | illegible | at x y | value V
+předloha položka kusovník: pozice, název a počet – kusovník 1 "Deska" 2 [materiál S235JR]	reference item bom: item no., name and quantity – bom 1 "Plate" 2 [material S235JR]
+předloha položka razítko: pole a hodnota – razítko název|číslo|materiál|úprava "hodnota"	reference item title: field and value – title name|number|material|treatment "value"
+předloha položka razítko: pole název | číslo | materiál | úprava, pak hodnota	reference item title: field name | number | material | treatment, then the value
+předloha položka: druh „{0}“ neznám – {1}	reference item: unknown kind “{0}” – {1}
+předloha položka: tolerance „{0}“ – uložení (H7, g6), ±0,1 nebo +0,1/−0,05	reference item: tolerance “{0}” – fit (H7, g6), ±0.1 or +0.1/−0.05
+předloha protokol: neznámá volba „{0}“ – csv, pdf, vše	reference protocol: unknown option “{0}” – csv, pdf, all
+předloha soupis: neznámá volba „{0}“ – list N, výpis	reference inventory: unknown option “{0}” – sheet N, show
+přepsaném textu	overridden text
+přepsaný text kóty – hodnota nepochází z modelu (R13)	overridden dimension text – the value does not come from the model (R13)
+Přidat položku	Add item
+Přidat položku soupisu (ručně)	Add inventory item (manually)
+Připojit předlohu…	Attach reference…
+příponě	suffix
+R12 – kontrolní výkres: list „Kontrolní výkres“ s týmiž kótami na týchž místech modelu jako předloha (hodnota z geometrie); protokol 1 : 1 položku po položce SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE (kóty z modelu, ne z přepsaného textu – R13; tolerance, drsnost, texty, úpravy, razítko, kusovník, hmotnost), vykáže „parametr sedí, kóta chybí“, nemodelované a nevyřešené položky; CSV / PDF s vodoznakem „pracovní – neověřeno“; dokument s předlohou bez úplného platného protokolu agent nevyexportuje (✗ drawing.ref-unverified)	R12 – control drawing: sheet “Control drawing” with the same dimensions at the same places of the model as the reference (value from geometry); protocol 1 : 1 item by item MATCH / MISMATCH / MISSING / ILLEGIBLE IN REFERENCE (dimensions from the model, not from overridden text – R13; tolerances, roughness, texts, treatments, title block, BOM, mass), reports “parameter fits, dimension missing”, unmodelled and unresolved items; CSV / PDF with the watermark “working – unverified”; an agent does not export a document with a reference without a complete valid protocol (✗ drawing.ref-unverified)
+R12 – soupis předlohy: každá kóta, tolerance, drsnost, text, odkaz, tepelná / povrchová úprava, pole razítka, řádek kusovníku a hmotnost s ID (P1, P2 …), hodnotou, pohledem, místem a čitelností (jisté / pravděpodobné / nečitelné); z DWG / DXF / vektorového PDF automaticky (předloha soupis), z fotografie / skenu ručně (předloha položka …); ukládá se v dokumentu	R12 – reference inventory: every dimension, tolerance, roughness, text, reference, heat / surface treatment, title block field, BOM row and mass with an ID (P1, P2 …), value, view, place and legibility (certain / probable / illegible); from DWG / DXF / vector PDF automatically (reference inventory), from a photo / scan manually (reference item …); stored in the document
+razítko	title block
+rozdíl {0} kg (tolerance {1} kg)	difference {0} kg (tolerance {1} kg)
+SHODA	MATCH
+SHODA {0}	MATCH {0}
+Skrýt kontrolu podle předlohy	Hide check against reference
+Smazat položku	Delete item
+Soubor předlohy „{0}“ není v této relaci načtený – připojte ho znovu (Připojit předlohu…); soupis a protokol v dokumentu zůstávají.	The reference file “{0}” is not loaded in this session – attach it again (Attach reference…); the inventory and protocol stay in the document.
+soupis předlohy „{0}“	reference inventory “{0}”
+soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken)	no reference inventory yet – reference inventory (DWG / DXF / PDF) or reference item … (photo, scan)
+soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken); pak předloha kontrolní výkres	no reference inventory yet – reference inventory (DWG / DXF / PDF) or reference item … (photo, scan); then reference control drawing
+soupis předlohy zatím není – předloha soupis nebo předloha položka …	no reference inventory yet – reference inventory or reference item …
+soupis předlohy zatím není – připojte výkres DWG / DXF / PDF (předloha "výkres.dxf") a zadejte předloha soupis, u fotografie / skenu zapište položky ručně: předloha položka kóta "40" …	no reference inventory yet – attach a DWG / DXF / PDF drawing (reference "drawing.dxf") and enter reference inventory, for a photo / scan enter the items manually: reference item dim "40" …
+soupis se od protokolu změnil	the inventory changed since the protocol
+Soupis všech položek předlohy (kóty, tolerance, drsnosti, texty, razítko, kusovník, hmotnost)	Inventory of all reference items (dimensions, tolerances, roughness, texts, title block, BOM, mass)
+Soupis z výkresu potřebuje připojený DWG / DXF / PDF – u fotografie zapište položky níže	An inventory from a drawing needs an attached DWG / DXF / PDF – for a photo enter the items below
+Soupis zatím není – položky z fotografie / skenu zapište níže (druh, hodnota, čitelnost), místo pak klikem do obrázku.	No inventory yet – enter the items of a photo / scan below (kind, value, legibility), then the place by a click into the image.
+Soupis zatím není – tlačítko 1. Soupis z předlohy.	No inventory yet – button 1. Inventory from reference.
+Soupis: {0} položek	Inventory: {0} items
+Stav	Status
+stejné mezní úchylky jiným zápisem	the same limit deviations written differently
+strana {0}/{1}	page {0}/{1}
+text na výkresu chybí	the text is missing on the drawing
+text z předlohy	text from the reference
+tolerance	tolerance
+tolerance je jen v {0} kóty, ne strukturovaný údaj (R13) – zadejte ji jako toleranci kóty	the tolerance is only in the {0} of the dimension, not structured data (R13) – enter it as the dimension tolerance
+úprava	treatment
+v textu výkresu	in the drawing text
+výkres podle předlohy není ověřený (pracovní – neověřeno): {0}	the drawing made to a reference is not verified (working – unverified): {0}
+Výkres zákazníka DWG / DXF / PDF nebo fotografie / sken (JPG, PNG)	Customer drawing DWG / DXF / PDF or photo / scan (JPG, PNG)
+značka drsnosti na výkresu chybí	the roughness symbol is missing on the drawing
+značka tolerance tvaru / polohy na výkresu chybí	the geometric tolerance symbol is missing on the drawing
+#!dynamic
+# text kódu reference.unverified (engine/codes.ts)
+předloha: {0}	reference: {0}

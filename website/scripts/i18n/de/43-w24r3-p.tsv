@@ -1,0 +1,197 @@
+# vlna 24 kolo 3, stopa p – soupis předlohy, kontrolní výkres, protokol 1 : 1 a brána exportu (R12, R13, K2)
+ · ručně	 · manuell
+ (i soupis a protokol – kontrola R12 se už nevyžaduje)	 (auch Verzeichnis und Protokoll – die R12-Prüfung ist nicht mehr nötig)
+ (i tolerance {0})	 (auch Toleranz {0})
+ (list {0})	 (Blatt {0})
+ (vodoznak „pracovní – neověřeno“)	 (Wasserzeichen „in Arbeit – nicht verifiziert“)
+ (výrobní výkres {0})	 (Fertigungszeichnung {0})
+— vyberte kótu —	— Maß wählen —
+, kontrolní výkres „{0}“	, Kontrollzeichnung „{0}“
+: výkres {0}	: Zeichnung {0}
+· … dalších {0} položek (předloha soupis výpis)	· … {0} weitere Einträge (vorlage verzeichnis anzeigen)
+· bez místa v modelu (úhel, závit, sražení, ruční položka, pohled předlohy bez protějšku): {0} – kótu přidejte na list (výkres kóta …) a přiřaďte: předloha položka PN kóta aN	· ohne Stelle im Modell (Winkel, Gewinde, Fase, manueller Eintrag, Vorlagenansicht ohne Gegenstück): {0} – Maß auf dem Blatt ergänzen (zeichnung maß …) und zuordnen: vorlage eintrag PN maß aN
+· další krok: model podle předlohy, pak předloha kontrolní výkres a předloha protokol; nečitelnou položku označte: předloha položka PN nečitelné	· nächster Schritt: Modell nach der Vorlage, dann vorlage kontrollzeichnung und vorlage protokoll; unleserlichen Eintrag markieren: vorlage eintrag PN unleserlich
+· další krok: předloha protokol (SHODA / NESHODA / CHYBÍ / NEČITELNÉ položku po položce)	· nächster Schritt: vorlage protokoll (ÜBEREINSTIMMUNG / ABWEICHUNG / FEHLT / UNLESERLICH Eintrag für Eintrag)
+· protokol CSV: {0}	· Protokoll CSV: {0}
+· protokol PDF: {0}{1}	· Protokoll PDF: {0}{1}
+· soupis předlohy založen: {0} položek ({1})	· Vorlagenverzeichnis angelegt: {0} Einträge ({1})
+· soupis předlohy: {0} položek ({1}){2}	· Vorlagenverzeichnis: {0} Einträge ({1}){2}
+· soupis z fotografie zapisujte ručně: předloha položka kóta "40" [tolerance H7] [pohled přední] [místo 0,42 0,30] – místo = podíl šířky a výšky obrázku zleva shora; v aplikaci panel Kontrola podle předlohy (klik do obrázku)	· Verzeichnis eines Fotos manuell erfassen: vorlage eintrag maß "40" [toleranz H7] [ansicht vorne] [stelle 0,42 0,30] – Stelle = Anteil an Bildbreite und -höhe von links oben; in der App das Panel Prüfung nach Vorlage (Klick ins Bild)
+· soupis: {0} položek ({1})	· Verzeichnis: {0} Einträge ({1})
+· výkres podle předlohy je ověřený – export jako hotový je povolen (do další změny modelu, soupisu nebo kontrolního výkresu)	· die Zeichnung ist gegen die Vorlage verifiziert – Export als fertig ist erlaubt (bis zur nächsten Änderung von Modell, Verzeichnis oder Kontrollzeichnung)
+{0} nemá soupis – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken), pak předloha kontrolní výkres a předloha protokol	{0} hat kein Verzeichnis – vorlage verzeichnis (DWG / DXF / PDF) oder vorlage eintrag … (Foto, Scan), dann vorlage kontrollzeichnung und vorlage protokoll
+{0} protokol 1 : 1 předloha „{1}“ × kontrolní výkres{2}: {3} položek – SHODA {4}, NESHODA {5}, CHYBÍ {6}, NEČITELNÉ {7} → {8}	{0} Protokoll 1 : 1 Vorlage „{1}“ × Kontrollzeichnung{2}: {3} Einträge – ÜBEREINSTIMMUNG {4}, ABWEICHUNG {5}, FEHLT {6}, UNLESERLICH {7} → {8}
+{0}: protokol – NESHODA {1}, CHYBÍ {2} ({3}) – opravte model / výkres, pak předloha protokol znovu	{0}: Protokoll – ABWEICHUNG {1}, FEHLT {2} ({3}) – Modell / Zeichnung korrigieren, dann vorlage protokoll erneut
+{0}: protokol je zastaralý ({1}) – předloha protokol znovu	{0}: das Protokoll ist veraltet ({1}) – vorlage protokoll erneut
+{0}: soupis {1} položek bez protokolu – předloha kontrolní výkres, předloha protokol	{0}: Verzeichnis mit {1} Einträgen ohne Protokoll – vorlage kontrollzeichnung, vorlage protokoll
+⚠ kontrolní výkres zatím není – kóty se porovnaly jen s modelem (předloha kontrolní výkres)	⚠ noch keine Kontrollzeichnung – Maße nur mit dem Modell verglichen (vorlage kontrollzeichnung)
+⚠ nemodelováno (body kóty předlohy v modelu nejsou): {0}	⚠ nicht modelliert (die Punkte des Vorlagenmaßes fehlen im Modell): {0}
+✓ fotografie předlohy „{0}“{1} u soupisu ({2} položek)	✓ Vorlagenfoto „{0}“{1} beim Verzeichnis ({2} Einträge)
+✓ kontrolní výkres „{0}“: {1} z {2} kót soupisu na místech předlohy, hodnota z geometrie modelu (pohledy {3})	✓ Kontrollzeichnung „{0}“: {1} von {2} Verzeichnismaßen an den Stellen der Vorlage, Wert aus der Modellgeometrie (Ansichten {3})
+✓ položka {0} smazána ze soupisu{1}	✓ Eintrag {0} aus dem Verzeichnis gelöscht{1}
+✓ položka {0}: {1}	✓ Eintrag {0}: {1}
+✓ položka soupisu: {0}	✓ Verzeichniseintrag: {0}
+✓ protokol 1 : 1 ({0}): SHODA {1}, NEČITELNÉ {2} – ověřeno	✓ Protokoll 1 : 1 ({0}): ÜBEREINSTIMMUNG {1}, UNLESERLICH {2} – verifiziert
+✓ soupis předlohy „{0}“ a protokol odebrány z dokumentu – kontrola R12 se už nevyžaduje	✓ Vorlagenverzeichnis „{0}“ und Protokoll aus dem Dokument entfernt – die R12-Prüfung ist nicht mehr nötig
+✓ soupis předlohy „{0}“: {1} položek ({2}) – čitelnost: {3} {4}, {5} {6}, {7} {8}	✓ Vorlagenverzeichnis „{0}“: {1} Einträge ({2}) – Lesbarkeit: {3} {4}, {5} {6}, {7} {8}
+1. Soupis z předlohy	1. Verzeichnis aus Vorlage
+2. Kontrolní výkres	2. Kontrollzeichnung
+3. Protokol 1 : 1	3. Protokoll 1 : 1
+bez předlohy	ohne Vorlage
+bez přiřazené kóty	ohne zugeordnetes Maß
+Čitelnost	Lesbarkeit
+čitelnost předlohy jen pravděpodobná – ověřte	Vorlage nur wahrscheinlich lesbar – prüfen
+čitelnost zadána ručně	Lesbarkeit manuell eingegeben
+díl – řádek kusovníku proti razítku	Teil – Stücklistenzeile gegen das Schriftfeld
+díl nemá kusovník – víc řádků kusovníku předlohy se kontroluje na sestavě	ein Teil hat keine Stückliste – mehrere Stücklistenzeilen der Vorlage werden an der Baugruppe geprüft
+Druh položky	Eintragsart
+export odmítnut – výkres podle předlohy není ověřený protokolem 1 : 1 (R12): {0}	Export abgelehnt – die Zeichnung nach Vorlage ist nicht durch ein Protokoll 1 : 1 verifiziert (R12): {0}
+fotografie	Foto
+fotografie předlohy „{0}“ má {1} MB – nejvýš {2} MB (zmenšete ji)	Vorlagenfoto „{0}“ hat {1} MB – höchstens {2} MB (verkleinern)
+hmotnost modelu není známa	die Modellmasse ist nicht bekannt
+Hodnota položky	Eintragswert
+hodnota položky není číslo	der Eintragswert ist keine Zahl
+hodnota upravena ručně (předloha „{0}“)	Wert manuell geändert (Vorlage „{0}“)
+hodnota: nová hodnota položky (např. hodnota 20)	wert: neuer Eintragswert (z. B. wert 20)
+CHYBÍ	FEHLT
+CHYBÍ {0}	FEHLT {0}
+jisté	sicher
+Klikněte do předlohy = místo položky {0}	In die Vorlage klicken = Stelle von Eintrag {0}
+Kontrola podle předlohy	Prüfung nach Vorlage
+Kontrola podle předlohy – pracovní, neověřeno	Prüfung nach Vorlage – in Arbeit, nicht verifiziert
+Kontrolní výkres	Kontrollzeichnung
+kontrolní výkres potřebuje 3D díl nebo sestavu (otevřený dokument je 2D výkres)	eine Kontrollzeichnung braucht ein 3D-Teil oder eine Baugruppe (das offene Dokument ist eine 2D-Zeichnung)
+kontrolní výkres se od protokolu změnil	die Kontrollzeichnung hat sich seit dem Protokoll geändert
+kontrolní výkres zatím není – předloha kontrolní výkres (pak kóty přidejte příkazem výkres kóta … a přiřaďte)	noch keine Kontrollzeichnung – vorlage kontrollzeichnung (dann Maße mit zeichnung maß … ergänzen und zuordnen)
+kóta {0} kontrolního výkresu	Maß {0} der Kontrollzeichnung
+kóta {0} na kontrolním výkresu „{1}“ není – kóty: {2}	Maß {0} ist nicht auf der Kontrollzeichnung „{1}“ – Maße: {2}
+kóta {0} na kontrolním výkresu chybí – tolerance nemá kde být	Maß {0} fehlt auf der Kontrollzeichnung – die Toleranz hat keinen Platz
+kóta {0} už neleží na geometrii modelu (výkres stav)	Maß {0} liegt nicht mehr auf der Modellgeometrie (zeichnung status)
+Kóta kontrolního výkresu:	Maß der Kontrollzeichnung:
+kóta na kontrolním výkresu chybí	das Maß fehlt auf der Kontrollzeichnung
+kóta není přiřazena – předloha položka {0} kóta aN (v panelu: řádek a klik na kótu)	kein Maß zugeordnet – vorlage eintrag {0} maß aN (im Panel: Zeile und Klick auf das Maß)
+List „Kontrolní výkres“ s týmiž kótami na týchž místech modelu (hodnota z geometrie)	Blatt „Kontrollzeichnung“ mit denselben Maßen an denselben Stellen des Modells (Wert aus der Geometrie)
+materiál {0} × {1}	Werkstoff {0} × {1}
+materiál {0} chybí	Werkstoff {0} fehlt
+Místo	Stelle
+místo {0}	Stelle {0}
+Místo položky: klikněte do obrázku předlohy výše.	Stelle des Eintrags: oben ins Vorlagenbild klicken.
+místo: dvě čísla x y (souřadnice předlohy, u fotografie podíl šířky a výšky 0–1)	stelle: zwei Zahlen x y (Vorlagenkoordinaten, bei einem Foto Anteil an Breite und Höhe 0–1)
+model {0} a kóta na kontrolním výkresu chybí	Modell {0} und das Maß fehlt auf der Kontrollzeichnung
+model je prázdný – nejdřív vymodelujte díl podle předlohy	das Modell ist leer – zuerst das Teil nach der Vorlage modellieren
+model se od protokolu změnil	das Modell hat sich seit dem Protokoll geändert
+na kontrolním výkresu nejsou kóty	die Kontrollzeichnung hat keine Maße
+na výkresu jen: {0}	auf der Zeichnung nur: {0}
+na výkresu poloměr, v předloze průměr	Radius auf der Zeichnung, Durchmesser in der Vorlage
+na výkresu průměr, v předloze poloměr	Durchmesser auf der Zeichnung, Radius in der Vorlage
+např. 1,43	z. B. 1,43
+např. 40, Ø20, 4× Ø8, R5	z. B. 40, Ø20, 4× Ø8, R5
+např. H7, ±0,1	z. B. H7, ±0,1
+název „{0}“ × „{1}“	Benennung „{0}“ × „{1}“
+nečitelné	unleserlich
+NEČITELNÉ {0}	UNLESERLICH {0}
+nečitelné v předloze	unleserlich in der Vorlage
+NEČITELNÉ V PŘEDLOZE	UNLESERLICH IN VORLAGE
+nečitelné v předloze – vypsáno, nekontroluje se	unleserlich in der Vorlage – aufgeführt, nicht geprüft
+nemodelováno	nicht modelliert
+nemodelováno – body kóty předlohy v modelu nejsou	nicht modelliert – die Punkte des Vorlagenmaßes fehlen im Modell
+Neověřené ({0})	Nicht verifiziert ({0})
+NESHODA	ABWEICHUNG
+NESHODA {0}	ABWEICHUNG {0}
+Neshody ({0})	Abweichungen ({0})
+nevyřešeno (předloha si odporuje / čitelnost)	ungeklärt (Vorlage widersprüchlich / Lesbarkeit)
+obecná drsnost v razítku	allgemeine Rauheit im Schriftfeld
+Obrázek předlohy: připojte výkres DWG / DXF / PDF nebo fotografii / sken (tlačítko Připojit předlohu…).	Vorlagenbild: DWG / DXF / PDF-Zeichnung oder Foto / Scan anhängen (Schaltfläche Vorlage anhängen…).
+Opravit hodnotu	Wert korrigieren
+ověřeno	verifiziert
+OVĚŘENO	VERIFIZIERT
+parametr modelu sedí ({0}), kóta na kontrolním výkresu chybí	der Modellparameter passt ({0}), das Maß fehlt auf der Kontrollzeichnung
+parametr sedí, kóta chybí	Parameter passt, Maß fehlt
+počet {0} × {1}	Anzahl {0} × {1}
+počet {0} × 1	Anzahl {0} × 1
+počet kusů: předloha {0}×, výkres {1}×	Stückzahl: Vorlage {0}×, Zeichnung {1}×
+podklad skici	Skizzenunterlage
+podklad skici (obrázek / PDF, {0}×)	Skizzenunterlage (Bild / PDF, {0}×)
+Pohled	Ansicht
+pohled kóty {0} na listu není	die Ansicht von Maß {0} ist nicht auf dem Blatt
+Pole razítka	Schriftfeld-Feld
+pole razítka „{0}“ je prázdné	Schriftfeld-Feld „{0}“ ist leer
+položka {0} v soupisu není – položky: {1}	Eintrag {0} ist nicht im Verzeichnis – Einträge: {1}
+Porovnat položku po položce: SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE	Eintrag für Eintrag vergleichen: ÜBEREINSTIMMUNG / ABWEICHUNG / FEHLT / UNLESERLICH IN VORLAGE
+Postup: připojte předlohu → soupis (z výkresu automaticky, z fotografie ručně) → vymodelujte díl → kontrolní výkres → protokol. Hotovo je jen při SHODA nebo NEČITELNÉ u všech položek; jinak má výkres i protokol stav „pracovní – neověřeno“.	Ablauf: Vorlage anhängen → Verzeichnis (aus einer Zeichnung automatisch, aus einem Foto manuell) → Teil modellieren → Kontrollzeichnung → Protokoll. Fertig nur mit ÜBEREINSTIMMUNG oder UNLESERLICH bei allen Einträgen; sonst sind Zeichnung und Protokoll „in Arbeit – nicht verifiziert“.
+pozice	Position
+pozice {0} v kusovníku chybí	Position {0} fehlt in der Stückliste
+pracovní – neověřeno	in Arbeit – nicht verifiziert
+PRACOVNÍ – NEOVĚŘENO	IN ARBEIT – NICHT VERIFIZIERT
+pravděpodobné	wahrscheinlich
+Protokol 1 : 1 – {0}	Protokoll 1 : 1 – {0}
+Protokol 1 : 1 – kontrola podle předlohy	Protokoll 1 : 1 – Prüfung nach Vorlage
+protokol 1 : 1 – NESHODA {0}, CHYBÍ {1}: pracovní – neověřeno	Protokoll 1 : 1 – ABWEICHUNG {0}, FEHLT {1}: in Arbeit – nicht verifiziert
+Protokol CSV	Protokoll CSV
+Protokol PDF	Protokoll PDF
+předloha	Vorlage
+Předloha	Vorlage
+Předloha – vyberte řádek tabulky; klik do obrázku pak určí místo položky.	Vorlage – Tabellenzeile wählen; ein Klick ins Bild legt dann die Stelle des Eintrags fest.
+předloha „{0}“	Vorlage „{0}“
+předloha {0}, model {1}	Vorlage {0}, Modell {1}
+předloha kontrolní výkres: neznámá volba „{0}“ – list N (list předlohy)	vorlage kontrollzeichnung: unbekannte Option „{0}“ – blatt N (Vorlagenblatt)
+předloha má {0} listů s kótami / razítkem ({1}) – soupis jednoho dílu: předloha soupis list N (nebo nejdřív předloha kontrola kót – vybere list, který odpovídá modelu)	die Vorlage hat {0} Blätter mit Maßen / Schriftfeld ({1}) – Verzeichnis eines Teils: vorlage verzeichnis blatt N (oder zuerst vorlage maße prüfen – wählt das Blatt, das zum Modell passt)
+předloha nemá list {0} – listy: {1}	die Vorlage hat kein Blatt {0} – Blätter: {1}
+předloha položka {0} kóta: id kóty kontrolního výkresu (a1, a2 … z výkres stav)	vorlage eintrag {0} maß: ID eines Maßes der Kontrollzeichnung (a1, a2 … aus zeichnung status)
+předloha položka {0} kóta: kótu kontrolního výkresu lze přiřadit jen položce druhu kóta	vorlage eintrag {0} maß: ein Maß der Kontrollzeichnung lässt sich nur einem Eintrag der Art Maß zuordnen
+předloha položka {0}: co s ní – smazat, kóta aN, nečitelné | pravděpodobné | jisté, místo x y, hodnota V	vorlage eintrag {0}: was tun – löschen, maß aN, unleserlich | wahrscheinlich | sicher, stelle x y, wert V
+předloha položka {0}: číslo (ne „{1}“)	vorlage eintrag {0}: eine Zahl (nicht „{1}“)
+předloha položka {0}: chybí hodnota – {1}	vorlage eintrag {0}: Wert fehlt – {1}
+předloha položka {0}: chybí text	vorlage eintrag {0}: Text fehlt
+předloha položka {0}: neznámá volba „{1}“ – smazat, kóta aN, nečitelné | pravděpodobné | jisté, místo x y, hodnota V	vorlage eintrag {0}: unbekannte Option „{1}“ – löschen, maß aN, unleserlich | wahrscheinlich | sicher, stelle x y, wert V
+předloha položka kóta: hodnota jako 40, Ø20, R5, 4× Ø8 nebo 30° (ne „{0}“); nečitelnou kótu zapište s volbou nečitelné	vorlage eintrag maß: Wert wie 40, Ø20, R5, 4× Ø8 oder 30° (nicht „{0}“); ein unleserliches Maß mit der Option unleserlich erfassen
+předloha položka kóta|tolerance|drsnost|text|odkaz|úprava|razítko|kusovník|hmotnost "hodnota" [tolerance H7] [pohled X] [počet N] [nečitelné|pravděpodobné] [místo x y] · předloha položka PN smazat | kóta aN | nečitelné | místo x y | hodnota V	vorlage eintrag maß|toleranz|rauheit|text|verweis|behandlung|schriftfeld|stückliste|masse "wert" [toleranz H7] [ansicht X] [anzahl N] [unleserlich|wahrscheinlich] [stelle x y] · vorlage eintrag PN löschen | maß aN | unleserlich | stelle x y | wert V
+předloha položka kusovník: pozice, název a počet – kusovník 1 "Deska" 2 [materiál S235JR]	vorlage eintrag stückliste: Position, Benennung und Anzahl – stückliste 1 "Platte" 2 [werkstoff S235JR]
+předloha položka razítko: pole a hodnota – razítko název|číslo|materiál|úprava "hodnota"	vorlage eintrag schriftfeld: Feld und Wert – schriftfeld benennung|nummer|werkstoff|behandlung "wert"
+předloha položka razítko: pole název | číslo | materiál | úprava, pak hodnota	vorlage eintrag schriftfeld: Feld benennung | nummer | werkstoff | behandlung, dann der Wert
+předloha položka: druh „{0}“ neznám – {1}	vorlage eintrag: unbekannte Art „{0}“ – {1}
+předloha položka: tolerance „{0}“ – uložení (H7, g6), ±0,1 nebo +0,1/−0,05	vorlage eintrag: Toleranz „{0}“ – Passung (H7, g6), ±0,1 oder +0,1/−0,05
+předloha protokol: neznámá volba „{0}“ – csv, pdf, vše	vorlage protokoll: unbekannte Option „{0}“ – csv, pdf, alle
+předloha soupis: neznámá volba „{0}“ – list N, výpis	vorlage verzeichnis: unbekannte Option „{0}“ – blatt N, anzeigen
+přepsaném textu	überschriebenen Text
+přepsaný text kóty – hodnota nepochází z modelu (R13)	überschriebener Maßtext – der Wert stammt nicht aus dem Modell (R13)
+Přidat položku	Eintrag hinzufügen
+Přidat položku soupisu (ručně)	Verzeichniseintrag hinzufügen (manuell)
+Připojit předlohu…	Vorlage anhängen…
+příponě	Suffix
+R12 – kontrolní výkres: list „Kontrolní výkres“ s týmiž kótami na týchž místech modelu jako předloha (hodnota z geometrie); protokol 1 : 1 položku po položce SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE (kóty z modelu, ne z přepsaného textu – R13; tolerance, drsnost, texty, úpravy, razítko, kusovník, hmotnost), vykáže „parametr sedí, kóta chybí“, nemodelované a nevyřešené položky; CSV / PDF s vodoznakem „pracovní – neověřeno“; dokument s předlohou bez úplného platného protokolu agent nevyexportuje (✗ drawing.ref-unverified)	R12 – Kontrollzeichnung: Blatt „Kontrollzeichnung“ mit denselben Maßen an denselben Stellen des Modells wie die Vorlage (Wert aus der Geometrie); Protokoll 1 : 1 Eintrag für Eintrag ÜBEREINSTIMMUNG / ABWEICHUNG / FEHLT / UNLESERLICH IN VORLAGE (Maße aus dem Modell, nicht aus überschriebenem Text – R13; Toleranzen, Rauheit, Texte, Behandlungen, Schriftfeld, Stückliste, Masse), weist „Parameter passt, Maß fehlt“, nicht modellierte und ungeklärte Einträge aus; CSV / PDF mit dem Wasserzeichen „in Arbeit – nicht verifiziert“; ein Agent exportiert ein Dokument mit Vorlage ohne vollständiges gültiges Protokoll nicht (✗ drawing.ref-unverified)
+R12 – soupis předlohy: každá kóta, tolerance, drsnost, text, odkaz, tepelná / povrchová úprava, pole razítka, řádek kusovníku a hmotnost s ID (P1, P2 …), hodnotou, pohledem, místem a čitelností (jisté / pravděpodobné / nečitelné); z DWG / DXF / vektorového PDF automaticky (předloha soupis), z fotografie / skenu ručně (předloha položka …); ukládá se v dokumentu	R12 – Vorlagenverzeichnis: jedes Maß, jede Toleranz, Rauheit, jeder Text, Verweis, jede Wärme- / Oberflächenbehandlung, jedes Schriftfeld-Feld, jede Stücklistenzeile und die Masse mit ID (P1, P2 …), Wert, Ansicht, Stelle und Lesbarkeit (sicher / wahrscheinlich / unleserlich); aus DWG / DXF / Vektor-PDF automatisch (vorlage verzeichnis), aus Foto / Scan manuell (vorlage eintrag …); wird im Dokument gespeichert
+razítko	Schriftfeld
+rozdíl {0} kg (tolerance {1} kg)	Differenz {0} kg (Toleranz {1} kg)
+SHODA	ÜBEREINSTIMMUNG
+SHODA {0}	ÜBEREINSTIMMUNG {0}
+Skrýt kontrolu podle předlohy	Prüfung nach Vorlage ausblenden
+Smazat položku	Eintrag löschen
+Soubor předlohy „{0}“ není v této relaci načtený – připojte ho znovu (Připojit předlohu…); soupis a protokol v dokumentu zůstávají.	Die Vorlagendatei „{0}“ ist in dieser Sitzung nicht geladen – erneut anhängen (Vorlage anhängen…); Verzeichnis und Protokoll bleiben im Dokument.
+soupis předlohy „{0}“	Vorlagenverzeichnis „{0}“
+soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken)	noch kein Vorlagenverzeichnis – vorlage verzeichnis (DWG / DXF / PDF) oder vorlage eintrag … (Foto, Scan)
+soupis předlohy zatím není – předloha soupis (DWG / DXF / PDF) nebo předloha položka … (fotografie, sken); pak předloha kontrolní výkres	noch kein Vorlagenverzeichnis – vorlage verzeichnis (DWG / DXF / PDF) oder vorlage eintrag … (Foto, Scan); dann vorlage kontrollzeichnung
+soupis předlohy zatím není – předloha soupis nebo předloha položka …	noch kein Vorlagenverzeichnis – vorlage verzeichnis oder vorlage eintrag …
+soupis předlohy zatím není – připojte výkres DWG / DXF / PDF (předloha "výkres.dxf") a zadejte předloha soupis, u fotografie / skenu zapište položky ručně: předloha položka kóta "40" …	noch kein Vorlagenverzeichnis – DWG / DXF / PDF-Zeichnung anhängen (vorlage "zeichnung.dxf") und vorlage verzeichnis eingeben, bei Foto / Scan die Einträge manuell erfassen: vorlage eintrag maß "40" …
+soupis se od protokolu změnil	das Verzeichnis hat sich seit dem Protokoll geändert
+Soupis všech položek předlohy (kóty, tolerance, drsnosti, texty, razítko, kusovník, hmotnost)	Verzeichnis aller Vorlageneinträge (Maße, Toleranzen, Rauheit, Texte, Schriftfeld, Stückliste, Masse)
+Soupis z výkresu potřebuje připojený DWG / DXF / PDF – u fotografie zapište položky níže	Ein Verzeichnis aus einer Zeichnung braucht eine angehängte DWG / DXF / PDF – bei einem Foto die Einträge unten erfassen
+Soupis zatím není – položky z fotografie / skenu zapište níže (druh, hodnota, čitelnost), místo pak klikem do obrázku.	Noch kein Verzeichnis – Einträge eines Fotos / Scans unten erfassen (Art, Wert, Lesbarkeit), die Stelle dann per Klick ins Bild.
+Soupis zatím není – tlačítko 1. Soupis z předlohy.	Noch kein Verzeichnis – Schaltfläche 1. Verzeichnis aus Vorlage.
+Soupis: {0} položek	Verzeichnis: {0} Einträge
+Stav	Status
+stejné mezní úchylky jiným zápisem	dieselben Grenzabmaße anders geschrieben
+strana {0}/{1}	Seite {0}/{1}
+text na výkresu chybí	der Text fehlt auf der Zeichnung
+text z předlohy	Text aus der Vorlage
+tolerance	Toleranz
+tolerance je jen v {0} kóty, ne strukturovaný údaj (R13) – zadejte ji jako toleranci kóty	die Toleranz steht nur im {0} des Maßes, keine strukturierte Angabe (R13) – als Maßtoleranz eingeben
+úprava	Behandlung
+v textu výkresu	im Zeichnungstext
+výkres podle předlohy není ověřený (pracovní – neověřeno): {0}	die Zeichnung nach Vorlage ist nicht verifiziert (in Arbeit – nicht verifiziert): {0}
+Výkres zákazníka DWG / DXF / PDF nebo fotografie / sken (JPG, PNG)	Kundenzeichnung DWG / DXF / PDF oder Foto / Scan (JPG, PNG)
+značka drsnosti na výkresu chybí	das Rauheitssymbol fehlt auf der Zeichnung
+značka tolerance tvaru / polohy na výkresu chybí	das Form- / Lagetoleranzsymbol fehlt auf der Zeichnung
+#!dynamic
+# text kódu reference.unverified (engine/codes.ts)
+předloha: {0}	Vorlage: {0}

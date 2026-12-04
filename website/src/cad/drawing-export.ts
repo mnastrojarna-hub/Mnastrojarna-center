@@ -16,6 +16,7 @@ import { generalTolOf } from "./title-block";
 import type { CadDoc } from "./types";
 import { agentSheet, dimExportWarnings, dimsGate, sheetDimCheck } from "./drawing-dimcheck";
 import { tolExportWarnings, tolGate, tolRuleIssues } from "./drawing-tolrules";
+import { refGate } from "./reference/gate";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type DrawingExportOptions = {
@@ -142,6 +143,8 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // neúplné kóty a funkční prvky bez tolerance – export je ohlásí u listu (vlna 22, bod 18 – cad/drawing-dimcheck.ts)
   const dc = has || opts.agent ? sheetDimCheck(doc, out, anns, o) : null;
   // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
+  // R12 (vlna 24, K2-7): dokument s předlohou – list agenta bez platného úplného protokolu 1 : 1 se nezapíše (✗ drawing.ref-unverified)
+  refGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), !!opts.agent && agentSheet(has ? s : undefined));
   if (opts.agent) dimsGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), dc);
   // R9–R11 (vlna 24 – drawing-tolrules.ts): hlavička tolerancí, tolerance textem, funkční prvky, třída závitu – list agenta
   // s ✗ se nezapíše; ostatní nálezy (⚠ uložení, odhad funkce) jdou do varování exportu

@@ -2737,6 +2737,56 @@ předloha kontrola kót
 # ✗ kóta BA „19.8“ […]: model 20 – předloha si odporuje: text 19.8, geometrie předlohy 20 – …
 \`\`\`
 
+## Překreslení výkresu zákazníka 1 : 1 – soupis, kontrolní výkres, protokol (R12, R13)
+
+Dokument s **předlohou** (připojený výkres \`předloha …\`, soupis předlohy, i ruční z fotografie, nebo podklad skici –
+obrázek / PDF) je hotový **jen s protokolem 1 : 1**, ve kterém je každá položka předlohy SHODA nebo NEČITELNÉ V PŘEDLOZE
+a který platí pro nynější model, soupis a kontrolní výkres. Do té doby je výkres **„pracovní – neověřeno“**: export listu
+agenta se odmítne (✗ \`drawing.ref-unverified\` – \`výkres export …\`, \`--formats pdf\`, HTTP, \`window.mncad\`), \`výkres stav\`
+ho hlásí u listu. Člověku v aplikaci nástroj nic nezakazuje – dostane ⚠ a panel **Kontrola podle předlohy** (tlačítko pod
+seznamem kót výkresu). Postup krok za krokem:
+
+1. **Připojit předlohu**: \`předloha "vykres.dxf"\` (DWG / DXF / vektorové PDF), fotografie či sken \`předloha "foto.jpg"\`
+   (obrázek se uloží u soupisu).
+2. **Soupis předlohy** – každá položka s ID (P1, P2 …), hodnotou, pohledem, místem a čitelností (jisté / pravděpodobné /
+   nečitelné): kóty, tolerance a uložení, drsnosti, texty, odkazy, tepelné / povrchové úpravy, pole razítka (název, číslo
+   výkresu, materiál), řádky kusovníku, hmotnost. Z výkresu automaticky \`předloha soupis\` (\`výpis\` = celý seznam); z
+   fotografie ručně \`předloha položka kóta "40" [tolerance H7] [pohled přední] [místo 0,42 0,30]\` (místo = podíl šířky a
+   výšky obrázku zleva shora), \`předloha položka razítko název "Deska"\`, \`předloha položka kusovník 1 "Deska" 2 materiál
+   S235JR\`, \`předloha položka hmotnost "1,43"\`; nečitelnou hodnotu **nevymýšlejte**: \`předloha položka P7 nečitelné\`.
+   Úprava: \`předloha položka PN hodnota V | místo x y | smazat\`.
+3. **Model** podle soupisu (\`porovnat předloha pohled …\` a \`předloha kontrola kót\` pomohou najít chyby dřív).
+4. **Kontrolní výkres** \`předloha kontrolní výkres\`: list „Kontrolní výkres“ s **týmiž kótami na týchž entitách** jako
+   předloha – body kóty předlohy se najdou v modelu, kóta se přichytí ke geometrii pohledu a **hodnota je z modelu**. Kóta,
+   jejíž body v modelu nejsou, je „nemodelováno“. Úhel, závit, sražení a ruční položky kótujte sami (\`výkres kóta …\` na
+   kontrolním výkresu) a přiřaďte: \`předloha položka P3 kóta a5\` (a5 = id kóty z \`výkres stav\`).
+5. **Protokol** \`předloha protokol [csv|pdf] [vše]\`: položku po položce **SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE**.
+   Kóta: SHODA jen s hodnotou z geometrie modelu (**přepsaný text kóty = NESHODA – R13**), tolerance jako strukturovaný údaj
+   kóty (\`výkres tolerance …\`; tolerance jen v textu = NESHODA), drsnost (značka / razítko), texty, odkazy, úpravy, pole
+   razítka, kusovník po řádcích, hmotnost (± 1 %). Protokol sám vykáže třídy: **parametr sedí, kóta chybí** (model má
+   hodnotu, kontrolní výkres kótu ne), **nemodelováno**, **nevyřešeno** (předloha si odporuje nebo je čitelná jen
+   pravděpodobně), **bez přiřazené kóty**. CSV / PDF (tabulka + kontrolní výkres) nesou do úplné shody vodoznak
+   „pracovní – neověřeno“.
+6. Opravit model / výkres, \`předloha protokol\` znovu, pak **export výrobního výkresu** (kontrolní výkres je příloha
+   protokolu, do výstupu výkresu se nepřibalí). Každá změna modelu, soupisu nebo kontrolního výkresu protokol zneplatní.
+
+Sestava: protokol se dělá **pro každý díl** (jeho dokument, vlastní předloha a soupis) a pro kusovník sestavy (řádky
+kusovníku předlohy proti kusovníku sestavy podle pozice). Nikdy nepište „hotovo / odpovídá předloze“ bez ✓ protokolu.
+
+\`\`\`
+předloha "deska.dxf"
+předloha soupis
+# ✓ soupis předlohy „deska.dxf“: 20 položek (kóta 7, tolerance 2, drsnost 2, text 2, …) – čitelnost: jisté 19, pravděpodobné 1
+předloha kontrolní výkres
+# ✓ kontrolní výkres „Kontrolní výkres“: 7 z 8 kót soupisu na místech předlohy, hodnota z geometrie modelu (pohledy přední, horní)
+předloha protokol pdf
+# ⚠ protokol 1 : 1 předloha „deska.dxf“ × kontrolní výkres „Kontrolní výkres“: 21 položek – SHODA 11, NESHODA 1, CHYBÍ 8, NEČITELNÉ 1 → pracovní – neověřeno
+#   ≠ P5 kóta Ø20 – NESHODA: výkres Ø18 (a5) – předloha 20, model 18
+#   ≠ P9 tolerance H7 – CHYBÍ (a5) – kóta P5 nemá toleranci
+výkres export pdf
+# ✗ drawing.ref-unverified: list List 1: export odmítnut – výkres podle předlohy není ověřený protokolem 1 : 1 (R12): …
+\`\`\`
+
 ## Žádné tiché změny a přísný režim (\`přísně\`, EN \`strict\`, DE \`streng\`)
 
 Cokoli, co by změnilo výsledek oproti napsanému, má v protokolu **⚠ s kódem**; co nejde provést, je **✗**; co je bez
@@ -2781,6 +2831,8 @@ třídí. Nejčastější:
 | \`drawing.thread-class-missing\` ✗ agent / ⚠ člověk | označení závitu na listu bez toleranční třídy ISO 965 (R11) | \`výkres tolerance aN 6H\` (vnější 6g), \`závit M20×1,5-6g …\` |
 | \`drawing.tolerance-missing\` ⚠ | \`výkres kontrola tolerancí\`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | \`výkres tolerance aN …\` |
 | \`drawing.bom-overflow\` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); \`drawing.overlap\` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, \`výkres kusovník list\`, \`výkres pozice pohled …\`, \`výkres pozice zamknout …\` |
+| \`drawing.ref-unverified\` ⚠ / ✗ | dokument s předlohou (výkres zákazníka, soupis, podklad skici) nemá platný úplný protokol 1 : 1 (R12) – bez soupisu, bez protokolu, protokol zastaralý (model / soupis / kontrolní výkres se změnil) nebo s NESHODA / CHYBÍ; list agenta = ✗ a export odmítnut, list člověka = ⚠ | \`předloha soupis\` / \`předloha položka …\`, \`předloha kontrolní výkres\`, opravit, \`předloha protokol\` |
+| \`reference.unverified\` ⚠ | \`předloha protokol\` s NESHODA / CHYBÍ – výstup je „pracovní – neověřeno“ | řádky ≠ v protokolu opravit a protokol zopakovat |
 | \`drawing.dims-incomplete\` ⚠ / ✗ | kontrola kót (bod 18, R8): na listu chybí velikost nebo poloha prvku výsledného tělesa (díra, skupina děr s počtem, zaoblení, sražení, Ø, poloha plochy F…, kapsa / okno) nebo kóta s přepsaným textem – \`výkres stav\`, konec běhu, export listu; list agenta = ✗ a export odmítnut, list člověka / ze souboru = ⚠ | \`výkres dokótovat\`, \`výkres doplnit kóty\`, \`výkres kóta …\`, podrobně \`výkres kontrola úplnosti\` / \`výkres kontrola kót\` |
 | \`drawing.detail-without-dims\` ⚠ | detail na listu nemá jedinou kótu ani popis (vlna 24, C1) | \`výkres kóta … pohled detail A …\`, nebo detail odeberte |
 | \`drawing.dia-concentric\` ⚠ | dva a více Ø na soustředných kružnicích téhož pohledu (vlna 24, C4) | Ø rotačních ploch v podélném pohledu / řezu (\`výkres dokótovat\` je tam dá sám) |

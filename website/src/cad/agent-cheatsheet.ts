@@ -52,7 +52,7 @@ Kontrola dílu: \`stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontro
 \`2d nový "Profil"\` · \`2d čára 0,0 100,0 @0,50\` · \`2d kružnice 50,25 20\` · \`2d export dwg\`
 
 ## Kontrola proti předloze
-Jinde (vstupní soubory, CLI --files): \`porovnat "ref.step" tolerance 0,05\` · \`předloha "zakaznik.dwg"\` · \`předloha kontrola kót\`
+Jinde (vstupní soubory, CLI --files): \`porovnat "ref.step" tolerance 0,05\` · \`předloha "zakaznik.dwg"\` · \`předloha protokol\`
 
 ## Přísný režim a nápověda
 \`přísně\` (každé ⚠ zastaví běh; CLI \`--strict\`) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda tahák\` · \`prvek nápověda díra\`
@@ -98,7 +98,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`2d new "Profile"\` · \`2d line 0,0 100,0 @0,50\` · \`2d circle 50,25 20\` · \`2d export dwg\`
 
 ## Check against a reference
-Elsewhere (input files, CLI --files): \`compare "ref.step" tolerance 0.05\` · \`reference "customer.dwg"\` · \`reference check dimensions\`
+Elsewhere (input files, CLI --files): \`compare "ref.step" tolerance 0.05\` · \`reference "customer.dwg"\` · \`reference protocol\`
 
 ## Strict mode and help
 \`strict\` (every ⚠ stops the run; CLI \`--strict\`) · \`strict off\` · \`help search spring between parts\` · \`help cheatsheet\` · \`feature help hole\`
@@ -144,7 +144,7 @@ Schraube erst nach der Dynamik in die Bohrung (ein freies Teil fiele unter Schwe
 \`2d neu "Profil"\` · \`2d linie 0,0 100,0 @0,50\` · \`2d kreis 50,25 20\` · \`2d exportieren dwg\`
 
 ## Prüfen gegen eine Vorlage
-Sonst (Eingabedateien, CLI --files): \`vergleichen "ref.step" toleranz 0,05\` · \`vorlage "kunde.dwg"\` · \`vorlage maße prüfen\`
+Sonst (Eingabedateien, CLI --files): \`vergleichen "ref.step" toleranz 0,05\` · \`vorlage "kunde.dwg"\` · \`vorlage protokoll\`
 
 ## Strenger Modus und Hilfe
 \`streng\` (jede ⚠ stoppt den Lauf; CLI \`--strict\`) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe spickzettel\` · \`element hilfe bohrung\`
