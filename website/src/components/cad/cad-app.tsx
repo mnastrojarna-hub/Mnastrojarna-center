@@ -3150,6 +3150,10 @@ export function CadApp() {
   useEffect(() => liveLocal(), [hist.present, docTabs, tabId, liveLocal]);
   useEffect(() => liveSetTab(tabId), [tabId, liveSetTab, liveStatus]);
   useEffect(() => liveCursor3d(cursor), [cursor, liveCursor3d]);
+  // příchod přes /l#KÓD: úvodní obrazovka by zakryla dialog připojení i model kolegy
+  useEffect(() => {
+    if (liveStatus === "ask" || liveStatus === "joining") setStartOpen(false);
+  }, [liveStatus]);
   const liveStart = liveCtl.start;
   useEffect(() => {
     setShareLive(() => {

@@ -157,7 +157,7 @@ export class LiveSession {
   private keepTimer: ReturnType<typeof setInterval> | null = null;
   private expTimer: ReturnType<typeof setInterval> | null = null;
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
-  private pendingLocal: { w: unknown } | null = null;
+  private pendingLocal: { w: unknown; at: number } | null = null;
   private sentBlobs = new Set<string>();
   private warnedVer = new Set<string>();
   private knownPeers = new Set<string>();
@@ -172,7 +172,7 @@ export class LiveSession {
   private readonly joinTimeoutMs: number;
   private readonly log: (m: string) => void;
   /** měření: odeslané / přijaté / zamítnuté zprávy, díry, dorovnání, poslední použitá změna */
-  stats = { sent: 0, recv: 0, forged: 0, undecryptable: 0, gaps: 0, snapshots: 0, resent: 0, applied: 0, lastApplyAt: 0, lastApplyFrom: "" };
+  stats = { sent: 0, recv: 0, forged: 0, undecryptable: 0, gaps: 0, snapshots: 0, resent: 0, applied: 0, lastApplyAt: 0, lastApplyFrom: "", lastOpLocalAt: 0, lastOpSentAt: 0, lastOpRecvAt: 0 };
 
   private constructor(opts: LiveOptions, me: string, role: LiveRole) {
     this.transport = opts.transport;
@@ -394,6 +394,7 @@ export class LiveSession {
       m = { ...m, x: p.got.join(""), g: p.g, c: undefined };
     }
     const msg = m;
+    if (msg.k === "op") this.stats.lastOpRecvAt = this.now();
     this.inq = this.inq.then(() => this.handle(msg)).catch((e) => this.log(`handle: ${(e as Error).message}`));
   }
   private async handle(m: WireMsg) {
@@ -477,7 +478,9 @@ export class LiveSession {
         if (typeof b.n === "number") this.coverN(f, b.n);
         if (b.seen && typeof b.seen === "object")
           for (const [p, n] of Object.entries(b.seen as Record<string, number>)) if (p !== this.me && !this.recvN.has(p) && typeof n === "number") this.coverN(p, n);
-        if (this.rep.load(regs, reset)) this.changed(f, reset);
+        const first = !this.synced;
+        this.synced = true;
+        if (this.rep.load(regs, reset) || first) this.changed(f, reset);
         return;
       }
       case "nd":
@@ -517,6 +520,8 @@ export class LiveSession {
     void this.post("pg", { t: this.now() });
   }
   private changed(from: string, reset: boolean) {
+    // před prvním snímkem jen dílčí stav (dávky, které předběhly snímek) – aplikaci by dal neúplný dokument
+    if (!this.hasState) return;
     this.stats.applied++;
     this.stats.lastApplyAt = this.now();
     this.stats.lastApplyFrom = from;
@@ -651,15 +656,36 @@ export class LiveSession {
   }
 
   /* ───────── trvalá vrstva: místní změny ───────── */
-  /** Nový stav místní pracovní plochy (po každé změně dokumentu / záložek). Odejde sloučeně po `flushMs`. */
+  /**
+   * Nový stav místní pracovní plochy (po každé změně dokumentu / záložek). První změna po klidu odejde hned (v mikroúloze –
+   * dřív, než hlavní vlákno zaměstná překreslení a přepočet modelu), další v rychlém sledu (tažení, psaní) se slučují
+   * a odcházejí nejvýš jednou za `flushMs`.
+   */
   setLocal(w: unknown) {
     if (this.closed) return;
-    this.pendingLocal = { w };
-    if (this.flushTimer) return;
+    this.pendingLocal = { w, at: this.pendingLocal?.at ?? this.now() };
+    if (this.flushTimer || this.flushSoon) return;
+    const wait = this.lastFlushAt + this.flushMs - this.now();
+    if (wait <= 0) {
+      this.flushSoon = true;
+      queueMicrotask(() => {
+        this.flushSoon = false;
+        void this.flush();
+      });
+      return;
+    }
     this.flushTimer = setTimeout(() => {
       this.flushTimer = null;
       void this.flush();
-    }, this.flushMs);
+    }, wait);
+  }
+  private flushSoon = false;
+  private lastFlushAt = -Infinity;
+  /** účastník už má společný stav (snímek od zakladatele / zapisujícího) – do té doby se místní stav neposílá */
+  private synced = false;
+  /** má společný stav (zakladatel vždy; příchozí po prvním snímku) */
+  get hasState() {
+    return this.synced || this.role === "owner";
   }
   /** odešle čekající místní změnu hned (testy, odchod) */
   async flush(): Promise<void> {
@@ -668,6 +694,9 @@ export class LiveSession {
     const p = this.pendingLocal;
     this.pendingLocal = null;
     if (!p) return;
+    this.lastFlushAt = this.now();
+    // příchozí upravující: dokud nemá společný stav, jeho místní (vlastní, prázdná) plocha by stav ostatních přepsala
+    if (!this.hasState) return;
     if (!this.canWrite) {
       // nahlížející: místní změny se neposílají (a nikdo by je nepřijal) – jednou za čas připomenout
       const t = this.now();
@@ -689,6 +718,9 @@ export class LiveSession {
     this.sentBuf.push({ n, b });
     if (this.sentBuf.length > 300) this.sentBuf.splice(0, this.sentBuf.length - 300);
     await this.post("op", { n, b });
+    // měření zpoždění (e2e, ladění): kdy vznikla místní změna a kdy odešla
+    this.stats.lastOpLocalAt = p.at;
+    this.stats.lastOpSentAt = this.now();
   }
   private async sendBlobsFor(v: unknown) {
     if (!this.blobs) return;

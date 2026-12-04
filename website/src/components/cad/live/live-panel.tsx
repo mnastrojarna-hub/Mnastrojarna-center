@@ -45,7 +45,8 @@ const roleText = (r: LivePeer["role"]) => (r === "owner" ? tr("zakladatel") : r 
 function useNarrowLive() {
   const [n, setN] = useState(false);
   useEffect(() => {
-    const m = window.matchMedia("(max-width: 640px)");
+    // telefon na výšku (úzký) i na šířku (dotykový, nízký) → spodní lišta
+    const m = window.matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 520px)");
     const f = () => setN(m.matches);
     f();
     m.addEventListener("change", f);

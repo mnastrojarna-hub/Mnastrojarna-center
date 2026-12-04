@@ -134,7 +134,7 @@ export function useLive(host: LiveHost) {
         setInvites(l);
         saveHost();
       });
-      s.on("workspace", (w) => {
+      const onWorkspace = (w: unknown) => {
         if (!isWorkspace(w)) return;
         const h = hostRef.current;
         const first = !firstApply.current && !s.isOwner;
@@ -151,7 +151,10 @@ export function useLive(host: LiveHost) {
           if (want && want !== h.tabId()) r.tabId = want;
         }
         h.apply(r);
-      });
+      };
+      s.on("workspace", onWorkspace);
+      // společný stav dorazil dřív, než se relace napojila (rychlá síť) – použít hned
+      if (!s.isOwner && s.hasState && s.workspace() !== undefined) onWorkspace(s.workspace());
       s.on("eph", (id, e) => {
         setEphTick((x) => (x + 1) % 1e9);
         const h = hostRef.current;
@@ -341,6 +344,9 @@ export function useLive(host: LiveHost) {
   const local = useCallback(() => {
     const s = sess.current;
     if (!s || !s.canWrite) return;
+    // příchozí upravující: nejdřív převzít společný stav, teprve potom posílat vlastní změny (jinak by jeho prázdná
+    // výchozí záložka „Nový díl“ přepsala dokument ostatních)
+    if (!s.isOwner && !firstApply.current) return;
     const h = hostRef.current;
     const tabs = h.tabs();
     if (s.isOwner) for (const t of tabs) sessionIds.current.add(t.id); // zakladatel sdílí celou plochu (i nově otevřené záložky)
@@ -490,6 +496,7 @@ export function useLive(host: LiveHost) {
       workspace: () => sess.current?.workspace() ?? null,
       ping: () => sess.current?.ping(),
       pongs: () => sess.current?.pongs ?? [],
+      camera: () => hostRef.current.camera(),
     };
   }, [status, peers, invites]);
 

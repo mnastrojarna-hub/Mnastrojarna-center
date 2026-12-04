@@ -62,6 +62,51 @@ describe("živá relace – paměťový přenos", () => {
     await until(() => (A.workspace() as ReturnType<typeof ws>).tabs[0].title === "Od Evy" && (B.workspace() as ReturnType<typeof ws>).tabs[0].title === "Od Evy");
   });
 
+  it("příchozí upravující: jeho vlastní (prázdná) plocha před prvním snímkem stav ostatních nepřepíše; dílčí dávky před snímkem se aplikaci nehlásí", async () => {
+    const hub = new MemoryHub({ delay: 40 });
+    const A = await host(hub.client("A"));
+    A.setLocal(ws([box("b1"), box("b2")]));
+    await A.flush();
+    const inv = await A.createInvite("edit");
+    const C = await join(hub.client("C"), inv.code, "Eva");
+    const seen: unknown[] = [];
+    C.on("workspace", (w) => seen.push(w));
+    // hned po připojení (snímek ještě nedorazil) pošle aplikace svou výchozí prázdnou plochu
+    expect(C.hasState).toBe(false);
+    C.setLocal({ tabs: [] });
+    await C.flush();
+    await sleep(150);
+    expect(docOf(A)?.features).toHaveLength(2);
+    await until(() => C.hasState);
+    expect(C.workspace()).toEqual(A.workspace());
+    // a zakladatel mění dál
+    A.setLocal(ws([box("b1", [70, 20, 10]), box("b2")]));
+    await until(() => C.hasState && (docOf(C)?.features[0] as { size: number[] } | undefined)?.size[0] === 70);
+    await sleep(200);
+    expect(docOf(A)?.features).toHaveLength(2);
+    expect(C.workspace()).toEqual(A.workspace());
+    // aplikace dostala jen úplné stavy
+    for (const w of seen) expect((w as ReturnType<typeof ws>).tabs[0].doc.features.every((f) => (f as { type?: string }).type === "box")).toBe(true);
+  });
+
+  it("VERZE: jiná verze aplikace u účastníka → oba dostanou výzvu (jednou), žádný tichý rozjezd", async () => {
+    const hub = new MemoryHub();
+    const A = await host(hub.client("A"));
+    const inv = await A.createInvite("edit");
+    const notesA: LiveNotice[] = [];
+    A.on("notice", (n) => notesA.push(n));
+    const B = await LiveSession.join(inv.code, { transport: hub.client("B"), name: "Petr", ver: "test-novější", flushMs: 5, joinTimeoutMs: 3000 }).then(track);
+    const notesB: LiveNotice[] = [];
+    B.on("notice", (n) => notesB.push(n));
+    await until(() => notesA.some((n) => n.kind === "version") && notesB.some((n) => n.kind === "version"));
+    expect(notesA.find((n) => n.kind === "version")).toMatchObject({ peer: { name: "Petr", ver: "test-novější" } });
+    expect(notesB.find((n) => n.kind === "version")).toMatchObject({ peer: { name: "Jana", ver: "test" } });
+    // jen jednou na účastníka (presence se opakuje)
+    A.setEph({ tab: "t1" });
+    await sleep(200);
+    expect(notesA.filter((n) => n.kind === "version")).toHaveLength(1);
+  });
+
   it("šifrování: po drátě jde jen šifrový text – žádný název dílu, jméno účastníka ani kód", async () => {
     const hub = new MemoryHub();
     const wire: string[] = [];
