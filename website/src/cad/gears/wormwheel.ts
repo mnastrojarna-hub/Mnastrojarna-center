@@ -1,8 +1,9 @@
 /**
  * Šnekové kolo (`gear.wormwheel`) k válcovému šneku ZA (DIN 3975): a = m·(q + z + 2x)/2, d₂ = m·z, d_a2 = d₂ + 2·m·(1 + x),
  * d_f2 = d₂ − 2·m·(1,2 − x), d_e2 = d_a2 + m, poloměr hrdla r_k = a − d_a2/2, úhel sklonu zubů = úhel stoupání šneku γ_m.
- * Řez kola ve střední rovině je evolventní (sdružený s osovým hřebenem šneku) – přesně. Boky mimo střední rovinu jsou
- * evolventní šroubová plocha, NE obálka šneku – přiblížení.
+ * Boky = obálka šneku ZA (kolo odvalené šnekem jako frézou s hlavovou vůlí, gears/wormenv.ts): ve střední rovině evolventa
+ * sdružená s osovým hřebenem šneku, mimo ni přesná obálka (dřív evolventní šroubová plocha – průnik se šnekem, PAIR-08).
+ * Boční vůle kola `jn` (normálná, soukolí dává polovinu celkové vůle) zesílí závit frézy o j_n/(cos α_n · cos γ).
  */
 import { tr } from "../i18n";
 import { bodyIssues, bodyPhrases, bodyRows, defaultsOf, discSection, fix, fmt, int, loc, mateRows, nf, num, oneOf, placeRows, rangeIssues, readBody, readPlace, row, validation, W, type Place } from "./common";
@@ -11,6 +12,7 @@ import { cylGeom, cylProfile, pointedRadius, type CylGeom, type CylInput } from 
 import { DEG } from "./num";
 import { MODULES } from "./tables";
 import type { BodyOpts, GearData, GearDataRow, GearRow, Issue, KindDef, Vec2 } from "./types";
+import { minTipThickness, wormEnv } from "./wormenv";
 
 export type WormWheelIn = { m: number; z: number; q: number; z1: number; x: number; hand: "right" | "left"; alpha: number; jn: number; body: BodyOpts; place: Place; mateZ: number; aw: number; raw: GearData };
 export type WormWheelC = {
@@ -73,7 +75,7 @@ export const WORMWHEEL: KindDef<WormWheelIn, WormWheelC> = {
   rows: rws,
   phrases: bodyPhrases(),
   words: W(["šnekové"], ["wormwheel", "wormgear"], ["schneckenrad"]),
-  accuracy: tr("Přesně: profil ve střední rovině (evolventa sdružená s osovým profilem šneku ZA), hrdlo a průměry. Přibližně: boky mimo střední rovinu jsou evolventní šroubová plocha, ne obálka šneku – pro zástavbu a výkres, ne pro výrobu ozubení."),
+  accuracy: tr("Přesně: boky jako obálka šneku ZA (kolo odvalené šnekem jako frézou s hlavovou vůlí 0,2·m), hrdlo, průměry a boční vůle; dno zubové mezery je toroid po hlavě frézy. Body boků jsou přesné, plocha je mezi nimi proložená (odchylka v dosahu šneku pod 0,001 mm)."),
   defaults: () => defaultsOf(rws),
   read: (d): WormWheelIn => {
     const m = num(d.m, 2);
@@ -88,8 +90,9 @@ export const WORMWHEEL: KindDef<WormWheelIn, WormWheelC> = {
     const err = (key: string, code: string, text: string) => out.push({ level: "error", code, key, text });
     if (c.gamma / DEG > 45) err("z1", "gamma", tr("Úhel stoupání {0}° je větší než 45° – zmenšete počet chodů nebo zvětšete q.", nf(c.gamma / DEG, 1)));
     else {
-      if (!(c.gE.thetaA > 0)) err("x", "pointed", tr("Zub je na vnějším průměru Ø{0} špičatý (boky se sejdou na Ø{1}) – zmenšete posunutí x nebo zvětšete počet zubů.", nf(c.de2, 3), nf(2 * pointedRadius(c.gE), 3)));
       if (!(c.rk > 0.5 * i.m)) err("q", "throat", tr("Poloměr hrdla vychází {0} mm – zvětšete q.", nf(c.rk, 2)));
+      // hlava zubu obálky šneku (ve všech řezech, na vnějším obrysu = hrdlo / válec d_e2)
+      else if (!(minTipThickness(wormEnv(i, c)) > 0.02 * i.m)) err("x", "pointed", tr("Zub je na vnějším průměru Ø{0} špičatý (boky se sejdou na Ø{1}) – zmenšete posunutí x nebo zvětšete počet zubů.", nf(c.de2, 3), nf(2 * pointedRadius(c.gE), 3)));
       if (c.g.undercut) out.push({ level: "warn", code: "undercut", key: "z", text: tr("Zuby jsou podřezané (z = {0}): bez podřezání je potřeba posunutí x ≥ {1}. Model podřezání obsahuje tak, jak ho nástroj vyrobí.", i.z, nf(Math.ceil(c.g.xMin * Math.cos(c.gamma) * 100) / 100, 2)) });
       if (i.body.b > 2 * c.rk + i.m) out.push({ level: "warn", code: "wide", key: "b", text: tr("Šířka {0} mm je větší než průměr šneku – boky daleko od střední roviny se šnekem nezabírají.", nf(i.body.b)) });
       out.push(...bodyIssues(i.body, { rootR: c.df2 / 2, tipR: c.de2 / 2, m: i.m }));

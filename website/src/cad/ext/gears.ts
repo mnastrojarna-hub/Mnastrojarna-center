@@ -29,6 +29,7 @@ import { GEAR_KINDS, KINDS, rowsToParams, withDefaults, type AnyKind } from "../
 import type { SprocketC, SprocketIn } from "../gears/sprocket";
 import type { BodyOpts, GearKind, Profile2D, Seg2, Vec2 } from "../gears/types";
 import { wormTransverse, type WormC, type WormIn } from "../gears/worm";
+import { wormEnv, wormWheelGroups } from "../gears/wormenv";
 import type { WormWheelC, WormWheelIn } from "../gears/wormwheel";
 import { tr } from "../i18n";
 import type { Vec3 } from "../types";
@@ -306,31 +307,20 @@ function buildWorm(def: AnyKind, i: WormIn, c: WormC): Built {
 }
 
 /**
- * Přepočet tolerancí hran a vrcholů po řezu hrdla šnekového kola torusem (QA2-02): průsečíkové hrany šroubových ploch
- * s torusem mají toleranci menší, než je skutečná odchylka jejich křivek od ploch (řádově 1e-7 mm) – rychlá kontrola
- * projde, přesná ne (90 z 242 ploch). Po `UpdateEdgeTolerance` projde přesná kontrola s tolerancí ≈ 3e-7 mm; geometrie
- * se nemění.
+ * Šnekové kolo (vlna 24, kolo 4, PAIR-08): boky = obálka šneku ZA odvalovaného jako fréza (gears/wormenv.ts), řezy kolmé na
+ * osu kola sešité do tělesa bez booleovských operací – vnější obrys každého řezu leží na toroidu hrdla nebo na válci d_e2,
+ * hrdlo se tedy už neodebírá řezem toroidem (dřív ~8 s a průsečíkové hrany s nepřesnou tolerancí; odebrání hlav rotačním
+ * nástrojem by stálo ~14 s – průsečíky B-splinových boků s toroidem). Dřív evolventní šroubová
+ * plocha (šikmé kolo se sklonem γ): mimo střední rovinu se od obálky lišila o desetiny mm → průnik se šnekem 0,2 mm³.
  */
-function retolerance<S extends Shape>(s: S): S {
-  try {
-    const oc = r.getOC() as unknown as { BRepLib: { UpdateEdgeTolerance(s: unknown, min: number, max: number): boolean; UpdateTolerances(s: unknown, face: boolean): void } };
-    oc.BRepLib.UpdateEdgeTolerance(s.wrapped, 1e-7, 1);
-    oc.BRepLib.UpdateTolerances(s.wrapped, false);
-  } catch {
-    /* jádro bez BRepLib – tvar zůstane, jak je (přesná kontrola to ukáže) */
-  }
-  return s;
-}
-
 function buildWormWheel(def: AnyKind, i: WormWheelIn, c: WormWheelC): Built {
   const o = i.body;
   const g: BodyG = { tipR: c.de2 / 2, rootR: c.df2 / 2, m: i.m };
-  const stations = (z0: number, z1: number) => [helixStations(z0, z1, c.tau, o.b / 2)];
-  const throat = (): Shape => revolveSegs([{ t: "arc", c: [c.a, o.b / 2], r: c.rk, a0: 0, a1: Math.PI, ccw: true }, { t: "arc", c: [c.a, o.b / 2], r: c.rk, a0: Math.PI, a1: TAU, ccw: true }]);
+  const groups = () => wormWheelGroups(wormEnv(i, c));
   return {
-    wheel: () => retolerance(applyBody(sweptProfileSolid(cylProfile(c.cylE, c.gE), stations(0, o.b), throughHoles(o, g, 0, o.b)), o, g, true).cut(throat()) as Shape),
+    wheel: () => applyBody(toothVolume(groups(), i.z, throughHoles(o, g, 0, o.b)), o, g, true),
     blank: () => blankFrom(def.blank(i, c), o, g, 0, o.b),
-    teeth: () => sweptProfileSolid(cylProfile(c.cylE, c.gE), stations(0, o.b), { outerR: c.de2 / 2 + 0.25 * i.m }),
+    teeth: () => toothVolume(groups(), i.z, { outerR: c.de2 / 2 + 0.25 * i.m }),
   };
 }
 

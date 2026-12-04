@@ -1690,6 +1690,7 @@ kolo cyklodisk n 10 dp 60 čep 6 e 1,5 b 8 věnec
 | kuželové přímé | sférická evolventa, úhly kuželů | zaoblení paty |
 | kuželové zakřivené, hypoidní | roztečné kužele, střední úhly sklonu, oblouk stopy zubu | tvar boku jmenovitý (ne obálkový, ne sdružený) – pro zástavbu, hmotnost a výkres, ne pro výrobu ozubení |
 | šnek (ZA) / šnekové kolo | šroubová plocha, osový profil / profil ve střední rovině, hrdlo | boky kola mimo střední rovinu (bez obálky šneku); jiné tvary boku a globoidní šnek se nenabízejí |
+| šnekové kolo (vlna 24, kolo 4) | boky = obálka šneku ZA (kolo odvalené šnekem jako frézou s hlavovou vůlí 0,2·m, boční vůle jₙ), dno zubové mezery = toroid po hlavě frézy; soukolí bez průniku, mezera boků = boční vůle | body boků přesné, plocha mezi řezy proložená (v dosahu šneku pod 0,001 mm) – „bez obálky šneku“ v řádku výše už neplatí |
 | cykloidní, cyklodisk | epicykloida, hypocykloida, ekvidistanta epitrochoidy | proporce BS 978-2 jen jako výchozí hodnoty |
 | řetězové | oblouky ISO 606, průměry | boční sražení zubu zjednodušené |
 | řemenice | rozteč, průměry | tvar drážky HTD (oblouk + zaoblení) |

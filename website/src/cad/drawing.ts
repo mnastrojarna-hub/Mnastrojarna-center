@@ -28,6 +28,7 @@ import { layoutBalloons, type BView } from "./drawing-balloons";
 import { tagUnit } from "./drawing-units";
 import { arcSamples, arcStep, cadArcAngles, mapArc, polyArcOk, subArc, svgArcPath, type PolyArc } from "./drawing-arcs";
 import { centerMarkLines, markedArcs, symmetricAbout } from "./drawing-centers";
+import { fastBounds } from "./fastbox";
 
 export { arcStep, cadArcAngles, mapArc, polyArcOk, subArc, svgArcPath, type PolyArc } from "./drawing-arcs";
 import { sectionHatch, sectionHatchPlan, solidComponentKeys } from "./drawing-section-hatch";
@@ -1111,7 +1112,7 @@ export const camOf = (key: ViewKey | "iso", rot: ViewRotation): Cam => (rot ? { 
  */
 type ViewGeom = { vis: Vec2[][]; visEnts: ViewEnt[]; hid: Vec2[][] | null; hidEnts: ViewEnt[]; box: { x0: number; y0: number; w: number; h: number }; /** přesné oblouky čar `vis` / `hid` (stejné indexy; K5) */ visArcs?: (PolyArc | undefined)[]; hidArcs?: (PolyArc | undefined)[] };
 /** výsledek HLR jednoho směru: obraz pro první použitou vodorovnou osu `x` (+ jeho otočené kopie podle osy obrazu) */
-type RawView = ViewGeom & { x: Vec3; up: Vec3; hiddenSrc: r.Drawing | null; turned: Map<string, ViewGeom> };
+type RawView = ViewGeom & { x: Vec3; up: Vec3; hiddenSrc: r.Drawing | null; turned: Map<string, ViewGeom>; clip?: ClipBox | null };
 const viewCache = new WeakMap<object, Map<string, RawView>>();
 /** počet skutečně spuštěných projekcí (HLR) a řezů – pro testy mezipaměti a měření */
 export const projectionStats = { hlr: 0, section: 0 };
@@ -1141,6 +1142,90 @@ function pathsToGeometry(paths: string[], hidden: boolean): { lines: Vec2[][]; a
   }
   return { lines, arcs, ents };
 }
+/**
+ * Obálka tělesa v obrazu (průmět rohů přesného kvádru tělesa + tolerance zaokrouhlení výstupu projekce). HLR u volných ploch
+ * (B-spline) občas vrátí obrysovou čáru, jejíž aproximace v bodě obratu obrysu „ustřelí“ mimo těleso – boky šnekového kola
+ * (obálka šneku) mají v pohledu z boku obrys jako uzavřenou smyčku a čára z jejího konce vedla až stovky mm mimo kolo
+ * (pohled pak měl nesmyslnou velikost, kóty celkových rozměrů z obrazu nesouhlasily). Mimo obálku tělesa v pohledu nic
+ * být nemůže – takové úseky čar se odříznou; čáry uvnitř zůstávají beze změny.
+ */
+export type ClipBox = { x0: number; y0: number; x1: number; y1: number };
+export function viewClip(shape: r.Shape3D, cam: Cam): ClipBox | null {
+  try {
+    const [lo, hi] = fastBounds(shape);
+    if (![...lo, ...hi].every(Number.isFinite)) return null;
+    const b: ClipBox = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (let k = 0; k < 8; k++) {
+      const [u, v] = proj(cam, [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]]);
+      b.x0 = Math.min(b.x0, u);
+      b.x1 = Math.max(b.x1, u);
+      b.y0 = Math.min(b.y0, v);
+      b.y1 = Math.max(b.y1, v);
+    }
+    // výstup projekce je zaokrouhlen na 5 desetinných míst; víc přesahovat nesmí (kóty celkových rozměrů se berou z obrazu)
+    const tol = 1e-4 + 1e-5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+    return { x0: b.x0 - tol, y0: b.y0 - tol, x1: b.x1 + tol, y1: b.y1 + tol };
+  } catch {
+    return null;
+  }
+}
+const inClip = (b: ClipBox, p: Vec2) => p[0] >= b.x0 && p[0] <= b.x1 && p[1] >= b.y0 && p[1] <= b.y1;
+/** úsečka ořezaná obdélníkem (Liang–Barsky); celá venku → null */
+function clipSeg(a: Vec2, c: Vec2, b: ClipBox): [Vec2, Vec2] | null {
+  const dx = c[0] - a[0];
+  const dy = c[1] - a[1];
+  let t0 = 0;
+  let t1 = 1;
+  for (const [p, q] of [[-dx, a[0] - b.x0], [dx, b.x1 - a[0]], [-dy, a[1] - b.y0], [dy, b.y1 - a[1]]] as [number, number][]) {
+    if (p === 0) {
+      if (q < 0) return null;
+      continue;
+    }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t);
+    else t1 = Math.min(t1, t);
+    if (t0 > t1) return null;
+  }
+  const at = (t: number): Vec2 => (t === 0 ? a : t === 1 ? c : [a[0] + dx * t, a[1] + dy * t]);
+  return [at(t0), at(t1)];
+}
+/** čáry, oblouky a entity obrazu bez částí mimo obálku tělesa (beze změny, když nic nevyčnívá) */
+export function clipGeometry(g: { lines: Vec2[][]; arcs: (PolyArc | undefined)[]; ents: ViewEnt[] }, b: ClipBox | null | undefined) {
+  if (!b || g.lines.every((pts) => pts.every((q) => inClip(b, q)))) return g;
+  const lines: Vec2[][] = [];
+  const arcs: (PolyArc | undefined)[] = [];
+  g.lines.forEach((pts, i) => {
+    if (pts.every((q) => inClip(b, q))) {
+      lines.push(pts);
+      arcs.push(g.arcs[i]);
+      return;
+    }
+    let run: Vec2[] = [];
+    const flush = () => {
+      if (run.length >= 2) {
+        lines.push(run);
+        arcs.push(undefined);
+      }
+      run = [];
+    };
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const sg = clipSeg(pts[k], pts[k + 1], b);
+      if (!sg) {
+        flush();
+        continue;
+      }
+      if (run.length && run[run.length - 1] === sg[0]) run.push(sg[1]);
+      else {
+        flush();
+        run = [sg[0], sg[1]];
+      }
+      if (sg[1] !== pts[k + 1]) flush();
+    }
+    flush();
+  });
+  const ents = g.ents.filter((e) => (e.t === "line" ? inClip(b, e.a) && inClip(b, e.b) : [0, 0.5, 1].every((f) => inClip(b, [e.c[0] + e.r * Math.cos(e.a0 + e.da * f), e.c[1] + e.r * Math.sin(e.a0 + e.da * f)]))));
+  return { lines, arcs, ents };
+}
 /** klíč směru (bez „-0“, zaokrouhlený – kamery otočených pohledů se počítají s přesností double) */
 const dirKey = (v: Vec3) => v.map((x) => k3(x, 9)).join(",");
 function rawView(shape: r.Shape3D, cam: Cam): RawView {
@@ -1151,8 +1236,9 @@ function rawView(shape: r.Shape3D, cam: Cam): RawView {
   if (!v) {
     projectionStats.hlr++;
     const p = r.drawProjection(shape, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
-    const g = pathsToGeometry(drawingPaths(p.visible), false);
-    v = { vis: g.lines, visArcs: g.arcs, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: extentExact(g.lines, g.ents), x: cam.x, up: upOf(cam), turned: new Map() };
+    const clip = viewClip(shape, cam);
+    const g = clipGeometry(pathsToGeometry(drawingPaths(p.visible), false), clip);
+    v = { vis: g.lines, visArcs: g.arcs, visEnts: g.ents, hiddenSrc: p.hidden, hid: null, hidEnts: [], box: extentExact(g.lines, g.ents), x: cam.x, up: upOf(cam), turned: new Map(), clip };
     m.set(ck, v);
   }
   return v;
@@ -1192,7 +1278,7 @@ function viewGeom(raw: RawView, cam: Cam): ViewGeom {
 export function projectView(shape: r.Shape3D, key: string, cam: Cam, withHidden: boolean, layer: Layer = "visible"): View {
   const raw = rawView(shape, cam);
   if (withHidden && !raw.hid) {
-    const g = raw.hiddenSrc ? pathsToGeometry(drawingPaths(raw.hiddenSrc), true) : { lines: [], arcs: [], ents: [] };
+    const g = raw.hiddenSrc ? clipGeometry(pathsToGeometry(drawingPaths(raw.hiddenSrc), true), raw.clip) : { lines: [], arcs: [], ents: [] };
     raw.hid = g.lines;
     raw.hidArcs = g.arcs;
     raw.hidEnts = g.ents;

@@ -52,7 +52,8 @@ describe("výkon stavby kol (stavba + síť)", () => {
   it("řetězové 08B z 60 triplex < 5 s, kotouč cykloreduktoru N 40 < 3 s, šnekové kolo z 30 < 10 s", async () => {
     expect(await timed("gear.sprocket", { chain: "08B", z: 60, rows: 3 })).toBeLessThan(5000);
     expect(await timed("gear.cyclodisc", { N: 40, pinCircle: 120, pinD: 6, e: 1 })).toBeLessThan(3000);
-    // šnekové kolo: hrdlo (toroid) se odebírá booleovskou operací přes všechny boky – stavba ~8 s, se sítí ~10 s (známá mez)
+    // šnekové kolo: dřív se hrdlo (toroid) odebíralo booleovskou operací přes všechny boky – stavba ~8 s. Vlna 24 kolo 4 (x3b):
+    // obálka šneku, vnější obrys hrdla leží rovnou v řezech záplat – bez booleovské operace, stavba ~1–3 s
     expect(await timedBuild("gear.wormwheel", {})).toBeLessThan(10_000);
   }, 120_000);
   it("stavba výchozího šikmého, šípového, kuželového, hypoidního kola a šneku (bez sítě) < 2,5 s – bez integrace objemu přes B-splinové boky", async () => {

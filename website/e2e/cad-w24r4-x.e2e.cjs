@@ -151,7 +151,7 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
 
   // ── GEAR-09: šnekové kolo ──
   const jw = await run('nový díl "Kolo C"\nprvek gear.wormwheel m=2 z=30 q=10 z1=1 b=0 x=0 hand="right" alpha=20 bore=0 keyway=ne hubD=0 hubL=0 hubSide="top" setScrew="" holesN=0 holesD=0 holesPcd=0 webT=0 aw=0 jn=0 out="wheel" mode="new" position=[0,0,0] axis={"kind":"axis","axis":"Z"} turn=0\nkontrola přesně step');
-  ok(jw.counts.errors === 0 && !jw.entries.some((e) => e.code === 'out.reload-invalid') && jw.entries.some((e) => e.level === 'ok' && /kontrola STEP: .*→ věrná kopie modelu · p-křivky zpřesněny/.test(e.text)), `GEAR-09: šnekové kolo – ✓ věrná kopie se zpřesněnými p-křivkami (${JSON.stringify(jw.entries.filter((e) => e.level !== 'ok' || /kontrola STEP/.test(e.text)).map((e) => [e.level, e.code || '', (e.text || '').slice(-140)]))})`);
+  ok(jw.counts.errors === 0 && !jw.entries.some((e) => e.code === 'out.reload-invalid') && jw.entries.some((e) => e.level === 'ok' && /kontrola STEP: .*→ věrná kopie modelu/.test(e.text)), `GEAR-09: šnekové kolo – ✓ věrná kopie (x3b: obálka šneku má p-křivky přesné už ze stavby, zpřesnění nemusí nastat) (${JSON.stringify(jw.entries.filter((e) => e.level !== 'ok' || /kontrola STEP/.test(e.text)).map((e) => [e.level, e.code || '', (e.text || '').slice(-140)]))})`);
 
   // ── PL-017: pravidlo „horní“ u hranolu se šikmými čely ──
   const jr = await run('nový díl "Střecha"\nskica XZ: čára 0 0 60 0 60 12 30 20 0 12 uzavřít\nvysunout 40\nměřit plocha horní\nměřit plocha spodní');
