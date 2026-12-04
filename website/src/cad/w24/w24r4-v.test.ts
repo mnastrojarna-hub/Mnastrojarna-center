@@ -440,6 +440,10 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     // obě hrany viditelné a kolmé (roh kvádru): výchozí zůstává úhel jako dosud
     const side = { a: [40, 0] as [number, number], b: [40, 20] as [number, number] };
     expect(defaultEdgeVariant({ views: [{ key: "front", px: 0, py: 0, x0: 0, y0: 0, w: 40, h: 20, s: 1, ents: [{ t: "line", ...face }, { t: "line", ...side }] }] } as never, sel(face, side))).toBe("angle");
+    // řez (stěna viditelná): stěna začíná uvnitř čela (T) → výchozí hloubka podél stěny
+    const viewsSec = [{ key: "front", px: 0, py: 0, x0: 0, y0: 0, w: 40, h: 20, s: 1, ents: [{ t: "line", ...face }, { t: "line", ...wall2 }] }] as never;
+    expect(defaultEdgeVariant({ views: viewsSec } as never, sel(face, wall2))).toBe("depth2");
+    expect(defaultEdgeVariant({ views: viewsSec } as never, sel(wall2, face))).toBe("depth1");
     // jiný výběr než dvě hrany: žádná nabídka
     expect(twoEdgeVariants([{ view: "front", pick: { kind: "point", p: [0, 0] } }])).toEqual([]);
   });

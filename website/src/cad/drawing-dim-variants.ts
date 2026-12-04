@@ -7,7 +7,8 @@
  *  - různoběžné: úhel · délka hrany 1 · délka hrany 2; u kolmých navíc HLOUBKA – vzdálenost od přímky jedné hrany ke
  *    vzdálenějšímu konci druhé (stěna díry od čela / dna). Délka hrany, která se s hloubkou kryje, se nenabízí dvakrát.
  * Výchozí volba: je-li jedna z hran skrytá (čárkovaná stěna díry) a hrany jsou kolmé, hloubka podél skryté hrany („u díry
- * rovnou hloubka“); jinak dosavadní výklad (úhel / vzdálenost). Kótu staví `dimFromPicks` – stejná asociativita jako dosud
+ * rovnou hloubka“); v řezu kolmá hrana, která začíná uvnitř druhé (T – stěna od čela), také hloubka; jinak dosavadní výklad
+ * (úhel / vzdálenost). Kótu staví `dimFromPicks` – stejná asociativita jako dosud
  * (hrana = kóta hrany, body na koncích hran = kóta vrcholů).
  */
 import { dimFromPicks, type DimModes, type DimSel, type DrawingResult, type NewDim } from "./drawing";
@@ -79,6 +80,16 @@ export function twoEdgeVariants(sel: readonly DimSel[]): DimVariant[] {
   return out;
 }
 
+/** bod leží na úsečce l mimo její konce (T-spoj) */
+function onSegInside(q: Vec2, l: Line): boolean {
+  const u = sub(l.b, l.a);
+  const L = len(u);
+  if (L < 1e-9) return false;
+  const t = ((q[0] - l.a[0]) * u[0] + (q[1] - l.a[1]) * u[1]) / (L * L);
+  const off = Math.abs((q[0] - l.a[0]) * u[1] - (q[1] - l.a[1]) * u[0]) / L;
+  return off < 1e-6 && t * L > 1e-6 && (1 - t) * L > 1e-6;
+}
+
 /** hrana výběru je skrytá (čárkovaná) – podle čáry pohledu se shodnými konci */
 function hiddenIn(d: Pick<DrawingResult, "views">, view: string, l: Line): boolean {
   const ents = d.views.find((v) => v.key === view)?.ents ?? [];
@@ -91,7 +102,13 @@ export function defaultEdgeVariant(d: Pick<DrawingResult, "views">, sel: readonl
   const v = twoEdgeVariants(sel);
   if (!ll || !v.length) return null;
   const [e1, e2] = ll.map((l) => ({ ...l, hidden: hiddenIn(d, sel[0].view, l) }));
-  if (v.some((x) => x.key === "depth1") && (e1.hidden || e2.hidden) && !(e1.hidden && e2.hidden)) return e1.hidden ? "depth1" : "depth2";
+  if (v.some((x) => x.key === "depth1")) {
+    if ((e1.hidden || e2.hidden) && !(e1.hidden && e2.hidden)) return e1.hidden ? "depth1" : "depth2";
+    // stěna díry / kapsy v řezu: hrana začíná UVNITŘ druhé hrany (T – stěna od čela do materiálu), ne v jejím rohu (L)
+    const tee = (e: Line, l: Line) => [e.a, e.b].some((q) => onSegInside(q, l));
+    if (tee(e2, e1)) return "depth2";
+    if (tee(e1, e2)) return "depth1";
+  }
   return v[0].key;
 }
 
