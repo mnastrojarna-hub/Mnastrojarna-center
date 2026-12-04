@@ -113,6 +113,8 @@ export type DimReq = {
   oblPos?: { k: 0 | 1 | 2; c: number; o: { k: 0 | 1 | 2; c: number } }[];
   /** průměr konce kužele (M1-18): střed konce na ose, osa, poloměr – návrh kóty „Ø“ přes površky v pohledu kolmém na osu */
   coneEnd?: { c: Vec3; dir: Vec3; r: number };
+  /** Ø prolisu plechu (R4O1-10): středy kružnic Ø na ploše plechu (všechny prolisy prvku), osa – kóta / popis Ø na prolisu, ne hodnotou kdekoli */
+  form?: { centers: Vec3[]; dir: Vec3; r: number };
 };
 export type DimCompleteResult = {
   items: DimReq[];
@@ -731,6 +733,31 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     const vs = angViews(q.ang, views);
     if (vs.length) q.view = vs[0];
     return done("missing", vs.length ? undefined : angNoViewWhy(q.ang));
+  }
+  // Ø prolisu (R4O1-10): popis / kóta Ø v pohledu podél osy se středem nebo šipkou na prolisu, nebo délková kóta „Ø“ přes osu
+  // z boku – počet kusů z „2× Ø12“ (jinak by Ø10 lemu díry vedle splnil i Ø10 prolisu hodnotou)
+  if (q.form) {
+    const fm = q.form;
+    let have = 0;
+    for (const x of f.circ) {
+      if (x.kind !== "dia" || !eq(x.value, q.value) || Math.abs(dot(x.cam.d, fm.dir)) < 0.999) continue;
+      const on = fm.centers.some((c) => {
+        const pc = projQ(x.cam, c);
+        return (x.r !== undefined && Math.hypot(x.c[0] - pc[0], x.c[1] - pc[1]) < 0.05) || (!!x.tip && Math.hypot(x.tip[0] - pc[0], x.tip[1] - pc[1]) <= fm.r + 1);
+      });
+      if (!on) continue;
+      have += x.count;
+      take(x.i, x.tol);
+    }
+    for (const x of f.lin) {
+      if (!x.dia || !eq(x.value, q.value) || Math.abs(fm.dir[x.k]) > 1e-3 || !fm.centers.some((c) => eq((x.c1 + x.c2) / 2, c[x.k]))) continue;
+      have += 1;
+      take(x.i, x.tol);
+    }
+    const n = fm.centers.length;
+    q.have = have;
+    if (have >= n) return done("ok");
+    return done(have ? "partial" : "missing", have ? tr("na listu {0}× z {1}×", have, n) : undefined);
   }
   // skupina děr: počet kusů z popisů / kót průměru se středem v díře skupiny („2× Ø8“ = 2 kusy) a z tabulky děr
   if (q.holes && q.kind === "size" && q.dim !== "lin") {
@@ -1352,6 +1379,18 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
       return { kind: hx && hx.k === k ? "horizontal" : "vertical", view: v.key, p1: agent(v.cam, P1), p2: agent(v.cam, P2), prefix: "Ø" };
     }
     return null;
+  }
+  // Ø prolisu plechu (R4O1-10): jmenovitý průměr u plochy plechu nemá hranu (zaoblené okraje) – popis „2× Ø12“ s odkazem na
+  // prolis v pohledu podél osy (kóta průměru by neměla kružnici, na kterou se navázat)
+  if (q.byValue && q.hint && q.id.startsWith("brep:form:d:")) {
+    const h = q.hint;
+    const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, h.dir)) > 0.999);
+    if (!v?.cam) return null;
+    const tip = projQ(v.cam, add(h.c, mul(v.cam.x, q.value / 2)));
+    const size = bbox ? Math.max(...[0, 1, 2].map((j) => bbox[1][j] - bbox[0][j])) : 50;
+    const off = Math.min(15, Math.max(5, 0.12 * size));
+    const n = /^(\d+)× /.exec(q.label)?.[1];
+    return { kind: "callout", view: v.key, tip, at: [tip[0] + off, tip[1] - off], lines: [`${n ? `${n}× ` : ""}Ø${fmt(q.value)}`] };
   }
   // další rozměr díry hodnotou (zahloubení): Ø v pohledu podél osy díry, hloubka podél osy od vstupu v pohledu z boku
   if (q.byValue && q.hint && q.kind === "size") {

@@ -62,3 +62,59 @@ describe("REG4-2-8 – dokótovat kótuje sražení v pohledech horní + pravý"
     expect(sh.dc.size.ok).toBe(sh.dc.size.total);
   }, T);
 });
+
+describe("R4O1-10 / REG4-2-6 – prolis plechu: Ø, hloubka a poloha osy jsou položky R8; kuželová stěna není sražení", () => {
+  const plate = (extra: string[]) => [
+    'nový díl "Deska T10"',
+    "skica XY: obdélník 120 80",
+    "prvek sheet.base sketchId=$last t=1,5 r=1",
+    "plech prolis 12 2 v 45 -15 v 45 15",
+    "plech lem díry 8 3 v -45 -25 dolů",
+    "výkres A3 na šířku pohledy přední,horní",
+    ...extra,
+  ];
+
+  it("R4O1-10: bez kót prolisu ✗ dims-incomplete s položkami Ø, hloubka a poloha osy X / Y", async () => {
+    const x = await runLines(plate(["kótovat nic", "výkres kontrola úplnosti"]));
+    const sh = (await x.sheet())!;
+    const ids = sh.dc.items.map((q) => q.id);
+    expect(ids).toEqual(expect.arrayContaining(["brep:form:d:Prolis (důlek) 1", "brep:form:h:Prolis (důlek) 1", "brep:formaxis:0:45", "brep:formaxis:1:-15", "brep:formaxis:1:15"]));
+    expect(sh.dc.items.find((q) => q.id.startsWith("brep:form:d:"))!.label).toMatch(/^2× Ø12 prolisu/);
+    // kuželová stěna prolisu není sražení „4× 0,25×30°“
+    expect(sh.dc.items.some((q) => q.entity?.t === "chamfer")).toBe(false);
+    expect(sh.dc.items.filter((q) => /prolis/.test(q.label)).every((q) => q.status === "missing")).toBe(true);
+    expect(x.txt).toMatch(/Ø12 prolisu/);
+  }, T);
+
+  it("R4O1-10: dokótovat doplní popis „2× Ø12“ v pohledu shora, hloubku a polohy os – list úplný", async () => {
+    const x = await runLines(plate(["výkres dokótovat", "výkres kontrola úplnosti"]));
+    const sh = (await x.sheet())!;
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    expect(sh.dc.pos.ok).toBe(sh.dc.pos.total);
+    const co = sh.s.annotations.find((a) => a.type === "callout" && a.lines[0] === "2× Ø12");
+    expect(co?.view).toBe("top");
+    expect(x.txt).not.toMatch(/×30°/);
+  }, T);
+
+  it("REG4-2-6: tenký prolis vedle lemu díry – žádné sražení „0,01×30°“, Ø prolisu nesplní Ø lemu téže hodnoty", async () => {
+    const x = await runLines([
+      'nový díl "Deska T11"',
+      "skica XY: obdélník 100 60",
+      "prvek sheet.base sketchId=$last t=2 r=1,5",
+      "plech prolis 10 1,5 v 20 0",
+      "plech lem díry 6 2 v -30 -15 dolů",
+      "výkres A3 na šířku pohledy přední,horní",
+      "výkres dokótovat",
+      "výkres stav",
+    ]);
+    expect(x.txt).not.toMatch(/×30°/);
+    expect(x.txt).toMatch(/Překryvy na listu: 0/);
+    const sh = (await x.sheet())!;
+    expect(sh.dc.size.ok).toBe(sh.dc.size.total);
+    // Ø10 prolisu je splněn popisem na prolisu, ne kótou Ø10 lemu díry
+    const q = sh.dc.items.find((i) => i.id.startsWith("brep:form:d:"))!;
+    expect(q.status).toBe("ok");
+    const used = sh.s.annotations.find((a) => a.type === "callout" && a.lines[0] === "Ø10");
+    expect(used).toBeTruthy();
+  }, T);
+});
