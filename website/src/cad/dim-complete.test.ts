@@ -114,13 +114,14 @@ describe("bod 18 – polohy a počty podle geometrie, ne podle čísla", () => {
     const call = checkSheet({ doc: d, views: VIEWS, annotations: [...overall(), callout(top(50, 30), 6, ["Ø12 ↧10"])], dimensions: "smart" });
     expect(call.items.find((q) => q.id.startsWith("holedepth:"))!.status).toBe("ok");
   });
-  it("kóty zapečené v pohledu (Auto): polohy „nezkontrolováno“, nikdy ✓", () => {
+  it("kóty zapečené v pohledu (Auto): polohy chybí (R8 – kontrola z geometrie, vlna 24 kolo 4 OPP1-1), nikdy ✓", () => {
     const d = reproA();
     const r = checkSheet({ doc: d, views: VIEWS, annotations: [], dimensions: "auto", texts: [{ s: "100", layer: "dim" }, { s: "60", layer: "dim" }, { s: "20", layer: "dim" }, { s: "2× Ø8", layer: "dim" }] });
-    expect(r.items.filter((q) => q.kind === "pos").every((q) => q.status === "unchecked")).toBe(true);
-    expect(r.pos.total).toBe(0);
-    expect(dimCheckLine(r)).toContain("polohy nezkontrolovány");
-    expect(r.unchecked.join(" ")).toContain("polohy prvků (kóty zapečené v pohledu");
+    const pos = r.items.filter((q) => q.kind === "pos");
+    expect(pos.length).toBeGreaterThan(0);
+    expect(pos.every((q) => q.status === "missing" && /zapečená kóta/.test(q.why ?? ""))).toBe(true);
+    expect(r.pos.ok).toBe(0);
+    expect(dimCheckLine(r)).toMatch(/polohy 0\/\d+ – chybí/);
   });
   it("tabulka děr na listu: polohy i počet děr", () => {
     const d = doc([plate(), hole("Díra 1", 15, 15), hole("Díra 2", 85, 45)]);

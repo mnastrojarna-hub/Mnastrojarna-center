@@ -47,6 +47,8 @@ export function incompleteText(r: DimCompleteResult): string {
   const miss = missingItems(r);
   const list = miss.slice(0, 6).map(itemShort).join("; ") + (miss.length > 6 ? tr("; a dalších {0}", miss.length - 6) : "");
   const over = r.overridden?.length ? tr(" · ručně přepsaný text kóty se nepočítá (R13): {0}", r.overridden.map((o) => `„${o.text}“`).join(", ")) : "";
+  // R13 (vlna 24, kolo 4): přepsaná hodnota je neshoda, i když položku pokrývá jiná kóta – opravte text / předponu / příponu
+  if (!miss.length && r.overridden?.length) return tr("ručně přepsaná hodnota kóty (R13 – hodnota není z modelu): {0} – vraťte hodnotu z modelu (výkres upravit <kóta> text=\"\" přípona=\"\")", r.overridden.map((o) => `„${o.text}“`).join(", "));
   return tr("chybí {0} (velikosti {1}/{2}, polohy {3}/{4}): {5}", miss.length, r.size.ok, r.size.total, r.pos.ok, r.pos.total, list) + over;
 }
 

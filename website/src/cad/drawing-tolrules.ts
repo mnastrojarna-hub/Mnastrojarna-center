@@ -17,7 +17,7 @@
  *    s nejbližším přednostním uložením ISO 286.
  *  - **R11** označení závitu na listu bez toleranční třídy ISO 965 → `drawing.thread-class-missing` (agent ✗, člověk ⚠).
  */
-import { dimTolDeviations, dimTolOf, parseDimTol, type DimTol } from "./dim-tol";
+import { dimAffixes, dimTolDeviations, dimTolImplausible, dimTolOf, parseDimTol, type DimTol } from "./dim-tol";
 import { fitDeviations, itValue, parseFit, FIT_MAX_SIZE } from "./drawing-fits";
 import { annLabel, dimValue, shortId } from "./drawing-marks";
 import type { DrawingIssue } from "./drawing-issues";
@@ -45,11 +45,16 @@ const num = (s: string) => Number(s.replace(/\s/g, "").replace("−", "-").repla
 export function parseTolArg(s0: string, nominal: number): { tol: DimTol | null } {
   const s = s0.trim();
   if (NONE_W.test(s)) return { tol: null };
+  const checked = (t: DimTol): { tol: DimTol } => {
+    const why = dimTolImplausible(t, nominal);
+    if (why) throw new Error(tr("tolerance „{0}“ ke kótě {1} mm nedává smysl: {2}", s0.trim(), fmt(nominal), why));
+    return { tol: t };
+  };
   const bad = () => new Error(tr("„{0}“ není tolerance kóty – zadejte uložení ISO 286 (H7, g6, H7/g6), souměrnou úchylku (±0,1), úchylky (+0,1/-0,05 nebo úchylky +0,1 -0,05), mezní rozměry (mezní 30,1 29,95) nebo „ne“ (volný rozměr podle hlavičky)", s0));
   if (LIMITS_W.test(s)) {
     const v = (s.replace(LIMITS_W, "").match(NUMS) ?? []).map(num);
     if (v.length !== 2 || !v.every((x) => Number.isFinite(x) && x > 0) || v[0] === v[1]) throw bad();
-    return { tol: { kind: "limits", max: Math.max(v[0], v[1]), min: Math.min(v[0], v[1]) } };
+    return checked({ kind: "limits", max: Math.max(v[0], v[1]), min: Math.min(v[0], v[1]) });
   }
   const body = DEV_W.test(s) ? s.replace(DEV_W, "") : s;
   // jedna úchylka se znaménkem („-0,1“, „+0,05“): druhá je 0 (ISO 129-1 píše obě: 0/−0,1)
@@ -57,7 +62,7 @@ export function parseTolArg(s0: string, nominal: number): { tol: DimTol | null }
   if (one) {
     const v = num(one[1] + one[2]);
     if (!v) throw bad();
-    return { tol: { kind: "dev", upper: Math.max(v, 0), lower: Math.min(v, 0) } };
+    return checked({ kind: "dev", upper: Math.max(v, 0), lower: Math.min(v, 0) });
   }
   const t = parseDimTol(body);
   if (!t) {
@@ -67,7 +72,7 @@ export function parseTolArg(s0: string, nominal: number): { tol: DimTol | null }
       const a = num(v[0]);
       const b = num(v[1]);
       if (a === b) throw bad();
-      return { tol: { kind: "dev", upper: Math.max(a, b), lower: Math.min(a, b) } };
+      return checked({ kind: "dev", upper: Math.max(a, b), lower: Math.min(a, b) });
     }
     throw bad();
   }
@@ -78,7 +83,8 @@ export function parseTolArg(s0: string, nominal: number): { tol: DimTol | null }
     for (const z of t.code.split("/")) if (!fitDeviations(nominal, z)) throw new Error(tr("pole {0} není pro rozměr {1} mm v ISO 286 definováno (tabulky do 500 mm)", z, fmt(nominal)));
   }
   if (t.kind === "sym" && !(t.v > 0)) throw bad();
-  return { tol: t };
+  // vlna 24, kolo 4 (R9 / R10): zjevně nesmyslná tolerance (±999 na Ø30 – dolní mezní rozměr záporný) se odmítne už tady
+  return checked(t);
 }
 
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 3, useGrouping: false });
@@ -204,13 +210,23 @@ export function tolRuleIssues(
   }
 
   const dims = anns.map((a, i) => ({ a, i })).filter((x): x is { a: Extract<DrawingAnnotation, { type: "dim" }>; i: number } => x.a.type === "dim");
-  // R9b – tolerance jen textem
-  const textTol = dims.filter(({ a }) => a.prefix !== "M" && a.prefix !== "(" && (() => {
+  // R9b – tolerance jen textem: celá přípona / text jako tolerance, nebo tolerance kdekoli v doplňku kóty („ ±0,1 mm“, „-0,1“,
+  // „<> ±0,1 mm“ – vlna 24, kolo 4: dřív stačilo připsat jednotku nebo vynechat mezeru a pravidlo nic nenašlo)
+  const aux = (a: DrawingAnnotation) => a.type === "dim" && (a.prefix ?? "").trimStart().startsWith("(");
+  const textTol = dims.filter(({ a }) => !aux(a) && ((a.prefix !== "M" && (() => {
     const t = dimTolOf(a);
     return !!t && t.src !== "field";
-  })());
+  })()) || dimAffixes(a).tol.length > 0));
   if (textTol.length)
     out.push({ ...base, level: hard, code: "drawing.dim-tol-unstructured", text: tr("tolerance jen jako text kóty (R9b, R13) – na výkrese se nepočítá: {0}; zadejte ji jako údaj kóty: výkres tolerance {1} …", textTol.map(({ a, i }) => `${shortId(i)} ${annLabel(views, a)}`).join(", "), shortId(textTol[0].i)), data: data({ anns: textTol.map(({ a }) => a.id) }) });
+  // R9b / R10 – strukturovaná tolerance musí dávat smysl (JSON dokumentu ji nese bez příkazu výkres tolerance): ± > 0,
+  // horní úchylka > dolní, max > min, pole ISO 286 pro rozměr definované, dolní mezní rozměr kladný, pásmo ne zjevně nesmyslné
+  const badTol = dims.flatMap(({ a, i }) => {
+    if (!a.tolerance) return [];
+    const why = dimTolImplausible(a.tolerance, a.kind === "angle" ? 0 : dimValue(views, a));
+    return why ? [`${shortId(i)} ${annLabel(views, a)} – ${why}`] : [];
+  });
+  if (badTol.length) out.push({ ...base, level: hard, code: "drawing.dim-tol-unstructured", text: tr("neplatná tolerance kóty (R9b, R10): {0} – zadejte ji znovu: výkres tolerance <kóta> H7 / ±0,1 / úchylky +0,1 -0,05 / mezní 20,1 19,95", badTol.join("; ")), data: data({ invalid: badTol }) });
 
   // R10 – číselná tolerance na lícovaném průměru
   for (const { a, i } of dims) {

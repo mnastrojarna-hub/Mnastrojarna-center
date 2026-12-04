@@ -606,8 +606,8 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
       if (p.suffix !== undefined) n = { ...n, suffix: opt(p.suffix) };
       if (p.aux !== undefined) {
         // pomocná kóta v závorce (ISO 129-1, vlna 24 R18): „(“ před hodnotou a „)“ za příponou; ne = závorky pryč
-        const pre = (n.prefix ?? "").replace(/^\(/, "");
-        const suf = (n.suffix ?? "").replace(/\)$/, "");
+        const pre = (n.prefix ?? "").replace(/^\s*\(/, "");
+        const suf = (n.suffix ?? "").replace(/\)\s*$/, "");
         n = { ...n, prefix: p.aux ? `(${pre}` : opt(pre), suffix: p.aux ? `${suf})` : opt(suf) } as DimAnn;
       }
       return n;

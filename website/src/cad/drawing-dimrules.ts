@@ -13,7 +13,7 @@
  * (sheet-eval.ts) a panel kontroly kót v GUI.
  */
 import { dimLabel, type PlacedView } from "./drawing";
-import { dimTolOf, fmtDimTol } from "./dim-tol";
+import { dimAffixes, dimTolOf, fmtDimTol, isAuxDim } from "./dim-tol";
 import { isFunctional } from "./drawing-functional";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
@@ -35,7 +35,7 @@ export type DimRuleIssue = {
 };
 
 /** kóta v závorce = pomocná (ISO 129-1): předpona „(“ (Chytré kóty, `výkres upravit … pomocná=ano`) nebo přepsaný text „(…)“ */
-export const isAuxDim = (a: DrawingAnnotation): boolean => a.type === "dim" && ((a.prefix ?? "").startsWith("(") || /^\(.*\)$/.test((a.text ?? "").trim()));
+export { isAuxDim };
 
 const isLinear = (a: DrawingAnnotation): a is LinDim => a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical" || a.kind === "aligned") && !(a as LinDim).ord && a.view !== "sheet";
 
@@ -74,10 +74,12 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
   for (const a of anns) {
     if (a.type !== "dim" || !isAuxDim(a)) continue;
     const t = dimTolOf(a);
+    // tolerance kdekoli v doplňku kóty („ ±0,1 mm)“) – vlna 24, kolo 4
+    const tx = t ? fmtDimTol(t.tol) : dimAffixes(a).tol[0];
     const v = value(views, a);
     const fun = a.kind !== "diameter" && a.kind !== "radius" && a.kind !== "angle" && isFunctional(v, o.functional ?? []);
-    if (!t && !fun) continue;
-    const why = t ? tr("nese toleranci {0}", fmtDimTol(t.tol)) : tr("je funkční rozměr listu {0}", fmt(v));
+    if (!tx && !fun) continue;
+    const why = tx ? tr("nese toleranci {0}", tx) : tr("je funkční rozměr listu {0}", fmt(v));
     const fix = tr("odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu", id(a));
     out.push({ code: "drawing.dim-aux-functional", level: strict, text: tr(DIM_AUX_KEY, `${label(views, a, id)} ${why}`, fix), ids: [a.id], fix: { id: a.id, aux: false } });
   }

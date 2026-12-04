@@ -294,6 +294,9 @@ function holeFloor(p: GPlane, holes: readonly HistHole[], cyls: readonly GCyl[],
 
 /* ───────────────────────── párování ───────────────────────── */
 
+/** důvod chybějící polohy u kót zapečených v pohledu (Auto / jen celkové) – vlna 24, kolo 4 */
+export const BAKED_POS = () => tr("zapečená kóta polohu neurčuje (kótovat chytře)");
+
 /** sjednocení souřadnic na osách (union-find podle zaokrouhlené hodnoty) */
 class Links {
   private parent = new Map<string, string>();
@@ -337,7 +340,9 @@ export function viewForAxis(views: readonly CheckView[], k: number, along?: V3):
 export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, o: { baked: boolean; datums: readonly { k: number; c: number }[]; take: (q: DimReq, i: number, tol: string) => void }): void {
   const L = new Links();
   // délkové a souřadnicové kóty: konce na ose; kóta Ø z boku určuje i osu mezi površkami
-  for (const x of f.lin) L.join(x.k, x.c1, x.c2, ...(x.dia ? [(x.c1 + x.c2) / 2] : []));
+  // pomocná kóta v závorce (ISO 129-1) je informativní – polohu plochy neurčuje (OPP1-13, vlna 24 kolo 4); řetězec, který bez
+  // ní není spojený se základnou, je neúplný (R8) – závorku pak odebrat (R18)
+  for (const x of f.lin) if (!x.aux) L.join(x.k, x.c1, x.c2, ...(x.dia ? [(x.c1 + x.c2) / 2] : []));
   // kóty / popisy Ø se středem (pohled podél osy): střed ± poloměr na obou osách pohledu
   for (const x of f.circ) {
     if (x.kind === "rad" || x.r === undefined) continue;
@@ -387,9 +392,10 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
   for (const q of reqs) {
     if (!q.entity || q.kind !== "pos" || q.axis === undefined) continue;
     q.view ??= viewForAxis(views, q.axis);
-    if (o.baked) {
-      q.status = "unchecked";
-      q.why = tr("kóty zapečené v pohledu – polohu nejde ověřit");
+    if (o.baked && !base(q.axis, q.value)) {
+      // kóty zapečené v pohledu polohu neurčují – chybí (R8, vlna 24 kolo 4; dřív „nezkontrolováno“ = list agenta HOTOVO)
+      q.status = "missing";
+      q.why = BAKED_POS();
       continue;
     }
     // chybí = souřadnice roviny není řetězem kót spojena se základnou ani s krajem dílu (vysvětlení v detailu kontroly)
