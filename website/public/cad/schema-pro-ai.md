@@ -809,6 +809,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    `… obráceně`, `… potlačit`, `… zapnout`, `… smazat` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
    `sestava vazby přepočítat` (EN `assembly mates resolve`, DE `baugruppe verknüpfungen neuberechnen`) = tlačítko Přepočítat
    vazby: polohy podle vazeb se zapíší do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
+   ⚠ dodá i „v uložených polohách nesplněno: „Kardan A → B“ odchylka 11,447°“ – které vazby a o kolik uložený stav porušuje (např.
+   dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
+   pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (`… v konfliktu: vazba Drážka: oba
+   konce drážky jsou tatáž plocha …` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu.
    `sestava rozložit [N %]` (EN `assembly explode [N]`, DE `baugruppe explodieren [N]`; bez čísla 120 %, rozsah 0–300 %) = posuvník
    Rozložený pohled ve 3D okně (trvá, dokud ho nezměníte); `sestava složit` (EN `assembly collapse`) = zpět 0 %. Mění jen pohled,
    ne polohy v dokumentu; v dílu ✗, bez aplikace ℹ `ui.no-view` (snímek rozložené sestavy: `window.mncad.screenshot({ explode: 1.2 })`).

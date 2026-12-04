@@ -75,23 +75,25 @@ import { applyAsmWeld } from "./asm-weld-apply";
 import { springEffective } from "./asm-spring-geom";
 import { springComps, springSeatMates } from "./asm-spring";
 import { lostSpringComps, springLostSides } from "./spring-lost";
-import { kinHasLimits, kinHasValue, kinLimitsIssue, kinValueIssue, mateHasFlip } from "./mate-spec";
+import { kinHasLimits, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, mateHasFlip } from "./mate-spec";
 import { ensureMateRefs, entKey, refGeo } from "./mate-geo";
 import { entPrint, faceBoxes, facePrint, markLost, matchEnt, matchFace, matchLost, withFace, type EntCand, type RefPrint } from "./mate-remap";
-import { isKinMate } from "./mates-kin";
+import { isKinMate, poseOf, worldOf } from "./mates-kin";
 import { conflictText, preferOutcome, solveStatic, type StaticConflict } from "./mates-static";
-import { isLimitMate } from "./motion-quasi";
+import { devOk, devText, isLimitMate, mateDev, mateName } from "./motion-quasi";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import {
   MATE_LABEL,
   faceAreas,
   faceRow,
   hasFixedMate,
+  kinCtx,
   lostSides,
   mateFromPending,
   mateLost,
   mateNeedsValue,
   measureMateIn,
+  memoGeo,
   patchMate,
   releaseComponent,
   removeMate,
@@ -597,8 +599,52 @@ export const movedText = (doc: CadDoc, ids: string[]) =>
     .map((c) => `„${c.name}“ ${posText(c)}`)
     .join(" · ");
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+/**
+ * Vazby nesplněné v polohách DOKUMENTU (před přepočtem) s odchylkou v jednotkách vazby (VAZ-universal / REG4-1-1, vlna 24,
+ * kolo 6): ⚠ „polohy neodpovídají“ jmenuje, co v uloženém stavu neplatí – např. vstup Kardanu ručně pootočený proti pevnému
+ * výstupu (dokument uložený ve stavu konfliktu). `solved.mates` nesou zachycenou fázi pokročilých vazeb.
+ */
+function storedDevs(d: CadDoc, solved: CadDoc, env: AsmEnv): string[] {
+  const ctx = kinCtx(new Map((d.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const)), memoGeo(geoProvider(solved, env)));
+  const nm = (id: string) => d.components?.find((c) => c.id === id)?.name ?? id;
+  return (solved.mates ?? []).flatMap((m) => {
+    if (m.type === "fixed" || m.suppressed || mateLost(m)) return [];
+    const dv = mateDev(m, ctx, mateName(m, nm));
+    return devOk(dv) ? [] : [devText(dv)];
+  });
+}
 /** výpis vazeb nad dokumentem, jehož polohy vazbám neodpovídají: stav platí až pro polohy po přepočtu (žádné tiché „ok“) */
-const unsolvedNote = (solved: CadDoc, moved: string[]) => `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}`;
+const unsolvedNote = (d: CadDoc, solved: CadDoc, moved: string[], env: AsmEnv) => {
+  const devs = storedDevs(d, solved, env);
+  return `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}${devs.length ? ` · ${tr("v uložených polohách nesplněno: {0}", devs.join("; "))}` : ""}`;
+};
+/**
+ * RPL-VAZ-slot (vlna 24, kolo 6): vazba v konfliktu ve výpisu (`sestava`, `sestava vazby`) – ⚠ s důvodem. Vadné reference
+ * (tatáž plocha na obou koncích drážky / stěnách šířky, nerovnoběžné stěny, kolmé osy Kardanu) = stejná hláška jako při
+ * vytvoření (`kinRefIssue`, myš i text vazbu odmítnou); jinak odchylka v polohách dokumentu. Načtený starší model s takovou
+ * vazbou tak nikdy neprojde mlčky jako OK.
+ */
+function conflictNotes(d: CadDoc, solved: CadDoc, status: Record<string, MateStatus>, env: AsmEnv): string[] {
+  const mates = solved.mates ?? [];
+  const geo = memoGeo(geoProvider(solved, env));
+  const nm = (id: string) => d.components?.find((c) => c.id === id)?.name ?? id;
+  const ctx = kinCtx(new Map((d.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const)), geo);
+  const out: string[] = [];
+  mates.forEach((m, i) => {
+    if (status[m.id] !== "conflict") return;
+    const place = (r?: MateRef) => d.components?.find((c) => c.id === r?.compId)?.placement;
+    const bad = isKinMate(m.type)
+      ? kinRefIssue(m.type, m, (k) => {
+          const g = m[k] ? geo(m[k]!) : null;
+          const pl = place(m[k]);
+          return g && pl ? worldOf(poseOf(pl), g) : g;
+        })
+      : null;
+    const why = bad ?? devText(mateDev(m, ctx, mateName(m, nm)));
+    out.push(tr("⚠ vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat", i + 1, mateText(d, m), why));
+  });
+  return out;
+}
 
 /** Provede příkaz sestavy nad dokumentem `d` (kopie – nemění se); vrátí nový dokument, protokol a stav vazeb. */
 export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<AsmResult> {
@@ -616,7 +662,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...componentLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(s.doc, s.moved));
+      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
+      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
       return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
     }
     case "faces": {
@@ -692,7 +739,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       }
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...mateLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(s.doc, s.moved));
+      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
+      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
       return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
     }
     case "mateEdit": {
