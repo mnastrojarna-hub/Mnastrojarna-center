@@ -165,3 +165,5 @@ Zakladatel živou relaci ukončil – požádejte o novou pozvánku.	The host en
 živě: relaci se nepodařilo založit	live: the session could not be started
 živě: relaci ukončí jen zakladatel („živě odejít“ = odpojit se)	live: only the host can end the session (“live leave” = disconnect)
 živě: už jste v živé relaci – nejdřív „živě odejít“	live: you are already in a live session – first “live leave”
+Jméno shodné se zakladatelem – nejde o zakladatele relace	Same name as the session owner – this is not the owner
+⚠ není zakladatel	⚠ not the owner

@@ -40,6 +40,8 @@ class App {
   first: boolean;
   conflicts: LiveConflict[] = [];
   resets = 0;
+  /** aplikace ještě počítá dřív spuštěný příkaz (use-live: appRuns.busy()) */
+  busy = false;
   constructor(
     readonly s: LiveSession,
     start: CadDoc,
@@ -68,7 +70,7 @@ class App {
   local() {
     if (!this.s.canWrite || (!this.s.isOwner && this.first)) return;
     this.tabs = this.tabs.map((t) => (t.id === "t1" ? { ...t, hist: this.hist } : t));
-    this.s.setLocal(buildWorkspace(this.tabs, "t1", this.hist.present, this.ids));
+    this.s.setLocal(buildWorkspace(this.tabs, "t1", this.hist.present, this.ids), { busy: this.busy });
   }
   commit(fn: (d: CadDoc) => CadDoc) {
     // každý účastník má v aplikaci vlastní značku id textových entit (use-live / agent-live)
@@ -216,6 +218,22 @@ describe("OPP-3 vědomé vrácení kolegovy změny", { timeout: 30_000 }, () => 
     expect([feats(A.doc)[0].size![0], feats(B.doc)[0].size![0], feats(C.doc)[0].size![0]]).toEqual([40, 40, 40]);
     expect(B.s.stats.stale).toBe(0);
     expect(A.conflicts.some((c) => c.by === B.s.me)).toBe(true);
+  });
+  it("příkaz spuštěný před cizí změnou (aplikace „busy“) a dokončený až po ní: stará hodnota se zahodí i po ACK_GRACE_MS", async () => {
+    const { A, B, C } = await trio({ delay: 20 });
+    B.busy = true; // u Petra běží dlouhý příkaz spočítaný ze stavu X = 40
+    const base = B.doc;
+    A.commit(setSize("b1", 0, 22));
+    await until(() => feats(B.doc)[0].size![0] === 22);
+    await sleep(ACK_GRACE_MS + 250);
+    B.commit(() => setSize("b1", 2, 12)(base)); // výsledek příkazu: Z = 12 (X = 40 ze starého stavu)
+    B.busy = false;
+    await until(() => [A, B, C].every((x) => feats(x.doc)[0].size![2] === 12), 3000);
+    await sleep(100);
+    expect(same(A, B, C)).toBe(true);
+    expect(feats(A.doc)[0].size).toEqual([22, 20, 12]);
+    expect(B.s.stats.stale).toBeGreaterThan(0);
+    expect(A.conflicts.length + B.conflicts.length).toBe(0);
   });
   it("dropStale: zápis staré hodnoty do ACK_GRACE_MS po zobrazení cizí změny je zastaralý, později vědomé vrácení", () => {
     const op: Op = ["s", "x", 40];

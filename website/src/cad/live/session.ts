@@ -1096,10 +1096,11 @@ export class LiveSession {
    * dřív, než hlavní vlákno zaměstná překreslení a přepočet modelu), další v rychlém sledu (tažení, psaní) se slučují
    * a odcházejí nejvýš jednou za `flushMs`.
    */
-  setLocal(w: unknown) {
+  setLocal(w: unknown, opts: { busy?: boolean } = {}) {
     if (this.closed) return;
-    // OPP-3: první místní stav po cizí změně = aplikace ji převzala a zobrazila (od té chvíle běží ACK_GRACE_MS)
-    for (const x of this.remoteNotes) if (x.ackAt === undefined) x.ackAt = this.now();
+    // OPP-3: první místní stav po cizí změně = aplikace ji převzala a zobrazila (od té chvíle běží ACK_GRACE_MS). Počítá-li
+    // aplikace ještě příkaz spuštěný dřív (`busy`), převzetí se nepočítá – jeho výsledek je spočítaný ze stavu před změnou.
+    if (!opts.busy) for (const x of this.remoteNotes) if (x.ackAt === undefined) x.ackAt = this.now();
     this.pendingLocal = { w, at: this.pendingLocal?.at ?? this.now() };
     if (this.flushTimer || this.flushSoon) return;
     const wait = this.lastFlushAt + this.opGap() - this.now();
@@ -1165,15 +1166,15 @@ export class LiveSession {
     const t = this.now();
     this.remoteNotes = this.remoteNotes.filter((x) => t - x.at < STALE_MS);
     let dropped = 0;
-    let lost: { op: Op; by?: string; theirs: unknown }[] = [];
     if (this.remoteNotes.length) {
       const R = this.rep.value();
-      const { keep, drop, by } = dropStale(diff(R, w), this.remoteNotes, t);
+      // OPP-3: zahazuje se jen stará hodnota zapsaná do ACK_GRACE_MS po zobrazení cizí změny (příkaz spočítaný ze stavu před
+      // ní) – tiše, uživatel to pole neměnil; pozdější zápis = vědomé vrácení, odešle se a kolega dostane hlášení s Vrátit
+      const { keep, drop } = dropStale(diff(R, w), this.remoteNotes, t);
       if (drop.length) {
         w = applyOps(R, keep);
         dropped = drop.length;
         this.stats.stale += dropped;
-        lost = drop.map((op, i) => ({ op, by: by[i], theirs: getPath(R, op[1]) }));
       }
     }
     const b = this.rep.commitLocal(w);
@@ -1188,16 +1189,6 @@ export class LiveSession {
     }
     // aplikace dostane kolegovu změnu znovu (její stav ji přepsal starou hodnotou) – jen rozdíl, jako každou cizí změnu
     if (dropped) this.emit("workspace", this.rep.value(), { from: this.me, reset: false, prev: p.w });
-    // OPP-3: zahozená stará hodnota musí být vidět – zpráva „Jana změnil(a) X: 40 → 22“ s Vrátit moji (= vědomě znovu)
-    for (const x of lost) {
-      if (x.op[0] !== "s" && x.op[0] !== "d") continue;
-      const o: Overwrite = { kind: "set", path: x.op[1], mine: x.op[0] === "s" ? x.op[2] : undefined, theirs: x.theirs, by: x.by ?? "", t: this.now() };
-      if (this.derived(o)) continue;
-      const c: LiveConflict = { ...o, id: ++this.conflictSeq, byName: this.nameOf(o.by), at: this.now() };
-      this.conflicts.set(c.id, c);
-      if (this.conflicts.size > 30) this.conflicts.delete(this.conflicts.keys().next().value as number);
-      this.emit("conflict", c);
-    }
   }
   /** nedávné cizí dávky (cesty + stav před nimi) – poznání zastaralé místní hodnoty */
   private remoteNotes: RemoteNote[] = [];

@@ -13,6 +13,7 @@ import { describePath, fmtValue, pathLabel } from "@/cad/live/describe";
 import { fpMismatches, type LiveFp, type LiveFpMismatch } from "@/cad/live/fingerprint";
 import type { LiveCmd } from "@/cad/live/live-command";
 import { setTextIdTag } from "@/cad/agent-sketch";
+import { appRuns } from "../run-host";
 import { LiveJoinError, LiveSession, liveTextTag, type InviteRole, type LiveChange, type LiveConflict, type LiveEph, type LiveHostSaved, type LiveInvite, type LivePeer } from "@/cad/live/session";
 import { PhpStore, PhpTransport } from "@/cad/live/php";
 import { SupabaseTransport, type LiveConnState, type LiveTransport } from "@/cad/live/transport";
@@ -508,7 +509,8 @@ export function useLive(host: LiveHost) {
     if (s.isOwner) for (const t of tabs) sessionIds.current.add(t.id); // zakladatel sdílí celou plochu (i nově otevřené záložky)
     const ids = s.isOwner ? new Set(tabs.map((t) => t.id)) : sessionIds.current;
     if (s.isOwner) sessionIds.current = ids;
-    s.setLocal(buildWorkspace(tabs, h.activeEntry(), h.present(), ids));
+    // běží-li ještě textový příkaz / úloha, stav nedokládá převzetí cizí změny (OPP-3 – zastaralý výsledek se zahodí)
+    s.setLocal(buildWorkspace(tabs, h.activeEntry(), h.present(), ids), { busy: appRuns.busy() });
     s.setEph({ tab: h.tabId() });
     if (s.isOwner) saveHostSoon();
   }, [saveHostSoon]);

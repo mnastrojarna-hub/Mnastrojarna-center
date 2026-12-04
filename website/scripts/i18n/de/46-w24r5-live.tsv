@@ -165,3 +165,5 @@ Zakladatel živou relaci ukončil – požádejte o novou pozvánku.	Der Gastgeb
 živě: relaci se nepodařilo založit	live: die Sitzung konnte nicht gestartet werden
 živě: relaci ukončí jen zakladatel („živě odejít“ = odpojit se)	live: nur der Gastgeber kann die Sitzung beenden („live verlassen“ = trennen)
 živě: už jste v živé relaci – nejdřív „živě odejít“	live: Sie sind bereits in einer Live-Sitzung – zuerst „live verlassen“
+Jméno shodné se zakladatelem – nejde o zakladatele relace	Gleicher Name wie der Sitzungsgründer – es ist nicht der Gründer
+⚠ není zakladatel	⚠ nicht der Gründer

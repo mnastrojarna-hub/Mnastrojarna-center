@@ -3,6 +3,7 @@
 //   OPP-14  okno 1280×600, panel přetažený nahoru (y ≈ 393) → Pozvat: vyskakovací okno celé v okně (nahoře i dole), obsah se posouvá;
 //           panel úplně nahoře → okno se otevře pod panelem.
 //   OPP-12  telefon (Pixel 7) k úpravám: strom → Kvádr 2 → formulář: OK/Storno/Smazat i stavový řádek nejsou pod spodní lištou
+//           (zakrytí se počítá z viditelné části prvku – ořez posuvným formulářem se nepočítá)
 //           (na výšku i na šířku), klepnutí na OK projde; obsah aplikace je odsunutý o výšku lišty.
 //   OPP-6   nahlížející se jménem zakladatele (Jana) je v seznamu „nahlíží“ s ⚠ „není zakladatel“.
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r5-live4.e2e.cjs <složka>
@@ -45,7 +46,16 @@ const covered = (p) => p.evaluate(() => {
   const out = [];
   for (const el of document.querySelectorAll('button, input, select, textarea, a[href], [role=button], [data-feature-row], [data-status-xyz], [data-status-unit]')) {
     if (inP(el)) continue;
-    const r = el.getBoundingClientRect();
+    const r0 = el.getBoundingClientRect();
+    // viditelná část: ořez posuvnými předky (prvek dole ve formuláři, kam se teprve posouvá, lišta nezakrývá)
+    let r = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom };
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const o = getComputedStyle(a);
+      if (o.overflow === 'visible' && o.overflowY === 'visible' && o.overflowX === 'visible') continue;
+      const q = a.getBoundingClientRect();
+      r = { left: Math.max(r.left, q.left), top: Math.max(r.top, q.top), right: Math.min(r.right, q.right), bottom: Math.min(r.bottom, q.bottom) };
+    }
+    r = { ...r, width: r.right - r.left, height: r.bottom - r.top };
     if (r.width < 6 || r.height < 6) continue;
     if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
     const st = getComputedStyle(el);
@@ -59,7 +69,7 @@ const covered = (p) => p.evaluate(() => {
       if (el.contains(h) || h.contains(el)) vis++;
       else if (inP(h)) n++;
     }
-    if (n && !vis) out.push({ el: el.tagName.toLowerCase(), t: (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.value || '').trim().slice(0, 40), r: [r.left, r.top, r.width, r.height].map(Math.round) });
+    if (n && !vis) out.push({ el: el.tagName.toLowerCase(), t: (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.value || '').trim().slice(0, 40), r: [r0.left, r0.top, r0.width, r0.height].map(Math.round) });
   }
   const pr = panels.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); });
   return { covered: out, panel: pr, vw: innerWidth, vh: innerHeight };
