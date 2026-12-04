@@ -8602,6 +8602,7 @@ export const DE: Record<string, string> = {
  "při hodnotě motoru / vazby": "bei einem Antriebs- / Verknüpfungswert",
  "při hodnotě vazby „{0}“ {1}–{2}": "bei einem Wert der Verknüpfung „{0}“ {1}–{2}",
  "při natočení o {0}° je napětí {1} % dovoleného (σq = {2} MPa) – největší úhel {3}°": "bei Verdrehung um {0}° beträgt die Spannung {1} % der zulässigen (σq = {2} MPa) – größter Winkel {3}°",
+ "Při poslední stavbě: {0} Po OK se ověří znovu.": "Beim letzten Aufbau: {0} Nach OK wird es erneut geprüft.",
  "při protažení na L{0} {1} mm je napětí {2} % dovoleného (největší délka Ln {3} mm)": "bei Dehnung auf L{0} {1} mm beträgt die Spannung {2} % der zulässigen (größte Länge Ln {3} mm)",
  "při stlačení na doraz Ln je napětí {0} % dovoleného – pružina by sedla; omezte zdvih dorazem nad Ln": "bei Stauchung auf Blocklänge Ln beträgt die Spannung {0} % der zulässigen – die Feder würde sich setzen; Hub mit Anschlag über Ln begrenzen",
  "při stlačení na L2 je napětí {0} % dovoleného (τ2 = {1} MPa, τzul = {2} MPa, statická kontrola EN 13906-1) – silnější drát, víc závitů nebo menší zdvih": "bei Zusammendrückung auf L2 beträgt die Spannung {0} % der zulässigen (τ2 = {1} MPa, τzul = {2} MPa, statischer Nachweis EN 13906-1) – dickerer Draht, mehr Windungen oder kleinerer Hub",

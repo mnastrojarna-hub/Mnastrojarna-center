@@ -195,7 +195,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
 
     // ── U3: seznam hran Zaoblení zůstane otevřený, drží posun; WebGL zvýraznění ──
     await step('u3', async () => {
-      await load([BOX]);
+      await load([BOX, { ...HOLE, position: [6, 6, 10], diameter: 3 }, { id: 'pl3', name: 'Pole 1', type: 'pattern', featureId: 'h', kind: 'linear', count: 5, spacing: 7, direction: [1, 0, 0], count2: 2, spacing2: 8, direction2: [0, 1, 0] }]); // víc hran → seznam s posunem
       await p.getByRole('button', { name: /^Zaoblení/ }).first().click();
       await p.waitForTimeout(1500); await idle();
       await p.locator('[data-pick-list]').first().click();
@@ -207,6 +207,14 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
         await p.waitForTimeout(1200); await idle();
         if (await list.isVisible().catch(() => false)) stayed++;
       }
+      const sc = await list.evaluate((l) => { const el = [l, ...l.querySelectorAll('*')].find((x) => x.scrollHeight > x.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(x).overflowY)); if (!el) return null; el.scrollTop = el.scrollHeight; return { top: el.scrollTop }; });
+      if (sc) {
+        const last = (await p.locator('[data-entity-row]').count()) - 1;
+        await p.locator(`[data-entity-row="${last}"] input`).click(); await p.waitForTimeout(1200); await idle();
+        const top2 = await list.evaluate((l) => { const el = [l, ...l.querySelectorAll('*')].find((x) => x.scrollHeight > x.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(x).overflowY)); return el ? el.scrollTop : -1; });
+        ok(Math.abs(top2 - sc.top) < 2 && (await list.isVisible()), `U3: seznam drží posun po výběru (${sc.top} → ${top2})`);
+        await p.locator(`[data-entity-row="${last}"] input`).click(); await p.waitForTimeout(1200); await idle();
+      } else console.log('   (U3: seznam 12 hran se vejde bez posunu – posun nelze ověřit)');
       const f = (await getDoc()).features.find((x) => x.type === 'fillet');
       ok(stayed === 5 && f && (f.edges || []).length === 5, `U3: 5 hran bez znovuotevření seznamu (${stayed}/5, hrany ${JSON.stringify(f && f.edges)})`);
       const cv = p.locator('canvas').first();
@@ -307,7 +315,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       if (process.env.DEBUG) console.log('   ladění U7:', JSON.stringify(await p.evaluate(() => [...document.querySelectorAll('[data-form-status]')].map((x) => x.getAttribute('data-form-status') + ':' + x.innerText.slice(0, 60) + ':' + (x.parentElement && x.parentElement.innerText.slice(0, 80))))));
       if (kind === 'ok') console.log('   (U7 ladění: ' + String(await run('stav')).split('\n').filter((l) => /Zaoblení|✗|⚠/.test(l)).join(' | ').slice(0, 300) + ')');
       const text = (await st.innerText()).trim();
-      ok(kind === 'error' || kind === 'warning', `U7: nemožné zaoblení hlásí formulář (${kind}: „${text.slice(0, 120)}“)`);
+      ok((kind === 'error' || kind === 'warning') && /nelze provést/.test(text), `U7: nemožné zaoblení hlásí formulář, ne „v pořádku“ (${kind}: „${text.slice(0, 140)}“)`);
       ok(!/upravit\s+"|vyber\s+[FEV]\d|window\.mncad|příkazem|`/.test(text), 'U7: hláška bez textových příkazů');
       await closeForm();
     });
@@ -429,6 +437,16 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       const txt = JSON.stringify(anns);
       ok(anns.length >= 2 && /diameter|Ø|"kind":"circle"/.test(txt), `U9: kóta průměru vložená myší (${anns.length} nových, hrana: „${h2}“)`);
       ok(anns.some((a) => a.type === 'dim' && !/diameter|radius/.test(JSON.stringify(a))) || /100/.test(txt), 'U9: kóta délky hrany vložená týmž nástrojem');
+      // úhel: týž nástroj, dvě hrany (spodní a levá) → kóta úhlu
+      const nA = ((await getDoc()).drawings?.[0]?.annotations || []).length;
+      await p.keyboard.press('d'); await p.waitForTimeout(300);
+      [x, y] = T(50, 0); await p.mouse.move(x, y); await p.waitForTimeout(200); await p.mouse.click(x, y); await p.waitForTimeout(300);
+      [x, y] = T(0, 30); await p.mouse.move(x, y); await p.waitForTimeout(200); await p.mouse.click(x, y); await p.waitForTimeout(300);
+      const hint2 = await p.locator('[data-drawing-workspace]').innerText().then((t) => (t.match(/Dvě hrany vybrány[^\n]*/) || [''])[0]);
+      [x, y] = T(14, 14); await p.mouse.move(x, y); await p.waitForTimeout(200); await p.mouse.click(x, y); await p.waitForTimeout(600);
+      await p.keyboard.press('Enter'); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      const angA = ((await getDoc()).drawings?.[0]?.annotations || []).slice(nA);
+      ok(angA.length === 1 && /angle|°|"90"/i.test(JSON.stringify(angA[0])), `U9: dvě hrany → kóta úhlu týmž nástrojem (${hint2.slice(0, 50)}… → ${JSON.stringify(angA[0] || {}).slice(0, 120)})`);
       // tolerance z nabídky: řádek kóty Ø → H7 kliknutím
       const rows2 = p.locator('[data-ann-row]').filter({ has: p.locator('[data-fit-open]') });
       let r = null; for (let i = 0; i < await rows2.count(); i++) if (/Ø/.test(await rows2.nth(i).innerText())) { r = rows2.nth(i); break; }
@@ -490,6 +508,7 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       await load([BOX]);
       const c = await pt([40, 20, 10]) || await pt([40, 0, 10]) || await pt([0, 20, 10]);
       ok(!!c && c.x > 0 && c.x < 390, `telefon U2: roh kvádru na obrazovce (${c && Math.round(c.x)},${c && Math.round(c.y)})`);
+      if (process.env.DEBUG) await p.evaluate(() => { window.__ev = []; const cv = document.querySelector('canvas'); for (const t of ['pointerdown', 'pointerup', 'pointercancel', 'pointerleave', 'touchstart', 'touchend']) cv.addEventListener(t, (e) => window.__ev.push(t + ':' + (e.pointerId ?? '') + ':' + Math.round(performance.now())), true); });
       await p.touchscreen.tap(c.x, c.y); await p.waitForTimeout(600);
       const s1 = await sel();
       await p.touchscreen.tap(c.x, c.y); await p.waitForTimeout(500);
@@ -498,6 +517,8 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
       ok(s1.length === 1 && s2.length === 1 && JSON.stringify(s1[0]) !== JSON.stringify(s2[0]), `telefon U2: druhé klepnutí na totéž místo vybere dalšího kandidáta (${s1.map((x) => x.kind + x.index)} → ${s2.map((x) => x.kind + x.index)})`);
       ok(!!t && /\(2\/\d+\) – klepněte znovu = další/.test(t.text), `telefon U2: popisek „${t && t.text}“`);
       await p.screenshot({ path: S + 'm-u2.png' });
+      const under = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + (e.closest('[data-cad-menu]') ? ' (lišta)' : '') : '—'; }, [c.x, c.y]);
+      ok(under === 'CANVAS', `telefon U2: místo klepnutí po výběru nic nezakrývá (inspektor ani lišta) – pod prstem ${under}`);
       // další klepnutí jde dál po seznamu kandidátů (podle entity – po výběru se pořadí může změnit)
       const descs = [t.text.split(' (')[0]];
       for (let i = 0; i < 2; i++) {
@@ -505,8 +526,10 @@ const sameEntity = (selEntry, d) => !!selEntry && !!d && selEntry.kind === d.kin
         const ti = await tip(); const si = await sel();
         const d = ti && ti.text.split(' (')[0];
         ok(!!d && !descs.includes(d) && si.length === 1 && sameEntity(si[0], parseDesc(d)), `telefon U2: klepnutí ${i + 3} – nový kandidát „${ti && ti.text}“ je vybraný (${si.map((x) => x.kind + x.index)})`);
+        await p.waitForTimeout(300);
         descs.push(d);
       }
+      if (process.env.DEBUG) console.log('   ladění dotyk:', (await p.evaluate(() => window.__ev)).join(' '));
     });
     await step('m-u1-hole', async () => {
       await load([BOX, HOLE]);

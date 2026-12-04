@@ -8602,6 +8602,7 @@ export const EN: Record<string, string> = {
  "při hodnotě motoru / vazby": "at a motor / mate value",
  "při hodnotě vazby „{0}“ {1}–{2}": "at a value of mate “{0}” {1}–{2}",
  "při natočení o {0}° je napětí {1} % dovoleného (σq = {2} MPa) – největší úhel {3}°": "at a rotation of {0}° the stress is {1} % of the permissible (σq = {2} MPa) – largest angle {3}°",
+ "Při poslední stavbě: {0} Po OK se ověří znovu.": "At the last build: {0} It is checked again after OK.",
  "při protažení na L{0} {1} mm je napětí {2} % dovoleného (největší délka Ln {3} mm)": "when extended to L{0} {1} mm the stress is {2} % of the permissible (largest length Ln {3} mm)",
  "při stlačení na doraz Ln je napětí {0} % dovoleného – pružina by sedla; omezte zdvih dorazem nad Ln": "compressed to solid length Ln the stress is {0} % of the permissible – the spring would set; limit the stroke with a stop above Ln",
  "při stlačení na L2 je napětí {0} % dovoleného (τ2 = {1} MPa, τzul = {2} MPa, statická kontrola EN 13906-1) – silnější drát, víc závitů nebo menší zdvih": "compressed to L2 the stress is {0} % of the permissible (τ2 = {1} MPa, τzul = {2} MPa, static check EN 13906-1) – thicker wire, more coils or a smaller stroke",

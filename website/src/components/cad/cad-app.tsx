@@ -288,6 +288,11 @@ export function CadApp() {
   const appMenuRef = useRef<HTMLDivElement>(null);
   /** úzká obrazovka (mobil): záložky dokumentů mají vlastní řádek pod lištou a seznam v dolním listu */
   const narrow = useNarrow();
+  // U2 (vlna 24, K11): na telefonu se inspektor entity neotevírá sám – zakrýval by místo klepnutí (opakované klepnutí = další
+  // kandidát pod prstem); otevře ho ⓘ Vlastnosti v liště výběru
+  useEffect(() => {
+    if (narrow) setInspectOpen(false);
+  }, [narrow]);
   const [tabMenu, setTabMenu] = useState(false);
   const tabMenuRef = useRef<HTMLButtonElement>(null);
   const [helpMenu, setHelpMenu] = useState(false);
@@ -1434,6 +1439,8 @@ export function CadApp() {
   // celé stavby; když stav upravovaného prvku znám není, formulář netvrdí „Prvek je v pořádku“
   const formResult = useMemo(() => (result && treeSt && treeSt.length !== result.status.length ? { ...result, status: treeSt } : result), [result, treeSt]);
   const formUnknown = !!active && rollback && !!result && !treeSt?.some((x) => x.id === active.id);
+  /** poslední celá stavba upravovaného prvku (i když se od ní formulář změnil) – chyba se neschová za „v pořádku“ */
+  const formLast = formUnknown && fullStatus && fullStatus.key === docId.current ? fullStatus.status.find((x) => x.id === active!.id) : undefined;
   restoreKernelRef.current = () => {
     if (buildDocView.kind !== "assembly") void runBuild(buildDocView);
   };
@@ -4860,11 +4867,13 @@ export function CadApp() {
               {/* A8 (U4): chyba / upozornění prvku má vyhrazené místo pevné výšky – objevení hlášky formulář neposune
                   (delší text se v okénku posouvá); B10e (U8): během přepočtu „Počítám…“ a předchozí hláška zešedne */}
               {active && (
-                <div data-form-status={viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? "pending" : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
+                <div data-form-status={viewStale ? "computing" : statusOf(formResult, active.id)?.ok === false ? "error" : statusOf(formResult, active.id)?.warning ? "warning" : formUnknown ? (formLast?.ok === false ? "error" : "pending") : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
                   {statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
                     <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{statusOf(formResult, active.id)!.error}</p>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
                     <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {statusOf(formResult, active.id)!.warning}</p>
+                  ) : formUnknown && formLast?.ok === false ? (
+                    <p data-form-last className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", formLast.error ?? "")}</p>
                   ) : (
                     <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : formUnknown ? tr("Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.") : tr("Prvek je v pořádku.")}</p>
                   )}
