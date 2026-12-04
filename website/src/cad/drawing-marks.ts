@@ -49,7 +49,7 @@ export function annLabel(views: PlacedView[], a: DrawingAnnotation): string {
     case "datum":
       return a.label;
     case "centerline":
-      return tr("osa souměrnosti");
+      return a.mark ? tr("značka středu R{0}", fmtN(a.mark.r)) : tr("osa souměrnosti");
   }
 }
 

@@ -15,6 +15,7 @@ import { tr } from "./i18n";
 import { generalTolOf } from "./title-block";
 import type { CadDoc } from "./types";
 import { dimExportWarnings, dimsGate, sheetDimCheck } from "./drawing-dimcheck";
+import { centerCheck, centerGate, centerLine } from "./drawing-centers";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
 export type DrawingExportOptions = {
@@ -142,7 +143,12 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const dc = has || opts.agent ? sheetDimCheck(doc, out, anns, o) : null;
   // R8 (vlna 24): export textovou cestou (agent) – list agenta s neúplnými kótami se nezapíše (✗ drawing.dims-incomplete)
   if (opts.agent) dimsGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), dc);
-  const dims = has ? dimExportWarnings(dc) : [];
+  // R16 (vlna 24 kolo 3): střed každého oříznutého / koncového oblouku určen (značka + poloha ve dvou osách) – list agenta
+  // se jinak nezapíše (✗ drawing.arc-center), list člověka ⚠ v hlášení exportu
+  const cc = dc ? centerCheck(out.views, anns, o) : null;
+  if (opts.agent) centerGate(has ? s : undefined, s.name || tr("list {0}", idx + 1), cc);
+  const ccl = has && cc?.items.length ? centerLine(cc) : null;
+  const dims = [...(has ? dimExportWarnings(dc) : []), ...(ccl ? [ccl] : [])];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
   // ruční úpravy kót, které se při přegenerování ztratily, nikdy tiše (zkouška 959, nález 8)

@@ -156,8 +156,11 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
   const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing")]);
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
-  // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠)
-  return dimCheckIssues(sheetDimCheck(doc, withAnnotations(res, anns), anns, o), { sheetId: s.id, agent: agentSheet(s) });
+  // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R16 (kolo 3): střed oblouku neurčen – stejně
+  const { centerCheck, centerIssues } = await import("../drawing-centers");
+  const out = withAnnotations(res, anns);
+  const dc = sheetDimCheck(doc, out, anns, o);
+  return [...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }), ...centerIssues(dc ? centerCheck(out.views, anns, o) : null, { sheetId: s.id, agent: agentSheet(s) })];
 }
 
 /** ruční kóty listu po změně modelu (poznámky se sloučenými Chytrými kótami – id jako ve `výkres stav`) → hlášení nebo null */

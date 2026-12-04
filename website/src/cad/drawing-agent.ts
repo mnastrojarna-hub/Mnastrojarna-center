@@ -21,6 +21,8 @@ import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findV
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine } from "./dim-complete";
 import { agentSheet, dimCheckIssues, sheetDimCheck, suggestionAnn, suggestionsFor } from "./drawing-dimcheck";
+import { centerCheck, centerIssues, centerLine } from "./drawing-centers";
+import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
 import { cadLocale, getLang, tr } from "./i18n";
@@ -1399,6 +1401,20 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       if (outsideFrame(res, ann)) issue("frame", tr("! kóta přesahuje rámeček listu – zmenšete odsazení: výkres upravit {0} odsazení=…", shortId(anns.length)), ann);
       return done({ changed: true, open: true });
     }
+    case "cmark": {
+      // značka středu oblouku (R16): svázaná se středem a poloměrem oblouku pohledu
+      const res = await computeSheet();
+      const o = sheetOptions(sheet());
+      const anns = sheet().annotations;
+      const { ann, where } = makeCenterMark(res, o, cmd.view, cmd.c, cmd.r);
+      if (anns.some((a) => a.type === "centerline" && a.mark && a.view === ann.view && Math.abs(a.mark.r - ann.mark.r) < 1e-3 && Math.hypot(a.mark.c[0] - ann.mark.c[0], a.mark.c[1] - ann.mark.c[1]) < 1e-3)) {
+        log.push(tr("ℹ značka středu {0} už na listu je", where));
+        return done({ changed: false, open: false });
+      }
+      put({ ...sheet(), annotations: [...anns, { ...ann, by: "agent" }] });
+      log.push(tr("✓ značka středu {0} · {1}", where, shortId(anns.length)));
+      return done({ changed: true, open: true });
+    }
     case "edit": {
       const res = await computeSheet();
       const o = sheetOptions(sheet());
@@ -1605,6 +1621,10 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // tělesa, funkční prvky; nikdy „všech N“ – sestava: jen celkové rozměry (rozměry dílů patří na výkresy dílů)
   const dc = sheetDimCheck(doc, out, anns, o);
   if (dc) L.push(dimCheckLine(dc));
+  // středy oblouků (R16, vlna 24 kolo 3): značka středu a poloha ve dvou osách u oříznutých / koncových oblouků
+  const cc = dc ? centerCheck(out.views, anns, o) : null;
+  const ccl = cc && centerLine(cc);
+  if (ccl) L.push(ccl);
   else if (o.bomOnly) L.push(tr("List jen s kusovníkem – pohledy ani kóty nemá"));
   else {
     const chk = dimCheck(doc, bbox, out.texts);
@@ -1642,6 +1662,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   for (const i of issues) if (i.level === "error") L.push(issueLine(i));
   // neúplné kóty, funkční prvek bez tolerance, přetolerování (bod 18) → ⚠ / ℹ s kódem na řádku `výkres stav`
   issues.push(...dimCheckIssues(dc, { sheetId: s.id, withTol: true, agent: agentSheet(s) }));
+  // střed oblouku neurčen (R16) → ✗ list agenta / ⚠ člověk
+  issues.push(...centerIssues(cc, { sheetId: s.id, agent: agentSheet(s) }));
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)
   const sh = doc.drawings![idx];
   if (sheetState(doc, sh) === "stale") issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: staleSheetText(sh.name, sh.issued!, modelId(doc)) });

@@ -26,6 +26,7 @@ import { inSpringEnvelope, springWireLines } from "./drawing-springs";
 import { drawSpringTables, springTableHeight, type SpringDrawTable } from "./drawing-springtable";
 import { layoutBalloons, type BView } from "./drawing-balloons";
 import { arcSamples, arcStep, cadArcAngles, mapArc, polyArcOk, subArc, svgArcPath, type PolyArc } from "./drawing-arcs";
+import { centerMarkLines, markedArcs, symmetricAbout } from "./drawing-centers";
 
 export { arcStep, cadArcAngles, mapArc, polyArcOk, subArc, svgArcPath, type PolyArc } from "./drawing-arcs";
 
@@ -2296,13 +2297,14 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   const circles = circlesAll;
   const ortho = ownViews();
   if (opts.centerLines) {
-    for (const p of ortho) centerLines(p, circles, polys);
+    const frame = { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M };
+    for (const p of ortho) centerLines(p, circles, polys, frame);
     // zjednodušené pružiny: čerchované osy drátu podél viditelného obrysu vinutí (drawing-springs.ts) – v pohledech i v řezu
     // A–A (obal pružiny se v řezu nešrafuje, osy drátu ho odliší od pouzdra)
     if (meta.springs?.length) for (const p of ortho) for (const pts of springWireLines(p.cam, p.polys, meta.springs, (q) => toSheet(p, q))) polys.push({ layer: "center", pts });
     for (const x of models) {
       const p = placed.get(x.v.key);
-      if (p && x.m.view !== "iso") centerLines(p, circlesOf(x.shape), polys);
+      if (p && x.m.view !== "iso") centerLines(p, circlesOf(x.shape), polys, frame);
     }
   }
   const generated: GenItem[] = [];
@@ -2976,7 +2978,7 @@ function linearDim(polys: Poly[], texts: DText[], p1: Vec2, p2: Vec2, n: Vec2, o
   texts.push({ x: (a[0] + b[0]) / 2 + nx * 1, y: (a[1] + b[1]) / 2 + ny * 1, s: label ?? prefix + fmt(value), size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 1e-6 ? 0 : ang, layer: "dim" });
 }
 
-function centerLines(p: Placed, circles: Circle[], polys: Poly[]) {
+function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }) {
   const d = p.cam.d;
   const s = p.s;
   const ext = 2.5;
@@ -3015,6 +3017,17 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[]) {
     const ux = (p1[0] - p0[0]) / L;
     const uy = (p1[1] - p0[1]) / L;
     polys.push({ layer: "center", pts: [[p0[0] - ux * ext, p0[1] - uy * ext], [p1[0] + ux * ext, p1[1] + uy * ext]] });
+  }
+  // R16 (vlna 24 kolo 3): značky středu oříznutých a koncových oblouků (R250 mezi boky, profil drážky z rotace) – kříž os,
+  // u středu mimo rám / velkého poloměru osa ve směru poloměru (cad/drawing-centers.ts); zaoblení mezi tečnými hranami ne
+  if (p.brk?.length) return;
+  for (const a of markedArcs(p.ents, 1 / s)) {
+    const C = toSheet(p, a.c);
+    if ([...faceOn.values()].some((f) => f.r >= a.r - 1e-6 && Math.hypot(f.c[0] - C[0], f.c[1] - C[1]) < 0.05)) continue;
+    // pohled souměrný podle přímky středem oblouku → osa souměrnosti přes celý pohled (R16: poloha středu souměrností)
+    const tolS = Math.max(0.01, 0.2 / s);
+    const sym = { ...(symmetricAbout(p.ents, 0, a.c[0], tolS) ? { x: [p.py, p.py + p.h * s] as [number, number] } : {}), ...(symmetricAbout(p.ents, 1, a.c[1], tolS) ? { y: [p.px, p.px + p.w * s] as [number, number] } : {}) };
+    for (const pts of centerMarkLines(C, a.r * s, a.a0, a.da, frame, sym)) polys.push({ layer: "center", pts });
   }
 }
 
@@ -4109,7 +4122,8 @@ const DXF_LAYER: Record<Layer, string> = {
   hidden: "SKRYTE",
   center: "OSY",
   chain: "UPRAVY",
-  cut: "OSY",
+  // řezová čára (ISO 128 04.1 se zesílenými konci 04.2) má vlastní hladinu – v DXF se nesmí zaměnit s osou (R17, vlna 24 kolo 3)
+  cut: "REZY",
   dim: "KOTY",
   hatch: "SRAFY",
   frame: "RAM",
@@ -4152,6 +4166,7 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
     ["SKRYTE", 8, "HIDDEN"],
     ["OSY", 5, "CENTER"],
     ["UPRAVY", 1, "CENTER"],
+    ["REZY", 6, "CENTER"],
     ["KOTY", 3, "CONTINUOUS"],
     ["SRAFY", 9, "CONTINUOUS"],
     ["RAM", 7, "CONTINUOUS"],
@@ -4185,6 +4200,14 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
       // 0,7 mm (40/41) a typem CENTER, ať se v DXF neliší od tenké osy 04.1 jen barvou
       add(0, "POLYLINE", 8, layer, 6, "CENTER", 66, 1, 10, 0, 20, 0, 30, 0, 40, f(0.7), 41, f(0.7), 70, 128);
       for (const [x, y] of p.pts) add(0, "VERTEX", 8, layer, 10, f(x), 20, f(H - y), 30, 0, 40, f(0.7), 41, f(0.7));
+      add(0, "SEQEND", 8, layer);
+      continue;
+    }
+    if (p.layer === "cut" && p.width != null) {
+      // zesílené konce řezové čáry (04.2) a šipky směru pohledu: R12 nemá tloušťku čáry (370) – POLYLINE se šířkou (40/41),
+      // souvislá čára (R17: v DXF se tlustý konec neliší od tenké čerchované jen hladinou)
+      add(0, "POLYLINE", 8, layer, 6, "CONTINUOUS", 66, 1, 10, 0, 20, 0, 30, 0, 40, f(p.width), 41, f(p.width), 70, 0);
+      for (const [x, y] of p.pts) add(0, "VERTEX", 8, layer, 10, f(x), 20, f(H - y), 30, 0, 40, f(p.width), 41, f(p.width));
       add(0, "SEQEND", 8, layer);
       continue;
     }
@@ -4820,7 +4843,7 @@ function revTriangle(polys: Poly[], texts: DText[], c: Vec2, rev: string) {
 }
 
 /** Geometrie (čáry + texty v mm listu) pro uživatelské poznámky a kóty. */
-export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"> & Partial<Pick<DrawingResult, "fitShow" | "revHide" | "details">>, annotations: DrawingAnnotation[]): AnnGeometry {
+export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"> & Partial<Pick<DrawingResult, "fitShow" | "revHide" | "details" | "frameRect">>, annotations: DrawingAnnotation[]): AnnGeometry {
   const polys: Poly[] = [];
   const texts: DText[] = [];
   const marks: AnnGeometry["marks"] = [];
@@ -5055,9 +5078,19 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         }
         break;
       }
-      case "centerline":
+      case "centerline": {
+        if (a.mark) {
+          // značka středu oblouku (R16): kříž os / osa ve směru poloměru podle oblouku pohledu
+          const m = a.mark;
+          const pv = d.views.find((v) => v.key === a.view);
+          const tolM = Math.max(1e-3, 1e-4 * m.r);
+          const arc = pv?.ents?.find((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc" && Math.abs(e.r - m.r) <= tolM && Math.hypot(e.c[0] - m.c[0], e.c[1] - m.c[1]) <= tolM);
+          for (const pts of centerMarkLines(S(a.view, m.c), m.r * (pv?.s ?? 1), arc?.a0 ?? 0, arc?.da ?? 2 * Math.PI, d.frameRect)) polys.push({ layer: "center", pts });
+          break;
+        }
         polys.push({ layer: "center", pts: [S(a.view, a.a), S(a.view, a.b)] });
         break;
+      }
     }
     // trojúhelník revize vpravo od prvního textu poznámky (u osy u jejího konce)
     if (a.rev && !(d.revHide ?? []).includes(a.rev) && (texts.length > t0 || polys.length > p0)) {

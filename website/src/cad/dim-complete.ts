@@ -286,7 +286,8 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       f.circ.push({ i, view: a.view, cam, c: a.circle?.c ?? a.tip, r: a.circle?.r, tip: a.tip, value: num(m[2]), kind, count: cnt ? Number(cnt[1]) : 1, depth, tol: annTolerance(a), label: a.lines.join(" "), ...(a.tags?.length ? { tags: a.tags } : {}) });
       return;
     }
-    if (a.type === "centerline") {
+    // značka středu oblouku (R16) není osa souměrnosti – polohu prvků neurčuje
+    if (a.type === "centerline" && !a.mark) {
       if (Math.abs(a.a[1] - a.b[1]) < 1e-6 && up) f.centers.push({ k: up.k, c: -a.a[1] * up.s });
       else if (Math.abs(a.a[0] - a.b[0]) < 1e-6 && ax) f.centers.push({ k: ax.k, c: a.a[0] * ax.s });
     }

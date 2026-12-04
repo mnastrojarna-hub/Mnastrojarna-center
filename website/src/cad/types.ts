@@ -495,7 +495,7 @@ export type DrawingAnnotation = { id: string; view: string; /** vygenerovala „
   /** popis s odkazovou čarou (díry, sražení, zaoblení, roztečná kružnice): šipka v `tip`, koleno v `at`, řádky textu (↧ ⌴ ⌵ se kreslí jako značky); `circle` = osová kružnice; `tol` = tolerance za prvním označením */
   | { type: "callout"; tip: Vec2; at: Vec2; lines: string[]; circle?: { c: Vec2; r: number }; tol?: string; /** značka skupiny děr (souřadnicové kóty s více druhy děr): písmeno `tag` u každé kružnice `tags` */ tag?: string; tags?: { c: Vec2; r: number }[] }
   /** osa souměrnosti (čerchovaná čára) – souměrné kótování roztečí od ní */
-  | { type: "centerline"; a: Vec2; b: Vec2 }
+  | { type: "centerline"; a: Vec2; b: Vec2; /** značka středu oblouku (vlna 24 kolo 3, R16 – cad/drawing-centers.ts): střed `c` a poloměr `r` oblouku pohledu; `a`–`b` = vodorovné rameno kříže. Kreslí se podle oblouku pohledu (kříž os, u vzdáleného středu osa ve směru poloměru) */ mark?: { c: Vec2; r: number } }
 );
 
 export type GdtSymbol = "straight" | "flat" | "circ" | "cyl" | "prof" | "par" | "perp" | "angle" | "pos" | "conc" | "sym" | "runout";
