@@ -912,7 +912,8 @@ export function featureNames(doc: { features: readonly { type: string; name: str
       const d = (f.data ?? {}) as { d?: number };
       if (typeof d.d === "number" && d.d > 0) wire.push(d.d);
     }
-    if (f.type === "spring" && typeof (f as { wire?: number }).wire === "number") wire.push((f as { wire: number }).wire);
+    const fw = (f as { wire?: unknown }).wire;
+    if (f.type === "spring" && typeof fw === "number") wire.push(fw);
     // prolis plechu (R4O1-10): průměr u plochy plechu a hloubka – osy a dno najde těleso (formAxes)
     if (f.type === "ext" && f.ext === "sheet.dimple") {
       const d = (f.data ?? {}) as { diameter?: number; height?: number };

@@ -42,6 +42,7 @@ export async function runLines(lines: string[]) {
     const o = sheetOptions(s);
     const res = (await kernel.drawing(doc, sheetMeta(doc, s, i), o)) as DrawingResult;
     const dc = sheetDimCheck(doc, res, s.annotations, o);
+    if (!dc) throw new Error("kontrola kót listu nevrátila výsledek");
     const cc = centerCheck(res.views, s.annotations, o);
     return { s, o, res, dc, cc };
   };
