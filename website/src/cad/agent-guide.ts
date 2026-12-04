@@ -1685,6 +1685,7 @@ bod dotyku tečny · \`nea(e3,x,y)\` nejbližší bod. Id entit (\`e12\`) vrací
 | smazat · erase (E) | \`2d smazat e3 e5\` · \`smazat hladina OSY\` · \`smazat\` (výběr) |
 | posun · move (M) | \`2d posun e3 e5 0,0 100,50\` (základní a cílový bod) · \`posun vše posunutí 10,0\` · \`posun 0,0 @25<45\` (vybrané) |
 | kopie · copy (CO) | \`2d kopie e3 0,0 50,0 100,0\` (více cílů) · \`kopie e3 0,0 pole 5 20,0\` (5 v řadě) · \`… pole 5 přizpůsobit 100,0\` |
+| kopie – Enter u druhého bodu | \`2d kopie e3 3,6 ""\` = kopie posunutá o 3,6 (první bod jako posunutí, platí jen dokud nevznikla žádná kopie; pak Enter = konec) |
 | otočit · rotate (RO) | \`2d otočit e3 0,0 90\` · \`otočit e3 0,0 kopie 45\` · \`otočit e3 0,0 reference 30 90\` · \`… reference e3.start e3.end 0\` |
 | změnit-měřítko · scale (SC) | \`2d změnit-měřítko e3 0,0 2\` · \`… kopie 0.5\` · \`… reference 40 100\` (stávající → nová délka) |
 | zrcadlit · mirror (MI) | \`2d zrcadlit e3 e5 0,0 0,100\` (kopie) · \`… ano\` (smazat zdroj); text čitelný dle \`proměnná mirrtext\` |

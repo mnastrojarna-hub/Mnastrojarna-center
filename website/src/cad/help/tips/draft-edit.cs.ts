@@ -15,7 +15,7 @@ export default {
     what: "Zkopíruje vybrané objekty na jeden nebo více cílových bodů.",
     when: "Opakované díry, drážky nebo prvky v různých místech výkresu.",
     select: "Objekty vyberte předem nebo po spuštění (Enter potvrdí výběr).",
-    steps: ["Zadejte základní bod.", "Klikejte cílové body – každý vytvoří kopii.", "Pole = n kopií v řadě; Enter příkaz ukončí."],
+    steps: ["Zadejte základní bod.", "Klikejte cílové body – každý vytvoří kopii.", "Pole = n kopií v řadě; Enter příkaz ukončí.", "Enter hned u prvního cílového bodu = první bod jako posunutí (kopie o x,y základního bodu)."],
     cmd: "2d kopie e3 0,0 50,0 100,0",
   },
   "draft/rotate": {

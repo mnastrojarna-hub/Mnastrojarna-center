@@ -15,7 +15,7 @@ export default {
     what: "Kopiert die gewählten Objekte auf einen oder mehrere Zielpunkte.",
     when: "Wiederholte Bohrungen, Nuten oder Elemente an verschiedenen Stellen der Zeichnung.",
     select: "Objekte vorher oder nach dem Start wählen (Enter bestätigt die Auswahl).",
-    steps: ["Basispunkt angeben.", "Zielpunkte anklicken – jeder erzeugt eine Kopie.", "Reihe = n Kopien in einer Linie; Enter beendet den Befehl."],
+    steps: ["Basispunkt angeben.", "Zielpunkte anklicken – jeder erzeugt eine Kopie.", "Reihe = n Kopien in einer Linie; Enter beendet den Befehl.", "Enter gleich beim ersten Zielpunkt = ersten Punkt als Verschiebung verwenden (Kopie um x,y des Basispunkts)."],
     cmd: "2d kopieren e3 0,0 50,0 100,0",
   },
   "draft/rotate": {
