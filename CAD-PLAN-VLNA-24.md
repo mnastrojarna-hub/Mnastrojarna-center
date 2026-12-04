@@ -81,7 +81,7 @@ tolerancí v hlavičce je povinná, výchozí z Nastavení firmy.
 
 Výchozí rozhodnutí (aby se nečekalo na dotaz; majitel může změnit):
 - Obecné tolerance: výchozí zápis v hlavičce „ISO 2768-mK“. Norma ISO 2768-2 je sice nahrazena ISO 22081, ale v dílnách se dál používá; ISO 22081 bude volba.
-- Polohy děr: výchozí je kótování od základen s obecnou tolerancí; u roztečí s funkcí (šrouby, kolíky) `⚠`, pokud nemají toleranci nebo polohovou toleranci.
+- Polohy děr: výchozí je kótování od základen s obecnou tolerancí; u roztečí s funkcí bez tolerance i bez polohové tolerance ⌖ připojené k té skupině: díry s uložením (kolíky, pouzdra) `⚠` (PRACOVNÍ), závitové a průchozí vzory (šrouby) `ℹ` nápověda – šroub má v průchozí díře vůli (M8 v Ø9: ±0,5), kterou ISO 2768-m (±0,3 do 120 mm) obvykle kryje (upřesněno v kole 6, R4O1-9).
 - Sestavový list: úplnost kót se kontroluje na výkresech dílů; sestavový list musí mít celkové a připojovací rozměry, kusovník a pozice. Svařenec kreslený jedním listem se kontroluje jako díl (všechny díly svařence na listu).
 - Nakupované a normalizované díly se nekótují.
 

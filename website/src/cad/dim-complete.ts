@@ -919,7 +919,7 @@ function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "an
       else if (cham) hit = { i: cham.i, label: `(${cham.label})` };
     }
     if (!hit) continue;
-    q.why = tr("na listu jen pomocná kóta {0} ({1}) – v závorce je informativní a rozměr neurčuje (ISO 129-1): odeberte závorku (výkres upravit {1} pomocná=ne) nebo okótujte rozměr řetězem", hit.label, `a${hit.i + 1}`);
+    q.why = tr("na listu jen pomocná kóta {0} ({1}) – v závorce je informativní a rozměr neurčuje (ISO 129-1): odeberte závorku (výkres upravit {1} pomocná=ne)", hit.label, `a${hit.i + 1}`);
   }
 }
 
