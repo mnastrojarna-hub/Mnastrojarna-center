@@ -32,7 +32,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
 ## Kontrola proti předloze
 Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha protokol`
 ## Přísný režim a nápověda
-`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `prvek nápověda díra`
+`přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nastavení výpis` · `analýza skrýt`
 = L4 help hits=0 q="qqqxxyzz"
 Hledání „qqqxxyzz“: nic nenalezeno – zkuste jiné nebo kratší slovo, „nápověda tahák“ (nejčastější příkazy) nebo „prvek nápověda“ (typy prvků).
 

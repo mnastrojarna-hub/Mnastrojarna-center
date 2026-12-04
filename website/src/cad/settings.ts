@@ -484,6 +484,22 @@ export function shortcutConflict(shortcuts: Record<string, string> | null | unde
   return null;
 }
 
+/**
+ * Kombinace s Ctrl, které aplikace obsluhuje pevně (Zpět / Znovu, Uložit, Otevřít, paleta a konzole, knihovna a štítky,
+ * Nastavení) bez ohledu na Shift a Alt: vlastní zkratka jiného příkazu by se na nich nikdy nespustila (vlna 24 r4 –
+ * Ctrl+Shift+Y se uložila, ale stisk provedl Znovu). Vrací název pevné funkce, nebo null. Příkazy, které tu funkci samy
+ * jsou (edit.undo, file.save …), výjimkou nejsou potřeba – jejich výchozí klávesa je právě ta pevná.
+ */
+const FIXED_CTRL_KEYS = (): Record<string, string> => ({ Z: tr("Zpět / Znovu"), Y: tr("Znovu"), S: tr("Uložit"), O: tr("Otevřít"), K: tr("Paleta příkazů / AI konzole"), L: tr("Knihovna / Štítky"), ",": tr("Nastavení") });
+const FIXED_SHORTCUT_IDS = new Set(["edit.undo", "edit.redo", "file.save", "file.open", "palette"]);
+export function reservedShortcut(id: string, combo: string): string | null {
+  if (FIXED_SHORTCUT_IDS.has(id)) return null;
+  const parts = combo.split("+").map((x) => x.trim());
+  const key = (parts.pop() ?? "").toUpperCase();
+  const ctrl = parts.some((x) => /^(ctrl|strg|cmd|meta|control)$/i.test(x) || x.toUpperCase() === tr("Ctrl").toUpperCase());
+  return (ctrl && FIXED_CTRL_KEYS()[key]) || null;
+}
+
 /** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */
 export function withStoredTemplates(s: Settings, stored: Settings = loadSettings()): Settings {
   return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault };

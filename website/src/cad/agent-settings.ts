@@ -17,7 +17,7 @@
 import { tr } from "./i18n";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { AGENT_SETTINGS_KEYS, applySettingsPatch, isBoolSetting, isTextSetting, settingsOptions, type AgentSettingsKey } from "./agent-api";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, defaultShortcut, exportSettings, importSettings, shortcutConflict, shortcutOf, withDefaultShortcuts, type Settings } from "./settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, defaultShortcut, exportSettings, importSettings, reservedShortcut, shortcutConflict, shortcutOf, withDefaultShortcuts, type Settings } from "./settings";
 
 export type SettingsCmd =
   | { kind: "settings"; op: "list"; key?: AgentSettingsKey }
@@ -363,6 +363,8 @@ export function settingsStep(cmd: SettingsCmd, cur: Settings, importText?: strin
       const shortcuts = { ...withDefaultShortcuts(cur.shortcuts) };
       // QA3-U54: klávesa už patří jinému příkazu téže skupiny – výslovně přeřadit (slovo přeřadit), jinak chyba
       const other = combo ? shortcutConflict(shortcuts, groupOf(cmd.id), cmd.id, combo) : null;
+      const fixed = combo ? reservedShortcut(cmd.id, combo) : null;
+      if (fixed) throw new Error(tr("nastavení zkratka: kombinace {0} je v aplikaci pevně obsazená („{1}“) – stisk by provedl tu funkci, ne „{2}“; zvolte jinou (např. Ctrl+Shift+B, Alt+F)", combo, fixed, label));
       if (other && !cmd.reassign) throw new Error(tr("nastavení zkratka: klávesa {0} už patří příkazu {1} („{2}“) – přeřadit: nastavení zkratka {3} {0} přeřadit (příkaz {1} pak zůstane bez klávesy)", combo, other, tr(SHORTCUT_LABELS[other] ?? other), cmd.id));
       shortcuts[cmd.id] = combo;
       if (other) shortcuts[other] = "";

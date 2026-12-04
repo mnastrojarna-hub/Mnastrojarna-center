@@ -51,3 +51,8 @@ analýza skrýt: za příkazem nic nepatří – {0}	analyse ausblenden: nach de
 analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza skrýt · analýza vyp	analyse formschräge [richtung +Z|vx vy vz] [min 1] [anzeigen] · analyse wandstärke [grenze 2] [anzeigen] · analyse krümmung [anzeigen] · analyse zebra · analyse ausblenden · analyse aus
 barvy hran a hřebeny křivosti	Kantenfarben und Krümmungskämme
 jako tlačítko Skrýt barvy a hřebeny v panelu Návaznost a křivost hran: skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává (vypne ji analýza vyp)	wie die Schaltfläche Farben und Kämme ausblenden im Panel Kantenstetigkeit und Krümmung: blendet Kantenfärbung und Krümmungskämme aus, die Flächenkarte bleibt (analyse aus schaltet sie ab)
+nastavení zkratka: kombinace {0} je v aplikaci pevně obsazená („{1}“) – stisk by provedl tu funkci, ne „{2}“; zvolte jinou (např. Ctrl+Shift+B, Alt+F)	Einstellungen Tastenkürzel: die Kombination {0} ist in der App fest belegt („{1}“) – der Druck würde diese Funktion ausführen, nicht „{2}“; wählen Sie eine andere (z. B. Strg+Umschalt+B, Alt+F)
+Kombinace {0} je v aplikaci pevně obsazená („{1}“) – zůstává {2}. Zvolte jinou.	Die Kombination {0} ist in der App fest belegt („{1}“) – {2} bleibt. Wählen Sie eine andere.
+Zpět / Znovu	Rückgängig / Wiederholen
+Paleta příkazů / AI konzole	Befehlspalette / KI-Konsole
+Knihovna / Štítky	Bibliothek / Beschriftungen

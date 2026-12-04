@@ -10,7 +10,7 @@ import { AGENT_SETTINGS_KEYS, applySettingsPatch } from "../agent-api";
 import { parseCombo, parseSettingsCommand, settingsStep, type SettingsCmd } from "../agent-settings";
 import { newSheet } from "../drawing-agent";
 import { setLang } from "../i18n";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, exportSettings, loadSettings, saveSettings, shortcutMatch, withDefaultShortcuts, type Settings } from "../settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, exportSettings, loadSettings, reservedShortcut, saveSettings, shortcutMatch, withDefaultShortcuts, type Settings } from "../settings";
 import { emptyDoc, type BuildResult, type CadDoc } from "../types";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import type { KernelApi } from "../engine/kernel";
@@ -128,6 +128,16 @@ describe("KSET-001 / KSET-004 – klávesové zkratky textem", () => {
     const list = settingsStep(P("nastavení zkratky"), s).log.join("\n");
     expect(list).toContain("sketch.point = bez klávesy · Bod (výchozí B)");
     expect(list.split("\n").filter((l) => / = /.test(l))).toHaveLength(SHORTCUT_GROUPS.reduce((n, g) => n + Object.keys(g.defaults).length, 0));
+  });
+  it("pevně obsazená kombinace (Ctrl+Y / Ctrl+Shift+Y = Znovu, Ctrl+S …) se nepřiřadí – ✗ místo nefunkční klávesy", () => {
+    const s = fresh();
+    expect(() => settingsStep(P("nastavení zkratka feature.fillet Ctrl+Shift+Y"), s)).toThrow(/Ctrl\+Shift\+Y je v aplikaci pevně obsazená \(„Znovu“\)/);
+    expect(() => settingsStep(P("nastavení zkratka sketch.line Ctrl+S"), s)).toThrow(/pevně obsazená \(„Uložit“\)/);
+    for (const c of ["Ctrl+Z", "Ctrl+Alt+O", "Ctrl+K", "Ctrl+Shift+L", "Ctrl+,"]) expect(reservedShortcut("feature.fillet", c), c).toBeTruthy();
+    for (const c of ["Ctrl+Shift+B", "Alt+Y", "Shift+Y", "Y", "Ctrl+F5"]) expect(reservedShortcut("feature.fillet", c), c).toBeNull();
+    // příkaz, který tu funkci sám je, svou klávesu mít smí
+    expect(reservedShortcut("edit.redo", "Ctrl+Y")).toBeNull();
+    expect(s.shortcuts["feature.fillet"] ?? "B").toBe("B");
   });
 });
 

@@ -2176,7 +2176,8 @@ vypíše klíče, hodnoty a možnosti; `nastavení <klíč> <hodnota>` změní v
 `nastavení mikronávody ne`); `nastavení <klíč> výchozí` / `nastavení výchozí` (Obnovit výchozí; šablony hlavičky zůstanou),
 `nastavení export` (soubor jako tlačítko Export), `nastavení import "nastaveni.json"` (přiložený soubor; hodnoty projdou
 kontrolou), `nastavení zkratky`, `nastavení zkratka feature.fillet Ctrl+Shift+B` (příkaz id nebo popiskem; `výchozí`,
-`žádná`; klávesa jiného příkazu téže skupiny = chyba, `… přeřadit` ji výslovně přeřadí). Neplatná hodnota = chyba
+`žádná`; klávesa jiného příkazu téže skupiny = chyba, `… přeřadit` ji výslovně přeřadí; pevně obsazené Ctrl+Z/Y/S/O/K/L/,
+včetně Shift a Alt = chyba). Neplatná hodnota = chyba
 s možnostmi, nic se tiše neopraví. V CLI platí do konce procesu (nový díl, nový list); volby okna a myši tam dají ℹ ui.no-view.
 `window.mncad.settings()` vrátí nastavení, `window.mncad.setSettings({ askWhereToSave: false })` změní tytéž klíče jako
 `nastavení` (askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author, sheet, projection,

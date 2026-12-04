@@ -5,7 +5,7 @@ import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, reservedShortcut, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { templateLabel, TITLE_TEMPLATES } from "@/cad/title-block";
 import { cn } from "@/lib/cn";
@@ -31,6 +31,8 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
   // načtení by je panel neukazoval a OK by je přepsal starším stavem
   const [draft, setDraft] = useState<Settings>(() => withStoredTemplates(settings));
   const [recording, setRecording] = useState<string | null>(null);
+  // pevně obsazená kombinace (Ctrl+Y = Znovu …) se nepřiřadí – hláška u zkratky místo tichého uložení nefunkční klávesy
+  const [reserved, setReserved] = useState<{ id: string; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
   // B50 / SETS-002 (vlna 24 r4): krok mřížky se tiše neopravuje – neplatný zápis (−5, 2000, text) zůstane v poli s hláškou
@@ -333,11 +335,11 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                   <p className="mb-1.5 text-[11px] text-[#6b7785]">{shortcutGroupText(g.id).hint}</p>
                   <div className="divide-y divide-[#edf1f5] rounded border border-[#e3e8ee]">
                     {Object.keys(g.defaults).map((id) => (
-                      <div key={id} data-shortcut={id} className="flex items-center gap-3 px-3 py-1.5 text-[12.5px]">
+                      <div key={id} data-shortcut={id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-[12.5px]">
                         <span className="flex-1">{tr(SHORTCUT_LABELS[id] ?? id)}</span>
                         <button
                           type="button"
-                          onClick={() => setRecording(id)}
+                          onClick={() => (setRecording(id), setReserved(null))}
                           onKeyDown={async (e) => {
                             if (recording !== id) return;
                             e.preventDefault();
@@ -346,6 +348,9 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                             if (["Control", "Shift", "Alt", "Meta"].includes(e.key)) return;
                             const combo = keyCombo(e.nativeEvent);
                             setRecording(null);
+                            const fixed = reservedShortcut(id, combo);
+                            setReserved(fixed ? { id, text: tr("Kombinace {0} je v aplikaci pevně obsazená („{1}“) – zůstává {2}. Zvolte jinou.", combo, fixed, shortcutOf(draft.shortcuts, id) || tr("bez klávesy")) } : null);
+                            if (fixed) return;
                             // QA3-U54: klávesa už patří jinému příkazu téže skupiny – výslovně přeřadit, nebo nechat
                             const other = shortcutConflict(draft.shortcuts, g.id, id, combo);
                             if (other) {
@@ -365,6 +370,11 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
                           <button type="button" title={tr("Výchozí")} onClick={() => set("shortcuts", { ...draft.shortcuts, [id]: g.defaults[id] })} className="text-[#8a95a3] hover:text-brand">
                             <CadIcon name="undo" className="h-3.5 w-3.5" />
                           </button>
+                        )}
+                        {reserved?.id === id && (
+                          <p data-shortcut-reserved role="alert" className="basis-full text-[11.5px] text-[#b42318]">
+                            {reserved.text}
+                          </p>
                         )}
                       </div>
                     ))}

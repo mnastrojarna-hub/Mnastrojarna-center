@@ -51,3 +51,8 @@ analýza skrýt: za příkazem nic nepatří – {0}	analyze hide: nothing may f
 analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza skrýt · analýza vyp	analyze draft [direction +Z|vx vy vz] [min 1] [show] · analyze thickness [limit 2] [show] · analyze curvature [show] · analyze zebra · analyze hide · analyze off
 barvy hran a hřebeny křivosti	edge colours and curvature combs
 jako tlačítko Skrýt barvy a hřebeny v panelu Návaznost a křivost hran: skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává (vypne ji analýza vyp)	like the Hide colours and combs button in the Edge continuity and curvature panel: hides edge colouring and curvature combs, the surface map stays (analyze off turns it off)
+nastavení zkratka: kombinace {0} je v aplikaci pevně obsazená („{1}“) – stisk by provedl tu funkci, ne „{2}“; zvolte jinou (např. Ctrl+Shift+B, Alt+F)	settings shortcut: the combination {0} is reserved in the app ("{1}") – pressing it would run that function, not "{2}"; choose another (e.g. Ctrl+Shift+B, Alt+F)
+Kombinace {0} je v aplikaci pevně obsazená („{1}“) – zůstává {2}. Zvolte jinou.	The combination {0} is reserved in the app ("{1}") – {2} stays. Choose another.
+Zpět / Znovu	Undo / Redo
+Paleta příkazů / AI konzole	Command palette / AI console
+Knihovna / Štítky	Library / Labels
