@@ -4,12 +4,17 @@
  *    s fází [0, 0] a natočením čepu [26,03; −66,63; 30]. Fáze [0, 0] je zachycená v poloze [30; 0; 0] (výchozí stav auditu),
  *    starší řešič z ní čep srovnal na [26,03; −66,63; 180] a vstup pak byl při ukotveném výstupu pootočen o 150° (Z 180 → 30).
  *    Vidlice má periodu 180°: Z 0 i Z 180 vazbu splňují, Z 30 ne – ⚠ je pravdivé a nově jmenuje vazbu a odchylku v uložené poloze;
- *  * RPL-VAZ-slot – M_04 L22–28: uložená Drážka F9+F9 (tatáž plocha) – výpis i stav uvedou důvod a běh vydá ⚠.
+ *  * RPL-VAZ-slot – M_04 L22–28: uložená Drážka F9+F9 (tatáž plocha) – výpis i stav uvedou důvod a běh vydá ⚠;
+ *  * REG4-1-2 / RPL-PAIR-02 – druhé soukolí se stejnojmennými díly: první sestava zůstane vázaná na SVŮJ pastorek (bez falešného
+ *    ⚠ asm.stale-copy, `sestava obnovit` nepřevezme cizí díl), skutečná změna prvního pastorku ⚠ dál vydá.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { apply3, rotMatrix } from "./assembly";
+import { staleCopies } from "./asm-refresh";
+import { planPair } from "@/components/cad/gears/wizard-state";
+import { pairDefaults } from "./gears";
 import { setHostAssets } from "./host-assets";
 import { makeKernelClient } from "./kernel-client";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "./engine/host";
@@ -81,5 +86,32 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     const g = await run([JSON.stringify(good), "sestava vazby"]);
     expect(g.out).not.toMatch(/v konfliktu/);
     expect(g.out).toMatch(/Vazby sestavy „Dobra“: 2 \(2 ok\)/);
+  }, 300_000);
+  it("REG4-1-2 / RPL-PAIR-02: druhé soukolí se stejnými názvy – první sestava bez falešného ⚠, obnova nepřevezme cizí pastorek", async () => {
+    // přesný repro kontrolora (s/f_pair02b): přímé + šikmé soukolí m2 z20/z40 v jednom běhu
+    const r = await run(["soukolí čelní m 2 z1 20 z2 40", "soukolí šikmé m 2 z1 20 z2 40 beta 25", "záložka 3", 'sestava obnovit "Pastorek m2 z20"', "stav"]);
+    expect(r.out).not.toMatch(/asm\.stale-copy/); // dřív ⚠ L2 „díl … je v sestavě vložený na řádku 1 jako kopie“
+    expect(r.out).toMatch(/✓ L4 komponenta „Pastorek m2 z20“ už odpovídá dílu v záložce/);
+    expect(r.out).toMatch(/= L5 status "Soukolí m2 z20\/z40" asm comp=2 parts=2 mates=1\/1 V\.sum=117\.69cm3/); // dřív 123,45 = šikmý pastorek + přímé kolo
+    const asm1 = r.ws.docOf(r.ws.tabs()[2].id)!;
+    expect(staleCopies(asm1, (n, w) => r.ws.findPart(n, w))).toEqual([]);
+    // skutečná změna PRVNÍHO pastorku po druhém soukolí: ⚠ dál vydá (otisk kopie = díl před změnou)
+    const e = await run(["soukolí čelní m 2 z1 20 z2 40", "soukolí šikmé m 2 z1 20 z2 40 beta 25", "záložka 1", "kvádr 5 5 5"]);
+    expect(e.out).toMatch(/⚠ L4 asm\.stale-copy "Pastorek m2 z20": díl „Pastorek m2 z20“ je v sestavě „Soukolí m2 z20\/z40“ jako kopie/);
+    // jediný díl téhož názvu – chování beze změny (vložený na řádku …)
+    const one = await run(["soukolí čelní m 2 z1 20 z2 40", "záložka 1", "kvádr 5 5 5"]);
+    expect(one.out).toMatch(/⚠ L3 asm\.stale-copy "Pastorek m2 z20": díl „Pastorek m2 z20“ je v sestavě vložený na řádku 1 jako kopie/);
+  }, 300_000);
+
+  it("REG4-1-2: průvodce v GUI (dva běhy, volba nový) – stav kopií první sestavy čistý, panel nehlásí zastaralý díl", async () => {
+    const ws = new MemoryWorkspace();
+    const p1 = planPair("spur", { ...pairDefaults("spur"), m: 2, z1: 20, z2: 40 } as never);
+    const p2 = planPair("helical", { ...pairDefaults("helical"), m: 2, z1: 20, z2: 40, beta: 25 } as never);
+    const a = formatFull(await runScript(ws, p1.script.join("\n"), host()));
+    const b = formatFull(await runScript(ws, p2.script.join("\n"), host()));
+    expect(a + b).not.toMatch(/asm\.stale-copy/);
+    const asms = ws.tabs().filter((t) => t.kind === "assembly");
+    expect(asms).toHaveLength(2);
+    for (const t of asms) expect(staleCopies(ws.docOf(t.id)!, (n, w) => ws.findPart(n, w))).toEqual([]);
   }, 300_000);
 });

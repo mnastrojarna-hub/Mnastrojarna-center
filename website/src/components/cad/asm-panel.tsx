@@ -35,7 +35,7 @@ import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
-import { AsmSupplyFields } from "./asm-supply";
+import { AsmSupplyFields, type PartLookup } from "./asm-supply";
 import { CompPlacePick } from "./asm-place-pick";
 import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
@@ -772,7 +772,7 @@ export function AsmProps({
   /** textový příkaz z panelu (pružina mezi komponentami) – provede ho konzole aplikace */
   onRun?: (text: string) => void;
   /** díl otevřený v záložce podle názvu – stav kopie dílu a Obnovit z dílu (asm-supply.tsx, bod 22g) */
-  partOf?: (name: string) => CadDoc | null;
+  partOf?: PartLookup;
 }) {
   const [pat, setPat] = useState<CompPattern>({ kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] });
   const [mirrorPlane, setMirrorPlane] = useState<PlaneName>("YZ");

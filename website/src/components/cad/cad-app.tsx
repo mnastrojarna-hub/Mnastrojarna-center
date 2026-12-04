@@ -1677,7 +1677,7 @@ export function CadApp() {
   }, [doc, docKeyNow, clashEntry, mateRec, resVer, motionVer]);
   const copiesNow = useMemo(() => {
     void asmVer;
-    return isAsm ? staleCopies(doc, (n) => engineRef.current?.ws.findPart(n) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
+    return isAsm ? staleCopies(doc, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
   }, [isAsm, doc, asmVer]);
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
@@ -5063,7 +5063,7 @@ export function CadApp() {
                   }}
                   bolting={!!boltPick}
                   onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
-                  partOf={(n) => engineRef.current?.ws.findPart(n) ?? null}
+                  partOf={(n, w) => engineRef.current?.ws.findPart(n, w) ?? null}
                 />
               </div>
               <div className="flex gap-2 border-t border-[#d5dbe2] p-3">
@@ -5249,7 +5249,7 @@ export function CadApp() {
             </div>
             <BomTable
               rows={bom}
-              notes={bomNotesOf(doc, bom, (n) => engineRef.current?.ws.findPart(n) ?? null)}
+              notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null)}
               onRefresh={() => void runAgentRef.current(`sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
               onPartDrawings={() => void runAgentRef.current("výkresy dílů").then((out) => flash(partDrawingsNote(out)), (e) => flash((e as Error).message))}
               onPartDrawingsPlan={() => runAgentRef.current("výkresy dílů plán").then(partDrawingsNote)}

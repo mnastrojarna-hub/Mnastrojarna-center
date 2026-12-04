@@ -66,7 +66,7 @@ import { getLang, tr } from "./i18n";
 import { bomCellIssue, type BomField } from "./drawing-notes-rules";
 import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
-import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints } from "./asm-refresh";
+import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
 import { applySpringCmd, refreshSprings } from "./asm-spring-agent";
@@ -150,7 +150,7 @@ export type AsmEnv = {
   /** sestava otevřená v záložce podle názvu – odvozený díl ze sestavy (GUI-B09, `sestava odvozený obnovit`) */
   asmOf?: (name: string) => CadDoc | null;
   /** díl otevřený v záložce podle názvu (`Workspace.findPart`) – zastaralé kopie a `sestava obnovit` (asm-refresh.ts, bod 22g) */
-  partOf?: (name: string) => CadDoc | null;
+  partOf?: PartLookup;
 };
 
 export type AsmResult = {

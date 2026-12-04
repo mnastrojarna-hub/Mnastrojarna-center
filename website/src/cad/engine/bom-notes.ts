@@ -12,7 +12,7 @@ import { coded } from "./ops/util";
 /** ⚠ asm.stale-copy za každou zastaralou kopii dílu v sestavě `doc` (stejný text v běhu jen jednou) */
 export function reportStaleCopies(ctx: OpCtx, doc: CadDoc): void {
   if (doc.kind !== "assembly" || !doc.components?.length) return;
-  for (const s of staleCopies(doc, (n) => ctx.ws.findPart(n))) {
+  for (const s of staleCopies(doc, (n, w) => ctx.ws.findPart(n, w))) {
     const text = staleCopyText(s);
     if (ctx.report.entries.some((e) => e.code === "asm.stale-copy" && e.text === text)) continue;
     coded(ctx, "asm.stale-copy", { text });

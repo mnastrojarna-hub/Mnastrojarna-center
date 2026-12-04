@@ -19,6 +19,7 @@ import type { PartFaces } from "@/cad/asm-agent";
 import type { MotionSignal } from "@/cad/asm-agent-kin";
 import type { Interference } from "@/cad/asm-kernel";
 import { embedBlobs } from "@/cad/blobs";
+import { pickPart } from "@/cad/asm-refresh";
 import type { DocKey, Workspace, AsmCaches, RunOrigin } from "@/cad/engine/workspace";
 import { CodedError } from "@/cad/engine/codes";
 import { safeFileName, sha256Hex, type EngineHost, type FileSink, type UiHooks } from "@/cad/engine/host";
@@ -251,9 +252,10 @@ export function makeAppWorkspace(get: () => AppPortDeps): Workspace {
       const h = get().hist();
       return { undo: h.past.length, redo: h.future.length };
     },
-    findPart(name) {
+    findPart(name, want) {
       const key = name.toLowerCase();
-      return made.get(key) ?? get().docTabs().find((t) => isPart(t) && t.title.toLowerCase() === key)?.hist.present ?? null;
+      const m = made.get(key);
+      return pickPart([...(m ? [m] : []), ...get().docTabs().filter((t) => isPart(t) && t.title.toLowerCase() === key).map((t) => t.hist.present)], want);
     },
     partNames: () => [...new Set([...[...made.values()].map((x) => x.name), ...get().docTabs().filter(isPart).map((t) => t.title)])],
     listDocs: () => [...[...made.values()].map((x) => ({ title: x.name, doc: x })), ...get().docTabs().filter((t) => t.kind !== "drawing").map((t) => ({ title: t.title, doc: t.hist.present }))],

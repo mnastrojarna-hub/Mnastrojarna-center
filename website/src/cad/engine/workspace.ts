@@ -10,7 +10,7 @@ import type { PartFaces } from "../asm-agent";
 import type { Interference } from "../asm-kernel";
 import type { ClashCounts, ClashDetail } from "../clash-class";
 import type { MateStatus, PartFace } from "../mates";
-import type { BuildResult, CadDoc } from "../types";
+import type { BuildResult, CadDoc, CopyOrigin } from "../types";
 
 export type DocKey = string;
 export type { TabInfo };
@@ -80,8 +80,11 @@ export interface Workspace {
   redo(n: number): { moved: number };
   /** počet kroků zpět / znovu aktivní záložky (protokol `zpět` / `znovu`) */
   history(): { undo: number; redo: number };
-  /** díl podle názvu (bez ohledu na velikost písmen): nejdřív dokumenty vzniklé v tomto běhu (nejnovější), pak záložky */
-  findPart(name: string): CadDoc | null;
+  /**
+   * díl podle názvu (bez ohledu na velikost písmen): nejdřív dokumenty vzniklé v tomto běhu (nejnovější), pak záložky; s otiskem
+   * kopie `want` mezi stejnojmennými díly ten, ze kterého kopie vznikla (asm-refresh.ts `pickPart`)
+   */
+  findPart(name: string, want?: CopyOrigin): CadDoc | null;
   /** názvy dílů pro hlášku „díl … není mezi otevřenými záložkami“: dokumenty běhu, pak díly záložek (bez opakování) */
   partNames(): string[];
   /** dokumenty pro odkazy výkresu (`výkres model "záložka"`): dokumenty běhu, pak záložky (bez záložek výkresu) */
