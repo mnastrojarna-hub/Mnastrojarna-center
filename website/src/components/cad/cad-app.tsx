@@ -5,6 +5,7 @@ import { MaterialNoteLine } from "./material-note";
 import { softLimitsText, softStatusText, viewStatusLine, type ViewEnv } from "@/cad/soft-view";
 import { SOFT_WHY_EVENT } from "./viewport-fallback";
 import { cadLocale, getLang, langMeta, missingKeys, tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice"; // B10d (w24r4): stav prvku v GUI radí formulář / tlačítko místo textového příkazu
 import { geometryText, treeStatus } from "@/cad/feature-levels";
 import { ValidityChip } from "./validity-chip";
 import dynamic from "next/dynamic";
@@ -4829,7 +4830,7 @@ export function CadApp() {
                 {errors.length > 0 && <Chip warn>{errors.length} {tr("prvek s chybou")}</Chip>}
                 {warnings.length > 0 && (
                   <Chip warn>
-                    <span data-warn-chip title={warnings.map((w) => w.warning).join("\n")}>
+                    <span data-warn-chip title={warnings.map((w) => guiAdvice(w.warning)).join("\n")}>
                       {warnings.length} {warnings.length === 1 ? tr("prvek s upozorněním") : tr("prvky s upozorněním")}
                     </span>
                   </Chip>
@@ -4931,9 +4932,9 @@ export function CadApp() {
               {active && (
                 <div data-form-status={viewStale ? "computing" : statusOf(result, active.id)?.ok === false ? "error" : statusOf(result, active.id)?.warning ? "warning" : "ok"} className="mx-3 mt-2 h-[3.25rem] shrink-0 overflow-y-auto">
                   {statusOf(result, active.id) && !statusOf(result, active.id)!.ok ? (
-                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{statusOf(result, active.id)!.error}</p>
+                    <p className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(result, active.id)!.error)}</p>
                   ) : statusOf(result, active.id)?.ok && statusOf(result, active.id)?.warning ? (
-                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {statusOf(result, active.id)!.warning}</p>
+                    <p data-form-warning className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}>⚠ {guiAdvice(statusOf(result, active.id)!.warning)}</p>
                   ) : (
                     <p className="px-1 py-1.5 text-[11.5px] text-[#8a95a3]">{viewStale ? "" : tr("Prvek je v pořádku.")}</p>
                   )}

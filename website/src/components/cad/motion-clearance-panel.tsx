@@ -17,6 +17,7 @@ import { fmt } from "@/cad/agent-asm";
 import { leafLabel } from "@/cad/clash-report";
 import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "@/cad/clearance-report";
 import { tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice";
 import type { MotionResult } from "@/cad/motion";
 import { clearanceOf, REFINE_BUDGET, REFINE_DEPTH, refineBudgetDefault, type ClearancePair } from "@/cad/motion-clearance";
 import type { CadDoc, MotionClearance, MotionStudy, Placement, Vec3 } from "@/cad/types";
@@ -195,7 +196,7 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
     <div data-clearance-result className="space-y-1.5">
       {s && (
         <p data-motion-sweep={s.mode} className={cn("rounded px-2 py-1 text-[10.5px] leading-snug", s.mode === "continuous" ? "bg-[#eef3f8] text-[#2c4a66]" : "bg-[#fff4e5] text-[#8a5300]")}>
-          {tr("Kontrola kolizí:")} {sweepLabel(res)}
+          {tr("Kontrola kolizí:")} {guiAdvice(sweepLabel(res))}
         </p>
       )}
       {s?.limits && (
@@ -220,7 +221,7 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid }: { res: M
           <ul className="space-y-0.5 text-[11px] leading-snug text-[#4a5664]">
             {lines.map((l, i) => (
               <li key={i} className={cn(/⚠/.test(l) && "text-brand-600")}>
-                {l}
+                {guiAdvice(l)}
               </li>
             ))}
           </ul>

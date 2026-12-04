@@ -9,6 +9,7 @@
 import { useMemo, useState } from "react";
 import { exportLine, exportState, fmtDate, fmtTime, modelId, sheetIssueLine, staleOutputs } from "@/cad/doc-outputs";
 import { tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice";
 import { failureLine } from "@/cad/export-failures";
 import type { CadDoc } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -77,7 +78,7 @@ export function OutputsPanel({ doc, analyses, copies, onRecompute, bottom = 40 }
               <div className="mb-1 mt-2 font-semibold">{tr("Vydané listy ({0})", sheets.length)}</div>
               {sheets.map((s) => (
                 <div key={s.id} data-outputs-sheet={s.issued!.rev} className="mb-0.5 text-[11.5px]">
-                  {s.name}: {sheetIssueLine(doc, s, mid)}
+                  {s.name}: {guiAdvice(sheetIssueLine(doc, s, mid))}
                 </div>
               ))}
             </>
