@@ -188,6 +188,42 @@ export async function idFromKey(pubRaw: string): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest("SHA-256", utf8(`mncad-live-id|${pubRaw}`) as BufferSource));
   return b58(h, 16);
 }
+/* ───────── zabalení klíčů pro jednoho účastníka (L9 – ECDH na jeho klíč identity) ───────── */
+/**
+ * Odebrání jednoho z více lidí na téže pozvánce (L9): nové klíče epochy dostane každý zbývající účastník ZVLÁŠŤ, zabalené na
+ * svůj klíč identity (P-256 – týž pár, jehož otiskem je jeho id, tedy klíč, kterým podepisuje své zprávy). Zakladatel pro
+ * každou změnu klíčů vytvoří jednorázový pár ECDH; klíč obalu = HKDF(ECDH(jednorázový, identita příjemce), „…|epocha|id“).
+ * Kód pozvánky (nositelský – zná ho i odebraný) se k těmto klíčům nedostane; odebraný nemá soukromý klíč nikoho jiného.
+ * Veřejný klíč identity je ověřitelný bez podpisu: id účastníka je jeho otiskem (idFromKey).
+ */
+const DH = { name: "ECDH", namedCurve: "P-256" } as const;
+export type DhPair = { priv: CryptoKey; pubRaw: string };
+export async function newDhPair(): Promise<DhPair> {
+  const kp = (await crypto.subtle.generateKey(DH, true, ["deriveBits"])) as CryptoKeyPair;
+  return { priv: kp.privateKey, pubRaw: b64u(new Uint8Array(await crypto.subtle.exportKey("spki", kp.publicKey))) };
+}
+/** soukromý klíč identity (pkcs8 z newSignPair) pro ECDH – týž klíč, jen jiné použití */
+export const identityDhPriv = (privRaw: string) => crypto.subtle.importKey("pkcs8", unb64u(privRaw) as BufferSource, DH, false, ["deriveBits"]);
+const dhPub = (pubRaw: string) => crypto.subtle.importKey("spki", unb64u(pubRaw) as BufferSource, DH, true, []);
+async function wrapKey(priv: CryptoKey, pubRaw: string, info: string): Promise<CryptoKey> {
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: await dhPub(pubRaw) } as EcdhKeyDeriveParams, priv, 256));
+  const hk = await crypto.subtle.importKey("raw", shared as BufferSource, "HKDF", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0) as BufferSource, info: enc.encode(`${LIVE_KDF_SALT} wrap|${info}`) as BufferSource }, hk, 256);
+  return aesKey(new Uint8Array(bits));
+}
+/** zabalí `v` pro účastníka s veřejným klíčem identity `toPubRaw` (jednorázový pár `eph`); `info` = epocha|id příjemce */
+export async function sealFor(eph: DhPair, toPubRaw: string, v: unknown, info: string): Promise<string> {
+  return sealJson(await wrapKey(eph.priv, toPubRaw, info), v, `wrap|${info}`);
+}
+/** rozbalí zprávu zabalenou pro můj klíč identity; null = není pro mě (jiný příjemce, změněná data) */
+export async function openFrom<T>(myPriv: CryptoKey, ephPubRaw: string, sealed: string, info: string): Promise<T | null> {
+  try {
+    return await unsealJson<T>(await wrapKey(myPriv, ephPubRaw, info), sealed, `wrap|${info}`);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Kód pozvánky svázaný s klíčem zakladatele (OPP-11): `b58(SHA-256(op | sůl))` na délku kódu. Obálka pozvánky nese `op` a sůl;
  * příchozí z nich kód spočítá – sedí-li a obálka je podepsaná klíčem `op`, je od zakladatele (držitel téhož kódu ji podvrhnout

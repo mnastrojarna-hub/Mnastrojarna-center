@@ -63,4 +63,4 @@ export const LIVE_MAX_PEERS = 10;
 /** platnost pozvánky (dny) – stejně jako u běžného sdílení */
 export const LIVE_INVITE_DAYS = 10;
 /** verze protokolu živé relace (mění se při nekompatibilní změně zpráv) */
-export const LIVE_PROTOCOL = 2;
+export const LIVE_PROTOCOL = 3;

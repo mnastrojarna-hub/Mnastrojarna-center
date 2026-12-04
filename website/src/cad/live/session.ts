@@ -29,12 +29,16 @@ import {
   idFromKey,
   importPriv,
   importPub,
+  newDhPair,
   newSignPair,
+  identityDhPriv,
+  openFrom,
   pack,
   randomId,
   randomKey,
   liveCodeFor,
   seal,
+  sealFor,
   sealJson,
   signBytes,
   unb64u,
@@ -51,7 +55,29 @@ import { connUp, type LiveConnState, type LiveRoom, type LiveTransport, type Pre
 export type LiveRole = "owner" | "edit" | "view";
 export type InviteRole = "edit" | "view";
 /** `cs` = sůl kódu: kód = liveCodeFor(klíč zakladatele, cs) – příchozí tak ověří, že obálka je od zakladatele (OPP-11) */
-export type LiveInvite = { id: string; code: string; role: InviteRole; created: number; exp: number; revoked?: number; why?: "revoked" | "expired"; label?: string; cs?: string };
+export type LiveInvite = {
+  id: string;
+  code: string;
+  role: InviteRole;
+  created: number;
+  exp: number;
+  revoked?: number;
+  /** removed = zneplatněna odebráním účastníka (L9) – zbývající dostali nové klíče a kód náhradní pozvánky */
+  why?: "revoked" | "expired" | "removed";
+  label?: string;
+  cs?: string;
+  /** L9: jméno odebraného účastníka (u zneplatněné i u náhradní pozvánky) */
+  by?: string;
+  /** L9: id náhradní pozvánky (u zneplatněné) / id pozvánky, kterou nahrazuje (u náhradní) */
+  next?: string;
+  replaces?: string;
+  /** L9: nové klíče zbývajících účastníků této pozvánky zabalené na jejich klíč identity (obálka ve slotu – kdo byl offline) */
+  mv?: Moved;
+};
+/** klíče epochy zabalené zvlášť pro každého účastníka (L9): ek = jednorázový veřejný klíč ECDH, w = id → zabalené klíče */
+type Moved = { e: number; ek: string; w: Record<string, string> };
+/** obsah zabalený pro jednoho účastníka: klíče nové epochy (+ klíč zápisu u upravujícího) a případně náhradní pozvánka */
+type Wrapped = { sid: string; e: number; k: string; wp: string; ws?: string; inv?: { id: string; code: string; cs?: string; role: InviteRole; exp: number } };
 /** prchavá vrstva účastníka */
 export type LiveEph = {
   /** aktivní záložka (id záložky pracovní plochy) */
@@ -106,7 +132,7 @@ export class LiveJoinError extends Error {
 /** `g` = podpis klíčem zakladatele (op) – živou odpověď v lobby jinak podvrhne kdokoli se stejnou pozvánkou (OPP-11) */
 type Env =
   | { p: number; sid: string; e: number; k: string; wp: string; ws?: string; op: string; role: InviteRole; inv: string; exp: number; ver: string; g?: string; cs?: string }
-  | { p: number; x: "revoked" | "expired" | "full" | "ended"; op?: string; g?: string; cs?: string };
+  | { p: number; x: "revoked" | "expired" | "full" | "ended"; op?: string; g?: string; cs?: string; mv?: Moved };
 type Secrets = { sid: string; e: number; k: CryptoKey; kRaw: string; wp: CryptoKey; wpRaw: string; ws?: CryptoKey; wsRaw?: string; op: CryptoKey; opRaw: string };
 type HostKeys = { os: CryptoKey; osRaw: string };
 type Kind = "hi" | "by" | "op" | "sn" | "rs" | "nd" | "ep" | "bl" | "rk" | "en" | "pg" | "po" | "cx" | "rm" | "nb";
@@ -162,6 +188,8 @@ type Events = {
   notice: (n: LiveNotice) => void;
   ended: (why: LiveEndWhy) => void;
   invites: (list: LiveInvite[]) => void;
+  /** L9: moje pozvánka byla po odebrání účastníka nahrazena – nový kód (odkaz, QR, obnovení po F5); relace běží dál */
+  myInvite: (inv: { id: string; code: string; role: InviteRole; exp: number }) => void;
 };
 
 /** saved = stav zakladatele pro obnovení po F5 (sessionStorage – jen v tomto prohlížeči) */
@@ -211,6 +239,20 @@ export class LiveSession {
   private rpOk = new Map<string, boolean>();
   /** můj doklad role (podpis klíčem zakladatele / zápisu) */
   private rp: string | null = null;
+  /**
+   * L9: doklad pozvánky – {id, inv} zašifrované klíčem obálky mé pozvánky (kek z jejího kódu). Zakladatel (zná kek všech
+   * pozvánek) tak ví, s kterou pozvánkou kdo přišel; cizí pozvánku si nikdo nepřisvojí (neumí ji zašifrovat).
+   */
+  private ipProof: string | null = null;
+  /** L9 (zakladatel): ověřená pozvánka účastníka (doklad `ip`) a poslední ověřená role – komu zabalit nové klíče */
+  private provenInv = new Map<string, string>();
+  private lastRole = new Map<string, LiveRole>();
+  /** L9 (zakladatel): odebraní účastníci – nové klíče už nikdy nedostanou */
+  private removedIds = new Set<string>();
+  /** L9: soukromý klíč identity pro ECDH (rozbalení klíčů zabalených pro mě) */
+  private dhKey: CryptoKey | null = null;
+  /** změny klíčů (zneplatnění, odebrání) jedna po druhé */
+  private rekeyQ: Promise<unknown> = Promise.resolve();
   private readonly idk: IdKey;
   private parts = new Map<string, { n: number; got: string[]; cnt: number; g?: string; at: number }>();
   private outq: Promise<unknown> = Promise.resolve();
@@ -386,6 +428,7 @@ export class LiveSession {
     if (env.exp < now) throw new LiveJoinError("expired");
     const s = new LiveSession(opts, me, env.role, id.idk);
     s.myInvite = { id: env.inv, code, kek, exp: env.exp, lobby };
+    s.ipProof = await invProof(kek, env.inv, me);
     s.sec = await secretsFrom(env);
     s.viaStore = source === "store";
     await s.enterRoom();
@@ -478,7 +521,8 @@ export class LiveSession {
     this.emit("peers", this.peers());
   }
   private info() {
-    return { name: this.name, color: this.color, role: this.role, ver: this.ver, ...(this.myInvite ? { inv: this.myInvite.id } : {}), ...(this.rp ? { rp: this.rp } : {}) };
+    // ik = veřejný klíč identity (id je jeho otiskem – ověří se bez podpisu; L9 na něj zakladatel zabalí nové klíče), ip = doklad pozvánky
+    return { name: this.name, color: this.color, role: this.role, ver: this.ver, ...(this.myInvite ? { inv: this.myInvite.id } : {}), ...(this.rp ? { rp: this.rp } : {}), ik: this.idk.pubRaw, ...(this.ipProof ? { ip: this.ipProof } : {}) };
   }
   /** doklad role (OPP-6): zakladatel podepíše své id klíčem zakladatele, upravující klíčem zápisu; nahlížející nemá nic */
   private async roleProof(): Promise<string | null> {
@@ -1025,6 +1069,13 @@ export class LiveSession {
   private async peerFrom(id: string, b: Record<string, unknown>): Promise<LivePeer | null> {
     if (typeof b.name !== "string") return null;
     const role = await this.verifiedRole(id, b.role, b.rp);
+    // L9: klíč identity (ověří ho shoda otisku s id) a u zakladatele doklad pozvánky
+    if (typeof b.ik === "string" && this.idKeys.get(id)?.raw !== b.ik) await this.senderKey(id, b.ik);
+    if (this.host && typeof b.inv === "string" && typeof b.ip === "string" && this.provenInv.get(id) !== b.inv) {
+      const l = this.lobbies.get(b.inv);
+      const v = l ? await unsealJson<{ id?: string; inv?: string }>(l.kek, b.ip, `ip|${b.inv}|${id}`) : null;
+      if (v && v.id === id && v.inv === b.inv) this.provenInv.set(id, b.inv);
+    }
     return { id, name: b.name.slice(0, 60), color: Number(b.color) % PALETTE_SIZE | 0, role, ver: String(b.ver ?? ""), eph: this.ephs.get(id) ?? {}, me: false, ...(typeof b.inv === "string" ? { inv: b.inv.slice(0, 20) } : {}) };
   }
   private async onPresence(p: PresenceState) {
@@ -1095,6 +1146,7 @@ export class LiveSession {
     for (const id of this.knownPeers) if (!ids.has(id)) this.emit("notice", { kind: "left", peer: { id, name: "", color: 0, role: "view", ver: "", eph: {}, me: false } });
     this.knownPeers = new Set([...ids].filter((x) => x !== this.me));
     for (const p of list) this.names.set(p.id, p.name);
+    for (const p of list) if (!p.me) this.lastRole.set(p.id, p.role);
     // barvy: při shodě s účastníkem s menším id si vezmu první volnou (rozlišitelné barvy pro 10 lidí)
     const others = list.filter((p) => !p.me);
     if (others.some((p) => p.color === this.color && p.id < this.me)) {
@@ -1321,23 +1373,49 @@ export class LiveSession {
 
   /* ───────── odebrání účastníka (zakladatel, L9) ───────── */
   /**
-   * Odebere účastníka: podepsaná zpráva zakladatele ho odpojí (jeho CAD relaci ukončí, dokumenty mu zůstanou jako kopie).
-   * Přišel-li s pozvánkou, kterou nikdo jiný z přítomných nepoužívá, pozvánka se navíc zneplatní (nová epocha klíčů) –
-   * pak se nevrátí ani upraveným klientem. Vrátí, zda byla pozvánka zneplatněna.
+   * Odebere účastníka (L9). Podepsaná zpráva zakladatele ho odpojí (dokumenty mu zůstanou jako kopie) a hned potom:
+   *  - pozvánka, se kterou přišel (doklad `ip`), se zneplatní a místo ní vznikne náhradní (nový kód a QR) pro nové příchozí;
+   *    bez platného dokladu (upravený klient) se tak nahradí všechny platné pozvánky – odebraný se nevrátí žádnou z nich;
+   *  - nová epocha: nové téma, klíč relace a (byl-li upravující nebo pozvánka k úpravám) i nový klíč zápisu. Zbývající
+   *    účastníci dostanou klíče ZVLÁŠŤ zabalené na svůj klíč identity (ECDH) – zůstanou připojení bez nového odkazu; kdo
+   *    přišel s nahrazenou pozvánkou, dostane i její nový kód (obnovení stránky ho použije). Odebraný nedostane nic.
    */
-  async removePeer(id: string): Promise<{ ok: boolean; revoked: boolean }> {
-    if (!this.host || this.closed || id === this.me) return { ok: false, revoked: false };
-    const peer = this.peers().find((p) => p.id === id);
-    await this.post("rm", { id });
-    this.helloPeers.delete(id);
-    this.presencePeers.delete(id);
-    this.ephs.delete(id);
-    this.peersChanged();
-    const inv = peer?.inv;
-    const shared = inv ? this.peers().some((p) => !p.me && p.id !== id && p.inv === inv) : true;
-    let revoked = false;
-    if (inv && !shared) revoked = await this.revokeInvite(inv);
-    return { ok: true, revoked };
+  async removePeer(id: string): Promise<{ ok: boolean; revoked: string[]; replaced: LiveInvite[] }> {
+    if (!this.host || this.closed || id === this.me) return { ok: false, revoked: [], replaced: [] };
+    return this.serial(async () => {
+      const peer = this.peers().find((p) => p.id === id);
+      const name = peer?.name ?? this.names.get(id) ?? "?";
+      const role = peer?.role ?? this.lastRole.get(id) ?? "view";
+      await this.post("rm", { id });
+      this.removedIds.add(id);
+      this.goneAt.set(id, this.now());
+      this.helloPeers.delete(id);
+      this.presencePeers.delete(id);
+      this.ephs.delete(id);
+      this.peersChanged();
+      const proven = this.provenInv.get(id);
+      const pinv = proven ? this.inviteList.find((i) => i.id === proven && !i.revoked) : undefined;
+      // s kterou pozvánkou přišel, víme jen z platného dokladu; jinak mohl mít kteroukoli – nahradí se všechny platné
+      const affected = pinv ? [pinv] : this.inviteList.filter((i) => !i.revoked && i.exp >= this.now());
+      const moved: { from: LiveInvite; to: LiveInvite }[] = [];
+      for (const old of affected) {
+        const to = await this.makeInvite(old.role, old.label, { replaces: old.id, by: name });
+        old.revoked = this.now();
+        old.why = "removed";
+        old.by = name;
+        old.next = to.id;
+        moved.push({ from: old, to });
+      }
+      this.emit("invites", this.invites());
+      await this.rekey(role === "edit" || affected.some((i) => i.role === "edit"), { moved });
+      return { ok: true, revoked: affected.map((i) => i.id), replaced: moved.map((m) => ({ ...m.to })) };
+    });
+  }
+  /** změny klíčů jedna po druhé (souběžné zneplatnění a odebrání by se jinak předběhly) */
+  private serial<T>(f: () => Promise<T>): Promise<T> {
+    const p = this.rekeyQ.then(f, f);
+    this.rekeyQ = p.catch(() => undefined);
+    return p;
   }
 
   /* ───────── pozvánky (zakladatel) ───────── */
@@ -1347,16 +1425,20 @@ export class LiveSession {
   /** Nová pozvánka (k úpravám / jen k nahlížení), platná 10 dní. */
   async createInvite(role: InviteRole, label?: string): Promise<LiveInvite> {
     if (!this.host) throw new Error("live: pozvánky vydává zakladatel");
+    const inv = await this.makeInvite(role, label);
+    this.emit("invites", this.invites());
+    return { ...inv };
+  }
+  private async makeInvite(role: InviteRole, label?: string, extra: Pick<LiveInvite, "replaces" | "by"> = {}): Promise<LiveInvite> {
     const t = this.now();
     // OPP-11: kód svázaný s klíčem zakladatele (sůl v obálce) – obálku za zakladatele nepodvrhne ani držitel téže pozvánky
     const cs = randomId(22);
-    const inv: LiveInvite = { id: randomId(8), code: await liveCodeFor(this.sec.opRaw, cs), cs, role, created: t, exp: t + LIVE_INVITE_DAYS * DAY, ...(label ? { label } : {}) };
+    const inv: LiveInvite = { id: randomId(8), code: await liveCodeFor(this.sec.opRaw, cs), cs, role, created: t, exp: t + LIVE_INVITE_DAYS * DAY, ...(label ? { label } : {}), ...extra };
     // OPP-7: slot průběžného snímku obsadí zakladatel DŘÍV, než téma relace komukoli prozradí (první zápis určí token)
     await this.claimSlot(this.sec);
-    await this.openLobby(inv);
     this.inviteList.push(inv);
-    this.emit("invites", this.invites());
-    return { ...inv };
+    await this.openLobby(inv);
+    return inv;
   }
   private async openLobby(inv: LiveInvite) {
     const { lobby, kek } = await deriveInvite(inv.code);
@@ -1386,7 +1468,8 @@ export class LiveSession {
     const op = this.sec.opRaw;
     const cs = inv.cs;
     if (this.endedForAll) return { p: LIVE_PROTOCOL, x: "ended", op, cs };
-    if (inv.revoked) return { p: LIVE_PROTOCOL, x: inv.why === "expired" ? "expired" : "revoked", op, cs };
+    // L9: u pozvánky zneplatněné odebráním účastníka i klíče zbývajících zabalené na jejich klíč identity (kdo byl offline)
+    if (inv.revoked) return { p: LIVE_PROTOCOL, x: inv.why === "expired" ? "expired" : "revoked", op, cs, ...(inv.mv ? { mv: inv.mv } : {}) };
     if (inv.exp < this.now()) return { p: LIVE_PROTOCOL, x: "expired", op, cs };
     if (live && this.peers().length >= LIVE_MAX_PEERS) return { p: LIVE_PROTOCOL, x: "full", op, cs };
     return {
@@ -1516,16 +1599,23 @@ export class LiveSession {
   }
   /** Zneplatní pozvánku: kdo s ní přišel, ztratí klíče (nová epocha), nově se s ní nikdo nepřipojí. */
   async revokeInvite(id: string, why: "revoked" | "expired" = "revoked"): Promise<boolean> {
-    const inv = this.inviteList.find((i) => i.id === id);
-    if (!inv || inv.revoked || !this.host) return false;
-    inv.revoked = this.now();
-    inv.why = why;
-    this.emit("invites", this.invites());
-    await this.rekey(inv.role === "edit");
-    return true;
+    if (!this.host) return false;
+    return this.serial(async () => {
+      const inv = this.inviteList.find((i) => i.id === id);
+      if (!inv || inv.revoked || this.closed) return false;
+      inv.revoked = this.now();
+      inv.why = why;
+      this.emit("invites", this.invites());
+      await this.rekey(inv.role === "edit");
+      return true;
+    });
   }
-  /** nová epocha: nové téma a klíč relace (a nový klíč zápisu); klíče dostane každá platná pozvánka zvlášť */
-  private async rekey(newWrite: boolean) {
+  /**
+   * Nová epocha: nové téma a klíč relace (a nový klíč zápisu); klíče dostane každá platná pozvánka zvlášť (kek z jejího kódu).
+   * `moved` (odebrání účastníka, L9): navíc každý zbývající účastník zvlášť – zabalené na jeho klíč identity (ECDH); kdo přišel
+   * s nahrazenou pozvánkou, dostane i kód náhradní. Odebraní (`removedIds`) nedostanou nic.
+   */
+  private async rekey(newWrite: boolean, opts: { moved?: { from: LiveInvite; to: LiveInvite }[] } = {}) {
     const old = this.sec;
     const kRaw = b64u(randomKey());
     const write = newWrite ? await newSignPair() : null;
@@ -1548,9 +1638,19 @@ export class LiveSession {
       if (!l) continue;
       keys[inv.id] = await sealJson(l.kek, { sid: next.sid, e: next.e, k: next.kRaw, wp: next.wpRaw, ...(inv.role === "edit" ? { ws: next.wsRaw } : {}) }, `rk|${next.e}|${inv.id}`);
     }
+    let wrap: Moved | null = null;
+    if (opts.moved) {
+      wrap = await this.wrapFor(next, opts.moved);
+      // obálka zneplatněné pozvánky ve slotu ponese klíče jejích zbývajících účastníků (kdo byl při změně offline – probeEpoch)
+      for (const m of opts.moved) {
+        const w: Record<string, string> = {};
+        for (const [id, inv] of this.provenInv) if (inv === m.from.id && wrap.w[id]) w[id] = wrap.w[id];
+        m.from.mv = { e: wrap.e, ek: wrap.ek, w };
+      }
+    }
     // OPP-7: slot snímku nového tématu je můj dřív, než se téma komukoli prozradí
     await this.claimSlot(next);
-    const rk = await this.encode("rk", { e: next.e, keys }, old);
+    const rk = await this.encode("rk", { e: next.e, keys, ...(wrap ? { ek: wrap.ek, w: wrap.w } : {}) }, old);
     const room = this.room;
     if (rk && room) {
       this.stats.sent++;
@@ -1565,23 +1665,103 @@ export class LiveSession {
     void this.saveEnvs();
     this.markSnap();
   }
+  /**
+   * L9: klíče nové epochy zabalené pro každého zbývajícího účastníka na jeho klíč identity (jednorázový pár ECDH na celou
+   * změnu klíčů). Příjemci: přítomní a nedávno slyšení účastníci (do OLD_ROOM_MS, kdo neodešel), ne odebraní. Klíč zápisu
+   * jen ověřeným upravujícím; kód náhradní pozvánky tomu, kdo doložil, že přišel s nahrazenou.
+   */
+  private async wrapFor(next: Secrets, moved: { from: LiveInvite; to: LiveInvite }[]): Promise<Moved> {
+    const eph = await newDhPair();
+    const to = new Map<string, LiveRole>();
+    for (const p of this.peers()) if (!p.me) to.set(p.id, p.role);
+    const t = this.now();
+    for (const [id, role] of this.lastRole) {
+      if (to.has(id) || t - (this.lastSeen.get(id) ?? -Infinity) > OLD_ROOM_MS) continue;
+      const gone = this.goneAt.get(id);
+      if (gone !== undefined && (this.lastSeen.get(id) ?? 0) <= gone) continue; // odešel („by“)
+      to.set(id, role);
+    }
+    const w: Record<string, string> = {};
+    for (const [id, role] of to) {
+      const pub = this.idKeys.get(id)?.raw;
+      if (!pub || this.removedIds.has(id) || role === "owner") continue;
+      const pinv = this.provenInv.get(id);
+      const m = pinv ? moved.find((x) => x.from.id === pinv) : undefined;
+      // náhradní pozvánka k úpravám jen ověřenému upravujícímu (nahlížející by si jinak „povýšil“ odkaz)
+      const inv = m && (m.to.role === "view" || role === "edit") ? m.to : undefined;
+      const v: Wrapped = {
+        sid: next.sid,
+        e: next.e,
+        k: next.kRaw,
+        wp: next.wpRaw,
+        ...(role === "edit" ? { ws: next.wsRaw } : {}),
+        ...(inv ? { inv: { id: inv.id, code: inv.code, cs: inv.cs, role: inv.role, exp: inv.exp } } : {}),
+      };
+      w[id] = await sealFor(eph, pub, v, `${next.e}|${id}`);
+    }
+    return { e: next.e, ek: eph.pubRaw, w };
+  }
+  /** rozbalí klíče zabalené pro můj klíč identity (L9); null = nic pro mě */
+  private async unwrapMine(e: number, ek: unknown, sealed: unknown): Promise<Wrapped | null> {
+    if (typeof ek !== "string" || typeof sealed !== "string" || ek.length > 400) return null;
+    try {
+      this.dhKey ??= await identityDhPriv(this.idk.privRaw);
+    } catch {
+      return null;
+    }
+    const v = await openFrom<Wrapped>(this.dhKey, ek, sealed, `${e}|${this.me}`);
+    return v && v.e === e && typeof v.sid === "string" && typeof v.k === "string" && typeof v.wp === "string" ? v : null;
+  }
+  private async secretsOf(v: { sid: string; e: number; k: string; wp: string; ws?: string }): Promise<Secrets> {
+    return { sid: v.sid, e: v.e, k: await aesKey(unb64u(v.k)), kRaw: v.k, wp: await importPub(v.wp), wpRaw: v.wp, ...(v.ws ? { ws: await importPriv(v.ws), wsRaw: v.ws } : {}), op: this.sec.op, opRaw: this.sec.opRaw };
+  }
   private async onRekey(b: Record<string, unknown>) {
     const e = Number(b.e);
     const keys = (b.keys ?? {}) as Record<string, string>;
     if (!this.myInvite || !(e > this.sec.e)) return;
-    const mine = keys[this.myInvite.id];
-    if (!mine) {
-      this.finish(this.myInvite.exp < this.now() ? "expired" : "revoked");
-      return;
+    // L9: klíče zabalené přímo pro mě (odebrání jiného účastníka) – i když moje pozvánka byla nahrazena
+    const mineW = await this.unwrapMine(e, b.ek, (b.w as Record<string, unknown> | undefined)?.[this.me]);
+    let v: Wrapped | null = mineW;
+    if (!v) {
+      const mine = keys[this.myInvite.id];
+      if (!mine) {
+        this.finish(this.myInvite.exp < this.now() ? "expired" : "revoked");
+        return;
+      }
+      v = await unsealJson<Wrapped>(this.myInvite.kek, mine, `rk|${e}|${this.myInvite.id}`);
+      if (!v || v.e !== e) {
+        this.finish("revoked");
+        return;
+      }
+      delete v.inv;
     }
-    const v = await unsealJson<{ sid: string; e: number; k: string; wp: string; ws?: string }>(this.myInvite.kek, mine, `rk|${e}|${this.myInvite.id}`);
-    if (!v || v.e !== e) {
-      this.finish("revoked");
-      return;
-    }
-    const next: Secrets = { sid: v.sid, e: v.e, k: await aesKey(unb64u(v.k)), kRaw: v.k, wp: await importPub(v.wp), wpRaw: v.wp, ...(v.ws ? { ws: await importPriv(v.ws), wsRaw: v.ws } : {}), op: this.sec.op, opRaw: this.sec.opRaw };
+    const next = await this.secretsOf(v);
+    // (souběh: „rk“ ze starého tématu i obálka ve slotu – do nové epochy jen jednou)
+    if (this.closed || !(next.e > this.sec.e)) return;
     await this.switchEpoch(next);
+    if (v.inv) await this.adoptInvite(v.inv);
     void this.post("nd", {});
+  }
+  /**
+   * L9: pozvánka, se kterou jsem přišel, byla po odebrání účastníka nahrazena – převezmu náhradní (kód je svázaný s klíčem
+   * zakladatele, ověří se). Ostatním ohlásím nový doklad pozvánky, aplikace si uloží nový odkaz (QR, obnovení po F5).
+   */
+  private async adoptInvite(inv: NonNullable<Wrapped["inv"]>) {
+    if (typeof inv.code !== "string" || typeof inv.id !== "string" || (inv.role !== "edit" && inv.role !== "view") || typeof inv.exp !== "number") return;
+    if (typeof inv.cs !== "string" || (await liveCodeFor(this.sec.opRaw, inv.cs)) !== inv.code) return;
+    const { lobby, kek } = await deriveInvite(inv.code);
+    if (this.closed) return;
+    const ip = await invProof(kek, inv.id, this.me);
+    if (this.closed) return;
+    this.myInvite = { id: inv.id, code: inv.code, kek, exp: inv.exp, lobby };
+    this.ipProof = ip;
+    this.emit("myInvite", { id: inv.id, code: inv.code, role: inv.role, exp: inv.exp });
+    await this.trackMe();
+    void this.post("hi", this.info());
+  }
+  /** kód mé pozvánky (účastník; po nahrazení pozvánky nový) */
+  get inviteCode(): string | null {
+    return this.myInvite?.code ?? null;
   }
   private async switchEpoch(next: Secrets, keepOld = false) {
     const old = this.room;
@@ -1635,7 +1815,23 @@ export class LiveSession {
     } catch {
       env = null;
     }
-    if (!env || this.closed || env.op !== this.sec.opRaw) return false;
+    // mezitím jsem převzal náhradní pozvánku (zpráva „rk“ předběhla dotaz) – tato obálka už nerozhoduje
+    if (!env || this.closed || env.op !== this.sec.opRaw || this.myInvite !== inv) return false;
+    if ("x" in env && env.x === "revoked" && env.mv?.w?.[this.me]) {
+      // L9: pozvánka zneplatněná odebráním jiného účastníka – nové klíče (a náhradní pozvánka) zabalené pro mě
+      if (!(env.mv.e > this.sec.e)) return false;
+      const v = await this.unwrapMine(env.mv.e, env.mv.ek, env.mv.w[this.me]);
+      const next = v ? await this.secretsOf(v) : null;
+      if (v && next) {
+        if (this.closed || !(next.e > this.sec.e)) return false; // souběh se zprávou „rk“ – už jsem v nové epoše
+        await this.switchEpoch(next);
+        if (v.inv) await this.adoptInvite(v.inv);
+        void this.post("nd", {});
+        // mezitím mohla přijít další změna klíčů – ověřit i obálku náhradní pozvánky
+        if (v.inv && this.myInvite?.id === v.inv.id) void this.probeEpoch();
+        return true;
+      }
+    }
     if ("x" in env) {
       if (env.x === "ended") this.finish("ended");
       else if (env.x === "revoked" || env.x === "expired") this.finish(env.x);
@@ -1722,6 +1918,10 @@ export class LiveSession {
   }
 }
 
+/** L9: doklad pozvánky – {id, inv} zašifrované klíčem obálky pozvánky (umí jen ten, kdo zná její kód) */
+async function invProof(kek: CryptoKey, inv: string, me: string): Promise<string> {
+  return sealJson(kek, { id: me, inv }, `ip|${inv}|${me}`);
+}
 /** podepisovaný text obálky (bez podpisu; pořadí klíčů jak je obálka sestavená – JSON.parse ho zachová) */
 function envSigText(env: Env): string {
   const rest: Record<string, unknown> = { ...env };

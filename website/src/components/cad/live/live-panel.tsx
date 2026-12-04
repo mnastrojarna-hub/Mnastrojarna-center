@@ -99,7 +99,7 @@ function ConnDot({ conn }: { conn: LiveCtl["conn"] }) {
 }
 
 /** Odkaz pozvánky: kopírovat + QR (sdílený kodér a komponenta – stejné jako u statického odkazu) */
-function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvite, "role" | "exp" | "id"> & { revoked?: number }; url: string; owner: boolean; onRevoke?: () => void; onFlash: (m: string) => void }) {
+function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvite, "role" | "exp" | "id"> & { revoked?: number; replaces?: string; by?: string }; url: string; owner: boolean; onRevoke?: () => void; onFlash: (m: string) => void }) {
   const [qr, setQr] = useState(true);
   const [copied, setCopied] = useState(false);
   const edit = inv.role === "edit";
@@ -108,6 +108,11 @@ function InviteRow({ inv, url, owner, onRevoke, onFlash }: { inv: Pick<LiveInvit
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", edit ? "bg-[#fdeceb] text-[#b3261e]" : "bg-[#e8f1fb] text-[#1f5fa8]")}>{edit ? tr("K úpravám") : tr("Jen k nahlížení")}</span>
         <span className="text-[11px] text-[#6b7785]">{tr("platí do {0}", fmtDate(inv.exp))}</span>
+        {inv.replaces && (
+          <span className="rounded-full bg-[#fff4e0] px-2 py-0.5 text-[11px] font-semibold text-[#8a5a00]" data-live-invite-new={inv.by ?? ""} title={tr("Stará pozvánka přestala platit po odebrání účastníka – kdo byl připojen, zůstal; noví se připojí touto")}>
+            {tr("Nová – místo pozvánky, kterou měl(a) {0}", inv.by ?? "?")}
+          </span>
+        )}
         {owner && onRevoke && (
           <button type="button" onClick={onRevoke} className="ml-auto rounded px-1.5 py-0.5 text-[11px] text-[#6b7785] underline decoration-dotted hover:bg-[#f2f4f7] hover:text-[#b3261e]" title={tr("Kdo s pozvánkou přišel, bude odpojen; nově se s ní nikdo nepřipojí")}>
             {tr("Zneplatnit")}
@@ -404,7 +409,7 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
                     </button>
                   </span>
                 ) : (
-                  <button type="button" onClick={() => setConfirmRm(p.id)} className="rounded px-1.5 py-1 text-[11px] text-[#6b7785] underline decoration-dotted hover:text-[#b3261e]" title={tr("Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie)")} data-live-remove={p.name}>
+                  <button type="button" onClick={() => setConfirmRm(p.id)} className="rounded px-1.5 py-1 text-[11px] text-[#6b7785] underline decoration-dotted hover:text-[#b3261e]" title={tr("Odpojit účastníka z relace (dokumenty mu zůstanou jako kopie). Jeho pozvánka přestane platit, ostatní zůstanou připojení; pro nové příchozí vznikne náhradní.")} data-live-remove={p.name}>
                     {tr("Odebrat")}
                   </button>
                 )
@@ -483,8 +488,8 @@ export function LivePanel({ ctl, onFlash }: { ctl: LiveCtl; onFlash: (m: string)
                   <summary className="cursor-pointer">{tr("Neplatné pozvánky ({0})", ctl.invites.filter((i) => i.revoked).length)}</summary>
                   <ul className="mt-1 space-y-0.5">
                     {ctl.invites.filter((i) => i.revoked).map((i) => (
-                      <li key={i.id} data-live-revoked={i.id}>
-                        {i.role === "edit" ? tr("K úpravám") : tr("Jen k nahlížení")} · {i.why === "expired" ? tr("vypršela") : tr("zneplatněna")} {fmtDate(i.revoked!)}
+                      <li key={i.id} data-live-revoked={i.id} data-live-revoked-why={i.why ?? "revoked"}>
+                        {i.role === "edit" ? tr("K úpravám") : tr("Jen k nahlížení")} · {i.why === "expired" ? tr("vypršela") : i.why === "removed" ? tr("neplatí – odebrán(a) {0}; nahrazena novou", i.by ?? "?") : tr("zneplatněna")} {fmtDate(i.revoked!)}
                       </li>
                     ))}
                   </ul>

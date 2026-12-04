@@ -425,7 +425,7 @@ describe("živá relace – paměťový přenos", () => {
     await room.leave();
   });
 
-  it("L9: zakladatel odebere účastníka – jen podepsaná zpráva platí; jeho pozvánka (nikdo jiný ji nemá) se zneplatní", async () => {
+  it("L9: zakladatel odebere účastníka – jen podepsaná zpráva platí; jeho pozvánka se zneplatní a nahradí", async () => {
     const hub = new MemoryHub();
     const A = await host(hub.client("A"));
     A.setLocal(ws([box("b1")]));
@@ -445,9 +445,12 @@ describe("živá relace – paměťový přenos", () => {
     await B.forgeForTest("rm", { id: C.me });
     await sleep(150);
     expect(C.ended).toBe(false);
-    // zakladatel odebere C (pozvánku sdílí i D → nezneplatní se)
+    // zakladatel odebere C (pozvánku sdílí i D → zneplatní se a nahradí; D zůstane připojený s kódem náhradní – L9)
     const r1 = await A.removePeer(C.me);
-    expect(r1).toEqual({ ok: true, revoked: false });
+    expect(r1.ok).toBe(true);
+    expect(r1.revoked).toEqual([iv.id]);
+    expect(r1.replaced.map((i) => i.role)).toEqual(["view"]);
+    await until(() => D.inviteCode === r1.replaced[0].code);
     await until(() => C.ended);
     expect(endC).toEqual(["removed"]);
     await until(() => !A.peers().some((p) => p.name === "Eva") && !D.peers().some((p) => p.name === "Eva"));
@@ -455,11 +458,13 @@ describe("živá relace – paměťový přenos", () => {
     // odebrání B (jediný s pozvánkou k úpravám) → pozvánka zneplatněna, nová epocha; D pokračuje
     const e0 = A.epoch;
     const r2 = await A.removePeer(B.me);
-    expect(r2).toEqual({ ok: true, revoked: true });
+    expect(r2.ok).toBe(true);
+    expect(r2.revoked).toEqual([ie.id]);
     await until(() => B.ended);
     expect(endB[0]).toBe("removed");
     expect(A.epoch).toBe(e0 + 1);
     expect(A.invites().find((i) => i.id === ie.id)?.revoked).toBeTruthy();
+    expect(A.invites().find((i) => i.id === ie.id)?.why).toBe("removed");
     await until(() => D.epoch === A.epoch);
     A.setLocal(ws([box("b1", [5, 5, 5])]));
     await until(() => (docOf(D)?.features[0] as { size: number[] } | undefined)?.size[0] === 5);

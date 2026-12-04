@@ -213,6 +213,12 @@ export function useLive(host: LiveHost) {
         setInvites(l);
         saveHost();
       });
+      // L9: moje pozvánka byla po odebrání jiného účastníka nahrazena – zůstávám připojen; nový odkaz (QR, obnovení po F5)
+      s.on("myInvite", (inv) => {
+        stashLive(inv.code);
+        setMyUrl({ url: liveUrl(inv.code), role: inv.role });
+        hostRef.current.flash(tr("Zakladatel odebral jednoho z účastníků – zůstáváte připojeni s novými klíči. Pozvánka, se kterou jste přišli, byla nahrazena: váš odkaz je teď {0}", liveUrl(inv.code)));
+      });
       /** R15d: kolega změnil model dokumentu, jehož výkres mám otevřený → výkres je zastaralý všem (pruh Přepočítat výkres) */
       const noteModelChange = (prevWs: LiveWorkspace, w: LiveWorkspace, from: string) => {
         const h = hostRef.current;
@@ -811,7 +817,14 @@ export function useLive(host: LiveHost) {
     if (!s?.isOwner) return;
     const name = s.peers().find((p) => p.id === id)?.name ?? "?";
     const r = await s.removePeer(id);
-    if (r.ok) hostRef.current.flash(r.revoked ? tr("{0} odebrán(a) z relace; jeho/její pozvánka je zneplatněná.", name) : tr("{0} odebrán(a) z relace. Pozvánku sdílí další účastníci – pro trvalé odebrání ji zneplatněte.", name));
+    if (!r.ok) return;
+    // L9: ukázat náhradní pozvánku (nový kód a QR) – stará přestala platit všem
+    setPanelOpen("invite");
+    hostRef.current.flash(
+      r.replaced.length > 1
+        ? tr("{0} odebrán(a) z relace. Nešlo doložit, se kterou pozvánkou přišel(a) – všechny dosavadní pozvánky přestaly platit a místo nich jsou nové (nový kód a QR). Ostatní zůstali připojeni s novými klíči.", name)
+        : tr("{0} odebrán(a) z relace. Jeho/její pozvánka přestala platit; ostatní zůstali připojeni s novými klíči. Pro nové příchozí je náhradní pozvánka (nový kód a QR).", name),
+    );
   }, []);
 
   const createInvite = useCallback(async (role: InviteRole) => {
@@ -933,6 +946,8 @@ export function useLive(host: LiveHost) {
       role: () => sess.current?.role ?? null,
       peers: () => sess.current?.peers().map((p) => ({ id: p.id, name: p.name, color: p.color, role: p.role, me: p.me, tab: p.eph.tab ?? null, follow: p.eph.follow ?? null, lead: !!p.eph.lead, dup: !!p.dup })) ?? [],
       invites: () => sess.current?.invites().map((i) => ({ ...i, url: liveUrl(i.code) })) ?? [],
+      /** L9: kód mé pozvánky (účastník – po nahrazení nový) a epocha klíčů */
+      myCode: () => sess.current?.inviteCode ?? null,
       stats: () => (sess.current ? { ...sess.current.stats, epoch: sess.current.epoch } : null),
       follow: () => followRef.current,
       workspace: () => sess.current?.workspace() ?? null,
