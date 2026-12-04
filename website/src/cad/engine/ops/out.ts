@@ -259,9 +259,10 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   const scope = sheetScope(d, cmd.sheet);
   if (!d.drawings?.length && !(scope === "doc" && hasDrawings(d))) e.code("drawing.default-sheet");
   const env: DrawEnv = { kernel: ctx.host.kernel, ws: ctx.ws, flat: ctx.host.ui?.bomFlat?.() ?? true, hooks: asmHooks(ctx), ...(ctx.host.fonts ? { fonts: ctx.host.fonts } : {}) };
-  const p = await drawingOutput(env, d, cmd.format, cmd.sheet, cmd.name);
-  // vydaný list ze starší revize modelu: soubor by nesl staré písmeno revize s jiným obsahem → ⚠ drawing.stale, přísně ✗ bez zápisu (bod 20)
   const ids = await exportedSheetIds(d, scope);
+  // otevřené body hostitele pro stav výstupu (R21): neplatné těleso modelu, vydaný list ze starší revize modelu
+  const p = await drawingOutput(env, d, cmd.format, cmd.sheet, cmd.name, await hostOpenPoints(ctx, d, ids));
+  // vydaný list ze starší revize modelu: soubor by nesl staré písmeno revize s jiným obsahem → ⚠ drawing.stale, přísně ✗ bez zápisu (bod 20)
   const before = ctx.report.entries.length;
   warnStaleExport(ctx, d, ids);
   if (ctx.report.entries.slice(before).some((x) => x.code === "drawing.stale" && x.level === "error")) return;
@@ -320,7 +321,8 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
     e.code("msg.note", { text: unwritten(fresh.text) });
     return;
   }
-  const weak = findings.length ? ("findings" as const) : elsewhere ? ("note" as const) : false;
+  // stav výstupu „pracovní“ (R21) není zelený zápis: ℹ „zapsáno, nálezy níže“ a pod ním ⚠ se seznamem otevřených bodů
+  const weak = findings.length || p.gate?.state.state === "pracovní" ? ("findings" as const) : elsewhere ? ("note" as const) : false;
   const f = await deliver(ctx, e, p, what, label, cmd.deliver ?? "file", weak);
   if (f) f.sheets = p.sheets ?? 1;
   if (f) {
@@ -332,6 +334,38 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   }
   // nálezy listu se hlásí i bez doručení souboru (✗ out.too-big …); kopie dílu v sestavě jen u zapsaného souboru
   for (const x of findings) if (f || x.code !== "asm.stale-copy") e.code(x.code, { ...x.init, indent: "  " });
+  // výstupní brána (R19 / R21): soubor přečtený zpět a porovnaný s listem, stav výstupu hotovo / pracovní s otevřenými body
+  if (f && p.gate) {
+    const { gateEntries } = await import("../../drawing-outgate");
+    for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  " });
+  }
+}
+
+/**
+ * Otevřené body výstupu výkresu, které zná jen hostitel (R21): model není platné těleso (přesná kontrola, jinak rychlá po
+ * stavbě – STEP by nebyl platný) a vydaný list ze starší revize modelu (shoda modelu a výkresu neověřena).
+ */
+async function hostOpenPoints(ctx: OpCtx, d: CadDoc, ids: readonly string[]): Promise<string[]> {
+  const out: string[] = [];
+  if (d.kind !== "assembly" && d.kind !== "draft" && d.features.length) {
+    const { validityOf } = await import("../validity-store");
+    const exact = validityOf(ctx.ws, docKeyOf(ctx), d);
+    let valid: boolean | null | undefined = exact?.valid;
+    if (valid === undefined || valid === null) {
+      try {
+        valid = (await ctx.host.kernel.build(d)).metrics?.valid;
+      } catch {
+        valid = undefined;
+      }
+    }
+    if (valid === false) out.push(tr("model není platné těleso – STEP by nebyl platný; ověřte „kontrola přesně“ a opravte model"));
+  }
+  const mid = modelId(d);
+  for (const sid of ids) {
+    const s = d.drawings?.find((x) => x.id === sid);
+    if (s?.issued && !sameModel(s.issued, mid)) out.push(tr("list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)", s.name));
+  }
+  return out;
 }
 
 /** id listů dokumentu `d` v rozsahu exportu (bez uloženého výkresu žádné; „doc“ = listy dokumentu, výkresy dílů z komponent ne) */
@@ -424,7 +458,9 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   );
   if (!r) return;
   const content = shareContent(d);
-  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}) };
+  // snímek dokumentu v odkazu (R20): `odkaz`, `odkaz ověřit` a konec běhu ho porovnají s dokumentem
+  const { shareSnap } = await import("../../share-stale");
+  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}) };
   rememberLink(l);
   reportLink(ctx, l);
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
@@ -448,9 +484,22 @@ async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" 
   const l = lastShareLink();
   if (!l) throw new Error(tr("zatím žádný sdílený odkaz – vytvořte ho příkazem „sdílet“"));
   reportLink(ctx, l);
-  const lines = await linkLines(ctx, l, tr("✓ poslední sdílený odkaz"), l.content);
+  // R20: odkaz je snímek – dokument změněný po sdílení = ⚠ share.stale (odkaz se sám neaktualizuje), ne ✓
+  const stale = await staleLinkText(ctx, l);
+  const lines = await linkLines(ctx, l, stale ? tr("ℹ poslední sdílený odkaz") : tr("✓ poslední sdílený odkaz"), l.content);
   e.console(...lines);
-  e.ok(lines[0].replace(/^✓\s*/, ""));
+  if (stale) e.code("share.stale", { args: [stale] });
+  else e.ok(lines[0].replace(/^✓\s*/, ""));
+}
+
+/** text ⚠ share.stale pro odkaz `l` proti dokumentu téhož názvu v běhu / prostoru (null = odpovídá nebo dokument není) */
+async function staleLinkText(ctx: OpCtx, l: Pick<LastLink, "snap" | "name">, o: { loose?: boolean } = {}): Promise<string | null> {
+  if (!l.snap) return null;
+  const cur = runOf(ctx).doc;
+  const d = cur.name === l.name ? cur : (ctx.ws.findPart?.(l.name) ?? null);
+  if (!d) return null;
+  const { shareStaleText } = await import("../../share-stale");
+  return shareStaleText(l.snap, d, o);
 }
 
 /**
@@ -469,8 +518,15 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
     const exp = r.exp ? new Date(`${r.exp}T00:00:00Z`).toLocaleDateString(cadLocale(), { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }) : tr("bez omezení");
     const where = r.mode === "link" ? tr("dokument v odkazu") : tr("v úložišti");
     const text = tr("odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}", r.chars, where, exp, r.view === "drawing" ? tr("výkres") : tr("model"), shareContentText(r.content));
-    e.console(`✓ ${text}`);
-    e.ok(text);
+    // R20: dokument v odkazu proti dokumentu téhož názvu (revize modelu a výkresy) – starší stav = ⚠ share.stale
+    const stale = r.snap ? await staleLinkText(ctx, { snap: r.snap, name: r.content.doc }, { loose: true }) : null;
+    if (stale) {
+      e.console(`ℹ ${text}`);
+      e.code("share.stale", { args: [stale] });
+    } else {
+      e.console(`✓ ${text}`);
+      e.ok(text);
+    }
   } else e.code("share.link-broken", { args: [r.reason, r.text] });
   ctx.report.measure(ctx.line, "link", verifyKv(r.ok ? { ok: true, url: r.url, mode: r.mode, exp: r.exp, content: r.content, chars: r.chars } : { ok: false, url: r.url, reason: r.reason, chars: r.chars }), { ...(doc ? { doc } : {}), data: r });
 }

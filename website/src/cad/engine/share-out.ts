@@ -42,6 +42,10 @@ export type LastLink = {
   note?: string;
   /** co odkaz obsahuje (vlna 22, bod 16 – engine/share-content.ts) */
   content?: import("./share-content").ShareContent;
+  /** snímek dokumentu v okamžiku sdílení (vlna 24, R20 – cad/share-stale.ts): `odkaz` ho porovná s dokumentem */
+  snap?: import("../share-stale").ShareSnap;
+  /** běh, který odkaz vytvořil (konec běhu ohlásí odkaz, který změny běhu po sdílení předběhly) – jen v paměti */
+  run?: object;
 };
 let lastLink: LastLink | null = null;
 /** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mncad.share() */

@@ -103,6 +103,8 @@ export type Produced = {
   height?: number;
   /** varování výpočtu listů (pohled se nevešel, kóta bez geometrie…) – u více listů s názvem listu */
   warnings: { sheet: string; text: string }[];
+  /** výkres: kontrola zpětným čtením (R19) a stav výstupu hotovo / pracovní (R21) – cad/drawing-outgate.ts */
+  gate?: import("../drawing-outgate").OutGate;
 };
 
 /* ───────────────────────── projekt .mncad ───────────────────────── */
@@ -387,7 +389,7 @@ async function hostPdfFonts(fonts?: EngineHost["fonts"]): Promise<PdfFonts | und
  * Soubor ze všech listů dokumentu (`documentSheets`): PDF = jedno vícestránkové PDF; CSV = kusovník hlavního dokumentu;
  * DXF / DWG / SVG / PNG = ZIP s jedním souborem na list (jako „vše“ ve výkresovém prostředí). `base` = základ názvu.
  */
-export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, base: string): Promise<Produced> {
+export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, base: string, open: readonly string[] = []): Promise<Produced> {
   assertDrawable(d);
   if (format === "csv") {
     const csv = await bomCsv(env, d);
@@ -403,20 +405,21 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   // a `--formats` (bod 22g, kolo 6 – i `výkres export pdf vše`)
   const miss = d.kind === "assembly" ? makeIncomplete(docSupply(d, (c) => sourceKey(c.source)), staleHints(d, (x) => env.ws.findPart(x))) : [];
   const warnings = [...sheetWarnings(sheets), ...(miss.length ? [{ sheet: "", text: tr("vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}", miss.join(", ")) }] : [])];
+  // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
+  const { gateOutput } = await import("../drawing-outgate");
+  const gs = sheets.map((s, i) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, i }));
+  const extra = [...(miss.length ? [tr("vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}", miss.join(", "))] : []), ...open];
   if (format === "pdf") {
-    const data = await drawingsToPdf(sheets, await hostPdfFonts(env.fonts), d.name, modelId(d).rev);
-    return { name: `${base}.pdf`, mime: OUT_MIME.pdf, data, format, sheets: sheets.length, warnings };
+    const fonts = await hostPdfFonts(env.fonts);
+    const { file, gate } = await gateOutput(gs, format, async (ss) => ({ data: await drawingsToPdf(ss.map((x, i) => ({ out: x.out, rev: sheets[i].rev })), fonts, d.name, modelId(d).rev) }), { agent: true, extra, ...(fonts ? { fonts } : {}) });
+    return { name: `${base}.pdf`, mime: OUT_MIME.pdf, data: file.data, format, sheets: sheets.length, warnings, gate };
   }
   const { drawingFileSheets } = await import("../drawing-export");
-  const f = await drawingFileSheets(
-    sheets.map((s) => ({ out: s.out, name: s.label })),
-    format,
-    { base, title: d.name, modelRev: modelId(d).rev },
-  );
+  const { file: f, gate } = await gateOutput(gs, format, (ss) => drawingFileSheets(ss, format, { base, title: d.name, modelRev: modelId(d).rev }), { agent: true, extra });
   // název jako u PDF (`Deska_vykresy.pdf`): jeden list `<základ>.<přípona>`, víc listů `<základ>_<formát>.zip`
   // (drawingFileSheets by k základu přidal „_vykres…“ – „Deska_vykresy_vykres.dxf“)
   const name = f.files ? `${base}_${format}.zip` : `${base}${f.name.slice(f.name.lastIndexOf("."))}`;
-  return { name, mime: f.mime, data: f.data, format, ...(sheets.length > 1 ? { sheets: sheets.length } : {}), ...(f.files ? { files: f.files } : {}), warnings };
+  return { name, mime: f.mime, data: f.data, format, ...(sheets.length > 1 ? { sheets: sheets.length } : {}), ...(f.files ? { files: f.files } : {}), warnings, gate };
 }
 
 /**
@@ -432,19 +435,19 @@ export const sheetScope = (d: CadDoc, sheet: number | string | "all" | "doc" | u
  * vícestránkové, jinak ZIP), bez zadání aktivní list – výpočet `exportDrawing` (drawing-export.ts) s doplňky razítka
  * z enginu. „doc“ = `documentDrawingFile`. `name` = název zadaný příkazem (jinak název z výkresu).
  */
-export async function drawingOutput(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, sheet0: number | string | "all" | "doc" | undefined, name?: string): Promise<Produced> {
+export async function drawingOutput(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, sheet0: number | string | "all" | "doc" | undefined, name?: string, open: readonly string[] = []): Promise<Produced> {
   assertDrawable(d);
   const sheet = sheetScope(d, sheet0);
   if (sheet === "doc") {
     const exts = [...FORMAT_EXT[format], "zip"];
     const given = name ? name.replace(new RegExp(`\\.(${exts.join("|")})$`, "i"), "") : "";
-    const f = await documentDrawingFile(env, d, format, given || `${plainName(d.name)}_vykresy`);
+    const f = await documentDrawingFile(env, d, format, given || `${plainName(d.name)}_vykresy`, open);
     return f;
   }
   const { exportDrawing } = await import("../drawing-export");
   const compute: DrawingCompute = drawingMemo(env.kernel);
   const extras = await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
-  const r = await exportDrawing(d, format, sheet === undefined ? {} : { sheet }, compute, extras);
+  const r = await exportDrawing(d, format, { ...(sheet === undefined ? {} : { sheet }), ...(open.length ? { open: [...open] } : {}) }, compute, extras);
   const ext = r.files ? ["zip"] : FORMAT_EXT[format];
   const base = name ? name.replace(new RegExp(`\\.(${[...FORMAT_EXT[format], "zip"].join("|")})$`, "i"), "") : r.name.replace(/\.[^.]+$/, "");
   const file = outFileName(base, "vykres", ext);
@@ -458,6 +461,7 @@ export async function drawingOutput(env: DrawEnv, d: CadDoc, format: OutDrawingF
     ...(r.files ? { files: r.files } : {}),
     ...(r.width ? { width: r.width, height: r.height } : {}),
     warnings: (r.warnings ?? []).map((w) => ({ sheet: "", text: w })),
+    ...(r.check && r.state ? { gate: { check: r.check, state: r.state } } : {}),
   };
 }
 
@@ -490,7 +494,7 @@ export type DocFormat = "step" | "stl" | "mncad" | "pdf" | "dxf" | "dwg" | "svg"
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
 
 /** hláška pro protokol: kód, argumenty / text, dokument */
-export type OutNote = { code: "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note" };
+export type OutNote = { code: "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note" };
 
 /**
  * Úplnost výrobní dokumentace sestavy pro výstupy (vlna 22, bod 19): ℹ souhrn „vyráběné 2 (bez výkresu 1), normálie 2,
@@ -625,20 +629,44 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     }
     if (s.lost) note({ code: "drawing.warning", args: [s.issue, tr("Kóty a poznámky bez geometrie: {0}", s.lost)] });
   }
+  // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
+  // a porovnání s listem; rozdíl = ✗ drawing.output-mismatch a soubor se nezapíše
+  const { gateOutput, gateEntries } = await import("../drawing-outgate");
+  const gated = async <F extends { data: Uint8Array }>(gs: GateIn[], w: (ss: readonly GateIn[]) => Promise<F>): Promise<{ file: F; gate: OutGateT } | null> => {
+    try {
+      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, ...(fonts ? { fonts } : {}) });
+      for (const n of gateEntries(r.gate)) note(n);
+      return r;
+    } catch (e) {
+      if (!(e instanceof CodedError)) throw e;
+      note({ code: e.code as OutNote["code"], args: e.args, level: "error" });
+      return null;
+    }
+  };
+  const fonts = fmt === "pdf" ? await hostPdfFonts(host.fonts) : undefined;
   if (fmt === "pdf") {
-    const data = await drawingsToPdf(sheets, await hostPdfFonts(host.fonts), d.name, modelId(d).rev);
-    const f = await write(tr("{0} výkres", base) + ".pdf", OUT_MIME.pdf, data, "pdf");
+    const g = await gated(
+      sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, rev: s.rev })),
+      async (ss) => ({ data: await drawingsToPdf(ss, fonts, d.name, modelId(d).rev) }),
+    );
+    if (!g) return [];
+    const f = await write(tr("{0} výkres", base) + ".pdf", OUT_MIME.pdf, g.file.data, "pdf");
     f.sheets = sheets.length;
     return [f];
   }
   const { drawingFile } = await import("../drawing-export");
   const out: OutFile[] = [];
   for (const [i, s] of sheets.entries()) {
-    const r = await drawingFile(s.out, fmt, { base, title: s.label, ...(s.modelRev ? { modelRev: s.modelRev } : {}), ...(s.rev ? { rev: s.rev } : {}) });
+    const g = await gated([{ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost }], (ss) => drawingFile(ss[0].out, fmt, { base, title: s.label, ...(s.modelRev ? { modelRev: s.modelRev } : {}), ...(s.rev ? { rev: s.rev } : {}) }));
+    if (!g) continue;
     const name = sheets.length > 1 ? tr("{0} výkres {1}", base, i + 1) : tr("{0} výkres", base);
-    const f = await write(`${name}.${fmt}`, r.mime, r.data, fmt);
+    const f = await write(`${name}.${fmt}`, g.file.mime, g.file.data, fmt);
     f.sheets = 1;
     out.push(f);
   }
   return out;
 }
+
+type GateIn = import("../drawing-outgate").GateSheet & { rev?: string };
+type OutGateT = import("../drawing-outgate").OutGate;
+

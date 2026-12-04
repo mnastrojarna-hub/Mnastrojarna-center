@@ -528,6 +528,12 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
       if (p.offset !== undefined) n = { ...n, offset: isRadialDim(n) ? p.offset : n.kind === "angle" ? Math.max(1, Math.abs(p.offset)) : (n.offset < 0 ? -1 : 1) * p.offset, ...(n.auto ? { placed: "user" as const } : {}) } as DimAnn;
       if (p.text !== undefined) n = { ...n, text: opt(p.text) };
       if (p.suffix !== undefined) n = { ...n, suffix: opt(p.suffix) };
+      if (p.aux !== undefined) {
+        // pomocná kóta v závorce (ISO 129-1, vlna 24 R18): „(“ před hodnotou a „)“ za příponou; ne = závorky pryč
+        const pre = (n.prefix ?? "").replace(/^\(/, "");
+        const suf = (n.suffix ?? "").replace(/\)$/, "");
+        n = { ...n, prefix: p.aux ? `(${pre}` : opt(pre), suffix: p.aux ? `${suf})` : opt(suf) } as DimAnn;
+      }
       return n;
     }
     case "callout":
@@ -547,9 +553,9 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
   }
 }
 const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", callout: "popisu", note: "poznámky", text: "textu", roughness: "drsnosti", gdt: "geometrické tolerance", datum: "základny", centerline: "osy" };
-const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun" };
+const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná" };
 const ALLOWED_KEYS: Record<DrawingAnnotation["type"], (keyof AnnPatch)[]> = {
-  dim: ["offset", "text", "suffix"],
+  dim: ["offset", "text", "suffix", "aux"],
   callout: ["suffix"],
   note: ["text", "shift"],
   text: ["text", "height", "shift"],
