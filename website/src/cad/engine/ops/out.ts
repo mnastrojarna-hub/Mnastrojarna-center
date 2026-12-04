@@ -632,18 +632,29 @@ async function linkActCmd(ctx: OpCtx, e: Emit, l: LastLink, act: NonNullable<Ext
       e.ok(text);
     }
   };
+  /*
+   * Výsledek tlačítka do protokolu (vlna 24, kolo 6 – VER4-b-2DSH-012/017/018, REG4-3-1): konzole prohlížeče (`e.console`)
+   * se do stručného / plného protokolu CLI a HTTP ani do JSON nepřenáší, proto adresa a zpráva jdou i jako výpis
+   * `= L<n> link "<dokument>" act=copy|message|whatsapp|email chars=<n>` s řádky obsahu (stručný protokol, když se vejdou;
+   * plný protokol a JSON `data` vždy celé).
+   */
+  const listing = (kind: typeof act, body: string, data: Record<string, string>) =>
+    ctx.report.measure(ctx.line, "link", [`act=${kind} chars=${body.length}`, ...body.split("\n")].join("\n"), { doc: l.name, data: { act: kind, ...data } });
   if (act === "copy") {
     e.console(`URL: ${l.url}`);
+    listing(act, l.url, { url: l.url });
     await copyLine(l.url, tr("odkaz"));
     return done(tr("odkaz „{0}“ ({1} znaků) připraven ke vložení do zprávy", l.name, l.url.length));
   }
   if (act === "message") {
     e.console(tr("Zpráva s odkazem:"), ...msg.split("\n").map((x) => `  ${x}`));
+    listing(act, msg, { url: l.url, text: msg });
     await copyLine(msg, tr("zpráva s odkazem"));
     return done(tr("zpráva s odkazem na „{0}“ připravena ({1} znaků)", l.name, msg.length));
   }
   const url = act === "whatsapp" ? `https://wa.me/?text=${encodeURIComponent(msg)}` : `mailto:?subject=${encodeURIComponent(`Mnástrojárna CAD – ${l.name}`)}&body=${encodeURIComponent(msg)}`;
   e.console(act === "whatsapp" ? `WhatsApp: ${url}` : `E-mail: ${url}`);
+  listing(act, url, { url: l.url, href: url, text: msg });
   done(act === "whatsapp" ? tr("zpráva s odkazem pro WhatsApp připravena – adresa výše otevře WhatsApp s vloženou zprávou") : tr("e-mail s odkazem připraven – adresa výše otevře poštovní program s předmětem a zprávou"));
 }
 
