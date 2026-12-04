@@ -1,0 +1,20 @@
+nový díl TX4_SpravaVykresu
+válec 32 15
+díra 12 skrz v 0 0 15
+výkres A3 pohledy přední,horní
+kótovat chytře
+výkres revize B "Úprava díry"
+výkres revize značka B na Ø12
+výkres stav
+výkres revize značka smazat na Ø12
+výkres revize smazat B
+výkres stav
+výkres list nový "Druhý list"
+výkres listy
+výkres list smazat 2
+výkres listy
+výkres nový "Výrobní"
+výkres výkresy přejmenovat 2 "Překreslený"
+výkres výkresy
+výkres výkresy smazat 2
+výkres výkresy

@@ -1,0 +1,14 @@
+nový díl TX4_VzorekKrivka
+kvádr 100 50 10
+díra 6 skrz v 10 25 10 název Otvor
+skica XY odsazení 10: úsečka 10 25 90 25
+prvek adv.curvePattern feature="Otvor" path=$last count=4 spacing=20 follow=ne
+měřit díry
+kontrola přesně
+nový díl TX4_VzorekPlocha
+kvádr 100 60 10
+díra 5 skrz v 50 30 10 název Otvor
+skica XY odsazení 10: obdélník 64 36 v 50 30
+prvek adv.fillPattern feature="Otvor" region=$last dx=18 dy=12 margin=5
+měřit díry
+kontrola přesně

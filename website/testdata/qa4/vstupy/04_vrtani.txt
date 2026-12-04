@@ -1,0 +1,37 @@
+nový díl TX4_Vrtani
+kvádr 80 50 30 název Kostka
+díra 12,5 hloubka 15 dno ploché v 20 25
+díra 6,6 skrz v 20 25 15
+díra 6,647 závit M8 hloubka 20 hloubka-závitu 16 v 60 25
+měřit díry
+stav
+kontrola přesně
+nový díl TX4_Kapsa
+kvádr 120 80 15 název Deska
+skica XY odsazení 15: drážka 60 12 v 60 40
+vysunout 8 odebrat obráceně
+díra 8,5 skrz v 15 15 zahloubení 15 9
+pole 2 rozteč 90 směr X 2 rozteč 50 směr Y
+zaoblit 3 hrany svislé
+srazit 0,5 hrany horní
+stav
+kontrola přesně
+nový díl TX4_Brit
+kvádr 120 80 25 název Deska
+skica XY odsazení 25: obdélník 40 20 v 60 40
+vysunout skrz odebrat obráceně úkos 2 ven břit 3
+stav
+kontrola přesně
+nový díl TX4_Sklon
+kvádr 80 60 20
+skica XY odsazení 20: obdélník 20 10 v 30 30
+vysunout skrz odebrat obráceně sklon 25 k +X
+kontrola přesně
+nový díl TX4_Mereni
+kvádr 100 60 20
+díra 8 skrz v 20 30 20
+díra 6 hloubka 10 v 50 52 20
+měřit díry
+měřit těleso
+měřit plocha horní
+kontrola přesně

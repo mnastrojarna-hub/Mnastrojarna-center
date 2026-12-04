@@ -1,0 +1,24 @@
+soukolí řemenice z1 20 z2 40
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí šípové z1 20 z2 60 m 2
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí vnitřní z1 20 z2 60 m 2
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí hřeben z1 20 z2 40 m 2
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí kuželové z1 16 z2 32 m 2
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí cykloidní z1 8 z2 60 m 1
+sestava vazby
+sestava komponenty
+kontrola přesně

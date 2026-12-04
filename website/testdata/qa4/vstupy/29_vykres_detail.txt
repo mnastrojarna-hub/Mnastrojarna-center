@@ -1,0 +1,20 @@
+záložka "TX4_DvaListy"
+výkres list 1
+výkres řez XZ odsazení 0 celý
+výkres otočení 90
+kótovat chytře díry tabulka
+výkres pružiny zjednodušeně
+výkres kóta vodorovně pohled přední -50 0 50 0 odsazení 12 text "QA100"
+výkres upravit "QA100" odsazení=15
+výkres značka text "Zkušební text" v 40 35 výška 4
+výkres přerušení přední x od -16 do -6 mezera 4 vlnovka
+výkres pohled pomocný přední směr 1 1 1
+výkres stav vše
+výkres uložení zobrazení odchylky
+výkres hlavička uložit "QA TXT4" firma="Test QA4"
+výkres hlavička použít "QA TXT4"
+výkres hlavička
+výkres razítko šablona=nástrojářská firma="Test QA4" počet=2
+výkres stav list 1
+výkres export svg list 1 TX4_List
+výkres hlavička smazat "QA TXT4"

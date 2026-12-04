@@ -1,0 +1,22 @@
+﻿Operace;Typ;Stav uložení v řešiči;Zadaný příkaz;Doložený stav skici;Důkaz
+vazba;vodorovně;PROŠEL;"vazba vodorovně e1; vodorovně e3; svisle e2; svisle e4";vazby ve skice „Skica 2“: vodorovně e1, vodorovně e3, svisle e2, svisle e4 → Nedourčeno (4 st. volnosti);beh/02_skici.json · L16
+vazba;svisle;PROŠEL;"vazba vodorovně e1; vodorovně e3; svisle e2; svisle e4";vazby ve skice „Skica 2“: vodorovně e1, vodorovně e3, svisle e2, svisle e4 → Nedourčeno (4 st. volnosti);beh/02_skici.json · L16
+vazba;shodně;PROŠEL;"vazba shodně e1.b e2.a; shodně e2.b e3.a; shodně e3.b e4.a; shodně e4.b e1.a";vazby ve skice „Skica 2“: shodně e1.b e2.a, shodně e2.b e3.a, shodně e3.b e4.a, shodně e4.b e1.a → Nedourčeno (8 st. volnosti);beh/02_skici.json · L15
+vazba;rovnoběžně;PROŠEL;vazba rovnoběžně e1 e2;vazby ve skice „Skica 1“: rovnoběžně e1 e2 → Nedourčeno (7 st. volnosti);beh/SK_01.json · L3
+vazba;kolmo;PROŠEL;vazba kolmo e1 e2;vazby ve skice „Skica 2“: kolmo e1 e2 → Nedourčeno (7 st. volnosti);beh/SK_01.json · L7
+vazba;kolineárně;PROŠEL;vazba kolineárně e1 e2;vazby ve skice „Skica 3“: kolineárně e1 e2 → Nedourčeno (6 st. volnosti);beh/SK_01.json · L11
+vazba;tečně;PROŠEL;vazba tečně e1 e2;vazby ve skice „Skica 4“: tečně e1 e2 → Nedourčeno (3 st. volnosti);beh/02_skici.json · L33
+vazba;stejně;PROŠEL;vazba stejně e1 e2;vazby ve skice „Skica 4“: stejně e1 e2 → Nedourčeno (7 st. volnosti);beh/SK_01.json · L15
+vazba;pevně;PROŠEL;"vazba vodorovně e1; pevně e1.a";vazby ve skice „Skica 4“: vodorovně e1, pevně e1.a 0 0 → Nedourčeno (4 st. volnosti);beh/02_skici.json · L32
+vazba;soustředně;PROŠEL;vazba soustředně e1 počátek;vazby ve skice „Skica 5“: pevně e1.center 0 0 → Nedourčeno (1 st. volnosti);beh/02_skici.json · L39
+vazba;středem;PROŠEL;vazba středem e2 e1;vazby ve skice „Skica 5“: středem e2 e1 → Nedourčeno (4 st. volnosti);beh/SK_01.json · L19
+vazba;na křivce;PROŠEL;vazba na křivce e2 e1;vazby ve skice „Skica 1“: na křivce e2 e1 → Nedourčeno (5 st. volnosti);beh/SK_02.json · L3
+vazba;symetricky;PROŠEL;vazba symetricky e1 e2 e3;vazby ve skice „Skica 2“: symetricky e1 e2 e3 → Nedourčeno (6 st. volnosti);beh/SK_02.json · L7
+kóta;délka;PROŠEL;"kóta délka e1 80; délka e2 50";kóty ve skice „Skica 2“: délka e1 80, délka e2 50 → Plně určeno;beh/02_skici.json · L18
+kóta;vzdálenost;PROŠEL;"kóta vzdálenost e1.e0 e1.e1 30; poloměr e1 6";kóty ve skice „Skica 3“: vzdálenost e1.e0 e1.e1 30, poloměr e1 6 → Plně určeno;beh/02_skici.json · L25
+kóta;vodorovně;PROŠEL;"kóta délka e1 50; průměr e2 Ø20; vodorovně e1.a e2.střed 25";kóty ve skice „Skica 4“: délka e1 50, průměr e2 20, vodorovně e1.a e2.center 25 → Plně určeno;beh/02_skici.json · L34
+kóta;svisle;PROŠEL;kóta svisle e1 32;kóty ve skice „Skica 3“: svisle e1.a e1.b 32 → Nedourčeno (3 st. volnosti);beh/SK_02.json · L11
+kóta;poloměr;PROŠEL;"kóta vzdálenost e1.e0 e1.e1 30; poloměr e1 6";kóty ve skice „Skica 3“: vzdálenost e1.e0 e1.e1 30, poloměr e1 6 → Plně určeno;beh/02_skici.json · L25
+kóta;průměr;PROŠEL;"kóta délka e1 50; průměr e2 Ø20; vodorovně e1.a e2.střed 25";kóty ve skice „Skica 4“: délka e1 50, průměr e2 20, vodorovně e1.a e2.center 25 → Plně určeno;beh/02_skici.json · L34
+kóta;úhel;PROŠEL;kóta úhel e1 e2 60;kóty ve skice „Skica 4“: úhel e1 e2 60 → Nedourčeno (7 st. volnosti);beh/SK_02.json · L15
+kóta;délka oblouku;PROŠEL;kóta délka oblouku e1 40;kóty ve skice „Skica 5“: délka oblouku e1 40 → Nedourčeno (4 st. volnosti);beh/SK_02.json · L19

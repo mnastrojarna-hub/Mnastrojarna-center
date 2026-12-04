@@ -1,0 +1,8 @@
+nový díl TX4_Spline
+skica XY: spline 0 0 8 12 16 0 tečna-začátek 30 tečna-konec -30; bod 8 6
+stav
+skica XY: obdélník 40 20
+vysunout 5
+skica plocha horní: kružnice 8
+promítnout hrany vše pomocné
+stav

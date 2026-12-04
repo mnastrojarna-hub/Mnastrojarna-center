@@ -747,6 +747,25 @@ v prohlížeči → **3** pravidla R8–R22 v nástroji, protokol 1 : 1 (K1, K2,
 připomínek k obsluze → **5** živý odkaz (K13; potřebuje projekt Supabase od majitele) → závěrečná zkouška: zopakovat testy
 z reportů myší a klávesnicí. Po každém kole stav v rejstříku a krátká zpráva majiteli.
 
+### 13.2 Protokol TEXT/GUI (dodán 3. 12. večer) – kolo 3b a kolo 4
+
+Funkční audit textových příkazů proti myši. Testoval produkci z 29. 11., tedy bez oprav kol 1–2. Proto se každý řádek nejdřív
+zopakuje na aktuální verzi. Data jsou v `website/testdata/qa4/` (zpráva, tabulky, 173 vstupů, modely).
+Rejstřík `website/testdata/qa4/REJSTRIK_NALEZU_TEXT_GUI.csv` má **177 řádků** – všechno, co v protokolu neprošlo:
+
+| Skupina | Řádků | Kde se řeší |
+| --- | --- | --- |
+| Hlavní nálezy TXT-01 až TXT-11 | 11 | 8 v kole 3b, TXT-07, TXT-08 a TXT-11 (výkres) v kole 4 |
+| Modelové prvky: zesílení se záporným objemem, žebro plechu ruší těleso, neplatné šnekové kolo, záplata, prodloužení plochy, rozvin bez děr, souřadný systém, kontrola plochy, ořez po CV | 9 | 8 v kole 3b, ořez po CV v kole 4 (navazuje na QA3-U19 z kola 3) |
+| Vazby sestavy: 5 selhání a 3 rozdíly polohy mezi textem a myší | 8 | kolo 3b |
+| 2D pořadí, soukolí (falešná hláška „drsnost“ u názvu „N10“), akce kol, kolize mezi vzorky pohybu, export PNG/WebM | 6 | kolo 3b |
+| Výkres: tabulka děr „4×“ v každém řádku, rada při překryvu tabulky revizí; nabídka: vzhled 3D, řez, barva plochy, veřejné úložiště | 6 | kolo 4 |
+| Mapa rozhraní: ruční ovladač bez potvrzené rovnocenné textové cesty (nastavení, uchopení ve skice, panely, katalog, podklad, sdílení 2D, ukázky) | 137 | kolo 4: každý dostane textový příkaz nebo akci (a zápis v návodu pro AI), nebo doložené zdůvodnění |
+
+**Kolo 3b** (spuštěno 3. 12. ve 22:35 souběžně s kolem 3, běh `wf_6a0ebe35-0a9`) má 4 stopy a 30 řádků: g1 (geometrie
+a analýzy), g2 (modelové prvky), h1 (2D, akce, soukolí, média) a h2 (vazby a kolize). Každá stopa pracuje ve vlastním worktree
+`w24r3b-<stopa>`. Sloučí je až integrátor kola 4.
+
 **Mimo kolo 1 zůstává:** pravidla R8–R21 a protokol 1 : 1 (K1, K2), živý odkaz (K13), přepočet výkresu (K14), audit ovládání (K11),
 zbylá selhání QA-3 mimo seznam výše (plochy PL-007/011/015/020/022, kopule, lem, vačka, skica SK-001/019/039 aj.), rozdělané
 kolo 7b vlny 22 a kolo 5 vlny 23.

@@ -1,0 +1,8 @@
+záložka "TX4_Priruba"
+výkres list 1
+výkres vygenerované
+výkres vygenerované skrýt dim:front:t
+výkres vygenerované posun dim:front:l 5 0
+výkres vygenerované
+výkres vygenerované obnovit
+výkres vygenerované

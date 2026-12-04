@@ -1,0 +1,13 @@
+				2052 text 60,0  ×  40,0  ×  20,0  mm V  48,0 cm³ Ocel 0,377 kg
+				2053 button platné · rychlá kontrola, Help: Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně) – totéž jako „kontrola přesně“ v konzoli.
+			2335 text vybráno 3 X  60,00 · Y 0,02 · Z 11,27 mm · pravoúhlá
+——
+				2052 text 60,0  ×  40,0  ×  20,0  mm V  48,0 cm³ Ocel 0,377 kg
+				2053 button platné · rychlá kontrola, Help: Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně) – totéž jako „kontrola přesně“ v konzoli.
+				2353 text field (settable) Description: Poloměr, Value: 3
+				2357 text field (settable) Description: Setback (od vrcholu podél hran), Value: 6
+				2367 text 3 hran vybráno. Klikáním v modelu přidáváte / odebíráte.
+			156 text » Vyberte hrany v modelu (vybráno 3) · Enter = OK
+——
+				2052 text 60,0  ×  40,0  ×  20,0  mm V  47,8 cm³ Ocel 0,375 kg
+				2053 button platné · přesná kontrola, Help: přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch 10 · 0,01 s

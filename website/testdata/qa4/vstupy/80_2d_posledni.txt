@@ -1,0 +1,14 @@
+2d nový TX4_Posledni2D
+2d hladina nová STRED barva 3 typčáry CENTER
+2d čára 0,0 40,0
+2d vlastnosti e1 hladina STRED
+2d hladinaobjektu e1
+2d měřítkočar 0.5
+2d tloušťky zap
+2d přerušit-v-bodě e1 20,0
+2d kružnice 0,15 2
+2d pole-obdélníkové e3 3 2 10 12
+2d pole-polární e3 10,15 4 360 ano
+2d obdélník 55,0 90,20
+2d šrafa vzor ANSI31 70,10
+2d stav

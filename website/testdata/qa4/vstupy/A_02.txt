@@ -1,0 +1,13 @@
+nový díl TX4_AkceRam
+prvek weld.frame family=shs w=20 h=20 t=2 width=120 depth=100 height=80
+akce weld.cutList
+nový díl TX4_AkceSvar
+kvádr 200 100 12 v -100 0 0
+kvádr 10 100 80 v -5 0 12
+svar koutový a5 hrana u 5 50 12 oboustranně metoda 135
+akce weld.weldTable
+nový díl TX4_AkceKolo
+kolo čelní m 2 z 21 b 10
+akce gear.table
+akce gear.wizard
+akce gear.pair

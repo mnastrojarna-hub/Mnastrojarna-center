@@ -1,0 +1,21 @@
+nový díl TX4_Tupy
+kvádr 100 200 10 v -100 0 0
+kvádr 100 200 10 v 2 0 0 nové
+těleso 1
+svar tupý V 60 otupení 1 mezera 2 plocha +X
+svar tabulka
+kontrola přesně
+nový díl TX4_Koutovy
+kvádr 200 100 12 v -100 0 0
+kvádr 10 100 80 v -5 0 12
+svar koutový a5 hrana u 5 50 12 oboustranně metoda 135
+svar ½V 45 otupení 1 mezera 0 hrana u -5 50 12 převýšení 1
+stav
+kontrola přesně
+nový díl TX4_Bodovy
+kvádr 80 50 5
+svar bodový Ø6 rozteč 20 počet 3 plocha horní
+svar děrový Ø8 počet 2 rozteč 20 plocha horní
+svar žlábkový 12×5 plocha horní
+svar tabulka
+kontrola přesně

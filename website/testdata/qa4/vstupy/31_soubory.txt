@@ -1,0 +1,25 @@
+nový díl TX4_Soubor
+kvádr 30 24 6
+skica plocha horní: kružnice 8
+vysunout 4
+uložit TX4_Zdroj
+skica export dxf "Skica 1" jako TX4_Profil
+export skript cs TX4_Skript
+export step TX4_REF
+export stl TX4_mesh
+export brep TX4_brep
+export obj TX4_obj
+export glb TX4_glb
+export 3mf TX4_3mf
+export wrl TX4_wrl
+výkres A4 pohledy přední,horní
+výkres nepředepsané ISO 2768-mK
+kótovat chytře
+výkres export pdf dokument
+výkres export dxf list 1 TX4_Predloha
+výkres export dwg list 1 TX4_Dwg
+výkres export svg list 1 TX4_Svg
+výkres export png list 1 TX4_Png
+výkres export csv list 1 TX4_Csv
+exporty
+kontrola přesně

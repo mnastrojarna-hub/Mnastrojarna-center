@@ -1,0 +1,10 @@
+nový díl TX4_Korekce
+kvádr 80 60 20
+díra 10 skrz v 40 30 20
+kontrola přesně
+měřit díry
+smrštění 2
+kontrola přesně
+kontrola díry polohy
+měřit díry
+měřit válce

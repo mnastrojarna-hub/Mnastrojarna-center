@@ -1,0 +1,12 @@
+nový díl TX4_MereniPolomeru
+válec 16 20
+měřit válce
+měřit plocha vše
+analýza křivosti
+měřit hrany kruhové
+analýza hřebenu
+kontrola přesně
+nový díl TX4_MereniKoule
+koule 16
+analýza křivosti
+kontrola přesně

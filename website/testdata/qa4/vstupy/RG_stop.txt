@@ -1,0 +1,3 @@
+záložka "TX4_RG_Faze"
+pohyb zastavit
+pohyb krok 10
