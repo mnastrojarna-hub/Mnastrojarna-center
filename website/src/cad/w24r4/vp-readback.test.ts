@@ -176,6 +176,47 @@ describe("OPP2-13 – PDF: co není vidět, není ve výstupu", () => {
     expect(p.texts.map((t) => t.s)).toEqual(["VIDET"]);
     expect(p.lines).toHaveLength(2);
   });
+
+  it("obrázek / formulář přes list po obsahu zakryje obsah; malý obrázek (logo) a obrázek PŘED obsahem ne", async () => {
+    // 5 = písmo, 6 = obrázek 1×1, 7 = formulář s BBox 0 0 1 1
+    const mk = (content: string) => {
+      const objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 5 0 R >> /XObject << /Im1 6 0 R /Fm1 7 0 R >> >> /Contents 4 0 R >>",
+        stream(content),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n\xff\nendstream",
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 1 1] /Matrix [200 0 0 200 0 0] /Length 0 >>\nstream\n\nendstream",
+      ];
+      let s = "%PDF-1.5\n";
+      const offs: number[] = [];
+      objs.forEach((b, i) => {
+        offs.push(s.length);
+        s += `${i + 1} 0 obj\n${b}\nendobj\n`;
+      });
+      const x = s.length;
+      s += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+      s += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+      return bytesOf(s);
+    };
+    const body = "BT /F1 10 Tf 20 100 Td (OBSAH) Tj ET 0 50 m 200 50 l S";
+    const pg = async (c: string) => (await readPdfPages(mk(c)))[0];
+    const plain = await pg(body);
+    expect(plain.texts.map((t) => t.s)).toEqual(["OBSAH"]);
+    expect(plain.lines).toHaveLength(1);
+    const img = await pg(`${body} q 200 0 0 200 0 0 cm /Im1 Do Q`);
+    expect(img.texts).toEqual([]);
+    expect(img.lines).toEqual([]);
+    const form = await pg(`${body} /Fm1 Do`);
+    expect(form.texts).toEqual([]);
+    expect(form.lines).toEqual([]);
+    // obrázek pod obsahem (pozadí) a malé logo v rohu obsah nechají
+    expect((await pg(`q 200 0 0 200 0 0 cm /Im1 Do Q ${body}`)).texts.map((t) => t.s)).toEqual(["OBSAH"]);
+    const logo = await pg(`${body} q 30 0 0 20 160 170 cm /Im1 Do Q`);
+    expect(logo.texts.map((t) => t.s)).toEqual(["OBSAH"]);
+    expect(logo.lines).toHaveLength(1);
+  });
 });
 
 describe("OPP2-14 – DXF: zmrazená / vypnutá hladina a neviditelná entita se nečtou", () => {

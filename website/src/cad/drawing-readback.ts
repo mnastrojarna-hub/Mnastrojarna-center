@@ -1142,9 +1142,29 @@ export async function readPdfPages(bytes: Uint8Array): Promise<RbPage[]> {
         case "n":
           paint(false, false);
           break;
-        case "Do":
+        case "Do": {
           page.images++;
+          // obrázek / formulář přes velkou část listu nakreslený po obsahu: obsah pod ním nemusí být vidět (neprůhledný
+          // obrázek, bílá plocha ve formuláři) – bez dekódování obrázku se bere jako zakrytí (kolo 4, OPP2-13); obsah
+          // formuláře se nečte. Malé obrázky (logo v razítku) se neberou.
+          const nm = ops[ops.length - 1];
+          const xo = isName(nm) ? dict(dict(pg.res?.get("XObject"))?.get(nm.n)) : null;
+          const sub = get(xo?.get("Subtype"));
+          if (!xo || hiddenOc() || gs.fill.a < 0.15 || !isName(sub) || (sub.n !== "Image" && sub.n !== "Form")) break;
+          let box = [0, 0, 1, 1];
+          let m: Mat = gs.ctm;
+          if (sub.n === "Form") {
+            const bb = get(xo.get("BBox"));
+            if (!Array.isArray(bb) || bb.length < 4) break;
+            box = bb.slice(0, 4).map((x) => Number(get(x)));
+            const mx = get(xo.get("Matrix"));
+            if (Array.isArray(mx) && mx.length === 6) m = mul(mx.map((x) => Number(get(x))) as unknown as Mat, gs.ctm);
+          }
+          if (box.some((x) => !Number.isFinite(x))) break;
+          const r = ([[box[0], box[1]], [box[2], box[1]], [box[2], box[3]], [box[0], box[3]]] as Vec2[]).map((q) => toMm(ap(m, q[0], q[1])));
+          if (view.length && Math.abs(area2(r)) >= 0.1 * Math.abs(area2(view))) cover([r]);
           break;
+        }
         case "BT":
           tm = ID;
           tlm = ID;
