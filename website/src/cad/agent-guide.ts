@@ -1901,10 +1901,10 @@ sdílet
 \`= L<n> link …\` a poslední odkaz řádek \`O\` – příklad níže v oddílu „Sdílení“.)
 
 - Kontrola STEP / BREP: \`✓ … věrná kopie modelu\` = soubor obsahuje totéž těleso (objem do 0,1 %, obálka do 0,01 mm) a po
-  načtení projde přesnou kontrolou platnosti – hodnotí se po přepočtu tolerancí hran a vrcholů (krok přijímajícího CADu; čtečka
-  STEP je nastaví menší než odchylka křivek): s tolerancí po přepočtu do meze modelu ✓ s poznámkou „po načtení přepočteny
-  tolerance … nejvýše X mm, mez Y“ (vlna 24, QA3-B26); \`⚠ … NEPROJDE přesnou kontrolou platnosti\` (\`out.reload-invalid\`) = míry
-  sedí, ale soubor po načtení přesnou kontrolou neprojde (s čísly vadných ploch a hran souboru); \`ℹ … → odpovídá modelu; PŘESNĚ NEOVĚŘENO – …\`
+  načtení projde úplnou přesnou kontrolou platnosti tak, jak ho načte příjemce (bez přepočtu tolerancí – vlna 24 kolo 4);
+  \`✗ … NEPROJDE úplnou přesnou kontrolou platnosti\` (\`out.reload-invalid\`, chyba, \`check=fail\`) = míry sedí, ale soubor
+  po načtení přesnou kontrolou neprojde (čísla vadných ploch souboru, doložená příčina) – týž verdikt dá bez zápisu souboru
+  \`kontrola přesně step\`; \`ℹ … → odpovídá modelu; PŘESNĚ NEOVĚŘENO – …\`
   = přesná kontrola souboru neproběhla (těleso nad 400 ploch; soubor s více tělesy se kontroluje po tělesech, každé do 400 ploch).
   \`⚠ kontrola STEP: soubor se od modelu liší – …\` napíše, co nesedí (tělesa, objem, obálka) – opravte prvky s ⚠ / ✗
   (\`stav\`) a export zopakujte. \`✗ kontrola …: soubor se nepodařilo znovu načíst\` = soubor je poškozený nebo prázdný.
@@ -2937,7 +2937,7 @@ třídí. Nejčastější:
 | \`feature.warning\` ⚠ / \`feature.failed\` ✗ / \`feature.unverified\` ⚠ | výsledek stavby prvku; prvek bez výsledku stavby **nikdy není ✓** | |
 | \`thread.tip-tangent\` / \`thread.no-reach\` / \`thread.wrong-side\` / \`thread.pitch-nonstandard\` ⚠ | závit: špička profilu tečná k povrchu, drážka celá v materiálu (skrytý kanál), drážka ústí do povrchu jen špičkou, stoupání mimo ISO 261 – text = hláška prvku | \`přísně kromě thread.pitch-nonstandard\` |
 | \`geom.exact-invalid\` ⚠ | přesná kontrola platnosti před exportem STEP / BREP našla vadné plochy | |
-| \`out.reload-invalid\` ⚠ | soubor STEP / BREP odpovídá modelu (tělesa, objem, obálka), ale po zpětném načtení neprojde přesnou kontrolou platnosti, model ano; příčinu řádek píše jen změřenou rozborem znovu načteného souboru: (a) po přepočtu tolerancí projde s tolerancí do meze → od vlny 24 to NENÍ výstraha, ale ✓ „věrná kopie modelu (po načtení přepočteny tolerance …)“, check=ok, (b) projde nad mezí → „shoda nepotvrzena“, (c) neprojde a odchylka křivek od ploch je v souboru stejná jako v modelu → „zápis odchylku nezvětšil“, (d) v souboru větší → „vadu přinesl zápis nebo čtení“, (e) „příčina nezjištěna“ (viz „Přesná kontrola“ u stavu prvku); „věrná kopie“ se nenapíše, řádek F \`check=fail\`. V přísném režimu (\`--strict\`, \`přísně\`) se soubor kontroluje před zápisem a **nezapíše se** („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, \`files=0\`), běh zastaví | soubor ověřit v cílovém CADu; \`přísně kromě out.reload-invalid\`, když to víte (pak se soubor zapíše) |
+| \`out.reload-invalid\` ✗ | soubor STEP / BREP odpovídá modelu (tělesa, objem, obálka), ale po zpětném načtení neprojde úplnou přesnou kontrolou platnosti (rozhoduje soubor, jak ho načte příjemce – od vlny 24 kolo 4 chyba, ne ⚠ ani ✓; týž kód dá \`kontrola přesně step\`); příčinu řádek píše jen změřenou rozborem znovu načteného souboru: (a) po přepočtu tolerancí by prošel s tolerancí do meze → „příčina: STEP nenese tolerance hran …“ (soubor sám přesto ✗), (b) projde nad mezí → „shoda nepotvrzena“, (c) neprojde a odchylka křivek od ploch je v souboru stejná jako v modelu → „zápis odchylku nezvětšil“, (d) v souboru větší → „vadu přinesl zápis nebo čtení“, (e) „příčina nezjištěna“ (viz „Přesná kontrola“ u stavu prvku); „věrná kopie“ se nenapíše, řádek F \`check=fail\`. V přísném režimu (\`--strict\`, \`přísně\`) se soubor kontroluje před zápisem a **nezapíše se** („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, \`files=0\`), běh zastaví | soubor ověřit v cílovém CADu; \`přísně kromě out.reload-invalid\`, když to víte (pak se soubor zapíše) |
 | \`out.no-solid\` ✗ / \`out.free-surfaces\` ⚠ | objemový export (STEP, BREP, STL, 3MF) modelu bez objemového tělesa (jen plochy / skořepina – i uzavřená skořepina bez „Uzavřít do tělesa“) / s volnými skořepinami či plochami vedle těles (u sestavy se jmény komponent); bez přísného režimu se soubor zapíše (řádek zápisu ℹ, ne ✓), „věrná kopie modelu“ se nenapíše, řádek F \`check=fail\`; v přísném režimu (\`--strict\`, \`přísně\`) se soubor **nezapíše** – složení modelu je známé před zápisem („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, \`files=0\`) a běh zastaví | \`prvek surf.close\` (Plochy → Uzavřít do tělesa), \`prvek surf.thicken\`, volnou plochu smazat / potlačit |
 | \`op.accepted\` ℹ / \`op.superseded\` ℹ / \`feature.unchecked\`, \`doc.unchecked\` ℹ / \`feature.built\` ℹ / \`feature.suppressed\` ℹ | příkaz přijat – výsledek přijde až po stavbě modelu / vyhodnocení listu výkresu; stav modelu po příkazu se samostatně nestavěl (následovala další změna – ověřen je až stav po uvedeném řádku); prvek (načtený dokument) vznikl, ale platnost tělesa se po něm nekontrolovala (důvod v textu); prvek vznikl, ale týž příkaz má ⚠/✗ jiného prvku; prvek je potlačený (přímo nebo konfigurací) a nestavěl se – **nic z toho není ✓** | u \`feature.unchecked\` zkontrolovat díl jinak (menší těleso, export STEP s kontrolou) |
 | \`drawing.section-miss\` ✗ / \`drawing.warning\`, \`drawing.overlap\` ⚠ | rovina řezu neprotíná těleso (řez nevznikne) / varování listu (pohledy se v měřítku nevejdou, vynechané Chytré kóty, ztracené ruční úpravy kót) / překryv nebo přesah rámečku popisku, značky či kóty, odkazová čára poznámky přes jiný pohled / izometrii nebo přes půl listu (C2: „odkazové čáry: …“) – hlásí se **na konci bloku** příkazů \`výkres …\` (opravený v témže bloku \`výkres upravit … posun=\` se nehlásí), na řádku příkazu, který ho způsobil | odsazení řezu, měřítko, formát, \`výkres upravit aN posun="dx dy"\` |
@@ -3034,15 +3034,15 @@ díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5
   s důvodem). Výsledek platí pro tutéž geometrii: Geometrie pak končí „· přesná kontrola“, řádek D nese \`vcheck=exact\`
   (bez klíče = rychlá kontrola), JSON \`docs[].validCheck\` = \`exact\` | \`fast\`. Model se kvůli exportu neupravuje
   (žádné „opravy tolerancí“) – STEP je přesně model. Přesně se kontroluje i soubor po zpětném načtení (do 400 ploch); když
-  neprojde (model ano), je to ⚠ \`out.reload-invalid\`, ne „věrná kopie“. Příčinu řádek uvede jen doloženou rozborem
+  neprojde (model ano), je to ✗ \`out.reload-invalid\`, ne „věrná kopie“ (týž kód dá \`kontrola přesně step\` bez zápisu souboru). Příčinu řádek uvede jen doloženou rozborem
   znovu načteného souboru (model se nemění): tolerance hran a vrcholů souboru se přepočtou (BRepLib) a přesná kontrola se
-  zopakuje. (a) „… po přepočtu … projde s tolerancí nejvýše X mm (mez Y mm = největší tolerance modelu) → geometrie souboru
-  odpovídá“ = vadné byly jen tolerance po načtení – jen s tolerancí do meze (mez nejvýš 0,001 mm), jinak (b) „… projde, ale
+  zopakuje. (a) „příčina: STEP nenese tolerance hran – … po přepočtu … by soubor prošel s tolerancí nejvýše X mm (mez Y mm =
+  největší tolerance modelu)“ = vadné jsou jen tolerance po načtení (mez nejvýš 0,001 mm) – soubor sám přesto ✗; jinak (b) „… projde, ale
   s tolerancí X (mez Y) – shoda geometrie souboru s modelem nepotvrzena“. (c) Neprojde-li ani po přepočtu, změří se odchylka
   křivek hran od ploch v souboru i v modelu (stejný počet vzorků na hranu, čísla v řádku): stejná a na vadných plochách nad
   tolerancí hran → „zápis odchylku nezvětšil, čtečka STEP a přepočet tolerance hran podhodnotí“ (přepočet vzorkuje – typicky
   závit z prvku Závit; soubor je tak přesný jako model, jen tolerance po načtení jsou malé); (d) v souboru větší → „vadu přinesl
-  zápis nebo čtení souboru“; (e) jinak „příčina nezjištěna“. Ve všech případech ⚠ a řádek F \`check=fail\` – výchozí čtečka
+  zápis nebo čtení souboru“; (e) jinak „příčina nezjištěna“. Ve všech případech ✗ a řádek F \`check=fail\` – výchozí čtečka
   soubor přesnou kontrolou odmítne; ověřte ho v cílovém CADu (ten tolerance při načtení obvykle opraví).
 - Potlačený prvek (\`potlačit\`, nebo potlačený aktivní konfigurací) se nestaví: má ℹ \`feature.suppressed\` („potlačen – nestaví
   se“), nikdy ✓; ve výpisu \`stav\` „ℹ (potlačen)“ a počet „N ℹ potlačeno“, v řádku D \`off=N\` (nepočítá se do \`feat=\` mezi ✓).
@@ -3279,7 +3279,7 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do \`--out\` (řádek \
 - **STEP / BREP** se po zápisu znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen
   kontrola; v přísném režimu proběhne kontrola před zápisem a soubor, jehož nález běh zastaví, se nezapíše (ani soubor
-  bez tělesa / s volnými plochami, ani ⚠ \`out.reload-invalid\` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F \`check=ok|fail|unchecked\` (\`unchecked\` = odpovídá modelu, platnost souboru nezkontrolována), při rozdílu ⚠ \`out.check-failed\` (soubor nejde načíst = ✗). „→ věrná kopie
+  bez tělesa / s volnými plochami, ani ✗ \`out.reload-invalid\` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F \`check=ok|fail|unchecked\` (\`unchecked\` = odpovídá modelu, platnost souboru nezkontrolována), při rozdílu ⚠ \`out.check-failed\` (soubor nejde načíst = ✗). „→ věrná kopie
   modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch, více těles po tělesech – každé do 400 ploch; jinak ℹ „→ odpovídá
   modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓, řádek F \`check=unchecked\` – přísný režim, \`--strict\` i řádek \`přísně\`, kontroluje platnost souboru bez meze ploch u \`export step\` i u STEP z \`--formats\`), jinak ⚠ \`out.reload-invalid\` s počtem vadných ploch, a jen soubor
   s ≥ 1 objemovým tělesem a bez volných ploch: soubor bez tělesa = ✗ \`out.no-solid\` (i když
@@ -3423,7 +3423,7 @@ O https://www.mnastrojarna.cz/cad#q=Ab3kZ9xQ2m.0f8KxZ1v3QpL7cR2mT9wYA exp=2026-1
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (\`kontrola\`, \`porovnat\`, \`kolize\`)
 
-**\`kontrola [díl "A" | sestava | vše] [díry] [polohy]\`** (EN \`check\`, DE \`prüfen\`) vypíše kontrolní tabulku – vždy
+**\`kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]\`** (EN \`check\`, DE \`prüfen\`) vypíše kontrolní tabulku – vždy
 přesně z B-rep (nikdy ze sítě): objem, hmotnost, hustota, obálka (min..max), počet těles, platnost (BRepCheck). V dílu
 i tabulka děr: souosé úseky jsou sloučené (zahloubení + vrtání = jedna díra), díra je spojená s prvkem díry / závitu podle
 osy a polohy (závit, hloubka závitu, zahloubení, dno plochý / kužel s úhlem hrotu). \`polohy\` přidá středy vstupů. \`dir\` =
@@ -3440,6 +3440,10 @@ z jiné záložky vypíše \`= … check "Beta" part …\` (i JSON \`entries[].d
   hole d=25 through=1 n=2 at=15,100,40;285,100,40 dir=-Z
 \`\`\`
 
+- \`kontrola přesně step\` (zkráceně \`kontrola step\`; EN \`check exact step\`, DE \`prüfen genau step\`; i \`kontrola sestava přesně step\`) = navíc přesná
+  kontrola EXPORTU bez zápisu souboru: STEP se stejnými bajty jako \`export step\` se znovu načte jádrem a projde úplnou přesnou
+  kontrolou (BRepCheck všemi testy, přesná metoda – jako nezávislá kontrola příjemce). Výsledek i kód jsou tytéž jako u exportu:
+  ✓ „→ věrná kopie modelu“, nebo ✗ \`out.reload-invalid\` s počtem a čísly vadných ploch a doloženou příčinou (vlna 24 kolo 4).
 - \`rho.assumed=1\` = materiál je zadaný jen označením (\`materiál EN AW-6082\`) a hustota je hustota třídy (ocel 7,85) –
   pro správnou hmotnost zadejte třídu (\`materiál hliník\`).
 - ⚠ \`check.hole-missing\` = prvek díry (nebo některá jeho poloha) nemá v geometrii díru (díru zakryl pozdější prvek, nepostavila
