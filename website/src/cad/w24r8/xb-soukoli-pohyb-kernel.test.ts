@@ -30,7 +30,7 @@ describe("RES7-XV-PAIR08-POHYB – pohyb šnekového soukolí textem (jádro)", 
     const rep = await runReport(new MemoryWorkspace(), script, host());
     const errors = rep.entries.filter((e) => e.level === "error").map((e) => e.text);
     expect(errors).toEqual([]);
-    const txt = rep.entries.map((e) => e.text).join("\n");
+    const txt = rep.entries.map((e) => `${e.text}\n${e.detail ?? ""}`).join("\n");
     // uložení: ložisko šneku a čep kola, ukotvené, závěsy ok
     expect(txt).toMatch(/vazba Závěs „Šnek m2 q8 z4“ F\d+ → „Ložisko Šnek m2 q8 z4“ F\d+: ok/);
     expect(txt).toMatch(/vazba Závěs „Šnekové kolo m2 z28“ F\d+ → „Čep Šnekové kolo m2 z28“ F\d+: ok/);
