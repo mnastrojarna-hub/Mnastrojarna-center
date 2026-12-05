@@ -15,5 +15,10 @@ svar: {0}, ne {1}	weld: {0}, not {1}
 úhel úpravy {0} ({1}) je větší než 0 a nejvýš {2}°	groove angle {0} ({1}) is greater than 0 and at most {2}°
 úhel úpravy je 0 (bez údaje) až {0}° (úkos β u ½V, ½Y, K, U, 2U, J, 2J nejvýš {1}°)	groove angle is 0 (not given) to {0}° (bevel β of ½V, ½Y, K, U, 2U, J, 2J at most {1}°)
 úkos β	bevel angle β
+rám formy: {0}	mould base: {0}
+vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; vejdou se sloupky Ø{5} nebo větší rám	guide bushes Ø{0} (collar Ø{1}) do not fit into the {2}×{3} frame – the axes would be closer than {4} mm and the collars would collide; pillars Ø{5} or a larger frame fit
+vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; zvětšete rám	guide bushes Ø{0} (collar Ø{1}) do not fit into the {2}×{3} frame – the axes would be closer than {4} mm and the collars would collide; enlarge the frame
+Vodicí sloupky přesazeny proti obrácené montáži v ose X – na délku {0} mm by se při přesazení v ose Y límce pouzder Ø{1} nevešly.	Guide pillars offset against reversed assembly along X – with the offset along Y, the Ø{1} bush collars would not fit on a length of {0} mm.
+Vyhazovače posunuty na X ±{0}, Y ±{1} – ve výchozí poloze by padly do díry vodicího sloupku Ø{2}.	Ejector pins moved to X ±{0}, Y ±{1} – in the default position they would fall into the Ø{2} guide pillar hole.
 #!dynamic – texty kódů protokolu (src/cad/engine/codes.ts, tr(def.key)): mate.in-conflict
 vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat	mate {0} {1} in conflict: {2} – assembly mate {0} suppress | delete

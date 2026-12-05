@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, MOLD_SIZES, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -1144,17 +1144,7 @@ export function MoldWizard({ onCreate, initial, onRebuild }: { onCreate: (p: Mol
   const [p, setP] = useState<MoldBaseParams>(initial ?? defaultMoldBase);
   const set = (k: keyof MoldBaseParams, v: number) => setP({ ...p, [k]: v });
   const issues = moldBaseIssues(p);
-  const sizes: [number, number][] = [
-    [196, 196],
-    [246, 246],
-    [296, 296],
-    [296, 346],
-    [346, 396],
-    [396, 446],
-    [446, 546],
-    [596, 696],
-    [796, 996],
-  ];
+  const sizes = MOLD_SIZES; // VER6-RAM-VODITKA: katalog sdílený s testem rámu bez kolizí (assembly.ts)
   return (
     <div className="space-y-4">
       <div>

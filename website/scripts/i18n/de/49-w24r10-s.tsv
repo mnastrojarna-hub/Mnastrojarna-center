@@ -15,5 +15,10 @@ svar: {0}, ne {1}	Naht: {0}, nicht {1}
 úhel úpravy {0} ({1}) je větší než 0 a nejvýš {2}°	Fugenwinkel {0} ({1}) ist größer als 0 und höchstens {2}°
 úhel úpravy je 0 (bez údaje) až {0}° (úkos β u ½V, ½Y, K, U, 2U, J, 2J nejvýš {1}°)	Fugenwinkel ist 0 (keine Angabe) bis {0}° (Flankenwinkel β bei ½V, ½Y, K, U, 2U, J, 2J höchstens {1}°)
 úkos β	Flankenwinkel β
+rám formy: {0}	Formaufbau: {0}
+vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; vejdou se sloupky Ø{5} nebo větší rám	Führungsbuchsen Ø{0} (Bund Ø{1}) passen nicht in den Rahmen {2}×{3} – die Achsen lägen näher als {4} mm und die Bunde stießen aneinander; es passen Säulen Ø{5} oder ein größerer Rahmen
+vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; zvětšete rám	Führungsbuchsen Ø{0} (Bund Ø{1}) passen nicht in den Rahmen {2}×{3} – die Achsen lägen näher als {4} mm und die Bunde stießen aneinander; Rahmen vergrößern
+Vodicí sloupky přesazeny proti obrácené montáži v ose X – na délku {0} mm by se při přesazení v ose Y límce pouzder Ø{1} nevešly.	Führungssäulen gegen verkehrte Montage in X versetzt – bei Versatz in Y passten die Buchsenbunde Ø{1} auf {0} mm Länge nicht.
+Vyhazovače posunuty na X ±{0}, Y ±{1} – ve výchozí poloze by padly do díry vodicího sloupku Ø{2}.	Auswerfer auf X ±{0}, Y ±{1} verschoben – in der Standardlage lägen sie in der Bohrung der Führungssäule Ø{2}.
 #!dynamic – texty kódů protokolu (src/cad/engine/codes.ts, tr(def.key)): mate.in-conflict
 vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat	Verknüpfung {0} {1} im Konflikt: {2} – baugruppe verknüpfung {0} unterdrücken | löschen

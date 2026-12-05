@@ -788,8 +788,8 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    ⚠ dodá i „v uložených polohách nesplněno: „Kardan A → B“ odchylka 11,447°“ – které vazby a o kolik uložený stav porušuje (např.
    dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
    pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (\`… v konfliktu: vazba Drážka: oba
-   konce drážky jsou tatáž plocha …\` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu –
-   a stejný důvod uvede i \`stav\` (pod řádkem „Vazby:“), \`kontrola sestava\` a načtení dokumentu (⚠ \`mate.in-conflict\`).
+   konce drážky jsou tatáž plocha …\` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu.
+   Stejný důvod uvede i \`stav\` (pod řádkem „Vazby:“), \`kontrola sestava\` a načtení dokumentu (⚠ \`mate.in-conflict\`).
    \`sestava rozložit [N %]\` (EN \`assembly explode [N]\`, DE \`baugruppe explodieren [N]\`; bez čísla 120 %, rozsah 0–300 %) = posuvník
    Rozložený pohled ve 3D okně (trvá, dokud ho nezměníte); \`sestava složit\` (EN \`assembly collapse\`) = zpět 0 %. Mění jen pohled,
    ne polohy v dokumentu; v dílu ✗, bez aplikace ℹ \`ui.no-view\` (snímek rozložené sestavy: \`window.mncad.screenshot({ explode: 1.2 })\`).
@@ -841,7 +841,7 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    \`sestava svary\` a \`kontrola sestava\` (\`welds.bad=N\`) dají ⚠ \`asm.weld-invalid\` s naměřenou vzdáleností a výstup výkresu
    sestavy je PRACOVNÍ s otevřeným bodem „značka svaru N: …“ (ne HOTOVO), dokud značku neopravíte nebo nesmažete.
    **Úhel úpravy (vlna 24, kolo 10 – VER6-SVAR-UHEL; platí místo „0 až méně než 180°“ výše):** jedna mez s jádrem pro text
-   dílu i sestavy, formulář prvku, dialog Značka svaru i stavbu – rozevření α (V, Y, X a značky bez úkosu) nejvýš 150°, úkos β
+   dílu i sestavy, formulář prvku svaru i stavbu – rozevření α (V, Y, X a značky bez úkosu) nejvýš 150°, úkos β
    (½V, ½Y, K, U, 2U, J, 2J) nejvýš 75°; v dílu větší než 0, ve značce sestavy 0 = bez údaje. ✗ hned při zápisu
    (\`svar tupý V 179 …\`, \`sestava svar 1 úhel 100\` u značky ½V), ne až \`feature.failed\` stavby.
 8. \`sestava podsestava "A" "B" [jako "Vedení"]\` (vazby se převedou), \`sestava rozpustit "Vedení"\`;
@@ -879,6 +879,11 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
     Šrouby M12 (upínací → opěrná deska) leží v ose rozpěrek ve čtvrtinách délky; padla-li by čtvrtina do díry vodicího sloupku
     (malý rám, např. 150×120 nebo 196×196), posunou se na nejbližší polohu se závitem v plné desce (ℹ „Šrouby M12 posunuty …“);
     kde místo není, šroub se nevloží (ℹ „Šroubů M12 jen 2 ze 4 … všechny 4 umožní sloupky 22 …“). Průvodce totéž ukáže pod parametry.
+    Vodicí pouzdra: osy sloupků jsou od sebe aspoň Ø sloupku + 18,5 mm (zahloubení límce v desce A + stěna); jeden sloupek je
+    přesazený o 6 mm proti obrácené montáži v ose Y, u krátkého rámu (např. 140×110) v ose X (ℹ „Vodicí sloupky přesazeny … v ose X“).
+    Nevejdou-li se pouzdra vůbec, ✗ „vodicí pouzdra Ø24 … nevejdou … vejdou se sloupky Ø20 nebo větší rám“ (průvodce totéž).
+    Vyhazovač, který by padl do díry sloupku, se souměrně posune (ℹ „Vyhazovače posunuty …“); vyhazovací paket má aspoň 22 mm
+    (šířka rámu ≥ 2 × šířka rozpěrek + 26). Katalogové velikosti průvodce (196×196 … 796×996) jsou bez kolizí (kontrola sestava).
 11. \`záložky\` (výpis), \`záložka "Čep"\` / \`záložka 2\` (další řádky pracují s ní), \`zavřít záložku ["…"]\`.
 
 API: \`await window.mncad.bom({ structured })\` → \`{ rows: [{ pos, name, number, qty, material, massKg, level }], text, csv }\`;

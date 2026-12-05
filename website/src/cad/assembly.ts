@@ -670,26 +670,95 @@ export function moldParamsOf(doc: CadDoc | null | undefined): MoldBaseParams | n
 export function moldBaseIssues(p: MoldBaseParams): string[] {
   const out: string[] = [];
   if (!(p.width >= 100) || !(p.length >= 100)) out.push(tr("Šířka a délka rámu musí být alespoň 100 mm."));
-  if (2 * p.spacerWidth + 20 >= p.width) out.push(tr("Rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde.", p.spacerWidth, p.width));
+  // VER6-RAM-VODITKA: paket ≥ 22 mm – dva vyhazovače vedle sebe (zahloubení hlav Ø11 se neslijí, hlavy Ø10 do sebe nenarazí)
+  if (2 * p.spacerWidth + 26 > p.width) out.push(tr("Rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde.", p.spacerWidth, p.width));
   if (p.cavity) {
     const cv = p.cavity;
     if (!(cv.w > 0 && cv.l > 0 && cv.depth > 0)) out.push(tr("Dutina potřebuje tři kladné rozměry (Kapsa X, Kapsa Y, Hloubka) – zadejte je, nebo dutinu vypněte."));
     else if (cv.w >= p.width || cv.l >= p.length || cv.depth >= p.aPlate) out.push(tr("Dutina {0}×{1}×{2} se nevejde do desky A {3}×{4}×{5}.", cv.w, cv.l, cv.depth, p.width, p.length, p.aPlate));
   }
+  // VER6-RAM-VODITKA: jedno pravidlo s textem `rám formy` (agent-asm.ts)
+  const g = p.width >= 100 && p.length >= 100 && p.pillar > 0 ? moldGuideIssue(p) : null;
+  if (g) out.push(`${g.charAt(0).toLocaleUpperCase()}${g.slice(1)}.`);
   return out;
+}
+
+/** velikosti rámu v průvodci (šířka × délka) – katalog, nad kterým test ověřuje rám bez kolizí (VER6-RAM-VODITKA) */
+export const MOLD_SIZES: readonly (readonly [number, number])[] = [
+  [196, 196],
+  [246, 246],
+  [296, 296],
+  [296, 346],
+  [346, 396],
+  [396, 446],
+  [446, 546],
+  [596, 696],
+  [796, 996],
+];
+
+/** přesazení jednoho vodicího sloupku proti obrácené montáži (mm) */
+const GUIDE_SHIFT = 6;
+/**
+ * VER6-RAM-VODITKA (vlna 24, kolo 10): nejmenší rozteč os vodicích pouzder – zahloubení Ø d+16,5 pro límec Ø d+16 v desce A
+ * a mezi nimi stěna 2 mm. Dřív se rozteč nehlídala: rám 140×110 se sloupky Ø24 měl pouzdra 34 mm od sebe → límce Ø40 do sebe
+ * (⚠ clash.real v kontrole sestavy).
+ */
+export const moldGuidePitchMin = (d: number) => d + 18.5;
+
+/**
+ * Rozvržení vodicích sloupků: „y“ = tři sloupky o 6 mm blíž ke středu v ose Y, čtvrtý ne (dosavadní rozvržení – katalogové
+ * velikosti beze změny); „x“ = totéž v ose X, kde je na délku málo místa; null = pouzdra se do rámu nevejdou ani jedním způsobem.
+ */
+function moldGuidePlan(p: MoldBaseParams): { axis: "y" | "x"; ex: number; ey: number } | null {
+  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20); // osa vodicích sloupků od okraje (min. 12 mm stěna u pouzdra)
+  const ex = p.width / 2 - inset;
+  const ey = p.length / 2 - inset;
+  const s = moldGuidePitchMin(p.pillar) - 1e-9;
+  if (2 * (ey - GUIDE_SHIFT) >= s && 2 * ex >= s) return { axis: "y", ex, ey };
+  if (2 * (ex - GUIDE_SHIFT) >= s && 2 * ey >= s) return { axis: "x", ex, ey };
+  return null;
 }
 
 /** osy vodicích sloupků rámu (jeden přesazený o 6 mm proti obrácené montáži) */
 function moldGuides(p: MoldBaseParams): [number, number][] {
-  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20); // osa vodicích sloupků od okraje (min. 12 mm stěna u pouzdra)
-  const ex = p.width / 2 - inset;
-  const ey = p.length / 2 - inset - 6;
+  const plan = moldGuidePlan(p);
+  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20);
+  const { axis, ex, ey } = plan ?? { axis: "y" as const, ex: p.width / 2 - inset, ey: p.length / 2 - inset };
+  if (axis === "x")
+    return [
+      [-(ex - GUIDE_SHIFT), -ey],
+      [ex - GUIDE_SHIFT, -ey],
+      [-(ex - GUIDE_SHIFT), ey],
+      [ex, ey], // posunutý sloupek – ochrana proti obrácené montáži
+    ];
   return [
-    [-ex, -ey],
-    [ex, -ey],
-    [-ex, ey],
-    [ex, ey + 6], // posunutý sloupek – ochrana proti obrácené montáži
+    [-ex, -(ey - GUIDE_SHIFT)],
+    [ex, -(ey - GUIDE_SHIFT)],
+    [-ex, ey - GUIDE_SHIFT],
+    [ex, ey], // posunutý sloupek – ochrana proti obrácené montáži
   ];
+}
+
+/** osy vodicích sloupků (pro testy a kontrolu rozvržení) */
+export const moldGuideAxes = (p: MoldBaseParams): [number, number][] => moldGuides(p);
+
+/** největší sudý průměr sloupků (≥ 10, menší než zadaný), se kterým se pouzdra do rámu vejdou; 0 = žádný */
+function moldGuideFit(p: MoldBaseParams): number {
+  for (let d = Math.ceil(p.pillar / 2) * 2 - 2; d >= 10; d -= 2) if (moldGuidePlan({ ...p, pillar: d })) return d;
+  return 0;
+}
+
+/**
+ * VER6-RAM-VODITKA: pouzdra se do rámu nevejdou (null = vejdou) – jádro věty pro průvodce (moldBaseIssues) i text `rám formy`;
+ * s ověřenou radou (největší menší sloupky, nebo větší rám).
+ */
+export function moldGuideIssue(p: MoldBaseParams): string | null {
+  if (moldGuidePlan(p)) return null;
+  const fit = moldGuideFit(p);
+  const pitch = moldGuidePitchMin(p.pillar).toLocaleString(cadLocale(), { maximumFractionDigits: 1 });
+  return fit
+    ? tr("vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; vejdou se sloupky Ø{5} nebo větší rám", p.pillar, p.pillar + 16, p.width, p.length, pitch, fit)
+    : tr("vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; zvětšete rám", p.pillar, p.pillar + 16, p.width, p.length, pitch);
 }
 
 /**
@@ -726,6 +795,35 @@ export function moldScrewLayout(p: MoldBaseParams): { screws: [number, number][]
   return { screws: ys.flatMap((y) => [[-screwX, y] as [number, number], [screwX, y] as [number, number]]), moved, skipped };
 }
 
+/**
+ * VER6-RAM-VODITKA: osy vyhazovačů – výchozí (±šířka paketu/4, ±L/5); padne-li díra vyhazovače Ø6,5 do díry vodicího sloupku
+ * (zahloubení Ø d+8,5 v desce B, stěna < 2 mm – úzký rám s úzkými rozpěrkami), vyhazovače se souměrně posunou na nejbližší
+ * volné místo v kotevní desce (zahloubení hlavy Ø11 v desce, vyhazovače od sebe ≥ 11 mm).
+ */
+export function moldPinLayout(p: MoldBaseParams): { pins: [number, number][]; moved: boolean } {
+  const ew = p.width - 2 * p.spacerWidth - 4;
+  const guides = moldGuides(p);
+  const clear = (x: number, y: number) =>
+    [[-x, -y], [x, -y], [-x, y], [x, y]].every(([px, py]) => guides.every(([gx, gy]) => Math.hypot(px - gx, py - gy) >= (p.pillar + 8.5) / 2 + 6.5 / 2 + 2 - 1e-9));
+  const four = (x: number, y: number): [number, number][] => [[-x, -y], [x, -y], [-x, y], [x, y]];
+  const x0 = ew / 4;
+  const y0 = p.length / 5;
+  if (clear(x0, y0)) return { pins: four(x0, y0), moved: false };
+  const xMax = ew / 2 - 5.5;
+  const yMax = (p.length - 40) / 2 - 5.5;
+  let best: [number, number] | null = null;
+  let bestD = Infinity;
+  for (let x = Math.min(x0, 5.5); x <= xMax + 1e-9; x += 0.5)
+    for (let y = 5.5; y <= yMax + 1e-9; y += 0.5) {
+      const d = Math.hypot(x - x0, y - y0);
+      if (d < bestD && clear(x, y)) {
+        best = [x, y];
+        bestD = d;
+      }
+    }
+  return best ? { pins: four(best[0], best[1]), moved: true } : { pins: four(x0, y0), moved: false };
+}
+
 /** Neblokující poznámky k rámu (poloha šroubů) – text „rám formy“ i průvodce. */
 export function moldBaseNotes(p: MoldBaseParams): string[] {
   const s = moldScrewLayout(p);
@@ -742,6 +840,13 @@ export function moldBaseNotes(p: MoldBaseParams): string[] {
     );
   }
   else if (s.moved) out.push(tr("Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.", ys, p.pillar));
+  // VER6-RAM-VODITKA: krátký rám – přesazení proti obrácené montáži v ose X (v Y by límce pouzder narážely)
+  const pl = moldPinLayout(p);
+  if (pl.moved) {
+    const [px, py] = pl.pins[3].map((v) => v.toLocaleString(cadLocale(), { maximumFractionDigits: 1 }));
+    out.push(tr("Vyhazovače posunuty na X ±{0}, Y ±{1} – ve výchozí poloze by padly do díry vodicího sloupku Ø{2}.", px, py, p.pillar));
+  }
+  if (moldGuidePlan(p)?.axis === "x") out.push(tr("Vodicí sloupky přesazeny proti obrácené montáži v ose X – na délku {0} mm by se při přesazení v ose Y límce pouzder Ø{1} nevešly.", p.length, p.pillar + 16));
   return out;
 }
 
@@ -770,12 +875,7 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   add(spacer, z, "Desky", [0, 0, 0], [-(W / 2 - p.spacerWidth / 2), 0], "#8f9cab");
   add(spacer, z, "Desky", [0, 0, 0], [W / 2 - p.spacerWidth / 2, 0], "#8f9cab");
   const ew = W - 2 * p.spacerWidth - 4;
-  const pins = [
-    [-ew / 4, -L / 5],
-    [ew / 4, -L / 5],
-    [-ew / 4, L / 5],
-    [ew / 4, L / 5],
-  ];
+  const pins = moldPinLayout(p).pins; // VER6-RAM-VODITKA: mimo díry vodicích sloupků
   const ejPlate = plate(tr("Vyhazovací deska"), ew, L - 40, p.ejector, [], p.material, [], "D-03");
   add(ejPlate, z + 4, "Vyhazování", [0, 0, 0], [0, 0], "#b08b5a");
   const retainer = plate(tr("Kotevní deska vyhazovačů"), ew, L - 40, p.retainer, pins.map(([x, y]) => ({ x, y, d: 6.2, cb: [11, 5] as [number, number], bottom: true })) /* QA3-B119: hlava vyhazovače dosedá zdola */, p.material, [], "D-04");
