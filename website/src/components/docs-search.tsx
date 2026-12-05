@@ -155,7 +155,7 @@ const BELOW_BAR = 170;
  */
 export function DocsSearchBar({ children, width = "container" }: { children: React.ReactNode; width?: string }) {
   return (
-    <div className="sticky top-[76px] z-30 h-0" data-docs-search-bar>
+    <div id="docs-search" className="sticky top-[76px] z-30 h-0 scroll-mt-24" data-docs-search-bar>
       <div className={width}>{children}</div>
     </div>
   );

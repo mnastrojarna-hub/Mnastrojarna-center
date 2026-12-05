@@ -16,6 +16,7 @@ export function Footer({ locale }: { locale: Locale }) {
     [href(locale, "machinery"), f.links.machinery],
     [href(locale, "quality"), f.links.quality],
     [href(locale, "references"), f.links.references],
+    [href(locale, "cadOverview"), f.links.cadOverview],
     [cadAppHref(locale), f.links.cad],
     [cadDocsHref(locale), f.links.cadDocs],
     [CAD_LINKS.pdf, f.links.cadPdf],

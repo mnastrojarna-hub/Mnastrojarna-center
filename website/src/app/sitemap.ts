@@ -21,6 +21,8 @@ const PAGES: [PageKey, number, MetadataRoute.Sitemap[number]["changeFrequency"]]
 export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+  const cadOverviewUrl = (l: (typeof LOCALES)[number]) => `${SITE.url}${href(l, "cadOverview")}${process.env.STATIC_EXPORT === "1" ? "/" : ""}`;
+  const cadOverviewLanguages = Object.fromEntries([...LOCALES.map((l) => [LOCALE_META[l].hreflang, cadOverviewUrl(l)]), ["x-default", cadOverviewUrl("cs")]]);
   const entry = (key: PageKey, priority: number, changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"], id?: string) => {
     const alt = alternates(key, id);
     const languages = Object.fromEntries(LOCALES.map((l) => [LOCALE_META[l].hreflang, `${SITE.url}${alt[l]}`]));
@@ -30,6 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...PAGES.flatMap(([k, p, f]) => entry(k, p, f)),
     ...SERVICE_IDS.flatMap((id) => entry("service", 0.85, "monthly", id)),
     ...CASES.flatMap((c) => entry("case", 0.75, "yearly", c.slug.cs)),
+    ...LOCALES.map((l) => ({ url: cadOverviewUrl(l), priority: 0.9, changeFrequency: "monthly" as const, alternates: { languages: cadOverviewLanguages } })),
     ...LOCALES.map((l) => ({ url: `${SITE.url}${cadAppHref(l)}`, lastModified: now, priority: 0.9, changeFrequency: "monthly" as const, alternates: { languages: Object.fromEntries(LOCALES.map((x) => [LOCALE_META[x].hreflang, `${SITE.url}${cadAppHref(x)}`])) } })),
     ...LOCALES.map((l) => ({ url: `${SITE.url}${cadDocsHref(l)}`, lastModified: now, priority: l === "cs" ? 0.85 : 0.6, changeFrequency: "monthly" as const, alternates: { languages: Object.fromEntries(LOCALES.map((x) => [LOCALE_META[x].hreflang, `${SITE.url}${cadDocsHref(x)}`])) } })),
   ];
