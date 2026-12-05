@@ -42,7 +42,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
   };
   /** skutečné kliknutí myší na střed prvku */
   const clickAt = async (box) => { await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(120); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); };
-  const clickEl = async (loc) => { await loc.scrollIntoViewIfNeeded().catch(() => {}); await clickAt(await loc.boundingBox()); };
+  const clickEl = (loc) => loc.click({ timeout: 20000 });
   const waitSheet = async () => {
     await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
     await p.waitForFunction(() => !!document.querySelector('[data-sheet] > div svg'), null, { timeout: 120000 });
@@ -78,9 +78,13 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
   };
   const dc = () => p.locator('[data-dim-check]').first();
   const fillAll = async () => {
-    await clickEl(p.locator('[data-dim-add-all]').first());
-    await p.waitForFunction(() => document.querySelector('[data-dim-check]')?.getAttribute('data-dim-incomplete') === '0', null, { timeout: 90000 }).catch(() => {});
-    await p.waitForTimeout(1500);
+    try {
+      await clickEl(p.locator('[data-dim-add-all]').first());
+    } catch (e) {
+      // Chytré kóty mohou dokončit přepočet a tlačítko během čekání zmizí.
+      if ((await dc().getAttribute('data-dim-incomplete')) !== '0') throw e;
+    }
+    await p.waitForFunction(() => document.querySelector('[data-dim-check]')?.getAttribute('data-dim-incomplete') === '0', null, { timeout: 90000 });
   };
   const sbRow = () => p.locator('[data-dim-item^="setback:"]').first();
   const sbMiss = () => p.locator('[data-dim-miss^="setback:"]');

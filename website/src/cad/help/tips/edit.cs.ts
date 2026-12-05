@@ -507,6 +507,11 @@ export default {
     cmd: 'vložit "Deska" v 100 0 0',
     note: "Soubor sestavy (.mncad) se nevloží, ale otevře v nové záložce.",
   },
+  asmWeld: {
+    what: "Přidá ke spoji dvou komponent značku svaru ISO 2553 pro výkres sestavy.",
+    when: "Spoj je potřeba označit na výkresu bez modelování svarové housenky.",
+    steps: ["Vyberte hranu spoje komponenty A a druhou komponentu B.", "Nastavte typ a rozměry svaru a klikněte na Přidat značku."],
+  },
   "asm/library": {
     what: "Otevře knihovnu normálií – šrouby, matice, ložiska, kolíky, ozubená kola, profily, normálie forem.",
     when: "Normalizované díly do sestavy bez kreslení.",
