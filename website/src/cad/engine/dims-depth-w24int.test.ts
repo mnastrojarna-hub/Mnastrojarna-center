@@ -109,9 +109,11 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), ['nový díl "Okno"', "kvádr 120 80 20", "skica XY odsazení 20: obdélník 40 20 v 45 40", "vysunout skrz odebrat obráceně úkos 2 ven", "výkres A3 na šířku pohledy horní,přední", "kótovat", "výkres kontrola kót"].join("\n"), host);
     const txt = formatConsole(r);
-    expect(txt).toMatch(/nezkontrolováno: [^\n]*šikmé rovinné plochy F\d+/);
+    // vlna 24, kolo 6 (vd2, R4O1-5): úhel úkosu z historie je položka R8 (dřív „nezkontrolováno: šikmé rovinné plochy“ a list
+    // bez úhlu prošel) – „kótovat“ ho nekótuje, chybí; poloha plochy se středem šikmé stěny dál žádná
+    expect(txt).toMatch(/chybí: [^\n]*úhel úkosu 2° \(Vysunutí 1 · F\d+, F\d+, F\d+, F\d+\)/);
     expect(txt).not.toMatch(/poloha plochy F\d+ – [XY] /);
-    expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
+    expect(codes(r, "drawing.dims-incomplete")).toHaveLength(1);
   }, 240_000);
 
   it("díra Ø20 celá uvnitř pozdější díry Ø30 skrz: v tělese není → kóta se nepožaduje (nezkontrolováno), export projde", async () => {

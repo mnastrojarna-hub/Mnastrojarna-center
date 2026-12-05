@@ -37,6 +37,7 @@ import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
 import { asmWeldMarks } from "./asm-weld";
 import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
+import { isSpringExt } from "./springs/registry";
 import { drawingGearTables } from "./gears/data";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
@@ -274,9 +275,20 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
             edges.push({ index: i });
           }
         }
+        // R4O1-20: víc těles – obálka aktivního tělesa (pravidla stran +X / horní… vybírají z jeho ploch, ne z obálky dílu)
+        const act = res.bodies && res.bodies.length > 1 ? res.bodies[0] : null;
+        let activeBbox: [[number, number, number], [number, number, number]] | undefined;
+        if (act)
+          for (let i = act.faceStart; i < act.faceStart + act.faceCount; i++) {
+            const bb = lists.faces[i]?.boundingBox;
+            if (!bb) continue;
+            const [lo, hi] = bb.bounds;
+            bb.delete?.();
+            activeBbox = activeBbox ? [[0, 1, 2].map((k) => Math.min(activeBbox![0][k], lo[k])) as [number, number, number], [0, 1, 2].map((k) => Math.max(activeBbox![1][k], hi[k])) as [number, number, number]] : [[lo[0], lo[1], lo[2]], [hi[0], hi[1], hi[2]]];
+          }
         body?.delete?.();
         body = sh;
-        reply(post, m, { faces, edges, bbox: res.metrics.bbox, metrics: res.metrics, bodies: res.bodies });
+        reply(post, m, { faces, edges, bbox: res.metrics.bbox, metrics: res.metrics, bodies: res.bodies, ...(activeBbox ? { activeBbox } : {}) });
         break;
       }
       case "inspect": {
@@ -421,6 +433,8 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres
         // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
         if (m.opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(m.doc) };
+        // díl s pružinou (REG4-2-2): očka / háky určuje tabulka pružiny – R16 je nekontroluje (drawing-centers); z dokumentu, ne z meta
+        if (dd.kind !== "assembly" && m.doc.features.some((f) => !f.suppressed && f.type === "ext" && isSpringExt(f.ext))) meta = { ...meta, springPart: true };
         // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts; R22: výchozí zapnuto
         if (!meta.gears && m.opts?.gearTable !== false && dd.kind !== "assembly") meta = { ...meta, gears: drawingGearTables(m.doc) }; // TG2-TABULKA-2X: polotovar + zuby = jedna tabulka
         // osy drátu zjednodušených pružin (poloha odkazem je známá ze stavby výše)

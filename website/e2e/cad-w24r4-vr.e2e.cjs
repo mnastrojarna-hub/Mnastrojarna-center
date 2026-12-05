@@ -117,7 +117,8 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3814').replace(/\/$/, ''
     ok(/úhel šikmé plochy F3 – 26,57° od osy X/.test(w) && /poloha šikmé plochy F3 – X 40/.test(w), 'M1-18 (window.mncad): klín – chybí úhel šikmé plochy a její poloha');
     ok(/Úplnost kót po dokótování: velikosti 4\/4 · polohy 1\/1/.test(w), `M1-18 (window.mncad): klín po dokótování 4/4 · 1/1`);
     const c = String(await run('nový díl "Čep E6"\nskica XZ: čára 0 0 0 15 30 15 60 8 90 8 90 0 uzavřít\nrotovat osa X\nvýkres A3 na šířku pohledy přední,levý\nvýkres dokótovat\nvýkres kontrola úplnosti'));
-    ok(/13,13° \(úhel kužele F3 – vrcholový 26,27° \(sklon k ose 13,13°\)\)/.test(c), 'M1-18 (window.mncad): kužel – dokótovat doplní sklon k ose 13,13°');
+    // kolo 6 (R4O1-11): úhel kužele je určen průměry a polohami obou konců – dokótovat doplní polohy konců, úhel ne (byl by R18b)
+    ok(/poloha konce kužele F3 – X 30/.test(c) && /poloha konce kužele F3 – X 60/.test(c) && !/\(úhel kužele F3/.test(c), 'M1-18 (window.mncad): kužel – dokótovat doplní polohy obou konců kužele (úhel určen délkami)');
     ok(/Úplnost kót po dokótování: velikosti 6\/6 · polohy 4\/4/.test(c), 'M1-18 (window.mncad): čep s kuželem po dokótování 6/6 · 4/4');
     await closeDrawing();
   });

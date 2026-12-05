@@ -21,12 +21,12 @@ import type { DrawingAnnotation, Vec2, Vec3 } from "./types";
 /** úhlová položka: osa díry (body vstupu, směr vrtání), šikmá rovina (bod, normála), kužel (osa, rozsah a poloměry na koncích) */
 export type AngReq =
   | { kind: "axis"; pts: Vec3[]; dir: Vec3 }
-  | { kind: "plane"; p: Vec3; n: Vec3; /** rovnoběžné šikmé plochy (týž úhel) – kóta na kterékoli položku splní */ alts?: { p: Vec3; n: Vec3 }[] }
+  | { kind: "plane"; p: Vec3; n: Vec3; /** rovnoběžné šikmé plochy / plochy téhož úkosu (týž úhel) – kóta na kterékoli položku splní */ alts?: { p: Vec3; n: Vec3 }[] }
   | { kind: "cone"; p: Vec3; dir: Vec3; t0: number; t1: number; r0: number; r1: number };
 /** úhlová kóta listu: ramena v souřadnicích pohledu (y dolů) a zobrazená hodnota [°] */
 export type AngFact = { i: number; view: string; l1: [Vec2, Vec2]; l2: [Vec2, Vec2]; value: number; tol: string; label: string };
 /** pohled s geometrií (PlacedView z drawing.ts) – návrh kóty hledá hrany a osy pohledu */
-type GeoView = CheckView & { ents?: readonly ({ t: "line"; a: Vec2; b: Vec2; hidden?: boolean } | { t: "arc" })[]; axes?: readonly [Vec2, Vec2][]; arrows?: readonly [Vec2, Vec2][] };
+type GeoView = Omit<CheckView, "ents"> & { ents?: readonly ({ t: "line"; a: Vec2; b: Vec2; hidden?: boolean } | { t: "arc" })[]; axes?: readonly [Vec2, Vec2][]; arrows?: readonly [Vec2, Vec2][] };
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -110,10 +110,14 @@ function featureLines(q: AngReq, cam: { d: Vec3; x: Vec3 }): { lines: Line2[]; a
     return { lines: q.pts.map((p) => ({ p: projQ(cam, p), u })) };
   }
   if (q.kind === "plane") {
-    const n = unit3(q.n);
-    if (Math.abs(dot(cam.d, n)) > 1e-3) return null;
-    const u = projDir(cam, cross(n, cam.d));
-    return { lines: [q.p, ...(q.alts ?? []).map((x) => x.p)].map((p) => ({ p: projQ(cam, p), u })) };
+    // každá plocha položky svou normálou (R4O1-5: úkos – plochy jehlanu mají týž sklon, ale různé normály; vidět jsou v různých
+    // pohledech); rovnoběžné plochy (stejná normála) dávají rovnoběžné přímky jako dřív
+    const lines = [{ p: q.p, n: q.n }, ...(q.alts ?? [])].flatMap((x) => {
+      const n = unit3(x.n);
+      if (Math.abs(dot(cam.d, n)) > 1e-3) return [];
+      return [{ p: projQ(cam, x.p), u: projDir(cam, cross(n, cam.d)) }];
+    });
+    return lines.length ? { lines } : null;
   }
   const dir = unit3(q.dir);
   if (Math.abs(dot(cam.d, dir)) > 1e-3) return null;
@@ -172,7 +176,10 @@ export function angNominal(q: AngReq): { value: number; ref?: string } {
   }
   // šikmá rovina: úhel stopy (přímky plochy v pohledu podél její hrany) od bližší z obou os modelu, ke kterým je šikmo –
   // stopa ⟂ normála v rovině těch os: složka stopy na ose k1 = složka normály na k2
-  const ks = [0, 1, 2].filter((k) => Math.abs(v[k]) > 1e-6);
+  // složka pod 1e-4 je šum (týž práh jako výběr šikmých rovin v dim-brep.ts) – jinak „0° od osy “ bez osy (REG4-2-2); rovina
+  // šikmo ke všem třem osám: rozhodují dvě největší složky
+  let ks = [0, 1, 2].filter((k) => Math.abs(v[k]) > 1e-4);
+  if (ks.length === 3) ks = ks.sort((a, b) => Math.abs(v[b]) - Math.abs(v[a])).slice(0, 2).sort();
   if (ks.length !== 2) return { value: 0 };
   const t = [0, 0, 0];
   t[ks[0]] = Math.abs(v[ks[1]]);

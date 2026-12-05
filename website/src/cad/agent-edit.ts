@@ -560,7 +560,7 @@ export function orderProblem(features: Feature[]): { user: Feature; used: Featur
 }
 
 /* ───────────────────────── jádro (rozhraní) ───────────────────────── */
-type Topo = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; bodies?: { faceCount: number; edgeCount: number }[] };
+type Topo = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; bodies?: { faceCount: number; edgeCount: number }[]; activeBbox?: [Vec3, Vec3] };
 export type EditKernel = {
   /** plochy a hrany tělesa dokumentu (aktivní těleso první) – `cad.topology` */
   topology?: (doc: CadDoc) => Promise<Topo | null>;
@@ -898,7 +898,7 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     const t0 = await k.topology(before(doc, i, f));
     if (!t0) throw new Error(tr("před prvkem „{0}“ není těleso – plochy a hrany zadejte čísly", f.name));
     const act = t0.bodies && t0.bodies.length > 1 ? t0.bodies[0] : null;
-    const t = act ? { ...t0, faces: t0.faces.filter((x) => x.index < act.faceCount), edges: t0.edges.filter((x) => x.index < act.edgeCount) } : t0;
+    const t = act ? { ...t0, faces: t0.faces.filter((x) => x.index < act.faceCount), edges: t0.edges.filter((x) => x.index < act.edgeCount), bbox: t0.activeBbox ?? t0.bbox } : t0;
     for (const r of rules) {
       const idx = r.kind === "faces" ? k.selectFaces(r.rule, t.faces, t.bbox) : k.selectEdges(r.rule, t.edges, t.bbox);
       if (!idx.length) throw new Error(r.kind === "faces" ? tr("žádná plocha neodpovídá pravidlu „{0}“ (ploch celkem {1})", r.rule.join(" "), t.faces.length) : tr("žádná hrana neodpovídá pravidlu „{0}“ (hran celkem {1})", r.rule.join(" "), t.edges.length));
