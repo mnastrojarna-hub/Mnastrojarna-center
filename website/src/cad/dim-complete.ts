@@ -29,7 +29,7 @@ import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, hol
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import type { PartGeom } from "./drawing-dims-geom";
-import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, Vec2, Vec3 } from "./types";
+import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 
 /* ───────────────────────── typy ───────────────────────── */
 
@@ -65,6 +65,16 @@ export type DimReq = {
   coax?: string;
   /** velikost drážky: interval středů koncových oblouků – vzdálenost středů je rovnocenná celkové délce (OPP1-14) */
   ctc?: [number, number];
+  /**
+   * velikost mezi dvěma hranami prvku (šířka / délka kapsy, výřezu, obrysu skici – RES6-VD2-KAPSA): kóta musí vést přes OBĚ hrany
+   * `span` (ne jen končit na jedné – polohová kóta se shodnou hodnotou velikost nesplní), nebo obě hrany spojí řetěz kót
+   * (navzájem, nebo každou se základnou / krajem dílu – souřadnicové kótování; dim-brep.ts brepMatch)
+   */
+  chain?: boolean;
+  /** šířka drážky: i R / Ø koncového oblouku (středy oblouků, osa, poloměr = polovina šířky); oblouky pak nejsou zaoblení „n× R“ */
+  arcEnds?: { centers: Vec3[]; dir: Vec3; r: number };
+  /** velikost: body na obou hranách (návrh kóty, když hrany nejsou proti sobě – obecný obrys) */
+  ends?: [Vec3, Vec3];
   /** poloha: souřadnice, na které může kóta končit (hrany / střed prvku) */
   at?: number[];
   /** bod prvku (pro návrh kóty „Přidat kótu“) */
@@ -420,6 +430,133 @@ const planeAxes = (pl: Extract<Feature, { type: "sketch" }>["plane"]): [0 | 1 | 
   return ax && ay && ax.k !== ay.k ? [ax.k, ay.k] : null;
 };
 
+type SketchF = Extract<Feature, { type: "sketch" }>;
+/** konce drážky: středy koncových oblouků (3D), osa oblouků = normála skici, poloměr = polovina šířky */
+function slotEnds(pl: SketchF["plane"], e: { cx: number; cy: number; width: number }, axes: [0 | 1 | 2, 0 | 1 | 2], turned: boolean, L: number): NonNullable<DimReq["arcEnds"]> | undefined {
+  const kn = ([0, 1, 2] as const).find((k) => !axes.includes(k))!;
+  const dir: Vec3 = [0, 0, 0];
+  dir[kn] = 1;
+  const pts = (turned ? [[e.cx, e.cy - L], [e.cx, e.cy + L]] : [[e.cx - L, e.cy], [e.cx + L, e.cy]]).map(([u, v]) => sketchPt(pl, u, v));
+  if (pts.some((x) => !x)) return undefined;
+  return { centers: pts as Vec3[], dir, r: e.width / 2 };
+}
+/** obálka oblouku třemi body (a → c přes b) ve skice; null = body na přímce */
+function arcBox(a: Vec2, b: Vec2, c: Vec2): [Vec2, Vec2] | null {
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  if (Math.abs(d) < 1e-12) return null;
+  const s = (p: Vec2) => p[0] * p[0] + p[1] * p[1];
+  const ux = (s(a) * (b[1] - c[1]) + s(b) * (c[1] - a[1]) + s(c) * (a[1] - b[1])) / d;
+  const uy = (s(a) * (c[0] - b[0]) + s(b) * (a[0] - c[0]) + s(c) * (b[0] - a[0])) / d;
+  const r = Math.hypot(a[0] - ux, a[1] - uy);
+  const T = 2 * Math.PI;
+  const ang = (p: Vec2) => Math.atan2(p[1] - uy, p[0] - ux);
+  const md = (x: number) => ((x % T) + T) % T;
+  const sb = md(ang(b) - ang(a));
+  const sc = md(ang(c) - ang(a));
+  // proti směru hodin z a do c, když b leží mezi nimi; jinak po směru (= proti směru z c do a)
+  const on = (t: number) => (sb < sc ? md(t - ang(a)) <= sc : md(t - ang(c)) <= md(ang(a) - ang(c)));
+  const pts: Vec2[] = [a, c];
+  for (const t of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) if (on(t)) pts.push([ux + r * Math.cos(t), uy + r * Math.sin(t)]);
+  return [
+    [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1]))],
+    [Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))],
+  ];
+}
+/**
+ * Celkové rozměry obecných obrysů skici (RES6-VD2-KAPSA): uzavřené obrysy z lomených čar, úseček a oblouků (spojené konci);
+ * na ose skici, kde OBA krajní body obálky obrysu leží na rovné straně kolmé na osu (stěna – kóta má kam vést), vrátí interval
+ * v souřadnicích modelu a body na obou krajních stranách (návrh kóty). Obrys se splinem / elipsou se vynechá.
+ */
+function profileExtents(pl: SketchF["plane"], ents: readonly SketchEntity[], axes: [0 | 1 | 2, 0 | 1 | 2]): { id: string; k: 0 | 1 | 2; lo: number; hi: number; ends: [Vec3, Vec3]; long: boolean }[] {
+  type Seg = { a: Vec2; b: Vec2 };
+  const items = ents.filter((e) => !e.construction && (e.type === "polyline" || e.type === "line" || e.type === "arc"));
+  const key = (p: Vec2) => `${p[0].toFixed(4)}:${p[1].toFixed(4)}`;
+  const parent = items.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const endsOf = (e: SketchEntity): Vec2[] => (e.type === "line" ? [e.a, e.b] : e.type === "arc" ? [e.a, e.c] : e.type === "polyline" && !e.closed && e.points.length ? [e.points[0], e.points[e.points.length - 1]] : []);
+  const at = new Map<string, number[]>();
+  items.forEach((e, i) => endsOf(e).forEach((p) => at.set(key(p), [...(at.get(key(p)) ?? []), i])));
+  for (const ids of at.values()) for (const i of ids.slice(1)) parent[find(i)] = find(ids[0]);
+  const groups = new Map<number, number[]>();
+  items.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
+  const out: ReturnType<typeof profileExtents> = [];
+  for (const g of groups.values()) {
+    const es = g.map((i) => items[i]);
+    // uzavřený: jediná uzavřená lomená čára, nebo každý konec sdílí právě dvě entity skupiny
+    const closed = es.length === 1 ? es[0].type === "polyline" && es[0].closed : es.every((e) => e.type !== "polyline" || !e.closed) && [...at.entries()].filter(([, ids]) => ids.some((i) => g.includes(i))).every(([, ids]) => ids.length === 2);
+    if (!closed) continue;
+    const segs: Seg[] = [];
+    const pts: Vec2[] = [];
+    let ok = true;
+    for (const e of es) {
+      if (e.type === "line") {
+        segs.push({ a: e.a, b: e.b });
+        pts.push(e.a, e.b);
+      } else if (e.type === "polyline") {
+        const n = e.points.length;
+        for (let i = 0; i < n - (e.closed ? 0 : 1); i++) segs.push({ a: e.points[i], b: e.points[(i + 1) % n] });
+        pts.push(...e.points);
+      } else if (e.type === "arc") {
+        const bx = arcBox(e.a, e.b, e.c);
+        if (!bx) ok = false;
+        else pts.push(...bx);
+      }
+    }
+    if (!ok || pts.length < 3) continue;
+    const lo2: Vec2 = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1]))];
+    const hi2: Vec2 = [Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+    const span2 = [hi2[0] - lo2[0], hi2[1] - lo2[1]];
+    for (const j of [0, 1] as const) {
+      const wall = (c: number) => segs.find((s) => Math.abs(s.a[j] - c) < 1e-6 && Math.abs(s.b[j] - c) < 1e-6 && Math.abs(s.a[1 - j] - s.b[1 - j]) > 1e-6);
+      const s0 = wall(lo2[j]);
+      const s1 = wall(hi2[j]);
+      if (!s0 || !s1) continue;
+      const mid = (s: Seg) => sketchPt(pl, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2);
+      const P0 = mid(s0);
+      const P1 = mid(s1);
+      if (!P0 || !P1) continue;
+      const k = axes[j];
+      const [A, B] = P0[k] <= P1[k] ? [P0, P1] : [P1, P0];
+      const long = span2[j] > span2[1 - j] + 1e-6 || (Math.abs(span2[j] - span2[1 - j]) <= 1e-6 && j === 0);
+      out.push({ id: es[0].id, k, lo: A[k], hi: B[k], ends: [A, B], long });
+    }
+  }
+  return out;
+}
+
+/**
+ * Dno neprůchozího odebrání ze skici (kapsa, drážka, výřez do hloubky): položka polohy roviny dna z tělesa („poloha plochy
+ * F11 – Z 12“) jmenuje i hloubku – „… (dno Vysunutí 1 – hloubka 8)“ (RES6-VD2-KAPSA: hloubka je velikost kapsy, list bez
+ * ní je ✗ s položkou, která ji jmenuje). Párování se nemění (dno spojené kótami s krajem dílu / základnou).
+ */
+function floorLabels(doc: CadDoc, reqs: DimReq[], bbox: [Vec3, Vec3] | null): void {
+  if (!bbox) return;
+  for (const f of doc.features) {
+    if (f.suppressed || f.type !== "extrude" || f.mode !== "cut" || f.from || f.dir || f.extent2) continue;
+    const ek = f.extent?.kind ?? "blind";
+    if (ek !== "blind" && ek !== "midPlane") continue;
+    const d = f.extent && "d" in f.extent ? f.extent.d : f.distance;
+    const sk = doc.features.find((x): x is SketchF => x.type === "sketch" && x.id === f.sketchId);
+    if (!sk || !(d > 0) || !planeAxes(sk.plane)) continue;
+    const pl = sk.plane;
+    const n0: Vec3 = pl.kind === "custom" ? pl.normal : pl.name === "XY" ? [0, 0, 1] : pl.name === "XZ" ? [0, -1, 0] : [1, 0, 0];
+    const ax = axisOf(n0);
+    const o = sketchPt(pl, 0, 0);
+    if (!ax || !o) continue;
+    const k = ax.k;
+    const ts = f.symmetric || ek === "midPlane" ? [-d / 2, d / 2] : [0, f.reverse ? -d : d];
+    const cs = ts.map((t) => o[k] + ax.s * t);
+    const inside = cs.filter((c) => c > bbox[0][k] + tolOf(c) && c < bbox[1][k] - tolOf(c));
+    if (inside.length !== 1) continue;
+    const floor = inside[0];
+    const other = cs.find((c) => c !== floor)!;
+    const depth = Math.abs(floor - Math.min(Math.max(other, bbox[0][k]), bbox[1][k]));
+    const q = reqs.find((x) => x.kind === "pos" && x.entity?.t === "plane" && x.id.startsWith("brep:plane:") && x.axis === k && eq(x.value, floor));
+    const tag = tr("(dno {0} – hloubka {1})", f.name, fmt(depth));
+    if (q && !q.label.includes(tag)) q.label = `${q.label} ${tag}`;
+  }
+}
+
 /** interval [lo, hi] na ose k leží uvnitř obálky (neprochází, nedotýká se hrany) */
 const interior = (bbox: [Vec3, Vec3] | null, k: number, lo: number, hi: number) => !!bbox && lo > bbox[0][k] + tolOf(lo) && hi < bbox[1][k] - tolOf(hi);
 /** ořez intervalu obálkou; null = mimo díl */
@@ -652,18 +789,38 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
             const w0 = e.type === "rect" ? e.w : e.length;
             const h0 = e.type === "rect" ? e.h : e.width;
             const half = turned ? [h0 / 2, w0 / 2] : [w0 / 2, h0 / 2];
+            // drážka: středy koncových oblouků (osa drážky podél `along`) – poloha drážky i kótou ke středu oblouku
+            const L = e.type === "slot" ? Math.max(0, (e.length - e.width) / 2) : 0;
             axes.forEach((k, j) => {
               const lo = p[k] - half[j];
               const hi = p[k] + half[j];
-              if (interior(bbox, k, lo, hi)) addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", f.name, AXN[k], fmt(lo)), source: f.name, featureId: f.id, dim: "lin", value: lo, axis: k, at: [lo, hi, p[k]], span: [lo, hi], point: p });
-              // R8 (OPP1-14): délka drážky (pro pero) podél její osy – celková, nebo vzdálenost středů koncových oblouků
+              if (!interior(bbox, k, lo, hi)) return;
               const along = turned ? j === 1 : j === 0;
-              if (e.type === "slot" && along && e.length > e.width + 1e-6 && interior(bbox, k, lo, hi)) {
-                const L = (e.length - e.width) / 2;
-                addReq(c, { id: `sklen:${f.id}:${e.id}`, kind: "size", label: tr("délka drážky {0} – {1}", f.name, fmt(e.length)), source: f.name, featureId: f.id, dim: "lin", value: e.length, axis: k, span: [lo, hi], ctc: [p[k] - L, p[k] + L], point: p });
+              const at = e.type === "slot" && along && L > 1e-6 ? [lo, hi, p[k], p[k] - L, p[k] + L] : [lo, hi, p[k]];
+              addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", f.name, AXN[k], fmt(lo)), source: f.name, featureId: f.id, dim: "lin", value: lo, axis: k, at, span: [lo, hi], point: p });
+              // R8 (OPP1-14): délka drážky (pro pero) podél její osy – celková, nebo vzdálenost středů koncových oblouků
+              if (e.type === "slot" && along) {
+                if (L > 1e-6) addReq(c, { id: `sklen:${f.id}:${e.id}`, kind: "size", label: tr("délka drážky {0} – {1}", f.name, fmt(e.length)), source: f.name, featureId: f.id, dim: "lin", value: e.length, axis: k, span: [lo, hi], ctc: [p[k] - L, p[k] + L], point: p });
+                return;
               }
+              // R8 (vlna 24, kolo 7 – RES6-VD2-KAPSA): šířka / délka obdélníku a šířka drážky jsou položky VELIKOSTI. Dřív je
+              // nahradilo těleso (`v:` hodnotou → replacedByBrep) a roviny stěn přeskočila poloha `skpos` (at = obě hrany) – list
+              // bez kót 50 a 30 kapsy prošel. Poloha (`skpos`) tuto kótu nebere (`isOwn`), velikost polohovou kótu taky ne
+              // (kóta přes obě hrany, nebo řetěz, který obě hrany spojí – `chain`, dim-brep.ts brepMatch).
+              const v = hi - lo;
+              const other = 2 * half[1 - j];
+              const ends = e.type === "slot" ? slotEnds(sk.plane, e, axes, turned, L) : undefined;
+              const label = e.type === "slot" ? tr("šířka drážky {0} – {1}", f.name, fmt(v)) : v > other + 1e-6 || (Math.abs(v - other) <= 1e-6 && j === 0) ? tr("délka {0} – {1} {2}", f.name, AXN[k], fmt(v)) : tr("šířka {0} – {1} {2}", f.name, AXN[k], fmt(v));
+              addReq(c, { id: `sksize:${f.id}:${e.id}:${k}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: v, axis: k, span: [lo, hi], point: p, chain: true, ...(ends ? { arcEnds: ends } : {}) });
             });
           } else if (e.type !== "line" && e.type !== "point") general = true;
+        }
+        // obecný obrys (lomená čára, úsečky, oblouky): celková délka a šířka obrysu jsou položky velikosti, když krajní strany
+        // jsou rovné stěny kolmé na osu (polohy stěn žádá těleso – „poloha plochy …“); RES6-VD2-KAPSA
+        for (const x of profileExtents(sk.plane, sk.entities, axes)) {
+          if (!interior(bbox, x.k, x.lo, x.hi)) continue;
+          const label = x.long ? tr("délka obrysu {0} – {1} {2}", f.name, AXN[x.k], fmt(x.hi - x.lo)) : tr("šířka obrysu {0} – {1} {2}", f.name, AXN[x.k], fmt(x.hi - x.lo));
+          addReq(c, { id: `skext:${f.id}:${x.id}:${x.k}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: x.hi - x.lo, axis: x.k, span: [x.lo, x.hi], point: x.ends[0], ends: x.ends, chain: true });
         }
         if (general && (f.mode === "cut" || cutTool)) c.unchecked.push(tr("poloha obecného obrysu {0} (lomená čára, oblouk, spline)", f.name));
         break;
@@ -843,9 +1000,12 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     return done("missing");
   }
   if (q.kind === "size" && q.span && q.axis !== undefined) {
-    // velikost s geometrií: kóta téže osy a délky s koncem na hraně prvku (celkový rozměr: kdekoli na ose)
+    // velikost s geometrií: kóta téže osy a délky s koncem na hraně prvku (celkový rozměr: kdekoli na ose); šířka / délka
+    // kapsy, výřezu, obrysu (`chain`): kóta přes OBĚ hrany – kóta polohy od kraje se shodnou hodnotou velikost neurčuje
     const overall = q.source === SRC_OVERALL();
-    const lf = f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, q.value) && (overall || [x.c1, x.c2].some((v) => eq(v, q.span![0]) || eq(v, q.span![1]))));
+    const [s0, s1] = q.span;
+    const onEdge = (x: LinFact) => (q.chain ? (eq(x.c1, s0) && eq(x.c2, s1)) || (eq(x.c1, s1) && eq(x.c2, s0)) : [x.c1, x.c2].some((v) => eq(v, s0) || eq(v, s1)));
+    const lf = f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, q.value) && (overall || onEdge(x)));
     if (lf) {
       take(lf.i, lf.tol);
       return done("ok");
@@ -855,6 +1015,23 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     const lc = cc ? f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, cc[1] - cc[0]) && [x.c1, x.c2].some((v) => eq(v, cc[0]) || eq(v, cc[1]))) : undefined;
     if (lc) {
       take(lc.i, lc.tol);
+      return done("ok");
+    }
+    // šířka drážky i poloměrem / průměrem koncového oblouku (R = polovina šířky): kóta / popis se středem na oblouku v pohledu
+    // podél osy oblouku, nebo s odkazem na oblouk (RES6-VD2-KAPSA)
+    const ae = q.arcEnds;
+    const af = ae
+      ? f.circ.find((x) => {
+          if (!(x.kind === "rad" ? eq(x.value, ae.r) : x.kind === "dia" && eq(x.value, 2 * ae.r)) || Math.abs(dot(x.cam.d, ae.dir)) < 0.999) return false;
+          const tol = Math.max(0.05, ae.r * 0.05);
+          return ae.centers.some((cc) => {
+            const pc = projQ(x.cam, cc);
+            return near2(x.c, pc, tol) || (!!x.tip && Math.abs(Math.hypot(x.tip[0] - pc[0], x.tip[1] - pc[1]) - ae.r) <= Math.max(tol, 0.5));
+          });
+        })
+      : undefined;
+    if (af) {
+      take(af.i, af.tol);
       return done("ok");
     }
     // délka závitu i z popisu závitu s hloubkou „M20 ↧25“ (vnitřní závit)
@@ -1268,6 +1445,11 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     hostFrom(reqs, inp.brep, bbox);
     reqs = [...reqs, ...b.reqs];
     unchecked.push(...b.unchecked);
+    floorLabels(doc, reqs, bbox);
+  } else {
+    // bez výtahu tělesa kryjí šířku / délku obrysu skici velikosti z parametrů prvku (`v:` hodnotou) – geometrické položky
+    // velikosti (`chain`) by je zdvojily
+    reqs = reqs.filter((q) => !q.chain);
   }
   const am = applyMarks(doc, reqs, unchecked);
   const marked = am.n + (inp.dimFunctional?.length ?? 0);
@@ -1635,8 +1817,9 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     b = q.at?.[0] ?? q.value;
   }
   if (Math.abs(a - b) < 1e-6) return null;
-  const P1 = [...q.point] as Vec3;
-  const P2 = [...q.point] as Vec3;
+  // obecný obrys: konce kóty na krajních stěnách (stěny nemusí ležet proti sobě – RES6-VD2-KAPSA)
+  const P1 = q.kind === "size" && q.ends ? ([...q.ends[0]] as Vec3) : ([...q.point] as Vec3);
+  const P2 = q.kind === "size" && q.ends ? ([...q.ends[1]] as Vec3) : ([...q.point] as Vec3);
   P1[k] = a;
   P2[k] = b;
   // R4O1-16: konec kóty na prvku (poloha: P2, velikost: oba konce) je ve vybraném pohledu jen čárkovaný a protilehlý pohled

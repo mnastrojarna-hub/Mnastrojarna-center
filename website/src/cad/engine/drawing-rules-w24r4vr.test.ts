@@ -31,8 +31,12 @@ const PLATE = ['nový díl "Deska V1"', "kvádr 120 80 20", "díra 6,8 závit M8
 /** hřídel s osazeními, zápichem, drážkou pro pero, zaoblením, sražením a závitem */
 const SHAFT = ['nový díl "Hřídel V2"', "skica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít", "rotovat osa X", "skica XY odsazení 15: drážka 30 8 v 58 0", "vysunout 4 odebrat obráceně", "zaoblit 1 hrany kruhové poloměr 12,5", "srazit 1,5 hrany -X kruhové", "závit M20×1,5 délka 25 v 0 0 0 osa X", "výkres A3 na šířku pohledy přední,horní,levý", "výkres dokótovat"];
 
-/** R9c (OPP1-16): čep s drážkou pro pero lícovaný, šířka drážky kótovaná s polem P9 */
-const KEY_TOL = ["výkres tolerance Ø30 k6", "výkres kóta svisle pohled horní 58 -4 58 4 odsazení 12", "výkres tolerance 8 P9"];
+/**
+ * R9c (OPP1-16): čep s drážkou pro pero lícovaný, šířka drážky kótovaná s polem P9. Od kola 7 (z8, RES6-VD2-KAPSA) je šířka
+ * drážky položka R8 a dokótovat ji v SHAFT okótuje sám (místo „2× R4“ koncových oblouků) – ruční kóta 8 by byla druhá stejná
+ * a „výkres tolerance 8“ nejednoznačná; tolerance se dává na doplněnou kótu šířky.
+ */
+const KEY_TOL = ["výkres tolerance Ø30 k6", "výkres tolerance 8 P9"];
 
 describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async () => {
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });

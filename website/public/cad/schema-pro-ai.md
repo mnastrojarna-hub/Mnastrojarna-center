@@ -2521,6 +2521,14 @@ pixely v 3D okně:
   **geometrií** (R na zaoblení, ne stejné číslo jinde – `R5` díry nesplní `4× R5` zaoblení). Odebraný nástroj, ořezový
   kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): kužel se šikmou
   osou, volné plochy.
+  **Kapsy a průchozí výřezy (kolo 7, RES6-VD2-KAPSA)** mají položky **velikosti** i **polohy v obou směrech**: obdélník –
+  `délka Vysunutí 1 – X 50` a `šířka Vysunutí 1 – Y 30` (kóta mezi oběma stěnami nebo řetěz kót, který obě stěny spojí),
+  `poloha Vysunutí 1 – X 20` / `– Y 20` (od hrany dílu, středem nebo osou souměrnosti); drážka (ovál) – `délka drážky …` a
+  `šířka drážky Vysunutí 1 – 10` (splní ji i R koncového oblouku, samostatné `2× R5` už není); kruh – `Ø10` a poloha středu;
+  zaoblený obdélník – délka, šířka a `4× R5`; obecný obrys (lomená čára) – `délka obrysu … – X 50`, `šířka obrysu … – Y 35`
+  a polohy stěn; dno slepé kapsy – `poloha plochy F11 – Z 12 (dno Vysunutí 1 – hloubka 8)` (splní `↧8` nebo kóta hloubky).
+  Kóta polohy nesplní velikost ani se stejným číslem a kóta přes kapsu nesplní polohu. Holý list je ✗ s touto položkou,
+  `výkres dokótovat` (GUI „Doplnit vše“) doplní právě chybějící kóty; Chytré kóty obecný obrys nekótují.
   **Úhly z B-repu (M1-18, kolo 4 vr2)**: **šikmá díra** (osa ve dvou osách modelu) – Ø se kótuje jen v pohledu **kolmém na
   osu** (pomocný pohled ve směru osy, řez), položka `úhel osy Díra 1 – 30° od osy Z` se splní úhlovou kótou v pohledu, kde
   osa leží v rovině pohledu: jedno rameno na **čerchované ose díry**, druhé na hraně rovnoběžné s osou modelu (60° od plochy
