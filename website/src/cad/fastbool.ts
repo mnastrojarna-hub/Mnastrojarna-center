@@ -12,7 +12,8 @@ import * as r from "replicad";
 import { setSizeHint, sizeOf } from "./fastbox";
 
 type Shape = r.Shape3D;
-type BoolOpts = { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean };
+type ExactBoolOpts = { nonDestructive?: boolean; useOBB?: boolean };
+type BoolOpts = ExactBoolOpts & { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean };
 type OC = any;
 
 /** od kolika ploch se těleso před operací síťuje (malá tělesa problém s obálkami nemají) */
@@ -132,8 +133,8 @@ function run(kind: BoolKind, a: Shape, b: Shape | Shape[], opts?: BoolOpts): Sha
 }
 
 /** Jedna operace bez kontroly výsledku (ověřovací průnik tělesa s nástroji v shape-health.ts); `fuzzy` = tolerance v mm, 0 = přesně. */
-export function booleanOnce(kind: BoolKind, a: Shape, tools: Shape[], fuzzy = 0): Shape {
-  return runOnce(kind, a, tools, { simplify: false }, fuzzy);
+export function booleanOnce(kind: BoolKind, a: Shape, tools: Shape[], fuzzy = 0, opts: ExactBoolOpts = {}): Shape {
+  return runOnce(kind, a, tools, { ...opts, simplify: false }, fuzzy);
 }
 
 /** do kolika ploch výsledku se po sjednocení ploch porovná objem (QA3-B11) */
@@ -286,7 +287,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
   }
 }
 
-function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true }: BoolOpts = {}, fuzzy = 0): Shape {
+function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true, nonDestructive = false, useOBB = false }: BoolOpts = {}, fuzzy = 0): Shape {
   const oc: OC = r.getOC();
   const list = Array.isArray(b) ? b : [b];
   premesh(a);
@@ -299,6 +300,8 @@ function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = 
     for (const t of list) tools.Append(t.wrapped);
     builder.SetArguments(args);
     builder.SetTools(tools);
+    if (nonDestructive) builder.SetNonDestructive(true);
+    if (useOBB) builder.SetUseOBB(true);
     if (kind !== "Common") {
       if (optimisation === "commonFace") builder.SetGlue(oc.BOPAlgo_GlueEnum.BOPAlgo_GlueShift);
       if (optimisation === "sameFace") builder.SetGlue(oc.BOPAlgo_GlueEnum.BOPAlgo_GlueFull);

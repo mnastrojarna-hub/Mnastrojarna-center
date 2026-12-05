@@ -17,10 +17,10 @@ import { summarize } from "../cli/job";
 import { emptyDoc, type AsmComponent, type CadDoc, type Vec3 } from "../types";
 import { clashSig, clashStale } from "../clash-class";
 import type { CompareResult } from "../compare";
-import { booleansInexact } from "../compare-report";
+import { booleansInexact, compareOk } from "../compare-report";
 import { CliFileSource } from "../cli/file-sink";
 import { attachmentStore } from "./attachments";
-import { compareKv, compareOk } from "./compare-text";
+import { compareKv } from "./compare-text";
 import { matchInputName, memoryFileSink, memoryFileSource, type EngineHost, type FileSource } from "./host";
 import { MemoryWorkspace } from "./memory-workspace";
 import { docLine, formatShort, GRAMMAR, ReportBuilder } from "./protocol";
@@ -86,8 +86,14 @@ describe("rozbor kontrola / porovnat (cs, en, de)", () => {
     // nespolehlivé oblasti, ale skutečný rozdíl: mapa mimo toleranci nebo rozdíl objemů nad šumem → neshoda
     expect(compareOk(base({ map: { stats: stats(0.6), accuracy: 0.01 } as CompareResult["map"] }), 0.1)).toBe(false);
     expect(compareOk(base({ volumeDiff: -900 }), 0.1)).toBe(false);
+    expect(compareOk(base({ volumeDiff: -900, extra: side(30_000, []), missing: side(500, []) }), 0.1)).toBe(false);
     // bez mapy rozhodne jen objem
     expect(compareOk(base({ map: null }), 0.1)).toBe(true);
+    // Pokud řez selhal, prázdná druhá strana sama o sobě shodu nepotvrdí.
+    const partial = { residual: null, extra: side(0, []), missing: null };
+    expect(compareOk(base({ ...partial, map: null }), 0.1)).toBe(false);
+    expect(compareOk(base({ ...partial, volumeDiff: -900 }), 0.1)).toBe(false);
+    expect(compareOk(base(partial), 0.1)).toBe(true);
     // spolehlivé booleovské operace (kontrola sedí): oblast nad prahem šumu = neshoda jako dřív
     const exact = base({ residual: 0.01, volumeDiff: 29_000, extra: side(29_000), missing: side(0, []) });
     expect(booleansInexact(exact)).toBe(false);
