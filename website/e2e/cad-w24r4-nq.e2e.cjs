@@ -317,6 +317,12 @@ async function session(env) {
     await p.locator('[data-motion-panel]').waitFor({ timeout: 15000 });
     const lim = p.locator('[data-refine-limits]').first();
     await lim.waitFor({ timeout: 10000 });
+    // w24r11 (RES10-XD-SPOJITE): výchozí je automatické zjemnění – pole pevné meze až po odškrtnutí „Zjemnění automaticky“
+    const autoBox = lim.locator('[data-refine-auto]').first();
+    ok(await autoBox.isChecked().catch(() => false), `${T} w24r11: výchozí „Zjemnění automaticky“ zaškrtnuté`);
+    await autoBox.uncheck();
+    await p.waitForTimeout(400);
+    ok(/"depth":6/.test(JSON.stringify(await getDoc())), `${T} w24r11: odškrtnutí uloží pevnou mez hloubka 6`);
     const depth = lim.getByLabel(/Hloubka zjemnění/).first();
     const budget = lim.getByLabel(/Mezipolohy celkem/).first();
     ok((await depth.inputValue()) === '6', `${T} Q-P1: pole Hloubka zjemnění (výchozí 6)`);

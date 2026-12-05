@@ -17,8 +17,8 @@
 import * as r from "replicad";
 import { flattenAssembly, type FlatComponent } from "./assembly";
 import { partEntry, relOf, rtOf, type Rt } from "./asm-kernel";
-import type { ClrDist, ClrLocal, ClrReq, ClrRes, ClrSweep } from "./clearance-types";
-import { pairGap } from "./pair-gap";
+import type { ClrDist, ClrHull, ClrLocal, ClrReq, ClrRes, ClrSweep } from "./clearance-types";
+import { meshHull, pairGap } from "./pair-gap";
 import type { Vec3 } from "./types";
 
 type Shape = r.Shape3D;
@@ -583,6 +583,31 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
         const c: Vec3 = [(box![0][0] + box![1][0]) / 2, (box![0][1] + box![1][1]) / 2, (box![0][2] + box![1][2]) / 2];
         const rr = Math.hypot(box![1][0] - c[0], box![1][1] - c[1], box![1][2] - c[2]);
         out.local[id] = { box: box!, c, r: rr } satisfies ClrLocal;
+      }
+    }
+    if (req.hull) {
+      // w24r11: body obálky pro mez posunu – vrcholy sítí hrubé fáze listů (z mezipaměti), jinak rohy kvádrů listů; vše ve
+      // vlastních souřadnicích komponenty nejvyšší úrovně
+      out.hull = {};
+      for (const id of req.hull) {
+        const t = tops.get(id);
+        if (!t?.leaves.length) {
+          out.hull[id] = null;
+          continue;
+        }
+        const pts: number[] = [];
+        let pad = 0;
+        for (const l of t.leaves) {
+          const h = meshHull(l.key);
+          if (h) {
+            for (let i = 0; i < h.pts.length; i += 3) pts.push(...toWorld(l.rel, [h.pts[i], h.pts[i + 1], h.pts[i + 2]]));
+            pad = Math.max(pad, h.pad);
+          } else {
+            const [lo, hi] = l.box;
+            for (let k = 0; k < 8; k++) pts.push(...toWorld(l.rel, [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]]));
+          }
+        }
+        out.hull[id] = { pts, pad } satisfies ClrHull;
       }
     }
     if (req.dist) {

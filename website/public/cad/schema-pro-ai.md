@@ -1718,6 +1718,8 @@ nad 0,001 mm³ v každé poloze kroku (výsledek řekne „kontrolováno jen v 1
 ložisek a zubů (vůle setiny mm) půlí úseky až do vyčerpání rozpočtu zjemnění (zbytek ⚠ `clash.uncertain`). Hrubá fáze
 kolizí sítěmi s mezí odchylky (vlna 24 kolo 9) drží obě varianty 12 kroků pod minutou (diskrétně ~10 s). Bez uložení motor na kolo
 soukolí skončí ✗ s přesným příkazem (`soukolí šnek m 2 q 8 z1 4 z2 28 uložení`).
+Od vlny 24 kola 11 (RES10-XD-SPOJITE) výchozí spojitá kontrola soukolí 12 kroků doběhne bez ⚠ `clash.uncertain` (`clash.mode=continuous`,
+real 0, ~30 s): automatické zjemnění dělí úsek na tolik mezipoloh, kolik mez posunu zubů potřebuje (viz **Automatické zjemnění** u vůle).
 
 **Tabulka ozubení:** `kolo tabulka` vypíše tabulku posledního kola aktivního dílu (`vše` = všech kol, `"název"` = jednoho):
 modul, z, základní profil, α, β a smysl, x, průměry d / dₐ / d_f / d_b, výšku zubu, tloušťku zubu, rozměr přes zuby W_k (k),
@@ -4068,6 +4070,17 @@ v nastavení studie: `pohyb vůle zjemnit hloubka 12 mezipolohy 2000` (EN `motio
 ji přenáší (`pohyb vůle hloubka 12 mezipolohy 2000`), v aplikaci pole „Hloubka zjemnění“ a „Mezipolohy celkem“ pod „Kolize i mezi
 kroky“ (`data-refine-limits`; na mezi výsledek ukáže `data-refine-hit`). Před přesnou vzdáleností v jádře se úsek nejdřív zkusí
 dokázat obálkami dílů v koncích úseku (předběžný test, stejný výsledek, méně výpočtů – `sweep.boxed`).
+**Automatické zjemnění** (vlna 24 kolo 11, RES10-XD-SPOJITE): bez pevné meze (výchozí stav studie) se zjemňuje automaticky – úsek
+je dokázaný, když dolní mez vzdálenosti v koncích (síť hrubé fáze minus mez odchylky) převýší mez posunu bodů mezi nimi; mez posunu
+se počítá z vrcholů sítí dílů (konvexní obal + mez odchylky, natočení obloukem), ne z opsané koule – u šneku řádově menší. Úsek se
+rovnou dělí na tolik dílů, kolik mez posunu potřebuje (δ / (d₀ + d₁)), do hloubky 20, nejvýš 20000 mezipoloh a 40 s zjemnění za
+studii; do hloubky 6 se půlí vždy (hledání průniku mezi kroky jako dřív). Co nejde dokázat (díly mezi polohami téměř v dotyku, časový
+limit), zůstane poctivě ⚠ `clash.uncertain` s důvodem („automatické zjemnění skončilo na časovém limitu 40 s“ / „díly jsou mezi
+polohami téměř v dotyku“); skutečný průnik mezi kroky se dál najde (⚠ `clash.real` „mezi kroky 11 a 12 … v krocích samotných není“).
+Pevná mez z textu nebo pole (`pohyb vůle zjemnit hloubka 6 mezipolohy 64` = dřívější výchozí) platí bez časového limitu;
+`pohyb vůle zjemnit auto` (EN `motion clearance refine auto`, DE `bewegung spiel verfeinern automatisch`) ji smaže a vrátí
+automatiku. V aplikaci zaškrtávátko „Zjemnění automaticky“ (`data-refine-auto`, výchozí zaškrtnuté) – odškrtnutím se ukážou pole
+pevné meze; `data-refine-hit` u automatiky začíná „auto:“ (s časovým limitem končí „/40s“).
 **Hrubá fáze sítěmi** (vlna 24 kolo 9): `kolize`, kolize v krocích pohybu i vzdálenost mezi polohami nejdřív porovnají sítě dílů
 s mezí odchylky (2 × odchylka sítě + tolerance tvaru; síť z kopie tělesa jednou na díl – nejdřív jako zobrazení, pak 8× jemnější).
 Prokazatelně oddělená tělesa (nejmenší vzdálenost sítí nad součtem mezí a žádný díl celý uvnitř druhého) mají průnik 0 a dolní mez

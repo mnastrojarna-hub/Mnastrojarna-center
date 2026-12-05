@@ -13,7 +13,10 @@
  *  3. **čistý posuv** (stejné vzájemné natočení na koncích i v půlce, půlka na úsečce): jádro spočítá přesnou nejmenší vzdálenost od
  *     dráhy B (hranoly ploch) – průchod tenkého dílu mezi polohami se tím najde vždy;
  *  4. **jinak půlení**: mezipoloha z řešiče (kinematika; v dynamice zaznamenaný snímek), do hloubky `depth` a v rozpočtu poloh;
- *     co se nepotvrdí, je výslovně „nepotvrzeno“ (výsledek nikdy neříká „spojitě“, když to neplatí);
+ *     co se nepotvrdí, je výslovně „nepotvrzeno“ (výsledek nikdy neříká „spojitě“, když to neplatí). Bez pevné meze ve studii
+ *     (vlna 24, kolo 11 – RES10-XD-SPOJITE) se půlí **automaticky podle meze posunu**: úsek se dělí, dokud mez posunu bodů
+ *     (z bodů obálky dílu – vrcholy sítí hrubé fáze, jinak rohy kvádrů) není menší než dolní mez vzdálenosti ze sítí, nejvýš
+ *     do hloubky 20 a časového limitu; co se nestihne, je poctivě nepotvrzeno (⚠ clash.uncertain s důvodem);
  *  5. **kontakt mezi polohami**: první mezipoloha s průnikem se zkontroluje kolizemi (`collide` – třída a místo jako v krocích) a jde
  *     do `between` (⚠ v souhrnu „mezi kroky 17 a 18“).
  *
@@ -23,7 +26,7 @@
 import { rotMatrix } from "./assembly";
 import type { ClrDist, ClrLocal, ClrPose, ClrReq, ClrRes } from "./clearance-types";
 import type { MotionClashes, MotionCollision, MotionResult, MotionStep } from "./motion";
-import type { CadDoc, MotionStudy, Placement, Vec3 } from "./types";
+import type { CadDoc, MotionClearance, MotionStudy, Placement, Vec3 } from "./types";
 
 /* ───────────────────────── typy výsledku ───────────────────────── */
 
@@ -113,8 +116,12 @@ export type SweepInfo = {
   between: "solver" | "frames" | "none";
   /** rozpočet zjemnění vyčerpán */
   budget?: boolean;
-  /** Q-P1 (w24r4): úseky nepotvrzené kvůli mezi zjemnění – použitá hloubka a rozpočet mezipoloh (nastavení studie) */
-  limits?: { depth: number; budget: number };
+  /**
+   * Q-P1 (w24r4): úseky nepotvrzené kvůli mezi zjemnění – použitá hloubka a rozpočet mezipoloh (nastavení studie).
+   * RES10-XD-SPOJITE (w24r11): `auto` = zjemnění automaticky podle meze posunu (studie bez pevné meze); `time` = vyčerpán
+   * časový limit automatického zjemnění [s] (jinak úsek potřeboval víc než nejvyšší hloubku – díly téměř v dotyku)
+   */
+  limits?: { depth: number; budget: number; auto?: true; time?: number };
   /** Q-P1: úseky dokázané předběžným testem obálek bez přesného výpočtu vzdálenosti (započtené i v `bounded`) */
   boxed?: number;
 };
@@ -215,6 +222,108 @@ export function moveBound(r0: Rt, r1: Rt, sphere: { c: Vec3; r: number }): numbe
   return chord * arc + th * sphere.r;
 }
 
+/**
+ * Body obálky komponenty pro mez posunu (vlna 24, kolo 11 – RES10-XD-SPOJITE): tělesa komponenty leží v konvexním obalu bodů
+ * `pts` (x, y, z ve vlastních souřadnicích komponenty) zvětšeném o `pad` – vrcholy sítí hrubé fáze s mezí odchylky, nebo rohy
+ * kvádrů (pad 0). Strom koulí nad body (střed, poloměr, rozsah bodů) – maximum posunu se najde větvením a ořezáváním.
+ */
+export type PointHull = { pts: Float64Array; pad: number; nc: Float64Array; nr: Float64Array; ns: Int32Array; nn: Int32Array; left: Int32Array; right: Int32Array; nodes: number };
+
+/** strom koulí nad body (dělení podle mediánu v nejdelší ose; list ≤ 16 bodů) */
+export function pointHull(pts: ArrayLike<number>, pad: number): PointHull {
+  const n = Math.floor(pts.length / 3);
+  const ord = Array.from({ length: n }, (_, i) => i);
+  const src = Float64Array.from(pts);
+  const cap = Math.max(1, 2 * Math.ceil(n / 8));
+  const nc = new Float64Array(cap * 3);
+  const nr = new Float64Array(cap);
+  const ns = new Int32Array(cap);
+  const nn = new Int32Array(cap);
+  const left = new Int32Array(cap).fill(-1);
+  const right = new Int32Array(cap).fill(-1);
+  let nodes = 0;
+  const build = (s: number, e: number): number => {
+    const id = nodes++;
+    let lo0 = Infinity, lo1 = Infinity, lo2 = Infinity, hi0 = -Infinity, hi1 = -Infinity, hi2 = -Infinity; // prettier-ignore
+    for (let i = s; i < e; i++) {
+      const k = ord[i] * 3;
+      lo0 = Math.min(lo0, src[k]);
+      hi0 = Math.max(hi0, src[k]);
+      lo1 = Math.min(lo1, src[k + 1]);
+      hi1 = Math.max(hi1, src[k + 1]);
+      lo2 = Math.min(lo2, src[k + 2]);
+      hi2 = Math.max(hi2, src[k + 2]);
+    }
+    const c: Vec3 = [(lo0 + hi0) / 2, (lo1 + hi1) / 2, (lo2 + hi2) / 2];
+    let r = 0;
+    for (let i = s; i < e; i++) {
+      const k = ord[i] * 3;
+      r = Math.max(r, Math.hypot(src[k] - c[0], src[k + 1] - c[1], src[k + 2] - c[2]));
+    }
+    nc.set(c, id * 3);
+    nr[id] = r * (1 + 1e-12) + 1e-12;
+    ns[id] = s;
+    nn[id] = e - s;
+    if (e - s > 16) {
+      const ax = hi0 - lo0 >= hi1 - lo1 && hi0 - lo0 >= hi2 - lo2 ? 0 : hi1 - lo1 >= hi2 - lo2 ? 1 : 2;
+      const part = ord.slice(s, e).sort((x, y) => src[x * 3 + ax] - src[y * 3 + ax]);
+      for (let i = s; i < e; i++) ord[i] = part[i - s];
+      const mid = (s + e) >> 1;
+      left[id] = build(s, mid);
+      right[id] = build(mid, e);
+    }
+    return id;
+  };
+  if (n) build(0, n);
+  const out = new Float64Array(n * 3);
+  for (let i = 0; i < n; i++) out.set(src.subarray(ord[i] * 3, ord[i] * 3 + 3), i * 3);
+  return { pts: out, pad, nc: nc.slice(0, nodes * 3), nr: nr.slice(0, nodes), ns: ns.slice(0, nodes), nn: nn.slice(0, nodes), left: left.slice(0, nodes), right: right.slice(0, nodes), nodes };
+}
+
+/**
+ * Mez posunu bodů B vůči A z bodů obálky B (`h`): největší tětiva bodu max |(R₁ − R₀)·p + t₁ − t₀| přes body obálky (funkce je
+ * konvexní – na konvexním obalu má maximum ve vrcholu), + ‖R₁ − R₀‖ · pad (= 2 sin(θ/2) · pad), × poměr oblouku k tětivě při
+ * natočení θ. Stejný model pohybu jako `moveBound` (šroubový pohyb mezi polohami, úsek přes polovinu), jen místo opsané koule
+ * skutečný tvar dílu: u šneku v záběru s kolem 1,7–1,8 mm místo 2,6 mm na krok – o třetinu méně mezipoloh.
+ */
+export function pointsBound(r0: Rt, r1: Rt, h: PointHull): number {
+  if (!h.nodes) return 0;
+  const th = angleBetween(r0.R, r1.R);
+  const M = r1.R.map((v, i) => v - r0.R[i]);
+  const b0 = r1.t[0] - r0.t[0];
+  const b1 = r1.t[1] - r0.t[1];
+  const b2 = r1.t[2] - r0.t[2];
+  const norm = 2 * Math.sin(Math.min(Math.PI, th) / 2) * (1 + 1e-12) + 1e-15;
+  const f2 = (P: Float64Array, k: number) => {
+    const x = M[0] * P[k] + M[1] * P[k + 1] + M[2] * P[k + 2] + b0;
+    const y = M[3] * P[k] + M[4] * P[k + 1] + M[5] * P[k + 2] + b1;
+    const z = M[6] * P[k] + M[7] * P[k + 1] + M[8] * P[k + 2] + b2;
+    return x * x + y * y + z * z;
+  };
+  let best = 0;
+  const stack = [0];
+  while (stack.length) {
+    const i = stack.pop()!;
+    const ub = Math.sqrt(f2(h.nc, i * 3)) + norm * h.nr[i];
+    if (ub <= best) continue;
+    const l = h.left[i];
+    if (l < 0) {
+      const e = (h.ns[i] + h.nn[i]) * 3;
+      for (let k = h.ns[i] * 3; k < e; k += 3) {
+        const v = f2(h.pts, k);
+        if (v > best * best) best = Math.sqrt(v);
+      }
+      continue;
+    }
+    const r = h.right[i];
+    // bližší (s větším středem) naposled = zpracuje se první
+    if (f2(h.nc, l * 3) > f2(h.nc, r * 3)) stack.push(r, l);
+    else stack.push(l, r);
+  }
+  const arc = th > 1e-9 ? th / 2 / Math.sin(th / 2) : 1;
+  return (best * (1 + 1e-12) + norm * h.pad) * arc;
+}
+
 /* ───────────────────────── vzorek (poloha) ───────────────────────── */
 
 /** poloha studie: krok nebo mezipoloha (`pos` = zlomek kroku), umístění komponent, motory, změřené vzdálenosti dvojic */
@@ -241,10 +350,12 @@ export type ClearanceOptions = {
   /** kontrolovat kolize spojitě mezi polohami (studie s kolizemi) */
   collisions: boolean;
   cancel?: () => boolean;
-  /** nejvyšší hloubka půlení úseku (výchozí 6 = 1/64 kroku) */
+  /** nejvyšší hloubka půlení úseku (pevná mez; bez ní a bez meze ve studii automaticky podle meze posunu) */
   depth?: number;
-  /** nejvýš tolik mezipoloh za studii (výchozí max(64, 4 × kroků)) */
+  /** nejvýš tolik mezipoloh za studii (pevná mez; výchozí pevné meze max(64, 4 × kroků)) */
   budget?: number;
+  /** automatické zjemnění: časový limit zjemnění za studii [ms] (výchozí `REFINE_AUTO.ms`) */
+  timeMs?: number;
   /** počet kroků studie (rozpočet) */
   steps?: number;
   /** Q-P1: předběžný test obálek před přesnou vzdáleností (výchozí zapnutý; vypnutí jen pro porovnání v testech) */
@@ -255,7 +366,16 @@ export type ClearanceOptions = {
 export const REFINE_DEPTH = { min: 1, max: 20, def: 6 } as const;
 export const REFINE_BUDGET = { min: 16, max: 20000 } as const;
 export const refineBudgetDefault = (steps: number | undefined): number => Math.max(64, 4 * (steps ?? 36));
+/**
+ * RES10-XD-SPOJITE (w24r11): automatické zjemnění (studie bez pevné meze `depth` / `budget`) – půlí se, dokud mez posunu
+ * nedokáže úsek; nejvýš do hloubky `depth`, `budget` mezipoloh a `ms` času zjemnění za studii. Do hloubky `free` (= dřívější
+ * výchozí pevná mez) se půlí vždy (hledání kontaktu mezi kroky jako dřív), hlouběji jen úsek, kterému mez posunu může stačit
+ * (potřebná hloubka log₂(δ / (d₀ + d₁)) se vejde do zbývající) – díly téměř v dotyku hned nepotvrzeno, ne až po limitu.
+ */
+export const REFINE_AUTO = { depth: REFINE_DEPTH.max, budget: REFINE_BUDGET.max, ms: 40_000, free: REFINE_DEPTH.def } as const;
 const okInt = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+/** studie zjemňuje automaticky – v nastavení není platná pevná mez (hloubka ani mezipolohy); GUI i sledovač stejně */
+export const refineAuto = (cfg: Pick<MotionClearance, "depth" | "budget"> | undefined): boolean => !okInt(cfg?.depth, REFINE_DEPTH.min, REFINE_DEPTH.max) && !okInt(cfg?.budget, REFINE_BUDGET.min, REFINE_BUDGET.max);
 
 /** sledovače studie: `step` po každém kroku (kinematika – mezipolohy z řešiče), `finish` připojí výsledek */
 export type ClearanceTracker = {
@@ -277,10 +397,27 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   const wantCC = o.collisions;
   if (!wantClr && !wantCC) return null;
   const limit = cfg.limit !== undefined && cfg.limit >= 0 ? cfg.limit : null;
-  // Q-P1: mez zjemnění z nastavení studie (hloubka, mezipolohy); volby volajícího mají přednost
-  const depthMax = o.depth ?? (okInt(cfg.depth, REFINE_DEPTH.min, REFINE_DEPTH.max) ? cfg.depth : REFINE_DEPTH.def);
-  let budget = o.budget ?? (okInt(cfg.budget, REFINE_BUDGET.min, REFINE_BUDGET.max) ? cfg.budget : refineBudgetDefault(o.steps ?? study.steps));
+  // Q-P1: mez zjemnění z nastavení studie (hloubka, mezipolohy); volby volajícího mají přednost. Bez pevné meze (w24r11):
+  // automaticky podle meze posunu s časovým limitem
+  const okDepth = okInt(cfg.depth, REFINE_DEPTH.min, REFINE_DEPTH.max);
+  const okBudget = okInt(cfg.budget, REFINE_BUDGET.min, REFINE_BUDGET.max);
+  const auto = o.depth === undefined && o.budget === undefined && refineAuto(cfg);
+  const depthMax = auto ? REFINE_AUTO.depth : (o.depth ?? (okDepth ? cfg.depth! : REFINE_DEPTH.def));
+  let budget = auto ? REFINE_AUTO.budget : (o.budget ?? (okBudget ? cfg.budget! : refineBudgetDefault(o.steps ?? study.steps)));
   const budget0 = budget;
+  const timeMs = auto ? (o.timeMs ?? REFINE_AUTO.ms) : Infinity;
+  /** čas zjemnění dosud [ms] (úseky dřívějších kroků) a začátek úseku právě zjemňovaného; časový limit vyčerpán */
+  let refineMs = 0;
+  let refineT0 = Date.now();
+  let timeUp = false;
+  const outOfTime = () => {
+    if (!timeUp && auto && refineMs + (Date.now() - refineT0) > timeMs) timeUp = true;
+    return timeUp;
+  };
+  /** úseky nepotvrzené na mezi zjemnění: mez do výsledku (hloubka, rozpočet; automaticky – časový limit) */
+  const hitLimits = () => {
+    info.limits = { depth: depthMax, budget: budget0, ...(auto ? { auto: true as const } : {}), ...(timeUp ? { time: timeMs / 1000 } : {}) };
+  };
   const comps = (doc.components ?? []).filter((c) => !c.hidden);
   /** pružiny mění tvar s polohou – spojitě se nekontrolují (jen v polohách), sledovat je jako dvojici vůle lze */
   const springs = new Set(comps.filter((c) => c.spring).map((c) => c.id));
@@ -318,13 +455,46 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   };
   const rel = (s: Sample, a: string, b: string): Rt => relRt(rtAt(s, a), rtAt(s, b));
   const sphere = (id: string) => local.get(id) ?? null;
-  /** mez posunu B vůči A z `s0` do `s1` (menší z obou pohledů – obě jsou platné) */
+  /** body obálky komponent (w24r11): z jádra (vrcholy sítí hrubé fáze) – jinak rohy místního kvádru; null = jádro nic nedalo */
+  const hulls = new Map<string, PointHull | null>();
+  const corners = new Map<string, PointHull>();
+  const hullOf = (id: string, l: NonNullable<ClrLocal>): PointHull => {
+    const h = hulls.get(id);
+    if (h) return h;
+    let c = corners.get(id);
+    if (!c) {
+      const [lo, hi] = l.box;
+      const pts: number[] = [];
+      for (let k = 0; k < 8; k++) pts.push(k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]);
+      corners.set(id, (c = pointHull(pts, 0)));
+    }
+    return c;
+  };
+  /** body obálky z jádra pro komponenty, které je ještě nemají (jednou; sítě hrubé fáze jsou po změření dvojice v mezipaměti) */
+  const fetchHulls = async (want: string[]): Promise<void> => {
+    const need = [...new Set(want)].filter((id) => !hulls.has(id));
+    if (!need.length) return;
+    for (const id of need) hulls.set(id, null);
+    const res = await kernel!({ doc: prevSample ? { ...doc, components: (doc.components ?? []).map((c) => (prevSample!.place[c.id] ? { ...c, placement: prevSample!.place[c.id] } : c)) } : doc, hull: need });
+    for (const id of need) {
+      const h = res.hull?.[id];
+      if (h && h.pts.length >= 3) hulls.set(id, pointHull(h.pts, h.pad));
+    }
+  };
+  /**
+   * mez posunu B vůči A z `s0` do `s1` (menší z obou pohledů – obě jsou platné); každý pohled menší z opsané koule a bodů
+   * obálky (rohy kvádru jsou vždy nejvýš tolik co koule, vrcholy sítě skoro přesně tvar dílu)
+   */
   const bound = (s0: Sample, s1: Sample, a: string, b: string): number => {
     const la = sphere(a);
     const lb = sphere(b);
     if (!la || !lb) return Infinity;
-    const ab = moveBound(rel(s0, a, b), rel(s1, a, b), lb);
-    const ba = moveBound(rel(s0, b, a), rel(s1, b, a), la);
+    const r0 = rel(s0, a, b);
+    const r1 = rel(s1, a, b);
+    const q0 = rel(s0, b, a);
+    const q1 = rel(s1, b, a);
+    const ab = Math.min(moveBound(r0, r1, lb), pointsBound(r0, r1, hullOf(b, lb)));
+    const ba = Math.min(moveBound(q0, q1, la), pointsBound(q0, q1, hullOf(a, la)));
     return Math.min(ab, ba);
   };
   const boxAt = (s: Sample, id: string): Box | null => {
@@ -396,10 +566,10 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     dist: new Map(),
     ...(r.clashes?.length ? { clash: new Set(r.clashes.flatMap((c) => [pairKey(c.a, c.b), pairKey(c.b, c.a)])) } : {}),
   });
-  /** mezipoloha z řešiče / snímku; null = mimo rozpočet / nejde */
-  const midOf = (s0: Sample, s1: Sample, poseAt: PoseAt | undefined): Sample | null => {
-    if (!poseAt || budget <= 0 || o.cancel?.()) return null;
-    const t = (s0.t + s1.t) / 2;
+  /** mezipoloha z řešiče / snímku (v podílu `f` úseku – výchozí půlka); null = mimo rozpočet / nejde */
+  const midOf = (s0: Sample, s1: Sample, poseAt: PoseAt | undefined, at = 0.5): Sample | null => {
+    if (!poseAt || budget <= 0 || o.cancel?.() || outOfTime()) return null;
+    const t = s0.t + (s1.t - s0.t) * at;
     const m = poseAt(t);
     if (!m) return null;
     budget--;
@@ -577,7 +747,8 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       if (!list.length) return;
     }
     await measure(list.flatMap((x) => [{ s: s0, a: x.a, b: x.b, cutoff: cut(x) }, { s: s1, a: x.a, b: x.b, cutoff: cut(x) }]));
-    const split: typeof list = [];
+    let split: typeof list = [];
+    const needOf = new Map<string, number>();
     for (const x of list) {
       const pk = pairKey(x.a, x.b);
       const d0 = s0.dist.get(pk);
@@ -594,14 +765,34 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       const touching = x.cc && (touch0 || touch1);
       const m = getMid();
       if (!touching) {
-        const delta = m ? bound(s0, m, x.a, x.b) + bound(m, s1, x.a, x.b) : bound(s0, s1, x.a, x.b) * 1.05;
-        const lower = (d0.d + d1.d - delta) / 2;
-        const needCC = x.cc && lower <= 1e-9;
+        const deltaOf = (): number => (m ? bound(s0, m, x.a, x.b) + bound(m, s1, x.a, x.b) : bound(s0, s1, x.a, x.b) * 1.05);
+        let delta = deltaOf();
         const best = pairs.get(pk)?.min?.d ?? Infinity;
-        const needClr = x.clr && lower < Math.min(d0.d, d1.d, best) - tolC;
-        if (!needCC && !needClr) {
+        const proven = () => {
+          const lower = (d0.d + d1.d - delta) / 2;
+          return !(x.cc && lower <= 1e-9) && !(x.clr && lower < Math.min(d0.d, d1.d, best) - tolC);
+        };
+        // w24r11: mez z rohů kvádrů nestačí → body obálky z jádra (vrcholy sítí hrubé fáze) a znovu
+        if (!proven() && (!hulls.has(x.a) || !hulls.has(x.b))) {
+          await fetchHulls([x.a, x.b]);
+          delta = deltaOf();
+        }
+        if (proven()) {
           if (x.cc) info.bounded++;
           continue;
+        }
+        // kolikrát je mez posunu větší než součet vzdáleností na koncích (automatické zjemnění dělí úsek rovnou na tolik dílů)
+        needOf.set(pk, d0.d + d1.d > 1e-12 ? delta / (d0.d + d1.d) : Infinity);
+        // automatické zjemnění: hlouběji než dřívější pevná mez jen úsek, kterému mez posunu může stačit – potřebné půlení
+        // log₂(δ / (d₀ + d₁)) se musí vejít do zbývající hloubky (jinak hned nepotvrzeno, ne až po časovém limitu)
+        if (auto && depth >= REFINE_AUTO.free && x.cc && !x.clr && Number.isFinite(delta)) {
+          const sum = d0.d + d1.d;
+          const levels = sum > 1e-12 ? Math.ceil(Math.log2(delta / sum)) : Infinity;
+          if (depth + levels > depthMax) {
+            unprovenCC(k0, false);
+            hitLimits();
+            continue;
+          }
         }
       }
       // čistý posuv (stejné natočení na koncích a v půlce, půlka na úsečce) → přesná dráha z jádra
@@ -688,31 +879,60 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     }
     if (!split.length) return;
     const m = getMid();
-    if (!m || depth >= depthMax) {
-      for (const x of split.filter((y) => y.cc)) unprovenCC(k0, false);
-      if (split.some((y) => y.cc) && (m || budget <= 0)) info.limits = { depth: depthMax, budget: budget0 };
-      for (const x of split.filter((y) => y.clr)) {
+    // w24r11: automatické zjemnění platí pro kontrolu kolizí; jen sledovaná vůle (bez kolizí dvojice) půlí do dřívější
+    // výchozí hloubky jako dřív (nejmenší vůle s přesností 1/64 kroku, čas studie se nemění)
+    const capOf = (x: (typeof split)[number]): number => (auto && x.clr && !x.cc ? REFINE_AUTO.free : depthMax);
+    const stop = split.filter((x) => !m || depth >= capOf(x));
+    if (stop.length) {
+      for (const x of stop.filter((y) => y.cc)) unprovenCC(k0, false);
+      if (stop.some((y) => y.cc) && (m || budget <= 0 || timeUp)) hitLimits();
+      for (const x of stop.filter((y) => y.clr)) {
         const p = pairs.get(pairKey(x.a, x.b));
         if (p) p.unproven++;
       }
       if (!m && budget <= 0) info.budget = true;
-      return;
+      if (stop.length === split.length || !m) return;
+      split = split.filter((x) => !stop.includes(x));
     }
+    // bez mezipolohy skončí všechny dvojice v `stop` výše (tady jen pro typy)
+    if (!m) return;
     clrRefined++;
+    // w24r11: automatické zjemnění (jen kolize, bez sledované vůle) dělí úsek rovnou na k dílů podle potřeby meze posunu
+    // (δ / (d₀ + d₁) × rezerva; k sudé – půlka je mezipoloha `m`): u zubů soukolí ~50 dílů místo 64 z půlení na 1/64.
+    // Potřebuje-li úsek málo dílů (pod 8), půlí se jako dřív – první mezipoloha s průnikem (hlášené místo) se nemění.
+    let ks = 2;
+    if (auto && split.every((x) => x.cc && !x.clr)) {
+      const need = Math.max(...split.map((x) => needOf.get(pairKey(x.a, x.b)) ?? 2));
+      if (Number.isFinite(need)) ks = Math.min(64, Math.max(2, 2 * Math.ceil((need * 1.15) / 2)));
+      if (ks < 8) ks = 2;
+      while (ks > 2 && depth + Math.ceil(Math.log2(ks)) > depthMax) ks -= 2;
+    }
+    const inner: Sample[] = ks === 2 ? [m] : [];
+    for (let i = 1; ks > 2 && i < ks; i++) {
+      const q = 2 * i === ks ? m : midOf(s0, s1, poseAt, i / ks);
+      if (q && q.t > (inner[inner.length - 1] ?? s0).t && q.t < s1.t) inner.push(q);
+    }
     // Q-P1: v mezipoloze přesně jen dvojice, jejichž obálky se tam překrývají (možný kontakt) nebo se sleduje vůle; ostatní
     // změří až podúsek, pokud je předběžný test obálek nedokáže
-    await measure(split.filter((x) => o.prefilter === false || x.clr || gapOf(m, x.a, x.b) <= 1e-9).map((x) => ({ s: m, a: x.a, b: x.b, cutoff: cut(x) })));
+    await measure(inner.flatMap((q) => split.filter((x) => o.prefilter === false || x.clr || gapOf(q, x.a, x.b) <= 1e-9).map((x) => ({ s: q, a: x.a, b: x.b, cutoff: cut(x) }))));
     const left: typeof split = [];
     for (const x of split) {
       const pk = pairKey(x.a, x.b);
-      const dm = m.dist.get(pk);
-      if (x.clr) recordPair(pk, m, null, [k0, k1]);
-      // průnik v mezipoloze: kolize mezi kroky (jen dotyk bez objemu → půlí se dál, průnik je jinde v úseku)
-      if (x.cc && dm && dm.d <= 1e-9 && (await contactAt(m, k0, k1, x.a, x.b)) && !x.clr) continue;
-      left.push(x);
+      let hit = false;
+      for (const q of inner) {
+        const dm = q.dist.get(pk);
+        if (x.clr) recordPair(pk, q, null, [k0, k1]);
+        // průnik v mezipoloze: kolize mezi kroky (jen dotyk bez objemu → půlí se dál, průnik je jinde v úseku)
+        if (x.cc && dm && dm.d <= 1e-9 && (await contactAt(q, k0, k1, x.a, x.b)) && !x.clr) {
+          hit = true;
+          break;
+        }
+      }
+      if (!hit) left.push(x);
     }
-    await interval(s0, m, left, poseAt, depth + 1, k0, k1);
-    await interval(m, s1, left, poseAt, depth + 1, k0, k1);
+    const ends = [s0, ...inner, s1];
+    const step = inner.length > 1 ? Math.ceil(Math.log2(inner.length + 1)) : 1;
+    for (let i = 0; i + 1 < ends.length; i++) await interval(ends[i], ends[i + 1], left, poseAt, depth + step, k0, k1);
   };
 
   /** dvojice úseku: sledované + (u kolizí) všechny se vzájemným pohybem, jejichž obálky dráhy se mohou dotknout */
@@ -778,6 +998,8 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       } else if (local.size === 0) await measure([]);
       if (prev && (cc || moving || (explicit.length && refine))) {
         const s0 = prevSample && prevSample.pos === prev.i ? prevSample : sampleOf(prev);
+        // w24r11: čas zjemnění úseku (časový limit automatického zjemnění platí pro součet úseků studie)
+        refineT0 = Date.now();
         // mezipoloha jednou na úsek (obálka dráhy přes ni – pohyb tam a zpět v úseku); dvojice podle obálek dráhy
         const pre = cc ? midOf(s0, s1, poseAt) : null;
         const list = candidates(s0, s1, pre);
@@ -790,6 +1012,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
           }
           await interval(s0, s1, list, pa, 0, prev.i, row.i);
         }
+        refineMs += Date.now() - refineT0;
         // „pohyblivé“ (i bez zjemnění – dřív se dvojice zjišťovaly jen ve větvi zjemnění a „bez zjemnění“ hlásilo „žádná dvojice“
         // při vůli 0,01 mm): nově zjištěná dvojice se doplní ve všech dosavadních polohách od kroku 0, známé dvojice v každém kroku
         if (moving) {
