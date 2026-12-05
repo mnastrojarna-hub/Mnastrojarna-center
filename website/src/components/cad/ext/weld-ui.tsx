@@ -6,7 +6,7 @@
  */
 import { cadLocale, tr } from "@/cad/i18n";
 import { ALIGN_OPTIONS, beadData, cutListCsv, cutListText, PROFILE_FAMILIES, profileSizeTable, sizeForFamily, type ProfileFamily } from "@/cad/ext/weld-layout";
-import { contourPoints, filletSize, grooveAreaFormula, grooveData, grooveError, grooveProfile, isOpeningAngle, materialDensity, prepDef, PREPS, PROCESSES, reinforcementArea, type GroovePrep, type GrooveSpec } from "@/cad/ext/weld-calc";
+import { contourPoints, filletSize, grooveAngleMax, grooveAreaFormula, grooveData, grooveError, grooveProfile, isOpeningAngle, materialDensity, prepDef, PREPS, PROCESSES, reinforcementArea, type GroovePrep, type GrooveSpec } from "@/cad/ext/weld-calc";
 import { weldTableCsv, weldTableText } from "@/cad/ext/weld-table";
 import type { Feature } from "@/cad/types";
 import { Check, Num, PickInfo, Seg } from "../props";
@@ -278,7 +278,8 @@ function GrooveForm(props: ExtFormProps) {
         </select>
       </label>
       <div className="grid grid-cols-2 gap-2">
-        {g.prep !== "I" && <Num label={isOpeningAngle(g.prep) ? tr("Úhel rozevření α") : tr("Úhel úkosu β")} value={g.angle} min={1} step={5} suffix="°" bind={`${f.id}:data.angle`} onChange={(v) => onChange({ angle: v })} />}
+        {/* VER6-SVAR-UHEL: mez pole = mez jádra (grooveAngleMax) – 151° u V odmítne už pole, ne až stavba */}
+        {g.prep !== "I" && <Num label={isOpeningAngle(g.prep) ? tr("Úhel rozevření α") : tr("Úhel úkosu β")} value={g.angle} min={1} max={grooveAngleMax(g.prep) ?? undefined} step={5} suffix="°" bind={`${f.id}:data.angle`} onChange={(v) => onChange({ angle: v })} />}
         {g.prep !== "I" && <Num label={tr("Otupení c")} value={g.c} min={0} step={0.5} bind={`${f.id}:data.rootFace`} onChange={(v) => onChange({ rootFace: v })} />}
         <Num label={tr("Mezera b")} value={g.g} min={0} step={0.5} bind={`${f.id}:data.gap`} onChange={(v) => onChange({ gap: v })} />
         {def.curved && <Num label={tr("Poloměr dna R")} value={g.R} min={0.5} step={0.5} bind={`${f.id}:data.radius`} onChange={(v) => onChange({ radius: v })} />}

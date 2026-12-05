@@ -47,10 +47,11 @@ describe("R4O2-4 – zápis textem: sestava svar a svar v dílu, stejná pravidl
     expect(err('sestava svar "Deska" "Sloupek" V s0')).toMatch(/velikost musí být větší než 0, ne s0/);
     expect(err("sestava svar 1 velikost 0")).toMatch(/velikost musí být větší než 0, ne 0/);
     expect(err("svar koutový a0 hrany E1")).toMatch(/koutový svar potřebuje velikost/);
-    const ang = "svar: úhel úkosu je 0 až méně než 180°, ne 400";
-    expect(err("sestava svar 1 úhel 400")).toBe(ang);
-    expect(err("svar tupý V úhel 400 hrana E1")).toBe(ang);
-    expect(err("sestava svar 1 úhel 180")).toMatch(/úhel úkosu je 0 až méně než 180°, ne 180/);
+    // vlna 24, kolo 10 (VER6-SVAR-UHEL): mez úhlu = mez jádra podle úpravy (α V/Y/X ≤ 150°, β ½V… ≤ 75°), ne „méně než 180°“;
+    // úprava značky bez typu v příkazu dostane obecnou mez hned, typ uložené značky ověří applyAsmWeld
+    expect(err("sestava svar 1 úhel 400")).toBe("svar: úhel úpravy je 0 (bez údaje) až 150° (úkos β u ½V, ½Y, K, U, 2U, J, 2J nejvýš 75°), ne 400");
+    expect(err("svar tupý V úhel 400 hrana E1")).toBe("svar: úhel úpravy V (rozevření α) je větší než 0 a nejvýš 150°, ne 400");
+    expect(err("sestava svar 1 úhel 180")).toMatch(/nejvýš 75°\), ne 180$/);
     expect(err("sestava svar 1 počet 0")).toMatch(/počet musí být celé číslo ≥ 1, ne 0/);
     // platné hodnoty dál projdou
     ok("sestava svar 1 metoda 135");

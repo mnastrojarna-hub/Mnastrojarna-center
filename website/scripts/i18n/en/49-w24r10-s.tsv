@@ -4,5 +4,16 @@ spacingMode je step (krok mezi kusy) nebo total (celková délka), ne „{0}“	
 {0} {1} → {2} (převod na {3} – polohy kusů beze změny, jako formulář)	{0} {1} → {2} (converted to {3} – instance positions unchanged, as in the form)
 celkovou délku	overall length
 krok mezi kusy	spacing between instances
+bodový	spot
+děrový	plug
+lemový	flange
+pružina „{0}“ je z materiálu {1}, díl má materiál {2} – hmotnost i razítko dílu počítají s materiálem {2}; návrh: pružinu jako samostatný díl (nový díl + pružina …, materiál převezme), nebo celý díl: materiál {3}	spring “{0}” is made of {1}, the part has material {2} – the part's mass and title block use {2}; suggestion: the spring as a separate part (new part + spring …, takes over the material), or the whole part: material {3}
+rozevření α	opening angle α
+svar: {0}, ne {1}	weld: {0}, not {1}
+úhel {0} – {1}	angle {0} – {1}
+úhel úpravy {0} ({1}) je 0 (bez údaje) až {2}°	groove angle {0} ({1}) is 0 (not given) to {2}°
+úhel úpravy {0} ({1}) je větší než 0 a nejvýš {2}°	groove angle {0} ({1}) is greater than 0 and at most {2}°
+úhel úpravy je 0 (bez údaje) až {0}° (úkos β u ½V, ½Y, K, U, 2U, J, 2J nejvýš {1}°)	groove angle is 0 (not given) to {0}° (bevel β of ½V, ½Y, K, U, 2U, J, 2J at most {1}°)
+úkos β	bevel angle β
 #!dynamic – texty kódů protokolu (src/cad/engine/codes.ts, tr(def.key)): mate.in-conflict
 vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat	mate {0} {1} in conflict: {2} – assembly mate {0} suppress | delete

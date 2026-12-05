@@ -12,6 +12,7 @@
  *
  * Čisté funkce bez jádra; dotyk dostane funkci `clearance` hostitele (engine: jádro CLI / prohlížeče, GUI: `cad.clearance`).
  */
+import { GROOVE_ALPHA_MAX, GROOVE_BETA_MAX } from "./ext/weld-calc";
 import { SYMBOL_TYPES, type SymbolKind } from "./ext/weld-symbol";
 import { tr } from "./i18n";
 import type { ClrReq, ClrRes } from "./clearance-types";
@@ -21,11 +22,29 @@ import type { AsmWeld, CadDoc } from "./types";
 export const WELD_GAP_MAX = 3;
 /** metoda svařování: číslo ISO 4063 (111, 131, 135, 136, 141, 21 …) */
 export const WELD_PROCESS_RE = /^\d{2,3}$/;
-/** úhel úkosu tupého svaru [°]: 0 = bez údaje, jinak méně než 180 */
-export const WELD_ANGLE_MAX = 180;
+/**
+ * Úhel úpravy svaru [°] – VER6-SVAR-UHEL (vlna 24, kolo 10): JEDNA mez s jádrem (ext/weld-calc.ts grooveAngleMax) pro `svar` v dílu,
+ * `sestava svar … úhel`, formulář prvku, dialog Značka svaru i kontrolu načtených značek. Úkos β (½V, ½Y, K, U, 2U, J, 2J) nejvýš
+ * 75°, rozevření α (V, Y, X) i značky bez úkosu (koutový, I, lemový, děrový, bodový) nejvýš 150°; v dílu větší než 0, ve značce
+ * sestavy 0 = bez údaje. Dřív „0 až méně než 180°“ – text pustil 179°, stavba pak ✗ „Úhel úpravy musí být v rozsahu 0–150°“.
+ */
+const BEVEL = new Set(["HV", "halfV", "HY", "K", "U", "UU", "J", "JJ"]);
+export const weldAngleMax = (kind: unknown): number => (typeof kind === "string" && BEVEL.has(kind) ? GROOVE_BETA_MAX : GROOVE_ALPHA_MAX);
+/** `none` = 0 smí (značka sestavy bez údaje o úhlu) */
+export const weldAngleOk = (v: unknown, kind: unknown, none = false): boolean => isNum(v) && (v > 0 || (none && v === 0)) && v <= weldAngleMax(kind) + 1e-9;
+const KIND_WORD: Record<string, () => string> = { HV: () => "½V", halfV: () => "½V", HY: () => "½Y", UU: () => "2U", JJ: () => "2J", fillet: () => tr("koutový"), square: () => tr("lemový"), plug: () => tr("děrový"), spot: () => tr("bodový") };
+/** pravidlo úhlu pro typ svaru (text hlášky zápisu i kontroly načtené značky) */
+export function weldAngleRule(kind: unknown, none = false): string {
+  // typ neznámý (úprava `sestava svar 1 úhel …` – typ má uložená značka): obecná mez a výjimka úkosu
+  if (typeof kind !== "string" || !kind) return tr("úhel úpravy je 0 (bez údaje) až {0}° (úkos β u ½V, ½Y, K, U, 2U, J, 2J nejvýš {1}°)", GROOVE_ALPHA_MAX, GROOVE_BETA_MAX);
+  const k = kind;
+  const word = KIND_WORD[k]?.() ?? k;
+  const what = BEVEL.has(k) ? tr("úkos β") : tr("rozevření α");
+  return none ? tr("úhel úpravy {0} ({1}) je 0 (bez údaje) až {2}°", word, what, weldAngleMax(k)) : tr("úhel úpravy {0} ({1}) je větší než 0 a nejvýš {2}°", word, what, weldAngleMax(k));
+}
 
 export const weldProcessError = () => tr("svar: metoda je číslo ISO 4063 (111, 131, 135, 136, 141, 21)");
-export const weldAngleError = (v: number | string) => tr("svar: úhel úkosu je 0 až méně než 180°, ne {0}", String(v));
+export const weldAngleError = (v: number | string, kind?: unknown, none = false) => tr("svar: {0}, ne {1}", weldAngleRule(kind, none), String(v));
 export const weldSizeError = (v: number | string) => tr("svar: velikost musí být větší než 0, ne {0} – koutový a5, tupý s10, děrový / bodový Ø6", String(v));
 export const weldCountError = (v: number | string) => tr("svar: počet musí být celé číslo ≥ 1, ne {0}", String(v));
 
@@ -46,7 +65,7 @@ export function weldSymProblems(sym: Record<string, unknown> | null | undefined)
   if (!kind) out.push(tr("typ „{0}“ není typ svaru (koutový, I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J, lemový, děrový, bodový)", String(sym.kind)));
   if (sym.size !== undefined && !(isNum(sym.size) && sym.size > 0)) out.push(tr("velikost {0} – musí být větší než 0", String(sym.size)));
   if (kind && typeof sym.prefix === "string" && sym.prefix && !weldPrefixesOf(kind).includes(sym.prefix)) out.push(tr("velikost {0}{1} nepatří k typu {2} ({3})", sym.prefix, isNum(sym.size) ? String(sym.size) : "", kindLabel(kind), weldPrefixesOf(kind).map((x) => `${x}…`).join(" / ")));
-  if (sym.angle !== undefined && !(isNum(sym.angle) && sym.angle >= 0 && sym.angle < WELD_ANGLE_MAX)) out.push(tr("úhel {0} – úhel úkosu je 0 až méně než 180°", String(sym.angle)));
+  if (sym.angle !== undefined && !weldAngleOk(sym.angle, kind ?? "fillet", true)) out.push(tr("úhel {0} – {1}", String(sym.angle), weldAngleRule(kind ?? "fillet", true)));
   if (sym.count !== undefined && !(isNum(sym.count) && Number.isInteger(sym.count) && sym.count >= 1)) out.push(tr("počet {0} – celé číslo ≥ 1", String(sym.count)));
   for (const [k, what] of [
     ["length", tr("délka")],

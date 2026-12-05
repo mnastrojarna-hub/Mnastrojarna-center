@@ -18,7 +18,7 @@ import { SYMBOL_TYPES, symbolData, symbolText, type SymbolKind } from "./ext/wel
 import { apply3, rotMatrix, transformPoint } from "./assembly";
 import type { WeldMark } from "./drawing-welds";
 import type { AsmWeld, CadDoc } from "./types";
-import { WELD_ANGLE_MAX, WELD_PROCESS_RE, weldAngleError, weldCountError, weldPrefixesOf, weldProcessError, weldSizeError } from "./asm-weld-check";
+import { WELD_PROCESS_RE, weldAngleError, weldAngleOk, weldCountError, weldPrefixesOf, weldProcessError, weldSizeError } from "./asm-weld-check";
 
 /** největší mezera mezi komponentami spoje [mm] – pravidla svaru jsou v asm-weld-check.ts (vlna 24, kolo 6) */
 export { WELD_GAP_MAX } from "./asm-weld-check";
@@ -173,7 +173,6 @@ function parseOpts(c: WeldCursor, allowEnt: boolean): { sym: Record<string, unkn
       sym.count = n;
     } else if (O.angle.has(w)) {
       sym.angle = numArg(c, tr("úhel"));
-      if (!((sym.angle as number) < WELD_ANGLE_MAX)) throw new Error(weldAngleError(sym.angle as number));
     }
     else if (O.gap.has(w)) sym.gap = numArg(c, tr("mezera"));
     else if (O.rootFace.has(w)) sym.rootFace = numArg(c, tr("otupení"));
@@ -197,7 +196,16 @@ function parseOpts(c: WeldCursor, allowEnt: boolean): { sym: Record<string, unkn
     else if (O.name.has(w)) name = strArg(c, tr("název"));
     else throw new Error(tr("svar: neznámá volba „{0}“ – {1}", t.t, WELD_USAGE()));
   }
+  // úhel úpravy – jedna mez s jádrem a `svar` v dílu (VER6-SVAR-UHEL): typ z příkazu (i za úhlem); bez typu obecná mez hned,
+  // typ uložené značky ověří applyAsmWeld (checkAngle)
+  if (sym.angle !== undefined && !weldAngleOk(sym.angle, sym.kind, true)) throw new Error(weldAngleError(sym.angle as number, sym.kind, true));
   return { sym, ...(ent ? { ent } : {}), ...(name ? { name } : {}) };
+}
+
+/** VER6-SVAR-UHEL: úhel značky po sloučení s uloženou značkou (typ může mít jen uložená značka) – ✗ s týmž textem jako zápis */
+export function checkAsmWeldAngle(sym: Record<string, unknown>): void {
+  const kind = sym.kind ?? "fillet";
+  if (sym.angle !== undefined && !weldAngleOk(sym.angle, kind, true)) throw new Error(weldAngleError(sym.angle as number, kind, true));
 }
 
 const kindLabel = (k: SymbolKind) => SYMBOL_TYPES.find((t) => t.v === k)?.l ?? k;

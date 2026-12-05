@@ -9,6 +9,7 @@
  */
 import { useContext, useMemo, useState } from "react";
 import { asmWeldOptText, quoteText, WELD_DEFAULT } from "@/cad/asm-weld";
+import { weldAngleOk, weldAngleRule } from "@/cad/asm-weld-check";
 import { getExt } from "@/cad/ext/registry";
 import { PROCESSES } from "@/cad/ext/weld-calc";
 import { symbolData, symbolText } from "@/cad/ext/weld-symbol";
@@ -193,7 +194,9 @@ function AsmWeldDialog({ doc, run, flash, onClose }: { doc: CadDoc; run: (text: 
               return (
                 <label key={p.key} className="space-y-0.5">
                   <span className="text-[11px] text-[#4a5664]">{p.label}</span>
-                  <DecimalInput data-weld-field={p.key} value={typeof v === "number" ? v : 0} valid={(x) => x >= 0} onValue={(x) => x !== null && set(p.key, x)} onBadText={(e) => setBad((m) => ({ ...m, [p.key]: e }))} className={field} />
+                  <DecimalInput data-weld-field={p.key} value={typeof v === "number" ? v : 0} valid={(x) => (p.key === "angle" ? weldAngleOk(x, sym.kind, true) : x >= 0)} onValue={(x) => x !== null && set(p.key, x)} onBadText={(e) => setBad((m) => ({ ...m, [p.key]: e }))} className={field} />
+                  {/* VER6-SVAR-UHEL: mez úhlu podle typu značky (táž jako text a jádro) – hned u pole, OK zůstane zakázané */}
+                  {p.key === "angle" && bad.angle && <span data-weld-angle-rule className="block text-[11px] text-[#b91c1c]">{weldAngleRule(sym.kind, true)}</span>}
                 </label>
               );
             if (p.key === "process")

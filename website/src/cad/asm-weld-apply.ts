@@ -11,7 +11,7 @@
 import { apply3, flattenAssembly, invertPlacement, rotMatrix, transformPoint, type FlatComponent } from "./assembly";
 import { findComp, fmt, pt } from "./agent-asm";
 import { ensureBuilt, faceInfo, pathNames, type AsmEnv, type AsmResult } from "./asm-agent";
-import { asmWeldLine, asmWeldLines, mergeSym, WELD_DEFAULT, WELD_GAP_MAX, type AsmWeldCmd, type AsmWeldEnt } from "./asm-weld";
+import { asmWeldLine, asmWeldLines, checkAsmWeldAngle, mergeSym, WELD_DEFAULT, WELD_GAP_MAX, type AsmWeldCmd, type AsmWeldEnt } from "./asm-weld";
 import { asmWeldAllIssues } from "./asm-weld-check";
 import { symbolData, symbolText } from "./ext/weld-symbol";
 import { tr } from "./i18n";
@@ -116,6 +116,7 @@ export async function applyAsmWeld(d: CadDoc, cmd: AsmWeldCmd, env: AsmEnv): Pro
       return { doc, log: [tr("✓ značka svaru {0} „{1}“ smazána", cmd.ref, w.name ?? tr("Svar {0}", cmd.ref))], changed: true };
     }
     const next: AsmWeld = { ...w, sym: mergeSym(w.sym, cmd.sym), ...(cmd.name ? { name: cmd.name } : {}) };
+    checkAsmWeldAngle(next.sym); // VER6-SVAR-UHEL: `sestava svar 1 úhel 100` u značky ½V = ✗ (typ má uložená značka)
     const doc = { ...d, asmWelds: list.map((x) => (x === w ? next : x)) };
     return { doc, log: [tr("✓ značka svaru {0}", asmWeldLine(doc, next, cmd.ref - 1))], changed: true };
   }
@@ -124,6 +125,7 @@ export async function applyAsmWeld(d: CadDoc, cmd: AsmWeldCmd, env: AsmEnv): Pro
   if (A.id === B.id) throw new Error(tr("svar: obě strany spoje jsou komponenta „{0}“ – svar spojuje dvě různé komponenty", A.name));
   const log: string[] = [];
   const sym = mergeSym(WELD_DEFAULT(), cmd.sym);
+  checkAsmWeldAngle(sym);
   const toA = invertPlacement(A.placement);
   const toALocal = (p: Vec3) => r4(transformPoint(toA, p));
   const dirToA = (v: Vec3) => r4(unit(apply3(rotMatrix(toA.rotation), v)));

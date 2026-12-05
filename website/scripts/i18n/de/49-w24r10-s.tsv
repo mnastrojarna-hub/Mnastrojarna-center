@@ -4,5 +4,16 @@ spacingMode je step (krok mezi kusy) nebo total (celková délka), ne „{0}“	
 {0} {1} → {2} (převod na {3} – polohy kusů beze změny, jako formulář)	{0} {1} → {2} (umgerechnet auf {3} – Lage der Elemente unverändert, wie im Formular)
 celkovou délku	Gesamtlänge
 krok mezi kusy	Abstand zwischen Elementen
+bodový	Punkt
+děrový	Loch
+lemový	Bördel
+pružina „{0}“ je z materiálu {1}, díl má materiál {2} – hmotnost i razítko dílu počítají s materiálem {2}; návrh: pružinu jako samostatný díl (nový díl + pružina …, materiál převezme), nebo celý díl: materiál {3}	Feder „{0}“ ist aus {1}, das Teil hat den Werkstoff {2} – Masse und Schriftfeld des Teils rechnen mit {2}; Vorschlag: Feder als eigenes Teil (neues Teil + Feder …, übernimmt den Werkstoff) oder das ganze Teil: werkstoff {3}
+rozevření α	Öffnungswinkel α
+svar: {0}, ne {1}	Naht: {0}, nicht {1}
+úhel {0} – {1}	Winkel {0} – {1}
+úhel úpravy {0} ({1}) je 0 (bez údaje) až {2}°	Fugenwinkel {0} ({1}) ist 0 (keine Angabe) bis {2}°
+úhel úpravy {0} ({1}) je větší než 0 a nejvýš {2}°	Fugenwinkel {0} ({1}) ist größer als 0 und höchstens {2}°
+úhel úpravy je 0 (bez údaje) až {0}° (úkos β u ½V, ½Y, K, U, 2U, J, 2J nejvýš {1}°)	Fugenwinkel ist 0 (keine Angabe) bis {0}° (Flankenwinkel β bei ½V, ½Y, K, U, 2U, J, 2J höchstens {1}°)
+úkos β	Flankenwinkel β
 #!dynamic – texty kódů protokolu (src/cad/engine/codes.ts, tr(def.key)): mate.in-conflict
 vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat	Verknüpfung {0} {1} im Konflikt: {2} – baugruppe verknüpfung {0} unterdrücken | löschen

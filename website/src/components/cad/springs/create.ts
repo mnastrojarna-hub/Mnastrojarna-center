@@ -5,6 +5,7 @@
  */
 import { tr } from "@/cad/i18n";
 import { springDataAt, springDocMaterial, springPartMaterial } from "@/cad/springs";
+import { springMaterialNote } from "@/cad/springs/material-check";
 import { emptyDoc, uid, type CadDoc, type Feature } from "@/cad/types";
 import { openSpringWizard, type SpringTarget, type SpringWizardOpts } from "./spring-wizard";
 
@@ -40,8 +41,11 @@ export async function springFromTable(api: SpringFlowApi, opts: SpringWizardOpts
     // prázdný díl se stane pružinou – převezme i její materiál (hustota, razítko); díl s prvky si materiál ponechá
     // (jedno pravidlo s textem `pružina …` – springDocMaterial, RPL-SPRING-01)
     const mat = springDocMaterial(api.doc, f);
-    api.commit({ ...api.doc, ...(empty && mat ? { name: res.name, ...mat, materialBy: undefined } : {}), features: [...api.doc.features, f] });
-    api.flash(tr("{0} přidána do historie.", res.name));
+    const next = { ...api.doc, ...(empty && mat ? { name: res.name, ...mat, materialBy: undefined } : {}), features: [...api.doc.features, f] };
+    api.commit(next);
+    // VER6-PRUZINA-MATERIAL: díl s prvky si materiál ponechá – nesoulad tříd hláškou s návrhem (týž text jako text ⚠)
+    const note = springMaterialNote(next, f);
+    api.flash(note ? `${tr("{0} přidána do historie.", res.name)} ⚠ ${note}` : tr("{0} přidána do historie.", res.name));
   }
   return true;
 }

@@ -840,6 +840,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    ⚠ \`asm.weld-invalid\` u každé značky. Dotyk komponent spoje se hlídá i po změně polohy (\`sestava komponenta … v\`, vazba):
    \`sestava svary\` a \`kontrola sestava\` (\`welds.bad=N\`) dají ⚠ \`asm.weld-invalid\` s naměřenou vzdáleností a výstup výkresu
    sestavy je PRACOVNÍ s otevřeným bodem „značka svaru N: …“ (ne HOTOVO), dokud značku neopravíte nebo nesmažete.
+   **Úhel úpravy (vlna 24, kolo 10 – VER6-SVAR-UHEL; platí místo „0 až méně než 180°“ výše):** jedna mez s jádrem pro text
+   dílu i sestavy, formulář prvku, dialog Značka svaru i stavbu – rozevření α (V, Y, X a značky bez úkosu) nejvýš 150°, úkos β
+   (½V, ½Y, K, U, 2U, J, 2J) nejvýš 75°; v dílu větší než 0, ve značce sestavy 0 = bez údaje. ✗ hned při zápisu
+   (\`svar tupý V 179 …\`, \`sestava svar 1 úhel 100\` u značky ½V), ne až \`feature.failed\` stavby.
 8. \`sestava podsestava "A" "B" [jako "Vedení"]\` (vazby se převedou), \`sestava rozpustit "Vedení"\`;
    \`sestava upravit "Čep"\` → další řádky pracují s dílem (\`díra 3 skrz v 0 0\`…) → \`sestava hotovo\` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); \`sestava otevřít "Čep"\` = kopie v nové záložce.
@@ -1574,6 +1578,10 @@ místo délky \`L1 / L2\` lze sílu \`F1 / F2\` (poslední zadaná alternativa p
   – úhlová tuhost RM = E·d⁴/(3667·D·nef) [N·mm/°], napětí σq proti 0,7·Rm, vnitřní průměr při natočení (trn ≤ 0,9 ×).
 - **Talířová (DIN 2093)**: \`pružina talířová řada A|B|C De 40 [sloupec 4 2] [L2 19,2]\` (\`řada vlastní De … Di … t … h0 …\`) – sloupec
   4 talíře za sebou × 2 v sobě, síla podle Almena–László, varování nad 75 % h0.
+- **Materiál pružiny × materiál dílu (vlna 24, kolo 10 – VER6-PRUZINA-MATERIAL):** prázdný díl převezme materiál první pružiny
+  (třída + označení do razítka); díl, který už má jiné prvky, si materiál ponechá a nesoulad tříd (\`materiál 1.4310\` v ocelovém
+  dílu) = ⚠ \`spring.material-mismatch\` s návrhem (pružina jako samostatný díl, nebo \`materiál nerez\`); totéž hlásí průvodce
+  Tvorba › Pružina po vložení do dílu a formulář prvku pod tabulkou.
 - **Umístění** (všechny druhy): \`v x y z\`, \`osa X|Y|Z|-Z\` nebo vektor \`osa 0 0 -1\`, \`tvar 35\` = tvar stlačené tlačné pružiny
   (stoupání činných závitů se zmenší, výpočet zůstává pro L0), \`přidat|odebrat|průnik|nové\`, \`název "…"\`.
   Umístění z geometrie (vlna 24 kolo 3): \`upravit "Pružina 1" atRef={"kind":"edge","index":4,"at":"center"}\` (začátek osy ve středu
@@ -3339,6 +3347,7 @@ třídí. Nejčastější:
 | \`asm.stale-copy\` ⚠ | díl změněný po \`vložit\` (prvek, číslo, materiál, druh, výkres) – komponenta je kopie, změna se do sestavy sama nepromítne; hlásí se na řádku změny i u \`kusovník\`, listu sestavy a \`stav\` | \`sestava obnovit "X"\` (\`vše\`, \`údaje\`) |
 | \`mate.lost\` ✗ / ⚠ | plocha / hrana vazby po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení, komponenta stojí (✗ u kroku, který ji ztratil; ⚠ při \`stav\` a na konci běhu nad otevřeným dokumentem se ztracenou referencí – přísný režim zastaví) | \`sestava vazba N plocha b <plocha>\` / \`sestava vazba N smazat\` |
 | \`mate.in-conflict\` ⚠ | vazba sestavy v konfliktu s důvodem (např. uložená Drážka, jejíž oba konce jsou tatáž plocha) – při \`stav\`, \`kontrola sestava\` a na konci běhu nad načteným dokumentem (\`otevřít\`, \`--open\`, JSON řádek dokumentu); řádek „Vazby:“ stavu i text kontroly uvedou týž důvod jako \`sestava vazby\` | \`sestava vazba N potlačit\` / \`… smazat\`, nebo vazbu zadat znovu se správnými plochami |
+| \`spring.material-mismatch\` ⚠ | pružina z tabulky v dílu, který už má jiné prvky, je z materiálu jiné třídy než díl (\`pružina … materiál 1.4310\` v ocelovém dílu) – hmotnost i razítko dílu počítají s materiálem dílu | pružinu jako samostatný díl (\`nový díl\` + \`pružina …\` – prázdný díl materiál převezme), nebo \`materiál nerez\` |
 | \`mate.renumbered\` ℹ / \`mate.restored\` ℹ | táž plocha má po úpravě dílu jiné číslo / ztracená plocha je zpět (přesná shoda) | – |
 | \`bom.make-incomplete\` ⚠ / \`bom.docs\` ℹ | vyráběný díl bez čísla výkresu, výkresu nebo označení materiálu / souhrn dokumentace u výstupů sestavy („vyráběné 2 (bez výkresu 1), normálie 2, nakupované 0“) | \`výkres razítko číslo=…\` a \`materiál …\` v dílu, \`sestava obnovit\`, \`druh nakupovaný\` |
 | \`clash.thread\` ℹ, \`clash.underhead\` ℹ / \`clash.real\` ⚠ | \`kolize\`, \`kontrola sestava\` i \`pohyb … kolize\` (v poloze kroku) třídí stejně – geometricky v jádře (oddíl **Kolize šroub × závit** níže): šroub v závitové díře (průnik souosý s dírou v mezikruží díry) / prstenec u vstupu díry / skutečná kolize (i šroub v plném materiálu vedle děr, šroub mimo osu); v pohybu jeden ⚠ za každou dvojici dílů (první krok, počet kroků) | jen \`clash.real\` řešit; \`pohyb krok N\` vypíše kolize kroku |
