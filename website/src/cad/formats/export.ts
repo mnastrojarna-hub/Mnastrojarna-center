@@ -4,6 +4,7 @@ import * as r from "replicad";
 import type { ExportFormat } from "../types";
 import { write3MF, writeBinarySTL, writeGLB, writeOBJ, writeWRL, type NormalMesh } from "./mesh-io";
 import { markStepRefine, refinePcurves } from "./step-pcurves";
+import { exactStepSurfaces } from "./step-surfaces";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -98,22 +99,33 @@ const STEP_SCHEMA_AP214IS = 4;
  * (závit šroubovicí, šnekové kolo, průnik kopule…), se před zápisem zpřesní průmětem 3D křivky na plochu, hrany průsečnic
  * s geometrickou mezerou dostanou novou 3D křivku z přesných bodů průsečnice (formats/step-pcurves.ts) a hlavička souboru to uvede (FILE_DESCRIPTION, kontrola exportu to vypíše). Jedno místo pro
  * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mncad, menu). Díly bez té vady se nemění.
+ * Vlna 24 kolo 8 (xa): před zpřesněním se analytické plochy připraví tak, aby je zapisovač zapsal přesně a čtečka přečetla
+ * se stejným parametrem (formats/step-surfaces.ts): vřetenový anuloid (zaoblení u špičky kužele) jako rotační plocha
+ * s kružnicí místo aproximace, hrany na kružnici / elipse s rozsahem mimo [0, 2π) (šev koule po booleovské operaci)
+ * posunuté o násobek 2π. Geometrie ani topologie se nemění.
  */
 export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { refine?: boolean } = {}): Uint8Array {
   const oc = r.getOC() as unknown as StepOC;
   let ref: ReturnType<typeof refinePcurves> = null;
+  let surf: ReturnType<typeof exactStepSurfaces> = null;
   if (opts.refine !== false) {
     try {
-      ref = refinePcurves(shape);
+      surf = exactStepSurfaces(shape);
+    } catch {
+      surf = null;
+    }
+    try {
+      ref = refinePcurves(surf?.shape ?? shape);
     } catch {
       ref = null; // zpřesnění je jen vylepšení – zápis jde dál s původním tvarem
     }
   }
   try {
-    const bytes = writeStepRaw(oc, shape, ref?.shape ?? shape, onStage);
+    const bytes = writeStepRaw(oc, shape, ref?.shape ?? surf?.shape ?? shape, onStage);
     return ref ? markStepRefine(bytes, ref) : bytes;
   } finally {
     (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (surf?.shape as { delete?: () => void } | undefined)?.delete?.();
   }
 }
 
