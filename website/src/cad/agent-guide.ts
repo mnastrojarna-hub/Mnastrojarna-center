@@ -662,6 +662,7 @@ JSON → \`setDocument()\`. Prvek se zadává názvem v uvozovkách (\`"Díra 1"
 | --- | --- |
 | \`upravit <prvek> klíč=hodnota …\` (EN \`edit\`, DE \`bearbeiten\`; \`změnit\` / \`modify\` / \`ändern\`) | změní parametry prvku; klíče = pole prvku jako u \`prvek\` (\`diameter\`, \`size.0\`, \`extent={"kind":"toNext"}\`, \`sketchId="Skica 2"\`, \`mode=odebrat\`, \`název="…"\`), u rozšíření klíč nebo popisek parametru (\`úhel=90\`); bez klíčů vypíše parametry prvku |
 | \`upravit <prvek> {JSON záplata}\` | sloučí JSON do prvku (\`null\` pole odstraní) – \`upravit "Pole 1" {"count": 6, "skip": [2]}\` |
+| \`upravit "Pole 1" spacingMode=total\` (\`step\` · CZ \`celková\` / \`krok\`, DE \`gesamt\` / \`schritt\`) | lineární pole: rozteč jako celková délka / krok mezi kusy – hodnota se **převede jako ve formuláři** (5 ks rozteč 20 → celková 80), polohy kusů zůstanou; s \`spacing=…\` v témže příkazu platí zadaná hodnota |
 | \`upravit <prvek> plochy / hrany\` | \`edges=1;4\` (indexy jako u \`prvek\`), \`edges=E3;E7\` (popisky pro výběr), \`edges=vše\`, nebo pravidlem \`edges=horní;kruhové\` – pravidlo se vyhodnotí na tělese **před** prvkem a otisky výběru se spočtou znovu |
 | \`upravit <prvek> klíč==výraz\` | vazba parametru na proměnné (jako „=d*2“ v poli formuláře): \`upravit "Vysunutí 1" distance==h*2\`; číslo (\`distance=20\`) vazbu zruší |
 | \`potlačit <prvek> […]\` · \`zapnout <prvek> […]\` (EN \`suppress\` / \`unsuppress\`, DE \`unterdrücken\` / \`aktivieren\`) | potlačený prvek se nestaví |

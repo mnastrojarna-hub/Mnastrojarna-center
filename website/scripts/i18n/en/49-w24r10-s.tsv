@@ -1,0 +1,6 @@
+# vlna 24 kolo 10 – stopa s10 (text, sestava, pohyb)
+spacingMode je step (krok mezi kusy) nebo total (celková délka), ne „{0}“	spacingMode is step (spacing between instances) or total (overall length), not “{0}”
+{0} je vázaná na proměnné ({1}) – se změnou spacingMode zadejte i novou hodnotu ({0}==výraz nebo číslo)	{0} is bound to variables ({1}) – when changing spacingMode, also enter the new value ({0}==expression or a number)
+{0} {1} → {2} (převod na {3} – polohy kusů beze změny, jako formulář)	{0} {1} → {2} (converted to {3} – instance positions unchanged, as in the form)
+celkovou délku	overall length
+krok mezi kusy	spacing between instances

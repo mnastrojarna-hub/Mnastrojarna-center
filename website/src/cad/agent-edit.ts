@@ -28,6 +28,7 @@ import { measureDim } from "./sketch-solver";
 import { offsetEntity } from "./sketch-ops";
 import { isSplineTangentKey, patchSplineTangentKey } from "./agent-surfaces";
 import { changedHoleKeys, holeFieldRules } from "./agent-hole";
+import { spacingModeEdit, spacingModeOf } from "./pattern-spacing";
 import { chainOf, offsetChain, projectModelLines, type ChainSeg } from "./sketch-tools";
 import { applySketchTool, parseSketchToolLine, type SketchToolCmd, type SketchToolEnv } from "./agent-sketch-tools";
 import { uid, type CadDoc, type Config, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type Vec2, type Vec3 } from "./types";
@@ -775,10 +776,18 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     if (!hit || (sketchOnly && hit.type !== "sketch")) throw new Error(tr("„{0}“ před prvkem „{1}“ není – {2}: {3}", v, f0.name, sketchOnly ? tr("skici") : tr("prvky"), nameList({ ...doc, features: doc.features.slice(0, i) }, (x) => !sketchOnly || x.type === "sketch")));
     return hit.id;
   };
+  /** pole zadaná tímto příkazem (první úroveň) – lineární pole: změna spacingMode bez nové rozteče rozteč převede */
+  const explicit = new Set<string>();
   if (cmd.patch) {
     for (const k of ["id", "type", "ext"]) if (k in cmd.patch && cmd.patch[k] !== rec[k]) throw new Error(tr("id, typ a druh rozšíření prvku nelze měnit – smažte prvek a vytvořte nový"));
     const prev = clone(rec);
     mergePatch(rec, cmd.patch);
+    for (const k of Object.keys(cmd.patch)) explicit.add(k);
+    if (f.type === "pattern" && "spacingMode" in cmd.patch && cmd.patch.spacingMode != null) {
+      const m = spacingModeOf(cmd.patch.spacingMode);
+      if (!m) throw new Error(tr("spacingMode je step (krok mezi kusy) nebo total (celková délka), ne „{0}“", String(cmd.patch.spacingMode)));
+      rec.spacingMode = m;
+    }
     for (const k of Object.keys(cmd.patch)) changes.push(`${k} ${show(prev[k], doc)} → ${show(rec[k], doc)}`);
     for (const fd of fields)
       if (getAt(cmd.patch, fd.path) !== undefined) {
@@ -814,6 +823,7 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
       if (!(path[0] in rec) && !OPTIONAL_KEYS.has(path[0])) throw new Error(tr("„{0}“ není parametr prvku „{1}“ ({2}) – parametry: {3}", key0, f.name, f.type, Object.keys(rec).filter((k) => !["id", "name", "type"].includes(k) && !/Sigs\d?$/.test(k)).join(", ")));
     }
     const pathStr = path.join(".");
+    explicit.add(path[0]);
     const bindKey = `${f.id}:${pathStr}`;
     let old = getAt(rec, path);
     // vázaný parametr: platná hodnota je podle výrazu (uložené číslo může být starší)
@@ -875,7 +885,11 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     else if (pathStr === "featureId") v = refTo(v, false);
     else if (pathStr === "featureIds") v = (Array.isArray(v) ? v : [v]).map((x) => refTo(x, false));
     else if (pathStr === "mode") v = modeOf(v);
-    else if (EXTRUDE_EDIT_FIELDS.has(pathStr)) v = extrudeFieldValue(pathStr, v, key0); // rohy / břit úkosu, výška kolmo (agent-extr.ts)
+    else if (pathStr === "spacingMode" && f.type === "pattern") {
+      const m = spacingModeOf(v);
+      if (!m) throw new Error(tr("spacingMode je step (krok mezi kusy) nebo total (celková délka), ne „{0}“", raw.trim()));
+      v = m;
+    } else if (EXTRUDE_EDIT_FIELDS.has(pathStr)) v = extrudeFieldValue(pathStr, v, key0); // rohy / břit úkosu, výška kolmo (agent-extr.ts)
     // typ hodnoty musí sedět s dosavadní (číslo za číslo, vektor za vektor)
     if (!rules.some((r) => r.path.join(".") === pathStr)) {
       if (typeof old === "number" && typeof v !== "number") throw new Error(tr("„{0}“ čeká číslo (dosud {1}), zadáno „{2}“", key0, show(old), raw));
@@ -889,6 +903,22 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
       changes.push(tr("vazba {0} = {1} zrušena", pathStr, bindings[bindKey]));
       delete bindings[bindKey];
       bindChanged = true;
+    }
+  }
+  // lineární pole: jiný režim vzdálenosti (Krok mezi kusy ↔ Celková délka) bez nové rozteče = převod stejnou funkcí jako formulář
+  // (pattern-spacing.ts) – polohy kusů se nezmění (VER6-U6-TEXT; dřív se z rozteče 20 tiše stala celková délka 20)
+  if (f.type === "pattern" && f0.type === "pattern" && f.kind === "linear" && f0.kind === "linear") {
+    const conv = spacingModeEdit(f0, f, explicit);
+    if (conv) {
+      for (const k of ["spacing", "spacing2"] as const)
+        if (conv[k] !== undefined && bindings[`${f.id}:${k}`] !== undefined)
+          throw new Error(tr("{0} je vázaná na proměnné ({1}) – se změnou spacingMode zadejte i novou hodnotu ({0}==výraz nebo číslo)", k, bindings[`${f.id}:${k}`]));
+      const n = (v: number | undefined) => (v === undefined ? "–" : fmt(v));
+      for (const k of ["spacing", "spacing2"] as const)
+        if (conv[k] !== undefined) {
+          changes.push(tr("{0} {1} → {2} (převod na {3} – polohy kusů beze změny, jako formulář)", k, n(f[k] ?? (k === "spacing2" ? f.spacing : undefined)), n(conv[k]), f.spacingMode === "total" ? tr("celkovou délku") : tr("krok mezi kusy")));
+          f[k] = conv[k];
+        }
     }
   }
   // pravidla ploch / hran nad tělesem PŘED prvkem (stejně jako „Ze seznamu…“ a výběr pravidlem při vzniku prvku)

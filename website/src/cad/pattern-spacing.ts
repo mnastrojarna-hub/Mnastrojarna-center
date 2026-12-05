@@ -20,3 +20,34 @@ export function spacingModePatch(f: LinearSpacing, to: SpacingMode): { spacingMo
   if (n2 > 1) out.spacing2 = r6(conv(f.spacing2 ?? f.spacing, n2, to));
   return out;
 }
+
+/** slova pro režim vzdálenosti v textu (CZ / EN / DE, bez diakritiky a velikosti písmen) – jiné slovo = chyba, ne tichá oprava */
+const MODE_WORDS: Record<string, SpacingMode> = Object.fromEntries([
+  ...["step", "krok", "roztec", "pitch", "schritt", "teilung", "abstand"].map((w) => [w, "step" as const]),
+  ...["total", "celkem", "celkova", "celkovadelka", "overall", "gesamt", "gesamtlange", "gesamtlaenge"].map((w) => [w, "total" as const]),
+]);
+const foldWord = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[\s_-]+/g, "");
+/** hodnota spacingMode zadaná textem / JSON → step | total, jinak null */
+export function spacingModeOf(v: unknown): SpacingMode | null {
+  return typeof v === "string" ? (MODE_WORDS[foldWord(v)] ?? null) : null;
+}
+
+/**
+ * Úprava lineárního pole textem, CLI, HTTP, JSON řádkem i window.mncad (agent-edit.ts – `upravit "Pole 1" spacingMode=total`):
+ * změna režimu vzdálenosti BEZ nové hodnoty rozteče převede rozteč stejnou funkcí jako formulář (spacingModePatch), takže
+ * polohy kusů zůstanou (VER6-U6-TEXT, vlna 24 kolo 10 – dřív text jen přepnul režim a z rozteče 20 se tiše stala celková
+ * délka 20). Kdo v tomtéž příkazu zadá i spacing / spacing2, myslí novou hodnotu – ta se nepřevádí.
+ * `before` = prvek před úpravou, `after` = po úpravě (s novým spacingMode), `explicit` = pole zadaná v příkazu.
+ * Vrátí změny k zapsání do prvku (null = nic převádět).
+ */
+export function spacingModeEdit(before: LinearSpacing, after: LinearSpacing, explicit: ReadonlySet<string>): { spacing?: number; spacing2?: number } | null {
+  const from: SpacingMode = before.spacingMode ?? "step";
+  const to: SpacingMode = after.spacingMode ?? "step";
+  if (from === to) return null;
+  // počty kusů platné po úpravě (počet změněný týmž příkazem: rozteč dosud znamenala krok / celkovou délku podle starého režimu)
+  const p = spacingModePatch({ ...after, spacingMode: from, spacing: explicit.has("spacing") ? before.spacing : after.spacing, spacing2: explicit.has("spacing2") ? before.spacing2 : after.spacing2 }, to);
+  const out: { spacing?: number; spacing2?: number } = {};
+  if (!explicit.has("spacing") && p.spacing !== undefined) out.spacing = p.spacing;
+  if (!explicit.has("spacing2") && p.spacing2 !== undefined) out.spacing2 = p.spacing2;
+  return Object.keys(out).length ? out : null;
+}
