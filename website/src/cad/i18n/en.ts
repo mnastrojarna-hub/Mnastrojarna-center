@@ -4608,6 +4608,7 @@ export const EN: Record<string, string> = {
  "konce": "ends",
  "Konce a uložení": "Ends and seating",
  "konce drátu pružiny {0} (určuje pružina – tabulka pružiny)": "spring wire ends {0} (defined by the spring – spring table)",
+ "konce šroubovice {0} (určuje prvek šroubovice na tělese)": "helix ends {0} (defined by the helix feature on the body)",
  "Koncovka 1": "End cap 1",
  "Koncovka 2": "End cap 2",
  "koncový bod": "endpoint",

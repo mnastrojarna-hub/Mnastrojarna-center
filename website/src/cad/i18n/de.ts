@@ -4608,6 +4608,7 @@ export const DE: Record<string, string> = {
  "konce": "Enden",
  "Konce a uložení": "Enden und Lagerung",
  "konce drátu pružiny {0} (určuje pružina – tabulka pružiny)": "Drahtenden der Feder {0} (bestimmt durch die Feder – Federtabelle)",
+ "konce šroubovice {0} (určuje prvek šroubovice na tělese)": "Wendelenden {0} (bestimmt durch das Wendel-Feature am Körper)",
  "Koncovka 1": "Endkappe 1",
  "Koncovka 2": "Endkappe 2",
  "koncový bod": "Endpunkt",

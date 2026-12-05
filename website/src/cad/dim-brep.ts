@@ -21,11 +21,12 @@
 import { gearProfile } from "./gears/data";
 import type { GearData } from "./gears/types";
 import { isSpringExt } from "./springs/registry";
+import { drawnSpringIndices } from "./drawing-doc";
 import { tr } from "./i18n";
 import type { GBox, GCone, GCyl, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
 import type { CheckView, DimReq, Facts } from "./dim-complete";
 import { angLabel, angNominal, type AngReq } from "./dim-angles";
-import type { Vec2, Vec3 } from "./types";
+import type { CadDoc, Vec2, Vec3 } from "./types";
 
 /** odkaz položky kontroly na plochy výsledného tělesa (F = index + 1, jako `funkční F7`) */
 export type BrepRef = {
@@ -161,7 +162,7 @@ export function isEnvelope(c: GCyl, box: readonly [Vec3, Vec3], teeth: readonly 
  * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“). Položkám celkových rozměrů z `hist` napříč
  * osou obalového Ø doplní `coax` (id položky toho Ø – vlna 24, kolo 6).
  */
-export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; drafts?: readonly { name: string; a: number }[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; helix?: readonly number[]; drafts?: readonly { name: string; a: number }[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
   const unchecked: string[] = [];
   const holes = historyHoles(hist);
@@ -328,7 +329,10 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   };
   // konce drátu pružiny (REG4-2-2, RPL-67): malé rovinné plochy (řez drátu – šikmo o úhel stoupání, u oček i kolmo) určuje
   // pružina a její tabulka (EN ISO 2162-2), ne kóty úhlu a polohy; broušené konce tlačné pružiny jsou velké (zůstávají)
-  const wireD = Math.max(0, ...(names.wire ?? []));
+  // šroubovice přidaná na těleso (chod šneku z normálií, oblý závit – ne pružina, int4 souhra vd2 × šnek): konce chodu
+  // určuje týž prvek, ale nejsou to konce drátu pružiny (list šneku pružinu neuvádí)
+  const wireD = Math.max(0, ...(names.wire ?? []), ...(names.helix ?? []));
+  const springWire = (names.wire ?? []).length > 0;
   const wireEnds: number[] = [];
   const draftGroups = new Map<string, { a: number; names: string[]; planes: GPlane[] }>();
   for (const p of g.planes) {
@@ -556,7 +560,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const a0 = alts[0];
     reqs.push({ id: `brep:oblpos:${p.face}`, kind: "pos", label: tr("poloha šikmé plochy {0} – {1} {2}", facesText([p.face]), AXN[a0.k], fmt(a0.c)), source: SRC(), dim: "lin", value: a0.c, axis: a0.k, at: [a0.c], point: a0.point, oblPos: alts.map(({ k, c, o }) => ({ k, c, o })), entity: { t: "plane", faces: [p.face] }, status: "missing" });
   }
-  if (wireEnds.length) unchecked.push(tr("konce drátu pružiny {0} (určuje pružina – tabulka pružiny)", facesText(wireEnds)));
+  if (wireEnds.length) unchecked.push(springWire ? tr("konce drátu pružiny {0} (určuje pružina – tabulka pružiny)", facesText(wireEnds)) : tr("konce šroubovice {0} (určuje prvek šroubovice na tělese)", facesText(wireEnds)));
   if (coneOblique.length) unchecked.push(tr("kuželové plochy {0} (průměry a délka kužele)", facesText(coneOblique)));
   const flat = taper.filter((f) => !taperCones.some((c) => c.face === f));
   if (flat.length) unchecked.push(tr("kuželové plochy {0} (úhel a průměry kužele)", facesText(flat)));
@@ -919,7 +923,7 @@ function viewOf(q: DimReq, views: readonly CheckView[]): string | undefined {
 export const replacedByBrep = (q: DimReq): boolean => q.id.startsWith("v:") && q.dim !== "thread";
 
 /** názvy prvků Zaoblení / Sražení podle hodnoty (popisek položky z tělesa) */
-export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[]; forms: FormInfo[]; wire: number[]; drafts: { name: string; a: number }[] } {
+export function featureNames(doc: { features: readonly { type: string; name: string; suppressed?: boolean; radius?: number; distance?: number; ext?: string; data?: unknown; draftAngle?: number; angle?: number }[] }): { fillet: Map<number, string>; chamfer: Map<number, string>; teeth: { tip: number; root: number; name: string }[]; fixedAng: number[]; forms: FormInfo[]; wire: number[]; helix: number[]; drafts: { name: string; a: number }[] } {
   const fillet = new Map<number, string>();
   const chamfer = new Map<number, string>();
   const teeth: { tip: number; root: number; name: string }[] = [];
@@ -928,15 +932,18 @@ export function featureNames(doc: { features: readonly { type: string; name: str
   const forms: FormInfo[] = [];
   /** průměry drátu pružin (REG4-2-2): spring.* (data.d) a šroubovice „spring“ (wire) */
   const wire: number[] = [];
+  /** šroubovice přidaná na těleso, které už materiál má (chod šneku, oblý závit, vinutí na dílu) – není pružina (drawing-doc) */
+  const helix: number[] = [];
+  const drawn = drawnSpringIndices(doc as unknown as Pick<CadDoc, "features">);
   const drafts: { name: string; a: number }[] = [];
-  for (const f of doc.features) {
+  for (const [i, f] of doc.features.entries()) {
     if (f.suppressed) continue;
     if (f.type === "ext" && f.ext && isSpringExt(f.ext) && f.ext !== "spring.disc") {
       const d = (f.data ?? {}) as { d?: number };
       if (typeof d.d === "number" && d.d > 0) wire.push(d.d);
     }
     const fw = (f as { wire?: unknown }).wire;
-    if (f.type === "spring" && typeof fw === "number") wire.push(fw);
+    if (f.type === "spring" && typeof fw === "number") (drawn.has(i) || (f as { mode?: unknown }).mode !== "add" ? wire : helix).push(fw);
     // prolis plechu (R4O1-10): průměr u plochy plechu a hloubka – osy a dno najde těleso (formAxes)
     if (f.type === "ext" && f.ext === "sheet.dimple") {
       const d = (f.data ?? {}) as { diameter?: number; height?: number };
@@ -965,7 +972,7 @@ export function featureNames(doc: { features: readonly { type: string; name: str
     if (f.type === "fillet" && typeof f.radius === "number") fillet.set(f.radius, fillet.has(f.radius) ? `${fillet.get(f.radius)}, ${f.name}` : f.name);
     if (f.type === "chamfer" && typeof f.distance === "number") chamfer.set(f.distance, chamfer.has(f.distance) ? `${chamfer.get(f.distance)}, ${f.name}` : f.name);
   }
-  return { fillet, chamfer, teeth, fixedAng, forms, wire, drafts };
+  return { fillet, chamfer, teeth, fixedAng, forms, wire, helix, drafts };
 }
 
 /** značka rovnoměrného rozmístění v popisu skupiny děr („rovnoměrně“ / EN „EQS“ / DE „gleichmäßig“) */
