@@ -29,6 +29,9 @@ const err = (t: string) => parseAgentText(t).errors[0]?.message ?? "";
 const ok = (t: string) => expect(parseAgentText(t).errors, t).toEqual([]);
 
 const SETUP = ['nový díl "Deska"', "kvádr 60 40 10", 'nový díl "Sloupek"', "kvádr 10 10 40", 'nová sestava "Svarek"', 'vložit "Deska" ukotvit', 'vložit "Sloupek" v 25 15 10', 'sestava svar "Deska" "Sloupek" koutový a5 délka 20'];
+// list sestavy agenta potřebuje výkres každého vyráběného dílu (R22, int3 – jinak ✗ drawing.asm-incomplete a export odmítnut):
+// souhra kola 6 (int4) – výstup výkresu sestavy se tu posuzuje až s výkresy dílů, aby PRACOVNÍ způsobila značka svaru
+const PART_DRAWINGS = ["výkresy dílů", 'záložka "Svarek"', "sestava obnovit vše"];
 
 describe("R4O2-4 – zápis textem: sestava svar a svar v dílu, stejná pravidla a stejný text", () => {
   it("metoda mimo ISO 4063, velikost 0 a úhel ≥ 180° = ✗ (nová značka i úprava)", () => {
@@ -84,7 +87,7 @@ describe("R4O2-5 – uložená data značky se přepočtou (bez tiché normaliza
 describe("R4O2-5, R4O2-6 – engine: výpis, kontrola sestava, načtení JSON a výstup výkresu", () => {
   it("po přesunu komponenty: sestava svary / kontrola sestava ⚠ bez dotyku, výkres PRACOVNÍ (ne HOTOVO)", async () => {
     const ws = new MemoryWorkspace();
-    const r = await runScript(ws, [...SETUP, "sestava svary", 'sestava komponenta "Sloupek" v 200 0 0', "sestava svary", "kontrola sestava", "výkres export pdf"].join("\n"), host());
+    const r = await runScript(ws, [...SETUP, "sestava svary", 'sestava komponenta "Sloupek" v 200 0 0', "sestava svary", "kontrola sestava", ...PART_DRAWINGS, "výkres export pdf"].join("\n"), host());
     const full = formatFull(r);
     // před přesunem bez nálezu
     expect(r.entries.filter((e) => entryLines(e).includes(9) && e.code === "asm.weld-invalid")).toEqual([]);
@@ -92,13 +95,14 @@ describe("R4O2-5, R4O2-6 – engine: výpis, kontrola sestava, načtení JSON a 
     expect(at(11)).toEqual([expect.stringMatching(/^warn značka svaru 1 „Svar 1“: komponenty „Deska“ a „Sloupek“ se nedotýkají – vzdálenost (≥ )?\d+(,\d+)? mm \(nejvýš 3 mm\)/)]);
     expect(at(12)).toEqual(at(11));
     expect(full).toMatch(/= L12 check "Svarek" asm .*welds\.bad=1/);
-    expect(full).toMatch(/⚠ L13 drawing\.output-working .*značka svaru 1 „Svar 1“: komponenty „Deska“ a „Sloupek“ se nedotýkají/);
+    expect(full).not.toMatch(/drawing\.asm-incomplete/);
+    expect(full).toMatch(/⚠ L16 drawing\.output-working .*značka svaru 1 „Svar 1“: komponenty „Deska“ a „Sloupek“ se nedotýkají/);
     expect(full).not.toMatch(/drawing\.output-ready/);
   }, 240_000);
 
   it("podvržený JSON dokument: ⚠ u každé značky při načtení, výpis i výstup výkresu PRACOVNÍ", async () => {
     const ws = new MemoryWorkspace();
-    await runScript(ws, SETUP.join("\n"), host());
+    await runScript(ws, [...SETUP, ...PART_DRAWINGS].join("\n"), host());
     const good = ws.present();
     expect(good.asmWelds?.length).toBe(1);
     const bad = { kind: "fillet", size: -4, prefix: "s", angle: 400, count: 0, process: "abc", length: 20 };
@@ -110,13 +114,15 @@ describe("R4O2-5, R4O2-6 – engine: výpis, kontrola sestava, načtení JSON a 
     expect(l1[0].text).toMatch(/značka svaru 1 „Svar 1“: velikost -4 – musí být větší než 0; .*metoda „abc“/);
     expect(l1[1].text).toMatch(/značka svaru 2 „Svar 2“: .*týž spoj „Deska“ × „Sloupek“ jako značka 1/);
     expect(r.entries.filter((e) => entryLines(e).includes(2) && e.code === "asm.weld-invalid").map((e) => e.text)).toEqual(l1.map((e) => e.text));
+    expect(full).not.toMatch(/drawing\.asm-incomplete/);
     expect(full).toMatch(/⚠ L3 drawing\.output-working .*značka svaru 1 „Svar 1“: velikost -4/);
     expect(full).not.toMatch(/drawing\.output-ready/);
   }, 240_000);
 });
 
 describe("GUI – otevřené body výstupu výkresu (docOpenPoints) bez enginu", () => {
-  const src = (name: string) => ({ kind: "part", doc: { app: "mnastrojarna-cad", version: 2, kind: "part", name, material: "ocel", features: [] } });
+  // vyráběný díl s výkresem a číslem (jinak je otevřeným bodem i bom.make-incomplete – vk2, R21; souhra kola 6 int4)
+  const src = (name: string) => ({ kind: "part", doc: { app: "mnastrojarna-cad", version: 2, kind: "part", name, material: "ocel", features: [], props: { number: `N-${name}` }, drawings: [{ id: `d-${name}`, name: "List 1", options: {}, meta: {}, annotations: [] }] } });
   const doc = { kind: "assembly", name: "S", features: [], components: [{ id: "A", name: "Deska", source: src("Deska") }, { id: "B", name: "Sloupek", source: src("Sloupek") }], asmWelds: [{ id: "w1", a: "A", b: "B", sym: WELD_DEFAULT() }] } as unknown as CadDoc;
   it("data značky bez jádra; dotyk přes clearance aplikace (cad.clearance)", async () => {
     expect(await docOpenPoints(doc)).toEqual([]);
