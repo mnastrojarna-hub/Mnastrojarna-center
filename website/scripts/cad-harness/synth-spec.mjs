@@ -399,8 +399,9 @@ export const PART_SHEETS = ["base", "die", "stripper", "holder", "backing", "top
 const LARGE_PLATE_SHEET = "A2 měřítko 1:2";
 const PART_SHEET_FORMAT = { base: LARGE_PLATE_SHEET, stripper: LARGE_PLATE_SHEET, top: LARGE_PLATE_SHEET, plate: "A0 měřítko 10:1" };
 export const partSheetFormat = (part) => PART_SHEET_FORMAT[part] ?? "A3";
-const PART_SHEET_VIEWS = { holder: ["přední", "horní", "spodní", "iso"], plate: ["přední", "horní"] };
-export const partSheetViews = (part) => PART_SHEET_VIEWS[part] ?? ["přední", "horní", "iso"];
+const ISO_PLATE_VIEWS = ["přední", "horní", "iso"];
+const PART_SHEET_VIEWS = { base: ISO_PLATE_VIEWS, die: ISO_PLATE_VIEWS, holder: ["přední", "horní", "spodní", "iso"] };
+export const partSheetViews = (part) => PART_SHEET_VIEWS[part] ?? ["přední", "horní"];
 const PART_SHEET_DETAILS = {
   stripper: ["výkres dokótovat"],
   plate: [
