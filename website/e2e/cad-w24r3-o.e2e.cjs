@@ -44,6 +44,8 @@ const PLATE = [
   'výkres kóta vodorovně pohled horní 0 45 80 45', 'výkres kóta svisle pohled horní 80 0 80 45',
   'výkres kóta průměr pohled horní střed 20 15 r 4', 'výkres kóta průměr pohled horní střed 80 45 r 4',
   'výkres kóta vodorovně pohled přední 0 0 100 0', 'výkres kóta vodorovně pohled přední 0 20 20 20', 'výkres kóta vodorovně pohled přední 0 20 80 20',
+  // Stejné délky v nárysu jsou pomocné, aby neduplikovaly určující kóty v půdorysu (R18d).
+  'výkres upravit a10 pomocná=ano', 'výkres upravit a11 pomocná=ano', 'výkres upravit a12 pomocná=ano',
   'výkres ověřit výstup pdf', 'výkres ověřit výstup dxf',
 ].join('\n');
 
