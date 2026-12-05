@@ -32,7 +32,7 @@ const errs = (r: RunReport, code: string) => codes(r, code).filter((e) => e.leve
 const pdfs = (files: ReturnType<typeof memoryFileSink>) => [...files.files.keys()].filter((n) => n.endsWith(".pdf"));
 
 /** dva vyráběné díly bez výkresu a sestava s listem (kusovník a pozice ano – obsah listu je úplný) */
-const ASM = ['nový díl "Deska R22"', "kvádr 100 60 12", 'nový díl "Čep R22"', "válec 20 30", 'nová sestava "Stojan R22"', 'vložit "Deska R22" v 0 0 0 ukotvit jako "D1"', 'vložit "Čep R22" v 25 30 12 jako "K1"', "výkres A3 pohledy přední,iso", "výkres kusovník ano"];
+const ASM = ['nový díl "Deska R22"', "kvádr 100 60 12", 'nový díl "Čep R22"', "válec 20 30", 'nová sestava "Stojan R22"', 'vložit "Deska R22" v 0 0 0 ukotvit jako "D1"', 'vložit "Čep R22" v 25 30 12 jako "K1"', "výkres A3 pohledy přední,horní,iso", "výkres kusovník ano"]; // kolo 6 (vk2 R4O1-15, int4): + horní – list sestavy jen přední + iso = ✗ celkové rozměry 2/3
 
 describe("vlna 24 kolo 4 – R22: list sestavy bez výkresů dílů, jeden verdikt (engine + jádro)", async () => {
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.join(FONTS, name))).buffer });
