@@ -41,8 +41,10 @@ test("synth-tool.txt has the content of design 10.1", () => {
   // The A1 assembly sheet projects the assembly. Each manufactured part gets its own drawing document before insertion.
   assert.equal(count(/^výkres list nový /), 0);
   assert.equal(count(/^výkres model /), 0);
-  assert.equal(count(/^výkres A3 pohledy přední,horní,iso$/), 6);
-  assert.equal(count(/^výkres A2 měřítko 1:2 pohledy přední,horní,iso$/), 3, "the 320 × 220 plates need A2 at 1:2");
+  assert.equal(count(/^výkres A3 pohledy přední,horní,iso$/), 1, "die plate");
+  assert.equal(count(/^výkres A3 pohledy přední,horní$/), 5);
+  assert.equal(count(/^výkres A2 měřítko 1:2 pohledy přední,horní,iso$/), 1, "base plate");
+  assert.equal(count(/^výkres A2 měřítko 1:2 pohledy přední,horní$/), 2, "stripper and top plates");
   assert.equal(count(/^výkres A0 měřítko 10:1 pohledy přední,horní$/), 1, "name plate: the short engraved edges can anchor the angles");
   assert.equal(count(/^výkres A3 pohledy přední,horní,spodní,iso$/), 1, "holder plate: counterbores from below need the bottom view");
   assert.equal(count(/^kótovat chytře$/), 11, "Chytré kóty on every manufactured part sheet");
