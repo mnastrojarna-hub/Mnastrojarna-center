@@ -1,9 +1,9 @@
 # Cheat sheet for AI agents – Mnástrojárna CAD
 
-Full guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · search: `help search tabs` · feature fields: `feature help hole`
+Policy and reports: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
 Without a browser: `mncad run script.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · in a browser `await window.mncad.run(text)`
 Log MNCAD/1: ✗ error · ⚠ warning · ℹ note · = listing · D document · F file · O link. mm and °, Z up, `#` comment, lines and JSON can be mixed.
-The commands of this sheet run one after another as one script (plate → pin → assembly → drawing); after “Elsewhere:” come independent samples.
+Run the commands as one script. “Elsewhere:” marks independent examples.
 
 ## Documents and tabs
 `new part "Plate"` · `new assembly "Tool"` · `tabs` · `tab "Plate"` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only (inserting again = another instance). Elsewhere: `close tab`

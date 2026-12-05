@@ -4,7 +4,7 @@
  * `otevřít` přes FileSource, protokol konzole vs. JSON, generace jádra a nové postavení dílu pro plochy vazeb.
  * Parita se skutečným jádrem: parity.test.ts.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseOpenLine } from "../agent-open";
 import { sourceKey } from "../assembly";
 import type { BuildResult, CadDoc, ComponentSource } from "../types";
@@ -14,7 +14,7 @@ import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
 import type { KernelApi } from "./kernel";
 import { MemoryWorkspace } from "./memory-workspace";
 import { drawExtras, presentStatusText } from "./asm-status";
-import { finalizeReport, formatConsole, formatFull, formatShort, GRAMMAR } from "./protocol";
+import { entryLines, finalizeReport, formatConsole, formatFull, formatShort, GRAMMAR } from "./protocol";
 import type { RunReport } from "./protocol-types";
 import { runScript } from "./run";
 
@@ -170,6 +170,15 @@ describe("stav vazeb a kolizí podle dokumentu (klíč = id dokumentu záložky)
 });
 
 describe("otevřít \"soubor\" (FileSource)", () => {
+  const plate: CadDoc = { ...emptyDoc("Zkušební díl"), features: [{ id: "b", name: "Kvádr 1", type: "box", size: [10, 10, 10], position: [0, 0, 0], centered: false, mode: "new" }] };
+  const files = { "zkusebni.mncad": new TextEncoder().encode(JSON.stringify(plate)) };
+  const open = 'otevřít "zkusebni.mncad"';
+  const rejected = (doc: CadDoc): BuildResult => {
+    const r = result(doc);
+    return { ...r, status: r.status.map((s) => ({ ...s, warning: "Výsledné těleso je neplatné" })), metrics: r.metrics && { ...r.metrics, valid: false } };
+  };
+  const rejectedParts = (parts: Parameters<KernelApi["asmParts"]>[0]) => parts.map(({ key, source }) => ({ key, result: rejected(source.kind === "part" ? source.doc : emptyDoc()) }));
+
   it("rozbor CS / EN / DE", () => {
     expect(parseOpenLine('otevřít "deska.mncad"')).toBe("deska.mncad");
     expect(parseOpenLine("open plate.step")).toBe("plate.step");
@@ -200,6 +209,91 @@ describe("otevřít \"soubor\" (FileSource)", () => {
     expect(ws.present().name).toBe("díl");
     expect(f).toMatchObject({ type: "import", format: "step", fileName: "díl.step" });
     expect(f.data).toMatch(/^mnblob:/);
+  });
+
+  it.each([false, true])("přísné otevření čeká na stavbu a zastaví před výstupy i novou záložkou (převzetí: %s)", async (reuse) => {
+    const ws = new MemoryWorkspace();
+    const sink = memoryFileSink();
+    const clipboard = vi.fn(async () => true);
+    const started: number[] = [];
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const asmParts = vi.fn(async (parts: Parameters<KernelApi["asmParts"]>[0]) => {
+      await pending;
+      return rejectedParts(parts);
+    });
+    const { kernel } = fakeKernel({ build: async (doc: CadDoc) => rejected(doc), asmParts });
+    const host = { ...hostOf(kernel, files), files: sink, share: { base: "https://cad.invalid/cad", store: null }, ui: { clipboard } };
+    if (reuse) {
+      const prior = await runScript(ws, open, host);
+      expect(prior.entries).toContainEqual(expect.objectContaining({ line: 1, code: "feature.warning" }));
+    }
+    const oldTab = reuse ? ws.tabs().find((tab) => tab.title === plate.name)?.id : undefined;
+    const run = runScript(ws, ["přísně", open, "export skript", "sdílet odkazem", "nový díl PoKontrole", "stav"].join("\n"), host, {
+      hooks: { opStart: (line) => { if (line !== null) started.push(line); } },
+    });
+    let startedWhileChecking: number[] = [];
+    try {
+      await vi.waitFor(() => expect(asmParts).toHaveBeenCalledOnce());
+      startedWhileChecking = [...started];
+    } finally {
+      release();
+    }
+    const r = await run;
+    expect(startedWhileChecking).toEqual([1, 2]);
+    expect(started).toEqual([1, 2]);
+    expect(r.stopped).toEqual({ line: 2, code: "feature.warning" });
+    expect(r.entries.every((e) => e.line === null || e.line <= 2)).toBe(true);
+    expect(sink.files.size).toBe(0);
+    expect(clipboard).not.toHaveBeenCalled();
+    expect(titles(ws)).toEqual([plate.name]);
+    if (reuse) {
+      expect(ws.tabs()[0].id).toBe(oldTab);
+      expect(r.entries).toContainEqual(expect.objectContaining({ line: 2, code: "doc.reused" }));
+    }
+  });
+
+  it("po přísném otevření platného dílu se pokračuje až po ověření", async () => {
+    const { kernel, calls } = fakeKernel();
+    const r = await runScript(new MemoryWorkspace(), `přísně\n${open}\nstav`, hostOf(kernel, files), {
+      hooks: { opStart: (line) => { if (line === 3) expect(calls).toContain("asmParts:1"); } },
+    });
+    expect(r.stopped).toBeUndefined();
+    expect(r.entries).toContainEqual(expect.objectContaining({ line: 2, level: "ok", data: expect.objectContaining({ loaded: expect.anything() }) }));
+    expect(r.entries).toContainEqual(expect.objectContaining({ line: 3, code: "status" }));
+  });
+
+  it.each([false, { except: ["feature.warning"] }])("po otevření lze pokračovat bez přísného režimu nebo s výjimkou (%j)", async (strict) => {
+    const ws = new MemoryWorkspace();
+    const { kernel } = fakeKernel({ asmParts: async (parts: Parameters<KernelApi["asmParts"]>[0]) => rejectedParts(parts) });
+    const r = await runScript(ws, `${open}\nnový díl PoKontrole`, hostOf(kernel, files), { strict });
+    expect(r.stopped).toBeUndefined();
+    expect(r.entries).toContainEqual(expect.objectContaining({ line: 1, code: "feature.warning" }));
+    expect(titles(ws)).toEqual([plate.name, "PoKontrole"]);
+  });
+
+  it("přísné znovunačtení stejného souboru hlásí závadu i po předchozím nepřísném otevření", async () => {
+    const { kernel } = fakeKernel({ asmParts: async (parts: Parameters<KernelApi["asmParts"]>[0]) => rejectedParts(parts) });
+    const r = await runScript(new MemoryWorkspace(), `${open}\npřísně\n${open}\nnový díl PoKontrole`, hostOf(kernel, files));
+    expect(r.stopped).toEqual({ line: 3, code: "feature.warning" });
+    expect(r.entries.filter((e) => e.code === "feature.warning").flatMap(entryLines)).toEqual([1, 3]);
+    expect(r.entries.some((e) => e.line === 4)).toBe(false);
+  });
+
+  it("přísné otevření zastaví i bez výsledku stavby nebo s nevyřešeným parametrem", async () => {
+    const absent = fakeKernel({ asmParts: async () => [] }).kernel;
+    const unresolved = fakeKernel({
+      asmParts: async (parts: Parameters<KernelApi["asmParts"]>[0]) => parts.map(({ key, source }) => ({
+        key, result: { ...result(source.kind === "part" ? source.doc : emptyDoc()), paramErrors: ["Neznámá proměnná L"] },
+      })),
+    }).kernel;
+    for (const [kernel, code] of [[absent, "feature.unverified"], [unresolved, "build.failed"]] as const) {
+      const ws = new MemoryWorkspace();
+      const r = await runScript(ws, `přísně\n${open}\nnový díl PoKontrole`, hostOf(kernel, files));
+      expect(r.stopped).toEqual({ line: 2, code });
+      expect(r.entries.some((e) => e.line === 2 && e.level === "ok")).toBe(false);
+      expect(titles(ws)).toEqual([plate.name]);
+    }
   });
 });
 

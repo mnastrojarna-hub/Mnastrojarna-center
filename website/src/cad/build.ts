@@ -1010,6 +1010,9 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       noEffect = (noEffect && v.shape === next) || !!v.noEffect;
       valid = v.check.valid;
       expected = v.expected;
+      if (f.type === "loft" && f.mode === "add" && body && !invalidSince(body) && (!valid || !isValidShape(next, true))) {
+        throw new Error(tr("Sjednocení šablonování s tělesem dalo neplatnou geometrii. Prvek byl odmítnut a těleso zůstalo v posledním platném stavu."));
+      }
       // Q-B01 / Q-X1: skořepina s neplatným výsledkem (typicky stěny s úkosem a zaoblenými rohy – odsazení se v rozích neprotne
       // přesně) se odmítne s vysvětlením; těleso zůstane v posledním platném stavu (dřív ⚠ s obecnou hláškou o tečnosti profilu)
       if (f.type === "shell" && valid === false && !invalidSince(body)) {
@@ -1187,9 +1190,15 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
         // „nové těleso“: odkazy polohy / osy (na střed plochy F8, osa hrana E3) se řeší na tělese před prvkem, ne na prázdném novém
         const refBody = startedNew ? (others.get(startedNew.name) ?? null) : undefined;
         const bl = ctxOf().bodies;
-        const out = await custom(f, { body, sketches, features, tools, index: i, doc, warn: (m) => pickWarn.push(m), ...(refBody ? { refBody } : {}), ...(bl ? { bodies: bl } : {}) });
-        if (out !== null && out !== undefined) next = out;
-        body = finish(f, next);
+        // Oprava výsledku sjednocení může měnit sdílenou topologii. Pro loft oddělit náboj, aby šlo při vadě zachovat původní těleso.
+        const isolated = body && f.type === "loft" && f.mode === "add" ? carryHealth(body, deepCopy(body)) : null;
+        try {
+          const out = await custom(f, { body: isolated ?? body, sketches, features, tools, index: i, doc, warn: (m) => pickWarn.push(m), ...(refBody ? { refBody } : {}), ...(bl ? { bodies: bl } : {}) });
+          if (out !== null && out !== undefined) next = out;
+          body = finish(f, next);
+        } finally {
+          if (isolated && isolated !== body) isolated.delete();
+        }
         continue;
       }
       switch (f.type) {
@@ -1454,6 +1463,10 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       }
       body = finish(f, next);
     } catch (e) {
+      if (f.type === "loft") {
+        tools.get(f.id)?.tool.delete();
+        tools.delete(f.id);
+      }
       status.push({ id: f.id, ok: false, error: [humanError(e), profileNote(f, sketches, true)].filter(Boolean).join(" ") });
       if (startedNew && !body) {
         // nové těleso nevzniklo – vrátit se k původnímu aktivnímu

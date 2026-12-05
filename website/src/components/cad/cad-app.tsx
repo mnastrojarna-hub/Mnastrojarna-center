@@ -64,7 +64,7 @@ import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareH
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
 import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { copyText } from "@/lib/clipboard";
-import { CAD_LINKS } from "@/content/cad-links";
+import { CAD_LINKS, cadReportHref } from "@/content/cad-links";
 import { SALES } from "@/content/site";
 import { rfqMail } from "@/cad/rfq";
 import { MATERIALS, fmtNum, massKg } from "@/lib/mesh-metrics";
@@ -3113,6 +3113,19 @@ export function CadApp() {
     setActiveId(null);
     setEditBase(null);
   };
+  const featureFormKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (!active) return;
+    // Enter patří zaměřenému ovládacímu prvku, včetně Storna, místních voleb a přesunu profilů.
+    if (e.key === "Enter") {
+      e.stopPropagation();
+      return;
+    }
+    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    // Čekající výběr 3D odkazu má vlastní obsluhu v zachytávací fázi. Jinak Esc odpovídá Stornu i ve vstupním poli.
+    e.preventDefault();
+    e.stopPropagation();
+    cancelEdit();
+  };
 
   // ---------- výběr v modelu ----------
   const FACE_PICK = new Set<string>(["shell", "hole", "draft", "pushPull", "deleteFace", "offsetFace", "thicken"]);
@@ -4573,6 +4586,7 @@ export function CadApp() {
                     { divider: true },
                     { id: "hints", label: tr("Popisky pro výběr myší (F1 / E2 / V3) – {0}", hintsOn ? "vypnout" : "zapnout"), icon: "filterSel", kbd: "Ctrl+Shift+L", active: hintsOn, hint: tr("štítky na plochách, hranách a vrcholech: klik na štítek = klik na entitu; pro AI agenty, automatizaci a dotyk"), onClick: () => setHintsOn((v) => !v) },
                     { id: "agent", label: tr("Textové příkazy – pro AI agenty i rychlé zadání"), icon: "palette", kbd: "Ctrl+Shift+K", hint: tr("kvádr 100 60 20 · díra 8,5 skrz v 20 30 · zaoblit 2 hrany svislé · JSON dokumentu · window.mncad"), onClick: () => setAgentOpen(true) },
+                    { id: "report", label: tr("Nahlásit chybu nebo obtíž"), icon: "info", onClick: () => window.open(cadReportHref(getLang()), "_blank", "noopener") },
                     { id: "diag", label: tr("Zkopírovat diagnostiku (bez dat dokumentu)"), icon: "info", hint: tr("verze programu, prohlížeč, WebGL, jádro, chyba – pro e-mail podpoře"), onClick: () => void copyDiagnostics() },
                     { id: "web", label: tr("Zpět na web mnastrojarna.cz"), icon: "home", onClick: () => window.location.assign("/") },
                   ]}
@@ -5137,7 +5151,7 @@ export function CadApp() {
             </SheetAside>
           )}
           {(active || (sketch && sketchSel)) && (
-            <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
+            <SheetAside onClose={() => (active ? cancelEdit() : setSketchSel(null))} onKeyDown={featureFormKeyDown} className="absolute inset-y-0 right-0 z-20 flex w-[300px] shrink-0 flex-col border-l border-[#d5dbe2] bg-white shadow-xl max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-auto max-sm:max-h-[58vh] max-sm:rounded-t-2xl max-sm:border-l-0 max-sm:border-t lg:static lg:shadow-none">
               <div data-sheet-grip className="flex items-center gap-2 border-b border-[#d5dbe2] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-3 py-2 max-sm:touch-none">
                 <CadIcon name={active ? featureIcon(active) : "sketch"} tone={((active && featureTone(active)) ?? FEATURE_TONE[active?.type ?? "sketch"] ?? "create") as Tone} className="h-5 w-5" />
                 <p className="min-w-0 flex-1 truncate text-[13px] font-semibold">{active ? `${featureLabel(active)} · ${active.name}` : tr("Entita skici")}</p>

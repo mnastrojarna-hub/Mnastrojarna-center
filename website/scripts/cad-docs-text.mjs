@@ -1,5 +1,5 @@
 // Textová verze dokumentace CADu pro vyhledávače a AI: public/cad/dokumentace.md + public/llms.txt + public/cad/schema-pro-ai.md
-// + tahák pro agenty public/cad/tahak.md (tahak.en.md, tahak.de.md – src/cad/agent-cheatsheet.ts)
+// + tahák a striktní pracovní postup pro agenty ve všech jazycích
 // Spuštění: node --experimental-strip-types scripts/cad-docs-text.mjs
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -39,8 +39,9 @@ const llms = [
   `> Mnástrojárna s.r.o. je česká nástrojárna (prototypy, náhradní díly do jednoúčelových strojů, nástroje, přípravky, 1–99 ks, konsignace) a autor bezplatného online 3D/2D CADu Mnástrojárna CAD, který běží v prohlížeči na jádru OpenCascade.`,
   "",
   "## Mnástrojárna CAD",
-  `- Přehled online CADu a vyhledávání v dokumentaci: [česky](${SITE}/online-cad/), [English](${SITE}/en/online-cad/), [Deutsch](${SITE}/de/online-cad/).`,
   `- [Tahák pro AI agenty](${SITE}/cad/tahak.md): začněte zde – nejčastější textové příkazy jako hotové řádky (≤ 5 kB; anglicky ${SITE}/cad/tahak.en.md, německy ${SITE}/cad/tahak.de.md). Hledání v nápovědě: nápověda hledat <slova> v konzoli, mncad help search <slova> v CLI.`,
+  `- Striktní režim pro agenty a hlášení problémů. [Česky](${SITE}/cad/rezim-pro-agenty.md) · [English](${SITE}/cad/rezim-pro-agenty.en.md) · [Deutsch](${SITE}/cad/rezim-pro-agenty.de.md) · [Rozhraní hlášení](${SITE}/cad/report-api.md)`,
+  `- Přehled online CADu a vyhledávání v dokumentaci: [česky](${SITE}/online-cad/), [English](${SITE}/en/online-cad/), [Deutsch](${SITE}/de/online-cad/).`,
   `- [Aplikace](${SITE}/cad): spuštění bez instalace a registrace, česky.`,
   `- [Kompletní dokumentace (HTML)](${SITE}${CAD_DOCS_META.docsUrl}): ${CAD_DOCS.length} kapitol – ovládání, skica, prvky, plochy, plech, svařence, knihovna normálií, sestavy, výkresy, 2D CAD (DWG/DXF), formáty, sdílení odkazem, nastavení, zkratky, AI agenti a automatizace, FAQ.`,
   `- [Dokumentace jako Markdown](${SITE}${CAD_DOCS_META.mdUrl}): stejný obsah v prostém textu pro strojové zpracování.`,
@@ -56,6 +57,12 @@ const llms = [
   "",
 ].join("\n");
 writeFileSync(resolve("public/llms.txt"), llms, "utf8");
+
+const { AGENT_STRICT_POLICY } = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
+for (const [lang, text] of Object.entries(AGENT_STRICT_POLICY)) {
+  const suffix = lang === "cs" ? "" : `.${lang}`;
+  writeFileSync(resolve("public/cad", `rezim-pro-agenty${suffix}.md`), text, "utf8");
+}
 
 // Tahák pro agenty (≤ 5 kB na jazyk): samostatné soubory a začátek schema-pro-ai.md
 const { AGENT_CHEATSHEET } = await import(new URL("../src/cad/agent-cheatsheet.ts", import.meta.url).href);

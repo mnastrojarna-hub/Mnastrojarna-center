@@ -1,9 +1,9 @@
 # Spickzettel für KI-Agenten – Mnástrojárna CAD
 
-Ganze Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · Suche: `hilfe suchen registerkarten` · Feature-Felder: `element hilfe bohrung`
+Regeln und Meldungen: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
 Ohne Browser: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · im Browser `await window.mncad.run(text)`
 Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D Dokument · F Datei · O Link. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
-Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ Einzelbeispiele.
+Starte die Befehle als ein Skript. „Sonst:“ markiert Einzelbeispiele.
 
 ## Dokumente und Registerkarten
 `neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: `registerkarte schließen`
