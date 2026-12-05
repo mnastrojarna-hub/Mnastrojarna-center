@@ -2488,7 +2488,9 @@ pixely v 3D okně:
   zaoblený obdélník – délka, šířka a \`4× R5\`; obecný obrys (lomená čára) – \`délka obrysu … – X 50\`, \`šířka obrysu … – Y 35\`
   a polohy stěn; dno slepé kapsy – \`poloha plochy F11 – Z 12 (dno Vysunutí 1 – hloubka 8)\` (splní \`↧8\` nebo kóta hloubky).
   Kóta polohy nesplní velikost ani se stejným číslem a kóta přes kapsu nesplní polohu. Holý list je ✗ s touto položkou,
-  \`výkres dokótovat\` (GUI „Doplnit vše“) doplní právě chybějící kóty; Chytré kóty obecný obrys nekótují.
+  \`výkres dokótovat\` (GUI „Doplnit vše“) doplní právě chybějící kóty.
+  **Chytré kóty (kolo 8, k9)** kótují i obecný obrys z úseček, lomených čar a oblouků (vrcholy řetězem poloh od hrany dílu,
+  \`n× R…\` oblouků, \`↧\` hloubky) – výchozí list je ✓ bez dokótování; elipsu, spline a mnohoúhelník dál ručně.
   **Úhly z B-repu (M1-18, kolo 4 vr2)**: **šikmá díra** (osa ve dvou osách modelu) – Ø se kótuje jen v pohledu **kolmém na
   osu** (pomocný pohled ve směru osy, řez), položka \`úhel osy Díra 1 – 30° od osy Z\` se splní úhlovou kótou v pohledu, kde
   osa leží v rovině pohledu: jedno rameno na **čerchované ose díry**, druhé na hraně rovnoběžné s osou modelu (60° od plochy
@@ -2741,11 +2743,14 @@ Postup agenta u výkresu dílu: \`výkres A3 …\` → \`výkres dokótovat\` �
    plochy a základny vyznačte (\`funkční …\`, \`základna …\`) a tolerance zkontrolujte (\`výkres kontrola kót\`). Řádek
    „Vynecháno“ říká proč (např. „zapněte pohled spodní“, „zapněte řez osou“, „nevešlo se“ → \`výkres A2\` nebo jiné
    měřítko) – opravte a spusťte \`kótovat\` znovu. Každý chybějící rozměr Kontroly kót má svůj řádek „Vynecháno“:
-   šikmá díra / skica ve šikmé rovině → „kótujte v pomocném pohledu … (\`výkres pohled pomocný směr dx dy dz\`)“, obecný
-   obrys skici (lomená čára, oblouky, elipsa) a rotační prvek hranolového dílu → ruční kóty (\`výkres kóta …\`). Díra
+   šikmá díra / skica ve šikmé rovině → „kótujte v pomocném pohledu … (\`výkres pohled pomocný směr dx dy dz\`)“, obrys
+   skici s elipsou, spline nebo mnohoúhelníkem a rotační prvek hranolového dílu → ruční kóty (\`výkres kóta …\`). Díra
    zespodu bez pohledu spodní se okótuje na skrytých kružnicích pohledu shora s poznámkou „ze spodní strany“ (čistší je
    zapnout pohled spodní). Kvádry přidané / odebrané k dílu (osazení, okna) dostanou rozměry a polohu samy; rozměr
    základního kvádru, který plyne z celkového rozměru a osazení, je pomocný „(15)“.
+   Osazení uprostřed dílu (souměrně) dostane **osu souměrnosti** místo kóty polohy; výstupek vysunutý ze skici dostane
+   **výšku** v pohledu z boku. Díl s tělesem pružiny (sedlo pružiny): obálka kót i Kontroly kót je díl **bez pružiny** –
+   rozměry pružiny nese tabulka pružiny („nezkontrolováno: těleso pružiny …“), celková výška dílu se kótuje bez ní.
 5. **Tolerance a hlavička (vlna 24, R9–R11)**: hlavička dílu musí mít obecné tolerance délek a úhlů i geometrie
    (\`výkres nepředepsané ISO 2768-mK\`; u tabulky \`desetinná\` navíc \`výkres razítko úhly="±0°30′" geometrie="ISO 2768-2 K"\`,
    volba \`geometrie="ISO 22081"\`), obecnou drsnost (\`výkres drsnost Ra 3,2\` – kreslí se „Ra 3,2 (√)“ v hlavičce, volná

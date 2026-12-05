@@ -137,7 +137,11 @@ describe("stopa d – dokótování, kontroly listu (engine + jádro)", async ()
   it("K1-7: svařenec na jednom listu se kontroluje jako díl – všechna tělesa listu, výpis nekótovaného prvku, dokótovat → n/n", async () => {
     const host = hostOf();
     const weld = ['nový díl "Spoj T"', "kvádr 200 100 12 v -100 0 0", "kvádr 10 100 80 v -5 0 12 nové těleso Stojina", "svar koutový a5 hrana u 5 50 12 oboustranně metoda 135", "výkres A3 na šířku pohledy přední,horní,pravý", ...HEAD];
-    const r = await runScript(new MemoryWorkspace(), [...weld, "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf"].join("\n"), host);
+    // vlna 24 kolo 8 (k9, RES-INT4-OSAZENI): stojina uprostřed pásnice má na výchozím listu osu souměrnosti → úplný list
+    const d0 = formatConsole(await runScript(new MemoryWorkspace(), [...weld, "výkres kontrola úplnosti"].join("\n"), hostOf()));
+    expect(full(d0)).toBe(true);
+    // list bez kót (kótovat nic): výpis nekótované polohy stojiny (druhé těleso svařence) s pohledem, dokótovat → n/n
+    const r = await runScript(new MemoryWorkspace(), [...weld, "kótovat nic", "výkres kontrola úplnosti", "výkres dokótovat", "výkres kontrola úplnosti", "výkres export pdf"].join("\n"), host);
     const txt = formatConsole(r);
     // před dokótováním: nekótovaná poloha stojiny (druhé těleso svařence) s pohledem
     expect(txt).toMatch(/Úplnost kót: velikosti \d+\/\d+ · polohy \d+\/\d+ – chybí \d+/);

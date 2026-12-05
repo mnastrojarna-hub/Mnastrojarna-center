@@ -79,6 +79,22 @@ const NO_GEOMETRY = new Set<Feature["type"]>(["sketch", "datum", "datumAxis", "d
  * dostane druhou šroubovici (obal by se s tím nesešel). Pravidla těles jako `bodies.ts` / `build.ts`.
  */
 export function drawnSpringIndices(doc: Pick<CadDoc, "features">): Set<number> {
+  return springScan(doc).out;
+}
+
+/**
+ * Tělesa dílu, která tvoří jen pružina kreslená zjednodušeně (`drawnSpringIndices` – pružina jako nové těleso vedle desky,
+ * „… nové těleso "Pružina"“), a zda díl má i jiné těleso s materiálem. RES-INT4-SEDLO (vlna 24, kolo 8): R8 a Chytré kóty
+ * berou obálku dílu BEZ těchto těles – rozměry pružiny nese pružina (tabulka pružiny), ne kóty desky; díl, který je jen
+ * pružina, se kótuje celý jako dřív (`other` = false).
+ */
+export function springOnlyBodies(doc: Pick<CadDoc, "features">): { bodies: string[]; other: boolean } {
+  const s = springScan(doc);
+  const bodies = [...s.springsIn].filter(([, ids]) => ids.some((i) => s.out.has(i))).map(([b]) => b);
+  return { bodies, other: [...s.filled].some((b) => !bodies.includes(b)) };
+}
+
+function springScan(doc: Pick<CadDoc, "features">): { out: Set<number>; springsIn: Map<string, number[]>; filled: Set<string> } {
   const out = new Set<number>();
   let active = DEFAULT_BODY;
   const filled = new Set<string>(); // tělesa, ve kterých už je materiál
@@ -130,7 +146,7 @@ export function drawnSpringIndices(doc: Pick<CadDoc, "features">): Set<number> {
     }
     filled.add(active);
   });
-  return out;
+  return { out, springsIn, filled };
 }
 
 /** Kreslí výkres prvek `i` dokumentu zjednodušeně jako pružinu? (viz `drawnSpringIndices`) */

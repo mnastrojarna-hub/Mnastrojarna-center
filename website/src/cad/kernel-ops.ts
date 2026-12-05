@@ -32,7 +32,7 @@ import { datumDisplay, type DatumDisplay } from "./feat/refs-more";
 import type { CadDoc, MeshData } from "./types";
 import { blobId, missingBlobs, putBlobAs } from "./blobs";
 import { perfMark } from "./perf-log";
-import { formNotesOfDoc, springMarksOf } from "./drawing-doc";
+import { formNotesOfDoc, springMarksOf, springOnlyBodies } from "./drawing-doc";
 import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
 import { asmWeldMarks } from "./asm-weld";
 import { pmiMarksOf } from "./pmi-marks";
@@ -90,6 +90,7 @@ export function resetKernel(): void {
   clearClearanceCache();
   clearProcessCache();
   clearDrawingModels();
+  freeGeoms.clear();
   try {
     clearCompareCache();
   } catch {
@@ -457,9 +458,14 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           if (marks.length) meta = { ...meta, springs: marks };
         }
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
-        const geom = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
+        const geom0 = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
         // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
-        let brep = dd.kind !== "assembly" ? (geom ?? brepOf(body)) : undefined;
+        let brep = dd.kind !== "assembly" ? (geom0 ?? brepOf(body)) : undefined;
+        // RES-INT4-SEDLO (vlna 24, kolo 8): těleso pružiny vedle desky („pružina … nové těleso“) – R8 i Chytré kóty berou obálku
+        // dílu bez něj (výška desky 60, ne 66 přes vinutí); rozměry pružiny nese pružina (tabulka pružiny)
+        const free = brep ? await springFreeGeom(m.doc, geom0 ? drawingDoc(m.doc, "full") : dd, brep) : undefined;
+        if (free) brep = free;
+        const geom = free && smart ? free : geom0;
         // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
         // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
         if (hasWelds(dd)) {
@@ -490,6 +496,42 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });
   }
+}
+
+/**
+ * RES-INT4-SEDLO: výtah tělesa dílu bez těles, která tvoří jen pružina kreslená zjednodušeně (`springOnlyBodies`), když díl má
+ * i jiné těleso s materiálem. Plochy pružiny se z celého výtahu `full` odeberou (čísla ploch F… zůstanou jako u celého
+ * tělesa), obálka = obálka ostatních těles. `built` = dokument, ze kterého je `full` (skutečná pružina, nebo obal vinutí).
+ * `undefined` = díl takové těleso nemá (jen pružina, pružina na desce, sestava) nebo se tělesa nepodařilo rozlišit.
+ */
+const freeGeoms = new Map<string, ReturnType<typeof partGeom> | null>();
+async function springFreeGeom(doc: CadDoc, built: CadDoc, full: ReturnType<typeof partGeom>): Promise<ReturnType<typeof partGeom> | undefined> {
+  if (doc.kind === "assembly") return undefined;
+  const sb = springOnlyBodies(doc);
+  if (!sb.bodies.length || !sb.other) return undefined;
+  const key = JSON.stringify({ f: built.features, v: built.variables, c: built.configs, a: built.activeConfig, b: built.bodies, faces: full.faces });
+  if (freeGeoms.has(key)) return freeGeoms.get(key) ?? undefined;
+  let out: ReturnType<typeof partGeom> | null = null;
+  try {
+    const all = (await buildShape(built)).bodies;
+    const spring = all.filter((b) => sb.bodies.includes(b.name));
+    const rest = all.filter((b) => !sb.bodies.includes(b.name));
+    if (spring.length && rest.length) {
+      const sub = spring.flatMap((b) => brepOf(b.shape as Parameters<typeof partGeom>[0]) ?? []);
+      const boxes = rest.map((b) => (b.shape as Parameters<typeof partGeom>[0]).boundingBox.bounds as [number[], number[]]);
+      const lo = [0, 1, 2].map((k) => Math.min(...boxes.map((x) => x[0][k]))) as [number, number, number];
+      const hi = [0, 1, 2].map((k) => Math.max(...boxes.map((x) => x[1][k]))) as [number, number, number];
+      if (sub.length === spring.length) out = { ...withoutFaces(full, sub), bbox: [lo, hi], springFree: spring.map((b) => b.name) };
+    }
+  } catch {
+    out = null; // tělesa nejdou rozlišit – kontrola jede s celým tělesem jako dřív
+  }
+  freeGeoms.set(key, out);
+  for (const k of [...freeGeoms.keys()]) {
+    if (freeGeoms.size <= 8) break;
+    freeGeoms.delete(k);
+  }
+  return out ?? undefined;
 }
 
 /** výtah tělesa pro kontrolu kót; selhání výtahu výkres neshodí (kontrola pak jede z historie prvků) */

@@ -1410,10 +1410,14 @@ export type SheetInput = {
 /** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
 export function checkSheet(inp: SheetInput): DimCompleteResult {
   const { doc } = inp;
-  const bbox = inp.bbox ?? viewsBbox(inp.views) ?? inp.brep?.bbox ?? null;
+  // RES-INT4-SEDLO: výtah bez tělesa pružiny vedle desky – obálka dílu je obálka desky (pohledy kreslí i pružinu, ta by výšku
+  // desky 60 nahradila 66 přes vinutí a polohy horní plochy a dna sedla by „chyběly“)
+  const free = inp.brep?.springFree?.length ? inp.brep : null;
+  const bbox = inp.bbox ?? (free ? free.bbox : null) ?? viewsBbox(inp.views) ?? inp.brep?.bbox ?? null;
   const baked = inp.dimensions === "auto" || inp.dimensions === "overall";
   const hist = requirements(doc, bbox);
   const { aux, unchecked } = hist;
+  if (free) unchecked.push(...free.springFree!.map((b) => tr("těleso pružiny „{0}“ (rozměry určuje pružina – tabulka pružiny)", b)));
   // R8: s výtahem tělesa určí položky těleso (zaoblení, válce, sražení, polohy rovin a os); z historie zůstanou celkové
   // rozměry, díry po skupinách, polohy odebraných tvarů a závity – velikosti známé jen hodnotou nahradí těleso
   let reqs = hist.reqs;
