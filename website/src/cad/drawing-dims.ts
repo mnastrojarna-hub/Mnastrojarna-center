@@ -24,6 +24,7 @@ import { partGeom, type GAxis, type GCone, type GCyl, type PartGeom } from "./dr
 import { threadByName } from "./defaults";
 import { holeDrillD, holeHeadOf, holeKindOf, holeTip } from "./hole-spec";
 import { expectedDims } from "./dim-check";
+import { featureNames } from "./dim-brep";
 import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
@@ -573,7 +574,11 @@ function turnedDims(c: Ctx, ax: GAxis, Rmax: number) {
   const tol = 1e-4 * c.size + 1e-4;
   const co = (x: GAxis) => sameAxis(ax, x, tol);
   // obrys: vnější válce a kužely souosé s osou
-  const cyls = g.cyls.filter((x) => x.ext && co(x));
+  // VER6-PATNI-KRUZNICE (vlna 24, kolo 10): patní válec ozubení (kolo, řetězka, řemenice) se nekótuje – profil zubů včetně
+  // patní kružnice určuje tabulka ozubení / norma; kótuje se hlavová Ø dₐ (a Ø náboje). Totéž pásmo zubů vynechává kontrola
+  // kót R8 (dim-brep: featureNames().teeth) – jedna mez pro Chytré kóty, dokótovat i kontrolu
+  const roots = featureNames(c.doc).teeth.map((t) => t.root);
+  const cyls = g.cyls.filter((x) => x.ext && co(x) && !roots.some((r) => Math.abs(x.r - r) < 0.02));
   const cones = g.cones.filter((x) => x.ext && co(x));
   const segs: Seg1[] = [];
   for (const x of cyls) {

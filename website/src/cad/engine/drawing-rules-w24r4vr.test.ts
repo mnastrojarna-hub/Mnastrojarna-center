@@ -349,8 +349,10 @@ describe("vlna 24, kolo 4, stopa vr – R13 / R9b / R8 (engine + jádro)", async
     // vlna 24 kolo 6 (vd2, R4O1-12): kontrola listu vidí i text kóty přeťatý čarou / šipkou jiné kóty – dřív tu byly čtyři
     // („Ø11“, „2“, „15“, „15“) a list prošel jako HOTOVO; dokótovat je teď obchází. Zbývá svislá „4,5“ v předním pohledu plechu
     // tloušťky 6,5: text je delší než pohled a každá řada vně vede pomocné čáry přes texty „6,5“ / „2“ → poctivě 1 překryv
+    // vlna 24 kolo 10 (v, VER6-PROLIS-TEXT): krátká kóta smí mít hodnotu za šipkou (`jog`, ISO 129-1) → i „4,5“ bez překryvu
     expect(b.txt).not.toMatch(/text kóty × čára jiné kóty/);
-    expect(b.txt).toMatch(/Překryvy na listu: 1 \(text × geometrie 1\)/);
+    expect(b.txt).toMatch(/Překryvy na listu: 0/);
+    expect(b.txt).toMatch(/rozmístěno bez překryvů: .*a\d+ 4,5/);
   }, 600_000);
   it("OPP1-20 (R16): skutečná chyba se hlídá dál – výřez R10 mimo osu na hraně desky (oblouk končí v rohu) bez polohy středu = ✗ a export odmítnut; dokótovat ji doplní", async () => {
     const NOTCH = ['nový díl "Deska V31"', "kvádr 120 80 2", "válec 20 10 v 40 80 -1 odebrat", "výkres A3 na šířku pohledy přední,horní"];
