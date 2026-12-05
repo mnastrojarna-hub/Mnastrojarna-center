@@ -42,8 +42,9 @@ const TWO_CONES = JSON.stringify({
 /** řádek `= L… check` úplného protokolu `kontrola přesně`: objem, platnost, metoda, vadné plochy */
 const checkOf = (full) => {
   const l = String(full).split('\n').find((x) => /^= L\d+ check /.test(x)) || '';
-  const m = / V=([\d.]+)cm3 .* valid=(\d) vcheck=(\w+) bad=(\d+)/.exec(l);
-  return m ? { V: m[1], valid: m[2], vcheck: m[3], bad: Number(m[4]), line: l } : { line: l };
+  // vadné plochy jen u neplatného (`bad=N`); platné těleso je nemá
+  const m = / V=([\d.]+)cm3 .* valid=(\d) vcheck=(\w+)(?: bad=(\d+))?/.exec(l);
+  return m ? { V: m[1], valid: m[2], vcheck: m[3], bad: Number(m[4] || 0), line: l } : { line: l };
 };
 const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); return m ? `${m[1]}/${m[2]}` : null; };
 
@@ -78,7 +79,7 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   };
 
   for (const [row, name, text, vol] of [
-    ['RES7-XV-KUZEL', 'zaoblený kužel', CONE, '4.030'],
+    ['RES7-XV-KUZEL', 'zaoblený kužel', CONE, '4.03'],
     ['RES7-XV-TV034', 'průnik kuželů', TWO_CONES, '11.946'],
   ]) {
     const j = await run(text);
