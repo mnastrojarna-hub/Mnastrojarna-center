@@ -6,13 +6,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { parseOpenLine } from "../agent-open";
+import { sourceKey } from "../assembly";
 import type { BuildResult, CadDoc, ComponentSource } from "../types";
 import { emptyDoc } from "../types";
 import { checkKernelGeneration, makeAsmEnv } from "./asm-env";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
 import type { KernelApi } from "./kernel";
 import { MemoryWorkspace } from "./memory-workspace";
-import { presentStatusText } from "./asm-status";
+import { drawExtras, presentStatusText } from "./asm-status";
 import { finalizeReport, formatConsole, formatFull, formatShort, GRAMMAR } from "./protocol";
 import type { RunReport } from "./protocol-types";
 import { runScript } from "./run";
@@ -204,6 +205,19 @@ describe("otevřít \"soubor\" (FileSource)", () => {
 
 describe("prostředí sestavy nad ws (asm-env.ts)", () => {
   const src: ComponentSource = { kind: "part", doc: { ...emptyDoc("Díl"), features: [{ id: "b", name: "Kvádr 1", type: "box", size: [1, 1, 1], position: [0, 0, 0], centered: false, mode: "new" } as CadDoc["features"][number]] } };
+  it("razítko dílu převezme hmotnost z mezipaměti sestavy, po restartu použije novou stavbu", async () => {
+    const ws = new MemoryWorkspace();
+    let generation = 1;
+    const { kernel, calls } = fakeKernel({ generation: () => generation });
+    await makeAsmEnv(ws, kernel).parts([{ key: sourceKey(src), source: src }]);
+    expect(await drawExtras(ws, kernel, src.doc)).toEqual({ massKg: 0.00785 });
+    expect(calls).toEqual(["asmParts:1"]);
+    generation++;
+    let restarts = 0;
+    expect(await drawExtras(ws, kernel, src.doc, { onRestart: () => restarts++ })).toEqual({ massKg: 0.00785 });
+    expect(calls).toEqual(["asmParts:1", "build:Díl"]);
+    expect(restarts).toBe(1);
+  });
   it("generace jádra: nový prostor jen převezme generaci; po restartu jádra se mezipaměti vyprázdní (ℹ asm.kernel-restarted)", () => {
     const ws = new MemoryWorkspace();
     let gen = 1;

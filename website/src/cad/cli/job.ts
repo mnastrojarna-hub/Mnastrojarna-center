@@ -41,7 +41,7 @@ import { verifyKeyOf } from "../engine/verify";
 import { hostAssets, setHostAssets } from "../host-assets";
 import { selfStoreBase } from "../share";
 import { asmDocNotes, hasDrawings, sheetCacheScope, writeDocFormat } from "../engine/files";
-import { sameSheetFinding } from "../engine/sheet-eval";
+import { drawingMemoScope, sameSheetFinding } from "../engine/sheet-eval";
 import { shareInfo, shareWithPolicy } from "../engine/share-out";
 import { shareContent, shareLinkKv } from "../engine/share-content";
 import type { DocSummary, Entry, OutFile, RunReport, ShareInfo } from "../engine/protocol-types";
@@ -525,6 +525,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   });
   // listy výkresů spočítané v běhu (`výkres export pdf dokument`) převezme `--formats pdf` téhož dokumentu (jen v tomto běhu)
   const closeSheets = sheetCacheScope();
+  const closeDrawingMemo = drawingMemoScope();
   try {
     await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
     if (live) await live.finish();
@@ -545,6 +546,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {
     if (live) await live.finish().catch(() => undefined);
+    closeDrawingMemo();
     closeSheets();
     stopProgress();
   }

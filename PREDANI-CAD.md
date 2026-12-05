@@ -19,7 +19,9 @@ Tři rejstříky byly zkontrolovány jako CSV se stejným počtem a strukturou p
 
 FTP sestavení `cb7449b0` proběhlo bez nové instalace balíčků. Příprava `build:ftp` nyní stejně jako běžný build přibalí čtečku PDF i OCCT. Z hotové složky `out/` prošel `cad-w15-reference` 37/37, včetně zpětného načtení exportovaného PDF a DXF v měřítku 1:2 se shodou 100 % v obou směrech. Ve výstupu jsou soubory `.htaccess`, PHP úložiště i CLI.
 
-Akceptační sestava má 70 těles, 53 vazeb a 12 výkresových listů. Běžný i přísný režim vydaly platný STEP a ověřené PDF. Samostatný runner naměřil 89,2 s a 89,4 s při limitu 120 s. Brána dokončila 52 kontrol úspěšně, dvě přeskočila bez zákaznických podkladů a překročila paměťovou rezervu. Špička RSS 1 922 MB se vešla do provozního limitu 2 048 MB, pro přejímku platí rezerva do 1 638 MB. Návrh PR je kvůli této kontrole ponechaný otevřený. [Výsledky GitHub Actions](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/47509525176)
+Akceptační sestava má 70 těles, 53 vazeb a 12 výkresových listů. Běžný i přísný režim vydaly platný STEP a ověřené PDF. Původní runner naměřil 89,2 s a 89,4 s při limitu 120 s. Špička RSS 1 922 MB překročila cílovou rezervu 1 638 MB. [Původní výsledky GitHub Actions](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/47509525176)
+
+Po uvolnění dočasných těles a dat booleovských operací a využití již vyhodnocených listů prošlo všech 53 dostupných kontrol. Lokální běh na Node 22.23.5 naměřil 85,2 s a RSS 1 612 MB v běžném režimu, 78,0 s a RSS 1 561 MB v přísném režimu. Dvě kontroly vyžadují zákaznické podklady. [Ověření aktuální větve](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163/checks)
 
 ## Průběžný stav (aktualizuj po každém kroku: čas, co je hotové, co právě běží)
 

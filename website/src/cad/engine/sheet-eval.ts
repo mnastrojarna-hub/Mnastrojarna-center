@@ -17,31 +17,41 @@
  * export PDF (CLI `--formats`) téhož listu se nepočítají dvakrát (projekce sestavy trvá desítky sekund).
  */
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
+import { missingBlobs } from "../blobs";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
-import { tr } from "../i18n";
+import { getLang, tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
 import type { KernelApi } from "./kernel";
 
-type MemoEntry = { key: string; res: Awaited<ReturnType<DrawingCompute>> };
-const MEMO_MAX = 4;
-let memo: MemoEntry[] = [];
+type MemoEntry = { key: string; kernel: Pick<KernelApi, "drawing">; res: Awaited<ReturnType<DrawingCompute>> };
+let memo = { limit: 4, entries: [] as MemoEntry[] };
+
+/** CLI znovu použije spočítané listy při výstupu stejného běhu, včetně listů součástí sestavy. */
+export function drawingMemoScope(): () => void {
+  const prev = memo;
+  memo = { limit: 16, entries: [] };
+  return () => void (memo = prev);
+}
 
 /** výsledek jádra pro list s pamětí posledních výsledků (stejný vstup = stejný list) */
 export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute {
+  const scope = memo;
   return async (doc, meta, opts) => {
     // klíč jako mezipaměť tělesa výkresu v jádře (kernel-ops „drawing“) + popis a volby listu: poznámky a kóty listu
     // (annotations) výsledek jádra nemění – vyhodnocení bloku po `kótovat …` tak použije list spočítaný tím příkazem
-    const key = JSON.stringify([doc.features, doc.variables, doc.configs, doc.activeConfig, doc.bodies, doc.kind, doc.components, doc.mates, doc.material, meta, opts]);
-    const hit = memo.find((m) => m.key === key);
+    if (missingBlobs(doc).length) return kernel.drawing(doc, meta, opts);
+    const key = JSON.stringify([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", doc.components, doc.mates, doc.material, meta, opts]);
+    const matches = (m: MemoEntry) => m.kernel === kernel && m.key === key;
+    const hit = scope.entries.find(matches);
     if (hit) return hit.res;
     const res = await kernel.drawing(doc, meta, opts);
-    memo = [{ key, res }, ...memo.filter((m) => m.key !== key)].slice(0, MEMO_MAX);
+    scope.entries = [{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))].slice(0, scope.limit);
     return res;
   };
 }
 /** zapomene výsledky (testy, uvolnění paměti) */
-export const clearDrawingMemo = (): void => void (memo = []);
+export const clearDrawingMemo = (): void => void (memo.entries = []);
 
 /** kód varování listu podle textu jádra (drawing.ts) – porovnáním s přeloženým klíčem, stejně v cs/en/de */
 export function sheetWarningCode(text: string): Code {
