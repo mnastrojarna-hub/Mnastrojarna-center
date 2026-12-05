@@ -2747,7 +2747,10 @@ Postup agenta u výkresu dílu: \`výkres A3 …\` → \`výkres dokótovat\` �
    skici s elipsou, spline nebo mnohoúhelníkem a rotační prvek hranolového dílu → ruční kóty (\`výkres kóta …\`). Díra
    zespodu bez pohledu spodní se okótuje na skrytých kružnicích pohledu shora s poznámkou „ze spodní strany“ (čistší je
    zapnout pohled spodní). Kvádry přidané / odebrané k dílu (osazení, okna) dostanou rozměry a polohu samy; rozměr
-   základního kvádru, který plyne z celkového rozměru a osazení, je pomocný „(15)“.
+   základního kvádru, který plyne z celkového rozměru a osazení, je pomocný „(15)“ – jen když ho kóty ostatních prvků
+   opravdu určují (výstupek **přesahující** desku: délka desky je určující kóta, výstupek u hrany obálky polohu nedostane);
+   kvádr **zapuštěný** do desky (stěna uvnitř materiálu) se kótuje **viditelnou částí** nad deskou – R8 ji žádá jako
+   „10 (viditelná část)“, ne rozměr nástroje.
    Osazení uprostřed dílu (souměrně) dostane **osu souměrnosti** místo kóty polohy; výstupek vysunutý ze skici dostane
    **výšku** v pohledu z boku. Díl s tělesem pružiny (sedlo pružiny): obálka kót i Kontroly kót je díl **bez pružiny** –
    rozměry pružiny nese tabulka pružiny („nezkontrolováno: těleso pružiny …“), celková výška dílu se kótuje bez ní.

@@ -24,6 +24,7 @@ import { partGeom, type GAxis, type GCone, type GCyl, type PartGeom } from "./dr
 import { threadByName } from "./defaults";
 import { holeDrillD, holeHeadOf, holeKindOf, holeTip } from "./hole-spec";
 import { expectedDims } from "./dim-check";
+import { visibleBoxSpan } from "./dim-visible";
 import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
@@ -1130,7 +1131,7 @@ type Axial = { axis: 0 | 1; faces: { at: number; r: number }[] };
  * jinak od základní hrany (levá / spodní hrana obrysu) od základny nebo řetězově. `center` = střed rotačního dílu (datum
  * radiálně); `axial` = podél osy rotačního dílu se poloha kótuje od bližšího čela.
  */
-function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Axial | null = null) {
+function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Axial | null = null, skip: readonly boolean[] = []) {
   if (!pts.length) return;
   // desky s mnoha dírami (B12): souřadnicové kóty od základny (umístí flushOrd), nebo polohy v tabulce děr
   if (!center && !axial && c.tableViews.has(v.key)) return;
@@ -1143,6 +1144,7 @@ function positionDims(c: Ctx, v: PV, pts: Vec2[], center: Vec2 | null, axial: Ax
   // skutečný rozsah (přerušený pohled je na listu kratší, souřadnice kót zůstávají skutečné)
   const { x0: vx0, x1: vx1, y0: vy0, y1: vy1 } = partExt(c, v);
   for (const axis of [0, 1] as const) {
+    if (skip[axis]) continue; // poloha v této ose je daná jinak (prvek u vzdálené hrany obálky)
     const dir: "h" | "v" = axis === 0 ? "h" : "v";
     const lo = axis === 0 ? vx0 : vy1; // základní hrana: levá / spodní (y dolů → největší y)
     const mid = center ? center[axis] : axis === 0 ? (vx0 + vx1) / 2 : (vy0 + vy1) / 2;
@@ -1343,7 +1345,11 @@ function extrudeDims(c: Ctx) {
         const what = f.name;
         linQ(c, v, { key: `ext:${f.id}:${e.id}:w`, dir: "h", a: [x0, y0], b: [x1, y0], sides: ["top", "bottom"] }, what, { bottom: { a: [x0, y1], b: [x1, y1] } });
         linQ(c, v, { key: `ext:${f.id}:${e.id}:h`, dir: "v", a: [x1, y1], b: [x1, y0], sides: ["right", "left"] }, what, { left: { a: [x0, y1], b: [x0, y0] } });
-        positionDims(c, v, [[x0, y1], [x1, y0]], null);
+        // RES9-PRESAH (vlna 24, kolo 11): obdélník u vzdálené hrany obálky (výstupek zarovnaný s hranou nebo přesahující desku)
+        // polohu nepotřebuje – určí ji celkový rozměr a šířka obdélníku (jako kvádr u hrany v boxDims); poloha od základní hrany
+        // by s nimi uzavřela řetězec (R18b „60 + 40 = 100“)
+        const pe = partExt(c, v);
+        positionDims(c, v, [[x0, y1], [x1, y0]], null, null, [Math.abs(x1 - pe.x1) < 1e-3, Math.abs(y0 - pe.y0) < 1e-3]);
         if (depthTxt) callQ(c, { key: `ext:${f.id}:${e.id}:d`, view: v.key, tip: [(x0 + x1) / 2, y0], lines: [depthTxt.trim()], prefer: [0.7, -0.7] }, `${f.name} ${depthTxt.trim()}`);
         if (e.type === "rect" && e.r > 0) {
           const arc = findArc(v, [x1 - e.r, y0 + e.r], e.r);
@@ -1465,20 +1471,49 @@ function circum2(a: Vec2, b: Vec2, c: Vec2): Vec2 | null {
 }
 
 /**
+ * Konce `a`, `b` na ose modelu `k` spojené délkovými kótami ve frontě (bez pomocných v závorce) a celkovým rozměrem obálky
+ * (ten vždy přidá prismaticDims) – rozměr mezi nimi plyne z ostatních kót (RES9-PRESAH, vlna 24 kolo 11).
+ */
+function queuedChain(c: Ctx, k: number, a: number, b: number): boolean {
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    let r = x;
+    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!;
+    return r;
+  };
+  const join = (x: number, y: number) => {
+    const [p, q] = [find(r3(x)), find(r3(y))];
+    if (p !== q) parent.set(p, q);
+  };
+  join(c.g.bbox[0][k], c.g.bbox[1][k]);
+  for (const { v, req } of c.queue) {
+    if (req.prefix === "(") continue;
+    const ax: Vec3 = req.dir === "h" ? v.cam.x : mul(upOf(v.cam), -1);
+    if (Math.abs(Math.abs(ax[k]) - 1) > 1e-6) continue;
+    const at = (p: Vec2) => (req.dir === "h" ? p[0] : p[1]) * ax[k];
+    join(at(req.a), at(req.b));
+  }
+  return find(r3(a)) === find(r3(b));
+}
+
+/**
  * Kvádry přidané / odebrané k dílu (osazení, průchozí okna, kapsy z primitiv): rozměry, které
  * nepokryje celkový rozměr (ani průchod skrz těleso), v pohledu, kde je obdélník kvádru vidět viditelnými hranami; poloha od
  * hrany obrysu, není-li kvádr u hrany nebo souměrně; hloubka odebrání „↧“ ve směru pohledu. Co se nikde nepodaří, se hlásí.
  * První těleso dílu (základ, k němuž se další kvádry přidaly) má rozměry, které nepokryje celkový, jako pomocné „(15)“ –
- * plynou z celkového rozměru a osazení (žádný uzavřený řetězec).
+ * plynou z celkového rozměru a osazení (žádný uzavřený řetězec) – ale jen, když je kóty ostatních prvků opravdu určují
+ * (`queuedChain`); jinak je rozměr určující (výstupek přesahující desku – RES9-PRESAH).
  */
 function boxDims(c: Ctx) {
   const feats = c.doc.features;
   const firstSolid = feats.find((f) => !f.suppressed && (f.type === "extrude" || f.type === "box" || f.type === "revolve" || f.type === "cylinder"));
   const [blo, bhi] = c.g.bbox;
   const eps = 1e-3;
-  for (const f of feats) {
+  // RES9-PRESAH (vlna 24, kolo 11): první těleso až po ostatních prvcích – jeho rozměr je pomocný „(…)“ jen, když ho kóty
+  // ostatních prvků ve frontě spolu s celkovým rozměrem opravdu určují (výstupek desku prodlužuje); u výstupku přesahujícího
+  // desku délku desky nic jiného neurčí a musí být určující (dřív vždy „(100)“ a R8 ✗ 100 + poloha plochy X 100)
+  for (const f of [...feats.filter((x) => x !== firstSolid), ...(firstSolid ? [firstSolid] : [])]) {
     if (f.suppressed || f.type !== "box") continue;
-    const refDim = f === firstSolid ? { prefix: "(", suffix: ")" } : {};
     if (f.dirDef || f.positionRef) {
       c.skipped.push(tr("{0}: natočený kvádr kótujte ručně", f.name));
       continue;
@@ -1488,6 +1523,16 @@ function boxDims(c: Ctx) {
     const lo = lo0.map((x, k) => Math.max(x, blo[k]));
     const hi = lo0.map((x, k) => Math.min(x + f.size[k], bhi[k]));
     if (hi.some((x, k) => x - lo[k] < eps)) continue;
+    // RES9-ZAPUSTENY (vlna 24, kolo 11): přidaný kvádr se stěnou zakrytou jiným materiálem (osazení zapuštěné do desky) se kótuje
+    // viditelnou částí – od plochy, ze které vystupuje, k čelu (výška nad deskou); stěna v desce na díle není (jako R8)
+    if (f.mode !== "cut") {
+      const spans = ([0, 1, 2] as const).map((k) => visibleBoxSpan(c.g, lo as Vec3, hi as Vec3, k));
+      spans.forEach((s, k) => {
+        if (!s) return;
+        lo[k] = s.lo;
+        hi[k] = s.hi;
+      });
+    }
     const covers = (k: number) => lo[k] <= blo[k] + eps && hi[k] >= bhi[k] - eps;
     const need = new Set([0, 1, 2].filter((k) => !covers(k)));
     if (!need.size) continue;
@@ -1514,6 +1559,7 @@ function boxDims(c: Ctx) {
         const vis = edges.filter((e) => onVisibleLine(v, [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]) && onVisibleLine(v, e.a) && onVisibleLine(v, e.b));
         if (!vis.length) continue;
         const alt = Object.fromEntries(vis.map((e) => [e.side, { a: e.a, b: e.b }])) as Partial<Record<Side, { a: Vec2; b: Vec2 }>>;
+        const refDim = f === firstSolid && queuedChain(c, k, lo[k], hi[k]) ? { prefix: "(", suffix: ")" } : {};
         linQ(c, v, { key: `box:${f.id}:${"xyz"[k]}`, dir: h ? "h" : "v", a: vis[0].a, b: vis[0].b, sides: vis.map((e) => e.side), ...refDim }, f.name, alt);
         // poloha: od hrany obrysu (kvádr u hrany ani souměrný polohu nepotřebuje)
         const atEdge = lo[k] <= blo[k] + eps || hi[k] >= bhi[k] - eps;

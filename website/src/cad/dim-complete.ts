@@ -29,6 +29,7 @@ import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, hol
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import type { PartGeom } from "./drawing-dims-geom";
+import { visibleBoxSpan } from "./dim-visible";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 
 /* ───────────────────────── typy ───────────────────────── */
@@ -1426,6 +1427,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     // (drážka pera na hřídeli: hloubka nad válcem); plochy výsledku určí roviny tělesa (brepRequirements)
     const cutBox = new Set(doc.features.filter((f) => !f.suppressed && f.type === "box" && !f.dirDef && !f.positionRef && (f.mode === "cut" || aux.some((b) => b.op === "cut" && b.features.includes(f.id)))).map((f) => f.id));
     reqs = reqs.filter((q) => !replacedByBrep(q) && !(/^box(?:pos)?:/.test(q.id) && cutBox.has(q.featureId ?? "")));
+    reqs = visibleBoxReqs(doc, reqs, inp.brep, cutBox);
     // díra z historie, kterou další prvek celou odebral (Ø20 uvnitř Ø30 skrz), v tělese není: její Ø a poloha se nepožadují
     // (R8 by jinak odmítl export kvůli kótě, kterou nejde nakreslit) – jde do „nezkontrolováno“ jako u Chytrých kót
     const brep = inp.brep;
@@ -1548,8 +1550,43 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   };
 }
 
+/**
+ * RES9-ZAPUSTENY (vlna 24, kolo 11): přidaný osový kvádr se stěnou zakrytou jiným materiálem (osazení zapuštěné do desky) –
+ * položka velikosti je viditelná část kvádru (od plochy, ze které vystupuje, k čelu: „10 (viditelná část)“), ne rozměr
+ * nástroje 15, který na díle změřit nejde; poloha zakryté stěny se nepožaduje (polohu plochy, ze které kvádr vystupuje, žádá
+ * těleso – „poloha plochy …“). Chytré kóty kreslí totéž (drawing-dims.ts boxDims, dim-visible.ts).
+ */
+function visibleBoxReqs(doc: CadDoc, reqs: DimReq[], g: PartGeom, cutBox: Set<string>): DimReq[] {
+  const drop = new Set<string>();
+  for (const f of doc.features) {
+    if (f.suppressed || f.type !== "box" || f.dirDef || f.positionRef || cutBox.has(f.id)) continue;
+    const lo = f.size.map((s, k) => (f.centered ? f.position[k] - s / 2 : f.position[k])) as Vec3;
+    const hi = lo.map((x, k) => x + f.size[k]) as Vec3;
+    for (const k of [0, 1, 2] as const) {
+      const vs = visibleBoxSpan(g, lo, hi, k);
+      const q = vs && reqs.find((x) => x.id === `box:${f.id}:${k}`);
+      if (!vs || !q) continue;
+      const len = vs.hi - vs.lo;
+      q.value = len;
+      q.span = [vs.lo, vs.hi];
+      q.label = tr("{0} (viditelná část)", fmt(len));
+      if (q.point) {
+        q.point = [...q.point] as Vec3;
+        q.point[k] = (vs.lo + vs.hi) / 2;
+      }
+      const p = reqs.find((x) => x.id === `boxpos:${f.id}:${k}`);
+      if (p && Math.abs(vs.lo - lo[k]) > 1e-6) drop.add(p.id);
+      else if (p) {
+        p.at = [vs.lo, vs.hi];
+        p.span = [vs.lo, vs.hi];
+      }
+    }
+  }
+  return drop.size ? reqs.filter((q) => !drop.has(q.id)) : reqs;
+}
+
 /** položky, které na listu chybí (nebo jsou jen zčásti) */
-export const missingItems = (r: DimCompleteResult) => {
+export const missingItems =(r: DimCompleteResult) => {
   const m = r.items.filter((q) => q.status === "missing" || q.status === "partial");
   return [...m.filter((q) => q.kind === "size"), ...m.filter((q) => q.kind === "pos")];
 };

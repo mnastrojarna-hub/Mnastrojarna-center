@@ -817,6 +817,7 @@ export const EN: Record<string, string> = {
  "{0} (tabulkový {1})": "{0} (table {1})",
  "{0} (tloušťka stěny)": "{0} (wall thickness)",
  "{0} (v tělese)": "{0} (inside the body)",
+ "{0} (viditelná část)": "{0} (visible part)",
  "{0} (vlastní stoupání)": "{0} (custom pitch)",
  "{0} (výška Z)": "{0} (height Z)",
  "{0} (výška)": "{0} (height)",
