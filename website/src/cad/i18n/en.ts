@@ -4722,6 +4722,7 @@ export const EN: Record<string, string> = {
  "Kontrola podle předlohy – pracovní, neověřeno": "Check against reference – working, unverified",
  "kontrola pohybu je neúplná – neřešitelné kroky {0}": "motion check is incomplete – unsolvable steps {0}",
  "kontrola průniků komponent": "check component interferences",
+ "Kontrola před předáním modelu nebo výkresu": "Checks before delivering a model or drawing",
  "Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná. Objemy navíc / chybí jsou proto spočítané přes společnou část (V_navíc = V_model − V_společné), rozdílové oblasti nejsou spolehlivé.": "The difference check is off by {0} mm³ (extra volume − missing volume should equal the volume difference) – the boolean operation is inaccurate on this pair. Extra / missing volumes are therefore computed via the common part (V_extra = V_model − V_common); the difference regions are not reliable.",
  "Kontrola rozdílů nesedí o {0} mm³ a ani výpočet přes společnou část nedá souhlasný výsledek – výsledek rozdílových těles je NESPOLEHLIVÝ (objemy navíc / chybí se nezobrazují); o shodě rozhodne rozdíl objemů a mapa odchylek.": "The difference check is off by {0} mm³ and even the computation via the common part does not agree – the difference bodies are UNRELIABLE (extra / missing volumes are not shown); the volume difference and the deviation map decide the match.",
  "kontrola se neprovedla": "the check did not run",

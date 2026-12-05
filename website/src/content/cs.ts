@@ -103,7 +103,7 @@ export const cs = {
     services: "Služby",
     company: "Firma",
     contact: "Kontakt",
-    links: { maintenance: "Pro údržbu", about: "O nás", machinery: "Strojový park", quality: "Kvalita a certifikáty", references: "Reference", cad: "Online CAD zdarma", cadDocs: "Dokumentace CAD", cadPdf: "Příručka CAD (PDF)", careers: "Kariéra", contact: "Kontakt", rfq: "Poptávka" },
+    links: { maintenance: "Pro údržbu", about: "O nás", machinery: "Strojový park", quality: "Kvalita a certifikáty", references: "Reference", cad: "Online CAD zdarma", cadOverview: "Možnosti online CADu", cadDocs: "Dokumentace CAD", cadPdf: "Příručka CAD (PDF)", careers: "Kariéra", contact: "Kontakt", rfq: "Poptávka" },
     vat: "DIČ",
     id: "IČO",
     dataBox: "Datová schránka",
