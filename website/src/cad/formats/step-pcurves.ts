@@ -61,7 +61,7 @@ type Proj = { u: number; v: number; d: UV; a: UV; gap: number; g: V3 };
 const TS_TYPES = new Set(["Ve", "Ed", "Wi", "Fa", "Sh", "So", "CS", "Co"]);
 
 /** Záznamy sekce Curve2ds (formát GeomTools_Curve2dSet) – rozdělení na jednotlivé křivky podle počtu čísel. */
-function splitCurve2ds(tokens: string[], count: number): string[] | null {
+export function splitCurve2ds(tokens: string[], count: number): string[] | null {
   let i = 0;
   const num = () => Number(tokens[i++]);
   const one = (): boolean => {
@@ -116,7 +116,7 @@ function splitCurve2ds(tokens: string[], count: number): string[] | null {
 type EdRec = { header: number; reps: number[] };
 
 /** Záznamy hran (Ed) sekce TShapes v pořadí zápisu – řádek hlavičky (tolerance) a řádky reprezentací. */
-function edRecords(lines: string[], from: number): EdRec[] | null {
+export function edRecords(lines: string[], from: number): EdRec[] | null {
   const out: EdRec[] = [];
   let i = from;
   while (i < lines.length) {
@@ -233,8 +233,9 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
     const old = (j: number, t: number): UV => (pc[j].D0(t, P2), [P2.X(), P2.Y()]);
     type Ch = { p: number[]; dl: number[]; dr: number[]; al: number[]; ar: number[] };
     type XN = { t: number; ch: Ch[]; g: [V3, V3]; gap: number };
+    type PT = { ch: { p: number[]; d: number[]; a: number[] }[]; g: [V3, V3]; gap: number };
     /** bod průsečnice + derivace; kanály: 0 = 3D bod, 1 a 2 = (u, v) na plochách */
-    const pt = (t: number, gA: UV, gB: UV, side = 0): { ch: { p: number[]; d: number[]; a: number[] }[]; g: [V3, V3]; gap: number } | null => {
+    const ptX = (t: number, gA: UV, gB: UV, side = 0): PT | null => {
       c3.D2(side ? t + side * 1e-11 * (b - a) : t, P, V, W);
       const c = xyz(P);
       const c1 = xyz(V);
@@ -290,6 +291,95 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
         gap: dist(D[0].s as V3, c),
       };
     };
+    /**
+     * Vlna 24 kolo 9 (xc, RES8-XA-K1): tečný dotyk – plochy se podél hrany jen dotýkají (zaoblení dosedá na kouli), Jacobián
+     * průsečnice je singulární a Newton nekonverguje. Bod hrany = průmět staré 3D křivky na bližší plochu (`base`), p-křivka
+     * na druhé ploše = průmět tohoto bodu; derivace řetězově z derivací průmětu. Chyba je 2. řádu ve vzdálenosti od dotyku
+     * (zbytek ověří hustá kontrola proti oběma plochám – nad ACCEPT se hrana nechá).
+     */
+    const foot = (j: number, p: V3, d1: V3, d2: V3, guess: UV) => {
+      let [u, v] = guess;
+      let last = Infinity;
+      for (let it = 0; it < 40 && !(last < 1e-12); it++) {
+        sf[j].D1(u, v, S, Su, Sv);
+        const s = xyz(S);
+        const su = xyz(Su);
+        const sv = xyz(Sv);
+        const rr: V3 = [p[0] - s[0], p[1] - s[1], p[2] - s[2]];
+        const g11 = dot(su, su);
+        const g12 = dot(su, sv);
+        const g22 = dot(sv, sv);
+        const det = g11 * g22 - g12 * g12;
+        if (!(g11 > 0) || !(g22 > 0) || !(det > 1e-20 * g11 * g22)) return null;
+        const b1 = dot(su, rr);
+        const b2 = dot(sv, rr);
+        const du = (g22 * b1 - g12 * b2) / det;
+        const dv = (g11 * b2 - g12 * b1) / det;
+        u += du;
+        v += dv;
+        last = Math.abs(du) * Math.sqrt(g11) + Math.abs(dv) * Math.sqrt(g22);
+      }
+      if (!(last < 1e-10)) return null;
+      sf[j].D2(u, v, S, Su, Sv, Suu, Svv, Suv);
+      const s = xyz(S);
+      const su = xyz(Su);
+      const sv = xyz(Sv);
+      const suu = xyz(Suu);
+      const svv = xyz(Svv);
+      const suv = xyz(Suv);
+      const g: V3 = [dot(su, su), dot(su, sv), dot(sv, sv)];
+      const det = g[0] * g[2] - g[1] * g[1];
+      const solve = (w: V3): UV => {
+        const b1 = dot(su, w);
+        const b2 = dot(sv, w);
+        return [(g[2] * b1 - g[1] * b2) / det, (g[0] * b2 - g[1] * b1) / det];
+      };
+      const d = solve(d1);
+      const k2: V3 = [0, 1, 2].map((i) => suu[i] * d[0] * d[0] + 2 * suv[i] * d[0] * d[1] + svv[i] * d[1] * d[1]) as V3;
+      const a2 = solve([0, 1, 2].map((i) => d2[i] - k2[i]) as V3);
+      const n: V3 = [su[1] * sv[2] - su[2] * sv[1], su[2] * sv[0] - su[0] * sv[2], su[0] * sv[1] - su[1] * sv[0]];
+      const nl = Math.hypot(...n);
+      return {
+        uv: [u, v] as UV,
+        d,
+        a: a2,
+        s,
+        q1: [0, 1, 2].map((i) => su[i] * d[0] + sv[i] * d[1]) as V3,
+        q2: [0, 1, 2].map((i) => k2[i] + su[i] * a2[0] + sv[i] * a2[1]) as V3,
+        g,
+        n: [n[0] / nl, n[1] / nl, n[2] / nl] as V3,
+      };
+    };
+    let base = -1;
+    const ptT = (t: number, gA: UV, gB: UV, side = 0): PT | null => {
+      c3.D2(side ? t + side * 1e-11 * (b - a) : t, P, V, W);
+      const c = xyz(P);
+      const gs = [gA, gB];
+      const f1 = foot(base, c, xyz(V), xyz(W), gs[base]);
+      const f2 = f1 && foot(1 - base, f1.s, f1.q1, f1.q2, gs[1 - base]);
+      if (!f1 || !f2) return null;
+      const f = base === 0 ? [f1, f2] : [f2, f1];
+      return { ch: [{ p: f1.s, d: f1.q1, a: f1.q2 }, ...f.map((x) => ({ p: x.uv, d: x.d, a: x.a }))], g: [f[0].g, f[1].g], gap: dist(f1.s, c) };
+    };
+    const pt = (t: number, gA: UV, gB: UV, side = 0): PT | null => (base < 0 ? ptX : ptT)(t, gA, gB, side);
+    /** tečný dotyk: v 9 bodech hrany normály obou ploch (v průmětech staré 3D křivky) rovnoběžné do 1e-2 rad; základ = bližší plocha */
+    const tangentBase = (): number => {
+      const far = [0, 0];
+      for (let i = 0; i <= 8; i++) {
+        const t = a + ((b - a) * (i + 0.5)) / 9.5;
+        c3.D2(t, P, V, W);
+        const c = xyz(P);
+        const fs = [0, 1].map((j) => foot(j, c, xyz(V), xyz(W), old(j, t)));
+        const [f0, f1] = fs;
+        if (!f0 || !f1) return -1;
+        const [n1, n2] = [f0.n, f1.n];
+        const cr: V3 = [n1[1] * n2[2] - n1[2] * n2[1], n1[2] * n2[0] - n1[0] * n2[2], n1[0] * n2[1] - n1[1] * n2[0]];
+        if (!(Math.hypot(...cr) < 1e-2)) return -1;
+        far[0] = Math.max(far[0], dist(f0.s, c));
+        far[1] = Math.max(far[1], dist(f1.s, c));
+      }
+      return far[0] <= far[1] ? 0 : 1;
+    };
     const node = (t: number, c0: boolean, gA: UV, gB: UV): XN | null => {
       if (!c0) {
         const q = pt(t, gA, gB, t === a ? 1 : t === b ? -1 : 0);
@@ -314,61 +404,74 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
     breaks[breaks.length - 1] = b;
     let why = "";
     let nodes: XN[] = [];
-    for (let i = 0; i < breaks.length && !why; i++) {
-      const t = breaks[i];
-      if (i > 0) {
-        const tj = (breaks[i - 1] + t) / 2;
-        const n = node(tj, false, old(0, tj), old(1, tj));
+    /** uzly (zlomy a půlky intervalů) a adaptivní půlení úseků, dokud se Hermite od bodů průsečnice neliší o víc než TARGET */
+    const build = () => {
+      why = "";
+      nodes = [];
+      for (let i = 0; i < breaks.length && !why; i++) {
+        const t = breaks[i];
+        if (i > 0) {
+          const tj = (breaks[i - 1] + t) / 2;
+          const n = node(tj, false, old(0, tj), old(1, tj));
+          if (n) nodes.push(n);
+          else why = "průsečík nenalezen";
+        }
+        const n = !why && node(t, i > 0 && i < breaks.length - 1, old(0, t), old(1, t));
         if (n) nodes.push(n);
-        else why = "průsečík nenalezen";
+        else why ||= "průsečík nenalezen";
       }
-      const n = !why && node(t, i > 0 && i < breaks.length - 1, old(0, t), old(1, t));
-      if (n) nodes.push(n);
-      else why ||= "průsečík nenalezen";
-    }
-    const dev0 = Math.max(0, ...nodes.map((n) => n.gap));
-    for (let round = 0; !why; round++) {
-      const next: XN[] = [nodes[0]];
-      let split = 0;
-      for (let i = 1; i < nodes.length && !why; i++) {
-        const n0 = nodes[i - 1];
-        const n1 = nodes[i];
-        const B = [0, 1, 2].map((c) => seg(n0, n1, c));
-        let err = 0;
-        for (const sx of [0.25, 0.5, 0.75]) {
-          const h = B.map((Bc) => bezAt(Bc, sx));
-          const q = pt(n0.t + (n1.t - n0.t) * sx, h[1] as UV, h[2] as UV);
-          if (!q) {
-            why = "průsečík nenalezen";
-            break;
+      for (let round = 0; !why; round++) {
+        const next: XN[] = [nodes[0]];
+        let split = 0;
+        for (let i = 1; i < nodes.length && !why; i++) {
+          const n0 = nodes[i - 1];
+          const n1 = nodes[i];
+          const B = [0, 1, 2].map((c) => seg(n0, n1, c));
+          let err = 0;
+          for (const sx of [0.25, 0.5, 0.75]) {
+            const h = B.map((Bc) => bezAt(Bc, sx));
+            const q = pt(n0.t + (n1.t - n0.t) * sx, h[1] as UV, h[2] as UV);
+            if (!q) {
+              why = "průsečík nenalezen";
+              break;
+            }
+            err = Math.max(err, dist(h[0] as V3, q.ch[0].p as V3));
+            for (const j of [1, 2]) {
+              const du = h[j][0] - q.ch[j].p[0];
+              const dv = h[j][1] - q.ch[j].p[1];
+              const g = q.g[j - 1];
+              err = Math.max(err, Math.sqrt(Math.max(0, du * du * g[0] + 2 * du * dv * g[1] + dv * dv * g[2])));
+            }
           }
-          err = Math.max(err, dist(h[0] as V3, q.ch[0].p as V3));
-          for (const j of [1, 2]) {
-            const du = h[j][0] - q.ch[j].p[0];
-            const dv = h[j][1] - q.ch[j].p[1];
-            const g = q.g[j - 1];
-            err = Math.max(err, Math.sqrt(Math.max(0, du * du * g[0] + 2 * du * dv * g[1] + dv * dv * g[2])));
+          if (!why && err > TARGET) {
+            const hm = B.map((Bc) => bezAt(Bc, 0.5));
+            const nm = node((n0.t + n1.t) / 2, false, hm[1] as UV, hm[2] as UV);
+            if (nm) {
+              next.push(nm);
+              split++;
+            } else why = "průsečík nenalezen";
           }
+          next.push(n1);
         }
-        if (!why && err > TARGET) {
-          const hm = B.map((Bc) => bezAt(Bc, 0.5));
-          const nm = node((n0.t + n1.t) / 2, false, hm[1] as UV, hm[2] as UV);
-          if (nm) {
-            next.push(nm);
-            split++;
-          } else why = "průsečík nenalezen";
-        }
-        next.push(n1);
+        if (why) break;
+        nodes = next;
+        if (!split) break;
+        if (nodes.length > MAX_SEG || round > 40) why = `úseků ${nodes.length}`;
       }
-      if (why) break;
-      nodes = next;
-      if (!split) break;
-      if (nodes.length > MAX_SEG || round > 40) why = `úseků ${nodes.length}`;
+    };
+    build();
+    if (why === "průsečík nenalezen") {
+      base = tangentBase();
+      if (base >= 0) {
+        dbg?.(`e${k}: průsečnice – tečný dotyk, průmět na plochu ${base + 1}`);
+        build();
+      }
     }
     if (why) {
       dbg?.(`e${k}: průsečnice – ${why}`);
       continue;
     }
+    const dev0 = Math.max(0, ...nodes.map((n) => n.gap));
     const segs = [0, 1, 2].map((c) => nodes.slice(1).map((n1, i) => seg(nodes[i], n1, c)));
     const knots = nodes.map((n) => n.t);
     // ověření hustě: 3D křivka proti oběma plochám přes nové p-křivky (6 bodů na úsek)
