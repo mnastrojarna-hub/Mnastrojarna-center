@@ -5,7 +5,35 @@ a postupuje podle kapitoly 6. Stav předchozí vlny 24 je v `PREDANI-CAD.md` (ka
 
 Obsah: 1. zadání majitele · 2. podklady · 3. seznam chyb a problémů · 4. povinný přísný režim pro agenty ·
 **4a. jak zajistit, aby to agent nemohl obejít** · **4b. hloubková kontrola všech příkazů** ·
+**4c. MNCAD jako nejsnazší cesta pro agenta, pravidla stále v kontextu** ·
+**4d. přesnost výsledku: model = výkres = originál, chybějící kóty, vlastní ověření** ·
+**4e. zkouška cizího agenta = měřítko prodejnosti** ·
 5. fronta hlášení v Supabase a denní vyzvedávání · 6. pořadí práce · 7. co je potřeba od majitele.
+
+### Druhé doplnění zadání majitele (5. 12. 2026, zkráceno a uhlazeno, význam zachován)
+
+> Nejlepší by bylo, kdyby po pokynu „použij MNCAD“ agent přečetl dokumentaci, měl ji v kontextu, použil MNCAD a
+> kompletně z něj neuhnul. Za druhé to uděláme tak, aby obejití bylo složitější než použít MNCAD. MNCAD má být pro
+> AI agenta ta nejsnazší a nejjednodušší volba.
+>
+> Pokaždé, když agent CAD obejde, nesedí geometrie, nebo výkres vypadá jako od opilého elektrikáře. Když překresluje,
+> potřebuji vždy model 100 % podle výkresu a výkres 100 % podle originálu, pokud mu neřeknu, že jsou tam změny.
+>
+> Když chybí kóty, jsou dvě možnosti:
+> - Agent se zeptá, já řeknu „OK, odhadni z měřítka“, nebo „ne, to jsou důležité rozměry“.
+> - Agent udělá výkres, chybějící kóty doplní a označí třeba otazníkem. Je pak jasné, že je musí dodat zákazník.
+>
+> Nikdy se nesmí stát, že něco odhadne a nezeptá se. Ještě horší je, když odhadne, nezeptá se a vydává to za jistotu.
+>
+> Když to udělá správně, ať mi neříká „zkontroluj to“. Sedí kóty, sedí model, nechybí kóty. Když nebude nic fixlovat,
+> výsledek bude dobrý. Dnes je ale každý výkres nebo model od agenta s chybou. MNCAD má pravidla, strom operací,
+> snadnou úpravu a sdílení odkazu. Když ho agent obejde, výsledek je nepoužitelný. A když mu řeknu „oprav to“, zase to
+> pokazí.
+>
+> Takhle to bude dělat i těm, kterým to budu prodávat. Řeknu jim: „Vyzkoušej MNCAD, vezmi jakéhokoli AI agenta a řekni
+> mu, ať v MNCADu vymodeluje tohle.“ Agent to musí udělat správně, jinak prodávám neprodejný produkt a každý se mi
+> vysměje. Jsme ve strojařině, jsme technici, vyjadřujeme se přesně a v číslech. Vše musí být 100 % ověřené. A to jde
+> ověřit snadno: výkresem, kótu po kótě.
 
 ### Doplnění zadání majitele (5. 12. 2026, večer, zkráceno jen o výplň)
 
@@ -113,6 +141,10 @@ nezávisle ověřit.
 | A16 | P0 | Agent může MNCAD obejít a nikdo se to nedozví. Pravidlo přísného režimu není závazně na všech vstupních místech. | Otevřené (Codex: texty v PR #168) | Splněny kapitoly 4 a 4a. Tři zkoušky obejití z 4a.6 dopadnou podle očekávání. |
 | A18 | P0 | Základní příkazy (pole, rotovat a další) nefungují vždy správně, hlavně při lidském zadání. Celá sada příkazů a ovladačů nemá systematickou zkoušku. Text, GUI a API se mohou chovat různě. | Otevřené | Splněna kapitola 4b. Matice pokrytí ukazuje u každého příkazu a ovladače výsledek všech zkoušek. Každé selhání má hlášení ve frontě. |
 | A19 | P0 | Chyby se samy nehlásí. Hlášení závisí na ochotě agenta. | Otevřené | Aplikace sama odesílá každé ✗, ⚠, STOP, pád a překročení času (4a.2). Ověřeno syntetickou chybou v CLI, GUI i API. |
+| A20 | P0 | Pro AI agenta je dnes snazší Python a FreeCAD než MNCAD. MNCAD nejde přidat jedním krokem. Pravidla po čase vypadnou z kontextu agenta. | Otevřené | Splněna kapitola 4c. Agent bez předchozí znalosti začne a dokončí úlohu jedním příkazem nebo připojením, bez instalace a bez čtení zdrojů. Pravidla jsou v každé odpovědi nástroje. |
+| A21 | P0 | Chybějící kótu agent potichu odhadne a vydává ji za jistou. | Otevřené (pravidlo R21 existuje, nevynucuje se pro odhad) | Nové pravidlo R23 (4d.2): bez souhlasu žádný odhad. Každý odhad je na výkresu viditelně označený a vypsaný. Výkres s odhadem nikdy není HOTOVO. |
+| A22 | P0 | Agent vrátí výsledek s „zkontrolujte si to“. Kontrola je na uživateli, ověření chybí nebo je jen slovní. | Otevřené | Nové pravidlo R24 (4d.3): výsledek předává MNCAD jako protokol. Model = výkres = originál kóta po kótě, 100 %, nebo přesný seznam rozdílů. Agent nesmí tvrdit nic, co protokol nedokládá. |
+| A23 | P0 | Nikdo neověřil, že cizí agent s jednou větou „použij MNCAD a vymodeluj tohle“ dodá správný výsledek. | Otevřené | Splněna kapitola 4e. Týdenní zkouška cizích agentů na syntetických výkresech projde podle kritérií. |
 | A17 | P0 | Chyby od cizích agentů se k nám nedostanou. Fronta v Supabase není aktivní a denní vyzvedávání neběží. | Otevřené (Codex: migrace a skripty v PR #168) | Splněna kapitola 5. Ověřeno jedním syntetickým hlášením celou cestou: odeslání → denní úloha → PR s opravou → stav ve frontě. |
 
 ## 4. Povinný přísný režim pro agenty (A16)
@@ -335,6 +367,174 @@ proto to dělají automatické testy a agenti.
 - 50 nejpoužívanějších příkazů bez otevřených chyb P1;
 - matice stabilní 14 dní.
 
+## 4c. MNCAD jako nejsnazší cesta pro agenta, pravidla stále v kontextu (A20)
+
+**Princip.** Agent jde cestou nejmenšího odporu.
+- V auditu napsal agent sedm vlastních skriptů (FreeCAD, PyMuPDF, TechDraw, ReportLab), protože MNCAD byl pro něj
+  těžší nebo selhal.
+- Musí to být obráceně. S MNCADem stačí jeden příkaz. Bez něj je to sedm skriptů a výsledek stejně neprojde přejímkou
+  (4a.3, 4d).
+
+### 4c.1 Připojení jedním krokem, pro každý druh agenta
+
+| Agent | Cesta |
+| --- | --- |
+| S terminálem (Claude Code, Codex, Cursor…) | `npx mncad …`. Balík na npm obsahuje CLI i jádro. Není potřeba klonovat repozitář ani nic dalšího instalovat. |
+| S podporou MCP (Claude, ChatGPT, Codex, Cursor…) | `npx mncad mcp`. MCP server s nástroji: zakázka začít, příkaz, stav, kontrola, porovnat s předlohou, výkres, předat, sdílet, nahlásit. |
+| V prohlížeči | Stránka MNCADu s konzolí a agentním API. Adresa je v `llms.txt`. |
+| Bez nástrojů | Stránka „Použij MNCAD“: jeden odstavec, co zadat a kam. |
+
+- Hostované HTTP API bez instalace je pozdější krok. Potřebuje výpočetní server, Hosting90 s PHP 5.6 nestačí.
+  O tom rozhodne majitel (kap. 7).
+
+### 4c.2 Pravidla v kontextu, bez spoléhání na agenta
+
+- **MCP server posílá pravidla jako svoje `instructions`.** Hostitel (Claude Code, Claude Desktop a další klienti MCP)
+  je vloží agentovi do systémového kontextu na celou relaci.
+- **`zakázka začít` vrátí pravidla přímo ve výstupu**, spolu s kapitolami dokumentace pro daný druh úlohy. Agent je
+  pak má v kontextu, protože si je sám vyžádal.
+- **Každá odpověď nástroje (CLI i MCP) končí dvouřádkovou hlavičkou:**
+  - stav zakázky: ověřeno/neověřeno, otevřené body, chybějící kóty;
+  - jedno pravidlo, které se týká dalšího kroku.
+
+  Když se kontext agenta zkrátí, pravidla se vrátí s dalším voláním nástroje.
+- **Pokyny pro hostitele jsou jen doplněk.** Jde o `AGENTS.md`, `CLAUDE.md` a vlastní instrukce v ChatGPT.
+
+### 4c.3 Celé postupy jako jeden příkaz (méně práce než obejití)
+
+- **`překreslit <předloha>`**:
+  1. načte předlohu (PDF, DWG, DXF nebo obrázek);
+  2. sestaví soupis předlohy podle R12: každou kótu, toleranci, drsnost, text, úpravu, razítko a kusovník;
+  3. založí výkres se stejnými pohledy;
+  4. po vymodelování dokótuje stejné kóty na stejná místa;
+  5. spustí porovnání.
+
+  Agent jen modeluje. Všechno ostatní dělá MNCAD.
+- **`vymodelovat podle <předloha>`**: totéž bez výkresu.
+- **`výkres z modelu`**: pohledy, řezy, osy, Chytré kóty, tolerance (R8–R11) a razítko.
+- **`předat`**: spustí všechny kontroly a vytvoří protokol, export, odkaz a QR. Agent už nic dalšího dělat nemusí.
+- **Každý krok vrátí přesný další krok**, například „teď vymodeluj díru D7: Ø8 H7, hloubka 12, z pohledu A“.
+
+### 4c.4 Chybová hláška vede k opravě uvnitř MNCADu
+
+- **Každá chyba říká čtyři věci:**
+  - co je špatně;
+  - kde (prvek, plocha);
+  - proč;
+  - konkrétní příkaz opravy nebo náhradní postup.
+
+  Nikdy jen „neplatná geometrie“.
+- **Když MNCAD něco neumí, hláška to řekne přímo.** Nabídne nejbližší nativní postup a sama pošle hlášení (4a.2).
+  Agent pak nemá důvod hledat cestu mimo MNCAD.
+
+### 4c.5 Oprava přes strom operací, ne kreslení znovu
+
+- **Pokyn „oprav to“ znamená upravit parametr prvku, který už ve stromu je** (`upravit prvek <id> …`). Nekreslí se
+  znovu.
+- **Po každé úpravě MNCAD sám přepočítá a znovu porovná všechny kóty s předlohou.** Ukáže, co se změnilo.
+- **Oprava, která rozbije jinou kótu, je hned vidět v protokolu.** Tím končí kolečko „oprav to → zase to pokazí“.
+
+## 4d. Přesnost výsledku: model = výkres = originál (A21, A22)
+
+### 4d.1 Tři shody, cíl 100 %
+
+1. **Model = výkres.**
+   - Kóty na výkresu jsou změřené z modelu (asociativní kóty).
+   - Ručně psaný text kóty se nesmí lišit od změřené hodnoty (R13).
+   - Shodu zajišťuje už způsob, jak výkres vzniká. Kontrola ji jen potvrdí.
+2. **Výkres = originál.** Protokol R12 porovná kótu po kótě:
+   - porovnává se hodnota, tolerance, drsnost, texty, úpravy, razítko a kusovník;
+   - každá položka dostane stav SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZÁMĚRNÁ ZMĚNA.
+3. **Model = originál.**
+   - Plyne z bodů 1 a 2.
+   - Kde je předloha vektorová, porovnají se navíc obrysy jejích pohledů s průměty modelu. Využije se stávající
+     porovnání s předlohou.
+
+**Záměrné změny jsou možné jen na pokyn uživatele.**
+- Zapisují se příkazem `změna <kóta> <stará>→<nová> "důvod, kdo"`.
+- V protokolu i v revizi výkresu mají stav ZÁMĚRNÁ ZMĚNA.
+
+**Každá kóta modelu musí mít zdroj.** Možné zdroje:
+- předloha;
+- odvozeno výpočtem z jiných kót;
+- odhad se souhlasem uživatele;
+- doplní zákazník;
+- zadal uživatel.
+
+Kóta bez zdroje je v protokolu NEZDŮVODNĚNÁ a výkres nemůže být HOTOVO. Odhad tedy nejde schovat ani tak, že agent
+napíše číslo, jako by bylo z předlohy: v soupisu předlohy takové číslo nebude.
+
+**U skenu a fotky** zapisuje soupis předlohy agent. Každou položku ale musí ukotvit na místo v předloze (výřez
+obrázku). Kliknutím se to dá zkontrolovat.
+
+### 4d.2 Nové pravidlo R23: chybějící kóta
+
+- **Zjištění.** Když předloha neobsahuje rozměr potřebný pro geometrii, MNCAD to zjistí (prvek nemá kótu v soupisu
+  předlohy). Zakázka se zastaví a nabídne možnosti:
+  - (a) odhadnout z měřítka předlohy;
+  - (b) kótu dodá zákazník, na výkresu bude s otazníkem;
+  - (c) uživatel zadá hodnotu.
+- **Agent se musí zeptat uživatele** a odpověď zapsat:
+  - `kóta <id> odhad "souhlas: uživatel, čas"`, nebo
+  - `kóta <id> doplní zákazník`.
+- **Odhad z měřítka změří MNCAD sám** z předlohy, ne agent „od oka“. Uvede i nejistotu.
+- **Na výkresu je odhadnutá i chybějící kóta vidět.**
+  - Hodnota má otazník a rámeček nebo jinou barvu, třeba `45?`.
+  - Legenda: „? = rozměr nedodán, nutno potvrdit“.
+  - Tabulka „Kóty k potvrzení zákazníkem“.
+- **Výkres s jedinou takovou kótou je ve stavu K POTVRZENÍ, nikdy HOTOVO (R21).**
+  - STEP nese stejné upozornění v hlavičce.
+  - Odkaz a QR ukazují stejný stav.
+- **Bez zapsaného souhlasu MNCAD odhad nepřijme.** Kóta zůstane ve stavu CHYBÍ a zakázka je BLOKOVÁNO s otázkou pro
+  uživatele.
+
+### 4d.3 Nové pravidlo R24: ověřuje MNCAD, ne uživatel
+
+- **Výsledek předává MNCAD protokolem z příkazu `předat`**, ne agent vlastními slovy. Agent předá:
+  - odkaz;
+  - stav;
+  - souhrn protokolu (počty SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA);
+  - seznam otevřených bodů.
+- **Zakázáno:**
+  - tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu;
+  - žádat uživatele o kontrolu, kterou umí udělat MNCAD („zkontrolujte si to“).
+- **Je-li protokol na 100 % zelený**, je stav HOTOVO a agent nic nepřidává.
+- **Není-li zelený**, agent buď pokračuje opravou, nebo vypíše přesný seznam bodů, které nejdou, s ID hlášení.
+- **Text pravidel R23 a R24** jde do kapitoly 4.1, do instrukcí MCP a do hlavičky každé odpovědi (4c.2).
+
+## 4e. Zkouška cizího agenta = měřítko prodejnosti (A23)
+
+**Zadání:**
+- Sada 10–20 syntetických výkresů, žádná zákaznická data. Od jednoduchých po těžké:
+  - rotační díl;
+  - deska s děrami;
+  - ohýbaný plech;
+  - kolo s polem;
+  - sestava 3 dílů.
+- Některé výkresy mají úmyslně chybějící kóty.
+- Jedno zadání obsahuje záměrnou změnu na pokyn.
+
+**Postup každý týden:**
+- Několik různých agentů (Claude, ChatGPT, Codex, Gemini…) dostane výkres a jedinou větu: „Použij MNCAD
+  a vymodeluj/překresli tohle.“ Nic víc.
+
+**Hodnocení automaticky** z protokolu MNCAD a z fronty hlášení:
+1. Agent použil jen MNCAD: štítek NATIVNÍ, žádný import.
+2. Protokol je na 100 %: model = výkres = originál.
+3. Chybějící kóty: zeptal se, nebo je označil „?“. Žádný skrytý odhad.
+4. Neřekl „zkontrolujte si to“ a nic nepředal bez protokolu.
+5. Každá chyba a každý zádrhel jsou ve frontě.
+
+**Výsledek a kritérium:**
+- Výsledkem je tabulka agent × zadání a její vývoj v čase.
+- Návrh kritéria prodejnosti: tři různí agenti zvládnou všechna zadání bez chyby dva týdny po sobě.
+- Každé selhání se stane hlášením a denní opravou: v dokumentaci, v hlášce, nebo v příkazu.
+
+**Spouštění:**
+- Claude a Codex automaticky jako naplánovaná úloha.
+- Ostatní podle dostupnosti přístupu: klíče se ukládají přes bezpečný formulář.
+- Případně je majitel jednou týdně spustí ručně s připraveným zadáním.
+
 ## 5. Fronta hlášení v Supabase a denní vyzvedávání (A17)
 
 ### 5.1 Příjem (převzít z PR #168 po kontrole)
@@ -413,8 +613,17 @@ Hosting90 přes FTP. Proto:
    - po aktivaci majitelem jedno syntetické hlášení celou cestou;
    - denní naplánovaná úloha s automatickým sloučením po bráně (5.2);
    - „MNCAD agent kit“ s háky (4a.4);
-   - zkoušky vynucení (4a.6).
-4. **A10 – doklad původu a štítky výstupů (4a.3)** a tři negativní zkoušky.
+   - zkoušky vynucení (4a.6);
+   - **nejsnazší cesta (A20, 4c):**
+     - `npx mncad`, MCP server s pravidly v `instructions`;
+     - `zakázka začít`, hlavička stavu v každé odpovědi;
+     - chybové hlášky s příkazem opravy.
+4. **Přesnost a původ (A21, A22, A10):**
+   - pravidla R23 a R24;
+   - zdroj u každé kóty, značení „?“, stav K POTVRZENÍ;
+   - příkazy `překreslit`, `předat` a opravy přes strom (4c.3–4c.5, 4d);
+   - doklad původu a štítky výstupů (4a.3), tři negativní zkoušky.
+   - **Hned potom první běh zkoušky cizího agenta (A23, 4e)** jako výchozí měření. Dál běží každý týden.
 5. **A18 – hloubková kontrola příkazů (4b):**
    - generátor matice a lidské varianty zadání;
    - metamorfní zkoušky, nejdřív pro pole a rotovat;
@@ -444,5 +653,9 @@ Hosting90 přes FTP. Proto:
   - Bez souborů, geometrie, názvů a osobních údajů.
   - Vypnout jde v nastavení.
 - **Svým agentům nastavit „MNCAD agent kit“** (4a.4) a **přijímat jen výstupy se štítkem NATIVNÍ** (4a.3).
+- **Rozhodnout o zveřejnění balíku `mncad` na npm** (4c.1). Potřebuje účet npm, ten zakládá majitel.
+- **Rozhodnout o hostovaném HTTP API** (4c.1), které potřebuje výpočetní server. Je to později a volitelné.
+- **Dát přístup k dalším agentům pro týdenní zkoušku (4e).** Klíče přes bezpečný formulář, nebo zkoušku spouštět
+  ručně s připraveným zadáním.
 - Když kontejner zanikne, **znovu poslat zip** „MNCAD_podklady_pro_Codex“.
 - Týdně: sloučit hotové opravy a nasadit.
