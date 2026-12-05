@@ -29,6 +29,7 @@ import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
+import { setbackFaces, setbackFeatures, setbackPatches, setbackText } from "./dim-freeform";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
 
 export type SmartReport = {
@@ -1617,7 +1618,11 @@ function edgeFeatureDims(c: Ctx) {
     }
     const cnt = n > 1 ? `${n}× ` : "";
     if (f.type === "fillet") {
-      const lines = [`${cnt}R${fmtDim(f.radius)}`];
+      // zaoblení se setbackem (vlna 24, kolo 12 – INT3-SETBACK-LIST): tvar rohových přechodů určuje parametr setback – patří
+      // do popisu zaoblení („12× R3, setback 6“), jinak R8 hlásí položku setbacku jako chybějící
+      const sb = setbackFeatures({ features: [f] })[0];
+      const sbOn = !!sb && (c.g.others ? setbackFaces(c.g, sb).length > 0 : setbackPatches(sb));
+      const lines = [`${cnt}R${fmtDim(f.radius)}${sbOn ? `, ${setbackText(sb)}` : ""}`];
       let placed = false;
       for (const v of c.views) {
         const arc = (v.ents ?? []).find((e) => e.t === "arc" && !e.hidden && Math.abs(e.r - f.radius) < 0.02 + 0.01 * f.radius && Math.abs(e.da) < Math.PI + 1e-6);

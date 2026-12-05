@@ -654,6 +654,8 @@ const CALLOUT_WORDS = new Set([
   "skrz", "thru", "through", "durch", "pruchozi", "zavit", "zavitu", "thread", "gewinde", "zahloubeni", "kuzelove", "licovana", "licovany", "ploche", "dno", "flat", "bottom", "flacher", "ebener", "boden", "grund",
   "hl", "hloubka", "depth", "tief", "tiefe", "dira", "diry", "der", "otvor", "otvory", "hole", "holes", "bohrung", "bohrungen", "ks", "pcs", "stk", "typ", "max", "min", "ref", "lh", "rh", "unc", "unf", "npt", "bsp", "bspp", "bspt", "tr", "rd",
   "srazeni", "sraz", "chamfer", "fase", "counterbore", "countersink", "senkung", "zylindersenkung", "kegelsenkung", "spotface", "vrtat", "vystruzit", "drill", "ream", "bohren", "reiben", "pres", "via", "oba", "both", "beidseitig", "oboustranne",
+  // vlna 24, kolo 12 (INT3-SETBACK-LIST): parametr zaoblení se setbackem v popisu zaoblení („12× R3, setback 6“)
+  "setback",
 ]);
 /**
  * Řádek popisu s odkazem je technický údaj (vlna 23, kolo 4 – bod 3): po odebrání tokenů s číslicí („Ø9“, „M8×1,25“, „↧16“,
