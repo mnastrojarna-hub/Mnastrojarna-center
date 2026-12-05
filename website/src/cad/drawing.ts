@@ -5314,7 +5314,18 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
         const rad = (ang * Math.PI) / 180;
         const nx = Math.sin(rad);
         const ny = -Math.cos(rad); // kolmo „nad“ čáru (SVG y dolů)
-        const mid: Vec2 = [(A2[0] + B2[0]) / 2 + nx * 1.2, (A2[1] + B2[1]) / 2 + ny * 1.2];
+        let mid: Vec2 = [(A2[0] + B2[0]) / 2 + nx * 1.2, (A2[1] + B2[1]) / 2 + ny * 1.2];
+        // VER6-PROLIS-TEXT (vlna 24, kolo 10): hodnota krátké kóty za šipkou na prodloužené kótovací čáře (ISO 129-1) –
+        // `jog` = posun textu podél kótovací čáry od středu [mm listu, kladně ve směru a → b]; čára pokračuje pod textem
+        const jog = typeof dm.jog === "number" && Math.abs(dm.jog) >= 0.05 ? dm.jog : 0;
+        if (jog) {
+          mid = [mid[0] + u[0] * jog, mid[1] + u[1] * jog];
+          const half = (label.length * 3.5 * CHAR_W) / 2 + 0.5;
+          const t = span / 2 + jog;
+          const along = (q: number): Vec2 => [A2[0] + u[0] * q, A2[1] + u[1] * q];
+          if (t + half > span) polys.push({ layer: "dim", pts: [B2, along(t + half)] });
+          if (t - half < 0) polys.push({ layer: "dim", pts: [A2, along(t - half)] });
+        }
         texts.push({ x: mid[0], y: mid[1], s: label, size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 0.01 ? undefined : ang, layer: "dim", dd: linDef(A, B, A2, B2, mid, label) });
         // úchylky (menší písmo) za popiskem ve směru textu
         const dev = fitDev(dm, value, label);

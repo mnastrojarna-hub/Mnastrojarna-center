@@ -20,7 +20,7 @@ type CallA = Extract<DrawingAnnotation, { type: "callout" }>;
 type Movable = DimA | CallA;
 type Seg = [Vec2, Vec2];
 /** přesunutá kóta: id, odsazení / směr odkazu před a po */
-export type ClearMove = { id: string; from: { offset: number; ang?: number }; to: { offset: number; ang?: number } };
+export type ClearMove = { id: string; from: { offset: number; ang?: number; jog?: number }; to: { offset: number; ang?: number; jog?: number } };
 
 /** první řada kót od obrysu a rozestup řad [mm listu] (ISO 129-1: ≥ 10 mm od obrysu, řady po 7 mm – Chytré kóty stejně) */
 const ROW0 = 8;
@@ -85,7 +85,7 @@ function calloutCandidates(base: Pick<DrawingResult, "views">, a: CallA, v: Plac
 }
 
 /** kandidáti polohy kóty (týž rozměr, jiné odsazení / směr odkazu); první = dnešní poloha */
-function candidates(base: Pick<DrawingResult, "views">, a: Movable): Movable[] {
+function candidates(base: Pick<DrawingResult, "views" | "scaleValue">, a: Movable): Movable[] {
   const v = base.views.find((x) => x.key === a.view);
   if (!v) return [];
   if (a.type === "callout") return calloutCandidates(base, a, v);
@@ -110,6 +110,19 @@ function candidates(base: Pick<DrawingResult, "views">, a: Movable): Movable[] {
     for (const d of [ROW0, ROW0 + ROW]) {
       push({ ...a, offset: lo - d - A[k] });
       push({ ...a, offset: hi + d - A[k] });
+    }
+    // VER6-PROLIS-TEXT: hodnota se mezi vynášecí čáry nevejde (tloušťka plechu 1,5 ve 2:1 = 3 mm, text 6 mm) – text uprostřed
+    // pak leží přes obě měřené hrany (text × geometrie) a v řadě mimo obrys ho kříží vynášecí čáry sousedních kót (text × kóta).
+    // Kandidáti i s hodnotou za šipkou na prodloužené kótovací čáře (ISO 129-1), na obě strany, v každé poloze čáry.
+    const t = annotationGeometry(base, [{ ...a, jog: undefined }]).texts[0];
+    if (t) {
+      const b = textBox(t);
+      const w = k === 1 ? b[2] - b[0] : b[3] - b[1];
+      const span = Math.abs(B[1 - k] - A[1 - k]);
+      if (span < w + 2) {
+        const j = span / 2 + (span > 8 ? 1 : 3.5) + w / 2;
+        for (const c of [...out]) for (const s of [-1, 1]) push({ ...c, jog: Math.round(s * j * 100) / 100 } as DimA);
+      }
     }
     return out;
   }
@@ -152,7 +165,8 @@ function spread(base: Pick<DrawingResult, "views">, a: Movable): number {
     const A = annToSheet(base.views, a.view, a.a);
     const B = annToSheet(base.views, a.view, a.b);
     const line = A[k] + a.offset;
-    return Math.min(Math.abs(line - A[k]), Math.abs(line - B[k]));
+    // hodnota za šipkou (jog) jen tam, kde uprostřed překáží – při shodě překryvů přednost textu mezi vynášecími čarami
+    return Math.min(Math.abs(line - A[k]), Math.abs(line - B[k])) + (a.jog ? 3 : 0);
   }
   if (a.kind === "diameter" || a.kind === "radius") {
     // šikmý odkaz pod 45° je zvyk (ISO 129-1) – mírná přednost
@@ -169,7 +183,7 @@ function pose(base: Pick<DrawingResult, "views">, a: Movable): ClearMove["from"]
     const K = annToSheet(base.views, a.view, a.at);
     return { offset: Math.round(Math.hypot(K[0] - T[0], K[1] - T[1]) * 10) / 10, ang: Math.round(Math.atan2(K[1] - T[1], K[0] - T[0]) * 1800 / Math.PI) / 10 };
   }
-  return { offset: a.offset, ...(a.kind === "diameter" || a.kind === "radius" ? { ang: a.ang } : {}) };
+  return { offset: a.offset, ...(a.kind === "diameter" || a.kind === "radius" ? { ang: a.ang } : {}), ...("jog" in a && a.jog ? { jog: a.jog } : {}) };
 }
 
 /**

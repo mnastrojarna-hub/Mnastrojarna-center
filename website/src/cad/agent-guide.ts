@@ -1680,7 +1680,7 @@ výkres stav
 výkres export pdf
 \`\`\`
 Dokótovat kótuje u kola hlavovou kružnici jednou (Ø dₐ místo celkové délky), patní kružnici a boky zubů nekótuje (určuje
-je tabulka ozubení / norma – R8 i R16), polohu díry souosé s hlavovou kružnicí nepožaduje (souosost) a drážku pro pero
+je tabulka ozubení / norma – R8 i R16; Chytré kóty patní Ø také ne, ruční kóta patní kružnice chybou není), polohu díry souosé s hlavovou kružnicí nepožaduje (souosost) a drážku pro pero
 v náboji kótuje od osy díry: šířku b souměrně k ose a dno drážky od protilehlé povrchové přímky díry (d + t2).
 Dokótovat i \`výkres tolerance\` rozmístí kóty kola s nábojem i bez něj bez překryvu s obrysem, texty a tabulkou ozubení
 (Ø díry s úchylkami odkazem šikmo ven, poloha čela náboje v řadě mimo obrys – výpis „rozmístěno bez překryvů: …“) a mřížka
