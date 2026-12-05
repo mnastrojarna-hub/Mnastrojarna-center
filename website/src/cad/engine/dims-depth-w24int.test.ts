@@ -137,13 +137,18 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
 
   it("tupý svar V: převýšení housenky (část válce R…) ani boky svarového kovu nejsou položkou kontroly – značka svaru je určí", async () => {
     const host = hostOf();
-    const r = await runScript(new MemoryWorkspace(), ['nový díl "Tupý spoj"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "těleso 1", "svar tupý V 60 otupení 1 mezera 2 plocha +X", "výkres A3 na šířku pohledy přední,horní,levý", "výkres dokótovat", "výkres kontrola kót", "výkres export svg"].join("\n"), host);
+    const r = await runScript(new MemoryWorkspace(), ['nový díl "Tupý spoj"', "kvádr 100 200 10 v -100 0 0", "kvádr 100 200 10 v 2 0 0 nové", "těleso 1", "svar tupý V 60 otupení 1 mezera 2 plocha +X", "výkres A3 na šířku pohledy přední,horní,levý", "výkres stav", "výkres dokótovat", "výkres kontrola kót", "výkres export svg"].join("\n"), host);
     const txt = formatConsole(r);
     // vlna 24 kolo 4 (OPP1-13): pomocné kóty Chytrých kót „(10)“, „(100)“ polohu desky neurčují – dokótovat je převede na
     // funkční (na jejich místě, bez duplicity); převýšení housenky dál není položkou. Kolo 6 (R4O1-1): pomocná kóta neurčuje
     // ani velikost – dokótovat ji převede už jako položku velikosti (tloušťka 10, šířka desky 100), výsledek je stejný
-    expect(txt).toMatch(/doplněno kót: 2 – [^\n]*\b10 \(/);
-    expect(txt).toMatch(/doplněno kót: 2 – [^\n]*\b100 \(/);
+    // Kolo 11 (RES9-PRESAH, k11): rozměr prvního tělesa je pomocný jen, když ho kóty ostatních prvků opravdu určují – u tupého
+    // spoje (deska, mezera 2, deska) ho nic neurčuje, Chytré kóty dají tloušťku 10 a šířku desky 100 rovnou jako určující kóty
+    // (vědomá změna: dokótovat už nemá co převádět, mezera 2 zůstává nekótovaná – plyne z 202 − 100 − 100, žádný uzavřený řetězec)
+    expect(txt).toMatch(/^\s*přední: (?=[^\n]*(?<![(\d,])10(?![\d,)]))(?=[^\n]*(?<![(\d,])100(?![\d,)]))[^\n]*$/m);
+    expect(txt).not.toMatch(/^\s*přední:[^\n]*\((?:10|100)\)/m);
+    expect(txt).toMatch(/žádná kóta nedoplněna/);
+    expect(txt).not.toMatch(/uzavřený řetězec/);
     expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
     expect(txt).not.toMatch(/chybí: [^\n]*R18,0/);
     // úkosy desek (příprava svaru) zůstávají „nezkontrolováno“, ne vynechané potichu
