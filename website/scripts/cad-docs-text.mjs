@@ -39,6 +39,7 @@ const llms = [
   `> Mnástrojárna s.r.o. je česká nástrojárna (prototypy, náhradní díly do jednoúčelových strojů, nástroje, přípravky, 1–99 ks, konsignace) a autor bezplatného online 3D/2D CADu Mnástrojárna CAD, který běží v prohlížeči na jádru OpenCascade.`,
   "",
   "## Mnástrojárna CAD",
+  `- Přehled online CADu a vyhledávání v dokumentaci: [česky](${SITE}/online-cad/), [English](${SITE}/en/online-cad/), [Deutsch](${SITE}/de/online-cad/).`,
   `- [Tahák pro AI agenty](${SITE}/cad/tahak.md): začněte zde – nejčastější textové příkazy jako hotové řádky (≤ 5 kB; anglicky ${SITE}/cad/tahak.en.md, německy ${SITE}/cad/tahak.de.md). Hledání v nápovědě: nápověda hledat <slova> v konzoli, mncad help search <slova> v CLI.`,
   `- [Aplikace](${SITE}/cad): spuštění bez instalace a registrace, česky.`,
   `- [Kompletní dokumentace (HTML)](${SITE}${CAD_DOCS_META.docsUrl}): ${CAD_DOCS.length} kapitol – ovládání, skica, prvky, plochy, plech, svařence, knihovna normálií, sestavy, výkresy, 2D CAD (DWG/DXF), formáty, sdílení odkazem, nastavení, zkratky, AI agenti a automatizace, FAQ.`,
@@ -67,13 +68,22 @@ for (const [lang, file] of Object.entries(CHEAT_FILES)) {
 
 // Návod pro AI agenty + úplné schéma (TypeScript typy přímo ze zdrojového kódu – vždy platné); tahák hned za úvodní odkaz
 const guideSrc = (await import(new URL("../src/cad/agent-guide.ts", import.meta.url).href)).AGENT_GUIDE;
+const preview = [
+  "## Změny v návrhu PR #163",
+  "",
+  "Následující chování je ve zkušební větvi `codex/w24-dokonceni`. Pro běh v produkci ověřte nasazenou verzi. [PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)",
+  "",
+  "- **Výrobní list.** Chytré kóty a `výkres dokótovat` uvádějí setback, například `12× R3, setback 6`. Plocha volného tvaru bez určení se zapíše mezi otevřené body R21. Určete tvar kótami na listu nebo poznámkou `výkres poznámka \"Tvar dle 3D modelu\"` (`drawing note \"Shape per 3D model\"` / `zeichnung notiz \"Form nach 3D-Modell\"`). Zpětné čtení DXF respektuje měřítko kót.",
+  "- **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.",
+  "- **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.",
+].join("\n");
 const withCheat = (g, cheat) => {
   const lines = g.split("\n");
   const q = lines.findIndex((l) => l.startsWith("> "));
   let at = q >= 0 ? q : 1;
   while (at < lines.length && lines[at].startsWith(">")) at++;
   const demoted = cheat.trimEnd().replace(/^(#+) /gm, "#$1 ");
-  return [...lines.slice(0, at), "", demoted, ...lines.slice(at)].join("\n");
+  return [...lines.slice(0, at), "", demoted, "", preview, ...lines.slice(at)].join("\n");
 };
 const guide = withCheat(guideSrc, AGENT_CHEATSHEET.cs);
 const cut = (file, from, to) => {

@@ -50,6 +50,14 @@ Jinde (CLI --files): `porovnat "ref.step"` · R12 `předloha "z.dwg"` · `předl
 ### Přísný režim a nápověda
 `přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout` · `nastavení výpis` · `analýza skrýt`
 
+## Změny v návrhu PR #163
+
+Následující chování je ve zkušební větvi `codex/w24-dokonceni`. Pro běh v produkci ověřte nasazenou verzi. [PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)
+
+- **Výrobní list.** Chytré kóty a `výkres dokótovat` uvádějí setback, například `12× R3, setback 6`. Plocha volného tvaru bez určení se zapíše mezi otevřené body R21. Určete tvar kótami na listu nebo poznámkou `výkres poznámka "Tvar dle 3D modelu"` (`drawing note "Shape per 3D model"` / `zeichnung notiz "Form nach 3D-Modell"`). Zpětné čtení DXF respektuje měřítko kót.
+- **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.
+- **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.
+
 Mnástrojárna CAD (https://www.mnastrojarna.cz/cad) je parametrický 3D/2D CAD v prohlížeči. Kromě myši ho lze
 kompletně ovládat **textem** – to je určeno pro AI agenty (ChatGPT Agent, Claude, vlastní skripty) i pro lidi, kteří
 raději píší. Vše, co jde udělat myší, jde udělat textem; textem navíc jde zadat i to, co by vyžadovalo přesné klikání
@@ -100,6 +108,23 @@ i na začátku výpisu v konzoli prohlížeče). Víc hledání v jednom běhu s
 
 Všechny rozměry jsou v **milimetrech**, úhly ve stupních, desetinná čárka i tečka jsou povolené, „Ø“ před číslem
 se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu kvádru (bez „střed“) nebo ve středu válce.
+
+## Kontrola před předáním modelu nebo výkresu
+
+- **STEP.** Spusťte `kontrola přesně step` (`check exact step` / `prüfen genau step`). Příkaz prověří model i zpětně
+  načtený STEP bez zápisu souboru. Vyřešte `geom.exact-invalid`, `out.reload-invalid` a další nálezy. Hlášení
+  „PŘESNĚ NEOVĚŘENO“ znamená, že přesná kontrola nepokryla celý tvar. Pro předání z CLI použijte `--strict`,
+  zkontrolujte výstupní kód a řádek `F` v protokolu nebo `files` v JSON.
+- **Výkres.** Po změně modelu spusťte `výkres přepočítat`, potom `výkres dokótovat` a `výkres stav vše`.
+  Na listu sestavy zkontrolujte celkové rozměry, kusovník, pozice a výkresy vyráběných dílů (R22). Po exportu
+  ověřte soubor požadovaným formátem, například `výkres ověřit výstup pdf`. Stav **HOTOVO pro výrobu** vyžaduje
+  shodu souboru s listem i uzavření všech otevřených bodů.
+- **Sestava a pohyb.** `kontrola sestava` a `sestava vazby` ukážou důvod konfliktu. Pro prověření mezi vzorky
+  zvolte `pohyb kolize spojitě` a `pohyb vůle zjemnit auto`, pak přepočítejte studii. V protokolu sledujte
+  `clash.mode`, skutečné kolize a varování `clash.uncertain`. Počítejte s tím, že diskrétní studie ověřuje pouze
+  polohy kroků. K minimu vůle skočte příkazem `pohyb přejít minimum`.
+- **Opakovatelný skript a sdílení.** Zapište šablonu hlavičky výslovně. Pro list bez šablony použijte
+  `výkres hlavička žádná`. Po změně dokumentu vytvořte aktuální odkaz a ověřte jej příkazem `odkaz ověřit`.
 
 ## Řádkové příkazy (česky i anglicky, jeden příkaz na řádek, `#` = komentář)
 

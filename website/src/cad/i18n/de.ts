@@ -4718,6 +4718,7 @@ export const DE: Record<string, string> = {
  "Kontrola podle předlohy": "Prüfung nach Vorlage",
  "Kontrola podle předlohy – pracovní, neověřeno": "Prüfung nach Vorlage – in Arbeit, nicht verifiziert",
  "kontrola průniků komponent": "Prüfung der Durchdringungen von Komponenten",
+ "Kontrola před předáním modelu nebo výkresu": "Prüfung vor der Übergabe eines Modells oder einer Zeichnung",
  "Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná. Objemy navíc / chybí jsou proto spočítané přes společnou část (V_navíc = V_model − V_společné), rozdílové oblasti nejsou spolehlivé.": "Die Differenzprüfung weicht um {0} mm³ ab (Mehrvolumen − Fehlvolumen soll der Volumendifferenz entsprechen) – die boolesche Operation ist bei diesem Paar ungenau. Mehr- / Fehlvolumen werden daher über den gemeinsamen Teil berechnet (V_mehr = V_Modell − V_gemeinsam); die Differenzbereiche sind nicht zuverlässig.",
  "Kontrola rozdílů nesedí o {0} mm³ a ani výpočet přes společnou část nedá souhlasný výsledek – výsledek rozdílových těles je NESPOLEHLIVÝ (objemy navíc / chybí se nezobrazují); o shodě rozhodne rozdíl objemů a mapa odchylek.": "Die Differenzprüfung weicht um {0} mm³ ab und auch die Berechnung über den gemeinsamen Teil stimmt nicht überein – die Differenzkörper sind UNZUVERLÄSSIG (Mehr- / Fehlvolumen werden nicht angezeigt); über die Übereinstimmung entscheiden Volumendifferenz und Abweichungskarte.",
  "kontrola se neprovedla": "die Prüfung wurde nicht ausgeführt",

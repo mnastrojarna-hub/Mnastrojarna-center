@@ -18,6 +18,16 @@ const T = {
     open: "Open the CAD (English)",
     full: "Full documentation (Czech)",
     pdf: "Manual as PDF (Czech)",
+    recent: {
+      h: "CAD updates, 28 November to 5 December 2026",
+      items: [
+        "**Manufacturing drawings.** Use the dimension check to verify both the size and position of pockets and steps. Check the depth of blind pockets. Smart dimensions cover profiles built from straight segments and arcs.",
+        "**Assemblies and motion.** Use the bearings option in the gear pair wizard or `gearpair worm m 2 q 8 z1 4 z2 28 bearings` to create the supports and hinge mates for a rotary motor. `motion clearance refine auto` restores automatic refinement. Read the report for any unverified intervals.",
+        "**STEP and script replay.** Check the geometry read back from STEP before handing it over. `drawing title-template none` clears the current sheet’s template before restoring the title block from the script.",
+        "**Live sessions.** In Share by link, choose Live. Send an editing or view-only invitation. A live invitation uses `/en/l#CODE`.",
+      ],
+      draft: "The draft includes the setback value on a manufacturing drawing, blocking a STEP file with a known defect, and preserving between-step clearance values in CSV. The draft still exceeds the acceptance memory limit.",
+    },
     start: {
       h: "Getting started",
       items: [
@@ -55,7 +65,7 @@ const T = {
         "**Document → text script** – **Data → Export → Text script (.txt)**, `export script [cs|en|de]` or `window.mncad.script()` writes the open part, assembly or 2D drawing as the same text commands the console reads; pasted into the console it rebuilds the model in a new tab. The log reports coverage (own command / generic `feature` / JSON) and what is not carried over (manual drawing dimensions, components from imported files, subassemblies, colours).",
         "**Honest feature status** – ✓ = valid solid, ⚠ = needs attention, ✗ = not done. Invalid geometry is reported at the first feature that caused it, naming the faulty edge or face; later features point back to it. Near-tangent cuts are computed exactly and retried with a small tolerance only when the exact result shows a defect, and the retry is accepted only after a check.",
         "**2D drawings by text** – lines starting with `2d` (or `draft`): `2d line 0,0 100,0 @0,50`, `2d circle 50,25 20`, `2d export dwg version R2013`; scripts call `window.mncad.draft()`.",
-        "**Without a browser (CLI)** – `mncad run script.txt --out dir` (Node.js 22 or newer, bundle published under `/cad/cli/`) runs the same text commands as the browser console (modelling, assemblies, drawings, 2D drawings, measuring, motion, check, compare, sharing) with the same kernel, opens saved `.mncad` documents with `--open`, and writes STEP, STL, a multi-page drawing PDF, DXF / DWG / SVG, a BOM CSV and 2D DXF / DWG files plus a short `MNCAD/1` log (at most 2 kB) with exit codes for scripts; `--strict` stops at the first warning. View-only commands are skipped with a note; mould analyses, PNG drawing images, motion video and PDF reference drawings stay in the browser app and are reported as such.",
+        "**Without a browser (CLI)** – `mncad run script.txt --out dir` (Node.js 22 or newer, bundle published under `/cad/cli/`) runs the same text commands as the browser console (modelling, assemblies, drawings, 2D drawings, measuring, motion, check, compare, sharing) with the same kernel, opens saved `.mncad` documents with `--open`, and writes STEP, STL, a multi-page drawing PDF, DXF / DWG / SVG, a BOM CSV and 2D DXF / DWG files plus a short `MNCAD/1` log (at most 2 kB) with exit codes for scripts; `--strict` stops at the first warning. View-only commands are skipped with a note; mould analyses, PNG drawing images and PDF reference drawings stay in the browser app. The CLI exports motion animation as APNG.",
       ],
     },
     keys: {
@@ -103,6 +113,16 @@ const T = {
     open: "CAD öffnen (Deutsch)",
     full: "Vollständige Dokumentation (Tschechisch)",
     pdf: "Handbuch als PDF (Tschechisch)",
+    recent: {
+      h: "CAD-Änderungen vom 28. November bis 5. Dezember 2026",
+      items: [
+        "**Fertigungszeichnungen.** Prüfen Sie beim Bemaßen die Größe und Lage von Taschen und Absätzen. Kontrollieren Sie bei Blindtaschen auch die Tiefe. Die intelligente Bemaßung erfasst Konturen aus geraden Segmenten und Bögen.",
+        "**Baugruppen und Bewegung.** Die Option Lagerung im Radpaar-Assistenten oder `radpaar schnecke m 2 q 8 z1 4 z2 28 lagerung` erzeugt die Lager und Gelenke für einen Drehmotor. `bewegung spiel verfeinern automatisch` stellt die automatische Verfeinerung wieder her. Der Bericht weist nicht bestätigte Abschnitte aus.",
+        "**STEP und Skripte.** Prüfen Sie vor der Weitergabe die aus STEP zurückgelesene Geometrie. `zeichnung kopfvorlage keine` entfernt die Vorlage des aktiven Blatts, bevor das Skript das Schriftfeld wiederherstellt.",
+        "**Live-Sitzungen.** Wählen Sie beim Teilen per Link die Option Live. Senden Sie eine Einladung zur Bearbeitung oder zur Ansicht. Live-Einladungen verwenden `/de/l#CODE`.",
+      ],
+      draft: "Der Entwurf enthält die Setback-Angabe auf der Fertigungszeichnung, die Sperre fehlerhafter STEP-Dateien und die Ausgabe von Mindestabständen zwischen Bewegungsschritten in CSV. Er überschreitet derzeit die Speichergrenze der Abnahme.",
+    },
     start: {
       h: "Erste Schritte",
       items: [
@@ -140,7 +160,7 @@ const T = {
         "**Dokument → Textskript** – **Daten → Export → Textskript (.txt)**, `export skript [cs|en|de]` oder `window.mncad.script()` schreibt das offene Teil, die Baugruppe oder die 2D-Zeichnung als dieselben Textbefehle, die die Konsole liest; in die Konsole eingefügt entsteht das Modell in einem neuen Tab neu. Das Protokoll nennt die Abdeckung (eigener Befehl / allgemeines `element` / JSON) und was nicht übertragen wird (manuelle Zeichnungsmaße, Komponenten aus importierten Dateien, Unterbaugruppen, Farben).",
         "**Ehrlicher Feature-Status** – ✓ = gültiger Körper, ⚠ = Aufmerksamkeit nötig, ✗ = nicht ausgeführt. Ungültige Geometrie wird beim ersten verursachenden Feature gemeldet, mit der fehlerhaften Kante oder Fläche; spätere Features verweisen darauf. Fast tangentiale Schnitte werden exakt berechnet und nur bei Defektmerkmalen mit kleiner Toleranz wiederholt; das Ergebnis wird erst nach einer Kontrolle übernommen.",
         "**2D-Zeichnungen per Text** – Zeilen mit `2d` (oder `zeichnen`): `2d linie 0,0 100,0 @0,50`, `2d kreis 50,25 20`, `2d exportieren dwg version R2013`; Skripte rufen `window.mncad.draft()` auf.",
-        "**Ohne Browser (CLI)** – `mncad run skript.txt --out ordner` (Node.js 22 oder neuer, Paket unter `/cad/cli/`) führt dieselben Textbefehle wie die Browser-Konsole aus (Modellieren, Baugruppen, Zeichnungen, 2D-Zeichnungen, Messen, Bewegung, Prüfung, Vergleich, Teilen) – mit demselben Kern –, öffnet gespeicherte `.mncad`-Dokumente mit `--open` und schreibt STEP, STL, eine mehrseitige Zeichnungs-PDF, DXF / DWG / SVG, eine Stückliste als CSV und 2D-DXF / -DWG sowie ein kurzes Protokoll `MNCAD/1` (höchstens 2 kB) mit Exit-Codes für Skripte; `--strict` hält bei der ersten Warnung an. Reine Ansichtsbefehle werden mit Hinweis übersprungen; Formenbau-Analysen, PNG-Zeichnungsbilder, Bewegungsvideos und PDF-Vorlagen bleiben in der Browser-App und werden so gemeldet.",
+        "**Ohne Browser (CLI)** – `mncad run skript.txt --out ordner` (Node.js 22 oder neuer, Paket unter `/cad/cli/`) führt dieselben Textbefehle wie die Browser-Konsole aus (Modellieren, Baugruppen, Zeichnungen, 2D-Zeichnungen, Messen, Bewegung, Prüfung, Vergleich, Teilen) – mit demselben Kern –, öffnet gespeicherte `.mncad`-Dokumente mit `--open` und schreibt STEP, STL, eine mehrseitige Zeichnungs-PDF, DXF / DWG / SVG, eine Stückliste als CSV und 2D-DXF / -DWG sowie ein kurzes Protokoll `MNCAD/1` (höchstens 2 kB) mit Exit-Codes für Skripte; `--strict` hält bei der ersten Warnung an. Reine Ansichtsbefehle werden mit Hinweis übersprungen; Formenbau-Analysen, PNG-Zeichnungsbilder und PDF-Vorlagen bleiben in der Browser-App. Die CLI exportiert Bewegungsanimationen als APNG.",
       ],
     },
     keys: {
@@ -246,6 +266,15 @@ export function CadDocsIntlView({ locale }: { locale: L }) {
         <div className="container max-w-4xl">
           <SectionHeading title={t.start.h} />
           <Li items={t.start.items} />
+        </div>
+      </section>
+      <section id="recent" className="section border-y border-ink-700/10 bg-white" data-doc-search>
+        <div className="container max-w-4xl">
+          <SectionHeading title={t.recent.h} />
+          <Li items={t.recent.items} />
+          <p className="mt-5 text-[16px] leading-relaxed text-ink-700/80">
+            {t.recent.draft}{" "}<Link href="https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163" className="font-medium text-brand underline underline-offset-2">PR #163</Link>
+          </p>
         </div>
       </section>
       <section id="tools" className="section bg-steel-100" data-doc-search>
