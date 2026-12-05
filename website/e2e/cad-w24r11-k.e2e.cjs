@@ -3,7 +3,7 @@
 //     list; panel „Kontrola kót – co chybí“ (klik myší) je ✓ n/n; na listu je výška nad deskou 10 (viditelná část), žádné
 //     „rozměr 15 … není v žádném pohledu vidět – kótujte ručně“ a R8 nežádá rozměr nástroje 15.
 //  2. RES9-PRESAH – výstupek vysunutý ze skici přesahující desku: výchozí list ✓, délka desky 100 je určující kóta (ne „(100)“)
-//     a list nemá uzavřený řetězec (R18b).
+//     a list nemá uzavřený řetězec (R18b – blok „Řetězce a závorky kót“ má 0 nálezů).
 // Spuštění: E2E_BASE=http://localhost:3797 node e2e/cad-w24r11-k.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -81,6 +81,8 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3797').replace(/\/$/, ''
     const ws = await p.locator('[data-drawing-workspace]').innerText();
     ok(!/není v žádném pohledu vidět/.test(ws), 'žádné „není v žádném pohledu vidět – kótujte ručně“');
     ok(!/\b15 \(Kvádr/.test(ws), 'Kontrola kót nežádá rozměr nástroje 15');
+    const rules = await p.locator('[data-dim-rules]').first().getAttribute('data-dim-rules');
+    ok(rules === '0', `řetězce a závorky kót v pořádku (R18a/R18b) – nálezů ${rules}`);
     await p.screenshot({ path: S + 'zapusteny.png' });
     await closeDrawing();
   });
@@ -96,7 +98,10 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3797').replace(/\/$/, ''
     ok(dims.some((d) => d.v === 100 && !d.aux), `délka desky 100 je určující kóta (${dims.map((d) => (d.aux ? `(${d.v})` : d.v)).join(' · ')})`);
     ok(!dims.some((d) => d.v === 100 && d.aux), 'délka desky není jen pomocná „(100)“');
     const ws = await p.locator('[data-drawing-workspace]').innerText();
-    ok(!/uzavřený řetěz/.test(ws), 'list bez uzavřeného řetězce kót (R18b)');
+    // blok „Řetězce a závorky kót“ panelu Kontrola kót (R18a/R18b): 0 nálezů – jeho text „v pořádku (… žádný uzavřený řetězec)“
+    // obsahuje slova „uzavřený řetězec“, proto se ověřuje počet nálezů a text varování R18b
+    const rules = await p.locator('[data-dim-rules]').first().getAttribute('data-dim-rules');
+    ok(rules === '0' && !/uzavřený řetězec kót bez pomocné/.test(ws), `list bez uzavřeného řetězce kót (R18b) – nálezů ${rules}`);
     await p.screenshot({ path: S + 'presah.png' });
     await closeDrawing();
   });
