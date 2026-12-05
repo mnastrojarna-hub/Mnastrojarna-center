@@ -3,7 +3,8 @@
  * zpětném načtení je JEDNA brána (agent-out.ts exportCheck) pro export (text, CLI, HTTP, JSON, GUI) i pro nový příkaz
  * `kontrola přesně step`. Rozhoduje soubor tak, jak ho načte příjemce: přesně neplatný soubor = ✗ out.reload-invalid,
  * nikdy „věrná kopie“ (dřív ✓ po přepočtu tolerancí → po otevření ⚠ geom.exact-invalid – dva různé verdikty téhož souboru).
- * Neutrální geometrie: válec se závitem, kvádr se setbackem, zaoblený kužel, kvádr, kvádr s anuloidem.
+ * Neutrální geometrie: válec se závitem, kvádr se setbackem, kvádr se synteticky poškozenou hranou v souboru STEP
+ * (w24r8/step-damage.ts – vlna 24 kolo 8 xa), kvádr, kvádr s anuloidem.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { setLang } from "../i18n";
@@ -14,6 +15,7 @@ import { MemoryWorkspace } from "../engine/memory-workspace";
 import { finalizeReport } from "../engine/protocol";
 import { runReport } from "../engine/run-protocol";
 import { realHost } from "../w22/real-host";
+import { damagedStepKernel } from "../w24r8/step-damage";
 
 let host: () => EngineHost;
 beforeAll(async () => {
@@ -21,17 +23,23 @@ beforeAll(async () => {
   host = await realHost();
 }, 120_000);
 
-const run = async (text: string, inputs: Record<string, Uint8Array> = {}) => {
+const run = async (text: string, inputs: Record<string, Uint8Array> = {}, damaged = false) => {
   const ws = new MemoryWorkspace();
-  const h = { ...host(), inputs: memoryFileSource(inputs) };
+  const base = host();
+  const h = { ...base, kernel: damaged ? damagedStepKernel(base.kernel) : base.kernel, inputs: memoryFileSource(inputs) };
   const r = finalizeReport(await runReport(ws, text, h), { full: true });
   return { r, ws, h, out: (h.files as MemoryFiles).files };
 };
 
 const THREAD = 'nový díl "Válec se závitem"\nválec 30 12\nprvek surf.helixSweep profile=thread60 thread=M30×2 side=external turns=5 lefthand=1 mode=cut';
 const SETBACK = 'nový díl "Kvádr se setbackem"\nkvádr 60 40 20\nzaoblit 3 setback 6';
-/** x3a: vzorek přesně neplatného souboru (model přesně platný, STEP po načtení 1 z 5 ploch vadná) – místo setbacku */
-const CONE = 'nový díl "Kužel"\nkužel 20 5 30\nzaoblit 2';
+/**
+ * Vzorek přesně neplatného souboru (model přesně platný, STEP po načtení ne): kvádr, jehož zápis STEP synteticky poškodí
+ * jednu hranu (`damagedStepKernel`, 2 z 6 ploch vadné). Dřív skutečné díly – setback (do x3a), zaoblený kužel (do kola 8
+ * xa, RES7-XV-KUZEL: vřetenový anuloid se teď zapíše přesně a soubor projde) – test brány by s každou opravou zápisu
+ * přišel o vstup; záměrně poškozený soubor zůstane vadný vždy.
+ */
+const DAMAGED = 'nový díl "Kvádr V"\nkvádr 40 30 20';
 
 describe("parser: kontrola přesně step", () => {
   it("volba step / stp zapne i přesnou kontrolu tělesa; EN / DE", () => {
@@ -67,7 +75,8 @@ describe("TG2-PRESNA-KONTROLA: jedna brána – soubor, jak ho načte příjemce
   });
 
   // vlna 24 kolo 4, x3a (TXT-01): záplata rohu setbacku = Coonsova plocha s přesnými hranicemi – soubor po načtení přesně
-  // platný → ✓ ve všech cestách (dřív ✗ 8/26). Vzorek přesně neplatného souboru pro jednu bránu je teď zaoblený kužel.
+  // platný → ✓ ve všech cestách (dřív ✗ 8/26). Vzorek přesně neplatného souboru pro jednu bránu je teď synteticky poškozený
+  // soubor (DAMAGED; kolo 8 xa – zaoblený kužel už projde).
   it("VER-TXT-01 (x3a): setback na všech hranách – export ✓ věrná kopie, po otevření téhož souboru přesně platné, opakovaný export ✓", { timeout: 300_000 }, async () => {
     const a = await run(`${SETBACK}\nexport step "sb"\nkontrola přesně step`);
     const fa = a.r.full ?? "";
@@ -89,8 +98,8 @@ describe("TG2-PRESNA-KONTROLA: jedna brána – soubor, jak ho načte příjemce
     expect(c.r.full ?? "").not.toMatch(/out\.reload-invalid/);
   });
 
-  it("REG-3-2: přesně neplatný soubor (zaoblený kužel) – export ✗ a po otevření téhož souboru ✗ (jeden pravdivý verdikt, nikdy ✓ a pak ✗)", { timeout: 300_000 }, async () => {
-    const a = await run(`${CONE}\nexport step "kz"`);
+  it("REG-3-2: přesně neplatný soubor (synteticky poškozený zápis) – export ✗ a po otevření téhož souboru ✗ (jeden pravdivý verdikt, nikdy ✓ a pak ✗)", { timeout: 300_000 }, async () => {
+    const a = await run(`${DAMAGED}\nexport step "kz"`, {}, true);
     const fa = a.r.full ?? "";
     expect(fa).toMatch(/✗ L\d+ out\.reload-invalid /);
     expect(fa).not.toMatch(/→ věrná kopie modelu/);
