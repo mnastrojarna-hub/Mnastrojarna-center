@@ -65,7 +65,7 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   const referenceDimId = /kóta \(100\) \(přední, vodorovně, hrana\) · (a\d+)/.exec(log1)?.[1];
   if (!referenceDimId) throw new Error('Ruční kóta v protokolu nemá ID');
   const referenceLog = await run(`výkres upravit ${referenceDimId} text="" pomocná=ano`);
-  ok(/✓ upraveno a\d+/.test(referenceLog) && !/^✗/m.test(referenceLog), 'pomocná kóta převezme hodnotu z geometrie');
+  ok(/→ upraveno a\d+/.test(referenceLog) && !/^✗/m.test(referenceLog), 'pomocná kóta převezme hodnotu z geometrie');
 
   // ── 2. druhý list, stav všech listů (id, souřadnice, razítko) ──
   // vlna 24 (R8): i druhý list agenta musí být dokótovaný celý – jen přední pohled Ø40 skrz ani polohu Y díry neukáže, proto
