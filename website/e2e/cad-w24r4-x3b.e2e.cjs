@@ -56,8 +56,9 @@ const start = async (p, url) => {
   await idle();
   let st = '';
   const t0 = Date.now();
-  while (Date.now() - t0 < 300000) { st = String(await status()); if (/Vazby: 1 \(1 ok\)/.test(st)) break; await p.waitForTimeout(1000); }
-  ok(/Vazby: 1 \(1 ok\)/.test(st) && st.includes(ASM), `průvodce: sestava „${ASM}“ s vazbou Ozubení ok (${(st.match(/Vazby:[^\n·]*/) || [''])[0]})`);
+  // w24r8 xb (RES7-XV-PAIR08-POHYB): průvodce šnek vkládá i uložení – ložisko šneku a čep kola (Ukotvit ×2, Závěs ×2)
+  while (Date.now() - t0 < 300000) { st = String(await status()); if (/Vazby: 5 \(5 ok\)/.test(st)) break; await p.waitForTimeout(1000); }
+  ok(/Vazby: 5 \(5 ok\)/.test(st) && st.includes(ASM), `průvodce: sestava „${ASM}“ s vazbou Ozubení + uložení ok (${(st.match(/Vazby:[^\n·]*/) || [''])[0]})`);
 
   // ── 2. GUI Kolize: bez průniku (dřív 0,2 mm³ šnek × kolo) ──
   await ribbonTab(/^(Sestava|Assembly|Baugruppe)$/);
@@ -78,7 +79,9 @@ const start = async (p, url) => {
     'vložit "Ložisko" v 30 13 13 otočení -90 0 0', 'sestava vazba ukotvit "Ložisko"', `sestava vazba závěs "${WORM}" Ø10 "Ložisko" Ø10,2`,
     'vložit "Čep" v 0 0 0', 'sestava vazba ukotvit "Čep"', `sestava vazba závěs "${WHEEL}" Ø12 "Čep" Ø11,8`,
   ].join('\n');
-  const js = await run(setup);
+  // w24r8 xb: uložení už vložil průvodce (Ložisko / Čep + Závěs) – ruční rám jen u starší sestavy bez něj
+  const wiz = JSON.stringify(await run('sestava vazby')).includes('Ložisko Šnek m2 q8 z4');
+  const js = wiz ? { counts: { errors: 0 }, entries: [] } : await run(setup);
   await idle();
   ok(js.counts.errors === 0, `uložení šneku a kola (Ukotvit + Závěs) bez chyby (${JSON.stringify(js.entries.filter((e) => e.level === 'error').map((e) => e.text.slice(0, 120)))})`);
   const jm = await run(`pohyb kolize diskrétně\npohyb motor rotační "${WORM}" 0..90 kroky 4 kolize`);

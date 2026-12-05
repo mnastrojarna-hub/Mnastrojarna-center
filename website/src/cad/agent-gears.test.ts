@@ -240,7 +240,7 @@ describe("kolo tabulka, nápověda, AGENT_COMMANDS", () => {
   });
   it("AGENT_COMMANDS má řádky kolo / soukolí s EN a DE a ukázky v nich jdou přečíst", () => {
     const rows = AGENT_COMMANDS.filter((c) => /^(kolo|soukolí)/.test(c.cmd));
-    expect(rows.length).toBe(5); // + soukolí cyklodisk (bez vazby – TXT-05)
+    expect(rows.length).toBe(6); // + soukolí cyklodisk (bez vazby – TXT-05) + soukolí šnek … uložení (w24r8 xb, PAIR08)
     for (const r of rows) expect(r.en && r.de && r.desc).toBeTruthy();
     for (const line of ["kolo šikmé m 2 z 30 beta 15 pravé", "kolo hřeben m 2 z 40 b 20 h 20", "kolo řetězové 08B z 19", "kolo cykloidní m 1 z 60 protikolo 8", "kolo hypoidní z1 11 z2 41 de2 200 e 25"]) expect(parseAgentText(line).errors, line).toEqual([]);
   });
