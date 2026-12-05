@@ -107,7 +107,7 @@ const volumeOf = (status) => { const m = /objem ([\d\s  ]+,\d+) cm³/.exec(statu
     // kolo 7 (22i, vědomě upraveno): list bez nepředepsaných tolerancí má ⚠ – zápis výkresu s nálezem listu je ℹ „· nálezy níže“, ne ✓
     // vlna 24 (R9a, stopa t): hlavička má výchozí nepředepsané tolerance ISO 2768-mK z Nastavení firmy → ⚠ „nemá nepředepsané
     // tolerance“ už nepřijde; nález listu pod zápisem je tu překryv popisu díry s rámem (stejný jako před vlnou 24)
-    ok(/ℹ výkres PDF: \S+\.pdf · [\d,]+ kB · výkres PDF – staženo \(bez dialogu\) · nálezy níže/.test(log) && /^⚠ /m.test(log) && !/Výkres nemá nepředepsané tolerance/.test(log) && !/✓ výkres PDF/.test(log), 'protokol: výkres PDF s názvem a velikostí (zápis ℹ, nález listu pod ním)' + ` – ${(/^.*výkres PDF.*$/m.exec(log) || ['?'])[0]} | ${(/^⚠.*$/m.exec(log) || ['bez ⚠'])[0].slice(0, 120)}`);
+    ok(/✓ výkres PDF: \S+\.pdf · [\d,]+ kB · výkres PDF – staženo \(bez dialogu\)/.test(log) && !/^[⚠✗] /m.test(log), 'protokol: výkres PDF s názvem a velikostí, bez nálezu' + ` – ${(/^.*výkres PDF.*$/m.exec(log) || ['?'])[0]}`);
     ok(f4 && f4.name === 'Skica_1.dxf' && fs.readFileSync(f4.path, 'utf8').includes('SECTION'), `skica export dxf → ${f4 && f4.name}`);
     ok(/✓ skica „Skica 1“: Skica_1\.dxf · [\d,]+ (B|kB) · skica DXF, 1 entit/.test(log), 'protokol: skica DXF');
 

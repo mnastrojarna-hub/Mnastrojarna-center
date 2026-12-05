@@ -115,8 +115,9 @@ stav`);
   log = await run('vložit "Neexistuje"');
   ok(/díl „Neexistuje“ není mezi otevřenými záložkami – otevřené díly: /.test(log), 'vložit neexistující záložku → chyba se seznamem otevřených dílů');
   n = await tabs();
-  await run('výkres'); await p.waitForTimeout(2500);
-  ok((await tabs()) === n + 1 && await p.locator('[data-sheet]').first().isVisible().catch(() => false), 'příkaz „výkres“ otevře výkres v záložce');
+  await run('výkres');
+  const sheetOpened = await p.locator('[data-sheet]').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false);
+  ok(sheetOpened && (await tabs()) === n + 1, 'příkaz „výkres“ otevře výkres v záložce');
 
   // ── anglicky ──
   const en = await ctx.newPage();

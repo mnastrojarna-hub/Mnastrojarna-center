@@ -28,6 +28,13 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
   if (await cont.isVisible().catch(() => false)) await cont.click();
   const run = (t) => p.evaluate((t) => window.mncad.run(t), t);
   const getDoc = () => p.evaluate(() => window.mncad.getDocument());
+  const screenshot = async (name) => {
+    try {
+      await p.screenshot({ path: S + name + '.png', timeout: 5000 });
+    } catch (e) {
+      console.log(`snímek ${name} se neuložil: ${String(e.message).split('\n')[0]}`);
+    }
+  };
   const step = async (name, fn) => { try { await fn(); } catch (e) { ok(false, `${name}: výjimka ${String(e && e.message || e).slice(0, 300)}`); await p.screenshot({ path: S + `err-${name}.png` }).catch(() => {}); } };
   const closeDrawing = async () => {
     await p.locator('[data-drawing-workspace] header button', { hasText: /^Zavřít$/ }).first().click().catch(() => {});
@@ -89,7 +96,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
     ok(miss.length === 1 && /setback 6 \(rohové přechody R3\)/.test(miss[0]), `v „Co chybí“ je položka setbacku ✗: ${miss.join(' | ') || '(chybí)'}`);
     ok((await p.locator('[data-dim-fill^="setback:"]').count()) === 1, 'u položky setbacku je tlačítko „Doplnit“');
     ok((await sbRow().getAttribute('data-dim-status')) === 'missing', 'řádek položky setbacku ve Velikostech má stav ✗ (missing)');
-    await p.screenshot({ path: S + 'setback-chybi.png' });
+    await screenshot('setback-chybi');
     await fillAll();
     const sz = await dc().getAttribute('data-dim-size'); const ps = await dc().getAttribute('data-dim-pos');
     const failed = await p.locator('[data-dim-failed-item]').allInnerTexts();
@@ -104,7 +111,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
     ok(/setback 6/.test(svgText + svg), 'popis „setback 6“ je vidět na listu');
     const st = String(await run('výkres stav'));
     ok(!/^✗/m.test(st) && /Kontrola kót: velikosti (\d+)\/\1/.test(st), `výkres stav bez ✗ (${(/Kontrola kót: [^\n]*/.exec(st) || [''])[0].slice(0, 120)})`);
-    await p.screenshot({ path: S + 'setback-doplneno.png' });
+    await screenshot('setback-doplneno');
     await closeDrawing();
   });
 
@@ -122,7 +129,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
     if ((await dc().getAttribute('data-dim-incomplete')) === '1') await fillAll();
     const sz = await dc().getAttribute('data-dim-size');
     ok((await dc().getAttribute('data-dim-incomplete')) === '0' && /^(\d+)\/\1$/.test(sz), `po „Doplnit vše“ velikosti ${sz} ✓`);
-    await p.screenshot({ path: S + 'setback-chytre.png' });
+    await screenshot('setback-chytre');
     await closeDrawing();
   });
 
@@ -132,7 +139,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
     await openCheck();
     const ff = await p.locator('[data-dim-freeform]').allInnerTexts();
     ok(ff.length === 1 && /plochy volného tvaru F1, F2, F3, F4… \(\d+ mm²\) na listu nic neurčuje/.test(ff[0]), `panel: ⚠ ${ff.join(' | ').slice(0, 200) || '(chybí)'}`);
-    await p.screenshot({ path: S + 'volny-tvar.png' });
+    await screenshot('volny-tvar');
     const out = String(await run('výkres export pdf\nvýkres ověřit výstup'));
     ok(/PRACOVNÍ – otevřené body/.test(out) && /plochy volného tvaru/.test(out), 'výstup PRACOVNÍ s otevřeným bodem plochy volného tvaru');
     await run('výkres poznámka "Tvar dle 3D modelu"');
@@ -140,7 +147,7 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
     ok((await p.locator('[data-dim-freeform]').count()) === 0, 'po poznámce „Tvar dle 3D modelu“ panel ⚠ plochy volného tvaru nemá');
     const out2 = String(await run('výkres export pdf\nvýkres ověřit výstup'));
     ok(/HOTOVO pro výrobu/.test(out2) && !/nic neurčuje/.test(out2), 'výstup HOTOVO pro výrobu');
-    await p.screenshot({ path: S + 'volny-tvar-poznamka.png' });
+    await screenshot('volny-tvar-poznamka');
     await closeDrawing();
   });
 
