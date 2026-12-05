@@ -188,8 +188,11 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       const rho = radialOf(z, mid);
       return rho >= z.root - 0.05 && rho <= z.tip + 0.05;
     });
+  // koncové oblouky drážky ze skici: určuje je šířka drážky (položka z historie `arcEnds` – kóta šířky nebo R / Ø oblouku),
+  // nejsou samostatné zaoblení „2× R“ (RES6-VD2-KAPSA: kóta šířky drážky jinak R nesplnila a Chytré kóty drážky neprošly)
+  const slotArc = (c: GCyl) => !isFull(c) && hist.some((q) => !!q.arcEnds && eq(q.arcEnds.r, c.r) && Math.abs(Math.abs(dot(q.arcEnds.dir, c.dir)) - 1) < 1e-6 && q.arcEnds.centers.some((p) => axisDist(p, c.p, c.dir) < 0.01));
   for (const c of g.cyls) {
-    const covered = coaxialHole(holes, c.p, c.dir) || (c.ext && threads.some((t) => eq(t, 2 * c.r)));
+    const covered = coaxialHole(holes, c.p, c.dir) || (c.ext && threads.some((t) => eq(t, 2 * c.r))) || slotArc(c);
     if (covered) continue;
     if (zones.length && inTeeth(c, isFull(c))) continue;
     if (!isFull(c) && !interrupted(c)) {
@@ -734,6 +737,16 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
       }
     }
   const base = (k: number, c: number) => (bbox ? L.same(k, c, bbox[0][k]) || L.same(k, c, bbox[1][k]) : false) || o.datums.some((d) => d.k === k && L.same(k, c, d.c));
+  // šířka / délka kapsy, výřezu, obrysu skici (položka z historie s `chain`, RES6-VD2-KAPSA): bez kóty přes obě hrany ji určí
+  // i řetěz kót, který obě hrany spojí – navzájem, nebo každou se základnou / krajem dílu (souřadnicové kótování, ISO 129-1)
+  if (!o.baked)
+    for (const q of reqs) {
+      if (!q.chain || q.kind !== "size" || q.status === "ok" || !q.span || q.axis === undefined) continue;
+      const [a, b] = q.span;
+      if (!L.same(q.axis, a, b) && !(base(q.axis, a) && base(q.axis, b))) continue;
+      q.status = "ok";
+      q.why = tr("určeno řetězem kót");
+    }
   for (const q of reqs) {
     if (!q.entity || q.kind !== "pos" || q.axis === undefined) continue;
     q.view ??= viewForAxis(views, q.axis);
