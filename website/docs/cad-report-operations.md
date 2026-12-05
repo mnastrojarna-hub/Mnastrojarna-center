@@ -34,7 +34,7 @@ bash website/scripts/cad-report-repair.sh
 
 Codex běží v režimu `workspace-write` s vypnutou sítí pro příkazy. Varianta Claude omezuje nástroje na čtení a editaci souborů. Správce ověřuje výsledky a spouští zkoušky, které asistent nemohl provést. Přihlášení k asistentovi nastavte prostředky provozního účtu. Klíče pro službu hlášení ani pro GitHub nejsou součástí [zadání asistenta](cad-report-repair-task.md).
 
-Příklad místního `systemd` pro běh každý den v 06:00 pražského času. Účet `cad-reports` má přístup k připojení databáze a vlastní adresář `pull` s oprávněním 0700. Účet `cad-repair` vlastní svou kopii repozitáře, adresář `repair` s oprávněním 0700 a přihlášení asistenta. Sdílený je jen export předaný systémem jako `queue.json`. Programy `node`, `git`, `flock`, `psql` při databázovém přístupu a zvolený asistent musí být v `PATH` příslušné úlohy.
+Příklad místního `systemd` pro běh každý den v 06:00 pražského času. Účet `cad-reports` má přístup k připojení databáze a vlastní adresář `pull` s oprávněním 0700. Účet `cad-repair` vlastní svou kopii repozitáře, adresář `repair` s oprávněním 0700 a přihlášení asistenta. Sdílený je jen export předaný systémem jako `queue.json`. Před spuštěním asistenta služba aktualizuje `origin/main` z veřejného repozitáře. Programy `node`, `git`, `flock`, `psql` při databázovém přístupu a zvolený asistent musí být v `PATH` příslušné úlohy.
 
 `mncad-feedback-pull.service`
 
@@ -66,6 +66,8 @@ WorkingDirectory=/srv/mnastrojarna-worker
 Environment=CAD_FEEDBACK_DIR=/var/lib/mncad-feedback/repair
 Environment=CAD_FEEDBACK_ASSISTANT=codex
 LoadCredential=queue.json:/var/lib/mncad-feedback/pull/queue.json
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStartPre=/usr/bin/git -c credential.helper= fetch --no-tags https://github.com/mnastrojarna-hub/Mnastrojarna-center.git +refs/heads/main:refs/remotes/origin/main
 ExecStart=/usr/bin/bash /srv/mnastrojarna-worker/website/scripts/cad-report-repair.sh
 ```
 
