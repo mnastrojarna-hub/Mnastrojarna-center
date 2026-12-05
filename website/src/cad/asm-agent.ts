@@ -20,7 +20,10 @@ import {
   invertPlacement,
   makeSubassembly,
   mirrorComponent,
+  mirrorPreviewBox,
+  boxRangeText,
   moldBase,
+  moldBaseNotes,
   partComponent,
   patternComponent,
   removeComponents,
@@ -30,7 +33,10 @@ import {
   transformPoint,
   type BomRow,
   type FlatComponent,
+  type HoleCyl,
+  holePlan,
 } from "./assembly";
+import { derivedData, derivedPartDoc, isDerived, refreshDerived } from "./derived-part";
 import {
   aliasProblem,
   renameProblem,
@@ -61,31 +67,34 @@ import { getLang, tr } from "./i18n";
 import { bomCellIssue, type BomField } from "./drawing-notes-rules";
 import { scopedError } from "./engine/codes";
 import { csvCaption, supplyWord } from "./bom-model";
-import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints } from "./asm-refresh";
+import { copyFieldsText, refreshPlan, staleCopies, staleCopyText, staleHints, type PartLookup } from "./asm-refresh";
 import type { MotionSlot } from "./motion-cache";
 import { applyKinMate, applyMotionCmd, type MotionSignal } from "./asm-agent-kin";
 import { applySpringCmd, refreshSprings } from "./asm-spring-agent";
 import { applySpringNew, applySpringPattern, springHelpLines } from "./asm-spring-between";
+import { applyAsmWeld } from "./asm-weld-apply";
 import { springEffective } from "./asm-spring-geom";
 import { springComps, springSeatMates } from "./asm-spring";
 import { lostSpringComps, springLostSides } from "./spring-lost";
-import { kinHasLimits, kinHasValue } from "./mate-spec";
+import { kinHasLimits, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, mateHasFlip } from "./mate-spec";
 import { ensureMateRefs, entKey, refGeo } from "./mate-geo";
 import { entPrint, faceBoxes, facePrint, markLost, matchEnt, matchFace, matchLost, withFace, type EntCand, type RefPrint } from "./mate-remap";
-import { isKinMate } from "./mates-kin";
+import { isKinMate, poseOf, worldOf } from "./mates-kin";
 import { conflictText, preferOutcome, solveStatic, type StaticConflict } from "./mates-static";
-import { isLimitMate } from "./motion-quasi";
+import { devOk, devText, isLimitMate, mateDev, mateName } from "./motion-quasi";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import {
   MATE_LABEL,
   faceAreas,
   faceRow,
   hasFixedMate,
+  kinCtx,
   lostSides,
   mateFromPending,
   mateLost,
   mateNeedsValue,
   measureMateIn,
+  memoGeo,
   patchMate,
   releaseComponent,
   removeMate,
@@ -98,7 +107,7 @@ import {
   type PartFace,
 } from "./mates";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type ComponentSource, type LostRef, type Mate, type MateRef, type Vec3 } from "./types";
-import { designationNote, withDesignation } from "./material-designation";
+import { designationNote, materialConflictLines, withDesignation } from "./material-designation";
 import { materialClass } from "./agent-strict";
 import type { ClashDetail, ClashPair } from "./clash-class";
 import type { ClrReq, ClrRes } from "./clearance-types";
@@ -139,8 +148,10 @@ export type AsmEnv = {
   onFacesTruncated?: (key: string, limit: number) => void;
   /** výsledky pohybové studie podle dokumentu: úložiště pracovního prostoru a klíč dokumentu, se kterým prostředí pracuje (cad/motion-cache.ts) */
   motion?: MotionSlot;
+  /** sestava otevřená v záložce podle názvu – odvozený díl ze sestavy (GUI-B09, `sestava odvozený obnovit`) */
+  asmOf?: (name: string) => CadDoc | null;
   /** díl otevřený v záložce podle názvu (`Workspace.findPart`) – zastaralé kopie a `sestava obnovit` (asm-refresh.ts, bod 22g) */
-  partOf?: (name: string) => CadDoc | null;
+  partOf?: PartLookup;
 };
 
 export type AsmResult = {
@@ -242,6 +253,15 @@ export async function partFaces(env: AsmEnv, key: string, result: BuildResult | 
   if (out.truncated) env.onFacesTruncated?.(key, FACE_LIMIT);
   if (result?.metrics) env.faceLists?.set(key, out);
   return out;
+}
+
+/** Q-U08: válcové plochy (ne kužely) listového dílu `leafKey` v souřadnicích dílu – pro rozpoznání stupňovité díry (`holePlan`). */
+export async function leafHoleCyls(doc: CadDoc, leafKey: string, env: AsmEnv): Promise<HoleCyl[]> {
+  const l = flattenAssembly(doc).find((x) => x.key === leafKey);
+  if (!l) return [];
+  const built = await ensureBuilt(env, [l]);
+  const pf = await partFaces(env, leafKey, built.get(leafKey));
+  return pf.faces.filter((f) => f.info.kind === "cylinder" && !f.info.cone && f.info.radius && f.info.extent).map((f) => ({ face: f.face, radius: f.info.radius!, origin: f.info.origin, normal: f.info.normal, extent: f.info.extent! }));
 }
 
 /** Plochy komponenty nejvyšší úrovně (u podsestavy plochy všech jejích dílů) ve světových souřadnicích sestavy. */
@@ -407,7 +427,10 @@ export async function finishContextEdit(top: { asm: CadDoc; key: string }, d: Ca
   const comps = (top.asm.components ?? []).map((c) => {
     if (c.source.kind === "file" || sourceKey(c.source) !== top.key) return c;
     count++;
-    return { ...c, source: src };
+    // U113 (vlna 24): instance s výchozím názvem (= název zdroje před úpravou, např. „Nový díl“) převezme nový název dílu;
+    // instanci, kterou uživatel přejmenoval, název zůstane
+    const rename = !!d.name?.trim() && c.name === c.source.doc.name && d.name !== c.source.doc.name;
+    return { ...c, source: src, ...(rename ? { name: d.name } : {}) };
   });
   // upravený díl: stavba (objem, chyby prvků); reference vazeb podle geometrie (úprava mohla plochy přečíslovat nebo odstranit)
   const newKey = sourceKey(src);
@@ -577,8 +600,69 @@ export const movedText = (doc: CadDoc, ids: string[]) =>
     .map((c) => `„${c.name}“ ${posText(c)}`)
     .join(" · ");
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+/**
+ * Vazby nesplněné v polohách DOKUMENTU (před přepočtem) s odchylkou v jednotkách vazby (VAZ-universal / REG4-1-1, vlna 24,
+ * kolo 6): ⚠ „polohy neodpovídají“ jmenuje, co v uloženém stavu neplatí – např. vstup Kardanu ručně pootočený proti pevnému
+ * výstupu (dokument uložený ve stavu konfliktu). `solved.mates` nesou zachycenou fázi pokročilých vazeb.
+ */
+function storedDevs(d: CadDoc, solved: CadDoc, env: AsmEnv): string[] {
+  const ctx = kinCtx(new Map((d.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const)), memoGeo(geoProvider(solved, env)));
+  const nm = (id: string) => d.components?.find((c) => c.id === id)?.name ?? id;
+  return (solved.mates ?? []).flatMap((m) => {
+    if (m.type === "fixed" || m.suppressed || mateLost(m)) return [];
+    const dv = mateDev(m, ctx, mateName(m, nm));
+    return devOk(dv) ? [] : [devText(dv)];
+  });
+}
 /** výpis vazeb nad dokumentem, jehož polohy vazbám neodpovídají: stav platí až pro polohy po přepočtu (žádné tiché „ok“) */
-const unsolvedNote = (solved: CadDoc, moved: string[]) => tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved));
+const unsolvedNote = (d: CadDoc, solved: CadDoc, moved: string[], env: AsmEnv) => {
+  const devs = storedDevs(d, solved, env);
+  return `${tr("⚠ polohy v dokumentu vazbám neodpovídají – uvedený stav vazeb platí až po přepočtu, který by posunul: {0}", movedText(solved, moved))} – ${tr("přepočet: sestava vazby přepočítat")}${devs.length ? ` · ${tr("v uložených polohách nesplněno: {0}", devs.join("; "))}` : ""}`;
+};
+/**
+ * RPL-VAZ-slot (vlna 24, kolo 6): vazba v konfliktu ve výpisu (`sestava`, `sestava vazby`) – ⚠ s důvodem. Vadné reference
+ * (tatáž plocha na obou koncích drážky / stěnách šířky, nerovnoběžné stěny, kolmé osy Kardanu) = stejná hláška jako při
+ * vytvoření (`kinRefIssue`, myš i text vazbu odmítnou); jinak odchylka v polohách dokumentu. Načtený starší model s takovou
+ * vazbou tak nikdy neprojde mlčky jako OK.
+ */
+function conflictNotes(d: CadDoc, solved: CadDoc, status: Record<string, MateStatus>, env: AsmEnv): string[] {
+  return conflictWhys(d, solved, status, env).map((x) => tr("⚠ vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat", x.no, x.mate, x.why));
+}
+/** vazba v konfliktu s důvodem: číslo (1…), text vazby, důvod – jedna funkce pro výpis, `stav`, `kontrola sestava` i načtení */
+export type MateConflictWhy = { no: number; mate: string; why: string };
+function conflictWhys(d: CadDoc, solved: CadDoc, status: Record<string, MateStatus>, env: AsmEnv): MateConflictWhy[] {
+  const mates = solved.mates ?? [];
+  const geo = memoGeo(geoProvider(solved, env));
+  const nm = (id: string) => d.components?.find((c) => c.id === id)?.name ?? id;
+  const ctx = kinCtx(new Map((d.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const)), geo);
+  const out: MateConflictWhy[] = [];
+  mates.forEach((m, i) => {
+    if (status[m.id] !== "conflict") return;
+    const place = (r?: MateRef) => d.components?.find((c) => c.id === r?.compId)?.placement;
+    const bad = isKinMate(m.type)
+      ? kinRefIssue(m.type, m, (k) => {
+          const g = m[k] ? geo(m[k]!) : null;
+          const pl = place(m[k]);
+          return g && pl ? worldOf(poseOf(pl), g) : g;
+        })
+      : null;
+    const why = bad ?? devText(mateDev(m, ctx, mateName(m, nm)));
+    out.push({ no: i + 1, mate: mateText(d, m), why });
+  });
+  return out;
+}
+/**
+ * VER6-SLOT-NACTENI (vlna 24, kolo 10): vazby v konfliktu s důvodem pro `stav`, `kontrola sestava` a načtený dokument
+ * (otevřít / --open / JSON řádek dokumentu / relace) – stejná funkce jako výpis `sestava vazby` (conflictWhys), takže uložená
+ * Drážka F9+F9 (tatáž plocha) nikdy neprojde jako OK bez důvodu. `status` = stav vazeb dokumentu (ensureMateStatus); bez
+ * vazby v konfliktu se nic nepočítá.
+ */
+export async function storedMateConflicts(d: CadDoc, env: AsmEnv, status?: Record<string, MateStatus>): Promise<MateConflictWhy[]> {
+  if (d.kind !== "assembly" || !(d.mates ?? []).length) return [];
+  if (status && !(d.mates ?? []).some((m) => status[m.id] === "conflict")) return [];
+  const s = await solveAsm(d, env);
+  return conflictWhys(d, s.doc, s.status, env);
+}
 
 /** Provede příkaz sestavy nad dokumentem `d` (kopie – nemění se); vrátí nový dokument, protokol a stav vazeb. */
 export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<AsmResult> {
@@ -596,7 +680,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       asmOnly();
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...componentLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(s.doc, s.moved));
+      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
+      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
       return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
     }
     case "faces": {
@@ -660,9 +745,20 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     }
     case "mates": {
       asmOnly();
+      if (cmd.resolve) {
+        // = tlačítko Přepočítat vazby (cad-app.tsx resolveMates – týž solveStatic s rovnováhou): polohy podle vazeb se zapíší
+        // do dokumentu; konflikt = polohy beze změny (kompromis se nezapisuje). Výpis vazeb pak už nehlásí „polohy neodpovídají“.
+        if (!d.mates?.length) throw new Error(tr("sestava nemá žádné vazby – není co přepočítat (sestava vazba …)"));
+        const s = await resolveEdit(d);
+        log.push(s.conflict ? tr("⚠ vazby přepočítány: nelze je splnit spolu – polohy komponent beze změny") : tr("✓ vazby přepočítány: {0}", s.moved.length ? movedText(s.doc, s.moved) : tr("polohy už vazbám odpovídaly – beze změny")));
+        log.push(...solveNotes(s.doc, s));
+        log.push(...mateLines(s.doc, s.status));
+        return done(s.doc, s.moved.length > 0, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
+      }
       const s = d.mates?.length ? await resolve(d) : null;
       log.push(...mateLines(d, s?.status));
-      if (s?.moved.length) log.push(unsolvedNote(s.doc, s.moved));
+      if (s?.moved.length) log.push(unsolvedNote(d, s.doc, s.moved, env));
+      if (s) log.push(...conflictNotes(d, s.doc, s.status, env));
       return done(d, false, s ? { mateStatus: s.status, ...(s.moved.length ? { mateDoc: s.doc } : {}) } : {});
     }
     case "mateEdit": {
@@ -678,7 +774,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         const patch: Partial<Pick<Mate, "value" | "flip" | "suppressed" | "name" | "min" | "max">> = {};
         if (cmd.value !== undefined) {
           if (!mateNeedsValue(m.type) && !kinHasValue(m.type) && m.type !== "slot") throw new Error(tr("vazba {0} ({1}) nemá hodnotu – hodnotu má Vzdálenost, Úhel, Ozubení (poměr), Šroub (stoupání), Hřeben (mm/ot) a Drážka (poloha)", no, tr(MATE_LABEL[m.type])));
-          if ((m.type === "gear" || m.type === "screw" || m.type === "rack") && !(cmd.value > 0)) throw new Error(tr("hodnota musí být kladná"));
+          const badV = kinValueIssue(m.type, cmd.value); // B98 / B99: stejné pravidlo jako vytvoření a panel
+          if (badV) throw new Error(badV);
           patch.value = cmd.value;
           what.push(tr("hodnota {0}", `${fmt(cmd.value, 4)}${m.type === "angle" ? "°" : m.type === "gear" ? "" : " mm"}`));
         }
@@ -690,6 +787,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
           }
         if (cmd.flip) {
           if (m.type === "fixed") throw new Error(tr("vazbu Ukotvit nelze otočit"));
+          if (!mateHasFlip(m.type)) throw new Error(tr("vazba {0} ({1}) nemá co obrátit – orientaci určují vybrané plochy; obráceně má smysl u Vzdálenosti, Úhlu, Tečnosti, meze vzdálenosti rovin a převodů", no, tr(MATE_LABEL[m.type])));
           patch.flip = !m.flip;
           what.push(patch.flip ? tr("obráceně") : tr("původní orientace"));
         }
@@ -701,6 +799,8 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
           patch.name = cmd.name;
           what.push(tr("název „{0}“", cmd.name));
         }
+        const badL = kinLimitsIssue(m.type, patch.min ?? m.min, patch.max ?? m.max); // U118 / U119
+        if ((patch.min !== undefined || patch.max !== undefined) && badL) throw new Error(badL);
         next = patchMate(d, m.id, patch);
         if (cmd.face) next = await repickMateRef(next, m, no, cmd.face, env, what);
         if (cmd.prefer !== undefined) {
@@ -739,6 +839,10 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
       if (Object.values(s.status).some((x) => x === "conflict")) log.push(tr("⚠ v sestavě je konflikt vazeb – sestava vazby"));
       return done(s.doc, true, { mateStatus: s.status, ...(s.conflict ? { codes: [conflictCode(s.conflict)] } : {}) });
     }
+    case "weld":
+    case "welds":
+      // značka svaru ISO 2553 mezi dvěma komponentami (U12, cad/asm-weld-apply.ts)
+      return applyAsmWeld(d, cmd, env);
     case "spring":
     case "springs":
       // nová pružina z tabulky / kopie do děr vzoru (vlna 21, cad/asm-spring-between.ts)
@@ -901,7 +1005,7 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
         // i definice pružin, které na komponentě dosedaly (pružina zůstane ve volné délce)
         const r = removeComponents(doc, [c.id]);
         springs.push(...r.springs);
-        doc = { ...r.doc, mates: (doc.mates ?? []).filter((m) => m.a.compId !== c.id && m.b.compId !== c.id) };
+        doc = r.doc;
         lost += before - (doc.mates?.length ?? 0);
         names.push(`„${c.name}“`);
       }
@@ -943,9 +1047,14 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "mirror": {
       asmOnly();
       const c = findComp(d, cmd.comp);
-      const doc = mirrorComponent(d, c.id, cmd.plane, cmd.offset);
+      const mode = cmd.mode ?? "position";
+      const doc = mirrorComponent(d, c.id, cmd.plane, cmd.offset, mode);
       const copy = doc.components![(doc.components ?? []).findIndex((x) => x.id === c.id) + 1];
-      log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4} (zrcadlí se poloha a natočení, geometrie dílu se nezrcadlí)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy)));
+      // Q-U07: rozsah kopie v souřadnicích sestavy (obálka dílu) – výsledek je vidět i bez náhledu
+      const bb = c.source.kind === "asm" ? null : ((await env.parts([{ key: sourceKey(c.source), source: c.source }]))[0]?.result?.metrics?.bbox ?? null);
+      const range = bb ? ` · ${tr("rozsah {0}", boxRangeText(mirrorPreviewBox(bb as [Vec3, Vec3], c.placement, cmd.plane, cmd.offset, mode)))}` : "";
+      if (mode === "geometry") log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → zrcadlový díl „{3}“ {4}{5} (přesný zrcadlový obraz; nový díl bez čísla výkresu)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy), range));
+      else log.push(tr("✓ zrcadlení „{0}“ podle {1}{2} → „{3}“ {4}{5} (zrcadlí se poloha a natočení, tvar dílu se nezrcadlí – zrcadlový díl: volba tvar)", c.name, cmd.plane, cmd.offset ? ` +${fmt(cmd.offset)}` : "", copy.name, posText(copy), range));
       return done(doc, true);
     }
     case "bolt":
@@ -1071,11 +1180,28 @@ export async function applyAsmCmd(d: CadDoc, cmd: AsmCmd, env: AsmEnv): Promise<
     case "refresh":
       asmOnly();
       return refreshCmd(d, cmd, env, log, (doc) => resolve(doc));
+    case "derive": {
+      // GUI-B09: svařenec / odvozený díl ze sestavy – nový díl v záložce; v odvozeném dílu `obnovit` převezme stav sestavy
+      const asmOf = env.asmOf ?? (() => null);
+      if (cmd.refresh || d.kind !== "assembly") {
+        if (!d.features.some(isDerived)) throw new Error(tr("sestava odvozený obnovit: díl „{0}“ nemá prvek Odvozený díl ze sestavy – odvozený díl vznikne v sestavě: sestava odvozený díl", d.name));
+        const r = refreshDerived(d, asmOf);
+        for (const n of r.missing) log.push(tr("ℹ sestava „{0}“ není otevřená – odvozený díl zůstává ze stavu převzetí (otevřete sestavu a obnovte)", n));
+        for (const n of r.current) log.push(tr("✓ odvozený díl už odpovídá sestavě „{0}“", n));
+        for (const n of r.refreshed) log.push(tr("✓ odvozený díl obnoven ze sestavy „{0}“ ({1} komponent)", n, derivedData(asmOf(n)!).count));
+        return done(r.doc, r.refreshed.length > 0);
+      }
+      const part = derivedPartDoc(d, { name: cmd.name, join: cmd.join });
+      const data = part.features[0].type === "ext" ? (part.features[0].data as { count: number }) : { count: 0 };
+      log.push(tr("✓ odvozený díl „{0}“ ze sestavy „{1}“ v nové záložce: {2} komponent {3} – vazba na sestavu: po změně sestavy „Obnovit ze sestavy“ (text sestava odvozený obnovit)", part.name, d.name, data.count, cmd.join === "fuse" ? tr("sloučeno do jednoho tělesa (svařenec)") : tr("jako oddělené objemy")));
+      return done(part, true, { newTab: true });
+    }
     case "moldbase": {
       const p = cmd.params;
       const doc = moldBase(p, cmd.name ?? tr("Rám formy {0}×{1}", p.width, p.length));
       const height = 2 * p.clamp + p.spacer + p.support + p.aPlate + p.bPlate + 10;
       log.push(tr("✓ rám formy „{0}“ – nová záložka: komponent {1}, {2}×{3} mm, výška {4} mm (se středicím kroužkem), dutina {5}, materiál {6}", doc.name, doc.components?.length ?? 0, p.width, p.length, height, p.cavity ? `${p.cavity.w}×${p.cavity.l}×${p.cavity.depth}` : tr("ne"), MATERIALS.find((m) => m.id === p.material)?.label ?? p.material));
+      for (const n of moldBaseNotes(p)) log.push(`ℹ ${n}`);
       return done(doc, true, { newTab: true });
     }
     case "tabs": {
@@ -1134,6 +1260,8 @@ export function bomCodes(d: CadDoc, rows: BomRow[], env: Pick<AsmEnv, "partOf">)
   const out: { code: string; text: string }[] = [];
   for (const s of staleCopies(d, env.partOf)) out.push({ code: "asm.stale-copy", text: staleCopyText(s) });
   for (const w of bomWarnings(rows, staleHints(d, env.partOf))) out.push({ code: "bom.make-incomplete", text: w });
+  // díl s označením materiálu jiné třídy, než podle které se počítá hmotnost v kusovníku (22g, kolo 7b)
+  for (const x of materialConflictLines(d)) out.push({ code: "material.class-conflict", text: x.text });
   return out;
 }
 
@@ -1190,11 +1318,18 @@ async function bolt(d: CadDoc, cmd: Extract<AsmCmd, { k: "bolt" }>, env: AsmEnv,
   // hlava „nahoře“: na konci díry dál ve směru kladné hlavní osy (svislá díra → nahoře); obráceně = druhý konec
   const k = [0, 1, 2].reduce((a, b) => (Math.abs(dir[b]) > Math.abs(dir[a]) ? b : a), 0);
   const upper = dir[k] * (t1 - t0) >= 0 ? e1 : e0;
-  const head = cmd.flip ? (upper === e1 ? e0 : e1) : upper;
-  const bottom = head === e0 ? e1 : e0;
+  let head = cmd.flip ? (upper === e1 ? e0 : e1) : upper;
+  let bottom = head === e0 ? e1 : e0;
+  // Q-U08 (vlna 24): stupňovitá díra – šroub podle průvrtu, hlava v zahloubení (stejně jako panel)
+  const plan = holePlan({ face: row.face, radius: info.radius, origin: info.origin, normal: info.normal, extent: info.extent }, await leafHoleCyls(d, leaf.key, env), null, { washer: cmd.washer, nut: cmd.nut });
+  if (plan.cbore || plan.bore.face !== row.face) {
+    head = transformPoint(wp, plan.head);
+    bottom = transformPoint(wp, plan.bottom);
+  }
   const ol = Math.hypot(head[0] - bottom[0], head[1] - bottom[1], head[2] - bottom[2]) || 1;
   const out: Vec3 = [(head[0] - bottom[0]) / ol, (head[1] - bottom[1]) / ol, (head[2] - bottom[2]) / ol];
-  const stack = boltStack(info.radius * 2, Math.abs(t1 - t0), { washer: cmd.washer, nut: cmd.nut });
+  const stack = plan.cbore || plan.bore.face !== row.face ? plan.stack : boltStack(info.radius * 2, Math.abs(t1 - t0), { washer: cmd.washer, nut: cmd.nut });
+  for (const x of plan.issues) log.push(`⚠ ${x}`);
   const rotUp = eulerXYZ(rotationBetween([0, 0, 1], out));
   const rotDown = eulerXYZ(rotationBetween([0, 0, 1], [-out[0], -out[1], -out[2]]));
   const at = (p: Vec3, s: number): Vec3 => [p[0] + out[0] * s, p[1] + out[1] * s, p[2] + out[2] * s].map((v) => Math.round(v * 1e6) / 1e6) as Vec3;

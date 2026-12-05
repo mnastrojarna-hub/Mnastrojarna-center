@@ -1,0 +1,12 @@
+záložka "R_surf_trimPlane"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_trimPlane"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_trimSketch"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_trimSketch"
+měřit plocha vše
+měřit hrany vše

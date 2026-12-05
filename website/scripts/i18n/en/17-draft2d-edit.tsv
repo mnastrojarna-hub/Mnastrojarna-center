@@ -251,7 +251,6 @@ zarovnat-objekty e3 0,0 50,50 100,0 50,150 ne | zarovnat-objekty e3 s1 d1 s2 d2 
 zarovná entity dvojicemi bodů: 1. zdrojový → 1. cílový (posun), 2. zdrojový → 2. cílový (otočení, volitelně měřítko)	aligns entities with pairs of points: 1st source → 1st destination (move), 2nd source → 2nd destination (rotation, optionally scale)
 zarovnávací body jsou totožné	the alignment points coincide
 zdroj	source
-zkopíruje vybrané entity: základní bod a libovolně mnoho cílových bodů (Pole = n kopií v řadě, Režim jednou / vícekrát, Zpět)	copies the selected entities: base point and any number of destination points (Array = n copies in a row, Mode single / multiple, Undo)
 zkoseno vrcholů: {0}{1}	vertices chamfered: {0}{1}
 zkosení s tímto úhlem nevznikne	no chamfer is possible with this angle
 Zkosit	Chamfer

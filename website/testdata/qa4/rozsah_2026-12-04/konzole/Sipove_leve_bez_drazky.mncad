@@ -1,0 +1,66 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Ozubené kolo m2 z24",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "zayqq8e",
+   "name": "Ozubené kolo m2 z24",
+   "type": "ext",
+   "ext": "gear.herringbone",
+   "data": {
+    "m": 2,
+    "z": 24,
+    "b": 20,
+    "beta": 30,
+    "hand": "left",
+    "gap": 0,
+    "alpha": 20,
+    "x": 0,
+    "rack": "A",
+    "ha": 1,
+    "hf": 1.25,
+    "rho": 0.38,
+    "k": 0,
+    "ballD": 0,
+    "bore": 12,
+    "keyway": true,
+    "hubD": 22,
+    "hubL": 5,
+    "hubSide": "both",
+    "setScrew": "",
+    "holesN": 6,
+    "holesD": 3,
+    "holesPcd": 32,
+    "webT": 4,
+    "chamfer": 0.5,
+    "mateZ": 0,
+    "aw": 0,
+    "jn": 0,
+    "out": "wheel",
+    "mode": "new",
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "axis": {
+     "kind": "axis",
+     "axis": "Z"
+    },
+    "turn": 0
+   }
+  },
+  {
+   "id": "hj9nkyd",
+   "name": "Kontrola geometrie 1",
+   "type": "ext",
+   "ext": "adv.check",
+   "data": {
+    "strict": true
+   }
+  }
+ ],
+ "modelRev": "r·600351"
+}

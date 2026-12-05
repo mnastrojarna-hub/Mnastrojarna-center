@@ -468,6 +468,10 @@ html.has-cursor .cursor-ring {
   padding: 0.05em 0.4em;
   white-space: nowrap;
 }
+.doc code.doc-code-long {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .doc kbd {
   background: #fff;
   box-shadow: 0 1px 0 rgba(39, 36, 37, 0.25);

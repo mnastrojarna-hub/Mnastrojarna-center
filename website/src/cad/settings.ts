@@ -1,5 +1,6 @@
 import { cadLocale, tr } from "./i18n";
 import { vaultGet, vaultRemove, vaultSet } from "./vault";
+import { emptyDoc, type CadDoc } from "./types";
 /** Uživatelské nastavení CAD – uložené v prohlížeči (localStorage), s exportem/importem JSON. */
 import type { DisplayMode, MouseScheme } from "@/components/cad/viewport";
 
@@ -47,11 +48,17 @@ export type Settings = {
   sheet: "auto" | "A4" | "A3" | "A2" | "A1" | "A0";
   projection: "E" | "A";
   tolerance: string;
+  /** obecná drsnost nových listů (R9a, vlna 24) – razítko „Ra 3,2 (√)“; prázdné = nedoplňuje se */
+  roughness?: string;
+  /** stav hran nových listů (R9a, ISO 13715); prázdné = nedoplňuje se */
+  edges?: string;
   /** šablona razítka nových listů výkresu (cad/title-block.ts): iso7200 (výchozí), compact, toolmaker */
   titleTemplate?: "iso7200" | "compact" | "toolmaker";
   /** pojmenované šablony hlavičky s logem (vlna 22, bod 22j – cad/title-templates.ts) a výchozí pro nové listy (název) */
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   titleTemplateDefault?: string;
+  /** výkres se po změně modelu přepočítá sám (vlna 24, R15); vypnuto = nad listem výrazný pruh „Přepočítat výkres“ */
+  autoRecompute?: boolean;
   // zkratky (příkaz → klávesa)
   shortcuts: Record<string, string>;
 };
@@ -108,6 +115,51 @@ export const DEFAULT_SKETCH_SHORTCUTS: Record<string, string> = {
   "sketch.grid": "G",
 };
 
+/** Popisky příkazů zkratek (Nastavení → Klávesové zkratky, `nastavení zkratky`) – český text = klíč překladu (tr). */
+export const SHORTCUT_LABELS: Record<string, string> = {
+  "view.iso": "Pohled: izometrie",
+  "view.front": "Pohled: přední",
+  "view.top": "Pohled: horní",
+  "view.right": "Pohled: pravý",
+  "view.back": "Pohled: zadní",
+  "view.bottom": "Pohled: spodní",
+  "view.left": "Pohled: levý",
+  "view.fit": "Přizpůsobit model oknu",
+  "view.ortho": "Perspektiva / pravoúhlá",
+  "tool.measure": "Měření",
+  "tool.section": "Řez modelem",
+  "feature.extrude": "Vysunutí",
+  "feature.hole": "Díra",
+  "feature.fillet": "Zaoblení",
+  "feature.chamfer": "Sražení",
+  "sketch.new": "Nová skica",
+  palette: "Paleta příkazů",
+  "file.save": "Uložit projekt",
+  "file.open": "Otevřít / import",
+  "edit.undo": "Zpět",
+  "edit.redo": "Znovu",
+  // skica (skupina „Skica“ – platí jen při otevřené skice)
+  "sketch.select": "Výběr",
+  "sketch.line": "Úsečka",
+  "sketch.polyline": "Lomená čára",
+  "sketch.centerline": "Osa",
+  "sketch.rect": "Obdélník",
+  "sketch.circle": "Kružnice",
+  "sketch.arc": "Oblouk 3 body",
+  "sketch.ellipse": "Elipsa",
+  "sketch.spline": "Spline",
+  "sketch.point": "Bod",
+  "sketch.polygon": "Mnohoúhelník",
+  "sketch.slot": "Drážka",
+  "sketch.trim": "Oříznout",
+  "sketch.offset": "Odsadit",
+  "sketch.dimension": "Kóta",
+  "sketch.measure": "Měřit",
+  "sketch.horizontal": "Vazba vodorovně (vybrané entity)",
+  "sketch.fit": "Zobrazit vše",
+  "sketch.grid": "Přichytit k mřížce",
+};
+
 /** Skupiny zkratek pro Nastavení → Klávesové zkratky (každá skupina = jeden kontext kláves). */
 export const SHORTCUT_GROUPS: { id: "model" | "sketch"; defaults: Record<string, string> }[] = [
   { id: "model", defaults: DEFAULT_SHORTCUTS },
@@ -129,15 +181,31 @@ export const withDefaultShortcuts = (shortcuts?: Record<string, string> | null):
  * nevadí. Při shodě více příkazů skici vyhrává ten dřív v DEFAULT_SKETCH_SHORTCUTS (duplicity se v Nastavení
  * nezakazují, stejně jako u 3D).
  */
+/**
+ * Odpovídá stisknutá kombinace (`keyCombo`) uložené zkratce? Na velikosti písmen nezáleží. Samotný Shift+písmeno
+ * bez Ctrl/Alt platí i pro zkratku bez Shiftu (Shift / Caps Lock při psaní písmene nepřekáží), pokud pro něj není
+ * vlastní zkratka – to rozhodne volající přesnou shodou přednostně.
+ */
+export function shortcutMatch(stored: string | undefined, combo: string, loose = true): boolean {
+  const s = (stored ?? "").trim().toUpperCase();
+  const c = combo.trim().toUpperCase();
+  if (!s || !c) return false;
+  if (s === c) return true;
+  const sh = `${tr("Shift").toUpperCase()}+`;
+  return loose && c.startsWith(sh) && c.length > sh.length && !c.includes("+", sh.length) && s === c.slice(sh.length);
+}
+
 export function sketchShortcutAction(shortcuts: Record<string, string> | null | undefined, combo: string): string | null {
   const c = combo.trim().toUpperCase();
   if (!c) return null;
-  for (const id of Object.keys(DEFAULT_SKETCH_SHORTCUTS)) if (shortcutOf(shortcuts, id).toUpperCase() === c) return id;
+  const ids = Object.keys(DEFAULT_SKETCH_SHORTCUTS);
+  for (const id of ids) if (shortcutMatch(shortcutOf(shortcuts, id), c, false)) return id;
+  for (const id of ids) if (shortcutMatch(shortcutOf(shortcuts, id), c)) return id;
   return null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  rev: 3,
+  rev: 5,
   display: "shadedEdges",
   bg: "blue",
   ortho: false,
@@ -169,7 +237,11 @@ export const DEFAULT_SETTINGS: Settings = {
   author: "",
   sheet: "auto",
   projection: "E",
+  // R9a (vlna 24, zadání majitele): hlavička výkresu dílu má vždy obecné tolerance délek a úhlů + geometrie (ISO 2768-mK),
+  // obecnou drsnost a hrany ISO 13715 – výchozí hodnoty firmy, nový list (člověk i agent) je dostane sám; změna v Nastavení
   tolerance: "ISO 2768-mK",
+  roughness: "Ra 3,2",
+  edges: "ISO 13715 -0,3",
   titleTemplate: "iso7200",
   shortcuts: withDefaultShortcuts(),
 };
@@ -197,7 +269,20 @@ function readStored(): Settings | null {
         s.showGrid = false;
         s.rev = 3;
       }
-      return { ...DEFAULT_SETTINGS, ...s, shortcuts: withDefaultShortcuts(s.shortcuts) };
+      // rev 4: nepředepsané tolerance se z Nastavení skutečně přenáší do nového listu (B55) – dřívější implicitní
+      // výchozí „ISO 2768-mK“ uložené spolu s ostatním nastavením nebylo volbou uživatele, proto se vyprázdní
+      if (s.rev < 4) {
+        if (s.tolerance === "ISO 2768-mK") s.tolerance = "";
+        s.rev = 4;
+      }
+      // rev 5 (vlna 24, R9a): obecné tolerance, drsnost a hrany jsou v hlavičce povinné – prázdná pole z dřívějška = výchozí firmy
+      if (s.rev < 5) {
+        if (!s.tolerance?.trim()) s.tolerance = DEFAULT_SETTINGS.tolerance;
+        if (!s.roughness?.trim()) s.roughness = DEFAULT_SETTINGS.roughness;
+        if (!s.edges?.trim()) s.edges = DEFAULT_SETTINGS.edges;
+        s.rev = 5;
+      }
+      return { ...DEFAULT_SETTINGS, ...s, gridStep: cleanGridStep(s.gridStep), shortcuts: withDefaultShortcuts(s.shortcuts) };
     }
     const legacy = localStorage.getItem(LEGACY);
     if (legacy) {
@@ -230,12 +315,33 @@ export function saveSettings(s: Settings) {
   }
 }
 
+/** Platný krok mřížky skici z Nastavení: kladné číslo, jinak 0 = automaticky podle přiblížení (B50 – záporný se neuloží). */
+export const cleanGridStep = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
+
+/** Krok přichytávání skici [mm]: pevný z Nastavení (> 0), jinak automatický podle přiblížení. */
+export const sketchGridStep = (fixed: number | undefined, auto: number): number => cleanGridStep(fixed) || auto;
+
+/** Krok kreslených čar mřížky: pevný krok se při oddálení zředí (×5, ×10 …), aby čáry nebyly hustší než ~6 px. */
+export function gridDrawStep(step: number, scale: number): number {
+  let d = step;
+  for (let i = 0; i < 12 && d * scale < 6; i++) d *= i % 2 ? 2 : 5;
+  return d;
+}
+
+/** Nový prázdný díl s výchozím materiálem z Nastavení → Obecné (B46). */
+export const newPartDoc = (name?: string, s: Pick<Settings, "defaultMaterial"> = loadSettings()): CadDoc => ({ ...emptyDoc(name), material: s.defaultMaterial || "ocel" });
+
+/** Smí se mazat? Se zapnutou volbou „Potvrzovat mazání“ rozhodne dotaz `ask` (B48 – platí pro všechny cesty mazání). */
+export async function deleteAllowed(ask: (msg: string) => Promise<boolean>, msg: string, s: Pick<Settings, "confirmDelete"> = loadSettings()): Promise<boolean> {
+  return !s.confirmDelete || (await ask(msg));
+}
+
 export const exportSettings = (s: Settings) => JSON.stringify({ app: "mnastrojarna-cad-settings", version: 2, settings: s }, null, 2);
 
 export function importSettings(json: string): Settings {
   const o = JSON.parse(json) as { app?: string; settings?: Partial<Settings> };
   if (o.app !== "mnastrojarna-cad-settings" || !o.settings) throw new Error(tr("Soubor není nastavení Mnástrojárna CAD."));
-  return { ...DEFAULT_SETTINGS, ...o.settings, shortcuts: withDefaultShortcuts(o.settings.shortcuts) };
+  return { ...DEFAULT_SETTINGS, ...o.settings, gridStep: cleanGridStep(o.settings.gridStep ?? 0), shortcuts: withDefaultShortcuts(o.settings.shortcuts) };
 }
 
 // ---------------- jednotky ----------------
@@ -246,6 +352,36 @@ const INCH = 25.4;
 export function fmtLen(mm: number, s: Pick<Settings, "units" | "decimals">): string {
   const v = s.units === "inch" ? mm / INCH : mm;
   return `${v.toLocaleString(cadLocale(), { minimumFractionDigits: 0, maximumFractionDigits: s.decimals })} ${s.units === "inch" ? "in" : "mm"}`;
+}
+
+/**
+ * Text výsledku (měření …) podle Nastavení → Obecné (B45): hodnoty s jednotkou mm / mm² / mm³ v palcích, je-li zvoleno,
+ * a s nastaveným počtem desetinných míst délky; úhly (°) s desetinnými místy úhlu. Čísla bez jednotky (souřadnice,
+ * směry) zůstávají. Čísla jsou ve formátu jazyka rozhraní (tak je píše jádro).
+ */
+export function fmtResultText(text: string, s: { units: Settings["units"]; decimals: number; angleDecimals: number }): string {
+  const loc = cadLocale();
+  const parts = new Intl.NumberFormat(loc).formatToParts(12345.6);
+  const dec = parts.find((p) => p.type === "decimal")?.value ?? ".";
+  const grp = parts.find((p) => p.type === "group")?.value ?? ",";
+  const esc = (c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const g = String.raw`[${esc(grp)}\u00a0\u202f]`;
+  const num = String.raw`-?\d{1,3}(?:${g}\d{3})+(?:${esc(dec)}\d+)?|-?\d+(?:${esc(dec)}\d+)?`;
+  const numRe = new RegExp(num, "g");
+  const re = new RegExp(String.raw`((?:(?:${num})\s?/\s?)*(?:${num}))(\s?)(mm³|mm²|mm|°)(?![\p{L}\d])`, "gu");
+  const parse = (n: string) => Number(n.replace(new RegExp(g, "g"), "").replace(dec, "."));
+  return text.replace(re, (m, nums: string, sp: string, u: string) => {
+    const k = u === "mm³" ? 3 : u === "mm²" ? 2 : u === "mm" ? 1 : 0;
+    const inch = k > 0 && s.units === "inch";
+    const d = k ? s.decimals : s.angleDecimals;
+    const out = nums.replace(numRe, (n) => {
+      const v = parse(n);
+      if (!Number.isFinite(v)) return n;
+      return (inch ? v / INCH ** k : v).toLocaleString(loc, { minimumFractionDigits: 0, maximumFractionDigits: d });
+    });
+    const unit = inch ? (k === 3 ? "in³" : k === 2 ? "in²" : "in") : u;
+    return `${out}${sp}${unit}`;
+  });
 }
 
 /** Převod zadané hodnoty v uživatelských jednotkách na mm. */
@@ -266,16 +402,42 @@ export async function loadRecent(): Promise<RecentDoc[]> {
   }
 }
 
-/** Přidá / aktualizuje záznam; bez nového náhledu zůstane dosavadní. */
+/** platný počet nedávných souborů (Nastavení → Soubory): celé číslo 1…30, jinak výchozích 12 */
+export const recentLimitOf = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 30 ? v : 12);
+
+/**
+ * Přidá / aktualizuje záznam; bez nového náhledu zůstane dosavadní. Záznamy nad limitem se odeberou i s uloženým dokumentem
+ * (QA-3 SETF-004, vlna 24 r3: dřív v úložišti zůstal šifrovaný dokument bez záznamu).
+ */
 export async function pushRecent(r: RecentDoc, limit = 12) {
   try {
     const list = await loadRecent();
     const prev = list.find((x) => x.id === r.id);
     const next = list.filter((x) => x.id !== r.id);
     next.unshift({ ...r, thumb: r.thumb ?? prev?.thumb });
-    await vaultSet(RECENT, JSON.stringify(next.slice(0, limit)));
+    await writeRecent(next, limit);
   } catch {
     /* ignore */
+  }
+}
+
+async function writeRecent(list: RecentDoc[], limit: number) {
+  const n = recentLimitOf(limit);
+  await vaultSet(RECENT, JSON.stringify(list.slice(0, n)));
+  for (const x of list.slice(n)) vaultRemove(`mn-cad-doc-${x.id}`);
+}
+
+/**
+ * Nový počet nedávných souborů platí hned (QA-3 SETF-004): seznam se zkrátí po uložení Nastavení, ne až při dalším
+ * automatickém uložení dokumentu. Vrací počet ponechaných záznamů (bez úložiště 0).
+ */
+export async function trimRecent(limit: number): Promise<number> {
+  try {
+    const list = await loadRecent();
+    if (list.length > recentLimitOf(limit)) await writeRecent(list, limit);
+    return Math.min(list.length, recentLimitOf(limit));
+  } catch {
+    return 0;
   }
 }
 
@@ -301,10 +463,44 @@ export function keyCombo(e: KeyboardEvent): string {
   const parts: string[] = [];
   if (e.ctrlKey || e.metaKey) parts.push(tr("Ctrl"));
   if (e.altKey) parts.push(tr("Alt"));
-  if (e.shiftKey && e.key.length > 1) parts.push(tr("Shift"));
+  // Shift se zaznamená i u písmen (B53: Shift+B / Ctrl+Shift+B se dřív uložily jako B / Ctrl+B); u znaků, které Shift
+  // teprve vytvoří (?, !, …), se nepíše – znak sám už je výsledek
+  if (e.shiftKey && (e.key.length > 1 || /^\p{L}$/u.test(e.key))) parts.push(tr("Shift"));
   let k = e.key;
   if (k === " ") k = "Space";
   if (k.length === 1) k = k.toUpperCase();
   parts.push(k);
   return parts.join("+");
+}
+
+/**
+ * QA3-U54: příkaz ze stejné skupiny kláves (3D / skica), kterému už kombinace `combo` patří, nebo null. Stejná klávesa
+ * ve 3D a ve skice konflikt není (každá skupina je jiný kontext).
+ */
+export function shortcutConflict(shortcuts: Record<string, string> | null | undefined, groupId: "model" | "sketch", id: string, combo: string): string | null {
+  const g = SHORTCUT_GROUPS.find((x) => x.id === groupId);
+  if (!g || !combo.trim()) return null;
+  for (const other of Object.keys(g.defaults)) if (other !== id && shortcutMatch(shortcutOf(shortcuts, other), combo, false)) return other;
+  return null;
+}
+
+/**
+ * Kombinace s Ctrl, které aplikace obsluhuje pevně (Zpět / Znovu, Uložit, Otevřít, paleta a konzole, knihovna a štítky,
+ * Nastavení) bez ohledu na Shift a Alt: vlastní zkratka jiného příkazu by se na nich nikdy nespustila (vlna 24 r4 –
+ * Ctrl+Shift+Y se uložila, ale stisk provedl Znovu). Vrací název pevné funkce, nebo null. Příkazy, které tu funkci samy
+ * jsou (edit.undo, file.save …), výjimkou nejsou potřeba – jejich výchozí klávesa je právě ta pevná.
+ */
+const FIXED_CTRL_KEYS = (): Record<string, string> => ({ Z: tr("Zpět / Znovu"), Y: tr("Znovu"), S: tr("Uložit"), O: tr("Otevřít"), K: tr("Paleta příkazů / AI konzole"), L: tr("Knihovna / Štítky"), ",": tr("Nastavení") });
+const FIXED_SHORTCUT_IDS = new Set(["edit.undo", "edit.redo", "file.save", "file.open", "palette"]);
+export function reservedShortcut(id: string, combo: string): string | null {
+  if (FIXED_SHORTCUT_IDS.has(id)) return null;
+  const parts = combo.split("+").map((x) => x.trim());
+  const key = (parts.pop() ?? "").toUpperCase();
+  const ctrl = parts.some((x) => /^(ctrl|strg|cmd|meta|control)$/i.test(x) || x.toUpperCase() === tr("Ctrl").toUpperCase());
+  return (ctrl && FIXED_CTRL_KEYS()[key]) || null;
+}
+
+/** QA3-U55: nastavení doplněné o šablony hlavičky z úložiště (ukládají se mimo stav aplikace – panel Razítko). */
+export function withStoredTemplates(s: Settings, stored: Settings = loadSettings()): Settings {
+  return { ...s, titleTemplates: stored.titleTemplates ?? s.titleTemplates, titleTemplateDefault: stored.titleTemplates ? stored.titleTemplateDefault : s.titleTemplateDefault };
 }

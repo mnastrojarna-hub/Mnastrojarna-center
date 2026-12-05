@@ -166,7 +166,7 @@ export function ConfirmOrderDialog({
       if (!sendMail) return void (await confirmOther(f));
 
       const draft = await draftJobDocumentEmail(job.id, f.id);
-      // Komu podle karty zákazníka (Objednávky / potvrzení → kontakt zakázky v kopii), text pro toho adresáta
+      // Komu podle karty zákazníka (Objednávky / potvrzení; kontakt zakázky do kopie ne), text pro toho adresáta
       setMail(draft.ok
         ? mailFromDraft({ ...draft, subject: draft.subject || `Potvrzení objednávky ${f.number}` }, { to: recipientHint ?? "" })
         : { to: recipientHint || "", cc: "", subject: `Potvrzení objednávky ${f.number}`, body: "" });

@@ -92,7 +92,9 @@ export function stepPlan(res: Pick<MotionResult, "steps">, fps = VIDEO_FPS): Vid
 
 /** Řádek protokolu s časováním: délka videa, poměr ke studii, rychlost, FPS, snímky a tolerance. */
 export function planText(p: VideoPlan): string {
-  return tr("video {0} s = {1} × délka studie {2} s · rychlost {3}× · {4} fps · {5} snímků (tolerance ±1 snímek = ±{6} s)", num(p.seconds), num(p.ratio, 2), num(p.study), num(p.speed, 3), num(p.fps, 2), p.frames, num(p.tol));
+  const base = tr("video {0} s = {1} × délka studie {2} s · rychlost {3}× · {4} fps · {5} snímků (tolerance ±1 snímek = ±{6} s)", num(p.seconds), num(p.ratio, 2), num(p.study), num(p.speed, 3), num(p.fps, 2), p.frames, num(p.tol));
+  // POH-media: žádná tichá oprava – zadaná délka kratší než 2 snímky se prodlouží a protokol to řekne
+  return Math.round(p.target * p.fps) < 2 ? `${base} · ${tr("zadáno {0} s = méně než 2 snímky při {1} fps → nejkratší video 2 snímky = {2} s", num(p.target), num(p.fps, 2), num(p.seconds))}` : base;
 }
 
 /** Krátký strojový zápis plánu (`video seconds=… fps=… frames=… speed=… ratio=…`) pro řádek `=` stručného protokolu. */

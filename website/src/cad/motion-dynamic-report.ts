@@ -161,10 +161,11 @@ export function dynCharts(res: DynResult, doc: CadDoc): DynChart[] {
   const steps = res.steps as DynMotionStep[];
   const t = steps.map((s) => s.t);
   const live = res.dynamic.bodies.filter((b) => moved(res, b.id));
-  const nm = (b: { id: string; name: string }, k: number) => `${b.name} ${AXES[k]}`;
+  // QA3-U140: graf sleduje TĚŽIŠTĚ tělesa (jako sloupec CSV „těžiště Z“), ne počátek komponenty – říct to v názvu i legendě
+  const nm = (b: { id: string; name: string }, k: number) => tr("{0} těžiště {1}", b.name, AXES[k]);
   const of = (f: (s: DynMotionStep, id: string, k: number) => number): DynSeries[] => live.map((b) => { const k = mainAxis(res, b.id); return { id: b.id, name: nm(b, k), values: steps.map((s) => f(s, b.id, k)) }; });
   const out: DynChart[] = [
-    { key: "pos", label: tr("Poloha"), unit: "mm", t, series: of((s, id, k) => s.dyn?.[id]?.p[k] ?? NaN) },
+    { key: "pos", label: tr("Poloha těžiště"), unit: "mm", t, series: of((s, id, k) => s.dyn?.[id]?.p[k] ?? NaN) },
     { key: "vel", label: tr("Rychlost"), unit: "m/s", t, series: of((s, id, k) => (s.dyn?.[id]?.v[k] ?? NaN) / 1000) },
     { key: "acc", label: tr("Zrychlení"), unit: "m/s²", t, series: of((s, id, k) => (s.dyn?.[id]?.a[k] ?? NaN) / 1000) },
   ];

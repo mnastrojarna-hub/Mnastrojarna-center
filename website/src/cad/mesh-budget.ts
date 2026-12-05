@@ -31,6 +31,18 @@ export function meshParams(diag: number, faces: number, light = false): { tolera
   return { tolerance: base * k, angular: 0.3 };
 }
 
+/** Kvalita sítě zobrazení z Nastavení → Vzhled (SETV-010). */
+export type MeshQuality = "draft" | "normal" | "fine";
+/**
+ * Parametry sítě podle kvality: „normal“ beze změny, „draft“ = 3× hrubší odchylka a dvojnásobný úhel (nejvýš 0,6 rad),
+ * „fine“ = 4× jemnější odchylka a poloviční úhel.
+ */
+export function withMeshQuality(mp: { tolerance: number; angular: number }, q: MeshQuality | undefined): { tolerance: number; angular: number } {
+  if (q === "draft") return { tolerance: mp.tolerance * 3, angular: Math.min(0.6, mp.angular * 2) };
+  if (q === "fine") return { tolerance: mp.tolerance / 4, angular: mp.angular / 2 };
+  return mp;
+}
+
 /** Objem (uzavřené plochy), obsah a obalový kvádr ze sítě trojúhelníků. */
 export function meshMetrics(vertices: Float32Array, triangles: Uint32Array): { volume: number; area: number; bbox: [Vec3, Vec3] } {
   let vol = 0;

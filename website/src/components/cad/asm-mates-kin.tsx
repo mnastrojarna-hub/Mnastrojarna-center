@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/cad/agent-asm";
 import { cad } from "@/cad/client";
 import { tr } from "@/cad/i18n";
-import { ADVANCED, KIN_SPEC, MECHANICAL, accepts, entKindOf, isKinMode, kinDefaults, nextSlot, pendingReady, skipSlot, slotCompOk, slotWants, type EntKind, type SlotSpec } from "@/cad/mate-spec";
+import { ADVANCED, KIN_SPEC, MECHANICAL, accepts, entKindOf, isKinMode, kinDefaults, kinLimitsIssue, kinRefIssue, kinValueIssue, nextSlot, pendingReady, pickSlot, resetSlot, skipSlot, slotCompOk, slotWants, type EntKind, type SlotSpec } from "@/cad/mate-spec";
 import { MATE_LABEL, dirLabel, faceAreas, worldGeo, type FaceGeo, type KinMateType, type PartFace, type PendingMate } from "@/cad/mates";
 import type { AsmComponent, CadDoc, ComponentSource, MateRef, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -220,7 +220,15 @@ export function KinMatePicker({
   const rowOf = (r?: MateRef) => (r ? [...own.rows, ...tgt.rows, ...ents.rows].find((x) => refEq(r, x)) : undefined);
   const gA = rowOf(mate.a)?.g ?? null;
   const gB = rowOf(mate.b)?.g ?? null;
-  const ready = pendingReady(mate);
+  // B94 / U117 (vlna 24): stejná nebo nerovnoběžná plocha dvakrát → vazba se neuloží, místo toho jasná věta
+  // B98 / B99 / U118 / U119: nulový nebo záporný poměr, nulové stoupání, obrácený interval mezí → stejná věta jako při editaci
+  const worldOfRef = (r?: MateRef): FaceGeo | null => {
+    const g = rowOf(r)?.g ?? null;
+    const leaf = g && r ? flattenLeaves(doc).find((l) => l.id === (r.leaf ?? r.compId)) : undefined;
+    return g && leaf ? worldGeo(matrixToPlacement(leaf.matrix), g) : g;
+  };
+  const refBad = kinRefIssue(mode, mate, (k) => (mode === "universal" ? worldOfRef(mate[k]) : (rowOf(mate[k])?.g ?? null))) ?? (slot ? null : (kinValueIssue(mode, mate.value) ?? kinLimitsIssue(mode, mate.min, mate.max)));
+  const ready = pendingReady(mate) && !refBad;
   // výchozí hodnoty z geometrie (poměr z poloměrů, stoupání ISO, meze kolem aktuální hodnoty) – jen jednou po výběru ploch
   const defaulted = useRef(false);
   useEffect(() => {
@@ -238,15 +246,11 @@ export function KinMatePicker({
     if (!slot) return;
     const top = flattenLeaves(doc).find((l) => l.id === r.leafId)?.topId ?? r.leafId;
     if (!slotCompOk(mate, slot, top)) return;
-    onPatch({ [slot.key]: { compId: top, ...(r.leafId !== top ? { leaf: r.leafId } : {}), face: r.index, ...(r.ent ? { ent: r.ent } : {}) } });
+    onPatch(pickSlot(mate, slot.key, { compId: top, ...(r.leafId !== top ? { leaf: r.leafId } : {}), face: r.index, ...(r.ent ? { ent: r.ent } : {}) }));
   };
-  /** zrušit výběr kroku a všech dalších */
+  /** U115: zrušit výběr jen tohoto kroku – ostatní výběry zůstanou (pozdější neplatné zruší až nový výběr) */
   const reset = (s: SlotSpec) => {
-    const order = spec.slots.map((x) => x.key);
-    const from = order.indexOf(s.key);
-    const p: Partial<PendingMate> = { skip: [] };
-    for (const k of order.slice(from)) p[k] = undefined;
-    onPatch(p);
+    onPatch(resetSlot(mate, s.key));
     defaulted.current = false;
   };
   const optionLabel = (x: AsmComponent) => {
@@ -264,7 +268,18 @@ export function KinMatePicker({
   );
   if (!isKinMode(mate.mode)) return null;
   return (
-    <div ref={box} data-mate-picker={mode} className="mt-2 space-y-2 rounded-lg border border-brand/30 bg-[#fbfcfd] p-2">
+    <div
+      ref={box}
+      data-mate-picker={mode}
+      className="mt-2 space-y-2 rounded-lg border border-brand/30 bg-[#fbfcfd] p-2"
+      onKeyDown={(e) => {
+        // U123 (vlna 24): Esc zruší průvodce jedním stiskem i ze zaměřeného pole / zaškrtávátka (dřív první Esc jen opustil pole)
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onPatch(null);
+      }}
+    >
       <p className="text-[11px] leading-snug text-[#4a5664]">
         <span className="font-semibold">{tr(MATE_LABEL[mode])}</span> – {tr(spec.hint)}
       </p>
@@ -297,7 +312,7 @@ export function KinMatePicker({
                   {s.side === "target" && !mate.b && (others.length ? compSelect(targetId, others, (id) => setTarget(id), "target") : <p className="text-[11px] text-brand-600">{tr("V sestavě není žádná další komponenta – vazba potřebuje dvě.")}</p>)}
                   {s.side === "any" && compSelect(any || targetId, doc.components ?? [], setAny, "any")}
                   <EntList key={`${listComp}:${s.key}`} ents={ents} kinds={s.kinds} slot={s.key} onPick={pick} onHover={onHover} />
-                  {slotWants(s.kinds).edge || slotWants(s.kinds).vertex ? <p className="text-[10.5px] leading-snug text-[#8a95a3]">{tr("Hrany a vrcholy vyberte ze seznamu; plochy lze vybrat i kliknutím v modelu.")}</p> : null}
+                  {slotWants(s.kinds).edge || slotWants(s.kinds).vertex ? <p data-kin-click-hint className="text-[10.5px] leading-snug text-[#8a95a3]">{tr("Plochy, hrany i vrcholy vyberte kliknutím v modelu, nebo ze seznamu.")}</p> : null}
                   {s.optional && (
                     <button type="button" data-kin-skip={s.key} onClick={() => onPatch(skipSlot(mate, s))} className="w-full rounded border border-dashed border-[#cfd6de] py-1 text-[11px] text-[#4a5664] hover:bg-[#f3f6f9]">
                       {mode === "hinge" ? tr("Bez dosedacích rovin (osová poloha zůstane)") : tr("Přeskočit")}
@@ -313,8 +328,12 @@ export function KinMatePicker({
         <div data-kin-params className="space-y-1.5">
           <p className={stepCls}>{tr("Hodnoty")}</p>
           <div className="grid grid-cols-2 gap-2">
+            {mode === "rack" && (
+              // U122 (vlna 24): roztečný průměr pastorku místo dopočtu π · d – obě pole jsou svázaná (posuv = π · d)
+              <Num key="pitchD" label={tr("Roztečný průměr")} value={Math.round(((mate.value ?? 0) / Math.PI) * 1e4) / 1e4} step={1} suffix="mm" check={(v) => kinValueIssue(mode, v * Math.PI)} onChange={(v) => onPatch({ value: Math.round(v * Math.PI * 1e4) / 1e4 })} />
+            )}
             {spec.params.map((p) => (
-              <Num key={p.key} label={tr(p.label)} value={mate[p.key] ?? 0} step={p.step} suffix={p.suffix} onChange={(v) => v !== mate[p.key] && onPatch({ [p.key]: v })} />
+              <Num key={p.key} label={tr(p.label)} value={mate[p.key] ?? 0} step={p.step} suffix={p.suffix} check={(v) => (p.key === "value" ? kinValueIssue(mode, v) : kinLimitsIssue(mode, p.key === "min" ? v : mate.min, p.key === "max" ? v : mate.max))} onChange={(v) => v !== mate[p.key] && onPatch({ [p.key]: v })} />
             ))}
           </div>
           {spec.flip && (
@@ -324,6 +343,11 @@ export function KinMatePicker({
             </label>
           )}
         </div>
+      )}
+      {refBad && (
+        <p data-kin-bad role="alert" className="text-[11.5px] leading-snug text-brand-600">
+          {refBad}
+        </p>
       )}
       <div className="flex gap-1.5">
         {(ready || (mode === "lock" && !!targetId)) && (
@@ -354,7 +378,7 @@ export function kinPickFromModel(p: PendingMate, topId: string, ref: MateRef, in
   if (!slotCompOk(p, s, topId)) return { error: s.side === "self" ? tr("Klikněte na plochu vybrané (pohyblivé) komponenty.") : tr("Teď klikněte na plochu cílové komponenty.") };
   const k = entKindOf(info, ref.ent);
   if (!accepts(s.kinds, k)) return { error: tr("Krok „{0}“ potřebuje: {1}", tr(s.label), s.kinds.map((x) => tr(KIND_TEXT[x])).join(" / ")) };
-  return { next: { ...p, [s.key]: ref } };
+  return { next: { ...p, ...pickSlot(p, s.key, ref) } };
 }
 
 /** Text výzvy ve stavovém řádku pro pokročilou vazbu. */
@@ -363,5 +387,20 @@ export function kinPrompt(p: PendingMate): string {
   const label = tr(MATE_LABEL[p.mode as KinMateType]);
   if (p.mode === "lock") return tr("Vazba {0}: vyberte cílovou komponentu v panelu a potvrďte · Esc zruší", label);
   if (!s) return tr("Vazba {0}: zkontrolujte hodnoty a potvrďte v panelu komponenty · Esc zruší", label);
-  return tr("Vazba {0}: {1} – klikněte na plochu v modelu nebo vyberte ze seznamu · Esc zruší", label, tr(s.label));
+  const w = slotWants(s.kinds);
+  const what = [w.face ? tr("plochu") : "", w.edge ? tr("hranu") : "", w.vertex ? tr("vrchol") : ""].filter(Boolean).join(" / ");
+  return tr("Vazba {0}: {1} – klikněte na {2} v modelu nebo vyberte ze seznamu · Esc zruší", label, tr(s.label), what);
+}
+
+/**
+ * QA3-U114: filtr výběru 3D okna pro další krok pokročilé vazby – plochy, hrany i vrcholy jdou vybrat kliknutím. Krok jen
+ * s plochou / jen s hranou / jen s vrcholem zúží filtr (klik u hrany pak nevybere hranu místo plochy).
+ */
+export function kinFilter(p: PendingMate): "all" | "face" | "edge" | "vertex" {
+  const s = nextSlot(p);
+  if (!s) return "face";
+  const w = slotWants(s.kinds);
+  const n = [w.face, w.edge, w.vertex].filter(Boolean).length;
+  if (n !== 1) return "all";
+  return w.face ? "face" : w.edge ? "edge" : "vertex";
 }

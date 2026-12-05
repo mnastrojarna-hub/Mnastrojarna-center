@@ -499,6 +499,56 @@ function anaWith(e: SketchEntity, x: number[]): SketchEntity {
   return { ...e, a: P(x[3]), b: P((x[3] + x[4]) / 2), c: P(x[4]) };
 }
 
+/**
+ * QA3-B30: tečnost dvou křivek ve společném koncovém bodě (vazba Totožnost mezi jejich konci). Vzdálenostní
+ * residuum tečnosti (|C1−C2| − r1 ± r2, vzdálenost středu od přímky) je v takovém bodě v prvním řádu lineárně
+ * závislé na totožnosti – rozbor by tečnost vždy označil za nadbytečnou (dřív to maskovala chyba dopředné
+ * diference). Pro rozbor se proto tečnost ve spoji měří úhlem tečen (vektorový součin jednotkových tečen).
+ */
+type Joint = { k1: string; k2: string };
+function tangentJoints(constraints: SketchConstraint[]): Map<string, Joint> {
+  const co = new Map<string, Joint>();
+  for (const c of constraints) {
+    if (c.type !== "coincident" || c.refs.length !== 2) continue;
+    const [a, b] = c.refs;
+    if (a.e === b.e || a.k === "self" || b.k === "self") continue;
+    co.set(`${a.e}|${b.e}`, { k1: a.k, k2: b.k });
+    co.set(`${b.e}|${a.e}`, { k1: b.k, k2: a.k });
+  }
+  const out = new Map<string, Joint>();
+  for (const c of constraints) {
+    if (c.type !== "tangent" || c.refs.length !== 2) continue;
+    const j = co.get(`${c.refs[0].e}|${c.refs[1].e}`);
+    if (j) out.set(c.id, j);
+  }
+  return out;
+}
+function tangentDirAt(e: SketchEntity | undefined, k: string): Vec2 | null {
+  if (!e) return null;
+  if (e.type === "line" && (k === "a" || k === "b")) {
+    const d = sub(e.b, e.a);
+    const l = len(d);
+    return l > 1e-12 ? [d[0] / l, d[1] / l] : null;
+  }
+  if (e.type === "arc" && (k === "a" || k === "c")) {
+    const g = circleFrom3(e.a, e.b, e.c);
+    if (!g) return null;
+    const v = sub(k === "a" ? e.a : e.c, g.c);
+    const l = len(v);
+    return l > 1e-12 ? [-v[1] / l, v[0] / l] : null;
+  }
+  return null;
+}
+function anaResiduals(map: Map<string, SketchEntity>, c: SketchConstraint, joints: Map<string, Joint>): number[] {
+  const j = joints.get(c.id);
+  if (j) {
+    const t1 = tangentDirAt(map.get(c.refs[0].e), j.k1);
+    const t2 = tangentDirAt(map.get(c.refs[1].e), j.k2);
+    if (t1 && t2) return [crs(t1, t2)];
+  }
+  return constraintResiduals(map, c);
+}
+
 /** Normalizovaná Jakobiho matice vazeb a řídicích kót (jen entity, kterých se týkají). */
 function jacobian(entities: SketchEntity[], constraints: SketchConstraint[], dims: SketchDim[]) {
   const involved = new Set<string>();
@@ -512,13 +562,14 @@ function jacobian(entities: SketchEntity[], constraints: SketchConstraint[], dim
     x = x.concat(anaParams(e));
   }
   const map0 = new Map(entities.map((e) => [e.id, e]));
+  const joints = tangentJoints(constraints);
   const owners: string[] = [];
   const res = (xx: number[]) => {
     const m = new Map(map0);
     vars.forEach((e, i) => m.set(e.id, anaWith(e, xx.slice(offs[i], offs[i] + anaParams(e).length))));
     const out: number[] = [];
     owners.length = 0;
-    for (const c of constraints) for (const v of constraintResiduals(m, c)) {
+    for (const c of constraints) for (const v of anaResiduals(m, c, joints)) {
       out.push(v);
       owners.push(c.id);
     }
@@ -533,11 +584,16 @@ function jacobian(entities: SketchEntity[], constraints: SketchConstraint[], dim
   const N = x.length;
   const J: number[][] = Array.from({ length: f0.length }, () => new Array(N).fill(0));
   for (let j = 0; j < N; j++) {
-    const h = 1e-6 * Math.max(1, Math.abs(x[j]));
+    // QA3-B30: centrální diference – dopředná měla chybu ~1e-6, tedy na prahu hodnosti, a dobře podmíněné
+    // vazby (drážka obloukem) pak vycházely jako „nadbytečné“.
+    const h = 1e-5 * Math.max(1, Math.abs(x[j]));
     const xp = [...x];
+    const xm = [...x];
     xp[j] += h;
+    xm[j] -= h;
     const fp = res(xp);
-    for (let i = 0; i < f0.length; i++) J[i][j] = (fp[i] - f0[i]) / h;
+    const fm = res(xm);
+    for (let i = 0; i < f0.length; i++) J[i][j] = (fp[i] - fm[i]) / (2 * h);
   }
   // řádková normalizace (vazby různých jednotek)
   for (const row of J) {

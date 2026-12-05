@@ -219,7 +219,7 @@ describe("kolo tabulka, nápověda, AGENT_COMMANDS", () => {
   it("kolo nápověda [druh] = řádky tabulky se slovy, jednotkami a příkladem", () => {
     const all = gearHelp();
     expect(all.join("\n")).toMatch(/kolo čelní – Čelní kolo s přímými zuby/);
-    expect(all).toHaveLength(GEAR_KINDS.length + 3);
+    expect(all).toHaveLength(GEAR_KINDS.length + 4); // + řádek „cyklodisk vazbu nedostane“ (TXT-05)
     const sp = gearHelp("čelní").join("\n");
     expect(sp).toMatch(/m <číslo> \(modul\) – Modul mₙ \[mm\], povinné, výchozí 2, rozsah 0,1 až 50\. /);
     expect(sp).toMatch(/díra bore \[pero\]/);
@@ -240,7 +240,7 @@ describe("kolo tabulka, nápověda, AGENT_COMMANDS", () => {
   });
   it("AGENT_COMMANDS má řádky kolo / soukolí s EN a DE a ukázky v nich jdou přečíst", () => {
     const rows = AGENT_COMMANDS.filter((c) => /^(kolo|soukolí)/.test(c.cmd));
-    expect(rows.length).toBe(4);
+    expect(rows.length).toBe(6); // + soukolí cyklodisk (bez vazby – TXT-05) + soukolí šnek … uložení (w24r8 xb, PAIR08)
     for (const r of rows) expect(r.en && r.de && r.desc).toBeTruthy();
     for (const line of ["kolo šikmé m 2 z 30 beta 15 pravé", "kolo hřeben m 2 z 40 b 20 h 20", "kolo řetězové 08B z 19", "kolo cykloidní m 1 z 60 protikolo 8", "kolo hypoidní z1 11 z2 41 de2 200 e 25"]) expect(parseAgentText(line).errors, line).toEqual([]);
   });
@@ -350,7 +350,9 @@ describe("návod pro AI – kapitola Kola a ozubení", () => {
       expect(p.errors, b).toEqual([]);
       return p.ops.map((o) => o.k);
     });
-    expect(kinds[0]).toEqual(["new", "feature", "api", "drawingCmd", "drawingCmd", "out"]);
+    // vlna 24 R8: příklad 1 dokótuje list agenta (`výkres doplnit kóty`) – jinak export ✗; kolo 4 (R9c, OPP1-16): díra
+    // s drážkou pro pero a šířka drážky jsou funkční – příklad je lícuje (`výkres tolerance Ø20 H7`, `výkres tolerance 6 JS9`)
+    expect(kinds[0]).toEqual(["new", "feature", "api", "drawingCmd", "drawingCmd", "drawingCmd", "drawingCmd", "drawingCmd", "out"]);
     expect(kinds[1].filter((k) => k === "feature")).toHaveLength(5); // kvádr, 2 díry, 2 kola
     expect(kinds[1].filter((k) => k === "asm").length).toBeGreaterThanOrEqual(3); // vazba ozubení + 2 závěsy
     expect(kinds[1]).toContain("insert");
@@ -368,8 +370,11 @@ describe("dokument → skript: list s tabulkou ozubení", () => {
     const doc = { ...emptyDoc("Kolo"), features: [f], drawings: [{ id: "s1", name: "List 1", options: { ...SCRIPT_SHEET_DEFAULTS, sheet: "A3", gearTable: true }, meta: {}, annotations: [] }] };
     for (const lang of ["cs", "en", "de"] as const) {
       const sc = docToScript(doc, { lang });
-      expect(sc.text, lang).toMatch(lang === "cs" ? /^výkres A3 tabulka ozubení ano$/m : lang === "en" ? /^drawing A3 geartable yes$/m : /^zeichnung A3 verzahnungstabelle ja$/m);
+      expect(sc.text, lang).toMatch(lang === "cs" ? /^výkres A3 tabulka ozubení ano promítání E$/m : lang === "en" ? /^drawing A3 geartable yes projection E$/m : /^zeichnung A3 verzahnungstabelle ja projektion E$/m); // promítání vždy (R4O2-2)
       expect(sc.notes.filter((x) => /volby listu/.test(x)), lang).toEqual([]);
     }
+    // R22: výchozí je zapnutá – vypnutá se musí zapsat výslovně, jinak by se po převodu znovu zapnula
+    const off = { ...doc, drawings: [{ ...doc.drawings[0], options: { ...doc.drawings[0].options, gearTable: false } }] };
+    expect(docToScript(off, { lang: "cs" }).text).toMatch(/^výkres A3 tabulka ozubení ne promítání E$/m);
   });
 });

@@ -17,7 +17,7 @@ import { tr } from "./i18n";
 import { classifyStepClashes, collideClassified, motionClashLines, stepClashLines } from "./clash-motion";
 import { motionClashKv, type MotionClashStats } from "./clash-report";
 import { ensureMateRefs, entKey } from "./mate-geo";
-import { KIN_SPEC, accepts, entKindOf, kinDefaults, kinHasValue, type EntKind, type SlotSpec } from "./mate-spec";
+import { KIN_SPEC, accepts, entKindOf, kinDefaults, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, type EntKind, type SlotSpec } from "./mate-spec";
 import { MATE_LABEL, faceAreas, worldGeo, type FaceGeo, type KinMateType } from "./mates";
 import { LINEAR_MOTOR_TYPES, ROTARY_MOTOR_TYPES } from "./mates-kin";
 import { springSeatMates } from "./asm-spring";
@@ -38,6 +38,8 @@ import { clearancePost, clearanceTracker, type PoseAt } from "./motion-clearance
 import { clearanceCodes, clearanceKv, clearanceStepLines } from "./clearance-report";
 import { applyClearanceCmd } from "./agent-clearance";
 import { applyProcessCmd, processListLines } from "./agent-process";
+import { gearMotorHint } from "./gears/pair-hint";
+import { motionUiCmd, type MotionUiSignal } from "./asm-agent-motion-ui";
 import { processCodes, processKv, processLines, processRun, productLines, type MotionStepCut } from "./motion-process";
 // kinematická studie beze změny (cad/motion.ts), dynamická navíc s řádky / sloupci dynamiky (vlna 21)
 import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "./motion-dynamic-report";
@@ -45,7 +47,7 @@ import type { DynMotionStep } from "./motion-dynamic";
 import { uid, type AsmComponent, type CadDoc, type Mate, type MateRef, type MotionMotor, type MotionPhase, type MotionStudy, type Vec3 } from "./types";
 
 /** Pokyn pro panel pohybové studie v aplikaci. */
-export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string };
+export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; step?: number; export?: "csv" | "png" | "webm"; open?: boolean; /** volby exportu (časování, pohledy, anotace) a aktivní pohled ("" = okno) – vlna 22, cad/agent-motion-view.ts */ video?: MotionVideoSignal; view?: string } & /** panel, graf, zrušení exportu, mezipoloha – vlna 24, kolo 4 (asm-agent-motion-ui.ts) */ MotionUiSignal;
 
 /* ───────────────────────── entity komponent ───────────────────────── */
 
@@ -181,7 +183,7 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
   const log: string[] = [];
   const m: Mate = { id: uid(), type: kind, a: { compId: A.id, face: -1 }, b: { compId: B.id, face: -1 } };
   const picked: string[] = [];
-  const geos: Partial<Record<"a" | "b", FaceGeo>> = {};
+  const geos: Partial<Record<"a" | "b" | "c" | "d", FaceGeo>> = {};
   if (kind !== "lock") {
     // text → krok vazby: A [2. plocha A] B [2. plocha B] [rovina C]
     const textOf = (s: SlotSpec): { spec?: FaceSpec; comp: AsmComponent } => {
@@ -207,16 +209,23 @@ export async function applyKinMate(d: CadDoc, cmd: MateCmd, env: AsmEnv): Promis
       const row = pickEnt(fs, cache.get(ck)!, s.kinds, comp.name, `${tr(s.label)}: `, (r) => axes.has(`${r.leafId}:${r.index}`));
       const ref: MateRef = { compId: comp.id, ...(row.leafId !== comp.id ? { leaf: row.leafId } : {}), face: row.index, ...(row.ent ? { ent: row.ent } : {}) };
       m[s.key] = ref;
-      if (s.key === "a" || s.key === "b") geos[s.key] = row.g;
+      geos[s.key] = row.g;
       picked.push(`${s.key.toUpperCase()} ${entText(row)}`);
     }
     if (kind === "width" && m.a && !m.c && geos.a?.kind !== "cylinder") throw new Error(tr("vazba Šířka: jazýček potřebuje dvě rovinné plochy (nebo čep) – sestava vazba šířka \"A\" F1 F2 \"B\" F3 F4"));
+    // U126: Kardan posuzuje úhel os ve světě (natočení komponent), ostatní kontroly porovnávají entity téže komponenty
+    const place = (k: "a" | "b" | "c" | "d") => d.components?.find((x) => x.id === m[k]?.compId)?.placement;
+    const bad = kinRefIssue(kind, m, (k) => (kind === "universal" && geos[k] && place(k) ? worldGeo(place(k)!, geos[k]!) : (geos[k] ?? null))); // B94 / U117: stejné nebo nerovnoběžné stěny, splývající konce
+    if (bad) throw new Error(bad);
     if (kind === "hinge" && !!m.c !== !!m.d) throw new Error(tr("vazba Závěs: dosedací roviny zadejte obě (A i B), nebo žádnou"));
   }
   if (cmd.value !== undefined) m.value = cmd.value;
   else if (kinHasValue(kind)) m.value = kinDefaults(kind, geos.a ?? null, geos.b ?? null).value;
   if (cmd.min !== undefined) m.min = cmd.min;
   if (cmd.max !== undefined) m.max = cmd.max;
+  // B98 / B99 / U118 / U119 (vlna 24): stejná pravidla jako panel – nulový / záporný poměr, nulové stoupání, obrácené meze
+  const badVal = kinValueIssue(kind, m.value) ?? kinLimitsIssue(kind, m.min, m.max);
+  if (badVal) throw new Error(badVal);
   if (cmd.flip) m.flip = true;
   if (cmd.name) m.name = cmd.name;
   const s = await solveAsm({ ...d, mates: [...(d.mates ?? []), m] }, env, null, { equilibrium: true, focus: m.id });
@@ -343,7 +352,7 @@ export function motorMate(d: CadDoc, comp: AsmComponent, kind: "rotary" | "linea
   if (!list.length)
     throw new Error(
       kind === "rotary"
-        ? tr("komponenta „{0}“ nemá vazbu Závěs, Souosost ani Šroub – rotační motor potřebuje osu (sestava vazba závěs \"{0}\" … \"Rám\" …)", comp.name)
+        ? tr("komponenta „{0}“ nemá vazbu Závěs, Souosost ani Šroub – rotační motor potřebuje osu (sestava vazba závěs \"{0}\" … \"Rám\" …)", comp.name) + gearMotorHint(d, comp)
         : tr("komponenta „{0}“ nemá vazbu Vzdálenost, Drážka, Dráha, Souosost ani Šroub – lineární motor potřebuje posuvnou vazbu", comp.name),
     );
   const other = (m: Mate) => (m.a.compId === comp.id ? m.b.compId : m.a.compId);
@@ -758,6 +767,13 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
       }
       log.push(cmd.format === "png" ? tr("Snímky PNG ({0}) se uloží z 3D okna (jen v aplikaci)", res.steps.length) : tr("Video WebM se nahraje z 3D okna (jen v aplikaci)"));
       return signal(d, log, false, { open: true, export: cmd.format }, codes);
+    }
+    case "ui": {
+      // vlna 24, kolo 4: panel / graf / zrušení exportu / mezipoloha – graf a mezipoloha z výsledku studie (asm-agent-motion-ui.ts)
+      const need = cmd.cmd.op === "graph" || cmd.cmd.op === "goto";
+      if (need) noteRecompute(d);
+      const sig = motionUiCmd(d, cmd.cmd, need ? await motionRun(d, env) : null, log);
+      return signal(d, log, false, sig, codes);
     }
     case "removeMotor": {
       if (!study.motors[cmd.n - 1]) throw new Error(tr("motor {0} ve studii není – motorů: {1}", cmd.n, study.motors.length));

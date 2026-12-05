@@ -56,7 +56,8 @@ describe("stav průvodce", () => {
     const keys = g.flatMap((x) => x.rows.map((r) => r.key));
     expect(keys).not.toContain("out");
     expect(keys).not.toContain("mode");
-    expect(keys).not.toContain("positionRef");
+    // QA2-06: poloha odkazem (bod, hrana, plocha) už při vytvoření – jako ve formuláři úprav
+    expect(keys).toContain("positionRef");
     expect(keys).not.toContain("ha"); // jen u vlastního základního profilu
     const custom = tableRows(KINDS.spur.rows, { ...KINDS.spur.defaults(), rack: "custom" }, "edit").flatMap((x) => x.rows.map((r) => r.key));
     expect(custom).toEqual(expect.arrayContaining(["ha", "hf", "rho", "out", "mode", "positionRef"]));
@@ -132,9 +133,12 @@ describe("plán vytvoření", () => {
     const { res, script } = planPair("spur", { m: 2, z1: 20, z2: 60, a: 81 });
     expect(res.ok).toBe(true);
     expect(res.rows.find((r) => r.key === "sumX")?.value).toMatch(/^0[.,]52/);
-    expect(script.filter((l) => l.startsWith("nový díl"))).toHaveLength(2);
+    expect(script.filter((l) => l.startsWith("nový díl") && !l.startsWith("nový díl \"Čep"))).toHaveLength(2);
     expect(script.some((l) => l.startsWith("nová sestava"))).toBe(true);
-    expect(script[script.length - 1]).toMatch(/^sestava vazba ozubení .* zuby 20 60$/);
+    expect(script.some((l) => /^sestava vazba ozubení .* zuby 20 60$/.test(l))).toBe(true);
+    // QA3-U07: každé kolo s dírou dostane ukotvený čep a vazbu Závěs – motor jde přidat hned
+    expect(script.filter((l) => l.startsWith("sestava vazba ukotvit \"Čep "))).toHaveLength(2);
+    expect(script.filter((l) => /^sestava vazba závěs "(Pastorek|Kolo) m2 z\d+" Ø\d+ "Čep /.test(l))).toHaveLength(2);
     expect(parseAgentText(script.join("\n")).errors).toEqual([]);
   });
   it("každý druh soukolí s výchozí tabulkou se vyřeší a jeho skript parser zná", () => {
@@ -205,5 +209,17 @@ describe("2D náhled", () => {
       const p = pairSketch(k, planPair(k, {}).res);
       expect(p.shapes.length, k).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe("QA2-06: poloha kola odkazem při vytvoření", () => {
+  it("do otevřeného dílu se odkaz zapíše do prvku; do nového dílu se nepřenáší (míří do jiného dokumentu)", () => {
+    const ref = { kind: "vertex", index: 3 } as never;
+    const doc = { ...emptyDoc("Díl"), features: [] };
+    const here = planCreate(doc, { kind: "spur", data: { ...KINDS.spur.defaults(), positionRef: ref }, out: "wheel", op: "new", target: "this" } as never);
+    expect(here.kind).toBe("commit");
+    expect(here.kind === "commit" && (here.feature as { data: Record<string, unknown> }).data.positionRef).toEqual(ref);
+    const other = planCreate(doc, { kind: "spur", data: { ...KINDS.spur.defaults(), positionRef: ref }, out: "wheel", op: "new", target: "new" } as never);
+    expect(other.kind === "text" && other.script).not.toMatch(/positionRef/);
   });
 });

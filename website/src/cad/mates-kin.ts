@@ -289,8 +289,22 @@ export function curveNearest(g: FaceGeo, p: Vec3): { q: Vec3; s: number } | null
     const n = unit(g.normal);
     const v = perpPart(sub(p, g.origin), n);
     const e1 = perpOf(n);
-    const u = len(v) > 1e-12 ? unit(v) : e1;
+    let u = len(v) > 1e-12 ? unit(v) : e1;
     const r = g.radius ?? 0;
+    // B96 (vlna 24): oblouk (konce hrany se nekryjí) – bod mimo úhlový rozsah hrany patří na bližší konec, ne na protější půlku kružnice
+    const P = g.pts;
+    if (P && P.length >= 3 && len(sub(P[0], P[P.length - 1])) > 1e-6 * Math.max(1, r)) {
+      const ang = (w: Vec3) => angleAbout(perpPart(sub(w, g.origin), n), n, e1);
+      const a0 = ang(P[0]);
+      const norm = (x: number) => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const sgn = norm(ang(P[Math.floor(P.length / 2)]) - a0) <= norm(ang(P[P.length - 1]) - a0) ? 1 : -1; // smysl oběhu hrany
+      const span = norm(sgn * (ang(P[P.length - 1]) - a0)) || 2 * Math.PI;
+      const t = norm(sgn * (angleAbout(u, n, e1) - a0));
+      if (t > span) {
+        const to = t - span < 2 * Math.PI - t ? P[P.length - 1] : P[0];
+        u = unit(perpPart(sub(to, g.origin), n));
+      }
+    }
     return { q: add(g.origin, scale(u, r)), s: angleAbout(u, n, e1) * r };
   }
   const P = g.pts ?? [];
@@ -319,6 +333,23 @@ export function curveNearest(g: FaceGeo, p: Vec3): { q: Vec3; s: number } | null
 /* ───────────────────────── zbytky vazeb ───────────────────────── */
 
 const vecL = (v: Vec3) => [v[0] * L, v[1] * L, v[2] * L];
+/**
+ * VAZ-coincident (vlna 24, kolo 3b): směr `a` kolmo na `b` – odchylka úhlu od 90° z atan2 (×L), ne kosinus: u osy podél normály
+ * roviny má cos nulovou derivaci, řešič komponentu nenatočil a hlásil konflikt (jako B93 u Kolmo).
+ */
+const perpAngRes = (a: Vec3, b: Vec3) => (Math.PI / 2 - Math.atan2(len(cross(a, b)), dot(a, b))) * L;
+/**
+ * VAZ-symmetric (vlna 24, kolo 3b): směr `a` na směr `b` – vektor (a − b)·L prodloužený na délku úhlu θ·L. U řešení se chová jako
+ * (a − b)·L (hladký, přesná konvergence), z PROTISMĚRU (θ = 180°) má na rozdíl od něj nenulový spád: |a − b| tam má maximum
+ * a Levenbergův–Marquardtův krok by komponentu nepřeklopil (konflikt „215 mm“).
+ */
+function dirRes(a: Vec3, b: Vec3): number[] {
+  const d = sub(a, b);
+  const c = len(d) / 2;
+  if (c < 1e-12) return vecL(d);
+  const th = Math.atan2(len(cross(a, b)), dot(a, b));
+  return vecL(scale(d, th / (2 * Math.asin(Math.min(1, c)))));
+}
 /** souosost dvou os (válec, úsečka): směry rovnoběžně, bod osy A na ose B */
 const axisRes = (A: FaceGeo, B: FaceGeo) => [...vecL(cross(A.normal, B.normal)), ...perpPart(sub(A.origin, B.origin), B.normal)];
 /** penalizace mezí: 0 uvnitř ⟨min, max⟩ */
@@ -358,7 +389,7 @@ function tangentRes(A: FaceGeo, B: FaceGeo, flip: boolean): number[] | null {
   const pl = isPlane(A) ? A : isPlane(B) ? B : null;
   const other = pl === A ? B : A;
   if (pl && other !== pl) {
-    if (other.kind === "cylinder") return [dot(other.normal, pl.normal) * L, dot(sub(other.origin, pl.origin), pl.normal) - s * (other.radius ?? 0)];
+    if (other.kind === "cylinder") return [perpAngRes(other.normal, pl.normal), dot(sub(other.origin, pl.origin), pl.normal) - s * (other.radius ?? 0)];
     if (other.kind === "sphere") return [dot(sub(other.origin, pl.origin), pl.normal) - s * (other.radius ?? 0)];
     return null;
   }
@@ -379,8 +410,8 @@ function coincidentRes(A: FaceGeo, B: FaceGeo): number[] | null {
   if (isAxis(A) && isPoint(B)) return perpPart(sub(pointOf(B), A.origin), A.normal);
   if (isPlane(A) && isPoint(B)) return [dot(sub(pointOf(B), A.origin), A.normal)];
   if (isAxis(A) && isAxis(B)) return axisRes(A, B);
-  if (isAxis(A) && isPlane(B)) return [dot(A.normal, B.normal) * L, dot(sub(A.origin, B.origin), B.normal)];
-  if (isPlane(A) && isAxis(B)) return [dot(A.normal, B.normal) * L, dot(sub(B.origin, A.origin), A.normal)];
+  if (isAxis(A) && isPlane(B)) return [perpAngRes(A.normal, B.normal), dot(sub(A.origin, B.origin), B.normal)];
+  if (isPlane(A) && isAxis(B)) return [perpAngRes(A.normal, B.normal), dot(sub(B.origin, A.origin), A.normal)];
   if (isPlane(A) && isPlane(B)) return [...vecL(cross(A.normal, B.normal)), dot(sub(A.origin, B.origin), B.normal)];
   return null;
 }
@@ -418,7 +449,9 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
     case "angle":
       return basicRes(m, A, B);
     case "perpendicular":
-      return [dot(A.normal, B.normal) * L];
+      // B93 (vlna 24): úhlová odchylka od 90° z atan2(|n×m|, n·m), ne kosinus – u rovnoběžných normál má cos nulovou derivaci
+      // (a malé natočení numerické derivace ho ani nezmění), řešič komponentu nenatočil a hlásil konflikt „100 mm“
+      return [(Math.PI / 2 - Math.atan2(len(cross(A.normal, B.normal)), dot(A.normal, B.normal))) * L];
     case "tangent":
       return tangentRes(A, B, !!m.flip);
     case "coincident":
@@ -428,7 +461,7 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       if (!C || !isPlane(C)) return null;
       const pA = mirrorPt(A.origin, C);
       const nA = mirrorDir(A.normal, C);
-      if (isPlane(A) && isPlane(B)) return [...vecL(sub(nA, scale(B.normal, m.flip ? -1 : 1))), dot(sub(pA, B.origin), B.normal)];
+      if (isPlane(A) && isPlane(B)) return [...dirRes(nA, scale(B.normal, m.flip ? -1 : 1)), dot(sub(pA, B.origin), B.normal)];
       if (isAxis(A) && isAxis(B)) return axisRes({ ...A, origin: pA, normal: nA }, B);
       if (isPoint(A) && isPoint(B)) return sub(pA, B.origin);
       return null;
@@ -436,11 +469,14 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
     case "width": {
       const D = wgeo(ctx, m.d);
       if (!D || !isPlane(B) || !isPlane(D)) return null;
+      // B94 (vlna 24): tatáž stěna dvakrát, kolmé nebo souplošné stěny nejsou drážka – vazba nesplnitelná (konflikt), ne „splněno“
+      if (len(cross(B.normal, D.normal)) > 1e-4 || Math.abs(dot(sub(D.origin, B.origin), B.normal)) < 1e-6) return [L];
       const mid = scale(add(B.origin, D.origin), 0.5);
       // válcový jazýček (čep): osa rovnoběžně se stěnami drážky, osa ve střední rovině drážky
-      if (A.kind === "cylinder") return [dot(A.normal, B.normal) * L, dot(sub(A.origin, mid), B.normal)];
+      if (A.kind === "cylinder") return [perpAngRes(A.normal, B.normal), dot(sub(A.origin, mid), B.normal)];
       const C = wgeo(ctx, m.c);
       if (!C || !isPlane(A) || !isPlane(C)) return null;
+      if (len(cross(A.normal, C.normal)) > 1e-4 || Math.abs(dot(sub(C.origin, A.origin), A.normal)) < 1e-6) return [L];
       return [...alignRes(A.normal, B.normal), dot(sub(scale(add(A.origin, C.origin), 0.5), mid), B.normal)];
     }
     case "path": {
@@ -457,7 +493,7 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       const b0 = perpPart(B.origin, n);
       const span = sub(perpPart(C.origin, n), b0);
       const l = len(span);
-      if (l < 1e-9) return null;
+      if (l < 1e-9) return [L]; // U117: oba konce drážky splývají – konflikt, ne „plocha nenalezena“
       const u = scale(span, 1 / l);
       const rel = sub(perpPart(A.origin, n), b0);
       const t = dot(rel, u);
@@ -511,13 +547,22 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       if (!m.phase) return [0];
       const st = ujState(ctx.pose(m.a.compId)!, ctx.geo(m.a)!, ctx.pose(m.b.compId)!, ctx.geo(m.b)!);
       const x = st.t1 - m.phase[0] / DEG;
-      const f = Math.atan2(Math.sin(x), Math.cos(x) * Math.cos(st.beta));
-      return [wrap(st.t2 - m.phase[1] / DEG - f) * L];
+      // VAZ-universal (vlna 24, kolo 3b): u tupého úhlu směrů os (cos β < 0 – osa válce z jádra míří „proti“) je f(0) = 180°, takže
+      // zachycená fáze (nula = poloha při vytvoření) nedávala nulový zbytek a řešič komponentu převrátil; vztah se bere od f(0)
+      const f = Math.atan2(Math.sin(x), Math.cos(x) * Math.cos(st.beta)) - Math.atan2(0, Math.cos(st.beta));
+      // REG-3-1 (vlna 24, kolo 4): vztah tan θ2 = tan θ1 / cos β má periodu 180° (vidlice kloubu je souměrná) – zbytek se bere do
+      // ±90°. Starší dokumenty (vztah bez odečtení f(0)) se od nových liší právě o 180°, takže se čtou stejně a nepohnou se;
+      // větev řešení drží spojitost (řešič jde z aktuální polohy, výstup se nikdy „nepřeklopí“)
+      const d = st.t2 - m.phase[1] / DEG - f;
+      return [(d - Math.PI * Math.round(d / Math.PI)) * L];
     }
     case "cam": {
       // vačka (B) – síť plochy v souřadnicích komponenty; zdvihátko (A) se převede do nich
       const PB = ctx.pose(m.b.compId)!;
       const gB = ctx.geo(m.b)!;
+      // B101 (vlna 24): rovinné zdvihátko na ROVINNÉ ploše vačky = plošný dotyk (roviny proti sobě a v sobě). Nekonečná rovina
+      // zdvihátka nad rohy konečné plochy dovolila naklopený čep s mezerou 0,18 mm a stavem „splněno“
+      if (A.kind === "plane" && gB.kind === "plane") return [...vecL(add(A.normal, B.normal)), dot(sub(A.origin, B.origin), B.normal)];
       if (!gB.tris?.length) return null;
       const o = toLocal(PB, A.origin);
       const n = unit(apply3(transpose(PB.R), A.normal));
@@ -747,9 +792,11 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
    * Levenberg–Marquardt na ceně |r|² + μ·|x|². `strict` (doladění bez μ): přijme jen krok, který cenu aspoň čtyřikrát sníží
    * (Gaussův–Newtonův krok u splnitelné soustavy) – jinak skončí a výsledek fáze s μ zůstane.
    */
-  const lm = (mu: number, budget: number, strict: boolean) => {
+  const lm = (mu: number, budget: number, strict: boolean, gn = false) => {
     let c = cost(r) + mu * sq(x);
-    let lambda = 1e-3;
+    // `gn` (doladění zbytku mimo pásmo μ): nejdřív téměř čistý Gaussův–Newtonův krok – tlumení 1e-3·(1 + JᵀJ) by u malých sloupců
+    // (natočení přes šroub, |J|² ≈ 1,6e-4) krok zkrátilo na zlomek a strict skončil bez zlepšení (QA3-B107)
+    let lambda = gn ? 1e-9 : 1e-3;
     // šum numerické derivace: zaokrouhlení zbytků a souřadnic (řád S·ε) dělené krokem h. Sloupce Jacobiho matice pod touto mezí
     // jsou nulové směry (posuv sloupku podél osy, natočení kolem vlastní osy) – Marquardtův krok λ·(1 + 0) by šum zesílil
     const scaleOf = () => Math.max(1e3, ...base.map((P) => Math.max(Math.abs(P.p[0]), Math.abs(P.p[1]), Math.abs(P.p[2]))), ...r.map(Math.abs));
@@ -812,8 +859,9 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
           if (small || flat) k = budget;
           break;
         }
-        if (strict) break;
-        lambda *= 6;
+        // gn: při nezdaru silnější tlumení až po obvyklé 1e-3 (nelineární natočení)
+        if (strict && (!gn || lambda >= 1e-3)) break;
+        lambda = strict ? Math.min(1e-3, lambda * 1e3) : lambda * 6;
       }
       if (!improved) {
         apply(x);
@@ -830,12 +878,17 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
   // posun – nesplnitelná soustava tak ani u velkého kroku neujede ke kompromisu „v nekonečnu“.
   const c0 = cost(r);
   const bias = mu * x.reduce((s, a) => Math.max(s, Math.abs(a)), 0);
-  if (mu > 0 && c0 > tol && (c0 < 1e-6 || c0 < (100 * bias) ** 2)) {
+  // QA3-B107: zbytek z μ je |r| ≈ μ·|x| / |J| – u natočení přes šroub (|J| ≈ stoupání / 2π / L) o dva řády víc než μ·|x| (posuv
+  // šroubu o 0,44 mm s natočením 20° zůstal o 2,7e-3 mm krátký = falešný konflikt ve všech krocích). Zbytek do 1e-2 mm se proto
+  // doladí také – platí ale jen PŘESNÉ řešení (zbytek pod 1e-7 mm) s posunem v řádu původního zbytku
+  const muZone = c0 < 1e-6 || c0 < (100 * bias) ** 2;
+  if (mu > 0 && c0 > tol && (muZone || c0 < 1e-4)) {
     const keep = x.slice();
     const rKeep = r;
-    lm(0, Math.max(8, Math.ceil(maxIter / 4)), true);
+    lm(0, Math.max(8, Math.ceil(maxIter / 4)), true, !muZone);
     const moved = x.reduce((s, a, i) => Math.max(s, Math.abs(a - keep[i])), 0);
-    if (!(cost(r) <= c0) || (c0 >= 1e-6 && moved > 1e3 * bias)) {
+    const exact = cost(r) < 1e-14 && moved <= 1e4 * Math.sqrt(c0);
+    if (!(cost(r) <= c0) || (muZone ? c0 >= 1e-6 && moved > 1e3 * bias && !exact : !exact)) {
       x.set(keep);
       r = rKeep;
       apply(x);

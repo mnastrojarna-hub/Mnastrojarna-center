@@ -29,7 +29,7 @@ describe("kola a ozubení přes engine (jádro v procesu)", async () => {
     const host = hostOf();
     const ws = new MemoryWorkspace();
     const t0 = Date.now();
-    const r = await runScript(ws, "nový díl Kolo\nkolo čelní m 2 z 24 b 20 díra 20 pero\nkolo tabulka\nstav\nvýkres A3 tabulka ozubení ano\nvýkres stav\nvýkres export svg\nvýkres export dxf", host);
+    const r = await runScript(ws, "nový díl Kolo\nkolo čelní m 2 z 24 b 20 díra 20 pero\nkolo tabulka\nstav\nvýkres A3 tabulka ozubení ano\nvýkres doplnit kóty\nvýkres tolerance Ø20 H7\nvýkres tolerance 6 JS9\nvýkres stav\nvýkres export svg\nvýkres export dxf", host);
     const ms = Date.now() - t0;
     const out = formatConsole(r);
     expect(r.counts.errors, out).toBe(0);
@@ -113,6 +113,31 @@ describe("kola a ozubení přes engine (jádro v procesu)", async () => {
     expect(outs[1]).toMatch(/x₁ 0,3668|x1 0,3668|0,3668/);
     expect(outs[2]).toMatch(/Řetěz ISO 606\s+= 08B-2/);
   }, 480_000);
+
+  it("R22: výkres dílu s kolem od agenta má tabulku ozubení sám (bez volby) v pravém horním rohu; „ne“ ji vypne", async () => {
+    const host = hostOf();
+    const r = await runScript(new MemoryWorkspace(), "nový díl Kolo\nkolo šnekové m 2 z 30\nvýkres A3\nvýkres stav\nvýkres export svg", host);
+    const out = formatConsole(r);
+    expect(r.counts.errors, out).toBe(0);
+    expect(out).toMatch(/Tabulka ozubení: .* – m 2 mm, z₂ 30/);
+    const svg = text(host, [...host.files.files.keys()].find((f) => f.endsWith(".svg"))!);
+    const m = svg.match(/<text[^>]*\by="([\d.]+)"[^>]*>[^<]*Tabulka ozubení – /);
+    expect(m, "nadpis tabulky v SVG").toBeTruthy();
+    const vb = svg.match(/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/)!;
+    // horní čtvrtina listu A3 (297 mm), ne pás nad razítkem
+    expect(Number(m![1])).toBeLessThan(Number(vb[2]) / 4);
+    const off = formatConsole(await runScript(new MemoryWorkspace(), "nový díl Kolo\nkolo čelní m 2 z 24\nvýkres A3 tabulka ozubení ne\nvýkres stav", hostOf()));
+    expect(off).not.toMatch(/Tabulka ozubení: /);
+  }, 240_000);
+
+  it("QA2-02: šnekové kolo (levé dvouchodé m2 z30 q10) je i přesnou kontrolou platné – ne jen rychlou", async () => {
+    const r = await runScript(new MemoryWorkspace(), "nový díl Kolo\nkolo šnekové m 2 z 30 q 10 z1 2 smysl levý\nexport step", hostOf());
+    const out = formatConsole(r);
+    // vlna 24 kolo 4 (x3b, PAIR-08): kolo = obálka šneku, 4 záplaty na zub a pás (hlava, bok, dno, bok; 3 pásy) + čela
+    // = 362 ploch (dřív 242)
+    expect(out).toMatch(/přesná kontrola platnosti \(BRepCheck přesnou metodou\) – platné, ploch 362/);
+    expect(out).not.toMatch(/geom\.exact-invalid/);
+  }, 240_000);
 
   it("tabulka ozubení, která se na list nevejde vedle pohledů, = ⚠ s pohledy (A4, měřítko 1:1, velké kolo)", async () => {
     const r = await runScript(new MemoryWorkspace(), "nový díl Velké\nkolo čelní m 3 z 50 b 30\nvýkres A4 měřítko 1:1 tabulka ozubení ano\nvýkres stav", hostOf());

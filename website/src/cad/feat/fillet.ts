@@ -33,7 +33,7 @@ const COS1 = Math.cos(Math.PI / 180);
 /** sin 1° – mez pro „kolmé“ */
 const SIN1 = Math.sin(Math.PI / 180);
 
-const rctx = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+const rctx = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 
 /** Tolerance splývání bodů podle velikosti tělesa. */
 function tolOf(body: Shape) {

@@ -190,7 +190,7 @@ export type RefCompare = {
 
 /** kontrola kót předlohy proti modelu */
 /** how: value / geometry / tolerance = změřeno; none = bod kóty v modelu nenalezen; unchecked = úhel, závit, sražení (nekontroluje se) */
-export type RefDimCheck = { dim: RefDim; model?: number; ok: boolean; how: "value" | "geometry" | "tolerance" | "none" | "unchecked"; note?: string };
+export type RefDimCheck = { dim: RefDim; model?: number; ok: boolean; how: "value" | "geometry" | "tolerance" | "none" | "unchecked"; note?: string; /** místo v pohledu modelu (osa Y nahoru): body délkové kóty se směrem měření, nebo kružnice (K2-3) */ place?: { a: Vec2; b: Vec2; u: Vec2 } | { c: Vec2; r: number } };
 
 /** údaje předlohy uložené v dokumentu (bez souboru – soubor drží úložiště relace) */
 export type RefDocInfo = {

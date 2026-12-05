@@ -1,0 +1,7 @@
+				17 text Softwarové zobrazení – WebGL není dostupné
+				134 image Náhled modelu bez WebGL
+					149 text Softwarové zobrazení – WebGL není dostupné .
+				19489 text Návaznost a křivost hran
+				19491 text Vyberte hrany v modelu (nebo nic = všechny). G0 = mezera ≤ 0,01 mm, G1 = úhel normál ≤ 0,1°, G2 = rozdíl křivostí ≤ 5 %.
+				19498 button Mapa křivosti
+The focused UI element is 19498 button Mapa křivosti

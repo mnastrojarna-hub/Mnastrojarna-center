@@ -7,7 +7,7 @@
  * Čisté funkce bez jádra (geometrii ploch dodá volající jako v řešiči vazeb).
  */
 import type { InterferenceStats } from "./asm-kernel";
-import { clashCsvCell, motionClashSummary } from "./clash-report";
+import { clashCsvCell, leafLabel, motionClashSummary } from "./clash-report";
 import { isFault, type MaybeClassified } from "./clash-rules";
 import { instanceKey, rotMatrix } from "./assembly";
 import { springComps, springMotionLines, springSteps, type SpringStep } from "./asm-spring";
@@ -232,6 +232,9 @@ export async function runMotion(
   // a preferovaná strana meze
   const hardOf = (m: Mate): number[] => {
     if (!isDriven(m.id)) return kinResidual(m, ctx) ?? [];
+    // Drážka s polohou: motor řídí polohu, vedení ale zůstává mezi oběma konci drážky (QA3-B106 – dřív hodnota vazby = nynější
+    // poloha, čep přejel konec o 30 mm a vše „splněno“); mimo konce motor stojí na mezi
+    if (m.type === "slot") return kinResidual({ ...m, value: undefined }, ctx) ?? [];
     const v = dofValue(m, "linear", ctx);
     return kinResidual(v === null ? m : { ...m, value: v }, ctx) ?? [];
   };
@@ -439,7 +442,9 @@ export async function runMotion(
         else tau = endPrev <= t + 1e-9 ? Math.max(endPrev, runs[i - 1].t ?? 0) : null;
       } else if ("t" in c) tau = c.t <= t + 1e-9 ? Math.max(c.t, runs[i - 1]?.t ?? 0) : null;
       if (tau === null) break;
-      if (k > 0 && tau > tPrev + 1e-9 && tau < t - 1e-9) solveAt(tau);
+      // i když τ padne přesně na krok (fáze od t = 0,5 s při kroku 0,5 s): poloha V τ, ne z předchozího kroku – QA3-U131 (dřív
+      // potlačený kardan zachytil výstup z t = 0,417 s, s 72 kroky z 0,458 s; výsledek závisel na krokování)
+      if (k > 0 && tau > tPrev + 1e-9 && tau <= t + 1e-9) solveAt(tau);
       startPhase(i, k, tau);
     }
   };
@@ -731,6 +736,7 @@ export async function runMotion(
       if (clashes.stats) {
         const a = (timing.clash ??= { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 });
         for (const k2 of ["pairs", "culled", "exact", "reused", "undetermined"] as const) a[k2] += clashes.stats[k2] ?? 0;
+        if (clashes.stats.meshed) a.meshed = (a.meshed ?? 0) + clashes.stats.meshed;
       }
       row.clashes = clashes.map((c) => ({ ...c })); // i cesty listů (podsestavy), místo a třída (vlna 22, bod 5)
       const hit = row.clashes.find((c) => isFault(c.cls)); // první SKUTEČNÁ kolize (šroub v závitu není kolize)
@@ -894,7 +900,21 @@ export function motionCsv(res: MotionResult, doc: CadDoc): string {
     if (procHead.length) row.push(...processCsvCells(res, k));
     return row.map(esc).join(";");
   });
-  return "﻿" + [head.map(esc).join(";"), ...lines].join("\r\n") + "\r\n";
+  // B111 (vlna 24): kolize nalezené spojitou kontrolou MEZI kroky – vlastní řádek události (zlomek kroku, čas, motory, dvojice),
+  // zařazený podle času; polohy komponent v mezipoloze se neukládají (prázdné buňky). Dřív CSV nález vynechalo úplně.
+  const hits = res.collisionsChecked ? ((res as MotionResult & { between?: { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; clashes: MotionCollision[] }[] }).between ?? []) : [];
+  const ev = hits.map((h) => {
+    const row = [num(h.pos, 6), num(h.t, 6), ...res.motors.map((_, j) => (h.motors[j] !== undefined ? num(h.motors[j], 6) : ""))];
+    for (let k = 0; k < res.comps.length * 6; k++) row.push("");
+    if (hasTrace) row.push("", "", "");
+    const cell = clashCsvCell(doc, { i: h.pos, t: h.t, motors: h.motors, clashes: h.clashes });
+    row.push(tr("{0} – mezi kroky {1} a {2} (spojitá kontrola)", cell || `${leafLabel(doc, [h.a])} × ${leafLabel(doc, [h.b])}`, h.k0, h.k1));
+    row.push("");
+    for (let k = 0; k < springIds.length * 2 + clrHead.length + procHead.length; k++) row.push("");
+    return { t: h.t, line: row.map(esc).join(";") };
+  });
+  const all = [...res.steps.map((s, k) => ({ t: s.t, line: lines[k] })), ...ev].sort((a, b) => a.t - b.t).map((x) => x.line);
+  return "﻿" + [head.map(esc).join(";"), ...all].join("\r\n") + "\r\n";
 }
 
 /** pod tímto úhlem [°] se komponenta za natáčenou nepovažuje (šum řešiče je řádově 1e-12°) */
@@ -1054,13 +1074,19 @@ export function motionFindings(res: MotionResult, doc: CadDoc): MotionFinding[] 
       const got = `${txt(s0.reached?.[mi] ?? NaN, 3)}${unitOf(mi)}`;
       // brání jiný motor (tentýž stupeň volnosti – jeho odchylka je v kroku): jméno motoru místo „(nezjištěno)“ (bod 10 – kolo 6)
       const rivals = other.length ? [] : devs.filter((d) => d.motor !== undefined && d.motor !== mi);
-      const blockers = rivals.length ? rivals.slice(0, DEV_SUMMARY).map((d) => tr("motor {0} ({1}) – tentýž stupeň volnosti", d.motor! + 1, motorMateName(res, doc, d.motor!))).join("; ") : list(other);
+      // konec vedení samotné vazby motoru (Dráha po hraně, Drážka): jmenovat ho, ne „(nezjištěno)“ (QA3-U137)
+      const own = (res.mates ?? doc.mates ?? []).find((x) => x.id === res.motors[mi]?.mate);
+      const guideEnd = !other.length && !rivals.length && (own?.type === "path" || own?.type === "slot") ? (own.type === "path" ? tr("konec dráhy „{0}“ – motor dojel na konec zvolené hrany / křivky (dosažitelný posuv {1})", motorMateName(res, doc, mi), got) : tr("konec drážky „{0}“ – čep dojel na konec vedení (dosažitelný posuv {1})", motorMateName(res, doc, mi), got)) : null;
+      const blockers = rivals.length ? rivals.slice(0, DEV_SUMMARY).map((d) => tr("motor {0} ({1}) – tentýž stupeň volnosti", d.motor! + 1, motorMateName(res, doc, d.motor!))).join("; ") : (guideEnd ?? list(other));
       const args = [String(mi + 1), when, blockers];
       out.push({
         code: "motion.motor-limit",
         args,
         steps: [s0.i, s1.i],
-        text: tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers),
+        // QA3-U136: dva motory na tomtéž stupni volnosti – poloha je kompromis obou požadavků (nejmenší čtverce), ne zastavení na mezi
+        text: rivals.length
+          ? tr("motor {0} je v rozporu s jiným motorem v krocích {1}: žádáno {2}, dosaženo {3} – rozpor: {4}; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)", mi + 1, when, want, got, blockers)
+          : tr("motor {0} stojí na mezi v krocích {1}: žádáno {2}, dosaženo {3} – brání: {4}; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)", mi + 1, when, want, got, blockers),
       });
     } else {
       const shows = s0.shows ?? 0;

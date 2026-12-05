@@ -9,6 +9,7 @@ import "./edit";
 import "./annot";
 import "./layout";
 import "./io";
+import "./cmd-ui"; // okno 2D výkresu textem: režimy stavového řádku, panel, historie (vlna 24, kolo 4)
 
 export * from "./model";
 export { newDraftModel, emptyDraftDoc, isDraftDoc, docHasContent, docTabKind, normalizeDraftDoc } from "./doc";

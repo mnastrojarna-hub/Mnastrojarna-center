@@ -9,10 +9,11 @@
 import * as r from "replicad";
 import { tr } from "./i18n";
 import { shapeOfDoc } from "./asm-kernel";
-import { compositionOf, exactCheck, isValidShape, solidComposition, solidsVolume } from "./check";
+import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
+import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
 import type { CadDoc, Vec3 } from "./types";
-import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
+import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
 
 /**
  * Míry tvaru pro kontrolu exportu: `volume` jen z objemových těles (22c – pseudoobjem skořepin a ploch se nepočítá),
@@ -36,6 +37,12 @@ export type KernelShapeStats = {
   faces: number;
   validExact: boolean | null;
   badFaces?: number;
+  /** čísla vadných ploch a hran přesné kontroly (F / E od 1, Q-B06) */
+  badFaceIds?: number[];
+  badEdgeIds?: number[];
+  /** přesná kontrola po tělesech (velký tvar, Q-B06): těles přeskočených nad limit ploch na těleso – `validExact` pak null, nikdy ✓ */
+  exactSkipped?: number;
+  exactChecked?: number;
   /** největší tolerance hran a vrcholů tvaru [mm] (u modelu, když soubor přesnou kontrolou neprojde – mez pro `retolMaxTol`) */
   maxTol?: number;
   /** soubor: přesná kontrola po přepočtu tolerancí načteného tvaru (`retolExact`) – výsledek, vadných ploch, největší tolerance hran a vrcholů po přepočtu [mm] */
@@ -50,6 +57,15 @@ export type KernelShapeStats = {
   devMax?: number;
   devOver?: number;
   devSamples?: number;
+  /** soubor STEP: zpřesnění p-křivek při zápisu (hlavička, formats/step-pcurves.ts) – hran, p-křivek, odchylka před / po [mm] */
+  refinedEdges?: number;
+  refinedPcurves?: number;
+  refinedDevBefore?: number;
+  refinedDevAfter?: number;
+  /** z toho hran s novou 3D křivkou průsečnice (geometrická mezera booleovské operace) */
+  refinedCurves3d?: number;
+  /** soubor STEP: přesnost uvedená v souboru (UNCERTAINTY) [mm] */
+  declaredPrecision?: number;
 };
 
 export { EXPORT_VALID_FACES } from "./validity";
@@ -78,8 +94,15 @@ export function shapeStats(s: r.AnyShape, exact = false, full = false): KernelSh
   const c = solidComposition(s);
   const free = compositionOf(s).free;
   const valid = full || c.faces <= EXPORT_VALID_FACES ? isValidShape(s) : null;
-  const x = exact && c.faces <= EXACT_AUTO_FACES ? exactCheck(s) : null;
-  return { solids: c.solids, volume, bbox: [[b[0][0], b[0][1], b[0][2]], [b[1][0], b[1][1], b[1][2]]], shells: c.shells, closedShells: c.closedShells, freeShells: c.freeShells, closedFree: c.closedFree, freeFaces: c.freeFaces, free, valid, faces: c.faces, validExact: x ? x.valid : null, ...(x && !x.valid ? { badFaces: x.badFaces } : {}) };
+  // Q-B06: nad EXACT_AUTO_FACES ploch přesná kontrola po tělesech (každé do EXACT_AUTO_FACES ploch, celkem do EXACT_MAX_FACES)
+  const big = exact && c.faces > EXACT_AUTO_FACES && c.faces <= EXACT_MAX_FACES && c.solids > 1 ? exactCheckBySolid(s, EXACT_AUTO_FACES) : null;
+  const x: (Omit<ExactCheck, "valid"> & { valid: boolean | null }) | null = big ?? (exact && c.faces <= EXACT_AUTO_FACES ? exactCheck(s) : null);
+  const part = big ? { exactChecked: big.checked, exactSkipped: big.skipped } : {};
+  const ids = x && x.valid === false ? { ...(x.badFaceIds?.length ? { badFaceIds: x.badFaceIds } : {}), ...(x.badEdgeIds?.length ? { badEdgeIds: x.badEdgeIds } : {}) } : {};
+  const vx = x ? x.valid : null;
+  return {
+    ...part,
+    ...ids, solids: c.solids, volume, bbox: [[b[0][0], b[0][1], b[0][2]], [b[1][0], b[1][1], b[1][2]]], shells: c.shells, closedShells: c.closedShells, freeShells: c.freeShells, closedFree: c.closedFree, freeFaces: c.freeFaces, free, valid, faces: c.faces, validExact: vx, ...(x && x.valid === false ? { badFaces: x.badFaces } : {}) };
 }
 
 type OcTol = {
@@ -219,11 +242,19 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     file = format === "step" ? await r.importSTEP(new Blob([bytes as BlobPart])) : importBREP(new TextDecoder().decode(bytes));
     if (!file || (file as { isNull?: boolean }).isNull) throw new Error(tr("soubor neobsahuje žádný tvar"));
     const fileStats = shapeStats(file, true, full);
+    if (format === "step") {
+      // vlna 24 kolo 4 (x2): zpřesnění p-křivek při zápisu a přesnost uvedená v souboru – do řádku kontroly
+      const rf = readStepRefine(bytes);
+      if (rf) Object.assign(fileStats, { refinedEdges: rf.edges, refinedPcurves: rf.pcurves, refinedDevBefore: rf.devBefore, refinedDevAfter: rf.devAfter }, rf.curves3d ? { refinedCurves3d: rf.curves3d } : {});
+      const unc = readStepUncertainty(bytes);
+      if (unc !== null) fileStats.declaredPrecision = unc;
+    }
     // soubor přesně neplatný: příčina doložená přepočtem tolerancí (jen nad načteným souborem, viz retolExact)
     const rt = fileStats.validExact === false ? retolExact(file) : null;
     if (rt) Object.assign(fileStats, { retolValid: rt.valid, retolMaxTol: rt.maxTol }, rt.valid ? {} : { retolBadFaces: rt.badFaces });
     if (rt?.dev) Object.assign(fileStats, { devMax: rt.dev.max, devOver: rt.dev.over, devSamples: rt.dev.n });
-    const modelStats = shapeStats(body, fileStats.validExact === false, full);
+    // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
+    const modelStats = shapeStats(body, true, full);
     if (fileStats.validExact === false) {
       // mez pro tolerance po přepočtu a srovnání odchylky křivek: tytéž míry modelu (tvar modelu se jen čte)
       try {

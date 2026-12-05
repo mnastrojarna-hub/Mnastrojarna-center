@@ -483,7 +483,7 @@ export default {
     what: "Saves the sheet as DXF (AutoCAD R12) – almost every CAD reads it; more sheets = ZIP with one DXF per sheet.",
     when: "Exchange with another CAD, input for CAM or laser, older software.",
     steps: ["Click DXF – <name>_vykres.dxf is saved, with more sheets <name>_vykres_dxf_listy.zip."],
-    note: "DXF R12 has no layouts, hence one file per sheet.",
+    note: "DXF R12 has no layouts, hence one file per sheet. Dimensions are DIMENSION objects – editable in another CAD.",
   },
   "drawing-ws/svg": {
     what: "Saves the sheet as an SVG vector image; more sheets = ZIP with one SVG per sheet.",
@@ -575,9 +575,16 @@ export default {
   "drawing-ws/ann-text": {
     what: "Places free text on the sheet, without a leader.",
     when: "Short note above the title block (keywords, at most 5 lines). Heat treatment, hardness, finish and edges go in the title block.",
-    steps: ["Click the text location on the sheet.", "Type the Text, adjust Text height [mm] (default 3.5) and confirm OK."],
+    steps: ["Click anywhere on the sheet – the text goes into the block above the title block.", "Type the Text, adjust Text height [mm] (default 3.5) and confirm OK."],
     cmd: 'drawing mark text "Degrease" at 20 30',
-    note: "The text belongs to the sheet, not to a view – it stays put when a view moves.",
+    note: "Elsewhere: tick Place where I clicked. The text belongs to the sheet – it stays put when a view moves.",
+  },
+  "drawing-ws/ann-cmark": {
+    what: "Center mark of an arc or circle: crossed axes bound to the center and radius of the view arc.",
+    when: "An arc whose center is not fixed by a dimension, axis or symmetry (R16) – the Arc centers block checks it.",
+    steps: ["Click the arc or circle in a view (or near its center).", "The mark is placed; after a model change it follows the new arc."],
+    cmd: "drawing mark center view top center 40 0",
+    note: "A far center of a large arc is drawn as a shortened axis to the arc. In bulk: Add center marks.",
   },
   "drawing-ws/ann-detail": {
     what: "Detail view of a circular area at an enlarged scale (default about 2× the sheet scale).",
@@ -615,6 +622,13 @@ export default {
     steps: ["Set Depth (mm from the front) and optionally smooth boundary.", "Click the points of the area in a view (at least 3).", "Enter or clicking the first point closes the area."],
     cmd: "drawing section partial front points 0 0 9 0 9 9 depth 5",
     note: "Only in principal views (front, top, side…), not in a section or the isometric view.",
+  },
+  "drawing-ws/vt-bo1": {
+    what: "One-click broken-out section: a smooth area around the clicked spot down to half the part thickness.",
+    when: "Quick look inside (hole, thread, cavity) without clicking a boundary – depth and shape can be edited later.",
+    steps: ["Click into a principal view where the section should show.", "Edit the depth in the Broken-out list; hidden edges are not drawn in a view with a section."],
+    cmd: "drawing section partial front points 0 0 9 0 9 9 depth 5",
+    note: "Principal views only. Hidden edges also in views with a section: option next to Hidden edges.",
   },
   "drawing-ws/vt-break": {
     what: "Broken view: leaves out the middle part of a long part, dimensions keep the true length.",

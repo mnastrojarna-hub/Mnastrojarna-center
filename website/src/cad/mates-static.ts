@@ -12,7 +12,7 @@
  */
 import { kinCluster, kinCtx, memoGeo, solveMates, type GeoProvider, type MateStatus, type SolveResult } from "./mates";
 import { dofValue, kinResidual, pivotOf, placementOf, poseOf, rigidGroups, type Pose } from "./mates-kin";
-import { devText, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
+import { devOk, devText, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
 import { getLang, tr } from "./i18n";
 import type { AsmComponent, CadDoc, Mate, Placement } from "./types";
 
@@ -101,10 +101,18 @@ export function explainConflict(doc: CadDoc, geo: GeoProvider, mates: Mate[], co
     }
     return out;
   };
+  // U127 (vlna 24): odchylky vazeb v konfliktu v polohách DOKUMENTU (před pokusem řešiče) – hlášení jmenuje skutečně nesplněné vazby
+  const ctx0 = kinCtx(new Map((doc.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const)), g);
+  // (s upravenou vazbou `focus` platí odchylky v dosažené poloze – „brání: …“ – jako dřív)
+  const docDevs = focus ? [] : conflictIds.flatMap((id) => {
+    const m = byId.get(id);
+    return m ? [mateDev(m, ctx0, mateName(m, nm))] : [];
+  });
   const out = solveStep(poses, vars, { hard, drive, soft: [] }, { groups, atLimit: "stop", maxIter: 80, describe });
   if (out.status === "ok") return null;
-  const ids = [...new Set([...out.short, ...out.blocking])];
-  const conflict: StaticConflict = { ids, devs: (out.info as MateDev[] | undefined) ?? [], cause: out.cause ?? "mates" };
+  const ids = [...new Set([...(focus ? [] : conflictIds.filter((id) => byId.has(id))), ...out.short, ...out.blocking])];
+  const solverDevs = ((out.info as MateDev[] | undefined) ?? []).filter((d) => !docDevs.some((x) => x.id === d.id));
+  const conflict: StaticConflict = { ids, devs: [...docDevs.filter((d) => !devOk(d)), ...solverDevs, ...docDevs.filter(devOk)], cause: out.cause ?? "mates" };
   if (out.status === "stopped" && focus) {
     const reach = value(focus);
     if (reach !== null) conflict.focus = { id: focus.id, want: focus.type === "angle" ? Math.abs(focus.value ?? 0) : (focus.value ?? 0), reach, unit: focus.type === "angle" ? "°" : "mm" };
@@ -118,7 +126,11 @@ export function conflictText(c: StaticConflict): string {
   const n = (v: number) => (getLang() === "en" ? String(Math.round(v * 1e4) / 1e4 || 0) : String(Math.round(v * 1e4) / 1e4 || 0).replace(".", ","));
   const list = c.devs.filter((d) => d.id !== c.focus?.id).map(devText).join("; ") || tr("(nezjištěno)");
   if (c.focus) return tr("nejbližší dosažitelná hodnota {0} (zadáno {1}) – brání: {2}", `${n(c.focus.reach)}${c.focus.unit === "°" ? "°" : " mm"}`, `${n(c.focus.want)}${c.focus.unit === "°" ? "°" : " mm"}`, list);
-  return tr("vazby si odporují: {0}", c.devs.map(devText).join("; ") || tr("(nezjištěno)"));
+  // U127: nejdřív nesplněné vazby, splněné podpůrné vazby odděleně („omezují ji“)
+  const bad = c.devs.filter((d) => !devOk(d));
+  const ok = c.devs.filter(devOk);
+  if (!bad.length) return tr("vazby si odporují: {0}", ok.map(devText).join("; ") || tr("(nezjištěno)"));
+  return tr("vazby si odporují: {0}", bad.map(devText).join("; ")) + (ok.length ? tr(" – omezují ji splněné vazby: {0}", ok.map(devText).join("; ")) : "");
 }
 
 /** stav vazeb pro polohy dokumentu, jak jsou (konflikt = zbytek nad 1e-3), u chybějící plochy a potlačení podle řešiče */

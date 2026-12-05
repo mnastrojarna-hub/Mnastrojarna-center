@@ -104,6 +104,7 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }) });
   c.ui?.download?.(file.name, file.data, file.mime);
   const p0 = pages[0];
+  for (const pg of pages) if (pg.outside) c.log(tr("⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír", pg.name, pg.outside, pg.ratio));
   c.log(tr("✓ {0}: {1} stran, {2}×{3} mm, měřítko {4} ({5} kB)", file.name, pages.length, Math.round(p0.w * 10) / 10, Math.round(p0.h * 10) / 10, p0.ratio, Math.max(1, Math.round(bytes / 1024))));
 }
 

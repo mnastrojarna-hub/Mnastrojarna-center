@@ -37,6 +37,8 @@ export type DraftSession = {
   results: DraftCmdResult[];
   /** naposledy spuštěný příkaz (Enter na prázdném řádku ho zopakuje) */
   lastCmd: string | null;
+  /** zadané řádky příkazů (příkazový řádek i text, posledních 200) – `2d historie` (vlna 24, kolo 4, 2DP-030) */
+  hist?: string[];
   /** verze relace – zvýší se při každé změně (GUI překreslí) */
   ver: number;
 };
@@ -52,6 +54,15 @@ export function sessionFor(m: DraftModel | string): DraftSession {
     sessions.set(key, s);
   }
   return s;
+}
+
+/** zapíše zadaný řádek příkazu do historie relace (`2d historie`) */
+export function pushHist(s: DraftSession, line: string) {
+  const t = line.trim();
+  if (!t) return;
+  const h = (s.hist ??= []);
+  h.push(t);
+  if (h.length > 200) h.splice(0, h.length - 200);
 }
 
 export function touch(s: DraftSession) {
@@ -72,10 +83,14 @@ export function setSelection(s: DraftSession, ids: string[]) {
   touch(s);
 }
 
-/** odebere z výběru entity, které už v prostoru nejsou (po smazání, zpět…) */
+/** odebere z výběru entity, které už v prostoru nejsou (po smazání, zpět…) nebo leží na zmrazené hladině (B84) */
 export function pruneSelection(s: DraftSession, m: DraftModel) {
   const list = spaceEntities(m, s.space) ?? m.entities;
-  const keep = s.sel.filter((id) => entityById(list, id));
+  const frozen = new Set(m.layers.filter((l) => l.frozen).map((l) => l.name));
+  const keep = s.sel.filter((id) => {
+    const e = entityById(list, id);
+    return !!e && !frozen.has(e.layer);
+  });
   if (keep.length !== s.sel.length) {
     s.sel = keep;
     touch(s);

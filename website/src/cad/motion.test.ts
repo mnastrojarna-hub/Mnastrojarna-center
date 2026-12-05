@@ -329,6 +329,9 @@ describe("bod 8 – priorita tvrdých podmínek: motor × mez × pevná vzdálen
     expect(f8[0].code).toBe("motion.invalid");
     expect(f8[0].text).toMatch(/^neřešitelné kroky 8–12 \(t = 1\.333–2 s\) – zobrazena poslední platná poloha \(krok 7\), žádný kompromis; konflikt: /);
     expect(motionKv(res, null, 2)).toMatch(/ invalid=5 level=kin groups=\S+$/);
+    // QA3-U134 (vědomá změna, vlna 24 kolo 2): odchylky v ZOBRAZENÉ poloze kroku 7, ne v odmítnuté kandidátní poloze na mezi
+    expect(f8[0].text).toMatch(/„motor 1: ZDVIH A → R“ 39,796 mm místo 37,267 mm/);
+    expect(f8[0].text).not.toMatch(/37,5 mm místo/);
   });
 
   it("vazby si odporují i bez motoru (dvě pevné vzdálenosti): neplatné kroky, příčina = vazby, porušené vazby s odchylkami", async () => {

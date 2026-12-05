@@ -31,6 +31,9 @@ import { quote } from "./protocol";
 import { docKeyOf, runOf } from "./run-doc";
 import { asmHooks, coded, sayKv, sayKvAs, type OpCtx, type OpHandler } from "./ops/util";
 import { checkClashes, clashFindings, ctxOut } from "./ops/clash";
+import { modelBytes, verifyExport } from "./files";
+import { modelSolids } from "./solid-check";
+import { conflictText, reportMateConflicts } from "./mate-conflicts";
 
 type HoleF = Extract<Feature, { type: "hole" }>;
 type ThreadF = Extract<Feature, { type: "thread" }>;
@@ -76,16 +79,61 @@ const unit = (v: Vec3): Vec3 => {
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
-/** body polohy prvku díry (null = odkazem / opakované polem nebo zrcadlením – určí jen geometrie) */
+/**
+ * TXT-02: pozdější prvky Transformace (Přesun / měřítko – i Smrštění formy) posunou, natočí a zvětší díru, kterou prvek díry
+ * vytvořil. Polohu, směr a průměr prvku je proto třeba převést stejně jako těleso (feat/refs-more.ts: měřítko kolem středu,
+ * otočení, posun). Transformace s odkazem (střed, osa, posun z bodu do bodu) se bez jádra spočítat nedá → poloha a směr
+ * neznámé (`known` = false, spojení podle průměru vrtáku × měřítko).
+ */
+type LaterXf = { point: (p: Vec3) => Vec3; dir: (v: Vec3) => Vec3; scale: number; known: boolean };
+function rotateVec(v: Vec3, axis: Vec3, deg: number): Vec3 {
+  const a = (deg * Math.PI) / 180;
+  const k = unit(axis);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const kv = dot(k, v);
+  const x: Vec3 = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
+  return [0, 1, 2].map((i) => v[i] * c + x[i] * s + k[i] * kv * (1 - c)) as Vec3;
+}
+function laterTransforms(doc: CadDoc, f: Feature): LaterXf {
+  const feats = doc.features;
+  const from = feats.indexOf(f);
+  const steps: Extract<Feature, { type: "transform" }>[] = [];
+  for (let i = from + 1; i < feats.length; i++) {
+    const g = feats[i];
+    if (!g.suppressed && g.type === "transform") steps.push(g);
+  }
+  const known = steps.every((g) => !g.centerRef && !g.rotateAxisDef && !g.translateRef);
+  const scale = steps.reduce((k, g) => k * (g.scale > 0 ? g.scale : 1), 1);
+  const dir = (v: Vec3): Vec3 => steps.reduce((d, g) => (g.rotateAngle ? rotateVec(d, AXV[g.rotateAxis] ?? AXV.Z, g.rotateAngle) : d), v);
+  const point = (p: Vec3): Vec3 =>
+    steps.reduce((q, g) => {
+      let x: Vec3 = g.scale > 0 ? (q.map((c) => c * g.scale) as Vec3) : q;
+      if (g.rotateAngle) x = rotateVec(x, AXV[g.rotateAxis] ?? AXV.Z, g.rotateAngle);
+      return [x[0] + g.translate[0], x[1] + g.translate[1], x[2] + g.translate[2]] as Vec3;
+    }, p);
+  return { point, dir, scale, known };
+}
+
+/** body polohy prvku díry (null = odkazem / opakované polem nebo zrcadlením – určí jen geometrie); po pozdějších transformacích */
 function featurePoints(doc: CadDoc, f: HoleF | ThreadF): Vec3[] | null {
   const feats = doc.features;
   const repeated = feats.some((g) => !g.suppressed && ((g.type === "pattern" && (g.featureIds?.length ? g.featureIds : [g.featureId]).includes(f.id)) || (g.type === "mirror" && feats.indexOf(g) > feats.indexOf(f))));
   if (repeated) return null;
-  if (f.type === "thread") return [f.position];
-  if (!f.points?.length) return [f.position];
-  return f.points.every((p) => p.kind === "xyz") ? f.points.map((p) => (p as { p: Vec3 }).p) : null;
+  const xf = laterTransforms(doc, f);
+  if (!xf.known) return null;
+  if (f.type === "thread") return [xf.point(f.position)];
+  if (!f.points?.length) return [xf.point(f.position)];
+  return f.points.every((p) => p.kind === "xyz") ? f.points.map((p) => xf.point((p as { p: Vec3 }).p)) : null;
 }
-const featureDir = (f: HoleF | ThreadF): Vec3 | null => (f.dirDef ? (f.dirDef.kind === "vector" ? unit(f.dirDef.v) : f.dirDef.kind === "axis" ? AXV[f.dirDef.axis] : null) : AXV[f.axis] ?? AXV.Z);
+const featureDir0 = (f: HoleF | ThreadF): Vec3 | null => (f.dirDef ? (f.dirDef.kind === "vector" ? unit(f.dirDef.v) : f.dirDef.kind === "axis" ? AXV[f.dirDef.axis] : null) : AXV[f.axis] ?? AXV.Z);
+/** směr prvku díry po pozdějších transformacích (null = neznámý) */
+function featureDir(f: HoleF | ThreadF, doc?: CadDoc): Vec3 | null {
+  const d = featureDir0(f);
+  if (!d || !doc || !doc.features.includes(f)) return d;
+  const xf = laterTransforms(doc, f);
+  return xf.known ? xf.dir(d) : null;
+}
 
 /** obrátí díru: vstup ↔ výstup, opačný smysl vrtání */
 function flipHole(h: CheckHole): void {
@@ -170,11 +218,11 @@ export function holeTable(doc: CadDoc, cyls: readonly MeasureCyl[]): { holes: Ch
   const onAxis = (p: Vec3, h: CheckHole) => lineDist(p, h.entry, h.drill) < 0.05;
   for (const h of merged) {
     const f = feats.find((g) => {
-      const dir = featureDir(g);
+      const dir = featureDir(g, doc);
       if (dir && axisAngle(dir, h.drill) > 0.5) return false;
       const p = pts.get(g.id);
       if (p) return p.some((q) => onAxis(q, h));
-      if (g.type === "hole") return Math.abs(holeDrillD(g) - h.d) < 0.01;
+      if (g.type === "hole") return Math.abs(holeDrillD(g) * laterTransforms(doc, g).scale - h.d) < 0.01;
       return false;
     });
     if (!f) continue;
@@ -394,6 +442,28 @@ async function checkPart(ctx: OpCtx, d: CadDoc, cmd: CheckCmd, label = d.name): 
   if (cmd.exact && pv.v && pv.v.method !== "exact") coded(ctx, "msg.note", { text: validityText(pv.v, res.metrics.valid ?? null), doc: label });
   if (c.holes.length) sayKvAs(ctx, label, [`holes=${c.holes.reduce((a, r) => a + r.n, 0)} rows=${c.holes.length}`, ...c.holes.map((r) => holeRowKv(r, cmd.positions))].join("\n"), tr("Díry ({0}):", c.holes.reduce((a, r) => a + r.n, 0)), ...c.holes.map((r) => holeRowText(r, cmd.positions)));
   partWarnings(ctx, label, valid, missing);
+  if (cmd.step) await stepReloadCheck(ctx, d, label);
+}
+
+/**
+ * `kontrola … přesně step` (vlna 24 kolo 4, TG2-PRESNA-KONTROLA): přesná kontrola EXPORTU bez zápisu souboru – STEP se stejnými
+ * bajty jako `export step` (files.ts modelBytes) se znovu načte jádrem a projde úplnou přesnou kontrolou platnosti
+ * (files.ts verifyExport → agent-out.ts exportCheck). Výsledek, text i kód jsou TYTÉŽ jako u exportu (✓ věrná kopie,
+ * ✗ out.reload-invalid, ⚠ out.check-failed, ✗ out.no-solid …) – jedna brána pro text, CLI, HTTP, GUI i JSON.
+ */
+async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<void> {
+  const k = ctx.host.kernel;
+  const ms = await modelSolids(k, ctx.ws, d, asmHooks(ctx));
+  const data = await modelBytes(k, d, "step");
+  const c = await verifyExport(k, d, data, "step", ms?.parts);
+  const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
+  if (c.ok && c.level === "note") return coded(ctx, "msg.note", { text, doc: label });
+  if (c.ok) {
+    ctx.log?.body.push({ line: ctx.line, text: `✓ ${text}` });
+    ctx.report.ok(ctx.line, text, label);
+    return;
+  }
+  coded(ctx, c.code ?? "out.check-failed", { text, doc: label, level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
 }
 
 // dotyk a pracovní kontakt (vlna 22, bod 5 – pravidla dokumentu) jen nenulové na konci
@@ -438,6 +508,10 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   const { res, list, counts } = await checkClashes(ctx.ws, k, d, key, ctx.line);
   const cls = { list, counts };
   clashFindings(ctxOut(ctx), d, list, res);
+  // značky svarů sestavy (vlna 24, kolo 6 – R4O2-5, R4O2-6): pravidla zápisu textem nad daty a dotyk komponent spoje v poloze
+  // dokumentu (po přesunu komponenty) – ⚠ asm.weld-invalid u každé porušené značky
+  const { asmWeldAllIssues } = await import("../asm-weld-check");
+  const weldBad = await asmWeldAllIssues(d, typeof k.clearance === "function" ? (req) => k.clearance(req) : undefined);
   const vUnion = vSum - res.reduce((a, x) => a + x.volume, 0);
   const mates = matesCount(d, st?.mates);
   const springs = springsCount(d);
@@ -451,6 +525,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     ["bbox", box ? bboxKv(box) : undefined],
     ["mates", mates ? `${mates.ok}/${mates.total}` : undefined],
     ["springs.lost", springs?.lost], // ztracená dosedací plocha pružiny (vlna 22, bod 20)
+    ["welds.bad", weldBad.length || undefined], // značky svarů mimo pravidla / bez dotyku (vlna 24, kolo 6)
   ])} clash=${clashKvShort(cls.counts)} valid=${validN}/${parts.size}`;
   const c = cls.counts;
   const text = tr(
@@ -462,7 +537,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     loc(vUnion / 1000),
     loc(mSum),
     box ? bboxText(box) : "–",
-    mates ? tr(" · vazby {0} z {1} ok", mates.ok, mates.total) : "",
+    mates ? tr(" · vazby {0} z {1} ok", mates.ok, mates.total) + (st?.mateConflicts?.length ? ` (${st.mateConflicts.map(conflictText).join("; ")})` : "") : "",
     c.total,
     c.thread,
     c.underhead,
@@ -473,6 +548,8 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   ) + (springs ? tr(" · pružiny se ztracenou dosedací plochou: {0}", springs.lost) : "");
   const data = { assembly: d.name, components: (d.components ?? []).length, parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
   sayData(ctx, d.name, head, data, [text]);
+  for (const x of weldBad) coded(ctx, "asm.weld-invalid", { args: [x.label, x.problems.join("; ")], doc: d.name });
+  reportMateConflicts(ctx, d, st?.mateConflicts ?? []); // vazba v konfliktu s důvodem – ⚠ mate.in-conflict (VER6-SLOT-NACTENI)
   // výpis po dílech (nejnižší priorita rozpočtu stručného protokolu)
   const rows: string[] = [];
   const texts: string[] = [tr("Díly ({0}):", parts.size)];
@@ -500,6 +577,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   }
   sayKv(ctx, [`parts=${parts.size}`, ...rows].join("\n"), ...texts);
   for (const p of parts.values()) partWarnings(ctx, p.m.check.part, p.m.check.valid, p.m.missing);
+  if (cmd.step) await stepReloadCheck(ctx, d, d.name);
 }
 
 export const checkOp: OpHandler<"check"> = async (op, ctx) => {

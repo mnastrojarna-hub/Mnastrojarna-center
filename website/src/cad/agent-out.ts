@@ -17,6 +17,7 @@
  * `components/cad/agent-out-host.ts`.
  */
 import { cadLocale, tr } from "./i18n";
+import { badIdsText } from "./check-ids";
 import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
 import type { Vec3 } from "./types";
 import { parseOutputsLine, type OutputsCmd } from "./agent-outputs";
@@ -54,12 +55,23 @@ export type OutCmd =
    * znovu vypsat poslední odkaz; `verify` (vlna 22, bod 16: `odkaz ověřit [<odkaz|kód>] [heslo X]`) = odkaz otevřít jako
    * příjemce a vypsat režim, platnost a obsah, nebo důvod, proč se neotevře (useknutý / poškozený / heslo / platnost…)
    */
-  | { kind: "link"; verify?: { url?: string; password?: string } }
+  | { kind: "link"; verify?: { url?: string; password?: string }; /** vlna 24, kolo 4 (2DSH-*): tlačítka dialogu Sdílet nad posledním odkazem */ act?: LinkAct }
+  /**
+   * kontrola hotového výstupu výkresu (vlna 24, R19 – drawing-outcheck.ts): `file` = soubor exportu (z tohoto běhu nebo
+   * přiložený) se přečte ZPĚT a porovná s listem; bez souboru se list vyexportuje do paměti a ověří stejnou branou jako
+   * `výkres export` (bez zápisu). Vypíše počty kót, šipek, značek, textů a tabulek a stav výstupu (hotovo / pracovní).
+   */
+  | { kind: "outcheck"; format?: OutDrawingFormat; sheet?: number | string | "all" | "doc"; file?: string }
   /** dokument jako textový skript `.mncad.txt` (cad/doc-script.ts); lang = jazyk klíčových slov (bez hodnoty jazyk rozhraní) */
   | { kind: "script"; name?: string; lang?: "cs" | "en" | "de"; deliver?: OutDelivery }
   /** výstupy dokumentu: záznamy exportů, zastaralé výstupy, přepočítat vše (vlna 22, bod 20 – agent-outputs.ts) */
   | OutputsCmd;
 export type OutOp = { k: "out"; cmd: OutCmd; line: number };
+/**
+ * `odkaz kopírovat|zpráva|whatsapp|e-mail|zneplatnit` – tlačítka dialogu Sdílet odkazem (Kopírovat odkaz, Kopírovat zprávu
+ * s odkazem, WhatsApp, E-mail, Zneplatnit odkaz) nad posledním sdíleným odkazem (vlna 24, kolo 4, 2DSH-011 až 2DSH-018)
+ */
+export type LinkAct = "copy" | "message" | "whatsapp" | "email" | "revoke";
 
 /* ───────────────────────── slova (CS / EN / DE) ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -69,8 +81,18 @@ const EXPORT = W("export", "exportovat", "exportuj", "exportieren", "exportiere"
 // DE „teilen“ NE: je to rozdělit tělesa (splitbodies, agent.ts) – sdílení je „freigeben“
 const SHARE = W("sdílet", "sdílej", "sdílení", "share", "freigeben");
 const LINK = W("odkaz", "link");
+/** podpříkazy `odkaz …` = tlačítka dialogu Sdílet (vlna 24, kolo 4) */
+const LINK_ACTS: [LinkAct, Set<string>][] = [
+  ["copy", W("kopírovat", "zkopírovat", "kopie", "schránka", "copy", "clipboard", "kopieren", "zwischenablage")],
+  ["message", W("zpráva", "zprávu", "zprava", "message", "text", "nachricht")],
+  ["whatsapp", W("whatsapp", "wa")],
+  ["email", W("e-mail", "email", "mail", "pošta", "posta", "e-mailem")],
+  ["revoke", W("zneplatnit", "zrušit", "smazat", "revoke", "invalidate", "delete", "widerrufen", "ungültig", "ungueltig", "löschen", "loeschen")],
+];
 /** `odkaz ověřit` (EN `link verify`, DE `link prüfen`) */
 const VERIFY = W("ověřit", "ověř", "zkontrolovat", "verify", "check", "prüfen", "pruefen", "überprüfen", "ueberpruefen");
+/** `výkres ověřit výstup` (EN `drawing verify output`, DE `zeichnung prüfen ausgabe`) */
+const OUTPUT = W("výstup", "výstupu", "výstupy", "output", "outputs", "ausgabe");
 const SCRIPT = W("skript", "skriptu", "script", "textový-skript");
 const DRAWING = W("výkres", "drawing", "zeichnung");
 const SKETCH = W("skica", "skicu", "náčrt", "sketch", "skizze");
@@ -115,6 +137,7 @@ export const outUsage = {
   drawing: () => tr("výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]"),
   sketch: () => tr("skica export dxf [\"Skica 1\"] [jako název]"),
   share: () => tr("sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
+  outcheck: () => tr("výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]"),
 };
 
 const isNum = (t: string) => /^[+-]?(\d+[.,]?\d*|[.,]\d+)$/.test(t);
@@ -264,6 +287,36 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
     return { kind: "drawing", format: f as OutDrawingFormat, ...(sheet !== undefined ? { sheet } : {}), ...(name ? { name } : {}), ...(deliver ? { deliver } : {}) };
   }
 
+  // výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"] (vlna 24, R19)
+  if (DRAWING.has(h) && (VERIFY.has(second) || second === "kontrola") && OUTPUT.has(fold(t[2] ?? ""))) {
+    const cmd: Extract<OutCmd, { kind: "outcheck" }> = { kind: "outcheck" };
+    for (let i = 3; i < t.length; i++) {
+      const w = tq[i] ? "" : fold(t[i]);
+      const f = w ? FORMAT_ALIAS[w.replace(/^\./, "")] : undefined;
+      if (f && !cmd.format && (OUT_DRAWING as string[]).includes(f)) cmd.format = f as OutDrawingFormat;
+      else if (SHEET_KW.has(w)) {
+        const v = t[i + 1];
+        if (!v) throw new Error(tr("výkres ověřit výstup: za „{0}“ chybí číslo nebo název listu – {1}", t[i], outUsage.outcheck()));
+        cmd.sheet = ALL.has(fold(v)) ? "all" : isNum(v) ? sheetNo(v) : v;
+        i++;
+      } else if (ALL.has(w)) cmd.sheet = "all";
+      else if (DOC_SCOPE.has(w)) cmd.sheet = "doc";
+      else if (cmd.sheet === undefined && !tq[i] && isNum(t[i])) cmd.sheet = sheetNo(t[i]);
+      else {
+        const k = NAME_KW.has(w) && t[i + 1] ? i + 1 : i;
+        cmd.file = t.slice(k).join(" ");
+        break;
+      }
+    }
+    if (cmd.file && !cmd.format) {
+      const ext = fold(cmd.file).match(/\.([a-z0-9]{2,5})$/)?.[1] ?? "";
+      const f = FORMAT_ALIAS[ext];
+      if (f && (OUT_DRAWING as string[]).includes(f)) cmd.format = f as OutDrawingFormat;
+      else if (ext !== "zip") throw new Error(tr("výkres ověřit výstup: neznámý formát souboru „{0}“ – {1}", cmd.file, outUsage.outcheck()));
+    }
+    return cmd;
+  }
+
   if (SKETCH.has(h) && EXPORT.has(second)) {
     const raw = t[2];
     if (!raw || fold(raw).replace(/^\./, "") !== "dxf") throw new Error(tr("skica se exportuje jen do DXF: {0}", outUsage.sketch()));
@@ -324,7 +377,12 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
       }
       return { kind: "link", verify: v };
     }
-    if (t.length > 1) throw new Error(tr("odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří); nový vytvoří „sdílet“"));
+    const act = t.length > 1 && !tq[1] ? LINK_ACTS.find(([, ws]) => ws.has(fold(t[1])))?.[0] : undefined;
+    if (act) {
+      if (t.length > 2) throw new Error(tr("odkaz {0}: bez dalších voleb – pracuje s posledním sdíleným odkazem (nový vytvoří „sdílet“)", t[1]));
+      return { kind: "link", act };
+    }
+    if (t.length > 1) throw new Error(tr("odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“"));
     return { kind: "link" };
   }
   return null;
@@ -403,7 +461,15 @@ export function fileLogLine(what: string, name: string, bytes: number, format: s
  * `valid` = BRepCheck tvaru (rychlá metoda; null / chybí = nezkontrolováno), `validExact` = BRepCheck přesnou metodou (null /
  * chybí = přesná neproběhla), `badFaces` = vadných ploch podle přesné kontroly, `faces` = počet ploch.
  */
-export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number };
+export type ShapeStats = { solids?: number; volume: number; bbox: [Vec3, Vec3]; free?: number; freeShells?: number; closedFree?: number; freeFaces?: number; shells?: number; closedShells?: number; valid?: boolean | null; faces?: number; validExact?: boolean | null; badFaces?: number; maxTol?: number; retolValid?: boolean; retolBadFaces?: number; retolMaxTol?: number; devMax?: number; devOver?: number; devSamples?: number; badFaceIds?: number[]; badEdgeIds?: number[]; exactSkipped?: number; exactChecked?: number; refinedEdges?: number; refinedPcurves?: number; refinedDevBefore?: number; refinedDevAfter?: number; refinedCurves3d?: number; declaredPrecision?: number };
+/**
+ * vlna 24 kolo 4 (x2): doplněk řádku kontroly STEP – p-křivky zpřesněné při zápisu (formats/step-pcurves.ts: hran, odchylka
+ * 3D křivek od ploch přes p-křivky před → po) a přesnost uvedená v souboru (UNCERTAINTY). Prázdný, když se nic nezpřesňovalo.
+ */
+export const refineText = (file: ShapeStats): string =>
+  file.refinedEdges
+    ? ` · ${tr("p-křivky zpřesněny při zápisu: hran {0} (odchylka 3D křivek od ploch {1} → {2} mm){3}", file.refinedEdges, tiny(file.refinedDevBefore ?? 0), tiny(file.refinedDevAfter ?? 0), (file.refinedCurves3d ? tr(", z toho {0} hran s novou 3D křivkou průsečnice", file.refinedCurves3d) : "") + (file.declaredPrecision !== undefined ? tr(", přesnost uvedená v souboru {0} mm", tiny(file.declaredPrecision)) : ""))}`
+    : "";
 /**
  * Mez tolerance po přepočtu (22a, kolo 4), do které smí kontrola exportu říct „geometrie souboru odpovídá“: největší tolerance
  * hran a vrcholů modelu (`maxTol`), nejméně 1e-6 mm a nejvýš `RETOL_TOL_MAX`; bez míry modelu `RETOL_TOL_MAX`. Přepočet
@@ -423,7 +489,7 @@ export type ExportCheck = {
   solidsOk: boolean;
   /** "note" = soubor odpovídá modelu, ale jeho platnost se nekontrolovala vůbec (ploch nad mez) – ℹ, ne ✓ (22c kolo 7) */
   level?: "ok" | "note" | "warn" | "error";
-  code?: "out.no-solid" | "out.free-surfaces" | "out.check-failed" | "out.reload-invalid";
+  code?: "out.no-solid" | "out.free-surfaces" | "out.check-failed" | "out.reload-invalid" | "geom.exact-invalid";
   /** která kontrola platnosti souboru proběhla (22a): přesná / jen rychlá / žádná */
   validCheck?: "exact" | "fast" | "none";
 };
@@ -437,8 +503,8 @@ export const CHECK_VOLUME_REL = 1e-3;
  *  - soubor bez objemového tělesa → ✗ `out.no-solid` (nikdy „věrná kopie“, ani když model je stejně jen plochy – 22c);
  *  - soubor se od modelu liší (tělesa, plochy mimo tělesa, platnost, objem, obálka) → ⚠ `out.check-failed`;
  *  - soubor odpovídá modelu, ale vedle těles nese volné skořepiny / plochy → ⚠ `out.free-surfaces` s počty;
- *  - soubor odpovídá modelu, ale po načtení neprojde přesnou kontrolou platnosti (model ano) → ⚠ `out.reload-invalid`
- *    (22a: tolerance hran po načtení menší než skutečná odchylka křivek – nezávislá kontrola souboru by ho odmítla; příčina jen doložená rozborem);
+ *  - soubor odpovídá modelu, ale po načtení neprojde úplnou přesnou kontrolou platnosti → ✗ `out.reload-invalid` (vlna 24
+ *    kolo 4, TG2-PRESNA-KONTROLA: rozhoduje soubor, jak ho načte příjemce – bez přepočtu tolerancí; příčina jen doložená rozborem);
  *  - jinak ✓ „… → věrná kopie modelu“ – jen když soubor prošel i přesnou kontrolou platnosti; bez ní (ploch nad mez, míry
  *    bez přesné kontroly) ✓ „… → odpovídá modelu; platnost souboru jen rychlou kontrolou …“ – nikdy „věrná kopie“ (22a).
  * `parts` = komponenty sestavy bez tělesa / s volnými plochami (jména do hlášky).
@@ -456,7 +522,9 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
   // 22c: soubor bez objemového tělesa není objemový export – bez ohledu na to, že odpovídá modelu z ploch
   if (file.solids === 0) {
     const v = solidVerdict(statsOf(file), label, "file", parts)!;
-    return { ...base, ok: false, level: "error", code: "out.no-solid", line: `✗ ${tr("kontrola {0}: {1}", label, v.body)}` };
+    // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA): i plochy bez tělesa, které po zpětném načtení přesnou kontrolou neprojdou, řádek řekne
+    const inv = file.validExact === false ? tr("; plochy souboru po zpětném načtení navíc NEPROJDOU úplnou přesnou kontrolou platnosti: vadných ploch {0}", file.faces !== undefined ? tr("{0} z {1}", file.badFaces ?? 1, file.faces) : String(file.badFaces ?? 1)) + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") : "";
+    return { ...base, ok: false, level: "error", code: "out.no-solid", ...(file.validExact === false ? { validCheck: "exact" as const } : {}), line: `✗ ${tr("kontrola {0}: {1}", label, v.body)}${inv}` };
   }
   const freeM = model.free ?? (model.freeShells !== undefined || model.freeFaces !== undefined ? (model.freeShells ?? 0) + (model.freeFaces ?? 0) : undefined);
   const freeF = file.free ?? (file.freeShells !== undefined || file.freeFaces !== undefined ? (file.freeShells ?? 0) + (file.freeFaces ?? 0) : undefined);
@@ -480,13 +548,14 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     const why = !(file.volume > 0) ? tr("objem 0 mm³") : freeF ? tr("ploch mimo tělesa {0}", freeF) : "";
     if (why) return { ...base, ok: false, level: "warn", code: "out.check-failed", line: `⚠ ${tr("kontrola {0}: počet těles v souboru nezjištěn a {1} – objemový model nepotvrzen; export zkontrolujte (stav)", label, why)}` + partsText(parts) };
   }
-  // odpovídá modelu, ale volné skořepiny / plochy vedle těles nejsou objemový model → ⚠ s počty (a jmény komponent)
+  // odpovídá modelu, ale volné skořepiny / plochy vedle těles nejsou objemový model → ⚠ s počty (a jmény komponent); vlna 24
+  // kolo 4 (TG2-PRESNA-KONTROLA): až PO přesné kontrole souboru – soubor s volnými plochami, který po načtení přesnou kontrolou
+  // neprojde, je ✗ out.reload-invalid (dřív jen ⚠ out.free-surfaces a vadná plocha výplně / CV zůstala nezmíněná)
   const fv = file.solids === undefined ? null : solidVerdict(statsOf(file), label, "file", parts);
-  if (fv) return { ...base, ok: false, level: "warn", code: "out.free-surfaces", line: `⚠ ${tr("kontrola {0}: {1}", label, fv.body)}` };
   const same = tr("soubor znovu načten jádrem – {0}objem {1} (rozdíl {2} %), obálka {3} mm (odchylka {4} mm)", solids, vol(file.volume), num(volumeDiffPct, 4), dims, num(bboxDiff, 4));
   // 22a (fáze 2): soubor po zpětném načtení neprojde přesnou kontrolou (model ano → vadu přinesl soubor: čtečka STEP mění
-  // tolerance hran); nezávislá kontrola souboru by ho odmítla, proto ⚠ a nikdy „věrná kopie“
-  // model přesně neplatný už sám (⚠ geom.exact-invalid před exportem): soubor ho kopíruje i s vadou – také ⚠, ne ✓
+  // tolerance hran); nezávislá kontrola souboru ho odmítne, proto ✗ (vlna 24 kolo 4) a nikdy „věrná kopie“
+  // model přesně neplatný už sám (⚠ geom.exact-invalid před exportem): soubor ho kopíruje i s vadou – také ✗, ne ✓
   if (file.validExact === false) {
     const of = file.faces !== undefined ? tr("{0} z {1}", file.badFaces ?? 1, file.faces) : String(file.badFaces ?? 1);
     const fast = file.valid === true ? tr("rychlá kontrola: platné") : file.valid === false ? tr("rychlá kontrola: NEPLATNÉ") : tr("rychlá kontrola neproběhla");
@@ -501,12 +570,16 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     //    nezvětšil; větší → vadu přinesl zápis nebo čtení souboru; jinak příčina nezjištěna
     const limit = retolLimit(model.maxTol);
     const limitText = model.maxTol !== undefined ? tr("{0} mm = největší tolerance modelu", tiny(limit)) : tr("{0} mm", tiny(limit));
+    // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA, REG-3-2): rozhoduje soubor TAK, JAK HO NAČTE PŘÍJEMCE – úplná přesná kontrola
+    // (BRepCheck všemi testy, přesná metoda) po zpětném načtení, bez přepočtu tolerancí. Kolo 3 dávalo ✓ „věrná kopie“, když
+    // soubor prošel až po přepočtu tolerancí – nezávislá kontrola (a otevření téhož souboru v MN CAD) ho přitom odmítla:
+    // týž soubor měl dva opačné verdikty. Přepočet tolerancí teď jen dokládá PŘÍČINU v řádku ✗, nikdy ✓.
     const devSame = file.devMax !== undefined && model.devMax !== undefined && file.devMax <= model.devMax * 1.01 + 1e-9;
     const devText = file.devMax !== undefined && model.devMax !== undefined ? tr("odchylka křivek hran od ploch v souboru nejvýše {0} mm, v modelu {1} mm (vzorkováno {2} bodů na hranu)", tiny(file.devMax), tiny(model.devMax), file.devSamples ?? model.devSamples ?? 0) : "";
     const why =
       file.retolValid === true
         ? file.retolMaxTol !== undefined && file.retolMaxTol <= limit
-          ? tr("; čtečka {0} nastaví tolerance hran menší než odchylka křivek od ploch – po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou projde s tolerancí nejvýše {1} mm (mez {2}) → geometrie souboru odpovídá", label, tiny(file.retolMaxTol), limitText)
+          ? tr("; příčina: {0} nenese tolerance hran – čtečka je odhadne z 23 bodů na hranu a odchylka křivek od ploch mezi body je větší; po přepočtu tolerancí hran a vrcholů by soubor prošel s tolerancí nejvýše {1} mm (mez {2}), soubor sám, jak ho načte příjemce, ale neprojde", label, tiny(file.retolMaxTol), limitText)
           : tr("; po přepočtu tolerancí hran a vrcholů soubor přesnou kontrolou projde, ale s tolerancí {0} (mez {1}) – shoda geometrie souboru s modelem nepotvrzena", file.retolMaxTol !== undefined ? tr("{0} mm", tiny(file.retolMaxTol)) : tr("nezjištěnou"), limitText)
         : file.retolValid === false
           ? devSame && (file.devOver ?? 0) > 0 && file.devMax! <= RETOL_TOL_MAX
@@ -518,20 +591,32 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     return {
       ...base,
       ok: false,
-      level: "warn",
+      level: "error",
       code: "out.reload-invalid",
       validCheck: "exact",
-      line: `⚠ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po načtení NEPROJDE přesnou kontrolou platnosti (BRepCheck přesnou metodou): vadných ploch {2} ({3}){4} – soubor nepotvrzen jako kopie modelu, jiný CAD může soubor načíst s opravou tolerancí nebo odmítnout", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + partsText(parts),
+      line: `✗ ${tr("kontrola {0}: {1} – shoda s modelem, ale soubor po zpětném načtení NEPROJDE úplnou přesnou kontrolou platnosti (BRepCheck všemi testy, přesná metoda – stejně jako nezávislá kontrola příjemce): vadných ploch {2} ({3}){4} – soubor nepotvrzen, NENÍ výrobně způsobilý výstup", label, same, of, [fast, m].filter(Boolean).join("; "), why)}` + (badIdsText(file) ? ` [${tr("v souboru: {0}", badIdsText(file))}]` : "") + (fv ? ` · ${fv.body}` : partsText(parts)),
     };
   }
+  if (fv) return { ...base, ok: false, level: "warn", code: "out.free-surfaces", line: `⚠ ${tr("kontrola {0}: {1}", label, fv.body)}` };
   // přesná kontrola souboru prošla: „věrná kopie“ (ta od 22a zahrnuje i přesnou platnost souboru – návod, kódy)
+  // Zásada rychle × přesně (kolo 2): soubor přesně platný, ale model přesnou kontrolou NEPLATNÝ (čtečka vadu zakryla) –
+  // výstraha o modelu nesmí zmizet: ⚠, ne „věrná kopie“
+  if (file.validExact === true && model.validExact === false)
+    return {
+      ...base,
+      ok: false,
+      level: "warn",
+      code: "geom.exact-invalid",
+      validCheck: "exact",
+      line: `⚠ ${tr("kontrola {0}: soubor znovu načten jádrem – {1}objem {2} (rozdíl {3} %), soubor přesnou kontrolou projde, ale MODEL je přesnou kontrolou neplatný (vadných ploch {4}{5}) – soubor nepotvrzen jako věrná kopie; opravte model (Nástroje › Kontrola geometrie)", label, solids, vol(file.volume), num(volumeDiffPct, 4), model.badFaces ?? 1, model.badFaceIds?.length ? `: ${model.badFaceIds.map((i) => `F${i}`).join(", ")}` : "")}`,
+    };
   if (file.validExact === true)
     return {
       ...base,
       ok: true,
       level: "ok",
       validCheck: "exact",
-      line: tr("✓ kontrola {0}: soubor znovu načten jádrem – {1}objem {2} (rozdíl {3} %), obálka {4} mm (odchylka {5} mm) → věrná kopie modelu", label, solids, vol(file.volume), num(volumeDiffPct, 4), dims, num(bboxDiff, 4)),
+      line: tr("✓ kontrola {0}: soubor znovu načten jádrem – {1}objem {2} (rozdíl {3} %), obálka {4} mm (odchylka {5} mm) → věrná kopie modelu", label, solids, vol(file.volume), num(volumeDiffPct, 4), dims, num(bboxDiff, 4)) + refineText(file),
     };
   // přesná kontrola souboru neproběhla: shoda v mírách ano, „věrná kopie“ ne – řádek řekne, co chybí (slabší tvrzení)
   // platnost souboru nezkontrolovaná vůbec (ani rychle – ploch nad `EXPORT_VALID_FACES`): shoda v mírách platí, ale řádek je
@@ -540,11 +625,14 @@ export function exportCheck(model: ShapeStats, file: ShapeStats, label = "STEP",
     const why = file.faces !== undefined && file.faces > EXPORT_VALID_FACES ? tr("platnost souboru nezkontrolována ({0} ploch > {1}; přísný režim ji zkontroluje)", file.faces, EXPORT_VALID_FACES) : tr("platnost souboru nezkontrolována");
     return { ...base, ok: true, level: "note", validCheck: "none", line: `ℹ ${tr("kontrola {0}: {1} → odpovídá modelu; {2}", label, same, why)}` };
   }
+  // Q-B06: přesná kontrola souboru neproběhla (celá ani po tělesech) = „přesně neověřeno“ – ℹ, ne ✓ (shoda objemu není platnost)
   const why =
-    file.validExact === null && file.faces !== undefined && file.faces > EXACT_AUTO_FACES
-      ? tr("platnost souboru jen rychlou kontrolou – přesná neproběhla ({0} ploch > {1})", file.faces, EXACT_AUTO_FACES)
-      : tr("platnost souboru jen rychlou kontrolou – přesná neproběhla");
-  return { ...base, ok: true, level: "ok", validCheck: "fast", line: `✓ ${tr("kontrola {0}: {1} → odpovídá modelu; {2}", label, same, why)}` };
+    file.exactSkipped
+      ? tr("PŘESNĚ NEOVĚŘENO – rychlá kontrola platné, přesná po tělesech: zkontrolováno {0} těles bez vady, přeskočeno {1} (nad {2} ploch na těleso)", file.exactChecked ?? 0, file.exactSkipped, EXACT_AUTO_FACES)
+      : file.validExact === null && file.faces !== undefined && file.faces > EXACT_AUTO_FACES
+        ? tr("PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla ({0} ploch > {1})", file.faces, EXACT_AUTO_FACES)
+        : tr("PŘESNĚ NEOVĚŘENO – platnost souboru jen rychlou kontrolou – přesná neproběhla");
+  return { ...base, ok: true, level: "note", validCheck: "fast", line: `ℹ ${tr("kontrola {0}: {1} → odpovídá modelu; {2}", label, same, why)}` };
 }
 
 /** složení souboru / modelu pro `solidVerdict` */
@@ -583,7 +671,7 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     cmd: "export step|stl|brep|obj|glb|3mf|wrl|mncad [název] [bez kontroly]",
     en: "export",
     de: "exportieren",
-    desc: tr("3D model se stáhne bez dialogu; u STEP a BREP kontrola: soubor se znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem, obálka) → „věrná kopie modelu“ jen s objemovým tělesem a po přesné kontrole platnosti souboru (soubor přesnou kontrolou neprojde = ⚠ out.reload-invalid); bez tělesa ✗ out.no-solid, volné plochy vedle tělesa ⚠ out.free-surfaces (i u STL / 3MF a „bez kontroly“ podle modelu); „bez kontroly“ vynechá zpětné čtení"),
+    desc: tr("3D model se stáhne bez dialogu; u STEP a BREP kontrola: soubor se znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem, obálka) → „věrná kopie modelu“ jen s objemovým tělesem a po přesné kontrole platnosti souboru (soubor, jak ho načte příjemce, úplnou přesnou kontrolou neprojde = ✗ out.reload-invalid; totéž bez zápisu kontrola přesně step); bez tělesa ✗ out.no-solid, volné plochy vedle tělesa ⚠ out.free-surfaces (i u STL / 3MF a „bez kontroly“ podle modelu); „bez kontroly“ vynechá zpětné čtení"),
   },
   {
     cmd: "export skript [cs|en|de] [název]",
@@ -616,15 +704,27 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     desc: tr("otevře sdílený odkaz jako příjemce a nic nezmění: ✓ s režimem, platností a obsahem (komponenty, díly, listy, přílohy), nebo ✗ s důvodem – useknutý, změněný, heslo, platnost, nenalezen; bez odkazu ověří poslední odkaz běhu"),
   },
   {
+    cmd: "odkaz kopírovat | zpráva | whatsapp | e-mail | zneplatnit",
+    en: "link copy, link message, link whatsapp, link email, link revoke",
+    de: "link kopieren, link nachricht, link whatsapp, link email, link widerrufen",
+    desc: tr("tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava, 2D výkres): kopírovat = adresa + schránka, zpráva = text zprávy s odkazem + schránka, whatsapp / e-mail = adresa wa.me / mailto s touž zprávou, zneplatnit = smaže krátký odkaz vlastního úložiště; bez aplikace schránka ℹ ui.no-view (adresa i zpráva v protokolu)"),
+  },
+  {
+    cmd: "výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]",
+    en: "drawing verify output",
+    de: "zeichnung prüfen ausgabe",
+    desc: tr("kontrola hotového výstupu (běží sama po každém výkres export): soubor se přečte ZPĚT a porovná s listem – počty kót, šipek, značek (drsnost, svar, zahloubení, hloubka, Ø, GD&T, základny, pozice), textů a tabulek, oříznutí mimo list, překryvy textů kót; rozdíl = ✗ drawing.output-mismatch s výpisem; se souborem ověří soubor z tohoto běhu nebo přiložený, bez souboru list vyexportuje do paměti; stav výstupu HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů, jinak PRACOVNÍ se seznamem bodů (a razítkem na listu)"),
+  },
+  {
     cmd: "výkres export pdf dokument · export step base64 · export step odkaz · sdílet úložiště nebo odkaz",
     en: "drawing export pdf document · export step base64 · export step link · share store or link",
     de: "zeichnung export pdf dokument · exportieren step base64 · exportieren step link · freigeben speicher oder link",
     desc: tr("„dokument“ = všechny listy všech výkresů a u sestavy i výkresy dílů z komponent (každý díl jednou) v jednom PDF, stejné jako --formats auto v CLI; „base64“ za uložit / export / výkres export / skica export = soubor se nestáhne, obsah jde do protokolu (řádek BASE64, nejvýš 2 MB); „odkaz“ = soubor zašifrovaný v úložišti odkazů, protokol vypíše odkaz na stránku ke stažení; „sdílet úložiště“ = jen krátký odkaz (nedostupné úložiště = ✗), „nebo odkaz“ = jinak dlouhý odkaz s ⚠"),
   },
   {
-    cmd: "exporty [vymazat] · výstupy [zastaralé] · přepočítat vše · výkresy dílů [A4|A3|A2|A1|A0]",
-    en: "exports [clear] · outputs [stale] · recompute all · part drawings [A4|A3|A2|A1|A0]",
-    de: "exporte [löschen] · ausgaben [veraltet] · alles neu berechnen · teilezeichnungen [A4|A3|A2|A1|A0]",
-    desc: tr("záznamy exportů v dokumentu (formát, soubor, revize modelu r·…, čas; po změně modelu ⚠ zastaralé s příkazem, který export zopakuje); seznam zastaralých výstupů (vydané listy, exporty, analýzy, kopie dílů v sestavě); přepočítat vše = obnoví kopie dílů, stav vazeb, kolize, pohyb a listy a vypíše, co musí udělat člověk (nová revize listu, nový export); v sestavě založí list výkresu (Chytré kóty, výchozí A4) každému vyráběnému dílu otevřenému v záložce, který výkres nemá; díly s výkresem nemění, normálie a nakupované díly vynechá, díl mimo záložku jen vypíše s ⚠ – kopie v sestavě pak obnoví sestava obnovit vše; GUI: Kusovník → Výrobní dokumentace"),
+    cmd: "exporty [vymazat] · výstupy [zastaralé] · přepočítat vše · výkresy dílů [A4|A3|A2|A1|A0|plán]",
+    en: "exports [clear] · outputs [stale] · recompute all · part drawings [A4|A3|A2|A1|A0|plan]",
+    de: "exporte [löschen] · ausgaben [veraltet] · alles neu berechnen · teilezeichnungen [A4|A3|A2|A1|A0|plan]",
+    desc: tr("záznamy exportů v dokumentu (formát, soubor, revize modelu r·…, čas; po změně modelu ⚠ zastaralé s příkazem, který export zopakuje); seznam zastaralých výstupů (vydané listy, exporty, analýzy, kopie dílů v sestavě); přepočítat vše = obnoví kopie dílů, stav vazeb, kolize, pohyb a listy a vypíše, co musí udělat člověk (nová revize listu, nový export); v sestavě založí list výkresu (Chytré kóty, výchozí A4) každému vyráběnému dílu, který výkres nemá – díl mimo záložku otevře z kopie v sestavě; předem vypíše plán (zpracované a vynechané; „plán“ = jen seznam); díly s výkresem nemění, normálie a nakupované díly vynechá, díl bez modelu (import) jen vypíše s ⚠ – kopie v sestavě pak obnoví sestava obnovit vše; GUI: Kusovník → Výrobní dokumentace (nejdřív seznam, pak Založit výkresy)"),
   },
 ];

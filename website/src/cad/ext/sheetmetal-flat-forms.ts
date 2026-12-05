@@ -9,7 +9,7 @@
 import { tr } from "../i18n";
 import type { Seg } from "../sketch";
 import type { CadDoc, Feature, Vec2, Vec3 } from "../types";
-import { CROSS_BREAK_EXT, circleSegs, formFootprint, formPoints, formSection, formSummary, formToolLabel, formToolOf, pointOnPlane, sketchChains, tangentAt, toolAxes, type FormTool } from "./sheetmetal-form-geom";
+import { CROSS_BREAK_EXT, circleSegs, formFootprint, formPoints, formSection, refOffsetPoint, refPointApprox, repeatPoints, formSummary, formToolLabel, formToolOf, pointOnPlane, sketchChains, tangentAt, toolAxes, type FormTool } from "./sheetmetal-form-geom";
 
 export type FlatForm = {
   /** pořadové číslo (T1, T2 … / Z1 …) */
@@ -40,6 +40,8 @@ export type FormCtx = {
   resolveFace: (featureIndex: number, faceIndex: number) => Promise<{ origin: Vec3; normal: Vec3 } | null> | { origin: Vec3; normal: Vec3 } | null;
   warn: (w: string) => void;
   push: (f: FlatForm) => void;
+  /** odkaz (referenční bod nástroje) → bod; bez jádra přibližně z otisku entity (refPointApprox) */
+  resolvePoint?: (ref: unknown) => Vec3 | null;
 };
 
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
@@ -180,6 +182,19 @@ export async function flatForms(c: FormCtx, f: Extract<Feature, { type: "ext" }>
     let pts: number[][];
     try {
       pts = formPoints(d.points);
+    } catch (e) {
+      c.warn(`${f.name}: ${(e as Error).message}`);
+      return;
+    }
+    // QA3-U37: referenční bod s odsazením – stejný bod jako v jádře (buildPointTool)
+    if (d.atRef && typeof d.atRef === "object") {
+      const rp = c.resolvePoint?.(d.atRef) ?? refPointApprox(d.atRef);
+      if (rp) pts = [refOffsetPoint(rp, pl.origin, n, num(d.atDx, 0), num(d.atDy, 0)), ...pts];
+      else c.warn(tr("{0}: referenční bod se v rozvinu nepodařilo určit – nástroj od něj vynechán.", f.name));
+    }
+    // Q-U04: řada / mřížka s roztečí – tytéž body jako v jádře (buildPointTool)
+    try {
+      pts = repeatPoints(pts.map((q) => pointOnPlane(q, pl.origin, n)), pl.origin, n, d);
     } catch (e) {
       c.warn(`${f.name}: ${(e as Error).message}`);
       return;

@@ -1,5 +1,5 @@
 /** Výchozí parametry prvků, roviny skic a ukázkové modely. */
-import { tr } from "./i18n";
+import { getLang, tr } from "./i18n";
 import { getExt } from "./ext/registry";
 import type { CadDoc, Feature, FeatureType, SketchPlane, Vec2, Vec3 } from "./types";
 import { uid } from "./types";
@@ -72,6 +72,20 @@ export const METRIC_THREADS: { name: string; d: number; pitch: number; tap: numb
   { name: "M42", d: 42, pitch: 4.5, tap: 37.5, clear: 45 },
   { name: "M45", d: 45, pitch: 4.5, tap: 40.5, clear: 48 },
   { name: "M48", d: 48, pitch: 5, tap: 43, clear: 52 },
+  // vlna 24 (K6, QA1-02 „M60×2 nejde“): ISO 261 do M100. M52–M68 hrubé stoupání; od M72 ISO 261 hrubou řadu nemá –
+  // výchozí je největší stoupání řady (6) a označení ho nese („M72×6“). Vrták = d − P, průchozí díra ISO 273 střední.
+  { name: "M52", d: 52, pitch: 5, tap: 47, clear: 56 },
+  { name: "M56", d: 56, pitch: 5.5, tap: 50.5, clear: 62 },
+  { name: "M60", d: 60, pitch: 5.5, tap: 54.5, clear: 66 },
+  { name: "M64", d: 64, pitch: 6, tap: 58, clear: 70 },
+  { name: "M68", d: 68, pitch: 6, tap: 62, clear: 74 },
+  { name: "M72×6", d: 72, pitch: 6, tap: 66, clear: 78 },
+  { name: "M76×6", d: 76, pitch: 6, tap: 70, clear: 82 },
+  { name: "M80×6", d: 80, pitch: 6, tap: 74, clear: 86 },
+  { name: "M85×6", d: 85, pitch: 6, tap: 79, clear: 91 },
+  { name: "M90×6", d: 90, pitch: 6, tap: 84, clear: 96 },
+  { name: "M95×6", d: 95, pitch: 6, tap: 89, clear: 101 },
+  { name: "M100×6", d: 100, pitch: 6, tap: 94, clear: 107 },
 ];
 
 export type MetricThread = (typeof METRIC_THREADS)[number];
@@ -80,11 +94,22 @@ export type MetricThread = (typeof METRIC_THREADS)[number];
 export const FINE_THREADS: MetricThread[] = [
   ["M8", 1], ["M10", 1.25], ["M10", 1], ["M12", 1.5], ["M12", 1.25], ["M14", 1.5], ["M16", 1.5], ["M18", 2], ["M18", 1.5], ["M20", 2], ["M20", 1.5],
   ["M22", 2], ["M22", 1.5], ["M24", 2], ["M24", 1.5], ["M27", 2], ["M30", 2], ["M30", 1.5], ["M33", 2], ["M36", 3], ["M36", 2], ["M39", 3], ["M42", 3], ["M42", 2], ["M45", 3], ["M48", 3], ["M48", 2],
+  ["M52", 4], ["M52", 3], ["M52", 2], ["M56", 4], ["M56", 3], ["M56", 2], ["M60", 4], ["M60", 3], ["M60", 2], ["M64", 4], ["M64", 3], ["M64", 2], ["M68", 4], ["M68", 3], ["M68", 2],
+  ["M72×6", 4], ["M72×6", 3], ["M72×6", 2], ["M76×6", 4], ["M76×6", 2], ["M80×6", 4], ["M80×6", 3], ["M80×6", 2], ["M85×6", 4], ["M85×6", 2], ["M90×6", 4], ["M90×6", 2], ["M95×6", 4], ["M95×6", 2], ["M100×6", 4], ["M100×6", 3], ["M100×6", 2],
 ].map(([n, p]) => fineThread(METRIC_THREADS.find((t) => t.name === n)!, p as number));
 
-function fineThread(base: MetricThread, pitch: number): MetricThread {
-  return { ...base, name: `${base.name}×${String(pitch).replace(".", ",")}`, pitch, tap: Math.round((base.d - pitch) * 10) / 10 };
+/** „M18“ z označení „M18“ / „M72×6“ */
+function sizeName(t: Pick<MetricThread, "name">): string {
+  return t.name.split("×")[0];
 }
+
+function fineThread(base: MetricThread, pitch: number): MetricThread {
+  return { ...base, name: `${sizeName(base)}×${String(pitch).replace(".", ",")}`, pitch, tap: Math.round((base.d - pitch) * 10) / 10 };
+}
+
+/** největší jmenovitý průměr katalogu (ISO 261) a meze vlastního závitu (K6: „vlastní průměr a stoupání“) */
+export const THREAD_CATALOG_MAX = 100;
+export const CUSTOM_THREAD_MAX = 1000;
 
 /** Všechny katalogové závity (hrubé i jemné) – pro nabídky ve formulářích. */
 export const ALL_THREADS: MetricThread[] = [...METRIC_THREADS, ...FINE_THREADS].sort((a, b) => a.d - b.d || b.pitch - a.pitch);
@@ -104,14 +129,27 @@ export const threadByName = (name?: string): MetricThread | undefined => {
   if (!m) return undefined;
   const d = parseFloat(m[1]);
   const base = METRIC_THREADS.find((t) => Math.abs(t.d - d) < 1e-9);
-  if (!base) return undefined;
+  if (!base) {
+    // K6: vlastní závit mimo katalog – jmenovitý průměr A stoupání zadané výslovně („M110×3“, „M17×1,5“); stoupání mimo
+    // ISO 261 hlásí pitchNote ⚠ thread.pitch-nonstandard (nikdy tiše). Bez stoupání neznámý průměr = neznámý závit.
+    const pitch = m[2] ? parseFloat(m[2]) : NaN;
+    if (!(d >= 1 && d <= CUSTOM_THREAD_MAX && pitch > 0 && pitch < d / 2)) return undefined;
+    return { name: `M${String(d).replace(".", ",")}×${String(pitch).replace(".", ",")}`, d, pitch, tap: Math.round((d - pitch) * 10) / 10, clear: Math.round(d * 1.1 * 10) / 10 };
+  }
   const pitch = m[2] ? parseFloat(m[2]) : base.pitch;
   if (!(pitch > 0 && pitch < d / 2)) return undefined;
   return Math.abs(pitch - base.pitch) < 1e-9 ? base : fineThread(base, pitch);
 };
 
-/** Označení závitu pro výkres / stav: „M6“, „M18×1,5“. */
-export const threadLabel = (name?: string) => threadByName(name)?.name ?? (name ?? "").trim().toUpperCase();
+/**
+ * Označení závitu pro stav / kontrolu kót: „M6“, „M18×1,5“; v angličtině s desetinnou tečkou „M18×1.5“ (22d kolo 7 – dřív
+ * „M18×1,5 length 18“ v jinak anglickém textu). Jen zobrazení: uložené označení a katalog (`threadByName`) se nemění,
+ * zápis s čárkou i tečkou se načte stejně.
+ */
+export const threadLabel = (name?: string) => {
+  const s = threadByName(name)?.name ?? (name ?? "").trim().toUpperCase();
+  return getLang() === "en" ? s.replace(/(\d),(\d)/g, "$1.$2") : s;
+};
 
 /** Popisek prvku (včetně prvků rozšíření). */
 export function featureLabel(f: Pick<Feature, "type"> & { ext?: string }): string {
@@ -195,7 +233,8 @@ export function newFeature(doc: CadDoc, type: NewFeatureType, extra: Partial<Fea
       break;
     case "sweep":
       // poslední skica = dráha, předposlední = profil
-      f = { ...base, type, pathId: lastSketch?.id ?? "", profileId: sketchesRev[1]?.id ?? "", mode, frenet: false };
+      // QA3-B16: jediná skica = dráha, profil kruh bez skici (Ø 10, průměr lze hned změnit)
+      f = { ...base, type, pathId: lastSketch?.id ?? "", profileId: sketchesRev[1]?.id ?? "", mode, frenet: false, ...(sketchesRev.length === 1 ? { circleRadius: 5 } : {}) };
       break;
     case "loft":
       f = { ...base, type, sketchIds: sketchesRev.slice(0, 2).map((x) => x.id).reverse(), ruled: false, mode };

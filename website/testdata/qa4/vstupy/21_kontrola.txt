@@ -1,0 +1,15 @@
+záložka "TX4_DvaListy"
+výkres listy
+výkres list 1
+výkres kontrola kót
+výkres doplnit kóty vše
+výkres kontrola kót
+výkres uložení dotaz 40 H7/g6
+výkres vydat B "Kontrolní výtisk" vše
+výkres stav vše
+výkres vydat zrušit
+výkres list přejmenovat 2 "Detail A"
+výkres hlavička
+výkres vygenerované
+výkresy dílů
+výstupy zastaralé

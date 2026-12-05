@@ -25,6 +25,11 @@ export type CylIn = CylInput & {
   place: Place;
   mateZ: number;
   aw: number;
+  /** stupeň přesnosti ISO 1328-1 (tabulka ozubení, R22a) */
+  quality: number;
+  /** horní / dolní úchylka rozměru přes zuby W [mm] (z úchylek tloušťky zubu, DIN 3967 / ISO 21771 – zadá konstruktér) */
+  ews: number;
+  ewi: number;
   raw: GearData;
 };
 export type CylC = CylGeom & {
@@ -74,6 +79,11 @@ function rows(kind: CylKind): GearRow[] {
     row("rho", tr("Zaoblení paty ρ_fP*"), "number", 0.38, tr("jen vlastní profil: poloměr zaoblení hlavy nástroje v modulech"), "advanced", W("rho", "rho", "rho"), { min: 0.05, max: 0.5, when: (d) => d.rack === "custom" }),
     row("k", tr("Zkrácení hlavy k"), "number", 0, tr("zkrácení hlavy zubu v modulech; režim Soukolí jím drží hlavovou vůli 0,25·m"), "advanced", W(["k", "zkrácení"], ["k", "tipshort"], ["k", "kopfkürzung"]), { min: 0, max: 0.3, step: 0.01, symbol: "k" }),
     row("ballD", tr("Průměr kuliček D_M"), "number", 0, tr("průměr měřicích kuliček / válečků pro rozměr M; 0 = automaticky 1,728·mₙ zaokrouhleno na 0,25 mm"), "advanced", W(["kulička", "balld"], ["ball", "balld"], ["kugel", "balld"]), { unit: "mm", min: 0, symbol: "D_M" }),
+    // R22a (OPP1-22): stupeň přesnosti ISO 1328-1 do tabulky ozubení (výchozí 8 – běžné strojní převody)
+    row("quality", tr("Stupeň přesnosti (ISO 1328-1)"), "number", 8, tr("stupeň přesnosti ozubení ISO 1328-1 (1 nejpřesnější … 11); výkres ho uvádí v tabulce ozubení"), "advanced", W(["přesnost", "quality"], ["accuracy", "quality"], ["genauigkeit", "quality"]), { min: 1, max: 11, step: 1 }),
+    // R22a (OPP1-22): úchylky kontrolního rozměru W – z úchylek tloušťky zubu (DIN 3967) je zadá konstruktér; tabulka je uvede
+    row("ews", tr("Horní úchylka W (E_ws)"), "number", 0, tr("horní úchylka rozměru přes zuby W v mm (z horní úchylky tloušťky zubu, obvykle záporná); 0 a 0 = úchylky se neuvádějí"), "advanced", W(["wh", "ews"], ["wu", "ews"], ["wo", "ews"]), { unit: "mm", min: -2, max: 2, step: 0.001, symbol: "E_ws" }),
+    row("ewi", tr("Dolní úchylka W (E_wi)"), "number", 0, tr("dolní úchylka rozměru přes zuby W v mm (menší než horní)"), "advanced", W(["wd", "ewi"], ["wl", "ewi"], ["wu", "ewi"]), { unit: "mm", min: -2, max: 2, step: 0.001, symbol: "E_wi" }),
   );
   if (kind !== "internal") out.push(...bodyRows());
   out.push(...mateRows(), ...placeRows());
@@ -118,6 +128,9 @@ function read(kind: CylKind, d: GearData): CylIn {
     place: readPlace(d),
     mateZ: Math.max(0, int(d.mateZ)),
     aw: Math.max(0, num(d.aw)),
+    quality: Math.min(11, Math.max(1, int(d.quality, 8))),
+    ews: num(d.ews),
+    ewi: num(d.ewi),
     raw: d,
   };
 }
@@ -153,6 +166,7 @@ function validate(def: { rows: GearRow[] }, i: CylIn): ReturnType<typeof validat
     return validation(out);
   }
   if (i.jn > 0.3 * i.m) err("jn", "jn-max", tr("Boční vůle {0} mm je větší než 0,3·m – zub by byl příliš tenký.", nf(i.jn)));
+  if ((i.ews !== 0 || i.ewi !== 0) && i.ews <= i.ewi) err("ewi", "ew-order", tr("Úchylky rozměru W: horní {0} mm musí být větší než dolní {1} mm.", nf(i.ews, 3), nf(i.ewi, 3)));
   const g = compute(i);
   if (i.internal) {
     if (g.tipLimited) out.push({ level: "info", code: "tip-limited", key: "z", text: tr("Hlavová kružnice věnce je zvětšena na Ø{0} (základní kružnice + 0,1·m), aby zuby končily na evolventě.", nf(g.da, 3)) });
@@ -179,6 +193,9 @@ function validate(def: { rows: GearRow[] }, i: CylIn): ReturnType<typeof validat
 
 export const handLabel = (h: string) => (h === "left" ? tr("levý") : tr("pravý"));
 
+/** úchylka se znaménkem (+0,000 / −0,050) */
+const sgnFix = (v: number): string => (v === 0 ? "0" : `${v > 0 ? "+" : "−"}${fix(Math.abs(v), 3)}`);
+
 function dataRows(i: CylIn, c: CylC): GearDataRow[] {
   const R = (key: string, label: string, symbol: string, value: string, unit: string, group: GearDataRow["group"]): GearDataRow => ({ key, label, ...(symbol ? { symbol } : {}), value, ...(unit ? { unit } : {}), group });
   const out: GearDataRow[] = [
@@ -204,6 +221,8 @@ function dataRows(i: CylIn, c: CylC): GearDataRow[] {
   if (!i.internal) out.push(R("Wk", tr("Rozměr přes zuby"), `W${c.k}`, `${fix(c.W)}${c.Wok ? "" : " *"}`, "mm", "check"), R("k", tr("Počet měřených zubů"), "k", String(c.k), "", "check"));
   out.push(R("MdK", i.internal ? tr("Rozměr mezi kuličkami") : tr("Rozměr přes kuličky"), "M_dK", fix(c.M), "mm", "check"), R("dM", tr("Průměr kuličky"), "D_M", fix(c.dM, 3), "mm", "check"));
   if (i.jn > 0) out.push(R("jn", tr("Boční vůle – podíl kola"), "jₙ", fix(i.jn, 3), "mm", "check"));
+  if (!i.internal && (i.ews !== 0 || i.ewi !== 0)) out.push(R("Wdev", tr("Úchylky rozměru přes zuby"), "E_ws / E_wi", `${sgnFix(i.ews)} / ${sgnFix(i.ewi)}`, "mm", "check"));
+  out.push(R("quality", tr("Stupeň přesnosti"), "", `${i.quality} ISO 1328-1`, "", "check"));
   if (i.mateZ > 0) out.push(R("mateZ", tr("Počet zubů protikola"), "z₂", String(i.mateZ), "", "pair"));
   if (i.aw > 0) out.push(R("aw", tr("Osová vzdálenost"), "a_w", fix(i.aw), "mm", "pair"));
   return out;

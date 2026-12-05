@@ -288,10 +288,27 @@ export function normalizeSearch(s: string | null | undefined): string {
 }
 
 /** Hledá v čísle faktury, VS, odběrateli (název, IČ), čísle a názvu zakázky. Víc slov = všechna. */
-export function filterInvoices(items: readonly IssuedInvoice[], q: string): IssuedInvoice[] {
+/** Filtr úhrady (majitel 3. 12.: „filtrovat zaplacené, nezaplacené"). */
+export type IssuedPayFilter = "vse" | "zaplacene" | "nezaplacene" | "po_splatnosti";
+export const ISSUED_PAY_FILTERS: { key: IssuedPayFilter; label: string }[] = [
+  { key: "vse", label: "Vše" }, { key: "nezaplacene", label: "Nezaplacené" }, { key: "po_splatnosti", label: "Po splatnosti" }, { key: "zaplacene", label: "Zaplacené" },
+];
+export function parsePayFilter(v: unknown): IssuedPayFilter {
+  return ISSUED_PAY_FILTERS.some((f) => f.key === v) ? (v as IssuedPayFilter) : "vse";
+}
+export function matchesPayFilter(it: Pick<IssuedInvoice, "payment">, f: IssuedPayFilter): boolean {
+  const s = it.payment.state;
+  if (f === "zaplacene") return s === "zaplaceno";
+  if (f === "nezaplacene") return s === "nezaplaceno" || s === "castecne" || s === "po_splatnosti";
+  if (f === "po_splatnosti") return s === "po_splatnosti";
+  return true;
+}
+
+export function filterInvoices(items: readonly IssuedInvoice[], q: string, pay: IssuedPayFilter = "vse"): IssuedInvoice[] {
   const words = normalizeSearch(q).split(" ").filter(Boolean);
-  if (!words.length) return [...items];
-  return items.filter((it) => {
+  const byPay = items.filter((it) => matchesPayFilter(it, pay));
+  if (!words.length) return byPay;
+  return byPay.filter((it) => {
     const hay = normalizeSearch([
       it.number, it.variableSymbol, it.customer?.name, it.customer?.ico, it.job?.number, it.job?.title,
     ].filter(Boolean).join(" "));

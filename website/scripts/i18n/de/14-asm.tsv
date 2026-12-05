@@ -39,7 +39,6 @@ CSV pohybové studie ({0} řádků):	CSV der Bewegungsstudie ({0} Zeilen):
 Délka studie	Studiendauer
 Hledat (např. válcová, Ø8, hrana, +Z)…	Suchen (z. B. zylindrisch, Ø8, Kante, +Z)…
 Hledat entitu	Entität suchen
-hodnota musí být kladná	der Wert muss positiv sein
 Hodnoty	Werte
 Hrany a vrcholy vyberte ze seznamu; plochy lze vybrat i kliknutím v modelu.	Kanten und Eckpunkte aus der Liste wählen; Flächen auch per Klick im Modell.
 hřeben: za modulem čekám „zuby z“ (počet zubů pastorku)	Zahnstange: nach dem Modul erwarte ich „zähne z“ (Zähnezahl des Ritzels)
@@ -208,7 +207,6 @@ Převodový poměr A : B	Übersetzung A : B
 Stejný smysl otáčení (vnitřní ozubení, řemen)	Gleicher Drehsinn (Innenverzahnung, Riemen)
 Osa kola této komponenty	Radachse dieser Komponente
 Osa druhého kola	Achse des anderen Rades
-Otočení pastorku posune hřeben (posuv na otáčku = π · roztečný průměr)	Drehen des Ritzels verschiebt die Zahnstange (Weg pro Umdrehung = π · Teilkreisdurchmesser)
 Posuv hřebenu na otáčku	Zahnstangenweg pro Umdrehung
 Obrácený směr	Umgekehrte Richtung
 Osa pastorku	Ritzelachse
@@ -217,9 +215,7 @@ Souosost + otočení o otáčku posune o stoupání	Konzentrisch + eine Umdrehun
 Levý závit	Linksgewinde
 Válcová plocha této komponenty (matice)	Zylinderfläche dieser Komponente (Mutter)
 Válcová plocha šroubu	Zylinderfläche der Schraube
-Zdvihátko (rovina, váleček, koule, hrot) zůstává v dotyku s plochou vačky	Der Stößel (Ebene, Rolle, Kugel, Spitze) bleibt in Kontakt mit der Nockenfläche
 Zdvihátko – rovina, váleček, koule nebo vrchol	Stößel – Ebene, Rolle, Kugel oder Eckpunkt
 Plocha vačky	Nockenfläche
-Kardanův kloub: natočení výstupního hřídele podle vstupního (tan θ2 = tan θ1 / cos β)	Kardangelenk: Drehung der Abtriebswelle nach der Antriebswelle (tan θ2 = tan θ1 / cos β)
 Vstupní hřídel (osa)	Antriebswelle (Achse)
 Výstupní hřídel (osa)	Abtriebswelle (Achse)

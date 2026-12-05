@@ -6,7 +6,7 @@
  * vazbách a graf výsledku (poloha, rychlost, zrychlení těles v hlavní ose, síly pružin) s ukazatelem aktuálního kroku.
  * Výpočet je v cad/motion-dynamic.ts, panel jen upravuje `doc.motion` (mode, dyn) jako ostatní pole studie.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fmt } from "@/cad/agent-asm";
 import type { AsmEnv } from "@/cad/asm-agent";
 import { compInertias } from "@/cad/asm-agent-dyn";
@@ -31,6 +31,16 @@ const GRAV: { id: string; v: Vec3 | null; label: string }[] = [
   { id: "+X", v: [1, 0, 0], label: "+X" },
 ];
 const gravId = (g: Vec3 | null | undefined) => (g === undefined ? "-Z" : g === null ? "off" : (GRAV.find((x) => x.v && x.v.every((c, k) => Math.abs(c - g[k]) < 1e-9))?.id ?? "-Z"));
+/**
+ * U139 (vlna 24): další zatížení téhož druhu na tutéž vazbu se PŘIČTE k původnímu (výslednice), dřív ho tiše nahradilo; tlačítko
+ * pak říká „Přičíst“. Součet 0 zatížení odebere.
+ */
+export function addLoad<T extends { mate: string; kind: string; value: number }>(loads: T[], l: T): T[] {
+  const old = loads.find((x) => x.mate === l.mate && x.kind === l.kind);
+  if (!old) return [...loads, l];
+  const value = Math.round((old.value + l.value) * 1e9) / 1e9;
+  return value === 0 ? loads.filter((x) => x !== old) : loads.map((x) => (x === old ? { ...x, value } : x));
+}
 const cap = "mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#4a5664]";
 
 /**
@@ -94,6 +104,7 @@ export function DynamicSettings({ doc, study, onStudy, env }: { doc: CadDoc; stu
   }, [doc.components]);
   const [load, setLoad] = useState<{ mate: string; kind: "force" | "torque"; value: number }>({ mate: "", kind: "force", value: 100 });
   const loadMate = mates.some((m) => m.id === load.mate) ? load.mate : (mates[0]?.id ?? "");
+  const sameLoad = (D.loads ?? []).find((x) => x.mate === loadMate && x.kind === load.kind);
   const mateName = (id: string) => {
     const i = mates.findIndex((m) => m.id === id);
     const m = mates[i];
@@ -185,8 +196,8 @@ export function DynamicSettings({ doc, study, onStudy, env }: { doc: CadDoc; stu
               <option value="torque">{tr("moment N·m")}</option>
             </select>
             <DecimalInput aria-label={tr("Hodnota zatížení")} value={load.value} onValue={(v) => v !== null && setLoad((cur) => ({ ...cur, value: v }))} className="w-14 rounded border border-[#cfd6de] px-1 py-0.5 text-right font-mono text-[11.5px]" />
-            <button type="button" disabled={!loadMate} onClick={() => setDyn({ loads: [...(D.loads ?? []).filter((x) => !(x.mate === loadMate && x.kind === load.kind)), { mate: loadMate, kind: load.kind, value: load.value }] })} className="rounded border border-[#cfd6de] bg-white px-1.5 py-0.5 text-[11.5px] hover:bg-[#f3f6f9] disabled:opacity-50">
-              {tr("Přidat")}
+            <button type="button" data-motion-load-add title={sameLoad ? tr("Na vazbě už je zatížení {0} – nová hodnota se k němu přičte (výslednice)", fmt(sameLoad.value, 4)) : undefined} disabled={!loadMate} onClick={() => setDyn({ loads: addLoad(D.loads ?? [], { mate: loadMate, kind: load.kind, value: load.value }) })} className="rounded border border-[#cfd6de] bg-white px-1.5 py-0.5 text-[11.5px] hover:bg-[#f3f6f9] disabled:opacity-50">
+              {sameLoad ? tr("Přičíst") : tr("Přidat")}
             </button>
           </div>
         ) : (
@@ -200,9 +211,15 @@ export function DynamicSettings({ doc, study, onStudy, env }: { doc: CadDoc; stu
 const COLORS = ["#E03930", "#2563eb", "#16a34a", "#9333ea", "#ea580c", "#0891b2"];
 
 /** Graf výsledku dynamiky s výběrem veličiny a ukazatelem aktuálního kroku. */
-export function DynChart({ res, doc, step }: { res: MotionResult; doc: CadDoc; step: number }) {
+export function DynChart({ res, doc, step, want }: { res: MotionResult; doc: CadDoc; step: number; /** `pohyb graf <veličina>` (vlna 24, kolo 4 – AS-458) */ want?: { key: string; n: number } | null }) {
   const charts = useMemo(() => (isDyn(res) ? dynCharts(res, doc) : []), [res, doc]);
   const [key, setKey] = useState<string>("pos");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!want) return;
+    setKey(want.key);
+    box.current?.scrollIntoView?.({ block: "nearest" });
+  }, [want]);
   const ch = charts.find((c) => c.key === key) ?? charts[0];
   if (!ch) return null;
   const W = 320;
@@ -221,7 +238,7 @@ export function DynChart({ res, doc, step }: { res: MotionResult; doc: CadDoc; s
   const y = (v: number) => pad.t + (1 - (v - lo) / (hi - lo)) * (H - pad.t - pad.b);
   const cur = ch.t[Math.min(step, ch.t.length - 1)] ?? t0;
   return (
-    <div data-motion-chart={ch.key} data-motion-chart-gaps={ch.series.reduce((n, s) => n + s.values.filter((v) => !Number.isFinite(v)).length, 0)} className="space-y-1">
+    <div ref={box} data-motion-chart={ch.key} data-motion-chart-gaps={ch.series.reduce((n, s) => n + s.values.filter((v) => !Number.isFinite(v)).length, 0)} className="space-y-1">
       <div className="flex flex-wrap gap-1">
         {charts.map((c) => (
           <button key={c.key} type="button" data-motion-chart-btn={c.key} onClick={() => setKey(c.key)} className={cn("rounded px-1.5 py-0.5 text-[11px]", c.key === ch.key ? "bg-[#272425] text-white" : "border border-[#cfd6de] bg-white")}>

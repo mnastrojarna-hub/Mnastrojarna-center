@@ -135,6 +135,8 @@ export interface JobClosingInfo {
   overdueInvoice: boolean;
   /** Dní do splatnosti (záporné = po splatnosti); null = bez splatnosti nebo zaplaceno. */
   daysToDue: number | null;
+  /** DPH zakázky pro částky s DPH (z faktury, jinak výchozí sazba); null bez práva na marže. */
+  vat?: import("./vat").JobVat | null;
 }
 
 /** Počty aktivních zakázek podle aktuální operace a místa (filtry knihy). */

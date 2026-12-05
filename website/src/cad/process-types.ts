@@ -76,6 +76,8 @@ export type ProcRes = {
   dir: Vec3 | null;
   /** tloušťka materiálu pod nástrojem ve směru pohybu (z prostřižení; null = neprostřiženo) */
   thickness: number | null;
+  /** otisk prošel celou tloušťkou (QA3-B112): tloušťka materiálu, kterou nástroj proděravěl */
+  pierced?: number;
   /** objem obrobku před operací */
   volume0: number;
   /** podvzorkování: kroků se záběrem / spočítaných booleovsky */

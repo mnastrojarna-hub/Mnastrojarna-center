@@ -9,10 +9,10 @@
 Razítko: název Deska T · číslo DT-001 · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: nástrojářská (všechna pole) 180×64 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo) · logo „data URL“ 600×200 px · SVG (vektor v SVG a PDF) · šablona hlavičky „Firma“
-Další pole razítka: firma „Firma s.r.o.“ · kontroloval „Novák“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané — · drsnost —
-Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí; zadejte výkres nepředepsané ISO 2768-mK nebo výkres nepředepsané desetinná
-Razítko bez zkracování textu: všechna pole v nominální velikosti
+Další pole razítka: firma „Firma s.r.o.“ · kontroloval „Novák“ · drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“
+Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
+Razítko bez zkracování textu: Obecná drsnost písmo 2,4 mm
 Šablony hlavičky: v dokumentu „Firma“ (nástrojářská (všechna pole), logo SVG, firma „Firma s.r.o.“, polí 2) [výchozí] · v Nastavení — · list: „Firma“
 ✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ nový díl „Deska U“ – nová záložka
@@ -22,11 +22,11 @@ Razítko bez zkracování textu: všechna pole v nominální velikosti
 Razítko: název Deska U · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: nástrojářská (všechna pole) 180×64 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo) · logo „data URL“ 600×200 px · SVG (vektor v SVG a PDF) · šablona hlavičky „Firma“
-Další pole razítka: firma „Firma s.r.o.“ · kontroloval „Novák“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané — · drsnost —
-Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí; zadejte výkres nepředepsané ISO 2768-mK nebo výkres nepředepsané desetinná
-Razítko bez zkracování textu: všechna pole v nominální velikosti
-→ razítko: šablona kompaktní (180×27 mm) – výsledek po vyhodnocení listu níže
+Další pole razítka: firma „Firma s.r.o.“ · kontroloval „Novák“ · drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“
+Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
+Razítko bez zkracování textu: Obecná drsnost písmo 2,4 mm
+→ razítko: šablona kompaktní (180×37 mm) – výsledek po vyhodnocení listu níže
 → razítko: šablona hlavičky „Firma“ (nástrojářská (všechna pole), logo SVG, firma „Firma s.r.o.“, polí 2) – výsledek po vyhodnocení listu níže
 → šablona hlavičky „Firma“ smazána z dokumentu i z Nastavení (razítka listů zůstávají) – výsledek po vyhodnocení listu níže
 Šablony hlavičky: v dokumentu — · v Nastavení — · list: „Firma“

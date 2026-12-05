@@ -126,7 +126,11 @@ function subShape(shape: Shape, ref: EntRef): r.AnyShape | null {
   return p ? r.makeVertex(p) : null;
 }
 
-export function entityInfo(shape: Shape, ref: EntRef, density = 7.85): EntityInfo {
+/**
+ * `lists` (Q-U12a): předem načtené seznamy ploch / hran – replicad `shape.faces` / `shape.edges` prochází při KAŽDÉM přístupu
+ * celou topologii, takže popis všech n hran stál O(n²) (rám 1164 hran ≈ 11 s). Seznam všech entit je načte jednou.
+ */
+export function entityInfo(shape: Shape, ref: EntRef, density = 7.85, lists?: { faces?: readonly unknown[]; edges?: readonly unknown[] }): EntityInfo {
   const oc = r.getOC() as unknown as OcAny;
   if (ref.kind === "point") return { title: tr("Bod"), rows: [[tr("Souřadnice"), fv(ref.point)]], point: ref.point };
   if (ref.kind === "vertex") {
@@ -155,7 +159,7 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85): EntityInf
     return { title: tr("Těleso"), rows, center: com, area };
   }
   if (ref.kind === "face") {
-    const face = shape.faces[ref.index];
+    const face = ((lists?.faces as Shape["faces"] | undefined) ?? shape.faces)[ref.index];
     if (!face) return { title: tr("Plocha"), rows: [[tr("Chyba"), "plocha nenalezena"]] };
     const type = face.geomType as string;
     const area = r.measureArea(face);
@@ -199,7 +203,7 @@ export function entityInfo(shape: Shape, ref: EntRef, density = 7.85): EntityInf
     }
     return info;
   }
-  const edge = shape.edges[ref.index];
+  const edge = ((lists?.edges as Shape["edges"] | undefined) ?? shape.edges)[ref.index];
   if (!edge) return { title: tr("Hrana"), rows: [[tr("Chyba"), "hrana nenalezena"]] };
   const type = edge.geomType as string;
   const length = edge.length;

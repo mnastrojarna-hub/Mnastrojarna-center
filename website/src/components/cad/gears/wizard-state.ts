@@ -9,7 +9,7 @@
 import { bodiesAt, nextBodyName } from "@/cad/bodies";
 import { GEAR_KINDS, KINDS, PAIR_ROWS, gearDataRows, gearKeyValues, gearValidate, pairDefaults, pairScript, solvePair, type GearData, type GearDataRow, type GearKind, type GearRow, type Issue, type PairKind, type PairResult } from "@/cad/gears";
 import { tr } from "@/cad/i18n";
-import { uid, type CadDoc, type Feature } from "@/cad/types";
+import { emptyDoc, uid, type CadDoc, type Feature } from "@/cad/types";
 
 export type View = "gallery" | "table" | "pair";
 export type OutMode = "wheel" | "blank" | "teeth";
@@ -47,8 +47,8 @@ export type WizardAction =
 
 /** Klíče umístění a výstupu – nejsou v tabulce průvodce (řeší je patička) a neukládají se jako „naposledy použité“. */
 export const PLACE_KEYS = ["out", "mode", "positionRef", "position", "axis", "turn"] as const;
-/** řádky, které průvodce v tabulce neukazuje (výstup a operace jsou v patičce, odkaz polohy jen ve formuláři úprav) */
-const WIZARD_HIDDEN = new Set(["out", "mode", "positionRef"]);
+/** řádky, které průvodce v tabulce neukazuje (výstup a operace jsou v patičce); odkaz polohy už ano – jako při úpravě (QA2-06) */
+const WIZARD_HIDDEN = new Set(["out", "mode"]);
 
 export const defaultsOf = (kind: GearKind): GearData => KINDS[kind].defaults();
 
@@ -96,6 +96,15 @@ export function seedPair(pk: PairKind, kind: GearKind, d: GearData | undefined):
   if (kind === "internal" && typeof d.z === "number") out.z2 = d.z;
   if (kind === "wormwheel" && typeof d.z === "number") out.z2 = d.z;
   if (kind === "wormwheel" && typeof d.z1 === "number") out.z1 = d.z1;
+  // TG2-SOUKOLI-PRUVODCE (vlna 24, kolo 4): „Soukolí s tímto kolem“ zachová zadané kolo – šířku (pastorek b₁, věnec b),
+  // díru a posunutí profilu (bez automatického rozdělení Σx, které by ho přepsalo); dřív b + 0,5·m a x = 0 z výchozích hodnot
+  const cyl = kind === pk && (pk === "spur" || pk === "helical" || pk === "herringbone" || pk === "internal");
+  if (cyl && kind !== "internal" && has("b1") && typeof d.b === "number" && d.b > 0) out.b1 = d.b;
+  if (cyl && kind !== "internal" && has("bore1") && typeof d.bore === "number" && d.bore > 0) out.bore1 = d.bore;
+  if (cyl && typeof d.x === "number") {
+    out[kind === "internal" ? "x2" : "x1"] = d.x;
+    out.xAuto = false;
+  }
   return out;
 }
 
@@ -203,6 +212,16 @@ export function gearName(kind: GearKind, d: GearData): string {
   }
 }
 
+/**
+ * QA3-U02: nový název prvku po změně dat, nebo null. Automatický název (shodný s názvem podle dat před změnou, např.
+ * „Ozubené kolo m2 z13“) se přepíše podle nových dat (z12, pastorek ↔ kolo…); název, který uživatel změnil, zůstane.
+ */
+export function autoRename(kind: GearKind, before: GearData, patch: GearData, name: string): string | null {
+  if (name !== gearName(kind, before)) return null;
+  const next = gearName(kind, { ...before, ...patch });
+  return next !== name ? next : null;
+}
+
 /** souhrn pod náhledem (stejný řádek jako `stav`) */
 export function gearLine(kind: GearKind, d: GearData): string {
   const def = KINDS[kind];
@@ -267,7 +286,9 @@ export function planCreate(doc: CadDoc, c: CreateInput): CreatePlan {
     return { kind: "commit", doc: next, feature, name: fname };
   }
   if (c.out === "teeth") return { kind: "error", text: tr("Zuby do tělesa jdou jen do otevřeného dílu s tělesem.") };
-  const data = featureData(c, false);
+  // odkaz polohy míří do otevřeného dokumentu – v novém dílu by nic neznamenal (poloha zůstane souřadnicemi)
+  const { positionRef: _ref, ...data } = featureData(c, false);
+  void _ref;
   const kv = gearKeyValues(def.ext, data);
   const q = (s: string) => `"${s.replace(/"/g, "'")}"`;
   return { kind: "text", script: [`nový díl ${q(name)}`, "materiál ocel", `prvek ${def.ext}${kv ? ` ${kv}` : ""} name=${q(name)}`].join("\n"), name };
@@ -281,7 +302,8 @@ export function planPair(kind: PairKind, values: GearData): { res: PairResult; s
   } catch (e) {
     res = { ok: false, issues: [{ level: "error", code: "exception", text: (e as Error).message }], rows: [], wheels: [{ ext: "gear.spur", name: "", data: {} }, { ext: "gear.spur", name: "", data: {} }], placement: [{ at: [0, 0, 0], rot: [0, 0, 0] }, { at: [0, 0, 0], rot: [0, 0, 0] }], mate: { kind: "gear", flip: false, faceA: "", faceB: "" }, asmName: "" };
   }
-  return { res, script: res.ok ? pairScript(res) : [] };
+  // QA3-B06: vždy nové dokumenty; QA3-U07: s čepy a vazbami Závěs (motor jde přidat hned)
+  return { res, script: res.ok ? pairScript(res, "cs", { fresh: true, frame: true }) : [] };
 }
 
 /** ✗ řádky protokolu textového běhu (chyby, které má průvodce ukázat) */
@@ -386,3 +408,13 @@ export const GALLERY: { label: () => string; kinds: GearKind[] }[] = [
 /** kontrola úplnosti galerie (test) */
 export const galleryKinds = () => GALLERY.flatMap((g) => g.kinds);
 export { GEAR_KINDS };
+
+/** tělo dočasného dílu pro 3D náhled (jen kolo, bez umístění) */
+export const previewDoc = (kind: GearKind, data: GearData, out: OutMode): CadDoc => ({ ...emptyDoc("náhled"), features: [{ id: uid(), name: gearName(kind, data), type: "ext", ext: KINDS[kind].ext, data: { ...featureData({ kind, data, out: out === "teeth" ? "wheel" : out, op: "new", target: "this" }, false), position: [0, 0, 0], positionRef: undefined, axis: { kind: "axis", axis: "Z" }, turn: 0 } } as Feature] });
+
+/**
+ * Q-X9 (vlna 24 kolo 4): 3D náhled v průvodci staví jádro v režimu náhledu – hrubší síť a metriky ze sítě (bez přesného objemu
+ * a kontroly platnosti B-rep, které u šroubových a šnekových ploch trvaly sekundy). Tvar je tentýž; přesný model (síť, objem,
+ * kontrola) vznikne až po Vytvořit v dílu.
+ */
+export const PREVIEW_BUILD = { quality: "draft", light: true } as const;

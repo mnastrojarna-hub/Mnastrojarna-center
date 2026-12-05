@@ -1,0 +1,11 @@
+﻿Původní ID;Společný příkaz ve frontě;Stav konkrétní zkoušky;Měřitelný výsledek;Přesný doklad v ZIPu
+2DTE-026;2DTE-013;PROŠEL;Po Shift-ořezu tlačítko Zpět obnovilo první úsečku. V témže příkazu šlo oříznout druhou. Opačné přepnutí vrátilo původní prodloužené entity.;rozsah_2026-12-04/2d/HISTORIE_2D.md
+2DBJ-017;2DTE-013;PROŠEL;Dvakrát přírůstek +10 mm, jednou Zpět. Délka se změnila ze 74,8474545299 na 84,8474545299 mm.;rozsah_2026-12-04/2d/HISTORIE_2D.md
+2DFC-009;2DTE-013;PROŠEL;Původní zdroje zůstaly, nově vložený oblouk zmizel. V témže příkazu šlo zvolit další dvojici. Chybný počet v logu U71.;rozsah_2026-12-04/vykres/HISTORIE_2D_B.md
+2DFC-023;2DTE-013;PROŠEL;Nový spojovací segment zmizel a původní úsečky zůstaly beze změny. Chybný počet v logu U71.;rozsah_2026-12-04/vykres/HISTORIE_2D_B.md
+2DUE-011;2DTE-013;PROŠEL;Smazat zdroj, vytvořit ekvidistantu, pak Zpět a Konec. Původní entity byly přesně obnoveny, změnil se jen čítač seq 13→14.;rozsah_2026-12-04/2d/HISTORIE_2D.md
+2DG-014;2DTR-007;PROŠEL;Po přidání jedné kopie se počet entit viditelných v operaci změnil z 2 na 3. Místní Zpět jej vrátilo na 2. Při nulovém počtu oznámilo, že další kopii nelze vrátit.;rozsah_2026-12-04/2d/HISTORIE_2D.md
+2DNS-013;2DNS-015;PROŠEL;Počet entit se snížil z 13 na 12. Dílčí vrácení proběhlo při základnicovém kótování.;rozsah_2026-12-04/vykres/HISTORIE_2D_B.md
+2DSE-009;2DPE-015;PROŠEL;"Po spojení dvou spline počet entit klesl 25→24; místní Zpět obnovilo přesný původní stav 25 entit. Totéž doloženo pro obrácení spline.";rozsah_2026-12-04/2d/HISTORIE_2D.md
+2DS-005;2DS-001;PROŠEL;Zápis e1 typu polyline obsahuje právě (0,0), (40,0), (13,17). Bod (40,25) byl odstraněn. Křivka zůstala v téže operaci.;rozsah_2026-12-04/vykres/ZPET_PRI_TVORBE_2D.md
+2DS-025;2DS-001;PROŠEL;Zápis e2 je jediná spline stupně 3 se čtyřmi řídicími body (0,30), (10,50), (23,50), (32,35). Odstraněný (60,60) chybí, předchozí křivka e1 stále existuje.;rozsah_2026-12-04/vykres/ZPET_PRI_TVORBE_2D.md

@@ -4,14 +4,16 @@
  * - `výkres hlavička uložit "Firma" [výchozí] [pole=…]` – uloží razítko aktivního listu (druh, logo, firma, …) jako šablonu do
  *   dokumentu i Nastavení; s poli = šablona z polí (logo="soubor.svg" | data URL, šablona=nástrojářská, firma="…"),
  * - `výkres hlavička použít "Firma"` – razítko listu podle šablony (= `výkres razítko šablona="Firma"`),
- * - `výkres hlavička smazat "Firma"`.
- * EN `drawing title-template [save|use|delete] …` (`header`), DE `zeichnung kopfvorlage [speichern|verwenden|löschen] …`.
+ * - `výkres hlavička smazat "Firma"`,
+ * - `výkres hlavička žádná` – list bez pojmenované šablony: pole, logo a druh razítka, které šablona listu nastavila, se vrátí na
+ *   hodnoty nového listu bez šablony (vlna 24, kolo 7 – skript tak nezdědí výchozí šablonu Nastavení toho, kdo ho čte).
+ * EN `drawing title-template [save|use|delete|none] …` (`header`), DE `zeichnung kopfvorlage [speichern|verwenden|löschen|keine] …`.
  */
 import type { RawTok } from "./agent-drawing";
 import { titleFieldOf, type TitleCmdField } from "./agent-title";
 import { tr } from "./i18n";
 
-export type TplCmd = { op: "tpl"; act: "list" } | { op: "tpl"; act: "save"; name: string; setDefault: boolean; fields: Partial<Record<TitleCmdField, string>> } | { op: "tpl"; act: "use" | "delete"; name: string };
+export type TplCmd = { op: "tpl"; act: "list" } | { op: "tpl"; act: "save"; name: string; setDefault: boolean; fields: Partial<Record<TitleCmdField, string>> } | { op: "tpl"; act: "use" | "delete"; name: string } | { op: "tpl"; act: "none" };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const W = (...w: string[]) => new Set(w);
@@ -20,8 +22,9 @@ const SAVE_W = W("ulozit", "uloz", "save", "store", "speichern");
 const USE_W = W("pouzit", "pouzij", "use", "apply", "verwenden", "anwenden");
 const DEL_W = W("smazat", "smaz", "odstranit", "delete", "remove", "loschen", "loeschen", "entfernen");
 const DEF_W = W("vychozi", "default", "standard", "standardmassig");
+const NONE_W = W("zadna", "zadnou", "none", "keine", "ohne");
 
-export const TPL_USE = () => tr("výkres hlavička · výkres hlavička uložit \"název\" [výchozí] [šablona=… logo=\"soubor.svg\" firma=\"…\" …] · výkres hlavička použít \"název\" · výkres hlavička smazat \"název\"");
+export const TPL_USE = () => tr("výkres hlavička · výkres hlavička uložit \"název\" [výchozí] [šablona=… logo=\"soubor.svg\" firma=\"…\" …] · výkres hlavička použít \"název\" · výkres hlavička smazat \"název\" · výkres hlavička žádná");
 
 /** `výkres hlavička …` (tokeny za slovem výkres) → povel; null = jiný podpříkaz */
 export function parseTplText(rt: RawTok[]): TplCmd | null {
@@ -30,6 +33,10 @@ export function parseTplText(rt: RawTok[]): TplCmd | null {
   const a = rt[1];
   if (!a) return { op: "tpl", act: "list" };
   const w = a.q || a.key ? "" : fold(a.s);
+  if (NONE_W.has(w)) {
+    if (rt.length > 2) throw new Error(TPL_USE());
+    return { op: "tpl", act: "none" };
+  }
   const act = SAVE_W.has(w) ? "save" : USE_W.has(w) ? "use" : DEL_W.has(w) ? "delete" : null;
   if (!act) throw new Error(tr("výkres hlavička: neznámé „{0}“ – {1}", a.key ? `${a.key}=` : a.s, TPL_USE()));
   const rest = rt.slice(2);

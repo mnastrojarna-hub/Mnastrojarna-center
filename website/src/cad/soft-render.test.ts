@@ -306,6 +306,20 @@ describe("softwarový renderer – obrys kvádru", () => {
     expect(Math.abs(pt[0] - pt[1])).toBeLessThan(25);
   });
 
+  it("TXT-09: barvy vrcholů (mapa analýzy) se kreslí i v softwarovém náhledu", () => {
+    const nv = items[0].vertices.length / 3;
+    const vc = new Float32Array(nv * 3);
+    for (let i = 0; i < nv; i++) vc.set([0.15, 0.15, 1], i * 3); // celá mapa modrá (vydutá)
+    const it0 = { ...items[0], vertexColors: vc };
+    const c = cam([it0], "front");
+    const px = rgb(softRender({ width: W, height: H, items: [it0], camera: c, edges: false }), W / 2, H / 2);
+    expect(px[2]).toBeGreaterThan(px[0] * 2);
+    expect(px[2]).toBeGreaterThan(px[1] * 2);
+    // bez barev vrcholů zůstane barva tělesa
+    const plain = rgb(softRender({ width: W, height: H, items, camera: c, edges: false }), W / 2, H / 2);
+    expect(Math.abs(plain[0] - plain[2])).toBeLessThan(40);
+  });
+
   it("výstupní pole a z-buffer lze použít opakovaně", () => {
     const c = cam(items, "iso");
     const out = new Uint8ClampedArray(W * H * 4);
@@ -575,5 +589,57 @@ describe("softwarový renderer – rychlost", () => {
     expect(tris).toBeGreaterThan(249_000);
     expect(median(plain.cpu)).toBeLessThan(700);
     expect(median(cut.cpu)).toBeLessThan(700);
+  });
+});
+
+describe("softwarový renderer – barvy vrcholů (vlna 24 r3, QA-3 NFP-03/04: mapa křivosti a tloušťky bez WebGL)", () => {
+  it("levá polovina kvádru červená, pravá modrá: přední pohled kreslí obě barvy, bez barev vrcholů žádná", () => {
+    const b = box([0, 0, 0], [40, 30, 20]);
+    const vc = new Float32Array(b.vertices.length);
+    for (let i = 0; i < b.vertices.length; i += 3) {
+      const left = b.vertices[i] < 20;
+      vc[i] = left ? 1 : 0;
+      vc[i + 1] = 0;
+      vc[i + 2] = left ? 0 : 1;
+    }
+    const items = [{ ...b, faceGroups: null, vertexColors: vc }];
+    const c = cam(items, "front");
+    const r = softRender({ width: W, height: H, items, camera: c, edges: false });
+    let red = 0, blue = 0;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (!alpha(r, x, y)) continue;
+        const [R, G, B] = rgb(r, x, y);
+        if (R > G + 40 && R >= B) red++; // červená až fialová (smíšené trojúhelníky přední plochy)
+        if (B > G + 40 && B > R) blue++;
+      }
+    // přední plocha (−Y) má vrcholy na x 0 i 40 → trojúhelníky smíšené; ale plocha se kreslí barevně, ne šedě
+    const plain = softRender({ width: W, height: H, items: [b], camera: c, edges: false });
+    let pr = 0;
+    for (let i = 0; i < plain.data.length; i += 4) if (plain.data[i + 3] && Math.abs(plain.data[i] - plain.data[i + 1]) > 40) pr++;
+    expect(pr).toBe(0);
+    expect(red).toBeGreaterThan(50);
+    expect(blue).toBeGreaterThan(50);
+    // nesouhlasná délka pole = barvy se ignorují (žádný pád, šedé těleso)
+    const bad = softRender({ width: W, height: H, items: [{ ...b, vertexColors: new Float32Array(3) }], camera: c, edges: false });
+    expect(bad.data.length).toBe(plain.data.length);
+  });
+  it("jednobarevná mapa: celé těleso v barvě vrcholů (stínovaná), pozadí průhledné", () => {
+    const b = box([0, 0, 0], [40, 30, 20]);
+    const vc = new Float32Array(b.vertices.length);
+    for (let i = 0; i < vc.length; i += 3) vc[i + 1] = 1; // zelená
+    const items = [{ ...b, vertexColors: vc }];
+    const c = cam(items, "iso");
+    const r = softRender({ width: W, height: H, items, camera: c, edges: false });
+    let green = 0, other = 0;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (!alpha(r, x, y)) continue;
+        const [R, G, B] = rgb(r, x, y);
+        if (G > R + 30 && G > B + 30) green++;
+        else other++;
+      }
+    expect(green).toBeGreaterThan(100);
+    expect(other / (green + other)).toBeLessThan(0.05);
   });
 });

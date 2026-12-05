@@ -19,6 +19,7 @@ import type { PartFaces } from "@/cad/asm-agent";
 import type { MotionSignal } from "@/cad/asm-agent-kin";
 import type { Interference } from "@/cad/asm-kernel";
 import { embedBlobs } from "@/cad/blobs";
+import { pickPart } from "@/cad/asm-refresh";
 import type { DocKey, Workspace, AsmCaches, RunOrigin } from "@/cad/engine/workspace";
 import { CodedError } from "@/cad/engine/codes";
 import { safeFileName, sha256Hex, type EngineHost, type FileSink, type UiHooks } from "@/cad/engine/host";
@@ -26,6 +27,7 @@ import { appAttachments } from "@/cad/engine/attachments";
 import type { KernelApi } from "@/cad/engine/kernel";
 import type { MateStatus, PartFace } from "@/cad/mates";
 import type { BuildResult, CadDoc } from "@/cad/types";
+import type { Settings } from "@/cad/settings";
 
 /** přepnutí záložky se do ~5 s nepromítlo do stavu aplikace – dřív tiše pokračovalo nad jiným dokumentem (5.2 č. 22) */
 const settled = (ok: boolean | void) => {
@@ -250,9 +252,10 @@ export function makeAppWorkspace(get: () => AppPortDeps): Workspace {
       const h = get().hist();
       return { undo: h.past.length, redo: h.future.length };
     },
-    findPart(name) {
+    findPart(name, want) {
       const key = name.toLowerCase();
-      return made.get(key) ?? get().docTabs().find((t) => isPart(t) && t.title.toLowerCase() === key)?.hist.present ?? null;
+      const m = made.get(key);
+      return pickPart([...(m ? [m] : []), ...get().docTabs().filter((t) => isPart(t) && t.title.toLowerCase() === key).map((t) => t.hist.present)], want);
     },
     partNames: () => [...new Set([...[...made.values()].map((x) => x.name), ...get().docTabs().filter(isPart).map((t) => t.title)])],
     listDocs: () => [...[...made.values()].map((x) => ({ title: x.name, doc: x })), ...get().docTabs().filter((t) => t.kind !== "drawing").map((t) => ({ title: t.title, doc: t.hist.present }))],
@@ -288,8 +291,14 @@ export function makeAppWorkspace(get: () => AppPortDeps): Workspace {
 export type AppHostDeps = Required<Pick<UiHooks, "openSketchId" | "openDrawing" | "view" | "surfOverlay" | "api" | "clipboard" | "saved" | "selectionNote" | "partsLoaded" | "bomFlat" | "restoreKernel" | "afterRun">> & {
   asmStack(stack: { asm: CadDoc; key: string }[], doc: CadDoc): void;
   motion(sig: MotionSignal): void;
+  /** `výkres zavřít` (VY-010): zavřít výkresové prostředí jako tlačítko „Zavřít výkres“ */
+  closeDrawing?(): void;
   /** stažení souboru z textových příkazů – vždy bez dialogu (uložit, export, výkres export, pohyb export csv) */
   download(name: string, data: Uint8Array, mime: string): Promise<void> | void;
+  /** zavřít editor skici (textové `skica dokončit` / `skica zavřít`) */
+  closeSketch?(sketchId: string, mode: "finish" | "close"): void;
+  /** `nastavení …` (engine/ops/settings.ts): použít nové nastavení jako OK v okně Nastavení */
+  settings(s: Settings): void;
 };
 
 /** hostitel enginu v aplikaci: jádro `cad` (Web Worker), stažení souborů, háčky UI */
@@ -306,7 +315,9 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
   };
   const ui: UiHooks = {
     openSketchId: () => get().openSketchId(),
+    closeSketch: (id, mode) => get().closeSketch?.(id, mode),
     openDrawing: () => get().openDrawing(),
+    closeDrawing: () => get().closeDrawing?.(),
     asmStack: (s, d) => get().asmStack(s, d),
     motion: (sig) => get().motion(sig),
     view: (v) => get().view(v),
@@ -319,6 +330,7 @@ export function makeAppHost(kernel: KernelApi, get: () => AppHostDeps): EngineHo
     bomFlat: () => get().bomFlat(),
     restoreKernel: () => get().restoreKernel(),
     afterRun: () => get().afterRun(),
+    settings: (s) => get().settings(s),
   };
   // vstupy příkazů (porovnat "ref.step", otevřít "díl.mncad"): soubory přiložené v konzoli / window.mncad.attach
   // předloha PDF (`předloha "výkres.pdf"`): pdf.js z /public/vendor s cestami k písmům a tabulkám znaků

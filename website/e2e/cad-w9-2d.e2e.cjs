@@ -373,7 +373,10 @@ function geom(m) {
     const holes = window.mncad.getDocument().draft.entities.filter((e) => e.type === 'circle');
     const arcs = window.mncad.getDocument().draft.entities.filter((e) => e.type === 'arc' && e.r === 10 && e.c[0] === 10);
     await run(`kóta-průměr ${holes[0].id} 30,55; kóta-poloměr ${arcs[0].id} -10,95`);
-    await run('mtext 130,80 @60,-20 "Neoznačená sražení 1×45°\\PDrsnost Ra 3,2"; tolerance poloha ø0.05M A,B 130,40');
+    // pravidla textu pro agenty (vlna 23, R1/R6 – platí i pro 2D): text s údajem razítka (hrany „Neoznačená sražení…“,
+    // drsnost) agent do výkresu nezapíše – patří do atributů razítka; agent proto píše jiný dvouodstavcový MTEXT (druhy a
+    // počty entit, které sada porovnává s GUI, jsou stejné; ruční MTEXT v GUI výše pravidlo agenta neomezuje)
+    await run('mtext 130,80 @60,-20 "Kontrolovat rozteč děr\\PKonzervovat olejem"; tolerance poloha ø0.05M A,B 130,40');
     await run('hladina aktuální RAZÍTKO; obdélník 0,-60 @80,-20');
     await run('definice-atributu NAZEV "Název" "Deska" 2,-68 3.5 0; definice-atributu CISLO "Číslo výkresu" "V-000" 2,-75 3.5 0');
     await run('blok RAZITKO 0,-80 okno -1,-81 81,-59 smazat; hladina aktuální OBRYS; čára 0,-30 100,-30');

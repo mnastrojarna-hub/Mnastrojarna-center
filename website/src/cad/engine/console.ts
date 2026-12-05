@@ -14,7 +14,7 @@
  */
 import { tr } from "../i18n";
 import { isAcceptance } from "./accept";
-import type { Code, CodeEntryInit } from "./codes";
+import type { Code, CodeEntryInit, CodeLevel } from "./codes";
 import { codeText } from "./codes";
 import type { ReportBuilder } from "./protocol";
 
@@ -69,10 +69,10 @@ export class ConsoleLog {
   }
 
   /** chyba operace: konzole „✗ řádek N: …“ (jako dřív), report ✗ s kódem (výchozí `op.failed`) */
-  error(line: number, message: string, o: { code?: Code; doc?: string } = {}): void {
+  error(line: number, message: string, o: { code?: Code; doc?: string; level?: CodeLevel } = {}): void {
     this.body.push({ line, text: tr("✗ řádek {0}: {1}", line, message) });
     const code = o.code ?? "op.failed";
-    this.rb.code(code, { line, ...(code === "op.failed" ? { args: [message] } : { text: message }), ...(o.doc !== undefined ? { doc: o.doc } : {}) });
+    this.rb.code(code, { line, ...(code === "op.failed" ? { args: [message] } : { text: message }), ...(o.doc !== undefined ? { doc: o.doc } : {}), ...(o.level ? { level: o.level } : {}) });
   }
 
   /**

@@ -80,6 +80,11 @@ export function calcDisc(data: SpringData): SpringCalc {
   const { De, Di, t, h0, ns, np } = i;
   if (i.series !== "custom" && !discSize(i.series, De)) is.err(tr("DIN 2093 řada {0} nemá talíř De {1} mm – vyberte ze seznamu nebo zvolte vlastní rozměry", i.series, fmt(De)), "De");
   if (!(Di > 0) || !(t > 0) || !(h0 > 0)) is.err(tr("zadejte Di, tloušťku t a výšku kužele h0"), "Di");
+  // počty talířů: kladné celé číslo – 0 ani 1,5 se tiše nezaokrouhlí na jiný počet (QA3-B15)
+  for (const key of ["ns", "np"] as const) {
+    const raw = numOf(data, key);
+    if (raw !== undefined && !(Number.isInteger(raw) && raw >= 1)) is.err(tr("počet talířů musí být kladné celé číslo (zadáno {0})", fmt(raw)), key);
+  }
   const title = tr("Talířová pružina {0} × {1} × {2}", fmt(De), fmt(Di), fmt(t));
   if (!is.ok) return { kind: "disc", ok: false, issues: is.list, v, rows, title, summary: title, model: null };
   if (Di >= De) is.err(tr("vnitřní průměr Di musí být menší než vnější De"), "Di");

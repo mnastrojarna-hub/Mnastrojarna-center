@@ -14,14 +14,17 @@ import { modelSolids } from "./solid-check";
 import type { DrawingResult } from "../drawing";
 import { sourceKey } from "../assembly";
 import { docSupply, docSupplyLine, makeIncomplete, supplyOf } from "../bom-model";
+import { makeIncompleteText } from "../drawing-openpoints";
 import { modelId } from "../doc-outputs";
 import { embedBlobs, missingBlobFiles } from "../blobs";
 import { docHasContent } from "../draft/doc";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { getLang, tr } from "../i18n";
-import { staleCopies, staleCopyText, staleHints } from "../asm-refresh";
+import { materialConflictLines } from "../material-designation";
+import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import type { PdfFonts } from "../pdf";
 import { CodedError } from "./codes";
+import { isControlSheet } from "../reference/print";
 import { sketchToDxf } from "../sketch";
 import type { AsmComponent, CadDoc, ExportFormat, Feature } from "../types";
 import type { AsmEnvOptions } from "./asm-env";
@@ -103,6 +106,8 @@ export type Produced = {
   height?: number;
   /** varování výpočtu listů (pohled se nevešel, kóta bez geometrie…) – u více listů s názvem listu */
   warnings: { sheet: string; text: string }[];
+  /** výkres: kontrola zpětným čtením (R19) a stav výstupu hotovo / pracovní (R21) – cad/drawing-outgate.ts */
+  gate?: import("../drawing-outgate").OutGate;
 };
 
 /* ───────────────────────── projekt .mncad ───────────────────────── */
@@ -246,7 +251,11 @@ export type SheetJob = { doc: CadDoc; index: number; label: string; comp?: AsmCo
 export function documentSheetJobs(d: CadDoc): SheetJob[] {
   const jobs: SheetJob[] = [];
   const own = d.drawings ?? [];
-  own.forEach((s, i) => jobs.push({ doc: d, index: i, label: own.length > 1 ? `${d.name}: ${s.name}` : d.name }));
+  // kontrolní výkres předlohy (R12) je příloha protokolu 1 : 1 (předloha protokol pdf), ne výrobní list dokumentu
+  const prod = own.filter((s) => !isControlSheet(d, s)).length;
+  own.forEach((s, i) => {
+    if (!isControlSheet(d, s)) jobs.push({ doc: d, index: i, label: prod > 1 ? `${d.name}: ${s.name}` : d.name });
+  });
   if (d.kind !== "assembly") return jobs;
   const seen = new Set<string>();
   const walk = (comps: AsmComponent[], depth: number) => {
@@ -259,7 +268,10 @@ export function documentSheetJobs(d: CadDoc): SheetJob[] {
       seen.add(key);
       const sub = c.source.doc;
       const list = sub.drawings ?? [];
-      list.forEach((s, i) => jobs.push({ doc: sub, index: i, label: list.length > 1 ? `${sub.name}: ${s.name}` : sub.name, comp: c }));
+      const n = list.filter((s) => !isControlSheet(sub, s)).length;
+      list.forEach((s, i) => {
+        if (!isControlSheet(sub, s)) jobs.push({ doc: sub, index: i, label: n > 1 ? `${sub.name}: ${s.name}` : sub.name, comp: c });
+      });
       if (c.source.kind === "asm" && depth < 8) walk(sub.components ?? [], depth + 1);
     }
   };
@@ -337,7 +349,8 @@ async function computeSheets(env: DrawEnv, d: CadDoc, jobs: SheetJob[]): Promise
   const out: DocSheet[] = [];
   for (const j of list) {
     const x = await extras(j);
-    const s = await renderSheet(j.doc, j.index, compute, x);
+    // R8: listy dokumentu z textové cesty (CLI --formats, HTTP, `výkres export … doc`) – list agenta s neúplnými kótami se nezapíše
+    const s = await renderSheet(j.doc, j.index, compute, x, { agent: true });
     // výkres dílu bez nepředepsaných tolerancí není úplný – export to ohlásí u listu (vlna 15, drawing-export.ts)
     out.push({ out: s.out, label: j.label, name: s.name, warnings: [...s.warnings, ...generalTolWarnings(j.doc, [s])], lost: s.lost, issue: j.doc === d ? sheetLabel(j.doc, j.index) : j.label, ...(s.meta.modelRev ? { modelRev: s.meta.modelRev } : {}), ...(s.meta.revision ? { rev: s.meta.revision } : {}) });
   }
@@ -383,10 +396,53 @@ async function hostPdfFonts(fonts?: EngineHost["fonts"]): Promise<PdfFonts | und
 }
 
 /**
+ * Vyráběné díly sestavy bez výkresu / čísla – výkresy dílů z komponent jsou jen vyráběné (bod 19); díly v záložkách:
+ * zastaralá kopie, jejíž díl výkres / číslo má, dostane radu `sestava obnovit #N` jako v `kusovník` a `--formats`
+ * (bod 22g, kolo 6 – i `výkres export pdf vše`). Null = nic nechybí.
+ */
+function missText(env: DrawEnv, d: CadDoc): string | null {
+  // tentýž text jako otevřený bod listu sestavy (drawing-openpoints.ts – R4O1-18), aby se v bráně nezdvojil; díl v záložce
+  // podle otisku kopie (sa – stejnojmenné díly)
+  return makeIncompleteText(d, (x, w) => env.ws.findPart(x, w));
+}
+
+/** dotyk komponent spoje u značek svarů sestavy (vlna 24, kolo 6 – R4O2-6): vzdálenost těles v jádře, má-li ji jádro */
+const weldClr = (k: KernelApi): { clearance?: import("../asm-weld-check").WeldClearance } => (typeof k.clearance === "function" ? { clearance: (req) => k.clearance(req) } : {});
+
+/** otevřené body dokumentu pro výstup listů celého dokumentu (kolo 4, R21 – cad/drawing-openpoints.ts) */
+async function docExtraOpen(env: DrawEnv, d: CadDoc): Promise<string[]> {
+  const { docOpenPoints } = await import("../drawing-openpoints");
+  const extras = d.kind === "draft" ? undefined : await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
+  return docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) }, weldClr(env.kernel));
+}
+
+/**
+ * Listy rozsahu výkresu jako vstup výstupní brány bez zápisu souboru (R19 – `výkres ověřit výstup "soubor"`): stejné listy
+ * a otevřené body dokumentu jako `výkres export` téhož rozsahu (`drawingOutput`).
+ */
+export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number | string | "all" | "doc" | undefined): Promise<{ sheets: import("../drawing-outgate").GateSheet[]; extra: string[]; bomRows?: number }> {
+  assertDrawable(d);
+  const sheet = sheetScope(d, sheet0);
+  if (sheet === "doc") {
+    const sheets = await documentSheets(env, d);
+    const miss = missText(env, d);
+    return { sheets: sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost })), extra: [...(miss ? [miss] : []), ...(await docExtraOpen(env, d))] };
+  }
+  const { drawingSheetsOut, generalTolWarnings } = await import("../drawing-export");
+  const compute: DrawingCompute = drawingMemo(env.kernel);
+  const extras = await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
+  const ss = await drawingSheetsOut(d, sheet, compute, extras, { agent: true });
+  const bom = ss[0]?.meta.bom;
+  // otevřené body dokumentu (kolo 4, R21): označení materiálu jiné třídy, neověřená předloha (R12) – jako `výkres export`
+  const { docOpenPoints } = await import("../drawing-openpoints");
+  return { sheets: ss, extra: [...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }, weldClr(env.kernel)))], ...(bom ? { bomRows: bom.length } : {}) };
+}
+
+/**
  * Soubor ze všech listů dokumentu (`documentSheets`): PDF = jedno vícestránkové PDF; CSV = kusovník hlavního dokumentu;
  * DXF / DWG / SVG / PNG = ZIP s jedním souborem na list (jako „vše“ ve výkresovém prostředí). `base` = základ názvu.
  */
-export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, base: string): Promise<Produced> {
+export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, base: string, open: readonly string[] = []): Promise<Produced> {
   assertDrawable(d);
   if (format === "csv") {
     const csv = await bomCsv(env, d);
@@ -397,25 +453,23 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   // i výchozí list dokumentu bez výkresu (D5: název dílu a materiál se tisknou v razítku)
   (await import("../drawing-agent")).exportGuard(d, (d.drawings ?? []).map((_, i) => i));
   const sheets = await documentSheets(env, d);
-  // vyráběné díly bez výkresu / čísla – výkresy dílů z komponent jsou jen vyráběné (bod 19)
-  // díly v záložkách: zastaralá kopie, jejíž díl výkres / číslo má, dostane radu `sestava obnovit #N` jako v `kusovník`
-  // a `--formats` (bod 22g, kolo 6 – i `výkres export pdf vše`)
-  const miss = d.kind === "assembly" ? makeIncomplete(docSupply(d, (c) => sourceKey(c.source)), staleHints(d, (x) => env.ws.findPart(x))) : [];
-  const warnings = [...sheetWarnings(sheets), ...(miss.length ? [{ sheet: "", text: tr("vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}", miss.join(", ")) }] : [])];
+  const miss = missText(env, d);
+  const warnings = [...sheetWarnings(sheets), ...(miss ? [{ sheet: "", text: miss }] : [])];
+  // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
+  const { gateOutput } = await import("../drawing-outgate");
+  const gs = sheets.map((s, i) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, i }));
+  const extra = [...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open];
   if (format === "pdf") {
-    const data = await drawingsToPdf(sheets, await hostPdfFonts(env.fonts), d.name, modelId(d).rev);
-    return { name: `${base}.pdf`, mime: OUT_MIME.pdf, data, format, sheets: sheets.length, warnings };
+    const fonts = await hostPdfFonts(env.fonts);
+    const { file, gate } = await gateOutput(gs, format, async (ss) => ({ data: await drawingsToPdf(ss.map((x, i) => ({ out: x.out, rev: sheets[i].rev })), fonts, d.name, modelId(d).rev) }), { agent: true, extra, ...(fonts ? { fonts } : {}) });
+    return { name: `${base}.pdf`, mime: OUT_MIME.pdf, data: file.data, format, sheets: sheets.length, warnings, gate };
   }
   const { drawingFileSheets } = await import("../drawing-export");
-  const f = await drawingFileSheets(
-    sheets.map((s) => ({ out: s.out, name: s.label })),
-    format,
-    { base, title: d.name, modelRev: modelId(d).rev },
-  );
+  const { file: f, gate } = await gateOutput(gs, format, (ss) => drawingFileSheets([...ss], format, { base, title: d.name, modelRev: modelId(d).rev }), { agent: true, extra });
   // název jako u PDF (`Deska_vykresy.pdf`): jeden list `<základ>.<přípona>`, víc listů `<základ>_<formát>.zip`
   // (drawingFileSheets by k základu přidal „_vykres…“ – „Deska_vykresy_vykres.dxf“)
   const name = f.files ? `${base}_${format}.zip` : `${base}${f.name.slice(f.name.lastIndexOf("."))}`;
-  return { name, mime: f.mime, data: f.data, format, ...(sheets.length > 1 ? { sheets: sheets.length } : {}), ...(f.files ? { files: f.files } : {}), warnings };
+  return { name, mime: f.mime, data: f.data, format, ...(sheets.length > 1 ? { sheets: sheets.length } : {}), ...(f.files ? { files: f.files } : {}), warnings, gate };
 }
 
 /**
@@ -431,19 +485,19 @@ export const sheetScope = (d: CadDoc, sheet: number | string | "all" | "doc" | u
  * vícestránkové, jinak ZIP), bez zadání aktivní list – výpočet `exportDrawing` (drawing-export.ts) s doplňky razítka
  * z enginu. „doc“ = `documentDrawingFile`. `name` = název zadaný příkazem (jinak název z výkresu).
  */
-export async function drawingOutput(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, sheet0: number | string | "all" | "doc" | undefined, name?: string): Promise<Produced> {
+export async function drawingOutput(env: DrawEnv, d: CadDoc, format: OutDrawingFormat, sheet0: number | string | "all" | "doc" | undefined, name?: string, open: readonly string[] = []): Promise<Produced> {
   assertDrawable(d);
   const sheet = sheetScope(d, sheet0);
   if (sheet === "doc") {
     const exts = [...FORMAT_EXT[format], "zip"];
     const given = name ? name.replace(new RegExp(`\\.(${exts.join("|")})$`, "i"), "") : "";
-    const f = await documentDrawingFile(env, d, format, given || `${plainName(d.name)}_vykresy`);
+    const f = await documentDrawingFile(env, d, format, given || `${plainName(d.name)}_vykresy`, open);
     return f;
   }
   const { exportDrawing } = await import("../drawing-export");
   const compute: DrawingCompute = drawingMemo(env.kernel);
   const extras = await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
-  const r = await exportDrawing(d, format, sheet === undefined ? {} : { sheet }, compute, extras);
+  const r = await exportDrawing(d, format, { ...(sheet === undefined ? {} : { sheet }), ...(open.length ? { open: [...open] } : {}) }, compute, extras);
   const ext = r.files ? ["zip"] : FORMAT_EXT[format];
   const base = name ? name.replace(new RegExp(`\\.(${[...FORMAT_EXT[format], "zip"].join("|")})$`, "i"), "") : r.name.replace(/\.[^.]+$/, "");
   const file = outFileName(base, "vykres", ext);
@@ -457,6 +511,7 @@ export async function drawingOutput(env: DrawEnv, d: CadDoc, format: OutDrawingF
     ...(r.files ? { files: r.files } : {}),
     ...(r.width ? { width: r.width, height: r.height } : {}),
     warnings: (r.warnings ?? []).map((w) => ({ sheet: "", text: w })),
+    ...(r.check && r.state ? { gate: { check: r.check, state: r.state } } : {}),
   };
 }
 
@@ -489,14 +544,14 @@ export type DocFormat = "step" | "stl" | "mncad" | "pdf" | "dxf" | "dwg" | "svg"
 export const hasDrawings = (d: CadDoc): boolean => documentSheetJobs(d).length > 0;
 
 /** hláška pro protokol: kód, argumenty / text, dokument */
-export type OutNote = { code: "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note" };
+export type OutNote = { code: "drawing.output-mismatch" | "drawing.output-verified" | "drawing.output-working" | "drawing.output-ready" | "drawing.notes-loaded" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.warning" | "drawing.section-miss" | "drawing.dims-incomplete" | "drawing.default-sheet" | "host.app-only" | "out.check-failed" | "out.reload-invalid" | "out.unsupported" | "geom.exact-invalid" | "msg.note" | "out.no-solid" | "out.free-surfaces" | "bom.docs" | "bom.make-incomplete" | "asm.stale-copy" | "drawing.dim-detached" | "material.class-conflict"; args?: unknown[]; text?: string; level?: "error" | "warn" | "note" };
 
 /**
  * Úplnost výrobní dokumentace sestavy pro výstupy (vlna 22, bod 19): ℹ souhrn „vyráběné 2 (bez výkresu 1), normálie 2,
  * nakupované 0“ a ⚠ vyráběné díly bez výkresu nebo čísla – výkresy normálií a nakupovaných položek se nepřibalují.
  * Díl / sestava bez komponent → nic.
  */
-export function asmDocNotes(d: CadDoc, partOf?: (name: string) => CadDoc | null | undefined): OutNote[] {
+export function asmDocNotes(d: CadDoc, partOf?: PartLookup): OutNote[] {
   if (d.kind !== "assembly" || !d.components?.length) return [];
   const s = docSupply(d, (c) => sourceKey(c.source));
   // díly v záložkách (`partOf`): zastaralá kopie, jejíž díl výkres / číslo má, dostane radu `sestava obnovit #N` (bod 22g)
@@ -511,9 +566,10 @@ export function asmDocNotes(d: CadDoc, partOf?: (name: string) => CadDoc | null 
  * Jeden výstup `--formats` dokumentu `d` (kap. 3.1, rozhodnutí 15.7): `.mncad`, STEP (znovu načtený a změřený –
  * `check=ok|fail` v řádku F), STL, výkres = všechny listy dokumentu i výkresy dílů z komponent (PDF jedno vícestránkové,
  * DXF / DWG / SVG soubor na list), CSV = kusovník sestavy. Názvy podle dokumentu (`Deska 1.step`, `Deska 1 výkres.pdf`).
- * Vrací zapsané soubory; hlášky (varování listů, kontrola STEP, formát jen v aplikaci) předá `note`.
+ * Vrací zapsané soubory; hlášky (varování listů, kontrola STEP, formát jen v aplikaci) předá `note`. `o.strict` = přísný běh
+ * (platnost souboru STEP se kontroluje bez meze ploch).
  */
-export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" | "phase"> & { files: FileSink }, ws: Workspace, d: CadDoc, fmt: DocFormat, note: (n: OutNote) => void, o: { flat?: boolean; hooks?: AsmEnvOptions } = {}): Promise<OutFile[]> {
+export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" | "phase"> & { files: FileSink }, ws: Workspace, d: CadDoc, fmt: DocFormat, note: (n: OutNote) => void, o: { flat?: boolean; hooks?: AsmEnvOptions; strict?: boolean } = {}): Promise<OutFile[]> {
   const base = d.name.trim() || "model";
   const write = (name: string, mime: string, data: Uint8Array, format: string) => host.files.write({ name, mime, data, doc: d.name, format });
   if (fmt === "mncad") {
@@ -534,9 +590,10 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     const ms = await modelSolids(host.kernel, ws, d, o.hooks ?? {});
     // STEP: přesná kontrola platnosti před exportem (do 400 ploch, vlna 22 bod 22a) – nález ⚠, neproběhlá ℹ; model bez tělesa ne
     const pre = fmt === "step" && ms?.solids !== 0 && "validity" in host.kernel ? await exactBeforeExport(host.kernel, null, undefined, d).catch(() => null) : null;
-    // export jako úloha s fázemi (vlna 22, bod 22h): přestavba, převod, zápis, kontrola STEP zpětným načtením
+    // export jako úloha s fázemi (vlna 22, bod 22h): přestavba, převod, zápis, kontrola STEP zpětným načtením; přísný běh
+    // (`o.strict`) kontroluje platnost souboru bez meze ploch jako výslovný `export step` (22c kolo 7 – oponentura: dřív jen tam)
     const { runExportJob } = await import("./export-job");
-    const job = await runExportJob(d, fmt, { kernel: host.kernel, phase, write: (data) => write(`${base}.${fmt}`, OUT_MIME[fmt], data, fmt) }, { check: fmt === "step", verifyFirst: false, ...(ms?.parts ? { parts: ms.parts } : {}) });
+    const job = await runExportJob(d, fmt, { kernel: host.kernel, phase, write: (data) => write(`${base}.${fmt}`, OUT_MIME[fmt], data, fmt) }, { check: fmt === "step", verifyFirst: false, fullCheck: o.strict === true, ...(ms?.parts ? { parts: ms.parts } : {}) });
     const f = job.out;
     f.modelRev = job.modelRev;
     f.phases = job.phases;
@@ -544,7 +601,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     else if (pre && pre.level === "note") note({ code: "msg.note", text: pre.text, level: "note" });
     if (job.check) {
       const c = job.check;
-      f.check = { ok: c.ok, text: c.line.replace(/^[✓⚠✗ℹ]\s*/, "") };
+      f.check = { ok: c.ok, text: c.line.replace(/^[✓⚠✗ℹ]\s*/, ""), ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };
       if (!c.ok) note({ code: c.code ?? "out.check-failed", text: f.check.text, level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
       else if (c.level === "note") note({ code: "msg.note", text: f.check.text, level: "note" }); // platnost souboru nezkontrolována (22c kolo 7)
     } else if (ms) {
@@ -575,10 +632,12 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   }
   const env: DrawEnv = { kernel: host.kernel, ws, ...(host.fonts ? { fonts: host.fonts } : {}), flat: o.flat ?? true, ...(o.hooks ? { hooks: o.hooks } : {}) };
   // úplnost dokumentace sestavy (ℹ souhrn + ⚠ vyráběné bez výkresu / čísla) – u výkresu a kusovníku; job.ts opakování vynechá
-  for (const n of asmDocNotes(d, (x) => ws.findPart(x))) note(n);
+  for (const n of asmDocNotes(d, (x, w) => ws.findPart(x, w))) note(n);
   // 22g (kolo 3): kusovník / výkres sestavy z kopie dílu starší než díl v záložce – export to řekne vždy (dřív jen řádek změny
   // dílu nebo `kusovník`; CSV s prázdným číslem a „— (třída Ocel)“ se zapsal bez ⚠)
-  if (d.kind === "assembly") for (const sc of staleCopies(d, (n) => ws.findPart(n))) note({ code: "asm.stale-copy", text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", fmt.toUpperCase(), staleCopyText(sc)), level: "warn" });
+  if (d.kind === "assembly") for (const sc of staleCopies(d, (n, w) => ws.findPart(n, w))) note({ code: "asm.stale-copy", text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", fmt.toUpperCase(), staleCopyText(sc)), level: "warn" });
+  // 22g (kolo 7b): razítko / kusovník s označením materiálu jiné třídy, než podle které je hmotnost – soubor to řekne
+  for (const x of materialConflictLines(d)) note({ code: "material.class-conflict", text: tr("{0}: {1}", fmt.toUpperCase(), x.text), level: "warn" });
   if (fmt === "csv") {
     const csv = await bomCsv(env, d);
     if (!csv) {
@@ -604,7 +663,15 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
       return [];
     }
   }
-  const sheets = await documentSheets(env, d);
+  let sheets: Awaited<ReturnType<typeof documentSheets>>;
+  try {
+    sheets = await documentSheets(env, d);
+  } catch (e) {
+    // R8: list agenta s neúplnými kótami (✗ drawing.dims-incomplete) – soubor výkresu se nezapíše
+    if (!(e instanceof CodedError)) throw e;
+    note({ code: e.code as OutNote["code"], args: e.args, level: "error" });
+    return [];
+  }
   // kód podle textu jádra (sheet-eval.ts): rovina řezu mimo těleso = ✗ drawing.section-miss (B5), jinak ⚠ drawing.warning;
   // list jako vyhodnocení listu během běhu (engine/drawing-track.ts) – job.ts tutéž hlášku podruhé nepřidá
   for (const s of sheets) {
@@ -616,20 +683,46 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     }
     if (s.lost) note({ code: "drawing.warning", args: [s.issue, tr("Kóty a poznámky bez geometrie: {0}", s.lost)] });
   }
+  // výstupní brána (R19–R21 – cad/drawing-outgate.ts): razítko „PRACOVNÍ“ při otevřených bodech, zpětné čtení souboru
+  // a porovnání s listem; rozdíl = ✗ drawing.output-mismatch a soubor se nezapíše
+  const { gateOutput, gateEntries } = await import("../drawing-outgate");
+  // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12) – stav výstupu „pracovní“
+  const docOpen = await docExtraOpen(env, d);
+  const gated = async <F extends { data: Uint8Array }>(gs: GateIn[], w: (ss: readonly GateIn[]) => Promise<F>): Promise<{ file: F; gate: OutGateT } | null> => {
+    try {
+      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, extra: docOpen, ...(fonts ? { fonts } : {}) });
+      for (const n of gateEntries(r.gate)) note(n);
+      return r;
+    } catch (e) {
+      if (!(e instanceof CodedError)) throw e;
+      note({ code: e.code as OutNote["code"], args: e.args, level: "error" });
+      return null;
+    }
+  };
+  const fonts = fmt === "pdf" ? await hostPdfFonts(host.fonts) : undefined;
   if (fmt === "pdf") {
-    const data = await drawingsToPdf(sheets, await hostPdfFonts(host.fonts), d.name, modelId(d).rev);
-    const f = await write(tr("{0} výkres", base) + ".pdf", OUT_MIME.pdf, data, "pdf");
+    const g = await gated(
+      sheets.map((s) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, rev: s.rev })),
+      async (ss) => ({ data: await drawingsToPdf([...ss], fonts, d.name, modelId(d).rev) }),
+    );
+    if (!g) return [];
+    const f = await write(tr("{0} výkres", base) + ".pdf", OUT_MIME.pdf, g.file.data, "pdf");
     f.sheets = sheets.length;
     return [f];
   }
   const { drawingFile } = await import("../drawing-export");
   const out: OutFile[] = [];
   for (const [i, s] of sheets.entries()) {
-    const r = await drawingFile(s.out, fmt, { base, title: s.label, ...(s.modelRev ? { modelRev: s.modelRev } : {}), ...(s.rev ? { rev: s.rev } : {}) });
+    const g = await gated([{ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost }], (ss) => drawingFile(ss[0].out, fmt, { base, title: s.label, ...(s.modelRev ? { modelRev: s.modelRev } : {}), ...(s.rev ? { rev: s.rev } : {}) }));
+    if (!g) continue;
     const name = sheets.length > 1 ? tr("{0} výkres {1}", base, i + 1) : tr("{0} výkres", base);
-    const f = await write(`${name}.${fmt}`, r.mime, r.data, fmt);
+    const f = await write(`${name}.${fmt}`, g.file.mime, g.file.data, fmt);
     f.sheets = 1;
     out.push(f);
   }
   return out;
 }
+
+type GateIn = import("../drawing-outgate").GateSheet & { rev?: string };
+type OutGateT = import("../drawing-outgate").OutGate;
+

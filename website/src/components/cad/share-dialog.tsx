@@ -4,9 +4,12 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { useEffect, useRef, useState } from "react";
 import { createShareLink, groupShareCode, LINK_WARN_CHARS, revokeShare, SHARE_DAYS, SHARE_DEFAULT_DAYS, shareMessage, shareStores, type ShareMode, type ShareResult, type ShareView } from "@/cad/share";
 import type { CadDoc } from "@/cad/types";
+import { rememberSentLink, staleSentLink } from "@/cad/share-stale";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
+import { ShareQr } from "./share-qr";
+import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
@@ -23,6 +26,8 @@ const SHORT_CHARS = 200;
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
 export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void }) {
+  /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
+  const onLive = useShareLive();
   const [days, setDays] = useState<number | null>(SHARE_DEFAULT_DAYS);
   const [password, setPassword] = useState("");
   const [from, setFrom] = useState(() => {
@@ -40,6 +45,11 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
   const [progress, setProgress] = useState<number | null>(null);
   const [stores, setStores] = useState<{ supabase: boolean; self: boolean } | null>(null);
   const [revoked, setRevoked] = useState(false);
+  // R20: dřív odeslaný odkaz tohoto dokumentu ukazuje starší stav → nejdřív otázka „vytvořit nový?“, odkaz se nevytváří sám
+  const [stale] = useState(() => staleSentLink(doc));
+  const [hold, setHold] = useState(() => !!stale);
+  /** dokument, ze kterého je odkaz `res` (po odeslání se zapamatuje jeho snímek) */
+  const resDoc = useRef<CadDoc>(doc);
   const seq = useRef(0);
   /** krátký odkaz z úložiště, který uživatel ještě nikam neposlal – při přegenerování se ze serveru smaže */
   const unused = useRef<ShareResult | null>(null);
@@ -59,6 +69,10 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
   const what = `${isAsm ? tr("sestava") : tr("díl")} „${doc.name}“${doc.drawings?.length ? ` + ${doc.drawings.length} ${doc.drawings.length === 1 ? tr("výkres") : doc.drawings.length < 5 ? tr("výkresy") : tr("výkresů")}` : ""}`;
 
   useEffect(() => {
+    if (hold) {
+      setBusy(false);
+      return;
+    }
     const id = ++seq.current;
     setBusy(true);
     setErr(null);
@@ -83,6 +97,7 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
           return;
         }
         if (r.mode === "self") unused.current = r;
+        resDoc.current = doc;
         setRes(r);
       } catch (e) {
         if (seq.current !== id) return;
@@ -93,12 +108,13 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [doc, days, password, from, mode, view]);
+  }, [doc, days, password, from, mode, view, hold]);
 
   const msg = res ? shareMessage(doc.name, res) : "";
   /** odkaz opustil dialog (kopie, zpráva) – už se nesmí mazat */
   const used = () => {
     if (unused.current === res) unused.current = null;
+    if (res) rememberSentLink(resDoc.current, res.url); // R20: příště dialog pozná, že odeslaný odkaz ukazuje starší stav
   };
   const copy = async (kind: "url" | "msg") => {
     if (!res) return;
@@ -138,12 +154,41 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
   };
   const longLink = !!res && res.mode === "link" && res.url.length > LINK_WARN_CHARS;
   const short = !!res && res.url.length <= SHORT_CHARS;
-  const shown = busy ? (progress !== null ? tr("Šifruji a nahrávám… {0} %", progress) : tr("Připravuji odkaz…")) : revoked ? tr("Odkaz byl zneplatněn – změňte volby pro nový.") : (res?.url ?? "");
-  const off = !res || revoked;
+  const shown = hold ? tr("Odkaz se vytvoří po potvrzení výše.") : busy ? (progress !== null ? tr("Šifruji a nahrávám… {0} %", progress) : tr("Připravuji odkaz…")) : revoked ? tr("Odkaz byl zneplatněn – změňte volby pro nový.") : (res?.url ?? "");
+  const off = !res || revoked || hold;
 
   return (
     <Modal title={tr("Sdílet odkazem")} icon="share" tone="file" onClose={onClose} width="max-w-2xl" footer={<Btn onClick={onClose}>{tr("Zavřít")}</Btn>}>
       <div className="space-y-4 text-[12.5px] text-[#26303b]">
+        {onLive && (
+          // vlna 24 kolo 5 (K13, L1): snímek × živý odkaz – „Živě“ hned založí relaci, vytvoří odkazy s QR a vysune panel
+          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={tr("Druh odkazu")} data-share-kind>
+            <button type="button" role="radio" aria-checked="true" className="rounded-full border border-brand bg-brand px-3 py-1.5 text-[12.5px] font-semibold text-white">
+              {tr("Odkaz (snímek)")}
+            </button>
+            <button type="button" role="radio" aria-checked="false" onClick={onLive} data-share-live className="inline-flex items-center gap-1.5 rounded-full border border-[#cfd6de] bg-white px-3 py-1.5 text-[12.5px] font-semibold hover:border-brand/50">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-brand" />
+              {tr("Živě")}
+            </button>
+            <span className="text-[11.5px] text-[#6b7785]">{tr("Živě: kolega vidí model, výkres i všechny záložky v reálném čase a může upravovat s vámi.")}</span>
+          </div>
+        )}
+        {stale && hold && (
+          // R20: odeslaný odkaz je snímek – po změně dokumentu ukazuje starší stav; nový odkaz jedním klepnutím
+          <div className="rounded-md border-2 border-[#e9b949] bg-[#fffaf0] p-3 leading-relaxed" role="alert" data-share-stale>
+            <p className="font-semibold text-[#8a5a00]">{tr("Odkaz ukazuje starší stav – vytvořit nový?")}</p>
+            <p className="mt-1 text-[12px] text-[#6b5a2a]">
+              {tr("Odkaz odeslaný {0} je snímek dokumentu; od té doby se změnilo: {1}. Příjemce by viděl starší stav.", new Date(stale.at).toLocaleString(cadLocale(), { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }), stale.changes.join(", "))}
+            </p>
+            {/* starý odkaz jen jedním řádkem (dlouhý odkaz by na mobilu odsunul tlačítko pod okraj) */}
+            <p className="mt-1 truncate font-mono text-[11px] text-[#8a95a3]" title={stale.url}>{stale.url}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Btn primary onClick={() => setHold(false)} className="min-h-[40px] px-4" title={tr("Vytvoří nový odkaz z nynějšího stavu dokumentu")}>
+                {tr("Vytvořit nový odkaz")}
+              </Btn>
+            </div>
+          </div>
+        )}
         <p className="rounded-md border border-[#e3e8ee] bg-[#f7f9fb] p-3 leading-relaxed">
           <strong>{tr("Sdílíte:")}</strong> {what}
           {view === "drawing" && tr(" (příjemci se otevře rovnou výkres)")}{tr(". Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat, prohlédnout výkresy a uložit si kopii. Jde o")}{" "}<strong>{tr("snímek")}</strong>{tr(": vaše další úpravy se do odkazu nepromítnou, pošlete nový. Odkaz funguje pro 2, 3 i více lidí najednou, kdekoli na světě.")}
@@ -228,7 +273,7 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
               </p>
             )}
           </div>
-          {busy || short || revoked ? (
+          {busy || short || revoked || hold ? (
             // krátký odkaz: jeden řádek (na úzkém mobilu se zalomí, aby byl vidět celý)
             <textarea
               readOnly
@@ -238,10 +283,10 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
               rows={1}
               aria-label={tr("Sdílený odkaz")}
               data-share-mode={busy ? "" : res?.mode}
-              data-share-short={busy || revoked ? undefined : "1"}
+              data-share-short={busy || revoked || hold ? undefined : "1"}
               className={cn(
                 "block h-[4.1rem] w-full resize-none overflow-hidden break-all rounded-md border-2 border-brand/40 bg-white px-3 py-2 font-mono text-[13.5px] font-semibold leading-snug text-[#26303b] outline-none focus:border-brand sm:h-[2.7rem]",
-                (busy || revoked) && "border-[#cfd6de] font-normal text-[#8a95a3]",
+                (busy || revoked || hold) && "border-[#cfd6de] font-normal text-[#8a95a3]",
               )}
             />
           ) : (
@@ -286,6 +331,13 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
             </p>
           )}
         </div>
+
+        {res && !busy && !revoked && (
+          <div>
+            <p className="mb-1 font-semibold">{tr("QR kód")}</p>
+            <ShareQr url={res.url} name={doc.name} onUsed={used} />
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <Btn primary disabled={off || busy} onClick={() => void copy("url")} title={tr("Zkopíruje odkaz do schránky")}>

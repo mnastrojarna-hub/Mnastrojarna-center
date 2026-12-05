@@ -22,14 +22,22 @@ import { dimTextHidesValue } from "./drawing-notes-rules";
 import { tr } from "./i18n";
 import { auxInfo, countOf, expectedDims, presentDims, type DimKind } from "./dim-check";
 import { placementOf } from "./placements";
-import { threadByName, threadLabel } from "./defaults";
+import { threadOfFeature } from "./thread-spec";
+import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
-import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, Vec2, Vec3 } from "./types";
+import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, holeInBody, hostFrom, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
+import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
+import type { PartGeom } from "./drawing-dims-geom";
+import { visibleBoxSpan } from "./dim-visible";
+import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 
 /* ───────────────────────── typy ───────────────────────── */
 
 /** pohled výkresu, jak ho kontrola potřebuje (PlacedView z drawing.ts) */
-export type CheckView = { key: string; x0: number; y0: number; w: number; h: number; cam?: { d: Vec3; x: Vec3 }; brk?: unknown; /** měřítko pohledu (mm listu / mm modelu) – poloha kótovací čáry z odsazení */ s?: number };
+export type CheckView = { key: string; x0: number; y0: number; w: number; h: number; cam?: { d: Vec3; x: Vec3 }; brk?: unknown; /** měřítko pohledu (mm listu / mm modelu) – poloha kótovací čáry z odsazení */ s?: number; /** hrany pohledu (souřadnice `projQ`, `hidden` = čárkovaná) – návrh kóty v pohledu, kde je prvek vidět (R4O1-16) */ ents?: readonly CheckEnt[] };
+/** hrana pohledu pro výběr pohledu návrhu kóty (ViewEnt z drawing.ts: úsečka a–b, oblouk se středem c a poloměrem r) */
+export type CheckEnt = { t: string; hidden?: boolean; a?: Vec2; b?: Vec2; c?: Vec2; r?: number };
 /** řádek tabulky děr (HoleRow z drawing.ts) – střed v souřadnicích pohledu */
 export type CheckHoleRow = { c: Vec2; view: string; d: number };
 
@@ -49,6 +57,25 @@ export type DimReq = {
   axis?: 0 | 1 | 2;
   /** velikost: interval na ose (souřadnice modelu) */
   span?: [number, number];
+  /** návrh kóty polohy (dokótovat, „Doplnit“): od této souřadnice – dno drážky na čepu od protilehlé povrchové přímky čepu (d − t1, OPP1-14) */
+  from?: number;
+  /**
+   * poloha osy souosé s obalovým vnějším válcem: id položky jeho Ø – kóta toho Ø osu určuje (souosost, OPP1-17 / OPP1-23);
+   * celkový rozměr napříč osou obalového Ø (vlna 24, kolo 6 – vd1): splněn kótou toho Ø (rozměr jednou)
+   */
+  coax?: string;
+  /** velikost drážky: interval středů koncových oblouků – vzdálenost středů je rovnocenná celkové délce (OPP1-14) */
+  ctc?: [number, number];
+  /**
+   * velikost mezi dvěma hranami prvku (šířka / délka kapsy, výřezu, obrysu skici – RES6-VD2-KAPSA): kóta musí vést přes OBĚ hrany
+   * `span` (ne jen končit na jedné – polohová kóta se shodnou hodnotou velikost nesplní), nebo obě hrany spojí řetěz kót
+   * (navzájem, nebo každou se základnou / krajem dílu – souřadnicové kótování; dim-brep.ts brepMatch)
+   */
+  chain?: boolean;
+  /** šířka drážky: i R / Ø koncového oblouku (středy oblouků, osa, poloměr = polovina šířky); oblouky pak nejsou zaoblení „n× R“ */
+  arcEnds?: { centers: Vec3[]; dir: Vec3; r: number };
+  /** velikost: body na obou hranách (návrh kóty, když hrany nejsou proti sobě – obecný obrys) */
+  ends?: [Vec3, Vec3];
   /** poloha: souřadnice, na které může kóta končit (hrany / střed prvku) */
   at?: number[];
   /** bod prvku (pro návrh kóty „Přidat kótu“) */
@@ -68,6 +95,11 @@ export type DimReq = {
   hole?: { ka: 0 | 1 | 2; r: number; lo: number; hi: number; /** jiné díry (střed, poloměr) se stejnou souřadnicí na ose polohy – na téže osové čáře */ peers?: { c: Vec3; r: number }[] };
   /** jen hodnotou (bez geometrie) – dosavadní kontrola */
   byValue?: boolean;
+  /**
+   * kde položku hodnotou kótovat (vlna 24, stopa d): další rozměr díry (zahloubení – průměr, hloubka) na ose díry `c` ∥ `dir`
+   * se vstupem `entry` na ose díry; párování zůstává hodnotou, slouží jen návrhu kóty (`výkres dokótovat`, „Doplnit“)
+   */
+  hint?: { c: Vec3; dir: Vec3; entry?: number };
   functional?: boolean;
   /** předepsaná tolerance funkčního prvku */
   tol?: string;
@@ -80,8 +112,35 @@ export type DimReq = {
   why?: string;
   /** tolerance kót, které položku splňují ("" = bez tolerance) */
   tols?: string[];
+  /** id poznámek listu (kót, popisů), které položku splnily – R9c: polohová tolerance ⌖ platí jen pro skupinu, ke které je připojená */
+  anns?: string[];
   /** funkční položka: stav tolerance */
   tolState?: "ok" | "missing" | "differs";
+  /** R8 (vlna 24): položka z výsledného tělesa – plochy B-repu (F = index + 1) a druh (cad/dim-brep.ts) */
+  entity?: BrepRef;
+  /** geometrie ploch položky z tělesa (párování kóty s plochou) */
+  brepGeom?: BrepGeom;
+  /** pohled, kde položku kótovat (výpis „chybí …“, návrh kóty) */
+  view?: string;
+  /** úhlová položka (M1-18): osa šikmé díry, šikmá rovina, kužel – kóta úhlu s ramenem na prvku (cad/dim-angles.ts) */
+  ang?: AngReq;
+  /**
+   * poloha šikmé roviny (M1-18): souřadnice `c` na ose `k` rohu stopy roviny (uvnitř dílu; `o` = druhá souřadnice rohu) – určená,
+   * když ji kóty spojí se základnou (jako poloha roviny z tělesa); stačí jeden roh
+   */
+  oblPos?: { k: 0 | 1 | 2; c: number; o: { k: 0 | 1 | 2; c: number } }[];
+  /** průměr konce kužele (M1-18): střed konce na ose, osa, poloměr – návrh kóty „Ø“ přes površky v pohledu kolmém na osu */
+  coneEnd?: { c: Vec3; dir: Vec3; r: number };
+  /** Ø prolisu plechu (R4O1-10): středy kružnic Ø na ploše plechu (všechny prolisy prvku), osa – kóta / popis Ø na prolisu, ne hodnotou kdekoli */
+  form?: { centers: Vec3[]; dir: Vec3; r: number };
+  /**
+   * úhel šikmé plochy / kužele určený i délkami (R4O1-11, ISO 129-1 – alternativní okótování): sada je splněná, když jsou
+   * všechny souřadnice `coords` (rohy stopy plochy, konce kužele) kótami spojené se základnou / krajem dílu a položky `reqs`
+   * (průměry konců kužele) splněné; stačí jedna sada
+   */
+  angAlt?: { coords: { k: number; c: number }[]; reqs?: string[] }[];
+  /** úhel je určen délkami (R4O1-11) – je-li na listu i úhlová kóta bez závorky, je rozměr předurčen (R18b ⚠) */
+  byLengths?: boolean;
 };
 export type DimCompleteResult = {
   items: DimReq[];
@@ -93,6 +152,14 @@ export type DimCompleteResult = {
   unchecked: string[];
   /** kóty zapečené v pohledu (Auto / jen celkové) – polohy nejdou ověřit */
   baked: boolean;
+  /** R8 (vlna 24): položky odvozené z výsledného tělesa (B-rep listu); false = jen z historie prvků (bez výtahu tělesa) */
+  brep?: boolean;
+  /** R13: kóty s ručně přepsaným textem – na listu jsou, jako přítomné se nepočítají */
+  overridden?: { ann: string; text: string }[];
+  /** R4O1-11: úhel na listu kótou úhlu i délkami (předurčený rozměr bez závorky – R18b ⚠): položka, kóta úhlu */
+  overdet?: { item: string; label: string; ann: string }[];
+  /** R4O1-16: kóty / popisy na skryté hraně, která je v protilehlém pohledu listu viditelná (⚠): kóta, pohled, protilehlý pohled */
+  hidden?: { ann: string; view: string; alt: string }[];
   tol: {
     /** vyznačené funkční prvky (+ funkční rozměry listu) */
     marked: number;
@@ -118,13 +185,13 @@ const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", "
 const tolOf = (v: number) => Math.max(0.01, Math.abs(v) * 1e-4);
 const eq = (a: number, b: number) => Math.abs(a - b) <= tolOf(Math.max(Math.abs(a), Math.abs(b)));
 /** osa souřadnic, se kterou je vektor rovnoběžný (±), jinak null */
-function axisOf(v: Vec3): { k: 0 | 1 | 2; s: 1 | -1 } | null {
+export function axisOf(v: Vec3): { k: 0 | 1 | 2; s: 1 | -1 } | null {
   const k = [0, 1, 2].reduce((m, i) => (Math.abs(v[i]) > Math.abs(v[m]) ? i : m), 0) as 0 | 1 | 2;
   return Math.abs(v[k]) > 0.999 ? { k, s: v[k] > 0 ? 1 : -1 } : null;
 }
-const upOf = (c: { d: Vec3; x: Vec3 }) => cross(c.d, c.x);
+export const upOf = (c: { d: Vec3; x: Vec3 }) => cross(c.d, c.x);
 /** bod modelu → souřadnice pohledu (SVG, y dolů – jako drawing.ts `proj`) */
-const projQ = (c: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => [dot(p, c.x), -dot(p, upOf(c))];
+export const projQ = (c: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => [dot(p, c.x), -dot(p, upOf(c))];
 const near2 = (a: Vec2, b: Vec2, t: number) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= t;
 
 /* ───────────────────────── obálka z pohledů ───────────────────────── */
@@ -156,10 +223,16 @@ export function viewsBbox(views: readonly CheckView[]): [Vec3, Vec3] | null {
 /* ───────────────────────── kóty na listu jako fakta ───────────────────────── */
 
 /** délková kóta: osa modelu `k`, souřadnice konců `c1`, `c2`; `ko` = druhá osa v rovině pohledu a souřadnice konců na ní (`o1`, `o2`) – kde kóta leží */
-type LinFact = { i: number; k: 0 | 1 | 2; c1: number; c2: number; ko: 0 | 1 | 2 | null; o1: number; o2: number; /** souřadnice kótovací čáry na ose `ko` (kam vedou pomocné čáry; NaN = neznámá) */ line: number; tol: string; label: string; value: number; dia: boolean; ord: boolean };
-type CircFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; c: Vec2; r?: number; tip?: Vec2; value: number; kind: DimKind; count: number; depth: number[]; tol: string; label: string; tags?: { c: Vec2; r: number }[] };
-type CenterFact = { k: 0 | 1 | 2; c: number };
-type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: { c: Vec2; view: string; d: number }[]; texts: { kind: DimKind; value: number; text: string; count: number }[] };
+export type LinFact = { i: number; k: 0 | 1 | 2; c1: number; c2: number; ko: 0 | 1 | 2 | null; o1: number; o2: number; /** souřadnice kótovací čáry na ose `ko` (kam vedou pomocné čáry; NaN = neznámá) */ line: number; tol: string; label: string; value: number; dia: boolean; ord: boolean; /** pomocná kóta v závorce (ISO 129-1) – informativní, polohu neurčuje (vlna 24, kolo 4) */ aux?: boolean };
+export type CircFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; c: Vec2; r?: number; tip?: Vec2; value: number; kind: DimKind; count: number; depth: number[]; tol: string; label: string; tags?: { c: Vec2; r: number }[] };
+export type CenterFact = { k: 0 | 1 | 2; c: number };
+/** popis sražení „2× 1×45°“ (popis s odkazem nebo kóta s příponou „×45°“): délka, úhel, kam míří */
+export type ChamFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; tip: Vec2; value: number; ang: number; count: number; tol: string; label: string };
+/** kóta s ručně přepsaným textem (R13 – přepis není shoda): na listu je, ale jako přítomná se nepočítá */
+export type OverriddenDim = { i: number; ann: string; text: string };
+/** popis hloubky odebrání „↧8“ (kapsa, drážka – Chytré kóty u odebraného tvaru) v pohledu ve směru odebrání */
+export type DepthFact = { i: number; view: string; cam: { d: Vec3; x: Vec3 }; tip: Vec2; value: number };
+export type Facts = { lin: LinFact[]; circ: CircFact[]; centers: CenterFact[]; table: { c: Vec2; view: string; d: number }[]; texts: { kind: DimKind; value: number; text: string; count: number }[]; cham: ChamFact[]; overridden: OverriddenDim[]; depth: DepthFact[]; /** úhlové kóty (M1-18) */ ang: AngFact[] };
 
 const NUM = String.raw`(\d+(?:[.,]\d+)?)`;
 const num = (s: string) => parseFloat(s.replace(",", "."));
@@ -167,6 +240,7 @@ const num = (s: string) => parseFloat(s.replace(",", "."));
 export function annTolerance(a: DrawingAnnotation): string {
   if (a.type === "callout") return a.tol?.trim() ?? "";
   if (a.type !== "dim") return "";
+  if (a.tolerance) return fmtDimTol(a.tolerance); // R13: strukturované pole kóty (cad/dim-tol.ts)
   // přípona: stoupání závitu „×1,5“ na začátku a „)“ / „ (=90)“ na konci tvoří Chytré kóty – tolerance je mezi nimi
   let s = a.suffix ?? "";
   if (a.prefix === "M") s = s.replace(/^×\d+(?:[.,]\d+)?/, "");
@@ -174,6 +248,46 @@ export function annTolerance(a: DrawingAnnotation): string {
   if (s) return s;
   return a.text && /[±+\-−]\s*\d|\b[A-Za-z]{1,2}\d{1,2}\b/.test(a.text) ? a.text.trim() : "";
 }
+/**
+ * R13: kóta, jejíž hodnotu nahradil ručně zapsaný text s číslem („50“, „Ø30 H7“, „(120)“) – hodnota nepochází z modelu.
+ * Text s „<>“ (hodnota z modelu + doplněk) přepisem není; text bez čísla řeší D2 (`dimTextHidesValue`).
+ */
+export function dimTextOverrides(a: DrawingAnnotation, value?: number): boolean {
+  if (a.type !== "dim") return false;
+  const t = (a.text ?? "").trim();
+  // číslo i z číslic jiných písem / indexů / písmen podobných číslici („l2O“ – R4O1-3)
+  if (t && !t.includes("<>") && /\d/.test(shopReading(t).s)) return true;
+  // vlna 24, kolo 4 (R13): číslice v předponě / příponě / kolem „<>“ mění čtenou hodnotu („1“ + 20 = „120“, „800“, „1<>“)
+  return dimAffixes(a, value).stray.length > 0;
+}
+
+/** měřená hodnota kóty z jejích bodů (bez pohledu – souřadnice poznámky jsou mm modelu); úhel neznámý → undefined */
+function dimAnnValue(a: DrawingAnnotation): number | undefined {
+  if (a.type !== "dim" || a.view === "sheet") return undefined;
+  if (a.kind === "diameter") return 2 * a.r;
+  if (a.kind === "radius") return a.r;
+  if (a.kind === "angle" || !("a" in a)) return undefined;
+  return a.kind === "horizontal" ? Math.abs(a.b[0] - a.a[0]) : a.kind === "vertical" ? Math.abs(a.b[1] - a.a[1]) : Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]);
+}
+
+/** popis sražení: „1×45°“, „4× 0,5×45°“ (popis s odkazem) nebo délková kóta s příponou „×45°“ */
+function chamFact(a: DrawingAnnotation, i: number, view: string, cam: { d: Vec3; x: Vec3 }): ChamFact | null {
+  if (a.type === "callout") {
+    const first = a.lines[0] ?? "";
+    const m = new RegExp(`^\\s*(?:(\\d+)\\s*×\\s+)?${NUM}\\s*[×x]\\s*${NUM}\\s*°`).exec(first);
+    if (!m) return null;
+    return { i, view, cam, tip: a.tip, value: num(m[2]), ang: num(m[3]), count: m[1] ? Number(m[1]) : 1, tol: annTolerance(a), label: first.trim() };
+  }
+  if (a.type === "dim" && "a" in a && a.kind !== "angle") {
+    const m = new RegExp(`^×\\s*${NUM}\\s*°`).exec((a.suffix ?? "").trim());
+    if (!m) return null;
+    const value = Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]);
+    const cnt = /^(\d+)\s*×\s/.exec(a.prefix ?? "");
+    return { i, view, cam, tip: [(a.a[0] + a.b[0]) / 2, (a.a[1] + a.b[1]) / 2], value, ang: num(m[1]), count: cnt ? Number(cnt[1]) : 1, tol: "", label: `${fmt(value)}${a.suffix}` };
+  }
+  return null;
+}
+
 /** popisek kóty na listu (hodnota s předponou) – bez jádra */
 function factLabel(a: DrawingAnnotation, value: number): string {
   if (a.type === "callout") return a.lines.join(" ");
@@ -183,7 +297,7 @@ function factLabel(a: DrawingAnnotation, value: number): string {
 
 /** Fakta kót listu: délkové kóty (osa modelu + souřadnice konců), kružnice a popisy (střed v pohledu), osy souměrnosti, tabulka děr. */
 export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAnnotation[], holeRows: readonly CheckHoleRow[] = [], bakedTexts: readonly { s: string; layer?: string }[] = []): Facts {
-  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [] };
+  const f: Facts = { lin: [], circ: [], centers: [], table: holeRows.map((r) => ({ c: r.c, view: r.view, d: r.d })), texts: [], cham: [], overridden: [], depth: [], ang: [] };
   anns.forEach((a, i) => {
     const v = views.find((x) => x.key === a.view);
     const cam = v?.cam;
@@ -192,6 +306,25 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
     const up = axisOf(upOf(cam));
     // D2 (vlna 23): kóta, jejíž text nahradil hodnotu slovy („Odmastit“), rozměr na listu neukazuje – velikost nepokrývá
     if (dimTextHidesValue(a)) return;
+    // R13 (vlna 24): ručně přepsaný text kóty s číslem (bez „<>“ = hodnota z modelu) není hodnota z modelu – kóta se jako
+    // přítomná nepočítá (ani když číslo náhodou sedí: po změně modelu by lhalo) a výsledek ji vypíše
+    if (dimTextOverrides(a, dimAnnValue(a))) {
+      f.overridden.push({ i, ann: a.id, text: dimShownText(a, dimAnnValue(a) ?? 0).trim() });
+      return;
+    }
+    // úhlová kóta (M1-18): ramena a hodnota z geometrie kóty – položky úhlu osy díry, šikmé roviny a kužele
+    if (a.type === "dim" && a.kind === "angle") {
+      const af = angFactOf(a, i, annTolerance(a), (v) => factLabel(a, v));
+      if (af) f.ang.push(af);
+      return;
+    }
+    if (a.type === "callout" || (a.type === "dim" && /×\s*\d+(?:[.,]\d+)?\s*°/.test(a.suffix ?? ""))) {
+      const ch = chamFact(a, i, a.view, cam);
+      if (ch) {
+        f.cham.push(ch);
+        if (a.type === "callout") return;
+      }
+    }
     if (a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical" || a.kind === "aligned")) {
       let dir: "h" | "v" | null = a.kind === "horizontal" ? "h" : a.kind === "vertical" ? "v" : null;
       if (!dir && a.kind === "aligned") dir = Math.abs(a.b[1] - a.a[1]) < 1e-6 ? "h" : Math.abs(a.b[0] - a.a[0]) < 1e-6 ? "v" : null;
@@ -207,7 +340,7 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       // kótovací čára: odsazení [mm listu] od prvního bodu (jako drawing.ts – vodorovná y = a.y + odsazení, svislá x = a.x + …)
       const sc = v?.s;
       const line = sc && a.kind !== "aligned" ? wo(dir === "h" ? [a.a[0], a.a[1] + a.offset / sc] : [a.a[0] + a.offset / sc, a.a[1]]) : NaN;
-      f.lin.push({ i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord });
+      f.lin.push({ i, k: A.k, c1, c2, ko: O?.k ?? null, o1: wo(a.a), o2: wo(a.b), line, tol: annTolerance(a), label: factLabel(a, value), value, dia: /^[ØM⌀]/.test(a.prefix ?? "") || /^[ØM⌀]/.test(a.text ?? ""), ord: !!a.ord, ...(isAuxDim(a) ? { aux: true } : {}) });
       return;
     }
     if (a.type === "dim" && (a.kind === "diameter" || a.kind === "radius")) {
@@ -221,13 +354,24 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       const cnt = /^\s*(\d+)\s*×\s/.exec(first);
       const body = first.replace(/^\s*\d+\s*×\s+/, "").replace(/^\s*[⌴⌵]\s*/, "");
       const m = new RegExp(`^([ØøM⌀R])\\s*${NUM}`).exec(body);
-      if (!m) return;
+      if (!m) {
+        // samotná hloubka odebrání „↧8“ (kapsa, drážka): dno leží o hodnotu pod plochou, kterou pohled vidí (brepMatch)
+        const dm = new RegExp(`^↧\\s*${NUM}$`).exec(first.trim());
+        if (dm && a.lines.length === 1 && a.tip) f.depth.push({ i, view: a.view, cam, tip: a.tip, value: num(dm[1]) });
+        return;
+      }
       const kind: DimKind = m[1] === "M" ? "thread" : m[1] === "R" ? "rad" : "dia";
       const depth = a.lines.flatMap((l) => [...l.matchAll(new RegExp(`(?:hl\\.|↧)\\s*${NUM}`, "g"))].map((x) => num(x[1])));
       f.circ.push({ i, view: a.view, cam, c: a.circle?.c ?? a.tip, r: a.circle?.r, tip: a.tip, value: num(m[2]), kind, count: cnt ? Number(cnt[1]) : 1, depth, tol: annTolerance(a), label: a.lines.join(" "), ...(a.tags?.length ? { tags: a.tags } : {}) });
+      // vrták jádra v popisu závitu „M8-6H ↧12 / Ø6,8 ↧16“ (za lomítkem nebo na dalším řádku) je i Ø válce s hloubkou: závit
+      // v odebraném válci – kontrola z tělesa (vlna 24) chce Ø vrtáku a dno díry; kružnice popisu je jmenovitá, proto bez poloměru
+      const drillRe = new RegExp(`^\\s*[Øø⌀]\\s*${NUM}(?:\\s*(?:↧|hl\\.)\\s*${NUM})?`);
+      const drill = kind === "thread" ? [body.split("/").slice(1).join("/"), ...a.lines.slice(1)].map((s) => drillRe.exec(s)).find((x) => !!x) : null;
+      if (drill) f.circ.push({ i, view: a.view, cam, c: a.circle?.c ?? a.tip, tip: a.tip, value: num(drill[1]), kind: "dia", count: cnt ? Number(cnt[1]) : 1, depth: drill[2] ? [num(drill[2])] : [], tol: annTolerance(a), label: a.lines.join(" "), ...(a.tags?.length ? { tags: a.tags } : {}) });
       return;
     }
-    if (a.type === "centerline") {
+    // značka středu oblouku (R16) není osa souměrnosti – polohu prvků neurčuje
+    if (a.type === "centerline" && !a.mark) {
       if (Math.abs(a.a[1] - a.b[1]) < 1e-6 && up) f.centers.push({ k: up.k, c: -a.a[1] * up.s });
       else if (Math.abs(a.a[0] - a.b[0]) < 1e-6 && ax) f.centers.push({ k: ax.k, c: a.a[0] * ax.s });
     }
@@ -243,6 +387,11 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
   for (const x of f.lin) {
     if (x.ord || x.dia) continue;
     const j = f.texts.findIndex((t) => t.kind === "lin" && Math.abs(t.value - x.value) <= Math.max(0.01, Math.abs(x.value) * 1e-4));
+    if (j >= 0) f.texts.splice(j, 1);
+  }
+  // R13: text přepsané kóty se hodnotou nepáruje ani jako text listu
+  for (const o of f.overridden) {
+    const j = f.texts.findIndex((t) => t.text.includes(o.text));
     if (j >= 0) f.texts.splice(j, 1);
   }
   return f;
@@ -263,14 +412,151 @@ function addReq(c: Ctx, r: Omit<DimReq, "status">): DimReq | null {
   return x;
 }
 
-/** bod skici (u; v) ve 3D na základní rovině (jako replicad makePlane / drawing-dims `sketchPoint`); obecná rovina → null */
+/** bod skici (u; v) ve 3D (jako replicad makePlane / drawing-dims `sketchPoint`) – i obecná rovina (skica na ploše, počátek + normála) */
 function sketchPt(pl: Extract<Feature, { type: "sketch" }>["plane"], u: number, v: number): Vec3 | null {
-  if (pl.kind === "custom") return null;
+  if (pl.kind === "custom") return toWorld(pl, [u, v]);
   if (pl.name === "XY") return [u, v, pl.offset];
   if (pl.name === "XZ") return [u, -pl.offset, v];
   return [pl.offset, u, v];
 }
-const planeAxes = (pl: Extract<Feature, { type: "sketch" }>["plane"]): [0 | 1 | 2, 0 | 1 | 2] | null => (pl.kind === "custom" ? null : pl.name === "XY" ? [0, 1] : pl.name === "XZ" ? [0, 2] : [1, 2]);
+/**
+ * osy modelu, ve kterých leží osy skici (u, v); obecná rovina (skica na ploše, `skica počátek … normála …`) jen když její osy
+ * leží v osách modelu (rovina rovnoběžná se základní, kolo 7b – dřív každá obecná rovina „nezkontrolováno“); šikmá → null
+ */
+const planeAxes = (pl: Extract<Feature, { type: "sketch" }>["plane"]): [0 | 1 | 2, 0 | 1 | 2] | null => {
+  if (pl.kind !== "custom") return pl.name === "XY" ? [0, 1] : pl.name === "XZ" ? [0, 2] : [1, 2];
+  const b = planeBasis(pl);
+  const ax = axisOf(b.x);
+  const ay = axisOf(b.y);
+  return ax && ay && ax.k !== ay.k ? [ax.k, ay.k] : null;
+};
+
+type SketchF = Extract<Feature, { type: "sketch" }>;
+/** konce drážky: středy koncových oblouků (3D), osa oblouků = normála skici, poloměr = polovina šířky */
+function slotEnds(pl: SketchF["plane"], e: { cx: number; cy: number; width: number }, axes: [0 | 1 | 2, 0 | 1 | 2], turned: boolean, L: number): NonNullable<DimReq["arcEnds"]> | undefined {
+  const kn = ([0, 1, 2] as const).find((k) => !axes.includes(k))!;
+  const dir: Vec3 = [0, 0, 0];
+  dir[kn] = 1;
+  const pts = (turned ? [[e.cx, e.cy - L], [e.cx, e.cy + L]] : [[e.cx - L, e.cy], [e.cx + L, e.cy]]).map(([u, v]) => sketchPt(pl, u, v));
+  if (pts.some((x) => !x)) return undefined;
+  return { centers: pts as Vec3[], dir, r: e.width / 2 };
+}
+/** obálka oblouku třemi body (a → c přes b) ve skice; null = body na přímce */
+function arcBox(a: Vec2, b: Vec2, c: Vec2): [Vec2, Vec2] | null {
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  if (Math.abs(d) < 1e-12) return null;
+  const s = (p: Vec2) => p[0] * p[0] + p[1] * p[1];
+  const ux = (s(a) * (b[1] - c[1]) + s(b) * (c[1] - a[1]) + s(c) * (a[1] - b[1])) / d;
+  const uy = (s(a) * (c[0] - b[0]) + s(b) * (a[0] - c[0]) + s(c) * (b[0] - a[0])) / d;
+  const r = Math.hypot(a[0] - ux, a[1] - uy);
+  const T = 2 * Math.PI;
+  const ang = (p: Vec2) => Math.atan2(p[1] - uy, p[0] - ux);
+  const md = (x: number) => ((x % T) + T) % T;
+  const sb = md(ang(b) - ang(a));
+  const sc = md(ang(c) - ang(a));
+  // proti směru hodin z a do c, když b leží mezi nimi; jinak po směru (= proti směru z c do a)
+  const on = (t: number) => (sb < sc ? md(t - ang(a)) <= sc : md(t - ang(c)) <= md(ang(a) - ang(c)));
+  const pts: Vec2[] = [a, c];
+  for (const t of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) if (on(t)) pts.push([ux + r * Math.cos(t), uy + r * Math.sin(t)]);
+  return [
+    [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1]))],
+    [Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))],
+  ];
+}
+/**
+ * Celkové rozměry obecných obrysů skici (RES6-VD2-KAPSA): uzavřené obrysy z lomených čar, úseček a oblouků (spojené konci);
+ * na ose skici, kde OBA krajní body obálky obrysu leží na rovné straně kolmé na osu (stěna – kóta má kam vést), vrátí interval
+ * v souřadnicích modelu a body na obou krajních stranách (návrh kóty). Obrys se splinem / elipsou se vynechá.
+ */
+function profileExtents(pl: SketchF["plane"], ents: readonly SketchEntity[], axes: [0 | 1 | 2, 0 | 1 | 2]): { id: string; k: 0 | 1 | 2; lo: number; hi: number; ends: [Vec3, Vec3]; long: boolean }[] {
+  type Seg = { a: Vec2; b: Vec2 };
+  const items = ents.filter((e) => !e.construction && (e.type === "polyline" || e.type === "line" || e.type === "arc"));
+  const key = (p: Vec2) => `${p[0].toFixed(4)}:${p[1].toFixed(4)}`;
+  const parent = items.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const endsOf = (e: SketchEntity): Vec2[] => (e.type === "line" ? [e.a, e.b] : e.type === "arc" ? [e.a, e.c] : e.type === "polyline" && !e.closed && e.points.length ? [e.points[0], e.points[e.points.length - 1]] : []);
+  const at = new Map<string, number[]>();
+  items.forEach((e, i) => endsOf(e).forEach((p) => at.set(key(p), [...(at.get(key(p)) ?? []), i])));
+  for (const ids of at.values()) for (const i of ids.slice(1)) parent[find(i)] = find(ids[0]);
+  const groups = new Map<number, number[]>();
+  items.forEach((_, i) => groups.set(find(i), [...(groups.get(find(i)) ?? []), i]));
+  const out: ReturnType<typeof profileExtents> = [];
+  for (const g of groups.values()) {
+    const es = g.map((i) => items[i]);
+    // uzavřený: jediná uzavřená lomená čára, nebo každý konec sdílí právě dvě entity skupiny
+    const closed = es.length === 1 ? es[0].type === "polyline" && es[0].closed : es.every((e) => e.type !== "polyline" || !e.closed) && [...at.entries()].filter(([, ids]) => ids.some((i) => g.includes(i))).every(([, ids]) => ids.length === 2);
+    if (!closed) continue;
+    const segs: Seg[] = [];
+    const pts: Vec2[] = [];
+    let ok = true;
+    for (const e of es) {
+      if (e.type === "line") {
+        segs.push({ a: e.a, b: e.b });
+        pts.push(e.a, e.b);
+      } else if (e.type === "polyline") {
+        const n = e.points.length;
+        for (let i = 0; i < n - (e.closed ? 0 : 1); i++) segs.push({ a: e.points[i], b: e.points[(i + 1) % n] });
+        pts.push(...e.points);
+      } else if (e.type === "arc") {
+        const bx = arcBox(e.a, e.b, e.c);
+        if (!bx) ok = false;
+        else pts.push(...bx);
+      }
+    }
+    if (!ok || pts.length < 3) continue;
+    const lo2: Vec2 = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1]))];
+    const hi2: Vec2 = [Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))];
+    const span2 = [hi2[0] - lo2[0], hi2[1] - lo2[1]];
+    for (const j of [0, 1] as const) {
+      const wall = (c: number) => segs.find((s) => Math.abs(s.a[j] - c) < 1e-6 && Math.abs(s.b[j] - c) < 1e-6 && Math.abs(s.a[1 - j] - s.b[1 - j]) > 1e-6);
+      const s0 = wall(lo2[j]);
+      const s1 = wall(hi2[j]);
+      if (!s0 || !s1) continue;
+      const mid = (s: Seg) => sketchPt(pl, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2);
+      const P0 = mid(s0);
+      const P1 = mid(s1);
+      if (!P0 || !P1) continue;
+      const k = axes[j];
+      const [A, B] = P0[k] <= P1[k] ? [P0, P1] : [P1, P0];
+      const long = span2[j] > span2[1 - j] + 1e-6 || (Math.abs(span2[j] - span2[1 - j]) <= 1e-6 && j === 0);
+      out.push({ id: es[0].id, k, lo: A[k], hi: B[k], ends: [A, B], long });
+    }
+  }
+  return out;
+}
+
+/**
+ * Dno neprůchozího odebrání ze skici (kapsa, drážka, výřez do hloubky): položka polohy roviny dna z tělesa („poloha plochy
+ * F11 – Z 12“) jmenuje i hloubku – „… (dno Vysunutí 1 – hloubka 8)“ (RES6-VD2-KAPSA: hloubka je velikost kapsy, list bez
+ * ní je ✗ s položkou, která ji jmenuje). Párování se nemění (dno spojené kótami s krajem dílu / základnou).
+ */
+function floorLabels(doc: CadDoc, reqs: DimReq[], bbox: [Vec3, Vec3] | null): void {
+  if (!bbox) return;
+  for (const f of doc.features) {
+    if (f.suppressed || f.type !== "extrude" || f.mode !== "cut" || f.from || f.dir || f.extent2) continue;
+    const ek = f.extent?.kind ?? "blind";
+    if (ek !== "blind" && ek !== "midPlane") continue;
+    const d = f.extent && "d" in f.extent ? f.extent.d : f.distance;
+    const sk = doc.features.find((x): x is SketchF => x.type === "sketch" && x.id === f.sketchId);
+    if (!sk || !(d > 0) || !planeAxes(sk.plane)) continue;
+    const pl = sk.plane;
+    const n0: Vec3 = pl.kind === "custom" ? pl.normal : pl.name === "XY" ? [0, 0, 1] : pl.name === "XZ" ? [0, -1, 0] : [1, 0, 0];
+    const ax = axisOf(n0);
+    const o = sketchPt(pl, 0, 0);
+    if (!ax || !o) continue;
+    const k = ax.k;
+    const ts = f.symmetric || ek === "midPlane" ? [-d / 2, d / 2] : [0, f.reverse ? -d : d];
+    const cs = ts.map((t) => o[k] + ax.s * t);
+    const inside = cs.filter((c) => c > bbox[0][k] + tolOf(c) && c < bbox[1][k] - tolOf(c));
+    if (inside.length !== 1) continue;
+    const floor = inside[0];
+    const other = cs.find((c) => c !== floor)!;
+    const depth = Math.abs(floor - Math.min(Math.max(other, bbox[0][k]), bbox[1][k]));
+    const q = reqs.find((x) => x.kind === "pos" && x.entity?.t === "plane" && x.id.startsWith("brep:plane:") && x.axis === k && eq(x.value, floor));
+    const tag = tr("(dno {0} – hloubka {1})", f.name, fmt(depth));
+    if (q && !q.label.includes(tag)) q.label = `${q.label} ${tag}`;
+  }
+}
 
 /** interval [lo, hi] na ose k leží uvnitř obálky (neprochází, nedotýká se hrany) */
 const interior = (bbox: [Vec3, Vec3] | null, k: number, lo: number, hi: number) => !!bbox && lo > bbox[0][k] + tolOf(lo) && hi < bbox[1][k] - tolOf(hi);
@@ -425,18 +711,54 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         if (g.dir && dir && Math.abs(dot(g.dir, dir)) < 0.999) g.dir = null;
         groups.set(key, g);
         const ax = dir ? axisOf(dir) : null;
-        if (!ax) {
-          c.unchecked.push(tr("poloha {0} (šikmá osa díry)", f.name));
+        if (!dir) {
+          c.unchecked.push(tr("poloha {0} (osa díry zadaná odkazem)", f.name));
           break;
         }
-        const ring = circularOf(doc, f, ax.k);
+        // šikmá díra (směr vektorem, kolo 7b – dřív celá „nezkontrolováno“): poloha BODU VSTUPU v osách kolmých na převládající
+        // složku směru (vrtá se z plochy kolmé na ni); úhel osy kontrola kót nečte – vypíše se jako nezkontrolovaný
+        const ka: 0 | 1 | 2 = ax ? ax.k : ([0, 1, 2] as const).reduce((m, k) => (Math.abs(dir[k]) > Math.abs(dir[m]) ? k : m), 0 as 0 | 1 | 2);
+        // M1-18: úhel osy šikmé díry (směr ve dvou osách modelu) je položka – kóta úhlu s ramenem na ose díry v pohledu, kde
+        // osa leží v rovině pohledu (dřív jen „nezkontrolováno“); složený úhel (osa šikmo ke všem třem osám) kontrola nečte
+        if (!ax && dir.filter((x) => Math.abs(x) > 1e-6).length === 2) {
+          const q: AngReq = { kind: "axis", pts: seeds.length ? seeds : [f.position], dir };
+          addReq(c, { id: `holeang:${f.id}`, kind: "size", label: angLabel(q, f.name), source: f.name, featureId: f.id, dim: "ang", value: angNominal(q).value, ang: q });
+        } else if (!ax) {
+          // R4O1-6: složený úhel (osa šikmo ke všem třem osám) – směr osy určí poloha VÝSTUPNÍHO bodu osy (díra skrz: průsečík
+          // s plochou obálky, slepá: střed dna) spolu s polohou vstupu; dřív jen „nezkontrolováno“ a list bez směru díry HOTOVO
+          const depth = f.depth > 0 ? f.depth : undefined;
+          seeds.forEach((p, si) => {
+            let t = depth;
+            let ke: 0 | 1 | 2 | undefined;
+            if (t === undefined && bbox)
+              for (const k of [0, 1, 2] as const) {
+                if (Math.abs(dir[k]) < 1e-9) continue;
+                const tk = ((dir[k] > 0 ? bbox[1][k] : bbox[0][k]) - p[k]) / dir[k];
+                if (tk > 1e-6 && (t === undefined || tk < t)) {
+                  t = tk;
+                  ke = k;
+                }
+              }
+            if (t === undefined) return;
+            const q = add(p, mul(dir, t));
+            for (const k of [0, 1, 2] as const) {
+              if (k === ke) continue;
+              if (ke === undefined && k === ka) continue;
+              addReq(c, { id: `holeexit:${f.id}:${si}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2} (výstup osy díry se složeným úhlem)", f.name, AXN[k], fmt(q[k])), source: f.name, featureId: f.id, dim: "lin", value: q[k], axis: k, at: [q[k]], point: q });
+            }
+          });
+        }
+        const ring = ax ? circularOf(doc, f, ax.k) : null;
         seeds.forEach((p, si) => {
           for (const k of [0, 1, 2] as const) {
-            if (k === ax.k) continue;
-            const pcd = ring ? pcdFor(ring, p, k, ax.k) : null;
-            const r = (f.kind === "tapped" && f.thread ? (threadByName(f.thread)?.d ?? f.diameter) : f.diameter) / 2;
-            const hole = { ka: ax.k, r, lo: bbox ? bbox[0][ax.k] : -Infinity, hi: bbox ? bbox[1][ax.k] : Infinity };
-            addReq(c, { id: `holepos:${f.id}:${si}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", f.name, AXN[k], fmt(p[k])), source: f.name, featureId: f.id, dim: "lin", value: p[k], axis: k, at: [p[k]], point: p, hole, ...(pcd ? { pcd } : {}) });
+            if (k === ka) continue;
+            const pcd = ring ? pcdFor(ring, p, k, ka) : null;
+            const r0 = (f.kind === "tapped" && f.thread ? (threadByName(f.thread)?.d ?? f.diameter) : f.diameter) / 2;
+            // vstup šikmé díry je v pohledu podél převládající osy elipsa – poloosa r / cos(úhlu)
+            const r = ax ? r0 : r0 / Math.max(0.2, Math.abs(dir[ka]));
+            const hole = { ka, r, lo: bbox ? bbox[0][ka] : -Infinity, hi: bbox ? bbox[1][ka] : Infinity };
+            const label = ax ? tr("poloha {0} – {1} {2}", f.name, AXN[k], fmt(p[k])) : tr("poloha {0} – {1} {2} (vstup šikmé díry)", f.name, AXN[k], fmt(p[k]));
+            addReq(c, { id: `holepos:${f.id}:${si}:${k}`, kind: "pos", label, source: f.name, featureId: f.id, dim: "lin", value: p[k], axis: k, at: [p[k]], point: p, hole, ...(pcd ? { pcd } : {}) });
           }
         });
         break;
@@ -446,7 +768,7 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
         if (!sk) break;
         const axes = planeAxes(sk.plane);
         if (!axes) {
-          if (f.mode === "cut" || cutTool) c.unchecked.push(tr("poloha {0} (skica v obecné rovině)", f.name));
+          if (f.mode === "cut" || cutTool) c.unchecked.push(tr("poloha {0} (skica v šikmé rovině – kontrola poloh je jen v osách modelu)", f.name));
           break;
         }
         let general = false;
@@ -463,17 +785,64 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
               continue;
             }
             const turned = Math.round(ang / 90) % 2 !== 0;
-            const w0 = e.type === "rect" ? e.w : e.length + e.width;
+            // drážka: `length` je CELKOVÁ délka (sketch.ts – středy oblouků ±(length − width)/2); dřív se k ní přičítala šířka
+            // a poloha drážky vyšla o šířku vedle (OPP1-14: „poloha X 39“ u drážky 43…73)
+            const w0 = e.type === "rect" ? e.w : e.length;
             const h0 = e.type === "rect" ? e.h : e.width;
             const half = turned ? [h0 / 2, w0 / 2] : [w0 / 2, h0 / 2];
+            // drážka: středy koncových oblouků (osa drážky podél `along`) – poloha drážky i kótou ke středu oblouku
+            const L = e.type === "slot" ? Math.max(0, (e.length - e.width) / 2) : 0;
             axes.forEach((k, j) => {
               const lo = p[k] - half[j];
               const hi = p[k] + half[j];
-              if (interior(bbox, k, lo, hi)) addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", f.name, AXN[k], fmt(lo)), source: f.name, featureId: f.id, dim: "lin", value: lo, axis: k, at: [lo, hi, p[k]], span: [lo, hi], point: p });
+              if (!interior(bbox, k, lo, hi)) return;
+              const along = turned ? j === 1 : j === 0;
+              const at = e.type === "slot" && along && L > 1e-6 ? [lo, hi, p[k], p[k] - L, p[k] + L] : [lo, hi, p[k]];
+              addReq(c, { id: `skpos:${f.id}:${e.id}:${k}`, kind: "pos", label: tr("poloha {0} – {1} {2}", f.name, AXN[k], fmt(lo)), source: f.name, featureId: f.id, dim: "lin", value: lo, axis: k, at, span: [lo, hi], point: p });
+              // R8 (OPP1-14): délka drážky (pro pero) podél její osy – celková, nebo vzdálenost středů koncových oblouků
+              if (e.type === "slot" && along) {
+                if (L > 1e-6) addReq(c, { id: `sklen:${f.id}:${e.id}`, kind: "size", label: tr("délka drážky {0} – {1}", f.name, fmt(e.length)), source: f.name, featureId: f.id, dim: "lin", value: e.length, axis: k, span: [lo, hi], ctc: [p[k] - L, p[k] + L], point: p });
+                return;
+              }
+              // R8 (vlna 24, kolo 7 – RES6-VD2-KAPSA): šířka / délka obdélníku a šířka drážky jsou položky VELIKOSTI. Dřív je
+              // nahradilo těleso (`v:` hodnotou → replacedByBrep) a roviny stěn přeskočila poloha `skpos` (at = obě hrany) – list
+              // bez kót 50 a 30 kapsy prošel. Poloha (`skpos`) tuto kótu nebere (`isOwn`), velikost polohovou kótu taky ne
+              // (kóta přes obě hrany, nebo řetěz, který obě hrany spojí – `chain`, dim-brep.ts brepMatch).
+              const v = hi - lo;
+              const other = 2 * half[1 - j];
+              const ends = e.type === "slot" ? slotEnds(sk.plane, e, axes, turned, L) : undefined;
+              const label = e.type === "slot" ? tr("šířka drážky {0} – {1}", f.name, fmt(v)) : v > other + 1e-6 || (Math.abs(v - other) <= 1e-6 && j === 0) ? tr("délka {0} – {1} {2}", f.name, AXN[k], fmt(v)) : tr("šířka {0} – {1} {2}", f.name, AXN[k], fmt(v));
+              addReq(c, { id: `sksize:${f.id}:${e.id}:${k}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: v, axis: k, span: [lo, hi], point: p, chain: true, ...(ends ? { arcEnds: ends } : {}) });
             });
           } else if (e.type !== "line" && e.type !== "point") general = true;
         }
+        // obecný obrys (lomená čára, úsečky, oblouky): celková délka a šířka obrysu jsou položky velikosti, když krajní strany
+        // jsou rovné stěny kolmé na osu (polohy stěn žádá těleso – „poloha plochy …“); RES6-VD2-KAPSA
+        for (const x of profileExtents(sk.plane, sk.entities, axes)) {
+          if (!interior(bbox, x.k, x.lo, x.hi)) continue;
+          const label = x.long ? tr("délka obrysu {0} – {1} {2}", f.name, AXN[x.k], fmt(x.hi - x.lo)) : tr("šířka obrysu {0} – {1} {2}", f.name, AXN[x.k], fmt(x.hi - x.lo));
+          addReq(c, { id: `skext:${f.id}:${x.id}:${x.k}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: x.hi - x.lo, axis: x.k, span: [x.lo, x.hi], point: x.ends[0], ends: x.ends, chain: true });
+        }
         if (general && (f.mode === "cut" || cutTool)) c.unchecked.push(tr("poloha obecného obrysu {0} (lomená čára, oblouk, spline)", f.name));
+        break;
+      }
+      case "thread":
+      case "ext": {
+        // R8 (vlna 24, kolo 4 – VER-R8 / REG-1-1): závit má dva rozměry – označení (Ø, párování hodnotou výše) a DÉLKU podél osy;
+        // dřív se délka nevyžadovala a list bez ní prošel jako HOTOVO
+        const tv = threadOfFeature(f);
+        if (!tv || !(tv.length > 0)) break;
+        const dd = tv.dirDef;
+        const pl = (f.type === "thread" ? placementOf(f) : null) ?? { position: tv.position, dir: dd?.kind === "vector" ? unit(dd.v) : dd?.kind === "axis" ? AXV[dd.axis] : (AXV[tv.axis ?? "Z"] ?? ([0, 0, 1] as Vec3)) };
+        const ax = axisOf(pl.dir);
+        const label = tr("délka závitu {0} – {1}", threadLabel(tv.designation), fmt(tv.length));
+        if (!ax) {
+          addReq(c, { id: `thrlen:${f.id}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: tv.length, byValue: true });
+          break;
+        }
+        const a = pl.position[ax.k];
+        const b = a + ax.s * tv.length;
+        addReq(c, { id: `thrlen:${f.id}`, kind: "size", label, source: f.name, featureId: f.id, dim: "lin", value: tv.length, axis: ax.k, span: [Math.min(a, b), Math.max(a, b)], point: [...pl.position] as Vec3 });
         break;
       }
       default:
@@ -513,7 +882,8 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
     if (f.depth > 0) addReq(c, { id: `holedepth:${gi}`, kind: "size", label: tr("{0} (hloubka díry)", fmt(f.depth)), source: names, featureId: f.id, dim: "lin", value: f.depth, holes, ...(ax ? { axis: ax.k } : {}), point: g.centers[0] });
     // zahloubení, vrták závitu…: dosavadní očekávání hodnotou (bez hlavního průměru a hloubky)
     const more = expectedDims({ ...doc, features: [f] }, null, { aux: { cut: new Set(), skip: new Set(), bodies: [] } }).slice(1).filter((e) => e.label !== tr("{0} (hloubka díry)", fmt(f.depth)));
-    more.forEach((e, i) => addReq(c, { id: `holex:${gi}:${i}`, kind: "size", label: e.label, source: names, featureId: f.id, dim: e.kind, value: e.value, byValue: true }));
+    const hint = { c: g.centers[0], dir, ...(entry ? { entry: entry[0] } : {}) };
+    more.forEach((e, i) => addReq(c, { id: `holex:${gi}:${i}`, kind: "size", label: e.label, source: names, featureId: f.id, dim: e.kind, value: e.value, byValue: true, hint }));
     gi++;
   }
   return { reqs: c.reqs, aux: aux.bodies, unchecked: c.unchecked };
@@ -555,6 +925,42 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     if (why) q.why = why;
     if (tols.length) q.tols = tols;
   };
+  // úhel (M1-18): úhlová kóta s ramenem na prvku v pohledu, kde je úhel vidět skutečně (cad/dim-angles.ts)
+  if (q.ang) {
+    const hit = angMatch(q.ang, f.ang, views);
+    if (hit) {
+      take(hit.i, hit.tol);
+      return done("ok");
+    }
+    const vs = angViews(q.ang, views);
+    if (vs.length) q.view = vs[0];
+    return done("missing", vs.length ? undefined : angNoViewWhy(q.ang));
+  }
+  // Ø prolisu (R4O1-10): popis / kóta Ø v pohledu podél osy se středem nebo šipkou na prolisu, nebo délková kóta „Ø“ přes osu
+  // z boku – počet kusů z „2× Ø12“ (jinak by Ø10 lemu díry vedle splnil i Ø10 prolisu hodnotou)
+  if (q.form) {
+    const fm = q.form;
+    let have = 0;
+    for (const x of f.circ) {
+      if (x.kind !== "dia" || !eq(x.value, q.value) || Math.abs(dot(x.cam.d, fm.dir)) < 0.999) continue;
+      const on = fm.centers.some((c) => {
+        const pc = projQ(x.cam, c);
+        return (x.r !== undefined && Math.hypot(x.c[0] - pc[0], x.c[1] - pc[1]) < 0.05) || (!!x.tip && Math.hypot(x.tip[0] - pc[0], x.tip[1] - pc[1]) <= fm.r + 1);
+      });
+      if (!on) continue;
+      have += x.count;
+      take(x.i, x.tol);
+    }
+    for (const x of f.lin) {
+      if (!x.dia || !eq(x.value, q.value) || Math.abs(fm.dir[x.k]) > 1e-3 || !fm.centers.some((c) => eq((x.c1 + x.c2) / 2, c[x.k]))) continue;
+      have += 1;
+      take(x.i, x.tol);
+    }
+    const n = fm.centers.length;
+    q.have = have;
+    if (have >= n) return done("ok");
+    return done(have ? "partial" : "missing", have ? tr("na listu {0}× z {1}×", have, n) : undefined);
+  }
   // skupina děr: počet kusů z popisů / kót průměru se středem v díře skupiny („2× Ø8“ = 2 kusy) a z tabulky děr
   if (q.holes && q.kind === "size" && q.dim !== "lin") {
     const h = q.holes;
@@ -595,11 +1001,44 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     return done("missing");
   }
   if (q.kind === "size" && q.span && q.axis !== undefined) {
-    // velikost s geometrií: kóta téže osy a délky s koncem na hraně prvku (celkový rozměr: kdekoli na ose)
+    // velikost s geometrií: kóta téže osy a délky s koncem na hraně prvku (celkový rozměr: kdekoli na ose); šířka / délka
+    // kapsy, výřezu, obrysu (`chain`): kóta přes OBĚ hrany – kóta polohy od kraje se shodnou hodnotou velikost neurčuje
     const overall = q.source === SRC_OVERALL();
-    const lf = f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, q.value) && (overall || [x.c1, x.c2].some((v) => eq(v, q.span![0]) || eq(v, q.span![1]))));
+    const [s0, s1] = q.span;
+    const onEdge = (x: LinFact) => (q.chain ? (eq(x.c1, s0) && eq(x.c2, s1)) || (eq(x.c1, s1) && eq(x.c2, s0)) : [x.c1, x.c2].some((v) => eq(v, s0) || eq(v, s1)));
+    const lf = f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, q.value) && (overall || onEdge(x)));
     if (lf) {
       take(lf.i, lf.tol);
+      return done("ok");
+    }
+    // délka drážky i vzdáleností středů koncových oblouků (OPP1-14)
+    const cc = q.ctc;
+    const lc = cc ? f.lin.find((x) => x.k === q.axis && !x.ord && eq(x.value, cc[1] - cc[0]) && [x.c1, x.c2].some((v) => eq(v, cc[0]) || eq(v, cc[1]))) : undefined;
+    if (lc) {
+      take(lc.i, lc.tol);
+      return done("ok");
+    }
+    // šířka drážky i poloměrem / průměrem koncového oblouku (R = polovina šířky): kóta / popis se středem na oblouku v pohledu
+    // podél osy oblouku, nebo s odkazem na oblouk (RES6-VD2-KAPSA)
+    const ae = q.arcEnds;
+    const af = ae
+      ? f.circ.find((x) => {
+          if (!(x.kind === "rad" ? eq(x.value, ae.r) : x.kind === "dia" && eq(x.value, 2 * ae.r)) || Math.abs(dot(x.cam.d, ae.dir)) < 0.999) return false;
+          const tol = Math.max(0.05, ae.r * 0.05);
+          return ae.centers.some((cc) => {
+            const pc = projQ(x.cam, cc);
+            return near2(x.c, pc, tol) || (!!x.tip && Math.abs(Math.hypot(x.tip[0] - pc[0], x.tip[1] - pc[1]) - ae.r) <= Math.max(tol, 0.5));
+          });
+        })
+      : undefined;
+    if (af) {
+      take(af.i, af.tol);
+      return done("ok");
+    }
+    // délka závitu i z popisu závitu s hloubkou „M20 ↧25“ (vnitřní závit)
+    const tc = q.id.startsWith("thrlen:") ? f.circ.find((x) => x.kind === "thread" && x.depth.some((d) => eq(d, q.value))) : undefined;
+    if (tc) {
+      take(tc.i, tc.tol);
       return done("ok");
     }
     // rotační díl: celkový rozměr = největší Ø (kóta průměru)
@@ -632,11 +1071,12 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
   const isOwn = (x: LinFact) => !!own && ((eq(x.c1, own[0]) && eq(x.c2, own[1])) || (eq(x.c1, own[1]) && eq(x.c2, own[0])));
   // konec kóty na souřadnici `a`, jehož pomocná čára vede na osu díry (u ostatních prvků každý konec se shodnou souřadnicí)
   const endAt = (x: LinFact, a: number) => (eq(x.c1, a) && onAxis(x, x.o1, q)) || (eq(x.c2, a) && onAxis(x, x.o2, q));
-  const lf = f.lin.find((x) => x.k === q.axis && ats.some((a) => endAt(x, a)) && !isOwn(x));
+  // pomocná kóta v závorce polohu neurčuje (OPP1-13: jediná definice polohy nesmí být informativní kóta)
+  const lf = f.lin.find((x) => x.k === q.axis && !x.aux && ats.some((a) => endAt(x, a)) && !isOwn(x));
   if (q.datum) {
     // funkční prvek se základnou na téže ose: kóta od základny (i souřadnicová kóta s počátkem v základně)
     const d = q.datum;
-    const dl = f.lin.find((x) => x.k === q.axis && ats.some((a) => (eq(x.c1, a) && onAxis(x, x.o1, q) && eq(x.c2, d.c)) || (eq(x.c2, a) && onAxis(x, x.o2, q) && eq(x.c1, d.c))));
+    const dl = f.lin.find((x) => x.k === q.axis && !x.aux && ats.some((a) => (eq(x.c1, a) && onAxis(x, x.o1, q) && eq(x.c2, d.c)) || (eq(x.c2, a) && onAxis(x, x.o2, q) && eq(x.c1, d.c))));
     if (dl) {
       take(dl.i, dl.tol);
       return done("ok");
@@ -658,8 +1098,77 @@ function matchReq(q: DimReq, f: Facts, views: readonly CheckView[], baked: boole
     return done("ok", tr("roztečná kružnice Ø{0}", fmt(q.pcd!.d)));
   }
   if (q.point && inTable(f, views, q.point).length) return done("ok", tr("tabulka děr"));
-  if (baked) return done("unchecked", tr("kóty zapečené v pohledu – polohu nejde ověřit"));
+  // kóty zapečené v pohledu (Auto / jen celkové) jsou jen texty: polohu z nich nejde ověřit, a proto NENÍ okótovaná (R8 – kontrola
+  // z geometrie, ne z čísla v textu; vlna 24, kolo 4: dřív „nezkontrolováno“ a list agenta prošel jako HOTOVO)
+  if (baked) return done("missing", BAKED_POS());
   return done("missing");
+}
+
+/**
+ * R4O1-1 (vlna 24, kolo 6): kóty listu rozdělené na určující a pomocné (v závorce, ISO 129-1). Pomocné se k párování
+ * velikostí, úhlů a celkových rozměrů nepouštějí (`facts`); `aux` je drží pro výpis „na listu jen pomocná kóta“. Z textů listu
+ * (párování hodnotou) se odebere text každé pomocné kóty průměru / poloměru a každé úhlové kóty – „(Ø10)“ by jinak hodnotou
+ * splnil Ø10 a „60°“ / „(60°)“ (čte se jako délka 60) celkový rozměr 60.
+ */
+export function splitAux(f: Facts, anns: readonly DrawingAnnotation[]): { facts: Facts; aux: Pick<Facts, "lin" | "circ" | "ang" | "cham"> } {
+  const auxI = new Set(anns.flatMap((a, i) => (isAuxDim(a) ? [i] : [])));
+  const texts = [...f.texts];
+  const drop = (pred: (t: Facts["texts"][number]) => boolean) => {
+    const j = texts.findIndex(pred);
+    if (j >= 0) texts.splice(j, 1);
+  };
+  for (const x of f.circ) if (auxI.has(x.i)) drop((t) => t.kind === x.kind && /^\s*\(/.test(t.text) && eq(t.value, x.value));
+  for (const x of f.ang) drop((t) => t.kind === "lin" && /°/.test(t.text) && Math.abs(t.value - x.value) < 0.06);
+  if (!auxI.size) return { facts: { ...f, texts }, aux: { lin: [], circ: [], ang: [], cham: [] } };
+  const is = (x: { i: number }) => auxI.has(x.i);
+  return {
+    facts: { ...f, texts, lin: f.lin.filter((x) => !x.aux && !is(x)), circ: f.circ.filter((x) => !is(x)), ang: f.ang.filter((x) => !is(x)), cham: f.cham.filter((x) => !is(x)) },
+    aux: { lin: f.lin.filter((x) => x.aux || is(x)), circ: f.circ.filter(is), ang: f.ang.filter(is), cham: f.cham.filter(is) },
+  };
+}
+
+/** konce `a`, `b` na ose `k` spojené řetězem délkových kót (bez pomocných) – rozměr je určený součtem článků */
+function chained(f: Facts, k: number, a: number, b: number): boolean {
+  const xs = f.lin.filter((x) => x.k === k);
+  const seen = [a];
+  for (let n = 0; n < seen.length && n < 400; n++)
+    for (const x of xs)
+      for (const [p, q] of [[x.c1, x.c2], [x.c2, x.c1]] as const) if (eq(p, seen[n]) && !seen.some((c) => eq(c, q))) seen.push(q);
+  return seen.some((c) => eq(c, b));
+}
+
+/**
+ * Položky velikosti (i úhel, Ø, sražení, celkový rozměr), které nesplnila žádná určující kóta, ale na listu je pro ně POMOCNÁ
+ * kóta: celkový rozměr / velikost s intervalem, jejíž konce spojuje řetěz určujících kót (ISO 129-1 – celková v závorce u
+ * úplného řetězu), je splněná; jinak zůstává chybějící s vysvětlením „na listu jen pomocná kóta … – rozměr neurčuje“.
+ */
+function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "ang" | "cham">): void {
+  if (!aux.lin.length && !aux.circ.length && !aux.ang.length && !aux.cham.length) return;
+  for (const q of reqs) {
+    if (q.kind !== "size" || (q.status !== "missing" && q.status !== "partial")) continue;
+    let hit: { i: number; label: string } | undefined;
+    if (q.ang) {
+      // úhel osy od osy modelu i jeho doplněk do 90° / 180° (kóta úhlu ke hraně); u kužele i sklon k ose (polovina vrcholového)
+      const x = aux.ang.find((y) => [q.value, 90 - q.value, 180 - q.value, q.value / 2, 90 - q.value / 2].some((v) => Math.abs(y.value - v) < 0.06));
+      if (x) hit = { i: x.i, label: `(${fmt(x.value)}°)` };
+    } else {
+      const lin = aux.lin.find((x) => (q.axis === undefined || x.k === q.axis) && eq(x.value, q.value) && (q.dim === "dia" ? x.dia : !x.dia));
+      // konce rozměru: interval položky, jinak konce samotné pomocné kóty (délka válce z historie nemá interval)
+      const ends = lin && (q.span && q.axis !== undefined ? ([q.axis, q.span[0], q.span[1]] as const) : ([lin.k, lin.c1, lin.c2] as const));
+      if (lin && ends && !q.holes && !lin.dia && chained(f, ends[0], ends[1], ends[2])) {
+        q.status = "ok";
+        q.why = tr("určeno řetězem kót – pomocná ({0}) jen informuje", fmt(lin.value));
+        continue;
+      }
+      const circ = aux.circ.find((x) => eq(x.value, q.value) && (x.kind === q.dim || (q.dim === "dia" && x.kind === "thread") || (q.dim === "thread" && x.kind === "dia")));
+      const cham = aux.cham.find((x) => eq(x.value, q.value));
+      if (lin) hit = { i: lin.i, label: `(${lin.dia ? "Ø" : ""}${fmt(lin.value)})` };
+      else if (circ) hit = { i: circ.i, label: `(${circ.kind === "dia" ? "Ø" : circ.kind === "rad" ? "R" : circ.kind === "thread" ? "M" : ""}${fmt(circ.value)})` };
+      else if (cham) hit = { i: cham.i, label: `(${cham.label})` };
+    }
+    if (!hit) continue;
+    q.why = tr("na listu jen pomocná kóta {0} ({1}) – v závorce je informativní a rozměr neurčuje (ISO 129-1): odeberte závorku (výkres upravit {1} pomocná=ne)", hit.label, `a${hit.i + 1}`);
+  }
 }
 
 /**
@@ -689,7 +1198,7 @@ function onAxis(x: LinFact, o: number, q: DimReq): boolean {
 function pcdFact(q: DimReq, f: Facts): CircFact | null {
   const p = q.pcd!;
   const k = q.axis!;
-  const located = f.centers.some((x) => x.k === k && eq(x.c, p.center[k])) || f.lin.some((x) => x.k === k && (eq(x.c1, p.center[k]) || eq(x.c2, p.center[k])));
+  const located = f.centers.some((x) => x.k === k && eq(x.c, p.center[k])) || f.lin.some((x) => x.k === k && !x.aux && (eq(x.c1, p.center[k]) || eq(x.c2, p.center[k])));
   if (!located) return null;
   return f.circ.find((x) => x.kind === "dia" && eq(x.value, p.d) && Math.abs(dot(x.cam.d, p.dir)) >= 0.999 && near2(x.c, projQ(x.cam, p.center), 0.05)) ?? null;
 }
@@ -727,6 +1236,68 @@ const staleMarkText = (what: string, m: FunctionalMark, rev: string): string =>
   tr("{0}: plocha F{1} označena na modelu {2}, model je teď {3} – označte ji znovu ({4})", what, (m.face?.index ?? 0) + 1, m.rev ?? "?", rev, m.kind === "datum" ? tr("základna {0} F{1}", m.label ?? "?", (m.face?.index ?? 0) + 1) : tr("funkční F{0}", (m.face?.index ?? 0) + 1) + (m.tol ? ` ${m.tol}` : ""));
 
 /** Funkční prvky do požadavků: prvek historie (díra, kapsa…) → jeho položky; rovinná plocha → poloha; válcová plocha → díra / Ø. */
+type ProfileBounds = { box: [Vec3, Vec3]; at: Set<string> };
+const boundKey = (k: number, c: number) => `${k}:${(Math.round(c * 1000) / 1000 + 0).toFixed(3)}`;
+/**
+ * hranice profilu skici v osách modelu (souhra kola 7b „funkční profil“ s R8 – položky z výsledného tělesa): souřadnice
+ * obrysů na osách skici, roviny začátku / konce vysunutí na normále a obálka profilu; obecná rovina → null
+ */
+function profileBounds(doc: CadDoc, skId: string): ProfileBounds | null {
+  const sk = doc.features.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === skId);
+  if (!sk) return null;
+  const axes = planeAxes(sk.plane);
+  const o = sketchPt(sk.plane, 0, 0);
+  if (!axes || !o) return null;
+  const nk = ([0, 1, 2] as const).find((k) => !axes.includes(k))!;
+  const at = new Set<string>();
+  const lo: Vec3 = [Infinity, Infinity, Infinity];
+  const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
+  const put = (u: number, v: number, edge: boolean) => {
+    const p = sketchPt(sk.plane, u, v);
+    if (!p) return;
+    for (const k of axes) {
+      lo[k] = Math.min(lo[k], p[k]);
+      hi[k] = Math.max(hi[k], p[k]);
+      if (edge) at.add(boundKey(k, p[k]));
+    }
+  };
+  for (const e of sk.entities) {
+    if (e.construction) continue;
+    if (e.type === "circle") {
+      put(e.cx - e.r, e.cy - e.r, false);
+      put(e.cx + e.r, e.cy + e.r, false);
+      put(e.cx, e.cy, true);
+    } else if (e.type === "rect") {
+      const turned = Math.round(e.angle / 90) % 2 !== 0;
+      const [hw, hh] = turned ? [e.h / 2, e.w / 2] : [e.w / 2, e.h / 2];
+      put(e.cx - hw, e.cy - hh, true);
+      put(e.cx + hw, e.cy + hh, true);
+    } else if (e.type === "line") {
+      put(e.a[0], e.a[1], true);
+      put(e.b[0], e.b[1], true);
+    }
+  }
+  if (!Number.isFinite(lo[axes[0]])) return null;
+  const c0 = o[nk];
+  const ends = [c0];
+  for (const f of doc.features)
+    if (!f.suppressed && f.type === "extrude" && f.sketchId === skId) {
+      const d = Math.abs(f.distance);
+      ends.push(...(f.symmetric ? [c0 - d / 2, c0 + d / 2] : [c0 - d, c0 + d]));
+    }
+  for (const c of ends) at.add(boundKey(nk, c));
+  lo[nk] = Math.min(...ends);
+  hi[nk] = Math.max(...ends);
+  return { box: [lo, hi], at };
+}
+/** položka výsledného tělesa (rovina, osa) na hranici profilu a uvnitř jeho obálky */
+function onProfile(q: DimReq, pb: ProfileBounds): boolean {
+  if (q.kind !== "pos" || q.axis === undefined || !/^brep:(plane|axis):/.test(q.id)) return false;
+  if (!pb.at.has(boundKey(q.axis, q.value))) return false;
+  const p = q.point;
+  return !p || [0, 1, 2].every((k) => k === q.axis || (p[k] >= pb.box[0][k] - 0.01 && p[k] <= pb.box[1][k] + 0.01));
+}
+
 function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: number; stale: number } {
   const marks = (doc.functional ?? []).filter((m) => m.kind === "functional");
   const rev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
@@ -744,6 +1315,26 @@ function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: numb
     if (markStale(m, rev)) {
       unchecked.push(staleMarkText(tr("funkční {0}", label), m, rev!));
       stale++;
+      continue;
+    }
+    if (m.profile) {
+      // profil jako celek (kolo 7b): všechny velikosti a polohy obrysů skici – i u prvků, které z ní vznikají (vysunutí, rotace)
+      const sk = m.profile;
+      const users = new Set([sk, ...doc.features.filter((f) => "sketchId" in f && (f as { sketchId?: string }).sketchId === sk).map((f) => f.id)]);
+      // R8 (vlna 24): polohy z výsledného tělesa (roviny stěn a dna kapsy, osy) nenesou prvek – k profilu patří, leží-li na jeho hranici
+      const pb = profileBounds(doc, sk);
+      const own = reqs.filter((q) => (q.featureId !== undefined && users.has(q.featureId)) || (!!pb && onProfile(q, pb)));
+      if (!doc.features.some((f) => f.id === sk)) unchecked.push(tr("funkční {0}: skica už v dílu není", label));
+      else if (!own.length) unchecked.push(tr("funkční {0}: profil nemá rozměry, které kontrola zná", label));
+      else {
+        for (const q of own) {
+          q.functional = true;
+          if (m.tol && q.kind === "size") q.tol = m.tol;
+          const d = q.kind === "pos" ? datums.find((x) => x.k === q.axis) : undefined;
+          if (d && !(q.at ?? []).some((a) => eq(a, d.c))) q.datum = { label: d.label, c: d.c };
+        }
+        n++;
+      }
       continue;
     }
     let fid = m.feature;
@@ -793,6 +1384,7 @@ function applyMarks(doc: CadDoc, reqs: DimReq[], unchecked: string[]): { n: numb
 
 /** popisek značky: „F7“, „Díra 1“, „základna A (F3)“ */
 export function markLabel(doc: Pick<CadDoc, "features">, m: FunctionalMark): string {
+  if (m.profile) return tr("profil {0}", doc.features.find((f) => f.id === m.profile)?.name ?? m.profile);
   const what = m.feature ? (doc.features.find((f) => f.id === m.feature)?.name ?? m.feature) : m.face ? `F${m.face.index + 1}` : "?";
   return m.kind === "datum" ? tr("základna {0} ({1})", m.label ?? "?", what) : what;
 }
@@ -812,20 +1404,101 @@ export type SheetInput = {
   dimFunctional?: readonly number[];
   /** obálka (jinak z pohledů) */
   bbox?: [Vec3, Vec3] | null;
+  /** výtah výsledného tělesa (`DrawingResult.brep`) – R8: co se kótuje, určí těleso, ne historie */
+  brep?: PartGeom;
 };
 
 /** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
 export function checkSheet(inp: SheetInput): DimCompleteResult {
   const { doc } = inp;
-  const bbox = inp.bbox ?? viewsBbox(inp.views);
+  // RES-INT4-SEDLO: výtah bez tělesa pružiny vedle desky – obálka dílu je obálka desky (pohledy kreslí i pružinu, ta by výšku
+  // desky 60 nahradila 66 přes vinutí a polohy horní plochy a dna sedla by „chyběly“)
+  const free = inp.brep?.springFree?.length ? inp.brep : null;
+  const bbox = inp.bbox ?? (free ? free.bbox : null) ?? viewsBbox(inp.views) ?? inp.brep?.bbox ?? null;
   const baked = inp.dimensions === "auto" || inp.dimensions === "overall";
-  const { reqs, aux, unchecked } = requirements(doc, bbox);
+  const hist = requirements(doc, bbox);
+  const { aux, unchecked } = hist;
+  if (free) unchecked.push(...free.springFree!.map((b) => tr("těleso pružiny „{0}“ (rozměry určuje pružina – tabulka pružiny)", b)));
+  // R8: s výtahem tělesa určí položky těleso (zaoblení, válce, sražení, polohy rovin a os); z historie zůstanou celkové
+  // rozměry, díry po skupinách, polohy odebraných tvarů a závity – velikosti známé jen hodnotou nahradí těleso
+  let reqs = hist.reqs;
+  if (inp.brep) {
+    // E2: odebraný osový kvádr (drážka, kapsa, výřez) – rozměr nástroje oříznutý jen obálkou může být zaniklý úsek
+    // (drážka pera na hřídeli: hloubka nad válcem); plochy výsledku určí roviny tělesa (brepRequirements)
+    const cutBox = new Set(doc.features.filter((f) => !f.suppressed && f.type === "box" && !f.dirDef && !f.positionRef && (f.mode === "cut" || aux.some((b) => b.op === "cut" && b.features.includes(f.id)))).map((f) => f.id));
+    reqs = reqs.filter((q) => !replacedByBrep(q) && !(/^box(?:pos)?:/.test(q.id) && cutBox.has(q.featureId ?? "")));
+    reqs = visibleBoxReqs(doc, reqs, inp.brep, cutBox);
+    // díra z historie, kterou další prvek celou odebral (Ø20 uvnitř Ø30 skrz), v tělese není: její Ø a poloha se nepožadují
+    // (R8 by jinak odmítl export kvůli kótě, kterou nejde nakreslit) – jde do „nezkontrolováno“ jako u Chytrých kót
+    const brep = inp.brep;
+    const gone = new Set<string>();
+    for (const q of reqs) {
+      const m = /^hole:(\d+)$/.exec(q.id);
+      if (!m || !q.holes || q.holes.centers.some((c) => holeInBody(brep, c, q.holes!.dir, q.holes!.r))) continue;
+      gone.add(m[1]);
+      unchecked.push(tr("{0}: díra v geometrii nenalezena", q.source));
+    }
+    // poloha jedné díry: jen osová díra (šikmá má v `hole` převládající osu a poloosu elipsy vstupu, ne osu a poloměr válce)
+    const goneAt = (q: DimReq) => {
+      if (!q.id.startsWith("holepos:") || !q.hole || !q.point) return false;
+      const f = doc.features.find((x): x is HoleF => x.id === q.featureId && x.type === "hole");
+      const dir = f ? holeDir(f) : null;
+      return !!dir && !!axisOf(dir) && !holeInBody(brep, q.point, dir, q.hole.r);
+    };
+    reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
+    const b = brepRequirements(inp.brep, reqs, bbox, featureNames(doc));
+    // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
+    hostFrom(reqs, inp.brep, bbox);
+    reqs = [...reqs, ...b.reqs];
+    unchecked.push(...b.unchecked);
+    floorLabels(doc, reqs, bbox);
+  } else {
+    // bez výtahu tělesa kryjí šířku / délku obrysu skici velikosti z parametrů prvku (`v:` hodnotou) – geometrické položky
+    // velikosti (`chain`) by je zdvojily
+    reqs = reqs.filter((q) => !q.chain);
+  }
   const am = applyMarks(doc, reqs, unchecked);
   const marked = am.n + (inp.dimFunctional?.length ?? 0);
   // texty kót listu (i vygenerované kóty mimo poznámky listu – celkové rozměry, popisy) pro položky párované hodnotou
-  const facts = sheetFacts(inp.views, inp.annotations, inp.holeRows ?? [], inp.texts ?? []);
+  const facts0 = sheetFacts(inp.views, inp.annotations, inp.holeRows ?? [], inp.texts ?? []);
+  // R8 / R18a (vlna 24, kolo 6 – R4O1-1): pomocná kóta v závorce (ISO 129-1) je informativní – rozměr NEURČUJE. Velikost, úhel
+  // ani celkový rozměr jí splnit nejde (polohy ji vynechávaly už dřív – OPP1-13); párují se jen kóty bez závorky
+  const { facts, aux: auxF } = splitAux(facts0, inp.annotations);
   const used = new Map<number, string[]>();
-  for (const q of reqs) matchReq(q, facts, inp.views, baked, used);
+  const overdet: NonNullable<DimCompleteResult["overdet"]> = [];
+  for (const q of reqs) if (!q.entity) matchReq(q, facts, inp.views, baked, used);
+  if (inp.brep) {
+    const rev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
+    const tolsOf = new Map<DimReq, string[]>();
+    brepMatch(reqs, facts, inp.views, bbox, {
+      baked,
+      datums: datumsOf(doc.functional, rev),
+      take: (q, i, tol) => {
+        used.set(i, [...(used.get(i) ?? []), q.id]);
+        tolsOf.set(q, [...(tolsOf.get(q) ?? []), tol]);
+      },
+    });
+    for (const [q, t] of tolsOf) q.tols = t;
+    // souosost s obalovým Ø a roztečná kružnice s popisem „rovnoměrně“ určují polohy os bez souřadnicových kót (OPP1-17)
+    coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked, featureNames(doc).teeth);
+    // R4O1-11: úhel určený délkami a zároveň kótou úhlu bez závorky = předurčený rozměr (jeden má být pomocný „(…)“)
+    for (const q of reqs) {
+      if (!q.byLengths || !q.ang) continue;
+      for (const [i, ids] of used) {
+        const a = inp.annotations[i];
+        if (!ids.includes(q.id) || a?.type !== "dim" || a.kind !== "angle" || isAuxDim(a)) continue;
+        overdet.push({ item: q.id, label: q.label, ann: a.id });
+      }
+    }
+    // pohled, kde chybějící položku z historie kótovat (výpis „chybí … v pohledu …“)
+    for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
+  }
+  auxOnly(reqs, facts, auxF);
+  for (const [i, ids] of used) {
+    const a = inp.annotations[i];
+    if (!a) continue;
+    for (const q of reqs) if (ids.includes(q.id) && !(q.anns ?? []).includes(a.id)) q.anns = [...(q.anns ?? []), a.id];
+  }
   // tolerance funkčních položek
   const tolMissing: DimReq[] = [];
   let tolOk = 0;
@@ -851,8 +1524,11 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       const t = annTolerance(a);
       if (!t || !tightTolerance(t)) return;
       if ((used.get(i) ?? []).some((id) => fun.has(id))) return;
-      const lf = facts.lin.find((x) => x.i === i);
-      const cf = facts.circ.find((x) => x.i === i);
+      // skupina děr (≥ 2) s uložením = kolíky / pouzdra – funkční podle geometrie (R9c b, drawing-tolrules.ts); ℹ „není funkční“
+      // by odporovalo ⚠ „poloha děr se spojovací funkcí“ (REG-1-5)
+      if ((used.get(i) ?? []).some((id) => reqs.some((q) => q.id === id && (q.holes?.n ?? 0) >= 2))) return;
+      const lf = facts0.lin.find((x) => x.i === i);
+      const cf = facts0.circ.find((x) => x.i === i);
       const value = lf?.value ?? cf?.value;
       if (value !== undefined && (inp.dimFunctional ?? []).some((v) => eq(v, value))) return;
       over.push({ ann: a.id, label: lf?.label ?? cf?.label ?? "?", tol: t });
@@ -860,7 +1536,6 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   }
   const sz = reqs.filter((q) => q.kind === "size" && q.status !== "unchecked");
   const ps = reqs.filter((q) => q.kind === "pos" && q.status !== "unchecked");
-  if (baked && reqs.some((q) => q.kind === "pos")) unchecked.push(tr("polohy prvků (kóty zapečené v pohledu – přepněte na Chytré kóty nebo vlastní kóty)"));
   return {
     items: reqs,
     size: { ok: sz.filter((q) => q.status === "ok").length, total: sz.length },
@@ -868,8 +1543,46 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     aux,
     unchecked: [...new Set(unchecked)],
     baked,
+    brep: !!inp.brep,
+    overridden: facts.overridden.map((o) => ({ ann: o.ann, text: o.text })),
+    ...(overdet.length ? { overdet } : {}),
     tol: { marked, ok: tolOk, missing: tolMissing, over, ...(am.stale ? { stale: am.stale } : {}) },
   };
+}
+
+/**
+ * RES9-ZAPUSTENY (vlna 24, kolo 11): přidaný osový kvádr se stěnou zakrytou jiným materiálem (osazení zapuštěné do desky) –
+ * položka velikosti je viditelná část kvádru (od plochy, ze které vystupuje, k čelu: „10 (viditelná část)“), ne rozměr
+ * nástroje 15, který na díle změřit nejde; poloha zakryté stěny se nepožaduje (polohu plochy, ze které kvádr vystupuje, žádá
+ * těleso – „poloha plochy …“). Chytré kóty kreslí totéž (drawing-dims.ts boxDims, dim-visible.ts).
+ */
+function visibleBoxReqs(doc: CadDoc, reqs: DimReq[], g: PartGeom, cutBox: Set<string>): DimReq[] {
+  const drop = new Set<string>();
+  for (const f of doc.features) {
+    if (f.suppressed || f.type !== "box" || f.dirDef || f.positionRef || cutBox.has(f.id)) continue;
+    const lo = f.size.map((s, k) => (f.centered ? f.position[k] - s / 2 : f.position[k])) as Vec3;
+    const hi = lo.map((x, k) => x + f.size[k]) as Vec3;
+    for (const k of [0, 1, 2] as const) {
+      const vs = visibleBoxSpan(g, lo, hi, k);
+      const q = vs && reqs.find((x) => x.id === `box:${f.id}:${k}`);
+      if (!vs || !q) continue;
+      const len = vs.hi - vs.lo;
+      q.value = len;
+      q.span = [vs.lo, vs.hi];
+      q.label = tr("{0} (viditelná část)", fmt(len));
+      if (q.point) {
+        q.point = [...q.point] as Vec3;
+        q.point[k] = (vs.lo + vs.hi) / 2;
+      }
+      const p = reqs.find((x) => x.id === `boxpos:${f.id}:${k}`);
+      if (p && Math.abs(vs.lo - lo[k]) > 1e-6) drop.add(p.id);
+      else if (p) {
+        p.at = [vs.lo, vs.hi];
+        p.span = [vs.lo, vs.hi];
+      }
+    }
+  }
+  return drop.size ? reqs.filter((q) => !drop.has(q.id)) : reqs;
 }
 
 /** položky, které na listu chybí (nebo jsou jen zčásti) */
@@ -878,9 +1591,13 @@ export const missingItems = (r: DimCompleteResult) => {
   return [...m.filter((q) => q.kind === "size"), ...m.filter((q) => q.kind === "pos")];
 };
 /** list není okótovaný ani podle toho, co kontrola zná (⚠ drawing.dims-incomplete) */
-export const dimsIncomplete = (r: DimCompleteResult) => missingItems(r).length > 0;
+export const dimsIncomplete = (r: DimCompleteResult) => missingItems(r).length > 0 || !!r.overridden?.length; // R13: ručně přepsaná hodnota = neshoda i u nadbytečné kóty
 
-const itemText = (q: DimReq) => `${q.kind === "size" ? `${q.label} (${q.source})` : q.label}${q.why ? ` – ${q.why}` : ""}`;
+/** název pohledu pro výpis (bez jádra výkresu) */
+export const viewName = (key: string): string =>
+  (({ front: tr("přední"), top: tr("horní"), right: tr("pravý"), left: tr("levý"), back: tr("zadní"), bottom: tr("spodní"), section: tr("řez") }) as Record<string, string>)[key] ?? key;
+/** položka pro výpis: popisek, prvek / plochy, kde kótovat, proč chybí */
+export const itemText = (q: DimReq) => `${q.kind === "size" ? `${q.label} (${q.source})` : q.entity ? `${q.label} (${q.source})` : q.label}${q.view && q.status !== "ok" ? tr(" [pohled {0}]", viewName(q.view)) : ""}${q.why ? ` – ${q.why}` : ""}`;
 const listText = (xs: string[], max = 8) => (xs.length > max ? `${xs.slice(0, max).join("; ")}; ${tr("a dalších {0}", xs.length - max)}` : xs.join("; "));
 
 /**
@@ -898,6 +1615,7 @@ export function dimCheckLine(r: DimCompleteResult): string {
     if (r.tol.over.length) s += tr(" · přesná tolerance na nefunkčním rozměru: {0}", r.tol.over.map((o) => `${o.label} ${o.tol}`).join(", "));
   } else if (r.tol.stale) s += tr(" · tolerance neověřeny (funkční prvky označené na starší revizi modelu – označte je znovu)");
   else s += tr(" · tolerance neověřeny (funkční prvky nevyznačeny)");
+  if (r.overridden?.length) s += tr(" · ručně přepsaný text kóty (nepočítá se – R13): {0}", r.overridden.map((o) => `„${o.text}“`).join(", "));
   if (r.unchecked.length) s += tr(" · nezkontrolováno: {0}", listText(r.unchecked, 4));
   return s;
 }
@@ -915,20 +1633,118 @@ export function dimCheckDetail(r: DimCompleteResult): string[] {
   sec(tr("Velikosti:"), r.items.filter((q) => q.kind === "size"));
   sec(tr("Polohy:"), r.items.filter((q) => q.kind === "pos"));
   for (const o of r.tol.over) L.push(tr("  ℹ přesná tolerance {0} u kóty {1}, která není funkční – je opravdu potřeba?", o.tol, o.label));
-  L.push(tr("Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér."));
+  L.push(r.brep ? tr("Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení, osy) a z děr a závitů modelu; poloha plochy chybí, když její souřadnice není řetězem kót spojena se základnou ani s krajem dílu; co je výše „nezkontrolováno“, ověří konstruktér.") : tr("Kontrola zná jen rozměry odvozené z historie modelu a vyznačené funkční prvky – úplnost výrobního výkresu potvrzuje konstruktér."));
   return L;
 }
 
 /* ───────────────────────── návrh chybějící kóty („Přidat kótu“) ───────────────────────── */
 
 /** Kóta v souřadnicích agenta (pohled, y nahoru) jako `výkres kóta …` – drawing-marks `makeManualDim` z ní udělá poznámku listu. */
-export type DimSuggestion = { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2 } | { kind: "diameter"; view: string; c: Vec2; r: number };
+export type DimSuggestion =
+  | { kind: "horizontal" | "vertical"; view: string; p1: Vec2; p2: Vec2; /** C4: průměr válce z boku („Ø“ přes obě površky) */ prefix?: string }
+  /** úhel (M1-18): ramena v souřadnicích agenta (y nahoru), `r` = poloměr oblouku kóty [mm modelu] (kužel – vrchol mimo díl) */
+  | { kind: "angle"; view: string; l1: [Vec2, Vec2]; l2: [Vec2, Vec2]; r?: number }
+  | { kind: "diameter" | "radius"; view: string; c: Vec2; r: number }
+  /** popis s odkazem (sražení z tělesa „2× 5×45°“): `tip` a `at` v souřadnicích pohledu (jako DrawingAnnotation callout) */
+  | { kind: "callout"; view: string; tip: Vec2; at: Vec2; lines: string[] };
+
+/**
+ * R8: popis sražení z tělesa – pohled, kde je sražení vidět jako úsečka (šikmá rovina: pohled podél hrany sražení; kužel:
+ * pohled kolmo na osu), šipka na střed plochy sražení, text „n× a×b°“ (štítek položky).
+ */
+function chamferCallout(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null): DimSuggestion | null {
+  const g = q.brepGeom!;
+  const live = views.filter((v) => v.cam && !v.brk);
+  let v: CheckView | undefined;
+  let p: Vec3 | undefined;
+  // REG4-2-8: kterákoli plocha skupiny, která je v některém pohledu listu úsečkou (pohled podél hrany sražení) – dřív jen první
+  // plocha skupiny (hrana ∥ Y bez předního pohledu → „sražení není v žádném pohledu vidět“, ač pravý pohled hrany ∥ X ukazuje)
+  for (const pl of g.planes ?? []) {
+    if (!pl.box) continue;
+    const k = [0, 1, 2].find((j) => Math.abs(pl.n[j]) < 1e-4);
+    if (k === undefined) continue;
+    v = live.find((x) => Math.abs(x.cam!.d[k]) > 0.999);
+    p = [0, 1, 2].map((j) => (pl.box![0][j] + pl.box![1][j]) / 2) as Vec3;
+    if (v) break;
+  }
+  for (const cn of v ? [] : (g.cones ?? [])) {
+    v = live.find((x) => Math.abs(dot(x.cam!.d, cn.dir)) < 1e-3);
+    if (v?.cam) {
+      // bod na povrchu kužele ve středu sražení, v rovině pohledu (kolmo na osu, ve směru „nahoru“ pohledu)
+      const up = upOf(v.cam);
+      const t = (cn.t0 + cn.t1) / 2;
+      const r = (cn.r0 + cn.r1) / 2;
+      const u = dot(up, cn.dir);
+      const perp: Vec3 = [up[0] - u * cn.dir[0], up[1] - u * cn.dir[1], up[2] - u * cn.dir[2]];
+      const l = Math.hypot(...perp) || 1;
+      p = [0, 1, 2].map((j) => cn.p[j] + cn.dir[j] * t + (perp[j] / l) * r) as Vec3;
+      break;
+    }
+  }
+  if (!v?.cam || !p) return null;
+  const tip = projQ(v.cam, p);
+  const size = bbox ? Math.max(...[0, 1, 2].map((j) => bbox[1][j] - bbox[0][j])) : 50;
+  const off = Math.min(15, Math.max(5, 0.12 * size));
+  return { kind: "callout", view: v.key, tip, at: [tip[0] + off, tip[1] - off], lines: [q.label] };
+}
 
 /** Návrh kóty pro chybějící položku: poloha od hrany dílu / základny, velikost mezi hranami prvku, průměr díry. null = nejde. */
+/** kandidáti kóty R anuloidu: každý anuloid skupiny × pohled kolmý na osu × obě strany obrysu (viditelný oblouk vybere doplnění) */
+export function torusSuggestions(q: DimReq, views: readonly CheckView[]): DimSuggestion[] {
+  const out: DimSuggestion[] = [];
+  for (const t of q.brepGeom?.tori ?? [])
+    for (const v of views) {
+      if (!v.cam || v.brk || Math.abs(dot(v.cam.d, t.dir)) > 1e-3) continue;
+      const e = cross(v.cam.d, t.dir);
+      const L = Math.hypot(e[0], e[1], e[2]) || 1;
+      for (const sg of [1, -1]) {
+        const pv = projQ(v.cam, add(add(t.p, mul(t.dir, t.t)), mul(e, (sg * t.R) / L)));
+        out.push({ kind: "radius", view: v.key, c: [pv[0], -pv[1]], r: t.r });
+      }
+    }
+  return out;
+}
+
+/**
+ * R4O1-16: bod modelu je v pohledu nakreslen viditelnou (ne čárkovanou) čarou – leží na úsečce, na oblouku / kružnici nebo je
+ * jejím středem. Pohled bez hran (kontrola bez výsledku jádra) = null (neznámo).
+ */
+function seenAt(v: CheckView, p: Vec3, tol = 0.02): boolean | null {
+  if (!v.cam || !v.ents) return null;
+  const [x, y] = projQ(v.cam, p);
+  return v.ents.some((e) => {
+    if (e.hidden) return false;
+    if (e.t === "line" && e.a && e.b) {
+      const dx = e.b[0] - e.a[0];
+      const dy = e.b[1] - e.a[1];
+      const l2 = dx * dx + dy * dy;
+      const u = l2 > 0 ? Math.max(0, Math.min(1, ((x - e.a[0]) * dx + (y - e.a[1]) * dy) / l2)) : 0;
+      return Math.hypot(e.a[0] + u * dx - x, e.a[1] + u * dy - y) <= tol;
+    }
+    if (e.t === "arc" && e.c && e.r !== undefined) {
+      const d = Math.hypot(x - e.c[0], y - e.c[1]);
+      return d <= tol || Math.abs(d - e.r) <= tol;
+    }
+    return false;
+  });
+}
+/** R4O1-16: kružnice / oblouk se středem `c` a poloměrem `r` je v pohledu viditelná (ne čárkovaná); bez hran pohledu null */
+function arcSeen(v: CheckView, c: Vec3, r: number, tol = 0.02): boolean | null {
+  if (!v.cam || !v.ents) return null;
+  const [x, y] = projQ(v.cam, c);
+  return v.ents.some((e) => e.t === "arc" && !e.hidden && e.c && e.r !== undefined && Math.abs(e.r - r) <= tol + 1e-4 * r && Math.hypot(e.c[0] - x, e.c[1] - y) <= tol + 1e-4 * r);
+}
+
 export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, doc?: Pick<CadDoc, "functional">): DimSuggestion | null {
   const agent = (cam: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => {
     const v = projQ(cam, p);
     return [v[0], -v[1]];
+  };
+  // R4O1-16: z pohledů podél téže osy (horní / spodní …) ten, kde je kótovaný prvek vidět – kapsa nebo díra zespodu se kótuje
+  // ve spodním pohledu, ne na čárkovaných hranách horního (jako Chytré kóty); bez viditelného výskytu první
+  const alongSeen = (dir: Vec3, c: Vec3, r: number) => {
+    const al = views.filter((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, dir)) > 0.999);
+    return al.find((x) => arcSeen(x, c, r) !== false) ?? al[0];
   };
   // pohled, kde je osa k vodorovně / svisle; přednost má pohled, kde je díra / prvek vidět shora (osa díry k pozorovateli)
   const pick = (k: number, prefer?: Vec3) => {
@@ -936,17 +1752,100 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     const pref = prefer ? cands.find((x) => Math.abs(dot(x.v.cam!.d, prefer)) > 0.999) : undefined;
     return pref ?? cands.find((x) => x.v.key === "top") ?? cands.find((x) => x.v.key === "front") ?? cands[0];
   };
+  // úhel (M1-18): rameno na ose díry / hraně šikmé plochy / površce kužele (hrany a osy pohledu – PlacedView)
+  if (q.ang) return angSuggest(q.ang, views as Parameters<typeof angSuggest>[1]);
+  // průměr konce kužele (M1-18): délková kóta „Ø“ přes obě površky v pohledu kolmém na osu (jako C4 u válce z boku)
+  if (q.coneEnd) {
+    const e = q.coneEnd;
+    const ax = axisOf(e.dir);
+    for (const v of views) {
+      if (!ax || !v.cam || v.brk || Math.abs(dot(v.cam.d, e.dir)) > 1e-3) continue;
+      const hx = axisOf(v.cam.x);
+      const hv = axisOf(upOf(v.cam));
+      const k = hx && hx.k !== ax.k ? hx.k : hv && hv.k !== ax.k ? hv.k : null;
+      if (k === null) continue;
+      const P1 = [...e.c] as Vec3;
+      const P2 = [...e.c] as Vec3;
+      P1[k] -= e.r;
+      P2[k] += e.r;
+      return { kind: hx && hx.k === k ? "horizontal" : "vertical", view: v.key, p1: agent(v.cam, P1), p2: agent(v.cam, P2), prefix: "Ø" };
+    }
+    return null;
+  }
+  // Ø prolisu plechu (R4O1-10): jmenovitý průměr u plochy plechu nemá hranu (zaoblené okraje) – popis „2× Ø12“ s odkazem na
+  // prolis v pohledu podél osy (kóta průměru by neměla kružnici, na kterou se navázat)
+  if (q.byValue && q.hint && q.id.startsWith("brep:form:d:")) {
+    const h = q.hint;
+    const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, h.dir)) > 0.999);
+    if (!v?.cam) return null;
+    const tip = projQ(v.cam, add(h.c, mul(v.cam.x, q.value / 2)));
+    const size = bbox ? Math.max(...[0, 1, 2].map((j) => bbox[1][j] - bbox[0][j])) : 50;
+    const off = Math.min(15, Math.max(5, 0.12 * size));
+    const n = /^(\d+)× /.exec(q.label)?.[1];
+    return { kind: "callout", view: v.key, tip, at: [tip[0] + off, tip[1] - off], lines: [`${n ? `${n}× ` : ""}Ø${fmt(q.value)}`] };
+  }
+  // další rozměr díry hodnotou (zahloubení): Ø v pohledu podél osy díry, hloubka podél osy od vstupu v pohledu z boku
+  if (q.byValue && q.hint && q.kind === "size") {
+    const h = q.hint;
+    if (q.dim === "dia" || q.dim === "rad") {
+      const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, h.dir)) > 0.999);
+      if (!v?.cam) return null;
+      return { kind: q.dim === "dia" ? "diameter" : "radius", view: v.key, c: agent(v.cam, h.c), r: q.dim === "dia" ? q.value / 2 : q.value };
+    }
+    const ax = axisOf(h.dir);
+    if (q.dim !== "lin" || !ax || h.entry === undefined) return null;
+    const c = pick(ax.k);
+    if (!c?.v.cam || Math.abs(dot(c.v.cam.d, h.dir)) > 1e-3) return null;
+    const P1 = [...h.c] as Vec3;
+    const P2 = [...h.c] as Vec3;
+    P1[ax.k] = h.entry;
+    P2[ax.k] = h.entry - q.value * (h.dir[ax.k] >= 0 ? 1 : -1);
+    return { kind: c.h ? "horizontal" : "vertical", view: c.v.key, p1: agent(c.v.cam, P1), p2: agent(c.v.cam, P2) };
+  }
   if (q.holes && q.kind === "size" && q.dim !== "lin") {
-    const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, q.holes!.dir)) > 0.999);
+    const v = alongSeen(q.holes.dir, q.holes.centers[0], q.holes.r);
     if (!v?.cam) return null;
     return { kind: "diameter", view: v.key, c: agent(v.cam, q.holes.centers[0]), r: q.holes.r };
   }
+  // R8: zaoblení / válec z tělesa – R / Ø v pohledu podél osy plochy (anuloid a sražení: popis zadá agent sám)
+  if (q.entity && q.kind === "size" && q.entity.t === "cyl") {
+    // C4 (vlna 24): průměr rotační plochy přednostně v podélném pohledu – délková kóta „Ø“ přes obě površky; Ø na soustředných
+    // kružnicích v pohledu podél osy jen, když podélný pohled na listu není
+    for (const c of q.brepGeom?.cyls ?? []) {
+      const ax = axisOf(c.dir);
+      // vnitřní plocha (vrtání) z boku = skryté hrany – Ø díry patří do pohledu podél osy nebo do řezu
+      if (!ax || !c.ext) continue;
+      for (const v of views) {
+        if (!v.cam || v.brk || Math.abs(dot(v.cam.d, c.dir)) > 1e-3) continue;
+        const hx = axisOf(v.cam.x);
+        const hv = axisOf(upOf(v.cam));
+        // osa kóty = osa pohledu kolmá na osu válce
+        const k = hx && hx.k !== ax.k ? hx.k : hv && hv.k !== ax.k ? hv.k : null;
+        if (k === null) continue;
+        const mid = add(c.p, mul(c.dir, (c.t0 + c.t1) / 2));
+        const P1 = [...mid] as Vec3;
+        const P2 = [...mid] as Vec3;
+        P1[k] = mid[k] - c.r;
+        P2[k] = mid[k] + c.r;
+        return { kind: hx && hx.k === k ? "horizontal" : "vertical", view: v.key, p1: agent(v.cam, P1), p2: agent(v.cam, P2), prefix: "Ø" };
+      }
+    }
+  }
+  // anuloid (zaoblení rotační hrany, toroidní drážka – OPP1-21): R v pohledu kolmém na osu anuloidu – obrys průřezu je tam
+  // oblouk se středem na kružnici středů (osa ± R ve směru kolmém na osu i na směr pohledu); další kandidáty zkusí doplnění
+  if (q.entity && q.kind === "size" && q.entity.t === "round" && !q.brepGeom?.cyls?.length) return torusSuggestions(q, views)[0] ?? null;
+  if (q.entity && q.kind === "size" && (q.entity.t === "round" || q.entity.t === "cyl")) {
+    const c = q.brepGeom?.cyls?.find((x) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, x.dir)) > 0.999));
+    const v = c && alongSeen(c.dir, c.p, c.r);
+    if (!c || !v?.cam) return null;
+    return { kind: q.entity.t === "round" ? "radius" : "diameter", view: v.key, c: agent(v.cam, c.p), r: c.r };
+  }
+  if (q.entity?.t === "chamfer" && q.brepGeom) return chamferCallout(q, views, bbox);
+  if (q.entity && q.kind === "size") return null;
   if (q.axis === undefined || !q.point) return null;
   const k = q.axis;
-  const c = pick(k, q.holes?.dir ?? (q.featureId ? undefined : undefined));
-  if (!c) return null;
-  const cam = c.v.cam!;
-  const kind = c.h ? "horizontal" : "vertical";
+  const c0 = pick(k, q.holes?.dir ?? (q.featureId ? undefined : undefined));
+  if (!c0) return null;
   let a: number;
   let b: number;
   if (q.kind === "size" && q.span) [a, b] = q.span;
@@ -955,14 +1854,22 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
     b = a - q.value * (q.holes.dir[k] >= 0 ? 1 : -1);
   } else {
     const d = datumsOf(doc?.functional).find((x) => x.k === k);
-    a = q.datum?.c ?? d?.c ?? (bbox ? bbox[0][k] : 0);
+    a = q.datum?.c ?? d?.c ?? q.from ?? (bbox ? bbox[0][k] : 0);
     b = q.at?.[0] ?? q.value;
   }
   if (Math.abs(a - b) < 1e-6) return null;
-  const P1 = [...q.point] as Vec3;
-  const P2 = [...q.point] as Vec3;
+  // obecný obrys: konce kóty na krajních stěnách (stěny nemusí ležet proti sobě – RES6-VD2-KAPSA)
+  const P1 = q.kind === "size" && q.ends ? ([...q.ends[0]] as Vec3) : ([...q.point] as Vec3);
+  const P2 = q.kind === "size" && q.ends ? ([...q.ends[1]] as Vec3) : ([...q.point] as Vec3);
   P1[k] = a;
   P2[k] = b;
+  // R4O1-16: konec kóty na prvku (poloha: P2, velikost: oba konce) je ve vybraném pohledu jen čárkovaný a protilehlý pohled
+  // (spodní k hornímu, zadní k přednímu …) ho ukazuje viditelně → kóta tam (směr osy kóty je v obou pohledech týž)
+  const ends = q.kind === "size" ? [P1, P2] : [P2];
+  const flip = ends.every((p) => seenAt(c0.v, p) === false) ? views.find((x) => x !== c0.v && x.cam && !x.brk && dot(x.cam.d, c0.v.cam!.d) < -0.999 && ends.some((p) => seenAt(x, p) === true)) : undefined;
+  const c = flip ? { v: flip, h: axisOf(flip.cam!.x)?.k === k, vt: axisOf(upOf(flip.cam!))?.k === k } : c0;
+  const cam = c.v.cam!;
+  const kind = c.h ? "horizontal" : "vertical";
   return { kind, view: c.v.key, p1: agent(cam, P1), p2: agent(cam, P2) };
 }
 

@@ -8,6 +8,7 @@
  *
  * Čistý modul (typy, meze, texty) – jádro je v `validity-kernel.ts`, paměť výsledků v `engine/validity-store.ts`.
  */
+import { badIdsText } from "./check-ids";
 import { getLang, tr } from "./i18n";
 
 export type ValidityMethod = "exact" | "fast" | "none";
@@ -23,6 +24,12 @@ export type ValidityResult = {
   ms: number;
   /** proč přesná kontrola neproběhla: ploch nad limitem, prázdný model */
   why?: "faces" | "empty";
+  /** čísla vadných ploch a hran (F / E od 1) – Q-B06 */
+  badFaceIds?: number[];
+  badEdgeIds?: number[];
+  /** kontrola po tělesech (Q-B06): těles zkontrolovaných a přeskočených (nad limit ploch na těleso) */
+  checked?: number;
+  skipped?: number;
 };
 
 /** do kolika ploch se přesná kontrola spustí sama před exportem objemového formátu (STEP, BREP) */
@@ -45,11 +52,15 @@ export const checkLabel = (m: "fast" | "exact"): string => (m === "exact" ? tr("
  * platné, 19 ploch, 0,15 s“ / „… – NEPLATNÉ: 14 z 19 ploch …“ / „… neprovedena (5200 ploch > 5000) – platí rychlá kontrola …“.
  */
 export function validityText(v: ValidityResult, fast?: boolean | null, limit = EXACT_MAX_FACES): string {
+  const ids = badIdsText(v);
+  const bySolid = v.checked !== undefined && (v.checked > 1 || (v.skipped ?? 0) > 0) ? " " + tr("(po tělesech: zkontrolováno {0}, přeskočeno {1})", v.checked, v.skipped ?? 0) : "";
   if (v.method === "exact") {
-    if (v.valid) return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch {0} · {1} s", v.faces, secs(v.ms));
-    return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – NEPLATNÉ: {0} z {1} ploch má vadu (křivka hrany mimo plochu v toleranci, drát nebo orientace) – jiný CAD může těleso odmítnout; opravte prvek, po kterém vada vznikla", v.badFaces, v.faces);
+    if (v.valid) return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch {0} · {1} s", v.faces, secs(v.ms)) + bySolid;
+    return tr("přesná kontrola platnosti (BRepCheck přesnou metodou) – NEPLATNÉ: {0} z {1} ploch má vadu (křivka hrany mimo plochu v toleranci, drát nebo orientace) – jiný CAD může těleso odmítnout; opravte prvek, po kterém vada vznikla", v.badFaces, v.faces) + bySolid + (ids ? ` [${ids}]` : "");
   }
   if (v.why === "empty") return tr("přesná kontrola platnosti neprovedena – model nemá těleso");
+  // Q-B06: část těles přeskočena (nad limit ploch na těleso), zkontrolovaná platná → „přesně neověřeno“, ne ✓
+  if (v.skipped) return tr("PŘESNĚ NEOVĚŘENO – přesná kontrola po tělesech: zkontrolováno {0} těles bez vady, přeskočeno {1} (nad {2} ploch na těleso)", v.checked ?? 0, v.skipped, limit);
   const fastText = fast === true ? tr("rychlá kontrola: platné") : fast === false ? tr("rychlá kontrola: NEPLATNÉ") : tr("rychlá kontrola neproběhla");
   return tr("přesná kontrola platnosti neprovedena ({0} ploch > {1}) – {2}", v.faces, limit, fastText);
 }

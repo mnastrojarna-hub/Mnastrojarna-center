@@ -608,7 +608,14 @@ async function beadOnEdge(o: OC, be: BeadEdge, z: number, spansOf: (L: number) =
     const axis = norm(nrm);
     const angle = (edge.length / rad) * (180 / Math.PI);
     const e = norm(vt(edge.tangentAt(0)));
-    const k = cornerAt(o, be, pA, e, others);
+    // kout se určí uprostřed oblouku a natočí do počátku: koncový bod otevřeného oblouku je vrchol, kde se stýká i třetí
+    // plocha (kruhové sedlo patky) – směry do ploch tam nejsou jednoznačné a kout se nenašel (B03)
+    const kM = cornerAt(o, be, pM, norm(vt(edge.tangentAt(0.5))), others);
+    const u0 = norm(sub(pM, C));
+    const v0 = norm(sub(pA, C));
+    const th = Math.atan2(dot(axis, cross(u0, v0)), dot(u0, v0));
+    const rot = (v: Vec3): Vec3 => add(add(mul(v, Math.cos(th)), mul(cross(axis, v), Math.sin(th))), mul(axis, dot(axis, v) * (1 - Math.cos(th))));
+    const k: Corner = { P: add(pA, rot(sub(kM.P, pM))), e, l1: rot(kM.l1), l2: rot(kM.l2), gap: kM.gap };
     const P = k.P;
     const yDir = cross(e, k.l1);
     const tri: Vec2[] = [[0, 0], [z, 0], [z * dot(k.l2, k.l1), z * dot(k.l2, yDir)]];
@@ -859,6 +866,26 @@ function perp(n: Vec3): Vec3 {
   return norm(Math.abs(n[2]) < 0.9 ? cross(n, [0, 0, 1]) : cross(n, [1, 0, 0]));
 }
 
+/**
+ * QA3-U39: rámec a polohy řady. Bez odkazů jako dřív (střed plochy, osa, rozteč, posun); s `fromRef` a `toRef` (klik na vrchol /
+ * střed hrany…) leží body rovnoměrně od prvního k poslednímu (průmět do roviny plochy), řada míří od prvního k poslednímu.
+ */
+function rowLayout(data: Record<string, unknown>, ctx: ExtBuildCtx, face: R.Face, p: RowData): { fr: { c: Vec3; n: Vec3; u: Vec3; v: Vec3 }; xs: number[] } {
+  const fr = rowFrame(face, p.axis);
+  const a = data.fromRef;
+  const b = data.toRef;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return { fr, xs: rowPositions(p.n, p.pitch, p.shift) };
+  if (!ctx.resolvePoint) throw new Error(tr("Body řady odkazem nelze vyřešit."));
+  const onPlane = (q: Vec3) => sub(q, mul(fr.n, dot(sub(q, fr.c), fr.n)));
+  const A = onPlane(ctx.resolvePoint(a as never));
+  const B = onPlane(ctx.resolvePoint(b as never));
+  const L = len(sub(B, A));
+  if (!(L > 1e-6)) throw new Error(tr("První a poslední bod řady splývají – vyberte dva různé body."));
+  const u = norm(sub(B, A));
+  p.pitch = p.n > 1 ? L / (p.n - 1) : 0;
+  return { fr: { c: A, n: fr.n, u, v: cross(fr.n, u) }, xs: p.n > 1 ? Array.from({ length: p.n }, (_, i) => (L * i) / (p.n - 1)) : [0] };
+}
+
 export async function buildPlug(data: Record<string, unknown>, ctx: ExtBuildCtx): Promise<Shape | null> {
   const r = await rep();
   const o = await oc();
@@ -871,14 +898,13 @@ export async function buildPlug(data: Record<string, unknown>, ctx: ExtBuildCtx)
   const { entry, item: face } = pickAt(list, "faces", p.faces[0]);
   if (entry.weld) throw new Error(tr("Plocha patří svaru – vyberte plochu plechu."));
   const solid = ownerSolid(entry, face, "face");
-  const fr = rowFrame(face, p.axis);
+  const { fr, xs } = rowLayout(data, ctx, face, p);
   let t = p.t;
   if (!(t > 0)) t = (await rayDepth(solid, add(fr.c, mul(fr.n, -1e-3)), mul(fr.n, -1))) + 1e-3;
   if (!(t > 1e-3)) throw new Error(tr("Tloušťku horního plechu se nepodařilo změřit – zadejte ji (t)."));
   const slot = p.slot > p.d ? p.slot : 0;
   const tools: Shape[] = [];
   const domes: Shape[] = [];
-  const xs = rowPositions(p.n, p.pitch, p.shift);
   for (const x of xs) {
     const at = add(fr.c, mul(fr.u, x));
     if (pointDist(o, at, face).d > 1e-4) throw new Error(tr("Otvor v poloze {0} mm leží mimo vybranou plochu – zmenšete rozteč nebo počet.", Math.round(x * 10) / 10));
@@ -950,13 +976,13 @@ export async function buildSpot(data: Record<string, unknown>, ctx: ExtBuildCtx)
   if (!(p.d > 0)) throw new Error(tr("Průměr bodu musí být kladný."));
   const { entry, item: face } = pickAt(list, "faces", p.faces[0]);
   if (entry.weld) throw new Error(tr("Plocha patří svaru – vyberte plochu plechu."));
-  const fr = rowFrame(face, p.axis);
-  const xs = rowPositions(p.n, p.pitch, p.shift);
+  const { fr, xs } = rowLayout(data, ctx, face, p);
   const marks: Shape[] = [];
   for (const x of xs) {
     const at = add(fr.c, mul(fr.u, x));
     if (pointDist(o, at, face).d > 1e-4) throw new Error(tr("Bod v poloze {0} mm leží mimo vybranou plochu – zmenšete rozteč nebo počet.", Math.round(x * 10) / 10));
-    marks.push(r.makeCylinder(p.d / 2, SPOT_MARK, at, fr.n) as unknown as Shape);
+    // QA3-B36: značka bodu leží POD plochou (v plechu), ne nad ní – dřív přidala 0,2 mm k obálce, celkové kótě i objemu sjednocení
+    marks.push(r.makeCylinder(p.d / 2, SPOT_MARK, sub(at, mul(fr.n, SPOT_MARK)), fr.n) as unknown as Shape);
   }
   const names = myWeldBodies(ctx, list);
   putWeldBody(ctx, names[0], r.makeCompound(marks as never) as unknown as Shape);

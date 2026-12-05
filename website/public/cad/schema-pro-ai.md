@@ -14,41 +14,41 @@ Příkazy taháku jdou za sebou jako jeden skript (deska → čep → sestava �
 
 ### Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
-Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v záložce sestavy `vložit "…" v 100 0 0` pro každou instanci; počet komponent vypíše příkaz sestava, kusy kusovník.
+Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v sestavě `vložit "…" v 100 0 0` pro každou instanci.
 
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
-Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` (díl z tabulky) · `zpět` (jen mezi běhy – vrací celý běh, ne řádek)
+Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · `zpět` (jen mezi běhy, celý běh)
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
-Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola`
+Kontrola dílu: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kontrola step`
 
 ### Sestava (záložka „Nástroj“)
 `nový díl "Čep"` · `válec 20 30` · `materiál 1.0503` · `záložka "Nástroj"` · `vložit "Deska" v 0 0 0 ukotvit jako "D1"` · `vložit "Čep" v 25 30 40` · `sestava komponenta #2 přezdívka "K48" číslo "MN-2"` · `sestava komponenta "D1" číslo "MN-1"` · `sestava` (komponenty, počet) · `sestava plochy "K48"`
-`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní`
+`sestava vazba souosost "K48" Ø20 "D1" Ø21` · `sestava vazba vzdálenost "K48" -Z "D1" horní hodnota 20` · `sestava vazby` · `kolize` · `kusovník` · `kontrola sestava`. Jinde: `sestava vazba kontakt "K48" -Z "D1" horní` · `sestava svar "K48" "D1" a3` (značka svaru)
 
 ### Pružiny a pohyb
-`sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` (na konci „do děr vzoru“ = do všech děr vzoru) · `sestava pružiny`
+`sestava pružina nová d 2 De 20 L0 35 n 6 mezi "D1" Ø21 "K48" spodní` („do děr vzoru“ = do všech děr) · `sestava pružiny`
 `pohyb motor lineární vazba 2 20..12 krok 4 kolize` (vazba 2 = Vzdálenost; motor nejde na Kontakt) · `pohyb stav` · `pohyb dynamika čas 0,1 gravitace -Z` · `pohyb hmotnost "K48" 2,5` · `pohyb kinematika`
-Šroub do díry až po dynamice (volný díl by v gravitaci spadl): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
+Šroub do díry až po dynamice (volný díl by spadl): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (údaje jen do razítka, volný text nad ním ≤ 5 krátkých řádků všemi kanály, revize = popis změny, popis plochy odkazem z modelu) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres stav vše` · `výkres export pdf vše`. Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` (Duplicity ⚠, Překryvy) · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
-`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (adresa znovu) · v CLI `--formats step,pdf,dxf` a `--share`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
+`uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
 
 ### 2D výkres
 `2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`
 
 ### Kontrola proti předloze
-Jinde (vstupní soubory, CLI --files): `porovnat "ref.step" tolerance 0,05` · `předloha "zakaznik.dwg"` · `předloha kontrola kót`
+Jinde (CLI --files): `porovnat "ref.step"` · R12 `předloha "z.dwg"` · `předloha soupis` · `předloha kontrolní výkres` · `předloha položka P3 kóta a5` · `předloha protokol` · `výkres výkresy 1`
 
 ### Přísný režim a nápověda
-`přísně` (každé ⚠ zastaví běh; CLI `--strict`) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda tahák` · `prvek nápověda díra`
+`přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout` · `nastavení výpis` · `analýza skrýt`
 
 Mnástrojárna CAD (https://www.mnastrojarna.cz/cad) je parametrický 3D/2D CAD v prohlížeči. Kromě myši ho lze
 kompletně ovládat **textem** – to je určeno pro AI agenty (ChatGPT Agent, Claude, vlastní skripty) i pro lidi, kteří
@@ -114,7 +114,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `… na V3 | na střed hrany E2 | na střed kružnice E5 | na střed plochy F3 | na bod "Bod 1" | na mezi V1 V5` · `… osa hrana E3 | osa plocha F2 | osa body V1 V5 [obráceně]` | poloha a osa **odkazem** u všech primitiv i u `závit` – viz „Primitiva – poloha a osa odkazem“ |
 | `skica XY|XZ|YZ [odsazení N]: entita; entita…` | skica na základní rovině; entity i na dalších řádcích |
 | `skica počátek x y z normála nx ny nz [osax ux uy uz]: …` | skica na obecné rovině (viz „Souřadnice skici ve 3D“) |
-| `skica plocha F3|horní|+X [odsazení N] [obráceně]: …` · `skica rovina "Rovina 1" [odsazení N]: …` | skica na rovinné ploše modelu (číslem nebo pravidlem) nebo na pomocné rovině – viz „Vazby a kóty ve skice textem“ |
+| `skica plocha F3|horní|+X [odsazení N] [obráceně]: …` · `skica rovina "Rovina 1" [odsazení N]: …` | skica na rovinné ploše modelu (číslem nebo pravidlem), na pomocné rovině nebo na rovině XY souřadného systému (`skica rovina "Souřadný systém 1"`) – viz „Vazby a kóty ve skice textem“ |
 | `obdélník W H [v x y]` / `obdélník W H roh x y` | obdélník středem (výchozí počátek) nebo rohem |
 | `kružnice D [v x y]` / `kružnice poloměr r` | kružnice |
 | `mnohoúhelník N D [v x y]` · `drážka L W [úhel a]` · `úsečka x1 y1 x2 y2` · `bod x y` · `elipsa rx ry` | další entity; předpona `pomocná` = konstrukční |
@@ -139,6 +139,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `skořepina T [otevřít +Z|horní|boční|největší]` | vydlabání; otevřené plochy pravidlem |
 | `pole N rozteč P [směr X|Y|Z] [N2 rozteč P2 směr Y]` · `pole kruhové N [úhel 360] [osa Z] [v cx cy cz]` | pole posledního prvku |
 | `zrcadlit XY|XZ|YZ [odsazení N]` | zrcadlení tělesa |
+| ⚠ „Zrcadlení celého tělesa zaplnilo díru“ | `zrcadlit` sjednotí těleso s jeho zrcadlovým obrazem – u dílu souměrného podle roviny překryje dřívější díru (díra pak v geometrii chybí); jen díru zrcadlí `prvek adv.mirrorFeatures features="Díra 1" plane=YZ` |
 | `text "ABC" výška H hloubka D v x y [z] [gravírovat]` | nápis vystouplý / gravírovaný |
 | `těleso N` · `rozdělit XY|XZ|YZ [odsazení N] [jako Název]` · `kopie [těleso N] [posun dx dy dz] [jako Název]` · `sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]` | více těles v dílu (viz níže) |
 | `prvek <typ|rozšíření> klíč=hodnota …` | kterýkoli typ prvku i prvek rozšíření bez JSON (viz níže) |
@@ -151,30 +152,39 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `sestava pružina nová [d 2] [De 20] [L0 35] [n 6] [tuhost c] [blok Ln] mezi "A" Ø21 "B" horní [v x y z] [do děr vzoru] [název "P"]` · `sestava pružina "P" mezi "A" "B" do děr vzoru` | nová pružina z tabulky mezi díly (osa z díry / roviny, zámek k A) a kopie do všech děr vzoru (viz „Pružina v sestavě“) |
 | `pohyb dynamika [čas T] [krok dt] [gravitace -Z|vyp] [tlumení c] [odraz e]` · `pohyb hmotnost "X" kg` · `pohyb síla vazba N F` · `pohyb kinematika` | dynamická pohybová studie: síly pružin, gravitace a zadané síly hýbou díly, dorazy s odrazem (viz „Dynamika“) |
 | `pohyb kvazistatika` · `pohyb kinematika` · `pohyb automaticky` · `pohyb motor … na mezi stop|chyba` · `sestava vazba N preferovat min|max|ne` | režim a úroveň studie, motor na mezi, preferovaná strana meze (viz „Režim studie, priorita podmínek“) |
-| `sestava pole "X" N rozteč P [směr Y]` · `sestava pole "X" kruhové N [osa Z] [v cx cy cz]` · `sestava zrcadlit "X" YZ` · `sestava šroub "Deska" Ø9 [matice] [bez podložky]` | pole, zrcadlení, šroubový spoj do díry |
+| `sestava pole "X" N rozteč P [směr Y]` · `sestava pole "X" kruhové N [osa Z] [v cx cy cz]` · `sestava zrcadlit "X" YZ [tvar]` · `sestava šroub "Deska" Ø9 [matice] [bez podložky]` | pole, zrcadlení (`tvar` = zrcadlový díl, bez volby jen poloha), šroubový spoj do díry |
+| `sestava odvozený díl [jako "Rám"] [oddělené]` · `sestava odvozený obnovit` | svařenec / odvozený díl ze sestavy v nové záložce (s vazbou na sestavu); obnova po změně sestavy |
+| `sestava svar "A" "B" [hrana E7] [koutový|V|…] [a5|s8|Ø6] [délka N] [kolem] [montážní] [metoda 135]` · `sestava svar N <volby>|smazat` · `sestava svary` | značka svaru ISO 2553 mezi dvěma dotýkajícími se komponentami (výkres sestavy ji nakreslí – viz „Značka svaru v sestavě“) |
 | `sestava podsestava "A" "B" [jako "…"]` · `sestava rozpustit "P"` · `sestava upravit "X"` … `sestava hotovo` · `sestava otevřít "X"` | podsestavy, úprava dílu v kontextu sestavy |
 | `kusovník [strukturovaně] [csv]` · `rám formy [šířka délka] [dutina X Y H] …` · `záložky` · `záložka "název"|N` · `zavřít záložku` | kusovník do protokolu, rám vstřikovací formy, záložky dokumentů |
 | `výkres` | otevře výkres otevřeného dokumentu v záložce |
 | `výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,levý,pravý,zadní,spodní,iso] [řez XZ|YZ|XY [odsazení N]|ne] [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [promítání E|A]` | volby aktivního listu výkresu (`výkres list N`; bez něj první list – založí ho, chybí-li) a otevře výkres; **odsazení řezu jako u skici** (podél normály roviny: `řez XZ odsazení 57` = rovina Y = −57 jako `skica XZ odsazení 57`; XY → Z = N, YZ → X = N); rovina mimo těleso = ✗ s rozsahem odsazení, `⚠ Pohledy se v měřítku … nevejdou na list …` při volbách listu; tabulka děr obsahuje jen díry (vnitřní – konkávní – válcové plochy), vnější válce soustruženého dílu (hřídel, osazení) v ní nejsou; jedna díra = jeden řádek (zahloubení nad vrtákem se sloučí: „M8 ⌴Ø20“), bere díry s osou ve směru pohledu shora, a nevidí-li tam žádnou, pohled listu s nejvíc dírami; `výkres stav` vypíše „Tabulka děr (pohled horní, 3): A1 M8 Ø6,8 ⌴Ø20 [20; 80] · …“ (X; Y od levého dolního rohu obrysu pohledu, jako souřadnicové kóty) a díry s jinou osou, které v tabulce nejsou |
 | `kótovat [chytře|celkově|nic] [řetězově|od základny] [funkční 26,5 74,175] [díry tabulka|souřadnicově|řetězově]` | Chytré kóty podle prvků modelu (viz „Výkres a kóty“) – nahradí jen vygenerované kóty; `funkční` = rozměry, které nikdy nebudou pomocné „(…)“; `díry` = polohy děr tabulkou / souřadnicovými kótami / od hran (výchozí auto) |
 | `výkres tolerance <kóta> <tolerance> [pohled <p>]` · `výkres kontrola tolerancí` · `výkres poznámka "…"` · `výkres nepředepsané ISO 2768-mK` · `výkres hrany ISO 13715 …` · `výkres drsnost Ra 3,2` | tolerance ke kótě podle **číselné hodnoty modelu** (`74,175 -0,005`, `Ø40 h6`, `M8 6H`) nebo id (`a12`); kontrola funkčních rozměrů bez tolerance; údaje u razítka |
-| `výkres kontrola kót` · `výkres doplnit kóty [polohy|velikosti|vše|3 5]` · `funkční F7 [H7]` · `funkční "Díra 1" [±0,02]` · `základna A F3` · `funkční [zrušit …]` (EN `drawing check dims`, `drawing complete dims`, `functional`, `functional datum A F3`; DE `zeichnung prüfen maße`, `zeichnung maße ergänzen`, `funktional`, `bezug A F3`) | kontrola kót pro výrobu po položkách (✓ / ◐ / ✗ / – nezkontrolováno, čísla položek): velikosti a polohy prvků výsledného dílu podle geometrie kót, pomocná tělesa se nekótují; doplnění navržených kót; funkční prvky a základny v modelu (velikost, poloha od základny, tolerance) |
+| `výkres dokótovat` · `výkres kontrola úplnosti` · `výkres kontrola kót` · `výkres doplnit kóty [polohy|velikosti|vše|3 5]` · `funkční F7 [H7]` · `funkční "Díra 1" [±0,02]` · `základna A F3` · `funkční [zrušit …]` (EN `drawing check dims`, `drawing complete dims`, `functional`, `functional datum A F3`; DE `zeichnung prüfen maße`, `zeichnung maße ergänzen`, `funktional`, `bezug A F3`) | kontrola kót pro výrobu po položkách (✓ / ◐ / ✗ / – nezkontrolováno, čísla položek): velikosti a polohy prvků výsledného dílu podle geometrie kót, pomocná tělesa se nekótují; doplnění navržených kót; funkční prvky a základny v modelu (velikost, poloha od základny, tolerance) |
 | `výkres stav` | textový stav výkresu: list, měřítko, pohledy, všechny kóty po pohledech, duplicity, chybějící rozměry, co se nevešlo (také `window.mncad.drawingStatus()`) |
+| `výkres přepočítat [vše]` · `výkres kóta průměr pohled horní střed 85 45 místo a4` (EN `drawing recompute [all]`, `… replace a4`; DE `zeichnung aktualisieren [alle]`, `… statt a4`) | **přepočet výkresu po změně modelu** (R15): list nese razítko přepočtu (revize modelu, ze které je spočítaný); po změně modelu je zastaralý – `výkres stav` ukáže řádek „Přepočet: …“ (⚠ a drawing.outdated, když změna zasáhla ruční kóty). Přepočet: kóty dostanou nové hodnoty (výpis „a4 Ø8 H7 → Ø12 H7“), tolerance, uložení, přípony, text a poloha popisku zůstanou; kóta, jejíž hrana / kružnice zanikla, se nesmaže – je **osiřelá** (výpis „osiřelé kóty“, ✗ u exportu listu agenta) a `místo aN` ji připojí k nové geometrii se zachovaným id a tolerancí (nebo `výkres smazat aN`); vydaný list (`výkres vydat`) se nepřepisuje – zůstane drawing.stale do nového vydání; znovu proběhne kontrola kót (nový prvek bez kóty = chybí) a překryvů. Přepsání hodnoty kóty na výkrese model nemění (text kóty od agenta = ✗, R13). `přepočítat vše` přepočítá i listy |
 | `měřit F3|E5|V2 [F7|E9|V8|x y z]` · `měřit těleso|díry|válce` · `měřit plocha|hrany <pravidlo>` | měření pro kontrolu modelu (viz „Měření“); také `window.mncad.measure()` |
 | `výkres list 2` · `výkres list nový "Detail"` · `výkres list přejmenovat 2 "…"` · `výkres list smazat 2` · `výkres stav [list N|vše]` | listy výkresu – další příkazy výkresu pracují s vybraným listem (viz „Výkres textem: listy, značky, kóty, export“) |
 | `výkres nový ["Montážní"]` · `výkres výkresy` · `výkres výkresy 2` · `výkres výkresy přejmenovat 2 "…"` · `výkres výkresy smazat 2` | další výkres téhož dílu (Výkres 2…) s vlastními listy; čísla listů, razítko „List 1/2“ a `vše` platí uvnitř aktivního výkresu |
 | `výkres export pdf|dxf|dwg|svg|csv|png [vše|list N] [R2018]` | soubor výkresu (v aplikaci se uloží / stáhne); `vše` = všechny listy aktivního výkresu: PDF vícestránkové, DXF / DWG / SVG / PNG jako ZIP s jedním souborem na list |
+| DXF výkresu – kóty | lineární, zarovnané, Ø a R jako entity DIMENSION (blok `*Dn` s geometrií, text = popisek listu) – po otevření v CAD je jde upravit; úhlové / souřadnicové kóty a DWG rozložené na čáry a texty |
+| `výkres zavřít` (`drawing close` · `zeichnung schließen`) | zavře výkresové prostředí jako tlačítko „Zavřít výkres“ – zpět v modelu, výkres zůstává v dokumentu (v CLI bez účinku, jen ℹ) |
+| `výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]` (`drawing verify output` · `zeichnung prüfen ausgabe`) | kontrola hotového výstupu (po každém `výkres export` běží sama): soubor se přečte zpět a porovná s listem – kóty, šipky, značky, texty, tabulky, oříznutí, překryvy; stav výstupu **HOTOVO** jen bez ✗ a bez otevřených bodů, jinak **PRACOVNÍ** se seznamem bodů (viz „Výstupní brána výkresu“) |
 | `výkres razítko číslo="MN-1" kreslil="AI" …` · `výkres revize B "popis"` · `výkres otočení 90` · `výkres řez XZ poloviční` · `výkres kusovník ano` · `výkres balónky ne` · `kótovat základní` | razítko, revize a další volby listu |
 | `výkres pohled pomocný přední hrana x1 y1 x2 y2` · `výkres řez zalomený|natočený|částečný …` · `výkres přerušení přední x od 50 do 250` · `výkres uložení Ø40 H7` · `výkres revize značka B na Ø40` · `výkres zóny ano` | pomocný pohled, řezy lomenou čarou, částečný řez, přerušený pohled, uložení ISO 286 s Tabulkou uložení, trojúhelníky revizí a zóny (viz „Pomocné pohledy, řezy lomenou čarou, přerušení, uložení a revize“) |
 | `výkres značka drsnost Ra 1,6 na Ø40` · `výkres kóta vodorovně pohled přední x1 y1 x2 y2` · `výkres upravit a3 odsazení=8` · `výkres smazat a3` · `výkres detail přední v x y poloměr r` · `výkres model "Hřídel"` | značky, ruční kóty, úpravy, detaily a další modely – vše, co jde ve výkrese myší; export `window.mncad.exportDrawing("pdf")` |
 | `kolo čelní|šikmé|šípové|vnitřní|hřeben|kuželové|hypoidní|šnek|šnekové|cykloidní|cyklodisk|řetězové|řemenice|rohatka m 2 z 24 … [díra 20 pero] [náboj 40 15] [polotovar|zuby]` · `kolo tabulka [vše|"název"]` · `kolo nápověda [druh]` | ozubené kolo z tabulky (jeden prvek „Ozubené kolo …“), tabulka ozubení do protokolu, řádky tabulky druhu (viz „Kola a ozubení“) |
 | `soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 …] [x2 …] [vůle 0,05] [díra1 12] [díra2 20]` · `výkres tabulka ozubení ano|ne` | soukolí: dva díly + sestava s vazbou ozubení ve správném záběru, posunutí z osové vzdálenosti; tabulka ozubení na výkrese |
+| `soukolí čelní m 2 z1 21 z2 60 b 10 b1 10 x1 0,3 auto ne` | šířka kola 2 `b` a pastorku `b1` (0 = o 0,5·m širší než kolo 2), ruční posunutí `x1` / `x2` s `auto ne`; průvodce „Soukolí s tímto kolem…“ převezme z otevřeného kola šířku, díru a posunutí (pastorek = toto kolo) |
+| `soukolí šnek m 2 q 8 z1 4 z2 28 uložení` (EN `bearings`, DE `lagerung`) | soukolí s uložením kol jako průvodce: čep v díře válcového i šnekového kola, ložisko na čepu hřídele šneku, ukotvené, vazby Závěs → `pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12` jde hned; kolize v polohách kroků: `pohyb kolize diskrétně` a týž motor s `kolize` (bez uložení motor hlásí přesný příkaz) |
 | `smazat poslední` · `stav` · `zobraz iso|přední|horní…` · `kolize` · `kolize seznam [třída]` · `kolize pravidlo pracovní "A" "B" [kroky 10..20]` · `kolize tolerance 0,01` | správa; kolize = kontrola průniků komponent sestavy po třídách (viz „Třídy, místo a pravidla kolizí“) |
 | `uložit [název]` · `export step|stl|brep|obj|glb|3mf|wrl|mncad [název]` · `výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]` · `skica export dxf ["Skica 1"]` | výstupy **bez dialogu** – soubor se rovnou stáhne, protokol napíše název, velikost a formát; u STEP / BREP kontrolu „věrná kopie modelu“ (viz „Výstupy z konzole bez dialogů“) |
 | `sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]` · `odkaz` · `odkaz ověřit [odkaz] [heslo X]` | sdílený odkaz – konzole vypíše řádek `URL: …`, CLI / JSON výpis `= L<n> link … url=… mode=… exp=… content=…` (každý odkaz běhu) a řádek `O`; `odkaz` ho vypíše znovu, `odkaz ověřit` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
 | `upravit` · `potlačit` / `zapnout` · `smazat <prvek>` · `přejmenovat` · `přesunout` · `duplikovat` · `zpět` / `znovu` · `proměnná` · `konfigurace` · `skica "Skica 1"` · `entita` · `kóta k1` · `odsadit` · `promítnout hrany` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | `zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit` · `řez X|Y|Z [poloha] [obráceně]` · `řez vyp` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | `barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí` · `akce <id|popisek>` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
+| `ukázka [příruba|hřídel|úhelník|madlo|čep|přechod|1–6]` · `program dokumentace|příručka|paleta [hledat …]|úvodní obrazovka` (EN `example …`, `program docs|manual|palette|start`; DE `beispiel …`, `programm dokumentation|handbuch|palette|start`) | karta Data textem (vlna 24, kolo 4): ukázkový díl = nová záložka se stejnými prvky jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ `doc.reused`); `program dokumentace` / `příručka` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; `paleta` otevře paletu příkazů (Ctrl+K) s hledaným textem, `úvodní obrazovka` úvodní obrazovku. V CLI adresy ano, okna ℹ `ui.no-view` |
 | `analýza úkosů|tloušťky|křivosti|zebra|vyp` · `dělicí rovina` · `vyhazovače …` · `chlazení …` · `smrštění 0,5` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; `odebrat` odečte, `průnik` ponechá
@@ -327,7 +337,8 @@ Na ně odkazují vazby a kóty:
 (`window.mncad.hints()`, Ctrl+Shift+L; F1 = první plocha), nebo pravidlem jako u skořepiny: `skica plocha horní`,
 `skica plocha +X`, `skica plocha spodní` (pravidlo musí vybrat právě jednu rovinnou plochu, jinak chyba vypíše rovinné
 plochy s normálami a středy). `odsazení N` posune rovinu po normále, `obráceně` otočí normálu. `skica rovina "Rovina 1"
-[odsazení N]` = pomocná rovina (prvek datum) podle názvu. Rovina je **asociativní** (při změně modelu se přepočítá; plocha
+[odsazení N]` = pomocná rovina (prvek datum) podle názvu; `skica rovina "Souřadný systém 1"` = rovina XY souřadného systému
+(osa X skici = osa X systému, protokol vypíše i osu Y skici). Rovina je **asociativní** (při změně modelu se přepočítá; plocha
 má otisk, takže ji najde i po změně číslování). Počátek skici na ploše je ve **středu plochy**, normála míří ven z tělesa;
 protokol vypíše počátek, normálu a osu X skici (`✓ Skica 2 na ploše F6 (horni) – rovina: počátek [40; 25; 20], normála +Z,
 osa X skici …`), `vysunout` jde po normále (ven), `vysunout 5 odebrat obráceně` řeže do tělesa.
@@ -486,6 +497,7 @@ chybu s platným rozsahem („těleso má 10 ploch (F1 až F10)“).
 | `měřit těleso` | obálka (X/Y/Z od…do), objem, povrch, hmotnost podle materiálu, těžiště, počet ploch / hran / vrcholů |
 | `měřit díry` | všechny válcové díry po skupinách průměru: Ø, vstup (střed na povrchu), skrz + délka / slepá + hloubka, osa / směr vrtání, čísla ploch |
 | `měřit válce` | vnější válce (osazení, čepy): Ø, délka, osa, od…do |
+| `měřit pomocné` (EN `measure datums`, DE `messen Hilfsgeometrie`) | pomocné osy, body a souřadné systémy dílu: řádek `= measure … datum=csys origin=0,0,40 x=1,0,0 y=0,0,-1 z=0,1,0` (osa `datum=axis origin=… dir=… len=…`, bod `datum=point at=…`); stejný řádek dá i přidání `prvek csys|datumAxis|datumPoint …`; bez pomocné geometrie `datums=0` |
 | `měřit plocha horní` · `měřit hrany kruhové poloměr 4` | všechny plochy / hrany podle pravidla jako u `skořepina` / `zaoblit`, každá na řádku |
 | `měřit Hřídel:F3 Deska:F1` · `měřit Deska:díry` | v sestavě: komponenta podle názvu (s mezerou v uvozovkách: `"Víko A":F2`), světové souřadnice; pravidla jen v dílu |
 
@@ -560,6 +572,8 @@ pružina 22 stoupání 4 závity 5 drát 2 na střed plochy F15 nové těleso "P
 - `zrcadlit plocha F3 [odsazení N]` · `zrcadlit rovina "Rovina 1" [odsazení N]` – rovina zrcadlení plochou / pomocnou rovinou.
 - `srazit D úhel A plocha F3 [hrany …]` · `srazit D1 D2 plocha F3 [hrany …]` – vzdálenost + úhel, nebo dvě vzdálenosti; D / D1 se
   měří na referenční ploše F3 (bez `hrany` = všechny hrany té plochy).
+- Referenční plocha i pravidlem: `srazit 2 úhel 30 plocha horní hrany horní` · `srazit 1 2 plocha +X` – pravidlo musí vybrat
+  právě jednu plochu (víc nebo žádná = ✗ s kandidáty); protokol napíše, kterou plochu F{n} použil.
 - `zaoblit 2 hrany E3 E7` · `srazit 1 hrany E5` · `skořepina 2 otevřít F3 F5` · `úkos 3 plochy F2 F4` – hrany a plochy **čísly**
   (popisky pro výběr) místo pravidla; s dalšími slovy pravidla se čísla zužují (`hrany E2,E9,E10 svislé` = jen svislé z nich).
 - Co dál jde jen přes `prvek` / `upravit` (proměnný poloměr zaoblení, přeskočené instance pole, tenká stěna, ukončení druhého
@@ -573,8 +587,14 @@ Díl má vždy jedno **aktivní těleso**, se kterým pracují prvky, a libovoln
 - `válec 30 40 v 50 30 20 nové těleso Čep` – prvek s `nové` založí další těleso (název je volitelný) a to se stane aktivním.
 - `těleso 1` – další prvky pracují s Tělesem 1; `díra 8 skrz v 20 30 20 těleso 1` – jen tento prvek.
 - `rozdělit XY odsazení 10 jako Spodek` – rovina rozdělí aktivní těleso; strana ve směru normály zůstane, opačná je nové těleso.
+- `prvek surf.split plane=XZ offset=40 [flip=1] keep=both|positive|negative` – Rozdělit těleso (plochy): `offset` je
+  POLOHA roviny na kolmé ose (XZ → Y = 40), stejně jako u `rozdělit` a Rozříznout; `flip=1` prohodí stranu + a −.
+  Starší JSON bez `"pos": 1` drží původní význam (XZ: odsazení po normále −Y).
 - `kopie těleso Spodek posun 0 0 -30 jako Kopie` – další těleso jako posunutá kopie.
 - `sloučit 1 Čep [odebrat|průnik] [ponechat]` – sjednotí (odečte, pronikne) nástrojové těleso do cílového; `ponechat` nástroj nezruší.
+- Číslo místo názvu (`těleso 2`, `kopie těleso 2`, `sloučit 1 2`) = N. těleso dílu v pořadí vzniku, i když se jmenuje jinak
+  (po `rozdělit … jako Vrch` je `těleso 2` = „Vrch“; protokol to řekne ℹ `body.by-number`). Číslo mimo rozsah = ✗ se seznamem
+  těles s čísly.
 - `stav` vypíše řádek `Tělesa:` s názvy, objemy a označením aktivního. V JSON jsou to prvky `splitBodies`, `copyBody`,
   `combine`, pole `body` u prvku (cílové těleso) a `"mode": "new"` s novým názvem v `body` (nové těleso).
 
@@ -598,6 +618,8 @@ spring…) i prvek rozšíření (`prvek sheet.bend …`, `prvek "Zkrut" …` �
 - Operace rozšíření `mode=add|cut|intersect`: `surf.close` a `surf.thicken` mají výchozí `add` (s tělesem v dílu se sloučí);
   starší JSON s `"mode": "new"` dál tělesa nahradí (formulář ukáže volbu „Nahradit tělesa“). `adv.dome mode=intersect` plochu
   vyklene dovnitř (vrchol v rovině plochy, okraj o `height` níž). `adv.check strict=ne` kontroluje jen topologii.
+  Výsledek `adv.check` je na řádku ✓ prvku („✓ Kontrola geometrie (ext) · Kontrola geometrie: těles 1, zkontrolováno 6 ploch
+  a 12 hran …, bez vady.“); model jen z ploch (objem 0) se neodmítá – řádek uvede zkontrolované plochy a hrany.
 - `prvek sheet.hem edges=… kind=teardrop radius=1 closeAngle=30` = lem Kapka (ohyb 180° + úhel, rameno šikmo k plechu,
   délka ramene se dopočítá); `sheet.flange relief=rect|obround reliefWidth=… reliefDepth=…` platí pro obě polohy materiálu,
   `reliefDepth=0` = tloušťka plechu. `surf.offset faces=… keepOriginal=ne` vybrané volné plochy nahradí odsazenými.
@@ -605,7 +627,7 @@ spring…) i prvek rozšíření (`prvek sheet.bend …`, `prvek "Zkrut" …` �
   rozšíření s nástrojovým tělesem (`adv.twist`, `adv.dome`, `adv.textOnCyl`, `adv.lipGroove`, `adv.holesAtPoints`,
   `surf.helixSweep`, `weld.member` bez `separate`); rovina `plane=XY|XZ|YZ offset=…` nebo odkazem `planeDef={…}` (má
   přednost). `all=ano` = všechny dřívější prvky s nástrojem KROMĚ toho, který těleso založil (zrcadlený základ by zaplnil
-  dřívější kapsy a díry); celé těleso zrcadlí vestavěné `zrcadlit`. `adv.dome` s `radius=0` bere poloměr k vnějšímu obrysu
+  dřívější kapsy a díry), jen když nic jiného není, zrcadlí se zakládající prvky (jako ruční výběr); celé těleso zrcadlí `zrcadlit`. `adv.dome` s `radius=0` bere poloměr k vnějšímu obrysu
   plochy (díry se nepočítají); kopule celá nad dírou / mimo plochu skončí chybou. `sheet.unfold` hlásí ⚠, co rozvin vynechal.
 - Prvky `adv.varFillet`, `adv.fullRound`, `adv.chamfer2`, `adv.curvePattern`, `adv.fillPattern` a `adv.holesAtPoints` jsou
   starší duplicity – na pásu karet už nejsou, staré dokumenty i `prvek …` je dál postaví. Pro nové díly použijte
@@ -629,6 +651,10 @@ prvky `fillet` (pole `kind`) a `draft` (pole `partingSketchId`, `step`).
   pro jeden vrchol: `vrchol V3 8` (číslo vrcholu jako popisek pro výběr) nebo `vrchol x y z 8`. JSON:
   `{"type":"fillet","kind":"setback","radius":3,"setback":5,"setbacks":[{"at":{"kind":"vertex","index":2},"d":8}],"edges":[…]}`.
   Přesně pro rohy z rovinných ploch a přímých hran; jiné rohy dostanou běžný roh a prvek hlásí ⚠.
+  Záplata rohu je Coonsova plocha, jejíž hranice JSOU oblouky zaoblení a kuželosečky na plochách rohu – model i STEP
+  po zpětném načtení přesně platné (✓ věrná kopie); setback = poloměr u pravoúhlého rohu = přesně kulový roh.
+  Nestejné poloměry hran: `prvek fillet kind=setback radius=3 setback=7 edges=all radii={"0":3,"4":5}` (index hrany →
+  R jako u proměnného zaoblení); setback rohu musí být ≥ největší poloměr jeho hran.
 - **Eliptické / kuželosečkové** – `zaoblit eliptické 4 2 hrany horní`: průřez je oblouk elipsy tečný k oběma plochám,
   D1 = 4 mm se odměří na **první** ploše (s normálou nejvíc nahoru: +Z, pak +Y, +X – u horní hrany kvádru tedy na
   horní ploše), D2 = 2 mm na druhé. `rho 0,5` = kuželosečka (parabola; < 0,5 plošší, > 0,5 ostřejší). JSON:
@@ -677,6 +703,7 @@ JSON → `setDocument()`. Prvek se zadává názvem v uvozovkách (`"Díra 1"`),
 | --- | --- |
 | `upravit <prvek> klíč=hodnota …` (EN `edit`, DE `bearbeiten`; `změnit` / `modify` / `ändern`) | změní parametry prvku; klíče = pole prvku jako u `prvek` (`diameter`, `size.0`, `extent={"kind":"toNext"}`, `sketchId="Skica 2"`, `mode=odebrat`, `název="…"`), u rozšíření klíč nebo popisek parametru (`úhel=90`); bez klíčů vypíše parametry prvku |
 | `upravit <prvek> {JSON záplata}` | sloučí JSON do prvku (`null` pole odstraní) – `upravit "Pole 1" {"count": 6, "skip": [2]}` |
+| `upravit "Pole 1" spacingMode=total` (`step` · CZ `celková` / `krok`, DE `gesamt` / `schritt`) | lineární pole: rozteč jako celková délka / krok mezi kusy – hodnota se **převede jako ve formuláři** (5 ks rozteč 20 → celková 80), polohy kusů zůstanou; s `spacing=…` v témže příkazu platí zadaná hodnota |
 | `upravit <prvek> plochy / hrany` | `edges=1;4` (indexy jako u `prvek`), `edges=E3;E7` (popisky pro výběr), `edges=vše`, nebo pravidlem `edges=horní;kruhové` – pravidlo se vyhodnotí na tělese **před** prvkem a otisky výběru se spočtou znovu |
 | `upravit <prvek> klíč==výraz` | vazba parametru na proměnné (jako „=d*2“ v poli formuláře): `upravit "Vysunutí 1" distance==h*2`; číslo (`distance=20`) vazbu zruší |
 | `potlačit <prvek> […]` · `zapnout <prvek> […]` (EN `suppress` / `unsuppress`, DE `unterdrücken` / `aktivieren`) | potlačený prvek se nestaví |
@@ -685,7 +712,8 @@ JSON → `setDocument()`. Prvek se zadává názvem v uvozovkách (`"Díra 1"`),
 | `přesunout <prvek> před|za <prvek>` · `… nahoru|dolů [N]` · `… na začátek|konec` (EN `move … before|after|up|down`, DE `verschieben … vor|nach|hoch|runter`) | pořadí v historii; skica a jiné použité prvky musí zůstat **před** prvky, které je používají – jinak `✗ … „Vysunutí 1“ používá „Skica 1“ (sketchId)` a nic se nezmění |
 | `duplikovat <prvek> [jako "Název"]` (EN `duplicate … as`, DE `duplizieren … als`) | kopie hned za originálem |
 | `zpět [N]` · `znovu [N]` (EN `undo` / `redo`, DE `rückgängig` / `wiederherstellen`) | **kroky historie** dokumentu jako Ctrl+Z / Ctrl+Y; jeden běh `run` (jeden vstup konzole) = jeden krok. Pozor: dříve `zpět` mazalo poslední prvek – to je teď `smazat poslední` |
-| `proměnná d = 20 [poznámka "…"]` · `proměnná h = d*1,5` · `proměnná smazat d` · `proměnné` (EN `variable|var`, `variables`; DE `variable`, `variablen`) | proměnné dílu; chybný výraz (neznámá proměnná, cyklus) se nezapíše; `proměnné` vypíše hodnoty, chyby a vazby parametrů |
+| `proměnná d = 20 [poznámka "…"]` · `proměnná h = d*1,5` · `proměnná smazat d` · `proměnné` (EN `variable|var`, `variables`; DE `variable`, `variablen`) | proměnné dílu; chybný výraz (neznámá proměnná, cyklus) se nezapíše; `proměnné` vypíše hodnoty, chyby a vazby parametrů; smazání použité proměnné dosadí do vazeb její poslední hodnotu (model se nezmění) |
+| `proměnná přejmenovat delka L` · `proměnná odvázat "Kvádr 1" size.1` (EN `variable rename`, `variable unbind`; DE `variable umbenennen`, `variable lösen`) | přejmenování přepíše i výrazy, vazby a stavy dílu; odvázání zruší vazbu parametru a ponechá jeho **aktuální** hodnotu (jako panel Proměnné → Zrušit vazbu) |
 | `konfigurace "Krátká" t=10 [potlačit "Díra 1";"Pole 1"]` · `konfigurace aktivní "Krátká"|žádná` · `konfigurace smazat "Krátká"` · `konfigurace` (EN `config … suppress`, `config active`, `config delete`; DE `konfiguration … unterdrücken`, `konfiguration aktiv`, `konfiguration löschen`; také `varianta`) | stavy dílu (varianty): hodnoty proměnných a potlačené prvky; založení konfiguraci neaktivuje |
 
 `stav` vypíše navíc řádky `Vazby parametrů: Vysunutí 1.distance = h*2 (= 40)` a `Konfigurace: Krátká (aktivní), Dlouhá`.
@@ -711,8 +739,7 @@ otevře hotovou skicu jako cíl dalších řádků – entity, `vazba`, `kóta` 
 | `odsadit e1 [e2 …] 5 [ven|dovnitř|vlevo|vpravo] [řetězec]` (EN `offset … out|in|left|right chain`, DE `versetzen … außen|innen kette`) | odsazená kopie entity; `řetězec` = celý navazující řetězec úseček a oblouků (u uzavřeného obrysu `ven` = větší obrys); nové entity dostanou další id |
 | `promítnout hrany E3;E7` · `promítnout hrany vše` · `promítnout hrany` [`pomocné`] (EN `project edges … construction`, DE `projizieren kanten … hilfs`) | průmět hran tělesa před skicou do roviny skici (E čísla jako popisky pro výběr); bez čísel jen hrany ležící v rovině skici |
 
-Oříznutí, prodloužení, rozdělení, zaoblení / sražení rohu, přesun, otočení, zrcadlení, měřítko a pole entit nemají vlastní
-příkaz: výsledek zapište příkazy `entita` (nové souřadnice), `smazat e…` a novými entitami (`úsečka`, `oblouk` + `vazba tečně`).
+Oříznutí, prodloužení, rozdělení, roh, přesun, kopie, otočení, zrcadlení, měřítko, pole a uchopení – oddíl **Ruční nástroje skicáře textem** níže.
 
 ```
 # příruba z příkladu níže: větší díry, výška přes proměnnou, varianta bez děr, oprava a návrat
@@ -731,6 +758,56 @@ stav
 `{ undo, redo }` (počet kroků), `await window.mncad.setDocument(doc, { inPlace: true })` nahradí dokument **aktivní záložky**
 jako jeden krok historie (bez `inPlace` se dokument otevře v nové záložce) – univerzální únik pro změny bez vlastního příkazu.
 
+### Ruční nástroje skicáře textem – oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, uchopení
+
+Jedna rodina příkazů se stejnými názvy jako samostatný 2D CAD (CS / EN / DE: `oříznout` =
+`trim` = `stutzen`, `přesunout` = `move` = `verschieben` …). Geometrii počítá totéž jádro jako kliknutí ve skicáři, takže text a klik dají
+tutéž entitu. Entity se zadávají id (`e1`), body souřadnicemi nebo odkazem (viz níže); řádek bez id entity (např. `zaoblit 2 hrany …`,
+`pole kruhové 6 osa Z`, `zrcadlit XY`) zůstává 3D prvkem.
+
+| Příkaz ve skice | Význam |
+| --- | --- |
+| `oříznout e2 u 25 -5` (EN `trim … at`, DE `stutzen … bei`) | odstraní úsek entity mezi průsečíky u zadaného bodu (zbylé úseky dostanou nová id); bez bodu jen entita bez průsečíků (smaže ji) |
+| `prodloužit e1.b` · `prodloužit e1 u 9 0` (EN `extend`, DE `dehnen`) | prodlouží konec úsečky / oblouku k nejbližší entitě |
+| `rozdělit e1 v 10 0` · `rozdělit e3 v 10 0 -10 0` (kružnice dvěma body; EN `split … at`) | rozdělí křivku v bodě |
+| `zaoblit roh e1 e2 5` · `srazit roh e1 e2 5 [8]` (EN `fillet corner` / `chamfer corner`, DE `abrunden ecke` / `fase ecke`) | zaoblení / sražení rohu dvou úseček; vazby Totožnost (+ Tečně) jako skicář |
+| `přesunout e1 [e2 …] o 5 -2` · `přesunout e1 z e1.b do e2.p` · `kopírovat e1 o 10 0 [počet 3]` (EN `move / copy … by · from … to · count`) | přesun / kopie entit (kopie dostanou další id) |
+| `otočit e1 o 90 [kolem 10 0]` · `měřítko e1 2 [kolem 0 0]` (i `změnit měřítko`) · `zrcadlit e1 osa e2` / `osa X` / `osa 0 0 1 1` | otočení, měřítko, zrcadlená kopie; bez `kolem` je střed počátek (protokol to uvede) |
+| `pole e1 3 krok 10 0 [2 krok 0 10]` · `pole e1 kruhové 6 [úhel 90] [kolem 0 0]` (EN `pattern … step · circular … angle`) | lineární / kruhové pole; počet včetně originálu, úhel = první až poslední kus (bez úhlu 360°) |
+| meze pole a měřítka (text i nástroje skicáře stejně) | počet kusů celé číslo 2–500 v jednom směru, nejvýš 5000 celkem (jako `kopírovat` 1–500); měřítko kladné – jinak ✗ (ve skicáři hláška u pole, nic se tiše nezaokrouhlí) |
+| `rozložit e1` (EN `explode`) | obdélník / drážku / lomenou čáru na úsečky a oblouky |
+| `měřit skica e1 [e2]` · `měřit e1.a e2.b` (EN `measure sketch`) | tytéž řádky jako panel Měřit (délka, vzdálenost, úhel, mezera); skica se nemění |
+| `kružnice body 0 0 20 0 10 10` · `kružnice 2 body 0 0 20 0` · `obdélník body 0 0 40 0 10 20` · `oblouk středem 0 0 10 0 0 10` · `oblouk tečně e1.b 30 10` · `drážka oblouk 0 0 20 0 0 20 šířka 8` | kreslicí nástroje skicáře: kružnice 3 / 2 body, obdélník 3 body (i natočený), oblouk středem (proti směru hodin), tečný oblouk z konce úsečky / oblouku, drážka obloukem (střed, začátek a konec osy, šířka) |
+| `body ze seznamu [čára / spline / úsečky] [volně] 0 0 10 5 20 0` (EN `points from list`) | seznam souřadnic jako dialog Body ze seznamu (body ukotvené vazbou Pevně, `volně` bez ní) |
+| `skica import "obrys.dxf" [posun 10 0] [hladiny A;B]` · `skica import "plan.png" šířka 100 [střed 50 25]` | DXF do entit skici, obrázek PNG / JPEG jako podklad skici (vstupní soubor: CLI `--files`, příloha konzole) |
+| `skica dokončit` · `skica zavřít` (EN `sketch finish / close`) | ukončí blok skici a zavře editor (jako tlačítka Dokončit / Zavřít); `zavřít` prázdnou skicu smaže |
+| `skica stav` (EN `sketch status`) | výpis stavu dílu se skicami (entity, vazby, st. volnosti, profil) – skicu nezakládá; jiné neznámé slovo za `skica` = ✗ `parse.error` (nikdy tichá prázdná skica) |
+
+**Body odkazem (uchopení textem):** místo `x y` lze v entitách i úpravách psát `e1.a` / `e1.b` (konec), `e1.střed` (střed úsečky
+/ křivky), `e2.q1` (kvadrant), `x(e1,e3)` nebo `x(e1,e3,2)` (průsečík; víc průsečíků = výběr číslem), `na(e3,60,20)` (bod křivky
+nejblíž bodu), `kolmo(e1)` / `tečně(e5,1)` (pata kolmice / bod dotyku z předchozího bodu), `počátek`. Vazby se přidají jako při
+kliknutí se zapnutými AV: konec / střed křivky / kvadrant → Totožnost, střed úsečky → Ve středu, na křivce → Bod na křivce;
+`bez vazeb` na konci řádku je vypne a vazba, která by skicu přeurčila, se nepřidá (ℹ).
+
+**Přepínače skicáře:** `uchopení` (výpis) · `uchopení průsečík kolmo vyp` · `uchopení vše zap` · `uchopení mřížka` / `vazby` /
+`kóty` / `vodítka zap` (EN `snap`, DE `fang`; bez zap / vyp přepne). Platí pro kliknutí v okně skicáře; v CLI bez okna ℹ
+`ui.no-view`. `uchopení mřížka` a `uchopení vazby` mění tytéž volby jako okno Nastavení (`nastavení …`).
+Vlna 24, kolo 6: v CLI / HTTP zapíší `uchopení mřížka|vazby [zap|vyp]` tentýž klíč (snapGrid / autoConstraints) jako
+`nastavení přichytávat|autovazby` (stejné ✓, platí do konce běhu, ℹ `ui.no-view`) a `uchopení` vypíše jejich stav;
+ℹ `ui.no-view` dají jen bodová uchopení (koncový bod, průsečík …) – v textu se bod zadá odkazem.
+
+```
+# rám skicy nástroji skicáře: sražený roh, otvory polem, zrcadlení, tečný oblouk
+skica XY: úsečka 0 0 60 0; úsečka 60 0 60 40; kružnice 8 v 15 20
+srazit roh e1 e2 5
+pole e3 3 krok 15 0
+zrcadlit e3 osa X
+úsečka e2.b 0 40
+oblouk tečně e1.a -10 10
+měřit skica e1
+skica dokončit
+```
+
 ### Sestava textem – plochy, vazby, komponenty, kusovník, záložky
 
 Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `assembly …`, německy `baugruppe …`):
@@ -747,6 +824,16 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    Protokol napíše stav vazby (ok / konflikt) a novou polohu: `✓ vazba Souosost „Čep“ F2 → „Deska“ F7: ok · „Čep“ poloha [40; 30; 0]`.
 4. `sestava vazby` – očíslovaný výpis (druh, komponenty a plochy, hodnota, stav); `sestava vazba 3 hodnota=8`,
    `… obráceně`, `… potlačit`, `… zapnout`, `… smazat` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
+   `sestava vazby přepočítat` (EN `assembly mates resolve`, DE `baugruppe verknüpfungen neuberechnen`) = tlačítko Přepočítat
+   vazby: polohy podle vazeb se zapíší do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
+   ⚠ dodá i „v uložených polohách nesplněno: „Kardan A → B“ odchylka 11,447°“ – které vazby a o kolik uložený stav porušuje (např.
+   dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
+   pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (`… v konfliktu: vazba Drážka: oba
+   konce drážky jsou tatáž plocha …` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu.
+   Stejný důvod uvede i `stav` (pod řádkem „Vazby:“), `kontrola sestava` a načtení dokumentu (⚠ `mate.in-conflict`).
+   `sestava rozložit [N %]` (EN `assembly explode [N]`, DE `baugruppe explodieren [N]`; bez čísla 120 %, rozsah 0–300 %) = posuvník
+   Rozložený pohled ve 3D okně (trvá, dokud ho nezměníte); `sestava složit` (EN `assembly collapse`) = zpět 0 %. Mění jen pohled,
+   ne polohy v dokumentu; v dílu ✗, bez aplikace ℹ `ui.no-view` (snímek rozložené sestavy: `window.mncad.screenshot({ explode: 1.2 })`).
 5. `sestava` (bez podpříkazu) vypíše komponenty `#1 Deska · díl · poloha [0; 0; 0] · ukotvená ⚓`; komponentu lze zadat
    názvem, pořadím `#2` nebo **přezdívkou**: `vložit "Šroub M6x20" v … jako "K48"` (EN `insert … as "K48"`, DE
    `einfügen … als "K48"`) nebo `sestava komponenta #25 přezdívka "K48"` (EN `alias`; prázdná `přezdívka ""` ji zruší) –
@@ -764,8 +851,40 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    po přesunu se vazby přepočítají (přesunutá komponenta drží). `sestava odebrat "X"` (i s jejími vazbami),
    `sestava duplikovat "X" [posun 50 0 0]`, `sestava izolovat "X"`, `sestava zobrazit vše`.
 7. `sestava pole "X" 4 rozteč 25 [směr Y|dx dy dz]`, `sestava pole "X" kruhové 6 [úhel 360] [osa Z] [v cx cy cz]` (kopie
-   „X (2)“…), `sestava zrcadlit "X" YZ [odsazení N]`, `sestava šroub "Deska" Ø9|F8 [matice] [bez podložky] [obráceně]` –
+   „X (2)“…), `sestava zrcadlit "X" YZ [odsazení N] [tvar|poloha]`, `sestava šroub "Deska" Ø9|F8 [matice] [bez podložky] [obráceně]` –
    šroub ISO 4762 podle průměru díry, délka podle tloušťky, hlava nahoře (`obráceně` = dole), vazba Souosost.
+   **Zrcadlení komponenty (Q-U07):** bez volby (`poloha`) se zrcadlí jen poloha počátku a natočení – tvar dílu zůstává
+   (zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek). `tvar` (EN `geometry`, DE `geometrisch`)
+   = **zrcadlový díl**: přesný zrcadlový obraz (levý × pravý díl), nová položka kusovníku „X (zrcadlový díl)“ bez čísla výkresu
+   – díl i komponenta mají týž název, takže `sestava komponenta "X (zrcadlový díl)" číslo "…"` z rady kusovníku jde provést.
+   Protokol vypíše `rozsah X 55…60 · Y … · Z …` kopie – pouzdro X0…5 na X−60 zrcadlené podle YZ: `tvar` X55…60, `poloha` X60…65.
+   **Svařenec / odvozený díl (GUI-B09):** `sestava odvozený díl [jako "Rám"] [oddělené]` (EN `assembly derived part`,
+   DE `baugruppe abgeleitet teil`) založí v nové záložce díl „Sestava – svařenec“ s prvkem Odvozený díl ze sestavy: komponenty
+   na svých místech sloučené do jednoho tělesa (`oddělené` = více objemů v jednom dílu). Vazba na zdroj: po změně dílu
+   `sestava obnovit vše` v sestavě, potom v odvozeném dílu `sestava odvozený obnovit` (✓ obnoven / ✓ už odpovídá / ℹ sestava
+   není otevřená). V aplikaci tlačítko **Svařenec / odvozený díl** (karta Sestava) a ve formuláři prvku **Obnovit ze sestavy**.
+   **Značka svaru v sestavě (U12):** `sestava svar "A" "B" [hrana E7|plocha F3|vrchol V2] [typ] [velikost] [volby]`
+   (EN `assembly weld`, DE `baugruppe naht`) – značka ISO 2553 mezi dvěma komponentami, stejná data jako prvek dílu Značka
+   svaru: typ `koutový` (výchozí, a4) `I V Y X ½V ½Y K U 2U J 2J lemový děrový bodový`, velikost `a5`/`z7` (koutový),
+   `s8` (tupé), `Ø6` (děrový, bodový) – písmeno, které k typu nepatří, je ✗ (typ se podle něj nemění); `délka N`,
+   `rozteč N`, `počet N`, `úhel N`, `mezera N`, `otupení N`, `podložka`, `kolem`, `montážní`, `druhá strana`,
+   `oboustranně`, `metoda 135`, `poznámka "…"`, `název "…"`. Komponenty se musí dotýkat (vzdálenost těles ≤ 3 mm, jinak ✗
+   s naměřenou vzdáleností). Hrana / plocha / vrchol je entita komponenty A (`E3@Díl` v podsestavě) – hrana spoje musí ležet
+   u komponenty B (jinak ✗); šipka značky míří na její střed. Bez entity = místo dotyku těles (ℹ). Úprava `sestava svar 1 a6
+   oboustranně`, smazání `sestava svar 1 smazat`, výpis `sestava svary`; stejný spoj dvakrát = ✗ s číslem existující
+   značky. Výkres sestavy značku nakreslí šipkou ke spoji v pohledu podél spoje (SVG, DXF, DWG, PDF); skript dokumentu ji
+   zapíše řádkem `sestava svar #2 #1 hrana E4 koutový a6 …`. V aplikaci tlačítko **Značka svaru** (karta Sestava): klik na
+   hranu spoje komponenty A, klik na komponentu B, volby značky → OK pošle tentýž příkaz.
+   **Pravidla značky (vlna 24, kolo 6 – stejná pro `svar` v dílu i `sestava svar`):** `metoda` je číslo ISO 4063 (111, 131,
+   135, 136, 141, 21), velikost větší než 0 (`a0` = ✗), úhel úkosu 0 až méně než 180°, počet celé číslo ≥ 1 – jinak ✗ s týmž
+   textem. Značky z načteného dokumentu (JSON řádek, `otevřít`, CLI `--open`, soubor z okna) se nenormalizují: porušení =
+   ⚠ `asm.weld-invalid` u každé značky. Dotyk komponent spoje se hlídá i po změně polohy (`sestava komponenta … v`, vazba):
+   `sestava svary` a `kontrola sestava` (`welds.bad=N`) dají ⚠ `asm.weld-invalid` s naměřenou vzdáleností a výstup výkresu
+   sestavy je PRACOVNÍ s otevřeným bodem „značka svaru N: …“ (ne HOTOVO), dokud značku neopravíte nebo nesmažete.
+   **Úhel úpravy (vlna 24, kolo 10 – VER6-SVAR-UHEL; platí místo „0 až méně než 180°“ výše):** jedna mez s jádrem pro text
+   dílu i sestavy, formulář prvku svaru i stavbu – rozevření α (V, Y, X a značky bez úkosu) nejvýš 150°, úkos β
+   (½V, ½Y, K, U, 2U, J, 2J) nejvýš 75°; v dílu větší než 0, ve značce sestavy 0 = bez údaje. ✗ hned při zápisu
+   (`svar tupý V 179 …`, `sestava svar 1 úhel 100` u značky ½V), ne až `feature.failed` stavby.
 8. `sestava podsestava "A" "B" [jako "Vedení"]` (vazby se převedou), `sestava rozpustit "Vedení"`;
    `sestava upravit "Čep"` → další řádky pracují s dílem (`díra 3 skrz v 0 0`…) → `sestava hotovo` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); `sestava otevřít "Čep"` = kopie v nové záložce.
@@ -798,6 +917,14 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    zadané na komponentě zůstane. GUI: panel komponenty → „Obnovit z dílu“, Kusovník → „Obnovit z dílů“ (týž příkaz).
 10. `rám formy 296 346 [deska-a 56] [deska-b 56] [upínací 27] [opěrná 36] [rozpěrky 96] [šířka-rozpěrek 56] [vyhazovací 22]
     [kotevní 17] [sloupky 24] [dutina 140 180 30 | bez dutiny] [materiál 1.2311]` – rám formy v nové záložce.
+    Šrouby M12 (upínací → opěrná deska) leží v ose rozpěrek ve čtvrtinách délky; padla-li by čtvrtina do díry vodicího sloupku
+    (malý rám, např. 150×120 nebo 196×196), posunou se na nejbližší polohu se závitem v plné desce (ℹ „Šrouby M12 posunuty …“);
+    kde místo není, šroub se nevloží (ℹ „Šroubů M12 jen 2 ze 4 … všechny 4 umožní sloupky 22 …“). Průvodce totéž ukáže pod parametry.
+    Vodicí pouzdra: osy sloupků jsou od sebe aspoň Ø sloupku + 18,5 mm (zahloubení límce v desce A + stěna); jeden sloupek je
+    přesazený o 6 mm proti obrácené montáži v ose Y, u krátkého rámu (např. 140×110) v ose X (ℹ „Vodicí sloupky přesazeny … v ose X“).
+    Nevejdou-li se pouzdra vůbec, ✗ „vodicí pouzdra Ø24 … nevejdou … vejdou se sloupky Ø20 nebo větší rám“ (průvodce totéž).
+    Vyhazovač, který by padl do díry sloupku, se souměrně posune (ℹ „Vyhazovače posunuty …“); vyhazovací paket má aspoň 22 mm
+    (šířka rámu ≥ 2 × šířka rozpěrek + 26). Katalogové velikosti průvodce (196×196 … 796×996) jsou bez kolizí (kontrola sestava).
 11. `záložky` (výpis), `záložka "Čep"` / `záložka 2` (další řádky pracují s ní), `zavřít záložku ["…"]`.
 
 API: `await window.mncad.bom({ structured })` → `{ rows: [{ pos, name, number, qty, material, massKg, level }], text, csv }`;
@@ -992,9 +1119,20 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   kořene skupiny – znaky mezera , : = " % zapsané jako v URL, `%20` = mezera; kolo 7).
 - `pohyb` / `pohyb stav` – definice a souhrn (pohyb tuhých skupin, kolize po třídách – první skutečná, nesplněné vazby); `pohyb krok 12` – polohy
   v kroku; `pohyb export csv` – tabulka (krok; čas; motory; X Y Z RX RY RZ každé komponenty; stopa; kolize) přímo v protokolu;
-  `pohyb přehrát [smyčka]`, `pohyb zastavit`, `pohyb export png|webm` (snímky ZIP / video z 3D okna, jen v aplikaci; prohlížeč bez kodéru WebM = animované PNG se
-  stejným časováním a ⚠);
+  `pohyb přehrát [smyčka]`, `pohyb zastavit`, `pohyb export png|webm` (snímky ZIP / video; prohlížeč bez kodéru WebM = animované PNG se
+  stejným časováním a ⚠; v CLI/HTTP softwarovým vykreslovačem: PNG = ZIP, WebM = animované PNG ⚠ `motion.video-format`);
   `pohyb kroky 48 čas 2 kolize vyp`, `pohyb motor smazat 1`, `pohyb smazat`.
+- **Panel studie textem (vlna 24, kolo 4):** `pohyb panel ukotvit | plovoucí | sbalit | rozbalit | zavřít` (EN `motion panel dock | float |
+  collapse | expand | close`, DE `bewegung panel andocken | schwebend | einklappen | ausklappen | schließen`) = tlačítka panelu (ukotvit
+  vpravo / plovoucí, sbalit na lištu přehrávání, křížek); `pohyb zavřít` = křížek (studie v dokumentu zůstává). `pohyb graf [poloha |
+  rychlost | zrychlení | síla | vůle]` vypíše hodnoty veličiny (min / max s časem, začátek, konec, řada hodnot) a otevře graf v panelu;
+  bez veličiny výpis grafů studie (graf síly a těžiště má jen dynamika, graf vůle jen sledovaná vůle – jinak ✗ s výpisem). `pohyb
+  export zrušit` = tlačítko Zrušit běžícího exportu snímků / videa (v CLI export zruší zrušení běhu). `pohyb přejít kolize [N]` a
+  `pohyb přejít minimum` (EN `motion goto clash [N] | minimum`, DE `bewegung springe kollision [N] | minimum`) = tlačítka
+  „⚠ Kolize mezi kroky…“ a „Na minimum…“: vypíšou čas, motory a polohy komponent v mezipoloze a 3D okno ukáže mezipolohu (t mezi
+  kroky, anotace „mezipoloha mezi kroky k a k+1“) místo kroku. Bez aplikace (CLI, HTTP) text stejný a okno ℹ `ui.no-view`.
+  Graf vůle (text i panel) má kromě hodnot kroků i zjemněné minimum mezi kroky jako bod navíc – `40; 0 (t = 0,5 s, zjemněno mezi
+  kroky 0 a 1); 10; 110`, min grafu = minimum souhrnu; v panelu kroužek na křivce (`data-clearance-chart-mid`).
 - API: `await window.mncad.motion('motor rotační "Klika" 0..360 krok 5')` (text = volitelný příkaz `pohyb …` předem) vrátí
   `{ steps: [{ step, t, motors, comps: { "Píst": { position, rotation } }, trace?, clashes?, conflicts }], summary, collision, csv }`;
   klíč v `comps` = instance: název, u stejně pojmenovaných komponent `"Šroub #12"` (pořadí) nebo `"Šroub [K48]"` (přezdívka) –
@@ -1133,18 +1271,28 @@ ostatní snímky `pohyb krok` / CSV označí „nekontrolováno“. Kinematická
   moment`, motor `tam a zpět` a `pohyb stav` běží v enginu; stručný protokol má strojový řádek studie
   `= … motion … mode=dyn bodies=2 spring.max=107N@0.24s stops=2 return=0.375s [drift=…%]`, `pohyb export csv` zapíše soubor se
   sloupci dynamiky a STEP sestavy obsahuje pružiny jako skutečná tělesa v aktuální délce. Jen v aplikaci zůstává panel s grafem,
-  přehrání a snímky (`pohyb přehrát` ℹ `ui.no-view`, `pohyb export png|webm` ✗ `host.app-only`).
+  přehrání (`pohyb přehrát` ℹ `ui.no-view`). `pohyb export png|webm` v CLI/HTTP vykreslí snímky softwarovým vykreslovačem
+  (stejný plán, polohy, pohledy a řez jako aplikace; bez anotace v obraze): PNG = ZIP `<sestava>-pohyb-snimky.zip`, WebM =
+  animované PNG `<sestava>-pohyb-video.png` se stejným časováním a ⚠ `motion.video-format` (kodér WebM má jen prohlížeč);
+  nehybný nebo neodpovídající soubor = ✗ `motion.video-failed`, nic se nezapíše.
 - Pohledy studie a video s pevným časováním (vlna 22): `pohyb pohled uložit "Řez pružinami" řez Y 50 kamera přední` uloží do studie
   pohled (kamera: pojmenovaný pohled, nebo `směr dx dy dz cíl x y z výška H`; řez osou, `řez normála …`, nebo `bez řezu`),
   `pohyb pohled "Řez pružinami"` ho zvolí pro přehrávání a export (v CLI ℹ `ui.no-view`, dokument si volbu pamatuje),
   `pohyb pohledy` vypíše uložené. `pohyb video rychlost 0,25 fps 30` (nebo `délka 5`, `pohled "A" "B"` = synchronní dlaždice,
-  `anotace vyp`) uloží volby a vypíše plán `video 2,6 s = 4 × délka studie 0,65 s · rychlost 0,25× · 30 fps · 78 snímků
+  `anotace vyp`; pohledy videa se v aplikaci kreslí i živě a synchronně v panelu studie – „Živé pohledy“, každý svou kamerou
+  a řezem) uloží volby a vypíše plán `video 2,6 s = 4 × délka studie 0,65 s · rychlost 0,25× · 30 fps · 78 snímků
   (tolerance ±1 snímek = ±0,033 s)` se strojovým řádkem `= … video seconds=2.6 study=0.65 fps=30 frames=78 speed=0.25 ratio=4`.
   `pohyb export webm|png [tytéž volby]` exportuje snímky s časovou značkou i/fps (žádný záznam obrazovky): délka videa = délka
   studie / rychlost ± 1 snímek nezávisle na počtu kroků a rychlosti vykreslení; aplikace soubor zpětně přečte a obraz zkontroluje
   (✗ když se nemění, ⚠ část snímků). PNG bez voleb = snímek na každý vypočtený krok. Anotace (čas, krok, motory, vůle z kontroly
   vůle) jsou v okně i vypálené v obraze; `pohyb anotace vyp` je vypne. `window.mncad.motion().video` vrátí plán
   `{ seconds, study, fps, frames, speed, ratio, tol, views, annot, text }`.
+  V aplikaci běh, který `pohyb export png|webm` vyžádal, počká na soubor z panelu Pohyb (nejvýš 180 s) a uvede ho ve SVÉM
+  protokolu jako ostatní výstupy: záznam ✓ `motion.export` (data `{ file, bytes, sha256, frames, seconds }`), `files[]` a řádek F;
+  neproběhlý export (bez 3D okna, studie nespočitatelná) = ✗ `motion.export` hned, nedoběhlý = ⚠ s odkazem na
+  `window.mncad.motion().lastExport`. V CLI/HTTP zapíše soubor softwarový vykreslovač (řádek F, viz výše).
+  V CLI/HTTP běh k souboru přidá také ℹ `motion.export` „soubor … (N B, K snímků, SHA-256 …)“ se stejnými daty
+  `{ file, bytes, sha256, frames, seconds }` jako aplikace (vlna 24, kolo 6 – RPL-POH-media).
 
 Příklad 1 – střižník: horní deska se 4 kapsami Ø21 hl. 10 dolů 30 mm a zpět, stírací deska na 4 pružinách dosedne na matrici:
 
@@ -1240,13 +1388,15 @@ popisky pro výběr (`window.mncad.hints()`). Plochy se přidají jako volné pl
 | Příkaz | Význam |
 | --- | --- |
 | `výplň E3 E4 E5 [G0|G1|G2] [sešít]` | N-stranná výplň otvoru, návaznost na plochy, kterým hrany patří (výchozí G1) |
-| `přechod E3 E7 [G1|G2] [G1|G2] [napětí 1 1,5] [obrátit] [sešít]` | přechodová plocha mezi dvěma hranami ploch; napětí = délka tečny (1 = přirozená); „obrátit“ = opačný směr 2. hrany |
+| `přechod E3 E7 [G1|G2] [G1|G2] [napětí 1 1,5] [obrátit] [sešít]` | přechodová plocha mezi dvěma hranami ploch; napětí = délka tečny (1 = přirozená); „obrátit“ = opačný směr 2. hrany (stáhne-li se tím pás do čáry – u rovnoběžných hran vždy –, přechod se odmítne ✗) |
 | `prodloužit plochu E5 [E6 …] 10 [G1|G2]` | plocha pokračuje přes hranu: G1 tečně (rovně), G2 i s křivostí; sešije se s původní plochou |
+| `prodloužit E5 10` (vlna 24, kolo 6) | totéž bez slova „plochu“ – hrana plochy je **velké E**; malé `e1` je entita skici (`prodloužit e1 u x y`), proto `prodloužit e1 5` = ✗ s oběma zápisy |
 | `plocha F3 cv` | seznam řídicích bodů (CV) B-spline plochy: `[u v] (x; y; z)` |
 | `plocha F3 cv [síť 4 4] 2 3 posun 0 0 1,5` | posun CV [u=2, v=3] o vektor; „síť“ = přesné zjemnění (stupeň 3, vložení uzlů) |
 | `plocha F3 cv řada u 2 posun 0 0 1` | posun celé řady CV (u nebo v, od 1); více posunů lze psát za sebou v jednom řádku |
 | `analýza návaznosti [E3 E5 …] [zobrazit]` | G0 mezera (mm), G1 úhel normál (°), G2 rozdíl křivostí napříč hranou (1/mm) a třída; bez hran všechny |
 | `analýza hřebenu [E3 …] [měřítko 50] [zobrazit]` | hřebeny křivosti hran: křivost min/max, nejmenší poloměr; „zobrazit“ = hřebeny v 3D okně |
+| `analýza skrýt` | jako tlačítko „Skrýt barvy a hřebeny“: skryje obarvení hran a hřebeny v 3D okně, mapa ploch (zebra / křivost) zůstává – vypne ji `analýza vyp`; v CLI ℹ ui.no-view (EN `analyze hide`, DE `analyse ausblenden`) |
 
 EN: `fill`, `blend … tension`, `extend surface`, `face F3 cv 2 3 move 0 0 1.5`, `face F3 cv row u 2 move …`,
 `grid 4 4`, `analyze continuity`, `analyze comb … scale 50 show`; DE: `füllen`, `übergang … spannung`,
@@ -1254,6 +1404,11 @@ EN: `fill`, `blend … tension`, `extend surface`, `face F3 cv 2 3 move 0 0 1.5`
 Obecně: `prvek surf.fill edges=2;3;4 continuity=G2`, `prvek surf.blend edges=2;6 contA=G2 tensionA=1,2`,
 `prvek surf.extendEdge edges=4 length=10 continuity=G1`, `prvek surf.cv faces=2 gridU=4 gridV=4 moves=[{"i":2,"j":3,"d":[0,0,1.5]}]`
 (v obecném příkazu `prvek` a v JSON jsou hrany / plochy indexy od 0 – E3 = 2, F3 = 2; řídicí body [i j] jsou od 1).
+Výplň (`surf.fill`) i záplata (`surf.patch`), kterou přesná kontrola neuzná, se odmítne ✗ s vysvětlením a model zůstane
+v posledním platném stavu; smyčka musí být celá – kružnice otvoru jsou dvě půlkruhové hrany (obě do `edges`).
+Výplň G0 **prostorové** smyčky (hrany neleží v jedné rovině, 3–8 a více stran, úsečky i oblouky) je Coonsova plocha,
+jejíž hranice jsou přesně hrany smyčky – přesně platná, STEP po načtení platný, plocha nevybočí z obálky smyčky; rovinná
+smyčka = přesná rovina, G1 / G2 = MakeFilling beze změny.
 
 Třídy návaznosti: **G2** = mezera ≤ 0,01 mm, úhel ≤ 0,1° a rozdíl křivostí ≤ 5 % (min. 0,0001 1/mm), **G1** = tečně,
 **G0** = jen dotyk (ostrá hrana), **mezera**, **volná hrana** (bez sousední plochy). Nesešité plochy se párují podle
@@ -1351,6 +1506,14 @@ akce sheet.dxf
 - Obecný příkaz: `prvek sheet.louvre points=[[0,0],[30,0]] length=40 width=8 height=4 rotation=90 open=right`,
   `prvek sheet.dimple points=10;20 diameter=12 height=2 wallAngle=45 rounded=ne`, `prvek sheet.bead sketchId=$last width=6`,
   `prvek sheet.crossbreak face=3 angle=2 direction=down` (`face` = index plochy od 0, F3 = 2), úpravy `upravit "Žaluzie 1" points=[[0,0]]`.
+- Referenční bod s odsazením místo absolutních souřadnic (asociativní – sleduje změnu rodiče): `upravit "Jazýček 1"
+  atRef={"kind":"vertex","index":3} atDx=20 atDy=-15` (odsazení v globálních osách roviny plochy: u vodorovné X, Y); bod z `atRef` se přidá
+  před `points` (ty mohou zůstat prázdné). V GUI pole „Referenční bod (klik v modelu)“ a dvě odsazení.
+- Řada / mřížka s roztečí (vlna 24 kolo 4, Q-U04): `plech žaluzie 40 8 3 v -50 0 opakovat 3 rozteč 30 [řady 2 rozteč 20]`
+  (EN `repeat 3 pitch 30 rows 2 pitch 20`, DE `wiederholen 3 teilung 30 reihen 2 teilung 20`); každý zadaný bod (i bod z
+  `atRef`) je první kus, řada jde po 1. ose plochy (u vodorovné X), řady po 2. ose (Y, jinak Z), záporná rozteč = opačně.
+  Obecně `upravit "Žaluzie 1" count=3 pitch=30 count2=2 pitch2=20`; v GUI pole „Opakovat – počet kusů v řadě“, „Rozteč v
+  řadě“, „Počet řad“, „Rozteč řad“. Necelý počet nebo nulová rozteč = chyba; překryv kusů hlásí „zvětšete rozteč“.
 - Výkres: úhlopříčky křížového zlomu jsou hrany modelu (kreslí se v pohledech), poznámka `KŘÍŽOVÝ ZLOM 1,5° nahoru` se doplní
   do patičky nad razítkem. Ohraňování a tváření nástroji pro výrobu (lis, nástroj) zůstává na technologovi – model je
   geometricky přesná skořepina, tenčení materiálu se nemodeluje.
@@ -1403,6 +1566,9 @@ těleso 1
 svar tupý V 60 otupení 1 mezera 2 plocha +X       # čelo desky A u desky B → V do obou desek, Svar 1
 svar tabulka
 ```
+
+Pravidlo strany (`plocha +X`, `horní` …) u dílu s více tělesy vybírá z ploch **aktivního tělesa** a jeho obálky
+(`těleso 1` → +X = čelo desky A v x = 0, i když deska B sahá dál) – bez ⚠ `select.fallback` (kolo 6, R4O1-20).
 
 ```
 nový díl T spoj
@@ -1458,8 +1624,15 @@ místo délky `L1 / L2` lze sílu `F1 / F2` (poslední zadaná alternativa plat�
   – úhlová tuhost RM = E·d⁴/(3667·D·nef) [N·mm/°], napětí σq proti 0,7·Rm, vnitřní průměr při natočení (trn ≤ 0,9 ×).
 - **Talířová (DIN 2093)**: `pružina talířová řada A|B|C De 40 [sloupec 4 2] [L2 19,2]` (`řada vlastní De … Di … t … h0 …`) – sloupec
   4 talíře za sebou × 2 v sobě, síla podle Almena–László, varování nad 75 % h0.
+- **Materiál pružiny × materiál dílu (vlna 24, kolo 10 – VER6-PRUZINA-MATERIAL):** prázdný díl převezme materiál první pružiny
+  (třída + označení do razítka); díl, který už má jiné prvky, si materiál ponechá a nesoulad tříd (`materiál 1.4310` v ocelovém
+  dílu) = ⚠ `spring.material-mismatch` s návrhem (pružina jako samostatný díl, nebo `materiál nerez`); totéž hlásí průvodce
+  Tvorba › Pružina po vložení do dílu a formulář prvku pod tabulkou.
 - **Umístění** (všechny druhy): `v x y z`, `osa X|Y|Z|-Z` nebo vektor `osa 0 0 -1`, `tvar 35` = tvar stlačené tlačné pružiny
   (stoupání činných závitů se zmenší, výpočet zůstává pro L0), `přidat|odebrat|průnik|nové`, `název "…"`.
+  Umístění z geometrie (vlna 24 kolo 3): `upravit "Pružina 1" atRef={"kind":"edge","index":4,"at":"center"}` (začátek osy ve středu
+  kružnice čela), `axis={"kind":"edge","ref":{"kind":"face","index":2}}` (osa válce / díry), `axis={"kind":"faceNormal","ref":{"kind":"face","index":5}}`
+  (kolmo na čelo), `axisFlip=ano` obrátí směr osy odkazem. V GUI je to klik v modelu (pole Poloha / Osa válce / Kolmo na čelo).
 - **Výsledek**: protokol vypíše souhrn a varování česky (`⚠ při stlačení na L2 je napětí 112 % dovoleného`, `⚠ pružina se vybočí –
   použijte trn nebo vedení`); stejná varování má prvek ve stromu (⚠) a `stav`. Chyba zadání (L0 pod Ln, L2 pod dorazem, chybí
   drát…) je ✗ u řádku. `pružina tabulka` vypíše spočtené řádky poslední pružiny dílu (`pružina tabulka "Název"` pojmenované,
@@ -1523,35 +1696,61 @@ Výstup: `polotovar` = jen soustružené tělo Ø dₐ × b s nábojem a dírou 
 aktivního tělesa (operace Odebrat). Operace: v dílu, který už těleso má, vznikne kolo jako **nové těleso**; `přidat` = sloučit
 s aktivním tělesem. Poloha `v x y z`, osa `osa X|Y|Z|x y z`, natočení zubů `natočení 7,5`, název `název "Pastorek"`.
 
-**Soukolí** `soukolí <druh> …` (druhy čelní, šikmé, šípové, vnitřní, hřeben, kuželové, hypoidní, šnek, cykloidní, cyklodisk,
+**Soukolí** `soukolí <druh> …` (druhy čelní, šikmé, šípové, vnitřní, hřeben, kuželové, hypoidní, šnek, cykloidní,
 řetězové, řemenice) založí **dva díly s koly, novou sestavu, vloží obě kola ve správném záběru a spojí je vazbou ozubení**
-(hřeben: vazba hřeben) – stejnými existujícími příkazy, jaké vypíše průvodce (`nový díl`, `prvek gear.*`, `nová sestava`,
+(hřeben: vazba hřeben). **Výjimka cyklodisk** (`soukolí cyklodisk n 10 dp 60 čep 6 e 1,5`): vzniknou 2 díly (kotouč posunutý
+o výstřednost e, věnec s čepy) a sestava **bez vazby** – převod N−1 dává až výstředníkový hřídel (vstup) a unašeč s kolíky
+(výstup); ty doplňte jako díly a spojte vazbami sami (protokol to připomene ⚠) – stejnými existujícími příkazy, jaké vypíše průvodce (`nový díl`, `prvek gear.*`, `nová sestava`,
 `vložit`, `sestava vazba ozubení`). Zadaná osová vzdálenost `a` → součet posunutí Σx se dopočítá a rozdělí podle DIN 3992
 (`x1`, `x2` přepíšou, `auto ne` vypne dělení), hlava se zkrátí na hlavovou vůli 0,25·m; `vůle` = celková boční vůle
 (výchozí 0,04·m), `díra1` / `díra2` (výchozí asi čtvrtina roztečného průměru). Protokol vypíše převod, a_w, α_w, Σx, x1/x2,
 ε_α, ε_β a varování (podřezání, špičatý zub, interference, malé ε_α). Sestava nemá rám – kola jsou volná, drží je jen vazba
 ozubení; pro pohybovou studii vložte rám a vazby závěs (příklad 2).
+Zadané `x1` / `x2` BEZ slova `auto` = `auto ne`: posunutí platí tak, jak je zadané (při zadaném `a` se dopočítá jen
+druhé kolo), protokol to řekne ℹ „Zadané posunutí x₁ 0,3 – automatické rozdělení Σx je vypnuté (jako „auto ne“)“; `auto ano`
+s nenulovým x1/x2 = ⚠ „Zadané posunutí … se při „auto ano“ přepíše automatickým rozdělením Σx“. Šířka `b` je šířka kola 2,
+pastorek je o 0,5·m širší (ℹ „Šířka pastorku b₁ 11 mm = b + 0,5·m …; stejně široký: b1 10“), `b1` zadá vlastní šířku pastorku.
+Volba `uložení` (EN `bearings`, DE `lagerung`, vlna 24 kolo 8) udělá totéž co průvodce Soukolí: kolo s dírou (čelní, šikmé,
+šípové, šnekové) dostane čep o 0,2 mm užší, šnek ložisko (trubka) na čepu hřídele, vše ukotvené s vazbou Závěs – soukolí má
+jeden stupeň volnosti a `pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12` běží hned (šnek 90°, kolo 12,857° = jedna rozteč).
+Kolize během pohybu: `pohyb kolize diskrétně` a pak `pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12 kolize` – průnik
+nad 0,001 mm³ v každé poloze kroku (výsledek řekne „kontrolováno jen v 13 polohách“); spojitá kontrola mezi polohami u těsných
+ložisek a zubů (vůle setiny mm) půlí úseky až do vyčerpání rozpočtu zjemnění (zbytek ⚠ `clash.uncertain`). Hrubá fáze
+kolizí sítěmi s mezí odchylky (vlna 24 kolo 9) drží obě varianty 12 kroků pod minutou (diskrétně ~10 s). Bez uložení motor na kolo
+soukolí skončí ✗ s přesným příkazem (`soukolí šnek m 2 q 8 z1 4 z2 28 uložení`).
+Od vlny 24 kola 11 (RES10-XD-SPOJITE) výchozí spojitá kontrola soukolí 12 kroků doběhne bez ⚠ `clash.uncertain` (`clash.mode=continuous`,
+real 0, ~30 s): automatické zjemnění dělí úsek na tolik mezipoloh, kolik mez posunu zubů potřebuje (viz **Automatické zjemnění** u vůle).
 
 **Tabulka ozubení:** `kolo tabulka` vypíše tabulku posledního kola aktivního dílu (`vše` = všech kol, `"název"` = jednoho):
 modul, z, základní profil, α, β a smysl, x, průměry d / dₐ / d_f / d_b, výšku zubu, tloušťku zubu, rozměr přes zuby W_k (k),
 rozměr přes kuličky M_dK (D_M), u soukolí z protikola a osovou vzdálenost; řetězové kolo p, d₁, d, dₐ, d_f, M_R. Funguje i bez
 prohlížeče (CLI `mncad run`). V sestavě je to ✗ – přepněte na záložku dílu. `stav` má u každého kola jeden řádek
-(`čelní m2 z24 x0 b20 · d 48 · dₐ 52 · W3 15,433 · díra 20 pero · kolo`). **Na výkres:** `výkres tabulka ozubení ano`
-(EN `drawing gear table yes`, DE `zeichnung verzahnungstabelle ja`; ve výkrese přepínač „Tabulka ozubení“) – tabulka nad
-razítkem (nad kusovníkem a tabulkou děr), 110 mm na kolo, nejvýš dvě kola vedle sebe; v SVG, PDF, DXF i DWG; `výkres stav`
-ji vypíše řádkem „Tabulka ozubení: …“. Překryv s pohledy = ⚠ (větší list nebo menší měřítko). Umístění se odchyluje od
-ISO 1340 (pravý horní roh drží tabulka revizí); zjednodušené zobrazení ozubení podle ISO 2203 výkres nekreslí (pohledy
-ukazují skutečné zuby).
+(`čelní m2 z24 x0 b20 · d 48 · dₐ 52 · W3 15,433 · díra 20 pero · kolo`). **Na výkres (R22):** tabulka ozubení je u listu
+dílu s ozubeným kolem **zapnutá sama** – `výkres tabulka ozubení ne` ji vypne, `… ano` znovu zapne (EN `drawing gear table
+yes|no`, DE `zeichnung verzahnungstabelle ja|nein`; ve výkrese přepínač „Tabulka ozubení“). Leží v **pravém horním rohu**
+listu podle ISO 1340 (pod tabulkou revizí), 110 mm na kolo, nejvýš dvě kola vedle sebe; v SVG, PDF, DXF i DWG; `výkres stav`
+ji vypíše řádkem „Tabulka ozubení: …“. Normová tabulka se do limitu 5 řádků textu nad razítkem nepočítá. Překryv s pohledy
+= ⚠ (větší list nebo menší měřítko). Zjednodušené zobrazení ozubení podle ISO 2203 výkres nekreslí (pohledy ukazují
+skutečné zuby).
 
 #### Příklad 1 – čelní kolo s nábojem, tabulka ozubení a výkres
 ```
 nový díl "Kolo z24"
 kolo čelní m 2 z 24 b 20 díra 20 pero náboj 40 15     # d 48 · dₐ 52 · W3 15,433 · M_dK 52,951
 kolo tabulka
-výkres A3 tabulka ozubení ano
+výkres A3               # tabulka ozubení vpravo nahoře je zapnutá sama (R22)
+výkres dokótovat        # R8: list agenta musí být dokótovaný celý (Ø díry, náboj, drážka pera), jinak export ✗
+výkres tolerance Ø20 H7 # R9c: díra s drážkou pro pero je funkční – lícovaná, jinak export ✗
+výkres tolerance 6 JS9  # R9c: šířka drážky pro pero v náboji (JS9 / P9; dokótovat ji kótuje souměrně k ose díry)
 výkres stav
 výkres export pdf
 ```
+Dokótovat kótuje u kola hlavovou kružnici jednou (Ø dₐ místo celkové délky), patní kružnici a boky zubů nekótuje (určuje
+je tabulka ozubení / norma – R8 i R16; Chytré kóty patní Ø také ne, ruční kóta patní kružnice chybou není), polohu díry souosé s hlavovou kružnicí nepožaduje (souosost) a drážku pro pero
+v náboji kótuje od osy díry: šířku b souměrně k ose a dno drážky od protilehlé povrchové přímky díry (d + t2).
+Dokótovat i `výkres tolerance` rozmístí kóty kola s nábojem i bez něj bez překryvu s obrysem, texty a tabulkou ozubení
+(Ø díry s úchylkami odkazem šikmo ven, poloha čela náboje v řadě mimo obrys – výpis „rozmístěno bez překryvů: …“) a mřížka
+pohledů tabulku ozubení obchází – stav výstupu HOTOVO.
 
 #### Příklad 2 – soukolí s posunutím na osovou vzdálenost 81 a pohybová studie
 ```
@@ -1594,12 +1793,19 @@ kolo cyklodisk n 10 dp 60 čep 6 e 1,5 b 8 věnec
 | kuželové přímé | sférická evolventa, úhly kuželů | zaoblení paty |
 | kuželové zakřivené, hypoidní | roztečné kužele, střední úhly sklonu, oblouk stopy zubu | tvar boku jmenovitý (ne obálkový, ne sdružený) – pro zástavbu, hmotnost a výkres, ne pro výrobu ozubení |
 | šnek (ZA) / šnekové kolo | šroubová plocha, osový profil / profil ve střední rovině, hrdlo | boky kola mimo střední rovinu (bez obálky šneku); jiné tvary boku a globoidní šnek se nenabízejí |
+| šnekové kolo (vlna 24, kolo 4) | boky = obálka šneku ZA (kolo odvalené šnekem jako frézou s hlavovou vůlí 0,2·m, boční vůle jₙ), dno zubové mezery = toroid po hlavě frézy; soukolí bez průniku, mezera boků = boční vůle | body boků přesné, plocha mezi řezy proložená (v dosahu šneku pod 0,001 mm) – „bez obálky šneku“ v řádku výše už neplatí |
 | cykloidní, cyklodisk | epicykloida, hypocykloida, ekvidistanta epitrochoidy | proporce BS 978-2 jen jako výchozí hodnoty |
 | řetězové | oblouky ISO 606, průměry | boční sražení zubu zjednodušené |
 | řemenice | rozteč, průměry | tvar drážky HTD (oblouk + zaoblení) |
 
-Mimo rozsah: pevnostní výpočet (ISO 6336), stupně přesnosti (ISO 1328) kromě jmenovité boční vůle, modifikace boků, planetové
-soukolí jedním příkazem, rám soukolí, zjednodušené zobrazení ISO 2203 na výkrese.
+**Stupeň přesnosti** čelních kol (ISO 1328-1) nese tabulka ozubení řádkem „Stupeň přesnosti = 8 ISO 1328-1“ (výchozí 8;
+`kolo čelní m 2 z 24 b 20 přesnost 7`, EN `accuracy 7`, DE `genauigkeit 7`). Úchylky kontrolního rozměru W tabulka sama
+nepočítá (odvozují se z úchylek tloušťky zubu podle DIN 3967 / ISO 21771 a zvolené řady) – zadá je konstruktér:
+`kolo čelní m 2 z 24 b 20 ews -0,05 ewi -0,1` (CS i `wh` / `wd`, EN `wu` / `wl`, DE `wo` / `wu`; horní větší než dolní) → řádek
+„Úchylky rozměru přes zuby E_ws / E_wi = −0,050 / −0,100 mm“; jmenovité ztenčení zubu v modelu dává boční vůle `vůle 0,05` (řádek jₙ).
+
+Mimo rozsah: pevnostní výpočet (ISO 6336), tolerance jednotlivých úchylek ISO 1328 (fp, Fp, Fα, Fβ), výpočet úchylek W z řady tloušťky zubu, modifikace
+boků, planetové soukolí jedním příkazem, rám soukolí, zjednodušené zobrazení ISO 2203 na výkrese.
 
 ### Příklad – příruba DN50 (6 řádků)
 
@@ -1684,6 +1890,7 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | kóta-oblouku · dimarc (DAR), kóta-souřadnicová · dimordinate (DOR) | `2d kóta-oblouku e4 0,60` · `… část p1 p2 x,y` · `kóta-souřadnicová 50,20 50,60` (X; vodorovně = Y) · `… xbáze / ybáze / počátek x,y` |
 | kóta-základnicová · dimbaseline (DBA), kóta-řetězová · dimcontinue (DCO) | po kótě: `2d kóta-základnicová 150,0 200,0` (rozestup DIMDLI) · `kóta-řetězová 150,0 200,0` · `vybrat e7` jiná výchozí kóta |
 | kótovací-styl · dimstyle (D, DST) | `2d kótovací-styl nový Strojní z ISO-25 dimtxt 3.5 dimdec 1` · `aktuální Strojní` · `upravit Strojní dimtol 1 dimtp 0.1 dimtm 0.05` · `přepsat e5 dimdec 3` · `použít Strojní e5 e6` · `vypsat` · `měřítko-poznámek 1:50` |
+| (tloušťky stylu, vlna 24, kolo 6) | `upravit ISO-25 dimlwd 0,35 dimlwe byblock` – DIMLWD / DIMLWE jako každá tloušťka čáry: 0–2,11 mm, ByLayer / ByBlock / Default nebo kód DXF −1 / −2 / −3 (= ByLayer / ByBlock / Default); jiné číslo = ✗, export DXF zapíše 371 / 372 beze změny |
 | značka-středu · centermark (CM) | `2d značka-středu e3 e4` (kříž + osy CENTER) · `velikost 5` · `osa e1 e2` (osa mezi úsečkami) |
 | odkaz · mleader (MLD, LE) | `2d odkaz 10,10 30,25 "Sražení 1×45°"` (šipka, zalomení, text) · `odkaz šipka tečka …` · `… bod x,y …` (další vrchol) · `… ""` bez textu |
 | tolerance (TOL) | `2d tolerance poloha ø0.05M A,B,C 120,40` (charakteristika, hodnota, základny nebo `-`, bod) · `tolerance řetězec "{\Fgdt;j}%%v0.1%%vA" x,y` |
@@ -1699,6 +1906,7 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | smazat · erase (E) | `2d smazat e3 e5` · `smazat hladina OSY` · `smazat` (výběr) |
 | posun · move (M) | `2d posun e3 e5 0,0 100,50` (základní a cílový bod) · `posun vše posunutí 10,0` · `posun 0,0 @25<45` (vybrané) |
 | kopie · copy (CO) | `2d kopie e3 0,0 50,0 100,0` (více cílů) · `kopie e3 0,0 pole 5 20,0` (5 v řadě) · `… pole 5 přizpůsobit 100,0` |
+| kopie – Enter u druhého bodu | `2d kopie e3 3,6 ""` = kopie posunutá o 3,6 (první bod jako posunutí, platí jen dokud nevznikla žádná kopie; pak Enter = konec) |
 | otočit · rotate (RO) | `2d otočit e3 0,0 90` · `otočit e3 0,0 kopie 45` · `otočit e3 0,0 reference 30 90` · `… reference e3.start e3.end 0` |
 | změnit-měřítko · scale (SC) | `2d změnit-měřítko e3 0,0 2` · `… kopie 0.5` · `… reference 40 100` (stávající → nová délka) |
 | zrcadlit · mirror (MI) | `2d zrcadlit e3 e5 0,0 0,100` (kopie) · `… ano` (smazat zdroj); text čitelný dle `proměnná mirrtext` |
@@ -1713,7 +1921,7 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | přerušit · break (BR) | `2d přerušit e1@20,0 60,0` (vyjme část) · `přerušit e1 první 20,0 60,0` · `přerušit-v-bodě e1 50,0` (rozdělí na dvě) |
 | spojit · join (J) | `2d spojit e1 e2 e3` (kolineární úsečky → úsečka, oblouky jedné kružnice → oblouk / kružnice, navazující → křivka, se splajnem → spline) |
 | rozložit · explode (X) | `2d rozložit e3` (křivka → úsečky a oblouky; blok, kóta, šrafa → části) |
-| pole · array (AR) | `2d pole e1 obdélníkové 4 3 20 15 [úhel]` · `pole e1 polární 0,0 6 360 ano` · `pole e1 dráha e5 rozdělit 8 ano` · `pole-po-dráze e1 "" e5 …` (`""` ukončí výběr) · `pole-obdélníkové` `pole-polární` `pole-po-dráze` přímo |
+| pole · array (AR) | `2d pole e1 obdélníkové 4 3 20 15 [úhel] [asociativní]` (asociativní = jedno vložení bloku POLE-n se sloupci a řádky – mění se v panelu, `rozložit` = kopie) · `pole e1 polární 0,0 6 360 ano [asociativní]` · `pole e1 dráha e5 rozdělit 8 ano [asociativní]` (asociativní polární / po dráze = jedno vložení s položkami; počet, úhel, střed, otáčení / počet či vzdálenost a zarovnání v panelu vlastností, po dráze se přepočte z aktuální dráhy; DXF = samostatná vložení) · `pole-po-dráze e1 "" e5 …` (`""` ukončí výběr) · `pole-obdélníkové` `pole-polární` `pole-po-dráze` přímo |
 | prodloužení · lengthen (LEN) | `2d prodloužení delta 10 e1@95,0` · `celkem 120 …` · `procenta 50 …` · `delta úhel 30 e4@x,y` (oblouk) · `prodloužení e1` (výpis délky) |
 | upravit-křivku · pedit (PE) | `2d upravit-křivku e3 uzavřít` · `… šířka 0.5` · `… proložit` · `… spline` · `… vyrovnat` · `… obrátit` · `… vložit-vrchol x,y` · `… odebrat-vrchol x,y` · `upravit-křivku e1 ano spojit e2 e3` (úsečku převede) · `upravit-křivku více e1 e2 ano proložit` (`ano` = převést úsečky / oblouky / splajny – otázka padne jen, jsou-li ve výběru; samé křivky: `upravit-křivku více e1 e2 proložit`) · `vyrovnat` vrátí vrcholy před Proložit / Spline |
 | upravit-spline · splinedit (SPE) | `2d upravit-spline e3 uzavřít` · `… posunout-bod 2 10,5` · `… zjemnit x,y` · `… zvýšit-stupeň 4` · `… křivka 0.01` (na křivku) · `… obrátit` · `… spojit e4` |
@@ -1740,8 +1948,12 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | hladiny-výřezu · vplayer | `2d hladiny-výřezu zmrazit KÓTY,OSY výřez e7` (jen v tomto výřezu; `*` = vše, `vše` = všechny výřezy) · `rozmrazit …` · `reset výřez e7` · `seznam` |
 | tisk · plot (Ctrl+P), export-pdf | `2d tisk` (aktuální rozvržení 1:1 do PDF – vektorově, tloušťky v mm, přesné měřítko) · `tisk rozvržení Výroba mono` · `tisk model okno 0,0 200,100 A4 měřítko 1:2` · `tisk png dpi 300` · `tisk svg` · `2d export-pdf [mono]` = všechna rozvržení, jedno PDF · soubor v `data.file` (`base64` / `text`), stránky v `data.plot` (`w`, `h`, `ratio`) |
 | export · dxfout (DWG / DXF) | `2d export dxf verze R12` (jen DXF; elipsy / splajny jako POLYLINE s odchylkou ≤ 0,005 mm, MTEXT jako TEXT, šrafy rozložené, názvy velkými písmeny bez diakritiky – kolize se přejmenují s varováním) · `export dxf verze R2000 binární` · `export dwg verze R2018 název "Deska"` – verze R2000, R2004, R2007, R2010, R2013, R2018 (také AC1015…AC1032); soubor v `results[].data.file` = `{ name, mime, bytes, version, text | base64, warnings? }` |
+| SVG / PNG / PDF výkresu | zapisuje tisk: `2d tisk svg` · `2d tisk png` · `2d tisk` (PDF) – `2d export svg|png|pdf` = ✗ s touto radou (export umí jen DXF a DWG) |
 | import · dxfin (DWG / DXF) | `2d import "deska.dwg" <base64>` = nová záložka; přehled v `results[].data.import` (`format, version, entities, layers, blocks, layouts, converted, kept, skipped, warnings`) · `2d import "rám.dxf" <base64> sloučit` (en `merge`, de `einfügen`) = obsah do otevřeného výkresu: nová id, chybějící hladiny / styly / bloky se doplní, jiné jednotky (INSUNITS) se převedou měřítkem, anonymní bloky (*D, *U…) se stejným názvem se přejmenují, vložené entity jsou vybrané (kromě zamčených / zmrazených / vypnutých hladin), `data.merge` |
 | soubory DWG / DXF (API) | `await window.mncad.importFile({ name: "x.dwg", base64 })` = 2D výkres v nové záložce (`as`: auto / tab / draft – draft jen pro DXF / DWG; `{ as: "sketch" }` = DXF i DWG do 3D skici) · `window.mncad.draftImport({ name, base64 | text })` · čte DWG R2000–R2018, DXF R12–R2018 ASCII i binární |
+| režimy · dsettings (DS) | ovladače stavového řádku textem (vlna 24, kolo 4): `2d režimy` (výpis stavu) · `režimy mřížka zap` (F7) · `krok vyp` (F9) · `ortho zap` (F8) · `polární zap úhel 15` (F10 + přírůstek) · `uchop zap` (F3) · `uchop koncový střed průsečík` / `uchop vše` / `uchop žádné` (druhy uchopení) · `pozadí tmavé|světlé`; slovo bez zap/vyp přepne. Nastavení okna (jako tlačítka), ne dokumentu |
+| panel · panel | `2d panel vlastnosti|hladiny|styly|dwg|bloky|stránka|tisk` (záložka pravého panelu) · `2d panel zavřít` (křížek) |
+| historie · history (textscr) | `2d historie [N]` (posledních N zadaných příkazů okna, výchozí 20, a v okně rozbalí historii jako F2) · `historie sbalit` |
 | nápověda · help | `2d nápověda` (všechny příkazy s popisem) · `2d nápověda kružnice` |
 
 **API:** `await window.mncad.draft("čára 0,0 100,0; kružnice 50,0 20")` (předpona `2d` se doplní) vrací
@@ -1785,6 +1997,8 @@ Příklad – okótovaná příruba se šrafou, odkazem, tolerancí a drsností:
 
 **Úpravy 2D (balík edit):** výběr objektů je na začátku příkazu (`e3 e5`, `vše`, `poslední`, `předchozí`,
 `okno x,y x,y`, `křížení x,y x,y`, `hladina X`, `typ line`); bez výběru se použije aktuální výběr (`2d vyber …`).
+Výslovný výběr na řádku má přednost před předvýběrem (`2d vyber e1` → `2d výpis e2` vypíše e2; samotné `2d výpis` e1).
+Navazující řádky `2d …` běží jako jedna dávka, ale každý záznam protokolu nese svůj skutečný řádek skriptu (L5, ne L1).
 Výběr končí prvním slovem, které výběrem není – následuje-li výzva na jeden objekt (dráha pole), oddělte ho `""`
 (Enter) nebo zadejte objekt s bodem `e5@x,y`. U ořezu, prodloužení, zaoblení a přerušení rozhoduje **bod výběru**
 `e3@x,y` (který díl se odebere, který konec se prodlouží, která strana zůstane). Každý příkaz = jeden krok historie,
@@ -1855,6 +2069,9 @@ Dokument je JSON objekt:
   `{ "kind": "sketchPt", "sketchId": "…", "entityId": "…", "k": "center" }`, odvozené body (`derived`: mid, between,
   offset, project, intersect, percent). Indexy ploch/hran získáte z textového stavu (`stav`) nebo zkouškou –
   pro agenty je jednodušší použít textové příkazy s pravidly (`hrany svislé`, `otevřít +Z`).
+  Díl s více tělesy (vlna 24, QA3-B01): odkaz na entitu NEAKTIVNÍHO tělesa = globální číslo složeného tvaru (F/E/V tak, jak je
+  ukazuje model a `stav` – aktivní těleso první) nebo `{ "kind": "face", "index": n, "body": "Válec" }` (místní číslo v tělese);
+  tečná rovina k plášti jiného tělesa i posun z bodu do bodu mezi tělesy tak fungují. Neexistující `body` = chyba prvku.
 - Výběr hran/ploch indexy (`edges`, `faces`, `faces2`, `vertices`, u rozšíření `data.faces` / `data.edges`) může nést
   **otisky** `edgeSigs` / `faceSigs` / `faceSigs2` / `vertexSigs` (u rozšíření `data.facesSigs` …): mapa „index → otisk
   { t: typ, c: střed, s: délka / plocha, r: poloměr válce / koule / kružnice, n: počet hran / ploch / vrcholů tělesa }“ entity
@@ -1882,10 +2099,11 @@ je na jejich řádku.
 | `sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]` (`share` · `freigeben` – německé `teilen` je rozdělit tělesa) | sdílený odkaz jako tlačítko Sdílet odkazem (výchozí 10 dní, bez hesla); **adresa je v konzoli prohlížeče na řádku `URL: …`**, ve stručném / plném protokolu a JSON (CLI, `protocol: "short"`) ve výpisu `= L<n> link "<dokument>" url=… mode=… exp=… content=…` a na řádku `O`; zkopíruje se do schránky, když to prohlížeč dovolí (na schránku se nikdy nečeká) |
 | `odkaz ověřit [<odkaz>|<kód>] [heslo X]` (`link verify` · `link prüfen`) | otevře odkaz jako příjemce (stažení z úložiště webu odkazu, dešifrování, kontrola dokumentu a platnosti) a vypíše `✓ odkaz se otevře (…): <obsah>` + `= L<n> link url=… ok=1 mode=… exp=… content=…`, jinak ✗ `share.link-broken` s důvodem `truncated` (useknutý), `corrupt` (změněný), `password`, `expired`, `notfound`, `network`; bez odkazu = poslední odkaz běhu. Kód bez `#` nebo celý odkaz (`#` za mezerou je komentář) |
 | `odkaz` (`link`) | vypíše poslední sdílený odkaz znovu |
+| `odkaz kopírovat | zpráva | whatsapp | e-mail | zneplatnit` (`link copy | message | whatsapp | email | revoke` · `link kopieren | nachricht | whatsapp | email | widerrufen`) | tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava i 2D výkres): `kopírovat` = řádek `URL: …` + schránka, `zpráva` = text zprávy s odkazem (heslo se do ní nepíše) + schránka, `whatsapp` / `e-mail` = adresa `https://wa.me/?text=…` / `mailto:?subject=…&body=…` s touž zprávou; `zneplatnit` smaže krátký odkaz vlastního úložiště (pak se už neotevře – `odkaz ověřit` dá ✗), odkaz s dokumentem v adrese zneplatnit nejde (✗ s důvodem). Výsledek tlačítka je vždy i výpis `= L<n> link "<dokument>" act=copy|message|whatsapp|email chars=<n>` s adresou / zprávou na dalších řádcích (stručný i plný protokol, JSON `data` = `act`, `url`, `text`, `href`; dlouhý odkaz s dokumentem v adrese se do stručného protokolu nevejde → `protocol-full.txt`). Bez aplikace schránka ℹ `ui.no-view`; starší stav dokumentu = ⚠ `share.stale` místo ✓ |
 | `exporty [vymazat]` (`exports [clear]` · `exporte [löschen]`) | **záznamy exportů v dokumentu** (vlna 22, bod 20): každý `export …`, `výkres export …`, `skica export dxf` i export tlačítkem zapíše formát, soubor, revizi modelu `r·a1b2c3` a čas; po změně modelu je záznam „⚠ ZASTARALÝ“ s příkazem, který export zopakuje (soubor na disku se sám nepřepisuje); záznamy se ukládají s dokumentem (.mncad, sdílení); `zpět` / Ctrl+Z záznam nesmaže (soubor existuje) – k vrácenému modelu je ZASTARALÝ, `exporty vymazat` Zpět vrátí |
 | `výstupy [zastaralé]` (`outputs [stale]` · `ausgaben [veraltet]`) · `zastaralé` | přehled výstupů dokumentu: vydání každého listu, exporty a **seznam zastaralých výstupů** – vydané listy ze starší revize modelu, exporty ze starší revize, uložené analýzy, které pro nynější stav neplatí (kolize, stav vazeb, pohyb, měření, porovnání), kopie dílů v sestavě starší než díl; u každé položky příkaz, který ji opraví |
 | `přepočítat vše` (`recompute all` · `alles neu berechnen`) | přepočítá, co jde bez člověka: kopie dílů v sestavě (`sestava obnovit vše` – list sestavy s kusovníkem pak ukáže obnovené údaje), stav vazeb, `kolize`, `pohyb spustit`, všechny listy; vypíše, co **musí udělat člověk**: vydaný list ze starší revize (`výkres vydat B`), nový export, zopakovat měření / porovnání. Nikdy sám nevydává revizi ani nepřepisuje soubory. GUI: panel „Zastaralé výstupy“ v rohu 3D okna s tlačítkem „Přepočítat vše“ (týž příkaz). **✓ jen s platným výsledkem bez nálezu**: nalezená kolize (`⚠ kontrola kolizí znovu (kolize) – nalezeno kolizí: N`), nesplněné vazby, studie, která nedoběhla, a podpříkaz s ⚠/✗ jsou ⚠ s důvodem; vazby se ztracenou referencí jsou v „Zbývá udělat ručně“; strojová část končí `warned=N` |
-| `výkresy dílů [A4|A3|A2|A1|A0]` (`part drawings` · `teilezeichnungen`) | **výrobní dokumentace sestavy** (vlna 22, bod 19): každému vyráběnému dílu (druh z kusovníku) otevřenému v záložce, který výkres nemá, založí list (`záložka "díl"` + `výkres A4`, Chytré kóty) a hned ho vyhodnotí (⚠ `drawing.warning` listu); díly s výkresem nemění, normálie a nakupované vynechá; díl mimo záložku (jen kopie, import) = ⚠ `bom.make-incomplete` – výkres mu založit nejde. Kopie v sestavě se sama neobnoví (`sestava obnovit vše`). `= L<n> out make=N created=N existing=N missing=N`. GUI: okno Kusovník → „Výrobní dokumentace“ |
+| `výkresy dílů [A4|A3|A2|A1|A0]` · `výkresy dílů plán` (`part drawings [plan]` · `teilezeichnungen [plan]`) | **výrobní dokumentace sestavy** (vlna 22, bod 19; vlna 24 Q-U11): každému vyráběnému dílu (druh z kusovníku), který výkres nemá, založí list (`záložka "díl"` + `výkres A4`, Chytré kóty) a hned ho vyhodnotí (⚠ `drawing.warning` listu); díl, který není v záložce, se otevře z kopie v sestavě („Otevřeno z kopie v sestavě“); předem vypíše „Plán: založit výkres N dílům …“ a „Vynechá se: …“ (`plán` = jen tento seznam, nic nezaloží); díly s výkresem nemění, normálie a nakupované vynechá; díl bez modelu (import souboru) = ⚠ `bom.make-incomplete` – výkres mu založit nejde. Kopie v sestavě se sama neobnoví (`sestava obnovit vše`). `= L<n> out make=N created=N existing=N missing=N`. GUI: okno Kusovník → „Výrobní dokumentace“ |
 
 ```
 uložit
@@ -1910,9 +2128,11 @@ sdílet
 `= L<n> link …` a poslední odkaz řádek `O` – příklad níže v oddílu „Sdílení“.)
 
 - Kontrola STEP / BREP: `✓ … věrná kopie modelu` = soubor obsahuje totéž těleso (objem do 0,1 %, obálka do 0,01 mm) a po
-  načtení projde přesnou kontrolou platnosti; `⚠ … NEPROJDE přesnou kontrolou platnosti` (`out.reload-invalid`) = míry
-  sedí, ale soubor po načtení přesnou kontrolou neprojde; `✓ … → odpovídá modelu; platnost souboru jen rychlou kontrolou`
-  = přesná kontrola souboru neproběhla (nad 400 ploch).
+  načtení projde úplnou přesnou kontrolou platnosti tak, jak ho načte příjemce (bez přepočtu tolerancí – vlna 24 kolo 4);
+  `✗ … NEPROJDE úplnou přesnou kontrolou platnosti` (`out.reload-invalid`, chyba, `check=fail`) = míry sedí, ale soubor
+  po načtení přesnou kontrolou neprojde (čísla vadných ploch souboru, doložená příčina) – týž verdikt dá bez zápisu souboru
+  `kontrola přesně step`; `ℹ … → odpovídá modelu; PŘESNĚ NEOVĚŘENO – …`
+  = přesná kontrola souboru neproběhla (těleso nad 400 ploch; soubor s více tělesy se kontroluje po tělesech, každé do 400 ploch).
   `⚠ kontrola STEP: soubor se od modelu liší – …` napíše, co nesedí (tělesa, objem, obálka) – opravte prvky s ⚠ / ✗
   (`stav`) a export zopakujte. `✗ kontrola …: soubor se nepodařilo znovu načíst` = soubor je poškozený nebo prázdný.
 - Chybný zápis skončí řádkem ✗ se správným zápisem (`export pdf` → „výkres se exportuje příkazem výkres export pdf“).
@@ -1976,6 +2196,10 @@ Data ▸ Export ▸ Textový skript (.txt).
   Razítko se píše proti stavu při čtení: `výkres list nový` převezme razítko aktivního listu, proto má další list jen
   řádek s tím, co se liší – i vyprázdnění (`výkres razítko šablona=iso7200 číslo="" zákazník=""`, `logo=ne`); popisové
   údaje dokumentu (číslo, kreslil, revize) se na konci dorovnají (`výkres list 1` · `výkres razítko číslo="…"` · `výkres list 2`).
+  Vlna 24, kolo 6: první list výkresu (`výkres`, `výkres nový`) bere při čtení šablonu razítka, nepředepsané, drsnost, hrany,
+  promítání a (bez kreslil v dokumentu) autora z Nastavení TOHO, kdo skript čte – skript je proto píše vždy, i když se shodují
+  s Nastavením exportujícího (`výkres A3 promítání E`, `výkres razítko šablona=iso7200 kreslil="" nepředepsané="ISO 2768-mK" …`);
+  revize bez autora má kreslil listu zapsaný před sebou. Přehrání dá týž list a týž verdikt u kohokoli.
 - **Přesnost:** každý řádek prvku se před zápisem přečte stejným rozborem jako konzole, doplní nad prvky tak, jak budou
   v dokumentu PO PŘEČTENÍ skriptu (nová id), a porovná s původním prvkem. Co vlastní příkaz neumí, zapíše se obecným
   `prvek <typ> klíč=hodnota`, a co ani ten, jako jednořádkový JSON – protokol napíše pokrytí („183 prvků: 183 vlastním
@@ -2047,6 +2271,9 @@ Kontrola překryvů celého listu (`výkres stav` řádek „Překryvy na listu�
 čára × balónek, text × text (kóty × kóty), text × geometrie, tabulka × pohled, text přes rám. „Překryvy 0“ znamená, že
 kontrola proběhla nad tímto listem; bez ní se píše „nezkontrolováno“. Ruční odsazení / posun vygenerované kóty
 (`výkres upravit "100" odsazení=30`, tažení myší) přežije přepočet po změně modelu.
+Středová čára (osa díry, kružnice, souměrnosti) přes text kóty je překryv „text × osa“ (vlna 24, kolo 6); centrovací
+značka rámu přes text = „text × rám“. Dokótovat a Chytré kóty takový text posunou (řada kót, směr a délka odkazu),
+automatické měřítko volí to, u kterého žádný text kót nepřesahuje rám.
 
 ### Šablony hlavičky s logem (vlna 22, bod 22j)
 
@@ -2055,6 +2282,8 @@ nepředepsané tolerance) jako pojmenovanou šablonu – do Nastavení (v CLI je
 .mncad, sdíleného odkazu a skriptu; skript zapíše u výchozí šablony i `výchozí`); s poli (`… šablona=nástrojářská logo="logo.svg" firma="…"`) vznikne šablona z polí. `výkres hlavička použít "Firma"`
 nebo `výkres razítko šablona="Firma"` dá razítko listu podle šablony, nové listy převezmou výchozí. Logo SVG zůstane vektorem
 (SVG / PDF výkresu), náhled a obrys pro DXF / DWG se spočítají i bez prohlížeče; v CLI se logo bere názvem souboru ze `--files`.
+`výkres hlavička žádná` odebere šablonu z aktivního listu (pole, logo a druh razítka, které nastavila, jako u nového listu bez
+šablony). Export skriptu ho píše u prvního listu každého výkresu – přehraný list nezdědí výchozí šablonu z Nastavení čtenáře.
 
 ## Soubory, obraz, výstupy a analýzy – API pro agenty
 
@@ -2070,6 +2299,13 @@ draft = 2D výkres v nové záložce – **DXF a DWG se s auto / tab / draft ote
 dokončení importu a výpočtu a vrátí protokol + stav dokumentu; chyba (nepodporovaný formát, prázdný soubor) = výjimka
 s důvodem. Export skici do DXF: `await window.mncad.exportFile("dxf", { sketch: "Skica 1" })` (výchozí otevřená, jinak
 poslední skica).
+**Referenční síť** (vlna 24 kolo 4, A5): síťový model (STL, OBJ, 3MF, glTF, PLY, OFF) nad 60 tis. trojúhelníků se otevře jako
+**referenční síť** – prvek Import s `ref=ano` se nepřevádí na těleso (sešití plošek trvalo u 390 tis. trojúhelníků minuty),
+zobrazí se a měří nad trojúhelníky: `stav` / strom prvku `referenční síť 388 800 trojúhelníků · 100 × 100 × 100 mm · plocha ≈ 600 cm²
+· objem ≈ 1 000 cm³ · … ms (bez převodu na těleso)` (objem jen u uzavřené sítě, jinak „síť není uzavřená (N hran bez páru) – objem se
+neurčí“ a ⚠ geom.volume-failed), metriky dílu přibližné (`refMesh=` trojúhelníků). V aplikaci Měřit: klik na síť = bod (přichytí
+se k vrcholu trojúhelníku), dva body = vzdálenost a ΔX/ΔY/ΔZ. Na síť nejde navázat dalšími prvky – převod na těleso: ve vlastnostech
+prvku Import tlačítko „Převést na těleso“, textem `upravit "Import x.stl" ref=ne` (a zpět `ref=ano`). Menší sítě se převádějí jako dřív.
 
 **Obraz.** `await window.mncad.screenshot({ view: "iso", display: "shadedEdges", width: 1200, hints: true })` vrátí
 `{ mime: "image/png", width, height, base64 }` – snímek 3D okna; při otevřené skice snímek skicáře (`target: "3d"`
@@ -2134,10 +2370,31 @@ vysvětlení a pole k opravě.
 díl s referenčním modelem a vrátí `{ ok, text, csv, regions: [{ n, side: "extra" | "missing", volume, center, hint }] }`;
 `show` zobrazí barevnou mapu odchylek (pro `screenshot`), `ok` = žádná rozdílová oblast a odchylky v toleranci.
 
-**Nastavení.** `window.mncad.settings()` vrátí nastavení, `window.mncad.setSettings({ askWhereToSave: false })` změní jen
-klíče, které mění chování a výstup: askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author,
-sheet, projection, tolerance, confirmDelete, autoExtrude, autoConstraints, snapGrid, gridStep, display, ortho, showGrid,
-bg (neznámý klíč nebo hodnota = chyba). Zkratky, jazyk a úložiště API nemění.
+**Nastavení** (každá volba okna Nastavení textem; CLI, HTTP i `window.mncad.run` stejně). `nastavení` / `nastavení výpis`
+vypíše klíče, hodnoty a možnosti; `nastavení <klíč> <hodnota>` změní volbu jako OK v okně (klíč jako u setSettings nebo
+česky: `nastavení jednotky palce`, `nastavení desetinná místa úhlu 2`, `nastavení materiál hliník`, `nastavení formát A0`,
+`nastavení promítání A`, `nastavení autor "J. Novák"`, `nastavení razítko kompaktní`, `nastavení kvalita sítě jemná`,
+`nastavení přiblížení ke kurzoru vyp`, `nastavení obrátit kolečko ano`, `nastavení krok mřížky 5`, `nastavení úvod ne`,
+`nastavení mikronávody ne`); `nastavení <klíč> výchozí` / `nastavení výchozí` (Obnovit výchozí; šablony hlavičky zůstanou),
+`nastavení export` (soubor jako tlačítko Export), `nastavení import "nastaveni.json"` (přiložený soubor; hodnoty projdou
+kontrolou), `nastavení zkratky`, `nastavení zkratka feature.fillet Ctrl+Shift+B` (příkaz id nebo popiskem; `výchozí`,
+`žádná`; klávesa jiného příkazu téže skupiny = chyba, `… přeřadit` ji výslovně přeřadí; pevně obsazené Ctrl+Z/Y/S/O/K/L/,
+včetně Shift a Alt = chyba). Neplatná hodnota = chyba
+s možnostmi, nic se tiše neopraví. V CLI platí do konce procesu (nový díl, nový list); volby okna a myši tam dají ℹ ui.no-view.
+Vlna 24, kolo 6: `nastavení import` (i tlačítko Import v okně) kontroluje každou hodnotu ze souboru jako `nastavení <klíč>`
+a zkratky jako `nastavení zkratka` (pevně obsazená, klávesa jiného příkazu, neznámá klávesa) – nález = ✗ s výčtem všech a nic se
+nezmění (záporný krok mřížky se už tiše nepřepíše na 0). Prázdná hodnota v uvozovkách textový klíč vyprázdní:
+`nastavení kreslil ""` = autor prázdný (bez hodnoty `nastavení kreslil` = výpis).
+Volby z okna Nastavení podle popisku: Přichytávat k mřížce `nastavení přichytávat ne`,
+Kvalita sítě `nastavení kvalita sítě jemná`, Potvrzování mazání `nastavení potvrzovat mazání ne`,
+Ptát se na název při ukládání `nastavení ptát se ne`, Šablona razítka nových listů `nastavení razítko kompaktní`
+(bez hodnoty = výpis jedné volby).
+`window.mncad.settings()` vrátí nastavení, `window.mncad.setSettings({ askWhereToSave: false })` změní tytéž klíče jako
+`nastavení` (askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author, sheet, projection,
+tolerance, confirmDelete, autoExtrude, autoConstraints, snapGrid, gridStep, display, ortho, showGrid, bg, mouse, leftDrag,
+microTips, startScreen, showViewCube, showTriad, showChips, edgeWidth, zoomToCursor, invertZoom, showConstraints,
+recentLimit, roughness, edges, titleTemplate, titleTemplateDefault, autoRecompute; neznámý klíč nebo hodnota = chyba).
+Jazyk a úložiště API nemění.
 
 **Formařské nástroje a analýzy textem** (díl; směr vyhození `směr +Z | -X | vx vy vz`, výchozí +Z):
 
@@ -2145,9 +2402,9 @@ bg (neznámý klíč nebo hodnota = chyba). Zkratky, jazyk a úložiště API ne
 analýza úkosů směr +Z min 1 zobrazit
 # ✓ Úkosy (směr vyhození +Z, min. 1°): Dostatečný 82,1 % · Malý 6,0 % · Svislá stěna 9,8 % · Podkos 2,1 % – nelze vyhodit bez posuvných čelistí
 analýza tloušťky limit 2  # nejtenčí stěna a místo [x; y; z], průměr, % vzorků pod limitem
-analýza křivosti          # min / max 1/mm a nejmenší poloměr
-analýza zebra · analýza vyp   # „zobrazit“ zapne barevnou mapu v 3D okně (pro screenshot), „analýza vyp“ ji vypne
-dělicí rovina             # Z s největším obvodem průřezu; nastaví řez v této výšce
+analýza křivosti          # hlavní křivost min / max 1/mm, nejmenší poloměr vypuklé plochy (válec Ø16 = R 8) a vydutí (díra Ø10 = R 5), zvlášť střední křivost
+analýza zebra · analýza vyp   # „zobrazit“ zapne barevnou mapu v 3D okně (pro screenshot), „analýza vyp“ ji vypne; v CLI ℹ ui.no-view
+dělicí rovina             # Z s největším obvodem průřezu; nastaví řez v této výšce (v CLI výpočet ✓ a řez ℹ ui.no-view)
 vyhazovače Ø 6 rozteč 60 díry      # polohy; „díry“ = díry do dílu, „sestava“ = nová sestava s vyhazovači
 chlazení Ø8 hloubka 15 větve 4 přesah 10 díl   # „díl“ = vrty do dílu, „sestava“ = díl + chladicí okruh
 smrštění 0,5              # nebo materiálem: smrštění ABS – měřítko dutiny formy jako prvek Přesun
@@ -2158,6 +2415,56 @@ EN: `analyze draft direction +Z min 1 show`, `analyze thickness limit 2`, `analy
 `shrinkage 0.5`. DE: `analyse formschräge richtung +Z min 1 anzeigen`, `analyse wandstärke grenze 2`, `analyse krümmung`,
 `analyse aus`, `trennebene`, `auswerfer ø 6 teilung 60 bohrungen|baugruppe`, `kühlung ø8 tiefe 15 reihen 4 überstand 10
 teil|baugruppe`, `schwindung 0,5`.
+
+Všechny tyto příkazy počítá engine stejně v aplikaci i v CLI / HTTP / JSON (dělicí rovina, vyhazovače, chlazení i díry,
+sestava a vrty do dílu – jeden kód); jen to, co ukazuje 3D okno (barevná mapa, zebra, vypnutí map, řez dělicí rovinou), je
+v CLI ℹ `ui.no-view` – běh kvůli tomu neselže.
+
+### Ovladače oken a panelů textem – zobrazení, filtr, Smazat, katalog, podklad skici
+
+Tlačítka, která dřív šla jen myší, mají řádkový příkaz (konzole, `mncad`, HTTP, JSON řádek `{"cmd": "…"}`,
+`window.mncad.run`) – všechny cesty jdou týmž rozborem a toutéž obsluhou:
+(JSON řádek `{"cmd": "katalog hledat m8x30"}` – objekt s jediným klíčem `cmd` – se čte jako tentýž textový řádek, se svým číslem
+řádku, i uprostřed skriptu; jiný JSON řádek je dokument nebo prvek `{"type": …}` – vlna 24, kolo 6.)
+
+```
+zobraz pravoúhlá            # perspektiva · Zobrazení ▸ Pravoúhlá (= setSettings({ ortho })); protokol: view=webgl projection=ortho
+zobraz pozadí bílé          # modré | světlé | grafit | bílé (Zobrazení ▸ Pozadí)
+zobraz myš touchpad         # zw3d | solidworks | touchpad (Zobrazení ▸ Ovládání myši; touchpad = levé tažení otáčí)
+filtr plocha                # vše | prvek | plocha | hrana | bod | těleso | komponenta | podsestava (Nástroje ▸ Filtr)
+filtr skryté zap            # „Okno vybírá i skryté“; samotné „filtr“ vypíše stav
+smazat výběr                # tlačítko Smazat / Delete nad výběrem: vyber F3 → prvek Odstranit plochu, prvek, komponenty, těleso
+katalog hledat m8x30        # okno Normálie: shody s označením, rodinou a id (vložení: normálie M8x30)
+katalog kategorie ložiska   # bez skupiny = kategorie s počty rodin
+katalog oblíbené přidat ISO 4762   # odebrat … · samotné „katalog oblíbené“ = seznam; rodina názvem, normou nebo id
+katalog nedávné             # nedávno použité (z okna i z „normálie …“)
+podklad                     # podklad skici: soubor, rozměr, mm/px, měřítko PDF, střed, natočení, krytí
+podklad kalibrovat -50 0 50 0 délka 120   # dva body v mm skici; px 120 40 880 40 = pixely obrázku; e3.a e3.b = body entity
+podklad posun 10 -5         # střed x y · šířka 300 · natočení 90 · krytí 40 · skrýt | zobrazit · odebrat
+podklad převést pomocné     # čáry stránky PDF → entity skici (e…); strana 2 = jiná stránka PDF
+```
+
+- Volby zobrazení a filtr mění jen 3D okno (v CLI ℹ `ui.no-view`); volby zobrazení se uloží do Nastavení jako
+  tlačítko pásu. `smazat výběr` se na nic neptá (potvrzení je jen pro myš) a co smazal, vypíše; prázdný výběr nebo
+  samotná hrana / bod = ✗ s návodem, bez aplikace ✗ `host.app-only`. Textem je přesnější `smazat <prvek>`
+  a `prvek deleteFace faces=F3` – nezávisí na tom, co je zrovna vybrané.
+- Vlna 24, kolo 6: `zobraz pravoúhlá|perspektiva`, `zobraz pozadí …` a `zobraz myš …` zapíší i v CLI / HTTP tentýž
+  klíč jako `nastavení` (ortho, bg, mouse + leftDrag; stejné ✓, platí do konce běhu, ℹ `ui.no-view`).
+- `katalog …` provede engine i bez aplikace (v CLI platí oblíbené a nedávné jen po dobu běhu); nic se tiše
+  nepřepíná – `přidat` už oblíbené rodiny jen ohlásí „=“, nejednoznačná rodina = ✗ se seznamem id.
+- `podklad …` cílí jako úpravy skici: skica bloku (`skica "Skica 1"`), jinak skica otevřená ve skicáři, jinak
+  poslední. Podklad leží mimo prvek skici – změna nepřestaví model. Obrázek PNG / JPEG vloží textem
+  `skica import "plan.png" šířka 100 [střed x y]` (oddíl Ruční nástroje skicáře textem), PDF jen tlačítkem Podklad ve
+  skicáři; převod čar a změna stránky potřebují čtečku PDF a původní soubor relace (jen v aplikaci, jinak ✗ s návodem).
+- **Kopírovat výsledky měření** (panel Měření) má textem `měřit F3`, `měřit E1 E5` – tytéž údaje jsou rovnou text
+  v protokolu; strukturovaně `await window.mncad.measure("E1")`.
+- **Body ze seznamu / ze schránky** ve skicáři: souřadnice se píší přímo – `skica XY: lomená 0 0 10 0 10 5` (nebo
+  `spline …`, `úsečka …`) a ukotvení jako po vložení `vazba pevně e1.p0` … (celá křivka `vazba pevně e1`).
+  Totéž jako dialog (i s ukotvením bodů) dělá `body ze seznamu [čára|spline|úsečky] [volně] …` (Ruční nástroje skicáře textem).
+- **Ozubení – Výchozí hodnoty** průvodce: `kolo <druh>` bez hodnot začíná vždy z výchozích hodnot (protokol vypíše
+  „nezadáno, použita výchozí hodnota …“), výchozí hodnoty a rozsahy vypíše `kolo nápověda <druh>`.
+- **Zobrazit vše** ve skicáři (pravé tlačítko do volné plochy) přizpůsobí pohled geometrii, podkladu
+  i popiskům kót – hodnota kóty odsazená mimo obrys zůstane na plátně.
 
 ## Modelování myší jako člověk (pro agenty s ovládáním prohlížeče)
 
@@ -2181,8 +2488,8 @@ pixely v 3D okně:
    náhled** (`[data-viewport-fallback="soft"]`, plátno `[data-soft-canvas]`). Horní lišta hlásí neutrálně (ne jako chybu)
    **„Softwarové zobrazení – WebGL není dostupné“** (`[data-env-status="soft"]`, klik ukáže omezení) a vedle dál stav
    jádra a přepočtu (`[data-core-status]`: `loading|ready|busy|stale|error`) – omezení prostředí není chyba modelu.
-   Náhled nekreslí: perspektivu (je pravoúhlý), gizmo přesunu, skici a pomocné roviny v modelu, mřížku, analýzy ploch
-   (zebra, úkosy, tloušťka, křivost), barevnou mapu odchylek, duchy porovnání, grafiku měření a stopu bodu pohybové studie,
+   Náhled nekreslí: perspektivu (je pravoúhlý), gizmo přesunu, skici a pomocné roviny v modelu, mřížku, zebru
+   (mapy křivosti, tloušťky stěny, úkosů a odchylek kreslí barevně – vlna 24), duchy porovnání, grafiku měření (stopu bodu pohybové studie kreslí),
    hřebeny křivosti / řídicí body ploch třídy A – čísla dávají text a panely (`analýza …`, `měřit`,
    `porovnat`, `pohyb stav`); seznam je pod „Proč nevidím 3D?“ (`[data-soft-limit]`, cad/soft-view.ts).
    Výběr v něm funguje stejně jako ve 3D okně: **klik** vybere plochu (nejbližší ke kameře), hranu (do ~6 px, jen
@@ -2223,7 +2530,8 @@ pixely v 3D okně:
   jiný než tabulkový (`jádro`, zadaný průměr) má vlastní řádek `Ø6,647 ↧12`, ploché dno poznámku `(ploché dno)`.
 - Nové výkresy mají **Chytré kóty** (kótování podle prvků, viz další kapitola). Tlačítko **Kontrola kót** ve výkresu
   porovná kóty na listu s VÝSLEDNÝM dílem a vypíše, co chybí; totéž je v `výkres stav` a podrobně `výkres kontrola kót`.
-  Tolerance (H8, ±0,1) se píší příkazem `výkres tolerance` nebo u kóty do pole „přípona“.
+  Tolerance (H8, ±0,1, úchylky, mezní rozměry) se píší příkazem `výkres tolerance` nebo v GUI tlačítkem „Tol.“ u kóty
+  (nabídka přednostních uložení) – do přípony ne (vlna 24, R9b).
 - **Kontrola kót pro výrobu** (vlna 22, bod 18): řádek `Kontrola kót: velikosti a/b · polohy c/d – chybí: … · pomocná tělesa
   (nekótují se): … · tolerance … · nezkontrolováno: …` – nikdy „kompletní“. Očekává se velikost **i poloha** děr (po
   skupinách stejných děr s počtem `2×` – jedna `Ø8` nesplní dvě díry), odebraných kvádrů a válců (kapsa, okno, drážka) a
@@ -2232,12 +2540,204 @@ pixely v 3D okně:
   Těleso spotřebované `sloučit … odebrat` (nástroj) se nekótuje – kontroluje se výsledný tvar (okno 30 × 20 a jeho
   poloha, ne výška nástroje). Chybí-li něco: ⚠ `drawing.dims-incomplete` ve `výkres stav`, na konci běhu a při exportu.
   `výkres doplnit kóty [polohy|velikosti|vše|3 5]` přidá navržené kóty (od hrany dílu / základny; v GUI „Přidat kótu“).
+- **R8 – 100 % kót z geometrie** (vlna 24): kontrola vychází z **výsledného tělesa** (B-rep), ne z historie: zaoblení
+  (`4× R5` – skupina ploch se stejným R), válce (Ø a poloha osy), sražení (`8× 0,5×45°` – kužel i šikmá rovina), polohy
+  rovin (`poloha plochy F7 – X 30`: souřadnice musí být řetězem kót spojena se základnou nebo krajem dílu; souřadnicové
+  kótování se uznává). Chybějící položka je vypsaná s plochou `F…` a pohledem `[pohled horní]`. Kóta se páruje
+  **geometrií** (R na zaoblení, ne stejné číslo jinde – `R5` díry nesplní `4× R5` zaoblení). Odebraný nástroj, ořezový
+  kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): kužel se šikmou
+  osou, volné plochy.
+  **Kapsy a průchozí výřezy (kolo 7, RES6-VD2-KAPSA)** mají položky **velikosti** i **polohy v obou směrech**: obdélník –
+  `délka Vysunutí 1 – X 50` a `šířka Vysunutí 1 – Y 30` (kóta mezi oběma stěnami nebo řetěz kót, který obě stěny spojí),
+  `poloha Vysunutí 1 – X 20` / `– Y 20` (od hrany dílu, středem nebo osou souměrnosti); drážka (ovál) – `délka drážky …` a
+  `šířka drážky Vysunutí 1 – 10` (splní ji i R koncového oblouku, samostatné `2× R5` už není); kruh – `Ø10` a poloha středu;
+  zaoblený obdélník – délka, šířka a `4× R5`; obecný obrys (lomená čára) – `délka obrysu … – X 50`, `šířka obrysu … – Y 35`
+  a polohy stěn; dno slepé kapsy – `poloha plochy F11 – Z 12 (dno Vysunutí 1 – hloubka 8)` (splní `↧8` nebo kóta hloubky).
+  Kóta polohy nesplní velikost ani se stejným číslem a kóta přes kapsu nesplní polohu. Holý list je ✗ s touto položkou,
+  `výkres dokótovat` (GUI „Doplnit vše“) doplní právě chybějící kóty.
+  **Chytré kóty (kolo 8, k9)** kótují i obecný obrys z úseček, lomených čar a oblouků (vrcholy řetězem poloh od hrany dílu,
+  `n× R…` oblouků, `↧` hloubky) – výchozí list je ✓ bez dokótování; elipsu, spline a mnohoúhelník dál ručně.
+  **Úhly z B-repu (M1-18, kolo 4 vr2)**: **šikmá díra** (osa ve dvou osách modelu) – Ø se kótuje jen v pohledu **kolmém na
+  osu** (pomocný pohled ve směru osy, řez), položka `úhel osy Díra 1 – 30° od osy Z` se splní úhlovou kótou v pohledu, kde
+  osa leží v rovině pohledu: jedno rameno na **čerchované ose díry**, druhé na hraně rovnoběžné s osou modelu (60° od plochy
+  vstupu = 30° od osy Z – platí obojí); poloha vstupu (`poloha Díra 1 – X 50 (vstup šikmé díry)`); **šikmá rovina**
+  (klín – normála ve dvou osách) – `úhel šikmé plochy F3 – 26,57° od osy X` (rameno na hraně šikmé plochy v pohledu
+  podél ní, druhé ∥ osa modelu; 63,43° od osy Z platí také) a `poloha šikmé plochy F3 – X 40` (kde začíná – roh stopy);
+  úprava svarových ploch tupého svaru (V, ½V …) zůstává `nezkontrolováno: šikmé rovinné plochy …` (sklon určuje značka svaru);
+  **úkos** (`vysunout … úkos 5`, prvek Úkos – kolo 6, R4O1-5) je položka `úhel úkosu 5° (Vysunutí 1 · F3, F4, F5, F6)`:
+  úhlová kóta na kterékoli ploše úkosu (jedno rameno na hraně stěny úkosu v pohledu podél ní, druhé rovnoběžně se směrem
+  vysunutí – „5°“) **a** rozměr u základny (obrys skici v rovině skici – velikost a poloha jako u kapsy; dokótovat obojí
+  doplní). Bez úhlu je list neúplný (✗ u agenta) – úkos se nekótuje jen délkami horního obrysu;
+  **díra se složeným úhlem** (osa šikmo ke všem třem osám – R4O1-6): kromě Ø (v pohledu kolmém na osu / v řezu) a polohy
+  vstupu jsou položky `poloha Díra 1 – X 63,86 (výstup osy díry se složeným úhlem)` a `… – Y 48,48 (…)` – směr osy
+  určí bod výstupu osy na protější ploše kótovaný ve dvou osách (souřadnicově od týchž základen jako vstup); Ø díry
+  v pomocném pohledu ve směru osy (`výkres pohled pomocný …`) nebo v řezu. Dva úhly osy (v průmětech) kontrola kót
+  nečte – smějí být na listu jen jako pomocné kóty v závorce, položky výstupu splní kóty polohy. Dokótovat doplní vstup
+  i výstup;
+  **kužel** na rotačním dílu – `úhel kužele F3 – vrcholový 26,27° (sklon k ose 13,13°)`: kóta mezi površkami (2α), mezi
+  površkou a osou (α) nebo površkou a čelem (90° − α) a polohy konců kužele `poloha konce kužele F3 – X 30`; Ø konce kužele,
+  na které nenavazuje válec téhož Ø, je položka `Ø16 (konec kužele F3)`. Kóta úhlu se páruje **geometrií** (rameno na
+  prvku, hodnota odpovídá tělesu) – stejné číslo jinde (úhel 90° v rohu) položku nesplní. **Úhel určený délkami** (kolo 6,
+  R4O1-11) je alternativní úplné okótování: klín – obě souřadnice konců stopy šikmé plochy (výšky obou konců a délka, kde
+  začíná) jsou kótami na listu; kužel – Ø obou konců a polohy obou konců (s úhlem kužele stačí poloha jednoho konce – druhý
+  se dopočte). Dokótovat úhel přidá až tehdy, když délky na listu nejsou. Úhel **i** všechny délky zároveň = předurčení:
+  ⚠ `drawing.dim-chain-closed` (R18b, PRACOVNÍ) „… – úhel je určen i délkami na listu“ – úhel nebo jednu z délek dejte
+  do závorky (`výkres upravit a7 pomocná=ano`). Ruční kóta úhlu:
+  `výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4` (dvě úsečky v mm pohledu, rameno smí ležet na čerchované ose).
+  Vlna 24, kolo 4: **souosost** – osa souosá s obalovým vnějším Ø (sahá po kraj dílu: příruba, kolo, hřídel) polohu
+  nepotřebuje, určuje ji kóta toho Ø; **roztečná kružnice** `Ø120` + popis `6× Ø11 skrz rovnoměrně` (nebo úhel u roztečné
+  kružnice) určí polohy všech děr pole, když jedna díra leží na osové čáře pohledu (bez „rovnoměrně“ a bez úhlu ne);
+  **ozubení** – patní kružnici a boky / patní zaoblení zubů (kolo, řetězka) určuje tabulka ozubení / norma, kótuje se jen
+  hlavová kružnice Ø dₐ; **drážka pro pero** – délka drážky je položka (celková, nebo vzdálenost středů koncových oblouků),
+  v náboji šířka b souměrně k ose díry a dno od protilehlé povrchové přímky díry (d + t2), na čepu dno od protilehlé
+  površky (d − t1); **drážka pro pero na hřídeli** (kolo 6, R4O1-12): šířka b (P9 / N9) souměrně k ose čepu – drážka
+  středem na ose hřídele má polohu napříč určenou osou souměrnosti (kóta polohy se nekreslí, položka „osa souměrnosti“),
+  hloubka t1 od povrchu nebo d − t1 od protilehlé površky v pohledu zepředu / v řezu, délka a poloha podél osy od bližšího
+  čela nebo osazení; drážka mimo osu se kótuje od povrchové přímky čepu **v místě drážky** (Ø30 → 14), nikdy od siluety
+  jiného osazení, které tam není; **délka vnějšího závitu** je položka (bez kóty délky ✗); **toroidní drážka** (`rotovat odebrat`
+  kružnice) – poloměr R v pohledu **kolmém na osu** (obrys průřezu je oblouk) a poloha drážky podél osy (`poloha drážky R3 –
+  Z 20`), obojí doplní dokótovat; **tvářený plech** (prolis, lem díry) – poloměry ohybů jsou skutečné R (vnitřní r a
+  vnější r + t), kótují se v předním pohledu nebo v řezu (`výkres kóta poloměr pohled přední střed x y r 2,5`).
+  **Soubor otevřený agentem** (`otevřít`, CLI `--open`, HTTP) je list agenta (původ `ze souboru` = agent) – bez kót ✗
+  a export odmítnut, jako list vytvořený příkazy.
+- **R16 – střed každého oblouku** (vlna 24 kolo 3): oblouk / kružnice v pohledu (i oříznutý oblouk, koncový poloměr a drážka
+  z rotace – anuloid) musí mít **značku středu** (kříž os; daleký střed velkého oblouku = zkrácená osa ve směru poloměru
+  k oblouku) a u oříznutého / koncového oblouku **polohu středu v obou osách**: konec kóty na souřadnici středu, osa
+  souměrnosti, souměrnost dílu nebo střed na hraně. Značky a osy kreslí list sám (`výkres osy ano`); ručně
+  `výkres značka středu pohled horní střed 40 -216,78 [r 250]` (EN `drawing mark center view top center 40 -216.78`,
+  DE `zeichnung symbol mittelpunkt ansicht oben mitte 40 -216,78`) – střed v mm modelu v rovině pohledu jako u
+  `výkres kóta poloměr`; bez shody ✗ se seznamem oblouků pohledu (nic se nepřichytí jinam). Kóta smí končit ve středu
+  mimo pohled (`výkres kóta vodorovně pohled horní 0 0 30 -40`). `výkres stav` vypíše „Středy oblouků (R16): 1/2 určeno
+  – R75 [pohled horní, střed 30; −40]: chybí poloha středu vodorovně“; list agenta = ✗ `drawing.arc-center` a **export
+  odmítnut**, člověk ⚠ a blok „Středy oblouků“ s tlačítkem Doplnit značky středu. **Tečný oblouk** (G1 – na obou koncích
+  z něj pokračuje hrana dopředu: zaoblení, ohyb plechu, prolis, lem díry, R2,5 tvářeného prvku) má střed určený tečností a R
+  – stačí kóta „R…“, značku ani polohu středu nepotřebuje (kolo 4 vr2, OPP1-20); oblouk končící v rohu nebo v bodě vratu
+  (drážka z rotace, výřez na hraně) polohu středu potřebuje dál.
+- **R17 – čáry podle významu** v PDF / SVG / DXF / DWG: viditelná 0,5 plná, skrytá 0,25 čárkovaná, osa 0,18 čerchovaná
+  (osa ≠ skrytá), řezová čára tenká čerchovaná s tlustými konci 0,5; DXF/DWG hladiny OBRYS, SKRYTE, OSY, REZY (čerchovaná,
+  konce řezu jako křivka s šířkou), UPRAVY, KOTY, SRAFY, RAM. Oblouky a kružnice se zapisují přesně (SVG `A`, PDF Bézierovy
+  křivky, DXF/DWG ARC / CIRCLE) – hladké nezávisle na kvalitě sítě; DXF / DWG zpět ve 2D editoru je oblouk (`značka-středu`).
+- **List agenta** (vytvořený nebo změněný textovou cestou – příkazy, CLI, HTTP, JSON, `window.mncad.*`) s neúplnými kótami
+  = ✗ `drawing.dims-incomplete` a **export listu se odmítne** (`výkres export …`, `--formats pdf`,
+  `window.mncad.exportDrawing`) – nic se nezapíše. List člověka (GUI) a list ze souboru dostane ⚠ a panel „Kontrola kót“.
+- **Dokótování (K1-6, vlna 24)**: `výkres dokótovat` (EN `drawing autodimension` / `dimension fully`, DE `zeichnung
+  vollbemaßen`) doplní VŠECHNY chybějící kóty svázané s entitami (polohy rovin, Ø, R s počtem, popisy sražení; Ø válce z boku
+  v podélném pohledu), v řadě nejkratší nejblíž obrysu, a opakuje, dokud přibývá. Každá navržená kóta se ověří kontrolou –
+  co doplnit nejde, je vypsané **s důvodem** (`! nejde doplnit automaticky: Ø8 – na listu není pohled podél osy díry`),
+  nikdy „přidáno“ bez výsledku. Duplicitní kótu nepřidá (položku už splnila kóta z téhož kola, nebo týž rozměr v pohledu
+  už je – vygenerovanou celkovou „52“ na místě navrženého Ø nahradí „Ø52“ se stejnou polohou) a řetězec, který uzavřou jen
+  nutné kóty (velikosti osazení + celková), dostane jednu doplněnou kótu do závorky – `(43)` (R18b). `výkres kontrola úplnosti` (EN `drawing check completeness`, DE `zeichnung prüfen
+  vollständigkeit`) = `Úplnost kót: velikosti n/n · polohy n/n` + číslovaný seznam chybějících (plocha F…, pohled).
+  Postup agenta: `výkres dokótovat` → `výkres kontrola úplnosti` (n/n) → `výkres export pdf`.
+  Dokótovat **sám založí pomocný pohled** ve směru osy šikmé díry, když na listu chybí (výpis `✓ pomocný pohled B ve směru
+  osy šikmé díry Díra 1 (směr -0,5 0 0,87) – Ø díry se kótuje v něm`), a doplní Ø v něm, úhel osy (rameno na čerchované ose,
+  mimo šipku pohledu), úhel šikmé plochy (ostrý, od rohu), sklon kužele (oblouk mezi osou a površkou, číslo mimo osu) a polohy.
+  V GUI je u Ø šikmé díry bez pohledu tlačítko „Pomocný pohled“ (a „Doplnit vše“ ho vloží také). Jen u díry s osou šikmo
+  k osám modelu – díře v ose modelu chybí hlavní pohled (`výkres pohledy …`), dokótovat ji hlásí jako „nejde doplnit
+  automaticky … na listu není pohled podél osy díry“. Doplněné kóty, jejichž text
+  by narazil na obrys, jiný text nebo tabulku, odsune do volné řady mimo obrys (`rozmístěno bez překryvů: …`).
+- **Kontroly listu (vlna 24)**: ⚠ `drawing.detail-without-dims` – detail bez jediné kóty ani popisu (C1; kóta v detailu: `výkres kóta svisle pohled detail A x1 y1 x2 y2` – body v mm pohledu, ze kterého je detail); ⚠ `drawing.dia-concentric` –
+  dva a více Ø na soustředných kružnicích téhož pohledu (C4: průměry rotačních ploch kótujte v podélném pohledu / řezu);
+  `drawing.asm-incomplete` (list agenta ✗ a export odmítnut, člověka ⚠ a výstup PRACOVNÍ) – list sestavy bez celkových
+  rozměrů (po osách X / Y / Z – osa, kterou žádný pravoúhlý pohled neukazuje, chybí: přední + iso = „celkové rozměry 2/3: šířka Y“, kolo 6),
+  kusovníku, pozic nebo výkresu některého vyráběného dílu (`výkres kontrola kót` na listu sestavy vypíše „Kontrola listu sestavy: …“; připojovací
+  rozměry ověří konstruktér). Svařenec na jednom listu je díl – kontroluje ho kontrola kót z tělesa.
+- **Připojovací rozměry listu sestavy (kolo 4, GUI-B08)**: má-li sestava ukotvenou komponentu (`vložit "X" ukotvit`) s volnými
+  děrami, „Kontrola listu sestavy“ vypíše „připojovací rozměry n/m“ – Ø / závit skupiny děr, rozteč (rozsah středů na osách
+  kolmých k ose díry; díry na kružnici = roztečná kružnice Ø) a u jediné díry polohu od kraje obálky; hodnotou jako celkové
+  rozměry. Díra s čepem / šroubem / pouzdrem v ose (souosá vazba s jejím poloměrem nebo osa válce jiné komponenty) je vnitřní
+  uložení a nepočítá se. Chybějící jsou v `drawing.asm-incomplete` („připojovací rozměry (0/3: 4× Ø9 (Základna), rozteč
+  děr 160 (X, Základna) …)“); kótujte je ručně: `výkres kóta průměr pohled horní střed 20 20`, `výkres kóta vodorovně
+  pohled horní 20 20 180 20`. Bez ukotvené komponenty s volnými děrami výpis říká „nezkontrolovány (určí konstruktér)“.
+- **Kóta v detailu je vázaná na model (kolo 4, B07b)**: `výkres kóta vodorovně|svisle|šikmo pohled detail A x1 y1 x2 y2` i kóta
+  naklikaná v kruhu detailu v GUI si pamatují body v souřadnicích pohledu, ze kterého je detail; po změně měřítka detailu
+  (`výkres detail A měřítko 6:1`), jeho umístění nebo přeskládání listu zůstane kóta na geometrii detailu a hodnota je
+  skutečný rozměr modelu (ne délka na listu dělená novým měřítkem).
+- **R18a – závorka jen u pomocné kóty**: kóta v závorce `(…)` je pomocná (odvozená, informativní). Kóta s tolerancí
+  nebo funkční rozměr listu (`kótovat … funkční …`) v závorce = `drawing.dim-aux-functional` (list agenta ✗ a export
+  odmítnut, list člověka ⚠) s radou `výkres upravit aN pomocná=ne` a dát do závorky jiný, nefunkční článek.
+  Pomocná kóta **rozměr neurčuje** (R8, kolo 6): velikost, úhel, Ø ani celkový rozměr okótovaný jen kótou v závorce
+  není okótovaný – ✗ `drawing.dims-incomplete` „chybí 120 … – na listu jen pomocná kóta (120) (a7)“ a export odmítnut;
+  celková délka v závorce u úplného řetězce určujících kót je v pořádku („určeno řetězem kót“).
+- **R18b – žádný uzavřený rozporný řetězec**: délkové kóty téže **osy modelu** (i v různých pohledech: řetěz 60 + 60
+  v čelním pohledu a celková 120 v půdorysu; šikmé kóty v rámci pohledu a směru), které tvoří uzavřený řetězec (dílčí
+  40 + 60 a celková 100), musí mít aspoň jednu kótu v závorce – jinak ⚠ `drawing.dim-chain-closed` s návrhem
+  `výkres upravit aN pomocná=ano` (nejdelší článek bez tolerance). Součet dílčích hodnot ≠ celková (přepsaný text) =
+  `drawing.dim-chain-conflict` (agent ✗ a export odmítnut, člověk ⚠). Týž rozměr dvakrát je duplicita (`výkres stav`
+  „Duplicity“), ne řetězec. GUI: panel „Kontrola kót – co chybí“ → blok „Řetězce a závorky kót“ s tlačítky
+  „Udělat pomocnou“ / „Odebrat závorku“.
+- **Duplicitní kóta – každý rozměr jen jednou (ISO 129-1, vlna 24 kolo 6)**: týž rozměr okótovaný dvakrát – i v různých
+  pohledech a různým druhem kóty: `52` přes obrys kola v půdorysu vedle `Ø52` (dₐ) v nárysu, `165` × `165` vedle
+  `Ø165` příruby, popis díry `Ø16 skrz` vedle ruční `R8` téže kružnice, `R3` drážky dvakrát – je ⚠
+  `drawing.dim-duplicate` (`výkres stav` „Duplicity“, konec bloku, export → PRACOVNÍ) s radou smazat nadbytečnou
+  (`výkres smazat aN`) nebo ji dát do závorky (`výkres upravit aN pomocná=ano`). Celkový rozměr napříč osou obalového Ø
+  (hlavy zubů, největší Ø příruby / hřídele) splní kóta toho Ø; osa obalového Ø je základnou rotačního dílu (hloubka
+  drážky v náboji od protilehlé površky díry). `výkres dokótovat` / GUI „Doplnit vše“ duplicitní kótu nevytvoří a
+  vygenerovanou kótu, kterou ruční kóta téhož rozměru nahradila, odebere (`odebrány duplicitní kóty: …`). Napříč
+  pohledy (kružnice v pohledu podél osy × Ø z boku) se porovnává jen obrys dílu: týž Ø na jiném místě osy (osazení Ø100
+  dole, zápich `Ø100 ↧5` nahoře) je jiná plocha, ne duplicita.
+- **R13 – přepis není shoda**: kóta s ručně přepsaným textem s číslem (`výkres upravit a2 text="60"`) se jako přítomná
+  nepočítá (výpis „přepsaný text … se nepočítá“); hodnota z modelu + doplněk `text="<> H7"` přepisem není. Tolerance je
+  strukturovaný údaj kóty (pole `tolerance`: uložení / úchylky / ± / mezní rozměry), ne text. Doplněk kóty (předpona,
+  přípona, text) se čte jako v dílně: horní / dolní indexy (`⁺⁰˒²`, `₋₀˒₁`), plnošířkové a jiné číslice (`０`, `٠`),
+  oddělovače podobné čárce (`˒`, `‚`) a písmena podobná číslici (`O`, `l`, `I`, `З`) jsou číslice – „80O“ / „l120“ =
+  přepis (R13), „ ⁺⁰˒²/₋₀˒₁“ / „ ±O,l“ = tolerance textem (R9b ✗); doplňky piš jen ASCII číslicemi a toleranci příkazem.
 - **Funkční prvky a základny** v modelu: `funkční F7 H7` (plocha, změří se), `funkční "Díra 1" ±0,02` (prvek),
   `základna A F3` / `funkční základna A F3` (rovinná plocha), `funkční` = výpis, `funkční zrušit …` (EN `functional`,
   `functional datum A F3`, DE `funktional`, `bezug A F3`; GUI: pravé tlačítko na plochu → Označit jako funkční / základnu).
   Kontrola kót u funkčního prvku chce velikost, polohu **od základny** na téže ose a toleranci na kótě (předepsaná musí
   sedět) – bez tolerance ⚠ `drawing.tolerance-missing`; přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na rozměru, který funkční
   není = ℹ `drawing.tol-nonfunctional` (přetolerování). Bez vyznačení: „tolerance neověřeny (funkční prvky nevyznačeny)“.
+  `funkční profil "Skica 1" ±0,02` (EN `functional profile`, DE `funktional profil`; GUI: pravé tlačítko na skicu / prvek ve
+  stromu → Označit profil jako funkční) označí profil jako celek – funkční jsou všechny velikosti a polohy obrysů skici.
+  Plocha / základna označená na starší revizi modelu se před výpočtem listu (a příkazem `funkční dohledat`, GUI „Dohledat
+  podle geometrie“ v kontrole kót) najde znovu jen při geometrické shodě (táž plocha, nebo táž rovina / osa s překryvem) –
+  ℹ `functional.refound`; plocha, která se posunula nebo není jednoznačná, ⚠ `functional.lost` a zůstává „nezkontrolováno“.
+  Poloha šikmé díry se kontroluje v bodě vstupu (úhel osy „nezkontrolováno“), skica na ploše rovnoběžné se základní rovinou
+  jako na základní rovině; skica v šikmé rovině „nezkontrolováno“.
+- **Výstupní brána výkresu (vlna 24, R19–R21)** – každý soubor výkresu z textové cesty (`výkres export …`,
+  `výkres export … dokument`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`) projde jedním místem:
+  1. **otevřené body** listu: varování listu (nepředepsané tolerance, neúplné kóty, ztracené úpravy, uzavřené řetězce R18b,
+     pohled mimo list …), překryvy na listu a body hostitele – model není platné těleso (STEP by nebyl platný), vydaný list
+     ze starší revize modelu (shoda modelu a výkresu neověřena), vyráběný díl sestavy bez výkresu, čísla výkresu nebo
+     materiálu (⚠ `bom.make-incomplete`), prvky historie, které se nepostavily (✗ `feature.failed` – model ani list je
+     nenese), detail bez kót a průměry na soustředných kružnicích (⚠ `drawing.detail-without-dims`,
+     `drawing.dia-concentric`) – kolo 6: každé ⚠ z `výkres stav` je otevřený bod, nic „HOTOVO“ nepropustí;
+  2. **razítko stavu**: list s otevřenými body nese v horním okraji text `PRACOVNÍ – neuvolněno pro výrobu, otevřené body: N`;
+  3. **zpětné čtení (R19 / R18c)**: zapsaný PDF / DXF / DWG / SVG (i ZIP po listech) se přečte ZPĚT a porovná s listem:
+     počty kót, šipek, popisů, značek (drsnost, svar, zahloubení ⌴, hloubka ↧, Ø, GD&T, základny, pozice), textů, tabulek
+     a čar, oříznutí mimo list a překryvy textů kót. Protokol: ℹ `drawing.output-verified` „PDF ověřeno zpětným čtením:
+     kóty 12/12 · šipky 24/24 · …“. **Rozdíl = ✗ `drawing.output-mismatch`** s výpisem („chybí kóta a7 „100““, „šipky:
+     v souboru 23, na listu 24“) a soubor agenta se nedoručí; PNG se zpět přečíst nedá (otevřený bod „neověřeno“).
+     Text se znakem, který vložené písmo PDF nemá (`０`, `٠`, `⌖` v poznámce – kreslil by se náhradní značkou ⚠), je
+     také ✗ `drawing.output-mismatch` („znaky, které vložené písmo nemá … ０ U+FF10“).
+     Čte se jen to, co je **vidět**: PDF uplatní CropBox, ořezové cesty, bílé výplně přes obsah, neviditelný / bílý /
+     průhledný text (Tr 3) a vypnuté vrstvy; useknutý konec PDF (bez startxref / %%EOF) = ✗. DXF / DWG nečte entity na
+     zmrazených a vypnutých hladinách ani neviditelné entity – takový soubor je ✗, ne „ověřeno“;
+  4. **stav výstupu (R21)**: ℹ `drawing.output-ready` „HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů“, jinak
+     ⚠ `drawing.output-working` „PRACOVNÍ – otevřené body (N): 1) … 2) …“ a zápis souboru je ℹ „zapsáno, nálezy níže“
+     (nikdy zelený ✓). `window.mncad.exportDrawing` vrací `check` (`state ok|mismatch|unverified`, `line`,
+     `errors`) a `state` (`{ state: "hotovo"|"pracovní", open: [...] }`).
+  - `výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]` (EN `drawing verify output`, DE
+    `zeichnung prüfen ausgabe`) totéž na požádání: se souborem přečte soubor zapsaný tímto během (nebo přiložený, CLI
+    `--files`) a porovná ho s listem, jak je teď; bez souboru list vyexportuje do paměti (bez zápisu). ✓ jen soubor shodný
+    s listem a HOTOVO; soubor bez razítka „PRACOVNÍ“ u listu s otevřenými body = otevřený bod „exportujte znovu“.
+  - Člověk v GUI dostane totéž jako hlášku u uloženého souboru („✓ PDF ověřeno zpětným čtením … · PRACOVNÍ – otevřené
+    body …“); soubor se zapíše vždy a razítko se nepřidá.
+- **Vydání, přepočet a vazba ručních kót (vlna 24 kolo 6)** – platí pro text, CLI, HTTP, JSON řádek i `window.mncad`:
+  - `výkres vydat A` po změně modelu, když rev. A už vyšla z jiného modelu = ✗ `op.failed` „… vydejte novou revizi:
+    výkres vydat B“ – stejné písmeno nikdy nenese jiný obsah (bez písmena se vydá další písmeno samo).
+  - Bod ruční kóty na středu díry / válce (střed kružnice nebo bod na její kružnici) se váže na **prvek**: po posunutí
+    díry (`upravit "Díra 1" position=35;25;15`) kóta jde s dírou – ⚠ `drawing.outdated` „a5 20 ±0,05 → 35 ±0,05“,
+    `výkres přepočítat` uloží novou hodnotu (tolerance zůstane), Ø téže díry jde s ní. Smazaná / potlačená díra = osiřelá
+    kóta (✗ jako dosud).
+  - Bod na hraně, který leží na **ose díry / válce** v pohledu (osa napříč směrem kóty), model určuje: `výkres kóta
+    vodorovně pohled přední 0 10 50 10` k ose díry v x 50 = „přichyceno ke geometrii“ a v protokolu 1 : 1 SHODA. Bod jinde
+    na hraně ve směru kóty vložení hned označí „jeho polohu model neurčuje (R13)“ a protokol dá NESHODU – hlášky si
+    neodporují (jedna funkce).
+  - Úhlová kóta: obě ramena na hraně nebo ose pohledu. Rameno mimo = vložení „rameno N neleží na hraně ani ose v pohledu“,
+    ⚠ / ✗ `drawing.dim-detached` „ruční kóty neleží na geometrii pohledu … (od vložení, model se neměnil)“ – ne „po
+    změně modelu“. Vrchol ramen daleko mimo díl (osa šikmé díry × hrana) – bez odsazení se oblouk položí přes úsečky ramen.
 - Ukládání a export z **konzole** (`uložit`, `export step`, `výkres export pdf`, `sdílet`) se nikdy neptají – soubor se
   rovnou stáhne. Tlačítka se člověka ptají na místo a název (systémový dialog), v prohlížeči ovládaném automatizací
   (`navigator.webdriver`, `?agent=1`) stahují rovnou; trvale to zapne Nastavení → Soubory (přímé stažení). Pro skripty
@@ -2248,6 +2748,34 @@ pixely v 3D okně:
 Výkres se kótuje **podle prvků modelu** (Chytré kóty), ne podle každé promítnuté čáry. Každý funkční rozměr je na listu
 právě jednou, kóty stojí v úhledných řadách mimo obrys a díry mají jeden popis se značkami. Agent kóty **nepíše ručně**
 – nechá je vygenerovat příkazem `kótovat`, zkontroluje je příkazem `výkres stav` a doplní jen tolerance.
+
+### Pravidla výkresu pro agenty R8–R22 – přehled (vlna 24)
+
+Platí pro **každou cestu agenta** (textové příkazy, CLI `mncad`, HTTP, řádek JSON dokumentu, `window.mncad.*`) a vynucuje
+je nástroj (R14): list agenta s porušením = ✗ a **export listu se odmítne** (v přísném režimu STOP), nikdy ✓. Člověk v GUI
+dostane tytéž kontroly jako ⚠ a panel „Kontrola kót – co chybí“, nic se mu nezakazuje. Podrobnosti jsou v odstavcích výše.
+
+| # | Pravidlo | Kód hlášky (agent) | Jak splnit |
+| --- | --- | --- | --- |
+| R8 | 100 % kót z geometrie (velikost i poloha každé entity výsledného tělesa) | ✗ `drawing.dims-incomplete` | `výkres dokótovat` → `výkres kontrola úplnosti` (n/n) |
+| R9 | hlavička: obecné tolerance délek / úhlů, geometrie, drsnost, hrany; tolerance kóty strukturovaně; funkční prvky tolerované | ✗ `drawing.title-tolerances-missing`, `drawing.dim-tol-unstructured`, `drawing.dim-untoleranced-functional` | `výkres nepředepsané ISO 2768-mK`, `výkres razítko geometrie="ISO 2768-2 K"`, `výkres drsnost Ra 3,2`, `výkres hrany ISO 13715 -0,3`, `výkres tolerance aN H7` (i `±0,1`, `úchylky +0,1 -0,05`, `mezní 20,1 19,95`, `ne` = volný rozměr) |
+| R10 | přednostní uložení ISO 286 na lícovaném Ø | ⚠ `drawing.fit-nonstandard` | `výkres tolerance Ø20 H7` (nápověda nejbližšího uložení) |
+| R11 | závit s toleranční třídou ISO 965 (6H / 6g), závity M2–M100 i jemné | ✗ `drawing.thread-class-missing` | `výkres tolerance a6 6H`, `závit M60×2-6g …` |
+| R12 | překreslení podle předlohy = soupis, kontrolní výkres, protokol 1 : 1 | ✗ `drawing.ref-unverified`, ⚠ `reference.unverified` | `předloha soupis` → `předloha kontrolní výkres` → `předloha protokol pdf` |
+| R13 | přepsaný text kóty není shoda; tolerance je pole kóty | (kóta se nepočítá; v protokolu NESHODA) | text kóty jen `<>` + doplněk, tolerance `výkres tolerance` |
+| R14 | pravidla platí pro všechny agenty, jsou v návodu, taháku a nápovědě CLI a vynucuje je nástroj | – | `mncad help guide`, `mncad help cheat`, `nápověda hledat …` |
+| R15 | výkres po změně modelu přepočítat; osiřelé kóty připojit nebo smazat | ✗ `drawing.outdated`, `drawing.dim-detached` | `výkres přepočítat [vše]`, `výkres kóta … místo aN` |
+| R16 | střed každého oříznutého / koncového oblouku určen (značka + poloha ve dvou osách) | ✗ `drawing.arc-center` | `výkres osy ano`, `výkres značka středu pohled … střed x y`, kóta ke středu |
+| R17 | čáry podle významu (obrys, skrytá, osa, řez, šrafy – ISO 128) v PDF / SVG / DXF / DWG | – (nástroj kreslí sám) | `výkres skryté v řezech ano` |
+| R18 | funkční kóta nikdy v závorce, žádný uzavřený / rozporný řetězec | ✗ `drawing.dim-aux-functional`, `drawing.dim-chain-conflict`, ⚠ `drawing.dim-chain-closed` | `výkres upravit aN pomocná=ano` (`pomocná=ne` závorku odebere) |
+| R18d | každý rozměr jen jednou (i v jiném pohledu / druhu kóty: 52 a Ø52, popis díry a R) | ⚠ `drawing.dim-duplicate` | `výkres smazat aN` nebo `výkres upravit aN pomocná=ano` |
+| R19 | hotový soubor přečíst zpět a porovnat s listem | ✗ `drawing.output-mismatch`, ℹ `drawing.output-verified` | samo při exportu; na požádání `výkres ověřit výstup pdf` (i dxf, dwg, svg) |
+| R20 | sdílený odkaz odpovídá poslednímu stavu | ⚠ `share.stale` | `odkaz ověřit`, pak `sdílet` znovu |
+| R21 | bez „hotovo pro výrobu“ při otevřených bodech | ⚠ `drawing.output-working` (PRACOVNÍ + body), ℹ `drawing.output-ready` | odstranit otevřené body a exportovat znovu |
+| R22 | normové tabulky (ozubení vpravo nahoře, kusovník sestavy, díry, pružina …) – výjimka z limitu 5 řádků | ✗ `drawing.asm-incomplete` (list sestavy bez kusovníku / pozic / výkresů dílů), ✗ `drawing.gear-table-missing` (díl s ozubením bez tabulky) – u agenta **export odmítnut** | tabulka ozubení je u dílu s kolem zapnutá sama (`výkres tabulka ozubení ano`), `výkres kusovník ano`, `výkres balónky ano`, `výkresy dílů` |
+
+Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `výkres kontrola úplnosti` → tolerance funkčních rozměrů
+(`výkres tolerance …`) → `výkres stav` (bez ✗) → `výkres export pdf` (brána R19 ověří soubor; HOTOVO jen bez otevřených bodů).
 
 ### Postup (vždy v tomto pořadí)
 
@@ -2281,12 +2809,46 @@ právě jednou, kóty stojí v úhledných řadách mimo obrys a díry mají jed
    plochy a základny vyznačte (`funkční …`, `základna …`) a tolerance zkontrolujte (`výkres kontrola kót`). Řádek
    „Vynecháno“ říká proč (např. „zapněte pohled spodní“, „zapněte řez osou“, „nevešlo se“ → `výkres A2` nebo jiné
    měřítko) – opravte a spusťte `kótovat` znovu. Každý chybějící rozměr Kontroly kót má svůj řádek „Vynecháno“:
-   šikmá díra / skica ve šikmé rovině → „kótujte v pomocném pohledu … (`výkres pohled pomocný směr dx dy dz`)“, obecný
-   obrys skici (lomená čára, oblouky, elipsa) a rotační prvek hranolového dílu → ruční kóty (`výkres kóta …`). Díra
+   šikmá díra / skica ve šikmé rovině → „kótujte v pomocném pohledu … (`výkres pohled pomocný směr dx dy dz`)“, obrys
+   skici s elipsou, spline nebo mnohoúhelníkem a rotační prvek hranolového dílu → ruční kóty (`výkres kóta …`). Díra
    zespodu bez pohledu spodní se okótuje na skrytých kružnicích pohledu shora s poznámkou „ze spodní strany“ (čistší je
    zapnout pohled spodní). Kvádry přidané / odebrané k dílu (osazení, okna) dostanou rozměry a polohu samy; rozměr
    základního kvádru, který plyne z celkového rozměru a osazení, je pomocný „(15)“.
-5. **Tolerance** jen na funkční rozměry: `výkres tolerance Ø30 h6`, `výkres tolerance 42 ±0,05`,
+   Pomocný je jen, když ho kóty ostatních prvků opravdu určují (výstupek **přesahující** desku: délka desky je určující
+   kóta, výstupek u hrany obálky polohu nedostane); kvádr **zapuštěný** do desky (stěna uvnitř materiálu) se kótuje
+   **viditelnou částí** nad deskou – R8 ji žádá jako „10 (viditelná část)“, ne rozměr nástroje.
+   Osazení uprostřed dílu (souměrně) dostane **osu souměrnosti** místo kóty polohy; výstupek vysunutý ze skici dostane
+   **výšku** v pohledu z boku. Díl s tělesem pružiny (sedlo pružiny): obálka kót i Kontroly kót je díl **bez pružiny** –
+   rozměry pružiny nese tabulka pružiny („nezkontrolováno: těleso pružiny …“), celková výška dílu se kótuje bez ní.
+5. **Tolerance a hlavička (vlna 24, R9–R11)**: hlavička dílu musí mít obecné tolerance délek a úhlů i geometrie
+   (`výkres nepředepsané ISO 2768-mK`; u tabulky `desetinná` navíc `výkres razítko úhly="±0°30′" geometrie="ISO 2768-2 K"`,
+   volba `geometrie="ISO 22081"`), obecnou drsnost (`výkres drsnost Ra 3,2` – kreslí se „Ra 3,2 (√)“ v hlavičce, volná
+   značka ji nenahradí) a hrany (`výkres hrany ISO 13715 -0,3`). Nový list je má z Nastavení firmy; chybí-li u agenta,
+   ✗ `drawing.title-tolerances-missing` a export listu se odmítne. Tolerance kóty je **strukturovaná**:
+   `výkres tolerance a5 H7` (uložení ISO 286, i `H7/g6`), `… ±0,1`, `… úchylky +0,1 -0,05`, `… mezní 20,1 19,95`,
+   `… ne` (volný rozměr); tolerance psaná do přípony / textu kóty = `drawing.dim-tol-unstructured` (agent ✗). Číselná ±
+   na lícovaném průměru (pásmo ≤ IT9) = ⚠ `drawing.fit-nonstandard` s nejbližším přednostním uložením (díry H7 H8 H11
+   G7 F8 D10 K7 N7 P7, hřídele f7 g6 h6 h7 h9 h11 k6 n6 p6 s6; ±0,01 na Ø40 → H7 / h6). Závit nese toleranční třídu
+   ISO 965 (`závit M20×1,5-6g …`, díra `threadClass`, výchozí 6H / 6g; výkres píše „M8-6H ↧12“); závit bez třídy na
+   listu agenta = ✗ `drawing.thread-class-missing` (`výkres tolerance a6 6H`). Závity M2–M100 z katalogu (hrubé
+   i jemné, M60×2), jiný průměr jen se stoupáním (`M110×3`). Funkční prvky z modelu (`funkční`) bez tolerance =
+   ✗ `drawing.dim-untoleranced-functional`; rozteč / poloha skupiny děr (≥ 2 nebo závitových) bez tolerance i bez ⌖ =
+   ⚠, mají-li díry uložení (kolíky, pouzdra – PRACOVNÍ), u závitových a průchozích vzorů (šrouby) jen ℹ nápověda: šroub
+   má v průchozí díře vůli (M8 v Ø9 ±0,5), kterou ISO 2768-m (±0,3 do 120 mm) obvykle kryje (odhad z geometrie export
+   nezastaví). Rámeček ⌖ platí jen pro skupinu, ke které je připojený (`výkres značka tolerance poloha 0,1 na a5` na kótě
+   / popisu skupiny nebo odkazem na její díru) – rámeček u jiné díry ostatní skupiny nekryje. Tolerance kóty polohy se
+   počítá jen skutečná (`výkres tolerance aN ±0,05`), ne libovolná přípona.
+   Vlna 24, kolo 4: vlastní obecná tolerance `±…` v hlavičce musí být věrohodná (0 < ± ≤ 8 mm) a mít i úhly
+   (`výkres razítko úhly="±0°30′"` nebo `±…°` v textu) – `±999` / jen délky = ✗ (R9a). Kód uložení se kontroluje
+   z geometrie (R10): pole díry (velké písmeno) na vnějším Ø čepu nebo pole hřídele na díře = ✗ `drawing.fit-nonstandard`
+   (záměna díra / hřídel), nepřednostní pole (`a9`, `ZC11`) = ⚠ s nejbližším přednostním; nesmyslná tolerance (`±999`,
+   větší než rozměr) příkaz odmítne. **Drážka pro pero** je funkční z geometrie (R9c): čep / díra s drážkou (`kolo … díra 20
+   pero`, drážka na čepu) bez uložení a šířka drážky bez pole = ✗ `drawing.dim-untoleranced-functional` (`výkres tolerance
+   Ø20 H7`, `výkres tolerance 6 JS9` – náboj JS9 / P9, hřídel N9 / P9). Hrubá číselná tolerance na takovém lícovaném Ø
+   (`±0,5` na Ø30 – pásmo nad IT9) lícování nenahradí: ✗ R9c a ⚠ `drawing.fit-nonstandard` „hrubá tolerance na lícovaném
+   průměru“ s návrhem `k6` / `H7` (kolo 6). Třída závitu díry zadaná vlastností
+   (`upravit "Díra 1" threadClass=…`) projde validací ISO 965 jako `závit …-6g` – neplatná (`9Z`) = chyba prvku (R11).
+6. **Tolerance** jen na funkční rozměry: `výkres tolerance Ø30 h6`, `výkres tolerance 42 ±0,05`,
    `výkres tolerance M20 6g`, `výkres tolerance Ø50 H7`. Kóta se najde **číselnou hodnotou modelu** (±0,000001 – kóty
    nesou až 3 desetinná místa modelu, `74,175`, ne zaokrouhlené `74,18`), druhem (Ø, M, R) nebo id z `výkres stav`
    (`výkres tolerance a12 -0,005`); nejednoznačná → chyba se seznamem id, zúžit jde i pohledem (`… pohled horní`).
@@ -2300,10 +2862,10 @@ právě jednou, kóty stojí v úhledných řadách mimo obrys a díry mají jed
    ztratí – zkontrolujte `výkres stav`. `výkres kontrola tolerancí` vypíše funkční rozměry, které toleranci nemají;
    tolerované kóty předlohy kontroluje až po připojení předlohy (balík předlohy) – bez ní hlavička řekne „předloha není
    připojena – kóty předlohy se nekontrolují“.
-6. **Razítko (vše klíčové sem, ne do poznámek):** `výkres nepředepsané ISO 2768-mK`, `výkres hrany ISO 13715 -0,3`,
+7. **Razítko (vše klíčové sem, ne do poznámek):** `výkres nepředepsané ISO 2768-mK`, `výkres hrany ISO 13715 -0,3`,
    `výkres drsnost Ra 3,2`, `výkres razítko tepelné="kalit a popustit" tvrdost="58–60 HRC" povrch="černit"` – viz
    „Výkres strojařsky“ níže (nad razítkem nejvýš 5 krátkých řádků, popis plochy odkazem z modelu).
-7. `výkres stav` naposledy, pak export (výkres → PDF / DXF / DWG / SVG).
+8. `výkres stav` naposledy, pak export (výkres → PDF / DXF / DWG / SVG).
 
 ### Pravidla Chytrých kót (ČSN EN ISO 129-1) – kontrolní seznam
 
@@ -2312,6 +2874,11 @@ právě jednou, kóty stojí v úhledných řadách mimo obrys a díry mají jed
   jsou-li funkční všechny články, je pomocná celková délka (je-li funkční i ta, funkční rozměr bez tolerance).
 - Prvek se kótuje v pohledu, kde je vidět ve skutečném tvaru; **nikdy na skryté (čárkované) hraně** – vnitřní tvary v řezu
   (jediná výjimka: díra zespodu, když list nemá pohled spodní – popis na skryté kružnici nese „ze spodní strany“).
+  Kolo 6 (R4O1-16): **Chytré kóty i `výkres dokótovat` kótují prvek v pohledu, kde je jeho obrys vidět** – kapsa / díra
+  zespodu na listu s pohledem spodní se kótuje ve spodním pohledu (i hloubka ↧ jen tam, ne ještě v předním). Kóta na
+  čárkované hraně pohledu, k němuž list má protilehlý pohled s viditelnou hranou, je ⚠ „kóta a5 na skryté (čárkované)
+  hraně v pohledu horní – v pohledu spodní je hrana viditelná, kótujte tam (výkres smazat a5 a výkres dokótovat)“
+  (`výkres stav`, kontrola kót, otevřený bod → PRACOVNÍ). Hlídá se jen se zapnutými skrytými hranami (`skryté ano`).
 - **Rotační díl** (osa vodorovně): průměry osazení naskládané na straně (nejmenší nejblíž dílu, rozestup 7 mm), délky
   osazení **řetězově na jedné čáře**, celková délka ve vnější řadě (`kótovat od základny` = všechny délky od jednoho čela);
   zápich šířkou (v řetězu) a Ø popisem; sražení „1,5×45°“ a zaoblení „R1“ jednou s počtem „2×“; vnější závit
@@ -2372,12 +2939,16 @@ pole kruhové 6
 srazit 1 hrany kruhové poloměr 80
 výkres A3 na šířku pohledy přední,horní,iso
 kótovat
+výkres dokótovat        # R8: doplní, co Chytré kóty nepokryly (tady nic – viz níže)
 výkres tolerance Ø50 H7
 výkres stav
 ```
 
 Hotový výkres: přední pohled `Ø160`, tloušťka `20`, `2× 1×45°`; horní pohled `Ø50 skrz` (s tolerancí `Ø50H7 skrz`),
 roztečná kružnice `Ø120` (čerchovaná osová kružnice), popis děr `6× Ø11 skrz rovnoměrně` + `⌴ Ø18 ↧11`.
+Kontrola kót (R8) dá „velikosti 7/7 · polohy 4/4“ bez souřadnicových kót: středový otvor je souosý s obalovým `Ø160`
+(souosost polohu určuje) a polohy všech děr pole určuje roztečná kružnice `Ø120` s popisem `6× … rovnoměrně` (jedna
+díra leží na osové čáře pohledu). Bez „rovnoměrně“ musí roztečná kružnice nést úhel (`Ø120` + `60°`).
 
 ### Příklad C – deska se slepými závitovými dírami, průchozími dírami a kapsou
 
@@ -2412,7 +2983,7 @@ výkres tolerance 50 -0,1
 výkres kontrola tolerancí
 ```
 
-Řetěz délek je `30` · `3` · `50-0,1` · `15` · `(42)` – funkční `50` už není v závorce, pomocnou kótou je nejdelší
+Řetěz délek je `30` · `3` · `50 0/−0,1` · `15` · `(42)` – funkční `50` už není v závorce, pomocnou kótou je nejdelší
 nefunkční článek `(42)`. Kontrola tolerancí vypíše `⚠ kontrola tolerancí: bez tolerance 1 z 2 funkčních rozměrů …` a řádek
 `⚠ 30 (funkční): kóta bez tolerance a6 30 (přední) – výkres tolerance a6 …`. Deska s 20 a více nepravidelnými dírami
 dostane po `kótovat` souřadnicové kóty (protokol: „· polohy děr souřadnicově (horní)“), `kótovat díry tabulka` tabulku děr.
@@ -2442,19 +3013,22 @@ id dalších poznámek posunou – po změně si stav vypište znovu.
 | `výkres razítko logo="firma.png"` · `… logo="data:image/png;base64,…"` · `… logo=ne` | logo do razítka: soubor připojený v konzoli (**Připojit soubor…**, název bez cesty; název bez přípony, který odpovídá více souborům, vrátí ✗ se seznamem) nebo data URL PNG/JPEG/SVG, v CLI soubor ze složky `--files`; zmenší se na nejvýš 600×300 px; SVG/PDF ho vloží jako obrázek (logo SVG jako vektor), DXF/DWG jako vyplněný obrys (SOLID) |
 | `výkres nepředepsané ISO 2768-mK` · `… mK` · `… f H` · `… desetinná` · `… desetinná ±0,1 ±0,1 ±0,01 ±0,005` · `… X. ±0,1 / X.X ±0,1 / X.XX ±0,01 / X.XXX ±0,005` · `… X.XX=±0,02` · `… ne` | nepředepsané tolerance: třída ISO 2768-1 (f/m/c/v, platí i pro úhly a sražení) + ISO 2768-2 (H/K/L), nebo tabulka podle počtu desetinných míst (X. / X.X / X.XX / X.XXX; hodnoty oddělené mezerou, „/“, „·“ nebo „;“, s popisky i bez – i jak je CAD sám vypisuje); `ne` = zrušit. Export výkresu **dílu** bez nich vrátí ⚠ „Výkres nemá nepředepsané tolerance …“ |
 | `výkres revize B "Přidána díra Ø8" [datum …] [kreslil …]` · `výkres revize smazat B` | tabulka revizí; poslední revize se zapíše do razítka |
-| `výkres vydat [B] ["popis změny"] [datum …] [vše]` · `výkres vydat zrušit [vše]` (`drawing issue` · `zeichnung freigeben`) | **vydání listu** (vlna 22, bod 20): písmeno revize + revize modelu `r·a1b2c3` + datum; chybí-li revize v tabulce, přidá se („první vydání“ / „změna modelu r·… → r·…“); bez písmena = revize z razítka, u zastaralého vydaného listu další písmeno. Po změně modelu – i jen čísla, materiálu, názvu nebo druhu položky dílu (údaje razítka a kusovníku; „model je teď r·… se změněnými údaji dílu“, STEP/STL tím nezastará) – je vydaný list **zastaralý**: `výkres stav` („⚠ Vydání: rev. A z modelu r·… – model je teď r·…“), `stav`, konec běhu, řádek D (`stale=drawing`) a GUI (odznak na záložce listu, pruh „Vydat novou revizi“) to hlásí ⚠ `drawing.stale`; export listu se starým písmenem po změně = ⚠ (přísný režim ✗ a soubor se nezapíše). Vydání je rozhodnutí člověka – export ani `přepočítat vše` list nevydává. Patička razítka nese „Model r·…“, PDF předmět „Model r·… · rev. A“, DXF komentář 999, DWG vlastnosti souboru (předmět, klíčová slova, číslo revize; R2004 a novější) |
+| `výkres vydat [B] ["popis změny"] [datum …] [vše]` · `výkres vydat zrušit [vše]` (`drawing issue` · `zeichnung freigeben`) | **vydání listu** (vlna 22, bod 20): písmeno revize + revize modelu `r·a1b2c3` + datum; chybí-li revize v tabulce, přidá se („první vydání“ / „změna modelu r·… → r·…“); bez písmena = revize z razítka, u zastaralého vydaného listu další písmeno. Po změně modelu – i jen čísla, materiálu, názvu nebo druhu položky dílu (údaje razítka a kusovníku; „model je teď r·… se změněnými údaji dílu“, STEP/STL tím nezastará) – je vydaný list **zastaralý**: `výkres stav` („⚠ Vydání: rev. A z modelu r·… – model je teď r·…“), `stav`, konec běhu, řádek D (`stale=drawing`) a GUI (odznak na záložce listu, pruh „Vydat novou revizi“) to hlásí ⚠ `drawing.stale`; export listu se starým písmenem po změně = ⚠ (přísný režim ✗ a soubor se nezapíše). Vydání je rozhodnutí člověka – export ani `přepočítat vše` list nevydává. `výkres vydat zrušit` nechá stopu: list, který v razítku nese písmeno zrušeného vydání a model se od něj změnil, je ⚠ `drawing.stale` („nese rev. A, která byla vydána z modelu r·…; vydání bylo zrušeno …“) a výstup PRACOVNÍ, dokud nevyjde nová revize (`výkres vydat` → B). Patička razítka nese „Model r·…“, PDF předmět „Model r·… · rev. A“, DXF komentář 999, DWG vlastnosti souboru (předmět, klíčová slova, číslo revize; R2004 a novější) |
 | `výkres otočení 0|90|180|270` · `výkres řez XZ odsazení 0 poloviční|celý` · `výkres kusovník ano|ne` · `výkres balónky ano|ne` | otočení hlavního pohledu, poloviční řez, kusovník nad razítkem a pozice komponent (sestava) |
+| `výkres skryté v řezech ano|ne` | v pohledu s částečným nebo lomeným řezem se skryté hrany **nekreslí** (výchozí, C3 – řez tvar vysvětluje); `ano` je tam vrátí. Izometrie je nejvýš v **polovičním měřítku** listu (C7). Nevejdou-li se pohledy: ⚠ „… nevejdou na list A4. Návrh: A2 v měřítku 1:1 nebo A4 v měřítku 1:5.“ (B10f) |
 | `výkres pružiny zjednodušeně|plně` | pružiny se na výkrese kreslí zjednodušeně podle ISO 2162-1: obrys vinutí (vnější a vnitřní průměr přes volnou délku), osa a čerchované osy drátu na středním průměru jen tam, kde je obrys vidět; v řezu se obal nešrafuje (jen obrys a osy drátu). Pružina = prvek Pružina nebo Tažení po šroubovici s profilem Kruh, který je **prvním materiálem svého tělesa** (normálie pružin, `pružina …` jako první prvek dílu, `… nové těleso "Pružina"`, i jako komponenty sestavy); těleso pak smí už jen odebírat (zabroušené konce) nebo přidat jiný tvar (očka, ramena). Šroubovice přidaná na existující těleso (chod šneku, oblý závit na hřídeli, pružina přidaná do pouzdra) se kreslí vždy přesně, stejně jako šroubovicová drážka (odebrání) – samostatnou pružinu proto zakládejte jako `nové těleso`. Chytré kóty čtou skutečný tvar (obal pružiny nekótují jako díru). `plně` = skutečná šroubovice – skrytí hran trvá u každé pružiny desítky sekund (A1 sestava se 4 pružinami: minuty). Stav listu (`výkres stav`) uvádí ve Volbách, jak se pružiny kreslí, jen když list nějakou pružinu má. |
 | `kótovat základní` | kóty „Auto + Ø“ zapečené do pohledů (jen pomocný základ – místo Chytrých kót) |
 | `výkres značka poznámka "Lapovat" pohled přední v 20 12` | krátká poznámka (≤ 40 znaků, heslovitě) s odkazovou čarou na hranu pohledu – raději `poznámka F7 "Lapovat"` v modelu (výkres ji převezme; odkaz jen na výkrese = ⚠ `drawing.note-not-model`); na kótu nebo volný bod = ✗ `drawing.note-free-leader`; tepelné zpracování / tvrdost / povrch u odkazu = ✗ (razítko nebo `úprava F7 …`) |
 | `výkres značka drsnost Ra 1,6 na Ø40` · `… drsnost Ra 0,8 pohled přední v 0 20` | značka drsnosti na kótu nebo na povrch (bod pohledu) |
 | `výkres značka tolerance kolmost 0,02 A na Ø40` | rámeček ISO 1101: přímost, rovinnost, kruhovitost, válcovitost, profil, rovnoběžnost, kolmost, sklon, poloha, souosost, souměrnost, házení (+ hodnota, základna) |
 | `výkres značka základna A pohled horní v -50 0` | základna (bez písmene další volné) |
+| `výkres značka středu pohled horní střed x y [r R]` | **značka středu** oblouku / kružnice pohledu (R16): svázaná se středem a poloměrem, po změně modelu se kreslí podle oblouku; jiný bod než střed oblouku = ✗ se seznamem oblouků |
 | `výkres značka text "Odmastit" v 20 30 [výška 3,5]` | volný text na hlavním listu (mm listu, písmo ≤ 5 mm) – nejvýš 5 krátkých heslovitých řádků v celém dokumentu; údaj razítka v textu se přesune do razítka (ℹ `drawing.note-to-title`), věta / překročení = ✗ |
 | `… posun dx dy` | posun popisku značky od cíle [mm listu] |
-| `výkres kóta vodorovně|svisle|šikmo pohled přední x1 y1 x2 y2 [odsazení 10] [text "…"]` | ruční kóta dvou bodů; konce jedné hrany = kóta hrany (sleduje změny modelu); kladné odsazení = ven z pohledu |
+| `výkres kóta vodorovně|svisle|šikmo pohled přední x1 y1 x2 y2 [odsazení 10] [text "…"]` | ruční kóta dvou bodů; konce jedné hrany = kóta hrany (sleduje změny modelu); kladné odsazení = ven z pohledu; `pohled detail A` = délková kóta v detailu (body v mm pohledu, ze kterého je detail; hodnota v měřítku detailu) |
 | `výkres kóta průměr|poloměr pohled horní střed x y [r R] [úhel 45]` · `výkres kóta úhel pohled přední x1 y1 x2 y2 x3 y3 x4 y4` | kóta kružnice (dohledá se podle středu a poloměru) a úhlu dvou hran (mezi směry 1→2 a 3→4) |
 | `výkres upravit a3 odsazení=8 přípona="H7" text="(20)"` · `výkres upravit a5 posun="5 -3"` | úprava kóty / značky (také `hodnota=`, `základna=`, `výška=`; `posun` přesune popisek značky v mm listu); cíl id nebo popisek |
+| `výkres upravit a3 pomocná=ano|ne` (`aux=yes|no` · `hilfsmass=ja|nein`) | kóta v závorce `(100)` = **pomocná** odvozená kóta (ISO 129-1); `ne` závorku odebere. Funkční / tolerovaná kóta v závorce být nesmí (R18a), uzavřený řetězec potřebuje právě jednu pomocnou kótu (R18b) |
 | `výkres smazat a3 a5` · `výkres smazat "Ra 1,6"` · `výkres smazat vlastní` · `výkres smazat vše` | smazání; smazané vygenerované kóty se při přegenerování nevrátí |
 | `výkres detail přední v 45 10 poloměr 5 [měřítko 4:1] [umístit 330 200]` · `výkres detail A měřítko 5:1` · `výkres detail smazat A` | detailní pohled (střed v mm modelu, umístění středu v mm listu od levého dolního rohu; `umístit 330 97 odshora` = od levého horního rohu – nezávisí na výšce listu, která se u automatického formátu mění s dalšími pohledy; en `from-top`, de `von-oben`) |
 | `výkres model "Hřídel" [pohled horní] [měřítko 1:2]` · `výkres model smazat "Hřídel"` | další model na listu: komponenta sestavy nebo otevřená záložka |
@@ -2475,6 +3049,9 @@ a kružnice), ne textem „ISO E“.
 `sheets` a `files`; DXF R12 rozvržení nezná a DWG se zapisuje do modelového prostoru, proto soubor na list) –
 stejný výpočet jako tlačítka ve výkresu (DWG R2000–R2018, DXF R12, kusovník CSV jen u sestavy). **PNG** je náhled listu
 (rastr, výchozí šířka 2000 px) – agent si tak výkres prohlédne. `await window.mncad.drawingStatus({ sheet: "all" })` = `výkres stav vše`.
+**Kóty v DXF výkresu** jsou entity DIMENSION (lineární otočené 0 / 90°, zarovnané, průměr, poloměr; text = popisek listu)
+s geometrií v anonymním bloku `*Dn` – AutoCAD / ZWCAD / LibreCAD je po otevření upraví jako kótu; úhlové a souřadnicové
+kóty a DWG zůstávají rozložené na čáry a texty. Zpětné čtení (`výkres ověřit výstup dxf`) bere geometrii z bloků kót.
 
 ### Příklad D – druhý list, značky, razítko a export
 
@@ -2484,16 +3061,21 @@ válec 100 20
 díra 40 skrz v 0 0 20
 výkres A3 na šířku pohledy přední,horní,iso
 kótovat
+výkres doplnit kóty
 výkres značka drsnost Ra 1,6 na Ø40
 výkres značka tolerance kolmost 0,02 A na Ø40
 výkres značka základna A pohled přední v 0 0
 výkres razítko číslo="MN-2026-001" kreslil="AI" materiál="ČSN 11 523"
 výkres revize A "první vydání"
 výkres list nový "Detail"
-výkres pohledy přední měřítko 2:1
+výkres pohledy přední,horní měřítko 1:1
 výkres detail přední v 45 10 poloměr 5 měřítko 5:1
+výkres doplnit kóty
 výkres stav vše
 ```
+
+Každý list agenta musí být dokótovaný celý (R8): Chytré kóty souosou díru od kraje nekótují, `výkres doplnit kóty` doplní
+polohy díry (X, Y) – proto i druhý list má pohled shora, z jednoho předního pohledu Ø díry skrz ani poloha Y nejdou.
 
 Pak `window.mncad.exportDrawing("pdf", { sheet: "all" })` (oba listy v jednom PDF) a `exportDrawing("png", { sheet: 2 })` pro
 kontrolu očima; totéž textem `výkres export pdf vše`. Druhý výkres téhož dílu (např. montážní) založí `výkres nový "Montážní"` –
@@ -2736,6 +3318,83 @@ předloha kontrola kót
 # ✗ kóta BA „19.8“ […]: model 20 – předloha si odporuje: text 19.8, geometrie předlohy 20 – …
 ```
 
+## Překreslení výkresu zákazníka 1 : 1 – soupis, kontrolní výkres, protokol (R12, R13)
+
+Dokument s **předlohou** (připojený výkres `předloha …`, soupis předlohy, i ruční z fotografie, nebo podklad skici –
+obrázek / PDF) je hotový **jen s protokolem 1 : 1**, ve kterém je každá položka předlohy SHODA nebo NEČITELNÉ V PŘEDLOZE
+a který platí pro nynější model, soupis a kontrolní výkres. Do té doby je výkres **„pracovní – neověřeno“**: export listu
+agenta se odmítne (✗ `drawing.ref-unverified` – `výkres export …`, `--formats pdf`, HTTP, `window.mncad`), `výkres stav`
+ho hlásí u listu. Člověku v aplikaci nástroj nic nezakazuje – dostane ⚠ a panel **Kontrola podle předlohy** (tlačítko pod
+seznamem kót výkresu). Postup krok za krokem:
+
+1. **Připojit předlohu**: `předloha "vykres.dxf"` (DWG / DXF / vektorové PDF), fotografie či sken `předloha "foto.jpg"`
+   (obrázek se uloží u soupisu).
+2. **Soupis předlohy** – každá položka s ID (P1, P2 …), hodnotou, pohledem, místem a čitelností (jisté / pravděpodobné /
+   nečitelné): kóty, tolerance a uložení, drsnosti, texty, odkazy, tepelné / povrchové úpravy, pole razítka (název, číslo
+   výkresu, materiál), řádky kusovníku, hmotnost. Z výkresu automaticky `předloha soupis`; `předloha soupis výpis` soupis
+   založí, když ještě není, a vypíše celý seznam položek (existující soupis jen vypíše, nepřepíše); z
+   fotografie ručně `předloha položka kóta "40" [tolerance H7] [pohled přední] [místo 0,42 0,30]` (místo = podíl šířky a
+   výšky obrázku zleva shora), `předloha položka razítko název "Deska"`, `předloha položka kusovník 1 "Deska" 2 materiál
+   S235JR`, `předloha položka hmotnost "1,43"`; nečitelnou hodnotu **nevymýšlejte**: `předloha položka P7 nečitelné`.
+   Úprava: `předloha položka PN hodnota V | místo x y | smazat`. **Agent nesmí soupis přizpůsobit modelu** (✗ příkaz
+   odmítnut): položku přečtenou z výkresu automaticky (DWG / DXF / PDF) nesmaže, nepřepíše hodnotu a jistou neprohlásí za
+   nečitelnou; ruční položku po porovnání v protokolu nebo po přiřazení kóty také ne; `předloha odebrat` agent neprovede
+   (předlohu odebírá člověk). Rozdíl předlohy a modelu se řeší opravou modelu / výkresu, ne soupisu.
+3. **Model** podle soupisu (`porovnat předloha pohled …` a `předloha kontrola kót` pomohou najít chyby dřív).
+4. **Kontrolní výkres** `předloha kontrolní výkres`: list „Kontrolní výkres“ s **týmiž kótami na týchž entitách** jako
+   předloha – body kóty předlohy se najdou v modelu, kóta se přichytí ke geometrii pohledu a **hodnota je z modelu**. Kóta,
+   jejíž body v modelu nejsou, je „nemodelováno“. Úhel, závit, sražení a ruční položky kótujte sami (`výkres kóta …` na
+   kontrolním výkresu) a přiřaďte: `předloha položka P3 kóta a5` (a5 = id kóty z `výkres stav`). **Každá položka má
+   vlastní kótu** (kóta už přiřazená jiné položce = NESHODA „kóta aN už patří položce P2“). Body ruční kóty se přichytí
+   k vrcholu / středu nebo hraně pohledu; kóta mezi **volnými body** (mimo geometrii) nebo s bodem posuvným po hraně
+   hodnotu z modelu nedává → v protokolu NESHODA (R13). Kontrolní výkres je kopie kót předlohy: úplnost kót (R8),
+   závorky (R18) a „opakuje list 1“ se na něm nehlásí jako ✗.
+5. **Protokol** `předloha protokol [csv|pdf] [vše]`: položku po položce **SHODA / NESHODA / CHYBÍ / NEČITELNÉ V PŘEDLOZE**.
+   Kóta: SHODA jen s hodnotou z geometrie modelu (**přepsaný text kóty = NESHODA – R13**), tolerance jako strukturovaný údaj
+   kóty (`výkres tolerance …`; tolerance jen v textu = NESHODA), drsnost (značka / razítko), texty, odkazy, úpravy, pole
+   razítka, kusovník po řádcích, hmotnost (± 1 %). Protokol sám vykáže třídy: **parametr sedí, kóta chybí** (model má
+   hodnotu, kontrolní výkres kótu ne), **nemodelováno**, **nevyřešeno** (předloha si odporuje nebo je čitelná jen
+   pravděpodobně), **bez přiřazené kóty**. CSV / PDF (tabulka + kontrolní výkres) nesou do úplné shody vodoznak
+   „pracovní – neověřeno“.
+6. Opravit model / výkres, `předloha protokol` znovu, pak **přepnout na výrobní výkres `výkres výkresy 1`** (po
+   `předloha kontrolní výkres` je aktivní výkres „Kontrolní výkres“ a `výkres export` by šel na něj) a **export výrobního
+   výkresu** (kontrolní výkres je příloha protokolu, do výstupu výkresu se nepřibalí). Každá změna modelu, soupisu nebo
+   kontrolního výkresu protokol zneplatní. Brána exportu protokol **přepočítá** z dokumentu (soupis × kontrolní výkres ×
+   model) – počty uložené v .mncad / JSON nestačí; neověřená předloha je u každého listu otevřený bod → výstup PRACOVNÍ.
+   Rozpracovaný list před protokolem hlásí `výkres stav` jen jako ℹ (přísný režim nezastaví), ✗ je až export.
+
+Sestava: protokol se dělá **pro každý díl** (jeho dokument, vlastní předloha a soupis) a pro kusovník sestavy (řádky
+kusovníku předlohy proti kusovníku sestavy podle pozice). Nikdy nepište „hotovo / odpovídá předloze“ bez ✓ protokolu.
+
+Příklad (skutečný výstup; předloha = DXF desky 100 × 60 s dírou Ø12, model omylem s dírou Ø10):
+
+```
+předloha "pred.dxf"
+předloha soupis
+# ✓ soupis předlohy „pred.dxf“: 3 položek (kóta 3) – čitelnost: jisté 3, pravděpodobné 0, nečitelné 0
+výkres A3 na šířku pohledy přední,horní
+výkres dokótovat
+# ℹ drawing.ref-unverified: list List 1: … soupis 3 položek bez protokolu – předloha kontrolní výkres, předloha protokol
+předloha kontrolní výkres
+# ✓ kontrolní výkres „Kontrolní výkres“: 3 z 3 kót soupisu na místech předlohy, hodnota z geometrie modelu (pohledy horní)
+předloha protokol pdf
+# ⚠ protokol 1 : 1 předloha „pred.dxf“ × kontrolní výkres „Kontrolní výkres“: 3 položek – SHODA 2, NESHODA 1, CHYBÍ 0, NEČITELNÉ 0 → pracovní – neověřeno
+#   ≠ P3 kóta Ø12 – NESHODA: výkres Ø10 (a3) – předloha 12, model 10
+výkres výkresy 1
+výkres export pdf
+# ✗ drawing.ref-unverified: list List 1: export odmítnut – … protokol – NESHODA 1, CHYBÍ 0 (P3) – opravte model / výkres, pak předloha protokol znovu
+upravit "Díra 1" diameter=12
+výkres výkresy 2
+výkres přepočítat
+# ℹ výkres přepočítán: list „Kontrolní výkres“ … kóty s novou hodnotou 1: a3 Ø10 → Ø12
+předloha protokol pdf
+# ✓ protokol 1 : 1 … 3 položek – SHODA 3, NESHODA 0, CHYBÍ 0, NEČITELNÉ 0 → ověřeno
+výkres výkresy 1
+výkres přepočítat
+výkres export pdf
+# ✓ výkres PDF: Deska_D_Vykres_1_vykres.pdf · ℹ drawing.output-verified … · ℹ drawing.output-ready: HOTOVO pro výrobu
+```
+
 ## Žádné tiché změny a přísný režim (`přísně`, EN `strict`, DE `streng`)
 
 Cokoli, co by změnilo výsledek oproti napsanému, má v protokolu **⚠ s kódem**; co nejde provést, je **✗**; co je bez
@@ -2753,12 +3412,14 @@ třídí. Nejčastější:
 | `hole.cbore-dropped` ⚠ | (už se nehlásí) `díra … zahloubení 20 7 závit M8` postaví zahloubení + vrták + závit; kód zůstává kvůli starším protokolům | |
 | `hole.tap-diameter` ⚠ | zadaný průměr závitové díry nahrazen tabulkovým vrtákem (`díra 8 závit M8`) | vrták zadat `vrták 6,7` |
 | `hole.no-surface` ⚠ | díra `v x y` bez z mimo povrch tělesa – začíná na obálce | zadat z |
-| `select.fallback` ⚠ / `select.ambiguous` ⚠ | pravidlo plochy nenašlo plochu na obálce / našlo víc ploch | plochu číslem F3 |
+| `select.fallback` ⚠ / `select.ambiguous` ⚠ | pravidlo plochy nenašlo plochu na obálce (vybrána nejkrajnější rovinná plocha s normálou ve SMĚRU strany: horní = +Z; nemá-li ji díl – jen šikmá čela –, ✗ žádná plocha) / našlo víc ploch | plochu číslem F3 |
 | `name.renamed` ⚠ / `name.renamed-auto` ℹ | obsazený název prvku přečíslován („Díra 1“ → „Díra 2“) | jiný název |
 | `material.class-conflict` ⚠ | označení materiálu patří jiné třídě, než podle které se počítá hustota (`materiál nerez` po `materiál ČSN 11 423`, nabídka Materiál v GUI); označení se samo nemaže | opravit označení, nebo `materiál <třída označení>` |
 | `material.density-assumed` ⚠ / `material.class` ℹ | `materiál X` jen označením: hustota zůstává / třída z označení (EN AW-* → hliník, 1.4xxx → nerez, 1.0xxx–1.3xxx, ČSN 1x xxx, S235, C45 → ocel, CuZn → mosaz) | `materiál hlinik` + označení |
 | `asm.stale-copy` ⚠ | díl změněný po `vložit` (prvek, číslo, materiál, druh, výkres) – komponenta je kopie, změna se do sestavy sama nepromítne; hlásí se na řádku změny i u `kusovník`, listu sestavy a `stav` | `sestava obnovit "X"` (`vše`, `údaje`) |
 | `mate.lost` ✗ / ⚠ | plocha / hrana vazby po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení, komponenta stojí (✗ u kroku, který ji ztratil; ⚠ při `stav` a na konci běhu nad otevřeným dokumentem se ztracenou referencí – přísný režim zastaví) | `sestava vazba N plocha b <plocha>` / `sestava vazba N smazat` |
+| `mate.in-conflict` ⚠ | vazba sestavy v konfliktu s důvodem (např. uložená Drážka, jejíž oba konce jsou tatáž plocha) – při `stav`, `kontrola sestava` a na konci běhu nad načteným dokumentem (`otevřít`, `--open`, JSON řádek dokumentu); řádek „Vazby:“ stavu i text kontroly uvedou týž důvod jako `sestava vazby` | `sestava vazba N potlačit` / `… smazat`, nebo vazbu zadat znovu se správnými plochami |
+| `spring.material-mismatch` ⚠ | pružina z tabulky v dílu, který už má jiné prvky, je z materiálu jiné třídy než díl (`pružina … materiál 1.4310` v ocelovém dílu) – hmotnost i razítko dílu počítají s materiálem dílu | pružinu jako samostatný díl (`nový díl` + `pružina …` – prázdný díl materiál převezme), nebo `materiál nerez` |
 | `mate.renumbered` ℹ / `mate.restored` ℹ | táž plocha má po úpravě dílu jiné číslo / ztracená plocha je zpět (přesná shoda) | – |
 | `bom.make-incomplete` ⚠ / `bom.docs` ℹ | vyráběný díl bez čísla výkresu, výkresu nebo označení materiálu / souhrn dokumentace u výstupů sestavy („vyráběné 2 (bez výkresu 1), normálie 2, nakupované 0“) | `výkres razítko číslo=…` a `materiál …` v dílu, `sestava obnovit`, `druh nakupovaný` |
 | `clash.thread` ℹ, `clash.underhead` ℹ / `clash.real` ⚠ | `kolize`, `kontrola sestava` i `pohyb … kolize` (v poloze kroku) třídí stejně – geometricky v jádře (oddíl **Kolize šroub × závit** níže): šroub v závitové díře (průnik souosý s dírou v mezikruží díry) / prstenec u vstupu díry / skutečná kolize (i šroub v plném materiálu vedle děr, šroub mimo osu); v pohybu jeden ⚠ za každou dvojici dílů (první krok, počet kroků) | jen `clash.real` řešit; `pohyb krok N` vypíše kolize kroku |
@@ -2768,15 +3429,33 @@ třídí. Nejčastější:
 | `feature.warning` ⚠ / `feature.failed` ✗ / `feature.unverified` ⚠ | výsledek stavby prvku; prvek bez výsledku stavby **nikdy není ✓** | |
 | `thread.tip-tangent` / `thread.no-reach` / `thread.wrong-side` / `thread.pitch-nonstandard` ⚠ | závit: špička profilu tečná k povrchu, drážka celá v materiálu (skrytý kanál), drážka ústí do povrchu jen špičkou, stoupání mimo ISO 261 – text = hláška prvku | `přísně kromě thread.pitch-nonstandard` |
 | `geom.exact-invalid` ⚠ | přesná kontrola platnosti před exportem STEP / BREP našla vadné plochy | |
-| `out.reload-invalid` ⚠ | soubor STEP / BREP odpovídá modelu (tělesa, objem, obálka), ale po zpětném načtení neprojde přesnou kontrolou platnosti, model ano; příčinu řádek píše jen změřenou rozborem znovu načteného souboru: (a) po přepočtu tolerancí projde s tolerancí do meze → „geometrie souboru odpovídá“, (b) projde nad mezí → „shoda nepotvrzena“, (c) neprojde a odchylka křivek od ploch je v souboru stejná jako v modelu → „zápis odchylku nezvětšil“, (d) v souboru větší → „vadu přinesl zápis nebo čtení“, (e) „příčina nezjištěna“ (viz „Přesná kontrola“ u stavu prvku); „věrná kopie“ se nenapíše, řádek F `check=fail`. V přísném režimu (`--strict`, `přísně`) se soubor kontroluje před zápisem a **nezapíše se** („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, `files=0`), běh zastaví | soubor ověřit v cílovém CADu; `přísně kromě out.reload-invalid`, když to víte (pak se soubor zapíše) |
+| `out.reload-invalid` ✗ | soubor STEP / BREP odpovídá modelu (tělesa, objem, obálka), ale po zpětném načtení neprojde úplnou přesnou kontrolou platnosti (rozhoduje soubor, jak ho načte příjemce – od vlny 24 kolo 4 chyba, ne ⚠ ani ✓; týž kód dá `kontrola přesně step`; má přednost před ⚠ `out.free-surfaces`, údaj o volných plochách je pak v témže řádku, u souboru jen z ploch je údaj o vadných plochách v řádku ✗ `out.no-solid`); příčinu řádek píše jen změřenou rozborem znovu načteného souboru: (a) po přepočtu tolerancí by prošel s tolerancí do meze → „příčina: STEP nenese tolerance hran …“ (soubor sám přesto ✗), (b) projde nad mezí → „shoda nepotvrzena“, (c) neprojde a odchylka křivek od ploch je v souboru stejná jako v modelu → „zápis odchylku nezvětšil“, (d) v souboru větší → „vadu přinesl zápis nebo čtení“, (e) „příčina nezjištěna“ (viz „Přesná kontrola“ u stavu prvku); „věrná kopie“ se nenapíše, řádek F `check=fail`. V přísném režimu (`--strict`, `přísně`) se soubor kontroluje před zápisem a **nezapíše se** („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, `files=0`), běh zastaví | soubor ověřit v cílovém CADu; `přísně kromě out.reload-invalid`, když to víte (pak se soubor zapíše) |
 | `out.no-solid` ✗ / `out.free-surfaces` ⚠ | objemový export (STEP, BREP, STL, 3MF) modelu bez objemového tělesa (jen plochy / skořepina – i uzavřená skořepina bez „Uzavřít do tělesa“) / s volnými skořepinami či plochami vedle těles (u sestavy se jmény komponent); bez přísného režimu se soubor zapíše (řádek zápisu ℹ, ne ✓), „věrná kopie modelu“ se nenapíše, řádek F `check=fail`; v přísném režimu (`--strict`, `přísně`) se soubor **nezapíše** – složení modelu je známé před zápisem („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, `files=0`) a běh zastaví | `prvek surf.close` (Plochy → Uzavřít do tělesa), `prvek surf.thicken`, volnou plochu smazat / potlačit |
 | `op.accepted` ℹ / `op.superseded` ℹ / `feature.unchecked`, `doc.unchecked` ℹ / `feature.built` ℹ / `feature.suppressed` ℹ | příkaz přijat – výsledek přijde až po stavbě modelu / vyhodnocení listu výkresu; stav modelu po příkazu se samostatně nestavěl (následovala další změna – ověřen je až stav po uvedeném řádku); prvek (načtený dokument) vznikl, ale platnost tělesa se po něm nekontrolovala (důvod v textu); prvek vznikl, ale týž příkaz má ⚠/✗ jiného prvku; prvek je potlačený (přímo nebo konfigurací) a nestavěl se – **nic z toho není ✓** | u `feature.unchecked` zkontrolovat díl jinak (menší těleso, export STEP s kontrolou) |
-| `drawing.section-miss` ✗ / `drawing.warning`, `drawing.overlap` ⚠ | rovina řezu neprotíná těleso (řez nevznikne) / varování listu (pohledy se v měřítku nevejdou, vynechané Chytré kóty, ztracené ruční úpravy kót) / překryv nebo přesah rámečku popisku, značky či kóty – hlásí se **na konci bloku** příkazů `výkres …` (opravený v témže bloku `výkres upravit … posun=` se nehlásí), na řádku příkazu, který ho způsobil | odsazení řezu, měřítko, formát, `výkres upravit aN posun="dx dy"` |
+| `drawing.section-miss` ✗ / `drawing.warning`, `drawing.overlap` ⚠ | rovina řezu neprotíná těleso (řez nevznikne) / varování listu (pohledy se v měřítku nevejdou, vynechané Chytré kóty, ztracené ruční úpravy kót) / překryv nebo přesah rámečku popisku, značky či kóty, odkazová čára poznámky přes jiný pohled / izometrii nebo přes půl listu (C2: „odkazové čáry: …“) – hlásí se **na konci bloku** příkazů `výkres …` (opravený v témže bloku `výkres upravit … posun=` se nehlásí), na řádku příkazu, který ho způsobil | odsazení řezu, měřítko, formát, `výkres upravit aN posun="dx dy"` |
 | `drawing.section-legacy` ⚠ (přísně ✗) | odsazení řezu ve starším zápisu (souřadnice osy), které dnešní výklad mine – vyloženo postaru | psát odsazení jako u skici (`dnes pište: …` v hlášce) |
+| `drawing.title-tolerances-missing` ✗ agent / ⚠ člověk | hlavička dílu bez obecných tolerancí délek a úhlů, geometrie (ISO 2768-2 / ISO 22081), obecné drsnosti nebo hran ISO 13715 (R9a, C5); u agenta export listu odmítnut | `výkres nepředepsané ISO 2768-mK`, `výkres drsnost Ra 3,2`, `výkres hrany ISO 13715 -0,3`, `výkres razítko geometrie="ISO 2768-2 K"` |
+| `drawing.dim-tol-unstructured` ✗ agent / ⚠ člověk | tolerance jen v příponě / přepsaném textu kóty (R9b) – kontrola s ní nepočítá | `výkres tolerance aN H7` / `±0,1` / `úchylky …` / `mezní …` |
+| `drawing.dim-untoleranced-functional` ✗ / ⚠ / ℹ | funkční prvek z modelu s kótou bez tolerance (✗ u agenta); rozteč / poloha skupiny děr bez tolerance i bez ⌖ připojeného k té skupině (⚠ u děr s uložením – kolíky; ℹ u závitových / průchozích vzorů – šrouby, ISO 2768 obvykle stačí) (R9c) | `výkres tolerance aN …`, polohová tolerance ⌖ |
+| `drawing.gear-table-missing` ✗ agent / ⚠ člověk | list dílu s ozubeným kolem / řetězkou bez tabulky ozubení (`výkres tabulka ozubení ne` smí jen člověk – R22a); u agenta export odmítnut | `výkres tabulka ozubení ano` |
+| `drawing.fit-nonstandard` ⚠ | číselná ± / úchylky na lícovaném průměru (pásmo ≤ IT9) místo přednostního uložení ISO 286 (R10) – řádek jmenuje nejbližší (díra / hřídel); hrubá tolerance (pásmo nad IT9) na Ø lícovaném z geometrie (čep / díra s drážkou pro pero) | `výkres tolerance aN H7` |
+| `drawing.thread-class-missing` ✗ agent / ⚠ člověk | označení závitu na listu bez toleranční třídy ISO 965 (R11) | `výkres tolerance aN 6H` (vnější 6g), `závit M20×1,5-6g …` |
 | `drawing.tolerance-missing` ⚠ | `výkres kontrola tolerancí`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | `výkres tolerance aN …` |
 | `drawing.bom-overflow` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); `drawing.overlap` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, `výkres kusovník list`, `výkres pozice pohled …`, `výkres pozice zamknout …` |
-| `drawing.dims-incomplete` ⚠ | kontrola kót (bod 18): na listu chybí velikost nebo poloha prvku výsledného dílu (díra, skupina děr s počtem, kapsa / okno, obrys skici) – `výkres stav`, konec běhu, export listu | `výkres doplnit kóty`, `výkres kóta …`, podrobně `výkres kontrola kót` |
-| `drawing.dim-detached` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (`výkres stav` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu – `výkres stav`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | potvrdit přichycenou kótu `výkres upravit aN odsazení=…`, jinak `výkres smazat aN` |
+| `drawing.ref-unverified` ⚠ / ✗ | dokument s předlohou (výkres zákazníka, soupis, podklad skici) nemá platný úplný protokol 1 : 1 (R12) – bez soupisu, bez protokolu, protokol zastaralý (model / soupis / kontrolní výkres se změnil) nebo s NESHODA / CHYBÍ; list agenta = ✗ a export odmítnut, list člověka = ⚠ | `předloha soupis` / `předloha položka …`, `předloha kontrolní výkres`, opravit, `předloha protokol` |
+| `reference.unverified` ⚠ | `předloha protokol` s NESHODA / CHYBÍ – výstup je „pracovní – neověřeno“ | řádky ≠ v protokolu opravit a protokol zopakovat |
+| `drawing.dims-incomplete` ⚠ / ✗ | kontrola kót (bod 18, R8): na listu chybí velikost nebo poloha prvku výsledného tělesa (díra, skupina děr s počtem, zaoblení, sražení, Ø, poloha plochy F…, kapsa / okno) nebo kóta s přepsaným textem – `výkres stav`, konec běhu, export listu; list agenta = ✗ a export odmítnut, list člověka / ze souboru = ⚠ | `výkres dokótovat`, `výkres doplnit kóty`, `výkres kóta …`, podrobně `výkres kontrola úplnosti` / `výkres kontrola kót` |
+| `drawing.detail-without-dims` ⚠ | detail na listu nemá jedinou kótu ani popis (vlna 24, C1) | `výkres kóta … pohled detail A …`, nebo detail odeberte |
+| `drawing.dia-concentric` ⚠ | dva a více Ø na soustředných kružnicích téhož pohledu (vlna 24, C4) | Ø rotačních ploch v podélném pohledu / řezu (`výkres dokótovat` je tam dá sám) |
+| `drawing.asm-incomplete` ⚠ / ✗ | list sestavy bez celkových rozměrů, kusovníku, pozic nebo výkresu vyráběného dílu (vlna 24, B08); list agenta ✗ a export odmítnut (`výkres stav`, export i `výkres ověřit výstup` stejně), člověk ⚠ = PRACOVNÍ; starší kopie dílu, který výkres v záložce má, není „bez výkresu“ (⚠ `asm.stale-copy`, výstup PRACOVNÍ) | `výkres kusovník ano`, `výkres balónky ano`, `výkresy dílů` + `sestava obnovit vše` |
+| `drawing.output-mismatch` ✗ / `drawing.output-verified` ℹ | výstupní brána (R19 / R18c): soubor výkresu přečtený zpět neodpovídá listu – chybí kóta, šipka, značka, text nebo tabulka, obsah mimo list (výpis „chybí kóta a7 „100““, „šipky: v souboru 23, na listu 24“); soubor agenta se nedoručí / ℹ „PDF ověřeno zpětným čtením: kóty 12/12 · šipky 24/24 · …“ | znovu `výkres export …`; přetrvá-li, nahlásit (chyba zápisu formátu) |
+| `drawing.output-working` ⚠ / `drawing.output-ready` ℹ | stav výstupu (R21): PRACOVNÍ s číslovaným seznamem otevřených bodů (varování listu, překryvy, neplatné těleso, starší revize modelu, starší kopie dílu v sestavě, neověřený formát) – list nese razítko „PRACOVNÍ“; HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů | vyřešit body ze seznamu a exportovat znovu |
+| `drawing.dim-aux-functional` ✗ / ⚠, `drawing.dim-chain-closed` ⚠, `drawing.dim-chain-conflict` ✗ / ⚠ | pravidla kót (R18): funkční / tolerovaná kóta v závorce; uzavřený řetězec kót bez pomocné kóty v závorce; součet dílčích ≠ celková – `výkres stav`, konec bloku, export (agent ✗ a export odmítnut) | `výkres upravit aN pomocná=ano|ne`, opravit přepsaný text |
+| `drawing.dim-duplicate` ⚠ | týž rozměr okótovaný dvakrát (ISO 129-1, R18d): v různých pohledech / druhem kóty – `52` přes obrys a `Ø52`, `165` × `165` a `Ø165`, popis díry `Ø16` a `R8`, `R3` dvakrát; `výkres stav` „Duplicity“, konec bloku, export → PRACOVNÍ | `výkres smazat aN`, `výkres upravit aN pomocná=ano`; dokótovat duplicitu nevytvoří |
+| `share.stale` ⚠ | sdílený odkaz ukazuje starší stav dokumentu (R20): `odkaz`, `odkaz ověřit`, konec běhu, který odkaz vytvořil a pak dokument změnil | `sdílet` znovu a předat nový odkaz |
+| `drawing.arc-center` ⚠ / ✗ | R16: oblouk / kružnice pohledu bez značky středu, nebo oříznutý / koncový oblouk bez polohy středu v obou osách (kóta ke středu, osa, souměrnost) – `výkres stav`, konec běhu, export listu; list agenta = ✗ a export odmítnut, člověk ⚠ | `výkres osy ano`, `výkres značka středu pohled … střed x y`, kóta ke středu `výkres kóta vodorovně pohled … x1 y1 xS yS` |
+| `drawing.dim-detached` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (`výkres stav` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu; úhlová kóta, jejíž rameno neleží na hraně ani ose už od vložení („ruční kóty neleží na geometrii pohledu“, kolo 6) – `výkres stav`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | `výkres přepočítat` (přichycená kóta dostane novou hodnotu), osiřelou kótu připojit jinam `výkres kóta … místo aN` (id a tolerance zůstanou), jinak `výkres smazat aN`; list agenta s osiřelou kótou = export ✗ |
+| `drawing.outdated` ⚠ / ✗ | list je spočítaný ze starší revize modelu (razítko přepočtu ≠ nynější model) a změna zasáhla ruční kóty (mají novou hodnotu); `výkres stav`, konec bloku / běhu, export listu – list agenta = ✗ a export odmítnut, list člověka = ⚠ a výrazný pruh „Model se změnil – Přepočítat výkres“ | `výkres přepočítat` (osiřelé kóty pak `výkres kóta … místo aN` nebo `výkres smazat aN`) |
 | `drawing.tol-nonfunctional` ℹ | přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na kótě, která nesplňuje žádný vyznačený funkční prvek (přetolerování) | vyznačit prvek `funkční …`, nebo toleranci uvolnit |
 | `drawing.stale` ⚠ | vydaný list (`výkres vydat`) neodpovídá nynější revizi modelu: `výkres stav`, `stav`, konec běhu, který model změnil; export listu se starým písmenem revize a nové vydání se stejným písmenem po změně (v přísném režimu ✗, export se nezapíše) | `výkres vydat B` (nová revize), přehled `výstupy zastaralé` |
 | `param.clamped` ⚠ | hodnota mimo rozsah ořezána (úhel kuželového zahloubení 30–170°, hrot 60–170°, úhel stěny 5–90°) | |
@@ -2824,7 +3503,8 @@ díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5
 - Výsledek prvku se v protokolu vypíše **až po výpočtu**. Řádek „→ … – výsledek po výpočtu níže“ (ℹ `op.accepted`) jen
   potvrzuje přijetí příkazu – u nového prvku, u úpravy (`upravit`, `smazat`, `přesunout`, `proměnná`, `konfigurace`,
   entita / kóta skici, `zpět`), u příkazů výkresu („… – výsledek po vyhodnocení listu níže“; pak ✓ „list … vyhodnocen bez
-  nálezů“ nebo ✗ / ⚠ listu) i u načtení dokumentu s prvky (JSON na řádku, `otevřít`, `--open`: po ověřovací stavbě na
+  nálezů“ nebo ✗ / ⚠ listu; ✓ jen u listu bez nálezu i jinde v běhu a – u dílu – se zadanými nepředepsanými tolerancemi,
+  jinak ℹ „list … vyhodnocen – nálezy listu hlásí řádek N“ / „… nepředepsané tolerance nezadány“) i u načtení dokumentu s prvky (JSON na řádku, `otevřít`, `--open`: po ověřovací stavbě na
   řádku načtení ✗ / ⚠ vadného prvku, nebo ✓ „dokument … postaven: prvků N, bez ⚠ a ✗ · těleso platné“; ℹ `doc.unchecked`,
   když se platnost tělesa nekontrolovala). Běžný (ne přísný) běh staví model jednou na konci – ověřen je tedy stav po
   POSLEDNÍ změně. Řádek, po kterém přišla další změna a který nemá výsledek žádného prvku, dostane ℹ `op.superseded`
@@ -2848,15 +3528,15 @@ díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5
   s důvodem). Výsledek platí pro tutéž geometrii: Geometrie pak končí „· přesná kontrola“, řádek D nese `vcheck=exact`
   (bez klíče = rychlá kontrola), JSON `docs[].validCheck` = `exact` | `fast`. Model se kvůli exportu neupravuje
   (žádné „opravy tolerancí“) – STEP je přesně model. Přesně se kontroluje i soubor po zpětném načtení (do 400 ploch); když
-  neprojde (model ano), je to ⚠ `out.reload-invalid`, ne „věrná kopie“. Příčinu řádek uvede jen doloženou rozborem
+  neprojde (model ano), je to ✗ `out.reload-invalid`, ne „věrná kopie“ (týž kód dá `kontrola přesně step` bez zápisu souboru). Příčinu řádek uvede jen doloženou rozborem
   znovu načteného souboru (model se nemění): tolerance hran a vrcholů souboru se přepočtou (BRepLib) a přesná kontrola se
-  zopakuje. (a) „… po přepočtu … projde s tolerancí nejvýše X mm (mez Y mm = největší tolerance modelu) → geometrie souboru
-  odpovídá“ = vadné byly jen tolerance po načtení – jen s tolerancí do meze (mez nejvýš 0,001 mm), jinak (b) „… projde, ale
+  zopakuje. (a) „příčina: STEP nenese tolerance hran – … po přepočtu … by soubor prošel s tolerancí nejvýše X mm (mez Y mm =
+  největší tolerance modelu)“ = vadné jsou jen tolerance po načtení (mez nejvýš 0,001 mm) – soubor sám přesto ✗; jinak (b) „… projde, ale
   s tolerancí X (mez Y) – shoda geometrie souboru s modelem nepotvrzena“. (c) Neprojde-li ani po přepočtu, změří se odchylka
   křivek hran od ploch v souboru i v modelu (stejný počet vzorků na hranu, čísla v řádku): stejná a na vadných plochách nad
   tolerancí hran → „zápis odchylku nezvětšil, čtečka STEP a přepočet tolerance hran podhodnotí“ (přepočet vzorkuje – typicky
   závit z prvku Závit; soubor je tak přesný jako model, jen tolerance po načtení jsou malé); (d) v souboru větší → „vadu přinesl
-  zápis nebo čtení souboru“; (e) jinak „příčina nezjištěna“. Ve všech případech ⚠ a řádek F `check=fail` – výchozí čtečka
+  zápis nebo čtení souboru“; (e) jinak „příčina nezjištěna“. Ve všech případech ✗ a řádek F `check=fail` – výchozí čtečka
   soubor přesnou kontrolou odmítne; ověřte ho v cílovém CADu (ten tolerance při načtení obvykle opraví).
 - Potlačený prvek (`potlačit`, nebo potlačený aktivní konfigurací) se nestaví: má ℹ `feature.suppressed` („potlačen – nestaví
   se“), nikdy ✓; ve výpisu `stav` „ℹ (potlačen)“ a počet „N ℹ potlačeno“, v řádku D `off=N` (nepočítá se do `feat=` mezi ✓).
@@ -2964,9 +3644,15 @@ v hostiteli:
 - **Výstupy textem** (`uložit`, `export …`, `výkres export …`, `skica export dxf`, `sdílet`, `odkaz`) fungují v CLI/HTTP
   stejně jako v aplikaci: soubor jde do `--out` (HTTP `files`), řádek F – viz „Výstupy textem – soubory, PDF všech
   listů, base64, odkazy“ na konci. Navíc volby `--formats step,pdf,…` a `--share` (HTTP `formats`, `share`).
-- **Akce jen pro aplikaci** (`akce …`, `barva plochy`, analýzy a formařské nástroje, `výkres export png`, export snímků
-  pohybu) dávají v CLI/HTTP ✗ `host.app-only` – nikdy tiše. Výjimka: `pružina tabulka …` (= `akce spring.table`) čte jen
-  dokument, provádí ji engine i v CLI/HTTP (řádek `= … api … springs=1 name=… R=…N/mm Ln=…mm …`).
+- **Akce jen pro aplikaci** (`akce …`, `barva plochy`, analýzy a formařské nástroje, `výkres export png`) dávají
+  v CLI/HTTP ✗ `host.app-only` – nikdy tiše (snímky a video pohybu CLI vykreslí samo, viz Pohybová studie). Výjimka: `pružina tabulka …` (= `akce spring.table`) čte jen
+  dokument, provádí ji engine i v CLI/HTTP (řádek `= … api … springs=1 name=… R=…N/mm Ln=…mm …`). Také
+  `analýza úkosů|tloušťky|křivosti` počítá engine i v CLI/HTTP (stejný řádek ✓ jako v aplikaci, `zobrazit` = ℹ `ui.no-view`)
+  a `smrštění 2` (prvek měřítka) přidá engine i v CLI/HTTP; kontrola děr převádí polohu a průměr prvku díry pozdějšími
+  transformacemi (díra Ø10 po smrštění 2 % = Ø10,2 spojená s prvkem, žádné `check.hole-missing`). Také engine (i CLI/HTTP):
+  `akce surf.analysis` = tabulka `analýza návaznosti` všech hran (panel je v aplikaci; vybrané hrany: `analýza návaznosti
+  E3 E5`); `akce gear.wizard` / `akce gear.pair` bez parametrů = ✓ a přesné příkazy, s parametry je provedou
+  (`akce gear.wizard čelní m 2 z 24 b 20` = `kolo …`, `akce gear.pair čelní m 2 z1 20 z2 40` = `soukolí …`).
 - **Úlohy HTTP** (`mncad serve`): každý `POST /run` je úloha s id (`j<n>`, nebo vlastní `"id": "…"` v těle – pak ji lze
   zrušit ještě před odpovědí); `GET /runs` a `GET /run/<id>` vrátí stav (čeká ve frontě relace / počítá / dokončeno /
   zrušeno / chyba), `DELETE /run/<id>` úlohu zruší: čekající se neprovede, běžící se přeruší ukončením vlákna (odpověď
@@ -3011,7 +3697,9 @@ Chování, na které se lze spolehnout (v aplikaci i v CLI):
   `protocol: "short"`) vypíše řádek `D` jen hlavního dokumentu a dokumentů s ✗ / ⚠ – čísla jiného dílu tedy čtěte z plného
   protokolu nebo JSON. Řádek `D` hlavního dokumentu má v rozpočtu 2 kB přednost před výpisy `=` (ustoupí jen ✗, ⚠ a `F`/`O`),
   takže ho mnoho měření nevytlačí do `protocol-full.txt`. Dokumenty dřívějších běhů relace beze změny se nestaví (`V=-`). Vedlejší dokument běhu bez tělesa
-  (jen skica – profil, dráha) není chyba (`V=-`); ✗ `build.failed` „model nemá těleso“ dostane jen hlavní dokument.
+  (jen skica – profil, dráha) není chyba (`V=-`). Hlavní díl jen se skicami / pomocnou geometrií (zkouška vazeb, profil)
+  také není chyba stavby: zapíše se `.mncad` a objemové výstupy dají ⚠ `out.no-body` (✗ při výslovném `--formats step`,
+  ℹ u dalších dokumentů); ✗ `build.failed` „model nemá těleso“ dostane jen díl, kterému těleso chybí z jiného důvodu.
 - **Stručný protokol i v prohlížeči:** `await window.mncad.run(text, { protocol: "short" })` (nebo jen
   `run(text, "short")`) vrátí tentýž protokol MNCAD/1 jako `mncad run … --formats none` (≤ 2 kB, řádky D, F souborů, které
   skript zapsal – `export step` i s `check=ok`, Σ `files=`; liší se jen `t=`, `slow=`, `mem=` a id běhu `run=`); `"full"` = plný
@@ -3077,6 +3765,31 @@ se nepodařilo přiřadit … – „01 Deska: 1, …“`); plný protokol a JSO
 volný text v jazyce běhu. Lokalizovaný text měření a stavu (jako v konzoli) je v `--full` / `protocol-full.txt` a v JSON
 `entries[].detail`; `entries[].text` je strojová část.
 
+## Živá relace – agent jako pojmenovaný účastník (CLI `--live`, konzole `živě …`)
+
+Živý sdílený odkaz (`…/cad/l#KÓD`, kód má 10 znaků) spojí až 10 lidí nad týmiž dokumenty; agent se připojí stejnou
+pozvánkou jako člověk a ostatní ho vidí v seznamu účastníků jeho jménem. Pozvánka **k úpravám** = agent mění model a každou
+operaci hned vidí ostatní; pozvánka **k nahlížení** = agent jen čte (měření, kontrola, výstupy ze živého modelu), nic neodešle.
+Obsah je šifrovaný v prohlížeči / CLI, klíč je jen v odkazu.
+
+- **CLI:** `mncad run skript.txt --live "https://…/cad/l#KÓD" --live-name "Agent"` (také jen `--live KÓD`). Skript pracuje
+  na dokumentu záložky relace – `--live-tab "Deska"` (název nebo část názvu), jinak záložka, na které je zakladatel, jinak
+  první díl / sestava. Po **každé** operaci skriptu se změna pošle ostatním; na konci se agent odpojí a relace běží dál.
+  Protokol: ℹ `live.joined` (jméno, role, záložka, `role= spojení= účastníci=`), ℹ `live.left` (počet odeslaných změn).
+  Odchází jen dokument sdílené záložky (jedna změna = jedno odeslání, konec běhu nikdy nepošle stav před během); práce mimo
+  ni (`nový díl`, `ukázka`, řádek JSON dokumentu, který otevřel novou záložku) zůstane jen v běhu a protokol to řekne
+  ⚠ `live.local-only` se jmény záložek – do sdílené se vrátíte `záložka "Název"`.
+  Nepovede-li se připojit (neplatný kód, zneplatněná / prošlá pozvánka, plná relace), běh skončí chybou s důvodem a nic nezapíše.
+- **Konzole aplikace / `window.mncad.run`:** `živě připojit <odkaz|kód> jako "Jméno"` (EN `live join`, DE `live beitreten`),
+  `živě stav` (role, spojení, účastníci, u zakladatele adresy pozvánek), `živě odejít` (odpojit se – relace běží dál),
+  `živě založit` (založí relaci, vrátí odkazy k úpravám a k nahlížení), `živě ukončit` (zakladatel ukončí relaci všem).
+  Tyto řádky se provádějí samostatně (ne uprostřed skriptu modelu); ostatní příkazy pak pracují na sdíleném dokumentu.
+- **Spojení:** zelená = živě; „nouzový režim“ = služba Realtime nejde, zprávy jdou přes úložiště webu (pomalejší, nic se
+  neztratí); oranžová = obnovuji; šedá = offline (pracuje se dál u sebe, po obnovení se změny slijí – stejný prvek: novější
+  vyhrává a druhý dostane zprávu „přepsáno“). Kdo přijde později, dostane celý stav – i když zakladatel není připojen
+  (průběžný šifrovaný snímek). Jiná verze aplikace u účastníka = výzva k obnovení stránky; spočítá-li se týž model u dvou
+  účastníků jinak (objem, plochy, hrany), oba dostanou ⚠ s hodnotami.
+
 ## Výstupy textem – soubory, PDF všech listů, base64, odkazy (aplikace, CLI, HTTP)
 
 Výstupní příkazy provádí engine stejně v konzoli aplikace, v `mncad run` i v `POST /run`; liší se jen, kam soubor
@@ -3087,9 +3800,9 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
 - **STEP / BREP** se po zápisu znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen
   kontrola; v přísném režimu proběhne kontrola před zápisem a soubor, jehož nález běh zastaví, se nezapíše (ani soubor
-  bez tělesa / s volnými plochami, ani ⚠ `out.reload-invalid` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F `check=ok|fail`, při rozdílu ⚠ `out.check-failed` (soubor nejde načíst = ✗). „→ věrná kopie
-  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch; jinak ✓ „→ odpovídá
-  modelu; platnost souboru jen rychlou kontrolou …“; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓ – přísný režim kontroluje platnost souboru bez meze ploch), jinak ⚠ `out.reload-invalid` s počtem vadných ploch, a jen soubor
+  bez tělesa / s volnými plochami, ani ✗ `out.reload-invalid` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F `check=ok|fail|unchecked` (`unchecked` = odpovídá modelu, platnost souboru nezkontrolována), při rozdílu ⚠ `out.check-failed` (soubor nejde načíst = ✗). „→ věrná kopie
+  modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch, více těles po tělesech – každé do 400 ploch; jinak ℹ „→ odpovídá
+  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓, řádek F `check=unchecked` – přísný režim, `--strict` i řádek `přísně`, kontroluje platnost souboru bez meze ploch u `export step` i u STEP z `--formats`), jinak ⚠ `out.reload-invalid` s počtem vadných ploch, a jen soubor
   s ≥ 1 objemovým tělesem a bez volných ploch: soubor bez tělesa = ✗ `out.no-solid` (i když
   odpovídá modelu z ploch), volné skořepiny / plochy vedle tělesa = ⚠ `out.free-surfaces` s počty (u sestavy jména
   komponent). STL / 3MF a `export step bez kontroly` soubor zpětně nečtou – posoudí složení modelu (stejné kódy). Objem a
@@ -3163,6 +3876,13 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
     krátkých odkazů je vypnuté – dokument je celý v odkazu (N znaků)“) – vidět i ve stručném protokolu. Náhradní dlouhý
     odkaz vede vždy na stránku CADu (`MNCAD_ORIGIN`, jinak https://www.mnastrojarna.cz/cad), nikdy na web nedostupného
     úložiště z `--share-store`.
+  - **Odkaz je snímek (R20):** odkaz nese stav dokumentu v okamžiku `sdílet` a sám se neaktualizuje. `odkaz` a
+    `odkaz ověřit` porovnají snímek s dokumentem téhož názvu (revize modelu `r·…`, výkresy, ostatní údaje – materiál,
+    vlastnosti, název, popisy ploch; odkaz z téhož běhu `odkaz ověřit` porovná přesně jako `odkaz`) a po změně
+    dají místo ✓ ⚠ `share.stale` „odkaz ukazuje starší stav – dokument „X“ se od sdílení změnil (model r·a → r·b, výkres)
+    – odkaz se sám neaktualizuje; vytvořte nový: sdílet“; totéž na konci běhu, který odkaz vytvořil a pak dokument změnil.
+    Agent předá jen odkaz bez ⚠ `share.stale`. GUI: dialog Sdílet u dřív odeslaného (zkopírovaného) odkazu, který
+    ukazuje starší stav, nejdřív ukáže „Odkaz ukazuje starší stav – vytvořit nový?“ s tlačítkem „Vytvořit nový odkaz“.
   - **Ověření odkazu textem:** `odkaz ověřit [<odkaz|kód>] [heslo X]` (EN `link verify`, DE `link prüfen`) otevře odkaz
     jako příjemce a nic nezmění: `✓ odkaz se otevře (288 znaků, dokument v odkazu, platí do: 20. 12. 2026, model): díl
     „Konzola“ – prvků 1, listů výkresu 0, příloh 0` + `= L<n> link "<dokument>" url=… ok=1 mode=… exp=… chars=… content=…`;
@@ -3202,7 +3922,7 @@ O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb7
     `…/cad#r=<cesta>.<klíč>[.p<sůl>]` – úložiště Supabase. V Node odkaz otevře `openShareLink(parseShareHash(hash))`
     (share.ts).
 - Mnoho souborů a málo místa ve stručném protokolu: místo jednotlivých řádků F jeden souhrnný
-  `F <formát|mixed> "*" <bajty>B files=<n> formats=… [check=ok|fail] [run=fail]`; jednotlivé soubory jsou v
+  `F <formát|mixed> "*" <bajty>B files=<n> formats=… [check=ok|fail|unchecked] [run=fail]`; jednotlivé soubory jsou v
   `protocol-full.txt` a v JSON `files`.
 
 ```
@@ -3225,7 +3945,7 @@ O https://www.mnastrojarna.cz/cad#q=Ab3kZ9xQ2m.0f8KxZ1v3QpL7cR2mT9wYA exp=2026-1
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (`kontrola`, `porovnat`, `kolize`)
 
-**`kontrola [díl "A" | sestava | vše] [díry] [polohy]`** (EN `check`, DE `prüfen`) vypíše kontrolní tabulku – vždy
+**`kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]`** (EN `check`, DE `prüfen`) vypíše kontrolní tabulku – vždy
 přesně z B-rep (nikdy ze sítě): objem, hmotnost, hustota, obálka (min..max), počet těles, platnost (BRepCheck). V dílu
 i tabulka děr: souosé úseky jsou sloučené (zahloubení + vrtání = jedna díra), díra je spojená s prvkem díry / závitu podle
 osy a polohy (závit, hloubka závitu, zahloubení, dno plochý / kužel s úhlem hrotu). `polohy` přidá středy vstupů. `dir` =
@@ -3242,6 +3962,21 @@ z jiné záložky vypíše `= … check "Beta" part …` (i JSON `entries[].doc`
   hole d=25 through=1 n=2 at=15,100,40;285,100,40 dir=-Z
 ```
 
+- `kontrola přesně step` (zkráceně `kontrola step`; EN `check exact step`, DE `prüfen genau step`; i `kontrola sestava přesně step`) = navíc přesná
+  kontrola EXPORTU bez zápisu souboru: STEP se stejnými bajty jako `export step` se znovu načte jádrem a projde úplnou přesnou
+  kontrolou (BRepCheck všemi testy, přesná metoda – jako nezávislá kontrola příjemce). Výsledek i kód jsou tytéž jako u exportu:
+  ✓ „→ věrná kopie modelu“, nebo ✗ `out.reload-invalid` s počtem a čísly vadných ploch a doloženou příčinou (vlna 24 kolo 4).
+- Zápis STEP (všechny cesty: `export step`, menu, CLI, HTTP, `window.mncad.exportFile`) hranám, jejichž p-křivka leží od 3D
+  křivky dál než 7e-8 mm, dá přesnější p-křivku; hraně s geometrickou mezerou mezi plochami (prvek Závit, kopule průnikem) novou
+  3D křivku z přesných bodů průsečnice. Pak ✓ zní „→ věrná kopie modelu · p-křivky zpřesněny při zápisu: hran N (odchylka 3D
+  křivek od ploch před → po mm), z toho M hran s novou 3D křivkou průsečnice, přesnost uvedená v souboru … mm“ (hlavička STEP
+  nese `MN CAD pcurve-refine …`). Kde průsečnice neexistuje (záplata rohu `zaoblit … setback` se zaoblení jen dotýká, mezera
+  až 6e-4 mm), soubor zůstane ✗ `out.reload-invalid` – nastavení přesnosti souboru to nezmění.
+  Vřetenový anuloid (zaoblení u špičky kužele – velký poloměr menší než malý; norma STEP ho jako TOROIDAL_SURFACE nepřipouští)
+  se zapíše jako rotační plocha s přesnou tvořicí kružnicí (SURFACE_OF_REVOLUTION + CIRCLE), ne aproximací – soubor po načtení
+  přesně platný (vlna 24 kolo 8).
+- Formulář prvku: OK hned po zápisu hodnoty (výpočet ještě běží) se přijme („OK přijato – formulář se zavře po dokončení výpočtu
+  prvku“) a rozhodne až výsledek nového stavu – chyba nechá formulář otevřený s důvodem, úspěch ho zavře; Storno čekání zruší.
 - `rho.assumed=1` = materiál je zadaný jen označením (`materiál EN AW-6082`) a hustota je hustota třídy (ocel 7,85) –
   pro správnou hmotnost zadejte třídu (`materiál hliník`).
 - ⚠ `check.hole-missing` = prvek díry (nebo některá jeho poloha) nemá v geometrii díru (díru zakryl pozdější prvek, nepostavila
@@ -3327,6 +4062,30 @@ posun) a `between` (kontakty mezi kroky). V aplikaci: Pohybová studie › „V�
 limit, „Kolize i mezi kroky“), výsledek s tlačítkem „Na minimum“ a grafem vůle po krocích (`data-clearance-chart`), úsečka
 nejbližších bodů v aktuálním kroku ve 3D i v náhledu bez WebGL (`data-gap-label`, pod limitem červená). Pružiny se mezi kroky
 spojitě nekontrolují (mění tvar).
+**Mez zjemnění** (vlna 24 kolo 4, Q-P1): půlení úseku má mez hloubky (výchozí 6 = 1/64 kroku) a rozpočet mezipoloh za studii
+(výchozí 4 × počet kroků, nejméně 64). Při natáčení s malou vůlí (rameno míjí díl o setiny mm) mez nestačí a souhrn řekne „spojitě jen
+částečně … mez zjemnění N×“; ⚠ `clash.uncertain` pak připíše „nebo vyšší mez zjemnění (nyní hloubka 6, mezipolohy 64)“. Mez je
+v nastavení studie: `pohyb vůle zjemnit hloubka 12 mezipolohy 2000` (EN `motion clearance refine depth 12 budget 2000`, DE
+`bewegung spiel verfeinern tiefe 12 zwischenlagen 2000`; hloubka 1–20, mezipolohy 16–20000, celé číslo, jinak chyba), skript dokumentu
+ji přenáší (`pohyb vůle hloubka 12 mezipolohy 2000`), v aplikaci pole „Hloubka zjemnění“ a „Mezipolohy celkem“ pod „Kolize i mezi
+kroky“ (`data-refine-limits`; na mezi výsledek ukáže `data-refine-hit`). Před přesnou vzdáleností v jádře se úsek nejdřív zkusí
+dokázat obálkami dílů v koncích úseku (předběžný test, stejný výsledek, méně výpočtů – `sweep.boxed`).
+**Automatické zjemnění** (vlna 24 kolo 11, RES10-XD-SPOJITE): bez pevné meze (výchozí stav studie) se zjemňuje automaticky – úsek
+je dokázaný, když dolní mez vzdálenosti v koncích (síť hrubé fáze minus mez odchylky) převýší mez posunu bodů mezi nimi; mez posunu
+se počítá z vrcholů sítí dílů (konvexní obal + mez odchylky, natočení obloukem), ne z opsané koule – u šneku řádově menší. Úsek se
+rovnou dělí na tolik dílů, kolik mez posunu potřebuje (δ / (d₀ + d₁)), do hloubky 20, nejvýš 20000 mezipoloh a 40 s zjemnění za
+studii; do hloubky 6 se půlí vždy (hledání průniku mezi kroky jako dřív). Co nejde dokázat (díly mezi polohami téměř v dotyku, časový
+limit), zůstane poctivě ⚠ `clash.uncertain` s důvodem („automatické zjemnění skončilo na časovém limitu 40 s“ / „díly jsou mezi
+polohami téměř v dotyku“); skutečný průnik mezi kroky se dál najde (⚠ `clash.real` „mezi kroky 11 a 12 … v krocích samotných není“).
+Pevná mez z textu nebo pole (`pohyb vůle zjemnit hloubka 6 mezipolohy 64` = dřívější výchozí) platí bez časového limitu;
+`pohyb vůle zjemnit auto` (EN `motion clearance refine auto`, DE `bewegung spiel verfeinern automatisch`) ji smaže a vrátí
+automatiku. V aplikaci zaškrtávátko „Zjemnění automaticky“ (`data-refine-auto`, výchozí zaškrtnuté) – odškrtnutím se ukážou pole
+pevné meze; `data-refine-hit` u automatiky začíná „auto:“ (s časovým limitem končí „/40s“).
+**Hrubá fáze sítěmi** (vlna 24 kolo 9): `kolize`, kolize v krocích pohybu i vzdálenost mezi polohami nejdřív porovnají sítě dílů
+s mezí odchylky (2 × odchylka sítě + tolerance tvaru; síť z kopie tělesa jednou na díl – nejdřív jako zobrazení, pak 8× jemnější).
+Prokazatelně oddělená tělesa (nejmenší vzdálenost sítí nad součtem mezí a žádný díl celý uvnitř druhého) mají průnik 0 a dolní mez
+vzdálenosti bez přesné booleovské operace; dotyk, průnik a uložení bez vůle počítá jádro přesně jako dřív (verdikty se nemění).
+Šnek × šnekové kolo s boční vůlí: 25 s → 0,1 s na polohu.
 
 **Platnost výsledků (žádné falešné zelené):** každý uložený výsledek platí jen pro dokument + revizi geometrie + konfiguraci +
 polohu mechanismu, pro které vznikl – na jinou záložku se nikdy nepřenese. Ve `stav` (řádek `= … status`): `clash=-` =
@@ -3389,6 +4148,7 @@ import { tr } from "./i18n";
 import type { RefDocInfo } from "./reference/types";
 import type { AxisDef, Direction, Extent, PlaneDef, Ref, Sig, StartFrom, Thin } from "./refs";
 import type { DraftModel } from "./draft/model";
+import type { DimTol } from "./dim-tol";
 export type { AxisDef, Direction, Extent, PlaneDef, Ref, StartFrom, Thin } from "./refs";
 
 /** Ukončení díry. */
@@ -3498,6 +4258,8 @@ export type Feature = { id: string; name: string; suppressed?: boolean; body?: s
       csAngle?: number;
       /** závit, např. "M8" (u kind = "tapped" se vrtá průměr podle `tapDrill`) */
       thread?: string;
+      /** toleranční třída závitu ISO 965 (R11, vlna 24): chybí = 6H */
+      threadClass?: string;
       /** vrták závitové díry: chybí / "table" = z tabulky závitů (M8 → 6,8), "minor" = jádro D1 podle ISO 965-1 (6,647), "custom" = `diameter` */
       tapDrill?: "table" | "minor" | "custom";
       threadDepth?: number;
@@ -3555,7 +4317,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; body?: s
   | { type: "pattern"; featureId: string; kind: "sketch"; sketchId: string; skip?: number[]; featureIds?: string[]; geometryOnly?: boolean }
   | { type: "pattern"; featureId: string; kind: "fill"; sketchId: string; spacing: number; margin: number; layout: "grid" | "stagger" | "circular"; skip?: number[]; featureIds?: string[]; geometryOnly?: boolean }
   | { type: "mirror"; plane: PlaneName; offset: number; keepOriginal: boolean; planeDef?: PlaneDef; featureIds?: string[] }
-  | { type: "import"; fileName: string; format: KernelImportFormat | "iges"; data: string /* base64 */ }
+  | { type: "import"; fileName: string; format: KernelImportFormat | "iges"; data: string /* base64 */; /** A5 (w24r4): referenční síť – síťový model se nepřevádí na těleso, zobrazí a měří se nad trojúhelníky (cad/ref-mesh.ts) */ ref?: boolean }
   /** Tažení profilu po křivce (profil = uzavřená skica, dráha = skica s otevřenou/uzavřenou křivkou). */
   | { type: "sweep"; profileId: string; pathId: string; mode: BoolMode; frenet: boolean; guideId?: string; twist?: number; twistTurns?: number; thin?: Thin; circleRadius?: number; keepNormal?: boolean; transition?: "right" | "round" | "transformed"; scaleEnd?: number }
   /** Šablonování mezi 2+ skicami (profily v různých rovinách). */
@@ -3585,7 +4347,7 @@ export type Feature = { id: string; name: string; suppressed?: boolean; body?: s
   | { type: "thicken"; faces: number[]; thickness: number; mode: BoolMode; faceSigs?: PickSigs }
   /** Vnější závit na válcové ploše (kosmetický = jen ve výkrese, modelovaný = šroubovice). */
   /** závit na válci (vnější) nebo v díře (`internal`); `modeled` = drážky v geometrii, jinak kosmetický (jen výkres); označení i s jemným stoupáním („M18×1,5“); `helix` (jen s `modeled`) = skutečná šroubovice z označení místo soustružených drážek (vlna 22, bod 22d – thread-spec.ts) */
-  | { type: "thread"; designation: string; position: Vec3; axis: Axis; length: number; modeled: boolean; internal?: boolean; helix?: boolean; positionRef?: Ref; dirDef?: Direction }
+  | { type: "thread"; designation: string; position: Vec3; axis: Axis; length: number; modeled: boolean; internal?: boolean; helix?: boolean; positionRef?: Ref; dirDef?: Direction; /** toleranční třída ISO 965 (R11, vlna 24): chybí = výchozí 6H vnitřní / 6g vnější */ cls?: string }
   /** Prvek z modulu rozšíření (plochy, plech, pokročilé modelování…) – definice v `cad/ext/registry.ts`, data podle modulu. */
   | { type: "ext"; ext: string; data: Record<string, unknown> }
   /** Více těles: booleovská operace dvou těles dílu (výsledek do `target`, `tool` se volitelně ponechá). */
@@ -3626,6 +4388,8 @@ export type CadDoc = {
   activeConfig?: string | null;
   /** popisové údaje (razítko výkresu) */
   props?: { number?: string; author?: string; revision?: string; note?: string };
+  /** QA3-U156: parametry generátoru, který sestavu vytvořil (rám formy) – průvodce je předvyplní a sestavu přestaví */
+  generator?: { kind: "moldBase"; params: Record<string, unknown> };
   /** druh položky kusovníku dílu (vyráběný / normálie / nakupovaný) a údaje normálie / nakupované položky – cad/bom-model.ts */
   supply?: SupplyInfo;
   /** „part“ (výchozí) = díl z historie prvků; „assembly“ = sestava z komponent; „draft“ = 2D výkres (model v `draft`) */
@@ -3654,6 +4418,8 @@ export type CadDoc = {
   titleTemplates?: import("./title-templates").TitleTemplateRec[];
   /** trvalé vazby sestavy (řeší se při změně polohy komponent) */
   mates?: Mate[];
+  /** U12 (vlna 24, kolo 4): značky svarů ISO 2553 mezi komponentami sestavy (cad/asm-weld.ts) – výkres sestavy je nakreslí */
+  asmWelds?: AsmWeld[];
   /** pohybová studie sestavy (motory, kroky) – cad/motion.ts */
   motion?: MotionStudy;
   /** pravidla kontroly kolizí sestavy (pracovní kontakt operace, závit bez prvku) – cad/clash-rules.ts (vlna 22, bod 5) */
@@ -3668,6 +4434,11 @@ export type CadDoc = {
   underlays?: Record<string, SketchUnderlay>;
   /** předloha (výkres zákazníka DWG / DXF / PDF): název, otisk souboru, souhrn výtahu a výsledky kontrol – cad/reference */
   reference?: RefDocInfo;
+  /**
+   * soupis předlohy (vlna 24, R12 – cad/reference/inventory.ts): položky výkresu, podle kterého se překresluje (kóta, tolerance,
+   * drsnost, text, odkaz, úprava, razítko, kusovník, hmotnost), kontrolní výkres a poslední protokol 1 : 1
+   */
+  refList?: import("./reference/inventory").RefInventory;
 };
 
 /**
@@ -3713,9 +4484,10 @@ export type DerivedOp =
 
 export type Ref =
   | { kind: "xyz"; p: Vec3 }
-  | { kind: "vertex"; index: number; sig?: Sig }
-  | { kind: "edge"; index: number; at?: EdgeAt; sig?: Sig }
-  | { kind: "face"; index: number; sig?: Sig }
+  /** `body` (QA3-B01) = název tělesa dílu, kterému entita patří; `index` je pak místní v tom tělese. Bez `body` aktivní těleso. */
+  | { kind: "vertex"; index: number; sig?: Sig; body?: string }
+  | { kind: "edge"; index: number; at?: EdgeAt; sig?: Sig; body?: string }
+  | { kind: "face"; index: number; sig?: Sig; body?: string }
   /** charakteristický bod entity skici (klíče jako u SketchRef: a, b, c, mid, center, p0…) */
   | { kind: "sketchPt"; sketchId: string; entityId: string; k: string }
   /** pomocná rovina (datum) – počátek / normála */

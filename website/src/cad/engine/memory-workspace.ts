@@ -13,7 +13,8 @@ import { b64ToBytes, embedBlobs, internBlobs, putBlobAs, type SavedDoc } from ".
 import { docHasContent, docTabKind, normalizeDraftDoc } from "../draft/doc";
 import { tr } from "../i18n";
 import { carryOutputs } from "../history-outputs";
-import { emptyDoc, uid, type CadDoc } from "../types";
+import { emptyDoc, uid, type CadDoc, type CopyOrigin } from "../types";
+import { pickPart } from "../asm-refresh";
 import { HISTORY_MAX, newAsmCaches, type AsmCaches, type DocKey, type RunDocKind, type RunOrigin, type TabInfo, type Workspace } from "./workspace";
 
 type Hist = { past: CadDoc[]; present: CadDoc; future: CadDoc[] };
@@ -190,14 +191,11 @@ export class MemoryWorkspace implements Workspace {
     return [...run, ...this.list].map((t) => ({ title: t.hist.present.name, doc: t.hist.present }));
   }
 
-  findPart(name: string): CadDoc | null {
+  findPart(name: string, want?: CopyOrigin): CadDoc | null {
     const key = fold(name);
     const match = (t: Tab) => isPartDoc(t.hist.present) && fold(t.hist.present.name) === key;
-    if (this.runNo > 0) {
-      const made = this.list.filter((t) => t.run === this.runNo && match(t)).sort((a, b) => b.seq - a.seq)[0];
-      if (made) return made.hist.present;
-    }
-    return this.list.find(match)?.hist.present ?? null;
+    const made = this.runNo > 0 ? this.list.filter((t) => t.run === this.runNo && match(t)).sort((a, b) => b.seq - a.seq) : [];
+    return pickPart([...new Set([...made, ...this.list.filter(match)])].map((t) => t.hist.present), want);
   }
 
   docKey(id?: DocKey): string {

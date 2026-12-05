@@ -42,7 +42,6 @@ cykloidní	cycloidal
 Cykloidní (hodinové) kolo	Cycloidal (clock) wheel
 Cykloidní kolo m{0} z{1}	Cycloidal wheel m{0} z{1}
 Cykloidní pastorek m{0} z{1}	Cycloidal pinion m{0} z{1}
-Cykloidní reduktor N{0}	Cycloidal reducer N{0}
 Cykloidní soukolí m{0} z{1}/z{2}	Cycloidal gear pair m{0} z{1}/z{2}
 cyklokotouč	cyclo disc
 čelní	spur
@@ -100,9 +99,7 @@ HTD 3M–14M nebo T5 / T10	HTD 3M–14M or T5 / T10
 Hypocykloida s tvořicí kružnicí {0} mm nedosáhne na patní kružnici – zmenšete výšku paty.	A hypocycloid with a rolling circle of {0} mm does not reach the root circle – reduce the dedendum.
 hypoidní	hypoid
 Hypoidní kolo	Hypoid gear
-Hypoidní pastorek z{0}/{1}	Hypoid pinion z{0}/{1}
 Hypoidní soukolí z{0}/z{1}	Hypoid gear pair z{0}/z{1}
-Hypoidní talířové kolo z{0}/{1}	Hypoid ring gear z{0}/{1}
 ISO 53 A (DIN 867): ρ 0,38, pata 1,25	ISO 53 A (DIN 867): ρ 0.38, dedendum 1.25
 ISO 53 B: ρ 0,30, pata 1,25	ISO 53 B: ρ 0.30, dedendum 1.25
 ISO 53 C: ρ 0,25, pata 1,25	ISO 53 C: ρ 0.25, dedendum 1.25
@@ -127,7 +124,6 @@ Kolo 2 musí mít aspoň 5 zubů (zadejte z₂ nebo převod i).	Wheel 2 must hav
 Kolo s {0} zuby běží neklidně (mnohoúhelníkový efekt) – doporučuje se aspoň 9, pro rychlý chod 17 zubů.	A sprocket with {0} teeth runs unevenly (polygon effect) – at least 9 teeth are recommended, 17 for high speed.
 Kotouč	Disc
 Kotouč cykloidního reduktoru	Cycloidal reducer disc
-Kotouč cykloreduktoru N{0}	Cycloidal reducer disc N{0}
 Kotouč je vložen posunutý o výstřednost e; výstředníkový hřídel a unašeč doplňte jako další díly a spojte je vazbami sami.	The disc is inserted offset by the eccentricity e; add the eccentric shaft and output carrier as further parts and connect them with mates yourself.
 kotouč s laloky, nebo věnec s čepy (počátek ve středu roztečné kružnice čepů)	disc with lobes, or ring with pins (origin at the centre of the pin circle)
 Kruhové oblouky	Circular arcs
@@ -159,7 +155,6 @@ Náboj délka	Hub length
 Náboj na straně	Hub on side
 Náboj Ø{0} je větší než největší dovolený průměr vedle zubů d_g = {1} mm (ISO 606) – destičky řetězu by o něj dřely.	Hub Ø{0} is larger than the largest diameter allowed next to the teeth d_g = {1} mm (ISO 606) – the chain plates would rub on it.
 Náboj Ø{0} je větší než zadní čelo kola (Ø{1}).	Hub Ø{0} is larger than the back face of the wheel (Ø{1}).
-Náboj Ø{0} musí být větší než díra s drážkou (Ø{1}).	Hub Ø{0} must be larger than the bore with keyway (Ø{1}).
 Náboj potřebuje průměr i délku – doplňte obojí, nebo obojí nechte nulové.	The hub needs both a diameter and a length – fill in both or leave both at zero.
 nahoře = ve směru osy kola, dole = proti směru, nebo na obou stranách	top = along the wheel axis, bottom = against it, or on both sides
 Nejmenší mezera	Smallest gap
@@ -312,7 +307,7 @@ Přesně: epicykloida hlavy a hypocykloida / radiální bok paty. Poměry zubu (
 Přesně: evolventa, přechodová křivka paty (trochoida základního hřebene se zaoblením ρ), podřezání, kružnice. Nemodeluje se: modifikace hlavy a podélná modifikace zubu.	Exact: involute, root fillet (trochoid of the basic rack with radius ρ), undercut, circles. Not modelled: tip relief and lead crowning.
 Přesně: evolventa, přechodová křivka paty, podřezání a šroubová plocha boku (proložená, odchylka pod 0,0002 mm). Nemodeluje se: modifikace zubu; u šípového ozubení výběh nástroje ve hrotu.	Exact: involute, root fillet, undercut and the helical flank surface (interpolated, deviation below 0.0002 mm). Not modelled: tooth modifications; the tool run-out at the apex of herringbone teeth.
 Přesně: evolventní boky a průměry. Přibližně: zaoblení paty (oblouk 0,3·m – skutečné závisí na obrážecím noži); kontrola kolize hlav se spoluzabírajícím pastorkem je jen orientační.	Exact: involute flanks and diameters. Approximate: root fillet (arc 0.3·m – the real one depends on the shaper cutter); the tip interference check with the mating pinion is only indicative.
-Přesně: křivka kotouče (ekvidistanta epitrochoidy, proložená 12 body na půl laloku) a kružnice věnce. Vůle mezi kotoučem a čepy se nemodeluje – přidejte ji zmenšením Ø čepu v tabulce kotouče.	Exact: the disc curve (equidistant of the epitrochoid, interpolated with 12 points per half lobe) and the ring circles. The clearance between disc and pins is not modelled – add it by reducing the pin Ø in the disc table.
+Přesně: křivka kotouče (ekvidistanta epitrochoidy, proložená 12 body na půl laloku) a kružnice věnce. Vůle mezi kotoučem a čepy se nemodeluje – přidejte ji zvětšením Ø čepu v tabulce kotouče (kotouč se tím zmenší); věnec nechte s původním Ø čepu.	Exact: the disc curve (equidistant of the epitrochoid, interpolated with 12 points per half lobe) and the ring circles. The clearance between disc and pins is not modelled – add it by increasing the pin Ø in the disc table (this makes the disc smaller); keep the ring at the original pin Ø.
 Přesně: profil ve střední rovině (evolventa sdružená s osovým profilem šneku ZA), hrdlo a průměry. Přibližně: boky mimo střední rovinu jsou evolventní šroubová plocha, ne obálka šneku – pro zástavbu a výkres, ne pro výrobu ozubení.	Exact: the mid-plane profile (involute conjugate to the axial profile of the ZA worm), throat and diameters. Approximate: flanks away from the mid-plane are an involute helicoid, not the worm envelope – for installation and drawings, not for cutting the teeth.
 Přesně: rozteč, roztečný a hlavový průměr. Přibližně: tvar drážky (HTD jeden oblouk se zaoblenou hranou, T lichoběžník bez zaoblení) – pro výrobu ozubení použijte profil nástroje podle normy.	Exact: pitch, pitch and tip diameter. Approximate: the groove form (HTD one arc with a rounded edge, T trapezoid without rounding) – to cut the teeth use the tool profile according to the standard.
 Přesně: roztečný, patní a hlavový průměr a oblouky zubové mezery podle ISO 606. Zjednodušeně: boční odlehčení zubu (oblouk r_x = p začínající 0,44·p pod hlavou).	Exact: pitch, root and tip diameter and the tooth gap arcs according to ISO 606. Simplified: the tooth side relief (arc r_x = p starting 0.44·p below the tip).
@@ -480,7 +475,6 @@ Valivý průměr kola 2	Working pitch diameter of wheel 2
 Velká řemenice	Large pulley
 Velké kolo	Large sprocket
 věnec cykloreduktoru	cycloidal reducer ring
-Věnec cykloreduktoru N{0}	Cycloidal reducer ring N{0}
 Věnec musí mít víc zubů než pastorek.	The ring must have more teeth than the pinion.
 věnec Ø{0}	ring Ø{0}
 Věnec s čepy	Ring with pins
@@ -581,7 +575,6 @@ Kolo {0} je na díru příliš malé – sestava vznikne bez vazby ozubení (vaz
 Kontrola záběru ve 24 polohách jedné rozteče: zuby se přiblíží na {0} mm (na Ø{1} pastorku) – méně než boční vůle na boku {2} mm. Zvětšete posunutí věnce nebo zkraťte jeho hlavu.	Mesh check at 24 positions of one pitch: the teeth come within {0} mm (at Ø{1} of the pinion) – less than the flank backlash of {2} mm. Increase the ring's profile shift or shorten its addendum.
 Kontrola záběru ve 24 polohách jedné rozteče: zuby věnce a pastorku se protínají (nejblíž na Ø{0} pastorku). Zvětšete posunutí věnce (osovou vzdálenost) nebo zkraťte hlavu věnce, případně zvětšete rozdíl počtů zubů.	Mesh check at 24 positions of one pitch: the teeth of the ring and the pinion intersect (closest at Ø{0} of the pinion). Increase the ring's profile shift (centre distance), shorten the ring's addendum, or increase the difference in tooth numbers.
 Náboj Ø{0} končí jen {1} mm pod patou zubu – nástroj na ozubení nebude mít kam vyjet; nechte mezi nábojem a patou aspoň 0,5·m.	Hub Ø{0} ends only {1} mm below the tooth root – the gear cutting tool will have no run-out; leave at least 0.5·m between hub and root.
-Náboj Ø{0} musí být větší než díra (Ø{1}).	Hub Ø{0} must be larger than the bore (Ø{1}).
 Náboj Ø{0} zasahuje do zubů – musí být menší než patní průměr Ø{1}.	Hub Ø{0} reaches into the teeth – it must be smaller than the root diameter Ø{1}.
 Smysl stoupání kola	Hand of helix of the wheel
 Smysl stoupání pastorku	Hand of helix of the pinion

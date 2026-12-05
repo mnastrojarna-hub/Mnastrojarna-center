@@ -16,6 +16,7 @@
  *
  * Čisté funkce bez jádra a Reactu – stejné v prohlížeči i v CLI.
  */
+import { shapeMemo } from "./doc-shape";
 import { hashPair } from "./assembly";
 import { geometrySig, modelRev } from "./engine/result-key";
 import { cadLocale, tr } from "./i18n";
@@ -54,7 +55,9 @@ export const nowRev = (rec: { sig: string; data?: string }, id: ModelId): string
 /** export nese údaje razítka / kusovníku (výkres, CSV kusovníku) – jen ten po změně čísla / materiálu zastará */
 const carriesData = (e: { what: string; format: string }): boolean => e.what === "drawing" || e.format.toLowerCase() === "csv";
 
-const idMemo = new WeakMap<CadDoc, ModelId>();
+/** podle objektu dokumentu A jeho tvaru (doc-shape.ts): engine mění dokument běhu na místě – po `díra …` za `výkres vydat`
+ *  dřív zůstala stará revize a list „odpovídal modelu“ (kolo 7b, falešná zelená) */
+const idMemo = shapeMemo<ModelId>();
 /** revize modelu dokumentu (v mezipaměti podle objektu dokumentu – GUI ji čte při každém překreslení) */
 export function modelId(doc: CadDoc): ModelId {
   let id = idMemo.get(doc);
@@ -106,6 +109,9 @@ type MetaLike = { revision?: string; revisions?: RevisionItem[]; author?: string
 export function defaultIssueRev(doc: CadDoc, s: DrawingDoc, id: ModelId = modelId(doc)): string {
   const m = s.meta as MetaLike;
   const revs = m.revisions ?? [];
+  // zrušené vydání téhož písmene s jiným modelem (OPP2-11): písmeno už odešlo s jiným obsahem → další písmeno
+  const w = withdrawnTrace(s, id);
+  if (w) return nextRev(w.rev);
   const st = sheetState(doc, s, id);
   // vydaný list: stejný model = totéž písmeno (opakované vydání nic nemění); změněný model = nové písmeno
   if (st === "current") return s.issued!.rev;
@@ -130,8 +136,6 @@ export type IssueResult = {
   added: boolean;
   /** dosavadní vydání listu */
   prev?: IssuedSheet;
-  /** totéž písmeno revize, ale jiný model – výkres se změnil a nese staré písmeno (⚠ drawing.stale) */
-  sameRevChanged: boolean;
   /** list už byl vydán z téže revize modelu se stejným písmenem – beze změny */
   unchanged: boolean;
 };
@@ -140,13 +144,20 @@ export type IssueResult = {
  * Vydá list: písmeno revize (`rev`, jinak `defaultIssueRev`) – chybí-li v tabulce revizí, přidá se řádek (datum, popis
  * `note` nebo „první vydání“ / „změna modelu r·… → r·…“, kreslil z razítka); revize v razítku = vydané písmeno; `issued` =
  * písmeno + revize modelu + čas. Čistá funkce nad listem.
+ *
+ * Totéž písmeno revize po změně modelu (i po zrušeném vydání) se ODMÍTNE (vlna 24 kolo 6, R4O1-7 – R15d / R21): papír rev. A
+ * a soubor rev. A by nesly jiný obsah a list by byl „odpovídá modelu“ a výstup HOTOVO. Chyba jmenuje písmeno nové revize.
  */
 export function issueSheet(doc: CadDoc, s: DrawingDoc, o: { rev?: string; note?: string; date?: string; at?: string } = {}): IssueResult {
   const id = modelId(doc);
   const rev = (o.rev?.trim() || defaultIssueRev(doc, s, id)).toUpperCase();
   const m = { ...(s.meta as MetaLike & Record<string, unknown>) };
   const revs: RevisionItem[] = [...(m.revisions ?? [])];
-  const prev = s.issued;
+  // zrušené vydání téhož písmene platí jako dosavadní vydání (stejné písmeno, jiný model = ⚠ drawing.stale – OPP2-11)
+  const prev = s.issued ?? withdrawnTrace(s, id) ?? undefined;
+  // R4O1-7: stejné písmeno ze změněného modelu = jiný obsah pod vydaným písmenem → odmítnout, žádné tiché přepsání vydání
+  if (prev && prev.rev.toUpperCase() === rev && !sameModel(prev, id))
+    throw new Error(tr("výkres vydat {0}: list „{1}“ – rev. {0} už byla vydána z modelu {2} a model je teď {3}; pod stejným písmenem by odešel jiný obsah – vydejte novou revizi: výkres vydat {4}", rev, s.name, prev.modelRev, id.rev, defaultIssueRev(doc, s, id)));
   const i = revs.findIndex((r) => r.rev.toUpperCase() === rev);
   const note = o.note?.trim() || (prev && dataOnly(prev, id) ? tr("změna údajů dílu (název, číslo, materiál, druh položky)") : prev && !sameModel(prev, id) ? tr("změna modelu {0} → {1}", prev.modelRev, id.rev) : tr("první vydání"));
   const date = o.date?.trim() || new Date(o.at ?? Date.now()).toLocaleDateString(cadLocale());
@@ -159,19 +170,37 @@ export function issueSheet(doc: CadDoc, s: DrawingDoc, o: { rev?: string; note?:
   m.revision = rev;
   const unchanged = !!prev && prev.rev === rev && sameModel(prev, id);
   const issued: IssuedSheet = unchanged ? prev! : { rev, modelRev: id.rev, sig: id.sig, data: id.data, at: o.at ?? new Date().toISOString(), ...(o.note?.trim() ? { note: o.note.trim() } : {}) };
-  return { sheet: { ...s, meta: m as Record<string, unknown>, issued }, rev, id, added, ...(prev ? { prev } : {}), sameRevChanged: !!prev && prev.rev === rev && !sameModel(prev, id), unchanged };
+  const { withdrawn: _w, ...base } = s;
+  void _w;
+  return { sheet: { ...base, meta: m as Record<string, unknown>, issued }, rev, id, added, ...(prev ? { prev } : {}), unchanged };
 }
 
-/** zruší vydání listu (list zůstane, tabulka revizí také) */
+/** zruší vydání listu (list zůstane, tabulka revizí také; zrušené vydání zůstane jako stopa `withdrawn` – OPP2-11) */
 export function withdrawIssue(s: DrawingDoc): DrawingDoc {
-  const { issued: _gone, ...rest } = s;
-  void _gone;
-  return rest;
+  const { issued: gone, ...rest } = s;
+  return gone ? { ...rest, withdrawn: gone } : rest;
+}
+
+/**
+ * Stopa zrušeného vydání (vlna 24 kolo 4, OPP2-11): list není vydán, v razítku je písmeno zrušeného vydání a model se od
+ * něj změnil → vydání (písmeno odešlo s jiným obsahem); jinak null. Otevřený bod výstupu (R21) a ⚠ drawing.stale.
+ */
+export function withdrawnTrace(s: Pick<DrawingDoc, "issued" | "withdrawn" | "meta"> | undefined, id: ModelId): IssuedSheet | null {
+  if (!s || s.issued || !s.withdrawn) return null;
+  const cur = String((s.meta as MetaLike).revision ?? "").trim().toUpperCase();
+  return cur && cur === s.withdrawn.rev.toUpperCase() && !sameModel(s.withdrawn, id) ? s.withdrawn : null;
+}
+
+/** text stopy zrušeného vydání (⚠ drawing.stale, otevřený bod výstupu) */
+export function withdrawnTraceText(sheetName: string, w: IssuedSheet, id: ModelId): string {
+  return tr("list „{0}“ nese rev. {1}, která byla vydána z modelu {2} ({3}); vydání bylo zrušeno a model je teď {4} – pod písmenem {1} je jiný obsah než na vydaném výkresu; vydejte novou revizi: výkres vydat {5}", sheetName, w.rev, w.modelRev, fmtDate(w.at), nowRev(w, id), nextRev(w.rev));
 }
 
 /** řádek „Vydání: …“ do `výkres stav` (a stejný text v GUI) */
 export function sheetIssueLine(doc: CadDoc, s: DrawingDoc, id: ModelId = modelId(doc)): string {
   const st = sheetState(doc, s, id);
+  const w = withdrawnTrace(s, id);
+  if (w) return `⚠ ${tr("Vydání: zrušeno")} · ${withdrawnTraceText(s.name, w, id)}`;
   if (st === "none") return tr("Vydání: nevydáno · list z modelu {0} (vydat: výkres vydat {1})", id.rev, defaultIssueRev(doc, s, id));
   const is = s.issued!;
   if (st === "current") return tr("Vydání: rev. {0} z modelu {1} ({2}) – odpovídá modelu", is.rev, is.modelRev, fmtDate(is.at));
@@ -191,7 +220,11 @@ export function staleExportText(sheetName: string, is: IssuedSheet, id: ModelId)
 /** zastaralé vydané listy dokumentu: index v `doc.drawings`, list, vydání */
 export function staleSheets(doc: CadDoc, id: ModelId = modelId(doc)): { idx: number; sheet: DrawingDoc; issued: IssuedSheet }[] {
   if (doc.kind === "draft") return [];
-  return (doc.drawings ?? []).flatMap((s, idx) => (s.issued && !sameModel(s.issued, id) ? [{ idx, sheet: s, issued: s.issued }] : []));
+  return (doc.drawings ?? []).flatMap((s, idx) => {
+    // vydaný ze starší revize modelu, nebo zrušené vydání téhož písmene se změněným modelem (OPP2-11)
+    const is = s.issued && !sameModel(s.issued, id) ? s.issued : withdrawnTrace(s, id);
+    return is ? [{ idx, sheet: s, issued: is }] : [];
+  });
 }
 
 /* ───────────────────────── záznamy exportů ───────────────────────── */
@@ -277,7 +310,8 @@ function jobText(rec: ExportRecord): string {
   if (!j?.state) return "";
   const st = RUN_STATE_TEXT[j.state]?.() ?? j.state;
   const time = j.ms !== undefined ? ` ${jobTime(j.ms)}` : "";
-  const check = j.check ? ` · ${j.check.ok ? tr("kontrola ✓") : `${tr("kontrola")} ⚠ ${j.check.text}`}` : "";
+  // soubor bez kontroly platnosti (nad mezí ploch, 22c kolo 7) není „kontrola ✓“
+  const check = j.check ? ` · ${j.check.unchecked ? `${tr("kontrola")} ℹ ${j.check.text}` : j.check.ok ? tr("kontrola ✓") : `${tr("kontrola")} ⚠ ${j.check.text}`}` : "";
   return ` · ${tr("úloha: {0}", st)}${time}${check}`;
 }
 const RUN_STATE_TEXT: Record<string, () => string> = { done: () => tr("dokončeno"), cancelled: () => tr("zrušeno"), error: () => tr("chyba") };
@@ -318,10 +352,11 @@ export type StaleItem = {
 };
 
 /** druhy analýz A1 (`staleResults`) lidsky a příkaz, který je přepočítá */
-export const ANALYSIS: Record<string, { label: () => string; fix: string; auto: boolean }> = {
+export const ANALYSIS: Record<string, { label: () => string; fix: string; auto: boolean; why?: () => string }> = {
   clash: { label: () => tr("kontrola kolizí"), fix: "kolize", auto: true },
   mates: { label: () => tr("stav vazeb"), fix: "sestava vazby", auto: true },
-  motion: { label: () => tr("pohybová studie"), fix: "pohyb spustit", auto: true },
+  // pohyb neplatí i po změně poloh, vazeb nebo definice studie – „ze starší revize modelu“ by nebyla pravda (kolo 7)
+  motion: { label: () => tr("pohybová studie"), fix: "pohyb spustit", auto: true, why: () => tr("výsledek neplatí pro nynější stav sestavy (díly, polohy, vazby nebo studie)") },
   measure: { label: () => tr("měření"), fix: "měřit …", auto: false },
   compare: { label: () => tr("porovnání s referencí"), fix: "porovnat …", auto: false },
   inspect: { label: () => tr("kontrola"), fix: "kontrola", auto: false },
@@ -333,13 +368,14 @@ export const ANALYSIS: Record<string, { label: () => string; fix: string; auto: 
  * které pro nynější stav neplatí (`analyses` = A1 `staleResults`), a kopie dílů v sestavě starší než díl (`copies` = popisy
  * D1 `staleCopies`).
  */
-export function staleOutputs(doc: CadDoc, o: { analyses?: readonly string[]; copies?: readonly { name: string; why: string; fix?: string }[] } = {}): StaleItem[] {
+export function staleOutputs(doc: CadDoc, o: { analyses?: readonly string[]; copies?: readonly { name: string; why: string; fix?: string }[]; why?: Readonly<Partial<Record<string, string>>> } = {}): StaleItem[] {
   const id = modelId(doc);
   const out: StaleItem[] = [];
   for (const c of o.copies ?? []) out.push({ kind: "copy", label: c.name, why: c.why, fix: c.fix ?? "sestava obnovit vše", auto: true });
   for (const a of o.analyses ?? []) {
     const d = ANALYSIS[a];
-    out.push({ kind: "analysis", label: d ? d.label() : a, why: tr("výsledek je ze starší revize modelu"), fix: d?.fix ?? a, auto: d?.auto ?? false });
+    // `o.why` = přesný důvod od volajícího (pohyb: co se od výpočtu změnilo), jinak výchozí text druhu
+    out.push({ kind: "analysis", label: d ? d.label() : a, why: o.why?.[a] ?? d?.why?.() ?? tr("výsledek je ze starší revize modelu"), fix: d?.fix ?? a, auto: d?.auto ?? false });
   }
   for (const x of staleSheets(doc, id)) out.push({ kind: "sheet", label: tr("list „{0}“ rev. {1}", x.sheet.name, x.issued.rev), why: tr("vydán z modelu {0}, model je teď {1}", x.issued.modelRev, nowRev(x.issued, id)), fix: `výkres vydat ${nextRev(x.issued.rev)}`, auto: false, ref: x.sheet.id });
   for (const r of staleExports(doc, id)) out.push({ kind: "export", label: tr("{0} „{1}“", formatName(r.format), r.file), why: exportWhy(r, id), fix: reexportCmd(doc, r), auto: false, ref: r.id });

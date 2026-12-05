@@ -7,6 +7,8 @@ import { drawingFile, exportDrawing, safeName, toBase64 } from "./drawing-export
 import { fixtureCalls, fixtureCompute, plateDoc } from "./drawing-fixture";
 import type { CadDoc } from "./types";
 
+/** Vlna 24 R8: listy „jako z GUI“ (by: "user") – fixture nekreslí osy ani výšku, list agenta by se neexportoval (test níže) */
+const human = (d: CadDoc): CadDoc => ({ ...d, drawings: d.drawings?.map((x) => ({ ...x, by: "user" as const })) });
 const b64 = (s: string) => Buffer.from(s, "base64").toString("utf8");
 async function run(doc: CadDoc, text: string) {
   let d = doc;
@@ -48,7 +50,7 @@ describe("drawingFile – soubory z hotového listu", () => {
 
 describe("exportDrawing – list podle čísla / názvu, Chytré kóty a značky jako výkresové prostředí", () => {
   it("SVG aktivního / zadaného listu obsahuje kóty a značky toho listu", async () => {
-    let doc = await run(plateDoc(), 'výkres A3\nvýkres značka drsnost Ra 1,6 na Ø40\nvýkres list nový "Detail"\nvýkres značka drsnost Ra 0,4 pohled přední v 10 19,4');
+    let doc = human(await run(plateDoc(), 'výkres A3\nvýkres značka drsnost Ra 1,6 na Ø40\nvýkres list nový "Detail"\nvýkres značka drsnost Ra 0,4 pohled přední v 10 19,4'));
     const second = await exportDrawing(doc, "svg", {}, fixtureCompute);
     expect(second.name).toBe("Deska_vykres.svg");
     expect(second.mime).toBe("image/svg+xml");
@@ -65,7 +67,7 @@ describe("exportDrawing – list podle čísla / názvu, Chytré kóty a značky
     await expect(exportDrawing(doc, "svg", { sheet: 7 }, fixtureCompute)).rejects.toThrow(/list 7 neexistuje/);
     await expect(exportDrawing(doc, "xls" as never, {}, fixtureCompute)).rejects.toThrow(/Neznámý formát výkresu „xls“/);
     // razítko s kusovníkem podle volby listu (sestava) a číslem listu
-    doc = await run(doc, "výkres kusovník ne");
+    doc = human(await run(doc, "výkres kusovník ne"));
     await exportDrawing(doc, "svg", {}, fixtureCompute, { bom: [{ pos: 1, name: "Díl", qty: 1 }] });
     expect(fixtureCalls.last?.meta).toMatchObject({ sheetIndex: 2, sheetCount: 2 });
     expect(fixtureCalls.last?.meta.bom).toBeUndefined();
@@ -76,14 +78,18 @@ describe("exportDrawing – list podle čísla / názvu, Chytré kóty a značky
     const r = await exportDrawing(asm, "csv", {}, fixtureCompute, { bom: [{ pos: 1, name: "Hřídel", qty: 2, material: "Ocel" }] });
     expect(r).toMatchObject({ name: "Sestava_kusovnik.csv", mime: "text/csv;charset=utf-8" });
     expect(Buffer.from(r.base64, "base64").toString("utf8")).toContain("1;Hřídel;;2;Ocel");
-    const d = await run(plateDoc(), "výkres detail přední v 0 10 poloměr 3");
+    const d = human(await run(plateDoc(), "výkres detail přední v 0 10 poloměr 3"));
     const w = await exportDrawing({ ...d, drawings: [{ ...d.drawings![0], options: { ...d.drawings![0].options, details: [{ id: "x", label: "Z", view: "left", cx: 0, cy: 0, r: 1, scale: 2 }] } }] }, "svg", {}, fixtureCompute);
-    // díl bez nepředepsaných tolerancí: export to ohlásí (w15 – razítko 5.4)
-    // + kontrola kót (vlna 22, bod 18): fixture list nemá výšku 20 ani polohu díry (osy souměrnosti fixture nekreslí)
-    expect(w.warnings).toEqual(["Detail Z: pohled left není na listu.", "kóty neúplné – chybí 3 (velikosti 4/5, polohy 0/2): 20 (Kvádr 1); poloha Díra 1 – X 0; poloha Díra 1 – Y 0", expect.stringMatching(/^Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK/)]);
+    // kontrola kót (vlna 22, bod 18): fixture list nemá výšku 20 ani polohu díry (osy souměrnosti fixture nekreslí);
+    // R9a (vlna 24): nový list má nepředepsané tolerance z Nastavení firmy – varování „bez tolerancí“ (w15) už nepřijde
+    expect(w.warnings).toEqual(["Detail Z: pohled left není na listu.", "kóty neúplné – chybí 3 (velikosti 4/5, polohy 0/2): 20 (Kvádr 1); poloha Díra 1 – X 0; poloha Díra 1 – Y 0"]);
+    const w0 = await exportDrawing(human(await run(d, "výkres nepředepsané ne")), "svg", {}, fixtureCompute);
+    expect(w0.warnings).toContainEqual(expect.stringMatching(/^Výkres nemá nepředepsané tolerance – zadejte je: výkres nepředepsané ISO 2768-mK/));
   });
-  it("dokument bez výkresu: výchozí list s Chytrými kótami; prázdný model = chyba", async () => {
-    const r = await exportDrawing(plateDoc(), "svg", {}, fixtureCompute);
+  it("dokument bez výkresu: výchozí list s Chytrými kótami (list agenta – neúplné kóty = export odmítnut); prázdný model = chyba", async () => {
+    // R8 (vlna 24): výchozí list textové cesty je list agenta – fixture nemá polohu díry → ✗, nic se nezapíše
+    await expect(exportDrawing(plateDoc(), "svg", {}, fixtureCompute)).rejects.toThrow(/export odmítnut – výkres agenta musí být dokótovaný celý \(R8\): chybí \d+ .*poloha Díra 1/);
+    const r = await exportDrawing(human(await run(plateDoc(), "kótovat")), "svg", {}, fixtureCompute);
     expect(b64(r.base64)).toContain("Ø40");
     await expect(exportDrawing({ ...plateDoc(), features: [] }, "svg", {}, fixtureCompute)).rejects.toThrow(/model je prázdný/);
   });

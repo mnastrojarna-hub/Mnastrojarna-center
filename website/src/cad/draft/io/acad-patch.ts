@@ -45,6 +45,7 @@ import {
   DxfSectionWriterBase,
   DxfSubclassMarker,
   DxfTablesSectionReader,
+  DimensionLinear,
   ViewportStatusFlags,
   XYZ,
   XYZ_Zero,
@@ -251,6 +252,24 @@ function patchDxfWriter(): void {
         w.write(73, text.verticalAlignment, subclass);
       }
     };
+  // lineární (natočená) kóta: acad-ts psal podtřídu AcDbAlignedDimension dvakrát a úhel 50 až za AcDbRotatedDimension –
+  // ezdxf a jiné přísné čtečky pak úhel nenašly (měřily 0°). Pořadí jako AutoCAD: 100 AcDbAlignedDimension, 13, 14, 50,
+  // 100 AcDbRotatedDimension (B60).
+  if (typeof sw._writeDimensionAligned === "function" && typeof sw._writeDimensionLinear === "function") {
+    sw._writeDimensionAligned = function writeDimensionAligned(this: Rec, dim: Rec, map: Rec) {
+      const subclass = map.subClasses.get(DxfSubclassMarker.alignedDimension);
+      const w = this._writer;
+      w.write(DxfCode.Subclass, DxfSubclassMarker.alignedDimension);
+      w.writeVector(13, dim.firstPoint, subclass);
+      w.writeVector(14, dim.secondPoint, subclass);
+      if (dim instanceof DimensionLinear) {
+        w.write(50, dim.rotation, map.subClasses.get(DxfSubclassMarker.linearDimension));
+        w.write(DxfCode.Subclass, DxfSubclassMarker.linearDimension);
+      }
+    };
+    // vše zapsal _writeDimensionAligned (volá se pro každou DimensionAligned, tedy i lineární)
+    sw._writeDimensionLinear = function writeDimensionLinear() {};
+  }
   if (typeof sw._writeViewport === "function")
     sw._writeViewport = function writeViewport(this: Rec, viewport: Rec, map: Rec) {
       const subclass = map.subClasses.get(DxfSubclassMarker.viewport);
@@ -273,9 +292,11 @@ function patchDxfWriter(): void {
       w.write(43, viewport.frontClipPlane, subclass);
       w.write(44, viewport.backClipPlane, subclass);
       w.write(45, viewport.viewHeight, subclass);
-      w.write(50, viewport.twistAngle, subclass);
-      w.write(51, viewport.circleZoomPercent, subclass);
-      w.write(72, viewport.displayUcsIcon, subclass);
+      // 50 = natočení kroku, 51 = natočení pohledu (B89), 72 = kruhový zoom, 74 = ikona USS
+      w.write(50, viewport.snapAngle ?? 0, subclass);
+      w.write(51, viewport.twistAngle, subclass);
+      w.write(72, viewport.circleZoomPercent, subclass);
+      w.write(74, viewport.displayUcsIcon ? 1 : 0, subclass);
       w.write(90, viewport.status, subclass);
       // body a vektory USS po složkách (110/120/130 …), ne jedna hodnota
       w.writeVector(110, viewport.ucsOrigin, subclass);
@@ -283,6 +304,8 @@ function patchDxfWriter(): void {
       w.writeVector(112, viewport.ucsYAxis, subclass);
       w.write(281, viewport.renderMode, subclass);
       for (const layer of viewport.frozenLayers) w.writeHandle(331, layer);
+      // hranice nepravoúhlého ořezu (B88)
+      if (viewport.boundary) w.writeHandle(340, viewport.boundary);
     };
 }
 

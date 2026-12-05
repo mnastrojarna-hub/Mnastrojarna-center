@@ -21,6 +21,8 @@ export type FeatCtx = {
   warn?: (message: string) => void;
   /** prvek zakládá nové těleso (`body` je prázdné): těleso před prvkem, na kterém se řeší odkazy polohy a osy */
   refBody?: Shape | null;
+  /** QA3-B01: všechna tělesa dílu (aktivní první) – odkazy na entity neaktivních těles (ResolveCtx.bodies) */
+  bodies?: [string, Shape][];
 };
 
 export type FeatBuilder<T extends Feature = Feature> = (f: T, ctx: FeatCtx) => Shape | null | Promise<Shape | null>;

@@ -23,7 +23,11 @@ import { SHRINKAGE, isPlusZ, moldFrame, suggestPartingZ, type CoolingParams, typ
 import type { SectionState } from "./section-plane";
 import type { Settings } from "./settings";
 import type { CadDoc, MeshData, Vec3 } from "./types";
-import { parseSelectCommand, type SelectCmd } from "./agent-select";
+import { SELECTION_WORDS, parseSelectCommand, type SelectCmd } from "./agent-select";
+import { parseCatalog, type CatalogCmd } from "./agent-catalog";
+import { parseSnapCommand, type SnapCmd } from "./agent-sketch-tools";
+import { parseAppCommand, type AppCmd } from "./agent-app";
+import type { SettingsCmd } from "./agent-settings";
 
 /* ───────────────────────── příkazy ───────────────────────── */
 export type DisplayStyle = "shadedEdges" | "shaded" | "wireframe" | "hiddenLine" | "xray";
@@ -42,12 +46,35 @@ export type ApiCmd =
   | { kind: "analyze"; what: "curvature"; show: boolean }
   | { kind: "analyze"; what: "zebra" }
   | { kind: "analyze"; what: "off" }
+  /** SURF-39 (vlna 24 r4): jako tlačítko „Skrýt barvy a hřebeny“ – skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává */
+  | { kind: "analyze"; what: "hide" }
   | { kind: "parting"; dir: Vec3 }
   | { kind: "ejectors"; d?: number; spacing?: number; dir: Vec3; mode: "list" | "holes" | "assembly" }
   | { kind: "cooling"; d?: number; depth?: number; rows?: number; overhang?: number; dir: Vec3; mode: "list" | "part" | "assembly" }
   | { kind: "shrinkage"; pct: number; label?: string }
+  /** vlna 24, kolo 4 (DA-020 až DA-031): ukázka, program dokumentace | příručka | paleta | úvodní obrazovka (agent-app.ts) */
+  | AppCmd
   /** výběr entit textem: vyber F3 E2 [přidat] · vyber nic · vyber (agent-select.ts) */
-  | SelectCmd;
+  | SelectCmd
+  /** přepínače uchopení skicáře: uchopení průsečík vyp · uchopení (výpis) – agent-sketch-tools.ts */
+  | SnapCmd
+  /** a2 (kolo 4): volby karty Zobrazení – promítání, pozadí, ovládání myši (uloží se do Nastavení jako tlačítko pásu) */
+  | { kind: "viewPref"; patch: ViewPrefPatch }
+  /** a2 (kolo 4): filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby = výpis stavu */
+  | { kind: "pickFilter"; filter?: PickFilter; through?: boolean }
+  /** a2 (kolo 4): tlačítko Smazat / klávesa Delete nad aktuálním výběrem (TV-035) */
+  | { kind: "deleteSel" }
+  /** a2 (kolo 4): katalog normálií – hledat, kategorie, oblíbené, nedávné (agent-catalog.ts; provede engine) */
+  | { kind: "catalog"; cmd: CatalogCmd }
+  /** nastavení <klíč> <hodnota> · výpis · výchozí · export · import · zkratka (agent-settings.ts) – provádí engine */
+  | SettingsCmd;
+/** pozadí 3D okna (Zobrazení ▸ Pozadí) */
+export type ViewBg = "blue" | "light" | "dark" | "white";
+/** ovládání myši (Zobrazení ▸ Ovládání myši) */
+export type ViewMouse = "zw3d" | "solidworks" | "simple";
+export type ViewPrefPatch = { ortho?: boolean; bg?: ViewBg; mouse?: ViewMouse; leftDrag?: "window" | "orbit" };
+/** filtr výběru (shodně se SelFilter v components/cad/selection.ts) */
+export type PickFilter = "all" | "feature" | "face" | "edge" | "vertex" | "body" | "component" | "subasm";
 /** operace programu textových příkazů (agent.ts) – provede ji aplikace (agent-api-host.ts) */
 export type ApiOp = { k: "api"; cmd: ApiCmd; line: number };
 
@@ -64,6 +91,8 @@ const num = (t: string) => {
 const set = (...w: string[]) => new Set(w.map(foldWord));
 const AXES: Record<string, Vec3> = { "+x": [1, 0, 0], "-x": [-1, 0, 0], "+y": [0, 1, 0], "-y": [0, -1, 0], "+z": [0, 0, 1], "-z": [0, 0, -1], x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const DIR_WORDS = set("směr", "smer", "direction", "dir", "richtung", "vyhození", "vyhozeni", "pull");
+/** `analýza skrýt` (SURF-39): skryje barvy hran a hřebeny (tlačítko „Skrýt barvy a hřebeny“ v panelu Návaznost a křivost hran) */
+const ANALYZE_HIDE = set("skrýt", "skryj", "hide", "ausblenden", "verbergen");
 const OFF_WORDS = set("vyp", "vypnout", "vypnuto", "off", "none", "zrušit", "zrusit", "ne", "no", "aus", "ausschalten", "nein", "konec");
 const SHOW_WORDS = set("zobrazit", "zobraz", "mapa", "show", "display", "map", "anzeigen", "zeigen", "karte");
 /** číslo na nejvýš `d` desetinných míst bez koncových nul, desetinná čárka (anglicky tečka) */
@@ -185,16 +214,52 @@ const PARTING_ONE = set("trennebene", "teilungsebene", "partingplane", "deliciro
 const EJECTOR_HEADS = set("vyhazovače", "vyhazovace", "vyhazovač", "vyhazovac", "ejectors", "ejector", "ejectorpins", "auswerfer", "auswerferstifte");
 const COOLING_HEADS = set("chlazení", "chlazeni", "chladicí", "chladici", "cooling", "kühlung", "kuehlung", "kuhlung", "kühlkanäle");
 const SHRINK_HEADS = set("smrštění", "smrsteni", "smrštit", "smrstit", "shrinkage", "shrink", "schwindung", "schwund", "schrumpfung");
+/* a2 (kolo 4): volby karty Zobrazení, filtr výběru, Smazat nad výběrem */
+const ORTHO_WORDS = set("pravoúhlá", "pravouhla", "pravoúhlé", "pravouhle", "pravoúhlý", "pravouhly", "ortho", "orthographic", "orthogonal", "orthografisch", "orthogonale", "parallel", "parallelprojektion");
+const PERSP_WORDS = set("perspektiva", "perspektivní", "perspektivni", "perspektivu", "perspective", "persp", "perspektive", "perspektivisch");
+const PROJ_FILLER = set("promítání", "promitani", "projekce", "projection", "projektion", "kamera", "camera");
+const BG_HEADS = set("pozadí", "pozadi", "background", "hintergrund");
+const BG_WORDS: [Set<string>, ViewBg][] = [
+  [set("modré", "modre", "modrošedé", "modrosede", "modrošedý", "modrosedy", "přechod", "prechod", "blue", "gradient", "blau", "verlauf"), "blue"],
+  [set("světlé", "svetle", "světlý", "svetly", "light", "hell"), "light"],
+  [set("grafit", "tmavé", "tmave", "tmavý", "tmavy", "dark", "graphite", "dunkel", "graphit"), "dark"],
+  [set("bílé", "bile", "bílý", "bily", "tisk", "white", "print", "weiß", "weiss", "druck"), "white"],
+];
+const MOUSE_HEADS = set("myš", "mys", "myši", "mysi", "mouse", "maus", "ovládání", "ovladani", "controls", "steuerung");
+const MOUSE_FILLER = set("myš", "mys", "myši", "mysi", "mouse", "maus", "ovládání", "ovladani", "controls", "steuerung");
+const MOUSE_WORDS: [Set<string>, ViewMouse][] = [
+  [set("zw3d"), "zw3d"],
+  [set("solidworks", "sw"), "solidworks"],
+  [set("touchpad", "jednoduché", "jednoduche", "jednoduchá", "jednoducha", "simple", "einfach"), "simple"],
+];
+const FILTER_HEADS = set("filtr", "filter");
+const FILTER_FILLER = set("výběru", "vyberu", "výběr", "vyber", "selection", "select", "auswahl", "na", "to", "auf");
+const FILTER_WORDS: [Set<string>, PickFilter][] = [
+  [set("vše", "vse", "všechno", "vsechno", "all", "alles", "alle"), "all"],
+  [set("prvek", "prvky", "feature", "features", "element", "elemente"), "feature"],
+  [set("plocha", "plochy", "face", "faces", "fläche", "flache", "flaeche", "flächen", "flaechen"), "face"],
+  [set("hrana", "hrany", "edge", "edges", "kante", "kanten"), "edge"],
+  // „body“ = CS body (vrcholy) i EN body (těleso) – záměrně ani jedno (žádný tichý výklad), píše se bod / vrchol / těleso
+  [set("bod", "vrchol", "vrcholy", "vertex", "vertices", "point", "points", "punkt", "punkte", "eckpunkt", "eckpunkte"), "vertex"],
+  [set("těleso", "teleso", "tělesa", "telesa", "tvar", "solid", "solids", "körper", "korper", "koerper"), "body"],
+  [set("komponenta", "komponenty", "component", "components", "komponente", "komponenten"), "component"],
+  [set("podsestava", "podsestavy", "subassembly", "subassemblies", "subasm", "unterbaugruppe", "unterbaugruppen"), "subasm"],
+];
+const THROUGH_WORDS = set("skryté", "skryte", "skrytých", "skrytych", "hidden", "verdeckte", "verdeckt", "verdeckten");
+const ON_WORDS = set("zap", "zapnout", "zapnuto", "ano", "on", "yes", "ein", "einschalten", "ja", "true");
+const DELETE_HEADS = set("smazat", "odstranit", "delete", "remove", "löschen", "loeschen", "entfernen");
 
 const usage = {
   section: () => tr("řez X|Y|Z [poloha] [obráceně] · řez vyp"),
   display: () => tr("zobraz iso|přední|zadní|horní|spodní|levý|pravý · zobraz stínovaný|hrany|drátový|skryté|průhledný · zobraz přizpůsobit"),
   color: () => tr("barva plochy F3 [F5 …] | <pravidlo: horní, +X, válcové…> #rrggbb | červená | výchozí"),
-  analyze: () => tr("analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza vyp"),
+  analyze: () => tr("analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza skrýt · analýza vyp"),
   parting: () => tr("dělicí rovina [směr +Z]"),
   ejectors: () => tr("vyhazovače [Ø 6] [rozteč 60] [směr +Z] [díry|sestava]"),
   cooling: () => tr("chlazení [Ø8] [hloubka 15] [větve 4] [přesah 10] [směr +Z] [díl|sestava]"),
   shrink: () => tr("smrštění 0,5 (%) · smrštění ABS|PP|PA6…"),
+  viewPref: () => tr("zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad"),
+  filter: () => tr("filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr (výpis)"),
 };
 
 /** akce rozšíření (tlačítka bez prvku v historii) + export skici do DXF */
@@ -234,6 +299,12 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   if (!head) return null;
   const pick = parseSelectCommand(tokens);
   if (pick) return pick;
+  const snap = parseSnapCommand(tokens);
+  if (snap) return snap;
+  const cat = parseCatalog(tokens);
+  if (cat) return { kind: "catalog", cmd: cat };
+  const app = parseAppCommand(tokens); // ukázka, program … (agent-app.ts)
+  if (app) return app;
 
   // ── řez ──
   if (SECTION_HEADS.has(head)) {
@@ -265,6 +336,8 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   // ── styl zobrazení (zobraz drátový…); pohledy iso / přední… zůstávají stávajícímu příkazu ──
   if (VIEW_HEADS.has(head)) {
     if (!rest.length || VIEW_NAMES.has(f1)) return null;
+    const vp = parseViewPref(rest);
+    if (vp) return vp;
     const words = rest.map(foldWord).filter((w) => !STYLE_FILLER.has(w));
     let mode: DisplayStyle | "fit" | null = null;
     for (const [ws, m] of STYLE_WORDS) if (words.some((w) => ws.has(w))) {
@@ -277,6 +350,10 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
     if (extra) throw new Error(tr("zobraz: neznámé slovo „{0}“ – {1}", extra, usage.display()));
     return mode === "fit" ? { kind: "fit" } : { kind: "display", mode };
   }
+
+  // ── a2 (kolo 4): filtr výběru (NA-003) a Smazat nad výběrem (TV-035) ──
+  if (FILTER_HEADS.has(head)) return parseFilter(rest);
+  if (DELETE_HEADS.has(head) && rest.length === 1 && SELECTION_WORDS.has(f1)) return { kind: "deleteSel" };
 
   // ── barva plochy ──
   if (COLOR_HEADS.has(head) && FACE_WORDS.has(f1)) {
@@ -312,6 +389,10 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   // ── analýzy ──
   if (ANALYZE_HEADS.has(head)) {
     if (OFF_WORDS.has(f1)) return { kind: "analyze", what: "off" };
+    if (ANALYZE_HIDE.has(f1)) {
+      if (rest.length > 1) throw new Error(tr("analýza skrýt: za příkazem nic nepatří – {0}", usage.analyze()));
+      return { kind: "analyze", what: "hide" };
+    }
     const what = ANALYZE_WHAT.find(([ws]) => ws.has(f1))?.[1];
     if (!what) throw new Error(tr("analýza: neznámý druh „{0}“ – {1}", rest[0] ?? "", usage.analyze()));
     let i = 1;
@@ -401,6 +482,52 @@ export function parseApiCommand(tokens: string[]): ApiCmd | null {
   return null;
 }
 
+/**
+ * a2 (kolo 4, ZO-015/018/019): `zobraz pravoúhlá|perspektiva`, `zobraz pozadí <volba>`, `zobraz myš <volba>` – tytéž
+ * volby jako tlačítka karty Zobrazení (uloží se do Nastavení). Jiný zápis `zobraz …` → null (styl, pohled).
+ */
+function parseViewPref(rest: string[]): ApiCmd | null {
+  const w = rest.map(foldWord).filter((x) => !PROJ_FILLER.has(x));
+  if (!w.length) return null;
+  if (w.length === 1 && ORTHO_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: true } };
+  if (w.length === 1 && PERSP_WORDS.has(w[0])) return { kind: "viewPref", patch: { ortho: false } };
+  if (BG_HEADS.has(w[0])) {
+    const opts = w.slice(1);
+    const hit = BG_WORDS.find(([ws]) => opts.length === 1 && ws.has(opts[0]));
+    if (!hit) throw new Error(tr("zobraz pozadí: {0} – volby: modré | světlé | grafit | bílé", opts.length ? tr("neznámá volba „{0}“", rest.slice(1).join(" ")) : tr("chybí volba")));
+    return { kind: "viewPref", patch: { bg: hit[1] } };
+  }
+  if (MOUSE_HEADS.has(w[0])) {
+    const opts = w.filter((x) => !MOUSE_FILLER.has(x));
+    const hit = MOUSE_WORDS.find(([ws]) => opts.length === 1 && ws.has(opts[0]));
+    if (!hit) throw new Error(tr("zobraz myš: {0} – volby: zw3d (pravé otáčí, prostřední posouvá) | solidworks (prostřední otáčí, Ctrl+prostřední posouvá) | touchpad (levé otáčí, pravé posouvá)", opts.length ? tr("neznámá volba „{0}“", opts.join(" ")) : tr("chybí volba")));
+    // Touchpad = levé tažení otáčí (QA3-U52, jako položka nabídky Ovládání myši)
+    return { kind: "viewPref", patch: hit[1] === "simple" ? { mouse: "simple", leftDrag: "orbit" } : { mouse: hit[1] } };
+  }
+  return null;
+}
+
+/** a2 (kolo 4, NA-003): `filtr [výběru] plocha|hrana|…` · `filtr skryté zap|vyp` · `filtr` (výpis) */
+function parseFilter(rest: string[]): ApiCmd {
+  const w = rest.map(foldWord).filter((x) => !FILTER_FILLER.has(x));
+  if (!w.length) return { kind: "pickFilter" };
+  const out: { kind: "pickFilter"; filter?: PickFilter; through?: boolean } = { kind: "pickFilter" };
+  for (let i = 0; i < w.length; i++) {
+    if (THROUGH_WORDS.has(w[i])) {
+      const v = w[i + 1];
+      if (!v || !(ON_WORDS.has(v) || OFF_WORDS.has(v))) throw new Error(tr("filtr skryté: napište zap nebo vyp (okno vybírá i skryté entity) – {0}", usage.filter()));
+      out.through = ON_WORDS.has(v);
+      i++;
+      continue;
+    }
+    const hit = FILTER_WORDS.find(([ws]) => ws.has(w[i]));
+    if (!hit) throw new Error(tr("filtr: neznámé slovo „{0}“ – {1}", rest.find((r) => foldWord(r) === w[i]) ?? w[i], usage.filter()));
+    if (out.filter && out.filter !== hit[1]) throw new Error(tr("filtr: jen jeden druh entity – {0}", usage.filter()));
+    out.filter = hit[1];
+  }
+  return out;
+}
+
 /* ───────────────────────── výsledky jako text ───────────────────────── */
 const pct = (part: number, total: number) => fix(total > 0 ? (100 * part) / total : 0, 1);
 
@@ -419,10 +546,16 @@ export function thicknessReport(w: { min: number; avg: number; below: number; at
   return tr("Tloušťka stěn: nejtenčí {0} mm{1} · průměr {2} mm · pod limitem {3} mm: {4} % vzorků", fmtN(w.min, 2), w.at ? tr(" u {0}", vecText(w.at)) : "", fmtN(w.avg, 2), fmtN(limit, 2), fix(w.below * 100, 1));
 }
 
-/** Výsledek analýzy křivosti: rozsah 1/mm a nejmenší poloměr zakřivení. */
-export function curvatureReport(c: { min: number; max: number; range: number }): string {
-  const k = Math.max(Math.abs(c.min), Math.abs(c.max));
-  return tr("Křivost: min {0} · max {1} 1/mm{2}", fmtN(c.min, 4), fmtN(c.max, 4), k > 1e-9 ? tr(" (nejmenší poloměr ≈ {0} mm)", fmtN(1 / k, 2)) : tr(" (jen rovinné plochy)"));
+/**
+ * Výsledek analýzy křivosti (TXT-09): rozsah HLAVNÍ křivosti 1/mm, nejmenší poloměr vypuklé plochy a zvlášť nejmenší poloměr
+ * vydutí (díra, vnitřní zaoblení); střední křivost (průměr hlavních – válec R má 1/2R) je označená samostatně.
+ */
+export function curvatureReport(c: { min: number; max: number; range: number; meanMin?: number; meanMax?: number }): string {
+  const radii: string[] = [];
+  if (c.max > 1e-9) radii.push(tr("nejmenší poloměr vypuklé plochy R {0} mm", fmtN(1 / c.max, 2)));
+  if (c.min < -1e-9) radii.push(tr("nejmenší poloměr vydutí R {0} mm", fmtN(-1 / c.min, 2)));
+  const mean = c.meanMin !== undefined && c.meanMax !== undefined ? tr(" · střední křivost min {0} · max {1} 1/mm", fmtN(c.meanMin, 4), fmtN(c.meanMax, 4)) : "";
+  return tr("Hlavní křivost: min {0} · max {1} 1/mm ({2}){3}", fmtN(c.min, 4), fmtN(c.max, 4), radii.length ? radii.join(", ") : tr("jen rovinné plochy"), mean);
 }
 
 /** Síť převedená do rámu formy (u, v, w = směr vyhození) – odhad dělicí roviny počítá v ose w. */
@@ -449,8 +582,13 @@ export function partingPlane(mesh: MeshData, dir: Vec3): { offset: number; perim
     axis !== undefined ? { axis: (["X", "Y", "Z"] as const)[axis], offset: Math.round(p.z * Math.sign(w[axis]) * 1e4) / 1e4, flip: false } : { axis: "Z", offset: Math.round(p.z * 1e4) / 1e4, flip: false, normal: w, origin: [0, 0, 0] };
   return { offset: p.z, perimeter: p.perimeter, section };
 }
-export function partingReport(r: { offset: number; perimeter: number }, dir: Vec3): string {
+export function partingReport(r: { offset: number; perimeter: number }, dir: Vec3, view = true): string {
   if (!(r.perimeter > 0)) return tr("Dělicí rovinu se nepodařilo navrhnout (těleso nemá ve směru {0} žádnou výšku).", dirText(dir));
+  // R4O2-14: bez 3D okna (CLI) se řez neukazuje – text bez „řez zobrazen“, ℹ ui.no-view přidá engine
+  if (!view)
+    return isPlusZ(dir)
+      ? tr("Dělicí rovina: Z = {0} mm (největší obvod průřezu {1} mm)", fmtN(r.offset, 2), fmtN(r.perimeter, 1))
+      : tr("Dělicí rovina kolmo na {0}: {1} mm podél směru (největší obvod průřezu {2} mm)", dirText(dir), fmtN(r.offset, 2), fmtN(r.perimeter, 1));
   return isPlusZ(dir)
     ? tr("Dělicí rovina: Z = {0} mm (největší obvod průřezu {1} mm) – řez zobrazen", fmtN(r.offset, 2), fmtN(r.perimeter, 1))
     : tr("Dělicí rovina kolmo na {0}: {1} mm podél směru (největší obvod průřezu {2} mm) – řez zobrazen", dirText(dir), fmtN(r.offset, 2), fmtN(r.perimeter, 1));
@@ -479,7 +617,9 @@ export function sectionReport(s: SectionState | null, bbox?: [Vec3, Vec3] | null
 }
 
 /* ───────────────────────── nastavení (window.mncad.setSettings) ───────────────────────── */
-export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag"] as const;
+// vlna 24 r4 (SET*, stopa n): všechny volby okna Nastavení kromě jazyka, úložiště a zkratek (ty mají vlastní cestu –
+// `nastavení zkratka …`); stejné klíče čte textový příkaz `nastavení <klíč> <hodnota>` (agent-settings.ts)
+export const AGENT_SETTINGS_KEYS = ["askWhereToSave", "meshQuality", "units", "decimals", "angleDecimals", "defaultMaterial", "author", "sheet", "projection", "tolerance", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "gridStep", "display", "ortho", "showGrid", "bg", "mouse", "leftDrag", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "edgeWidth", "zoomToCursor", "invertZoom", "showConstraints", "recentLimit", "roughness", "edges", "titleTemplate", "titleTemplateDefault", "autoRecompute"] as const;
 export type AgentSettingsKey = (typeof AGENT_SETTINGS_KEYS)[number];
 export type AgentSettingsPatch = Partial<Pick<Settings, AgentSettingsKey>>;
 const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)[]>> = {
@@ -493,9 +633,15 @@ const ENUM_SETTINGS: Partial<Record<AgentSettingsKey, readonly (string | number)
   bg: ["blue", "light", "dark", "white"],
   mouse: ["zw3d", "solidworks", "simple"],
   leftDrag: ["window", "orbit"],
+  edgeWidth: [1, 2],
+  titleTemplate: ["iso7200", "compact", "toolmaker"],
 };
-const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid"]);
-const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance"]);
+const BOOL_SETTINGS = new Set<AgentSettingsKey>(["askWhereToSave", "confirmDelete", "autoExtrude", "autoConstraints", "snapGrid", "ortho", "showGrid", "microTips", "startScreen", "showViewCube", "showTriad", "showChips", "zoomToCursor", "invertZoom", "showConstraints", "autoRecompute"]);
+const TEXT_SETTINGS = new Set<AgentSettingsKey>(["author", "tolerance", "roughness", "edges"]);
+/** hodnoty voleb s výčtem (textový příkaz `nastavení výpis`, chybové hlášky) */
+export const settingsOptions = (k: AgentSettingsKey): readonly (string | number)[] | undefined => (k === "defaultMaterial" ? MATERIALS.map((m) => m.id) : ENUM_SETTINGS[k]);
+export const isBoolSetting = (k: AgentSettingsKey) => BOOL_SETTINGS.has(k);
+export const isTextSetting = (k: AgentSettingsKey) => TEXT_SETTINGS.has(k);
 
 /**
  * Ověří a použije změnu nastavení od agenta. Povolené jsou jen klíče, které mění chování a výstup (ne zkratky, jazyk
@@ -518,6 +664,16 @@ export function applySettingsPatch(cur: Settings, patch: unknown): Settings {
       if (typeof v !== "number" || !(v >= 0) || v > 1000) throw new Error(tr("Nastavení „gridStep“ je krok mřížky skici v mm (0 = automaticky) – zadáno {0}", JSON.stringify(v)));
     } else if (kk === "defaultMaterial") {
       if (!MATERIALS.some((m) => m.id === v)) throw new Error(tr("Nastavení „defaultMaterial“ má hodnoty {0} – zadáno {1}", MATERIALS.map((m) => m.id).join(" | "), JSON.stringify(v)));
+    } else if (kk === "recentLimit") {
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 30) throw new Error(tr("Nastavení „recentLimit“ je celé číslo 1–30 – zadáno {0}", JSON.stringify(v)));
+    } else if (kk === "titleTemplateDefault") {
+      // výchozí pojmenovaná šablona hlavičky: jen uložená (panel Razítko / výkres hlavička uložit), prázdné = žádná
+      const names = (cur.titleTemplates ?? []).map((t) => t.name);
+      if (v === "" || v === null || v === undefined) {
+        next[k] = undefined;
+        continue;
+      }
+      if (typeof v !== "string" || !names.includes(v)) throw new Error(tr("Nastavení „titleTemplateDefault“ je název uložené šablony hlavičky ({0}) nebo prázdný text – zadáno {1}", names.join(" | ") || tr("žádná uložená – výkres hlavička uložit „Název“"), JSON.stringify(v)));
     }
     next[k] = v;
   }

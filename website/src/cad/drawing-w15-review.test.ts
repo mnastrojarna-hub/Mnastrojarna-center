@@ -77,21 +77,21 @@ describe("B8 – přeurčený řetěz, ruční náhradní kóta, seznam se stře
   });
   it("hřídel, funkční všechny články: tolerance 50 a 140 → pomocná (42), žádná „(50-0,1)“; tolerance 50 znovu ✓", async () => {
     const { doc, log } = await runText(`${SHAFT}kótovat funkční 30 3 50 15 42\nvýkres tolerance 50 -0,1\nvýkres tolerance 140 ±0,2`);
-    expect(log.at(-1)).toBe("✓ tolerance ±0,2 → 140±0,2 (přední) – rozměr 140 je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance (42)");
+    expect(log.at(-1)).toBe("✓ tolerance ±0,2 → 140 ±0,2 (přední) – rozměr 140 je nyní funkční; řetěz by byl přeurčený, pomocnou kótou je proto funkční rozměr bez tolerance (42)");
     const st = await statusOf(doc);
     const front = viewLine(st, "přední");
-    expect(front).toContain(" 50-0,1 ");
+    expect(front).toContain(" 50 0/−0,1 "); // vlna 24 (C8): jedna úchylka = úchylky 0/−0,1
     expect(front).toContain("(42)");
-    expect(front).toContain("140±0,2");
+    expect(front).toContain("140 ±0,2");
     expect(front).not.toMatch(/\(50/);
     expect(st).toContain("Funkční rozměry: 30, 3, 50, 15, 140");
     expect(st).not.toContain("uzavřený řetěz");
     // kontrola tolerancí: 50 i 140 tolerované, žádná rada „… ji převede“ na tolerovaný článek
     const tc = await apply(doc, "výkres kontrola tolerancí");
     expect(tc.log.some((l) => l.includes("ji převede"))).toBe(false);
-    expect(tc.log).toContain("  ✓ 50 funkční: a8 50-0,1 (přední)");
+    expect(tc.log).toContain("  ✓ 50 funkční: a8 50 0/−0,1 (přední)");
     const again = await apply(doc, "výkres tolerance 50 -0,1");
-    expect(again.log.at(-1)).toBe("✓ tolerance -0,1 → 50-0,1 (přední)");
+    expect(again.log.at(-1)).toBe("✓ tolerance -0,1 → 50 0/−0,1 (přední)");
   }, 240_000);
   it("vše funkční a tolerované → tolerance celkové délky = ✗ s radou (list se nezmění)", async () => {
     const { doc } = await runText(`${SHAFT}kótovat funkční 30 3 50 15 42\nvýkres tolerance 30 ±0,1\nvýkres tolerance 3 ±0,1\nvýkres tolerance 50 -0,1\nvýkres tolerance 15 ±0,1\nvýkres tolerance 42 ±0,1`);
@@ -103,7 +103,7 @@ describe("B8 – přeurčený řetěz, ruční náhradní kóta, seznam se stře
     const { doc, log } = await runText(`${SHAFT}kótovat funkční 50\nvýkres tolerance 50 -0,1\nkótovat funkční 30 3 50 15 42 140`);
     expect(log).toContain("! řetěz byl přeurčený (funkční byly všechny jeho rozměry) – pomocnou kótou je funkční rozměr bez tolerance 140, tolerovaný 50 zůstává funkční");
     const front = viewLine(await statusOf(doc), "přední");
-    expect(front).toContain(" 50-0,1 ");
+    expect(front).toContain(" 50 0/−0,1 "); // vlna 24 (C8): jedna úchylka = úchylky 0/−0,1
     expect(front).toContain("(140)");
   }, 240_000);
   it("starší dokument s ruční náhradní kótou „50“ u pomocné „(50)“: tolerance převede vygenerovanou a ruční odstraní", async () => {
@@ -112,7 +112,7 @@ describe("B8 – přeurčený řetěz, ruční náhradní kóta, seznam se stře
     expect(viewLine(st0, "přední")).toContain("(50)");
     expect(st0).toMatch(/Duplicity \(1\)/);
     const r1 = await apply(doc, "výkres tolerance 50 -0,1");
-    expect(r1.log.at(-1)).toMatch(/^✓ tolerance -0,1 → 50-0,1 \(přední\) – rozměr 50 je nyní funkční \(pomocnou kótou řetězu je \(42\)\) · odstraněna ruční náhradní kóta 50$/);
+    expect(r1.log.at(-1)).toMatch(/^✓ tolerance -0,1 → 50 0\/−0,1 \(přední\) – rozměr 50 je nyní funkční \(pomocnou kótou řetězu je \(42\)\) · odstraněna ruční náhradní kóta 50$/);
     const st = await statusOf(r1.doc);
     expect(st).toContain("Duplicity: žádné");
     expect(viewLine(st, "přední").match(/50/g)?.length).toBe(1);
@@ -163,7 +163,7 @@ describe("B12 – tabulka děr v kterémkoli pohledu, jeden řádek na polohu, s
     const at = (x: number, y: number) => rows.filter((h) => Math.abs(h.x - x) < 1e-6 && Math.abs(h.y - y) < 1e-6).map((h) => h.label);
     expect(at(20, 20)).toEqual(["Ø8 ⌴Ø14"]);
     expect(at(40, 60)).toEqual(["Ø9"]);
-    expect(at(60, 70)).toEqual(["M8"]);
+    expect(at(60, 70)).toEqual(["M8-6H"]);
     expect(rows.filter((h) => h.label === "Ø8 ⌴Ø14").map((h) => h.tag[0])).toEqual(["B", "B", "B", "B"]);
     expect(res.svg).toContain("M8");
     expect(res.svg).toContain("Ø8 ⌴Ø14");
@@ -214,7 +214,7 @@ describe("Kontrola kót desek: díra zespodu, šikmá díra / skica, kvádry, pr
     const { doc, log } = await runText("nový díl Zespodu\nkvádr 160 120 30 v 0 -120 0\ndíra 9 skrz v 30 -10 30 v 130 -10 30\ndíra 5 hloubka 18 v 12 -100 0 v 50 -110 0 v 110 -110 0 v 148 -100 0 směr 0 0 1 závit M6 hloubka-závitu 12\nvýkres A3 na šířku pohledy přední,horní,pravý,iso skryté ano\nkótovat");
     expect(log.filter((l) => l.includes("vynech"))).toEqual([]);
     const st = await statusOf(doc);
-    expect(viewLine(st, "horní")).toMatch(/4× M6 ↧12( \([A-Z]\))? \/ Ø5 ↧18 \/ ze spodní strany/);
+    expect(viewLine(st, "horní")).toMatch(/4× M6-6H ↧12( \([A-Z]\))? \/ Ø5 ↧18 \/ ze spodní strany/);
     expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
   }, 240_000);
   it("šikmá díra: rada pomocného pohledu se směrem (ne „zapněte pohled —“)", async () => {
@@ -224,12 +224,14 @@ describe("Kontrola kót desek: díra zespodu, šikmá díra / skica, kvádry, pr
     expect(log.some((l) => l.includes("zapněte pohled —"))).toBe(false);
   }, 240_000);
   // vlna 22, bod 18 (vědomá změna): kontrola kót chce i POLOHY prvků – osazení 130 v desce 150 je souměrné, ale na listu
-  // ho nefixuje kóta polohy (10) ani osa souměrnosti → Kontrola kót to poctivě řekne (Chytré kóty polohu osazení nekótují)
-  it("osazená deska ze dvou kvádrů + průchozí okno kvádrem: rozměry kvádrů na listu; chybí jen poloha osazení (X 10)", async () => {
+  // ho nefixovala kóta polohy (10) ani osa souměrnosti → Kontrola kót to poctivě řekla (chybí poloha Kvádr 2 – X 10).
+  // Vlna 24 kolo 8 (k9, RES-INT4-OSAZENI): Chytré kóty souměrné osazení fixují OSOU SOUMĚRNOSTI → list je úplný.
+  it("osazená deska ze dvou kvádrů + průchozí okno kvádrem: rozměry kvádrů na listu; poloha osazení osou souměrnosti", async () => {
     const { doc, log } = await runText("nový díl Osazena\nkvádr 150 120 15 v 0 -120 20\nkvádr 130 120 20 v 10 -120 0\nkvádr 24 12 40 v 60 -50 -2 odebrat\nvýkres A3 na šířku pohledy přední,horní,pravý\nkótovat");
     expect(log.filter((l) => l.includes("vynech"))).toEqual([]);
     const st = await statusOf(doc);
-    expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy 2\/3 – chybí: poloha Kvádr 2 – X 10 · /);
+    expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy 3\/3(?! –)/);
+    expect(st).toMatch(/Poznámky a značky: .*osa souměrnosti/);
     const all = `${viewLine(st, "přední")} ${viewLine(st, "horní")} ${viewLine(st, "pravý")}`;
     for (const v of ["130", "20", "(15)", "24", "12"]) expect(all).toContain(v);
     expect(all).not.toContain("40");
@@ -276,7 +278,7 @@ describe("B5 stav starého řezu, desetinná čárka tolerance, kontrola bez př
     expect(localDecimals("+0.02/-0.01")).toBe("+0,02/-0,01");
     expect(localDecimals("H7/g6")).toBe("H7/g6");
     const { log } = await runText("nový díl S\nkvádr 74,175 82,1825 20\nvýkres A3 pohledy přední,horní,iso\nkótovat\nvýkres tolerance 74.175 -0.005");
-    expect(log.at(-1)).toBe("✓ tolerance -0,005 → 74,175-0,005 (přední)");
+    expect(log.at(-1)).toBe("✓ tolerance -0,005 → 74,175 0/−0,005 (přední)");
     setLang("en");
     try {
       expect(localDecimals("-0,005")).toBe("-0.005");

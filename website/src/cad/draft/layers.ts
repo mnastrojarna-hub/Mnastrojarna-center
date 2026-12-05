@@ -71,6 +71,12 @@ export function setCurrentLayer(m: DraftModel, name: string): DraftModel {
   return { ...m, vars: { ...m.vars, clayer: l.name } };
 }
 
+/** U92: upozornění, když je aktuální hladina vypnutá (nové objekty na ní nebudou vidět); jinak null */
+export function currentLayerWarning(m: DraftModel): string | null {
+  const l = findLayer(m, m.vars.clayer);
+  return l && !l.on ? tr("⚠ aktuální hladina „{0}“ je vypnutá – nové objekty na ní nebudou vidět", l.name) : null;
+}
+
 /** Přejmenuje hladinu včetně odkazů všech entit (model, rozvržení, bloky) a CLAYER. Hladinu 0 a Defpoints nelze. */
 export function renameLayer(m: DraftModel, from: string, to: string): DraftModel {
   const l = findLayer(m, from);

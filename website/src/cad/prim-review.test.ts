@@ -198,7 +198,8 @@ describe("výkres – popisy děr a závitů z primitiv", () => {
   it("vnější závit odkazem i po ose -X dostane popis M20 a délku (dřív chyběl)", async () => {
     for (const t of ["válec 20 50 v 30 0 0\nzávit M20 délka 30 na střed kružnice E3 osa Z", "válec 20 50 osa X\nzávit M20 délka 30 v 50 0 0 osa -X"]) {
       const { missing, calls } = await draw(t, ["front", "top"]);
-      expect(calls, t).toContain("M20");
+      // R11 (vlna 24, stopa t): označení závitu nese třídu ISO 965 (vnější 6g)
+      expect(calls, t).toContain("M20-6g");
       expect(calls, t).toContain("30");
       expect(missing.filter((m) => m.startsWith("M20")), t).toEqual([]);
     }
@@ -212,7 +213,7 @@ describe("výkres – popisy děr a závitů z primitiv", () => {
     expect(r1.calls).toContain("Ø10 skrz");
     expect(r1.missing).toEqual([]);
     r1 = await draw("kvádr 60 40 20\nválec 6,8 16 v 15 20 20 osa -Z odebrat\nzávit M8 délka 12 na střed kružnice E10 osa -Z vnitřní", ["top", "front"]);
-    expect(r1.calls).toContain("M8 ↧12 / Ø6,8 ↧16");
+    expect(r1.calls).toContain("M8-6H ↧12 / Ø6,8 ↧16"); // R11: třída ISO 965 (vnitřní 6H)
     expect(r1.missing).toEqual([]);
     r1 = await draw("kvádr 60 40 20\nválec 6,8 16 v 15 20 20 osa -Z odebrat\nkužel 12 0 6 v 15 20 20 osa -Z odebrat", ["top", "front"]);
     expect(r1.calls).toContain("Ø6,8 ↧16 / ⌵ Ø12 × 90°");

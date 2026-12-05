@@ -7,6 +7,7 @@
  */
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
+import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { motionStatusOf, motionStoreOf } from "../motion-cache";
 import { sourceKey, transformPoint } from "../assembly";
 import { clashStale, countClasses } from "../clash-class";
@@ -15,6 +16,7 @@ import type { DrawingExtras } from "../drawing-agent";
 import type { MateStatus } from "../mates";
 import type { AsmComponent, BuildResult, CadDoc, Vec3 } from "../types";
 import { MATERIALS, massKg } from "@/lib/mesh-metrics";
+import { densityConfirmed } from "../material-designation";
 import { bomPartInfo, type BomPartInfo } from "../bom-model";
 import { asmWorldBox } from "./asm-box";
 import { springCheck } from "./spring-fresh";
@@ -99,15 +101,32 @@ export async function asmStatus(ws: Workspace, kernel: KernelApi, doc: CadDoc, o
   if (doc.kind !== "assembly") return undefined;
   const key = o.key ?? ws.docKey();
   const all = await ensureLeaves(ws, kernel, doc, o);
-  await ensureMateStatus(ws, kernel, doc, key, o);
+  const mst = await ensureMateStatus(ws, kernel, doc, key, o);
   // pružiny: délka ověřená proti dosedacím plochám (vlna 22, bod 7) – řádek „Pružiny:“ ji označí jako odvozenou / rozpor / nezkontrolováno
   const springs = await springCheck(ws, kernel, doc, o);
-  const st = { ...asmStatusOf(ws, doc, key, all), ...(springs ? { springs } : {}) };
+  const st: AsmStatus = { ...asmStatusOf(ws, doc, key, all), ...(springs ? { springs } : {}) };
   if (o.quick) return st;
+  // vazby v konfliktu s důvodem (VER6-SLOT-NACTENI): řádek „Vazby:“ stavu i `kontrola sestava` ho uvedou (jako `sestava vazby`)
+  const why = await mateConflictsOf(ws, kernel, doc, mst, o);
+  if (why.length) st.mateConflicts = why;
   // obálka přesně z těles listových dílů v jádře (vlna 15, B10 – natočené díly by rohy lokálních obálek zvětšily; engine/asm-box.ts);
   // velké importy ze sítě (`approx`); jádro bez obálky (chyba, starší hostitel) = obálka z lokálních obálek dílů
   const env = await asmWorldBox(kernel, doc);
   return env ? { ...st, bbox: env.bbox, ...(env.approx ? { bboxApprox: env.approx } : {}) } : st;
+}
+
+/**
+ * Vazby v konfliktu s důvodem (VER6-SLOT-NACTENI, vlna 24 kolo 10) – asm-agent.ts `storedMateConflicts`, tatáž funkce jako
+ * výpis `sestava vazby`. `status` = stav vazeb dokumentu (ensureMateStatus); bez konfliktu nic nepočítá. Chyba řešiče = [].
+ */
+export async function mateConflictsOf(ws: Workspace, kernel: KernelApi, doc: CadDoc, status: Record<string, MateStatus> | undefined, o: AsmEnvOptions = {}): Promise<NonNullable<AsmStatus["mateConflicts"]>> {
+  if (doc.kind !== "assembly" || !status || !(doc.mates ?? []).some((m) => status[m.id] === "conflict")) return [];
+  try {
+    const { storedMateConflicts } = await import("../asm-agent");
+    return await storedMateConflicts(doc, makeAsmEnv(ws, kernel, o), status);
+  } catch {
+    return [];
+  }
 }
 
 /** stav sestavy z mezipaměti bez stavby (díly musí být postavené – `ensureLeaves`); `key` = klíč dokumentu */
@@ -195,7 +214,9 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   if (doc.kind !== "assembly") {
     const r = await kernel.build(doc).catch(() => null);
     const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
-    return { massKg: r?.metrics ? massKg(r.metrics.volume, mat.density) : undefined };
+    // prvky, které se nepostavily (R21 – otevřený bod výstupu výkresu, kolo 6 R4O1-17)
+    const failed = (await import("../drawing-openpoints")).failedFeatures(doc, r?.status);
+    return { massKg: r?.metrics && densityConfirmed(doc) ? massKg(r.metrics.volume, mat.density) : undefined, ...(failed.length ? { failed } : {}) };
   }
   const leaves = await ensureLeaves(ws, kernel, doc, o);
   const cache = ws.asm.cache;
@@ -210,9 +231,21 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     const boxes = r.ids.map((id) => leavesBox(cache, leaves.filter((l) => l.topId === id && !l.hidden))).filter((b): b is [Vec3, Vec3] => !!b);
     if (bb) balloons.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}) });
   }
+  // starší kopie, jejíž díl v záložce výkres má: R22 ji nepočítá jako „bez výkresu“ (rada je sestava obnovit – vlna 22, bod 22g)
+  // díl v záložce podle otisku kopie (sa – stejnojmenné díly, dvě soukolí „Pastorek m2 z20“)
+  const partOf: PartLookup = (n, w) => ws.findPart(n, w);
+  const partDrawings = [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k);
+  const stale = staleCopies(doc, partOf).map((sc) => staleCopyText(sc));
+  // značky svarů sestavy: pravidla dat + dotyk komponent spoje v poloze dokumentu (vlna 24, kolo 6 – R4O2-5, R4O2-6)
+  const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
+  const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];
   return {
     massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0),
     bom: bom.map(bomItemOf),
     balloons,
+    ...(partDrawings.length ? { partDrawings } : {}),
+    ...(stale.length ? { staleCopies: stale } : {}),
+    partOf,
+    ...(wc ? { weldIssues: welds } : {}),
   };
 }

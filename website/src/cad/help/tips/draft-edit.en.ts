@@ -15,7 +15,7 @@ export default {
     what: "Copies the selected objects to one or more destination points.",
     when: "Repeated holes, slots or features at different places of the drawing.",
     select: "Select objects beforehand or after starting (Enter confirms the selection).",
-    steps: ["Specify the base point.", "Click destination points – each one creates a copy.", "Array = n copies in a row; Enter ends the command."],
+    steps: ["Specify the base point.", "Click destination points – each one creates a copy.", "Array = n copies in a row; Enter ends the command.", "Enter right at the first destination point = use the first point as displacement (copy by the base point x,y)."],
     cmd: "2d copy e3 0,0 50,0 100,0",
   },
   "draft/rotate": {

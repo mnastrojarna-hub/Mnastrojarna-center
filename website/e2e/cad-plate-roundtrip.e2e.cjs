@@ -83,7 +83,9 @@ stav`;
   await p.getByRole('button', { name: /Výkres PDF/ }).click();
   await waitDrawing(p);
   let txt = await drawingText(p);
-  ok(!/2768/.test(txt) && !/0,5×45/.test(txt) && /Rozměry v mm/.test(txt), 'výkres bez zadání neuvádí ISO 2768 ani sražení hran, jen „Rozměry v mm“');
+  // vlna 24 (stopa t, R9a): nový list má výchozí obecné tolerance ISO 2768-mK (Nastavení firmy) – razítko bez nich je neúplné;
+  // sražení hran se dál uvede jen na vyžádání. Buňky razítka mají popisek a hodnotu jako dva texty („Hrany“ / „srazit 0,5×45°“)
+  ok(/ISO 2768-mK/.test(txt) && !/0,5×45/.test(txt) && /Rozměry v mm/.test(txt), 'výkres bez zadání: výchozí ISO 2768-mK, bez sražení hran, „Rozměry v mm“');
   ok(/ČSN 11 423/.test(txt), 'razítko: materiál ČSN 11 423');
   // Chytré kóty: popis díry „2× M6 ↧8“ (značka hloubky je kreslená čarou, číslo hloubky je samostatný text); dřívější „M6 hl. 8“ také platí
   const threadOk = (t) => /M6 hl\. 8/.test(t) || /\d+× M6\b/.test(t);
@@ -97,18 +99,18 @@ stav`;
   ok(/ISO 2768-mK/.test(txt) && !/Hrany:/.test(txt), 'tolerance se uvede jen po vyplnění, hrany zatím ne');
   await aside.getByPlaceholder('např. srazit 0,5×45°').fill('srazit 0,5×45°');
   await waitDrawing(p); await p.waitForTimeout(700); txt = await drawingText(p);
-  ok(/Hrany: srazit 0,5×45°/.test(txt), 'opracování hran se uvede po vyplnění');
+  ok(/^Hrany\nsrazit 0,5×45°$/m.test(txt), 'opracování hran se uvede po vyplnění');
   await aside.locator('[data-title-tol-mode]').selectOption('none');
   await waitDrawing(p); await p.waitForTimeout(700); txt = await drawingText(p);
-  ok(!/2768/.test(txt) && /Hrany: srazit/.test(txt), 'tolerance lze samostatně odstranit, hrany zůstávají');
+  ok(!/2768/.test(txt) && /^Hrany\nsrazit/m.test(txt), 'tolerance lze samostatně odstranit, hrany zůstávají');
   // rychlost: změna razítka nepřepočítává projekce
   const t0 = Date.now();
   await aside.getByPlaceholder('např. srazit 0,5×45°').fill('srazit 1×45°'); // jen text razítka – těleso i projekce z mezipaměti
-  await p.waitForFunction(() => /Hrany: srazit 1×45°/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 60000 });
+  await p.waitForFunction(() => /Hranysrazit 1×45°/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 60000 });
   const dt = Date.now() - t0;
   ok(dt < 1500, `změna textu razítka je rychlá (${dt} ms, těleso i projekce z mezipaměti)`);
   await aside.getByPlaceholder('např. srazit 0,5×45°').fill('srazit 0,5×45°');
-  await p.waitForFunction(() => /Hrany: srazit 0,5×45°/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 60000 });
+  await p.waitForFunction(() => /Hranysrazit 0,5×45°/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 60000 });
   // kontrola kót
   await aside.getByRole('button', { name: /Kontrola kót/ }).click(); await p.waitForTimeout(300);
   const chk = await p.locator('[data-dim-check]').innerText();
@@ -151,7 +153,7 @@ stav`;
   await waitDrawing(r);
   const rt = await drawingText(r);
   ok(/ČSN 11 423/.test(rt), 'příjemce: razítko materiál ČSN 11 423 (zachováno)');
-  ok(/Hrany: srazit 0,5×45°/.test(rt) && !/2768/.test(rt), 'příjemce: opracování hran zachováno, tolerance (smazaná) nepřibyla' + (/Hrany: srazit 0,5×45°/.test(rt) ? '' : ' ← ' + rt.split('\n').filter((l) => /Rozměry v mm|Hrany|ČSN/.test(l)).join(' | ')));
+  ok(/^Hrany\nsrazit 0,5×45°$/m.test(rt) && !/2768/.test(rt), 'příjemce: opracování hran zachováno, tolerance (smazaná) nepřibyla' + (/^Hrany\nsrazit 0,5×45°$/m.test(rt) ? '' : ' ← ' + rt.split('\n').filter((l) => /Rozměry v mm|Hrany|ČSN/.test(l)).join(' | ')));
   ok(/Kalit 58/.test(rt) && threadOk(rt), 'příjemce: text a závitová anotace zachovány' + (/Kalit 58/.test(rt) ? '' : ' (text chybí)') + (threadOk(rt) ? '' : ' (M6 chybí)'));
   const st2 = await r.evaluate(() => window.mncad.status());
   ok(Math.abs(volumeOf(st2) - vol0) < 0.01 && /materiál ČSN 11 423/.test(st2), `příjemce: shodný objem ${volumeOf(st2)} cm³ a materiál`);
@@ -179,7 +181,9 @@ stav`;
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 60000 }), p.getByRole('button', { name: /STEP AP214/ }).click()]);
   ok(/\.step$/.test(dl.suggestedFilename()), `export z nabídky bez dialogu: stažen ${dl.suggestedFilename()}`);
   await p.waitForTimeout(800);
-  ok(/Export STEP[^\n]*hotov/.test(await p.locator('body').innerText()), 'stav exportu je zobrazen (hotov + název a velikost)');
+  // vlna 24 (stopa e, d616430e): stav exportu říká, co se se souborem stalo – „… vygenerováno a předáno prohlížeči ke stažení:
+  // <název> (<velikost>)“ (bez dialogu), „… uloženo: …“ s místem z dialogu; dřív „Export STEP hotov: …“
+  ok(/Export STEP[^\n]*(vygenerováno a předáno prohlížeči ke stažení|uloženo): [^\n]*\.step \(\d+ k?B\)/.test(await p.locator('body').innerText()), 'stav exportu je zobrazen (předáno ke stažení + název a velikost)');
 
   ok(errs.length === 0 && errs2.length === 0, 'bez JS chyb ' + [...errs, ...errs2].join(' | '));
   await b.close();

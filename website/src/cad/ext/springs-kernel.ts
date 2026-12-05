@@ -7,6 +7,7 @@ import * as r from "replicad";
 import { tr } from "../i18n";
 import { isValidShape } from "../check";
 import { interpolateCurve } from "../spline-occ";
+import { exactSpringEdges, SPRING_EDGE_DEV } from "./springs-exact";
 import { coilDeriv, coilPoint, discSection, TRANSITION, type CoilSpec, type PathPiece, type SpringPieces } from "../springs";
 import type { Vec3 } from "../types";
 import type { Shape } from "./registry";
@@ -61,8 +62,11 @@ function helixEdge(s: CoilSpec, hx: { a: number; b: number; pitch: number }): r.
   return w.rotate((s.hand * hx.a * 180) / Math.PI, [0, 0, 0], [0, 0, 1]).translate([0, 0, z0]) as unknown as r.Edge;
 }
 
-/** Drát (kruh průměru d) tažený po kusech dráhy; konce kusů, které se míjejí o < 1e-6 mm, se sjednotí. */
-export function sweepWire(pieces: (PathPiece & { helix?: { a: number; b: number; pitch: number } })[], d: number, spec?: CoilSpec): Shape {
+/**
+ * Drát (kruh průměru d) tažený po kusech dráhy; konce kusů, které se míjejí o < 1e-6 mm, se sjednotí. `tol` (xb kolo 8) =
+ * přesnost aproximace plochy tažení (výchozí jádra 1e-4 mm) – jen pro opakování stavby broušených konců s přesnějšími hranami.
+ */
+export function sweepWire(pieces: (PathPiece & { helix?: { a: number; b: number; pitch: number } })[], d: number, spec?: CoilSpec, tol?: number): Shape {
   if (!pieces.length) throw new Error(tr("Pružina nemá dráhu drátu."));
   const edges: r.Edge[] = [];
   let prevEnd: Vec3 | null = null;
@@ -85,9 +89,28 @@ export function sweepWire(pieces: (PathPiece & { helix?: { a: number; b: number;
   const start = pieces[0].pts[0];
   const t0 = unit(pieces[0].ders[0]);
   const profile = r.assembleWire([r.makeCircle(d / 2, start, t0)]);
-  const s = r.genericSweep(profile, spine, { transitionMode: "right" }, false) as Shape;
+  const s = tol ? pipeSweep(profile, spine, tol) : (r.genericSweep(profile, spine, { transitionMode: "right" }, false) as Shape);
   if (!(r.measureVolume(s) > 0)) throw new Error(tr("Drát pružiny se nepodařilo vytáhnout po dráze."));
   return s;
+}
+
+/** tažení jako `genericSweep` (pravý roh, bez korekce profilu, těleso) s danou přesností aproximace plochy */
+function pipeSweep(profile: r.Wire, spine: r.Wire, tol: number): Shape {
+  const oc = r.getOC() as unknown as {
+    BRepOffsetAPI_MakePipeShell: new (w: unknown) => { SetTransitionMode(m: unknown): void; SetTolerance(a: number, b: number, c: number): void; Add(p: unknown, c: boolean, k: boolean): void; Build(): void; MakeSolid(): boolean; Shape(): unknown; delete(): void };
+    BRepBuilderAPI_TransitionMode: { BRepBuilderAPI_RightCorner: unknown };
+  };
+  const b = new oc.BRepOffsetAPI_MakePipeShell(spine.wrapped);
+  try {
+    b.SetTransitionMode(oc.BRepBuilderAPI_TransitionMode.BRepBuilderAPI_RightCorner);
+    b.SetTolerance(tol, tol, 1e-2);
+    b.Add(profile.wrapped, false, false);
+    b.Build();
+    b.MakeSolid();
+    return r.cast(b.Shape() as never) as unknown as Shape;
+  } finally {
+    b.delete();
+  }
 }
 
 /**
@@ -98,6 +121,20 @@ export function sweepWire(pieces: (PathPiece & { helix?: { a: number; b: number;
 export function compressionSolid(s: CoilSpec): Shape {
   const pieces = compressionPieces(s);
   if (!s.ground) return sweepWire(pieces, s.d, s);
+  // xb kolo 8 (RES7-XV-PRUZINA): průsečnice dosedacích rovin s tažením dostanou přesné hrany (ext/springs-exact) – jinak
+  // STEP broušené pružiny po zpětném načtení přesnou kontrolou neprojde; nestačí-li to, stavba se zopakuje s přesnějším tažením
+  const first = exactSpringEdges(groundSolid(s, pieces));
+  if (first.dev <= SPRING_EDGE_DEV) return first.shape;
+  try {
+    const again = exactSpringEdges(groundSolid(s, pieces, 1e-7));
+    if (again.dev < first.dev) return again.shape;
+  } catch {
+    /* přesnější tažení se nepovedlo – první stavba */
+  }
+  return first.shape;
+}
+
+function groundSolid(s: CoilSpec, pieces: ReturnType<typeof compressionPieces>, sweepTol?: number): Shape {
   const B = s.R * 2 + s.d * 4;
   const slab = () => r.makeBaseBox(2 * B, 2 * B, s.L) as Shape;
   if (pieces.length >= 3) {
@@ -106,9 +143,9 @@ export function compressionSolid(s: CoilSpec): Shape {
       const last = pieces[pieces.length - 1];
       const j1 = first.pts[first.pts.length - 1];
       const j2 = last.pts[0];
-      const e1 = sweepWire([first], s.d, s).intersect(slab()) as Shape;
-      const e2 = sweepWire([last], s.d, s).intersect(slab()) as Shape;
-      const mid = sweepWire(pieces.slice(1, -1), s.d, s);
+      const e1 = sweepWire([first], s.d, s, sweepTol).intersect(slab()) as Shape;
+      const e2 = sweepWire([last], s.d, s, sweepTol).intersect(slab()) as Shape;
+      const mid = sweepWire(pieces.slice(1, -1), s.d, s, sweepTol);
       const tol = Math.max(1e-5, s.d * 1e-5);
       const cap = (f: r.Face, j: Vec3) => f.geomType === "PLANE" && Math.hypot(f.center.x - j[0], f.center.y - j[1], f.center.z - j[2]) < tol;
       const faces = [...e1.faces.filter((f) => !cap(f, j1)), ...mid.faces.filter((f) => !cap(f, j1) && !cap(f, j2)), ...e2.faces.filter((f) => !cap(f, j2))];
@@ -118,14 +155,16 @@ export function compressionSolid(s: CoilSpec): Shape {
       /* sešití se nepovedlo – průnik celé pružiny */
     }
   }
-  return sweepWire(pieces, s.d, s).intersect(slab()) as Shape;
+  return sweepWire(pieces, s.d, s, sweepTol).intersect(slab()) as Shape;
 }
 
 export const piecesSolid = (sp: SpringPieces): Shape => sweepWire(sp.pieces, sp.d);
 
 /** Sloupec talířových pružin: `ns` talířů střídavě, v každém `np` talířů v sobě; od z = 0. */
 export function discStackSolid(o: { De: number; Di: number; t: number; h0: number; ns: number; np: number }): Shape {
-  let acc: Shape | null = null;
+  // QA3-U13: každý talíř je samostatné těleso (složený tvar, ne sjednocení) – paralelně vrstvené talíře se dřív slily
+  // do jednoho solidu (dotyk plochou), sériové zůstaly oddělené; kusovník i manipulace potřebují každý talíř zvlášť
+  const discs: Shape[] = [];
   let z = 0;
   for (let i = 0; i < o.ns; i++) {
     const up = i % 2 === 0;
@@ -133,13 +172,12 @@ export function discStackSolid(o: { De: number; Di: number; t: number; h0: numbe
       const prof = discSection({ De: o.De, Di: o.Di, t: o.t, h0: o.h0, z: z + j * o.t, up });
       let pen = r.draw(prof[0]);
       for (const p of prof.slice(1)) pen = pen.lineTo(p);
-      const disc = pen.close().sketchOnPlane("XZ").revolve([0, 0, 1]) as Shape;
-      acc = acc ? (acc.fuse(disc) as Shape) : disc;
+      discs.push(pen.close().sketchOnPlane("XZ").revolve([0, 0, 1]) as Shape);
     }
     z += o.h0 + o.np * o.t;
   }
-  if (!acc) throw new Error(tr("Sloupec talířových pružin je prázdný."));
-  return acc;
+  if (!discs.length) throw new Error(tr("Sloupec talířových pružin je prázdný."));
+  return discs.length === 1 ? discs[0] : (r.makeCompound(discs as never) as unknown as Shape);
 }
 
 /** Natočení z osy +Z do `axis` a posun do `at`. */

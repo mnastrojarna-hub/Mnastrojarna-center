@@ -64,12 +64,12 @@ describe("w15 integrace – tabulka děr (díra + výkres)", () => {
     const at = (x: number, y: number) => res.holes!.find((h) => Math.abs(h.x - x) < 1e-6 && Math.abs(h.y - y) < 1e-6);
     expect(at(20, 20)?.label).toBe("Ø8 ⌴Ø14");
     expect(at(20, 20)?.steps).toEqual([14]);
-    expect(at(60, 70)?.label).toBe("M8");
-    expect(at(60, 70)?.thread).toBe("M8");
+    expect(at(60, 70)?.label).toBe("M8-6H"); // R11 (vlna 24): označení s toleranční třídou
+    expect(at(60, 70)?.thread).toBe("M8-6H");
     const line = holeLine(await statusOf(doc));
     expect(line).toMatch(/^Tabulka děr \(pohled horní, 10\): /);
     expect(line).toMatch(/B\d Ø8 ⌴Ø14 \[20; 20\]/);
-    expect(line).toMatch(/M8 Ø6,8 \[60; 70\]/);
+    expect(line).toMatch(/M8-6H Ø6,8 \[60; 70\]/);
     expect(line).not.toMatch(/[A-Z]\d+ Ø14 \[/); // zahloubení není samostatná díra
   }, 240_000);
 });

@@ -163,7 +163,7 @@ export const EDIT_STATE = {
   arrPolarN: 6,
   arrFill: 360,
   /** MATCHPROP – přenášené vlastnosti */
-  match: { color: true, layer: true, linetype: true, ltscale: true, lineweight: true, transparency: true, text: true, polyline: true, dim: true, hatch: true } as Record<string, boolean>,
+  match: { color: true, layer: true, linetype: true, ltscale: true, lineweight: true, transparency: true, text: true, polyline: true, dim: true, hatch: true, spacing: false, mask: false, horigin: false } as Record<string, boolean>,
 };
 
 export type EditState = typeof EDIT_STATE;
@@ -338,14 +338,17 @@ export function previewXf(c: CmdCtx, ids: string[], m: Affine): NewEntity[] {
  */
 type StepRec = { old: DraftEntity | null; idx?: number; wasCreated?: boolean };
 export class Steps {
-  private stack: { put: Map<string, StepRec> }[] = [];
+  private stack: { put: Map<string, StepRec>; n: number }[] = [];
   private cur: Map<string, StepRec> | null = null;
+  /** kolik výsledků příkazu vrátil poslední Zpět – souhrn příkazu je odečte (U71) */
+  undone = 0;
   constructor(private c: CmdCtx) {}
   begin() {
     this.cur = new Map();
   }
-  commit() {
-    if (this.cur && this.cur.size) this.stack.push({ put: this.cur });
+  /** uzavře krok; `n` = kolik výsledků krok přinesl do souhrnu příkazu (Zpět ho vrátí v `undone`) */
+  commit(n = 0) {
+    if (this.cur && this.cur.size) this.stack.push({ put: this.cur, n });
     this.cur = null;
   }
   private note(id: string) {
@@ -390,6 +393,7 @@ export class Steps {
   /** vrátí poslední krok; false = není co vracet */
   undo(): boolean {
     const s = this.stack.pop();
+    this.undone = s?.n ?? 0;
     if (!s) return false;
     for (const [id, r] of [...s.put.entries()].reverse()) {
       const now = this.c.tx.get(id);

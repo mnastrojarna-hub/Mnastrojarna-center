@@ -9,7 +9,7 @@
 → Chytré kóty (řetězově): 4 kót a popisů – horní 3, přední 1 · očekávaných rozměrů 4 – výsledek po vyhodnocení listu níže
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 → razítko: číslo „MN-1“, kreslil „AI“ – výsledek po vyhodnocení listu níže
-ℹ řádek 13: list List 1: přesunuto do razítka – „Ra=1,6“ → drsnost „Ra 1,6“ (údaje razítka se nepíšou jako poznámka)
+ℹ řádek 13: list List 1: přesunuto do razítka – „Ra=1,6“ → drsnost „Ra 1,6“ (místo výchozí „Ra 3,2“) (údaje razítka se nepíšou jako poznámka)
 ℹ řádek 14: list List 1: přesunuto do razítka – „Brunýrovat“ → povrchová úprava „Brunýrovat“ (údaje razítka se nepíšou jako poznámka)
 ℹ řádek 15: list List 1: přesunuto do razítka – „CHT 0,8 mm“ → tepelné zpracování „CHT 0,8 mm“ (údaje razítka se nepíšou jako poznámka)
 ℹ řádek 16: list List 1: přesunuto do razítka – „Nátěr šedý“ → povrchová úprava „Brunýrovat“ (rozpor – ponecháno) (údaje razítka se nepíšou jako poznámka)
@@ -35,12 +35,12 @@ Id (výkres upravit / smazat / značka na <id>): a1 osa souměrnosti (horní) ·
 Duplicity: žádné
 Kontrola kót: velikosti 4/4 · polohy 2/2 · tolerance neověřeny (funkční prvky nevyznačeny)
 Polohy děr: kóty od hran (horní) – na listu 2/2
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska · číslo MN-1 · kreslil AI · revize A · datum ?.?.???? · materiál 1.2379
 Revize (1): A ?.?.???? „Ø9 → Ø10“ (AI)
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
 Další pole razítka: tepelné zpracování „CHT 0,8 mm“ · povrchová úprava „Brunýrovat“ · drsnost „Ra 1,6“
-Údaje razítka (technické, v buňkách): tepelné zpracování „CHT 0,8 mm“ · tvrdost — · povrchová úprava „Brunýrovat“ · hrany — · nepředepsané „ISO 2768-mK“ · drsnost „Ra 1,6“ · technický pás razítka +10 mm (4 polí)
+Údaje razítka (technické, v buňkách): tepelné zpracování „CHT 0,8 mm“ · tvrdost — · povrchová úprava „Brunýrovat“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 1,6“ · technický pás razítka +10 mm (5 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 2/8

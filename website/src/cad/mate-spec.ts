@@ -2,6 +2,7 @@
  * Zadávání pokročilých a mechanických vazeb (panel sestavy i textové příkazy): které entity vazba potřebuje (plochy, hrany,
  * vrcholy – postupně a, b, c, d), na které komponentě, jaké hodnoty a výchozí hodnoty z geometrie. Čisté funkce.
  */
+import { tr } from "./i18n";
 import type { FaceGeo, KinMateType, PendingMate } from "./mates";
 import type { MateRef, MateType } from "./types";
 
@@ -104,7 +105,7 @@ export const KIN_SPEC: Record<KinMateType, KinSpec> = {
   },
   rack: {
     group: "mechanical",
-    hint: "Otočení pastorku posune hřeben (posuv na otáčku = π · roztečný průměr)",
+    hint: "Otočení pastorku posune hřeben (posuv na otáčku = π · roztečný průměr – zadejte posuv, nebo roztečný průměr). Vazba určuje jen převod: hřeben veďte další vazbou (Rovnoběžně, Drážka, Šířka), jinak se může natočit a uhnout",
     params: [{ key: "value", label: "Posuv hřebenu na otáčku", suffix: "mm", step: 1 }],
     flip: "Obrácený směr",
     slots: [{ key: "a", side: "self", kinds: AXIS, label: "Osa pastorku" }, { key: "b", side: "target", kinds: ["plane", "line", "cylinder"], label: "Hřeben – rovina zubů nebo hrana ve směru pohybu" }],
@@ -118,13 +119,13 @@ export const KIN_SPEC: Record<KinMateType, KinSpec> = {
   },
   cam: {
     group: "mechanical",
-    hint: "Zdvihátko (rovina, váleček, koule, hrot) zůstává v dotyku s plochou vačky",
+    hint: "Zdvihátko (rovina, váleček, koule, hrot) zůstává v dotyku s plochou vačky. Vazba hlídá jen dotyk vybraných ploch, ne kolize s ostatními plochami – zdvihátko veďte další vazbou (Souosost, Drážka) a mechanismus ověřte kontrolou kolizí",
     params: [],
     slots: [{ key: "a", side: "self", kinds: ["plane", "cylinder", "sphere", "vertex"], label: "Zdvihátko – rovina, váleček, koule nebo vrchol" }, { key: "b", side: "target", kinds: ["face"], label: "Plocha vačky" }],
   },
   universal: {
     group: "mechanical",
-    hint: "Kardanův kloub: natočení výstupního hřídele podle vstupního (tan θ2 = tan θ1 / cos β)",
+    hint: "Kardanův kloub: natočení výstupního hřídele podle vstupního (tan θ2 = tan θ1 / cos β, β = úhel os). Použitelný rozsah β je 0–45°; čím blíž 90°, tím nerovnoměrnější přenos, při kolmých osách (β = 90°) se otáčení nepřenáší (singulární poloha) a vazba se nevytvoří",
     params: [],
     slots: [{ key: "a", side: "self", kinds: AXIS, label: "Vstupní hřídel (osa)" }, { key: "b", side: "target", kinds: AXIS, label: "Výstupní hřídel (osa)" }],
   },
@@ -166,6 +167,26 @@ export function slotCompOk(p: PendingMate, s: SlotSpec, compId: string): boolean
   return true;
 }
 
+/**
+ * U115 (vlna 24): „Změnit“ u jednoho kroku zruší jen ten krok – ostatní výběry zůstanou, pokud jsou dál přípustné (stejná cílová
+ * komponenta). Dřív změna 1. výběru smazala i 2. a 3.
+ */
+export function resetSlot(p: PendingMate, key: SlotKey): Partial<PendingMate> {
+  return { [key]: undefined, skip: (p.skip ?? []).filter((k) => k !== key) };
+}
+
+/** Výběr entity kroku `key`: pozdější výběry, které už nejsou přípustné (jiná cílová komponenta), se zruší – ostatní zůstanou. */
+export function pickSlot(p: PendingMate, key: SlotKey, ref: MateRef): Partial<PendingMate> {
+  const next: PendingMate = { ...p, [key]: ref };
+  const out: Partial<PendingMate> = { [key]: ref };
+  if (!isKinMode(p.mode)) return out;
+  for (const s of KIN_SPEC[p.mode].slots) {
+    const r = next[s.key];
+    if (s.key !== key && r && !slotCompOk(next, s, r.compId)) out[s.key] = undefined;
+  }
+  return out;
+}
+
 /** Je rozpracovaná vazba připravená k vytvoření? (vybrané povinné kroky; Zámek = vybraná cílová komponenta) */
 export function pendingReady(p: PendingMate): boolean {
   if (!isKinMode(p.mode)) return false;
@@ -173,6 +194,85 @@ export function pendingReady(p: PendingMate): boolean {
   if (nextSlot(p)) return false;
   if (kinHasLimits(p.mode)) return p.min !== undefined || p.max !== undefined;
   return true;
+}
+
+const sameRef = (x?: MateRef, y?: MateRef) => !!x && !!y && x.compId === y.compId && (x.leaf ?? "") === (y.leaf ?? "") && x.face === y.face && (x.ent ?? "") === (y.ent ?? "");
+const crossLen = (a: number[], b: number[]) => Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+/** vzdálenost bodu `p` od přímky (o, n) */
+const lineDist = (p: number[], o: number[], n: number[]) => {
+  const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+  const l = Math.hypot(n[0], n[1], n[2]) || 1;
+  return crossLen(d, n) / l;
+};
+
+/**
+ * Přípustnost vybraných entit vazby před uložením (vlna 24, B94, U117): Šířka potřebuje dvě RŮZNÉ, ROVNOBĚŽNÉ a ne-souplošné
+ * stěny drážky (a u dvou ploch jazýčku totéž), Drážka dva různé konce s nenulovou vzdáleností os. `geo` = geometrie entity
+ * v souřadnicích její komponenty (obě stěny / oba konce jsou na téže komponentě). null = v pořádku.
+ */
+export function kinRefIssue(type: MateType, refs: Partial<Record<SlotKey, MateRef>>, geo: (k: SlotKey) => FaceGeo | null): string | null {
+  const pair = (k1: SlotKey, k2: SlotKey, what: string): string | null => {
+    if (!refs[k1] || !refs[k2]) return null;
+    if (sameRef(refs[k1], refs[k2])) return tr("vazba Šířka: {0} – obě jsou tatáž plocha; vyberte dvě různé protilehlé rovnoběžné plochy", what);
+    const g1 = geo(k1);
+    const g2 = geo(k2);
+    if (!g1 || !g2 || g1.kind !== "plane" || g2.kind !== "plane") return null;
+    if (crossLen(g1.normal, g2.normal) > 1e-4) return tr("vazba Šířka: {0} nejsou rovnoběžné – vyberte dvě protilehlé rovnoběžné plochy", what);
+    const n = g1.normal;
+    const gap = Math.abs((g2.origin[0] - g1.origin[0]) * n[0] + (g2.origin[1] - g1.origin[1]) * n[1] + (g2.origin[2] - g1.origin[2]) * n[2]);
+    if (gap < 1e-6) return tr("vazba Šířka: {0} leží v jedné rovině – vyberte dvě protilehlé rovnoběžné plochy", what);
+    return null;
+  };
+  if (type === "width") return pair("b", "d", tr("stěny drážky")) ?? pair("a", "c", tr("plochy jazýčku"));
+  if (type === "universal" && refs.a && refs.b) {
+    // U126 (vlna 24): kolmé osy = singularita kardanu (výstup se neotáčí) – nevytvářet „zelenou“ vazbu bez přenosu
+    const gA = geo("a");
+    const gB = geo("b");
+    if (gA && gB) {
+      const c = Math.abs(gA.normal[0] * gB.normal[0] + gA.normal[1] * gB.normal[1] + gA.normal[2] * gB.normal[2]) / (Math.hypot(...gA.normal) * Math.hypot(...gB.normal) || 1);
+      if (c < Math.cos((89 * Math.PI) / 180))
+        return tr("vazba Kardan: osy hřídelů svírají {0}° – u kolmých os se otáčení nepřenáší (singulární poloha). Natočte hřídele tak, aby úhel os byl nejvýš 45° (použitelný rozsah), a vazbu vytvořte znovu", Math.round((Math.acos(Math.min(1, c)) * 180) / Math.PI));
+    }
+  }
+  if (type === "slot" && refs.b && refs.c) {
+    const gB = geo("b");
+    const gC = geo("c");
+    if (sameRef(refs.b, refs.c) || (gB && gC && lineDist(gC.origin, gB.origin, gB.normal) < 1e-6))
+      return tr("vazba Drážka: oba konce drážky jsou tatáž plocha (osy splývají) – vyberte dva různé konce s nenulovou vzdáleností os");
+  }
+  return null;
+}
+
+/** Druhy vazeb, u kterých „Otočit (flip)“ nic neznamená (U120, vlna 24) – tlačítko se u nich nenabízí. */
+const NO_FLIP = new Set<MateType>(["fixed", "perpendicular", "coincident", "width", "path", "slot", "hinge", "lock", "limitAngle", "cam", "universal"]);
+export const mateHasFlip = (t: MateType) => !NO_FLIP.has(t);
+
+/**
+ * Přípustnost hodnoty pokročilé vazby (vlna 24, B98 / B99): stejné pravidlo při vytvoření, editaci v seznamu vazeb i v textovém
+ * příkazu. Ozubení = kladný poměr (smysl otáčení jen přepínačem), Hřeben a Šroub = nenulový posuv / stoupání. null = v pořádku.
+ */
+export function kinValueIssue(type: MateType, v: number | undefined): string | null {
+  if (v === undefined) return null;
+  if (!Number.isFinite(v)) return tr("Hodnota musí být číslo.");
+  if (type === "gear" && v <= 0)
+    return tr("Převodový poměr musí být kladné číslo (2 = kolo A se otočí dvakrát, než se B otočí jednou). Smysl otáčení nastavte zaškrtnutím „Stejný smysl otáčení“, ne znaménkem.");
+  if (type === "rack" && v === 0) return tr("Posuv hřebenu na otáčku nesmí být 0 – hřeben by se nepohnul. Zadejte π · roztečný průměr pastorku (záporná hodnota obrátí směr posuvu).");
+  if (type === "screw" && v === 0) return tr("Stoupání nesmí být 0 – matice by se po šroubu neposouvala. Levý závit zvolte zaškrtnutím, ne nulou.");
+  return null;
+}
+
+/**
+ * Přípustnost mezí (vlna 24, U118 / U119): minimum nesmí být větší než maximum; úhlová mez se měří jako neorientovaný úhel
+ * ploch / os 0–180° (záporné úhly a úhly nad 180° nemají význam). null = v pořádku.
+ */
+export function kinLimitsIssue(type: MateType, min: number | undefined, max: number | undefined): string | null {
+  if (type !== "limitDistance" && type !== "limitAngle") return null;
+  if (type === "limitAngle")
+    for (const v of [min, max])
+      if (v !== undefined && (v < 0 || v > 180))
+        return tr("Úhlová mez {0}° je mimo rozsah – úhel ploch / os se měří bez znaménka od 0° do 180°. Zadejte meze v tomto rozsahu.", v);
+  if (min !== undefined && max !== undefined && min > max) return tr("Minimum {0} je větší než maximum {1} – zadejte min ≤ max.", min, max);
+  return null;
 }
 
 /** Nepovinný krok přeskočit (Závěs bez dosedacích rovin vynechá obě, Šířka s čepem 2. plochu jazýčku). */

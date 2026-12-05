@@ -57,7 +57,7 @@ export type GeneralTol =
 /** Pole razítka (klíč v `DrawingDoc.meta` / DrawingMeta). */
 export type TitleFieldKey =
   | "name" | "number" | "author" | "checkedBy" | "approvedBy" | "revision" | "date" | "material" | "stock" | "quantity"
-  | "heatTreatment" | "hardness" | "surfaceTreatment" | "tolerance" | "angleTol" | "chamferTol" | "edges" | "roughness" | "customer" | "project"
+  | "heatTreatment" | "hardness" | "surfaceTreatment" | "tolerance" | "angleTol" | "chamferTol" | "geoTol" | "edges" | "roughness" | "customer" | "project"
   | "company" | "note";
 
 /** Buňka šablony: pole razítka nebo údaj listu (firma / logo, promítání, měřítko, formát, hmotnost, list). */
@@ -173,11 +173,11 @@ const TEMPLATES: Record<TitleTemplate, TemplateDef> = {
 export const titleTemplateOf = (meta: Pick<DrawingMeta, "template"> | undefined): TitleTemplate => (meta?.template && meta.template in TEMPLATES ? meta.template : "iso7200");
 
 /** technické údaje razítka (R1): pořadí a poměr šířky buněk technického pásu */
-export const TECH_KEYS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "tolerance", "angleTol", "chamferTol", "roughness"] as const;
-const TECH_WEIGHT: Record<(typeof TECH_KEYS)[number], number> = { heatTreatment: 1.25, hardness: 0.85, surfaceTreatment: 1.1, edges: 1.05, tolerance: 1.3, angleTol: 0.75, chamferTol: 0.75, roughness: 0.85 };
+export const TECH_KEYS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "tolerance", "geoTol", "angleTol", "chamferTol", "roughness"] as const;
+const TECH_WEIGHT: Record<(typeof TECH_KEYS)[number], number> = { heatTreatment: 1.25, hardness: 0.85, surfaceTreatment: 1.1, edges: 1.05, tolerance: 1.3, geoTol: 1.05, angleTol: 0.75, chamferTol: 0.75, roughness: 0.85 };
 /** výška technického pásu razítka [mm] */
 export const TECH_ROW_H = 10;
-type TechMeta = Partial<Pick<DrawingMeta, "template" | "heatTreatment" | "hardness" | "surfaceTreatment" | "edges" | "tolerance" | "tolTable" | "angleTol" | "chamferTol" | "roughness">>;
+type TechMeta = Partial<Pick<DrawingMeta, "template" | "heatTreatment" | "hardness" | "surfaceTreatment" | "edges" | "tolerance" | "tolTable" | "angleTol" | "chamferTol" | "geoTol" | "roughness">>;
 /** vyplněná technická pole, která šablona v buňkách nemá (ta dostanou technický pás) */
 export function techStripKeys(meta: TechMeta | undefined): string[] {
   const def = TEMPLATES[titleTemplateOf(meta)];
@@ -428,6 +428,18 @@ export function fitText(s: string, w: number, h: number, size: number, bold = fa
 // ---------------------------------------------------------------- hodnoty polí
 
 const fmtNum = (n: number) => (Math.round(n * 100) / 100).toLocaleString(cadLocale());
+/**
+ * Hmotnost do razítka a kusovníku (Q-U10): pod 0,1 kg v gramech („3 g“, „0,4 g“), pod 1 kg na 3 místa – nenulová hmotnost
+ * nesmí vypadat jako „0 kg“.
+ */
+export function fmtMass(kg: number): string {
+  const a = Math.abs(kg);
+  if (a > 0 && a < 0.1) {
+    const g = kg * 1000;
+    return `${(Math.round(g * (Math.abs(g) < 10 ? 10 : 1)) / (Math.abs(g) < 10 ? 10 : 1) || (g < 0 ? -0.1 : 0.1)).toLocaleString(cadLocale())} g`;
+  }
+  return `${(a < 1 ? Math.round(kg * 1000) / 1000 : Math.round(kg * 100) / 100).toLocaleString(cadLocale())} kg`;
+}
 
 /** popisek pole razítka (cs; překlad přes tr) */
 export function fieldLabel(k: string): string {
@@ -449,6 +461,7 @@ export function fieldLabel(k: string): string {
     case "tolerance": return tr("Nepředepsané tolerance");
     case "angleTol": return tr("Tolerance úhlů");
     case "chamferTol": return tr("Tolerance sražení");
+    case "geoTol": return tr("Obecné geometrické tolerance");
     case "edges": return tr("Hrany");
     case "customer": return tr("Zákazník");
     case "project": return tr("Projekt");
@@ -479,7 +492,7 @@ export function fieldValue(k: string, meta: DrawingMeta, ctx: TitleCtx): string 
     case "revision": return titleRevision(meta) || "–";
     case "scale": return ctx.scaleLabel;
     case "format": return ctx.sheet;
-    case "mass": return meta.massKg != null ? `${fmtNum(meta.massKg)} kg` : "—";
+    case "mass": return meta.massKg != null ? fmtMass(meta.massKg) : "—";
     case "sheet": return `${meta.sheetIndex ?? 1}/${meta.sheetCount ?? 1}`;
     case "quantity": {
       const q = s(meta.quantity);
@@ -763,7 +776,7 @@ export function nearestAci(hex: string): number {
 // ---------------------------------------------------------------- nový list a výpis
 
 /** údaje razítka, které nový list převezme z aktivního (šablona, logo, firma, zákazník, projekt, schválil …) */
-export const INHERITED_TITLE: (keyof DrawingMeta)[] = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "edges", "roughness"];
+export const INHERITED_TITLE: (keyof DrawingMeta)[] = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
 export function inheritTitle(cur: Partial<DrawingMeta>): Partial<DrawingMeta> {
   const out: Record<string, unknown> = {};
   for (const k of INHERITED_TITLE) if (cur[k] !== undefined) out[k] = cur[k];

@@ -11,11 +11,11 @@
  */
 import { aciRgb, hexRgb } from "../colors";
 import { add, boxOf, mul, rot90, xfDet, xfInv, xfMul, xfPt, xfUniform, xfVec, type Affine, type Box } from "../geom";
-import { entityPrims, kindOf, type ByBlockStyle, type KindCtx, type Prim, type Seg } from "../kinds";
+import { entityBox, entityPrims, kindOf, type ByBlockStyle, type KindCtx, type Prim, type Seg } from "../kinds";
 import { isVisible, layerVisible, resolveStyle } from "../layers";
 import { dashPolyline } from "../linetypes";
 import type { DraftEntity, DraftLayout, DraftModel, Vec2 } from "../model";
-import { spatialIndex } from "../spatial";
+import { inListOrder, spatialIndex } from "../spatial";
 import { extents } from "../status";
 import { isViewportInner, vpDrawList } from "./kinds";
 import { findLayout, parseSheet, printableRect, sheetRect } from "./sheets";
@@ -30,10 +30,10 @@ export type PlotItem =
   /** výplň (sudo-liché pravidlo) */
   | { k: "fill"; cmds: PathCmd[]; color: RGB }
   /** text: počátek účaří, vektory os textu (X včetně šířkového faktoru, Y včetně sklonu) pro výšku verzálek 1 */
-  | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string }
+  | { k: "text"; p: Vec2; x: Vec2; y: Vec2; h: number; s: string; color: RGB; font: string; bold?: boolean }
   | { k: "clip"; poly: Vec2[] }
   | { k: "unclip" };
-export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string };
+export type PlotPage = { w: number; h: number; items: PlotItem[]; name: string; scale: number; ratio: string; /** U108: počet viditelných objektů modelu, které přesahují papír (oříznuté / vynechané) */ outside?: number };
 export type PlotStyle = "color" | "mono" | "gray";
 export type PlotOpts = {
   style?: PlotStyle;
@@ -212,14 +212,14 @@ function clipInf(p: Vec2, d: Vec2, ray: boolean, b: Box): [Vec2, Vec2] | null {
 function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<typeof resolveStyle>, color: RGB) {
   const lw = c.lw ? st.lineweight : 0.1;
   if (prim.k === "path") {
-    if (prim.width && prim.width > 0) {
-      c.out.push({ k: "stroke", cmds: segsToCmds(prim.segs, prim.closed, fr.xf), color, lw: prim.width * xfScale(fr.xf), cap: "butt" });
-      return;
-    }
+    // křivka se šířkou: tloušťka = šířka, typ čáry platí i pro ni (B81 – DASHED se šířkou byl v SVG / PDF souvislý)
+    const wide = !!(prim.width && prim.width > 0);
+    const w = wide ? prim.width! * xfScale(fr.xf) : lw;
+    const cap = wide ? "butt" : "round";
     const lt = st.linetype;
     const dashed = lt && lt.pattern.length && !lt.pattern.every((x) => x > 0);
     if (!dashed) {
-      c.out.push({ k: "stroke", cmds: segsToCmds(prim.segs, prim.closed, fr.xf), color, lw, cap: "round" });
+      c.out.push({ k: "stroke", cmds: segsToCmds(prim.segs, prim.closed, fr.xf), color, lw: w, cap });
       return;
     }
     const scale = st.ltscale * fr.lt;
@@ -229,7 +229,7 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
       for (const [a, b] of dashes) cmds.push({ k: "M", p: a }, { k: "L", p: b });
       for (const p of dots) cmds.push({ k: "M", p }, { k: "L", p });
     }
-    if (cmds.length) c.out.push({ k: "stroke", cmds, color, lw, cap: "round" });
+    if (cmds.length) c.out.push({ k: "stroke", cmds, color, lw: w, cap });
   } else if (prim.k === "inf") {
     const seg = clipInf(xfPt(fr.xf, prim.p), xfVec(fr.xf, prim.dir), prim.ray, c.page);
     if (seg) c.out.push({ k: "stroke", cmds: [{ k: "M", p: seg[0] }, { k: "L", p: seg[1] }], color, lw, cap: "round" });
@@ -244,7 +244,7 @@ function emitPrim(c: Ctx, e: DraftEntity, prim: Prim, fr: Frame, st: ReturnType<
     if (!prim.s) return;
     const d0: Vec2 = [Math.cos(prim.rot), Math.sin(prim.rot)];
     const y0 = add(rot90(d0), mul(d0, Math.tan(prim.oblique || 0)));
-    c.out.push({ k: "text", p: xfPt(fr.xf, prim.p), x: mul(xfVec(fr.xf, d0), prim.wf || 1), y: xfVec(fr.xf, y0), h: prim.h, s: prim.s, color, font: prim.font });
+    c.out.push({ k: "text", p: xfPt(fr.xf, prim.p), x: mul(xfVec(fr.xf, d0), prim.wf || 1), y: xfVec(fr.xf, y0), h: prim.h, s: prim.s, color, font: prim.font, ...(prim.bold ? { bold: true } : {}) });
   } else if (prim.k === "mark") {
     const p = xfPt(fr.xf, prim.p);
     const mode = c.model.vars.pdmode;
@@ -285,7 +285,7 @@ function emitViewport(c: Ctx, vp: DViewport, fr: Frame) {
     const list = vpDrawList(c.model, vp);
     const inv = xfInv(vpXf(vp));
     const mb = boxOf(pg.map((p) => xfPt(inv, p)));
-    const cand = spatialIndex(list, c.kctx).query(mb);
+    const cand = inListOrder(list, spatialIndex(list, c.kctx).query(mb));
     c.out.push({ k: "clip", poly: pg.map((p) => xfPt(fr.xf, p)) });
     const lt = (c.ps ? unitMm(c.model) : vp.scale) * fr.lt;
     const sub: Frame = { xf, lt, byBlock: { color: 7, linetype: "Continuous", lineweight: c.model.vars.lwdefault }, layer0: null, depth: fr.depth + 1 };
@@ -363,11 +363,21 @@ export function plotModel(model: DraftModel, opts: PlotOpts = {}): PlotPage {
   const page: Box = { x0: 0, y0: 0, x1: pg.w, y1: pg.h };
   const c = newCtx(model, page, opts);
   const win: Box = { x0: (0 - xf[4]) / k, y0: (0 - xf[5]) / k, x1: (pg.w - xf[4]) / k, y1: (pg.h - xf[5]) / k };
-  const cand = spatialIndex(model.entities, c.kctx).query(win);
+  const cand = inListOrder(model.entities, spatialIndex(model.entities, c.kctx).query(win));
   if (opts.window) c.out.push({ k: "clip", poly: [xfPt(xf, [ex.x0, ex.y0]), xfPt(xf, [ex.x1, ex.y0]), xfPt(xf, [ex.x1, ex.y1]), xfPt(xf, [ex.x0, ex.y1])] });
   for (const e of cand) emitEntity(c, e, { xf, lt: k, byBlock: null, layer0: null, depth: 0 });
   if (opts.window) c.out.push({ k: "unclip" });
-  return { w: pg.w, h: pg.h, items: c.out, name: "Model", scale: k, ratio: ratioLabel(k / um) };
+  // U108: pevné měřítko – kolik viditelných objektů nevejde celých na papír
+  let outside = 0;
+  if (typeof opts.ratio === "number" && !opts.window) {
+    const tol = 1e-6 * Math.max(1, Math.abs(win.x1 - win.x0), Math.abs(win.y1 - win.y0));
+    for (const e of model.entities) {
+      if (!isVisible(model, e)) continue;
+      const b = entityBox(e, c.kctx);
+      if (b && (b.x0 < win.x0 - tol || b.y0 < win.y0 - tol || b.x1 > win.x1 + tol || b.y1 > win.y1 + tol)) outside++;
+    }
+  }
+  return { w: pg.w, h: pg.h, items: c.out, name: "Model", scale: k, ratio: ratioLabel(k / um), ...(outside ? { outside } : {}) };
 }
 
 /** délka cesty (úsečky + Bézierovy oblouky numericky) – pomůcka pro testy a kontrolu měřítka */

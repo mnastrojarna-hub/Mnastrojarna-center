@@ -13,7 +13,10 @@
 //  6) etapa G2 (22a, 22d): ⚠ thread.tip-tangent / thread.no-reach místo ✓ (prohlížeč = CLI), „m18 x 1,5 … šroubovice“,
 //     kontrola přesně (Geometrie „· přesná kontrola“, D vcheck=exact), formulář Závit (Provedení, ⚠ ISO 261), čip platnosti
 //  6d) 22d fáze 2: formulář Tažení po šroubovici – čísla z katalogu živě (data-ext-derived)
-//  7c) 22a fáze 2: STEP závitu šroubovicí → ⚠ out.reload-invalid (text = CLI, lišta exportu z menu), nikdy „věrná kopie“
+//  7c) 22a fáze 2: STEP, který po načtení přesnou kontrolou neprojde → ✗ out.reload-invalid (text = CLI, lišta exportu z menu),
+//      nikdy „věrná kopie“. Vlna 24 kolo 8 (xa): vzorek je synteticky poškozený STEP (e2e/lib/step-damage.cjs – jedna hrana
+//      kvádru záměrně mimo plochy), otevřený a znovu exportovaný; dřív skutečné díly, které zápis STEP postupně opravil
+//      (závit šroubovicí do x2, setback do x3a, zaoblený kužel do kola 8 xa)
 //  7) etapa G3 (22c): objemový export bez tělesa – text v prohlížeči = CLI (✗ out.no-solid, nikdy „věrná kopie“ bez tělesa),
 //     export z menu Soubor ▸ STEP / STL ukáže tutéž hlášku ([data-export-check] error / warn / ok), panel „Objem –“
 // Spuštění: E2E_BASE=http://localhost:3532 node e2e/cad-w22-g.e2e.cjs <složka pro výstupy>
@@ -21,6 +24,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { damageStepEdge } = require('./lib/step-damage.cjs');
 const S = (process.argv[2] || '/tmp/e2e-w22-g').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
@@ -351,35 +355,80 @@ const start = async (p, url) => {
     await g.waitForTimeout(1500);
     const go = await menuExport(/STEP AP214 \(\.step\)/);
     ok(go.level === 'ok' && /věrná kopie modelu/.test(go.text) && /těles: 1/.test(go.text), '7b: GUI export STEP platného tělesa → ✓ věrná kopie (těles: 1)');
-    // 7c) 22a (fáze 2, falešná zelená): závit šroubovicí – soubor STEP po zpětném načtení přesnou kontrolou neprojde (nezávislá
-    //     kontrola souboru valid(exact)=false) → ⚠ out.reload-invalid v textu (prohlížeč = CLI) i v liště exportu z menu, nikdy „věrná kopie“
-    const THREAD = 'nový díl "Čep S"\nválec 18 30\nzávit M18×1,5 délka 20 v 0 0 10 šroubovice';
-    const rFull = norm(await runFresh(THREAD + '\nexport step', { protocol: 'full' }));
-    const rCli = norm(cli(THREAD + '\nexport step', ['--full']));
+    // 7c) 22a (fáze 2, falešná zelená): soubor STEP po zpětném načtení přesnou kontrolou neprojde (nezávislá kontrola souboru
+    //     valid(exact)=false) → ✗ out.reload-invalid v textu (prohlížeč = CLI) i v liště exportu z menu, nikdy „věrná kopie“.
+    // Vlna 24 kolo 8 (xa, RES7-XV-KUZEL – vědomá změna): zaoblený kužel už projde (vřetenový anuloid zapsán přesně), stejně
+    // jako dřív závit (x2) a setback (x3a). Vzorek proto už není skutečný díl, ale ZÁMĚRNĚ poškozený soubor: kvádr z CLI,
+    // jedna jeho rovná hrana nahrazená „cik-cak“ lomenou čarou (e2e/lib/step-damage.cjs; čtečka ji z 23 vzorků uzná, přesná
+    // kontrola mezi nimi ne) – zůstane vadný, ať se zápis STEP zlepší jakkoli. Soubor se otevře (prohlížeč importFile, CLI
+    // --open) a exportuje znovu: brána rozhoduje o souboru, jak ho načte příjemce.
+    const dmgOut = fs.mkdtempSync(path.join(S, 'dmg-'));
+    spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', dmgOut, '--formats', 'none'], { input: 'nový díl "Kvádr V"\nkvádr 40 30 20\nexport step "kvadr"', encoding: 'utf8', env: { ...process.env, MNCAD_LANG: 'cs' } });
+    const DMG = damageStepEdge(fs.readFileSync(path.join(dmgOut, 'kvadr.step'), 'utf8'));
+    ok(!!DMG, '7c: synteticky poškozený STEP kvádru připraven (e2e/lib/step-damage.cjs)');
+    const DMG_FILE = S + 'kvadr-poskozeny.step';
+    fs.writeFileSync(DMG_FILE, DMG || '');
+    const openDmg = (q) => q.evaluate(([n, t]) => window.mncad.importFile({ name: n, text: t }), ['kvadr-poskozeny.step', DMG]);
+    const rFull = norm(await (async () => {
+      const q = await fresh();
+      try {
+        await openDmg(q);
+        await q.evaluate(() => window.mncad.idle());
+        return await q.evaluate(() => window.mncad.run('export step', { protocol: 'full' }));
+      } finally {
+        await q.context().close();
+      }
+    })());
+    const rCli = norm(cli('export step', ['--full', '--open', DMG_FILE]));
     fs.writeFileSync(S + 'w22g-22a-reload-browser.txt', rFull + '\n');
     fs.writeFileSync(S + 'w22g-22a-reload-cli.txt', rCli + '\n');
-    const rl = (t) => linesOf(t, /^⚠ L\d+ out\.reload-invalid /)[0] || '';
-    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE přesnou kontrolou platnosti/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ⚠ out.reload-invalid v prohlížeči = CLI, žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
-    await g.evaluate((t) => window.mncad.run(t), THREAD);
+    // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA – vědomá změna): out.reload-invalid je ✗ (úroveň chyba), ne ⚠
+    const rl = (t) => linesOf(t, /^✗ L\d+ out\.reload-invalid /)[0] || '';
+    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(rl(rFull)) && /vadných ploch 2 z 6/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ✗ out.reload-invalid v prohlížeči = CLI (2 z 6), žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
+    await openDmg(g);
+    await g.evaluate(() => window.mncad.idle());
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
     const gr = await menuExport(/STEP AP214 \(\.step\)/);
-    ok(gr.level === 'warn' && /NEPROJDE přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP závitu šroubovicí → ⚠ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
+    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP poškozeného souboru → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
     await g.screenshot({ path: S + 'w22g-22a-export-reload.png' });
     // 7d) 22i / 22c (kolo 7): „✓ výkres PDF“ nad ⚠ listu – zápis výkresu s nálezem listu je ℹ „zapsáno, nálezy níže“ (prohlížeč =
     //     CLI); řádek `přísně` = přísný úsek: soubor výkresu s nálezem se nezapíše (žádný F, files=0), čistý list je ✓
-    const DRAW = 'nový díl "Deska D"\nkvádr 60 40 10\nvýkres A4\nvýkres export pdf';
+    // vlna 24 (stopa t, R9a): nový list má nepředepsané tolerance ISO 2768-mK z Nastavení, takže holý kvádr už ⚠ „Výkres nemá
+    // nepředepsané tolerance“ nedá (list je čistý) a zrušení tolerancí je u agenta ✗ R9 s odmítnutým exportem. ⚠ listu, který
+    // zápis nese, dává (jako vitest w22/greens-g) číselná ± na lícovaném Ø (R10): ⚠ drawing.fit-nonstandard u příkazu tolerance
+    // a ⚠ drawing.warning u exportu; přísný úsek s výjimkou fit-nonstandard zastaví až na nálezu exportu (soubor nezapsán)
+    const DRAW = 'nový díl "Deska D"\nkvádr 60 40 10\ndíra 20 skrz v 30 20 10\nvýkres A4\nvýkres tolerance Ø20 ±0,01\nvýkres export pdf';
     const dFull = norm(await runFresh(DRAW, { protocol: 'full' }));
     const dCli = norm(cli(DRAW, ['--full']));
     fs.writeFileSync(S + 'w22g-22i-drawing-browser.txt', dFull + '\n');
     fs.writeFileSync(S + 'w22g-22i-drawing-cli.txt', dCli + '\n');
-    const dl = (t) => linesOf(t, /^ℹ L4 msg\.note "Deska D": výkres PDF: /)[0] || '';
-    ok(/– zapsáno, nálezy níže$/.test(dl(dFull)) && dl(dFull) === dl(dCli) && !/^✓ L4 výkres PDF/m.test(dFull) && /^⚠ L4 drawing\.warning "Deska D": Výkres nemá nepředepsané tolerance/m.test(dFull), '7d: výkres s ⚠ listu → zápis ℹ „zapsáno, nálezy níže“, ne ✓ (prohlížeč = CLI): ' + dl(dFull).slice(0, 120));
-    const sCliD = norm(cli('přísně\n' + DRAW, ['--full']));
-    const sFullD = norm(await runFresh('přísně\n' + DRAW, { protocol: 'full' }));
-    ok(/^MNCAD\/1 STOP /.test(sCliD) && !/^F pdf /m.test(sCliD) && /files=0/.test(sCliD) && /^⚠ L5 drawing\.warning "Deska D": soubor nezapsán \(přísný režim zastaví běh\) – Výkres nemá/m.test(sCliD) && /soubor nezapsán \(přísný režim zastaví běh\)/.test(sFullD) && !/výkres PDF: /.test(sFullD), '7d: `přísně` + výkres s ⚠ → STOP, soubor nezapsán (CLI files=0, prohlížeč bez řádku zápisu)');
+    const dl = (t) => linesOf(t, /^ℹ L6 msg\.note "Deska D": výkres PDF: /)[0] || '';
+    const FIT = /číselná tolerance na lícovaném průměru \(R10\)/;
+    ok(/– zapsáno, nálezy níže$/.test(dl(dFull)) && dl(dFull) === dl(dCli) && !/^✓ L6 výkres PDF/m.test(dFull) && linesOf(dFull, /^⚠ L6 drawing\.warning "Deska D": /).some((l) => FIT.test(l)) && linesOf(dCli, /^⚠ L6 drawing\.warning "Deska D": /).some((l) => FIT.test(l)), '7d: výkres s ⚠ listu → zápis ℹ „zapsáno, nálezy níže“, ne ✓ (prohlížeč = CLI): ' + dl(dFull).slice(0, 120));
+    const sCliD = norm(cli('přísně kromě drawing.fit-nonstandard\n' + DRAW, ['--full']));
+    const sFullD = norm(await runFresh('přísně kromě drawing.fit-nonstandard\n' + DRAW, { protocol: 'full' }));
+    ok(/^MNCAD\/1 STOP /.test(sCliD) && /stop=L7:drawing\.warning/.test(sCliD) && !/^F pdf /m.test(sCliD) && /files=0/.test(sCliD) && /^⚠ L7 drawing\.warning "Deska D": soubor nezapsán \(přísný režim zastaví běh\) – a3 Ø20 skrz ±0,01: číselná tolerance/m.test(sCliD) && /soubor nezapsán \(přísný režim zastaví běh\)/.test(sFullD) && !/výkres PDF: /.test(sFullD), '7d: `přísně` + výkres s ⚠ → STOP, soubor nezapsán (CLI files=0, prohlížeč bez řádku zápisu)');
+    // bez výjimky zastaví přísný běh už ⚠ příkazu tolerance (R10) – ani tehdy se výkres nezapíše
+    const sCliT = norm(cli('přísně\n' + DRAW, ['--full']));
+    ok(/^MNCAD\/1 STOP /.test(sCliT) && /stop=L6:drawing\.fit-nonstandard/.test(sCliT) && /files=0/.test(sCliT) && !/výkres PDF: /.test(sCliT), '7d: `přísně` bez výjimky → STOP na ⚠ tolerance (R10), výkres nezapsán');
     const cCli = norm(cli('přísně\nnový díl "Deska D"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nvýkres export pdf', ['--full']));
     ok(/^✓ L6 výkres PDF: /m.test(cCli) && /^F pdf /m.test(cCli) && !/STOP/.test(cCli), '7d: čistý list v přísném úseku → ✓ zápisu a soubor (F pdf)');
+    // 7e) kolo 7 (oponentura): vyhodnocení listu s nálezem u exportu není „✓ … bez nálezů“ (ℹ s řádkem exportu, prohlížeč = CLI);
+    //     `přísně kromě drawing.warning` + dokument bez listu: STOP na ⚠ drawing.default-sheet a soubor se NEZAPÍŠE (dřív F pdf, files=1)
+    //     vlna 24: nález, který list hlásí až u exportu, dává (místo zrušeného ⚠ nepředepsaných tolerancí) konflikt třídy materiálu
+    //     (⚠ material.class-conflict je nález exportu výkresu – vitest w22/r3w-material-export)
+    const MAT = 'nový díl "Deska D"\nkvádr 60 40 10\nmateriál ČSN 11 423\nmateriál nerez\nvýkres A4\nvýkres export pdf';
+    const mFull = norm(await runFresh(MAT, { protocol: 'full' }));
+    const mCli = norm(cli(MAT, ['--full']));
+    fs.writeFileSync(S + 'w22g-22i-sheet-note-cli.txt', mCli + '\n');
+    const sheetNote = /^ℹ L5 msg\.note "Deska D": výkres: list „List 1“ vyhodnocen – nálezy listu hlásí řádek 6$/m;
+    ok(sheetNote.test(mFull) && sheetNote.test(mCli) && /^ℹ L6 msg\.note "Deska D": výkres PDF: .* – zapsáno, nálezy níže$/m.test(mCli) && /^⚠ L6 material\.class-conflict "Deska D": PDF: /m.test(mFull) && !/vyhodnocen bez nálezů/.test(mFull) && !/vyhodnocen bez nálezů/.test(mCli), '7e: list s ⚠ u exportu → ℹ „nálezy listu hlásí řádek 6“, žádné ✓ listu (prohlížeč i CLI)');
+    const BARE = 'přísně kromě drawing.warning\nnový díl "Deska E"\nkvádr 60 40 10\nvýkres export pdf';
+    const eCli = norm(cli(BARE, ['--full']));
+    const eFull = norm(await runFresh(BARE, { protocol: 'full' }));
+    fs.writeFileSync(S + 'w22g-22c-default-sheet-cli.txt', eCli + '\n');
+    ok(/^MNCAD\/1 STOP /.test(eCli) && /stop=L4:drawing\.default-sheet/.test(eCli) && !/^F pdf /m.test(eCli) && /files=0/.test(eCli) && /^ℹ L4 msg\.note "Deska E": soubor nezapsán \(přísný režim zastaví běh\) – dokument zatím nemá výkres/m.test(eCli) && /soubor nezapsán \(přísný režim zastaví běh\) – dokument zatím nemá výkres/.test(eFull) && !/výkres PDF: /.test(eFull), '7e: `přísně kromě drawing.warning` bez listu → STOP drawing.default-sheet, soubor nezapsán (CLI files=0, prohlížeč bez zápisu)');
     await gc.close();
   }
 

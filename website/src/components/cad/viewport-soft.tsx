@@ -10,7 +10,7 @@
 import { cadLocale, tr } from "@/cad/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { sectionPlane } from "@/cad/section-plane";
-import { fitSoftCam, newSoftCam, softCamOnModel, type SoftCam } from "@/cad/soft-cam";
+import { fitSoftCam, newSoftCam, softCamOnModel, wheelZoomFactor, type SoftCam } from "@/cad/soft-cam";
 import { buildPickIndex, edgeNear, edgeSnaps, itemEdgePolyline, pickAt, projectPoint, snapNear, softHintSteps, surfaceAt, type PickItem, type SoftHint, type SoftPickIndex } from "@/cad/soft-pick";
 import { entityCandidates, findOnScreen, type ProbeQuery } from "@/cad/screen-probe"; // testovací háček screenOf (bod 20, kolo 7)
 import { basisOf, hexToRgb, orbitAngles, screenToWorld, softBounds, softRender, type RGB, type SoftViewName } from "@/cad/soft-render";
@@ -23,6 +23,7 @@ import { attachBoxDrag } from "./box-drag-3d";
 import { boxPreviewText, boxSpecFor, buildBoxScene, dragAction, queryBox, type BoxSceneOf, type DragAction } from "./box-pick-3d";
 import type { AsmView, DisplayMode, Section } from "./viewport";
 import { bodyOpacity, capModule, softCapStyles } from "@/cad/section-cap";
+import { useListHint } from "./list-hint";
 
 /** Co se má vykreslit – stejná data, jaká dostává 3D okno. */
 export type SoftScene = {
@@ -32,6 +33,13 @@ export type SoftScene = {
   /** barva tělesa (#rrggbb) */
   color?: string;
   faceColors?: Record<number, string>;
+  /** barvy vrcholů 0…1 (mapa křivosti, tloušťky stěny, úkosů, odchylek) – vlna 24 r3: i bez WebGL */
+  vertexColors?: Float32Array | null;
+  /**
+   * čáry a body nad modelem (stopa bodu pohybové studie, osa motoru) – vlna 24 r3, QA-3 MOT-UI-003: kreslí se navrch
+   * jako ve 3D okně (červeně, bez zakrytí modelem)
+   */
+  overlay?: { lines: [Vec3, Vec3][]; points: Vec3[] } | null;
   display?: DisplayMode;
   section?: Section;
   /** skryté těleso dílu */
@@ -40,6 +48,11 @@ export type SoftScene = {
   dark?: boolean;
   /** kolo 7: průhlednost tělesa dílu (1 = neprůhledné, tlačítko Průhledné = 0,35) – shodně se 3D oknem */
   bodyOpacity?: number;
+  /** Nastavení → Vzhled / Myš (SETV-014, SETV-018, B49): síla hran 1 / 2, osový kříž, přiblížení ke kurzoru, obrácené kolečko */
+  edgeWidth?: 1 | 2;
+  showTriad?: boolean;
+  zoomToCursor?: boolean;
+  invertZoom?: boolean;
 };
 
 /** podíl plátna, který model po přizpůsobení zabere (zbytek je místo na tlačítka a popisky) */
@@ -103,7 +116,7 @@ export function sceneItems(sc: SoftScene, points?: Float32Array | null): PickIte
   for (const [k, v] of Object.entries(sc.faceColors ?? {})) fc[Number(k)] = hexToRgb(v);
   // kolo 7: průhlednost tělesa dílu (tlačítko Průhledné) jako ve 3D okně; styl Průhledný 0,3
   const op = sc.display === "xray" ? 0.3 : (sc.bodyOpacity ?? 1);
-  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
+  return [{ vertices: m.vertices, triangles: m.triangles, normals: m.normals, lines: m.lines, faceGroups: m.faceGroups, edgeGroups: m.edgeGroups, points: points ?? null, faceColors: fc, vertexColors: sc.vertexColors && sc.vertexColors.length === m.vertices.length ? sc.vertexColors : null, color: hexToRgb(sc.color), opacity: op < 1 ? op : null }];
 }
 
 /** Zvýraznění ploch, těles a komponent (výběr, entita pod kurzorem, plochy formuláře) – barvy ploch a sítí. */
@@ -188,7 +201,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const fcKey = JSON.stringify(scene.faceColors ?? {});
   const points = pick?.vertices ?? null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const baseItems = useMemo(() => sceneItems(scene, points), [scene.mesh, scene.assembly, scene.color, fcKey, scene.hidden, points, scene.display, scene.bodyOpacity]);
+  const baseItems = useMemo(() => sceneItems(scene, points), [scene.mesh, scene.assembly, scene.color, fcKey, scene.hidden, points, scene.display, scene.bodyOpacity, scene.vertexColors]);
   /** čela řezu komponent sestavy (vlna 22) – stav pro e2e a diagnostiku: počet a barvy výplně v pořadí komponent */
   const capInfo = useMemo(() => {
     if (!scene.assembly || !scene.section || scene.display === "wireframe") return null;
@@ -203,9 +216,12 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const sel = useMemo(() => pick?.selection ?? [], [pick?.selection]);
   const selFaces = legacy ? (pick?.selectedFaces ?? []) : [];
   const hoverFaceOk = !!hover && (hover.kind === "face" || hover.kind === "body" || hover.kind === "component");
-  const faceKey = [sel.filter((s) => s.kind === "face" || s.kind === "body" || s.kind === "component").map(selKey).join(","), selFaces.join(","), legacy && pickMode !== "edges" ? lhover.face : -1, hoverFaceOk ? selKey(hover!) : ""].join("|");
+  const listHint = useListHint();
+  const listHintRef = useRef(listHint);
+  listHintRef.current = listHint;
+  const faceKey = [listHint?.kind === "face" ? listHint.index : -1, sel.filter((s) => s.kind === "face" || s.kind === "body" || s.kind === "component").map(selKey).join(","), selFaces.join(","), legacy && pickMode !== "edges" ? lhover.face : -1, hoverFaceOk ? selKey(hover!) : ""].join("|");
   const items = useMemo(
-    () => highlightItems(baseItems, { sel, hover: hoverFaceOk ? hover : null, faces: selFaces, hoverFace: legacy && pickMode !== "edges" ? lhover.face : -1 }),
+    () => highlightItems(baseItems, { sel, hover: hoverFaceOk ? hover : null, faces: selFaces, hoverFace: listHint?.kind === "face" ? listHint.index : legacy && pickMode !== "edges" ? lhover.face : -1 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [baseItems, faceKey],
   );
@@ -435,6 +451,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       const le = lhoverRef.current.edge;
       if (le >= 0 && mode === "edges") marks.push([{ kind: "edge", index: le }, (pp?.selectedEdges ?? []).length ? SEL_CSS : HOVER_CSS]);
     }
+    const lh = listHintRef.current; // A6 / B07e: řádek seznamu hran pod kurzorem
+    if (lh?.kind === "edge") marks.push([{ kind: "edge", index: lh.index }, HOVER_CSS]);
     for (const [it, col] of marks) {
       if (it.kind === "edge") {
         const src = itemOf(it.compId);
@@ -507,6 +525,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       buf.current = { image: ctx.createImageData(cw, ch), depth: new Float32Array(cw * ch) };
     }
     const c = cam.current;
+    cv.dataset.camAngles = `${Math.round(c.angles.az * 1000) / 1000},${Math.round(c.angles.el * 1000) / 1000}`; // QA2-10 (w24r4): směr pohledu pro e2e
+    cv.dataset.camScale = String(Math.round(c.scale * 10000) / 10000); // Q-X8 (w24r4): měřítko záběru (px/mm) – přizpůsobení po rozložení
     const sc = sceneRef.current;
     const display = sc.display ?? "shadedEdges";
     const basis = basisOf(c.angles);
@@ -521,11 +541,39 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       fill: display !== "wireframe",
       edges: display !== "shaded",
       flatColor: display === "hiddenLine" ? [255, 255, 255] : null,
-      edgeWidth: ratio >= 1.5 ? 2 : 1,
+      edgeWidth: (ratio >= 1.5 ? 2 : 1) * (sc.edgeWidth === 2 ? 2 : 1),
       clip: sc.section ? sectionPlane(sc.section) : null,
       capScale: ratio,
     });
     ctx.putImageData(image, 0, 0);
+    const ov = sc.overlay;
+    if (ov && (ov.lines.length || ov.points.length)) {
+      // projekce shodná se softRender: střed plátna, měřítko px/mm
+      const k = c.scale * (cw / w);
+      const P = (p: Vec3): [number, number] => {
+        const dx = p[0] - c.center[0], dy = p[1] - c.center[1], dz = p[2] - c.center[2];
+        return [cw / 2 + k * (basis.right[0] * dx + basis.right[1] * dy + basis.right[2] * dz), ch / 2 - k * (basis.up[0] * dx + basis.up[1] * dy + basis.up[2] * dz)];
+      };
+      ctx.save();
+      ctx.strokeStyle = "#e03930";
+      ctx.fillStyle = "#e03930";
+      ctx.lineWidth = Math.max(1.5, 2 * ratio);
+      ctx.beginPath();
+      for (const [a, b] of ov.lines) {
+        const pa = P(a), pb = P(b);
+        ctx.moveTo(pa[0], pa[1]);
+        ctx.lineTo(pb[0], pb[1]);
+      }
+      ctx.stroke();
+      for (const q of ov.points) {
+        const [x, y] = P(q);
+        ctx.beginPath();
+        ctx.arc(x, y, 3 * ratio, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      cv.dataset.overlayLines = String(ov.lines.length);
+    } else delete cv.dataset.overlayLines;
     if (quality.current === 1) fullMs.current = r.ms;
     frames.current++;
     cv.dataset.frame = String(frames.current);
@@ -552,6 +600,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const schedule = useCallback(() => {
     if (!raf.current) raf.current = requestAnimationFrame(draw);
   }, [draw]);
+  useEffect(() => schedule(), [scene.edgeWidth, schedule]); // síla hran z Nastavení – překreslit hned
+  useEffect(() => schedule(), [scene.overlay, schedule]); // stopa bodu / osa motoru (vlna 24 r3) – překreslit
 
   /** vejde model do plátna; s `v` zároveň nastaví pojmenovaný pohled (prázdná scéna: přizpůsobí se až model) */
   const fit = useCallback(
@@ -588,7 +638,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   // model: první zobrazení, výrazná změna velikosti nebo přesun → celé plátno (stejně jako 3D okno); jinak se pohled drží
   useEffect(() => {
     const v = softCamOnModel(cam.current, softBounds(baseItems));
-    if (v) fit(v);
+    if (v === "keep") fit();
+    else if (v) fit(v);
     else schedule();
   }, [baseItems, fit, schedule]);
   // zvýraznění ploch / těles (výběr, entita pod kurzorem) – jen překreslení
@@ -596,7 +647,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const secKey = scene.section ? JSON.stringify(sectionPlane(scene.section)) : "";
   useEffect(schedule, [scene.display, secKey, schedule]);
   // hrany a body výběru, body uchopení, kóty měření – jen překryvná vrstva
-  const ovKey = [sel.filter((s) => s.kind === "edge" || s.kind === "vertex").map(selKey).join(","), legacy ? (pick?.selectedEdges ?? []).join(",") : "", lhover.edge, hover && (hover.kind === "edge" || hover.kind === "vertex") ? selKey(hover) : "", pick?.snapPoints ? 1 : 0].join("|");
+  const ovKey = [listHint?.kind === "edge" ? listHint.index : -1, sel.filter((s) => s.kind === "edge" || s.kind === "vertex").map(selKey).join(","), legacy ? (pick?.selectedEdges ?? []).join(",") : "", lhover.edge, hover && (hover.kind === "edge" || hover.kind === "vertex") ? selKey(hover) : "", pick?.snapPoints ? 1 : 0].join("|");
   useEffect(scheduleOverlay, [ovKey, pick?.measure, pick?.gap, scheduleOverlay]);
   // popisky entit: zapnutí / vypnutí
   const hintsOn = !!pick?.hints;
@@ -953,7 +1004,8 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
       if (boxBusy) return;
       const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
       moving();
-      zoom(Math.exp(-e.deltaY * unit * 0.0015), local(e));
+      const sc = sceneRef.current;
+      zoom(wheelZoomFactor(e.deltaY * unit, sc.invertZoom), sc.zoomToCursor === false ? undefined : local(e));
     };
     const onCtx = (e: Event) => e.preventDefault();
     cv.addEventListener("pointerdown", onDown);
@@ -1080,7 +1132,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
   const btn = SOFT_BTN;
   const measureLabels = pick?.measure?.labels ?? [];
   return (
-    <div ref={box} data-soft-viewport data-soft-pick={pickMode} data-section-caps={capInfo ? capInfo.n : undefined} data-section-cap-colors={capInfo ? capInfo.colors : undefined} data-section-cap-hatch={capInfo ? capInfo.hatch : undefined} data-section-cap-hatch-mm={capInfo ? capInfo.mm : undefined} data-section-cap-outline={capInfo ? capInfo.outline : undefined} className="absolute inset-0 overflow-hidden">
+    <div ref={box} data-soft-viewport data-soft-pick={pickMode} data-soft-vertex-colors={scene.vertexColors && !scene.assembly ? scene.vertexColors.length / 3 : undefined} data-section-caps={capInfo ? capInfo.n : undefined} data-section-cap-colors={capInfo ? capInfo.colors : undefined} data-section-cap-hatch={capInfo ? capInfo.hatch : undefined} data-section-cap-hatch-mm={capInfo ? capInfo.mm : undefined} data-section-cap-outline={capInfo ? capInfo.outline : undefined} className="absolute inset-0 overflow-hidden">
       <canvas ref={canvas} data-soft-canvas className="absolute inset-0 h-full w-full cursor-grab touch-none select-none active:cursor-grabbing" aria-label={tr("Náhled modelu bez WebGL")} role="img" />
       <canvas ref={overlay} data-soft-overlay className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
       {/* popisky kót měření (polohu nastavuje překryvná vrstva) */}
@@ -1139,7 +1191,7 @@ export function SoftViewport({ scene, toolbarExtra, pick }: { scene: SoftScene; 
         {toolbarExtra}
       </div>
       {/* osový kříž */}
-      <svg ref={triad} viewBox="0 0 72 72" className="pointer-events-none absolute bottom-10 left-3 h-[72px] w-[72px]" aria-hidden>
+      <svg ref={triad} viewBox="0 0 72 72" className={cn("pointer-events-none absolute bottom-10 left-3 h-[72px] w-[72px]", scene.showTriad === false && "hidden")} data-triad aria-hidden>
         {["#E03930", "#16A34A", "#2563EB"].map((c, i) => (
           <g key={i}>
             <line data-ax={i} x1="36" y1="36" x2="36" y2="36" stroke={c} strokeWidth="2.2" strokeLinecap="round" />

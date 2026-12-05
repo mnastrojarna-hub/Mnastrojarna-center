@@ -15,13 +15,14 @@ import { ARROWS } from "@/cad/draft/annot/dimgeom";
 import { createDimStyle, currentDimStyle, deleteDimStyle, DIM_VARS, dimStyles, modifyDimStyle, parseDimVar, renameDimStyle, resolveDimStyle, setCurrentDimStyle, type DimVarDef } from "@/cad/draft/annot/dimstyle";
 import { closeEditor, editorState, submitEditor, subscribeEditor, openEditor, type EditorReq } from "@/cad/draft/annot/editor";
 import { GDT_SYMBOLS } from "@/cad/draft/annot/gdt";
-import { codesToEditor, editorToCodes } from "@/cad/draft/annot/mtext";
+import { codesToEditor, editorToCodes, mtextPreview } from "@/cad/draft/annot/mtext";
 import { patternLibrary } from "@/cad/draft/annot/patterns";
 import { quoteArg } from "@/cad/draft/annot/util";
 import type { DMText } from "@/cad/draft/annot/types";
+import { aciHex } from "@/cad/draft/colors";
 import { invalidateGeometry, kindOf } from "@/cad/draft/kinds";
 import { layerLocked } from "@/cad/draft/layers";
-import { entityById, spaceEntities, type DraftDimStyle, type DraftEntity, type DraftModel, type Vec2 } from "@/cad/draft/model";
+import { entityById, LINEWEIGHTS, spaceEntities, type DraftDimStyle, type DraftEntity, type DraftModel, type Vec2 } from "@/cad/draft/model";
 import { toScreen } from "@/cad/draft/render";
 import { DraftTx } from "@/cad/draft/tx";
 import { cn } from "@/lib/cn";
@@ -193,6 +194,27 @@ function EditorBox({ req, api }: { req: EditorReq; api: DraftUiApi }) {
           }
         }}
       />
+      {/[\\{]|%%/.test(text) ? (
+        // živý náhled: formátovaný text bez kódů (U60) – kódy zůstávají v poli, výsledek je vidět hned
+        <div className="mt-1 max-h-28 overflow-auto rounded border border-dashed border-[#cfd6de] bg-[#fafbfc] px-1.5 py-1 text-[12.5px]" data-annot-editor-preview title={tr("Náhled výsledku")}>
+          {mtextPreview(editorToCodes(text)).map((para, i) => (
+            <div key={i} className="min-h-[1em] whitespace-pre-wrap">
+              {para.map((r, j) => (
+                <span key={j} style={{ fontWeight: r.bold ? 700 : undefined, fontStyle: r.italic ? "italic" : undefined, textDecoration: [r.under && "underline", r.over && "overline", r.strike && "line-through"].filter(Boolean).join(" ") || undefined, color: typeof r.color === "number" ? (r.color === 7 ? undefined : aciHex(r.color)) : r.color, fontSize: r.rel !== 1 ? `${Math.max(0.5, Math.min(2.5, r.rel)) * 100}%` : undefined }}>
+                  {r.frac ? (
+                    <span className="inline-flex flex-col align-middle text-[0.7em] leading-none">
+                      <span>{r.frac[0]}</span>
+                      <span>{r.frac[1]}</span>
+                    </span>
+                  ) : (
+                    r.s
+                  )}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="mt-1 flex items-center gap-1.5">
         <span className="flex-1 text-[10.5px] text-[#6b7785]">{req.single ? tr("<> = naměřená hodnota kóty") : tr("Enter = nový řádek (\\P)")}</span>
         <button type="button" className={btn} onClick={cancel} data-annot-editor-cancel>
@@ -248,16 +270,85 @@ function AnnotStatus({ api }: { api: DraftUiApi }) {
 // ---------------------------------------------------------------- panel stylů
 
 const field = "w-full min-w-0 rounded border border-[#cfd6de] bg-white px-1.5 py-0.5 text-[12px] outline-none focus:border-brand";
-const ARROW_LABEL = (a: string) => (a === "" ? tr("plná uzavřená") : a.replace(/^_/, "").toLowerCase());
+const ARROW_NAMES: Record<string, () => string> = {
+  "": () => tr("plná uzavřená"),
+  _CLOSEDBLANK: () => tr("prázdná uzavřená"),
+  _CLOSED: () => tr("uzavřená"),
+  _OPEN: () => tr("otevřená"),
+  _OPEN30: () => tr("otevřená 30°"),
+  _OPEN90: () => tr("otevřená 90° (pravoúhlá)"),
+  _OBLIQUE: () => tr("šikmá čárka"),
+  _ARCHTICK: () => tr("stavební čárka (silná)"),
+  _DOT: () => tr("plný bod"),
+  _DOTSMALL: () => tr("malý bod"),
+  _DOTBLANK: () => tr("prázdný bod"),
+  _SMALL: () => tr("malá prázdná tečka"),
+  _ORIGIN: () => tr("kroužek počátku"),
+  _NONE: () => tr("žádná"),
+};
+/** české popisy šipek se znakem tvaru (U64) */
+const ARROW_GLYPH: Record<string, string> = { "": "◀", _CLOSEDBLANK: "◁", _CLOSED: "◁", _OPEN: "<", _OPEN30: "‹", _OPEN90: "⌐", _OBLIQUE: "/", _ARCHTICK: "⧸", _DOT: "●", _DOTSMALL: "•", _DOTBLANK: "○", _SMALL: "∘", _ORIGIN: "◎", _NONE: "—" };
+const ARROW_LABEL = (a: string) => `${ARROW_GLYPH[a] ?? ""} ${ARROW_NAMES[a]?.() ?? a.replace(/^_/, "").toLowerCase()}`.trim();
+/** číselné kódy stylu jako pojmenované volby – uživatel nevolí čísla z paměti (U64) */
+export const DIM_CODE_OPTS: Record<string, () => [number, string][]> = {
+  dimtad: () => [[0, tr("na čáře (uprostřed)")], [1, tr("nad čarou")], [2, tr("dál od definičních bodů")], [3, "JIS"], [4, tr("pod čarou")]],
+  dimjust: () => [[0, tr("na střed")], [1, tr("u 1. vynášecí čáry")], [2, tr("u 2. vynášecí čáry")], [3, tr("nad 1. vynášecí čárou")], [4, tr("nad 2. vynášecí čárou")]],
+  dimzin: () => [[0, tr("nepotlačovat nuly")], [4, tr("bez úvodní nuly (.5)")], [8, tr("bez koncových nul (2.5)")], [12, tr("bez úvodní i koncových nul")]],
+  dimarcsym: () => [[0, tr("symbol před textem")], [1, tr("symbol nad textem")], [2, tr("bez symbolu")]],
+};
 const FONTS = ["Arial", "isocp.shx", "iso3098.shx", "romans.shx", "simplex.shx", "txt.shx", "Times New Roman", "Courier New"];
 /** proměnné stylu v panelu (ostatní textem: kótovací-styl upravit …) */
-const PANEL_VARS = ["dimtxt", "dimasz", "dimexe", "dimexo", "dimgap", "dimdli", "dimscale", "dimdec", "dimdsep", "dimzin", "dimlfac", "dimpost", "dimtad", "dimjust", "dimtih", "dimtoh", "dimblk", "dimtol", "dimlim", "dimtp", "dimtm", "dimtdec", "dimtfac", "dimcen", "dimarcsym", "dimadec", "dimanno"];
+const PANEL_VARS = ["dimtxt", "dimasz", "dimexe", "dimexo", "dimgap", "dimdli", "dimscale", "dimdec", "dimdsep", "dimzin", "dimlfac", "dimpost", "dimtad", "dimjust", "dimtih", "dimtoh", "dimblk", "dimtol", "dimlim", "dimtp", "dimtm", "dimtdec", "dimtfac", "dimcen", "dimarcsym", "dimadec", "dimanno", "dimlwd", "dimlwe", "dimclrd", "dimclre", "dimclrt", "dimtzin", "dimfxlon", "dimfxl", "dimjogang", "dimlunit", "dimrnd", "dimaunit", "dimazin", "dimtofl", "dimse1", "dimse2", "dimsd1", "dimsd2", "dimblk1", "dimblk2"];
+/** U103: barvy kótovacího stylu k výběru (DleBloku / DleHladiny / ACI 1–9) */
+const DIM_COLORS: [string, () => string][] = [["ByBlock", () => tr("DleBloku")], ["ByLayer", () => tr("DleHladiny")], ["1", () => tr("1 červená")], ["2", () => tr("2 žlutá")], ["3", () => tr("3 zelená")], ["4", () => tr("4 azurová")], ["5", () => tr("5 modrá")], ["6", () => tr("6 purpurová")], ["7", () => tr("7 bílá / černá")], ["8", () => tr("8 šedá")], ["9", () => tr("9 světle šedá")]];
 
 function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; onCommit: (raw: string) => void }) {
   const [v, setV] = useState(String(value ?? ""));
   useEffect(() => setV(String(value ?? "")), [value]);
   if (def.kind === "bool") return <input type="checkbox" checked={!!value} onChange={(e) => onCommit(e.target.checked ? "1" : "0")} data-dimvar={def.key} />;
-  if (def.key === "dimblk")
+  const codes = DIM_CODE_OPTS[def.key]?.();
+  if (codes) {
+    const cur = Number(value ?? 0);
+    const all = codes.some(([n]) => n === cur) ? codes : [...codes, [cur, String(cur)] as [number, string]];
+    return (
+      <select value={String(cur)} onChange={(e) => onCommit(e.target.value)} className={field} data-dimvar={def.key}>
+        {all.map(([n, l]) => (
+          <option key={n} value={String(n)}>
+            {l}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  // U103: tloušťky a barvy kótovacího stylu výběrem (ne psaním)
+  if (def.kind === "lw")
+    return (
+      <select value={value === undefined || value === null ? "" : String(value)} onChange={(e) => e.target.value && onCommit(e.target.value)} className={field} data-dimvar={def.key}>
+        {(value === undefined || value === null) && <option value="">{tr("výchozí")}</option>}
+        <option value="ByBlock">{tr("DleBloku")}</option>
+        <option value="ByLayer">{tr("DleHladiny")}</option>
+        {LINEWEIGHTS.map((w) => (
+          <option key={w} value={String(w)}>
+            {`${w.toFixed(2)} mm`}
+          </option>
+        ))}
+      </select>
+    );
+  if (def.kind === "color") {
+    const cur = value === undefined || value === null ? "" : String(value);
+    return (
+      <select value={cur} onChange={(e) => e.target.value && onCommit(e.target.value)} className={field} data-dimvar={def.key}>
+        {cur === "" && <option value="">{tr("výchozí")}</option>}
+        {cur !== "" && !DIM_COLORS.some(([v]) => v === cur) && <option value={cur}>{cur}</option>}
+        {DIM_COLORS.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l()}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (def.key === "dimblk" || def.key === "dimblk1" || def.key === "dimblk2")
     return (
       <select value={String(value ?? "")} onChange={(e) => onCommit(e.target.value || '""')} className={field} data-dimvar={def.key}>
         {ARROWS.map((a) => (
@@ -267,7 +358,8 @@ function VarInput({ def, value, onCommit }: { def: DimVarDef; value: unknown; on
         ))}
       </select>
     );
-  return <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v !== String(value ?? "") && onCommit(v === "" && def.kind === "str" ? '""' : v)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
+  // odmítnutá hodnota (hláška u panelu) se v poli nedrží – pole ukáže platnou hodnotu stylu (B64)
+  return <input value={v} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v === String(value ?? "")) return; onCommit(v === "" && def.kind === "str" ? '""' : v); setV(String(value ?? "")); }} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} className={cn(field, def.kind !== "str" && "font-mono")} data-dimvar={def.key} />;
 }
 
 function StylesPanel({ api }: { api: DraftUiApi }) {
@@ -279,11 +371,13 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
   const styles = dimStyles(m);
   const st = styles.find((s) => s.name === sel) ?? styles[0];
   const r = resolveDimStyle(m, st.name);
-  const commit = (fn: (x: DraftModel) => DraftModel) => {
+  const commit = (fn: (x: DraftModel) => DraftModel): boolean => {
     try {
       api.commit(fn(api.model));
+      return true;
     } catch (e) {
       api.flash((e as Error).message);
+      return false;
     }
   };
   const setVar = (def: DimVarDef, raw: string) =>
@@ -318,19 +412,23 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
           {tr("Nastavit aktuální")}
         </button>
         <input value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => e.stopPropagation()} placeholder={tr("nový název")} className={cn(field, "w-28")} data-dimstyle-newname />
-        <button type="button" className="rounded border border-[#cfd6de] px-2 py-0.5 hover:bg-[#eef2f6]" disabled={!newName.trim()} onClick={() => { commit((x) => setCurrentDimStyle(createDimStyle(x, newName.trim(), st.name), newName.trim())); setSel(newName.trim()); setNewName(""); }} data-dimstyle-new>
+        <button type="button" className="rounded border border-[#cfd6de] px-2 py-0.5 hover:bg-[#eef2f6]" disabled={!newName.trim()} onClick={() => { if (commit((x) => setCurrentDimStyle(createDimStyle(x, newName.trim(), st.name), newName.trim()))) { setSel(newName.trim()); setNewName(""); } }} data-dimstyle-new>
           {tr("Nový z vybraného")}
         </button>
-        <button type="button" className="rounded border border-[#cfd6de] px-2 py-0.5 hover:bg-[#eef2f6]" disabled={!newName.trim()} onClick={() => { commit((x) => renameDimStyle(x, st.name, newName.trim())); setSel(newName.trim()); setNewName(""); }}>
+        <button type="button" className="rounded border border-[#cfd6de] px-2 py-0.5 hover:bg-[#eef2f6]" disabled={!newName.trim()} onClick={() => { if (commit((x) => renameDimStyle(x, st.name, newName.trim()))) { setSel(newName.trim()); setNewName(""); } }} data-dimstyle-rename>
           {tr("Přejmenovat")}
         </button>
-        <button type="button" className="rounded border border-[#cfd6de] px-2 py-0.5 text-[#b42318] hover:bg-[#fdecea]" onClick={() => { commit((x) => deleteDimStyle(x, st.name)); setSel(currentDimStyle(api.model)); }}>
+        <button type="button" className="rounded border border-[#cfd6de] px-2 py-0.5 text-[#b42318] hover:bg-[#fdecea]" onClick={() => {
+            // odmítnuté smazání (styl používají kóty): výběr zůstane na stylu, který uživatel vybral (U65)
+            if (commit((x) => deleteDimStyle(x, st.name))) setSel(currentDimStyle(api.model));
+          }} data-dimstyle-delete>
           {tr("Smazat")}
         </button>
       </div>
       {PANEL_VARS.map((k) => {
         const def = DIM_VARS.find((d) => d.key === k)!;
-        return row(def.label(), <VarInput def={def} value={(r as Record<string, unknown>)[k]} onCommit={(raw) => setVar(def, raw)} />, k);
+        // klíč se stylem: jiný styl = nová pole (rozepsaná / odmítnutá hodnota jiného stylu nezůstane – B64)
+        return row(def.label(), <VarInput key={`${st.name}\u0000${k}`} def={def} value={(r as Record<string, unknown>)[k]} onCommit={(raw) => setVar(def, raw)} />, k);
       })}
       {row(
         tr("Textový styl (DIMTXSTY)"),
@@ -343,7 +441,7 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
           ))}
         </select>,
       )}
-      <p className="px-2 py-1 text-[11px] text-[#6b7785]">{tr("Další proměnné textem: 2d kótovací-styl upravit {0} dimclrd 1 …", st.name)}</p>
+      <p className="px-2 py-1 text-[11px] text-[#6b7785]">{tr("Všechny proměnné stylu jsou v tomto panelu; hromadně i textem: 2d kótovací-styl upravit {0} …", st.name)}</p>
 
       <p className={sec}>{tr("Textové styly")}</p>
       <div className="flex flex-wrap gap-1 px-2 py-1.5">
@@ -449,6 +547,8 @@ function groups(api: DraftUiApi): RGroup[] {
       items: [
         c("an-hatch", tr("Šrafa"), "grid", "HATCH", [], tr("klikněte dovnitř uzavřené oblasti"), "H", [
           ...pats.map((p) => mi(`an-hatch-${p.name}`, `${p.name} – ${p.desc}`, "grid", "HATCH", ["_pattern", p.name])),
+          // ostatní vzory knihovny: klikací katalog u výzvy Vzor (U67)
+          mi("an-hatch-more", tr("Další vzory… ({0})", patternLibrary().length), "grid", "HATCH", ["_pattern"]),
           { divider: true as const },
           mi("an-hatch-solid", tr("Plná výplň (SOLID)"), "grid", "HATCH", ["_solid"]),
           mi("an-hatch-user", tr("Uživatelská (rozteč, úhel)"), "grid", "HATCH", ["_user"]),

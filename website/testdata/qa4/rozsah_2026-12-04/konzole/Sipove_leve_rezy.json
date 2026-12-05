@@ -1,0 +1,60 @@
+{
+  "STL_SHA256": "5da3198b65df525d0df3a0edb320165f6b904e84d2cd9acdd9df789a61605fc1",
+  "trojuhelniky": 74168,
+  "roztecny_polomer_mm": 27.712813,
+  "obalkove_rozmery_mm": [
+    59.4178,
+    59.4178,
+    30.0
+  ],
+  "rezy": [
+    {
+      "z_mm": 1.01,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7128,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": 0.0
+    },
+    {
+      "z_mm": 4.01,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7118,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": -3.5757
+    },
+    {
+      "z_mm": 7.01,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7123,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": -7.1561
+    },
+    {
+      "z_mm": 9.98,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7128,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": -10.7024
+    },
+    {
+      "z_mm": 10.02,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7128,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": -10.7031
+    },
+    {
+      "z_mm": 12.99,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7128,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": -7.1728
+    },
+    {
+      "z_mm": 15.99,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7127,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": -3.5774
+    },
+    {
+      "z_mm": 18.99,
+      "pocet_stejne_orientovanych_boku_na_roztecne_kruznici": 24,
+      "polomer_hlavy_mm": 29.7128,
+      "uhel_vzhledem_k_prvnimu_rezu_stupne": 0.0113
+    }
+  ]
+}

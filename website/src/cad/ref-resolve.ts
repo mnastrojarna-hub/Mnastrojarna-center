@@ -13,7 +13,42 @@ import type { Axis, Feature, SketchPlane, Vec3 } from "./types";
 
 type Shape = r.Shape3D;
 type SketchF = Extract<Feature, { type: "sketch" }>;
-export type ResolveCtx = { body: Shape | null; sketches: Map<string, SketchF>; features: Feature[] };
+/**
+ * `body` = aktivní těleso, na kterém se odkazy řeší. `bodies` = všechna tělesa dílu v pořadí složeného tvaru (aktivní první,
+ * pak ostatní) – QA3-B01 / TV-031: odkaz s `body` se řeší na jmenovaném tělese, odkaz bez `body`, který na aktivním tělese
+ * neexistuje, se řeší podle globálního čísla (číslování ploch / hran / vrcholů složeného tvaru, jak je vidí uživatel a agent).
+ */
+export type ResolveCtx = { body: Shape | null; sketches: Map<string, SketchF>; features: Feature[]; bodies?: [string, Shape][] };
+
+type EntRef = Extract<Ref, { kind: "face" | "edge" | "vertex" }>;
+const countOf = (s: Shape, kind: EntRef["kind"]) => (kind === "face" ? s.faces.length : kind === "edge" ? s.edges.length : vertexPositions(s).length / 3);
+
+/**
+ * Těleso a místní číslo entity odkazu (QA3-B01): `ref.body` = jmenované těleso; jinak aktivní těleso, a když tam entita
+ * není, globální číslo napříč tělesy (aktivní první – stejné pořadí jako `bodyInfos` a síť v prohlížeči).
+ */
+export function refTarget(ctx: ResolveCtx, ref: EntRef): { shape: Shape; index: number; body?: string } {
+  if (ref.body && ctx.bodies?.length) {
+    const hit = ctx.bodies.find(([n]) => n === ref.body);
+    if (!hit) throw new Error(tr("Těleso „{0}“ odkazu v dílu není (přejmenované nebo sloučené) – vyberte entitu znovu.", ref.body));
+    return { shape: hit[1], index: entityIndex(hit[1], ref.kind, ref.index, ref.sig), body: hit[0] };
+  }
+  try {
+    return { shape: ctx.body!, index: entityIndex(ctx.body, ref.kind, ref.index, ref.sig) };
+  } catch (e) {
+    if (!ctx.bodies || ctx.bodies.length < 2 || ref.index < 0) throw e;
+    let start = 0;
+    for (const [name, shape] of ctx.bodies) {
+      const n = countOf(shape, ref.kind);
+      if (ref.index < start + n) {
+        if (shape === ctx.body) throw e;
+        return { shape, index: entityIndex(shape, ref.kind, ref.index - start, ref.sig), body: name };
+      }
+      start += n;
+    }
+    throw e;
+  }
+}
 
 // ---------------- vektory ----------------
 export const V = {
@@ -178,7 +213,8 @@ export function entityIndex(body: Shape | null, kind: "face" | "edge" | "vertex"
     if (i >= 0) return i;
   }
   if (index >= 0 && sigOf(body, kind, index)) return index; // otisk neodpovídá, ale entita existuje – použít (uživatel vidí výsledek)
-  throw new Error(tr("Odkazovaná {0} už v modelu není – vyberte ji znovu.", what));
+  // rod podle druhu entity (RPL-PA_08: „Odkazovaná vrchol“) – celé věty, ať překlad nedostane české slovo do {0}
+  throw new Error(kind === "face" ? tr("Odkazovaná plocha už v modelu není – vyberte ji znovu.") : kind === "edge" ? tr("Odkazovaná hrana už v modelu není – vyberte ji znovu.") : tr("Odkazovaný vrchol už v modelu není – vyberte ho znovu."));
 }
 
 // ---------------- řešení odkazů ----------------
@@ -198,8 +234,13 @@ export function sketchTo3D(plane: SketchPlane, p: [number, number]): Vec3 {
   return V.add(b.origin, V.add(V.mul(b.x, p[0]), V.mul(b.y, p[1])));
 }
 
-function datumOf(ctx: ResolveCtx, id: string) {
+function datumOf(ctx: ResolveCtx, id: string): { origin: Vec3; normal: Vec3; xDir: Vec3 } {
   const d = ctx.features.find((f) => f.id === id);
+  // TG2-CS-ROVINA: souřadný systém slouží jako rovina svou rovinou XY (normála = osa Z, směr X skici = osa X)
+  if (d?.type === "csys") {
+    const p = datumGeo(ctx, id, "point").plane;
+    if (p) return p;
+  }
   if (!d || d.type !== "datum") throw new Error(tr("Pomocná rovina odkazu neexistuje."));
   return d;
 }
@@ -247,13 +288,12 @@ export function resolveRef(ctx: ResolveCtx, ref: Ref): Geo {
     case "csys":
       return { point: [0, 0, 0], dir: ref.axis ? axisVec(ref.axis) : [0, 0, 1], plane: { origin: [0, 0, 0], normal: ref.axis ? axisVec(ref.axis) : [0, 0, 1], xDir: ref.axis === "Z" || !ref.axis ? [1, 0, 0] : ref.axis === "X" ? [0, 1, 0] : [0, 0, 1] } };
     case "vertex": {
-      const i = entityIndex(ctx.body, "vertex", ref.index, ref.sig);
-      const v = vertexPositions(ctx.body!);
+      const { shape, index: i } = refTarget(ctx, ref);
+      const v = vertexPositions(shape);
       return { point: [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], kindLabel: "vrchol" };
     }
     case "edge": {
-      const i = entityIndex(ctx.body, "edge", ref.index, ref.sig);
-      const body = ctx.body!;
+      const { shape: body, index: i } = refTarget(ctx, ref);
       const edge = body.edges[i];
       const info = entityInfo(body, { kind: "edge", index: i });
       const at = ref.at ?? "mid";
@@ -270,8 +310,7 @@ export function resolveRef(ctx: ResolveCtx, ref: Ref): Geo {
       return { point, dir, plane, radius: info.radius, kindLabel: "hrana" };
     }
     case "face": {
-      const i = entityIndex(ctx.body, "face", ref.index, ref.sig);
-      const body = ctx.body!;
+      const { shape: body, index: i } = refTarget(ctx, ref);
       const info = entityInfo(body, { kind: "face", index: i });
       const c = info.center!;
       if (info.normal) {
@@ -283,7 +322,23 @@ export function resolveRef(ctx: ResolveCtx, ref: Ref): Geo {
         // bod na ose nejblíže středu plochy
         const o = info.axis.origin;
         const t = V.dot(V.sub(c, o), d);
-        return { point: V.add(o, V.mul(d, t)), dir: d, plane: { origin: V.add(o, V.mul(d, t)), normal: d, xDir: V.perp(d) }, radius: info.radius, kindLabel: info.surface === "CONE" ? tr("kuželová plocha") : tr("válcová plocha") };
+        const p0 = V.add(o, V.mul(d, t));
+        // Q-U02: rozsah plochy po ose (konce = čela válce / díry) a vnitřní × vnější plocha – předvýběr plochy pro Závit
+        let span: [number, number] | undefined;
+        let inner: boolean | undefined;
+        try {
+          const face = body.faces[i];
+          const ts = face.edges.flatMap((e) => [vt(e.startPoint), vt(e.endPoint)]).map((q) => V.dot(V.sub(q, p0), d));
+          if (ts.length) span = [Math.min(...ts), Math.max(...ts)];
+          // bod na ploše (začátek první hrany – střed hmotnosti celého válce leží na ose) a normála v něm
+          const q = vt(face.edges[0].startPoint);
+          const nrm = vt(face.normalAt(q));
+          const radial = V.sub(q, V.add(p0, V.mul(d, V.dot(V.sub(q, p0), d))));
+          if (V.len(radial) > 1e-9) inner = V.dot(nrm, radial) < 0;
+        } catch {
+          /* rozsah nelze určit */
+        }
+        return { point: p0, dir: d, plane: { origin: p0, normal: d, xDir: V.perp(d) }, radius: info.radius, kindLabel: info.surface === "CONE" ? tr("kuželová plocha") : tr("válcová plocha"), ...(span ? { span } : {}), ...(inner !== undefined ? { inner } : {}) };
       }
       const n = V.norm(vt(body.faces[i].normalAt(body.faces[i].center)));
       return { point: c, dir: n, plane: { origin: c, normal: n, xDir: V.perp(n) }, kindLabel: "plocha" };
@@ -374,7 +429,27 @@ function derived(ctx: ResolveCtx, ref: Extract<Ref, { kind: "derived" }>): Geo {
 // ---------------- směr ----------------
 
 /** Jednotkový směr. `base` = normála roviny skici/plochy a její osa X (pro „pod úhlem“). */
-export function resolveDirection(ctx: ResolveCtx, d: Direction | undefined, base: { normal: Vec3; xDir?: Vec3 }): Vec3 {
+/** Tečna hrany v místě nejblíže bodu `at` (bez bodu: ve středu hrany). Přímka → její směr; kružnice/oblouk → skutečná tečna, ne osa. */
+function edgeTangent(ctx: ResolveCtx, ref: Ref, at?: Vec3): Vec3 | null {
+  if (ref.kind !== "edge" || !ctx.body) return null;
+  const tg = refTarget(ctx, ref);
+  const edge = tg.shape.edges[tg.index];
+  if (!edge) return null;
+  let best = ref.at && typeof ref.at === "object" ? ref.at.t : ref.at === "start" ? 0 : ref.at === "end" ? 1 : 0.5;
+  if (at) {
+    let bestD = Infinity;
+    for (let k = 0; k <= 72; k++) {
+      const dd = V.len(V.sub(vt(edge.pointAt(k / 72)), at));
+      if (dd < bestD) {
+        bestD = dd;
+        best = k / 72;
+      }
+    }
+  }
+  return V.norm(vt(edge.tangentAt(best)));
+}
+
+export function resolveDirection(ctx: ResolveCtx, d: Direction | undefined, base: { normal: Vec3; xDir?: Vec3; at?: Vec3 }): Vec3 {
   if (!d || d.kind === "normal") return V.norm(base.normal);
   switch (d.kind) {
     case "axis":
@@ -396,6 +471,11 @@ export function resolveDirection(ctx: ResolveCtx, d: Direction | undefined, base
     }
     case "tangent": {
       const g = resolveRef(ctx, d.ref);
+      // QA3-B03: u kružnice / oblouku je g.dir osa – tečnu vezmeme z křivky v bodě (nebo ve středu hrany)
+      if (d.ref.kind === "edge" && (g.radius || g.plane)) {
+        const t = edgeTangent(ctx, d.ref, base.at);
+        if (t) return t;
+      }
       if (!g.dir) throw new Error(tr("Vyberte hranu pro tečnu."));
       return g.dir;
     }
@@ -502,7 +582,7 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
     }
     case "pointNormal": {
       const pt = pointOf(ctx, p.p);
-      const n = resolveDirection(ctx, p.dir, { normal: [0, 0, 1] });
+      const n = resolveDirection(ctx, p.dir, { normal: [0, 0, 1], at: pt });
       return { origin: pt, normal: n, xDir: V.perp(n) };
     }
     case "angle": {
@@ -542,18 +622,27 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
       let t = c.dir;
       if (p.curve.kind === "edge" && ctx.body) {
         // tečna v místě nejblíže bodu (pro oblouky)
-        const i = entityIndex(ctx.body, "edge", p.curve.index, p.curve.sig);
-        const edge = ctx.body.edges[i];
+        const tg = refTarget(ctx, p.curve);
+        const edge = tg.shape.edges[tg.index];
         let best = 0;
         let bestD = Infinity;
-        for (let k = 0; k <= 20; k++) {
-          const q = vt(edge.pointAt(k / 20));
-          const d = V.len(V.sub(q, at));
+        const dist = (u: number) => V.len(V.sub(vt(edge.pointAt(u)), at));
+        for (let k = 0; k <= 72; k++) {
+          const d = dist(k / 72);
           if (d < bestD) {
             bestD = d;
-            best = k / 20;
+            best = k / 72;
           }
         }
+        // TV-036 (REF-10): zpřesnění nejbližšího bodu křivky; bod mimo zakřivenou hranu se odmítne (dřív tiše rovina jinde)
+        let [lo, hi] = [Math.max(0, best - 1 / 72), Math.min(1, best + 1 / 72)];
+        for (let k = 0; k < 40; k++) {
+          const [m1, m2] = [lo + (hi - lo) / 3, hi - (hi - lo) / 3];
+          if (dist(m1) < dist(m2)) hi = m2;
+          else lo = m1;
+        }
+        if (dist((lo + hi) / 2) < bestD) [best, bestD] = [(lo + hi) / 2, dist((lo + hi) / 2)];
+        if ((edge.geomType as string) !== "LINE" && bestD > 1e-3) throw new Error(tr("Bod leží mimo křivku (nejblíže {0} mm) – rovina kolmá na křivku potřebuje bod na křivce: vyberte vrchol nebo bod na hraně (střed hrany, bod v % délky).", Math.round(bestD * 1000) / 1000));
         t = V.norm(vt(edge.tangentAt(best)));
       }
       return { origin: at, normal: t, xDir: V.perp(t) };
@@ -565,6 +654,9 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
       const cr = V.cross(a.dir, b.dir);
       const n = V.len(cr) < 1e-6 ? V.cross(a.dir, V.sub(b.point, a.point)) : cr;
       if (V.len(n) < 1e-9) throw new Error(tr("Hrany leží na jedné přímce – rovinu nelze určit."));
+      // QA3-B04: různoběžné hrany musí ležet v jedné rovině – mimoběžné odmítnout
+      const gap = Math.abs(V.dot(V.sub(b.point, a.point), V.norm(n)));
+      if (gap > 1e-4) throw new Error(tr("Hrany jsou mimoběžné (vzdálenost {0} mm) – neleží v jedné rovině, rovinu nelze určit.", Math.round(gap * 1000) / 1000));
       return { origin: a.point, normal: V.norm(n), xDir: a.dir };
     }
     case "datum": {
@@ -572,8 +664,15 @@ export function resolvePlaneDef(ctx: ResolveCtx, p: PlaneDef): ResolvedPlane {
       const n = V.norm(d.normal);
       return { origin: V.add(d.origin, V.mul(n, p.offset ?? 0)), normal: n, xDir: V.norm(d.xDir) };
     }
-    case "custom":
-      return { origin: p.origin, normal: V.norm(p.normal), xDir: V.norm(p.xDir) };
+    case "custom": {
+      // TV-036 (REF-13): osa X rovnoběžná s normálou rovinu neurčí (dřív se přijala a rovina měla X = normála); šikmá X se
+      // ortogonalizuje vůči normále (stejně jako u skici `skica počátek … normála … osax …`)
+      const n = V.norm(p.normal);
+      if (!(V.len(p.normal) > 1e-9)) throw new Error(tr("Normála roviny nesmí být nulová."));
+      const xp = V.sub(p.xDir, V.mul(n, V.dot(p.xDir, n)));
+      if (V.len(xp) < 1e-6 * Math.max(1, V.len(p.xDir))) throw new Error(tr("Osa X roviny je rovnoběžná s normálou – zadejte směr X, který s normálou svírá úhel (např. kolmý)."));
+      return { origin: p.origin, normal: n, xDir: V.norm(xp) };
+    }
   }
 }
 
@@ -597,5 +696,50 @@ export function refInfo(ctx: ResolveCtx, ref: Ref): { geo: Geo | null; sig: Sig 
     return { geo: resolveRef(ctx, ref), sig };
   } catch (e) {
     return { geo: null, sig, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * QA3-B10 / QA3-B19: odkaz vybraný v živém náhledu upravovaného prvku (index i otisk z tělesa PO prvku) převede na entitu tělesa
+ * PŘED prvkem, na kterém se odkaz při stavbě řeší. Nejdřív podle otisku, potom geometricky: plocha obsahující bod kliknutí (nebo
+ * střed plochy), vrchol ve stejném místě, hrana téhož typu procházející středem vybrané hrany. Entita, která vznikla až
+ * upravovaným prvkem, se odmítne s vysvětlením (dřív se přijal index náhledu a odkaz ukazoval jinam nebo se později ztratil).
+ */
+export function rebaseRef(preview: Shape, before: Shape | null, ref: Ref, point?: Vec3): { ref: Ref } | { error: string } {
+  if (ref.kind !== "vertex" && ref.kind !== "edge" && ref.kind !== "face") return { ref };
+  const kind = ref.kind;
+  const miss = { error: tr("Vybraná entita vznikla až upravovaným prvkem – odkaz se řeší na tělese před ním. Vyberte plochu, hranu nebo vrchol původního tělesa.") };
+  if (!before) return miss;
+  const psig = sigOf(preview, kind, ref.index);
+  if (!psig) return { ref };
+  const tol = tolOf(before);
+  const done = (i: number): { ref: Ref } => ({ ref: { ...ref, index: i, sig: sigOf(before, kind, i) ?? undefined } as Ref });
+  // shodná entita (stejné místo i velikost) – nejčastější případ: prvek tuto entitu nezměnil
+  const exact = findBySig(before, kind, psig);
+  if (exact >= 0) return done(exact);
+  if (kind === "vertex") {
+    const v = vertexPositions(before);
+    let best = -1;
+    let bestD = tol * 10;
+    for (let i = 0; i * 3 + 2 < v.length; i++) {
+      const d = V.len(V.sub([v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], psig.c));
+      if (d <= bestD) [best, bestD] = [i, d];
+    }
+    return best >= 0 ? done(best) : miss;
+  }
+  const at: Vec3 = kind === "face" && point ? point : psig.c;
+  const probe = r.makeVertex(at);
+  try {
+    const list = kind === "face" ? before.faces : before.edges;
+    let best = -1;
+    let bestD = tol * 10;
+    list.forEach((e, i) => {
+      if ((e.geomType as string) !== psig.t) return;
+      const d = r.measureDistanceBetween(e as never, probe as never);
+      if (d <= bestD) [best, bestD] = [i, d];
+    });
+    return best >= 0 ? done(best) : miss;
+  } finally {
+    probe.delete();
   }
 }

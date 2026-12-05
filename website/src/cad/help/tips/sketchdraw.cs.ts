@@ -483,7 +483,7 @@ export default {
     what: "Uloží list jako DXF (AutoCAD R12) – přečte ho téměř každý CAD; víc listů = ZIP s DXF na každý list.",
     when: "Výměna s jiným CADem, podklad pro CAM nebo laser, starší software.",
     steps: ["Klikněte na DXF – uloží se <název>_vykres.dxf, u více listů <název>_vykres_dxf_listy.zip."],
-    note: "DXF R12 nezná rozvržení, proto soubor na list.",
+    note: "DXF R12 nezná rozvržení, proto soubor na list. Kóty jsou objekty DIMENSION – v jiném CADu je jde upravit.",
   },
   "drawing-ws/svg": {
     what: "Uloží list jako vektorový obrázek SVG; víc listů = ZIP se SVG na každý list.",
@@ -575,9 +575,16 @@ export default {
   "drawing-ws/ann-text": {
     what: "Vloží volný text na list, bez odkazové čáry.",
     when: "Krátká poznámka nad razítkem (heslovitě, nejvýš 5 řádků). Tepelné zpracování, tvrdost, povrch a hrany do razítka.",
-    steps: ["Klikněte na místo textu na listu.", "Napište Text, upravte Výška písma [mm] (výchozí 3,5) a potvrďte OK."],
+    steps: ["Klikněte kamkoli na list – text se vloží do bloku nad razítkem.", "Napište Text, upravte Výška písma [mm] (výchozí 3,5) a potvrďte OK."],
     cmd: 'výkres značka text "Odmastit" v 20 30',
-    note: "Text patří k listu, ne k pohledu – při posunu pohledu zůstane na místě.",
+    note: "Jinam: zaškrtněte Umístit kam jsem klikl. Text patří k listu – při posunu pohledu zůstane na místě.",
+  },
+  "drawing-ws/ann-cmark": {
+    what: "Značka středu oblouku nebo kružnice: kříž os svázaný se středem a poloměrem oblouku pohledu.",
+    when: "Oblouk, jehož střed není určený kótou, osou ani souměrností (R16) – hlídá to blok Středy oblouků.",
+    steps: ["Klikněte na oblouk nebo kružnici v pohledu (nebo blízko jejího středu).", "Značka se vloží; po změně modelu se kreslí podle nového oblouku."],
+    cmd: "výkres značka středu pohled horní střed 40 0",
+    note: "Vzdálený střed velkého oblouku se kreslí jako zkrácená osa k oblouku. Hromadně: Doplnit značky středu.",
   },
   "drawing-ws/ann-detail": {
     what: "Detailní pohled kruhové oblasti ve zvětšeném měřítku (výchozí asi 2× měřítko listu).",
@@ -615,6 +622,13 @@ export default {
     steps: ["Nastavte Hloubka (mm od přední strany) a případně hladká hranice.", "Klikejte body oblasti v pohledu (aspoň 3).", "Enter nebo klik na první bod oblast uzavře."],
     cmd: "výkres řez částečný přední body 0 0 9 0 9 9 hloubka 5",
     note: "Jen v hlavních pohledech (přední, horní, boční…), ne v řezu ani v izometrii.",
+  },
+  "drawing-ws/vt-bo1": {
+    what: "Částečný řez jedním klikem: hladká oblast kolem kliknutého místa do poloviny tloušťky dílu.",
+    when: "Rychlý pohled dovnitř (díra, závit, dutina) bez klikání hranice – hloubku a tvar lze potom upravit.",
+    steps: ["Klikněte do hlavního pohledu na místo, které má řez ukázat.", "Hloubku upravíte v seznamu Částečný; skryté hrany se v pohledu s řezem nekreslí."],
+    cmd: "výkres řez částečný přední body 0 0 9 0 9 9 hloubka 5",
+    note: "Jen v hlavních pohledech. Skryté hrany i v pohledech s řezem zapne volba u Skryté hrany.",
   },
   "drawing-ws/vt-break": {
     what: "Přerušený pohled: vynechá střední část dlouhého dílu, kóty drží skutečnou délku.",

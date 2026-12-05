@@ -287,8 +287,10 @@ export function solveStep<T = unknown>(
       }
       return { status: "stopped", cause: "motor", blocking, short, ...(o.describe ? { info: o.describe(blocking, short) } : {}) };
     }
-    const info = o.describe?.(blocking, short);
+    // režim chyba: krok se zahodí a zobrazí se poslední platná poloha – odchylky popsat v NÍ, ne v odmítnuté kandidátní poloze
+    // na mezi (QA3-U134: „motor −20 mm místo −20,13 mm“ u čepu, který drží na −17,6 mm)
     restore();
+    const info = o.describe?.(blocking, short);
     return { status: "invalid", cause: "motor", blocking, short, ...(info !== undefined ? { info } : {}) };
   }
   // tvrdé podmínky si odporují samy: porušené v kompromisu samotných tvrdých podmínek
@@ -352,6 +354,28 @@ function settle(poses: Map<string, Pose>, vars: SolveVar[], hardT: Term[], build
       }
     }
     if (!changed) break;
+  }
+  // B97 (vlna 24): mez aktivní už na začátku (díl stojí přesně na dorazu) se rovností nikdy neuvolní – preferovaná strana na
+  // opačné mezi (nebo pružina) by díl od dorazu neodtáhla. Zkusit ji uvolnit: platí, jen když díl odjede DOVNITŘ rozsahu a žádná
+  // jiná mez se tím neporuší; jinak se vrátí původní poloha i aktivní mez
+  if (!active.size) return;
+  const violated = () =>
+    lims.some((u) => {
+      if (active.has(u.id)) return false;
+      const y = u.lim!.g();
+      return y !== null && ((u.lim!.min !== undefined && y < u.lim!.min - ACT_EPS) || (u.lim!.max !== undefined && y > u.lim!.max + ACT_EPS));
+    });
+  for (const t of lims) {
+    const side = active.get(t.id);
+    if (!side) continue;
+    const save = new Map(poses);
+    active.delete(t.id);
+    solvePoses(poses, vars, build(hardT.map(as)), o);
+    const x = t.lim!.g();
+    const inside = x !== null && (side === "min" ? x > t.lim!.min! + ACT_EPS : x < t.lim!.max! - ACT_EPS);
+    if (inside && !violated()) continue;
+    for (const [k, v] of save) poses.set(k, v);
+    active.set(t.id, side);
   }
 }
 
@@ -464,6 +488,17 @@ export type MateDev = { id: string; label: string; kind: "value" | "limit" | "sp
 
 /** Odchylka vazby `m` v poloze `ctx` (`label` = název do textu). */
 export function mateDev(m: Mate, ctx: KinCtx, label: string): MateDev {
+  if (m.type === "limitDistance") {
+    // U118 (vlna 24): rovinná mez žádá i orientaci ploch (proti sobě, s flip souhlasně) – nesoulad normál je samostatná úhlová
+    // odchylka, ne „na mezi max (doraz)“
+    const A = wgeo(ctx, m.a);
+    const B = wgeo(ctx, m.b);
+    if (A && B && A.kind === "plane" && B.kind === "plane") {
+      const want = m.flip ? B.normal : ([-B.normal[0], -B.normal[1], -B.normal[2]] as Vec3);
+      const ang = Math.atan2(len(cross(A.normal, want)), dot(A.normal, want)) * DEG;
+      if (ang > 1e-3) return { id: m.id, label: tr("{0} – plochy nemají požadovanou orientaci ({1})", label, m.flip ? tr("normály souhlasně") : tr("normály proti sobě")), kind: "other", dev: ang, unit: "°" };
+    }
+  }
   if (isLimitMate(m)) {
     const x = limitGap(m, ctx);
     if (x) {
@@ -481,9 +516,35 @@ export function mateDev(m: Mate, ctx: KinCtx, label: string): MateDev {
       return { id: m.id, label, kind: "value", value, want, dev: value - want, unit: m.type === "angle" ? "°" : "mm" };
     }
   }
+  if (m.type === "perpendicular") {
+    // B93: odchylka Kolmo v úhlových jednotkách (úhel normál místo 90°), ne „100 mm“
+    const A = wgeo(ctx, m.a);
+    const B = wgeo(ctx, m.b);
+    if (A && B) {
+      const value = Math.atan2(len(cross(A.normal, B.normal)), dot(A.normal, B.normal)) * DEG;
+      return { id: m.id, label, kind: "value", value, want: 90, dev: value - 90, unit: "°" };
+    }
+  }
+  if (m.type === "gear" && m.phase) {
+    // U121 (vlna 24): převod v úhlech obou kol – skutečné natočení B proti natočení, které převod žádá, ne „52 mm“ metriky řešiče
+    const rec: Record<string, number> = {};
+    const r = kinResidual(m, { ...ctx, ang: (k, d) => (rec[k] = ctx.ang(k, d)) });
+    const dA = rec[`${m.id}:a`];
+    const dB = rec[`${m.id}:b`];
+    if (r && dA !== undefined && dB !== undefined) {
+      const i = Math.abs(m.value ?? 1) || 1;
+      const want = (-(m.flip ? -1 : 1) * dA * DEG) / i;
+      return { id: m.id, label: tr("{0} – natočení B (A {1}°, převod {2} : 1)", label, fmt(dA * DEG), fmt(i)), kind: "value", value: dB * DEG, want, dev: dB * DEG - want, unit: "°" };
+    }
+  }
   const r = kinResidual(m, ctx);
+  // U121: Kardan – zbytek je úhel (× L), odchylka ve stupních
+  if (m.type === "universal") return { id: m.id, label, kind: "other", dev: r ? Math.abs(r[0] / L) * DEG : Infinity, unit: "°" };
   return { id: m.id, label, kind: "other", dev: r ? norm(r) : Infinity, unit: "mm" };
 }
+
+/** Je odchylka vazby v toleranci (splněno / v mezích)? (U127: konflikt vypíše nejdřív nesplněné vazby) */
+export const devOk = (d: MateDev) => Number.isFinite(d.dev) && Math.abs(d.dev) <= CONFLICT_TOL;
 
 /** odchylka dorazu pružiny (Ln) */
 export function springDev(s: SpringTerm, label: string): MateDev {
@@ -513,7 +574,7 @@ export function devText(d: MateDev): string {
     if (Math.abs(d.dev) <= CONFLICT_TOL) return tr("„{0}“ {1} (splněno)", d.label, v(d.value));
     return tr("„{0}“ {1} místo {2} ({3})", d.label, v(d.value), v(d.want), `${d.dev > 0 ? "+" : ""}${fmt(d.dev)}${u}`);
   }
-  return Number.isFinite(d.dev) && d.dev <= CONFLICT_TOL ? tr("„{0}“ (splněno)", d.label) : tr("„{0}“ odchylka {1}", d.label, Number.isFinite(d.dev) ? `${fmt(d.dev)} mm` : "?");
+  return Number.isFinite(d.dev) && d.dev <= CONFLICT_TOL ? tr("„{0}“ (splněno)", d.label) : tr("„{0}“ odchylka {1}", d.label, Number.isFinite(d.dev) ? `${fmt(d.dev)}${u}` : "?");
 }
 
 /** popis vazby do hlášení: „Mez „Přidržovač“ → „Deska A““ (název vazby, jinak druh) */

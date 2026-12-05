@@ -270,7 +270,11 @@ async function mergeFile(file: File) {
     const text = mergeNoteText(file.name, rep);
     if (state.last) setIo({ last: { ...state.last, merge: text } });
     api.flash(text);
-    setTimeout(() => apiNow?.zoomExtents(), 0);
+    setTimeout(() => {
+      apiNow?.zoomExtents();
+      // U105: vložené (vybrané) entity hned v příkazu Přesunout s náhledem – klik základní a cílový bod; Esc = ponechat na souřadnicích souboru
+      if (rep.selectable.length) apiNow?.command("MOVE");
+    }, 0);
   } catch (e) {
     flash(e instanceof DraftImportCancelled ? tr("Vkládání souboru {0} zrušeno.", file.name) : (e as Error).message);
   } finally {

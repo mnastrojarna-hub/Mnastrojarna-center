@@ -80,6 +80,9 @@ export class DimLayout {
   readonly segs: Seg[] = [];
   /** odkazové čáry a police umístěných popisů (odkazy se nesmí křížit – nebylo by jasné, který popis patří ke kterému prvku) */
   private readonly leaders: Seg[] = [];
+  /** středové / osové čáry pohledů (vrstva „center“) – text kóty přes osu je překryv „text × osa“ jako v kontrole listu
+   * (drawing-overlaps.ts); osa vyčnívá z obrysu u středu oblouku mimo těleso (drážka se středem vně válce – VER6-DRAZKA-OSA) */
+  private readonly axes: Seg[] = [];
   private readonly rects: Box[];
   private readonly area: Box;
   readonly placed: { key: string; ann: NewAnn; side?: Side; row?: number; boxes?: Box[]; segs?: Seg[] }[] = [];
@@ -94,6 +97,7 @@ export class DimLayout {
     const H = d.sheet.h;
     this.rects.push(titleBlockBox(d.titleBlock, W, H));
     for (const t of d.texts) this.boxes.push(textBox(t));
+    for (const p of d.polys) if (p.layer === "center" && !p.fill && !p.img) for (let i = 0; i + 1 < p.pts.length; i++) this.axes.push([p.pts[i], p.pts[i + 1]]);
     this.area = { x0: 21, y0: 11, x1: W - 11, y1: H - 11 };
   }
 
@@ -112,6 +116,7 @@ export class DimLayout {
       if (this.rects.some((r) => boxesOverlap(b, r, 0.6))) return false;
       if (this.boxes.some((o) => boxesOverlap(b, o, 0.4))) return false;
       if (this.segs.some(([p, q]) => segHitsBox(p, q, b, 0.2))) return false;
+      if (this.axes.some(([p, q]) => segHitsBox(p, q, b, 0.2))) return false;
     }
     for (const [p, q] of segs) {
       if (this.boxes.some((o) => segHitsBox(p, q, o, 0.2))) return false;
@@ -240,6 +245,8 @@ export class DimLayout {
   /** Osa souměrnosti v pohledu (čára, žádný text – bez kontroly místa). */
   placeAxis(key: string, view: string, a: Vec2, b: Vec2) {
     this.placed.push({ key, ann: { type: "centerline", view, auto: key, a, b } as NewAnn });
+    // VER6-DRAZKA-OSA: nakreslená osa je pro další texty překážkou jako osy listu (kontrola listu ji vidí ve vrstvě „center“)
+    this.axes.push([this.S(view, a), this.S(view, b)]);
   }
 
   /** Popis s odkazem pod úhlem 45° ven z pohledu; délka odkazu podle potřeby (text vždy mimo obrys). */

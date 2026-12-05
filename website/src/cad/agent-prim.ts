@@ -14,6 +14,7 @@
  * před prvkem, takže zůstává asociativní. Pomocná osa / bod názvem se v aplikaci převede na id (`resolveDatumNames`).
  */
 import { tr } from "./i18n";
+import { threadClassError } from "./thread-spec";
 import { threadByName, threadLabel } from "./defaults";
 import type { Direction, Ref } from "./refs";
 import { uid, type Axis, type Feature, type Vec3 } from "./types";
@@ -374,9 +375,11 @@ export function parsePrimLine(cmd: string, tokens: string[], opts: PrimParse, na
       break;
     }
     case "thread": {
-      const des = (o.strings.find((w) => /^m\d/i.test(w)) ?? o.words.thread?.[0] ?? "").replace(/,/g, ".");
+      // R11 (vlna 24): označení může nést toleranční třídu ISO 965 („M18×1,5-6g“, „M8-6H“) – jinak výchozí 6H / 6g
+      const raw = (o.strings.find((w) => /^m\d/i.test(w)) ?? o.words.thread?.[0] ?? "").replace(/,/g, ".");
+      const [des, cls] = raw.split("-");
       const t = threadByName(des);
-      if (!t) throw new Error(tr("závit potřebuje označení M2 až M48 (hrubé nebo jemné stoupání, např. M18×1,5): závit M18×1,5 délka 20 v 0 0 10 [osa Z] [vnitřní] [modelovat]{0}", des ? ` – „${des}“ není metrický závit` : ""));
+      if (!t) throw new Error(tr("závit potřebuje označení M2 až M100 (hrubé nebo jemné stoupání, např. M18×1,5): závit M18×1,5 délka 20 v 0 0 10 [osa Z] [vnitřní] [modelovat]{0}", des ? ` – „${des}“ není metrický závit` : ""));
       const L = o.nums.length?.[0] ?? o.free[0];
       if (!(L > 0)) throw new Error(tr("závit potřebuje délku: závit M18×1,5 délka 20"));
       // „šroubovice“ = skutečná šroubovice z označení (vlna 22, bod 22d); sama o sobě znamená modelovaný závit
@@ -384,6 +387,11 @@ export function parsePrimLine(cmd: string, tokens: string[], opts: PrimParse, na
       f = { ...base, type, designation: t.name, position, length: L, modeled: helix || o.flags.has("modeled"), ...axisPart(), ...ref };
       if (o.flags.has("internal")) f.internal = true;
       if (helix) f.helix = true;
+      if (cls !== undefined) {
+        const err = threadClassError(cls, o.flags.has("internal"));
+        if (err) throw new Error(tr("závit {0}: {1}", t.name, err));
+        f.cls = cls;
+      }
       break;
     }
   }
@@ -470,7 +478,8 @@ export function primSummary(f: Feature, fmt0: (n: number, d?: number) => string,
 }
 
 /* ───────────── pomocná geometrie názvem → id ───────────── */
-const DATUM_TYPES: Record<string, string[]> = { datum: ["datum"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
+// TG2-CS-ROVINA: rovina odkazem `{ kind: "datum" }` může být i souřadný systém (jeho rovina XY)
+const DATUM_TYPES: Record<string, string[]> = { datum: ["datum", "csys"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
 /**
  * Odkazy na pomocnou osu / bod / rovinu zadané textem názvem („Osa 1“, „Bod 1“) převede na id prvku (kdekoli v prvku).
  * Neexistující název: `strict` = chyba s výčtem dostupných, jinak se odkaz nechá (stavba ohlásí chybějící pomocnou geometrii).

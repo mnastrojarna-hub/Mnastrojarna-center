@@ -6,11 +6,12 @@
 import { tr } from "../../i18n";
 import { kw, kwLabel, registerCommand, type CmdCtx, type CmdGen, type Kw } from "../commands";
 import { xfMove } from "../geom";
-import { kindOf } from "../kinds";
+import { invalidateGeometry, kindOf } from "../kinds";
 import { findLayer } from "../layers";
-import { allEntityLists, spaceEntities, type DraftBlock, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "../model";
+import { allEntityLists, mapAllEntities, spaceEntities, type DraftBlock, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "../model";
 import { setSelection } from "../session";
 import { attributeRows, attribsFor, blockAttDefs, blockUseCount, findBlock, insertedBlocks, purge, refreshInserts, rowsToCsv, validBlockName, wouldRecurse, type PurgeWhat } from "./blocks";
+import { titleMismatches } from "./sheets";
 import { layoutState, setSpace } from "./state";
 import type { DAttDef, DAttrib, DInsert } from "./types";
 import { fold, isW, nfmt } from "./util";
@@ -25,6 +26,10 @@ const K = {
   save: kw("save", "Uložit", "Save", "Speichern"),
   discard: kw("discard", "Zahodit", "Discard", "Verwerfen"),
   done: kw("done", "Hotovo", "Done", "Fertig"),
+  redefine: kw("redefine", "Předefinovat", "Redefine", "Neudefinieren"),
+  abort: kw("abort", "Zrušit", "Cancel", "Abbrechen"),
+  keepAtt: kw("keep", "Zachovat", "Keep", "Behalten"),
+  syncAtt: kw("sync", "Synchronizovat", "Synchronize", "Synchronisieren"),
 };
 /** režimy atributu (jen celé slovo nebo _id – značka atributu smí začínat stejně) */
 const MODES: Kw[] = [kw("invisible", "Neviditelný", "Invisible", "Unsichtbar"), kw("constant", "Konstantní", "Constant", "Konstant"), kw("verify", "Ověřit", "Verify", "Prüfen"), kw("preset", "Předvolba", "Preset", "Vorgabe")];
@@ -65,10 +70,14 @@ registerCommand({
   desc: () => tr("definice bloku z vybraných objektů: název, bod vložení, objekty, původní objekty [Převést/Ponechat/Smazat] (převést = nahradit vložením); stejný název blok předefinuje a obnoví všechna vložení; „blok ?“ = seznam bloků"),
   usage: () => tr("blok ŠROUB 0,0 e1 e2 e3 | blok RÁM 10,10 okno 0,0 200,100 ponechat | blok ?"),
   run: function* (c): CmdGen {
-    const t = yield { k: "text", msg: tr("Zadejte název bloku nebo [?]") };
+    // U90: „?“ vypíše bloky a výzva názvu zůstane (příkaz neskončí)
+    let t = yield { k: "text", msg: tr("Zadejte název bloku nebo [?]") };
+    while (t.k === "text" && unq(t.s) === "?") {
+      listBlocks(c);
+      t = yield { k: "text", msg: tr("Zadejte název bloku nebo [?]"), none: true };
+    }
     if (t.k !== "text") return;
     const name = unq(t.s);
-    if (name === "?") return listBlocks(c);
     const err = validBlockName(name);
     if (err) throw new Error(err);
     const bp = yield { k: "point", msg: tr("Zadejte bod vložení (základní bod bloku)") };
@@ -81,6 +90,21 @@ registerCommand({
     if (!src.length) throw new Error(tr("výřezy nemohou být součástí bloku"));
     const m0 = c.tx.model;
     if (wouldRecurse(m0, findBlock(m0, name)?.name ?? name, src)) throw new Error(tr("blok „{0}“ nemůže obsahovat sám sebe (ani vnořeně)", name));
+    // U88 / U89: předefinování existujícího bloku jen po výslovném potvrzení (s počtem dotčených vložení)
+    // a s volbou, co s hodnotami atributů existujících vložení
+    let syncAtts = false;
+    let withAtts = false;
+    const old = findBlock(m0, name);
+    if (old) {
+      const uses = blockUseCount(m0, old.name);
+      const r = yield { k: "kw", msg: tr("Blok „{0}“ už existuje – předefinování změní všechna jeho vložení ({1}×)", old.name, uses), kw: [K.redefine, K.abort], def: "redefine" };
+      if (r.k === "kw" && r.id === "abort") return c.log(tr("předefinování bloku „{0}“ zrušeno – výkres beze změny", old.name));
+      for (const { list } of allEntityLists(m0)) if (list.some((e) => e.type === "insert" && (e as DInsert).block === old.name && (e as DInsert).attribs?.length)) withAtts = true;
+      if (withAtts) {
+        const a = yield { k: "kw", msg: tr("Atributy existujících vložení: Zachovat = dosavadní atributy beze změny; Synchronizovat = podle nové definice (shodná značka si hodnotu ponechá, chybějící se odebere, nová dostane výchozí hodnotu)"), kw: [K.keepAtt, K.syncAtt], def: "keep" };
+        syncAtts = a.k === "kw" && a.id === "sync";
+      }
+    }
     if (mode !== "retain") {
       const locked = src.filter((e) => findLayer(m0, e.layer)?.locked);
       if (locked.length) throw new Error(tr("objekty na zamčené hladině nelze převést ani smazat: {0}", locked.map((e) => e.id).join(", ")));
@@ -92,7 +116,17 @@ registerCommand({
     c.tx.setModel((m) => {
       const blocks = prev ? (m.blocks ?? []).map((b) => (b === prev ? blk : b)) : [...(m.blocks ?? []), blk];
       const out = { ...m, blocks, vars: { ...m.vars, insname: blk.name } };
-      return prev ? refreshInserts(out, [blk.name]) : out;
+      if (!prev) return out;
+      if (!syncAtts) return refreshInserts(out, [blk.name]);
+      return mapAllEntities(out, (e) => {
+        if (e.type !== "insert" || (e as DInsert).block !== blk.name) return e;
+        const ins = e as DInsert;
+        const vals = Object.fromEntries((ins.attribs ?? []).map((a) => [a.tag, a.value]));
+        const atts = attribsFor(out, blk, ins, vals);
+        const { attribs: _drop, ...rest } = ins;
+        void _drop;
+        return (atts.length ? { ...rest, attribs: atts } : rest) as DraftEntity;
+      });
     });
     if (mode === "convert") {
       const ins: Omit<DInsert, "id" | "layer"> = { type: "insert", block: blk.name, p: bp.p, sx: 1, sy: 1, rot: 0 };
@@ -102,6 +136,7 @@ registerCommand({
       setSelection(c.session, []);
     }
     c.out("block", blk.name);
+    if (prev && withAtts) c.log(syncAtts ? tr("atributy vložení synchronizovány s novou definicí") : tr("atributy existujících vložení ponechány beze změny (synchronizace: znovu BLOK se stejným názvem → Synchronizovat)"));
     c.log(prev ? tr("✓ blok „{0}“ předefinován ({1} entit, vložení obnovena: {2})", blk.name, ents.length, blockUseCount(c.tx.model, blk.name)) : tr("✓ blok „{0}“ ({1} entit){2}", blk.name, ents.length, mode === "convert" ? tr(" – objekty nahrazeny vložením") : mode === "delete" ? tr(" – objekty smazány") : ""));
   },
 });
@@ -117,9 +152,13 @@ registerCommand({
   usage: () => tr("vložit ŠROUB 100,50 | vložit ŠROUB 100,50 2 2 45 | vložit RAZÍTKO 400,10 1 1 0 \"Hřídel\" \"V-001\" | vložit ŠROUB pole 3 2 20 15 0,0"),
   run: function* (c): CmdGen {
     const last = c.tx.vars.insname;
-    const t = yield { k: "text", msg: tr("Zadejte název bloku nebo [?]"), ...(last && findBlock(c.tx.model, last) ? { def: last } : {}) };
+    const ask = { k: "text" as const, msg: tr("Zadejte název bloku nebo [?]"), ...(last && findBlock(c.tx.model, last) ? { def: last } : {}) };
+    let t = yield ask;
+    while (t.k === "text" && unq(t.s) === "?") {
+      listBlocks(c);
+      t = yield { k: "text", msg: ask.msg, none: true };
+    }
     if (t.k !== "text") return;
-    if (unq(t.s) === "?") return listBlocks(c);
     const blk = needBlock(c.tx.model, unq(t.s));
     if (c.session.space.startsWith("block:")) {
       const host = c.session.space.slice(6);
@@ -184,7 +223,14 @@ registerCommand({
         continue;
       }
       const v = yield { k: "text", msg: d.prompt || d.tag, def: d.def, none: true };
-      values.push(v.k === "text" ? v.s : d.def);
+      let val = v.k === "text" ? v.s : d.def;
+      // režim Ověřit (B83): v GUI kontrolní výzva s hodnotou jako výchozí – Enter potvrdí, jiný text ji opraví
+      // (skript / agent zadává hodnoty přímo, druhou výzvu nedostane – pořadí zadání ve skriptech se nemění)
+      if (d.verify && c.interactive) {
+        const w = yield { k: "text", msg: tr("Ověřte hodnotu atributu {0}", d.tag), def: val, none: true };
+        if (w.k === "text") val = w.s;
+      }
+      values.push(val);
     }
     const ins: Omit<DInsert, "id" | "layer"> = { type: "insert", block: blk.name, p, sx, sy, rot, ...(cols > 1 || rows > 1 ? { cols, rows, colSpacing: cs, rowSpacing: rs } : {}) };
     const atts = attribsFor(c.tx.model, blk, ins, values);
@@ -206,10 +252,14 @@ registerCommand({
   usage: () => tr("upravit-blok ŠROUB · (kreslení…) · zavřít-blok | zavřít-blok zahodit"),
   run: function* (c): CmdGen {
     const sel = c.session.sel.map((id) => c.tx.get(id)).find((e) => e?.type === "insert") as DInsert | undefined;
-    const t = yield { k: "text", msg: tr("Zadejte název bloku k úpravě nebo [?]"), ...(sel ? { def: sel.block } : {}) };
+    const ask = { k: "text" as const, msg: tr("Zadejte název bloku k úpravě nebo [?]"), ...(sel ? { def: sel.block } : {}) };
+    let t = yield ask;
+    while (t.k === "text" && unq(t.s) === "?") {
+      listBlocks(c);
+      t = yield { k: "text", msg: ask.msg, none: true };
+    }
     if (t.k !== "text") return;
     const nm = unq(t.s);
-    if (nm === "?") return listBlocks(c);
     if (c.session.space.startsWith("block:")) throw new Error(tr("už upravujete blok „{0}“ – nejdřív ZAVŘÍT-BLOK", c.session.space.slice(6)));
     let blk = findBlock(c.tx.model, nm);
     const snapshot = blk ?? null;
@@ -254,7 +304,9 @@ registerCommand({
       }
       if (blk && wouldRecurse(c.tx.model, name, blk.entities)) throw new Error(tr("blok „{0}“ nemůže obsahovat sám sebe (ani vnořeně)", name));
       if (blk?.entities.some((e) => e.type === "viewport")) throw new Error(tr("výřezy nemohou být součástí bloku"));
-      c.tx.setModel((m) => refreshInserts(m, [name]));
+      // U85: definice se měnila už během úpravy (každá změna = krok zpět); uložení model nemění – jen zahodí
+      // mezipaměť geometrie, ať se vložení vykreslí podle nové definice. Kopie vložení by přidala prázdný krok historie.
+      invalidateGeometry();
       c.log(tr("✓ blok „{0}“ uložen ({1} entit, vložení obnovena: {2})", name, blk?.entities.length ?? 0, blockUseCount(c.tx.model, name)));
     } else {
       const snap = be?.snapshot ?? null;
@@ -263,6 +315,7 @@ registerCommand({
         return refreshInserts({ ...m, blocks }, [name]);
       });
       c.log(snap ? tr("✓ změny bloku „{0}“ zahozeny", name) : tr("✓ nový blok „{0}“ zahozen", name));
+      c.out("discarded", true);
     }
     st.bedit = null;
     const back = be?.prev && be.prev !== sp && spaceEntities(c.tx.model, be.prev) ? be.prev : "model";
@@ -285,7 +338,8 @@ registerCommand({
     const modes = { invisible: false, constant: false, verify: false, preset: false };
     let tag = "";
     while (!tag) {
-      const t = yield { k: "text", msg: tr("Zadejte značku atributu nebo režim [{0}]", MODES.map((m) => (modes[m.id as keyof typeof modes] ? "✓" : "") + kwLabel(m)).join("/")) };
+      // režimy jako klikací přepínače se stavem ☑ / ☐ (U83)
+      const t = yield { k: "text", msg: tr("Zadejte značku atributu nebo režim [{0}]", MODES.map((m) => (modes[m.id as keyof typeof modes] ? "✓" : "") + kwLabel(m)).join("/")), choices: MODES.map((m) => ({ v: kwLabel(m), label: `${modes[m.id as keyof typeof modes] ? "☑" : "☐"} ${kwLabel(m)}` })) };
       if (t.k !== "text") return;
       const md = exactMode(t.s.trim());
       if (md) {
@@ -316,11 +370,15 @@ registerCommand({
         const j = yield { k: "kw", msg: tr("Zarovnání"), kw: Object.keys(J).map((x) => kw(x, x.toUpperCase(), x.toUpperCase(), x.toUpperCase())), def: "left" };
         if (j.k === "kw") [halign, valign] = J[j.id];
       } else if (i.k === "kw" && i.id === "style") {
-        const s = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style };
-        if (s.k === "text") {
+        for (;;) {
+          const s = yield { k: "text", msg: tr("Zadejte název textového stylu"), def: style, choices: c.tx.model.textStyles.map((x) => ({ v: x.name })) };
+          if (s.k !== "text") break;
           const st = c.tx.model.textStyles.find((x) => x.name.toLowerCase() === s.s.trim().toLowerCase());
-          if (!st) throw new Error(tr("textový styl „{0}“ ve výkresu není – styly: {1}", s.s, c.tx.model.textStyles.map((x) => x.name).join(", ")));
-          style = st.name;
+          if (st) {
+            style = st.name;
+            break;
+          }
+          c.reject(tr("textový styl „{0}“ ve výkresu není – styly: {1}", s.s, c.tx.model.textStyles.map((x) => x.name).join(", ")));
         }
       } else return;
     }
@@ -365,6 +423,14 @@ registerCommand({
     if (!ins.attribs?.length) throw new Error(tr("vložení {0} (blok {1}) nemá atributy", ins.id, ins.block));
     if (findLayer(c.tx.model, ins.layer)?.locked) throw new Error(tr("entita {0} je na zamčené hladině „{1}“", ins.id, ins.layer));
     c.out("attributes", Object.fromEntries(ins.attribs.map((a) => [a.tag, a.value])));
+    // v GUI stejný formulář jako ve správci bloků (pole hodnot + Použít), ne zápis ZNAČKA=hodnota (U83); řádek s hodnotami
+    // (Použít / Obnovit automaticky v panelu – U100, skript) se ale provede
+    if (c.interactive && c.ui?.openPanel && !c.moreInput?.()) {
+      setSelection(c.session, [ins.id]);
+      c.ui.openPanel("blocks");
+      c.log(tr("{0}: hodnoty atributů upravte v panelu Správce bloků a potvrďte Použít", ins.id));
+      return;
+    }
     let attribs: DAttrib[] = ins.attribs;
     let n = 0;
     for (;;) {
@@ -381,6 +447,10 @@ registerCommand({
     }
     if (n) c.tx.put({ ...ins, attribs } as DraftEntity);
     for (const a of attribs) c.log(`  ${a.tag} = ${a.value}`);
+    // U100: ruční hodnota razítka, která neodpovídá papíru / měřítku výřezu – upozornit (hodnota se nemění)
+    if (n && c.session.space.startsWith("layout:"))
+      for (const x of titleMismatches(c.tx.model, c.session.space.slice(7), { ...ins, attribs }))
+        c.log(tr("⚠ {0} = „{1}“ neodpovídá rozvržení ({2}) – ruční hodnota; automatická: upravit-atributy {3} {0}={2}", x.tag, x.value, x.auto, ins.id));
     c.log(n ? tr("✓ {0}: změněno atributů {1}", ins.id, n) : tr("{0}: beze změny", ins.id));
   },
 });
@@ -392,27 +462,35 @@ registerCommand({
   names: { cs: ["extrahovat-atributy", "atributy-csv"], en: ["attext", "dataextraction"], de: ["attextrahieren", "datenextraktion"] },
   group: "block",
   readonly: true,
-  desc: () => tr("tabulka atributů vložení do CSV (id, blok, hladina, X, Y, natočení, měřítka, prostor, hodnoty): všechny prostory, jen blok X, nebo výběr; soubor se stáhne, data v results[].data.rows"),
+  desc: () => tr("tabulka atributů vložení do CSV (id, blok, hladina, X, Y, natočení, měřítka, prostor, hodnoty): všechny prostory, jen blok X, nebo výběr; kusovník = i vnořené bloky, konstanty a počty polí; soubor se stáhne, data v results[].data.rows"),
   usage: () => tr("extrahovat-atributy | extrahovat-atributy blok RAZÍTKO | extrahovat-atributy výběr oddělovač , název kusovník"),
   line: (c, a) => {
     let block: string | undefined;
     let ids: string[] | undefined;
     let sep = ";";
     let name: string | undefined;
+    let bom = false;
     for (let i = 0; i < a.length; i++) {
-      if (isW(a[i], "blok", "block")) block = needBlock(c.tx.model, a[++i] ?? "").name;
+      if (isW(a[i], "kusovník", "kusovnik", "bom", "stückliste", "stueckliste")) bom = true;
+      else if (isW(a[i], "blok", "block")) block = needBlock(c.tx.model, a[++i] ?? "").name;
       else if (isW(a[i], "výběr", "vyber", "selection", "auswahl")) ids = [...c.session.sel];
       else if (isW(a[i], "oddělovač", "separator", "trennzeichen")) sep = a[++i] === "tab" ? "\t" : (a[i] ?? ";");
       else if (isW(a[i], "název", "name", "soubor", "file", "datei")) name = a[++i];
       else throw new Error(tr("neznámé zadání „{0}“ – blok X, výběr, oddělovač ;, název soubor", a[i]));
     }
-    const rows = attributeRows(c.tx.model, { block, ids });
+    const rows = attributeRows(c.tx.model, { block, ids, bom });
     const csv = rowsToCsv(rows, sep, c.tx.vars.prec);
     const fname = `${(name ?? c.ui?.docName?.() ?? "atributy").replace(/\.csv$/i, "").replace(/[^\w.\-áčďéěíňóřšťúůýž ]+/gi, "_")}.csv`;
     c.out("rows", rows);
     c.out("file", { name: fname, mime: "text/csv", bytes: csv.length, text: csv });
     c.ui?.download?.(fname, "﻿" + csv, "text/csv;charset=utf-8");
     c.log(tr("✓ {0}: {1} vložení s atributy", fname, rows.length));
+    // U86: rozsah exportu výslovně – výchozí CSV není kusovník
+    c.log(
+      bom
+        ? tr("kusovník: i vnořená vložení (sloupec PATH), konstantní atributy a počet výskytů pole (COUNT)")
+        : tr("pozn.: jen přímá vložení s proměnnými atributy, pole = 1 řádek; kusovník (vnoření, konstanty, počty): extrahovat-atributy kusovník"),
+    );
   },
 });
 

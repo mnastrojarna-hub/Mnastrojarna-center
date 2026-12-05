@@ -24,6 +24,7 @@ import { drawExtras, ensureMateStatus } from "./asm-status";
 import { asmHooks, coded, sayKv, type OpCtx } from "./ops/util";
 import { runEngineOp } from "./ops/registry";
 import { clashState, mateStatusState, staleResults } from "./result-key";
+import { motionStateOf, motionStoreOf } from "../motion-cache";
 import { docKeyOf, runOf } from "./run-doc";
 import { drawingMemo, sheetWarningCode } from "./sheet-eval";
 
@@ -93,9 +94,12 @@ export function staleItems(ctx: OpCtx, d: CadDoc): StaleItem[] {
   const analyses = d.kind === "draft" ? [] : staleResults(ctx.ws, docKeyOf(ctx), d);
   const copies =
     d.kind === "assembly"
-      ? staleCopies(d, (n) => ctx.ws.findPart(n)).map((s) => ({ name: s.comp.alias ?? s.comp.name, why: staleCopyText(s), fix: `sestava obnovit ${s.comp.alias ? `"${s.comp.alias}"` : `#${s.index + 1}`}` }))
+      ? staleCopies(d, (n, w) => ctx.ws.findPart(n, w)).map((s) => ({ name: s.comp.alias ?? s.comp.name, why: staleCopyText(s), fix: `sestava obnovit ${s.comp.alias ? `"${s.comp.alias}"` : `#${s.index + 1}`}` }))
       : [];
-  return staleOutputs(d, { analyses, copies });
+  // pohybová studie: co se od výpočtu změnilo (stejný text jako ⚠ motion.stale u `pohyb stav`)
+  const mo = analyses.includes("motion") ? motionStateOf(motionStoreOf(ctx.ws.asm), docKeyOf(ctx), d) : null;
+  const why = mo?.state === "stale" ? { motion: tr("výsledek neplatí – od výpočtu se změnilo: {0}", mo.changed.join("; ")) } : undefined;
+  return staleOutputs(d, { analyses, copies, why });
 }
 
 const kvOf = (d: CadDoc, items: readonly StaleItem[]): string => {
@@ -211,16 +215,25 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
     const x = fixLine(tr("pohybová studie znovu (pohyb spustit)"), f, still ? "stale" : "ok", "");
     (x.ok ? done : warned).push(x.text);
   }
-  // 3) listy dokumentu: výpočet každého listu z nynějšího modelu (Chytré kóty se doplní, varování listů do výpisu)
-  const d = r.doc;
+  // 3) listy dokumentu: přepočet každého listu z nynějšího modelu (R15 – cad/drawing-recompute.ts: kóty přichycené ke změněné
+  //    geometrii dostanou novou hodnotu, tolerance a styl zůstanou, razítko přepočtu; Chytré kóty se doplní, varování do výpisu)
+  let d = r.doc;
   const sheets = d.kind === "draft" ? [] : (d.drawings ?? []);
   if (sheets.length) {
     const { renderSheet } = await import("../drawing-export");
+    const { recomputeSheet } = await import("../drawing-recompute");
     const compute = drawingMemo(ctx.host.kernel);
     const extras = await drawExtras(ctx.ws, ctx.host.kernel, d, { ...asmHooks(ctx), flat: ctx.host.ui?.bomFlat?.() ?? true });
     const id = modelId(d);
     for (let i = 0; i < sheets.length; i++) {
-      const s = await renderSheet(d, i, compute, extras);
+      let s = await renderSheet(d, i, compute, extras);
+      const rc = recomputeSheet(d.drawings![i], s.out.views, id, d);
+      if (rc.changed) {
+        d = { ...d, drawings: d.drawings!.map((x, k) => (k === i ? rc.sheet : x)) };
+        r.doc = d;
+        r.changed = true;
+        if (rc.settled.length) s = await renderSheet(d, i, compute, extras);
+      }
       const t = tr("list „{0}“ přepočten z modelu {1}{2}", s.name, id.rev, s.warnings.length ? tr(" – varování: {0}", s.warnings.join("; ")) : "");
       // list s varováním (ruční kóta bez geometrie, neúplné kóty …) není „✓ přepočten“ bez výhrad (vlna 22, bod 20 – kolo 3)
       if (s.warnings.length) warned.push(t);
@@ -256,7 +269,7 @@ async function recomputeAll(ctx: OpCtx): Promise<void> {
  * – výkres mu založit nejde (✓ by lhalo). Založený list se vyhodnotí jako každý jiný list (⚠ / ✗ listu na řádku příkazu).
  * Kopie dílů v sestavě se sama NEobnoví – výkres do výstupů sestavy přibude po `sestava obnovit vše` (rada ve výpisu).
  */
-async function partDrawings(ctx: OpCtx, format: string): Promise<void> {
+async function partDrawings(ctx: OpCtx, format: string, planOnly = false): Promise<void> {
   const r = runOf(ctx);
   const asm = r.doc;
   if (asm.kind !== "assembly") throw new Error(tr("výkresy dílů: jen v sestavě – výkres dílu: výkres {0} v jeho záložce", format));
@@ -269,8 +282,47 @@ async function partDrawings(ctx: OpCtx, format: string): Promise<void> {
   const had: string[] = [];
   const missing: string[] = [];
   const failed: string[] = [];
+  const opened: string[] = [];
+  // Q-U11 (vlna 24): díl, který v záložce není, ale sestava nese jeho model (kopie dílu), se otevře z kopie do nové záložky –
+  // výkres dostanou VŠECHNY vyráběné díly, ne jen otevřené; bez modelu (import souboru) zůstane jen ve výpisu
+  const copies = new Map<string, CadDoc>();
+  const walk = (cs: readonly NonNullable<CadDoc["components"]>[number][], depth: number) => {
+    for (const c of cs) {
+      if (c.source.kind === "asm" && depth < 16) walk(c.source.doc.components ?? [], depth + 1);
+      else if (c.source.kind === "part") {
+        const n = c.source.doc.name || c.name;
+        if (!copies.has(n.toLowerCase())) copies.set(n.toLowerCase(), c.source.doc);
+      }
+    }
+  };
+  walk(asm.components ?? [], 0);
+  // předem: seznam ke zpracování a vynechaných (Q-U11)
+  const plan = s.make.map((m) => ({ m, part: m.name.includes('"') ? null : ctx.ws.findPart(m.name), copy: copies.get(m.name.toLowerCase()) }));
+  const todo = plan.filter((x) => !(x.part ?? x.copy)?.drawings?.length && (x.part || x.copy) && !x.m.name.includes('"'));
+  const skip = plan.filter((x) => !todo.includes(x));
+  const pre = [
+    tr("Plán: založit výkres {0} dílům{1}", todo.length, todo.length ? `: ${todo.map((x) => x.m.name + (x.part ? "" : tr(" (z kopie v sestavě)"))).join(", ")}` : ""),
+    tr("Vynechá se: výkres už mají {0}{1} · normálie {2} · nakupované {3}{4}", skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).length, skip.some((x) => (x.part ?? x.copy)?.drawings?.length) ? ` (${skip.filter((x) => (x.part ?? x.copy)?.drawings?.length).map((x) => x.m.name).join(", ")})` : "", s.standard, s.buy, skip.some((x) => !x.part && !x.copy) ? tr(" · bez modelu (import): {0}", skip.filter((x) => !x.part && !x.copy).map((x) => x.m.name).join(", ")) : ""),
+  ];
+  if (planOnly) {
+    // Q-U11: `výkresy dílů plán` – jen seznam předem (GUI to ukáže před potvrzením), nic se nezaloží
+    sayKv(ctx, `make=${s.make.length} todo=${todo.length} skip=${skip.length}`, [tr("Výkresy dílů sestavy „{0}“ – plán (nic se nezakládá):", asmName), ...pre].join("\n"));
+    return;
+  }
   for (const m of s.make) {
-    const part = ctx.ws.findPart(m.name);
+    let part = m.name.includes('"') ? null : ctx.ws.findPart(m.name);
+    const copy = copies.get(m.name.toLowerCase());
+    if (!part && copy && !m.name.includes('"') && !copy.drawings?.length) {
+      // otevřít kopii dílu ze sestavy do záložky (název dílu), pak stejné příkazy jako u otevřeného dílu
+      await ctx.ws.openInTab(structuredClone(copy));
+      part = ctx.ws.findPart(m.name);
+      if (part) opened.push(m.name);
+      await runFix(ctx, `záložka "${asmName}"`);
+    }
+    if (!part && copy?.drawings?.length) {
+      had.push(tr("{0} ({1} listů)", m.name, copy.drawings.length));
+      continue;
+    }
     if (!part || m.name.includes('"')) {
       missing.push(m.name);
       continue;
@@ -304,10 +356,11 @@ async function partDrawings(ctx: OpCtx, format: string): Promise<void> {
     } else failed.push(m.name);
   }
   runOf(ctx).openDrawingAfter = openBefore;
-  const L: string[] = [tr("Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):", asmName, s.make.length, s.standard, s.buy)];
+  const L: string[] = [tr("Výkresy dílů sestavy „{0}“ – vyráběných dílů {1} (normálie {2} a nakupované {3} výkres nedostanou):", asmName, s.make.length, s.standard, s.buy), ...pre];
+  if (opened.length) L.push(tr("Otevřeno z kopie v sestavě ({0}) – díl nebyl v záložce: {1}", opened.length, opened.join(", ")));
   if (created.length) L.push(tr("Založeno ({0}, {1}, Chytré kóty):", created.length, format), ...created.map((x) => `  → ${x}`));
   if (had.length) L.push(tr("Výkres už mají ({0}) – beze změny:", had.length), ...had.map((x) => `  · ${x}`));
-  if (missing.length) L.push(tr("Nezaloženo – díl není otevřený v záložce ({0}); otevřete díl a zadejte výkres {1}:", missing.length, format), ...missing.map((x) => `  ⚠ ${x}`));
+  if (missing.length) L.push(tr("Nezaloženo – díl nemá model v záložce ani v sestavě ({0}); otevřete díl a zadejte výkres {1}:", missing.length, format), ...missing.map((x) => `  ⚠ ${x}`));
   if (failed.length) L.push(tr("Nezaloženo – list se nevytvořil ({0}):", failed.length), ...failed.map((x) => `  ⚠ ${x}`));
   if (!s.make.length) L.push(tr("Sestava nemá vyráběné díly – není co založit"));
   if (created.length) L.push(tr("Kopie dílů v sestavě se samy neobnoví: výkresy přibudou do výstupů sestavy po sestava obnovit vše"));
@@ -341,7 +394,7 @@ export async function outputsCmd(ctx: OpCtx, cmd: OutputsCmd): Promise<void> {
     return;
   }
   if (cmd.kind === "recompute") return recomputeAll(ctx);
-  if (cmd.kind === "partDrawings") return partDrawings(ctx, cmd.format ?? "A4");
+  if (cmd.kind === "partDrawings") return partDrawings(ctx, cmd.format ?? "A4", !!cmd.plan);
   const items = staleItems(ctx, d);
   sayKv(ctx, kvOf(d, items), cmd.stale ? staleOutputsText(d, items) : overviewText(d, items));
 }

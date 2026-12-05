@@ -18,6 +18,7 @@ import { FloatPanel } from "../ui";
 import { combOverlay, continuityOverlay, cvOverlay } from "../surf-a-host";
 import { setCvGizmo, setSurfOverlay, setSurfPanel } from "../surf-overlay";
 import { registerIcon } from "./icons";
+import { CurvLegend } from "../curv-legend";
 import { registerExtUi, type ExtFormProps } from "./registry";
 
 // ───────── ikony ─────────
@@ -61,14 +62,20 @@ const I: Record<string, React.ReactNode> = {
 for (const [name, node] of Object.entries(I)) registerIcon(name, node);
 
 // ───────── akce: panel analýzy ─────────
-registerExtUi("surf.analysis", { action: () => setSurfPanel(true) });
+// TXT-06: bez okna (window.mncad.action – zachytávací API nemá runText) panel otevře a řekne to i s přesným příkazem
+registerExtUi("surf.analysis", {
+  action: (api) => {
+    setSurfPanel(true);
+    if (!api.runText) api.notice(tr("Návaznost a křivost hran"), tr("✓ panel otevřen – tabulka textem: analýza návaznosti [E3 E5] [zobrazit] · hřebeny: analýza hřebenu E3"));
+  },
+});
 
 const CLS_COLOR: Record<EdgeContinuity["cls"], string> = { G2: "#16a34a", G1: "#eab308", G0: "#ea580c", gap: "#dc2626", free: "#7c3aed" };
 const clsText = (c: EdgeContinuity["cls"]) => (c === "gap" ? tr("mezera") : c === "free" ? tr("volná") : c);
 const f3 = (v: number, d = 3) => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",");
 
 /** Panel „Návaznost a křivost hran“ (vykresluje cad-app, otevírá tlačítko na kartě Plochy). */
-export function SurfAnalysisPanel({ doc, selEdges, surfaceMode, onSurface }: { doc: CadDoc; selEdges: number[]; surfaceMode: string; onSurface: (mode: "none" | "zebra" | "curvature") => void }) {
+export function SurfAnalysisPanel({ doc, selEdges, surfaceMode, onSurface, curv }: { doc: CadDoc; selEdges: number[]; surfaceMode: string; onSurface: (mode: "none" | "zebra" | "curvature") => void; curv?: { info?: string; range?: number; soft?: boolean } }) {
   const [res, setRes] = useState<Extract<SurfQueryResult, { kind: "continuity" }> | null>(null);
   const [combs, setCombs] = useState<Extract<SurfQueryResult, { kind: "comb" }> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -137,6 +144,7 @@ export function SurfAnalysisPanel({ doc, selEdges, surfaceMode, onSurface }: { d
             {tr("Skrýt barvy a hřebeny")}
           </button>
         </div>
+        {surfaceMode === "curvature" && <CurvLegend info={curv?.info} range={curv?.range} soft={curv?.soft} />}
         {busy && <p className="text-[11px] text-[#2563eb]">{tr("Počítám…")}</p>}
         {err && <p className="text-[11px] text-[#b91c1c]">{err}</p>}
         {res && (

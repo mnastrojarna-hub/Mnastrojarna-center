@@ -349,7 +349,10 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
   r = await roundTrip({ name: 'Kóty', text: ['nový díl "Kóty"', 'kvádr 120 80 20', 'díra 8 skrz v 20 20 20', 'díra 8 skrz v 100 60 20', 'výkres A3 pohledy přední,horní', 'kótovat chytře', 'výkres smazat a3 a8'].join('\n') });
   const dimsOf = (d) => d.drawings[0].annotations.filter((a) => a.type !== 'centerline').length;
   ok(/^kótovat chytře\nvýkres smazat a\d+ a\d+$/m.test(r.script), `E9: skript maže smazané vygenerované kóty podle id od jádra (${(/^výkres smazat .*$/m.exec(r.script) || [''])[0]})`);
-  ok(bad(r.log).length === 0 && dimsOf(r.rt) === dimsOf(r.orig) && (r.rt.drawings[0].options.smartOff || []).length === 2 && r.rt.drawings[0].annotations.length === r.orig.drawings[0].annotations.length, `E9: nové sezení – ${dimsOf(r.rt)} kót (původně ${dimsOf(r.orig)}), smazané zůstaly smazané`);
+  // vlna 24 (R8, stopa f): smazané vygenerované kóty nechají list agenta nedokótovaný → ✗ „kóty neúplné“ – záměrně a v OBOU
+  // sezeních stejně (věrný přenos); jiné ✗ nesmí být
+  const r8 = (l) => bad(l).filter((x) => /kóty neúplné/.test(x)).map((x) => x.replace(/řádek \d+: /, '').trim());
+  ok(bad(r.log).length === r8(r.log).length && r8(r.log).length > 0 && same([...new Set(r8(r.log))], [...new Set(r8(r.buildLog))]) && dimsOf(r.rt) === dimsOf(r.orig) && (r.rt.drawings[0].options.smartOff || []).length === 2 && r.rt.drawings[0].annotations.length === r.orig.drawings[0].annotations.length, `E9: nové sezení – ${dimsOf(r.rt)} kót (původně ${dimsOf(r.orig)}), smazané zůstaly smazané; ✗ A: ${bad(r.buildLog).join(' | ').slice(0, 300)} · ✗ B: ${bad(r.log).join(' | ').slice(0, 300)}`);
 
   // E10 – výraz vazby s mezerami (dokument z JSON)
   r = await roundTrip({ name: 'Výraz s mezerami', doc: { app: 'mnastrojarna-cad', version: 2, name: 'Výraz s mezerami', material: 'ocel', kind: 'part', variables: [{ name: 'b', expr: '5' }], features: [{ id: 'b1', name: 'Kvádr 1', type: 'box', size: [40, 30, 10], position: [0, 0, 0], centered: false, mode: 'new' }], bindings: { 'b1:size.1': 'b + 25', 'b1:size.0': 'max(b, 3) * 8' } } });

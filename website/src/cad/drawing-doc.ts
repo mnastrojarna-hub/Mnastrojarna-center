@@ -15,7 +15,7 @@
 import { flattenAssembly, transformPoint } from "./assembly";
 import { DEFAULT_BODY, isNewBodyMode } from "./bodies";
 import { threadByName } from "./defaults";
-import { threadOfFeature } from "./thread-spec";
+import { defaultThreadClass, threadClassOf, threadOfFeature, withThreadClass } from "./thread-spec";
 import { holeDrillD } from "./hole-spec";
 import { tr } from "./i18n";
 import { placementOf } from "./placements";
@@ -79,6 +79,22 @@ const NO_GEOMETRY = new Set<Feature["type"]>(["sketch", "datum", "datumAxis", "d
  * dostane druhou šroubovici (obal by se s tím nesešel). Pravidla těles jako `bodies.ts` / `build.ts`.
  */
 export function drawnSpringIndices(doc: Pick<CadDoc, "features">): Set<number> {
+  return springScan(doc).out;
+}
+
+/**
+ * Tělesa dílu, která tvoří jen pružina kreslená zjednodušeně (`drawnSpringIndices` – pružina jako nové těleso vedle desky,
+ * „… nové těleso "Pružina"“), a zda díl má i jiné těleso s materiálem. RES-INT4-SEDLO (vlna 24, kolo 8): R8 a Chytré kóty
+ * berou obálku dílu BEZ těchto těles – rozměry pružiny nese pružina (tabulka pružiny), ne kóty desky; díl, který je jen
+ * pružina, se kótuje celý jako dřív (`other` = false).
+ */
+export function springOnlyBodies(doc: Pick<CadDoc, "features">): { bodies: string[]; other: boolean } {
+  const s = springScan(doc);
+  const bodies = [...s.springsIn].filter(([, ids]) => ids.some((i) => s.out.has(i))).map(([b]) => b);
+  return { bodies, other: [...s.filled].some((b) => !bodies.includes(b)) };
+}
+
+function springScan(doc: Pick<CadDoc, "features">): { out: Set<number>; springsIn: Map<string, number[]>; filled: Set<string> } {
   const out = new Set<number>();
   let active = DEFAULT_BODY;
   const filled = new Set<string>(); // tělesa, ve kterých už je materiál
@@ -130,7 +146,7 @@ export function drawnSpringIndices(doc: Pick<CadDoc, "features">): Set<number> {
     }
     filled.add(active);
   });
-  return out;
+  return { out, springsIn, filled };
 }
 
 /** Kreslí výkres prvek `i` dokumentu zjednodušeně jako pružinu? (viz `drawnSpringIndices`) */
@@ -305,10 +321,11 @@ export function threadsOfDoc(doc: CadDoc): { r: number; label: string }[] {
     // katalogový závit: prvek Závit (kosmetický, drážky, šroubovice) i Tažení po šroubovici s označením `thread=` – stejně (22d)
     const th = threadOfFeature(f);
     if (th) {
-      out.push({ r: (th.internal ? th.t.tap : th.t.d) / 2, label: `${th.designation}${th.length > 0 ? ` dl. ${fmt(th.length)}` : ""}` });
+      // R11 (vlna 24): označení s toleranční třídou ISO 965 („M18×1,5-6g“) – zadanou, jinak výchozí 6H / 6g
+      out.push({ r: (th.internal ? th.t.tap : th.t.d) / 2, label: `${withThreadClass(th.designation, th.cls)}${th.length > 0 ? ` dl. ${fmt(th.length)}` : ""}` });
     } else if (f.type === "hole" && f.kind === "tapped" && f.thread) {
       const t = threadByName(f.thread);
-      if (t) out.push({ r: holeDrillD(f) / 2, label: `${t.name}${f.depth > 0 ? ` hl. ${fmt(f.depth)}` : ""}` }); // vrták podle volby (hole-spec.ts)
+      if (t) out.push({ r: holeDrillD(f) / 2, label: `${withThreadClass(t.name, threadClassOf(f))}${f.depth > 0 ? ` hl. ${fmt(f.depth)}` : ""}` }); // vrták podle volby (hole-spec.ts)
     } else if (f.type === "ext" && f.ext === "surf.helixSweep" && f.data?.profile === "thread60") {
       const d = f.data;
       const R = typeof d.radius === "number" ? d.radius : 0;
@@ -320,7 +337,7 @@ export function threadsOfDoc(doc: CadDoc): { r: number; label: string }[] {
       // velký průměr: vnitřní odebrání / vnější přidání jdou od R ven (R + h), jinak je R sám velký poloměr
       const major = 2 * ((internal ? removing : !removing) ? R + h : R);
       const length = typeof d.turns === "number" ? d.turns * p : 0;
-      out.push({ r: R, label: `M${fmt(major)}×${fmt(p)}${length > 0 ? ` dl. ${fmt(length)}` : ""}`, derived: true });
+      out.push({ r: R, label: `${withThreadClass(`M${fmt(major)}×${fmt(p)}`, typeof d.cls === "string" && d.cls.trim() ? d.cls.trim() : defaultThreadClass(internal))}${length > 0 ? ` dl. ${fmt(length)}` : ""}`, derived: true });
     }
   }
   // katalogové označení (prvek Závit, závitová díra) má přednost před označením odvozeným z geometrie šroubovice

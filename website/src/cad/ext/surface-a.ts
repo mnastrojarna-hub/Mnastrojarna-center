@@ -10,7 +10,8 @@ import { noteFeatureWarning } from "../feature-notes";
 import { blendSurface, cvEdit, extensionStrip, nSidedFill, type CvMove, type CvRowMove } from "../surf-a";
 import type { Vec3 } from "../types";
 import { registerExt, type ExtBuildCtx } from "./registry";
-import { freeFaces, replaceFree, sew, withSurface } from "./surface";
+import { exactPatch, freeFaces, replaceFree, sew, withSurface } from "./surface";
+import { exactExtendParts } from "./surface-extend-check";
 
 const TAB = "surface" as const;
 const GROUP = "Plochy třídy A";
@@ -29,6 +30,21 @@ const fmt = (v: number, d = 3) => String(Math.round(v * 10 ** d) / 10 ** d);
 function needBody(ctx: ExtBuildCtx) {
   if (!ctx.body) throw new Error(tr("Nejdřív vytvořte plochu nebo těleso s hranami."));
   return ctx.body;
+}
+
+/** hrany `sel` tvoří uzavřenou smyčku: každý koncový bod je společný sudému počtu konců (kružnice z jedné hrany: 2×) */
+function loopClosed(body: r.AnyShape, sel: number[]): boolean {
+  const all = body.edges;
+  const n = new Map<string, number>();
+  for (const i of sel) {
+    const e = all[i];
+    if (!e) return false;
+    for (const p of [e.startPoint, e.endPoint]) {
+      const k = [p.x, p.y, p.z].map((v) => Math.round(v * 1e4)).join(",");
+      n.set(k, (n.get(k) ?? 0) + 1);
+    }
+  }
+  return [...n.values()].every((c) => c % 2 === 0);
 }
 
 /** sešije nové plochy se sousedními volnými plochami (jedna skořepina) – nebo je jen přidá */
@@ -63,9 +79,17 @@ registerExt({
     if (!sel.length) throw new Error(tr("Vyberte hrany tvořící uzavřenou smyčku (otvor v ploše)."));
     const cont = contOf(d.continuity, 1);
     const res = nSidedFill(body, sel, cont);
+    if (res.fromG1 === "approx") noteFeatureWarning(tr("Výplň: návaznost G2 jádro pro tyto hrany nesestavilo – vytvořena výplň G1 (tečná)."));
     if (cont > 0 && res.supported < sel.length) noteFeatureWarning(tr("Výplň: {0} z {1} hran nemá sousední plochu – u nich je jen G0.", sel.length - res.supported, sel.length));
+    // MOD-surf.patch (protokol TEXT/GUI): přesně neplatná výplň (G0 nerovinné smyčky, neuzavřená smyčka – např. jen jeden
+    // ze dvou půlkruhů otvoru) se do modelu nepřidá potichu: odmítne se s vysvětlením, model zůstane v posledním platném stavu
+    const face = exactPatch(res.face, () =>
+      loopClosed(body, sel)
+        ? tr("Výplň N-stran: plocha proložená touto smyčkou je přesnou kontrolou neplatná (hrany smyčky neleží na proložené ploše v toleranci) – výplň odmítnuta, model zůstává v posledním platném stavu. Zkuste jinou návaznost (G1), méně hran, nebo smyčku rozdělte na menší, rovinnější části.")
+        : tr("Výplň N-stran: vybrané hrany netvoří uzavřenou smyčku (otvor má ještě další hrany – kružnice bývá ze dvou půlkruhů) – výplň odmítnuta, model zůstává v posledním platném stavu. Vyberte všechny hrany otvoru."),
+    );
     if (cont > 0 && res.g1 > 0.1) noteFeatureWarning(tr("Výplň: dosažená tečnost {0}° (cíl < 0,1°) – zkuste méně hran nebo G0.", fmt(res.g1)));
-    return addSurfaces(ctx, [res.face], !!d.sew);
+    return addSurfaces(ctx, [face], !!d.sew);
   },
 });
 
@@ -137,7 +161,8 @@ registerExt({
       const mine = strips.filter((s) => s.face.isSame(f)).map((s) => s.strip);
       return mine.length ? sew([f, ...mine], 1e-3) : f;
     });
-    return replaceFree(ctx, parts);
+    // vlna 24 kolo 8 (xb, RES7-XV-PL022-OBLOUK): jeden verdikt – přesná kontrola pásů (zpřesnění, jinak ⚠)
+    return replaceFree(ctx, exactExtendParts(parts, free.map((f) => strips.some((s) => s.face.isSame(f)))));
   },
 });
 
@@ -183,9 +208,12 @@ registerExt({
     const areaBefore = r.measureArea(face);
     const res = cvEdit(face, moves, rows, grid);
     if (!res.exact) noteFeatureWarning(tr("CV: plocha nebyla B-spline – převedla se prokladem sítí bodů (přibližně)."));
-    // ořezaná plocha (otvory, neobdélníkový obrys) se po úpravě CV vrátí v celém rozsahu parametrů
-    const natural = cvEdit(face, [], [], grid).face;
-    if (Math.abs(r.measureArea(natural) - areaBefore) > 1e-3 * Math.max(1, areaBefore)) noteFeatureWarning(tr("CV: ořez plochy se nezachová – upravená plocha má celý rozsah parametrů (otvory a obrys znovu ořízněte)."));
+    // QA3-U19: ořezaná plocha (otvory, neobdélníkový obrys) se po úpravě CV znovu ořízne původními hranicemi (B-spline
+    // a rovina – parametrizace se nemění); jen když to nejde (plocha proložená sítí bodů), zůstane celý rozsah s výstrahou
+    if (!res.retrimmed) {
+      const natural = cvEdit(face, [], [], grid).face;
+      if (Math.abs(Math.abs(r.measureArea(natural)) - Math.abs(areaBefore)) > 1e-3 * Math.max(1, Math.abs(areaBefore))) noteFeatureWarning(tr("CV: ořez plochy se nezachová – upravená plocha má celý rozsah parametrů (otvory a obrys znovu ořízněte)."));
+    }
     // nahradit na stejném místě (čísla ploch zůstanou)
     const parts = free.map((f, k) => (k === at ? res.face : f));
     return replaceFree(ctx, parts);

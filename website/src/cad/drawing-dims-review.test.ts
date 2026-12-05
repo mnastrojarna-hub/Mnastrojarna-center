@@ -56,7 +56,7 @@ describe("další model na listu: Chytré kóty jen na pohledech hlavního dílu
     expect(d.smart.annotations.filter((a) => a.view.startsWith("m:"))).toEqual([]);
     expect(d.smart.report.perView.front).toBe(14);
     const L = labelsOf(d.views, d.smart.annotations);
-    for (const s of ["M20×1,5", "Ø30", "(50)", "140", "2× R1"]) expect(L, s).toContain(s);
+    for (const s of ["M20×1,5-6g", "Ø30", "(50)", "140", "2× R1"]) expect(L, s).toContain(s);
     // stav výkresu: pohled modelu názvem, ne klíčem „m:mb“
     const compute: DrawingCompute = async (doc, meta, o) => makeSmartDrawing((await buildDoc(drawingDoc(doc))).body!, doc, meta, o, await drawingModelShapes(doc, o.models));
     const doc: CadDoc = { ...shaft, drawings: [{ id: "s1", name: "List 1", options: opts as unknown as Record<string, unknown>, meta: {}, annotations: [] }] };
@@ -72,14 +72,14 @@ describe("sloučení po změně modelu: úpravy kót se drží významu, ne poř
   it("přidané osazení: h6 zůstane u Ø30 a ±0,05 u délky 40", async () => {
     const a = await runText(`${SHAFT(P1)}\nvýkres tolerance Ø30 h6\nvýkres tolerance 40 ±0,05`);
     const st0 = (await drawingStatus(a.doc, computeDrawing)).text;
-    expect(statusLine(st0, "přední")).toContain("Ø30h6");
-    expect(statusLine(st0, "přední")).toContain("40±0,05");
+    expect(statusLine(st0, "přední")).toContain("Ø30 h6"); // vlna 24 (C8): strukturovaná tolerance
+    expect(statusLine(st0, "přední")).toContain("40 ±0,05");
     // osazení Ø16 na levém konci (první článek 30 se rozdělí na 10 + 20)
     const m2 = (await runText(SHAFT("0 0 0 8 10 8 10 10 30 10 30 15 80 15 80 12,5 120 12,5 120 0").split("\nvýkres")[0])).doc;
     const st = (await drawingStatus({ ...m2, drawings: a.doc.drawings }, computeDrawing)).text;
     const line = statusLine(st, "přední");
-    expect(line).toContain("Ø30h6");
-    expect(line).toContain("40±0,05");
+    expect(line).toContain("Ø30 h6");
+    expect(line).toContain("40 ±0,05");
     expect(line).not.toMatch(/Ø(16|20|25)h6/);
     expect(line).not.toMatch(/(^|· )(10|20)±0,05/);
   }, 180_000);
@@ -99,13 +99,14 @@ describe("sloučení po změně modelu: úpravy kót se drží významu, ne poř
     const line = statusLine((await drawingStatus(noThread, computeDrawing)).text, "přední");
     expect(line).not.toContain("×1,5");
     expect(line).toContain("Ø20");
-    expect(line).toContain("Ø30h6");
+    expect(line).toContain("Ø30 h6");
   }, 180_000);
 });
 
 describe("sloučení: vygenerovaná část přípony se nepřenáší, úprava uživatele ano", () => {
   it("rozdělení přípony: stoupání závitu, závorka pomocné kóty, „ (=celkem)“ roztečí", () => {
-    expect(splitSuffix({ prefix: "M", suffix: "×1,5-6g" })).toEqual({ head: "×1,5", user: "-6g", tail: "" });
+    // R11 (vlna 24): toleranční třída závitu je vygenerovaná část označení
+    expect(splitSuffix({ prefix: "M", suffix: "×1,5-6g" })).toEqual({ head: "×1,5-6g", user: "", tail: "" });
     expect(splitSuffix({ prefix: "(", suffix: ")" })).toEqual({ head: "", user: "", tail: ")" });
     expect(splitSuffix({ prefix: "(", suffix: "±0,05" })).toEqual({ head: "", user: "±0,05", tail: "" }); // dřívější „(50±0,05“
     expect(splitSuffix({ prefix: "3× ", suffix: "±0,1 (=60)" })).toEqual({ head: "", user: "±0,1", tail: " (=60)" });
@@ -123,9 +124,9 @@ describe("sloučení: vygenerovaná část přípony se nepřenáší, úprava u
 describe("tolerance pomocné kóty (ISO 129-1: pomocná kóta se netoleruje)", () => {
   it("„výkres tolerance 50 ±0,05“ na pomocnou kótu (50): rozměr je funkční, pomocnou kótou se stane jiný článek (w15 B8)", async () => {
     const { doc, log } = await runText(`${guideExample("### Příklad A")}\nvýkres tolerance 50 ±0,05`);
-    expect(log.at(-1)).toMatch(/^✓ tolerance ±0,05 → 50±0,05 \(přední\) – rozměr 50 je nyní funkční \(pomocnou kótou řetězu je \(42\)\)$/);
+    expect(log.at(-1)).toMatch(/^✓ tolerance ±0,05 → 50 ±0,05 \(přední\) – rozměr 50 je nyní funkční \(pomocnou kótou řetězu je \(42\)\)$/);
     const st = (await drawingStatus(doc, computeDrawing)).text;
-    expect(statusLine(st, "přední")).toContain("50±0,05");
+    expect(statusLine(st, "přední")).toContain("50 ±0,05");
     expect(statusLine(st, "přední")).toContain("(42)");
     expect(statusLine(st, "přední")).not.toContain("(50)");
     expect(st).toContain("Funkční rozměry: 50");
@@ -133,7 +134,7 @@ describe("tolerance pomocné kóty (ISO 129-1: pomocná kóta se netoleruje)", (
   it("tolerance na článek řetězu ponechá závorky pomocné kóty a návod ukazuje jen proveditelné tolerance", async () => {
     const { doc } = await runText(`${guideExample("### Příklad A")}\nvýkres tolerance 42 ±0,05`);
     const st = (await drawingStatus(doc, computeDrawing)).text;
-    expect(statusLine(st, "přední")).toContain("42±0,05");
+    expect(statusLine(st, "přední")).toContain("42 ±0,05");
     expect(statusLine(st, "přední")).toContain("(50)");
     expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
     expect(AGENT_GUIDE).not.toContain("výkres tolerance 50 ±0,05");
@@ -219,7 +220,7 @@ describe("otočený hlavní pohled: rada „zapněte pohled …“ podle otočen
     const doc = (await runText(C())).doc;
     const d = await smartDrawing(doc, { sheet: "A3", views: VIEWS(["front", "top", "right"]), rotation: 90 });
     const L = labelsOf(d.drawing.views, d.smart.annotations);
-    expect(L).toContain("4× M8 ↧10 / Ø6,8 ↧14");
+    expect(L).toContain("4× M8-6H ↧10 / Ø6,8 ↧14");
     expect(L).toContain("120");
     expect(d.smart.report.skipped.filter((s) => /^120: /.test(s))).toEqual([]);
   }, 120_000);

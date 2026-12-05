@@ -12,6 +12,7 @@ import type { PdfFonts } from "../pdf";
 import type { PdfJs } from "../pdfjs";
 import type { SurfQueryResult } from "../surf-query";
 import type { CadDoc, Feature } from "../types";
+import type { Settings } from "../settings";
 import type { KernelApi } from "./kernel";
 import type { OutFile } from "./protocol-types";
 
@@ -31,8 +32,12 @@ export type UiApiResult = { log: string[]; doc?: CadDoc; added?: Feature[]; open
 export type UiHooks = {
   /** id skici otevřené v editoru skici (příkazy skici bez názvu pracují s ní) */
   openSketchId?(): string | null;
+  /** zavřít editor skice `sketchId` (textové `skica dokončit` / `skica zavřít` = tlačítka Dokončit / Zavřít skicáře) */
+  closeSketch?(sketchId: string, mode: "finish" | "close"): void;
   /** otevřít výkres aktivního dokumentu v záložce */
   openDrawing?(): void;
+  /** zavřít výkresové prostředí (`výkres zavřít` – tlačítko „Zavřít výkres“, VY-010) */
+  closeDrawing?(): void;
   /** zásobník úprav v kontextu sestavy se změnil (`doc` = dokument, se kterým běh pokračuje) */
   asmStack?(stack: { asm: CadDoc; key: string }[], doc: CadDoc): void;
   /** pokyn panelu pohybové studie (přehrát, zastavit, krok, export snímků) */
@@ -57,6 +62,8 @@ export type UiHooks = {
   restoreKernel?(): void;
   /** po běhu, který změnil dokument (statistika, zavření úvodní obrazovky) */
   afterRun?(): void;
+  /** příkaz `nastavení …` změnil nastavení – aplikace ho použije jako OK v okně Nastavení (bez háčku = CLI, jen paměť) */
+  settings?(s: Settings): void;
 };
 
 export type EngineHost = {

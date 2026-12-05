@@ -1,0 +1,9 @@
+záložka "TX4_Podklad"
+výkres list 1
+kótovat celkově
+výkres vygenerované
+výkres vygenerované skrýt dim:top:t
+výkres vygenerované posun dim:top:l 5 0
+výkres vygenerované
+výkres vygenerované obnovit
+výkres vygenerované

@@ -1,0 +1,7 @@
+nový díl TX4_VolbyPohledu
+kvádr 30 24 8
+akce Perspektiva
+akce Mřížka a osy
+akce Ovládání myši
+zobraz drátový
+stav

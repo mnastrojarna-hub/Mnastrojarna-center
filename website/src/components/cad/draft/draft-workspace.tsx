@@ -7,24 +7,28 @@
  * Každý dokončený příkaz = jeden krok historie (Ctrl+Z / Ctrl+Y). Balíky fáze B přidávají své prvky přes UI_EXTS.
  */
 import { getLang, tr } from "@/cad/i18n";
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import "@/cad/draft";
 import { cmdName, CmdRun, findCommand, runCommandLineAsync, tokenize, type DraftUiHooks, type Prompt } from "@/cad/draft/commands";
 import { angleOf, dist, sub } from "@/cad/draft/geom";
-import type { SnapKind } from "@/cad/draft/kinds";
+import { kindOf, type SnapKind } from "@/cad/draft/kinds";
 import { findLayer, setCurrentLayer } from "@/cad/draft/layers";
 import { entityById, spaceEntities, type DraftEntity, type DraftModel, type DraftSpace, type Vec2 } from "@/cad/draft/model";
-import { pruneSelection, sessionFor, setSelection, subscribe, type DraftCmdResult } from "@/cad/draft/session";
-import { DEFAULT_SNAPS, SNAP_KINDS } from "@/cad/draft/snap";
+import { syncAssocHatches } from "@/cad/draft/annot/boundary";
+import { pruneSelection, pushHist, sessionFor, setSelection, subscribe, type DraftCmdResult } from "@/cad/draft/session";
+import { SNAP_KINDS } from "@/cad/draft/snap";
+import { attachDraftView, DEFAULT_DRAFT_PREFS, draftPrefs, setDraftPrefs, subscribeDraftPrefs } from "@/cad/draft/ui-state";
 import { normalizeDraftDoc, emptyDraftDoc } from "@/cad/draft/doc";
 import { displayHex } from "@/cad/draft/colors";
 import { DRAFT_IMPORT_ACCEPT, draftImport } from "@/cad/draft/io";
 import { windowWord } from "@/cad/draft/select";
+import { parsePoint } from "@/cad/draft/coords";
 import { mergeSelection, type ClickMode } from "@/cad/box-select-2d";
 import type { CadDoc } from "@/cad/types";
 import { saveFile } from "@/lib/save-file";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
+import { flushPending, registerFlush } from "../flush-barrier";
 import { ContextMenu, Ribbon, type RGroup, type RMenuEntry } from "../ribbon";
 import { DraftCanvas, SNAP_LABEL, type DraftCanvasHandle, type DraftPrefs } from "./draft-canvas";
 import { DraftCmdLine, type CmdLineHandle } from "./draft-cmdline";
@@ -44,18 +48,12 @@ type Props = {
   onSave: () => void;
   onShare: () => void;
   onFlash: (m: string) => void;
+  /** zahozená úprava bloku: výsledek nahradí kroky historie od stavu `anchor` (B82) */
+  onSquash?: (d: CadDoc, anchor: CadDoc) => void;
 };
 
-const PREFS_KEY = "mn-cad-draft-prefs-v1";
-const DEFAULT_PREFS: DraftPrefs = { dark: true, grid: false, gridSnap: false, ortho: false, polar: true, polarInc: 45, osnap: true, osmodes: DEFAULT_SNAPS };
-function loadPrefs(): DraftPrefs {
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    return raw ? { ...DEFAULT_PREFS, ...(JSON.parse(raw) as Partial<DraftPrefs>) } : DEFAULT_PREFS;
-  } catch {
-    return DEFAULT_PREFS;
-  }
-}
+/** přepínače stavového řádku: jeden stav pro tlačítka, klávesy F i text `2d režimy …` (cad/draft/ui-state.ts) */
+const serverPrefs = (): DraftPrefs => DEFAULT_DRAFT_PREFS;
 
 type HistLine = { text: string; kind?: "ok" | "err" | "cmd" | "info" };
 
@@ -69,38 +67,33 @@ const TABS: [DraftRibbonTab, string][] = [
   ["output", tr("Výstup")],
 ];
 
-export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash }: Props) {
+export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo, onOpenDoc, onSave, onShare, onFlash, onSquash }: Props) {
   const model0 = doc.draft!;
   const session = sessionFor(model0);
   const [, force] = useReducer((x: number) => x + 1, 0);
   useEffect(() => subscribe(force), []);
   const [tab, setTab] = useState<DraftRibbonTab>("draw");
   const [panel, setPanel] = useState<string | null>(() => (typeof window !== "undefined" && window.innerWidth >= 1024 ? "properties" : null));
-  const [prefs, setPrefsState] = useState<DraftPrefs>(DEFAULT_PREFS);
-  useEffect(() => setPrefsState(loadPrefs()), []);
-  const setPrefs = (p: Partial<DraftPrefs>) =>
-    setPrefsState((cur) => {
-      const n = { ...cur, ...p };
-      try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify(n));
-      } catch {
-        /* soukromý režim */
-      }
-      return n;
-    });
+  const prefs = useSyncExternalStore(subscribeDraftPrefs, draftPrefs, serverPrefs);
+  const setPrefs = (p: Partial<DraftPrefs>) => void setDraftPrefs(p);
   const [history, setHistory] = useState<HistLine[]>(() => [{ text: tr("2D výkres – napište příkaz (čára, kružnice, hladina…, zkratky L, C, PL…) nebo vyberte nástroj na pásu karet."), kind: "info" }]);
   const log = useCallback((...lines: HistLine[]) => setHistory((h) => [...h, ...lines].slice(-500)), []);
   const runRef = useRef<CmdRun | null>(null);
   const [, setRunVer] = useState(0);
   const canvas = useRef<DraftCanvasHandle>(null);
   const cmdline = useRef<CmdLineHandle>(null);
+  // textové příkazy okna (`2d panel …`, `2d historie`) ze všech cest agenta – cad/draft/ui-state.ts (2DP-011, 2DP-030)
+  useEffect(() => attachDraftView((r) => ("panel" in r ? setPanel(r.panel) : cmdline.current?.history(r.history))), []);
   const fileInput = useRef<HTMLInputElement>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
-  const [snapMenu, setSnapMenu] = useState(false);
+  // nabídka uchopení: pevná poloha nad tlačítkem – stavový řádek má overflow-x-auto a absolutní nabídku by ořízl (B91)
+  const pendingWin = useRef<{ word: string; first?: string } | null>(null);
+  const [snapMenu, setSnapMenu] = useState<{ left: number; bottom: number } | null>(null);
   const [layerMenu, setLayerMenu] = useState(false);
   const coordsRef = useRef<HTMLSpanElement>(null);
   /** první bod vzdálenosti / úhlu bez základního bodu (dva kliky) */
   const twoClick = useRef<Vec2 | null>(null);
+  const beditAnchor = useRef<CadDoc | null>(null);
 
   const run = runRef.current && !runRef.current.done ? runRef.current : null;
   const model = run ? run.tx.model : model0;
@@ -119,7 +112,10 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     docRef.current = doc;
   }
   const commitModel = useCallback(
-    (m: DraftModel) => {
+    (m0: DraftModel) => {
+      // asociativní šrafy sledují změnu zdrojové hranice (B72)
+      const prev = docRef.current.draft;
+      const m = prev ? syncAssocHatches(prev, m0) : m0;
       const d = { ...docRef.current, draft: m };
       docRef.current = d;
       onCommit(d);
@@ -165,22 +161,48 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     () => ({
       openPanel: (p) => setPanel(p),
       flash: onFlash,
-      download: (name, data, mime) => void saveFile(name, typeof data === "string" ? data : (data as BlobPart), mime).catch(() => undefined),
+      // U104: výsledek dialogu uložení – „připraveno“ z příkazu doplní potvrzení uložení, nebo zpráva o zrušení
+      download: (name, data, mime) =>
+        void saveFile(name, typeof data === "string" ? data : (data as BlobPart), mime)
+          .then((f) => log(f ? { text: tr("✓ soubor „{0}“ uložen", f.name || name), kind: "ok" } : { text: tr("✗ uložení „{0}“ zrušeno – soubor nevznikl", name), kind: "err" }))
+          .catch((e) => log({ text: tr("✗ uložení „{0}“ selhalo: {1}", name, (e as Error)?.message ?? String(e)), kind: "err" })),
       pickFile: () => fileInput.current?.click(),
       docName: () => docRef.current.name,
     }),
-    [onFlash],
+    [onFlash, log],
   );
 
   const resultLines = (r: DraftCmdResult): HistLine[] => (r.ok ? r.log.map((t) => ({ text: t, kind: t.startsWith("✓") ? ("ok" as const) : undefined })) : [{ text: `✗ ${r.error}`, kind: "err" as const }]);
 
   /** dokončený příkaz: protokol, zápis do historie dokumentu, poslední vytvořené */
+  /** průběžný protokol běžícího příkazu: odmítnutá zadání a nové řádky hned u kroku (U56, U73) */
+  const flushRun = (r: CmdRun) => {
+    const lines: HistLine[] = r.rejects.splice(0).map((t) => ({ text: `✗ ${t}`, kind: "err" as const }));
+    for (; r.shown < r.logLines.length; r.shown++) {
+      const t = r.logLines[r.shown];
+      lines.push({ text: t, kind: t.startsWith("✓") ? "ok" : undefined });
+    }
+    if (lines.length) log(...lines);
+  };
   const finishRun = (r: CmdRun) => {
     const res = r.result("");
-    log(...resultLines(res));
+    flushRun(r);
+    log(...resultLines({ ...res, log: res.log.slice(r.shown) }));
     // zrušený příkaz (Esc) nevypíše souhrn – nakreslené entity zůstávají, ohlásit je
     if (res.ok && !res.log.length && res.created.length) log({ text: `✓ ${res.created.join(", ")}`, kind: "ok" });
-    if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
+    // úprava bloku: stav dokumentu na začátku relace; Zahodit ho obnoví jako jediný krok historie (B82)
+    const discard = !r.error && r.def.id === "BCLOSE" && r.data.discarded === true && beditAnchor.current && onSquash;
+    if (discard) {
+      const prev = docRef.current.draft;
+      const m = prev ? syncAssocHatches(prev, r.tx.model) : r.tx.model;
+      const d = { ...docRef.current, draft: m };
+      docRef.current = d;
+      onSquash(d, beditAnchor.current!);
+    } else {
+      if (!r.error && r.def.id === "BEDIT" && session.space.startsWith("block:")) beditAnchor.current = docRef.current;
+      if (!r.error && !r.def.readonly && r.tx.dirty) commitModel(r.tx.model);
+    }
+    if (!r.error && r.def.id === "BCLOSE" && !session.space.startsWith("block:")) beditAnchor.current = null;
     if (res.created.length) session.lastCreated = res.created;
     runRef.current = null;
     twoClick.current = null;
@@ -188,13 +210,46 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     setRunVer((v) => v + 1);
   };
   const afterStep = () => {
+    // jakýkoli přijatý vstup (i číslo z klávesnice) ruší rozpracovaný první bod dvojkliku vzdálenosti / úhlu (B69)
+    twoClick.current = null;
     const r = runRef.current;
     if (!r) return;
     if (r.done) finishRun(r);
-    else setRunVer((v) => v + 1);
+    else {
+      flushRun(r);
+      setRunVer((v) => v + 1);
+    }
   };
 
+  // rozpracovaný příkaz s nakreslenými objekty (TEXT po prvním řádku, křivka…) je „rozepsaná změna“: uložení, export,
+  // přepnutí záložky… ho nejdřív ukončí jako Esc, takže soubor obsahuje vše, co je vidět na plátně (B90)
+  const runFlushOff = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const r = runRef.current;
+    const want = !!r && !r.done && !r.def.readonly && r.tx.dirty;
+    if (want && !runFlushOff.current)
+      runFlushOff.current = registerFlush(
+        ({ wrongDoc, discard }) => {
+          runFlushOff.current = null;
+          const rr = runRef.current;
+          if (wrongDoc || discard || !rr || rr.done) return;
+          log({ text: tr("rozpracovaný příkaz {0} ukončen – nakreslené objekty jsou ve výkresu", cmdName(rr.def)), kind: "info" });
+          rr.cancel();
+          finishRun(rr);
+        },
+        null,
+        "drawing",
+      );
+    else if (!want && runFlushOff.current) {
+      runFlushOff.current();
+      runFlushOff.current = null;
+    }
+  });
+  useEffect(() => () => runFlushOff.current?.(), []);
+
   const runLine = async (text: string) => {
+    // souborové příkazy (export, uložení…) – nejdřív dokončit rozpracovaný příkaz (B90)
+    if (findCommand(tokenize(text)[0] ?? "")?.async) flushPending("draft-file");
     const r = await runCommandLineAsync(docRef.current.draft!, session, text, { interactive: true, ui: hooks });
     log(...resultLines(r.result));
     const nm = r.result.data?.newModel as DraftModel | undefined;
@@ -204,12 +259,31 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     return r.result;
   };
 
+  /**
+   * Zpět během příkazu s neuloženými změnami (např. opakovaná úprava textů): zahodí jen tyto změny, ne předchozí
+   * krok historie (U61). Bez rozpracovaných změn = běžné Zpět.
+   */
+  const undo = () => {
+    const r = runRef.current;
+    if (r && !r.done && r.tx.dirty) {
+      r.cancel();
+      runRef.current = null;
+      twoClick.current = null;
+      log({ text: tr("↶ neuložené změny příkazu {0} zahozeny – předchozí kroky zůstaly", cmdName(r.def)), kind: "info" });
+      setRunVer((v) => v + 1);
+      return;
+    }
+    onUndo();
+  };
+
   const cancelRun = () => {
     const r = runRef.current;
     if (r && !r.done) {
       r.cancel();
+      // U99: Esc ukončí příkaz; co už bylo provedeno (kopie, úsečky…) zůstává – říct to výslovně
+      const kept = !r.error && !r.def.readonly && r.tx.dirty;
       finishRun(r);
-      log({ text: tr("*Zrušeno*"), kind: "cmd" });
+      log({ text: kept ? tr("*Ukončeno – provedené změny zůstávají (vrátit: Zpět)*") : tr("*Zrušeno*"), kind: "cmd" });
     }
   };
 
@@ -217,11 +291,27 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const r = runRef.current;
     if (!r || r.done) return;
     if (r.prompt?.k === "select") {
+      const pw = pendingWin.current;
+      const tt = t.trim();
+      // o / k z klávesnice: rohy lze zadat i souřadnicemi (E7) – první roh se podrží, druhý výběr dokončí
+      if (pw && tt && !/\s/.test(tt) && parsePoint(tt, { model: model0, list, last: null }) !== null) {
+        if (!pw.first) {
+          pw.first = tt;
+          log({ text: tr("Zadejte druhý roh"), kind: "info" });
+          return;
+        }
+        pendingWin.current = null;
+        canvas.current?.windowMode(null);
+        void runLine(`vyber výběr ${pw.word} ${pw.first} ${tt}`).then(() => setRunVer((v) => v + 1));
+        return;
+      }
+      pendingWin.current = null;
       if (!t.trim()) r.feed({ k: "sel", ids: [...session.sel] });
       else if (!/\s/.test(t.trim()) && windowWord(t.trim())) {
-        // o / k (Okno / Křížení) bez rohů: rohy se zadají dvěma kliky nebo tažením na plátně
+        // o / k (Okno / Křížení) bez rohů: rohy se zadají dvěma kliky, tažením na plátně nebo souřadnicemi
         const kind = windowWord(t.trim())!;
         canvas.current?.windowMode(kind);
+        pendingWin.current = { word: t.trim() };
         log({ text: kind === "crossing" ? tr("Křížení – klikněte na první roh") : tr("Okno – klikněte na první roh"), kind: "info" });
         return;
       } else {
@@ -242,6 +332,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     const def = findCommand(name);
     if (!def) return log({ text: tr("✗ neznámý příkaz „{0}“", name), kind: "err" });
     session.lastCmd = def.id;
+    pushHist(session, [cmdName(def), ...pre].join(" "));
     log({ text: `> ${cmdName(def)}${pre.length ? ` ${pre.join(" ")}` : ""}`, kind: "cmd" });
     if (def.line || def.async) {
       void runLine([name, ...pre].join(" "));
@@ -249,10 +340,13 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     }
     const r = new CmdRun(def, docRef.current.draft!, session, { interactive: true, ui: hooks });
     runRef.current = r;
+    // napsaný výslovný výběr („výpis e2“) přebíjí předvýběr jako v textu (TXT-03)
+    let i = 0;
+    r.peek = () => pre[i];
     r.start();
     // zadání předem (napsaný řádek „blok A 0,0 okno x,y x,y smazat“, volby z pásu): výběr textem se zpracuje hned
     // (všechny jeho tokeny), ostatní tokeny po jednom jako Enter
-    for (let i = 0; i < pre.length && !r.done; ) {
+    for (; i < pre.length && !r.done; ) {
       if (r.prompt?.k === "select" && pre[i].trim()) {
         try {
           const ni = r.feedSelection(pre, i);
@@ -282,6 +376,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (!def) return log({ text: tr("✗ neznámý příkaz „{0}“ – nápověda: napište „nápověda“", toks[0] ?? t), kind: "err" });
     if (def.line || def.async) {
       session.lastCmd = def.id;
+      pushHist(session, t);
       log({ text: `> ${t}`, kind: "cmd" });
       void runLine(t);
       return;
@@ -322,11 +417,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
   const onEntity = (id: string, p: Vec2) => {
     const r = runRef.current;
     if (!r || r.done) return;
+    const pm = r.prompt;
+    if (pm?.k === "entity" && pm.filter) {
+      const e = r.tx.get(id);
+      if (e && !pm.filter(e)) return log({ text: `✗ ${tr("{0} ({1}) tu nejde použít – {2}", id, kindOf(e)?.label() ?? e.type, pm.msg)}`, kind: "err" });
+    }
     r.feed({ k: "ent", id, p });
     afterStep();
   };
   // klik / okno z plátna: nahradit, přidat, odebrat, přepnout (pravidla: cad/box-select-2d.ts)
-  const onSelect = (ids: string[], mode: ClickMode) => setSelection(session, mergeSelection(session.sel, ids, mode));
+  const onSelect = (ids: string[], mode: ClickMode) => {
+    pendingWin.current = null;
+    setSelection(session, mergeSelection(session.sel, ids, mode));
+  };
 
   // ---------------------------------------------------------------- klávesy (psaní kamkoli → příkazový řádek)
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -354,10 +457,11 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       return fkeys[e.key]();
     }
     if (mod && k === "z") {
-      if (inCmd) {
+      const dirtyRun = !e.shiftKey && !!runRef.current && !runRef.current.done && runRef.current.tx.dirty;
+      if (inCmd || dirtyRun) {
         stop();
         if (e.shiftKey) onRedo();
-        else onUndo();
+        else undo();
       }
       return;
     }
@@ -377,6 +481,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     if (inCmd) return;
     if (e.key === "Escape") {
       stop();
+      // otevřená kontextová nabídka: první Esc zavře jen ji, výběr zůstane (U78)
+      if (ctxMenu) return setCtxMenu(null);
       if (runRef.current && !runRef.current.done) cancelRun();
       else setSelection(session, []);
       return;
@@ -387,6 +493,8 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       return;
     }
     if (e.key === "Enter" || e.key === " ") {
+      // U101: zaostřené tlačítko / položka nabídky aktivuje samo sebe – Enter a mezerník neopakují příkaz
+      if (t?.closest?.("button,a[href],summary,[role=button],[role=menuitem],[role=menuitemradio],[role=option],[role=tab],[role=checkbox],[role=switch]")) return;
       stop();
       submit("");
       return;
@@ -461,9 +569,12 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
     selectAll: () => setSelection(session, list.map((e) => e.id)),
     selectNone: () => setSelection(session, []),
     setPanel,
-    commit: commitModel,
+    commit: (m, warn) => {
+      commitModel(m);
+      if (warn) onFlash(warn);
+    },
     layerOfSel,
-    currentFromSel: () => (selEnts()[0] ? commitModel(setCurrentLayer(model0, selEnts()[0].layer)) : startCommand("LAYMCUR")),
+    currentFromSel: () => (selEnts()[0] ? startCommand("LAYMCUR", [selEnts()[0].id]) : startCommand("LAYMCUR")),
     save: onSave,
     share: onShare,
   });
@@ -591,17 +702,19 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
         {panel && (
           <aside className={cn("absolute inset-y-0 right-0 z-20 flex flex-col", panel === "layers" ? "w-[min(600px,96vw)]" : "w-[min(360px,92vw)]", " border-l border-[#d5dbe2] bg-white shadow-xl lg:static lg:shadow-none")} data-draft-panel={panel}>
             <div className="flex shrink-0 items-center gap-1 border-b border-[#e3e8ee] bg-[#f6f8fa] px-1">
-              {[
-                ["properties", tr("Vlastnosti")],
-                ["layers", tr("Hladiny")],
-                ...Object.entries(extPanels).map(([id, p]) => [id, p.title()]),
-              ].map(([id, l]) => (
-                <button key={id} type="button" onClick={() => setPanel(id)} className={cn("rounded-t px-2.5 py-1.5 text-[12px] font-medium", panel === id ? "bg-white text-[#1f2933]" : "text-[#6b7785] hover:text-[#1f2933]")}>
-                  {l}
-                </button>
-              ))}
-              <span className="flex-1" />
-              <button type="button" onClick={() => setPanel(null)} className="rounded p-1 text-[#6b7785] hover:bg-[#e6ebf1]" aria-label={tr("Zavřít")}>
+              {/* záložky se posouvají, křížek Zavřít zůstane vždy vidět vpravo (U102) */}
+              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:thin]" data-draft-panel-tabs>
+                {[
+                  ["properties", tr("Vlastnosti")],
+                  ["layers", tr("Hladiny")],
+                  ...Object.entries(extPanels).map(([id, p]) => [id, p.title()]),
+                ].map(([id, l]) => (
+                  <button key={id} type="button" onClick={() => setPanel(id)} className={cn("shrink-0 whitespace-nowrap rounded-t px-2.5 py-1.5 text-[12px] font-medium", panel === id ? "bg-white text-[#1f2933]" : "text-[#6b7785] hover:text-[#1f2933]")}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setPanel(null)} className="shrink-0 rounded p-1 text-[#6b7785] hover:bg-[#e6ebf1]" aria-label={tr("Zavřít")} data-draft-panel-close>
                 <CadIcon name="x" className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -624,13 +737,13 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           </button>
         ))}
         <div className="relative shrink-0">
-          <button type="button" onClick={() => setSnapMenu((v) => !v)} className="rounded px-1 text-[#6b7785] hover:bg-white" title={tr("Režimy uchopení")} data-snap-menu>
+          <button type="button" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setSnapMenu((v) => (v ? null : { left: Math.max(4, Math.min(r.left, window.innerWidth - 212)), bottom: window.innerHeight - r.top + 4 })); }} className="rounded px-1 text-[#6b7785] hover:bg-white" title={tr("Režimy uchopení")} data-snap-menu>
             ▾
           </button>
           {snapMenu && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setSnapMenu(false)} />
-              <div className="absolute bottom-full left-0 z-50 mb-1 w-52 rounded border border-[#cfd6de] bg-white py-1 shadow-xl">
+              <div className="fixed inset-0 z-40" onClick={() => setSnapMenu(null)} />
+              <div className="fixed z-50 max-h-[70vh] w-52 overflow-y-auto rounded border border-[#cfd6de] bg-white py-1 shadow-xl" style={{ left: snapMenu.left, bottom: snapMenu.bottom }} data-snap-menu-list>
                 {SNAP_KINDS.map((k: SnapKind) => (
                   <label key={k} className="flex items-center gap-2 px-2 py-0.5 hover:bg-[#eef2f6]">
                     <input type="checkbox" checked={prefs.osmodes.includes(k)} onChange={(e) => setPrefs({ osmodes: e.target.checked ? [...prefs.osmodes, k] : prefs.osmodes.filter((x) => x !== k), osnap: true })} />
@@ -659,7 +772,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
           {tr("{0} entit", list.length)}
           {session.sel.length ? ` · ${tr("vybráno {0}", session.sel.length)}` : ""} · {model0.vars.units}
         </span>
-        <button type="button" disabled={!canUndo} onClick={onUndo} className="shrink-0 rounded p-0.5 text-[#4a5664] hover:bg-white disabled:opacity-30" title={tr("Zpět (Ctrl+Z)")}>
+        <button type="button" disabled={!canUndo && !run?.tx.dirty} onClick={undo} className="shrink-0 rounded p-0.5 text-[#4a5664] hover:bg-white disabled:opacity-30" title={tr("Zpět (Ctrl+Z)")}>
           <CadIcon name="undo" className="h-3.5 w-3.5" />
         </button>
         <button type="button" disabled={!canRedo} onClick={onRedo} className="shrink-0 rounded p-0.5 text-[#4a5664] hover:bg-white disabled:opacity-30" title={tr("Znovu (Ctrl+Y)")}>

@@ -36,3 +36,6 @@ yarn-error.log*
 
 # OpenCascade pro prohlížeč 3D (kopíruje tools/vendor-occt.mjs)
 /public/vendor/
+
+# pracovní kopie agentů (git worktree) – nepatří do repozitáře
+.claude/worktrees/

@@ -1,0 +1,4 @@
+rám formy 150 120 deska-a 20 deska-b 25 bez dutiny
+sestava
+kusovník
+kontrola sestava přesně

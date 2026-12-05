@@ -150,7 +150,9 @@ const tan = (d) => Math.tan((d * Math.PI) / 180);
   await p.keyboard.press('Escape').catch(() => {});
   await run('pohled iso'); await p.waitForTimeout(600);
   await p.screenshot({ path: S + 'model.png' });
-  await run('výkres A3 na šířku pohledy přední,horní,levý');
+  // vlna 24 (R8): list vytvořený příkazem je list agenta – musí být dokótovaný celý, jinak export odmítnut; Chytré kóty
+  // polohu stojiny (X −5) nedají, `výkres doplnit kóty` ji doplní (oblouk převýšení ½V položkou R16 není – značka svaru)
+  await run('výkres A3 na šířku pohledy přední,horní,levý\nvýkres doplnit kóty');
   const svg2 = await ex('svg', { sheet: 1 });
   fs.writeFileSync(S + 't-spoj.svg', svg2.text);
   ok(svg2.text.includes('>s10<') && svg2.text.includes('>a4<') && svg2.text.includes('45°'), 'výkres T spoje: značka ½V s10 45° a koutový a4');

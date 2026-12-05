@@ -9,13 +9,14 @@
  *
  * Konzole prohlížeče dostane tytéž řádky jako dřív (w11, e2e cad-agent-out); stručný protokol záznamy s kódem.
  */
-import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type ExportCheck, type OutCmd, type OutDelivery } from "../../agent-out";
+import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type ExportCheck, type OutCmd, type OutDelivery, type OutDrawingFormat } from "../../agent-out";
 import { cadLocale, tr } from "../../i18n";
+import { materialConflictLines } from "../../material-designation";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
 import type { CadDoc } from "../../types";
 import { drawExtras } from "../asm-status";
 import type { Code, CodeEntryInit } from "../codes";
-import { assertDrawable, bytesToBase64, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
+import { assertDrawable, bytesToBase64, drawingGateSheets, drawingOutput, hasDrawings, isEmptyDoc, OUT_BASE64_MAX, OUT_MIME, plainName, projectFile, sheetScope, sketchDxf, type DrawEnv } from "../files";
 import { sha256Hex } from "../host";
 import { quote } from "../protocol";
 import type { OutFile } from "../protocol-types";
@@ -221,7 +222,7 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
   // záznam exportu s revizí modelu (bod 20) a záznamem úlohy (22h: stav, čas, fáze, kontrola – trvale v dokumentu); kontrola
   // zpětným načtením se doplní níže, až je známá (záznam téhož formátu a souboru se přepíše)
   const jobMs = job.phases.reduce((a, p) => a + p.ms, 0);
-  const note = (check?: { ok: boolean; text: string }) => recordOutput(ctx, { what: "model", format: fmt, file: f.name, job: { state: "done", ms: jobMs, phases: job.phases, ...(check ? { check } : {}) } });
+  const note = (check?: { ok: boolean; text: string; unchecked?: boolean }) => recordOutput(ctx, { what: "model", format: fmt, file: f.name, job: { state: "done", ms: jobMs, phases: job.phases, ...(check ? { check } : {}) } });
   note();
   f.modelRev = job.modelRev;
   f.phases = job.phases;
@@ -239,7 +240,7 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
   }
   const c = job.check!;
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
-  f.check = { ok: c.ok, text };
+  f.check = { ok: c.ok, text, ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };
   note(f.check);
   if (c.ok && c.level === "note") e.code("msg.note", { text, indent: "  " }); // platnost souboru nezkontrolována – ℹ, ne ✓
   else if (c.ok) {
@@ -257,12 +258,15 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   if (cmd.format === "png" && typeof document === "undefined") return coded(ctx, "host.app-only", { args: [tr("výkres export png")] });
   // „vše“ u sestavy s výkresy dílů v komponentách = všechny listy dokumentu (files.ts `sheetScope`)
   const scope = sheetScope(d, cmd.sheet);
+  // nálezy tohoto exportu od prvního řádku: i ⚠ výchozího listu (22c kolo 7 – oponentura: dřív se `before` bralo až za ním,
+  // takže přísný běh zastavil na drawing.default-sheet, a soubor se přesto zapsal / řádek „nezapsán“ jmenoval jiný nález)
+  const before = ctx.report.entries.length;
   if (!d.drawings?.length && !(scope === "doc" && hasDrawings(d))) e.code("drawing.default-sheet");
   const env: DrawEnv = { kernel: ctx.host.kernel, ws: ctx.ws, flat: ctx.host.ui?.bomFlat?.() ?? true, hooks: asmHooks(ctx), ...(ctx.host.fonts ? { fonts: ctx.host.fonts } : {}) };
-  const p = await drawingOutput(env, d, cmd.format, cmd.sheet, cmd.name);
-  // vydaný list ze starší revize modelu: soubor by nesl staré písmeno revize s jiným obsahem → ⚠ drawing.stale, přísně ✗ bez zápisu (bod 20)
   const ids = await exportedSheetIds(d, scope);
-  const before = ctx.report.entries.length;
+  // otevřené body hostitele pro stav výstupu (R21): neplatné těleso modelu, vydaný list ze starší revize modelu
+  const p = await drawingOutput(env, d, cmd.format, cmd.sheet, cmd.name, await hostOpenPoints(ctx, d, ids));
+  // vydaný list ze starší revize modelu: soubor by nesl staré písmeno revize s jiným obsahem → ⚠ drawing.stale, přísně ✗ bez zápisu (bod 20)
   warnStaleExport(ctx, d, ids);
   if (ctx.report.entries.slice(before).some((x) => x.code === "drawing.stale" && x.level === "error")) return;
   const FMT = cmd.format.toUpperCase();
@@ -278,7 +282,7 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   // 22g (kolo 6): výkres sestavy z kopie dílu starší než díl v záložce – řádek exportu to řekne sám (jako `--formats`),
   // ne jen dřívější řádek změny dílu / listu; údaje v souboru jsou z vložení
   if (d.kind === "assembly")
-    for (const sc of staleCopies(d, (n) => ctx.ws.findPart(n))) findings.push({ code: "asm.stale-copy", init: { text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", FMT, staleCopyText(sc)) }, unwritten: staleCopyText(sc) });
+    for (const sc of staleCopies(d, (n, w) => ctx.ws.findPart(n, w))) findings.push({ code: "asm.stale-copy", init: { text: tr("{0} sestavy se zapisuje z kopie dílu: {1}", FMT, staleCopyText(sc)) }, unwritten: staleCopyText(sc) });
   // neúplné kóty listu (bod 18) = ⚠ drawing.dims-incomplete, ostatní varování listu ⚠ drawing.warning
   // řez mimo těleso (22i kolo 6): ✗ drawing.section-miss jako u příkazu výkresu – a když ho protokol pro týž list už má
   // (příkaz `výkres řez …`, konec bloku), podruhé se nehlásí (dřív navíc ⚠ drawing.warning s odznakem bez kódu řezu)
@@ -305,24 +309,44 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
     const text = w.sheet ? `${w.sheet}: ${w.text}` : w.text;
     findings.push({ code: wc === "drawing.dims-incomplete" ? "drawing.dims-incomplete" : "drawing.warning", init: { text }, unwritten: text });
   }
+  // 22g (kolo 7b): označení materiálu jiné třídy než hustota (hmotnost v razítku / kusovníku) – i u výkresu dílu; nález
+  // exportu jako ostatní (zápis není ✓ nad ⚠, přísný běh soubor nezapíše – 22i)
+  for (const x of materialConflictLines(d)) {
+    const text = tr("{0}: {1}", FMT, x.text);
+    findings.push({ code: "material.class-conflict", init: { text }, unwritten: text });
+  }
   const unwritten = (text: string) => tr("soubor nezapsán (přísný režim zastaví běh) – {0}", text);
+  // vyhodnocení listu na konci běhu nesmí nad nálezy listu z tohoto exportu napsat „✓ … bez nálezů“ (22i kolo 7)
+  // (u více listů jen listy, které text nálezu jmenuje – „List 2: …“ / „(listy: „List 2“)“; bez jména všechny listy exportu)
+  if (findings.length && ctx.line) {
+    const named = ids.filter((_, i) => findings.some((x) => x.unwritten.startsWith(`${labels[i]}: `) || x.unwritten.includes(`„${labels[i]}“`)));
+    const all = findings.some((x) => !labels.some((l) => x.unwritten.startsWith(`${l}: `) || x.unwritten.includes(`„${l}“`)));
+    ctx.draw?.exportFindings?.(ids.length > 1 && !all ? named : ids, ctx.line);
+  }
+  const rest = (skip?: Finding) => {
+    for (const x of findings) if (x !== skip) e.code(x.code, { ...(x.code === "asm.stale-copy" ? { text: x.unwritten } : x.init), indent: "  " });
+  };
+  // nález, který tento export už ohlásil (⚠ výchozího listu, řez mimo těleso na řádku příkazu výkresu, ⚠ zastaralého listu
+  // s výjimkou) a přísný běh na něm zastaví: soubor se nezapíše a řádek jmenuje TENTÝŽ nález, na kterém běh stojí
+  // (první ⚠/✗ záznamů exportu – stejně jako hlavička STOP / Σ stop=); nálezy listu pod ním beze změny
+  const fresh = ctx.strict?.hit(ctx.report.entries.slice(before), ctx.line);
+  if (fresh) {
+    e.code("msg.note", { text: unwritten(fresh.text) });
+    rest();
+    return;
+  }
   const stopper = findings.find((x) => !!ctx.strict?.escalates(x.code, ctx.line));
   if (stopper) {
     // přísný režim: soubor se nezapíše, nález, který běh zastaví, to řekne; ostatní nálezy listu beze změny
     e.code(stopper.code, { text: unwritten(stopper.unwritten), ...(stopper.init.level ? { level: stopper.init.level } : {}) });
-    for (const x of findings) if (x !== stopper) e.code(x.code, { ...(x.code === "asm.stale-copy" ? { text: x.unwritten } : x.init), indent: "  " });
+    rest(stopper);
     return;
   }
-  // nález, který tento export ohlásil na jiném řádku (řez mimo těleso na řádku příkazu výkresu, ⚠ zastaralého listu
-  // s výjimkou), a přísný běh na něm zastaví: soubor se také nezapíše
-  const fresh = ctx.strict?.hit(ctx.report.entries.slice(before), ctx.line);
-  if (fresh) {
-    e.code("msg.note", { text: unwritten(fresh.text) });
-    return;
-  }
-  const weak = findings.length ? ("findings" as const) : elsewhere ? ("note" as const) : false;
+  // stav výstupu „pracovní“ (R21) není zelený zápis: ℹ „zapsáno, nálezy níže“ a pod ním ⚠ se seznamem otevřených bodů
+  const weak = findings.length || p.gate?.state.state === "pracovní" ? ("findings" as const) : elsewhere ? ("note" as const) : false;
   const f = await deliver(ctx, e, p, what, label, cmd.deliver ?? "file", weak);
   if (f) f.sheets = p.sheets ?? 1;
+  if (f) rememberOut(ctx, [f.name, p.name], { data: p.data, format: cmd.format, ...(cmd.sheet !== undefined ? { sheet: cmd.sheet } : {}) });
   if (f) {
     const rev = ids.length === 1 ? ((d.drawings?.find((s) => s.id === ids[0])?.meta as { revision?: string } | undefined)?.revision ?? "") : "";
     // soubor zastaralého vydaného listu nese staré písmeno revize s jiným obsahem – záznam to nese (bod 20)
@@ -332,6 +356,115 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   }
   // nálezy listu se hlásí i bez doručení souboru (✗ out.too-big …); kopie dílu v sestavě jen u zapsaného souboru
   for (const x of findings) if (f || x.code !== "asm.stale-copy") e.code(x.code, { ...x.init, indent: "  " });
+  // výstupní brána (R19 / R21): soubor přečtený zpět a porovnaný s listem, stav výstupu hotovo / pracovní s otevřenými body
+  if (f && p.gate) {
+    const { gateEntries } = await import("../../drawing-outgate");
+    for (const g of gateEntries(p.gate)) e.code(g.code, { args: g.args, indent: "  " });
+  }
+}
+
+/* ───────────────────────── kontrola hotového výstupu (vlna 24, R19) ───────────────────────── */
+
+type OutSheet = number | string | "all" | "doc";
+type RunFile = { data: Uint8Array; format: OutDrawingFormat; sheet?: OutSheet };
+/** soubory výkresu zapsané během (klíč = protokol běhu): `výkres ověřit výstup "soubor"` je přečte zpět */
+const runFiles = new WeakMap<object, Map<string, RunFile>>();
+function rememberOut(ctx: OpCtx, names: readonly string[], f: RunFile): void {
+  let m = runFiles.get(ctx.report);
+  if (!m) runFiles.set(ctx.report, (m = new Map()));
+  for (const n of names) m.set(n, f);
+}
+
+/** soubor ke kontrole: zapsaný tímto během, jinak přiložený (CLI --in, přílohy) – podle názvu bez ohledu na velikost písmen */
+async function outCheckSource(ctx: OpCtx, file: string): Promise<{ name: string; data: Uint8Array; format?: OutDrawingFormat; sheet?: OutSheet }> {
+  const low = file.toLowerCase();
+  const base = (n: string) => n.slice(Math.max(n.lastIndexOf("/"), n.lastIndexOf("\\")) + 1).toLowerCase();
+  const mem = runFiles.get(ctx.report) ?? new Map<string, RunFile>();
+  const hit = mem.get(file) ?? [...mem].find(([n]) => n.toLowerCase() === low || base(n) === base(low))?.[1];
+  if (hit) return { name: file, ...hit };
+  const names = ctx.host.inputs.list();
+  const n = names.find((x) => x === file) ?? names.find((x) => x.toLowerCase() === low) ?? names.find((x) => base(x) === base(low));
+  if (!n) throw new Error(tr("výkres ověřit výstup: soubor „{0}“ není mezi soubory tohoto běhu ani přiloženými ({1}) – nejdřív „výkres export …“, nebo soubor přiložte", file, [...mem.keys(), ...names].join(", ") || "—"));
+  const r = await ctx.host.inputs.read(n);
+  return { name: r.name, data: r.data };
+}
+
+/** formát souborů v ZIP (DXF / DWG / SVG / PNG po listech) */
+async function zipFormat(data: Uint8Array): Promise<OutDrawingFormat> {
+  const { readZip } = await import("../../formats/zip");
+  const first = readZip(data)[0]?.name ?? "";
+  const ext = first.slice(first.lastIndexOf(".") + 1).toLowerCase();
+  if (ext === "dxf" || ext === "dwg" || ext === "svg" || ext === "png") return ext;
+  throw new Error(tr("výkres ověřit výstup: ZIP neobsahuje listy výkresu (DXF / DWG / SVG) – „{0}“", first || "—"));
+}
+
+/**
+ * `výkres ověřit výstup [formát] [list N|vše|dokument] ["soubor"]` (R19): soubor exportu se přečte ZPĚT a porovná s listem;
+ * bez souboru se list vyexportuje do paměti stejnou branou jako `výkres export` (rozdíl = ✗ drawing.output-mismatch).
+ * Vypíše počty po listech a stav výstupu (R21): ✓ jen soubor shodný s listem a HOTOVO, jinak ℹ / ⚠ / ✗ s výpisem.
+ */
+async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "outcheck" }>): Promise<void> {
+  const d = runOf(ctx).doc;
+  assertDrawable(d);
+  const env: DrawEnv = { kernel: ctx.host.kernel, ws: ctx.ws, flat: ctx.host.ui?.bomFlat?.() ?? true, hooks: asmHooks(ctx), ...(ctx.host.fonts ? { fonts: ctx.host.fonts } : {}) };
+  const src = cmd.file ? await outCheckSource(ctx, cmd.file) : null;
+  const format: OutDrawingFormat = cmd.format ?? src?.format ?? (src ? await zipFormat(src.data) : "pdf");
+  const sheet0 = cmd.sheet ?? src?.sheet;
+  const ids = await exportedSheetIds(d, sheetScope(d, sheet0));
+  const open = await hostOpenPoints(ctx, d, ids);
+  const { verifyFile, stateText } = await import("../../drawing-outgate");
+  const { countsLine } = await import("../../drawing-outcheck");
+  let gate: import("../../drawing-outgate").OutGate;
+  if (src) {
+    const gs = await drawingGateSheets(env, d, sheet0);
+    const fonts = format === "pdf" && ctx.host.fonts ? await ctx.host.fonts() : undefined;
+    gate = await verifyFile(gs.sheets, format, src.data, { extra: [...gs.extra, ...open], ...(fonts ? { fonts } : {}), ...(gs.bomRows !== undefined ? { bomRows: gs.bomRows } : {}) });
+  } else {
+    if (format === "png" && typeof document === "undefined") return coded(ctx, "host.app-only", { args: [tr("výkres ověřit výstup png")] });
+    // export do paměti stejnou branou jako `výkres export` – rozdíl souboru proti listu vyhodí ✗ drawing.output-mismatch
+    const p = await drawingOutput(env, d, format, sheet0, undefined, open);
+    if (!p.gate) throw new Error(tr("výkres ověřit výstup: formát {0} nemá kontrolu výstupu", format.toUpperCase()));
+    gate = p.gate;
+  }
+  const what = src ? `${format.toUpperCase()} „${src.name}“` : format.toUpperCase();
+  const sheets = gate.check.sheets ?? [];
+  if (sheets.length > 1) e.console(...sheets.map((x) => `  ${x.name}: ${countsLine([x])}`));
+  if (gate.check.state === "mismatch") e.code("drawing.output-mismatch", { text: tr("výstup {0} neodpovídá listu (zpětné čtení): {1}", what, gate.check.errors.join("; ")) });
+  else if (gate.check.state === "ok" && gate.state.state === "hotovo") {
+    // ✓ do protokolu i do konzole prohlížeče (výchozí protokol window.mncad.run ukazuje konzoli – výsledek kontroly v ní musí být)
+    const line = src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line;
+    e.console(`✓ ${line}`);
+    e.ok(line);
+  }
+  else if (gate.check.state === "ok") e.code("drawing.output-verified", { args: [src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line] });
+  e.code(gate.state.state === "hotovo" ? "drawing.output-ready" : "drawing.output-working", { args: [stateText(gate.state)], indent: "  " });
+}
+
+/**
+ * Otevřené body výstupu výkresu, které zná jen hostitel (R21): model není platné těleso (přesná kontrola, jinak rychlá po
+ * stavbě – STEP by nebyl platný) a vydaný list ze starší revize modelu (shoda modelu a výkresu neověřena).
+ */
+async function hostOpenPoints(ctx: OpCtx, d: CadDoc, ids: readonly string[]): Promise<string[]> {
+  const out: string[] = [];
+  if (d.kind !== "assembly" && d.kind !== "draft" && d.features.length) {
+    const { validityOf } = await import("../validity-store");
+    const exact = validityOf(ctx.ws, docKeyOf(ctx), d);
+    let valid: boolean | null | undefined = exact?.valid;
+    if (valid === undefined || valid === null) {
+      try {
+        valid = (await ctx.host.kernel.build(d)).metrics?.valid;
+      } catch {
+        valid = undefined;
+      }
+    }
+    if (valid === false) out.push(tr("model není platné těleso – STEP by nebyl platný; ověřte „kontrola přesně“ a opravte model"));
+  }
+  const mid = modelId(d);
+  for (const sid of ids) {
+    const s = d.drawings?.find((x) => x.id === sid);
+    if (s?.issued && !sameModel(s.issued, mid)) out.push(tr("list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)", s.name));
+  }
+  return out;
 }
 
 /** id listů dokumentu `d` v rozsahu exportu (bez uloženého výkresu žádné; „doc“ = listy dokumentu, výkresy dílů z komponent ne) */
@@ -424,7 +557,9 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   );
   if (!r) return;
   const content = shareContent(d);
-  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}) };
+  // snímek dokumentu v odkazu (R20): `odkaz`, `odkaz ověřit` a konec běhu ho porovnají s dokumentem
+  const { shareSnap } = await import("../../share-stale");
+  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, snap: shareSnap(d), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
   reportLink(ctx, l);
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
@@ -447,10 +582,90 @@ async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" 
   if (cmd.verify) return verifyLinkCmd(ctx, e, cmd.verify);
   const l = lastShareLink();
   if (!l) throw new Error(tr("zatím žádný sdílený odkaz – vytvořte ho příkazem „sdílet“"));
+  if (cmd.act) return linkActCmd(ctx, e, l, cmd.act);
   reportLink(ctx, l);
-  const lines = await linkLines(ctx, l, tr("✓ poslední sdílený odkaz"), l.content);
+  // R20: odkaz je snímek – dokument změněný po sdílení = ⚠ share.stale (odkaz se sám neaktualizuje), ne ✓
+  const stale = await staleLinkText(ctx, l);
+  const lines = await linkLines(ctx, l, stale ? tr("ℹ poslední sdílený odkaz") : tr("✓ poslední sdílený odkaz"), l.content);
   e.console(...lines);
-  e.ok(lines[0].replace(/^✓\s*/, ""));
+  if (stale) e.code("share.stale", { args: [stale] });
+  else e.ok(lines[0].replace(/^✓\s*/, ""));
+}
+
+/**
+ * `odkaz kopírovat|zpráva|whatsapp|e-mail|zneplatnit` (vlna 24, kolo 4 – 2DSH-011 až 2DSH-018): tlačítka dialogu Sdílet
+ * odkazem nad posledním odkazem běhu – pro díl, sestavu i samostatný 2D výkres stejně. Zpráva má týž text jako dialog
+ * (share.ts `shareMessage`), WhatsApp a e-mail tytéž adresy (`https://wa.me/?text=…`, `mailto:?subject=…&body=…`) – agent je
+ * otevře nebo předá. Schránka jen v aplikaci (v CLI ℹ ui.no-view + adresa v protokolu). Zneplatnit jde jen krátký odkaz
+ * vlastního úložiště (jako tlačítko „Zneplatnit odkaz“) – odkaz s dokumentem v adrese nikde uložený není (✗ s důvodem).
+ */
+async function linkActCmd(ctx: OpCtx, e: Emit, l: LastLink, act: NonNullable<Extract<OutCmd, { kind: "link" }>["act"]>): Promise<void> {
+  if (l.revoked) throw new Error(tr("odkaz {0} byl zneplatněn – nový vytvoří „sdílet“", l.url));
+  if (act === "revoke") {
+    if (l.mode !== "self" || !l.id || !l.del) {
+      const why = l.mode === "link" ? tr("dokument je celý v adrese odkazu a nikde uložený není – platí do konce platnosti") : tr("odkaz není z vlastního úložiště webu (jen ten jde smazat tokenem)");
+      throw new Error(tr("odkaz zneplatnit: tento odkaz zneplatnit nejde – {0}; příště „sdílet úložiště“", why));
+    }
+    const { revokeShare } = await import("../../share");
+    const ok = await revokeShare({ mode: l.mode, id: l.id, del: l.del });
+    if (!ok) throw new Error(tr("odkaz zneplatnit: úložiště neodpovědělo – zkuste to znovu (odkaz zatím platí)"));
+    l.revoked = true;
+    const text = tr("odkaz zneplatněn – šifrovaný dokument „{0}“ byl ze serveru smazán, odkaz {1} se už neotevře", l.name, l.url);
+    e.console(`✓ ${text}`);
+    e.ok(text);
+    return;
+  }
+  const { shareMessage } = await import("../../share");
+  const msg = shareMessage(l.name, { url: l.url, mode: l.mode, bytes: l.bytes, exp: l.exp, password: l.password });
+  const stale = await staleLinkText(ctx, l);
+  const clip = ctx.host.ui?.clipboard;
+  const copyLine = async (text: string, what: string) => {
+    if (!clip) return coded(ctx, "ui.no-view", { args: [tr("zkopírovat {0} do schránky", what)] });
+    const ok = await withTimeout(clip(text), 1500, false);
+    if (!ok) throw new Error(tr("kopírování do schránky se nezdařilo (prohlížeč ho nedovolil) – {0} je v protokolu výše", what));
+    e.console(tr("  (zkopírováno do schránky)"));
+  };
+  const done = (text: string) => {
+    if (stale) e.code("share.stale", { args: [stale] });
+    else {
+      e.console(`✓ ${text}`);
+      e.ok(text);
+    }
+  };
+  /*
+   * Výsledek tlačítka do protokolu (vlna 24, kolo 6 – VER4-b-2DSH-012/017/018, REG4-3-1): konzole prohlížeče (`e.console`)
+   * se do stručného / plného protokolu CLI a HTTP ani do JSON nepřenáší, proto adresa a zpráva jdou i jako výpis
+   * `= L<n> link "<dokument>" act=copy|message|whatsapp|email chars=<n>` s řádky obsahu (stručný protokol, když se vejdou;
+   * plný protokol a JSON `data` vždy celé).
+   */
+  const listing = (kind: typeof act, body: string, data: Record<string, string>) =>
+    ctx.report.measure(ctx.line, "link", [`act=${kind} chars=${body.length}`, ...body.split("\n")].join("\n"), { doc: l.name, data: { act: kind, ...data } });
+  if (act === "copy") {
+    e.console(`URL: ${l.url}`);
+    listing(act, l.url, { url: l.url });
+    await copyLine(l.url, tr("odkaz"));
+    return done(tr("odkaz „{0}“ ({1} znaků) připraven ke vložení do zprávy", l.name, l.url.length));
+  }
+  if (act === "message") {
+    e.console(tr("Zpráva s odkazem:"), ...msg.split("\n").map((x) => `  ${x}`));
+    listing(act, msg, { url: l.url, text: msg });
+    await copyLine(msg, tr("zpráva s odkazem"));
+    return done(tr("zpráva s odkazem na „{0}“ připravena ({1} znaků)", l.name, msg.length));
+  }
+  const url = act === "whatsapp" ? `https://wa.me/?text=${encodeURIComponent(msg)}` : `mailto:?subject=${encodeURIComponent(`Mnástrojárna CAD – ${l.name}`)}&body=${encodeURIComponent(msg)}`;
+  e.console(act === "whatsapp" ? `WhatsApp: ${url}` : `E-mail: ${url}`);
+  listing(act, url, { url: l.url, href: url, text: msg });
+  done(act === "whatsapp" ? tr("zpráva s odkazem pro WhatsApp připravena – adresa výše otevře WhatsApp s vloženou zprávou") : tr("e-mail s odkazem připraven – adresa výše otevře poštovní program s předmětem a zprávou"));
+}
+
+/** text ⚠ share.stale pro odkaz `l` proti dokumentu téhož názvu v běhu / prostoru (null = odpovídá nebo dokument není) */
+async function staleLinkText(ctx: OpCtx, l: Pick<LastLink, "snap" | "name">, o: { loose?: boolean } = {}): Promise<string | null> {
+  if (!l.snap) return null;
+  const cur = runOf(ctx).doc;
+  const d = cur.name === l.name ? cur : (ctx.ws.findPart?.(l.name) ?? null);
+  if (!d) return null;
+  const { shareStaleText } = await import("../../share-stale");
+  return shareStaleText(l.snap, d, o);
 }
 
 /**
@@ -469,8 +684,18 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
     const exp = r.exp ? new Date(`${r.exp}T00:00:00Z`).toLocaleDateString(cadLocale(), { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }) : tr("bez omezení");
     const where = r.mode === "link" ? tr("dokument v odkazu") : tr("v úložišti");
     const text = tr("odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}", r.chars, where, exp, r.view === "drawing" ? tr("výkres") : tr("model"), shareContentText(r.content));
-    e.console(`✓ ${text}`);
-    e.ok(text);
+    // R20: dokument v odkazu proti dokumentu téhož názvu – starší stav = ⚠ share.stale. Odkaz z tohoto běhu (`sdílet`) se
+    // porovná stejně jako `odkaz` (snímek při sdílení, celý obsah – OPP2-15); cizí odkaz podle dokumentu, který nese
+    // (revize modelu, výkresy, název, materiál, vlastnosti, popisy ploch)
+    const own = lastShareLink();
+    const stale = own?.snap && own.url === r.url ? await staleLinkText(ctx, own) : r.snap ? await staleLinkText(ctx, { snap: r.snap, name: r.content.doc }, { loose: true }) : null;
+    if (stale) {
+      e.console(`ℹ ${text}`);
+      e.code("share.stale", { args: [stale] });
+    } else {
+      e.console(`✓ ${text}`);
+      e.ok(text);
+    }
   } else e.code("share.link-broken", { args: [r.reason, r.text] });
   ctx.report.measure(ctx.line, "link", verifyKv(r.ok ? { ok: true, url: r.url, mode: r.mode, exp: r.exp, content: r.content, chars: r.chars } : { ok: false, url: r.url, reason: r.reason, chars: r.chars }), { ...(doc ? { doc } : {}), data: r });
 }
@@ -501,5 +726,7 @@ export const outOp: OpHandler<"out"> = async (op, ctx) => {
       return exportScript(ctx, e, cmd);
     case "link":
       return linkCmd(ctx, e, cmd);
+    case "outcheck":
+      return outCheckCmd(ctx, e, cmd);
   }
 };

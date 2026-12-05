@@ -215,7 +215,9 @@ export async function generateBigStep({ mb = 46, out, unit = "mm", seed = 7, log
   let faces = 0;
   // odhad velikosti: zapisuje se průběžně po dávkách; přesná velikost až po zápisu
   const targetBytes = mb * 1024 * 1024;
-  const writer = () => {
+  // odhad velikosti dílů vždy v mm: struktura sestavy (počet dílů a stanic) pak nezávisí na jednotce souboru – soubor v metrech
+  // má delší zápis čísel a dřív mohl skončit s jiným počtem dílů než týž soubor v milimetrech
+  const writer = (u = unit) => {
     const session = new oc.XSControl_WorkSession();
     const w = new oc.STEPCAFControl_Writer(session, false);
     w.SetColorMode(true);
@@ -227,12 +229,12 @@ export async function generateBigStep({ mb = 46, out, unit = "mm", seed = 7, log
     oc.Interface_Static.SetIVal("write.step.schema", 3); // AP214 IS
     oc.Interface_Static.SetCVal("write.step.product.name", "MN-4500");
     oc.Interface_Static.SetCVal("xstep.cascade.unit", "MM");
-    oc.Interface_Static.SetCVal("write.step.unit", unit === "m" ? "M" : "MM");
+    oc.Interface_Static.SetCVal("write.step.unit", u === "m" ? "M" : "MM");
     return { session, w };
   };
   const bytesOfShape = (s) => {
     // velikost samotného dílu v STEP (pro odhad celkové velikosti bez opakovaného zápisu celé sestavy)
-    const { session, w } = writer();
+    const { session, w } = writer("mm");
     const d2 = new oc.TDocStd_Document(new oc.TCollection_ExtendedString("XmlOcaf", true));
     const t2 = oc.XCAFDoc_DocumentTool.ShapeTool(d2.Main());
     t2.AddShape(s.wrapped, false, false);

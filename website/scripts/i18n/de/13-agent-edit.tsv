@@ -27,7 +27,6 @@
 ⚠ „{0}“ je potlačený – změna se projeví po: zapnout "{0}"	⚠ „{0}“ ist unterdrückt – die Änderung wirkt erst nach: aktivieren "{0}"
 ⚠ {0} zůstává potlačeno aktivní konfigurací „{1}“ – změníte: konfigurace "{1}" potlačit …	⚠ {0} bleibt durch die aktive Konfiguration „{1}“ unterdrückt – ändern mit: konfiguration "{1}" unterdrücken …
 ⚠ aktivní konfigurace „{0}“ přepisuje {1} = {2} – výraz platí bez ní (konfigurace aktivní žádná)	⚠ die aktive Konfiguration „{0}“ überschreibt {1} = {2} – der Ausdruck gilt ohne sie (konfiguration aktiv keine)
-⚠ na {0} odkazují: {1} – teď skončí chybou proměnných; upravte je (proměnná …, upravit … klíč=číslo)	⚠ auf {0} verweisen: {1} – sie enden jetzt mit einem Variablenfehler; korrigieren (variable …, bearbeiten … schlüssel=zahl)
 ⚠ na smazané odkazují: {0} – po výpočtu nejspíš ✗; smažte je také, nebo je upravte (upravit …)	⚠ auf die gelöschten verweisen: {0} – nach der Berechnung wohl ✗; ebenfalls löschen oder bearbeiten (bearbeiten …)
 ⚠ název „{0}“ má i jiný prvek – odkaz názvem vybere ten poslední; použijte jiný název nebo @pořadí	⚠ auch ein anderes Feature heißt „{0}“ – ein Verweis per Name wählt das letzte; anderen Namen oder @Position verwenden
 ✓ „{0}“ přesunut {1}(pozice {2} → {3})	✓ „{0}“ verschoben {1}(Position {2} → {3})

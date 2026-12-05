@@ -1,0 +1,26 @@
+nový díl TX4_Rohy
+kvádr 60 40 20
+zaoblit 3 hrany svislé
+kontrola přesně
+nový díl TX4_Hrana
+kvádr 60 40 20
+srazit 2 hrany horní
+kontrola přesně
+nový díl TX4_Skor
+kvádr 60 40 20
+skořepina 2 otevřít horní
+kontrola přesně
+nový díl TX4_Setback
+kvádr 60 40 20
+zaoblit 3 setback 6
+kontrola přesně
+nový díl TX4_ElipR
+kvádr 60 40 20
+zaoblit eliptické 4 2 hrany horní
+kontrola přesně
+nový díl TX4_Ukos
+kvádr 60 40 30
+skica XZ: čára 0 10 30 10 30 20 60 20
+úkos 3 plochy boční dělicí "Skica 1" stupňovitý
+stav
+kontrola přesně

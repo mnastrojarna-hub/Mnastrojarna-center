@@ -651,7 +651,8 @@ export function transformBox(b: Box, m: ArrayLike<number>, t: ArrayLike<number>)
   return boundsOfPoints(pts);
 }
 
-export type AlignMode = "none" | "center" | "auto";
+/** „points“ = obecná poloha z párů bodů model → reference (QA3-U44, zarovnání kliknutím; cad/geo-pick.ts fitPairs) */
+export type AlignMode = "none" | "center" | "auto" | "points";
 /** umístění reference: p′ = M·p + t; `rot` = úhly kolem X, Y, Z (°, násobky 90, v tomto pořadí kolem počátku) */
 export type Placement3 = { rot: V3; m: number[]; t: V3 };
 

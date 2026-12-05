@@ -121,13 +121,16 @@ const obliqueCone = (d, alpha, theta) => { const k = Math.cos(alpha) ** 2 - Math
     ok(within(v4, total), `1+3+4: objem střižnice ${f3(v4)} mm³, analyticky ${f3(total)} (odchylka ${pct(v4, total)})`);
 
     // ── 5. výkres: popisy děr se skutečným vrtákem, závitem a plochým dnem ──
-    const c5 = 'výkres A3 na šířku pohledy horní,přední\nkótovat\nvýkres stav';
+    // vlna 24 (R8): list agenta musí být dokótovaný celý – celkovou šířku 80 Chytré kóty na A3 1:1 neumístí („nevešlo se čistě
+    // na list“, stejně jako před vlnou 24, tehdy jen ⚠), proto „výkres doplnit kóty“ jako v návodu; popis závitu nese třídu „-6H“
+    const c5 = 'výkres A3 na šířku pohledy horní,přední\nkótovat\nvýkres doplnit kóty\nvýkres stav';
     log = await run(c5);
     await idle();
     fs.writeFileSync(S + 'w12-parts-vykres.txt', log);
     ok(!fails(log).length, '5: výkres bez chyb ' + fails(log).join(' | '));
-    ok(/2× M8 ↧12 \/ Ø6,8 ↧16/.test(log), '5: popis „2× M8 ↧12 / Ø6,8 ↧16“ (tabulkový vrták)');
-    ok(/2× M8 ↧12 \/ Ø6,647 ↧16/.test(log), '5: popis „2× M8 ↧12 / Ø6,647 ↧16“ (skutečný vrták 6,647)');
+    ok(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log), '5: kontrola kót bez chybějících (díry se závitem i úkos otvoru)');
+    ok(/2× M8(-6H)? ↧12 \/ Ø6,8 ↧16/.test(log), '5: popis „2× M8-6H ↧12 / Ø6,8 ↧16“ (tabulkový vrták)');
+    ok(/2× M8(-6H)? ↧12 \/ Ø6,647 ↧16/.test(log), '5: popis „2× M8-6H ↧12 / Ø6,647 ↧16“ (skutečný vrták 6,647)');
     ok(/Ø10 ↧12 \(ploché dno\)/.test(log), '5: popis „Ø10 ↧12 (ploché dno)“');
     const callouts = (log.match(/[^\n]*(M8 ↧|ploché dno)[^\n]*/g) || []).map((l) => l.trim());
     ev('5 výkres střižnice', c5, { callouts });
@@ -154,7 +157,8 @@ const obliqueCone = (d, alpha, theta) => { const k = Math.cos(alpha) ** 2 - Math
     ok(!fails(log).length, '5b: válec Ø6,647 + vnitřní závit bez chyb ' + fails(log).join(' | '));
     log = await run('výkres A3 na šířku pohledy horní,přední\nkótovat\nvýkres stav');
     await idle();
-    ok(/M8 ↧12 \/ Ø6,647 ↧16/.test(log) && !/doplňte ručně/.test(log), '5b: výkres „M8 ↧12 / Ø6,647 ↧16“ (dřív „závit v popisu díry doplňte ručně“)');
+    ok(/M8(-6H)? ↧12 \/ Ø6,647 ↧16/.test(log) && !/doplňte ručně/.test(log), '5b: výkres „M8-6H ↧12 / Ø6,647 ↧16“ (dřív „závit v popisu díry doplňte ručně“)');
+    ok(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log), '5b: kontrola kót bez chybějících (Ø vrtáku a dno z popisu závitu)');
     ev('5b závit ve válci s jádrem Ø6,647', c5b, { callouts: (log.match(/[^\n]*M8 ↧[^\n]*/g) || []).map((l) => l.trim()) });
 
     // ── 6. prvek nápověda díra / vysunutí / kužel ──

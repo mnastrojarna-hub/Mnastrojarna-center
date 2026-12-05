@@ -243,10 +243,11 @@ export function FlowExceptionDialog(p: Props) {
           destructive={false}
           noteLabel="Jak zákazník dal pokyn"
           quickNotes={START_WITHOUT_PO_NOTES}
-          confirmLabel="Vyrábět — předat do výroby"
+          confirmLabel="Vyrábět bez objednávky"
           onConfirm={async ({ note }) => {
             const res = await startWithoutCustomerPo(job.id, { note });
-            if (res.ok) switchTo("production.handoff", "Vyrábí se bez objednávky — předej do výroby (kdo a do kdy).");
+            // majitel 30. 11.: jen posunout do Objednávky — dialog „Předat do výroby" nevyskakuje (předání = další krok v hlavičce)
+            if (res.ok) p.onDone("Vyrábí se bez objednávky — zakázka je v Objednávkách. Do výroby ji předáš tlačítkem nahoře.");
             return res;
           }}
         />

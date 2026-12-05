@@ -548,7 +548,7 @@ const idsOf = (ix: SoftPickIndex, k: number): { compId?: string; topId?: string 
 
 /**
  * Výběr pod kurzorem podle filtru – stejná pravidla jako 3D okno: „vše“ = vrchol, jinak hrana, jinak plocha;
- * těleso / prvek = cokoli na tělese; komponenta (podsestava) = komponenta pod kurzorem (v dílu těleso).
+ * těleso = cokoli na tělese; prvek = plocha (v sestavě těleso); komponenta (podsestava) = komponenta pod kurzorem (v dílu těleso).
  * Plocha řezu (vnitřek tělesa) se nevybírá.
  */
 export function pickAt(ix: SoftPickIndex, x: number, y: number, filter: PickFilter = "all"): SoftPick | null {
@@ -576,8 +576,14 @@ export function pickAt(ix: SoftPickIndex, x: number, y: number, filter: PickFilt
       return edge();
     case "face":
       return face();
-    case "body":
     case "feature": {
+      // QA3-U25: jako 3D okno – plocha pod kurzorem (prvek, který ji vytvořil, dohledá aplikace); v sestavě těleso
+      const f = ix.asm ? null : face();
+      if (f) return f;
+      const h = body();
+      return h ? { kind: "body", point: h.point, ...idsOf(ix, h.item) } : null;
+    }
+    case "body": {
       const h = body();
       return h ? { kind: "body", point: h.point, ...idsOf(ix, h.item) } : null;
     }

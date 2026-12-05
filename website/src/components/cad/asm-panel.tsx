@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, type BomRow, type CompPattern, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, MOLD_SIZES, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -35,13 +35,14 @@ import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
-import { AsmSupplyFields } from "./asm-supply";
+import { AsmSupplyFields, type PartLookup } from "./asm-supply";
+import { CompPlacePick } from "./asm-place-pick";
 import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
-import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue } from "@/cad/mate-spec";
+import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
 import { CadIcon } from "./cad-icons";
 import { DirVecField } from "./dir-vec-field";
-import { Num, Vec } from "./props";
+import { ExactVec, Num, Vec } from "./props";
 import type { RMenuEntry } from "./ribbon";
 import type { SelItem } from "./selection";
 
@@ -214,6 +215,9 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
           const known = isLost || state === undefined || state === "ok";
           const st: MateStatus = isLost ? "lost" : ((known ? status?.[m.id] : undefined) ?? (m.suppressed ? "suppressed" : "missing"));
           const sides = isLost ? lostSides(m) : [];
+          // RPL-VAZ-slot (vlna 24, kolo 6): konflikt z vadných referencí (tatáž plocha na obou koncích drážky / stěnách šířky)
+          // s důvodem jako při vytvoření – i u načteného staršího modelu (text: ⚠ … v konfliktu: …)
+          const refWhy = st === "conflict" && m.type in KIN_SPEC ? kinRefIssue(m.type, m, () => null) : null;
           const valued = mateNeedsValue(m.type);
           const kinValue = !valued && kinHasValue(m.type) ? KIN_SPEC[m.type as keyof typeof KIN_SPEC].params.find((p) => p.key === "value") : undefined;
           return (
@@ -225,8 +229,8 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   {m.center && <span className="text-[#8a95a3]"> {tr("(střed)")}</span>}
                   <span className="block truncate text-[10.5px] text-[#8a95a3]">{m.type === "fixed" ? name(m.a.compId) : `${name(m.a.compId)} → ${name(m.b.compId)}`}</span>
                 </span>
-                {m.type !== "fixed" && (
-                  <button type="button" title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
+                {mateHasFlip(m.type) && (
+                  <button type="button" data-mate-flip={m.id} title={tr("Otočit (flip)")} onClick={(e) => { e.stopPropagation(); onCommit(patchMate(doc, m.id, { flip: !m.flip })); }} className="hidden text-[#6b7785] hover:text-[#1f2933] group-hover:block">
                     <CadIcon name="mirror" className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -237,6 +241,11 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   <CadIcon name="trash" className="h-3.5 w-3.5" />
                 </button>
               </div>
+              {refWhy && (
+                <div className="ml-4 mt-0.5 text-[10.5px] leading-snug text-[#912018]" data-mate-conflict-why={m.id}>
+                  {refWhy}
+                </div>
+              )}
               {isLost && (
                 <div className="ml-4 mt-0.5 text-[10.5px] leading-snug text-[#912018]" data-mate-lost-detail={m.id}>
                   {sides.map((k) => (
@@ -274,13 +283,13 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
               {kinValue && (
                 // pokročilé vazby: převodový poměr, stoupání, posuv na otáčku – úprava přepočítá sestavu
                 <div className="ml-4 mt-0.5 w-[170px]" onClick={(e) => e.stopPropagation()} data-mate-value={m.id}>
-                  <Num label={tr(kinValue.label)} value={m.value ?? 0} step={kinValue.step} suffix={kinValue.suffix} onChange={(v) => v > 0 && v !== (m.value ?? 0) && onCommit(patchMate(doc, m.id, { value: v }))} />
+                  <Num label={tr(kinValue.label)} value={m.value ?? 0} step={kinValue.step} suffix={kinValue.suffix} check={(v) => kinValueIssue(m.type, v)} onChange={(v) => v !== (m.value ?? 0) && onCommit(patchMate(doc, m.id, { value: v }))} />
                 </div>
               )}
               {kinHasLimits(m.type) && (
                 <div className="ml-4 mt-0.5 grid w-[200px] grid-cols-2 gap-1.5" onClick={(e) => e.stopPropagation()} data-mate-limits={m.id}>
-                  <Num label={tr("Min")} value={m.min ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} onChange={(v) => v !== m.min && onCommit(patchMate(doc, m.id, { min: v }))} />
-                  <Num label={tr("Max")} value={m.max ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} onChange={(v) => v !== m.max && onCommit(patchMate(doc, m.id, { max: v }))} />
+                  <Num label={tr("Min")} value={m.min ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} check={(v) => kinLimitsIssue(m.type, v, m.max)} onChange={(v) => v !== m.min && onCommit(patchMate(doc, m.id, { min: v }))} />
+                  <Num label={tr("Max")} value={m.max ?? 0} suffix={m.type === "limitAngle" ? "°" : "mm"} check={(v) => kinLimitsIssue(m.type, m.min, v)} onChange={(v) => v !== m.max && onCommit(patchMate(doc, m.id, { max: v }))} />
                   {/* preferovaná strana meze (vlna 22, bod 2): kde díl zůstane, když ho vazby neurčují – nikdy proti pevné vazbě či motoru */}
                   <label className="col-span-2 flex items-center gap-1.5 text-[11px]" title={tr("Kinematika i přepočet vazeb drží díl u této meze, když jeho polohu ostatní vazby neurčují (bez pružiny). Pevnou vazbu, ukotvení ani motor nepřebije.")}>
                     <span className="shrink-0 text-[#6b7785]">{tr("Preferovaná strana")}</span>
@@ -624,7 +633,7 @@ function MatePicker({
                   </option>
                 ))}
               </select>
-              {mate.b ? <ChosenFace faces={tgt} mref={mate.b} step="b" onChange={() => onPatch({ b: undefined, value: undefined, flip: undefined })} /> : <FaceList key={targetId} faces={tgt} kind={kind} step="b" onPick={onPickFace} onHover={onHover} />}
+              {mate.b ? <ChosenFace faces={tgt} mref={mate.b} step="b" onChange={() => onPatch({ b: undefined, value: undefined, flip: undefined, skew: undefined })} /> : <FaceList key={targetId} faces={tgt} kind={kind} step="b" onPick={onPickFace} onHover={onHover} />}
             </div>
           ) : (
             <p className="text-[11px] text-brand-600">{tr("V sestavě není žádná další komponenta – vazba potřebuje dvě.")}</p>
@@ -646,7 +655,13 @@ function MatePicker({
         >
           <p className={stepCls}>{angle ? tr("3 · Úhel mezi plochami") : tr("3 · Vzdálenost ploch")}</p>
           <Num label={angle ? tr("Úhel") : tr("Vzdálenost")} hint={tr("naměřeno")} value={mate.value ?? 0} step={angle ? 5 : 1} suffix={angle ? "°" : "mm"} onChange={(v) => v !== mate.value && onPatch({ value: v })} />
-          <p className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Předvyplněna je aktuálně naměřená hodnota – s ní komponenty zůstanou, kde jsou. Přepište ji a potvrďte (Enter).")}</p>
+          {!angle && mate.skew ? (
+            <p data-mate-skew className="mt-1 text-[10.5px] leading-snug text-[#8a5300]">
+              {tr("Plochy nejsou rovnoběžné (odklon {0}°). Vazba Vzdálenost komponentu nejdřív natočí, aby plochy byly rovnoběžné, a předvyplněnou vzdálenost pak drží střed plochy – komponenta se tedy pootočí i posune. Přepište hodnotu a potvrďte (Enter).", fmtNum(mate.skew, 2))}
+            </p>
+          ) : (
+            <p className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Předvyplněna je aktuálně naměřená hodnota – s ní komponenty zůstanou, kde jsou. Přepište ji a potvrďte (Enter).")}</p>
+          )}
         </div>
       )}
       <div className="flex gap-1.5">
@@ -704,6 +719,8 @@ function TextProp({ label, value, required, onCommit, invalid }: { label: string
 }
 
 const AXIS_DIR: Record<"X" | "Y" | "Z", Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
+/** B115: počet kusů pole jen celé číslo – žádné tiché zaokrouhlení */
+const countIssue = (v: number) => (Number.isInteger(v) && v >= 1 ? null : tr("Počet kusů pole musí být celé číslo ≥ 1 (zadáno {0}).", v));
 
 /** Vlastnosti komponenty (pravý panel). */
 export function AsmProps({
@@ -719,6 +736,8 @@ export function AsmProps({
   onFaceHover,
   onPattern,
   onMirror,
+  mirrorPreview,
+  onMirrorGhost,
   onBolt,
   bolting,
   onRun,
@@ -743,28 +762,42 @@ export function AsmProps({
   /** zvýraznění plochy v modelu při najetí na řádek seznamu ploch */
   onFaceHover?: (it: SelItem | null) => void;
   onPattern?: (p: CompPattern) => void;
-  onMirror?: (plane: PlaneName, offset: number) => void;
+  onMirror?: (plane: PlaneName, offset: number, mode: MirrorMode) => void;
+  /** Q-U07: náhled zrcadlení před potvrzením – rozsah kopie v souřadnicích sestavy („X 55…60 · …“), null = díl ještě není postavený */
+  mirrorPreview?: (plane: PlaneName, offset: number, mode: MirrorMode) => string | null;
+  /** Q-U07: duch zrcadlené kopie v modelu, dokud je zapnutý náhled (null = skrýt) */
+  onMirrorGhost?: (q: { plane: PlaneName; offset: number; mode: MirrorMode } | null) => void;
   onBolt?: (opts: { washer: boolean; nut: boolean }) => void;
   bolting?: boolean;
   /** textový příkaz z panelu (pružina mezi komponentami) – provede ho konzole aplikace */
   onRun?: (text: string) => void;
   /** díl otevřený v záložce podle názvu – stav kopie dílu a Obnovit z dílu (asm-supply.tsx, bod 22g) */
-  partOf?: (name: string) => CadDoc | null;
+  partOf?: PartLookup;
 }) {
   const [pat, setPat] = useState<CompPattern>({ kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] });
   const [mirrorPlane, setMirrorPlane] = useState<PlaneName>("YZ");
   const [mirrorOffset, setMirrorOffset] = useState(0);
+  // Q-U07: zrcadlový díl (tvar) × kopie se zrcadlenou polohou; náhled (rozsah + duch v modelu) před potvrzením
+  const [mirrorMode, setMirrorMode] = useState<MirrorMode>("geometry");
+  const [mirrorShow, setMirrorShow] = useState(false);
+  useEffect(() => {
+    onMirrorGhost?.(mirrorShow ? { plane: mirrorPlane, offset: mirrorOffset, mode: mirrorMode } : null);
+  }, [mirrorShow, mirrorPlane, mirrorOffset, mirrorMode, onMirrorGhost]);
+  useEffect(() => () => onMirrorGhost?.(null), [onMirrorGhost, c.id]);
   const [bolt, setBolt] = useState({ washer: true, nut: false });
   const activeMode = mate && mate.mode !== "dir" ? mate.mode : null;
   const dirPicking = mate?.mode === "dir";
   const pickedDir = dirPicking ? mate.dir : undefined;
+  const pickedAt = dirPicking ? mate.dirAt : undefined;
   const fixedByMate = hasFixedMate(doc, c.id);
   // směr pole převzatý z plochy kliknuté v modelu (normála roviny / osa válce) → do formuláře a výběr ukončit
   useEffect(() => {
     if (!pickedDir) return;
-    setPat((p) => (p.kind === "linear" ? { ...p, direction: snapDir(pickedDir) } : p));
+    // U148 (vlna 24): kruhové pole převezme z válcové plochy osu i střed (bod osy), z rovinné jen směr osy
+    setPat((p) => (p.kind === "linear" ? { ...p, direction: snapDir(pickedDir) } : { ...p, axis: snapDir(pickedDir), ...(pickedAt ? { center: pickedAt } : {}) }));
     onMatePatch?.(null);
-  }, [pickedDir, onMatePatch]);
+  }, [pickedDir, pickedAt, onMatePatch]);
+  const patIssue = patternIssue(pat);
   const mateBtn = (mode: MateMode, label: string, title: string) => (
     <button type="button" data-mate-mode={mode} onClick={() => onMate(mode)} className={cn("rounded border py-1.5 text-[11.5px]", activeMode === mode ? "border-brand bg-brand/10" : "border-[#cfd6de] hover:bg-[#f3f6f9]")} title={title}>
       {label}
@@ -779,12 +812,13 @@ export function AsmProps({
       </div>
       {/* druh v kusovníku (vyráběný / normálie / nakupovaný) a stav kopie dílu – bod 19 a 22g */}
       <AsmSupplyFields c={c} doc={doc} onChange={onChange} onRun={onRun} partOf={partOf} />
-      <AsmInstanceProps key={`${c.id}:${JSON.stringify(c.spring ?? null)}`} c={c} doc={doc} onChange={onChange} onRun={onRun} />
       {/* ukotvená komponenta (příznak nebo vazba Ukotvit) se nepřesouvá – jako gizmo a klávesa G; poloha jde změnit po uvolnění */}
       <fieldset disabled={!!c.fixed || fixedByMate} data-placement-locked={!!c.fixed || fixedByMate || undefined} className="space-y-4 disabled:opacity-55">
       {(!!c.fixed || fixedByMate) && <p className="rounded bg-[#eef2f6] px-2 py-1 text-[11px] text-[#5b6776]">{tr("Komponenta je ukotvená – polohu a natočení změníte po uvolnění (Ukotvená dole).")}</p>}
+      {/* U1 (w24r4-ux2): poloha kliknutím (bod komponenty → cílové místo) před čísly; čísla zůstávají jako doplněk */}
+      <CompPlacePick c={c} onMove={(position) => onChange({ placement: { ...c.placement, position } })} />
       <Vec label={tr("Poloha [mm]")} value={c.placement.position} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, position: v } })} />
-      <Vec label={tr("Natočení X / Y / Z [°]")} value={c.placement.rotation} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, rotation: v } })} />
+      <Vec label={tr("Natočení X / Y / Z [°]")} value={c.placement.rotation} length={false} onChange={(v: Vec3) => onChange({ placement: { ...c.placement, rotation: v } })} />
       <div className="grid grid-cols-3 gap-1.5">
         {(["X", "Y", "Z"] as const).map((a, i) => (
           <button
@@ -798,6 +832,8 @@ export function AsmProps({
         ))}
       </div>
       </fieldset>
+      {/* Q-U06 / B10b (vlna 24): přezdívka a pružina až pod polohou – rozsáhlý nástroj pružiny polohu dílu neodsouvá dolů */}
+      <AsmInstanceProps key={`${c.id}:${JSON.stringify(c.spring ?? null)}`} c={c} doc={doc} onChange={onChange} onRun={onRun} />
       <div>
         <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{tr("Vazby (trvalé – uloží se do sestavy)")}</p>
         <div className="grid grid-cols-3 gap-1.5">
@@ -852,7 +888,7 @@ export function AsmProps({
           {pat.kind === "linear" ? (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
-                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" onChange={(v) => setPat({ ...pat, count: Math.round(v) })} />
+                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" check={countIssue} onChange={(v) => setPat({ ...pat, count: v })} />
                 <Num label={tr("Rozteč")} value={pat.spacing} onChange={(v) => setPat({ ...pat, spacing: v })} />
               </div>
               {/* stejné pole směru jako u formařských nástrojů: osa X / Y / Z, obrácení, vektor čísly; odkaz = plocha komponenty kliknutá v modelu
@@ -869,17 +905,27 @@ export function AsmProps({
           ) : (
             <div className="space-y-2">
               <div className="grid grid-cols-2 gap-2">
-                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" onChange={(v) => setPat({ ...pat, count: Math.round(v) })} />
+                <Num label={tr("Počet")} value={pat.count} step={1} min={1} suffix="" check={countIssue} onChange={(v) => setPat({ ...pat, count: v })} />
                 <Num label={tr("Úhel")} value={pat.angle} suffix="°" onChange={(v) => setPat({ ...pat, angle: v })} />
               </div>
               {/* osa kruhového pole: globální X / Y / Z nebo libovolný směr vektorem (stejné pole jako směr lineárního pole) */}
               <div data-pattern-axis>
-                <DirVecField label={tr("Osa")} value={Array.isArray(pat.axis) ? pat.axis : AXIS_DIR[pat.axis]} refs={false} attr="data-pattern-axis-dir" onChange={(v) => setPat({ ...pat, axis: v })} />
+                <DirVecField label={tr("Osa")} value={Array.isArray(pat.axis) ? pat.axis : AXIS_DIR[pat.axis]} refs={false} attr="data-pattern-axis-dir" onChange={(v) => setPat({ ...pat, axis: v })}>
+                  <button type="button" data-pattern-axis-pick="face" onClick={() => onMate("dir")} className={cn("w-full rounded border py-1.5 text-[12px]", dirPicking ? "border-brand bg-brand/10 text-brand" : "border-[#cfd6de] hover:bg-[#f3f6f9]")}>
+                    {dirPicking ? tr("Klikněte na plochu v modelu…") : tr("Osa a střed z plochy v modelu…")}
+                  </button>
+                  <p className="text-[10.5px] leading-snug text-[#8a95a3]">{tr("Válcová plocha (díra, čep) dá osu i střed pole, rovinná jen směr osy (normála).")}</p>
+                </DirVecField>
               </div>
-              <Vec label={tr("Střed osy")} value={pat.center} onChange={(v: Vec3) => setPat({ ...pat, center: v })} />
+              <ExactVec label={tr("Střed osy")} value={pat.center} onChange={(v: Vec3) => setPat({ ...pat, center: v })} />
             </div>
           )}
-          <button type="button" onClick={() => onPattern(pat)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9]">
+          {patIssue && (
+            <p data-pattern-issue role="alert" className="mt-1.5 text-[11px] leading-snug text-brand-600">
+              {patIssue}
+            </p>
+          )}
+          <button type="button" data-pattern-create disabled={!!patIssue} onClick={() => onPattern(pat)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9] disabled:opacity-50">
             {tr("Vytvořit pole (")}{pat.count}×)
           </button>
         </div>
@@ -897,10 +943,47 @@ export function AsmProps({
             </div>
             <Num label={tr("Odsazení roviny")} value={mirrorOffset} onChange={setMirrorOffset} />
           </div>
-          <button type="button" onClick={() => onMirror(mirrorPlane, mirrorOffset)} className="mt-2 w-full rounded border border-[#cfd6de] py-1.5 text-[12px] hover:bg-[#f3f6f9]">
-            {tr("Zrcadlit komponentu")}
-          </button>
-          <p className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">{tr("Zrcadlí se poloha a natočení; geometrie dílu zůstává (přesné pro symetrické díly).")}</p>
+          <div data-mirror-mode={mirrorMode} className="mt-2 grid grid-cols-2 gap-1 rounded-md bg-[#eef2f6] p-0.5">
+            {(
+              [
+                ["geometry", tr("Zrcadlový díl")],
+                ["position", tr("Jen poloha")],
+              ] as [MirrorMode, string][]
+            ).map(([m, l]) => (
+              <button key={m} type="button" data-mirror-mode-opt={m} aria-pressed={mirrorMode === m} onClick={() => setMirrorMode(m)} className={cn("rounded py-1.5 text-[12px]", mirrorMode === m ? "bg-white font-medium shadow-sm" : "text-[#5b6776]")}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {(() => {
+            const range = mirrorPreview?.(mirrorPlane, mirrorOffset, mirrorMode) ?? null;
+            return (
+              <p data-mirror-preview={range ?? ""} className="mt-1.5 rounded bg-[#f6f8fa] px-2 py-1 text-[11px] leading-snug text-[#3d4a5a]">
+                {range ? tr("Kopie bude: {0}", range) : tr("Rozsah kopie se ukáže po načtení dílu.")}
+              </p>
+            );
+          })()}
+          <div className="mt-2 grid grid-cols-[auto_1fr] gap-2">
+            <button type="button" data-mirror-show aria-pressed={mirrorShow} onClick={() => setMirrorShow((v) => !v)} className={cn("rounded border px-3 py-1.5 text-[12px]", mirrorShow ? "border-brand bg-brand/10 text-brand" : "border-[#cfd6de] hover:bg-[#f3f6f9]")}>
+              {tr("Náhled")}
+            </button>
+            <button
+              type="button"
+              data-mirror-create
+              onClick={() => {
+                setMirrorShow(false);
+                onMirror(mirrorPlane, mirrorOffset, mirrorMode);
+              }}
+              className="rounded bg-[#2563eb] py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#1d4ed8]"
+            >
+              {tr("Zrcadlit komponentu")}
+            </button>
+          </div>
+          <p data-mirror-note className="mt-1 text-[10.5px] leading-snug text-[#8a95a3]">
+            {mirrorMode === "geometry"
+              ? tr("Zrcadlový díl: kopie je přesný zrcadlový obraz komponenty (levý × pravý díl) – nový díl v kusovníku, bez čísla výkresu.")
+              : tr("Jen poloha: zrcadlí se umístění (poloha počátku dílu a natočení), tvar dílu se nezrcadlí. Zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek – jinak leží kopie posunutá.")}
+          </p>
         </div>
       )}
       {onBolt && (
@@ -949,7 +1032,8 @@ export function AsmProps({
  * Kusovník – tabulka + CSV. Při více druzích položek oddíly Vyráběné díly / Normálie / Nakupované díly (bom-model.ts);
  * upozornění (`notes`): kopie dílu starší než díl v záložce (s tlačítkem Obnovit z dílu) a co chybí vyráběným dílům.
  */
-export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void }) {
+export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPartDrawings, onPartDrawingsPlan }: { rows: BomRow[]; onCsv: () => void; onDrawing?: () => void; notes?: { text: string; stale?: boolean }[]; onRefresh?: () => void; /** `výkresy dílů` (bod 19, kolo 7) */ onPartDrawings?: () => void; /** Q-U11 (vlna 24): `výkresy dílů plán` – seznam zpracovaných a vynechaných PŘED založením */ onPartDrawingsPlan?: () => Promise<string> }) {
+  const [plan, setPlan] = useState<string | null>(null);
   const total = rows.reduce((s, r) => s + (r.massKg ?? 0) * r.qty, 0);
   const sections = kindsIn(rows).length > 1 && !rows.some((r) => (r.level ?? 0) > 0);
   let cur: string | undefined;
@@ -1010,7 +1094,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
                   <td className={cn("px-2 py-1", r.noDesignation && "text-[#a15c00]")} title={r.noDesignation ? tr("díl nemá označení materiálu – jen třídu (materiál 1.2379 v dílu)") : undefined}>
                     {r.material ?? ""}
                   </td>
-                  <td className="px-2 py-1 text-[#5b6776]">{r.assembly ? "" : supplyWord(k as "make" | "standard" | "buy")}</td>
+                  <td className="px-2 py-1 text-[#5b6776]">{supplyWord(k as "make" | "standard" | "buy")}</td>
                   <td className="px-2 py-1 text-right font-mono">{r.massKg != null ? fmtNum(r.massKg, 3) : "—"}</td>
                 </tr>,
               ];
@@ -1027,7 +1111,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
           {tr("Export CSV (Excel)")}
         </button>
         {onPartDrawings && rows.some((r) => !r.assembly && (r.kind ?? "make") === "make") && (
-          <button type="button" data-part-drawings onClick={onPartDrawings} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]" title={tr("Založí list výkresu každému vyráběnému dílu otevřenému v záložce, který výkres nemá (text: výkresy dílů)")}>
+          <button type="button" data-part-drawings onClick={() => (onPartDrawingsPlan ? void onPartDrawingsPlan().then(setPlan, (e) => setPlan((e as Error).message)) : onPartDrawings())} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]" title={tr("Založí list výkresu každému vyráběnému dílu sestavy, který výkres nemá – i dílu, který není otevřený v záložce (z kopie v sestavě); předem ukáže seznam (text: výkresy dílů plán / výkresy dílů)")}>
             {tr("Výrobní dokumentace")}
           </button>
         )}
@@ -1037,25 +1121,30 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
           </button>
         )}
       </div>
+      {plan !== null && onPartDrawings && (
+        <div data-part-drawings-plan className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-[12px] text-[#3c4652]">
+          <pre className="whitespace-pre-wrap font-sans">{plan}</pre>
+          <div className="mt-2 flex gap-2">
+            <button type="button" data-part-drawings-go onClick={() => { setPlan(null); onPartDrawings(); }} className="rounded bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-600">
+              {tr("Založit výkresy")}
+            </button>
+            <button type="button" onClick={() => setPlan(null)} className="rounded border border-[#cfd6de] px-3 py-1.5 hover:bg-white">
+              {tr("Zrušit")}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 /** Průvodce rámem vstřikovací formy. */
-export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void }) {
-  const [p, setP] = useState<MoldBaseParams>(defaultMoldBase);
+export function MoldWizard({ onCreate, initial, onRebuild }: { onCreate: (p: MoldBaseParams) => void; initial?: MoldBaseParams | null; onRebuild?: (p: MoldBaseParams) => void }) {
+  // QA3-U156: otevřeno nad rámem z generátoru → předvyplněné jeho parametry a volba „Přestavět tento rám“
+  const [p, setP] = useState<MoldBaseParams>(initial ?? defaultMoldBase);
   const set = (k: keyof MoldBaseParams, v: number) => setP({ ...p, [k]: v });
-  const sizes: [number, number][] = [
-    [196, 196],
-    [246, 246],
-    [296, 296],
-    [296, 346],
-    [346, 396],
-    [396, 446],
-    [446, 546],
-    [596, 696],
-    [796, 996],
-  ];
+  const issues = moldBaseIssues(p);
+  const sizes = MOLD_SIZES; // VER6-RAM-VODITKA: katalog sdílený s testem rámu bez kolizí (assembly.ts)
   return (
     <div className="space-y-4">
       <div>
@@ -1106,8 +1195,27 @@ export function MoldWizard({ onCreate }: { onCreate: (p: MoldBaseParams) => void
         {tr("Vytvoří kompletní dvoudeskový rám: upínací desky, tvarové desky A/B, opěrnou desku, rozpěrky, vyhazovací paket, 4 vodicí sloupky s pouzdry (jeden přesazený proti obrácené montáži), šrouby ISO 4762, vyhazovače a středicí kroužek. Výška formy")}{" "}
         <strong>{fmtNum(2 * p.clamp + p.spacer + p.support + p.aPlate + p.bPlate + 10, 0)} mm</strong>.
       </p>
-      <button type="button" onClick={() => onCreate(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600">
-        {tr("Vytvořit rám formy")}
+      {issues.length > 0 && (
+        <ul data-mold-issues className="space-y-0.5 rounded border border-[#e7b4b0] bg-[#fdf1f0] p-2 text-[11.5px] text-[#a3261e]">
+          {issues.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {issues.length === 0 && moldBaseNotes(p).length > 0 && (
+        <ul data-mold-notes className="space-y-0.5 rounded border border-[#cfd6de] bg-[#f3f6f9] p-2 text-[11.5px] text-[#4a5664]">
+          {moldBaseNotes(p).map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {onRebuild && (
+        <button type="button" data-mold-rebuild disabled={issues.length > 0} onClick={() => onRebuild(p)} className="w-full rounded bg-brand py-2 text-[13px] font-semibold text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
+          {tr("Přestavět tento rám (krok Zpět vrátí původní)")}
+        </button>
+      )}
+      <button type="button" disabled={issues.length > 0} onClick={() => onCreate(p)} className={cn("w-full rounded py-2 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50", onRebuild ? "border border-brand text-brand hover:bg-brand/5" : "bg-brand text-white hover:bg-brand-600")}>
+        {onRebuild ? tr("Vytvořit nový rám v nové záložce") : tr("Vytvořit rám formy")}
       </button>
     </div>
   );

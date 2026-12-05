@@ -7,12 +7,16 @@
  */
 import { useMemo } from "react";
 import { tr } from "@/cad/i18n";
+import { bodiesAt, nextBodyName } from "@/cad/bodies";
 import { springTableLines } from "@/cad/agent-springs";
-import { kindOfExt, springCalc, type SpringData } from "@/cad/springs";
+import { kindOfExt, springAutoRename, springCalc, type SpringData } from "@/cad/springs";
+import { springMaterialNote } from "@/cad/springs/material-check";
 import type { Vec3 } from "@/cad/types";
 import { registerIcon } from "../ext/icons";
 import { registerExtUi, type ExtFormProps } from "../ext/registry";
 import { Num, Seg, Vec } from "../props";
+import { RefField } from "../ref-field";
+import type { Direction, Ref } from "@/cad/refs";
 import { SpringPreview } from "./spring-preview";
 import { SpringTable } from "./spring-table";
 
@@ -46,10 +50,17 @@ const axisKey = (a: unknown): string | null => {
   return null;
 };
 
-function SpringEditForm({ f, onChange }: ExtFormProps) {
+/** odkaz osy pružiny daného druhu (osa válce / hrana, nebo normála čela) – pro pole výběru */
+const axisRefOf = (a: unknown, kind: "edge" | "faceNormal"): Ref | undefined => {
+  const o = a as { kind?: string; ref?: Ref } | null;
+  return o && typeof o === "object" && o.kind === kind && o.ref ? o.ref : undefined;
+};
+
+function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
   const data = useMemo(() => (f.data ?? {}) as SpringData, [f.data]);
   const k = kindOfExt(f.ext)!;
   const calc = useMemo(() => springCalc(f.ext, data), [f.ext, data]);
+  const matNote = springMaterialNote(doc, f);
   const patch = (p: SpringData) => {
     const next: SpringData = {};
     for (const [key, v] of Object.entries(p)) {
@@ -57,7 +68,20 @@ function SpringEditForm({ f, onChange }: ExtFormProps) {
       const row = k.rows().find((r) => r.key === key);
       if (row?.alt && v !== undefined && v !== "") for (const other of k.rows()) if (other.alt === row.alt && other.key !== key && data[other.key] !== undefined) next[other.key] = undefined;
     }
-    onChange(next);
+    const name = springAutoRename(f.ext, data, next, f.name);
+    onChange(next, name ? { name } : undefined);
+  };
+  // QA3-B121: „Nové těleso“ v dílu, který už těleso má, založí opravdu nové těleso (pole `body`, jako u ostatních prvků);
+  // dřív se uložil jen mode "new" a jádro pružinu sloučilo s dílem stejně jako „Přidat“
+  const idx = doc.features.findIndex((x) => x.id === f.id);
+  const bs = bodiesAt(doc, idx >= 0 ? idx : doc.features.length);
+  const makesNewBody = bs.started && data.mode === "new" && !!f.body && !bs.names.includes(f.body);
+  const modeShown = makesNewBody ? "new" : bs.started && (data.mode === "new" || !MODE_OPTIONS.some((o) => o.v === data.mode)) ? "add" : MODE_OPTIONS.some((o) => o.v === data.mode) ? String(data.mode) : "new";
+  const setMode = (v: string) => {
+    // jedna změna prvku (jeden krok Zpět): těleso i operace naráz
+    if (setFeature && v === "new" && bs.started) setFeature({ body: makesNewBody ? f.body : nextBodyName(bs.names), data: { ...data, mode: v } });
+    else if (setFeature && makesNewBody) setFeature({ body: undefined, data: { ...data, mode: v } });
+    else onChange({ mode: v });
   };
   const ax = axisKey(data.axis);
   const at = (Array.isArray(data.at) ? data.at : [0, 0, 0]) as Vec3;
@@ -75,8 +99,19 @@ function SpringEditForm({ f, onChange }: ExtFormProps) {
         </div>
       </div>
       <SpringTable rows={k.rows()} data={data} onChange={patch} issues={calc.issues} calc={calc.rows} />
+      {/* VER6-PRUZINA-MATERIAL: díl s prvky si materiál ponechá – nesoulad tříd ⚠ s návrhem (týž text jako ⚠ spring.material-mismatch) */}
+      {matNote && (
+        <p data-spring-material-mismatch className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-900">
+          ⚠ {matNote}
+        </p>
+      )}
       <div className="space-y-2 rounded border border-[#e3e8ee] p-2">
         <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Umístění")}</p>
+        {/* QA3-U11: poloha a osa kliknutím na geometrii (střed kružnice čela, vrchol, bod plochy; osa válce, hrana, normála čela);
+            souřadnice a šest směrů zůstávají jako „Přesně…“ */}
+        <div data-spring-place-ref>
+          <RefField label={tr("Poloha (začátek osy) – klik v modelu")} want="point" allowXyz={false} value={(data.atRef as Ref | undefined) ?? undefined} onChange={(r) => onChange({ atRef: r })} hint={tr("střed kružnice na čele, vrchol, střed hrany, bod na ploše")} />
+        </div>
         {data.atRef ? (
           <p className="text-[11.5px] text-[#4b5866]">
             {tr("Poloha je zadaná odkazem na geometrii.")}{" "}
@@ -85,14 +120,24 @@ function SpringEditForm({ f, onChange }: ExtFormProps) {
             </button>
           </p>
         ) : (
-          <Vec label={tr("Poloha (začátek osy)")} value={at} bind={`${f.id}:data.at`} onChange={(v: Vec3) => onChange({ at: v })} />
+          <details>
+            <summary className="cursor-pointer text-[11px] text-[#4b5866]">{tr("Přesně… (souřadnice)")}</summary>
+            <Vec label={tr("Poloha (začátek osy)")} value={at} bind={`${f.id}:data.at`} onChange={(v: Vec3) => onChange({ at: v })} />
+          </details>
         )}
+        <div className="grid grid-cols-2 gap-1.5" data-spring-axis-ref>
+          <RefField label={tr("Osa válce / hrana")} want="axis" value={axisRefOf(data.axis, "edge")} onChange={(r) => onChange({ axis: { kind: "edge", ref: r } as Direction })} />
+          <RefField label={tr("Kolmo na čelo")} want="face" value={axisRefOf(data.axis, "faceNormal")} onChange={(r) => onChange({ axis: { kind: "faceNormal", ref: r } as Direction })} />
+        </div>
         {ax ? (
-          <Seg label={tr("Osa pružiny")} value={ax} options={AXES.map((a) => ({ v: a, l: a.replace("-", "−") }))} onChange={(v) => onChange({ axis: v })} />
+          <Seg label={tr("Osa pružiny")} value={ax} options={AXES.map((a) => ({ v: a, l: a.replace("-", "−") }))} onChange={(v) => onChange({ axis: v, axisFlip: undefined })} />
         ) : (
           <p className="text-[11.5px] text-[#4b5866]">
             {tr("Osa je zadaná odkazem na geometrii.")}{" "}
-            <button type="button" className="text-brand underline" onClick={() => onChange({ axis: "Z" })}>
+            <button type="button" data-spring-axis-flip className="text-brand underline" onClick={() => onChange({ axisFlip: data.axisFlip === true ? undefined : true })}>
+              {data.axisFlip === true ? tr("Vrátit směr") : tr("Obrátit směr")}
+            </button>{" "}
+            <button type="button" className="text-brand underline" onClick={() => onChange({ axis: "Z", axisFlip: undefined })}>
               {tr("Osa Z")}
             </button>
           </p>
@@ -101,7 +146,7 @@ function SpringEditForm({ f, onChange }: ExtFormProps) {
           <Num label={tr("Délka tvaru (0 = volná)")} value={typeof data.len === "number" ? data.len : 0} min={0} step={0.5} bind={`${f.id}:data.len`} hint={tr("tvar stlačené / protažené pružiny – výpočet zůstává pro L0")} onChange={(v) => onChange({ len: v > 0 ? v : undefined })} />
         )}
         {/* „přidat“ zapisuje průvodce (do tohoto dílu) i text `přidat` – musí mít vlastní volbu, jinak není nic zvýrazněno */}
-        <Seg label={tr("Operace")} value={MODE_OPTIONS.some((o) => o.v === data.mode) ? String(data.mode) : "new"} options={MODE_OPTIONS.map((o) => ({ v: o.v, l: o.l() }))} onChange={(v) => onChange({ mode: v })} />
+        <Seg label={tr("Operace")} value={modeShown} options={MODE_OPTIONS.map((o) => ({ v: o.v, l: o.l() }))} onChange={setMode} />
       </div>
     </div>
   );

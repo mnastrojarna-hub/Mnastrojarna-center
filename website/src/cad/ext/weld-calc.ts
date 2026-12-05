@@ -54,6 +54,15 @@ export const PREPS: PrepDef[] = [
 export const prepDef = (p: string): PrepDef | undefined => PREPS.find((x) => x.v === p);
 /** úhel rozevření α (V, Y, X) – ostatní úpravy mají úhel boku / úkosu β */
 export const isOpeningAngle = (p: GroovePrep) => p === "V" || p === "Y" || p === "X";
+/**
+ * VER6-SVAR-UHEL (vlna 24, kolo 10): mez úhlu úpravy [°] – JEDNA pro stavbu jádrem (grooveError), zápis textem (svar v dílu
+ * i `sestava svar … úhel`), formulář prvku i dialog značky sestavy. Rozevření α (V, Y, X) nejvýš 150°, úkos / bok β ostatních
+ * úprav (½V, ½Y, K, U, 2U, J, 2J) nejvýš 75°; úprava I úhel nemá (null). Dřív text a sestava pustily „0 až méně než 180°“
+ * a stavba pak skončila ✗ „Úhel úpravy musí být v rozsahu 0–150°“.
+ */
+export const GROOVE_ALPHA_MAX = 150;
+export const GROOVE_BETA_MAX = 75;
+export const grooveAngleMax = (p: string): number | null => (p === "I" ? null : isOpeningAngle(p as GroovePrep) ? GROOVE_ALPHA_MAX : GROOVE_BETA_MAX);
 
 export type GrooveSpec = {
   prep: GroovePrep;
@@ -89,7 +98,7 @@ export function grooveError(s: GrooveSpec): string | null {
   if (s.prep !== "I" && s.c >= s.t) return tr("Otupení {0} mm musí být menší než tloušťka {1} mm.", fmt(s.c), fmt(s.t));
   if (s.prep === "I" && s.g <= 0) return tr("Svar I potřebuje mezeru větší než 0.");
   if (s.prep !== "I") {
-    const max = isOpeningAngle(s.prep) ? 150 : 75;
+    const max = grooveAngleMax(s.prep) ?? GROOVE_ALPHA_MAX;
     if (!(s.angle > 0 && s.angle <= max)) return tr("Úhel úpravy musí být v rozsahu 0–{0}°.", max);
   }
   if (d.curved && !(s.R > 0)) return tr("Úprava {0} potřebuje poloměr dna R > 0.", s.prep);

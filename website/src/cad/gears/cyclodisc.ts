@@ -114,7 +114,7 @@ export const CYCLODISC: KindDef<CycloDiscIn, CycloDiscC> = {
   rows: rws,
   phrases: [],
   words: W(["cyklodisk", "kotouč", "cyklokotouč"], ["cyclodisc", "cycloidaldisc"], ["kurvenscheibe", "zykloidscheibe"]),
-  accuracy: tr("Přesně: křivka kotouče (ekvidistanta epitrochoidy, proložená 12 body na půl laloku) a kružnice věnce. Vůle mezi kotoučem a čepy se nemodeluje – přidejte ji zmenšením Ø čepu v tabulce kotouče."),
+  accuracy: tr("Přesně: křivka kotouče (ekvidistanta epitrochoidy, proložená 12 body na půl laloku) a kružnice věnce. Vůle mezi kotoučem a čepy se nemodeluje – přidejte ji zvětšením Ø čepu v tabulce kotouče (kotouč se tím zmenší); věnec nechte s původním Ø čepu."),
   defaults: () => defaultsOf(rws),
   read: (d): CycloDiscIn => ({
     N: int(d.N, 10),
@@ -176,5 +176,5 @@ export const CYCLODISC: KindDef<CycloDiscIn, CycloDiscC> = {
     ];
   },
   summary: (i, c) => [`${i.part === "ring" ? tr("věnec cykloreduktoru") : tr("cyklokotouč")} N${i.N} D_p ${nf(i.pinCircle)} d_p ${nf(i.pinD)} e ${nf(i.e)} b${nf(i.b)}`, tr("převod {0}", c.ratio), i.part === "ring" ? `D ${nf(c.ringD, 2)}` : `dₐ ${nf(c.da, 3)}`].join(" · "),
-  name: (i) => (i.part === "ring" ? tr("Věnec cykloreduktoru N{0}", i.N) : tr("Kotouč cykloreduktoru N{0}", i.N)),
+  name: (i) => (i.part === "ring" ? tr("Věnec cykloreduktoru N={0}", i.N) : tr("Kotouč cykloreduktoru N={0}", i.N)),
 };

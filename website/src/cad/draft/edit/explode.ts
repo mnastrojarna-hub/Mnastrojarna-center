@@ -5,7 +5,7 @@
  * převést na křivku, obrátit).
  */
 import { tr } from "../../i18n";
-import { registerCommand, type CmdCtx, type CmdGen, type Kw } from "../commands";
+import { kw, registerCommand, type CmdCtx, type CmdGen, type Kw } from "../commands";
 import { clampedKnots } from "../curves";
 import { add, bulgeArc, circle3, deg, dist, dot, mul, polar, rad, rot90, sub, tangentBulge, unit } from "../geom";
 import { kindLabel, kindOf, type KindCtx } from "../kinds";
@@ -394,6 +394,7 @@ registerCommand({
       if (k.k !== "kw") break;
       if (k.id === "undo") {
         if (!steps.undo()) c.log(tr("není co vrátit"));
+        else ops -= steps.undone;
         continue;
       }
       steps.begin();
@@ -422,7 +423,9 @@ registerCommand({
         for (const r of res) {
           const src = c.tx.get(r.src.id)!;
           const mode = frames.get(src.id)?.mode ?? "none";
-          steps.replace(src, buildFrame(src, polyFrame({ ...(r.geom as object), id: src.id, layer: src.layer } as DPolyline, mode === "fit" || mode === "spline" ? mode : "none")));
+          // šířka zdrojové křivky přejde na spojenou (jako AutoCAD) – dřív se tiše zahodila (B78)
+          const sw = src.type === "polyline" ? constWidth(src as DPolyline) : 0;
+          steps.replace(src, buildFrame(src, polyFrame({ ...(r.geom as object), id: src.id, layer: src.layer, ...(sw > 0 ? { width: sw } : {}) } as DPolyline, mode === "fit" || mode === "spline" ? mode : "none")));
           for (const id of r.used) {
             steps.remove(id);
             gone.add(id);
@@ -474,7 +477,7 @@ registerCommand({
         }
         if (k.id === "spline") c.log(tr("křivka převedena na spline"));
       }
-      steps.commit();
+      steps.commit(1);
       ops++;
     }
     c.log(tr("✓ upraveno křivek: {0} ({1} operací)", targets.length, ops));
@@ -570,7 +573,12 @@ registerCommand({
       steps.begin();
       try {
         if (k.id === "close") {
-          if (e.fit?.length) steps.replace(e, { ...strip(e), ...splineFromFit(e.fit, true) } as NewEntity);
+          // průběh už geometricky uzavřený (konce se kryjí): jen příznak, tvar beze změny (B77)
+          const N: Nurbs = { deg: e.degree, ctrl: e.ctrl, knots: e.knots, ...(e.weights ? { w: e.weights } : {}) };
+          const [u0, u1] = e.knots?.length === e.ctrl.length + e.degree + 1 ? nurbsRange(N) : [NaN, NaN];
+          const shut = Number.isFinite(u0) && dist(nurbsAt(N, u0), nurbsAt(N, u1)) < 1e-9 * Math.max(1, ...e.ctrl.map((p) => Math.hypot(p[0], p[1])));
+          if (shut) steps.replace(e, { ...strip(e), closed: true } as NewEntity);
+          else if (e.fit?.length) steps.replace(e, { ...strip(e), ...splineFromFit(e.fit, true) } as NewEntity);
           else {
             const r = nurbsToSpline(closedFromCtrl(e.ctrl, e.degree)) as NewEntity & { closed?: boolean };
             steps.replace(e, clean({ ...strip(e), ...(r as object), closed: true, fit: undefined, weights: (r as { weights?: number[] }).weights }) as NewEntity);
@@ -593,8 +601,25 @@ registerCommand({
           }
         } else if (k.id === "movevertex") {
           const list = e.fit?.length ? e.fit : e.ctrl;
-          const i = yield { k: "int", msg: e.fit?.length ? tr("Zadejte číslo bodu proložení (1–{0})", list.length) : tr("Zadejte číslo řídicího bodu (1–{0})", list.length), min: 1, max: list.length };
+          // body se ukážou očíslované v náhledu a vyberou se kliknutím poblíž (nebo číslem) – žádné hádání indexu (U75)
+          const xs = list.map((p) => p[0]);
+          const ys = list.map((p) => p[1]);
+          const th = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 1e-6) / 30;
+          const nearest = (q: Vec2) => list.reduce((b, p, j) => (dist(p, q) < dist(list[b], q) ? j : b), 0);
+          const pick = yield {
+            k: "point",
+            msg: e.fit?.length ? tr("Klikněte poblíž bodu proložení, nebo zvolte jeho číslo (1–{0})", list.length) : tr("Klikněte poblíž řídicího bodu, nebo zvolte jeho číslo (1–{0})", list.length),
+            kw: list.slice(0, 60).map((_, j) => kw(String(j + 1), String(j + 1), String(j + 1), String(j + 1))),
+            preview: (q) => [
+              { type: "polyline", pts: list, closed: false } as NewEntity,
+              ...list.map((p, j) => ({ type: "text", p: [p[0] + th * 0.4, p[1] + th * 0.4], h: th, rot: 0, s: String(j + 1) }) as NewEntity),
+              { type: "circle", c: list[nearest(q)], r: th * 0.6 } as NewEntity,
+            ],
+          };
+          const idx = pick.k === "point" ? nearest(pick.p) + 1 : pick.k === "kw" ? Number(pick.id) : NaN;
+          const i = { k: Number.isInteger(idx) && idx >= 1 && idx <= list.length ? "num" : "none", v: idx };
           if (i.k === "num") {
+            c.log(tr("vybrán bod {0}", i.v));
             const old = list[i.v - 1];
             const q = yield { k: "point", msg: tr("Zadejte novou polohu bodu"), base: old };
             if (q.k === "point") {
@@ -632,3 +657,11 @@ registerCommand({
   },
 });
 
+/** jednotná šířka křivky (globální nebo všechny úseky stejné), jinak 0 */
+function constWidth(p: DPolyline): number {
+  if (p.width && p.width > 0) return p.width;
+  const w = p.widths;
+  if (!w?.length) return 0;
+  const w0 = w[0]?.[0] ?? 0;
+  return w.every((x) => x && x[0] === w0 && x[1] === w0) ? w0 : 0;
+}

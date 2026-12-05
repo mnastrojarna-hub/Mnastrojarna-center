@@ -1,0 +1,42 @@
+záložka "R_surf_blend"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_blend"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_close"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_close"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_cv"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_cv"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_extend"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_extend"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_extendEdge"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_extendEdge"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_extrude"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_extrude"
+měřit plocha vše
+měřit hrany vše
+záložka "R_surf_fill"
+měřit plocha vše
+měřit hrany vše
+záložka "T_surf_fill"
+měřit plocha vše
+měřit hrany vše

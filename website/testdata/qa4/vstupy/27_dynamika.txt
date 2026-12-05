@@ -1,0 +1,11 @@
+nová sestava TX4_Dynamika
+vložit "TX4_ASdeska" ukotvit jako "Deska"
+vložit "TX4_AScep" v 40 30 42 jako "Valec"
+pohyb hmotnost "Valec" 0,15
+pohyb dynamika čas 0,15 krok 0,01 gravitace -Z snímky 8
+pohyb spustit
+pohyb stav detail
+pohyb kvazistatika
+pohyb stav
+pohyb kinematika
+pohyb stav

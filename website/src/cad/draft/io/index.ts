@@ -150,8 +150,11 @@ registerCommand({
   desc: () => tr("export výkresu do DXF (R12, R2000–R2018, ASCII i binární) nebo DWG (R2000–R2018); soubor se stáhne (v API je v results[].data.file)"),
   usage: () => tr("export dxf | export dxf verze R12 | export dxf binární | export dwg verze R2013 | export dxf název \"Deska\""),
   async: async (c, a) => {
-    const fmt = (a[0] ?? "dxf").toLowerCase() as DraftExportFormat;
-    if (fmt !== "dxf" && fmt !== "dwg") throw new Error(tr("export: dxf nebo dwg"));
+    const f0 = (a[0] ?? "dxf").toLowerCase();
+    // R4O2-15: SVG / PNG / PDF výkresu dělá tisk (PLOT) – chyba radí příkaz, který jde provést
+    if (f0 === "svg" || f0 === "png" || f0 === "pdf") throw new Error(tr("export: {0} výkresu zapisuje tisk – 2d tisk {1} (export umí jen DXF a DWG)", f0.toUpperCase(), f0));
+    const fmt = f0 as DraftExportFormat;
+    if (fmt !== "dxf" && fmt !== "dwg") throw new Error(tr("export: dxf nebo dwg (SVG, PNG a PDF výkresu: 2d tisk svg | png | pdf)"));
     let version: DraftExportVersion | undefined;
     let name: string | undefined;
     let binary = false;
@@ -190,6 +193,7 @@ export function mergeNoteText(name: string, r: MergeReport): string {
   const locked = r.entities - (r.selectable?.length ?? r.entities);
   if (locked > 0) parts.push(tr("Na zamčených, zmrazených nebo vypnutých hladinách: {0} (nevybrané).", locked));
   if (r.scale !== 1) parts.push(tr("Jednotky převedeny měřítkem {0}.", +r.scale.toPrecision(10)));
+  if (r.unitless) parts.push(tr("⚠ Jednotky zdroje nejsou určené – vloženo 1:1 (1 jednotka = 1 {0}). Byly-li jiné, upravte vložené (vybrané) příkazem Měřítko, např. palce → 25,4.", r.unitless));
   const nw = [...r.layers.map((x) => tr("hladina {0}", x)), ...r.blocks.filter((b) => !b.startsWith("*")).map((x) => tr("blok {0}", x))];
   if (nw.length) parts.push(tr("Nové: {0}.", nw.slice(0, 8).join(", ") + (nw.length > 8 ? " …" : "")));
   if (r.keptBlocks.length) parts.push(tr("Bloky se stejným názvem už ve výkresu jsou – ponechány stávající: {0}.", r.keptBlocks.slice(0, 6).join(", ")));

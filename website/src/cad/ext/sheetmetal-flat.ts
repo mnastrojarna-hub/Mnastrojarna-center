@@ -207,6 +207,161 @@ function findPanel(ctx: Ctx, pts: Vec3[], within = false, tolN = ctx.tol): { pan
   return null;
 }
 
+/**
+ * Výřez přes okraj (rohová úleva na vrcholu, zářez): obrys z úseček minus konvexní tvar C (mnohoúhelník z úseček, nebo
+ * kružnice). Kde obrys vstoupí do C, pokračuje po hranici C proti směru obrysu až k místu, kde z C vystoupí. Vrací nový
+ * obrys, nebo null (obrys má oblouky, C není konvexní, C obrys neprotíná) – pak se výřez kreslí jako samostatná křivka.
+ */
+export function notchOuter(outer: Seg[], hole: Seg[]): Seg[] | null {
+  if (outer.some((s) => s.kind !== "line") || outer.length < 3) return null;
+  const P = outer.map((s) => s.a);
+  const ccwP = polygonArea(P) > 0;
+  let C: { kind: "poly"; v: Vec2[] } | { kind: "circle"; c: Vec2; r: number };
+  if (hole.every((s) => s.kind === "line")) {
+    let v = dropCollinear(hole.map((s) => s.a));
+    if (v.length < 3) return null;
+    if (polygonArea(v) < 0) v = v.slice().reverse();
+    for (let i = 0; i < v.length; i++) {
+      const a = v[i], b = v[(i + 1) % v.length], c = v[(i + 2) % v.length];
+      if ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < -1e-9) return null;
+    }
+    C = { kind: "poly", v };
+  } else {
+    const s0 = hole[0];
+    const circ = s0.kind === "arc" ? circleFrom3(s0.a, s0.m, s0.b) : null;
+    if (!circ || hole.some((s) => s.kind !== "arc" || Math.abs(d2(s.a, circ.c) - circ.r) > 1e-6 || Math.abs(d2(s.b, circ.c) - circ.r) > 1e-6)) return null;
+    C = { kind: "circle", c: circ.c, r: circ.r };
+  }
+  const eps = 1e-9;
+  /** úsek a→b uvnitř C jako interval parametru [t0, t1] (nebo null) */
+  const inside = (a: Vec2, b: Vec2): [number, number] | null => {
+    const d: Vec2 = [b[0] - a[0], b[1] - a[1]];
+    if (C.kind === "circle") {
+      const f: Vec2 = [a[0] - C.c[0], a[1] - C.c[1]];
+      const A = d[0] * d[0] + d[1] * d[1], B = 2 * (f[0] * d[0] + f[1] * d[1]), Cc = f[0] * f[0] + f[1] * f[1] - C.r * C.r;
+      const disc = B * B - 4 * A * Cc;
+      if (disc <= 0 || A < eps) return null;
+      const t0 = Math.max(0, (-B - Math.sqrt(disc)) / (2 * A)), t1 = Math.min(1, (-B + Math.sqrt(disc)) / (2 * A));
+      return t1 - t0 > 1e-7 ? [t0, t1] : null;
+    }
+    let t0 = 0, t1 = 1;
+    const v = C.v;
+    for (let i = 0; i < v.length; i++) {
+      const p = v[i], q = v[(i + 1) % v.length];
+      const n: Vec2 = [q[1] - p[1], p[0] - q[0]]; // vnější normála (C proti směru hodinek)
+      const num = n[0] * (a[0] - p[0]) + n[1] * (a[1] - p[1]);
+      const den = n[0] * d[0] + n[1] * d[1];
+      if (Math.abs(den) < eps) {
+        if (num > 0) return null;
+        continue;
+      }
+      const t = -num / den;
+      if (den < 0) t0 = Math.max(t0, t);
+      else t1 = Math.min(t1, t);
+    }
+    return t1 - t0 > 1e-7 ? [t0, t1] : null;
+  };
+  const at = (a: Vec2, b: Vec2, t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  // obrys rozdělený na úseky vně C; vstupy/výstupy z C se spojí po hranici C
+  type Ev = { p: Vec2; enter: boolean };
+  const pieces: (Vec2 | Ev)[] = [];
+  let crossings = 0;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length];
+    const iv = inside(a, b);
+    pieces.push(a);
+    if (!iv) continue;
+    if (iv[0] > 1e-7) (pieces.push({ p: at(a, b, iv[0]), enter: true }), crossings++);
+    if (iv[1] < 1 - 1e-7) (pieces.push({ p: at(a, b, iv[1]), enter: false }), crossings++);
+  }
+  if (!crossings) return null;
+  // začátek na výstupu z C, aby úseky šly vně – vrcholy uvnitř C se vypustí
+  const start = pieces.findIndex((x) => !Array.isArray(x) && !(x as Ev).enter);
+  if (start < 0) return null;
+  const seq = [...pieces.slice(start), ...pieces.slice(0, start)];
+  const pathOnC = (e: Vec2, x: Vec2): Seg[] => {
+    // po hranici C proti směru obrysu (obrys CCW → C po směru hodinek)
+    const cw = ccwP;
+    if (C.kind === "circle") {
+      const ang = (p: Vec2) => Math.atan2(p[1] - C.c[1], p[0] - C.c[0]);
+      const ae = ang(e);
+      let sweep = ang(x) - ae;
+      if (cw) { while (sweep >= 0) sweep -= 2 * Math.PI; } else { while (sweep <= 0) sweep += 2 * Math.PI; }
+      const am = ae + sweep / 2;
+      return [{ kind: "arc", a: e, m: [C.c[0] + C.r * Math.cos(am), C.c[1] + C.r * Math.sin(am)], b: x }];
+    }
+    const v = cw ? C.v.slice().reverse() : C.v;
+    const edgeOf = (p: Vec2) => {
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < v.length; i++) {
+        const a = v[i], b = v[(i + 1) % v.length];
+        const L = d2(a, b);
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (L * L)));
+        const dd = d2(p, at(a, b, t));
+        if (dd < bd) (bd = dd, best = i + t * 0.999999);
+      }
+      return best;
+    };
+    const pe = edgeOf(e);
+    let px = edgeOf(x);
+    if (px <= pe) px += v.length;
+    const pts: Vec2[] = [e];
+    for (let k = Math.floor(pe) + 1; k <= px; k++) pts.push(v[k % v.length]);
+    pts.push(x);
+    const out: Seg[] = [];
+    for (let i = 0; i + 1 < pts.length; i++) if (d2(pts[i], pts[i + 1]) > 1e-9) out.push({ kind: "line", a: pts[i], b: pts[i + 1] });
+    return out;
+  };
+  const res: Seg[] = [];
+  let cur: Vec2 | null = null;
+  let inC = false;
+  let entry: Vec2 | null = null;
+  for (const x of [...seq, seq[0]]) {
+    if (Array.isArray(x)) {
+      if (inC) continue;
+      if (cur && d2(cur, x) > 1e-9) res.push({ kind: "line", a: cur, b: x });
+      cur = x;
+      continue;
+    }
+    const ev = x as Ev;
+    if (ev.enter) {
+      if (cur && d2(cur, ev.p) > 1e-9) res.push({ kind: "line", a: cur, b: ev.p });
+      entry = ev.p;
+      inC = true;
+    } else {
+      if (entry) res.push(...pathOnC(entry, ev.p));
+      cur = ev.p;
+      inC = false;
+      entry = null;
+    }
+  }
+  return res.length >= 3 ? res : null;
+}
+
+/** Výřez / úleva do rozvinu: celý uvnitř obrysu → díra; přes okraj → zářez v obrysu; jinak samostatná křivka s varováním. */
+function addCut(ctx: Ctx, hole: Seg[], name: string) {
+  const poly = segsPolygon(ctx.outer);
+  if (segsPolygon(hole).every((q) => pointInPolygon(q, poly))) {
+    ctx.holes.push(hole);
+    return;
+  }
+  const notched = notchOuter(ctx.outer, hole);
+  if (notched) {
+    ctx.outer = notched;
+    // QA3-B34: obrys panelů (křížový zlom) musí znát zářez – dřív zůstal původní obdélník a rozvin kreslil úhlopříčky
+    // do odebraného rohu, zatímco 3D zlom vede paprsky ke všem vrcholům skutečného obrysu
+    for (const pn of ctx.panels) {
+      if (!pn.outline || pn.outline.length < 3) continue;
+      const segs: Seg[] = pn.outline.map((a, i) => ({ kind: "line", a, b: pn.outline![(i + 1) % pn.outline!.length] }));
+      const cut = notchOuter(segs, hole);
+      if (cut) pn.outline = dropCollinear(segsPolygon(cut));
+    }
+    return;
+  }
+  ctx.warnings.push(tr("{0}: výřez zasahuje mimo obrys – v rozvinu je zobrazen jako samostatná křivka.", name));
+  ctx.holes.push(hole);
+}
+
 /** Najde v obrysu rovný segment s danými koncovými body (v libovolném pořadí). */
 function findSegment(outer: Seg[], a: Vec2, b: Vec2, tol: number): { index: number; reversed: boolean } | null {
   for (let i = 0; i < outer.length; i++) {
@@ -261,7 +416,18 @@ function clipHalf(poly: Vec2[], a: Vec2, w: Vec2, k: number, side: 1 | -1): Vec2
  * Rozvin plechu z historie prvků (do indexu `upTo` výlučně). `resolve` dodá hranu (koncové body ve světě)
  * pro ohyb z hrany / lem – v jádře ze stavby tělesa, v UI z uložené geometrie.
  */
-export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.features.length, resolveFace?: FaceResolver): Promise<FlatLayout> {
+/** Prvky, které jen kontrolují / analyzují těleso a jeho tvar nemění. */
+const ANALYTIC_EXT = new Set(["adv.check", "adv.wallThickness", "surf.analysis"]);
+
+/** Bod odkazu bez jádra: souřadnice „xyz“, nebo geometrie uložená při výběru (vrchol / střed hrany či plochy). */
+function refPoint(ref: unknown): Vec3 | null {
+  if (!ref || typeof ref !== "object") return null;
+  const r = ref as { kind?: string; p?: unknown; sig?: { c?: unknown } };
+  const v = r.kind === "xyz" ? r.p : r.kind === "vertex" ? r.sig?.c : null;
+  return Array.isArray(v) && v.length >= 3 && v.slice(0, 3).every((x) => typeof x === "number" && Number.isFinite(x)) ? [v[0], v[1], v[2]] : null;
+}
+
+export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.features.length, resolveFace?: FaceResolver, resolvePoint?: (ref: unknown) => Vec3 | null): Promise<FlatLayout> {
   const bi = baseFeatureIndex(doc, upTo);
   if (bi < 0) throw new Error(tr("Nejdřív vytvořte Základní plech (karta Plech)."));
   const base = doc.features[bi] as ExtF;
@@ -288,6 +454,7 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
   const fctx: FormCtx = {
     t,
     doc,
+    ...(resolvePoint ? { resolvePoint } : {}),
     findPanel: (pts, within) => {
       // plošky křížového zlomu leží až o několik desetin mm nad panelem – nenajde-li se panel přesně, zkusí se volněji
       const hit = findPanel(ctx, pts, within) ?? findPanel(ctx, pts, within, 2);
@@ -308,6 +475,8 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
     const f = doc.features[i];
     if (f.suppressed) continue;
     if (f.type === "sketch" || f.type === "datum") continue;
+    // analytické prvky (kontrola geometrie, analýzy) tvar nemění – v rozvinu se tiše přeskočí (Q-U05)
+    if (f.type === "ext" && ANALYTIC_EXT.has(f.ext)) continue;
     if (f.type !== "ext" || !f.ext.startsWith("sheet.")) {
       ctx.warnings.push(tr("Prvek „{0}“ není plechový – v rozvinu je vynechán.", f.name));
       continue;
@@ -445,7 +614,8 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
         for (const l of loops) {
           const segs = loopSegs(l);
           const pts = segsPolygon(segs).slice(0, 3).map((q) => toWorld(csk.plane, q));
-          const hit = findPanel(ctx, pts);
+          // skica výřezu leží na ploše plechu, nebo uvnitř jeho tloušťky (střední rovina souměrného plechu)
+          const hit = findPanel(ctx, pts) ?? findPanel(ctx, pts, true);
           if (!hit) {
             ctx.warnings.push(tr("{0}: výřez neleží na rovné ploše plechu – v rozvinu vynechán.", f.name));
             continue;
@@ -454,15 +624,13 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
             const l3 = local3(hit.panel.frame, toWorld(csk.plane, q));
             return flatOf(hit.panel.toFlat, [l3[0], l3[1]]);
           };
-          const hole = segs.map((s) => mapSeg(s, m));
-          const poly = segsPolygon(ctx.outer);
-          if (!segsPolygon(hole).every((q) => pointInPolygon(q, poly))) ctx.warnings.push(tr("{0}: výřez zasahuje mimo obrys – v rozvinu je zobrazen jako samostatná křivka.", f.name));
-          ctx.holes.push(hole);
+          addCut(ctx, segs.map((s) => mapSeg(s, m)), f.name);
         }
         break;
       }
       case "sheet.relief": {
-        const pt = data.point as Vec3 | undefined;
+        // odkaz (vrchol, bod…) má přednost před souřadnicemi – stejně jako v jádře (extPoint)
+        const pt = (refPoint(data.pointRef) ?? data.point) as Vec3 | undefined;
         if (!pt) break;
         const hit = findPanel(ctx, [pt], true);
         if (!hit) {
@@ -472,16 +640,16 @@ export async function flatLayout(doc: CadDoc, resolve: EdgeResolver, upTo = doc.
         const l3 = local3(hit.panel.frame, pt);
         const cpt = flatOf(hit.panel.toFlat, [l3[0], l3[1]]);
         const sz = num(data.size, 4);
-        if (data.kind === "round") ctx.holes.push(loopSegs({ kind: "circle", cx: cpt[0], cy: cpt[1], r: sz / 2, sourceIds: [] }));
+        if (data.kind === "round") addCut(ctx, loopSegs({ kind: "circle", cx: cpt[0], cy: cpt[1], r: sz / 2, sourceIds: [] }), f.name);
         else {
           const h = sz / 2;
           const q = (dx: number, dy: number): Vec2 => [cpt[0] + dx, cpt[1] + dy];
-          ctx.holes.push([
+          addCut(ctx, [
             { kind: "line", a: q(-h, -h), b: q(h, -h) },
             { kind: "line", a: q(h, -h), b: q(h, h) },
             { kind: "line", a: q(h, h), b: q(-h, h) },
             { kind: "line", a: q(-h, h), b: q(-h, -h) },
-          ]);
+          ], f.name);
         }
         break;
       }

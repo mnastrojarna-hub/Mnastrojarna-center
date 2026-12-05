@@ -11,11 +11,16 @@
  * (uloží nynější geometrii), jinak `výkres smazat aN`.
  */
 import { resolveDim, pickViewEnt, type DimAnn, type DrawingOptions, type PlacedView } from "./drawing";
+import { pointOn } from "./drawing-dim-points";
 import type { DrawingIssue } from "./drawing-issues";
 import { annViewName, dimValue, shortId } from "./drawing-marks";
 import { dimLabel } from "./drawing";
 import { tr } from "./i18n";
 import type { DrawingAnnotation, Vec2 } from "./types";
+
+// bod na geometrii pohledu a body délkové kóty, které model neurčuje (R13 / R15b) – cad/drawing-dim-points.ts (kolo 6: bez cyklu
+// importů s cad/drawing-marks.ts, které je volá při vložení kóty)
+export { pointOn, undeterminedPoints } from "./drawing-dim-points";
 
 export type DimAttachState = "lost" | "moved" | "noView";
 export type DimAttach = {
@@ -26,6 +31,11 @@ export type DimAttach = {
   /** hodnota, kterou kóta měla (uložené body) a kterou má teď na listu (přichycená geometrie) */
   was: number;
   now: number;
+  /**
+   * proč je kóta „lost“ (R4O1-19, kolo 6): `unbound` = rameno úhlové kóty neleželo na hraně ani ose pohledu už při vložení
+   * (nejde o změnu modelu); chybí = geometrie, na které kóta ležela, po změně modelu zanikla
+   */
+  why?: "unbound";
 };
 
 /** tolerance shody bodů [mm modelu] – jako dohledání kót v cad/drawing.ts */
@@ -36,6 +46,21 @@ const near = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]) <= TOL;
 function onVertex(v: PlacedView, p: Vec2): boolean {
   const pk = pickViewEnt(v.ents ?? [], p, TOL, "point");
   return !!pk && pk.kind === "point" && near(pk.p, p);
+}
+
+/**
+ * vazba ramen úhlové kóty (R4O1-19, kolo 6): "e" = hrana pohledu, "x" = osa díry / válce, "" = rameno neleží na hraně ani
+ * ose (zapíše vložení kóty – cad/drawing-marks.ts); null = starší kóta bez záznamu
+ */
+export const armsOf = (a: DimAnn): ("e" | "x" | "")[] | null => {
+  const r = (a as DimAnn & { arms?: unknown }).arms;
+  return a.kind === "angle" && Array.isArray(r) && r.length === 2 ? (r as ("e" | "x" | "")[]) : null;
+};
+
+/** vazba bodů kóty dvou bodů: uložená (`snap`), u starší kóty `geo` = oba vrcholy; null = bez vazby (starší kóta) */
+function snapOf(a: DimAnn): ("v" | "e" | "")[] | null {
+  if ("snap" in a && Array.isArray(a.snap) && a.snap.length === 2) return a.snap;
+  return "geo" in a && a.geo ? ["v", "v"] : null;
 }
 
 /** změnila se poloha kóty po dohledání geometrie (jiný průměr, jiné konce hrany) */
@@ -58,10 +83,17 @@ export function userDimAttach(views: PlacedView[], anns: readonly DrawingAnnotat
     const rs = resolveDim(views, a);
     const was = dimValue(views, a);
     if (rs.status === "noView") return void out.push({ index, ann: a, state: "noView", was, now: was });
-    if (rs.status === "lost") return void out.push({ index, ann: a, state: "lost", was, now: was });
+    if (rs.status === "lost") return void out.push({ index, ann: a, state: "lost", was, now: was, ...(armsOf(a)?.includes("") ? { why: "unbound" as const } : {}) });
     const v = views.find((x) => x.key === a.view);
-    // kóta dvou bodů přichycených k vrcholům (`geo`): oba body musí být pořád vrcholy pohledu
-    if (v?.ents && "geo" in a && a.geo && "a" in a && (!onVertex(v, a.a) || !onVertex(v, a.b))) return void out.push({ index, ann: a, state: "lost", was, now: was });
+    // kóta dvou bodů přichycených ke geometrii (`snap` / starší `geo`): bod na vrcholu / středu musí být pořád vrchol, bod na
+    // hraně pořád na hraně nebo kružnici – jinak je kóta osiřelá (R15b, kolo 4 – REG-2-1, OPP2-10: smazaná / posunutá díra)
+    const snap = snapOf(a);
+    if (v?.ents && snap && "a" in a && !("edge" in a && a.edge)) {
+      // body po dohledání (bod na středu díry jde s dírou – R15b kolo 6, cad/drawing-anchors.ts)
+      const pts = "a" in rs.a ? [rs.a.a, rs.a.b] : [a.a, a.b];
+      const gone = pts.some((p, i) => (snap[i] === "v" ? !onVertex(v, p) : snap[i] === "e" ? !pointOn(v, p) : false));
+      if (gone) return void out.push({ index, ann: a, state: "lost", was, now: was });
+    }
     if (moved(a, rs.a)) out.push({ index, ann: a, state: "moved", was, now: dimValue(views, rs.a) });
   });
   return out;
@@ -85,6 +117,8 @@ export function rebindDim(old: DimAnn, fresh: DimAnn): DimAnn {
     id: old.id,
     ...(old.text ? { text: old.text } : {}),
     ...(old.suffix ? { suffix: old.suffix } : {}),
+    // R13 / R15b (vlna 24): strukturovaná tolerance kóty (uložení, úchylky) zůstává i u kóty připojené jinam
+    ...(old.tolerance ? { tolerance: old.tolerance } : {}),
     ...(keepPrefix ? { prefix: old.prefix } : {}),
     ...(old.rev ? { rev: old.rev } : {}),
     ...(old.tolShow ? { tolShow: old.tolShow } : {}),
@@ -101,7 +135,10 @@ export function attachLabel(x: DimAttach): string {
 function itemText(x: DimAttach, o?: Partial<DrawingOptions>): string {
   const head = `${shortId(x.index)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
   if (x.state === "noView") return tr("{0} – pohled kóty na listu není, kóta se nekreslí", head);
+  if (x.state === "lost" && x.why === "unbound") return tr("{0} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil) – úhel nepochází z modelu", head);
   if (x.state === "lost") return tr("{0} – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů", head);
+  // R15b (kolo 6): kóta jde s posunutým prvkem (díra, válec) a hodnota se nezměnila
+  if (dimLabel(x.ann, x.now) === dimLabel(x.ann, x.was)) return tr("{0} – jde s posunutým prvkem (hodnota beze změny)", head);
   return tr("{0} – přichycena ke změněné geometrii, na listu teď {1}", head, dimLabel(x.ann, x.now));
 }
 
@@ -110,8 +147,15 @@ export function dimAttachText(list: readonly DimAttach[], o?: Partial<DrawingOpt
   if (!list.length) return null;
   const items = list.slice(0, 6).map((x) => itemText(x, o)).join("; ") + (list.length > 6 ? tr("; a dalších {0}", list.length - 6) : "");
   const mv = list.find((x) => x.state === "moved");
-  const gone = list.find((x) => x.state !== "moved");
-  const fix = [mv ? tr("přichycenou kótu zkontrolujte a potvrďte (výkres upravit {0} odsazení=…)", shortId(mv.index)) : "", gone ? tr("kótu bez geometrie vložte znovu nebo smažte (výkres smazat {0})", shortId(gone.index)) : ""].filter(Boolean).join("; ");
+  const gone = list.find((x) => x.state !== "moved" && x.why !== "unbound");
+  const free = list.find((x) => x.why === "unbound");
+  const fix = [
+    mv ? tr("přichycenou kótu zkontrolujte a potvrďte (výkres upravit {0} odsazení=…)", shortId(mv.index)) : "",
+    gone ? tr("kótu bez geometrie vložte znovu nebo smažte (výkres smazat {0})", shortId(gone.index)) : "",
+    free ? tr("úhlovou kótu vložte mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {0}) nebo smažte (výkres smazat {0})", shortId(free.index)) : "",
+  ].filter(Boolean).join("; ");
+  // R4O1-19: jen kóty bez vazby od vložení – hlášení neříká „po změně modelu“ (model se neměnil)
+  if (list.every((x) => x.why === "unbound")) return tr("ruční kóty neleží na geometrii pohledu ({0}): {1} – {2}", list.length, items, fix); // = DIM_UNBOUND_KEY
   return tr("ruční kóty po změně modelu neodpovídají geometrii ({0}): {1} – {2}", list.length, items, fix);
 }
 

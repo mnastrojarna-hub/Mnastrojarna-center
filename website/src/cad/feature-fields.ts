@@ -166,6 +166,7 @@ export function featureFields(): FieldTable {
         csDiameter: N(tr("průměr kuželového zahloubení"), "mm", tr("kuželové D2"), true),
         csAngle: N(tr("vrcholový úhel kuželového zahloubení (90)"), "°", tr("kuželové D2 A"), true),
         thread: { k: "text", opt: true, desc: tr("závit (M8, M18×1,5)"), text: tr("závit M8") },
+        threadClass: { k: "text", opt: true, desc: tr("toleranční třída závitu ISO 965 (výchozí 6H)"), text: tr("závit M8 třída 6H") },
         tapDrill: { k: "enum", opt: true, values: ["table", "minor", "custom"], desc: tr("vrták závitové díry: table = z tabulky (M8 → 6,8), minor = jádro D1 podle ISO 965-1 (M8 → 6,647), custom = vrtá se diameter"), text: tr("(bez volby) | jádro | vrták N | díra 6,647 závit M8") },
         threadDepth: N(tr("užitečná délka závitu"), "mm", tr("hloubka-závitu T"), true),
         head: { k: "enum", opt: true, values: ["counterbore", "countersink"], desc: tr("zahloubení závitové díry (kind=tapped): counterbore = válcové cbDiameter × cbDepth, countersink = kuželové csDiameter / csAngle – zahloubení + vrták + závit"), text: tr("zahloubení D2 H2 závit M8 | kuželové D2 závit M8") },
@@ -276,6 +277,7 @@ export function featureFields(): FieldTable {
         fileName: { k: "text", desc: tr("název souboru") },
         format: { k: "enum", values: ["step", "brep", "stl", "iges"], desc: tr("formát") },
         data: { k: "text", desc: tr("obsah souboru (base64) – raději window.mncad.importFile()") },
+        ref: B(tr("referenční síť – síťový model (STL) se nepřevádí na těleso, zobrazí a měří se nad trojúhelníky"), undefined, true),
       },
     },
     sweep: {
@@ -412,6 +414,7 @@ export function featureFields(): FieldTable {
         internal: B(tr("vnitřní závit (v díře)"), tr("vnitřní"), true),
         positionRef: POSREF(),
         dirDef: DIRDEF(),
+        cls: { k: "text", opt: true, desc: tr("toleranční třída ISO 965 (výchozí 6H vnitřní / 6g vnější) – na výkrese za označením M18×1,5-6g"), text: tr("třída 6g") },
       },
     },
     ext: {

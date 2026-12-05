@@ -21,7 +21,10 @@ export function pickEntity(model: DraftModel, idx: SpatialIndex, p: Vec2, tol: n
   let bd = Infinity;
   for (const e of cands) {
     if (!isVisible(model, e) || (filter && !filter(e))) continue;
-    const d = entityDist(e, p, ctx);
+    const d0 = entityDist(e, p, ctx);
+    // šrafa leží přes svou hranici: na hraně má přednost skutečná hranice (kružnice, křivka), šrafa se vybere
+    // kliknutím dovnitř (U70) – jinak by hranici šlo vybrat jen vypnutím hladiny šrafy
+    const d = d0 <= tol && e.type === "hatch" ? Math.max(d0, tol * 0.5) : d0;
     if (d <= tol && d <= bd) {
       best = e;
       bd = d;

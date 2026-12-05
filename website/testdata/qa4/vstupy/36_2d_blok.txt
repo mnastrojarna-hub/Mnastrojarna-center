@@ -1,0 +1,24 @@
+2d nový TX4_2D_Blok
+2d obdélník 0,0 30,20
+2d definice-atributu CISLO "Číslo" "A01" 2,2 2.5 0
+2d blok STITEK 0,0 e1 e2
+2d vložit STITEK 50,0 1 1 0 "QA-2"
+2d upravit-atributy e4 CISLO=QA-3
+2d extrahovat-atributy blok STITEK název TX4_atributy
+2d upravit-blok STITEK
+2d bod 10,10
+2d zavřít-blok
+2d uložit-blok STITEK dxf název TX4_blok
+2d hladina nová KOTY barva 3
+2d rozvržení nové Vyroba A3
+2d vzhled-stránky A3 na-šířku styl mono
+2d výřez měřítko vše 1:2
+2d hladiny-výřezu zmrazit KOTY vše
+2d modelový-prostor
+2d čára 0,40 30,40
+2d papírový-prostor
+2d výřez seznam
+2d vyčistit hladiny
+2d export dwg verze R2013 název TX4_draft
+2d export dxf verze R12 název TX4_draftR12
+2d stav

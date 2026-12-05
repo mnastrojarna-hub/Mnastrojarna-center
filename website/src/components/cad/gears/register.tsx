@@ -12,15 +12,13 @@ import { useMemo } from "react";
 import { tr } from "@/cad/i18n";
 import { KINDS, GEAR_KINDS, kindOfExt, rowsToParams, type GearData, type GearRow } from "@/cad/gears";
 import type { ExtParam } from "@/cad/ext/registry";
-import type { Ref } from "@/cad/refs";
-import { ExtDirectionParam } from "../ext-params";
 import { registerIcon } from "../ext/icons";
 import { registerExtUi, type ExtActionApi, type ExtFormProps } from "../ext/registry";
-import { RefField } from "../ref-field";
 import { GearPreview } from "./gear-preview";
+import { gearRefRow } from "./gear-ref-row";
 import { GearTable } from "./gear-table";
 import { openGearWizard, type GearWizardOpts } from "./gear-wizard";
-import { evaluate, gearName } from "./wizard-state";
+import { autoRename, evaluate, gearName } from "./wizard-state";
 
 registerIcon(
   "gear-pair",
@@ -33,10 +31,11 @@ registerIcon(
   </>,
 );
 
-/** jak kolo zadat textem (protokol akce bez okna) */
-const textHelp = () =>
+/** jak kolo zadat textem (protokol akce bez okna); AKCE-gear.*: přesný příkaz kola i soukolí, akce s parametry je provede */
+const textHelp = (pair = false) =>
   [
     tr("Průvodce Kola a ozubení je okno pro práci myší. Textem se kolo zadá obecným příkazem prvku:"),
+    ...(pair ? ["  soukolí čelní m 2 z1 20 z2 40 b 20", "  akce gear.pair čelní m 2 z1 20 z2 40 b 20"] : ["  kolo čelní m 2 z 24 b 20 díra 20 pero", "  akce gear.wizard čelní m 2 z 24 b 20"]),
     "  prvek gear.spur m=2 z=24 b=20 bore=20 keyway=true",
     "  prvek gear.helical m=2 z=24 beta=15 hand=left",
     "  prvek gear.sprocket chain=08B z=19 rows=2",
@@ -47,10 +46,10 @@ const textHelp = () =>
 /** Otevře průvodce z akce rozšíření (pás karet, paleta, úvodní obrazovka, knihovna). */
 export function openGears(api: ExtActionApi, opts: GearWizardOpts = {}): Promise<void> {
   if (!api.runText) {
-    api.notice(tr("Kola a ozubení"), textHelp());
+    api.notice(tr("Kola a ozubení"), textHelp(!!opts.pair));
     return Promise.resolve();
   }
-  return openGearWizard({ doc: api.doc, commit: api.commit, flash: api.flash, runText: api.runText }, opts);
+  return openGearWizard({ doc: api.doc, commit: api.commit, flash: api.flash, runText: api.runText, refs: api.refs }, opts);
 }
 
 registerExtUi("gear.wizard", { action: (api) => openGears(api) });
@@ -62,24 +61,12 @@ function GearEditForm({ f, onChange }: ExtFormProps) {
   const data = useMemo<GearData>(() => ({ ...def.defaults(), ...(f.data ?? {}) }), [def, f.data]);
   const ev = useMemo(() => evaluate(def.kind, data), [def, data]);
   const params = useMemo(() => rowsToParams(def.rows), [def]);
-  const special = (r: GearRow) => {
-    if (r.kind === "point")
-      return (
-        <div>
-          <RefField label={r.label} want="point" allowXyz={false} compact value={(f.data?.[r.key] as Ref | undefined) ?? undefined} onChange={(ref) => onChange({ [r.key]: ref })} />
-          {!!f.data?.[r.key] && (
-            <button type="button" className="mt-1 text-[11px] text-brand underline" onClick={() => onChange({ [r.key]: null })}>
-              {tr("Zrušit odkaz (použít souřadnice)")}
-            </button>
-          )}
-        </div>
-      );
-    if (r.kind === "direction") {
-      const p = params.find((x) => x.key === r.key) as Extract<ExtParam, { kind: "direction" }> | undefined;
-      return p ? <ExtDirectionParam p={{ ...p, label: "", hint: undefined }} value={f.data?.[r.key]} onChange={(d) => onChange({ [r.key]: d })} /> : null;
-    }
-    return null;
+  // QA3-U02: automatický název („… m2 z13“) jde se změnou dat; uživatelský název zůstane (hint níže)
+  const change = (p: Record<string, unknown>) => {
+    const name = autoRename(def.kind, data, p as GearData, f.name);
+    onChange(p, name ? { name } : undefined);
   };
+  const special = gearRefRow(params, f.data, change);
   const stale = f.name !== gearName(def.kind, data) && /\b[mz]\d/.test(f.name);
   return (
     <div className="space-y-2" data-gear-form={def.kind}>
@@ -90,8 +77,8 @@ function GearEditForm({ f, onChange }: ExtFormProps) {
         </div>
       </div>
       <GearPreview kind={def.kind} data={data} compact />
-      {stale && <p className="text-[11px] text-[#6b7785]">{tr("Podle tabulky: {0} (název prvku se nemění – přejmenujte ho v historii).", gearName(def.kind, data))}</p>}
-      <GearTable rows={def.rows} data={data} onChange={(p) => onChange(p)} issues={ev.issues} computed={ev.rows} mode="edit" bindPrefix={`${f.id}:data.`} special={special} />
+      {stale && <p className="text-[11px] text-[#6b7785]">{tr("Podle tabulky: {0} (název prvku je upravený ručně, proto se nemění – přejmenujte ho v historii).", gearName(def.kind, data))}</p>}
+      <GearTable rows={def.rows} data={data} onChange={change} issues={ev.issues} computed={ev.rows} mode="edit" bindPrefix={`${f.id}:data.`} special={special} />
       <p className="text-[11px] leading-snug text-[#6b7785]">
         <span className="font-semibold">{tr("Přesnost:")}</span> {def.accuracy}
       </p>

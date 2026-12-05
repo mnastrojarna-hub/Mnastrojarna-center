@@ -19,6 +19,7 @@ import { tr } from "./i18n";
 import { getExt } from "./ext/registry";
 import { PREPS, type GroovePrep } from "./ext/weld-calc";
 import { emptyDoc, uid, type Feature } from "./types";
+import { WELD_PROCESS_RE, weldAngleError, weldAngleOk, weldProcessError } from "./asm-weld-check";
 
 export type WeldOp =
   | { k: "feature"; feature: Feature; line: number }
@@ -227,7 +228,10 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
       data.rootFace = nextNum("root face");
       continue;
     }
-    if (ANGLE.has(w)) data.angle = nextNum(raw);
+    if (ANGLE.has(w)) {
+      // úhel úpravy – mez podle úpravy (může přijít až za úhlem) ověří řádek po rozboru: VER6-SVAR-UHEL
+      data.angle = nextNum(raw);
+    }
     else if (ROOTFACE.has(w)) data.rootFace = nextNum(raw);
     else if (GAP.has(w)) data.gap = nextNum(raw);
     else if (RADIUS.has(w)) data.radius = nextNum(raw);
@@ -255,7 +259,7 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
     } else if (FIELD.has(w)) data.field = true;
     else if (PROCESS.has(w)) {
       const t = rest[i]?.t;
-      if (!t || !/^\d{2,3}$/.test(t)) throw new Error(tr("svar: metoda je číslo ISO 4063 (111, 131, 135, 136, 141, 21)"));
+      if (!t || !WELD_PROCESS_RE.test(t)) throw new Error(weldProcessError());
       data.process = t;
       i++;
     } else if (EFF.has(w)) data.eff = nextNum(raw);
@@ -293,6 +297,9 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
   if (kind === "slot" && !(typeof data.slot === "number" && data.slot > 0)) throw new Error(tr("žlábkový svar potřebuje délku žlábku: svar žlábkový 30×10 … nebo délka 30 Ø10"));
   if (kind === "groove" && !data.prep) data.prep = "V";
   if (kind === "groove" && !PREPS.some((p) => p.v === data.prep)) throw new Error(tr("neznámá úprava „{0}“", String(data.prep)));
+  // VER6-SVAR-UHEL: úhel úpravy – JEDNA mez s jádrem (grooveError) a `sestava svar … úhel` (asm-weld-check.ts weldAngleOk):
+  // rozevření α (V, Y, X) nejvýš 150°, úkos β (½V, ½Y, K, U, 2U, J, 2J) nejvýš 75°, větší než 0 – ✗ už při zápisu, ne až stavba
+  if (kind === "groove" && data.angle !== undefined && !weldAngleOk(Number(data.angle), data.prep)) throw new Error(weldAngleError(Number(data.angle), data.prep));
   if (kind === "fillet" && !(Number(data.a) > 0)) throw new Error(tr("koutový svar potřebuje velikost: svar koutový a5 hrany …"));
   const label = kind === "fillet" ? tr("Koutový svar") : kind === "groove" ? tr("Tupý svar {0}", String(data.prep).replace("HV", "½V").replace("HY", "½Y").replace("UU", "2U").replace("JJ", "2J")) : kind === "spot" ? tr("Bodový svar") : kind === "slot" ? tr("Žlábkový svar") : tr("Děrový svar");
   const feature = { id: uid(), name: name ?? named(label), type: "ext", ext, data } as unknown as Feature;

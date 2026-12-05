@@ -1,0 +1,4 @@
+nový díl TX4_UhelF
+kvádr 60 40 20
+srazit 2 úhel 30 plocha F6 hrany horní
+kontrola přesně

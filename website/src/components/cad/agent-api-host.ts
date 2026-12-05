@@ -5,31 +5,27 @@
  *    clearSelection, action, export skici DXF (`exportFile("dxf")`) a save (projekt .mncad bez dialogu, agent-out-host.ts).
  * Aplikace (cad-app.tsx) předá přístup ke svému stavu objektem `ApiHost` (obnovuje se při každém vykreslení).
  */
+import { isEmptyDoc } from "@/cad/engine/files";
 import { shareContent } from "@/cad/engine/share-content";
+import { shareSnap } from "@/cad/share-stale";
 import type { Dispatch, SetStateAction } from "react";
 import { cad } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import { scriptOfDoc } from "./doc-script-host";
 import { selectFaces, type MncadApi } from "@/cad/agent";
 import { pendingSelection } from "@/cad/agent-select";
+import type { AppWhat } from "@/cad/agent-app";
 import {
   applySettingsPatch,
   bytesToBase64,
   captureActionApi,
   checkScreenshotOptions,
-  coolingReport,
-  curvatureReport,
-  draftReport,
-  ejectorsReport,
   fileLine,
   parseSelectionId,
-  partingPlane,
-  partingReport,
   resolveAction,
   apiActions,
   sectionReport,
   shotSize,
-  thicknessReport,
   type ApiCmd,
   type CapturedFile,
   type CompareApiOptions,
@@ -40,10 +36,12 @@ import {
   type ScreenshotOptions,
   type SelectionEntry,
   type ShareApiOptions,
+  type ViewBg,
+  type ViewMouse,
 } from "@/cad/agent-api";
-import { applyShrinkage, coolingCircuit, defaultCooling, draftAnalysis, ejectorHoles, ejectorLength, ejectorPinPlacement, suggestEjectors } from "@/cad/mold";
-import { curvatureColors, wallThickness } from "@/cad/analysis";
-import { ejectorPin, emptyAssembly, partComponent } from "@/cad/assembly";
+import { shrinkageStep } from "@/cad/mold";
+import { moldBody, moldStep, moldWhat } from "@/cad/mold-step";
+import { meshAnalysisLine } from "@/cad/analysis-report";
 import { prepareImport } from "@/cad/formats/import";
 import { b64ToBytes, dataBytes, internBlobs } from "@/cad/blobs";
 import { appAttachments, attachBytes, type AttachInput } from "@/cad/engine/attachments";
@@ -59,17 +57,23 @@ import { sketchToDxf } from "@/cad/sketch";
 import { loadSettings, type Settings } from "@/cad/settings";
 import { uid, type AsmComponent, type BuildResult, type CadDoc, type Feature, type SketchEntity, type Vec3 } from "@/cad/types";
 import { getExtUi, type ExtActionApi } from "./ext";
+import { getSketchDrawOpts, getSketchSnaps, setSketchDrawOpt, setSketchSnap } from "./sketcher";
+import { snapStateText, type SnapMode } from "@/cad/agent-sketch-tools";
 import { isCrossingDrag } from "@/cad/box-select";
-import { applyBoxSel } from "./box-pick-3d";
+import { applyBoxSel, boxThrough, setBoxThrough } from "./box-pick-3d";
+import { runCatalog } from "@/cad/agent-catalog";
+import { deleteBySelection } from "@/cad/delete-selection";
+import { viewStatusLine } from "@/cad/soft-view";
 import { asmImportOutcome, partImportOutcome, subassemblyComponent, type PendingImport } from "./import-watch";
 import { flattenLeaves } from "./asm-flatten";
 import { compRef, leafByRef } from "./leaf-ref";
 import type { DraftSetup, SurfaceSetup } from "./mold-panel";
+import { setSurfOverlay } from "./surf-overlay";
 import { rememberLink, saveProjectFile } from "./agent-out-host";
 import type { MncadOutApi } from "@/cad/agent-out";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import type { CompareView } from "./compare-dialog";
-import type { SelItem } from "./selection";
+import { FILTER_LABEL, type SelFilter, type SelItem } from "./selection";
 import type { DisplayMode, Section, ViewName, ViewportHandle } from "./viewport";
 
 type SketchFeature = Extract<Feature, { type: "sketch" }>;
@@ -123,6 +127,17 @@ export type ApiHost = {
   drawEnv?: () => DrawingExtras;
   /** projekt uložen (neuložené změny = žádné) */
   markSaved?: (d: CadDoc) => void;
+  /** a2 (kolo 4): zobrazení modelu (WebGL / softwarový náhled) – hláška `zobraz pravoúhlá|perspektiva` */
+  viewEnv?: () => "webgl" | "soft" | "none";
+  /** a2 (kolo 4, NA-003): filtr výběru 3D okna */
+  pickFilter?: () => SelFilter;
+  setPickFilter?: (f: SelFilter) => void;
+  /** a2 (kolo 4, TV-035): prvek otevřený ve formuláři a komponenta vybraná ve stromu (tlačítko Smazat) */
+  activeFeature?: () => string | null;
+  asmSel?: () => string | null;
+  /** vlna 24, kolo 4 (DA-028 až DA-031): okno programu – paleta (s hledaným textem), úvodní obrazovka, dokumentace / příručka
+   *  v nové záložce prohlížeče; false = prohlížeč záložku zablokoval */
+  openApp?: (what: AppWhat, query?: string) => boolean;
 };
 
 /* ───────────────────────── pomocné ───────────────────────── */
@@ -149,6 +164,8 @@ function base64ToBytes(s: string): Uint8Array {
 const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
 const isPartDoc = (d: CadDoc) => d.kind !== "assembly";
 const emptyDocLike = (d: CadDoc) => !d.features.length && !d.components?.length;
+const BG_LABEL: Record<ViewBg, string> = { blue: "Modrošedý přechod", light: "Světlý", dark: "Grafit", white: "Bílý (tisk)" };
+const MOUSE_LABEL: Record<ViewMouse, string> = { zw3d: "ZW3D – pravé otáčí, prostřední posouvá", solidworks: "SolidWorks – prostřední otáčí, Ctrl+prostř. posouvá", simple: "Touchpad – levé otáčí, pravé posouvá" };
 const DISPLAY_LABEL: Record<DisplayMode, string> = { shadedEdges: "Stínovaný s hranami", shaded: "Stínovaný", wireframe: "Drátový", hiddenLine: "Skryté hrany", xray: "Průhledný" };
 const unit = (v: Vec3): Vec3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -244,6 +261,37 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
     case "fit":
       host.vp()?.fit();
       return { log: [tr("✓ pohled přizpůsoben modelu")] };
+    case "viewPref": {
+      // a2 (kolo 4, ZO-015/018/019): tytéž volby jako tlačítka karty Zobrazení – uloží se do Nastavení (platí i pro další díly)
+      host.applySettings(applySettingsPatch(host.prefs(), cmd.patch));
+      const p = cmd.patch;
+      const out: string[] = [];
+      if (p.ortho !== undefined) out.push(tr("✓ promítání: {0}", p.ortho ? tr("pravoúhlá") : tr("perspektiva")), viewStatusLine(host.viewEnv?.() ?? "webgl", { ortho: p.ortho }));
+      if (p.bg) out.push(tr("✓ pozadí 3D okna: {0}", tr(BG_LABEL[p.bg])));
+      if (p.mouse) out.push(tr("✓ ovládání myši: {0}", tr(MOUSE_LABEL[p.mouse])));
+      return { log: out };
+    }
+    case "pickFilter": {
+      // a2 (kolo 4, NA-003): filtr výběru (co se vybírá kliknutím) a „Okno vybírá i skryté“ – jako nabídka Filtr
+      const isAsm = d.kind === "assembly";
+      if (cmd.filter) {
+        if (isAsm && cmd.filter === "feature") throw new Error(tr("filtr prvek je jen v dílu – v sestavě: vše | plocha | hrana | bod | těleso | komponenta | podsestava"));
+        if (!isAsm && (cmd.filter === "component" || cmd.filter === "subasm")) throw new Error(tr("filtr {0} je jen v sestavě – v dílu: vše | prvek | plocha | hrana | bod | těleso", tr(FILTER_LABEL[cmd.filter]).toLowerCase()));
+        if (!host.setPickFilter) throw new Error(tr("filtr výběru: tato verze aplikace ho textem nastavit neumí"));
+        host.setPickFilter(cmd.filter);
+      }
+      if (cmd.through !== undefined) setBoxThrough(cmd.through);
+      const f = cmd.filter ?? host.pickFilter?.() ?? "all";
+      const th = cmd.through ?? boxThrough();
+      return { log: [tr("{0} filtr výběru: {1} · okno vybírá i skryté: {2}", cmd.filter || cmd.through !== undefined ? "✓" : "=", tr(FILTER_LABEL[f]), th ? tr("ano") : tr("ne"))] };
+    }
+    case "deleteSel": {
+      // a2 (kolo 4, TV-035): tlačítko Smazat nad aktuálním výběrem (stejné větve jako deleteSelection v cad-app.tsx)
+      const r = deleteBySelection(d, currentSel(host), { active: host.activeFeature?.() ?? null, asmSel: host.asmSel?.() ?? null });
+      setSel(host, []);
+      host.inspect(null);
+      return { doc: r.doc, added: r.added, log: r.log };
+    }
     case "select": {
       // výběr textem (jako klik): indexy se ověří proti dokumentu tohoto běhu (díl se mohl právě změnit)
       const res = isPartDoc(d) ? await cad.build(d).catch(() => null) : null;
@@ -295,6 +343,11 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
         host.setCmpView(null);
         return { log: [tr("✓ barevné analýzy vypnuty")] };
       }
+      if (cmd.what === "hide") {
+        // SURF-39 (vlna 24 r4): totéž jako tlačítko „Skrýt barvy a hřebeny“ – mapa ploch (zebra / křivost) zůstává
+        setSurfOverlay(null);
+        return { log: [tr("✓ barvy hran a hřebeny křivosti skryté – mapa ploch zůstává (vypne ji analýza vyp)")] };
+      }
       if (cmd.what === "zebra") {
         if (!isPartDoc(d)) throw new Error(tr("analýza: otevřený dokument je sestava – formařské nástroje a analýzy pracují s dílem"));
         host.setDraft((x) => ({ ...x, on: false }));
@@ -303,89 +356,79 @@ export async function runApiCmd(cmd: ApiCmd, d: CadDoc, host: ApiHost): Promise<
       }
       const r = await bodyOf(d, tr("analýza"));
       const shown = tr(" – barevná mapa zapnuta (analýza vyp ji vypne)");
-      if (cmd.what === "draft") {
-        const res = draftAnalysis(r.mesh, cmd.dir, cmd.min);
-        if (cmd.show) {
-          host.setSurface((x) => ({ ...x, mode: "none" }));
-          host.setDraft((x) => ({ ...x, on: true, pull: unit(cmd.dir), minDeg: cmd.min, pullDef: undefined, pullFlip: undefined, pullRaw: undefined }));
-        }
-        return { log: ["✓ " + draftReport(res, cmd.dir, cmd.min) + (cmd.show ? shown : "")] };
-      }
-      if (cmd.what === "thickness") {
-        const w = wallThickness(r.mesh, cmd.limit);
-        if (cmd.show) {
-          host.setDraft((x) => ({ ...x, on: false }));
-          host.setSurface({ mode: "thickness", limit: cmd.limit });
-        }
-        return { log: [(w.avg > 0 ? "✓ " : "✗ ") + thicknessReport(w, cmd.limit) + (cmd.show ? shown : "")] };
-      }
-      const c = curvatureColors(r.mesh);
-      if (cmd.show) {
+      // text výsledku je společný s CLI (analysis-report.ts, TXT-09)
+      const line = meshAnalysisLine(cmd, r.mesh) + (cmd.show ? shown : "");
+      if (cmd.show && cmd.what === "draft") {
+        host.setSurface((x) => ({ ...x, mode: "none" }));
+        host.setDraft((x) => ({ ...x, on: true, pull: unit(cmd.dir), minDeg: cmd.min, pullDef: undefined, pullFlip: undefined, pullRaw: undefined }));
+      } else if (cmd.show && cmd.what === "thickness") {
+        host.setDraft((x) => ({ ...x, on: false }));
+        host.setSurface({ mode: "thickness", limit: cmd.limit });
+      } else if (cmd.show) {
         host.setDraft((x) => ({ ...x, on: false }));
         host.setSurface((x) => ({ ...x, mode: "curvature" }));
       }
-      return { log: ["✓ " + curvatureReport(c) + (cmd.show ? shown : "")] };
+      return { log: [line] };
     }
-    case "parting": {
-      const r = await bodyOf(d, tr("dělicí rovina"));
-      const p = partingPlane(r.mesh, cmd.dir);
-      if (!(p.perimeter > 0)) throw new Error(partingReport(p, cmd.dir));
-      host.setSection(p.section);
-      host.setPartingZ(cmd.dir[0] === 0 && cmd.dir[1] === 0 && cmd.dir[2] > 0 ? { z: p.offset, perimeter: p.perimeter } : null);
-      return { log: ["✓ " + partingReport(p, cmd.dir)] };
-    }
-    case "ejectors": {
-      const r = await bodyOf(d, tr("vyhazovače"));
-      const bbox = r.metrics.bbox;
-      const list = suggestEjectors(bbox, { dir: cmd.dir, ...(cmd.d !== undefined ? { diameter: cmd.d } : {}), ...(cmd.spacing !== undefined ? { maxSpacing: cmd.spacing } : {}) });
-      const log = ["✓ " + ejectorsReport(list, cmd.dir)];
-      if (cmd.mode === "holes") {
-        const fs = ejectorHoles(list, bbox[1][2]);
-        log.push(tr("→ {0} děr pro vyhazovače přidáno do historie (Vyhazovač 1…) – výsledek po výpočtu níže", fs.length));
-        return { log, doc: { ...d, features: [...d.features, ...fs] }, added: fs };
-      }
-      if (cmd.mode === "assembly") {
-        const len = ejectorLength(bbox, cmd.dir);
-        const a = emptyAssembly(tr("Sestava – {0}", d.name));
-        a.components = [
-          partComponent(d, {}, { group: "Díly", fixed: true, color: d.color ?? "#b9c2cc" }),
-          ...list.map((e) => partComponent(ejectorPin(e.d, len), ejectorPinPlacement(e, bbox, len), { group: "Vyhazování", color: "#e03930" })),
-        ];
-        log.push(tr("✓ sestava „{0}“: díl + {1} vyhazovačů Ø{2} × {3} mm – nová záložka", a.name, list.length, list[0]?.d ?? 0, len));
-        return { log, open: a };
-      }
-      return { log };
-    }
+    case "parting":
+    case "ejectors":
     case "cooling": {
-      const r = await bodyOf(d, tr("chlazení"));
-      const p = { ...defaultCooling(r.metrics.bbox), dir: cmd.dir };
-      if (cmd.d !== undefined) p.diameter = cmd.d;
-      if (cmd.depth !== undefined) p.depth = cmd.depth;
-      if (cmd.rows !== undefined) p.rows = cmd.rows;
-      if (cmd.overhang !== undefined) p.overhang = cmd.overhang;
-      const c = coolingCircuit(p);
-      const log = ["✓ " + coolingReport(p, c)];
-      if (cmd.mode === "part") {
-        const fs = c.features.map((f) => ({ ...f, id: uid(), ...(f.type === "cylinder" ? { mode: "cut" as const } : {}) })) as Feature[];
-        log.push(tr("→ chladicí kanály vyvrtány do dílu ({0} prvků Kanál / Propojka) – výsledek po výpočtu níže", fs.length));
-        return { log, doc: { ...d, features: [...d.features, ...fs] }, added: fs };
-      }
-      if (cmd.mode === "assembly") {
-        const a = emptyAssembly(tr("Sestava – {0}", d.name));
-        a.components = [partComponent(d, {}, { group: "Díly", fixed: true, color: d.color ?? "#b9c2cc" }), partComponent(c, {}, { group: "Chlazení", color: "#1c7ed6" })];
-        log.push(tr("✓ sestava „{0}“: díl + chladicí okruh – nová záložka", a.name));
-        return { log, open: a };
-      }
-      return { log };
+      // R4O2-14: výpočet sdílí engine bez aplikace (mold-step.ts) – aplikace navíc ukáže řez dělicí rovinou
+      const r = await moldBody(d, moldWhat(cmd), (x) => cad.build(x));
+      const res = moldStep(cmd, d, { mesh: r.mesh, bbox: r.metrics.bbox }, true);
+      if (res.section) host.setSection(res.section);
+      if (res.partingZ !== undefined) host.setPartingZ(res.partingZ);
+      return { log: res.log, ...(res.doc ? { doc: res.doc } : {}), ...(res.added ? { added: res.added } : {}), ...(res.open ? { open: res.open } : {}) };
     }
     case "shrinkage": {
-      if (!isPartDoc(d)) throw new Error(tr("smrštění: otevřený dokument je sestava – smrštění se přidává do dílu"));
-      if (!d.features.length) throw new Error(tr("smrštění: díl nemá těleso – nejdřív vytvořte tvar"));
-      const next = applyShrinkage(d, cmd.pct);
-      const f = next.features[next.features.length - 1];
-      const scale = f.type === "transform" ? f.scale : 1;
-      return { log: [tr("→ {0}{1}: měřítko {2} kolem počátku – výsledek po výpočtu níže", f.name, cmd.label ? ` (${cmd.label})` : "", String(scale).replace(".", ","))], doc: next, added: [f] };
+      // jen dokument – stejný krok jako CLI (mold.ts shrinkageStep, TXT-02)
+      return shrinkageStep(d, cmd.pct, cmd.label);
     }
+    case "snap": {
+      // přepínače skicáře: panel uchopení, ⋯ vodítka, AV (= Nastavení „Automatické vazby“), Kóty, Přichytit k mřížce (Nastavení) –
+      // tentýž stav jako tlačítka, pamatuje se jako klik (vlna 24, kolo 4 – SK-051, SK-056 až SK-067)
+      const p0 = host.prefs();
+      const s0 = getSketchSnaps();
+      const before: Record<SnapMode, boolean> = { end: s0.end, mid: s0.mid, center: s0.center, quad: s0.quad, int: s0.int, near: s0.near, perp: s0.perp, tan: s0.tan, origin: s0.origin, grid: p0.snapGrid && s0.grid, infer: s0.infer, auto: s0.auto, dims: getSketchDrawOpts().autoDim };
+      if (!cmd.modes.length) return { log: [`= ${tr("uchopení")}: ${snapStateText(before)}`] };
+      const after = { ...before };
+      let prefs = p0;
+      for (const m of cmd.modes) {
+        const v = cmd.on ?? !before[m];
+        after[m] = v;
+        if (m === "grid") {
+          prefs = { ...prefs, snapGrid: v };
+          if (v && !s0.grid) setSketchSnap("grid", true);
+        } else if (m === "auto") prefs = { ...prefs, autoConstraints: v };
+        else if (m === "dims") setSketchDrawOpt("autoDim", v);
+        else setSketchSnap(m, v);
+      }
+      if (prefs !== p0) host.applySettings(prefs);
+      return { log: [`✓ ${tr("uchopení")}: ${snapStateText(after, cmd.modes)}${cmd.on === null ? tr(" (přepnuto)") : ""}`] };
+    }
+    case "catalog":
+      // a2 (kolo 4): provádí engine (engine/ops/api.ts) – sem se dostane jen při přímém volání hostitele
+      return { log: runCatalog(cmd.cmd) };
+    case "example":
+      return { log: [] }; // ukázku otevře engine sám (engine/ops/app.ts)
+    case "explode": {
+      // ASM-VIEW-001: totéž jako tlačítko Rozložit / Složit a posuvník panelu Rozložený pohled (0–300 %)
+      if (isPartDoc(d)) throw new Error(tr("rozložený pohled má jen sestava"));
+      host.setExplode(cmd.pct / 100);
+      return { log: [cmd.pct ? tr("✓ rozložený pohled {0} % (posuvník 0–300 %; sestava složit = zpět)", cmd.pct) : tr("✓ sestava složena (rozložení 0 %)")] };
+    }
+    case "app": {
+      // vlna 24, kolo 4 (DA-028 až DA-031): Data › Program textem
+      if (!cmd.what) return { log: [] };
+      const ok = host.openApp?.(cmd.what, cmd.query) ?? false;
+      if (cmd.what === "palette") return { log: [ok ? (cmd.query ? tr("✓ paleta příkazů otevřena – hledá „{0}“", cmd.query) : tr("✓ paleta příkazů otevřena (Ctrl+K)")) : tr("ℹ paletu příkazů se nepodařilo otevřít")] };
+      if (cmd.what === "start") return { log: [ok ? tr("✓ úvodní obrazovka otevřena") : tr("ℹ úvodní obrazovku se nepodařilo otevřít")] };
+      const what = cmd.what === "docs" ? tr("dokumentace") : tr("příručka PDF");
+      return { log: [ok ? tr("✓ {0} otevřena v nové záložce prohlížeče", what) : tr("ℹ prohlížeč novou záložku zablokoval ({0}) – adresa je výše", what)] };
+    }
+    case "settings":
+      // `nastavení …` provádí engine (engine/ops/settings.ts) a aplikace jen použije výsledek (háček settings)
+      throw new Error(tr("nastavení: příkaz provádí běh textových příkazů"));
   }
 }
 
@@ -612,7 +655,7 @@ async function importFile(h: () => ApiHost, input: ImportFileInput, opts?: { as?
         pending = { docId: h().docId(), name: file.name, t0, kind: "asm", bytes: file.size };
       } else {
         const name = file.name.replace(/\.[^.]+$/, "");
-        const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data };
+        const f: Feature = { id: uid(), name: `Import ${res.fileName}`, type: "import", fileName: res.fileName, format: res.format, data: res.data, ...(res.ref ? { ref: true } : {}) };
         const base = as === "tab" || !emptyDocLike(cur) || asm ? { app: "mnastrojarna-cad" as const, version: 2 as const, name, material: "ocel" } : { ...cur, name: cur.name === tr("Nový díl") ? name : cur.name };
         h().openDocInTab({ ...base, kind: "part", features: [f] });
         pending = { docId: h().docId(), name: file.name, t0, kind: "part", featureId: f.id, bytes: file.size };
@@ -678,12 +721,13 @@ async function compare(host: ApiHost, ref: { name: string; base64: string }, o: 
 
 async function share(host: ApiHost, o: ShareApiOptions = {}) {
   const doc = host.doc();
-  if (emptyDocLike(doc)) throw new Error(tr("Prázdný dokument nelze sdílet – nejdřív vytvořte nebo otevřete díl."));
+  // stejné pravidlo jako tlačítko Sdílet: 2D výkres s entitami není prázdný (dřív odmítnut – kolo 2, stopa v)
+  if (isEmptyDoc(doc)) throw new Error(tr("Prázdný dokument nelze sdílet – nejdřív vytvořte nebo otevřete díl."));
   if (o.view !== undefined && o.view !== "model" && o.view !== "drawing") throw new Error(tr("share: view je model | drawing"));
   if (o.mode !== undefined && o.mode !== "link" && o.mode !== "store" && o.mode !== "self") throw new Error(tr("share: mode je link | store | self"));
   if (o.days !== undefined && o.days !== null && !(typeof o.days === "number" && o.days > 0)) throw new Error(tr("share: days je počet dní (např. 10) nebo null = bez omezení"));
   const r = await createShareLink(doc, { days: o.days === undefined ? SHARE_DEFAULT_DAYS : o.days, password: o.password || undefined, from: o.from || undefined, view: o.view ?? "model", mode: o.mode });
-  rememberLink({ url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: doc.name, view: o.view ?? "model", password: r.password, content: shareContent(doc), ...(r.code ? { code: r.code } : {}) }); // příkaz „odkaz“ (s obsahem odkazu – bod 16)
+  rememberLink({ url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: doc.name, view: o.view ?? "model", password: r.password, content: shareContent(doc), snap: shareSnap(doc), ...(r.code ? { code: r.code } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) }); // příkaz „odkaz“ (s obsahem odkazu – bod 16)
   return { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, message: shareMessage(doc.name, r), chars: r.url.length, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}) };
 }
 

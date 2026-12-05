@@ -241,7 +241,11 @@ const mgrTab = (p) => p.evaluate(() => [...document.querySelectorAll('aside butt
     const comps0 = (await doc(p)).components.length;
     await clickTab(p, 'Sestava');
     await clickRibbon(p, 'Rám formy');
-    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Vytvořit rám formy'); b && b.click(); });
+    // vlna 24 (kolo 2, stopa p): v otevřeném rámu formy dialog nabízí „Přestavět tento rám“ a „Vytvořit nový rám v nové záložce“
+    // (rám si pamatuje parametry) – nová záložka je teď to druhé tlačítko
+    const both = await p.evaluate(() => [...document.querySelectorAll('button')].map((x) => x.innerText.trim()).filter((t) => /^Přestavět tento rám|^Vytvořit nový rám v nové záložce$/.test(t)));
+    ok(both.length === 2, '#7 Sestava › Rám formy v rámu formy: Přestavět / Vytvořit nový rám v nové záložce ' + JSON.stringify(both));
+    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Vytvořit nový rám v nové záložce'); b && b.click(); });
     await p.waitForTimeout(2500);
     ok((await tabs(p)).length === n0 + 1, '#7 Sestava › Rám formy otevře další záložku');
     await p.evaluate(() => window.mncad.activateTab(2));

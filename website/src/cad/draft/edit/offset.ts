@@ -47,7 +47,41 @@ export function offsetDistTo(e: DraftEntity, P: Vec2, ctx: KindCtx): number {
   let u = ec.param(P);
   if (Number.isFinite(ec.lo)) u = Math.max(ec.lo, u);
   if (Number.isFinite(ec.hi)) u = Math.min(ec.hi, u);
-  return dist(P, ec.at(u));
+  const d0 = dist(P, ec.at(u));
+  if (e.type !== "polyline" || !(d0 > 0)) return d0;
+  // křivka s rohy (B76): ekvidistanta ostrého rohu jde do průsečíku rovnoběžek, ne po oblouku kolem rohu – bod u
+  // vnějšího rohu má k nejbližšímu bodu dál než je odsazení. Kandidáti: nejbližší vzdálenost a kolmé vzdálenosti
+  // k přímkám úseků; vyhraje nejmenší, jejíž ekvidistanta bodem skutečně prochází.
+  const cand = [d0];
+  const n = e.pts.length;
+  for (let i = 0; i < (e.closed ? n : n - 1); i++) {
+    if (Math.abs(e.bulges?.[i] ?? 0) > 1e-12) continue;
+    const a = e.pts[i];
+    const b = e.pts[(i + 1) % n];
+    const L = dist(a, b);
+    if (L < 1e-12) continue;
+    const dd = Math.abs(cross(sub(b, a), sub(P, a))) / L;
+    if (dd > 1e-12 && Math.abs(dd - d0) > d0 * 1e-9) cand.push(dd);
+  }
+  if (cand.length === 1) return d0;
+  const passes = (d: number) => {
+    try {
+      const tol = Math.max(tolOf(P), d * 1e-9);
+      return offsetEntity(e, d, P, ctx).some((g) => {
+        const gc = editCurve({ ...g, id: "_off" } as DraftEntity, ctx);
+        if (!gc) return false;
+        let v = gc.param(P);
+        if (Number.isFinite(gc.lo)) v = Math.max(gc.lo, v);
+        if (Number.isFinite(gc.hi)) v = Math.min(gc.hi, v);
+        return dist(P, gc.at(v)) <= tol * 10;
+      });
+    } catch {
+      return false;
+    }
+  };
+  if (passes(d0)) return d0;
+  for (const d of cand.slice(1).sort((x, y) => x - y)) if (passes(d)) return d;
+  return d0;
 }
 
 type OSeg = { a: Vec2; b: Vec2; arc: { c: Vec2; r: number; s: number } | null };

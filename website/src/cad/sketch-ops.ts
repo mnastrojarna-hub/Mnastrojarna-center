@@ -3,6 +3,7 @@
  * zaoblení/sražení rohu, rozložení tvarů, transformace (posun, otočení, měřítko, zrcadlení) a pole.
  */
 import { arcGeom, circleFrom3, keyPoints, prims, shapeSegs, type Prim } from "./sketch";
+import { tr } from "./i18n";
 import { uid, type SketchEntity, type Vec2 } from "./types";
 import { mapTangents } from "./spline-tangent";
 
@@ -173,6 +174,25 @@ export function transformEntity(e: SketchEntity, T: Xf, newId = false): SketchEn
   }
 }
 
+/** nejvýš kusů pole skici v jednom směru (jako `kopírovat` 1–500 kopií – R4O2-11) a celkem u pole ve dvou směrech */
+export const SKETCH_PATTERN_MAX = 500;
+export const SKETCH_PATTERN_TOTAL_MAX = 5000;
+/**
+ * Počet kusů pole skici včetně originálu – společná kontrola textu (`pole e1 N krok …`) i skicáře (nástroj Pole, R4O2-10):
+ * celé číslo 2–500, jinak text chyby (nic se tiše nezaokrouhlí ani nepřiřízne). `n2` = počet ve druhém směru.
+ */
+export function patternCountError(n: number, n2 = 1): string | null {
+  if (!Number.isFinite(n) || !Number.isInteger(n)) return tr("pole: počet kusů musí být celé číslo (zadáno {0})", String(n).replace(".", ","));
+  if (n < 2) return tr("pole: počet kusů včetně originálu musí být aspoň 2");
+  if (n > SKETCH_PATTERN_MAX) return tr("pole: nejvýš {0} kusů v jednom směru (zadáno {1}) – jako kopírovat (1 až 500 kopií)", SKETCH_PATTERN_MAX, n);
+  if (n * n2 > SKETCH_PATTERN_TOTAL_MAX) return tr("pole: nejvýš {0} kusů celkem (zadáno {1} × {2})", SKETCH_PATTERN_TOTAL_MAX, n, n2);
+  return null;
+}
+/** měřítko skici: kladné číslo (text `měřítko e1 k` i nástroj Měřítko ve skicáři – R4O2-10) */
+export function scaleFactorError(k: number): string | null {
+  return Number.isFinite(k) && k > 0 ? null : tr("měřítko musí být kladné (zadáno {0})", Number.isFinite(k) ? String(Math.round(k * 1e6) / 1e6).replace(".", ",") : "–");
+}
+
 /** Lineární pole: count kopií (vč. originálu) s krokem `step`; vrací jen nové entity. */
 export function linearPattern(sel: SketchEntity[], step: Vec2, count: number, step2?: Vec2, count2 = 1): SketchEntity[] {
   const out: SketchEntity[] = [];
@@ -188,7 +208,8 @@ export function linearPattern(sel: SketchEntity[], step: Vec2, count: number, st
 /** Kruhové pole kolem středu: count kusů rovnoměrně v úhlu `total` (360 = celý kruh). */
 export function circularPattern(sel: SketchEntity[], c: Vec2, count: number, total = 360): SketchEntity[] {
   const n = Math.max(2, Math.round(count));
-  const step = total >= 360 ? 360 / n : total / (n - 1);
+  // celý kruh: n kusů po 360/n; jinak první a poslední kus v rozsahu `total` (záporný = po směru hodin) – QA3-U27
+  const step = Math.abs(total) >= 360 - 1e-9 ? (Math.sign(total) * 360) / n : total / (n - 1);
   const out: SketchEntity[] = [];
   for (let i = 1; i < n; i++) for (const e of sel) out.push(transformEntity(e, xfRotate(c, step * i), true));
   return out;

@@ -336,7 +336,8 @@ async function round6Flow(p, tag, soft) {
     return el ? { min: el.getAttribute('data-clearance-min'), below: el.getAttribute('data-clearance-below'), text: el.textContent, jump: document.querySelector('[data-clearance-jump]')?.textContent || '' } : null;
   });
   ok(box && box.below === '1' && /mezi kroky 17 a 18 \(po přímé dráze: poloha 17,/.test(box.text) && /pod limitem 0,05 mm mezi kroky 17 a 18/.test(box.text) && !/dodržen/.test(box.text), `[${tag}] 74h panel: 0,03 mm mezi kroky 17 a 18 s polohou, ⚠ pod limitem, bez „dodržen“ (${box && box.min} · ${box && box.text.slice(0, 200)})`);
-  ok(box && /krok 1[78]\)/.test(box.jump), `[${tag}] 74h: „Na minimum“ míří do úseku 17–18 (${box && box.jump})`);
+  // vlna 24 kolo 2 (U144): „Na minimum“ skočí na skutečnou mezipolohu minima – „Na minimum (t = 0,969 s, mezi kroky 17 a 18)“
+  ok(box && /\(t = [\d,]+ s, mezi kroky 17 a 18\)/.test(box.jump), `[${tag}] 74h: „Na minimum“ míří do úseku 17–18 (${box && box.jump})`);
   await p.screenshot({ path: `${S}w22c-${tag}-13-clearance.png` });
 }
 

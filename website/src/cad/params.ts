@@ -295,3 +295,74 @@ export function resolveDoc(doc: CadDoc): { doc: CadDoc; values: Record<string, n
 function structuredCloneSafe<T>(v: T): T {
   return typeof structuredClone === "function" ? structuredClone(v) : (JSON.parse(JSON.stringify(v)) as T);
 }
+
+const ID_CH = "[\\p{L}\\p{N}_]";
+/** Přepíše odkazy na proměnnou `from` ve výrazu na `to` (celá slova, ne volání funkcí). */
+export function renameInExpr(expr: string, from: string, to: string): string {
+  const esc = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return expr.replace(new RegExp(`(?<!${ID_CH})${esc}(?!${ID_CH}|\\s*\\()`, "gu"), to);
+}
+
+/** B41 / NAV-03: přejmenování proměnné přepíše i všechny závislosti (výrazy proměnných, vazby parametrů, hodnoty konfigurací). */
+export function renameVariable(doc: CadDoc, from: string, to: string): CadDoc {
+  if (!to || from === to) return doc;
+  if ((doc.variables ?? []).some((v) => v.name === to)) throw new Error(tr("Proměnná „{0}“ už existuje.", to));
+  const variables = (doc.variables ?? []).map((v) => ({ ...v, name: v.name === from ? to : v.name, expr: renameInExpr(v.expr, from, to) }));
+  const bindings = doc.bindings ? Object.fromEntries(Object.entries(doc.bindings).map(([k, e]) => [k, renameInExpr(e, from, to)])) : doc.bindings;
+  const configs = doc.configs?.map((c) => (c.values && from in c.values ? { ...c, values: Object.fromEntries(Object.entries(c.values).map(([k, v]) => [k === from ? to : k, v])) } : c));
+  return { ...doc, variables, ...(bindings ? { bindings } : {}), ...(configs ? { configs } : {}) };
+}
+
+/** Kde je proměnná použitá (názvy proměnných a vazeb), pro dotaz před smazáním. */
+export function variableUses(doc: CadDoc, name: string): string[] {
+  const uses: string[] = [];
+  for (const v of doc.variables ?? []) if (v.name !== name && exprRefs(v.expr).includes(name)) uses.push(v.name);
+  for (const [k, e] of Object.entries(doc.bindings ?? {})) {
+    if (!exprRefs(e).includes(name)) continue;
+    const [fid, path] = [k.slice(0, k.indexOf(":")), k.slice(k.indexOf(":") + 1)];
+    uses.push(`${doc.features.find((f) => f.id === fid)?.name ?? fid} · ${path}`);
+  }
+  return uses;
+}
+
+/** NAV-04: smazání použité proměnné – do závislých výrazů se dosadí její poslední hodnota (model se nezmění). */
+export function deleteVariable(doc: CadDoc, name: string): CadDoc {
+  const { values } = resolveDoc(doc);
+  const val = values[name];
+  const lit = val == null || !Number.isFinite(val) ? null : String(Math.round(val * 1e9) / 1e9);
+  const sub = (e: string) => (lit != null && exprRefs(e).includes(name) ? renameInExpr(e, name, `(${lit})`) : e);
+  const variables = (doc.variables ?? []).filter((v) => v.name !== name).map((v) => ({ ...v, expr: sub(v.expr) }));
+  const bindings = doc.bindings ? Object.fromEntries(Object.entries(doc.bindings).map(([k, e]) => [k, sub(e)])) : doc.bindings;
+  return { ...doc, variables, ...(bindings ? { bindings } : {}) };
+}
+
+/** NAV-07 / B42: zrušení vazby parametru ponechá aktuální vyhodnocenou hodnotu (ne starou uloženou v prvku). */
+export function unbindParam(doc: CadDoc, key: string): CadDoc {
+  const { doc: rd } = resolveDoc(doc);
+  const k = key.indexOf(":");
+  const fid = key.slice(0, k);
+  const path = key.slice(k + 1);
+  const cur = getPath(rd.features.find((f) => f.id === fid), path);
+  const bindings = { ...(doc.bindings ?? {}) };
+  delete bindings[key];
+  const features = doc.features.map((f) => {
+    if (f.id !== fid || cur == null || !Number.isFinite(cur)) return f;
+    const c = structuredCloneSafe(f);
+    setPath(c as unknown as Record<string, unknown>, path, cur);
+    return c;
+  });
+  return { ...doc, features, bindings };
+}
+
+/**
+ * QA3-U45: hodnoty nového stavu dílu – jen proměnné zadané číslem. Odvozené proměnné (výraz z jiných, např.
+ * `sirka = delka/2`) se do stavu nezapisují, takže jejich výraz dál platí i ve stavu; přepsat je jde vědomě v editaci stavu.
+ */
+export function configSnapshot(vars: Variable[], values: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const v of vars) {
+    const plain = Number(String(v.expr).trim().replace(",", "."));
+    if (String(v.expr).trim() !== "" && Number.isFinite(plain) && Number.isFinite(values[v.name])) out[v.name] = values[v.name];
+  }
+  return out;
+}

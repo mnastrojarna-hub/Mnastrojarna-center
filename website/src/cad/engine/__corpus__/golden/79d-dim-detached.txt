@@ -7,7 +7,8 @@
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 → kóta 60 (přední, vodorovně, hrana) · a7 – výsledek po vyhodnocení listu níže
 → kóta Ø8 (horní, průměr) · a8 – výsledek po vyhodnocení listu níže
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+⚠ řádek 10: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a3 Ø8 skrz = a8 Ø8 – nadbytečnou kótu smažte (výkres smazat a8) nebo ji dejte do závorky (výkres upravit a8 pomocná=ano)
+⚠ řádek 10: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a4 60 = a7 60 – nadbytečnou kótu smažte (výkres smazat a7) nebo ji dejte do závorky (výkres upravit a7 pomocná=ano)
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 502,7 mm³ (5 % nástroje) · těleso platné
 
@@ -29,21 +30,23 @@ Kóty a popisy (5, z toho vygenerovaných 3):
 Id (výkres upravit / smazat / značka na <id>): a1 60 (přední) · a2 Ø8 (horní) · a3 30 (přední) · a4 40 (horní) · a5 10 (přední)
 Duplicity: žádné
 Kontrola kót: velikosti 3/3 · polohy 0/0 · tolerance neověřeny (funkční prvky nevyznačeny)
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
+⚠ Přepočet: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a1 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
   přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
   horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
+⚠ řádek 4: list List 1: model se změnil – list „List 1“ je spočítaný z modelu r·?, model je teď r·?: kóty mají novou hodnotu (a1 60 → 30) – přepočítejte výkres (výkres přepočítat): kóty dostanou nové hodnoty, tolerance, uložení a styl zůstanou, osiřelé kóty se vypíšou a znovu se zkontroluje úplnost kót
 ⚠ řádek 4: list List 1: ruční kóty po změně modelu neodpovídají geometrii (2): a1 60 (přední) – přichycena ke změněné geometrii, na listu teď 30; a2 Ø8 (horní) – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů – přichycenou kótu zkontrolujte a potvrďte (výkres upravit a1 odsazení=…); kótu bez geometrie vložte znovu nebo smažte (výkres smazat a2)
 ✓ Kvádr 1 (box) · přidáno 12000 mm³ · těleso platné
 
@@ -64,22 +67,23 @@ Kóty a popisy (4, z toho vygenerovaných 3):
 Id (výkres upravit / smazat / značka na <id>): a1 30 (přední) · a2 30 (přední) · a3 40 (horní) · a4 10 (přední)
 Duplicity (1): 30 (přední) = 30 (přední)
 Kontrola kót: velikosti 3/3 · polohy 0/0 · tolerance neověřeny (funkční prvky nevyznačeny)
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska A · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (1 polí)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
+Přepočet: list spočítaný z modelu r·?, model je teď r·? – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
   přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
   horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+⚠ řádek 3: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a1 30 = a2 30 – nadbytečnou kótu smažte (výkres smazat a2) nebo ji dejte do závorky (výkres upravit a2 pomocná=ano)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 40 × 10 mm (X 0…30, Y 0…40, Z 0…10) · objem 12 cm³ · ploch 6 · hran 12

@@ -17,7 +17,7 @@ import { stepHasAssembly, stepHasHeader, stepIsComplete, truncatedStepText } fro
  * `assembly` = velká sestava STEP rozdělená na díly (lehký režim): dokument sestavy s komponentami ze souborů.
  */
 export type ImportResult =
-  | { kind: "body"; format: KernelImportFormat; data: string; fileName: string; note?: string }
+  | { kind: "body"; format: KernelImportFormat; data: string; fileName: string; note?: string; /** A5 (w24r4): velká síť → referenční síť (bez převodu na těleso) */ ref?: boolean }
   | { kind: "assembly"; doc: CadDoc; fileName: string; note: string }
   | { kind: "sketch"; name: string; entities: SketchEntity[]; note?: string }
   | { kind: "unsupported"; message: string; title?: string };
@@ -80,10 +80,14 @@ const BIG_MESH = 60_000;
 
 function meshBody(m: TriMesh, fileName: string, extra?: string): ImportResult {
   const n = triangleCount(m);
-  const notes = [tr("Síťový model ({0} trojúhelníků) – vloženo jako těleso z plošek.", n.toLocaleString(cadLocale()))];
-  if (n > BIG_MESH) notes.push(tr("Model je velký, přestavba může trvat déle."));
+  // A5 (w24r4): velká síť se otevře jako referenční síť – zobrazení a měření nad trojúhelníky bez převodu na těleso
+  // (převod sešitím plošek trval u 390 tis. trojúhelníků minuty); převod na těleso je volba prvku Import
+  const ref = n > BIG_MESH;
+  const notes = ref
+    ? [tr("Síťový model ({0} trojúhelníků) – otevřen jako referenční síť: zobrazení a měření bez převodu na těleso. Modelovat na něm: ve vlastnostech prvku Import „Převést na těleso“ (trvá déle).", n.toLocaleString(cadLocale()))]
+    : [tr("Síťový model ({0} trojúhelníků) – vloženo jako těleso z plošek.", n.toLocaleString(cadLocale()))];
   if (extra) notes.push(extra);
-  return { kind: "body", format: "stl", data: putBlob(writeBinarySTL(m)), fileName, note: notes.join(" ") };
+  return { kind: "body", format: "stl", data: putBlob(writeBinarySTL(m)), fileName, note: notes.join(" "), ...(ref ? { ref: true } : {}) };
 }
 
 /** rozdělení sestavy STEP (v jádře hostitele); aplikace dává klienta `cad` (import.ts), engine `host.kernel.stepSplit` */

@@ -33,12 +33,12 @@ Id (výkres upravit / smazat / značka na <id>): a1 osa souměrnosti (horní) ·
 Duplicity: žádné
 Kontrola kót: velikosti 4/4 · polohy 2/2 · tolerance neověřeny (funkční prvky nevyznačeny)
 Polohy děr: kóty od hran (horní) – na listu 2/2
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska · číslo MN-1 · kreslil AI · revize A · datum ?.?.???? · materiál 1.2379
 Revize (1): A ?.?.???? „Ø9 → Ø10“ (AI)
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: tvrdost „650 HV“ · povrchová úprava „Black oxide“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost „650 HV“ · povrchová úprava „Black oxide“ · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (3 polí)
+Další pole razítka: tvrdost „650 HV“ · povrchová úprava „Black oxide“ · drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost „650 HV“ · povrchová úprava „Black oxide“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (5 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 5/5 řádků (agent 5) · místní popisy 1/8
@@ -62,12 +62,12 @@ Id (výkres upravit / smazat / značka na <id>): a1 osa souměrnosti (horní) ·
 Duplicity: žádné
 Kontrola kót: velikosti 4/4 · polohy 2/2 · tolerance neověřeny (funkční prvky nevyznačeny)
 Polohy děr: kóty od hran (horní) – na listu 2/2
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska · číslo MN-1 · kreslil AI · revize A · datum ?.?.???? · materiál 1.2379
 Revize (1): A ?.?.???? „Ø9 → Ø10“ (AI)
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: tvrdost „650 HV“ · povrchová úprava „Black oxide“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost „650 HV“ · povrchová úprava „Black oxide“ · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (3 polí)
+Další pole razítka: tvrdost „650 HV“ · povrchová úprava „Black oxide“ · drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost „650 HV“ · povrchová úprava „Black oxide“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (5 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 5/5 řádků (agent 5) · místní popisy 1/8
@@ -87,12 +87,12 @@ Id (výkres upravit / smazat / značka na <id>): a1 osa souměrnosti (horní) ·
 Duplicity: žádné
 Kontrola kót: velikosti 4/4 · polohy 2/2 · tolerance neověřeny (funkční prvky nevyznačeny)
 Polohy děr: kóty od hran (horní) – na listu 2/2
-U razítka: nepředepsané tolerance ISO 2768-mK · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska · číslo MN-1 · kreslil AI · revize A · datum ?.?.???? · materiál 1.2379
 Revize: žádné
 Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: tvrdost „650 HV“ · povrchová úprava „Black oxide“
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost „650 HV“ · povrchová úprava „Black oxide“ · hrany — · nepředepsané „ISO 2768-mK“ · drsnost — · technický pás razítka +10 mm (3 polí)
+Další pole razítka: tvrdost „650 HV“ · povrchová úprava „Black oxide“ · drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost „650 HV“ · povrchová úprava „Black oxide“ · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (5 polí)
 Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 5/5 řádků (agent 5) · místní popisy 1/8

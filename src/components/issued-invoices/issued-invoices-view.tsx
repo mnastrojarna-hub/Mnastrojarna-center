@@ -15,7 +15,7 @@ import { ConfirmDialog } from "@/components/jobs/detail/confirm-dialog";
 import { formatMoney, dateText } from "@/components/supplier-invoices/format";
 import { deleteIssuedInvoice } from "@/app/actions/issued-invoices";
 import {
-  byMonth, exportBaseName, filterInvoices, isFuturePeriod, monthName, monthShort, PAYMENT_STATE_META, periodKey, periodLabel,
+  byMonth, exportBaseName, filterInvoices, ISSUED_PAY_FILTERS, matchesPayFilter, type IssuedPayFilter, isFuturePeriod, monthName, monthShort, PAYMENT_STATE_META, periodKey, periodLabel,
   periodLabelFrom, shiftPeriod, sortInvoices, totalsOf, DEFAULT_SORT,
   type IssuedInvoice, type IssuedPeriod, type IssuedSortKey, type IssuedTotals,
 } from "@/lib/issued-invoices/model";
@@ -45,13 +45,16 @@ function mainAmount(t: IssuedTotals, field: "net" | "gross" | "unpaid"): { value
 export function IssuedInvoicesView({ period, items, rates, today, canDelete, initialQuery = "" }: IssuedInvoicesViewProps) {
   const router = useRouter();
   const [q, setQ] = React.useState(initialQuery);
+  const [pay, setPay] = React.useState<IssuedPayFilter>("vse");
   const [sort, setSort] = React.useState<{ key: IssuedSortKey; dir: "asc" | "desc" }>(DEFAULT_SORT);
   const [toDelete, setToDelete] = React.useState<IssuedInvoice | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
   const rateOf = React.useCallback((it: IssuedInvoice) => rates[it.id] ?? null, [rates]);
   const totals = React.useMemo(() => totalsOf(items, rateOf), [items, rateOf]);
-  const shown = React.useMemo(() => sortInvoices(filterInvoices(items, q), sort.key, sort.dir), [items, q, sort]);
+  const shown = React.useMemo(() => sortInvoices(filterInvoices(items, q, pay), sort.key, sort.dir), [items, q, pay, sort]);
+  // export = co je právě vidět (období + úhrada + hledání)
+  const filt = `${pay !== "vse" ? `&stav=${pay}` : ""}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`;
   const key = periodKey(period);
   const base = exportBaseName(period);
   const prev = shiftPeriod(period, -1);
@@ -96,7 +99,7 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
             <Tile label="Vyfakturováno bez DPH" value={formatMoney(net.value, net.currency)} sub={net.converted ? "vč. cizí měny (kurz ČNB k DUZP)" : undefined} strong />
             <Tile label="Vyfakturováno s DPH" value={formatMoney(gross.value, gross.currency)} sub={gross.converted ? "vč. cizí měny (kurz ČNB k DUZP)" : undefined} />
             <Tile
-              label="Nezaplaceno"
+              label="Nezaplaceno s DPH"
               value={formatMoney(unpaid.value, unpaid.currency)}
               tone={unpaid.value > 0 ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"}
               sub={totals.count ? `zaplaceno ${totals.paidCount} z ${totals.count}${totals.overdueCount ? ` · po splatnosti ${totals.overdueCount}${overdue ? ` (${formatMoney(overdue)})` : ""}` : ""}` : undefined}
@@ -121,22 +124,22 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
           {totals.count > 0 && (
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" data-testid="issued-bulk">
               <Button asChild variant="success" className="col-span-2 h-10 sm:col-span-1">
-                <a href={`/api/issued-invoices/zip?obdobi=${key}`} download={`${base}.zip`} data-testid="issued-zip">
+                <a href={`/api/issued-invoices/zip?obdobi=${key}${filt}`} download={`${base}.zip`} data-testid="issued-zip">
                   <FileArchive className="h-4 w-4" /> Stáhnout všechny PDF (ZIP)
                 </a>
               </Button>
               <Button asChild variant="outline" className="h-10">
-                <a href={`/api/pdf/issued-invoices?obdobi=${key}`} data-filename={`${base}.pdf`} aria-label={`Otevřít všechny faktury ${base}.pdf`} data-testid="issued-open-all">
+                <a href={`/api/pdf/issued-invoices?obdobi=${key}${filt}`} data-filename={`${base}.pdf`} aria-label={`Otevřít všechny faktury ${base}.pdf`} data-testid="issued-open-all">
                   <Files className="h-4 w-4 text-emerald-600" /> Otevřít všechny
                 </a>
               </Button>
               <Button asChild variant="outline" className="h-10">
-                <a href={`/api/pdf/issued-invoices?obdobi=${key}&download=1`} download={`${base}.pdf`} data-testid="issued-merged-download">
+                <a href={`/api/pdf/issued-invoices?obdobi=${key}${filt}&download=1`} download={`${base}.pdf`} data-testid="issued-merged-download">
                   <Download className="h-4 w-4 text-emerald-600" /> <span>Jedno PDF<span className="hidden sm:inline"> ke stažení</span></span>
                 </a>
               </Button>
               <Button asChild variant="outline" className="col-span-2 h-10 sm:col-span-1">
-                <a href={`/api/issued-invoices/csv?obdobi=${key}`} download={`${base}.csv`} data-testid="issued-csv">
+                <a href={`/api/issued-invoices/csv?obdobi=${key}${filt}`} download={`${base}.csv`} data-testid="issued-csv">
                   <FileSpreadsheet className="h-4 w-4 text-emerald-600" /> Export pro účetní (CSV)
                 </a>
               </Button>
@@ -154,6 +157,23 @@ export function IssuedInvoicesView({ period, items, rates, today, canDelete, ini
           <button type="button" onClick={() => setNotice(null)} aria-label="Zavřít" className="text-emerald-800/70 hover:text-emerald-900 dark:text-emerald-200/70">
             <X className="h-4 w-4" />
           </button>
+        </div>
+      )}
+
+      {items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtr úhrady" data-testid="issued-pay-filter">
+          {ISSUED_PAY_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              aria-pressed={pay === f.key}
+              onClick={() => setPay(f.key)}
+              className={`rounded-full border px-3 py-1 text-sm font-medium transition ${pay === f.key ? "border-emerald-600 bg-emerald-600 text-white" : "bg-card hover:bg-muted"}`}
+            >
+              {f.label} <span className="tabular-nums opacity-75">{items.filter((it) => it.payment.state !== "storno" && matchesPayFilter(it, f.key)).length}</span>
+            </button>
+          ))}
+          {(pay !== "vse" || q.trim()) && <span className="text-xs text-muted-foreground">Export (ZIP, PDF, CSV) stáhne jen tento výběr.</span>}
         </div>
       )}
 

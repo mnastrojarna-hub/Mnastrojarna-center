@@ -1,0 +1,297 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-44 PLECH_VYREZY",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "535o8l7",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "gzwahta",
+     "type": "rect",
+     "cx": 0,
+     "cy": 0,
+     "w": 120,
+     "h": 80,
+     "r": 0,
+     "angle": 0
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "vjndgt7",
+   "name": "Základní plech 1",
+   "type": "ext",
+   "ext": "sheet.base",
+   "data": {
+    "sketchId": "535o8l7",
+    "direction": "symmetric",
+    "t": 3,
+    "r": 3,
+    "k": 0.4
+   }
+  },
+  {
+   "id": "zhxjobt",
+   "name": "Skica 2",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "5ug53o0",
+     "type": "circle",
+     "cx": -30,
+     "cy": 0,
+     "r": 10
+    },
+    {
+     "id": "vcjxxmj",
+     "type": "rect",
+     "cx": 20,
+     "cy": 0,
+     "w": 20,
+     "h": 20,
+     "r": 0,
+     "angle": 0
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "7hj075p",
+   "name": "Výřez 1",
+   "type": "ext",
+   "ext": "sheet.cut",
+   "data": {
+    "sketchId": "zhxjobt"
+   }
+  },
+  {
+   "id": "071ychn",
+   "name": "Rohová úleva 1",
+   "type": "ext",
+   "ext": "sheet.relief",
+   "data": {
+    "point": [
+     0,
+     0,
+     0
+    ],
+    "kind": "rect",
+    "size": 10,
+    "axis": {
+     "kind": "faceNormal",
+     "ref": {
+      "kind": "face",
+      "index": 1,
+      "sig": {
+       "t": "PLANE",
+       "c": [
+        0.16034250481386003,
+        1.5824772422348013e-15,
+        1.5
+       ],
+       "s": 8885.84073464102
+      }
+     }
+    },
+    "pointRef": {
+     "kind": "vertex",
+     "index": 5,
+     "sig": {
+      "t": "V",
+      "c": [
+       -60,
+       40,
+       1.5
+      ],
+      "s": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "p3ujhnw",
+   "name": "Skica 3",
+   "type": "sketch",
+   "plane": {
+    "kind": "custom",
+    "origin": [
+     0.323026,
+     -0.105803,
+     1.5
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "xDir": [
+     1,
+     0,
+     0
+    ],
+    "label": "Plocha 5"
+   },
+   "entities": [
+    {
+     "id": "ntqrv0d",
+     "type": "line",
+     "a": [
+      -30,
+      24
+     ],
+     "b": [
+      30,
+      24
+     ]
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "jhnccfw",
+   "name": "Prolis (žebro) 1",
+   "type": "ext",
+   "ext": "sheet.rib",
+   "data": {
+    "sketchId": "p3ujhnw",
+    "width": 6,
+    "height": 2
+   },
+   "suppressed": true
+  },
+  {
+   "id": "j1lfsf1",
+   "name": "Skica 4",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "2pqvhw3",
+     "type": "line",
+     "a": [
+      -30,
+      24
+     ],
+     "b": [
+      30,
+      24
+     ]
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "g979xny",
+   "name": "Prolis (žebro) 2",
+   "type": "ext",
+   "ext": "sheet.rib",
+   "data": {
+    "sketchId": "j1lfsf1",
+    "width": 8,
+    "height": 4
+   },
+   "suppressed": true
+  },
+  {
+   "id": "1tm88hf",
+   "name": "Lem 1",
+   "type": "ext",
+   "ext": "sheet.hem",
+   "data": {
+    "edges": [
+     9
+    ],
+    "length": 8,
+    "kind": "teardrop",
+    "radius": 2,
+    "closeAngle": 45,
+    "flip": false,
+    "position": "bendOutside",
+    "edgeGeom": [
+     null
+    ],
+    "edgesSigs": {
+     "9": {
+      "t": "LINE",
+      "c": [
+       60,
+       0,
+       1.5
+      ],
+      "s": 80,
+      "n": 33
+     }
+    }
+   }
+  },
+  {
+   "id": "a9dg4km",
+   "name": "Rozvinout 1",
+   "type": "ext",
+   "ext": "sheet.unfold",
+   "data": {}
+  }
+ ],
+ "outputs": [
+  {
+   "id": "1h3w36r",
+   "what": "model",
+   "format": "step",
+   "file": "QA3_PLECH_PROLIS_XY_OBJEM_BEZE_ZMENY.step",
+   "modelRev": "r·63b6b4",
+   "sig": "iypy60xb4tda",
+   "at": "2026-12-01T12:06:46.152Z",
+   "job": {
+    "id": "r1",
+    "state": "done",
+    "ms": 123,
+    "phases": [
+     {
+      "phase": "model",
+      "ms": 52
+     },
+     {
+      "phase": "convert",
+      "ms": 28
+     },
+     {
+      "phase": "verify",
+      "ms": 40
+     },
+     {
+      "phase": "write",
+      "ms": 2
+     }
+    ],
+    "check": {
+     "ok": false,
+     "text": "kontrola STEP: soubor se od modelu liší – obálka 120,00 × 80,00 × 3,00 mm (model 120,00 × 80,00 × 5,50 mm, odchylka 2,500 mm); zkontrolujte prvky s ⚠ / ✗ (stav) a export zopakujte"
+    }
+   }
+  }
+ ],
+ "modelRev": "r·da0f03"
+}

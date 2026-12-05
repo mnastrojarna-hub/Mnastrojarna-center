@@ -6,7 +6,7 @@
  * Soustava: osa +Z od zadního (velkého) čela k vrcholu roztečného kužele, počátek ve vrcholu, tělo má z < 0.
  */
 import { tr } from "../i18n";
-import { bodyPhrases, bodyRows, boreReach, defaultsOf, fix, fmt, hubBoreText, int, loc, nf, num, oneOf, placeRows, rangeIssues, readBody, readPlace, row, validation, W, type Place } from "./common";
+import { bodyPhrases, bodyRows, boreReach, defaultsOf, fix, fmt, hubBoreText, HUB_WALL, int, loc, nf, num, oneOf, placeRows, rangeIssues, readBody, readPlace, row, validation, W, type Place } from "./common";
 import { coneGeom, type ConeGeom, type ConeMember } from "./conic";
 import { alphaRow, bodySummary, handLabel, handRow, teethRow } from "./cylindrical";
 import { cylGeom, cylProfile } from "./involute";
@@ -69,7 +69,7 @@ export function coneIssues(m: ConeMember, g: ConeGeom, body: BodyOpts, mod: numb
   if (!(g.rFront > Math.max(reach, 0) + 0.5)) err(body.bore > 0 ? "bore" : key.b, "front", body.bore > 0 ? tr("Díra Ø{0} se do malého konce kola nevejde (přední čelo má Ø{1}).", nf(body.bore), nf(2 * g.rFront, 2)) : tr("Malý konec kola vychází příliš tenký (přední čelo Ø{0}) – zmenšete šířku ozubení.", nf(2 * g.rFront, 2)));
   if ((body.hubD > 0) !== (body.hubL > 0)) err(body.hubD > 0 ? "hubL" : "hubD", "hub-half", tr("Náboj potřebuje průměr i délku – doplňte obojí, nebo obojí nechte nulové."));
   else if (body.hubD > 0) {
-    if (body.hubD / 2 <= reach + 0.5) err("hubD", "hub-bore", hubBoreText(body, reach));
+    if (body.hubD / 2 <= reach + HUB_WALL) err("hubD", "hub-bore", hubBoreText(body, reach));
     if (body.hubD / 2 > g.rBack + 1e-9) err("hubD", "hub-back", tr("Náboj Ø{0} je větší než zadní čelo kola (Ø{1}).", nf(body.hubD), nf(2 * g.rBack, 2)));
   }
   if (body.setScrew && !(body.hubD > 0 && body.hubL > 0)) err("setScrew", "screw-hub", tr("Stavěcí šroub potřebuje náboj – zadejte průměr a délku náboje."));

@@ -35,6 +35,8 @@ export const CODES = [
   { code: "out.path", level: "error", key: "název souboru „{0}“ míří mimo výstupní složku" },
   { code: "out.renamed", level: "note", key: "soubor „{0}“ už existuje – uloženo jako „{1}“" },
   { code: "out.empty", level: "warn", key: "prázdný dokument – nezapsáno: {0}" },
+  // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mncad se zapíše, objemové výstupy ne
+  { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
   { code: "share.rejected", level: "error", key: "úložiště odkazů odmítlo zápis: {0}" },
   { code: "share.fallback-link", level: "warn", key: "krátký odkaz se nepodařil – použit dlouhý odkaz" },
   { code: "share.uncompressed", level: "note", key: "odkaz není komprimovaný (prostředí neumí deflate-raw)" },
@@ -47,8 +49,9 @@ export const CODES = [
   { code: "share.days-clamped", level: "warn", key: "platnost odkazu zkrácena na {0} dní – úložiště dovolí nejvýš {0} (zadáno {1})" },
   { code: "share.days-unlimited", level: "error", key: "odkaz v úložišti musí mít omezenou platnost 1–{0} dní – zadejte „dní N“, nebo dlouhý odkaz „sdílet odkazem bez omezení“" },
   { code: "out.check-failed", level: "warn", key: "kontrola souboru: {0}" },
-  // vlna 22, bod 22a (fáze 2): soubor STEP / BREP po zpětném načtení neprojde přesnou kontrolou platnosti, model ano
-  { code: "out.reload-invalid", level: "warn", key: "soubor po zpětném načtení neprojde přesnou kontrolou platnosti: {0}" },
+  // vlna 22, bod 22a (fáze 2): soubor STEP / BREP po zpětném načtení neprojde přesnou kontrolou platnosti; od vlny 24 kola 4
+  // (TG2-PRESNA-KONTROLA) ✗ – vadný výstup se nevydá jako ✓ ani jako ⚠ „k ověření“
+  { code: "out.reload-invalid", level: "error", key: "soubor po zpětném načtení neprojde přesnou kontrolou platnosti: {0}" },
   // objemový export (STEP, BREP, STL, 3MF) bez tělesa / s plochami mimo tělesa – vlna 22, bod 22c (solid-export.ts)
   { code: "out.no-solid", level: "error", key: "objemový export bez tělesa: {0}" },
   { code: "out.free-surfaces", level: "warn", key: "objemový export s plochami mimo tělesa: {0}" },
@@ -94,6 +97,8 @@ export const CODES = [
   { code: "geom.exact-invalid", level: "warn", key: "těleso „{0}“ neprošlo přesnou kontrolou platnosti: {1}" },
   { code: "param.clamped", level: "warn", key: "hodnota {0} upravena na {1} ({2})" },
   { code: "mode.new-body", level: "note", key: "přidání bez tělesa – vytvořeno nové těleso" },
+  // RPL-05_telesa (kolo 6): `těleso 2` / `sloučit 1 2` / `kopie těleso 2` – „Těleso N“ v dílu není → N-té těleso v pořadí vzniku
+  { code: "body.by-number", level: "note", key: "těleso {0} = „{1}“ ({0}. těleso dílu)" },
   { code: "json.id-renewed", level: "note", key: "duplicitní id prvku „{0}“ nahrazeno novým" },
   { code: "name.renamed", level: "warn", key: "název „{0}“ je obsazený – použit „{1}“" },
   { code: "name.renamed-auto", level: "note", key: "výchozí název očíslován: „{0}“" },
@@ -125,6 +130,9 @@ export const CODES = [
   { code: "mate.renumbered", level: "note", key: "vazba {0}: {1} po úpravě dílu ({2})" },
   { code: "mate.restored", level: "note", key: "vazba {0}: ztracená reference {1} znovu nalezena jako {2} – vazba se zase řeší" },
   { code: "asm.instance-duplicate", level: "warn", key: "instance „{0}“ už v sestavě je" },
+  // vlna 24, kolo 6 (R4O2-5, R4O2-6 – cad/asm-weld-check.ts): značka svaru sestavy porušuje pravidla zápisu textem (data
+  // z JSON / souboru) nebo komponenty spoje se po změně polohy nedotýkají – výstup výkresu je PRACOVNÍ, ne HOTOVO
+  { code: "asm.weld-invalid", level: "warn", key: "značka svaru {0}: {1}" },
   { code: "clash.real", level: "warn", key: "kolize „{0}“ × „{1}“ ({2} mm³)" },
   { code: "clash.thread", level: "note", key: "šroub v závitu „{0}“ × „{1}“" },
   { code: "clash.underhead", level: "note", key: "prstenec pod hlavou šroubu „{0}“ × „{1}“" },
@@ -151,16 +159,27 @@ export const CODES = [
   // vlna 22, bod 4: procesní vrstva (střih / otisk jako geometrická aproximace – cad/motion-process.ts)
   { code: "motion.process-miss", level: "warn", key: "procesní operace {0}: nástroj „{1}“ obrobek „{2}“ v okně operace nezasáhl – obrobek beze změny" },
   { code: "motion.process-partial", level: "note", key: "procesní operace {0}: obrobek „{1}“ neprostřižen – hloubka {2} mm" },
+  { code: "motion.process-pierced", level: "warn", key: "procesní operace {0}: otisk proděravěl obrobek „{1}“ – nástroj prošel celou tloušťkou {2} mm (průchozí otvor, ne otisk); zmenšete hloubku pod tloušťku, nebo použijte střih" },
+  // POH-media (vlna 24, kolo 4): soubor snímků PNG / videa WebM z `pohyb export` v protokolu téhož běhu (název, B, snímky, SHA-256); úroveň podle výsledku exportu
+  { code: "motion.export", level: "note", key: "export snímků / videa: {0}" },
   { code: "motion.process-between", level: "warn", key: "procesní operace {0}: nástroj „{1}“ mohl obrobek „{2}“ zasáhnout jen mezi kroky – mezipolohy nešly spočítat, výsledek procesu nezjištěn (jemnější kroky: pohyb kroky N)" },
   { code: "motion.process-approx", level: "note", key: "procesní operace {0}: booleovsky spočítáno {1} z {2} kroků se záběrem (strop výkonu) – mezikroky převzaty" },
   { code: "motion.process-failed", level: "warn", key: "procesní operace {0}: booleovská operace selhala ({1}) – výsledek jen do posledního platného stavu" },
   { code: "mate.conflict", level: "warn", key: "vazby nelze splnit spolu – polohy komponent beze změny; {0}" },
+  // vazba sestavy v konfliktu s důvodem při `stav`, `kontrola sestava` a v načteném dokumentu (VER6-SLOT-NACTENI, vlna 24 kolo 10 –
+  // engine/mate-conflicts.ts): uložená Drážka F9+F9 (tatáž plocha) nikdy jako OK warn=0
+  { code: "mate.in-conflict", level: "warn", key: "vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat" },
   // pružina po načtení dokumentu (vlna 22, bod 7): délka se odvozuje z dosedacích ploch – cad/asm-spring.ts springDrift
+  // VER6-PRUZINA-MATERIAL (vlna 24, kolo 10): pružina v dílu s prvky si materiál nepřevezme – nesoulad tříd s návrhem (springs/material-check.ts)
+  { code: "spring.material-mismatch", level: "warn", key: "pružina „{0}“ je z materiálu {1}, díl má materiál {2} – hmotnost i razítko dílu počítají s materiálem {2}; návrh: pružinu jako samostatný díl (nový díl + pružina …, materiál převezme), nebo celý díl: materiál {3}" },
   { code: "spring.stale", level: "warn", key: "pružina „{0}“: uložená délka {1} neodpovídá dosedacím plochám ({2}) – délka odvozena z ploch" },
   // dosedací plocha pružiny, kterou díl nemá (po načtení dokumentu, `stav`): délka a síla nezkontrolovány – kolo 6 (cad/spring-lost.ts)
   { code: "spring.lost", level: "warn", key: "pružina „{0}“: ztracená dosedací plocha {1} – délka a síla nezkontrolovány; oprava: {2}" },
   // výsledek studie jen pro stav sestavy, pro který vznikl (vlna 22, bod 1); motory: rozsah × rychlost a začátek (body 9, 11) – cad/motor-model.ts
   { code: "motion.stale", level: "warn", key: "výsledek pohybové studie pro nynější stav sestavy neplatí – od výpočtu se změnilo: {0}; přepočítá ho „pohyb spustit“" },
+  // export snímků / videa studie bez prohlížeče (kolo 7b, bod 13 – cad/motion-frames.ts): APNG místo WebM, nebo nic
+  { code: "motion.video-format", level: "warn", key: "video studie: {0}" },
+  { code: "motion.video-failed", level: "error", key: "video studie neuloženo: {0}" },
   { code: "motion.recomputed", level: "note", key: "pohybová studie přepočítána – uložený výsledek neplatil, od výpočtu se změnilo: {0}" },
   { code: "motion.start-jump", level: "warn", key: "motor {0}: začátek {1} neodpovídá aktuální hodnotě vazby {2} – v kroku 0 díl přeskočí" },
   { code: "motion.motor-short", level: "warn", key: "motor {0} nedojede na konec: jízda trvá {1} s, studie má {2} s" },
@@ -176,6 +195,8 @@ export const CODES = [
   { code: "compare.inexact", level: "note", key: "rozdílová tělesa nejsou spolehlivá (kontrola booleovských operací nesedí o {0} mm³) – shoda podle objemu a mapy odchylek" },
   { code: "material.density-assumed", level: "warn", key: "materiál „{0}“ zadán jen označením – hustota {1} g/cm³ ({2})" },
   { code: "material.class", level: "note", key: "materiál „{0}“ zařazen jako {1}" },
+  /** označení oceli u podtřídy oceli (ČSN 11 523 × 1.2311) – stejná skupina, hustota podle zvolené podtřídy (kolo 7b) */
+  { code: "material.class-family", level: "note", key: "materiál „{0}“ je třídy {1} – hustota podle zvolené třídy {2} ({3} g/cm³) ze stejné skupiny" },
   /** označení materiálu patří jiné třídě, než podle které se počítá hustota (vlna 22, bod 22g – kolo 7) */
   { code: "material.class-conflict", level: "warn", key: "materiál „{0}“ je třídy {1}, hustota se ale počítá podle třídy {2} ({3} g/cm³) – označení v razítku a třída si odporují: opravte označení, nebo zvolte třídu {1}" },
   // ── výkresy a předloha (5.2 č. 32, 33; kap. 8) ──
@@ -187,11 +208,32 @@ export const CODES = [
   // kusovník se na list nevejde ani ve sloupcích (vlna 22, bod 17) – rada: větší formát / kusovník na samostatném listu
   { code: "drawing.bom-overflow", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.tolerance-missing", level: "warn", key: "kóta {0} nemá toleranci" },
+  /** označená plocha / základna ze starší revize modelu znovu nalezena podle geometrie (`funkční dohledat`, výkres – kolo 7b) */
+  { code: "functional.refound", level: "note", key: "{0}: plocha po změně modelu dohledána podle geometrie – {1} → {2} ({3})" },
+  /** označenou plochu po změně modelu nejde jednoznačně dohledat – kontrola ji vynechá (nezkontrolováno) */
+  { code: "functional.lost", level: "warn", key: "{0}: plochu {1} po změně modelu nejde jednoznačně dohledat ({2}) – nekontroluje se; označte ji znovu" },
   // kontrola kót pro výrobní úplnost (vlna 22, bod 18 – cad/dim-complete.ts): chybí velikost / poloha prvku; přetolerování (ℹ)
   { code: "drawing.dims-incomplete", level: "warn", key: "list {0}: {1}" },
+  // vlna 24, kolo 3 (stopa d – cad/drawing-sheetcheck.ts): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy
+  // bez celkových rozměrů / kusovníku / pozic / výkresů dílů (B08; list agenta ✗)
+  { code: "drawing.detail-without-dims", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dia-concentric", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.asm-incomplete", level: "warn", key: "list {0}: {1}" },
+  // R22a (vlna 24, kolo 4 – cad/drawing-sheetcheck.ts): díl s ozubením bez tabulky ozubení na listu; list agenta ✗ a export odmítnut
+  { code: "drawing.gear-table-missing", level: "warn", key: "list {0}: {1}" },
+  // střed oblouku neurčen (vlna 24 kolo 3, R16 – cad/drawing-centers.ts): oříznutý / koncový oblouk bez značky středu nebo bez
+  // polohy středu ve dvou osách; list agenta ✗ a export odmítnut, list člověka ⚠
+  { code: "drawing.arc-center", level: "warn", key: "list {0}: {1}" },
   // ruční kóta po změně modelu neleží na geometrii / přichytila se ke změněné geometrii (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
   { code: "drawing.dim-detached", level: "warn", key: "list {0}: {1}" },
   { code: "drawing.tol-nonfunctional", level: "note", key: "list {0}: přesná tolerance na rozměru, který není funkční – {1}" },
+  // pravidla tolerancí pro agenty (vlna 24, R9–R11 – cad/drawing-tolrules.ts): u listu agenta ✗ a odmítnutý export (úroveň
+  // u záznamu), člověk ⚠; R10 a odhad funkce z geometrie jen ⚠
+  { code: "drawing.title-tolerances-missing", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-tol-unstructured", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-untoleranced-functional", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.fit-nonstandard", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.thread-class-missing", level: "warn", key: "list {0}: {1}" },
   // pravidla poznámek výkresu pro agenty (vlna 23, R1–R7 – cad/drawing-notes-rules.ts): příkaz agenta, který by je porušil,
   // skončí ✗ s radou; vyhodnocení listu je hlásí ✗ za text agenta (i z JSON / otevřeného dokumentu) a ℹ (rada) za ruční
   // text z GUI (úroveň u záznamu); export listu s porušením agenta se odmítne
@@ -215,7 +257,28 @@ export const CODES = [
   { code: "drawing.pmi-range", level: "warn", key: "list {0}: {1}" },
   // vydaný list ze starší revize modelu (vlna 22, bod 20 – cad/doc-outputs.ts); export se stejným písmenem v přísném režimu ✗
   { code: "drawing.stale", level: "warn", key: "vydaný výkres neodpovídá modelu: {0}" },
+  // list spočítaný ze starší revize modelu, nepřepočítaný (vlna 24, R15 – cad/drawing-recompute.ts): `výkres přepočítat`; export
+  // listu agenta se odmítne (úroveň ✗ u záznamu), člověk dostane výrazný pruh „Přepočítat výkres“
+  { code: "drawing.outdated", level: "warn", key: "list {0}: {1}" },
   { code: "reference.mismatch", level: "warn", key: "předloha se liší: {0}" },
+  // R12 (vlna 24, K2): výkres podle předlohy bez platného úplného protokolu 1 : 1 – u listu agenta ✗ a export odmítnut, člověk ⚠
+  { code: "drawing.ref-unverified", level: "warn", key: "list {0}: {1}" },
+  // protokol 1 : 1 s položkami NESHODA / CHYBÍ (pracovní – neověřeno)
+  { code: "reference.unverified", level: "warn", key: "předloha: {0}" },
+  // výstupní brána výkresu (vlna 24, R18–R21 – cad/drawing-outgate.ts, drawing-outcheck.ts, drawing-dimrules.ts): soubor
+  // přečtený zpět neodpovídá listu (✗, export agenta odmítnut), ověřeno (ℹ), stav výstupu pracovní (⚠) / hotovo (ℹ);
+  // funkční kóta v závorce a uzavřený / rozporný řetězec kót (agent ✗, člověk ⚠ – úroveň u záznamu)
+  { code: "drawing.output-mismatch", level: "error", key: "výstup {0} neodpovídá listu (zpětné čtení) – export odmítnut: {1}" },
+  { code: "drawing.output-verified", level: "note", short: true, key: "kontrola výstupu: {0}" },
+  { code: "drawing.output-working", level: "warn", key: "stav výstupu {0}" },
+  { code: "drawing.output-ready", level: "note", short: true, key: "stav výstupu {0}" },
+  { code: "drawing.dim-aux-functional", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-chain-closed", level: "warn", key: "list {0}: {1}" },
+  { code: "drawing.dim-chain-conflict", level: "warn", key: "list {0}: {1}" },
+  // týž rozměr kótovaný dvakrát (vlna 24, kolo 6 – cad/drawing-dimdup.ts): Ø52 i 52 téže kružnice, R popisu i ruční R …
+  { code: "drawing.dim-duplicate", level: "warn", key: "list {0}: {1}" },
+  // sdílený odkaz (vlna 24, R20 – engine/share-out.ts): snímek v odkazu je starší než dokument
+  { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },
@@ -245,6 +308,8 @@ export class CodedError extends Error {
     readonly args: unknown[] = [],
     /** vlastní (už lokalizovaný) text místo textu kódu – nález celého dokumentu (`scopedText`) */
     text?: string,
+    /** úroveň záznamu, když se liší od výchozí úrovně kódu (vlna 24: odmítnutý export listu agenta s neúplnými kótami = ✗, kód je jinak ⚠) */
+    readonly level?: CodeLevel,
   ) {
     super(text ?? tr(BY_CODE.get(code)!.key, ...args));
   }

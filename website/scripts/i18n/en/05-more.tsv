@@ -221,7 +221,6 @@ Hmotnost celkem [kg]	Total mass [kg]
 Plochá {0}×{1}	Flat {0}×{1}
 Čtyřhran {0}	Square {0}
 Poz.  Profil                 Ks   Délka [mm]  Řez A  Řez B  kg/ks	Item  Profile                Qty  Length [mm] Cut A  Cut B  kg/pc
-Pozice;Profil;Ks;Délka [mm];Řez A [°];Řez B [°];Hmotnost 1 ks [kg];Hmotnost celkem [kg];Prvek	Item;Profile;Qty;Length [mm];Cut A [°];Cut B [°];Mass per pc [kg];Total mass [kg];Feature
 koutový	fillet
  (po obvodu)	 (all round)
  (montážní)	 (field)

@@ -1,0 +1,4 @@
+záložka "TX4_AScep v desce"
+výkres export csv TX4_Kusovnik base64
+kusovník csv
+výstupy

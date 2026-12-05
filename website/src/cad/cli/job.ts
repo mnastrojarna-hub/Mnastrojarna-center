@@ -31,6 +31,7 @@ import { emptyDoc, type CadDoc, type Feature } from "../types";
 import { loadsModel, modelTail } from "../engine/accept";
 import { CODE_RE, codeEntry } from "../engine/codes";
 import { memoryFileSink, memoryFileSource, MissingInputError, OutPathError, safeFileName, type EngineHost, type FileSink, type MemoryFiles, type OutWrite } from "../engine/host";
+import { liveAttach, type LiveRun, type LiveRunRequest } from "./live-run";
 import { MemoryWorkspace, loadWorkspace } from "../engine/memory-workspace";
 import { readDocument } from "../engine/open-file";
 import { ReportBuilder } from "../engine/protocol";
@@ -106,6 +107,8 @@ export type JobRequest = {
   allowEmpty?: boolean;
   /** id běhu (vlna 22, bod 12): `mncad run` = `r1`, `mncad serve` = id úlohy `j<n>` – `RunReport.run.id`, Σ `run=` */
   runId?: string;
+  /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
+  live?: LiveRunRequest;
 };
 
 export type ToJob = { t: "run"; id: number; req: JobRequest } | { t: "selftest"; id: number } | { t: "close" };
@@ -128,7 +131,8 @@ export type FromJob =
 /** háčky průběhu – hlídač z nich zná rozpracovanou operaci a poslední stav */
 export type RunHooks = {
   opStart(line: number | null, op: string): void;
-  opEnd(line: number | null, op: string, ms: number): void;
+  /** `cur` = rozpracovaný dokument běhu a jeho záložka (engine/run.ts) – živá relace `--live` */
+  opEnd(line: number | null, op: string, ms: number, cur?: { doc: CadDoc; tab: string | null }): void;
 };
 export type JobRunOptions = { strict: StrictOpt; open: string[]; allowEmpty?: boolean };
 /** podpis smyčky běhu CLI / HTTP (`engineRun` = `--open` + engine `runInto`) */
@@ -193,7 +197,7 @@ export const engineRun: JobRunner = async (ws, text, host, rb, o, hooks) => {
     preloaded,
     hooks: {
       opStart: (line, op) => hooks.opStart(line, op),
-      opEnd: (line, op, ms) => hooks.opEnd(line, op, ms),
+      opEnd: (line, op, ms, cur) => hooks.opEnd(line, op, ms, cur),
     },
   });
 };
@@ -281,7 +285,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   hooks.opStart(null, "build");
   const t0 = Date.now();
   // řádky D: hlavní dokument, --all-docs a každý dokument, který běh založil nebo změnil (engine/run-summary.ts)
-  const { docs, built } = await docSummaries(ws, host.kernel, rb, items, mainItem, targetIds);
+  const { docs, built, sketchOnly } = await docSummaries(ws, host.kernel, rb, items, mainItem, targetIds);
   // vyžádané výstupy prázdného dokumentu: nikdy tiše (zpráva agenta, bod 3 „tiše zahodí prázdnou sestavu“)
   if (!rb.stopped)
     for (const it of wanted) {
@@ -291,6 +295,16 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
       if (!w.what.length) continue;
       rb.code("out.empty", { doc: it.doc.name, args: [w.what.join(", ")], level: !isMain ? "note" : w.explicit ? "error" : "warn" });
     }
+  // RPL-SK_01 / REG4-1-3 (kolo 6): díl jen se skicami – .mncad se zapíše, objemové výstupy ne a nikdy tiše (jako out.empty:
+  // ⚠ při --formats auto, ✗ při výslovných formátech, ℹ u dalších dokumentů)
+  if (!rb.stopped)
+    for (const it of wanted) {
+      if (!sketchOnly.has(it.id)) continue;
+      const isMain = it.id === mainItem?.id;
+      const solidFmts = formatsFor(it.doc, p.formats).filter((f) => f !== "mncad");
+      if (!solidFmts.length) continue;
+      rb.code("out.no-body", { doc: it.doc.name, args: [solidFmts.map((f) => f.toUpperCase()).join(", ")], level: !isMain ? "note" : Array.isArray(p.formats) ? "error" : "warn" });
+    }
   hooks.opEnd(null, "build", Date.now() - t0);
   if (strictStop(rb, rb.entries, strict)) return { docs };
   if (p.noOutputOnError && rb.count("error") > 0) return { docs };
@@ -298,8 +312,8 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   const outHost: EngineHost = staging ? { ...host, files: staging } : host;
   const beforeOut = rb.entries.length;
   for (const it of targets) {
-    if (!built.get(it.id)) continue;
-    for (const fmt of formatsFor(it.doc, p.formats)) {
+    if (!built.get(it.id) && !sketchOnly.has(it.id)) continue;
+    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => !sketchOnly.has(it.id) || f === "mncad")) {
       const t1 = Date.now();
       hooks.opStart(null, `out:${fmt}`);
       try {
@@ -309,7 +323,8 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
           const e = codeEntry(n.code, { doc: it.doc.name, ...(n.args ? { args: n.args } : {}), ...(n.text ? { text: n.text } : {}), ...(n.level ? { level: n.level } : {}) });
           // týž nález listu i s upřesněným důvodem (řez mimo těleso z řádku příkazu: „… : List 1 – rovina řezu Y = …“) – 22i kolo 6
           if (!rb.entries.some((x) => sameSheetFinding(x, e))) rb.add(e);
-        });
+          // přísný běh: platnost souboru STEP bez meze ploch (22c kolo 7 – dřív jen výslovný `export step`)
+        }, { strict: !!strict });
       } catch (e) {
         if (e instanceof OutPathError) rb.code("out.path", { doc: it.doc.name, args: [e.fileName] });
         // chybějící písma PDF / textu modelu (hostitel bez složky fonts) – ✗ host.fonts, ne obecná chyba (5.2 č. 36)
@@ -320,7 +335,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     }
     // sestava: úplnost výrobní dokumentace i bez výkresového výstupu (vlna 22, bod 19 – vyráběné bez výkresu / čísla)
     if (formatsFor(it.doc, p.formats).length)
-      for (const n of asmDocNotes(it.doc, (x) => ws.findPart(x))) {
+      for (const n of asmDocNotes(it.doc, (x, w) => ws.findPart(x, w))) {
         // bez výkresového výstupu jen ℹ (přísný běh kvůli tomu nezastaví); výkres / kusovník ji hlásí jako ⚠ (writeDocFormat)
         const e = codeEntry(n.code, { doc: it.doc.name, ...(n.args ? { args: n.args } : {}), level: "note" });
         if (!rb.entries.some((x) => x.code === e.code && x.doc === e.doc && x.text === e.text)) rb.add(e);
@@ -478,18 +493,29 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   if (req.resume) rb.code("session.history");
   let sentEntries = 0;
   let sentFiles = 0;
+  // L5: živá relace – dokument záložky relace dovnitř, po každé operaci změna ven (cli/live-run.ts)
+  let live: LiveRun | null = null;
+  if (req.live) {
+    try {
+      live = await liveAttach(req.live, ws, rb);
+    } catch (e) {
+      post({ t: "failed", id, error: errText(e) });
+      return;
+    }
+  }
   const hooks: RunHooks = {
     opStart(line, op) {
       post({ t: "op-start", id, line, op });
       applyFault(st, "op");
     },
-    opEnd(line, op, ms) {
+    opEnd(line, op, ms, cur) {
       const files = writtenList();
       const mem = memorySample();
       publishWasmHeap(st.init.memSab, mem.heapMB);
       post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: files.slice(sentFiles), mem });
       sentEntries = rb.entries.length;
       sentFiles = files.length;
+      live?.sync(cur);
     },
   };
   // průběh po prvcích z jádra (ne „start“ – ten klient hlásí sám u každé dlouhé operace)
@@ -500,7 +526,9 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // listy výkresů spočítané v běhu (`výkres export pdf dokument`) převezme `--formats pdf` téhož dokumentu (jen v tomto běhu)
   const closeSheets = sheetCacheScope();
   try {
-    await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume }, hooks);
+    await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
+    if (live) await live.finish();
+    live = null;
     const fin = await finishRun(ws, host, rb, { formats: req.formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict }, hooks);
     if (sink instanceof CliFileSink) for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
     // pojistka přísného režimu: ⚠/✗ v přísném úseku z jakékoli cesty, kterou smyčka nezastavila, je STOP (hlavička, JSON
@@ -516,6 +544,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     const session = req.saveSession ? ws.save() : undefined;
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {
+    if (live) await live.finish().catch(() => undefined);
     closeSheets();
     stopProgress();
   }

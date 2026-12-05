@@ -13,6 +13,7 @@ textový příkaz: díra D [hloubka H [dno ploché | hrot 118]|skrz [obousměrn�
  • csDiameter – číslo [mm], např. csDiameter=12,5 · nepovinné – průměr kuželového zahloubení · text: kuželové D2
  • csAngle – číslo [°], např. csAngle=12,5 · nepovinné – vrcholový úhel kuželového zahloubení (90) · text: kuželové D2 A
  • thread – text, např. thread="…" · nepovinné – závit (M8, M18×1,5) · text: závit M8
+ • threadClass – text, např. threadClass="…" · nepovinné – toleranční třída závitu ISO 965 (výchozí 6H) · text: závit M8 třída 6H
  • tapDrill – výčet table|minor|custom · nepovinné – vrták závitové díry: table = z tabulky (M8 → 6,8), minor = jádro D1 podle ISO 965-1 (M8 → 6,647), custom = vrtá se diameter · text: (bez volby) | jádro | vrták N | díra 6,647 závit M8
  • threadDepth – číslo [mm], např. threadDepth=12,5 · nepovinné – užitečná délka závitu · text: hloubka-závitu T
  • head – výčet counterbore|countersink · nepovinné – zahloubení závitové díry (kind=tapped): counterbore = válcové cbDiameter × cbDepth, countersink = kuželové csDiameter / csAngle – zahloubení + vrták + závit · text: zahloubení D2 H2 závit M8 | kuželové D2 závit M8
@@ -54,7 +55,7 @@ prvek nápověda <typ> vypíše všechna pole typu pro „prvek <typ> klíč=hod
  • shell (Skořepina): text ✓ · jen prvek: thicknesses, outward
  • pattern (Pole): text ✓ · jen prvek: skip, spacingMode, stagger, geometryOnly, featureIds, symmetric, equalSpacing, radial, sketchId, align, margin, layout
  • mirror (Zrcadlení): text ✓ · jen prvek: keepOriginal, featureIds
- • import (Import): bez textového příkazu · jen prvek: fileName, format, data
+ • import (Import): bez textového příkazu · jen prvek: fileName, format, data, ref
  • sweep (Tažení): bez textového příkazu · jen prvek: profileId, pathId, mode, frenet, guideId, twist, twistTurns, thin, circleRadius, keepNormal, transition, scaleEnd
  • loft (Šablonování): bez textového příkazu · jen prvek: sketchIds, ruled, mode, guideIds, centerlineId, closed, smooth, startCond, endCond, startDir, endDir, startLen, endLen, thin, startPoint, endPoint
  • draft (Úkos): text ✓ · jen prvek: planeDef, tangentChain
@@ -76,7 +77,7 @@ prvek nápověda <typ> vypíše všechna pole typu pro „prvek <typ> klíč=hod
  • datumAxis (Osa): bez textového příkazu · jen prvek: def, length
  • datumPoint (Bod): bez textového příkazu · jen prvek: ref
  • csys (Souřadný systém): bez textového příkazu · jen prvek: origin, xDir, zDir, size
-rozšíření (86): prvek nápověda <id> – např. prvek nápověda sheet.bend
+rozšíření (87): prvek nápověda <id> – např. prvek nápověda sheet.bend
 společná pole všech prvků: name, suppressed, body
 hledání v návodu, příkazech a příručce: nápověda hledat <slova> (např. nápověda hledat záložky) · tahák pro agenty: nápověda tahák
 

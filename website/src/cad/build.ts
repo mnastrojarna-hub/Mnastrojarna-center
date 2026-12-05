@@ -2,14 +2,14 @@
  * Stavba modelu z historie prvků nad jádrem OpenCascade (replicad).
  * Běží ve web workeru (prohlížeč) i v Node (testy). Předpokládá zavolané setOC().
  */
-import { tr } from "./i18n";
+import { cadLocale, tr } from "./i18n";
 import { hostFont } from "./host-assets";
 import * as r from "replicad";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
 import { compositionOf, describeCheck, isValidShape, sameSignature, signatureOf, solidsVolume, type ShapeCheck, type ShapeSignature } from "./check";
-import { beginFeatureOps, carryHealth, emptyResultCause, flagInvalidBody, invalidLeadText, invalidSince, opChainOf, verifyEffectOnly, verifyResult } from "./shape-health";
+import { beginFeatureOps, carryHealth, emptyResultCause, flagInvalidBody, badParts, invalidLeadText, invalidSince, opChainOf, verifyEffectOnly, verifyResult } from "./shape-health";
 import { FEATURE_CHECK_FACES, FINAL_CHECK_FACES, effectOf, resultTypeError, settleBodyChecks, type Composition, type EffectOp } from "./feature-levels";
 import { deleteFaces, offsetFaces, pushPull, ribTool, springSolid, thickenFaces, vertexPositions } from "./direct";
 import { getExt } from "./ext/index";
@@ -19,18 +19,19 @@ import { resolvePicks } from "./pick-sigs";
 import { countFaces, importBody, wasmMB } from "./formats/kernel-import";
 import { perfMark } from "./perf-log";
 import { missingBlobs } from "./blobs";
-import { BIG_FACES, meshMetrics, meshParams, quickDiag } from "./mesh-budget";
+import { BIG_FACES, meshMetrics, meshParams, quickDiag, withMeshQuality, type MeshQuality } from "./mesh-budget";
 import { threadByName } from "./defaults";
 import { drillFitsThread, fmtDrill, headBelowThread, holeHeadOf, holeKindOf, holeTip, staleHeadOf, tapDrillD, tipAngleOk, type HoleHead } from "./hole-spec";
 import { resolveDoc } from "./params";
 import { entityIndex, planeDefToSketchPlane, pointOf, resolveAxis, resolveDirection, resolvePlaneDef, resolveRef, V, type ResolveCtx } from "./ref-resolve";
-import { planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
+import { datumCycleRef, planeDefLabel, type Extent, type PlaneDef, type Thin } from "./refs";
 import { findLoops, nestLoops, shapeSegs, splinePoints, type Loop, type Seg } from "./sketch";
 import { hasTangents } from "./spline-tangent";
 import { sketchSplineEdge } from "./spline-occ";
-import { noteFeatureWarning, takeFeatureInfo, takeFeatureNoteCode, takeFeatureNotes } from "./feature-notes";
+import { noteFeatureInfo, noteFeatureWarning, takeFeatureInfo, takeFeatureNoteCode, takeFeatureNotes } from "./feature-notes";
+import { refImports, refMeshOf, refMeshInfo, withRefMeshes } from "./ref-mesh";
 import { hiddenGrooveText, threadHelixTool } from "./feat/thread-helix";
-import { pitchNote } from "./thread-spec";
+import { pitchNote, threadClassError } from "./thread-spec";
 import { draftedExtrusion, planeReach, throughLength, tiltCos, wireBounds } from "./extrude-draft";
 import { profileNote } from "./profile-check";
 import { pathEntities } from "./poly-close";
@@ -110,9 +111,35 @@ export function applyMode(body: Shape | null, tool: Shape, mode: BoolMode): Shap
     if (mode === "cut" || mode === "intersect") throw new Error(tr("Není z čeho odebírat – nejdřív vytvořte těleso."));
     return tool;
   }
+  // QA3-B25: volné křivky (šroubovice, 3D křivka) v tělese booleovskou operaci rozbijí (prázdný výsledek) – operace se provede
+  // jen se solidy a plochami, křivky se k výsledku připojí beze změny
+  const loose = looseCurves(body);
+  if (loose.length) {
+    const inSolid = new Set(body.solids.flatMap((x) => x.faces.map((f) => f.hashCode)));
+    const core: Shape[] = [...body.solids, ...(body.faces.filter((f) => !inSolid.has(f.hashCode)) as unknown as Shape[])];
+    if (!core.length) {
+      if (mode === "cut" || mode === "intersect") throw new Error(tr("Není z čeho odebírat – nejdřív vytvořte těleso."));
+      return compoundOf([tool, ...(loose as unknown as Shape[])]);
+    }
+    return compoundOf([applyMode(core.length === 1 ? core[0] : compoundOf(core), tool, mode), ...(loose as unknown as Shape[])]);
+  }
   if (mode === "cut") return body.cut(tool);
   if (mode === "intersect") return body.intersect(tool);
   return body.fuse(tool);
+}
+
+/** hrany tělesa, které nepatří žádné ploše (volné křivky: šroubovice, 3D křivka) */
+function looseCurves(body: Shape): r.Edge[] {
+  if (!(body instanceof r.Compound)) return []; // solid / skořepina volné křivky neobsahují (běžný případ – bez procházení hran)
+  try {
+    const all = body.edges;
+    const faces = body.faces;
+    if (!all.length) return [];
+    const onFace = new Set(faces.flatMap((f) => f.edges.map((e) => e.hashCode)));
+    return all.filter((e) => !onFace.has(e.hashCode));
+  } catch {
+    return [];
+  }
 }
 
 export function bboxDiag(s: Shape) {
@@ -122,8 +149,8 @@ export function bboxDiag(s: Shape) {
 }
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
-type Ctx = { sketches: Map<string, SketchF>; body: Shape | null; features: Feature[] };
-const rctx = (ctx: Ctx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+type Ctx = { sketches: Map<string, SketchF>; body: Shape | null; features: Feature[]; bodies?: [string, Shape][] };
+const rctx = (ctx: Ctx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const planeFrom = (p: { origin: Vec3; normal: Vec3; xDir: Vec3 }) => new r.Plane(p.origin, p.xDir, p.normal);
 
 /** Tenká stěna z uzavřeného profilu: prstenec kolem obrysu (ven / dovnitř / na střed / dvě tloušťky). */
@@ -131,15 +158,28 @@ export function thinDrawing(d: r.Drawing, thin: Thin): r.Drawing {
   const t1 = Math.abs(thin.t1);
   const t2 = Math.abs(thin.t2 ?? thin.t1);
   if (!(t1 > 0)) throw new Error(tr("Tloušťka tenké stěny musí být kladná."));
+  // QA3-U153: vnitřní odsazení větší než polovina nejužšího místa profilu zanikne a „tenká stěna“ by tiše byla plný profil
+  const inner = (t: number) => {
+    let o: r.Drawing | null = null;
+    try {
+      o = d.offset(-t);
+    } catch {
+      o = null;
+    }
+    const ok = (v: number) => Number.isFinite(v) && v > 1e-6; // prázdný obrys má rozsah ±∞ (šířka Infinity)
+    if (!o || !(ok(o.boundingBox.width) && ok(o.boundingBox.height)))
+      throw new Error(tr("Tloušťka stěny dovnitř {0} mm je větší než polovina nejužšího místa profilu – dutina by zanikla a vznikl by plný profil. Zmenšete tloušťku, nebo vypněte Tenkou stěnu (plné vysunutí).", Math.round(t * 1000) / 1000));
+    return o;
+  };
   switch (thin.side) {
     case "one":
       return d.offset(t1).cut(d);
     case "in":
-      return d.cut(d.offset(-t1));
+      return d.cut(inner(t1));
     case "mid":
-      return d.offset(t1 / 2).cut(d.offset(-t1 / 2));
+      return d.offset(t1 / 2).cut(inner(t1 / 2));
     case "two":
-      return d.offset(t1).cut(d.offset(-t2));
+      return d.offset(t1).cut(inner(t2));
   }
 }
 
@@ -152,8 +192,38 @@ export function profileSketch(sk: SketchF, plane: r.Plane, o: { outerOnly?: bool
   const t = o.thin.side === "two" ? (t1 + Math.abs(o.thin.t2 ?? t1)) / 2 : o.thin.side === "mid" ? t1 / 2 : t1;
   let w = sketchPathWire(sk);
   if (shift.some((v) => v)) w = w.translate(shift) as r.Wire;
+  // QA3-B17: jediná úsečka (nebo přímý řetězec úseček) – rovinu odsazení jádro z jedné přímky neurčí (offset2D vrátí
+  // prázdný tvar → „prázdné těleso“). Pás se postaví přímo v rovině skici: obdélník délka × tloušťka na zvolené straně
+  // (Ven = po normále roviny × směr úsečky), rovné konce (očekávání testera: hranol 12 × 1 × 60 = 720 mm³).
+  const straight = straightWire(w);
+  if (straight) {
+    const [p0, p1] = straight.map((q) => new r.Vector(q));
+    const dir = p1.sub(p0).normalized();
+    const n = new r.Vector(plane.zDir).cross(dir).normalized();
+    const t2 = Math.abs(o.thin.t2 ?? t1);
+    const [a, b] = o.thin.side === "one" ? [t1, 0] : o.thin.side === "in" ? [0, t1] : o.thin.side === "mid" ? [t1 / 2, t1 / 2] : [t1, t2];
+    const P = (q: r.Vector, k: number) => q.add(n.multiply(k));
+    const pts = [P(p0, a), P(p1, a), P(p1, -b), P(p0, -b)];
+    const rect = r.assembleWire(pts.map((q, i) => r.makeLine(q, pts[(i + 1) % 4])));
+    return new r.Sketch(rect, { defaultOrigin: plane.origin, defaultDirection: plane.zDir });
+  }
   const ow = w.offset2D(t, "arc");
   return new r.Sketch(ow, { defaultOrigin: plane.origin, defaultDirection: plane.zDir });
+}
+
+/** Krajní body drátu, jsou-li všechny jeho hrany úsečky na jedné přímce (jinak null). */
+function straightWire(w: r.Wire): [Vec3, Vec3] | null {
+  const es = w.edges;
+  if (!es.length || es.some((e) => e.geomType !== "LINE")) return null;
+  const pts = es.flatMap((e) => [vec(e.startPoint), vec(e.endPoint)]);
+  const a = pts[0];
+  let b = a;
+  for (const p of pts) if (V.len(V.sub(p, a)) > V.len(V.sub(b, a))) b = p;
+  const L = V.len(V.sub(b, a));
+  if (L < 1e-9) return null;
+  const u = V.mul(V.sub(b, a), 1 / L);
+  for (const p of pts) if (V.len(V.cross(V.sub(p, a), u)) > 1e-6) return null;
+  return [a, b];
 }
 
 /** Tělesa složeného tvaru (po booleovské operaci může vzniknout více kusů). */
@@ -457,6 +527,10 @@ function revolvedAlongAny(profile: [number, number][], dir: Vec3, at: Vec3): Sha
 
 /** Všechny díry prvku (více poloh), s ukončením slepá / skrz / k dalšímu / k ploše. */
 function holeTools(f: HoleF, ctx: Ctx, strict = false): Shape {
+  // R11 (vlna 24, kolo 4 – OPP1-8): třída závitu díry zadaná vlastností (upravit … threadClass=, JSON) prochází stejnou
+  // validací ISO 965 jako příkaz díra / závit – „9Z“ je chyba prvku, ne popis „M8-9Z“ na výkrese
+  const ce = f.kind === "tapped" && f.threadClass?.trim() ? threadClassError(f.threadClass.trim(), true) : null;
+  if (ce) throw new Error(ce);
   const rc = rctx(ctx);
   const body = ctx.body;
   const pts: Vec3[] = f.points?.length ? f.points.map((p) => pointOf(rc, p, tr("bod díry"))) : [f.position];
@@ -517,7 +591,7 @@ export function threadProfile(t: { d: number; pitch: number }, length: number, i
   return pts;
 }
 
-export const THREAD_HINT = "zadejte M2 až M48, hrubé nebo jemné stoupání (např. M18×1,5)";
+export const THREAD_HINT = "zadejte M2 až M100, hrubé nebo jemné stoupání (např. M18×1,5); jiný průměr se stoupáním (M110×3)";
 
 /**
  * Modelovaný závit: soustružené V-drážky (vizuálně i hmotnostně odpovídá závitu), nebo s `helix` skutečná šroubovice
@@ -661,6 +735,9 @@ function revolveTool(f: RevolveF, ctx: Ctx): Shape {
   const plane = planeOf(sk.plane);
   const ax = resolveAxis(rc, f.axisDef, sk, f.axis);
   const prof = () => profileSketch(sk, plane, { thin: f.thin });
+  // A4: úhel mimo (0; 360] se tiše neořezává (−360 dříve dalo 0,01° a jiný objem) – odmítnout s vysvětlením
+  for (const [w, a] of [[tr("Úhel"), f.angle], [tr("Úhel (směr 2)"), f.angle2 ?? 0]] as const)
+    if (!Number.isFinite(a) || a < 0 || a > 360) throw new Error(tr("{0} rotace {1}° je mimo rozsah 0–360° – pro opačný směr použijte volbu Směr nebo jinou osu.", w, a));
   const a1 = Math.max(0.01, Math.min(360, f.angle || 360));
   const rev = (dir: Vec3, angle: number) => prof().revolve(dir, { origin: ax.origin, angle }) as Shape;
   let s = rev(ax.dir, a1);
@@ -834,6 +911,19 @@ export function cachedSteps(input: CadDoc): { n: number; shapes: Shape[]; status
  * `opts.preferActive`: po stavbě přepne aktivní těleso na `doc.activeBody` (jen pro zobrazení v editoru dílu – aktivní těleso je
  * ve výsledném složeném tvaru první, takže indexy jeho ploch a hran souhlasí s tím, co prvky ukládají). Komponenty sestav se staví bez toho.
  */
+/**
+ * QA2-01: starší skica založená na pomocné rovině nesla jen pevnou kopii roviny (popisek = název roviny, stejný počátek
+ * a normála jako uložená rovina). Takovou skicu svážeme s rovinou, aby po změně rodiče následovala.
+ */
+function legacyDatumDef(f: SketchF, features: Feature[], i: number): PlaneDef | undefined {
+  const p = f.plane;
+  if (p.kind !== "custom" || !p.label) return undefined;
+  const same = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1e-6;
+  const d = features.slice(0, i).find((x) => x.type === "datum" && x.name === p.label);
+  if (!d || d.type !== "datum" || !same(d.origin, p.origin) || !same(d.normal, p.normal)) return undefined;
+  return { kind: "datum", featureId: d.id };
+}
+
 export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { preferActive?: boolean; onProgress?: BuildProgressFn; noCache?: boolean } = {}): Promise<{ body: Shape | null; status: FeatureStatus[]; paramErrors: string[]; resolved: Resolved; bodies: NamedBody[] }> {
   const { doc, errors: paramErrors } = resolveDoc(input);
   // chybějící data importu (dorazí s dalším požadavkem) – selhaný import se nesmí zapamatovat pro tentýž dokument
@@ -861,7 +951,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     bodySig = signatureOf(body);
   };
   const shapeOfBody = (name: string): Shape | null => (name === activeName ? body : (others.get(name) ?? null));
-  const ctxOf = (): Ctx => ({ sketches, body, features });
+  // QA3-B01: všechna tělesa v pořadí složeného tvaru (aktivní první) – odkazy na entity neaktivních těles
+  const ctxOf = (): Ctx => ({ sketches, body, features, ...(others.size ? { bodies: [...(body ? [[activeName, body] as [string, Shape]] : []), ...others] } : {}) });
   /** složení tělesa před právě stavěným prvkem (prvek může původní těleso spotřebovat – měří se před stavbou) */
   let compBefore: Composition | null = null;
   /** Dokončení prvku: kontrola, že se operace projevila a že výsledek je platné objemové těleso → ✓ / ⚠ / ✗. */
@@ -911,6 +1002,12 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       noEffect = (noEffect && v.shape === next) || !!v.noEffect;
       valid = v.check.valid;
       expected = v.expected;
+      // Q-B01 / Q-X1: skořepina s neplatným výsledkem (typicky stěny s úkosem a zaoblenými rohy – odsazení se v rozích neprotne
+      // přesně) se odmítne s vysvětlením; těleso zůstane v posledním platném stavu (dřív ⚠ s obecnou hláškou o tečnosti profilu)
+      if (f.type === "shell" && valid === false && !invalidSince(body)) {
+        const bad = badParts(next);
+        throw new Error(tr("Skořepina tloušťky {0} mm by dala neplatné těleso{1} – prvek odmítnut, těleso zůstává v posledním platném stavu. Jádro neumí přesně odsadit stěny tohoto tvaru (typicky úkos spolu se zaoblenými rohy nebo poloměr menší než tloušťka): zkuste menší tloušťku, ostré rohy a zaoblení až po skořepině, nebo skořepinu bez úkosu.", Math.abs(f.thickness), bad.length ? ` (${bad.join("; ")})` : ""));
+      }
     } else {
       carryHealth(body, next); // bez kontroly platnosti: těleso neplatné už před prvkem takové zůstává
       if (changing && sig) {
@@ -925,15 +1022,19 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     const comp = compositionOf(next);
     const typeError = resultTypeError(f.type === "ext" ? { ...f, solidExt: !!getExt(f.ext) && getExt(f.ext)!.tab !== "surface" } : f, compBefore, comp);
     if (typeError) throw new Error(typeError);
+    // QA3-B28: objemové těleso se záporným objemem = obrácená orientace z jádra; nikdy ho nepotvrdit jako úspěch
+    if (changing && sig && comp.solids > 0 && Number.isFinite(sig.volume) && sig.volume < -1e-6) throw new Error(tr("Operace by dala těleso se záporným objemem ({0} mm³ – jádro obrátilo orientaci tělesa) – prvek odmítnut, těleso zůstává v posledním platném stavu. Zkuste opačný směr nebo jinou tloušťku.", sig.volume.toFixed(3).replace(".", ",")));
     bodySig = sig;
     const notes = takeFeatureNotes(); // přiblížení / nedosažená návaznost ohlášené stavitelem (feature-notes.ts)
     let warnCode = takeFeatureNoteCode(); // kód hlášky stavitele (thread.tip-tangent …) – protokol ho použije místo feature.warning
     notes.push(profileNote(f, sketches, false)); // vada profilu skici (křížení, mezera, překryv…) – profile-check.ts
     if (notes.some(Boolean)) warning = [warning, ...notes].filter(Boolean).join(" ");
     const levels: Pick<FeatureStatus, "effect" | "body"> = { body: { ...comp, valid: changing && sig && sig.faces <= FEATURE_CHECK_FACES ? valid : null, ...(changing && sig && sig.faces <= FEATURE_CHECK_FACES ? {} : { why: changing ? ("feature-faces" as const) : ("feature-none" as const) }) } };
-    const v0 = body ? (sigBefore?.volume ?? NaN) : 0;
+    // QA3-U17: plášť / plochy → objemové těleso (Uzavřít do tělesa): „objem“ pláště není objem tělesa – účinek = nové těleso
+    const becameSolid = !!body && compBefore?.solids === 0 && comp.solids > 0;
+    const v0 = body && !becameSolid ? (sigBefore?.volume ?? NaN) : 0;
     if (changing && sig && Number.isFinite(sig.volume) && Number.isFinite(v0)) {
-      const op: EffectOp = !body ? "new" : chain?.kind === "Cut" ? "cut" : chain?.kind === "Fuse" ? "add" : chain?.kind === "Common" ? "intersect" : "modify";
+      const op: EffectOp = !body || becameSolid ? "new" : chain?.kind === "Cut" ? "cut" : chain?.kind === "Fuse" ? "add" : chain?.kind === "Common" ? "intersect" : "modify";
       levels.effect = effectOf(op, sig.volume - v0, op === "cut" || op === "add" ? chain!.tool : undefined, v0);
       if (expected !== undefined) levels.effect.expected = expected;
       // malý úběr / přídavek proti velkému nástroji, který přesná kontrola průnikem potvrdila (nebo operace bez příznaku vady), není „žádný“
@@ -1064,19 +1165,21 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       if (custom) {
         // „nové těleso“: odkazy polohy / osy (na střed plochy F8, osa hrana E3) se řeší na tělese před prvkem, ne na prázdném novém
         const refBody = startedNew ? (others.get(startedNew.name) ?? null) : undefined;
-        const out = await custom(f, { body, sketches, features, tools, index: i, doc, warn: (m) => pickWarn.push(m), ...(refBody ? { refBody } : {}) });
+        const bl = ctxOf().bodies;
+        const out = await custom(f, { body, sketches, features, tools, index: i, doc, warn: (m) => pickWarn.push(m), ...(refBody ? { refBody } : {}), ...(bl ? { bodies: bl } : {}) });
         if (out !== null && out !== undefined) next = out;
         body = finish(f, next);
         continue;
       }
       switch (f.type) {
         case "sketch": {
-          if (!f.planeDef) {
+          const pd = f.planeDef ?? legacyDatumDef(f, doc.features, i);
+          if (!pd) {
             sketches.set(f.id, f);
             break;
           }
           try {
-            const plane = planeDefToSketchPlane(rctx(ctxOf()), f.planeDef, planeDefLabel(f.planeDef));
+            const plane = planeDefToSketchPlane(rctx(ctxOf()), pd, f.planeDef ? planeDefLabel(pd) : f.plane.kind === "custom" ? f.plane.label : undefined);
             const sk: SketchF = { ...f, plane };
             sketches.set(f.id, sk);
             features[i] = sk;
@@ -1089,6 +1192,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
         }
         case "datum": {
           if (f.planeDef) {
+            const cyc = datumCycleRef(features, f.id, f.planeDef);
+            if (cyc) throw new Error(tr("Cyklický odkaz: rovina „{0}“ nesmí odkazovat na sebe ani na pozdější prvek „{1}“ – zvolte prvek výše ve stromu.", f.name, cyc));
             const p = resolvePlaneDef(rctx(ctxOf()), f.planeDef);
             features[i] = { ...f, origin: p.origin, normal: p.normal, xDir: p.xDir };
             resolved.datums[f.id] = p;
@@ -1097,6 +1202,13 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           break;
         }
         case "import": {
+          if (f.ref) {
+            // A5 (w24r4): referenční síť – bez převodu na těleso; síť přidá buildDoc do výsledku, tady jen výsledek prvku
+            const rm = refMeshOf(f);
+            noteFeatureInfo(refMeshInfo(rm), { refMesh: rm.triangles, closed: rm.closed, ms: rm.ms });
+            next = body;
+            break;
+          }
           const s = await importBody(f);
           next = body ? body.fuse(s) : s;
           break;
@@ -1249,6 +1361,8 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           if (!body) throw new Error(tr("Není co zrcadlit."));
           const origin: Vec3 = f.plane === "YZ" ? [f.offset, 0, 0] : f.plane === "XZ" ? [0, f.offset, 0] : [0, 0, f.offset];
           const mirrored = (s: Shape) => (f.planeDef ? s.clone().mirror(planeFrom(resolvePlaneDef(rctx(ctxOf()), f.planeDef))) : s.clone().mirror(f.plane, origin)) as Shape;
+          // QA3-B18: „Vybrané prvky“ bez výběru není „celé těleso“ – vyžádat výběr
+          if (f.featureIds && !f.featureIds.length) throw new Error(tr("Zrcadlení „Vybrané prvky“: nevybrán žádný prvek – zaškrtněte prvky k zrcadlení, nebo zvolte Celé těleso."));
           if (f.featureIds?.length) {
             // zrcadlení jen vybraných prvků: zrcadlí se jejich nástrojová tělesa a uplatní stejnou operací (přidat / odebrat)
             let acc: Shape = body;
@@ -1262,6 +1376,22 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
           }
           const m = mirrored(body);
           next = f.keepOriginal ? body.fuse(m) : m;
+          // RPL-05_telesa (kolo 6): zrcadlený celek souměrného dílu zaplní dřívější díry – nikdy tiše (⚠ u zrcadlení, ne až kontrolou děr)
+          if (f.keepOriginal) {
+            const filled: string[] = [];
+            for (const [id, t] of tools) {
+              const ff = features.find((x) => x.id === id);
+              if (!ff || ff.type !== "hole" || t.mode !== "cut" || filled.length >= 5) continue;
+              try {
+                const before = r.measureVolume(body.clone().intersect(t.tool.clone()) as Shape);
+                const after = r.measureVolume(next.clone().intersect(t.tool.clone()) as Shape);
+                if (after - before > Math.max(0.5, 0.01 * r.measureVolume(t.tool))) filled.push(ff.name);
+              } catch {
+                /* průnik nešel spočítat – bez hlášky */
+              }
+            }
+            if (filled.length) noteFeatureWarning(tr("Zrcadlení celého tělesa zaplnilo díru: {0} (zrcadlený materiál ji překryl – díl je podle roviny souměrný). Zrcadlit jen díru: prvek adv.mirrorFeatures features=\"{1}\" plane={2}.", filled.map((n) => `„${n}“`).join(", "), filled[0], f.plane));
+          }
           break;
         }
         case "ext": {
@@ -1365,10 +1495,15 @@ function expectsChange(f: Feature): boolean {
   return CHANGING_TYPES.has(f.type);
 }
 
-function humanError(e: unknown): string {
+const fmtPt = (v: string) => (Math.round(Number(v) * 1000) / 1000).toLocaleString(cadLocale());
+const curveName = (k: string) => (/circle/i.test(k) ? tr("kružnice nebo oblouk") : /line/i.test(k) ? tr("úsečka") : /ellipse/i.test(k) ? tr("elipsa") : tr("křivka"));
+export function humanError(e: unknown): string {
   if (e instanceof Error && e.message && !/^\d+$/.test(e.message)) {
     if (/deleted/i.test(e.message)) return tr("Vnitřní chyba jádra – zkuste upravit parametry.");
     if (/has not type|is null/i.test(e.message)) return tr("Operace vrátila prázdné těleso – nejčastěji kvůli volným plochám v modelu (sešijte je nebo uzavřete do tělesa) nebo neplatné geometrii.");
+    // QA3-U31: replicad „Point (x,y) not on curve CIRCLE …“ – obrysy skici se dotýkají (nulová tloušťka mezi profily)
+    const pc = /^Point \(([-\d.e]+),\s*([-\d.e]+)\) not on curve (\w+)/i.exec(e.message);
+    if (pc) return tr("Obrys skici nejde složit: v bodě [{0}; {1}] se profily dotýkají nebo na sebe nenavazují ({2}) – mezi nimi by vznikla nulová tloušťka. Profily oddělte (mezera), nebo je spojte do jednoho obrysu (oříznutím).", fmtPt(pc[1]), fmtPt(pc[2]), curveName(pc[3]));
     return e.message;
   }
   return tr("Operaci nelze provést s těmito parametry (např. příliš velký poloměr zaoblení nebo neplatná geometrie).");
@@ -1382,13 +1517,28 @@ const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(),
 const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyMeshData(x.mesh) : null, vertices: x.vertices?.slice(), status: x.status.map((s) => ({ ...s })), body: x.body ? (x.body.clone() as Shape) : null });
 
 /** `opts.light`: lehká komponenta sestavy (díl velké sestavy STEP) – hrubší síť, objem a plocha ze sítě, bez kontroly platnosti */
-export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean } = {}): Promise<DocResult> {
+export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean; quality?: MeshQuality } = {}): Promise<DocResult> {
   const t0 = Date.now();
-  const key = JSON.stringify([doc.features, doc.variables ?? null, doc.bindings ?? null, doc.configs ?? null, doc.activeConfig ?? null, doc.material, doc.kind ?? "part", doc.activeBody ?? null, opts.tolerance ?? null, opts.light ?? null]);
+  const key = JSON.stringify([doc.features, doc.variables ?? null, doc.bindings ?? null, doc.configs ?? null, doc.activeConfig ?? null, doc.material, doc.kind ?? "part", doc.activeBody ?? null, opts.tolerance ?? null, opts.light ?? null, opts.quality ?? null]);
   if (lastDocResult?.key === key) return { ...copyDocResult(lastDocResult.res), ms: Date.now() - t0 };
   const { body, status, paramErrors, resolved, bodies } = await buildShape(doc, Infinity, { preferActive: true, onProgress: opts.onProgress });
   opts.onProgress?.({ index: doc.features.length, total: doc.features.length, phase: "mesh" });
-  const sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light });
+  let sr = shapeResult(body, { status, paramErrors, t0, tolerance: opts.tolerance, light: opts.light, quality: opts.quality });
+  // A5 (w24r4): referenční sítě (prvek Import s `ref`) – trojúhelníky do sítě výsledku; bez tělesa metriky ze sítě (přibližné)
+  const refs = refImports(doc.features, status).map((f) => refMeshOf(f));
+  if (refs.length) {
+    const tri = refs.reduce((n, x) => n + x.triangles, 0);
+    const mesh = withRefMeshes(sr.mesh, refs);
+    if (sr.metrics) sr = { ...sr, mesh, metrics: { ...sr.metrics, refMesh: tri } };
+    else {
+      const lo = [0, 1, 2].map((k) => Math.min(...refs.map((x) => x.bbox[0][k]))) as Vec3;
+      const hi = [0, 1, 2].map((k) => Math.max(...refs.map((x) => x.bbox[1][k]))) as Vec3;
+      // objem jen u uzavřených sítí; otevřená síť = objem neurčen (⚠ geom.volume-failed), ne „0“ ani odhad
+      const closed = refs.every((x) => x.volume !== null);
+      const vol = closed ? refs.reduce((v, x) => v + (x.volume ?? 0), 0) : 0;
+      sr = { ...sr, mesh, metrics: { volume: vol, area: refs.reduce((a, x) => a + x.area, 0), bbox: [lo, hi], faces: 0, edges: 0, approx: true, refMesh: tri, ...(closed ? {} : { volumeFailed: true }) } };
+    }
+  }
   // neplatné těleso, které žádný prvek nehlásí (velká tělesa se po prvcích nekontrolují) → varování prvku, u kterého vada vznikla
   if (sr.metrics?.valid === false) flagInvalidBody(doc.features, status, cachedSteps(doc));
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
@@ -1452,7 +1602,7 @@ export function meshArrays(body: Shape, tolerance: number, angular: number) {
 }
 
 /** Síť, hrany, vrcholy a metriky libovolného tělesa (i složeného – např. podsestavy). */
-export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean } = {}): BuildResult & { body: Shape | null } {
+export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; paramErrors?: string[]; t0?: number; tolerance?: number; light?: boolean; quality?: MeshQuality } = {}): BuildResult & { body: Shape | null } {
   const t0 = o.t0 ?? Date.now();
   const status = o.status ?? [];
   const paramErrors = o.paramErrors ?? [];
@@ -1462,7 +1612,7 @@ export function shapeResult(body: Shape | null, o: { status?: FeatureStatus[]; p
   const nFaces = countFaces(body.wrapped, BIG_FACES + 1);
   const big = !!o.light || nFaces > BIG_FACES;
   let tm = Date.now();
-  const mp = big ? meshParams(quickDiag(body), o.light ? 0 : countFaces(body.wrapped), o.light) : { tolerance: meshTolerance(bboxDiag(body)), angular: MESH_ANGULAR };
+  const mp = withMeshQuality(big ? meshParams(quickDiag(body), o.light ? 0 : countFaces(body.wrapped), o.light) : { tolerance: meshTolerance(bboxDiag(body)), angular: MESH_ANGULAR }, o.quality);
   const tol = opts.tolerance ?? mp.tolerance;
   if (big) perfMark("kernel.bounds", Date.now() - tm, { light: o.light ? 1 : 0 });
   tm = Date.now();

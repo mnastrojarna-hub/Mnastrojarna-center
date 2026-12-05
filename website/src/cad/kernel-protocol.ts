@@ -29,7 +29,7 @@ import type { PerfEntry } from "./perf-log";
 /** Požadavek na jádro (dřív `Req` v `cad.worker.ts`). `id` přidělí klient; odpověď nese totéž `id`. */
 export type KernelReq =
   | { id: number; op: "init" }
-  | { id: number; op: "build"; doc: CadDoc }
+  | { id: number; op: "build"; doc: CadDoc; meshQuality?: "draft" | "fine"; /** Q-X9 (w24r4): náhled – rychlá síť a metriky ze sítě (bez přesného objemu a kontroly platnosti) */ light?: boolean }
   /** přísný režim (balík B4): stavba bez sítě – jen výsledek prvků (✓/⚠/✗) přes řetěz mezipaměti stavby */
   | { id: number; op: "check"; doc: CadDoc }
   | { id: number; op: "topology"; doc: CadDoc }
@@ -63,6 +63,8 @@ export type KernelReq =
   | { id: number; op: "measure"; q: MeasureQuery; doc?: CadDoc; density?: number; sources?: { key: string; source: ComponentSource }[] }
   | { id: number; op: "drawing"; doc: CadDoc; meta: DrawingMeta; opts?: Partial<DrawingOptions> }
   | { id: number; op: "refInfo"; doc: CadDoc; ref: Ref }
+  /** odkaz vybraný v náhledu (poslední postavené těleso) převést na těleso před upravovaným prvkem (`doc` oříznutý před prvek) */
+  | { id: number; op: "refRebase"; doc: CadDoc; ref: Ref; point?: [number, number, number] }
   | { id: number; op: "planeDef"; doc: CadDoc; def: PlaneDef }
   | { id: number; op: "datumGfx"; doc: CadDoc }
   | { id: number; op: "pickSigs"; doc: CadDoc; feature: Feature }
@@ -80,7 +82,7 @@ export type KernelEnvelope = KernelReq & { blobs?: Record<string, Uint8Array> };
 export type KernelArgs<K extends KernelReqOp> = Omit<Extract<KernelReq, { op: K }>, "id">;
 
 /** výsledek `topology`: plochy a hrany pro výběr pravidlem, obálka, míry a tělesa dílu */
-export type TopologyResult = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; metrics: NonNullable<BuildResult["metrics"]>; /** tělesa dílu (aktivní první) s rozsahy indexů ploch a hran */ bodies?: BodyInfo[] };
+export type TopologyResult = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; metrics: NonNullable<BuildResult["metrics"]>; /** tělesa dílu (aktivní první) s rozsahy indexů ploch a hran */ bodies?: BodyInfo[]; /** R4O1-20: víc těles – obálka aktivního tělesa (pravidla stran nad jeho plochami) */ activeBbox?: [Vec3, Vec3] };
 
 /** výsledek `stepSplit`: díly sestavy STEP s otiskem dat (`id`); `null` = soubor není sestava */
 export type StepSplitResult = (Omit<StepSplit, "parts"> & { parts: (SplitPart & { id: string })[] }) | null;
@@ -113,6 +115,7 @@ export interface KernelResults {
   measure: MeasureReport;
   drawing: DrawingResult & { smart?: SmartDims };
   refInfo: { geo: Geo | null; sig: Sig | null; error?: string };
+  refRebase: { ref: Ref } | { error: string };
   planeDef: { plane: ResolvedPlane | null; error?: string };
   datumGfx: { id: string; gfx: DatumDisplay }[];
   pickSigs: { feature: Feature; changed: boolean; warnings: string[] } | null;

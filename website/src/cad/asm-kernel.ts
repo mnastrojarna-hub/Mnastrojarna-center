@@ -4,12 +4,14 @@
  */
 import { tr } from "./i18n";
 import * as r from "replicad";
-import { flattenAssembly, MAX_DEPTH, rotMatrix, sourceKey } from "./assembly";
+import { flattenAssembly, MAX_DEPTH, rotMatrix, sourceKey, sourceName } from "./assembly";
 import { springEffective } from "./asm-spring-geom";
 import { buildDoc, buildShape, shapeResult } from "./build";
 import { BIG_FACES } from "./mesh-budget";
 import { missingBlobs } from "./blobs";
 import { subShapes } from "./fastbox";
+import { setAsmShapeBuilder } from "./asm-shape-hook";
+import { pairGap } from "./pair-gap";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 
 type Shape = r.Shape3D;
@@ -146,6 +148,30 @@ export async function assemblyShape(doc: CadDoc, depth = 0): Promise<Shape | nul
   return compoundOf(shapes);
 }
 
+// odvozený díl ze sestavy (GUI-B09): prvek dílu staví sestavu toutéž funkcí jako export
+setAsmShapeBuilder((d) => assemblyShape(d));
+
+/**
+ * Q-B07 (vlna 24): názvy výrobků STEP sestavy podle komponent. OCCT zapíše compound sestavy jako strom výrobků s výchozími
+ * názvy „Open CASCADE STEP translator 8.0 1.k[.j]“ – `k` = pořadí tvaru v compoundu (stejné pořadí a vynechání jako
+ * `assemblyShape`: skryté komponenty a komponenty bez tělesa se přeskočí). Vrací cestu „1“, „1.k“, „1.k.j“ → název.
+ */
+export async function assemblyStepNames(doc: CadDoc, prefix = "1", depth = 0, out = new Map<string, string>()): Promise<Map<string, string>> {
+  if (depth > MAX_DEPTH) return out;
+  if (depth === 0 && doc.name?.trim()) out.set(prefix, doc.name.trim());
+  let k = 0;
+  for (const c0 of doc.components ?? []) {
+    if (c0.hidden) continue;
+    const c = springEffective(c0);
+    const e = await partEntry(sourceKey(c.source), c.source, depth);
+    if (!e.body) continue;
+    const path = `${prefix}.${++k}`;
+    out.set(path, c.name?.trim() || sourceName(c.source));
+    if (c.source.kind === "asm") await assemblyStepNames(c.source.doc, path, depth + 1, out);
+  }
+  return out;
+}
+
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */
 export async function shapeOfDoc(doc: CadDoc): Promise<Shape | null> {
   if (doc.kind === "assembly") return assemblyShape(doc);
@@ -162,7 +188,15 @@ export type Interference = { a: string; b: string; volume: number; aPath?: strin
  * Počty jedné kontroly: dvojice listů, odfiltrované obálkou, přesné průniky, znovupoužité z mezipaměti dvojic, nevyhodnotitelné
  * (booleovská operace selhala – dvojice se jako dřív nehlásí).
  */
-export type InterferenceStats = { pairs: number; culled: number; exact: number; reused: number; undetermined: number };
+export type InterferenceStats = {
+  pairs: number;
+  culled: number;
+  exact: number;
+  reused: number;
+  undetermined: number;
+  /** RES8-XB-VYKON: dvojice, jejichž prázdný průnik prokázala hrubá fáze (sítě s mezí odchylky – pair-gap.ts) bez přesného průniku */
+  meshed?: number;
+};
 
 /* ───── přírůstková kontrola kolizí: mezipaměť dvojic (stav modulu ve vlákně jádra) ───── */
 
@@ -372,7 +406,10 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
  * Kontrola kolizí listových dílů (i uvnitř podsestav), přírůstkově: světové obálky analyticky z lokální obálky dílu (bez kopií
  * těles), síto obálek, přesný průnik jen pro dvojici (díl A, díl B, vzájemná poloha zaokrouhlená na 1e-7), která ještě nebyla
  * spočtená – opakovaná `kolize` a kroky pohybu s tuhými skupinami tak počítají jen dvojice, jejichž vzájemná poloha se změnila.
- * `full` = bez mezipaměti (kontrolní plný výpočet, stejný algoritmus). Výsledek nese `stats` (počty dvojic).
+ * Dvojici s překrytými obálkami nejdřív rozhodne hrubá fáze (pair-gap.ts – sítě s mezí odchylky): prokazatelně oddělená tělesa
+ * mají průnik prázdný a přesný průnik se nepočítá (RES8-XB-VYKON: šnek × šnekové kolo 25 s → 0,1 s na polohu); co hrubá fáze
+ * nerozhodne, spočítá jádro přesně jako dřív. `full` = bez mezipaměti a bez hrubé fáze (kontrolní plný výpočet – samé přesné
+ * průniky). Výsledek nese `stats` (počty dvojic).
  */
 export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?: boolean } = {}): Promise<Interference[] & { stats: InterferenceStats }> {
   const st: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 };
@@ -406,7 +443,13 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
         const rel = relOf(items[i].m, items[j].m);
         const key = `${items[i].key}|${items[j].key}|${rel.key}`;
         let hit = opts.full ? undefined : pairCache.get(key);
-        if (hit === undefined) {
+        if (hit === undefined && !opts.full && pairGap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m)?.separated) {
+          // hrubá fáze (RES8-XB-VYKON): sítě s mezí odchylky prokázaly prázdný průnik – přesný průnik se nepočítá
+          hit = { v: 0 };
+          st.meshed = (st.meshed ?? 0) + 1;
+          if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
+          pairCache.set(key, hit);
+        } else if (hit === undefined) {
           hit = pairVolume(items[i].body, items[j].body, rel.m, tolerance);
           st.exact++;
           if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);

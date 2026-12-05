@@ -12,7 +12,8 @@ import { pitchNote, threadGeometryOf } from "@/cad/thread-spec";
 import { AXIS_KINDS, EXTENT_KINDS, NO_EDGE, NO_FACE, NO_REF, fmtVec, isPlaceholder, type AxisDef, type Direction, type Extent, type Ref } from "@/cad/refs";
 import type { Axis, CadDoc, Feature, Vec3 } from "@/cad/types";
 import { cn } from "@/lib/cn";
-import { AXES, Check, Details, Field, Info, Num, PickInfo, Seg, Vec, selectCls } from "../props";
+import { AXES, Check, Details, ExactVec, Field, Info, Num, PickInfo, Seg, Vec, selectCls } from "../props";
+import { CustomThreadField, ThreadClassField } from "./thread-gui";
 import { DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
 
@@ -38,7 +39,7 @@ function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { l
           {tr("Zadat čísly (naposledy")}{" "}{fmtVec(value)})
         </button>
       ) : (
-        <Vec label={label} value={value} bind={bind} onChange={(v) => set({ position: v })} />
+        <ExactVec label={label} value={value} bind={bind} onChange={(v) => set({ position: v })} />
       )}
     </div>
   );
@@ -97,6 +98,42 @@ function defaultAxisDef(kind: AxisDef["kind"]): AxisDef {
 }
 
 /** Osa modelem (bez os skici): hrana, válcová plocha, dva body, globální osa, pomocná rovina, průsečnice rovin, pomocná osa. */
+/** QA2-05: základní roviny (XY = osa Z souřadnic, XZ = osa Y, YZ = osa X) a pomocné roviny jako odkaz na rovinu – i bez tělesa. */
+const BASE_PLANE_AXIS: [string, Axis][] = [
+  ["XY", "Z"],
+  ["XZ", "Y"],
+  ["YZ", "X"],
+];
+function PlaneQuick({ value, list, onChange }: { value: Ref; list: Feature[]; onChange: (r: Ref) => void }) {
+  const cur = value.kind === "csys" && value.axis ? `b:${value.axis}` : value.kind === "datum" ? `d:${value.featureId}` : "";
+  // TG2-CS-ROVINA: souřadný systém jako rovina = jeho rovina XY
+  const datums = list.filter((x) => (x.type === "datum" || x.type === "csys") && !x.suppressed);
+  return (
+    <select
+      className={selectCls}
+      aria-label={tr("Základní nebo pomocná rovina")}
+      value={cur}
+      onChange={(e) => {
+        const t = e.target.value;
+        if (t.startsWith("b:")) onChange({ kind: "csys", axis: t.slice(2) as Axis });
+        else if (t.startsWith("d:")) onChange({ kind: "datum", featureId: t.slice(2) });
+      }}
+    >
+      <option value="">{tr("… nebo základní / pomocná rovina")}</option>
+      {BASE_PLANE_AXIS.map(([n, a]) => (
+        <option key={n} value={`b:${a}`}>
+          {tr("Rovina {0}", n)}
+        </option>
+      ))}
+      {datums.map((d) => (
+        <option key={d.id} value={`d:${d.id}`}>
+          {d.type === "csys" ? tr("{0} – rovina XY", d.name) : d.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function AxisDefField({ label = tr("Osa"), value, onChange, allowNone, noneLabel = tr("Globální osa X / Y / Z (níže)"), list }: { label?: string; value: AxisDef | undefined; onChange: (a: AxisDef | undefined) => void; allowNone?: boolean; noneLabel?: string; list: Feature[] }) {
   const v = value;
   return (
@@ -132,7 +169,9 @@ export function AxisDefField({ label = tr("Osa"), value, onChange, allowNone, no
       {v?.kind === "twoPlanes" && (
         <>
           <RefField label={tr("1. rovina (plocha / pomocná rovina)")} value={v.a} want="face" onChange={(a) => onChange({ ...v, a })} />
+          <PlaneQuick value={v.a} list={list} onChange={(a) => onChange({ ...v, a })} />
           <RefField label={tr("2. rovina (plocha / pomocná rovina)")} value={v.b} want="face" onChange={(b) => onChange({ ...v, b })} />
+          <PlaneQuick value={v.b} list={list} onChange={(b) => onChange({ ...v, b })} />
         </>
       )}
       {v?.kind === "datum" && <DatumSelect value={v.featureId} types={["datum"]} list={list} placeholder={tr("pomocná rovina")} onChange={(featureId) => onChange({ kind: "datum", featureId })} />}
@@ -153,6 +192,13 @@ function DatumInfo({ doc, ref }: { doc: CadDoc; ref: Ref }) {
           if (r.error) return setText("⚠ " + r.error);
           const g = r.geo;
           if (!g?.point) return setText(null);
+          // TV-039: souřadný systém vypíše výsledné osy X, Y a Z (X ortogonalizovaná vůči Z, Y = Z × X)
+          const cs = ref.kind === "datumPoint" && doc.features.find((f) => f.id === ref.featureId)?.type === "csys" ? g.plane : undefined;
+          if (cs) {
+            const [z, x] = [cs.normal, cs.xDir];
+            const y: [number, number, number] = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+            return setText(tr("souřadný systém: počátek {0} · osa X {1} · osa Y {2} · osa Z {3}", fmtVec(g.point), fmtVec(x), fmtVec(y), fmtVec(z)));
+          }
           setText(`${g.kindLabel ?? ""}: bod ${fmtVec(g.point)}${g.dir ? ` · směr ${fmtVec(g.dir)}` : ""}`.trim());
         },
         () => undefined,
@@ -259,9 +305,12 @@ registerFeatureForm("thread", ({ f, set, b }) => {
       </Field>
       <Field label={tr("Označení (text)")}>
         <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" aria-label={tr("Označení závitu")} value={f.designation} placeholder={tr("např. M18×1,5")} onChange={(e) => set({ designation: e.target.value })} />
-        {!t && f.designation.trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – zadejte M2 až M48, volitelně se stoupáním (M18×1,5).")}</span>}
+        {!t && f.designation.trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – zadejte M2 až M100, volitelně se stoupáním (M18×1,5).")}</span>}
       </Field>
+      {/* U12 / U11 (vlna 24, K11): vlastní závit klikem a třída ISO 965 z nabídky (výchozí 6H vnitřní / 6g vnější) */}
+      <CustomThreadField designation={f.designation} onChange={(designation) => set({ designation })} />
       <Check label={tr("Vnitřní závit (v díře)")} value={!!f.internal} onChange={(v) => set({ internal: v })} />
+      <ThreadClassField internal={!!f.internal} value={f.cls} onChange={(cls) => set({ cls })} />
       <Num label={tr("Délka závitu")} value={f.length} min={0.1} bind={b("length")} onChange={(v) => set({ length: v })} />
       <AxisDirField axis={f.axis} dirDef={f.dirDef} set={set} />
       <PositionField label={tr("Začátek závitu (na ose)")} value={f.position} refValue={f.positionRef} bind={b("position")} set={set} />
@@ -314,7 +363,7 @@ registerFeatureForm("text", ({ f, set, b }) => (
       </div>
     )}
     <RefField label={tr("Střed textu odkazem")} value={f.positionRef} want="point" hint={f.positionRef ? tr("Vymazat = zpět na čísla") : tr("volitelné – bod se promítne do roviny")} onChange={(r) => set({ positionRef: opt(r) })} />
-    {!f.positionRef && <Vec label={tr("Střed textu (v rovině)")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
+    {!f.positionRef && <ExactVec label={tr("Střed textu (v rovině)")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
     <Num label={tr("Natočení")} value={f.angle} suffix="°" bind={b("angle")} onChange={(v) => set({ angle: v })} />
   </>
 ));
@@ -409,6 +458,6 @@ registerFeatureForm("csys", ({ f, doc, set, b }) => (
     <DirectionField label={tr("Osa X (ortogonalizuje se vůči Z)")} value={f.xDir} allowNormal={false} onChange={(d) => set({ xDir: d ?? { kind: "axis", axis: "X" } })} />
     <DatumInfo doc={doc} ref={{ kind: "datumPoint", featureId: f.id }} />
     <Num label={tr("Velikost zobrazení")} value={f.size ?? 50} min={1} bind={b("size")} onChange={(v) => set({ size: v })} />
-    <Info>{tr("Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (definice roviny „Rovnoběžně s plochou“ → odkaz na souřadný systém).")}</Info>
+    <Info>{tr("Souřadný systém nevytváří geometrii. Jeho počátek lze použít jako bod („Pomocný bod“), osu Z jako osu („Pomocná osa“) a rovinu XY jako rovinu skici (Skica → „… – rovina XY“, v definici roviny „Pomocná rovina“ nebo v konzoli skica rovina \"Souřadný systém 1\").")}</Info>
   </>
 ));

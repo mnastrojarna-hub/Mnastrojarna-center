@@ -7,10 +7,12 @@
 import { extPlane, extPoint, hasPlaneDef } from "./place";
 import { hostFont } from "../host-assets";
 import { tr } from "../i18n";
+import { noteFeatureInfo } from "../feature-notes";
 import * as r from "replicad";
 import { planeOf, sketchDrawing, sketchPathWire } from "../build";
 import { findLoops, loopPolygon, nestLoops, pointInPolygon } from "../sketch";
 import type { BoolMode, CadDoc, Feature, PlaneName, Vec2, Vec3 } from "../types";
+import type { Ref } from "../refs";
 import { hasExtTool, registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
 
 type OC = any; // eslint-disable-line
@@ -294,11 +296,17 @@ registerExt({
  */
 export function mirrorCandidates(doc: Pick<CadDoc, "features">, featureId: string): Feature[] {
   const idx = doc.features.findIndex((x) => x.id === featureId);
-  return doc.features.slice(0, idx < 0 ? doc.features.length : idx).filter((x) => x.type !== "sketch" && x.type !== "datum" && (x.type !== "ext" || hasExtTool(x)));
+  return doc.features.slice(0, idx < 0 ? doc.features.length : idx).filter((x) => !NO_TOOL.has(x.type) && (x.type !== "ext" || hasExtTool(x)));
 }
 
 /** prvky bez geometrie – těleso nezakládají */
 const NO_GEOMETRY = new Set<Feature["type"]>(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
+/**
+ * MIRROR-05: vestavěné prvky, které nástrojové těleso neukládají (stavba je počítá přímo z tělesa – zaoblení, skořepina,
+ * zrcadlení, pole…). V nabídce Zrcadlit prvky je nenabízet a náhled „Všechny“ je nesmí počítat (dřív „Zahrne: Zrcadlení 1“
+ * a stavba pak odmítla, že nic není).
+ */
+const NO_TOOL = new Set<Feature["type"]>([...NO_GEOMETRY, "import", "fillet", "chamfer", "shell", "draft", "split", "splitBodies", "copyBody", "combine", "transform", "pattern", "pushPull", "offsetFace", "deleteFace", "thicken", "rib", "mirror"]);
 
 /**
  * „Všechny dosavadní prvky“: nástrojová tělesa dřívějších prvků v pořadí historie BEZ prvků, které těleso zakládají (operace
@@ -307,14 +315,39 @@ const NO_GEOMETRY = new Set<Feature["type"]>(["sketch", "datum", "datumAxis", "d
  */
 export function mirrorAllIds(ctx: Pick<ExtBuildCtx, "doc" | "index" | "tools">): string[] {
   const out: string[] = [];
+  const base: string[] = [];
   let geometry = false;
   for (const f of ctx.doc.features.slice(0, ctx.index)) {
     if (f.suppressed || NO_GEOMETRY.has(f.type)) continue;
     const t = ctx.tools.get(f.id);
-    if (t && t.mode !== "new" && geometry) out.push(f.id);
+    if (t) (t.mode !== "new" && geometry ? out : base).push(f.id);
     geometry = true;
   }
-  return out;
+  // MIRROR-05: kromě prvků zakládajících těleso tu nic není (např. jen šablonování) → zrcadlí se ony, stejně jako při ručním
+  // výběru (dřív odmítnuto „bez prvků“, ač ruční výběr téhož prvku kopii vytvořil); dírám ani kapsám tu zaplnění nehrozí
+  return out.length ? out : base;
+}
+
+/** QA3-U14: náhled volby „Všechny dosavadní prvky“ pro formulář – co se zrcadlí a které prvky (zakládající těleso) se vynechají */
+export function mirrorAllPreview(doc: Pick<CadDoc, "features">, featureId: string): { included: string[]; skipped: string[]; copiesBase?: boolean } {
+  const idx = doc.features.findIndex((x) => x.id === featureId);
+  const cand = new Set(mirrorCandidates(doc, featureId).map((x) => x.id));
+  const included: string[] = [];
+  const skipped: string[] = [];
+  const baseTools: string[] = [];
+  let geometry = false;
+  for (const f of doc.features.slice(0, idx < 0 ? doc.features.length : idx)) {
+    if (f.suppressed || NO_GEOMETRY.has(f.type)) continue;
+    const mode = (f as { mode?: string }).mode ?? (f.type === "ext" ? (f.data.mode as string | undefined) : undefined);
+    if (!geometry || mode === "new") {
+      skipped.push(f.name);
+      if (cand.has(f.id)) baseTools.push(f.name);
+    } else if (cand.has(f.id)) included.push(f.name);
+    geometry = true;
+  }
+  // MIRROR-05: jako mirrorAllIds – bez dalších prvků se zrcadlí prvky zakládající těleso
+  if (!included.length && baseTools.length) return { included: baseTools, skipped: skipped.filter((n) => !baseTools.includes(n)), copiesBase: true };
+  return { included, skipped };
 }
 
 /**
@@ -359,7 +392,7 @@ registerExt({
     const origin: Vec3 = plane === "YZ" ? [off, 0, 0] : plane === "XZ" ? [0, off, 0] : [0, 0, off];
     const all = bool(d, "all");
     const list = all ? mirrorAllIds(ctx) : mirrorPickedIds(d, ctx);
-    if (!list.length) throw new Error(all ? tr("Kromě základního tělesa tu nejsou žádné prvky k zrcadlení – celé těleso zrcadlí vestavěné Zrcadlení.") : tr("Vyberte prvky, které se mají zrcadlit (nebo zaškrtněte Všechny)."));
+    if (!list.length) throw new Error(all ? tr("Před zrcadlením tu nejsou žádné prvky s nástrojovým tělesem (vysunutí, rotace, primitiva, díry, tažení, šablonování, text…) – celé těleso zrcadlí vestavěné Zrcadlení.") : tr("Vyberte prvky, které se mají zrcadlit (nebo zaškrtněte Všechny)."));
     let acc = body;
     for (const id of list) {
       const t = ctx.tools.get(id);
@@ -537,6 +570,26 @@ registerExt({
 
 // ---------------- 9. kopule ----------------
 
+/**
+ * Hrana s elipsou → tatáž hrana s přesným racionálním B-splajnem (GeomConvert.CurveToBSplineCurve, parametrizace tan(θ/2)
+ * – přesný kuželosečkový oblouk, ne aproximace); ostatní hrany beze změny. Orientace hrany se zachová.
+ */
+function exactConicEdge(e: r.Edge): r.Edge {
+  if (e.geomType !== "ELLIPSE") return e;
+  const o = oc();
+  const c = o.BRep_Tool.Curve(e.wrapped, 0, 0);
+  const trimmed = new o.Geom_TrimmedCurve(c.returnValue, c.First, c.Last, true, true);
+  const mk = new o.BRepBuilderAPI_MakeEdge(o.GeomConvert.CurveToBSplineCurve(trimmed, o.Convert_ParameterisationType.Convert_TgtThetaOver2));
+  try {
+    if (!mk.IsDone()) return e;
+    const E = mk.Edge();
+    return new r.Edge(e.wrapped.Orientation() === o.TopAbs_Orientation.TopAbs_REVERSED ? o.TopoDS.Edge(E.Reversed()) : E);
+  } finally {
+    mk.delete();
+    trimmed.delete();
+  }
+}
+
 registerExt({
   ext: "adv.dome",
   label: tr("Kopule"),
@@ -578,16 +631,19 @@ registerExt({
     if (!(r.measureVolume(slab.intersect(disc)) > 1e-3 * Math.PI * R * R * e))
       throw new Error(tr("Základna kopule (R {0} mm ve středu plochy) leží celá mimo materiál plochy – nad dírou nebo mimo obrys. Zvětšete poloměr.", Math.round(R * 100) / 100));
     const mode = modeOf(d, "add");
-    /** eliptická kopule: základna (kruh R) ve středu `at`, vrchol ve výšce h ve směru `dir` */
+    /**
+     * eliptická kopule: základna (kruh R) ve středu `at`, vrchol ve výšce h ve směru `dir`. QA3-B20: přesná rotační plocha
+     * (čtvrtelipsa R × h orotovaná kolem osy) – dřív šablonování 10 kružnic dávalo kuželové pásy s odchylkou objemu ~1 %.
+     */
     const capAt = (at: Vec3, dir: Vec3) => {
-      const wires: r.Wire[] = [];
-      const N = 10;
-      for (let k = 0; k < N; k++) {
-        const z = (h * k) / N;
-        const rk = R * Math.sqrt(Math.max(0, 1 - (z / h) ** 2));
-        wires.push(r.assembleWire([r.makeCircle(Math.max(rk, 1e-3), add(at, dir, z), dir)]));
-      }
-      return r.loft(wires, { endPoint: add(at, dir, h) }) as Shape;
+      const xd = norm(Math.abs(dir[0]) < 0.9 ? cross(dir, [1, 0, 0]) : cross(dir, [0, 1, 0]));
+      const pl = new r.Plane(at, xd, cross(xd, dir)); // osa Y roviny = dir
+      const prof = new r.Sketcher(pl).hLineTo(R).ellipseTo([0, h], R, h, 0, false, true).close();
+      // vlna 24 kolo 4 (TV-049, TG2-PRESNA-KONTROLA): plocha rotace ELIPSY se do STEP zapíše, ale čtečka OCCT jí přiřadí
+      // jiný rozsah parametru než křivkám na ploše → po načtení neplatná plocha a chybný objem (kopule zmizí z obálky).
+      // Oblouk elipsy se proto převede PŘESNĚ na racionální B-splajn (GeomConvert, tan(θ/2) – tentýž tvar, objem beze změny)
+      // a teprve pak rotuje; plocha rotace B-splajnu projde zpětným načtením STEP i přesnou kontrolou.
+      return r.revolution(r.makeFace(r.assembleWire(prof.wire.edges.map(exactConicEdge))), at, dir) as Shape;
     };
     if (mode === "intersect") {
       // Průnik = vyklenutí plochy: těleso se ponechá jen pod kopulí s vrcholem v rovině plochy a základnou o h níž; materiál
@@ -659,7 +715,7 @@ registerExt({
     { key: "faces", label: tr("Válcová plocha"), kind: "faces" },
     { key: "text", label: tr("Text"), kind: "text" },
     { key: "size", label: tr("Výška písma"), kind: "number", min: 0.5, step: 0.5 },
-    { key: "depth", label: tr("Hloubka / výška reliéfu"), kind: "number", min: 0.05, step: 0.1 },
+    { key: "depth", label: tr("Hloubka / výška reliéfu"), kind: "number", min: 0.05, step: 0.1, hint: tr("reliéf: vnější plocha znaků je válcová (R + výška); gravírování: dno znaku je rovinné, hloubka platí ve středu znaku – u širokých znaků je k okrajům mělčí") },
     {
       key: "along",
       label: tr("Směr textu"),
@@ -806,62 +862,77 @@ registerExt({
   ],
   build: (d, ctx) => {
     const body = needBody(ctx, tr("Lem / drážka"));
-    const face = pickFace(body, ids(d, "faces"));
-    if (face.geomType !== "PLANE") throw new Error(tr("Lem a drážku lze vytvořit jen na rovinné ploše."));
+    // TV-051: všechna vybraná čela (dřív jen první – druhý obvod se tiše vynechal, ač byl uložený); plochy z tělesa PŘED prvkem
+    const idx = [...new Set(ids(d, "faces"))];
+    const faces = idx.length ? idx.map((i) => pickFace(body, [i])) : [pickFace(body, [])];
+    if (faces.some((f) => f.geomType !== "PLANE")) throw new Error(tr("Lem a drážku lze vytvořit jen na rovinné ploše."));
     const width = num(d, "width", 3);
     const depth = num(d, "depth", 2);
     const inset = Math.max(0, num(d, "inset"));
     if (!(width > 0 && depth > 0)) throw new Error(tr("Šířka a výška musí být kladné."));
-    const n = norm(V(face.normalAt(face.center)));
-    const c = V(face.center);
-    const xd = norm(Math.abs(n[0]) < 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 1, 0]));
-    const plane = new r.Plane(c, xd, n);
-    // obrys plochy jako 2D polygon v rovině plochy (hrany seřazené do smyčky, křivky vzorkované)
-    const edges = face.outerWire().edges;
-    type E2 = { a: Vec3; b: Vec3; pts: Vec3[] };
-    const segs: E2[] = edges.map((e) => {
-      const nS = e.geomType === "LINE" ? 1 : 16;
-      const pts: Vec3[] = [];
-      for (let k = 0; k < nS; k++) pts.push(V(e.pointAt(k / nS)));
-      return { a: V(e.startPoint), b: V(e.endPoint), pts };
-    });
-    const ordered: Vec3[] = [];
-    const used = new Array(segs.length).fill(false);
-    let cur = segs[0];
-    used[0] = true;
-    ordered.push(...cur.pts);
-    let end = cur.b;
-    for (let step = 1; step < segs.length; step++) {
-      let j = segs.findIndex((sg, i) => !used[i] && near(sg.a, end, 1e-4));
-      let rev = false;
-      if (j < 0) {
-        j = segs.findIndex((sg, i) => !used[i] && near(sg.b, end, 1e-4));
-        rev = true;
-      }
-      if (j < 0) throw new Error(tr("Obrys plochy není uzavřený."));
-      used[j] = true;
-      cur = segs[j];
-      const pts = rev ? [cur.b, ...[...cur.pts.slice(1)].reverse()] : cur.pts;
-      ordered.push(...pts);
-      end = rev ? cur.a : cur.b;
-    }
-    const loc = ordered.map((p) => {
-      const l = plane.toLocalCoords(new r.Vector(p));
-      return [l.x, l.y] as Vec2;
-    });
-    let pen = r.draw(loc[0]);
-    for (const p of loc.slice(1)) pen = pen.lineTo(p);
-    const outline = pen.close();
-    const outerD = inset > 0 ? outline.offset(-inset) : outline;
-    const innerD = outline.offset(-(inset + width));
-    if (!innerD || innerD.boundingBox.width < 1e-6) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
-    const ring = outerD.cut(innerD);
     const groove = str(d, "kind", "lip") === "groove";
-    const tool = ring.sketchOnPlane(plane).extrude(groove ? -depth : depth) as Shape;
+    const tools = faces.map((face) => lipRingTool(face, width, depth, inset, groove));
+    const tool = tools.slice(1).reduce((acc, t) => acc.fuse(t) as Shape, tools[0]);
     setExtTool(ctx, tool, groove ? "cut" : "add");
     return groove ? body.cut(tool) : body.fuse(tool);
   },
 });
+
+/** Prstenec lemu / drážky podél obrysu jedné rovinné plochy (nástroj; vysunutý po normále plochy, drážka proti ní). */
+function lipRingTool(face: r.Face, width: number, depth: number, inset: number, groove: boolean): Shape {
+  const n = norm(V(face.normalAt(face.center)));
+  const c = V(face.center);
+  const xd = norm(Math.abs(n[0]) < 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 1, 0]));
+  const plane = new r.Plane(c, xd, n);
+  // obrys plochy ve 2D v rovině plochy: úsečky přesně, kružnice a oblouky jako PŘESNÉ oblouky (QA3-B21 – dřív 16úhelník),
+  // ostatní křivky vzorkované; hrany seřazené do smyčky
+  const edges = face.outerWire().edges;
+  type Step = { mid?: Vec3; to: Vec3 };
+  type E2 = { a: Vec3; b: Vec3; steps: Step[] };
+  const segs: E2[] = edges.map((e) => {
+    const a = V(e.startPoint);
+    const b = V(e.endPoint);
+    if (e.geomType === "LINE") return { a, b, steps: [{ to: b }] };
+    if (e.geomType === "CIRCLE") return { a, b, steps: [{ mid: V(e.pointAt(0.25)), to: V(e.pointAt(0.5)) }, { mid: V(e.pointAt(0.75)), to: b }] };
+    const steps: Step[] = [];
+    for (let k = 1; k <= 16; k++) steps.push({ to: k === 16 ? b : V(e.pointAt(k / 16)) });
+    return { a, b, steps };
+  });
+  const reversed = (sg: E2): Step[] => sg.steps.map((_, i, all) => ({ mid: all[all.length - 1 - i].mid, to: all.length - 2 - i >= 0 ? all[all.length - 2 - i].to : sg.a }));
+  const path: Step[] = [];
+  const used = new Array(segs.length).fill(false);
+  used[0] = true;
+  path.push(...segs[0].steps);
+  let end = segs[0].b;
+  for (let step = 1; step < segs.length; step++) {
+    let j = segs.findIndex((sg, i) => !used[i] && near(sg.a, end, 1e-4));
+    let rev = false;
+    if (j < 0) {
+      j = segs.findIndex((sg, i) => !used[i] && near(sg.b, end, 1e-4));
+      rev = true;
+    }
+    if (j < 0) throw new Error(tr("Obrys plochy není uzavřený."));
+    used[j] = true;
+    path.push(...(rev ? reversed(segs[j]) : segs[j].steps));
+    end = rev ? segs[j].a : segs[j].b;
+  }
+  const L = (p: Vec3): Vec2 => {
+    const l = plane.toLocalCoords(new r.Vector(p));
+    return [l.x, l.y];
+  };
+  const first = L(segs[0].a);
+  let pen = r.draw(first);
+  path.forEach((st, i) => {
+    const to = i === path.length - 1 ? first : L(st.to);
+    pen = st.mid ? pen.threePointsArcTo(to, L(st.mid)) : i === path.length - 1 ? pen : pen.lineTo(to);
+  });
+  const outline = pen.close();
+  const outerD = inset > 0 ? outline.offset(-inset) : outline;
+  const innerD = outline.offset(-(inset + width));
+  if (!innerD || !(Number.isFinite(innerD.boundingBox.width) && innerD.boundingBox.width >= 1e-6)) throw new Error(tr("Šířka lemu/drážky je větší než plocha – zmenšete ji."));
+  const ring = outerD.cut(innerD);
+  return ring.sketchOnPlane(plane).extrude(groove ? -depth : depth) as Shape;
+}
 
 // ---------------- 13. měřítko v bodě ----------------
 
@@ -958,11 +1029,22 @@ registerExt({
     { key: "feature", label: tr("Prvek (nástroj)"), kind: "feature" },
     MODE_PARAM,
     { key: "offset", label: tr("Posun kopie"), kind: "vec3" },
+    // QA3-U15: posun kliknutím na geometrii – od bodu k bodu (přičte se k posunu výše)
+    { key: "fromRef", label: tr("Posun od bodu"), kind: "point", hint: tr("vrchol, střed hrany, střed plochy… na nástroji / tělese") },
+    { key: "toRef", label: tr("Posun k bodu"), kind: "point", hint: tr("cílové místo – kopie se posune o vektor od bodu k bodu") },
   ],
   build: (d, ctx) => {
     const body = needBody(ctx, tr("Operace s nástrojem"));
     const t = needTool(ctx, str(d, "feature"));
-    const off = vec3(d, "offset");
+    let off = vec3(d, "offset");
+    const from = d.fromRef as Ref | null | undefined;
+    const to = d.toRef as Ref | null | undefined;
+    if ((from && !to) || (!from && to)) throw new Error(tr("Pro posun od bodu k bodu vyberte oba body (nebo oba vyprázdněte)."));
+    if (from && to && ctx.resolvePoint) {
+      const a = ctx.resolvePoint(from);
+      const b = ctx.resolvePoint(to);
+      off = [off[0] + b[0] - a[0], off[1] + b[1] - a[1], off[2] + b[2] - a[2]];
+    }
     const tool = (len(off) > 1e-9 ? t.tool.clone().translate(off) : t.tool.clone()) as Shape;
     return applyMode(body, tool, modeOf(d, "cut"));
   },
@@ -1001,7 +1083,9 @@ registerExt({
   tab: "tools",
   group: "Geometrie",
   big: true,
-  hint: tr("ověří platnost tělesa (OpenCascade BRepCheck); chyby se zobrazí u prvku"),
+  // Q-X3: dvě kontroly, dvě místa – vzájemný odkaz: prvek v historii = rychlá kontrola (BRepCheck) uložená s modelem;
+  // přesná kontrola (odchylka hran od ploch) je odznak platnosti ve stavovém řádku dole
+  hint: tr("ověří platnost tělesa (OpenCascade BRepCheck) a zůstane v historii; přesnou kontrolu (odchylka hran od ploch) spustí odznak platnosti dole pod modelem"),
   make: () => ({ strict: true }),
   params: [{ key: "strict", label: tr("Kontrolovat i geometrii ploch"), kind: "bool", hint: tr("vypnuto = jen topologie (uzavřenost, orientace, návaznost) – rychlejší") }],
   build: (d, ctx) => {
@@ -1009,7 +1093,15 @@ registerExt({
     const geometry = d.strict !== false; // starší dokumenty bez klíče = s geometrií (jako dřív)
     const bad = checkShape(body, geometry);
     if (bad.length) throw new Error(tr("Těleso není platné ({0}): {1}{2}. Zkuste „Sjednotit plochy“ nebo upravte předchozí prvky.", geometry ? tr("topologie i geometrie") : tr("jen topologie"), bad.slice(0, 6).join(", "), bad.length > 6 ? "…" : ""));
-    if (!(r.measureVolume(body) > 0)) throw new Error(tr("Těleso má nulový objem."));
+    // QA3-U20: model jen z ploch / skořepin – nulový objem není vada; plochy prošly kontrolou výše (BRepCheck všech ploch a hran)
+    const solids = body.solids;
+    if (!solids.length) {
+      noteFeatureInfo(tr("Kontrola geometrie: model nemá objemové těleso – zkontrolováno {0} ploch a {1} hran (topologie{2}), bez vady. Objem se u ploch nekontroluje.", body.faces.length, body.edges.length, geometry ? ` ${tr("i geometrie")}` : ""));
+      return body;
+    }
+    if (!solids.every((s) => r.measureVolume(s) > 0)) throw new Error(tr("Těleso má nulový objem."));
+    // MOD-adv.check: výsledek i u tělesa (řádek ✓ prvku a stav ho ukážou – cesta textem i myší stejně); Q-X3: odkaz na přesnou kontrolu
+    noteFeatureInfo(tr("Kontrola geometrie: těles {0}, zkontrolováno {1} ploch a {2} hran (topologie{3}), bez vady. Druh kontroly: rychlá, BRepCheck – přesnou kontrolu (odchylka hran od ploch) spustíte klikem na odznak platnosti dole pod modelem; kontrolu před exportem provede nástroj sám.", solids.length, body.faces.length, body.edges.length, geometry ? ` ${tr("i geometrie")}` : ""));
     return body; // beze změny (null by těleso odstranilo)
   },
 });

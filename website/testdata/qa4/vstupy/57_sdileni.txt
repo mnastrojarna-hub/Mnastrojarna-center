@@ -1,0 +1,5 @@
+nový díl TX4_KostkaOdkaz
+kvádr 14 13 12
+sdílet model odkazem bez omezení
+odkaz
+odkaz ověřit

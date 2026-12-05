@@ -14,14 +14,18 @@ import { stripLineComment } from "../agent-comment";
 import { setNotesSiblings } from "../drawing-notes-rules";
 import { getLang, tr } from "../i18n";
 import { CadCancelled, isCancelled } from "../kernel-client";
-import type { CadDoc, Feature } from "../types";
+import type { CadDoc, CopyOrigin, Feature } from "../types";
+import { sameOrigin } from "../asm-refresh";
 import { fmtNum } from "@/lib/mesh-metrics";
 import { asmStatus, asmStatusOf, staleNotes } from "./asm-status";
 import { CodedError, codeDef, codeText, isCode, type Code } from "./codes";
 import { lintOp } from "./lint";
 import { DrawingTracker } from "./drawing-track";
 import { reportStaleSheets } from "./outputs-ops";
+import { reportStaleLink } from "./share-out";
 import { reportLostRefs } from "./lost-refs";
+import { docMateConflicts, reportMateConflicts } from "./mate-conflicts";
+import { reportMaterialConflicts } from "./bom-notes";
 import { StrictState, type StrictMark } from "./strict";
 import { RunVerifier, verifyKey } from "./verify";
 import { freshenRunDoc } from "./spring-fresh";
@@ -41,7 +45,8 @@ import type { Workspace } from "./workspace";
 /** háčky běhu pro hlídače CLI (průběh, rozpracovaná operace) a přísný režim */
 export type RunHooks = {
   opStart?(line: number | null, op: string): void;
-  opEnd?(line: number | null, op: string, ms: number): void;
+  /** `cur` = rozpracovaný dokument běhu po operaci a jeho záložka (null = nový dokument, ještě bez záložky) – živá relace (CLI --live) */
+  opEnd?(line: number | null, op: string, ms: number, cur?: { doc: CadDoc; tab: string | null }): void;
   /** po každé operaci: záznamy, které operace přidala; true = zastavit běh (přísný režim – STOP zapíše volající) */
   stopAfter?(entries: readonly Entry[], line: number): boolean;
 };
@@ -189,18 +194,22 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         } catch (e) {
           if (isCancelled(e)) throw e;
           failed = true;
-          log.error(op.line, errMessage(e), { code: errorCode(e), doc: runOf(ctx).doc.name });
+          log.error(op.line, errMessage(e), { code: errorCode(e), doc: runOf(ctx).doc.name, ...(e instanceof CodedError && e.level ? { level: e.level } : {}) });
         }
         const added = run.added.slice(addedBefore);
         for (const f of added) if (!featureLine.has(f.id)) featureLine.set(f.id, op.line);
         // 5.2 č. 19 / vlna 22 bod 22g: díl změněný po vložení do sestavy (prvek, číslo, materiál, druh) – komponenta je kopie,
         // změna se do sestavy sama nepromítne; rada = jedna funkce obnovy `sestava obnovit` (asm-refresh.ts)
-        const ins = run.inserted?.get(run.doc.name.trim().toLowerCase());
+        // REG4-1-2 (vlna 24, kolo 6): kopie z řádku vložení, jejíž otisk přesně odpovídá JINÉMU otevřenému dílu téhož názvu
+        // (druhé soukolí „Pastorek m2 z20“), patří tomu dílu – změna tohoto dílu ji nezastará; pak rozhodne sestava (asmWithCopy)
+        const self = run.openNew && !run.tabbed ? undefined : ws.tabs().find((t) => t.active)?.id;
+        const ins0 = run.inserted?.get(run.doc.name.trim().toLowerCase());
+        const ins = ins0 && !ownedElsewhere(ws, run.doc.name, ins0.origin, self) ? ins0.line : undefined;
         const metaChanged = docBefore === run.doc ? [] : partMetaChange(docBefore, run.doc);
         if ((added.length || metaChanged.length) && run.doc.kind !== "assembly" && run.doc.kind !== "draft" && !ws.asm.stack.length) {
           const what = [...(added.length ? [tr("geometrie")] : []), ...metaChanged].join(", ");
           // vložený tímto během (řádek vložení), jinak díl, jehož kopie je v otevřené sestavě (dřívější běh, konzole, --resume)
-          const asmName = ins === undefined ? asmWithCopy(ws, run.doc.name) : undefined;
+          const asmName = ins === undefined ? asmWithCopy(ws, run.doc.name, self) : undefined;
           const once = !rb.entries.some((e) => e.code === "asm.stale-copy" && e.doc === run.doc.name);
           if (once && ins !== undefined) log.coded(op.line, "asm.stale-copy", { doc: run.doc.name, text: tr("díl „{0}“ je v sestavě vložený na řádku {1} jako kopie – v sestavě: sestava obnovit \"{0}\"; změna ({2}) se do sestavy sama nepromítne", run.doc.name, ins, what) });
           else if (once && asmName) log.coded(op.line, "asm.stale-copy", { doc: run.doc.name, text: tr("díl „{0}“ je v sestavě „{1}“ jako kopie – v sestavě: sestava obnovit \"{0}\"; změna ({2}) se do sestavy sama nepromítne", run.doc.name, asmName, what) });
@@ -226,7 +235,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         // popis plochy / oblastní úprava v modelu (vlna 23) mění list výkresu a JSON dokument s listy je přináší – list se
         // vyhodnotí jako po příkazu výkresu (pravidla poznámek, R7)
         if (op.k === "drawingCmd" || ((op.k === "doc" || op.k === "open") && !!runOf(ctx).doc.drawings?.length) || (op.k === "functional" && (op.cmd.kind === "note" || op.cmd.kind === "treatment" || (op.cmd.kind === "clear" && (op.cmd.what === "note" || op.cmd.what === "treatment"))) && !!runOf(ctx).doc.drawings?.length)) draw.add(op.line);
-        hooks.opEnd?.(op.line, label, now() - t0);
+        hooks.opEnd?.(op.line, label, now() - t0, { doc: runOf(ctx).doc, tab: runOf(ctx).openNew && !runOf(ctx).tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null) });
         const fresh = rb.entries.slice(before);
         if (stopOn(fresh, op.line)) break;
         if (hooks.stopAfter?.(fresh, op.line)) break;
@@ -374,7 +383,9 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
           if (isCancelled(e)) throw e;
           return null;
         });
-  hooks.opEnd?.(null, "build", now() - tFinal);
+  // R4O2-13 (vlna 24 r6): rozpracovaný dokument běhu jako po každé operaci – `--live` jinak poslal stav záložky PŘED během
+  // (zápis do záložky je až flush níž) a hostitel na chvíli / natrvalo viděl změnu vrácenou
+  hooks.opEnd?.(null, "build", now() - tFinal, { doc: r.doc, tab: r.openNew && !r.tabbed ? null : (ctx.ws.tabs().find((t) => t.active)?.id ?? null) });
   if (r.changed) {
     try {
       await flush(ctx);
@@ -387,6 +398,7 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
     host.ui?.afterRun?.();
   }
   if (r.openDrawingAfter) host.ui?.openDrawing?.();
+  else if (r.closeDrawingAfter) host.ui?.closeDrawing?.(); // VY-010
   if (res) {
     // výsledek až po výpočtu: ✓ = platné těleso a operace se projevila, ⚠ = zpracováno s výhradou, ✗ = selhalo; u delších prvků
     // čas výpočtu; prvek bez výsledku stavby = ⚠ feature.unverified (nikdy ✓); prvky jiných dokumentů běhu ohlásil `verify` výš
@@ -404,7 +416,11 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
     rb.code("build.failed", { doc: d.name, args: [names] });
   }
   reportStaleSheets(ctx, d, { end: true }); // vydaný list, který změna modelu v běhu zneplatnila – ⚠ drawing.stale (bod 20)
+  await reportStaleLink(ctx, d); // odkaz z běhu, který změny po sdílení předběhly – ⚠ share.stale (vlna 24, R20)
   reportLostRefs(ctx, d, { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null }); // načtený / změněný dokument se ztracenou referencí vazby – ⚠ mate.lost (bod 20, kolo 6)
+  // načtený / změněný dokument s vazbou v konfliktu (Drážka F9+F9 …) – ⚠ mate.in-conflict s důvodem (VER6-SLOT-NACTENI, kolo 10)
+  if (d.kind === "assembly" && d.mates?.length) reportMateConflicts(ctx, d, await docMateConflicts(ctx, d).catch(() => []), { end: true, statusLine: r.lastOp?.k === "status" ? r.lastOp.line : null });
+  if (r.lastOp?.k === "status" && ranAll) reportMaterialConflicts(ctx, d, { end: true, statusLine: r.lastOp.line }); // `stav` na konci: ⚠ material.class-conflict jako `stav` uprostřed (VER-M1-doc)
   // přísný režim i po posledním řádku: ✗/⚠ závěrečné stavby (bez řádku = stav na konci skriptu) zastaví – v konzoli
   // prohlížeče stejně jako v CLI (pojistka cli/job.ts se ptá téže funkce)
   if (ranAll) stopOn(rb.entries.slice(beforeFinal), null);
@@ -441,13 +457,30 @@ function partMetaChange(a: import("../types").CadDoc, b: import("../types").CadD
   return out;
 }
 
-/** otevřená sestava, ve které je kopie dílu `name` (komponenta s otiskem / zdrojem téhož názvu) – ⚠ asm.stale-copy (bod 22g) */
-function asmWithCopy(ws: Workspace, name: string): string | undefined {
+/**
+ * REG4-1-2 (vlna 24, kolo 6): kopie s otiskem `o` patří jinému otevřenému dílu téhož názvu – jeho záložka (ne `self`, záložka
+ * měněného dílu; nový dokument běhu bez záložky = žádná) má přesně tentýž otisk. Obsah záložky `self` se neporovnává: dokument
+ * běhu bývá novější než záložka (zápis až při přechodu, run-doc.ts flush) a prvek se do něj přidává na místě.
+ */
+function ownedElsewhere(ws: Workspace, name: string, o: CopyOrigin, self: string | undefined): boolean {
+  const key = name.trim().toLowerCase();
+  return ws.tabs().some((t) => {
+    if (t.kind !== "part" || t.id === self || t.title.trim().toLowerCase() !== key) return false;
+    const p = ws.docOf?.(t.id);
+    return !!p && sameOrigin(o, p);
+  });
+}
+
+/**
+ * Otevřená sestava, ve které je kopie dílu `name` (komponenta s otiskem / zdrojem téhož názvu) – ⚠ asm.stale-copy (bod 22g).
+ * Kopie jiného stejnojmenného dílu (`ownedElsewhere`, druhé soukolí „Pastorek m2 z20“) se nepočítá (REG4-1-2).
+ */
+function asmWithCopy(ws: Workspace, name: string, self: string | undefined): string | undefined {
   const key = name.trim().toLowerCase();
   for (const t of ws.tabs()) {
     if (t.kind !== "assembly") continue;
     const d = ws.docOf?.(t.id);
-    if (d?.components?.some((c) => c.source.kind === "part" && (c.origin?.part ?? c.source.doc.name).trim().toLowerCase() === key)) return d.name;
+    if (d?.components?.some((c) => c.source.kind === "part" && (c.origin?.part ?? c.source.doc.name).trim().toLowerCase() === key && !(c.origin && ownedElsewhere(ws, name, c.origin, self)))) return d.name;
   }
   return undefined;
 }

@@ -214,15 +214,25 @@ export function parseDims(text: string): DimSpec[] {
 }
 
 /* ───────────────────────── id entit ───────────────────────── */
+/**
+ * Přípona textových id v živé relaci (vlna 24 kolo 5, OPP-2): dva lidé, kteří současně přidají entitu textem do téže skici,
+ * by oba dostali `e3` a slily by se v jednu. Zakladatel relace má id bez přípony, ostatní zapisující písmeno (`e3b`).
+ * Mimo živou relaci null → beze změny.
+ */
+let textIdTag: (() => string) | null = null;
+export function setTextIdTag(fn: (() => string) | null) {
+  textIdTag = fn;
+}
 /** Krátká id (`e1`, `e2`…) pro entity zadané textem: v pořadí vzniku, za nejvyšším `eN` ve skice, bez kolize s jinými id. */
 export function withTextIds(existing: SketchEntity[], added: SketchEntity[]): SketchEntity[] {
   const used = new Set(existing.map((e) => e.id));
-  let n = existing.reduce((m, e) => Math.max(m, Number(/^e(\d+)$/.exec(e.id)?.[1] ?? 0)), 0);
+  const tag = textIdTag?.() ?? "";
+  let n = existing.reduce((m, e) => Math.max(m, Number((textIdTag ? /^e(\d+)[a-z]?$/ : /^e(\d+)$/).exec(e.id)?.[1] ?? 0)), 0);
   return added.map((e) => {
     do n++;
-    while (used.has(`e${n}`));
-    used.add(`e${n}`);
-    return { ...e, id: `e${n}` };
+    while (used.has(`e${n}${tag}`));
+    used.add(`e${n}${tag}`);
+    return { ...e, id: `e${n}${tag}` };
   });
 }
 /** „e1–e4“ pro souvislou řadu, jinak výčet */
@@ -249,7 +259,7 @@ function validKeys(e: SketchEntity): string[] {
   return keys;
 }
 /** český / anglický / německý název bodu → klíč entity (střed úsečky = „mid“, střed kružnice = „center“) */
-function normKey(e: SketchEntity, k: string): string {
+export function normKey(e: SketchEntity, k: string): string {
   const f = fold(k);
   const last = e.type === "polyline" || e.type === "spline" ? `p${e.points.length - 1}` : e.type === "arc" ? "c" : "b";
   if (["stred", "center", "centre", "mitte", "mittelpunkt"].includes(f)) return e.type === "line" ? "mid" : e.type === "point" ? "p" : "center";
@@ -720,11 +730,12 @@ export async function sketchOnPlane(f0: Feature, op: Pick<SketchOnOp, "on" | "of
     where = tr("na ploše F{0}", n) + (rule ? ` (${rule})` : "");
   } else {
     const q = fold(op.on.datum.trim());
-    const datums = doc.features.filter((x) => x.type === "datum");
+    // TG2-CS-ROVINA: i souřadný systém (jeho rovina XY: normála = osa Z, osa X skici = osa X systému)
+    const datums = doc.features.filter((x) => x.type === "datum" || x.type === "csys");
     const hit = ["$last", "posledni", "last", "letzte"].includes(q) ? datums[datums.length - 1] : [...datums].reverse().find((x) => fold(x.name) === q);
     if (!hit) throw new Error(tr("pomocná rovina „{0}“ v dílu není – pomocné roviny: {1}", op.on.datum, datums.map((x) => x.name).join(", ") || tr("žádné (vytvoří ji např. prvek datum)")));
     f.planeDef = { kind: "datum", featureId: hit.id, ...(op.offset ? { offset: op.offset } : {}) };
-    where = tr("na pomocné rovině „{0}“", hit.name);
+    where = hit.type === "csys" ? tr("na rovině XY souřadného systému „{0}“", hit.name) : tr("na pomocné rovině „{0}“", hit.name);
   }
   if (op.offset) where += ` ${op.offset > 0 ? "+" : ""}${fmt(op.offset)} mm`;
   if (op.flip && !("datum" in op.on)) where += tr(" (obráceně)");
@@ -733,6 +744,11 @@ export async function sketchOnPlane(f0: Feature, op: Pick<SketchOnOp, "on" | "of
   const plane: SketchPlane | undefined = r2.resolved?.planes?.[f.id];
   if (!plane) throw new Error(tr("rovinu skice {0} se nepodařilo určit: {1}", where, r2.status.find((s) => s.id === f.id)?.error ?? tr("neznámá chyba")));
   f = { ...f, plane };
-  const desc = plane.kind === "custom" ? tr("počátek {0}, normála {1}, osa X skici {2}", vecText(plane.origin), axisName(plane.normal), axisName(plane.xDir)) : `${plane.name} ${fmt(plane.offset)}`;
+  let desc = plane.kind === "custom" ? tr("počátek {0}, normála {1}, osa X skici {2}", vecText(plane.origin), axisName(plane.normal), axisName(plane.xDir)) : `${plane.name} ${fmt(plane.offset)}`;
+  // TG2-CS-ROVINA: u souřadného systému i výsledná osa Y (= Z × X), ať jde orientaci skici ověřit bez 3D náhledu
+  if (plane.kind === "custom" && f.planeDef?.kind === "datum" && doc.features.find((x) => x.id === (f.planeDef as { featureId: string }).featureId)?.type === "csys") {
+    const [n, x] = [plane.normal, plane.xDir];
+    desc += tr(", osa Y skici {0}", axisName([n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]]));
+  }
   return { feature: f, log: tr("✓ {0} {1} – rovina: {2}", f.name, where, desc) };
 }

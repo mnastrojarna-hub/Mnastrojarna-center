@@ -6,8 +6,9 @@ import { tr } from "../i18n";
 import { cBox, cLength, cPoint, cTransform, ellipseAxes, interpolateFit, type Curve } from "./curves";
 import { add, angleOf, arc3, arcBox, boxAdd, boxOf, bulgeArc, bulgeOf, deg, dist, dot, emptyBox, len, mid, mul, normA, onSweep, polar, polyArea, rad, rot90, sub, TAU, unit, xfAngle, xfDet, xfPt, xfUniform, xfVec, type Affine } from "./geom";
 import { alignText, curvesBox, registerKind, textWidth1, type DraftField, type Fmt, type InfoRow, type KindCtx, type Seg, type SnapPt } from "./kinds";
-import type { DArc, DEllipse, DPolyline, DRay, DSpline, DText, DXLine, DraftEntity, TextHAlign, TextVAlign, Vec2 } from "./model";
+import type { DArc, DEllipse, DPolyline, DRay, DSpline, DText, DXLine, DraftEntity, DraftModel, TextHAlign, TextVAlign, Vec2 } from "./model";
 import { evalNumber, normDeg } from "./units";
+import { annoMultiplier } from "./annot/anno";
 
 // ---------------------------------------------------------------- pomocné
 
@@ -645,10 +646,18 @@ export function textFont(styleFont: string | undefined): string {
 
 type TextFrame = { s: Vec2; dir: Vec2; h: number; w: number; wf: number; font: string };
 /** rám textu: levý konec účaří, směr, výška, šířka (po Zarovnat / Přizpůsobit) */
+/** násobitel výšky anotativního textu: kopie pro výřez nese měřítko výřezu, jinak CANNOSCALE modelu (1 = bez měřítka) */
+export function textAnnoK(e: DText, m: DraftModel): number {
+  const t = e as DText & { annotative?: boolean; __anno?: number };
+  if (!t.annotative) return 1;
+  const k = t.__anno ?? annoMultiplier(m);
+  return Number.isFinite(k) && k > 0 ? k : 1;
+}
 export function textFrame(e: DText, ctx: KindCtx): TextFrame {
-  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
   const font = textFont(st?.font);
-  let h = e.h;
+  // anotativní text (styl s příznakem Anotativní – B57): výška na papíře × měřítko poznámek (výřez / CANNOSCALE)
+  let h = e.h * textAnnoK(e, ctx.model);
   let wf = e.wf ?? st?.wf ?? 1;
   const w1 = textWidth1(e.s, font);
   if ((e.halign === "aligned" || e.halign === "fit") && e.p2 && dist(e.p, e.p2) > 1e-12) {
@@ -677,10 +686,12 @@ function textFromFrame(e: DText, s: Vec2, dir: Vec2, h: number, ctx: KindCtx, sc
     const L = dist(e.p, e.p2) * scale;
     return { ...e, p: s, p2: add(s, mul(dir, L)), h: e.h * scale, rot };
   }
-  const fr = textFrame({ ...e, h, rot }, ctx);
+  const k = textAnnoK(e, ctx.model);
+  const fr = textFrame({ ...e, h: h / k, rot }, ctx);
   const [dx, dy] = alignText(fr.w, h, e.halign, e.valign);
   const p = sub(s, add(mul(dir, dx), mul(rot90(dir), dy)));
-  return { ...e, p, h, rot };
+  // uložená výška anotativního textu je výška na papíře (rám je v měřítku poznámek)
+  return { ...e, p, h: h / k, rot };
 }
 
 registerKind<"text">({
@@ -689,7 +700,7 @@ registerKind<"text">({
   curves: () => [],
   prims: (e, ctx) => {
     const fr = textFrame(e, ctx);
-    const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+    const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
     return [{ k: "text", p: fr.s, h: fr.h, rot: angleOf(fr.dir), s: e.s, font: fr.font, wf: fr.wf, oblique: rad(e.oblique ?? st?.oblique ?? 0) }];
   },
   bbox: (e, ctx) => boxOf(textCorners(textFrame(e, ctx))),
@@ -715,7 +726,7 @@ registerKind<"text">({
     [tr("Bod vložení"), F.pt(e.p)],
     [tr("Výška"), F.len(e.h)],
     [tr("Natočení"), F.ang(e.rot ?? 0)],
-    [tr("Styl"), e.style ?? ctx.model.vars.textstyle],
+    [tr("Styl"), e.style ?? "Standard"],
     [tr("Zarovnání"), `${e.halign ?? "left"} / ${e.valign ?? "baseline"}`],
     [tr("Šířkový faktor"), String(e.wf ?? 1)],
   ],
@@ -724,7 +735,7 @@ registerKind<"text">({
     f("p", tr("Bod vložení"), `${e.p[0]},${e.p[1]}`, "pt"),
     f("h", tr("Výška"), F.len(e.h), "num"),
     f("rot", tr("Natočení"), F.ang(e.rot ?? 0), "angle"),
-    f("style", tr("Styl"), e.style ?? ctx.model.vars.textstyle, "text"),
+    f("style", tr("Styl"), e.style ?? "Standard", "text"),
     f("halign", tr("Zarovnání vodorovně"), e.halign ?? "left", "text"),
     f("valign", tr("Zarovnání svisle"), e.valign ?? "baseline", "text"),
     f("wf", tr("Šířkový faktor"), e.wf ?? 1, "num"),

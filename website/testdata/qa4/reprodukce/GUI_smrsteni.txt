@@ -1,0 +1,13 @@
+				11576 text Měřítko dutiny × 1.0150
+				11577 button Použít smrštění 1.5 %
+				11373 text 80,0  ×  60,0  ×  20,0  mm V  94,4 cm³ Ocel 0,741 kg
+——
+				11576 text Měřítko dutiny × 1.0200
+				11577 button Použít smrštění 2 %
+				11373 text 80,0  ×  60,0  ×  20,0  mm V  94,4 cm³ Ocel 0,741 kg
+——
+			11581 text Smrštění +2 %
+				11576 text Měřítko dutiny × 1.0200
+				11577 button Použít smrštění 2 %
+				11373 text 81,6  ×  61,2  ×  20,4  mm V  100,2 cm³ Ocel 0,787 kg
+The focused UI element is 11577 button Použít smrštění 2 %

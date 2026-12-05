@@ -9,9 +9,12 @@
  * Běží ve workeru i v Node (testy) – žádné DOM API.
  */
 import * as r from "replicad";
-import { tr } from "./i18n";
+import { getLang, tr } from "./i18n";
 import { curveData, faceOf, interpCurve, normalCurvature, projectOnSurface, surfaceFromRows, surfD2, surfNormal, tensorInterp, V3, type SurfD2 } from "./surf-geom";
 import type { Vec3 } from "./types";
+import { exactCheck } from "./check";
+import { coonsFace, coonsSurface, edgePiece, evalSurface, orderLoop, type Piece } from "./feat/coons";
+import { planeStrip } from "./surf-plane-strip";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -280,12 +283,134 @@ export function curvatureCombs(body: r.AnyShape, edges: number[], n = 48, scale 
 
 // ───────────────────────── (a) N-stranná výplň ─────────────────────────
 
-export type FillResult = { face: r.Face; g0: number; g1: number; g2: number; supported: number };
+export type FillResult = { face: r.Face; g0: number; g1: number; g2: number; supported: number; /** G2 jádro nesestavilo – výsledek je z G1 (QA3-B24) */ fromG1?: "planar" | "approx"; /** PL-020: G0 výplň prostorové smyčky jako Coonsova plocha s přesnými hranicemi */ coons?: boolean };
 /**
  * Výplň uzavřené smyčky hran plochou (BRepOffsetAPI_MakeFilling). `cont` 0/1/2 = G0/G1/G2 k ploše, které hrana patří
  * (hrany bez sousední plochy jsou jen G0). Vrací plochu a chyby, které hlásí jádro (G1 ve °).
  */
 export function nSidedFill(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): FillResult {
+  if (cont !== 2) return nSidedFillOnce(body, edgeIdx, cont);
+  try {
+    return nSidedFillOnce(body, edgeIdx, 2);
+  } catch (e) {
+    // QA3-B24: MakeFilling s G2 selže u rovinné podpory (nulová křivost) – G1 výplň rovinné smyčky je rovina, tedy i G2.
+    // Jinak se použije G1 a stavba to oznámí; hláška o neuzavřené smyčce zůstane jen tam, kde selže i G1.
+    let g1: FillResult;
+    try {
+      g1 = nSidedFillOnce(body, edgeIdx, 1);
+    } catch {
+      throw e;
+    }
+    const planar = flatFace(g1.face);
+    return { ...g1, fromG1: planar ? "planar" : "approx" };
+  }
+}
+
+/** plocha je rovinná (i jako B-spline): normála ve všech bodech mřížky 5 × 5 stejná */
+function flatFace(f: r.Face): boolean {
+  try {
+    const n0 = f.normalAt();
+    const a: Vec3 = [n0.x, n0.y, n0.z];
+    for (let i = 0; i <= 4; i++)
+      for (let j = 0; j <= 4; j++) {
+        const n = f.normalAt(f.pointOnSurface(i / 4, j / 4));
+        if (V3.len(V3.cross(a, [n.x, n.y, n.z])) > 1e-7) return false;
+      }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * PL-020 / TG2-PRESNA-KONTROLA: výplň rovinné smyčky (kruhový otvor v rovině) je z MakeFilling B-spline plocha, na které
+ * hrany smyčky (přesné kružnice) leží jen s odchylkou až ~4e-3 mm – model to unese tolerancí hran, ale STEP tolerance nenese
+ * a soubor po zpětném načtení přesnou kontrolou neprojde. Je-li výplň rovinná, nahradí ji přesná rovinná plocha ze stejných
+ * hran (rovina = G0 / G1 / G2 k rovinnému okolí, hrany na ní leží přesně); jen když vznikne a má stejnou plochu.
+ */
+function planarFill(face: r.Face, edges: r.Edge[]): r.Face {
+  if (!flatFace(face)) return face;
+  try {
+    const pf = r.makeFace(r.assembleWire(edges));
+    const a0 = Math.abs(r.measureArea(face));
+    const a1 = Math.abs(r.measureArea(pf));
+    return pf.geomType === "PLANE" && Math.abs(a1 - a0) <= 1e-4 * Math.max(1, a0) ? pf : face;
+  } catch {
+    return face;
+  }
+}
+
+/** body okrajových křivek (eukleidovsky) – pro rovinnost a obálku smyčky */
+function loopPoints(pcs: Piece[], n = 64): Vec3[] {
+  const out: Vec3[] = [];
+  for (const pc of pcs)
+    for (let i = 0; i <= n; i++) {
+      const h = pc.at(i / n);
+      out.push([h[0] / h[3], h[1] / h[3], h[2] / h[3]]);
+    }
+  return out;
+}
+
+/**
+ * PL-020 (vlna 24 kolo 4, x3a): G0 výplň PROSTOROVÉ smyčky = Coonsova plocha (bilineárně míchaná, feat/coons.ts), jejíž
+ * hranice JSOU hrany smyčky (izočáry B-splajnu) – hrany leží na ploše přesně, model i STEP po zpětném načtení přesně platné.
+ * MakeFilling hranice jen aproximuje (výplň se dřív přesnou kontrolou odmítla). Rovinná smyčka sem nejde (přesná rovina,
+ * planarFill). null = nejde: křivka jiného typu, smyčka se neuzavře, plocha vybočí z obálky smyčky (vyboulení) nebo není
+ * přesně platná – pak zůstane dosavadní cesta (MakeFilling a přesná kontrola).
+ */
+function coonsFill(edges: r.Edge[]): r.Face | null {
+  const pcs: Piece[] = [];
+  for (const e of edges) {
+    const pc = edgePiece(e);
+    if (!pc) return null;
+    pcs.push(pc);
+  }
+  const pts = loopPoints(pcs, 256);
+  const lo = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k])));
+  const hi = [0, 1, 2].map((k) => Math.max(...pts.map((p) => p[k])));
+  const size = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  if (!(size > 0)) return null;
+  const tolE = Math.max(...edges.map((e) => oc().BRep_Tool.Tolerance(e.wrapped) as number));
+  const loop = orderLoop(pcs, Math.max(1e-6 * size, 10 * tolE));
+  if (!loop) return null;
+  try {
+    const res = coonsSurface(loop, false);
+    if (!res) return null;
+    // bez vyboulení: vnitřek plochy (hustá mřížka; okraj = hrany smyčky přesně) uvnitř obálky smyčky
+    const eps = 1e-6 * size;
+    const N = 24;
+    for (let i = 1; i < N; i++)
+      for (let j = 1; j < N; j++) {
+        const p = evalSurface(res, i / N, j / N);
+        for (let k = 0; k < 3; k++) if (p[k] < lo[k] - eps || p[k] > hi[k] + eps) return null;
+      }
+    const face = coonsFace(res);
+    return exactCheck(face).valid ? face : null;
+  } catch {
+    return null;
+  }
+}
+
+/** smyčka leží v rovině (Newellova normála seřazené smyčky, odchylka bodů do 1e-7 velikosti); null = nelze určit */
+function planarLoop(edges: r.Edge[]): boolean | null {
+  const pcs = edges.map((e) => edgePiece(e));
+  if (pcs.some((p) => !p)) return null;
+  const raw = loopPoints(pcs as Piece[], 2);
+  const ext = Math.max(...[0, 1, 2].map((k) => Math.max(...raw.map((p) => p[k])) - Math.min(...raw.map((p) => p[k]))));
+  const tolE = Math.max(...edges.map((e) => oc().BRep_Tool.Tolerance(e.wrapped) as number));
+  const loop = orderLoop(pcs as Piece[], Math.max(1e-6 * ext, 10 * tolE));
+  if (!loop) return null;
+  const pts = loopPoints(loop, 16);
+  const c = V3.mul(pts.reduce((a, p) => V3.add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
+  let n: Vec3 = [0, 0, 0];
+  for (let i = 0; i < pts.length; i++) n = V3.add(n, V3.cross(V3.sub(pts[i], c), V3.sub(pts[(i + 1) % pts.length], c)));
+  const size = Math.max(...pts.map((p) => V3.len(V3.sub(p, c))));
+  if (!(V3.len(n) > 0) || !(size > 0)) return true;
+  const u = V3.mul(n, 1 / V3.len(n));
+  return Math.max(...pts.map((p) => Math.abs(V3.dot(V3.sub(p, c), u)))) <= 1e-7 * size;
+}
+
+function nSidedFillOnce(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2): FillResult {
   const o = oc();
   if (edgeIdx.length < 1) throw new Error(tr("Vyberte hrany tvořící uzavřenou smyčku (otvor v ploše)."));
   // podpora = plocha, které hrana topologicky patří (výplň potřebuje křivku hrany na ploše); hrany bez ní jsou jen G0
@@ -293,6 +418,11 @@ export function nSidedFill(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2)
     const { edge, faces } = facesAtEdge(body, i);
     return { edge, own: faces.find((f) => f.edges.some((e) => e.isSame(edge))) };
   });
+  // PL-020: G0 prostorové smyčky – přesná Coonsova plocha (rovinná smyčka a G1 / G2 beze změny)
+  if (cont === 0 && planarLoop(cons.map((c) => c.edge)) === false) {
+    const face = coonsFill(cons.map((c) => c.edge));
+    if (face) return { face, g0: 0, g1: 0, g2: 0, supported: 0, coons: true };
+  }
   const mk = new o.BRepOffsetAPI_MakeFilling(3, 30, 3, false, 1e-5, 1e-4, 1e-3, 0.05, 8, 9);
   const order = cont === 2 ? o.GeomAbs_Shape.GeomAbs_G2 : cont === 1 ? o.GeomAbs_Shape.GeomAbs_G1 : o.GeomAbs_Shape.GeomAbs_C0;
   let supported = 0;
@@ -307,7 +437,7 @@ export function nSidedFill(body: r.AnyShape, edgeIdx: number[], cont: 0 | 1 | 2)
     mk.Build(new o.Message_ProgressRange());
     if (mk.IsDone()) face = r.cast(mk.Shape());
     if (!(face instanceof r.Face)) throw new Error(tr("Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor)."));
-    return { face, g0: mk.G0Error(), g1: supported ? mk.G1Error() * DEG : 0, g2: cont === 2 && supported ? mk.G2Error() : 0, supported };
+    return { face: planarFill(face, cons.map((c) => c.edge)), g0: mk.G0Error(), g1: supported ? mk.G1Error() * DEG : 0, g2: cont === 2 && supported ? mk.G2Error() : 0, supported };
   } catch (e) {
     if (e instanceof Error) throw e;
     throw new Error(tr("Výplň se nepodařilo vytvořit – hrany musí tvořit jednu uzavřenou smyčku (otvor)."));
@@ -328,6 +458,36 @@ function sideData(body: r.AnyShape, edgeIdx: number, n: number, reverse: boolean
   const outward: boolean[] = [];
   const frames = pts.map((c) => faceFrameAt(face, c.p, c.t, outward));
   return { pts, frames };
+}
+
+const pct = (v: number) => String(Math.round(v * 1000) / 10).replace(".", getLang() === "en" ? "." : ",");
+/** bod Bézierovy křivky (de Casteljau) */
+function bezierAt(ps: Vec3[], s: number): Vec3 {
+  let q = ps.slice();
+  while (q.length > 1) q = q.slice(1).map((p, i) => V3.add(V3.mul(q[i], 1 - s), V3.mul(p, s)));
+  return q[0];
+}
+/**
+ * PL-021: nejmenší poměr „rozteč sousedních vzorků podél hran uvnitř pásu / menší z roztečí na obou hranách“ (řady = řídicí
+ * body napříč, sloupec k = jeden příčný Bézierův oblouk). Blízko 0 = pás se napříč stahuje do čáry nebo bodu (zkroucení).
+ * Řádný přechod (i rozdílně dlouhé hrany, napětí, G1 / G2) má poměr kolem 0,5–1; obrácená druhá hrana u rovnoběžných hran
+ * pod 0,04 (rozteč vzorků 1/32 délky – skutečné minimum mezi vzorky je 0). Mez 0,1.
+ */
+function blendFold(rows: Vec3[][]): { ratio: number; s: number } {
+  const n = rows[0].length;
+  const S = 400;
+  let best = { ratio: Infinity, s: 0.5 };
+  for (let k = 0; k + 1 < n; k++) {
+    const c0 = rows.map((r) => r[k]);
+    const c1 = rows.map((r) => r[k + 1]);
+    const ref = Math.min(V3.dist(c0[0], c1[0]), V3.dist(c0[c0.length - 1], c1[c1.length - 1]));
+    if (!(ref > 1e-9)) continue;
+    for (let j = 1; j < S; j++) {
+      const ratio = V3.dist(bezierAt(c0, j / S), bezierAt(c1, j / S)) / ref;
+      if (ratio < best.ratio) best = { ratio, s: j / S };
+    }
+  }
+  return best;
 }
 
 /**
@@ -376,6 +536,15 @@ export function blendSurface(body: r.AnyShape, edgeA: number, edgeB: number, o: 
       rows[5].push(P1);
     }
   }
+  // PL-021: pás se nesmí napříč stáhnout do čáry / bodu (obrácená druhá hrana u rovnoběžných hran → body uvnitř plochy
+  // v polovině šíře splynou, plocha je zkroucená a sama sebe protíná) – takovou plochu nepřidat potichu, odmítnout s vysvětlením
+  const fold = blendFold(rows);
+  if (fold.ratio < 0.1)
+    throw new Error(
+      o.flip
+        ? tr("Přechodová plocha: s obrácením druhé hrany se pás v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Vypněte „Obrátit směr druhé hrany“ (hrany se spárují samy podle nejbližších konců).", pct(fold.s), pct(fold.ratio))
+        : tr("Přechodová plocha: pás se v {0} % šíře stáhne do čáry (různé body plochy splynou – plocha je zkroucená a sama sebe protíná, rozteč bodů tam {1} % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Zkuste „Obrátit směr druhé hrany“ nebo jiné hrany.", pct(fold.s), pct(fold.ratio)),
+    );
   // parametr podél hran: délky tětiv střední řady
   const mid = rows[Math.floor(deg / 2)].map((p, k) => V3.mul(V3.add(p, rows[Math.ceil(deg / 2)][k]), 0.5));
   const t = [0];
@@ -415,10 +584,46 @@ export function extensionStrip(body: r.AnyShape, edgeIdx: number, length: number
       rows[2].push(V3.add(V3.sub(V3.mul(B1, 2), P0), V3.mul(fr.n, (fr.k * length * length) / 2)));
     }
   });
+  const band = cylinderBand(face, edge, frames[0].w, length);
+  if (band) return { strip: band, face, faceIdx: faceIdx[k] };
+  // vlna 24 kolo 8 (xb, RES7-XV-PL022-OBLOUK): rovina pokračuje přesně (táž rovina, hrana i ekvidistanta přesné)
+  const flat = planeStrip(face, edge, length, pts, frames.map((f) => f.w));
+  if (flat) return { strip: flat, face, faceIdx: faceIdx[k] };
   const t = [0];
   for (let i = 1; i < n; i++) t.push(t[i - 1] + Math.max(1e-9, V3.dist(pts[i].p, pts[i - 1].p)));
   const curves = rows.map((row) => curveData(interpCurve(row, t)));
   return { strip: faceOf(surfaceFromRows(curves)), face, faceIdx: faceIdx[k] };
+}
+
+/**
+ * QA3-B126: válcová plocha prodlužovaná přes celou kruhovou hranu (rovnoběžku): pokračování G1 i G2 je přesně týž válec
+ * (napříč rovnoběžkou je válec přímý – normálová křivost 0). Pás se postaví jako přesná válcová plocha, ne jako B-spline
+ * proložená vzorky (ta měla hranu se skutečnou odchylkou ~1e-3 mm a po zpětném načtení STEP neprošla přesnou kontrolou).
+ */
+function cylinderBand(face: r.Face, edge: r.Edge, w: Vec3, length: number): r.Face | null {
+  if (face.geomType !== "CYLINDRE" || edge.geomType !== "CIRCLE") return null;
+  const o = oc();
+  const ad = new o.BRepAdaptor_Surface(face.wrapped, true);
+  const ca = new o.BRepAdaptor_Curve(edge.wrapped);
+  try {
+    if (Math.abs(ca.LastParameter() - ca.FirstParameter() - 2 * Math.PI) > 1e-6) return null;
+    const cyl = ad.Cylinder();
+    const ax = cyl.Axis();
+    const dir: Vec3 = [ax.Direction().X(), ax.Direction().Y(), ax.Direction().Z()];
+    const circ = ca.Circle();
+    const c = circ.Location();
+    const center: Vec3 = [c.X(), c.Y(), c.Z()];
+    const along = V3.dot(w, dir);
+    if (Math.abs(Math.abs(along) - 1) > 1e-6 || Math.abs(circ.Radius() - cyl.Radius()) > 1e-7) return null;
+    const d = along > 0 ? dir : V3.mul(dir, -1);
+    const solid = r.makeCylinder(cyl.Radius(), length, center, d);
+    return solid.faces.find((f) => f.geomType === "CYLINDRE") ?? null;
+  } catch {
+    return null;
+  } finally {
+    ad.delete();
+    ca.delete();
+  }
 }
 
 // ───────────────────────── (e) řídicí body (CV) ─────────────────────────
@@ -450,26 +655,110 @@ export function cvSurface(face: r.Face, grid?: [number, number] | null): { surf:
     }
     const tu = Array.from({ length: nu }, (_, i) => i / (nu - 1));
     const tv = Array.from({ length: nv }, (_, j) => j / (nv - 1));
+    // QA3-U19: rovina = bilineární plát s uzly v rozsahu parametrů stěny – parametrizace se shoduje s rovinou (afinní),
+    // takže původní ořez (křivky v uv) na něm zůstane platný
     surf = planar
-      ? bilinear(pts)
+      ? bilinear(pts, [b.uMin, b.uMax], [b.vMin, b.vMax])
       : tensorInterp(pts, tu, tv);
     exact = planar;
-    bounds = { u0: 0, u1: 1, v0: 0, v1: 1 };
+    bounds = planar ? bounds : { u0: 0, u1: 1, v0: 0, v1: 1 };
   }
   if (grid) refine(surf, grid[0], grid[1]);
   return { surf, exact, bounds };
 }
-function bilinear(pts: Vec3[][]): OC {
+function bilinear(pts: Vec3[][], ku: [number, number] = [0, 1], kv: [number, number] = [0, 1]): OC {
   const o = oc();
   const P = new o.NCollection_Array2_gp_Pnt(1, 2, 1, 2);
   for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) P.SetValue(i + 1, j + 1, new o.gp_Pnt(...pts[j][i]));
-  const K = new o.NCollection_Array1_double(1, 2);
-  K.SetValue(1, 0);
-  K.SetValue(2, 1);
+  const knots = (k: [number, number]) => {
+    const K = new o.NCollection_Array1_double(1, 2);
+    K.SetValue(1, k[0]);
+    K.SetValue(2, k[1]);
+    return K;
+  };
   const M = new o.NCollection_Array1_int(1, 2);
   M.SetValue(1, 2);
   M.SetValue(2, 2);
-  return new o.Geom_BSplineSurface(P, K, K, M, M, 1, 1, false, false);
+  return new o.Geom_BSplineSurface(P, knots(ku), knots(kv), M, M, 1, 1, false, false);
+}
+
+/**
+ * QA3-U19: ořezaná stěna (otvory, neobdélníkový obrys) po úpravě CV – nová stěna z upravené plochy a PŮVODNÍCH křivek ořezu
+ * v uv (posun CV ani přesné zjemnění sítě parametrizaci nemění). Hrany se staví z křivek v uv nad novou plochou, 3D křivky
+ * se dopočtou, ShapeFix srovná pořadí a orientaci smyček. Vrátí null, když stěna ořezaná není nebo se ořez nepodaří
+ * (pak volající upozorní, že ořez zanikl).
+ */
+export function retrimFace(origIn: r.Face, surf: OC, natural: r.Face): r.Face | null {
+  const o = oc();
+  // smyčky se čtou na stěně v orientaci FORWARD (orientace hran = vůči ploše); obrácená stěna se na konci obrátí zpět
+  const reversed = origIn.wrapped.Orientation() === o.TopAbs_Orientation.TopAbs_REVERSED;
+  const orig = r.cast(origIn.wrapped.Oriented(o.TopAbs_Orientation.TopAbs_FORWARD)) as r.Face;
+  const wires = [orig.clone().outerWire(), ...orig.clone().innerWires()];
+  const trimmed = wires.length > 1 || Math.abs(Math.abs(r.measureArea(natural)) - Math.abs(r.measureArea(orig))) > 1e-6 * Math.max(1, Math.abs(r.measureArea(orig)));
+  if (!trimmed) return null;
+  const garbage: { delete(): void }[] = [];
+  const keep = <T extends { delete(): void }>(x: T) => (garbage.push(x), x);
+  try {
+    const vertices = new Map<string, OC>();
+    const vertexAt = (u: number, v: number) => {
+      const p = surf.Value(u, v);
+      const key = [p.X(), p.Y(), p.Z()].map((c: number) => Math.round(c * 1e5)).join(",");
+      let vx = vertices.get(key);
+      if (!vx) {
+        const mv = keep(new o.BRepBuilderAPI_MakeVertex(p));
+        vx = mv.Vertex();
+        vertices.set(key, vx);
+      }
+      p.delete();
+      return vx;
+    };
+    const loops: OC[] = [];
+    for (const w of wires) {
+      const mw = keep(new o.BRepBuilderAPI_MakeWire());
+      for (const e of w.edges) {
+        const ad = keep(new o.BRepAdaptor_Curve2d(e.wrapped, orig.wrapped));
+        const c2 = ad.Curve();
+        const t0 = ad.FirstParameter();
+        const t1 = ad.LastParameter();
+        const a = ad.Value(t0);
+        const b2 = ad.Value(t1);
+        const v0 = vertexAt(a.X(), a.Y());
+        const v1 = vertexAt(b2.X(), b2.Y());
+        a.delete();
+        b2.delete();
+        const me = keep(new o.BRepBuilderAPI_MakeEdge(c2, surf, v0, v1, t0, t1));
+        if (!me.IsDone()) return null;
+        let edge = me.Edge();
+        if (e.wrapped.Orientation() === o.TopAbs_Orientation.TopAbs_REVERSED) edge = o.TopoDS.Edge(edge.Reversed());
+        mw.Add(edge);
+        if (!mw.IsDone()) return null;
+      }
+      loops.push(mw.Wire());
+    }
+    const mk = keep(new o.BRepBuilderAPI_MakeFace(surf, loops[0], false));
+    for (const l of loops.slice(1)) mk.Add(l);
+    if (!mk.IsDone()) return null;
+    const raw = mk.Face();
+    o.BRepLib.BuildCurves3d(raw);
+    const fix = keep(new o.ShapeFix_Face(raw));
+    fix.Perform();
+    const fixed = fix.Face();
+    const out = r.cast(reversed ? fixed.Reversed() : fixed);
+    if (!(out instanceof r.Face)) return null;
+    o.BRepLib.SameParameter(out.wrapped, 1e-7, false);
+    o.BRepLib.UpdateTolerances(out.wrapped, false);
+    return out;
+  } catch {
+    return null;
+  } finally {
+    for (const g of garbage) {
+      try {
+        g.delete();
+      } catch {
+        /* uvolněno */
+      }
+    }
+  }
 }
 /** zvýšení stupně na 3 a vložení uzlů (doprostřed nejdelších úseků), dokud počet CV nedosáhne (nu, nv) – tvar se nemění */
 function refine(s: OC, nu: number, nv: number) {
@@ -514,7 +803,7 @@ export function cvInfo(face: r.Face, grid?: [number, number] | null): CvInfo {
 export type CvMove = { i: number; j: number; d: Vec3 };
 export type CvRowMove = { dir: "u" | "v"; index: number; d: Vec3 };
 /** Posune CV (a řady CV) o vektory a vrátí novou stěnu v rozsahu parametrů původní stěny. */
-export function cvEdit(face: r.Face, moves: CvMove[], rows: CvRowMove[], grid?: [number, number] | null): { face: r.Face; exact: boolean; info: CvInfo } {
+export function cvEdit(face: r.Face, moves: CvMove[], rows: CvRowMove[], grid?: [number, number] | null): { face: r.Face; exact: boolean; retrimmed: boolean; info: CvInfo } {
   const o = oc();
   const { surf, exact, bounds } = cvSurface(face, grid);
   const nu = surf.NbUPoles();
@@ -536,12 +825,15 @@ export function cvEdit(face: r.Face, moves: CvMove[], rows: CvRowMove[], grid?: 
       for (let i = 1; i <= nu; i++) shift(i, rw.index, rw.d);
     }
   }
-  const nf = faceOf(surf, bounds);
+  const natural = faceOf(surf, bounds);
+  // QA3-U19: ořezaná stěna se ořízne znovu původními hranicemi; nepodaří-li se to, vrátí se celý rozsah (`trimLost`)
+  const re = exact ? retrimFace(face, surf, faceOf(cvSurface(face, grid).surf, bounds)) : null;
+  const nf = re ?? natural;
   const poles: Vec3[][] = [];
   for (let i = 1; i <= nu; i++) {
     const row: Vec3[] = [];
     for (let j = 1; j <= nv; j++) row.push(xyz(surf.Pole(i, j)));
     poles.push(row);
   }
-  return { face: nf, exact, info: { nu, nv, udeg: surf.UDegree(), vdeg: surf.VDegree(), poles, exact, uPeriodic: surf.IsUPeriodic(), vPeriodic: surf.IsVPeriodic() } };
+  return { face: nf, exact, retrimmed: !!re, info: { nu, nv, udeg: surf.UDegree(), vdeg: surf.VDegree(), poles, exact, uPeriodic: surf.IsUPeriodic(), vPeriodic: surf.IsVPeriodic() } };
 }

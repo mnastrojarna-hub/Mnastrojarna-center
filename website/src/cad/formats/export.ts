@@ -3,6 +3,11 @@ import { tr } from "../i18n";
 import * as r from "replicad";
 import type { ExportFormat } from "../types";
 import { write3MF, writeBinarySTL, writeGLB, writeOBJ, writeWRL, type NormalMesh } from "./mesh-io";
+import { markStepRefine, refinePcurves } from "./step-pcurves";
+import { exactStepSurfaces } from "./step-surfaces";
+import { reseamSpheres } from "./step-seams";
+import { conditionCusps } from "./step-cusps";
+import { exactFilletTori } from "./step-tori";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -86,10 +91,74 @@ export class StepWriteError extends Error {
  * Zápis STEP AP214 po krocích s kontrolou stavu jádra. replicad (`blobSTEP`) stav přenosu (`Transfer`) zahazuje a při
  * chybě zápisu hlásí jen „WRITE STEP FILE FAILED.“ – tady se zkontroluje stav každého kroku, krok se ohlásí (`onStage`,
  * průběh uvnitř převodu) a chyba nese příčinu: krok, stav jádra (IFSelect_…), složení tvaru, platnost (BRepCheck) a při
- * selhání přenosu i pořadí těles, která samostatně přenést nejdou. Výstup je bajtově stejný jako dřív (stejné volby).
+ * selhání přenosu i pořadí těles, která samostatně přenést nejdou.
  */
-export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Array {
+/** schéma zápisu OCCT (write.step.schema): 4 = AP214 IS – položka se jmenuje „STEP AP214“, hlavička to musí říkat také
+ * (dřív 5 = AP242 DIS jako replicad, B122) */
+const STEP_SCHEMA_AP214IS = 4;
+
+/**
+ * `refine` (výchozí ano, vlna 24 kolo 4 x2): p-křivky hran, které čtečka STEP po načtení přesnou kontrolou nepřijme
+ * (závit šroubovicí, šnekové kolo, průnik kopule…), se před zápisem zpřesní průmětem 3D křivky na plochu, hrany průsečnic
+ * s geometrickou mezerou dostanou novou 3D křivku z přesných bodů průsečnice (formats/step-pcurves.ts) a hlavička souboru to uvede (FILE_DESCRIPTION, kontrola exportu to vypíše). Jedno místo pro
+ * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mncad, menu). Díly bez té vady se nemění.
+ * Vlna 24 kolo 8 (xa): před zpřesněním se vřetenový anuloid (zaoblení u špičky kužele) předá zapisovači jako rotační
+ * plocha s přesnou tvořicí kružnicí – jinak ji zapisovač aproximuje B-splajnem a soubor po načtení přesnou kontrolou
+ * neprojde (formats/step-surfaces.ts); geometrie ani topologie se nemění.
+ * Vlna 24 kolo 9 (xc): zaoblení mezi souosými rotačními plochami (rovina/válec/koule), které jádro nese jako B-splajn
+ * s mezerou k sousedům, se zapíše jako přesný anuloid (formats/step-tori.ts); kulové plochy s otvorem přes šev dostanou
+ * šev mimo otvory (formats/step-seams.ts – jinak čtečka výběžky k pólům zahodí); dvě p-křivky tečné ve vrcholu (hrot) se
+ * těsně u vrcholu odkloní o 2e-3 rad, aby je zaokrouhlení souboru nepřekřížilo (formats/step-cusps.ts). Každá úprava se
+ * použije, jen když výsledek projde přesnou kontrolou a objem se nezmění; jinak se zapíše tvar bez ní.
+ */
+export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { refine?: boolean } = {}): Uint8Array {
   const oc = r.getOC() as unknown as StepOC;
+  let ref: ReturnType<typeof refinePcurves> = null;
+  let surf: ReturnType<typeof exactStepSurfaces> = null;
+  let seam: ReturnType<typeof reseamSpheres> = null;
+  let cusp: ReturnType<typeof conditionCusps> = null;
+  let tori: ReturnType<typeof exactFilletTori> = null;
+  if (opts.refine !== false) {
+    try {
+      surf = exactStepSurfaces(shape);
+    } catch {
+      surf = null;
+    }
+    try {
+      tori = exactFilletTori(surf?.shape ?? shape);
+    } catch {
+      tori = null;
+    }
+    const base = tori?.shape ?? surf?.shape ?? shape;
+    try {
+      ref = refinePcurves(base);
+    } catch {
+      ref = null; // zpřesnění je jen vylepšení – zápis jde dál s původním tvarem
+    }
+    try {
+      seam = reseamSpheres(ref?.shape ?? base);
+    } catch {
+      seam = null;
+    }
+    try {
+      cusp = conditionCusps(seam?.shape ?? ref?.shape ?? base);
+    } catch {
+      cusp = null;
+    }
+  }
+  try {
+    const bytes = writeStepRaw(oc, shape, cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
+    return ref ? markStepRefine(bytes, ref) : bytes;
+  } finally {
+    (cusp?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (seam?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (tori?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (surf?.shape as { delete?: () => void } | undefined)?.delete?.();
+  }
+}
+
+function writeStepRaw(oc: StepOC, shape: r.AnyShape, src: r.AnyShape, onStage?: StepStageFn): Uint8Array {
   const solids = subShapes(oc, shape.wrapped, "SOLID");
   const shells = subShapes(oc, shape.wrapped, "SHELL").length;
   const faces = subShapes(oc, shape.wrapped, "FACE").length;
@@ -119,7 +188,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Ar
     const w = new oc.STEPControl_Writer();
     const p = new oc.Message_ProgressRange();
     try {
-      oc.Interface_Static.SetIVal("write.step.schema", 5);
+      oc.Interface_Static.SetIVal("write.step.schema", STEP_SCHEMA_AP214IS);
       return w.Transfer(s, oc.STEPControl_StepModelType.STEPControl_AsIs, true, p);
     } finally {
       w.delete();
@@ -128,12 +197,12 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Ar
   };
   const writer = new oc.STEPControl_Writer();
   const progress = new oc.Message_ProgressRange();
-  // stejné jméno jako replicad (`blobSTEP`) – hlavička souboru beze změny
+  // stejné jméno jako replicad (`blobSTEP`)
   const file = "blob.step";
   try {
-    oc.Interface_Static.SetIVal("write.step.schema", 5);
+    oc.Interface_Static.SetIVal("write.step.schema", STEP_SCHEMA_AP214IS);
     onStage?.("transfer", 0, STEP_STAGES.length, comp);
-    const ts = writer.Transfer(shape.wrapped, oc.STEPControl_StepModelType.STEPControl_AsIs, true, progress);
+    const ts = writer.Transfer(src.wrapped, oc.STEPControl_StepModelType.STEPControl_AsIs, true, progress);
     if (ts !== done) {
       // které těleso přenést nejde (jen při chybě – běžný export nic navíc nedělá)
       const bad = solids.length > 1 ? solids.map((x, i) => (transfer(x) === done ? 0 : i + 1)).filter((i) => i > 0) : [];
@@ -158,6 +227,46 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn): Uint8Ar
     writer.delete();
     progress.delete();
   }
+}
+
+/** Řetězec STEP (ISO 10303-21): apostrof zdvojit, znaky mimo ASCII jako \X2\HHHH…\X0\ (UTF-16), zpětné lomítko jako \\. */
+export function stepString(t: string): string {
+  let out = "";
+  let wide = "";
+  const flush = () => {
+    if (wide) out += `\\X2\\${wide}\\X0\\`;
+    wide = "";
+  };
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if (c >= 0x20 && c <= 0x7e) {
+      flush();
+      out += c === 0x27 ? "''" : c === 0x5c ? "\\\\" : t[i];
+    } else wide += c.toString(16).toUpperCase().padStart(4, "0");
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Q-B07 (vlna 24): názvy výrobků ve STEP sestavy. Zapisovač OCCT pojmenuje každý výrobek stromu „Open CASCADE STEP translator
+ * 8.0 <export>.<k>[.<j>]“ (cesta = pořadí tvaru v compoundu). `names` (cesta „1“, „1.k“… → název, `assemblyStepNames`) je
+ * přepíše na názvy sestavy a komponent – jiný CAD tak ukáže strom s díly místo anonymních těles. Cesty bez názvu zůstanou.
+ */
+export function nameStepProducts(bytes: Uint8Array, names: Map<string, string>): Uint8Array {
+  if (!names.size) return bytes;
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const out = text.replace(/PRODUCT\(\s*'Open CASCADE STEP translator \d+\.\d+ \d+((?:\.\d+)*)'\s*,\s*'Open CASCADE STEP translator \d+\.\d+ \d+(?:\.\d+)*'/g, (m, sub: string) => {
+    const nm = names.get(`1${sub}`);
+    if (!nm) return m;
+    const q = stepString(nm);
+    return `PRODUCT('${q}','${q}'`;
+  });
+  if (out === text) return bytes;
+  const u8 = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) u8[i] = out.charCodeAt(i);
+  return u8;
 }
 
 export async function exportShape(shape: r.Shape3D, format: ExportFormat, name: string, onStage?: StepStageFn): Promise<ArrayBuffer> {

@@ -1,6 +1,7 @@
 === run 1 ===
 ✓ nový díl „Pružina z tabulky“ – nová záložka
 → Tlačná pružina 1 (ext) přidán – výsledek po výpočtu níže
+✓ materiál „EN 10270-1-SH“ = označení do razítka, třída „Ocel“ (7.85 g/cm³)
   tlačná d 2 · De 20 · L0 50 · n 8 · R 3,494 N/mm · Ln 20 mm
 Pružina „Tlačná pružina 1“ – Tlačná pružina (EN 13906-1) · Tlačná pružina 2 × 20 × 50
   zadáno: d 2 mm · De 20 mm · L0 50 mm · n 8
@@ -28,7 +29,7 @@ Pružina „Tlačná pružina 1“ – Tlačná pružina (EN 13906-1) · Tlačn�
   konce: přiložené a broušené
 ✓ Tlačná pružina 1 (ext) · přidáno 1706,6 mm³ · těleso platné
 
-Dokument: „Pružina z tabulky“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
+Dokument: „Pružina z tabulky“ · díl · materiál EN 10270-1-SH (hustota podle: Ocel) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 20 × 20 × 50 mm (X -10…10, Y -10…10, Z 0…50) · objem 1,71 cm³ · ploch 9 · hran 19
 Geometrie: platná · 1 těleso · rychlá kontrola
 Prvky:

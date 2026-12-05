@@ -12,6 +12,10 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3100').replace(/\/$/, ''
 const coreReady = (page) => page.waitForFunction(() => document.body.innerText.includes('OCCT') && !document.body.innerText.includes('Načítám jádro'), null, { timeout: 300000 });
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 const first = (log, re) => (re.exec(log) || [])[0] || '';
+// vlna 24 (R8): list agenta bez úplných kót je ✗ „kóty neúplné“ a export se odmítne – tahle sada kóty netestuje (jen zobrazení
+// pružin); u listu samotné pružiny v jednom pohledu a u šneku (normálie: neúčinné „Ořez“ chtějí polohy, Ø jádra – neúplné už
+// před vlnou 24 jako ⚠) připouští právě tento ✗; každý jiný ✗ dál selže
+const errsBut8 = (log) => log.split('\n').filter((l) => /^✗/.test(l) && !/: kóty neúplné – chybí /.test(l));
 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -46,7 +50,7 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   // ── 3. text: výkres pružiny plně / zjednodušeně (malá pružina – plný tvar je pomalý) ──
   const r3 = await timed(['nový díl "Pružina M"', 'pružina 10 stoupání 4 závity 1 drát 1,5', 'výkres A4 pohledy přední', 'výkres pružiny plně', 'výkres stav'].join('\n'));
   fs.writeFileSync(S + 'log3.txt', r3.log);
-  ok(!/^✗/m.test(r3.log), 'výkres pružiny plně bez chyb' + (first(r3.log, /^✗.*$/m) ? ' – ' + first(r3.log, /^✗.*$/m) : ''));
+  ok(!errsBut8(r3.log).length, 'výkres pružiny plně bez chyb (mimo ✗ R8 – list bez kót)' + (errsBut8(r3.log)[0] ? ' – ' + errsBut8(r3.log)[0] : ''));
   ok(/→ výkres: pružiny plně \(šroubovice\)/.test(r3.log), '„výkres pružiny plně“ potvrzeno');
   ok(/Volby: .*pružiny plně \(šroubovice\)/.test(r3.log), 'výkres stav: Volby – pružiny plně');
   const bad = await run('výkres pružiny ano');
@@ -81,7 +85,7 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   // ── 6. šnek z normálií (chod = prvek Pružina přidaný na jádro) není pružina: kreslí se přesně, bez volby a zaškrtávátka ──
   const r6 = await run(['normálie šnek m1 q10 l12', 'výkres A4 pohledy přední,horní', 'výkres stav'].join('\n'));
   fs.writeFileSync(S + 'log6.txt', r6);
-  ok(!/^✗/m.test(r6), 'šnek + výkres bez chyb' + (first(r6, /^✗.*$/m) ? ' – ' + first(r6, /^✗.*$/m) : ''));
+  ok(!errsBut8(r6).length, 'šnek + výkres bez chyb (mimo ✗ R8 – list bez kót)' + (errsBut8(r6)[0] ? ' – ' + errsBut8(r6)[0] : ''));
   ok(!/pružiny/.test(r6), 'šnek: Volby pružiny neuvádí (není to pružina)');
   await run('výkres');
   await p.waitForSelector('[data-drawing-workspace]', { timeout: 120000 });
@@ -98,6 +102,7 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   // ── 8. pružina v sedle desky jako nové těleso (příklad z návodu) – řez A–A bez chyby ──
   const r8 = await run(['nový díl "Deska se sedlem"', 'kvádr 100 100 60 v -50 -50 0', 'válec 25 15 v -30 -30 60 osa -Z odebrat', 'pružina 22 stoupání 4 závity 5 drát 2 v -30 -30 45 nové těleso "Pružina"', 'výkres A3 pohledy přední,horní', 'výkres řez XZ odsazení -30 celý', 'výkres stav'].join('\n'));
   fs.writeFileSync(S + 'log8.txt', r8);
+  // dno sedla (Z 45) určuje popis „Ø25 ↧15“ v horním pohledu – list je dokótovaný celý, tady žádný ✗ ani R8 (dim-brep: hloubka popisu = délka válce)
   ok(!/^✗/m.test(r8), 'deska se sedlem + řez bez chyby' + (first(r8, /^✗.*$/m) ? ' – ' + first(r8, /^✗.*$/m) : ''));
   // vlna 15 (B5): Volby uvádějí odsazení a rovinu řezu („řez XZ odsazení -30 (rovina Y = 30) celý“)
   ok(/Volby: .*řez XZ .*celý.*pružiny zjednodušeně/.test(r8), 'deska se sedlem: řez a pružiny zjednodušeně ve Volbách');

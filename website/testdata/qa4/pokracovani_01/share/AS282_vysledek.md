@@ -1,0 +1,3 @@
+# AS-282 · převod sinusového rotačního motoru na klíčové polohy
+
+Na kopii AS282_vstup.mncad (5 komponent, 9. Závěs) byla původní volba Tam a zpět (sinusově) zapnutá, 0 → 180 → 0°, délka studie 2 s. V Pohybová studie → Upravit motor 1 kliknout „+ další úsek / návratový zdvih (klíčové polohy)“. Bez úpravy hodnot se ukázala dvě časová pole po 1 s a konce 180° a 0°. Po Uložit motor 1 → Vypočítat pohyb → Tabulka CSV má model revizi r·c61aa0. Všech 37 poloh z AS282_pohyb.csv má postupně úhel motoru a skutečnou orientaci čepu 0,10,…,180,…,10,0°, žádnou nesplněnou vazbu. Tím je doložen lineární chod obou úseků, včetně času vrcholu 1 s a návratu 2 s.

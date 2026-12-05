@@ -17,12 +17,15 @@
  *  - kruhová hrana, jejíž průřez se podél hrany nemění (rovina ⟂ osa, souosý válec / kužel) → rotace průřezu (přesně),
  *  - ostatní hrany → šablonování průřezů v 8–24 místech hrany (přibližně, prvek to ohlásí jako ⚠).
  */
+import { exactCheck } from "../check";
 import { subShapes } from "../fastbox";
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { entityIndex, pointOf, V, type ResolveCtx } from "../ref-resolve";
 import { isPlaceholder } from "../refs";
 import type { Feature, Vec3 } from "../types";
+import { bezierPiece, coonsFace, coonsSurface, edgePiece, orderLoop, type Piece } from "./coons";
+import { refinePcurves } from "../formats/step-pcurves";
 import { pickEdges } from "./fillet";
 import { getFeatureBuilder, registerFeatureBuilder, type FeatCtx } from "./registry";
 
@@ -33,7 +36,7 @@ const oc = (): OC => r.getOC() as OC;
 
 const vt = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
-const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const has = <T extends r.Edge | r.Face>(list: T[], x: r.AnyShape) => list.some((e) => e.isSame(x));
 
 function tolOf(body: Shape) {
@@ -433,16 +436,13 @@ function solidFromShell(shell: r.AnyShape): Shape {
   }
 }
 
-export type SetbackReport = { g0: number; g1: number; corners: number };
+/** g0 mm, g1 rad; `exact` = rohy s přesnou Coonsovou záplatou (hranice přesně na zaobleních a plochách rohu) */
+export type SetbackReport = { g0: number; g1: number; corners: number; exact?: number; ms?: number; sphere?: number };
 
-/**
- * Jeden roh: odříznout výchozí roh oblastí Q = {(p − V)·t_i ≤ s} (roviny kolmé na hrany ve vzdálenosti s), nahradit čela řezu
- * záplatou (oblouky průřezů zaoblení G1 k zaoblení, hraniční kuželosečky na rovinných plochách G1 k ploše) a sešít.
- */
-function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s: number, radius: number, tol: number, rep: SetbackReport): Shape {
-  const { P: Vx, dirs } = corner;
-  const L = 12 * (s + radius);
-  const tp = Math.max(tol * 10, 1e-5 * (s + radius));
+/** Oblast rohu Q = {(p − V)·t_i ≤ s} omezená krychlí kolem vrcholu (roviny kolmé na hrany ve vzdálenosti s). */
+function cornerCutter(Vx: Vec3, dirs: Vec3[], s: number, radius: number): Shape {
+  // x3a: krychle jen u rohu (dřív 12·(s + R)) – řez se nemá dotýkat vzdálených částí tělesa
+  const L = 3 * (s + radius);
   let Q: Shape = r.makeBox(V.sub(Vx, [L, L, L]) as Vec3, V.add(Vx, [L, L, L]) as Vec3) as Shape;
   for (const t of dirs) {
     const half = r
@@ -451,9 +451,30 @@ function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s
       .extrude(4 * L) as Shape;
     Q = Q.cut(half);
   }
+  return Q;
+}
+
+/** Odříznutí rohu s kontrolou, že oblast rohu nezasáhla jiné části tělesa. */
+function notchCorner(shape: Shape, Vx: Vec3, dirs: Vec3[], s: number, radius: number): Shape {
+  const Q = cornerCutter(Vx, dirs, s, radius);
   const notched = occt(() => shape.cut(Q), tr("Setback: odříznutí rohu se nepodařilo (booleovská operace jádra selhala)."));
   // oblast rohu nesmí zasáhnout jiné části tělesa (např. protější stěnu tenkého dílu) – odříznutý objem je omezený velikostí rohu
   if (r.measureVolume(shape) - r.measureVolume(notched) > (4 * (s + radius)) ** 3) throw new Error(tr("Setback {0} mm: oblast rohu zasahuje do jiné části tělesa – zvolte menší setback.", fmt(s)));
+  return notched;
+}
+
+/** roh ke zpracování: setback `s`, největší poloměr hran rohu `R`, `equal` = všechny hrany rohu mají stejný poloměr */
+type Job = { c: Corner; cf: { n: Vec3 }[]; s: number; R: number; equal: boolean };
+
+type CornerParts = { patch: r.Face; pieces: r.Face[]; isCap: (fc: r.Face) => boolean; sewTol: number; exact: boolean };
+
+/**
+ * Plochy rohu na odříznutém tělese: záplata (oblouky průřezů zaoblení G1 k zaoblení, hraniční kuželosečky na rovinných
+ * plochách G1 k ploše), hraniční plochy rohu a test čel řezu, která se nahradí.
+ */
+function cornerParts(notched: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s: number, radius: number, tol: number, rep: SetbackReport, fine: boolean): CornerParts {
+  const { P: Vx, dirs } = corner;
+  const tp = Math.max(tol * 10, 1e-5 * (s + radius));
   const faces = notched.faces;
   const onPlane = (p: Vec3, i: number) => Math.abs(V.dot(V.sub(p, Vx), dirs[i]) - s) <= tp;
   const near = (p: Vec3) => V.len(V.sub(p, Vx)) <= (s + radius) * 4;
@@ -476,7 +497,7 @@ function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s
   const arcs = best.filter((a): a is NonNullable<typeof a> => !!a);
   if (arcs.length !== dirs.length) throw new Error(tr("Setback {0} mm: ve vrcholu se nepodařilo najít konce všech zaoblení – setback je nejspíš delší než hrana nebo se zaoblení jinde kříží.", fmt(s)));
   // hraniční křivky na rovinných plochách rohu
-  const curves: { e: r.Edge; piece: r.Face }[] = [];
+  const curves: { e: r.Edge; piece: r.Face; pc: Piece }[] = [];
   for (const cf of cornerFaces) {
     const onF = (p: Vec3) => Math.abs(V.dot(V.sub(p, Vx), cf.n)) <= tp;
     const hits: { i: number; A: Vec3 }[] = [];
@@ -496,11 +517,112 @@ function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s
     const C = solve3([cf.n, ti, tj], [V.dot(cf.n, Vx), V.dot(ti, Vx) + s, V.dot(tj, Vx) + s]);
     if (!C) throw new Error(tr("Setback: roviny rohu jsou rovnoběžné – roh nelze uzavřít."));
     const piece = occt(() => r.makeFace(r.assembleWire([edge, r.makeLine(hj.A, C), r.makeLine(C, hi.A)])), tr("Setback: hraniční plochu rohu se nepodařilo vytvořit."));
-    curves.push({ e: edge, piece });
+    const n = cf.n;
+    curves.push({ e: edge, piece, pc: bezierPiece([hi.A, X, hj.A], [1, Math.sin(theta / 2), 1], () => n) });
   }
-  // záplata G1
+  // TXT-01 (kolo 4, x3a): záplata = Coonsova plocha, jejíž hranice JSOU oblouky průřezů zaoblení a hraniční kuželosečky
+  // (izočáry B-splajnu) – hrany leží na obou plochách přesně, STEP po zpětném načtení přesně platný; Hermitovo míchání
+  // s příčnými tečnami v tečných rovinách zaoblení / rovin rohu (G1). Jen když to nejde (jiné křivky, nekladné váhy),
+  // záplata z BRepOffsetAPI_MakeFilling (přibližné hranice – přesná kontrola exportu ji pravdivě odmítne).
+  const exact = fine || setbackDebug.forceFill ? null : coonsPatch(arcs, curves.map((c) => c.pc), Math.max(tp, 1e-6));
+  let patch: r.Face;
+  if (exact) {
+    patch = exact.face;
+    rep.g1 = Math.max(rep.g1, exact.g1);
+    rep.exact = (rep.exact ?? 0) + 1;
+  } else patch = fillPatch(arcs, curves, rep, fine);
+
+  // čela řezu (rovinné plochy v rovinách setbacku u vrcholu) se nahradí záplatou a hraničními plochami
+  const isCap = (fc: r.Face) => {
+    if (fc.geomType !== "PLANE") return false;
+    const ps = fc.edges.flatMap(pts);
+    return ps.every(near) && dirs.some((_, k) => ps.every((q) => onPlane(q, k)));
+  };
+  const sewTol = Math.max(1e-4, rep.g0 * 10, tp);
+  return { patch, pieces: curves.map((c) => c.piece), isCap, sewTol, exact: !!exact };
+}
+
+/** Sešití ploch do tělesa (volné hrany = chyba), přesná kontrola / přepočet tolerancí, sjednocení ploch. */
+function sewSolid(faces: r.Face[], sewTol: number, s: number): Shape {
+  const sewn = sewFaces(faces, sewTol);
+  if (sewn.free > 0) throw new Error(tr("Setback: záplata rohu nenavazuje na okolní plochy ({0} volných hran) – zkuste jiný setback.", sewn.free));
+  const shell = sewn.shape instanceof r.Shell ? sewn.shape : (subShells(sewn.shape)[0] ?? sewn.shape);
+  const solid = exactOrRetol(occt(() => solidFromShell(shell), tr("Setback: z ploch rohu se nepodařilo uzavřít těleso.")), s);
+  try {
+    const simple = solid.simplify();
+    return exactCheck(simple).valid ? simple : solid;
+  } catch {
+    return solid;
+  }
+}
+
+/**
+ * Jeden roh: odříznout výchozí roh oblastí Q = {(p − V)·t_i ≤ s} (roviny kolmé na hrany ve vzdálenosti s), nahradit čela řezu
+ * záplatou a hraničními plochami a sešít.
+ */
+function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s: number, radius: number, tol: number, rep: SetbackReport, fine = false): Shape {
+  const notched = notchCorner(shape, corner.P, corner.dirs, s, radius);
+  const cp = cornerParts(notched, corner, cornerFaces, s, radius, tol, rep, fine);
+  // záplata první: hrany záplaty (izočáry) jsou přesné křivky, sešití je převezme
+  const out = sewSolid([cp.patch, ...notched.faces.filter((fc) => !cp.isCap(fc)), ...cp.pieces], cp.sewTol, s);
+  rep.corners++;
+  return out;
+}
+
+/**
+ * x3a: všechny rohy najednou – nejdřív odříznout všechny rohy z tělesa bez záplat, pak záplaty a jedno sešití. Řez rohu
+ * u tělesa, které už záplaty má, se s každou další záplatou zpomaluje (dělí zaoblení, jejichž konce leží na záplatách).
+ * null = rohy se překrývají nebo některá záplata není přesná (pak postup roh po rohu s jemnějším MakeFilling).
+ */
+function blendAll(body: Shape, jobs: Job[], tol: number, rep: SetbackReport): Shape | null {
+  // oblasti rohů se nesmí překrývat (setback delší než polovina hrany mezi dvěma rohy)
+  for (let i = 0; i < jobs.length; i++)
+    for (let j = i + 1; j < jobs.length; j++) if (V.len(V.sub(jobs[i].c.P, jobs[j].c.P)) <= jobs[i].s + jobs[j].s + tol) return null;
+  let notched = body;
+  for (const j of jobs) notched = notchCorner(notched, j.c.P, j.c.dirs, j.s, j.R);
+  const parts: CornerParts[] = [];
+  const local: SetbackReport = { g0: 0, g1: 0, corners: 0, exact: 0 };
+  for (const j of jobs) {
+    const cp = cornerParts(notched, j.c, j.cf, j.s, j.R, tol, local, false);
+    if (!cp.exact) return null;
+    parts.push(cp);
+  }
+  const keep = notched.faces.filter((fc) => !parts.some((cp) => cp.isCap(fc)));
+  const out = sewSolid([...parts.map((cp) => cp.patch), ...keep, ...parts.flatMap((cp) => cp.pieces)], Math.max(...parts.map((cp) => cp.sewTol)), Math.max(...jobs.map((j) => j.s)));
+  rep.g0 = Math.max(rep.g0, local.g0);
+  rep.g1 = Math.max(rep.g1, local.g1);
+  rep.exact = (rep.exact ?? 0) + (local.exact ?? 0);
+  rep.corners += jobs.length;
+  return out;
+}
+
+/** Přesná Coonsova záplata rohu (oblouky zaoblení + kuželosečky na rovinách); null = nejde, použije se MakeFilling. */
+function coonsPatch(arcs: { e: r.Edge; face: r.Face }[], conics: Piece[], tol: number): { face: r.Face; g1: number } | null {
+  const pcs: Piece[] = [];
+  for (const a of arcs) {
+    const face = a.face;
+    const pc = edgePiece(a.e, (p) => unitNormal(face, p));
+    if (!pc) return null;
+    pcs.push(pc);
+  }
+  const loop = orderLoop([...pcs, ...conics], tol);
+  if (!loop) return null;
+  try {
+    const res = coonsSurface(loop, true);
+    if (!res) return null;
+    // G1 = odchylka normál na hranicích i uvnitř (zlom normály na vnitřních izočárách Γ složené záplaty)
+    return { face: coonsFace(res), g1: Math.max(res.g1, res.crease) };
+  } catch {
+    return null;
+  }
+}
+
+/** Záplata z BRepOffsetAPI_MakeFilling (přibližné hranice) – jen když přesná Coonsova záplata nejde. */
+function fillPatch(arcs: { e: r.Edge; face: r.Face }[], curves: { e: r.Edge; piece: r.Face }[], rep: SetbackReport, fine: boolean): r.Face {
   const o = oc();
-  const fill = new o.BRepOffsetAPI_MakeFilling(3, 15, 2, false, 1e-5, 1e-4, 0.01, 0.1, 8, 9);
+  // TXT-01: aproximace záplaty až 20 úseků (dřív 9) – odchylka okraje záplaty od oblouků zaoblení u kvádru R3 / setback 6
+  // klesne z 0,0023 na 0,0006 mm; jemnější stupeň (`fine`, 10) jen když hrubší vyjde nad mez – je pomalejší
+  const fill = new o.BRepOffsetAPI_MakeFilling(3, 15, 2, false, 1e-5, 1e-4, 0.01, 0.1, fine ? 10 : 8, 20);
   let patch: r.AnyShape;
   try {
     for (const a of arcs) fill.Add(a.e.wrapped, a.face.wrapped, o.GeomAbs_Shape.GeomAbs_G1, true);
@@ -516,24 +638,83 @@ function blendCorner(shape: Shape, corner: Corner, cornerFaces: { n: Vec3 }[], s
     fill.delete();
   }
   if (!(patch instanceof r.Face)) throw new Error(tr("Setback: záplatu rohu (N-stranná plocha G1) se nepodařilo spočítat."));
-  // čela řezu (rovinné plochy v rovinách setbacku u vrcholu) se nahradí záplatou a hraničními plochami
-  const isCap = (fc: r.Face) => {
-    if (fc.geomType !== "PLANE") return false;
-    const ps = fc.edges.flatMap(pts);
-    return ps.every(near) && dirs.some((_, k) => ps.every((q) => onPlane(q, k)));
-  };
-  const keep = faces.filter((fc) => !isCap(fc));
-  const sewTol = Math.max(1e-4, rep.g0 * 10, tp);
-  const sewn = sewFaces([...keep, patch, ...curves.map((c) => c.piece)], sewTol);
-  if (sewn.free > 0) throw new Error(tr("Setback: záplata rohu nenavazuje na okolní plochy ({0} volných hran) – zkuste jiný setback.", sewn.free));
-  const shell = sewn.shape instanceof r.Shell ? sewn.shape : (subShells(sewn.shape)[0] ?? sewn.shape);
-  const solid = occt(() => solidFromShell(shell), tr("Setback: z ploch rohu se nepodařilo uzavřít těleso."));
-  rep.corners++;
-  try {
-    return solid.simplify();
-  } catch {
-    return solid;
+  return patch;
+}
+
+/**
+ * QA3-B13: záplata rohu sešitá z ploch s tolerancí může mít hrany, jejichž křivky leží dál od ploch, než dovoluje
+ * tolerance hrany (rychlá kontrola projde, přesná ne). Na nezávislé kopii se tolerance přepočtou ze skutečné odchylky
+ * (BRepLib) – projde-li pak přesná kontrola s tolerancí do 0,01 mm, platí kopie; jinak se setback odmítne s vysvětlením
+ * (těleso zůstane v posledním platném stavu – výsledek prvku se nepoužije).
+ */
+/** největší tolerance hran a vrcholů [mm] */
+function maxTol(shape: Shape): number {
+  const o = r.getOC() as unknown as { TopExp_Explorer: new () => { Init(s: unknown, k: unknown, a: unknown): void; More(): boolean; Next(): void; Current(): unknown; delete(): void }; TopAbs_ShapeEnum: Record<string, unknown>; TopoDS: { Edge(s: unknown): unknown; Vertex(s: unknown): unknown }; BRep_Tool: { Tolerance(s: unknown): number } };
+  let m = 0;
+  for (const k of ["EDGE", "VERTEX"] as const) {
+    const ex = new o.TopExp_Explorer();
+    try {
+      ex.Init(shape.wrapped, o.TopAbs_ShapeEnum[`TopAbs_${k}`], o.TopAbs_ShapeEnum.TopAbs_SHAPE);
+      for (; ex.More(); ex.Next()) m = Math.max(m, o.BRep_Tool.Tolerance(k === "EDGE" ? o.TopoDS.Edge(ex.Current()) : o.TopoDS.Vertex(ex.Current())));
+    } finally {
+      ex.delete();
+    }
   }
+  return m;
+}
+
+/** cílová největší tolerance hran a vrcholů rohu [mm] – mez věrné kopie při kontrolním načtení STEP (agent-out.ts RETOL_TOL_MAX) */
+const SETBACK_TOL_GOAL = 1e-3;
+
+function exactOrRetol(solid: Shape, s: number): Shape {
+  const ec = exactCheck(solid);
+  if (ec.valid) return solid;
+  // x3a: hrany, jejichž p-křivku spočítalo sešití průmětem (přibližně), dostanou přesný průmět 3D křivky na plochu
+  // (stejný postup jako při zápisu STEP) – tvar ploch a hran se nemění, jen p-křivky a tolerance hran; zkoumají se všechny
+  // hrany (sešití nechá i hranu s tolerancí 1,5e-7, jejíž p-křivka jde o 7e-5 mm vedle)
+  const ref = refinePcurves(solid, undefined, { tolSkip: 0 });
+  if (ref) {
+    if (exactCheck(ref.shape).valid) return ref.shape as Shape;
+    ref.shape.delete();
+  }
+  const o = r.getOC() as unknown as { gp_Trsf: new () => { delete(): void }; BRepBuilderAPI_Transform: new (s: unknown, t: unknown, copy: boolean) => { Shape(): unknown; delete(): void }; BRepLib: { UpdateEdgeTolerance(s: unknown, min: number, max: number): boolean; UpdateTolerances(s: unknown, face: boolean): void } };
+  const t = new o.gp_Trsf();
+  const b = new o.BRepBuilderAPI_Transform(solid.wrapped, t, true);
+  try {
+    const copy = r.cast(b.Shape() as never) as unknown as Shape;
+    o.BRepLib.UpdateEdgeTolerance(copy.wrapped, 1e-7, 0.01);
+    o.BRepLib.UpdateTolerances(copy.wrapped, false);
+    const x = exactCheck(copy);
+    // tolerance po přepočtu musí zůstat malá (přepočet umí vrcholům nafouknout toleranci na milimetry – to není oprava)
+    if (x.valid && maxTol(copy) <= 0.01) return copy;
+    throw new Error(tr("Setback {0} mm: záplata rohu vychází přesně neplatná{1} – prvek odmítnut, těleso zůstává v posledním platném stavu. Zvolte setback blíž poloměru, nebo menší rozdíl mezi setbacky sousedních vrcholů.", fmt(s), x.badFaceIds?.length ? ` (${tr("plochy")} ${x.badFaceIds.map((i) => `F${i}`).join(", ")})` : ""));
+  } finally {
+    b.delete();
+    t.delete();
+  }
+}
+
+/**
+ * x3a: setback = poloměr u pravoúhlého rohu se stejnými poloměry – hranice záplaty (oblouky průřezů zaoblení v rovinách
+ * setbacku) jsou přesně hranice kulového osminového rohu, který už výchozí zaoblení má (koule se středem V + R·Σt_i je G1
+ * ke všem třem zaoblením) → roh zůstane beze změny, přesný a STEP-platný. Ověřeno na geometrii: plocha rohu je koule
+ * s tímto středem a poloměrem.
+ */
+function sphereCorner(plain: Shape, c: Corner, s: number, radius: number, tol: number): boolean {
+  if (c.dirs.length !== 3 || Math.abs(s - radius) > Math.max(tol * 10, 1e-6 * radius)) return false;
+  for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (Math.abs(V.dot(c.dirs[i], c.dirs[j])) > 1e-7) return false;
+  const C = V.add(c.P, V.mul(V.add(V.add(c.dirs[0], c.dirs[1]), c.dirs[2]), radius));
+  const eps = Math.max(tol * 10, 1e-6 * radius);
+  return plain.faces.some((fc) => {
+    if (fc.geomType !== "SPHERE") return false;
+    for (const [u, v] of [[0.5, 0.5], [0.2, 0.3], [0.8, 0.7], [0.3, 0.9]]) {
+      const p = vt(fc.pointOnSurface(u, v));
+      const d = V.sub(p, C);
+      if (Math.abs(V.len(d) - radius) > eps) return false;
+      if (Math.abs(Math.abs(V.dot(unitNormal(fc, p), V.norm(d))) - 1) > 1e-6) return false;
+    }
+    return true;
+  });
 }
 
 function setbackFillet(f: FilletF, ctx: FeatCtx): Shape {
@@ -545,6 +726,10 @@ function setbackFillet(f: FilletF, ctx: FeatCtx): Shape {
   const picked = pickEdges(body, f.edges, f.tangentChain) ?? body.edges;
   const tol = tolOf(body);
   const { corners, skipped } = setbackCorners(body, picked, tol * 10);
+  // x3a: poloměr jednotlivých hran (`radii`: index hrany → R, jako u proměnného zaoblení); roh počítá s největším poloměrem svých hran
+  const allEdges = body.edges;
+  for (const [k, v] of Object.entries(f.radii ?? {})) if (!(v > 0)) throw new Error(tr("Poloměr u hrany {0} musí být kladný.", Number(k) + 1));
+  const rOf = (e: r.Edge): number => (f.radii ? (f.radii[String(allEdges.findIndex((x) => x.isSame(e)))] ?? f.radius) : f.radius);
   // hodnoty pro jednotlivé vrcholy (vrchol odkazem)
   const per: { P: Vec3; d: number }[] = [];
   for (const sb of f.setbacks ?? []) {
@@ -566,28 +751,76 @@ function setbackFillet(f: FilletF, ctx: FeatCtx): Shape {
     return out.length === c.edges.length ? out : null;
   };
   let out = occt(
-    () => body.clone().fillet((e) => (has(picked, e) ? f.radius : null)),
+    () => body.clone().fillet((e) => (has(picked, e) ? rOf(e) : null)),
     tr("Zaoblení R{0} nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží.", fmt(f.radius)),
   );
-  const rep: SetbackReport = { g0: 0, g1: 0, corners: 0 };
+  const rep: SetbackReport = { g0: 0, g1: 0, corners: 0, exact: 0 };
+  const t0 = Date.now();
+  const jobs: Job[] = [];
   for (const c of corners) {
     const cf = cornerFacesOf(c);
     if (!cf) {
       skipped.push(tr("vrchol [{0}]: plochy rohu nejsou rovinné", c.P.map((v) => fmt(v)).join("; ")));
       continue;
     }
-    const s = per.find((x) => V.len(V.sub(x.P, c.P)) <= tol * 100)?.d ?? dflt;
-    if (s < f.radius * (1 - 1e-6)) throw new Error(tr("Setback {0} mm je pro poloměr R{1} příliš malý – zvolte setback alespoň rovný poloměru.", fmt(s), fmt(f.radius)));
+    const rs = c.edges.map(rOf);
+    const R = Math.max(...rs);
+    // výchozí setback = poloměr (u nestejných poloměrů ten největší z hran rohu)
+    const s = per.find((x) => V.len(V.sub(x.P, c.P)) <= tol * 100)?.d ?? f.setback ?? R;
+    if (s < R * (1 - 1e-6)) throw new Error(tr("Setback {0} mm je pro poloměr R{1} příliš malý – zvolte setback alespoň rovný poloměru.", fmt(s), fmt(R)));
     const shortest = Math.min(...c.edges.map((e) => e.length));
     if (s >= shortest) throw new Error(tr("Setback {0} mm je delší než hrana u vrcholu [{1}] ({2} mm).", fmt(s), c.P.map((v) => fmt(v)).join("; "), fmt(shortest)));
-    out = blendCorner(out, c, cf, s, f.radius, tol, rep);
+    jobs.push({ c, cf, s, R, equal: Math.min(...rs) >= R * (1 - 1e-9) });
   }
+  // x3a: setback = poloměr u pravoúhlého rohu → výchozí kulový roh je přesně ta záplata (jen když se oblast rohu nepotká se sousedním)
+  for (let k = jobs.length - 1; k >= 0; k--) {
+    const j = jobs[k];
+    const alone = jobs.every((o) => o === j || V.len(V.sub(o.c.P, j.c.P)) > o.s + j.s + tol);
+    if (alone && j.equal && sphereCorner(out, j.c, j.s, j.R, tol)) {
+      jobs.splice(k, 1);
+      rep.corners++;
+      rep.exact = (rep.exact ?? 0) + 1;
+      rep.sphere = (rep.sphere ?? 0) + 1;
+    }
+  }
+  const sphereRep = { corners: rep.corners, exact: rep.exact, sphere: rep.sphere };
+  // x3a: přesné Coonsovy záplaty všech rohů najednou (rychlé); jinak roh po rohu
+  let all: Shape | null = null;
+  if (jobs.length && !setbackDebug.forceFill) {
+    try {
+      all = blendAll(out, jobs, tol, rep);
+    } catch {
+      all = null; // postup roh po rohu vrátí vlastní (stejné) vysvětlení, je-li chyba skutečná
+    }
+    if (!all) Object.assign(rep, { g0: 0, g1: 0, ...sphereRep });
+  }
+  if (all) out = all;
+  else
+    for (const { c, cf, s, R } of jobs) {
+      const exactBefore = rep.exact ?? 0;
+      const coarse = blendCorner(out, c, cf, s, R, tol, rep);
+      // TXT-01: tolerance rohu nad mez kontrolního načtení STEP (0,001 mm) → záplata jemněji; horší výsledek se nepoužije
+      // (jen záplata MakeFilling – přesná Coonsova záplata je hotová napoprvé)
+      let fineOut: Shape | null = null;
+      if ((rep.exact ?? 0) === exactBefore && maxTol(coarse) > SETBACK_TOL_GOAL) {
+        try {
+          fineOut = blendCorner(out, c, cf, s, R, tol, rep, true);
+        } catch {
+          fineOut = null;
+        }
+      }
+      out = fineOut && maxTol(fineOut) < maxTol(coarse) ? fineOut : coarse;
+    }
+  rep.ms = Date.now() - t0;
   lastSetbackReport = rep;
   if (!corners.length && !skipped.length) ctx.warn?.(tr("Setback: mezi vybranými hranami není vrchol, ve kterém by se stýkaly aspoň 3 hrany – použito běžné zaoblení."));
   if (skipped.length) ctx.warn?.(tr("Setback nelze použít ({0}) – tyto rohy mají výchozí zaoblení vrcholu.", skipped.join("; ")));
   if (rep.g1 > 0.02) ctx.warn?.(tr("Setback: záplata rohu navazuje s odchylkou tečen {0}° (G1 přibližně).", fmt((rep.g1 * 180) / Math.PI)));
   return out;
 }
+
+/** Jen pro testy: vynutit dřívější záplatu z MakeFilling (srovnání tvaru a objemu s přesnou Coonsovou záplatou). */
+export const setbackDebug = { forceFill: false };
 
 /** Odchylky poslední záplaty setbacku (G0 mm, G1 rad) – pro testy a protokol. */
 export let lastSetbackReport: SetbackReport = { g0: 0, g1: 0, corners: 0 };

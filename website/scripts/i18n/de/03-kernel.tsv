@@ -511,7 +511,6 @@ Zahnout na opačnou stranu	Zur Gegenseite falzen
 Základní plech	Grundblech
 obrys, díry, čáry ohybů a tabulka ohybů (AutoCAD, laser, ohraňovací lis)	Kontur, Bohrungen, Biegelinien und Biegetabelle (AutoCAD, Laser, Abkantpresse)
 ocel 0,44 · hliník 0,40 · nerez 0,45	Stahl 0,44 · Aluminium 0,40 · Edelstahl 0,45
-plochý díl (rozvin) z historie ohybů – potlačením prvku se vrátí ohnutý tvar	ebenes Teil (Abwicklung) aus der Biegehistorie – durch Unterdrücken des Features kehrt die gebogene Form zurück
 pořadí, úhly, poloměry a BA všech ohybů	Reihenfolge, Winkel, Radien und BA aller Biegungen
 příruba pod úhlem z vybrané hrany plechu	Lasche unter einem Winkel von der gewählten Blechkante
 rovné hrany obrysu plechu	gerade Konturkanten des Blechs
@@ -544,7 +543,6 @@ Frenet (profil se natáčí s dráhou)	Frenet (das Profil dreht sich mit dem Pfa
 Hloubka závitu	Gewindetiefe
 Hloubka závitu musí být kladná.	Die Gewindetiefe muss positiv sein.
 Hrany smyčky	Schleifenkanten
-Jedna plocha objem neuzavírá – přidejte další plochy.	Eine einzelne Fläche schließt kein Volumen ein – fügen Sie weitere Flächen hinzu.
 K sešití jsou potřeba alespoň dvě volné plochy.	Zum Nähen sind mindestens zwei freie Flächen nötig.
 Kruh (drát)	Kreis (Draht)
 Křivka průniku	Schnittkurve

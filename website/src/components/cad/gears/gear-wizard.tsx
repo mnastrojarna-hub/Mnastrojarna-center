@@ -18,8 +18,8 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { cad } from "@/cad/client";
 import { tr } from "@/cad/i18n";
-import { KINDS, type GearData, type GearKind, type PairKind } from "@/cad/gears";
-import { emptyDoc, uid, type BuildResult, type CadDoc, type Feature } from "@/cad/types";
+import { KINDS, rowsToParams, type GearData, type GearKind, type PairKind } from "@/cad/gears";
+import type { BuildResult, CadDoc } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "../cad-icons";
 import { MiniViewport } from "../mini-viewport";
@@ -27,8 +27,11 @@ import { Btn, Modal, Segmented } from "../ui";
 import { GearGallery } from "./gear-gallery";
 import { GearPairPanel } from "./gear-pair";
 import { GearPreview } from "./gear-preview";
+import { gearRefRow } from "./gear-ref-row";
+import { RefPickContext } from "../ref-field";
+import type { Ref } from "@/cad/refs";
 import { GearTable } from "./gear-table";
-import { currentData, currentPair, evaluate, featureData, gearLine, gearName, initState, isPart, loadLast, partHasBody, planCreate, planPair, protocolErrors, saveLast, wizardReducer, type Op, type OutMode, type Target } from "./wizard-state";
+import { currentData, currentPair, evaluate, gearLine, gearName, initState, isPart, loadLast, partHasBody, planCreate, planPair, PREVIEW_BUILD, previewDoc, protocolErrors, saveLast, wizardReducer, type Op, type OutMode, type Target } from "./wizard-state";
 
 /** co průvodce potřebuje od aplikace (podmnožina ExtActionApi) */
 export type GearWizardApi = {
@@ -37,6 +40,8 @@ export type GearWizardApi = {
   flash: (m: string) => void;
   /** spustí textové příkazy jako konzole (nový díl, sestava…); bez něj průvodce kola jen přidává do otevřeného dílu */
   runText?: (text: string) => Promise<string>;
+  /** odkazy výběru pro polohu kola odkazem už při vytvoření (QA2-06) – bez nich pole odkazu nic nenabídne */
+  refs?: { selectionRefs: Ref[]; counts?: { faces: number; edges: number; vertices: number } };
 };
 export type GearWizardOpts = { kind?: GearKind; data?: GearData; pair?: boolean | PairKind };
 
@@ -96,22 +101,25 @@ function GearWizardHost() {
     };
   }, []);
   if (!req) return null;
+  // vlastní kořen Reactu = bez kontextu aplikace: pole odkazu (poloha kola bodem, hranou, plochou) dostane dokument, výběr
+  // a počty entit; klik do 3D okna přes modální okno nejde – „Použít aktuální výběr“ a „Vybrat ze seznamu“ ano (QA2-06)
+  const refCtx = { doc: req.api.doc, target: null, request: () => {}, selectionRefs: req.api.refs?.selectionRefs ?? [], lastPoint: null, counts: req.api.refs?.counts };
   return (
-    <GearWizard
-      key={req.id}
-      api={req.api}
-      opts={req}
-      onClose={() => {
-        cur.current = null;
-        req.resolve();
-        setReq(null);
-      }}
-    />
+    <RefPickContext.Provider value={refCtx}>
+      <GearWizard
+        key={req.id}
+        api={req.api}
+        opts={req}
+        onClose={() => {
+          cur.current = null;
+          req.resolve();
+          setReq(null);
+        }}
+      />
+    </RefPickContext.Provider>
   );
 }
 
-/** tělo dočasného dílu pro 3D náhled (jen kolo, bez umístění) */
-const previewDoc = (kind: GearKind, data: GearData, out: OutMode): CadDoc => ({ ...emptyDoc("náhled"), features: [{ id: uid(), name: gearName(kind, data), type: "ext", ext: KINDS[kind].ext, data: { ...featureData({ kind, data, out: out === "teeth" ? "wheel" : out, op: "new", target: "this" }, false), position: [0, 0, 0], positionRef: undefined, axis: { kind: "axis", axis: "Z" }, turn: 0 } } as Feature] });
 
 export function GearWizard({ api, opts, onClose }: { api: GearWizardApi; opts: GearWizardOpts; onClose: () => void }) {
   const [s, dispatch] = useReducer(wizardReducer, opts, (o) => {
@@ -265,7 +273,7 @@ export function GearWizard({ api, opts, onClose }: { api: GearWizardApi; opts: G
                 </button>
               </>
             )}
-            {s.view === "pair" && <span className="min-w-0 flex-1 truncate text-[12px] text-[#6b7785]">{tr("Obě kola jako díly a sestava s vazbou ozubení (v pohybové studii se otáčejí v převodu).")}</span>}
+            {s.view === "pair" && <span className="min-w-0 flex-1 truncate text-[12px] text-[#6b7785]">{tr("Obě kola jako díly a sestava s vazbou ozubení. Pro pohybovou studii doplňte rám a vazby Závěs (kola zatím nemají uložení).")}</span>}
           </div>
         )}
         {s.view === "gallery" && <GearGallery onPick={pick} onPair={() => dispatch({ t: "pair", kind: "spur" })} />}
@@ -273,7 +281,7 @@ export function GearWizard({ api, opts, onClose }: { api: GearWizardApi; opts: G
         {s.view === "table" && (
           <div className="grid gap-3 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-2 md:max-h-[62vh] md:overflow-y-auto md:pr-1">
-              <GearTable rows={def.rows} data={data} onChange={(p) => dispatch({ t: "set", patch: p })} issues={ev.issues} computed={ev.rows} mode="wizard" autoFocus />
+              <GearTable rows={def.rows} data={data} onChange={(p) => dispatch({ t: "set", patch: p })} issues={ev.issues} computed={ev.rows} mode="wizard" autoFocus special={gearRefRow(rowsToParams(def.rows), data, (p) => dispatch({ t: "set", patch: p }))} />
               <button type="button" onClick={() => dispatch({ t: "reset" })} className="text-[11.5px] text-[#6b7785] underline-offset-2 hover:text-brand hover:underline">
                 {tr("Výchozí hodnoty")}
               </button>
@@ -324,6 +332,7 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [built, setBuilt] = useState("");
+  const [ms, setMs] = useState<number | null>(null);
   const key = JSON.stringify([kind, data, out]);
   const auto = !(Number(data.z ?? data.N ?? 0) > 80);
   // klíč vyžádaný tlačítkem (velká kola se nestaví při každé změně tabulky)
@@ -336,7 +345,9 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
       const [k, d, o] = JSON.parse(want) as [GearKind, GearData, OutMode];
       setBusy(true);
       try {
-        const r = await cad.build(previewDoc(k, d, o));
+        const t0 = performance.now();
+        const r = await cad.build(previewDoc(k, d, o), PREVIEW_BUILD.quality, { light: PREVIEW_BUILD.light });
+        if (alive) setMs(Math.round(performance.now() - t0));
         if (!alive) return;
         setRes(r);
         const bad = r.status.find((x) => !x.ok);
@@ -372,6 +383,11 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
     <div className="relative h-48 overflow-hidden rounded border border-[#e3e8ee]" style={{ background: "linear-gradient(180deg,#9fb1c4 0%,#d3dce6 52%,#f3f5f8 100%)" }} data-gear-3d={busy ? "busy" : err ? "error" : res?.mesh ? "ready" : "on"}>
       <MiniViewport mesh={res?.mesh ?? null} color="#c9a46a" />
       {busy && <span className="absolute right-2 top-2 rounded bg-white/85 px-2 py-0.5 font-mono text-[10.5px] text-[#5b6776]">{tr("stavím…")}</span>}
+      {!busy && ms !== null && res?.mesh && (
+        <span data-gear-3d-ms={ms} className="absolute left-2 bottom-2 rounded bg-white/85 px-1.5 text-[10.5px] text-[#5b6776]" title={tr("Náhled má hrubší síť; přesný model vznikne po Vytvořit.")}>
+          {tr("náhled {0} ms · přesný po Vytvořit", ms)}
+        </span>
+      )}
       {!auto && built !== key && !busy && (
         <button type="button" onClick={() => setAsked(key)} className="absolute left-2 top-2 rounded bg-white/90 px-2 py-0.5 text-[11px] text-[#26303b] hover:text-brand">
           {tr("Obnovit 3D náhled")}

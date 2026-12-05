@@ -94,7 +94,10 @@ describe("vlna 22 A4: sdílení textem a id záznamů (skutečné jádro)", asyn
     const url = r.share!.url;
     const cut = url.slice(0, Math.floor(url.length * 0.6));
     const i = url.length - 40;
-    const bad = url.slice(0, i) + (url[i] === "A" ? "B" : "A") + url.slice(i + 1);
+    // změna 6 znaků za sebou: odkaz `1d.` bez hesla nemá otisk, změna jediného znaku proto občas dá jiný, ale platný dokument
+    // (náhodná id prvků → jiná data při každém běhu; test byl nestabilní)
+    const flip = (ch: string) => (ch === "A" ? "B" : "A");
+    const bad = url.slice(0, i) + [...url.slice(i, i + 6)].map(flip).join("") + url.slice(i + 6);
     const r2 = await run(`${PART}odkaz ověřit ${cut}\nodkaz ověřit ${bad}\n`);
     dump("verify-ok.short.txt", r.protocol);
     dump("verify-broken.short.txt", r2.protocol);

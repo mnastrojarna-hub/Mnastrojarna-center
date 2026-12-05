@@ -123,7 +123,7 @@ export function DirVecField({
         </>
       ) : (
         <>
-          <Vec label={tr("Vektor")} value={value} onChange={(v: Vec3) => onChange(v, undefined, false)} />
+          <Vec label={tr("Vektor")} value={value} length={false} onChange={(v: Vec3) => onChange(v, undefined, false)} />
           {u === null && <p className="text-[11px] text-brand-600">{tr("Nulový směr – zadejte nenulový vektor.")}</p>}
           {refs && ctx && (
             <button type="button" data-dir-byref className="text-[11.5px] text-brand hover:underline" onClick={() => onChange(value, { kind: "faceNormal", ref: { kind: "face", index: -1 } }, false)}>

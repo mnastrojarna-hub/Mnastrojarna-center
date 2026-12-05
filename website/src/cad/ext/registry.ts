@@ -59,7 +59,7 @@ export type ExtParam =
   /** výběr více skic (uloží id[]) */
   | { key: string; label: string; kind: "sketches"; hint?: string }
   /** výběr dřívějšího prvku (uloží id) – např. pro pole */
-  | { key: string; label: string; kind: "feature"; hint?: string }
+  | { key: string; label: string; kind: "feature"; hint?: string; /** jen prvky rozšíření tohoto id (např. „surf.helix“) */ ext?: string }
   /** výběr více dřívějších prvků (uloží id[]; text i JSON smí prvek zadat názvem nebo `$last` – převede se na id) */
   | { key: string; label: string; kind: "features"; hint?: string }
   /** plochy/hrany vybrané v modelu (uloží number[]); UI přepne výběr */

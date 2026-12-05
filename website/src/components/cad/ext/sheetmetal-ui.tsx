@@ -156,7 +156,7 @@ async function exportFlat(api: ExtActionApi, kind: "dxf" | "svg") {
     else api.download(`${safe(api.doc.name)}_rozvin.svg`, flatToSvg(lay, api.doc.name), "image/svg+xml");
     const w = Math.round((lay.bbox[1][0] - lay.bbox[0][0]) * 10) / 10;
     const h = Math.round((lay.bbox[1][1] - lay.bbox[0][1]) * 10) / 10;
-    api.flash(lay.warnings.length ? tr("Rozvin uložen ({0} ohybů). Upozornění: {1}", lay.bends.length, lay.warnings[0]) : lay.forms.length ? tr("Rozvin uložen – {0} ohybů, {1} tvářených prvků ve vrstvě FORM, {2} × {3} mm.", lay.bends.length, lay.forms.length, w, h) : tr("Rozvin uložen – {0} ohybů, {1} × {2} mm.", lay.bends.length, w, h));
+    api.flash(lay.warnings.length ? tr("Rozvin uložen ({0} ohybů). Upozornění: {1}", lay.bends.length, lay.warnings[0]) : lay.forms.length ? tr("Rozvin uložen – {0} ohybů, {1} × {2} mm. Omezení: {3} tvářených prvků je v rozvinu jen jako značky ve vrstvě FORM – jejich tvar ani protažení materiálu rozvin nezahrnuje.", lay.bends.length, w, h, lay.forms.length) : tr("Rozvin uložen – {0} ohybů, {1} × {2} mm.", lay.bends.length, w, h));
   } catch (e) {
     api.flash((e as Error).message);
   }

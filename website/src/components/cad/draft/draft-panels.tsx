@@ -7,9 +7,9 @@
 import { tr } from "@/cad/i18n";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { aciHex, colorLabel, displayHex, parseColor } from "@/cad/draft/colors";
+import { aciHex, colorLabel, displayHex, parseHexInput } from "@/cad/draft/colors";
 import { kindOf, type KindCtx } from "@/cad/draft/kinds";
-import { createLayer, deleteLayer, ensureLinetype, findLayer, layerUse, ltLabel, lwLabel, renameLayer, setCurrentLayer, setLayer } from "@/cad/draft/layers";
+import { createLayer, currentLayerWarning, deleteLayer, ensureLinetype, findLayer, layerUse, ltLabel, lwLabel, renameLayer, setCurrentLayer, setLayer } from "@/cad/draft/layers";
 import { linetypeLibrary } from "@/cad/draft/linetypes";
 import { entityById, LINEWEIGHTS, spaceEntities, type DraftColor, type DraftEntity, type DraftLw, type DraftModel, type DraftSpace } from "@/cad/draft/model";
 import { makeFmt } from "@/cad/draft/commands";
@@ -28,6 +28,8 @@ const ACI_ROWS = Array.from({ length: 24 }, (_, h) => Array.from({ length: 10 },
 /** Výběr barvy: ByLayer / ByBlock, 9 základních, paleta ACI 10–249, šedé 250–255, pravá barva. */
 export function ColorPicker({ value, onPick, allowBy = true, onClose, at }: { value: DraftColor | undefined; onPick: (c: DraftColor) => void; allowBy?: boolean; onClose: () => void; at: { x: number; y: number } }) {
   const [hex, setHex] = useState(typeof value === "string" && value.startsWith("#") ? value : "#ff8800");
+  const hexOk = parseHexInput(hex);
+  const [lastOk, setLastOk] = useState(hexOk ?? "#ff8800");
   const sw = (i: number) => (
     <button key={i} type="button" title={`ACI ${i}`} data-aci={i} onClick={() => onPick(i)} className={cn("h-3.5 w-3.5 border border-black/10", value === i && "outline outline-2 outline-brand")} style={{ background: aciHex(i) }} />
   );
@@ -55,12 +57,17 @@ export function ColorPicker({ value, onPick, allowBy = true, onClose, at }: { va
         <div className="mt-1 flex gap-0.5">{[250, 251, 252, 253, 254, 255].map(sw)}</div>
         <div className="mt-2 flex items-center gap-1.5">
           <span className="text-[#6b7785]">{tr("Pravá barva")}</span>
-          <input type="color" value={hex} onChange={(e) => setHex(e.target.value)} className="h-6 w-8" aria-label={tr("Pravá barva")} />
-          <input value={hex} onChange={(e) => setHex(e.target.value)} className={cn(field, "w-24 font-mono")} />
-          <button type="button" className="rounded bg-brand px-2 py-0.5 font-semibold text-white" onClick={() => { const c = parseColor(hex); if (c !== null) onPick(c); }}>
+          <input type="color" value={hexOk ?? lastOk} onChange={(e) => { setHex(e.target.value); setLastOk(e.target.value); }} className="h-6 w-8" aria-label={tr("Pravá barva")} />
+          <input value={hex} onChange={(e) => { setHex(e.target.value); const ok = parseHexInput(e.target.value); if (ok) setLastOk(ok); }} onKeyDown={(e) => { if (e.key === "Enter" && hexOk) onPick(hexOk); }} className={cn(field, "w-24 font-mono", !hexOk && "border-[#dc2626] bg-[#fef2f2]")} aria-invalid={!hexOk} data-hex-input />
+          <button type="button" className="rounded bg-brand px-2 py-0.5 font-semibold text-white disabled:opacity-40" disabled={!hexOk} onClick={() => { if (hexOk) onPick(hexOk); }} data-hex-ok>
             OK
           </button>
         </div>
+        {!hexOk && (
+          <div className="mt-1 text-[11px] text-[#dc2626]" data-hex-error>
+            {tr("Neplatná barva „{0}“ – zadejte #RRGGBB (např. #12ab34) nebo zkrácené #RGB.", hex.trim())}
+          </div>
+        )}
       </div>
     </>,
     document.body,
@@ -114,6 +121,13 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
       onFlash((e as Error).message);
     }
   };
+  const setCur = (name: string) =>
+    apply((m) => {
+      const m2 = setCurrentLayer(m, name);
+      const w = currentLayerWarning(m2);
+      if (w) onFlash(w);
+      return m2;
+    });
   const fresh = () => {
     for (let i = 1; ; i++) if (!findLayer(model, tr("Hladina{0}", i))) return tr("Hladina{0}", i);
   };
@@ -124,7 +138,7 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
         <button type="button" data-layer-new className="flex items-center gap-1 rounded bg-brand px-2 py-1 font-semibold text-white hover:bg-brand-600" onClick={() => { const n = fresh(); apply((m) => createLayer(m, n)); setSel(n); setEdit({ name: n, value: n }); }}>
           <CadIcon name="new" className="h-3.5 w-3.5" /> {tr("Nová")}
         </button>
-        <button type="button" className="rounded border border-[#cfd6de] px-2 py-1 hover:bg-[#eef2f6] disabled:opacity-40" disabled={!sel} onClick={() => sel && apply((m) => setCurrentLayer(m, sel))}>
+        <button type="button" className="rounded border border-[#cfd6de] px-2 py-1 hover:bg-[#eef2f6] disabled:opacity-40" disabled={!sel} onClick={() => sel && setCur(sel)}>
           {tr("Nastavit aktuální")}
         </button>
         <button type="button" className="rounded border border-[#cfd6de] px-2 py-1 hover:bg-[#eef2f6] disabled:opacity-40" disabled={!sel} onClick={() => sel && apply((m) => deleteLayer(m, sel, counts.get(sel) ? { moveTo: m.vars.clayer === sel ? "0" : m.vars.clayer } : {}))} title={tr("Smaže hladinu; entity se přesunou na aktuální hladinu")}>
@@ -133,7 +147,7 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse">
-          <thead className="sticky top-0 bg-[#f3f6f9] text-[10.5px] uppercase tracking-wide text-[#6b7785]">
+          <thead className="sticky top-0 z-10 bg-[#f3f6f9] text-[10.5px] uppercase tracking-wide text-[#6b7785]">
             <tr>
               <th className="w-5" />
               <th className="px-1 text-left">{tr("Název")}</th>
@@ -153,15 +167,24 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
               return (
                 <tr key={l.name} data-layer-row={l.name} onClick={() => setSel(l.name)} className={cn("border-b border-[#eef2f6]", sel === l.name ? "bg-brand/10" : "hover:bg-[#f6f8fa]")}>
                   <td className="text-center">
-                    <button type="button" title={tr("Nastavit aktuální (dvojklik na název)")} className={cn("h-4 w-4 rounded-full border", cur ? "border-[#16a34a] bg-[#16a34a]" : "border-[#cfd6de]")} onClick={(e) => { e.stopPropagation(); apply((m) => setCurrentLayer(m, l.name)); }} data-layer-current={cur ? "1" : "0"} />
+                    <button type="button" title={cur ? tr("Aktuální hladina") : tr("Nastavit jako aktuální hladinu")} className={cn("h-4 w-4 rounded-full border", cur ? "border-[#16a34a] bg-[#16a34a]" : "border-[#cfd6de]")} onClick={(e) => { e.stopPropagation(); setCur(l.name); }} data-layer-current={cur ? "1" : "0"} />
                   </td>
-                  <td className="max-w-[140px] px-1" onDoubleClick={() => l.name !== "0" && setEdit({ name: l.name, value: l.name })}>
+                  <td className="max-w-[140px] px-1" title={l.name !== "0" ? tr("Dvojklik = přejmenovat") : undefined} onDoubleClick={() => l.name !== "0" && setEdit({ name: l.name, value: l.name })}>
                     {edit?.name === l.name ? (
                       <input
                         autoFocus
                         value={edit.value}
                         onChange={(e) => setEdit({ ...edit, value: e.target.value })}
-                        onBlur={() => { if (edit.value !== l.name) apply((m) => renameLayer(m, l.name, edit.value)); setEdit(null); }}
+                        onBlur={() => {
+                          if (edit.value !== l.name)
+                            apply((m) => {
+                              const nm = renameLayer(m, l.name, edit.value);
+                              // vybraný řádek nese nový název – Nastavit aktuální / Smazat hned po přejmenování (B75)
+                              if (sel === l.name) setSel(findLayer(nm, edit.value)?.name ?? edit.value);
+                              return nm;
+                            });
+                          setEdit(null);
+                        }}
                         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setEdit(null); e.stopPropagation(); }}
                         onFocus={(e) => e.target.select()}
                         className={field}
@@ -174,7 +197,7 @@ export function LayerPanel({ model, onCommit, onFlash }: { model: DraftModel; on
                     )}
                   </td>
                   <td className="text-center">
-                    <button type="button" className={cn(tog, !l.on && "opacity-35")} title={l.on ? tr("Vypnout") : tr("Zapnout")} onClick={(e) => { e.stopPropagation(); apply((m) => setLayer(m, l.name, { on: !l.on })); }} data-layer-on={l.on ? "1" : "0"}>
+                    <button type="button" className={cn(tog, !l.on && "opacity-35")} title={l.on ? tr("Vypnout") : tr("Zapnout")} onClick={(e) => { e.stopPropagation(); apply((m) => { const m2 = setLayer(m, l.name, { on: !l.on }); const w = currentLayerWarning(m2); if (w) onFlash(w); return m2; }); }} data-layer-on={l.on ? "1" : "0"}>
                       <CadIcon name="eye" className="h-3.5 w-3.5" />
                     </button>
                   </td>
@@ -264,7 +287,7 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
       onFlash((e as Error).message);
     }
   };
-  const setProp = (k: "color" | "linetype" | "lineweight" | "ltscale", v: unknown) =>
+  const setProp = (k: "color" | "linetype" | "lineweight" | "ltscale" | "transparency", v: unknown) =>
     patchAll((e) => {
       const n = { ...e } as Record<string, unknown>;
       if (v === "ByLayer" || v === undefined || (k === "ltscale" && v === 1)) delete n[k];
@@ -353,6 +376,7 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
   const lt = common((e) => e.linetype ?? "ByLayer");
   const lw = common((e) => String(e.lineweight ?? "ByLayer"));
   const lts = common((e) => e.ltscale ?? 1);
+  const tp = common((e) => (e.transparency === undefined ? "ByLayer" : String(e.transparency)));
   return (
     <div className="text-[12px]" data-props-panel={ents.length}>
       <p className="border-b border-[#e3e8ee] bg-[#f6f8fa] px-2 py-1.5 font-semibold">
@@ -372,6 +396,18 @@ export function PropsPanel({ model, ids, space = "model", onCommit, onFlash }: {
       {row(tr("Typ čáry"), ltSelect(lt, (x) => setProp("linetype", x === "ByLayer" ? undefined : x), true))}
       {row(tr("Tloušťka"), lwSelect(lw, (x) => setProp("lineweight", x)))}
       {row(tr("Měřítko typu čáry"), <NumInput value={lts} onCommit={(x) => x > 0 && setProp("ltscale", x)} />)}
+      {/* průhlednost objektu (0–90 %, DleHladiny) – běžná cesta k hodnotě, kterou přenáší Přenést vlastnosti (U82) */}
+      {row(tr("Průhlednost"), (
+        <select value={tp ?? ""} onChange={(e) => setProp("transparency", e.target.value === "ByLayer" ? undefined : Number(e.target.value))} className={field} data-prop-transparency>
+          {tp === null && <option value="">*{tr("různé")}*</option>}
+          <option value="ByLayer">{tr("DleHladiny")}</option>
+          {[...new Set([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, ...(tp !== null && tp !== "ByLayer" ? [Number(tp)] : [])])].sort((a, b) => a - b).map((n) => (
+            <option key={n} value={String(n)}>
+              {n} %
+            </option>
+          ))}
+        </select>
+      ))}
       {single && k && (
         <>
           <p className="border-b border-[#e3e8ee] bg-[#f6f8fa] px-2 py-1.5 font-semibold">{tr("Geometrie")}</p>

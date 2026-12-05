@@ -155,10 +155,10 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     expect(localSql(`select email || ':' || (case when is_default then 't' else 'f' end) from party_role_emails where customer_id = '${customerId}' and role = 'fakturace'`)).toBe(`${FAKT}:t`);
   });
 
-  it("odeslání podle účelu: faktura → Fakturace (+ kontakt zakázky v kopii), nabídka → Nabídky (Pavel)", async () => {
+  it("odeslání podle účelu: faktura → Fakturace (kontakt zakázky do kopie ne, 3. 12.), nabídka → Nabídky (Pavel)", async () => {
     const { recipientsFor } = await import("./server");
     const inv = await recipientsFor(svc, "faktura", { customerId }, { email: `vedouci@${DOM}`, name: "Vedoucí" });
-    expect(inv).toMatchObject({ to: [FAKT], cc: [`vedouci@${DOM}`], source: "role" });
+    expect(inv).toMatchObject({ to: [FAKT], cc: [], source: "role" });
     expect(inv.reason).toContain("Fakturační e-mail zákazníka");
     const quote = await recipientsFor(svc, "nabidka", { customerId }, null);
     expect(quote).toMatchObject({ to: [PAVEL], source: "role" });
@@ -169,7 +169,7 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
     expect((await recipientsFor(svc, "potvrzeni", { customerId }, null)).to).toEqual([`info@${DOM}`]);
   });
 
-  it("potvrzení objednávky (14. 11.): „Objednávky / potvrzení“ (Natálie) v Komu, kontakt zakázky (Pavel) v Kopii", async () => {
+  it("potvrzení objednávky: „Objednávky / potvrzení“ (Natálie) v Komu, kontakt zakázky (Pavel) do Kopie ne (3. 12.)", async () => {
     const { recipientsFor } = await import("./server");
     const NATALIE = `vojcikova@${DOM}`;
     const { data: c, error } = await svc.from("customer_contacts").insert({ customer_id: customerId, name: "Natálie Vojčíková", email: NATALIE, position: "nákup" }).select("id").single();
@@ -180,8 +180,9 @@ describe.skipIf(!LOCAL_ENABLED)("Kontakty — účely e-mailů, tykání, našep
       expect(role.error).toBeNull();
       const job = { email: PAVEL, name: "Ing. Pavel Novák" };
       const pick = await recipientsFor(svc, "potvrzeni", { customerId }, job);
-      expect(pick).toMatchObject({ to: [NATALIE], cc: [PAVEL], source: "role", role: "nakup" });
-      expect(pick.reason).toBe("Nákupní e-mail zákazníka (objednávky): Natálie Vojčíková · v kopii kontakt zakázky (Ing. Pavel Novák)");
+      // kontakt zakázky do kopie automaticky ne (majitel 3. 12.)
+      expect(pick).toMatchObject({ to: [NATALIE], cc: [], source: "role", role: "nakup" });
+      expect(pick.reason).toBe("Nákupní e-mail zákazníka (objednávky): Natálie Vojčíková");
       // nabídka dál na kontakt zakázky (kdo poptával)
       expect((await recipientsFor(svc, "nabidka", { customerId }, job)).to).toEqual([PAVEL]);
     } finally {

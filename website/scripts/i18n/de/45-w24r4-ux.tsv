@@ -1,0 +1,30 @@
+# vlna 24, kolo 4, stopa ux – audit ovládání U1–U12: kandidáti pod kurzorem ve 3D (U2), vlastní závit a třída ISO 965 (U11, U12), dopočtená pomocná rovina (U6)
+ · zakrytá	 · verdeckt
+(hrubé)	(Regel)
+(jemné)	(Fein)
+{0} – výchozí (střední jakost)	{0} – Standard (mittlere Güte)
+{0} (neplatná pro tuto stranu)	{0} (für diese Seite ungültig)
+{0} (zadaná)	{0} (eingegeben)
+Hrana E{0}	Kante E{0}
+jiné (mimo ISO 261)…	andere (außerhalb ISO 261)…
+Jmenovitý Ø	Nenn-Ø
+klepněte znovu = další	erneut tippen = nächste
+Komponenta {0}	Komponente {0}
+křivka {0} mm	Kurve {0} mm
+Lupa 4×	Lupe 4×
+mimo katalog – zadejte níže	außerhalb des Katalogs – unten eingeben
+Označení: {0}	Bezeichnung: {0}
+Plocha F{0}	Fläche F{0}
+Počátek {0} · normála {1}	Ursprung {0} · Normale {1}
+Počátek a normála se dopočítají z definice při každé změně modelu.	Ursprung und Normale werden bei jeder Modelländerung aus der Definition berechnet.
+Stoupání (číslem)	Steigung (als Zahl)
+Stoupání musí být menší než polovina průměru.	Die Steigung muss kleiner als der halbe Durchmesser sein.
+Stoupání závitu	Gewindesteigung
+Tab nebo Alt+kolečko = další	Tab oder Alt+Mausrad = nächste
+Toleranční třída závitu	Toleranzklasse des Gewindes
+úsečka {0} mm	Strecke {0} mm
+Vlastní závit	Eigenes Gewinde
+Vlastní závit – průměr a stoupání…	Eigenes Gewinde – Durchmesser und Steigung…
+Vrchol V{0}	Eckpunkt V{0}
+Stav prvku se ověří po OK – náhled ukazuje model před tímto prvkem.	Der Status des Features wird nach OK geprüft – die Vorschau zeigt das Modell vor diesem Feature.
+Při poslední stavbě: {0} Po OK se ověří znovu.	Beim letzten Aufbau: {0} Nach OK wird es erneut geprüft.

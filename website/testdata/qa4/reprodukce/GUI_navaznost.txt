@@ -1,0 +1,44 @@
+
+				15230 button Zavřít
+				15231 text Vyberte hrany v modelu (nebo nic = všechny). G0 = mezera ≤ 0,01 mm, G1 = úhel normál ≤ 0,1°, G2 = rozdíl křivostí ≤ 5 %.
+				15232 button (disabled) Návaznost vybraných (0)
+				15233 button Všechny hrany
+				15234 button Hřebeny zakřivených hran
+				15235 text Měřítko
+				15236 stepper (settable, integer) Měřítko, Help: 0 = automaticky, Value: 0
+				15237 button Zebra
+				15238 button Mapa křivosti
+				15239 button Bez mapy
+				15240 button Skrýt barvy a hřebeny
+				15822 text G2 2 G1 0 G0 0 mezera 0 volná 8
+				15823 table
+					15824 row
+						15825 cell
+							15826 text Hrana
+						15827 cell
+							15828 text Třída
+						15829 cell
+							15830 text G0 mm
+						15831 cell
+							15832 text G1 °
+						15833 cell
+							15834 text Δk 1/mm
+					15835 row
+						15836 cell
+							15837 text E 1
+						15838 cell
+							15839 text volná
+						15840 cell
+							15841 text –
+						15842 cell
+							15843 text –
+						15844 cell
+							15845 text –
+					15846 row
+						15847 cell
+							15848 text E 2
+						15849 cell
+							15850 text volná
+						15851 cell
+							15852 text –
+						15853 cell

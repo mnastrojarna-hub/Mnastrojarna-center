@@ -239,7 +239,10 @@ function loopPieces(s: CoilSpec, theta: number, kind: LoopKind): PathPiece[] {
   // německé / poloviční očko: kruh v rovině osy (směr er(φL)), střed v ose ve výšce zc
   const phiL = phiEnd + s.hand * (Math.PI / 2);
   const rho = R;
-  const zc = zb + (kind === "german" ? rho : rho * 0.5);
+  // QA3-B123: mezera mezi závity modelu (COIL_GAP, nutná pro platné těleso) prodlouží tělo o (pe − d)·n proti těsnému vinutí
+  // EN 13906-2 (Lk = (n + 1)·d); každé očko ji vyrovná polovinou – vnitřní okraje oček pak leží přesně ve vzdálenosti L0 z tabulky
+  const comp = ((s.pe - s.d) * (theta / (2 * Math.PI))) / 2;
+  const zc = zb + (kind === "german" ? rho : rho * 0.5) - comp;
   const rise = zc - zb;
   // přechod po válci: úhel φ(t) = φEnd + hand·(π/2)·(2t − t²), výška h(t) Hermite (sklon na začátku = sklon šroubovice)
   const slope = s.pe / (2 * Math.PI); // dz/dθ

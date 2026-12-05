@@ -1,0 +1,89 @@
+# vlna 24 kolo 3, stopa o – výstupní brána výkresu (R19 zpětné čtení, R18 pomocné kóty a řetězce, R20 snímek odkazu, R21 stav pracovní / hotovo)
+CSV neodpovídá kusovníku: řádky {0}/{1}	CSV does not match the parts list: rows {0}/{1}
+CSV ověřeno zpětným čtením: řádky kusovníku {0}/{1}	CSV verified by read-back: parts list rows {0}/{1}
+CSV: řádků kusovníku {0}, na listu {1}	CSV: parts list rows {0}, on the sheet {1}
+HOTOVO pro výrobu	READY for production
+HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů	READY for production – audit without ✗ and without open points
+Kóta dána do závorky – pomocná (R18b)	Dimension put in parentheses – auxiliary (R18b)
+Odebrat závorku u a{0}	Remove parentheses at a{0}
+Odkaz odeslaný {0} je snímek dokumentu; od té doby se změnilo: {1}. Příjemce by viděl starší stav.	The link sent {0} is a snapshot of the document; since then this changed: {1}. The recipient would see an older state.
+Odkaz se vytvoří po potvrzení výše.	The link will be created after you confirm above.
+Odkaz ukazuje starší stav – vytvořit nový?	The link shows an older state – create a new one?
+PRACOVNÍ – neuvolněno pro výrobu, otevřené body: {0}	WORKING – not released for production, open points: {0}
+PRACOVNÍ – otevřené body ({0}): {1}	WORKING – open points ({0}): {1}
+PRACOVNÍ – otevřené body {0}: {1}	WORKING – open points {0}: {1}
+Udělat pomocnou: a{0} do závorky	Make auxiliary: a{0} in parentheses
+Vytvořit nový odkaz	Create a new link
+Vytvoří nový odkaz z nynějšího stavu dokumentu	Creates a new link from the current state of the document
+Závorka odebrána – kóta je funkční (R18a)	Parentheses removed – the dimension is functional (R18a)
+chybí plošky listu: {0}	sheet fills missing: {0}
+chybí texty listu: {0}	sheet texts missing: {0}
+chybí {0}: {1}	missing {0}: {1}
+chybí čáry listu: {0}	sheet lines missing: {0}
+dokument „{0}“ se od sdílení změnil ({1}) – odkaz se sám neaktualizuje; vytvořte nový: sdílet	document “{0}” has changed since sharing ({1}) – the link does not update itself; create a new one: share
+je funkční rozměr listu {0}	is a functional size of the sheet {0}
+jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})	put one non-functional dimension in parentheses: drawing edit {0} aux=yes (or delete it: drawing delete {0})
+kontrola hotového výstupu (běží sama po každém výkres export): soubor se přečte ZPĚT a porovná s listem – počty kót, šipek, značek (drsnost, svar, zahloubení, hloubka, Ø, GD&T, základny, pozice), textů a tabulek, oříznutí mimo list, překryvy textů kót; rozdíl = ✗ drawing.output-mismatch s výpisem; se souborem ověří soubor z tohoto běhu nebo přiložený, bez souboru list vyexportuje do paměti; stav výstupu HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů, jinak PRACOVNÍ se seznamem bodů (a razítkem na listu)	check of the finished output (runs by itself after every drawing export): the file is read BACK and compared with the sheet – counts of dimensions, arrows, symbols (roughness, weld, counterbore, depth, Ø, GD&T, datums, balloons), texts and tables, clipping outside the sheet, overlapping dimension texts; any difference = ✗ drawing.output-mismatch with a listing; with a file it verifies a file from this run or an attached one, without a file it exports the sheet to memory; output state READY for production only without ✗ and without open points, otherwise WORKING with the list of points (and a stamp on the sheet)
+kóta v závorce (100) = pomocná odvozená kóta (ISO 129-1, vlna 24 R18): funkční / tolerovaná kóta v závorce = ✗ drawing.dim-aux-functional (list agenta, export odmítnut), uzavřený řetězec kót bez pomocné kóty = ⚠ drawing.dim-chain-closed s návrhem, součet dílčích ≠ celková = ✗ drawing.dim-chain-conflict; „ne“ závorku odebere	a dimension in parentheses (100) = auxiliary derived dimension (ISO 129-1, wave 24 R18): a functional / toleranced dimension in parentheses = ✗ drawing.dim-aux-functional (agent sheet, export refused), a closed dimension chain without an auxiliary dimension = ⚠ drawing.dim-chain-closed with a suggestion, sum of parts ≠ total = ✗ drawing.dim-chain-conflict; “no” removes the parentheses
+list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)	sheet “{0}” was issued from an older model revision – model and drawing match not verified (drawing issue)
+model není platné těleso – STEP by nebyl platný; ověřte „kontrola přesně“ a opravte model	the model is not a valid solid – the STEP would not be valid; verify with “check exact” and fix the model
+model {0} → {1}	model {0} → {1}
+nese toleranci {0}	carries the tolerance {0}
+odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu	remove the parentheses (drawing edit {0} aux=no) and put another, non-functional link of the chain in parentheses
+opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie	fix the overridden dimension text (drawing edit {0} text=…) or delete the dimension – the dimension value comes from the geometry
+pozice	balloons
+překryvy na listu: {0}	overlaps on the sheet: {0}
+soubor nenese stav „PRACOVNÍ“, ač má list otevřené body – před předáním exportujte znovu (výkres export …)	the file does not carry the “WORKING” state although the sheet has open points – export again before handing it over (drawing export …)
+soubor neodpovídá listu: {0}	the file does not match the sheet: {0}
+soubor nese razítko „PRACOVNÍ“, list už otevřené body nemá – exportujte znovu (výkres export …)	the file carries the “WORKING” stamp, the sheet no longer has open points – export again (drawing export …)
+stránka {0} × {1} mm neodpovídá listu {2} × {3} mm	page {0} × {1} mm does not match the sheet {2} × {3} mm
+svar	weld
+tabulka „{0}“ není v souboru celá	table “{0}” is not complete in the file
+text „{0}“ přesahuje list	text “{0}” extends beyond the sheet
+texty kót „{0}“ a „{1}“ se překrývají	dimension texts “{0}” and “{1}” overlap
+texty navíc: {0}	extra texts: {0}
+texty {0}	texts {0}
+výkres nemá nepředepsané tolerance	the drawing has no general tolerances
+výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]	drawing verify output [pdf|dxf|dwg|svg] [sheet N|all|document] ["file"]
+výkres ověřit výstup png	drawing verify output png
+výkres ověřit výstup: ZIP neobsahuje listy výkresu (DXF / DWG / SVG) – „{0}“	drawing verify output: the ZIP contains no drawing sheets (DXF / DWG / SVG) – “{0}”
+výkres ověřit výstup: formát {0} nemá kontrolu výstupu	drawing verify output: format {0} has no output check
+výkres ověřit výstup: neznámý formát souboru „{0}“ – {1}	drawing verify output: unknown file format “{0}” – {1}
+výkres ověřit výstup: soubor „{0}“ není mezi soubory tohoto běhu ani přiloženými ({1}) – nejdřív „výkres export …“, nebo soubor přiložte	drawing verify output: file “{0}” is neither among the files of this run nor attached ({1}) – first “drawing export …”, or attach the file
+výkres ověřit výstup: za „{0}“ chybí číslo nebo název listu – {1}	drawing verify output: sheet number or name missing after “{0}” – {1}
+výkres upravit <id|popisek> odsazení=8 text="…" přípona="…" [hodnota=… základna=… výška=… posun="dx dy" pomocná=ano|ne]	drawing edit <id|label> offset=8 text="…" suffix="…" [value=… datum=… height=… shift="dx dy" aux=yes|no]
+výkres upravit: pomocná=ano|ne (kóta v závorce – jen pomocná odvozená, ne funkční)	drawing edit: aux=yes|no (dimension in parentheses – only an auxiliary derived one, not functional)
+výstup {0} neodpovídá listu (zpětné čtení): {1}	output {0} does not match the sheet (read-back): {1}
+výstup {0}: {1}	output {0}: {1}
+{0} nejde přečíst zpět: {1}	{0} cannot be read back: {1}
+{0} neodpovídá listu (zpětné čtení): {1}	{0} does not match the sheet (read-back): {1}
+{0} ověřeno zpětným čtením: {1}	{0} verified by read-back: {1}
+{0}: formát nejde přečíst zpět	{0}: the format cannot be read back
+{0}: listů v souboru {1}, exportováno {2}	{0}: sheets in the file {1}, exported {2}
+{0}: rastr nejde přečíst zpět – obsah neověřen (ověřte PDF / DXF / DWG / SVG)	{0}: a raster cannot be read back – content not verified (verify PDF / DXF / DWG / SVG)
+{0}{1}: v souboru {2}, na listu {3}	{0}{1}: in the file {2}, on the sheet {3}
+údaje dokumentu	document data
+čáry / plošky mimo list: {0}	lines / fills outside the sheet: {0}
+čáry {0}	lines {0}
+Řetězce a závorky kót: v pořádku (závorka jen u pomocné kóty, žádný uzavřený řetězec)	Dimension chains and parentheses: OK (parentheses only on auxiliary dimensions, no closed chain)
+Řetězce a závorky kót: {0} nálezů	Dimension chains and parentheses: {0} findings
+šipky / plošky {0}	arrows / fills {0}
+ℹ poslední sdílený odkaz	ℹ last shared link
+#!dynamic – klíče kódů (engine/codes.ts), DIM_*_KEY (drawing-issues.ts) a popisky počtů (drawing-outcheck.ts LABEL)
+výstup {0} neodpovídá listu (zpětné čtení) – export odmítnut: {1}	output {0} does not match the sheet (read-back) – export refused: {1}
+kontrola výstupu: {0}	output check: {0}
+stav výstupu {0}	output state {0}
+odkaz ukazuje starší stav – {0}	the link shows an older state – {0}
+funkční kóta v závorce (R18a): {0} – funkční / tolerovaná kóta nesmí být pomocná; {1}	functional dimension in parentheses (R18a): {0} – a functional / toleranced dimension must not be auxiliary; {1}
+uzavřený řetězec kót bez pomocné kóty v závorce (R18b): {0} – {1}	closed dimension chain without an auxiliary dimension in parentheses (R18b): {0} – {1}
+rozporný řetězec kót (R18b): {0} – součet dílčích {1} ≠ {2}; {3}	contradictory dimension chain (R18b): {0} – sum of parts {1} ≠ {2}; {3}
+šipky	arrows
+popisy	callouts
+svary	welds
+hloubky	depths
+texty	texts
+tabulky	tables
+čáry	lines
+razítko	title block
+tabulka pružin	spring table
+tabulka revizí	revision table

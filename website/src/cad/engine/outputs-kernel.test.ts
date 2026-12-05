@@ -142,7 +142,14 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     // vlna 22, bod 19 (D1): výstup výkresu i kusovníku sestavy shrne výrobní dokumentaci (ℹ bom.docs) a vyráběné díly bez čísla
     // výkresu (⚠ bom.make-incomplete) – Deska a Čep tu číslo nemají; nic jiného (STEP, .mncad) hlášku nepřidá
     const docNotes = [{ code: "bom.docs", args: ["vyráběné 2, normálie 0, nakupované 0"] }, { code: "bom.make-incomplete", args: ["Deska (bez čísla), Čep (bez čísla)"] }];
-    expect(notes.filter((n) => n.code !== "drawing.warning")).toEqual([...docNotes, ...docNotes]);
+    const GATE = new Set(["drawing.output-verified", "drawing.output-working", "drawing.output-ready"]);
+    expect(notes.filter((n) => n.code !== "drawing.warning" && !GATE.has(n.code))).toEqual([...docNotes, ...docNotes]);
+    // vlna 24 (R19/R21): PDF výkresu projde výstupní branou – ℹ ověřeno zpětným čtením + ℹ HOTOVO (výchozí hlavička stopy t
+    // nese nepředepsané tolerance, drsnost i hrany → listy bez otevřených bodů)
+    // vlna 24 kolo 6 (R4O1-18, test vědomě upraven): vyráběné díly bez čísla výkresu (⚠ bom.make-incomplete) jsou otevřený bod
+    // výstupu → PRACOVNÍ, ne HOTOVO
+    expect(notes.filter((n) => GATE.has(n.code)).map((n) => n.code)).toEqual(["drawing.output-verified", "drawing.output-working"]);
+    expect(String(notes.find((n) => n.code === "drawing.output-verified")?.args?.[0])).toMatch(/^PDF ověřeno zpětným čtením: kóty (\d+)\/\1 · šipky (\d+)\/\2/);
     // opakovaný STEP sestavy: stejné bajty
     const again = await writeDocFormat({ kernel, files: sink }, ws, asm, "step", () => undefined);
     if (process.env.MNCAD_PROBE_DIR) {
@@ -199,8 +206,9 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     const notes: OutNote[] = [];
     const out = await writeDocFormat({ kernel, files: memoryFileSink() }, ws2, ws2.present(), "pdf", (n) => notes.push(n));
     expect(out.map((f) => f.sheets)).toEqual([1]);
-    // výchozí list nemá nepředepsané tolerance – ⚠ drawing.warning jako u `výkres export pdf` (vlna 15, razítko)
-    expect(notes.map((n) => n.code)).toEqual(["drawing.default-sheet", "drawing.warning"]);
+    // R9a (vlna 24): výchozí list má nepředepsané tolerance, drsnost a hrany z Nastavení – ⚠ drawing.warning už nepřijde
+    // + výstupní brána (vlna 24): ℹ ověřeno zpětným čtením a stav výstupu
+    expect(notes.map((n) => n.code)).toEqual(["drawing.default-sheet", "drawing.output-verified", "drawing.output-ready"]);
   }, 120_000);
 
   it("regrese: 2D výkres s entitami jde sdílet; výkres export / export step na 2D výkresu = ✗ s důvodem", async () => {
@@ -230,8 +238,10 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
     const host = hostOf();
     const r = await runScript(new MemoryWorkspace(), "nový díl Kostka\nkvádr 20 20 20\nvýkres export png\nvýkres export pdf\nexport step jako ../../ven", host);
     const codes = r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => `${e.line}:${e.code}`);
-    // výchozí list nemá nepředepsané tolerance – export to řekne ⚠ drawing.warning (vlna 15, razítko)
-    expect(codes).toEqual(["3:host.app-only", "4:drawing.default-sheet", "4:drawing.warning"]);
+    // R9a (vlna 24): výchozí list má nepředepsané tolerance z Nastavení – dřívější ⚠ drawing.warning už nepřijde
+    // výchozí list s výchozí hlavičkou (stopa t) = stav HOTOVO (ℹ, ne ⚠ PRACOVNÍ – vlna 24, R21)
+    expect(codes).toEqual(["3:host.app-only", "4:drawing.default-sheet"]);
+    expect(r.entries.filter((e) => e.line === 4).map((e) => e.code)).toContain("drawing.output-ready");
     expect([...host.files.files.keys()].sort()).toEqual(["Kostka_vykres.pdf", "_.._ven.step"]); // název bez cesty (jako w11), soubor zůstal ve výstupu
     const empty = await runScript(new MemoryWorkspace(), "nový díl Prázdný\nexport step\nuložit\nsdílet", hostOf());
     expect(empty.entries.filter((e) => e.level === "error").map((e) => `${e.line}:${e.code}`)).toEqual(["2:op.failed", "4:op.failed"]);

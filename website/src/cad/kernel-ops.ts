@@ -14,26 +14,31 @@ import { drawingDoc } from "./drawing-doc";
 import { clearDrawingModels, drawingBody, drawingModelShapes, realPartGeom } from "./drawing-models";
 import { makeDrawing, type DrawingMeta } from "./drawing";
 import { makeSmartDrawing } from "./drawing-dims";
-import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, partEntry, shapeOfDoc } from "./asm-kernel";
+import { featureAnchors, withAnchors } from "./drawing-anchors";
+import { partGeom } from "./drawing-dims-geom";
+import { withoutFaces } from "./dim-brep";
+import { asmEnvelope, cachedBody, clearInterferenceCache, clearPartCache, findCylFace, interference, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, assemblyStepNames, partEntry, shapeOfDoc } from "./asm-kernel";
 import { clearCompareCache, compareTransferables, compareWithReference } from "./compare";
 import { clashDetail, clearClashDetailCache } from "./clash-detail";
 import { clearance, clearClearanceCache } from "./clearance-kernel";
 import { clearProcessCache, processOp } from "./process-kernel";
-import { exportShape, stepStageText } from "./formats/export";
+import { exportShape, nameStepProducts, stepStageText } from "./formats/export";
 import { entityInfo, measureEntities, shapeFor, vertexPositions, type ShapeSrc } from "./inspect";
 import { measureQuery } from "./measure";
 import { surfQuery } from "./surf-query";
-import { refInfo, resolvePlaneDef } from "./ref-resolve";
+import { rebaseRef, refInfo, resolvePlaneDef } from "./ref-resolve";
 import { stampPicks } from "./pick-sigs";
 import { datumDisplay, type DatumDisplay } from "./feat/refs-more";
 import type { CadDoc, MeshData } from "./types";
 import { blobId, missingBlobs, putBlobAs } from "./blobs";
 import { perfMark } from "./perf-log";
-import { formNotesOfDoc, springMarksOf } from "./drawing-doc";
-import { hasWelds, weldMarksOf } from "./drawing-welds";
+import { formNotesOfDoc, springMarksOf, springOnlyBodies } from "./drawing-doc";
+import { hasWelds, weldBodyNames, weldMarksOf } from "./drawing-welds";
+import { asmWeldMarks } from "./asm-weld";
 import { pmiMarksOf } from "./pmi-marks";
 import { springDrawTables } from "./drawing-springtable";
-import { gearTablesOf } from "./gears/data";
+import { isSpringExt } from "./springs/registry";
+import { drawingGearTables } from "./gears/data";
 import { splitStepAssembly } from "./formats/step-assembly";
 import { isFatalKernelError } from "./kernel-errors";
 import { exportStats } from "./export-verify";
@@ -85,6 +90,7 @@ export function resetKernel(): void {
   clearClearanceCache();
   clearProcessCache();
   clearDrawingModels();
+  freeGeoms.clear();
   try {
     clearCompareCache();
   } catch {
@@ -124,7 +130,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, undefined);
         break;
       case "build": {
-        const res = await buildDoc(m.doc, { onProgress: progressTo(m.id) });
+        const res = await buildDoc(m.doc, { onProgress: progressTo(m.id), quality: m.meshQuality, ...(m.light ? { light: true } : {}) });
         body?.delete?.();
         body = res.body;
         const { body: _b, ...plain } = res;
@@ -146,6 +152,15 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       case "refInfo":
         reply(post, m, refInfo(refCtx(m.doc), m.ref));
         break;
+      case "refRebase": {
+        if (!body) {
+          reply(post, m, { ref: m.ref });
+          break;
+        }
+        const { bodies } = await buildShape(m.doc, Infinity, { preferActive: true });
+        reply(post, m, rebaseRef(body, bodies[0]?.shape ?? null, m.ref, m.point));
+        break;
+      }
       case "datumGfx": {
         // pomocné osy / body / souřadné systémy k vykreslení (neřešitelné se přeskočí – chybu ukáže historie)
         const out: { id: string; gfx: DatumDisplay }[] = [];
@@ -241,10 +256,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           reply(post, m, null);
           break;
         }
+        // Q-U12a: seznamy ploch a hran jednou (ne při každém dotazu – O(n²)); rám 1164 hran 11 s → zlomek sekundy
+        const lists = { faces: sh.faces, edges: sh.edges };
         const faces = [];
         for (let i = 0; i < res.metrics.faces; i++) {
           try {
-            const info = entityInfo(sh, { kind: "face", index: i });
+            const info = entityInfo(sh, { kind: "face", index: i }, undefined, lists);
             faces.push({ index: i, planar: info.surface === "PLANE", normal: info.normal, center: info.center, area: info.area, surface: info.surface });
           } catch {
             faces.push({ index: i, planar: false });
@@ -253,15 +270,40 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         const edges = [];
         for (let i = 0; i < res.metrics.edges; i++) {
           try {
-            const info = entityInfo(sh, { kind: "edge", index: i });
-            edges.push({ index: i, curve: info.curve ?? info.title, dir: info.dir, center: info.center ?? info.mid ?? info.point, radius: info.radius, length: info.length });
+            const info = entityInfo(sh, { kind: "edge", index: i }, undefined, lists);
+            // RPL-05_telesa (kolo 6): hrana obecnou křivkou (B-spline zkrutu, šroubovice…) dřív neměla střed ani směr – pravidla
+            // „horní“ / „rovné“ ji pak nikdy nevybrala. Střed = bod v polovině délky, směr jen u přímé křivky (tětiva = délka).
+            let dir = info.dir;
+            let center = info.center ?? info.mid ?? info.point;
+            if (!center && info.length) {
+              const e = lists.edges[i];
+              const pa = e.startPoint;
+              const pb = e.endPoint;
+              const pm = e.pointAt(0.5);
+              center = [pm.x, pm.y, pm.z];
+              const ch = [pb.x - pa.x, pb.y - pa.y, pb.z - pa.z];
+              const cl = Math.hypot(ch[0], ch[1], ch[2]);
+              if (cl > 1e-9 && Math.abs(info.length - cl) <= 1e-6 * Math.max(1, info.length)) dir = [ch[0] / cl, ch[1] / cl, ch[2] / cl];
+            }
+            edges.push({ index: i, curve: info.curve ?? info.title, dir, center, radius: info.radius, length: info.length });
           } catch {
             edges.push({ index: i });
           }
         }
+        // R4O1-20: víc těles – obálka aktivního tělesa (pravidla stran +X / horní… vybírají z jeho ploch, ne z obálky dílu)
+        const act = res.bodies && res.bodies.length > 1 ? res.bodies[0] : null;
+        let activeBbox: [[number, number, number], [number, number, number]] | undefined;
+        if (act)
+          for (let i = act.faceStart; i < act.faceStart + act.faceCount; i++) {
+            const bb = lists.faces[i]?.boundingBox;
+            if (!bb) continue;
+            const [lo, hi] = bb.bounds;
+            bb.delete?.();
+            activeBbox = activeBbox ? [[0, 1, 2].map((k) => Math.min(activeBbox![0][k], lo[k])) as [number, number, number], [0, 1, 2].map((k) => Math.max(activeBbox![1][k], hi[k])) as [number, number, number]] : [[lo[0], lo[1], lo[2]], [hi[0], hi[1], hi[2]]];
+          }
         body?.delete?.();
         body = sh;
-        reply(post, m, { faces, edges, bbox: res.metrics.bbox, metrics: res.metrics, bodies: res.bodies });
+        reply(post, m, { faces, edges, bbox: res.metrics.bbox, metrics: res.metrics, bodies: res.bodies, ...(activeBbox ? { activeBbox } : {}) });
         break;
       }
       case "inspect": {
@@ -367,7 +409,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         const b = await shapeOfDoc(m.doc);
         if (!b) throw new Error(tr("Model je prázdný."));
         // průběh uvnitř převodu STEP (bod 22h kolo 7): kroky přenos / zápis / čtení jako průběh operace export
-        const buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+        let buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+        // Q-B07 (vlna 24): STEP sestavy nese názvy sestavy a komponent ve stromu výrobků (dřív „Open CASCADE STEP translator …“)
+        if (m.format === "step" && m.doc.kind === "assembly") {
+          const named = nameStepProducts(new Uint8Array(buf), await assemblyStepNames(m.doc));
+          buf = named.buffer.slice(named.byteOffset, named.byteOffset + named.byteLength) as ArrayBuffer;
+        }
         reply(post, m, buf, [buf]);
         break;
       }
@@ -394,21 +441,45 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         let meta: DrawingMeta = m.meta.formNotes ? m.meta : { ...m.meta, formNotes: formNotesOfDoc(m.doc) };
         // značky svarů ISO 2553 z 3D svarů (stav prvků po stavbě – mezipaměť stavby) – drawing-welds.ts
         if (!meta.welds && hasWelds(dd)) meta = { ...meta, welds: weldMarksOf(dd, (await buildShape(dd)).status) };
+        // značky svarů sestavy (U12, `sestava svar` – cad/asm-weld.ts): místo spoje v souřadnicích komponenty A → svět sestavy
+        if (!meta.welds && m.doc.kind === "assembly" && m.doc.asmWelds?.length) meta = { ...meta, welds: asmWeldMarks(m.doc) };
         // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – výkres je bere z modelu, ne z poznámek listu
         if (!meta.pmi && m.doc.functional?.some((x) => x.kind === "note" || x.kind === "treatment")) meta = { ...meta, pmi: pmiMarksOf(m.doc) };
         // tabulka údajů pružin (EN ISO 2162-2) z prvků spring.* – drawing-springtable.ts; z dokumentu, ne z kopie pro výkres
         // (tam je tlačná pružina z tabulky nahrazená obalem vinutí ISO 2162-1)
         if (m.opts?.springTable && !meta.springData) meta = { ...meta, springData: springDrawTables(m.doc) };
-        // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts
-        if (!meta.gears && m.opts?.gearTable && dd.kind !== "assembly") meta = { ...meta, gears: gearTablesOf(m.doc) };
+        // díl s pružinou (REG4-2-2): očka / háky určuje tabulka pružiny – R16 je nekontroluje (drawing-centers); z dokumentu, ne z meta
+        if (dd.kind !== "assembly" && m.doc.features.some((f) => !f.suppressed && f.type === "ext" && isSpringExt(f.ext))) meta = { ...meta, springPart: true };
+        // tabulka ozubení kol dílu (čistá data z tabulek kol, bez jádra) – drawing-geartable.ts; R22: výchozí zapnuto
+        if (!meta.gears && m.opts?.gearTable !== false && dd.kind !== "assembly") meta = { ...meta, gears: drawingGearTables(m.doc) }; // TG2-TABULKA-2X: polotovar + zuby = jedna tabulka
         // osy drátu zjednodušených pružin (poloha odkazem je známá ze stavby výše)
         if (!meta.springs && springs === "simple") {
           const marks = springMarksOf(dd);
           if (marks.length) meta = { ...meta, springs: marks };
         }
         // Chytré kóty čtou skutečný tvar dílu – obal zjednodušené pružiny by kótovaly jako díru (drawing-models.ts)
-        const geom = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
-        reply(post, m, smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra));
+        const geom0 = smart ? await realPartGeom(m.doc, springs, shapeOfDoc) : undefined;
+        // výtah výsledného tělesa pro kontrolu úplnosti kót (R8, cad/dim-brep.ts) – jen díl; mezipaměť podle tělesa (partGeom)
+        let brep = dd.kind !== "assembly" ? (geom0 ?? brepOf(body)) : undefined;
+        // RES-INT4-SEDLO (vlna 24, kolo 8): těleso pružiny vedle desky („pružina … nové těleso“) – R8 i Chytré kóty berou obálku
+        // dílu bez něj (výška desky 60, ne 66 přes vinutí); rozměry pružiny nese pružina (tabulka pružiny)
+        const free = brep ? await springFreeGeom(m.doc, geom0 ? drawingDoc(m.doc, "full") : dd, brep) : undefined;
+        if (free) brep = free;
+        const geom = free && smart ? free : geom0;
+        // svarový kov určuje značka ISO 2553, ne kóty: plochy jeho těles (převýšení R…, boky) kontrola kót vynechá (dim-brep)
+        // a oblouky jeho válců (převýšení housenky) nedostanou značku středu ani nejsou položkou kontroly R16 (drawing-centers)
+        if (hasWelds(dd)) {
+          const b = await buildShape(dd);
+          const names = weldBodyNames(dd, b.status);
+          const sub = b.bodies.filter((x) => names.has(x.name)).flatMap((x) => brepOf(x.shape as Parameters<typeof partGeom>[0]) ?? []);
+          if (sub.length && brep) brep = withoutFaces(brep, sub);
+          const arcs = sub.flatMap((g) => g.cyls.map((c) => ({ p: c.p, dir: c.dir, r: c.r })));
+          if (arcs.length && !meta.weldArcs) meta = { ...meta, weldArcs: arcs };
+        }
+        const out0 = smart ? makeSmartDrawing(body, m.doc, meta, m.opts, extra, geom) : makeDrawing(body, meta, m.opts, extra);
+        // R15b (vlna 24 kolo 6): kotvy prvků (středy děr / válců) v pohledech – ruční kóta na středu díry jde s dírou (drawing-anchors.ts)
+        const out = { ...out0, views: withAnchors(out0.views, featureAnchors(m.doc)) };
+        reply(post, m, brep ? { ...out, brep } : out);
         break;
       }
       default: {
@@ -424,6 +495,51 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       return post({ id: m.id, ok: false, error: fatal, fatal: true });
     }
     post({ id: m.id, ok: false, error: err instanceof Error ? err.message : tr("Chyba CAD jádra.") });
+  }
+}
+
+/**
+ * RES-INT4-SEDLO: výtah tělesa dílu bez těles, která tvoří jen pružina kreslená zjednodušeně (`springOnlyBodies`), když díl má
+ * i jiné těleso s materiálem. Plochy pružiny se z celého výtahu `full` odeberou (čísla ploch F… zůstanou jako u celého
+ * tělesa), obálka = obálka ostatních těles. `built` = dokument, ze kterého je `full` (skutečná pružina, nebo obal vinutí).
+ * `undefined` = díl takové těleso nemá (jen pružina, pružina na desce, sestava) nebo se tělesa nepodařilo rozlišit.
+ */
+const freeGeoms = new Map<string, ReturnType<typeof partGeom> | null>();
+async function springFreeGeom(doc: CadDoc, built: CadDoc, full: ReturnType<typeof partGeom>): Promise<ReturnType<typeof partGeom> | undefined> {
+  if (doc.kind === "assembly") return undefined;
+  const sb = springOnlyBodies(doc);
+  if (!sb.bodies.length || !sb.other) return undefined;
+  const key = JSON.stringify({ f: built.features, v: built.variables, c: built.configs, a: built.activeConfig, b: built.bodies, faces: full.faces });
+  if (freeGeoms.has(key)) return freeGeoms.get(key) ?? undefined;
+  let out: ReturnType<typeof partGeom> | null = null;
+  try {
+    const all = (await buildShape(built)).bodies;
+    const spring = all.filter((b) => sb.bodies.includes(b.name));
+    const rest = all.filter((b) => !sb.bodies.includes(b.name));
+    if (spring.length && rest.length) {
+      const sub = spring.flatMap((b) => brepOf(b.shape as Parameters<typeof partGeom>[0]) ?? []);
+      const boxes = rest.map((b) => (b.shape as Parameters<typeof partGeom>[0]).boundingBox.bounds as [number[], number[]]);
+      const lo = [0, 1, 2].map((k) => Math.min(...boxes.map((x) => x[0][k]))) as [number, number, number];
+      const hi = [0, 1, 2].map((k) => Math.max(...boxes.map((x) => x[1][k]))) as [number, number, number];
+      if (sub.length === spring.length) out = { ...withoutFaces(full, sub), bbox: [lo, hi], springFree: spring.map((b) => b.name) };
+    }
+  } catch {
+    out = null; // tělesa nejdou rozlišit – kontrola jede s celým tělesem jako dřív
+  }
+  freeGeoms.set(key, out);
+  for (const k of [...freeGeoms.keys()]) {
+    if (freeGeoms.size <= 8) break;
+    freeGeoms.delete(k);
+  }
+  return out ?? undefined;
+}
+
+/** výtah tělesa pro kontrolu kót; selhání výtahu výkres neshodí (kontrola pak jede z historie prvků) */
+function brepOf(body: Parameters<typeof partGeom>[0]): ReturnType<typeof partGeom> | undefined {
+  try {
+    return partGeom(body);
+  } catch {
+    return undefined;
   }
 }
 

@@ -290,27 +290,30 @@ describe("výkresy", () => {
   it("listy, volby, razítko a kóty", () => {
     const d = part("Hřídel", [{ id: "c", name: "Válec 1", type: "cylinder", radius: 10, height: 80, position: [0, 0, 0], axis: "Z", mode: "new" }], {
       drawings: [
-        { id: "d1", name: "List 1", options: { sheet: "A3", orientation: "landscape", scale: 0.5, projection: "E", views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: true }, hidden: true, section: { plane: "XZ", offset: -5, kind: "half" }, centerLines: true, dimensions: "smart", holeTable: true, smartGen: "g" }, meta: { name: "Hřídel", number: "MN-7", author: "AI", revision: "", tolerance: "ISO 2768-mK", date: "14. 11. 2026" }, annotations: [{ id: "a1", view: "front", auto: "ov:x", type: "dim", kind: "horizontal", a: [0, 0], b: [20, 0], offset: 8, suffix: " h6" }] },
+        { id: "d1", name: "List 1", options: { sheet: "A3", orientation: "landscape", scale: 0.5, projection: "E", views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: true }, hidden: true, section: { plane: "XZ", offset: -5, kind: "half" }, centerLines: true, dimensions: "smart", holeTable: true, smartGen: "g" }, meta: { name: "Hřídel", number: "MN-7", author: "AI", revision: "", tolerance: "ISO 2768-mK", roughness: "Ra 3,2", edges: "ISO 13715 -0,3", date: "14. 11. 2026" }, annotations: [{ id: "a1", view: "front", auto: "ov:x", type: "dim", kind: "horizontal", a: [0, 0], b: [20, 0], offset: 8, suffix: " h6" }] },
         { id: "d2", name: "Detail", options: { sheet: "A4", orientation: "portrait", scale: 2, dimensions: "none", views: { front: true, top: false, left: false, right: false, back: false, bottom: false, iso: false } }, meta: {}, annotations: [] },
       ],
     });
     const r = docToScript(d);
     const l = body(r.text);
-    expect(l).toContain("výkres A3 měřítko 1:2 pohledy přední,horní,iso řez XZ odsazení 5 poloviční skryté ano tabulka děr ano");
-    expect(l).toContain('výkres razítko číslo="MN-7" kreslil="AI" datum="14. 11. 2026" nepředepsané="ISO 2768-mK"');
+    // promítání se zapíše vždy (vlna 24, kolo 6 – R4O2-2: nový list ho při čtení bere z Nastavení čtenáře)
+    expect(l).toContain("výkres A3 měřítko 1:2 pohledy přední,horní,iso řez XZ odsazení 5 poloviční skryté ano tabulka děr ano promítání E");
+    // R9a (vlna 24): ISO 2768-mK, Ra 3,2, hrany a šablonu bere nový list z Nastavení – řádek je proto zapíše vždy (R4O2-2)
+    expect(l).toContain('výkres razítko šablona=iso7200 číslo="MN-7" kreslil="AI" datum="14. 11. 2026" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3"');
     expect(l).toContain("kótovat chytře");
     expect(l).toContain('výkres list nový "Detail"');
-    expect(l).toContain("výkres A4 na výšku měřítko 2:1 pohledy přední");
+    expect(l).toContain("výkres A4 na výšku měřítko 2:1 pohledy přední promítání E");
     expect(l).toContain("kótovat nic");
     expect(r.stats.sheets).toBe(2);
     expect(r.notes.join(" ")).toContain("úpravy vygenerovaných kót");
     // list 2 s prázdným razítkem: „výkres list nový“ by převzal razítko listu 1 – skript zděděná pole vyprázdní (vlna E)
-    expect(l).toContain('výkres razítko číslo="" kreslil="" datum="" nepředepsané=""');
+    expect(l).toContain('výkres razítko číslo="" kreslil="" datum="" drsnost="" nepředepsané="" hrany=""');
     const cmds = reparse(r.text).ops.filter((o) => o.k === "drawingCmd").map((o) => (o as { cmd: { k: string } }).cmd.k);
-    expect(cmds).toEqual(["set", "title", "dim", "sheet", "set", "title", "dim"]);
+    // „views“ = `výkres hlavička žádná` u prvního listu výkresu (vlna 24, kolo 7 – RES6-R4O2-2: bez výchozí šablony čtenáře)
+    expect(cmds).toEqual(["set", "views", "title", "dim", "sheet", "set", "title", "dim"]);
     // pro německé / anglické rozhraní navíc přejmenování prvního listu („List 1“ by se tam jmenoval „Blatt 1“ / „Sheet 1“)
     expect(body(docToScript(d, { lang: "de" }).text)).toContain('zeichnung blatt umbenennen "List 1"');
-    expect(reparse(docToScript(d, { lang: "de" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(8);
-    expect(reparse(docToScript(d, { lang: "en" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(8);
+    expect(reparse(docToScript(d, { lang: "de" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(9);
+    expect(reparse(docToScript(d, { lang: "en" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(9);
   });
 });

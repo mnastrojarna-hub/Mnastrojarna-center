@@ -14,19 +14,23 @@
  * dostanou jako rozhraní `EditKernel`. Slova příkazů platí česky, anglicky i německy bez ohledu na jazyk rozhraní.
  */
 import { addWithAutoClose } from "./poly-close";
+import { SELECTION_WORDS } from "./agent-select";
+import { UNDERLAY_HEADS, applyUnderlay, parseUnderlay, type UnderlayCmd } from "./agent-underlay";
 import type { EdgeLite, FaceLite } from "./agent";
 import { describeConstraint, describeDim, entityText, solveSketchFeature, targetSketch, withTextIds, type SketchTarget } from "./agent-sketch";
 import { getExt, type ExtParam } from "./ext/registry";
 import { toAxisDef, toDirection } from "./ext/place";
 import { getLang, tr } from "./i18n";
-import { evalExpr, exprRefs, getPath as numAt, resolveVariables, VAR_NAME } from "./params";
+import { deleteVariable, evalExpr, exprRefs, getPath as numAt, renameVariable, resolveVariables, unbindParam, VAR_NAME, variableUses } from "./params";
 import { pickFieldsOf } from "./pick-fields";
 import { EXTRUDE_EDIT_FIELDS, extrudeFieldValue } from "./agent-extr";
 import { measureDim } from "./sketch-solver";
 import { offsetEntity } from "./sketch-ops";
 import { isSplineTangentKey, patchSplineTangentKey } from "./agent-surfaces";
 import { changedHoleKeys, holeFieldRules } from "./agent-hole";
+import { spacingModeEdit, spacingModeOf } from "./pattern-spacing";
 import { chainOf, offsetChain, projectModelLines, type ChainSeg } from "./sketch-tools";
+import { applySketchTool, parseSketchToolLine, type SketchToolCmd, type SketchToolEnv } from "./agent-sketch-tools";
 import { uid, type CadDoc, type Config, type Feature, type SketchConstraint, type SketchDim, type SketchEntity, type Vec2, type Vec3 } from "./types";
 
 type SketchF = Extract<Feature, { type: "sketch" }>;
@@ -47,6 +51,9 @@ export type EditCmd =
   | { kind: "undo" | "redo"; n: number }
   | { kind: "var"; name: string; expr: string; note?: string }
   | { kind: "varDelete"; name: string }
+  /** NAV-03 / NAV-07: textová cesta k Proměnné → Přejmenovat a Zrušit vazbu (stejné funkce jako panel, params.ts) */
+  | { kind: "varRename"; from: string; to: string }
+  | { kind: "varUnbind"; target: string; path: string }
   | { kind: "vars" }
   /** založí / přepíše konfiguraci: hodnoty proměnných (výrazy), potlačené prvky (undefined = beze změny) */
   | { kind: "config"; name: string; values: [string, string][]; suppress?: string[] }
@@ -59,11 +66,15 @@ export type EditCmd =
   | { kind: "dimEdit"; id: string; value?: number; driving?: boolean }
   | { kind: "offset"; ids: string[]; dist: number; side: "out" | "in" | "left" | "right"; chain: boolean }
   /** edges: indexy hran (E3 → 2), „all“ = všechny hrany (kolmý průmět), „plane“ = hrany v rovině skici */
-  | { kind: "project"; edges: number[] | "all" | "plane"; construction: boolean };
+  | { kind: "project"; edges: number[] | "all" | "plane"; construction: boolean }
+  /** nástroje skici textem: oříznout, prodloužit, rozdělit, roh, přesunout, kopírovat, otočit, zrcadlit, měřítko, pole, rozložit, měřit… (agent-sketch-tools.ts) */
+  | { kind: "sketchTool"; tool: SketchToolCmd }
+  /** a2 (kolo 4, SK-BG-001…004): `podklad …` – panel Podklad skici textem (agent-underlay.ts) */
+  | { kind: "underlay"; cmd: UnderlayCmd };
 /** operace programu (AgentOp v agent.ts); `sketch` = skica bloku u úprav skici */
 export type EditOp = { k: "edit"; cmd: EditCmd; line: number; sketch?: SketchTarget };
 /** výsledek rozboru řádku: `pop` = smazat poslední prvek (dosavadní operace); `block` = co s blokem skici; `entities` = text za dvojtečkou */
-export type EditParse = { pop: true } | { cmd: EditCmd; block: "end" | "keep" | "open"; entities?: string };
+export type EditParse = { pop: true } | { cmd: EditCmd; block: "end" | "keep" | "open" | "close"; entities?: string };
 
 /* ───────────────────────── pomocné ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -170,6 +181,7 @@ const UNDO = W("zpět", "zpet", "undo", "rückgängig", "rueckgaengig", "zurück
 const REDO = W("znovu", "redo", "wiederherstellen");
 const VAR = W("proměnná", "promenna", "variable", "var", "variabel");
 const VARS = W("proměnné", "promenne", "variables", "variablen", "vars");
+const UNBIND = W("odvázat", "odvazat", "unbind", "lösen", "loesen");
 const NOTE = W("poznámka", "poznamka", "note", "notiz");
 const CONFIG = W("konfigurace", "config", "configuration", "configs", "configurations", "konfiguration", "konfigurationen", "varianta", "varianty", "variant", "variants", "variante", "varianten");
 const ACTIVE = W("aktivní", "aktivni", "aktivovat", "active", "activate", "aktiv", "aktivieren");
@@ -211,6 +223,9 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   const w = fold(m[1]);
   const rest = m[2].trim();
   const tk = words(rest);
+  // nástroje skici (oříznout e3 u x y, zaoblit roh e1 e2 5, přesunout e1 o 10 0, skica dokončit …) – agent-sketch-tools.ts
+  const st = parseSketchToolLine(line);
+  if (st) return { cmd: { kind: "sketchTool", tool: st.cmd }, block: st.block };
   if (SKETCH.has(w)) {
     // `skica "Skica 1"` / `skica "Skica 1": kružnice 10` – jen samotný název v uvozovkách (jinak nová skica, viz agent.ts)
     const q = /^(?:"([^"]+)"|„([^“]+)“)\s*(?::\s*([\s\S]*))?$/.exec(rest);
@@ -226,6 +241,8 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   }
   if (DELETE.has(w)) {
     if (!tk.length || (tk.length === 1 && LAST.has(fold(tk[0])))) return { pop: true };
+    // a2 (kolo 4, TV-035): `smazat výběr` = tlačítko Smazat nad výběrem 3D okna (agent-api.ts); „výběr“ v uvozovkách = prvek
+    if (tk.length === 1 && !/^["„]/.test(rest) && SELECTION_WORDS.has(fold(tk[0]))) return null;
     const sketchy = tk.every((t) => SKETCH_ITEM.test(t));
     return { cmd: { kind: "delete", targets: tk }, block: sketchy ? "keep" : inBlock ? "keep" : "end" };
   }
@@ -261,6 +278,7 @@ export function parseEditLine(line: string, inBlock = false, lineNo = 0): EditPa
   if (DIM.has(w) && /^k\d+$/i.test(tk[0] ?? "")) return { cmd: parseDimEdit(tk), block: "keep" };
   if (OFFSET.has(w)) return { cmd: parseOffset(tk), block: "keep" };
   if (PROJECT.has(w)) return { cmd: parseProject(tk), block: "keep" };
+  if (UNDERLAY_HEADS.has(w)) return { cmd: { kind: "underlay", cmd: parseUnderlay(tk) }, block: "keep" };
   return null;
 }
 
@@ -324,6 +342,17 @@ function parseMove(tk: string[]): EditCmd {
 function parseVar(rest: string): EditCmd {
   const usage = tr("proměnná <název> = <výraz> [poznámka \"…\"] · proměnná smazat <název> · proměnné (výpis)");
   const tk = words(rest);
+  // NAV-03: proměnná přejmenovat <starý> [na] <nový>
+  if (tk.length && RENAME.has(fold(tk[0]))) {
+    const a = tk.slice(1).filter((t, i, all) => !(RENAME_TO.has(fold(t)) && i === 1 && all.length === 3));
+    if (a.length !== 2) throw new Error(tr("proměnná přejmenovat <starý název> <nový název> – např. proměnná přejmenovat delka L"));
+    return { kind: "varRename", from: a[0], to: a[1] };
+  }
+  // NAV-07: proměnná odvázat "<prvek>" <parametr> – zruší vazbu, parametr si nechá aktuální hodnotu
+  if (tk.length && UNBIND.has(fold(tk[0]))) {
+    if (tk.length < 3) throw new Error(tr("proměnná odvázat \"<prvek>\" <parametr> – např. proměnná odvázat \"Kvádr 1\" size.1 (parametr si nechá aktuální hodnotu)"));
+    return { kind: "varUnbind", target: tk.slice(1, -1).join(" "), path: tk[tk.length - 1] };
+  }
   if (tk.length >= 2 && (DELETE.has(fold(tk[0])) || DELETE.has(fold(tk[1])))) {
     const name = DELETE.has(fold(tk[0])) ? tk[1] : tk[0];
     if (tk.length !== 2) throw new Error(usage);
@@ -532,7 +561,7 @@ export function orderProblem(features: Feature[]): { user: Feature; used: Featur
 }
 
 /* ───────────────────────── jádro (rozhraní) ───────────────────────── */
-type Topo = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; bodies?: { faceCount: number; edgeCount: number }[] };
+type Topo = { faces: FaceLite[]; edges: EdgeLite[]; bbox: [Vec3, Vec3]; bodies?: { faceCount: number; edgeCount: number }[]; activeBbox?: [Vec3, Vec3] };
 export type EditKernel = {
   /** plochy a hrany tělesa dokumentu (aktivní těleso první) – `cad.topology` */
   topology?: (doc: CadDoc) => Promise<Topo | null>;
@@ -543,7 +572,7 @@ export type EditKernel = {
   /** stavba dokumentu (hrany modelu pro průmět do skici) – `cad.build` */
   build?: (doc: CadDoc) => Promise<{ mesh: { lines: ArrayLike<number>; edgeGroups: ArrayLike<number> } | null }>;
 };
-export type EditCtx = { kernel?: EditKernel; /** skica otevřená ve skicáři (cíl úprav skici bez bloku) */ openSketchId?: string | null };
+export type EditCtx = { kernel?: EditKernel; /** skica otevřená ve skicáři (cíl úprav skici bez bloku) */ openSketchId?: string | null } & SketchToolEnv;
 /** `touched` = prvky, jejichž výsledek (✓ / ⚠ / ✗) má protokol vypsat po stavbě; `removed` = smazané prvky */
 export type EditResult = { doc: CadDoc; log: string[]; changed: boolean; touched: string[]; removed: string[] };
 
@@ -615,6 +644,9 @@ export async function applyEdit(doc0: CadDoc, cmd: EditCmd, ctx: EditCtx = {}, s
     case "varDelete":
     case "vars":
       return variables(res, cmd);
+    case "varRename":
+    case "varUnbind":
+      return varRenameUnbind(res, cmd);
     case "config":
     case "configActive":
     case "configDelete":
@@ -632,6 +664,21 @@ export async function applyEdit(doc0: CadDoc, cmd: EditCmd, ctx: EditCtx = {}, s
     case "offset":
     case "project":
       return sketchEdit(res, cmd, ctx, sketch);
+    case "sketchTool": {
+      const si = targetSketch(doc.features, sketch, ctx.openSketchId);
+      const id = doc.features[si].id;
+      const r = await applySketchTool(doc, si, cmd.tool, ctx);
+      res.doc = r.doc;
+      res.log = r.log;
+      res.changed = r.changed;
+      res.removed = r.removed;
+      res.touched = r.changed && !r.removed.includes(id) ? [id, ...dependentsDeep(r.doc, [id])] : [];
+      return res;
+    }
+    case "underlay": {
+      const u = await applyUnderlay(doc, cmd.cmd, ctx.openSketchId, sketch);
+      return { ...res, doc: u.doc, log: u.log, changed: u.changed, touched: u.touched.length ? [...u.touched, ...dependentsDeep(u.doc, u.touched)] : [] };
+    }
   }
 }
 
@@ -648,10 +695,14 @@ for (const k of ["rho", "setbacks"]) OPTIONAL_KEYS.add(k);
 OPTIONAL_KEYS.add("tapDrill");
 // vlna 22 (bod 22d, thread-spec.ts): provedení závitu skutečnou šroubovicí – upravit "Závit 1" helix=ano
 OPTIONAL_KEYS.add("helix");
+// vlna 24 kolo 4 (A5, stopa nq): referenční síť importu – upravit "Import 1" ref=ano|ne
+OPTIONAL_KEYS.add("ref");
 // vlna 12 (agent-extr.ts): břit a rohy úkosu vysunutí, výška kolmo na skicu u šikmého směru
 for (const k of ["draftLand", "draftCorners", "normalHeight"]) OPTIONAL_KEYS.add(k);
 // díra 15. vlny (agent-hole.ts): zahloubení závitové díry – upravit "Díra 1" head=counterbore cbDiameter=20 cbDepth=7
 OPTIONAL_KEYS.add("head");
+// vlna 24 kolo 3 (R11, stopa t): toleranční třída závitu ISO 965 – upravit "Díra 1" threadClass=6G · upravit "Závit 1" cls=6h
+for (const k of ["threadClass", "cls"]) OPTIONAL_KEYS.add(k);
 const SKETCH_KEYS = new Set(["sketchId", "profileId", "pathId", "guideId", "partingSketchId", "centerlineId"]);
 const SKETCH_LISTS = new Set(["sketchIds", "profileIds", "guideIds"]);
 const MODE_WORDS: [string, Set<string>][] = [
@@ -725,10 +776,18 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     if (!hit || (sketchOnly && hit.type !== "sketch")) throw new Error(tr("„{0}“ před prvkem „{1}“ není – {2}: {3}", v, f0.name, sketchOnly ? tr("skici") : tr("prvky"), nameList({ ...doc, features: doc.features.slice(0, i) }, (x) => !sketchOnly || x.type === "sketch")));
     return hit.id;
   };
+  /** pole zadaná tímto příkazem (první úroveň) – lineární pole: změna spacingMode bez nové rozteče rozteč převede */
+  const explicit = new Set<string>();
   if (cmd.patch) {
     for (const k of ["id", "type", "ext"]) if (k in cmd.patch && cmd.patch[k] !== rec[k]) throw new Error(tr("id, typ a druh rozšíření prvku nelze měnit – smažte prvek a vytvořte nový"));
     const prev = clone(rec);
     mergePatch(rec, cmd.patch);
+    for (const k of Object.keys(cmd.patch)) explicit.add(k);
+    if (f.type === "pattern" && "spacingMode" in cmd.patch && cmd.patch.spacingMode != null) {
+      const m = spacingModeOf(cmd.patch.spacingMode);
+      if (!m) throw new Error(tr("spacingMode je step (krok mezi kusy) nebo total (celková délka), ne „{0}“", String(cmd.patch.spacingMode)));
+      rec.spacingMode = m;
+    }
     for (const k of Object.keys(cmd.patch)) changes.push(`${k} ${show(prev[k], doc)} → ${show(rec[k], doc)}`);
     for (const fd of fields)
       if (getAt(cmd.patch, fd.path) !== undefined) {
@@ -764,6 +823,7 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
       if (!(path[0] in rec) && !OPTIONAL_KEYS.has(path[0])) throw new Error(tr("„{0}“ není parametr prvku „{1}“ ({2}) – parametry: {3}", key0, f.name, f.type, Object.keys(rec).filter((k) => !["id", "name", "type"].includes(k) && !/Sigs\d?$/.test(k)).join(", ")));
     }
     const pathStr = path.join(".");
+    explicit.add(path[0]);
     const bindKey = `${f.id}:${pathStr}`;
     let old = getAt(rec, path);
     // vázaný parametr: platná hodnota je podle výrazu (uložené číslo může být starší)
@@ -825,7 +885,11 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     else if (pathStr === "featureId") v = refTo(v, false);
     else if (pathStr === "featureIds") v = (Array.isArray(v) ? v : [v]).map((x) => refTo(x, false));
     else if (pathStr === "mode") v = modeOf(v);
-    else if (EXTRUDE_EDIT_FIELDS.has(pathStr)) v = extrudeFieldValue(pathStr, v, key0); // rohy / břit úkosu, výška kolmo (agent-extr.ts)
+    else if (pathStr === "spacingMode" && f.type === "pattern") {
+      const m = spacingModeOf(v);
+      if (!m) throw new Error(tr("spacingMode je step (krok mezi kusy) nebo total (celková délka), ne „{0}“", raw.trim()));
+      v = m;
+    } else if (EXTRUDE_EDIT_FIELDS.has(pathStr)) v = extrudeFieldValue(pathStr, v, key0); // rohy / břit úkosu, výška kolmo (agent-extr.ts)
     // typ hodnoty musí sedět s dosavadní (číslo za číslo, vektor za vektor)
     if (!rules.some((r) => r.path.join(".") === pathStr)) {
       if (typeof old === "number" && typeof v !== "number") throw new Error(tr("„{0}“ čeká číslo (dosud {1}), zadáno „{2}“", key0, show(old), raw));
@@ -841,6 +905,22 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
       bindChanged = true;
     }
   }
+  // lineární pole: jiný režim vzdálenosti (Krok mezi kusy ↔ Celková délka) bez nové rozteče = převod stejnou funkcí jako formulář
+  // (pattern-spacing.ts) – polohy kusů se nezmění (VER6-U6-TEXT; dřív se z rozteče 20 tiše stala celková délka 20)
+  if (f.type === "pattern" && f0.type === "pattern" && f.kind === "linear" && f0.kind === "linear") {
+    const conv = spacingModeEdit(f0, f, explicit);
+    if (conv) {
+      for (const k of ["spacing", "spacing2"] as const)
+        if (conv[k] !== undefined && bindings[`${f.id}:${k}`] !== undefined)
+          throw new Error(tr("{0} je vázaná na proměnné ({1}) – se změnou spacingMode zadejte i novou hodnotu ({0}==výraz nebo číslo)", k, bindings[`${f.id}:${k}`]));
+      const n = (v: number | undefined) => (v === undefined ? "–" : fmt(v));
+      for (const k of ["spacing", "spacing2"] as const)
+        if (conv[k] !== undefined) {
+          changes.push(tr("{0} {1} → {2} (převod na {3} – polohy kusů beze změny, jako formulář)", k, n(f[k] ?? (k === "spacing2" ? f.spacing : undefined)), n(conv[k]), f.spacingMode === "total" ? tr("celkovou délku") : tr("krok mezi kusy")));
+          f[k] = conv[k];
+        }
+    }
+  }
   // pravidla ploch / hran nad tělesem PŘED prvkem (stejně jako „Ze seznamu…“ a výběr pravidlem při vzniku prvku)
   if (rules.length) {
     const k = ctx.kernel;
@@ -848,7 +928,7 @@ async function editFeature(res: EditResult, cmd: Extract<EditCmd, { kind: "edit"
     const t0 = await k.topology(before(doc, i, f));
     if (!t0) throw new Error(tr("před prvkem „{0}“ není těleso – plochy a hrany zadejte čísly", f.name));
     const act = t0.bodies && t0.bodies.length > 1 ? t0.bodies[0] : null;
-    const t = act ? { ...t0, faces: t0.faces.filter((x) => x.index < act.faceCount), edges: t0.edges.filter((x) => x.index < act.edgeCount) } : t0;
+    const t = act ? { ...t0, faces: t0.faces.filter((x) => x.index < act.faceCount), edges: t0.edges.filter((x) => x.index < act.edgeCount), bbox: t0.activeBbox ?? t0.bbox } : t0;
     for (const r of rules) {
       const idx = r.kind === "faces" ? k.selectFaces(r.rule, t.faces, t.bbox) : k.selectEdges(r.rule, t.edges, t.bbox);
       if (!idx.length) throw new Error(r.kind === "faces" ? tr("žádná plocha neodpovídá pravidlu „{0}“ (ploch celkem {1})", r.rule.join(" "), t.faces.length) : tr("žádná hrana neodpovídá pravidlu „{0}“ (hran celkem {1})", r.rule.join(" "), t.edges.length));
@@ -999,6 +1079,36 @@ const bindingsUsing = (doc: CadDoc, name: string) =>
     const f = doc.features.find((x) => x.id === k.slice(0, k.indexOf(":")));
     return f ? [{ f, path: k.slice(k.indexOf(":") + 1) }] : [];
   });
+/** NAV-03 / NAV-07: přejmenování proměnné (přepíše vazby, výrazy i konfigurace) a zrušení vazby parametru s ponecháním aktuální hodnoty. */
+function varRenameUnbind(res: EditResult, cmd: Extract<EditCmd, { kind: "varRename" | "varUnbind" }>): EditResult {
+  const doc = res.doc;
+  if (cmd.kind === "varRename") {
+    if (!(doc.variables ?? []).some((v) => v.name === cmd.from)) throw new Error(tr("proměnná „{0}“ není – proměnné: {1}", cmd.from, (doc.variables ?? []).map((v) => v.name).join(", ") || "—"));
+    if (!VAR_NAME.test(cmd.to)) throw new Error(tr("neplatný název proměnné „{0}“ – písmena, číslice, podtržítko; nesmí začínat číslicí", cmd.to));
+    const users = variableUses(doc, cmd.from);
+    const next = renameVariable(doc, cmd.from, cmd.to);
+    doc.variables = next.variables;
+    if (next.bindings) doc.bindings = next.bindings;
+    if (next.configs) doc.configs = next.configs;
+    res.changed = true;
+    res.touched = bindingsUsing(next, cmd.to).map((x) => x.f.id);
+    res.log.push(tr("✓ proměnná {0} přejmenována na {1}{2}", cmd.from, cmd.to, users.length ? tr(" – přepsáno i v: {0}", users.join(", ")) : ""));
+    return res;
+  }
+  const f = oneFeature(doc, cmd.target);
+  const key = `${f.id}:${cmd.path}`;
+  const bound = Object.keys(doc.bindings ?? {}).filter((k) => k.startsWith(`${f.id}:`));
+  if (doc.bindings?.[key] === undefined) throw new Error(tr("parametr {0} prvku „{1}“ není vázaný na proměnné – vázané: {2}", cmd.path, f.name, bound.map((k) => k.slice(k.indexOf(":") + 1)).join(", ") || "—"));
+  const expr = doc.bindings[key];
+  const next = unbindParam(doc, key);
+  doc.features = next.features;
+  doc.bindings = next.bindings;
+  const v = numAt(next.features.find((x) => x.id === f.id) as unknown as Record<string, unknown>, cmd.path);
+  res.changed = true;
+  res.touched = [f.id];
+  res.log.push(tr("✓ vazba {0} = {1} u „{2}“ zrušena – ponechána aktuální hodnota {3}", cmd.path, expr, f.name, typeof v === "number" ? fmt(v) : "?"));
+  return res;
+}
 function variables(res: EditResult, cmd: Extract<EditCmd, { kind: "var" | "varDelete" | "vars" }>): EditResult {
   const doc = res.doc;
   const vars = [...(doc.variables ?? [])];
@@ -1013,13 +1123,17 @@ function variables(res: EditResult, cmd: Extract<EditCmd, { kind: "var" | "varDe
   const at = vars.findIndex((v) => v.name === cmd.name);
   if (cmd.kind === "varDelete") {
     if (at < 0) throw new Error(tr("proměnná „{0}“ není – proměnné: {1}", cmd.name, vars.map((v) => v.name).join(", ") || "—"));
-    vars.splice(at, 1);
-    doc.variables = vars;
+    const users = variableUses(doc, cmd.name);
+    const touched = bindingsUsing(doc, cmd.name).map((x) => x.f.id);
+    const last = resolveVariables(doc.variables, cfg?.values ?? {}).values[cmd.name];
+    // NAV-04: závislá místa dostanou poslední hodnotu proměnné – model se nezmění, vazby nezůstanou nevyřešené
+    const next = deleteVariable(doc, cmd.name);
+    doc.variables = next.variables;
+    if (next.bindings) doc.bindings = next.bindings;
     res.changed = true;
-    const users = [...vars.filter((v) => exprRefs(v.expr).includes(cmd.name)).map((v) => v.name), ...bindingsUsing(doc, cmd.name).map((x) => `${x.f.name}.${x.path}`)];
     res.log.push(tr("✓ proměnná {0} smazána", cmd.name));
-    if (users.length) res.log.push(tr("⚠ na {0} odkazují: {1} – teď skončí chybou proměnných; upravte je (proměnná …, upravit … klíč=číslo)", cmd.name, users.join(", ")));
-    res.touched = bindingsUsing(res.doc, cmd.name).map((x) => x.f.id);
+    if (users.length) res.log.push(tr("⚠ na {0} odkazovaly: {1} – dosazena poslední hodnota {2}", cmd.name, users.join(", "), fmt(last)));
+    res.touched = touched;
     return res;
   }
   if (!VAR_NAME.test(cmd.name)) throw new Error(tr("neplatný název proměnné „{0}“ – písmena, číslice, podtržítko; nesmí začínat číslicí", cmd.name));

@@ -1,0 +1,17 @@
+nový díl TX4_PoradiVykresu
+kvádr 40 30 8
+materiál 1.0503
+výkres A4 pohledy přední,horní
+výkres nepředepsané ISO 2768-mK
+výkres razítko číslo="TX4-V01" kreslil="QA"
+výkres stav
+výkres nový "Montážní"
+výkres A3 pohledy přední,horní
+výkres nepředepsané ISO 2768-mK
+výkres razítko číslo="TX4-M02" kreslil="QA"
+výkres výkresy
+výkres stav
+výkres export svg list 1 TX4_DruhyJedinyList base64
+výkres výkresy 1
+výkres stav
+výkres export svg list 1 TX4_PrvniJedinyList base64

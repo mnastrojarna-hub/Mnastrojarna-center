@@ -214,6 +214,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     resume,
     saveSession: a.resume !== undefined || a.formats !== "none",
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
+    ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
   };
   let ticker: ReturnType<typeof setInterval> | undefined;
   let inFlight: { line: number | null; op: string; at: number } | null = null;

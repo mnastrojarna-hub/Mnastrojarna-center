@@ -209,6 +209,56 @@ const unit = (v: Vec2): Vec2 => {
   return [v[0] / l, v[1] / l];
 };
 
+/**
+ * Zjednodušení lomené čáry (Douglas–Peucker, iterativně – i pro desítky tisíc bodů): body, které od spojnice sousedních
+ * ponechaných bodů leží do `tol`, se vynechají. Uzavřená čára se dělí v nejvzdálenějším bodě od prvního.
+ */
+export function simplifyRun(pts: Vec2[], tol: number, closed: boolean): Vec2[] {
+  const n = pts.length;
+  if (n <= 3) return pts;
+  const keep = new Uint8Array(n);
+  const segDist = (p: Vec2, a: Vec2, b: Vec2) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const L2 = dx * dx + dy * dy;
+    if (L2 < 1e-24) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  const run = (i0: number, i1: number) => {
+    const stack: [number, number][] = [[i0, i1]];
+    keep[i0] = keep[i1] = 1;
+    while (stack.length) {
+      const [a, b] = stack.pop()!;
+      let best = -1;
+      let bd = tol;
+      for (let i = a + 1; i < b; i++) {
+        const d = segDist(pts[i], pts[a], pts[b]);
+        if (d > bd) {
+          bd = d;
+          best = i;
+        }
+      }
+      if (best >= 0) {
+        keep[best] = 1;
+        stack.push([a, best], [best, b]);
+      }
+    }
+  };
+  if (closed) {
+    let far = 1;
+    for (let i = 2; i < n; i++) if (dist(pts[i], pts[0]) > dist(pts[far], pts[0])) far = i;
+    run(0, far);
+    // druhá polovina: od nejvzdálenějšího zpět k prvnímu (přes konec pole)
+    const tail = [...pts.slice(far), pts[0]];
+    const k2 = simplifyRun(tail, tol, false);
+    const out = pts.filter((_, i) => keep[i] && i <= far);
+    return [...out, ...k2.slice(1, -1)];
+  }
+  run(0, n - 1);
+  return pts.filter((_, i) => keep[i]);
+}
+
 export type PdfEntityOpts = {
   /** vzít i vyplněné cesty bez obrysu (šipky, šrafy plochou, text převedený na křivky); výchozí: jen když stránka žádné čáry nemá */
   fills?: boolean;
@@ -308,7 +358,9 @@ export function pdfPathsToEntities(paths: PdfPath[], toSketch: (p: Vec2) => Vec2
       if (run.length === 2) addLine(run[0], run[1]);
       else if (run.length > 2) {
         const closed = onlyLines && dist(run[0], run[run.length - 1]) < 1e-6 && run.length > 3;
-        const pts = (closed ? run.slice(0, -1) : run).map(R4);
+        // QA3-U34: lomená čára z PDF (evolventa zubu exportovaná po setinách mm) má i desítky tisíc bodů – zjednodušit
+        // v toleranci převodu (Douglas–Peucker), tvar se nezmění víc než o `tol`
+        const pts = simplifyRun(closed ? run.slice(0, -1) : run, tol, closed).map(R4);
         const len = polyLen(pts, closed);
         if (len >= minLen) add({ id: uid(), type: "polyline", points: pts, closed }, len, `P${closed ? "c" : ""}${pts.map(key).join("|")}`);
       }
@@ -331,7 +383,8 @@ export function pdfPathsToEntities(paths: PdfPath[], toSketch: (p: Vec2) => Vec2
         }
       } else {
         const len = polyLen(p.pts, false);
-        if (len >= minLen) add({ id: uid(), type: "spline", points: p.pts.map(R4), closed: false }, len, `S${p.pts.map(key).join("|")}`);
+        const sp = p.pts.length > 64 ? simplifyRun(p.pts, tol, false) : p.pts;
+        if (len >= minLen) add({ id: uid(), type: "spline", points: sp.map(R4), closed: false }, len, `S${sp.map(key).join("|")}`);
       }
     }
     flush();

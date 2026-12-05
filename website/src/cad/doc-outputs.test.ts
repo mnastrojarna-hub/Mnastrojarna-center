@@ -64,18 +64,17 @@ describe("vydání listu (výkres vydat)", () => {
     expect(defaultIssueRev(d1, a)).toBe("B");
     const b = issueSheet(d1, a);
     expect(b.rev).toBe("B");
-    expect(b.sameRevChanged).toBe(false);
     expect((b.sheet.meta as Partial<DrawingMeta>).revisions?.map((x) => x.rev)).toEqual(["A", "B"]);
     expect((b.sheet.meta as Partial<DrawingMeta>).revisions?.[1].note).toBe(`změna modelu ${modelId(d0).rev} → ${modelId(d1).rev}`);
     expect(sheetState(d1, b.sheet)).toBe("current");
   });
 
-  it("totéž písmeno po změně modelu = sameRevChanged (⚠ drawing.stale); stejný model a písmeno = beze změny", () => {
+  it("totéž písmeno po změně modelu se odmítne (R4O1-7); stejný model a písmeno = beze změny", () => {
     const d0 = part();
     const a = issueSheet(d0, d0.drawings![0]).sheet;
-    expect(issueSheet({ ...d0, drawings: [a] }, a, { rev: "A" })).toMatchObject({ unchanged: true, sameRevChanged: false });
-    const again = issueSheet(changed({ ...d0, drawings: [a] }), a, { rev: "a" });
-    expect(again).toMatchObject({ rev: "A", unchanged: false, sameRevChanged: true, added: false });
+    expect(issueSheet({ ...d0, drawings: [a] }, a, { rev: "A" })).toMatchObject({ unchanged: true });
+    expect(() => issueSheet(changed({ ...d0, drawings: [a] }), a, { rev: "a" })).toThrow(/rev\. A už byla vydána .*výkres vydat B/);
+    expect(issueSheet(changed({ ...d0, drawings: [a] }), a)).toMatchObject({ rev: "B", unchanged: false, added: true });
   });
 
   it("rozpracovaná revize C zapsaná po vydání A se při novém vydání použije; zrušení vydání list nechá", () => {

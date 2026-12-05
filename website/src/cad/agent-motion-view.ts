@@ -379,6 +379,9 @@ export async function applyMotionViewCmd(d: CadDoc, cmd: MotionViewCmd, opts: { 
       const signal: MotionVideoSignal = { ...(video.speed !== undefined ? { speed: video.speed } : {}), ...(video.seconds !== undefined ? { seconds: video.seconds } : {}), ...(video.fps !== undefined ? { fps: video.fps } : {}), ...(video.views?.length ? { views: video.views } : {}), ...(video.annot === false ? { annot: false } : {}), ...(perStep ? { perStep: true } : {}) };
       if (perStep) log.push(tr("Snímky PNG: {0} snímků po vypočtených krocích (t = 0 … {1} s), anotace {2}", res.steps.length, fmt(T, 3), video.annot === false ? tr("vypnuté") : tr("zapnuté")));
       else log.push(tr("{0} s pevným časováním: {1}", cmd.format === "webm" ? tr("Video WebM") : tr("Snímky PNG"), planText(plan)));
+      // POH-media: soubor vzniká v panelu Pohyb po zápisu dokumentu běhu (3D okno); běh v aplikaci na něj počká a zapíše ho do
+      // svého protokolu (kolo 4: záznam se snímky a SHA-256, files[], řádek F)
+      log.push(tr("soubor: v aplikaci ho uloží panel Pohyb po zápisu dokumentu běhu – běh na něj počká a uvede ho na konci protokolu (název, velikost, počet snímků, SHA-256; také window.mncad.motion().lastExport); v CLI/HTTP ho vykreslí softwarový vykreslovač (řádek F)"));
       if (video.views?.length) log.push(tr("  pohledy: {0}{1}", viewNames(s, video.views).map((x) => `„${x}“`).join(", "), video.views.length > 1 ? tr(" (synchronně vedle sebe)") : ""));
       else if (activeView(s)) log.push(tr("  pohled: „{0}“", activeView(s)!.name));
       return result(d, log, false, { open: true, export: cmd.format, video: signal }, codes, perStep ? undefined : planKv(plan));

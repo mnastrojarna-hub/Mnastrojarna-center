@@ -17,6 +17,8 @@ import { tr } from "./i18n";
 import type { DrawingAnnotation } from "./types";
 
 export type DrawingIssueKind =
+  /** výkres podle předlohy bez platného úplného protokolu 1 : 1 (vlna 24, R12 – cad/reference/gate.ts) */
+  | "ref-unverified"
   /** rovina řezu A–A neprotíná těleso (řez na listu chybí) */
   | "section-miss"
   /** odsazení řezu ve starším zápisu (souřadnice na ose) – vyloženo postaru a uloženo v dnešní konvenci (`data`: typed, offset, coord) */
@@ -52,13 +54,23 @@ export type DrawingIssueKind =
   | "tol-nonfunctional"
   /** ruční kóta po změně modelu neodpovídá geometrii pohledu (`data.dims`: id, stav lost/moved/noView, hodnoty – vlna 22, bod 20) */
   | "dim-detached"
+  /** pravidla tolerancí R9–R11 (vlna 24 – cad/drawing-tolrules.ts): hlavička, tolerance textem, funkční prvek, uložení, závit */
+  | "tol-rule"
+  /** detail bez jediné kóty (vlna 24, C1 – cad/drawing-sheetcheck.ts) */
+  | "detail-without-dims"
+  /** průměry na soustředných kružnicích téhož pohledu (vlna 24, C4) */
+  | "dia-concentric"
+  /** list sestavy bez celkových rozměrů / kusovníku / pozic / výkresů vyráběných dílů (vlna 24, B08 / K1-7) */
+  | "asm-incomplete"
+  /** list spočítaný ze starší revize modelu – nepřepočítaný po změně modelu (`data`: from, to – vlna 24, R15) */
+  | "outdated"
   /** ostatní varování jádra výkresu (text jako odznak) */
   | "other";
 
 export type DrawingIssue = {
   level: "error" | "warn" | "note";
   /** kód z registru protokolu (cad/engine/codes.ts) */
-  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded";
+  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing" | "drawing.detail-without-dims" | "drawing.dia-concentric" | "drawing.asm-incomplete" | "drawing.gear-table-missing" | "drawing.ref-unverified" | "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict" | "drawing.dim-duplicate" | "drawing.arc-center" | "drawing.outdated";
   kind: DrawingIssueKind;
   /** text hlášky (přeložený) */
   text: string;
@@ -83,8 +95,16 @@ export function issuesOf(res: Pick<DrawingResult, "warnings"> & { issues?: Drawi
 
 /** varování neúplných kót listu (kontrola kót, bod 18 – cad/drawing-dimcheck.ts) – klíč překladu; export i stav ho poznají podle klíče */
 export const DIMS_INCOMPLETE_KEY = "kóty neúplné – {0}";
+/** klíče hlášení závorek a řetězců kót (vlna 24, R18 – cad/drawing-dimrules.ts); sheet-eval.ts podle nich přiřadí kód */
+export const DIM_AUX_KEY = "funkční kóta v závorce (R18a): {0} – funkční / tolerovaná kóta nesmí být pomocná; {1}";
+export const DIM_CHAIN_KEY = "uzavřený řetězec kót bez pomocné kóty v závorce (R18b): {0} – {1}";
+export const DIM_CHAIN_CONFLICT_KEY = "rozporný řetězec kót (R18b): {0} – součet dílčích {1} ≠ {2}; {3}";
+/** vlna 24, kolo 6 (vd1): týž rozměr kótovaný dvakrát (cad/drawing-dimdup.ts) – ⚠ drawing.dim-duplicate */
+export const DIM_DUP_KEY = "duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): {0} – {1}";
 /** klíč hlášení ruční kóty bez geometrie po změně modelu (cad/drawing-dim-attach.ts, vlna 22 bod 20) */
 export const DIM_DETACHED_KEY = "ruční kóty po změně modelu neodpovídají geometrii ({0}): {1} – {2}";
+/** ruční kóty bez vazby na geometrii už od vložení (rameno úhlové kóty mimo hranu / osu – R4O1-19, kolo 6) – klíč překladu */
+export const DIM_UNBOUND_KEY = "ruční kóty neleží na geometrii pohledu ({0}): {1} – {2}";
 
 /** odznak řezu mimo těleso (drawing.ts) – klíč překladu */
 export const SECTION_MISS_BADGE = "Rovina řezu neprotíná těleso – upravte odsazení.";
@@ -101,6 +121,7 @@ export function isTextOfKey(text: string, key: string): boolean {
 export function warningIssue(text: string): DrawingIssue {
   if (isTextOfKey(text, DIMS_INCOMPLETE_KEY)) return { level: "warn", code: "drawing.dims-incomplete", kind: "dims-incomplete", text };
   if (isTextOfKey(text, DIM_DETACHED_KEY)) return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text };
+  if (isTextOfKey(text, DIM_UNBOUND_KEY)) return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text }; // R4O1-19 (kolo 6)
   return isTextOfKey(text, SECTION_MISS_BADGE) ? { level: "error", code: "drawing.section-miss", kind: "section-miss", text } : { level: "warn", code: "drawing.warning", kind: "other", text };
 }
 

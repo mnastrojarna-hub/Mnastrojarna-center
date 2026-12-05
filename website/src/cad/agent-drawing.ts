@@ -1,7 +1,7 @@
 /**
  * Textové příkazy výkresu (čistý parser – bez jádra, testovatelný v Node):
  * - `výkres [A4|A3|A2|A1|A0] [na šířku|na výšku] [měřítko 1:2|auto] [pohledy přední,horní,iso] [řez XZ [odsazení N]|ne]
- *   [skryté ano|ne] [osy ano|ne] [tabulka děr ano|ne] [tabulka ozubení ano|ne] [promítání E|A]` – volby listu (tabulka VOLBY, další volba = řádek);
+ *   [skryté ano|ne] [skryté v řezech ano|ne] [osy ano|ne] [tabulka děr ano|ne] [tabulka ozubení ano|ne] [promítání E|A]` – volby listu (tabulka VOLBY, další volba = řádek);
  * - `kótovat [chytře|celkově|nic] [řetězově|od základny]` – (pře)generuje Chytré kóty;
  * - `výkres tolerance <kóta> <tolerance>`, `výkres poznámka "…"`, `výkres nepředepsané ISO 2768-mK`, `výkres hrany …`,
  *   `výkres drsnost Ra 3,2`, `výkres stav [list N|vše]`;
@@ -41,7 +41,7 @@ export type ManualDim =
 /** Pole razítka. */
 export type TitleField = "name" | "number" | "author" | "revision" | "date" | "material" | "tolerance" | "edges" | "note";
 /** Úprava kóty / značky (výkres upravit). */
-export type AnnPatch = { offset?: number; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2 };
+export type AnnPatch = { offset?: number; text?: string; suffix?: string; value?: string; datum?: string; height?: number; /** posun značky [mm listu, y nahoru] */ shift?: Vec2; /** kóta pomocná v závorce „(…)“ (ISO 129-1, vlna 24 R18) – ano / ne */ aux?: boolean };
 
 export type DrawingCmd =
   /** volby listu (výkres A3 …) */
@@ -59,9 +59,12 @@ export type DrawingCmd =
   /** kontrola tolerancí: funkční rozměry (a tolerované rozměry předlohy) bez tolerance na listu */
   | { k: "tolcheck" }
   /** kontrola kót pro výrobní úplnost: velikosti, polohy, funkční prvky, tolerance (vlna 22, bod 18 – cad/dim-complete.ts) */
-  | { k: "dimcheck" }
-  /** doplnit chybějící kóty podle kontroly kót (GUI „Přidat kótu“): polohy / velikosti / vše, nebo položky číslem z `výkres kontrola kót` */
-  | { k: "dimfill"; what: "all" | "size" | "pos"; only?: number[] }
+  | { k: "dimcheck"; /** `výkres kontrola úplnosti` (K1-6): jen n/n a seznam chybějících */ brief?: true }
+  /**
+   * doplnit chybějící kóty podle kontroly kót (GUI „Doplnit“): polohy / velikosti / vše, nebo položky číslem z `výkres kontrola kót`;
+   * `full` = `výkres dokótovat` (K1-6): opakovat, dokud přibývá, a u každé nedoplněné položky důvod
+   */
+  | { k: "dimfill"; what: "all" | "size" | "pos"; only?: number[]; full?: true }
   /** pomocné pohledy, řezy lomenou čarou, částečné řezy, přerušení, uložení, značky revizí, zóny (cad/agent-drawing-views.ts) */
   | { k: "views"; cmd: ViewsCmd }
   /** údaje u razítka: poznámka, nepředepsané tolerance, hrany, drsnost */
@@ -82,6 +85,8 @@ export type DrawingCmd =
   | { k: "drawings"; op: "delete"; ref: SheetRef }
   /** export do souboru: aktivní list, list N nebo všechny listy aktivního výkresu (PDF vícestránkové, jinak ZIP) */
   | { k: "export"; format: DrawingFileFormat; sheet?: SheetRef | "all"; dwgVersion?: string }
+  /** VY-010 (kolo 4): zavřít výkresové prostředí (tlačítko „Zavřít výkres“) – výkres zůstává v dokumentu */
+  | { k: "close" }
   /** razítko (prázdné = vypsat); pole včetně šablony a loga – cad/agent-title.ts */
   | { k: "title"; fields: Partial<Record<TitleCmdField, string>> }
   /** tabulka revizí */
@@ -95,7 +100,11 @@ export type DrawingCmd =
   /** značka s odkazem (poznámka, drsnost, GD&T, základna, text); `shift` = posun popisku [mm listu, y nahoru] */
   | { k: "mark"; mark: MarkSpec; target: MarkTarget; shift?: Vec2 }
   /** ruční kóta; `offset` [mm listu], `text` = vlastní text místo hodnoty */
-  | { k: "mdim"; dim: ManualDim; offset?: number; text?: string }
+  | { k: "mdim"; dim: ManualDim; offset?: number; text?: string; /** `místo aN` (R15b): nová kóta nahradí osiřelou kótu aN – id, tolerance, text, revize zůstanou */ replace?: string }
+  /** značka středu oblouku pohledu (R16 – cad/drawing-centers.ts): střed `c` v mm modelu v rovině pohledu, `r` = poloměr, je-li jich ve středu víc */
+  | { k: "cmark"; view: ViewRef; c: Vec2; r?: number }
+  /** přepočet výkresu po změně modelu (vlna 24, R15 – cad/drawing-recompute.ts): aktivní list, `all` = všechny listy dokumentu */
+  | { k: "recompute"; all?: boolean }
   /** úprava kóty / značky podle id (a1…) nebo popisku */
   | { k: "edit"; target: string; patch: AnnPatch }
   /** smazání kót / značek: id nebo popisky, „vlastní“ = všechny vlastní, „vše“ = všechny */
@@ -245,8 +254,14 @@ export const VOLBY: OptRow[] = [
   },
   {
     words: ["skryte", "hidden", "verdeckt", "verdeckte"],
-    help: () => tr("skryté ano|ne"),
+    help: () => tr("skryté ano|ne · skryté v řezech ano|ne"),
     read: (t, i, o, sum) => {
+      // C3 (vlna 24 kolo 3): v pohledu s částečným / lomeným řezem se skryté hrany nekreslí – `skryté v řezech ano` je vrátí
+      if (["v", "in"].includes(fold(t[i + 1] ?? "")) && ["rezech", "rezy", "sections", "schnitten", "schnitte"].includes(fold(t[i + 2] ?? ""))) {
+        o.hiddenInSections = bool(t[i + 3], tr("skryté hrany v řezech"));
+        sum.push(o.hiddenInSections ? tr("skryté hrany i v pohledech s řezem") : tr("bez skrytých hran v pohledech s řezem"));
+        return 4;
+      }
       o.hidden = bool(t[i + 1], tr("skryté hrany"));
       sum.push(o.hidden ? tr("skryté hrany") : tr("bez skrytých hran"));
       return 2;
@@ -513,12 +528,20 @@ const CHECK_W = W("kontrola", "kontrolovat", "zkontrolovat", "check", "pruefen",
 const DIMS_W = W("kot", "koty", "kotu", "dims", "dimensions", "masse", "mase", "bemassung", "bemassungen");
 const FILL_W = W("doplnit", "dopln", "doplnte", "complete", "fill", "erganzen", "ergaenzen", "vervollstandigen");
 const MISSING_W = W("chybejici", "missing", "fehlende");
+const COMPL_W = W("uplnosti", "uplnost", "completeness", "vollstandigkeit", "vollstaendigkeit");
+const DOKOT_W = W("dokotovat", "dokotuj", "dokotovani", "autodimension", "autodim", "vollbemassen", "vollbemasen");
+const FULLY_W = W("fully", "completely", "vollstandig", "vollstaendig", "uplne", "zcela");
+const DIM_VERB_W = W("dimension", "kotovat", "bemassen", "bemasen");
 const POS_W = W("polohy", "poloha", "position", "positions", "lage", "lagen", "positionen");
 const SIZE_W = W("velikosti", "velikost", "rozmery", "size", "sizes", "grossen", "groessen", "grosse");
 /** `výkres kontrola kót` · `výkres doplnit kóty [polohy|velikosti|vše|1 3 …]` (EN drawing check dims · drawing complete dims / add missing dims, DE zeichnung prüfen maße · zeichnung maße ergänzen) */
 function parseDimCheck(tokens: string[]): DrawingCmd | null {
   const w = tokens.map(fold);
   if (w.length === 2 && CHECK_W.has(w[0]) && DIMS_W.has(w[1])) return { k: "dimcheck" };
+  // K1-6 (vlna 24): výkres kontrola úplnosti · drawing check completeness · zeichnung prüfen vollständigkeit
+  if (w.length === 2 && ((CHECK_W.has(w[0]) && COMPL_W.has(w[1])) || (COMPL_W.has(w[0]) && CHECK_W.has(w[1])))) return { k: "dimcheck", brief: true };
+  // výkres dokótovat · drawing autodimension / dimension fully · zeichnung vollbemaßen / vollständig bemaßen
+  if ((w.length === 1 && DOKOT_W.has(w[0])) || (w.length === 2 && ((FULLY_W.has(w[0]) && DIM_VERB_W.has(w[1])) || (DIM_VERB_W.has(w[0]) && FULLY_W.has(w[1]))))) return { k: "dimfill", what: "all", full: true };
   let rest: string[];
   if ((w[0] === "add" || w[0] === "pridat") && MISSING_W.has(w[1] ?? "") && DIMS_W.has(w[2] ?? "")) rest = w.slice(3);
   else if (FILL_W.has(w[0]) && DIMS_W.has(w[1] ?? "")) rest = w.slice(2);
@@ -537,9 +560,12 @@ const NEW_W = W("novy", "nova", "nove", "new", "neu", "neues", "pridat", "add");
 const RENAME_W = W("prejmenovat", "rename", "umbenennen", "nazev");
 const DEL_W = W("smazat", "odstranit", "delete", "remove", "loschen", "loeschen", "entfernen");
 const ALL_W = W("vse", "vsechny", "all", "alle");
+/** `výkres kóta … místo a4` – nová kóta nahradí (osiřelou) kótu a4 (R15b) */
+const REPLACE_W = W("misto", "namisto", "instead", "replace", "statt", "anstelle", "ersetzen");
 const DRAWINGS_W = W("vykresy", "drawings", "zeichnungen");
 const NEW_DRAWING_W = W("novy", "new", "neu", "neue");
 const EXPORT_W = W("export", "exportovat", "exportieren");
+const CLOSE_W = W("zavrit", "zavri", "close", "schliessen", "schließen");
 const FORMAT_W = W("pdf", "dxf", "dwg", "svg", "csv", "png");
 const CUSTOM_W = W("vlastni", "custom", "eigene", "benutzer");
 const ON_W = W("na", "on", "an", "auf");
@@ -551,6 +577,8 @@ const OFFSET_W = W("odsazeni", "offset", "versatz", "abstand");
 const TEXT_W = W("text");
 const CENTER_W = W("stred", "center", "centre", "mitte", "mittelpunkt");
 const RADIUS_W = W("r", "polomer", "radius");
+/** značka středu oblouku (výkres značka středu pohled horní střed 40 −216,78 [r 250]) */
+const CMARK_W = W("stredu", "stred", "center", "centre", "centermark", "mittelpunkt", "zentrum", "mitte");
 const ANGLE_W = W("uhel", "angle", "winkel", "smer");
 const SCALE_W = W("meritko", "scale", "massstab");
 const PLACE_W = W("umistit", "umisteni", "place", "platzieren", "position");
@@ -607,8 +635,9 @@ const PATCH_W: Record<string, keyof AnnPatch> = {
   zakladna: "datum", datum: "datum", bezug: "datum",
   vyska: "height", height: "height", hohe: "height", hoehe: "height",
   posun: "shift", shift: "shift", move: "shift", verschiebung: "shift", verschieben: "shift",
+  pomocna: "aux", aux: "aux", auxiliary: "aux", reference: "aux", hilfsmass: "aux", hilfsmasz: "aux",
 };
-const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | "mdim" | "edit" | "del" | "detail" | "model" | "issue"> = {
+const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | "mdim" | "edit" | "del" | "detail" | "model" | "issue" | "recompute"> = {
   ...Object.fromEntries([...SHEET_W].map((w) => [w, "sheet" as const])),
   ...Object.fromEntries([...SHEETS_W].map((w) => [w, "sheets" as const])),
   razitko: "title", titleblock: "title", title: "title", schriftfeld: "title",
@@ -620,6 +649,7 @@ const SUBS_MORE: Record<string, "sheet" | "sheets" | "title" | "rev" | "mark" | 
   smazat: "del", odstranit: "del", delete: "del", remove: "del", loschen: "del", loeschen: "del", entfernen: "del",
   detail: "detail", einzelheit: "detail",
   model: "model", modell: "model",
+  prepocitat: "recompute", prepocti: "recompute", prepocet: "recompute", recompute: "recompute", regenerate: "recompute", rebuild: "recompute", aktualisieren: "recompute", neuberechnen: "recompute", regenerieren: "recompute",
 };
 
 const isFormat = (t?: RawTok) => !!t && !t.q && /^(a[0-4]|auto)$/i.test(t.s);
@@ -654,6 +684,7 @@ function parseDrawingMore(rt: RawTok[]): DrawingCmd | null {
   if (isKw(head, NEW_DRAWING_W)) return { k: "drawings", op: "new", ...(rest[0] ? { name: rest.map((t) => t.s).join(" ") } : {}) };
   if (isKw(head, DRAWINGS_W)) return parseDrawings(rest);
   if (isKw(head, EXPORT_W)) return parseExport(rest);
+  if (isKw(head, CLOSE_W) && !rest.length) return { k: "close" }; // VY-010: výkres zavřít
   switch (sub) {
     case "sheets":
       return { k: "sheet", op: "list" };
@@ -678,6 +709,10 @@ function parseDrawingMore(rt: RawTok[]): DrawingCmd | null {
       return parseDetail(rest);
     case "model":
       return parseModel(rest);
+    case "recompute":
+      if (!rest.length) return { k: "recompute" };
+      if (rest.length === 1 && isKw(rest[0], ALL_W)) return { k: "recompute", all: true };
+      throw new Error(tr("výkres přepočítat [vše] – přepočet výkresu po změně modelu: aktivní list, „vše“ = všechny listy dokumentu"));
     default:
       return null;
   }
@@ -843,6 +878,7 @@ function viewRef(rt: RawTok[], i: number): [ViewRef, number] {
 function parseMark(rt0: RawTok[]): DrawingCmd {
   const usage = tr("výkres značka poznámka \"text\" | drsnost Ra 1,6 | tolerance kolmost 0,02 A | základna A | text \"…\" v x y [výška 5] – cíl: na <kóta> | pohled <přední…> v x y; [posun dx dy]");
   const t0 = rt0[0];
+  if (isKw(t0, CMARK_W)) return parseCenterMark(rt0.slice(1));
   const type = t0 && !t0.q ? MARK_W[fold(t0.s)] : undefined;
   if (!type) throw new Error(usage);
   let rt = rt0.slice(1);
@@ -923,6 +959,33 @@ function parseMark(rt0: RawTok[]): DrawingCmd {
   return { k: "mark", mark, target, ...(shift ? { shift } : {}) };
 }
 
+/** výkres značka středu pohled <p> střed x y [r R] (R16) – střed oblouku v mm modelu v rovině pohledu (jako kóta poloměru) */
+function parseCenterMark(rt: RawTok[]): DrawingCmd {
+  const usage = tr("výkres značka středu pohled <přední…> střed x y [r R] – střed oblouku v mm modelu v rovině pohledu (jako výkres kóta poloměr)");
+  let i = 0;
+  if (isKw(rt[i], VIEW_W)) i++;
+  if (!rt[i]) throw new Error(usage);
+  const [view, n] = viewRef(rt, i);
+  i += n;
+  let c: Vec2 | undefined;
+  let r: number | undefined;
+  const nums: number[] = [];
+  for (; i < rt.length; i++) {
+    const t = rt[i];
+    if (isKw(t, CENTER_W) || isKw(t, AT_W)) {
+      c = two(rt, i + 1, tr("střed"));
+      i += 2;
+    } else if (isKw(t, RADIUS_W) && isNumTok(rt[i + 1])) r = toNum(rt[++i].s);
+    else if (isNumTok(t)) nums.push(toNum(t.s));
+    else throw new Error(tr("značka středu: nečekané „{0}“ – {1}", t.s, usage));
+  }
+  if (!c && nums.length >= 2) c = [nums[0], nums[1]];
+  if (r === undefined && nums.length === 3) r = nums[2];
+  if (!c) throw new Error(usage);
+  if (r !== undefined && !(r > 0)) throw new Error(tr("značka středu: poloměr musí být kladné číslo"));
+  return { k: "cmark", view, c, ...(r !== undefined ? { r } : {}) };
+}
+
 function parseManualDim(rt: RawTok[]): DrawingCmd {
   const usage = tr("výkres kóta vodorovně|svisle|šikmo pohled <p> x1 y1 x2 y2 · kóta průměr|poloměr pohled <p> střed x y [r R] [úhel 45] · kóta úhel pohled <p> x1 y1 x2 y2 x3 y3 x4 y4 – [odsazení 10] [text \"…\"]");
   const kind = rt[0] && !rt[0].q ? DIM_W[fold(rt[0].s)] : undefined;
@@ -937,11 +1000,14 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
   let c: Vec2 | undefined;
   let r: number | undefined;
   let ang: number | undefined;
+  let replace: string | undefined;
   const nums: number[] = [];
   for (; i < rt.length; i++) {
     const t = rt[i];
     const kv = t.key ? fold(t.key) : null;
-    if (kv && OFFSET_W.has(kv)) offset = toNum(t.s);
+    if (kv && REPLACE_W.has(kv)) replace = t.s;
+    else if (isKw(t, REPLACE_W) && rt[i + 1]) replace = rt[++i].s;
+    else if (kv && OFFSET_W.has(kv)) offset = toNum(t.s);
     else if (kv && TEXT_W.has(kv)) text = t.s;
     else if (isKw(t, OFFSET_W) && isNumTok(rt[i + 1])) offset = toNum(rt[++i].s);
     else if (isKw(t, TEXT_W) && rt[i + 1]) text = rt[++i].s;
@@ -968,11 +1034,11 @@ function parseManualDim(rt: RawTok[]): DrawingCmd {
     if (nums.length !== 4) throw new Error(tr("kóta: zadejte dva body čtyřmi čísly – x1 y1 x2 y2 (mm modelu v rovině pohledu)"));
     dim = { kind, view, p1: [nums[0], nums[1]], p2: [nums[2], nums[3]] };
   }
-  return { k: "mdim", dim, ...(offset !== undefined ? { offset } : {}), ...(text !== undefined ? { text } : {}) };
+  return { k: "mdim", dim, ...(offset !== undefined ? { offset } : {}), ...(text !== undefined ? { text } : {}), ...(replace !== undefined ? { replace } : {}) };
 }
 
 function parseEdit(rt: RawTok[]): DrawingCmd {
-  const usage = tr("výkres upravit <id|popisek> odsazení=8 text=\"…\" přípona=\"…\" [hodnota=… základna=… výška=… posun=\"dx dy\"]");
+  const usage = tr("výkres upravit <id|popisek> odsazení=8 text=\"…\" přípona=\"…\" [hodnota=… základna=… výška=… posun=\"dx dy\" pomocná=ano|ne]");
   const target = rt.filter((t) => !t.key).map((t) => t.s).join(" ").trim();
   const patch: AnnPatch = {};
   for (const t of rt.filter((x) => x.key)) {
@@ -982,6 +1048,11 @@ function parseEdit(rt: RawTok[]): DrawingCmd {
       const n = toNum(t.s);
       if (!Number.isFinite(n)) throw new Error(tr("výkres upravit: {0} musí být číslo", t.key));
       patch[k] = n;
+    } else if (k === "aux") {
+      // pomocná=ano|ne (vlna 24, R18): kóta v závorce – jen pomocná odvozená, nikdy funkční / tolerovaná
+      const f = fold(t.s);
+      if (!["ano", "ne", "yes", "no", "ja", "nein", "1", "0", "true", "false"].includes(f)) throw new Error(tr("výkres upravit: pomocná=ano|ne (kóta v závorce – jen pomocná odvozená, ne funkční)"));
+      patch.aux = ["ano", "yes", "ja", "1", "true"].includes(f);
     } else if (k === "shift") {
       const v = t.s.trim().split(/[\s;]+/).map(toNum);
       if (v.length !== 2 || !v.every(Number.isFinite)) throw new Error(tr("výkres upravit: posun=\"dx dy\" (mm listu, y nahoru), např. posun=\"5 -3\""));

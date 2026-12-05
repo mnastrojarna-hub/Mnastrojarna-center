@@ -42,7 +42,7 @@ export function pageToSvg(p: PlotPage, title = ""): string {
       const b = -it.x[1] * fs;
       const c = -it.y[0] * fs;
       const d = it.y[1] * fs;
-      out.push(`<text transform="matrix(${pn(a)} ${pn(b)} ${pn(c)} ${pn(d)} ${pn(it.p[0])} ${pn(H - it.p[1])})" font-family="Roboto, Arial, sans-serif" font-size="1" fill="${hex(it.color)}">${esc(it.s)}</text>`);
+      out.push(`<text transform="matrix(${pn(a)} ${pn(b)} ${pn(c)} ${pn(d)} ${pn(it.p[0])} ${pn(H - it.p[1])})" font-family="${esc((it.font || "Roboto, Arial, sans-serif").replace(/'/g, ""))}"${it.bold ? ' font-weight="bold"' : ""} font-size="1" fill="${hex(it.color)}">${esc(it.s)}</text>`);
     }
   }
   while (open.pop() !== undefined) out.push("</g>");
@@ -112,13 +112,24 @@ export function drawPage(ctx: CanvasRenderingContext2D, p: PlotPage, pxPerMm: nu
   ctx.restore();
 }
 
+/** U111: nejvýš 120 Mpx na obrázek PNG */
+export const PNG_MAX_PX = 120e6;
+/** rozměr PNG v px pro stránku w×h mm a DPI + nejvyšší DPI, které se pro tento papír ještě vejde do limitu */
+export function pngSize(wMm: number, hMm: number, dpi: number): { w: number; h: number; ok: boolean; maxDpi: number } {
+  const k = dpi / 25.4;
+  const w = Math.max(1, Math.round(wMm * k));
+  const h = Math.max(1, Math.round(hMm * k));
+  const maxDpi = Math.max(1, Math.min(1200, Math.floor(25.4 * Math.sqrt(PNG_MAX_PX / Math.max(1e-9, wMm * hMm)))));
+  return { w, h, ok: w * h <= PNG_MAX_PX, maxDpi };
+}
+
 /** PNG stránky v daném rozlišení (jen v prohlížeči) */
 export async function pageToPng(p: PlotPage, dpi = 150): Promise<Uint8Array> {
   if (typeof document === "undefined") throw new Error("PNG: canvas není k dispozici");
   const k = dpi / 25.4;
   const w = Math.max(1, Math.round(p.w * k));
   const h = Math.max(1, Math.round(p.h * k));
-  if (w * h > 120e6) throw new Error(`PNG ${w}×${h} px je příliš velké – snižte DPI`);
+  if (w * h > PNG_MAX_PX) throw new Error(`PNG ${w}×${h} px je příliš velké – snižte DPI (pro tento papír nejvýš ${pngSize(p.w, p.h, dpi).maxDpi} DPI)`);
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;

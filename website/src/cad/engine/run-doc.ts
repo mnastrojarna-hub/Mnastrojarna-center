@@ -5,7 +5,7 @@
  */
 import { dropResults } from "./result-key";
 import { docSig } from "./doc-sig";
-import { bodiesAt, isNewBodyMode, nextBodyName } from "../bodies";
+import { bodiesAt, bodyRef, isNewBodyMode, nextBodyName } from "../bodies";
 import { resolveDatumNames } from "../agent-prim";
 import { freeName } from "../agent-edit";
 import { getExt } from "../ext/registry";
@@ -157,6 +157,22 @@ export function prepare(ctx: OpCtx, f0: Feature, keepName = false): Feature {
     (f as { data: Record<string, unknown> }).data = data;
   }
   resolveDatumNames(f, d.features, !keepName); // pomocná rovina / osa / bod názvem → id (agent-prim.ts); celý dokument bez chyby
+  // RPL-05_telesa: číslo tělesa (`kopie těleso 2`, `sloučit 1 2`) = N-té těleso dílu, když „Těleso N“ v dílu není – nikdy tiše (ℹ)
+  if (f.type === "copyBody" || f.type === "combine") {
+    const names = bodiesAt(d).names;
+    const fix = (v: string | undefined): string | undefined => {
+      const t = v?.trim();
+      if (!t) return v;
+      const hit = bodyRef(names, t);
+      if (hit && hit !== t) note(ctx, "body.by-number", { args: [t.replace(/^Těleso /, ""), hit] });
+      return hit ?? v;
+    };
+    if (f.type === "copyBody") f.source = fix(f.source) ?? "";
+    else {
+      f.target = fix(f.target) ?? "";
+      f.tool = fix(f.tool) ?? "";
+    }
+  }
   // více těles: „nové“ = nové těleso s dalším volným názvem; „těleso N“ = cílové těleso dalších prvků
   if (f.body === "$new") f.body = hasSolid(d) ? nextBodyName(bodiesAt(d).names) : undefined;
   if (f.body) {
@@ -197,7 +213,8 @@ export async function topology(ctx: OpCtx, body?: string) {
   const t = await ctx.host.kernel.topology(body ? { ...d, activeBody: body } : d);
   if (!t) throw new Error(tr("žádné těleso – nejdřív vytvořte tvar (kvádr, vysunutí…)"));
   const act = t.bodies && t.bodies.length > 1 ? t.bodies[0] : null;
-  return act ? { ...t, faces: t.faces.filter((x) => x.index < act.faceCount), edges: t.edges.filter((x) => x.index < act.edgeCount) } : t;
+  // plochy a hrany aktivního tělesa → i obálka aktivního tělesa (R4O1-20: „plocha +X“ = čelo aktivního tělesa, ne ⚠ select.fallback)
+  return act ? { ...t, faces: t.faces.filter((x) => x.index < act.faceCount), edges: t.edges.filter((x) => x.index < act.edgeCount), bbox: t.activeBbox ?? t.bbox } : t;
 }
 
 /** skica otevřená ve skicáři aplikace (cíl entit / vazeb bez bloku) – jen když běh skicu nezaložil a dokument není nový */

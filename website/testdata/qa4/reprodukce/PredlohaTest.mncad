@@ -1,0 +1,126 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-139 OBJEMOVÉ ŠABLONOVÁNÍ",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "1wj8inn",
+   "name": "Skica 1",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 0
+   },
+   "entities": [
+    {
+     "id": "tti10z0",
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 20
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "v51ebbd",
+   "name": "Skica 2",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 40
+   },
+   "entities": [
+    {
+     "id": "cthrcke",
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 10
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "f4m1big",
+   "name": "Šablonování 1",
+   "type": "loft",
+   "sketchIds": [
+    "v51ebbd"
+   ],
+   "ruled": false,
+   "mode": "new",
+   "startDir": {
+    "kind": "angle",
+    "deg": 30,
+    "keepSide": true
+   },
+   "startLen": 8,
+   "endPoint": {
+    "kind": "csys"
+   },
+   "suppressed": true
+  },
+  {
+   "id": "zccqtz3",
+   "name": "Skica 3",
+   "type": "sketch",
+   "plane": {
+    "kind": "base",
+    "name": "XY",
+    "offset": 20
+   },
+   "entities": [
+    {
+     "id": "eqv6zq8",
+     "type": "circle",
+     "cx": 0,
+     "cy": 0,
+     "r": 26
+    }
+   ],
+   "constraints": [],
+   "dims": []
+  },
+  {
+   "id": "f6nu71c",
+   "name": "Šablonování ploch 1",
+   "type": "ext",
+   "ext": "surf.loft",
+   "data": {
+    "sketchIds": [
+     "v51ebbd",
+     "zccqtz3",
+     "1wj8inn"
+    ],
+    "ruled": false
+   },
+   "suppressed": true
+  },
+  {
+   "id": "x0mav83",
+   "name": "Šablonování 2",
+   "type": "loft",
+   "sketchIds": [
+    "1wj8inn",
+    "zccqtz3",
+    "v51ebbd"
+   ],
+   "ruled": true,
+   "mode": "add"
+  },
+  {
+   "id": "g1arq8h",
+   "name": "Sjednotit plochy 1",
+   "type": "ext",
+   "ext": "adv.simplify",
+   "data": {}
+  }
+ ],
+ "modelRev": "r·d4b202"
+}

@@ -1,0 +1,313 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "QA-FULL-47 PREPLATOVANY SPOJ",
+ "material": "ocel",
+ "features": [
+  {
+   "id": "csx90vz",
+   "name": "Kvádr 1",
+   "type": "box",
+   "size": [
+    60,
+    80,
+    5
+   ],
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "centered": false,
+   "mode": "new"
+  },
+  {
+   "id": "k6rxixm",
+   "name": "Kopie tělesa 1",
+   "type": "copyBody",
+   "source": "",
+   "translate": [
+    10,
+    0,
+    5
+   ],
+   "newName": "Horni deska"
+  },
+  {
+   "id": "cblzl1z",
+   "name": "Děrový svar 1",
+   "type": "ext",
+   "ext": "weld.plug",
+   "data": {
+    "faces": [
+     11
+    ],
+    "faceAt": [],
+    "d": 8,
+    "slot": 18,
+    "n": 2,
+    "pitch": 25,
+    "axis": "short",
+    "shift": -5,
+    "t": 5,
+    "cap": 1,
+    "field": true,
+    "process": "141"
+   },
+   "suppressed": true
+  },
+  {
+   "id": "9tes9eo",
+   "name": "Bodový svar 1",
+   "type": "ext",
+   "ext": "weld.spot",
+   "data": {
+    "faces": [
+     11
+    ],
+    "faceAt": [],
+    "d": 4,
+    "n": 3,
+    "pitch": 15,
+    "axis": "short",
+    "shift": -5,
+    "field": true,
+    "process": "21"
+   }
+  },
+  {
+   "id": "o1ve8c1",
+   "name": "QA Bodovy symbol",
+   "type": "ext",
+   "ext": "weld.symbol",
+   "data": {
+    "kind": "spot",
+    "size": 4,
+    "length": 0,
+    "pitch": 15,
+    "allAround": false,
+    "field": true,
+    "otherSide": false,
+    "both": false,
+    "process": "21",
+    "note": "3×",
+    "edges": [
+     24
+    ]
+   }
+  }
+ ],
+ "outputs": [
+  {
+   "id": "m9yt3k",
+   "what": "model",
+   "format": "step",
+   "file": "QA3_BODOVE_SVARY_ZNACKY_VE_STEP.step",
+   "modelRev": "r·ac1f5b",
+   "sig": "1tqatwg1g2t746",
+   "at": "2026-12-01T12:43:52.764Z",
+   "job": {
+    "id": "r5",
+    "state": "done",
+    "ms": 39,
+    "phases": [
+     {
+      "phase": "model",
+      "ms": 7
+     },
+     {
+      "phase": "convert",
+      "ms": 11
+     },
+     {
+      "phase": "verify",
+      "ms": 17
+     },
+     {
+      "phase": "write",
+      "ms": 3
+     }
+    ],
+    "check": {
+     "ok": true,
+     "text": "kontrola STEP: soubor znovu načten jádrem – těles: 5, objem 48 008 mm³ (rozdíl 0,0000 %), obálka 70,00 × 80,00 × 10,20 mm (odchylka 0,0000 mm) → věrná kopie modelu"
+    }
+   }
+  },
+  {
+   "id": "lcwzcs",
+   "what": "drawing",
+   "format": "pdf",
+   "file": "QA3_BODOVE_SVARY_ZKUSEBNI_VYKRES.pdf",
+   "modelRev": "r·9f3779",
+   "sig": "fdvozg1gftquu",
+   "data": "1g4b048be6uyq",
+   "at": "2026-12-01T12:46:02.275Z",
+   "sheets": [
+    "4j7qmnr"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "1rr6xe5",
+   "what": "drawing",
+   "format": "pdf",
+   "file": "SVAROVACI_VZOREK_QA47_vykres.pdfQA3_VYKRES_HLAVICKA_PO_PREKRESLENI.pdf",
+   "modelRev": "r·9f3779",
+   "sig": "fdvozg1gftquu",
+   "data": "1g4b048be6uyq",
+   "at": "2026-12-01T12:49:53.486Z",
+   "sheets": [
+    "4j7qmnr"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "1wt32u2",
+   "what": "drawing",
+   "format": "pdf",
+   "file": "QA3_VYKRES_REVIZE_OKAMZITY_EXPORT.pdf",
+   "modelRev": "r·9f3779",
+   "sig": "fdvozg1gftquu",
+   "data": "1g4b048be6uyq",
+   "at": "2026-12-01T12:50:03.266Z",
+   "sheets": [
+    "4j7qmnr"
+   ],
+   "rev": "TEST-B"
+  }
+ ],
+ "drawings": [
+  {
+   "id": "4j7qmnr",
+   "name": "List 1",
+   "options": {
+    "sheet": "A3",
+    "orientation": "landscape",
+    "scale": 1,
+    "projection": "E",
+    "views": {
+     "front": true,
+     "top": true,
+     "left": false,
+     "right": true,
+     "back": false,
+     "bottom": false,
+     "iso": true
+    },
+    "hidden": false,
+    "section": null,
+    "centerLines": true,
+    "dimensions": "smart",
+    "balloons": true,
+    "holeTable": false,
+    "details": [],
+    "rotation": 0,
+    "models": [],
+    "zones": true,
+    "smartGen": "1idmsg5"
+   },
+   "meta": {
+    "name": "SVAROVACI VZOREK QA47",
+    "number": "QA-47",
+    "author": "TEST UI",
+    "revision": "TEST-B",
+    "date": "1. 12. 2026",
+    "tolerance": "",
+    "company": "Mnástrojárna s.r.o."
+   },
+   "annotations": [
+    {
+     "type": "dim",
+     "view": "front",
+     "auto": "box:csx90vz:z",
+     "a": [
+      0,
+      0
+     ],
+     "b": [
+      0,
+      -5
+     ],
+     "kind": "vertical",
+     "offset": -8,
+     "prefix": "(",
+     "suffix": ")",
+     "id": "m8zcm4r"
+    },
+    {
+     "type": "dim",
+     "view": "front",
+     "auto": "box:csx90vz:x",
+     "a": [
+      0,
+      -5
+     ],
+     "b": [
+      60,
+      -5
+     ],
+     "kind": "horizontal",
+     "offset": -20.2,
+     "prefix": "(",
+     "suffix": ")",
+     "id": "knx0wef"
+    },
+    {
+     "type": "dim",
+     "view": "front",
+     "auto": "ov:x",
+     "a": [
+      0,
+      0
+     ],
+     "b": [
+      70,
+      0
+     ],
+     "kind": "horizontal",
+     "offset": 22,
+     "id": "xviqa1l"
+    },
+    {
+     "type": "dim",
+     "view": "top",
+     "auto": "ov:y",
+     "a": [
+      0,
+      0
+     ],
+     "b": [
+      0,
+      -80
+     ],
+     "kind": "vertical",
+     "offset": -8,
+     "id": "vk00kem"
+    },
+    {
+     "type": "dim",
+     "view": "front",
+     "auto": "ov:z",
+     "a": [
+      0,
+      0
+     ],
+     "b": [
+      0,
+      -10.2
+     ],
+     "kind": "vertical",
+     "offset": -15,
+     "id": "bnl1k95"
+    }
+   ]
+  }
+ ],
+ "props": {
+  "number": "QA-47",
+  "author": "TEST UI",
+  "revision": "TEST-B"
+ },
+ "modelRev": "r·9f3779"
+}

@@ -10,8 +10,8 @@ import { parsePoint, type CoordCtx } from "./coords";
 import { angleOf, dist, sub, unit } from "./geom";
 import { kindOf, type Fmt, type KindCtx } from "./kinds";
 import { spaceEntities, type DraftEntity, type DraftModel, type NewEntity, type Vec2 } from "./model";
-import { parseSelection } from "./select";
-import { setSelection, touch, type DraftCmdResult, type DraftSession } from "./session";
+import { isSelectionWord, parseSelection } from "./select";
+import { pruneSelection, pushHist, setSelection, touch, type DraftCmdResult, type DraftSession } from "./session";
 import { directDistance } from "./snap";
 import { spatialIndex } from "./spatial";
 import { DraftTx } from "./tx";
@@ -19,7 +19,11 @@ import { evalNumber, fmtAng, fmtLen, fmtPt, normDeg } from "./units";
 
 /** klíčové slovo výzvy (popisky ve třech jazycích; `_id` = anglický zápis vždy) */
 /** volba výzvy; `alias` = zkratky AutoCADu, které nejsou začátkem názvu (TRIM: T = cuTting edges, O = mOde, R = eRase) */
-export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[] };
+export type Kw = { id: string; cs: string; en: string; de: string; alias?: string[]; on?: boolean };
+/** přepínací volba s viditelným stavem (☑ / ☐ v GUI, aria-pressed) – stav se počítá při každé výzvě znovu */
+export const kwOn = (k: Kw, on: boolean): Kw => ({ ...k, on });
+/** položka klikací nabídky textové výzvy (název stylu, vzoru, bloku, barvy…): `v` = zadání, `label` = popisek, `swatch` = barva vzorku */
+export type Choice = { v: string; label?: string; swatch?: string; title?: string };
 export const kw = (id: string, cs: string, en: string, de: string, alias?: string[]): Kw => (alias?.length ? { id, cs, en, de, alias } : { id, cs, en, de });
 
 /** náhled během výzvy (gumová čára): entity k vykreslení pro polohu kurzoru */
@@ -34,7 +38,16 @@ export type Prompt =
   | { k: "int"; msg: string; def?: number; min?: number; max?: number; kw?: Kw[]; none?: boolean }
   | { k: "kw"; msg: string; kw: Kw[]; def?: string; none?: boolean }
   /** text (v GUI celý řádek včetně mezer, v textu jeden token – v uvozovkách) */
-  | { k: "text"; msg: string; def?: string; none?: boolean }
+  | {
+      k: "text";
+      msg: string;
+      def?: string;
+      none?: boolean;
+      /** klikací volby v příkazovém řádku (U69) */
+      choices?: Choice[];
+      /** v GUI tlačítko „Ze souboru…“ (přípona pro výběr souboru, např. ".pat"); obsah souboru = zadaný text (U68) */
+      file?: string;
+    }
   /** výběr entit (PICKFIRST: je-li už něco vybráno a příkaz to dovolí, výzva se přeskočí) */
   | { k: "select"; msg: string; filter?: (e: DraftEntity) => boolean }
   /** jedna entita (klik / id) + bod výběru */
@@ -81,6 +94,13 @@ export type CmdCtx = {
   ui?: DraftUiHooks;
   /** zadání bodu textem v kontextu příkazu (odkazy na entity, @) */
   parsePoint: (t: string, base?: Vec2 | null) => Vec2 | null;
+  /**
+   * Odmítnutí zadání uvnitř příkazu (U56): v GUI se důvod ukáže hned u výzvy a příkaz pokračuje (zopakuje výzvu,
+   * rozpracované body a volby zůstanou); v textu / skriptu (agenti) příkaz skončí chybou jako dřív.
+   */
+  reject: (msg: string) => void;
+  /** zbývá v řádku další zadání (příkaz zapsaný celým řádkem – `runCommandLine`, např. tlačítko panelu nebo skript)? */
+  moreInput?: () => boolean;
 };
 
 export type CommandGroup = "draw" | "modify" | "annotate" | "layer" | "block" | "layout" | "output" | "inquiry" | "view" | "util";
@@ -175,7 +195,11 @@ export function promptText(p: Prompt): string {
 /** výchozí hodnota výzvy k zobrazení (u klíčového slova jeho název v jazyce rozhraní, ne id); "" = žádná */
 export function promptDefault(p: Prompt, round = 1e4): string {
   if (!("def" in p) || p.def === undefined || p.def === "") return "";
-  if (typeof p.def === "number") return String(Math.round(p.def * round) / round);
+  if (typeof p.def === "number") {
+    const r = Math.round(p.def * round) / round;
+    // U107: malá nenulová výchozí hodnota (tolerance 0,000001) se nesmí ukázat jako 0 – platné číslice
+    return p.def !== 0 && Math.abs(r - p.def) > Math.abs(p.def) * 1e-3 ? String(+p.def.toPrecision(6)) : String(r);
+  }
   const kw = "kw" in p ? p.kw?.find((k) => k.id === p.def) : undefined;
   return kw ? kwLabel(kw) : String(p.def);
 }
@@ -197,7 +221,8 @@ export function tokenToInput(tok: string, p: Prompt, cctx: CoordCtx, opts: FeedO
   }
   if (p.k === "text") return { k: "text", s: tok };
   const isNum = /^[-+(.\d]/.test(t) && !/[,<]/.test(t) && Number.isFinite(evalNumber(t));
-  const k = !isNum ? matchKw(t, "kw" in p ? p.kw : undefined) : null;
+  // číselná volba (pořadí bodu „3“) se bere jen při přesné shodě s id – jinak je číslo číslem
+  const k = !isNum ? matchKw(t, "kw" in p ? p.kw : undefined) : (("kw" in p ? p.kw?.find((x) => x.id === t) : undefined) ?? null);
   if (k) return { k: "kw", id: k.id };
   switch (p.k) {
     case "kw":
@@ -279,6 +304,16 @@ export class CmdRun {
   readonly session: DraftSession;
   readonly ctx: CmdCtx;
   readonly logLines: string[] = [];
+  /** odmítnutá zadání v GUI (U56) – GUI je vypíše hned a vyprázdní */
+  readonly rejects: string[] = [];
+  /** kolik řádků protokolu už GUI vypsalo během příkazu (U73: zpráva hned u kroku, ne až po konci) */
+  shown = 0;
+  /** celý řádek zadaný najednou (runCommandLine) – odmítnutí ukončí příkaz i v GUI */
+  scripted = false;
+  /** `runCommandLine`: zbývají ještě tokeny řádku (CmdCtx.moreInput) */
+  moreInput: (() => boolean) | null = null;
+  /** `runCommandLine`: další token řádku (výslovný výběr „výpis e2“ přebíjí předvýběr – TXT-03) */
+  peek: (() => string | undefined) | null = null;
   readonly data: Record<string, unknown> = {};
   prompt: Prompt | null = null;
   done = false;
@@ -310,6 +345,11 @@ export class CmdRun {
       interactive: !!opts.interactive,
       ui: opts.ui,
       parsePoint: (t, base) => parsePoint(t, this.coordCtx(base)),
+      reject: (msg) => {
+        if (!opts.interactive || this.scripted) throw new Error(msg);
+        this.rejects.push(msg);
+      },
+      moreInput: () => this.moreInput?.() ?? false,
     };
   }
 
@@ -369,7 +409,8 @@ export class CmdRun {
     } else {
       this.prompt = r.value;
       // PICKFIRST: výzva výběru s už vybranými entitami se přeskočí
-      if (r.value.k === "select" && this.def.pickfirst && this.session.sel.length && !this.pickfirstUsed) {
+      // výslovný zápis výběru na řádku (e2, vše, okno …) má přednost před předvýběrem – dřív „nadbytečné zadání e2“ (TXT-03)
+      if (r.value.k === "select" && this.def.pickfirst && this.session.sel.length && !this.pickfirstUsed && !explicitSel(this.peek?.())) {
         this.pickfirstUsed = true;
         const filt = r.value.filter;
         const ids = this.session.sel.filter((id) => {
@@ -445,6 +486,9 @@ export class CmdRun {
   }
 }
 
+/** token je začátek výslovného výběru (ne „+“ / „-“, které jen upravují výběr) */
+const explicitSel = (t: string | undefined) => !!t && isSelectionWord(t) && !/^[+-]$/.test(t) && !/^(pridat|odebrat|add|remove|hinzu|entfernen)$/i.test(t.normalize("NFD").replace(/[̀-ͯ]/g, ""));
+
 // ---------------------------------------------------------------- skript (agenti, příkazový řádek s celým řádkem)
 
 /**
@@ -460,11 +504,14 @@ export function runCommandLine(model: DraftModel, session: DraftSession, line: s
   const fail = (msg: string, cmd = def?.id ?? name): { model: DraftModel; result: DraftCmdResult } => ({ model, result: { cmd, input: line, ok: false, log: run ? [...run.logLines] : [], error: msg, created: [], changed: [], deleted: [] } });
   if (!def) return fail(tr("neznámý příkaz „{0}“ – seznam: 2d nápověda", name), name);
   run = new CmdRun(def, model, session, opts);
+  run.scripted = true;
   if (def.line) {
     run.start(tokens.slice(1));
   } else {
-    run.start();
     let i = 1;
+    run.moreInput = () => i < tokens.length;
+    run.peek = () => tokens[i];
+    run.start();
     let guard = 0;
     while (!run.done && guard++ < 100000) {
       const p = run.prompt;
@@ -490,11 +537,22 @@ export function runCommandLine(model: DraftModel, session: DraftSession, line: s
   }
   if (run.error) return fail(run.error);
   const result = run.result(line);
-  const out = def.readonly ? model : run.tx.model;
+  const out = def.readonly ? model : syncModel(model, run.tx.model, run.tx.changed);
   if (result.created.length) session.lastCreated = result.created;
+  // B84 / 2DH-005: po každém příkazu (i ve skriptu, CLI, HTTP) z výběru vypadnou smazané entity a entity zmrazených hladin
+  if (out !== model) pruneSelection(session, out);
   touch(session);
   return { model: out, result };
 }
+
+/**
+ * Dopočty modelu po každém příkazu (asociativní šrafy – B72): balíky je registrují, platí pro GUI, CLI, skripty i agenty.
+ */
+/** `changed` = id změněných existujících entit (známé z transakce příkazu) – dopočet je pak jen tam, kde je co dělat */
+type ModelSync = (prev: DraftModel, next: DraftModel, changed?: readonly string[]) => DraftModel;
+const syncHooks: ModelSync[] = [];
+export const registerModelSync = (f: ModelSync) => void (syncHooks.includes(f) || syncHooks.push(f));
+export const syncModel = (prev: DraftModel, next: DraftModel, changed?: readonly string[]): DraftModel => (prev === next ? next : syncHooks.reduce((m, f) => f(prev, m, changed), next));
 
 /** Výchozí výběr po příkazu výběru (pomůcka pro příkazy). */
 export function selectIds(session: DraftSession, ids: string[]) {
@@ -541,6 +599,7 @@ export function runScript(model: DraftModel, session: DraftSession, text: string
 
 /** posledních 200 výsledků v relaci (protokol GUI) */
 function keepResult(session: DraftSession, r: DraftCmdResult) {
+  pushHist(session, r.input);
   session.results.push(r);
   if (session.results.length > 200) session.results.splice(0, session.results.length - 200);
 }
@@ -557,8 +616,10 @@ export async function runCommandLineAsync(model: DraftModel, session: DraftSessi
     return { model, result: { cmd: def.id, input: line, ok: false, log: [...run.logLines], error: (e as Error)?.message ?? String(e), created: [], changed: [], deleted: [] } };
   }
   const result = run.result(line);
+  const out = def.readonly ? model : syncModel(model, run.tx.model, run.tx.changed);
+  if (out !== model) pruneSelection(session, out);
   touch(session);
-  return { model: def.readonly ? model : run.tx.model, result };
+  return { model: out, result };
 }
 
 /** Skript s asynchronními příkazy (agenti, window.mncad.draft). */

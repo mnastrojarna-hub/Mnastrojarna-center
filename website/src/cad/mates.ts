@@ -6,6 +6,7 @@
  */
 import { apply3, eulerXYZ, mul3, rotMatrix, rotationBetween, transformPoint, type Mat3 } from "./assembly";
 import { tr } from "./i18n";
+import { kinHasValue } from "./mate-spec";
 import { initMate, isKinMate, kinResidual, placementOf, pivotOf, poseOf, resNorm, solvePoses, worldOf, wrap, type KinCtx, type Pose } from "./mates-kin";
 import type { AsmComponent, CadDoc, Mate, MateRef, MateType, MeshData, Placement, Vec3 } from "./types";
 
@@ -187,6 +188,13 @@ export function memoGeo(geo: GeoProvider): GeoProvider {
   };
 }
 
+/**
+ * Zbytek pokročilé vazby, který se už neřeší (komponenta zůstane, kde je). VAZ-universal (vlna 24, kolo 3b): natočení se ukládá
+ * na 1e-6° a fáze vazeb také – zbytek z tohoto zaokrouhlení (řádu 1e-6 mm) dřív spustil řešič, ten polohu „opravil“ o šum
+ * a výpis sestavy pak hlásil „polohy v dokumentu vazbám neodpovídají“ (střídání dvou zaokrouhlených poloh). Mez konfliktu je 1e-3.
+ */
+export const KIN_SATISFIED = 1e-5;
+
 /** Kontext globálního řešiče nad komponentami (polohy z mapy, úhly do ±180°, nebo podle `ang`). */
 export function kinCtx(poses: Map<string, Pose>, geo: GeoProvider, ang?: KinCtx["ang"]): KinCtx {
   return { pose: (id) => poses.get(id), geo, ang: ang ?? ((_k, d) => wrap(d)) };
@@ -261,7 +269,7 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
     const pivot = g ? worldOf(P, g).origin : P.p;
     const r0 = kinResidual(m, ctx);
     if (!r0) return false;
-    if (resNorm(r0) < 1e-9) return true;
+    if (resNorm(r0) < KIN_SATISFIED) return true;
     solvePoses(poses, [{ id: movId, pivot }], () => kinResidual(m, ctx) ?? [], { maxIter: 40 });
     const c = byId.get(movId)!;
     const pl = placementOf(poses.get(movId)!);
@@ -336,7 +344,7 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
     const cl = kinCluster(mates, seeds, isFixed);
     const resid = () => cl.mates.flatMap((m) => kinResidual(m, ctx) ?? []);
     const r0 = resid();
-    if (cl.vars.length && r0.reduce((s, v) => s + v * v, 0) > 1e-14) {
+    if (cl.vars.length && r0.reduce((s, v) => s + v * v, 0) > KIN_SATISFIED ** 2) {
       solvePoses(poses, cl.vars.map((id) => ({ id, pivot: pivotOf(id, cl.mates, ctx) })), resid, { maxIter: 80 });
       for (const id of cl.vars) {
         const c = byId.get(id)!;
@@ -393,6 +401,10 @@ export type PendingMate = {
   value?: number;
   flip?: boolean;
   dir?: Vec3;
+  /** U151: plochy vazby Vzdálenost nejsou rovnoběžné – úhel [°], o který vazba komponentu natočí */
+  skew?: number;
+  /** U148 (vlna 24): bod osy válcové plochy (svět) – střed kruhového pole */
+  dirAt?: Vec3;
   /** pokročilé vazby: další odkazy, meze, vynechané nepovinné odkazy, cílová komponenta (Zámek) */
   c?: MateRef;
   d?: MateRef;
@@ -417,7 +429,8 @@ export function mateFromPending(p: PendingMate, id: string): Mate | null {
     // pokročilé vazby: další odkazy, hodnota (poměr, stoupání…) a meze jen tam, kde je druh vazby používá
     if (p.c) m.c = p.c;
     if (p.d) m.d = p.d;
-    if (typeof p.value === "number" && Number.isFinite(p.value)) m.value = p.value;
+    // B95 (vlna 24): hodnota jen u vazeb, které ji mají (poměr, stoupání…) – Drážka s hodnotou 0 = čep zamčený na 1. konci
+    if (typeof p.value === "number" && Number.isFinite(p.value) && kinHasValue(m.type)) m.value = p.value;
     if (typeof p.min === "number" && Number.isFinite(p.min)) m.min = p.min;
     if (typeof p.max === "number" && Number.isFinite(p.max)) m.max = p.max;
   }
@@ -432,17 +445,19 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4 || 0;
  * zůstanou komponenty po vytvoření vazby tam, kde jsou: vzdálenost = výška plochy A nad rovinou B podél normály B
  * (míří-li normály souhlasně, vazba se obrátí, aby se díl nepřeklopil), úhel = úhel normál 0–180°.
  */
-export function measureMate(type: "distance" | "angle", wA: FaceGeo, wB: FaceGeo): { value: number; flip?: boolean } {
+export function measureMate(type: "distance" | "angle", wA: FaceGeo, wB: FaceGeo): { value: number; flip?: boolean; skew?: number } {
   const nA = norm(wA.normal);
   const nB = norm(wB.normal);
   const c = Math.max(-1, Math.min(1, dot(nA, nB)));
   if (type === "angle") return { value: r4((Math.acos(c) * 180) / Math.PI) };
   const value = r4(dot(sub(wA.origin, wB.origin), nB));
-  return c > 0 ? { value, flip: true } : { value };
+  // U151 (vlna 24): nerovnoběžné plochy vazba Vzdálenost srovná (natočí komponentu) – `skew` = úhel odklonu od rovnoběžnosti [°]
+  const skew = r4((Math.acos(Math.abs(c)) * 180) / Math.PI);
+  return { value, ...(c > 0 ? { flip: true } : {}), ...(skew > 1e-3 ? { skew } : {}) };
 }
 
 /** Výchozí hodnota rozpracované vazby z aktuální polohy komponent (`geo` = geometrie ploch v souřadnicích komponent); u typů bez hodnoty nic. */
-export function measureMateIn(doc: CadDoc, geo: GeoProvider, mode: PendingMate["mode"], a: MateRef, b: MateRef): { value?: number; flip?: boolean } {
+export function measureMateIn(doc: CadDoc, geo: GeoProvider, mode: PendingMate["mode"], a: MateRef, b: MateRef): { value?: number; flip?: boolean; skew?: number } {
   if (!mateNeedsValue(mode)) return {};
   const cA = doc.components?.find((c) => c.id === a.compId);
   const cB = doc.components?.find((c) => c.id === b.compId);

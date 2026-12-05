@@ -373,3 +373,54 @@ export function objectLoops(ents: DraftEntity[], ctx: KindCtx): { loops: Loop[];
 }
 
 export const noBoundary = () => tr("bod neleží v uzavřené oblasti – hranice šrafy nenalezena (uzavřete obrys nebo vyberte objekty)");
+
+/**
+ * Asociativní šrafy (B72): když se změní některý zdrojový objekt hranice (`boundary`), smyčky šrafy se přepočtou.
+ * Přepočet jen pro hranice z uzavřených objektů (kružnice, uzavřená křivka, elipsa, spline); šrafa z vnitřního bodu
+ * nad sítí úseček se nechá beze změny (obnoví ji Upravit šrafu → Hranice).
+ */
+/**
+ * Smyčky asociativní šrafy z jejích zdrojů: uzavřené objekty přímo, jinak (síť úseček / oblouků z vnitřního bodu)
+ * oblast znovu z uložených vnitřních bodů jen nad entitami hranice (B72). null = hranici nelze obnovit.
+ */
+export function assocLoops(e: DHatch, src: DraftEntity[], model: DraftModel): Loop[] | null {
+  if (!src.length) return null;
+  const r = objectLoops(src, { model });
+  let loops: Loop[] | null = !r.skipped.length && r.loops.length ? r.loops : null;
+  if (!loops && e.seeds?.length) {
+    const acc: Loop[] = [];
+    for (const p of e.seeds) {
+      const b = boundaryAt(model, src, p, e.islandStyle !== 2);
+      if (!b) return null;
+      acc.push(...b.loops);
+    }
+    loops = acc;
+  }
+  if (!loops?.length) return null;
+  if (!loops.some((l) => l.outer)) loops[0].outer = true;
+  return loops;
+}
+
+export function syncAssocHatches(prev: DraftModel, next: DraftModel, changed?: readonly string[]): DraftModel {
+  if (prev === next || prev.entities === next.entities) return next;
+  // známé změněné id (příkaz ve skriptu): bez změny existujících entit nic – skript s tisíci příkazy zůstane lineární
+  if (changed) {
+    if (!changed.length) return next;
+    const ch = new Set(changed);
+    if (!next.entities.some((e) => e.type === "hatch" && (e as DHatch).boundary?.some((id) => ch.has(id)))) return next;
+  }
+  const before = new Map(prev.entities.map((e) => [e.id, e]));
+  const now = new Map(next.entities.map((e) => [e.id, e]));
+  let hit = false;
+  const ents = next.entities.map((e) => {
+    const ids = e.type === "hatch" ? (e as { boundary?: string[] }).boundary : undefined;
+    if (!ids?.length) return e;
+    const src = ids.map((id) => now.get(id));
+    if (src.some((s) => !s) || src.every((s, i) => before.get(ids[i]) === s)) return e;
+    const loops = assocLoops(e as DHatch, src as DraftEntity[], next);
+    if (!loops) return e;
+    hit = true;
+    return { ...e, loops } as DraftEntity;
+  });
+  return hit ? { ...next, entities: ents } : next;
+}

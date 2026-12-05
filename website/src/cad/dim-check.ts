@@ -14,7 +14,7 @@ import { bodiesAt } from "./bodies";
 
 type Vec2Like = readonly [number, number];
 
-export type DimKind = "lin" | "dia" | "rad" | "thread";
+export type DimKind = "lin" | "dia" | "rad" | "thread" | /** úhel (osa šikmé díry, šikmá rovina, kužel – M1-18) */ "ang";
 export type DimExpect = { kind: DimKind; value: number; label: string; source: string };
 export type DimCheckItem = DimExpect & { present: boolean };
 
@@ -240,7 +240,7 @@ export function expectedDims(doc: CadDoc, bbox: [Vec3, Vec3] | null, opts: { aux
           const internal = d.side === "internal";
           const removing = d.mode === "cut" || d.mode === "intersect";
           const major = 2 * ((internal ? removing : !removing) ? d.radius + h : d.radius);
-          push(out, "thread", major, typeof d.turns === "number" ? tr("{0} ({1} dl.)", `M${fmt(major)}×${fmt(d.pitch)}`, fmt(d.turns * d.pitch)) : `M${fmt(major)}×${fmt(d.pitch)}`, src);
+          push(out, "thread", major, typeof d.turns === "number" ? tr("{0} ({1} dl.)", threadLabel(`M${fmt(major)}×${fmt(d.pitch)}`), fmt(d.turns * d.pitch)) : threadLabel(`M${fmt(major)}×${fmt(d.pitch)}`), src);
         }
         break;
       }

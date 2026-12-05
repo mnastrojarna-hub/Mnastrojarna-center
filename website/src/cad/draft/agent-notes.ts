@@ -96,7 +96,8 @@ function itemsOf(m: DraftModel): Item[] {
     for (const e of list) {
       const x = e as X;
       if (e.type !== "insert" || !x.block) continue;
-      const n = k * Math.max(1, ((e as { cols?: number }).cols ?? 1) * ((e as { rows?: number }).rows ?? 1));
+      const arr = (e as { arr?: { items: unknown[] } }).arr;
+      const n = k * (arr ? 1 + arr.items.length : Math.max(1, ((e as { cols?: number }).cols ?? 1) * ((e as { rows?: number }).rows ?? 1)));
       inserts.set(x.block, (inserts.get(x.block) ?? 0) + n);
       const b = m.blocks?.find((q) => q.name === x.block);
       if (b && depth < 8) countIn(b.entities, n, depth + 1);

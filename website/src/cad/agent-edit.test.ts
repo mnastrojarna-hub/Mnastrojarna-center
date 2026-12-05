@@ -319,7 +319,9 @@ describe("provedení: proměnné a konfigurace, řádky stavu", () => {
     expect(list.log).toEqual(["Proměnné (2): d = 20 → 20 · h = d*2 → 40 („výška“)", "Vazby parametrů: Vysunutí 1.distance = h (= 40)"]);
     r = await run(r.doc, "proměnná smazat d");
     expect(r.doc.variables?.map((v) => v.name)).toEqual(["h"]);
-    expect(r.log).toEqual(["✓ proměnná d smazána", "⚠ na d odkazují: h – teď skončí chybou proměnných; upravte je (proměnná …, upravit … klíč=číslo)"]);
+    // NAV-04: závislý výraz dostane poslední hodnotu (h zůstane 40), žádná nevyřešená vazba
+    expect(r.log).toEqual(["✓ proměnná d smazána", "⚠ na d odkazovaly: h – dosazena poslední hodnota 20"]);
+    expect(r.doc.variables?.[0].expr).toBe("(20)*2");
   });
   it("konfigurace: založit, aktivovat, upravit, výpis, smazat; řádky stavu „Konfigurace:“ a vazby s hodnotou podle aktivní konfigurace", async () => {
     let d: CadDoc = { ...flange(), variables: [{ name: "t", expr: "18" }], bindings: { "x1:distance": "t" } };

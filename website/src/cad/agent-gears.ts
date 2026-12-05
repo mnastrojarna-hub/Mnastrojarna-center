@@ -37,6 +37,8 @@ const HEAD = set("kolo", "kola", "gear", "gears", "wheel", "rad", "zahnrad", "za
 const PAIR_HEAD = set("soukolí", "gearpair", "gearset", "radpaar", "zahnradpaar", "getriebe");
 /** „gear pair“, „rad paar“, „kolo pár“ – druhé slovo za hlavou kola */
 const PAIR_WORD = set("pár", "pair", "set", "paar", "soukolí");
+/** vlna 24 kolo 8 (xb): volba soukolí – uložení kol (čepy / ložisko šneku + vazby Závěs) jako v průvodci */
+const FRAME = set("uložení", "bearings", "lagerung");
 const TABLE = set("tabulka", "tabulky", "table", "tables", "tabelle", "tabellen", "data");
 const HELP = set("nápověda", "help", "hilfe", "?", "pomoc");
 const ALL = set("vše", "všechna", "všechny", "all", "alle");
@@ -370,13 +372,20 @@ export function gearHelp(word?: string, pair = false): string[] {
       tr("Kola a ozubení – jedna tabulka na druh (stejná jako průvodce „Kola a ozubení“ a obecný příkaz prvek gear.*):"),
       ...GEAR_KINDS.map((k) => `  ${HEAD_WORD[lang]} ${kindWord(KINDS[k], lang)} – ${KINDS[k].label} (${KINDS[k].ext}; ${KINDS[k].standards.join(", ")})`),
       tr("Soukolí (dva díly + sestava s vazbou): {0} <druh> …; druhy: {1}", PAIR_HEAD_WORD[lang], pairKindList(lang)),
+      tr("Cyklodisk (cykloidní reduktor) vazbu nedostane – výstředníkový hřídel a unašeč se doplňují jako další díly s vazbami."),
       tr("Tabulka ozubení: {0} {1} [vše | \"název\"] · popis druhu: {0} {2} <druh> · soukolí: {3} {2} <druh>", HEAD_WORD[lang], TABLE_WORD[lang], HELP_WORD[lang], PAIR_HEAD_WORD[lang]),
     ];
   }
   if (pair) {
     const kind = pairKindByWord(word);
     if (!kind) throw new Error(tr("soukolí: neznámý druh „{0}“ – druhy: {1}", word, pairKindList(lang)));
-    return [tr("Soukolí – {0}: řádky tabulky (slovo, význam, výchozí hodnota):", KINDS[kind].label), ...PAIR_ROWS[kind].map((r) => rowHelp(r, lang)), tr("Příklad: {0}", pairExample(kind, lang))];
+    return [
+      tr("Soukolí – {0}: řádky tabulky (slovo, význam, výchozí hodnota):", KINDS[kind].label),
+      ...PAIR_ROWS[kind].map((r) => rowHelp(r, lang)),
+      // TXT-05: kinematika cykloreduktoru před vytvořením – automatická vazba ozubení u něj není
+      ...(kind === "cyclodisc" ? [tr("Cyklodisk: vzniknou 2 díly (kotouč posunutý o výstřednost e, věnec s čepy) a sestava BEZ vazby – převod N−1 vzniká až s výstředníkovým hřídelem (vstup) a unašečem s kolíky (výstup); ty doplňte jako díly a spojte vazbami sami.")] : []),
+      tr("Příklad: {0}", pairExample(kind, lang)),
+    ];
   }
   const def = kindByWord(word);
   if (!def) throw new Error(tr("kolo: neznámý druh „{0}“ – druhy: {1}", word, kindList(lang)));
@@ -463,12 +472,15 @@ function parsePair(rest: Tok[], no: number, ctx: GearParseCtx, head: string): Ag
   const kind = pairKindByWord(rest[0].t);
   if (!kind) throw new Error(tr("{0}: neznámý druh „{1}“ – druhy: {2}", head, rest[0].t, pairKindList(lang)));
   const label = `${head} ${kindWord(KINDS[kind], lang)}`;
-  const r = readWords(pairGrammar(kind), rest.slice(1), label, `${head} ${HELP_WORD[lang]} ${kindWord(KINDS[kind], lang)}`);
+  // vlna 24 kolo 8 (xb, RES7-XV-PAIR08-POHYB): `uložení` = čepy / ložisko a vazby Závěs jako průvodce (pohyb hned)
+  const frame = rest.slice(1).some((t) => !t.q && FRAME.has(fold(t.t)));
+  const words = rest.slice(1).filter((t) => t.q || !FRAME.has(fold(t.t)));
+  const r = readWords(pairGrammar(kind), words, label, `${head} ${HELP_WORD[lang]} ${kindWord(KINDS[kind], lang)}`);
   const res = solvePair({ kind, values: r.data });
   const errs = res.issues.filter((x) => x.level === "error");
   if (!res.ok || errs.length) throw new Error(`${label}: ${errs.map((x) => x.text).join(" ") || tr("soukolí se nepodařilo vyřešit")}`);
   if (r.name) res.asmName = r.name;
-  const script = pairScript(res, lang);
+  const script = pairScript(res, lang, { frame });
   const prog = ctx.sub(script.join("\n"));
   if (prog.errors.length) throw new Error(`${label}: ${prog.errors[0].message}`);
   const ops: AgentOp[] = prog.ops.map((op) => ({ ...op, line: no }) as AgentOp);
@@ -477,7 +489,16 @@ function parsePair(rest: Tok[], no: number, ctx: GearParseCtx, head: string): Ag
     ...res.wheels.map((w, k) => `  ${k + 1}: ${w.name} – ${gearLine(w.ext, w.data)}`),
     ...res.issues.filter((x) => x.level !== "error").map((x) => `  ${x.level === "warn" ? "⚠" : "ℹ"} ${x.text}`),
   ];
-  if (!script.some((s) => /^sestava vazba/.test(s))) info.push(tr("  ⚠ sestava vznikla bez vazby ozubení – spojte kola vazbou ručně (sestava vazba ozubení …)"));
+  // TXT-05: cykloidní reduktor vazbu ozubení nemá (kotouč obíhá po výstředníku) – rada „vazba ozubení“ by byla chybná
+  if (kind === "cyclodisc") info.push(tr("  ⚠ cykloidní reduktor je bez vazby: kotouč a věnec nemají pevný převod v jedné ose – doplňte výstředníkový hřídel (vstup) a unašeč s kolíky (výstup) jako díly a spojte je vazbami (souosost, kontakt)"));
+  else if (!script.some((s) => /^sestava vazba/.test(s))) info.push(tr("  ⚠ sestava vznikla bez vazby ozubení – spojte kola vazbou ručně (sestava vazba ozubení …)"));
+  // vlna 24 kolo 8 (xb, RES7-XV-PAIR08-POHYB): s uložením přesný další krok – motor na kolo s ložiskem / čepem (jedna rozteč kola)
+  const driven = frame ? res.wheels.find((w) => script.some((l) => l.includes(`"Ložisko ${w.name}"`) || l.includes(`"Čep ${w.name}"`))) : undefined;
+  if (driven) {
+    const z1 = Number(driven.data.z1);
+    const deg = driven.ext === "gear.worm" && Number.isInteger(z1) && z1 > 0 && Number.isInteger(360 / z1) ? 360 / z1 : 360;
+    info.push(tr("  pohyb hned (vazby Závěs): pohyb motor rotační \"{0}\" 0..{1} kroky 12 · s kolizemi v polohách kroků: nejdřív pohyb kolize diskrétně, pak týž motor s volbou kolize (spojitá kontrola mezi polohami u těsných ložisek a zubů vyčerpá rozpočet zjemnění)", driven.name, deg));
+  }
   ops.push({ k: "info", lines: info, line: no });
   return ops;
 }
@@ -616,10 +637,22 @@ export const GEAR_COMMANDS: { cmd: string; en: string; de: string; desc: string 
     desc: tr("další druhy: šikmé kolo (β, smysl stoupání), hřeben (lineární ozubení, h = výška celkem), řetězové kolo ISO 606 (08B…24B, ANSI 35–80, 1–3 řady, náboj B/C), cykloidní (hodinové kolo / pastorek), hypoidní (člen pastorek | talířové, přesazení E; tvar zubů je přibližný)"),
   },
   {
-    cmd: "soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [vůle 0,05] [b 20] [díra1 12] [díra2 20] [název \"…\"]",
-    en: "gearpair spur m 2 z1 20 z2 60 [a 81] [x1 0.3] [x2 0.2] [backlash 0.05] [b 20] [bore1 12] [bore2 20]",
-    de: "radpaar stirnrad m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [spiel 0,05] [b 20] [bohrung1 12] [bohrung2 20]",
+    cmd: "soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [auto ano|ne] [vůle 0,05] [b 20] [b1 21] [díra1 12] [díra2 20] [uložení] [název \"…\"]",
+    en: "gearpair spur m 2 z1 20 z2 60 [a 81] [x1 0.3] [x2 0.2] [auto yes|no] [backlash 0.05] [b 20] [b1 21] [bore1 12] [bore2 20] [bearings]",
+    de: "radpaar stirnrad m 2 z1 20 z2 60 [a 81] [x1 0,3] [x2 0,2] [auto ja|nein] [spiel 0,05] [b 20] [b1 21] [bohrung1 12] [bohrung2 20] [lagerung]",
     desc: tr("soukolí: oba díly s koly, nová sestava, vložení ve správném záběru a vazba ozubení / hřeben; zadaná osová vzdálenost a → posunutí x1/x2 se dopočítá a rozdělí (DIN 3992); protokol vypíše převod, a_w, ε_α a varování (podřezání, špičatý zub, interference); druhy: čelní, šikmé, šípové, vnitřní, hřeben, kuželové, hypoidní, šnek, cykloidní, cyklodisk, řetězové, řemenice"),
+  },
+  {
+    cmd: "soukolí šnek m 2 q 8 z1 4 z2 28 uložení",
+    en: "gearpair worm m 2 q 8 z1 4 z2 28 bearings",
+    de: "radpaar schnecke m 2 q 8 z1 4 z2 28 lagerung",
+    desc: tr("soukolí s uložením kol (jako průvodce): čep v díře kola, ložisko na čepu hřídele šneku, ukotvené, vazby Závěs – rotační motor jde přidat hned (pohyb kolize diskrétně · pohyb motor rotační \"Šnek m2 q8 z4\" 0..90 kroky 12 kolize)"),
+  },
+  {
+    cmd: "soukolí cyklodisk n 10 dp 60 čep 6 e 1,5 [b 10]",
+    en: "gearpair cyclodisc n 10 dp 60 pin 6 e 1.5 [b 10]",
+    de: "radpaar kurvenscheibe n 10 dp 60 bolzen-d 6 e 1,5 [b 10]",
+    desc: tr("cykloidní reduktor: kotouč (posunutý o výstřednost e) a věnec s čepy, sestava BEZ vazby ozubení – výstředníkový hřídel (vstup) a unašeč s kolíky (výstup) doplňte jako díly a spojte vazbami sami; převod N−1 při stojícím věnci"),
   },
   {
     cmd: "kolo tabulka [vše | \"název\"] · kolo nápověda [druh] · soukolí nápověda <druh>",

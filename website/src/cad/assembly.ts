@@ -4,9 +4,10 @@
  */
 import { groupKey, groupLabel } from "./asm-groups";
 import { bomCsvText, supplyOf, supplyRank, type BomLine } from "./bom-model";
-import { tr } from "./i18n";
+import { cadLocale, tr } from "./i18n";
 import { springEffective } from "./asm-spring-geom";
-import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Placement, type Vec3 } from "./types";
+import { bodiesAt } from "./bodies";
+import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
 
 // ---------------- matice ----------------
 
@@ -147,7 +148,7 @@ export function hashPair(str: string): [number, number] {
  * Řádek kusovníku. `level` = úroveň zanoření (0 = hlavní sestava) ve strukturovaném kusovníku. Druh (vyráběný / normálie /
  * nakupovaný), norma, rozměr, třída, katalog a výrobce – cad/bom-model.ts `supplyOf` (vlna 22, bod 19).
  */
-export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean } & Pick<BomLine, "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
+export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean } & Pick<BomLine, "parent" | "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
 /** materiál a hmotnost komponenty do kusovníku (bom-model.ts `bomPartInfo`) */
 export type BomInfo = (c: AsmComponent) => { material?: string; massKg?: number; noDesignation?: boolean };
 
@@ -196,7 +197,8 @@ export function componentCopy(c: AsmComponent, patch: Partial<AsmComponent> = {}
 }
 /**
  * Sestava bez komponent `ids`: zmizí i definice pružin, které na nich dosedaly (pružina zůstane ve volné délce) – jinak by
- * pružina držela starou délku a stav by hlásil ✓. Vazby se tu neřeší (text je odebírá, panel je nechá jako „chybí plocha“).
+ * pružina držela starou délku a stav by hlásil ✓. B116 (vlna 24): odeberou se i vazby, které na odebrané komponenty odkazují
+ * (kterýkoli z odkazů a–d) – dřív v panelu zůstala vazba „? → …“ se stavem „plocha nenalezena“ a uložila se do souboru.
  */
 export function removeComponents(doc: CadDoc, ids: Iterable<string>): { doc: CadDoc; springs: string[] } {
   const gone = new Set(ids);
@@ -210,10 +212,17 @@ export function removeComponents(doc: CadDoc, ids: Iterable<string>): { doc: Cad
       void _s;
       return rest;
     });
-  return { doc: { ...doc, components }, springs };
+  const refsGone = (m: Mate) => [m.a, m.b, m.c, m.d].some((r) => r && gone.has(r.compId));
+  const mates = doc.mates?.filter((m) => !refsGone(m));
+  return { doc: { ...doc, components, ...(mates ? { mates } : {}) }, springs };
 }
 
 /** Název zdroje komponenty (název vloženého dílu / podsestavy, u souboru název souboru) – název řádku kusovníku, když se instance jmenují různě. */
+/** B10a: název položky kusovníku – název dílu (zdroje), jen bez něj název instance */
+export function bomItemName(c: AsmComponent): string {
+  return sourceName(c.source) || c.name;
+}
+
 export function sourceName(s: ComponentSource): string {
   return (s.kind === "file" ? s.fileName.replace(/\.[^.]+$/, "") : s.doc.name)?.trim() ?? "";
 }
@@ -221,7 +230,8 @@ export function sourceName(s: ComponentSource): string {
 /**
  * Řádky kusovníku podle ZDROJE (stejný vložený díl – obsah, název dílu a materiál – → jeden řádek, počty se sčítají), bez ohledu na
  * názvy a přezdívky instancí: přejmenovaná instance („… -1“) řádek nerozdělí (B15). Různá čísla výkresu (komponenta / vlastnosti
- * dílu) jsou různé položky. Název řádku = společný název instancí, jinak název zdroje (dílu).
+ * dílu) jsou různé položky. Název řádku = název dílu (zdroje) – B10a: název instance je jen přezdívka umístění; instance
+ * bez pojmenovaného dílu (vložený soubor bez názvu) dá svůj název.
  */
 function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level: number): BomRow[] {
   const rows = new Map<string, BomRow>();
@@ -237,11 +247,11 @@ function aggregate(comps: { c: AsmComponent; n: number }[], info: BomInfo, level
     if (r) {
       r.qty += n;
       r.ids.push(c.id);
-      if (r.name !== c.name) r.name = sourceName(c.source) || r.name;
+      // B10a: položka kusovníku = díl (název dílu), ne název instance – přejmenovaná instance položku nepřejmenuje
     } else {
       const i = compInfo(c, info);
       const sup: Partial<BomRow> = c.source.kind === "asm" ? {} : { kind: s.kind, ...(s.standard ? { standard: s.standard } : {}), ...(s.size ? { size: s.size } : {}), ...(s.grade ? { grade: s.grade } : {}), ...(s.catalog ? { catalog: s.catalog } : {}), ...(s.vendor ? { vendor: s.vendor } : {}) };
-      rows.set(key, { pos: 0, name: c.name, number, qty: n, material: i.material, massKg: i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) });
+      rows.set(key, { pos: 0, name: bomItemName(c), number, qty: n, material: i.material, massKg: i.massKg, group: c.source.kind === "asm" ? (c.group ?? "Podsestavy") : c.group, ids: [c.id], level, assembly: c.source.kind === "asm" || undefined, ...sup, ...(i.noDesignation ? { noDesignation: true } : {}) });
     }
   }
   return [...rows.values()].sort(byGroup);
@@ -267,15 +277,20 @@ export function computeBom(asm: CadDoc, info: BomInfo, opts: { structured?: bool
     list = aggregate(leafs, info, 0);
   } else {
     list = [];
-    const walk = (doc: CadDoc, level: number) => {
+    const up = new Map<BomRow, BomRow>(); // díl podsestavy → řádek podsestavy (sloupec Nadřazená pozice, RPL-N-BOM-STRUKT)
+    const walk = (doc: CadDoc, level: number, parent?: BomRow) => {
       if (level > MAX_DEPTH) return;
       for (const row of aggregate((doc.components ?? []).map((c) => ({ c, n: 1 })), info, level)) {
         list.push(row);
+        if (parent) up.set(row, parent);
         const c = (doc.components ?? []).find((x) => x.id === row.ids[0]);
-        if (c?.source.kind === "asm") walk(c.source.doc, level + 1);
+        if (c?.source.kind === "asm") walk(c.source.doc, level + 1, row);
       }
     };
     walk(asm, 0);
+    list.forEach((r, i) => (r.pos = i + 1));
+    for (const [r, p] of up) r.parent = p.pos;
+    return list;
   }
   list.forEach((r, i) => (r.pos = i + 1));
   return list;
@@ -335,18 +350,64 @@ export function flattenAssembly(doc: CadDoc): FlatComponent[] {
   return out;
 }
 
+const mateRefs = (m: Mate) => [m.a, m.b, m.c, m.d].filter((r): r is MateRef => !!r);
+const mapRefs = (m: Mate, f: (r: MateRef) => MateRef): Mate => ({ ...m, a: f(m.a), b: f(m.b), ...(m.c ? { c: f(m.c) } : {}), ...(m.d ? { d: f(m.d) } : {}) });
+/**
+ * B131 (vlna 24): vazby při seskupení komponent `picked` do podsestavy `subId`. Vazba jen mezi seskupenými (ne Ukotvit) jde DO
+ * podsestavy (id komponent zůstanou); vazba, která vede na seskupenou komponentu zvenku (i Ukotvit), dostane odkaz přes podsestavu
+ * (`compId` = podsestava, `leaf` = cesta „podsestava/komponenta/…“) – dřív odkazovala na id, které na hlavní úrovni už není.
+ */
+export function matesIntoSub(mates: Mate[] | undefined, picked: Set<string>, subId: string): { outer: Mate[]; inner: Mate[] } {
+  const outer: Mate[] = [];
+  const inner: Mate[] = [];
+  for (const m of mates ?? []) {
+    const rs = mateRefs(m);
+    if (m.type !== "fixed" && rs.length && rs.every((r) => picked.has(r.compId))) inner.push(m);
+    else if (!rs.some((r) => picked.has(r.compId))) outer.push(m);
+    else outer.push(mapRefs(m, (r) => (picked.has(r.compId) ? { ...r, compId: subId, leaf: `${subId}/${r.leaf ?? r.compId}` } : r)));
+  }
+  return { outer, inner };
+}
+/**
+ * Opak `matesIntoSub` při rozpuštění podsestavy `sub`: vazby rodiče přes podsestavu vedou znovu na její komponenty (`ids` = staré id
+ * komponenty → nové), vnitřní vazby podsestavy se přesunou o úroveň výš.
+ */
+export function matesFromSub(mates: Mate[] | undefined, sub: AsmComponent, ids: Map<string, string>): Mate[] {
+  const inner = sub.source.kind === "asm" ? (sub.source.doc.mates ?? []) : [];
+  const first = [...ids.values()][0];
+  const up = (r: MateRef): MateRef => {
+    if (r.compId === sub.id) {
+      const rest = (r.leaf ?? "").split("/").slice(1);
+      const top = rest[0] ? (ids.get(rest[0]) ?? rest[0]) : first;
+      const { leaf: _l, ...base } = r;
+      void _l;
+      return { ...base, compId: top, ...(rest.length > 1 ? { leaf: [top, ...rest.slice(1)].join("/") } : {}) };
+    }
+    return r;
+  };
+  const lift = (r: MateRef): MateRef => {
+    const top = ids.get(r.compId) ?? r.compId;
+    const rest = (r.leaf ?? "").split("/").slice(1);
+    const { leaf: _l, ...base } = r;
+    void _l;
+    return { ...base, compId: top, ...(r.leaf && rest.length ? { leaf: [top, ...rest].join("/") } : {}) };
+  };
+  return [...(mates ?? []).map((m) => (mateRefs(m).some((r) => r.compId === sub.id) ? mapRefs(m, up) : m)), ...inner.map((m) => mapRefs(m, lift))];
+}
+
 /** Z vybraných komponent (nejvyšší úrovně) udělá podsestavu; světové polohy zůstanou zachovány. */
 export function makeSubassembly(asm: CadDoc, compIds: string[], name = "Podsestava"): { doc: CadDoc; id: string } {
   const comps = asm.components ?? [];
   const picked = comps.filter((c) => compIds.includes(c.id));
   if (!picked.length) throw new Error(tr("Vyberte komponenty pro podsestavu."));
-  const sub: CadDoc = { ...emptyAssembly(name), components: picked.map((c) => ({ ...c, fixed: false })) };
   const id = uid();
-  const comp: AsmComponent = { id, name, source: { kind: "asm", doc: sub }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy" };
+  const mm = matesIntoSub(asm.mates, new Set(picked.map((c) => c.id)), id);
+  const sub: CadDoc = { ...emptyAssembly(name), components: picked.map((c) => ({ ...c, fixed: false })), ...(mm.inner.length ? { mates: mm.inner } : {}) };
+  const comp: AsmComponent = { id, name, source: { kind: "asm", doc: sub }, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, group: "Podsestavy", ...(picked.some((c) => c.fixed) ? { fixed: true } : {}) };
   const first = comps.findIndex((c) => compIds.includes(c.id));
   const rest = comps.filter((c) => !compIds.includes(c.id));
   rest.splice(Math.min(first, rest.length), 0, comp);
-  return { doc: { ...asm, components: rest }, id };
+  return { doc: { ...asm, components: rest, ...(asm.mates ? { mates: mm.outer } : {}) }, id };
 }
 
 /** Rozpustí podsestavu – její komponenty se přesunou o úroveň výš se zachovanou světovou polohou. */
@@ -355,10 +416,16 @@ export function dissolveSubassembly(asm: CadDoc, compId: string): CadDoc {
   const i = comps.findIndex((c) => c.id === compId);
   const c = comps[i];
   if (!c || c.source.kind !== "asm") throw new Error(tr("Vybraná komponenta není podsestava."));
-  const children = (c.source.doc.components ?? []).map((ch) => ({ ...ch, id: uid(), placement: composePlacement(c.placement, ch.placement), hidden: ch.hidden || c.hidden }));
+  const ids = new Map<string, string>();
+  const children = (c.source.doc.components ?? []).map((ch) => {
+    const id = uid();
+    ids.set(ch.id, id);
+    return { ...ch, id, placement: composePlacement(c.placement, ch.placement), hidden: ch.hidden || c.hidden };
+  });
   const next = [...comps];
   next.splice(i, 1, ...children);
-  return { ...asm, components: next };
+  const mates = matesFromSub(asm.mates, c, ids); // B131: vazby přes podsestavu a vnitřní vazby o úroveň výš
+  return { ...asm, components: next, ...(mates.length || asm.mates ? { mates } : {}) };
 }
 
 /** Vloží sestavu jako podsestavu (komponentu). */
@@ -505,8 +572,9 @@ export function compressionSpring(D: number, wire: number, freeLength: number, t
 export function guidePillar(d: number, length: number, collar = 8): CadDoc {
   return stdPart(tr("Vodicí sloupek Ø{0}×{1}", d, length), "1.7131", [
     { id: uid(), name: "Dřík", type: "cylinder", radius: d / 2, height: length, position: [0, 0, 0], axis: "Z", mode: "new" },
-    { id: uid(), name: "Límec", type: "cylinder", radius: d / 2 + 4, height: collar, position: [0, 0, 0], axis: "Z", mode: "add" },
+    // QA3-B119: náběh jen na dříku (před límcem) – sražení „všech hran“ až po límci přidalo materiál do vyduté hrany dřík–límec
     { id: uid(), name: "Náběh", type: "chamfer", distance: 1, edges: "all" },
+    { id: uid(), name: "Límec", type: "cylinder", radius: d / 2 + 4, height: collar, position: [0, 0, 0], axis: "Z", mode: "add" },
   ], tr("Vodicí sloupek Ø{0}×{1}", d, length));
 }
 
@@ -519,9 +587,11 @@ export function guideBush(d: number, length: number, collar = 8): CadDoc {
 }
 
 /** Vyhazovač s válcovou hlavou (DIN ISO 8694 / 6751 – zjednodušeně). */
+/** výška hlavy vyhazovače (ejectorPin) */
+export const ejectorHeadH = (d: number) => (d <= 6 ? 3 : 5);
 export function ejectorPin(d: number, length: number): CadDoc {
   const dh = d <= 3 ? d + 3 : d <= 6 ? d + 4 : d + 6;
-  const kh = d <= 6 ? 3 : 5;
+  const kh = ejectorHeadH(d);
   return stdPart(tr("Vyhazovač Ø{0}×{1}", d, length), "1.2516", [
     { id: uid(), name: "Hlava", type: "cylinder", radius: dh / 2, height: kh, position: [0, 0, 0], axis: "Z", mode: "new" },
     { id: uid(), name: "Dřík", type: "cylinder", radius: d / 2, height: length, position: [0, 0, kh], axis: "Z", mode: "add" },
@@ -570,13 +640,214 @@ export const defaultMoldBase: MoldBaseParams = {
   material: "1.2311",
 };
 
-function plate(name: string, w: number, l: number, t: number, holes: { x: number; y: number; d: number; cb?: [number, number]; bottom?: boolean }[], material: string, extra: Feature[] = [], number?: string): CadDoc {
+type PlateHole = { x: number; y: number; d: number; cb?: [number, number]; bottom?: boolean; tap?: { thread: string; depth: number } };
+function plate(name: string, w: number, l: number, t: number, holes: PlateHole[], material: string, extra: Feature[] = [], number?: string): CadDoc {
   const f: Feature[] = [{ id: uid(), name: "Deska", type: "box", size: [w, l, t], position: [0, 0, t / 2], centered: true, mode: "new" }];
   for (const h of holes)
-    f.push({ id: uid(), name: `Díra Ø${h.d}`, type: "hole", position: [h.x, h.y, h.bottom ? 0 : t], axis: "Z", flip: !!h.bottom, diameter: h.d, depth: 0, cbDiameter: h.cb?.[0] ?? 0, cbDepth: h.cb?.[1] ?? 0, kind: h.cb ? "counterbore" : "simple" });
+    f.push(
+      h.tap
+        ? { id: uid(), name: `Závit ${h.tap.thread}`, type: "hole", position: [h.x, h.y, h.bottom ? 0 : t], axis: "Z", flip: !!h.bottom, diameter: h.d, depth: h.tap.depth, cbDiameter: 0, cbDepth: 0, kind: "tapped", thread: h.tap.thread, threadDepth: h.tap.depth - 2 }
+        : { id: uid(), name: `Díra Ø${h.d}`, type: "hole", position: [h.x, h.y, h.bottom ? 0 : t], axis: "Z", flip: !!h.bottom, diameter: h.d, depth: 0, cbDiameter: h.cb?.[0] ?? 0, cbDepth: h.cb?.[1] ?? 0, kind: h.cb ? "counterbore" : "simple" },
+    );
   f.push(...extra);
-  f.push({ id: uid(), name: "Sražení hran", type: "chamfer", distance: 1, edges: "all" });
+  // QA3-B119: sražení jen vnějších hran desky (hned po kvádru) – „všechny hrany“ až po dírách „sražením“ vydutých hran
+  // zahloubení přidaly materiál pod límec pouzdra / hlavu šroubu
+  f.splice(1, 0, { id: uid(), name: "Sražení hran", type: "chamfer", distance: 1, edges: "all" });
   return part(name, material, f, number);
+}
+
+/**
+ * QA3-B120: neplatné zadání rámu formy (stejná pravidla jako příkaz „rám formy“) – průvodce je ukáže a nedovolí vytvořit,
+ * `moldBase` s ním skončí chybou (dřív deska A tiše bez kapsy a sestava bez upozornění).
+ */
+/** QA3-U156: uložené parametry rámu formy ze sestavy (null = sestava není z generátoru rámu) */
+export function moldParamsOf(doc: CadDoc | null | undefined): MoldBaseParams | null {
+  const g = doc?.generator;
+  if (!g || g.kind !== "moldBase") return null;
+  return { ...defaultMoldBase, ...(g.params as Partial<MoldBaseParams>) };
+}
+
+export function moldBaseIssues(p: MoldBaseParams): string[] {
+  const out: string[] = [];
+  if (!(p.width >= 100) || !(p.length >= 100)) out.push(tr("Šířka a délka rámu musí být alespoň 100 mm."));
+  // VER6-RAM-VODITKA: paket ≥ 22 mm – dva vyhazovače vedle sebe (zahloubení hlav Ø11 se neslijí, hlavy Ø10 do sebe nenarazí)
+  if (2 * p.spacerWidth + 26 > p.width) out.push(tr("Rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde.", p.spacerWidth, p.width));
+  if (p.cavity) {
+    const cv = p.cavity;
+    if (!(cv.w > 0 && cv.l > 0 && cv.depth > 0)) out.push(tr("Dutina potřebuje tři kladné rozměry (Kapsa X, Kapsa Y, Hloubka) – zadejte je, nebo dutinu vypněte."));
+    else if (cv.w >= p.width || cv.l >= p.length || cv.depth >= p.aPlate) out.push(tr("Dutina {0}×{1}×{2} se nevejde do desky A {3}×{4}×{5}.", cv.w, cv.l, cv.depth, p.width, p.length, p.aPlate));
+  }
+  // VER6-RAM-VODITKA: jedno pravidlo s textem `rám formy` (agent-asm.ts)
+  const g = p.width >= 100 && p.length >= 100 && p.pillar > 0 ? moldGuideIssue(p) : null;
+  if (g) out.push(`${g.charAt(0).toLocaleUpperCase()}${g.slice(1)}.`);
+  return out;
+}
+
+/** velikosti rámu v průvodci (šířka × délka) – katalog, nad kterým test ověřuje rám bez kolizí (VER6-RAM-VODITKA) */
+export const MOLD_SIZES: readonly (readonly [number, number])[] = [
+  [196, 196],
+  [246, 246],
+  [296, 296],
+  [296, 346],
+  [346, 396],
+  [396, 446],
+  [446, 546],
+  [596, 696],
+  [796, 996],
+];
+
+/** přesazení jednoho vodicího sloupku proti obrácené montáži (mm) */
+const GUIDE_SHIFT = 6;
+/**
+ * VER6-RAM-VODITKA (vlna 24, kolo 10): nejmenší rozteč os vodicích pouzder – zahloubení Ø d+16,5 pro límec Ø d+16 v desce A
+ * a mezi nimi stěna 2 mm. Dřív se rozteč nehlídala: rám 140×110 se sloupky Ø24 měl pouzdra 34 mm od sebe → límce Ø40 do sebe
+ * (⚠ clash.real v kontrole sestavy).
+ */
+export const moldGuidePitchMin = (d: number) => d + 18.5;
+
+/**
+ * Rozvržení vodicích sloupků: „y“ = tři sloupky o 6 mm blíž ke středu v ose Y, čtvrtý ne (dosavadní rozvržení – katalogové
+ * velikosti beze změny); „x“ = totéž v ose X, kde je na délku málo místa; null = pouzdra se do rámu nevejdou ani jedním způsobem.
+ */
+function moldGuidePlan(p: MoldBaseParams): { axis: "y" | "x"; ex: number; ey: number } | null {
+  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20); // osa vodicích sloupků od okraje (min. 12 mm stěna u pouzdra)
+  const ex = p.width / 2 - inset;
+  const ey = p.length / 2 - inset;
+  const s = moldGuidePitchMin(p.pillar) - 1e-9;
+  if (2 * (ey - GUIDE_SHIFT) >= s && 2 * ex >= s) return { axis: "y", ex, ey };
+  if (2 * (ex - GUIDE_SHIFT) >= s && 2 * ey >= s) return { axis: "x", ex, ey };
+  return null;
+}
+
+/** osy vodicích sloupků rámu (jeden přesazený o 6 mm proti obrácené montáži) */
+function moldGuides(p: MoldBaseParams): [number, number][] {
+  const plan = moldGuidePlan(p);
+  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20);
+  const { axis, ex, ey } = plan ?? { axis: "y" as const, ex: p.width / 2 - inset, ey: p.length / 2 - inset };
+  if (axis === "x")
+    return [
+      [-(ex - GUIDE_SHIFT), -ey],
+      [ex - GUIDE_SHIFT, -ey],
+      [-(ex - GUIDE_SHIFT), ey],
+      [ex, ey], // posunutý sloupek – ochrana proti obrácené montáži
+    ];
+  return [
+    [-ex, -(ey - GUIDE_SHIFT)],
+    [ex, -(ey - GUIDE_SHIFT)],
+    [-ex, ey - GUIDE_SHIFT],
+    [ex, ey], // posunutý sloupek – ochrana proti obrácené montáži
+  ];
+}
+
+/** osy vodicích sloupků (pro testy a kontrolu rozvržení) */
+export const moldGuideAxes = (p: MoldBaseParams): [number, number][] => moldGuides(p);
+
+/** největší sudý průměr sloupků (≥ 10, menší než zadaný), se kterým se pouzdra do rámu vejdou; 0 = žádný */
+function moldGuideFit(p: MoldBaseParams): number {
+  for (let d = Math.ceil(p.pillar / 2) * 2 - 2; d >= 10; d -= 2) if (moldGuidePlan({ ...p, pillar: d })) return d;
+  return 0;
+}
+
+/**
+ * VER6-RAM-VODITKA: pouzdra se do rámu nevejdou (null = vejdou) – jádro věty pro průvodce (moldBaseIssues) i text `rám formy`;
+ * s ověřenou radou (největší menší sloupky, nebo větší rám).
+ */
+export function moldGuideIssue(p: MoldBaseParams): string | null {
+  if (moldGuidePlan(p)) return null;
+  const fit = moldGuideFit(p);
+  const pitch = moldGuidePitchMin(p.pillar).toLocaleString(cadLocale(), { maximumFractionDigits: 1 });
+  return fit
+    ? tr("vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; vejdou se sloupky Ø{5} nebo větší rám", p.pillar, p.pillar + 16, p.width, p.length, pitch, fit)
+    : tr("vodicí pouzdra Ø{0} (límec Ø{1}) se do rámu {2}×{3} nevejdou – osy by byly blíž než {4} mm a límce by do sebe narážely; zvětšete rám", p.pillar, p.pillar + 16, p.width, p.length, pitch);
+}
+
+/**
+ * Šrouby upínací deska → opěrná deska v ose rozpěrek. QA3-B119: výchozí poloha ve čtvrtinách délky.
+ * RPL-28_ram: u malého rámu (150×120, sloupky Ø24) padla čtvrtina délky do díry vodicího sloupku v opěrné desce –
+ * závit M12 pak tělesem neprošel (⚠ „nástroj se s tělesem nepřekrývá“). Šroub se proto posune podél osy rozpěrky
+ * na nejbližší polohu, kde závit Ø10,2 zůstane v plné desce (stěna ≥ 2 mm k díře sloupku), hlava Ø20 v upínací desce
+ * ≥ 2 mm od okraje a šrouby od sebe ≥ 22 mm; obě rozpěrky jsou jeden díl, proto stejná poloha vlevo i vpravo.
+ * Kde taková poloha není, šroub se nevloží (skipped) a text i průvodce to řeknou.
+ */
+export function moldScrewLayout(p: MoldBaseParams): { screws: [number, number][]; moved: number; skipped: number } {
+  const screwX = p.width / 2 - p.spacerWidth / 2;
+  const guides = moldGuides(p);
+  const guideR = (p.pillar + 8.2) / 2;
+  const wall = 2;
+  const yMax = p.length / 2 - 10 - wall;
+  const ys: number[] = [];
+  const ok = (y: number) =>
+    Math.abs(y) <= yMax + 1e-9 &&
+    [-screwX, screwX].every((x) => guides.every(([gx, gy]) => Math.hypot(x - gx, y - gy) >= guideR + 5.1 + wall - 1e-9)) &&
+    ys.every((v) => Math.abs(v - y) >= 20 + wall - 1e-9);
+  let moved = 0;
+  let skipped = 0;
+  for (const y0 of [-p.length / 4, p.length / 4]) {
+    const out = Math.sign(y0);
+    let at: number | undefined;
+    for (let d = 0; d <= p.length && at === undefined; d += 0.5) at = [y0 + out * d, y0 - out * d].find(ok);
+    if (at === undefined) skipped += 2;
+    else {
+      if (at !== y0) moved += 2;
+      ys.push(at);
+    }
+  }
+  return { screws: ys.flatMap((y) => [[-screwX, y] as [number, number], [screwX, y] as [number, number]]), moved, skipped };
+}
+
+/**
+ * VER6-RAM-VODITKA: osy vyhazovačů – výchozí (±šířka paketu/4, ±L/5); padne-li díra vyhazovače Ø6,5 do díry vodicího sloupku
+ * (zahloubení Ø d+8,5 v desce B, stěna < 2 mm – úzký rám s úzkými rozpěrkami), vyhazovače se souměrně posunou na nejbližší
+ * volné místo v kotevní desce (zahloubení hlavy Ø11 v desce, vyhazovače od sebe ≥ 11 mm).
+ */
+export function moldPinLayout(p: MoldBaseParams): { pins: [number, number][]; moved: boolean } {
+  const ew = p.width - 2 * p.spacerWidth - 4;
+  const guides = moldGuides(p);
+  const clear = (x: number, y: number) =>
+    [[-x, -y], [x, -y], [-x, y], [x, y]].every(([px, py]) => guides.every(([gx, gy]) => Math.hypot(px - gx, py - gy) >= (p.pillar + 8.5) / 2 + 6.5 / 2 + 2 - 1e-9));
+  const four = (x: number, y: number): [number, number][] => [[-x, -y], [x, -y], [-x, y], [x, y]];
+  const x0 = ew / 4;
+  const y0 = p.length / 5;
+  if (clear(x0, y0)) return { pins: four(x0, y0), moved: false };
+  const xMax = ew / 2 - 5.5;
+  const yMax = (p.length - 40) / 2 - 5.5;
+  let best: [number, number] | null = null;
+  let bestD = Infinity;
+  for (let x = Math.min(x0, 5.5); x <= xMax + 1e-9; x += 0.5)
+    for (let y = 5.5; y <= yMax + 1e-9; y += 0.5) {
+      const d = Math.hypot(x - x0, y - y0);
+      if (d < bestD && clear(x, y)) {
+        best = [x, y];
+        bestD = d;
+      }
+    }
+  return best ? { pins: four(best[0], best[1]), moved: true } : { pins: four(x0, y0), moved: false };
+}
+
+/** Neblokující poznámky k rámu (poloha šroubů) – text „rám formy“ i průvodce. */
+export function moldBaseNotes(p: MoldBaseParams): string[] {
+  const s = moldScrewLayout(p);
+  const out: string[] = [];
+  const ys = [...new Set(s.screws.map(([, y]) => y.toLocaleString(cadLocale(), { maximumFractionDigits: 1 })))].join("; ");
+  if (s.skipped) {
+    // ověřená rada: největší menší sloupky, se kterými se vejdou všechny 4 šrouby
+    let fit = 0;
+    for (let d = Math.floor(p.pillar) - 2; d >= 10 && !fit; d -= 2) if (!moldScrewLayout({ ...p, pillar: d }).skipped) fit = d;
+    out.push(
+      fit
+        ? tr("Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní sloupky {4} nebo delší rám.", s.screws.length, ys || "–", p.pillar, p.length, fit)
+        : tr("Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.", s.screws.length, ys || "–", p.pillar, p.length),
+    );
+  }
+  else if (s.moved) out.push(tr("Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.", ys, p.pillar));
+  // VER6-RAM-VODITKA: krátký rám – přesazení proti obrácené montáži v ose X (v Y by límce pouzder narážely)
+  const pl = moldPinLayout(p);
+  if (pl.moved) {
+    const [px, py] = pl.pins[3].map((v) => v.toLocaleString(cadLocale(), { maximumFractionDigits: 1 }));
+    out.push(tr("Vyhazovače posunuty na X ±{0}, Y ±{1} – ve výchozí poloze by padly do díry vodicího sloupku Ø{2}.", px, py, p.pillar));
+  }
+  if (moldGuidePlan(p)?.axis === "x") out.push(tr("Vodicí sloupky přesazeny proti obrácené montáži v ose X – na délku {0} mm by se při přesazení v ose Y límce pouzder Ø{1} nevešly.", p.length, p.pillar + 16));
+  return out;
 }
 
 /**
@@ -584,24 +855,12 @@ function plate(name: string, w: number, l: number, t: number, holes: { x: number
  * rozpěrek, vyhazovacího paketu, vodicích sloupků/pouzder, šroubů a vyhazovačů.
  */
 export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám formy")): CadDoc {
+  const bad = moldBaseIssues(p);
+  if (bad.length) throw new Error(bad.join(" "));
   const W = p.width;
   const L = p.length;
-  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20); // osa vodicích sloupků od okraje (min. 12 mm stěna u pouzdra)
-  const ex = W / 2 - inset;
-  const ey = L / 2 - inset - 6;
-  const guides = [
-    [-ex, -ey],
-    [ex, -ey],
-    [-ex, ey],
-    [ex, ey + 6], // posunutý sloupek – ochrana proti obrácené montáži
-  ];
-  const screwX = W / 2 - p.spacerWidth / 2;
-  const screws = [
-    [-screwX, -L / 2 + 30],
-    [screwX, -L / 2 + 30],
-    [-screwX, L / 2 - 30],
-    [screwX, L / 2 - 30],
-  ];
+  const guides = moldGuides(p);
+  const screws = moldScrewLayout(p).screws;
   const comps: AsmComponent[] = [];
   const add = (doc: CadDoc, z: number, group: string, rot: Vec3 = [0, 0, 0], xy: [number, number] = [0, 0], color?: string) =>
     comps.push(partComponent(doc, { position: [xy[0], xy[1], z], rotation: rot }, { group, number: doc.props?.number, color, fixed: comps.length === 0 }));
@@ -611,33 +870,40 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   const clampB = plate(tr("Upínací deska pohyblivá"), W + 50, L, p.clamp, [{ x: 0, y: 0, d: 40 }, ...screws.map(([x, y]) => ({ x, y, d: 13.5, cb: [20, 13] as [number, number], bottom: true }))], p.material, [], "D-01");
   add(clampB, z, "Desky", [0, 0, 0], [0, 0], "#7d8a99");
   z += p.clamp;
-  const spacer = plate(tr("Rozpěrka"), p.spacerWidth, L, p.spacer, [], p.material, [], "D-02");
+  // QA3-B119: průchozí díry pro šrouby upínací deska → opěrná deska (rozpěrka je na obou stranách stejná, šrouby v její ose)
+  const spacer = plate(tr("Rozpěrka"), p.spacerWidth, L, p.spacer, screws.filter(([x]) => x > 0).map(([, y]) => ({ x: 0, y, d: 13.5 })), p.material, [], "D-02");
   add(spacer, z, "Desky", [0, 0, 0], [-(W / 2 - p.spacerWidth / 2), 0], "#8f9cab");
   add(spacer, z, "Desky", [0, 0, 0], [W / 2 - p.spacerWidth / 2, 0], "#8f9cab");
   const ew = W - 2 * p.spacerWidth - 4;
-  const pins = [
-    [-ew / 4, -L / 5],
-    [ew / 4, -L / 5],
-    [-ew / 4, L / 5],
-    [ew / 4, L / 5],
-  ];
+  const pins = moldPinLayout(p).pins; // VER6-RAM-VODITKA: mimo díry vodicích sloupků
   const ejPlate = plate(tr("Vyhazovací deska"), ew, L - 40, p.ejector, [], p.material, [], "D-03");
   add(ejPlate, z + 4, "Vyhazování", [0, 0, 0], [0, 0], "#b08b5a");
-  const retainer = plate(tr("Kotevní deska vyhazovačů"), ew, L - 40, p.retainer, pins.map(([x, y]) => ({ x, y, d: 6.2, cb: [11, 5] as [number, number] })), p.material, [], "D-04");
+  const retainer = plate(tr("Kotevní deska vyhazovačů"), ew, L - 40, p.retainer, pins.map(([x, y]) => ({ x, y, d: 6.2, cb: [11, 5] as [number, number], bottom: true })) /* QA3-B119: hlava vyhazovače dosedá zdola */, p.material, [], "D-04");
   add(retainer, z + 4 + p.ejector, "Vyhazování", [0, 0, 0], [0, 0], "#c49b65");
   z += p.spacer;
-  const support = plate(tr("Opěrná deska"), W, L, p.support, [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2 })), ...pins.map(([x, y]) => ({ x, y, d: 6.5 }))], p.material, [], "D-05");
+  const screwLen = Math.round((p.clamp - 13 + p.spacer + Math.min(20, p.support * 0.5)) / 5) * 5;
+  const engage = 13 + screwLen - p.clamp - p.spacer; // délka šroubu v opěrné desce
+  const support = plate(
+    tr("Opěrná deska"),
+    W,
+    L,
+    p.support,
+    [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2 })), ...pins.map(([x, y]) => ({ x, y, d: 6.5 })), ...screws.map(([x, y]) => ({ x, y, d: 10.2, bottom: true, tap: { thread: "M12", depth: Math.min(p.support - 2, Math.max(engage + 4, 10)) } }))],
+    p.material,
+    [],
+    "D-05",
+  );
   add(support, z, "Desky", [0, 0, 0], [0, 0], "#9aa7b5");
   z += p.support;
   const bExtra: Feature[] = [];
-  const bPlate = plate(tr("Tvarová deska pohyblivá"), W, L, p.bPlate, [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 0.2 })), ...pins.map(([x, y]) => ({ x, y, d: 6.1 }))], p.material, bExtra, "D-06");
+  const bPlate = plate(tr("Tvarová deska pohyblivá"), W, L, p.bPlate, [...guides.map(([x, y]) => ({ x, y, d: p.pillar + 0.2, cb: [p.pillar + 8.5, 8] as [number, number], bottom: true })), ...pins.map(([x, y]) => ({ x, y, d: 6.1 }))], p.material, bExtra, "D-06");
   add(bPlate, z, "Desky", [0, 0, 0], [0, 0], "#5f87b3");
   const parting = z + p.bPlate;
   z = parting;
   const aExtra: Feature[] = p.cavity
     ? [{ id: uid(), name: "Dutina", type: "box", size: [p.cavity.w, p.cavity.l, p.cavity.depth], position: [0, 0, p.cavity.depth / 2], centered: true, mode: "cut" }]
     : [];
-  const aPlate = plate(tr("Tvarová deska pevná"), W, L, p.aPlate, guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2 })), p.material, aExtra, "D-07");
+  const aPlate = plate(tr("Tvarová deska pevná"), W, L, p.aPlate, guides.map(([x, y]) => ({ x, y, d: p.pillar + 8.2, cb: [p.pillar + 16.5, 8] as [number, number] })), p.material, aExtra, "D-07");
   add(aPlate, z, "Desky", [0, 0, 0], [0, 0], "#e0b24a");
   z += p.aPlate;
   const clampA = plate(tr("Upínací deska pevná"), W + 50, L, p.clamp, [{ x: 0, y: 0, d: 36 }, ...screws.map(([x, y]) => ({ x, y, d: 13.5, cb: [20, 13] as [number, number] }))], p.material, [], "D-08");
@@ -650,19 +916,19 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   const pillarDoc = guidePillar(p.pillar, pillarLen);
   const bushDoc = guideBush(p.pillar, p.aPlate);
   for (const [x, y] of guides) {
-    add(pillarDoc, parting - p.bPlate + 0.001, "Vedení", [0, 0, 0], [x, y], "#d6d9dd");
+    add(pillarDoc, parting - p.bPlate, "Vedení", [0, 0, 0], [x, y], "#d6d9dd");
     add(bushDoc, parting, "Vedení", [0, 0, 0], [x, y], "#c9a46a");
   }
   // šrouby (spodní upínací deska → opěrná deska), hlavou dolů
-  const screwLen = Math.round((p.clamp - 13 + p.spacer + Math.min(20, p.support * 0.5)) / 5) * 5;
   const screwDoc = screwISO4762("M12", screwLen);
   for (const [x, y] of screws) add(screwDoc, 13, "Normálie", [180, 0, 0], [x, y], "#3a3f45");
   // vyhazovače
-  const pinLen = Math.round((p.spacer - 4 - p.ejector + p.support + p.bPlate - (p.cavity ? 0 : 0)) / 5) * 5;
+  // QA3-B119: délka dříku od hlavy (výška 3) k dělicí rovině, zaokrouhleno dolů – bez dutiny nesmí vyhazovač zajet do desky A
+  const pinLen = Math.floor((p.spacer - 4 - p.ejector - 3 + p.support + p.bPlate) / 5) * 5;
   const pinDoc = ejectorPin(6, pinLen);
   for (const [x, y] of pins) add(pinDoc, p.clamp + 4 + p.ejector, "Vyhazování", [0, 0, 0], [x, y], "#e03930");
 
-  return { ...emptyAssembly(name), components: comps, material: p.material, props: { number: "SF-001", note: tr("Rám {0}×{1}", W, L) } };
+  return { ...emptyAssembly(name), components: comps, material: p.material, props: { number: "SF-001", note: tr("Rám {0}×{1}", W, L) }, generator: { kind: "moldBase", params: { ...p, cavity: p.cavity ? { ...p.cavity } : null } } };
 }
 
 // ---------------- pole a zrcadlení komponent ----------------
@@ -682,14 +948,31 @@ export function axisRotation(axis: Vec3, deg: number): Mat3 {
   return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c];
 }
 
+/**
+ * Přípustnost zadání pole (B115, vlna 24): celý počet ≥ 1, nenulový směr / osa, nenulová rozteč / úhel – jinak by kopie ležely
+ * přesně na sobě (dřív tiše vznikly shodné instance). null = v pořádku; jinak věta pro pole formuláře i text.
+ */
+export function patternIssue(p: CompPattern): string | null {
+  if (!Number.isInteger(p.count) || p.count < 1) return tr("Počet kusů pole musí být celé číslo ≥ 1 (zadáno {0}).", p.count);
+  if (p.kind === "linear") {
+    if (!(Math.hypot(...p.direction) > 1e-12)) return tr("Směr lineárního pole je nulový vektor – zadejte směr (X, Y, Z), nebo ho vyberte plochou v modelu.");
+    if (p.count > 1 && !(Math.abs(p.spacing) > 1e-9)) return tr("Rozteč lineárního pole je 0 – všechny kopie by ležely přesně na originálu. Zadejte nenulovou rozteč.");
+    return null;
+  }
+  if (!(Math.hypot(...axisVec(p.axis)) > 1e-12)) return tr("Osa kruhového pole je nulový vektor – zadejte směr osy.");
+  if (p.count > 1 && !(Math.abs(p.angle) > 1e-9)) return tr("Úhel kruhového pole je 0° – všechny kopie by ležely přesně na originálu. Zadejte nenulový úhel.");
+  return null;
+}
+
 /** Pole komponenty: vrátí sestavu s kopiemi (stejný zdroj, nové id, název „… (2)“…). Kopie se vloží za originál. */
 export function patternComponent(doc: CadDoc, compId: string, p: CompPattern): CadDoc {
   const comps = doc.components ?? [];
   const i = comps.findIndex((c) => c.id === compId);
   const c = comps[i];
   if (!c) throw new Error(tr("Komponenta nenalezena."));
+  const issue = patternIssue(p);
+  if (issue) throw new Error(issue);
   const n = Math.max(1, Math.round(p.count));
-  if (p.kind === "circular" && !(Math.hypot(...axisVec(p.axis)) > 1e-12)) throw new Error(tr("Osa kruhového pole je nulový vektor – zadejte směr osy."));
   const copies: AsmComponent[] = [];
   // názvy kopií „X (2)“, „X (3)“ … jen volná čísla: druhé pole téhož dílu (dvě komponenty „X“ s přezdívkami) dřív dalo
   // podruhé „X (2)“ – dvě komponenty stejného jména z pole (vlna 22 kolo 6, bod 23); první pole čísluje jako dřív
@@ -720,30 +1003,103 @@ export function patternComponent(doc: CadDoc, compId: string, p: CompPattern): C
   return { ...doc, components: next };
 }
 
+/** Způsob zrcadlení komponenty (Q-U07): `position` = kopie se zrcadlenou polohou (tvar dílu stejný), `geometry` = zrcadlový díl. */
+export type MirrorMode = "position" | "geometry";
+const MIRROR_PLANES: Record<"XY" | "XZ" | "YZ", 0 | 1 | 2> = { YZ: 0, XZ: 1, XY: 2 };
+const LOCAL_PLANE: PlaneName3[] = ["YZ", "XZ", "XY"];
+type PlaneName3 = "XY" | "XZ" | "YZ";
+
+/** Poloha zrcadlené kopie: poloha přesně zrcadlená, natočení převedené na vlastní rotaci R' = S·R·S. */
+export function mirroredPlacement(p: Placement, plane: PlaneName3, offset = 0): Placement {
+  const k = MIRROR_PLANES[plane];
+  const S: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  S[k * 4] = -1;
+  const pos: Vec3 = [...p.position] as Vec3;
+  pos[k] = 2 * offset - pos[k];
+  return { position: pos, rotation: eulerXYZ(mul3(mul3(S, rotMatrix(p.rotation)), S)) };
+}
+
 /**
- * Zrcadlení komponenty podle roviny (XY/XZ/YZ s odsazením). Poloha se zrcadlí přesně; natočení se převede
- * na vlastní rotaci (R' = S·R·S), takže geometrie dílu se nezrcadlí – přesné jen pro symetrické díly.
+ * Zdroj komponenty zrcadlený v jejích vlastních souřadnicích rovinou kolmou na osu `k` přes počátek (Q-U07). Spolu s
+ * `mirroredPlacement` dá přesný zrcadlový obraz: S·(R·x + p) + 2·o·e = (S·R·S)·(S·x) + p'. Díl = na konec historie prvek Zrcadlení
+ * (bez originálu) pro každé těleso; importovaný soubor = díl s importem a zrcadlením; podsestava = každá komponenta zrcadlená stejně.
  */
-export function mirrorComponent(doc: CadDoc, compId: string, plane: "XY" | "XZ" | "YZ", offset = 0): CadDoc {
+export function mirrorSource(s: ComponentSource, k: 0 | 1 | 2): ComponentSource {
+  const plane = LOCAL_PLANE[k];
+  const mirrorPart = (d: CadDoc): CadDoc => {
+    const st = bodiesAt(d);
+    const names = st.started ? st.names : [];
+    const feats: Feature[] = names.map((b) => ({ id: uid(), name: names.length > 1 ? tr("Zrcadlový díl – {0}", b) : tr("Zrcadlový díl"), type: "mirror", plane, offset: 0, keepOriginal: false, ...(names.length > 1 ? { body: b } : {}) }));
+    return { ...d, name: tr("{0} (zrcadlový)", d.name), features: [...d.features, ...feats] };
+  };
+  if (s.kind === "part") return { kind: "part", doc: mirrorPart(s.doc) };
+  if (s.kind === "file") return { kind: "part", doc: mirrorPart({ ...emptyDoc(s.fileName.replace(/\.[^.]+$/, "")), features: [{ id: uid(), name: s.fileName, type: "import", fileName: s.fileName, format: s.format, data: s.data }] }) };
+  const sub = s.doc;
+  return { kind: "asm", doc: { ...sub, name: tr("{0} (zrcadlová)", sub.name), components: (sub.components ?? []).map((c) => ({ ...c, placement: mirroredPlacement(c.placement, plane, 0), source: mirrorSource(c.source, k) })) } };
+}
+
+/**
+ * Zrcadlení komponenty podle roviny (XY/XZ/YZ s odsazením). `position` (výchozí, jako dřív): poloha se zrcadlí přesně, natočení se
+ * převede na vlastní rotaci, geometrie dílu se nezrcadlí – přesné jen pro díly souměrné podle roviny přes svůj počátek.
+ * `geometry` (Q-U07): kopie je zrcadlový díl (levý × pravý) – přesný zrcadlový obraz komponenty; nový díl bez čísla výkresu a bez
+ * vazby na záložku (je to jiný díl než originál).
+ */
+export function mirrorComponent(doc: CadDoc, compId: string, plane: PlaneName3, offset = 0, mode: MirrorMode = "position"): CadDoc {
   const comps = doc.components ?? [];
   const i = comps.findIndex((c) => c.id === compId);
   const c = comps[i];
   if (!c) throw new Error(tr("Komponenta nenalezena."));
-  const k = plane === "YZ" ? 0 : plane === "XZ" ? 1 : 2;
-  const S: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  S[k * 4] = -1;
-  const pos: Vec3 = [...c.placement.position] as Vec3;
-  pos[k] = 2 * offset - pos[k];
-  const R = rotMatrix(c.placement.rotation);
-  const R2 = mul3(mul3(S, R), S);
+  const placement = mirroredPlacement(c.placement, plane, offset);
   // jako u pole: druhé zrcadlení téže komponenty dostane volný název „X (zrcadlo 2)“, ne druhé „X (zrcadlo)“
   const names = new Set(comps.map((x) => x.name));
-  let name = `${c.name} (zrcadlo)`;
-  for (let m = 2; names.has(name); m++) name = `${c.name} (zrcadlo ${m})`;
-  const copy: AsmComponent = componentCopy(c, { name, placement: { position: pos, rotation: eulerXYZ(R2) }, fixed: false });
+  const base = mode === "geometry" ? tr("{0} (zrcadlový díl)", c.name) : `${c.name} (zrcadlo)`;
+  let name = base;
+  for (let m = 2; names.has(name); m++) name = mode === "geometry" ? tr("{0} (zrcadlový díl {1})", c.name, m) : `${c.name} (zrcadlo ${m})`;
+  let copy: AsmComponent = componentCopy(c, { name, placement, fixed: false });
+  if (mode === "geometry") {
+    const { number: _n, origin: _o, spring: _s, ...rest } = copy;
+    void _n;
+    void _o;
+    void _s;
+    // R4O2-16: díl (položka kusovníku) a komponenta mají TÝŽ název – jméno z kusovníku / hlášky přijme `sestava komponenta "…"`
+    const src = mirrorSource(c.source, MIRROR_PLANES[plane]);
+    copy = { ...rest, source: src.kind === "part" || src.kind === "asm" ? { ...src, doc: { ...src.doc, name } } : src };
+  }
   const next = [...comps];
   next.splice(i + 1, 0, copy);
   return { ...doc, components: next };
+}
+
+/**
+ * Náhled zrcadlení (Q-U07): obálka kopie v souřadnicích sestavy z obálky dílu (souřadnice dílu) – pro okno panelu a protokol
+ * textového příkazu ještě před potvrzením. U `geometry` je to přesně zrcadlený obraz obálky originálu.
+ */
+export function mirrorPreviewBox(local: [Vec3, Vec3], p: Placement, plane: PlaneName3, offset: number, mode: MirrorMode): [Vec3, Vec3] {
+  const k = MIRROR_PLANES[plane];
+  const q = mirroredPlacement(p, plane, offset);
+  const lo: Vec3 = [...local[0]] as Vec3;
+  const hi: Vec3 = [...local[1]] as Vec3;
+  if (mode === "geometry") {
+    lo[k] = -local[1][k];
+    hi[k] = -local[0][k];
+  }
+  const min: Vec3 = [Infinity, Infinity, Infinity];
+  const max: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) {
+    const w = transformPoint(q, [x, y, z]);
+    for (let j = 0; j < 3; j++) {
+      min[j] = Math.min(min[j], w[j]);
+      max[j] = Math.max(max[j], w[j]);
+    }
+  }
+  const rd = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
+  return [min.map(rd) as Vec3, max.map(rd) as Vec3];
+}
+
+/** Rozsah obálky textem „X 55…60 · Y 0…10 · Z 0…10“ (náhled zrcadlení v panelu i protokolu). */
+export function boxRangeText(b: [Vec3, Vec3]): string {
+  const f = (v: number) => String(Math.round(v * 1000) / 1000 + 0).replace(".", ",");
+  return ["X", "Y", "Z"].map((a, j) => `${a} ${f(b[0][j])}…${f(b[1][j])}`).join(" · ");
 }
 
 // ---------------- šroubový spoj ----------------
@@ -782,6 +1138,61 @@ export function metricForHole(diameter: number): string {
 }
 
 export type BoltStack = { size: string; length: number; screw: CadDoc; washer: CadDoc | null; nut: CadDoc | null; washerH: number; nutH: number; headH: number };
+
+/** válcová plocha díry v souřadnicích dílu (osa `origin` + t·`normal`, `extent` = rozsah t) */
+export type HoleCyl = { face?: number; radius: number; origin: Vec3; normal: Vec3; extent: [number, number] };
+/** Návrh šroubu do díry (souřadnice dílu): hlava dosedá v `head`, dřík míří k `bottom`; `cbore` = zahloubení pro hlavu. */
+export type HolePlan = { head: Vec3; bottom: Vec3; bore: HoleCyl; cbore: { d: number; depth: number } | null; stack: BoltStack; issues: string[] };
+
+/**
+ * Q-U08 (vlna 24): stupňovitá díra. Ze souosých válcových ploch dílu (`cyls`) kolem kliknuté plochy vezme PRŮVRT (nejmenší průměr)
+ * – podle něj velikost šroubu a sevřená délka – a ZAHLOUBENÍ (větší válec navazující na průvrt) – v něm dosedá hlava (bez podložky);
+ * zkontroluje, že se hlava ISO 4762 vejde do průměru a hloubky zahloubení. Bez zahloubení: hlava na konci díry blíž `pick`.
+ */
+export function holePlan(clicked: HoleCyl, cyls: HoleCyl[], pick: Vec3 | null, opts: { washer?: boolean; nut?: boolean } = {}): HolePlan {
+  const n0 = clicked.normal;
+  const nl = Math.hypot(...n0) || 1;
+  const n: Vec3 = [n0[0] / nl, n0[1] / nl, n0[2] / nl];
+  const o = clicked.origin;
+  const dotv = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const sub3 = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const at = (t: number): Vec3 => [o[0] + n[0] * t, o[1] + n[1] * t, o[2] + n[2] * t];
+  /** rozsah válce `c` jako parametr na ose kliknuté plochy; null = není souosý */
+  const span = (c: HoleCyl): [number, number] | null => {
+    const cl = Math.hypot(...c.normal) || 1;
+    const cn: Vec3 = [c.normal[0] / cl, c.normal[1] / cl, c.normal[2] / cl];
+    if (1 - Math.abs(dotv(cn, n)) > 1e-6) return null;
+    const d = sub3(c.origin, o);
+    const along = dotv(d, n);
+    if (Math.hypot(d[0] - n[0] * along, d[1] - n[1] * along, d[2] - n[2] * along) > 1e-3) return null;
+    const a = along + dotv(cn, n) * c.extent[0];
+    const b = along + dotv(cn, n) * c.extent[1];
+    return a <= b ? [a, b] : [b, a];
+  };
+  const coax = [clicked, ...cyls].map((c) => ({ c, t: span(c) })).filter((x): x is { c: HoleCyl; t: [number, number] } => !!x.t);
+  const bore = coax.reduce((m, x) => (x.c.radius < m.c.radius - 1e-6 ? x : m), coax[0]);
+  const touch = (x: { t: [number, number] }) => (Math.abs(x.t[0] - bore.t[1]) < 1e-3 ? 1 : Math.abs(x.t[1] - bore.t[0]) < 1e-3 ? -1 : 0);
+  const cb = coax.filter((x) => x.c.radius > bore.c.radius + 1e-6 && touch(x) !== 0).sort((a, b) => a.c.radius - b.c.radius)[0];
+  const issues: string[] = [];
+  if (cb) {
+    const side = touch(cb); // +1 = zahloubení na konci t1 průvrtu
+    const step = side > 0 ? bore.t[1] : bore.t[0];
+    const bottomT = side > 0 ? bore.t[0] : bore.t[1];
+    const stack = boltStack(bore.c.radius * 2, bore.t[1] - bore.t[0], { ...opts, washer: false });
+    const head = ISO4762[stack.size];
+    const cbD = cb.c.radius * 2;
+    const depth = cb.t[1] - cb.t[0];
+    if (head && head.dk > cbD + 1e-6) issues.push(tr("hlava {0} (Ø{1}) se nevejde do zahloubení Ø{2}", stack.size, head.dk, Math.round(cbD * 1000) / 1000));
+    if (head && head.k > depth + 1e-6) issues.push(tr("hlava {0} (výška {1} mm) přečnívá ze zahloubení hloubky {2} mm o {3} mm", stack.size, head.k, Math.round(depth * 1000) / 1000, Math.round((head.k - depth) * 1000) / 1000));
+    return { head: at(step), bottom: at(bottomT), bore: bore.c, cbore: { d: cbD, depth }, stack, issues };
+  }
+  const e0 = at(bore.t[0]);
+  const e1 = at(bore.t[1]);
+  const p = pick ?? e1;
+  const dd = (a: Vec3, b: Vec3) => Math.hypot(...sub3(a, b));
+  const headAt0 = dd(p, e0) < dd(p, e1);
+  return { head: headAt0 ? e0 : e1, bottom: headAt0 ? e1 : e0, bore: bore.c, cbore: null, stack: boltStack(bore.c.radius * 2, bore.t[1] - bore.t[0], opts), issues };
+}
 
 /** Šroubový spoj do díry: šroub ISO 4762 + podložka ISO 7089 (+ matice ISO 4032), délka podle sevřené tloušťky. */
 export function boltStack(holeDiameter: number, clampLength: number, opts: { washer?: boolean; nut?: boolean } = {}): BoltStack {

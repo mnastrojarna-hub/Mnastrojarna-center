@@ -5,7 +5,7 @@
  * PŘENÉST-VLASTNOSTI a POŘADÍ. Každý příkaz = jeden krok historie; zamčené hladiny se přeskočí.
  */
 import { tr } from "../../i18n";
-import { registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
+import { kwLabel, kwOn, registerCommand, type CmdCtx, type CmdGen, type Input, type Prompt } from "../commands";
 import { add, angleOf, boxFrom2, bulgeArc, deg, dist, inBox, pointInPoly, rad, sub, xfMirror, xfMove, xfMul, xfRotate, xfScale, type Affine, type Box } from "../geom";
 import { kindOf } from "../kinds";
 import { splineFromFit } from "../kinds-core";
@@ -62,7 +62,7 @@ registerCommand({
   names: { cs: ["kopie", "kopírovat", "kopirovat"], en: ["copy"], de: ["kopieren"] },
   alias: ["CO", "CP"],
   group: "modify",
-  desc: () => tr("zkopíruje vybrané entity: základní bod a libovolně mnoho cílových bodů (Pole = n kopií v řadě, Režim jednou / vícekrát, Zpět)"),
+  desc: () => tr("zkopíruje vybrané entity: základní bod a libovolně mnoho cílových bodů (Pole = n kopií v řadě, Režim jednou / vícekrát, Zpět; Enter u prvního druhého bodu = první bod jako posunutí)"),
   usage: () => tr("kopie e3 0,0 50,0 100,0 | kopie e3 0,0 pole 5 20,0 | kopie e3 posunutí 0,30"),
   run: function* (c): CmdGen {
     const ids = unlocked(c, yield* pickObjects(c, tr("Vyberte objekty ke kopírování")));
@@ -87,7 +87,16 @@ registerCommand({
     const steps = new Steps(c);
     let n = 0;
     for (;;) {
-      const s = yield { k: "point", msg: tr("Zadejte druhý bod nebo"), base: B, kw: [EK.array, EK.exit, EK.undo], none: true, preview: (p) => previewXf(c, ids, xfMove(p[0] - B[0], p[1] - B[1])) };
+      // 2DTR-004: dokud nevznikla žádná kopie, Enter u druhého bodu = první bod jako posunutí (jako AutoCAD i POSUN)
+      const first = n === 0;
+      const msg = first ? tr("Zadejte druhý bod (Enter = první bod jako posunutí) nebo") : tr("Zadejte druhý bod nebo");
+      const s = yield { k: "point", msg, base: B, kw: [EK.array, EK.exit, EK.undo], none: true, preview: (p) => previewXf(c, ids, xfMove(p[0] - B[0], p[1] - B[1])) };
+      if (s.k === "none" && first) {
+        steps.begin();
+        for (const id of transformIds(c, ids, xfMove(B[0], B[1]), true)) steps.created(id);
+        steps.commit();
+        break;
+      }
       if (s.k === "none" || (s.k === "kw" && s.id === "exit")) break;
       if (s.k === "kw" && s.id === "undo") {
         if (!steps.undo()) c.log(tr("není co vrátit"));
@@ -575,7 +584,8 @@ registerCommand({
     };
     let ops = 0;
     for (;;) {
-      const label = `** ${modeLabel(mode)}${copy ? ` (${tr("vícenásobně")})` : ""} **`;
+      // U99: Kopie je přepínač (znovu = vypnout); stav kopírování výslovně ve výzvě
+      const label = `** ${modeLabel(mode)}${copy ? ` (${tr("kopírování zapnuto – originál zůstává; Kopie = vypnout")})` : ""} **`;
       let inp: Input;
       if (mode === "rotate") inp = yield { k: "angle", msg: tr("{0} Zadejte úhel otočení", label), base, kw: kws(), none: true, preview };
       else if (mode === "scale") inp = yield { k: "dist", msg: tr("{0} Zadejte měřítko", label), base, kw: kws(), none: true, preview };
@@ -586,7 +596,10 @@ registerCommand({
       }
       if (inp.k === "kw") {
         if (inp.id === "exit") break;
-        if (inp.id === "copy") copy = true;
+        if (inp.id === "copy") {
+          copy = !copy;
+          c.log(copy ? tr("kopírování zapnuto – každý bod vytvoří kopii, originál zůstává") : tr("kopírování vypnuto – další bod změní originál"));
+        }
         else if (inp.id === "undo") {
           if (!steps.undo()) c.log(tr("není co vrátit"));
           else ops--;
@@ -617,7 +630,7 @@ registerCommand({
           else steps.put({ ...n, id: e.id, layer: e.layer } as DraftEntity);
         }
       }
-      steps.commit();
+      steps.commit(1);
       ops++;
       if (!copy) break;
     }
@@ -641,6 +654,10 @@ const MATCH_KW = [
   { id: "polyline", cs: "Křivka", en: "Polyline", de: "Polylinie" },
   { id: "dim", cs: "Kóta", en: "Dimension", de: "Bemaßung" },
   { id: "hatch", cs: "Šrafa", en: "Hatch", de: "Schraffur" },
+  // U112: dílčí vlastnosti, které Text / Šrafa samy nepřenášejí (výchozí vypnuto)
+  { id: "spacing", cs: "Řádkování", en: "Linespacing", de: "Zeilenabstand" },
+  { id: "mask", cs: "Maska", en: "Mask", de: "Maske" },
+  { id: "horigin", cs: "Počátekšrafy", en: "Hatchorigin", de: "Schraffurursprung" },
 ];
 
 /** přenese nastavené vlastnosti ze zdroje na cíl */
@@ -672,6 +689,9 @@ export function matchProps(src: DraftEntity, dst: DraftEntity, on: Record<string
     copyKey("overrides");
   }
   if (on.hatch && src.type === "hatch" && dst.type === "hatch") for (const k of ["pattern", "solid", "scale", "angle", "double", "gradient", "islandStyle"]) copyKey(k);
+  if (on.spacing && src.type === "mtext" && dst.type === "mtext") copyKey("lineSpacing");
+  if (on.mask && src.type === "mtext" && dst.type === "mtext") copyKey("bg");
+  if (on.horigin && src.type === "hatch" && dst.type === "hatch") copyKey("origin");
   return o as unknown as DraftEntity;
 }
 
@@ -684,14 +704,16 @@ registerCommand({
   usage: () => tr("přenést-vlastnosti e1 e2 e3 | přenést-vlastnosti nastavení nic hladina \"\" e1 e5"),
   run: function* (c): CmdGen {
     let src: DraftEntity | null = null;
+    // aktivní sada je vidět u výzvy a přepínače mají stav ☑ / ☐ (U81)
+    const summary = () => MATCH_KW.filter((k) => editState(c).match[k.id]).map(kwLabel).join(", ") || tr("nic");
     while (!src) {
-      const s = yield { k: "entity", msg: tr("Vyberte zdrojový objekt nebo"), kw: [EK.settings] };
+      const s = yield { k: "entity", msg: tr("Vyberte zdrojový objekt (přenáší se: {0}) nebo", summary()), kw: [EK.settings] };
       if (s.k === "ent") src = c.tx.get(s.id) ?? null;
       else if (s.k === "kw") {
         for (;;) {
-          const on = Object.entries(editState(c).match).filter(([, v]) => v).map(([k]) => k).join(", ") || tr("nic");
-          c.log(tr("přenáší se: {0}", on));
-          const k = yield { k: "kw", msg: tr("Přepnout vlastnost (Enter = hotovo)"), kw: MATCH_KW, none: true };
+          const m = editState(c).match;
+          c.log(tr("Text přenáší styl a výšku; řádkování a masku MTEXT jen s volbou Řádkování / Maska. Šrafa přenáší vzor, měřítko a úhel; počátek jen s volbou Počátekšrafy."));
+          const k = yield { k: "kw", msg: tr("Přepnout vlastnost – přenáší se: {0} (Enter = hotovo)", summary()), kw: MATCH_KW.map((x) => (x.id in m ? kwOn(x, !!m[x.id]) : x)), none: true };
           if (k.k !== "kw") break;
           if (k.id === "all" || k.id === "none") for (const key of Object.keys(editState(c).match)) editState(c).match[key] = k.id === "all";
           else editState(c).match[k.id] = !editState(c).match[k.id];
@@ -706,6 +728,10 @@ registerCommand({
       c.tx.put({ ...matchProps(src, e, editState(c).match), id } as DraftEntity);
     }
     c.log(tr("✓ vlastnosti z {0} přeneseny na {1} entit", src.id, ids.length));
+    const ms = editState(c).match;
+    const dstTypes = new Set(ids.map((id) => c.tx.get(id)?.type));
+    if (ms.text && src.type === "mtext" && dstTypes.has("mtext") && (!ms.spacing || !ms.mask)) c.log(tr("pozn.: řádkování a maska MTEXT se přenášejí jen se zapnutou volbou Nastavení → Řádkování / Maska"));
+    if (ms.hatch && src.type === "hatch" && dstTypes.has("hatch") && !ms.horigin) c.log(tr("pozn.: počátek šrafy se přenáší jen se zapnutou volbou Nastavení → Počátekšrafy"));
     doneSel(c);
   },
 });

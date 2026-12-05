@@ -283,6 +283,19 @@ export function codesToEditor(s: string): string {
   }
   return out;
 }
+/** úsek živého náhledu editoru (U60): čitelný text s formátem místo kódů; `rel` = výška vůči základní */
+export type MPreviewRun = { s: string; rel: number; bold?: boolean; italic?: boolean; under?: boolean; over?: boolean; strike?: boolean; color?: number | string; frac?: [string, string] };
+/** obsah MTEXT → odstavce úseků pro náhled v editoru (barva = ACI číslo nebo #rrggbb) */
+export function mtextPreview(src: string): MPreviewRun[][] {
+  const base: MStyle = { h: 1, fontName: "", wf: 1, oblique: 0 };
+  return parseMText(src, base).map((p) =>
+    p.map((it) => {
+      const st = it.st;
+      const c = typeof st.color === "number" || (typeof st.color === "string" && st.color.startsWith("#")) ? st.color : undefined;
+      return { s: it.k === "t" ? it.s : "", rel: st.h, ...(st.bold ? { bold: true } : {}), ...(st.italic ? { italic: true } : {}), ...(st.under ? { under: true } : {}), ...(st.over ? { over: true } : {}), ...(st.strike ? { strike: true } : {}), ...(c !== undefined ? { color: c } : {}), ...(it.k === "stack" ? { frac: [it.a, it.b] as [string, string] } : {}) };
+    }),
+  );
+}
 /** text z editoru → obsah MTEXT (nový řádek = \P) */
 export const editorToCodes = (t: string) => t.replace(/\r?\n/g, "\\P");
 
@@ -305,12 +318,14 @@ export type MLayout = {
 };
 
 const STACK = 0.7;
+const TOL_GAP = 0.25;
 const fontOf = (st: MStyle) => textFont(st.fontName);
 export const runWidth = (s: string, st: MStyle) => textWidth1(s, fontOf(st)) * st.h * st.wf * (st.track ?? 1);
 const stackW = (it: Extract<MItem, { k: "stack" }>) => {
   const hs = { ...it.st, h: it.st.h * STACK };
   if (it.t === "#") return runWidth(it.a, hs) + runWidth(it.b, hs) + it.st.h * 0.3;
-  return Math.max(runWidth(it.a, hs), runWidth(it.b, hs)) + it.st.h * 0.1;
+  // tolerance „^“: mezera před sloupcem, aby se nedotkl jmenovité hodnoty ani při jiné metrice písma (PDF) – E6
+  return Math.max(runWidth(it.a, hs), runWidth(it.b, hs)) + it.st.h * (it.t === "^" ? TOL_GAP + 0.1 : 0.1);
 };
 
 type Tok = { it: MItem; w: number; space: boolean; s?: string };
@@ -399,9 +414,13 @@ export function layoutMText(paras: MItem[][], opts: { width: number; lineSpacing
           decos.push({ a: [x + wa + st.h * 0.05, y - st.h * 0.1], b: [x + wa + st.h * 0.25, y + st.h * 1.05], color: st.color });
           glyphs.push({ s: it.b, x: x + wa + st.h * 0.3, y: y - st.h * 0.1, w: wb, st: hs });
         } else {
-          // tolerance: horní nad dolní, zarovnané vlevo
-          glyphs.push({ s: it.a, x, y: y + st.h - hs.h + st.h * 0.15, w: wa, st: hs });
-          glyphs.push({ s: it.b, x, y: y - st.h * 0.15, w: wb, st: hs });
+          // tolerance: horní nad dolní, zarovnané vlevo, souměrně kolem středu jmenovité hodnoty; mezi řádky mezera
+          // 0,3 výšky řádku stohu (dřív se horní a dolní řádek překrývaly – účaří jen 0,6 h od sebe při výšce 0,7 h – B63, E6)
+          const xt = x + st.h * TOL_GAP;
+          const mid = y + (opts.baseH || st.h) / 2;
+          const g = hs.h * 0.3;
+          glyphs.push({ s: it.a, x: xt, y: mid + g / 2, w: wa, st: hs });
+          glyphs.push({ s: it.b, x: xt, y: mid - g / 2 - hs.h, w: wb, st: hs });
         }
       }
       x += t.w;
@@ -413,7 +432,7 @@ export function layoutMText(paras: MItem[][], opts: { width: number; lineSpacing
 
 /** styl výchozí pro MTEXT entity (textový styl → písmo, šířka, sklon) */
 export function mtextBase(e: Pick<DMText, "h" | "style">, ctx: KindCtx): MStyle {
-  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? ctx.model.vars.textstyle).toLowerCase());
+  const st = ctx.model.textStyles.find((x) => x.name.toLowerCase() === (e.style ?? "Standard").toLowerCase());
   return { h: e.h, fontName: st?.font ?? "Arial", wf: st?.wf || 1, oblique: st?.oblique ?? 0 };
 }
 
@@ -466,7 +485,7 @@ export function mtextPrims(pl: MPlaced, style?: string): Prim[] {
   pl.lay.glyphs.forEach((g, i) => {
     const p = W(pl, g.x, g.y);
     const obl = g.st.oblique + (g.st.italic && !g.st.oblique ? 15 : 0);
-    const prim: Prim = { k: "text", p, h: g.st.h, rot: ang, s: g.s, font: fontOf(g.st), wf: g.st.wf * (g.st.track ?? 1), oblique: rad(obl) };
+    const prim: Prim = { k: "text", p, h: g.st.h, rot: ang, s: g.s, font: fontOf(g.st), wf: g.st.wf * (g.st.track ?? 1), oblique: rad(obl), ...(g.st.bold ? { bold: true } : {}) };
     // barevný úsek: interní díl s hotovým primitivem (zachová písmo / tučné / kurzívu a nepočítá se při každém snímku)
     if (isOwnColor(g.st.color)) colored.push({ id: `~m${i}`, layer: "0", type: "annotpart", prims: [prim], color: g.st.color } as unknown as DraftEntity);
     else out.push(prim);

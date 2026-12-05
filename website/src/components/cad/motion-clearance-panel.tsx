@@ -12,13 +12,15 @@
  *
  * Výpočet a texty jsou společné s protokolem (cad/motion-clearance.ts, cad/clearance-report.ts) – panel nic nepočítá sám.
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { fmt } from "@/cad/agent-asm";
 import { leafLabel } from "@/cad/clash-report";
 import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "@/cad/clearance-report";
 import { tr } from "@/cad/i18n";
+import { guiAdvice } from "@/cad/gui-advice";
 import type { MotionResult } from "@/cad/motion";
-import { clearanceOf, type ClearancePair } from "@/cad/motion-clearance";
+import { clearanceOf, clearancePoints, REFINE_AUTO, REFINE_BUDGET, REFINE_DEPTH, refineAuto, refineBudgetDefault } from "@/cad/motion-clearance";
+import { betweenLabel, clashMid, jumpStep, minMid, type MidPose } from "@/cad/motion-goto";
 import type { CadDoc, MotionClearance, MotionStudy } from "@/cad/types";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
@@ -47,6 +49,56 @@ export function useClearanceGap(): GapGfx | null {
 
 const cap = "mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#4a5664]";
 
+/**
+ * Q-P1 (w24r4): mez zjemnění spojité kontroly v nastavení studie – hloubka půlení úseku a mezipolohy celkem. Mimo rozsah
+ * nebo necelé číslo = upozornění u pole, hodnota se neuloží (žádná tichá oprava).
+ * RES10-XD-SPOJITE (w24r11): výchozí je automatické zjemnění (zaškrtnuté „Zjemnění automaticky“ – podle meze posunu, do hloubky
+ * 20 s časovým limitem); odškrtnutím se uloží pevná mez (hloubka 6 jako dřív) a ukážou se pole – uložená hodnota platí, i když
+ * se rovná výchozí (jinak by se studie vrátila k automatice).
+ */
+function RefineLimits({ c, steps, set }: { c: MotionClearance; steps: number; set: (p: MotionClearance) => void }) {
+  const [bad, setBad] = useState<string | null>(null);
+  const defBudget = refineBudgetDefault(steps);
+  const auto = refineAuto(c);
+  const put = (key: "depth" | "budget", v: number) => {
+    const r = key === "depth" ? REFINE_DEPTH : REFINE_BUDGET;
+    if (!Number.isInteger(v) || v < r.min || v > r.max) {
+      setBad(key === "depth" ? tr("Hloubka zjemnění: celé číslo {0} až {1}", r.min, r.max) : tr("Mezipolohy: celé číslo {0} až {1}", r.min, r.max));
+      return;
+    }
+    setBad(null);
+    set({ [key]: v });
+  };
+  return (
+    <div data-refine-limits className="grid grid-cols-2 gap-1.5">
+      <label className="col-span-2 flex items-center gap-2 text-[11.5px]" title={tr("úsek se dělí, dokud mez posunu dílů neprokáže, že mezi polohami nedojde k průniku – do hloubky {0}, nejvýš {1} mezipoloh a {2} s", REFINE_AUTO.depth, REFINE_AUTO.budget, REFINE_AUTO.ms / 1000)}>
+        <input
+          type="checkbox"
+          data-refine-auto
+          className="accent-[#E03930]"
+          checked={auto}
+          onChange={(e) => {
+            setBad(null);
+            set(e.target.checked ? { depth: undefined, budget: undefined } : { depth: REFINE_DEPTH.def });
+          }}
+        />
+        {tr("Zjemnění automaticky (podle meze posunu, časový limit {0} s)", REFINE_AUTO.ms / 1000)}
+      </label>
+      {!auto && (
+        <>
+          <Num label={tr("Hloubka zjemnění")} value={c.depth ?? REFINE_DEPTH.def} step={1} min={REFINE_DEPTH.min} suffix="" hint={tr("půlení úseku mezi kroky: 6 = 1/64 kroku, 10 = 1/1024")} onChange={(v) => put("depth", v)} />
+          <Num label={tr("Mezipolohy celkem")} value={c.budget ?? defBudget} step={16} min={REFINE_BUDGET.min} suffix="" hint={tr("rozpočet mezipoloh za studii (výchozí 4 × kroky, nejméně 64)")} onChange={(v) => put("budget", v)} />
+        </>
+      )}
+      {bad && (
+        <p data-refine-bad className="col-span-2 text-[10.5px] text-brand-600">
+          ⚠ {bad}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Nastavení vůle a spojitosti kontroly (pod volbou kolizí v panelu studie). */
 export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study: MotionStudy; onStudy: (s: Partial<MotionStudy>) => void }) {
   const c: MotionClearance = study.clearance ?? {};
@@ -58,6 +110,8 @@ export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study:
     if (next.refine !== false) delete next.refine;
     if (!next.pairs || (Array.isArray(next.pairs) && !next.pairs.length)) delete next.pairs;
     if (next.limit === undefined) delete next.limit;
+    if (next.depth === undefined) delete next.depth;
+    if (next.budget === undefined) delete next.budget;
     onStudy({ clearance: Object.keys(next).length ? next : undefined });
   };
   const pairs = Array.isArray(c.pairs) ? c.pairs : [];
@@ -77,6 +131,7 @@ export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study:
           {tr("Kolize i mezi kroky (spojitě – zjemnění u kontaktu)")}
         </label>
       )}
+      {study.collisions && c.refine !== false && <RefineLimits c={c} steps={study.steps} set={set} />}
       <div className="flex rounded-md bg-[#eef2f6] p-0.5" role="group" aria-label={tr("Sledovaná vůle")}>
         {(["none", "pairs", "moving"] as const).map((k) => {
           const on = k === "none" ? !c.pairs : k === "moving" ? c.pairs === "moving" : Array.isArray(c.pairs);
@@ -138,18 +193,23 @@ export function ClearanceSettings({ doc, study, onStudy }: { doc: CadDoc; study:
   );
 }
 
-/** krok pro skok na minimum: dohledaná poloha mezi kroky → nejbližší krok úseku (kolo 6), jinak začátek úseku / krok minima */
-const jumpStep = (m: NonNullable<ClearancePair["min"]>): number => (m.between ? (m.located ? Math.min(m.between[1], Math.max(m.between[0], Math.round(m.pos))) : m.between[0]) : Math.round(m.pos));
 
 /** Výsledek: spojitost kontroly, nejmenší vůle s místem a skokem na krok, graf vůle po krocích; úsečka vůle pro 3D okno. */
-export function ClearanceResult({ res, doc, step, onStep }: { res: MotionResult; doc: CadDoc; step: number; onStep: (i: number) => void }) {
+/** mezipoloha zobrazená místo kroku (QA3-U144) – společná s textem `pohyb přejít kolize | minimum` (cad/motion-goto.ts) */
+export type { MidPose };
+
+export function ClearanceResult({ res, doc, step, onStep, mid, onMid, chartWant }: { res: MotionResult; doc: CadDoc; step: number; onStep: (i: number) => void; mid?: MidPose | null; onMid?: (m: MidPose) => void; /** `pohyb graf vůle` (vlna 24, kolo 4): posunout graf vůle do pohledu */ chartWant?: number }) {
+  const chartBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (chartWant) chartBox.current?.scrollIntoView?.({ block: "nearest" });
+  }, [chartWant]);
   const ext = clearanceOf(res);
   const c = ext.clearance;
   const s = res.collisionsChecked ? sweepOf(res) : null;
-  // úsečka nejbližších bodů v zobrazeném kroku (3D okno i náhled bez WebGL)
+  // úsečka nejbližších bodů v zobrazeném kroku (3D okno i náhled bez WebGL); v mezipoloze úsečka minima
   useEffect(() => {
-    clearanceGap.set(gapAt(res, doc, step));
-  }, [res, doc, step]);
+    clearanceGap.set(mid?.gap ? { p1: mid.gap.p1, p2: mid.gap.p2, d: mid.gap.d, below: c?.limit != null && mid.gap.d < c.limit, min: true, label: `${tr("min")} ${fmt(mid.gap.d, 3)} mm` } : gapAt(res, doc, step));
+  }, [res, doc, step, mid, c]);
   useEffect(() => () => clearanceGap.set(null), []);
   const lines = useMemo(() => clearanceSummaryLines(res, doc), [res, doc]);
   const best = c?.pairs.find((p) => p.min);
@@ -159,29 +219,64 @@ export function ClearanceResult({ res, doc, step, onStep }: { res: MotionResult;
     <div data-clearance-result className="space-y-1.5">
       {s && (
         <p data-motion-sweep={s.mode} className={cn("rounded px-2 py-1 text-[10.5px] leading-snug", s.mode === "continuous" ? "bg-[#eef3f8] text-[#2c4a66]" : "bg-[#fff4e5] text-[#8a5300]")}>
-          {tr("Kontrola kolizí:")} {sweepLabel(res)}
+          {tr("Kontrola kolizí:")} {guiAdvice(sweepLabel(res))}
+        </p>
+      )}
+      {s?.limits && (
+        // Q-P1 (w24r4): nepotvrzené úseky na mezi zjemnění – mez je v nastavení výše (ne text); w24r11: u automatického zjemnění
+        // časový limit, nebo díly mezi polohami téměř v dotyku
+        <p data-refine-hit={`${s.limits.auto ? "auto:" : ""}${s.limits.depth}/${s.limits.budget}${s.limits.time ? `/${s.limits.time}s` : ""}`} className="rounded bg-[#fff4e5] px-2 py-1 text-[10.5px] leading-snug text-[#8a5300]">
+          {!s.limits.auto
+            ? tr("Mez zjemnění dosažena (hloubka {0}, mezipolohy {1}) – zvyšte „Hloubka zjemnění“ / „Mezipolohy celkem“ v nastavení vůle a spusťte studii znovu, nebo zjemněte kroky.", s.limits.depth, s.limits.budget)
+            : s.limits.time
+              ? tr("Automatické zjemnění skončilo na časovém limitu {0} s – zjemněte kroky, nebo odškrtněte „Zjemnění automaticky“ a zadejte pevnou mez (bez časového limitu).", s.limits.time)
+              : tr("Díly jsou mezi polohami téměř v dotyku – mez posunu průnik nevyloučí ani v automatickém zjemnění (hloubka až {0}); zjemněte kroky nebo zkontrolujte vůli dvojice.", s.limits.depth)}
         </p>
       )}
       {between.map((h, i) => (
-        <button key={i} type="button" data-clearance-between={`${h.k0}-${h.k1}`} onClick={() => onStep(h.k0)} className="block w-full rounded bg-brand/10 px-2 py-1 text-left text-[11px] text-brand-600 hover:bg-brand/20">
-          ⚠ {tr("Kolize mezi kroky {0} a {1}: „{2}“ × „{3}“ (poloha {4}) – v krocích samotných není", h.k0, h.k1, leafLabel(doc, [h.a]), leafLabel(doc, [h.b]), fmt(h.pos, 3))}
+        <button key={i} type="button" data-clearance-between={`${h.k0}-${h.k1}`} onClick={() => {
+            const m = clashMid(h);
+            if (m && onMid) onMid(m);
+            else onStep(h.k0);
+          }} className="block w-full rounded bg-brand/10 px-2 py-1 text-left text-[11px] text-brand-600 hover:bg-brand/20">
+          ⚠ {betweenLabel(h, doc)}
         </button>
       ))}
+      {/* mezipoloha (QA3-U144) – i u samotné kolize mezi kroky bez sledované vůle */}
+      {mid && (
+        <p data-clearance-mid={mid.t} className="rounded bg-[#eef4fb] px-2 py-1 text-[10.5px] leading-snug text-[#24476b]">
+          {tr("Zobrazena mezipoloha t = {0} s – {1}. Posuvník ukazuje krok {2}; posunutím se vrátíte na kroky.", fmt(mid.t, 3), mid.text, mid.k)}
+        </p>
+      )}
       {c && (
         <div data-clearance-min={best?.min ? fmt(best.min.d, 4) : ""} data-clearance-below={c.limit !== null && best?.min && best.min.d < c.limit ? "1" : "0"} className="space-y-1">
           <ul className="space-y-0.5 text-[11px] leading-snug text-[#4a5664]">
             {lines.map((l, i) => (
               <li key={i} className={cn(/⚠/.test(l) && "text-brand-600")}>
-                {l}
+                {guiAdvice(l)}
               </li>
             ))}
           </ul>
           {best?.min && (
-            <button type="button" data-clearance-jump onClick={() => onStep(jumpStep(best.min!))} className="rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11px] hover:bg-[#f3f6f9]">
-              {tr("Na minimum (krok {0})", jumpStep(best.min))}
+            // minimum mezi kroky s dohledanou polohou: skok do SKUTEČNÉ mezipolohy (QA3-U144), jinak na krok
+            <button
+              type="button"
+              data-clearance-jump
+              data-clearance-jump-mid={best.min.between && best.min.place ? best.min.t : undefined}
+              onClick={() => {
+                const m = best.min!;
+                const mid = minMid(m);
+                if (mid && onMid) onMid(mid);
+                else onStep(jumpStep(m));
+              }}
+              className="rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11px] hover:bg-[#f3f6f9]"
+            >
+              {best.min.between && best.min.place && onMid ? tr("Na minimum (t = {0} s, mezi kroky {1} a {2})", fmt(best.min.t, 3), best.min.between[0], best.min.between[1]) : tr("Na minimum (krok {0})", jumpStep(best.min))}
             </button>
           )}
-          <ClearanceChart res={res} step={step} />
+          <div ref={chartBox} data-clearance-chart-want={chartWant || undefined}>
+            <ClearanceChart res={res} step={step} />
+          </div>
         </div>
       )}
     </div>
@@ -200,7 +295,9 @@ function ClearanceChart({ res, step }: { res: MotionResult; step: number }) {
   const H = 100;
   const pad = { l: 40, r: 6, t: 6, b: 14 };
   const n = Math.max(1, res.steps.length - 1);
-  const vals = pairs.flatMap((p) => p.series.filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v)));
+  // REG4-3-2: body kroků i zjemněné minimum mezi kroky (stejné body jako text `pohyb graf vůle`)
+  const pts = pairs.map((p) => clearancePoints(p, res.steps));
+  const vals = pts.flatMap((l) => l.map((q) => q.v));
   let hi = Math.max(...vals, c.limit ?? 0);
   const lo = 0;
   if (hi - lo < 1e-9) hi = 1;
@@ -223,8 +320,17 @@ function ClearanceChart({ res, step }: { res: MotionResult; step: number }) {
         {n}
       </text>
       {pairs.map((p, i) => (
-        <polyline key={`${p.a}-${p.b}`} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.3" points={p.series.map((v, k) => (v !== null && v !== undefined && Number.isFinite(v) ? `${x(k).toFixed(1)},${y(Math.min(hi, v)).toFixed(1)}` : "")).filter(Boolean).join(" ")} />
+        <polyline key={`${p.a}-${p.b}`} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.3" points={pts[i].map((q) => `${x(q.pos).toFixed(1)},${y(Math.min(hi, q.v)).toFixed(1)}`).join(" ")} />
       ))}
+      {pairs.flatMap((p, i) =>
+        pts[i]
+          .filter((q) => q.between)
+          .map((q) => (
+            <circle key={`${p.a}-${p.b}-${q.pos}`} data-clearance-chart-mid={q.v} data-clearance-chart-mid-t={q.t} cx={x(q.pos)} cy={y(Math.min(hi, q.v))} r="2.4" fill="white" stroke={COLORS[i % COLORS.length]} strokeWidth="1.2">
+              <title>{tr("{0} (t = {1} s, zjemněno mezi kroky {2} a {3})", fmt(q.v, 4), fmt(q.t, 3), q.between![0], q.between![1])}</title>
+            </circle>
+          )),
+      )}
       <line x1={x(step)} x2={x(step)} y1={pad.t} y2={H - pad.b} stroke="#272425" strokeWidth="0.8" strokeDasharray="2 2" />
     </svg>
   );

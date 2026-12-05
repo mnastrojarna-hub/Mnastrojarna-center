@@ -209,6 +209,15 @@ export function withBlock<T>(name: string, fn: () => T, fallback: T): T {
   }
 }
 
+/**
+ * Transformace všech položek vložení (blok → výkres): buňky MINSERT, nebo vložení + položky asociativního polárního pole /
+ * pole po dráze (QA3-U77, `arr.items` = bod vložení a natočení každé kopie).
+ */
+export function insertItemXfs(e: DInsert, base: Vec2): Affine[] {
+  if (e.arr?.items.length) return [insertXf(e, base), ...e.arr.items.map((it) => insertXf({ ...e, p: it.p, rot: it.rot }, base))];
+  return insertCells(e).map(([c, r]) => insertXf(e, base, c, r));
+}
+
 /** buňky pole vložení (MINSERT) – [sloupec, řádek] */
 export function insertCells(e: Pick<DInsert, "cols" | "rows">): [number, number][] {
   const cols = Math.max(1, Math.floor(e.cols ?? 1));
@@ -373,11 +382,34 @@ export function purge(m0: DraftModel, what: PurgeWhat[], names?: string[], keepB
 
 // ---------------------------------------------------------------- extrakce atributů (ATTEXT)
 
-export type AttRow = { id: string; space: string; block: string; layer: string; x: number; y: number; rot: number; sx: number; sy: number; values: Record<string, string> };
+export type AttRow = { id: string; space: string; block: string; layer: string; x: number; y: number; rot: number; sx: number; sy: number; values: Record<string, string>; /** U86 kusovník: počet výskytů (pole sloupce × řádky × nadřazená pole) */ count?: number; /** U86 kusovník: cesta vnoření (blok/blok…) */ path?: string };
+
+/** U86: řádky kusovníku – i vnořená vložení s atributy (cesta, poloha ve výkresu), konstantní atributy a počet výskytů pole */
+function bomRows(m: DraftModel, i: DInsert, space: string, xf: Affine | null, mult: number, path: string, depth: number, out: AttRow[]) {
+  const b = findBlock(m, i.block);
+  const defs = blockAttDefs(b);
+  const count = mult * (i.arr ? 1 + i.arr.items.length : Math.max(1, i.cols ?? 1) * Math.max(1, i.rows ?? 1));
+  const values: Record<string, string> = Object.fromEntries((i.attribs ?? []).map((a) => [a.tag, a.value]));
+  for (const d of defs) if (d.constant && values[d.tag] === undefined) values[d.tag] = d.def;
+  const p = xf ? xfPt(xf, i.p) : i.p;
+  const pth = path ? `${path}/${i.block}` : i.block;
+  if (Object.keys(values).length) out.push({ id: i.id, space, block: i.block, layer: i.layer, x: p[0], y: p[1], rot: i.rot ?? 0, sx: i.sx ?? 1, sy: i.sy ?? 1, values, count, path: pth });
+  if (!b || depth > 16) return;
+  const inner = xfMul(xf ?? [1, 0, 0, 1, 0, 0], insertXf(i, b.base));
+  for (const e of b.entities) if (e.type === "insert") bomRows(m, e as DInsert, space, inner, count, pth, depth + 1, out);
+}
 
 /** řádky vložení s atributy (ve všech prostorech, nebo v zadaném seznamu) */
-export function attributeRows(m: DraftModel, opts: { block?: string; ids?: string[]; space?: string } = {}): AttRow[] {
+export function attributeRows(m: DraftModel, opts: { block?: string; ids?: string[]; space?: string; bom?: boolean } = {}): AttRow[] {
   const out: AttRow[] = [];
+  if (opts.bom) {
+    const ids = opts.ids ? new Set(opts.ids) : null;
+    for (const { space, list } of allEntityLists(m)) {
+      if (space.startsWith("block:") || (opts.space && space !== opts.space)) continue;
+      for (const e of list) if (e.type === "insert" && (!ids || ids.has(e.id))) bomRows(m, e as DInsert, space, null, 1, "", 0, out);
+    }
+    return opts.block ? out.filter((r) => r.block.toLowerCase() === opts.block!.toLowerCase()) : out;
+  }
   const ids = opts.ids ? new Set(opts.ids) : null;
   for (const { space, list } of allEntityLists(m)) {
     if (space.startsWith("block:")) continue;
@@ -405,8 +437,9 @@ export function rowsToCsv(rows: AttRow[], sep = ";", prec = 4): string {
     if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^[-+]?\d+([.,]\d+)?$/.test(s.trim())) s = `'${s}`;
     return /["\n\r]/.test(s) || s.includes(sep) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ["HANDLE", "BLOCKNAME", "LAYER", "X", "Y", "ROTATION", "XSCALE", "YSCALE", "SPACE", ...tags];
+  const bom = rows.some((r) => r.count !== undefined);
+  const head = ["HANDLE", "BLOCKNAME", "LAYER", "X", "Y", "ROTATION", "XSCALE", "YSCALE", "SPACE", ...(bom ? ["COUNT", "PATH"] : []), ...tags];
   const lines = [head.map(q).join(sep)];
-  for (const r of rows) lines.push([r.id, r.block, r.layer, r.x, r.y, r.rot, r.sx, r.sy, r.space, ...tags.map((t) => r.values[t] ?? "")].map(q).join(sep));
+  for (const r of rows) lines.push([r.id, r.block, r.layer, r.x, r.y, r.rot, r.sx, r.sy, r.space, ...(bom ? [r.count ?? 1, r.path ?? r.block] : []), ...tags.map((t) => r.values[t] ?? "")].map(q).join(sep));
   return lines.join("\r\n") + "\r\n";
 }

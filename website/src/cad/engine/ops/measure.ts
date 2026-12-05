@@ -4,10 +4,19 @@ import { runMeasure } from "../../agent-measure-run";
 import { measureKv } from "../kv";
 import { noteResult, resultId } from "../result-key";
 import { docKeyOf, runOf } from "../run-doc";
+import { tr } from "../../i18n";
+import { datumMeasure } from "./feature";
 import { coded, sayKv, type OpHandler } from "./util";
 
 export const measureOp: OpHandler<"measure"> = async (op, ctx) => {
   const d = runOf(ctx).doc;
+  if (op.cmd.kind === "datums") {
+    // MOD-csys: `měřit pomocné` – každá pomocná osa, bod a souřadný systém s polohou a směry (i u načteného dokumentu)
+    const list = d.features.filter((f) => !f.suppressed && (f.type === "datumAxis" || f.type === "datumPoint" || f.type === "csys"));
+    if (!list.length) return sayKv(ctx, "datums=0", tr("Pomocné osy, body ani souřadné systémy díl nemá."));
+    for (const f of list) if (!(await datumMeasure(ctx, f.id, f.name))) coded(ctx, "msg.warn", { text: tr("{0}: polohu nelze určit (odkaz pomocného prvku se nepodařilo vyřešit)", f.name) });
+    return;
+  }
   const rep = await runMeasure(ctx.host.kernel, d, op.cmd);
   // měření platí pro tuto revizi dokumentu – po pozdější změně ho `stav` a řádek D označí jako neplatné (engine/result-key.ts)
   noteResult(ctx.ws, resultId("measure", docKeyOf(ctx), d, { line: ctx.line ?? null }));

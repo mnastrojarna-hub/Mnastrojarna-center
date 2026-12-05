@@ -34,7 +34,6 @@ Náhled se ukáže po opravě řádků označených ✗.	Die Vorschau erscheint,
 Náhled soukolí	Vorschau der Radpaarung
 Nově: kola z tabulky s výpočtem (posunutí, rozměr přes zuby, soukolí) – parametrický prvek, který jde později upravit.	Neu: Zahnräder aus einer Tabelle mit Berechnung (Profilverschiebung, Zahnweite, Radpaarung) – ein parametrisches Element, das sich später bearbeiten lässt.
 Nový díl z průvodce tady nejde založit – otevřete díl, nebo použijte textový příkaz:	Ein neues Teil lässt sich hier nicht aus dem Assistenten anlegen – öffnen Sie ein Teil oder verwenden Sie den Textbefehl:
-Obě kola jako díly a sestava s vazbou ozubení (v pohybové studii se otáčejí v převodu).	Beide Räder als Teile und eine Baugruppe mit Zahnradbedingung (in der Bewegungsstudie drehen sie im Übersetzungsverhältnis).
 Obnovit 3D náhled	3D-Vorschau aktualisieren
 Operace:	Operation:
 Opravte řádky označené ✗	Korrigieren Sie die mit ✗ markierten Zeilen
@@ -45,7 +44,6 @@ ozubené kolo z tabulky: čelní, šikmé, šípové, vnitřní, hřeben, kužel
 Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl.	Zahnrad, Zahnstange, Kettenrad, Zahnriemenscheibe, Radpaarung – Tabelle ausfüllen und das Teil ist fertig.
 Pastorek a hřeben	Ritzel und Zahnstange
 patní	Fußkreis
-Podle tabulky: {0} (název prvku se nemění – přejmenujte ho v historii).	Laut Tabelle: {0} (der Elementname ändert sich nicht – benennen Sie es im Verlauf um).
 Průvodce Kola a ozubení je okno pro práci myší. Textem se kolo zadá obecným příkazem prvku:	Der Zahnrad-Assistent ist ein Fenster für die Arbeit mit der Maus. Als Text wird ein Rad mit dem allgemeinen Elementbefehl eingegeben:
 Přesnost:	Genauigkeit:
 roztečná	Teilkreis

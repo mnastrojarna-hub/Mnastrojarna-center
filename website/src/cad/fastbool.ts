@@ -136,6 +136,156 @@ export function booleanOnce(kind: BoolKind, a: Shape, tools: Shape[], fuzzy = 0)
   return runOnce(kind, a, tools, { simplify: false }, fuzzy);
 }
 
+/** do kolika ploch výsledku se po sjednocení ploch porovná objem (QA3-B11) */
+const SIMPLIFY_CHECK_FACES = 400;
+function faceCount(s: Shape, limit: number): number {
+  const oc: OC = r.getOC();
+  const ex = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+  let n = 0;
+  try {
+    for (; ex.More() && n <= limit; ex.Next()) n++;
+  } finally {
+    ex.delete();
+  }
+  return n;
+}
+
+/**
+ * REG-2-2 (vlna 24 kolo 4): plochy bez hranic (bez jediné hrany). Sjednocení ploch umí slít dvě plochy anuloidu (rotace kružnice
+ * o 360°) do jedné plochy „v přirozených mezích“ bez drátu – BRepCheck ji přijme, ale zapisovač STEP ji (a s ní celé těleso)
+ * tiše vynechá: STEP dílu s kvádrem a anuloidem nesl jen kvádr. Takové sjednocení se nepřijme.
+ */
+function wirelessFaces(s: Shape): number {
+  const oc: OC = r.getOC();
+  const ex = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+  let n = 0;
+  try {
+    for (; ex.More(); ex.Next()) {
+      const ee = new oc.TopExp_Explorer(ex.Current(), oc.TopAbs_ShapeEnum.TopAbs_EDGE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+      try {
+        if (!ee.More()) n++;
+      } finally {
+        ee.delete();
+      }
+    }
+  } finally {
+    ex.delete();
+  }
+  return n;
+}
+
+/**
+ * Q-B03: má tvar B-spline hranu, jejíž 3D křivka je od křivky na některé její ploše dál než tolerance hrany (vzorkováno
+ * 16 body)? Takovou hranu dělá spojování hran do jedné B-spline v sjednocení ploch – přesná kontrola pak plochy odmítne.
+ */
+function bsplineEdgesOff(s: Shape): boolean {
+  const oc = r.getOC() as unknown as {
+    TopExp_Explorer: new (s: unknown, a: unknown, b: unknown) => { More(): boolean; Current(): unknown; Next(): void; delete(): void };
+    TopAbs_ShapeEnum: Record<"TopAbs_FACE" | "TopAbs_EDGE" | "TopAbs_SHAPE", unknown>;
+    TopoDS: { Edge(s: unknown): unknown; Face(s: unknown): unknown };
+    BRep_Tool: { Tolerance(e: unknown): number; Degenerated(e: unknown): boolean };
+    GeomAbs_CurveType: { GeomAbs_BSplineCurve: unknown };
+    BRepAdaptor_Curve: new (e: unknown, f?: unknown) => { GetType(): unknown; FirstParameter(): number; LastParameter(): number; Value(t: number): { Distance(p: unknown): number; delete(): void }; delete(): void };
+  };
+  const fx = new oc.TopExp_Explorer(s.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+  try {
+    for (; fx.More(); fx.Next()) {
+      const face = oc.TopoDS.Face(fx.Current());
+      const ex = new oc.TopExp_Explorer(face, oc.TopAbs_ShapeEnum.TopAbs_EDGE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
+      try {
+        for (; ex.More(); ex.Next()) {
+          const e = oc.TopoDS.Edge(ex.Current());
+          if (oc.BRep_Tool.Degenerated(e)) continue;
+          const c3 = new oc.BRepAdaptor_Curve(e);
+          let cs: InstanceType<typeof oc.BRepAdaptor_Curve> | null = null;
+          try {
+            if (c3.GetType() !== oc.GeomAbs_CurveType.GeomAbs_BSplineCurve) continue;
+            cs = new oc.BRepAdaptor_Curve(e, face);
+            const tol = oc.BRep_Tool.Tolerance(e);
+            const a = c3.FirstParameter();
+            const b = c3.LastParameter();
+            const a2 = cs.FirstParameter();
+            const b2 = cs.LastParameter();
+            for (let i = 0; i <= 16; i++) {
+              const p = c3.Value(a + ((b - a) * i) / 16);
+              const q = cs.Value(a2 + ((b2 - a2) * i) / 16);
+              const d = p.Distance(q);
+              p.delete();
+              q.delete();
+              if (d > tol * 1.5 + 1e-9) return true;
+            }
+          } catch {
+            /* hrana bez křivky na ploše – nehodnotí se */
+          } finally {
+            c3.delete();
+            cs?.delete();
+          }
+        }
+      } finally {
+        ex.delete();
+      }
+    }
+  } finally {
+    fx.delete();
+  }
+  return false;
+}
+
+/**
+ * Sjednocení souplošných ploch a hran výsledku – totéž nastavení jako `SimplifyResult` booleovské operace (hrany i plochy,
+ * spojování B-spline, úhlová tolerance 0,001, lineární = tolerance operace), ale s BEZPEČNÝM režimem vstupu (QA3-B11):
+ * `SimplifyResult` jádra měnil sdílené plochy a hrany i u těles, ze kterých výsledek vznikl (vstupní tělesa pak byla
+ * nepoužitelná – další operace s nimi skončila „null shape“). Navíc jádro bere dvě kulové plochy téhož poloměru, které
+ * vznikly posunem jedné (kopie tělesa + přesun), jako „tutéž“ plochu a sloučí je: dva kužele s koulemi posunuté o 10 mm
+ * – průnik i rozdíl ztratily „čočku“ koulí (objem nesedí, plocha přesně neplatná). Proto se u výsledku do
+ * SIMPLIFY_CHECK_FACES ploch porovná objem před a po sjednocení; při nesouladu platí výsledek bez sjednocení.
+ */
+function unifySafe(out: Shape, fuzzy: number): Shape {
+  const oc: OC = r.getOC();
+  const small = faceCount(out, SIMPLIFY_CHECK_FACES) <= SIMPLIFY_CHECK_FACES;
+  let u: { SetSafeInputMode(b: boolean): void; SetAngularTolerance(t: number): void; SetLinearTolerance(t: number): void; Build(): void; Shape(): unknown; delete(): void } | null = null;
+  let copy: { Shape(): unknown; delete(): void } | null = null;
+  let trsf: { delete(): void } | null = null;
+  try {
+    // malý výsledek: objem předem a sjednocení nad nezávislou kopií (jádro mění plochy sdílené se vstupem i v bezpečném režimu)
+    const v0 = small ? r.measureVolume(out) : NaN;
+    let work = out.wrapped;
+    if (small) {
+      trsf = new oc.gp_Trsf();
+      copy = new oc.BRepBuilderAPI_Transform(out.wrapped, trsf, true);
+      work = copy!.Shape() as typeof work;
+    }
+    const unify = (concat: boolean) => {
+      u?.delete();
+      u = new oc.ShapeUpgrade_UnifySameDomain(work, true, true, concat);
+      u!.SetSafeInputMode(true);
+      u!.SetAngularTolerance(0.001);
+      if (fuzzy > 0) u!.SetLinearTolerance(fuzzy);
+      u!.Build();
+      return r.cast(u!.Shape() as never) as unknown as Shape;
+    };
+    let simple = unify(true);
+    // Q-B03 (vlna 24 kolo 3): spojování hran do jedné B-spline (ConcatBSplines) u průsečnic válec × válec (drážka pro pero
+    // s půlkruhovými konci na hřídeli) dá křivku hrany vzdálenou od ploch víc, než je tolerance hrany → přesně neplatné plochy.
+    // U malého výsledku se B-spline hrany ověří vzorkováním; odchylka nad tolerancí → sjednocení bez spojování B-spline.
+    if (small && bsplineEdgesOff(simple)) {
+      const prev = simple;
+      simple = unify(false);
+      (prev as unknown as { delete?: () => void }).delete?.();
+    }
+    if (small && Math.abs(r.measureVolume(simple) - v0) > 1e-7 * Math.max(1, Math.abs(v0))) return out;
+    // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
+    if (wirelessFaces(simple) > wirelessFaces(out)) return out;
+    return simple;
+  } catch {
+    return out;
+  } finally {
+    (u as { delete(): void } | null)?.delete();
+    copy?.delete();
+    trsf?.delete();
+  }
+}
+
 function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true }: BoolOpts = {}, fuzzy = 0): Shape {
   const oc: OC = r.getOC();
   const list = Array.isArray(b) ? b : [b];
@@ -156,8 +306,8 @@ function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = 
     // tolerance jen u opakované operace: plochy a hrany bližší než tato hodnota se berou jako totožné
     if (fuzzy > 0) builder.SetFuzzyValue(fuzzy);
     builder.Build();
-    if (simplify) builder.SimplifyResult(true, true, 0.001);
-    const out = r.cast(builder.Shape()) as unknown as Shape;
+    let out = r.cast(builder.Shape()) as unknown as Shape;
+    if (simplify) out = unifySafe(out, fuzzy);
     if (!(out instanceof (r as unknown as { _3DShape: new () => unknown })._3DShape)) throw new Error(kind === "Cut" ? "Could not cut as a 3d shape" : kind === "Fuse" ? "Could not fuse as a 3d shape" : "Could not intersect as a 3d shape");
     // výsledek odebrání / průniku není větší než původní těleso → další operace nemusí velikost počítat znovu
     if (kind !== "Fuse") setSizeHint(out, sizeOf(a));

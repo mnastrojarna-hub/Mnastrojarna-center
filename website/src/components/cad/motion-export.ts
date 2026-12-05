@@ -18,6 +18,7 @@ import { checkFrames, checkText, combineChecks, frameSig, planText, poseAt, pose
 import type { CadDoc, MotionAnnotSettings, MotionView, StudySection, Vec3 } from "@/cad/types";
 import { checkWebm, muxWebm, readWebm, tagWebm, webpVp8, type WebmFrame } from "@/cad/webm-mux";
 import { modelRev } from "@/cad/engine/result-key"; // revize modelu ve videu (vlna 22 kolo 7, bod 12)
+import { motionMediaDone } from "./run-host";
 import type { NeutralCam } from "./viewport";
 
 export type ExportHost = {
@@ -65,8 +66,31 @@ export type ExportReport = {
   bytes: number;
   /** délka přečtená z hotového souboru [s] (jen WebM) */
   fileSeconds: number | null;
+  /** SHA-256 uloženého souboru (hex) – identita souboru pro textovou cestu (POH-media) */
+  sha256?: string | null;
   text: string;
 };
+
+/** poslední export snímků / videa (i spuštěný textem `pohyb export …`) – `window.mncad.motion().lastExport` (POH-media) */
+let lastReport: ExportReport | null = null;
+export const lastMotionExport = (): ExportReport | null => lastReport;
+/** POH-media (kolo 4): hotový export (i neúspěšný) – běh textu, který ho vyžádal, ho zapíše do svého protokolu (run-host.ts) */
+const setReport = (r: ExportReport): ExportReport => {
+  lastReport = r;
+  motionMediaDone({ ok: r.ok, kind: r.kind, file: r.file, bytes: r.bytes, sha256: r.sha256 ?? null, frames: r.plan?.frames ?? 0, seconds: r.fileSeconds ?? r.plan?.seconds ?? null, text: r.text });
+  return r;
+};
+/** export, který se vůbec nespustil (panel bez 3D okna) – čekající běh dostane důvod hned, ne až po čekání */
+export const motionExportRefused = (kind: "png" | "webm", text: string): ExportReport => setReport({ ok: false, level: "error", kind, plan: null, encoder: "none", check: null, file: null, bytes: 0, fileSeconds: null, sha256: null, text });
+
+async function sha256Hex(data: Uint8Array): Promise<string | null> {
+  try {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", data as BufferSource));
+    return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
 
 /* ───────────────────────── pomocné ───────────────────────── */
 
@@ -245,7 +269,7 @@ async function makeEncoder(kind: "webm" | "png", W: number, H: number, plan: Vid
  */
 export async function exportMotion(res: MotionResult, doc: CadDoc, o: ExportOpts, host: ExportHost): Promise<ExportReport> {
   const T = studySpan(res, doc.motion?.duration ?? 0);
-  const fail = (text: string, plan: VideoPlan | null = null): ExportReport => ({ ok: false, level: "error", kind: o.kind, plan, encoder: "none", check: null, file: null, bytes: 0, fileSeconds: null, text });
+  const fail = (text: string, plan: VideoPlan | null = null): ExportReport => setReport({ ok: false, level: "error", kind: o.kind, plan, encoder: "none", check: null, file: null, bytes: 0, fileSeconds: null, sha256: null, text });
   let plan: VideoPlan;
   try {
     plan = o.kind === "png" && o.perStep ? stepPlan(res, o.fps) : videoPlan(T, o);
@@ -354,7 +378,10 @@ export async function exportMotion(res: MotionResult, doc: CadDoc, o: ExportOpts
           ? tr("Prohlížeč neumí kódovat video – uloženy snímky PNG s časovým plánem (ZIP, příkaz ffmpeg uvnitř): {0}", planText(plan))
           : tr("Snímky PNG ({0}) s časovým plánem uloženy (ZIP): {1}", plan.frames, planText(plan));
     const viewsText = o.views.length ? ` · ${tr("pohledy: {0}", o.views.map((v) => `„${v.name}“`).join(", "))}` : "";
-    return { ok: true, level, kind: o.kind, plan, encoder: enc.kind, check, file, bytes: out.data.length, fileSeconds, text: `${mark} ${head}${viewsText} · ${checkText(check)} · ${tr("z modelu {0}", modelRev(doc))}` };
+    // POH-media: identita souboru (název, velikost, SHA-256, snímky) v hlášce i ve window.mncad.motion().lastExport
+    const sha256 = await sha256Hex(out.data);
+    const idText = tr("soubor {0} ({1} B, {2} snímků, SHA-256 {3})", file, out.data.length, plan.frames, sha256 ?? "?");
+    return setReport({ ok: true, level, kind: o.kind, plan, encoder: enc.kind, check, file, bytes: out.data.length, fileSeconds, sha256, text: `${mark} ${head}${viewsText} · ${idText} · ${checkText(check)} · ${tr("z modelu {0}", modelRev(doc))}` });
   } catch (e) {
     return fail(`✗ ${tr("Export se nepodařil: {0}", (e as Error).message)}`, plan);
   } finally {

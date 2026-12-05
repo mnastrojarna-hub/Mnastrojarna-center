@@ -1,0 +1,33 @@
+# Vlna 24, kolo 6, stopa tc1 – pravidla značky svaru (asm-weld-check.ts), sdílení v CLI, nastavení, JSON řádek
+{0} {1} – nesmí být záporná	{0} {1} – darf nicht negativ sein
+id „{0}“ má i značka {1}	die ID „{0}“ hat auch Symbol {1}
+komponenta A „{0}“ v sestavě není	Komponente A „{0}“ ist nicht in der Baugruppe
+komponenta B „{0}“ v sestavě není	Komponente B „{0}“ ist nicht in der Baugruppe
+komponenty „{0}“ a „{1}“ se nedotýkají – vzdálenost {2}{3} mm (nejvýš {4} mm); přisuňte je, nebo značku smažte (sestava svar {5} smazat)	die Komponenten „{0}“ und „{1}“ berühren sich nicht – Abstand {2}{3} mm (höchstens {4} mm); bringen Sie sie zusammen oder löschen Sie das Symbol (baugruppe naht {5} löschen)
+metoda „{0}“ – metoda je číslo ISO 4063 (111, 131, 135, 136, 141, 21)	Verfahren „{0}“ – das Verfahren ist eine ISO-4063-Nummer (111, 131, 135, 136, 141, 21)
+obě strany spoje jsou komponenta „{0}“ – svar spojuje dvě různé komponenty	beide Seiten der Verbindung sind die Komponente „{0}“ – eine Naht verbindet zwei verschiedene Komponenten
+počet {0} – celé číslo ≥ 1	Anzahl {0} – ganze Zahl ≥ 1
+svar: úhel úkosu je 0 až méně než 180°, ne {0}	Naht: der Öffnungswinkel ist 0 bis unter 180°, nicht {0}
+svar: velikost musí být větší než 0, ne {0} – koutový a5, tupý s10, děrový / bodový Ø6	Naht: die Größe muss größer als 0 sein, nicht {0} – Kehlnaht a5, Stumpfnaht s10, Loch- / Punktnaht Ø6
+typ „{0}“ není typ svaru (koutový, I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J, lemový, děrový, bodový)	Typ „{0}“ ist kein Nahttyp (Kehlnaht, I, V, Y, X, ½V, ½Y, K, U, 2U, J, 2J, Bördelnaht, Lochnaht, Punktnaht)
+týž spoj „{0}“ × „{1}“{2} jako značka {3}	dieselbe Verbindung „{0}“ × „{1}“{2} wie Symbol {3}
+úhel {0} – úhel úkosu je 0 až méně než 180°	Winkel {0} – der Öffnungswinkel ist 0 bis unter 180°
+velikost {0} – musí být větší než 0	Größe {0} – muss größer als 0 sein
+velikost {0}{1} nepatří k typu {2} ({3})	Größe {0}{1} gehört nicht zum Typ {2} ({3})
+značka bez dat svaru	Symbol ohne Nahtdaten
+značka svaru {0}: {1}	Schweißsymbol {0}: {1}
+zkratky („shortcuts“) jsou objekt příkaz → klávesa, např. {0}	Tastenkürzel („shortcuts“) sind ein Objekt Befehl → Taste, z. B. {0}
+zkratka {0}: klávesa je text („Ctrl+Shift+B“, prázdný = bez klávesy) – zadáno {1}	Tastenkürzel {0}: die Taste ist Text („Ctrl+Shift+B“, leer = keine Taste) – angegeben {1}
+zkratka {0} = {1}: kombinace je v aplikaci pevně obsazená („{2}“)	Tastenkürzel {0} = {1}: die Kombination ist in der Anwendung fest belegt („{2}“)
+zkratka {0} = {1}: klávesa už patří příkazu {2} („{3}“)	Tastenkürzel {0} = {1}: die Taste gehört bereits dem Befehl {2} („{3}“)
+nastavení import „{0}“: {1} neplatných hodnot – nic se nezměnilo: {2}	Einstellungen importieren „{0}“: {1} ungültige Werte – nichts wurde geändert: {2}
+uchopení bodů skicáře (koncový bod, střed, průsečík …) je stav okna aplikace – v textu zadejte bod odkazem: e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y), počátek	der Punktfang der Skizze (Endpunkt, Mittelpunkt, Schnittpunkt …) ist ein Zustand des Anwendungsfensters – im Text den Punkt per Verweis angeben: e1.b, x(e1,e2), kolmo(e3), tečně(e5), na(e3,x,y), počátek
+= uchopení (bez okna – volby Nastavení): {0} {1} (nastavení snapGrid) · {2} {3} (nastavení autoConstraints)	= Fang (ohne Fenster – Optionen der Einstellungen): {0} {1} (Einstellung snapGrid) · {2} {3} (Einstellung autoConstraints)
+uchopení {0} – {1}	Fang {0} – {1}
+volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI bez okna zapíše tentýž klíč jako nastavení (ortho, bg, mouse) s ℹ ui.no-view – platí do konce běhu	Optionen der Registerkarte Ansicht wie die Schaltflächen des Menübands (werden in den Einstellungen gespeichert und gelten auch für weitere Dokumente): Projektion, Hintergrund der 3D-Ansicht, Maussteuerung (Touchpad = Ziehen mit links dreht); das Protokoll gibt den Ansichtszustand view=webgl|soft projection=persp|ortho aus; in der CLI ohne Fenster schreibt es denselben Schlüssel wie einstellungen (ortho, bg, mouse) mit ℹ ui.no-view – gilt bis zum Ende des Laufs
+uchopení skicáře: přepínače pro kliknutí v okně (v CLI bez okna: mřížka / vazby zapíší klíč Nastavení snapGrid / autoConstraints, výpis ukáže jejich stav, ostatní ℹ); v textu se bod zadá odkazem – e1.b konec, e1.střed, e2.q1 kvadrant, x(e1,e3) průsečík, na(e3,x,y) na křivce, kolmo(e1), tečně(e5[,1]), počátek; vazby jako při kliknutí se zapnutými AV, „bez vazeb“ je vypne	Fang des Skizzierers: Schalter für das Klicken im Fenster (im CLI ohne Fenster: Raster / Bedingungen schreiben den Einstellungsschlüssel snapGrid / autoConstraints, die Auflistung zeigt ihren Zustand, sonst ℹ); im Text wird ein Punkt als Verweis angegeben – e1.b Ende, e1.mitte, e2.q1 Quadrant, x(e1,e3) Schnittpunkt, auf(e3,x,y) auf Kurve, lot(e1), tangente(e5[,1]), ursprung; Bedingungen wie beim Klicken mit eingeschalteten automatischen Bedingungen, „ohne bedingungen“ schaltet sie aus
+prodloužit {0}: malé {0} je entita skici (prodloužit {0} u x y · prodloužit {0}.b); hrana plochy se píše velkým E – prodloužit {1} {2} [G1|G2] (nebo prodloužit plochu {1} …)	verlängern {0}: kleines {0} ist ein Skizzenelement (verlängern {0} bei x y · verlängern {0}.b); eine Flächenkante wird mit großem E geschrieben – verlängern {1} {2} [G1|G2] (oder verlängern fläche {1} …)
+JSON řádek {"cmd": "…"} nese jeden neprázdný řádek příkazu – víc příkazů pište jako víc řádků (text nebo {"cmd": …})	eine JSON-Zeile {"cmd": "…"} trägt eine nicht leere Befehlszeile – mehrere Befehle als mehrere Zeilen schreiben (Text oder {"cmd": …})
+ – JSON řádek je dokument nebo prvek ({"type": "box", …}); příkaz pište jako text nebo jako {"cmd": "kvádr 10 10 10"}	 – eine JSON-Zeile ist ein Dokument oder ein Element ({"type": "box", …}); einen Befehl als Text oder als {"cmd": "quader 10 10 10"} schreiben
+revize „{0}“ listu „{1}“ nemá autora – po přečtení skriptu dostane autora z razítka nového listu, tj. kreslil z Nastavení toho, kdo skript čte	Revision „{0}“ von Blatt „{1}“ hat keinen Ersteller – nach dem Ausführen des Skripts erhält sie den Ersteller aus dem Schriftfeld des neuen Blatts, d. h. „Gezeichnet“ aus den Einstellungen dessen, der das Skript ausführt
+prodloužit {0}: chybí konec úsečky – prodloužit {0}.b nebo prodloužit {0} u x y (úsečka se prodlouží ke nejbližší entitě); hrana plochy se píše velkým E – prodloužit {1} 5 [G1|G2]	verlängern {0}: das Linienende fehlt – verlängern {0}.b oder verlängern {0} bei x y (die Linie wird bis zum nächsten Objekt verlängert); eine Flächenkante wird mit großem E geschrieben – verlängern {1} 5 [G1|G2]

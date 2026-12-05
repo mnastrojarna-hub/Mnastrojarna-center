@@ -3,7 +3,7 @@
  * čistá logika (testy v roles.test.ts). Data: tabulka party_role_emails + kontaktní osoby.
  *
  * Pravidla výběru (rozhodnutí 30. 10., dodací listy 31. 10., potvrzení objednávky 14. 11.):
- *  - faktura → VŽDY fakturační e-mail (výchozí v Komu, další fakturační v Kopii) + kontakt zakázky v Kopii;
+ *  - faktura → VŽDY fakturační e-mail (výchozí v Komu, další fakturační v Kopii); kontakt zakázky do Kopie NE (3. 12.);
  *  - potvrzení objednávky → e-mail „Objednávky / potvrzení" (nákup) zákazníka, když ho karta zákazníka má
  *    (výchozí v Komu, další nákupní v Kopii) + kontakt zakázky v Kopii (majitel 14. 11.: „v kartě mám pro
  *    potvrzení Natálii, ale výchozí byl Pavel Novák" — kontakt zakázky bývá ten, kdo poptával / objednal);
@@ -164,17 +164,17 @@ export function pickRecipients(
 
   if (purpose === "faktura" && roleList.length) {
     const to = [roleList[0].email];
-    const cc = uniq([...roleList.slice(1).map((r) => r.email), jc], to);
-    const ccNote = jc && cc.includes(jc) ? " · v kopii kontakt zakázky" : cc.length ? " · další fakturační v kopii" : "";
+    // majitel 3. 12.: kontakt zakázky se do kopie automaticky NEDÁVÁ (doplní se ručně, když je potřeba)
+    const cc = uniq(roleList.slice(1).map((r) => r.email), to);
+    const ccNote = cc.length ? " · další fakturační v kopii" : "";
     return { to, cc, reason: `${text.fakturace.reason}${personLabel(roleList[0].entry)}${ccNote}`, source: "role", role };
   }
-  // potvrzení objednávky: e-mail „Objednávky / potvrzení" z karty zákazníka má přednost, kontakt zakázky jde do kopie
+  // potvrzení objednávky: e-mail „Objednávky / potvrzení" z karty zákazníka má přednost; kontakt zakázky do kopie
+  // automaticky NE (majitel 3. 12.)
   if (purpose === "potvrzeni" && roleList.length) {
     const to = [roleList[0].email];
-    const cc = uniq([...roleList.slice(1).map((r) => r.email), jc], to);
-    const ccNote = jc && cc.includes(jc)
-      ? ` · v kopii kontakt zakázky${jcName ? ` (${jcName})` : ""}`
-      : cc.length ? " · další v kopii" : "";
+    const cc = uniq(roleList.slice(1).map((r) => r.email), to);
+    const ccNote = cc.length ? " · další v kopii" : "";
     const base = text.nakup.reason;
     return { to, cc, reason: `${base}${personLabel(roleList[0].entry, base)}${ccNote}`, source: "role", role };
   }

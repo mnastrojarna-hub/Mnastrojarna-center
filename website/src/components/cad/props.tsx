@@ -2,11 +2,14 @@
 
 import { EntityMultiPick, describeEdge, describeFace, docBefore, useTopology } from "./entity-multi-pick";
 import type { PlaneDef, Ref } from "@/cad/refs";
+import { basePlanePosition } from "@/cad/refs";
+import { rectRadiusError } from "@/cad/sketch";
 import { bodiesAt, isNewBodyMode, nextBodyName } from "@/cad/bodies";
 import { cadLocale, tr } from "@/cad/i18n";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ALL_THREADS, FEATURE_LABEL, METRIC_THREADS, planeLabel, threadByName } from "@/cad/defaults";
 import { getExt, hasExtTool, type ExtParam } from "@/cad/ext/registry";
+import { extParamOrder, vecIsComplement, vecRefParam } from "@/cad/ext/param-order";
 import { ExtDirectionParam, ExtAxisParam, LegacyHint } from "./ext-params";
 import { getExtUi } from "./ext/registry";
 import { evalExpr, exprRefs, isExpression } from "@/cad/params";
@@ -17,8 +20,11 @@ import { AxisField, DirectionField, ExtentField, PlaneDefField, RefField, RefLis
 import "./forms/index";
 import { getFeatureForm } from "./forms/registry";
 import { HoleBottomField, TapDrillField, TappedHeadField, threadPatch } from "./forms/hole-fields";
+import { CustomThreadField, ThreadClassField } from "./forms/thread-gui";
 import { ExtrudeDraftFields, ExtrudeHeightCheck } from "./extrude-fields";
 import { currentDocKey, registerFlush, sameNumber } from "./flush-barrier";
+import { useDisplayUnits } from "./use-display-units";
+import { lenScale, lenUnit } from "@/cad/display-units";
 
 // ---------- parametry (proměnné / rovnice) ----------
 
@@ -48,6 +54,7 @@ export const ParamContext = createContext<{
 
 const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
 const fmtVal = (v: number) => String(round4(v)).replace(".", ",");
+const fmtVec3 = (v: readonly number[]) => v.map((x) => String(Math.round(x * 1000) / 1000).replace(".", ",")).join("; ");
 
 /** Uložený výraz → výraz zobrazený uživateli (u převodu průměr ↔ poloměr apod.). */
 function unwrapExpr(stored: string, factor: number) {
@@ -70,30 +77,50 @@ export function Num({
   onChange,
   step = 1,
   min,
+  max,
   suffix = "mm",
   hint,
   bind,
   bindFactor = 1,
+  check,
+  length,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   step?: number;
   min?: number;
+  max?: number;
   suffix?: string;
   hint?: string;
   bind?: string;
   bindFactor?: number;
+  /** vlna 24 (B98, U118): vlastní kontrola hodnoty – text chyby se ukáže u pole a hodnota se nezapíše (žádná tichá oprava) */
+  check?: (v: number) => string | null;
+  /** QA3-B45: délka – zobrazení a zadání v jednotce z Nastavení (mm / in), uložení v mm; výchozí podle přípony „mm“ */
+  length?: boolean;
 }) {
   const ctx = useContext(ParamContext);
+  const du = useDisplayUnits();
+  // QA3-B45: k = mm na zobrazenou jednotku; vazba na proměnné (výraz) zůstává v mm a pole ukáže „mm“
+  const isLen = length ?? suffix === "mm";
+  const k0 = isLen ? lenScale(du) : 1;
   const stored = bind && ctx ? ctx.bindings[bind] : undefined;
   const shownExpr = stored != null ? unwrapExpr(stored, bindFactor) : null;
-  const [text, setText] = useState(shownExpr ?? String(round4(value)));
+  const k = shownExpr != null ? 1 : k0;
+  const shown = (mm: number) => String(round4(mm / k));
+  const [text, setText] = useState(shownExpr ?? shown(value));
   const [err, setErr] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pendingRef = useRef<{ off: () => void; owner: string } | null>(null);
   useEffect(() => {
-    setText(shownExpr ?? String(round4(value)));
+    // A8 (U4): pole s fokusem, do kterého se dál píše (rozepsaný text čeká v bariéře), se hodnotou z dokumentu nepřepíše –
+    // jinak přestavění formuláře po živém potvrzení (450 ms) smaže znaky napsané mezitím
+    if (pendingRef.current && typeof document !== "undefined" && document.activeElement === inputRef.current) return;
+    setText(shownExpr ?? shown(value));
     setErr(null);
-  }, [value, shownExpr]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, shownExpr, k]);
 
   let boundValue: number | null = null;
   if (shownExpr != null) {
@@ -107,8 +134,8 @@ export function Num({
   const clamp = (v: number) => (min != null ? Math.max(min, v) : v);
   // průběžné potvrzení platného čísla (po 450 ms bez psaní): hodnota se neztratí, ani když pole neopustí fokus (OK, automatizace)
   const liveTimer = useRef<number | null>(null);
-  const latest = useRef({ value, onChange, shownExpr });
-  latest.current = { value, onChange, shownExpr };
+  const latest = useRef({ value, onChange, shownExpr, k });
+  latest.current = { value, onChange, shownExpr, k };
   const cancelLive = () => {
     if (liveTimer.current != null) window.clearTimeout(liveTimer.current);
     liveTimer.current = null;
@@ -117,7 +144,7 @@ export function Num({
   // window.mncad ji nejdřív zapíše – do dokumentu, ve kterém se psala; odmontování pole (zavření panelu, OK) ji potvrdí
   const typedText = useRef(text);
   const escaped = useRef(false);
-  const pending = useRef<{ off: () => void; owner: string } | null>(null);
+  const pending = pendingRef;
   const commitRef = useRef<(t: string) => void>(() => undefined);
   const clearPending = () => {
     pending.current?.off();
@@ -152,8 +179,9 @@ export function Num({
     if (!/^\s*-?\d+(?:[.,]\d+)?\s*$/.test(t)) return;
     liveTimer.current = window.setTimeout(() => {
       liveTimer.current = null;
-      const v = clamp(parseFloat(t.replace(",", ".")));
+      const v = parseFloat(t.replace(",", ".")) * latest.current.k;
       const cur = latest.current;
+      if ((min != null && v < min) || (max != null && v > max) || check?.(v)) return; // QA2-07: pod mezí nic tiše nepřepisovat – chybu ukáže potvrzení pole
       if (!Number.isFinite(v) || cur.shownExpr != null) return;
       clearPending();
       if (!sameNumber(v, cur.value)) cur.onChange(v);
@@ -163,7 +191,7 @@ export function Num({
     cancelLive();
     clearPending();
     if (!t.trim()) {
-      setText(shownExpr ?? String(round4(value)));
+      setText(shownExpr ?? shown(value));
       return;
     }
     // vazba na proměnné
@@ -179,7 +207,21 @@ export function Num({
       return;
     }
     try {
-      const v = clamp(evalExpr(t));
+      const v = evalExpr(t) * k;
+      // QA2-07 / A4: hodnotu pod mezí odmítnout s vysvětlením, ne tiše nahradit mezí
+      if (min != null && v < min) {
+        setErr(tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", round4(v / k), round4(min / k)));
+        return;
+      }
+      if (max != null && v > max) {
+        setErr(tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", round4(v / k), round4(max / k)));
+        return;
+      }
+      const bad = check?.(v);
+      if (bad) {
+        setErr(bad);
+        return;
+      }
       setErr(null);
       // opuštění pole bez změny hodnoty = žádný krok Zpět (jedno pravidlo historie – flush-barrier.ts historyRule)
       if (stored == null && sameNumber(v, value)) return;
@@ -187,7 +229,7 @@ export function Num({
       onChange(v);
     } catch (x) {
       setErr(ctx ? (x as Error).message : null);
-      if (!ctx) setText(String(round4(value)));
+      if (!ctx) setText(shown(value));
     }
   };
   commitRef.current = commit;
@@ -215,6 +257,7 @@ export function Num({
           </button>
         )}
         <input
+          ref={inputRef}
           className="w-full min-w-0 bg-transparent px-2.5 py-1.5 font-mono text-[13px] text-ink-700 outline-none"
           value={text}
           inputMode={ctx ? "text" : "decimal"}
@@ -239,35 +282,65 @@ export function Num({
               escaped.current = true;
               cancelLive();
               clearPending();
-              setText(shownExpr ?? String(round4(value)));
-              typedText.current = shownExpr ?? String(round4(value));
+              setText(shownExpr ?? shown(value));
+              typedText.current = shownExpr ?? shown(value);
               setErr(null);
             }
             if ((e.key === "ArrowUp" || e.key === "ArrowDown") && shownExpr == null) {
               e.preventDefault();
-              onChange(clamp(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1)));
+              const nv = clamp(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1) * k);
+              const bad = check?.(nv);
+              if (bad) setErr(bad);
+              else onChange(nv);
             }
           }}
         />
         {shownExpr != null && boundValue != null && <span className="whitespace-nowrap pr-1 font-mono text-[11px] text-sky-700">= {fmtVal(boundValue)}</span>}
-        {suffix && <span className="pr-2.5 font-mono text-[11px] text-ink-700/40">{suffix}</span>}
+        {(suffix || (isLen && k !== 1)) && (
+          <span className="pr-2.5 font-mono text-[11px] text-ink-700/40" data-num-unit={isLen ? (k !== 1 ? lenUnit(du) : "mm") : undefined}>
+            {isLen && suffix ? (k !== 1 ? lenUnit(du) : "mm") : isLen ? lenUnit(du) : suffix}
+          </span>
+        )}
       </span>
       {err && <span className="mt-1 block text-[11px] text-brand-600">{err}</span>}
     </label>
   );
 }
 
-export function Vec({ label, value, onChange, bind }: { label: string; value: Vec3 | Vec2; onChange: (v: never) => void; bind?: string }) {
+export function Vec({ label, value, onChange, bind, length = true }: { label: string; value: Vec3 | Vec2; onChange: (v: never) => void; bind?: string; /** false = složky nejsou délky (natočení, směrový vektor) – bez převodu jednotek */ length?: boolean }) {
   const names = ["X", "Y", "Z"];
+  const du = useDisplayUnits();
+  // B45 (r4): popisek „Poloha [mm]“ u délek ukazuje jednotku z Nastavení (složky převádí Num)
+  const shown = length && du.units === "inch" ? label.replace("[mm]", `[${lenUnit(du)}]`) : label;
   return (
     <div>
-      <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>
+      <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55" data-vec-label>{shown}</p>
       <div className={cn("grid gap-1.5", value.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
         {value.map((v, i) => (
-          <Num key={i} label={names[i]} value={v} suffix="" bind={bind ? `${bind}.${i}` : undefined} onChange={(n) => onChange(value.map((x, k) => (k === i ? n : x)) as never)} />
+          <Num key={i} label={names[i]} value={v} suffix="" length={length} bind={bind ? `${bind}.${i}` : undefined} onChange={(n) => onChange(value.map((x, k) => (k === i ? n : x)) as never)} />
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * U1 (vlna 24, K11): souřadnice jsou až poslední možnost – sbalené pod „Přesně… (souřadnice)“. Výchozí cestou je klik do modelu
+ * (pole odkazu nad tím); souhrn ukazuje aktuální hodnotu, takže číslo je vidět i bez rozbalení. Atribut `data-exact-xyz` pro e2e.
+ */
+export function ExactVec({ label, value, onChange, bind, length = true }: { label: string; value: Vec3 | Vec2; onChange: (v: never) => void; bind?: string; length?: boolean }) {
+  const du = useDisplayUnits();
+  const k = length ? lenScale(du) : 1;
+  const shownVal = value.map((v) => String(round4(v / k)).replace(".", ",")).join("; ");
+  return (
+    <details data-exact-xyz className="group rounded-lg border border-ink-700/10 px-2 py-1">
+      <summary className="cursor-pointer select-none text-[11.5px] text-ink-700/60 marker:text-ink-700/35">
+        {tr("Přesně… (souřadnice)")} <span className="font-mono text-ink-700/45">{shownVal}{length && k !== 1 ? ` ${lenUnit(du)}` : ""}</span>
+      </summary>
+      <div className="mt-1.5 pb-1">
+        <Vec label={label} value={value} onChange={onChange} bind={bind} length={length} />
+      </div>
+    </details>
   );
 }
 
@@ -275,11 +348,13 @@ export function Seg<T extends string>({ label, value, options, onChange }: { lab
   return (
     <div>
       {label && <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</p>}
-      <div className="flex rounded-lg bg-steel-100 p-0.5">
+      {/* QA3-U40: víc než 4 volby (15 typů svaru) se zalamují do mřížky – dlouhý řádek odsouval celý formulář do strany */}
+      <div data-seg-grid={options.length > 4 ? "" : undefined} className={cn("rounded-lg bg-steel-100 p-0.5", options.length > 4 ? "grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-0.5" : "flex")}>
         {options.map((o) => (
           <button
             key={o.v}
             type="button"
+            aria-pressed={value === o.v}
             onClick={() => onChange(o.v)}
             className={cn("flex-1 rounded-md px-2 py-1.5 text-[12px] font-medium transition", value === o.v ? "bg-white text-ink-700 shadow-sm" : "text-ink-700/55 hover:text-ink-700")}
           >
@@ -505,8 +580,8 @@ export function FeatureProps({
                   <ThinField value={f.thin} onChange={(thin) => set({ thin })} />
                   <ExtrudeDraftFields f={f} set={set} bind={b} />
                   <div className="grid grid-cols-2 gap-2">
-                    <Num label={tr("Kroucení")} value={f.twist ?? 0} suffix="°" bind={b("twist")} onChange={(v) => set({ twist: v })} />
-                    <Num label={tr("Měřítko konce")} value={f.endScale ?? 1} suffix="×" min={0.01} step={0.1} bind={b("endScale")} onChange={(v) => set({ endScale: v })} />
+                    <Num label={tr("Kroucení")} value={f.twist ?? 0} suffix="°" hint={tr("kolem osy vysunutí v počátku skici (0; 0) – profil mimo počátek obíhá kolem něj")} bind={b("twist")} onChange={(v) => set({ twist: v })} />
+                    <Num label={tr("Měřítko konce")} value={f.endScale ?? 1} suffix="×" min={0.01} step={0.1} hint={tr("vztaženo k počátku skici (0; 0) – profil mimo počátek se při změně velikosti i posune")} bind={b("endScale")} onChange={(v) => set({ endScale: v })} />
                   </div>
                   <Check label={tr("Jen vnější obrys (ignorovat otvory profilu)")} value={!!f.outerOnly} onChange={(v) => set({ outerOnly: v })} />
                 </Details>
@@ -519,14 +594,14 @@ export function FeatureProps({
               <>
                 <SketchPick value={f.sketchId} sketches={sketches} onChange={(v) => set({ sketchId: v })} />
                 <AxisField value={f.axisDef} sketch={sketches.find((x) => x.id === f.sketchId)} onChange={(axisDef) => set({ axisDef, axis: axisDef?.kind === "sketchX" ? "x" : "y" })} />
-                <Num label={tr("Úhel")} value={f.angle} min={0.01} suffix="°" bind={b("angle")} onChange={(v) => set({ angle: Math.min(360, v) })} />
+                <Num label={tr("Úhel")} value={f.angle} min={0.01} suffix="°" bind={b("angle")} max={360} onChange={(v) => set({ angle: v })} />
                 <Seg
                   label={tr("Směr")}
                   value={f.symmetric ? "sym" : f.angle2 ? "two" : "one"}
                   options={[{ v: "one", l: tr("Jeden směr") }, { v: "sym", l: tr("Střední rovina") }, { v: "two", l: tr("Dva směry") }]}
                   onChange={(v) => set(v === "sym" ? { symmetric: true, angle2: undefined } : v === "two" ? { symmetric: false, angle2: f.angle2 ?? 90 } : { symmetric: false, angle2: undefined })}
                 />
-                {!!f.angle2 && !f.symmetric && <Num label={tr("Úhel (směr 2)")} value={f.angle2} min={0.01} suffix="°" bind={b("angle2")} onChange={(v) => set({ angle2: Math.min(360, v) })} />}
+                {!!f.angle2 && !f.symmetric && <Num label={tr("Úhel (směr 2)")} value={f.angle2} min={0.01} suffix="°" bind={b("angle2")} max={360} onChange={(v) => set({ angle2: v })} />}
                 <ThinField value={f.thin} onChange={(thin) => set({ thin })} />
                 {mode}
               </>
@@ -592,11 +667,21 @@ export function FeatureProps({
           case "datum":
             return (
               <>
-                <PlaneDefField label={tr("Definice roviny")} value={f.planeDef} allowNone noneLabel={tr("Ručně (počátek a normála níže)")} onChange={(planeDef) => set({ planeDef })} />
-                {f.planeDef && <Info>{tr("Počátek a normála níže se dopočítají z definice při každé změně modelu.")}</Info>}
-                <Vec label={tr("Počátek")} value={f.origin} bind={b("origin")} onChange={(v) => set({ origin: v })} />
-                <Vec label={tr("Normála")} value={f.normal} onChange={(v) => set({ normal: v })} />
-                <div className="flex flex-wrap gap-1.5">
+                <PlaneDefField label={tr("Definice roviny")} value={f.planeDef} allowNone noneLabel={tr("Ručně (počátek a normála níže)")} allowedDatums={before} onChange={(planeDef) => set({ planeDef })} />
+                {/* U6 (vlna 24, K11): s definicí roviny jsou počátek a normála jen výsledek (přepíšou se při každé změně modelu) –
+                    neúčinná pole se nezobrazují, ukáže se dopočtená hodnota. U1: ručně zadaný počátek je až pod „Přesně…“. */}
+                {f.planeDef ? (
+                  <p data-datum-derived className="rounded-lg bg-steel-100/70 px-2 py-1.5 text-[11.5px] text-ink-700/70">
+                    {tr("Počátek a normála se dopočítají z definice při každé změně modelu.")}{" "}
+                    <span className="font-mono">{tr("Počátek {0} · normála {1}", fmtVec3(f.origin), fmtVec3(f.normal))}</span>
+                  </p>
+                ) : (
+                  <>
+                    <ExactVec label={tr("Počátek")} value={f.origin} bind={b("origin")} onChange={(v) => set({ origin: v })} />
+                    <Vec label={tr("Normála")} value={f.normal} length={false} onChange={(v) => set({ normal: v })} />
+                  </>
+                )}
+                {!f.planeDef && <div className="flex flex-wrap gap-1.5">
                   {(
                     [
                       ["⟂ X", [1, 0, 0], [0, 1, 0]],
@@ -608,7 +693,7 @@ export function FeatureProps({
                       {l}
                     </button>
                   ))}
-                </div>
+                </div>}
                 <Num label={tr("Velikost zobrazení")} value={f.size} min={1} bind={b("size")} onChange={(v) => set({ size: v })} />
                 <Info>{tr("Pomocná rovina nevytváří geometrii. Použijte ji pro novou skicu (Nová skica → pomocná rovina).")}</Info>
               </>
@@ -616,11 +701,21 @@ export function FeatureProps({
           case "mirror":
             return (
               <>
-                <PlaneDefField label={tr("Rovina zrcadlení")} value={f.planeDef} allowNone noneLabel={tr("Základní rovina (níže)")} onChange={(planeDef) => set({ planeDef })} />
+                {/* GUI-B06: základní rovina má jedno pole „Poloha roviny“ (souřadnice na kolmé ose); druh „Základní rovina + odsazení“
+                    (odsazení po normále, u XZ opačné znaménko) se tu nenabízí. Hodnota polohy přežije přepnutí na jiný druh roviny a zpět;
+                    starší dokument s rovinou „base“ se při návratu na základní rovinu převede na polohu na ose. */}
+                <PlaneDefField
+                  label={tr("Rovina zrcadlení")}
+                  value={f.planeDef}
+                  allowNone
+                  noneLabel={tr("Základní rovina (YZ / XZ / XY) – níže")}
+                  hideKinds={["base"]}
+                  onChange={(planeDef) => (!planeDef && f.planeDef?.kind === "base" ? set({ planeDef: undefined, plane: f.planeDef.name, offset: basePlanePosition(f.planeDef.name, f.planeDef.offset) }) : set({ planeDef }))}
+                />
                 {!f.planeDef && (
                   <>
                     <Seg label={tr("Základní rovina")} value={f.plane} options={[{ v: "YZ", l: "YZ" }, { v: "XZ", l: "XZ" }, { v: "XY", l: "XY" }]} onChange={(v) => set({ plane: v })} />
-                    <Num label={tr("Posunutí roviny")} value={f.offset} bind={b("offset")} onChange={(v) => set({ offset: v })} />
+                    <Num label={tr("Poloha roviny ({0})", f.plane === "YZ" ? "X" : f.plane === "XZ" ? "Y" : "Z")} hint={tr("souřadnice na kolmé ose")} value={f.offset} bind={b("offset")} onChange={(v) => set({ offset: v })} />
                   </>
                 )}
                 <Seg label={tr("Zrcadlit")} value={f.featureIds?.length || f.featureIds ? "features" : "body"} options={[{ v: "body", l: tr("Celé těleso") }, { v: "features", l: tr("Vybrané prvky") }]} onChange={(v) => set({ featureIds: v === "features" ? [] : undefined })} />
@@ -628,6 +723,7 @@ export function FeatureProps({
                   <Field label={tr("Prvky ke zrcadlení")}>
                     <div className="space-y-1" data-mirror-features>
                       {toolFeatures.length === 0 && <span className="text-[12px] text-ink-700/55">{tr("V historii zatím není prvek s nástrojovým tělesem (vysunutí, díra, primitivum…).")}</span>}
+                      {toolFeatures.length > 0 && f.featureIds.length === 0 && <span className="block text-[11px] text-brand-600">{tr("Vyberte alespoň jeden prvek – bez výběru se zrcadlení neprovede.")}</span>}
                       {toolFeatures.map((x) => (
                         <label key={x.id} className="flex items-center gap-2 text-[12.5px]">
                           <input type="checkbox" className="accent-[#E03930]" checked={f.featureIds!.includes(x.id)} onChange={(e) => set({ featureIds: e.target.checked ? [...f.featureIds!, x.id] : f.featureIds!.filter((id) => id !== x.id) })} />
@@ -642,7 +738,26 @@ export function FeatureProps({
               </>
             );
           case "import":
-            return <Info>{tr("Importovaný soubor:")}{" "}{f.fileName} ({f.format.toUpperCase()}{tr("). Na model můžete navázat dalšími prvky (díry, zaoblení, odebrání…).")}</Info>;
+            // A5 (w24r4): síťový model jako referenční síť (bez převodu) × těleso z plošek – velké tlačítko, výchozí u velké sítě
+            if (f.format === "stl" && f.ref)
+              return (
+                <div className="space-y-2" data-import-ref="on">
+                  <Info>{tr("Referenční síť ze souboru {0}: zobrazení a měření nad trojúhelníky (Měřit – klik na síť, přichytí se k vrcholu), bez převodu na těleso. Na síť nejde navázat dalšími prvky.", f.fileName)}</Info>
+                  <button type="button" data-import-convert onClick={() => set({ ref: undefined })} className="w-full rounded-md bg-brand px-3 py-2 text-[13px] font-semibold text-white hover:bg-brand-600">
+                    {tr("Převést na těleso (může trvat déle)")}
+                  </button>
+                </div>
+              );
+            return (
+              <div className="space-y-2" data-import-ref="off">
+                <Info>{tr("Importovaný soubor:")}{" "}{f.fileName} ({f.format.toUpperCase()}{tr("). Na model můžete navázat dalšími prvky (díry, zaoblení, odebrání…).")}</Info>
+                {f.format === "stl" && (
+                  <button type="button" data-import-make-ref onClick={() => set({ ref: true })} className="w-full rounded-md border border-[#cfd6de] bg-white px-3 py-2 text-[13px] hover:border-brand hover:text-brand">
+                    {tr("Jen referenční síť (rychle, bez převodu)")}
+                  </button>
+                )}
+              </div>
+            );
         }
       })()}
     </div>
@@ -702,8 +817,11 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
           </Field>
           <Field label={tr("Označení závitu (text)")}>
             <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 font-mono text-[13px] outline-none focus:border-brand" aria-label={tr("Označení závitu díry")} value={f.thread ?? ""} placeholder={tr("např. M18×1,5")} onChange={(e) => set(threadPatch(f, e.target.value))} />
-            {!thread && (f.thread ?? "").trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – M2 až M48, volitelně se stoupáním (M18×1,5).")}</span>}
+            {!thread && (f.thread ?? "").trim() && <span className="mt-1 block text-[11px] text-brand-600">{tr("Neznámé označení – M2 až M100, volitelně se stoupáním (M18×1,5).")}</span>}
           </Field>
+          {/* U12 / U11 (vlna 24, K11): vlastní závit klikem (průměr + stoupání z řady ISO 261) a třída ISO 965 z nabídky (výchozí 6H) */}
+          <CustomThreadField designation={f.thread} onChange={(d) => set(threadPatch(f, d))} />
+          {thread && <ThreadClassField internal value={f.threadClass} onChange={(threadClass) => set({ threadClass })} />}
           <Num label={tr("Hloubka závitu")} value={f.threadDepth ?? 0} min={0} hint={tr("0 = celá")} bind={b("threadDepth")} onChange={(v) => set({ threadDepth: v })} />
           {thread && <TapDrillField f={f} t={thread} set={set} b={b} />}
           {thread && <TappedHeadField f={f} t={thread} set={set} b={b} />}
@@ -738,8 +856,9 @@ function HoleProps({ f, set, b }: { f: Extract<Feature, { type: "hole" }>; set: 
       )}
       <ExtentField label={tr("Ukončení")} value={endExt} kinds={["blind", "throughAll", "toNext", "toFace", "toVertex", "offsetFromFace", "toBody"]} defaultDistance={f.depth || 10} onChange={setEnd} />
       {end.kind === "blind" && <HoleBottomField f={f} set={set} b={b} />}
-      {!f.points?.length && <Vec label={tr("Bod na povrchu")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
+      {/* U1: poloha díry se zadává klikem (Přidat polohu klikem), souřadnice jsou až pod „Přesně…“ */}
       <RefListField label={tr("Polohy děr (více naráz)")} value={f.points ?? []} onChange={(points) => set({ points: points.length ? points : undefined })} />
+      {!f.points?.length && <ExactVec label={tr("Bod na povrchu")} value={f.position} bind={b("position")} onChange={(v) => set({ position: v })} />}
       {!!f.points?.length && <Info>{tr("Díry se vrtají v {0} zadaných polohách. Pole „Bod na povrchu“ se při tom nepoužívá – objeví se znovu, když polohy odeberete.", f.points.length)}</Info>}
       <DirectionField label={tr("Osa díry")} allowNormal={false} value={f.dirDef ?? { kind: "axis", axis: f.axis }} onChange={(d) => (!d || d.kind === "axis" ? set({ axis: d?.axis ?? f.axis, dirDef: undefined }) : set({ dirDef: d }))} />
       <Check label={tr("Vrtat v kladném směru osy")} value={f.flip} onChange={(v) => set({ flip: v })} />
@@ -769,6 +888,10 @@ export function SketchPick({ value, sketches, onChange, label = "Profil (skica)"
   );
 }
 
+/** otevřené seznamy „Ze seznamu / pravidlem…“ (prvek:druh) – přežijí přestavění formuláře */
+const openPickLists = new Set<string>();
+const mountedPickInfo = new Map<string, number>();
+
 /** Výběr hran / ploch prvku: počet, tlačítka „Ze seznamu…“ a „+ aktuální výběr“, popis vybraných entit. */
 export function PickInfo({
   n,
@@ -785,7 +908,25 @@ export function PickInfo({
   list?: { doc: CadDoc; f: Feature; kind: "faces" | "edges"; value: number[]; onChange: (v: number[]) => void };
 }) {
   const ctx = useContext(RefPickContext);
-  const [open, setOpen] = useState(false);
+  // A6 / B07e (U3): seznam zůstane otevřený do „Hotovo“, i když se formulář po změně výběru přestaví (stav mimo komponentu)
+  const openKey = list ? `${list.f.id}:${list.kind}` : "";
+  const [open, setOpenState] = useState(() => !!openKey && openPickLists.has(openKey));
+  const setOpen = (v: boolean) => {
+    if (openKey) {
+      if (v) openPickLists.add(openKey);
+      else openPickLists.delete(openKey);
+    }
+    setOpenState(v);
+  };
+  // formulář zavřený doopravdy (OK / Storno), ne jen přestavěný: otevřený seznam zapomenout
+  useEffect(() => {
+    if (!openKey) return;
+    mountedPickInfo.set(openKey, (mountedPickInfo.get(openKey) ?? 0) + 1);
+    return () => {
+      mountedPickInfo.set(openKey, (mountedPickInfo.get(openKey) ?? 1) - 1);
+      setTimeout(() => !mountedPickInfo.get(openKey) && openPickLists.delete(openKey), 100);
+    };
+  }, [openKey]);
   const [details, setDetails] = useState(false);
   // aktuální výběr v modelu (vybraný před otevřením formuláře), který ve výběru prvku ještě není
   const fromSel = list ? [...new Set((ctx?.selectionRefs ?? []).filter((r) => r.kind === (list.kind === "faces" ? "face" : "edge")).map((r) => (r as { index: number }).index))].filter((i) => !list.value.includes(i)) : [];
@@ -817,7 +958,7 @@ export function PickInfo({
         )}
       </div>
       {list && details && n > 0 && <PickedDetails list={list} />}
-      {list && open && <EntityMultiPick doc={docBefore(list.doc, list.f)} kind={list.kind} value={list.value} onChange={list.onChange} onClose={() => setOpen(false)} />}
+      {list && open && <EntityMultiPick doc={docBefore(list.doc, list.f)} kind={list.kind} value={list.value} onChange={list.onChange} onClose={() => setOpen(false)} memoKey={list.f.id} />}
     </div>
   );
 }
@@ -906,11 +1047,12 @@ export function EntityProps({ e, onChange }: { e: SketchEntity; onChange: (n: Sk
         <>
           <Vec label={tr("Střed")} value={[e.cx, e.cy]} onChange={(v: Vec2) => set({ cx: v[0], cy: v[1] })} />
           <div className="grid grid-cols-2 gap-2">
-            <Num label={tr("Šířka")} value={e.w} min={0.001} onChange={(v) => set({ w: v })} />
-            <Num label={tr("Výška")} value={e.h} min={0.001} onChange={(v) => set({ h: v })} />
+            {/* QA2-08: rozměry a zaoblení se navzájem hlídají – hodnota, kterou geometrie neumí, se odmítne s vysvětlením */}
+            <Num label={tr("Šířka")} value={e.w} min={0.001} check={(v) => rectRadiusError(v, e.h, e.r)} onChange={(v) => set({ w: v })} />
+            <Num label={tr("Výška")} value={e.h} min={0.001} check={(v) => rectRadiusError(e.w, v, e.r)} onChange={(v) => set({ h: v })} />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Num label={tr("Zaoblení rohů")} value={e.r} min={0} onChange={(v) => set({ r: v })} />
+            <Num label={tr("Zaoblení rohů")} value={e.r} min={0} hint={tr("nejvýš R{0}", String(Math.min(e.w, e.h) / 2).replace(".", ","))} check={(v) => rectRadiusError(e.w, e.h, v)} onChange={(v) => set({ r: v })} />
             <Num label={tr("Natočení")} value={e.angle} suffix="°" onChange={(v) => set({ angle: v })} />
           </div>
         </>
@@ -977,14 +1119,14 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
   const ui = getExtUi(f.ext);
   const data = f.data ?? {};
   // funkčně nad aktuálními daty prvku – změna hloubky těsně následovaná jinou změnou se nepřepíše zastaralou kopií
-  const patch = (p: Record<string, unknown>) => set((cur) => ({ data: { ...((cur as Extract<Feature, { type: "ext" }>).data ?? {}), ...p } }));
+  const patch = (p: Record<string, unknown>, o?: { name?: string }) => set((cur) => ({ data: { ...((cur as Extract<Feature, { type: "ext" }>).data ?? {}), ...p }, ...(o?.name ? { name: o.name } : {}) }));
   if (!def) return <p className="text-[12px] text-brand-600">{tr("Modul prvku „")}{f.ext}{tr("“ není načten.")}</p>;
   if (ui?.Form) {
     const Form = ui.Form;
     return (
       <>
         {def.legacy && <LegacyHint text={def.legacy} />}
-        <Form f={f} doc={doc} onChange={patch} />
+        <Form f={f} doc={doc} onChange={patch} setFeature={(p) => set(p)} />
       </>
     );
   }
@@ -999,7 +1141,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
   return (
     <>
       {def.legacy && <LegacyHint text={def.legacy} />}
-      {def.params.map((p: ExtParam) => {
+      {extParamOrder(def.params).map((p: ExtParam) => {
         const v = data[p.key];
         const dv = derived?.values[p.key];
         if (p.kind === "number" && derived && typeof dv === "number")
@@ -1012,7 +1154,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
           );
         switch (p.kind) {
           case "number":
-            return <Num key={p.key} label={p.label} value={typeof v === "number" ? v : 0} step={p.step ?? 1} min={p.min} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => patch({ [p.key]: p.max != null ? Math.min(p.max, n) : n })} />;
+            return <Num key={p.key} label={p.label} value={typeof v === "number" ? v : 0} step={p.step ?? 1} min={p.min} max={p.max} suffix={p.unit ?? "mm"} hint={p.hint} bind={`${f.id}:data.${p.key}`} onChange={(n) => patch({ [p.key]: n })} />; // nad mezí odmítne pole s vysvětlením, ne tiše (QA3-U04)
           case "bool":
             return (
               <label key={p.key} className="flex items-center gap-2 text-[13px]">
@@ -1034,8 +1176,26 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
                 <input className="w-full rounded-lg border border-ink-700/12 px-2.5 py-1.5 text-[13px] outline-none focus:border-brand" value={String(v ?? "")} onChange={(e) => patch({ [p.key]: e.target.value })} />
               </Field>
             );
-          case "vec3":
-            return <Vec key={p.key} label={p.label} value={(Array.isArray(v) ? v : [0, 0, 0]) as Vec3} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />;
+          case "vec3": {
+            // U1 (w24r4-ux2): bod rozšíření s výběrem klikem (pole „… odkazem“ = vrchol, střed hrany / kružnice, bod plochy v modelu)
+            // – souřadnice jsou jen doplněk pod „Přesně…“; zadaný odkaz má přednost, čísla se pak neukazují
+            const pairRef = vecRefParam(def.params!, p.key);
+            const val = (Array.isArray(v) ? v : [0, 0, 0]) as Vec3;
+            if (pairRef && data[pairRef.key])
+              return (
+                <p key={p.key} data-ext-vec-by-ref={p.key} className="text-[11.5px] text-[#4b5866]">
+                  {tr("{0}: podle odkazu výše – souřadnice se nepoužijí.", p.label)}
+                </p>
+              );
+            if (vecIsComplement(def.params!))
+              return (
+                <div key={p.key} data-ext-vec-exact={p.key}>
+                  <ExactVec label={p.label} value={val} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />
+                  {p.hint && <p className="mt-1 text-[11px] text-ink-700/45">{p.hint}</p>}
+                </div>
+              );
+            return <Vec key={p.key} label={p.label} value={val} bind={`${f.id}:data.${p.key}`} onChange={(x: Vec3) => patch({ [p.key]: x })} />;
+          }
           case "sketch":
             return (
               <Field key={p.key} label={p.label}>
@@ -1096,7 +1256,7 @@ function ExtForm({ f, doc, set, sketches, toolFeatures }: { f: Extract<Feature, 
               <Field key={p.key} label={p.label}>
                 <select className="w-full rounded-lg border border-ink-700/12 bg-white px-2 py-1.5 text-[13px]" value={String(v ?? "")} onChange={(e) => patch({ [p.key]: e.target.value })}>
                   <option value="">{tr("— vyberte prvek —")}</option>
-                  {toolFeatures.map((x) => (
+                  {(p.ext ? doc.features.slice(0, Math.max(0, doc.features.findIndex((x) => x.id === f.id))).filter((x) => x.type === "ext" && x.ext === p.ext) : toolFeatures).map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
                     </option>

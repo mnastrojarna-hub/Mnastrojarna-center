@@ -104,6 +104,7 @@ const WD = {
   tplSave: L("uložit", "save", "speichern"),
   tplUse: L("použít", "use", "verwenden"),
   tplDefault: L("výchozí", "default", "standard"),
+  tplNone: L("žádná", "none", "keine"),
 };
 type WK = keyof typeof WD;
 const VIEW_W: Record<string, W3> = {
@@ -140,6 +141,7 @@ const TITLE_FIELDS: [string, W3][] = [
   ["tolerance", L("nepředepsané", "general", "allgemeintoleranz")],
   ["angleTol", L("úhly", "angles", "winkel")],
   ["chamferTol", L("sražení", "chamfers", "fasen")],
+  ["geoTol", L("geometrie", "geometric", "geometrie")],
   ["edges", L("hrany", "edges", "kanten")],
   ["note", L("poznámka", "note", "hinweis")],
 ];
@@ -214,7 +216,7 @@ const viewsOn = (opts: Rec): Record<string, boolean> => ({ ...SCRIPT_DEFAULT_VIE
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 /** údaje razítka, které nový list převezme z aktivního (title-block.ts INHERITED_TITLE – hlídá test) */
-export const SCRIPT_INHERITED_TITLE = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "edges", "roughness"];
+export const SCRIPT_INHERITED_TITLE = ["name", "number", "author", "revision", "date", "tolerance", "tolTable", "template", "logo", "company", "customer", "project", "checkedBy", "approvedBy", "quantity", "stock", "heatTreatment", "hardness", "surfaceTreatment", "angleTol", "chamferTol", "geoTol", "edges", "roughness"];
 /** popisové údaje dokumentu, které nastavuje řádek razítka (drawing-agent.ts case "title") */
 const PROP_KEYS = ["number", "author", "revision"] as const;
 type PropKey = (typeof PROP_KEYS)[number];
@@ -238,9 +240,17 @@ export const titleState = (docName: string): TitleState => ({ docName, props: { 
  * dokumentu a jeho popisové údaje; výchozí šablona ISO 7200), `sheet` = `výkres list nový` (převezme údaje aktivního =
  * naposledy zapsaného listu, title-block.ts inheritTitle), `same` = list se založit nepodařilo, řádky míří na předchozí.
  */
+/** hodnota pole nového listu, kterou při čtení skriptu doplní Nastavení čtenáře – neshoduje se s ničím, takže se pole zapíše */
+const FROM_SETTINGS = "\u0000nastavení čtenáře";
+
 function titleBase(st: TitleState, how: "new" | "sheet" | "same"): Rec {
   const prev = st.sheets[st.sheets.length - 1]?.meta;
-  if (!prev || how === "new") return { name: st.docName, number: st.props.number, author: st.props.author, revision: st.props.revision, tolerance: "" };
+  if (!prev || how === "new") {
+    // nový list při čtení skriptu dostane obecné tolerance, drsnost, hrany, šablonu razítka a (bez kreslil v dokumentu) autora
+    // z Nastavení TOHO, kdo skript čte (R9a, vlna 24 – newSheet). Skript je proto zapíše vždy – přehrání dá týž list a týž verdikt
+    // nezávisle na nastavení přehrávajícího (vlna 24, kolo 6 – R4O2-2); dřív se porovnávaly s nastavením toho, kdo exportoval.
+    return { name: st.docName, number: st.props.number, author: st.props.author || FROM_SETTINGS, revision: st.props.revision, tolerance: FROM_SETTINGS, roughness: FROM_SETTINGS, edges: FROM_SETTINGS, template: FROM_SETTINGS };
+  }
   if (how === "same") return { ...prev };
   const m: Rec = {};
   for (const k of SCRIPT_INHERITED_TITLE) if (prev[k] !== undefined) m[k] = prev[k];
@@ -255,9 +265,29 @@ export function emitTitle(o: SheetOut, doc: CadDoc, s: DrawingDoc, st: TitleStat
   const meta = (s.meta ?? {}) as Partial<DrawingMeta> & Rec;
   /** údaje listu po řádcích zapsaných dosud */
   const M = titleBase(st, how);
+  // nový list výkresu dostane při čtení výchozí šablonu hlavičky z Nastavení TOHO, KDO SKRIPT ČTE (drawing-agent.ts newSheet) –
+  // `výkres hlavička žádná` ji hned odebere (před revizemi: šablona může nést kreslil); list pak nese jen šablonu a pole ze
+  // skriptu, přehrání dá týž list nezávisle na Nastavení čtenáře (vlna 24, kolo 7 – RES6-R4O2-2)
+  if (how === "new") {
+    const l = `${head(o)} ${w(o, "tpl")} ${w(o, "tplNone")}`;
+    if (sameCmd(l, { k: "views", cmd: { op: "tpl", act: "none" } })) o.line(l);
+    else o.note(tr("výchozí šablonu hlavičky čtenáře u listu „{0}“ nejde odebrat řádkem skriptu", s.name));
+  }
   const last = st.sheets[st.sheets.length - 1];
   const at = how === "same" && last ? last : how === "sheet" && last ? { set: last.set, pos: st.sheets.filter((x) => x.set === last.set).length + 1 } : { set: (last?.set ?? 0) + 1, pos: 1 };
   const revs: RevisionItem[] = Array.isArray(meta.revisions) ? meta.revisions : [];
+  // revize bez autora dostane při čtení kreslil z razítka listu – u nového listu bez kreslil v dokumentu je to Nastavení toho, kdo
+  // skript čte; kreslil listu se proto zapíše před tabulkou revizí (vlna 24, kolo 6 – R4O2-2: přehrání nezávislé na nastavení)
+  if (str(M.author) === FROM_SETTINGS && revs.some((r) => !r.author)) {
+    const v = str(meta.author);
+    const q = o.q(v, true);
+    const l = `${head(o)} ${w(o, "title")} ${TITLE_FIELDS.find(([k]) => k === "author")![1][o.li]}=${q ?? ""}`;
+    if (q && sameCmd(l, { k: "title", fields: { author: v } })) {
+      o.line(l);
+      M.author = v;
+      st.props.author = v;
+    }
+  }
   for (const r of revs) {
     const rev = String(r.rev ?? "");
     const parts = [`${head(o)} ${w(o, "rev")} ${rev}`];
@@ -278,7 +308,8 @@ export function emitTitle(o: SheetOut, doc: CadDoc, s: DrawingDoc, st: TitleStat
     o.line(l);
     M.revision = rev;
     // řádek revize bez autora dostane při čtení autora z razítka listu (zděděného z předchozího listu) – prázdného zapsat nejde
-    if (!r.author && str(M.author)) o.note(tr("revize „{0}“ listu „{1}“ nemá autora – po přečtení skriptu dostane autora z razítka („{2}“)", rev, s.name, str(M.author)));
+    if (!r.author && str(M.author) === FROM_SETTINGS) o.note(tr("revize „{0}“ listu „{1}“ nemá autora – po přečtení skriptu dostane autora z razítka nového listu, tj. kreslil z Nastavení toho, kdo skript čte", rev, s.name));
+    else if (!r.author && str(M.author)) o.note(tr("revize „{0}“ listu „{1}“ nemá autora – po přečtení skriptu dostane autora z razítka („{2}“)", rev, s.name, str(M.author)));
     if (typeof r.marks === "boolean") {
       const ml = `${head(o)} ${w(o, "rev")} ${rev} ${w(o, "revMarks")} ${w(o, r.marks ? "yes" : "no")}`;
       if (sameCmd(ml, { k: "views", cmd: { op: "rev-marks", rev, on: r.marks } })) o.line(ml);
@@ -527,12 +558,14 @@ export function emitSheetViews(o: SheetOut, doc: CadDoc, s: DrawingDoc): void {
     ...(opts.cuts ?? []).map((v): It => ({ kind: "cut", v, base: v.parent })),
     ...(opts.details ?? []).map((v): It => ({ kind: "detail", v, base: v.view })),
   ];
-  /** písmena, která aplikace dá při čtení: pomocný pohled / řez = první volné mimo pohledy i detaily, detail = první volné mimo detaily */
+  /** písmena, která aplikace dá při čtení: pomocný pohled / řez = první volné mimo pohledy i detaily, detail = první volné mimo
+   * detaily, pomocné pohledy, řezy i písmeno řezu A–A (Q-X5, nextDetailLabel v drawing.ts) */
   const letters = () => {
     const uv = new Set<string>();
     const ud = new Set<string>();
+    const secA = !!opts.section;
     return {
-      next: (detail: boolean) => (detail ? (DETAIL_LETTERS.find((l) => !ud.has(l)) ?? "A") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
+      next: (detail: boolean) => (detail ? (DETAIL_LETTERS.find((l) => !ud.has(l) && !uv.has(l) && !(secA && l === "A")) ?? "Z") : (VIEW_LETTERS.find((l) => !uv.has(l) && !ud.has(l)) ?? "Z")),
       use: (detail: boolean, l: string) => (detail ? ud : uv).add(l),
     };
   };

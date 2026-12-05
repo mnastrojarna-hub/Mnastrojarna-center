@@ -13,7 +13,8 @@ import { matchNames } from "../attachments";
 import type { FileSource } from "../host";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
-import { coded, say, type OpHandler } from "./util";
+import { drawExtras } from "../asm-status";
+import { asmHooks, coded, say, type OpHandler } from "./util";
 
 const isPdfName = (n: string) => /\.pdf$/i.test(n);
 const isPdfBytes = (u8: Uint8Array) => u8.length > 4 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46;
@@ -46,7 +47,7 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
       return;
     }
   }
-  const { runReferenceCmd } = await import("../../reference/run");
+  const [{ runReferenceCmd }, { activeSheet }] = await Promise.all([import("../../reference/run"), import("../../drawing-agent")]);
   const res = await runReferenceCmd(cmd, r.doc, {
     drawing: (doc, meta, opts) => host.kernel.drawing(doc, meta as DrawingMeta, opts as Partial<DrawingOptions>) as never,
     file: (name) => files.get(name) ?? null,
@@ -55,6 +56,10 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
     // DWG / DXF: čtení podle prostředí (draftImport) – v prohlížeči pracovní vlákno importu (velký výkres zákazníka nezablokuje
     // okno, jako dřívější reference-host vlny 15), v Node (CLI) bez Worker ve vlákně běhu
     load: { ...(host.pdfjs ? { pdfjs: async () => { const p = await host.pdfjs!(); return { lib: p.lib as never, docOptions: p.docOptions }; } } : {}) },
+    // protokol 1 : 1 (R12): hmotnost a kusovník jako razítko výkresu; kontrolní výkres zakládá agent (textová cesta)
+    extras: (d) => drawExtras(ctx.ws, host.kernel, d, { ...asmHooks(ctx), flat: host.ui?.bomFlat?.() ?? true }),
+    by: "agent",
+    activate: (id) => activeSheet.set(id),
   });
   let st: RunDocStart | null = null;
   if (res.newDoc) {
@@ -67,5 +72,7 @@ export const referenceOp: OpHandler<"reference"> = async (op, ctx) => {
     r.changed = true;
   }
   say(ctx, ...res.log);
+  // protokol s NESHODA / CHYBÍ: ⚠ v protokolu běhu (výstup je „pracovní – neověřeno“; export listu agenta odmítne brána)
+  if (res.warn) coded(ctx, "reference.unverified", { args: [res.warn] });
   st?.report();
 };

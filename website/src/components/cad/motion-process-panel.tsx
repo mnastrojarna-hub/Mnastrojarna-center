@@ -37,6 +37,21 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
   const [t0, setT0] = useState(0);
   const [phase, setPhase] = useState("");
   const [scrap, setScrap] = useState<NonNullable<ProcessOp["scrap"]>>("fall");
+  // QA3-U145: úprava existující operace – formulář předvyplněný, Uložit nahradí operaci na místě (stejné id i pořadí)
+  const [editId, setEditId] = useState<string | null>(null);
+  const edit = (op: ProcessOp) => {
+    setEditId(op.id);
+    setKind(op.kind);
+    setTool(op.tool);
+    setTarget(op.target);
+    setDepth(op.depth ?? 0);
+    const at = op.at;
+    setStart(at && "t" in at ? "time" : at && "phase" in at ? "phase" : "touch");
+    setT0(at && "t" in at ? at.t : 0);
+    setPhase(at && "phase" in at ? at.phase : "");
+    setScrap(op.scrap ?? "fall");
+  };
+  const editing = editId ? ops.find((o) => o.id === editId) : undefined;
   // výchozí nástroj = pohyblivá komponenta, obrobek = ukotvená (jiná než nástroj)
   const it = tool || comps.find((c) => !c.fixed)?.id || comps[0]?.id || "";
   const ig = target || comps.find((c) => c.fixed && c.id !== it)?.id || comps.find((c) => c.id !== it)?.id || "";
@@ -45,8 +60,12 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
   const add = () => {
     if (!it || !ig || it === ig || need) return;
     const at: ProcessOp["at"] = start === "time" ? { t: t0 } : start === "phase" && ph ? { phase: ph } : undefined;
-    const op: ProcessOp = { id: uid(), kind, tool: it, target: ig, ...(depth > 0 ? { depth } : {}), ...(at ? { at } : {}), ...(kind === "cut" && scrap !== "fall" ? { scrap } : {}) };
-    onStudy({ process: [...ops, op] });
+    const prev = editing;
+    // úprava: podmínky začátku, které formulář neumí (při vazba / motor), a název zůstanou, pokud se začátek nezměnil
+    const keepAt = prev?.at && !("t" in prev.at) && !("phase" in prev.at) && start === "touch" ? prev.at : undefined;
+    const op: ProcessOp = { ...(prev?.name ? { name: prev.name } : {}), id: prev?.id ?? uid(), kind, tool: it, target: ig, ...(depth > 0 ? { depth } : {}), ...(at ?? keepAt ? { at: at ?? keepAt } : {}), ...(kind === "cut" && scrap !== "fall" ? { scrap } : {}) };
+    onStudy({ process: prev ? ops.map((o) => (o.id === prev.id ? op : o)) : [...ops, op] });
+    setEditId(null);
   };
   return (
     <div data-process-settings className="space-y-1.5 rounded border border-[#e3e8ee] p-2">
@@ -54,8 +73,11 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
       {ops.length > 0 && (
         <ul className="space-y-1" data-process-ops={ops.length}>
           {ops.map((op, i) => (
-            <li key={op.id} data-process-op={i + 1} data-process-kind={op.kind} className="flex items-center gap-1.5 rounded border border-[#d5dbe2] bg-white px-2 py-0.5 text-[11.5px]">
+            <li key={op.id} data-process-op={i + 1} data-process-kind={op.kind} onDoubleClick={() => edit(op)} className={cn("flex items-center gap-1.5 rounded border bg-white px-2 py-0.5 text-[11.5px]", editId === op.id ? "border-[#E03930]" : "border-[#d5dbe2]")}>
               <span className="min-w-0 flex-1">{opText(op, i, doc)}</span>
+              <button type="button" data-process-edit={i + 1} title={tr("Upravit operaci (i dvojklik na řádek)")} onClick={() => edit(op)} className="text-[#6b7785] hover:text-brand">
+                <CadIcon name="edit" className="h-3.5 w-3.5" />
+              </button>
               <button type="button" data-process-remove={i + 1} title={tr("Odebrat operaci")} onClick={() => onStudy({ process: ops.filter((_, k) => k !== i).length ? ops.filter((_, k) => k !== i) : undefined })} className="text-[#6b7785] hover:text-brand">
                 <CadIcon name="trash" className="h-3.5 w-3.5" />
               </button>
@@ -118,9 +140,16 @@ export function ProcessSettings({ doc, study, onStudy }: { doc: CadDoc; study: M
           <option value="stay">{tr("odpad: zůstane na místě")}</option>
         </select>
       )}
-      <button type="button" data-process-add disabled={!it || !ig || it === ig || need} onClick={add} className="w-full rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11.5px] hover:bg-[#f3f6f9] disabled:opacity-50">
-        {tr("Přidat operaci")}
-      </button>
+      <div className="flex gap-1">
+        <button type="button" data-process-add data-process-save={editing ? "edit" : "new"} disabled={!it || !ig || it === ig || need} onClick={add} className="flex-1 rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11.5px] hover:bg-[#f3f6f9] disabled:opacity-50">
+          {editing ? tr("Uložit operaci {0}", ops.indexOf(editing) + 1) : tr("Přidat operaci")}
+        </button>
+        {editing && (
+          <button type="button" data-process-edit-cancel onClick={() => setEditId(null)} className="rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[11.5px] hover:bg-[#f3f6f9]">
+            {tr("Zrušit")}
+          </button>
+        )}
+      </div>
       <p data-process-level-note className="text-[10.5px] leading-snug text-[#6b7785]">
         {processLevelSentence()}
       </p>

@@ -45,13 +45,14 @@ describe("směr otevírání formy", () => {
 
   it("vyhazovač v sestavě: pro +Z jako dřív, pro +X natočený dříkem do +X pod dílem", () => {
     const [e] = suggestEjectors(BOX);
-    expect(ejectorPinPlacement(e, BOX, 100)).toEqual({ position: [e.x, e.y, -105] });
+    // QA3-U50: čelo dříku v dosedací ploše (spodní plocha dílu z = 0): hlava (výška 3 u Ø ≤ 6) + dřík 100 pod dílem
+    expect(ejectorPinPlacement(e, BOX, 100)).toEqual({ position: [e.x, e.y, -100 - (e.d <= 6 ? 3 : 5)] });
     const [s] = suggestEjectors(BOX, { dir: [1, 0, 0] });
     const pl = ejectorPinPlacement(s, BOX, 100);
     const full = { position: pl.position!, rotation: pl.rotation! };
     const head = transformPoint(full, [0, 0, 0]);
     const tip = transformPoint(full, [0, 0, 100]);
-    expect(head[0]).toBeCloseTo(-105, 6);
+    expect(head[0]).toBeCloseTo(-100 - (s.d <= 6 ? 3 : 5), 6);
     expect(tip[0] - head[0]).toBeCloseTo(100, 6);
     expect(head[1]).toBeCloseTo(s.p![1], 6);
     expect(ejectorLength(BOX)).toBe(130);

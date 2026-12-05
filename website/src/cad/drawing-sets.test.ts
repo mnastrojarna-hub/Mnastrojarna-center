@@ -41,6 +41,11 @@ async function run(doc: CadDoc, text: string) {
   }
   return { doc: d, log: log.join("\n"), file };
 }
+/**
+ * Vlna 24 R8: list agenta s neúplnými kótami se textovou cestou neexportuje (fixture nekreslí osy ani výšku) – testy mechaniky
+ * exportu pracují s listy „jako z GUI“ (by: "user"), bránu exportu ověřuje „list agenta …“ níže.
+ */
+const human = (d: CadDoc): CadDoc => ({ ...d, drawings: d.drawings?.map((x) => ({ ...x, by: "user" as const })) });
 const pages = (b64: string) => (Buffer.from(b64, "base64").toString("latin1").match(/\/Type \/Page\b(?!s)/g) ?? []).length;
 
 // PDF v Node: písma z public/fonts místo fetch v prohlížeči
@@ -113,7 +118,7 @@ describe("výkres nový – další výkres dílu (chyba 15)", () => {
 
 describe("export všech listů (chyba 17)", () => {
   it("PDF vše = jedna stránka na list aktivního výkresu; výchozí = aktivní list", async () => {
-    const { doc } = await run(plateDoc(), 'výkres A3\nvýkres list nový "Detail"\nvýkres list nový "Řez"');
+    const doc = human((await run(plateDoc(), 'výkres A3\nvýkres list nový "Detail"\nvýkres list nový "Řez"')).doc);
     const one = await exportDrawing(doc, "pdf", {}, fixtureCompute);
     expect(pages(one.base64)).toBe(1);
     expect(one.sheets).toBeUndefined();
@@ -126,27 +131,30 @@ describe("export všech listů (chyba 17)", () => {
     expect(fixtureCalls.n).toBe(3);
   });
   it("DXF / SVG vše = ZIP s jedním souborem na list; jeden list = obyčejný soubor; CSV = kusovník jednou", async () => {
-    const { doc } = await run(plateDoc(), 'výkres list nový "Detail"\nvýkres značka drsnost Ra 0,4 pohled přední v 10 19,4');
+    const doc = human((await run(plateDoc(), 'výkres list nový "Detail"\nvýkres značka drsnost Ra 0,4 pohled přední v 10 19,4')).doc);
     const z = await exportDrawing(doc, "dxf", { sheet: "all" }, fixtureCompute);
     expect(z).toMatchObject({ name: "Deska_vykres_dxf_listy.zip", mime: "application/zip", sheets: 2, files: ["Deska_list1_List_1.dxf", "Deska_list2_Detail.dxf"] });
     const entries = readZip(Buffer.from(z.base64, "base64"));
     expect(entries.map((e) => e.name)).toEqual(z.files);
     const svgs = await Promise.all(readZip(Buffer.from((await exportDrawing(doc, "svg", { sheet: "all" }, fixtureCompute)).base64, "base64")).map(async (e) => new TextDecoder().decode(await e.read())));
     expect(svgs.map((s) => s.includes("Ra 0,4"))).toEqual([false, true]);
-    const single = await exportDrawing(plateDoc(), "svg", { sheet: "all" }, fixtureCompute);
+    const single = await exportDrawing(human((await run(plateDoc(), "výkres A3")).doc), "svg", { sheet: "all" }, fixtureCompute);
     expect(single.name).toBe("Deska_vykres.svg");
     const csv = await exportDrawing({ ...doc, kind: "assembly" }, "csv", { sheet: "all" }, fixtureCompute, { bom: [{ pos: 1, name: "Díl", qty: 1 }] });
     expect(csv.name).toBe("Deska_kusovnik.csv");
   });
   it("vše = jen listy aktivního výkresu", async () => {
-    const { doc } = await run(plateDoc(), 'výkres list nový "Detail"\nvýkres nový');
+    const doc = human((await run(plateDoc(), 'výkres list nový "Detail"\nvýkres nový')).doc);
     const r = await exportDrawing(doc, "pdf", { sheet: "all" }, fixtureCompute);
     expect(pages(r.base64)).toBe(1);
     activeSheet.set(doc.drawings![0].id, false);
     expect(pages((await exportDrawing(doc, "pdf", { sheet: "all" }, fixtureCompute)).base64)).toBe(2);
   });
   it("text: výkres export pdf vše vrátí soubor a protokol; list N; chyby", async () => {
-    const { doc } = await run(plateDoc(), 'výkres list nový "Detail"');
+    const agentDoc = (await run(plateDoc(), 'výkres list nový "Detail"')).doc;
+    // list agenta s neúplnými kótami: export odmítnut (R8 – drawing.dims-incomplete)
+    await expect(run(agentDoc, "výkres export pdf vše")).rejects.toThrow(/export odmítnut – výkres agenta musí být dokótovaný celý/);
+    const doc = human(agentDoc);
     const r = await run(doc, "výkres export pdf vše");
     expect(r.file).toMatchObject({ name: "Deska_vykres.pdf", sheets: 2 });
     expect(r.log).toMatch(/^✓ výkres export PDF: Deska_vykres\.pdf \(\d+ kB, listů 2\)/);
@@ -182,7 +190,7 @@ describe("nálezy kontroly: stručný přehled výkresů a názvy souborů podle
     }
   });
   it("export různých výkresů téhož dílu: v názvu souboru je název výkresu (PDF, ZIP i soubory v něm); jeden výkres beze změny", async () => {
-    const { doc } = await run(plateDoc(), 'výkres list nový "Detail"\nvýkres nový\nvýkres list nový "Řez"');
+    const doc = human((await run(plateDoc(), 'výkres list nový "Detail"\nvýkres nový\nvýkres list nový "Řez"')).doc);
     const d2 = await exportDrawing(doc, "pdf", { sheet: "all" }, fixtureCompute);
     expect(d2).toMatchObject({ name: "Deska_Vykres_2_vykres.pdf", sheets: 2 });
     activeSheet.set(doc.drawings![0].id, false);
@@ -197,10 +205,10 @@ describe("nálezy kontroly: stručný přehled výkresů a názvy souborů podle
     // text: výkres export pdf vše pracuje s aktivním výkresem
     expect((await run(doc, "výkres export pdf vše")).file?.name).toBe("Deska_Vykres_2_vykres.pdf");
     // přejmenovaný výkres → jeho název
-    const ren = (await run(doc, 'výkres výkresy přejmenovat 2 "Montážní"')).doc;
+    const ren = human((await run(doc, 'výkres výkresy přejmenovat 2 "Montážní"')).doc);
     expect((await exportDrawing(ren, "pdf", {}, fixtureCompute)).name).toBe("Deska_Montazni_vykres.pdf");
     // jen jeden výkres: název jako dřív
-    expect((await exportDrawing((await run(plateDoc(), 'výkres list nový "Detail"')).doc, "pdf", { sheet: "all" }, fixtureCompute)).name).toBe("Deska_vykres.pdf");
+    expect((await exportDrawing(human((await run(plateDoc(), 'výkres list nový "Detail"')).doc), "pdf", { sheet: "all" }, fixtureCompute)).name).toBe("Deska_vykres.pdf");
   });
   it("drawingBase: díl s jedním výkresem bez přípony, s více výkresy s názvem výkresu", () => {
     const { doc } = addDrawing(addDrawing(plateDoc()).doc);

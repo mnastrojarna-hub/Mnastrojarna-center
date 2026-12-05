@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Search, Truck } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, Search, Truck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ export function SupplierDlView({ rows, period, today, initialQuery }: { rows: Su
   const [q, setQ] = React.useState(initialQuery);
   // hledání jde přes všechna období (jako hledání čísla dokladu)
   const items = React.useMemo(() => rows.filter((r) => (q.trim() ? matchesDl(r, q) : inPeriod(r.date, period))), [rows, q, period]);
+  const exportQs = `obdobi=${periodKey(period)}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`;
   const href = (p: DlPeriod) => `/supplier-delivery-notes?obdobi=${periodKey(p)}`;
   const year = period.kind === "all" ? +today.slice(0, 4) : period.year;
   return (
@@ -52,6 +53,13 @@ export function SupplierDlView({ rows, period, today, initialQuery }: { rows: Su
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat (číslo DL, dodavatel, objednávka, zakázka…)" className="pl-8" data-testid="supplier-dl-search" />
       </div>
+      {items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="supplier-dl-export">
+          <a href={`/api/supplier-delivery-notes/export?format=zip&${exportQs}`} className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 hover:bg-accent"><Download className="h-4 w-4" /> Export pro účetní (ZIP)</a>
+          <a href={`/api/supplier-delivery-notes/export?format=csv&${exportQs}`} className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 hover:bg-accent"><Download className="h-4 w-4" /> Přehled (CSV)</a>
+          <span className="text-xs text-muted-foreground">Stáhne přesně to, co je teď vidět ({items.length}).</span>
+        </div>
+      )}
       {items.length === 0 ? (
         <Card className="p-6 text-center text-sm text-muted-foreground" data-testid="supplier-dl-empty">
           {q.trim() ? "Nic nenalezeno." : "V tomto období žádný dodací list dodavatele. Dodací listy přibývají samy z focení, e-mailu a nahraných dokladů u zakázek."}

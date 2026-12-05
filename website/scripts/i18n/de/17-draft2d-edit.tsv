@@ -251,7 +251,6 @@ zarovnat-objekty e3 0,0 50,50 100,0 50,150 ne | zarovnat-objekty e3 s1 d1 s2 d2 
 zarovná entity dvojicemi bodů: 1. zdrojový → 1. cílový (posun), 2. zdrojový → 2. cílový (otočení, volitelně měřítko)	richtet Objekte mit Punktpaaren aus: 1. Quelle → 1. Ziel (Verschiebung), 2. Quelle → 2. Ziel (Drehung, optional Skalierung)
 zarovnávací body jsou totožné	die Ausrichtungspunkte sind identisch
 zdroj	Quelle
-zkopíruje vybrané entity: základní bod a libovolně mnoho cílových bodů (Pole = n kopií v řadě, Režim jednou / vícekrát, Zpět)	kopiert die gewählten Objekte: Basispunkt und beliebig viele Zielpunkte (Reihe = n Kopien in einer Linie, Modus einzeln / mehrfach, Zurück)
 zkoseno vrcholů: {0}{1}	gefaste Scheitel: {0}{1}
 zkosení s tímto úhlem nevznikne	mit diesem Winkel entsteht keine Fase
 Zkosit	Fase

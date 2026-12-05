@@ -98,6 +98,17 @@ export const TB_TECH_TAGS: [string, string][] = [
   ["TOLERANCE", "Nepředepsané tolerance"],
   ["DRSNOST", "Obecná drsnost"],
 ];
+/**
+ * Největší šířka hodnoty atributu razítka [mm] (šířka buňky bez okrajů). Delší údaj se zúží šířkovým faktorem, aby
+ * nepřetekl do sousední buňky (B87) – text se nezkrátí ani neztratí.
+ */
+export function titleCellWidth(tag: string): number | undefined {
+  const t = tag.toUpperCase();
+  if (TB_TECH_TAGS.some(([k]) => k === t)) return TB.w / TB_TECH_TAGS.length - 2.4;
+  const cells: Record<string, [number, number]> = { NAZEV: [55, 180], CISLO_VYKRESU: [55, 115], MATERIAL: [115, 180], MERITKO: [55, 75], FORMAT: [75, 92], HMOTNOST: [92, 117], KRESLIL: [117, 145], DATUM: [145, 166], REVIZE: [166, 180] };
+  const c = cells[t];
+  return c ? c[1] - c[0] - 3 : undefined;
+}
 
 type NE = NewEntity & { id: string; layer: string };
 let localSeq = 0;
@@ -397,6 +408,22 @@ export function viewportsOffSheet(l: DraftLayout): string[] {
       return pts.some((p) => p[0] < s.x0 - tol || p[1] < s.y0 - tol || p[0] > s.x1 + tol || p[1] > s.y1 + tol);
     })
     .map((e) => e.id);
+}
+
+/**
+ * U100: hodnoty razítka odvozené z rozvržení (FORMAT = papír, MERITKO = měřítko prvního výřezu) a ruční hodnoty,
+ * které se s nimi neshodují (prázdná hodnota se počítá také) – pro upozornění a tlačítko „Obnovit automaticky“.
+ */
+export function titleAutoValues(m: DraftModel, layoutId: string): Record<string, string> {
+  const l = (m.layouts ?? []).find((x) => x.id === layoutId);
+  if (!l) return {};
+  const vp = l.entities.find((e) => e.type === "viewport") as DViewport | undefined;
+  return { FORMAT: l.paper.size, ...(vp ? { MERITKO: ratioLabel(scaleToRatio(m, vp.scale)) } : {}) };
+}
+export function titleMismatches(m: DraftModel, layoutId: string, ins: DInsert): { tag: string; value: string; auto: string }[] {
+  if (ins.block !== TITLE_BLOCK) return [];
+  const auto = titleAutoValues(m, layoutId);
+  return (ins.attribs ?? []).filter((a) => auto[a.tag] !== undefined && a.value.trim() !== auto[a.tag]).map((a) => ({ tag: a.tag, value: a.value, auto: auto[a.tag] }));
 }
 
 /** razítko rozvržení: atribut MERITKO = měřítko prvního výřezu (jen když razítko měřítko ukazuje) */

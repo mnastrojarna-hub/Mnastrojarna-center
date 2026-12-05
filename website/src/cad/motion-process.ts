@@ -54,6 +54,8 @@ export type ProcOpResult = {
   dir: Vec3 | null;
   thickness: number | null;
   volume0: number;
+  /** otisk prošel celou tloušťkou obrobku (QA3-B112) – tloušťka [mm] */
+  pierced?: number;
   /** konečná hloubka zásahu, odebraný objem, odpad */
   depth: number;
   removed: number;
@@ -682,6 +684,7 @@ export async function processRun<R extends MotionResult>(doc: CadDoc, res: R, en
       dir: k.dir,
       thickness: k.thickness,
       volume0: k.volume0,
+      ...(k.pierced !== undefined ? { pierced: k.pierced } : {}),
       depth: last?.depth ?? 0,
       removed: fin?.removed ?? 0,
       scrap: fin?.scrap ?? [],
@@ -896,6 +899,8 @@ export function processCodes(res: MotionResult, doc: CadDoc): ProcessCode[] {
     if (o.error && o.error !== proc.unavailable) out.push({ code: "motion.process-failed", args: [name, o.error], text: tr("procesní operace {0}: booleovská operace selhala ({1}) – výsledek jen do posledního platného stavu", name, o.error) });
     else if (!o.contact && !o.error && o.unresolved === undefined) out.push({ code: "motion.process-miss", args: [name, P, T], text: tr("procesní operace {0}: nástroj „{1}“ obrobek „{2}“ v okně operace nezasáhl – obrobek beze změny", name, P, T) });
     else if (o.kind === "cut" && o.contact && !o.through) out.push({ code: "motion.process-partial", args: [name, T, nf(o.depth, 3)], text: tr("procesní operace {0}: obrobek „{1}“ neprostřižen – hloubka {2} mm", name, T, nf(o.depth, 3)) });
+    else if (o.kind === "imprint" && o.contact && o.pierced !== undefined)
+      out.push({ code: "motion.process-pierced", args: [name, T, nf(o.pierced, 3)], text: tr("procesní operace {0}: otisk proděravěl obrobek „{1}“ – nástroj prošel celou tloušťkou {2} mm (průchozí otvor, ne otisk); zmenšete hloubku pod tloušťku, nebo použijte střih", name, T, nf(o.pierced, 3)) });
     else if (o.kind === "imprint" && o.contact) {
       // otisk mělčí než zadaná hloubka (nástroj se zastavil dřív) – jako neprostřižený střih (kolo 6: hloubka 0,1 z 0,3 mm bez upozornění)
       const want = (doc.motion?.process ?? []).find((x) => x.id === o.id)?.depth;

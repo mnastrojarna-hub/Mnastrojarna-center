@@ -7,9 +7,10 @@ import { colorLabel, parseColor } from "./colors";
 import { cmdName, commands, findCommand, registerCommand, type CmdCtx, type CmdGen } from "./commands";
 import { angleOf, deg, dist, polyArea, sub } from "./geom";
 import { invalidateGeometry, kindOf } from "./kinds";
-import { createLayer, deleteLayer, findLayer, layerUse, linetypeUsed, ltLabel, lwLabel, renameLayer, setCurrentLayer, setLayer, type LayerPatch } from "./layers";
+import { createLayer, currentLayerWarning, deleteLayer, findLayer, layerUse, linetypeUsed, ltLabel, lwLabel, renameLayer, setCurrentLayer, setLayer, type LayerPatch } from "./layers";
 import { findLinetype, linetypeLibrary, loadLinetype } from "./linetypes";
-import { snapLineweight, spaceEntities, type DraftColor, type DraftEntity, type DraftLw, type DraftVars, type Vec2 } from "./model";
+import { spaceEntities, type DraftColor, type DraftEntity, type DraftVars, type Vec2 } from "./model";
+import { parseLw } from "./lineweight";
 import { isSelectionWord, parseSelection } from "./select";
 import { setSelection } from "./session";
 import { spatialIndex } from "./spatial";
@@ -25,16 +26,8 @@ const posNum = (t: string | undefined, what: string) => {
   return v;
 };
 
-/** tloušťka čáry ze zadání (mm, ByLayer, ByBlock, Default) */
-export function parseLw(t: string | undefined): DraftLw {
-  const f = fold(t ?? "");
-  if (["bylayer", "dlehladiny", "vonlayer", "layer"].includes(f)) return "ByLayer";
-  if (["byblock", "dlebloku", "vonblock", "block"].includes(f)) return "ByBlock";
-  if (["default", "vychozi", "vorgabe", "standard"].includes(f)) return "Default";
-  const v = evalNumber((t ?? "").replace(/mm$/i, ""), true);
-  if (!Number.isFinite(v) || v < 0 || v > 2.11) throw new Error(tr("tloušťka čáry: 0–2,11 mm, ByLayer, ByBlock nebo Default – ne „{0}“", t ?? ""));
-  return snapLineweight(v);
-}
+/** tloušťka čáry ze zadání (mm, ByLayer, ByBlock, Default, kód DXF −1 / −2 / −3) – jedno pravidlo v lineweight.ts */
+export { parseLw };
 function colorOf(t: string | undefined): DraftColor {
   const c = parseColor(t ?? "");
   if (c === null) throw new Error(tr("neplatná barva „{0}“ – číslo ACI 1–255, název (červená…), #rrggbb, r,g,b, ByLayer, ByBlock", t ?? ""));
@@ -179,6 +172,8 @@ registerCommand({
       if (!name) throw new Error(tr("chybí název hladiny"));
       c.tx.setModel((m) => setCurrentLayer(m, name));
       c.log(tr("✓ aktuální hladina: {0}", c.tx.vars.clayer));
+      const w = currentLayerWarning(c.tx.model);
+      if (w) c.log(w);
       return;
     }
     if (isW(sub0, "smazat", "delete", "del", "loschen", "loeschen")) {
@@ -233,8 +228,42 @@ registerCommand({
     const ent = c.tx.get(e.id)!;
     c.tx.setModel((m) => setCurrentLayer(m, ent.layer));
     c.log(tr("✓ aktuální hladina: {0}", ent.layer));
+    const w = currentLayerWarning(c.tx.model);
+    if (w) c.log(w);
   },
 });
+
+// U91: vypnout / zmrazit / zamknout hladinu objektu – bez předvýběru klikací výzva (stejně jako LAYMCUR)
+for (const [id, cs, en, de, what, patch] of [
+  ["LAYOFF", "vypnout-hladinu-objektu", "layoff", "ebeneaus", () => tr("Vyberte objekt, jehož hladinu vypnout"), { on: false }],
+  ["LAYFRZ", "zmrazit-hladinu-objektu", "layfrz", "ebenefrieren", () => tr("Vyberte objekt, jehož hladinu zmrazit"), { frozen: true }],
+  ["LAYLCK", "zamknout-hladinu-objektu", "laylck", "ebenesperren", () => tr("Vyberte objekt, jehož hladinu zamknout"), { locked: true }],
+] as const) {
+  registerCommand({
+    id,
+    names: { cs: [cs], en: [en], de: [de] },
+    group: "layer",
+    pickfirst: true,
+    desc: () => tr("hladina vybraného objektu: {0}", id === "LAYOFF" ? tr("vypnout") : id === "LAYFRZ" ? tr("zmrazit (aktuální hladinu nelze)") : tr("zamknout")),
+    usage: () => `${cs} e3`,
+    run: function* (c): CmdGen {
+      // výslovná entita na řádku („zamknout-hladinu-objektu e3“) přebíjí předvýběr (TXT-03)
+      const pre = c.moreInput?.() ? [] : c.session.sel.map((x) => c.tx.get(x)).filter((e): e is DraftEntity => !!e);
+      let layers = [...new Set(pre.map((e) => e.layer))];
+      if (!layers.length) {
+        const e = yield { k: "entity", msg: what() };
+        if (e.k !== "ent") return;
+        layers = [c.tx.get(e.id)!.layer];
+      }
+      for (const l of layers) {
+        c.tx.setModel((m) => setLayer(m, l, patch));
+        c.log(`✓ ${describeLayer(c, l)}`);
+      }
+      const w = currentLayerWarning(c.tx.model);
+      if (w) c.log(w);
+    },
+  });
+}
 
 // ---------------------------------------------------------------- TYPY ČAR, MĚŘÍTKO, TLOUŠŤKY
 

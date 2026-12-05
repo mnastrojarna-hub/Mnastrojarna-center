@@ -15,6 +15,8 @@ export type CmdLineHandle = {
   focus: () => void;
   clear: () => void;
   value: () => string;
+  /** rozbalí / sbalí historii (F2, text `2d historie`) */
+  history: (open: boolean) => void;
 };
 
 type Props = {
@@ -48,6 +50,7 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
     focus: () => input.current?.focus(),
     clear: () => setValue(""),
     value: () => value,
+    history: (v) => setOpen(v),
   }));
 
   useEffect(() => {
@@ -126,7 +129,7 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
   const shown = open ? history.slice(-200) : history.slice(-3);
   return (
     <div data-draft-cmdline className={cn("relative shrink-0 border-t text-[12px]", dark ? "border-white/10 bg-[#1b2128] text-white/85" : "border-[#d5dbe2] bg-[#f6f8fa] text-[#1f2933]")}>
-      <div ref={logRef} className={cn("overflow-y-auto px-2 py-0.5 font-mono text-[11.5px] leading-[1.45]", open ? "max-h-[38vh]" : "max-h-[54px]")} data-draft-log>
+      <div ref={logRef} className={cn("overflow-y-auto px-2 py-0.5 font-mono text-[11.5px] leading-[1.45]", open ? "max-h-[38vh]" : "max-h-[54px]")} data-draft-log data-open={open ? "1" : "0"}>
         {shown.map((h, i) => (
           <div key={i} className={cn("whitespace-pre-wrap break-words", h.kind === "err" ? "text-[#f87171]" : h.kind === "ok" ? (dark ? "text-[#86efac]" : "text-[#15803d]") : h.kind === "cmd" ? (dark ? "text-white/60" : "text-[#6b7785]") : "")}>
             {h.text}
@@ -148,7 +151,8 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
                   {prompt.kw.map((k, i) => (
                     <span key={k.id}>
                       {i ? "/" : ""}
-                      <button type="button" className="text-[#60a5fa] underline decoration-dotted underline-offset-2 hover:text-brand" onClick={() => onKeyword(k.id)} data-kw={k.id}>
+                      <button type="button" className={cn("text-[#60a5fa] underline decoration-dotted underline-offset-2 hover:text-brand", k.on && "font-semibold text-brand")} onClick={() => onKeyword(k.id)} data-kw={k.id} {...(k.on !== undefined ? { "aria-pressed": k.on, "data-on": k.on ? "1" : "0" } : {})}>
+                        {k.on !== undefined ? (k.on ? "☑ " : "☐ ") : ""}
                         {kwLabel(k)}
                       </button>
                     </span>
@@ -170,7 +174,38 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
                   {"]"}
                 </>
               ) : null}
+              {prompt.k === "text" && prompt.file ? (
+                <>
+                  {" ["}
+                  {/* soubor místo kopírování textu z jiného programu (U68 – vzor šrafy .pat) */}
+                  <label className="cursor-pointer text-[#60a5fa] underline decoration-dotted underline-offset-2 hover:text-brand" data-prompt-file>
+                    {tr("Ze souboru…")}
+                    <input
+                      type="file"
+                      accept={prompt.file}
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (f) void f.text().then((t) => onSubmit(t.replace(/\r\n?/g, "\n").trim()));
+                      }}
+                    />
+                  </label>
+                  {"]"}
+                </>
+              ) : null}
               {promptDefault(prompt) ? ` <${promptDefault(prompt)}>` : ""}:
+              {prompt.k === "text" && prompt.choices?.length ? (
+                // klikací nabídka místo psaní názvu z paměti (U58, U63, U67, U69, U74)
+                <span className="ml-1 inline-flex flex-wrap gap-1 align-middle" data-draft-choices>
+                  {prompt.choices.map((ch) => (
+                    <button key={ch.v} type="button" onClick={() => submit(ch.v)} data-choice={ch.v} title={ch.title ?? ch.label ?? ch.v} className={cn("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] hover:border-brand", dark ? "border-white/20" : "border-[#cfd6de] bg-white")}>
+                      {ch.swatch ? <span className="inline-block h-3 w-3 rounded-sm border border-black/30" style={{ background: ch.swatch }} /> : null}
+                      {ch.label ?? ch.v}
+                    </button>
+                  ))}
+                </span>
+              ) : null}
             </>
           ) : (
             tr("Příkaz:")
@@ -185,6 +220,14 @@ export const DraftCmdLine = forwardRef<CmdLineHandle, Props>(function DraftCmdLi
               setSugIdx(0);
             }}
             onKeyDown={onKeyDown}
+            onPaste={(e) => {
+              // jednořádkové pole by konce řádků zahodilo (B132 vzor PAT, E10 text): víceřádkový obsah do textové výzvy se předá celý
+              const t = e.clipboardData.getData("text");
+              if (prompt?.k !== "text" || !/[\r\n]/.test(t.trim())) return;
+              e.preventDefault();
+              setValue("");
+              onSubmit(value + t.replace(/\r\n?/g, "\n").trim());
+            }}
             spellCheck={false}
             autoComplete="off"
             aria-label={tr("Příkazový řádek")}

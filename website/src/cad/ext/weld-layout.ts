@@ -114,6 +114,8 @@ export type Section = {
   designation: string;
   /** [xmin, ymin, xmax, ymax] v základní poloze */
   bbox: [number, number, number, number];
+  /** QA3-B35: jäkl – přesné zaoblení rohů (těleso se kreslí oblouky, `outer`/`inner` jsou jen přibližné polygony pro rozložení) */
+  roundRect?: { w: number; h: number; ro: number; wi: number; hi: number; ri: number };
 };
 
 function bboxOf(pts: Vec2[]): [number, number, number, number] {
@@ -139,7 +141,9 @@ export function sectionOf(p: ProfileSpec): Section {
       if (2 * t >= Math.min(W, H)) throw new Error(tr("Tloušťka stěny jäklu je příliš velká."));
       const outer = rounded(W, H, 2 * t);
       const inner = rounded(W - 2 * t, H - 2 * t, t);
-      return { outer, inner, circle: null, area: polygonArea(outer) - polygonArea(inner), designation: fam === "shs" ? `Jäkl ${fmt(W)}×${fmt(W)}×${fmt(t)}` : `Jäkl ${fmt(W)}×${fmt(H)}×${fmt(t)}`, bbox: bboxOf(outer) };
+      // plocha přesně podle oblouků (QA3-B35 – těleso má oblouky, ne polygon): W·H − (4 − π)·r²
+      const rr = (a: number, b: number, q: number) => a * b - (4 - Math.PI) * q * q;
+      return { outer, inner, circle: null, area: rr(W, H, 2 * t) - rr(W - 2 * t, H - 2 * t, t), designation: fam === "shs" ? `Jäkl ${fmt(W)}×${fmt(W)}×${fmt(t)}` : `Jäkl ${fmt(W)}×${fmt(H)}×${fmt(t)}`, bbox: bboxOf(outer), roundRect: { w: W, h: H, ro: 2 * t, wi: W - 2 * t, hi: H - 2 * t, ri: t } };
     }
     case "chs": {
       pos(d, tr("Průměr")); pos(t, tr("Tloušťka stěny"));
@@ -509,8 +513,9 @@ export function cutList(doc: CadDoc): { rows: CutRow[]; totals: { designation: s
 export function cutListText(doc: CadDoc): string {
   const { rows, totals } = cutList(doc);
   if (!rows.length) return tr("Žádné konstrukční profily (přidejte prvek Konstrukční profil nebo Rám z profilů).");
-  const lines = [tr("Poz.  Profil                 Ks   Délka [mm]  Řez A  Řez B  kg/ks")];
-  for (const r of rows) lines.push(`${String(r.pos).padEnd(5)} ${r.designation.padEnd(22)} ${String(r.count).padStart(3)}   ${fmt(r.length).padStart(9)}  ${(r.angleA ? fmt(r.angleA) + "°" : "90°").padEnd(6)} ${(r.angleB ? fmt(r.angleB) + "°" : "90°").padEnd(6)} ${fmt(r.massEach)}`);
+  // jedna konvence v panelu i CSV: úhel řezu = odklon od kolmého řezu (0° = kolmý řez, 45° = pokos), jako na pile (B134)
+  const lines = [tr("Úhel řezu A / B = odklon od kolmého řezu (0° = kolmý, 45° = pokos)"), tr("Poz.  Profil                 Ks   Délka [mm]  Řez A  Řez B  kg/ks")];
+  for (const r of rows) lines.push(`${String(r.pos).padEnd(5)} ${r.designation.padEnd(22)} ${String(r.count).padStart(3)}   ${fmt(r.length).padStart(9)}  ${(fmt(r.angleA) + "°").padEnd(6)} ${(fmt(r.angleB) + "°").padEnd(6)} ${fmt(r.massEach)}`);
   lines.push("");
   lines.push(tr("Celkem na profil:"));
   for (const t of totals) lines.push(tr("  {0} {1} ks   {2} m   {3} kg", t.designation.padEnd(22), String(t.count).padStart(3), fmt(t.length / 1000), fmt(t.mass)));
@@ -522,7 +527,7 @@ export function cutListCsv(doc: CadDoc): string {
   const { rows, totals } = cutList(doc);
   const q = (s: string | number) => `"${String(s).replace(/"/g, '""')}"`;
   const n = (x: number) => String(Math.round(x * 100) / 100).replace(".", ",");
-  const out = [tr("Pozice;Profil;Ks;Délka [mm];Řez A [°];Řez B [°];Hmotnost 1 ks [kg];Hmotnost celkem [kg];Prvek")];
+  const out = [tr("Pozice;Profil;Ks;Délka [mm];Řez A [° od kolmého řezu];Řez B [° od kolmého řezu];Hmotnost 1 ks [kg];Hmotnost celkem [kg];Prvek")];
   for (const r of rows) out.push([r.pos, q(r.designation), r.count, n(r.length), n(r.angleA), n(r.angleB), n(r.massEach), n(r.massEach * r.count), q(r.feature)].join(";"));
   out.push("");
   out.push(tr("Profil;Ks;Délka celkem [m];Hmotnost [kg]"));
@@ -534,3 +539,27 @@ export function cutListCsv(doc: CadDoc): string {
 
 export { beadData, weldLength, weldTable, weldTableText, weldTableCsv, type BeadData, type WeldRow } from "./weld-table";
 export { SYMBOL_TYPES, symbolData, weldSymbolGeometry, type SymbolData, type SymbolKind } from "./weld-symbol";
+
+/** Tabulka velikostí rodiny profilu (UPN/IPE/HEB), u ostatních null. */
+export const profileSizeTable = (fam: string): Record<string, IProfile> | null => (fam === "U" ? UPN : fam === "IPE" ? IPE : fam === "HEB" ? HEB : null);
+
+/**
+ * QA3-B39: velikost platná pro rodinu `fam`. Při přepnutí rodiny (IPE 600 → HEB) zůstávala skrytá velikost,
+ * kterou nová tabulka nemá – formulář ukázal první položku a výpočet skončil chybou. Vrací stejnou velikost,
+ * je-li v tabulce, jinak číselně nejbližší (při shodě menší); u rodin bez tabulky velikost nemění.
+ */
+export function sizeForFamily(fam: string, size: unknown): string {
+  const tab = profileSizeTable(fam);
+  const s = String(size ?? "");
+  if (!tab || tab[s]) return s;
+  const keys = Object.keys(tab);
+  const want = Number.parseFloat(s);
+  if (!Number.isFinite(want)) return keys[0];
+  let best = keys[0];
+  for (const k of keys) {
+    const dk = Math.abs(Number.parseFloat(k) - want);
+    const db = Math.abs(Number.parseFloat(best) - want);
+    if (dk < db - 1e-9) best = k;
+  }
+  return best;
+}

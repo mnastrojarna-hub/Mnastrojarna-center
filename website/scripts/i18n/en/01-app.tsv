@@ -91,7 +91,6 @@ Zapnout	Enable
 Zobrazit	Show
 Zrcadlení komponenty	Mirror component
 Zrcadlit komponentu	Mirror component
-Zrcadlí se poloha a natočení; geometrie dílu zůstává (přesné pro symetrické díly).	Position and orientation are mirrored; the part geometry stays (exact for symmetric parts).
 Závit podle průměru díry (ISO 273), délka podle sevřené tloušťky; hlava na straně kliknutí. Přidá se vazba Souosost.	Thread by hole diameter (ISO 273), length by clamped thickness; head on the clicked side. A Concentric mate is added.
 ks ·	pcs ·
 Ø vodicích sloupků	Ø guide pillars

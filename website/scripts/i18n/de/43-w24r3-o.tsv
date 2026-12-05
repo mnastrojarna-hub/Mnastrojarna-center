@@ -1,0 +1,89 @@
+# vlna 24 kolo 3, stopa o – výstupní brána výkresu (R19 zpětné čtení, R18 pomocné kóty a řetězce, R20 snímek odkazu, R21 stav pracovní / hotovo)
+CSV neodpovídá kusovníku: řádky {0}/{1}	CSV entspricht nicht der Stückliste: Zeilen {0}/{1}
+CSV ověřeno zpětným čtením: řádky kusovníku {0}/{1}	CSV durch Rücklesen geprüft: Stücklistenzeilen {0}/{1}
+CSV: řádků kusovníku {0}, na listu {1}	CSV: Stücklistenzeilen {0}, auf dem Blatt {1}
+HOTOVO pro výrobu	FERTIG für die Fertigung
+HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů	FERTIG für die Fertigung – Prüfung ohne ✗ und ohne offene Punkte
+Kóta dána do závorky – pomocná (R18b)	Maß in Klammern gesetzt – Hilfsmaß (R18b)
+Odebrat závorku u a{0}	Klammern bei a{0} entfernen
+Odkaz odeslaný {0} je snímek dokumentu; od té doby se změnilo: {1}. Příjemce by viděl starší stav.	Der am {0} gesendete Link ist ein Schnappschuss des Dokuments; seitdem geändert: {1}. Der Empfänger würde einen älteren Stand sehen.
+Odkaz se vytvoří po potvrzení výše.	Der Link wird nach der Bestätigung oben erstellt.
+Odkaz ukazuje starší stav – vytvořit nový?	Der Link zeigt einen älteren Stand – neuen erstellen?
+PRACOVNÍ – neuvolněno pro výrobu, otevřené body: {0}	ARBEITSSTAND – nicht für die Fertigung freigegeben, offene Punkte: {0}
+PRACOVNÍ – otevřené body ({0}): {1}	ARBEITSSTAND – offene Punkte ({0}): {1}
+PRACOVNÍ – otevřené body {0}: {1}	ARBEITSSTAND – offene Punkte {0}: {1}
+Udělat pomocnou: a{0} do závorky	Hilfsmaß: a{0} in Klammern
+Vytvořit nový odkaz	Neuen Link erstellen
+Vytvoří nový odkaz z nynějšího stavu dokumentu	Erstellt einen neuen Link aus dem aktuellen Stand des Dokuments
+Závorka odebrána – kóta je funkční (R18a)	Klammern entfernt – das Maß ist ein Funktionsmaß (R18a)
+chybí plošky listu: {0}	Blattflächen fehlen: {0}
+chybí texty listu: {0}	Blatttexte fehlen: {0}
+chybí {0}: {1}	fehlt {0}: {1}
+chybí čáry listu: {0}	Blattlinien fehlen: {0}
+dokument „{0}“ se od sdílení změnil ({1}) – odkaz se sám neaktualizuje; vytvořte nový: sdílet	Dokument „{0}“ wurde seit der Freigabe geändert ({1}) – der Link aktualisiert sich nicht selbst; neuen erstellen: freigeben
+je funkční rozměr listu {0}	ist ein Funktionsmaß des Blatts {0}
+jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})	ein nicht funktionales Maß in Klammern setzen: zeichnung bearbeiten {0} hilfsmass=ja (oder löschen: zeichnung löschen {0})
+kontrola hotového výstupu (běží sama po každém výkres export): soubor se přečte ZPĚT a porovná s listem – počty kót, šipek, značek (drsnost, svar, zahloubení, hloubka, Ø, GD&T, základny, pozice), textů a tabulek, oříznutí mimo list, překryvy textů kót; rozdíl = ✗ drawing.output-mismatch s výpisem; se souborem ověří soubor z tohoto běhu nebo přiložený, bez souboru list vyexportuje do paměti; stav výstupu HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů, jinak PRACOVNÍ se seznamem bodů (a razítkem na listu)	Prüfung der fertigen Ausgabe (läuft nach jedem zeichnung export von selbst): die Datei wird ZURÜCKGELESEN und mit dem Blatt verglichen – Anzahl der Maße, Pfeile, Symbole (Rauheit, Schweißnaht, Senkung, Tiefe, Ø, GD&T, Bezüge, Positionen), Texte und Tabellen, Abschneiden außerhalb des Blatts, überlappende Maßtexte; jeder Unterschied = ✗ drawing.output-mismatch mit Auflistung; mit Datei wird eine Datei dieses Laufs oder eine angehängte geprüft, ohne Datei wird das Blatt in den Speicher exportiert; Ausgabestatus FERTIG für die Fertigung nur ohne ✗ und ohne offene Punkte, sonst ARBEITSSTAND mit der Liste der Punkte (und einem Stempel auf dem Blatt)
+kóta v závorce (100) = pomocná odvozená kóta (ISO 129-1, vlna 24 R18): funkční / tolerovaná kóta v závorce = ✗ drawing.dim-aux-functional (list agenta, export odmítnut), uzavřený řetězec kót bez pomocné kóty = ⚠ drawing.dim-chain-closed s návrhem, součet dílčích ≠ celková = ✗ drawing.dim-chain-conflict; „ne“ závorku odebere	Maß in Klammern (100) = abgeleitetes Hilfsmaß (ISO 129-1, Welle 24 R18): Funktions- / toleriertes Maß in Klammern = ✗ drawing.dim-aux-functional (Agentenblatt, Export abgelehnt), geschlossene Maßkette ohne Hilfsmaß = ⚠ drawing.dim-chain-closed mit Vorschlag, Summe der Teilmaße ≠ Gesamtmaß = ✗ drawing.dim-chain-conflict; „nein“ entfernt die Klammern
+list „{0}“ byl vydán ze starší revize modelu – shoda modelu a výkresu neověřena (výkres vydat)	Blatt „{0}“ wurde aus einer älteren Modellrevision freigegeben – Übereinstimmung von Modell und Zeichnung nicht geprüft (zeichnung freigeben)
+model není platné těleso – STEP by nebyl platný; ověřte „kontrola přesně“ a opravte model	das Modell ist kein gültiger Körper – STEP wäre nicht gültig; mit „prüfen genau“ prüfen und das Modell korrigieren
+model {0} → {1}	Modell {0} → {1}
+nese toleranci {0}	trägt die Toleranz {0}
+odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu	Klammern entfernen (zeichnung bearbeiten {0} hilfsmass=nein) und ein anderes, nicht funktionales Kettenglied in Klammern setzen
+opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie	überschriebenen Maßtext korrigieren (zeichnung bearbeiten {0} text=…) oder das Maß löschen – der Maßwert ergibt sich aus der Geometrie
+pozice	Positionen
+překryvy na listu: {0}	Überlappungen auf dem Blatt: {0}
+soubor nenese stav „PRACOVNÍ“, ač má list otevřené body – před předáním exportujte znovu (výkres export …)	die Datei trägt den Status „ARBEITSSTAND“ nicht, obwohl das Blatt offene Punkte hat – vor der Übergabe erneut exportieren (zeichnung export …)
+soubor neodpovídá listu: {0}	die Datei entspricht nicht dem Blatt: {0}
+soubor nese razítko „PRACOVNÍ“, list už otevřené body nemá – exportujte znovu (výkres export …)	die Datei trägt den Stempel „ARBEITSSTAND“, das Blatt hat keine offenen Punkte mehr – erneut exportieren (zeichnung export …)
+stránka {0} × {1} mm neodpovídá listu {2} × {3} mm	Seite {0} × {1} mm entspricht nicht dem Blatt {2} × {3} mm
+svar	Schweißnaht
+tabulka „{0}“ není v souboru celá	Tabelle „{0}“ ist in der Datei nicht vollständig
+text „{0}“ přesahuje list	Text „{0}“ ragt über das Blatt hinaus
+texty kót „{0}“ a „{1}“ se překrývají	Maßtexte „{0}“ und „{1}“ überlappen sich
+texty navíc: {0}	zusätzliche Texte: {0}
+texty {0}	Texte {0}
+výkres nemá nepředepsané tolerance	die Zeichnung hat keine Allgemeintoleranzen
+výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] ["soubor"]	zeichnung prüfen ausgabe [pdf|dxf|dwg|svg] [blatt N|alle|dokument] ["datei"]
+výkres ověřit výstup png	zeichnung prüfen ausgabe png
+výkres ověřit výstup: ZIP neobsahuje listy výkresu (DXF / DWG / SVG) – „{0}“	zeichnung prüfen ausgabe: das ZIP enthält keine Zeichnungsblätter (DXF / DWG / SVG) – „{0}“
+výkres ověřit výstup: formát {0} nemá kontrolu výstupu	zeichnung prüfen ausgabe: Format {0} hat keine Ausgabeprüfung
+výkres ověřit výstup: neznámý formát souboru „{0}“ – {1}	zeichnung prüfen ausgabe: unbekanntes Dateiformat „{0}“ – {1}
+výkres ověřit výstup: soubor „{0}“ není mezi soubory tohoto běhu ani přiloženými ({1}) – nejdřív „výkres export …“, nebo soubor přiložte	zeichnung prüfen ausgabe: Datei „{0}“ ist weder unter den Dateien dieses Laufs noch angehängt ({1}) – zuerst „zeichnung export …“ oder die Datei anhängen
+výkres ověřit výstup: za „{0}“ chybí číslo nebo název listu – {1}	zeichnung prüfen ausgabe: nach „{0}“ fehlt Blattnummer oder -name – {1}
+výkres upravit <id|popisek> odsazení=8 text="…" přípona="…" [hodnota=… základna=… výška=… posun="dx dy" pomocná=ano|ne]	zeichnung bearbeiten <id|beschriftung> versatz=8 text="…" suffix="…" [wert=… bezug=… höhe=… verschiebung="dx dy" hilfsmass=ja|nein]
+výkres upravit: pomocná=ano|ne (kóta v závorce – jen pomocná odvozená, ne funkční)	zeichnung bearbeiten: hilfsmass=ja|nein (Maß in Klammern – nur abgeleitetes Hilfsmaß, kein Funktionsmaß)
+výstup {0} neodpovídá listu (zpětné čtení): {1}	Ausgabe {0} entspricht nicht dem Blatt (Rücklesen): {1}
+výstup {0}: {1}	Ausgabe {0}: {1}
+{0} nejde přečíst zpět: {1}	{0} lässt sich nicht zurücklesen: {1}
+{0} neodpovídá listu (zpětné čtení): {1}	{0} entspricht nicht dem Blatt (Rücklesen): {1}
+{0} ověřeno zpětným čtením: {1}	{0} durch Rücklesen geprüft: {1}
+{0}: formát nejde přečíst zpět	{0}: das Format lässt sich nicht zurücklesen
+{0}: listů v souboru {1}, exportováno {2}	{0}: Blätter in der Datei {1}, exportiert {2}
+{0}: rastr nejde přečíst zpět – obsah neověřen (ověřte PDF / DXF / DWG / SVG)	{0}: ein Raster lässt sich nicht zurücklesen – Inhalt nicht geprüft (PDF / DXF / DWG / SVG prüfen)
+{0}{1}: v souboru {2}, na listu {3}	{0}{1}: in der Datei {2}, auf dem Blatt {3}
+údaje dokumentu	Dokumentdaten
+čáry / plošky mimo list: {0}	Linien / Flächen außerhalb des Blatts: {0}
+čáry {0}	Linien {0}
+Řetězce a závorky kót: v pořádku (závorka jen u pomocné kóty, žádný uzavřený řetězec)	Maßketten und Klammern: in Ordnung (Klammern nur bei Hilfsmaßen, keine geschlossene Kette)
+Řetězce a závorky kót: {0} nálezů	Maßketten und Klammern: {0} Befunde
+šipky / plošky {0}	Pfeile / Flächen {0}
+ℹ poslední sdílený odkaz	ℹ letzter freigegebener Link
+#!dynamic – klíče kódů (engine/codes.ts), DIM_*_KEY (drawing-issues.ts) a popisky počtů (drawing-outcheck.ts LABEL)
+výstup {0} neodpovídá listu (zpětné čtení) – export odmítnut: {1}	Ausgabe {0} entspricht nicht dem Blatt (Rücklesen) – Export abgelehnt: {1}
+kontrola výstupu: {0}	Ausgabeprüfung: {0}
+stav výstupu {0}	Ausgabestatus {0}
+odkaz ukazuje starší stav – {0}	der Link zeigt einen älteren Stand – {0}
+funkční kóta v závorce (R18a): {0} – funkční / tolerovaná kóta nesmí být pomocná; {1}	Funktionsmaß in Klammern (R18a): {0} – ein Funktions- / toleriertes Maß darf kein Hilfsmaß sein; {1}
+uzavřený řetězec kót bez pomocné kóty v závorce (R18b): {0} – {1}	geschlossene Maßkette ohne Hilfsmaß in Klammern (R18b): {0} – {1}
+rozporný řetězec kót (R18b): {0} – součet dílčích {1} ≠ {2}; {3}	widersprüchliche Maßkette (R18b): {0} – Summe der Teilmaße {1} ≠ {2}; {3}
+šipky	Pfeile
+popisy	Hinweise
+svary	Schweißnähte
+hloubky	Tiefen
+texty	Texte
+tabulky	Tabellen
+čáry	Linien
+razítko	Schriftfeld
+tabulka pružin	Federtabelle
+tabulka revizí	Änderungstabelle

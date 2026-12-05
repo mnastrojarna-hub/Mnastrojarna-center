@@ -15,7 +15,7 @@ import { dimensionGeometry, arrowParts, ordinateAxes, type DimGeom } from "./dim
 import { DIM_VARS, dimStyles, dimVarDef, findDimStyle, fmtDimAng, fmtDimLen, parseDimVar, resolveDimStyle } from "./dimstyle";
 import { surfaceParts, toleranceParts, tolerancePlain } from "./gdt";
 import { boxDist, cornersBox, mtextCorners, mtextExplode, mtextPlain, mtextPrims, placeMText, type MPlaced } from "./mtext";
-import { activeLoops, hatchArea, hatchLines, hatchSegments, inPoly, isSolidName, loopPolygon, type PatLine } from "./patterns";
+import { activeLoops, gradColor, hatchArea, hatchLines, hatchSegments, inPoly, isSolidName, loopPolygon, type PatLine } from "./patterns";
 import type { DDimension, DHatch, DLeader, DMText, DSurfSym, DTolerance } from "./types";
 import { partPrimsEntity } from "./parts";
 import { boolOf, colorRgb, compactPrims, fld, nonNeg, num, parsePt2, posNum, ptStr, readableAngle, rgbToHex, temp, unknownKey, inheritStyle } from "./util";
@@ -144,7 +144,7 @@ registerKind<"mtext">({
     [tr("Výška"), F.len(e.h)],
     [tr("Šířka rámečku"), e.w ? F.len(e.w) : tr("bez zalamování")],
     [tr("Natočení"), F.ang(e.rot ?? 0)],
-    [tr("Styl"), e.style ?? ctx.model.vars.textstyle],
+    [tr("Styl"), e.style ?? "Standard"],
     [tr("Připojení"), ATTACH_NAMES[(e.attach ?? 1) - 1] ?? "TL"],
     [tr("Řádkování"), String(e.lineSpacing ?? 1)],
     [tr("Řádků"), String(mtPlace(e, ctx).lay.glyphs.length ? mtextPlain(e.s).length : 0)],
@@ -156,7 +156,7 @@ registerKind<"mtext">({
     fld("h", tr("Výška"), F.len(e.h), "num"),
     fld("w", tr("Šířka rámečku"), F.len(e.w || 0), "num"),
     fld("rot", tr("Natočení"), F.ang(e.rot ?? 0), "angle"),
-    fld("style", tr("Styl"), e.style ?? ctx.model.vars.textstyle, "text"),
+    fld("style", tr("Styl"), e.style ?? "Standard", "text"),
     fld("attach", tr("Připojení (TL…BR)"), ATTACH_NAMES[(e.attach ?? 1) - 1] ?? "TL", "text"),
     fld("lineSpacing", tr("Řádkování"), e.lineSpacing ?? 1, "num"),
     fld("annotative", tr("Anotativní"), e.annotative ? 1 : 0, "bool"),
@@ -615,7 +615,7 @@ registerKind<"hatch">({
     const b = hatchCalc(e, ctx).box;
     if (!b) return null;
     const d = sub(q, [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]);
-    return { ...e, loops: e.loops.map((l) => ({ ...l, pts: l.pts.map((p) => add(p, d)) })), ...(e.origin ? { origin: add(e.origin, d) } : {}) };
+    return { ...e, loops: e.loops.map((l) => ({ ...l, pts: l.pts.map((p) => add(p, d)) })), ...(e.origin ? { origin: add(e.origin, d) } : {}), ...(e.seeds ? { seeds: e.seeds.map((p) => add(p, d)) } : {}) };
   },
   transform: (e, m) => {
     const k = xfUniform(m);
@@ -632,6 +632,7 @@ registerKind<"hatch">({
       scale: (e.scale || 1) * s,
       angle: ang(e.angle ?? 0),
       origin: xfPt(m, e.origin ?? [0, 0]),
+      ...(e.seeds ? { seeds: e.seeds.map((p) => xfPt(m, p)) } : {}),
       ...(e.gradient ? { gradient: { ...e.gradient, angle: ang(e.gradient.angle ?? 0) } } : {}),
       ...(pat ? { ext: { ...ext, pat } as DHatch["ext"] } : {}),
     };
@@ -725,8 +726,8 @@ export function setHatchField(e: DHatch, key: string, raw: string): DHatch {
     }
     case "color1":
     case "color2": {
-      const c = /^#|^\d+$/.test(t) ? (t.startsWith("#") ? t : Number(t)) : null;
-      if (c === null) throw new Error(tr("barva přechodu: číslo ACI nebo #rrggbb"));
+      const c = gradColor(t);
+      if (c === null) throw new Error(tr("barva přechodu „{0}“ je neplatná – zadejte číslo ACI 1–255 nebo #rrggbb (např. #3366CC)", t.trim()));
       const g = e.gradient ?? { name: "LINEAR", color1: 5 };
       return { ...e, gradient: { ...g, [key]: c } };
     }
@@ -772,7 +773,7 @@ registerKind<"tolerance">({
     fld("p", tr("Bod vložení"), ptStr(e.p), "pt"),
     fld("h", tr("Výška textu"), F.len(e.h), "num"),
     fld("rot", tr("Natočení"), F.ang(e.rot ?? 0), "angle"),
-    fld("style", tr("Styl"), e.style ?? ctx.model.vars.textstyle, "text"),
+    fld("style", tr("Styl"), e.style ?? "Standard", "text"),
     fld("annotative", tr("Anotativní"), e.annotative ? 1 : 0, "bool"),
   ],
   setField: (e, key, raw, ctx) => {

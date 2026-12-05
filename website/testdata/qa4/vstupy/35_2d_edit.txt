@@ -1,0 +1,24 @@
+2d nový TX4_2D_Edit
+2d čára 0,0 100,0
+2d čára 30,-10 30,10
+2d čára 70,-10 70,10
+2d oříznout řezné-hrany e2 e3 e1@50,0
+2d čára 10,40 20,40
+2d čára 30,35 30,45
+2d prodloužit hraniční-hrany e6 e5@20,40
+2d prodloužení delta 3 e2@30,10
+2d přerušit e3 první 70,-5 70,3
+2d křivka 50,50 80,50 80,70 50,70 uzavřít
+2d zkosit vzdálenost 2 2 křivka e8
+2d upravit-křivku e8 šířka 0.5
+2d spline 90,10 95,20 105,30 110,10
+2d upravit-spline e9 posunout-bod 2 96,19
+2d čára 0,60 10,60
+2d čára 10,60 20,60
+2d spojit e10 e11
+2d rozložit e8
+2d čára 0,80 25,80
+2d čára 0,80 25,80
+2d odstranit-duplicity vše
+2d rozsah
+2d stav

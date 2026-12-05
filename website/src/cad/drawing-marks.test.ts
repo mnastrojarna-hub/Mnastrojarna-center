@@ -41,7 +41,7 @@ describe("listy: nový, přepnout, přejmenovat, smazat – příkazy pracují s
     expect(opts(doc, 0).sheet).toBe("A3");
     expect(opts(doc, 1)).toMatchObject({ sheet: "A4", orientation: "portrait" });
     expect(meta(doc, 1).edges).toBe("srazit 0,3");
-    expect(meta(doc, 0).edges).toBeUndefined();
+    expect(meta(doc, 0).edges).toBe("ISO 13715 -0,3"); // R9a (vlna 24): výchozí hrany z Nastavení
     // vlna 23 (R5): poznámka agenta na listu 2 = ✗ drawing.notes-sheet (volný text jen na listu 1)
     await expect(run(doc, 'výkres poznámka "jen list 2"')).rejects.toThrow(/poznámky mimo hlavní list/);
     expect(activeSheetIndex(doc)).toBe(1);

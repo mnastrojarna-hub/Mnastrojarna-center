@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hasTranslation } from "./i18n";
-import { DEFAULT_SETTINGS, DEFAULT_SHORTCUTS, DEFAULT_SKETCH_SHORTCUTS, SHORTCUT_GROUPS, defaultShortcut, exportSettings, importSettings, keyCombo, shortcutOf, sketchShortcutAction, withDefaultShortcuts, type Settings } from "./settings";
+import { DEFAULT_SETTINGS, DEFAULT_SHORTCUTS, DEFAULT_SKETCH_SHORTCUTS, SHORTCUT_GROUPS, SHORTCUT_LABELS as SHORTCUT_LABELS_SRC, defaultShortcut, exportSettings, importSettings, keyCombo, shortcutOf, sketchShortcutAction, withDefaultShortcuts, type Settings } from "./settings";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -15,8 +15,8 @@ function sourceMap(file: string, name: string): Record<string, string> {
   const block = src.slice(start, src.indexOf("\n};", start));
   return Object.fromEntries([...block.matchAll(/^\s*"?([\w.]+)"?: "([^"]+)",?$/gm)].map((m) => [m[1], m[2]]));
 }
-/** popisky příkazů v Nastavení → Klávesové zkratky */
-const SHORTCUT_LABELS = sourceMap("settings-dialog.tsx", "SHORTCUT_LABELS");
+/** popisky příkazů v Nastavení → Klávesové zkratky (vlna 24 r4: v settings.ts – čte je i příkaz `nastavení zkratka`) */
+const SHORTCUT_LABELS = SHORTCUT_LABELS_SRC;
 /** příkaz skici → nástroj skicáře */
 const SKETCH_SHORTCUT_TOOLS = sourceMap("sketcher.tsx", "SKETCH_SHORTCUT_TOOLS");
 
@@ -135,7 +135,9 @@ describe("zkratky skici – vyhodnocení stisku (sketchShortcutAction)", () => {
   });
   it("keyCombo z události klávesnice dává tvar, který sketchShortcutAction očekává", () => {
     expect(keyCombo(key("l"))).toBe("L");
-    expect(keyCombo(key("L", { shiftKey: true }))).toBe("L"); // Shift u písmen se nepočítá
+    // vlna 24 (B53): Shift u písmene se zaznamená; samotné Shift+L ve skice dál spustí Úsečku (L)
+    expect(keyCombo(key("L", { shiftKey: true }))).toBe("Shift+L");
+    expect(sketchShortcutAction(all, keyCombo(key("L", { shiftKey: true })))).toBe("sketch.line");
     expect(sketchShortcutAction(all, keyCombo(key("l")))).toBe("sketch.line");
     expect(keyCombo(key("r", { altKey: true }))).toBe("Alt+R");
     expect(sketchShortcutAction({ ...all, "sketch.rect": "Alt+R" }, keyCombo(key("r", { altKey: true })))).toBe("sketch.rect");

@@ -190,3 +190,19 @@ describe("CSV pro účetní", () => {
     expect(csvDate(null)).toBe("");
   });
 });
+
+import { parsePayFilter as _parsePay, matchesPayFilter as _matchesPay } from "./model";
+describe("filtr úhrady Faktur vydaných (3. 12.)", () => {
+  const it2 = (state: string) => ({ payment: { state } }) as unknown as Parameters<typeof _matchesPay>[0];
+  it("parsePayFilter", () => {
+    expect(_parsePay("zaplacene")).toBe("zaplacene");
+    expect(_parsePay("nesmysl")).toBe("vse");
+  });
+  it("nezaplacené zahrnuje částečně a po splatnosti", () => {
+    expect(_matchesPay(it2("castecne"), "nezaplacene")).toBe(true);
+    expect(_matchesPay(it2("po_splatnosti"), "nezaplacene")).toBe(true);
+    expect(_matchesPay(it2("zaplaceno"), "nezaplacene")).toBe(false);
+    expect(_matchesPay(it2("zaplaceno"), "zaplacene")).toBe(true);
+    expect(_matchesPay(it2("nezaplaceno"), "po_splatnosti")).toBe(false);
+  });
+});

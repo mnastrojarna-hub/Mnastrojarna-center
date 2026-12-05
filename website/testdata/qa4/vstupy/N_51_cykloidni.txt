@@ -1,0 +1,4 @@
+nový díl TX4_CykloidniOzubenec
+kolo cykloidní m 1 z 60 protikolo 8
+kolo tabulka
+kontrola přesně

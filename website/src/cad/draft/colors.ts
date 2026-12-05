@@ -85,6 +85,17 @@ const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,
  * Barva ze zadání textem: „ByLayer“ / „dlehladiny“ / „vonlayer“, „ByBlock“ / „dlebloku“ / „vonblock“, číslo ACI 1–255,
  * název (červená / red / rot…), „#rrggbb“ nebo „r,g,b“. Neplatné → null.
  */
+/**
+ * U95: zápis pravé barvy v poli výběru barvy – #RRGGBB, zkrácené #RGB (rozšíří se jako v náhledu) nebo RRGGBB bez „#“;
+ * vrací normalizované „#rrggbb“, jinak null (pole ukáže požadovaný tvar).
+ */
+export function parseHexInput(raw: string): string | null {
+  const t = raw.trim().toLowerCase().replace(/^#/, "");
+  if (/^[0-9a-f]{6}$/.test(t)) return `#${t}`;
+  if (/^[0-9a-f]{3}$/.test(t)) return `#${[...t].map((ch) => ch + ch).join("")}`;
+  return null;
+}
+
 export function parseColor(raw: string): DraftColor | null {
   const t = fold(raw.trim()).replace(/[\s_-]/g, "");
   if (!t) return null;

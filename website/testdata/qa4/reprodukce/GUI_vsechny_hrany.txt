@@ -1,0 +1,11 @@
+				2052 text 60,0  ×  40,0  ×  20,0  mm V  48,0 cm³ Ocel 0,377 kg
+				2053 button platné · rychlá kontrola, Help: Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně) – totéž jako „kontrola přesně“ v konzoli.
+				2401 text field (settable) Description: Poloměr, Value: 3
+				2405 text field (settable) Description: Setback (od vrcholu podél hran), Value: 6
+			156 text » Zaoblí/srazí se všechny hrany · Enter = OK, Esc = Storno
+——
+				2052 text 60,0  ×  40,0  ×  20,0  mm V  47,1 cm³ Ocel 0,370 kg
+				2053 button platné · rychlá kontrola, Help: Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně) – totéž jako „kontrola přesně“ v konzoli.
+——
+				2052 text 60,0  ×  40,0  ×  20,0  mm V  47,1 cm³ Ocel 0,370 kg
+				2053 button NEPLATNÉ · přesná kontrola (2 ploch), Help: přesná kontrola platnosti (BRepCheck přesnou metodou) – NEPLATNÉ: 2 z 26 ploch má vadu (křivka hrany mimo plochu v toleranci, drát nebo orientace) – jiný CAD může těleso odmítnout; opravte prvek, po kterém vada vznikla

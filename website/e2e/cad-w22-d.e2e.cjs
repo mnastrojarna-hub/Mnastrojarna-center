@@ -3,6 +3,8 @@
 //    (data-copy-stale), Kusovník upozornění (data-bom-note="stale"); tlačítko „Obnovit z dílu“ (data-refresh-btn) = týž
 //    příkaz `sestava obnovit` – pak kusovník i CSV nesou DA-001 / 1.2379 a upozornění zmizí;
 //  - kolo 7: přepočítat vše s kolizí (⚠, ne ✓), materiál po označení jiné třídy (⚠), Kusovník → Výrobní dokumentace (data-part-drawings)
+//  - kolo 7b: zastaralá pohybová studie v panelu Výstupy (data-outputs-item), strom → Označit profil jako funkční, kontrola kót →
+//    Dohledat podle geometrie (data-dim-refind)
 //  - 19: výběr „Druh v kusovníku“ (data-supply-select) → nakupovaný; Katalogové číslo; Kusovník v oddílech
 //    (data-bom-section make/standard/buy), normálie s třídou 12.9 a kolík s m6; text v konzoli dává totéž.
 //  - D2 (bod 20, výkresy a výstupy): vydaný list nese revizi modelu (odznak rev. A na záložce listu, data-sheet-issued),
@@ -24,7 +26,13 @@
 //    vypíše šablonu; nový díl: výběr šablony (data-title-tpl-select) → razítko s firmou a nástrojářskou šablonou.
 // Spuštění (fáze 2): bin/e2e-run <worktree>/website 3534 <out> cad-w22-d   (E2E_BASE nastaví e2e-run)
 const { chromium } = require('playwright');
-const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
+// W22-e2e-d (vlna 24 kolo 3): každý konec s kódem 1 musí mít řádek FAIL – počítadla, souhrn na konci a zachycení
+// nezachycených výjimek / odmítnutí (dřív proces skončil kódem 1 jen se stackem na stderr, bez řádku FAIL)
+const tally = { ok: 0, fail: 0 };
+const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (c) tally.ok++; else { tally.fail++; process.exitCode = 1; } };
+process.on('unhandledRejection', (e) => ok(false, 'nezachycené odmítnutí: ' + (e && e.stack ? e.stack : e)));
+process.on('uncaughtException', (e) => ok(false, 'nezachycená výjimka: ' + (e && e.stack ? e.stack : e)));
+process.on('exit', (code) => console.log(`SOUHRN cad-w22-d: ${tally.ok} ok, ${tally.fail} FAIL, kód ${code}`));
 const BASE = (process.env.E2E_BASE || 'http://localhost:3534').replace(/\/$/, '');
 const CAD = BASE + '/cad';
 const NO_GL = ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--disable-gpu'];
@@ -93,8 +101,10 @@ async function scenario(args, label) {
   ok((await p.locator('[data-bom-note="stale"]').count()) >= 1, `${label}: okno Kusovník – upozornění na zastaralou kopii`);
   // kolo 6 (22g, recenze): text upozornění v okně = text příkazu `kusovník` – u Desky A rada obnovit, ne „materiál … v dílu“
   const bomNotes = (await p.locator('[data-bom-note]').allInnerTexts().catch(() => [])).join('\n');
-  ok(/Deska A: v kusovníku chybí číslo DA-001, materiál 1\.2379 – díl v záložce je má, kopie v sestavě je starší: sestava obnovit #1/.test(bomNotes) && !/Deska A[^\n]*– materiál 1\.2379 v dílu/.test(bomNotes) && !/bez čísla výkresu: Deska A/.test(bomNotes), `${label}: okno Kusovník – u starší kopie rada „sestava obnovit #1“ (ne „materiál 1.2379 v dílu“) – ` + bomNotes.replace(/\n/g, ' ¦ ').slice(0, 400));
-  ok(/vyráběné díly bez označení materiálu \(jen třída\): Přidržovač – materiál 1\.2379 v dílu/.test(bomNotes), `${label}: okno Kusovník – Přidržovač (bez materiálu v dílu) dál s radou doplnit v dílu`);
+  // vlna 24 kolo 3 (B10d, Q-X7): okno Kusovník radí tlačítka GUI („Obnovit z dílů“, „Analýza › Hmotnost › Materiál“), ne textové
+  // příkazy (`sestava obnovit #1`, „materiál 1.2379 v dílu“) – textový `kusovník` dál radí příkazy
+  ok(/komponenta „Deska A“ je starší než díl „Deska A“ v záložce \([^)]*číslo[^)]*materiál[^)]*\) – obnovit: tlačítko „Obnovit z dílů“/.test(bomNotes) && !/Deska A[^\n]*– (materiál 1\.2379 v dílu|v dílu zvolte materiál)/.test(bomNotes) && !/bez čísla výkresu: Deska A/.test(bomNotes), `${label}: okno Kusovník – u starší kopie rada „Obnovit z dílů“ (ne „materiál … v dílu“) – ` + bomNotes.replace(/\n/g, ' ¦ ').slice(0, 400));
+  ok(/vyráběné díly bez označení materiálu \(jen třída\): Přidržovač – v dílu zvolte materiál s označením \(Analýza › Hmotnost › Materiál\)/.test(bomNotes), `${label}: okno Kusovník – Přidržovač (bez materiálu v dílu) dál s radou doplnit v dílu`);
   await closeModal();
   await p.locator('[data-refresh-btn="all"]').first().click();
   await p.waitForTimeout(2500);
@@ -203,17 +213,19 @@ async function scenario(args, label) {
   await p.keyboard.press('Escape').catch(() => {});
   await openConsole();
   log = await run('záložka "Deska K"\nvýkres smazat vše\nvýkres kóta vodorovně pohled horní 0 0 100 0\nvýkres kóta svisle pohled horní 0 0 0 60\nvýkres kóta svisle pohled přední 0 0 0 20\nvýkres kóta vodorovně pohled horní 35 20 65 20\nvýkres kóta průměr pohled horní střed 15 15 r 4\nvýkres stav');
-  ok(/drawing\.dims-incomplete|kóty neúplné/.test(log) && /polohy 0\/6/.test(log) && /na listu 1× z 2×/.test(log), `${label}: text – ⚠ kóty neúplné, polohy 0/6, Ø8 1× z 2×`);
+  // vlna 24 (R8, stopa f): kontrola z tělesa – polohy 4 děr (X, Y) a 4 stěn výřezu po nástroji (X 35 / 65, Y 20 / 40) = 0/8
+  // (dřív z historie: polohy děr a poloha Kvádru 2 = 0/6)
+  ok(/drawing\.dims-incomplete|kóty neúplné/.test(log) && /polohy 0\/8/.test(log) && /na listu 1× z 2×/.test(log), `${label}: text – ✗ kóty neúplné, polohy 0/8, Ø8 1× z 2×`);
   await run('výkres');
   await closeConsole();
   await p.getByRole('button', { name: /Kontrola kót/ }).first().click().catch(() => {});
   const dc2 = p.locator('[data-dim-check]').first();
   await dc2.waitFor({ timeout: 30000 }).catch(() => {});
-  ok((await dc2.getAttribute('data-dim-incomplete').catch(() => '')) === '1' && (await dc2.getAttribute('data-dim-pos').catch(() => '')) === '0/6', `${label}: panel – chybí polohy (0/6)`);
+  ok((await dc2.getAttribute('data-dim-incomplete').catch(() => '')) === '1' && (await dc2.getAttribute('data-dim-pos').catch(() => '')) === '0/8', `${label}: panel – chybí polohy (0/8)`);
   const addHole = p.locator('[data-dim-add^="holepos:"]').first();
   await addHole.click().catch(() => {});
   await p.waitForTimeout(1200);
-  ok((await p.locator('[data-dim-check]').first().getAttribute('data-dim-pos').catch(() => '')) === '1/6', `${label}: Přidat kótu u polohy díry → polohy 1/6`);
+  ok((await p.locator('[data-dim-check]').first().getAttribute('data-dim-pos').catch(() => '')) === '1/8', `${label}: Přidat kótu u polohy díry → polohy 1/8`);
   await p.locator('[data-dim-add-all]').first().click().catch(() => {});
   await p.waitForTimeout(1500);
   ok((await p.locator('[data-dim-check]').first().getAttribute('data-dim-incomplete').catch(() => '')) === '0', `${label}: Přidat všechny navržené kóty → nic nechybí`);
@@ -332,7 +344,10 @@ async function scenario(args, label) {
   await p.keyboard.press('Escape').catch(() => {});
   await openConsole();
   log = await run('nový díl "Deska R"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nvýkres kóta vodorovně pohled přední 0 10 60 10 odsazení 10');
-  ok(/✓ výkres: list „List 1“ vyhodnocen bez nálezů/.test(log), `${label}: kolo 3 – ruční kóta 60 na listu, list bez nálezů`);
+  // vlna 24, kolo 6 (vd1 – R18d, záměrná změna): ruční 60 vedle vygenerované 60 téže hrany je duplicitní kóta (ISO 129-1) –
+  // jediný nález listu je ⚠ duplicitní kóta (dřív „✓ bez nálezů“ i s „Duplicity (1)“ ve stavu; viz w22/greens-d.test.ts)
+  const other3 = log.split('\n').filter((l) => /^\s*[⚠✗]/.test(l) && !/duplicitní kóta/.test(l));
+  ok(/duplicitní kóta \(ISO 129-1[^\n]*60 = [^\n]*60/.test(log) && !other3.length && !/vyhodnocen bez nálezů/.test(log), `${label}: kolo 3 – ruční kóta 60 na listu, jediný nález ⚠ duplicitní kóta (R18d)` + (other3[0] ? ' – ' + other3[0] : ''));
   log = await run('záložka "Deska R"\nupravit "Kvádr 1" size=30;40;10\nvýkres stav');
   ok(/drawing\.dim-detached|neodpovídají geometrii/.test(log) && /30 \(zadáno 60\) \* ⚠/.test(log) && !/vyhodnocen bez nálezů/.test(log), `${label}: kolo 3 – po změně ⚠ odpojená kóta, žádné „bez nálezů“ – ` + line(log, /zadáno 60/));
   await run('výkres');
@@ -430,7 +445,10 @@ async function scenario(args, label) {
   await pdBtn.waitFor({ timeout: 20000 }).catch(() => {});
   ok((await pdBtn.count()) === 1, `${label}: kolo 7 – okno Kusovník: tlačítko „Výrobní dokumentace“`);
   await pdBtn.click().catch(() => {});
-  await p.waitForFunction(() => /Výkresy dílů sestavy/.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {});
+  // vlna 24 (Q-U11): nejdřív plán (co se založí / vynechá), pak „Založit výkresy“
+  const goBtn = p.locator('[data-part-drawings-go]').first();
+  if (await goBtn.waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false)) await goBtn.click().catch(() => {});
+  await p.waitForFunction(() => /Výkresy dílů sestavy/.test(document.body.innerText) && /– list „/.test(document.body.innerText), null, { timeout: 120000 }).catch(() => {});
   const flashText = await p.evaluate(() => document.body.innerText);
   ok(/Výkresy dílů sestavy „Nástroj V“/.test(flashText) && /Deska V – list „List 1“/.test(flashText), `${label}: kolo 7 – Výrobní dokumentace založí list dílu – ` + line(flashText, /Deska V – list/));
   await closeModal();
@@ -439,6 +457,53 @@ async function scenario(args, label) {
   log = await run('záložka "Deska V"\nvýkres výkresy\nzáložka "Nástroj V"\nvýkresy dílů');
   ok(/List 1/.test(log) && /Výkres už mají \(1\)/.test(log) && !/Založeno/.test(log.split('Výkresy dílů sestavy').pop() || ''), `${label}: kolo 7 – díl má list, opakování nic nezaloží – ` + line(log, /Výkres už mají/));
   await closeConsole();
+
+  // ── kolo 7b: pohybová studie v zastaralých výstupech (bod 20), funkční profil a dohledání plochy v GUI (bod 18) ──
+  await openConsole();
+  log = await run('nový díl "Deska Q"\nkvádr 60 40 10\nnový díl "Přidržovač Q"\nkvádr 10 10 10\nnová sestava "Sestava Q"\nvložit "Deska Q" ukotvit\nvložit "Přidržovač Q" v 40 10 30\nsestava vazba vzdálenost "Přidržovač Q" spodní "Deska Q" horní hodnota 20\npohyb motor lineární vazba 1 20..5 kroky 5 kolize\npohyb spustit\nzáložka "Deska Q"\nupravit "Kvádr 1" size=70;40;10\nzáložka "Sestava Q"\nsestava obnovit vše\nvýstupy');
+  ok(!/Zastaralé výstupy: žádné/.test(log) && /⚠ pohybová studie – výsledek neplatí – od výpočtu se změnilo/.test(log), `${label}: kolo 7b – výstupy: pohybová studie po změně dílu zastaralá – ` + line(log, /pohybová studie –/));
+  await closeConsole();
+  const och = p.locator('[data-outputs-chip]').first();
+  await och.waitFor({ timeout: 30000 }).catch(() => {});
+  ok(Number(await och.getAttribute('data-outputs-chip').catch(() => '0')) >= 1, `${label}: kolo 7b – odznak Zastaralé výstupy u sestavy se zastaralou studií`);
+  // panel může být otevřený z dřívějšího kroku (stav komponenty přežije přepnutí záložky) – klik by ho zavřel
+  if ((await p.locator('[data-outputs-panel]').count()) === 0) await och.click().catch(() => {});
+  const oMot = p.locator('[data-outputs-item="analysis"]', { hasText: /pohybová studie/ }).first();
+  await oMot.waitFor({ timeout: 20000 }).catch(() => {});
+  ok((await oMot.count()) === 1, `${label}: kolo 7b – panel Výstupy: položka „pohybová studie“ (A1 staleResults + sonda pohybu)`);
+  await openConsole();
+  log = await run('pohyb spustit');
+  await closeConsole();
+  await p.waitForFunction(() => ![...document.querySelectorAll('[data-outputs-item="analysis"]')].some((e) => /pohybová studie/.test(e.textContent || '')), null, { timeout: 60000 }).catch(() => {});
+  ok((await p.locator('[data-outputs-item="analysis"]', { hasText: /pohybová studie/ }).count()) === 0, `${label}: kolo 7b – po „pohyb spustit“ položka zmizí (panel sleduje úložiště studií)`);
+  await openConsole();
+  await run('nový díl "Deska R"\nkvádr 100 60 20\nskica XY 20\nobdélník 30 20 v 50 30\nvysunout 5 odebrat');
+  await closeConsole();
+  const skRow = p.locator('[data-feature-name="Skica 1"]').first();
+  await skRow.waitFor({ timeout: 30000 }).catch(() => {});
+  await skRow.click({ button: 'right' }).catch(() => {});
+  const profItem = p.getByText('Označit profil jako funkční', { exact: true }).first();
+  await profItem.waitFor({ timeout: 10000 }).catch(() => {});
+  ok((await profItem.count()) === 1, `${label}: kolo 7b – strom prvků: pravé tlačítko na skicu → „Označit profil jako funkční“`);
+  await profItem.click().catch(() => {});
+  await p.waitForTimeout(1500);
+  await openConsole();
+  log = await run('záložka "Deska R"\nfunkční');
+  ok(/f1 funkční profil Skica 1/.test(log), `${label}: kolo 7b – profil označen jako celek (stejný příkaz jako text) – ` + line(log, /profil Skica 1/));
+  log = await run('funkční F2 ±0,02\nvýkres A4\nupravit "Kvádr 1" position=5;0;0');
+  await run('výkres');
+  await closeConsole();
+  const chk2 = p.getByRole('button', { name: /Kontrola kót/ }).first();
+  await chk2.waitFor({ timeout: 60000 }).catch(() => {});
+  await chk2.click().catch(() => {});
+  const refBtn = p.locator('[data-dim-refind]').first();
+  await refBtn.waitFor({ timeout: 30000 }).catch(() => {});
+  ok(Number(await p.locator('[data-dim-marks-stale]').first().getAttribute('data-dim-marks-stale').catch(() => '0')) >= 1 && (await refBtn.count()) === 1, `${label}: kolo 7b – kontrola kót: označená plocha ze starší revize + tlačítko „Dohledat podle geometrie“`);
+  await refBtn.click().catch(() => {});
+  await p.waitForFunction(() => /dohledáno \d+, nedohledáno \d+|nic k dohledání/.test(document.body.innerText), null, { timeout: 60000 }).catch(() => {});
+  const ft = await p.evaluate(() => document.body.innerText);
+  ok(/dohledáno \d+, nedohledáno \d+|nic k dohledání/.test(ft), `${label}: kolo 7b – Dohledat podle geometrie spustí funkční dohledat – ` + line(ft, /dohledáno|nic k dohledání/));
+  await p.keyboard.press('Escape').catch(() => {});
 
   ok(errs.length === 0, `${label}: bez chyb stránky ${errs.slice(0, 2).join(' | ')}`);
   await b.close();

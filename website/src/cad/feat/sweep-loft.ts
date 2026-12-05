@@ -15,7 +15,7 @@
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { applyMode, combine, needSketch, planeOf, profileSketch, sketchPathWire, sketchWires } from "../build";
-import { pointOf, resolveDirection, V, type ResolveCtx } from "../ref-resolve";
+import { pointOf, resolveDirection, resolveRef, V, type ResolveCtx } from "../ref-resolve";
 import type { Thin } from "../refs";
 import type { Feature, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
@@ -31,7 +31,7 @@ export type PWire = { wire: r.Wire; depth: number; area: number };
 /** Rámec řezu: bod na dráze, tečna, normála (osa X profilu), délkový parametr 0–1. */
 export type Frame = { p: Vec3; t: Vec3; n: Vec3; s: number };
 
-const rctx = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+const rctx = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 const vt = (v: r.Vector): Vec3 => [v.x, v.y, v.z];
 const EPS = 1e-9;
 
@@ -284,6 +284,12 @@ function condShift(rc: ResolveCtx, sk: SketchF, section: r.Wire, toward: Vec3, c
   if (!cond || cond === "none") return null;
   const pl = planeOf(sk.plane);
   const normal = vt(pl.zDir);
+  // TV-005: „Normála plochy“ u válcové / kuželové plochy dávala osu (jako +Z), ne normálu pláště – směr náběhu by tiše neodpovídal
+  // výběru. Normála pláště není jeden směr, proto se takové zadání srozumitelně odmítne (osa válce = volba Podél hrany / osy válce).
+  if (cond === "direction" && dir?.kind === "faceNormal") {
+    const g = resolveRef(rc, dir.ref);
+    if (g.radius !== undefined) throw new Error(tr("Směr náběhu šablonování: normála plochy „{0}“ (R {1} mm) není jeden směr – v každém bodě pláště je jiná. Zvolte rovinnou plochu, hranu, tečnu křivky nebo vektor; osu válce zadejte volbou „Podél hrany / osy válce“.", g.kindLabel ?? tr("plocha"), Math.round(g.radius * 1000) / 1000));
+  }
   let d = cond === "direction" ? resolveDirection(rc, dir, { normal, xDir: vt(pl.xDir) }) : normal;
   const c = bboxCenter(section);
   const dist = V.len(V.sub(toward, c));
@@ -309,6 +315,9 @@ export function loftTool(f: LoftF, ctx: FeatCtx): Shape {
   const nHoles = sets[0].holes.length;
   const sameHoles = nHoles > 0 && sets.every((s) => s.holes.length === nHoles);
   let holes: r.Wire[][] = sameHoles ? Array.from({ length: nHoles }, (_, k) => sets.map((s) => s.holes[k])) : [];
+  // QA3-U158: rozdílný počet otvorů v profilech → otvory se vynechají; říct to přímo u výsledku (dřív jen v nápovědě)
+  if (!sameHoles && sets.some((s) => s.holes.length))
+    noteFeatureWarning(tr("Otvory vynechány – profily mají různý počet otvorů ({0}); výsledek je plný. Otvory se šablonují jen při stejném počtu ve všech profilech.", sks.map((sk, k) => `${sk.name}: ${sets[k].holes.length}`).join(", ")));
 
   // okrajové podmínky – pomocné řezy (aproximace tečného náběhu)
   if (!f.closed && sks.length >= 2) {

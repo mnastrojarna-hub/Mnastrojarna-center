@@ -216,7 +216,8 @@ export function makeKernelClient(t: KernelTransport) {
     generation: (): number => (inst ? generation : generation + 1),
     /** jazyk hlášek jádra a textů výkresu (cs / en / de) – nastaví se při startu a při přepnutí jazyka */
     setLang: (lang: CadLang) => call({ op: "lang", lang }),
-    build: (doc: CadDoc) => call({ op: "build", doc }),
+    /** `meshQuality` = Nastavení → Vzhled „Kvalita sítě“ (normální se neposílá) */
+    build: (doc: CadDoc, meshQuality?: "draft" | "normal" | "fine", o?: { light?: boolean }) => call({ op: "build", doc, ...(meshQuality === "draft" || meshQuality === "fine" ? { meshQuality } : {}), ...(o?.light ? { light: true } : {}) }),
     /** stavba bez sítě – jen výsledek prvků (přísný režim po každé operaci měnící geometrii, balík B4) */
     check: (doc: CadDoc) => call({ op: "check", doc }),
     /** sestaví dokument a v jednom kroku vrátí plochy a hrany pro výběr pravidlem (bez závodu s dalšími sestaveními) */
@@ -224,6 +225,8 @@ export function makeKernelClient(t: KernelTransport) {
     face: (index: number) => call({ op: "face", index }),
     /** geometrie + otisk odkazu nad aktuálním tělesem (pro formuláře a náhledy) */
     refInfo: (doc: CadDoc, ref: Ref) => call({ op: "refInfo", doc, ref }),
+    /** odkaz z živého náhledu → entita tělesa před upravovaným prvkem (`doc` oříznutý před prvek) – QA3-B10/B19 */
+    refRebase: (doc: CadDoc, ref: Ref, point?: [number, number, number]) => call({ op: "refRebase", doc, ref, point }),
     /** otisky výběru hran/ploch prvku nad tělesem před ním (`doc` oříznutý před prvek) – viz pick-sigs.ts `stampPicks` */
     pickSigs: (doc: CadDoc, feature: Feature) => call({ op: "pickSigs", doc, feature }),
     planeDef: (doc: CadDoc, def: PlaneDef) => call({ op: "planeDef", doc, def }),

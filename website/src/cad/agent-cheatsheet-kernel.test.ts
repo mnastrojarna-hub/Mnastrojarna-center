@@ -91,7 +91,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
   });
 
   /** ukázky za „Jinde:“ podle pořadí v taháku (stejné ve všech jazycích) – kontext česky (engine čte cs / en / de v každém běhu) */
-  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, undo: 8, contact: 9, rotary: 10, drawingBom: 11, shareDays: 12, stepLink: 13, compare: 14, reference: 15, refCheck: 16 } as const;
+  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, undo: 8, contact: 9, weld: 10, rotary: 11, drawingBom: 12, shareDays: 13, stepLink: 14, compare: 15, reference: 16, refInventory: 17, refControl: 18, refItem: 19, refCheck: 20, refSheets: 21 } as const;
 
   it.each(LANGS)(
     "%s: samostatné ukázky za „Jinde:“ fungují ve svém kontextu",
@@ -122,9 +122,12 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
         'vložit "Čep" v 25 30 12 jako "K48"',
         'sestava vazba souosost "K48" Ø20 "D1" Ø21',
         e[SAMPLE.contact],
+        e[SAMPLE.weld], // U12 (w24r4-ux2): značka svaru mezi dotýkajícími se komponentami
         e[SAMPLE.rotary],
-        "výkres A3 pohledy přední,iso",
+        "výkres A3 pohledy přední,horní,iso", // kolo 6 (R4O1-15, vědomě): list sestavy ukáže celkové rozměry ve všech třech osách
         e[SAMPLE.drawingBom],
+        // řetězec R12 končí výběrem hlavního listu (kolo 4, OPP2-21) – funguje i bez předlohy
+        e[SAMPLE.refSheets],
         e[SAMPLE.closeTab],
       ];
       try {
@@ -138,7 +141,8 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
       }
       // mimo zkoušku zůstávají jen ukázky, které potřebují něco mimo engine: historii předchozího běhu, úložiště odkazů
       // na síti a vstupní soubory zákazníka – jejich zápis hlídá rozbor (agent-cheatsheet.test.ts)
-      expect([SAMPLE.undo, SAMPLE.shareDays, SAMPLE.stepLink, SAMPLE.compare, SAMPLE.reference, SAMPLE.refCheck].map((i) => typeof e[i])).toEqual(Array(6).fill("string"));
+      const outside = [SAMPLE.undo, SAMPLE.shareDays, SAMPLE.stepLink, SAMPLE.compare, SAMPLE.reference, SAMPLE.refInventory, SAMPLE.refControl, SAMPLE.refItem, SAMPLE.refCheck];
+      expect(outside.map((i) => typeof e[i])).toEqual(Array(outside.length).fill("string"));
     },
     240_000,
   );

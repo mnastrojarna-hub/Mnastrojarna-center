@@ -1,0 +1,18 @@
+nový díl TX4_OdebraniPohledu
+kvádr 80 60 12 v -40 -30 0
+díra 12 skrz v 0 0 12
+výkres A3 na šířku pohledy přední,horní měřítko 1:2
+výkres detail přední v 0 6 poloměr 4 měřítko 2:1
+výkres pohled pomocný přední směr 1 1 1
+výkres stav
+výkres detail smazat A
+výkres pohled pomocný smazat B
+výkres stav
+výkres řez částečný přední body -8 2 8 2 8 10 -8 10 hloubka 4 křivka
+výkres stav
+výkres řez částečný smazat 1
+výkres stav
+výkres řez natočený horní body -25 0 0 0 15 22
+výkres stav
+výkres řez smazat B
+výkres stav

@@ -42,6 +42,15 @@ export type LastLink = {
   note?: string;
   /** co odkaz obsahuje (vlna 22, bod 16 – engine/share-content.ts) */
   content?: import("./share-content").ShareContent;
+  /** snímek dokumentu v okamžiku sdílení (vlna 24, R20 – cad/share-stale.ts): `odkaz` ho porovná s dokumentem */
+  snap?: import("../share-stale").ShareSnap;
+  /** běh, který odkaz vytvořil (konec běhu ohlásí odkaz, který změny běhu po sdílení předběhly) – jen v paměti */
+  run?: object;
+  /** vlastní úložiště: id a token ke smazání (`odkaz zneplatnit` – vlna 24, kolo 4, 2DSH-016) */
+  id?: string;
+  del?: string;
+  /** odkaz byl zneplatněn (`odkaz zneplatnit`) – další `odkaz kopírovat|zpráva…` ho nepředá */
+  revoked?: boolean;
 };
 let lastLink: LastLink | null = null;
 /** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mncad.share() */
@@ -49,6 +58,20 @@ export const rememberLink = (l: LastLink) => void (lastLink = l);
 export const lastShareLink = () => lastLink;
 /** zapomene poslední odkaz (testy) */
 export const forgetLastLink = () => void (lastLink = null);
+
+/**
+ * Konec běhu (R20): odkaz, který tento běh vytvořil, a dokument se po sdílení ještě změnil → ⚠ `share.stale` (odkaz
+ * ukazuje starší stav – odkaz je snímek a sám se neaktualizuje). Agent, který předá odkaz z protokolu, tak nepředá starý stav.
+ */
+export async function reportStaleLink(ctx: import("./ops/registry").OpCtx, doc: CadDoc): Promise<void> {
+  const l = lastLink;
+  if (!l?.snap || l.run !== ctx.report || l.name !== doc.name) return;
+  const { shareStaleText } = await import("../share-stale");
+  const t = shareStaleText(l.snap, doc);
+  if (!t || ctx.report.entries.some((x) => x.code === "share.stale")) return;
+  if (ctx.log) ctx.log.coded(null, "share.stale", { doc: doc.name, args: [t] });
+  else ctx.report.code("share.stale", { line: null, doc: doc.name, args: [t] });
+}
 
 /** odkaz pro protokol (řádek O, JSON `share`) */
 export const shareInfo = (l: Pick<LastLink, "url" | "mode" | "bytes" | "exp" | "note">): ShareInfo => ({

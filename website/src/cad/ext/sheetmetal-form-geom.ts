@@ -452,6 +452,54 @@ export function toolAxes(n: Vec3, rotationDeg: number): { u: Vec3; v: Vec3 } {
   return { u, v };
 }
 
+/**
+ * QA3-U37: bod umístění z referenčního bodu (vrchol, střed hrany / kružnice, bod skici… – asociativní odkaz) s odsazením
+ * `dx`, `dy` v globálních osách roviny plochy (u vodorovné plochy X, Y; u plochy kolmé na Y X, Z; kolmé na X Y, Z – stejně
+ * jako dvě čísla bodu umístění), promítnutý na rovinu plochy.
+ */
+export function refOffsetPoint(p: Vec3, o: Vec3, n: Vec3, dx: number, dy: number): Vec3 {
+  const k = [0, 1, 2].reduce((a, b) => (Math.abs(n[b]) > Math.abs(n[a]) ? b : a), 0);
+  const [i, j] = k === 0 ? [1, 2] : k === 1 ? [0, 2] : [0, 1];
+  const q: Vec3 = [p[0], p[1], p[2]];
+  q[i] += dx || 0;
+  q[j] += dy || 0;
+  return pointOnPlane(q, o, n);
+}
+
+/**
+ * Q-U04 (vlna 24, kolo 4): opakování tvaru v řadě / mřížce s roztečí po osách plochy (stejné osy jako odsazení od referenčního
+ * bodu: u vodorovné plochy X a Y, u plochy kolmé na Y X a Z, u plochy kolmé na X Y a Z). `count` × `pitch` po 1. ose,
+ * `count2` × `pitch2` po 2. ose; každý zadaný bod (i referenční) je první kus řady. Rozteč menší než stopa tvaru ohlásí stavba
+ * jako překryv nástrojů. Žádná tichá oprava: počet musí být celé číslo ≥ 1, rozteč nenulová, je-li kusů víc než jeden.
+ */
+export function repeatPoints(pts: Vec3[], o: Vec3, n: Vec3, d: { count?: unknown; pitch?: unknown; count2?: unknown; pitch2?: unknown }): Vec3[] {
+  const cnt = (v: unknown, what: string) => {
+    if (v === undefined || v === null || v === "") return 1;
+    const x = Number(v);
+    if (!Number.isInteger(x) || x < 1) throw new Error(tr("Opakování: {0} musí být celé číslo 1 nebo více (zadáno {1}).", what, String(v)));
+    if (x > 200) throw new Error(tr("Opakování: {0} je nejvýš 200 (zadáno {1}).", what, String(v)));
+    return x;
+  };
+  const n1 = cnt(d.count, tr("počet kusů"));
+  const n2 = cnt(d.count2, tr("počet řad"));
+  const p1 = Number(d.pitch ?? 0) || 0;
+  const p2 = Number(d.pitch2 ?? 0) || 0;
+  if (n1 > 1 && !p1) throw new Error(tr("Opakování: rozteč je 0 – všechny kusy by ležely na sobě. Zadejte rozteč."));
+  if (n2 > 1 && !p2) throw new Error(tr("Opakování: rozteč řad je 0 – zadejte rozteč řad."));
+  if (n1 === 1 && n2 === 1) return pts;
+  const out: Vec3[] = [];
+  for (const P of pts) for (let b = 0; b < n2; b++) for (let a = 0; a < n1; a++) out.push(refOffsetPoint(P, o, n, a * p1, b * p2));
+  return out;
+}
+
+/** Přibližná poloha odkazu bez jádra (rozvin v UI): souřadnice nebo střed otisku entity (vrchol, hrana, plocha). */
+export function refPointApprox(ref: unknown): Vec3 | null {
+  if (!ref || typeof ref !== "object") return null;
+  const r = ref as { kind?: string; p?: unknown; sig?: { c?: unknown } };
+  const v = r.kind === "xyz" ? r.p : r.sig?.c;
+  return Array.isArray(v) && v.length >= 3 && v.slice(0, 3).every((x) => typeof x === "number" && Number.isFinite(x)) ? [v[0], v[1], v[2]] : null;
+}
+
 /** Body umístění z dat: [[x, y], [x, y, z], …] nebo jeden bod [x, y] / [x, y, z]. */
 export function formPoints(v: unknown): number[][] {
   if (!Array.isArray(v) || !v.length) return [];

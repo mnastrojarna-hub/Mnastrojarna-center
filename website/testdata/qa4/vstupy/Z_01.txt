@@ -1,0 +1,5 @@
+2d nový TX4_ZoomZkouska
+2d obdélník 0,0 1000,600
+2d kružnice 100,100 20
+2d zoom rozsah
+2d stav

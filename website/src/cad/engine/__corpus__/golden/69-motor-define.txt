@@ -36,7 +36,7 @@ Pohybová studie: 4 kroky · 2 s · motory: lineární motor · ZDVIH „Přidr�
  ⚠ motion.conflict pohyb porušuje vazbu „ZDVIH Přidržovač → Deska A“ v kroku 1–4 (t = 0.5–2 s)
  ⚠ motion.conflict pohyb porušuje vazbu „motor 2: VEDENÍ Přidržovač → Vodítko“ v kroku 1–4 (t = 0.5–2 s)
 ⚠ řádek 26: motor 2 (VEDENÍ) pohání stejný stupeň volnosti „Přidržovač“ jako motor 1 (ZDVIH) – díl nemůže splnit oba motory najednou a výpočet je rozloží (motor na mezi / nesplněné vazby); smažte jeden motor, nebo je rozdělte do fází / časových oken
-⚠ řádek 26: motor 1 stojí na mezi v krocích 1–4 (t = 0.5–2 s): žádáno 49,913 → 27,15 mm, dosaženo 52,456 mm – brání: motor 2 (VEDENÍ) – tentýž stupeň volnosti; příčina: motor žádá hodnotu, kterou tvrdé podmínky (meze, dorazy, pevné vazby) nedovolí – díly stojí v poslední dosažitelné poloze (motor na mezi: stop; neplatné kroky místo zastavení: pohyb motor … na mezi chyba)
+⚠ řádek 26: motor 1 je v rozporu s jiným motorem v krocích 1–4 (t = 0.5–2 s): žádáno 49,913 → 27,15 mm, dosaženo 52,456 mm – rozpor: motor 2 (VEDENÍ) – tentýž stupeň volnosti; příčina: dva motory žádají tentýž stupeň volnosti různě – poloha dílů je KOMPROMIS obou požadavků (žádný motor nedosáhne své hodnoty), ne zastavení na mezi; motory dejte na různé stupně volnosti, rozdělte jim časová okna, nebo nastavte na mezi chyba (neplatné kroky)
 ✓ Kvádr 1 (box) · přidáno 100000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 3204,7 mm³ (3 % nástroje) · těleso platné
 ✓ Kvádr 2 (box) · přidáno 28800 mm³ · těleso platné

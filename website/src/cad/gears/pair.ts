@@ -46,6 +46,8 @@ const cylRows = (kind: "spur" | "helical" | "herringbone" | "internal"): GearRow
   alphaRow(),
   jnRow(),
   widthRow(20, kind === "herringbone" ? tr("šířka obou kol – šípová kola jsou stejně široká, aby se vrcholy šípů kryly") : tr("šířka kola 2; pastorek je o 0,5·m širší")),
+  // TG2-SOUKOLI-PRUVODCE (vlna 24, kolo 4): vlastní šířka pastorku – „Soukolí s tímto kolem“ zachová šířku zadaného kola
+  ...(kind === "herringbone" ? [] : [row("b1", tr("Šířka pastorku b₁"), "number", 0, tr("0 = o 0,5·m širší než kolo 2"), "basic", W(["b1", "šířka1"], ["b1", "width1"], ["b1", "breite1"]), { unit: "mm", min: 0, symbol: "b₁" })]),
   ...boreRows(),
 ];
 
@@ -78,7 +80,7 @@ export const PAIR_ROWS: Record<PairKind, GearRow[]> = {
     row("betaM1", tr("Střední úhel sklonu pastorku"), "number", 45, tr("úhel sklonu zubů pastorku ve středu šířky"), "teeth", W(["beta", "sklon"], ["beta", "spiral"], ["beta", "spiralwinkel"]), { unit: "°", min: 20, max: 55 }),
     handRow(tr("smysl stoupání pastorku (kolo má opačný)")),
     alphaRow(),
-    jnRow(),
+    { ...jnRow(), hint: tr("normálná boční vůle soukolí; 0 = automaticky ≈ 0,28·m_mn – nejmenší vůle, při které jmenovité boky ve výchozí poloze sestavy nemají průnik") },
     ...boreRows(),
   ],
   worm: [
@@ -274,6 +276,7 @@ function solveCyl(kind: "spur" | "helical" | "herringbone" | "internal", v: Gear
   if (!(z2 >= 5)) issues.push(err("z2", "z2", tr("Kolo 2 musí mít aspoň 5 zubů (zadejte z₂ nebo převod i).")));
   if (internal && z2 - z1 < 1) issues.push(err("z2", "int", tr("Věnec musí mít víc zubů než pastorek.")));
   if (!(b > 0)) issues.push(err("b", "b", tr("Šířka kola musí být kladná.")));
+  const b1 = kind === "herringbone" ? b : num(v.b1) > 0 ? num(v.b1) : b + 0.5 * m;
   const a0 = ((m / Math.cos(beta * DEG)) * (internal ? z2 - z1 : z1 + z2)) / 2;
   const awIn = num(v.a);
   if (awIn > 0 && Math.abs(awIn - a0) > 1.5 * m) issues.push(err("a", "a-range", tr("Osová vzdálenost {0} mm je příliš daleko od jmenovité {1} mm – posunutím profilu lze upravit nejvýš asi ±1,5·m.", nf(awIn, 3), nf(a0, 3))));
@@ -295,7 +298,7 @@ function solveCyl(kind: "spur" | "helical" | "herringbone" | "internal", v: Gear
   // vnitřní pastorek je čelní kolo (u šikmého vnitřního soukolí šikmé se stejným smyslem)
   const Kp = internal && beta > 0 ? KINDS.helical : K1;
   // šípová kola stejně široká: širší pastorek by měl vrchol šípu o 0,25·m výš než kolo a zuby by se v celé šířce protínaly
-  const w1 = wheel(Kp, { ...common, ...(internal && beta > 0 ? { beta } : {}), z: z1, x: r4(p.x1), k: r4(p.k), b: kind === "herringbone" ? b : b + 0.5 * m, bore: bore1, mateZ: z2, ...(Kp.kind !== "spur" ? { hand } : {}) }, tr("Pastorek"));
+  const w1 = wheel(Kp, { ...common, ...(internal && beta > 0 ? { beta } : {}), z: z1, x: r4(p.x1), k: r4(p.k), b: b1, bore: bore1, mateZ: z2, ...(Kp.kind !== "spur" ? { hand } : {}) }, tr("Pastorek"));
   const ring = (k2: number) => wheel(K2, { ...common, z: z2, x: r4(p.x2), k: r4(k2), b, ...(internal ? {} : { bore: bore2 }), mateZ: z1, ...(kind === "spur" ? {} : { hand: hand2 }) }, internal ? tr("Věnec") : tr("Kolo"));
   let w2 = ring(p.k2);
   // 2D kontrola záběru v poloze sestavy; v čelní rovině je boční vůle na stranu jₙ / (2·cos β_b)
@@ -400,7 +403,7 @@ function solveRack(v: GearData): PairResult {
   const rot = rotOf([[0, 0, -1], [-1, 0, 0], [0, 1, 0]]);
   const rows = [R("i", tr("Posuv hřebene na otáčku"), "", fix(Math.PI * d1), "mm"), R("d1", tr("Roztečný průměr pastorku"), "d", fix(d1), "mm"), R("p", tr("Rozteč podél hřebene"), "p", fix(pt, 4), "mm"), R("ah", tr("Výška osy pastorku nade dnem hřebene"), "", fix(at[2]), "mm"), R("L", tr("Délka hřebene"), "L", fix(n * pt), "mm"), R("jn", tr("Boční vůle"), "jₙ", fix(jn), "mm", "check")];
   if (!bore1) issues.push(noBore(1));
-  return done(issues, rows, [w1, w2], [{ at, rot }, { at: [0, 0, 0], rot: [0, 0, 0] }], { kind: "rack", module: r4(m / Math.cos(beta * DEG)), teeth: [z1, n], flip: false, faceA: boreFace(bore1), faceB: tr("spodní") }, asmName);
+  return done(issues, rows, [w1, w2], [{ at, rot }, { at: [0, 0, 0], rot: [0, 0, 0] }], { kind: "rack", module: m / Math.cos(beta * DEG), /* nezaokrouhlený čelní modul: posuv vazby = π·d₁ z tabulky (QA3-B07) */ teeth: [z1, n], flip: false, faceA: boreFace(bore1), faceB: tr("spodní") }, asmName);
 }
 
 // ---------------- kuželové, hypoidní, šnekové ----------------
@@ -448,7 +451,9 @@ function solveHypoid(v: GearData): PairResult {
   const asmName = tr("Hypoidní soukolí z{0}/z{1}", z1, z2);
   const pre = K.compute(K.read({ ...K.defaults(), ...base })) as { mean: { mmn: number; P: Vec3; apex1: Vec3; apex2: Vec3 } | null };
   if (!pre.mean) return fail(K.validate(K.read({ ...K.defaults(), ...base })).issues, asmName);
-  const jn = num(v.jn) > 0 ? num(v.jn) : 0.06 * pre.mean.mmn;
+  // B09 / PAIR-07 (kolo 2): automatická vůle hypoidu = nejmenší vůle, při které jmenovité (nesdružené) boky ve výchozí
+  // poloze sestavy nemají průnik (≈ 0,28·m_mn, ověřeno kontrolou kolizí). Zadaná menší vůle → ⚠ hypoid-clash níže.
+  const jn = num(v.jn) > 0 ? num(v.jn) : Math.ceil(0.28 * pre.mean.mmn * 100) / 100;
   const mk = (member: string, boreIn: number, label: string) => {
     const d0 = { ...K.defaults(), ...base, member, jn: r4(jn / 2) };
     const c = K.compute(K.read(d0)) as { geom: { rFront: number; de: number } | null };
@@ -475,6 +480,9 @@ function solveHypoid(v: GearData): PairResult {
   const yl: Vec3 = [zl[1] * xl[2] - zl[2] * xl[1], zl[2] * xl[0] - zl[0] * xl[2], zl[0] * xl[1] - zl[1] * xl[0]];
   const rows = [R("i", tr("Převod"), "u", fix(z2 / z1, 4), ""), R("E", tr("Přesazení os"), "E", fix(base.E), "mm"), R("mmn", tr("Střední normálný modul"), "m_mn", fix(mean.mmn, 4), "mm"), R("jn", tr("Boční vůle"), "jₙ", fix(jn), "mm", "check")];
   issues.push({ level: "info", code: "hypoid-approx", text: tr("Boky hypoidních zubů jsou jmenovité (nejsou sdružené) – mimo střední bod záběru čekejte několik setin mm mezery nebo přesahu.") });
+  // B09 / PAIR-07: z11/41 E25 β45° – při jₙ 0,3 průnik 6,1 mm³ (levé) / 3,2 mm³ (pravé), při 0,6 ještě 0,4 mm³, při 1,0 (0,27·m_mn) bez průniku
+  const jnFree = 0.28 * mean.mmn;
+  if (jn < jnFree) issues.push({ level: "warn", code: "hypoid-clash", key: "jn", text: tr("Při boční vůli {0} mm se jmenovité boky ve výchozí poloze sestavy mohou překrývat (kontrola kolizí najde průnik několika mm³) – pro sestavu bez průniku zadejte vůli aspoň {1} mm (≈ 0,28·m_mn).", fix(jn), fix(jnFree, 2)) });
   const b1 = num(w1.data.bore);
   const b2 = num(w2.data.bore);
   if (!b1) issues.push(noBore(1));
@@ -540,7 +548,7 @@ function solveCycloid(v: GearData): PairResult {
 function solveCycloDisc(v: GearData): PairResult {
   const K = KINDS.cyclodisc;
   const base = { N: int(v.N, 10), pinCircle: num(v.pinCircle, 60), pinD: num(v.pinD, 6), e: num(v.e, 1.5), b: num(v.b, 10) };
-  const asmName = tr("Cykloidní reduktor N{0}", base.N);
+  const asmName = tr("Cykloidní reduktor N={0}", base.N);
   const df = base.pinCircle - 2 * base.e - base.pinD;
   const centerD = num(v.centerD) > 0 ? num(v.centerD) : Math.max(0, Math.round(df / 3));
   const w1 = wheel(K, { ...base, part: "disc", centerD }, tr("Kotouč"));
@@ -591,13 +599,14 @@ function solveFlex(kind: "sprocket" | "pulley", v: GearData): PairResult {
 /** Vyřeší soukolí: kontrola, výsledné řádky, data obou kol, poloha v sestavě a vazba. */
 export function solvePair(input: PairInput): PairResult {
   // chybějící řádky = výchozí hodnoty tabulky soukolí (prázdné z₂ při zadaném převodu i řeší `teeth2`)
-  const v: GearData = { ...pairDefaults(input.kind), ...(input.values ?? {}) };
+  const given: GearData = input.values ?? {};
+  const v: GearData = { ...pairDefaults(input.kind), ...given };
   switch (input.kind) {
     case "spur":
     case "helical":
     case "herringbone":
     case "internal":
-      return solveCyl(input.kind, v);
+      return cylExplicit(input.kind, given, v);
     case "rack":
       return solveRack(v);
     case "bevel":
@@ -617,6 +626,30 @@ export function solvePair(input: PairInput): PairResult {
       return fail([err("", "kind", tr("Neznámý druh soukolí „{0}“.", String(input.kind)))], "");
   }
 }
+/**
+ * RPL-TG2-SOUKOLI-PRUVODCE (vlna 24, kolo 6): zadané posunutí profilu se nesmí tiše zahodit. `x1` / `x2` zadané bez řádku `auto`
+ * (text `soukolí čelní … x1 0,3`, průvodce s vyplněným posunutím) automatické rozdělení Σx vypne a protokol to řekne (ℹ);
+ * výslovné `auto ano` s nenulovým posunutím = ⚠, že se zadané hodnoty přepíší. Šířka pastorku odvozená z `b` (b + 0,5·m) = ℹ
+ * s volbou `b1` pro stejnou šířku – „pastorek b11“ při `b 10` už není nevysvětlený.
+ */
+function cylExplicit(kind: "spur" | "helical" | "herringbone" | "internal", given: GearData, v: GearData): PairResult {
+  const xs = (["x1", "x2"] as const).filter((k) => given[k] !== undefined && given[k] !== null && given[k] !== "");
+  const autoGiven = given.xAuto !== undefined;
+  const v2: GearData = xs.length && !autoGiven ? { ...v, xAuto: false } : v;
+  const res = solveCyl(kind, v2);
+  if (!res.ok) return res;
+  const notes: Issue[] = [];
+  const xText = (k: "x1" | "x2") => `${k === "x1" ? "x₁" : "x₂"} ${nf(num(given[k]), 4)}`;
+  if (xs.length && !autoGiven) notes.push({ level: "info", code: "x-explicit", key: "xAuto", text: tr("Zadané posunutí {0} – automatické rozdělení Σx je vypnuté (jako „auto ne“); automaticky: „auto ano“.", xs.map(xText).join(", ")) });
+  else if (xs.some((k) => Math.abs(num(given[k])) > 1e-9) && v.xAuto !== false && v.xAuto !== "false")
+    notes.push({ level: "warn", code: "x-overridden", key: "xAuto", text: tr("Zadané posunutí {0} se při „auto ano“ přepíše automatickým rozdělením Σx – zadané hodnoty zachová „auto ne“.", xs.map(xText).join(", ")) });
+  const m = num(v.m, 2);
+  const def = pairDefaults(kind);
+  if (kind !== "herringbone" && given.b !== undefined && num(given.b) !== num(def.b) && !(num(given.b1) > 0))
+    notes.push({ level: "info", code: "b1-auto", key: "b1", text: tr("Šířka pastorku b₁ {0} mm = b + 0,5·m (širší, aby záběr pokryl celou šířku kola); stejně široký: b1 {1}.", nf(num(given.b) + 0.5 * m, 3), nf(num(given.b), 3)) });
+  return notes.length ? { ...res, issues: [...res.issues, ...notes] } : res;
+}
+
 /** výchozí hodnoty tabulky soukolí */
 export const pairDefaults = (kind: PairKind): GearData => Object.fromEntries(PAIR_ROWS[kind].map((r) => [r.key, r.def]));
 export type { CylInput };

@@ -32,8 +32,6 @@ Ze schránky vložen 1 bod [{0}; {1}] – ukotven vazbou „Pevně“.	1 Punkt [
 Čtečku PDF se nepodařilo načíst.	Der PDF-Leser konnte nicht geladen werden.
 Druhý bod kalibrace musí ležet jinde než první.	Der zweite Kalibrierpunkt muss woanders liegen als der erste.
 jako pomocnou geometrii	als Hilfsgeometrie
-Kalibrace podkladu: druhý bod	Unterlage kalibrieren: zweiter Punkt
-Kalibrace podkladu: první bod	Unterlage kalibrieren: erster Punkt
 Kalibrovat měřítko	Maßstab kalibrieren
 Klikněte na druhý bod podkladu (Esc zruší).	Klicken Sie auf den zweiten Punkt der Unterlage (Esc bricht ab).
 Klikněte na dva body podkladu se známou vzdáleností a zadejte ji	Klicken Sie auf zwei Punkte der Unterlage mit bekanntem Abstand und geben Sie ihn ein

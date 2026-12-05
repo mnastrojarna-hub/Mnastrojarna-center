@@ -27,9 +27,10 @@ export type DerivedOp =
 
 export type Ref =
   | { kind: "xyz"; p: Vec3 }
-  | { kind: "vertex"; index: number; sig?: Sig }
-  | { kind: "edge"; index: number; at?: EdgeAt; sig?: Sig }
-  | { kind: "face"; index: number; sig?: Sig }
+  /** `body` (QA3-B01) = název tělesa dílu, kterému entita patří; `index` je pak místní v tom tělese. Bez `body` aktivní těleso. */
+  | { kind: "vertex"; index: number; sig?: Sig; body?: string }
+  | { kind: "edge"; index: number; at?: EdgeAt; sig?: Sig; body?: string }
+  | { kind: "face"; index: number; sig?: Sig; body?: string }
   /** charakteristický bod entity skici (klíče jako u SketchRef: a, b, c, mid, center, p0…) */
   | { kind: "sketchPt"; sketchId: string; entityId: string; k: string }
   /** pomocná rovina (datum) – počátek / normála */
@@ -111,7 +112,7 @@ export type PlaneDef =
 export type ResolvedPlane = { origin: Vec3; normal: Vec3; xDir: Vec3 };
 
 /** Vyřešený odkaz – podle druhu entity může mít bod, směr, rovinu, poloměr. */
-export type Geo = { point?: Vec3; dir?: Vec3; plane?: ResolvedPlane; radius?: number; kindLabel?: string };
+export type Geo = { point?: Vec3; dir?: Vec3; plane?: ResolvedPlane; radius?: number; kindLabel?: string; /** Q-U02: válcová plocha – rozsah po ose od `point` (min, max) a zda je vnitřní (díra) */ span?: [number, number]; inner?: boolean };
 
 // ---------------- popisky a seznamy pro UI ----------------
 
@@ -180,7 +181,7 @@ export const PLANE_KINDS: { v: PlaneDef["kind"]; l: string }[] = [
 ];
 
 /** Volby zadání bodu (pravé tlačítko ve vstupním poli bodu, jako ZW3D „Input Point Options“). */
-export type PointOption = { id: string; label: string; hint: string; picks: { want: "vertex" | "edge" | "face" | "point"; label: string }[]; make: (refs: Ref[], v?: number) => Ref; needsValue?: { label: string; def: number } };
+export type PointOption = { id: string; label: string; hint: string; picks: { want: "vertex" | "edge" | "face" | "point"; label: string }[]; make: (refs: Ref[], v?: number) => Ref; needsValue?: { label: string; def: number; min?: number; max?: number } };
 
 export const POINT_OPTIONS: PointOption[] = [
   { id: "vertex", label: tr("Vrchol / koncový bod"), hint: tr("klikněte na vrchol tělesa"), picks: [{ want: "vertex", label: "vrchol" }], make: ([a]) => a },
@@ -189,9 +190,9 @@ export const POINT_OPTIONS: PointOption[] = [
   { id: "edgeEnd", label: tr("Konec hrany"), hint: tr("klikněte na hranu"), picks: [{ want: "edge", label: "hrana" }], make: ([a]) => (a.kind === "edge" ? { ...a, at: "end" } : a) },
   { id: "center", label: tr("Střed kružnice / oblouku"), hint: tr("klikněte na kruhovou hranu"), picks: [{ want: "edge", label: tr("kruhová hrana") }], make: ([a]) => (a.kind === "edge" ? { ...a, at: "center" } : a) },
   { id: "faceCenter", label: tr("Střed plochy"), hint: tr("klikněte na plochu – těžiště"), picks: [{ want: "face", label: "plocha" }], make: ([a]) => a },
-  { id: "percent", label: tr("Bod na hraně v % délky"), hint: tr("klikněte na hranu a zadejte procenta"), picks: [{ want: "edge", label: "hrana" }], make: ([a], v) => (a.kind === "edge" ? { ...a, at: { t: Math.max(0, Math.min(1, (v ?? 50) / 100)) } } : a), needsValue: { label: tr("Poloha na hraně (%)"), def: 50 } },
+  { id: "percent", label: tr("Bod na hraně v % délky"), hint: tr("klikněte na hranu a zadejte procenta"), picks: [{ want: "edge", label: "hrana" }], make: ([a], v) => (a.kind === "edge" ? { ...a, at: { t: Math.max(0, Math.min(1, (v ?? 50) / 100)) } } : a), needsValue: { label: tr("Poloha na hraně (%)"), def: 50, min: 0, max: 100 } },
   { id: "mid", label: tr("Střed mezi dvěma body"), hint: tr("vyberte dva body"), picks: [{ want: "point", label: tr("1. bod") }, { want: "point", label: tr("2. bod") }], make: (refs) => ({ kind: "derived", op: "mid", args: refs }) },
-  { id: "between", label: tr("Mezi dvěma body (poměr)"), hint: tr("vyberte dva body a zadejte poměr 0–1"), picks: [{ want: "point", label: tr("1. bod") }, { want: "point", label: tr("2. bod") }], make: (refs, v) => ({ kind: "derived", op: "between", args: refs, v: v ?? 0.5 }), needsValue: { label: tr("Poměr (0 = první bod, 1 = druhý)"), def: 0.5 } },
+  { id: "between", label: tr("Mezi dvěma body (poměr)"), hint: tr("vyberte dva body a zadejte poměr 0–1"), picks: [{ want: "point", label: tr("1. bod") }, { want: "point", label: tr("2. bod") }], make: (refs, v) => ({ kind: "derived", op: "between", args: refs, v: v ?? 0.5 }), needsValue: { label: tr("Poměr (0 = první bod, 1 = druhý)"), def: 0.5, min: 0, max: 1 } },
   { id: "offset", label: tr("Odsazený bod podél hrany"), hint: tr("bod + hrana udávající směr + vzdálenost"), picks: [{ want: "point", label: "bod" }, { want: "edge", label: tr("hrana (směr)") }], make: (refs, v) => ({ kind: "derived", op: "offset", args: refs, v: v ?? 10 }), needsValue: { label: tr("Vzdálenost (mm)"), def: 10 } },
   { id: "project", label: tr("Průmět bodu na plochu"), hint: tr("bod + plocha"), picks: [{ want: "point", label: "bod" }, { want: "face", label: "plocha" }], make: (refs) => ({ kind: "derived", op: "project", args: refs }) },
   { id: "intersect", label: tr("Průsečík hrany s plochou"), hint: tr("přímá hrana + plocha"), picks: [{ want: "edge", label: "hrana" }, { want: "face", label: "plocha" }], make: (refs) => ({ kind: "derived", op: "intersect", args: refs }) },
@@ -323,3 +324,46 @@ export function isPlaceholder(ref: Ref | undefined): boolean {
 export const NO_REF: Ref = { kind: "vertex", index: -1 };
 export const NO_FACE: Ref = { kind: "face", index: -1 };
 export const NO_EDGE: Ref = { kind: "edge", index: -1 };
+
+/** Id prvků (pomocné roviny / osy / body), na které definice odkazuje – kdekoli uvnitř (i ve vnořených odkazech). */
+export function referencedFeatureIds(def: unknown): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown) => {
+    if (!v || typeof v !== "object") return;
+    if (Array.isArray(v)) return v.forEach(walk);
+    const o = v as Record<string, unknown>;
+    if (typeof o.featureId === "string" && typeof o.kind === "string" && o.kind.startsWith("datum")) out.push(o.featureId);
+    for (const k of Object.keys(o)) walk(o[k]);
+  };
+  walk(def);
+  return out;
+}
+
+/**
+ * QA3-B02: pomocná rovina smí odkazovat jen na prvky PŘED sebou ve stromu. Odkaz na sebe samu nebo na pozdější
+ * prvek (přímý i nepřímý cyklus) by při každé přestavbě posunul rovinu znovu (nekonečná přestavba). Vrací název
+ * prvku, který porušuje pořadí, nebo null.
+ */
+export function datumCycleRef(features: { id: string; name?: string }[], id: string, def: unknown): string | null {
+  const idx = features.findIndex((f) => f.id === id);
+  for (const rid of referencedFeatureIds(def)) {
+    const j = features.findIndex((f) => f.id === rid);
+    if (rid === id || (idx >= 0 && j >= idx)) return features[j]?.name ?? rid;
+  }
+  return null;
+}
+
+/** QA3-U04: hláška pro hodnotu volby bodu mimo povolený rozsah (null = v pořádku) – dřív se 125 % tiše omezilo na 100 % */
+export function optionRangeError(v: number, min?: number, max?: number): string | null {
+  if (min != null && v < min) return tr("Hodnota {0} je mimo rozsah – musí být alespoň {1}.", v, min);
+  if (max != null && v > max) return tr("Hodnota {0} je mimo rozsah – smí být nejvýše {1}.", v, max);
+  return null;
+}
+
+/**
+ * GUI-B06: poloha základní roviny na její kolmé ose z „odsazení po normále“ (PlaneDef base). Normála XZ míří do −Y,
+ * proto odsazení 10 u XZ = rovina v Y = −10. Formulář zrcadlení pracuje jen s polohou na ose (jedno pole, jeden význam).
+ */
+export function basePlanePosition(name: "XY" | "XZ" | "YZ", offset: number): number {
+  return name === "XZ" ? -offset : offset;
+}

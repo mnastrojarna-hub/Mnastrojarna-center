@@ -107,7 +107,7 @@ describe("jednotný pohled na závit: výkres a kolize poznají šroubovici z oz
     const rings = threadsOfDoc(part("A", [tube, thr({})]));
     expect(threadsOfDoc(part("B", [tube, thr({ helix: true })]))).toEqual(rings);
     expect(threadsOfDoc(part("C", [tube, sweep]))).toEqual(rings);
-    expect(rings).toEqual([{ r: 8.25, label: "M18×1,5 dl. 18" }]);
+    expect(rings).toEqual([{ r: 8.25, label: "M18×1,5-6H dl. 18" }]); // R11 (vlna 24): označení s toleranční třídou
   });
   it("kolize: šroub M18 a matice se šroubovicí z označení – stejné pásmo závitu i osa jako u prstenců", () => {
     const tube: Feature = { id: "b", name: "Trubka", type: "tube", outer: 30, inner: 16.5, height: 20, position: [0, 0, 0], axis: "Z", mode: "new" };

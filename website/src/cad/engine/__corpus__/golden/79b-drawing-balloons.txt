@@ -63,13 +63,14 @@ Listy (1): 1 „List 1“ A3 (aktivní)
 Kóty a popisy (0, z toho vygenerovaných 0):
 Duplicity: žádné
 Kontrola kót: celkové rozměry 3/3 (sestava – rozměry dílů se kontrolují na výkresech dílů)
-U razítka: nepředepsané tolerance — · hrany — · poznámka —
+Kontrola listu sestavy: celkové rozměry 3/3 · kusovník ano · pozice 12 · výkresy vyráběných dílů 0/12 · připojovací rozměry nezkontrolovány (určí konstruktér); úplnost kót dílů kontrolují výkresy dílů
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Nástroj · číslo — · kreslil — · revize — · datum ?.?.???? · materiál dle kusovníku
 Revize: žádné
-Šablona razítka: ISO 7200 (výchozí) 180×38 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané — · drsnost —
-Nepředepsané tolerance: nezadané (sestava – nevyžadují se)
+Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
+Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
@@ -80,9 +81,9 @@ Pozice: 12 (přední 7, horní 5) · přiřazené ručně 4 · posunuté 1 · za
 Kusovník: 12 řádků · ve 2 sloupcích – první nad razítkem, další vlevo od razítka
 Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 420 × 297):
-  přední (x = X, y = Z): x 0…95, y 0…23 mm · 2:1 · na listu x 120…310, y 216…262
-  horní (x = X, y = Y): x 0…95, y 0…40 mm · 2:1 · na listu x 120…310, y 112…192
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+  přední (x = X, y = Z): x 0…95, y 0…23 mm · 2:1 · na listu x 120…310, y 217,5…263,5
+  horní (x = X, y = Y): x 0…95, y 0…40 mm · 2:1 · na listu x 120…310, y 113,5…193,5
+✗ řádek 48: list List 1: list sestavy neúplný – chybí: výkres dílu: Deska 1, Deska 2, Deska 3, Deska 4, Deska 5, Deska 6 a dalších 6 (výkresy dílů, pak sestava obnovit vše)
 ✓ Kvádr 1 (box) · přidáno 1000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 1200 mm³ · těleso platné
 ✓ Kvádr 3 (box) · přidáno 1400 mm³ · těleso platné
@@ -168,21 +169,22 @@ Kóty a popisy (3, z toho vygenerovaných 3):
 Id (výkres upravit / smazat / značka na <id>): a1 110 (přední) · a2 60 (horní) · a3 20 (přední)
 Duplicity: žádné
 Kontrola kót: velikosti 3/3 · polohy 0/0 · tolerance neověřeny (funkční prvky nevyznačeny)
-U razítka: nepředepsané tolerance — · hrany — · poznámka —
+U razítka: nepředepsané tolerance ISO 2768-mK · hrany ISO 13715 -0,3 · poznámka —
 Razítko: název Deska K · číslo — · kreslil — · revize — · datum ?.?.???? · materiál Ocel
 Revize: žádné
-Šablona razítka: ISO 7200 (výchozí) 180×38 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
-Další pole razítka: — (kontroloval, schválil, zákazník, projekt, polotovar, počet kusů, tepelné zpracování, povrchová úprava, tolerance úhlů a sražení: výkres razítko pole="…")
-Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany — · nepředepsané — · drsnost —
-Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí; zadejte výkres nepředepsané ISO 2768-mK nebo výkres nepředepsané desetinná
+Šablona razítka: ISO 7200 (výchozí) 180×48 mm · promítání ISO E – značka ISO 5456-2 (1. kvadrant, kružnice vpravo)
+Další pole razítka: drsnost „Ra 3,2“
+Údaje razítka (technické, v buňkách): tepelné zpracování — · tvrdost — · povrchová úprava — · hrany „ISO 13715 -0,3“ · nepředepsané „ISO 2768-mK“ · drsnost „Ra 3,2“ · technický pás razítka +10 mm (3 polí)
+Nepředepsané tolerance: ISO 2768-mK (délky, úhly a sražení třída m – střední, geometrie K)
 Razítko bez zkracování textu: všechna pole v nominální velikosti
 Poznámky nad razítkem: 0/5 řádků · místní popisy 0/8
 Vydání: nevydáno · list z modelu r·? (vydat: výkres vydat A)
-Překryvy na listu: 1 (text × geometrie 1) – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
+Přepočet: list spočítaný z modelu r·?, model je teď r·? – změna modelu ruční kóty listu nezasáhla (pohledy a Chytré kóty jsou z nynějšího modelu); výkres přepočítat zapíše nynější revizi
+Překryvy na listu: 0 (zkontrolováno: balónky, odkazové čáry, texty, kóty, geometrie pohledů, tabulky, rám) · křížení odkazů 0
 Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y nahoru; list: mm od levého dolního rohu, 297 × 210):
-  přední (x = X, y = Z): x 0…110, y 0…20 mm · 1:1 · na listu x 39…149, y 161…181
-  horní (x = X, y = Y): x 0…110, y 0…60 mm · 1:1 · na listu x 39…149, y 72…132
-⚠ řádek 7: překryv na listu List 1: 1 překryvů – text × geometrie 1; např. „110“ – posuňte kótu / poznámku (výkres upravit <id> posun="dx dy" | odsazení=…)
+  přední (x = X, y = Z): x 0…110, y 0…20 mm · 1:1 · na listu x 34…144, y 166…186
+  horní (x = X, y = Y): x 0…110, y 0…60 mm · 1:1 · na listu x 34…144, y 82…142
+✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
 ✓ Kvádr 1 (box) · přidáno 132000 mm³ · těleso platné
 
 Dokument: „Deska K“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)

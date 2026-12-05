@@ -21,6 +21,8 @@ import * as r from "replicad";
 import { tr } from "./i18n";
 import { deepCopy, meshArrays, shapeResult } from "./build";
 import { checkShape } from "./check";
+import { axisAngle } from "./geo-pick";
+import type { Mat3 } from "./assembly";
 import { MESH_ANGULAR, meshTolerance } from "./fastbool";
 import { importBREP, importSTLBody } from "./formats/kernel-import";
 import {
@@ -49,6 +51,9 @@ export type CompareAlign = {
   rotate?: Vec3;
   /** ruční posun reference (mm) – přičte se nakonec, ve všech režimech */
   offset?: Vec3;
+  /** režim „points“: obecné natočení reference (matice 3×3 po řádcích) a posun – p′ = M·p + t (+ offset) */
+  matrix?: number[];
+  translate?: Vec3;
 };
 
 export type CompareOptions = {
@@ -151,6 +156,12 @@ export type CompareResult = {
   booleansSkipped?: "faces" | "off";
   /** kontrola booleovských operací: (model − navíc) − (reference − chybí), obě strany jsou objem společné části (mm³) */
   residual: number | null;
+  /**
+   * QA3-B40: bilance přes společnou část, když kontrola rozdílů nesedí – V_navíc = V_model − V_společné, V_chybí = V_ref −
+   * V_společné (jedna booleovská operace, obě strany z jednoho výsledku). `null` = průnik nesedí také (nebo se nespočítal) →
+   * výsledek rozdílů je NESPOLEHLIVÝ a čísla navíc / chybí se nezobrazují.
+   */
+  balance?: { common: number; extra: number; missing: number } | null;
   map: CompareMap | null;
   /** síť reference pro průhledné zobrazení */
   ghost: TriMeshData | null;
@@ -235,8 +246,13 @@ export async function importReference(file: ReferenceFile): Promise<Shape> {
 // ── umístění ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Kopie tvaru přesunutá podle umístění (otočení kolem X, Y, Z v tomto pořadí kolem počátku, potom posun). Původní tvar zůstává. */
-export function placeShape(shape: Shape, p: Pick<Placement3, "rot" | "t">): Shape {
+export function placeShape(shape: Shape, p: Pick<Placement3, "rot" | "t"> & { m?: number[] }): Shape {
   let s = shape.clone() as Shape; // transformace replicadu vstupní tvar uvolňují – pracuje se s dalším odkazem
+  // obecné natočení (zarovnání podle bodů): osa a úhel z matice
+  if (!p.rot.some(Boolean) && p.m && p.m.length === 9 && p.m.some((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) > 1e-12)) {
+    const aa = axisAngle(p.m as Mat3);
+    if (aa.deg > 1e-9) s = s.rotate(aa.deg, [0, 0, 0], aa.axis) as Shape;
+  }
   if (p.rot[0]) s = s.rotate(p.rot[0], [0, 0, 0], [1, 0, 0]) as Shape;
   if (p.rot[1]) s = s.rotate(p.rot[1], [0, 0, 0], [0, 1, 0]) as Shape;
   if (p.rot[2]) s = s.rotate(p.rot[2], [0, 0, 0], [0, 0, 1]) as Shape;
@@ -495,8 +511,12 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     const f = bestRightAngleFit(buildTriIndex(mm.vertices, mm.triangles), mBox as Box, samplePoints(rm.vertices, 3000), rBox0 as Box);
     place = { rot: f.rot, m: f.m, t: [f.t[0] + offset[0], f.t[1] + offset[1], f.t[2] + offset[2]] };
     fit = { score: f.score, asIsScore: f.asIsScore, tried: f.tried };
+  } else if (align.mode === "points") {
+    if (!align.matrix || align.matrix.length !== 9) throw new Error(tr("Zarovnání podle bodů: chybí natočení (3 páry bodů model → reference)."));
+    const tt = align.translate ?? [0, 0, 0];
+    place = { rot: [0, 0, 0], m: align.matrix.slice(), t: [tt[0] + offset[0], tt[1] + offset[1], tt[2] + offset[2]] };
   } else place = placementFor(align.mode === "center", align.rotate ?? [0, 0, 0], offset, mBox as Box, rBox0 as Box);
-  const identity = !place.rot.some(Boolean) && !place.t.some((v) => Math.abs(v) > 1e-12);
+  const identity = !place.rot.some(Boolean) && !place.t.some((v) => Math.abs(v) > 1e-12) && place.m.every((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) < 1e-12);
   const ref = placeShape(ref0, place);
   const msAlign = Date.now() - tAlign;
 
@@ -564,8 +584,24 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
     const msBool = Date.now() - tBool;
     const volumeDiff = modelInfo.volume - refInfo.volume;
     const residual = extra && missing ? volumeDiff - (extra.volume - missing.volume) : null;
-    if (residual != null && Math.abs(residual) > Math.max(1, 1e-5 * Math.abs(modelInfo.volume)))
-      warnings.push(tr("Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná.", Math.round(residual * 100) / 100));
+    let balance: CompareResult["balance"];
+    if (residual != null && Math.abs(residual) > Math.max(1, 1e-5 * Math.abs(modelInfo.volume))) {
+      // QA3-B40: druhá nezávislá cesta – průnik (společná část); obě strany z jednoho výsledku
+      let common: number | null = null;
+      try {
+        const c = model.intersect(ref) as Shape;
+        common = r.measureVolume(c);
+        del(c);
+      } catch {
+        common = null;
+      }
+      balance = commonBalance(modelInfo.volume, refInfo.volume, common, extra!.volume, missing!.volume);
+      warnings.push(
+        balance
+          ? tr("Kontrola rozdílů nesedí o {0} mm³ (objem navíc − objem chybí se má rovnat rozdílu objemů) – booleovská operace je na tomto páru nepřesná. Objemy navíc / chybí jsou proto spočítané přes společnou část (V_navíc = V_model − V_společné), rozdílové oblasti nejsou spolehlivé.", Math.round(residual * 100) / 100)
+          : tr("Kontrola rozdílů nesedí o {0} mm³ a ani výpočet přes společnou část nedá souhlasný výsledek – výsledek rozdílových těles je NESPOLEHLIVÝ (objemy navíc / chybí se nezobrazují); o shodě rozhodne rozdíl objemů a mapa odchylek.", Math.round(residual * 100) / 100),
+      );
+    }
     if (extra && missing && extra.volume + missing.volume > 0.5 * Math.abs(modelInfo.volume))
       warnings.push(tr("Modely se liší o více než polovinu objemu – reference je nejspíš jinak umístěná. Zkuste jiné zarovnání."));
 
@@ -592,6 +628,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       missing,
       booleansSkipped,
       residual,
+      ...(balance !== undefined ? { balance } : {}),
       map,
       ghost,
       warnings,
@@ -600,6 +637,21 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
   } finally {
     del(ref);
   }
+}
+
+/**
+ * QA3-B40: bilance objemů přes společnou část (průnik). Výsledek je použitelný jen tehdy, když je průnik věrohodný: nezáporné
+ * strany, společná část nejvýš menší z obou objemů a aspoň jedna z přímých rozdílových operací s ním souhlasí (druhá je ta
+ * nepřesná). Jinak `null` = nespolehlivé (dvě cesty si odporují).
+ */
+export function commonBalance(mVol: number, rVol: number, common: number | null, extraDirect: number, missingDirect: number): { common: number; extra: number; missing: number } | null {
+  if (common == null || !Number.isFinite(common)) return null;
+  const tol = Math.max(1, 1e-5 * Math.max(Math.abs(mVol), Math.abs(rVol)));
+  const extra = mVol - common;
+  const missing = rVol - common;
+  if (extra < -tol || missing < -tol || common < -tol) return null;
+  if (Math.abs(extra - extraDirect) > tol && Math.abs(missing - missingDirect) > tol) return null;
+  return { common, extra: Math.max(0, extra), missing: Math.max(0, missing) };
 }
 
 /** Porovná model se souborem reference (STEP / BREP / STL). */

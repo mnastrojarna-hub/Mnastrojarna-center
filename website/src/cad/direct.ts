@@ -73,12 +73,81 @@ function slab(face: r.Face, t: number): Shape {
     mk.MakeThickSolidBySimple(face.wrapped, t);
     mk.Build(new o.Message_ProgressRange());
     if (!mk.IsDone()) throw new Error(tr("Plochu se nepodařilo odsadit – zkuste menší vzdálenost."));
-    const s = r.cast(mk.Shape()) as unknown as Shape;
+    let s = r.cast(mk.Shape()) as unknown as Shape;
+    // QA3-B28: na vyduté ploše (vnitřní válec) vrací jádro těleso s obrácenou orientací (záporný objem) – booleovská
+    // operace s ním pak počítá „doplněk“ a výsledek má záporný objem. Obrátit orientaci na kladnou.
+    if (r.measureVolume(s) < 0) s = r.cast(s.wrapped.Reversed()) as unknown as Shape;
     if (!(Math.abs(r.measureVolume(s)) > 0)) throw new Error(tr("Odsazení plochy nevytvořilo objem – tento typ plochy zatím odsadit nelze."));
     return s;
   } finally {
     mk.delete();
   }
+}
+
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const scl = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
+
+/** Hranol s rovnoběžníkovým průřezem: počátek o, hrany u, v (průřez) a w (délka). */
+function parallelepiped(o: Vec3, u: Vec3, v: Vec3, w: Vec3): Shape {
+  const face = r.makePolygon([o, add(o, u), add(add(o, u), v), add(o, v)]);
+  return r.basicFaceExtrusion(face, new r.Vector(w)) as unknown as Shape;
+}
+
+/**
+ * Výplň rohů při odsazení / vytažení VÍCE sousedních rovinných ploch ven (QA3-B12): desky jednotlivých ploch
+ * (vysunutí plochy po normále) se na společné vypuklé hraně nepotkají – zůstal by výřez d × d po celé délce hrany
+ * a ve společném vrcholu tří ploch kvádr d × d × d. Výplň = průnik poloprostorů 0 ≤ (x − hrana)·nᵢ ≤ d, tj. jen
+ * materiál mezi původními a odsazenými rovinami (nikdy nic navíc).
+ */
+function cornerFills(body: Shape, picked: r.Face[], d: number): Shape[] {
+  const planes = picked.filter((f) => f.geomType === "PLANE");
+  if (planes.length < 2 || d <= 0) return [];
+  const out: Shape[] = [];
+  const nrm = planes.map((f) => faceNormal(f));
+  const edgeSets = planes.map((f) => f.edges);
+  const shared = (i: number, j: number) => edgeSets[i].filter((e) => edgeSets[j].some((g) => g.isSame(e)));
+  for (let i = 0; i < planes.length; i++)
+    for (let j = i + 1; j < planes.length; j++) {
+      const n1 = nrm[i];
+      const n2 = nrm[j];
+      const c = dot(n1, n2);
+      if (Math.abs(c) > 1 - 1e-6) continue;
+      for (const e of shared(i, j)) {
+        if (e.geomType !== "LINE") continue;
+        const p0 = vec(e.startPoint);
+        const p1 = vec(e.endPoint);
+        const k = d / (1 - c * c);
+        const A = add(scl(n1, k), scl(n2, -c * k)); // x·n1 = d, x·n2 = 0
+        const B = add(scl(n2, k), scl(n1, -c * k)); // x·n1 = 0, x·n2 = d
+        const mid = scl(add(p0, p1), 0.5);
+        // jen vypuklá hrana: bod těsně za hranou ve směru obou normál leží mimo materiál
+        if (isInside(body, add(mid, add(n1, n2), Math.min(d, shapeDiag(body)) * 1e-3))) continue;
+        out.push(parallelepiped(p0, A, B, sub(p1, p0)));
+      }
+    }
+  // společné vrcholy tří vybraných ploch
+  for (let i = 0; i < planes.length; i++)
+    for (let j = i + 1; j < planes.length; j++)
+      for (let k = j + 1; k < planes.length; k++) {
+        const ends = (es: r.Edge[]) => es.flatMap((e) => [vec(e.startPoint), vec(e.endPoint)]);
+        const onK = ends(edgeSets[k]);
+        const seen: Vec3[] = [];
+        for (const pt of ends(shared(i, j))) {
+          const near = (q: Vec3) => Math.hypot(...sub(q, pt)) < 1e-6;
+          if (!onK.some(near) || seen.some(near)) continue;
+          seen.push(pt);
+          const N = [nrm[i], nrm[j], nrm[k]];
+          const det = dot(N[0], [N[1][1] * N[2][2] - N[1][2] * N[2][1], N[1][2] * N[2][0] - N[1][0] * N[2][2], N[1][0] * N[2][1] - N[1][1] * N[2][0]]);
+          if (Math.abs(det) < 1e-6) continue;
+          const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+          // sloupce inverzní matice: u_a·n_b = d·δ_ab
+          const u = [cross(N[1], N[2]), cross(N[2], N[0]), cross(N[0], N[1])].map((x) => scl(x, d / det));
+          if (isInside(body, add(pt, add(add(N[0], N[1]), N[2]), Math.min(d, shapeDiag(body)) * 1e-3))) continue;
+          out.push(parallelepiped(pt, u[0], u[1], u[2]));
+        }
+      }
+  return out;
 }
 
 function fuseAll(parts: Shape[]): Shape {
@@ -92,7 +161,7 @@ export function pushPull(body: Shape, faces: number[], distance: number): Shape 
   if (!distance) throw new Error(tr("Vzdálenost nesmí být nulová."));
   const picked = pickFaces(body, faces);
   if (picked.some((f) => f.geomType !== "PLANE")) throw new Error(tr("Vytáhnout/zatlačit lze jen rovinné plochy – pro zakřivené použijte Odsadit plochu."));
-  const tools = picked.map((f) => slab(f, distance));
+  const tools = [...picked.map((f) => slab(f, distance)), ...cornerFills(body, picked, distance)];
   const tool = fuseAll(tools);
   return distance > 0 ? body.fuse(tool) : body.cut(tool);
 }
@@ -101,8 +170,8 @@ export function pushPull(body: Shape, faces: number[], distance: number): Shape 
 export function offsetFaces(body: Shape, faces: number[], distance: number): Shape {
   if (!distance) throw new Error(tr("Vzdálenost nesmí být nulová."));
   const picked = pickFaces(body, faces);
-  const tool = fuseAll(
-    picked.map((f) => {
+  const tool = fuseAll([
+    ...picked.map((f) => {
       const info = f.geomType === "CYLINDRE" ? revolutionInfo(f) : null;
       if (info?.full) {
         // posun válcové plochy = mezikruží mezi R a R ± d (díra se zmenší / čep zesílí)
@@ -114,7 +183,8 @@ export function offsetFaces(body: Shape, faces: number[], distance: number): Sha
       }
       return slab(f, distance);
     }),
-  );
+    ...cornerFills(body, picked, distance),
+  ]);
   return distance > 0 ? body.fuse(tool) : body.cut(tool);
 }
 
@@ -353,4 +423,48 @@ export function vertexPositions(body: Shape): Float32Array {
     out.push(...vx.asTuple());
   }
   return new Float32Array(out);
+}
+
+/** Velký hranol: čtverec 2L × 2L v rovině (bod p, normála n) vysunutý o h po normále. */
+function planeSlab(p: Vec3, n: Vec3, L: number, h: number): Shape {
+  const ref: Vec3 = Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+  const x = norm(sub(ref, scl(n, dot(ref, n))));
+  const y: Vec3 = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]];
+  const P = (a: number, b: number) => add(add(p, x, a), y, b);
+  return parallelepiped(P(-L, -L), scl(x, 2 * L), scl(y, 2 * L), scl(n, h));
+}
+
+/**
+ * Nahradit (posunout) jednu rovinnou plochu solidu po normále tak, aby se SOUSEDNÍ plochy dotáhly / zkrátily
+ * (QA3-B23): záporně = odebere se souvislá část solidu mezi původní a posunutou rovinou, která k ploše přiléhá
+ * (šikmé stěny se zkrátí – žádný zbytkový klín); kladně = přidá se oblast mezi rovinami ohraničená PRODLOUŽENÍM
+ * sousedních rovinných ploch. Vrací null, když přesný posun nejde (nerovinná sousední plocha, nekonvexní obrys) –
+ * volající pak použije vysunutí plochy.
+ */
+export function replacePlanarFace(solid: Shape, face: r.Face, d: number): Shape | null {
+  if (!d || face.geomType !== "PLANE") return null;
+  const n = faceNormal(face);
+  const p = vec(face.center);
+  const L = shapeDiag(solid) * 2 + Math.abs(d) * 4;
+  if (d < 0) {
+    const zone = planeSlab(p, n, L, d); // od roviny plochy dovnitř o |d|
+    const common = solid.intersect(zone) as Shape;
+    const touching = common.solids.filter((s) => r.measureDistanceBetween(s, face) < 1e-6) as unknown as Shape[];
+    if (!touching.length) return null;
+    return solid.cut(fuseAll(touching));
+  }
+  // kladně: oblast mezi rovinami ∩ vnitřní poloprostory sousedních rovinných ploch
+  let region = planeSlab(p, n, L, d);
+  const own = face.edges;
+  for (const nb of solid.faces) {
+    if (nb.isSame(face) || !nb.edges.some((e) => own.some((g) => g.isSame(e)))) continue;
+    if (nb.geomType !== "PLANE") return null;
+    const m = faceNormal(nb);
+    region = region.intersect(planeSlab(vec(nb.center), m, L, -2 * L)) as Shape;
+  }
+  // obrys plochy musí být konvexní vůči sousedům: průřez oblasti v rovině plochy = plocha sama
+  const base = region.faces.find((f) => f.geomType === "PLANE" && Math.abs(dot(sub(vec(f.center), p), n)) < 1e-6 && dot(faceNormal(f), n) < -0.999);
+  const area = r.measureArea(face);
+  if (!base || Math.abs(r.measureArea(base) - area) > 1e-6 * Math.max(1, area)) return null;
+  return solid.fuse(region);
 }

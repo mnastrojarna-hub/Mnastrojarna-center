@@ -98,8 +98,22 @@ export function Modal({ title, icon, tone = "tool", onClose, children, width = "
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, []);
+  // Q-X2: zavřít klikem do pozadí jen tehdy, když stisk i uvolnění tlačítka byly na pozadí – tažení (posuvník, výběr
+  // textu, posun pole) začaté v dialogu a puštěné mimo něj dialog nezavře (click pak padne na společného předka = pozadí)
+  const downOnBackdrop = useRef(false);
   return (
-    <div className="fixed inset-0 z-[70] grid place-items-center bg-[#0b1220]/40 p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[70] grid place-items-center bg-[#0b1220]/40 p-4"
+      data-modal-backdrop
+      onPointerDown={(e) => {
+        downOnBackdrop.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        const ok = downOnBackdrop.current && e.target === e.currentTarget;
+        downOnBackdrop.current = false;
+        if (ok) onClose();
+      }}
+    >
       <div className={cn("flex max-h-[88vh] w-full flex-col rounded-lg border border-[#cfd6de] bg-white shadow-2xl", width)} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 rounded-t-lg border-b border-[#e3e8ee] bg-gradient-to-b from-[#f7f9fb] to-[#eef2f6] px-4 py-2.5">
           <CadIcon name={icon} tone={tone} className="h-5 w-5" />

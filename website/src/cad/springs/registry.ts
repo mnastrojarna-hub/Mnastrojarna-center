@@ -7,6 +7,7 @@ import { calcCompression, compressionDefaults, readCompression } from "./compres
 import { calcDisc, discDefaults, readDisc } from "./disc";
 import { calcExtension, extensionDefaults, readExtension } from "./extension";
 import { compressionPath, compressionSpec, extensionPieces, piecesPath, torsionPieces, type CoilSpec } from "./path";
+import { springPartMaterial } from "./materials";
 import { rowsOf } from "./rows";
 import { calcTorsion, readTorsion, torsionDefaults } from "./torsion";
 import type { CalcRow, Lang, SpringCalc, SpringData, SpringExt, SpringKind, SpringModel, SpringPath, SpringRow } from "./types";
@@ -62,6 +63,20 @@ export function springResults(c: SpringCalc): string {
   if (c.kind === "extension") return tr("Lk {0} mm · největší délka Ln {1} mm · Fn {2} N · {3} g", g(x.Lk, 2), g(x.Ln, 2), g(x.Fn), g(x.mass !== undefined ? x.mass * 1000 : undefined));
   if (c.kind === "torsion") return tr("Lk0 {0} mm · α0 {1}° · největší úhel {2}° · {3} g", g(x.Lk0, 2), g(x.legAngle, 0), g(x.amax, 0), g(x.mass !== undefined ? x.mass * 1000 : undefined));
   return tr("Lc {0} mm · F na dorazu {1} N · {2} g", g(x.Lc, 2), g(x.Fc, 0), g(x.mass !== undefined ? x.mass * 1000 : undefined));
+}
+
+/**
+ * QA3-U157: nový název prvku pružiny po změně dat, nebo null. Automatický název (titul výpočtu, např.
+ * „Talířová pružina 40 × 20,4 × 2,25“) jde s rozměry; název, který uživatel přepsal, zůstane.
+ */
+export function springAutoRename(ext: string, before: SpringData, patch: SpringData, name: string): string | null {
+  try {
+    if (name !== springCalc(ext, before).title) return null;
+    const next = springCalc(ext, { ...before, ...patch }).title;
+    return next && next !== name ? next : null;
+  } catch {
+    return null;
+  }
 }
 
 export type SpringTable = { featureId: string; name: string; ext: SpringExt; calc: SpringCalc };
@@ -176,4 +191,18 @@ export function springPartGeom(doc: CadDoc | undefined): { base: Vec3; axis: Vec
   const at = Array.isArray(data.at) ? (data.at as number[]).map((x) => Number(x) || 0) : [0, 0, 0];
   const len = typeof data.len === "number" && data.len > 0 ? data.len : c.model.free;
   return { base: [at[0], at[1], at[2]], axis, length: len, free: c.model.free, ...(c.model.solid !== undefined ? { solid: c.model.solid } : {}), rate: c.model.rate, ...(c.model.preload !== undefined ? { preload: c.model.preload } : {}), ring: c.model.D / 2, featureId: f.id, ext: f.ext as SpringExt };
+}
+
+/**
+ * RPL-SPRING-01 (vlna 24, kolo 6): prázdný díl (bez prvků mimo pomocné roviny), do kterého přibude pružina (`spring.*`),
+ * převezme materiál pružiny – třídu pro hustotu (nerez / ocel) a označení do razítka podle normy drátu („EN 10270-3-1.4310“).
+ * Jedno pravidlo pro průvodce (springs/create.ts) i text (`pružina tlačná … materiál 1.4310`, engine/ops/feature.ts);
+ * díl s prvky si materiál ponechá. null = pravidlo neplatí.
+ */
+export function springDocMaterial(doc: CadDoc, f: Feature): { material: string; materialName: string } | null {
+  if (f.type !== "ext" || !isSpringExt(String((f as { ext?: string }).ext)) || doc.kind === "assembly" || doc.kind === "draft") return null;
+  if (doc.features.some((x) => x.type !== "datum" && x.id !== f.id)) return null;
+  const k = kindOfExt(String((f as { ext?: string }).ext))!;
+  const data = ((f as { data?: Record<string, unknown> }).data ?? {}) as Record<string, unknown>;
+  return springPartMaterial(data.material ?? (k.defaults() as Record<string, unknown>).material);
 }

@@ -4,8 +4,10 @@ import { withDesignation } from "@/cad/material-designation";
 import { MaterialNoteLine } from "./material-note";
 import { cadLocale, tr } from "@/cad/i18n";
 import { useState } from "react";
+import { deleteAllowed } from "@/cad/settings";
+import { askConfirm } from "./ask-dialog";
 import { featureIcon, featureTone } from "@/cad/defaults";
-import { resolveDoc } from "@/cad/params";
+import { configSnapshot, deleteVariable, renameVariable, resolveDoc, unbindParam, variableUses } from "@/cad/params";
 import { levelsText } from "@/cad/feature-levels";
 import { FeatureStateBadge, FeatureStateNote, featureStateAttrs } from "./feature-state";
 import { uid, type BodyInfo, type CadDoc, type Config, type Feature, type FeatureStatus, type Variable } from "@/cad/types";
@@ -13,6 +15,7 @@ import { MATERIALS } from "@/lib/mesh-metrics";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName, type Tone } from "./cad-icons";
 import type { RMenuEntry } from "./ribbon";
+import { useDisplayUnits } from "./use-display-units";
 
 export const FEATURE_TONE: Record<string, Tone> = {
   sketch: "sketch",
@@ -68,8 +71,11 @@ export function Manager({
   selectedIds,
   bodyHidden,
   onToggleBody,
+  onMarkProfile,
 }: {
   doc: CadDoc;
+  /** „Označit profil jako funkční“ u skici / prvku ze skici (vlna 22, bod 18 – kolo 7b): text `funkční profil "…"` přes engine */
+  onMarkProfile?: (f: Feature) => void;
   /** řízená záložka (bez ní si ji správce drží sám) */
   tab?: Tab;
   onTab?: (t: Tab) => void;
@@ -111,6 +117,7 @@ export function Manager({
     { id: "edit", label: f.type === "sketch" ? tr("Upravit skicu") : tr("Upravit parametry"), icon: "edit", onClick: () => onSelect(f) },
     { id: "rename", label: tr("Přejmenovat"), icon: "text", onClick: () => setRenaming(f.id) },
     { id: "supp", label: f.suppressed ? tr("Zapnout prvek") : tr("Potlačit prvek"), icon: "eye", onClick: () => setFeatures(doc.features.map((x) => (x.id === f.id ? ({ ...x, suppressed: !x.suppressed } as Feature) : x))) },
+    ...(onMarkProfile && (f.type === "sketch" || ("sketchId" in f && typeof (f as { sketchId?: unknown }).sketchId === "string")) ? [{ id: "fnprof", label: tr("Označit profil jako funkční"), icon: "check" as const, onClick: () => onMarkProfile(f) }] : []),
     { id: "dup", label: tr("Duplikovat"), icon: "copy", onClick: () => {
       const i = doc.features.findIndex((x) => x.id === f.id);
       const copy = { ...structuredClone(f), id: uid(), name: `${f.name} (kopie)` } as Feature;
@@ -122,7 +129,7 @@ export function Manager({
     { id: "up", label: tr("Posunout výš"), icon: "up", onClick: () => move(f.id, -1) },
     { id: "down", label: tr("Posunout níž"), icon: "down", onClick: () => move(f.id, 1) },
     { divider: true },
-    { id: "del", label: tr("Smazat"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => setFeatures(doc.features.filter((x) => x.id !== f.id)) },
+    { id: "del", label: tr("Smazat"), icon: "trash", tone: "cut", kbd: "Del", onClick: () => void deleteAllowed((m) => askConfirm(m, { danger: true }), tr("Smazat prvek „{0}“?", f.name)).then((ok) => ok && setFeatures(doc.features.filter((x) => x.id !== f.id))) },
   ];
 
   return (
@@ -331,15 +338,32 @@ export function Manager({
 
 const fmt = (n: number | undefined) => (n == null || !Number.isFinite(n) ? "—" : (Math.round(n * 1e4) / 1e4).toLocaleString(cadLocale()));
 
+/**
+ * QA3-B45 (vlna 24 r4): proměnné jsou čísla bez jednotky a výrazy počítají v jednotkách modelu (délky mm, úhly °) – jedna
+ * proměnná může řídit délku, úhel i počet. Při palcích v Nastavení to panel řekne výslovně (omezený rozsah volby jednotek
+ * je označený, ne tichý); pole parametrů, skicář, měření a stavový řádek palce používají.
+ */
+function VarUnitsNote() {
+  const du = useDisplayUnits();
+  if (du.units !== "inch") return null;
+  return (
+    <p data-vars-units-note className="mx-1 mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] leading-snug text-amber-900">
+      {tr("Výrazy a hodnoty proměnných jsou v jednotkách modelu – délky v mm, úhly ve stupních (1 in = 25,4 mm). Palce z Nastavení platí pro pole parametrů, skicář, měření a stavový řádek, ne pro proměnné.")}
+    </p>
+  );
+}
+
 function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Record<string, number>; errors: string[]; onCommit: (d: CadDoc) => void }) {
   const vars = doc.variables ?? [];
   const set = (next: Variable[]) => onCommit({ ...doc, variables: next });
   const bindings = Object.entries(doc.bindings ?? {});
+  const cfg = doc.activeConfig ? doc.configs?.find((c) => c.id === doc.activeConfig) : undefined;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-2 text-[12px]">
       <p className="px-1 pb-2 leading-relaxed text-[#6b7785]">
         {tr("Proměnné řídí rozměry modelu. V poli parametru napište název proměnné nebo výraz (např.")}{" "}<code className="rounded bg-[#eef2f6] px-1">=d/2+3</code>).
       </p>
+      <VarUnitsNote />
       <table className="w-full border-collapse">
         <thead>
           <tr className="text-left text-[10px] uppercase tracking-wider text-[#8a95a3]">
@@ -358,7 +382,14 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
                   key={v.name}
                   onBlur={(e) => {
                     const name = e.target.value.trim().replace(/[^\p{L}\p{N}_]/gu, "_");
-                    if (name && name !== v.name) set(vars.map((x, k) => (k === i ? { ...x, name } : x)));
+                    if (!name || name === v.name) return;
+                    // B41: přejmenování přepíše i výrazy a vazby, které proměnnou používají
+                    try {
+                      onCommit(renameVariable(doc, v.name, name));
+                    } catch (err) {
+                      e.target.value = v.name;
+                      window.alert((err as Error).message);
+                    }
                   }}
                   onKeyDown={(e) => {
                     // Enter potvrdí (jako u výrazu), Esc vrátí původní název
@@ -384,9 +415,22 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
                   className="w-full rounded border border-transparent px-1 py-0.5 font-mono hover:border-[#cfd6de] focus:border-brand focus:outline-none"
                 />
               </td>
-              <td className="whitespace-nowrap p-0.5 text-right font-mono text-[#0e7490]">{fmt(values[v.name])}</td>
+              <td className="whitespace-nowrap p-0.5 text-right font-mono text-[#0e7490]">
+                {fmt(values[v.name])}
+                {/* QA3-U45: hodnotu přepisuje aktivní stav dílu – výraz teď neplatí */}
+                {cfg && cfg.values[v.name] != null && (
+                  <span data-var-override className="ml-1 rounded bg-amber-100 px-1 text-[10px] font-sans text-amber-800" title={tr("Hodnotu přepisuje aktivní stav dílu „{0}“ – výraz teď neplatí. Upravte ji na kartě Stavy (smazáním hodnoty ve stavu začne platit výraz).", cfg.name)}>
+                    {tr("stav „{0}“", cfg.name)}
+                  </span>
+                )}
+              </td>
               <td className="p-0.5 text-right">
-                <button type="button" title={tr("Smazat")} onClick={() => set(vars.filter((_, k) => k !== i))} className="rounded p-0.5 text-[#8a95a3] hover:text-brand">
+                <button type="button" title={tr("Smazat")} onClick={() => {
+                    // NAV-04: použitou proměnnou nesmazat potichu – dotaz a dosazení poslední hodnoty
+                    const uses = variableUses(doc, v.name);
+                    if (uses.length && !window.confirm(tr("Proměnnou „{0}“ používá: {1}. Smazat ji a do těchto míst dosadit její poslední hodnotu {2}?", v.name, uses.join(", "), fmt(values[v.name])))) return;
+                    onCommit(deleteVariable(doc, v.name));
+                  }} className="rounded p-0.5 text-[#8a95a3] hover:text-brand">
                   <CadIcon name="trash" className="h-3.5 w-3.5" />
                 </button>
               </td>
@@ -430,9 +474,7 @@ function Variables({ doc, values, errors, onCommit }: { doc: CadDoc; values: Rec
                   type="button"
                   title={tr("Zrušit vazbu")}
                   onClick={() => {
-                    const b = { ...(doc.bindings ?? {}) };
-                    delete b[k];
-                    onCommit({ ...doc, bindings: b });
+                    onCommit(unbindParam(doc, k)); // NAV-07: ponechá aktuální vyhodnocenou hodnotu
                   }}
                   className="text-[#8a95a3] hover:text-brand"
                 >
@@ -521,8 +563,7 @@ function Configs({ doc, values, onCommit }: { doc: CadDoc; values: Record<string
         type="button"
         onClick={() => {
           const id = uid();
-          const snapshot: Record<string, number> = {};
-          for (const v of vars) if (Number.isFinite(values[v.name])) snapshot[v.name] = values[v.name];
+          const snapshot = configSnapshot(vars, values); // QA3-U45: odvozené proměnné si výraz ponechají
           set([...configs, { id, name: tr("Stav {0}", configs.length + 1), values: snapshot, suppressed: [] }], id);
           setOpen(id);
         }}

@@ -1,0 +1,163 @@
+{
+  "ID": [
+    "2DP-002",
+    "2DP-003"
+  ],
+  "kresba": "Samostatný 2D CAD, Nový 2D výkres, izolovaná zkušební kresba",
+  "postup": [
+    "Příkaz úsečka 0,0 100,0, Esc. Příkaz úsečka 0,20 100,20, Esc. Jediná výchozí hladina 0.",
+    "Výstup → Uložit jako… → DXF AutoCAD 2018+ → OK, uložen pred.dxf.",
+    "Zoom – rozsah, běžné kliknutí doprostřed horní úsečky, v panelu Vlastnosti potvrzeno Úsečka e2 na hladině 0, původně barva i typ DleHladiny.",
+    "V panelu Vlastnosti e2 kliknout na DleHladiny u Barva → ACI 1. U Typ čáry vybrat DASHED. Fotografie po.png zachycuje zvýraznění kontrolní úsečky po jejím výběru.",
+    "Kliknutí na dolní úsečku. V panelu vystaven stav Úsečka e1, hladina 0, barva a typ DleHladiny. Z Výstup uložit po.dxf, po.svg a po.mncad."
+  ],
+  "ocekavani": "Přímá barva ACI 1 a typ DASHED pouze na e2. E1 dědí obojí od společné hladiny a samotná hladina si ponechá ACI 7 a Continuous.",
+  "pred_dxf": {
+    "version": "AC1032",
+    "hladina_0": {
+      "aci": 7,
+      "typ": "Continuous"
+    },
+    "usecky": [
+      {
+        "handle": "37",
+        "pocatek": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "konec": [
+          100.0,
+          0.0,
+          0.0
+        ],
+        "hladina": "0",
+        "aci": 256,
+        "typ": "BYLAYER"
+      },
+      {
+        "handle": "38",
+        "pocatek": [
+          0.0,
+          20.0,
+          0.0
+        ],
+        "konec": [
+          100.0,
+          20.0,
+          0.0
+        ],
+        "hladina": "0",
+        "aci": 256,
+        "typ": "BYLAYER"
+      }
+    ]
+  },
+  "po_dxf": {
+    "version": "AC1032",
+    "hladina_0": {
+      "aci": 7,
+      "typ": "Continuous"
+    },
+    "usecky": [
+      {
+        "handle": "37",
+        "pocatek": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "konec": [
+          100.0,
+          0.0,
+          0.0
+        ],
+        "hladina": "0",
+        "aci": 256,
+        "typ": "BYLAYER"
+      },
+      {
+        "handle": "38",
+        "pocatek": [
+          0.0,
+          20.0,
+          0.0
+        ],
+        "konec": [
+          100.0,
+          20.0,
+          0.0
+        ],
+        "hladina": "0",
+        "aci": 1,
+        "typ": "DASHED"
+      }
+    ]
+  },
+  "po_mncad": {
+    "modelRev": "r·08020f",
+    "entities": [
+      {
+        "type": "line",
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          100,
+          0
+        ],
+        "id": "e1",
+        "layer": "0"
+      },
+      {
+        "type": "line",
+        "a": [
+          0,
+          20
+        ],
+        "b": [
+          100,
+          20
+        ],
+        "id": "e2",
+        "layer": "0",
+        "color": 1,
+        "linetype": "DASHED"
+      }
+    ],
+    "layers": [
+      {
+        "name": "0",
+        "color": 7,
+        "linetype": "Continuous",
+        "lineweight": "Default",
+        "on": true,
+        "frozen": false,
+        "locked": false,
+        "plot": true
+      }
+    ]
+  },
+  "po_svg": [
+    {
+      "barva": "#000000",
+      "trasa": "M10 188.5L410 188.5",
+      "pocet_useku": 1
+    },
+    {
+      "barva": "#ff0000",
+      "trasa": "M10 108.5L60.8 108.5M86.2 108.5L137 108.5M162.4 108.5L213.2 108.5M238.6 108.5L289.4 108.5M314.8 108.5L365.6 108.5M391 108.5L410 108.5",
+      "pocet_useku": 6
+    }
+  ],
+  "soubory_sha256": {
+    "pred.dxf": "2cea5c48b85b8157c14d948a63d38925c34af0e9cf246e7a16fdfdd4d6edd637",
+    "po.dxf": "6bcd2db895c45dcdcc32202260104e4ac0b1e8970f9898913fd2de17c454ac98",
+    "po.svg": "3d846e115afe61ebd1eb5bf17d54b08dcfa6eeeb1fd795692e4035d767ee20c3",
+    "po.mncad": "2cd8dcd5325ce04fa79f32f8b5d89aa35c67b30edb67045471614631e733d92d",
+    "pred.png": "08ae54836443649547f37cc4b35ef5c8384bf42e6a8160a8d6d54e406f2cb4f3",
+    "po.png": "43d4f8c3970b13dd6ec7f4735c4c3509f0b5b5b9a3414c1ea5fc86d370888b1f"
+  },
+  "rozsah": "Jeden běžný vzorek na úsečce a jedna kontrolní úsečka. Důkaz pro konkrétní ACI 1 a DASHED."
+}

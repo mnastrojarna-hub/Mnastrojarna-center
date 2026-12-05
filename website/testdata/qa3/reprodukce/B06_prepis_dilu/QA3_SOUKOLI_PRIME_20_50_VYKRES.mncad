@@ -1,0 +1,594 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Soukolí m2 z20/z50",
+ "material": "ocel",
+ "features": [],
+ "kind": "assembly",
+ "components": [
+  {
+   "id": "t3cdodc",
+   "name": "Pastorek m2 z20",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Pastorek m2 z20",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "zdosi8z",
+       "name": "Ozubené kolo m2 z20",
+       "type": "ext",
+       "ext": "gear.spur",
+       "data": {
+        "m": 2,
+        "z": 20,
+        "b": 11,
+        "alpha": 20,
+        "x": 0.5297,
+        "rack": "A",
+        "ha": 1,
+        "hf": 1.25,
+        "rho": 0.38,
+        "k": 0.0985,
+        "ballD": 0,
+        "bore": 10,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "hubSide": "top",
+        "setScrew": "",
+        "holesN": 0,
+        "holesD": 0,
+        "holesPcd": 0,
+        "webT": 0,
+        "chamfer": 0,
+        "mateZ": 50,
+        "aw": 72,
+        "jn": 0.04,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "drawings": [
+      {
+       "id": "222inqy",
+       "name": "List 1",
+       "options": {
+        "sheet": "A4",
+        "orientation": "landscape",
+        "scale": "auto",
+        "projection": "E",
+        "views": {
+         "front": true,
+         "top": true,
+         "left": true,
+         "right": false,
+         "back": false,
+         "bottom": false,
+         "iso": true
+        },
+        "hidden": false,
+        "section": null,
+        "centerLines": true,
+        "dimensions": "smart",
+        "balloons": true,
+        "holeTable": false,
+        "details": [],
+        "rotation": 0,
+        "models": [],
+        "smartGen": "73isy"
+       },
+       "meta": {
+        "name": "Pastorek m2 z20",
+        "number": "",
+        "author": "",
+        "revision": "",
+        "tolerance": "",
+        "by": {
+         "name": "agent"
+        }
+       },
+       "annotations": [
+        {
+         "type": "dim",
+         "view": "front",
+         "auto": "dia:37.119",
+         "a": [
+          -18.559399999998703,
+          -11
+         ],
+         "b": [
+          18.55939999979099,
+          -11
+         ],
+         "kind": "horizontal",
+         "offset": -8,
+         "prefix": "Ø",
+         "id": "nszt2h7",
+         "by": "agent"
+        },
+        {
+         "type": "dim",
+         "view": "front",
+         "auto": "dia:45.725",
+         "a": [
+          -22.862400000089643,
+          0
+         ],
+         "b": [
+          22.86239999988193,
+          0
+         ],
+         "kind": "horizontal",
+         "offset": 8,
+         "prefix": "Ø",
+         "id": "iimn22h",
+         "by": "agent"
+        },
+        {
+         "type": "dim",
+         "view": "front",
+         "auto": "len:all",
+         "a": [
+          22.86239999988193,
+          -11
+         ],
+         "b": [
+          22.86239999988193,
+          0
+         ],
+         "kind": "vertical",
+         "offset": 8,
+         "id": "za2mexr",
+         "by": "agent"
+        },
+        {
+         "type": "callout",
+         "view": "top",
+         "auto": "bore:5",
+         "tip": [
+          -3.536,
+          3.536
+         ],
+         "at": [
+          -26.398,
+          26.398
+         ],
+         "lines": [
+          "Ø10 skrz"
+         ],
+         "id": "crm45no",
+         "by": "agent"
+        }
+       ]
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     0
+    ]
+   },
+   "origin": {
+    "part": "Pastorek m2 z20",
+    "sig": "1b17g2kzh3h3eca",
+    "material": "ocel",
+    "drw": "rlolhl1gzjsmb"
+   }
+  },
+  {
+   "id": "uyh1qji",
+   "name": "Kolo m2 z50",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Kolo m2 z50",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "xq7gfcg",
+       "name": "Ozubené kolo m2 z50",
+       "type": "ext",
+       "ext": "gear.spur",
+       "data": {
+        "m": 2,
+        "z": 50,
+        "b": 10,
+        "alpha": 20,
+        "x": 0.5689,
+        "rack": "A",
+        "ha": 1,
+        "hf": 1.25,
+        "rho": 0.38,
+        "k": 0.0985,
+        "ballD": 0,
+        "bore": 25,
+        "keyway": false,
+        "hubD": 0,
+        "hubL": 0,
+        "hubSide": "top",
+        "setScrew": "",
+        "holesN": 0,
+        "holesD": 0,
+        "holesPcd": 0,
+        "webT": 0,
+        "chamfer": 0,
+        "mateZ": 20,
+        "aw": 72,
+        "jn": 0.04,
+        "out": "wheel",
+        "mode": "new",
+        "position": [
+         0,
+         0,
+         0
+        ],
+        "axis": {
+         "kind": "axis",
+         "axis": "Z"
+        },
+        "turn": 0
+       }
+      }
+     ],
+     "nameBy": "agent",
+     "drawings": [
+      {
+       "id": "hfi9of6",
+       "name": "List 1",
+       "options": {
+        "sheet": "A4",
+        "orientation": "landscape",
+        "scale": "auto",
+        "projection": "E",
+        "views": {
+         "front": true,
+         "top": true,
+         "left": true,
+         "right": false,
+         "back": false,
+         "bottom": false,
+         "iso": true
+        },
+        "hidden": false,
+        "section": null,
+        "centerLines": true,
+        "dimensions": "smart",
+        "balloons": true,
+        "holeTable": false,
+        "details": [],
+        "rotation": 0,
+        "models": [],
+        "smartGen": "hdntkf"
+       },
+       "meta": {
+        "name": "Kolo m2 z50",
+        "number": "",
+        "author": "",
+        "revision": "",
+        "tolerance": "",
+        "by": {
+         "name": "agent"
+        }
+       },
+       "annotations": [
+        {
+         "type": "dim",
+         "view": "front",
+         "auto": "dia:97.276",
+         "a": [
+          -48.63779999916665,
+          -10
+         ],
+         "b": [
+          48.63779999678837,
+          -10
+         ],
+         "kind": "horizontal",
+         "offset": -8,
+         "prefix": "Ø",
+         "id": "2nvpj34",
+         "by": "agent"
+        },
+        {
+         "type": "dim",
+         "view": "front",
+         "auto": "dia:105.882",
+         "a": [
+          -52.94080000105044,
+          0
+         ],
+         "b": [
+          52.940799998672155,
+          0
+         ],
+         "kind": "horizontal",
+         "offset": 8,
+         "prefix": "Ø",
+         "id": "pjk6apo",
+         "by": "agent"
+        },
+        {
+         "type": "dim",
+         "view": "front",
+         "auto": "len:all",
+         "a": [
+          52.940799998672155,
+          -10
+         ],
+         "b": [
+          52.940799998672155,
+          0
+         ],
+         "kind": "vertical",
+         "offset": 8,
+         "id": "jzykibx",
+         "by": "agent"
+        },
+        {
+         "type": "callout",
+         "view": "top",
+         "auto": "bore:12,5",
+         "tip": [
+          -8.839,
+          -8.839
+         ],
+         "at": [
+          -59.948,
+          -59.948
+         ],
+         "lines": [
+          "Ø25 skrz"
+         ],
+         "id": "3gnr6vp",
+         "by": "agent"
+        }
+       ]
+      }
+     ],
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     72,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     176.4
+    ]
+   },
+   "origin": {
+    "part": "Kolo m2 z50",
+    "sig": "mf6dc11qjkkv3ca",
+    "material": "ocel",
+    "drw": "ctdbi4ql6vse"
+   }
+  }
+ ],
+ "nameBy": "agent",
+ "mates": [
+  {
+   "id": "9me2ze7",
+   "type": "gear",
+   "a": {
+    "compId": "t3cdodc",
+    "face": 0
+   },
+   "b": {
+    "compId": "uyh1qji",
+    "face": 0
+   },
+   "value": 2.5,
+   "phase": [
+    0,
+    -176.4
+   ]
+  }
+ ],
+ "drawings": [
+  {
+   "id": "r1adw5j",
+   "name": "List 1",
+   "options": {
+    "sheet": "A3",
+    "orientation": "landscape",
+    "scale": 1,
+    "projection": "A",
+    "views": {
+     "front": true,
+     "top": true,
+     "left": false,
+     "right": true,
+     "back": false,
+     "bottom": false,
+     "iso": true
+    },
+    "hidden": false,
+    "section": null,
+    "centerLines": true,
+    "dimensions": "smart",
+    "balloons": true,
+    "holeTable": false,
+    "details": [],
+    "rotation": 0,
+    "models": [],
+    "zones": true
+   },
+   "meta": {
+    "name": "Soukolí m2 z20/z50",
+    "number": "MN-QA-ASM-015",
+    "author": "",
+    "revision": "TEST",
+    "date": "29. 11. 2026",
+    "tolerance": "",
+    "company": "Mnástrojárna s.r.o.",
+    "project": "GUI audit – soukolí"
+   },
+   "annotations": []
+  }
+ ],
+ "props": {
+  "number": "MN-QA-ASM-015",
+  "author": "",
+  "revision": "TEST"
+ },
+ "outputs": [
+  {
+   "id": "he8957",
+   "what": "drawing",
+   "format": "pdf",
+   "file": "Soukoli_m2_z20_z50_vykres.pdf",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:22:16.316Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "cne7di",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "QA3_SOUKOLI_AC2000.dwg",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:22:26.704Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "q2quux",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "QA3_SOUKOLI_AC2004.dwg",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:22:38.603Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "rpjmhc",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "QA3_SOUKOLI_AC2007.dwg",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:22:55.022Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "pwj763",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "QA3_SOUKOLI_AC2010.dwg",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:23:06.347Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "1a9s19u",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "QA3_SOUKOLI_AC2013.dwg",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:23:17.369Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "f3pew7",
+   "what": "drawing",
+   "format": "dwg",
+   "file": "QA3_SOUKOLI_AC2018.dwg",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:23:30.744Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "8900xp",
+   "what": "drawing",
+   "format": "dxf",
+   "file": "Soukoli_m2_z20_z50_vykres.dxf",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:23:35.327Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  },
+  {
+   "id": "1ct7cys",
+   "what": "drawing",
+   "format": "svg",
+   "file": "Soukoli_m2_z20_z50_vykres.svg",
+   "modelRev": "r·557cb5",
+   "sig": "r9adca822r60",
+   "data": "trdzv7w37rvd",
+   "at": "2026-11-29T20:23:40.199Z",
+   "sheets": [
+    "r1adw5j"
+   ],
+   "rev": "TEST"
+  }
+ ],
+ "modelRev": "r·557cb5"
+}

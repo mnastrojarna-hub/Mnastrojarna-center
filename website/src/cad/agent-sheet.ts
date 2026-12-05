@@ -3,6 +3,7 @@
  * v Node); agent.ts je volá před ostatními příkazy, null = jiný příkaz.
  *
  *   plech [tvarování] žaluzie L W H v x y [v x y …] [natočení 90] [vpravo] [dolů] [plocha F3] [poloměr R]
+ *   … [opakovat N rozteč P [řady M rozteč Q]]          · … repeat N pitch P [rows M pitch Q] · … wiederholen N teilung P [reihen M teilung Q]
  *   plech prolis D H [úhel 60] v x y … [ostrý]          · sheet dimple D H at x y   · blech napf D H bei x y
  *   plech žebro W H [úhel 60] skica "Dráha"            · sheet bead W H sketch "Path" · blech sicke W H skizze "Pfad"
  *   plech výstřih L W H [úhel 45] v x y …              · sheet lance …              · blech lasche …
@@ -62,7 +63,11 @@ const LENGTH = set("delka", "délka", "length", "l", "lange", "länge", "laenge"
 const WIDTH = set("sirka", "šířka", "width", "w", "breite", "b");
 const HEIGHT = set("vyska", "výška", "height", "h", "hohe", "höhe", "hoehe", "hloubka", "depth", "tiefe");
 const DIAM = set("prumer", "průměr", "diameter", "d", "durchmesser", "ø");
-const KEYS = [AT, ROT, ANGLE, DOWN, UP, FACE, RADIUS, LEFT, RIGHT, OPEN, SHARP, ROUND, SKETCH, SLOT, NAME, LENGTH, WIDTH, HEIGHT, DIAM];
+// Q-U04 (w24r4): opakování tvaru v řadě / mřížce – „opakovat 3 rozteč 30 [řady 2 rozteč 40]“
+const REPEAT = set("opakovat", "opakování", "opakovani", "repeat", "wiederholen", "wiederholung");
+const PITCH = set("rozteč", "roztec", "pitch", "spacing", "teilung", "abstand");
+const ROWS = set("řady", "rady", "řad", "rad", "rows", "reihen");
+const KEYS = [AT, ROT, ANGLE, DOWN, UP, FACE, RADIUS, LEFT, RIGHT, OPEN, SHARP, ROUND, SKETCH, SLOT, NAME, LENGTH, WIDTH, HEIGHT, DIAM, REPEAT, PITCH, ROWS];
 const isKey = (t: string) => KEYS.some((k) => k.has(fold(t)));
 
 /** Rozdělí řádek na slova; text v uvozovkách "…" / „…“ je jedno slovo, „;“ samostatné. */
@@ -121,6 +126,13 @@ export function parseSheetLine(line: string, no: number, name: (label: string) =
     if (!t || t.q || !isNum(t.t)) throw new Error(tr("plech: za „{0}“ chybí číslo", what));
     return num(t.t);
   };
+  // počet kusů: celé číslo 1…200, jinak chyba (žádná tichá oprava)
+  const countAt = (j: number, what: string) => {
+    const v = numAt(j, what);
+    if (!Number.isInteger(v) || v < 1 || v > 200) throw new Error(tr("plech: za „{0}“ patří počet kusů – celé číslo 1 až 200 (zadáno {1})", what, tk[j].t));
+    return v;
+  };
+  let rowPitch = false;
   while (i < tk.length) {
     const { t, q } = tk[i];
     const w = fold(t);
@@ -170,6 +182,23 @@ export function parseSheetLine(line: string, no: number, name: (label: string) =
     }
     if (ROT.has(w)) {
       data.rotation = numAt(i + 1, t);
+      i += 2;
+      continue;
+    }
+    if (REPEAT.has(w) && tool !== "crossbreak" && tool !== "bead") {
+      data.count = countAt(i + 1, t);
+      rowPitch = false;
+      i += 2;
+      continue;
+    }
+    if (ROWS.has(w) && tool !== "crossbreak" && tool !== "bead") {
+      data.count2 = countAt(i + 1, t);
+      rowPitch = true;
+      i += 2;
+      continue;
+    }
+    if (PITCH.has(w) && tool !== "crossbreak" && tool !== "bead") {
+      data[rowPitch ? "pitch2" : "pitch"] = numAt(i + 1, t);
       i += 2;
       continue;
     }
@@ -272,7 +301,7 @@ export function parseSheetLine(line: string, no: number, name: (label: string) =
 function usage(tool: FormTool | "crossbreak"): string {
   switch (tool) {
     case "louvre":
-      return tr("plech žaluzie DÉLKA ŠÍŘKA VÝŠKA v x y [v x y …] [natočení 90] [vlevo|vpravo] [dolů] [plocha F3]");
+      return tr("plech žaluzie DÉLKA ŠÍŘKA VÝŠKA v x y [v x y …] [opakovat N rozteč P [řady M rozteč Q]] [natočení 90] [vlevo|vpravo] [dolů] [plocha F3]");
     case "dimple":
       return tr("plech prolis PRŮMĚR HLOUBKA [úhel 60] v x y [ostrý] [dolů] [plocha F3]");
     case "bead":
@@ -315,6 +344,9 @@ export function sheetSummary(f: Feature): string {
     }
     parts.push(tr("{0} b.: {1}", pts.length, pts.map((p) => `[${p.map(fmt).join("; ")}]`).join(" ")));
     if (typeof d.rotation === "number" && d.rotation) parts.push(tr("natočení {0}°", fmt(d.rotation)));
+    const c1 = typeof d.count === "number" ? d.count : 1;
+    const c2 = typeof d.count2 === "number" ? d.count2 : 1;
+    if (c1 > 1 || c2 > 1) parts.push(tr("opakovat {0} × rozteč {1}{2} = {3} ks", c1, fmt(typeof d.pitch === "number" ? d.pitch : 0), c2 > 1 ? tr(" · řady {0} × rozteč {1}", c2, fmt(typeof d.pitch2 === "number" ? d.pitch2 : 0)) : "", pts.length * c1 * c2));
   }
   return parts.join(" · ");
 }
@@ -322,9 +354,9 @@ export function sheetSummary(f: Feature): string {
 /** Řádky nápovědy příkazů (AGENT_COMMANDS). */
 export const SHEET_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
   {
-    cmd: "plech [tvarování] žaluzie L W H | prolis D H [úhel A] | výstřih L W H | můstek L W H | lem díry d H | vodítko L W mezera S … v x y [v x y …] [natočení 90] [vlevo|vpravo] [ostrý] [dolů] [plocha F3] [poloměr R]",
-    en: "sheet [forming] louvre | dimple | lance | bridge | collar | card guide … at x y [rotation 90] [down] [face F3]",
-    de: "blech [umformen] kieme | napf | lasche | brücke | durchzug | kartenführung … bei x y [drehung 90] [unten] [fläche F3]",
+    cmd: "plech [tvarování] žaluzie L W H | prolis D H [úhel A] | výstřih L W H | můstek L W H | lem díry d H | vodítko L W mezera S … v x y [v x y …] [opakovat N rozteč P [řady M rozteč Q]] [natočení 90] [vlevo|vpravo] [ostrý] [dolů] [plocha F3] [poloměr R]",
+    en: "sheet [forming] louvre | dimple | lance | bridge | collar | card guide … at x y [repeat N pitch P [rows M pitch Q]] [rotation 90] [down] [face F3]",
+    de: "blech [umformen] kieme | napf | lasche | brücke | durchzug | kartenführung … bei x y [wiederholen N teilung P [reihen M teilung Q]] [drehung 90] [unten] [fläche F3]",
     desc: tr("tvářecí nástroj plechu v jednom nebo více bodech plochy (bez plochy horní plocha základu): skořepina tloušťky plechu nahoru / dolů, prostřih skutečně otevřený; v rozvinu stopa ve vrstvě FORM"),
   },
   {

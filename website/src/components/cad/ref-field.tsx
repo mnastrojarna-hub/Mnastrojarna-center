@@ -17,6 +17,7 @@ import {
   EXTENT_KINDS,
   PLANE_KINDS,
   POINT_OPTIONS,
+  optionRangeError,
   START_KINDS,
   THIN_SIDES,
   defaultExtent,
@@ -74,6 +75,9 @@ function parseXyz(text: string, last: Vec3 | null): Vec3 | null {
 }
 
 /** Pole odkazu. `want` omezuje druh entity, `allowXyz` dovolí psát souřadnice. */
+/** poslední hodnota voleb bodu (% délky hrany, poměr…) – další dialog ji předvyplní (QA3-U04) */
+const lastOptionValue = new Map<string, number>();
+
 export function RefField({ label, value, onChange, want = "point", allowXyz = want === "point" || want === "any", hint, compact }: { label: string; value: Ref | undefined; onChange: (r: Ref) => void; want?: Want; allowXyz?: boolean; hint?: string; compact?: boolean }) {
   const ctx = useContext(RefPickContext);
   const [id] = useState(nid);
@@ -156,8 +160,11 @@ export function RefField({ label, value, onChange, want = "point", allowXyz = wa
     let v: number | undefined;
     if (o.needsValue) {
       // hodnota volby (poměr na hraně, odsazení…) vlastním dialogem místo systémového okna
-      const n = await askNumber(o.needsValue.label, o.needsValue.def);
+      // QA3-U04: hodnota mimo rozsah se odmítne s vysvětlením (dřív 125 % tiše → 100 %); předvyplní se poslední zadaná hodnota
+      const { min, max } = o.needsValue;
+      const n = await askNumber(o.needsValue.label, lastOptionValue.get(o.id) ?? o.needsValue.def, { check: (x) => optionRangeError(x, min, max) });
       if (n === null) return;
+      lastOptionValue.set(o.id, n);
       v = n;
     }
     onChange(o.make(got, v));
@@ -300,11 +307,23 @@ function NumIn({ label, value, onChange, suffix = "mm", min, step = 1 }: { label
 export function ExtentField({ label, value, onChange, kinds, defaultDistance = 20 }: { label: string; value: Extent; onChange: (e: Extent) => void; kinds?: ExtentKind[]; defaultDistance?: number }) {
   const list = kinds ? EXTENT_KINDS.filter((k) => kinds.includes(k.v)) : EXTENT_KINDS;
   const cur = list.find((k) => k.v === value.kind) ?? list[0];
+  // U6 (vlna 24, K11): hodnota přežije změnu režimu – vzdálenost i odsazení se pamatují, když je režim nepoužívá
+  // (Do vzdálenosti 37 → Skrz vše → Do vzdálenosti = zase 37, ne výchozích 20)
+  const lastD = useRef<number | undefined>(undefined);
+  const lastOffset = useRef<number | undefined>(undefined);
+  // jen délka (Do vzdálenosti / Symetricky) – „d“ u Odsazení od plochy má jiný význam a délku nepřepíše
+  const isLen = value.kind === "blind" || value.kind === "midPlane";
+  if (isLen && typeof value.d === "number") lastD.current = value.d;
+  if (value.kind === "toFace" && typeof value.offset === "number") lastOffset.current = value.offset;
+  const switchTo = (k: ExtentKind) => {
+    const next = defaultExtent(k, isLen ? value.d : (lastD.current ?? defaultDistance));
+    onChange(next.kind === "toFace" && lastOffset.current !== undefined && next.offset === undefined ? { ...next, offset: lastOffset.current } : next);
+  };
   return (
     <div className="space-y-2 rounded-lg border border-ink-700/10 bg-steel-50/60 p-2">
       <label className="block">
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
-        <select className={selectCls} value={cur.v} onChange={(e) => onChange(defaultExtent(e.target.value as ExtentKind, "d" in value ? value.d : defaultDistance))} title={cur.hint}>
+        <select className={selectCls} value={cur.v} onChange={(e) => switchTo(e.target.value as ExtentKind)} title={cur.hint}>
           {list.map((k) => (
             <option key={k.v} value={k.v} title={k.hint}>
               {k.l}
@@ -547,9 +566,10 @@ export function AxisField({ value, onChange, sketch, label = tr("Osa rotace"), k
   );
 }
 
-function DatumPick({ value, onChange, types = ["datum"], placeholder = "— vyberte pomocnou rovinu —" }: { value: string; onChange: (id: string) => void; types?: string[]; placeholder?: string }) {
+function DatumPick({ value, onChange, types = ["datum"], placeholder = "— vyberte pomocnou rovinu —", allowed }: { value: string; onChange: (id: string) => void; types?: string[]; placeholder?: string; allowed?: { id: string }[] }) {
   const ctx = useContext(RefPickContext);
-  const datums = ctx?.doc.features.filter((f) => types.includes(f.type)) ?? [];
+  // QA3-B02: jen prvky před upravovaným (ne sebe / následníky – cyklus)
+  const datums = (ctx?.doc.features.filter((f) => types.includes(f.type)) ?? []).filter((f) => !allowed || allowed.some((a) => a.id === f.id));
   return (
     <select className={selectCls} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">{placeholder}</option>
@@ -565,7 +585,7 @@ function DatumPick({ value, onChange, types = ["datum"], placeholder = "— vybe
 const PLANES: PlaneName[] = ["XY", "XZ", "YZ"];
 
 /** Definice roviny (15 způsobů) – pro skicu, pomocnou rovinu, zrcadlení, řez, úkos. */
-export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone, noneLabel = tr("Základní / podle osy (původní zadání)") }: { label?: string; value: PlaneDef | undefined; onChange: (p: PlaneDef | undefined) => void; allowNone?: boolean; noneLabel?: string }) {
+export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone, noneLabel = tr("Základní / podle osy (původní zadání)"), allowedDatums, hideKinds }: { label?: string; value: PlaneDef | undefined; onChange: (p: PlaneDef | undefined) => void; allowNone?: boolean; noneLabel?: string; allowedDatums?: { id: string }[]; /** GUI-B06: druhy, které formulář pokrývá vlastním polem (jedno pole, jeden význam) – uložený starší druh se dál ukáže */ hideKinds?: PlaneDef["kind"][] }) {
   const NOF: Ref = { kind: "face", index: -1 };
   const NOV: Ref = { kind: "vertex", index: -1 };
   const NOE: Ref = { kind: "edge", index: -1 };
@@ -606,7 +626,7 @@ export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone
         <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55">{label}</span>
         <select className={selectCls} value={v?.kind ?? "none"} onChange={(e) => change(e.target.value as PlaneDef["kind"] | "none")}>
           {allowNone && <option value="none">{noneLabel}</option>}
-          {PLANE_KINDS.map((k) => (
+          {PLANE_KINDS.filter((k) => !hideKinds?.includes(k.v) || v?.kind === k.v).map((k) => (
             <option key={k.v} value={k.v}>
               {k.l}
             </option>
@@ -688,7 +708,8 @@ export function PlaneDefField({ label = tr("Rovina"), value, onChange, allowNone
       )}
       {v?.kind === "datum" && (
         <>
-          <DatumPick value={v.featureId} onChange={(featureId) => onChange({ ...v, featureId })} />
+          {/* TG2-CS-ROVINA: i souřadný systém (jeho rovina XY) */}
+          <DatumPick value={v.featureId} types={["datum", "csys"]} placeholder={tr("— vyberte pomocnou rovinu / souř. systém (XY) —")} allowed={allowedDatums} onChange={(featureId) => onChange({ ...v, featureId })} />
           <NumIn label={tr("Odsazení")} value={v.offset ?? 0} onChange={(offset) => onChange({ ...v, offset })} />
         </>
       )}
@@ -715,6 +736,18 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
   const ctx = useContext(RefPickContext);
   const [id] = useState(nid);
   const active = ctx?.target?.id === id;
+  // B10c (U1): „+ XYZ“ nepřidá bod 0;0;0 – otevře rovnou číselný editor nového bodu; bod vznikne až po potvrzení
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const commitNew = () => {
+    const p = parseXyz(text, ctx?.lastPoint ?? null);
+    if (!p) return setErr(tr("Zadejte X; Y; Z (např. 10; 20; 0 nebo @5; 0; 0)"));
+    setErr(null);
+    setTyping(false);
+    setText("");
+    onChange([...value, { kind: "xyz", p }]);
+  };
   const addPick = () => {
     if (!ctx) return;
     if (active) return ctx.request(null);
@@ -748,11 +781,12 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
         </div>
       ))}
       <div className="flex gap-1">
-        <button type="button" onClick={addPick} className={cn("flex-1 rounded-md border border-dashed px-2 py-1.5 text-[12px]", active ? "border-brand bg-brand/5 text-brand" : "border-ink-700/25 text-ink-700/70 hover:bg-steel-100")}>
+        {/* výchozí cesta = klik do modelu (výrazné tlačítko); souřadnice až jako druhá možnost */}
+        <button type="button" data-reflist-pick onClick={addPick} className={cn("flex-1 rounded-md border px-2 py-1.5 text-[12px] font-medium", active ? "border-brand bg-brand/5 text-brand" : "border-brand bg-brand text-white hover:bg-brand-600")}>
           {active ? tr("Klikejte na {0} v modelu… (Esc = konec)", tr(ITEMS_LABEL[want])) : tr("+ Přidat {0} klikem", tr(ITEMS_LABEL[want]))}
         </button>
         {(want === "point" || want === "any") && (
-          <button type="button" onClick={() => onChange([...value, { kind: "xyz", p: [0, 0, 0] }])} className="rounded-md border border-ink-700/12 bg-white px-2 py-1.5 text-[12px]" title={tr("Přidat bod zadaný souřadnicemi")}>
+          <button type="button" data-reflist-xyz onClick={() => (setTyping(true), setErr(null))} className="rounded-md border border-ink-700/12 bg-white px-2 py-1.5 text-[12px]" title={tr("Přidat bod zadaný souřadnicemi")}>
             {tr("+ XYZ")}
           </button>
         )}
@@ -762,6 +796,31 @@ export function RefListField({ label, value, onChange, want = "point" }: { label
           </button>
         )}
       </div>
+      {typing && (
+        <div className="space-y-0.5">
+          <input
+            autoFocus
+            data-reflist-xyz-input
+            className="w-full rounded-lg border border-brand px-2 py-1 text-[12.5px] outline-none"
+            placeholder={tr("X; Y; Z  nebo  @dx; dy; dz")}
+            value={text}
+            onChange={(e) => (setText(e.target.value), setErr(null))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                commitNew();
+              }
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setTyping(false);
+                setText("");
+                setErr(null);
+              }
+            }}
+          />
+          <p className={cn("text-[11px]", err ? "text-brand" : "text-ink-700/45")}>{err ?? tr("Enter = přidat bod · Esc = zrušit")}</p>
+        </div>
+      )}
     </div>
   );
 }

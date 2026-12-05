@@ -331,13 +331,19 @@ export function ContextMenu({ x, y, entries, close }: { x: number; y: number; en
     const off = (e: Event) => {
       if (!ref.current?.contains(e.target as Node)) close();
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // QA3-U05: Esc zavře jen nabídku – nedojde k rozpracované operaci pod ní (zachyceno dřív a dál se nešíří); další Esc ruší operaci
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      e.preventDefault();
+      close();
+    };
     window.addEventListener("pointerdown", off);
-    window.addEventListener("keydown", esc);
+    window.addEventListener("keydown", esc, true);
     window.addEventListener("wheel", close, { passive: true });
     return () => {
       window.removeEventListener("pointerdown", off);
-      window.removeEventListener("keydown", esc);
+      window.removeEventListener("keydown", esc, true);
       window.removeEventListener("wheel", close);
     };
   }, [x, y, close]);

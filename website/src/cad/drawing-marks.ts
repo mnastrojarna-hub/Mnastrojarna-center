@@ -6,10 +6,13 @@
  */
 import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing";
 import { VIEW_CS } from "./agent-drawing";
-import { angleGeom, annotationGeometry, annToSheet, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
+import { dimDetailRef } from "./drawing"; // B07b (kolo 4)
+import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
 import { calloutLines } from "./drawing-symbols";
 import { sameSize } from "./drawing-functional";
 import { tr } from "./i18n";
+import { bindAnchors } from "./drawing-anchors"; // R15b (kolo 6)
+import { undeterminedPoints } from "./drawing-dim-points"; // REG4-2-4 (kolo 6)
 import { uid, type DrawingAnnotation, type Vec2, type Vec3 } from "./types";
 
 const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",").replace(/^-/, "−");
@@ -32,11 +35,22 @@ export function dimValue(views: PlacedView[], a: Extract<DrawingAnnotation, { ty
   return Math.hypot(a.b[0] - a.a[0], a.b[1] - a.a[1]);
 }
 
+/** Hodnota délkové kóty s vazbou na list (mm listu): v kruhu detailu dělená měřítkem detailu (E1), jinak měřítkem listu. */
+export function sheetDimValue(res: Pick<DrawingResult, "details" | "scaleValue">, a: Extract<DrawingAnnotation, { type: "dim" }>): number {
+  // B07b (kolo 4): kóta v detailu s vazbou na model – hodnota přímo ze souřadnic pohledu (mm modelu), při každém měřítku detailu
+  const det = dimDetailRef(a);
+  if (det && "a" in a && a.kind !== "angle") return a.kind === "horizontal" ? Math.abs(det.p2[0] - det.p1[0]) : a.kind === "vertical" ? Math.abs(det.p2[1] - det.p1[1]) : Math.hypot(det.p2[0] - det.p1[0], det.p2[1] - det.p1[1]);
+  if (isRadialDim(a) || a.kind === "angle") return dimValue([], a);
+  const len = dimValue([], a);
+  return len / (detailScaleAt(res, a.a, a.b) ?? res.scaleValue ?? 1);
+}
+
 /** Popisek poznámky, jak je na listu (kóty s hodnotou, popisy po řádcích). */
-export function annLabel(views: PlacedView[], a: DrawingAnnotation): string {
+export function annLabel(views: PlacedView[], a: DrawingAnnotation, sheet?: Pick<DrawingResult, "details" | "scaleValue">): string {
   switch (a.type) {
     case "dim":
-      return dimLabel(a, dimValue(views, a));
+      // kóta s vazbou na list (v detailu): hodnota v měřítku detailu / listu, když je výsledek listu po ruce
+      return dimLabel(a, sheet && a.view === "sheet" ? sheetDimValue(sheet, a) : dimValue(views, a));
     case "callout":
       return calloutLines(a).join(" / ");
     case "note":
@@ -49,7 +63,7 @@ export function annLabel(views: PlacedView[], a: DrawingAnnotation): string {
     case "datum":
       return a.label;
     case "centerline":
-      return tr("osa souměrnosti");
+      return a.mark ? tr("značka středu R{0}", fmtN(a.mark.r)) : tr("osa souměrnosti");
   }
 }
 
@@ -93,8 +107,8 @@ const NAME = (k: string, o?: Partial<DrawingOptions>) =>
 export const annViewName = NAME;
 
 /** Seznam „a1 Ø40 (přední)“ pro chybové hlášky a stav. */
-export function annList(views: PlacedView[], anns: DrawingAnnotation[], o?: Partial<DrawingOptions>, filter: (a: DrawingAnnotation) => boolean = () => true): string {
-  return anns.map((a, i) => (filter(a) ? `${shortId(i)} ${annLabel(views, a)} (${NAME(a.view, o)})` : "")).filter(Boolean).join(" · ") || "—";
+export function annList(views: PlacedView[], anns: DrawingAnnotation[], o?: Partial<DrawingOptions>, filter: (a: DrawingAnnotation) => boolean = () => true, sheet?: Pick<DrawingResult, "details" | "scaleValue">): string {
+  return anns.map((a, i) => (filter(a) ? `${shortId(i)} ${annLabel(views, a, sheet)} (${NAME(a.view, o)})` : "")).filter(Boolean).join(" · ") || "—";
 }
 
 /**
@@ -181,6 +195,37 @@ export function snapView(v: PlacedView, q: Vec2, tolSheet = 1.5, want: "any" | "
   }
   const d = Math.hypot(q[0] - pick.c[0], q[1] - pick.c[1]) || 1;
   return { q: [pick.c[0] + ((q[0] - pick.c[0]) / d) * pick.r, pick.c[1] + ((q[1] - pick.c[1]) / d) * pick.r], what: "circle" };
+}
+
+/**
+ * TG2-VYK-48 (kolo 4): konec délkové kóty se přichytí k vrcholu, který ZACHOVÁ měřenou souřadnici (`m` = 0 vodorovně, 1 svisle).
+ * Roh se sražením má dva vrcholy stejně daleko (1,5 nad dnem a 1,5 vedle) – kóta výšky 48 od dna (bod přesně na dně) nesmí
+ * vzít vrchol sražení a tiše dát 46,5. Bez vrcholu se stejnou souřadnicí platí obvyklé přichycení (klik myší je přibližný).
+ */
+function snapKeep(v: PlacedView, q: Vec2, m: 0 | 1 | null): ReturnType<typeof snapView> {
+  const s = snapView(v, q, 1.5, "point");
+  if (m === null || s.what !== "point" || Math.abs(s.q[m] - q[m]) < 1e-6) return s;
+  const tol = 1.5 / v.s;
+  let best: Vec2 | null = null;
+  let bd = Infinity;
+  const take = (p: Vec2) => {
+    if (Math.abs(p[m] - q[m]) > 1e-6) return;
+    const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (d <= tol && d < bd) {
+      bd = d;
+      best = p;
+    }
+  };
+  for (const e of v.ents ?? []) {
+    if (e.t === "line") {
+      take(e.a);
+      take(e.b);
+    } else {
+      take(e.c);
+      if (Math.abs(e.da) < 2 * Math.PI - 1e-9) for (const t of [0, 1]) take([e.c[0] + e.r * Math.cos(e.a0 + e.da * t), e.c[1] + e.r * Math.sin(e.a0 + e.da * t)]);
+    }
+  }
+  return best ? { q: best, what: "point" } : s;
 }
 
 /** bod pohledu musí ležet v pohledu (s okrajem 10 % a aspoň 2 mm) */
@@ -418,7 +463,7 @@ const KIND_NAME: Record<ManualDim["kind"], string> = { horizontal: "vodorovně",
  * kladné = vně pohledu (dál od jeho středu), záporné = na druhou stranu.
  */
 export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string): { ann: DimAnn; where: string } {
-  if (dim.view.startsWith("detail:")) throw new Error(tr("kóty se zadávají v pohledu, ne v detailu – použijte pohled, ze kterého je detail"));
+  if (dim.view.startsWith("detail:")) return detailDim(res, o, dim, offset, text);
   const v = findView(res, o, dim.view);
   const name = NAME(v.key, o);
   const ents = v.ents ?? [];
@@ -431,12 +476,14 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
   let how = "";
   if ("c" in dim) {
     const c = agentToView(dim.c);
-    inView(v, c, name);
     const tolC = Math.max(0.02, 0.5 / v.s);
     const arcs = ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc" && near(e.c, c, tolC));
+    // velký oblouk (R250) má střed daleko mimo pohled – stačí, že oblouk se středem v pohledu je (R16, vlna 24 kolo 3)
+    if (!arcs.length) inView(v, c, name);
     const radii = [...new Set(arcs.map((e) => Math.round(e.r * 1000) / 1000))].sort((x, y) => x - y);
     let r: number | undefined;
-    if (dim.r !== undefined) r = radii.find((x) => Math.abs(x - dim.r!) <= Math.max(tolC, 0.01 * dim.r!));
+    // nejbližší poloměr v toleranci (Q-X6: R10 vedle R9,5 téže osy nesmí vzít R9,5 jen proto, že je menší)
+    if (dim.r !== undefined) r = radii.filter((x) => Math.abs(x - dim.r!) <= Math.max(tolC, 0.01 * dim.r!)).sort((x, y) => Math.abs(x - dim.r!) - Math.abs(y - dim.r!))[0];
     else if (radii.length === 1) r = radii[0];
     if (r === undefined) {
       const all = [...new Map(ents.filter((e): e is Extract<ViewEnt, { t: "arc" }> => e.t === "arc").map((e) => [`${e.c[0].toFixed(2)},${e.c[1].toFixed(2)},${e.r.toFixed(2)}`, e])).values()].slice(0, 12);
@@ -446,12 +493,19 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     const exact = arcs.find((e) => Math.abs(e.r - r!) < 1e-3)!;
     ann = { id, view: v.key, type: "dim", kind: dim.kind, c: exact.c, r: exact.r, ang: -(dim.ang ?? 45), offset: offset ?? 8, ...extra };
   } else if ("l1" in dim) {
+    // vazba ramen (R4O1-19, kolo 6): "e" hrana, "x" osa, "" rameno neleží na hraně ani ose – hlášení to řekne hned při vložení
+    // a pozdější ⚠ / ✗ drawing.dim-detached neříká „po změně modelu“ (model se neměnil)
+    const arms: ("e" | "x" | "")[] = [];
     const seg = (l: [Vec2, Vec2]): [Vec2, Vec2] => {
       const a = agentToView(l[0]);
       const b = agentToView(l[1]);
       inView(v, a, name);
       inView(v, b, name);
-      return lineEnt(ents, a, b, tol) ?? [a, b];
+      // rameno na ose válce / kužele (osa šikmé díry, osa kužele – M1-18), není-li to hrana pohledu
+      const e = lineEnt(ents, a, b, tol);
+      const x = e ? null : lineEnt(axisEnts(v), a, b, tol);
+      arms.push(e ? "e" : x ? "x" : "");
+      return e ?? x ?? [a, b];
     };
     const [a, b] = seg(dim.l1);
     const [a2, b2] = seg(dim.l2);
@@ -463,14 +517,55 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
     if (Math.abs(d1[0] * d2[1] - d1[1] * d2[0]) < 1e-6) throw new Error(tr("kóta úhel: hrany jsou rovnoběžné – pro jejich vzdálenost použijte kótu šikmo / vodorovně / svisle"));
     const bis: Vec2 = [d1[0] + d2[0], d1[1] + d2[1]];
     const ang = Math.hypot(bis[0], bis[1]) < 1e-9 ? Math.atan2(-d1[0], d1[1]) : Math.atan2(bis[1], bis[0]);
-    ann = { id, view: v.key, type: "dim", kind: "angle", a, b, a2, b2, ang: Math.round((ang * 180) / Math.PI * 100) / 100, offset: Math.max(3, Math.abs(offset ?? 12)), ...extra };
+    let angDeg = Math.round((ang * 180) / Math.PI * 100) / 100;
+    let off = Math.max(3, Math.abs(offset ?? 12));
+    // R4O1-19 (kolo 6, A6): vrchol ramen daleko mimo jejich úsečky (osa šikmé díry × hrana dílu) – oblouk 12 mm kolem
+    // vzdáleného vrcholu vyjel za rám (⚠ překryv, ✗ výstup neodpovídá listu); bez zadaného odsazení se oblouk položí přes
+    // úsečky ramen (sektor, ve kterém úsečky leží, poloměr v jejich společném rozsahu) – kóta zůstane u dílu uvnitř listu
+    if (offset === undefined) {
+      const P = [S(a), S(b), S(a2), S(b2)];
+      const g = angleGeom(P[0], P[1], P[2], P[3], angDeg);
+      const span = (p: Vec2, q: Vec2) => {
+        const m: Vec2 = [(p[0] + q[0]) / 2 - g!.X[0], (p[1] + q[1]) / 2 - g!.X[1]];
+        const l = Math.hypot(m[0], m[1]);
+        if (l < 1e-9) return null;
+        const u: Vec2 = [m[0] / l, m[1] / l];
+        const t = [p, q].map((x) => (x[0] - g!.X[0]) * u[0] + (x[1] - g!.X[1]) * u[1]);
+        return { u, lo: Math.min(t[0], t[1]), hi: Math.max(t[0], t[1]) };
+      };
+      const s1 = g ? span(P[0], P[1]) : null;
+      const s2 = g ? span(P[2], P[3]) : null;
+      if (s1 && s2 && s1.lo > off && s2.lo > off) {
+        const lo = Math.max(s1.lo, s2.lo);
+        const hi = Math.min(s1.hi, s2.hi);
+        off = Math.round((lo <= hi ? (lo + hi) / 2 : (Math.min(s1.hi, s2.hi) + Math.max(s1.lo, s2.lo)) / 2) * 100) / 100;
+        angDeg = Math.round((Math.atan2(s1.u[1] + s2.u[1], s1.u[0] + s2.u[0]) * 180) / Math.PI * 100) / 100;
+      }
+    }
+    ann = { id, view: v.key, type: "dim", kind: "angle", a, b, a2, b2, ang: angDeg, offset: off, ...extra, ...({ arms } as object) };
+    const free = arms.flatMap((k, i) => (k ? [] : [i + 1]));
+    if (free.length) how = tr("rameno {0} neleží na hraně ani ose v pohledu – úhel nepochází z modelu (R13); zadejte rameno koncovými body hrany nebo osy pohledu (výkres stav ukáže hrany)", free.join(", "));
   } else {
     const q1 = agentToView(dim.p1);
     const q2 = agentToView(dim.p2);
-    inView(v, q1, name);
-    inView(v, q2, name);
-    const s1 = snapView(v, q1, 1.5, "point");
-    const s2 = snapView(v, q2, 1.5, "point");
+    // střed oblouku pohledu smí ležet mimo pohled (kóta polohy středu R75 / R250 – R16, vlna 24 kolo 3)
+    const arcCenter = (q: Vec2) => ents.some((e) => e.t === "arc" && near(e.c, q, Math.max(0.02, 0.5 / v.s)));
+    if (!arcCenter(q1)) inView(v, q1, name);
+    if (!arcCenter(q2)) inView(v, q2, name);
+    // vazba bodu (R15b, kolo 4): vrchol / střed kružnice, jinak pata na hraně nebo kružnici, jinak volný bod
+    // u vodorovné / svislé kóty drží vrchol souřadnici zadaného bodu ve směru kóty (TG2-VYK-48, snapKeep)
+    const keep = dim.kind === "horizontal" ? 0 : dim.kind === "vertical" ? 1 : null;
+    const bind = (q: Vec2): { q: Vec2; k: "v" | "e" | "" } => {
+      const p = snapKeep(v, q, keep);
+      if (p.what === "point") return { q: p.q, k: "v" };
+      const e = snapView(v, q, 1.5, "any");
+      // pata na hraně / kružnici nesmí posunout měřenou souřadnici vodorovné / svislé kóty – jinak tichá změna hodnoty
+      // (souhra R15b × TG2-VYK-48: Ø hlavové kružnice kola s lichým počtem zubů → pata na krajní hraně zubu = 82,016 místo Ø82,402)
+      const kept = keep === null || Math.abs(e.q[keep] - q[keep]) <= 1e-6 * Math.max(1, Math.abs(q[keep]));
+      return (e.what === "edge" || e.what === "circle") && kept ? { q: e.q, k: "e" } : { q, k: "" };
+    };
+    const s1 = bind(q1);
+    const s2 = bind(q2);
     const a = s1.q;
     const b = s2.q;
     // dva konce jedné hrany → kóta hrany (sleduje hranu při změně modelu)
@@ -500,12 +595,84 @@ export function makeManualDim(res: DrawingResult, o: Partial<DrawingOptions>, di
       const side = ((M[0] - C[0]) * n[0] + (M[1] - C[1]) * n[1] >= 0 ? 1 : -1) * flip;
       o2 = side * d;
     }
-    // body přichycené k vrcholům (ne hrana) – po změně modelu se ověří, že tam vrcholy pořád jsou (bod 20)
-    const geo = !edge && s1.what === "point" && s2.what === "point";
-    ann = { id, view: v.key, type: "dim", kind, a, b, offset: Math.round(o2 * 100) / 100, ...(edge ? { edge: true } : {}), ...(geo ? { geo: true } : {}), ...extra };
-    how = edge ? tr("hrana") : s1.what || s2.what ? tr("přichyceno ke geometrii") : tr("volné body");
+    // body přichycené k vrcholům (ne hrana) – po změně modelu se ověří, že tam vrcholy pořád jsou (bod 20); vazba každého bodu
+    // (`snap`) – bod na hraně musí na geometrii zůstat, volný bod hodnotu z modelu nedává (R15b / R13, kolo 4)
+    const geo = !edge && s1.k === "v" && s2.k === "v";
+    ann = { id, view: v.key, type: "dim", kind, a, b, offset: Math.round(o2 * 100) / 100, ...(edge ? { edge: true } : {}), ...(geo ? { geo: true } : {}), ...(edge ? {} : { snap: [s1.k, s2.k] }), ...extra };
+    const pt = (k: "v" | "e" | "") => (k === "v" ? tr("vrchol / střed") : k === "e" ? tr("hrana") : tr("volný"));
+    // R13 × R12 (REG4-2-4, kolo 6): „přichyceno“ jen když hodnotu určuje model – stejná funkce jako protokol 1 : 1
+    const und = edge || !(s1.k && s2.k) ? [] : undeterminedPoints(res.views, ann);
+    how = edge ? tr("hrana") : und.length ? tr("bod {0} leží na hraně ve směru kóty – jeho polohu model neurčuje, hodnota nepochází z modelu (R13); kótujte k vrcholu, středu, ose díry nebo hraně kolmé ke směru kóty", und.map((x) => fmtP(viewToAgent(x.p))).join(", ")) : s1.k && s2.k ? tr("přichyceno ke geometrii") : s1.k || s2.k ? tr("jen jeden bod na geometrii (bod 1: {0}, bod 2: {1}) – volný bod hodnotu z modelu nedává (R13)", pt(s1.k), pt(s2.k)) : tr("volné body – hodnota nepochází z modelu (R13)");
   }
+  // R15b (kolo 6): bod na středu díry / válce se váže na prvek – po posunutí díry jde kóta s ní (cad/drawing-anchors.ts)
+  ann = bindAnchors(res.views, ann);
   return { ann, where: `${name}, ${tr(KIND_NAME[dim.kind])}${how ? `, ${how}` : ""}` };
+}
+
+/**
+ * Délková kóta v detailu (vlna 24, C1 – `výkres kóta vodorovně pohled detail A x1 y1 x2 y2`): body v mm modelu pohledu, ze
+ * kterého je detail, se přichytí ke geometrii toho pohledu a převedou do detailu na listu. Kóta má vazbu na list jako kóta
+ * naklikaná v detailu (GUI); hodnota se dělí měřítkem detailu (E1), takže je skutečná při každém měřítku detailu.
+ */
+function detailDim(res: DrawingResult, o: Partial<DrawingOptions>, dim: ManualDim, offset?: number, text?: string): { ann: DimAnn; where: string } {
+  const label = dim.view.slice(7);
+  const d = o.details?.find((x) => x.label === label);
+  const placed = res.details?.find((x) => x.label === label);
+  if (!d || !placed) throw new Error(tr("detail {0} na listu není – detaily: {1}", label, (o.details ?? []).map((x) => x.label).join(", ") || "—"));
+  if (!("p1" in dim)) throw new Error(tr("v detailu jde jen délková kóta (vodorovně / svisle / šikmo) – průměr, poloměr a úhel kótujte v pohledu {0}", NAME(d.view, o)));
+  const name = tr("detail {0}", label);
+  const pv = res.views.find((x) => x.key === d.view);
+  const k = placed.scale ?? d.scale;
+  const snapped: string[] = [];
+  const inView: Vec2[] = []; // B07b: body v souřadnicích pohledu, ze kterého je detail (vazba kóty na model)
+  const toSheetD = (p: Vec2): Vec2 => {
+    const q0 = agentToView(p);
+    if (Math.hypot(q0[0] - d.cx, q0[1] - d.cy) > d.r * 1.05) throw new Error(tr("bod {0} leží mimo kruh detailu {1} (střed {2}, r {3})", fmtP(p), label, fmtP(viewToAgent([d.cx, d.cy])), fmtN(d.r)));
+    // přichycení ke geometrii pohledu, ze kterého je detail (1,5 mm v detailu)
+    const s = pv ? snapView(pv, q0, (1.5 * pv.s) / k, "point") : { q: q0, what: null };
+    if (s.what) snapped.push(s.what);
+    inView.push([s.q[0], s.q[1]]);
+    return [placed.x + (s.q[0] - (d.cx - d.r)) * k, placed.y + (s.q[1] - (d.cy - d.r)) * k];
+  };
+  const A = toSheetD(dim.p1);
+  const B = toSheetD(dim.p2);
+  const kind = dim.kind;
+  if (kind === "horizontal" && Math.abs(B[0] - A[0]) < 1e-6) throw new Error(tr("kóta vodorovně: body mají stejné x – vodorovná vzdálenost je nulová"));
+  if (kind === "vertical" && Math.abs(B[1] - A[1]) < 1e-6) throw new Error(tr("kóta svisle: body mají stejné y – svislá vzdálenost je nulová"));
+  if (near(A, B, 1e-6)) throw new Error(tr("kóta šikmo: body splývají"));
+  // odsazení od středu detailu ven (kladné) / dovnitř (záporné), mm listu; bez zadání kótová čára těsně za kruhem detailu
+  // (text kóty nepřekrývá zvětšenou geometrii)
+  const C: Vec2 = [placed.x + placed.w / 2, placed.y + placed.h / 2];
+  const Rd = placed.w / 2;
+  const off = offset ?? 6;
+  const flip = off < 0 ? -1 : 1;
+  const dd = Math.abs(off);
+  let o2: number;
+  if (kind === "horizontal" || kind === "vertical") {
+    const i = kind === "horizontal" ? 1 : 0;
+    const side = ((A[i] + B[i]) / 2 < C[i] ? -1 : 1) * flip;
+    let line = side < 0 ? Math.min(A[i], B[i]) - dd : Math.max(A[i], B[i]) + dd;
+    if (offset === undefined) {
+      // text kóty mimo pohledy a jiné detaily listu: blíž k místu, pak druhá strana kruhu, pak dál
+      const mid = (A[1 - i] + B[1 - i]) / 2;
+      const boxes = [...res.views.map((v) => [v.px, v.py, v.px + v.w * v.s, v.py + v.h * v.s]), ...(res.details ?? []).filter((x) => x.label !== label).map((x) => [x.x, x.y, x.x + x.w, x.y + x.h])];
+      const free = (l: number) => {
+        const p: Vec2 = i === 1 ? [mid, l] : [l, mid];
+        return !boxes.some((b) => p[0] >= b[0] - 4 && p[0] <= b[2] + 4 && p[1] >= b[1] - 4 && p[1] <= b[3] + 4);
+      };
+      const cands = [5, 10, 16].flatMap((g) => [C[i] + side * (Rd + g), C[i] - side * (Rd + g)]);
+      line = cands.find(free) ?? cands[0];
+    }
+    o2 = line - A[i];
+  } else {
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    const n: Vec2 = [-(B[1] - A[1]) / l, (B[0] - A[0]) / l];
+    const M: Vec2 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    o2 = ((M[0] - C[0]) * n[0] + (M[1] - C[1]) * n[1] >= 0 ? 1 : -1) * flip * dd;
+  }
+  const ann: DimAnn = { id: uid(), view: "sheet", type: "dim", kind, a: A, b: B, offset: Math.round(o2 * 100) / 100, ...(text !== undefined ? { text } : {}), ...{ det: { label, view: d.view, p1: inView[0], p2: inView[1] } } };
+  const how = snapped.length === 2 ? tr("přichyceno ke geometrii") : snapped.length ? tr("přichyceno ke geometrii (jeden bod)") : tr("volné body");
+  return { ann, where: `${name} (${scaleLabel(k)}), ${tr(KIND_NAME[dim.kind])}, ${how}` };
 }
 
 // ---------------------------------------------------------------- úpravy
@@ -528,6 +695,12 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
       if (p.offset !== undefined) n = { ...n, offset: isRadialDim(n) ? p.offset : n.kind === "angle" ? Math.max(1, Math.abs(p.offset)) : (n.offset < 0 ? -1 : 1) * p.offset, ...(n.auto ? { placed: "user" as const } : {}) } as DimAnn;
       if (p.text !== undefined) n = { ...n, text: opt(p.text) };
       if (p.suffix !== undefined) n = { ...n, suffix: opt(p.suffix) };
+      if (p.aux !== undefined) {
+        // pomocná kóta v závorce (ISO 129-1, vlna 24 R18): „(“ před hodnotou a „)“ za příponou; ne = závorky pryč
+        const pre = (n.prefix ?? "").replace(/^\s*\(/, "");
+        const suf = (n.suffix ?? "").replace(/\)\s*$/, "");
+        n = { ...n, prefix: p.aux ? `(${pre}` : opt(pre), suffix: p.aux ? `${suf})` : opt(suf) } as DimAnn;
+      }
       return n;
     }
     case "callout":
@@ -547,9 +720,9 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
   }
 }
 const TYPE_NAME: Record<DrawingAnnotation["type"], string> = { dim: "kóty", callout: "popisu", note: "poznámky", text: "textu", roughness: "drsnosti", gdt: "geometrické tolerance", datum: "základny", centerline: "osy" };
-const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun" };
+const KEY_NAME: Record<keyof AnnPatch, string> = { offset: "odsazení", text: "text", suffix: "přípona", value: "hodnota", datum: "základna", height: "výška", shift: "posun", aux: "pomocná" };
 const ALLOWED_KEYS: Record<DrawingAnnotation["type"], (keyof AnnPatch)[]> = {
-  dim: ["offset", "text", "suffix"],
+  dim: ["offset", "text", "suffix", "aux"],
   callout: ["suffix"],
   note: ["text", "shift"],
   text: ["text", "height", "shift"],

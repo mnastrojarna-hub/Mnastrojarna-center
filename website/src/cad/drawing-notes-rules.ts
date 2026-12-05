@@ -22,6 +22,7 @@
  *   tolerance, obecná drsnost) mimo razítko.
  */
 import { tr } from "./i18n";
+import { LOGO_TEXT_LINES_MAX, logoText } from "./logo-text";
 import type { CadDoc, DrawingAnnotation, DrawingDoc, Feature, FunctionalMark } from "./types";
 
 /** nejvýš řádků volného textu nad razítkem (celý dokument – všechny výkresy a listy) */
@@ -454,7 +455,7 @@ export type Src = By | "loaded";
 export type Origin = Src | "auto";
 
 /** technické buňky razítka (hodnota heslovitě, nejvýš TITLE_VALUE_MAX znaků) */
-export const TITLE_TECH_FIELDS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "roughness", "tolerance", "angleTol", "chamferTol", "stock"] as const;
+export const TITLE_TECH_FIELDS = ["heatTreatment", "hardness", "surfaceTreatment", "edges", "roughness", "tolerance", "angleTol", "chamferTol", "geoTol", "stock"] as const;
 /** ostatní textové buňky razítka */
 export const TITLE_FREE_FIELDS = ["name", "number", "author", "date", "revision", "company", "customer", "project", "checkedBy", "approvedBy", "quantity"] as const;
 /** buňky, kde údaj razítka (tvrdost, tepelné zpracování …) nemá co dělat – patří do svého pole */
@@ -514,6 +515,12 @@ export function stampOrigin(prev: DrawingDoc | undefined, next: DrawingDoc, by: 
     map.viewLabels = by;
     mChanged = true;
   }
+  // kolo 4 (OPP2-12): logo razítka – obrázek může nést text, původ jako u buňky razítka
+  const lg = logoSig(nm.logo);
+  if (lg && lg !== logoSig(pm.logo) && map.logo !== by) {
+    map.logo = by;
+    mChanged = true;
+  }
   const revs = nm.revisions as Rev[] | undefined;
   if (Array.isArray(revs)) {
     const prevRevs = (pm.revisions as Rev[] | undefined) ?? [];
@@ -531,8 +538,21 @@ export function stampOrigin(prev: DrawingDoc | undefined, next: DrawingDoc, by: 
     if (Object.keys(map).length) meta.by = map;
     changed = true;
   }
-  return changed ? { ...next, annotations, meta } : next;
+  // vlna 24 (R8): původ celého listu – nový list nebo jakákoli změna (volby, kóty, razítko) = list toho, kdo ho změnil
+  const sheetBy = next.by !== by && (!prev || sheetSig(prev) !== sheetSig(next)) ? { by } : {};
+  return changed ? { ...next, annotations, meta, ...sheetBy } : "by" in sheetBy ? { ...next, ...sheetBy } : next;
 }
+
+/** podstata loga (zdroj obrázku / SVG) – změna = nové logo */
+const logoSig = (l: unknown): string => (l && typeof l === "object" ? String((l as { svg?: unknown }).svg ?? (l as { src?: unknown }).src ?? "") : "");
+
+/** podstata listu bez razítek původu (změna = list změnil autor) */
+const sheetSig = (s: DrawingDoc): string => {
+  const meta = { ...(s.meta as Record<string, unknown>) };
+  delete meta.by;
+  delete meta.noteBy;
+  return JSON.stringify([s.name, s.drawing ?? "", s.options, meta, s.annotations.map((a) => ({ ...a, by: undefined }))]);
+};
 
 /**
  * Dokument, který přišel textovou cestou (D1): `by = "agent"` – JSON řádek skriptu, `window.mncad.setDocument`, mncad.run
@@ -548,7 +568,7 @@ export function stampOrigin(prev: DrawingDoc | undefined, next: DrawingDoc, by: 
  * bypass-F2): poznámky k plechu, popisy ploch z modelu, kusovník, pozice, svary, tabulky pružin a kol, závity, hmotnost,
  * legenda úprav, revize modelu, číslo listu. Jinak by JSON řádek / `--open` nesl volný text mimo všechny kontroly.
  */
-export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "gears", "springs", "massKg", "threads", "zoneLegend", "modelRev", "sheetIndex", "sheetCount", "material"] as const;
+export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "gears", "springs", "massKg", "threads", "zoneLegend", "modelRev", "sheetIndex", "sheetCount", "material", "springPart"] as const;
 /** meta listu bez údajů generátoru (vrací kopii; nic ke smazání = tentýž objekt) */
 export function withoutGenerated<M extends Record<string, unknown>>(m: M): M {
   if (!GENERATED_META.some((k) => k in m)) return m;
@@ -571,11 +591,12 @@ export function stampAgentNotes<T extends Pick<CadDoc, "drawings"> & Partial<Pic
       if (s.name?.trim()) map.sheetName = keep(old.sheetName);
       if (s.drawing?.trim()) map.drawingName = keep(old.drawingName);
       if (viewLabels(s).length) map.viewLabels = keep(old.viewLabels);
+      if (logoSig(m.logo)) map.logo = keep(old.logo);
       if (Object.keys(map).length) m.by = map;
       else delete m.by;
       if (!str(m.note).trim()) delete m.noteBy;
       if (Array.isArray(m.revisions)) m.revisions = (m.revisions as Rev[]).map((r) => ({ ...r, by: keep(r.by) }));
-      return { ...s, meta: m, annotations: (s.annotations ?? []).map((a) => ({ ...a, by: keep(a.by) })) };
+      return { ...s, meta: m, annotations: (s.annotations ?? []).map((a) => ({ ...a, by: keep(a.by) })), by: keep(s.by) };
     });
   }
   if (doc.functional?.length) out.functional = doc.functional.map((f) => (f.kind === "note" || f.kind === "treatment" ? { ...f, by: keep(f.by) } : f));
@@ -868,6 +889,8 @@ export function cellValueProblem(key: string, value: string): string | null {
       return /\d/.test(v) && /±|°|′|'|ISO\s*2768|DIN\s*7168/.test(v) ? null : tr("„{0}“ není tolerance úhlů (např. „±0°30′“, „±0,5°“)", v);
     case "chamferTol":
       return /±\s*\d|ISO\s*2768|ISO\s*13715|DIN\s*7168|\d+(?:[.,]\d+)?\s*[x×]\s*45/.test(v) ? null : tr("„{0}“ není tolerance sražení (např. „±0,2“)", v);
+    case "geoTol":
+      return /2768\s*[-–]?\s*2|22081|^(?:třída\s+|class\s+|klasse\s+)?[HKL]$/i.test(v) ? null : tr("„{0}“ není obecná geometrická tolerance (např. „ISO 2768-2 K“, „ISO 22081“)", v);
     case "hardness":
       return /^(?:min\.?\s*|max\.?\s*|≥\s*|≤\s*)?\d/.test(v) && HARD_RE.test(v) ? null : tr("tvrdost „{0}“ nemá tvar hodnoty s jednotkou (např. „58–60 HRC“, „650 HV10“)", v);
     case "roughness":
@@ -1066,12 +1089,16 @@ export function instructionWord(text: string): string | null {
 export function nameIssue(t: string, max = TITLE_FREE_MAX): { code: "drawing.note-style" | "drawing.note-title-data"; why?: string; data?: NoteClass["parts"]; word?: string } | null {
   const why = noteStyle(t, max, 6);
   if (why) return { code: "drawing.note-style", why };
-  const bad = titleDataIn(t, [], false);
+  // holé „N10“ v názvu je počet / velikost („Kotouč N10“ = 10 čepů), ne třída drsnosti – drsnost jen s Ra / Rz nebo slovem (SOUK-cyklodisk)
+  const bad = titleDataIn(t, [], false).filter((p) => p.key !== "roughness" || roughCtx(t));
   if (bad.length) return { code: "drawing.note-title-data", data: bad };
   const w = instructionWord(t);
   if (w) return { code: "drawing.note-style", word: w };
   return null;
 }
+
+/** drsnost v názvu / buňce kusovníku jen s Ra / Rz, √ nebo slovem drsnosti – holé „N12“ je počet (čepů, zubů), ne třída (SOUK-cyklodisk, REG-3-3) */
+const roughCtx = (t: string): boolean => RA_RE.test(t) || /√/.test(t) || words(t).some((x) => startsAny(x, ROUGH));
 
 /** název dílu (D5): krátce, bez vět, bez údajů razítka a pokynů – kontrola i pro příkaz `nový díl` / `název` */
 export function docNameIssue(name: string): { code: "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet"; text: string } | null {
@@ -1107,7 +1134,9 @@ export function bomCellIssue(field: BomField, value: string): { code: "drawing.n
   // pevnosti / tvrdosti jako součást označení podle normy – to není údaj razítka
   const std = STANDARD_PART_RE.test(v);
   const bad = (field === "material" || field === "grade" ? titleDataIn(v, ["material"], true) : titleDataIn(v, [], false))
-    .filter((p) => !(std && (p.key === "hardness" || p.key === "material")));
+    .filter((p) => !(std && (p.key === "hardness" || p.key === "material")))
+    // REG-3-3 (vlna 24, kolo 4): holé „N12“ v názvu komponenty („Kotouč N12“) je počet čepů, ne drsnost – stejně jako u názvu dílu
+    .filter((p) => p.key !== "roughness" || roughCtx(v));
   if (bad.length) return { code: "drawing.note-title-data", text: tr("„{0}“ obsahuje údaj razítka ({1}) – v kusovníku jen označení materiálu (např. „1.2379“); tepelné zpracování, tvrdost a povrch patří do razítka výkresu dílu: {2}", cut(v), bad.map((p) => titleDataLabel(p.key)).join(", "), titleHint(bad)) };
   return null;
 }
@@ -1296,6 +1325,35 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
       }
     }),
   );
+  // -- logo razítka (kolo 4, OPP2-12): logo je znak firmy – obrázek s blokem textu / SVG s pokyny nebo údaji razítka je kanál
+  //    poznámek mimo R1 / R4 (logo agenta ✗, člověka ℹ)
+  ds.forEach((s, si) => {
+    const m = s.meta as Record<string, unknown>;
+    const lg = m.logo as Parameters<typeof logoText>[0];
+    if (!lg?.src) return;
+    const { texts, lines } = logoText(lg);
+    if (!lines) return;
+    const by = metaBy(m, "logo");
+    const name = lg.name ?? tr("data URL");
+    const at = { by, sheet: si, key: "meta:logo", item: `logo:${name}:${lines}` };
+    if (lines > LOGO_TEXT_LINES_MAX) {
+      push({ code: "drawing.note-style", ...at, text: tr("logo „{0}“ nese {1} řádků textu – logo je znak firmy (nejvýš {2} řádky: název, heslo), ne kanál poznámek; poznámky nad razítko (nejvýš 5 řádků), údaje do buněk razítka", name, lines, LOGO_TEXT_LINES_MAX), data: { lines, max: LOGO_TEXT_LINES_MAX } });
+      return;
+    }
+    for (const t of texts) {
+      const cls = classifyNote(t);
+      if (cls?.parts.length) {
+        push({ code: "drawing.note-title-data", ...at, text: tr("text loga „{0}“ obsahuje údaj razítka ({1}) – patří do razítka: {2}", cut(t), cls.parts.map((p) => titleDataLabel(p.key)).join(", "), titleHint(cls.parts)) });
+        return;
+      }
+      const pw = processWords(t);
+      const iw = instructionWord(t);
+      if (pw.length || iw) {
+        push({ code: "drawing.note-style", ...at, text: tr("text loga „{0}“ je pokyn („{1}“) – logo nese název firmy, pokyny na výkres nepatří", cut(t), pw[0] ?? iw ?? "") });
+        return;
+      }
+    }
+  });
   // -- buňky razítka a tabulka revizí
   const agentRevs: string[] = [];
   ds.forEach((s, si) => {
@@ -1424,6 +1482,7 @@ export function auditItems(doc: AuditInput, gen: GenText = {}): Map<string, stri
     out.set(`${si}|meta:sheetName`, s.name ?? "");
     out.set(`${si}|meta:drawingName`, s.drawing ?? "");
     out.set(`${si}|meta:viewLabels`, viewLabelSig(s));
+    if (logoSig(m.logo)) out.set(`${si}|meta:logo`, logoSig(m.logo));
     for (const r of (m.revisions as Rev[] | undefined) ?? []) out.set(`${si}|rev:${r.rev}`, r.note ?? "");
   });
   for (const m of pmiMarks(doc)) out.set(`-1|pmi:${m.id}`, m.text ?? "");

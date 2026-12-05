@@ -7,20 +7,20 @@ The commands of this sheet run one after another as one script (plate → pin �
 
 ## Documents and tabs
 `new part "Plate"` · `new assembly "Tool"` · `tabs` · `tab "Plate"` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only (inserting again = another instance). Elsewhere: `close tab`
-Large assembly: every part as a block `new part "…"`, then in the assembly tab `insert "…" at 100 0 0` for each instance; the assembly command lists the component count, bom the quantities.
+Large assembly: every part as a block `new part "…"`, then in the assembly tab `insert "…" at 100 0 0` for each instance.
 
 ## Part (tab “Plate”)
 `box 100 60 12` · `sketch XY: rect 30 18 corner 60 36` · `constraint fixed e1.c0` · `dim length e1.s0 30` → `extrude 4 cut`
 `fillet 2 edges vertical` · `chamfer 1 edges top` · `material 1.2379` · `variable t = 12` · edits: `edit "Fillet 1" radius=3` · `suppress "Chamfer 1"` · `delete last`
-Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` (part from the table) · `undo` (between runs only – undoes a whole run, not a line)
+Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` · `undo` (between runs only – undoes a whole run, not a line)
 
 ## Holes and threads
 `hole 21 depth 8 flat bottom at 25 30` · `hole 9 through at 50 10` · `hole thread M8 depth 10 at 50 50` · `hole 6.8 through at 10 10 counterbore 11 6.5` · `pattern 2 spacing 80 direction X` · `hole 16.5 through at 75 20` · `thread M18x1.5 length 12 at 75 20 12 internal`
-Part check: `status` · `measure body` · `measure holes` · `check`
+Part check: `status` · `sketch status` · `measure body` · `measure holes` · `check step`
 
 ## Assembly (tab “Tool”)
 `new part "Pin"` · `cylinder 20 30` · `material 1.0503` · `tab "Tool"` · `insert "Plate" at 0 0 0 fixed as "D1"` · `insert "Pin" at 25 30 40` · `assembly component #2 alias "K48" number "MN-2"` · `assembly component "D1" number "MN-1"` · `assembly` (components, count) · `assembly faces "K48"`
-`assembly mate concentric "K48" Ø20 "D1" Ø21` · `assembly mate distance "K48" -Z "D1" top value 20` · `assembly mates` · `clash` · `bom` · `check assembly`. Elsewhere: `assembly mate contact "K48" -Z "D1" top`
+`assembly mate concentric "K48" Ø20 "D1" Ø21` · `assembly mate distance "K48" -Z "D1" top value 20` · `assembly mates` · `clash` · `bom` · `check assembly`. Elsewhere: `assembly mate contact "K48" -Z "D1" top` · `assembly weld "K48" "D1" a3` (weld symbol)
 
 ## Springs and motion
 `assembly spring new d 2 De 20 L0 35 n 6 between "D1" Ø21 "K48" bottom` (“all holes” at the end = into every hole of the pattern) · `assembly springs`
@@ -29,16 +29,16 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 
 ## Drawing (part tab)
 `tab "Plate"` · `drawing A3 scale 1:1 views front,top,iso` · `drawing section XZ offset -30` (plane Y = 30; without the offset it lies on the face) · `dimension smart functional 100` · `drawing tolerance 100 ±0.05` · `drawing tolerance Ø21 H7`
-`drawing titleblock template=iso7200` · `drawing general ISO 2768-mK` · `drawing titleblock hardness="58 HRC" roughness="Ra 3.2"` (data only in the title block, free text above it ≤ 5 short lines over all channels, revision = change, face notes as leaders from the model) · `drawing sheet new "Detail"` · `dimension none` · `drawing detail front at 25 8 radius 6` · `drawing status all` · `drawing export pdf all`. Elsewhere (assembly drawing): `drawing bom yes`
+`drawing autodimension` (else export ✗) · `drawing titleblock template=iso7200` · `drawing general ISO 2768-mK` (+ roughness, edges: else export ✗) · `drawing titleblock hardness="58 HRC" roughness="Ra 3.2"` (data in the title block, ≤ 5 short lines above it, revision = change, face notes as leaders) · `drawing sheet new "Detail"` · `dimension none` · `drawing detail front at 25 8 radius 6` · `drawing dim vertical view detail A 25 4 25 12` · `drawing status all` (duplicates ⚠, overlaps) · `drawing recompute` (after a model change) · `drawing export pdf all` · `drawing verify output` (file read back; READY only without ✗ and open points, else WORKING + list). Elsewhere (assembly drawing): `drawing bom yes`
 
 ## Outputs and links
-`save` · `export step` · `export script` · `share` · `link` (address again) · CLI `--formats step,pdf,dxf` and `--share`. Elsewhere (storage): `share days 30` · `export step link`
+`save` · `export step` · `export script` · `share` · `link` (address again; ⚠ share.stale → share again) · CLI `--formats step,pdf,dxf`, `--share`, `--live` (join a live session). Elsewhere (storage): `share days 30` · `export step link`
 
 ## 2D drawing
 `2d new "Profile"` · `2d line 0,0 100,0 @0,50` · `2d circle 50,25 20` · `2d export dwg`
 
 ## Check against a reference
-Elsewhere (input files, CLI --files): `compare "ref.step" tolerance 0.05` · `reference "customer.dwg"` · `reference check dimensions`
+Elsewhere (CLI --files): `compare "ref.step"` · R12 `reference "c.dwg"` · `reference inventory` · `reference control drawing` · `reference item P3 dim a5` · `reference protocol` · `drawing drawings 1`
 
 ## Strict mode and help
-`strict` (every ⚠ stops the run; CLI `--strict`) · `strict off` · `help search spring between parts` · `help cheatsheet` · `feature help hole`
+`strict` (every ⚠ stops the run) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide`

@@ -63,7 +63,7 @@ const r05 = (v: number) => Math.round(v * 2) / 2;
  * Spočtené řádky tabulky (EN 13906-1 – výpočet pružiny z tabulky `@/cad/springs`, kontrola v pracovním bodě cad/asm-spring-check.ts):
  * `seat` = vzdálenost dosedacích ploch (montážní délka), `guided` = pružina v díře / kapse (vedená – vzpěr se nehlásí).
  */
-export function springLite(s: SpringSpec, seat?: number, guided?: boolean): SpringLite {
+export function springLite(s: SpringSpec, seat?: number, guided?: boolean, rate?: number | null): SpringLite {
   const issues: string[] = [];
   const D = s.De - s.d;
   const w = wireOfSpec(s);
@@ -77,7 +77,7 @@ export function springLite(s: SpringSpec, seat?: number, guided?: boolean): Spri
   let bad = false;
   if (D / s.d < 4 || D / s.d > 20) issues.push(tr("poměr vinutí D/d = {0} je mimo doporučených 4 až 20", fmt(D / s.d, 2)));
   // pevnost, mezery, vzpěr a L0 > Ln (cad/asm-spring-check.ts nad výpočtem `@/cad/springs`)
-  const chk = springCheck(w, { ...(seat !== undefined && seat < s.L0 ? { L: seat } : {}), guided });
+  const chk = springCheck(w, { ...(seat !== undefined && seat < s.L0 ? { L: seat } : {}), guided, ...(rate != null && rate > 0 ? { rate } : {}) });
   for (const x of chk.issues) {
     if (x.level === "error") bad = true;
     issues.push(x.text);
@@ -165,7 +165,10 @@ export async function applySpringNew(d: CadDoc, cmd: SpringCmd, env: AsmEnv): Pr
   if (hole && Math.abs(Math.abs(dot(hole.normal, u)) - 1) > 1e-3) throw new Error(tr("nová pružina: osa díry {0} není kolmá na dosedací rovinu – vyberte protější rovinnou plochu", faceShort(hole)));
   if (fA?.kind === "plane" && fB?.kind === "plane" && dot(fA.normal, fB.normal) > -0.999) throw new Error(tr("nová pružina: dosedací roviny {0} a {1} nejsou protilehlé rovnoběžné plochy", faceShort(fA), faceShort(fB)));
   // bod osy: díra (osa), jinak zadaný bod „v x y z“ nebo střed roviny A promítnutý
-  const axisPt: Vec3 = hole ? hole.origin : cmd.create?.at ?? fA?.origin ?? fB!.origin;
+  // dvě roviny bez bodu (výběr ze seznamu ploch): střed MENŠÍ plochy – ta celá leží proti větší (čelo čepu nad deskou), střed
+  // velké plochy by postavil pružinu mimo protidíl (QA3-B109)
+  const smaller = fA?.kind === "plane" && fB?.kind === "plane" ? ((fB.area ?? Infinity) < (fA.area ?? Infinity) ? fB : fA) : null;
+  const axisPt: Vec3 = hole ? hole.origin : cmd.create?.at ?? smaller?.origin ?? fA?.origin ?? fB!.origin;
   // začátek pružiny na straně A: rovina A, nebo konec díry A dál od B (dno kapsy), u díry B bod na rovině A / ploše A
   let tA: number;
   if (fA?.kind === "plane") tA = dot(sub(fA.origin, axisPt), fA.normal) / dot(u, fA.normal);
@@ -178,7 +181,7 @@ export async function applySpringNew(d: CadDoc, cmd: SpringCmd, env: AsmEnv): Pr
   const def = springDefaults(seat ?? 30, hole ? 2 * (hole.radius ?? 0) : undefined);
   const spec: SpringSpec = { d: cmd.create?.d ?? def.d, De: cmd.create?.De ?? def.De, L0: cmd.free ?? def.L0, n: cmd.create?.n ?? def.n, material: cmd.create?.material ?? "SH" };
   if (!(spec.d > 0 && spec.De > spec.d && spec.L0 > 0 && spec.n > 0)) throw new Error(tr("nová pružina: rozměry musí být kladné a De větší než d – {0}", SPRING_NEW_USE()));
-  const calc = springLite(spec, seat, !!hole);
+  const calc = springLite(spec, seat, !!hole, cmd.rate);
   if (calc.bad) throw new Error(tr("nová pružina: {0}", calc.issues.join(" · ")));
   // díry vzoru (stejný Ø, osa a délka na téže komponentě)
   const holes = cmd.holes && hole ? patternHoles(hole === fA ? rowsA : rowsB, hole) : hole ? [hole] : [];

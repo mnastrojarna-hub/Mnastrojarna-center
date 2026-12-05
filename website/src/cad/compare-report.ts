@@ -31,6 +31,18 @@ export function regionList(res: Pick<CompareResult, "extra" | "missing">): Numbe
  * jako upozornění compare.ts). Bývá to u složeného tělesa sestavy, jehož tělesa se navzájem překrývají (šroub v závitové
  * díře) – rozdílové oblasti pak nejsou skutečné rozdíly a o shodě rozhodne objem a mapa odchylek.
  */
+/**
+ * QA3-B40: objem strany pro text / CSV – při nesedící kontrole rozdílů z bilance přes společnou část („přes společnou část“),
+ * když ani ta nesouhlasí, „výsledek nespolehlivý“ místo čísla; jinak objem rozdílového tělesa. `null` = strana nespočítaná.
+ */
+export function sideVolumeText(res: Pick<CompareResult, "extra" | "missing" | "balance">, side: "extra" | "missing", f: (mm3: number) => string): string | null {
+  const s = res[side];
+  if (!s) return null;
+  if (res.balance === null) return tr("výsledek nespolehlivý");
+  if (res.balance) return `${f(res.balance[side])} ${tr("(přes společnou část)")}`;
+  return f(s.volume);
+}
+
 export function booleansInexact(res: Pick<CompareResult, "residual" | "model">): boolean {
   return res.residual != null && Math.abs(res.residual) > Math.max(1, 1e-5 * Math.abs(res.model.volume));
 }
@@ -111,8 +123,8 @@ export function compareReportCsv(res: CompareResult, meta: CompareReportMeta): s
   kv(tr("Objem modelu [cm³]"), ccm3(res.model.volume));
   kv(tr("Objem reference [cm³]"), ccm3(res.reference.volume));
   kv(tr("Rozdíl objemů model − reference [cm³]"), ccm3(res.volumeDiff));
-  kv(tr("Materiál navíc v modelu (model − reference) [cm³]"), res.extra ? ccm3(res.extra.volume) : tr("nespočítáno"));
-  kv(tr("Materiál chybí v modelu (reference − model) [cm³]"), res.missing ? ccm3(res.missing.volume) : tr("nespočítáno"));
+  kv(tr("Materiál navíc v modelu (model − reference) [cm³]"), sideVolumeText(res, "extra", ccm3) ?? tr("nespočítáno"));
+  kv(tr("Materiál chybí v modelu (reference − model) [cm³]"), sideVolumeText(res, "missing", ccm3) ?? tr("nespočítáno"));
   const noise = (res.extra?.noise.volume ?? 0) + (res.missing?.noise.volume ?? 0);
   const noiseN = (res.extra?.noise.count ?? 0) + (res.missing?.noise.count ?? 0);
   kv(tr("Numerický šum [cm³]"), tr("{0} ({1} těles)", ccm3(noise), noiseN));
@@ -148,7 +160,7 @@ export function compareReportCsv(res: CompareResult, meta: CompareReportMeta): s
 /** Popis použitého zarovnání reference. */
 export function alignText(res: Pick<CompareResult, "transform">): string {
   const t = res.transform;
-  const mode = t.mode === "auto" ? tr("automaticky (24 poloh po 90°)") : t.mode === "center" ? tr("středy obalových kvádrů") : tr("jak je v souboru");
+  const mode = t.mode === "auto" ? tr("automaticky (24 poloh po 90°)") : t.mode === "center" ? tr("středy obalových kvádrů") : t.mode === "points" ? tr("podle 3 bodů (obecné natočení)") : tr("jak je v souboru");
   if (t.identity) return mode + tr(" – bez přesunu");
   const rot = t.rot.some(Boolean) ? tr(", otočení X {0}° Y {1}° Z {2}°", t.rot[0], t.rot[1], t.rot[2]) : "";
   return mode + rot + tr(", posun {0} / {1} / {2} mm", fmt(t.t[0], 3), fmt(t.t[1], 3), fmt(t.t[2], 3));
@@ -166,8 +178,8 @@ export function compareReportText(res: CompareResult, meta: CompareReportMeta): 
   out.push(tr("Objem modelu: {0} cm³", cm3(res.model.volume)));
   out.push(tr("Objem reference: {0} cm³", cm3(res.reference.volume)));
   out.push(tr("Rozdíl objemů (model − reference): {0} cm³", cm3(res.volumeDiff)));
-  if (res.extra) out.push(tr("Materiál navíc v modelu (model − reference): {0} cm³", cm3(res.extra.volume)));
-  if (res.missing) out.push(tr("Materiál chybí v modelu (reference − model): {0} cm³", cm3(res.missing.volume)));
+  if (res.extra) out.push(tr("Materiál navíc v modelu (model − reference): {0}", sideVolumeText(res, "extra", (v) => `${cm3(v)} cm³`)!));
+  if (res.missing) out.push(tr("Materiál chybí v modelu (reference − model): {0}", sideVolumeText(res, "missing", (v) => `${cm3(v)} cm³`)!));
   if (!res.extra && !res.missing) out.push(tr("Rozdílová tělesa se nepočítala."));
   const noiseN = (res.extra?.noise.count ?? 0) + (res.missing?.noise.count ?? 0);
   if (noiseN) out.push(tr("Numerický šum: {0} drobných těles, {1} cm³", noiseN, cm3((res.extra?.noise.volume ?? 0) + (res.missing?.noise.volume ?? 0))));

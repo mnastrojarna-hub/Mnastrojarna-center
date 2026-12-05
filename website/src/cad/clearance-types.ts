@@ -20,6 +20,11 @@ export type ClrReq = {
   poses?: ClrPose[];
   /** místní obálky komponent nejvyšší úrovně (koule a kvádr ve vlastních souřadnicích komponenty) */
   local?: string[];
+  /**
+   * body obálky komponent pro mez posunu (vlna 24, kolo 11 – RES10-XD-SPOJITE): vrcholy sítí hrubé fáze, jsou-li v mezipaměti
+   * jádra (nové sítě se kvůli tomu nepočítají), jinak rohy kvádrů listů
+   */
+  hull?: string[];
   /** nejmenší vzdálenost dvojice v poloze `pose`; nad `cutoff` stačí dolní mez z obálek (přesně se nepočítá) */
   dist?: (ClrPair & { pose: number; cutoff?: number })[];
   /**
@@ -54,4 +59,10 @@ export type ClrSweep = ClrDist & {
 /** místní obálka komponenty: kvádr a opsaná koule ve vlastních souřadnicích komponenty nejvyšší úrovně; null = bez tělesa */
 export type ClrLocal = { box: [Vec3, Vec3]; c: Vec3; r: number } | null;
 
-export type ClrRes = { local?: Record<string, ClrLocal>; dist?: ClrDist[]; sweep?: ClrSweep[] };
+/**
+ * body obálky komponenty: tělesa komponenty leží v konvexním obalu bodů `pts` (x, y, z po trojicích, vlastní souřadnice
+ * komponenty nejvyšší úrovně) zvětšeném o `pad` [mm] (mez odchylky sítě + zaokrouhlení bodů do mřížky); null = bez tělesa
+ */
+export type ClrHull = { pts: number[]; pad: number } | null;
+
+export type ClrRes = { local?: Record<string, ClrLocal>; dist?: ClrDist[]; sweep?: ClrSweep[]; hull?: Record<string, ClrHull> };

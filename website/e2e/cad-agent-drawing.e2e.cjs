@@ -39,6 +39,8 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
     'díra 40 skrz v 0 0 20',
     'výkres A3 na šířku pohledy přední,horní,iso',
     'kótovat',
+    // vlna 24 (R8): list agenta musí být dokótovaný celý, jinak ✗ a odmítnutý export – Chytré kóty nedají polohu díry (X, Y)
+    'výkres doplnit kóty',
     'výkres značka drsnost Ra 1,6 na Ø40',
     'výkres značka tolerance kolmost 0,02 A na Ø40',
     'výkres značka základna A pohled přední v 0 0',
@@ -59,10 +61,12 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   ok(doc1.props?.number === 'MN-1' && doc1.props?.author === 'AI' && doc1.materialName === 'ČSN 11 523', 'číslo / kreslil do vlastností dokumentu, materiál do označení materiálu');
 
   // ── 2. druhý list, stav všech listů (id, souřadnice, razítko) ──
-  const log2 = await run('výkres list nový "Detail"\nvýkres A4 pohledy přední měřítko 2:1\nvýkres detail přední v 45 10 poloměr 5 měřítko 5:1\nvýkres značka poznámka "JEN LIST 2" pohled přední v 50 10\nvýkres stav vše');
+  // vlna 24 (R8): i druhý list agenta musí být dokótovaný celý – jen přední pohled Ø40 skrz ani polohu Y díry neukáže, proto
+  // přední + horní v 1:2 (na A4 se vejdou) a `výkres doplnit kóty` (polohy díry X 0 / Y 0)
+  const log2 = await run('výkres list nový "Detail"\nvýkres A4 pohledy přední,horní měřítko 1:2\nvýkres detail přední v 45 10 poloměr 5 měřítko 5:1\nvýkres značka poznámka "JEN LIST 2" pohled přední v 50 10\nvýkres doplnit kóty\nvýkres stav vše');
   fs.writeFileSync(S + 'log2.txt', log2);
   ok(!/^✗/m.test(log2), 'druhý list bez chyb' + (first(log2, /^✗.*$/m) ? ' – ' + first(log2, /^✗.*$/m) : ''));
-  ok(/→ nový list 2 „Detail“/.test(log2) && /→ výkres: A4, pohledy přední, měřítko 2:1 · list 2 „Detail“/.test(log2), 'výkres list nový "Detail" + volby platí pro list 2');
+  ok(/→ nový list 2 „Detail“/.test(log2) && /→ výkres: A4, pohledy přední, horní, měřítko 1:2 · list 2 „Detail“/.test(log2), 'výkres list nový "Detail" + volby platí pro list 2');
   ok(/→ detail A \(pohled přední, střed \[45; 10\], r 5, 5:1\) – na listu/.test(log2), 'výkres detail na listu 2');
   ok(/Listy \(2\): 1 „List 1“ A3 · 2 „Detail“ A4 \(aktivní\)/.test(log2), 'výkres stav vše: přehled listů');
   ok(/Výkres „List 1“ \(list 1\/2\)/.test(log2) && /Výkres „Detail“ \(list 2\/2\)/.test(log2), 'výkres stav vše: oba listy');

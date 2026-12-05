@@ -39,7 +39,6 @@ Barva ACI {0}	ACI color {0}
 Barva kótovacích čar (DIMCLRD)	Dimension line color (DIMCLRD)
 Barva přechodu 1	Gradient color 1
 Barva přechodu 2	Gradient color 2
-barva přechodu: číslo ACI nebo #rrggbb	gradient color: ACI number or #rrggbb
 Barva textu (DIMCLRT)	Text color (DIMCLRT)
 Barva vynášecích čar (DIMCLRE)	Extension line color (DIMCLRE)
 bez šipky	no arrowhead
@@ -269,7 +268,6 @@ ve výkresu není lineární, zarovnaná, souřadnicová ani úhlová (3 body) k
 Velikost šipky	Arrowhead size
 Velikost šipky (DIMASZ)	Arrowhead size (DIMASZ)
 Větší písmo (1,5×)	Larger text (1.5×)
-Vložte obsah souboru .pat	Paste the contents of a .pat file
 vodorovná / svislá / natočená	horizontal / vertical / rotated
 Vodorovná poloha textu (DIMJUST: 0 střed, 1 u 1. čáry, 2 u 2. čáry)	Horizontal text position (DIMJUST: 0 centered, 1 at 1st line, 2 at 2nd line)
 Výběrem objektů	By selecting objects

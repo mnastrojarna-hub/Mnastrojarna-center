@@ -13,12 +13,14 @@ import { subShapes } from "../fastbox";
 import { tr } from "../i18n";
 import * as r from "replicad";
 import { THREAD_HINT, planeOf, sketchDrawing, sketchPathWire } from "../build";
-import { pushPull } from "../direct";
+import { pushPull, replacePlanarFace } from "../direct";
 import { noteFeatureWarning } from "../feature-notes";
 import { helixOf, reachNote, sweepOnHelix, threadGroove, threadReach } from "../feat/thread-helix";
 import { helixSweepThread, helixThreadDims, pitchNote } from "../thread-spec";
+import { cutGroove } from "../feat/thread-helix";
 import { recordPlacement } from "../placements";
-import { countSub } from "../check";
+import { countSub, exactCheck } from "../check";
+import { solidFromClosedFace } from "../surf-geom";
 import type { BoolMode, CadDoc, PlaneName, Vec3 } from "../types";
 import { registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
 
@@ -78,6 +80,30 @@ function closedFaces(sk: SketchF): r.AnyShape {
 }
 
 /** Skořepina (nebo jediná plocha) z libovolného tvaru – pro OCCT operace, které chtějí Shell/Face. */
+/** stěna tloušťky |t| z uzavřené plochy (QA2-04): t > 0 ven, t < 0 dovnitř; jen platné objemové těleso, jinak chyba s důvodem */
+function thickClosedFace(face: r.Face, t: number): r.Shape3D {
+  const o = oc();
+  let base: r.Shape3D;
+  try {
+    base = solidFromClosedFace(face);
+  } catch {
+    throw new Error(tr("Plochu se nepodařilo zesílit – plocha není uzavřená."));
+  }
+  const mk = new o.BRepOffsetAPI_MakeOffsetShape();
+  let off: r.Shape3D;
+  try {
+    mk.PerformBySimple(base.wrapped, Math.abs(t) * (t > 0 ? 1 : -1));
+    off = r.cast(mk.Shape()) as r.Shape3D;
+  } catch {
+    throw new Error(tr("Plochu se nepodařilo zesílit – zkuste menší tloušťku."));
+  } finally {
+    mk.delete();
+  }
+  const wall = (t > 0 ? off.cut(base) : base.cut(off)) as r.Shape3D;
+  if (!r.isShape3D(wall) || !(Math.abs(r.measureVolume(wall)) > 1e-6) || !countSub(wall, "SOLID")) throw new Error(tr("Zesílení nevytvořilo objem – zkuste menší tloušťku."));
+  return wall;
+}
+
 function shellOrFace(shape: r.AnyShape): r.AnyShape {
   if (shape instanceof r.Shell || shape instanceof r.Face) return shape;
   const shells = subShapes(shape, "SHELL").map((s) => r.cast(s as never));
@@ -448,13 +474,13 @@ registerExt({
   tab: TAB,
   group: "Úpravy ploch",
   order: 11,
-  hint: tr("rovinná plocha se zvětší o danou délku po obvodu; zakřivená v parametrech plochy"),
+  hint: tr("rovinná plocha se zvětší o danou délku po celém obvodu; zakřivená v parametrech plochy (uzavřený obvod válce se neprodlužuje). Jednu hranu prodlouží Prodloužit přes hranu"),
   pick: { kind: "faces", key: "faces" },
   rollback: true,
   make: (_doc, extra) => ({ faces: ids(extra?.faces), length: 10 }),
   params: [
     { key: "faces", label: tr("Plochy"), kind: "faces" },
-    { key: "length", label: tr("Délka prodloužení"), kind: "number", min: 0.01 },
+    { key: "length", label: tr("Délka prodloužení"), kind: "number", min: 0.01, hint: tr("po celém obvodu plochy; jen od jedné hrany (strana, délka) → Plochy › Prodloužit přes hranu") },
   ],
   build: (d, ctx) => {
     if (!ctx.body) throw new Error(tr("Nejdřív vytvořte plochu."));
@@ -475,12 +501,24 @@ registerExt({
       // zakřivená plocha: rozšíření v parametrickém prostoru
       const o = oc();
       const { uMin, uMax, vMin, vMax } = f.UVBounds;
-      const pu = (u: number, v: number) => vec(f.pointOnSurface(u, v));
       const dist = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-      const du = (len * (uMax - uMin)) / Math.max(1e-6, dist(pu(uMin, (vMin + vMax) / 2), pu(uMax, (vMin + vMax) / 2)));
-      const dv = (len * (vMax - vMin)) / Math.max(1e-6, dist(pu((uMin + uMax) / 2, vMin), pu((uMin + uMax) / 2, vMax)));
+      // QA3-B125: jádro vrací plochu přímo (ne handle s .get()); uzavřený periodický směr (obvod válce) se neprodlužuje –
+      // přesah přes 360° by dal plochu sama přes sebe, prodlužuje se jen otevřený směr (výška pláště)
       const handle = (o.BRep_Tool.Surface_2 ?? o.BRep_Tool.Surface)(f.wrapped);
-      const mk = new o.BRepBuilderAPI_MakeFace(handle.get(), uMin - du, uMax + du, vMin - dv, vMax + dv, 1e-6);
+      const surf = typeof handle?.get === "function" ? handle.get() : handle;
+      const full = (periodic: boolean, period: () => number, a: number, b: number) => periodic && b - a >= period() - 1e-7;
+      const uFull = full(!!surf.IsUPeriodic?.(), () => surf.UPeriod(), uMin, uMax);
+      const vFull = full(!!surf.IsVPeriodic?.(), () => surf.VPeriod(), vMin, vMax);
+      // body plochy v SKUTEČNÝCH parametrech (pointOnSurface replicadu bere parametry normované 0–1 – dřív zkreslilo délku)
+      const pu = (u: number, v: number): Vec3 => {
+        const p = surf.Value(u, v);
+        const out: Vec3 = [p.X(), p.Y(), p.Z()];
+        p.delete();
+        return out;
+      };
+      const du = uFull ? 0 : (len * (uMax - uMin)) / Math.max(1e-6, dist(pu(uMin, (vMin + vMax) / 2), pu(uMax, (vMin + vMax) / 2)));
+      const dv = vFull ? 0 : (len * (vMax - vMin)) / Math.max(1e-6, dist(pu((uMin + uMax) / 2, vMin), pu((uMin + uMax) / 2, vMax)));
+      const mk = new o.BRepBuilderAPI_MakeFace(surf, uMin - du, uMax + du, vMin - dv, vMax + dv, 1e-6);
       try {
         const face = r.cast(mk.Shape());
         if (!(face instanceof r.Face)) throw new Error("x");
@@ -594,7 +632,17 @@ registerExt({
     const info = sewInfo(free, num(d.tolerance, 0.01));
     if (info.freeEdges > 0) throw new Error(tr("Plochy neuzavírají objem – {0} volných hran (chybí stěna nebo jsou mezery; zvětšete toleranci).", info.freeEdges));
     const shell = shellOrFace(info.shape);
-    if (shell instanceof r.Face) throw new Error(tr("Jedna plocha objem neuzavírá – přidejte další plochy."));
+    // QA2-03: jedna uzavřená (periodická) plocha bez volných hran – plný anuloid, koule – objem uzavírá; počet ploch nerozhoduje
+    if (shell instanceof r.Face) {
+      let one: r.Shape3D;
+      try {
+        one = solidFromClosedFace(shell);
+      } catch {
+        throw new Error(tr("Plocha neuzavírá objem – zkontrolujte, že je uzavřená (bez volných hran)."));
+      }
+      if (!(Math.abs(r.measureVolume(one)) > 1e-6)) throw new Error(tr("Plocha neuzavírá objem – zkontrolujte, že je uzavřená (bez volných hran)."));
+      return applySolid(ctx, fixSolid(one), str(d.mode, "add") as BoolMode, true);
+    }
     const o = oc();
     let solid: r.AnyShape;
     try {
@@ -618,7 +666,7 @@ registerExt({
   group: "Těleso ↔ plocha",
   big: true,
   order: 21,
-  hint: tr("z volných ploch vznikne solid dané tloušťky"),
+  hint: tr("z VOLNÝCH ploch (bez tělesa) vznikne solid dané tloušťky; plochy existujícího tělesa zesílí Tvorba › Zesílit"),
   make: () => ({ thickness: 2, side: "normal", mode: "add" }),
   params: [
     { key: "thickness", label: tr("Tloušťka"), kind: "number", min: 0.01, step: 0.5 },
@@ -630,7 +678,11 @@ registerExt({
     if (!free.length) throw new Error(tr("Nejsou žádné volné plochy k zesílení."));
     const t = num(d.thickness) * (str(d.side, "normal") === "reverse" ? -1 : 1);
     if (!t) throw new Error(tr("Tloušťka musí být kladná."));
-    const shell = shellOrFace(sew(free));
+    const sewn = sewInfo(free);
+    const shell = shellOrFace(sewn.shape);
+    // QA2-04: jedna uzavřená plocha (plný anuloid, koule) – MakeThickSolid ji nezesílí (nemá okraj); stěna = rozdíl tělesa
+    // z plochy a jeho odsazení: „po normále“ = ven (přidá materiál vně plochy), „proti normále“ = dovnitř
+    if (shell instanceof r.Face && sewn.freeEdges === 0) return applySolid(ctx, fixSolid(thickClosedFace(shell, t)), str(d.mode, "add") as BoolMode, true);
     const o = oc();
     const mk = new o.BRepOffsetAPI_MakeThickSolid();
     let solid: r.AnyShape;
@@ -648,6 +700,22 @@ registerExt({
   },
 });
 
+/**
+ * QA3-U08: rovina příkazu Rozdělit těleso. Rovina odkazem má přednost; základní rovina: nově (`pos`) odsazení = poloha na
+ * kolmé ose (normála +Z / +Y / +X), starší dokumenty = normála základní roviny jádra (XZ → −Y) a odsazení po ní.
+ * `flip` obrátí normálu (prohodí stranu + a −).
+ */
+export function splitPlane(d: Record<string, unknown>, ctx: Parameters<typeof extPlane>[1]): r.Plane {
+  const flip = d.flip === true || d.flip === 1 || d.flip === "1" || d.flip === "true";
+  if (hasPlaneDef(d) || d.pos) return extPlane(d, ctx, { flip });
+  const name = (["XY", "XZ", "YZ"].includes(String(d.plane)) ? d.plane : "XY") as PlaneName;
+  const off = num(d.offset);
+  const s = flip ? -1 : 1;
+  if (name === "XY") return new r.Plane([0, 0, off], [1, 0, 0], [0, 0, s]);
+  if (name === "XZ") return new r.Plane([0, -off, 0], [1, 0, 0], [0, -s, 0]);
+  return new r.Plane([off, 0, 0], [0, 1, 0], [s, 0, 0]);
+}
+
 registerExt({
   ext: "surf.split",
   label: tr("Rozdělit těleso"),
@@ -657,18 +725,21 @@ registerExt({
   group: "Těleso ↔ plocha",
   order: 22,
   hint: tr("rozřízne solid rovinou – obě části zůstanou, nebo jen jedna"),
-  make: () => ({ plane: "XY", offset: 0, keep: "both" }),
+  // QA3-U08: `pos: 1` = odsazení je POLOHA roviny na kolmé ose (XZ → Y = odsazení), stejně jako u Rozříznout a Rozdělit
+  // na tělesa; starší dokumenty bez `pos` mají původní význam (odsazení po normále základní roviny, u XZ normála −Y)
+  make: () => ({ plane: "XY", offset: 0, keep: "both", flip: false, pos: 1 }),
   params: [
     { key: "planeDef", label: tr("Rovina odkazem"), kind: "plane", hint: tr("plocha modelu, tři body, pomocná rovina… – má přednost před základní rovinou níže") },
     { key: "plane", label: tr("Rovina"), kind: "enum", options: PLANES },
-    { key: "offset", label: tr("Odsazení"), kind: "number" },
-    { key: "keep", label: tr("Ponechat"), kind: "enum", options: [{ v: "both", l: tr("Obě části") }, { v: "positive", l: tr("+ strana") }, { v: "negative", l: tr("− strana") }] },
+    { key: "offset", label: tr("Poloha roviny"), kind: "number", hint: tr("souřadnice na kolmé ose: XY → Z, XZ → Y, YZ → X (stejně jako u Rozříznout a Rozdělit na tělesa)") },
+    { key: "flip", label: tr("Obrátit směr"), kind: "bool", hint: tr("prohodí stranu + a − (normála roviny opačně)") },
+    { key: "keep", label: tr("Ponechat"), kind: "enum", options: [{ v: "both", l: tr("Obě části") }, { v: "positive", l: tr("+ strana (ve směru normály)") }, { v: "negative", l: tr("− strana (proti normále)") }] },
   ],
   build: (d, ctx) => {
     const solids = ctx.body ? solidsOf(ctx.body) : [];
     if (!solids.length) throw new Error(tr("Rozdělit lze jen těleso (solid)."));
     const base = fuseAll(solids as Shape[]);
-    const res = hasPlaneDef(d) ? base.split(extPlane(d, ctx)) : base.split(str(d.plane, "XY") as PlaneName, num(d.offset));
+    const res = base.split(splitPlane(d, ctx));
     const keep = str(d.keep, "both");
     const parts = (keep === "both" ? [res.positive, res.negative] : keep === "positive" ? [res.positive] : [res.negative]).filter((p): p is r.Solid | r.Compound => !!p);
     if (!parts.length) throw new Error(tr("Rovina těleso neprotíná."));
@@ -696,9 +767,54 @@ registerExt({
     if (!ctx.body || !solidsOf(ctx.body).length) throw new Error(tr("Nahradit plochu lze jen na tělese (solidu)."));
     const sel = ids(d.faces);
     if (!sel.length) throw new Error(tr("Vyberte plochu tělesa."));
-    return pushPull(ctx.body, sel, num(d.distance, 5));
+    const dist = num(d.distance, 5);
+    if (!dist) throw new Error(tr("Posun nesmí být nulový."));
+    // QA3-B22: operace jen nad solidy – volné plochy v modelu zůstanou beze změny (dřív booleovská operace celého
+    // složeného tvaru vrátila prázdné těleso); QA3-B23: přesný posun jedné rovinné plochy (sousední plochy se dotáhnou)
+    const all = ctx.body.faces;
+    const picked = sel.map((i) => all[i]).filter(Boolean);
+    if (!picked.length) throw new Error(tr("Vyberte plochu tělesa."));
+    const free = freeFaces(ctx.body);
+    if (picked.some((f) => free.some((g) => g.isSame(f)))) throw new Error(tr("Nahradit plochu: vybraná plocha je volná plocha, ne plocha tělesa – vyberte plochu solidu (volnou plochu posuňte příkazem Odsazená plocha)."));
+    const out = solidsOf(ctx.body).map((s) => {
+      const mine = picked.filter((f) => s.faces.some((g) => g.isSame(f)));
+      if (!mine.length) return s as Shape;
+      const exact = mine.length === 1 ? replacePlanarFace(s as Shape, mine[0], dist) : null;
+      if (exact) return exact;
+      const idx = mine.map((f) => s.faces.findIndex((g) => g.isSame(f)));
+      return pushPull(s as Shape, idx, dist);
+    });
+    return asBody([...out, ...free]);
   },
 });
+
+/**
+ * QA3-B127: záplata prostorové (nerovinné) smyčky z výplně jádra může být přesnou kontrolou neplatná (hrany smyčky leží
+ * ~0,01 mm od proložené plochy, orientace drátu) – rychlá kontrola projde, ale STEP po načtení přesně neprojde. Na kopii se
+ * zkusí přepočet tolerancí hran; neprojde-li ani pak, záplata se odmítne s vysvětlením (model zůstane v posledním platném
+ * stavu) – přesně neplatná plocha se do modelu nepřidá potichu. Totéž hlídá Výplň N-stran (`why` = text odmítnutí;
+ * MOD-surf.patch protokolu TEXT/GUI: výplň G0 téže smyčky dřív prošla jako přesně neplatná plocha).
+ */
+export function exactPatch(face: r.Face, why?: () => string): r.Face {
+  const first = exactCheck(face);
+  if (first.valid) return face;
+  const o = oc() as unknown as { gp_Trsf: new () => { delete(): void }; BRepBuilderAPI_Transform: new (s: unknown, t: unknown, c: boolean) => { Shape(): unknown; delete(): void }; BRepLib: { UpdateEdgeTolerance(s: unknown, a: number, b: number): boolean; UpdateTolerances(s: unknown, f: boolean): void } };
+  const t = new o.gp_Trsf();
+  const b = new o.BRepBuilderAPI_Transform(face.wrapped, t, true);
+  try {
+    const copy = r.cast(b.Shape() as never) as unknown as r.Face;
+    o.BRepLib.UpdateEdgeTolerance(copy.wrapped, 1e-7, 0.05);
+    o.BRepLib.UpdateTolerances(copy.wrapped, false);
+    if (exactCheck(copy).valid) return copy;
+  } catch {
+    /* odmítnutí níže */
+  } finally {
+    b.delete();
+    t.delete();
+  }
+  if (why) throw new Error(why());
+  throw new Error(tr("Záplata z hran: plocha proložená touto prostorovou smyčkou je přesnou kontrolou neplatná (hrany smyčky neleží na proložené ploše v toleranci) – záplata odmítnuta, model zůstává v posledním platném stavu. Použijte Výplň N-stran s návazností G1, nebo smyčku rozdělte na menší, rovinnější části."));
+}
 
 registerExt({
   ext: "surf.patch",
@@ -729,7 +845,7 @@ registerExt({
         throw new Error(tr("Z vybraných hran se nepodařilo vytvořit plochu – smyčka musí být uzavřená."));
       }
     }
-    return withSurface(ctx, face);
+    return withSurface(ctx, exactPatch(face));
   },
 });
 
@@ -780,7 +896,7 @@ registerExt({
   rollback: true,
   make: (doc, extra) => ({ sketchId: lastSketch(doc), faces: ids(extra?.faces) }),
   params: [
-    { key: "sketchId", label: tr("Skica"), kind: "sketch" },
+    { key: "sketchId", label: tr("Skica"), kind: "sketch", hint: tr("promítá se kolmo k rovině skici (po její normále, na obě strany) – pro jiný směr natočte rovinu skici, např. skicou na pomocné rovině kolmé ke směru") },
     { key: "faces", label: tr("Cílové plochy"), kind: "faces" },
   ],
   build: (d, ctx) => {
@@ -841,6 +957,17 @@ registerExt({
   },
 });
 
+/** data prvku Šroubovice vybraného v „Převzít šroubovici“ (null = vlastní čísla); prvek musí být v historii dřív */
+function helixSource(d: Record<string, unknown>, ctx: ExtBuildCtx): Record<string, unknown> | null {
+  const id = typeof d.helixId === "string" ? d.helixId : "";
+  if (!id) return null;
+  const i = ctx.doc.features.findIndex((f) => f.id === id);
+  const f = ctx.doc.features[i];
+  if (!f || f.type !== "ext" || f.ext !== "surf.helix" || i >= ctx.index) throw new Error(tr("Převzatá šroubovice v historii před tímto prvkem není – vyberte jinou, nebo pole vyprázdněte."));
+  if (f.suppressed) throw new Error(tr("Převzatá šroubovice „{0}“ je potlačená.", f.name));
+  return f.data as Record<string, unknown>;
+}
+
 registerExt({
   ext: "surf.helixSweep",
   label: tr("Tažení po šroubovici"),
@@ -862,12 +989,14 @@ registerExt({
   params: [
     { key: "profile", label: tr("Profil"), kind: "enum", options: [{ v: "circle", l: tr("Kruh (drát)") }, { v: "thread60", l: tr("Závit 60°") }, { v: "sketch", l: tr("Skica") }] },
     { key: "thread", label: tr("Závit z katalogu"), kind: "text", hint: tr("jen Závit 60°: označení M18×1,5 / M8 – poloměr, stoupání a hloubku doplní katalog podle strany (vnější: válec Ø d; vnitřní: díra vrtaná vrtákem závitu); prázdné = čísla níže") },
+    { key: "cls", label: tr("Toleranční třída (ISO 965)"), kind: "text", hint: tr("jen Závit 60°: třída závitu na výkrese (M60×2-6H); prázdné = výchozí 6H vnitřní / 6g vnější") },
     { key: "wire", label: tr("Průměr drátu"), kind: "number", min: 0.01, hint: tr("pro profil Kruh") },
     { key: "depth", label: tr("Hloubka závitu"), kind: "number", min: 0.01, hint: tr("pro profil Závit 60°") },
     { key: "side", label: tr("Závit"), kind: "enum", options: [{ v: "external", l: tr("Vnější (na válci)") }, { v: "internal", l: tr("Vnitřní (v díře)") }], hint: tr("poloměr = povrch, kde závit začíná: válec, nebo díra (jádro); hloubka jde do materiálu") },
     { key: "leadIn", label: tr("Náběh (otáček)"), kind: "number", min: 0, step: 0.25, unit: "", hint: tr("jen Závit 60°: jako u závitového kalibru – hřbet prvního závitu je od začátku vybroušený a během zadaných otáček se zvedá do plného profilu (0 = bez náběhu)") },
-    { key: "sketchId", label: tr("Skica profilu"), kind: "sketch", hint: tr("uzavřený profil v rovině XZ u začátku šroubovice") },
-    { key: "radius", label: tr("Poloměr šroubovice"), kind: "number", min: 0.01, hint: tr("poloměr válce / díry") },
+    { key: "sketchId", label: tr("Skica profilu"), kind: "sketch", hint: tr("uzavřený profil u začátku šroubovice (např. osa Z → rovina XZ), celý na jedné straně osy; tažení začne tam, kde profil leží – jeho vzdálenost od osy určuje průměr") },
+    { key: "helixId", label: tr("Převzít šroubovici"), kind: "feature", ext: "surf.helix", hint: tr("existující prvek Šroubovice – poloměr, stoupání, závity, střed, osa a smysl se převezmou z něj (čísla níže se nepoužijí); prázdné = vlastní šroubovice") },
+    { key: "radius", label: tr("Poloměr šroubovice"), kind: "number", min: 0.01, hint: tr("poloměr válce / díry; u profilu Skica se nepoužije – polohu průřezu určuje skica") },
     { key: "pitch", label: tr("Stoupání"), kind: "number", min: 0.01 },
     { key: "turns", label: tr("Počet závitů"), kind: "number", min: 0.05, step: 0.5, unit: "" },
     { key: "positionRef", label: tr("Střed začátku odkazem"), kind: "point", hint: tr("vrchol, střed hrany, bod skici… – má přednost před souřadnicemi níže") },
@@ -884,15 +1013,17 @@ registerExt({
     const des = profile === "thread60" ? helixSweepThread(d) : null;
     if (profile === "thread60" && typeof d.thread === "string" && d.thread.trim() && !des) throw new Error(tr("Neznámý závit „{0}“ – {1}.", d.thread, tr(THREAD_HINT)));
     const dims = des ? helixThreadDims(des, internal) : null;
-    const R = dims ? dims.radius : num(d.radius);
-    const p = dims ? dims.pitch : num(d.pitch);
-    const t = num(d.turns);
+    // QA3-U21: geometrie šroubovice převzatá z existujícího prvku Šroubovice (asociativně – změna šroubovice změní tažení)
+    const g = helixSource(d, ctx) ?? d;
+    const R = dims ? dims.radius : num(g.radius);
+    const p = dims ? dims.pitch : num(g.pitch);
+    const t = num(g.turns);
     if (!(R > 0 && p > 0 && t > 0)) throw new Error(tr("Poloměr, stoupání i počet závitů musí být kladné."));
     if (t > 200) throw new Error(tr("Nejvýš 200 závitů."));
-    const center = extPoint(d, ctx, "position");
-    const dir = extDirection(d, ctx, "axis");
+    const center = extPoint(g, ctx, "position");
+    const dir = extDirection(g, ctx, "axis");
     if (ctx.featureId) recordPlacement(ctx.featureId, { position: center, dir }); // výkres a kolize: osa závitu i při poloze odkazem
-    const lefthand = !!d.lefthand;
+    const lefthand = !!g.lefthand;
     const mode = str(d.mode, "add") as BoolMode;
     const removing = mode === "cut" || mode === "intersect";
     const leadIn = profile === "thread60" ? Math.max(0, Math.min(num(d.leadIn), t)) : 0;
@@ -926,8 +1057,59 @@ registerExt({
       } else {
         const sk = needSketch(ctx, d.sketchId, tr("skicu profilu"));
         wire = sketchWires(sk)[0];
+        // QA3-B27: profil přes osu šroubovice dá degenerované těleso s nulovým objemem – odmítnout s vysvětlením
+        // body profilu kolmo k ose; v rovině procházející osou leží na jedné přímce u – profil přes osu má body na obou stranách
+        const perp: Vec3[] = [];
+        for (const e of wire.edges)
+          for (let k = 0; k <= 16; k++) {
+            const q = vec(e.pointAt(k / 16));
+            const rel: Vec3 = [q[0] - center[0], q[1] - center[1], q[2] - center[2]];
+            const z = rel[0] * dir[0] + rel[1] * dir[1] + rel[2] * dir[2];
+            perp.push([rel[0] - dir[0] * z, rel[1] - dir[1] * z, rel[2] - dir[2] * z]);
+          }
+        const far = perp.reduce((a, b) => (Math.hypot(...b) > Math.hypot(...a) ? b : a), [0, 0, 0] as Vec3);
+        const fl = Math.hypot(...far);
+        const u: Vec3 = fl > 1e-9 ? [far[0] / fl, far[1] / fl, far[2] / fl] : [0, 0, 0];
+        const inAxisPlane = perp.every((q) => Math.hypot(q[1] * u[2] - q[2] * u[1], q[2] * u[0] - q[0] * u[2], q[0] * u[1] - q[1] * u[0]) < 1e-6);
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (const q of perp) {
+          const sd = q[0] * u[0] + q[1] * u[1] + q[2] * u[2];
+          lo = Math.min(lo, sd);
+          hi = Math.max(hi, sd);
+        }
+        let crosses = inAxisPlane && lo < -1e-6 && hi > 1e-6;
+        if (!inAxisPlane) {
+          // profil v rovině napříč osou: osa nesmí procházet plochou profilu
+          try {
+            const face = r.makeFace(wire);
+            const nrm = vec(face.normalAt());
+            const den = nrm[0] * dir[0] + nrm[1] * dir[1] + nrm[2] * dir[2];
+            if (Math.abs(den) > 1e-9) {
+              const fc = vec(face.center);
+              const tt = ((fc[0] - center[0]) * nrm[0] + (fc[1] - center[1]) * nrm[1] + (fc[2] - center[2]) * nrm[2]) / den;
+              const probe = r.makeVertex([center[0] + dir[0] * tt, center[1] + dir[1] * tt, center[2] + dir[2] * tt]);
+              crosses = r.measureDistanceBetween(face as never, probe as never) < 1e-6;
+              probe.delete();
+            }
+          } catch {
+            /* profil bez plochy – rozhodne samotné tažení */
+          }
+        }
+        if (crosses)
+          throw new Error(tr("Profil skici protíná osu šroubovice – vzniklo by těleso s nulovým objemem. Posuňte profil celý na jednu stranu osy, k poloze šroubovice."));
       }
       groove = sweepOnHelix(h.helix, wire);
+    }
+    // K6 (QA1-02): drážka závitu, kterou jádro neodebere (konec přesně na čele díry – M60×2, R 29, 19,5 otáčky), se postaví
+    // od druhého konce (geometricky totožná) – jinak „neudělá nic“ a rada R 29 by byla v rozporu s výsledkem
+    if (profile === "thread60" && mode === "cut" && ctx.body && solidsOf(ctx.body).length) {
+      const spec = { R, depth, pitch: p, turns: t, center, dir, lefthand, internal, removing };
+      const v0 = r.measureVolume(fuseAll(solidsOf(ctx.body) as Shape[]));
+      const res = cutGroove((tool) => applySolid(ctx, tool, mode), v0, groove, spec);
+      groove = res.tool;
+      setExtTool(ctx, groove, mode);
+      if (leadIn <= 0) return res.out;
     }
     setExtTool(ctx, groove, mode === "new" ? "add" : mode); // zrcadlení / pole prvků (bez výbrusu náběhu)
     if (leadIn <= 0) return applySolid(ctx, groove, mode);

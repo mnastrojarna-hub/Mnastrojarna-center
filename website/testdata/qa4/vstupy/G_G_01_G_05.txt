@@ -1,0 +1,20 @@
+soukolí šikmé z1 20 z2 60 m 2
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí hypoidní z1 11 z2 41 de2 200 e 25
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí šnek m 2 q 10 z1 1 z2 30
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí cyklodisk n 10 dp 60 čep 6 e 1,5
+sestava vazby
+sestava komponenty
+kontrola přesně
+soukolí řetězové z1 19 z2 38
+sestava vazby
+sestava komponenty
+kontrola přesně

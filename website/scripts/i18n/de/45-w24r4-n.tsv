@@ -1,0 +1,58 @@
+# vlna 24 r4, stopa n – příkaz nastavení
+3D model:	3D-Modell:
+Skica (platí při otevřené skice):	Skizze (gilt bei geöffneter Skizze):
+– příkaz {0} je teď bez klávesy	– Befehl {0} hat jetzt keine Taste
+(výchozí {0})	(Standard {0})
+= Klávesové zkratky (změna: nastavení zkratka <příkaz> <klávesa> | výchozí | žádná)	= Tastenkürzel (ändern: einstellungen kürzel <Befehl> <Taste> | standard | keine)
+= Nastavení ({0} klíčů; změna: nastavení <klíč> <hodnota>, zkratky: nastavení zkratky)	= Einstellungen ({0} Schlüssel; ändern: einstellungen <Schlüssel> <Wert>, Kürzel: einstellungen tastenkürzel)
+= nastavení {0}	= einstellungen {0}
+✓ nastavení {0} = {1} (beze změny) · {2}	✓ einstellungen {0} = {1} (unverändert) · {2}
+✓ nastavení {0} = {1} (bylo {2}) · {3}	✓ einstellungen {0} = {1} (war {2}) · {3}
+✓ nastavení {0} = {1} (výchozí) · {2}	✓ einstellungen {0} = {1} (Standard) · {2}
+✓ nastavení exportováno: {0} · {1} B (načte ho Nastavení → Import nebo nastavení import "{0}")	✓ Einstellungen exportiert: {0} · {1} B (laden mit Einstellungen → Import oder einstellungen import "{0}")
+✓ nastavení načteno ze souboru „{0}“: změněno {1} klíčů{2}	✓ Einstellungen aus „{0}“ geladen: {1} Schlüssel geändert{2}
+✓ nastavení obnoveno na výchozí: změněno {0} klíčů{1}, zkratek {2}; uložené šablony hlavičky zůstávají	✓ Einstellungen auf Standard zurückgesetzt: {0} Schlüssel geändert{1}, {2} Kürzel; gespeicherte Schriftfeldvorlagen bleiben
+✓ zkratka {0} („{1}“) – bez klávesy	✓ Kürzel {0} („{1}“) – ohne Taste
+✓ zkratka {0} („{1}“) = {2}{3}	✓ Kürzel {0} („{1}“) = {2}{3}
+0 (automaticky) až 1000 mm	0 (automatisch) bis 1000 mm
+každá volba okna Nastavení textem (jednotky, desetinná místa, materiál nového dílu, formát, promítání, autor a tolerance nového listu, druh razítka, kvalita sítě, myš, kolečko, mřížka, mikronávody, úvodní obrazovka, dotaz při ukládání…): klíč jako u window.mncad.setSettings nebo česky (nastavení jednotky palce); výchozí = Obnovit výchozí, export / import = soubor nastavení, zkratka = vlastní klávesa příkazu (konflikt jen s „přeřadit“); neplatná hodnota = chyba s možnostmi; v CLI platí do konce procesu	jede Option des Einstellungsfensters als Text (Einheiten, Nachkommastellen, Werkstoff eines neuen Teils, Blattformat, Projektion, Zeichner und Toleranzen eines neuen Blatts, Schriftfeldart, Netzqualität, Maus, Mausrad, Raster, Mikrohilfen, Startbildschirm, Nachfragen beim Speichern…): Schlüssel wie bei window.mncad.setSettings oder in Worten (einstellungen einheiten zoll); zurücksetzen = Standard wiederherstellen, export / import = Einstellungsdatei, kürzel = eigene Taste eines Befehls (Konflikt nur mit „umbelegen“); ungültiger Wert = Fehler mit den Möglichkeiten; in der CLI gilt es bis zum Prozessende
+klávesa „{0}“: části se píší za sebou přes + (Ctrl+Shift+B, F5)	Taste „{0}“: Teile werden mit + verbunden (Strg+Umschalt+B, F5)
+klávesa „{0}“: chybí klávesa (samotné Ctrl / Alt / Shift nestačí)	Taste „{0}“: die Taste fehlt (Strg / Alt / Umschalt allein reicht nicht)
+klávesa „{0}“: jen jedna klávesa s modifikátory Ctrl / Alt / Shift	Taste „{0}“: nur eine Taste mit den Modifikatoren Strg / Alt / Umschalt
+klávesa „{0}“: neznámá klávesa „{1}“ – písmeno, číslice, znak nebo F1–F12, Space, Delete, Enter, Tab, Home, End, PageUp, PageDown, šipky	Taste „{0}“: unbekannte Taste „{1}“ – Buchstabe, Ziffer, Zeichen oder F1–F12, Space, Delete, Enter, Tab, Home, End, PageUp, PageDown, Pfeile
+klávesa „{0}“: Shift s číslicí nebo znakem se píše výsledným znakem (Shift+1 = !)	Taste „{0}“: Umschalt mit Ziffer oder Zeichen wird als entstehendes Zeichen geschrieben (Umschalt+1 = !)
+klávesa Esc ruší záznam zkratky – vyberte jinou	die Taste Esc bricht die Aufnahme ab – andere Taste wählen
+nastavení	Einstellungen
+Nastavení „recentLimit“ je celé číslo 1–30 – zadáno {0}	Einstellung „recentLimit“ ist eine ganze Zahl 1–30 – angegeben {0}
+Nastavení „titleTemplateDefault“ je název uložené šablony hlavičky ({0}) nebo prázdný text – zadáno {1}	Einstellung „titleTemplateDefault“ ist der Name einer gespeicherten Schriftfeldvorlage ({0}) oder leerer Text – angegeben {1}
+nastavení [výpis] · nastavení <klíč> [<hodnota> | výchozí] · nastavení výchozí · nastavení export · nastavení import "soubor.json" · nastavení zkratky · nastavení zkratka <příkaz> <klávesa> | výchozí | žádná [přeřadit]	einstellungen [liste] · einstellungen <Schlüssel> [<Wert> | standard] · einstellungen zurücksetzen · einstellungen export · einstellungen import "datei.json" · einstellungen tastenkürzel · einstellungen kürzel <Befehl> <Taste> | standard | keine [umbelegen]
+nastavení {0} (platí v aplikaci; v CLI jen do konce běhu)	einstellungen {0} (gilt in der App; in der CLI nur bis zum Laufende)
+nastavení {0}: ano | ne (true | false, zap | vyp) – zadáno „{1}“	einstellungen {0}: ja | nein (true | false, ein | aus) – angegeben „{1}“
+nastavení {0}: číslo ({1}) – zadáno „{2}“	einstellungen {0}: eine Zahl ({1}) – angegeben „{2}“
+nastavení {0}: jedna hodnota ({1}) – zadáno „{2}“	einstellungen {0}: ein Wert ({1}) – angegeben „{2}“
+nastavení export: nejvýš název souboru – {0}	einstellungen export: höchstens ein Dateiname – {0}
+nastavení import „{0}“: {1}	einstellungen import „{0}“: {1}
+nastavení import potřebuje přiložený soubor: nastavení import "nastaveni.json" (konzole → Připojit soubor…, window.mncad.attach, CLI --files)	einstellungen import braucht eine angehängte Datei: einstellungen import "einstellungen.json" (Konsole → Datei anhängen…, window.mncad.attach, CLI --files)
+nastavení import: soubor „{0}“ nelze přečíst	einstellungen import: Datei „{0}“ kann nicht gelesen werden
+nastavení import: soubor „{0}“ není přiložený ({1}) – konzole → Připojit soubor…, window.mncad.attach, CLI --files	einstellungen import: Datei „{0}“ ist nicht angehängt ({1}) – Konsole → Datei anhängen…, window.mncad.attach, CLI --files
+nastavení zkratka <příkaz> <klávesa> | výchozí | žádná [přeřadit] – např. nastavení zkratka feature.fillet Ctrl+Shift+B	einstellungen kürzel <Befehl> <Taste> | standard | keine [umbelegen] – z. B. einstellungen kürzel feature.fillet Strg+Umschalt+B
+nastavení zkratka: klávesa {0} už patří příkazu {1} („{2}“) – přeřadit: nastavení zkratka {3} {0} přeřadit (příkaz {1} pak zůstane bez klávesy)	einstellungen kürzel: Taste {0} gehört schon Befehl {1} („{2}“) – umbelegen: einstellungen kürzel {3} {0} umbelegen (Befehl {1} bleibt dann ohne Taste)
+nastavení zkratka: neznámý příkaz „{0}“ – příkazy vypíše nastavení zkratky (např. feature.fillet, sketch.point)	einstellungen kürzel: unbekannter Befehl „{0}“ – die Befehle listet einstellungen tastenkürzel (z. B. feature.fillet, sketch.point)
+nastavení: neznámý klíč „{0}“ – klíče: {1} · {2}	einstellungen: unbekannter Schlüssel „{0}“ – Schlüssel: {1} · {2}
+nastavení: příkaz provádí běh textových příkazů	einstellungen: der Befehl wird vom Lauf der Textbefehle ausgeführt
+název uložené šablony hlavičky | žádná	Name einer gespeicherten Schriftfeldvorlage | keine
+soubor není platný JSON	die Datei ist kein gültiges JSON
+text v uvozovkách	Text in Anführungszeichen
+žádná uložená – výkres hlavička uložit „Název“	keine gespeichert – zeichnung kopf speichern „Name“
+Výrazy a hodnoty proměnných jsou v jednotkách modelu – délky v mm, úhly ve stupních (1 in = 25,4 mm). Palce z Nastavení platí pro pole parametrů, skicář, měření a stavový řádek, ne pro proměnné.	Ausdrücke und Variablenwerte sind in Modelleinheiten – Längen in mm, Winkel in Grad (1 in = 25,4 mm). Zoll aus den Einstellungen gilt für Parameterfelder, Skizzierer, Messungen und Statusleiste, nicht für Variablen.
+Zadejte 0 (automaticky) nebo kladné číslo do 1000 mm – „{0}“ neplatí, zůstává {1}.	Geben Sie 0 (automatisch) oder eine positive Zahl bis 1000 mm ein – „{0}“ ist ungültig, es bleibt {1}.
+✓ barvy hran a hřebeny křivosti skryté – mapa ploch zůstává (vypne ji analýza vyp)	✓ Kantenfarben und Krümmungskämme ausgeblendet – die Flächenkarte bleibt (analyse aus schaltet sie ab)
+analýza skrýt: za příkazem nic nepatří – {0}	analyse ausblenden: nach dem Befehl folgt nichts – {0}
+analýza úkosů [směr +Z|vx vy vz] [min 1] [zobrazit] · analýza tloušťky [limit 2] [zobrazit] · analýza křivosti [zobrazit] · analýza zebra · analýza skrýt · analýza vyp	analyse formschräge [richtung +Z|vx vy vz] [min 1] [anzeigen] · analyse wandstärke [grenze 2] [anzeigen] · analyse krümmung [anzeigen] · analyse zebra · analyse ausblenden · analyse aus
+barvy hran a hřebeny křivosti	Kantenfarben und Krümmungskämme
+jako tlačítko Skrýt barvy a hřebeny v panelu Návaznost a křivost hran: skryje obarvení hran a hřebeny křivosti, mapa ploch zůstává (vypne ji analýza vyp)	wie die Schaltfläche Farben und Kämme ausblenden im Panel Kantenstetigkeit und Krümmung: blendet Kantenfärbung und Krümmungskämme aus, die Flächenkarte bleibt (analyse aus schaltet sie ab)
+nastavení zkratka: kombinace {0} je v aplikaci pevně obsazená („{1}“) – stisk by provedl tu funkci, ne „{2}“; zvolte jinou (např. Ctrl+Shift+B, Alt+F)	Einstellungen Tastenkürzel: die Kombination {0} ist in der App fest belegt („{1}“) – der Druck würde diese Funktion ausführen, nicht „{2}“; wählen Sie eine andere (z. B. Strg+Umschalt+B, Alt+F)
+Kombinace {0} je v aplikaci pevně obsazená („{1}“) – zůstává {2}. Zvolte jinou.	Die Kombination {0} ist in der App fest belegt („{1}“) – {2} bleibt. Wählen Sie eine andere.
+Zpět / Znovu	Rückgängig / Wiederholen
+Paleta příkazů / AI konzole	Befehlspalette / KI-Konsole
+Knihovna / Štítky	Bibliothek / Beschriftungen

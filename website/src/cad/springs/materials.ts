@@ -90,3 +90,12 @@ export function materialLabel(m: SpringMaterial | SpringMaterialId): string {
     default: return tr("pružinová ocel 51CrV4 (EN 10132-4)");
   }
 }
+
+/**
+ * Materiál dílu z materiálu pružiny (QA3-B14): třída pro hustotu (nerez / ocel) a označení do razítka
+ * podle normy drátu („EN 10270-3-1.4310“). Bez zadání platí výchozí SH (jako ve výpočtu).
+ */
+export function springPartMaterial(id: unknown): { material: string; materialName: string } {
+  const m = springMaterial(id);
+  return { material: m.id === "1.4310" ? "nerez" : "ocel", materialName: `${m.standard}-${m.id}` };
+}

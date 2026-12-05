@@ -32,7 +32,7 @@ const oc = (): OC => r.getOC() as OC;
 const DEG = Math.PI / 180;
 const vt = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];
 const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
-const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features });
+const rc = (ctx: FeatCtx): ResolveCtx => ({ body: ctx.body, sketches: ctx.sketches, features: ctx.features, ...(ctx.bodies ? { bodies: ctx.bodies } : {}) });
 
 /** Počet rovinných úseků na oblouk / spline dělicí křivky. */
 export const PARTING_ARC_SEGMENTS = 8;

@@ -32,6 +32,7 @@
 import { FEATURE_LABEL, parseAgentText, type AgentOp } from "./agent";
 import { materialClass } from "./agent-strict";
 import { clashRulesScript } from "./agent-clash";
+import { asmWeldsScript } from "./asm-weld";
 import { clearanceScript } from "./agent-clearance";
 import { processScript } from "./agent-process";
 import { stripLineComment } from "./agent-comment";
@@ -230,6 +231,7 @@ const WORDS = {
   pmiFrom: ["od", "from", "von"],
   pmiTo: ["do", "to", "bis"],
   datumMark: ["základna", "datum", "bezug"],
+  profileMark: ["profil", "profile", "profil"],
   sMake: ["vyráběný", "make", "fertigung"],
   sStandard: ["normálie", "standard", "norm"],
   sBuy: ["nakupovaný", "buy", "kauf"],
@@ -567,7 +569,8 @@ const hasSolid = (feats: Feature[]) => feats.some((f) => SOLID.has(f.type) && !f
 const lastSketch = (feats: Feature[]) => [...feats].reverse().find((f) => f.type === "sketch");
 const fold2 = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/−/g, "-").trim();
 /** pomocná geometrie odkazem `{ kind, featureId }` – stejné typy prvků jako `resolveDatumNames` (agent-prim.ts) */
-const DATUM_KINDS: Record<string, string[]> = { datum: ["datum"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
+// TG2-CS-ROVINA: rovina odkazem `{ kind: "datum" }` může být i souřadný systém (jeho rovina XY)
+const DATUM_KINDS: Record<string, string[]> = { datum: ["datum", "csys"], datumAxis: ["datumAxis", "csys"], datumPoint: ["datumPoint", "csys"] };
 
 /**
  * Místo v prvku, které drží id dřívějšího prvku:
@@ -1606,9 +1609,9 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     parts.push(`${c.w("springTable")} ${c.yn(true)}`);
     keys.push("springTable");
   }
-  // tabulka ozubení (vlna 19): jen zapnutá – vypnutá = výchozí stav nového listu
-  if (o.gearTable === true) {
-    parts.push(`${c.w("gearTable")} ${c.yn(true)}`);
+  // tabulka ozubení (vlna 19, R22): výchozí je zapnutá – zapisuje se výslovná volba (vypnutá i zapnutá)
+  if (typeof o.gearTable === "boolean") {
+    parts.push(`${c.w("gearTable")} ${c.yn(o.gearTable)}`);
     keys.push("gearTable");
   }
   if (diff("rotation") && typeof o.rotation === "number") {
@@ -1624,10 +1627,11 @@ function sheetLine(c: Ctx, o: Rec): { line: string; keys: string[] } {
     keys.push("bomTable");
   }
   flag("balloons", "balloons");
-  if (diff("projection") && (o.projection === "A" || o.projection === "E")) {
-    parts.push(`${c.w("projection")} ${o.projection}`);
-    keys.push("projection");
-  }
+  // promítání se zapíše vždy: nový list při čtení dostane promítání z Nastavení čtenáře (sheetPrefs) – bez řádku by přehrání
+  // u čtenáře s jiným nastavením dalo jiný list (vlna 24, kolo 6 – R4O2-2)
+  const proj = o.projection === "A" ? "A" : "E";
+  parts.push(`${c.w("projection")} ${proj}`);
+  keys.push("projection");
   // pružiny plně / zjednodušeně (doc-script-sheet.ts)
   const extra = sheetLineExtra(c.sheetOut, o);
   parts.push(...extra.parts);
@@ -1699,7 +1703,7 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
     }
     setName = s.drawing;
     const { line, keys } = sheetLine(c, o);
-    if (check(line, (cmd) => cmd.k === "set" && keys.every((k) => (k === "section" ? stable(secNorm((cmd.opts as Rec)[k])) === stable(secNorm(o[k])) : stable((cmd.opts as Rec)[k]) === stable(k === "sheet" ? (o.sheet ?? "auto") : o[k]))))) c.line(line);
+    if (check(line, (cmd) => cmd.k === "set" && keys.every((k) => (k === "section" ? stable(secNorm((cmd.opts as Rec)[k])) === stable(secNorm(o[k])) : stable((cmd.opts as Rec)[k]) === stable(k === "sheet" ? (o.sheet ?? "auto") : k === "projection" ? (o.projection === "A" ? "A" : "E") : o[k]))))) c.line(line);
     else {
       c.line(`${c.w("drawing")} ${c.w("format")} auto`);
       c.note(tr("volby listu „{0}“ se nepodařilo zapsat příkazem výkres – list vznikne s výchozími volbami", s.name));
@@ -1750,7 +1754,7 @@ function emitDrawings(c: Ctx, doc: CadDoc, name = doc.name) {
     // pozice po pohledech, zámky pozic, kusovník na samostatném listu (vlna 22, bod 17)
     emitPositions(c.sheetOut, doc, s, c.genKeys[s.id]);
     emitIssue(c.sheetOut, doc, s); // vydání listu (vlna 22, bod 20 – doc-outputs.ts)
-    const edited = ann.filter((a) => a.auto && ((a.type === "dim" && (a.text !== undefined || /[±+\-]\d|[A-Za-z]\d/.test(a.suffix ?? ""))) || (a.type === "callout" && a.tol) || a.rev || a.tolShow)).length;
+    const edited = ann.filter((a) => a.auto && ((a.type === "dim" && (a.text !== undefined || !!a.tolerance || /[±+\-]\d|[A-Za-z]\d/.test(a.suffix ?? ""))) || (a.type === "callout" && a.tol) || a.rev || a.tolShow)).length;
     if (edited) {
       c.sum("editedDims", edited);
       c.sum("editedSheets");
@@ -1904,6 +1908,14 @@ function emitFunctional(c: Ctx, doc: CadDoc) {
       }
       const range = `${m.from !== undefined ? ` ${c.w("pmiFrom")} ${scriptNum(m.from)}` : ""}${m.to !== undefined ? ` ${c.w("pmiTo")} ${scriptNum(m.to)}` : ""}`;
       c.line(m.kind === "note" ? `${c.w("pmiNote")} F${m.face.index + 1} ${tq}` : `${c.w("pmiTreat")} F${m.face.index + 1} ${c.w(m.what === "surface" ? "pmiSurface" : "pmiHeat")} ${tq}${range}`);
+      continue;
+    }
+    // profil jako celek (kolo 7b): `funkční profil "Skica 1" ±0,02`
+    const sk = m.profile ? doc.features.find((x) => x.id === m.profile) : undefined;
+    const sq = sk ? scriptQuote(sk.name, true) : null;
+    if (m.profile) {
+      if (sq && !/[\r\n]/.test(tol)) c.line(`${c.w("functionalMark")} ${c.w("profileMark")} ${sq}${tol}`);
+      else c.note(tr("funkční prvek {0} dílu „{1}“ nejde zapsat na řádek skriptu", m.id, doc.name));
       continue;
     }
     const f = m.feature ? doc.features.find((x) => x.id === m.feature) : undefined;
@@ -2238,6 +2250,10 @@ function emitAssembly(c: Ctx, doc: CadDoc) {
   const cr = clashRulesScript(doc, c.li, (p) => (p.length === 1 && idx.has(p[0]) ? `#${idx.get(p[0])}` : null), (id) => mateNo.get(id));
   for (const l of cr.lines) c.line(l);
   if (cr.skipped) c.note(tr("pravidla kolizí s komponentou v podsestavě nebo s vazbou mimo skript se do skriptu nepřenášejí ({0})", cr.skipped));
+  // značky svarů sestavy ISO 2553 (U12, cad/asm-weld.ts)
+  const aw = asmWeldsScript(doc, (id) => (idx.has(id) ? `#${idx.get(id)}` : null), (["cs", "en", "de"] as const)[c.li]);
+  for (const l of aw.lines) c.line(l);
+  if (aw.skipped) c.note(tr("značka svaru s komponentou mimo skript nebo s textem, který nejde zapsat, se do skriptu nepřenáší ({0})", aw.skipped));
   emitDrawings(c, doc);
 }
 

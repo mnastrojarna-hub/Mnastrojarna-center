@@ -17,7 +17,8 @@
 import * as r from "replicad";
 import { flattenAssembly, type FlatComponent } from "./assembly";
 import { partEntry, relOf, rtOf, type Rt } from "./asm-kernel";
-import type { ClrDist, ClrLocal, ClrReq, ClrRes, ClrSweep } from "./clearance-types";
+import type { ClrDist, ClrHull, ClrLocal, ClrReq, ClrRes, ClrSweep } from "./clearance-types";
+import { meshHull, pairGap } from "./pair-gap";
 import type { Vec3 } from "./types";
 
 type Shape = r.Shape3D;
@@ -147,6 +148,17 @@ function movedShape(b: Shape, m: number[]): unknown {
   loc.delete();
   rel.delete();
   return moved;
+}
+
+/** dolní meze vzdálenosti z hrubé fáze (díl A, díl B, vzájemná poloha) – −∞ = hrubá fáze nerozhodla */
+const lowerCache = new Map<string, number>();
+/** dolní mez vzdálenosti listů z hrubé fáze (pair-gap.ts); −∞ = nerozhodnuto (dotyk, průnik, díl bez sítě) */
+function meshLower(a: Leaf, b: Leaf, m: number[], key: string): number {
+  const g = pairGap(a.key, a.body, b.key, b.body, m);
+  const lb = g?.separated ? g.lb : -Infinity;
+  if (lowerCache.size >= CACHE_MAX) lowerCache.delete(lowerCache.keys().next().value!);
+  lowerCache.set(key, lb);
+  return lb;
 }
 
 /** nejmenší vzdálenost dvou tvarů OCCT; průnik / těleso uvnitř = 0 */
@@ -573,6 +585,31 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
         out.local[id] = { box: box!, c, r: rr } satisfies ClrLocal;
       }
     }
+    if (req.hull) {
+      // w24r11: body obálky pro mez posunu – vrcholy sítí hrubé fáze listů (z mezipaměti), jinak rohy kvádrů listů; vše ve
+      // vlastních souřadnicích komponenty nejvyšší úrovně
+      out.hull = {};
+      for (const id of req.hull) {
+        const t = tops.get(id);
+        if (!t?.leaves.length) {
+          out.hull[id] = null;
+          continue;
+        }
+        const pts: number[] = [];
+        let pad = 0;
+        for (const l of t.leaves) {
+          const h = meshHull(l.key);
+          if (h) {
+            for (let i = 0; i < h.pts.length; i += 3) pts.push(...toWorld(l.rel, [h.pts[i], h.pts[i + 1], h.pts[i + 2]]));
+            pad = Math.max(pad, h.pad);
+          } else {
+            const [lo, hi] = l.box;
+            for (let k = 0; k < 8; k++) pts.push(...toWorld(l.rel, [k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]]));
+          }
+        }
+        out.hull[id] = { pts, pad } satisfies ClrHull;
+      }
+    }
     if (req.dist) {
       out.dist = req.dist.map((q): ClrDist => {
         const A = tops.get(q.a);
@@ -590,15 +627,32 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
         cand.sort((x, y) => x.g - y.g);
         let best: ClrDist = { d: cand[0].g, exact: false };
         let found = false;
+        // RES8-XB-VYKON: dolní mez z hrubé fáze (sítě s mezí odchylky) u dvojic listů, kterým nad `cutoff` stačí dolní mez
+        let lbMin = Infinity;
+        let rest = Infinity;
+        let failMin = Infinity;
         for (const c of cand) {
-          if (found && c.g >= best.d) break;
-          if (c.g > cutoff) break;
+          if (found && c.g >= Math.min(best.d, lbMin)) break;
+          if (c.g > cutoff) {
+            rest = c.g;
+            break;
+          }
           const rel = relOf(c.ma, c.mb);
           const key = `${c.la.key}|${c.lb.key}|${rel.key}`;
           let hit = distCache.get(key);
+          if (hit === undefined && Number.isFinite(cutoff)) {
+            const lb = lowerCache.get(key) ?? meshLower(c.la, c.lb, rel.m, key);
+            if (lb > cutoff) {
+              lbMin = Math.min(lbMin, Math.max(lb, c.g));
+              continue;
+            }
+          }
           if (hit === undefined) {
             const h = leafDist(c.la, c.lb, rel.m);
-            if (!h) continue;
+            if (!h) {
+              failMin = Math.min(failMin, c.g);
+              continue;
+            }
             hit = h;
             remember(distCache, key, hit);
           }
@@ -608,8 +662,10 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
           }
           if (best.d <= 0) break;
         }
-        // nic přesně: nejbližší obálka nad `cutoff` je dolní mez
-        if (!found) best = { d: cand[0].g, exact: false };
+        // nic přesně: nejbližší obálka nad `cutoff` je dolní mez (u dvojic rozhodnutých hrubou fází jejich dolní mez)
+        if (!found) best = { d: Math.min(lbMin, rest, failMin), exact: false };
+        // přesné minimum jen z části dvojic listů: ostatní mají dolní mez nad `cutoff` – je-li menší, platí jen ta (dolní mez)
+        else if (lbMin < best.d) best = { d: lbMin, exact: false };
         return best;
       });
     }
@@ -686,6 +742,7 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
 /** Vyprázdní mezipaměti vůle (testy; po restartu jádra je modul nový). */
 export function clearClearanceCache(): void {
   distCache.clear();
+  lowerCache.clear();
   sweepCache.clear();
   safeCache.clear();
   localBoxes.clear();

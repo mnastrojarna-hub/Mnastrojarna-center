@@ -1,0 +1,28 @@
+2d nový TX4_2D_Dolozeni
+2d hladina nová OSA barva 2
+2d čára 0,0 20,0
+2d čára 2,10 22,10
+2d kružnice 4,25 3
+2d vlastnosti e1 hladina OSA barva 3
+2d přenést-vlastnosti e1 e2
+2d nastavit e3 r 5 c 10,25
+2d kopie e1 0,0 0,5
+2d posun e1 0,0 2,0
+2d otočit e2 2,10 90
+2d změnit-měřítko e3 10,25 2
+2d zrcadlit e1 0,0 0,100
+2d zarovnat-objekty e2 2,10 10,10 2,30 30,10
+2d protáhnout 19,-2 24,3 0,0 @10,0
+2d úchop e1 e1.end @5,0
+2d vyber hladina OSA
+2d pořadí e3 dopředu
+2d rozdělit e1 4
+2d rozměřit e1@2,0 3
+2d obrátit e1
+2d proměnná pdmode 3
+2d vyber nic
+2d výpis e1
+2d výpis e2
+2d výpis e3
+2d export dxf TX4_Dolozeni
+2d stav

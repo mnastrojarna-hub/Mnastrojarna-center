@@ -511,7 +511,6 @@ Zahnout na opačnou stranu	Fold to the opposite side
 Základní plech	Base flange
 obrys, díry, čáry ohybů a tabulka ohybů (AutoCAD, laser, ohraňovací lis)	outline, holes, bend lines and bend table (AutoCAD, laser, press brake)
 ocel 0,44 · hliník 0,40 · nerez 0,45	steel 0.44 · aluminium 0.40 · stainless 0.45
-plochý díl (rozvin) z historie ohybů – potlačením prvku se vrátí ohnutý tvar	flat part (flat pattern) from the bend history – suppress the feature to return to the bent shape
 pořadí, úhly, poloměry a BA všech ohybů	order, angles, radii and BA of all bends
 příruba pod úhlem z vybrané hrany plechu	an angled flange from the selected sheet edge
 rovné hrany obrysu plechu	straight edges of the sheet outline
@@ -544,7 +543,6 @@ Frenet (profil se natáčí s dráhou)	Frenet (the profile rotates with the path
 Hloubka závitu	Thread depth
 Hloubka závitu musí být kladná.	The thread depth must be positive.
 Hrany smyčky	Loop edges
-Jedna plocha objem neuzavírá – přidejte další plochy.	A single face does not enclose a volume – add more faces.
 K sešití jsou potřeba alespoň dvě volné plochy.	At least two free faces are needed for sewing.
 Kruh (drát)	Circle (wire)
 Křivka průniku	Intersection curve

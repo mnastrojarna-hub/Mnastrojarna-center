@@ -90,9 +90,9 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   await move(50, 60); h = await hoverText();
   ok(/Hrana: délka 80/.test(h) && (await p.locator('[data-dim-overlay] [data-pick="line"]').count()) === 1, `nad hranou: zvýrazněná hrana a popisek „${h}“`);
   await move(10.4, 59.8); h = await hoverText();
-  ok(/^Bod$/.test(h) && (await p.locator('[data-dim-overlay] [data-pick="point"]').count()) === 1, 'u konce hrany: bod (přichycení ke konci hrany)');
+  ok(/^Bod/.test(h) && (await p.locator('[data-dim-overlay] [data-pick="point"]').count()) === 1, 'u konce hrany: bod (přichycení ke konci hrany)');
   await move(30.3, 30.2); h = await hoverText();
-  ok(/^Bod$/.test(h), 'uprostřed díry: bod (střed kružnice)');
+  ok(/^Střed kružnice/.test(h), 'uprostřed díry: střed kružnice (vlna 24, B07b – vlastní druh bodu)');
 
   // ── 3. průměr díry Ø + tolerance v poli u kurzoru ──
   await click(36, 30);
@@ -215,7 +215,13 @@ const near = (a, b, e = 0.06) => Math.abs(a - b) <= e;
   d2.features.find((f) => f.type === 'hole').diameter = 14;
   d2.features.find((f) => f.type === 'box').size = [120, 60, 20];
   const log2 = await run(JSON.stringify(d2));
-  ok(!/^✗/m.test(log2), 'model změněn (díra Ø14, délka 120)');
+  // dokument z JSON (setDocument) je dokument agenta (vlna 23), takže list ručních kót z GUI teď posuzují pravidla agenta
+  // vlny 24 – samotným převzetím listu, ne změnou modelu: R8 ✗ „kóty neúplné“ (šest ručních kót), R9 ✗ hlavička bez obecné
+  // drsnosti a stavu hran (lícovaná Ø12H7) a R9b/R13 ✗ tolerance jen jako text kóty (Ø12H7, 80±0,1 napsané v GUI do textu).
+  // Jiné ✗ změna modelu dát nesmí
+  const x2 = String(log2).split('\n').filter((l) => /^✗/.test(l));
+  const agentRule = (l) => /: kóty neúplné – chybí /.test(l) || /: hlavička bez .*\(R9\)/.test(l) || /: tolerance jen jako text kóty \(R9b, R13\)/.test(l);
+  ok(!x2.filter((l) => !agentRule(l)).length, 'model změněn (díra Ø14, délka 120)' + (x2.length ? ' – ' + x2.join(' | ').slice(0, 600) : ''));
   await p.waitForTimeout(1500);
   await openDrawing();
   t = await sheetTexts();

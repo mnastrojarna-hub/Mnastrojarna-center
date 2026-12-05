@@ -1,0 +1,59 @@
+# vlna 24, kolo 2, stopa x3 – 2D CAD obsluha (U84–U112)
+{0} objektů přesahuje papír – v souboru budou oříznuté nebo chybí.	{0} Objekte ragen über das Papier – in der Datei werden sie beschnitten oder fehlen.
+*Ukončeno – provedené změny zůstávají (vrátit: Zpět)*	*Beendet – bisherige Änderungen bleiben (rückgängig: Zurück)*
+⚠ {0} = „{1}“ neodpovídá rozvržení ({2}) – ruční hodnota; automatická: upravit-atributy {3} {0}={2}	⚠ {0} = „{1}“ passt nicht zum Layout ({2}) – manueller Wert; automatisch: attedit {3} {0}={2}
+⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír	⚠ {0}: {1} Objekte ragen bei Maßstab {2} über das Papier – in der Datei beschnitten oder fehlend; vollständig: Maßstab An Papier anpassen
+⚠ aktuální hladina „{0}“ je vypnutá – nové objekty na ní nebudou vidět	⚠ der aktuelle Layer „{0}“ ist ausgeschaltet – neue Objekte darauf sind nicht sichtbar
+⚠ Jednotky zdroje nejsou určené – vloženo 1:1 (1 jednotka = 1 {0}). Byly-li jiné, upravte vložené (vybrané) příkazem Měřítko, např. palce → 25,4.	⚠ Die Einheiten der Quelle sind nicht angegeben – 1:1 eingefügt (1 Einheit = 1 {0}). Falls abweichend, die eingefügten (gewählten) Objekte mit Faktor skalieren, z. B. Zoll → 25,4.
+✓ soubor „{0}“ uložen	✓ Datei „{0}“ gespeichert
+✗ uložení „{0}“ selhalo: {1}	✗ Speichern von „{0}“ fehlgeschlagen: {1}
+✗ uložení „{0}“ zrušeno – soubor nevznikl	✗ Speichern von „{0}“ abgebrochen – keine Datei erstellt
+1 červená	1 Rot
+2 žlutá	2 Gelb
+3 zelená	3 Grün
+4 azurová	4 Cyan
+5 modrá	5 Blau
+6 purpurová	6 Magenta
+7 bílá / černá	7 Weiß / Schwarz
+8 šedá	8 Grau
+9 světle šedá	9 Hellgrau
+atribut {0} očíslován řadou	Attribut {0} als Reihe nummeriert
+atributy existujících vložení ponechány beze změny (synchronizace: znovu BLOK se stejným názvem → Synchronizovat)	Attribute vorhandener Einfügungen unverändert (Synchronisieren: erneut BLOCK mit demselben Namen → Synchronisieren)
+Atributy existujících vložení: Zachovat = dosavadní atributy beze změny; Synchronizovat = podle nové definice (shodná značka si hodnotu ponechá, chybějící se odebere, nová dostane výchozí hodnotu)	Attribute vorhandener Einfügungen: Behalten = bisherige Attribute unverändert; Synchronisieren = nach der neuen Definition (gleiches Kennzeichen behält den Wert, fehlendes wird entfernt, neues erhält den Vorgabewert)
+atributy s výchozími hodnotami z definice	Attribute mit Vorgabewerten aus der Definition
+atributy vložení synchronizovány s novou definicí	Attribute der Einfügungen mit der neuen Definition synchronisiert
+Atributy vložených bloků ({0}): Výchozí = hodnoty z definice, Řada = {1} číslovaný 1, 2, 3…, Žádné = bez atributů	Attribute der eingefügten Blöcke ({0}): Vorgabe = Werte aus der Definition, Reihe = {1} nummeriert 1, 2, 3…, Keine = ohne Attribute
+Blok „{0}“ už existuje – předefinování změní všechna jeho vložení ({1}×)	Block „{0}“ existiert bereits – Neudefinieren ändert alle seine Einfügungen ({1}×)
+bloky bez atributů (doplnit: Upravit atributy)	Blöcke ohne Attribute (ergänzen: Attribute bearbeiten)
+hladina vybraného objektu: {0}	Layer des gewählten Objekts: {0}
+Jiná hodnota… (Vlastnosti výkresu)	Anderer Wert… (Zeichnungseigenschaften)
+kopírování vypnuto – další bod změní originál	Kopieren aus – der nächste Punkt ändert das Original
+kopírování zapnuto – každý bod vytvoří kopii, originál zůstává	Kopieren ein – jeder Punkt erzeugt eine Kopie, das Original bleibt
+kopírování zapnuto – originál zůstává; Kopie = vypnout	Kopieren ein – das Original bleibt; Kopieren = ausschalten
+Kusovník – i vnořené bloky, konstanty, počty polí	Stückliste – inkl. verschachtelter Blöcke, Konstanten, Reihenanzahl
+kusovník: i vnořená vložení (sloupec PATH), konstantní atributy a počet výskytů pole (COUNT)	Stückliste: inkl. verschachtelter Einfügungen (Spalte PATH), konstanter Attribute und Anzahl der Reihenvorkommen (COUNT)
+mnohoúhelník ({0} vrcholů; oblouky ořezu jsou nahrazeny úsečkami)	Polygon ({0} Scheitel; Bögen des Zuschnitts durch Strecken ersetzt)
+Nastavit jako aktuální hladinu	Als aktuellen Layer setzen
+Nejméně 30 DPI.	Mindestens 30 DPI.
+Nejvýš 1200 DPI.	Höchstens 1200 DPI.
+Neplatná barva „{0}“ – zadejte #RRGGBB (např. #12ab34) nebo zkrácené #RGB.	Ungültige Farbe „{0}“ – #RRGGBB (z. B. #12ab34) oder kurz #RGB eingeben.
+Obnovit automaticky	Automatisch wiederherstellen
+Obrázek {0}×{1} px je příliš velký – pro tento papír nejvýš {2} DPI.	Das Bild {0}×{1} px ist zu groß – für dieses Papier höchstens {2} DPI.
+ořez z objektu {0} převeden na mnohoúhelník ({1} vrcholů, úsečky po ≤ 0,5 mm)	Zuschnitt aus Objekt {0} in ein Polygon umgewandelt ({1} Scheitel, Strecken ≤ 0,5 mm)
+PNG {0}×{1} px · pro tento papír nejvýš {2} DPI	PNG {0}×{1} px · für dieses Papier höchstens {2} DPI
+pozn.: jen přímá vložení s proměnnými atributy, pole = 1 řádek; kusovník (vnoření, konstanty, počty): extrahovat-atributy kusovník	Hinweis: nur direkte Einfügungen mit variablen Attributen, Reihe = 1 Zeile; Stückliste (Verschachtelung, Konstanten, Anzahl): attextrahieren stückliste
+pozn.: počátek šrafy se přenáší jen se zapnutou volbou Nastavení → Počátekšrafy	Hinweis: der Schraffurursprung wird nur mit Einstellungen → Schraffurursprung übertragen
+pozn.: řádkování a maska MTEXT se přenášejí jen se zapnutou volbou Nastavení → Řádkování / Maska	Hinweis: Zeilenabstand und Maske von MTEXT werden nur mit Einstellungen → Zeilenabstand / Maske übertragen
+předefinování bloku „{0}“ zrušeno – výkres beze změny	Neudefinieren von Block „{0}“ abgebrochen – Zeichnung unverändert
+Přímá vložení (pole = 1 řádek)	Direkte Einfügungen (Reihe = 1 Zeile)
+ruční hodnota – rozvržení má {0}	manueller Wert – das Layout hat {0}
+tabulka atributů vložení do CSV (id, blok, hladina, X, Y, natočení, měřítka, prostor, hodnoty): všechny prostory, jen blok X, nebo výběr; kusovník = i vnořené bloky, konstanty a počty polí; soubor se stáhne, data v results[].data.rows	Attributtabelle der Einfügungen als CSV (ID, Block, Layer, X, Y, Drehung, Faktoren, Bereich, Werte): alle Bereiche, nur Block X oder Auswahl; Stückliste = inkl. verschachtelter Blöcke, Konstanten und Reihenanzahl; die Datei wird heruntergeladen, Daten in results[].data.rows
+Text přenáší styl a výšku; řádkování a masku MTEXT jen s volbou Řádkování / Maska. Šrafa přenáší vzor, měřítko a úhel; počátek jen s volbou Počátekšrafy.	Text überträgt Stil und Höhe; Zeilenabstand und Maske von MTEXT nur mit Zeilenabstand / Maske. Schraffur überträgt Muster, Maßstab und Winkel; Ursprung nur mit Schraffurursprung.
+Všechny proměnné stylu jsou v tomto panelu; hromadně i textem: 2d kótovací-styl upravit {0} …	Alle Stilvariablen sind in diesem Panel; gesammelt auch als Text: 2d bemstil ändern {0} …
+Vyberte objekt, jehož hladinu vypnout	Objekt wählen, dessen Layer ausgeschaltet wird
+Vyberte objekt, jehož hladinu zamknout	Objekt wählen, dessen Layer gesperrt wird
+Vyberte objekt, jehož hladinu zmrazit	Objekt wählen, dessen Layer gefroren wird
+vypnout	ausschalten
+Zadejte DPI číslem (30–1200; obvykle 150 nebo 300).	DPI als Zahl eingeben (30–1200; üblich 150 oder 300).
+zmrazit (aktuální hladinu nelze)	frieren (nicht den aktuellen Layer)
+Žádný blok neodpovídá filtru „{0}“ (výkres má {1} bloků).	Kein Block passt zum Filter „{0}“ (die Zeichnung hat {1} Blöcke).

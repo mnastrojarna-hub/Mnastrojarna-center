@@ -28,7 +28,10 @@ import { buildMotor, fitDuration, motorArrow, motorCurrent, motorIsAbsolute, mot
 import { isDyn, studyCsv as motionCsv, studySummary as motionSummary } from "@/cad/motion-dynamic-report";
 import { DynChart, DynamicSettings, MotionModeSwitch } from "./motion-dynamic-panel";
 import { MotionPhases, PhaseTimeline } from "./motion-phases-panel";
-import { ClearanceResult, ClearanceSettings } from "./motion-clearance-panel"; // vůle a spojitá kontrola (vlna 22, bod 6)
+import { phaseProblems } from "@/cad/motion-phases";
+import { ClearanceResult, ClearanceSettings, clearanceGap, type MidPose } from "./motion-clearance-panel";
+import { gapAt } from "@/cad/clearance-report"; // vůle a spojitá kontrola (vlna 22, bod 6)
+import { guiAdvice } from "@/cad/gui-advice"; // B10d: GUI radí tlačítka a volby místo textových příkazů
 import { ProcessSettings, ProcessState } from "./motion-process-panel"; // procesní vrstva: střih / otisk (vlna 22, bod 4)
 import { ensureProcessMeshes } from "./process-meshes";
 import { processOf } from "@/cad/motion-process";
@@ -37,14 +40,19 @@ import { uid, type CadDoc, type MotionMotor, type MotionStudy, type Placement, t
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { Num, Vec } from "./props";
+import { AsmPickButton } from "./asm-pick";
+import { MotorTargetPick } from "./motion-target-pick";
+import { toLocal } from "@/cad/geo-pick";
 import { FloatPanel } from "./ui";
 // vlna 22 (body 13–14): lišta přehrávání, uložené pohledy, anotace, export s pevným časováním
 import { findView } from "@/cad/motion-views";
 import { studySpan } from "@/cad/motion-video";
-import { applyStudyView, exportMotion, type ExportHost, type ExportReport } from "./motion-export";
+import { applyStudyView, exportMotion, motionExportRefused, type ExportHost, type ExportReport } from "./motion-export";
 import { MotionPlayer, type PlayerHost } from "./motion-player";
-import { MotionDockButton, useMotionDockTarget } from "./motion-dock"; // ukotvení plného panelu (kolo 7, bod 14)
-import { appRuns } from "./run-host";
+import { MotionDockButton, setMotionDock, useMotionDockTarget } from "./motion-dock"; // ukotvení plného panelu (kolo 7, bod 14)
+import { bestMinPair, betweenHits, clashMid, jumpStep, minMid } from "@/cad/motion-goto"; // `pohyb přejít kolize | minimum` (vlna 24, kolo 4)
+import type { MotionGraphKey } from "@/cad/agent-motion-ui";
+import { appRuns, runAwaitsMedia } from "./run-host";
 import { motionRunOf, trackedMotion } from "./motion-runs";
 import { modelRev } from "@/cad/engine/result-key";
 
@@ -93,8 +101,14 @@ export function useMotorHighlight(): MotorHighlight | null {
 }
 const queue: MotionSignal[] = [];
 const sigSubs = new Set<() => void>();
+/** zrušení běžícího exportu snímků (`pohyb export zrušit` – vlna 24, kolo 4, AS-498): mimo frontu, fronta na export čeká */
+let exportCanceller: (() => void) | null = null;
 /** pokyn z textového příkazu „pohyb …“ (přehrát, krok, export) – panel si ho vyzvedne */
 export function pushMotionSignal(s: MotionSignal) {
+  if (s.cancelExport) {
+    exportCanceller?.();
+    return;
+  }
   queue.push(s);
   sigSubs.forEach((f) => f());
 }
@@ -175,6 +189,7 @@ export function MotionPanel({
   onDoc,
   onClose,
   flash,
+  liveViews,
   engineBusy,
   player,
 }: {
@@ -188,6 +203,8 @@ export function MotionPanel({
   /** plátno 3D okna – od vlny 22 nepoužito (dřív záznam videa v reálném čase) */
   canvas?: () => HTMLCanvasElement | null;
   flash: (t: string) => void;
+  /** živé pohledy studie (kolo 7b, bod 14 – `motion-live-views.tsx`): vykreslí je aplikace, panel je jen umístí */
+  liveViews?: import("react").ReactNode;
   /** běží běh textových příkazů (dokument běhu se zapisuje až na jeho konci) – pokyny a výpočet panelu na něj počkají */
   engineBusy?: () => boolean;
   /** okno pro pohledy studie a export snímků (kamera, řez, sejmutí plátna – WebGL i softwarový náhled) */
@@ -214,6 +231,9 @@ export function MotionPanel({
   };
   const [report, setReport] = useState<ExportReport | null>(null);
   const exportCancel = useRef(false);
+  // `pohyb graf <veličina>` (vlna 24, kolo 4 – AS-458): graf v panelu přepne na veličinu (n = nový pokyn i pro tutéž veličinu)
+  const [graphWant, setGraphWant] = useState<{ key: MotionGraphKey; n: number } | null>(null);
+  const recRef = useRef<string | null>(null);
   /** otisk dokumentu, který se právě počítá (změní-li se dokument, výpočet zastaralého vstupu se zruší) */
   const computing = useRef<string | null>(null);
   const [draft, setDraft] = useState<Draft>(() => newDraft("rotary"));
@@ -258,7 +278,8 @@ export function MotionPanel({
    * začne až v další mikroúloze – klik na „Vypočítat pohyb“ hned po zařazení by jinak spočítal dokument PŘED během (fáze 2, bod 12)
    */
   const busyRef = useRef<(() => boolean) | undefined>(undefined);
-  busyRef.current = () => !!engineBusy?.() || appRuns.pending().some((e) => e.kind === "script");
+  // POH-media: běh, který už zapsal dokument a čeká jen na soubor snímků / videa z tohoto panelu, se nepočítá (vzájemné čekání)
+  busyRef.current = () => !!engineBusy?.() || appRuns.pending().some((e) => e.kind === "script" && !runAwaitsMedia(e.id));
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -282,6 +303,12 @@ export function MotionPanel({
   const [play, setPlay] = useState<MotionResult | null>(null);
   const step = res && pos?.res === res ? Math.min(pos.i, res.steps.length - 1) : 0;
   const playing = !!res && play === res;
+  // mezipoloha z kontroly vůle (QA3-U144): zobrazí se místo kroku `mid.k`, dokud se krok nezmění
+  const [midPose, setMidPose] = useState<{ res: MotionResult; m: MidPose } | null>(null);
+  const mid = midPose && res && midPose.res === res && midPose.m.k === step && !playing ? midPose.m : null;
+  useEffect(() => {
+    if (midPose && (midPose.m.k !== step || midPose.res !== res)) setMidPose(null);
+  }, [step, res, midPose]);
   // dokument se změnil během výpočtu → výpočet zastaralého vstupu zrušit (jeho výsledek by se stejně nezobrazil)
   useEffect(() => {
     if (computing.current && computing.current !== sig) cancel.current = true;
@@ -294,8 +321,8 @@ export function MotionPanel({
     }
     const s = res.steps[step];
     const trace = res.steps.slice(0, step + 1).flatMap((x) => (x.trace ? [x.trace] : []));
-    motionView.set({ pose: s?.place ?? null, trace: trace.length > 1 ? trace : null, springs: s?.springs ?? null, invalid: s?.status === "invalid" ? { step: s.i, shows: s.shows ?? 0 } : null, proc: processOf(res) ? { res, k: step } : null });
-  }, [res, step]);
+    motionView.set({ pose: s?.place ? (mid ? { ...s.place, ...mid.place } : s.place) : null, trace: trace.length > 1 ? trace : null, springs: s?.springs ?? null, invalid: s?.status === "invalid" ? { step: s.i, shows: s.shows ?? 0 } : null, proc: processOf(res) ? { res, k: step } : null });
+  }, [res, step, mid]);
   // sítě procesní vrstvy (obrobek po operaci, odpad) – načtou se jednou po výsledku; 3D okno je pak čte synchronně
   useEffect(() => {
     if (res && processOf(res)) void ensureProcessMeshes(res, docRef.current, envRef.current().process);
@@ -389,7 +416,10 @@ export function MotionPanel({
   const exportFrames = async (r: MotionResult, kind: "png" | "webm", sig?: MotionSignal["video"]) => {
     const d = docRef.current;
     const st = d.motion ?? study;
-    if (!player) return flash(tr("Export snímků potřebuje 3D okno."));
+    if (!player) {
+      motionExportRefused(kind, `✗ ${tr("Export snímků potřebuje 3D okno.")}`); // POH-media: čekající běh textu dostane důvod hned
+      return flash(tr("Export snímků potřebuje 3D okno."));
+    }
     // volby z textového příkazu už obsahují uložené volby studie (agent-motion-view.ts mergeVideo) – jinak volby studie
     const v = sig ?? st.video ?? {};
     const ids = sig?.views ?? st.video?.views ?? (st.view ? [st.view] : []);
@@ -400,7 +430,11 @@ export function MotionPanel({
     const host: ExportHost = {
       ...player,
       // procesní vrstva: stav obrobku a odpad podle kroku před zobrazeným časem (sítě musí být načtené – viz níže)
-      setPose: (p) => motionView.set({ pose: p.place, trace: p.trace, springs: p.springs, proc: processOf(r) ? { res: r, k: p.k } : null }),
+      setPose: (p) => {
+        motionView.set({ pose: p.place, trace: p.trace, springs: p.springs, proc: processOf(r) ? { res: r, k: p.k } : null });
+        // úsečka vůle s každým snímkem (QA3-B113: zůstávala v poloze přehrávače před exportem) – nejbližší krok snímku
+        clearanceGap.set(gapAt(r, d, p.step));
+      },
       save,
       progress: (t) => setRec(t),
       cancelled: () => exportCancel.current,
@@ -414,7 +448,10 @@ export function MotionPanel({
       flash(rep.text);
     } finally {
       setRec(null);
-      if (alive.current) showStep(r, stepRef.current);
+      if (alive.current) {
+        showStep(r, stepRef.current);
+        clearanceGap.set(gapAt(r, d, stepRef.current));
+      }
     }
   };
   /** použije uložený pohled studie (kamera a řez okna) */
@@ -427,18 +464,33 @@ export function MotionPanel({
   };
   /** export jen z výsledku, který platí pro zobrazený dokument – jinak se nejdřív spočítá */
   const runExport = async (kind: "csv" | "png" | "webm", video?: MotionSignal["video"]) => {
-    if (!(await waitEngine())) return;
+    // POH-media: export, který neproběhne, dá čekajícímu běhu textu důvod hned (jinak by čekal do vypršení)
+    const refuse = () => kind !== "csv" && motionExportRefused(kind, `✗ ${tr("Export snímků neproběhl – studii pohybu se pro dokument běhu nepodařilo spočítat.")}`);
+    if (!(await waitEngine())) return void refuse();
     const d = docRef.current;
     const r = motionCached(d, envRef.current()) ?? (await compute());
-    if (!r || motionCached(docRef.current, envRef.current()) !== r) return;
+    if (!r || motionCached(docRef.current, envRef.current()) !== r) return void refuse();
     setPlay(null);
     if (kind === "csv") save(`${d.name || "sestava"}-pohyb.csv`, motionCsv(r, d), "text/csv;charset=utf-8");
     else await exportFrames(r, kind, video);
   };
   // pokyny z textových příkazů „pohyb přehrát / krok / export“: až po doběhnutí běhu (dokument běhu se zapisuje na jeho konci –
   // dřív panel pokyn zpracoval se STARÝM dokumentem a spočítal a přehrál původní studii, bod 12 zprávy)
-  const handlers = useRef({ compute, runExport, applyView });
-  handlers.current = { compute, runExport, applyView };
+  const handlers = useRef({ compute, runExport, applyView, setCompact });
+  handlers.current = { compute, runExport, applyView, setCompact };
+  recRef.current = rec;
+  // `pohyb export zrušit` = tlačítko Zrušit lišty; bez běžícího exportu jen hláška (nic se tiše „nezruší“)
+  useEffect(() => {
+    exportCanceller = () => {
+      if (recRef.current) {
+        exportCancel.current = true;
+        flash(tr("Export snímků se ruší (pohyb export zrušit)…"));
+      } else flash(tr("Žádný export snímků neběží – pohyb export zrušit nemá co zrušit."));
+    };
+    return () => {
+      exportCanceller = null;
+    };
+  }, [flash]);
   const draining = useRef(false);
   useEffect(() => {
     let alive = true;
@@ -454,13 +506,36 @@ export function MotionPanel({
           }
           const s = queue.shift()!;
           if (s.stop) setPlay(null);
+          // vlna 24, kolo 4 (AS-470, AS-471): ukotvení a sbalení panelu textem – stejné jako tlačítka záhlaví a lišty
+          if (s.panel === "dock" || s.panel === "float") setMotionDock(s.panel === "dock" ? "right" : "float");
+          if (s.panel === "collapse" || s.panel === "expand") handlers.current.setCompact(s.panel === "collapse");
+          if (s.graph) {
+            if (s.graph !== "clearance") handlers.current.setCompact(false);
+            setGraphWant({ key: s.graph, n: Date.now() });
+          }
+          // AS-526: mezipoloha kolize mezi kroky / minima vůle – totéž jako tlačítka panelu (cad/motion-goto.ts)
+          if (s.goto) {
+            const r = motionCached(docRef.current, envRef.current()) ?? (await handlers.current.compute());
+            if (!r) continue;
+            const h = s.goto.what === "clash" ? betweenHits(r)[s.goto.n - 1] : null;
+            const p = s.goto.what === "min" ? bestMinPair(r) : null;
+            const m = h ? clashMid(h) : p ? minMid(p.min) : null;
+            const k = m ? m.k : h ? h.k0 : p ? jumpStep(p.min) : null;
+            if (k === null) continue;
+            setPlay(null);
+            setPos({ res: r, i: k });
+            setMidPose(m ? { res: r, m } : null);
+          }
           // `pohyb pohled "…"`: dokument s aktivním pohledem už zapsal běh – okno převezme kameru a řez pohledu
           if (s.view) handlers.current.applyView(s.view, false);
           // tabulku CSV textového příkazu zapisuje engine sám (protokol / soubor) – panel pro ni nic nepočítá
           if (s.play || s.step !== undefined || (s.export && s.export !== "csv")) {
             // výsledek platný pro dokument, který je teď v záložce (běh ho už zapsal); jinak se spočítá pro něj
             const r = motionCached(docRef.current, envRef.current()) ?? (await handlers.current.compute());
-            if (!r) continue;
+            if (!r) {
+              if (s.export && s.export !== "csv") motionExportRefused(s.export, `✗ ${tr("Export snímků neproběhl – studii pohybu se pro dokument běhu nepodařilo spočítat.")}`); // POH-media
+              continue;
+            }
             if (s.step !== undefined) {
               setPlay(null);
               setPos({ res: r, i: s.step });
@@ -514,6 +589,9 @@ export function MotionPanel({
       const mo = buildMotor(dInput, { id: i >= 0 ? study.motors[i].id : "draft", mate: dMate.id, abs: dAbs, current: dCur });
       if (draft.atLimit === "error") mo.atLimit = "error";
       const motors = i >= 0 ? study.motors.map((x, k) => (k === i ? mo : x)) : [...study.motors, mo];
+      // QA3-U132: motor ve fázi, která čeká na tentýž motor – odmítnout už při uložení motoru
+      const loop = phaseProblems({ ...study, motors }, doc.mates ?? []).find((p) => p.includes(tr("motor {0}", (i >= 0 ? i : motors.length - 1) + 1)));
+      if (loop) throw new Error(loop);
       const fit = fitDuration({ ...study, motors }, i >= 0 ? i : motors.length - 1);
       const notes = motorNotes({ motors: [mo], duration: fit.duration, collisions: study.collisions }, doc.mates ?? [], (m) => m.name ?? tr(MATE_LABEL[m.type]));
       return { mo, motors, index: i >= 0 ? i : motors.length - 1, duration: fit.duration, extended: fit.note?.text ?? null, notes, error: null as string | null };
@@ -614,6 +692,7 @@ export function MotionPanel({
     {!compact && (
     <FloatPanel title={tr("Pohybová studie")} icon="transform" tone="pattern" width={352} initial={{ x: 12, y: 56 }} onClose={onClose} dock={dockTarget} extra={<MotionDockButton />}>
       <div data-motion-panel data-motion-state={state} data-motion-verdict={verdict} data-motion-doc={doc.name} data-motion-key={live?.key ?? ""} className="max-h-[70vh] space-y-3 overflow-y-auto p-3 text-[12px]">
+        {liveViews}
         {/* kinematika (motory) / dynamika (síly pružin, gravitace – cad/motion-dynamic.ts) */}
         <MotionModeSwitch study={study} onStudy={setStudy} doc={doc} />
         {/* úroveň simulace: kinematika × kvazistatika × dynamika (vlna 22, bod 2) – co výpočet počítá a proč */}
@@ -694,7 +773,12 @@ export function MotionPanel({
                 })()}
               </select>
             ) : (
-              <p className="text-[11px] text-brand-600">{draft.kind === "rotary" ? tr("Sestava nemá vazbu Závěs, Souosost ani Šroub.") : tr("Sestava nemá vazbu Vzdálenost, Drážka, Dráha, Souosost ani Šroub.")}</p>
+              <p className="text-[11px] text-brand-600" data-motor-no-mate>
+                {draft.kind === "rotary" ? tr("Sestava nemá vazbu Závěs, Souosost ani Šroub.") : tr("Sestava nemá vazbu Vzdálenost, Drážka, Dráha, Souosost ani Šroub.")}
+                {/* QA3-U07: soukolí z generátoru drží jen vazba ozubení – další krok přímo tady */}
+                {(doc.mates ?? []).some((m) => !m.suppressed && (m.type === "gear" || m.type === "rack")) &&
+                  ` ${tr("Soukolí drží jen vazba ozubení – kola nemají uložení. Další krok: vložte rám (díl s dírami v osách kol, Ukotvit) a pro každé kolo vazbu Závěs díra kola ↔ díra rámu (Sestava → Vazby); pak přidejte motor ke vazbě Závěs pastorku.")}`}
+              </p>
             )}
             {/* význam hodnot: hodnota vazby (Vzdálenost, Drážka s polohou) × posuv / natočení od výchozí polohy */}
             {dMate && (
@@ -710,6 +794,12 @@ export function MotionPanel({
             {sameIdx >= 0 && (
               <div data-motor-same={sameIdx + 1} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {tr("Vazba „{0}“ už má motor {1} – uložením ho nahradíte. Další pohyb na téže vazbě zapište jako navazující úsek, nebo motoru dejte jiné časové okno / fázi.", dMate ? mateLabel(dMate) : "", sameIdx + 1)}
+                {study.motors[sameIdx]?.kind !== draft.kind && (
+                  // U135 (vlna 24): posuv i otáčení jedné Souososti současně – jedna vazba nese jen jeden motor
+                  <span data-motor-other-dof className="mt-0.5 block">
+                    {tr("Posuv i otáčení současně: jedna vazba nese jen jeden motor. Druhý pohyb pohánějte samostatnou vazbou – např. lineární motor na vazbě Vzdálenost (čelo součásti k čelu vedení), rotační na Souososti.")}
+                  </span>
+                )}
                 <button type="button" data-motor-append={sameIdx + 1} onClick={() => appendTo(sameIdx)} className="ml-1 underline">
                   {tr("Navázat úsek za motor {0}", sameIdx + 1)}
                 </button>
@@ -724,7 +814,7 @@ export function MotionPanel({
             )}
             {chk?.conflicts.map((c, k) => (
               <p key={k} data-motor-conflict={c.kind} className="rounded bg-brand/10 px-2 py-1 text-[11px] leading-snug text-brand-600">
-                ⚠ {c.text}
+                ⚠ {guiAdvice(c.text)}
               </p>
             ))}
             {!draft.legs?.length && (
@@ -764,6 +854,15 @@ export function MotionPanel({
                 </div>
               )}
             </div>
+            {/* QA3-U133: konec lineárního motoru kliknutím – bod řízeného dílu a cíl, podél osy pohybu motoru */}
+            {draft.kind === "linear" && dMate && draft.mode !== "open" && !draft.legs?.length && (
+              <MotorTargetPick
+                axisDir={chk?.reach?.axis && !chk.reach.axis.rotary && preview?.mo ? (chk.reach.axis.dir.map((v) => v * (Math.sign((preview.mo!.legs?.[0]?.to ?? preview.mo!.keys?.[1]?.v ?? preview.mo!.to) - preview.mo!.from) || 1)) as Vec3) : null}
+                current={dCur}
+                mover={chk?.reach?.comps[0] ?? null}
+                onValue={(v) => setDraft({ ...draft, end: "to", to: v })}
+              />
+            )}
             {/* navazující úseky / klíčové polohy (vlna 22, bod 3): kam + čas nebo rychlost; prodleva = stejná hodnota s časem */}
             {draft.legs?.length ? (
               <div data-motor-legs={draft.legs.length} className="space-y-1">
@@ -775,7 +874,7 @@ export function MotionPanel({
                       <option value="time">{tr("za čas")}</option>
                       <option value="speed">{tr("rychlostí")}</option>
                     </select>
-                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} min={0} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, value: v } : x)) })} />
+                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, value: v } : x)) })} />
                     <button type="button" data-motor-leg-remove={k + 1} title={tr("Odebrat úsek")} onClick={() => setDraft({ ...draft, legs: draft.legs!.filter((_, j) => j !== k) })} className="pb-1 text-[#6b7785] hover:text-brand">
                       <CadIcon name="x" className="h-3.5 w-3.5" />
                     </button>
@@ -797,8 +896,9 @@ export function MotionPanel({
             ) : null}
             {/* časové okno a fáze: od kdy motor jede (vlna 22, bod 3) */}
             <div className="grid grid-cols-3 gap-1.5" data-motor-window>
-              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} min={0} suffix="s" onChange={(v) => setDraft({ ...draft, t0: v > 0 ? v : undefined })} />
-              <Num label={tr("Konec okna [s]")} value={draft.t1 ?? 0} step={0.1} min={0} suffix="s" onChange={(v) => setDraft({ ...draft, t1: v > 0 ? v : undefined })} />
+              {/* záporné hodnoty a konec před začátkem odmítne buildMotor s hláškou pod formulářem (Uložit zakázáno) – QA3-B103, U129 */}
+              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t0: v !== 0 ? v : undefined })} />
+              <Num label={tr("Konec okna [s]")} hint={tr("0 = do konce studie")} value={draft.t1 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t1: v !== 0 ? v : undefined })} />
               <label className="block text-[10.5px] text-[#4a5664]">
                 {tr("Začne s fází")}
                 <select data-motor-phase value={draft.phase ?? ""} onChange={(e) => setDraft({ ...draft, phase: e.target.value || undefined })} className="mt-0.5 w-full rounded border border-[#cfd6de] bg-white px-1 py-1 text-[11px]">
@@ -843,7 +943,7 @@ export function MotionPanel({
             )}
             {preview?.notes.map((x, i) => (
               <p key={i} data-motor-warning={x.code} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
-                ⚠ {x.text}
+                ⚠ {guiAdvice(x.text)}
                 {x.code === "motion.start-jump" && (
                   <button type="button" data-motor-use-current onClick={() => setDraft({ ...draft, from: undefined, ...(draft.end === "to" ? { to: dCur + dStroke } : {}) })} className="ml-1 underline">
                     {tr("Začít od aktuální hodnoty {0} {1}", f(dCur, 4), unit)}
@@ -871,7 +971,7 @@ export function MotionPanel({
         {/* upozornění k uloženým motorům pro nynější délku studie (motor nedojede, začátek ≠ aktuální hodnota) – i bez výpočtu */}
         {notes.map((x, i) => (
           <p key={i} data-motion-note={x.code} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
-            ⚠ {x.text}
+            ⚠ {guiAdvice(x.text)}
             {x.code === "motion.end-unused" && (
               <button type="button" data-motor-to-ranged={Number(x.args[0])} onClick={() => toRanged(Number(x.args[0]) - 1)} className="ml-1 underline">
                 {tr("Převést na rozsah × rychlost")}
@@ -900,6 +1000,20 @@ export function MotionPanel({
                   </option>
                 ))}
               </select>
+              {/* QA3-U143: bod stopy kliknutím – vrchol, střed hrany / kružnice, bod na ploše; převede se do souřadnic komponenty */}
+              <AsmPickButton
+                pick="trace-point"
+                want="point"
+                label={tr("Bod stopy")}
+                className="w-full"
+                onPick={(g) => {
+                  const c = doc.components?.find((x) => x.id === g.compId);
+                  if (!c) return tr("Komponentu se nepodařilo najít.");
+                  setStudy({ trace: { compId: c.id, point: toLocal(c.placement, g.point) } });
+                }}
+              >
+                {tr("Vybrat bod v modelu")}
+              </AsmPickButton>
               <Vec label={tr("Bod v souřadnicích komponenty [mm]")} value={study.trace.point} onChange={(v: Vec3) => setStudy({ trace: { ...study.trace!, point: v } })} />
             </div>
           )}
@@ -969,13 +1083,13 @@ export function MotionPanel({
                 ))}
               </ul>
             ) : null}
-            <DynChart res={res} doc={doc} step={step} />
+            <DynChart res={res} doc={doc} step={step} want={graphWant && graphWant.key !== "clearance" ? graphWant : null} />
             {findings.map((x, i) => (
               <p key={i} data-motion-finding={x.code} data-motion-finding-steps={x.steps ? `${x.steps[0]}-${x.steps[1]}` : ""} className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
-                ⚠ {x.text}
+                ⚠ {guiAdvice(x.text)}
               </p>
             ))}
-            <ClearanceResult res={res} doc={doc} step={step} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} />
+            <ClearanceResult res={res} doc={doc} step={step} chartWant={graphWant?.key === "clearance" ? graphWant.n : 0} onStep={(i) => (setPlay(null), setPos({ res, i: Math.max(0, Math.min(res.steps.length - 1, i)) }))} mid={mid} onMid={(m) => (setPlay(null), setPos({ res, i: m.k }), setMidPose({ res, m }))} />
             <ProcessState res={res} doc={doc} step={step} />
             <label className="flex items-center gap-1.5 text-[11px] text-[#4a5664]">
               <input type="checkbox" data-motion-detail className="accent-[#E03930]" checked={detail} onChange={(e) => setDetail(e.target.checked)} />
@@ -1028,6 +1142,7 @@ export function MotionPanel({
       onCancel={() => (exportCancel.current = true)}
       onApplyView={(id) => applyView(id, true)}
       onClose={onClose}
+      mid={mid}
     />
     </>
   );
