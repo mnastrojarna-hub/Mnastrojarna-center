@@ -3,6 +3,24 @@
 Tento soubor je **závazný plán pro pokračování**. Pracuj přesně podle něj, krok po kroku, v uvedeném pořadí.
 Po dokončení každého úkolu ho zde odškrtni (`[x]`) a commitni. Až bude vše hotové, soubor smaž a odstraň odkaz v `CLAUDE.md`.
 
+## Závěrečné ověření vlny 24 po PR #162
+
+Kolo 12 je dokončené na větvi `codex/w24-dokonceni`. Setback je uvedený na výrobním listu a zkontrolovaný i po exportu. Všech 14 dříve neúspěšných prohlížečových sad prošlo při samostatném ověření. Zároveň je ověřené odmítnutí vadného STEP, hlášení neřešitelných poloh a zachování minima vůle v CSV. [Návrh PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)
+
+| Rejstřík | Uzavřeno |
+| --- | ---: |
+| [Protokol TEXT/GUI](website/testdata/qa4/REJSTRIK_NALEZU_TEXT_GUI.csv) | 261/261 |
+| [QA-3](website/testdata/qa3/REJSTRIK_VSECH_NALEZU_QA3.csv) | 293/293 |
+| [Ostatní nálezy](website/testdata/REJSTRIK_OSTATNI_NALEZY_W24.csv) | 464/464 |
+
+Tři rejstříky byly zkontrolovány jako CSV se stejným počtem a strukturou původních řádků. Doklady kol 7–12 jsou zapsané přímo u ověřených nálezů. Zdroj `out4/vr-claims.json` pro historický generátor rejstříků v předaných podkladech chybí, proto byly doložené stavy zapsány do existujících tabulek.
+
+Úplný Vitest na aplikační revizi `b89014b8` zahrnul 530 souborů a 6 127 testů. Prošlo 6 104 testů, 19 bylo přeskočeno a čtyři překročily výkonnostní limity ve společném běhu. Samostatný běh tří dotčených sad na `cb7449b0` prošel 19/19 se stejnými limity. Přesná kontrola oblouků R19 z navazující revize prošla 17/17 a přehrání upravené syntetické sestavy prošlo v `doc-script.roundtrip`.
+
+FTP sestavení `cb7449b0` proběhlo bez nové instalace balíčků. Příprava `build:ftp` nyní stejně jako běžný build přibalí čtečku PDF i OCCT. Z hotové složky `out/` prošel `cad-w15-reference` 37/37, včetně zpětného načtení exportovaného PDF a DXF v měřítku 1:2 se shodou 100 % v obou směrech. Ve výstupu jsou soubory `.htaccess`, PHP úložiště i CLI.
+
+Akceptační sestava má 70 těles, 53 vazeb a 12 výkresových listů. Běžný i přísný režim vydaly platný STEP a ověřené PDF. Samostatný runner naměřil 89,2 s a 89,4 s při limitu 120 s. Brána dokončila 52 kontrol úspěšně, dvě přeskočila bez zákaznických podkladů a překročila paměťovou rezervu. Špička RSS 1 922 MB se vešla do provozního limitu 2 048 MB, pro přejímku platí rezerva do 1 638 MB. Návrh PR je kvůli této kontrole ponechaný otevřený. [Výsledky GitHub Actions](https://github.com/mnastrojarna-hub/Mnastrojarna-center/actions/runs/47509525176)
+
 ## Průběžný stav (aktualizuj po každém kroku: čas, co je hotové, co právě běží)
 
 | Čas | Stav |
