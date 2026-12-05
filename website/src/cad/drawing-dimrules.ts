@@ -7,6 +7,8 @@
  *         a směru) tvoří graf (uzly = souřadnice konců na ose,
  *         hrany = kóty); kružnice v grafu = uzavřený řetězec. Bez pomocné kóty v závorce → ⚠ `drawing.dim-chain-closed`;
  *         hodnoty na listu (i přepsaný text) se v řetězci nesečtou (součet dílčích ≠ celková) → `drawing.dim-chain-conflict`.
+ *  duplicita (vlna 24, kolo 6) – týž rozměr kótovaný dvakrát (cad/drawing-dimdup.ts: stejná osa a interval, stejná kružnice
+ *         přes Ø / R / popis díry / délkovou kótu přes kružnici, Ø z boku, R rotační plochy) → ⚠ `drawing.dim-duplicate`.
  *
  * Agent (list agenta – provenance `by`): R18a a rozpor = ✗ a export odmítnut; uzavřený řetězec bez závorky = ⚠ (otevřený
  * bod – stav výstupu „pracovní“, R21). Člověk: vše ⚠ a nabídka v panelu kontroly kót (nic se nezakazuje).
@@ -18,7 +20,8 @@ import { dimAffixes, dimTolOf, fmtDimTol, isAuxDim } from "./dim-tol";
 import { isFunctional } from "./drawing-functional";
 import { tr } from "./i18n";
 import { CodedError } from "./engine/codes";
-import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, type DrawingIssue } from "./drawing-issues";
+import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DUP_KEY, type DrawingIssue } from "./drawing-issues";
+import { dimDupRank, dimDuplicates } from "./drawing-dimdup";
 import type { DrawingAnnotation, DrawingDoc } from "./types";
 
 type DimA = Extract<DrawingAnnotation, { type: "dim" }>;
@@ -26,7 +29,7 @@ type LinDim = Extract<DrawingAnnotation, { type: "dim"; kind: "horizontal" | "ve
 
 
 export type DimRuleIssue = {
-  code: "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict";
+  code: "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict" | "drawing.dim-duplicate";
   level: "error" | "warn";
   text: string;
   /** id kót (k označení v GUI a k radě) */
@@ -221,6 +224,22 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
       const fix = tr("jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})", id(pick.a));
       out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, fix), ids: cycle.map((c) => c.a.id), fix: { id: pick.a.id, aux: true } });
     }
+  }
+
+  // vlna 24, kolo 6 (vd1 – R4O1-13, REG4-2-3, VER4-v-TXT-11): týž rozměr dvakrát (ISO 129-1) z geometrie kót a pohledů
+  // (cad/drawing-dimdup.ts): 52 i Ø52 téže hlavové kružnice, 165 × 165 i Ø165 příruby, popis „Ø16 skrz“ i ruční R8, R3
+  // drážky vlevo i vpravo od osy … Pomocná kóta v závorce je výslovně informativní – skupina s jedinou nepomocnou kótou
+  // není duplicita. ⚠ (list agenta i člověka) = otevřený bod výstupu (R21 – stav pracovní); oprava: nadbytečnou kótu smazat
+  // nebo dát do závorky (navržena délková kóta bez tolerance a funkce – Ø / R / popis díry na kulatém prvku zůstává).
+  for (const g of dimDuplicates(views, anns)) {
+    const real = g.filter((a) => !isAuxDim(a));
+    if (real.length < 2) continue;
+    const show = (a: DrawingAnnotation) => (a.type === "dim" ? label(views, a, id) : a.type === "callout" ? `${id(a)} ${a.lines.join(" ")}` : id(a));
+    const rank = (a: DrawingAnnotation) => dimDupRank(a, (x) => x.type === "dim" && (!!dimTolOf(x) || (x.kind !== "diameter" && x.kind !== "radius" && x.kind !== "angle" && isFunctional(value(views, x), o.functional ?? []))));
+    // nadbytečná = nejsnáze postradatelná (prostá délková > Ø / R > tolerovaná / funkční > popis), při shodě pozdější
+    const victim = real.reduce((m, a) => (rank(a) >= rank(m) ? a : m));
+    const fix = victim.type === "dim" ? tr("nadbytečnou kótu smažte (výkres smazat {0}) nebo ji dejte do závorky (výkres upravit {0} pomocná=ano)", id(victim)) : tr("nadbytečný popis smažte (výkres smazat {0}) nebo smažte druhou kótu", id(victim));
+    out.push({ code: "drawing.dim-duplicate", level: "warn", text: tr(DIM_DUP_KEY, real.map(show).join(" = "), fix), ids: real.map((a) => a.id), ...(victim.type === "dim" ? { fix: { id: victim.id, aux: true } } : {}) });
   }
   return out;
 }

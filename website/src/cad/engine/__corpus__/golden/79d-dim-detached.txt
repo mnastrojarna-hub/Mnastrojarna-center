@@ -7,7 +7,8 @@
 → nepředepsané tolerance ISO 2768-mK – výsledek po vyhodnocení listu níže
 → kóta 60 (přední, vodorovně, hrana) · a7 – výsledek po vyhodnocení listu níže
 → kóta Ø8 (horní, průměr) · a8 – výsledek po vyhodnocení listu níže
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+⚠ řádek 10: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a3 Ø8 skrz = a8 Ø8 – nadbytečnou kótu smažte (výkres smazat a8) nebo ji dejte do závorky (výkres upravit a8 pomocná=ano)
+⚠ řádek 10: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a4 60 = a7 60 – nadbytečnou kótu smažte (výkres smazat a7) nebo ji dejte do závorky (výkres upravit a7 pomocná=ano)
 ✓ Kvádr 1 (box) · přidáno 24000 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 502,7 mm³ (5 % nástroje) · těleso platné
 
@@ -82,7 +83,7 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
   přední (x = X, y = Z): x 0…30, y 0…10 mm · 1:1 · na listu x 44…74, y 166…176
   horní (x = X, y = Y): x 0…30, y 0…40 mm · 1:1 · na listu x 44…74, y 92…132
   levý (x = −Y, y = Z): x −40…0, y 0…10 mm · 1:1 · na listu x 108…148, y 166…176
-✓ výkres: list „List 1“ vyhodnocen bez nálezů (pohledy, řezy, Chytré kóty, poznámky a razítko)
+⚠ řádek 3: list List 1: duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): a1 30 = a2 30 – nadbytečnou kótu smažte (výkres smazat a2) nebo ji dejte do závorky (výkres upravit a2 pomocná=ano)
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 40 × 10 mm (X 0…30, Y 0…40, Z 0…10) · objem 12 cm³ · ploch 6 · hran 12

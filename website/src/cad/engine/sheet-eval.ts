@@ -17,7 +17,7 @@
  * export PDF (CLI `--formats`) téhož listu se nepočítají dvakrát (projekce sestavy trvá desítky sekund).
  */
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
-import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
+import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
@@ -53,6 +53,7 @@ export function sheetWarningCode(text: string): Code {
   if (isTextOfKey(text, DIM_AUX_KEY)) return "drawing.dim-aux-functional";
   if (isTextOfKey(text, DIM_CHAIN_KEY)) return "drawing.dim-chain-closed";
   if (isTextOfKey(text, DIM_CHAIN_CONFLICT_KEY)) return "drawing.dim-chain-conflict";
+  if (isTextOfKey(text, DIM_DUP_KEY)) return "drawing.dim-duplicate"; // vlna 24, kolo 6 (vd1)
   return "drawing.warning";
 }
 

@@ -1584,8 +1584,10 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                   focusId={dimFocus?.id ?? null}
                   onFocus={setDimFocus}
                   onRefind={onRefindMarks}
-                  onAdd={(made) => {
-                    setAnn((l) => [...l, ...made]);
+                  onAdd={(made, all, off) => {
+                    // vd1: celé poznámky po doplnění (i odebrané duplicitní kóty), odebrané vygenerované kóty do smartOff
+                    setAnn((l) => (all ? all : [...l, ...made]));
+                    if (off?.length) setOpts((o) => ({ ...o, smartOff: [...new Set([...(o.smartOff ?? []), ...off])] }));
                     markDirty();
                   }}
                   onAux={(aux) => set("aux", aux)}

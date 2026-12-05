@@ -36,7 +36,7 @@ Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola step
 
 ### Výkres (záložka dílu)
 `záložka "Deska"` · `výkres A3 měřítko 1:1 pohledy přední,horní,iso` · `výkres řez XZ odsazení -30` (rovina Y = 30; bez odsazení leží na stěně) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
-`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
+`výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ drsnost, hrany: jinak export ✗) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` (Duplicity ⚠, Překryvy) · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO / PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
 `uložit` · `export step` · `export skript` · `sdílet` · `odkaz` (⚠ share.stale → sdílet znovu) · v CLI `--formats step,pdf,dxf`, `--share`, `--live`. Jinde (úložiště): `sdílet dní 30` · `export step odkaz`
@@ -2202,6 +2202,9 @@ Kontrola překryvů celého listu (`výkres stav` řádek „Překryvy na listu�
 čára × balónek, text × text (kóty × kóty), text × geometrie, tabulka × pohled, text přes rám. „Překryvy 0“ znamená, že
 kontrola proběhla nad tímto listem; bez ní se píše „nezkontrolováno“. Ruční odsazení / posun vygenerované kóty
 (`výkres upravit "100" odsazení=30`, tažení myší) přežije přepočet po změně modelu.
+Středová čára (osa díry, kružnice, souměrnosti) přes text kóty je překryv „text × osa“ (vlna 24, kolo 6); centrovací
+značka rámu přes text = „text × rám“. Dokótovat a Chytré kóty takový text posunou (řada kót, směr a délka odkazu),
+automatické měřítko volí to, u kterého žádný text kót nepřesahuje rám.
 
 ### Šablony hlavičky s logem (vlna 22, bod 22j)
 
@@ -2548,6 +2551,16 @@ pixely v 3D okně:
   `drawing.dim-chain-conflict` (agent ✗ a export odmítnut, člověk ⚠). Týž rozměr dvakrát je duplicita (`výkres stav`
   „Duplicity“), ne řetězec. GUI: panel „Kontrola kót – co chybí“ → blok „Řetězce a závorky kót“ s tlačítky
   „Udělat pomocnou“ / „Odebrat závorku“.
+- **Duplicitní kóta – každý rozměr jen jednou (ISO 129-1, vlna 24 kolo 6)**: týž rozměr okótovaný dvakrát – i v různých
+  pohledech a různým druhem kóty: `52` přes obrys kola v půdorysu vedle `Ø52` (dₐ) v nárysu, `165` × `165` vedle
+  `Ø165` příruby, popis díry `Ø16 skrz` vedle ruční `R8` téže kružnice, `R3` drážky dvakrát – je ⚠
+  `drawing.dim-duplicate` (`výkres stav` „Duplicity“, konec bloku, export → PRACOVNÍ) s radou smazat nadbytečnou
+  (`výkres smazat aN`) nebo ji dát do závorky (`výkres upravit aN pomocná=ano`). Celkový rozměr napříč osou obalového Ø
+  (hlavy zubů, největší Ø příruby / hřídele) splní kóta toho Ø; osa obalového Ø je základnou rotačního dílu (hloubka
+  drážky v náboji od protilehlé površky díry). `výkres dokótovat` / GUI „Doplnit vše“ duplicitní kótu nevytvoří a
+  vygenerovanou kótu, kterou ruční kóta téhož rozměru nahradila, odebere (`odebrány duplicitní kóty: …`). Napříč
+  pohledy (kružnice v pohledu podél osy × Ø z boku) se porovnává jen obrys dílu: týž Ø na jiném místě osy (osazení Ø100
+  dole, zápich `Ø100 ↧5` nahoře) je jiná plocha, ne duplicita.
 - **R13 – přepis není shoda**: kóta s ručně přepsaným textem s číslem (`výkres upravit a2 text="60"`) se jako přítomná
   nepočítá (výpis „přepsaný text … se nepočítá“); hodnota z modelu + doplněk `text="<> H7"` přepisem není. Tolerance je
   strukturovaný údaj kóty (pole `tolerance`: uložení / úchylky / ± / mezní rozměry), ne text. Doplněk kóty (předpona,
@@ -2640,6 +2653,7 @@ dostane tytéž kontroly jako ⚠ a panel „Kontrola kót – co chybí“, nic
 | R16 | střed každého oříznutého / koncového oblouku určen (značka + poloha ve dvou osách) | ✗ `drawing.arc-center` | `výkres osy ano`, `výkres značka středu pohled … střed x y`, kóta ke středu |
 | R17 | čáry podle významu (obrys, skrytá, osa, řez, šrafy – ISO 128) v PDF / SVG / DXF / DWG | – (nástroj kreslí sám) | `výkres skryté v řezech ano` |
 | R18 | funkční kóta nikdy v závorce, žádný uzavřený / rozporný řetězec | ✗ `drawing.dim-aux-functional`, `drawing.dim-chain-conflict`, ⚠ `drawing.dim-chain-closed` | `výkres upravit aN pomocná=ano` (`pomocná=ne` závorku odebere) |
+| R18d | každý rozměr jen jednou (i v jiném pohledu / druhu kóty: 52 a Ø52, popis díry a R) | ⚠ `drawing.dim-duplicate` | `výkres smazat aN` nebo `výkres upravit aN pomocná=ano` |
 | R19 | hotový soubor přečíst zpět a porovnat s listem | ✗ `drawing.output-mismatch`, ℹ `drawing.output-verified` | samo při exportu; na požádání `výkres ověřit výstup pdf` (i dxf, dwg, svg) |
 | R20 | sdílený odkaz odpovídá poslednímu stavu | ⚠ `share.stale` | `odkaz ověřit`, pak `sdílet` znovu |
 | R21 | bez „hotovo pro výrobu“ při otevřených bodech | ⚠ `drawing.output-working` (PRACOVNÍ + body), ℹ `drawing.output-ready` | odstranit otevřené body a exportovat znovu |
@@ -3309,6 +3323,7 @@ třídí. Nejčastější:
 | `drawing.output-mismatch` ✗ / `drawing.output-verified` ℹ | výstupní brána (R19 / R18c): soubor výkresu přečtený zpět neodpovídá listu – chybí kóta, šipka, značka, text nebo tabulka, obsah mimo list (výpis „chybí kóta a7 „100““, „šipky: v souboru 23, na listu 24“); soubor agenta se nedoručí / ℹ „PDF ověřeno zpětným čtením: kóty 12/12 · šipky 24/24 · …“ | znovu `výkres export …`; přetrvá-li, nahlásit (chyba zápisu formátu) |
 | `drawing.output-working` ⚠ / `drawing.output-ready` ℹ | stav výstupu (R21): PRACOVNÍ s číslovaným seznamem otevřených bodů (varování listu, překryvy, neplatné těleso, starší revize modelu, starší kopie dílu v sestavě, neověřený formát) – list nese razítko „PRACOVNÍ“; HOTOVO pro výrobu jen bez ✗ a bez otevřených bodů | vyřešit body ze seznamu a exportovat znovu |
 | `drawing.dim-aux-functional` ✗ / ⚠, `drawing.dim-chain-closed` ⚠, `drawing.dim-chain-conflict` ✗ / ⚠ | pravidla kót (R18): funkční / tolerovaná kóta v závorce; uzavřený řetězec kót bez pomocné kóty v závorce; součet dílčích ≠ celková – `výkres stav`, konec bloku, export (agent ✗ a export odmítnut) | `výkres upravit aN pomocná=ano|ne`, opravit přepsaný text |
+| `drawing.dim-duplicate` ⚠ | týž rozměr okótovaný dvakrát (ISO 129-1, R18d): v různých pohledech / druhem kóty – `52` přes obrys a `Ø52`, `165` × `165` a `Ø165`, popis díry `Ø16` a `R8`, `R3` dvakrát; `výkres stav` „Duplicity“, konec bloku, export → PRACOVNÍ | `výkres smazat aN`, `výkres upravit aN pomocná=ano`; dokótovat duplicitu nevytvoří |
 | `share.stale` ⚠ | sdílený odkaz ukazuje starší stav dokumentu (R20): `odkaz`, `odkaz ověřit`, konec běhu, který odkaz vytvořil a pak dokument změnil | `sdílet` znovu a předat nový odkaz |
 | `drawing.arc-center` ⚠ / ✗ | R16: oblouk / kružnice pohledu bez značky středu, nebo oříznutý / koncový oblouk bez polohy středu v obou osách (kóta ke středu, osa, souměrnost) – `výkres stav`, konec běhu, export listu; list agenta = ✗ a export odmítnut, člověk ⚠ | `výkres osy ano`, `výkres značka středu pohled … střed x y`, kóta ke středu `výkres kóta vodorovně pohled … x1 y1 xS yS` |
 | `drawing.dim-detached` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (`výkres stav` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu; úhlová kóta, jejíž rameno neleží na hraně ani ose už od vložení („ruční kóty neleží na geometrii pohledu“, kolo 6) – `výkres stav`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | `výkres přepočítat` (přichycená kóta dostane novou hodnotu), osiřelou kótu připojit jinam `výkres kóta … místo aN` (id a tolerance zůstanou), jinak `výkres smazat aN`; list agenta s osiřelou kótou = export ✗ |

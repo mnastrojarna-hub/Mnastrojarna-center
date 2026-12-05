@@ -25,7 +25,11 @@ type Props = {
   ann: DrawingAnnotation[];
   opts: Partial<DrawingOptions>;
   /** přidat kóty (návrh kontroly) do poznámek listu */
-  onAdd: (anns: DrawingAnnotation[]) => void;
+  /**
+   * doplněné kóty; `all` = celé poznámky listu po doplnění (vd1: i odebrané duplicitní kóty – „52“ vedle doplněného „Ø52“),
+   * `off` = klíče vygenerovaných kót, které se už nemají generovat (smartOff listu)
+   */
+  onAdd: (anns: DrawingAnnotation[], all?: DrawingAnnotation[], off?: string[]) => void;
   /** chybová / informační hláška (toast) */
   flash?: (text: string) => void;
   /** kontrola tolerancí funkčních rozměrů listu (dosavadní blok) */
@@ -97,10 +101,13 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
     const waits = (q: DimReq) => !!q.holes && !!ax?.made.some((m) => Math.abs(m.dir[0] * q.holes!.dir[0] + m.dir[1] * q.holes!.dir[1] + m.dir[2] * q.holes!.dir[2]) > 0.999);
     const failed = f.failed.filter((x) => !waits(x.item));
     setFailed(failed.map((x) => ({ id: x.item.id, label: x.item.label, why: x.why })));
-    if (made.length) onAdd(made);
+    // vd1: jedna cesta s textovým příkazem – i odebrané duplicitní kóty (52 → Ø52) a vygenerované, které se už negenerují
+    if (made.length || f.removed?.length) onAdd(made, f.anns, f.off ?? []);
     if (only?.id === focusId) onFocus?.(null);
     const auxNote = auxLabels ? tr(" · pomocný pohled {0} ve směru osy šikmé díry – Ø doplníte v něm („Doplnit“)", auxLabels) : "";
-    if (made.length) flash?.(tr("Přidáno kót: {0}{1}", made.length, failed.length ? tr(" · nejde automaticky: {0}", failed.length) : "") + (f.moved?.length ? tr(" · rozmístěno bez překryvů: {0}", f.moved.length) : "") + auxNote);
+    const dupNote = f.removed?.length ? tr(" · odebráno duplicitních: {0}", f.removed.length) : "";
+    if (made.length) flash?.(tr("Přidáno kót: {0}{1}", made.length, failed.length ? tr(" · nejde automaticky: {0}", failed.length) : "") + (f.moved?.length ? tr(" · rozmístěno bez překryvů: {0}", f.moved.length) : "") + dupNote + auxNote);
+    else if (f.removed?.length) flash?.(tr("Odebráno duplicitních kót: {0} (týž rozměr list kótuje jinak)", f.removed.length));
     else if (auxLabels) flash?.(tr("Pomocný pohled {0} vložen ve směru osy šikmé díry – Ø díry doplníte v něm („Doplnit“)", auxLabels));
     else flash?.(tr("Kótu nejde navrhnout automaticky: {0} – použijte nástroj Kóta", f.failed.map((x) => x.item.label).join("; ") || "—"));
   };

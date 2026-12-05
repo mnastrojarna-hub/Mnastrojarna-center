@@ -56,7 +56,10 @@ export type DimReq = {
   span?: [number, number];
   /** návrh kóty polohy (dokótovat, „Doplnit“): od této souřadnice – dno drážky na čepu od protilehlé povrchové přímky čepu (d − t1, OPP1-14) */
   from?: number;
-  /** poloha osy souosé s obalovým vnějším válcem: id položky jeho Ø – kóta toho Ø osu určuje (souosost, OPP1-17 / OPP1-23) */
+  /**
+   * poloha osy souosé s obalovým vnějším válcem: id položky jeho Ø – kóta toho Ø osu určuje (souosost, OPP1-17 / OPP1-23);
+   * celkový rozměr napříč osou obalového Ø (vlna 24, kolo 6 – vd1): splněn kótou toho Ø (rozměr jednou)
+   */
   coax?: string;
   /** velikost drážky: interval středů koncových oblouků – vzdálenost středů je rovnocenná celkové délce (OPP1-14) */
   ctc?: [number, number];
@@ -1221,7 +1224,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     });
     for (const [q, t] of tolsOf) q.tols = t;
     // souosost s obalovým Ø a roztečná kružnice s popisem „rovnoměrně“ určují polohy os bez souřadnicových kót (OPP1-17)
-    coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked);
+    coaxPcdMatch(reqs, facts, inp.views, inp.brep, bbox, baked, featureNames(doc).teeth);
     // pohled, kde chybějící položku z historie kótovat (výpis „chybí … v pohledu …“)
     for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
   }

@@ -70,7 +70,7 @@ export type DrawingIssueKind =
 export type DrawingIssue = {
   level: "error" | "warn" | "note";
   /** kód z registru protokolu (cad/engine/codes.ts) */
-  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing" | "drawing.detail-without-dims" | "drawing.dia-concentric" | "drawing.asm-incomplete" | "drawing.gear-table-missing" | "drawing.ref-unverified" | "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict" | "drawing.arc-center" | "drawing.outdated";
+  code: "drawing.section-miss" | "drawing.warning" | "drawing.overlap" | "drawing.bom-overflow" | "drawing.tolerance-missing" | "drawing.stale" | "drawing.dims-incomplete" | "drawing.tol-nonfunctional" | "drawing.dim-detached" | "drawing.pmi-lost" | "drawing.pmi-unplaced" | "drawing.notes-limit" | "drawing.note-style" | "drawing.note-title-data" | "drawing.notes-sheet" | "drawing.leaders-limit" | "drawing.note-not-model" | "drawing.pmi-range" | "drawing.sheet-empty" | "drawing.sheet-duplicate" | "drawing.note-to-title" | "drawing.title-conflict" | "drawing.notes-loaded" | "drawing.title-tolerances-missing" | "drawing.dim-tol-unstructured" | "drawing.dim-untoleranced-functional" | "drawing.fit-nonstandard" | "drawing.thread-class-missing" | "drawing.detail-without-dims" | "drawing.dia-concentric" | "drawing.asm-incomplete" | "drawing.gear-table-missing" | "drawing.ref-unverified" | "drawing.dim-aux-functional" | "drawing.dim-chain-closed" | "drawing.dim-chain-conflict" | "drawing.dim-duplicate" | "drawing.arc-center" | "drawing.outdated";
   kind: DrawingIssueKind;
   /** text hlášky (přeložený) */
   text: string;
@@ -99,6 +99,8 @@ export const DIMS_INCOMPLETE_KEY = "kóty neúplné – {0}";
 export const DIM_AUX_KEY = "funkční kóta v závorce (R18a): {0} – funkční / tolerovaná kóta nesmí být pomocná; {1}";
 export const DIM_CHAIN_KEY = "uzavřený řetězec kót bez pomocné kóty v závorce (R18b): {0} – {1}";
 export const DIM_CHAIN_CONFLICT_KEY = "rozporný řetězec kót (R18b): {0} – součet dílčích {1} ≠ {2}; {3}";
+/** vlna 24, kolo 6 (vd1): týž rozměr kótovaný dvakrát (cad/drawing-dimdup.ts) – ⚠ drawing.dim-duplicate */
+export const DIM_DUP_KEY = "duplicitní kóta (ISO 129-1 – každý rozměr jen jednou): {0} – {1}";
 /** klíč hlášení ruční kóty bez geometrie po změně modelu (cad/drawing-dim-attach.ts, vlna 22 bod 20) */
 export const DIM_DETACHED_KEY = "ruční kóty po změně modelu neodpovídají geometrii ({0}): {1} – {2}";
 /** ruční kóty bez vazby na geometrii už od vložení (rameno úhlové kóty mimo hranu / osu – R4O1-19, kolo 6) – klíč překladu */
