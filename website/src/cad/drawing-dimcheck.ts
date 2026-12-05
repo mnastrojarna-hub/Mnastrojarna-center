@@ -26,9 +26,12 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
   // list záměrně bez kót (`kótovat nic`, žádná kóta ani popis díry) u dílu, jehož kóty nese jiný list (detaily, řezy na 2. listu):
   // tady se úplnost nekontroluje – řekne to „nezkontrolováno“ s listem, který kóty nese; úplnost hlásí ten list. Jediný list
   // dílu bez kót se kontroluje dál (⚠ kóty neúplné).
-  const dimmed = (x: { options?: unknown; annotations?: readonly DrawingAnnotation[] }) => ((x.options as Partial<DrawingOptions> | undefined)?.dimensions ?? "auto") !== "none" || (x.annotations ?? []).some((a) => a.type === "dim" || a.type === "callout");
-  // kóty a popisy v detailu (vazba na list – vlna 24, C1) nedělají z listu list s kótami dílu
-  if (o.dimensions === "none" && !anns.some((a) => (a.type === "dim" || a.type === "callout") && a.view !== "sheet")) {
+  // kóty a popisy v detailu (vazba na list – vlna 24, C1) nedělají z listu list s kótami dílu – ani u TOHOTO listu, ani u
+  // listu, na který se odkazuje (kolo 6, REG4-2-1: jediný list s jedinou kótou v detailu ukazoval sám na sebe „rozměry nese
+  // List 1“ a kontrola úplnosti se přeskočila – falešná zelená R8)
+  const partDim = (a: DrawingAnnotation) => (a.type === "dim" || a.type === "callout") && a.view !== "sheet";
+  const dimmed = (x: { options?: unknown; annotations?: readonly DrawingAnnotation[] }) => ((x.options as Partial<DrawingOptions> | undefined)?.dimensions ?? "auto") !== "none" || (x.annotations ?? []).some(partDim);
+  if (o.dimensions === "none" && !anns.some(partDim)) {
     const other = (doc.drawings ?? []).find((x) => dimmed(x));
     if (other) return { items: [], size: { ok: 0, total: 0 }, pos: { ok: 0, total: 0 }, aux: [], unchecked: [tr("list bez kót – rozměry dílu nese list „{0}“", other.name || tr("list {0}", (doc.drawings ?? []).indexOf(other) + 1))], baked: false, brep: false, overridden: [], tol: { marked: 0, ok: 0, missing: [], over: [] } };
   }

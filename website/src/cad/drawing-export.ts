@@ -22,7 +22,7 @@ import { docOpenPoints, smartSkippedText } from "./drawing-openpoints";
 import { dimRuleIssues, dimRulesGate } from "./drawing-dimrules";
 import type { OutGate } from "./drawing-outgate";
 import { centerCheck, centerGate, centerLine } from "./drawing-centers";
-import { sheetTablesGate } from "./drawing-sheetcheck";
+import { concentricIssues, detailIssues, sheetTablesGate } from "./drawing-sheetcheck";
 import { outdatedText, pendingOf, recomputeGate, sheetOutdated } from "./drawing-recompute";
 
 export type DrawingExportFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
@@ -194,7 +194,10 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   // agenta se nezapíše (✗ drawing.asm-incomplete / drawing.gear-table-missing), u člověka otevřený bod
   // (kontrolní výkres předlohy R12 je příloha protokolu, ne výrobní list – tabulky R22 se na něj nevztahují, souhra vp × vr)
   const tabs = (has || opts.agent) && !opts.csv && !ctl ? sheetTablesGate(doc, has ? s : undefined, s.name || tr("list {0}", idx + 1), out, o, agentSheet(has ? s : undefined), !!opts.agent, partDrawingOf(extras)) : [];
-  const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text), ...tabs.map((x) => x.text)];
+  // C1 / C4 (vlna 24): detail bez kóty a průměry na soustředných kružnicích – `výkres stav` je hlásí ⚠, jsou to otevřené
+  // body výstupu (R21, kolo 6 – VER4-vp-R21); kontrolní výkres předlohy je příloha protokolu, ne výrobní list
+  const sheetChk = has && !ctl && !opts.csv ? [...detailIssues(out, anns, s.id), ...concentricIssues(out, anns, o, s.id, doc)] : [];
+  const dims = [...(has ? [...dimExportWarnings(dc), ...tolExportWarnings(tolIssues, s.meta)] : []), ...(ccl ? [ccl] : []), ...rules.map((x) => x.text), ...tabs.map((x) => x.text), ...sheetChk.map((x) => x.text)];
   // člověk: nepřepočítaný list se exportuje, ale ne bez výhrady
   const od = has ? sheetOutdated(doc, s) : null;
   const moved = od ? pendingOf(res.views, anns).moved : [];

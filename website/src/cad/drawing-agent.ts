@@ -22,7 +22,7 @@ import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findV
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
 import { agentSheet, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
-import { asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
+import { asmOverallCheck, asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
 import { dimRuleSheetIssues } from "./drawing-dimrules";
@@ -63,8 +63,9 @@ export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<Draw
  * `partDrawings` = vyráběné díly sestavy, jejichž kopie v sestavě je starší, ale díl v záložce výkres má (vlna 22, bod 22g):
  * R22 je nepočítá jako „bez výkresu“ – rada je obnovit kopii. `staleCopies` = texty zastaralých kopií (asm-refresh
  * `staleCopyText`): otevřený bod stavu výstupu (R21) – soubor sestavy nese údaje z vložení, není HOTOVO (vlna 24 kolo 4, int3).
+ * `failed` = prvky historie, které se při stavbě nepostavily (✗ feature.failed – otevřený bod výstupu R21, kolo 6 R4O1-17).
  */
-export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; partDrawings?: string[]; staleCopies?: string[] };
+export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; partDrawings?: string[]; staleCopies?: string[]; failed?: { name: string; error: string }[]; /** díl v záložce podle názvu (rada `sestava obnovit` u zastaralé kopie v otevřených bodech sestavy) */ partOf?: (name: string) => CadDoc | null | undefined };
 /** `partHasDrawing` pro kontrolu listu sestavy (B08 / R22) z doplňků hostitele */
 export const partDrawingOf = (extras: Pick<DrawingExtras, "partDrawings"> | undefined) => (name: string) => !!extras?.partDrawings?.includes(name);
 /**
@@ -1517,8 +1518,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         changed = true;
         const row = (r.sheet.meta as Partial<DrawingMeta>).revisions?.find((x) => x.rev.toUpperCase() === r.rev);
         log.push(tr("✓ list „{0}“ vydán jako rev. {1} z modelu {2} ({3}){4}", s.name, r.rev, r.id.rev, row?.date || today(), r.added ? tr(" · do tabulky revizí přidána revize {0} „{1}“", r.rev, row?.note ?? "") : ""));
-        // totéž písmeno revize po změně modelu: papír rev. A a soubor rev. A by se lišily – ⚠ drawing.stale (přísný režim ✗)
-        if (r.sameRevChanged && r.prev) issues.push({ level: "warn", code: "drawing.stale", kind: "stale", text: tr("list „{0}“: rev. {1} už byla vydána z modelu {2} a znovu se vydává ze změněného modelu {3} se stejným písmenem – změnu označte novou revizí (výkres vydat {4})", s.name, r.rev, r.prev.modelRev, r.id.rev, nextRevOf(r.rev)), sheetId: s.id });
+        // totéž písmeno revize po změně modelu odmítne už issueSheet (R4O1-7) – papír rev. A a soubor rev. A by se lišily
       }
       return done({ changed, open: false });
     }
@@ -1796,7 +1796,9 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const byView = new Map<string, string[]>();
   for (const a of dims) byView.set(a.view, [...(byView.get(a.view) ?? []), dimText(a)]);
   for (const [k, list] of byView) L.push(`  ${VIEW_NAME(k, o)}: ${list.join(" · ")}`);
-  if (dims.some((a) => !a.auto)) L.push(attach.size ? tr("  (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)") : tr("  (* = vlastní kóta uživatele)"));
+  // R4O1-19 (kolo 6): kóta bez vazby od vložení (rameno úhlu mimo hranu / osu) není „po změně modelu“
+  const unboundOnly = attach.size > 0 && [...attach.values()].every((x) => x.why === "unbound");
+  if (dims.some((a) => !a.auto)) L.push(!attach.size ? tr("  (* = vlastní kóta uživatele)") : unboundOnly ? tr("  (* = vlastní kóta uživatele · ⚠ = neleží na geometrii pohledu – viz hlášení níže)") : tr("  (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)"));
   const others = anns.filter((a) => a.type !== "dim" && a.type !== "callout");
   if (others.length) L.push(tr("Poznámky a značky: {0}", others.map((a) => annLabel(views, a)).join(" · ")));
   if (anns.length) L.push(tr("Id (výkres upravit / smazat / značka na <id>): {0}", annList(views, anns, o, undefined, res)));
@@ -1810,7 +1812,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   if (dc) L.push(dimCheckLine(dc));
   else if (o.bomOnly) L.push(tr("List jen s kusovníkem – pohledy ani kóty nemá"));
   else {
-    const chk = dimCheck(doc, bbox, out.texts);
+    // sestava: celkové rozměry po osách X / Y / Z jako kontrola listu sestavy (R4O1-15 – osa bez pravoúhlého pohledu chybí)
+    const chk = doc.kind === "assembly" ? asmOverallCheck(out.views, out.texts) : dimCheck(doc, bbox, out.texts);
     L.push(tr("Kontrola kót: celkové rozměry {0}/{1} (sestava – rozměry dílů se kontrolují na výkresech dílů)", chk.filter((x) => x.present).length, chk.length));
   }
   if (!dc) L.push(...(asmSheetCheck(doc, s, out, o, { partHasDrawing: partDrawingOf(extras) })?.lines ?? []));

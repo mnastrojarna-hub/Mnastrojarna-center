@@ -34,7 +34,7 @@ import { CenterCheckBlock } from "./center-check-block";
 import { centerMarkAnn, pickArc } from "@/cad/drawing-centers-cmd";
 import { leaderProblemText, leaderProblems, notesBlockAt } from "@/cad/drawing-notes-place";
 import { activeSheet, mergeSmart, NEW_DRAWING_OPTIONS, newSheetOptions, sheetPrefs } from "@/cad/drawing-agent";
-import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, guiSheetPoints, type DrawingExportFormat } from "@/cad/drawing-export";
+import { drawingBase, drawingFile, drawingFileSheets, drawingSheetsOut, guiSheetPoints, renderSheet, type DrawingExportFormat } from "@/cad/drawing-export";
 import { drawingKey, drawingSets, inDrawing, nextDrawingName } from "@/cad/drawing-sets";
 import type { SmartDims } from "@/cad/drawing-dims";
 import { DWG_VERSIONS, type DwgVersion } from "@/cad/formats/dwg-versions";
@@ -59,6 +59,8 @@ import { loadSettings } from "@/cad/settings";
 type Props = {
   doc: CadDoc;
   massKg?: number;
+  /** prvky historie, které se nepostavily – otevřený bod výstupu (R21, kolo 6 R4O1-17) */
+  failed?: { name: string; error: string }[];
   materialLabel: string;
   onClose: () => void;
   /** sdílení odkazem (dialog otevírá aplikace) */
@@ -194,7 +196,7 @@ function loadOpts(): DrawingOptions {
   return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
 }
 
-export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText }: Props) {
+export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
   const mid = useMemo(() => (doc.kind !== "draft" ? modelId(doc) : null), [doc]);
   const [opts, setOpts] = useState<DrawingOptions>(NEW_DRAWING_OPTIONS);
@@ -421,7 +423,14 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
   };
   /** vydání aktivního listu (`výkres vydat`): písmeno revize + revize modelu + datum, krok historie */
   const issueNow = (rev?: string) => {
-    const r = issueSheet(doc, stampOrigin(saved, sheetDoc(), "user"), rev ? { rev } : {});
+    // stejné písmeno revize po změně modelu jádro odmítne (R4O1-7) – hláška místo tichého vydání
+    let r: ReturnType<typeof issueSheet>;
+    try {
+      r = issueSheet(doc, stampOrigin(saved, sheetDoc(), "user"), rev ? { rev } : {});
+    } catch (e) {
+      flash(e instanceof Error ? e.message : String(e));
+      return;
+    }
     const next = sheets.length ? [...sheets] : [];
     next[sheetIdx] = r.sheet;
     const m = r.sheet.meta as Partial<DrawingMeta>;
@@ -724,13 +733,14 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     const { gateOutput } = await import("@/cad/drawing-outgate");
     const fo = { base, title: meta.name, dwgVersion: dwgVer, bom, ...revs };
     // R22 (kolo 4, INT2-R22-ASM): list sestavy bez výkresů dílů / kusovníku / pozic, díl bez tabulky ozubení = otevřený bod
-    // (export agenta tentýž list odmítne); všechny listy je nesou z renderSheet
+    // (export agenta tentýž list odmítne); všechny listy je nesou z renderSheet, aktivní list také (kolo 6, VER4-vp-R21 –
+    // activeSheetWarnings); `guiSheetPoints` je záloha, když se list přepočítat nepodaří
     const r22 = f === "csv" ? [] : guiSheetPoints({ ...doc, drawings: all }, sheetDoc(), sheetName, cur, opts, { partDrawings });
-    const list = !exportAll || f === "csv" ? [{ out: cur, name: sheetName, warnings: [...cur.warnings, ...r22] }] : (await allSheetsOut()).map((x) => ({ out: x.out, name: x.name, warnings: x.warnings, lost: x.lost }));
+    const list = !exportAll || f === "csv" ? [{ out: cur, name: sheetName, warnings: f === "csv" ? cur.warnings : await activeSheetWarnings(cur, r22) }] : (await allSheetsOut()).map((x) => ({ out: x.out, name: x.name, warnings: x.warnings, lost: x.lost }));
     const tol = tolNote() ? [tr("výkres nemá nepředepsané tolerance")] : [];
-    // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12) – stav výstupu „pracovní“
-    // zastaralé kopie dílů v sestavě (údaje z vložení) – otevřený bod jako u textové cesty (int3)
-    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all })), ...(staleCopies ?? []).map((c) => c.why)];
+    // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12), prvky, které se nepostavily
+    // (kolo 6, R4O1-17) – stav výstupu „pracovní“; zastaralé kopie dílů v sestavě (údaje z vložení) – jako textová cesta (int3)
+    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, { extras: { ...(failed?.length ? { failed } : {}) } })), ...(staleCopies ?? []).map((c) => c.why)];
     const r = await gateOutput(list, f, (ss) => (!exportAll || f === "csv" ? drawingFile(ss[0].out, f, fo) : drawingFileSheets([...ss], f, fo)), { agent: false, extra: [...tol, ...docOpen], ...(bom?.length ? { bomRows: bom.length } : {}) });
     lastGate.current = r.gate;
     return r.file;
@@ -756,6 +766,20 @@ export function DrawingWorkspace({ doc, massKg, materialLabel, onClose, onShare,
     if (!mid) return "";
     const st = (exportAll ? sheets : saved ? [saved] : []).filter((x) => x.issued && !sameModel(x.issued, mid));
     return st.length ? ` · ⚠ ${staleExportText(st[0].name, st[0].issued!, mid)}` : "";
+  };
+  /**
+   * varování aktivního listu pro výstupní bránu (R21, kolo 6 – VER4-vp-R21): stejný výpočet listu jako export textem a export
+   * všech listů (renderSheet – neúplné kóty, detail bez kóty, Ø na soustředných kružnicích, R16, R18 …), ne jen varování jádra
+   */
+  const activeSheetWarnings = async (cur: DrawingResult, fallback: string[] = []): Promise<string[]> => {
+    try {
+      const list = withGroup(sheets.map((x, k) => (k === sheetIdx ? sheetDoc() : x)));
+      const i = list.findIndex((x) => x.id === sheetDoc().id);
+      if (i < 0) return [...cur.warnings, ...fallback];
+      return (await renderSheet({ ...doc, drawings: list }, i, (d, m, o) => cad.drawing(d, m, o), { massKg, bom: showBom ? bom : undefined, balloons, partDrawings })).warnings;
+    } catch {
+      return [...cur.warnings, ...fallback];
+    }
   };
   /** hotové listy aktivního výkresu (aktivní list s rozpracovanými změnami) */
   const allSheetsOut = async () => {

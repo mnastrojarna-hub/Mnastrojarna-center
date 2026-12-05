@@ -52,8 +52,8 @@ describe("OPP2-11 – zrušené vydání nechá stopu", () => {
     const b = issueSheet(changed, w);
     expect(b.rev).toBe("B");
     expect(b.sheet.withdrawn).toBeUndefined();
-    // opětovné vydání téhož písmene po změně = stejné písmeno, jiný obsah (⚠ drawing.stale při vydání)
-    expect(issueSheet(changed, w, { rev: "A" }).sameRevChanged).toBe(true);
+    // opětovné vydání téhož písmene po změně = stejné písmeno, jiný obsah → odmítnuto (R4O1-7, kolo 6)
+    expect(() => issueSheet(changed, w, { rev: "A" })).toThrow(/výkres vydat B/);
   });
 });
 

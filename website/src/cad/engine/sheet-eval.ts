@@ -17,7 +17,7 @@
  * export PDF (CLI `--formats`) téhož listu se nepočítají dvakrát (projekce sestavy trvá desítky sekund).
  */
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
-import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
+import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
@@ -48,6 +48,7 @@ export function sheetWarningCode(text: string): Code {
   if (isTextOfKey(text, SECTION_MISS_BADGE)) return "drawing.section-miss";
   if (isTextOfKey(text, DIMS_INCOMPLETE_KEY)) return "drawing.dims-incomplete"; // kontrola kót (bod 18)
   if (isTextOfKey(text, DIM_DETACHED_KEY)) return "drawing.dim-detached"; // ruční kóta po změně modelu (bod 20)
+  if (isTextOfKey(text, DIM_UNBOUND_KEY)) return "drawing.dim-detached"; // rameno úhlové kóty mimo hranu / osu od vložení (R4O1-19)
   // závorky a řetězce kót (vlna 24, R18 – cad/drawing-dimrules.ts)
   if (isTextOfKey(text, DIM_AUX_KEY)) return "drawing.dim-aux-functional";
   if (isTextOfKey(text, DIM_CHAIN_KEY)) return "drawing.dim-chain-closed";

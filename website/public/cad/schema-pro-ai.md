@@ -2521,7 +2521,8 @@ pixely v 3D okně:
 - **Kontroly listu (vlna 24)**: ⚠ `drawing.detail-without-dims` – detail bez jediné kóty ani popisu (C1; kóta v detailu: `výkres kóta svisle pohled detail A x1 y1 x2 y2` – body v mm pohledu, ze kterého je detail); ⚠ `drawing.dia-concentric` –
   dva a více Ø na soustředných kružnicích téhož pohledu (C4: průměry rotačních ploch kótujte v podélném pohledu / řezu);
   `drawing.asm-incomplete` (list agenta ✗ a export odmítnut, člověka ⚠ a výstup PRACOVNÍ) – list sestavy bez celkových
-  rozměrů, kusovníku, pozic nebo výkresu některého vyráběného dílu (`výkres kontrola kót` na listu sestavy vypíše „Kontrola listu sestavy: …“; připojovací
+  rozměrů (po osách X / Y / Z – osa, kterou žádný pravoúhlý pohled neukazuje, chybí: přední + iso = „celkové rozměry 2/3: šířka Y“, kolo 6),
+  kusovníku, pozic nebo výkresu některého vyráběného dílu (`výkres kontrola kót` na listu sestavy vypíše „Kontrola listu sestavy: …“; připojovací
   rozměry ověří konstruktér). Svařenec na jednom listu je díl – kontroluje ho kontrola kót z tělesa.
 - **Připojovací rozměry listu sestavy (kolo 4, GUI-B08)**: má-li sestava ukotvenou komponentu (`vložit "X" ukotvit`) s volnými
   děrami, „Kontrola listu sestavy“ vypíše „připojovací rozměry n/m“ – Ø / závit skupiny děr, rozteč (rozsah středů na osách
@@ -2570,7 +2571,10 @@ pixely v 3D okně:
   `výkres export … dokument`, CLI `--formats`, HTTP, `window.mncad.exportDrawing`) projde jedním místem:
   1. **otevřené body** listu: varování listu (nepředepsané tolerance, neúplné kóty, ztracené úpravy, uzavřené řetězce R18b,
      pohled mimo list …), překryvy na listu a body hostitele – model není platné těleso (STEP by nebyl platný), vydaný list
-     ze starší revize modelu (shoda modelu a výkresu neověřena), vyráběný díl sestavy bez výkresu;
+     ze starší revize modelu (shoda modelu a výkresu neověřena), vyráběný díl sestavy bez výkresu, čísla výkresu nebo
+     materiálu (⚠ `bom.make-incomplete`), prvky historie, které se nepostavily (✗ `feature.failed` – model ani list je
+     nenese), detail bez kót a průměry na soustředných kružnicích (⚠ `drawing.detail-without-dims`,
+     `drawing.dia-concentric`) – kolo 6: každé ⚠ z `výkres stav` je otevřený bod, nic „HOTOVO“ nepropustí;
   2. **razítko stavu**: list s otevřenými body nese v horním okraji text `PRACOVNÍ – neuvolněno pro výrobu, otevřené body: N`;
   3. **zpětné čtení (R19 / R18c)**: zapsaný PDF / DXF / DWG / SVG (i ZIP po listech) se přečte ZPĚT a porovná s listem:
      počty kót, šipek, popisů, značek (drsnost, svar, zahloubení ⌴, hloubka ↧, Ø, GD&T, základny, pozice), textů, tabulek
@@ -2592,6 +2596,20 @@ pixely v 3D okně:
     s listem a HOTOVO; soubor bez razítka „PRACOVNÍ“ u listu s otevřenými body = otevřený bod „exportujte znovu“.
   - Člověk v GUI dostane totéž jako hlášku u uloženého souboru („✓ PDF ověřeno zpětným čtením … · PRACOVNÍ – otevřené
     body …“); soubor se zapíše vždy a razítko se nepřidá.
+- **Vydání, přepočet a vazba ručních kót (vlna 24 kolo 6)** – platí pro text, CLI, HTTP, JSON řádek i `window.mncad`:
+  - `výkres vydat A` po změně modelu, když rev. A už vyšla z jiného modelu = ✗ `op.failed` „… vydejte novou revizi:
+    výkres vydat B“ – stejné písmeno nikdy nenese jiný obsah (bez písmena se vydá další písmeno samo).
+  - Bod ruční kóty na středu díry / válce (střed kružnice nebo bod na její kružnici) se váže na **prvek**: po posunutí
+    díry (`upravit "Díra 1" position=35;25;15`) kóta jde s dírou – ⚠ `drawing.outdated` „a5 20 ±0,05 → 35 ±0,05“,
+    `výkres přepočítat` uloží novou hodnotu (tolerance zůstane), Ø téže díry jde s ní. Smazaná / potlačená díra = osiřelá
+    kóta (✗ jako dosud).
+  - Bod na hraně, který leží na **ose díry / válce** v pohledu (osa napříč směrem kóty), model určuje: `výkres kóta
+    vodorovně pohled přední 0 10 50 10` k ose díry v x 50 = „přichyceno ke geometrii“ a v protokolu 1 : 1 SHODA. Bod jinde
+    na hraně ve směru kóty vložení hned označí „jeho polohu model neurčuje (R13)“ a protokol dá NESHODU – hlášky si
+    neodporují (jedna funkce).
+  - Úhlová kóta: obě ramena na hraně nebo ose pohledu. Rameno mimo = vložení „rameno N neleží na hraně ani ose v pohledu“,
+    ⚠ / ✗ `drawing.dim-detached` „ruční kóty neleží na geometrii pohledu … (od vložení, model se neměnil)“ – ne „po
+    změně modelu“. Vrchol ramen daleko mimo díl (osa šikmé díry × hrana) – bez odsazení se oblouk položí přes úsečky ramen.
 - Ukládání a export z **konzole** (`uložit`, `export step`, `výkres export pdf`, `sdílet`) se nikdy neptají – soubor se
   rovnou stáhne. Tlačítka se člověka ptají na místo a název (systémový dialog), v prohlížeči ovládaném automatizací
   (`navigator.webdriver`, `?agent=1`) stahují rovnou; trvale to zapne Nastavení → Soubory (přímé stažení). Pro skripty
@@ -3293,7 +3311,7 @@ třídí. Nejčastější:
 | `drawing.dim-aux-functional` ✗ / ⚠, `drawing.dim-chain-closed` ⚠, `drawing.dim-chain-conflict` ✗ / ⚠ | pravidla kót (R18): funkční / tolerovaná kóta v závorce; uzavřený řetězec kót bez pomocné kóty v závorce; součet dílčích ≠ celková – `výkres stav`, konec bloku, export (agent ✗ a export odmítnut) | `výkres upravit aN pomocná=ano|ne`, opravit přepsaný text |
 | `share.stale` ⚠ | sdílený odkaz ukazuje starší stav dokumentu (R20): `odkaz`, `odkaz ověřit`, konec běhu, který odkaz vytvořil a pak dokument změnil | `sdílet` znovu a předat nový odkaz |
 | `drawing.arc-center` ⚠ / ✗ | R16: oblouk / kružnice pohledu bez značky středu, nebo oříznutý / koncový oblouk bez polohy středu v obou osách (kóta ke středu, osa, souměrnost) – `výkres stav`, konec běhu, export listu; list agenta = ✗ a export odmítnut, člověk ⚠ | `výkres osy ano`, `výkres značka středu pohled … střed x y`, kóta ke středu `výkres kóta vodorovně pohled … x1 y1 xS yS` |
-| `drawing.dim-detached` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (`výkres stav` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu – `výkres stav`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | `výkres přepočítat` (přichycená kóta dostane novou hodnotu), osiřelou kótu připojit jinam `výkres kóta … místo aN` (id a tolerance zůstanou), jinak `výkres smazat aN`; list agenta s osiřelou kótou = export ✗ |
+| `drawing.dim-detached` ⚠ | ruční kóta (ne Chytré kóty) po změně modelu neodpovídá geometrii pohledu: hrana / kružnice / vrcholy zmizely (kóta visí podle uložených bodů), nebo se kóta přichytila ke změněné geometrii (`výkres stav` ukáže „30 (zadáno 60) * ⚠“); pohled kóty není na listu; úhlová kóta, jejíž rameno neleží na hraně ani ose už od vložení („ruční kóty neleží na geometrii pohledu“, kolo 6) – `výkres stav`, konec bloku / běhu (místo „✓ list vyhodnocen bez nálezů“), export listu | `výkres přepočítat` (přichycená kóta dostane novou hodnotu), osiřelou kótu připojit jinam `výkres kóta … místo aN` (id a tolerance zůstanou), jinak `výkres smazat aN`; list agenta s osiřelou kótou = export ✗ |
 | `drawing.outdated` ⚠ / ✗ | list je spočítaný ze starší revize modelu (razítko přepočtu ≠ nynější model) a změna zasáhla ruční kóty (mají novou hodnotu); `výkres stav`, konec bloku / běhu, export listu – list agenta = ✗ a export odmítnut, list člověka = ⚠ a výrazný pruh „Model se změnil – Přepočítat výkres“ | `výkres přepočítat` (osiřelé kóty pak `výkres kóta … místo aN` nebo `výkres smazat aN`) |
 | `drawing.tol-nonfunctional` ℹ | přesná tolerance (≤ IT7 / pásmo ≤ 0,05) na kótě, která nesplňuje žádný vyznačený funkční prvek (přetolerování) | vyznačit prvek `funkční …`, nebo toleranci uvolnit |
 | `drawing.stale` ⚠ | vydaný list (`výkres vydat`) neodpovídá nynější revizi modelu: `výkres stav`, `stav`, konec běhu, který model změnil; export listu se starým písmenem revize a nové vydání se stejným písmenem po změně (v přísném režimu ✗, export se nezapíše) | `výkres vydat B` (nová revize), přehled `výstupy zastaralé` |

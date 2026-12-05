@@ -197,7 +197,9 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   if (doc.kind !== "assembly") {
     const r = await kernel.build(doc).catch(() => null);
     const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
-    return { massKg: r?.metrics && densityConfirmed(doc) ? massKg(r.metrics.volume, mat.density) : undefined };
+    // prvky, které se nepostavily (R21 – otevřený bod výstupu výkresu, kolo 6 R4O1-17)
+    const failed = (await import("../drawing-openpoints")).failedFeatures(doc, r?.status);
+    return { massKg: r?.metrics && densityConfirmed(doc) ? massKg(r.metrics.volume, mat.density) : undefined, ...(failed.length ? { failed } : {}) };
   }
   const leaves = await ensureLeaves(ws, kernel, doc, o);
   const cache = ws.asm.cache;
@@ -221,5 +223,6 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     balloons,
     ...(partDrawings.length ? { partDrawings } : {}),
     ...(stale.length ? { staleCopies: stale } : {}),
+    partOf: (n: string) => ws.findPart(n),
   };
 }

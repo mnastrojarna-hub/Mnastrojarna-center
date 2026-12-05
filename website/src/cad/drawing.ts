@@ -4537,6 +4537,7 @@ import type { DrawingAnnotation, GdtSymbol } from "./types";
 import type { DetailDimRef } from "./types"; // B07b (kolo 4)
 import { calloutGeometry, calloutLines, symbolsAsGeometry } from "./drawing-symbols";
 import { ordinateGeom } from "./drawing-ordinate";
+import { bindAnchors, followAnchors } from "./drawing-anchors"; // R15b (vlna 24 kolo 6)
 
 /** první řádek popisu s tolerancí (popisek do Tabulky uložení) */
 const calloutFirst = (a: Extract<DrawingAnnotation, { type: "callout" }>) => calloutLines(a)[0] ?? "";
@@ -4788,6 +4789,11 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * Null = výběr není úplný nebo ho nelze okótovat.
  */
 export function dimFromPicks(d: Pick<DrawingResult, "views">, sel: DimSel[], at: Vec2, m: DimModes): NewDim | null {
+  // R15b (vlna 24 kolo 6): bod na středu díry / válce se váže na prvek (po posunutí díry jde kóta s ní)
+  const n = dimFromPicks0(d, sel, at, m);
+  return n ? bindAnchors(d.views, n) : n;
+}
+function dimFromPicks0(d: Pick<DrawingResult, "views">, sel: DimSel[], at: Vec2, m: DimModes): NewDim | null {
   const [s1, s2] = sel;
   if (!s1) return null;
   const view = s1.view;
@@ -4897,25 +4903,27 @@ function resolveCircle(ents: ViewEnt[], c: Vec2, r: number): number | null {
  * když geometrie zmizí nebo ji nelze určit jednoznačně, vrátí stav „lost“ (kóta se kreslí podle uložených údajů a v seznamu je označená).
  * Kóta dvou bodů se váže jen na souřadnice pohledu (jako dosud). Chybí-li pohled na listu, stav je „noView“.
  */
-export function resolveDim(views: PlacedView[], a: DimAnn): { a: DimAnn; status: DimStatus } {
-  if (a.view === "sheet") return { a, status: "ok" };
-  const v = views.find((x) => x.key === a.view);
-  if (!v) return { a, status: "noView" };
-  if (!v.ents) return { a, status: "ok" };
+export function resolveDim(views: PlacedView[], a0: DimAnn): { a: DimAnn; status: DimStatus } {
+  if (a0.view === "sheet") return { a: a0, status: "ok" };
+  const v = views.find((x) => x.key === a0.view);
+  if (!v) return { a: a0, status: "noView" };
+  if (!v.ents) return { a: a0, status: "ok" };
+  // R15b (vlna 24 kolo 6): bod na středu díry / válce jde s prvkem (posunutá díra = nová hodnota, ne osiřelá kóta)
+  const a = followAnchors(v, a0);
   if (isRadialDim(a)) {
     const r = resolveCircle(v.ents, a.c, a.r);
-    return r == null ? { a, status: "lost" } : { a: r === a.r ? a : { ...a, r }, status: "ok" };
+    return r == null ? { a: a0, status: "lost" } : { a: r === a.r ? a : { ...a, r }, status: "ok" };
   }
   if (a.kind === "angle") {
     // rameno na ose válce / kužele (osa šikmé díry – M1-18): osa pohledu, není-li to hrana
     const axes = axisEnts(v);
     const l1 = resolveLine(v.ents, a.a, a.b) ?? resolveLine(axes, a.a, a.b);
     const l2 = resolveLine(v.ents, a.a2, a.b2) ?? resolveLine(axes, a.a2, a.b2);
-    return l1 && l2 ? { a: { ...a, a: l1[0], b: l1[1], a2: l2[0], b2: l2[1] }, status: "ok" } : { a, status: "lost" };
+    return l1 && l2 ? { a: { ...a, a: l1[0], b: l1[1], a2: l2[0], b2: l2[1] }, status: "ok" } : { a: a0, status: "lost" };
   }
   if (a.edge) {
     const l = resolveLine(v.ents, a.a, a.b);
-    return l ? { a: { ...a, a: l[0], b: l[1] }, status: "ok" } : { a, status: "lost" };
+    return l ? { a: { ...a, a: l[0], b: l[1] }, status: "ok" } : { a: a0, status: "lost" };
   }
   return { a, status: "ok" };
 }

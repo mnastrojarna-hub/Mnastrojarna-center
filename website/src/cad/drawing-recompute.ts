@@ -105,6 +105,8 @@ export function recomputeSheet(s: DrawingDoc, views: PlacedView[], id: ModelId, 
 /** „a3 Ø10 H7 → Ø12 H7“ – kóta s hodnotou před a po přepočtu */
 export function settledText(x: DimAttach, views?: PlacedView[]): string {
   const now = views ? dimValue(views, settleDim(views, x.ann)) : x.now;
+  // R15b (kolo 6): kóta, která jen jde s posunutým prvkem (stejná hodnota), není „nová hodnota“
+  if (dimLabel(x.ann, now) === dimLabel(x.ann, x.was)) return tr("{0} {1} (jde s prvkem, hodnota beze změny)", shortId(x.index), dimLabel(x.ann, x.was));
   return `${shortId(x.index)} ${dimLabel(x.ann, x.was)} → ${dimLabel(x.ann, now)}`;
 }
 
@@ -112,11 +114,15 @@ export function settledText(x: DimAttach, views?: PlacedView[]): string {
 export const orphanLabel = (x: DimAttach, o?: Parameters<typeof annViewName>[1]): string => `${shortId(x.index)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
 
 /** text osiřelých kót s radou (null = žádné) */
-export function orphanText(list: readonly DimAttach[], o?: Parameters<typeof annViewName>[1]): string | null {
-  if (!list.length) return null;
+export function orphanText(all: readonly DimAttach[], o?: Parameters<typeof annViewName>[1]): string | null {
+  // R4O1-19 (kolo 6): úhlová kóta, jejíž rameno neleželo na hraně ani ose už při vložení, není „osiřelá po změně modelu“
+  const free = all.filter((x) => x.why === "unbound");
+  const list = all.filter((x) => x.why !== "unbound");
+  const freeText = free.length ? tr("kóty bez vazby na model ({0}): {1} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil), úhel nepochází z modelu – vložte kótu znovu mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {2}) nebo ji smažte (výkres smazat {2})", free.length, free.slice(0, 6).map((x) => orphanLabel(x, o)).join(", "), shortId(free[0].index)) : null;
+  if (!list.length) return freeText;
   const items = list.slice(0, 6).map((x) => orphanLabel(x, o)).join(", ") + (list.length > 6 ? tr(" a dalších {0}", list.length - 6) : "");
   const id = shortId(list[0].index);
-  return tr("osiřelé kóty ({0}): {1} – geometrie, ke které se kóta váže, po změně modelu zanikla; kóta zůstává (nesmaže se tiše) – připojte ji jinam (výkres kóta … místo {2}; v okně výkresu „Připojit jinam“) nebo smažte (výkres smazat {2})", list.length, items, id);
+  return (freeText ? freeText + "; " : "") + tr("osiřelé kóty ({0}): {1} – geometrie, ke které se kóta váže, po změně modelu zanikla; kóta zůstává (nesmaže se tiše) – připojte ji jinam (výkres kóta … místo {2}; v okně výkresu „Připojit jinam“) nebo smažte (výkres smazat {2})", list.length, items, id);
 }
 
 /** co přepočet listu změní: kóty přichycené ke změněné geometrii (nová hodnota) a osiřelé kóty (geometrie zanikla) */
