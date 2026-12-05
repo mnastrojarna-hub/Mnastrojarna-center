@@ -109,6 +109,8 @@ export type DrawingMeta = {
    * značku středu ani nejsou položkou kontroly R16 (svar určuje značka ISO 2553, ne kóty ke středu převýšení)
    */
   weldArcs?: { p: Vec3; dir: Vec3; r: number }[];
+  /** díl s pružinou (prvky spring.*, REG4-2-2): oblouky oček / háků určuje tabulka pružiny EN ISO 2162-2 – kontrola R16 je nebere */
+  springPart?: boolean;
   /** údaje pružin z tabulky (drawing-springtable.ts – `springDrawTables`), kreslí se při volbě springTable
    *  (pole `springs` níže jsou osy drátu zjednodušených pružin ISO 2162-1 – jiná věc) */
   springData?: SpringDrawTable[];
@@ -313,7 +315,7 @@ export const defaultDrawingOptions: DrawingOptions = {
 };
 
 /** Umístění pohledu na listu (pro mapování kliknutí → souřadnice pohledu a zpět). */
-export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true; /** osy válců a kuželů ležící v rovině pohledu (souřadnice pohledu, čerchované osy listu): rameno úhlové kóty – úhel osy šikmé díry / kužele (M1-18) */ axes?: [Vec2, Vec2][]; /** šipky pomocných pohledů v tomto pohledu (hrot → písmeno, souřadnice pohledu) – úhlová kóta se jim vyhne */ arrows?: [Vec2, Vec2][]; /** oblouky svarového kovu v pohledu (střed, poloměr – souřadnice pohledu): určuje je značka svaru, značky středu a kontrola R16 je neberou */ weld?: { c: Vec2; r: number }[] };
+export type PlacedView = { key: string; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true; /** osy válců a kuželů ležící v rovině pohledu (souřadnice pohledu, čerchované osy listu): rameno úhlové kóty – úhel osy šikmé díry / kužele (M1-18) */ axes?: [Vec2, Vec2][]; /** šipky pomocných pohledů v tomto pohledu (hrot → písmeno, souřadnice pohledu) – úhlová kóta se jim vyhne */ arrows?: [Vec2, Vec2][]; /** oblouky svarového kovu v pohledu (střed, poloměr – souřadnice pohledu): určuje je značka svaru, značky středu a kontrola R16 je neberou */ weld?: { c: Vec2; r: number }[]; /** díl s pružinou: oblouky oček / háků určuje tabulka pružiny – kontrola R16 je nebere (REG4-2-2) */ spring?: true };
 
 export type DrawingResult = {
   sheet: { name: SheetName; w: number; h: number };
@@ -2654,7 +2656,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
 
   return {
     sheet: { name: sheet, w: SW, h: SH },
-    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(p.axes?.length ? { axes: p.axes } : {}), ...(p.arrows?.length ? { arrows: p.arrows } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}) })),
+    views: [...placed.values()].map((p) => ({ key: p.key, px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(p.axes?.length ? { axes: p.axes } : {}), ...(p.arrows?.length ? { arrows: p.arrows } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}), ...(meta.springPart ? { spring: true as const } : {}) })),
     scale: scaleLabel(scale),
     scaleValue: scale,
     polys,

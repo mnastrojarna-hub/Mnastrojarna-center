@@ -27,7 +27,7 @@ import { primHoles } from "./drawing-prim";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
-import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchPlane, type Vec2, type Vec3 } from "./types";
+import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
 
 export type SmartReport = {
   /** druh dílu podle geometrie */
@@ -318,6 +318,20 @@ function onVisibleLine(v: PV, p: Vec2, tol = 0.02): boolean {
     const l2 = dx * dx + dy * dy;
     const u = l2 > 0 ? Math.max(0, Math.min(1, ((p[0] - e.a[0]) * dx + (p[1] - e.a[1]) * dy) / l2)) : 0;
     return Math.hypot(e.a[0] + u * dx - p[0], e.a[1] + u * dy - p[1]) <= tol;
+  });
+}
+/** R4O1-16: obrys vysunuté skici je v pohledu `v` vidět – kružnice viditelná, u obdélníku / drážky střed některé rovné strany na viditelné hraně */
+function outlineVisible(v: PV, sk: Extract<Feature, { type: "sketch" }>, ents: readonly SketchEntity[]): boolean {
+  return ents.some((e) => {
+    if (e.type === "circle") return visibleArc(v, P(v, sketchPoint(sk.plane, e.cx, e.cy)), e.r);
+    if (e.type !== "rect" && e.type !== "slot") return false;
+    const w = e.type === "rect" ? e.w : e.length;
+    const h = e.type === "rect" ? e.h : e.width;
+    const a = ((e.angle ?? 0) * Math.PI) / 180;
+    const [ca, sa] = [Math.cos(a), Math.sin(a)];
+    // středy stran (u drážky jen dlouhé strany – konce jsou oblouky)
+    const mids: [number, number][] = [[0, h / 2], [0, -h / 2], ...(e.type === "rect" ? ([[w / 2, 0], [-w / 2, 0]] as [number, number][]) : [])];
+    return mids.some(([du, dw]) => onVisibleLine(v, P(v, sketchPoint(sk.plane, e.cx + du * ca - dw * sa, e.cy + du * sa + dw * ca))));
   });
 }
 function hiddenArc(v: PV, c: Vec2, rad: number, tol = 0.02): boolean {
@@ -1260,8 +1274,12 @@ function extrudeDims(c: Ctx) {
     const sk = feats.find((x): x is Extract<Feature, { type: "sketch" }> => x.type === "sketch" && x.id === f.sketchId);
     if (!sk) continue;
     const n = planeNormal(sk.plane);
-    const v = viewAlong(c, n).sort(byOrder)[0];
     const solid = sk.entities.filter((e) => !e.construction);
+    // R4O1-16: kapsa / výstupek z jedné strany – pohled, kde je obrys prvku vidět (viditelné hrany), ne čárkovaný (kapsa zespodu
+    // v pohledu shora, když list má pohled spodní – „↧8“ tam svádí měřit hloubku od horní plochy); obrys vidět v obou (průchozí
+    // okno) nebo v žádném → první pohled podle pořadí jako dřív
+    const along = viewAlong(c, n).sort(byOrder);
+    const v = along.find((x) => outlineVisible(x, sk, solid)) ?? along[0];
     // co Chytré kóty u vysunutí neokótují, řeknou (Kontrola kót pak nechybí beze stopy)
     if (!v) {
       if (solid.length) c.skipped.push(sk.plane.kind === "custom" && !VIEW_KEYS.some((k) => Math.abs(Math.abs(dot(camOf(k, c.rot).d, n)) - 1) < 1e-6) ? tr("{0}: skica ve šikmé rovině – kótujte obrys v pomocném pohledu kolmém na rovinu skici (výkres pohled pomocný směr {1}) ručně", f.name, n.map((x) => fmtDim(Math.round(x * 1000) / 1000)).join(" ")) : tr("{0}: chybí pohled ve směru vysunutí – zapněte pohled {1}", f.name, missingViewsAlong(c, n).join(" / ") || "—"));
