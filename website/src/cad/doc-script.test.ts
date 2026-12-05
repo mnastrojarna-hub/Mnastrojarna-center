@@ -308,10 +308,11 @@ describe("výkresy", () => {
     // list 2 s prázdným razítkem: „výkres list nový“ by převzal razítko listu 1 – skript zděděná pole vyprázdní (vlna E)
     expect(l).toContain('výkres razítko číslo="" kreslil="" datum="" drsnost="" nepředepsané="" hrany=""');
     const cmds = reparse(r.text).ops.filter((o) => o.k === "drawingCmd").map((o) => (o as { cmd: { k: string } }).cmd.k);
-    expect(cmds).toEqual(["set", "title", "dim", "sheet", "set", "title", "dim"]);
+    // „views“ = `výkres hlavička žádná` u prvního listu výkresu (vlna 24, kolo 7 – RES6-R4O2-2: bez výchozí šablony čtenáře)
+    expect(cmds).toEqual(["set", "views", "title", "dim", "sheet", "set", "title", "dim"]);
     // pro německé / anglické rozhraní navíc přejmenování prvního listu („List 1“ by se tam jmenoval „Blatt 1“ / „Sheet 1“)
     expect(body(docToScript(d, { lang: "de" }).text)).toContain('zeichnung blatt umbenennen "List 1"');
-    expect(reparse(docToScript(d, { lang: "de" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(8);
-    expect(reparse(docToScript(d, { lang: "en" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(8);
+    expect(reparse(docToScript(d, { lang: "de" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(9);
+    expect(reparse(docToScript(d, { lang: "en" }).text).ops.filter((o) => o.k === "drawingCmd").length).toBe(9);
   });
 });

@@ -58,6 +58,24 @@ export function applyTemplate(meta: Record<string, unknown>, rec: TitleTemplateR
   meta.titleTpl = rec.name;
 }
 
+/**
+ * Odebere z údajů listu pojmenovanou šablonu hlavičky (`výkres hlavička žádná`, vlna 24, kolo 7): pole, která šablona `rec`
+ * nastavila, druh razítka, logo a tabulku nepředepsaných tolerancí vrátí na hodnoty nového listu bez šablony (`base` –
+ * drawing-agent.ts newSheetTitle), smaže `titleTpl`. Šablona, kterou list jmenuje, ale už neexistuje (`rec` = null): jen druh,
+ * logo a název šablony. Mění `meta`.
+ */
+export function removeTemplate(meta: Record<string, unknown>, rec: TitleTemplateRec | null, base: Record<string, unknown>): void {
+  const reset = (k: string) => {
+    if (base[k] !== undefined) meta[k] = base[k];
+    else delete meta[k];
+  };
+  reset("template");
+  reset("logo");
+  for (const k of TEMPLATE_FIELDS) if (rec?.fields?.[k] !== undefined) reset(k);
+  if (rec?.tolTable?.length || rec?.fields?.tolerance !== undefined) reset("tolTable");
+  delete meta.titleTpl;
+}
+
 /** šablony z Nastavení (v CLI jen v paměti běhu) */
 export const settingsTemplates = (): TitleTemplateRec[] => loadSettings().titleTemplates ?? [];
 
