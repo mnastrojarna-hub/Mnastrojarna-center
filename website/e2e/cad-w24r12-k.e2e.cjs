@@ -102,8 +102,8 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3799').replace(/\/$/, ''
     const failed = await p.locator('[data-dim-failed-item]').allInnerTexts();
     ok((await dc().getAttribute('data-dim-incomplete')) === '0' && /^(\d+)\/\1$/.test(sz) && /^(\d+)\/\1$/.test(ps), `„Doplnit vše“ → velikosti ${sz}, polohy ${ps}${failed.length ? ' (nedoplněno: ' + failed.join(' | ') + ')' : ''}`);
     ok((await sbRow().getAttribute('data-dim-status')) === 'ok', 'položka setbacku ✓ (ok)');
-    const rowText = await sbRow().innerText();
-    ok(/určeno parametrem setback/.test(rowText), `plochy přechodů „určeno parametrem setback“: ${rowText.trim().slice(0, 160)}`);
+    const rowTitle = await sbRow().locator('span[title]').first().getAttribute('title');
+    ok(/určeno parametrem setback/.test(rowTitle ?? ''), `plochy přechodů „určeno parametrem setback“: ${rowTitle ?? '(chybí)'}`);
     const anns = await sheetAnns();
     ok(anns.some((a) => a.type === 'callout' && (a.lines || []).join(' ') === 'setback 6'), `na listu je popis „setback 6“ (${anns.filter((a) => a.type === 'callout').map((a) => (a.lines || []).join(' ')).join(' · ')})`);
     const svg = await p.locator('[data-sheet]').first().innerText().catch(() => '');

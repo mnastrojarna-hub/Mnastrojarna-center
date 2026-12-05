@@ -49,7 +49,8 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
     'výkres revize A "první vydání"',
   ].join('\n'));
   fs.writeFileSync(S + 'log1.txt', log1);
-  ok(!/^✗/m.test(log1), 'díl + výkres + značky bez chyb' + (first(log1, /^✗.*$/m) ? ' – ' + first(log1, /^✗.*$/m) : ''));
+  const initialErrors = log1.split('\n').filter((line) => line.startsWith('✗'));
+  ok(initialErrors.length === 1 && /ručně přepsaná hodnota kóty.*R13.*„\(100\)“/.test(initialErrors[0]), 'R13: jediný nález listu je ručně přepsaná hodnota pomocné kóty');
   ok(/→ značka drsnost Ra 1,6 → kóta Ø40( skrz)? \(horní, a\d+\) · a\d+/.test(log1), 'výkres značka drsnost Ra 1,6 na Ø40 → kóta Ø40 v horním pohledu');
   ok(/→ značka geometrická tolerance Kolmost 0,02 A → kóta Ø40( skrz)? \(horní, a\d+\)/.test(log1), 'výkres značka tolerance kolmost 0,02 A na Ø40');
   ok(/→ značka základna A → přední \[0; 0\] – (bod geometrie|hrana)/.test(log1), 'základna A v bodě předního pohledu (přichycená ke geometrii)');
@@ -59,6 +60,12 @@ const first = (log, re) => (re.exec(log) || [])[0] || '';
   ok(/→ revize A .* „první vydání“/.test(log1), 'výkres revize A');
   const doc1 = await p.evaluate(() => window.mncad.getDocument());
   ok(doc1.props?.number === 'MN-1' && doc1.props?.author === 'AI' && doc1.materialName === 'ČSN 11 523', 'číslo / kreslil do vlastností dokumentu, materiál do označení materiálu');
+
+  // R13: na výrobním listu zachovej pomocnou kótu, hodnotu však odvoď z geometrie.
+  const referenceDimId = /kóta \(100\) \(přední, vodorovně, hrana\) · (a\d+)/.exec(log1)?.[1];
+  if (!referenceDimId) throw new Error('Ruční kóta v protokolu nemá ID');
+  const referenceLog = await run(`výkres upravit ${referenceDimId} text="" pomocná=ano`);
+  ok(/✓ upraveno a\d+/.test(referenceLog) && !/^✗/m.test(referenceLog), 'pomocná kóta převezme hodnotu z geometrie');
 
   // ── 2. druhý list, stav všech listů (id, souřadnice, razítko) ──
   // vlna 24 (R8): i druhý list agenta musí být dokótovaný celý – jen přední pohled Ø40 skrz ani polohu Y díry neukáže, proto
