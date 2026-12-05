@@ -931,6 +931,7 @@ export async function runDynamic(
       if (clashes.stats) {
         const a = (timing.clash ??= { pairs: 0, culled: 0, exact: 0, reused: 0, undetermined: 0 });
         for (const k2 of ["pairs", "culled", "exact", "reused", "undetermined"] as const) a[k2] += clashes.stats[k2] ?? 0;
+        if (clashes.stats.meshed) a.meshed = (a.meshed ?? 0) + clashes.stats.meshed;
       }
       row.clashes = clashes.map((c) => ({ ...c })); // i cesty listů (podsestavy), místo a třída (vlna 22, bod 5)
       const hit = row.clashes.find((c) => isFault(c.cls)); // první SKUTEČNÁ kolize
