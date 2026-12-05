@@ -923,7 +923,7 @@ export async function runDynamic(
       for (const s of springNow) if (row.springs[s.id]) row.springs[s.id] = { ...row.springs[s.id], force: s.force };
     }
     let collideMs = 0;
-    if (study.collisions && opts.collide && (row.i % clashEvery === 0 || row.i === frameCount - 1)) {
+    if (row.status !== "invalid" && study.collisions && opts.collide && (row.i % clashEvery === 0 || row.i === frameCount - 1)) {
       const tc = now();
       const clashes = await opts.collide(poseDoc(doc, place, row.springs));
       collideMs = now() - tc;

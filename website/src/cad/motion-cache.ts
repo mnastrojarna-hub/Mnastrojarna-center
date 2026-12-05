@@ -17,7 +17,7 @@
  */
 import { flattenAssembly, MAX_DEPTH } from "./assembly";
 import { stepHasFault } from "./clash-report";
-import { betweenFaultCount, clearanceBelowCount, clearanceStatusText } from "./clearance-report";
+import { betweenFaultCount, clearanceBelowCount, clearanceStatusText, invalidMotionSteps, motionCoverageWarning } from "./clearance-report";
 import { tr } from "./i18n";
 import { inStepsWord, motionMotorNotes, stepsWord, type MotionResult } from "./motion";
 import { clearanceOf } from "./motion-clearance";
@@ -298,7 +298,7 @@ export function motionVerdict(res: MotionResult, d: CadDoc): { state: MotionVerd
   const mid = betweenFaultCount(res, d); // průnik nalezený zjemněním mezi kroky (vlna 22, bod 6) = také kolize
   // sledovaná vůle pod limitem (⚠ clash.clearance) = upozornění – dřív `motion=ok`, i když text stavu ⚠ vůle měl (vlna 22, bod 6)
   const below = clearanceBelowCount(res);
-  const state: MotionVerdict = res.conflictSteps ? "conflict" : hit || mid ? "clash" : notes || below ? "warn" : !res.collisionsChecked ? "mates-ok" : "ok";
+  const state: MotionVerdict = res.conflictSteps || invalidMotionSteps(res).length ? "conflict" : hit || mid ? "clash" : notes || below ? "warn" : !res.collisionsChecked ? "mates-ok" : "ok";
   return { state, hit, notes };
 }
 
@@ -323,8 +323,10 @@ export function motionStatusOf(store: MotionStore, key: string, d: CadDoc): Moti
   // kolize nalezené zjemněním MEZI kroky (vlna 22, bod 6) – jinak by `stav` hlásil „bez průniku“ při průchodu mezi kroky
   const mid = betweenFaultCount(r, d);
   const other = !v.hit && !mid && r.steps.some((x) => x.clashes?.length);
-  const mates = r.conflictSteps ? tr("nesplněné vazby {0}", inStepsWord(r.conflictSteps)) : tr("vazby splněny");
-  const clash = !r.collisionsChecked ? tr("kolize nekontrolovány") : v.hit ? tr("průnik těles {0}", inStepsWord(v.hit)) : mid ? tr("průnik těles mezi kroky ({0}×, nalezeno zjemněním)", mid) : other ? tr("bez skutečné kolize v kontrolovaných krocích (jen šroub v závitu, dotyk nebo pracovní kontakt)") : tr("bez průniku těles v kontrolovaných krocích");
+  const invalid = invalidMotionSteps(r);
+  const unresolved = r.conflictSteps || invalid.length;
+  const mates = unresolved ? tr("nesplněné vazby {0}", inStepsWord(unresolved)) : tr("vazby splněny");
+  const clash = !r.collisionsChecked ? tr("kolize nekontrolovány") : v.hit ? tr("průnik těles {0}", inStepsWord(v.hit)) : mid ? tr("průnik těles mezi kroky ({0}×, nalezeno zjemněním)", mid) : invalid.length ? motionCoverageWarning(invalid) : other ? tr("bez skutečné kolize v kontrolovaných krocích (jen šroub v závitu, dotyk nebo pracovní kontakt)") : tr("bez průniku těles v kontrolovaných krocích");
   // vůle (bod 6; bez sledované vůle u „bez průniku“ výslovně „vůle nekontrolována“ – nulový průnik není provozní vůle), stav výrobku (bod 4)
   const clrText = clearanceStatusText(r, d) || (r.collisionsChecked && !v.hit && !mid && !clearanceOf(r).clearance ? tr("vůle nekontrolována") : "");
   const clr = [clrText, processStatusText(r, d)].filter(Boolean).join(", ");

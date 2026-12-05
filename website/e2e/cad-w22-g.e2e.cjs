@@ -330,12 +330,16 @@ const start = async (p, url) => {
     g.on('pageerror', (e) => errs.push(e.message));
     g.on('dialog', (d) => d.dismiss().catch(() => {}));
     await start(g, BASE + '/cad');
-    const menuExport = async (name) => {
+    const menuExport = async (name, blocked = false) => {
       await g.getByRole('button', { name: 'Soubor', exact: true }).click();
       await g.waitForTimeout(400);
-      const [d] = await Promise.all([g.waitForEvent('download', { timeout: 120000 }), g.getByRole('button', { name }).first().click()]);
+      const downloads = [];
+      const onDownload = (d) => downloads.push(d);
+      if (blocked) g.on('download', onDownload);
+      const [d] = await Promise.all([blocked ? Promise.resolve(null) : g.waitForEvent('download', { timeout: 120000 }), g.getByRole('button', { name }).first().click()]);
       await g.waitForSelector('[data-export-check][data-export-format]', { timeout: 120000 });
-      return { file: d.suggestedFilename(), level: await g.locator('[data-export-check][data-export-format]').getAttribute('data-export-check'), text: ((await g.locator('[data-export-check][data-export-format]').innerText()) || '').replace(/×\s*$/, '').trim() };
+      if (blocked) g.off('download', onDownload);
+      return { file: d?.suggestedFilename(), downloads: downloads.length, level: await g.locator('[data-export-check][data-export-format]').getAttribute('data-export-check'), text: ((await g.locator('[data-export-check][data-export-format]').innerText()) || '').replace(/×\s*$/, '').trim() };
     };
     await g.evaluate((t) => window.mncad.run(t), SHELL);
     await g.waitForFunction(() => document.querySelectorAll('[data-feature-row]').length >= 7 && ![...document.querySelectorAll('[data-feature-row]')].some((r) => r.getAttribute('data-feature-state') === 'pending'), null, { timeout: 120000 });
@@ -389,8 +393,8 @@ const start = async (p, url) => {
     await g.evaluate(() => window.mncad.idle());
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
-    const gr = await menuExport(/STEP AP214 \(\.step\)/);
-    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP poškozeného souboru → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
+    const gr = await menuExport(/STEP AP214 \(\.step\)/, true);
+    ok(gr.level === 'error' && gr.downloads === 0 && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP poškozeného souboru → ✗ bez stažení: ' + gr.text.slice(0, 140));
     await g.screenshot({ path: S + 'w22g-22a-export-reload.png' });
     // 7d) 22i / 22c (kolo 7): „✓ výkres PDF“ nad ⚠ listu – zápis výkresu s nálezem listu je ℹ „zapsáno, nálezy níže“ (prohlížeč =
     //     CLI); řádek `přísně` = přísný úsek: soubor výkresu s nálezem se nezapíše (žádný F, files=0), čistý list je ✓

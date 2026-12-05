@@ -19,7 +19,7 @@ import { levelLine, levelOf, studyMode, type LevelInfo, type StudyMode } from ".
 import { condMet, condValue, crossTime, phaseFindings, phaseLines, phaseProblems, type CondProbe, type MotionEvent, type PhaseRun } from "./motion-phases";
 import { groupLines, rigidMotionGroups } from "./motion-groups";
 import { devText, eqResidual, freeLimits, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
-import type { PoseAt } from "./motion-clearance";
+import { clearanceOf, type PoseAt } from "./motion-clearance";
 import { clearanceCsvCells, clearanceCsvHead, clearanceSummaryLines } from "./clearance-report";
 import { processCsvCells, processCsvHead } from "./motion-process";
 import type { CadDoc, Mate, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
@@ -728,7 +728,7 @@ export async function runMotion(
     // pružiny: délka sleduje vzdálenost dosedacích ploch v poloze kroku (kolize pak s pružinou v této délce)
     if (hasSprings) row.springs = springSteps(poseDoc(doc, place), g);
     let collideMs = 0;
-    if (study.collisions && opts.collide) {
+    if (row.status !== "invalid" && study.collisions && opts.collide) {
       const tc = now();
       const clashes = await opts.collide(poseDoc(doc, place, row.springs));
       collideMs = now() - tc;
@@ -900,18 +900,36 @@ export function motionCsv(res: MotionResult, doc: CadDoc): string {
     if (procHead.length) row.push(...processCsvCells(res, k));
     return row.map(esc).join(";");
   });
-  // B111 (vlna 24): kolize nalezené spojitou kontrolou MEZI kroky – vlastní řádek události (zlomek kroku, čas, motory, dvojice),
-  // zařazený podle času; polohy komponent v mezipoloze se neukládají (prázdné buňky). Dřív CSV nález vynechalo úplně.
-  const hits = res.collisionsChecked ? ((res as MotionResult & { between?: { k0: number; k1: number; pos: number; t: number; motors: number[]; a: string; b: string; clashes: MotionCollision[] }[] }).between ?? []) : [];
-  const ev = hits.map((h) => {
-    const row = [num(h.pos, 6), num(h.t, 6), ...res.motors.map((_, j) => (h.motors[j] !== undefined ? num(h.motors[j], 6) : ""))];
+  // B111 / AS-527: kolize a změřená minima vůle mezi kroky dostanou řádek ve skutečném čase události.
+  const { clearance, between } = clearanceOf(res);
+  const hits = res.collisionsChecked ? between ?? [] : [];
+  const events = hits.map((h) => {
+    const cell = clashCsvCell(doc, { i: h.pos, t: h.t, motors: h.motors, clashes: h.clashes });
+    const clash = tr("{0} – mezi kroky {1} a {2} (spojitá kontrola)", cell || `${leafLabel(doc, [h.a])} × ${leafLabel(doc, [h.b])}`, h.k0, h.k1);
+    return { pos: h.pos, t: h.t, motors: h.motors, clash, clear: Array<string>(clrHead.length).fill("") };
+  });
+  for (const [i, pair] of (clearance?.pairs ?? []).slice(0, clrHead.length).entries()) {
+    const m = pair.min;
+    if (!m?.between || !m.exact) continue;
+    const samePose = events.filter((e) => Math.abs(e.pos - m.pos) < 1e-9 && Math.abs(e.t - m.t) < 1e-9);
+    if (samePose.length) {
+      for (const e of samePose) e.clear[i] = num(m.d, 6);
+      continue;
+    }
+    const clear = Array<string>(clrHead.length).fill("");
+    clear[i] = num(m.d, 6);
+    events.push({ pos: m.pos, t: m.t, motors: m.motors, clash: tr("nekontrolováno"), clear });
+  }
+  const ev = events.map((e) => {
+    const row = [num(e.pos, 6), num(e.t, 6), ...res.motors.map((_, j) => (e.motors[j] !== undefined ? num(e.motors[j], 6) : ""))];
     for (let k = 0; k < res.comps.length * 6; k++) row.push("");
     if (hasTrace) row.push("", "", "");
-    const cell = clashCsvCell(doc, { i: h.pos, t: h.t, motors: h.motors, clashes: h.clashes });
-    row.push(tr("{0} – mezi kroky {1} a {2} (spojitá kontrola)", cell || `${leafLabel(doc, [h.a])} × ${leafLabel(doc, [h.b])}`, h.k0, h.k1));
+    if (res.collisionsChecked) row.push(e.clash);
     row.push("");
-    for (let k = 0; k < springIds.length * 2 + clrHead.length + procHead.length; k++) row.push("");
-    return { t: h.t, line: row.map(esc).join(";") };
+    for (let k = 0; k < springIds.length * 2; k++) row.push("");
+    row.push(...e.clear);
+    for (let k = 0; k < procHead.length; k++) row.push("");
+    return { t: e.t, line: row.map(esc).join(";") };
   });
   const all = [...res.steps.map((s, k) => ({ t: s.t, line: lines[k] })), ...ev].sort((a, b) => a.t - b.t).map((x) => x.line);
   return "﻿" + [head.map(esc).join(";"), ...all].join("\r\n") + "\r\n";

@@ -18,9 +18,9 @@ import { entryCounts } from "../clash-report";
 import { docHasContent } from "../draft/doc";
 import { featureCounts } from "../feature-levels";
 import { tr } from "../i18n";
-import type { BuildResult, CadDoc } from "../types";
+import type { CadDoc } from "../types";
 import { MATERIALS } from "@/lib/mesh-metrics";
-import { checkKernelGeneration } from "./asm-env";
+import { cachedPartBuild } from "./asm-env";
 import { asmStatus } from "./asm-status";
 import { codeEntry, featureWarnCode, type Code, type CodeEntryInit } from "./codes";
 import { validityOf } from "./validity-store";
@@ -143,7 +143,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
     return { summary: s, built: false };
   }
   try {
-    const res = (o.cached && ws ? cachedPart(ws, kernel, d) : null) ?? (await kernel.build(d));
+    const res = (o.cached && ws ? cachedPartBuild(ws, kernel, d) : null) ?? (await kernel.build(d));
     const names = new Map(d.features.map((f) => [f.id, f.name]));
     // výsledek prvku, který už ohlásil běh skriptu (s řádkem prvku), se ze závěrečné stavby neopakuje
     const seen = new Set(rb.entries.map((e) => `${e.code}\u0000${e.doc ?? ""}\u0000${e.text}`));
@@ -206,15 +206,6 @@ function markStale(s: DocSummary, ws: Workspace, key: string, d: CadDoc): void {
   // + vydané listy a záznamy exportů ze starší revize modelu (`drawing`, `export` – vlna 22, bod 20, cad/doc-outputs.ts)
   const stale = [...staleResults(ws, key, d), ...staleOutputKinds(d)];
   if (stale.length) s.stale = stale;
-}
-
-/**
- * výsledek dílu z mezipaměti dílů sestavy (klíč jako RunVerifier / `vložit`: `sourceKey` dílu) – jen pro tutéž generaci
- * jádra (po restartu se mezipaměť vyprázdní a díl se postaví)
- */
-function cachedPart(ws: Workspace, kernel: EngineHost["kernel"], d: CadDoc): BuildResult | null {
-  checkKernelGeneration(ws, kernel);
-  return ws.asm.cache.get(sourceKey({ kind: "part", doc: { ...d, kind: "part" } })) ?? null;
 }
 
 /**

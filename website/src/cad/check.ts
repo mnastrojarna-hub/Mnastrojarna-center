@@ -224,7 +224,9 @@ export type ExactBySolid = Omit<ExactCheck, "valid"> & { valid: boolean | null; 
  */
 export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactBySolid {
   const t0 = Date.now();
-  const sh = shape as unknown as { faces: { wrapped: unknown }[]; edges: { wrapped: unknown }[] };
+  type Subshape = { wrapped: unknown; delete(): void };
+  type IndexedShape = { faces: Subshape[]; edges: Subshape[] };
+  const sh = shape as unknown as IndexedShape;
   const list: r.AnyShape[] = (shape as unknown as { solids?: r.AnyShape[] }).solids ?? [];
   let faces = 0;
   let badFaces = 0;
@@ -232,42 +234,53 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
   let skipped = 0;
   let skippedFaces = 0;
   let anyBad = false;
-  const badF: unknown[] = [];
-  const badE: unknown[] = [];
-  for (const s of list) {
-    const n = countSub(s, "FACE");
-    faces += n;
-    if (n > perSolid) {
-      skipped++;
-      skippedFaces += n;
-      continue;
-    }
-    checked++;
-    const x = exactCheck(s);
-    if (x.valid) continue;
-    anyBad = true;
-    badFaces += x.badFaces;
-    const ss = s as unknown as { faces: { wrapped: unknown }[]; edges: { wrapped: unknown }[] };
-    for (const i of x.badFaceIds ?? []) badF.push(ss.faces[i - 1]?.wrapped);
-    for (const i of x.badEdgeIds ?? []) badE.push(ss.edges[i - 1]?.wrapped);
-  }
-  const globalIds = (subs: { wrapped: unknown }[], bad: unknown[]) => {
-    const out: number[] = [];
-    for (let i = 0; i < subs.length && out.length < IDS_MAX && bad.length; i++) {
-      const w = subs[i].wrapped as { IsSame(x: unknown): boolean };
-      if (bad.some((b) => b && w.IsSame(b))) out.push(i + 1);
-    }
-    return out;
+  const badF: Subshape[] = [];
+  const badE: Subshape[] = [];
+  const keepBad = (subs: Subshape[], ids: number[], bad: Subshape[]) => {
+    subs.forEach((s, i) => ids.includes(i + 1) ? bad.push(s) : s.delete());
   };
-  let ids: { badFaceIds?: number[]; badEdgeIds?: number[] } = {};
-  if (anyBad) {
+  const globalIds = (subs: Subshape[], bad: Subshape[]) => {
     try {
-      ids = { badFaceIds: globalIds(sh.faces, badF), badEdgeIds: globalIds(sh.edges, badE) };
+      const out: number[] = [];
+      for (let i = 0; i < subs.length && out.length < IDS_MAX && bad.length; i++) {
+        const w = subs[i].wrapped as { IsSame(x: unknown): boolean };
+        if (bad.some((b) => w.IsSame(b.wrapped))) out.push(i + 1);
+      }
+      return out;
+    } finally {
+      subs.forEach((s) => s.delete());
+    }
+  };
+  try {
+    for (const s of list) {
+      const n = countSub(s, "FACE");
+      faces += n;
+      if (n > perSolid) {
+        skipped++;
+        skippedFaces += n;
+        continue;
+      }
+      checked++;
+      const x = exactCheck(s);
+      if (x.valid) continue;
+      anyBad = true;
+      badFaces += x.badFaces;
+      const ss = s as unknown as IndexedShape;
+      if (x.badFaceIds?.length) keepBad(ss.faces, x.badFaceIds, badF);
+      if (x.badEdgeIds?.length) keepBad(ss.edges, x.badEdgeIds, badE);
+    }
+    let ids: { badFaceIds?: number[]; badEdgeIds?: number[] } = {};
+    try {
+      if (anyBad) ids = { badFaceIds: globalIds(sh.faces, badF), badEdgeIds: globalIds(sh.edges, badE) };
     } catch {
       /* bez čísel */
     }
+    return { valid: anyBad ? false : skipped ? null : true, faces, badFaces, ms: Date.now() - t0, checked, skipped, skippedFaces, ...ids };
+  } finally {
+    badF.forEach((s) => s.delete());
+    badE.forEach((s) => s.delete());
+    list.forEach((s) => s.delete());
   }
-  return { valid: anyBad ? false : skipped ? null : true, faces, badFaces, ms: Date.now() - t0, checked, skipped, skippedFaces, ...ids };
 }
 
 export function checkShape(shape: r.AnyShape): ShapeCheck {

@@ -23,7 +23,7 @@ import type { GearData } from "./gears/types";
 import { isSpringExt } from "./springs/registry";
 import { drawnSpringIndices } from "./drawing-doc";
 import { tr } from "./i18n";
-import type { GBox, GCone, GCyl, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
+import type { GBox, GCone, GCyl, GOther, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
 import type { CheckView, DimReq, Facts } from "./dim-complete";
 import { angLabel, angNominal, type AngReq } from "./dim-angles";
 import type { CadDoc, Vec2, Vec3 } from "./types";
@@ -118,6 +118,8 @@ export function withoutFaces(g: PartGeom, sub: readonly PartGeom[]): PartGeom {
   const keyCone = (x: GCone) => [...x.p, ...x.dir, x.r0, x.r1, x.t0, x.t1, x.area];
   const keyTor = (x: GTorus) => [...x.p, ...x.dir, x.R, x.r, x.t, x.area];
   const keyPl = (x: GPlane) => [...x.n, ...x.c, x.area];
+  // plochy mimo rozpoznané druhy (vlna 24, kolo 12): druh, plocha a obálka
+  const keyOt = (x: GOther) => [x.area, ...(x.box ? [...x.box[0], ...x.box[1]] : [])];
   const drop = <T>(xs: readonly T[], others: readonly T[], key: (x: T) => number[]) => {
     const ks = others.map(key);
     return xs.filter((x) => !ks.some((k) => eq(key(x), k)));
@@ -130,6 +132,7 @@ export function withoutFaces(g: PartGeom, sub: readonly PartGeom[]): PartGeom {
     tori: drop(g.tori, all((s) => s.tori), keyTor),
     planes: drop(g.planes, all((s) => s.planes), keyPl),
     otherArea: Math.max(0, g.otherArea - sub.reduce((s, x) => s + x.otherArea, 0)),
+    ...(g.others ? { others: g.others.filter((x) => !all((s) => s.others ?? []).some((y) => y.type === x.type && eq(keyOt(x), keyOt(y)))) } : {}),
   };
 }
 
@@ -162,7 +165,7 @@ export function isEnvelope(c: GCyl, box: readonly [Vec3, Vec3], teeth: readonly 
  * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“). Položkám celkových rozměrů z `hist` napříč
  * osou obalového Ø doplní `coax` (id položky toho Ø – vlna 24, kolo 6).
  */
-export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; helix?: readonly number[]; drafts?: readonly { name: string; a: number }[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; helix?: readonly number[]; drafts?: readonly { name: string; a: number }[]; /** plochy rohových přechodů zaoblení se setbackem (dim-freeform.ts) */ setbackFaces?: Iterable<readonly GOther[]> } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
   const unchecked: string[] = [];
   const holes = historyHoles(hist);
@@ -570,7 +573,11 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const obliqueOther = oblique.filter((f) => !tilted.some((p) => p.face === f));
   if (obliqueOther.length) unchecked.push(tr("šikmé rovinné plochy {0} (úhel a poloha)", facesText(obliqueOther)));
 
-  if (g.otherArea > 1e-6) unchecked.push(tr("plochy volného tvaru (spline, šroubovice) – {0} mm²", fmt(Math.round(g.otherArea))));
+  // rohové přechody zaoblení se setbackem (vlna 24, kolo 12 – INT3-SETBACK-LIST) určuje parametr setback – položka R8
+  // „setback …“ (dim-complete.ts), ne „nezkontrolováno“
+  const sbArea = [...(names.setbackFaces ?? [])].reduce((t, fs) => t + fs.reduce((u, o) => u + o.area, 0), 0);
+  const other = g.otherArea - sbArea;
+  if (other > 1e-6) unchecked.push(tr("plochy volného tvaru (spline, šroubovice) – {0} mm²", fmt(Math.round(other))));
   return { reqs, unchecked };
 }
 

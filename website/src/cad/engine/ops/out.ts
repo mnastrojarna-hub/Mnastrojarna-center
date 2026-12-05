@@ -1,15 +1,15 @@
 /**
  * Výstupy textového skriptu (balík B3; dřív jen v aplikaci – agent-out-host.ts): `uložit`, `export`, `výkres export`,
  * `skica export dxf`, `sdílet`, `odkaz` – stejně v prohlížeči, v CLI i v `mncad serve`. Soubor jde vždy hostiteli
- * (`host.files`, FileSink: prohlížeč = stažení bez dialogu, CLI = `--out`, serve = paměť relace); STEP / BREP se po zápisu
- * znovu načte jádrem a porovná s modelem (řádek F `check=ok|fail`, ⚠/✗ `out.check-failed`); odkaz = řádek O
+ * (`host.files`, FileSink: prohlížeč = stažení bez dialogu, CLI = `--out`, serve = paměť relace); STEP / BREP se před
+ * doručením znovu načte jádrem a porovná s modelem. Neplatný soubor se nedoručí; odkaz = řádek O
  * s `mode=self|store|link` podle skutečného výsledku (engine/share-out.ts). `… base64` = soubor se nezapíše, jeho obsah
  * jde do protokolu (konzole `BASE64 "<soubor>" <bajty>B <data>`, záznam `= … file` s daty v `detail`); `… odkaz` = soubor
  * zašifrovaný v úložišti odkazů, protokol vypíše odkaz na stránku ke stažení (`= … file … url=`, share-file.ts).
  *
  * Konzole prohlížeče dostane tytéž řádky jako dřív (w11, e2e cad-agent-out); stručný protokol záznamy s kódem.
  */
-import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type ExportCheck, type OutCmd, type OutDelivery, type OutDrawingFormat } from "../../agent-out";
+import { fileLogLine, fmtBytes, formatLabel, FORMAT_EXT, outFileName, type OutCmd, type OutDelivery, type OutDrawingFormat } from "../../agent-out";
 import { cadLocale, tr } from "../../i18n";
 import { materialConflictLines } from "../../material-designation";
 import { groupShareCode, SHARE_DEFAULT_DAYS } from "../../share";
@@ -170,7 +170,6 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
     return;
   }
   const strictCheck = checked && !!ctx.strict?.at(ctx.line).on;
-  const hold: { check?: ExportCheck } = {};
   // export jako úloha s fázemi (vlna 22, bod 22h – engine/export-job.ts): přestavba modelu, převod, zápis, kontrola
   // zpětným načtením; pořadí řádků protokolu jako dřív (soubor, pak kontrola); fáze hlásí hostitel (CLI --progress, běh v GUI)
   const t0 = Date.now();
@@ -181,15 +180,11 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
       kernel: ctx.host.kernel,
       phase,
       // nález kontroly zpětným načtením, který zastaví přísný běh: soubor se nezapíše a fáze „zápis“ se neohlásí
-      hold: (check) => {
-        if (check.ok || !stops(check.code ?? "out.check-failed")) return null;
-        hold.check = check;
-        return { out: null };
-      },
+      hold: (check) => !check.ok && stops(check.code ?? "out.check-failed"),
       write: (data) => deliver(ctx, e, { name, mime: OUT_MIME[fmt], data, format: fmt }, tr("export {0}", fmt.toUpperCase()), formatLabel(fmt), cmd.deliver ?? "file", weak),
     },
     // přísný režim: platnost souboru i nad mezí ploch (22c kolo 7 – dřív nad 3000 ploch nezkontrolována ani v přísném běhu)
-    { check: cmd.check !== false, verifyFirst: strictCheck, fullCheck: strictCheck, ...(ms?.parts ? { parts: ms.parts } : {}) },
+    { check: cmd.check !== false, fullCheck: strictCheck, ...(ms?.parts ? { parts: ms.parts } : {}) },
   ).catch((err: unknown) => {
     // neúspěšný / zrušený export zůstane v dokumentu (bod 22h kolo 7 – cad/export-failures.ts): fáze, chyba, revize, čas
     const r = runOf(ctx);
@@ -212,10 +207,16 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
     } else if (pre.level === "warn") e.code("geom.exact-invalid", { args: [d.name, pre.text], indent: "  " });
     else e.code("msg.note", { text: pre.text, indent: "  " });
   };
-  if (hold.check) {
-    const c = hold.check;
+  if (!job.data) {
+    const c = job.check;
+    const code = c.code ?? "out.check-failed";
+    const detail = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
+    const text = stops(code) ? unwritten(detail) : `${detail} – ${tr("soubor nebyl zapsán")}`;
+    const r = runOf(ctx);
+    r.doc = recordExportFailure(r.doc, { format: fmt, file: name, state: "error", phase: "verify", error: failText(text), modelRev: job.modelRev, ms: Date.now() - t0 });
+    r.changed = true;
     prePrint();
-    e.code(c.code ?? "out.check-failed", { text: unwritten(c.line.replace(/^[✓⚠✗ℹ]\s*/, "")), level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
+    e.code(code, { text, level: c.unusable || c.level === "error" ? "error" : "warn" });
     return;
   }
   if (!f) return;

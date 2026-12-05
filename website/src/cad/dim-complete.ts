@@ -25,7 +25,8 @@ import { placementOf } from "./placements";
 import { threadOfFeature } from "./thread-spec";
 import { planeBasis, threadByName, threadLabel, toWorld } from "./defaults";
 import { modelRev } from "./engine/result-key";
-import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, featureNames, holeInBody, hostFrom, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { BAKED_POS, brepMatch, brepRequirements, coaxPcdMatch, facesText, featureNames, holeInBody, hostFrom, replacedByBrep, viewForAxis, type BrepGeom, type BrepRef } from "./dim-brep";
+import { docNoteTexts, setbackFeatures, setbackLabel, setbackPatches, setbackText, shapeByModelNoted, sheetSetbackValues, sheetTextsOf, splitFreeform } from "./dim-freeform";
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import type { PartGeom } from "./drawing-dims-geom";
@@ -141,6 +142,11 @@ export type DimReq = {
   angAlt?: { coords: { k: number; c: number }[]; reqs?: string[] }[];
   /** úhel je určen délkami (R4O1-11) – je-li na listu i úhlová kóta bez závorky, je rozměr předurčen (R18b ⚠) */
   byLengths?: boolean;
+  /**
+   * zaoblení se setbackem (vlna 24, kolo 12 – INT3-SETBACK-LIST): tvar rohových přechodů určuje parametr setback – položku
+   * splní text s hodnotou na listu („12× R3, setback 6“ v popisu zaoblení, poznámka); plochy přechodů tělesa (indexy)
+   */
+  setback?: { values: number[]; radii: number[]; faces: number[] };
 };
 export type DimCompleteResult = {
   items: DimReq[];
@@ -160,6 +166,11 @@ export type DimCompleteResult = {
   overdet?: { item: string; label: string; ann: string }[];
   /** R4O1-16: kóty / popisy na skryté hraně, která je v protilehlém pohledu listu viditelná (⚠): kóta, pohled, protilehlý pohled */
   hidden?: { ann: string; view: string; alt: string }[];
+  /**
+   * obecné plochy volného tvaru, které na listu nic neurčuje (vlna 24, kolo 12 – R21): plochy tělesa, plocha [mm²], na listu
+   * je poznámka „tvar dle 3D modelu“ (`noted`) – bez ní ⚠ otevřený bod a výstup PRACOVNÍ (drawing-dimcheck.ts)
+   */
+  freeform?: { faces: number[]; area: number; noted: boolean };
   tol: {
     /** vyznačené funkční prvky (+ funkční rozměry listu) */
     marked: number;
@@ -1422,6 +1433,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   // R8: s výtahem tělesa určí položky těleso (zaoblení, válce, sražení, polohy rovin a os); z historie zůstanou celkové
   // rozměry, díry po skupinách, polohy odebraných tvarů a závity – velikosti známé jen hodnotou nahradí těleso
   let reqs = hist.reqs;
+  // plochy volného tvaru (vlna 24, kolo 12): rohové přechody setbacku, obecné bez určení (dim-freeform.ts)
+  const split = inp.brep ? splitFreeform(inp.brep, doc) : null;
   if (inp.brep) {
     // E2: odebraný osový kvádr (drážka, kapsa, výřez) – rozměr nástroje oříznutý jen obálkou může být zaniklý úsek
     // (drážka pera na hřídeli: hloubka nad válcem); plochy výsledku určí roviny tělesa (brepRequirements)
@@ -1446,7 +1459,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       return !!dir && !!axisOf(dir) && !holeInBody(brep, q.point, dir, q.hole.r);
     };
     reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
-    const b = brepRequirements(inp.brep, reqs, bbox, featureNames(doc));
+    const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
     hostFrom(reqs, inp.brep, bbox);
     reqs = [...reqs, ...b.reqs];
@@ -1494,6 +1507,28 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
   }
   auxOnly(reqs, facts, auxF);
+  // INT3-SETBACK-LIST (vlna 24, kolo 12): zaoblení se setbackem – hodnota setbacku na listu (text, ne kóta geometrie); plochy
+  // přechodů tělesa „určeno parametrem setback“. Bez výtahu tělesa podle historie (setback ≠ poloměr = záplata rohu)
+  const texts = [...sheetTextsOf(inp.annotations, inp.texts ?? []), ...docNoteTexts(doc)];
+  const sbHave = sheetSetbackValues(texts);
+  for (const sb of setbackFeatures(doc)) {
+    const faces = split ? (split.setback.get(sb.id) ?? []).map((o) => o.face) : null;
+    if (faces ? !faces.length : !setbackPatches(sb)) continue;
+    const ok = sb.values.every((v) => sbHave.some((w) => Math.abs(w - v) <= Math.max(1e-3, 1e-4 * v)));
+    const rTxt = `R${sb.radii.map((r) => fmt(r)).join(", R")}`;
+    reqs.push({
+      id: `setback:${sb.id}`,
+      kind: "size",
+      label: setbackLabel(sb),
+      source: faces?.length ? tr("{0} · plochy přechodů {1} – určeno parametrem setback", sb.name, facesText(faces)) : sb.name,
+      featureId: sb.id,
+      dim: "lin",
+      value: Math.max(...sb.values),
+      setback: { values: sb.values, radii: sb.radii, faces: faces ?? [] },
+      status: ok ? "ok" : "missing",
+      ...(ok ? {} : { why: tr("hodnota setbacku na listu není – popis zaoblení „{0}, {1}“ nebo poznámka (výkres dokótovat ji doplní)", rTxt, setbackText(sb)) }),
+    });
+  }
   for (const [i, ids] of used) {
     const a = inp.annotations[i];
     if (!a) continue;
@@ -1546,6 +1581,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     brep: !!inp.brep,
     overridden: facts.overridden.map((o) => ({ ann: o.ann, text: o.text })),
     ...(overdet.length ? { overdet } : {}),
+    ...(split?.general.length ? { freeform: { faces: split.general.map((o) => o.face), area: split.general.reduce((t, o) => t + o.area, 0), noted: shapeByModelNoted(texts) } } : {}),
     tol: { marked, ok: tolOk, missing: tolMissing, over, ...(am.stale ? { stale: am.stale } : {}) },
   };
 }
@@ -1735,7 +1771,29 @@ function arcSeen(v: CheckView, c: Vec3, r: number, tol = 0.02): boolean | null {
   return v.ents.some((e) => e.t === "arc" && !e.hidden && e.c && e.r !== undefined && Math.abs(e.r - r) <= tol + 1e-4 * r && Math.hypot(e.c[0] - x, e.c[1] - y) <= tol + 1e-4 * r);
 }
 
+/**
+ * vlna 24, kolo 12 (INT3-SETBACK-LIST): hodnota setbacku popisem s odkazem na viditelný oblouk zaoblení („setback 6“) – v prvním
+ * pohledu, kde je oblouk poloměru zaoblení vidět (jako popis zaoblení Chytrých kót); null = oblouk v žádném pohledu není
+ */
+function setbackSuggest(q: DimReq, views: readonly CheckView[]): DimSuggestion | null {
+  const sb = q.setback!;
+  for (const R of [...sb.radii].reverse())
+    for (const v of views) {
+      if (!v.cam || v.brk) continue;
+      const arc = (v.ents ?? []).find((e) => e.t === "arc" && !e.hidden && e.c && e.r !== undefined && Math.abs(e.r - R) < 0.02 + 0.01 * R && Math.abs((e as { da?: number }).da ?? 0) < Math.PI + 1e-6);
+      if (!arc?.c || arc.r === undefined) continue;
+      const { a0, da } = arc as { a0?: number; da?: number };
+      const a = a0 !== undefined && da !== undefined ? a0 + da / 2 : Math.PI / 4;
+      const out: Vec2 = [Math.cos(a), Math.sin(a)];
+      const tip: Vec2 = [arc.c[0] + arc.r * out[0], arc.c[1] + arc.r * out[1]];
+      const off = Math.max(5, Math.min(15, 0.12 * Math.max(v.w, v.h)));
+      return { kind: "callout", view: v.key, tip, at: [tip[0] + out[0] * off, tip[1] + out[1] * off], lines: [setbackText(sb)] };
+    }
+  return null;
+}
+
 export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, doc?: Pick<CadDoc, "functional">): DimSuggestion | null {
+  if (q.setback) return setbackSuggest(q, views);
   const agent = (cam: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => {
     const v = projQ(cam, p);
     return [v[0], -v[1]];

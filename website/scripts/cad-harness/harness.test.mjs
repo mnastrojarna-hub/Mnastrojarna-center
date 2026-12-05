@@ -23,7 +23,7 @@ const lines = SCRIPT.trimEnd().split("\n");
 const count = (re) => lines.filter((l) => re.test(l)).length;
 
 test("synth-tool.txt has the content of design 10.1", () => {
-  assert.ok(lines.length >= 380 && lines.length <= 420, `~400 lines, got ${lines.length}`);
+  assert.equal(lines.length, EXP.lines);
   assert.equal(count(/^nový díl /) + count(/^normálie /), 19, "19 parts");
   assert.equal(count(/^normálie /), 5, "pillar, bush, pin, spring, washer from the library");
   assert.equal(count(/^normálie podložka M8 ISO 7089$/), 1, "washers (design 10.1: podložky)");
@@ -38,23 +38,30 @@ test("synth-tool.txt has the content of design 10.1", () => {
   assert.equal(count(/^pohyb motor lineární vazba 12 167\.\.117 kroky 40$/), 1);
   assert.equal(count(/^pohyb kolize$/), 1);
   assert.equal(count(/^výkres A1 /), 1);
-  // A1 assembly sheet + 3 part sheets IN THE PART DOCUMENTS (a sheet of the assembly document always projects the assembly)
+  // The A1 assembly sheet projects the assembly. Each manufactured part gets its own drawing document before insertion.
   assert.equal(count(/^výkres list nový /), 0);
   assert.equal(count(/^výkres model /), 0);
-  // part sheets: layouts on which a strict run passes (synth-spec.mjs SHEET_OPTS / SHEET_VIEWS – B6 gate)
   assert.equal(count(/^výkres A3 pohledy přední,horní,iso$/), 1, "die plate");
-  assert.equal(count(/^výkres A2 měřítko 1:2 pohledy přední,horní,iso$/), 1, "base plate: the 220 dimension needs A2 at 1:2");
+  assert.equal(count(/^výkres A3 pohledy přední,horní$/), 5);
+  assert.equal(count(/^výkres A2 měřítko 1:2 pohledy přední,horní,iso$/), 1, "base plate");
+  assert.equal(count(/^výkres A2 měřítko 1:2 pohledy přední,horní$/), 2, "stripper and top plates");
+  assert.equal(count(/^výkres A0 měřítko 10:1 pohledy přední,horní$/), 1, "name plate: the short engraved edges can anchor the angles");
   assert.equal(count(/^výkres A3 pohledy přední,horní,spodní,iso$/), 1, "holder plate: counterbores from below need the bottom view");
-  assert.equal(count(/^kótovat chytře$/), 3, "Chytré kóty on every part sheet");
+  assert.equal(count(/^kótovat chytře$/), 11, "Chytré kóty on every manufactured part sheet");
+  assert.equal(count(/^výkres dokótovat$/), 2, "complete the stripper plate and engraved name plate");
+  const firstInsertion = lines.findIndex((line) => line.startsWith("vložit "));
   for (const k of spec.PART_SHEETS) {
     const i = lines.indexOf(`záložka "${spec.NAMES[k]}"`);
-    assert.ok(i > lines.indexOf("výkres A1 pohledy přední,horní,iso") && /^výkres A[23] /.test(lines[i + 1]) && lines[i + 2] === "kótovat chytře", spec.NAMES[k]);
+    assert.ok(i >= 0 && i < firstInsertion, spec.NAMES[k]);
+    assert.equal(lines[i + 1], `výkres ${spec.partSheetFormat(k)} pohledy ${spec.partSheetViews(k).join(",")}`);
+    assert.equal(lines[i + 2], "kótovat chytře");
+    assert.ok(lines[i + 3].includes(`číslo="${spec.NAMES[k].slice(0, 12)}"`), spec.NAMES[k]);
   }
   assert.equal(lines[lines.indexOf("kolize") - 1], `záložka "${spec.NAMES.asm}"`, "kolize runs on the assembly tab");
   assert.equal(count(/^výkres řez /), 1);
   assert.equal(count(/^výkres kusovník ano$/), 1);
   assert.equal(count(/^výkres balónky ano$/), 1);
-  assert.equal(count(/^výkres razítko /), 4);
+  assert.equal(count(/^výkres razítko /), 12);
   assert.equal(count(/^kolize$/), 1);
   assert.equal(count(/^kontrola sestava$/), 1);
   assert.equal(count(/^měřit těleso$/), 3);
@@ -146,7 +153,8 @@ test("expected.json follows the package contract", () => {
   assert.deepEqual(EXP.mates, { total: 53, ok: 53 });
   assert.equal(EXP.clashes.real, 0);
   assert.equal(EXP.clashes.thread, 30);
-  assert.equal(EXP.sheets, 4);
+  assert.equal(EXP.sheets, 12);
+  assert.deepEqual(EXP.sheetsByDoc, { [spec.NAMES.asm]: 1, ...Object.fromEntries(spec.PART_SHEETS.map((k) => [spec.NAMES[k], 1])) });
   assert.equal(EXP.protocolMaxBytes, 2048);
   assert.equal(EXP.maxSeconds, 120);
   assert.equal(EXP.maxRssMB, 2048);

@@ -271,10 +271,10 @@ describe("„věrná kopie modelu“ – jen po přesné kontrole platnosti soub
   // (Coonsova záplata s přesnými hranicemi); kolo 8 (xa, RES7-XV-KUZEL): zaoblený kužel už projde (vřetenový anuloid zapsán
   // přesně) – vzorek přesně neplatného souboru je proto synteticky poškozený zápis (w24r8/step-damage.ts: model přesně
   // platný, jedna hrana v souboru STEP záměrně mimo plochy, soubor 2/6) – zůstane vadný, ať se zápis STEP zlepší jakkoli
-  it("kontrola selhala: synteticky poškozený STEP – soubor po načtení přesnou kontrolou neprojde → ✗ out.reload-invalid (vlna 24 kolo 4), F check=fail, žádné „věrná kopie“", { timeout: 300_000 }, async () => {
+  it("kontrola selhala: synteticky poškozený STEP skončí ✗ out.reload-invalid a soubor nevznikne", { timeout: 300_000 }, async () => {
     const r = await run('nový díl "Kvádr V"\nkvádr 40 30 20\nexport step', true);
     expect(r.full).not.toMatch(/věrná kopie/);
-    expect(r.protocol).toMatch(/check=fail/);
+    expect(r.files).toHaveLength(0);
     expect(r.protocol).not.toMatch(/check=ok/);
     expect(r.entries.some((e) => e.code === "out.reload-invalid" && e.level === "error")).toBe(true);
   });
@@ -324,11 +324,14 @@ describe("kolo 6: „✓ export STEP“ a pak ⚠ / ✗ – zápis souboru není
     return { r, files: (h.files as MemoryFiles).files, phases };
   };
   const exportOk = (full: string | undefined) => (full ?? "").split("\n").filter((l) => /^✓ L\d+ export (STEP|BREP)/.test(l));
-  it("synteticky poškozený STEP (✗ out.reload-invalid; kolo 8 xa – dřív zaoblený kužel, setback na všech hranách, závit z prvku Závit): řádek zápisu ℹ „zapsáno, kontrola níže“, žádné „✓ … export STEP“ nad ✗", { timeout: 300_000 }, async () => {
-    const { r } = await run('nový díl "Kvádr V"\nkvádr 40 30 20\nexport step', false, true);
+  it("synteticky poškozený STEP: kontrola vypíše odmítnutí bez fáze ani hlášky zápisu", { timeout: 300_000 }, async () => {
+    const { r, files, phases } = await run('nový díl "Kvádr V"\nkvádr 40 30 20\nexport step', false, true);
     expect(r.entries.some((e) => e.code === "out.reload-invalid")).toBe(true);
     expect(exportOk(r.full)).toEqual([]);
-    expect(r.full).toMatch(/^ℹ L3 msg\.note "Kvádr V": export STEP: .* – zapsáno, kontrola níže$/m);
+    expect(r.full).not.toContain("zapsáno, kontrola níže");
+    expect(r.full).toContain("soubor nebyl zapsán");
+    expect(files.size).toBe(0);
+    expect(phases.filter((p) => p.startsWith("export:step:"))).toEqual(["export:step:model", "export:step:convert", "export:step:verify"]);
   });
   it("těleso s volnou plochou (známé před zápisem): zápis ℹ, ne ✓; ⚠ out.free-surfaces", { timeout: 180_000 }, async () => {
     const { r } = await run('nový díl "Deska B"\nkvádr 40 30 20\nskica XZ: čára -10 5 50 5 otevřená\nprvek surf.extrude sketchId="Skica 1" distance=60 symmetric=ano\nexport step\nexport stl');

@@ -19,7 +19,7 @@ import { getLang, tr } from "./i18n";
 import type { AsmComponent, CadDoc, ClashRule, Placement, Vec3 } from "./types";
 import type { BetweenHit, SweepInfo } from "./motion-clearance";
 import { lostSpringComps } from "./spring-lost";
-import { sweepKv, sweepLabel } from "./clearance-report";
+import { invalidMotionSteps, sweepKv, sweepLabel } from "./clearance-report";
 import { fmtNum as kvNum } from "./engine/protocol";
 
 /* ───────────────────────── popisy a čísla ───────────────────────── */
@@ -341,14 +341,14 @@ export function ruleText(doc: CadDoc, r: ClashRule): string {
  * krok studie s kolizemi (jen to, co souhrn potřebuje – MotionStep z cad/motion.ts); `between` = mezipoloha ze zjemnění úseku
  * (kontakt nalezený mezi kroky, vlna 22 bod 6 – `i` je pak zlomek kroku)
  */
-export type ClashStep = { i: number; t: number; motors: readonly number[]; clashes?: readonly MaybeClassified[]; place?: Record<string, Placement>; between?: [number, number] };
+export type ClashStep = { i: number; t: number; motors: readonly number[]; clashes?: readonly MaybeClassified[]; place?: Record<string, Placement>; between?: [number, number]; status?: "stopped" | "invalid" };
 /** výsledek studie (MotionResult z cad/motion.ts); `sweep` / `between` = spojitost kontroly a kontakty mezi kroky (motion-clearance.ts) */
 export type ClashStudy = { steps: readonly ClashStep[]; collisionsChecked: boolean; sweep?: SweepInfo; between?: readonly BetweenHit[]; /** sledovaná vůle (motion-clearance.ts) – bez ní souhrn říká „vůle nekontrolována“ */ clearance?: unknown };
 /** kontakty mezi kroky jako mezipolohy s kolizemi (seřazené podle polohy) */
 export const betweenSteps = (res: ClashStudy): ClashStep[] => (res.between ?? []).map((h) => ({ i: h.pos, t: h.t, motors: h.motors, clashes: h.clashes, between: [h.k0, h.k1] as [number, number] }));
 
 /** výsledné třídy dvojic kroku po pravidlech dokumentu (okno kroků / hodnota motoru) */
-export const stepClashes = (doc: CadDoc, s: ClashStep): ClashDetail[] => (s.clashes?.length ? applyClashPolicy(s.clashes, doc, stepRuleCtx(doc, s)) : []);
+export const stepClashes = (doc: CadDoc, s: ClashStep): ClashDetail[] => (s.status !== "invalid" && s.clashes?.length ? applyClashPolicy(s.clashes, doc, stepRuleCtx(doc, s)) : []);
 /** má krok závadu (skutečnou / nevyhodnotitelnou kolizi)? – štítek kroku v panelu pohybu */
 export const stepHasFault = (doc: CadDoc, s: ClashStep | undefined): boolean => !!s && stepClashes(doc, s).some((x) => isFault(x.cls));
 
@@ -369,6 +369,7 @@ export type MotionClashStats = {
   thread: number;
   real: number;
   firstReal: number | null;
+  invalid?: number;
   touch?: number;
   work?: number;
   /** spojitost kontroly (vlna 22, bod 6): pole `clash.mode= clash.poses= clash.refined= clash.maxstep= [clash.unproven=]` */
@@ -398,8 +399,9 @@ export type ClashCode = { code: string; args?: unknown[]; text?: string };
  * dotyk = ℹ `clash.touch`. „Kroků se skutečnou kolizí“ počítá jen kroky se závadou (dřív i kroky se šroubem v závitu).
  */
 export function motionClashSummary(res: ClashStudy, d: CadDoc, o: { every?: number } = {}): { lines: string[]; codes: ClashCode[]; stats: MotionClashStats } {
-  const checked = res.steps.filter((s) => s.clashes !== undefined).length;
-  const of = checked || res.steps.length;
+  const invalid = invalidMotionSteps(res).length;
+  const checked = res.steps.filter((s) => s.status !== "invalid" && s.clashes !== undefined).length;
+  const of = invalid ? checked : checked || res.steps.length;
   const sampled = of < res.steps.length && o.every !== undefined;
   const sample = sampled ? tr(" kolize kontrolovány v {0} snímcích z {1} (každý {2}. a poslední) – hustotu určuje pohyb kroky N", of, res.steps.length, o.every) : null;
   // jak se kontrolovalo (vlna 22, bod 6): diskrétně v polohách × spojitě i mezi nimi × částečně – nikdy „ve všech krocích“ bez kvalifikace
@@ -456,6 +458,7 @@ export function motionClashSummary(res: ClashStudy, d: CadDoc, o: { every?: numb
     thread: threadPairs.size,
     real: faults.length,
     firstReal: first ? first.step : null,
+    ...(invalid ? { invalid } : {}),
     ...(quiet.touch.size ? { touch: quiet.touch.size } : {}),
     ...(quiet.work.size ? { work: quiet.work.size } : {}),
     sweep: sweepKv({ steps: res.steps, collisionsChecked: res.collisionsChecked, ...(res.sweep ? { sweep: res.sweep } : {}) } as never),
@@ -464,6 +467,7 @@ export function motionClashSummary(res: ClashStudy, d: CadDoc, o: { every?: numb
   // „žádný průnik v N polohách“ + jak se kontrolovalo (dřív „Kolize: žádné ve všech krocích“ i při průchodu mezi kroky)
   // bez sledované vůle výslovně „vůle nekontrolována“ (vlna 22, bod 6 – nulový průnik není provozní vůle; jako statická `kolize`)
   const clrNote = res.clearance ? "" : tr(" · vůle nekontrolována (pohyb vůle \"A\" \"B\" min 0,05 | pohyb vůle pohyblivé min 0,05)");
+  if (!of && invalid) return { lines: [how], codes: [], stats };
   if (!all.length && !threadPairs.size) return { lines: [(sampled ? tr("Kolize: žádný průnik v kontrolovaných snímcích") : tr("Kolize: žádný průnik v {0} polohách", of)) + clrNote, ...(sample ? [sample] : []), how], codes: [], stats };
   const extra = [quiet.work.size ? tr(" · pracovní kontakt {0} dvojic", quiet.work.size) : "", quiet.touch.size ? tr(" · dotyk {0} dvojic", quiet.touch.size) : "", betweenFaults ? tr(" · mezi kroky (zjemněno) {0}×", betweenFaults) : ""].join("");
   const lines = [
@@ -509,7 +513,7 @@ export function motionClashSummary(res: ClashStudy, d: CadDoc, o: { every?: numb
 
 /** buňka „Kolize“ CSV studie: dvojice s instancí a třídou (prázdné = bez kolize, „nekontrolováno“ = snímek bez kontroly) */
 export function clashCsvCell(d: CadDoc, s: ClashStep): string {
-  if (s.clashes === undefined) return tr("nekontrolováno");
+  if (s.status === "invalid" || s.clashes === undefined) return tr("nekontrolováno");
   return stepClashes(d, s)
     .map((x) => `${leafLabel(d, pathA(x))} × ${leafLabel(d, pathB(x))} (${className(x.cls)})`)
     .join(", ");
