@@ -5,7 +5,7 @@
  * (tolerance, přípona, text) se podle klíče přenesou.
  * Příkazy pracují s aktivním listem (`výkres list N`, záložka listu ve výkresu) – viz `activeSheet`.
  */
-import { applyTemplate, defaultTemplateRec, deleteTemplate, findTemplate, sameName, saveTemplate, settingsPersist, templateFromMeta, templatesLine, templateText, withDocTemplate, type TitleTemplateRec } from "./title-templates";
+import { applyTemplate, defaultTemplateRec, deleteTemplate, findTemplate, removeTemplate, sameName, saveTemplate, settingsPersist, templateFromMeta, templatesLine, templateText, withDocTemplate, type TitleTemplateRec } from "./title-templates";
 import { overlapIssueText, sheetOverlaps } from "./drawing-overlaps";
 import { positionLines } from "./drawing-pos-agent";
 import type { DrawingCmd, SheetRef, TitleField } from "./agent-drawing";
@@ -196,14 +196,19 @@ export function sheetPrefs(): { options: Partial<DrawingOptions>; meta: { author
 /** Volby nového listu: Chytré kóty + předvolby z Nastavení. */
 export const newSheetOptions = (): DrawingOptions => ({ ...NEW_DRAWING_OPTIONS, views: { ...defaultDrawingOptions.views }, details: [], ...sheetPrefs().options }) as DrawingOptions;
 
+/** Údaje razítka nového listu BEZ pojmenované šablony hlavičky: dokument + Nastavení → Výkres (i pro `výkres hlavička žádná`). */
+export function newSheetTitle(doc: CadDoc): Record<string, unknown> {
+  const pm = sheetPrefs().meta;
+  return { name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...defaultTemplate() };
+}
+
 /** Nový list s výchozími volbami (Chytré kóty, předvolby z Nastavení). */
 export function newSheet(doc: CadDoc, n = 1): DrawingDoc {
-  const pm = sheetPrefs().meta;
   return {
     id: uid(),
     name: tr("List {0}", n),
     options: newSheetOptions() as unknown as Record<string, unknown>,
-    meta: withDefaultTitle({ name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...defaultTemplate() }),
+    meta: withDefaultTitle(newSheetTitle(doc)),
     annotations: [],
   };
 }
@@ -1292,6 +1297,20 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
             put({ ...sheet(), meta: m });
             if (hit.from === "settings") doc.titleTemplates = withDocTemplate(doc, hit.rec).titleTemplates;
             log.push(tr("✓ razítko podle šablony hlavičky {0}", templateText(hit.rec)));
+            return done({ changed: true, open: false });
+          }
+          case "none": {
+            // vlna 24, kolo 7 (RES6-R4O2-2): list bez pojmenované šablony – skript tak nezdědí výchozí šablonu Nastavení čtenáře
+            const n = cur.titleTpl;
+            if (!n) {
+              log.push(tr("ℹ list nemá šablonu hlavičky – razítko beze změny"));
+              return done({ changed: created, open: false });
+            }
+            const hit = findTemplate(doc, n);
+            const m = { ...(sheet().meta as Record<string, unknown>) };
+            removeTemplate(m, hit?.rec ?? null, newSheetTitle(doc));
+            put({ ...sheet(), meta: m });
+            log.push(hit ? tr("✓ razítko bez šablony hlavičky „{0}“ – její pole, logo a druh razítka jako u nového listu bez šablony", n) : tr("⚠ šablona hlavičky „{0}“ už neexistuje – odebráno logo, druh razítka a název šablony, ostatní pole razítka zůstala", n));
             return done({ changed: true, open: false });
           }
           case "delete": {

@@ -2256,6 +2256,8 @@ nepředepsané tolerance) jako pojmenovanou šablonu – do Nastavení (v CLI je
 .mncad, sdíleného odkazu a skriptu; skript zapíše u výchozí šablony i `výchozí`); s poli (`… šablona=nástrojářská logo="logo.svg" firma="…"`) vznikne šablona z polí. `výkres hlavička použít "Firma"`
 nebo `výkres razítko šablona="Firma"` dá razítko listu podle šablony, nové listy převezmou výchozí. Logo SVG zůstane vektorem
 (SVG / PDF výkresu), náhled a obrys pro DXF / DWG se spočítají i bez prohlížeče; v CLI se logo bere názvem souboru ze `--files`.
+`výkres hlavička žádná` odebere šablonu z aktivního listu (pole, logo a druh razítka, které nastavila, jako u nového listu bez
+šablony). Export skriptu ho píše u prvního listu každého výkresu – přehraný list nezdědí výchozí šablonu z Nastavení čtenáře.
 
 ## Soubory, obraz, výstupy a analýzy – API pro agenty
 

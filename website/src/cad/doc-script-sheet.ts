@@ -104,6 +104,7 @@ const WD = {
   tplSave: L("uložit", "save", "speichern"),
   tplUse: L("použít", "use", "verwenden"),
   tplDefault: L("výchozí", "default", "standard"),
+  tplNone: L("žádná", "none", "keine"),
 };
 type WK = keyof typeof WD;
 const VIEW_W: Record<string, W3> = {
@@ -264,6 +265,14 @@ export function emitTitle(o: SheetOut, doc: CadDoc, s: DrawingDoc, st: TitleStat
   const meta = (s.meta ?? {}) as Partial<DrawingMeta> & Rec;
   /** údaje listu po řádcích zapsaných dosud */
   const M = titleBase(st, how);
+  // nový list výkresu dostane při čtení výchozí šablonu hlavičky z Nastavení TOHO, KDO SKRIPT ČTE (drawing-agent.ts newSheet) –
+  // `výkres hlavička žádná` ji hned odebere (před revizemi: šablona může nést kreslil); list pak nese jen šablonu a pole ze
+  // skriptu, přehrání dá týž list nezávisle na Nastavení čtenáře (vlna 24, kolo 7 – RES6-R4O2-2)
+  if (how === "new") {
+    const l = `${head(o)} ${w(o, "tpl")} ${w(o, "tplNone")}`;
+    if (sameCmd(l, { k: "views", cmd: { op: "tpl", act: "none" } })) o.line(l);
+    else o.note(tr("výchozí šablonu hlavičky čtenáře u listu „{0}“ nejde odebrat řádkem skriptu", s.name));
+  }
   const last = st.sheets[st.sheets.length - 1];
   const at = how === "same" && last ? last : how === "sheet" && last ? { set: last.set, pos: st.sheets.filter((x) => x.set === last.set).length + 1 } : { set: (last?.set ?? 0) + 1, pos: 1 };
   const revs: RevisionItem[] = Array.isArray(meta.revisions) ? meta.revisions : [];
