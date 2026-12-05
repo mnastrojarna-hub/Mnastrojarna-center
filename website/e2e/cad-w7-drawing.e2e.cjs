@@ -127,7 +127,9 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.screenshot({ path: S + 'w7-drawing-gui.png' });
 
   // ── 8. text: stav (uložení, zóny, revize), natočený řez, dotaz na uložení ──
-  const log0b = await run('výkres stav');
+  // R8: pomocné pohledy doplní geometrii pro úhly sražených ploch, před exportem je dokótujeme.
+  const log0b = await run('výkres dokótovat\nvýkres stav');
+  ok(!/^✗/m.test(log0b), 'výkres je po dokótování připravený na export');
   fs.writeFileSync(S + 'w7-drawing-status.txt', log0b);
   ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz H7 \+0,018\/0/.test(log0b), 'stav: uložení Ø12H7 a Tabulka uložení');
   ok(/Zóny listu: 8 × 6 · trojúhelníky revizí: A: Ø12H7 skrz \([A-F]\d\)/.test(log0b), 'stav: zóny a trojúhelník revize A se zónou');
