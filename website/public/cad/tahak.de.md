@@ -6,7 +6,7 @@ Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D
 Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene Registerkarten ein (erneut = neue Instanz). Sonst: `registerkarte schließen`
+`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: `registerkarte schließen`
 Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Baugruppe `einfügen "…" bei 100 0 0` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
@@ -16,7 +16,7 @@ Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` →
 
 ## Bohrungen und Gewinde
 `bohrung 21 tiefe 8 flacher grund bei 25 30` · `bohrung 9 durch bei 50 10` · `bohrung gewinde M8 tiefe 10 bei 50 50` · `bohrung 6,8 durch bei 10 10 senkung 11 6,5` · `muster 2 abstand 80 richtung X` · `bohrung 16,5 durch bei 75 20` · `gewinde M18×1,5 länge 12 bei 75 20 12 innen`
-Teil prüfen: `status` · `messen körper` · `messen bohrungen` · `prüfen step`
+Teil prüfen: `status` · `skizze status` · `messen körper` · `messen bohrungen` · `prüfen step`
 
 ## Baugruppe (Registerkarte „Werkzeug“)
 `neues teil "Stift"` · `zylinder 20 30` · `werkstoff 1.0503` · `registerkarte "Werkzeug"` · `einfügen "Platte" bei 0 0 0 fixieren als "D1"` · `einfügen "Stift" bei 25 30 40` · `baugruppe komponente #2 alias "K48" nummer "MN-2"` · `baugruppe komponente "D1" nummer "MN-1"` · `baugruppe` (Komponenten, Anzahl) · `baugruppe flächen "K48"`
@@ -28,8 +28,8 @@ Teil prüfen: `status` · `messen körper` · `messen bohrungen` · `prüfen ste
 Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9`. Sonst: `bewegung antrieb dreh "K48" 0..360 schritt 5`
 
 ## Zeichnung (Registerkarte des Teils)
-`registerkarte "Platte"` · `zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso` · `zeichnung schnitt XZ versatz -30` (Ebene Y = 30) · `bemaßen intelligent funktional 100` · `zeichnung toleranz 100 ±0,05` · `zeichnung toleranz Ø21 H7`
-`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` (Duplikate ⚠, Überdeckungen) · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG / ARBEITSSTAND). Sonst (Baugruppe): `zeichnung stückliste ja`
+`registerkarte "Platte"` · `zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso` · `zeichnung schnitt XZ versatz -30` (Ebene Y=30) · `bemaßen intelligent funktional 100` · `zeichnung toleranz 100 ±0,05` · `zeichnung toleranz Ø21 H7`
+`zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` (Duplikate ⚠, Überdeckungen) · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): `zeichnung stückliste ja`
 
 ## Ausgaben und Links
 `speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`

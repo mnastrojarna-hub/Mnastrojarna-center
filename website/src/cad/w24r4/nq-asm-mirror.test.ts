@@ -109,6 +109,6 @@ describe("Q-U07 – zrcadlení komponenty: zrcadlový díl × kopie se zrcadleno
     const comps = ws.present().components ?? [];
     // kopie se vkládá hned za originál
     expect(comps.map((c) => c.name)).toEqual(["Pouzdro", "Pouzdro (zrcadlo)", "Pouzdro (zrcadlový díl)"]);
-    expect(comps[2].source.kind === "part" && comps[2].source.doc.name).toBe("Pouzdro (zrcadlový)");
+    expect(comps[2].source.kind === "part" && comps[2].source.doc.name).toBe("Pouzdro (zrcadlový díl)"); // R4O2-16 (kolo 6): díl = název komponenty
   }, 120_000);
 });

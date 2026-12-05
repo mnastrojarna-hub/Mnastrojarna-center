@@ -120,7 +120,7 @@ export type AgentOp =
    * prvek, jehož hrany/plochy vybere aplikace podle pravidla (zaoblení, sražení, skořepina); `into` = obecný prvek:
    * cesta v prvku, kam se indexy uloží (např. „data.faces“), a druh entit
    */
-  | { k: "select"; feature: Feature; rule: Rule; line: number; into?: { path: string; kind: "faces" | "edges" } }
+  | { k: "select"; feature: Feature; rule: Rule; line: number; into?: { path: string; kind: "faces" | "edges" }; /** referenční plocha pravidlem (`srazit 2 úhel 30 plocha horní` – RPL-68) */ faceRule?: Rule }
   /** další prvky pracují s tímto tělesem dílu (více těles) */
   | { k: "body"; name: string; line: number }
   /** normálie z knihovny podle textu („M8x30“, „ložisko 6204“): v dílu nová záložka, v sestavě komponenta */
@@ -785,6 +785,17 @@ export function parseAgentText(text: string): AgentProgram {
         return;
       }
       if (cmd === "sketch") {
+        // RPL-N-SKICA-STAV (kolo 6): neznámé slovo v hlavičce skici se dřív tiše zahodilo („skica stav“ založila prázdnou
+        // Skica 2) – `skica stav` = výpis stavu (skici s entitami, vazbami a profilem), jiné slovo = chyba zápisu
+        {
+          const o0 = parseOpts(headTokens.slice(1));
+          const extra = sketchOnSpec(headTokens.slice(1), o0) ? [] : o0.strings.filter((w) => !PLANES[fold(w)] && canon(w) !== "plane"); // „skica rovina XZ“ = základní rovina
+          if (extra.length === 1 && colon < 0 && canon(extra[0]) === "status" && !o0.free.length && !Object.keys(o0.nums).length && !Object.keys(o0.words).length) {
+            ops.push({ k: "status", line: no });
+            return;
+          }
+          if (extra.length) throw new Error(tr("skica: neznámé slovo „{0}“ – skica XY|XZ|YZ [odsazení N] [název \"…\"]: entity …; skica plocha F3 | rovina \"…\"; výpis skic: skica stav", extra.join(" ")));
+        }
         // id doplní založená skica; nepovede-li se řádek přečíst, entity bloku ohlásí, že skica nevznikla (nepřidají se do jiné skici)
         const blk: NonNullable<typeof block> & { sketch: SketchTarget } = (block = { sketch: { id: "", line: no } });
         // REG-2-4: entity za dvojtečkou se přečtou PŘED založením skici (i před číslem názvu) – odmítnutý řádek (✗ parse.error) nesmí nechat prázdnou skicu
@@ -1800,6 +1811,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "proměnná <název> = <výraz> [poznámka \"…\"] · proměnná smazat <název> · proměnná přejmenovat <starý> <nový> · proměnná odvázat \"<prvek>\" <parametr> · proměnné", en: "variable, var, variables", de: "variable, variablen", desc: tr("proměnné dílu (rovnice): přidat / změnit výraz, smazat, výpis s hodnotami a chybami; parametr na ni navážete: upravit \"Vysunutí 1\" distance==h*2") },
   { cmd: "konfigurace \"<název>\" [proměnná=hodnota …] [potlačit <prvek>;<prvek>] · konfigurace aktivní \"<název>\"|žádná · konfigurace smazat \"<název>\" · konfigurace", en: "config, config active, config delete", de: "konfiguration, konfiguration aktiv, konfiguration löschen", desc: tr("stavy dílu (varianty): hodnoty proměnných a potlačené prvky; založí / přepíše, aktivuje, smaže, vypíše") },
   { cmd: "skica \"<název skici>\"[: entity…]", en: "sketch \"<name>\"", de: "skizze \"<name>\"", desc: tr("znovu otevře existující skicu jako cíl dalších řádků (entity, vazby, kóty, entita, smazat e3, kóta k1)") },
+  { cmd: "skica stav", en: "sketch status", de: "skizze status", desc: tr("výpis stavu dílu se skicami (entity, vazby, stupně volnosti, profil) – skicu nezakládá; jiné neznámé slovo za „skica“ = chyba zápisu") },
   { cmd: "entita e3 klíč=hodnota … · smazat e3 [v1 k2 …] · kóta k1 65 | referenční | řídicí", en: "entity, delete e3, dim k1", de: "objekt, löschen e3, bemaßung k1", desc: tr("úprava skici: souřadnice / rozměry / pomocná entity (cx, cy, r, průměr, a=x;y, b=…, w, h, úhel, pomocná=ano), smazání entit (i s jejich vazbami a kótami), vazeb v1… a kót k1… (čísla vypíše stav), hodnota kóty a řídicí ↔ referenční; po řádku se skica vyřeší") },
   { cmd: "odsadit e1 [e2 …] <vzdálenost> [ven|dovnitř|vlevo|vpravo] [řetězec] · promítnout hrany E3;E7|vše|rovina [pomocné]", en: "offset … out|in chain, project edges … construction", de: "versetzen … außen|innen kette, projizieren kanten … hilfs", desc: tr("odsazení entity nebo navazujícího řetězce úseček a oblouků; průmět hran modelu (tělesa před skicou) do roviny skici – E čísla jako popisky pro výběr") },
   { cmd: "oříznout e2 [u x y] · prodloužit e1.b · rozdělit e1 v x y · zaoblit roh e1 e2 5 · srazit roh e1 e2 5 · rozložit e1", en: "trim e2 at x y, extend e1.b, split e1 at x y, fillet corner e1 e2 5, chamfer corner e1 e2 5, explode e1", de: "stutzen e2 bei x y, dehnen e1.b, teilen e1 bei x y, abrunden ecke e1 e2 5, fase ecke e1 e2 5, ursprung e1", desc: tr("ruční nástroje skicáře textem (názvy jako 2D CAD): oříznutí úseku mezi průsečíky, prodloužení konce k nejbližší entitě, rozdělení v bodě, zaoblení / sražení rohu dvou úseček s vazbami, rozložení obdélníku / drážky / lomené čáry") },

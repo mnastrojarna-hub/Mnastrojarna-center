@@ -23,7 +23,7 @@ Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `ro
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
-Kontrola dílu: `stav` · `měřit těleso` · `měřit díry` · `kontrola step`
+Kontrola dílu: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kontrola step`
 
 ### Sestava (záložka „Nástroj“)
 `nový díl "Čep"` · `válec 20 30` · `materiál 1.0503` · `záložka "Nástroj"` · `vložit "Deska" v 0 0 0 ukotvit jako "D1"` · `vložit "Čep" v 25 30 40` · `sestava komponenta #2 přezdívka "K48" číslo "MN-2"` · `sestava komponenta "D1" číslo "MN-1"` · `sestava` (komponenty, počet) · `sestava plochy "K48"`
@@ -139,6 +139,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `skořepina T [otevřít +Z|horní|boční|největší]` | vydlabání; otevřené plochy pravidlem |
 | `pole N rozteč P [směr X|Y|Z] [N2 rozteč P2 směr Y]` · `pole kruhové N [úhel 360] [osa Z] [v cx cy cz]` | pole posledního prvku |
 | `zrcadlit XY|XZ|YZ [odsazení N]` | zrcadlení tělesa |
+| ⚠ „Zrcadlení celého tělesa zaplnilo díru“ | `zrcadlit` sjednotí těleso s jeho zrcadlovým obrazem – u dílu souměrného podle roviny překryje dřívější díru (díra pak v geometrii chybí); jen díru zrcadlí `prvek adv.mirrorFeatures features="Díra 1" plane=YZ` |
 | `text "ABC" výška H hloubka D v x y [z] [gravírovat]` | nápis vystouplý / gravírovaný |
 | `těleso N` · `rozdělit XY|XZ|YZ [odsazení N] [jako Název]` · `kopie [těleso N] [posun dx dy dz] [jako Název]` · `sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]` | více těles v dílu (viz níže) |
 | `prvek <typ|rozšíření> klíč=hodnota …` | kterýkoli typ prvku i prvek rozšíření bez JSON (viz níže) |
@@ -570,6 +571,8 @@ pružina 22 stoupání 4 závity 5 drát 2 na střed plochy F15 nové těleso "P
 - `zrcadlit plocha F3 [odsazení N]` · `zrcadlit rovina "Rovina 1" [odsazení N]` – rovina zrcadlení plochou / pomocnou rovinou.
 - `srazit D úhel A plocha F3 [hrany …]` · `srazit D1 D2 plocha F3 [hrany …]` – vzdálenost + úhel, nebo dvě vzdálenosti; D / D1 se
   měří na referenční ploše F3 (bez `hrany` = všechny hrany té plochy).
+- Referenční plocha i pravidlem: `srazit 2 úhel 30 plocha horní hrany horní` · `srazit 1 2 plocha +X` – pravidlo musí vybrat
+  právě jednu plochu (víc nebo žádná = ✗ s kandidáty); protokol napíše, kterou plochu F{n} použil.
 - `zaoblit 2 hrany E3 E7` · `srazit 1 hrany E5` · `skořepina 2 otevřít F3 F5` · `úkos 3 plochy F2 F4` – hrany a plochy **čísly**
   (popisky pro výběr) místo pravidla; s dalšími slovy pravidla se čísla zužují (`hrany E2,E9,E10 svislé` = jen svislé z nich).
 - Co dál jde jen přes `prvek` / `upravit` (proměnný poloměr zaoblení, přeskočené instance pole, tenká stěna, ukončení druhého
@@ -588,6 +591,9 @@ Díl má vždy jedno **aktivní těleso**, se kterým pracují prvky, a libovoln
   Starší JSON bez `"pos": 1` drží původní význam (XZ: odsazení po normále −Y).
 - `kopie těleso Spodek posun 0 0 -30 jako Kopie` – další těleso jako posunutá kopie.
 - `sloučit 1 Čep [odebrat|průnik] [ponechat]` – sjednotí (odečte, pronikne) nástrojové těleso do cílového; `ponechat` nástroj nezruší.
+- Číslo místo názvu (`těleso 2`, `kopie těleso 2`, `sloučit 1 2`) = N. těleso dílu v pořadí vzniku, i když se jmenuje jinak
+  (po `rozdělit … jako Vrch` je `těleso 2` = „Vrch“; protokol to řekne ℹ `body.by-number`). Číslo mimo rozsah = ✗ se seznamem
+  těles s čísly.
 - `stav` vypíše řádek `Tělesa:` s názvy, objemy a označením aktivního. V JSON jsou to prvky `splitBodies`, `copyBody`,
   `combine`, pole `body` u prvku (cílové těleso) a `"mode": "new"` s novým názvem v `body` (nové těleso).
 
@@ -766,12 +772,14 @@ tutéž entitu. Entity se zadávají id (`e1`), body souřadnicemi nebo odkazem 
 | `přesunout e1 [e2 …] o 5 -2` · `přesunout e1 z e1.b do e2.p` · `kopírovat e1 o 10 0 [počet 3]` (EN `move / copy … by · from … to · count`) | přesun / kopie entit (kopie dostanou další id) |
 | `otočit e1 o 90 [kolem 10 0]` · `měřítko e1 2 [kolem 0 0]` (i `změnit měřítko`) · `zrcadlit e1 osa e2` / `osa X` / `osa 0 0 1 1` | otočení, měřítko, zrcadlená kopie; bez `kolem` je střed počátek (protokol to uvede) |
 | `pole e1 3 krok 10 0 [2 krok 0 10]` · `pole e1 kruhové 6 [úhel 90] [kolem 0 0]` (EN `pattern … step · circular … angle`) | lineární / kruhové pole; počet včetně originálu, úhel = první až poslední kus (bez úhlu 360°) |
+| meze pole a měřítka (text i nástroje skicáře stejně) | počet kusů celé číslo 2–500 v jednom směru, nejvýš 5000 celkem (jako `kopírovat` 1–500); měřítko kladné – jinak ✗ (ve skicáři hláška u pole, nic se tiše nezaokrouhlí) |
 | `rozložit e1` (EN `explode`) | obdélník / drážku / lomenou čáru na úsečky a oblouky |
 | `měřit skica e1 [e2]` · `měřit e1.a e2.b` (EN `measure sketch`) | tytéž řádky jako panel Měřit (délka, vzdálenost, úhel, mezera); skica se nemění |
 | `kružnice body 0 0 20 0 10 10` · `kružnice 2 body 0 0 20 0` · `obdélník body 0 0 40 0 10 20` · `oblouk středem 0 0 10 0 0 10` · `oblouk tečně e1.b 30 10` · `drážka oblouk 0 0 20 0 0 20 šířka 8` | kreslicí nástroje skicáře: kružnice 3 / 2 body, obdélník 3 body (i natočený), oblouk středem (proti směru hodin), tečný oblouk z konce úsečky / oblouku, drážka obloukem (střed, začátek a konec osy, šířka) |
 | `body ze seznamu [čára / spline / úsečky] [volně] 0 0 10 5 20 0` (EN `points from list`) | seznam souřadnic jako dialog Body ze seznamu (body ukotvené vazbou Pevně, `volně` bez ní) |
 | `skica import "obrys.dxf" [posun 10 0] [hladiny A;B]` · `skica import "plan.png" šířka 100 [střed 50 25]` | DXF do entit skici, obrázek PNG / JPEG jako podklad skici (vstupní soubor: CLI `--files`, příloha konzole) |
 | `skica dokončit` · `skica zavřít` (EN `sketch finish / close`) | ukončí blok skici a zavře editor (jako tlačítka Dokončit / Zavřít); `zavřít` prázdnou skicu smaže |
+| `skica stav` (EN `sketch status`) | výpis stavu dílu se skicami (entity, vazby, st. volnosti, profil) – skicu nezakládá; jiné neznámé slovo za `skica` = ✗ `parse.error` (nikdy tichá prázdná skica) |
 
 **Body odkazem (uchopení textem):** místo `x y` lze v entitách i úpravách psát `e1.a` / `e1.b` (konec), `e1.střed` (střed úsečky
 / křivky), `e2.q1` (kvadrant), `x(e1,e3)` nebo `x(e1,e3,2)` (průsečík; víc průsečíků = výběr číslem), `na(e3,60,20)` (bod křivky
@@ -840,7 +848,8 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    šroub ISO 4762 podle průměru díry, délka podle tloušťky, hlava nahoře (`obráceně` = dole), vazba Souosost.
    **Zrcadlení komponenty (Q-U07):** bez volby (`poloha`) se zrcadlí jen poloha počátku a natočení – tvar dílu zůstává
    (zrcadlovému obrazu odpovídá jen díl souměrný podle roviny přes svůj počátek). `tvar` (EN `geometry`, DE `geometrisch`)
-   = **zrcadlový díl**: přesný zrcadlový obraz (levý × pravý díl), nová položka kusovníku „X (zrcadlový)“ bez čísla výkresu.
+   = **zrcadlový díl**: přesný zrcadlový obraz (levý × pravý díl), nová položka kusovníku „X (zrcadlový díl)“ bez čísla výkresu
+   – díl i komponenta mají týž název, takže `sestava komponenta "X (zrcadlový díl)" číslo "…"` z rady kusovníku jde provést.
    Protokol vypíše `rozsah X 55…60 · Y … · Z …` kopie – pouzdro X0…5 na X−60 zrcadlené podle YZ: `tvar` X55…60, `poloha` X60…65.
    **Svařenec / odvozený díl (GUI-B09):** `sestava odvozený díl [jako "Rám"] [oddělené]` (EN `assembly derived part`,
    DE `baugruppe abgeleitet teil`) založí v nové záložce díl „Sestava – svařenec“ s prvkem Odvozený díl ze sestavy: komponenty
@@ -1898,6 +1907,7 @@ bod dotyku tečny · `nea(e3,x,y)` nejbližší bod. Id entit (`e12`) vrací pro
 | hladiny-výřezu · vplayer | `2d hladiny-výřezu zmrazit KÓTY,OSY výřez e7` (jen v tomto výřezu; `*` = vše, `vše` = všechny výřezy) · `rozmrazit …` · `reset výřez e7` · `seznam` |
 | tisk · plot (Ctrl+P), export-pdf | `2d tisk` (aktuální rozvržení 1:1 do PDF – vektorově, tloušťky v mm, přesné měřítko) · `tisk rozvržení Výroba mono` · `tisk model okno 0,0 200,100 A4 měřítko 1:2` · `tisk png dpi 300` · `tisk svg` · `2d export-pdf [mono]` = všechna rozvržení, jedno PDF · soubor v `data.file` (`base64` / `text`), stránky v `data.plot` (`w`, `h`, `ratio`) |
 | export · dxfout (DWG / DXF) | `2d export dxf verze R12` (jen DXF; elipsy / splajny jako POLYLINE s odchylkou ≤ 0,005 mm, MTEXT jako TEXT, šrafy rozložené, názvy velkými písmeny bez diakritiky – kolize se přejmenují s varováním) · `export dxf verze R2000 binární` · `export dwg verze R2018 název "Deska"` – verze R2000, R2004, R2007, R2010, R2013, R2018 (také AC1015…AC1032); soubor v `results[].data.file` = `{ name, mime, bytes, version, text | base64, warnings? }` |
+| SVG / PNG / PDF výkresu | zapisuje tisk: `2d tisk svg` · `2d tisk png` · `2d tisk` (PDF) – `2d export svg|png|pdf` = ✗ s touto radou (export umí jen DXF a DWG) |
 | import · dxfin (DWG / DXF) | `2d import "deska.dwg" <base64>` = nová záložka; přehled v `results[].data.import` (`format, version, entities, layers, blocks, layouts, converted, kept, skipped, warnings`) · `2d import "rám.dxf" <base64> sloučit` (en `merge`, de `einfügen`) = obsah do otevřeného výkresu: nová id, chybějící hladiny / styly / bloky se doplní, jiné jednotky (INSUNITS) se převedou měřítkem, anonymní bloky (*D, *U…) se stejným názvem se přejmenují, vložené entity jsou vybrané (kromě zamčených / zmrazených / vypnutých hladin), `data.merge` |
 | soubory DWG / DXF (API) | `await window.mncad.importFile({ name: "x.dwg", base64 })` = 2D výkres v nové záložce (`as`: auto / tab / draft – draft jen pro DXF / DWG; `{ as: "sketch" }` = DXF i DWG do 3D skici) · `window.mncad.draftImport({ name, base64 | text })` · čte DWG R2000–R2018, DXF R12–R2018 ASCII i binární |
 | režimy · dsettings (DS) | ovladače stavového řádku textem (vlna 24, kolo 4): `2d režimy` (výpis stavu) · `režimy mřížka zap` (F7) · `krok vyp` (F9) · `ortho zap` (F8) · `polární zap úhel 15` (F10 + přírůstek) · `uchop zap` (F3) · `uchop koncový střed průsečík` / `uchop vše` / `uchop žádné` (druhy uchopení) · `pozadí tmavé|světlé`; slovo bez zap/vyp přepne. Nastavení okna (jako tlačítka), ne dokumentu |
@@ -2332,6 +2342,10 @@ Vlna 24, kolo 6: `nastavení import` (i tlačítko Import v okně) kontroluje ka
 a zkratky jako `nastavení zkratka` (pevně obsazená, klávesa jiného příkazu, neznámá klávesa) – nález = ✗ s výčtem všech a nic se
 nezmění (záporný krok mřížky se už tiše nepřepíše na 0). Prázdná hodnota v uvozovkách textový klíč vyprázdní:
 `nastavení kreslil ""` = autor prázdný (bez hodnoty `nastavení kreslil` = výpis).
+Volby z okna Nastavení podle popisku: Přichytávat k mřížce `nastavení přichytávat ne`,
+Kvalita sítě `nastavení kvalita sítě jemná`, Potvrzování mazání `nastavení potvrzovat mazání ne`,
+Ptát se na název při ukládání `nastavení ptát se ne`, Šablona razítka nových listů `nastavení razítko kompaktní`
+(bez hodnoty = výpis jedné volby).
 `window.mncad.settings()` vrátí nastavení, `window.mncad.setSettings({ askWhereToSave: false })` změní tytéž klíče jako
 `nastavení` (askWhereToSave, meshQuality, units, decimals, angleDecimals, defaultMaterial, author, sheet, projection,
 tolerance, confirmDelete, autoExtrude, autoConstraints, snapGrid, gridStep, display, ortho, showGrid, bg, mouse, leftDrag,
@@ -2346,8 +2360,8 @@ analýza úkosů směr +Z min 1 zobrazit
 # ✓ Úkosy (směr vyhození +Z, min. 1°): Dostatečný 82,1 % · Malý 6,0 % · Svislá stěna 9,8 % · Podkos 2,1 % – nelze vyhodit bez posuvných čelistí
 analýza tloušťky limit 2  # nejtenčí stěna a místo [x; y; z], průměr, % vzorků pod limitem
 analýza křivosti          # hlavní křivost min / max 1/mm, nejmenší poloměr vypuklé plochy (válec Ø16 = R 8) a vydutí (díra Ø10 = R 5), zvlášť střední křivost
-analýza zebra · analýza vyp   # „zobrazit“ zapne barevnou mapu v 3D okně (pro screenshot), „analýza vyp“ ji vypne
-dělicí rovina             # Z s největším obvodem průřezu; nastaví řez v této výšce
+analýza zebra · analýza vyp   # „zobrazit“ zapne barevnou mapu v 3D okně (pro screenshot), „analýza vyp“ ji vypne; v CLI ℹ ui.no-view
+dělicí rovina             # Z s největším obvodem průřezu; nastaví řez v této výšce (v CLI výpočet ✓ a řez ℹ ui.no-view)
 vyhazovače Ø 6 rozteč 60 díry      # polohy; „díry“ = díry do dílu, „sestava“ = nová sestava s vyhazovači
 chlazení Ø8 hloubka 15 větve 4 přesah 10 díl   # „díl“ = vrty do dílu, „sestava“ = díl + chladicí okruh
 smrštění 0,5              # nebo materiálem: smrštění ABS – měřítko dutiny formy jako prvek Přesun
@@ -2358,6 +2372,10 @@ EN: `analyze draft direction +Z min 1 show`, `analyze thickness limit 2`, `analy
 `shrinkage 0.5`. DE: `analyse formschräge richtung +Z min 1 anzeigen`, `analyse wandstärke grenze 2`, `analyse krümmung`,
 `analyse aus`, `trennebene`, `auswerfer ø 6 teilung 60 bohrungen|baugruppe`, `kühlung ø8 tiefe 15 reihen 4 überstand 10
 teil|baugruppe`, `schwindung 0,5`.
+
+Všechny tyto příkazy počítá engine stejně v aplikaci i v CLI / HTTP / JSON (dělicí rovina, vyhazovače, chlazení i díry,
+sestava a vrty do dílu – jeden kód); jen to, co ukazuje 3D okno (barevná mapa, zebra, vypnutí map, řez dělicí rovinou), je
+v CLI ℹ `ui.no-view` – běh kvůli tomu neselže.
 
 ### Ovladače oken a panelů textem – zobrazení, filtr, Smazat, katalog, podklad skici
 
@@ -3618,7 +3636,9 @@ Chování, na které se lze spolehnout (v aplikaci i v CLI):
   `protocol: "short"`) vypíše řádek `D` jen hlavního dokumentu a dokumentů s ✗ / ⚠ – čísla jiného dílu tedy čtěte z plného
   protokolu nebo JSON. Řádek `D` hlavního dokumentu má v rozpočtu 2 kB přednost před výpisy `=` (ustoupí jen ✗, ⚠ a `F`/`O`),
   takže ho mnoho měření nevytlačí do `protocol-full.txt`. Dokumenty dřívějších běhů relace beze změny se nestaví (`V=-`). Vedlejší dokument běhu bez tělesa
-  (jen skica – profil, dráha) není chyba (`V=-`); ✗ `build.failed` „model nemá těleso“ dostane jen hlavní dokument.
+  (jen skica – profil, dráha) není chyba (`V=-`). Hlavní díl jen se skicami / pomocnou geometrií (zkouška vazeb, profil)
+  také není chyba stavby: zapíše se `.mncad` a objemové výstupy dají ⚠ `out.no-body` (✗ při výslovném `--formats step`,
+  ℹ u dalších dokumentů); ✗ `build.failed` „model nemá těleso“ dostane jen díl, kterému těleso chybí z jiného důvodu.
 - **Stručný protokol i v prohlížeči:** `await window.mncad.run(text, { protocol: "short" })` (nebo jen
   `run(text, "short")`) vrátí tentýž protokol MNCAD/1 jako `mncad run … --formats none` (≤ 2 kB, řádky D, F souborů, které
   skript zapsal – `export step` i s `check=ok`, Σ `files=`; liší se jen `t=`, `slow=`, `mem=` a id běhu `run=`); `"full"` = plný
@@ -3695,6 +3715,9 @@ Obsah je šifrovaný v prohlížeči / CLI, klíč je jen v odkazu.
   na dokumentu záložky relace – `--live-tab "Deska"` (název nebo část názvu), jinak záložka, na které je zakladatel, jinak
   první díl / sestava. Po **každé** operaci skriptu se změna pošle ostatním; na konci se agent odpojí a relace běží dál.
   Protokol: ℹ `live.joined` (jméno, role, záložka, `role= spojení= účastníci=`), ℹ `live.left` (počet odeslaných změn).
+  Odchází jen dokument sdílené záložky (jedna změna = jedno odeslání, konec běhu nikdy nepošle stav před během); práce mimo
+  ni (`nový díl`, `ukázka`, řádek JSON dokumentu, který otevřel novou záložku) zůstane jen v běhu a protokol to řekne
+  ⚠ `live.local-only` se jmény záložek – do sdílené se vrátíte `záložka "Název"`.
   Nepovede-li se připojit (neplatný kód, zneplatněná / prošlá pozvánka, plná relace), běh skončí chybou s důvodem a nic nezapíše.
 - **Konzole aplikace / `window.mncad.run`:** `živě připojit <odkaz|kód> jako "Jméno"` (EN `live join`, DE `live beitreten`),
   `živě stav` (role, spojení, účastníci, u zakladatele adresy pozvánek), `živě odejít` (odpojit se – relace běží dál),

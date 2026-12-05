@@ -285,7 +285,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   hooks.opStart(null, "build");
   const t0 = Date.now();
   // řádky D: hlavní dokument, --all-docs a každý dokument, který běh založil nebo změnil (engine/run-summary.ts)
-  const { docs, built } = await docSummaries(ws, host.kernel, rb, items, mainItem, targetIds);
+  const { docs, built, sketchOnly } = await docSummaries(ws, host.kernel, rb, items, mainItem, targetIds);
   // vyžádané výstupy prázdného dokumentu: nikdy tiše (zpráva agenta, bod 3 „tiše zahodí prázdnou sestavu“)
   if (!rb.stopped)
     for (const it of wanted) {
@@ -295,6 +295,16 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
       if (!w.what.length) continue;
       rb.code("out.empty", { doc: it.doc.name, args: [w.what.join(", ")], level: !isMain ? "note" : w.explicit ? "error" : "warn" });
     }
+  // RPL-SK_01 / REG4-1-3 (kolo 6): díl jen se skicami – .mncad se zapíše, objemové výstupy ne a nikdy tiše (jako out.empty:
+  // ⚠ při --formats auto, ✗ při výslovných formátech, ℹ u dalších dokumentů)
+  if (!rb.stopped)
+    for (const it of wanted) {
+      if (!sketchOnly.has(it.id)) continue;
+      const isMain = it.id === mainItem?.id;
+      const solidFmts = formatsFor(it.doc, p.formats).filter((f) => f !== "mncad");
+      if (!solidFmts.length) continue;
+      rb.code("out.no-body", { doc: it.doc.name, args: [solidFmts.map((f) => f.toUpperCase()).join(", ")], level: !isMain ? "note" : Array.isArray(p.formats) ? "error" : "warn" });
+    }
   hooks.opEnd(null, "build", Date.now() - t0);
   if (strictStop(rb, rb.entries, strict)) return { docs };
   if (p.noOutputOnError && rb.count("error") > 0) return { docs };
@@ -302,8 +312,8 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   const outHost: EngineHost = staging ? { ...host, files: staging } : host;
   const beforeOut = rb.entries.length;
   for (const it of targets) {
-    if (!built.get(it.id)) continue;
-    for (const fmt of formatsFor(it.doc, p.formats)) {
+    if (!built.get(it.id) && !sketchOnly.has(it.id)) continue;
+    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => !sketchOnly.has(it.id) || f === "mncad")) {
       const t1 = Date.now();
       hooks.opStart(null, `out:${fmt}`);
       try {

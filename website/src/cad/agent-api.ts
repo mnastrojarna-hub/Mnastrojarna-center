@@ -582,8 +582,13 @@ export function partingPlane(mesh: MeshData, dir: Vec3): { offset: number; perim
     axis !== undefined ? { axis: (["X", "Y", "Z"] as const)[axis], offset: Math.round(p.z * Math.sign(w[axis]) * 1e4) / 1e4, flip: false } : { axis: "Z", offset: Math.round(p.z * 1e4) / 1e4, flip: false, normal: w, origin: [0, 0, 0] };
   return { offset: p.z, perimeter: p.perimeter, section };
 }
-export function partingReport(r: { offset: number; perimeter: number }, dir: Vec3): string {
+export function partingReport(r: { offset: number; perimeter: number }, dir: Vec3, view = true): string {
   if (!(r.perimeter > 0)) return tr("Dělicí rovinu se nepodařilo navrhnout (těleso nemá ve směru {0} žádnou výšku).", dirText(dir));
+  // R4O2-14: bez 3D okna (CLI) se řez neukazuje – text bez „řez zobrazen“, ℹ ui.no-view přidá engine
+  if (!view)
+    return isPlusZ(dir)
+      ? tr("Dělicí rovina: Z = {0} mm (největší obvod průřezu {1} mm)", fmtN(r.offset, 2), fmtN(r.perimeter, 1))
+      : tr("Dělicí rovina kolmo na {0}: {1} mm podél směru (největší obvod průřezu {2} mm)", dirText(dir), fmtN(r.offset, 2), fmtN(r.perimeter, 1));
   return isPlusZ(dir)
     ? tr("Dělicí rovina: Z = {0} mm (největší obvod průřezu {1} mm) – řez zobrazen", fmtN(r.offset, 2), fmtN(r.perimeter, 1))
     : tr("Dělicí rovina kolmo na {0}: {1} mm podél směru (největší obvod průřezu {2} mm) – řez zobrazen", dirText(dir), fmtN(r.offset, 2), fmtN(r.perimeter, 1));

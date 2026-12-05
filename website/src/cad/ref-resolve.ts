@@ -213,7 +213,8 @@ export function entityIndex(body: Shape | null, kind: "face" | "edge" | "vertex"
     if (i >= 0) return i;
   }
   if (index >= 0 && sigOf(body, kind, index)) return index; // otisk neodpovídá, ale entita existuje – použít (uživatel vidí výsledek)
-  throw new Error(tr("Odkazovaná {0} už v modelu není – vyberte ji znovu.", what));
+  // rod podle druhu entity (RPL-PA_08: „Odkazovaná vrchol“) – celé věty, ať překlad nedostane české slovo do {0}
+  throw new Error(kind === "face" ? tr("Odkazovaná plocha už v modelu není – vyberte ji znovu.") : kind === "edge" ? tr("Odkazovaná hrana už v modelu není – vyberte ji znovu.") : tr("Odkazovaný vrchol už v modelu není – vyberte ho znovu."));
 }
 
 // ---------------- řešení odkazů ----------------

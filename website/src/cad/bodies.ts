@@ -25,6 +25,17 @@ export function nextBodyName(used: Iterable<string>): string {
   for (let n = 1; ; n++) if (!s.has(`Těleso ${n}`)) return `Těleso ${n}`;
 }
 
+/**
+ * Těleso podle textu (`těleso 2`, `sloučit 1 2`, `kopie těleso 2` → „Těleso 2“): název, který v dílu je, jinak N-té těleso dílu
+ * v pořadí vzniku (RPL-05_telesa – po `rozdělit … jako Horní` je 2. těleso „Horní“, ne neexistující „Těleso 2“); null = není.
+ */
+export function bodyRef(names: readonly string[], ref: string): string | null {
+  if (names.includes(ref)) return ref;
+  const m = /^Těleso (\d+)$/.exec(ref);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= names.length ? names[n - 1] : null;
+}
+
 export type BodyState = { names: string[]; active: string; /** už v historii vzniklo nějaké těleso? */ started: boolean };
 
 /** Názvy těles a aktivní těleso po provedení prvků 0…index−1 (jen z historie, bez geometrie). */

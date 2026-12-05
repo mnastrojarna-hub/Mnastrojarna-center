@@ -69,7 +69,13 @@ export function pickMain(items: DocItem[], activeId: string | null, name?: strin
   return [...items].reverse().find((x) => x.doc.kind === "assembly" && docHasContent(x.doc)) ?? items.find((x) => x.id === activeId) ?? items[items.length - 1] ?? null;
 }
 
-export type BuildOutcome = { summary: DocSummary; built: boolean };
+/** `sketchOnly`: díl má jen skici / pomocnou geometrii, vše postaveno bez chyby, žádné těleso (RPL-SK_01 – ne ✗ build.failed) */
+export type BuildOutcome = { summary: DocSummary; built: boolean; sketchOnly?: boolean };
+
+/** prvky bez tělesa: skica a pomocná geometrie (rovina, osa, bod, souřadný systém) */
+const NO_SOLID_TYPES = new Set(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
+/** díl jen se skicami / pomocnou geometrií (potlačené prvky se nepočítají) */
+export const isSketchOnly = (d: CadDoc): boolean => d.kind !== "assembly" && d.kind !== "draft" && d.features.some((f) => !f.suppressed) && d.features.every((f) => f.suppressed || NO_SOLID_TYPES.has(f.type));
 
 /**
  * Závěrečná stavba a souhrn dokumentu (řádek D). Díl se postaví v jádře; u sestavy se díly komponent postaví před
@@ -175,6 +181,14 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
     }
     const error = s.features.error;
     const built = !!res.metrics && error === 0 && !(res.paramErrors?.length);
+    // RPL-SK_01 / REG4-1-3 (kolo 6): díl jen se skicami (profil, dráha, zkouška vazeb) není chyba stavby – výstupy bez tělesa
+    // řeší závěr běhu (⚠ out.no-body, .mncad se zapíše); ✗ build.failed „model nemá těleso“ jen u dílu, kterému těleso chybí
+    // z jiného důvodu (prvek tělesa nic nevytvořil)
+    const sketchOnly = !built && !error && !(res.paramErrors?.length) && isSketchOnly(d);
+    if (sketchOnly) {
+      if (ws && key !== undefined) markStale(s, ws, key, d);
+      return { summary: s, built: false, sketchOnly: true };
+    }
     if (!built && !error && !(o.cached && !res.metrics && !res.paramErrors?.length)) rb.code("build.failed", { doc: d.name, args: [tr("model nemá těleso")] });
     if (ws && key !== undefined) markStale(s, ws, key, d);
     return { summary: s, built };
@@ -234,10 +248,11 @@ function reportLeafParts(d: CadDoc, ws: Workspace, rb: ReportBuilder): void {
  * Řádky D dokumentů `items` (viz hlavička modulu): `main` = hlavní dokument (označen `main`), `targets` = id dokumentů, které
  * se postaví vždy (hlavní, `--all-docs`). Vrací souhrny v pořadí záložek a příznak „postaveno bez chyby“ podle id.
  */
-export async function docSummaries(ws: Workspace, kernel: EngineHost["kernel"], rb: ReportBuilder, items: DocItem[], main: DocItem | null, targets: ReadonlySet<string>): Promise<{ docs: DocSummary[]; built: Map<string, boolean> }> {
+export async function docSummaries(ws: Workspace, kernel: EngineHost["kernel"], rb: ReportBuilder, items: DocItem[], main: DocItem | null, targets: ReadonlySet<string>): Promise<{ docs: DocSummary[]; built: Map<string, boolean>; sketchOnly: Set<string> }> {
   const ofRun = runDocKeySet(ws);
   const docs: DocSummary[] = [];
   const built = new Map<string, boolean>();
+  const sketchOnly = new Set<string>();
   for (const it of items) {
     const mine = it.key !== undefined && ofRun.has(it.key);
     // prázdný úvodní díl relace se nehlásí; prázdný dokument, který běh založil (prázdná sestava – B1), ano
@@ -246,9 +261,10 @@ export async function docSummaries(ws: Workspace, kernel: EngineHost["kernel"], 
     const o = await summarize(it.doc, kernel, rb, target || mine, ws, it.key, { cached: !target });
     if (it.id === main?.id) o.summary.main = true;
     built.set(it.id, o.built);
+    if (o.sketchOnly) sketchOnly.add(it.id);
     docs.push(o.summary);
   }
-  return { docs, built };
+  return { docs, built, sketchOnly };
 }
 
 /**

@@ -35,6 +35,8 @@ export const CODES = [
   { code: "out.path", level: "error", key: "název souboru „{0}“ míří mimo výstupní složku" },
   { code: "out.renamed", level: "note", key: "soubor „{0}“ už existuje – uloženo jako „{1}“" },
   { code: "out.empty", level: "warn", key: "prázdný dokument – nezapsáno: {0}" },
+  // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mncad se zapíše, objemové výstupy ne
+  { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
   { code: "share.rejected", level: "error", key: "úložiště odkazů odmítlo zápis: {0}" },
   { code: "share.fallback-link", level: "warn", key: "krátký odkaz se nepodařil – použit dlouhý odkaz" },
   { code: "share.uncompressed", level: "note", key: "odkaz není komprimovaný (prostředí neumí deflate-raw)" },
@@ -95,6 +97,8 @@ export const CODES = [
   { code: "geom.exact-invalid", level: "warn", key: "těleso „{0}“ neprošlo přesnou kontrolou platnosti: {1}" },
   { code: "param.clamped", level: "warn", key: "hodnota {0} upravena na {1} ({2})" },
   { code: "mode.new-body", level: "note", key: "přidání bez tělesa – vytvořeno nové těleso" },
+  // RPL-05_telesa (kolo 6): `těleso 2` / `sloučit 1 2` / `kopie těleso 2` – „Těleso N“ v dílu není → N-té těleso v pořadí vzniku
+  { code: "body.by-number", level: "note", key: "těleso {0} = „{1}“ ({0}. těleso dílu)" },
   { code: "json.id-renewed", level: "note", key: "duplicitní id prvku „{0}“ nahrazeno novým" },
   { code: "name.renamed", level: "warn", key: "název „{0}“ je obsazený – použit „{1}“" },
   { code: "name.renamed-auto", level: "note", key: "výchozí název očíslován: „{0}“" },

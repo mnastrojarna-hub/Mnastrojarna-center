@@ -11,7 +11,7 @@
  */
 import { tr, getLang } from "./i18n";
 import { circleFrom3, keyPoints, prims, type Prim } from "./sketch";
-import { circularPattern, d2, explode, extend, intersect, linearPattern, nearestOnPrim, transformEntity, trim, xfMirror, xfMove, xfRotate, xfScale, type Xf } from "./sketch-ops";
+import { circularPattern, d2, explode, extend, intersect, linearPattern, nearestOnPrim, patternCountError, scaleFactorError, transformEntity, trim, xfMirror, xfMove, xfRotate, xfScale, type Xf } from "./sketch-ops";
 import { arcFromCenter, circleFrom2, cornerEdit, rectFrom3, keepRefs, measurePicks, perpFoot, slotArcEntities, splitAt, splitCircle, tangentArc, tangentPoints, type MeasurePick } from "./sketch-tools";
 import { entitiesFromPoints, maxShift, moveAnchors, parseCoordList, pruneRedundant, type ChainKind } from "./sketch-kbd";
 import { analyzeSketch, refCircle, refLine, refPoint, solveSketch } from "./sketch-solver";
@@ -416,7 +416,8 @@ function parseRotScale(kind: "rotate" | "scale", ids: string[], tk: string[]): S
     } else throw new Error(use);
   }
   if (v === undefined) throw new Error(use);
-  if (kind === "scale" && !(v > 0)) throw new Error(tr("měřítko musí být kladné (zadáno {0})", fmt(v)));
+  const kErr = kind === "scale" ? scaleFactorError(v) : null;
+  if (kErr) throw new Error(kErr);
   return kind === "rotate" ? { kind, ids, ang: v, ...(c ? { c } : {}) } : { kind, ids, k: v, ...(c ? { c } : {}) };
 }
 
@@ -446,9 +447,11 @@ function parsePattern(ids: string[], tk0: string[], circ0: boolean): SketchToolC
     circ = true;
     tk = tk.slice(1);
   } else if (tk.length && LIN.has(fold(tk[0]))) tk = tk.slice(1);
-  if (!/^\d+$/.test(tk[0] ?? "")) throw new Error(use);
-  const n = Number(tk[0]);
-  if (n < 2) throw new Error(tr("pole: počet kusů včetně originálu musí být aspoň 2"));
+  // R4O2-10/11: počet stejnou kontrolou jako nástroj Pole ve skicáři (sketch-ops.ts) – celé číslo 2–500, nic tiše
+  if (!isNum(tk[0] ?? "")) throw new Error(use);
+  const n = num(tk[0]);
+  const nErr = patternCountError(n);
+  if (nErr) throw new Error(nErr);
   if (circ) {
     let total = 360;
     let c: PtSpec | undefined;
@@ -479,6 +482,8 @@ function parsePattern(ids: string[], tk0: string[], circ0: boolean): SketchToolC
   const n2 = /^\d+$/.test(tk[4] ?? "") ? Number(tk[4]) : NaN;
   const s2 = step(5);
   if (!(n2 >= 1) || !s2 || tk.length !== 8) throw new Error(use);
+  const n2Err = n2 > 1 ? (patternCountError(n2) ?? patternCountError(n, n2)) : null;
+  if (n2Err) throw new Error(n2Err);
   return { kind: "pattern", ids, n, step: s1, n2, step2: s2 };
 }
 

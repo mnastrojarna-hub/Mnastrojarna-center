@@ -6,7 +6,7 @@
 → Díra 1 (hole) přidán – výsledek po výpočtu níže
 ✓ další prvky pracují s tělesem „Těleso 2“
 → Sražení 1 (chamfer) přidán – výsledek po výpočtu níže
-✗ řádek 9: těleso „Těleso 9“ v dílu není – tělesa: Těleso 1, Těleso 2
+✗ řádek 9: těleso „Těleso 9“ v dílu není – tělesa: 1 „Těleso 1“, 2 „Těleso 2“
 ✓ Kvádr 1 (box) · přidáno 16000 mm³ · těleso platné
 ✓ Válec 1 (cylinder) · přidáno 9424,8 mm³ · těleso platné
 ✓ Díra 1 (hole) · úběr 282,7 mm³ (7 % nástroje) · těleso platné

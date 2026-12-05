@@ -905,7 +905,9 @@ export function mirrorComponent(doc: CadDoc, compId: string, plane: PlaneName3, 
     void _n;
     void _o;
     void _s;
-    copy = { ...rest, source: mirrorSource(c.source, MIRROR_PLANES[plane]) };
+    // R4O2-16: díl (položka kusovníku) a komponenta mají TÝŽ název – jméno z kusovníku / hlášky přijme `sestava komponenta "…"`
+    const src = mirrorSource(c.source, MIRROR_PLANES[plane]);
+    copy = { ...rest, source: src.kind === "part" || src.kind === "asm" ? { ...src, doc: { ...src.doc, name } } : src };
   }
   const next = [...comps];
   next.splice(i + 1, 0, copy);

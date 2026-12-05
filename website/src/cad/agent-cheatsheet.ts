@@ -30,7 +30,7 @@ Jinde: \`válec 20 30 v 50 30 12\` · \`skica XZ: obdélník 10 30 roh 0 0\` →
 
 ## Díry a závity
 \`díra 21 hloubka 8 dno ploché v 25 30\` · \`díra 9 skrz v 50 10\` · \`díra závit M8 hloubka 10 v 50 50\` · \`díra 6,8 skrz v 10 10 zahloubení 11 6,5\` · \`pole 2 rozteč 80 směr X\` · \`díra 16,5 skrz v 75 20\` · \`závit M18×1,5 délka 12 v 75 20 12 vnitřní\`
-Kontrola dílu: \`stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontrola step\`
+Kontrola dílu: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\` · \`kontrola step\`
 
 ## Sestava (záložka „Nástroj“)
 \`nový díl "Čep"\` · \`válec 20 30\` · \`materiál 1.0503\` · \`záložka "Nástroj"\` · \`vložit "Deska" v 0 0 0 ukotvit jako "D1"\` · \`vložit "Čep" v 25 30 40\` · \`sestava komponenta #2 přezdívka "K48" číslo "MN-2"\` · \`sestava komponenta "D1" číslo "MN-1"\` · \`sestava\` (komponenty, počet) · \`sestava plochy "K48"\`
@@ -76,7 +76,7 @@ Elsewhere: \`cylinder 20 30 at 50 30 12\` · \`sketch XZ: rect 10 30 corner 0 0\
 
 ## Holes and threads
 \`hole 21 depth 8 flat bottom at 25 30\` · \`hole 9 through at 50 10\` · \`hole thread M8 depth 10 at 50 50\` · \`hole 6.8 through at 10 10 counterbore 11 6.5\` · \`pattern 2 spacing 80 direction X\` · \`hole 16.5 through at 75 20\` · \`thread M18x1.5 length 12 at 75 20 12 internal\`
-Part check: \`status\` · \`measure body\` · \`measure holes\` · \`check step\`
+Part check: \`status\` · \`sketch status\` · \`measure body\` · \`measure holes\` · \`check step\`
 
 ## Assembly (tab “Tool”)
 \`new part "Pin"\` · \`cylinder 20 30\` · \`material 1.0503\` · \`tab "Tool"\` · \`insert "Plate" at 0 0 0 fixed as "D1"\` · \`insert "Pin" at 25 30 40\` · \`assembly component #2 alias "K48" number "MN-2"\` · \`assembly component "D1" number "MN-1"\` · \`assembly\` (components, count) · \`assembly faces "K48"\`
@@ -112,7 +112,7 @@ Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D
 Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene Registerkarten ein (erneut = neue Instanz). Sonst: \`registerkarte schließen\`
+\`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: \`registerkarte schließen\`
 Große Baugruppe: jedes Teil als Block \`neues teil "…"\`, dann in der Baugruppe \`einfügen "…" bei 100 0 0\` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
@@ -122,7 +122,7 @@ Sonst: \`zylinder 20 30 bei 50 30 12\` · \`skizze XZ: rechteck 10 30 ecke 0 0\`
 
 ## Bohrungen und Gewinde
 \`bohrung 21 tiefe 8 flacher grund bei 25 30\` · \`bohrung 9 durch bei 50 10\` · \`bohrung gewinde M8 tiefe 10 bei 50 50\` · \`bohrung 6,8 durch bei 10 10 senkung 11 6,5\` · \`muster 2 abstand 80 richtung X\` · \`bohrung 16,5 durch bei 75 20\` · \`gewinde M18×1,5 länge 12 bei 75 20 12 innen\`
-Teil prüfen: \`status\` · \`messen körper\` · \`messen bohrungen\` · \`prüfen step\`
+Teil prüfen: \`status\` · \`skizze status\` · \`messen körper\` · \`messen bohrungen\` · \`prüfen step\`
 
 ## Baugruppe (Registerkarte „Werkzeug“)
 \`neues teil "Stift"\` · \`zylinder 20 30\` · \`werkstoff 1.0503\` · \`registerkarte "Werkzeug"\` · \`einfügen "Platte" bei 0 0 0 fixieren als "D1"\` · \`einfügen "Stift" bei 25 30 40\` · \`baugruppe komponente #2 alias "K48" nummer "MN-2"\` · \`baugruppe komponente "D1" nummer "MN-1"\` · \`baugruppe\` (Komponenten, Anzahl) · \`baugruppe flächen "K48"\`
@@ -134,8 +134,8 @@ Teil prüfen: \`status\` · \`messen körper\` · \`messen bohrungen\` · \`prü
 Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø9\`. Sonst: \`bewegung antrieb dreh "K48" 0..360 schritt 5\`
 
 ## Zeichnung (Registerkarte des Teils)
-\`registerkarte "Platte"\` · \`zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso\` · \`zeichnung schnitt XZ versatz -30\` (Ebene Y = 30) · \`bemaßen intelligent funktional 100\` · \`zeichnung toleranz 100 ±0,05\` · \`zeichnung toleranz Ø21 H7\`
-\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` (Duplikate ⚠, Überdeckungen) · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG / ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
+\`registerkarte "Platte"\` · \`zeichnung A3 maßstab 1:1 ansichten vorne,oben,iso\` · \`zeichnung schnitt XZ versatz -30\` (Ebene Y=30) · \`bemaßen intelligent funktional 100\` · \`zeichnung toleranz 100 ±0,05\` · \`zeichnung toleranz Ø21 H7\`
+\`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` (Duplikate ⚠, Überdeckungen) · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
 
 ## Ausgaben und Links
 \`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
