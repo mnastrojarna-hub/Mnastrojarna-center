@@ -99,10 +99,9 @@ const STEP_SCHEMA_AP214IS = 4;
  * (závit šroubovicí, šnekové kolo, průnik kopule…), se před zápisem zpřesní průmětem 3D křivky na plochu, hrany průsečnic
  * s geometrickou mezerou dostanou novou 3D křivku z přesných bodů průsečnice (formats/step-pcurves.ts) a hlavička souboru to uvede (FILE_DESCRIPTION, kontrola exportu to vypíše). Jedno místo pro
  * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mncad, menu). Díly bez té vady se nemění.
- * Vlna 24 kolo 8 (xa): před zpřesněním se analytické plochy připraví tak, aby je zapisovač zapsal přesně a čtečka přečetla
- * se stejným parametrem (formats/step-surfaces.ts): vřetenový anuloid (zaoblení u špičky kužele) jako rotační plocha
- * s kružnicí místo aproximace, hrany na kružnici / elipse s rozsahem mimo [0, 2π) (šev koule po booleovské operaci)
- * posunuté o násobek 2π. Geometrie ani topologie se nemění.
+ * Vlna 24 kolo 8 (xa): před zpřesněním se vřetenový anuloid (zaoblení u špičky kužele) předá zapisovači jako rotační
+ * plocha s přesnou tvořicí kružnicí – jinak ji zapisovač aproximuje B-splajnem a soubor po načtení přesnou kontrolou
+ * neprojde (formats/step-surfaces.ts); geometrie ani topologie se nemění.
  */
 export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { refine?: boolean } = {}): Uint8Array {
   const oc = r.getOC() as unknown as StepOC;

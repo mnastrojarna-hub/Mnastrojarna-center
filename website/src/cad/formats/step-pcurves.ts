@@ -26,7 +26,8 @@ import * as r from "replicad";
  * hrany s tolerancí do této meze se nezkoumají – jen výchozí tolerance 1e-7 (čtečka dá nejméně 1e-7, p-křivka v ní projde
  * i mezi vzorky). Vlna 24 kolo 8 (xa, RES7-XV-TV034): dřív 1,5e-7 – hrany průniku kužele s koulí mají toleranci 1,23e-7
  * a odchylku p-křivky na kouli ~1,2e-7; čtečka ji z 23 vzorků odhadne menší a přesná kontrola mezi vzorky najde víc
- * (3 vadné plochy koule) – takové hrany se teď zpřesní také.
+ * (3 ze 7 ploch vadné) – takové hrany se teď zpřesní také (stejně kvádr ∩ koule, koule rozříznutá přes šev, otvor
+ * v plášti válce přes šev).
  */
 const TOL_SKIP = 1.0001e-7;
 /** p-křivka s odchylkou do této meze se nemění (čtečka dá nejméně 1e-7 – projde i mezi vzorky; díly už ✓ zůstanou beze změny) */
@@ -60,7 +61,7 @@ type Proj = { u: number; v: number; d: UV; a: UV; gap: number; g: V3 };
 const TS_TYPES = new Set(["Ve", "Ed", "Wi", "Fa", "Sh", "So", "CS", "Co"]);
 
 /** Záznamy sekce Curve2ds (formát GeomTools_Curve2dSet) – rozdělení na jednotlivé křivky podle počtu čísel. */
-export function splitCurve2ds(tokens: string[], count: number): string[] | null {
+function splitCurve2ds(tokens: string[], count: number): string[] | null {
   let i = 0;
   const num = () => Number(tokens[i++]);
   const one = (): boolean => {
@@ -112,10 +113,10 @@ export function splitCurve2ds(tokens: string[], count: number): string[] | null 
   return i === tokens.length ? out : null;
 }
 
-export type EdRec = { header: number; reps: number[] };
+type EdRec = { header: number; reps: number[] };
 
 /** Záznamy hran (Ed) sekce TShapes v pořadí zápisu – řádek hlavičky (tolerance) a řádky reprezentací. */
-export function edRecords(lines: string[], from: number): EdRec[] | null {
+function edRecords(lines: string[], from: number): EdRec[] | null {
   const out: EdRec[] = [];
   let i = from;
   while (i < lines.length) {

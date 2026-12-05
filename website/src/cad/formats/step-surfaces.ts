@@ -16,7 +16,6 @@
  * Při čemkoli nečekaném (text se nerozdělí na záznamy, nenačte se) se vrátí null a zapíše se původní tvar.
  */
 import * as r from "replicad";
-import { edRecords, splitCurve2ds } from "./step-pcurves";
 
 /** Záznamy 3D křivky (formát GeomTools_CurveSet, kompaktní) – počet čísel od pozice `i`; −1 = neznámý typ. */
 function curve3dLen(tok: string[], i: number): number {
@@ -173,70 +172,14 @@ export function exactTorusEntry(tok: string[]): string | null {
   ].join("\n");
 }
 
-/** 2π – perioda kružnice / elipsy (parametr = úhel) */
-const TWO_PI = 2 * Math.PI;
-
-/**
- * P-křivka posunutá v parametru: pc′(t) = pc(t + d) (formát GeomTools_Curve2dSet). Přímka: počátek P + d·D. Kružnice a
- * elipsa: d je násobek 2π → táž křivka (vrací se beze změny). B-splajn: uzly − d. Oříznutá / ekvidistanta: rekurzivně.
- * Jiný typ (Bézier, parabola, hyperbola): null.
- */
-export function shiftCurve2d(tok: string[], d: number): string[] | null {
-  const n = (i: number) => Number(tok[i]);
-  switch (tok[0]) {
-    case "1": {
-      if (tok.length !== 5) return null;
-      return ["1", fmt(n(1) + d * n(3)), fmt(n(2) + d * n(4)), tok[3], tok[4]];
-    }
-    case "2":
-    case "3":
-      return tok;
-    case "7": {
-      const rat = n(1);
-      const np = n(4);
-      const nk = n(5);
-      const k0 = 6 + np * (rat ? 3 : 2);
-      if (tok.length !== k0 + nk * 2) return null;
-      const out = tok.slice();
-      for (let k = 0; k < nk; k++) out[k0 + 2 * k] = fmt(n(k0 + 2 * k) - d);
-      return out;
-    }
-    case "8": {
-      const base = shiftCurve2d(tok.slice(3), d);
-      return base && ["8", fmt(n(1) - d), fmt(n(2) - d), ...base];
-    }
-    case "9": {
-      const base = shiftCurve2d(tok.slice(2), d);
-      return base && ["9", tok[1], ...base];
-    }
-    default:
-      return null;
-  }
-}
-
-/** Záznamy sekce Curves (3D) – tokeny každé křivky; null = nesedí počet nebo neznámý typ. */
-export function splitCurves3d(tokens: string[], count: number): string[][] | null {
-  const out: string[][] = [];
-  let i = 0;
-  for (let k = 0; k < count; k++) {
-    const n = curve3dLen(tokens, i);
-    if (n <= 0 || i + n > tokens.length) return null;
-    out.push(tokens.slice(i, i + n));
-    i += n;
-  }
-  return i === tokens.length ? out : null;
-}
-
 export type StepSurfaceFix = {
   shape: r.AnyShape;
   /** vřetenové anuloidy zapsané jako rotační plocha s kružnicí / jako koule */
   tori: number;
   spheres: number;
-  /** hrany na kružnici / elipse s rozsahem parametru posunutým o násobek 2π do [0, 2π) */
-  ranges: number;
 };
 
-/** rozsah konce sekce (další hlavička „Jméno N“) */
+/** konec sekce (další hlavička „Jméno N“) */
 const sectionEnd = (lines: string[], from: number) => {
   let i = from;
   while (i < lines.length && !/^[A-Z][A-Za-z0-9]+ \d+\s*$/.test(lines[i])) i++;
@@ -244,15 +187,10 @@ const sectionEnd = (lines: string[], from: number) => {
 };
 
 /**
- * Tvar, který zapisovač STEP zapíše a čtečka přečte přesně, nebo null (není co měnit / nejde to bezpečně). Vstupní tvar
- * se nemění; vrácený tvar patří volajícímu (uvolnit `delete()`). Dvě úpravy textu BREP, geometrie ani topologie se nemění:
- *  1. vřetenový anuloid → rotační plocha s tvořicí kružnicí (koule) – `exactTorusEntry`;
- *  2. hrana na kružnici / elipse, jejíž rozsah parametru [a, b] neleží od [0, 2π) (zbytek švu koule po booleovské
- *     operaci, např. [7,72; 7,85]): STEP rozsah hrany nenese – čtečka ho spočte z vrcholů v [0, 2π) a p-křivku vyhodnotí
- *     v tomto parametru. U švu koule (p-křivka v = t − 2π) pak hrana leží v rovině parametrů mimo plochu, oprava drátu
- *     ji zahodí a plocha ztratí kus hranice (koule s otvorem přes šev: objem 790 místo 13 347 mm³, zaoblení koule: vadná
- *     plocha). Rozsah se posune o −2πk (3D křivka je periodická – tytéž body) a p-křivky hrany dostanou posunutou kopii
- *     (`shiftCurve2d`), takže hrana je v souboru táž a čtečka ji přečte se stejným parametrem.
+ * Tvar, který zapisovač STEP zapíše přesně, nebo null (není co měnit / nejde to bezpečně). Vstupní tvar se nemění; vrácený
+ * tvar patří volajícímu (uvolnit `delete()`). Jediná úprava textu BREP: záznam vřetenového anuloidu v sekci Surfaces se
+ * nahradí rotační plochou s tvořicí kružnicí (u R = 0 koulí) – `exactTorusEntry`; indexy ploch, p-křivky, 3D křivky,
+ * tolerance i topologie zůstanou.
  */
 export function exactStepSurfaces(shape: r.AnyShape): StepSurfaceFix | null {
   const o = r.getOC() as unknown as { BRepToolsWrapper: { Write(s: unknown): string; Read(t: string): { IsNull(): boolean } } };
@@ -263,119 +201,28 @@ export function exactStepSurfaces(shape: r.AnyShape): StepSurfaceFix | null {
     return null;
   }
   const lines = text.split("\n");
-  let tori = 0;
-  let spheres = 0;
-  let ranges = 0;
-  // --- 1. vřetenové anuloidy (záznam „5 …“ je jeden řádek – bez něj se plochy nerozebírají) ---
   const iS = lines.findIndex((l) => /^Surfaces \d+\s*$/.test(l));
   if (iS < 0) return null;
   const iSe = sectionEnd(lines, iS + 1);
-  let surfLines: string[] | null = null;
-  if (lines.slice(iS + 1, iSe).some((l) => /^5 /.test(l))) {
-    const entries = splitSurfaces(lines.slice(iS + 1, iSe).join(" ").split(/\s+/).filter(Boolean), Number(lines[iS].trim().split(/\s+/)[1]));
-    if (entries) {
-      surfLines = entries.map((tok) => {
-        const ex = exactTorusEntry(tok);
-        if (ex === null) return tok.join(" ");
-        if (ex.startsWith("4 ")) spheres++;
-        else tori++;
-        return ex;
-      });
-      if (!tori && !spheres) surfLines = null;
-    }
-  }
-  // --- 2. rozsahy hran na periodických kuželosečkách mimo [0, 2π) ---
-  const iC2 = lines.findIndex((l) => /^Curve2ds \d+\s*$/.test(l));
-  const iC3 = lines.findIndex((l) => /^Curves \d+\s*$/.test(l));
-  const iTS = lines.findIndex((l) => /^TShapes \d+\s*$/.test(l));
-  const added2: string[] = [];
-  const edits = new Map<number, string>();
-  if (iC2 >= 0 && iC3 > iC2 && iTS > iC3) {
-    const n2 = Number(lines[iC2].trim().split(/\s+/)[1]);
-    const n3 = Number(lines[iC3].trim().split(/\s+/)[1]);
-    const c2 = splitCurve2ds(lines.slice(iC2 + 1, iC3).join(" ").split(/\s+/).filter(Boolean), n2);
-    const c3 = splitCurves3d(lines.slice(iC3 + 1, sectionEnd(lines, iC3 + 1)).join(" ").split(/\s+/).filter(Boolean), n3);
-    const eds = c2 && c3 ? edRecords(lines, iTS + 1) : null;
-    const shifted = new Map<string, number>();
-    for (const ed of eds ?? []) {
-      const reps = ed.reps.map((li) => ({ li, tk: lines[li].trim().split(/\s+/) }));
-      const r3 = reps.filter((x) => x.tk[0] === "1" && x.tk.length === 5);
-      if (r3.length !== 1) continue;
-      const curve = c3![Number(r3[0].tk[1]) - 1];
-      if (!curve || (curve[0] !== "2" && curve[0] !== "3")) continue;
-      const a = Number(r3[0].tk[3]);
-      const k = Math.floor((a + 1e-9) / TWO_PI);
-      if (!Number.isFinite(k) || k === 0) continue;
-      const d = k * TWO_PI;
-      // všechny reprezentace hrany: 3D (rozsah), p-křivky (posunutá kopie + rozsah) – vše, nebo nic
-      const plan = new Map<number, string>();
-      let ok = true;
-      const pcIdx = (raw: string): string | null => {
-        const m = /^(\d+)(.*)$/.exec(raw);
-        const idx = m ? Number(m[1]) : NaN;
-        if (!(idx >= 1 && idx <= n2)) return null;
-        const key = `${idx}:${k}`;
-        if (!shifted.has(key)) {
-          const tok = shiftCurve2d(c2![idx - 1].split(/\s+/), d);
-          if (!tok) return null;
-          if (tok.join(" ") === c2![idx - 1]) shifted.set(key, idx);
-          else {
-            added2.push(tok.join(" "));
-            shifted.set(key, n2 + added2.length);
-          }
-        }
-        return `${shifted.get(key)}${m![2]}`;
-      };
-      for (const { li, tk } of reps) {
-        const shiftRange = (i: number) => {
-          tk[i] = fmt(Number(tk[i]) - d);
-          tk[i + 1] = fmt(Number(tk[i + 1]) - d);
-        };
-        if (tk[0] === "1" && tk.length === 5) shiftRange(3);
-        else if (tk[0] === "2" && tk.length === 6) {
-          const p = pcIdx(tk[1]);
-          if (p === null) ok = false;
-          else tk[1] = p;
-          shiftRange(4);
-        } else if (tk[0] === "3" && tk.length === 7) {
-          const p1 = pcIdx(tk[1]);
-          const p2 = pcIdx(tk[2]);
-          if (p1 === null || p2 === null) ok = false;
-          else [tk[1], tk[2]] = [p1, p2];
-          shiftRange(5);
-        } else if (tk[0] === "4" || tk[0] === "5" || tk[0] === "6" || tk[0] === "7") {
-          continue; // spojitost, polygony sítě – zapisovač STEP je nečte
-        } else {
-          ok = false; // neznámý tvar záznamu – hrana zůstane beze změny
-          continue;
-        }
-        plan.set(li, `${tk[0]}  ${tk.slice(1).join(" ")}`);
-      }
-      if (!ok) continue;
-      for (const [li, l] of plan) edits.set(li, l);
-      ranges++;
-    }
-  }
-  if (!surfLines && !ranges) return null;
-  for (const [li, l] of edits) lines[li] = l;
-  const out: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (surfLines && i === iS + 1) {
-      out.push(...surfLines);
-      i = iSe - 1;
-      continue;
-    }
-    if (added2.length && i === iC2) {
-      out.push(`Curve2ds ${Number(lines[iC2].trim().split(/\s+/)[1]) + added2.length}`);
-      continue;
-    }
-    if (added2.length && i === iC3) out.push(...added2);
-    out.push(lines[i]);
-  }
+  // záznam anuloidu „5 …“ je jeden řádek – bez něj se plochy nerozebírají
+  if (!lines.slice(iS + 1, iSe).some((l) => /^5 /.test(l))) return null;
+  const entries = splitSurfaces(lines.slice(iS + 1, iSe).join(" ").split(/\s+/).filter(Boolean), Number(lines[iS].trim().split(/\s+/)[1]));
+  if (!entries) return null;
+  let tori = 0;
+  let spheres = 0;
+  const surfLines = entries.map((tok) => {
+    const ex = exactTorusEntry(tok);
+    if (ex === null) return tok.join(" ");
+    if (ex.startsWith("4 ")) spheres++;
+    else tori++;
+    return ex;
+  });
+  if (!tori && !spheres) return null;
+  const out = [...lines.slice(0, iS + 1), ...surfLines, ...lines.slice(iSe)];
   try {
     const raw = o.BRepToolsWrapper.Read(out.join("\n"));
     if (!raw || raw.IsNull()) return null;
-    return { shape: r.cast(raw as never) as r.AnyShape, tori, spheres, ranges };
+    return { shape: r.cast(raw as never) as r.AnyShape, tori, spheres };
   } catch {
     return null;
   }
