@@ -75,7 +75,7 @@ export type DrawingExtras = {
   staleCopies?: string[];
   failed?: { name: string; error: string }[];
   /** díl v záložce podle názvu (rada `sestava obnovit` u zastaralé kopie v otevřených bodech sestavy) */
-  partOf?: (name: string) => CadDoc | null | undefined;
+  partOf?: import("./asm-refresh").PartLookup;
   /** nálezy značek svarů sestavy včetně dotyku v jádře (vlna 24, kolo 6 – asm-weld-check.ts) – otevřené body výstupu */
   weldIssues?: string[];
   /** vzdálenost těles v jádře hostitele (okno: `cad.clearance`) – dotyk komponent spoje, když nálezy nejsou spočtené předem */

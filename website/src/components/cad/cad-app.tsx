@@ -19,7 +19,7 @@ import { withRule, withoutRule } from "@/cad/clash-rules";
 import { clashStateOf, dropResults, leavesSig, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/drawing-recompute";
-import { staleCopies, staleCopyText, staleHints } from "@/cad/asm-refresh";
+import { staleCopies, staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
 import { OutputsPanel } from "./outputs-panel";
 import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
@@ -1687,7 +1687,7 @@ export function CadApp() {
   const asmStaleNow = useMemo(() => {
     void asmVer;
     if (!isAsm) return { partDrawings: [] as string[], staleCopies: [] as string[] };
-    const partOf = (n: string) => engineRef.current?.ws.findPart(n) ?? null;
+    const partOf: PartLookup = (n, w) => engineRef.current?.ws.findPart(n, w) ?? null; // otisk kopie – stejnojmenné díly (sa)
     return { partDrawings: [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k), staleCopies: staleCopies(doc, partOf).map((c) => staleCopyText(c)) };
   }, [isAsm, doc, asmVer]);
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";

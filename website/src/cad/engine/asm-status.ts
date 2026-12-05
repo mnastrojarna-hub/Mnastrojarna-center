@@ -7,7 +7,7 @@
  */
 import { docStatusText, type AsmStatus, type StaleNote } from "../agent";
 import { bomOf, flattenLeaves, matrixToPlacement, type Leaf } from "../asm-flatten";
-import { staleCopies, staleCopyText, staleHints } from "../asm-refresh";
+import { staleCopies, staleCopyText, staleHints, type PartLookup } from "../asm-refresh";
 import { motionStatusOf, motionStoreOf } from "../motion-cache";
 import { sourceKey, transformPoint } from "../assembly";
 import { clashStale, countClasses } from "../clash-class";
@@ -215,8 +215,10 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     if (bb) balloons.push({ pos: r.pos, name: r.name, bbox: bb, ...(boxes.length ? { boxes } : {}) });
   }
   // starší kopie, jejíž díl v záložce výkres má: R22 ji nepočítá jako „bez výkresu“ (rada je sestava obnovit – vlna 22, bod 22g)
-  const partDrawings = [...staleHints(doc, (n) => ws.findPart(n))].filter(([, h]) => h.drawing).map(([k]) => k);
-  const stale = staleCopies(doc, (n) => ws.findPart(n)).map((sc) => staleCopyText(sc));
+  // díl v záložce podle otisku kopie (sa – stejnojmenné díly, dvě soukolí „Pastorek m2 z20“)
+  const partOf: PartLookup = (n, w) => ws.findPart(n, w);
+  const partDrawings = [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k);
+  const stale = staleCopies(doc, partOf).map((sc) => staleCopyText(sc));
   // značky svarů sestavy: pravidla dat + dotyk komponent spoje v poloze dokumentu (vlna 24, kolo 6 – R4O2-5, R4O2-6)
   const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
   const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];
@@ -226,7 +228,7 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     balloons,
     ...(partDrawings.length ? { partDrawings } : {}),
     ...(stale.length ? { staleCopies: stale } : {}),
-    partOf: (n: string) => ws.findPart(n),
+    partOf,
     ...(wc ? { weldIssues: welds } : {}),
   };
 }

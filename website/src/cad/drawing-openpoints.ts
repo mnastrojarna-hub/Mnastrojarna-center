@@ -17,7 +17,7 @@
  * Výstupní brána (cad/drawing-outgate.ts) je přidá k bodům listu: razítko „PRACOVNÍ“ a stav „pracovní“ se seznamem.
  */
 import { sourceKey } from "./assembly";
-import { staleHints } from "./asm-refresh";
+import { staleHints, type PartLookup } from "./asm-refresh";
 import { docSupply, makeIncomplete } from "./bom-model";
 import type { DrawingCompute, DrawingExtras } from "./drawing-agent";
 import { asmWeldAllIssues, asmWeldIssueText, type WeldClearance } from "./asm-weld-check";
@@ -59,7 +59,7 @@ export function failedFeaturesText(failed: readonly { name: string; error: strin
  * Otevřený bod sestavy „vyráběný díl bez výkresu / čísla výkresu“ (⚠ bom.make-incomplete – R21, R4O1-18). `partOf` = díl
  * v záložce (zastaralá kopie, jejíž díl výkres / číslo má, dostane radu `sestava obnovit #N`). Null = nic nechybí / není sestava.
  */
-export function makeIncompleteText(doc: CadDoc, partOf?: (name: string) => CadDoc | null | undefined): string | null {
+export function makeIncompleteText(doc: CadDoc, partOf?: PartLookup): string | null {
   if (doc.kind !== "assembly" || !doc.components?.length) return null;
   const miss = makeIncomplete(docSupply(doc, (c) => sourceKey(c.source)), staleHints(doc, partOf));
   return miss.length ? tr("vyráběnému dílu chybí výkres, číslo nebo označení materiálu: {0}", miss.join(", ")) : null;
