@@ -7274,6 +7274,7 @@ export const EN: Record<string, string> = {
  "parametry rozšíření – prvek nápověda <rozšíření>": "extension parameters – feature help <extension>",
  "Parametry: do pole lze psát výrazy (25/2) nebo vazby na proměnné (=d1*2).": "Parameters: fields accept expressions (25/2) or links to variables (=d1*2).",
  "Parasolid vyžaduje licencované jádro Siemens. Ve zdrojovém programu exportujte STEP AP214.": "Parasolid requires the licensed Siemens kernel. Export STEP AP214 from the source program.",
+ "pás prodloužení neprošel přesnou kontrolou platnosti (vadných ploch {0} z {1}) – jiný CAD jej může odmítnout; zkuste návaznost G1, kratší délku nebo jinou hranu": "extension strip failed the exact validity check (faulty faces {0} of {1}) – another CAD may reject it; try G1 continuity, a shorter length or a different edge",
  "pásmo {0} mm je širší než IT18 i čtvrtina rozměru {1} mm – zjevně nesmyslná tolerance": "the band {0} mm is wider than IT18 and a quarter of the size {1} mm – clearly a nonsensical tolerance",
  "pastorek": "pinion",
  "Pastorek": "Pinion",

@@ -7274,6 +7274,7 @@ export const DE: Record<string, string> = {
  "parametry rozšíření – prvek nápověda <rozšíření>": "Erweiterungsparameter – element hilfe <erweiterung>",
  "Parametry: do pole lze psát výrazy (25/2) nebo vazby na proměnné (=d1*2).": "Parameter: Felder akzeptieren Ausdrücke (25/2) oder Verknüpfungen mit Variablen (=d1*2).",
  "Parasolid vyžaduje licencované jádro Siemens. Ve zdrojovém programu exportujte STEP AP214.": "Parasolid erfordert den lizenzierten Siemens-Kern. Exportieren Sie im Quellprogramm STEP AP214.",
+ "pás prodloužení neprošel přesnou kontrolou platnosti (vadných ploch {0} z {1}) – jiný CAD jej může odmítnout; zkuste návaznost G1, kratší délku nebo jinou hranu": "Verlängerungsstreifen hat die genaue Gültigkeitsprüfung nicht bestanden (fehlerhafte Flächen {0} von {1}) – ein anderes CAD kann ihn ablehnen; versuchen Sie G1-Stetigkeit, eine kürzere Länge oder eine andere Kante",
  "pásmo {0} mm je širší než IT18 i čtvrtina rozměru {1} mm – zjevně nesmyslná tolerance": "das Toleranzfeld {0} mm ist breiter als IT18 und ein Viertel des Maßes {1} mm – offensichtlich unsinnige Toleranz",
  "pastorek": "Ritzel",
  "Pastorek": "Ritzel",
