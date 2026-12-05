@@ -122,11 +122,13 @@ const slotDoc = () => ({
     await jump.waitFor({ timeout: 60000 });
     const jt = await jump.getAttribute('data-clearance-jump-mid');
     const mid = await p.locator('[data-clearance-chart-mid]').first().getAttribute('data-clearance-chart-mid-t').catch(() => null);
-    ok(Number(jt) === 0.4 && Number(mid) === 0.4, `VULE: panel – Na minimum t = ${jt} s, bod grafu t = ${mid} s (dřív střed úseku 1 s)`);
+    // atribut nese nezaokrouhlený čas z půlení (např. 0.40000009…), text protokolu „t = 0,4 s“; dřív střed úseku = 1
+    const near = (v) => v != null && Math.abs(Number(v) - 0.4) < 1e-3;
+    ok(near(jt) && near(mid), `VULE: panel – Na minimum t = ${jt} s, bod grafu t = ${mid} s (dřív střed úseku 1 s)`);
     await jump.click(); await p.waitForTimeout(1500);
     const shown = await p.locator('[data-clearance-mid]').first().getAttribute('data-clearance-mid').catch(() => null);
     await p.screenshot({ path: S + 'vule-minimum.png' });
-    ok(Number(shown) === 0.4, `VULE: klik Na minimum → zobrazená mezipoloha t = ${shown} s`);
+    ok(near(shown), `VULE: klik Na minimum → zobrazená mezipoloha t = ${shown} s`);
   });
 
   // ═══ VER6-PRUZINA-MATERIAL: ⚠ textem i ve formuláři prvku ═══
