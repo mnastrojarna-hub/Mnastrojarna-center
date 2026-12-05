@@ -49,8 +49,9 @@ const motion = (d) => {
   return stable(round({ motors: mo.motors.map((m) => ({ ...m, id: undefined, mate: mate(m.mate) })), duration: mo.duration, steps: mo.steps, mode: mo.mode || 'kinematic', dyn: mo.dyn && { ...mo.dyn, masses: Object.fromEntries(Object.entries(mo.dyn.masses || {}).map(([k, v]) => [comp(k), v])), loads: (mo.dyn.loads || []).map((l) => ({ ...l, mate: mate(l.mate) })) } }));
 };
 
+let b;
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  b = await chromium.launch({ args: ['--disable-webgl', '--disable-webgl2'] });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
   const p = await ctx.newPage();
   const errs = [];
@@ -242,7 +243,10 @@ const motion = (d) => {
   const own = (m) => { const f = filled(m); if (f.by) f.by = Object.fromEntries(Object.entries(f.by).filter(([k]) => m[k] !== '')); return f; };
   // vlna 24 (stopa t, R9a): nový list má obecné tolerance z Nastavení firmy (ISO 2768-mK, drsnost, hrany) – ne desetinnou tabulku listu 1
   ok(stable(own(m2)) === stable(own(e1.d1.drawings[1].meta)) && !m2.template && !m2.number && !m2.revision && !m2.customer && !m2.angleTol && !m2.geoTol && m2.tolerance !== e1.d1.drawings[0].meta.tolerance && !m2.tolTable, `E1: list 2 má po přečtení vlastní razítko ${J(own(m2))} (původní ${J(own(e1.d1.drawings[1].meta))})`);
-  ok(stable(own(e1.d2.drawings[0].meta)) === stable(own(e1.d1.drawings[0].meta)) && (e1.d2.props || {}).number === 'D-7', `E1: list 1 a číslo dokumentu beze změny (${J(e1.d2.props)})`);
+  const firstTitle = own(e1.d1.drawings[0].meta);
+  const replayedTitle = own(e1.d2.drawings[0].meta);
+  const changedTitleKeys = [...new Set([...Object.keys(firstTitle), ...Object.keys(replayedTitle)])].filter((k) => stable(firstTitle[k]) !== stable(replayedTitle[k]));
+  ok(changedTitleKeys.length === 0 && (e1.d2.props || {}).number === 'D-7', `E1: list 1 a číslo dokumentu beze změny (${J(e1.d2.props)}), rozdíly: ${J(changedTitleKeys.map((k) => [k, firstTitle[k], replayedTitle[k]]))}`);
   ok(/^výkres razítko šablona=iso7200 číslo="" revize="" (?:datum="" )?zákazník="" polotovar="" nepředepsané="ISO 2768-mK" úhly="" geometrie=""$/m.test(e1.sc), `E1: skript na listu 2 vyprázdní zděděná pole a vrátí výchozí nepředepsané (${(e1.sc.match(/^výkres razítko šablona=iso7200.*$/m) || [''])[0]})`);
   // E2: automatický formát, který při čtení roste (A4 → A3) – umístěný řez zůstane na místě
   const e2 = await trip(['nový díl "E2 auto"', 'kvádr 300 40 30', 'válec 60 80 v 150 20 0', 'výkres pohledy přední,horní', 'výkres řez zalomený horní body -10 20 150 20 150 60 310 60 umístit 150 30', 'výkres pohled pomocný přední směr 0,5 0 0,87'], 'E2 auto');
@@ -312,5 +316,4 @@ const motion = (d) => {
   ok(!notR8(e10.e2).length && sameR8(e10.e2, e10.e1) && stable(e10Props(e10.d2.props)) === stable(e10Props(e10.d1.props)) && (e10.d2.props || {}).revision === 'C', `E10: popisové údaje dokumentu po přečtení ${J(e10.d2.props)} (původní ${J(e10.d1.props)}) ${J(e10.e2)}`);
 
   ok(!errs.length, `bez chyb stránky ${J(errs.slice(0, 3))}`);
-  await b.close();
-})().catch((e) => { console.log('ERR ' + (e && e.stack || e)); process.exitCode = 1; });
+})().catch((e) => { console.log('ERR ' + (e && e.stack || e)); process.exitCode = 1; }).finally(async () => { await b?.close(); });
