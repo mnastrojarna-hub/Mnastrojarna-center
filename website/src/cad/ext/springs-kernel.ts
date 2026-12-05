@@ -17,15 +17,17 @@ const unit = (v: Vec3): Vec3 => {
   return [v[0] / l, v[1] / l, v[2] / l];
 };
 
+type SweepPiece = PathPiece & { helix?: { a: number; b: number; pitch: number } };
+
 /**
  * Kusy dráhy tlačné pružiny: úseky se stálým stoupáním (závěrné závity, činné závity) jako přesná šroubovice jádra
  * (`helix`), přechody stoupání jako B-spline (12 bodů na úsek s derivacemi podle parametru 0…1).
  */
-export function compressionPieces(s: CoilSpec): (PathPiece & { helix?: { a: number; b: number; pitch: number } })[] {
+export function compressionPieces(s: CoilSpec): SweepPiece[] {
   const total = s.n + 2 * s.ne;
   const h = TRANSITION / 2;
   const cuts = s.ne > 0 ? [0, s.ne - h, s.ne + h, total - s.ne - h, total - s.ne + h, total] : [0, total];
-  const out: (PathPiece & { helix?: { a: number; b: number; pitch: number } })[] = [];
+  const out: SweepPiece[] = [];
   for (let i = 1; i < cuts.length; i++) {
     const a = 2 * Math.PI * cuts[i - 1];
     const b = 2 * Math.PI * cuts[i];
@@ -66,7 +68,13 @@ function helixEdge(s: CoilSpec, hx: { a: number; b: number; pitch: number }): r.
  * Drát (kruh průměru d) tažený po kusech dráhy; konce kusů, které se míjejí o < 1e-6 mm, se sjednotí. `tol` (xb kolo 8) =
  * přesnost aproximace plochy tažení (výchozí jádra 1e-4 mm) – jen pro opakování stavby broušených konců s přesnějšími hranami.
  */
-export function sweepWire(pieces: (PathPiece & { helix?: { a: number; b: number; pitch: number } })[], d: number, spec?: CoilSpec, tol?: number): Shape {
+export function sweepWire(pieces: SweepPiece[], d: number, spec?: CoilSpec, tol?: number): Shape {
+  const shape = sweepWireShape(pieces, d, spec, tol);
+  if (!(r.measureVolume(shape) > 0)) throw new Error(tr("Drát pružiny se nepodařilo vytáhnout po dráze."));
+  return shape;
+}
+
+function sweepWireShape(pieces: SweepPiece[], d: number, spec?: CoilSpec, tol?: number): Shape {
   if (!pieces.length) throw new Error(tr("Pružina nemá dráhu drátu."));
   const edges: r.Edge[] = [];
   let prevEnd: Vec3 | null = null;
@@ -89,9 +97,7 @@ export function sweepWire(pieces: (PathPiece & { helix?: { a: number; b: number;
   const start = pieces[0].pts[0];
   const t0 = unit(pieces[0].ders[0]);
   const profile = r.assembleWire([r.makeCircle(d / 2, start, t0)]);
-  const s = tol ? pipeSweep(profile, spine, tol) : (r.genericSweep(profile, spine, { transitionMode: "right" }, false) as Shape);
-  if (!(r.measureVolume(s) > 0)) throw new Error(tr("Drát pružiny se nepodařilo vytáhnout po dráze."));
-  return s;
+  return tol ? pipeSweep(profile, spine, tol) : (r.genericSweep(profile, spine, { transitionMode: "right" }, false) as Shape);
 }
 
 /** tažení jako `genericSweep` (pravý roh, bez korekce profilu, těleso) s danou přesností aproximace plochy */
@@ -143,9 +149,10 @@ function groundSolid(s: CoilSpec, pieces: ReturnType<typeof compressionPieces>, 
       const last = pieces[pieces.length - 1];
       const j1 = first.pts[first.pts.length - 1];
       const j2 = last.pts[0];
-      const e1 = sweepWire([first], s.d, s, sweepTol).intersect(slab()) as Shape;
-      const e2 = sweepWire([last], s.d, s, sweepTol).intersect(slab()) as Shape;
-      const mid = sweepWire(pieces.slice(1, -1), s.d, s, sweepTol);
+      // Objem měříme až u sešitého tělesa. Neúspěšné sešití ověřených konců vyvolá sestavení celého drátu.
+      const e1 = sweepWireShape([first], s.d, s, sweepTol).intersect(slab()) as Shape;
+      const e2 = sweepWireShape([last], s.d, s, sweepTol).intersect(slab()) as Shape;
+      const mid = sweepWireShape(pieces.slice(1, -1), s.d, s, sweepTol);
       const tol = Math.max(1e-5, s.d * 1e-5);
       const cap = (f: r.Face, j: Vec3) => f.geomType === "PLANE" && Math.hypot(f.center.x - j[0], f.center.y - j[1], f.center.z - j[2]) < tol;
       const faces = [...e1.faces.filter((f) => !cap(f, j1)), ...mid.faces.filter((f) => !cap(f, j1) && !cap(f, j2)), ...e2.faces.filter((f) => !cap(f, j2))];
