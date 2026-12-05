@@ -1,0 +1,326 @@
+{
+ "sha": "7a41db5efc9838b4bce55507563976ced244c34b",
+ "checker": "verify6-2 (tc1, tc2, sa, z7)",
+ "results": [
+  {
+   "track": "tc1",
+   "id": "R4O2-1",
+   "holds": true,
+   "evidence": "CLI (run.sh = heavy node public/cad/cli/0.1.0-67c24944/mncad.mjs run --full --out) /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t1.txt: prodloužit e2 8 G2 / EN extend e3 4 G1 / DE verlängern e1 6 → ✗ L4–L6 parse.error 'malé e2 je entita skici … hrana plochy se píše velkým E – prodloužit E2 8 [G1|G2]'; prodloužit E2 8 G2 projde. e2e cad-w24r6-tc1 (int4 log) 'prodloužit e1 5 → ✗ s oběma zápisy' ok. Drobnost: 'prodloužit e4' u neexistující entity dá jen obecnou chybu bez rady E."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-2",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t2.txt + export skript → přehrání t2r.txt: nastavení drsnost/tolerance/hrany/promítání/list/autor ✓ a export skript je přenese (výkres razítko šablona … kreslil … drsnost … nepředepsané … hrany); t2x (jiný čtenář, kompaktní) – výchozí šablona čtenáře neprosákne. e2e tc1 'window.mncad.script(): razítko nese údaje z Nastavení' ok. Drobnost: úroveň řádku ⚠ v originálu vs ✗ při přehrání (drawing.title-tolerances-missing) – plyne z brány R9, ne ze skriptu."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-3",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t3.txt: {\"cmd\":\"box 10 20 30\"} → ✓ Kvádr 1 na L2; {\"cmd\":\"kvádr 5 5 5\\nkvádr 6 6 6\"} → ✗ L3 'nese jeden neprázdný řádek'; {\"foo\":\"bar\"} / cmd+jiný klíč → ✗ s výčtem typů; neznámý příkaz v cmd → ✗ L6 s číslem řádku. e2e tc1 'JSON řádek {cmd} = kvádr' + 'JSON bez type → rada' ok."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-4",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t4.txt (sestava Svarek): a0 → ✗ 'velikost musí být větší než 0'; metoda 77777 → ✗ ISO 4063; V úhel 200 → ✗ '0 až méně než 180°'; a-1 → ✗; EN 'assembly weld … fillet a5 method xyz' → ✗ (neznámá volba method – EN slovo pro metodu chybí, ale řádek je ✗, ne tiché přijetí); DE 'baugruppe naht … anzahl 0' → ✗; 'sestava svar 1 úhel 180' ✗, 179 ✓. Díl /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/c6.txt: 'svar tupý V 200/180' → ✗ stejným textem '0 až méně než 180°'. Pravidla zápisu shodná. Poznámka (mimo kritérium, viz regressions): díl V 179° projde zápisem, ale stavba ✗ 'Úhel úpravy musí být v rozsahu 0–150°', sestava 179° přijme."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-5",
+   "holds": true,
+   "evidence": "CLI --open /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/f5/forged.mncad (svary s velikostí -4, s-4 u koutového, úhel 400) + /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t5.txt: při načtení ⚠ asm.weld-invalid pro svar 1 i 2 s výčtem (velikost, typ velikosti, úhel), znovu u sestava svary / kontrola sestava (⚠ L1,L2 ×2). Nic tiše nepřijato."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-6",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t6.txt: svar Deska×Sloupek, pak 'sestava komponenta \"Sloupek\" v 25 15 20' (odsun) → sestava svary / kontrola sestava / výkres hlásí nedotýkající se komponenty (⚠ vzdálenost). e2e tc1 'po přesunu: sestava svary ⚠ (… se nedotýkají – vzdálenost ≥ 140 mm)' ok."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-7",
+   "holds": true,
+   "evidence": "CLI --files /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/f7 /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t7.txt: 'settings import \"bad2.json\"' → ✗ L3 '2 neplatných hodnot – nic se nezměnilo: … mouse má hodnoty …', následný výpis krok mřížky = 9 (beze změny); good.json → ✓ 'změněno 1 klíčů (gridStep)' (i c5). e2e tc1 'Import špatného souboru: hláška s výčtem' + 'nic nezměněno' + 'Import platného souboru' ok."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-8",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t8.txt bez okna: 'snap grid off' → ✓ nastavení snapGrid=false; 'view background white' → bg=white; 'view ortho' → ortho=true; DE 'ansicht maus touchpad' → mouse=simple + leftDrag=orbit; 'fang raster ein' → snapGrid=true – vždy tentýž klíč jako příkaz nastavení (+ ℹ ui.no-view). e2e tc1 'aplikace: uchopení mřížka vyp/zap → snapGrid, zobraz pravoúhlá → ortho' ok."
+  },
+  {
+   "track": "tc1",
+   "id": "R4O2-9",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t9.txt: 'settings author \"\"' → ✓ author = — (bylo Jan); 'nastavení tolerance \"\"' → tolerance = — a výkres pak správně ✗ drawing.title-tolerances-missing; bez hodnoty = výpis. e2e tc1 'nastavení kreslil \"\" → autor prázdný' ok."
+  },
+  {
+   "track": "tc1",
+   "id": "VER4-b-2DSH-012",
+   "holds": true,
+   "evidence": "Místní php -S 127.0.0.1:3873 -t public (MN_SHARE_DATA=/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/share-data, NO_PROXY=127.0.0.1), CLI --share-store http://127.0.0.1:3873/cad/share/ /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/tsh.txt (sdílet, link message/whatsapp/email, odkaz kopírovat, EN varianty): krátký i --full protokol i JSON (entries) obsahují L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto. Žádná produkce."
+  },
+  {
+   "track": "tc1",
+   "id": "VER4-b-2DSH-017",
+   "holds": true,
+   "evidence": "Místní php -S 127.0.0.1:3873 -t public (MN_SHARE_DATA=/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/share-data, NO_PROXY=127.0.0.1), CLI --share-store http://127.0.0.1:3873/cad/share/ /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/tsh.txt (sdílet, link message/whatsapp/email, odkaz kopírovat, EN varianty): krátký i --full protokol i JSON (entries) obsahují L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto. Žádná produkce."
+  },
+  {
+   "track": "tc1",
+   "id": "VER4-b-2DSH-018",
+   "holds": true,
+   "evidence": "Místní php -S 127.0.0.1:3873 -t public (MN_SHARE_DATA=/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/share-data, NO_PROXY=127.0.0.1), CLI --share-store http://127.0.0.1:3873/cad/share/ /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/tsh.txt (sdílet, link message/whatsapp/email, odkaz kopírovat, EN varianty): krátký i --full protokol i JSON (entries) obsahují L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto. Žádná produkce."
+  },
+  {
+   "track": "tc1",
+   "id": "REG4-3-1",
+   "holds": true,
+   "evidence": "Místní php -S 127.0.0.1:3873 -t public (MN_SHARE_DATA=/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/share-data, NO_PROXY=127.0.0.1), CLI --share-store http://127.0.0.1:3873/cad/share/ /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/tsh.txt (sdílet, link message/whatsapp/email, odkaz kopírovat, EN varianty): krátký i --full protokol i JSON (entries) obsahují L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto. Žádná produkce."
+  },
+  {
+   "track": "tc1",
+   "id": "RPL-2D-DIMLWD-NUM",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/tdim.txt: dimlwd 0,35 + dimlwe -3 → ✓ DIMLWD=0.35 DIMLWE=Default; dimlwd 5 → ✗ '0–2,11 mm, ByLayer, ByBlock nebo Default – ne „5“'; dimlwe -4 → ✗. /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/c4.txt: dimlwd 0,33 → zaokrouhleno na normovanou 0.35, DXF vykres.dxf DIMSTYLE ISO-25 kód 371 = 35 (vlastní čtení DXF). e2e tc1 'dimlwd -2 → ByBlock', 'dimlwd -5 → ✗' ok."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-10",
+   "holds": true,
+   "evidence": "Kód: sketcher.tsx:2123 scaleFactorError(k), :2140/:2156 check: patternCountError – stejné funkce jako text (agent-sketch-tools.ts:419/453/485); scaleFactorError odmítne k ≤ 0 i NaN. CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u11.txt: pole 501/600/2,5/1 → ✗ stejné texty. e2e cad-w24r6-tc2 (int4): 'měřítko 0 → hláška „měřítko musí být kladné (zadáno 0)“', 'entity beze změny', pole 1/2,5/600 → hláška u pole, dialog zůstal, nic nepřidáno – ok."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-11",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/d1.txt: mřížka 'pole e1 100 krok 1 0 100 krok 0 1' → ✗ 'nejvýš 5000 kusů celkem (zadáno 100 × 100)'; 70×72 → ✗ (5040); EN 'pattern e1 3 step 1 0 2000 step 0 1' → ✗ 'nejvýš 500 v jednom směru (2000)'; 'pole e1 kruhové 500' ✓ (499 entit); c3: kruhové 501 → ✗; u11: lineární 501, EN 600 → ✗. e2e tc2 skicář lineární i kruhové 1/2,5/600 → hláška, 3 ks projdou – ok."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-12",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u12.txt: 'help search 2d modes', DE 'hilfe suchen 2d modi', 'help search 2d mode', 'nápověda hledat 2d režimy' – všechny najdou oddíl režimů 2D (glosář synonym)."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-13",
+   "holds": true,
+   "evidence": "Oponentův postup (kopie /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp4-opp2/live2.test.ts → /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/vt, vlastní config), 3 běhy × 5 skriptů (newtab, basic, ukázka příruba+kvádr, JSON dokument Deska, EN new part/box): newtab → ⚠ live.local-only „Jiny“, 'odesláno změn 1', A vidí ['Kvádr b1','Kvádr 2'] ve všech 3 bězích (dřív 2/4 ztraceno); basic → odesláno 1 (dřív 3); ukázka, JSON dokument, EN → ⚠ live.local-only, odesláno 0, A beze změny. Logy /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live2-run1..3.txt. tc2-live.test.ts v /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live-file*.log."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-14",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u14.txt: analyze zebra / analyse aus / analýza → ℹ ui.no-view; dělicí rovina ✓, vyhazovače Ø6 rozteč 60 díry ✓, chlazení … díl ✓ (stejné jádro mold-step). e2e tc2: dělicí rovina v aplikaci ✓ + řez, vyhazovače 6 děr, chlazení sestava – ok. Poznámka: chlazení na holém kvádru dá kanály v Z=-15 a 7 feature.warning (vstupní geometrie, ne cesta)."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-15",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u15.txt: 2d export svg/png/pdf → ✗ 'SVG/PNG/PDF výkresu zapisuje tisk – 2d tisk … (export umí jen DXF a DWG)'; export step → ✗ s radou; 2d tisk svg ✓."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-16",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u16.txt: sestava zrcadlit \"Ucho\" XZ … tvar → kusovník i hlášky 'Ucho (zrcadlový díl)'; 'sestava komponenta \"Ucho (zrcadlový díl)\" v 60 10 10' ✓; záložka stejného jména. e2e tc2 'komponenta „Uchyt E (zrcadlový díl)“ jde upravit jménem z kusovníku' ok."
+  },
+  {
+   "track": "tc2",
+   "id": "R4O2-17",
+   "holds": true,
+   "evidence": "'Není chyba' ověřeno na 7a41db5e: CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u17.txt 'nastavení přichytávat k mřížce ne', 'kvalita sítě jemná', 'potvrzovat mazání ne', 'razítko kompaktní' → ✓ správné klíče; agent-guide.ts:2322 odstavec 'Volby z okna Nastavení podle popisku'; e2e tc2 'nastavení přichytávat k mřížce ne → snapGrid=false' ok. Výhrada: MAPA_ROZHRANI v testdata je nezměněný snímek auditu (rozpor jen zapsán v notes)."
+  },
+  {
+   "track": "tc2",
+   "id": "VER4-ux-U6",
+   "holds": false,
+   "evidence": "GUI formulář drží: e2e tc2 U6 (5 ks rozteč 20 → Celková délka 80 → zpět 20, uložený prvek total 80) ok; vlastní skript /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u6check.cjs (jiti, polohy počítané podle linearInstances pro 7 případů vč. mřížky bez spacing2, stagger, záporné rozteče, n=1) – polohy beze změny (jen zaokrouhlení r6 ≤ 2 µm). OBEJITÍ TEXTEM: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/e1.txt (dokument s Pole 1: 5 děr, rozteč 20, směr X) + 'upravit \"Pole 1\" spacingMode=total' → ℹ 'Pole 1: spacingMode – → total', ✓ stavba bez varování, 'měřit díry' před: X 10/30/50/70/90, po: X 10/15/20/25/30 – tj. přesně nález '5 ks rozteč 20 → celková 20 (rozteč 5)'. spacingModePatch volá jen pattern-form.tsx; agent-edit.ts (OPTIONAL_KEYS spacingMode) hodnotu nepřevede."
+  },
+  {
+   "track": "tc2",
+   "id": "REG4-3-4",
+   "holds": false,
+   "evidence": "Stejná oprava jako VER4-ux-U6 – formulář drží, textová cesta 'upravit \"Pole 1\" spacingMode=total' dál tiše mění rozteč 20 → 5 (viz VER4-ux-U6, /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/e1.log)."
+  },
+  {
+   "track": "tc2",
+   "id": "RPL-N-SKICA-STAV",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/uskica.txt: 'sketch status' a DE 'skizze status' = výpis (nic nezaloží), 'skica blabla' → ✗ L5 parse.error s návodem; skic v dílu dál 1. e2e tc2 SKICA-STAV ok."
+  },
+  {
+   "track": "tc2",
+   "id": "RPL-05_telesa",
+   "holds": true,
+   "evidence": "Přehrání auditního vstupu 05_telesa (/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/t05.log): ℹ L5,L8 body.by-number 'těleso 2 = „Horní“', ✓ L5 Kopie tělesa 1, ✓ L8 Sloučení 1, ⚠ L19 zrcadlení zaplnilo díru „Díra 2“ (adv.mirrorFeatures), ✓ L25 Sražení 1 – 4 hran podle pravidla „horni rovne“."
+  },
+  {
+   "track": "tc2",
+   "id": "RPL-68_prurez_cv",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/u68.txt: 'srazit 2 úhel 30 plocha horní hrany horní' ✓ 4 hrany, EN 'chamfer 2 angle 30 face top edges top' ✓ totéž; referenční plocha pravidlem – protokol jmenuje plochu, nejednoznačné ✗ s kandidáty. Pozn.: 'nový díl \"C2\"' dá ✗ drawing.note-title-data (pravidlo vlny 23, nesouvisí)."
+  },
+  {
+   "track": "tc2",
+   "id": "RPL-PA_08",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/pa08.log (auditní vstup): ✗ L8/L12 'Odkazovaný vrchol už v modelu není – vyberte ho znovu.' celou větou podle druhu entity (vrchol), stejně ve výpisu stavu."
+  },
+  {
+   "track": "tc2",
+   "id": "RPL-SK_01",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/usk1.txt (díl jen se skicou kružnice) a u11/c3/d1: ⚠ out.no-body 'díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: STEP', .mncad zapsán, MNCAD OK, rc=0 (žádné ✗ stavby)."
+  },
+  {
+   "track": "tc2",
+   "id": "REG4-1-3",
+   "holds": true,
+   "evidence": "Jako RPL-SK_01: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/usk1.log ⚠ out.no-body, MNCAD OK, rc=0, .mncad v /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/usk1."
+  },
+  {
+   "track": "sa",
+   "id": "VER4-s-VAZ-universal",
+   "holds": true,
+   "evidence": "'Není chyba' ověřeno na 7a41db5e: matematika mates-kin.ts (reziduum Kardanu d = t2 − phase[1] − f + atan2(0,cosβ) mod π; ujState beze změny; initMate doplní fázi při prvním řešení) – pro phase [0,0] a uloženou polohu CEP [26,03; -66,63; 30] je reziduum nenulové, ⚠ je tedy oprávněné. CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v1.txt (M_05 L8 R_vazba_universal + varianty bez fáze, Z 210, Z -180): R s phase [0,0] → ⚠ L2 'polohy v dokumentu vazbám neodpovídají … natočení [-1,89; -69,48; 0]', varianty konzistentní (Z210 → [-1,89; -69,48; -180]); text T bez ⚠. e2e cad-w24r6-sa 'RPL-VAZ-universal: ⚠ R jmenuje Kardan a odchylku', 'REG4-1-1: nová vazba Kardan v téže poloze ok, T bez ⚠' ok."
+  },
+  {
+   "track": "sa",
+   "id": "VER4-s-VER-VAZ-universal",
+   "holds": true,
+   "evidence": "'Není chyba' ověřeno na 7a41db5e: matematika mates-kin.ts (reziduum Kardanu d = t2 − phase[1] − f + atan2(0,cosβ) mod π; ujState beze změny; initMate doplní fázi při prvním řešení) – pro phase [0,0] a uloženou polohu CEP [26,03; -66,63; 30] je reziduum nenulové, ⚠ je tedy oprávněné. CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v1.txt (M_05 L8 R_vazba_universal + varianty bez fáze, Z 210, Z -180): R s phase [0,0] → ⚠ L2 'polohy v dokumentu vazbám neodpovídají … natočení [-1,89; -69,48; 0]', varianty konzistentní (Z210 → [-1,89; -69,48; -180]); text T bez ⚠. e2e cad-w24r6-sa 'RPL-VAZ-universal: ⚠ R jmenuje Kardan a odchylku', 'REG4-1-1: nová vazba Kardan v téže poloze ok, T bez ⚠' ok."
+  },
+  {
+   "track": "sa",
+   "id": "VER4-s-REG-3-1",
+   "holds": true,
+   "evidence": "'Není chyba' ověřeno na 7a41db5e: matematika mates-kin.ts (reziduum Kardanu d = t2 − phase[1] − f + atan2(0,cosβ) mod π; ujState beze změny; initMate doplní fázi při prvním řešení) – pro phase [0,0] a uloženou polohu CEP [26,03; -66,63; 30] je reziduum nenulové, ⚠ je tedy oprávněné. CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v1.txt (M_05 L8 R_vazba_universal + varianty bez fáze, Z 210, Z -180): R s phase [0,0] → ⚠ L2 'polohy v dokumentu vazbám neodpovídají … natočení [-1,89; -69,48; 0]', varianty konzistentní (Z210 → [-1,89; -69,48; -180]); text T bez ⚠. e2e cad-w24r6-sa 'RPL-VAZ-universal: ⚠ R jmenuje Kardan a odchylku', 'REG4-1-1: nová vazba Kardan v téže poloze ok, T bez ⚠' ok."
+  },
+  {
+   "track": "sa",
+   "id": "REG4-1-1",
+   "holds": true,
+   "evidence": "'Není chyba' ověřeno na 7a41db5e: matematika mates-kin.ts (reziduum Kardanu d = t2 − phase[1] − f + atan2(0,cosβ) mod π; ujState beze změny; initMate doplní fázi při prvním řešení) – pro phase [0,0] a uloženou polohu CEP [26,03; -66,63; 30] je reziduum nenulové, ⚠ je tedy oprávněné. CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v1.txt (M_05 L8 R_vazba_universal + varianty bez fáze, Z 210, Z -180): R s phase [0,0] → ⚠ L2 'polohy v dokumentu vazbám neodpovídají … natočení [-1,89; -69,48; 0]', varianty konzistentní (Z210 → [-1,89; -69,48; -180]); text T bez ⚠. e2e cad-w24r6-sa 'RPL-VAZ-universal: ⚠ R jmenuje Kardan a odchylku', 'REG4-1-1: nová vazba Kardan v téže poloze ok, T bez ⚠' ok."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-VAZ-universal",
+   "holds": true,
+   "evidence": "'Není chyba' ověřeno na 7a41db5e: matematika mates-kin.ts (reziduum Kardanu d = t2 − phase[1] − f + atan2(0,cosβ) mod π; ujState beze změny; initMate doplní fázi při prvním řešení) – pro phase [0,0] a uloženou polohu CEP [26,03; -66,63; 30] je reziduum nenulové, ⚠ je tedy oprávněné. CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v1.txt (M_05 L8 R_vazba_universal + varianty bez fáze, Z 210, Z -180): R s phase [0,0] → ⚠ L2 'polohy v dokumentu vazbám neodpovídají … natočení [-1,89; -69,48; 0]', varianty konzistentní (Z210 → [-1,89; -69,48; -180]); text T bez ⚠. e2e cad-w24r6-sa 'RPL-VAZ-universal: ⚠ R jmenuje Kardan a odchylku', 'REG4-1-1: nová vazba Kardan v téže poloze ok, T bez ⚠' ok."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-VAZ-slot",
+   "holds": false,
+   "evidence": "Kritérium: 'výpis/stav uvede důvod (tatáž plocha) a načtení modelu s konfliktní vazbou vydá ⚠'. Drží jen pro výpis vazeb: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v2.txt a d3.txt ('sestava vazby' / 'sestava') → ⚠ msg.warn '… v konfliktu: vazba Drážka: oba konce drážky jsou tatáž plocha', EN totéž; e2e sa panel data-mate-conflict-why ok. OBEJITÍ: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/d2.txt (JSON řádek R_vazba_slot z M_04 L22 + 'stav' + 'kontrola sestava') → MNCAD OK warn=0, stav jen 'Vazby: 2 (1 ok, 1 konflikt)' bez důvodu, kontrola 'vazby 1 z 2 ok' bez ⚠; totéž /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/c1.txt (--open R_slot.mncad + stav + kontrola sestava) → OK warn=0. Samotné načtení modelu ⚠ nevydá; stav důvod neuvede."
+  },
+  {
+   "track": "sa",
+   "id": "REG4-1-2",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v3.txt: 2× 'soukolí čelní m 3 z1 18 z2 36' → L2 bez falešného ⚠ asm.stale-copy; po úpravě dílu v záložce 1 (díra) ⚠ asm.stale-copy jen pro první sestavu (jediné ⚠, správně). e2e sa REG4-1-2 (dvě soukolí stejných názvů bez ⚠) ok."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-PAIR-02",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/pair02b.log: dvě sestavy 'Soukolí m2 z20/z40', 'sestava obnovit \"Pastorek m2 z20\"' → ✓ 'komponenta už odpovídá dílu v záložce'. e2e sa 'Kusovník první sestavy bez hlášky o zastaralé kopii (zastaralých 0)' ok."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-TG2-SOUKOLI-PRUVODCE",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v4.txt: 'x2 0,25' bez auto → posunutí platí + ℹ 'automatické rozdělení Σx je vypnuté'; x1 -0,2 x2 0,4 platí; 'x1 0,3 auto ano' → rozdělení. e2e sa 'RPL-TG2: x1 0,3 bez „auto“ platí … Σx 0,3000 · x₁ 0,3000' ok."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-SPRING-01",
+   "holds": true,
+   "evidence": "Přesný scénář drží: e2e sa 'materiál dílu nerez / EN 10270-3-1.4310' ok, vitest w24r6-sa RPL-SPRING-01 zelený (dávka /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/vitest-batch1.log 17/17 souborů, 114/114). Vlastní CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v5.txt: díl s prvkem (kvádr + 'pružina tlačná … materiál 1.4310') si nechá Ocel – podle tvrzení záměr, ale bez jakékoli poznámky (viz regressions). Varianta tažná v5 L2 měla chybný zápis (L0) – neověřena."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-N-BOM-STRUKT",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v6.txt (podsestava A1/B1 + C1, C2): strukturovaný kusovník CSV má sloupce Úroveň a Nadřazená pozice, díly podsestavy s prázdnou Hmotností celkem. e2e sa 'CSV s úrovní a nadřazenou pozicí' ok."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-28_ram",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v7.txt: rám formy 140×110 a 300×250 (deska-a/b) – žádné ⚠ feature.warning 'Závit M12 … nezměnil' (dřív u 150×120), šrouby posunuty / rada ℹ. e2e sa RPL-28_ram (text ℹ, průvodce stejná rada, Ø22 se vejde) ok. Vedlejší: u 140×110 kolize vodicích pouzder #12×#16 (685 mm³) – polohy vodítek se commitem 178a122f nezměnily, viz regressions."
+  },
+  {
+   "track": "sa",
+   "id": "VER4-b-AS-526",
+   "holds": false,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v8.txt (Deska + Kolík, motor lineární POSUV 40..-160 'kroky 1' kolize, vůle min 1): clash.real i vůle: kontakt 'mezi kroky 0 a 1 (zjemněno: poloha 0,25, t = 0,5 s)', místo [40;30;0]. ALE 'pohyb graf vůle' → 'min 0 (t = 1 s)' a bod '0 (t = 1 s, zjemněno mezi kroky 0 a 1)'; 'pohyb přejít minimum' → 'Minimum vůle … 0 mm (t = 1 s)', Kolík [40; 30; -50] – v této poloze je skutečná vůle 10 mm (s4m s kroky 2: krok t = 1 s = 10 mm). Příčina: motion-clearance.ts (cca ř. 585–600, midOf ř. 400–410) – když jádro nevrátí zlomek sw.s, bere střed intervalu (u+v)/2 a t = (s0.t+s1.t)/2 místo skutečného místa minima. e2e sa prošel jen díky kroky 2, kde střed náhodou = t 0,5 s."
+  },
+  {
+   "track": "sa",
+   "id": "REG4-3-2",
+   "holds": false,
+   "evidence": "Stejná příčina jako VER4-b-AS-526: graf i 'přejít minimum' ukážou zjemněné minimum ve středu intervalu (t = 1 s, Kolík Z -50, skutečně 10 mm), ne v místě kontaktu t = 0,5 s; repro /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v8.txt, log /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/v8.log."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-POH-media",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v9.txt (TX4_84_otisk): ℹ motion.export 'soubor TX4_84_otisk-pohyb-snimky.zip (19093 B, 3 snímků, SHA-256 c38e4b3c…a6e5)'; vlastní sha256sum souboru /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/v9/TX4_84_otisk-pohyb-snimky.zip = c38e4b3c72cae76da3db918abcebc7da66af994796a29d625069bea11131a6e5, velikost 19093 B – shoda."
+  },
+  {
+   "track": "sa",
+   "id": "RPL-G_06_11",
+   "holds": true,
+   "evidence": "CLI přes heavy: testdata/qa4/vstupy/G_06_11.txt --full --progress --out /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/g0611 → MNCAD OK lines=24 err=0 warn=2 (jen asm.faces-truncated), žádné ✗ run.memory, Σ mem=1677MB, rc=0; G_G_01_G_05.txt → OK err=0, mem=1213MB, rc=0 (dřív obě ✗ run.memory 2048 MB). Rezerva G_06_11 ~370 MB (autor uvádí 1330 MB). vitest kernel-inprocess-w24r6 zelený (dávka 1)."
+  },
+  {
+   "track": "sa",
+   "id": "REG4-3-6",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v10.txt: 'ukázka příruba', EN 'example flange', znovu 'ukázka příruba' → záložky „Příruba DN50“, „(2)“, „(3)“ s ℹ msg.note; 'záložka \"Příruba DN50\"' jednoznačná. e2e sa REG4-3-6 (text, záložky, nabídka Ukázky třetí příruba) ok."
+  },
+  {
+   "track": "sa",
+   "id": "VER4-live-L10",
+   "holds": true,
+   "evidence": "Živá relace: 'npx vitest run src/cad/live/store.test.ts -t \"velkého snímku|po F5\"' přes heavy 20× po sobě → 20/20 rc=0 (2 passed, ~1 s; dřív 3/12 pádů), logy /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live-rep1..20.log; celá složka 'npx vitest run src/cad/live' → 13 souborů / 100 testů passed (/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live-all.log); store.test.ts + store-w24r6.test.ts + tc2-live.test.ts 3× (/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live-file1..3.log): 3/3 rc=0 (3 soubory, 13/13 testů, ~40 s každý). e2e cad-w24r5-live*, live10 v int4 exit 0."
+  },
+  {
+   "track": "sa",
+   "id": "REG4-3-3",
+   "holds": true,
+   "evidence": "Živá relace: 'npx vitest run src/cad/live/store.test.ts -t \"velkého snímku|po F5\"' přes heavy 20× po sobě → 20/20 rc=0 (2 passed, ~1 s; dřív 3/12 pádů), logy /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live-rep1..20.log; celá složka 'npx vitest run src/cad/live' → 13 souborů / 100 testů passed (/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live-all.log); store.test.ts + store-w24r6.test.ts + tc2-live.test.ts 3× (/tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/o/live-file1..3.log): 3/3 rc=0 (3 soubory, 13/13 testů, ~40 s každý). e2e cad-w24r5-live*, live10 v int4 exit 0."
+  },
+  {
+   "track": "z7",
+   "id": "RES6-R4O2-2",
+   "holds": true,
+   "evidence": "CLI /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/t2x.txt: 'výkres hlavička žádná' (+ EN/DE varianty v agent-title-tpl.ts) – výchozí šablona čtenáře 'Ctenar' (firma, kontroloval, kompaktní) do listu neprosákne, list ISO 7200 bez firmy; vitest z7-title-tpl zelený."
+  },
+  {
+   "track": "z7",
+   "id": "RES-INT3-B29",
+   "holds": true,
+   "evidence": "e2e /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/int4-e2e/cad-w24r2-s.log (int4, exit 0, fail 0): 'B29: tečný oblouk z konce v počátku s vazbou Tečně (oblouk true, vazby horizontal,coincident,tangent)'; vitest z7-sketch-fit + a2-text (KEY-039) zelené. Diff 89c61c70..7a41db5e se skicáře netýká."
+  },
+  {
+   "track": "z7",
+   "id": "RES-INT3-U32",
+   "holds": true,
+   "evidence": "e2e /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/int4-e2e/cad-w24r2-s.log: 'U32: bez Shift … vzdálenost 29.5148 (čekáno ≈ 29.515)', 'se Shift se přichytí ke středu úsečky (30)' ok; vitest z7-sketch-fit (případ U32) zelený."
+  }
+ ],
+ "regressions": [
+  "AS-526 / REG4-3-2: zjemněné minimum vůle mezi kroky se v grafu i v 'pohyb přejít minimum' umístí do středu intervalu, ne do místa kontaktu. Repro: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v8.txt (motor lineární 40..-160 kroky 1 kolize, vůle min 1, graf vůle, přejít minimum) → graf 'min 0 (t = 1 s)', přejít minimum Kolík [40;30;-50], ale clash.real 'poloha 0,25, t = 0,5 s', místo [40;30;0]; v t = 1 s je vůle 10 mm. Příčina motion-clearance.ts – fallback na (u+v)/2 při chybějícím sw.s.",
+  "RPL-VAZ-slot obejití: model s konfliktní vazbou (M_04 L22 R_vazba_slot) načtený + 'stav' + 'kontrola sestava' → MNCAD OK warn=0, bez důvodu a bez ⚠ (repro /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/d2.txt, c1.txt); ⚠ s důvodem jen u 'sestava vazby' / 'sestava'.",
+  "U6 obejití textem: 'upravit \"Pole 1\" spacingMode=total' u lineárního pole 5 ks rozteč 20 tiše změní polohy děr X 10/30/50/70/90 → 10/15/20/25/30 (ℹ jen 'spacingMode – → total'); formulář totéž převede na 80. Repro /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/e1.txt.",
+  "Drobné (mimo kritérium RPL-SPRING-01): 'nový díl \"P_s_prvkem\"; kvádr 10 10 10; pružina tlačná d 2 De 20 L0 50 n 8 materiál 1.4310' → výpočet pružiny s 1.4310, díl zůstane Ocel bez ℹ/⚠ o nesouladu (repro /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v5.txt L6–L9).",
+  "Drobné (svar dílu): 'svar tupý V 179 otupení 1 mezera 2 plocha +X' projde zápisem ('0 až méně než 180°'), ale stavba ✗ feature.failed 'Úhel úpravy musí být v rozsahu 0–150°'; sestava svar úhel 179 je ✓ – efektivní mez dílu 150° vs. text a sestava 180° (repro /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/c6.txt, t4.txt L16). Pravděpodobně dřívější.",
+  "Pravděpodobně dřívější (polohy vodítek se v 178a122f nezměnily): 'rám formy 140 110 deska-a 20 deska-b 25 bez dutiny' + kontrola sestava → ⚠ clash.real 'Vodicí pouzdro Ø24×20 #12' × '#16' 685,1 mm³ v [-38; 0; 200] (repro /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/tmp8-v2/s/v7.txt)."
+ ]
+}

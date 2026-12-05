@@ -1,0 +1,114 @@
+[
+ {
+  "id": "R4O2-1",
+  "status": "opraveno",
+  "cause": "parseSketchToolLine běží před zápisem plochy a řádek s malým e1 si přivlastnil – ✗ s nápovědou nástroje skici, bez zmínky o hraně plochy; E1 a e1 dávaly ✓ vs. ✗",
+  "fix": "agent-sketch-tools.ts: tvar prodloužení plochy (číslo, G0–G2, délka, další E/e) s malým e = ✗ „malé e1 je entita skici … hrana plochy se píše velkým E – prodloužit E1 5 [G1|G2]“; samotné `prodloužit e1` radí oba zápisy; CS/EN/DE (45-w24r6-tc1.tsv)",
+  "test": "src/cad/w24r6/tc1-text.test.ts (R4O2-1, 4 testy, bez opravy padají); CLI s2.txt: L4 ✓ E1, L5/L7/L8 ✗ s oběma zápisy, L6 rada nástroje + E1",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-1 (konzole window.mncad.run): ok"
+ },
+ {
+  "id": "R4O2-2",
+  "status": "opraveno",
+  "cause": "export skript porovnával razítko a promítání prvního listu s Nastavením exportujícího – shodné hodnoty nezapsal a čtenář je doplnil ze svého Nastavení (ISO 2768-mK, Ra 3,2) → jiný list a jiný verdikt",
+  "fix": "doc-script-sheet.ts / doc-script.ts: první list píše vždy šablona, kreslil (bez kreslil v dokumentu), drsnost, nepředepsané, hrany a promítání E|A; kreslil listu stojí před tabulkou revizí bez autora; zbytek: pojmenovaná výchozí šablona hlavičky čtenáře (titleTemplateDefault) se neneutralizuje – viz poznámky",
+  "test": "src/cad/w24r6/tc1-script-settings.test.ts (5, bez opravy padají); upravené očekávání v doc-script-export(.roundtrip).test, doc-script.test, agent-gears.test; CLI s3: Deska.mncad.txt = `výkres A2 promítání A` + `výkres razítko šablona=iso7200 kreslil=\"Tester\" drsnost=\"Ra 3,2\" nepředepsané=\"ISO 2768-f\" hrany=…`; přehrání s3r s výchozím Nastavením: ISO 2768-f, promítání A, kreslil Tester a tentýž ✗ drawing.title-tolerances-missing jako původní běh",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-2: window.mncad.script() po nastavení tolerance ISO 2768-f / drsnost Ra 1,6 → razítko listu nese nepředepsané, drsnost, hrany i promítání: ok"
+ },
+ {
+  "id": "R4O2-3",
+  "status": "opraveno",
+  "cause": "návod sliboval JSON řádek {\"cmd\": \"…\"}, rozbor ho bral jako prvek → „Prvek 1: neznámý typ „““",
+  "fix": "agent.ts cmdJsonLine: objekt s jediným textovým klíčem cmd = tentýž textový řádek se svým číslem řádku (i jako celý vstup), víc řádků v cmd = ✗; JSON bez type dostane radu „JSON řádek je dokument nebo prvek … {\"cmd\": …}“",
+  "test": "src/cad/w24r6/tc1-text.test.ts (R4O2-3, 3 testy); CLI s4.txt: L3–L6 ✓ (katalog, filtr, nastavení, kvádr) jako textové řádky, MNCAD OK",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-3: ok"
+ },
+ {
+  "id": "R4O2-4",
+  "status": "opraveno",
+  "cause": "asm-weld.ts parseOpts: metoda přes strArg bez kontroly, velikost a0 přijata, úhel jen ≥ 0 – jiná pravidla než svar dílu",
+  "fix": "aaefbdc8: sestava svar validuje metodu ISO 4063, velikost > 0, úhel úkosu 0 až < 180°, délku, počet a typ velikosti stejnými texty jako svar dílu (agent-welds.ts)",
+  "test": "src/cad/w24r6/tc1-weld.test.ts; CLI s5: L12 a0, L14 délka −5, L15 počet 0, L16 metoda 99999, L17 úhel 400 = ✗; s8 L9 metoda abc = ✗",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-456 (sestava svar 1 metoda 99999 → ✗): ok"
+ },
+ {
+  "id": "R4O2-5",
+  "status": "opraveno",
+  "cause": "dokument JSON / soubor obešel kontrolu textu – svary se při načtení nepřepočítaly, výstup výkresu HOTOVO",
+  "fix": "aaefbdc8: načtený dokument přepočte pravidla svaru (asm-weld-check.ts) – ⚠ asm.weld-invalid u každého neplatného svaru (nový kód), welds.bad v kontrole sestava, otevřený bod → stav výstupu PRACOVNÍ",
+  "test": "src/cad/w24r6/tc1-weld.test.ts; CLI s7 (podvržený dokument): ⚠ asm.weld-invalid ×2 (velikost −4, s-4, úhel 400, počet 0, metoda), drawing.output-working PRACOVNÍ místo HOTOVO",
+  "gui": "okno: window.mncad.exportDrawing / stav výkresu bere stejné body (drawing-openpoints.ts)"
+ },
+ {
+  "id": "R4O2-6",
+  "status": "opraveno",
+  "cause": "dotyk svaru se kontroloval jen při vytvoření; po přesunu komponenty svar dál „spoj v místě dotyku“ a výstup HOTOVO",
+  "fix": "aaefbdc8 + 5725d36f: dotyk se počítá při každé kontrole (sestava svary, kontrola sestava, výstup výkresu); GUI předá cad.clearance přes DrawingExtras.weldClearance (cad-app.tsx – přidaný řádek)",
+  "test": "src/cad/w24r6/tc1-weld.test.ts; CLI s8: po `sestava komponenta \"Sloupek\" v 200 0 0` ⚠ asm.weld-invalid „se nedotýkají – vzdálenost ≥ 140 mm“, výstup PRACOVNÍ",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-456: po přesunu ⚠ v sestava svary a window.mncad.exportDrawing stav „pracovní“ s bodem „se nedotýkají“: ok"
+ },
+ {
+  "id": "R4O2-7",
+  "status": "opraveno",
+  "cause": "importSettings + cleanGridStep tiše opravily gridStep −5 → 0 a převzaly vyhrazené / kolizní zkratky (Ctrl+Z na zaoblení)",
+  "fix": "agent-settings.ts importSettingsChecked: každá hodnota přes applySettingsPatch (= nastavení <klíč>), zkratky přes kontrolu nastavení zkratka; nález = ✗ s výčtem všech, nic se nezmění; okno Nastavení ▸ Import používá totéž (hláška askNotice, koncept beze změny)",
+  "test": "src/cad/w24r6/tc1-settings.test.ts (bez opravy padají); CLI s12: ✗ „nastavení import „bad.json“: 3 neplatných hodnot – nic se nezměnilo“, gridStep zůstal 7, zkratky výchozí, `nastavení krok mřížky -5` ✗",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-7: Ctrl+, ▸ Import špatného souboru = hláška s výčtem, po OK krok mřížky 7 a zkratky beze změny; platný soubor se načte: ok"
+ },
+ {
+  "id": "R4O2-8",
+  "status": "opraveno",
+  "cause": "v CLI/HTTP (bez okna) zobraz pravoúhlá|pozadí|myš a uchopení mřížka dávaly jen ℹ ui.no-view – Nastavení se nezměnilo, uchopení nevypsalo stav",
+  "fix": "engine/ops/settings.ts + api.ts: bez okna zapíší tentýž klíč jako nastavení (ortho, bg, mouse + leftDrag, snapGrid, autoConstraints) se stejným ✓ a ℹ ui.no-view, platí do konce běhu; uchopení bez hodnoty vypíše stav; v aplikaci beze změny",
+  "test": "src/cad/w24r6/tc1-settings.test.ts; CLI s11: ✓ zápisy klíčů a výpis nastavení odpovídá (zbývající FAIL běhu jen „model nemá těleso“ – nesouvisí)",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-8 (aplikace: uchopení mřížka vyp/zap, zobraz pravoúhlá → Nastavení): ok"
+ },
+ {
+  "id": "R4O2-9",
+  "status": "opraveno",
+  "cause": "`nastavení kreslil \"\"` – prázdná hodnota se brala jako výpis klíče",
+  "fix": "agent-settings.ts: prázdná hodnota v uvozovkách vyprázdní textový klíč (author, tolerance …); bez hodnoty dál výpis",
+  "test": "src/cad/w24r6/tc1-settings.test.ts; CLI s3 L21: ✓ nastavení author = — (bylo Tester)",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs R4O2-9: ok"
+ },
+ {
+  "id": "VER4-b-2DSH-012",
+  "status": "opraveno",
+  "cause": "odkaz kopírovat/zpráva/whatsapp/e-mail psaly adresu a text jen do e.console (engine/ops/out.ts), CLI a HTTP ten kanál zahazují – ✓ „adresa výše“ bez adresy",
+  "fix": "883dedaf: výpis = L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto v krátkém i plném protokolu a v JSON (entries); v aplikaci beze změny",
+  "test": "src/cad/engine/share-cli-w24r6.test.ts (bez opravy padá); CLI proti místnímu store (php -S 127.0.0.1:3786, --share-store http://127.0.0.1:3786/cad/share/ → krátký odkaz http://127.0.0.1:3786/s#…): s-share.txt --full i --json – act=copy/message/whatsapp/email, text „Mnástrojárna CAD – sdílený dokument …“, https://wa.me/?text=…, mailto:?subject=…&body=…",
+  "gui": "aplikace dál e.console + schránka (e2e b r4 beze změny)"
+ },
+ {
+  "id": "VER4-b-2DSH-017",
+  "status": "opraveno",
+  "cause": "odkaz kopírovat/zpráva/whatsapp/e-mail psaly adresu a text jen do e.console (engine/ops/out.ts), CLI a HTTP ten kanál zahazují – ✓ „adresa výše“ bez adresy",
+  "fix": "883dedaf: výpis = L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto v krátkém i plném protokolu a v JSON (entries); v aplikaci beze změny",
+  "test": "src/cad/engine/share-cli-w24r6.test.ts (bez opravy padá); CLI proti místnímu store (php -S 127.0.0.1:3786, --share-store http://127.0.0.1:3786/cad/share/ → krátký odkaz http://127.0.0.1:3786/s#…): s-share.txt --full i --json – act=copy/message/whatsapp/email, text „Mnástrojárna CAD – sdílený dokument …“, https://wa.me/?text=…, mailto:?subject=…&body=…",
+  "gui": "aplikace dál e.console + schránka (e2e b r4 beze změny)"
+ },
+ {
+  "id": "VER4-b-2DSH-018",
+  "status": "opraveno",
+  "cause": "odkaz kopírovat/zpráva/whatsapp/e-mail psaly adresu a text jen do e.console (engine/ops/out.ts), CLI a HTTP ten kanál zahazují – ✓ „adresa výše“ bez adresy",
+  "fix": "883dedaf: výpis = L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto v krátkém i plném protokolu a v JSON (entries); v aplikaci beze změny",
+  "test": "src/cad/engine/share-cli-w24r6.test.ts (bez opravy padá); CLI proti místnímu store (php -S 127.0.0.1:3786, --share-store http://127.0.0.1:3786/cad/share/ → krátký odkaz http://127.0.0.1:3786/s#…): s-share.txt --full i --json – act=copy/message/whatsapp/email, text „Mnástrojárna CAD – sdílený dokument …“, https://wa.me/?text=…, mailto:?subject=…&body=…",
+  "gui": "aplikace dál e.console + schránka (e2e b r4 beze změny)"
+ },
+ {
+  "id": "REG4-3-1",
+  "status": "opraveno",
+  "cause": "odkaz kopírovat/zpráva/whatsapp/e-mail psaly adresu a text jen do e.console (engine/ops/out.ts), CLI a HTTP ten kanál zahazují – ✓ „adresa výše“ bez adresy",
+  "fix": "883dedaf: výpis = L<n> link act=copy|message|whatsapp|email s adresou, celým textem zprávy, wa.me / mailto v krátkém i plném protokolu a v JSON (entries); v aplikaci beze změny",
+  "test": "src/cad/engine/share-cli-w24r6.test.ts (bez opravy padá); CLI proti místnímu store (php -S 127.0.0.1:3786, --share-store http://127.0.0.1:3786/cad/share/ → krátký odkaz http://127.0.0.1:3786/s#…): s-share.txt --full i --json – act=copy/message/whatsapp/email, text „Mnástrojárna CAD – sdílený dokument …“, https://wa.me/?text=…, mailto:?subject=…&body=…",
+  "gui": "aplikace dál e.console + schránka (e2e b r4 beze změny)"
+ },
+ {
+  "id": "RPL-2D-DIMLWD-NUM",
+  "status": "opraveno",
+  "cause": "kótovací styl přijal libovolné číslo DIMLWD/DIMLWE a export DXF zapsal −2 / −1 jako 0 (cadLw) – tichá ztráta",
+  "fix": "nový draft/lineweight.ts (parseLw): jedno pravidlo s tloušťkou entity / hladiny – 0–2,11 mm, ByLayer / ByBlock / Default, kódy −1/−2/−3; jiné = ✗ „DIMLWD: tloušťka čáry …“; to-cad.ts cadLw převede uložené −1/−2/−3 na kódy DXF",
+  "test": "src/cad/draft/draft-w24r6-tc1.test.ts (4, bez opravy padají); CLI f_2d2: ✓ DIMLWD=ByBlock DIMLWE=ByLayer, vykres.dxf DIMSTYLE ISO-25 371=−2, 372=−1",
+  "gui": "website/e2e/cad-w24r6-tc1.e2e.cjs DIMLWD (2d kótovací-styl upravit … dimlwd -2 / -5): ok"
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "id": "VER6-PROLIS-TEXT",
+  "status": "opraveno",
+  "cause": "Krátká kóta tloušťky plechu (1,5 ve 2:1 = 3 mm mezi vynášecími čarami, text „1,5“ ~6 mm) neměla v clearDims žádného kandidáta s textem uprostřed bez překryvu: v řadách vně ji křížily vynášecí čáry sousedních kót (text × kóta), uvnitř obě měřené hrany (text × geometrie) → zůstala nejlepší špatná poloha, výstup PRACOVNÍ.",
+  "fix": "drawing.ts annotationGeometry: délková kóta umí `jog` = hodnota posunutá podél kótovací čáry za šipku, čára prodloužená pod text (ISO 129-1; bez jog kresba beze změny, DXF def s posunutým mid). drawing-dims-clear.ts candidates(): když se text nevejde mezi vynášecí čáry, přidá ke každé poloze čáry varianty s hodnotou za šipkou na obě strany (skóre = OverlapProbe kontroly listu, spread +3 aby měl přednost text uprostřed); pose() hlásí jog. Totéž pro dokótovat i GUI „Doplnit vše“ (fillDims s base). types.ts komentář jog. Záměrně změněné očekávání engine/drawing-rules-w24r4vr.test.ts OPP1-20 (dřívější poctivý zbytek „4,5“: 1 → 0 překryvů).",
+  "test": "src/cad/w24r10/v-placement.test.ts – PROLIS dokótovat: sheetOverlaps hits [], úplnost n/n, „Překryvy na listu: 0“, |jog| > 3, hlášení „rozmístěno bez překryvů … 1,5“, text 1,5; jednotkově kresba jog; EN/DE (bez opravy padají). Testy výkresu + parita korpusu 158/160 souborů zelených (2 skip), 2400 testů. CLI e10 cs HOTOVO / en READY, overlaps=0.",
+  "gui": "e2e cad-w24r10-v: plech s prolisem › Kontrola kót – co chybí › Doplnit vše (myš) → 7/7, 4/4, kóta 1,5 s jog 8,15, text 1,5 na listu, výkres stav 0 překryvů, ověřit výstup HOTOVO."
+ },
+ {
+  "id": "VER6-DRAZKA-OSA",
+  "status": "opraveno",
+  "cause": "Drážka kružnicí se středem 31 mm od osy válce Ø60: střed oblouku leží vně tělesa a jeho osový kříž (vrstva „center“) vyčnívá z obrysu. Rozmístění Chytrých kót (DimLayout.free) kontrolovalo texty, rám, kóty a vynášecí čáry, ale ne osy → celková výška „40“ v řadě 0 přes osu (text × osa), dokótovat ji neposouval (není jeho kóta).",
+  "fix": "drawing-dims-layout.ts DimLayout: úsečky vrstvy „center“ z výsledku listu jsou překážkou textu (segHitsBox, tolerance 0,2 jako ostatní úsečky) – kritérium jako sheetOverlaps text × osa; osy, které Chytré kóty samy nakreslí (placeAxis – osa souměrnosti), se po nakreslení přidají také. Kóta jde do další volné řady.",
+  "test": "src/cad/w24r10/v-placement.test.ts – drážka kružnicí 6 i 8: Chytré kóty i dokótovat sheetOverlaps hits [], úplnost, text „40“ bez průsečíku s osou; jednotkově DimLayout (osa listu i vlastní placeAxis → řada > 0, sheetOverlaps text×osa 1 v řadě 0, 0 ve zvolené). Bez opravy padají. CLI kružnice 8 cs HOTOVO, kružnice 6 de FERTIG, overlaps=0.",
+  "gui": "e2e cad-w24r10-v: válec s drážkou – výkres stav 0 překryvů už po otevření (Chytré kóty), Doplnit vše (myš) → 6/6, 3/3, výška 40 na listu, 0 překryvů."
+ },
+ {
+  "id": "VER6-PATNI-KRUZNICE",
+  "status": "opraveno",
+  "cause": "drawing-dims.ts turnedDims bral patní válec ozubení (r = d_f/2) jako vnější válec obrysu rotačního dílu a Chytré kóty/dokótovat kótovaly Ø82,5 (m3 z30) a Ø37,5 (m3 z15 polotovar + zuby); kontrola R8 patní válce v pásmu zubů už vynechávala, takže šlo o nesoulad Chytré kóty × R8.",
+  "fix": "turnedDims vynechá válce s poloměrem patní kružnice z dim-brep featureNames(doc).teeth (týž zdroj jako R8, tolerance 0,02 mm) – jedna mez pro Chytré kóty, dokótovat i kontrolu. Ruční kóta patní kružnice se neodmítá a není chyba (R8 ji nežádá ani nezakazuje, není duplicitou Ø dₐ). Návod agent-guide → schema-pro-ai.md („Chytré kóty patní Ø také ne, ruční kóta patní kružnice chybou není“).",
+  "test": "src/cad/w24r10/v-gears.test.ts – m3 z30 s nábojem: bez 82,5, s Ø96 a Ø60, Ø96 jednou, R8 bez 82,5, bez duplicit, 0 překryvů; m3 z15 polotovar+zuby bez 37,5 s 51; ruční kóta Ø82,5 bez error/warn, „Duplicity: žádné“, kontrola kót n/n; EN/DE (3 ze 4 bez opravy padají – ruční kóta byla v pořádku i dřív). CLI cs/en HOTOVO/READY, d_f jen v tabulce ozubení.",
+  "gui": "e2e cad-w24r10-v: kolo m3 z30 – Chytré kóty Ø96 + Ø60 bez Ø82,5, „Co chybí“ ji nežádá, Doplnit vše (myš) 6/6, 6/6 bez Ø82,5; ruční kóta nástrojem Kóta (D, Ø průměr, oblouk patní kružnice mezi zuby, Tab na „Oblouk: Ø82,5“, klik, umístění, Enter) → na listu Ø82,5, výkres stav i kontrola kót bez ✗/⚠, Duplicity: žádné."
+ }
+]

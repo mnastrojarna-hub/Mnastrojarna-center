@@ -1,0 +1,26 @@
+[
+  {
+    "id": "RES6-R4O2-2",
+    "status": "opraveno",
+    "cause": "Při čtení skriptu zakládá první list každého výkresu drawing-agent.ts newSheet → withDefaultTitle(defaultTemplateRec), tj. pojmenovanou výchozí šablonu hlavičky z Nastavení TOHO, KDO SKRIPT ČTE (druh razítka, logo, firma, zákazník, kontroloval, kreslil …, titleTpl). Export (doc-script-sheet.ts emitTitle/titleBase) ji nenesl ani neneutralizoval – list u čtenáře s jiným Nastavením dostal pole navíc a jiné razítko. Další listy (`výkres list nový`) dědí z aktivního listu (inheritTitle), takže stačí první list.",
+    "fix": "Nový příkaz `výkres hlavička žádná` (EN `drawing title-template none`, DE `zeichnung kopfvorlage keine`; agent-title-tpl.ts act none, title-templates.ts removeTemplate, drawing-agent.ts newSheetTitle + case none): odebere šablonu z aktivního listu – pole, která nastavila, logo a druh razítka vrátí na stav nového listu bez šablony, smaže titleTpl, ruční pole nechá; list bez šablony = ℹ beze změny. Export ho píše u prvního listu každého výkresu hned po založení (před revizemi, poli razítka a `výkres hlavička použít`). Návod (agent-guide.ts), AGENT_COMMANDS (help search), i18n 45-w24r7-z7.tsv. Commit de52863f.",
+    "test": "src/cad/w24r7/z7-title-tpl.test.ts 4/4 (přehrání exportu u čtenáře s výchozí šablonou: list bez šablony, list se šablonou dokumentu, revize bez autora, sémantika příkazu + EN/DE); bez řádku žádná 3/4 padají (unikne autor/firma/logo/druh/titleTpl čtenáře). doc-script.test.ts upravená očekávání (+1 řádek views). Dávky: z7-vitest-touched 8 souborů 126/126, z7-vitest-kernel 27 souborů 476/476 (+1 skip, vč. roundtrip a parity korpusu). CLI: S/w24/r7/z7cli – s1 export, s2 přehrání u čtenáře s jinou výchozí šablonou = meta listu shodná s s1, s3 bez řádku žádná = únik šablony čtenáře; verdikt HOTOVO ve všech.",
+    "gui": "Jen textový příkaz a skript – GUI beze změny."
+  },
+  {
+    "id": "RES-INT3-B29",
+    "status": "opraveno",
+    "cause": "Regrese KEY-039 (a2, kolo 4, commit 06bd4aed – Zobrazit vše ve skice zahrne kóty): sketcher.tsx fit sjednotil obálku geometrie s body kót DŘÍV, než doplnil náhradní rozměr 50 mm u nulové výšky/šířky. U vodorovné úsečky [0,0]-[40,0] s kótou délky nad ní má sjednocená obálka výšku jen odsazení kóty (~3 mm), takže pohled přiblížil podle šířky (60 mm na celé plátno) a klik e2e pro konec tečného oblouku [-20,20] padl mimo plátno – oblouk nevznikl. Padalo i na 4e4ec154 (již obsahuje a2), ne v kolech před ním.",
+    "fix": "sketch-fit.ts sketchFitView(geom, dimPts, size): náhradních 50 mm se doplní obálce GEOMETRIE, teprve pak se sjednotí s body kót (KEY-039 zachováno – kóta mimo geometrii se dál zahrne). sketcher.tsx fit volá sketchFitView (podklad, pokud je vidět, se počítá do geometrie jako dřív). Commit cdf3ab84.",
+    "test": "src/cad/w24r7/z7-sketch-fit.test.ts 4/4 (B29: [-20,20], konce úsečky i text kóty na plátně, měřítko = min(w/60, h/75); U32; KEY-039 dál platí; degenerované případy); se starým sjednocením 2/4 padají. src/cad/w24r4/a2-text.test.ts (KEY-039) zelený.",
+    "gui": "e2e website/e2e/cad-w24r2-s.e2e.cjs celý na buildu 3788: 28 ok / 0 FAIL (int3 i základ 4e4ec154: 25 ok / 3 FAIL). B29: oblouk true, vazby horizontal,coincident,tangent. Log S/w24/r7/z7-e2e.log."
+  },
+  {
+    "id": "RES-INT3-U32",
+    "status": "opraveno",
+    "cause": "Táž příčina jako B29: po Zobrazit vše s kótou nad vodorovnou úsečkou je pohled přiblížený podle šířky; podklad se vkládá do 80 % viditelné plochy (newUnderlay), po kalibraci tedy vyjde malý a bod fotografie [20;30] leží mimo plátno – klik se nepovede a pole vzdálenosti zůstane NaN.",
+    "fix": "Stejná oprava sketch-fit.ts sketchFitView + sketcher.tsx fit (commit cdf3ab84); kód podkladu (a2 SK-BG) beze změny – nebyl příčinou.",
+    "test": "src/cad/w24r7/z7-sketch-fit.test.ts – případ U32 (newUnderlay 400×200 do viditelné plochy, pak fit: [20,0] a [20,30] na plátně); se starým sjednocením padá.",
+    "gui": "e2e cad-w24r2-s celý zelený: U32 bez Shift vzdálenost 29.5148 (čekáno ≈ 29.515), se Shift přichycení ke středu úsečky 30. Log S/w24/r7/z7-e2e.log."
+  }
+]

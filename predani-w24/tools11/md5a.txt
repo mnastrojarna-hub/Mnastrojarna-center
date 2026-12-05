@@ -1,0 +1,16 @@
+3571dd8e3a6f6cbde1b13964603ed727  website/testdata/qa4/2D_PRIKAZY.csv
+79eb0096e13a20830c86396b73d4407b  website/testdata/qa4/AKCE.csv
+de126ddb7d76233798a46bf1f2a918fb  website/testdata/qa4/BEHY.csv
+4d4e1935e5d7ab99e8cd966da5173314  website/testdata/qa4/FRONTA_GUI.csv
+57dd80ee4e694398c2cb3eee146b5bbe  website/testdata/qa4/MAPA_ROZHRANI.csv
+72759cc326d6e77a6c5da94cc312cfd4  website/testdata/qa4/MODELY.csv
+9c8ffefe7eb107c44812fee9c9d45fcf  website/testdata/qa4/NABIDKA_TEXT.csv
+f82ab5b0fd4f84579515f1f682504474  website/testdata/qa4/REJSTRIK_NALEZU_TEXT_GUI.csv
+07719e8a33d51ccb8636c87e8bd069eb  website/testdata/qa4/ROZSIRENI.csv
+3d62810deb908e7e76388422071c5101  website/testdata/qa4/SKICA.csv
+67b2501f5b2a97f50df091edcde39777  website/testdata/qa4/SOUKOLI.csv
+95b1b2de26c1e363dd4e099d41a611fb  website/testdata/qa4/VAZBY.csv
+c3defcd4f4abf1f282650377c24ef587  website/testdata/qa4/VAZBY_VSECHNY_SCENARE.csv
+a904874948473e8dbe28cf03f2f3452a  website/testdata/qa4/ZBYVAJICI_DUVODY.csv
+f8bed44bba8c8bca08c12455d0fd1b6b  website/testdata/qa3/REJSTRIK_VSECH_NALEZU_QA3.csv
+36c6d4fc1055e0886a4cb62287971c0b  website/testdata/REJSTRIK_OSTATNI_NALEZY_W24.csv

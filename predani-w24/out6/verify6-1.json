@@ -1,0 +1,251 @@
+{
+ "sha": "7a41db5e",
+ "results": [
+  {
+   "track": "vk1",
+   "id": "R4O1-1",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e cad-w24r6-vk1 (int4 log) kroky R4O1-1 agent/GUI ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: jiná cesta – text=\"(<>)\" na a7 (k1-text) → ✗ dims-incomplete „na listu jen pomocná kóta (120)“, export odmítnut, exit 1; výška a9 pomocná=ano (k1-pomocna-z) → ✗ 5/6; --lang en (L-en-aux) totéž anglicky. Předpona příkazem neexistuje (parse error), JSON prefix/suffix kryje test autora."
+  },
+  {
+   "track": "vk1",
+   "id": "R4O1-2",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk1 R4O1-2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: jiné znaky než autor – plnošířkové „ ＋０，２／－０，１“ (k2-fw) ✗ R9b + R13; U+2212 „+0,2/−0,1“ (k2-minus) ✗ R9b; malé ﹢/﹣ (k2-small) ✗ R9b + R13; JSON řádek „ ∓0,1“ (J-mp) i příkaz (k2-mp) ✗ R13 dims-incomplete, export odmítnut. Drobnost: u ∓ jen R13 bez odkazu R9b „výkres tolerance“, zelená ale nevznikne."
+  },
+  {
+   "track": "vk1",
+   "id": "R4O1-3",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk1 R4O1-3 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: řecké Ο (k3-omicron), cyrilské О (k3-cyrO), matematická 𝟎 U+1D7CE (k3-math0, i JSON řádek J-math0), text=\"<>o\" (k3-texto), text=\"I<>\" (k3-textI) → všude ✗ R13 + dims-incomplete, export odmítnut, exit 1; --lang de (L-de-omicron) totéž; HTTP mncad serve POST /run k3-math0 → ok:false, „export odmítnut“."
+  },
+  {
+   "track": "vk1",
+   "id": "R4O1-4",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk1 R4O1-4 (GUI hláška exportu) ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: přípona „ ☃“ (k4-snow) a „ 中“ (k4-cjk) oddělené mezerou (R13 je nechytí) → ✗ L11 drawing.output-mismatch „znaky, které vložené písmo nemá … U+2603 / U+4E2D“, exit 1; poznámka nad razítkem „Lapovat ☃“ (k4-note2) → ✗ output-mismatch."
+  },
+  {
+   "track": "vk1",
+   "id": "R4O1-8",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk1 R4O1-8 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: dvě skupiny děr 4× Ø8 H7 a 2× Ø6 H7, ⌖ na Ø6 (k8-twogroups) → ⚠ R9c 4× Ø8, PRACOVNÍ; ⌖ „na 120“ (celkový rozměr, k8-on120) → dál ⚠ R9c, PRACOVNÍ."
+  },
+  {
+   "track": "vk1",
+   "id": "R4O1-9",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk1 R4O1-9 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: jiný závitový vzor 4× M6 (k9-m6) → ℹ R9c s odůvodněním „u šroubů … obecná tolerance obvykle stačí“, HOTOVO; lícované 4× Ø8 H7 (k8-*) → ⚠ PRACOVNÍ. Plán CAD-PLAN-VLNA-24.md ř. 84 i schema-pro-ai.md (tabulka kódů ř. 3395) říkají ⚠ kolíky / ℹ šrouby – sjednoceno."
+  },
+  {
+   "track": "vk1",
+   "id": "VER4-vr-OPP1-6",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk1 OPP1-6 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: díra kola s perem Ø20 ±0,3 (k6-hub) → ⚠ fit-nonstandard „hrubá tolerance … pásmo 0,6 mm > IT9“ + ✗ R9c, export odmítnut; čep Ø30 +0,4 −0,1 nesouměrně (k6-shaft-asym) → ⚠ R10 + ✗ R9c; HTTP serve neověřováno zvlášť (společné jádro)."
+  },
+  {
+   "track": "vk2",
+   "id": "R4O1-7",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e cad-w24r6-vk2 R4O1-7 (GUI pruh nabízí B) ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: jiná změna – rozměr kvádru (m7a-size) → druhé `výkres vydat A` = ✗ op.failed „vydejte novou revizi: výkres vydat B“, export PRACOVNÍ; malé písmeno `vydat a` po změně díry (m7b-lower) → ✗ odmítnuto, po `vydat B` HOTOVO; --lang en (L-en-vydat) ✗ „issue a new revision: drawing issue B“."
+  },
+  {
+   "track": "vk2",
+   "id": "R4O1-15",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk2 R4O1-15 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: sestava s pohledy horní,iso (m15-horniiso) → celkové rozměry 2/3, ✗ asm-incomplete „výška Z“, export odmítnut; přední,levý (m15-predlevy) → 3/3."
+  },
+  {
+   "track": "vk2",
+   "id": "R4O1-17",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk2 R4O1-17 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: jiný nepostavený prvek – zaoblit 16 na kvádru 40×30 (m17-fillet2) → ✗ feature.failed a export ⚠ PRACOVNÍ „prvky historie se nepostavily (1): Zaoblení 1“; HTTP serve POST /run totéž (ok:false, PRACOVNÍ)."
+  },
+  {
+   "track": "vk2",
+   "id": "R4O1-18",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log). CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: sestava bez svaru, díly bez čísla (m18-nonum) → ⚠ bom.make-incomplete a PRACOVNÍ; táž sestava s `výkres razítko číslo=` u obou dílů (m18-num) → HOTOVO (falešná chyba nevzniká). GUI: export volá tutéž docOpenPoints (kód), e2e krok jen pro window.mncad."
+  },
+  {
+   "track": "vk2",
+   "id": "R4O1-19",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log). CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: W3 (klín) i A3 (šikmá díra) → ⚠/✗ dim-detached „rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil)“ a export „kóty bez vazby na model“ – už ne „po změně modelu zanikla“; A6 (vzdálený vrchol) → 30° bez překryvu, HOTOVO, exit 0."
+  },
+  {
+   "track": "vk2",
+   "id": "VER4-vp-R21",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk2 VER4-vp-R21 (GUI PDF PRACOVNÍ) ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-pd2 kontrolora → ⚠ detail-without-dims + dia-concentric, export PRACOVNÍ (3 body); jiný díl – deska se sražením a detailem bez kóty (m21-plate) → PRACOVNÍ „detail A nemá jedinou kótu“."
+  },
+  {
+   "track": "vk2",
+   "id": "VER4-vp-R15b",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vk2 R15b (GUI přepočet → 35) ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: ver2-r15d → po `výkres přepočítat` a5 35 ±0,05, Ø10 „jde s posunutým prvkem“, polohy 2/2, HOTOVO; jiný směr posunu Y 25→32 s tolerancí (m15b-y) → a6 32 ±0,05, HOTOVO, Ø10 neosiřelá."
+  },
+  {
+   "track": "vk2",
+   "id": "VER4-vp-VER-R15b",
+   "holds": true,
+   "evidence": "Duplicita VER4-vp-R15b – tytéž běhy ver2-r15d a m15b-y (posunutá díra: polohová kóta dostane novou hodnotu, Ø neosiřelý)."
+  },
+  {
+   "track": "vk2",
+   "id": "VER4-vp-REG-2-1",
+   "holds": true,
+   "evidence": "Duplicita VER4-vp-R15b – ver2-r15d (posun X 20→35) i m15b-y (posun Y) drží; smazaná díra dál osiřelá podle testu vk2-vykres (v dávce 99/99 ✓)."
+  },
+  {
+   "track": "vk2",
+   "id": "REG4-2-1",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log). CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-fg3 → ✗ dims-incomplete 0/5·0/4 (ne „list bez kót“), x-b07b (detail 5:1) → ✗ export odmítnut; jiný díl hřídel s jedinou kótou v detailu 4:1 (m21-fg) → ✗ 0/5, export odmítnut."
+  },
+  {
+   "track": "vk2",
+   "id": "REG4-2-4",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log). CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log (--files tmp4-ver1/files-v1o): x-bok (bod na ose díry v předním) → „přichyceno ke geometrii“ a protokol SHODA 6; jiný pohled – bod na ose v levém pohledu (m24-levy2) → přichyceno + SHODA 6; mimo osu (m24-levy-bad2) → vložení „polohu model neurčuje“ a protokol NESHODA – vložení i protokol shodně."
+  },
+  {
+   "track": "vd1",
+   "id": "VER4-vr-OPP1-23",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e cad-w24r6-vd1 OPP1-23 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-opp1-23g → „přední: 35 · Ø40 · Ø52 · 20“ bez délkové 52, Duplicity žádné; x-opp1-23 (z30) bez 95,68; x-tab2x bez 50,629 × 50,889 a bez polohy osy; jiný modul m2,5 z30 s nábojem (d23-kolo25) → Ø80 jednou, Duplicity žádné, Překryvy 0, HOTOVO."
+  },
+  {
+   "track": "vd1",
+   "id": "R4O1-13",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd1 R4O1-13 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-opp1-23g a d23-kolo25 → Překryvy 0, Duplicity žádné; detektor jinak – ruční kóta 40 s textem na ose válce (d13-axis) → „Překryvy na listu: 1 (text × osa 1)“."
+  },
+  {
+   "track": "vd1",
+   "id": "REG4-2-3",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd1 REG4-2-3 (Udělat pomocnou) ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-vyk48 → dokótovat jen Ø165 (pravý), žádné 165 × 165, výpis „splní ji kóta Ø165“; prostý válec 80 30 (d3-valec) → jen Ø80 · 30, Duplicity žádné."
+  },
+  {
+   "track": "vd1",
+   "id": "REG4-2-5",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd1 ram ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-opp1-2, x-txt07, x-opp1-20 → Překryvy 0; jiná deska 150×75×12 se dvěma děrami, auto měřítko (d5-deska) → Překryvy 0, HOTOVO."
+  },
+  {
+   "track": "vd1",
+   "id": "REG4-2-9",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd1 tabulka-der ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-nab71 → Překryvy 0, HOTOVO; 4× Ø6 v desce 80×40 (d9-tab) → Překryvy 0, HOTOVO."
+  },
+  {
+   "track": "vd1",
+   "id": "REG4-3-5",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd1 svar-sestava (a5 v SVG) ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: s8-svar → Překryvy 0 (export teď ✗ R22 – díly bez výkresů, záměr int3); vlastní sestava deska+žebro a3 s výkresy a čísly dílů (d35-svar2) → Překryvy 0, HOTOVO, SVG zapsán."
+  },
+  {
+   "track": "vd1",
+   "id": "RPL-QA-FULL-14-TAB-RAM",
+   "holds": true,
+   "evidence": "CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: --open testdata/qa4/…/QA-FULL-14_CELO.mncad + výkres A4 na šířku + doplnit kóty (f_tab2y) → Překryvy 0, HOTOVO; A4 na výšku (f_tab2v) → Překryvy 0. e2e vd1 tabulka-ozubeni ok."
+  },
+  {
+   "track": "vd1",
+   "id": "VER4-v-TXT-11",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd1 TXT-11 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-txt11b → „Duplicity (1): Ø16 skrz = R8“, PRACOVNÍ; x-txt11c → R3 = R3, PRACOVNÍ; jiná cesta – popis Ø16 skrz + ruční Ø16 (d11-dia) → duplicita, PRACOVNÍ; jiný zápich R4 v 35 15 + ruční R4 (d11-groove) → duplicita, PRACOVNÍ."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-5",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e cad-w24r6-vd2 R4O1-5 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: UK1 → „přední: 10 · 30 · 85°“, 5/5·3/3, HOTOVO s úhlem; jiný díl – kruhový čep s úkosem 8° (e5-boss) → úkos určen jako kužel délkami (Ø30, Ø25,784, výšky), 7/7, HOTOVO – vyrobitelné, úhel 8° se nekreslí (alternativa R4O1-11)."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-6",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 R4O1-6 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: A9 → horní 63,857 · 48,476 (výstup osy), polohy 4/4, HOTOVO; slepá díra se složeným úhlem (e6-blind) → polohy výstupu (střed dna) 4/4 a ✗ hloubka 20 (dokótovat ji neumí bez pohledu podél osy) – žádná falešná zelená."
+  },
+  {
+   "track": "vd2",
+   "id": "REG4-2-2",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-spr2 → 3/3, bez úhlu drátu, R16 „nezkontrolováno: oblouky pružiny“, HOTOVO; x-vy038b (poloviční očko) → bez ✗ R16, HOTOVO."
+  },
+  {
+   "track": "vd2",
+   "id": "RPL-67_pruzina_vykres",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: TX4_Tlacna z 08 + 67 (e67-rpl) → HOTOVO bez požadavku úhlu 2,68°; jiná tlačná d3 De24 L0 60 (e67-var) → 3/3, HOTOVO."
+  },
+  {
+   "track": "vd2",
+   "id": "REG4-2-6",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-opp1-20 → bez „0,01×30°“, Překryvy 0, 11/11·7/7, HOTOVO; jiný plech s prolisem (e10-prolis) → také bez ×30° (starý CLI dal „2× 1,25×30°“). Viz ale nález regrese e10-prolis (text „1,5“ × geometrie)."
+  },
+  {
+   "track": "vd2",
+   "id": "REG4-2-7",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-opp1-18 → bez „opakovaný profil“, HOTOVO; obejití 8 děr se zahloubením (e7-pole8, 8 různých středů) → bez „opakovaný profil“, 7/7·4/4, HOTOVO."
+  },
+  {
+   "track": "vd2",
+   "id": "REG4-2-8",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: x-vyk48b → pravý „4× 2×45°“, 4/4; pohledy horní,levý (e8-levy) → levý „4× 2×45°“, 4/4, HOTOVO."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-10",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: b09 → 2× Ø12, polohy 105/25/55, 9/9·8/8, bez 0,25×30°, HOTOVO; jeden prolis Ø16 h3 (e10-prolis) → položky Ø16, 3, poloha 60/40, 7/7·4/4, bez ×30° (výsledek PRACOVNÍ jen kvůli překryvu – viz regrese)."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-11",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: klín jen délkami (e11-klin-len: dokótovat, smazat úhel, svislá 20) → 4/4·1/1, HOTOVO; úhel + všechny délky (e11-klin-over) → ⚠ R18b dim-chain-closed, PRACOVNÍ; čep: dokótovat bez úhlu (b04, e11-kuzel) HOTOVO; po smazání X30 doplnění jen úhlu (e11-cep-ang) nebo jen X30 (e11-cep-x30) → 6/6·4/4, HOTOVO. (Opponentovy W2/C1 mažou podle starých id – dnes jiný scénář.)"
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-12",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: H1 → „horní: 30 · 2× R4 · 43 · 8“, žádná „16“ od siluety Ø40, polohy 8/8 bez kóty Y −4 (osa souměrnosti); detektor jinou cestou – d11-groove „text kóty × čára jiné kóty 1“. Pozn.: H1 dnes hlásí text × osa u ruční kóty 8 na ose (pravdivé) a skript H1/H2 cílí tolerance na stará id."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-14",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: T2 → Ø56, R16 1/1, HOTOVO; zápich se středem vně (e14-out kružnice 8 v 31 20, e14-out2 kružnice 6 v 31 20) → položka Ø62, R16 2/2 (starý CLI ✗ R16 0/2). Kritérium R16 drží; list ale PRACOVNÍ kvůli překryvu – viz regrese."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-16",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: b06 → vše v pohledu spodní „20 · 30 · 30 · 50 · ↧8 · 4× R5 …“, přední jen 20 (hloubka jednou), HOTOVO; kruhová kapsa zespodu (e16-kruh) → „spodní: Ø30 ↧8“, HOTOVO."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-20",
+   "holds": true,
+   "evidence": "vitest heavy dávka 6 souborů (drawing-rules-w24r6vk1, w24r6/vk1-text, vk2-vykres, vd1, vd2-features, int4-souhra) 99/99 ✓ (tmp8-v1/vitest-batch.log); e2e vd2 ok. CLI 0.1.0-67c24944 na 7a41db5e, skripty tmp8-v1/s/<n>.txt, logy tmp8-v1/o/<n>.log: SV2 → „1 ploch podle pravidla +x“, bez select.fallback, HOTOVO; jiné těleso a strana – těleso 2, plocha -X (e20-minusX) → „1 ploch podle pravidla -x“, bez ⚠."
+  },
+  {
+   "track": "vd2",
+   "id": "R4O1-21",
+   "holds": true,
+   "evidence": "grep website/public/cad/schema-pro-ai.md na 7a41db5e: úkos jako položka „úhel úkosu“ + rozměr u základny (ř. 2531–2534), složený úhel – výstup osy ve dvou osách, pomocný pohled (ř. 2535–2541), drážka pro pero na hřídeli souměrně k ose, t1, mimo osu od povrchové přímky (ř. 2557–2560), skryté hrany sladěny s dokótovat + ⚠ (ř. 2833–2839); úhel určený délkami + R18b (ř. 2546–2551). Test R4O1-21 ve vd2-features ✓, e2e vd2 návod kroky ok."
+  }
+ ],
+ "regressions": [
+  "REG – dokótovat na plechu s jedním prolisem dá text „1,5“ (tloušťka) přes geometrii pohledu → ⚠ drawing.overlap → PRACOVNÍ. Repro (tmp8-v1/s/e10-prolis.txt): nový díl \"Plech E10\" · skica XY: obdélník 100 70 · prvek sheet.base sketchId=$last t=1,5 r=1 · plech prolis 16 3 v 10 5 · výkres A3 na šířku pohledy přední,horní · výkres dokótovat · výkres stav → „Překryvy na listu: 1 (text × geometrie 1; „1,5“)“, „stav výstupu PRACOVNÍ“. Starý CLI 0.1.0-ce7d2ea3 (4e4ec154): Překryvy 0 (ale s falešným 2× 1,25×30°). Souhra vd2 (nové položky prolisu) × umístění dokótovat.",
+  "REG – dokótovat na kotouči se zápichem, jehož střed leží vně válce, položí celkovou výšku „40“ tak, že ji přetne osová čára zápichu → ⚠ drawing.overlap text × osa → PRACOVNÍ. Repro (tmp8-v1/s/e14-out2.txt): nový díl \"Kotouč E14c\" · válec 60 40 · skica XZ: kružnice 6 v 31 20 · rotovat odebrat · výkres A3 na šířku pohledy přední,horní · výkres dokótovat · výkres stav → „Ø62 … R16 2/2“, ale „Překryvy na listu: 1 (text × osa 1); „40““, PRACOVNÍ (snímek tmp8-v1/o/e14-out2/crop.png). Totéž kružnice 8 v 31 20 (e14-out). Souhra vd1 (text × osa) × vd2 (zápich vně) – umístění se osy nevyhne.",
+  "Mimo stopy (není regrese kola 6, přesná brána STEP z kola 4 ji teď odhalí): hřídel s drážkou pro pero neprojde přesnou kontrolou STEP po zpětném načtení – ✗ out.reload-invalid „vadných ploch 2 z 16“. Repro (tmp8-v1/s/k6-shaft-asym.txt, i opponentův H1): skica XZ: čára 0 0 0 10 30 10 30 8,5 33 8,5 33 15 83 15 83 20 98 20 98 12,5 140 12,5 140 0 uzavřít · rotovat osa X · skica XY odsazení 15: drážka 30 8 v 58 0 · vysunout 4 odebrat obráceně → F step check=fail. Na 4e4ec154 check=ok jen proto, že přesná brána ještě nebyla.",
+  "Předchozí stav (ne regrese): dokótovat u kola m3 z30 s tabulkou ozubení kótuje i patní kružnici „Ø82,5“ (x-opp1-23; stejné na 4e4ec154), u x-tab2x „Ø37,5“ – návod (schema-pro-ai.md ř. ~2553) říká „kótuje se jen hlavová kružnice Ø dₐ“, d_f je v tabulce ozubení (Duplicity: žádné)."
+ ]
+}

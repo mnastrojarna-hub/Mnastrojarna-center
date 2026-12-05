@@ -1,0 +1,50 @@
+[
+  {
+    "id": "VER6-U6-TEXT",
+    "status": "opraveno",
+    "cause": "agent-edit.ts zapsal spacingMode textem jen jako parametr – rozteč 20 se pak četla jako celková délka (polohy 10/30/50/70/90 → 10/15/20/25/30); formulář převod dělal vlastním kódem.",
+    "fix": "pattern-spacing.ts spacingModeEdit → spacingModePatch sdílené s formulářem: změna režimu textem (CZ/EN/DE, JSON řádek, JSON záplata) převede rozteč (20 → 80) a polohy kusů zůstanou; s výslovnou roztečí platí zadaná hodnota; neznámé slovo režimu = ✗. Commit 8d69f68e.",
+    "test": "website/src/cad/w24r10/s-text.test.ts, website/src/cad/w24r10/s-kernel.test.ts (měřit díry 10/30/50/70/90 po CZ/EN/DE/JSON) – bez opravy padají; CLI e1 (S/w24/s10/final): spacingMode – → total, spacing 20 → 80.",
+    "gui": "e2e website/e2e/cad-w24r10-s.e2e.cjs sekce U6: text spacingMode=total, pak formulář pole „Celková délka“ 80 a klik „Krok mezi kusy“ → 20, neznámé slovo ✗."
+  },
+  {
+    "id": "VER6-SLOT-NACTENI",
+    "status": "opraveno",
+    "cause": "Konflikt vazby (Drážka, oba konce tatáž plocha) se počítal jen ve výpisu `sestava vazby`; načtení dokumentu, `stav` a `kontrola sestava` ho nehlásily (OK, warn=0).",
+    "fix": "engine/mate-conflicts.ts + asm-agent.ts storedMateConflicts jako jeden zdroj důvodu; nový kód ⚠ mate.in-conflict při načtení (otevřít, --open, JSON řádek / konec běhu), řádek pod „Vazby:“ ve `stav` (asm-status.ts, ops/status.ts) a v `kontrola sestava` (check.ts). Commit d467673e.",
+    "test": "website/src/cad/w24r10/s-kernel.test.ts (⚠ mate.in-conflict při načtení, stav, kontrola, EN) – bez opravy padá; CLI d2: ⚠ L2 mate.in-conflict „oba konce drážky jsou tatáž plocha“ (c1 je pokračování d2, samostatně „otevřený dokument není sestava“).",
+    "gui": "e2e cad-w24r10-s sekce SLOT: načtení JSON → ⚠ v protokolu, `stav` s důvodem, panel vazeb [data-mate-conflict-why]."
+  },
+  {
+    "id": "VER6-VULE-MINIMUM",
+    "status": "opraveno",
+    "cause": "motion-clearance.ts: jádro vrací zlomek dráhy jen pro vzdálenost > 0; při dotyku/průniku mezi kroky fallback (u+v)/2 položil minimum do středu úseku (t = 1 s, skutečná vůle 10 mm).",
+    "fix": "locateBetween – místo dotyku dohledá vzorky řešiče a půlením k prvnímu dotyku (zrušení respektováno); finish() zarovná minimum s d ≤ 1e-9 na mezipolohu clash.real `between` téže dvojice (poloha, t, motory). Commit 4f5ec1b7.",
+    "test": "website/src/cad/w24r10/s-kernel.test.ts „VER6-VULE-MINIMUM“ (t = 0,5 s s kolizemi, 0,4 s bez nich, Z 0 / 10) – bez opravy padá; CLI v8: clearance „mezi kroky 0 a 1 (poloha 0,25, t = 0,5 s)“ = clash.real.",
+    "gui": "e2e cad-w24r10-s sekce VULE: [data-clearance-jump] data-clearance-jump-mid ≈ 0,4 (tolerance 1e-3, dřív 1), graf t ≈ 0,4, klik Na minimum → [data-clearance-mid] ≈ 0,4; text protokolu „t = 0,4 s“. Commit 05d45350 (tolerance v e2e)."
+  },
+  {
+    "id": "VER6-PRUZINA-MATERIAL",
+    "status": "opraveno",
+    "cause": "Pružina z tabulky v dílu s jinými prvky materiál dílu nepřevzala ani neověřila – 1.4310 v ocelovém dílu bez hlášky.",
+    "fix": "springs/material-check.ts (třídy materiálu) + engine/ops/feature.ts: nesoulad = ⚠ spring.material-mismatch s návrhem (pružina jako samostatný díl / materiál nerez); prázdný díl materiál pružiny převezme; totéž průvodce Tvorba › Pružina (create.ts) a formulář prvku (register.tsx). Commit 686f55c3.",
+    "test": "website/src/cad/w24r10/s-rules.test.ts (CZ/EN/DE ⚠, prázdný díl převezme) – bez opravy padá; w24r6-sa.test.ts RPL-SPRING-01 záměrně upraveno; CLI v5: ⚠ L8 spring.material-mismatch.",
+    "gui": "e2e cad-w24r10-s sekce PRUZINA: text ⚠, klik na řádek prvku → [data-spring-material-mismatch], prázdný díl → nerez."
+  },
+  {
+    "id": "VER6-SVAR-UHEL",
+    "status": "opraveno",
+    "cause": "Tři různé meze: text dílu i sestavy propustil 0 až < 180°, stavba (weld-calc) hlídala 150°; sestava svar úhel 179 ✓.",
+    "fix": "ext/weld-calc.ts grooveAngleMax (α V/Y/X ≤ 150°, β ½V/½Y/K/U/2U/J/2J ≤ 75°) jako jediná mez pro text dílu (agent-welds.ts), sestava svar (asm-weld.ts, asm-weld-apply.ts), kontrolu uložené značky (asm-weld-check.ts) a formulář prvku (weld-ui.tsx max pole) – ✗ při zápisu. Dialog Značka svaru pole úhlu nemá (weld.symbol), nechán beze změny. Commity 686f55c3, d65518b9.",
+    "test": "website/src/cad/w24r10/s-rules.test.ts (všechny úpravy, text CZ/EN/DE, sestava ½V úhel 100 = ✗) – bez opravy padá; tc1-weld.test.ts očekávání hlášek upravena; CLI c6 (V 200/180/179 ✗), t4 (sestava svar úhel 200/180/179 ✗).",
+    "gui": "e2e cad-w24r10-s sekce SVAR: text V 151 ✗, formulář prvku [data-weld-prep] HV, úhel 80 → „smí být nejvýše 75.“, 75 uloženo."
+  },
+  {
+    "id": "VER6-RAM-VODITKA",
+    "status": "opraveno",
+    "cause": "assembly.ts moldGuides posouval tři sloupky o 6 mm ke středu v ose Y bez hlídání rozteče; u rámu 140×110 se sloupky Ø24 byla rozteč pouzder 34 mm < límec Ø40 → clash.real pouzdro × pouzdro 685,1 mm³. U úzkých rámů navíc vyhazovače padaly do díry sloupku.",
+    "fix": "moldGuidePlan/moldGuideIssue: rozteč os ≥ Ø + 18,5 mm; přesazení v Y jako dřív (katalog beze změny poloh), kde se nevejde, v ose X (ℹ); kde se pouzdra nevejdou vůbec, ✗ s ověřenou radou (průvodce moldBaseIssues i text `rám formy` jedním pravidlem); moldPinLayout posune vyhazovače mimo sloupky (ℹ); paket ≥ 22 mm; katalog MOLD_SIZES sdílený s průvodcem. Commit d65518b9.",
+    "test": "website/src/cad/w24r10/s-ram.test.ts (mřížka > 10 000 zadání, celý katalog + 140×110 + 300×250 + 150×110 nad jádrem, kontrola sestava real=0, undetermined=0; texty CZ/EN/DE) – bez opravy padá; CLI v7: 140×110 real=0 (dřív clash.real #12 × #16).",
+    "gui": "e2e cad-w24r10-s sekce RAM: průvodce rámu z pásu (myš), 140×110 → ℹ přesazení v X, délka 100 → [data-mold-issues] a Vytvořit zakázáno, Ø20 ok, vytvořit 140×110 → kontrola sestava skutečné 0; katalog 196×196 bez hlášek."
+  }
+]

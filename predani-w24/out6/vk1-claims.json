@@ -1,0 +1,58 @@
+[
+ {
+  "id": "R4O1-1",
+  "status": "opraveno",
+  "cause": "checkSheet párovalo velikosti, úhly a celkové rozměry se všemi kótami listu včetně pomocných v závorce (isAuxDim se uplatnil jen u poloh); text „(60°)“ se navíc četl hodnotou jako délka.",
+  "fix": "dim-complete.ts: splitAux – pomocné kóty se k párování velikostí / úhlů / Ø / sražení / celkových rozměrů nepouštějí, odebrány i jejich texty a texty úhlů z párování hodnotou; auxOnly – položka jen s pomocnou kótou = chybí s vysvětlením „na listu jen pomocná kóta (120) (a7) … odeberte závorku (výkres upravit a7 pomocná=ne)“ (úhly i doplňky, sklon kužele); rozměr uzavřený řetězem určujících kót zůstává splněn (ISO 129-1). Návod R18a.",
+  "test": "src/cad/engine/drawing-rules-w24r6vk1.test.ts (R4O1-1 ×4: délka a7, výška a9, úhel šikmé díry (60°), JSON prefix „(“+suffix „)“, řetěz projde) – bez opravy padají; CLI P1, P1b, A11, W6 (26,57°), C2 (11,31°), J-P1b → ✗ dims-incomplete, export odmítnut, exit 1. HTTP POST /run J-P1b → \"ok\": false.",
+  "gui": "e2e/cad-w24r6-vk1.e2e.cjs: panel Kontrola kót – položka „120 (délka X) … na listu jen pomocná kóta (120) (a7)“, velikosti 5/6, „Doplnit“ doplní řádnou kótu → 6/6."
+ },
+ {
+  "id": "R4O1-2",
+  "status": "opraveno",
+  "cause": "dimAffixes hledalo toleranci v příponě jen v ASCII zápisu – horní / dolní indexy (⁺⁰˒²/₋₀˒₁) a znak ˒ prošly jako neutrální text.",
+  "fix": "dim-tol.ts: shopReading (NFKC, \\p{Nd} všech písem, oddělovače podobné čárce, písmena zaměnitelná s číslicí) – dimAffixes (R9b) i dimTextOverrides (R13) čtou doplněk jako dílna; výstup listu beze změny.",
+  "test": "src/cad/w24r6/vk1-text.test.ts (PT18/PT16/PT10/PT22) a drawing-rules-w24r6vk1.test.ts R4O1-2 (příkaz i JSON dokument) – bez opravy padají; CLI PT18, PT16, PT10, J-PT18 → ✗ drawing.dim-tol-unstructured + R13, exit 1; HTTP POST /run (mncad serve) J-PT18 / J-PT20 → \"ok\": false.",
+  "gui": "e2e cad-w24r6-vk1: window.mncad.run → ✗ R9b, exportDrawing odmítnut."
+ },
+ {
+  "id": "R4O1-3",
+  "status": "opraveno",
+  "cause": "dimTextOverrides / dimAffixes testovaly jen ASCII číslice [0-9] – „O“, „l“, „З“, „٠“, „⁰“, „０“ přilepené k číslu neviděly jako přepis hodnoty.",
+  "fix": "Společné čtení shopReading v dim-tol.ts (viz R4O1-2): písmeno zaměnitelné s číslicí v číselném tokenu, číslice jiných písem a indexy = číslice → R13 přepis; bílá listina (TYP, Ø, M, ×1,5-6g, 4×, ×45°, závorky) beze změny.",
+  "test": "vk1-text.test.ts (PT19, PT20, PT21, PT22, PT17, PT15, PT13, předpona „l“, „l2O“, falešné poplachy) a drawing-rules-w24r6vk1.test.ts R4O1-3 (O, l<>, З, ٠, ±O,l, JSON l<>) – bez opravy padají; CLI PT13, PT15, PT17, PT19, PT20, PT21, PT22, J-PT20 → ✗ R13, exit 1; HTTP POST /run (mncad serve) J-PT18 / J-PT20 → \"ok\": false.",
+  "gui": "e2e cad-w24r6-vk1: window.mncad.run „l120“ a „80O“ → R13, exportDrawing odmítnut."
+ },
+ {
+  "id": "R4O1-4",
+  "status": "opraveno",
+  "cause": "verifyDrawingOutput porovnával jen inventář textů; znak bez glyfu ve vloženém Robotu (fontSafe ho nahradí ⚠ kresleným čarami) prošel jako shodný text.",
+  "fix": "drawing-outcheck.ts: při zpětném čtení PDF se ke každému textu listu ověří, že vložené písmo znak má (nebo je kreslen čarami – GLYPH_POLYS); jinak chyba „znaky, které vložené písmo nemá … ０ U+FF10“ → agent ✗ drawing.output-mismatch a export odmítnut, člověk hláška u exportu.",
+  "test": "drawing-rules-w24r6vk1.test.ts R4O1-4 (poznámka „Lapovat ０“ ✗ bez PDF; „Lapovat Ø10 ±0,01“ projde) – bez opravy padá; CLI N1 → ✗ output-mismatch, exit 1; PT13 navíc ✗ R13.",
+  "gui": "e2e cad-w24r6-vk1: export PDF tlačítkem ve výkresovém prostředí → hláška „✗ soubor neodpovídá listu: PDF: znaky, které vložené písmo nemá … „Lapovat ０““; window.mncad.exportDrawing odmítnut."
+ },
+ {
+  "id": "R4O1-8",
+  "status": "opraveno",
+  "cause": "drawing-tolrules.ts: posFrame = anns.some(gdt pos) – jeden rámeček ⌖ kdekoli na listu vypnul R9c pro všechny skupiny děr.",
+  "fix": "posFramedAnns + onHoleOf: ⌖ se počítá jen pro skupinu, ke které je připojen (rámeček na kótě / popisu skupiny – DimReq.anns, odkaz na její díru, bod na díře v axiálním pohledu); tolerance kóty polohy jen skutečná (parseDimTol). Hláška radí „⌖ na kótě / popisu té skupiny (výkres značka tolerance poloha 0,1 na aN)“.",
+  "test": "drawing-rules-w24r6vk1.test.ts R4O1-8 (⌖ na Ø10 → ⚠ a PRACOVNÍ; ⌖ na a5 / a4 / v 15 15 → HOTOVO) – bez opravy padá; CLI G2 ⚠ PRACOVNÍ, G3/G4/G5 HOTOVO.",
+  "gui": "e2e cad-w24r6-vk1: window.mncad.exportDrawing – ⌖ na Ø10 stav pracovní s bodem R9c 4× Ø8, ⌖ na a5 stav hotovo."
+ },
+ {
+  "id": "R4O1-9",
+  "status": "opraveno",
+  "cause": "Nesoulad: kód dával ⚠ jen dírám s uložením, plán (CAD-PLAN-VLNA-24.md:84) a návod říkaly ⚠ i šroubům.",
+  "fix": "Sjednoceno na technicky správné chování: ⚠ (PRACOVNÍ) u děr s uložením (kolíky, pouzdra), ℹ u závitových / průchozích vzorů s odůvodněním v hlášce („u šroubů v průchozích dírách obecná tolerance obvykle stačí – ověřte…“; M8 v Ø9 má vůli ±0,5 > ISO 2768-m ±0,3). Opraven plán ř. 84, návod (R9c odstavec + tabulka kódů) a schema-pro-ai.md.",
+  "test": "drawing-rules-w24r6vk1.test.ts R4O1-9 (závitový vzor ℹ s odůvodněním + HOTOVO, kolíky ⚠, text návodu) – bez opravy padá; CLI b01 → ℹ, HOTOVO.",
+  "gui": "e2e cad-w24r6-vk1: window.mncad.run závitová deska → ℹ s odůvodněním, exportDrawing stav hotovo."
+ },
+ {
+  "id": "VER4-vr-OPP1-6",
+  "status": "opraveno",
+  "cause": "R10 hlídal jen příliš úzkou číselnou toleranci na lícovaném Ø (fitQuality); hrubá ±0,5 na čepu s drážkou pro pero prošla a R9c c) ji bral jako tolerovanou.",
+  "fix": "drawing-tolrules.ts: keywayFunctional spočten před R10; Ø lícovaný z geometrie s pásmem nad IT9 → ⚠ drawing.fit-nonstandard „hrubá tolerance na lícovaném průměru (R10) … výkres tolerance aN k6“; R9c c) uzná Ø s drážkou jen s kódem uložení nebo pásmem ≤ IT9, jinak ✗ „tolerance ±0,5 je pro lícovaný prvek hrubá“. Návod.",
+  "test": "drawing-rules-w24r6vk1.test.ts VER4-vr-OPP1-6 (±0,5 → ⚠ R10 + ✗ R9c bez PDF; k6 bez nálezu) – bez opravy padá; CLI x-opp1-6b/c → ⚠ + ✗, exit 1; x-opp1-6d (k6) čisté; x-reg15 dál ⚠ úzká.",
+  "gui": "e2e cad-w24r6-vk1: window.mncad.run hřídel ±0,5 → ⚠ R10 a ✗ R9c, exportDrawing odmítnut."
+ }
+]

@@ -1,0 +1,206 @@
+[
+ {
+  "register": "qa4/REJSTRIK_NALEZU_TEXT_GUI.csv",
+  "id": "VAZ-slot",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-SLOT-NACTENI (s10, kolo 10); test: website/src/cad/w24r10/s-kernel.test.ts (⚠ mate.in-conflict při načtení, stav, kontrola, EN) – bez opravy padá; CLI d2: ⚠ L2 mate.in-conflict „oba konce drážky…"
+ },
+ {
+  "register": "qa4/REJSTRIK_NALEZU_TEXT_GUI.csv",
+  "id": "AS-526",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-VULE-MINIMUM (s10, kolo 10); test: website/src/cad/w24r10/s-kernel.test.ts „VER6-VULE-MINIMUM“ (t = 0,5 s s kolizemi, 0,4 s bez nich, Z 0 / 10) – bez opravy padá; CLI v8: clearance „mezi kroky 0…"
+ },
+ {
+  "register": "qa4/REJSTRIK_NALEZU_TEXT_GUI.csv",
+  "id": "TG2-PRESNA-KONTROLA",
+  "state": "opraveno – čeká na ověření",
+  "why": "závisí na RES7-XV-TV034 (xa, kolo 8: opraveno – čeká na ověření) – uzavře ji nezávislé ověření návaznosti"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VAZ-slot",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-SLOT-NACTENI (s10, kolo 10); test: website/src/cad/w24r10/s-kernel.test.ts (⚠ mate.in-conflict při načtení, stav, kontrola, EN) – bez opravy padá; CLI d2: ⚠ L2 mate.in-conflict „oba konce drážky…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "U6",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-U6-TEXT (s10, kolo 10); test: website/src/cad/w24r10/s-text.test.ts, website/src/cad/w24r10/s-kernel.test.ts (měřit díry 10/30/50/70/90 po CZ/EN/DE/JSON) – bez opravy padají; CLI e1 ( spaci…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "REG4-3-2",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-VULE-MINIMUM (s10, kolo 10); test: website/src/cad/w24r10/s-kernel.test.ts „VER6-VULE-MINIMUM“ (t = 0,5 s s kolizemi, 0,4 s bez nich, Z 0 / 10) – bez opravy padá; CLI v8: clearance „mezi kroky 0…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "REG4-3-4",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-U6-TEXT (s10, kolo 10); test: website/src/cad/w24r10/s-text.test.ts, website/src/cad/w24r10/s-kernel.test.ts (měřit díry 10/30/50/70/90 po CZ/EN/DE/JSON) – bez opravy padají; CLI e1 ( spaci…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VER6-PROLIS-TEXT",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-PROLIS-TEXT (v10, kolo 10); test: src/cad/w24r10/v-placement.test.ts – PROLIS dokótovat: sheetOverlaps hits [], úplnost n/n, „Překryvy na listu: 0“, |jog| > 3, hlášení „rozmístěno bez překryvů…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VER6-DRAZKA-OSA",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-DRAZKA-OSA (v10, kolo 10); test: src/cad/w24r10/v-placement.test.ts – drážka kružnicí 6 i 8: Chytré kóty i dokótovat sheetOverlaps hits [], úplnost, text „40“ bez průsečíku s osou; jednotkově…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VER6-PERO-STEP",
+  "state": "opraveno – čeká na ověření",
+  "why": "verify6 skupina 1, regrese 3 (nález); xc-notes „Navíc“: na hlavě xc export ✓ a znovuotevřený soubor platný (jen CLI, bez regresního testu)"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VER6-PATNI-KRUZNICE",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-PATNI-KRUZNICE (v10, kolo 10); test: src/cad/w24r10/v-gears.test.ts – m3 z30 s nábojem: bez 82,5, s Ø96 a Ø60, Ø96 jednou, R8 bez 82,5, bez duplicit, 0 překryvů; m3 z15 polotovar+zuby bez 37,5 s 5…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VER6-PRUZINA-MATERIAL",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-PRUZINA-MATERIAL (s10, kolo 10); test: website/src/cad/w24r10/s-rules.test.ts (CZ/EN/DE ⚠, prázdný díl převezme) – bez opravy padá; w24r6-sa.test.ts RPL-SPRING-01 záměrně upraveno; CLI v5: ⚠ L8 spri…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VER6-SVAR-UHEL",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-SVAR-UHEL (s10, kolo 10); test: website/src/cad/w24r10/s-rules.test.ts (všechny úpravy, text CZ/EN/DE, sestava ½V úhel 100 = ✗) – bez opravy padá; tc1-weld.test.ts očekávání hlášek upravena…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "VER6-RAM-VODITKA",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení VER6-RAM-VODITKA (s10, kolo 10); test: website/src/cad/w24r10/s-ram.test.ts (mřížka > 10 000 zadání, celý katalog + 140×110 + 300×250 + 150×110 nad jádrem, kontrola sestava real=0, undetermined=0; t…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RPL-19_pruzina_mezi",
+  "state": "opraveno – čeká na ověření",
+  "why": "závisí na RES7-XV-PRUZINA (xb, kolo 8: opraveno – čeká na ověření) – uzavře ji nezávislé ověření návaznosti"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES6-VD2-KAPSA",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES6-VD2-KAPSA (z8, kolo 7); test: src/cad/w24r7/z8-kapsy.test.ts 13/13 (kapsa obdélník, drážka, kruh, zaoblený obdélník, obecný obrys, průchozí výřez: holý list ✗ s jmenovanou velikostí → dokót…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES7-XV-TV034",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES7-XV-TV034 (xa, kolo 8); test: src/cad/w24r8/xa-presne-plochy.test.ts 10/10 ✓ (bez opravy 5 z 10 padá – KUZEL, TV-034, sada, oba doklady otevřením); ablace vi.mock: bez přesných ploch padá j…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES7-XV-KUZEL",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES7-XV-KUZEL (xa, kolo 8); test: src/cad/w24r8/xa-presne-plochy.test.ts 10/10 ✓ (bez opravy 5 z 10 padá – KUZEL, TV-034, sada, oba doklady otevřením); ablace vi.mock: bez přesných ploch padá j…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES7-XV-PRUZINA",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES7-XV-PRUZINA (xb, kolo 8); test: src/cad/w24r8/xb-pruzina.test.ts (4 testy: odchylka hran ≤ 8e-8; export step ✓ věrná kopie check=ok + otevření téhož souboru valid=1 a týž objem; sestava deska…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES7-XV-PL022-OBLOUK",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES7-XV-PL022-OBLOUK (xb, kolo 8); test: src/cad/w24r8/xb-plocha-oblouk.test.ts (7 testů: 90° oblouk R10 délka 10 G2 i G1 = výseč R10–R20 235,619 mm², přesně platné, STEP po načtení 0 vadných; vydutý…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES7-XV-PAIR08-POHYB",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES7-XV-PAIR08-POHYB (xb, kolo 8); test: src/cad/w24r8/xb-soukoli-pohyb.test.ts (3 čisté: skript průvodce s ložiskem/čepem/závěsy; text CS/EN/DE uložení = tytéž operace; wormPairCommand zpětně pro 3 v…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES-Z8-SLOUCENI",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES-Z8-SLOUCENI (k9, kolo 8); test: src/cad/w24r8/k9-souhra-z8.test.ts 3/3; z8-kapsy 13/13; testy výkresu + parita 104 souborů zelené; tsc, lint, i18n --check čisté"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES-INT4-SEDLO",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES-INT4-SEDLO (k9, kolo 8); test: src/cad/w24r8/k9-sedlo.test.ts 3/3 (bez opravy 2 padají); int4-souhra.test.ts upraveno (těleso pružiny vedle desky / samotná pružina = konce drátu)"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES-INT4-OSAZENI",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES-INT4-OSAZENI (k9, kolo 8); test: src/cad/w24r8/k9-osazeni.test.ts 5/5 (bez opravy 3 padají); drawing-w15-review „osazená deska“ a dims-fill-w24r3d K1-7 – vědomá změna očekávání (dřív dokumento…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES-Z8-OBRYS",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES-Z8-OBRYS (k9, kolo 8); test: src/cad/w24r8/k9-obrys.test.ts 5/5 (L kapsa, L skrz, D s R15, lichoběžník, výstupek L; bez opravy padají všechny)"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES-Z8-OKNA",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES-Z8-OKNA (k9, kolo 8); test: src/cad/w24r8/k9-okna.test.ts 5/5 (prochází i bez oprav k9): jen polohy X20/Y20 → ✗ stěny X 70, Y 50; jedna stěna → ✗; polohy+šířky i souřadnicově → ✓; kapsa b…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES8-XA-K1",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES8-XA-K1 (xc, kolo 9); test: src/cad/w24r9/xc-step-zbytky.test.ts 8/8 ✓ – K1: anuloid 1 plocha, TOROIDAL_SURFACE R = √80 (8,944271900479), r = 1 (±1e-6), soubor 0/28 vadných, objem rel < 1…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES8-XA-POL",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES8-XA-POL (xc, kolo 9); test: src/cad/w24r9/xc-step-zbytky.test.ts – POL D2 (koule 30 + válec 6 40 v 5 0 -20 odebrat) a V6 (dva otvory): nový šev 1 plocha, soubor po načtení čtečkou jádra (…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES8-XA-K9",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES8-XA-K9 (xc, kolo 9); test: src/cad/w24r9/xc-step-zbytky.test.ts – K9: 2 hroty odkloněny, soubor 0/4 vadných, objem rel < 1e-6 (9 628,42 mm³), occt-import-js 9 627,61 (rel < 1e-3); ablace…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES8-XB-VYKON",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES8-XB-VYKON (xd, kolo 9); test: Regresní test: src/cad/w24r9/xd-soukoli-vykon-kernel.test.ts, 3/3, se skutečným jádrem přes runReport. Řádek studie diskrétně i výchozí spojitě je < 60 s, real…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES9-ZAPUSTENY",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES9-ZAPUSTENY (k11, kolo 11); test: src/cad/w24r11/k11-zapusteny.test.ts 5/5 (bez opravy 4 padají; kontrolní „kvádr položený na desku“ prochází i bez ní); ruční kóta 15 přes nástroj R8 nesplní, d…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES9-PRESAH",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES9-PRESAH (k11, kolo 11); test: src/cad/w24r11/k11-presah.test.ts 5/5 (bez opravy 3 padají: přesah v X, přesah v X i Y, výstupek u hrany bez R18b; kontrolní „výstupek uvnitř desky“ a „žádná f…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "RES10-XD-SPOJITE",
+  "state": "opraveno – čeká na ověření",
+  "why": "čeká na nezávislé ověření tvrzení RES10-XD-SPOJITE (xe, kolo 11); test: src/cad/w24r11/xe-spojite-kernel.test.ts 7/7 (66 s, skutečné jádro), mimo jiné: výchozí spojitá studie soukolí 12 kroků → continuous, refined 1308, bez between…"
+ },
+ {
+  "register": "REJSTRIK_OSTATNI_NALEZY_W24.csv",
+  "id": "INT3-SETBACK-LIST",
+  "state": "otevřeno",
+  "why": "int3-notes, Otevřené nálezy pro další kolo, bod 3 – žádné další kolo ho nepřevzalo"
+ }
+]

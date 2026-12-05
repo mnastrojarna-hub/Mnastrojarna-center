@@ -1,0 +1,88 @@
+{
+ "_comment": "Ruční doplňky pro rebuild.py: nálezy, které nemají tvrzení stopy (integrace, proces), návaznosti a pojmenování regresí. Každá položka cituje zdroj.",
+ "rows": {
+  "INT2-R22-ASM": {
+   "stopa": "int3",
+   "kolo": "4",
+   "stav": "uzavřeno – opraveno",
+   "zdroj": "int2-notes bod 7 (nález), int3.json merged + checks (oprava f288405f, test w24r4/int3-r22.test.ts 5/5, celý vitest a e2e na 47fffc9e); kontrola kola 6 (7a41db5e) nepopřela",
+   "příčina": "List sestavy, jejíž díly nemají výkres: výkres stav dal ✗ drawing.asm-incomplete, ale brána exportu list zapsala a ověření výstupu dalo HOTOVO (rozpor s R22 v návodu).",
+   "oprava": "R22 – list sestavy bez výkresů dílů má jeden verdikt ve stavu, exportu, ověření výstupu i v GUI (sheetTablesGate, partDrawings, staleCopies, guiSheetPoints).",
+   "doklad": "w24r4/int3-r22.test.ts 5/5 (bez opravy 3 padají), commit f288405f; integrace 3 (47fffc9e): celý vitest, e2e cad-w15-asm, cad-outputs; kontrola kola 6 nepopřela"
+  },
+  "INT3-SETBACK-LIST": {
+   "stopa": "int3",
+   "kolo": "4",
+   "stav": "otevřeno",
+   "zdroj": "int3-notes, Otevřené nálezy pro další kolo, bod 3 – žádné další kolo ho nepřevzalo",
+   "příčina": "Plochy volného tvaru setbacku jsou v kontrole kót „nezkontrolováno“ a stav listu je přesto HOTOVO (politika R21, stejně na 4e4ec154).",
+   "oprava": "",
+   "doklad": "otevřený bod integrace 3 k posouzení (patří hodnota setbacku na list?); nepřidělen žádnému kolu",
+   "chybí": "rozhodnutí, zda hodnota setbacku patří na list (politika R21), a pak oprava s testem a nezávislé ověření; nález nepřevzalo žádné kolo 5–11"
+  },
+  "VER6-PERO-STEP": {
+   "stopa": "xc",
+   "kolo": "9",
+   "stav": "opraveno – čeká na ověření",
+   "zdroj": "verify6 skupina 1, regrese 3 (nález); xc-notes „Navíc“: na hlavě xc export ✓ a znovuotevřený soubor platný (jen CLI, bez regresního testu)",
+   "příčina": "Hřídel s drážkou pro pero (rotovaný profil + drážka vysunutá odebráním): export STEP ✗ out.reload-invalid, po zpětném načtení 2 vadné plochy z 16.",
+   "oprava": "Na hlavě xc nereprodukováno: export ✓ věrná kopie (zpřesnění p-křivek x2/xa), samostatně otevřený soubor přesně platný. Regresní test nepřidán.",
+   "doklad": "xc (kolo 9): CLI na hlavě xc – export ✓, znovuotevřený STEP platný; chybí regresní test a nezávislé ověření",
+   "chybí": "regresní test (export STEP hřídele s drážkou pro pero, znovuotevřený soubor bez vadných ploch) a nezávislé ověření na sloučeném stavu; xc doložil jen CLI na své hlavě"
+  },
+  "REG4-3-7": {
+   "stopa": "proces",
+   "kolo": "4",
+   "stav": "uzavřeno – není chyba CADu",
+   "zdroj": "verify.json skupina 3, regrese 7; r6/assign.json other: proces (ne CAD), pravidlo doplněno do zadání kola 4",
+   "příčina": "Vedlejší účinek ověřování: zkušební sdílení z CLI proběhlo proti produkčnímu úložišti místo místní kopie (postup kontrolora, ne vada CADu).",
+   "oprava": "Zadání kol doplněno: sdílení v CLI a testech jen proti místní kopii úložiště (php -S + --share-store).",
+   "doklad": "proces ověřování, ne CAD: pravidlo doplněno do zadání kola 4 (4. 12. večer); zkušební šifrované dokumenty vyprší 14. 12."
+  }
+ },
+ "aliases": {
+  "VER6-U6-TEXT": [
+   "U6",
+   "REG4-3-4"
+  ],
+  "VER6-SLOT-NACTENI": [
+   "VAZ-slot"
+  ],
+  "VER6-VULE-MINIMUM": [
+   "AS-526",
+   "REG4-3-2"
+  ]
+ },
+ "verify_regressions": {
+  "out6/verify6.json": [
+   [
+    "VER6-PROLIS-TEXT",
+    "VER6-DRAZKA-OSA",
+    "VER6-PERO-STEP",
+    "VER6-PATNI-KRUZNICE"
+   ],
+   [
+    "VER6-VULE-MINIMUM",
+    "VER6-SLOT-NACTENI",
+    "VER6-U6-TEXT",
+    "VER6-PRUZINA-MATERIAL",
+    "VER6-SVAR-UHEL",
+    "VER6-RAM-VODITKA"
+   ]
+  ]
+ },
+ "depends": {
+  "TG2-PRESNA-KONTROLA": [
+   "RES7-XV-TV034"
+  ],
+  "RPL-19_pruzina_mezi": [
+   "RES7-XV-PRUZINA"
+  ],
+  "RES7-XV-PAIR08-POHYB": [
+   "RES8-XB-VYKON"
+  ],
+  "RES8-XB-VYKON": [
+   "RES10-XD-SPOJITE"
+  ]
+ }
+}

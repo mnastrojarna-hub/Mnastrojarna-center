@@ -1,0 +1,6466 @@
+{
+ "counts": {
+  "qa4/REJSTRIK_NALEZU_TEXT_GUI.csv": {
+   "rows": 261,
+   "states": {
+    "uzavřeno – opraveno": 238,
+    "opraveno – čeká na ověření": 3,
+    "uzavřeno – není chyba CADu": 20
+   }
+  },
+  "qa3/REJSTRIK_VSECH_NALEZU_QA3.csv": {
+   "rows": 293,
+   "states": {
+    "uzavřeno – opraveno": 291,
+    "uzavřeno – není chyba CADu": 1,
+    "opraveno – čeká na ověření": 1
+   }
+  },
+  "REJSTRIK_OSTATNI_NALEZY_W24.csv": {
+   "rows": 464,
+   "states": {
+    "uzavřeno – opraveno": 411,
+    "uzavřeno – není chyba CADu": 19,
+    "uzavřeno – nereprodukováno": 3,
+    "opraveno – čeká na ověření": 30,
+    "otevřeno": 1
+   }
+  }
+ },
+ "new_rows": 203,
+ "warnings": [],
+ "history": {
+  "q4:TXT-09": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-01": [
+   [
+    "4",
+    "TXT-01 (x): částečně"
+   ],
+   [
+    "4",
+    "TXT-01 (x): částečně"
+   ],
+   [
+    "4",
+    "VER-TXT-01 (x): opraveno"
+   ],
+   [
+    "4",
+    "TXT-01 (x2): částečně"
+   ],
+   [
+    "4",
+    "TXT-01 (x3a): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:TXT-02": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-10": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-07": [
+   [
+    "4",
+    "TXT-07 (v): opraveno"
+   ],
+   [
+    "-",
+    "TXT-07: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-08": [
+   [
+    "4",
+    "TXT-08 (v): opraveno"
+   ],
+   [
+    "-",
+    "TXT-08: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-06": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-03": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-04": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-05": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TXT-11": [
+   [
+    "4",
+    "TXT-11 (v): opraveno"
+   ],
+   [
+    "-",
+    "TXT-11: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ],
+   [
+    "6",
+    "VER4-v-TXT-11 (vd1): opraveno"
+   ],
+   [
+    "-",
+    "VER4-v-TXT-11: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:MOD-thicken": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-sheet.rib": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-gear.wormwheel": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-surf.patch": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-surf.extend": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-sheet.unfold": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-csys": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-adv.check": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MOD-surf.cv": [
+   [
+    "4",
+    "MOD-surf.cv (x): opraveno"
+   ]
+  ],
+  "q4:2D-40-pořadí": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VAZ-coincident": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VAZ-limitAngle": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VAZ-limitDistance": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VAZ-perpendicular-OSA_ROVINA #2": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VAZ-slot": [
+   [
+    "4",
+    "VAZ-slot (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VAZ-slot (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-VAZ-slot (s): opraveno"
+   ],
+   [
+    "-",
+    "VER-VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "RPL-VAZ-slot (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-VAZ-slot: nepotvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-SLOT-NACTENI (s10): opraveno"
+   ]
+  ],
+  "q4:VAZ-symmetric": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VAZ-universal": [
+   [
+    "4",
+    "VAZ-universal (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VAZ-universal (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-VAZ-universal (s): opraveno"
+   ],
+   [
+    "-",
+    "VER-VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "VER4-s-VAZ-universal (sa): není chyba"
+   ],
+   [
+    "-",
+    "VER4-s-VAZ-universal: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "6",
+    "VER4-s-VER-VAZ-universal (sa): není chyba"
+   ],
+   [
+    "-",
+    "VER4-s-VER-VAZ-universal: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "6",
+    "RPL-VAZ-universal (sa): není chyba"
+   ],
+   [
+    "-",
+    "RPL-VAZ-universal: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:VAZ-perpendicular-ROVINA_ROVINA #2": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SOUK-cyklodisk-razitko": [
+   [
+    "4",
+    "SOUK-cyklodisk-razitko (s): opraveno"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "SOUK-cyklodisk-razitko (s): opraveno"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-SOUK-cyklodisk-razitko (s): opraveno"
+   ],
+   [
+    "-",
+    "VER-SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:AKCE-gear.wizard": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:AKCE-gear.pair": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VYK-V13": [
+   [
+    "4",
+    "VYK-V13 (v): opraveno"
+   ],
+   [
+    "-",
+    "VYK-V13: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:POH-kolize-mezipolohy": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:POH-media": [
+   [
+    "4",
+    "POH-media (s): opraveno"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "POH-media (s): opraveno"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "RPL-POH-media (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-POH-media: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:NAB-71-díry-4×": [
+   [
+    "4",
+    "NAB-71-díry-4× (v): opraveno"
+   ],
+   [
+    "-",
+    "NAB-71-díry-4×: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:NAB-157": [
+   [
+    "4",
+    "NAB-157 (n): není chyba"
+   ],
+   [
+    "-",
+    "NAB-157: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:TV-035": [
+   [
+    "4",
+    "TV-035 (a2): opraveno"
+   ],
+   [
+    "-",
+    "TV-035: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:NA-003": [
+   [
+    "4",
+    "NA-003 (a2): opraveno"
+   ],
+   [
+    "-",
+    "NA-003: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:ZO-015": [
+   [
+    "4",
+    "ZO-015 (a2): opraveno"
+   ],
+   [
+    "-",
+    "ZO-015: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:ZO-018": [
+   [
+    "4",
+    "ZO-018 (a2): opraveno"
+   ],
+   [
+    "-",
+    "ZO-018: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:ZO-019": [
+   [
+    "4",
+    "ZO-019 (a2): opraveno"
+   ],
+   [
+    "-",
+    "ZO-019: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:DA-020": [
+   [
+    "4",
+    "DA-020 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-020: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:DA-021": [
+   [
+    "4",
+    "DA-021 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-021: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:DA-022": [
+   [
+    "4",
+    "DA-022 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-022: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:DA-023": [
+   [
+    "4",
+    "DA-023 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-023: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:DA-024": [
+   [
+    "4",
+    "DA-024 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-024: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:DA-025": [
+   [
+    "4",
+    "DA-025 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-025: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:DA-027": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:DA-028": [
+   [
+    "4",
+    "DA-028 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-028: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:DA-029": [
+   [
+    "4",
+    "DA-029 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-029: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:DA-030": [
+   [
+    "4",
+    "DA-030 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-030: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:DA-031": [
+   [
+    "4",
+    "DA-031 (b): opraveno"
+   ],
+   [
+    "-",
+    "DA-031: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-001": [
+   [
+    "4",
+    "SK-001 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-010": [
+   [
+    "4",
+    "SK-010 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-012": [
+   [
+    "4",
+    "SK-012 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-012: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-013": [
+   [
+    "4",
+    "SK-013 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-013: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-017": [
+   [
+    "4",
+    "SK-017 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-017: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-018": [
+   [
+    "4",
+    "SK-018 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-018: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-019": [
+   [
+    "4",
+    "SK-019 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-019: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-034": [
+   [
+    "4",
+    "SK-034 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-034: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-036": [
+   [
+    "4",
+    "SK-036 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-036: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-037": [
+   [
+    "4",
+    "SK-037 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-037: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-040": [
+   [
+    "4",
+    "SK-040 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-040: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-041": [
+   [
+    "4",
+    "SK-041 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-041: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-042": [
+   [
+    "4",
+    "SK-042 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-042: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-043": [
+   [
+    "4",
+    "SK-043 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-043: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-044": [
+   [
+    "4",
+    "SK-044 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-044: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-045": [
+   [
+    "4",
+    "SK-045 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-045: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-046": [
+   [
+    "4",
+    "SK-046 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-046: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-047": [
+   [
+    "4",
+    "SK-047 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-047: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-048": [
+   [
+    "4",
+    "SK-048 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-048: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-050": [
+   [
+    "4",
+    "SK-050 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-050: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-051": [
+   [
+    "4",
+    "SK-051 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-051: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-053": [
+   [
+    "4",
+    "SK-053 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-053: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-054": [
+   [
+    "4",
+    "SK-054 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-054: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-055": [
+   [
+    "4",
+    "SK-055 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-055: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-056": [
+   [
+    "4",
+    "SK-056 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-056: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-057": [
+   [
+    "4",
+    "SK-057 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-057: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-058": [
+   [
+    "4",
+    "SK-058 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-058: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-059": [
+   [
+    "4",
+    "SK-059 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-059: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-060": [
+   [
+    "4",
+    "SK-060 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-060: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-061": [
+   [
+    "4",
+    "SK-061 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-061: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-062": [
+   [
+    "4",
+    "SK-062 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-062: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-063": [
+   [
+    "4",
+    "SK-063 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-063: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-064": [
+   [
+    "4",
+    "SK-064 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-064: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-065": [
+   [
+    "4",
+    "SK-065 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-065: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-066": [
+   [
+    "4",
+    "SK-066 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-066: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-067": [
+   [
+    "4",
+    "SK-067 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-067: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-068": [
+   [
+    "4",
+    "SK-068 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-068: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-069": [
+   [
+    "4",
+    "SK-069 (a): opraveno"
+   ],
+   [
+    "-",
+    "SK-069: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-005": [
+   [
+    "4",
+    "SETG-005 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-006": [
+   [
+    "4",
+    "SETG-006 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-006: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-010": [
+   [
+    "4",
+    "SETG-010 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-013": [
+   [
+    "4",
+    "SETG-013 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-013: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-014": [
+   [
+    "4",
+    "SETG-014 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-014: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-015": [
+   [
+    "4",
+    "SETG-015 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-015: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-016": [
+   [
+    "4",
+    "SETG-016 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-016: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETG-019": [
+   [
+    "4",
+    "SETG-019 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETG-019: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETV-010": [
+   [
+    "4",
+    "SETV-010 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETV-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETV-014": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETV-017": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETV-018": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETV-019": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETM-005": [
+   [
+    "4",
+    "SETM-005 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETM-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETM-006": [
+   [
+    "4",
+    "SETM-006 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETM-006: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETM-007": [
+   [
+    "4",
+    "SETM-007 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETM-007: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETS-001": [
+   [
+    "4",
+    "SETS-001 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETS-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETS-002": [
+   [
+    "4",
+    "SETS-002 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETS-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETS-003": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETS-004": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETD-001": [
+   [
+    "4",
+    "SETD-001 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETD-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETD-003": [
+   [
+    "4",
+    "SETD-003 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETD-003: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETD-009": [
+   [
+    "4",
+    "SETD-009 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETD-009: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETD-010": [
+   [
+    "4",
+    "SETD-010 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETD-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETD-012": [
+   [
+    "4",
+    "SETD-012 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETD-012: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETF-001": [
+   [
+    "4",
+    "SETF-001 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETF-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETF-004": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETA-001": [
+   [
+    "4",
+    "SETA-001 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETA-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETA-002": [
+   [
+    "4",
+    "SETA-002 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETA-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SETA-003": [
+   [
+    "4",
+    "SETA-003 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETA-003: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:KSET-001": [
+   [
+    "4",
+    "KSET-001 (n): opraveno"
+   ],
+   [
+    "-",
+    "KSET-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:KSET-004": [
+   [
+    "4",
+    "KSET-004 (n): opraveno"
+   ],
+   [
+    "-",
+    "KSET-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DP-011": [
+   [
+    "4",
+    "2DP-011 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-011: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DP-016": [
+   [
+    "4",
+    "2DP-016 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-016: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DP-017": [
+   [
+    "4",
+    "2DP-017 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-017: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DP-018": [
+   [
+    "4",
+    "2DP-018 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-018: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DP-019": [
+   [
+    "4",
+    "2DP-019 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-019: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DP-020": [
+   [
+    "4",
+    "2DP-020 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-020: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DP-023": [
+   [
+    "4",
+    "2DP-023 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-023: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DP-030": [
+   [
+    "4",
+    "2DP-030 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DP-030: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DSH-011": [
+   [
+    "4",
+    "2DSH-011 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DSH-011: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DSH-012": [
+   [
+    "4",
+    "2DSH-012 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DSH-012: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ],
+   [
+    "6",
+    "VER4-b-2DSH-012 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "VER4-b-2DSH-012: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:2DSH-015": [
+   [
+    "4",
+    "2DSH-015 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DSH-015: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DSH-016": [
+   [
+    "4",
+    "2DSH-016 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DSH-016: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DSH-017": [
+   [
+    "4",
+    "2DSH-017 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DSH-017: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ],
+   [
+    "6",
+    "VER4-b-2DSH-017 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "VER4-b-2DSH-017: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:2DSH-018": [
+   [
+    "4",
+    "2DSH-018 (b): opraveno"
+   ],
+   [
+    "-",
+    "2DSH-018: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ],
+   [
+    "6",
+    "VER4-b-2DSH-018 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "VER4-b-2DSH-018: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:AS-050": [
+   [
+    "4",
+    "AS-050 (b): není chyba"
+   ],
+   [
+    "-",
+    "AS-050: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:AS-458": [
+   [
+    "4",
+    "AS-458 (b): opraveno"
+   ],
+   [
+    "-",
+    "AS-458: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:AS-466": [
+   [
+    "4",
+    "AS-466 (b): není chyba"
+   ],
+   [
+    "-",
+    "AS-466: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-469": [
+   [
+    "4",
+    "AS-469 (b): není chyba"
+   ],
+   [
+    "-",
+    "AS-469: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-470": [
+   [
+    "4",
+    "AS-470 (b): opraveno"
+   ],
+   [
+    "-",
+    "AS-470: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-471": [
+   [
+    "4",
+    "AS-471 (b): opraveno"
+   ],
+   [
+    "-",
+    "AS-471: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-472": [
+   [
+    "4",
+    "AS-472 (b): opraveno"
+   ],
+   [
+    "-",
+    "AS-472: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-498": [
+   [
+    "4",
+    "AS-498 (b): opraveno"
+   ],
+   [
+    "-",
+    "AS-498: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-526": [
+   [
+    "4",
+    "AS-526 (b): opraveno"
+   ],
+   [
+    "-",
+    "AS-526: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ],
+   [
+    "6",
+    "VER4-b-AS-526 (sa): opraveno"
+   ],
+   [
+    "-",
+    "VER4-b-AS-526: nepotvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-VULE-MINIMUM (s10): opraveno"
+   ]
+  ],
+  "q4:AS-531": [
+   [
+    "4",
+    "AS-531 (b): není chyba"
+   ],
+   [
+    "-",
+    "AS-531: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:VY-010": [
+   [
+    "4",
+    "VY-010 (v): opraveno"
+   ],
+   [
+    "-",
+    "VY-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:MES-001": [
+   [
+    "4",
+    "MES-001 (a2): není chyba"
+   ],
+   [
+    "-",
+    "MES-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:CAT-002": [
+   [
+    "4",
+    "CAT-002 (a2): opraveno"
+   ],
+   [
+    "-",
+    "CAT-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:CAT-003": [
+   [
+    "4",
+    "CAT-003 (a2): opraveno"
+   ],
+   [
+    "-",
+    "CAT-003: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:CAT-004": [
+   [
+    "4",
+    "CAT-004 (a2): opraveno"
+   ],
+   [
+    "-",
+    "CAT-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:CAT-005": [
+   [
+    "4",
+    "CAT-005 (a2): opraveno"
+   ],
+   [
+    "-",
+    "CAT-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:CAT-006": [
+   [
+    "4",
+    "CAT-006 (a2): opraveno"
+   ],
+   [
+    "-",
+    "CAT-006: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:GEAR-UI-002": [
+   [
+    "4",
+    "GEAR-UI-002 (a2): není chyba"
+   ],
+   [
+    "-",
+    "GEAR-UI-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:ASM-VIEW-001": [
+   [
+    "4",
+    "ASM-VIEW-001 (b): opraveno"
+   ],
+   [
+    "-",
+    "ASM-VIEW-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-BG-001": [
+   [
+    "4",
+    "SK-BG-001 (a2): opraveno"
+   ],
+   [
+    "-",
+    "SK-BG-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-BG-002": [
+   [
+    "4",
+    "SK-BG-002 (a2): opraveno"
+   ],
+   [
+    "-",
+    "SK-BG-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-BG-003": [
+   [
+    "4",
+    "SK-BG-003 (a2): opraveno"
+   ],
+   [
+    "-",
+    "SK-BG-003: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SK-BG-004": [
+   [
+    "4",
+    "SK-BG-004 (a2): opraveno"
+   ],
+   [
+    "-",
+    "SK-BG-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SK-BG-005": [
+   [
+    "4",
+    "SK-BG-005 (a2): není chyba"
+   ],
+   [
+    "-",
+    "SK-BG-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-004": [
+   [
+    "4",
+    "TV-004 (m): opraveno"
+   ],
+   [
+    "-",
+    "TV-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-005": [
+   [
+    "4",
+    "TV-005 (m): opraveno"
+   ],
+   [
+    "-",
+    "TV-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-021": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-025": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-027": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-031": [
+   [
+    "4",
+    "TV-031 (m): opraveno"
+   ],
+   [
+    "-",
+    "TV-031: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-034": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-036": [
+   [
+    "4",
+    "TV-036 (m): opraveno"
+   ],
+   [
+    "-",
+    "TV-036: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-039": [
+   [
+    "4",
+    "TV-039 (m): opraveno"
+   ],
+   [
+    "-",
+    "TV-039: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TV-049": [
+   [
+    "4",
+    "TV-049 (x): částečně"
+   ],
+   [
+    "4",
+    "TV-049 (x2): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:TV-051": [
+   [
+    "4",
+    "TV-051 (m): opraveno"
+   ],
+   [
+    "-",
+    "TV-051: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:PL-007": [
+   [
+    "4",
+    "PL-007 (x): opraveno"
+   ]
+  ],
+  "q4:PL-011": [
+   [
+    "4",
+    "PL-011 (x): opraveno"
+   ]
+  ],
+  "q4:PL-015": [
+   [
+    "4",
+    "PL-015 (x): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:PL-017": [
+   [
+    "4",
+    "PL-017 (x): částečně"
+   ],
+   [
+    "4",
+    "PL-017 (x2): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:PL-020": [
+   [
+    "4",
+    "PL-020 (x): částečně"
+   ],
+   [
+    "4",
+    "PL-020 (x2): částečně"
+   ],
+   [
+    "4",
+    "PL-020 (x3a): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:PL-021": [
+   [
+    "4",
+    "PL-021 (x): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:PL-022": [
+   [
+    "4",
+    "PL-022 (x): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:PE-005": [
+   [
+    "4",
+    "PE-005 (m): opraveno"
+   ],
+   [
+    "-",
+    "PE-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:PE-009": [
+   [
+    "4",
+    "PE-009 (m): opraveno"
+   ],
+   [
+    "-",
+    "PE-009: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:PE-011": [
+   [
+    "4",
+    "PE-011 (m): opraveno"
+   ],
+   [
+    "-",
+    "PE-011: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:SV-012": [
+   [
+    "4",
+    "SV-012 (m): opraveno"
+   ],
+   [
+    "-",
+    "SV-012: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:DA-008": [
+   [
+    "4",
+    "DA-008 (x): částečně"
+   ],
+   [
+    "4",
+    "DA-008 (x2): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:DA-019": [
+   [
+    "4",
+    "DA-019 (m): opraveno"
+   ],
+   [
+    "-",
+    "DA-019: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:GEAR-09": [
+   [
+    "4",
+    "GEAR-09 (x): částečně"
+   ],
+   [
+    "4",
+    "GEAR-09 (x2): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:SK-039": [
+   [
+    "4",
+    "SK-039 (m): opraveno"
+   ],
+   [
+    "-",
+    "SK-039: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:PAIR-02": [
+   [
+    "4",
+    "PAIR-02 (s): opraveno"
+   ],
+   [
+    "-",
+    "PAIR-02: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "RPL-PAIR-02 (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-PAIR-02: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:PAIR-05": [
+   [
+    "4",
+    "PAIR-05 (s): opraveno"
+   ],
+   [
+    "-",
+    "PAIR-05: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:PAIR-07": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:PAIR-08": [
+   [
+    "4",
+    "PAIR-08 (x): částečně"
+   ],
+   [
+    "4",
+    "PAIR-08 (x2): částečně"
+   ],
+   [
+    "4",
+    "PAIR-08 (x3b): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q4:PAIR-10": [
+   [
+    "4",
+    "PAIR-10 (s): opraveno"
+   ],
+   [
+    "-",
+    "PAIR-10: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SPRING-01": [
+   [
+    "4",
+    "SPRING-01 (m): opraveno"
+   ],
+   [
+    "-",
+    "SPRING-01: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "RPL-SPRING-01 (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-SPRING-01: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:NAV-03": [
+   [
+    "4",
+    "NAV-03 (m): opraveno"
+   ],
+   [
+    "-",
+    "NAV-03: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:NAV-04": [
+   [
+    "4",
+    "NAV-04 (m): opraveno"
+   ],
+   [
+    "-",
+    "NAV-04: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:NAV-07": [
+   [
+    "4",
+    "NAV-07 (m): opraveno"
+   ],
+   [
+    "-",
+    "NAV-07: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:NFC-01": [
+   [
+    "4",
+    "NFC-01 (m): opraveno"
+   ],
+   [
+    "-",
+    "NFC-01: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:NFC-03": [
+   [
+    "4",
+    "NFC-03 (m): opraveno"
+   ],
+   [
+    "-",
+    "NFC-03: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DK-008": [
+   [
+    "4",
+    "2DK-008 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DK-008: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DU-028": [
+   [
+    "4",
+    "2DU-028 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DU-028: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DH-005": [
+   [
+    "4",
+    "2DH-005 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DH-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DH-010": [
+   [
+    "4",
+    "2DH-010 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DH-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DTS-004": [
+   [
+    "4",
+    "2DTS-004 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DTS-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DMF-001": [
+   [
+    "4",
+    "2DMF-001 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DMF-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DHS-010": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DHS-012": [
+   [
+    "4",
+    "2DHS-012 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DHS-012: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DSE-002": [
+   [
+    "4",
+    "2DSE-002 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DSE-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DOR-001": [
+   [
+    "4",
+    "2DOR-001 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DOR-002": [
+   [
+    "4",
+    "2DOR-002 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DOR-003": [
+   [
+    "4",
+    "2DOR-003 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-003: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DOR-004": [
+   [
+    "4",
+    "2DOR-004 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DR-043": [
+   [
+    "4",
+    "2DR-043 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DR-043: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DR-117": [
+   [
+    "4",
+    "2DR-117 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DR-117: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DX-007": [
+   [
+    "4",
+    "2DX-007 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DX-007: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:2DX-014": [
+   [
+    "4",
+    "2DX-014 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DX-014: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:AS-001": [
+   [
+    "4",
+    "AS-001 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-007": [
+   [
+    "4",
+    "AS-007 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-007: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:AS-015": [
+   [
+    "4",
+    "AS-015 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-015: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-030": [
+   [
+    "4",
+    "AS-030 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-030: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:AS-035": [
+   [
+    "4",
+    "AS-035 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-035: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-442": [
+   [
+    "4",
+    "AS-442 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-442: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-496": [
+   [
+    "4",
+    "AS-496 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-496: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:AS-527": [
+   [
+    "4",
+    "AS-527 (s): opraveno"
+   ],
+   [
+    "-",
+    "AS-527: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:VY-037": [
+   [
+    "4",
+    "VY-037 (v): opraveno"
+   ],
+   [
+    "-",
+    "VY-037: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VY-038": [
+   [
+    "4",
+    "VY-038 (v): opraveno"
+   ],
+   [
+    "-",
+    "VY-038: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:VY-059": [
+   [
+    "4",
+    "VY-059 (v): opraveno"
+   ],
+   [
+    "-",
+    "VY-059: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:KEY-039": [
+   [
+    "4",
+    "KEY-039 (a2): opraveno"
+   ],
+   [
+    "-",
+    "KEY-039: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:VYK-ROZ-07": [
+   [
+    "4",
+    "VYK-ROZ-07 (v): opraveno"
+   ],
+   [
+    "-",
+    "VYK-ROZ-07: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:VYK-ROZ-08": [
+   [
+    "4",
+    "VYK-ROZ-08 (v): opraveno"
+   ],
+   [
+    "-",
+    "VYK-ROZ-08: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SURF-39-SKRYT": [
+   [
+    "4",
+    "SURF-39-SKRYT (n): opraveno"
+   ],
+   [
+    "-",
+    "SURF-39-SKRYT: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:MIRROR-05": [
+   [
+    "4",
+    "MIRROR-05 (m): opraveno"
+   ],
+   [
+    "-",
+    "MIRROR-05: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:SURF-KRIV-HREB": [
+   [
+    "4",
+    "SURF-KRIV-HREB (n): není chyba"
+   ],
+   [
+    "-",
+    "SURF-KRIV-HREB: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q4:2DTR-004": [
+   [
+    "4",
+    "2DTR-004 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DTR-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TG2-SOUKOLI-PRUVODCE": [
+   [
+    "4",
+    "TG2-SOUKOLI-PRUVODCE (s): opraveno"
+   ],
+   [
+    "-",
+    "TG2-SOUKOLI-PRUVODCE: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "RPL-TG2-SOUKOLI-PRUVODCE (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-TG2-SOUKOLI-PRUVODCE: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "q4:TG2-TABULKA-2X": [
+   [
+    "4",
+    "TG2-TABULKA-2X (v): opraveno"
+   ],
+   [
+    "-",
+    "TG2-TABULKA-2X: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TG2-CS-ROVINA": [
+   [
+    "4",
+    "TG2-CS-ROVINA (m): opraveno"
+   ],
+   [
+    "-",
+    "TG2-CS-ROVINA: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TG2-VYK-48": [
+   [
+    "4",
+    "TG2-VYK-48 (v): opraveno"
+   ],
+   [
+    "-",
+    "TG2-VYK-48: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "q4:TG2-PRESNA-KONTROLA": [
+   [
+    "4",
+    "TG2-PRESNA-KONTROLA (x): částečně"
+   ],
+   [
+    "4",
+    "TG2-PRESNA-KONTROLA (x2): částečně"
+   ],
+   [
+    "4",
+    "TG2-PRESNA-KONTROLA (x3a): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "q3:QA3-B26": [
+   [
+    "4",
+    "QA3-B26 (x): částečně"
+   ],
+   [
+    "4",
+    "QA3-B26 (x2): opraveno"
+   ]
+  ],
+  "q3:QA3-B45": [
+   [
+    "4",
+    "QA3-B45 (n): opraveno"
+   ],
+   [
+    "-",
+    "QA3-B45: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "q3:QA3-U77": [
+   [
+    "4",
+    "QA3-U77 (m): opraveno"
+   ],
+   [
+    "-",
+    "QA3-U77: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:NAV-03": [
+   [
+    "4",
+    "NAV-03 (m): opraveno"
+   ],
+   [
+    "-",
+    "NAV-03: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:NAV-04": [
+   [
+    "4",
+    "NAV-04 (m): opraveno"
+   ],
+   [
+    "-",
+    "NAV-04: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:NAV-07": [
+   [
+    "4",
+    "NAV-07 (m): opraveno"
+   ],
+   [
+    "-",
+    "NAV-07: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:TV-031": [
+   [
+    "4",
+    "TV-031 (m): opraveno"
+   ],
+   [
+    "-",
+    "TV-031: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:B45 / SETG-005, SETG-006, SETG-010": [
+   [
+    "4",
+    "B45 / SETG-005, SETG-006, SETG-010 (n): opraveno"
+   ],
+   [
+    "-",
+    "B45 / SETG-005, SETG-006, SETG-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:SETV-018": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:SETV-019": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:SETV-014": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:SETV-010": [
+   [
+    "4",
+    "SETV-010 (n): opraveno"
+   ],
+   [
+    "-",
+    "SETV-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:A2/B01/QA3-B26": [
+   [
+    "4",
+    "A2/B01/QA3-B26 (x): částečně"
+   ],
+   [
+    "4",
+    "A2/B01/QA3-B26 (x2): opraveno"
+   ]
+  ],
+  "ot:TV-034": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DX-007": [
+   [
+    "4",
+    "2DX-007 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DX-007: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DX-014": [
+   [
+    "4",
+    "2DX-014 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DX-014: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DR-117": [
+   [
+    "4",
+    "2DR-117 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DR-117: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:2DK-008": [
+   [
+    "4",
+    "2DK-008 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DK-008: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DU-028": [
+   [
+    "4",
+    "2DU-028 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DU-028: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:2DH-005": [
+   [
+    "4",
+    "2DH-005 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DH-005: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DTS-004": [
+   [
+    "4",
+    "2DTS-004 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DTS-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DMF-001": [
+   [
+    "4",
+    "2DMF-001 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DMF-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DHS-010": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DHS-012": [
+   [
+    "4",
+    "2DHS-012 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DHS-012: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:2DSE-002": [
+   [
+    "4",
+    "2DSE-002 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DSE-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DOR-001": [
+   [
+    "4",
+    "2DOR-001 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-001: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DOR-002": [
+   [
+    "4",
+    "2DOR-002 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-002: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DOR-003": [
+   [
+    "4",
+    "2DOR-003 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-003: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DOR-004": [
+   [
+    "4",
+    "2DOR-004 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DOR-004: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2DR-043": [
+   [
+    "4",
+    "2DR-043 (d2): opraveno"
+   ],
+   [
+    "-",
+    "2DR-043: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:M1-doc": [
+   [
+    "4",
+    "M1-doc (vr): opraveno"
+   ],
+   [
+    "-",
+    "M1-doc: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-M1-doc (vr): opraveno"
+   ],
+   [
+    "-",
+    "VER-M1-doc: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:SETV-017": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:SETF-004": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:R8": [
+   [
+    "4",
+    "R8 (vr): opraveno"
+   ],
+   [
+    "-",
+    "R8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-R8 (vr): opraveno"
+   ],
+   [
+    "-",
+    "VER-R8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:R13": [
+   [
+    "4",
+    "R13 (vr): opraveno"
+   ],
+   [
+    "-",
+    "R13: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:M1-18": [
+   [
+    "4",
+    "M1-18 (vr): částečně"
+   ],
+   [
+    "-",
+    "M1-18: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "M1-18 (vr2): opraveno"
+   ],
+   [
+    "-",
+    "M1-18: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:QA3-B26 / A2": [
+   [
+    "4",
+    "QA3-B26 / A2 (x): opraveno"
+   ],
+   [
+    "4",
+    "VER-QA3-B26 / A2 (x): opraveno"
+   ]
+  ],
+  "ot:QA3-B45 / SETG-005, SETG-006, SETG-010": [
+   [
+    "4",
+    "QA3-B45 / SETG-005, SETG-006, SETG-010 (n): opraveno"
+   ],
+   [
+    "-",
+    "QA3-B45 / SETG-005, SETG-006, SETG-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-QA3-B45 / SETG-005, SETG-006, SETG-010 (n): opraveno"
+   ],
+   [
+    "-",
+    "VER-QA3-B45 / SETG-005, SETG-006, SETG-010: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:A6 / B07e": [
+   [
+    "4",
+    "A6 / B07e (nq): opraveno"
+   ],
+   [
+    "-",
+    "A6 / B07e: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-A6 / B07e (nq): opraveno"
+   ],
+   [
+    "-",
+    "VER-A6 / B07e: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:B10d / Q-X7": [
+   [
+    "4",
+    "B10d / Q-X7 (nq): opraveno"
+   ],
+   [
+    "-",
+    "B10d / Q-X7: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:B10e": [
+   [
+    "4",
+    "B10e (nq): opraveno"
+   ],
+   [
+    "-",
+    "B10e: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-B10e (nq): opraveno"
+   ],
+   [
+    "-",
+    "VER-B10e: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:Q-U04": [
+   [
+    "4",
+    "Q-U04 (nq): opraveno"
+   ],
+   [
+    "-",
+    "Q-U04: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:Q-U07": [
+   [
+    "4",
+    "Q-U07 (nq): opraveno"
+   ],
+   [
+    "-",
+    "Q-U07: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:Q-P1": [
+   [
+    "4",
+    "Q-P1 (nq): opraveno"
+   ],
+   [
+    "-",
+    "Q-P1: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:Q-X8": [
+   [
+    "4",
+    "Q-X8 (nq): opraveno"
+   ],
+   [
+    "-",
+    "Q-X8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:Q-X9": [
+   [
+    "4",
+    "Q-X9 (nq): opraveno"
+   ],
+   [
+    "-",
+    "Q-X9: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:QA2-10": [
+   [
+    "4",
+    "QA2-10 (nq): opraveno"
+   ],
+   [
+    "-",
+    "QA2-10: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-QA2-10 (nq): opraveno"
+   ],
+   [
+    "-",
+    "VER-QA2-10: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:A5": [
+   [
+    "4",
+    "A5 (nq): opraveno"
+   ],
+   [
+    "-",
+    "A5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:GUI-B09": [
+   [
+    "4",
+    "GUI-B09 (nq): opraveno"
+   ],
+   [
+    "-",
+    "GUI-B09: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:MOD-thicken": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:MOD-sheet.rib": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:MOD-gear.wormwheel": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:MOD-surf.patch": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:MOD-surf.extend": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:MOD-sheet.unfold": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:VAZ-coincident": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:VAZ-limitAngle": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:VAZ-limitDistance": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:VAZ-perpendicular-OSA_ROVINA #2": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:VAZ-slot": [
+   [
+    "4",
+    "VAZ-slot (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VAZ-slot (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-VAZ-slot (s): opraveno"
+   ],
+   [
+    "-",
+    "VER-VAZ-slot: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "RPL-VAZ-slot (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-VAZ-slot: nepotvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-SLOT-NACTENI (s10): opraveno"
+   ]
+  ],
+  "ot:VAZ-symmetric": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:VAZ-universal": [
+   [
+    "4",
+    "VAZ-universal (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VAZ-universal (s): opraveno"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-VAZ-universal (s): opraveno"
+   ],
+   [
+    "-",
+    "VER-VAZ-universal: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "VER4-s-VAZ-universal (sa): není chyba"
+   ],
+   [
+    "-",
+    "VER4-s-VAZ-universal: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "6",
+    "VER4-s-VER-VAZ-universal (sa): není chyba"
+   ],
+   [
+    "-",
+    "VER4-s-VER-VAZ-universal: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "6",
+    "RPL-VAZ-universal (sa): není chyba"
+   ],
+   [
+    "-",
+    "RPL-VAZ-universal: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:VAZ-perpendicular-ROVINA_ROVINA #2": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:POH-kolize-mezipolohy": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:TXT-06": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:TXT-03": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:TXT-04": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:TXT-05": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:2D-40-pořadí": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:SOUK-cyklodisk-razitko": [
+   [
+    "4",
+    "SOUK-cyklodisk-razitko (s): opraveno"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "SOUK-cyklodisk-razitko (s): opraveno"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-SOUK-cyklodisk-razitko (s): opraveno"
+   ],
+   [
+    "-",
+    "VER-SOUK-cyklodisk-razitko: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:AKCE-gear.wizard": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:AKCE-gear.pair": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:POH-media": [
+   [
+    "4",
+    "POH-media (s): opraveno"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "POH-media (s): opraveno"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "POH-media: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "-",
+    "přehrání kola 4: nesplněno"
+   ],
+   [
+    "6",
+    "RPL-POH-media (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-POH-media: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R21": [
+   [
+    "4",
+    "R21 (vp): opraveno"
+   ],
+   [
+    "-",
+    "R21: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-R21 (vp): opraveno"
+   ],
+   [
+    "-",
+    "VER-R21: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-vp-R21 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "VER4-vp-R21: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R15b": [
+   [
+    "4",
+    "R15b (vp): opraveno"
+   ],
+   [
+    "-",
+    "R15b: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-R15b (vp): opraveno"
+   ],
+   [
+    "-",
+    "VER-R15b: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-vp-R15b (vk2): opraveno"
+   ],
+   [
+    "-",
+    "VER4-vp-R15b: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "6",
+    "VER4-vp-VER-R15b (vk2): opraveno"
+   ],
+   [
+    "-",
+    "VER4-vp-VER-R15b: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:K1-6a": [
+   [
+    "4",
+    "K1-6a (vr): opraveno"
+   ],
+   [
+    "-",
+    "K1-6a: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-K1-6a (vr): opraveno"
+   ],
+   [
+    "-",
+    "VER-K1-6a: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:GUI-B08 / K1-7": [
+   [
+    "4",
+    "GUI-B08 / K1-7 (v): opraveno"
+   ],
+   [
+    "-",
+    "GUI-B08 / K1-7: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:B07b": [
+   [
+    "4",
+    "B07b (v): opraveno"
+   ],
+   [
+    "-",
+    "B07b: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:B07c / Q-U12c": [
+   [
+    "4",
+    "B07c / Q-U12c (v): opraveno"
+   ],
+   [
+    "-",
+    "B07c / Q-U12c: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:K2-2a": [
+   [
+    "4",
+    "K2-2a (vp): opraveno"
+   ],
+   [
+    "-",
+    "K2-2a: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-K2-2a (vp): opraveno"
+   ],
+   [
+    "-",
+    "VER-K2-2a: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:K2-2b": [
+   [
+    "4",
+    "K2-2b (vp): opraveno"
+   ],
+   [
+    "-",
+    "K2-2b: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:K2-3": [
+   [
+    "4",
+    "K2-3 (vp): opraveno"
+   ],
+   [
+    "-",
+    "K2-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-K2-3 (vp): opraveno"
+   ],
+   [
+    "-",
+    "VER-K2-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:K2-4": [
+   [
+    "4",
+    "K2-4 (vp): opraveno"
+   ],
+   [
+    "-",
+    "K2-4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "VER-K2-4 (vp): opraveno"
+   ],
+   [
+    "-",
+    "VER-K2-4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:TXT-09": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:TXT-01": [
+   [
+    "4",
+    "TXT-01 (x): částečně"
+   ],
+   [
+    "4",
+    "TXT-01 (x): částečně"
+   ],
+   [
+    "4",
+    "VER-TXT-01 (x): opraveno"
+   ],
+   [
+    "4",
+    "TXT-01 (x2): částečně"
+   ],
+   [
+    "4",
+    "TXT-01 (x3a): opraveno"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "ot:TXT-02": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:TXT-10": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:MOD-csys": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:MOD-adv.check": [
+   [
+    "-",
+    "přehrání kola 4: splněno"
+   ]
+  ],
+  "ot:REG-1-1": [
+   [
+    "4",
+    "REG-1-1 (vr): opraveno"
+   ],
+   [
+    "-",
+    "REG-1-1: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:REG-1-3": [
+   [
+    "4",
+    "REG-1-3 (vr): opraveno"
+   ],
+   [
+    "-",
+    "REG-1-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:REG-1-5": [
+   [
+    "4",
+    "REG-1-5 (vr): opraveno"
+   ],
+   [
+    "-",
+    "REG-1-5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-1": [
+   [
+    "4",
+    "OPP1-1 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-1: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-2": [
+   [
+    "4",
+    "OPP1-2 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-2: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-3": [
+   [
+    "4",
+    "OPP1-3 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-4": [
+   [
+    "4",
+    "OPP1-4 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-5": [
+   [
+    "4",
+    "OPP1-5 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-6": [
+   [
+    "4",
+    "OPP1-6 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-6: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-vr-OPP1-6 (vk1): opraveno"
+   ],
+   [
+    "-",
+    "VER4-vr-OPP1-6: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:OPP1-7": [
+   [
+    "4",
+    "OPP1-7 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-7: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-8": [
+   [
+    "4",
+    "OPP1-8 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-9": [
+   [
+    "4",
+    "OPP1-9 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-9: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-10": [
+   [
+    "4",
+    "OPP1-10 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-10: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-11": [
+   [
+    "4",
+    "OPP1-11 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-11: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-12": [
+   [
+    "4",
+    "OPP1-12 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-12: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-13": [
+   [
+    "4",
+    "OPP1-13 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-13: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-14": [
+   [
+    "4",
+    "OPP1-14 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-14: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-15": [
+   [
+    "4",
+    "OPP1-15 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-15: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-16": [
+   [
+    "4",
+    "OPP1-16 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-16: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-17": [
+   [
+    "4",
+    "OPP1-17 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-17: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-18": [
+   [
+    "4",
+    "OPP1-18 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-18: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-19": [
+   [
+    "4",
+    "OPP1-19 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-19: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-20": [
+   [
+    "4",
+    "OPP1-20 (vr): částečně"
+   ],
+   [
+    "-",
+    "OPP1-20: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "OPP1-20 (vr2): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-20: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-21": [
+   [
+    "4",
+    "OPP1-21 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-21: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-22": [
+   [
+    "4",
+    "OPP1-22 (vr): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-22: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP1-23": [
+   [
+    "4",
+    "OPP1-23 (vr): částečně"
+   ],
+   [
+    "-",
+    "OPP1-23: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "OPP1-23 (vr2): opraveno"
+   ],
+   [
+    "-",
+    "OPP1-23: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-vr-OPP1-23 (vd1): opraveno"
+   ],
+   [
+    "-",
+    "VER4-vr-OPP1-23: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG-1-2": [
+   [
+    "4",
+    "REG-1-2 (vp): opraveno"
+   ],
+   [
+    "-",
+    "REG-1-2: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:REG-1-4": [
+   [
+    "4",
+    "REG-1-4 (vp): opraveno"
+   ],
+   [
+    "-",
+    "REG-1-4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:REG-2-1": [
+   [
+    "4",
+    "REG-2-1 (vp): opraveno"
+   ],
+   [
+    "-",
+    "REG-2-1: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-vp-REG-2-1 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "VER4-vp-REG-2-1: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG-2-3": [
+   [
+    "4",
+    "REG-2-3 (vp): opraveno"
+   ],
+   [
+    "-",
+    "REG-2-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-1": [
+   [
+    "4",
+    "OPP2-1 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-1: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-2": [
+   [
+    "4",
+    "OPP2-2 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-2: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-3": [
+   [
+    "4",
+    "OPP2-3 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-4": [
+   [
+    "4",
+    "OPP2-4 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-5": [
+   [
+    "4",
+    "OPP2-5 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-6": [
+   [
+    "4",
+    "OPP2-6 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-6: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-7": [
+   [
+    "4",
+    "OPP2-7 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-7: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-8": [
+   [
+    "4",
+    "OPP2-8 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-9": [
+   [
+    "4",
+    "OPP2-9 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-9: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-10": [
+   [
+    "4",
+    "OPP2-10 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-10: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-11": [
+   [
+    "4",
+    "OPP2-11 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-11: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-12": [
+   [
+    "4",
+    "OPP2-12 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-12: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-13": [
+   [
+    "4",
+    "OPP2-13 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-13: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-14": [
+   [
+    "4",
+    "OPP2-14 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-14: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-15": [
+   [
+    "4",
+    "OPP2-15 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-15: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-16": [
+   [
+    "4",
+    "OPP2-16 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-16: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-17": [
+   [
+    "4",
+    "OPP2-17 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-17: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-18": [
+   [
+    "4",
+    "OPP2-18 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-18: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-19": [
+   [
+    "4",
+    "OPP2-19 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-19: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-20": [
+   [
+    "4",
+    "OPP2-20 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-20: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-21": [
+   [
+    "4",
+    "OPP2-21 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-21: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-22": [
+   [
+    "4",
+    "OPP2-22 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-22: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP2-23": [
+   [
+    "4",
+    "OPP2-23 (vp): opraveno"
+   ],
+   [
+    "-",
+    "OPP2-23: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U1": [
+   [
+    "4",
+    "U1 (ux): částečně"
+   ],
+   [
+    "4",
+    "U1 (ux2): opraveno"
+   ],
+   [
+    "-",
+    "U1: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U2": [
+   [
+    "4",
+    "U2 (ux): opraveno"
+   ],
+   [
+    "-",
+    "U2: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U3": [
+   [
+    "4",
+    "U3 (ux): není chyba"
+   ],
+   [
+    "-",
+    "U3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U4": [
+   [
+    "4",
+    "U4 (ux): není chyba"
+   ],
+   [
+    "-",
+    "U4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U5": [
+   [
+    "4",
+    "U5 (ux): není chyba"
+   ],
+   [
+    "-",
+    "U5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U6": [
+   [
+    "4",
+    "U6 (ux): opraveno"
+   ],
+   [
+    "-",
+    "U6: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-ux-U6 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "VER4-ux-U6: nepotvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-U6-TEXT (s10): opraveno"
+   ]
+  ],
+  "ot:U7": [
+   [
+    "4",
+    "U7 (ux): částečně"
+   ],
+   [
+    "4",
+    "U7 (ux2): opraveno"
+   ],
+   [
+    "-",
+    "U7: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U8": [
+   [
+    "4",
+    "U8 (ux): není chyba"
+   ],
+   [
+    "-",
+    "U8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U9": [
+   [
+    "4",
+    "U9 (ux): není chyba"
+   ],
+   [
+    "-",
+    "U9: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U10": [
+   [
+    "4",
+    "U10 (ux): není chyba"
+   ],
+   [
+    "-",
+    "U10: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U11": [
+   [
+    "4",
+    "U11 (ux): opraveno"
+   ],
+   [
+    "-",
+    "U11: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:U12": [
+   [
+    "4",
+    "U12 (ux): částečně"
+   ],
+   [
+    "4",
+    "U12 (ux2): opraveno"
+   ],
+   [
+    "-",
+    "U12: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:REG-2-2": [
+   [
+    "4",
+    "REG-2-2 (x): opraveno"
+   ]
+  ],
+  "ot:REG-3-2": [
+   [
+    "4",
+    "REG-3-2 (x): opraveno"
+   ]
+  ],
+  "ot:REG-2-4": [
+   [
+    "4",
+    "REG-2-4 (m): opraveno"
+   ],
+   [
+    "-",
+    "REG-2-4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:REG-3-1": [
+   [
+    "4",
+    "REG-3-1 (s): opraveno"
+   ],
+   [
+    "-",
+    "REG-3-1: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-s-REG-3-1 (sa): není chyba"
+   ],
+   [
+    "-",
+    "VER4-s-REG-3-1: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG-3-3": [
+   [
+    "4",
+    "REG-3-3 (s): opraveno"
+   ],
+   [
+    "-",
+    "REG-3-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:REG-2-5": [
+   [
+    "4",
+    "REG-2-5 (nq): opraveno"
+   ],
+   [
+    "-",
+    "REG-2-5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L0": [
+   [
+    "5",
+    "L0 (live): opraveno"
+   ],
+   [
+    "-",
+    "L0: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L1": [
+   [
+    "5",
+    "L1 (live): opraveno"
+   ],
+   [
+    "-",
+    "L1: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L2": [
+   [
+    "5",
+    "L2 (live): opraveno"
+   ],
+   [
+    "-",
+    "L2: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L3": [
+   [
+    "5",
+    "L3 (live): částečně"
+   ],
+   [
+    "5",
+    "L3 (live2): opraveno"
+   ],
+   [
+    "-",
+    "L3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L4": [
+   [
+    "5",
+    "L4 (live): opraveno"
+   ],
+   [
+    "-",
+    "L4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L5": [
+   [
+    "5",
+    "L5 (live): opraveno"
+   ],
+   [
+    "-",
+    "L5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L6": [
+   [
+    "5",
+    "L6 (live): opraveno"
+   ],
+   [
+    "-",
+    "L6: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L7": [
+   [
+    "5",
+    "L7 (live): opraveno"
+   ],
+   [
+    "-",
+    "L7: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L8": [
+   [
+    "5",
+    "L8 (live): opraveno"
+   ],
+   [
+    "-",
+    "L8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L9": [
+   [
+    "5",
+    "L9 (live): částečně"
+   ],
+   [
+    "5",
+    "L9 (live2): opraveno"
+   ],
+   [
+    "-",
+    "L9: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L10": [
+   [
+    "5",
+    "L10 (live): opraveno"
+   ],
+   [
+    "-",
+    "L10: nepotvrzeno (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "VER4-live-L10 (sa): opraveno"
+   ],
+   [
+    "-",
+    "VER4-live-L10: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:L11": [
+   [
+    "5",
+    "L11 (live): opraveno"
+   ],
+   [
+    "-",
+    "L11: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:L12": [
+   [
+    "5",
+    "L12 (live): opraveno"
+   ],
+   [
+    "-",
+    "L12: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:QR-live": [
+   [
+    "5",
+    "QR-live (live): opraveno"
+   ],
+   [
+    "-",
+    "QR-live: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:PLATNOST": [
+   [
+    "5",
+    "PLATNOST (live): opraveno"
+   ],
+   [
+    "-",
+    "PLATNOST: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:PHP-NOUZE": [
+   [
+    "5",
+    "PHP-NOUZE (live): opraveno"
+   ],
+   [
+    "-",
+    "PHP-NOUZE: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:VERZE": [
+   [
+    "5",
+    "VERZE (live): opraveno"
+   ],
+   [
+    "-",
+    "VERZE: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OTISK": [
+   [
+    "5",
+    "OTISK (live): opraveno"
+   ],
+   [
+    "-",
+    "OTISK: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-1": [
+   [
+    "5",
+    "OPP-1 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-1: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-2": [
+   [
+    "5",
+    "OPP-2 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-2: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-3": [
+   [
+    "5",
+    "OPP-3 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-3: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-4": [
+   [
+    "5",
+    "OPP-4 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-4: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-5": [
+   [
+    "5",
+    "OPP-5 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-5: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-6": [
+   [
+    "5",
+    "OPP-6 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-6: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-7": [
+   [
+    "5",
+    "OPP-7 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-7: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-8": [
+   [
+    "5",
+    "OPP-8 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-8: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-9": [
+   [
+    "5",
+    "OPP-9 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-9: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-10": [
+   [
+    "5",
+    "OPP-10 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-10: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-11": [
+   [
+    "5",
+    "OPP-11 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-11: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-12": [
+   [
+    "5",
+    "OPP-12 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-12: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-13": [
+   [
+    "5",
+    "OPP-13 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-13: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-14": [
+   [
+    "5",
+    "OPP-14 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-14: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:OPP-15": [
+   [
+    "5",
+    "OPP-15 (live): opraveno"
+   ],
+   [
+    "-",
+    "OPP-15: potvrzeno (kontrola kola 4 (4e4ec154))"
+   ]
+  ],
+  "ot:R4O1-1": [
+   [
+    "4",
+    "R4O1-1: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-1 (vk1): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-1: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-2": [
+   [
+    "4",
+    "R4O1-2: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-2 (vk1): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-2: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-3": [
+   [
+    "4",
+    "R4O1-3: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-3 (vk1): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-3: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-4": [
+   [
+    "4",
+    "R4O1-4: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-4 (vk1): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-4: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-5": [
+   [
+    "4",
+    "R4O1-5: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-5 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-5: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-6": [
+   [
+    "4",
+    "R4O1-6: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-6 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-6: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-7": [
+   [
+    "4",
+    "R4O1-7: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-7 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-7: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-8": [
+   [
+    "4",
+    "R4O1-8: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-8 (vk1): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-8: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-9": [
+   [
+    "4",
+    "R4O1-9: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-9 (vk1): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-9: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-10": [
+   [
+    "4",
+    "R4O1-10: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-10 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-10: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-11": [
+   [
+    "4",
+    "R4O1-11: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-11 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-11: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-12": [
+   [
+    "4",
+    "R4O1-12: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-12 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-12: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-13": [
+   [
+    "4",
+    "R4O1-13: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-13 (vd1): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-13: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-14": [
+   [
+    "4",
+    "R4O1-14: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-14 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-14: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-15": [
+   [
+    "4",
+    "R4O1-15: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-15 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-15: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-16": [
+   [
+    "4",
+    "R4O1-16: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-16 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-16: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-17": [
+   [
+    "4",
+    "R4O1-17: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-17 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-17: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-18": [
+   [
+    "4",
+    "R4O1-18: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-18 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-18: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-19": [
+   [
+    "4",
+    "R4O1-19: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-19 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-19: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-20": [
+   [
+    "4",
+    "R4O1-20: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-20 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-20: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O1-21": [
+   [
+    "4",
+    "R4O1-21: nález (oponent výkresu kola 4)"
+   ],
+   [
+    "6",
+    "R4O1-21 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "R4O1-21: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-1": [
+   [
+    "4",
+    "R4O2-1: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-1 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-1: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-2": [
+   [
+    "4",
+    "R4O2-2: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-2 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-2: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-3": [
+   [
+    "4",
+    "R4O2-3: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-3 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-3: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-4": [
+   [
+    "4",
+    "R4O2-4: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-4 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-4: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-5": [
+   [
+    "4",
+    "R4O2-5: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-5 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-5: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-6": [
+   [
+    "4",
+    "R4O2-6: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-6 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-6: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-7": [
+   [
+    "4",
+    "R4O2-7: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-7 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-7: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-8": [
+   [
+    "4",
+    "R4O2-8: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-8 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-8: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-9": [
+   [
+    "4",
+    "R4O2-9: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-9 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-9: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-10": [
+   [
+    "4",
+    "R4O2-10: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-10 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-10: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-11": [
+   [
+    "4",
+    "R4O2-11: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-11 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-11: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-12": [
+   [
+    "4",
+    "R4O2-12: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-12 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-12: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-13": [
+   [
+    "4",
+    "R4O2-13: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-13 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-13: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-14": [
+   [
+    "4",
+    "R4O2-14: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-14 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-14: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-15": [
+   [
+    "4",
+    "R4O2-15: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-15 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-15: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-16": [
+   [
+    "4",
+    "R4O2-16: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-16 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "R4O2-16: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:R4O2-17": [
+   [
+    "4",
+    "R4O2-17: nález (oponent cest kola 4)"
+   ],
+   [
+    "6",
+    "R4O2-17 (tc2): není chyba"
+   ],
+   [
+    "-",
+    "R4O2-17: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-1-1": [
+   [
+    "4",
+    "REG4-1-1: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-1-1 (sa): není chyba"
+   ],
+   [
+    "-",
+    "REG4-1-1: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-1-2": [
+   [
+    "4",
+    "REG4-1-2: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-1-2 (sa): opraveno"
+   ],
+   [
+    "-",
+    "REG4-1-2: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-1-3": [
+   [
+    "4",
+    "REG4-1-3: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-1-3 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-1-3: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-1": [
+   [
+    "4",
+    "REG4-2-1: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-1 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-1: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-2": [
+   [
+    "4",
+    "REG4-2-2: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-2 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-2: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-3": [
+   [
+    "4",
+    "REG4-2-3: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-3 (vd1): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-3: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-4": [
+   [
+    "4",
+    "REG4-2-4: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-4 (vk2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-4: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-5": [
+   [
+    "4",
+    "REG4-2-5: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-5 (vd1): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-5: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-6": [
+   [
+    "4",
+    "REG4-2-6: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-6 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-6: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-7": [
+   [
+    "4",
+    "REG4-2-7: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-7 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-7: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-8": [
+   [
+    "4",
+    "REG4-2-8: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-8 (vd2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-8: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-2-9": [
+   [
+    "4",
+    "REG4-2-9: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-2-9 (vd1): opraveno"
+   ],
+   [
+    "-",
+    "REG4-2-9: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-3-1": [
+   [
+    "4",
+    "REG4-3-1: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-3-1 (tc1): opraveno"
+   ],
+   [
+    "-",
+    "REG4-3-1: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-3-2": [
+   [
+    "4",
+    "REG4-3-2: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-3-2 (sa): opraveno"
+   ],
+   [
+    "-",
+    "REG4-3-2: nepotvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-VULE-MINIMUM (s10): opraveno"
+   ]
+  ],
+  "ot:REG4-3-3": [
+   [
+    "4",
+    "REG4-3-3: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-3-3 (sa): opraveno"
+   ],
+   [
+    "-",
+    "REG4-3-3: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-3-4": [
+   [
+    "4",
+    "REG4-3-4: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-3-4 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "REG4-3-4: nepotvrzeno (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-U6-TEXT (s10): opraveno"
+   ]
+  ],
+  "ot:REG4-3-5": [
+   [
+    "4",
+    "REG4-3-5: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-3-5 (vd1): opraveno"
+   ],
+   [
+    "-",
+    "REG4-3-5: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-3-6": [
+   [
+    "4",
+    "REG4-3-6: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "6",
+    "REG4-3-6 (sa): opraveno"
+   ],
+   [
+    "-",
+    "REG4-3-6: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:REG4-3-7": [
+   [
+    "4",
+    "REG4-3-7: nález (kontrola kola 4 (4e4ec154))"
+   ],
+   [
+    "4",
+    "REG4-3-7: verify.json skupina 3, regrese 7; r6/assign.json other: proces (ne CAD), pravidlo doplněno do zadání kola 4"
+   ]
+  ],
+  "ot:VER6-PROLIS-TEXT": [
+   [
+    "6",
+    "VER6-PROLIS-TEXT: nález (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-PROLIS-TEXT (v10): opraveno"
+   ]
+  ],
+  "ot:VER6-DRAZKA-OSA": [
+   [
+    "6",
+    "VER6-DRAZKA-OSA: nález (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-DRAZKA-OSA (v10): opraveno"
+   ]
+  ],
+  "ot:VER6-PERO-STEP": [
+   [
+    "6",
+    "VER6-PERO-STEP: nález (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "9",
+    "VER6-PERO-STEP: verify6 skupina 1, regrese 3 (nález); xc-notes „Navíc“: na hlavě xc export ✓ a znovuotevřený soubor platný (jen CLI, bez regresního testu)"
+   ]
+  ],
+  "ot:VER6-PATNI-KRUZNICE": [
+   [
+    "6",
+    "VER6-PATNI-KRUZNICE: nález (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-PATNI-KRUZNICE (v10): opraveno"
+   ]
+  ],
+  "ot:VER6-PRUZINA-MATERIAL": [
+   [
+    "6",
+    "VER6-PRUZINA-MATERIAL: nález (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-PRUZINA-MATERIAL (s10): opraveno"
+   ]
+  ],
+  "ot:VER6-SVAR-UHEL": [
+   [
+    "6",
+    "VER6-SVAR-UHEL: nález (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-SVAR-UHEL (s10): opraveno"
+   ]
+  ],
+  "ot:VER6-RAM-VODITKA": [
+   [
+    "6",
+    "VER6-RAM-VODITKA: nález (kontrola kola 6 (7a41db5e))"
+   ],
+   [
+    "10",
+    "VER6-RAM-VODITKA (s10): opraveno"
+   ]
+  ],
+  "ot:RPL-2D-DIMLWD-NUM": [
+   [
+    "4",
+    "RPL-2D-DIMLWD-NUM: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-2D-DIMLWD-NUM (tc1): opraveno"
+   ],
+   [
+    "-",
+    "RPL-2D-DIMLWD-NUM: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-N-BOM-STRUKT": [
+   [
+    "4",
+    "RPL-N-BOM-STRUKT: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-N-BOM-STRUKT (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-N-BOM-STRUKT: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-N-SKICA-STAV": [
+   [
+    "4",
+    "RPL-N-SKICA-STAV: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-N-SKICA-STAV (tc2): opraveno"
+   ],
+   [
+    "-",
+    "RPL-N-SKICA-STAV: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-28_ram": [
+   [
+    "4",
+    "RPL-28_ram: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-28_ram (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-28_ram: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-QA-FULL-14-TAB-RAM": [
+   [
+    "4",
+    "RPL-QA-FULL-14-TAB-RAM: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-QA-FULL-14-TAB-RAM (vd1): opraveno"
+   ],
+   [
+    "-",
+    "RPL-QA-FULL-14-TAB-RAM: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-05_telesa": [
+   [
+    "4",
+    "RPL-05_telesa: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-05_telesa (tc2): opraveno"
+   ],
+   [
+    "-",
+    "RPL-05_telesa: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-SK_01": [
+   [
+    "4",
+    "RPL-SK_01: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-SK_01 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "RPL-SK_01: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-G_06_11": [
+   [
+    "4",
+    "RPL-G_06_11: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-G_06_11 (sa): opraveno"
+   ],
+   [
+    "-",
+    "RPL-G_06_11: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-PA_08": [
+   [
+    "4",
+    "RPL-PA_08: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-PA_08 (tc2): opraveno"
+   ],
+   [
+    "-",
+    "RPL-PA_08: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-67_pruzina_vykres": [
+   [
+    "4",
+    "RPL-67_pruzina_vykres: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-67_pruzina_vykres (vd2): opraveno"
+   ],
+   [
+    "-",
+    "RPL-67_pruzina_vykres: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-68_prurez_cv": [
+   [
+    "4",
+    "RPL-68_prurez_cv: nález (přehrání kola 4)"
+   ],
+   [
+    "6",
+    "RPL-68_prurez_cv (tc2): opraveno"
+   ],
+   [
+    "-",
+    "RPL-68_prurez_cv: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RPL-19_pruzina_mezi": [
+   [
+    "4",
+    "RPL-19_pruzina_mezi: nález (přehrání kola 4)"
+   ],
+   [
+    "-",
+    "přehrání domény x: splněno"
+   ]
+  ],
+  "ot:RES6-R4O2-2": [
+   [
+    "7",
+    "RES6-R4O2-2 (z7): opraveno"
+   ],
+   [
+    "-",
+    "RES6-R4O2-2: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RES-INT3-B29": [
+   [
+    "7",
+    "RES-INT3-B29 (z7): opraveno"
+   ],
+   [
+    "-",
+    "RES-INT3-B29: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RES-INT3-U32": [
+   [
+    "7",
+    "RES-INT3-U32 (z7): opraveno"
+   ],
+   [
+    "-",
+    "RES-INT3-U32: potvrzeno (kontrola kola 6 (7a41db5e))"
+   ]
+  ],
+  "ot:RES6-VD2-KAPSA": [
+   [
+    "7",
+    "RES6-VD2-KAPSA (z8): opraveno"
+   ]
+  ],
+  "ot:RES7-XV-TV034": [
+   [
+    "8",
+    "RES7-XV-TV034 (xa): opraveno"
+   ]
+  ],
+  "ot:RES7-XV-KUZEL": [
+   [
+    "8",
+    "RES7-XV-KUZEL (xa): opraveno"
+   ]
+  ],
+  "ot:RES7-XV-PRUZINA": [
+   [
+    "8",
+    "RES7-XV-PRUZINA (xb): opraveno"
+   ]
+  ],
+  "ot:RES7-XV-PL022-OBLOUK": [
+   [
+    "8",
+    "RES7-XV-PL022-OBLOUK (xb): opraveno"
+   ]
+  ],
+  "ot:RES7-XV-PAIR08-POHYB": [
+   [
+    "8",
+    "RES7-XV-PAIR08-POHYB (xb): opraveno"
+   ]
+  ],
+  "ot:RES-Z8-SLOUCENI": [
+   [
+    "8",
+    "RES-Z8-SLOUCENI (k9): opraveno"
+   ]
+  ],
+  "ot:RES-INT4-SEDLO": [
+   [
+    "8",
+    "RES-INT4-SEDLO (k9): opraveno"
+   ]
+  ],
+  "ot:RES-INT4-OSAZENI": [
+   [
+    "8",
+    "RES-INT4-OSAZENI (k9): opraveno"
+   ]
+  ],
+  "ot:RES-Z8-OBRYS": [
+   [
+    "8",
+    "RES-Z8-OBRYS (k9): opraveno"
+   ]
+  ],
+  "ot:RES-Z8-OKNA": [
+   [
+    "8",
+    "RES-Z8-OKNA (k9): není chyba"
+   ]
+  ],
+  "ot:RES8-XA-K1": [
+   [
+    "9",
+    "RES8-XA-K1 (xc): opraveno"
+   ]
+  ],
+  "ot:RES8-XA-POL": [
+   [
+    "9",
+    "RES8-XA-POL (xc): opraveno"
+   ]
+  ],
+  "ot:RES8-XA-K9": [
+   [
+    "9",
+    "RES8-XA-K9 (xc): opraveno"
+   ]
+  ],
+  "ot:RES8-XB-VYKON": [
+   [
+    "9",
+    "RES8-XB-VYKON (xd): opraveno"
+   ]
+  ],
+  "ot:RES9-ZAPUSTENY": [
+   [
+    "11",
+    "RES9-ZAPUSTENY (k11): opraveno"
+   ]
+  ],
+  "ot:RES9-PRESAH": [
+   [
+    "11",
+    "RES9-PRESAH (k11): opraveno"
+   ]
+  ],
+  "ot:RES10-XD-SPOJITE": [
+   [
+    "11",
+    "RES10-XD-SPOJITE (xe): opraveno"
+   ]
+  ],
+  "ot:INT2-R22-ASM": [
+   [
+    "4",
+    "INT2-R22-ASM: int2-notes bod 7 (nález), int3.json merged + checks (oprava f288405f, test w24r4/int3-r22.test.ts 5/5, celý vitest a e2e na 47fffc9e); kontrola kola 6 (7a41db5e) nepopřela"
+   ]
+  ],
+  "ot:INT3-SETBACK-LIST": [
+   [
+    "4",
+    "INT3-SETBACK-LIST: int3-notes, Otevřené nálezy pro další kolo, bod 3 – žádné další kolo ho nepřevzalo"
+   ]
+  ]
+ }
+}

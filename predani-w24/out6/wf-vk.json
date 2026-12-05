@@ -1,0 +1,158 @@
+[
+ {
+  "head": "796e2185fcfb21ef357cb94c8ab7e01284c91f53",
+  "items": [
+   {
+    "id": "R4O1-7",
+    "status": "opraveno",
+    "cause": "issueSheet (doc-outputs.ts) při vydání téhož písmene na list, který už nesl rev. A z jiné revize modelu, vydání jen s ⚠ přepsal – pod stejným písmenem odešel jiný obsah.",
+    "fix": "issueSheet vyhodí chybu s radou „výkres vydat B“ (společné jádro text/CLI/HTTP/JSON/window.mncad); GUI issueNow chybu zachytí a ukáže hlášku; list dál nese rev. A se stopou změny → PRACOVNÍ.",
+    "test": "w24r6/vk2-vykres.test.ts „R4O1-7“ (nad 4e4ec154 padá); doc-outputs.test.ts a vp-share-issue.test.ts upraveny",
+    "gui": "e2e cad-w24r6-vk2: `výkres vydat A` = ✗ s radou; pruh nabízí „Vydat novou revizi B“, klik vydá rev. B"
+   },
+   {
+    "id": "R4O1-15",
+    "status": "opraveno",
+    "cause": "Kontrola listu sestavy brala celkové rozměry z obálky jen pravoúhlých pohledů jako celek (přední + iso = 0/0 zeleně) a `if (ax)` zahazoval osu X.",
+    "fix": "asmOverallCheck (drawing-sheetcheck.ts) po osách X/Y/Z z kamer pohledů: přední + iso = 2/3 a ✗ drawing.asm-incomplete „šířka Y“, přední + horní = 3/3; stav i export z téže funkce.",
+    "test": "vk2-vykres.test.ts „R4O1-15“ a „R4O1-18 … 3/3“ (nad 4e4ec154 padá) + čistý test asmOverallCheck",
+    "gui": "e2e: window.mncad `výkres stav` přední + iso = 2/3, přední + horní = 3/3"
+   },
+   {
+    "id": "R4O1-17",
+    "status": "opraveno",
+    "cause": "Prvek, který se nepostavil (feature.failed), nebyl otevřeným bodem brány R21 – list dostal HOTOVO.",
+    "fix": "drawing-openpoints.ts failedFeatures + docOpenPoints(extras.failed): otevřený bod „prvky historie se nepostavily“; extras předává engine, cad-app (window.mncad.exportDrawing) i DrawingWorkspace (GUI export).",
+    "test": "vk2-vykres.test.ts „R4O1-17“ (nad 4e4ec154 padá – HOTOVO) + čistý test docOpenPoints",
+    "gui": "e2e: exportDrawing = pracovní; GUI PDF → „PRACOVNÍ – otevřené body 1: prvky historie se nepostavily“"
+   },
+   {
+    "id": "R4O1-18",
+    "status": "opraveno",
+    "cause": "Sestava s vyráběnými díly bez výkresu/čísla (bom.make-incomplete) prošla bránou jako HOTOVO.",
+    "fix": "makeIncompleteText je společný otevřený bod docOpenPoints (PRACOVNÍ) a týž text používá engine/files.ts.",
+    "test": "vk2-vykres.test.ts „R4O1-18“ (nad 4e4ec154 padá i samostatně); outputs-kernel.test.ts vědomě upraven na output-working",
+    "gui": "GUI export volá tutéž docOpenPoints – bez samostatného kroku"
+   },
+   {
+    "id": "R4O1-19",
+    "status": "opraveno",
+    "cause": "Úhlová kóta s ramenem, které nikdy neleželo na hraně ani ose, se hlásila jako „po změně modelu zanikla“; úhel se vzdáleným vrcholem kreslil oblouk přes rám.",
+    "fix": "Kóta nese `arms`; stav why:\"unbound\" s vlastní hláškou (DIM_UNBOUND_KEY → drawing.dim-detached) „rameno n neleží na hraně ani ose – úhel nepochází z modelu“, export ✗ „kóty bez vazby na model“; oblouk vzdáleného vrcholu přes úsečky ramen.",
+    "test": "vk2-vykres.test.ts „R4O1-19“ – A3 hlášky i A6 bez překryvu s rámem (obě části nad 4e4ec154 padají)",
+    "gui": "Hlášky ze společného jádra (dimAttachText) v GUI panelu i window.mncad"
+   },
+   {
+    "id": "VER4-vp-R21",
+    "status": "opraveno",
+    "cause": "⚠ detail bez kót a ⚠ Ø na soustředných kružnicích nebyly ve varováních listu, ze kterých brána R21 počítá – HOTOVO; GUI export bral jen varování jádra.",
+    "fix": "renderSheet (drawing-export.ts) přidá detailIssues + concentricIssues do warnings; GUI export aktivního listu počítá varování přes renderSheet.",
+    "test": "vk2-vykres.test.ts „VER4-vp-R21“ (nad 4e4ec154 padá)",
+    "gui": "e2e: GUI PDF → „PRACOVNÍ – otevřené body 2: detail A nemá jedinou kótu … soustředných“"
+   },
+   {
+    "id": "VER4-vp-R15b",
+    "status": "opraveno",
+    "cause": "Ruční kóta se vázala jen na souřadnice pohledu; po posunu díry se bod nenašel → osiřelá „zanikla“, přepočet „žádná nová hodnota“.",
+    "fix": "Nový modul drawing-anchors.ts: kotvy prvků v pohledech (kernel-ops), vazba bodů kóty fref při vložení (text i myš), followAnchors v resolveDim → přepočet uloží novou hodnotu, tolerance zůstane; smazaná díra dál osiřelá.",
+    "test": "vk2-vykres.test.ts „VER4-vp-R15b / VER-R15b / REG-2-1“ (20 ±0,05 → 35 ±0,05, HOTOVO; nad 4e4ec154 padá) + čisté testy kotev",
+    "gui": "e2e: GUI „Přepočítat výkres“ → a5 35 ±0,05, ne osiřelá; po rev. B GUI PDF = HOTOVO"
+   },
+   {
+    "id": "VER4-vp-VER-R15b",
+    "status": "opraveno",
+    "cause": "Duplicita VER4-vp-R15b.",
+    "fix": "Viz VER4-vp-R15b (kotvy prvků) – jedna oprava.",
+    "test": "Viz VER4-vp-R15b",
+    "gui": "Viz VER4-vp-R15b"
+   },
+   {
+    "id": "VER4-vp-REG-2-1",
+    "status": "opraveno",
+    "cause": "Duplicita VER4-vp-R15b (regrese REG-2-1).",
+    "fix": "Viz VER4-vp-R15b – jedna oprava.",
+    "test": "Viz VER4-vp-R15b",
+    "gui": "Viz VER4-vp-R15b"
+   },
+   {
+    "id": "REG4-2-1",
+    "status": "opraveno",
+    "cause": "List s kótou jen v detailu (view „sheet“) hlásil „rozměry dílu nese list List 1“ – sám sebe – a kontrolu úplnosti přeskočil.",
+    "fix": "drawing-dimcheck.ts partDim nepočítá kóty listu (view sheet) za kóty jiného listu → ✗ drawing.dims-incomplete.",
+    "test": "vk2-vykres.test.ts „REG4-2-1“ (nad 4e4ec154 padá)",
+    "gui": "Společná kontrola kót – bez samostatného kroku"
+   },
+   {
+    "id": "REG4-2-4",
+    "status": "opraveno",
+    "cause": "Vložení kóty a protokol 1 : 1 hodnotily bod na ose díry různě („přichyceno“ × „NESHODA – model neurčuje“).",
+    "fix": "Sdílený modul drawing-dim-points.ts (pointOn, undeterminedPoints): bod na ose díry/válce napříč směrem kóty nebo na kotvě je určený; vložení i protokol volají tutéž funkci.",
+    "test": "vk2-vykres.test.ts „REG4-2-4“ (SHODA 2 / NESHODA 1; nad 4e4ec154 padá) + čistý test",
+    "gui": "Vložení myší i protokol v GUI volají tutéž funkci"
+   }
+  ],
+  "notes": "Všech 11 řádků je opravených v jádru, které sdílí text, CLI, HTTP, JSON, window.mncad i GUI. Poslední commit je 796e2185 na detached HEAD ve worktree w24r6-vk2, nepushnuto.\n\nKontroly:\n- tsc prošel.\n- eslint: 0 chyb; 2 varování react-hooks v cad-app.tsx a drawing-workspace.tsx byla už v základu.\n- vitest: vk2-vykres 15/15. Dotčené testy jsou po vědomých úpravách zelené (2 + 2 soubory doupraveny a znovu puštěny). parity.test.ts zelený, zlaté snímky beze změny.\n- Testy jádra nad zdrojem 4e4ec154 všechny padají.\n- i18n --check: chybí 0.\n- e2e cad-w24r6-vk2 na portu 3782: 15/15 ok. Kontrolu agenta, zda se svar nepostavil, jsem musel opravit (čte se z `stav`) a e2e pustit znovu.\n- .next smazán, port 3782 volný.\n\nZáměrné změny chování:\n- Vydání téhož písmene ze změněného modelu = ✗.\n- Nové otevřené body brány R21 (PRACOVNÍ místo HOTOVO).\n- List sestavy jen s pohledy přední + iso = ✗ asm-incomplete (2/3). Proto jsou vědomě upraveny agent-cheatsheet-kernel, ux2-weld a int2-live-souhra (přidán pohled horní) a outputs-kernel (output-working).\n- Kóty nesou volitelná pole `fref` a `arms`, pohledy nesou `anchors`.\n\nRizika pro vk1, vd1 a vd2:\n- Změny v drawing.ts (resolveDim, dimFromPicks), drawing-dim-attach, drawing-sheetcheck, drawing-openpoints a agent-guide.\n- Kóty z JSON řádku bez `fref` ani instance polí za posunutým prvkem nejdou.\n\nSoubory:\n- /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/vk2-claims.json\n- /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/vk2-notes.md"
+ },
+ {
+  "head": "5c046016",
+  "items": [
+   {
+    "id": "R4O1-1",
+    "status": "opraveno",
+    "cause": "checkSheet párovalo velikosti, úhly, Ø a celkové rozměry se všemi kótami listu včetně pomocných v závorce. isAuxDim se uplatnil jen u poloh. Text „(60°)“ se navíc při párování hodnotou četl jako délka 60.",
+    "fix": "dim-complete.ts: nová funkce splitAux. Pomocné kóty se k párování velikostí, úhlů, Ø, sražení a celkových rozměrů nepouštějí. Odebrány jsou i jejich texty a texty úhlů. Nová funkce auxOnly dá položce, která má na listu jen pomocnou kótu, stav „chybí“ s vysvětlením „na listu jen pomocná kóta (120) (a7) – … odeberte závorku (výkres upravit a7 pomocná=ne)“. Pozná i doplňky úhlu a sklon kužele. Rozměr uzavřený řetězem určujících kót zůstává splněný (praxe ISO 129-1), a to i u délky válce bez intervalu. Doplněn návod R18a.",
+    "test": "engine/drawing-rules-w24r6vk1.test.ts, 4 testy: délka a7, výška a9, úhel šikmé díry (60°), dokument JSON s „(“ a „)“; bez opravy padají. Pátý test hlídá, že řetěz dál projde. CLI P1, P1b, A11, W6, C2 a J-P1b: ✗ dims-incomplete, export odmítnut, exit 1. HTTP POST /run J-P1b: \"ok\": false.",
+    "gui": "e2e/cad-w24r6-vk1.e2e.cjs: panel Kontrola kót ukáže velikosti 5/6 a položku „120 … na listu jen pomocná kóta (120) (a7)“. Tlačítko „Doplnit“ doplní řádnou kótu a stav je pak 6/6."
+   },
+   {
+    "id": "R4O1-2",
+    "status": "opraveno",
+    "cause": "dimAffixes hledalo toleranci v příponě jen v ASCII zápisu. Horní a dolní indexy (⁺⁰˒²/₋₀˒₁) a znak ˒ prošly jako neutrální text.",
+    "fix": "dim-tol.ts: nová funkce shopReading čte doplněk kóty jako dílna: NFKC, číslice všech písem (\\p{Nd}), oddělovače podobné čárce a písmena zaměnitelná s číslicí. Používá ji dimAffixes (R9b) i dimTextOverrides (R13). Vykreslení listu se nemění.",
+    "test": "w24r6/vk1-text.test.ts a drawing-rules-w24r6vk1.test.ts (příkaz i dokument JSON); bez opravy padají. CLI PT18, PT16, PT10 a J-PT18: ✗ dim-tol-unstructured + R13, exit 1. HTTP POST /run J-PT18: \"ok\": false.",
+    "gui": "e2e: window.mncad.run hlásí ✗ R9b a exportDrawing je odmítnut."
+   },
+   {
+    "id": "R4O1-3",
+    "status": "opraveno",
+    "cause": "dimTextOverrides a dimAffixes testovaly jen číslice ASCII [0-9]. Znaky O, l, З, ٠, ⁰ a ０ přilepené k číslu nebraly jako přepis hodnoty.",
+    "fix": "Stejné společné čtení shopReading jako u R4O1-2. Písmeno zaměnitelné s číslicí v číselném tokenu, číslice jiných písem a indexy se čtou jako číslice, takže jde o přepis podle R13. Povolené doplňky (TYP, Ø, M, ×1,5-6g, 4×, ×45°, závorky) nález nedají.",
+    "test": "vk1-text.test.ts (PT13–PT22, předpona „l“, kontrola falešných poplachů) a drawing-rules-w24r6vk1.test.ts (O, l<>, З, ٠, ±O,l, dokument JSON); bez opravy padají. CLI PT13, PT15, PT17, PT19, PT20, PT21, PT22 a J-PT20: ✗ R13, exit 1. HTTP POST /run J-PT20: \"ok\": false.",
+    "gui": "e2e: kóty „l120“ a „80O“ hlásí R13 a exportDrawing je odmítnut."
+   },
+   {
+    "id": "R4O1-4",
+    "status": "opraveno",
+    "cause": "verifyDrawingOutput porovnával jen inventář textů. Znak, pro který vložené písmo Roboto nemá glyf, nahradí fontSafe značkou ⚠ kreslenou čarami, a takový text prošel jako shodný.",
+    "fix": "drawing-outcheck.ts: při zpětném čtení PDF se u každého textu ověří, že znak je ve vloženém písmu nebo se kreslí čarami (GLYPH_POLYS). Jinak hláška „znaky, které vložené písmo nemá … ０ U+FF10“. Agent dostane ✗ output-mismatch a export je odmítnut, člověk hlášku u exportu.",
+    "test": "drawing-rules-w24r6vk1.test.ts: poznámka „Lapovat ０“ dá ✗ a PDF nevznikne, „Ø10 ±0,01“ projde; bez opravy padá. CLI N1: ✗ output-mismatch, exit 1.",
+    "gui": "e2e: export PDF tlačítkem ve výkresovém prostředí ukáže „✗ soubor neodpovídá listu: PDF: znaky, které vložené písmo nemá … „Lapovat ０““. window.mncad.exportDrawing je odmítnut."
+   },
+   {
+    "id": "R4O1-8",
+    "status": "opraveno",
+    "cause": "drawing-tolrules.ts: posFrame = anns.some(gdt pos). Jediný rámeček ⌖ kdekoli na listu vypnul kontrolu R9c pro všechny skupiny děr.",
+    "fix": "Nové funkce posFramedAnns a onHoleOf a pole DimReq.anns. ⌖ se počítá jen pro skupinu, ke které je připojený: na kótě nebo popisu skupiny, odkazem na její díru nebo bodem na díře v pohledu podél osy. Za toleranci kóty polohy se bere jen skutečná tolerance (parseDimTol).",
+    "test": "drawing-rules-w24r6vk1.test.ts: ⌖ na Ø10 dá ⚠ a PRACOVNÍ, ⌖ na a5, na a4 nebo v 15 15 dá HOTOVO; bez opravy padá. CLI: G2 ⚠ PRACOVNÍ, G3, G4 a G5 HOTOVO.",
+    "gui": "e2e: window.mncad.exportDrawing vrátí stav pracovní s bodem R9c (4× Ø8), když je ⌖ na Ø10, a stav hotovo, když je ⌖ na a5."
+   },
+   {
+    "id": "R4O1-9",
+    "status": "opraveno",
+    "cause": "Rozpor mezi kódem a dokumentací: kód dával ⚠ jen dírám s uložením, ale plán (CAD-PLAN-VLNA-24.md:84) a návod uváděly ⚠ i u šroubů.",
+    "fix": "Sjednoceno na technicky správné chování. Díry s uložením (kolíky, pouzdra) dávají ⚠ a PRACOVNÍ. Závitové a průchozí vzory dávají ℹ s odůvodněním v hlášce: šroub M8 v díře Ø9 má vůli ±0,5, obecná tolerance ISO 2768-m dává ±0,3, takže obvykle stačí. Opraven plán, návod (odstavec R9c a tabulka kódů) i schema-pro-ai.md.",
+    "test": "drawing-rules-w24r6vk1.test.ts: závitový vzor dá ℹ s odůvodněním a HOTOVO, kolíky dají ⚠, ověřen i text návodu; bez opravy padá. CLI b01: ℹ, HOTOVO.",
+    "gui": "e2e: window.mncad u závitové desky hlásí ℹ s odůvodněním a stav hotovo."
+   },
+   {
+    "id": "VER4-vr-OPP1-6",
+    "status": "opraveno",
+    "cause": "R10 hlídal jen příliš úzkou číselnou toleranci na lícovaném Ø (fitQuality). Hrubá ±0,5 na čepu s drážkou pro pero prošla a R9c c) ji bral jako tolerovanou.",
+    "fix": "drawing-tolrules.ts: Ø lícovaný z geometrie s pásmem nad IT9 dá ⚠ fit-nonstandard „hrubá tolerance na lícovaném průměru (R10) … výkres tolerance aN k6“. R9c c) uzná Ø s drážkou jen s kódem uložení nebo s pásmem do IT9, jinak ✗. Doplněn návod.",
+    "test": "drawing-rules-w24r6vk1.test.ts: ±0,5 dá ⚠ R10 a ✗ R9c a PDF nevznikne, k6 je bez nálezu; bez opravy padá. CLI x-opp1-6b/c: ⚠ + ✗, exit 1. x-opp1-6d: čisté. x-reg15 dál hlásí ⚠ pro úzkou toleranci.",
+    "gui": "e2e: window.mncad u hřídele s ±0,5 hlásí ⚠ R10 a ✗ R9c, exportDrawing je odmítnut."
+   }
+  ],
+  "notes": "Všech 7 řádků je opraveno v jádru, které sdílí text, CLI, HTTP, dokument JSON, window.mncad i GUI. Poslední commit je 5c046016 (detached, nepushnuto), worktree /home/user/Mnastrojarna-center/.claude/worktrees/w24r6-vk1.\n\nOvěření:\n- tsc (přes heavy) a eslint na změněné soubory prošly.\n- Moje testy: vk1-text.test.ts 21 testů, drawing-rules-w24r6vk1.test.ts 10 testů. Proti zdrojům z 4e4ec154 padá 9 z 10. Desátý test hlídá, že řetěz s pomocnou celkovou kótou dál projde.\n- Dotčené testy včetně parity korpusu: 50 souborů, 896 zelených, 3 přeskočené.\n- i18n --check: en/de chybí 0.\n- e2e: 21/21 ok, server stopnut, .next smazán.\n- HTTP POST /run (místní serve): J-PT20, J-P1b i J-PT18 vrací \"ok\": false.\n\nZáměrné změny chování:\n- Hláška R9c pro rozteč děr má nový klíč. Starý klíč zůstal v překladech nespárovaný (+1).\n- Upravené zlaté snímky: 18-drawing-part (1 řádek) a 79-dims-complete (3 řádky), jen text hlášky.\n- Upraven regex v dims-depth-w24int.test.ts (tupý svar): dokótovat teď převede pomocné kóty jako položky velikosti, výsledek je stejný.\n- DimReq má nové pole anns.\n- splitAux odebírá texty úhlových kót z párování hodnotou.\n- R19 nově dá agentovi ✗ i u textů se znaky, které písmo nemá (např. →, ⌖ v textu poznámky).\n\nPodrobnosti jsou v /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/vk1-notes.md a /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/vk1-claims.json."
+ }
+]

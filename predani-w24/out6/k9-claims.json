@@ -1,0 +1,42 @@
+[
+ {
+  "id": "RES-Z8-SLOUCENI",
+  "status": "opraveno",
+  "cause": "Sloučení stopy z8 (fd9e32dc) do integrace 4: konflikt v dim-brep.ts brepMatch (vd1 envAx × z8 smyčka „určeno řetězem kót“) a ve slovnících; riziko souhry s vk1 (pomocná kóta) a vd1 (obálka).",
+  "fix": "merge 5fad86f0 – v brepMatch zůstává obojí (base() bere hranu bboxu, datum i osu obálky envAx); slovníky přegenerované; souhra 9bfc04b4 – pomocná (50) nesplní šířku kapsy, řetěz dává jediné zdůvodnění. Obávaný duplicitní klíč i18n nevznikl (vk1 má jiný text).",
+  "test": "src/cad/w24r8/k9-souhra-z8.test.ts 3/3; z8-kapsy 13/13; testy výkresu + parita 104 souborů zelené; tsc, lint, i18n --check čisté",
+  "gui": "e2e cad-w24r7-z8 27/0, cad-w24r6-vk1 21/0, vd1 20/0, vd2 37/0, vk2 15/0, cad-w22-d 158/0 (port 3792)"
+ },
+ {
+  "id": "RES-INT4-SEDLO",
+  "status": "opraveno",
+  "cause": "Obálka dílu pro Chytré kóty (realPartGeom → geom.bbox) i pro R8 (viewsBbox / brep.bbox) zahrnovala těleso pružiny přesahující desku (vinutí do Z 66): celková výška 65,998, výška desky jen pomocná (60), R8 chybí polohy F6 Z60 / F11 Z45.",
+  "fix": "kernel-ops springFreeGeom: díl s tělesem, které je jen pružina (drawing-doc springOnlyBodies), a dalším materiálem → z výtahu B-repu se odeberou plochy těles pružiny (buildShape(...).bodies + withoutFaces), obálka jen z ostatních těles (PartGeom.springFree). drawing-dims partExt (rozsah pohledu z obálky), dim-complete checkSheet (bbox bez pružiny, „nezkontrolováno: těleso pružiny …“). Díl jen z pružiny beze změny; vk1 nález (pomocná (60)) platí dál.",
+  "test": "src/cad/w24r8/k9-sedlo.test.ts 3/3 (bez opravy 2 padají); int4-souhra.test.ts upraveno (těleso pružiny vedle desky / samotná pružina = konce drátu)",
+  "gui": "e2e cad-drawing-springs celý zelený 28/0 („deska se sedlem + řez bez chyby“ ✓); cad-w24r8-k9 krok 4 – výchozí list desky se sedlem ✓ myší (4/4, 3/3, bez 65,998)"
+ },
+ {
+  "id": "RES-INT4-OSAZENI",
+  "status": "opraveno",
+  "cause": "boxDims u osazení souměrného k dílu (střed osazení = střed desky) kótu polohy přeskočil a nenakreslil ani osu souměrnosti → R8 ✗ „poloha … X 30 / Y 15“. Navíc výstupek vysunutý ze skici neměl výšku (tloušťka desky jen pomocná (10), R8 ✗ poloha plochy Z 10).",
+  "fix": "drawing-dims boxDims: souměrný směr dostane osu souměrnosti (placeAxis, klíč sym:…), kterou R8 uznává jako polohu (ISO 129-1); nový bossHeight: výška výstupku ze skici v pohledu z boku (přidání, slepé vysunutí, osa modelu, výstupek nepokrývá celou výšku dílu). Výstupek přesahující desku zůstává poctivě ✗ a dokótovat ho doplní.",
+  "test": "src/cad/w24r8/k9-osazeni.test.ts 5/5 (bez opravy 3 padají); drawing-w15-review „osazená deska“ a dims-fill-w24r3d K1-7 – vědomá změna očekávání (dřív dokumentovaly tuto mezeru)",
+  "gui": "e2e cad-w24r8-k9 krok 1 (osazení souměrné v X i Y – výchozí list ✓ 7/7, 3/3, 2 osy souměrnosti) a krok 3 (výstupek ze skici ✓ 6/6, 3/3, výška jednou) – karta Výkres → Nový výkres myší"
+ },
+ {
+  "id": "RES-Z8-OBRYS",
+  "status": "opraveno",
+  "cause": "extrudeDims obecný obrys skici (úsečky, lomená čára, oblouky) přeskočil s hláškou „kótujte ručně“ → výchozí list ✗ do dokótovat.",
+  "fix": "drawing-dims generalProfileDims: vrcholy obrysu → positionDims (řetězově/od základny, poloha stěn = délka i šířka obrysu), oblouky podle poloměru → „n× R…“ s odkazem, neprůchozí odebrání → „↧ hloubka“; outlineVisible počítá úsečky/lomené čáry; hláška „kótujte ručně“ jen pro elipsu, spline a mnohoúhelník (nový klíč en/de). Návod aktualizován.",
+  "test": "src/cad/w24r8/k9-obrys.test.ts 5/5 (L kapsa, L skrz, D s R15, lichoběžník, výstupek L; bez opravy padají všechny)",
+  "gui": "e2e cad-w24r8-k9 krok 2 – kapsa L, výchozí list ✓ myší (5/5, 7/7), ↧8 na listu, bez „kótujte ručně“; z8 e2e (kótovat nic → ✗ → dokótovat ✓) dál zelený"
+ },
+ {
+  "id": "RES-Z8-OKNA",
+  "status": "není chyba",
+  "cause": "Okna/kapsy/kruhová okna řezaná kvádrem či válcem `odebrat` kontroluje R8 modelem rovin a válců z B-repu – každá stěna musí být určena kótou nebo řetězem, Ø válce je položka; falešná zelená nevzniká.",
+  "fix": "bez změny kódu (doklad testem)",
+  "test": "src/cad/w24r8/k9-okna.test.ts 5/5 (prochází i bez oprav k9): jen polohy X20/Y20 → ✗ stěny X 70, Y 50; jedna stěna → ✗; polohy+šířky i souřadnicově → ✓; kapsa bez hloubky → ✗ Z 12; kruhové okno bez Ø → ✗ Ø20",
+  "gui": "—"
+ }
+]

@@ -1,0 +1,154 @@
+[
+ {
+  "id": "VER4-s-VAZ-universal",
+  "status": "není chyba",
+  "cause": "⚠ u R_vazba_universal (M_05 L8–14) je pravdivé: model = QA3 …KARDAN_PEVNY_VYSTUP30. Fáze [0,0] se zachytila v poloze [30;0;0] (VYCHOZI_OSA30, dnešní text i myš zachytí v té poloze přesně [0,0]); starší řešič čep srovnal na [26,03;−66,63;180] (…KARDAN_OSY30 – dnes bez ⚠, kolo 4); PEVNY_VYSTUP30 se od něj liší JEN Euler Z 180→30 = pootočení vstupu kolem vlastní osy o 150° při ukotveném výstupu (osa čepu shodná, R = Rx·Ry·Rz). Vidlice má periodu 180° → Z 0 i 180 vazbu splňují, Z 30 ne. Zpráva QA3 cp115: „Konflikt při ručním otočení pak byl zobrazen 294.18 mm“ – i tehdejší GUI ten stav hlásilo jako konflikt; „2 (2 ok)“ z 29. 11. byl stav po tichém přepočtu (výpis neříkal, že by pohnul). T je jiná vazba – vzniká v uložené poloze a fázi zachytí v ní (návod: „nula = poloha při vytvoření“).",
+  "fix": "Hláška zjednoznačněna ve společném jádru (asm-agent.ts storedDevs → sestava / sestava vazby, CLI, HTTP, JSON, window.mncad): ⚠ … · v uložených polohách nesplněno: „Kardan QA106 CEP → QA106 ZAKLADNA“ odchylka 11,447°. Návod (agent-guide, tahák) vysvětluje uložený konflikt a periodu 180°.",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-VAZ-universal / REG4-1-1“: přesný vstup M_05 L8–14 (⚠ jmenuje Kardan + 11,447°, T ok beze změny), týž model Z180 a Z0 bez ⚠ (pravidlo nedává falešné ⚠), Z30 ⚠, osa čepu při Z 0/30/180 shodná, vazba vytvořená v [30;0;0] zachytí fázi [0,0]. CLI: S/w24/r6sa/m05.out.",
+  "gui": "Panel Vazby: žlutý pruh data-mates-stale + Přepočítat vazby; e2e cad-w24r6-sa (prohlížeč, M_05 L8–14 přesně): ⚠ jmenuje „Kardan QA106 CEP → QA106 ZAKLADNA“ odchylka 11,447°, nová vazba Kardan v téže poloze ok, T bez ⚠."
+ },
+ {
+  "id": "VER4-s-VER-VAZ-universal",
+  "status": "není chyba",
+  "cause": "Totéž jako VER4-s-VAZ-universal (stejný důkaz kontrolora M_05 L8–14).",
+  "fix": "viz VER4-s-VAZ-universal",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-VAZ-universal / REG4-1-1“",
+  "gui": "Viz VER4-s-VAZ-universal (e2e cad-w24r6-sa, Kardan M_05 L8–14)."
+ },
+ {
+  "id": "VER4-s-REG-3-1",
+  "status": "není chyba",
+  "cause": "Totéž jako VER4-s-VAZ-universal: zpětná kompatibilita platí – starší model po vytvoření vazby (Z 180, …KARDAN_OSY30) i o 180° dál (Z 0) je bez ⚠ a přepočet jím nepohne; ⚠ zůstává jen u dokumentu uloženého v konfliktu (vstup pootočen o 150° proti ukotvenému výstupu).",
+  "fix": "viz VER4-s-VAZ-universal",
+  "test": "src/cad/w24r6-sa.test.ts (Z180/Z0 bez ⚠, Z30 ⚠ 11,447°); src/cad/w24r4-s.test.ts REG-3-1",
+  "gui": "Viz VER4-s-VAZ-universal (e2e cad-w24r6-sa, Kardan M_05 L8–14)."
+ },
+ {
+  "id": "REG4-1-1",
+  "status": "není chyba",
+  "cause": "Duplicita VER4-s-VAZ-universal (stejný vstup M_05 L8–14, stejný výstup).",
+  "fix": "viz VER4-s-VAZ-universal",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-VAZ-universal / REG4-1-1“",
+  "gui": "Viz VER4-s-VAZ-universal (e2e cad-w24r6-sa: „REG4-1-1: nová vazba Kardan v téže poloze ok, T bez ⚠“)."
+ },
+ {
+  "id": "RPL-VAZ-universal",
+  "status": "není chyba",
+  "cause": "Duplicita VER4-s-VAZ-universal. „Stejná poloha jako T“ platí (obě [50;40;0]/[26,03;−66,63;30]); R se liší jen pravdivým ⚠, protože jeho vazba je zachycená v jiné poloze a vstup byl pak ručně pootočen.",
+  "fix": "viz VER4-s-VAZ-universal",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-VAZ-universal / REG4-1-1“",
+  "gui": "Viz VER4-s-VAZ-universal (e2e cad-w24r6-sa: „RPL-VAZ-universal: ⚠ R jmenuje Kardan a odchylku“)."
+ },
+ {
+  "id": "RPL-VAZ-slot",
+  "status": "opraveno",
+  "cause": "Výpis vazeb a stav sestavy u uložené vazby v konfliktu ukázaly jen „konflikt“ bez důvodu a běh skončil OK bez ⚠ – důvod (kinRefIssue: oba konce drážky jsou tatáž plocha) se počítal jen při zadání textem.",
+  "fix": "asm-agent.ts conflictNotes: u každé vazby v konfliktu ⚠ „vazba N … v konfliktu: <důvod> – sestava vazba N potlačit | smazat“ (důvod z kinRefIssue nad geometrií, jinak odchylka mateDev); panel vazeb (asm-panel.tsx) ukáže důvod pod vazbou (data-mate-conflict-why).",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-VAZ-slot: M_04 L22–28“ (přesné řádky auditu: ⚠ L2,L3 ×2 … v konfliktu: vazba Drážka: oba konce drážky jsou tatáž plocha; platná drážka F9+F7 bez ⚠); CLI M_04 L22–28 → MNCAD FAIL warn=2",
+  "gui": "e2e/cad-w24r6-sa.e2e.cjs – data-mate-conflict-why u drážky F9+F9"
+ },
+ {
+  "id": "REG4-1-2",
+  "status": "opraveno",
+  "cause": "Identita kopie dílu v sestavě jen podle názvu: run.inserted (řádek vložení), asmWithCopy, staleCopies/refreshPlan i findPart braly první/nejnovější díl téhož názvu – druhé soukolí „Pastorek m2 z20“ tak „změnilo“ díl první sestavy.",
+  "fix": "Společné jádro: PartLookup(name, want) + pickPart/sameOrigin (asm-refresh.ts) – při více stejnojmenných dílech vrátí ten, jehož otisk odpovídá kopii; Workspace.findPart(name, want) v MemoryWorkspace (CLI/testy) i engine-port (aplikace); run.ts: ⚠ asm.stale-copy jen když kopie nepatří jinému otevřenému dílu téhož názvu (ownedElsewhere); všechna volání staleCopies/staleHints/refreshPlan/asmDocNotes předávají otisk.",
+  "test": "src/cad/w24r6-sa.test.ts „REG4-1-2 / RPL-PAIR-02“ (text: bez asm.stale-copy; skutečná změna 1. pastorku dál ⚠; jediný díl beze změny) + „průvodce v GUI (dva běhy)“ – staleCopies první sestavy prázdné; CLI tmp4-v2/cli/s1.txt warn=0 (dřív ⚠ L6 ×2)",
+  "gui": "Panel sestavy (asm-supply copyState) i Obnovit z dílů používají findPart s otiskem – e2e/cad-w24r6-sa.e2e.cjs (průvodce soukolím 2×, bez odznaku zastaralé kopie)"
+ },
+ {
+  "id": "RPL-PAIR-02",
+  "status": "opraveno",
+  "cause": "Duplicita REG4-1-2 – obnova podle názvu převzala šikmý pastorek do přímého soukolí (V.sum 123,45 cm³).",
+  "fix": "Viz REG4-1-2: první sestava zůstává vázaná na svůj díl (otisk), `sestava obnovit \"Pastorek m2 z20\"` v záložce 3 hlásí „už odpovídá dílu v záložce“. Stejné názvy zůstávají (pravidlo engine/runs.ts: dva `nový díl \"A\"` = dvě záložky; `záložka \"A\"` u dvojice žádá číslo).",
+  "test": "src/cad/w24r6-sa.test.ts – přesný repro s/f_pair02b: ✓ L4 … už odpovídá dílu v záložce, = L5 … V.sum=117.69cm3 (dřív 123,45); CLI f_pair02b/f_pair25 warn=0",
+  "gui": "Viz REG4-1-2; e2e cad-w24r6-sa: okno Kusovník první sestavy „Soukolí m2 z20/z40“ – řádky Pastorek/Kolo, 0 hlášek data-bom-note=\"stale\"."
+ },
+ {
+  "id": "RPL-TG2-SOUKOLI-PRUVODCE",
+  "status": "opraveno",
+  "cause": "solvePair (gears/pair.ts) při výchozím auto rozdělení Σx tiše přepsal zadané x1/x2 na 0 – text i průvodce; b₁ = b + 0,5·m bez vysvětlení.",
+  "fix": "Společné jádro solvePair: zadané x1/x2 bez slova „auto“ = auto ne (posunutí platí), ℹ „Zadané posunutí x₁ 0,3 – automatické rozdělení Σx je vypnuté“; auto ano s x = ⚠ o přepsání; ℹ o šířce pastorku b₁ (b1 10 = stejně široký). Návod doplněn.",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-TG2-SOUKOLI-PRUVODCE“ – přesné repro f_souk/f_souk2/f_souk3 (x₁ 0,3000, „x0,3 b11“, desetinná tečka, x2, auto ano ⚠) + solvePair průvodce; padá na 4e4ec154 (x₁ 0,0000).",
+  "gui": "Průvodce soukolí volá totéž solvePair – vyplněné x₁ bez zaškrtnutí auto platí (test solvePair); e2e cad-w24r6-sa: text x1 0,3."
+ },
+ {
+  "id": "RPL-SPRING-01",
+  "status": "opraveno",
+  "cause": "Textová cesta `pružina … materiál 1.4310` použila materiál jen ve výpočtu; materiál DÍLU zůstal ocel (stav i razítko „Ocel“). Průvodce měl vlastní kód.",
+  "fix": "springDocMaterial (springs/registry.ts) – jedno pravidlo pro text (ops/feature.ts) i průvodce (springs/create.ts): prázdný díl se „stane pružinou“ – material nerez + materialName EN 10270-3-1.4310, ✓ hláška o razítku; díl s prvky si materiál ponechá.",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-SPRING-01“ – přesné f_spring2 (stav „materiál EN 10270-3-1.4310 (hustota podle: Nerez)“, razítko výkresu A4), díl s prvky beze změny, springDocMaterial = průvodce; padá na 4e4ec154.",
+  "gui": "Průvodce pružinou používá springDocMaterial (create.ts); e2e cad-w24r6-sa: materiál dílu nerez / EN 10270-3-1.4310 po textu v prohlížeči."
+ },
+ {
+  "id": "RPL-N-BOM-STRUKT",
+  "status": "opraveno",
+  "cause": "Strukturovaný kusovník (bomCsvText) neměl úroveň ani rodiče a díly podsestavy měly vyplněnou „Hmotnost celkem“ – součet sloupce 0,225 kg = podsestava + její díly (dvojí).",
+  "fix": "bom-model.ts: BomLine.parent; CSV strukturovaného kusovníku má sloupce Úroveň a Nadřazená pozice, díly podsestavy mají Hmotnost celkem prázdnou (jsou v podsestavě); plochý kusovník beze změny.",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-N-BOM-STRUKT“ – přesné f_vy59: 1;0;;Pod1 / 2;1;1;VA / 3;1;1;VB, součet CSV 0,113 = Σ; plochý bez sloupců stromu; w24r4-v.test.ts index sloupce Druh podle hlavičky.",
+  "gui": "Tlačítko CSV v Kusovníku volá bomCsv → bomCsvText (totéž jádro); e2e cad-w24r6-sa: kusovník strukturovaně csv v prohlížeči."
+ },
+ {
+  "id": "RPL-28_ram",
+  "status": "opraveno",
+  "cause": "moldBase dával šrouby M12 opěrné desky pevně do čtvrtin délky – u rámu 150×120 padly do díry vodicího sloupku Ø24, závit se s deskou nepřekrýval (⚠ feature.warning, nefunkční závit).",
+  "fix": "assembly.ts moldScrewLayout: šrouby v ose rozpěrek s ověřenou stěnou ≥ 2 mm k dírám sloupků (posun po 0,5 mm), nevejde-li se pár, nevloží se; moldBaseNotes ℹ v textu i v průvodci (data-mold-notes) s ověřenou radou (sloupky 22 nebo delší rám).",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-28_ram“ – přesný 28_ram.txt L1–4: bez feature.warning / „nepřekrývá“, ℹ 2 ze 4 (Y -45), clash.thread šroub v závitu, stavba opěrné desky v jádře bez varování, stěna ≥ 2 mm; 196×196 posun Y ±37 ℹ, výchozí rám beze změny; padá na 4e4ec154.",
+  "gui": "Průvodce Rám vstřikovací formy ukáže tutéž poznámku (data-mold-notes), Ø22 ji odstraní – e2e cad-w24r6-sa."
+ },
+ {
+  "id": "VER4-b-AS-526",
+  "status": "opraveno",
+  "cause": "Graf vůle (text `pohyb graf vůle` i ClearanceChart panelu) kreslil jen hodnoty v krocích; zjemněné minimum mezi kroky (0 mm v t = 0,5 s) v něm chybělo – min 10 v rozporu s „nejmenší 0 mm mezi kroky 0 a 1“.",
+  "fix": "motion-clearance.ts clearancePoints – jedno jádro: hodnoty kroků + zjemněné minimum mezi kroky jako bod navíc; text grafu (asm-agent-motion-ui.ts) i ClearanceChart (motion-clearance-panel.tsx, data-clearance-chart-mid) z něj.",
+  "test": "src/cad/w24r6-sa.test.ts „REG4-3-2 / VER4-b-AS-526“ – přesný s4-motion: „4 hodnot“, „min 0 (t = 0,5 s)“, „40; 0 (t = 0,5 s, zjemněno mezi kroky 0 a 1); 10; 110“ + clearancePoints; w24r4-b-motion.test.ts AS-458 vědomě upraven; padá na 4e4ec154.",
+  "gui": "e2e cad-w24r6-sa: graf panelu má bod data-clearance-chart-mid = 0 v t 0,5 s."
+ },
+ {
+  "id": "REG4-3-2",
+  "status": "opraveno",
+  "cause": "Duplicita VER4-b-AS-526 (stejný vstup s4-motion, stejná příčina).",
+  "fix": "Viz VER4-b-AS-526 – jedna oprava (clearancePoints).",
+  "test": "src/cad/w24r6-sa.test.ts „REG4-3-2 / VER4-b-AS-526“.",
+  "gui": "Viz VER4-b-AS-526."
+ },
+ {
+  "id": "RPL-POH-media",
+  "status": "opraveno",
+  "cause": "CLI zapisoval soubor snímků/videa bez SHA-256 a počtu snímků v odpovědi textu (hlášku SHA uváděla jen aplikace).",
+  "fix": "engine/ops/asm.ts writeMotionVideo: ℹ motion.export „soubor {název} ({B} B, {n} snímků, SHA-256 …)“ + data {file, bytes, sha256, frames, seconds} – stejné jádro pro CLI, HTTP, JSON i aplikaci (sha z hostitele nebo sha256Hex).",
+  "test": "src/cad/w24r6-sa.test.ts „RPL-POH-media“ – přesné 84_otisk L1–5 + 90_media L1–3: motion.export ZIP i APNG s velikostí, počtem snímků a SHA-256 = node:crypto obsahu souboru; padá na 4e4ec154.",
+  "gui": "Aplikace dostává tutéž hlášku (stejná operace enginu)."
+ },
+ {
+  "id": "RPL-G_06_11",
+  "status": "opraveno",
+  "cause": "Paměť CLI rostla bez úklidu: in-process jádro (CLI, serve, Node) doručovalo odpovědi synchronně v mikroúloze, celý běh skriptu byl jeden řetěz mikroúloh a FinalizationRegistry (replicad jím uvolňuje objekty OCCT – delete()) nedostal mezi požadavky ani jednou příležitost. Sonda: JS heap po vynuceném GC +150–370 MB na každé soukolí, vyprázdnění cache jádra neuvolnilo nic; jediný přechod na makroúlohu uvolnil ~345 MB. Šest soukolí G_06_11 → JS 1,5 GB + WASM 0,8 GB (RSS 2,57 GB) → ✗ run.memory (limit 2048 MB).",
+  "fix": "src/cad/kernel-inprocess.ts: odpověď jádra (structuredClone) se doručuje v makroúloze (setImmediate, jinak setTimeout 0) – mezi požadavky proběhne úklid FinalizationRegistry; pořadí zpráv (průběh → výsledek) zachováno. Společné jádro pro CLI `run`, `serve`/HTTP, JSON i Node testy; prohlížeč (Worker) to dělal vždy.",
+  "test": "src/cad/kernel-inprocess-w24r6.test.ts – objekt zahozený před požadavky je uklizen během tří požadavků jádra bez vlastního časovače (bez opravy freed 0) + pořadí/výsledky 3 souběžných build beze změny. Repro CLI `npm run mncad -- run testdata/qa4/vstupy/G_06_11.txt --full --progress --out <scratchpad>`: exit 0, bez ✗, mem=1330 MB (WASM 811 MB), dřív ✗ run.memory; sousední G_G_01_G_05 exit 0, mem=1705 MB. Sousedé cli/job, main, watchdog, serve, serve-runs, engine run*, kernel-client, kernel-check v dávce.",
+  "gui": "GUI beze změny (jádro ve Workeru doručuje zprávy vždy jako makroúlohy); týká se CLI/HTTP/JSON/window.mncad v Node."
+ },
+ {
+  "id": "REG4-3-6",
+  "status": "opraveno",
+  "cause": "`ukázka příruba` dvakrát (i menu Ukázky) dalo dvě záložky „Příruba DN50“ – `záložka \"Příruba DN50\"` nejednoznačná.",
+  "fix": "engine/runs.ts freeRunDocName / uniqueTabTitle: druhá ukázka = „Příruba DN50 (2)“ (text ℹ msg.note), opakovaný běh převezme své záložky; menu Ukázky v cad-app.tsx stejným uniqueTabTitle.",
+  "test": "src/cad/w24r6-sa.test.ts „REG4-3-6“ – přesné s1-ukazka ř. 1–3 + výběr záložky, druhý běh téhož skriptu bez třetí záložky, uniqueTabTitle; padá na 4e4ec154.",
+  "gui": "e2e cad-w24r6-sa: text (2), záložka \"Příruba DN50 (2)\" jednoznačná, nabídka Ukázky → „Příruba DN50 (3)“."
+ },
+ {
+  "id": "VER4-live-L10",
+  "status": "opraveno",
+  "cause": "Nestabilita store.test.ts měla dvě příčiny v live/session.ts: (1) příchozí poslal žádost o stav („nd“) jen jednou při vstupu – zmizel-li zakladatel dřív, než odeslal poslední část snímku, stav nepřišel nikdy (test prošel jen při vítězném souběhu časovače 0 ms × podepisování částí, 3/12 pádů); (2) odešlý účastník zůstával v seznamu z „hi“ (helloPeers) až 20 s a opožděné „hi“ po přítomnosti ho do seznamu vrátilo – upravující za zakladatele nezačal ukládat, `C.peers().length === 1` čekalo náhodně dlouho.",
+  "fix": "live/session.ts: dokud příchozí nemá stav, žádost „nd“ se opakuje (askState v udržovacím intervalu po 2,4 s, ne během přicházejících částí snímku) a odchod účastníka z přítomnosti ji vyvolá hned; neúplný snímek se nepoužije (test hlídá). Odchod z přítomnosti smaže helloPeers a zapíše leftAt – „hi“ od účastníka, který přítomnost opustil, se 15 s (LIVE_ALIVE_MS) ignoruje, dokud se v přítomnosti znovu neobjeví; změna epochy leftAt vyčistí. Časové limity testů neměněny.",
+  "test": "src/cad/live/store-w24r6.test.ts (2 deterministické testy: zakladatel zmizí po 1. části snímku – dřív vždy pád na 20 s; opožděné „hi“ po přítomnosti – bez opravy [\"Eva\",\"Jana N\"]). Doloženo 20 běhů po sobě každého souboru zvlášť: store.test.ts 20/20 (8/8 testů, 41–43 s), store-w24r6.test.ts 20/20 (2/2) – 40/40 EXIT=0; celá složka src/cad/live/ v dávce sousedů.",
+  "gui": "Panel živé relace: odešlý účastník zmizí ze seznamu hned s přítomností, příchozí dostane stav od upravujícího i po zavření karty zakladatele (stejné jádro LiveSession jako GUI)."
+ },
+ {
+  "id": "REG4-3-3",
+  "status": "opraveno",
+  "cause": "Duplicita VER4-live-L10 – zakladatel zavře kartu uprostřed odesílání snímku: příchozí poslal žádost o stav jen jednou a odešlý účastník zůstával v seznamu (helloPeers / opožděné „hi“).",
+  "fix": "Stejná oprava jako VER4-live-L10 (live/session.ts: opakovaná žádost o stav + leftAt).",
+  "test": "Viz VER4-live-L10: src/cad/live/store-w24r6.test.ts „REG4-3-3: zakladatel zmizí uprostřed snímku …“ + 20/20 běhů store.test.ts.",
+  "gui": "Viz VER4-live-L10."
+ }
+]

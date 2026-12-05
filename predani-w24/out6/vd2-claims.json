@@ -1,0 +1,114 @@
+[
+ {
+  "id": "R4O1-5",
+  "status": "opraveno",
+  "cause": "plochy se sklonem úkosu (fixedTilt) šly do „nezkontrolováno: šikmé rovinné plochy“ – nezkontrolováno nedělá ✗ ani otevřený bod → list bez úhlu úkosu HOTOVO",
+  "fix": "dim-brep.ts: featureNames sbírá úkosy (vysunutí draftAngle, prvek Úkos); plochy s tímto sklonem = jedna položka „úhel úkosu 5° (Vysunutí 1 · F…)“ (kóta na kterékoli ploše úkosu); dim-angles.ts featureLines: plochy položky každá svou normálou (plochy jehlanu jsou vidět v různých pohledech); dokótovat doplní úhlovou kótu",
+  "test": "src/cad/w24r6/vd2-features.test.ts (R4O1-5 ×2, bez opravy padají); repro UK1 → velikosti 5/5, přední: 10 · 30 · 85°",
+  "gui": "e2e cad-w24r6-vd2 (ok): panel „Kontrola kót – co chybí“ ukazuje „úhel úkosu 5°“, „Doplnit vše“ vloží úhlovou kótu, 5/5 · 3/3"
+ },
+ {
+  "id": "R4O1-6",
+  "status": "opraveno",
+  "cause": "osa šikmo ke všem třem osám (složený úhel) šla do „nezkontrolováno“ → směr díry na listu neurčen a list HOTOVO",
+  "fix": "dim-complete.ts: díra se složeným úhlem má položky polohy výstupu osy (skrz: průsečík s obálkou, slepá: střed dna) na dvou osách výstupní plochy – spolu s polohou vstupu určují směr; dokótovat je doplní",
+  "test": "src/cad/w24r6/vd2-features.test.ts (R4O1-6 ×2, bez opravy padá); repro A9 → polohy 4/4, horní: 50 · 30 · 63,857 · 48,476",
+  "gui": "e2e cad-w24r6-vd2 (ok): „Co chybí“ ukazuje polohy výstupu osy X / Y, „Pomocný pohled“ + „Doplnit vše“ → 4/4 · 4/4"
+ },
+ {
+  "id": "REG4-2-2",
+  "status": "opraveno",
+  "cause": "malé rovinné plochy řezu drátu (konce, očka) braly R8 za šikmé roviny → položky úhlu a polohy, které nejde okótovat; normála se šumem 1e-6..1e-4 ve 3. složce dala „0° od osy “ (dim-angles práh 1e-6 × dim-brep 1e-4); oblouky polovičního očka chtěly R16 střed",
+  "fix": "dim-brep.ts: konce drátu pružiny (spring.*, plocha ≤ 2,5·d) nejsou položky – „nezkontrolováno: konce drátu pružiny … (tabulka pružiny)“; dim-angles.ts angNominal: práh 1e-4 a dvě největší složky; drawing.ts/kernel-ops.ts: meta springPart → pohled spring; drawing-centers.ts: oblouky pružiny R16 nekontroluje („nezkontrolováno: oblouky pružiny (očka, háky)“)",
+  "test": "src/cad/w24r6/vd2-features.test.ts (REG4-2-2 ×3 + kontrola klínu bez pružiny; bez opravy padají); repro x-spr2 → 3/3, PDF; x-vy038b → R16 bez ✗",
+  "gui": "e2e cad-w24r6-vd2 (ok): window.mncad – tažná pružina bez úhlů drátu, poloviční očko „nezkontrolováno: oblouky pružiny (očka, háky)“ bez ✗ R16"
+ },
+ {
+  "id": "RPL-67_pruzina_vykres",
+  "status": "opraveno",
+  "cause": "táž příčina jako REG4-2-2: řezy konců drátu tlačné pružiny (sklon = úhel stoupání 2,68°) braly R8 za šikmé roviny → ✗ dims-incomplete a odmítnutý export",
+  "fix": "oprava REG4-2-2 (konce drátu pružiny nejsou položky R8)",
+  "test": "src/cad/w24r6/vd2-features.test.ts (RPL-67_pruzina_vykres, bez opravy padá); repro spr67 → velikosti 3/3, polohy 0/0, bez úhlu",
+  "gui": "e2e cad-w24r6-vd2 (ok): window.mncad – tlačná pružina s broušenými konci bez úhlu / polohy šikmé plochy"
+ },
+ {
+  "id": "REG4-2-6",
+  "status": "opraveno",
+  "cause": "táž příčina jako R4O1-10: kuželová stěna prolisu (t=2, r=1,5 → kuželový zbytek 0,01 mm) brána jako sražení „2× 0,01×30°“, jeho popis se tlačil k rámu",
+  "fix": "oprava R4O1-10 (kužel souosý s prolisem není sražení) + Ø prolisu se páruje na prolisu, ne hodnotou (Ø10 lemu díry ho dřív splnil)",
+  "test": "src/cad/w24r6/vd2-features.test.ts (REG4-2-6, bez opravy padá); repro x-opp1-20 → bez ×30°, Překryvy 0, 11/11, 7/7",
+  "gui": "e2e cad-w24r6-vd2 (ok): „Co chybí“ u prolisu bez „×30°“; plech s prolisem a lemem po dokótování „Překryvy na listu: 0“"
+ },
+ {
+  "id": "REG4-2-7",
+  "status": "opraveno",
+  "cause": "patternArcs bral ≥8 oblouků téhož R za ozubení; kružnice zahloubení natočených kopií pole se rozpadly na dvě půlky se středy posunutými o 0,015 mm (viewArcs je nesjednotil) → 4 díry × 2 = 8 oblouků = falešné ozubení, středy děr se nekontrolovaly",
+  "fix": "drawing-centers.ts: viewArcs sjednocuje půlky s volnější shodou (3 ‰ R, ≥0,02 mm); patternArcs žádá ≥8 různých středů",
+  "test": "src/cad/w24r6/vd2-features.test.ts (REG4-2-7 ×2, bez opravy padá)",
+  "gui": "e2e cad-w24r6-vd2 (ok): window.mncad – příruba s polem děr se zahloubením bez „opakovaný profil“"
+ },
+ {
+  "id": "REG4-2-8",
+  "status": "opraveno",
+  "cause": "chamferCallout/viewOf braly jen první plochu skupiny sražení (hrana ∥ Y, bez předního pohledu) → ⚠ „není vidět jako úsečka“, ač pravý pohled ukazuje sražení hran ∥ X",
+  "fix": "dim-complete.ts chamferCallout + dim-brep.ts viewOf: projde všechny plochy (pak kužely) skupiny a vezme první s pohledem podél hrany",
+  "test": "src/cad/w24r6/vd2-features.test.ts (REG4-2-8, bez opravy padá); repro x-vyk48b → 4× 2×45° v pravém pohledu, 4/4",
+  "gui": "e2e cad-w24r6-vd2 (ok): window.mncad – sražení v pohledech horní + pravý „4× 2×45°“, 4/4"
+ },
+ {
+  "id": "R4O1-10",
+  "status": "opraveno",
+  "cause": "brepRequirements neznal prolis: kuželová stěna (30° k ose, krátká) padla do sražení „4× 0,25×30°“, osy a Ø prolisu nebyly položky → list bez kót prolisu HOTOVO",
+  "fix": "dim-brep.ts: featureNames sbírá prolisy (sheet.dimple Ø, hloubka), formAxes najde osy v tělese (kužel+anuloid bez válce, dno o hloubku od plochy plechu); položky Ø (geometricky na prolisu, počet kusů), hloubka, poloha osy na 2 osách; kužel prolisu není sražení. dim-complete.ts: párování Ø prolisu (form), návrh popisu „2× Ø12“ v pohledu podél osy",
+  "test": "src/cad/w24r6/vd2-features.test.ts (R4O1-10 ×2, bez opravy padá); repro b09 → velikosti 9/9, polohy 8/8, horní: 2× Ø12 · 105 · 25 · 55, bez 0,25×30°",
+  "gui": "e2e cad-w24r6-vd2 (ok): „Co chybí“ ukazuje Ø12 prolisu, „Doplnit vše“ → 9/9 · 8/8"
+ },
+ {
+  "id": "R4O1-11",
+  "status": "opraveno",
+  "cause": "Úhel šikmé plochy / kužele byl jen kótou úhlu; alternativní okótování délkami (rohy stopy, Ø a polohy konců kužele) se nepočítalo, úhel i délky současně se nehlásily; dokótovat přidával úhel před délkami.",
+  "fix": "dim-brep.ts: angAlt sady (rohy stopy roviny, konce kužele + položky Ø), dopočet v brepMatch (byLengths, kužel: úhel + jeden konec stačí); dim-complete.ts overdet; drawing-dimcheck.ts ⚠ R18b drawing.dim-chain-closed, fillDims řadí úhel s alternativou za délky.",
+  "test": "vd2-features.test.ts R4O1-11 (4 testy, bez opravy padají); upraveny M1-18, OPP1-20, úkos okna",
+  "gui": "e2e cad-w24r6-vd2 (ok): window.mncad – klín délkami úplný, úhel + výšky ⚠ R18b, kužel bez úhlu 6/6 · 4/4; e2e cad-w24r4-vr upraven (kužel) a prošel"
+ },
+ {
+  "id": "R4O1-12",
+  "status": "opraveno",
+  "cause": "a) drážka pro pero souměrná k ose hřídele neměla položku „osa souměrnosti“ (jen náboj) → ✗ poloha Y -4; b) dokótovat bral jako výchozí bod siluetu osazení Ø40, které v místě drážky není („16“ ve vzduchu); c) kontrola listu nepočítala text kóty přeťatý čarou / šipkou jiné kóty (jen text × text a text × hrany pohledu) → „Překryvy 0“",
+  "fix": "dim-brep.ts coaxPcdMatch a'): položka polohy prvku, jehož střed leží na ose obalového válce kolmé ke směru polohy = ok „osa souměrnosti“; hostFrom(): u rotačních dílů výchozí bod polohy (q.from) = povrchová přímka nejmenšího souosého válce, který prvek v jeho místě nese (Ø30 → 14); drawing-overlaps-dim.ts dimTextCrossings (tělo písma × čára / šipka cizí kóty podle jednotky u = dim:/gen:dim:) → nový druh překryvu text-dim „text kóty × čára jiné kóty“ v sheetOverlaps; OverlapProbe a clearDims (dokótovat / tolerance) ho počítají a kótu odsunou",
+  "test": "src/cad/w24r6/vd2-features.test.ts – R4O1-12 drážka souměrná (osa souměrnosti, bez kóty Y -4), mimo osu (14 od Ø30), detektor (geometrie textu, svislý text, šipka, gen:dim), hřídel s ruční „16“ → Překryvy ≥ 1 text kóty × čára, plech s prolisem → dokótovat bez přeťatých textů, Překryvy 0; bez opravy padají; drawing-rules-w24r4vr OPP1-20 b upraveno (záměrně)",
+  "gui": "e2e cad-w24r6-vd2 (ok): window.mncad – pero souměrně bez kóty od Ø40, mimo osu 14; `výkres stav` „Překryvy na listu: 1 (text kóty × čára jiné kóty 1)“; plech „Překryvy na listu: 0“"
+ },
+ {
+  "id": "R4O1-14",
+  "status": "opraveno",
+  "cause": "R8 u toroidní drážky znal jen polohu podél osy (OPP1-21); radiální poloha středu průřezu (R28 → Ø56) nebyla položka, dokótovat ji nedal a R16 chtěl polohu středu R3 vodorovně",
+  "fix": "dim-brep.ts: zápich se středem uvnitř / vně válce (ne na povrchu) má položku „poloha středu zápichu R3 – Ø56“ s návrhem délkové kóty „Ø56“ přes oba středy oblouků v podélném pohledu (konce kóty = středy → R16 určeno)",
+  "test": "src/cad/w24r6/vd2-features.test.ts (R4O1-14 ×3, bez opravy 2 padají); repro T2 → velikosti 6/6, polohy 3/3, R16 1/1, PDF",
+  "gui": "e2e cad-w24r6-vd2 (ok): „Co chybí“ ukazuje „poloha středu zápichu R3 – Ø56“, „Doplnit vše“ → 6/6 · 3/3, R16 1/1"
+ },
+ {
+  "id": "R4O1-16",
+  "status": "opraveno",
+  "cause": "Chytré kóty (extrudeDims) i návrhy doplnění (suggestDim – dokótovat bez Chytrých kót, GUI „Doplnit vše“) braly první pohled podél normály / osy (horní) bez ohledu na viditelnost → kapsa zespodu kótovaná na čárkovaných hranách horního pohledu, v GUI 4× R5 nešlo doplnit; ↧8 + 8 v předním; kóta na skryté hraně se nehlásila",
+  "fix": "drawing-dims.ts outlineVisible(): Chytré kóty v pohledu, kde je obrys skici vidět; dim-complete.ts suggestDim: R / Ø v pohledu podél osy s viditelnou kružnicí (arcSeen), délková kóta, jejíž konec na prvku je čárkovaný, do protilehlého pohledu, kde je vidět (seenAt) – CheckView nese hrany pohledu; drawing-dimcheck.ts hiddenDims(): kóta na skryté hraně, která je v protilehlém pohledu (d·d' = −1) viditelná → r.hidden + ⚠ „kóta aN na skryté (čárkované) hraně v pohledu horní – v pohledu spodní je hrana viditelná, kótujte tam (výkres smazat aN a výkres dokótovat)“ (otevřený bod → PRACOVNÍ); bez pohledu spodní bez ⚠ (výjimka návodu)",
+  "test": "src/cad/w24r6/vd2-features.test.ts R4O1-16 ×4 (Chytré kóty + dokótovat: kapsa jen ve spodním pohledu, hloubka jednou; `kótovat nic` + dokótovat: polohy a 4× R5 ve spodním, R8 úplná; ⚠ ruční kóta na čárkované hraně; bez spodního pohledu bez ⚠) – bez opravy padají; b06 reprodukce: „spodní: 20 · 30 · 30 · 50 · ↧8 · 4× R5 · 120 · 80 / přední: 20“",
+  "gui": "e2e cad-w24r6-vd2 (ok): „Doplnit vše“ kótuje kapsu a 4× R5 ve spodním pohledu (R5 horní 0), 4/4 · 3/3; ⚠ kóta na skryté hraně ve `výkres stav`, bez spodního pohledu bez ⚠"
+ },
+ {
+  "id": "R4O1-20",
+  "status": "opraveno",
+  "cause": "topologie pro výběr pravidlem filtrovala plochy na aktivní těleso, ale „plocha +X“ porovnávala s obálkou CELÉHO dílu (obě desky) → čelo desky A v x = 0 není na obálce (x = 102) → ⚠ select.fallback „použita nejkrajnější“",
+  "fix": "kernel-ops.ts topology vrací activeBbox (obálka ploch aktivního tělesa) u dílu s více tělesy; run-doc.ts topology() a agent-edit.ts (pravidla při úpravě prvku) berou u více těles obálku aktivního tělesa; návod: věta o pravidle strany u více těles",
+  "test": "src/cad/w24r6/vd2-features.test.ts R4O1-20 ×2: příklad tupého svaru V přímo z AGENT_GUIDE bez ⚠ a s plochou F (normála +X, x = 0); skořepina otevřít +X u tělesa 1 i 2 bez ⚠ – bez opravy padají; SV2 reprodukce: ℹ „1 ploch podle pravidla +x“, ⚠ select.fallback zmizel",
+  "gui": "e2e cad-w24r6-vd2 (ok): window.mncad – tupý svar V z návodu bez ⚠ select.fallback, 1 plocha; skořepina +X tělesa 1 bez ⚠"
+ },
+ {
+  "id": "R4O1-21",
+  "status": "opraveno",
+  "cause": "návod neměl postup kótování úkosu (jen „nezkontrolováno“), díry se složeným úhlem, drážky pro pero na hřídeli, alternativy úhel × délky; pravidlo „nikdy na skryté hraně“ odporovalo chování dokótovat (b06)",
+  "fix": "agent-guide.ts (+ schema-pro-ai.md): úkos = položka „úhel úkosu“ (úhlová kóta + rozměr u základny); složený úhel = poloha výstupu osy ve dvou osách, Ø v pomocném pohledu / řezu, úhly jen v závorce; pero na hřídeli – šířka souměrně k ose (osa souměrnosti), t1 / d − t1, mimo osu od povrchové přímky v místě drážky; úhel klínu / kužele určený délkami + R18b ⚠; Chytré kóty / dokótovat kótují v pohledu s viditelným obrysem + ⚠ kóta na skryté hraně; pravidlo strany u více těles",
+  "test": "src/cad/w24r6/vd2-features.test.ts R4O1-21 (návod obsahuje postupy, nemá rozpor) – bez úpravy návodu padá",
+  "gui": "e2e cad-w24r6-vd2 (ok): schema-pro-ai.md ze serveru obsahuje úkos, úhel určený délkami, pero, skryté hrany, pravidlo strany u více těles"
+ }
+]

@@ -1,0 +1,254 @@
+[
+ {
+  "head": "d52cf5f4ad97f6003ba388142fea89c196719e23",
+  "items": [
+   {
+    "id": "R4O2-10",
+    "status": "opraveno",
+    "cause": "Skicář tiše opravoval neplatný vstup: počet kusů pole přes Math.max(2, round) a Měřítko s k ≤ 1e-6 tiše nic neudělalo, zatímco text dával ✗.",
+    "fix": "Společné kontroly patternCountError / scaleFactorError v sketch-ops.ts platí pro text i skicář. AskBox má check: hláška je přímo u pole (data-ask-error) a dialog zůstává otevřený. Změnit měřítko s k ≤ 0 = hláška.",
+    "test": "src/cad/w24r6/tc2.test.ts (R4O2-10/11); bez opravy padá",
+    "gui": "e2e cad-w24r6-tc2 R4O2-10: k = 0 → hláška, entity beze změny"
+   },
+   {
+    "id": "R4O2-11",
+    "status": "opraveno",
+    "cause": "Pole skici nemělo horní mez (99999 kusů), kopírovat má 1–500.",
+    "fix": "Mez 2–500 kusů v jednom směru a nejvýš 5000 celkem pro lineární pole, kruhové pole i mřížku. Platí stejně pro text i skicář. Doplněn návod a tahák.",
+    "test": "src/cad/w24r6/tc2.test.ts (1, 2,5, 99999, mřížka, kruhové 501)",
+    "gui": "e2e: Lineární pole 1 / 2,5 / 600 = hláška u pole, 3 ks projdou; Kruhové pole 1 = hláška, 4 → dotaz na rozsah"
+   },
+   {
+    "id": "R4O2-12",
+    "status": "opraveno",
+    "cause": "Rejstřík synonym nápovědy neměl skupinu režim ↔ mode/modes ↔ Modus/Modi, takže EN/DE dotaz 2d režimy nenašel.",
+    "fix": "help/glossary.ts: přidána skupina [režim, režimy, mode, modes, modus, modi, betriebsart, dsettings].",
+    "test": "src/cad/w24r6/tc2-help.test.ts (cs/en/de)",
+    "gui": "stejné hledání (help/search.ts) i v aplikaci"
+   },
+   {
+    "id": "R4O2-13",
+    "status": "opraveno",
+    "cause": "Závěrečné opEnd(null, \"build\") nepředávalo cur, takže live-run poslal stav záložky z doby před během (změna vrácena, „odesláno změn 3“). Práce mimo sdílenou záložku se tiše ztratila.",
+    "fix": "run.ts předává cur i u závěrečné stavby. live-run.ts při připojení uloží snímek záložek a finish() dá ⚠ live.local-only se jmény záložek mimo relaci. Doplněn návod.",
+    "test": "src/cad/w24r6/tc2-live.test.ts (3 testy; bez opravy padají všechny)",
+    "gui": "jen CLI --live"
+   },
+   {
+    "id": "R4O2-14",
+    "status": "opraveno",
+    "cause": "Dělicí rovinu, vyhazovače a chlazení počítal jen hostitel aplikace, takže v CLI dávaly ✗ host.app-only. Stejně analýza zebra / vyp.",
+    "fix": "Nový sdílený modul mold-step.ts (moldBody + moldStep) používá aplikace i engine (CLI/HTTP/JSON). Řez, zebra a vypnutí map jsou v CLI jen ℹ ui.no-view. Doplněn návod.",
+    "test": "tc2.test.ts (zebra/vyp ℹ), tc2-kernel.test.ts (výpočet nad jádrem), engine/run.test.ts „bez aplikace“",
+    "gui": "e2e: dělicí rovina s řezem zobrazen, 6 děr vyhazovačů, záložka Sestava – …"
+   },
+   {
+    "id": "R4O2-15",
+    "status": "opraveno",
+    "cause": "`2d export svg|png|pdf` hlásil jen „export: dxf nebo dwg“ bez rady.",
+    "fix": "draft/io/index.ts: ✗ s radou „2d tisk svg|png“ / „2d tisk“, doplněn řádek v návodu. MAPA 2DV-006 je zastaralá a je zapsaná v notes.",
+    "test": "src/cad/w24r6/tc2.test.ts (R4O2-15)",
+    "gui": "stejná cesta v konzoli aplikace"
+   },
+   {
+    "id": "R4O2-16",
+    "status": "opraveno",
+    "cause": "Díl se jmenoval „X (zrcadlový)“, ale komponenta „X (zrcadlový díl)“, takže rada z kusovníku nešla provést.",
+    "fix": "Díl i komponenta mají jedno jméno „X (zrcadlový díl)“ (assembly.ts).",
+    "test": "tc2-kernel.test.ts (R4O2-16); nq-asm-mirror.test.ts upraven záměrně",
+    "gui": "e2e: sestava komponenta \"… (zrcadlový díl)\" v 60 10 10 ✓"
+   },
+   {
+    "id": "R4O2-17",
+    "status": "není chyba",
+    "cause": "Textová cesta existuje (nastavení přichytávat k mřížce ne / kvalita sítě jemná / potvrzovat mazání ne / ptát se ne / razítko kompaktní). Zastaralé jsou jen řádky MAPA SETS-001, SETV-010, SETG-013, SETF-001 a SETD-012, které se nesmí měnit.",
+    "fix": "Návod má jednoznačný odstavec „Volby z okna Nastavení podle popisku“. Rozpor s MAPA je v notes.",
+    "test": "tc2.test.ts (R4O2-17), w24r4/n-settings.test.ts",
+    "gui": "e2e: snapGrid=false (bylo true)"
+   },
+   {
+    "id": "VER4-ux-U6",
+    "status": "opraveno",
+    "cause": "Pole spacing (i spacing2) znamená rozteč nebo celkovou délku podle přepínače, ale přepnutí hodnotu nepřevádělo (5 ks: 20 → celková 20).",
+    "fix": "pattern-spacing.ts spacingModePatch převádí v·(n−1) ↔ v/(n−1) včetně mřížky; volá ho pattern-form.tsx.",
+    "test": "tc2.test.ts (VER4-ux-U6 / REG4-3-4, polohy kusů beze změny)",
+    "gui": "e2e: Rozteč 20 → Celková délka 80 → zpět 20; uložený prvek má total 80"
+   },
+   {
+    "id": "REG4-3-4",
+    "status": "opraveno",
+    "cause": "Duplicita VER4-ux-U6.",
+    "fix": "Jedna oprava, viz VER4-ux-U6.",
+    "test": "tc2.test.ts (VER4-ux-U6 / REG4-3-4)",
+    "gui": "e2e U6"
+   },
+   {
+    "id": "RPL-N-SKICA-STAV",
+    "status": "opraveno",
+    "cause": "Parser hlavičky skici zahodil neznámé slovo, takže `skica stav` založil prázdnou Skica 2.",
+    "fix": "`skica stav` (sketch status / skizze status) vypíše stav a nic nezakládá. Jiné neznámé slovo = ✗ parse.error s návodem. Doplněno do AGENT_COMMANDS, návodu a taháku.",
+    "test": "tc2.test.ts (rozbor i běh)",
+    "gui": "e2e SKICA-STAV: 1 skica, „skica blbost“ = ✗"
+   },
+   {
+    "id": "RPL-05_telesa",
+    "status": "opraveno",
+    "cause": "(a) Číslo tělesa se četlo jako název. (b) Zaplněná díra po zrcadlení celého tělesa se hlásila jen nejasným ⚠ check.hole-missing. (c) Hrany B-spline (zkrut) neměly střed ani směr, takže pravidlo hran nic nenašlo.",
+    "fix": "(a) bodyRef: N. těleso v pořadí vzniku, ℹ body.by-number, mimo rozsah ✗ se seznamem s čísly. (b) ⚠ přímo u zrcadlení s radou adv.mirrorFeatures. (c) kernel-ops.ts doplňuje střed a směr hran B-spline.",
+    "test": "tc2-kernel.test.ts (05_telesa a, b, c nad jádrem)",
+    "gui": "stejný engine v aplikaci; zlatý snímek 06-bodies upraven záměrně"
+   },
+   {
+    "id": "RPL-68_prurez_cv",
+    "status": "opraveno",
+    "cause": "Sražení s úhlem bralo referenční plochu jen jako číslo F.",
+    "fix": "agent-gaps.ts + ops/select.ts: referenční plocha i pravidlem. Musí vyhovět právě jedna plocha, jinak ✗ s kandidáty. Protokol uvede použitou F.",
+    "test": "tc2-kernel.test.ts (RPL-68)",
+    "gui": "stejný engine v aplikaci"
+   },
+   {
+    "id": "RPL-PA_08",
+    "status": "opraveno",
+    "cause": "Hláška se skládala jako „Odkazovaná {0}“ bez ohledu na rod.",
+    "fix": "ref-resolve.ts skládá celé věty podle druhu entity („Odkazovaný vrchol … vyberte ho znovu“).",
+    "test": "tc2-kernel.test.ts (RPL-PA_08)",
+    "gui": "stejná hláška u prvku v aplikaci"
+   },
+   {
+    "id": "RPL-SK_01",
+    "status": "opraveno",
+    "cause": "Hlavní díl jen se skicou končil ✗ build.failed „model nemá těleso“ a rc=1.",
+    "fix": "isSketchOnly (run-summary.ts): díl jen se skicou není chyba stavby. job.ts zapíše .mncad a dá ⚠ out.no-body (✗ jen při výslovném --formats step). Doplněn návod.",
+    "test": "tc2.test.ts (RPL-SK_01 / REG4-1-3); runs.test.ts upraven záměrně",
+    "gui": "aplikace používá stejné runSummaries"
+   },
+   {
+    "id": "REG4-1-3",
+    "status": "opraveno",
+    "cause": "Duplicita RPL-SK_01 (x4: poslední díl jen se skicou → ✗).",
+    "fix": "Jedna oprava, viz RPL-SK_01. Přehrání x4 dává ⚠ out.no-body, .mncad a rc=0.",
+    "test": "tc2.test.ts (RPL-SK_01 / REG4-1-3)",
+    "gui": "viz RPL-SK_01"
+   }
+  ],
+  "notes": "Commit d52cf5f4 is on a detached HEAD in the worktree w24r6-tc2 and has not been pushed. All 16 rows are closed: 15 as opraveno and R4O2-17 as není chyba. Duplicates share one fix: REG4-3-4 with VER4-ux-U6, and REG4-1-3 with RPL-SK_01.\n\nChecks:\n- Heavy tsc: rc=0.\n- eslint on the 38 changed files: rc=0.\n- i18n --check: rc=0.\n- vitest:\n  - w24r6/*: 24 tests pass. Without the fixes, 15 tests in tc2/tc2-kernel fail, and all 3 in tc2-live.\n  - Neighbouring tests, in two heavy runs: 42 files / 753 tests and 37 files / 686 tests, all green after fixes.\n  - The corpus parity test is green, with two golden snapshots changed on purpose:\n    - 06-bodies, line 9: the body list now carries numbers.\n    - 44-help-search: the cheat sheet line now includes `skica stav`, bytes 5062 → 5078.\n- e2e cad-w24r6-tc2 on the production build: 21 ok, 0 FAIL.\n  - Port 3786 was taken by `php -S` from track tc1, so the server ran on 3796.\n  - The server was stopped and .next deleted afterwards.\n\nTests changed on purpose:\n- w24r4/nq-asm-mirror: expects „Pouzdro (zrcadlový díl)“.\n- engine/runs.test: a main part with only a sketch no longer gives build.failed.\n- engine/run.test „bez aplikace“: now uses zebra + barva plochy, because dělicí rovina works in CLI now.\n\nMAPA_ROZHRANI was not changed. Rows that no longer match the code:\n- SETS-001, SETV-010, SETG-013, SETF-001, SETD-012: the text path exists but is missing from the map.\n- 2DV-006: the text path is `2d tisk svg`, not `2d export`.\n- NFU-07, NFC-03, NFE-02: these now work in CLI.\n\nInterplay risks:\n- tc1 shares agent.ts, agent-guide.ts, the cheat sheet and i18n. Only lines were added there. After merging, regenerate the docs and i18n, and recheck the 5120 B cheat sheet limit and the bytes value in golden 44.\n- The header word check for `skica`: any new header word must be added to its exceptions.\n- B-spline edges now have a centre and direction, so edge rules may select more edges than before.\n- A sketch-only part now gives ⚠ out.no-body instead of ✗.\n- `chlazení … díl` on a low part placing channels outside it is existing behaviour, not a regression.\n\nOutput files:\n- Claims: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/tc2-claims.json\n- Notes: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/tc2-notes.md"
+ },
+ {
+  "head": "a0cd60049bd348c5728c9d8e8585fa2b52bce95a",
+  "items": [
+   {
+    "id": "R4O2-1",
+    "status": "opraveno",
+    "cause": "parseSketchToolLine běží před zápisem plochy a řádek `prodloužit e1 5` (malé e) si přivlastnil – ✗ s nápovědou nástroje skici; E1 dávalo ✓, e1 ✗ bez rady.",
+    "fix": "agent-sketch-tools.ts: když má řádek s malým e tvar prodloužení plochy (číslo, G0–G2, délka, další E/e), vrátí ✗ „malé e1 je entita skici … hrana plochy se píše velkým E – prodloužit E1 5 [G1|G2]“ (CS/EN/DE). Samotné `prodloužit e1` radí oba zápisy.",
+    "test": "src/cad/w24r6/tc1-text.test.ts (4 testy pro R4O2-1, bez opravy padají). CLI s2: L4 ✓ E1; L5, L7, L8 ✗ s oběma zápisy; L6 rada nástroje skici + E1.",
+    "gui": "e2e cad-w24r6-tc1 R4O2-1 (window.mncad.run): ok"
+   },
+   {
+    "id": "R4O2-2",
+    "status": "opraveno",
+    "cause": "Export skriptu porovnával razítko a promítání prvního listu s Nastavením exportujícího. Shodné hodnoty nezapsal, takže je čtenář doplnil ze svého Nastavení (ISO 2768-mK, Ra 3,2) a vyšel jiný list i jiný verdikt.",
+    "fix": "doc-script-sheet.ts / doc-script.ts: první list vždy zapíše šablonu, kreslil, drsnost, nepředepsané, hrany a promítání E|A. Před revize bez autora zapíše kreslil listu. Zbývá: pojmenovaná výchozí šablona hlavičky čtenáře se neneutralizuje (viz notes).",
+    "test": "Nový test tc1-script-settings.test.ts (5 testů, bez opravy padají). U doc-script-export(.roundtrip), doc-script a agent-gears jsem záměrně upravil jen očekávaný text. CLI s3: skript obsahuje `výkres A2 promítání A` a razítko s nepředepsané=\"ISO 2768-f\". Přehrání s3r s výchozím Nastavením dá ISO 2768-f, promítání A, kreslil Tester a stejný verdikt.",
+    "gui": "e2e R4O2-2: window.mncad.script() – razítko nese tolerance, drsnost, hrany i promítání z Nastavení: ok"
+   },
+   {
+    "id": "R4O2-3",
+    "status": "opraveno",
+    "cause": "Návod sliboval JSON řádek {\"cmd\": \"…\"}, ale rozbor ho bral jako prvek: „Prvek 1: neznámý typ „““.",
+    "fix": "agent.ts cmdJsonLine: objekt s jediným textovým klíčem cmd se zpracuje jako tentýž textový řádek se svým číslem řádku. Víc řádků v cmd = ✗. JSON bez type dostane radu.",
+    "test": "tc1-text.test.ts (3 testy pro R4O2-3). CLI s4: L3–L6 ✓ jako text, MNCAD OK.",
+    "gui": "e2e R4O2-3: ok"
+   },
+   {
+    "id": "R4O2-4",
+    "status": "opraveno",
+    "cause": "asm-weld.ts parseOpts nekontroloval metodu, přijal velikost a0 a úhel kontroloval jen na ≥ 0 – jiná pravidla než u svaru dílu.",
+    "fix": "aaefbdc8: `sestava svar` kontroluje metodu podle ISO 4063, velikost > 0, úhel 0 až < 180°, délku, počet a typ velikosti stejnými texty jako svar dílu.",
+    "test": "tc1-weld.test.ts. CLI s5: L12 až L17 ✗ (a0, délka −5, počet 0, metoda 99999, úhel 400). CLI s8: metoda abc ✗.",
+    "gui": "e2e R4O2-456: metoda 99999 ✗: ok"
+   },
+   {
+    "id": "R4O2-5",
+    "status": "opraveno",
+    "cause": "Dokument v JSON nebo souboru obešel kontroly textu – svary se při načtení nepřepočítaly a výstup byl HOTOVO.",
+    "fix": "aaefbdc8: po načtení se přepočtou pravidla svaru. Každý vadný svar dá ⚠ asm.weld-invalid a welds.bad v kontrole sestavy, otevřený bod přepne výstup na PRACOVNÍ.",
+    "test": "tc1-weld.test.ts. CLI s7 (podvržený dokument): 2× ⚠ asm.weld-invalid, drawing.output-working PRACOVNÍ místo HOTOVO.",
+    "gui": "window.mncad.exportDrawing a stav výkresu berou tytéž body (drawing-openpoints.ts)"
+   },
+   {
+    "id": "R4O2-6",
+    "status": "opraveno",
+    "cause": "Dotyk svaru se kontroloval jen při vytvoření; po přesunu komponenty zůstal svar platný a výstup HOTOVO.",
+    "fix": "Dotyk se počítá při každé kontrole (sestava svary, kontrola sestava, výstup výkresu). GUI předává cad.clearance přes weldClearance (cad-app.tsx, jen přidaný řádek).",
+    "test": "tc1-weld.test.ts. CLI s8: po přesunu ⚠ „se nedotýkají – vzdálenost ≥ 140 mm“, výstup PRACOVNÍ.",
+    "gui": "e2e R4O2-456: ⚠ v sestava svary, exportDrawing ve stavu „pracovní“ s bodem „se nedotýkají“: ok"
+   },
+   {
+    "id": "R4O2-7",
+    "status": "opraveno",
+    "cause": "importSettings a cleanGridStep tiše opravily gridStep −5 na 0 a převzaly vyhrazené nebo kolizní zkratky.",
+    "fix": "agent-settings.ts importSettingsChecked: každá hodnota prochází stejnou kontrolou jako `nastavení <klíč>` a `nastavení zkratka`. Při nálezu ✗ s výčtem a nic se nezmění. Okno Nastavení ▸ Import používá totéž.",
+    "test": "tc1-settings.test.ts (bez opravy padají). CLI s12: ✗ „3 neplatných hodnot – nic se nezměnilo“, gridStep zůstal 7, zkratky výchozí.",
+    "gui": "e2e R4O2-7 (Ctrl+, ▸ Import): hláška s výčtem, po OK beze změny; platný soubor se načte: ok"
+   },
+   {
+    "id": "R4O2-8",
+    "status": "opraveno",
+    "cause": "V CLI a HTTP bez okna dávaly zobraz/uchopení jen ℹ ui.no-view – Nastavení se nezměnilo a `uchopení` nevypsalo stav.",
+    "fix": "engine/ops/settings.ts a api.ts: příkazy zapíší tentýž klíč jako `nastavení` (ortho, bg, mouse, snapGrid, autoConstraints) se stejným ✓ a platí do konce běhu. `uchopení` bez hodnoty vypíše stav. Aplikace beze změny.",
+    "test": "tc1-settings.test.ts. CLI s11: ✓ zápisy klíčů.",
+    "gui": "e2e R4O2-8 (aplikace): ok"
+   },
+   {
+    "id": "R4O2-9",
+    "status": "opraveno",
+    "cause": "`nastavení kreslil \"\"` se bral jako výpis klíče.",
+    "fix": "Prázdná hodnota v uvozovkách vyprázdní textový klíč; bez hodnoty dál výpis.",
+    "test": "tc1-settings.test.ts. CLI s3 L21: ✓ author = — (bylo Tester).",
+    "gui": "e2e R4O2-9: ok"
+   },
+   {
+    "id": "VER4-b-2DSH-012",
+    "status": "opraveno",
+    "cause": "`odkaz zpráva` psal text jen do e.console (out.ts), který CLI a HTTP zahazují.",
+    "fix": "883dedaf: výpis L<n> link act=message s adresou a celým textem zprávy v krátkém i --full protokolu a v JSON.",
+    "test": "share-cli-w24r6.test.ts. CLI proti místnímu store (127.0.0.1:3786/cad/share/): text zprávy je v --full i --json.",
+    "gui": "aplikace beze změny"
+   },
+   {
+    "id": "VER4-b-2DSH-017",
+    "status": "opraveno",
+    "cause": "Adresa wa.me se psala jen do e.console.",
+    "fix": "883dedaf: výpis act=whatsapp s adresou https://wa.me/?text=… v protokolu i JSON.",
+    "test": "share-cli-w24r6.test.ts. CLI shf2/shj2 proti místnímu store: wa.me je ve výstupu.",
+    "gui": "aplikace beze změny"
+   },
+   {
+    "id": "VER4-b-2DSH-018",
+    "status": "opraveno",
+    "cause": "Adresa mailto se psala jen do e.console.",
+    "fix": "883dedaf: výpis act=email s adresou mailto:?subject=…&body=… v protokolu i JSON.",
+    "test": "share-cli-w24r6.test.ts. CLI shf2/shj2: mailto je ve výstupu.",
+    "gui": "aplikace beze změny"
+   },
+   {
+    "id": "REG4-3-1",
+    "status": "opraveno",
+    "cause": "Stejná příčina jako 2DSH-012/017/018 (out.ts jen e.console).",
+    "fix": "883dedaf: odkaz kopírovat/zpráva/whatsapp/e-mail dávají L<n> link act=copy|message|whatsapp|email.",
+    "test": "share-cli-w24r6.test.ts. CLI s-share.txt --full/--json proti místnímu php store: všechny 4 act s adresou nebo textem, krátký odkaz 127.0.0.1:3786/s#…, MNCAD OK.",
+    "gui": "aplikace beze změny"
+   },
+   {
+    "id": "RPL-2D-DIMLWD-NUM",
+    "status": "opraveno",
+    "cause": "Kótovací styl přijal libovolné číslo a export DXF zapsal −2/−1 jako 0 – tichá ztráta.",
+    "fix": "Nový draft/lineweight.ts: DIMLWD/DIMLWE mají stejné pravidlo jako tloušťka entity a hladiny (0–2,11 mm, ByLayer/ByBlock/Default, kódy −1/−2/−3); jiná hodnota = ✗. to-cad.ts cadLw převede uložené kódy do DXF.",
+    "test": "draft-w24r6-tc1.test.ts (4 testy, bez opravy padají). CLI f_2d2: ✓ DIMLWD=ByBlock DIMLWE=ByLayer; DXF ISO-25 má 371=−2, 372=−1.",
+    "gui": "e2e DIMLWD (-2 → ByBlock, -5 → ✗): ok"
+   }
+  ],
+  "notes": "Opraveno všech 14 řádků. HEAD a0cd6004, odpojená HEAD, nepushováno. Podrobnosti: /tmp/claude-0/-home-user-Mnastrojarna-center/44f60c59-94c0-5e2a-b8ba-b2db005ec964/scratchpad/w24/out6/tc1-notes.md, záznamy: …/w24/out6/tc1-claims.json.\n\nVýsledky kontrol:\n- tsc: exit 0.\n- eslint: 0 chyb, 3 varování existující už na základu.\n- i18n --check: en/de chybí 0.\n- e2e cad-w24r6-tc1: 16 ok, 0 FAIL. Server zastaven, .next smazán.\n- Testy s jádrem a parita: zlaté snímky korpusu nezměněny, parity.test zelený.\n\nZáměrně upravená očekávání testů (R4O2-2, první list ve skriptu vždy nese pole razítka z Nastavení a promítání):\n- doc-script-export.test, doc-script.test, agent-gears.test;\n- doc-script-export.roundtrip (kontrola 1 a 10).\n\nOprava e2e skriptu: první běh dal 2 FAIL, ale chyba byla ve skriptu e2e, ne v aplikaci. Skript bral jako vstup Importu poslední file input na stránce, hledal hlášku v [data-ask-body] a spoléhal na holé `výkres`, které v aplikaci jen otevře záložku. Opraveno v a0cd6004.\n\nÚklid serverů:\n- V all.sh se neukončil server na 3785 (pkill nenašel next-server). Zastavil jsem ho cíleně podle cwd.\n- php store na 3786 je zastaven.\n\nPozor pro brief: `--share-store …/cad/share/store.php` vrací 404, protože store.php je jen logika a zavaděč je index.php. CLI pak použije dlouhý odkaz. Funkční místní adresa je `http://127.0.0.1:3786/cad/share/`. Na produkci se nic nenahrálo.\n\nZbývá: výchozí pojmenovaná šablona hlavičky čtenáře (titleTemplateDefault) se při čtení skriptu na nový list použije dál.\n\nRiziko souhry s tc2: agent.ts (řádek {\"cmd\"} je náhrada řádku ještě před rozborem hlavičky) a agent-guide.ts / schema-pro-ai.md. Po sloučení přegenerovat cad-docs-text.mjs."
+ }
+]

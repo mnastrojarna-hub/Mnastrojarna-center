@@ -1,0 +1,130 @@
+[
+ {
+  "id": "R4O2-10",
+  "status": "opraveno",
+  "cause": "Skicář tiše opravoval neplatný vstup: počet kusů pole Math.max(2, Math.round(v)), nástroj Měřítko při k ≤ 1e-6 tiše nic neudělal; text přitom dával ✗.",
+  "fix": "Společné kontroly sketch-ops.ts patternCountError / scaleFactorError pro text (agent-sketch-tools.ts) i skicář (sketcher.tsx): AskBox má check – chyba přímo u pole (data-ask-error), dialog zůstává; Změnit měřítko s k ≤ 0 = hláška „měřítko musí být kladné (zadáno …)“.",
+  "test": "src/cad/w24r6/tc2.test.ts (R4O2-10 / R4O2-11, 2 testy; bez opravy padají)",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs R4O2-10 (k = 0 → hláška, entity beze změny)"
+ },
+ {
+  "id": "R4O2-11",
+  "status": "opraveno",
+  "cause": "Pole skici nemělo horní mez (pole e3 99999 → 99998 entit), kopírovat má 1–500.",
+  "fix": "Mez 2–500 kusů v jednom směru a nejvýš 5000 celkem (SKETCH_PATTERN_MAX / _TOTAL_MAX) pro lineární, kruhové i mřížku – text i nástroje skicáře stejně; návod a tahák (tabulka skici).",
+  "test": "src/cad/w24r6/tc2.test.ts (pole e1 1 | 2,5 | 99999, mřížka nad mez, kruhové 501)",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs R4O2-11 (Lineární pole 1 / 2,5 / 600 = hláška u pole, 3 ks projdou; Kruhové pole 1 = hláška, 4 → dotaz na rozsah)"
+ },
+ {
+  "id": "R4O2-12",
+  "status": "opraveno",
+  "cause": "Rejstřík synonym nápovědy (help/glossary.ts) neměl skupinu režim ↔ mode/modes ↔ Modus/Modi – EN/DE dotaz „2d modes / 2d modi“ nenašel `2d režimy · dsettings`.",
+  "fix": "help/glossary.ts: skupina synonym [režim, režimy, režimů, mode, modes, modus, modi, betriebsart, dsettings] – `help search 2d modes` i `hilfe suchen 2d modi` dají 2d režimy mezi prvními výsledky (jako česky).",
+  "test": "src/cad/w24r6/tc2-help.test.ts (3 testy cs/en/de)",
+  "gui": "text i GUI používají stejné hledání (help/search.ts) – nápověda F1 v aplikaci"
+ },
+ {
+  "id": "R4O2-13",
+  "status": "opraveno",
+  "cause": "engine/run.ts volal závěrečné hooks.opEnd(null, \"build\") bez cur – cli/live-run.ts sync() vzal ws.docOf(key) před flush() a poslal stav záložky PŘED během (hostitel viděl změnu vrácenou, „odesláno změn 3“ za jednu změnu); práce mimo sdílenou záložku zůstala tiše lokálně.",
+  "fix": "run.ts předává cur (rozpracovaný dokument a aktivní záložku) i u závěrečné stavby; live-run.ts si při připojení zapamatuje stav záložek a finish() dá ⚠ live.local-only se jmény záložek, které běh změnil / založil mimo sdílenou (nový díl, ukázka, JSON dokument v nové záložce); návod: jedna změna = jedno odeslání.",
+  "test": "src/cad/w24r6/tc2-live.test.ts (3 testy, stabilní při 3 bězích; bez opravy padají všechny 3)",
+  "gui": "jen CLI `mncad run --live` (aplikace sdílí relaci přímo, ne přes tento hák)"
+ },
+ {
+  "id": "R4O2-14",
+  "status": "opraveno",
+  "cause": "Formařské nástroje (dělicí rovina, vyhazovače, chlazení) počítal jen hostitel aplikace; engine bez aplikace dal ✗ host.app-only, stejně `analýza zebra|vyp` – ač je návod vede jako textové příkazy.",
+  "fix": "Nový sdílený modul src/cad/mold-step.ts (moldBody + moldStep) volá aplikace (agent-api-host.ts) i engine (engine/ops/api.ts – CLI, HTTP, JSON): výpočet ✓ všude, díry / sestava stejně; 3D účinky (řez dělicí rovinou, zebra, vypnutí map) v CLI ℹ ui.no-view; návod doplněn.",
+  "test": "src/cad/w24r6/tc2.test.ts (analýza zebra/vyp = ℹ), src/cad/w24r6/tc2-kernel.test.ts (dělicí rovina / vyhazovače díry / chlazení sestava nad jádrem), engine/run.test.ts „bez aplikace“",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs R4O2-14 (aplikace: řez zobrazen, díry vyhazovačů, záložka Sestava – …)"
+ },
+ {
+  "id": "R4O2-15",
+  "status": "opraveno",
+  "cause": "`2d export svg|png|pdf` dal jen „export: dxf nebo dwg“ bez rady; SVG/PNG/PDF výkresu zapisuje `2d tisk`.",
+  "fix": "draft/io/index.ts: `2d export svg|png|pdf` = ✗ „export: SVG výkresu zapisuje tisk – 2d tisk svg (export umí jen DXF a DWG)“, jiný formát = ✗ s radou „SVG, PNG a PDF výkresu: 2d tisk svg | png | pdf“; řádek v návodu (tabulka 2D). MAPA 2DV-006 nelze měnit – rozpor zapsán v notes.",
+  "test": "src/cad/w24r6/tc2.test.ts (R4O2-15)",
+  "gui": "text = stejná cesta v konzoli aplikace"
+ },
+ {
+  "id": "R4O2-16",
+  "status": "opraveno",
+  "cause": "assembly.ts pojmenoval díl „X (zrcadlový)“ a komponentu „X (zrcadlový díl)“ – kusovník radil jméno, které `sestava komponenta` nepřijala.",
+  "fix": "Jedno jméno „X (zrcadlový díl)“ pro díl i komponentu (kusovník, hlášky, záložka); návod.",
+  "test": "src/cad/w24r6/tc2-kernel.test.ts (R4O2-16), w24r4/nq-asm-mirror.test.ts upraven záměrně",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs R4O2-16"
+ },
+ {
+  "id": "R4O2-17",
+  "status": "není chyba",
+  "cause": "Textová cesta existuje a funguje: `nastavení přichytávat k mřížce ne` → snapGrid, `nastavení kvalita sítě jemná`, `nastavení potvrzovat mazání ne`, `nastavení ptát se ne`, `nastavení razítko kompaktní` (agent-settings.ts, testy w24r4/n-settings.test.ts a w24r6/tc2.test.ts). Zastaralé jsou řádky MAPA_ROZHRANI SETS-001, SETV-010, SETG-013, SETF-001, SETD-012 – soubor se v této stopě nesmí měnit.",
+  "fix": "Návod doplněn odstavcem „Volby z okna Nastavení podle popisku“ s přesnými příkazy (jednoznačně); rozpor s MAPA zapsán v notes.",
+  "test": "src/cad/w24r6/tc2.test.ts (R4O2-17)",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs R4O2-17 (snapGrid=false v aplikaci)"
+ },
+ {
+  "id": "VER4-ux-U6",
+  "status": "opraveno",
+  "cause": "forms/pattern-form.tsx: pole spacing (a spacing2) znamená rozteč nebo celkovou délku podle přepínače; přepnutí hodnotu nepřevedlo (5 ks rozteč 20 → celková 20 = rozteč 5).",
+  "fix": "src/cad/pattern-spacing.ts spacingModePatch: přepnutí převede spacing (v·(n−1) / v/(n−1)) i spacing2 pro mřížku, polohy kusů se nezmění; formulář ho volá.",
+  "test": "src/cad/w24r6/tc2.test.ts (VER4-ux-U6 / REG4-3-4, 2 testy vč. poloh kusů)",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs U6 (Rozteč 20 → Celková délka 80 → zpět 20; uložený prvek total 80)"
+ },
+ {
+  "id": "REG4-3-4",
+  "status": "opraveno",
+  "cause": "Duplicita VER4-ux-U6 (stejný nález kontrolora).",
+  "fix": "Jedna oprava – viz VER4-ux-U6 (pattern-spacing.ts + pattern-form.tsx).",
+  "test": "src/cad/w24r6/tc2.test.ts (VER4-ux-U6 / REG4-3-4)",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs U6"
+ },
+ {
+  "id": "RPL-N-SKICA-STAV",
+  "status": "opraveno",
+  "cause": "Parser hlavičky skici tiše zahodil neznámé slovo – `skica stav` založil prázdnou Skica 2, vysunutí pak selhalo.",
+  "fix": "agent.ts: `skica stav` / `sketch status` / `skizze status` = výpis stavu dílu se skicami (nic nezakládá); jiné neznámé slovo za „skica“ = ✗ parse.error s návodem; AGENT_COMMANDS, návod, tahák cs/en/de.",
+  "test": "src/cad/w24r6/tc2.test.ts (RPL-N-SKICA-STAV, rozbor + běh)",
+  "gui": "e2e/cad-w24r6-tc2.e2e.cjs SKICA-STAV"
+ },
+ {
+  "id": "RPL-05_telesa",
+  "status": "opraveno",
+  "cause": "(a) `těleso 2` / `kopie těleso 2` / `sloučit 1 2` četly číslo jako název; (b) zrcadlení celého souměrného tělesa zaplní díru – hlásilo se až nejasné ⚠ check.hole-missing; (c) hrany B-spline (zkrut) neměly střed ani směr, pravidlo `horní;rovné` nenašlo nic.",
+  "fix": "(a) bodies.ts bodyRef + engine (run-doc.ts, ops/body.ts): číslo = N. těleso v pořadí vzniku, ℹ body.by-number, mimo rozsah ✗ se seznamem s čísly; (b) build.ts: ⚠ přímo u zrcadlení „Zrcadlení celého tělesa zaplnilo díru … Zrcadlit jen díru: prvek adv.mirrorFeatures …“; (c) kernel-ops.ts: střed a směr i pro hrany B-spline.",
+  "test": "src/cad/w24r6/tc2-kernel.test.ts (05_telesa a, b, c nad jádrem)",
+  "gui": "stejný engine i v konzoli aplikace; korpus 06-bodies (zlatý snímek upraven záměrně)"
+ },
+ {
+  "id": "RPL-68_prurez_cv",
+  "status": "opraveno",
+  "cause": "Sražení s úhlem přijímalo referenční plochu jen jako F číslo – `plocha horní` dala parse.error.",
+  "fix": "agent-gaps.ts + engine/ops/select.ts: referenční plocha i pravidlem (jako skořepina); po stavbě právě jedna plocha, jinak ✗ s kandidáty; protokol řekne, kterou F použil; návod.",
+  "test": "src/cad/w24r6/tc2-kernel.test.ts (RPL-68_prurez_cv)",
+  "gui": "stejný engine i v konzoli aplikace"
+ },
+ {
+  "id": "RPL-PA_08",
+  "status": "opraveno",
+  "cause": "ref-resolve.ts skládal „Odkazovaná {0}“ bez ohledu na rod entity („Odkazovaná vrchol“).",
+  "fix": "Celé věty podle druhu entity: „Odkazovaný vrchol / Odkazovaná hrana / Odkazovaná plocha … už v modelu není – vyberte ho/ji znovu.“",
+  "test": "src/cad/w24r6/tc2-kernel.test.ts (RPL-PA_08)",
+  "gui": "stejná hláška u prvku v aplikaci (ref-resolve.ts)"
+ },
+ {
+  "id": "RPL-SK_01",
+  "status": "opraveno",
+  "cause": "Hlavní díl jen se skicou (profil, zkouška vazeb) končil ✗ build.failed „model nemá těleso“ a rc=1, ač vedlejší díl se skicou je v pořádku.",
+  "fix": "run-summary.ts isSketchOnly: díl jen se skicami / pomocnou geometrií není chyba stavby; cli/job.ts zapíše .mncad a objemové výstupy dají ⚠ out.no-body (✗ při výslovném --formats step, ℹ u dalších dokumentů) – nikdy tiše; návod.",
+  "test": "src/cad/w24r6/tc2.test.ts (RPL-SK_01 / REG4-1-3, 2 testy), engine/runs.test.ts upraven záměrně",
+  "gui": "aplikace: díl se skicou se nehlásí jako chyba (stejný runSummaries)"
+ },
+ {
+  "id": "REG4-1-3",
+  "status": "opraveno",
+  "cause": "Duplicita RPL-SK_01 (x4: poslední díl jen se skicou → ✗ build.failed, rc=1).",
+  "fix": "Jedna oprava – viz RPL-SK_01; x4 přehráno: ⚠ out.no-body, .mncad zapsán, rc=0.",
+  "test": "src/cad/w24r6/tc2.test.ts (RPL-SK_01 / REG4-1-3)",
+  "gui": "viz RPL-SK_01"
+ }
+]

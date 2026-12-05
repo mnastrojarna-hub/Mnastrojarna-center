@@ -1,0 +1,66 @@
+[
+ {
+  "id": "VER4-vr-OPP1-23",
+  "status": "opraveno",
+  "cause": "R8 požadovalo celkový rozměr napříč osou obalového Ø (52 přes hlavy zubů, 95,68 šířka Y kola z30, 50,629 × 50,889 + poloha osy 25,444 od hlavy zubu kola z15) zvlášť vedle Ø – dokótovat dalo obojí; dimDuplicates porovnávalo jen klíč v témž pohledu a téhož druhu kóty, takže „Duplicity: žádné“",
+  "fix": "dim-brep.ts: celkový rozměr napříč osou obalového Ø (i hlavy zubů – isEnvelope) splní kóta toho Ø, osa obalového Ø je základnou (envAx – hloubka drážky v náboji od protilehlé površky); nový čistý modul drawing-dimdup.ts – klíče významu z geometrie pohledů (kružnice v souřadnicích modelu, průměr obrysu napříč pohledy, Ø z boku, R rotační plochy); dim-complete/fillDims: duplicitní kótu nevytvoří, vygenerovanou nahrazenou odebere (smartOff); R18d ⚠ drawing.dim-duplicate; fillDims countUpgrade: ruční Ø bez počtu u první díry skupiny + navržené „2× Ø“ téže kružnice → počet se doplní do ruční kóty (žádná druhá kóta téže kružnice)",
+  "test": "src/cad/w24r6/vd1.test.ts (16 testů) – kolo z24 s nábojem, kolo z30, kolo z15, syntetická 52 vedle Ø52, ruční Ø8 + 2× Ø8 (bez opravy padají); repro x-opp1-23g / op1-b-gear / x-opp1-23 / x-tab2x přes CLI; korpus 79-dims-complete",
+  "gui": "e2e cad-w24r6-vd1 krok kolo-naboj: panel Kontrola kót › Doplnit vše → nic nechybí, Ø52 jednou, žádná délková 52, Duplicity žádné"
+ },
+ {
+  "id": "R4O1-13",
+  "status": "opraveno",
+  "cause": "sheetOverlaps nekontrolovalo středové/osové čáry (vrstva center) proti textům kót – osa kola přetínala „Ø40“ a „22,8“ a stav hlásil „Překryvy 0“; 52 a Ø52 téže plochy se neporovnávaly napříč pohledy",
+  "fix": "drawing-overlaps.ts: nový druh překryvu text × osa (axisSegs/axisHit v sheetOverlaps i OverlapProbe – umístění kót se os vyhne); duplicity viz VER4-vr-OPP1-23 (drawing-dimdup.ts, ⚠ drawing.dim-duplicate, dokótovat ji nevytvoří); detail (drawing.ts detailView) se při kolizi s pohledem/izometrií/razítkem posune na nejbližší volné místo – osa díry už nevede přes popis detailu",
+  "test": "src/cad/w24r6/vd1.test.ts – kolo z24 s nábojem (sonda Ø20 s textem na ose → hits [text-axis]; po dokótování text-axis 0, Překryvy 0, bez 52), detail na listu s bočním pohledem (mimo pohledy, překryvy 0); repro k1v přes CLI (tolerance odkazem hodnotou Ø20 H7 / 6 JS9): bez 52, Duplicity žádné, Překryvy 0, HOTOVO; engine/drawing-d4.test.ts",
+  "gui": "e2e kolo-naboj: Doplnit vše → overlaps 0, Ø52 jednou"
+ },
+ {
+  "id": "REG4-2-3",
+  "status": "opraveno",
+  "cause": "R8 vyžadovalo u rotačního dílu délku X, šířku Y i Ø obrysu (příruba 165 × 165 + Ø165, kolo 52 + Ø52, z15 rozpětí hlav + poloha osy) a dokótovat je dalo všechny; kontrola duplicit je neviděla (jiný pohled, jiný druh kóty)",
+  "fix": "dim-brep.ts (celkový rozměr přes osu obalového Ø splní Ø), dim-complete.ts (pořadí: celkový rozměr až po velikostech prvků), drawing-dimdup.ts (průměr obrysu napříč pohledy = jeden klíč, jen obrys dílu – týž Ø jinde na ose není duplicita); výpis chybějících kót (výkres kontrola kót, panel) u celkového rozměru přes obalový Ø uvádí „splní ji kóta Ø165“ (dim-brep.ts coaxPcdMatch) – ne tři různé kóty",
+  "test": "src/cad/w24r6/vd1.test.ts – příruba (Ø150 jednou, bez 150 × 150), kolo z15, ruční 60 napříč válcem vedle Ø60 → ⚠, příruba bez kót – výpis „150 (délka X) … splní ji kóta Ø150“, kotouč s Ø100 dole a zápichem Ø100 ↧5 nahoře bez falešné duplicity; repro x-vyk48 přes CLI; korpus 79d-dim-detached (⚠ dim-duplicate)",
+  "gui": "e2e duplicita-gui: čep + ruční 60 → ⚠ drawing.dim-duplicate v panelu, oprava Udělat pomocnou → (60), nález zmizí"
+ },
+ {
+  "id": "REG4-2-5",
+  "status": "opraveno",
+  "cause": "makeSmartDrawing při automatickém měřítku hodnotil pokusy jen podle noRoom – řada kót, která vyjela za rám (text × rám), se nepočítala, takže vyhrálo 2:1; popis plechu se umisťoval přes centrovací značku rámu (OverlapProbe značky neznal)",
+  "fix": "drawing-dims.ts: frameOut (texty Chytrých kót přes rám) se počítá jako nevešlá kóta v pořadí pokusů měřítka; drawing-overlaps.ts: frameMarks – centrovací značky rámu v sheetOverlaps i v OverlapProbe (umístění popisu se jim vyhne)",
+  "test": "src/cad/w24r6/vd1.test.ts – deska 140 × 70 × 15 se dvěma děrami (auto měřítko + dokótovat → text-frame 0), plech s popisem sražení lemu; repro x-opp1-2, x-txt07, x-opp1-20 přes CLI",
+  "gui": "e2e ram: deska + dokótovat → Překryvy 0"
+ },
+ {
+  "id": "REG4-2-9",
+  "status": "opraveno",
+  "cause": "písmena tabulky děr (A1…) se kreslila 1,2 mm od středu díry – přes kružnici díry Ø8 v 1:1 (⚠ text × geometrie u každé díry → PRACOVNÍ)",
+  "fix": "drawing.ts: písmeno díry šikmo u kružnice na prvním volném místě (Occupancy: obrys, osy, jiné texty; 4 směry × 4 vzdálenosti od kružnice)",
+  "test": "src/cad/w24r6/vd1.test.ts – tabulka děr (3 díry, kótovat chytře díry tabulka → překryvy 0); repro x-nab71 přes CLI",
+  "gui": "e2e tabulka-der: Překryvy 0"
+ },
+ {
+  "id": "REG4-3-5",
+  "status": "opraveno",
+  "cause": "weldSymbolsOnSheet zkoušel jen pár poloh u hrotu v prvním pohledu – na výkresu sestavy byl hrot obklopen odkazovými čarami pozic a kótami, značka a5 skončila přes kótu a geometrii (3 překryvy)",
+  "fix": "drawing-welds.ts: umístění značky zkouší pohledy v pořadí podle směru svaru, pak hledá volné místo v celém rámu (mřížka 3 mm od hrotu; nejdřív bez křížení cizích pohledů a odkazů pozic), při neúspěchu původní poloha",
+  "test": "src/cad/w24r6/vd1.test.ts – svařenec deska + žebro, sestava svar koutový a5, výkres nový → a5 na listu, Překryvy 0; repro s8-svar vs s8d-nosvar přes CLI",
+  "gui": "e2e svar-sestava: a5 v SVG, Překryvy 0"
+ },
+ {
+  "id": "RPL-QA-FULL-14-TAB-RAM",
+  "status": "opraveno",
+  "cause": "tabulka ozubení v pravém horním rohu sahá na A4 na šířku přes polovinu výšky listu, ale trimCentringMarks ji mezi tabulkami neměl – centrovací značka rámu vedla přes hodnotu z₂=36 (⚠ text × rám)",
+  "fix": "drawing.ts: trimCentringMarks dostane i obdélník tabulky ozubení (gearBox); drawing-overlaps.ts frameMarks počítá centrovací značky jako text × rám i v sondě umístění",
+  "test": "src/cad/w24r6/vd1.test.ts – pastorek soukolí na A4 na šířku s tabulkou ozubení → překryvy 0; přehrání tab2y (--open s QA souborem z auditu, výkres A4 na šířku, výkres doplnit kóty) přes CLI",
+  "gui": "e2e tabulka-ozubeni: Překryvy 0"
+ },
+ {
+  "id": "VER4-v-TXT-11",
+  "status": "opraveno",
+  "cause": "dimDuplicates porovnávalo kružnici jen mezi radiálními kótami (klíč R:pohled:střed:r); popis díry „Ø16 skrz“ měl jen textový klíč C:… a R3 drážky vlevo/vpravo od osy měla jiný střed → ruční R8 / ruční R3 vedle dokótovaných nebyly duplicita, export HOTOVO",
+  "fix": "drawing-dimdup.ts: popis díry nese kružnici (circle nebo hrot na kružnici hodnoty popisu) → klíč kružnice v souřadnicích modelu jako Ø/R; R oblouku rotační plochy souměrné podle osy (potvrzené kružnicí v pohledu podél osy) = jeden klíč; ⚠ drawing.dim-duplicate v pravidlech R18 → výstup PRACOVNÍ",
+  "test": "src/cad/w24r6/vd1.test.ts – popis díry Ø16 skrz + ruční R8 → ⚠; dokótované R3 + ruční R3 → ⚠ (bez opravy padají); repro x-txt11a/b/c, op1-T1 přes CLI",
+  "gui": "e2e popis-r: window.mncad – Duplicity uvedeny, výkres ověřit výstup PRACOVNÍ"
+ }
+]

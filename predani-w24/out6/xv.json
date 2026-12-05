@@ -1,0 +1,66 @@
+{
+ "sha": "47fffc9e8da11653bcd6aa3fa63ec5ff316c1496",
+ "rows": [
+  {
+   "id": "TXT-01",
+   "verdict": "splněno",
+   "evidence": "tmp7-xv/s/A_exact: nový díl; kvádr 60 40 20; zaoblit 3 hrany vše setback 6; kontrola přesně → přesně platné, 26 ploch; export step → ✓ „věrná kopie modelu“ (bez přepočtu tolerancí), check=ok, 47 008 mm³. Znovuotevření (--open X_TXT01_setback.step; kontrola přesně) → valid=1 vcheck=exact, 0 vadných, V 47,008 cm³ (dřív 8/26). Totéž platí pro: model z myši reprodukce/GUI_vsechny_hrany.mncad (TX4_MysRoh); vstup qa4 91_vadny_step (TX4_RohDoStepu 47 008, po znovuotevření platné); přísný režim (přísně; … export step ✓); 3 hrany (TX4_Text3Hrany 47,76 cm³, 10 ploch). Pozn.: objem 47 008 proti 47 076 u auditora (Coonsova záplata, −0,14 %)."
+  },
+  {
+   "id": "TV-049",
+   "verdict": "splněno",
+   "evidence": "tmp7-xv/s/E_tv049a-c: všechny exporty ✓ věrná kopie a po znovuotevření valid exact se stejným objemem: kvádr 12×8×6 + kopule průnik R8 H2 → 546,48 mm³ (v replay rozdíl objemu 40 %); přidat → 4 628 mm³; odebrat → 3 983 mm³; --open QA3_KOPULE_KUZELOVE_PASY.mncad (odebrat R2 H2) → 3 823 mm³; upravit \"Kopule 1\" radius=8 height=2 mode=\"intersect\" → 3 812 mm³, 10 ploch, obálka 14,42×14,42×40, „p-křivky zpřesněny“ (dřív STEP 3 486 mm³, rozdíl 8,55 %, obálka 16×16×40); kopule_prunik.mncad → 3 812 mm³, po znovuotevření 0 vadných (STEP auditora: 6/23 vadných)."
+  },
+  {
+   "id": "PL-015",
+   "verdict": "splněno",
+   "evidence": "Varianta „těleso + volná plocha“: --open QA3_NAHRADIT_PLOCHU_SMISENY_MODEL_CHYBA.mncad → 11/11 ✓, přesně platné, V 26,785 cm³ (auditor +5: 26 784,61), volné plochy 1. upravit \"Nahradit plochu (posun) 1\" distance=-5 → ✓ V 14,785 cm³, Z 5…22,321 – bez zbytkového klínu (auditor −5: 15 001,12), volné plochy 1. QA3_..._MINUS5_ZBYTKOVY_KLIN.mncad → 14,785, platné. Export: těleso přesně platné (7 ploch) + ⚠ out.free-surfaces, nikdy ✓ s volnou plochou; ⚠ bez ✗ znamená, že soubor přesnou kontrolou prošel. Každý STEP otevřen samostatně (reopen1) → valid exact, 0 vadných, V 26,785 / 14,785, volné plochy 1, obálky souhlasí."
+  },
+  {
+   "id": "PL-017",
+   "verdict": "splněno",
+   "evidence": "nový díl; skica XZ: čára 0 0 40 0 40 10 20 20 0 10 uzavřít; vysunout 30; měřit plochy horní → ✗ „žádná plocha neodpovídá pravidlu „horní“ (ploch celkem 7)“, žádný výběr základny −Z (spodní → F1 −Z správně). prvek surf.project sketchId=\"Skica 2\" faces=horní → ✗ totéž. Model auditora pred.mncad (QA_SURF58_STRECHA, střecha): horní → ✗ (5 ploch). Kontrola, že pravidlo jinde funguje: kvádr 40 30 20 → F6 +Z; profil s rovným hřebenem → F4 +Z. Šikmá čela pravidlo „horní“ nevybere (bere jen rovinnou plochu s normálou +Z) – brief požaduje jen, aby nevybralo základnu. Formulář (první OK za výpočtu) textem ověřit nelze. STEP obou dílů ✓, po znovuotevření platné."
+  },
+  {
+   "id": "PL-020",
+   "verdict": "splněno",
+   "evidence": "SURF_30_VYPLN_G0_6_HRAN.mncad (L-plocha, výplň N-stran G0 šestihranné prostorové smyčky) → F3 B-spline 247,443 mm², obálka 20×10×5 (auditor: 1 584 mm², obálka 20×35,8×28,2), přesně platné; export ✗ out.no-solid (jen plochy, správně); znovuotevřený STEP valid exact, 0 vadných, obálka 20×10×5. QA3_VYPLN_G2_KRUH_SELHANI.mncad: výplň G2 se postaví (dřív selhala), 9 ploch přesně platných, 20,785 cm³; export ⚠ out.free-surfaces (bez ✗ → soubor prošel přesnou kontrolou včetně volných ploch); varianty G1 a G0 totéž. Všechny 3 STEP otevřené samostatně → valid exact, 0 vadných, V 20,785. Brána přesně kontroluje i volné plochy (u L_pl022arc ohlásila vadnou volnou plochu F8)."
+  },
+  {
+   "id": "PL-021",
+   "verdict": "splněno",
+   "evidence": "--open QA3_PRECHOD_OBRACENI_KONTROLA_PLOCH.mncad → ✗ feature.failed „s obrácením druhé hrany se pás v 50 % šíře stáhne do čáry (… rozteč bodů tam 3,2 % rozteče na hranách) – přechod odmítnut, model zůstává v posledním platném stavu. Vypněte „Obrátit směr druhé hrany““. --open QA3_PRECHOD_G1_G2_NAPETI_05_2.mncad: bez obrácení F2 B-spline 1 788,061 mm², Z do 23,1, STEP po znovuotevření valid exact. upravit \"Přechodová plocha (G1/G2) 1\" flip=ano → ✗ totéž odmítnutí. contA=G2 contB=G2 tension 1/1 flip=ano sew=ano → ✗ (2,6 %). Zkroucená plocha se do modelu ani do STEP nedostane. Exporty ✗ out.no-solid (jen plochy), všechny 4 STEP po znovuotevření valid exact."
+  },
+  {
+   "id": "PL-022",
+   "verdict": "splněno",
+   "evidence": "Kruhová hrana volné plochy (scénář B126): nový díl; skica XY: kružnice 40 v 0 0; prvek surf.extrude sketchId=\"Skica N\" distance=20; prodloužit plochu E3 10 G1, resp. E3 10 G2, E2 10 G1, E2 E3 10 G2 → nová plocha je přesný válec Ø40 (cylindre, 1 256,637 mm² = 2π·20·10), přesně platné, Z 0…30 / −10…20 / −10…30. Export ✗ out.no-solid (jen plochy), všech 5 STEP otevřených samostatně → valid exact, 0 vadných. QA3_PRODLOUZENI_HRANOU_G2.mncad (E19) → platné, STEP po znovuotevření 0 vadných, 20,785 cm³. Zbytek mimo scénář auditora (nový nález): v témže souboru prodloužit plochu E16 10 G2 (i G1) přes 90° oblouk R10 oříznuté volné rovinné plochy → prvek hlásí ✓ „těleso platné“ (jen rychlá kontrola), ale kontrola přesně: NEPLATNÉ 1 z 9 [F8 = nový B-spline pás 235,619 mm²]. Export ⚠ geom.exact-invalid [F8] + ⚠ free-surfaces, soubor zapsán (exit 0). Znovuotevřený STEP je přesně platný (0 vadných, 20,785) – ✓ věrná kopie tedy nehlásí. cylinderBand řeší jen celou kružnici na válci."
+  },
+  {
+   "id": "DA-008",
+   "verdict": "splněno",
+   "evidence": "trubka 42 28 12; závit M30×2 délka 8 vnitřní šroubovice → přesně platné, 11 ploch; export ✓ věrná kopie · p-křivky zpřesněny (hran 8, 6,7e-7 → 6,6e-8 mm), check=ok, 9 063 mm³. Znovuotevření → valid exact, 0 vadných, V 9,063 (v replay 6/11). QA3_ZAVIT_M30X2_LEVY_VALEC.mncad, 5 variant (vnější odebrat / průnik, vnitřní průnik / přidat / odebrat): všechny ✓ věrná kopie a po znovuotevření valid exact. V 8 163 / 319,17 / 158,92 / 9 518 / 9 077 mm³ odpovídá objemům STEP auditora 8 163,146 / 319,154 / 158,924 / 9 517,815 / 9 077,358."
+  },
+  {
+   "id": "GEAR-09",
+   "verdict": "splněno",
+   "evidence": "kolo šnekové m 2 z 30 q 10 z1 2 smysl levé → přesně platné, 362 ploch; export ✓ věrná kopie (bez přepočtu), check=ok, 45 232 mm³ (8,96 MB). Znovuotevření → valid exact, 0 vadných, V 45,232 (v replay 90/242). Soubor auditora Snekove_kolo_LEVE_2CH_NEPLATNE.mncad (r·129fa4) → stejně ✓, oba STEP po znovuotevření valid exact. Pozn.: geometrie kola se změnila (242 → 362 ploch, obálka šneku x3b)."
+  },
+  {
+   "id": "PAIR-08",
+   "verdict": "splněno",
+   "evidence": "soukolí šnek m 2 q 8 z1 4 z2 28, totéž pro QA3_SOUKOLI_SNEKOVE_4_28.mncad (r·9e491c): kontrola sestava přesně → valid=2/2, clash=0 (real 0); kolize → total=0, „žádný průnik (objem nad 0,001 mm³)“ (auditor: 0,2 mm³). Export ✓ věrná kopie: 2 tělesa, 40 213 mm³, 372 ploch. Znovuotevřený STEP: sestava clash=0; po sestava otevřít + kontrola přesně Šnek V 5,75 cm³ valid exact a Šnekové kolo m2 z28 V 34,463 valid exact (auditor 84 vadných). Pohybovou kolizi textem ověřit nelze (pohyb motor rotační → ✗: šnek nemá vazbu závěs)."
+  },
+  {
+   "id": "TG2-PRESNA-KONTROLA",
+   "verdict": "splněno",
+   "evidence": "Verdikt exportu souhlasí se znovuotevřením (--open X.step; kontrola přesně) ve všech případech. ✓ věrná kopie ⇔ 0 vadných: setback 26 ploch, závit (6 variant), šnekové kolo 362, soukolí 372, kopule (5 variant), výplň G0/G1/G2, PL-015, PL-022 válec, pružinová sestava 19. ✗ out.reload-invalid ⇔ stejný počet: kužel 20 5 30 + zaoblit 2 → 1/5 ↔ 1/5; průnik těles (TV-034, QA3_PRUNIK_DVOU_TELES_NEPLATNY.mncad, model přesně platný) → 3/7 [F5–F7 kulové] ↔ 3/7, V 11,946; pružina tlačná d 2 De 20 L0 50 n 8 → 2/9 ↔ 2/9; d 2 De 16 L0 38 n 6 → 1/9 ↔ 1/9; sestavy 85/R_KVAZI → 2/18 ↔ 2/18. Při ✗ je exit 1 (dřív ⚠ a exit 0). V přísném režimu: „soubor nezapsán“, exit 2. Díl a sestava souhlasí (pružina ✗ v obou, soukolí ✓ v obou). Zbývá (brána je odmítne, neopraví): STEP kulových ploch průniku TV-034 a šroubovice pružiny po načtení neprojdou."
+  },
+  {
+   "id": "19_pruzina_mezi",
+   "verdict": "splněno",
+   "evidence": "qa4 15_vazby → 19_pruzina_mezi (--resume), TX4_PruzinySestavy: export step → ✓ věrná kopie · p-křivky zpřesněny (hran 4), 3 tělesa, 94 034 mm³, check=ok. Znovuotevření → 3 tělesa valid exact, 0 vadných, V 94,034 (v replay ⚠ reload-invalid). 20_predlis: týž STEP check=ok, po znovuotevření platný. Jeho ✗ je vlastní řádek vstupu: parse.error „rám formy: šířka a délka musí být alespoň 100 mm“. 85_dyn_vedena a R_KVAZI (QA106 + Pružina 2×20×50) → ✗ out.reload-invalid „vadných ploch 2 z 18 [F10, F16] … NENÍ výrobně způsobilý výstup“, exit 1 (dřív ⚠, exit 0). Po znovuotevření NEPLATNÉ 2 z 18, V 94,273 – shoda. Platný STEP této pružiny zatím nevznikne, brána ho ale odmítne."
+  }
+ ],
+ "summary": "HEAD 47fffc9e (jen čtení, CLI přes heavy, --out tmp7-xv/o). Kritérium: každý vydaný STEP otevřen znovu (--open, kontrola přesně) a počet vadných ploch a objem porovnány s verdiktem exportu. 12 řádků: splněno 12, nesplněno 0, nelze textem 0. Kontrola poctivosti znovuotevření: kužel+zaoblení ✗ 1/5 ↔ 1/5. Zbývá: (1) STEP průniku TV-034 (3/7 kulových ploch) a pružin (2×20×50: 2/9, v sestavách 85/R_KVAZI 2/18) po načtení neprojde. Brána je odmítne konzistentně (✗, exit 1, v přísném režimu nezapsáno), neopraví je. (2) Nový nález k PL-022: prodloužit plochu E16 10 G1/G2 (90° oblouk R10 volné plochy, QA3_PRODLOUZENI_HRANOU_G2.mncad) dá v modelu přesně neplatný pás F8 1/9. Prvek přitom hlásí ✓ „těleso platné“, export ⚠ geom.exact-invalid, znovuotevřený STEP je přesně platný. (3) Pohybovou kolizi soukolí (PAIR-08) textem ověřit nelze. Pružina: v sestavě 19 (stlačená na 30 mm) je STEP platný, samostatně d2 De16 L0 38 n6 ✗ 1/9."
+}
