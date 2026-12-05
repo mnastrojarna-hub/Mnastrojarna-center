@@ -507,6 +507,10 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   const { res, list, counts } = await checkClashes(ctx.ws, k, d, key, ctx.line);
   const cls = { list, counts };
   clashFindings(ctxOut(ctx), d, list, res);
+  // značky svarů sestavy (vlna 24, kolo 6 – R4O2-5, R4O2-6): pravidla zápisu textem nad daty a dotyk komponent spoje v poloze
+  // dokumentu (po přesunu komponenty) – ⚠ asm.weld-invalid u každé porušené značky
+  const { asmWeldAllIssues } = await import("../asm-weld-check");
+  const weldBad = await asmWeldAllIssues(d, typeof k.clearance === "function" ? (req) => k.clearance(req) : undefined);
   const vUnion = vSum - res.reduce((a, x) => a + x.volume, 0);
   const mates = matesCount(d, st?.mates);
   const springs = springsCount(d);
@@ -520,6 +524,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     ["bbox", box ? bboxKv(box) : undefined],
     ["mates", mates ? `${mates.ok}/${mates.total}` : undefined],
     ["springs.lost", springs?.lost], // ztracená dosedací plocha pružiny (vlna 22, bod 20)
+    ["welds.bad", weldBad.length || undefined], // značky svarů mimo pravidla / bez dotyku (vlna 24, kolo 6)
   ])} clash=${clashKvShort(cls.counts)} valid=${validN}/${parts.size}`;
   const c = cls.counts;
   const text = tr(
@@ -542,6 +547,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   ) + (springs ? tr(" · pružiny se ztracenou dosedací plochou: {0}", springs.lost) : "");
   const data = { assembly: d.name, components: (d.components ?? []).length, parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
   sayData(ctx, d.name, head, data, [text]);
+  for (const x of weldBad) coded(ctx, "asm.weld-invalid", { args: [x.label, x.problems.join("; ")], doc: d.name });
   // výpis po dílech (nejnižší priorita rozpočtu stručného protokolu)
   const rows: string[] = [];
   const texts: string[] = [tr("Díly ({0}):", parts.size)];

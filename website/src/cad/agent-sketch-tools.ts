@@ -195,6 +195,14 @@ function joinPhrases(tk: string[], sets: Set<string>[]): string[] {
 }
 const isPtRef = (t: string) => DOTTED.test(t) || ORIGIN.has(fold(t)) || (FUNC.test(t) && [XFN, PERFN, TANFN, NEAFN].some((s) => s.has(fold(FUNC.exec(t)![1]))));
 /** bod z tokenů od `i`: odkaz (jeden token) nebo dvě čísla; vrací bod a počet spotřebovaných tokenů */
+/** zbytek řádku `prodloužit e1 …` má tvar prodloužení plochy (jedna délka, G0–G2, další hrany e…, slovo délka) – ne bod skici */
+const EXT_LEN = W("délka", "delka", "length", "länge", "laenge", "lange");
+function surfaceExtendShape(rest: string[]): boolean {
+  if (!rest.length || !rest.every((t) => isNum(t) || /^g[012]$/i.test(t) || /^e\d+$/i.test(t) || EXT_LEN.has(fold(t)))) return false;
+  const nums = rest.filter((t) => isNum(t)).length;
+  return rest.some((t) => /^g[012]$/i.test(t) || EXT_LEN.has(fold(t))) || nums === 1;
+}
+
 function takePt(tk: string[], i: number, usage: string): { p: PtSpec; n: number } {
   const t = tk[i];
   if (t !== undefined && isPtRef(t)) return { p: { ref: t }, n: 1 };
@@ -284,6 +292,9 @@ export function parseSketchToolLine(line: string): SketchToolParse | null {
     const kind = isTool("trim") ? "trim" : "extend";
     const use = kind === "trim" ? tr("oříznout e3 [u x y] – úsek entity e3 u bodu x y se odstraní (bez bodu celá entita mezi průsečíky, je-li jediný úsek)") : tr("prodloužit e1 u x y · prodloužit e1.b – úsečka se prodlouží ke nejbližší entitě");
     if (tk.length === 1) return keep(kind === "trim" ? { kind, id: first } : { kind, id: first });
+    // R4O2-1 (vlna 24, kolo 6): jedno slovo = jeden význam – malé e1 je entita skici; zápis prodloužení plochy (délka, G1/G2)
+    // s malým e = ✗ s oběma zápisy (ne nápověda nástroje skici, ne tiché přepnutí na hranu plochy)
+    if (kind === "extend" && surfaceExtendShape(tk.slice(1))) throw new Error(tr("prodloužit {0}: malé {0} je entita skici (prodloužit {0} u x y · prodloužit {0}.b); hrana plochy se píše velkým E – prodloužit {1} {2} [G1|G2] (nebo prodloužit plochu {1} …)", first, first.toUpperCase(), tk.slice(1).find((t) => isNum(t)) ?? "5"));
     const k = AT.has(fold(tk[1])) ? 2 : 1;
     const at = takePt(tk, k, use);
     if (tk.length !== k + at.n) throw new Error(use);
@@ -791,7 +802,9 @@ export async function applySketchTool(doc0: CadDoc, si: number, cmd: SketchToolC
         at = p0.kind === "line" ? p0.a : [p0.c[0] + p0.r * Math.cos(p0.a0), p0.c[1] + p0.r * Math.sin(p0.a0)];
         const others = sk.entities.filter((x) => x.id !== e.id).flatMap(prims);
         if (ps.some((a) => others.some((b) => intersect(a, b).length))) throw new Error(tr("oříznout {0} u x y – {0} protínají jiné entity, zadejte bod úseku, který se odstraní", e.id));
-      } else throw new Error(tr("prodloužit e1 u x y · prodloužit e1.b – úsečka se prodlouží ke nejbližší entitě"));
+      } else
+        // bez konce a bez bodu: rada nástroje skici i zápis prodloužení plochy (jeden význam – malé e = entita skici, R4O2-1)
+        throw new Error(tr("prodloužit {0}: chybí konec úsečky – prodloužit {0}.b nebo prodloužit {0} u x y (úsečka se prodlouží ke nejbližší entitě); hrana plochy se píše velkým E – prodloužit {1} 5 [G1|G2]", e.id, e.id.toUpperCase()));
       const r = cmd.kind === "trim" ? trim(sk.entities, e.id, at) : extend(sk.entities, e.id, at);
       if (!r) throw new Error(cmd.kind === "trim" ? tr("úsek entity {0} u bodu {1} nelze oříznout (kružnice potřebuje 2 průsečíky)", e.id, pt(at)) : tr("úsečku {0} nelze k ničemu prodloužit (ve směru konce u {1} nic neleží)", e.id, pt(at)));
       const nm = renameNew(sk.entities, r);

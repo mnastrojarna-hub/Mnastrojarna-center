@@ -370,11 +370,11 @@ describe("dokument → skript: list s tabulkou ozubení", () => {
     const doc = { ...emptyDoc("Kolo"), features: [f], drawings: [{ id: "s1", name: "List 1", options: { ...SCRIPT_SHEET_DEFAULTS, sheet: "A3", gearTable: true }, meta: {}, annotations: [] }] };
     for (const lang of ["cs", "en", "de"] as const) {
       const sc = docToScript(doc, { lang });
-      expect(sc.text, lang).toMatch(lang === "cs" ? /^výkres A3 tabulka ozubení ano$/m : lang === "en" ? /^drawing A3 geartable yes$/m : /^zeichnung A3 verzahnungstabelle ja$/m);
+      expect(sc.text, lang).toMatch(lang === "cs" ? /^výkres A3 tabulka ozubení ano promítání E$/m : lang === "en" ? /^drawing A3 geartable yes projection E$/m : /^zeichnung A3 verzahnungstabelle ja projektion E$/m); // promítání vždy (R4O2-2)
       expect(sc.notes.filter((x) => /volby listu/.test(x)), lang).toEqual([]);
     }
     // R22: výchozí je zapnutá – vypnutá se musí zapsat výslovně, jinak by se po převodu znovu zapnula
     const off = { ...doc, drawings: [{ ...doc.drawings[0], options: { ...doc.drawings[0].options, gearTable: false } }] };
-    expect(docToScript(off, { lang: "cs" }).text).toMatch(/^výkres A3 tabulka ozubení ne$/m);
+    expect(docToScript(off, { lang: "cs" }).text).toMatch(/^výkres A3 tabulka ozubení ne promítání E$/m);
   });
 });

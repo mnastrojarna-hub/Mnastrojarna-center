@@ -5,7 +5,7 @@ import { CAD_LANGS, getLang, langMeta, tr } from "@/cad/i18n";
 import { disableEncrypted, enableEncrypted, isUnlocked, lock, notifyVault, persistMode, unlock, VAULT_EVENT, wipeStoredDocuments } from "@/cad/vault";
 import { useEffect, useState as useLocalState } from "react";
 import { useRef, useState } from "react";
-import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, cleanGridStep, exportSettings, importSettings, keyCombo, recentLimitOf, reservedShortcut, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
+import { DEFAULT_SETTINGS, SHORTCUT_GROUPS, SHORTCUT_LABELS, cleanGridStep, exportSettings, keyCombo, recentLimitOf, reservedShortcut, shortcutConflict, shortcutOf, trimRecent, withStoredTemplates, type Settings } from "@/cad/settings";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { templateLabel, TITLE_TEMPLATES } from "@/cad/title-block";
 import { cn } from "@/lib/cn";
@@ -79,7 +79,9 @@ export function SettingsDialog({ settings, onChange, onClose, backgrounds, onLan
               const f = e.target.files?.[0];
               if (!f) return;
               try {
-                setDraft(importSettings(await f.text()));
+                // stejná kontrola jako `nastavení import` (vlna 24, kolo 6 – R4O2-7): neplatná hodnota / vyhrazená nebo kolizní
+                // zkratka = hláška s výčtem, koncept okna se nezmění
+                setDraft((await import("@/cad/agent-settings")).importSettingsChecked(await f.text(), draft, f.name).next);
               } catch (err) {
                 void askNotice((err as Error).message); // dialog na stránce (ne alert – automatizace by na něm uvízla)
               }

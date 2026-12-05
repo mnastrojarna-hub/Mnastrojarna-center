@@ -739,8 +739,9 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
     const list = !exportAll || f === "csv" ? [{ out: cur, name: sheetName, warnings: f === "csv" ? cur.warnings : await activeSheetWarnings(cur, r22) }] : (await allSheetsOut()).map((x) => ({ out: x.out, name: x.name, warnings: x.warnings, lost: x.lost }));
     const tol = tolNote() ? [tr("výkres nemá nepředepsané tolerance")] : [];
     // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12), prvky, které se nepostavily
-    // (kolo 6, R4O1-17) – stav výstupu „pracovní“; zastaralé kopie dílů v sestavě (údaje z vložení) – jako textová cesta (int3)
-    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, { extras: { ...(failed?.length ? { failed } : {}) } })), ...(staleCopies ?? []).map((c) => c.why)];
+    // (kolo 6, R4O1-17) – stav výstupu „pracovní“; značky svarů sestavy: pravidla dat + dotyk komponent spoje v jádře (vlna 24,
+    // kolo 6 – R4O2-5, R4O2-6); zastaralé kopie dílů v sestavě (údaje z vložení) – jako textová cesta (int3)
+    const docOpen = [...(await (await import("@/cad/drawing-openpoints")).docOpenPoints({ ...doc, drawings: all }, { extras: { ...(failed?.length ? { failed } : {}) } }, { clearance: (req) => cad.clearance(req) })), ...(staleCopies ?? []).map((c) => c.why)];
     const r = await gateOutput(list, f, (ss) => (!exportAll || f === "csv" ? drawingFile(ss[0].out, f, fo) : drawingFileSheets([...ss], f, fo)), { agent: false, extra: [...tol, ...docOpen], ...(bom?.length ? { bomRows: bom.length } : {}) });
     lastGate.current = r.gate;
     return r.file;

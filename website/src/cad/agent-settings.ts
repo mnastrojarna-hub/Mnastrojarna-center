@@ -146,6 +146,8 @@ const KEYS = AGENT_SETTINGS_KEYS as readonly AgentSettingsKey[];
 /** klíč z 1–4 slov (nejdelší shoda) → klíč a počet slov */
 function readKey(toks: string[]): { key: AgentSettingsKey; used: number } | null {
   for (let n = Math.min(4, toks.length); n >= 1; n--) {
+    // prázdná hodnota v uvozovkách ("") není část klíče – `nastavení kreslil ""` = vyprázdnit, ne výpis (vlna 24, kolo 6 – R4O2-9)
+    if (toks.slice(0, n).some((t) => !t.trim())) continue;
     const f = fold(toks.slice(0, n).join(""));
     const key = KEYS.find((k) => fold(k) === f) ?? KEYS.find((k) => KEY_WORDS[k]?.includes(f));
     if (key) return { key, used: n };
@@ -255,6 +257,75 @@ function shortcutId(words: string[]): string {
   return hit;
 }
 
+/* ───────────────────────── import souboru nastavení ───────────────────────── */
+/**
+ * Soubor nastavení (tlačítko Import v okně Nastavení, `nastavení import "x.json"`) – vlna 24, kolo 6 (R4O2-7): každá hodnota
+ * ze souboru projde TOUTÉŽ kontrolou jako `nastavení <klíč> <hodnota>` a window.mncad.setSettings (`applySettingsPatch`), zkratky
+ * stejnou kontrolou jako `nastavení zkratka` (pevně obsazené Ctrl+Z / S / O / K / L / Y / „,“, klávesa jiného příkazu téže
+ * skupiny, neznámá klávesa). Neplatná hodnota = chyba s výčtem všech nálezů a nic se nezmění – dřív se záporný krok mřížky
+ * tiše přepsal na 0 a vyhrazené / kolizní zkratky se přijaly. Výsledek je celé nastavení ze souboru (chybějící klíče = výchozí,
+ * jako dřív); uložené šablony hlavičky zůstanou, nenese-li je soubor.
+ */
+export function importSettingsChecked(json: string, cur: Settings, file = ""): { next: Settings; changed: AgentSettingsKey[] } {
+  let raw: Record<string, unknown>;
+  let imp: Settings;
+  try {
+    imp = importSettings(json);
+    raw = (JSON.parse(json) as { settings: Record<string, unknown> }).settings;
+  } catch (e) {
+    throw new Error(tr("nastavení import „{0}“: {1}", file, e instanceof SyntaxError ? tr("soubor není platný JSON") : (e as Error).message));
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(tr("nastavení import „{0}“: {1}", file, tr("Soubor není nastavení Mnástrojárna CAD.")));
+  const errs: string[] = [];
+  let next = { ...imp, titleTemplates: imp.titleTemplates ?? cur.titleTemplates } as Settings;
+  // hodnota ze souboru, ne ta, kterou importSettings už „opravil“ (gridStep −5 → 0)
+  for (const k of KEYS) {
+    if (!(k in raw) && !(k in imp)) continue;
+    try {
+      next = applySettingsPatch(next, { [k]: k in raw ? raw[k] : (imp as Record<string, unknown>)[k] });
+    } catch (e) {
+      errs.push((e as Error).message);
+    }
+  }
+  const sc = raw.shortcuts;
+  if (sc !== undefined && (sc === null || typeof sc !== "object" || Array.isArray(sc))) errs.push(tr("zkratky („shortcuts“) jsou objekt příkaz → klávesa, např. {0}", '{ "feature.fillet": "Ctrl+Shift+B" }'));
+  else if (sc) {
+    const map = withDefaultShortcuts(sc as Record<string, string>);
+    const known = new Set(SHORTCUT_IDS());
+    const seen = new Set<string>();
+    for (const [id, combo] of Object.entries(sc as Record<string, unknown>)) {
+      if (!known.has(id)) continue; // příkaz, který tato verze nemá – klávesa nic nespustí (export ho nevynechá)
+      if (typeof combo !== "string") {
+        errs.push(tr("zkratka {0}: klávesa je text („Ctrl+Shift+B“, prázdný = bez klávesy) – zadáno {1}", id, JSON.stringify(combo)));
+        continue;
+      }
+      if (!combo.trim()) continue;
+      try {
+        parseCombo(combo);
+      } catch (e) {
+        errs.push(`${id}: ${(e as Error).message}`);
+        continue;
+      }
+      const fixed = reservedShortcut(id, combo);
+      if (fixed) {
+        errs.push(tr("zkratka {0} = {1}: kombinace je v aplikaci pevně obsazená („{2}“)", id, combo, fixed));
+        continue;
+      }
+      const other = shortcutConflict(map, groupOf(id), id, combo);
+      const pair = [id, other].sort().join("|");
+      if (other && !seen.has(pair)) {
+        seen.add(pair);
+        errs.push(tr("zkratka {0} = {1}: klávesa už patří příkazu {2} („{3}“)", id, combo, other, tr(SHORTCUT_LABELS[other] ?? other)));
+      }
+    }
+    next.shortcuts = map;
+  } else next.shortcuts = withDefaultShortcuts();
+  if (imp.titleTemplates) next.titleTemplates = imp.titleTemplates;
+  if (errs.length) throw new Error(tr("nastavení import „{0}“: {1} neplatných hodnot – nic se nezměnilo: {2}", file, errs.length, errs.join("; ")));
+  const changed = KEYS.filter((k) => JSON.stringify((cur as Record<string, unknown>)[k]) !== JSON.stringify((next as Record<string, unknown>)[k]));
+  return { next, changed };
+}
+
 /* ───────────────────────── rozbor ───────────────────────── */
 /** Rozbor řádku `nastavení …` (všechna slova včetně prvního); null = jiný příkaz. */
 export function parseSettingsCommand(tokens: string[]): SettingsCmd | null {
@@ -340,17 +411,8 @@ export function settingsStep(cmd: SettingsCmd, cur: Settings, importText?: strin
     }
     case "import": {
       if (importText === undefined) throw new Error(tr("nastavení import: soubor „{0}“ nelze přečíst", cmd.file));
-      let imp: Settings;
-      try {
-        imp = importSettings(importText);
-      } catch (e) {
-        throw new Error(tr("nastavení import „{0}“: {1}", cmd.file, e instanceof SyntaxError ? tr("soubor není platný JSON") : (e as Error).message));
-      }
       // hodnoty ze souboru projdou stejnou kontrolou jako text a window.mncad.setSettings – neplatná = chyba, nic se nezmění
-      const patch = Object.fromEntries(KEYS.filter((k) => k in imp).map((k) => [k, (imp as Record<string, unknown>)[k]]));
-      const next = { ...applySettingsPatch({ ...cur, titleTemplates: imp.titleTemplates ?? cur.titleTemplates }, patch), shortcuts: withDefaultShortcuts(imp.shortcuts) } as Settings;
-      if (imp.titleTemplates) next.titleTemplates = imp.titleTemplates;
-      const changed = KEYS.filter((k) => JSON.stringify((cur as Record<string, unknown>)[k]) !== JSON.stringify((next as Record<string, unknown>)[k]));
+      const { next, changed } = importSettingsChecked(importText, cur, cmd.file);
       return { next, changed, log: [tr("✓ nastavení načteno ze souboru „{0}“: změněno {1} klíčů{2}", cmd.file, changed.length, changed.length ? ` (${changed.join(", ")})` : "")] };
     }
     case "shortcuts": {

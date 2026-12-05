@@ -405,11 +405,14 @@ function missText(env: DrawEnv, d: CadDoc): string | null {
   return makeIncompleteText(d, (x) => env.ws.findPart(x));
 }
 
+/** dotyk komponent spoje u značek svarů sestavy (vlna 24, kolo 6 – R4O2-6): vzdálenost těles v jádře, má-li ji jádro */
+const weldClr = (k: KernelApi): { clearance?: import("../asm-weld-check").WeldClearance } => (typeof k.clearance === "function" ? { clearance: (req) => k.clearance(req) } : {});
+
 /** otevřené body dokumentu pro výstup listů celého dokumentu (kolo 4, R21 – cad/drawing-openpoints.ts) */
 async function docExtraOpen(env: DrawEnv, d: CadDoc): Promise<string[]> {
   const { docOpenPoints } = await import("../drawing-openpoints");
   const extras = d.kind === "draft" ? undefined : await drawExtras(env.ws, env.kernel, d, { ...(env.hooks ?? {}), flat: env.flat ?? true });
-  return docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) });
+  return docOpenPoints(d, { compute: drawingMemo(env.kernel), ...(extras ? { extras } : {}) }, weldClr(env.kernel));
 }
 
 /**
@@ -431,7 +434,7 @@ export async function drawingGateSheets(env: DrawEnv, d: CadDoc, sheet0: number 
   const bom = ss[0]?.meta.bom;
   // otevřené body dokumentu (kolo 4, R21): označení materiálu jiné třídy, neověřená předloha (R12) – jako `výkres export`
   const { docOpenPoints } = await import("../drawing-openpoints");
-  return { sheets: ss, extra: [...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }))], ...(bom ? { bomRows: bom.length } : {}) };
+  return { sheets: ss, extra: [...generalTolWarnings(d, ss), ...(await docOpenPoints(d, { compute, extras }, weldClr(env.kernel)))], ...(bom ? { bomRows: bom.length } : {}) };
 }
 
 /**

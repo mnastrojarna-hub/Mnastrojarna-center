@@ -245,7 +245,10 @@ describe("převodník: volby listu a poznámky", () => {
     const ls = linesOf(r.text);
     const i2 = ls.indexOf('výkres list nový "Detaily"');
     expect(i2).toBeGreaterThan(0);
-    expect(ls.slice(0, i2)).toContain('výkres razítko šablona=nástrojářská číslo="D-7" zákazník="Zákazník G" polotovar="P 10×80×60" nepředepsané="X. ±0,2 / X.X ±0,1 / X.XX ±0,02 / X.XXX ±0,01"');
+    // R4O2-2 (vlna 24, kolo 6): první list výkresu nese šablonu, drsnost, nepředepsané, hrany a kreslil vždy (při čtení by je
+    // jinak doplnilo Nastavení čtenáře); kreslil stojí před tabulkou revizí – revize bez autora převezme kreslil listu, ne Nastavení
+    expect(ls.slice(0, i2)).toContain('výkres razítko šablona=nástrojářská číslo="D-7" zákazník="Zákazník G" polotovar="P 10×80×60" drsnost="Ra 3,2" nepředepsané="X. ±0,2 / X.X ±0,1 / X.XX ±0,02 / X.XXX ±0,01" hrany="ISO 13715 -0,3"');
+    expect(ls.slice(ls.indexOf('výkres razítko kreslil=""'), ls.indexOf('výkres revize A "první vydání" datum="3.3.2026"') + 1)).toEqual(['výkres razítko kreslil=""', 'výkres revize A "první vydání" datum="3.3.2026"']);
     expect(ls.slice(i2)).toContain('výkres razítko šablona=iso7200 číslo="" revize="" zákazník="" polotovar="" nepředepsané=""');
     expect(ls.slice(i2)).toContain("výkres razítko logo=ne");
     // číslo dokumentu (doc.props) by po řádku listu 2 bylo prázdné → dorovná ho řádek razítka na listu 1 (pro list beze změny)
@@ -265,7 +268,8 @@ describe("převodník: volby listu a poznámky", () => {
     // další VÝKRES (výkres nový) začíná z popisových údajů dokumentu, ne z předchozího listu
     const set2 = docToScript(sheet2(part({}, { number: "D-7", customer: "Z" }), "List 1", { ...DEF_META, number: "D-7" }, { drawing: "Výkres 2" }));
     const s2 = linesOf(set2.text);
-    expect(s2.slice(s2.indexOf('výkres nový "Výkres 2"')).filter((l) => l.includes("razítko"))).toEqual([]);
+    // … kromě polí, která nový list při čtení bere z Nastavení čtenáře (R4O2-2) – ta se zapíšou vždy
+    expect(s2.slice(s2.indexOf('výkres nový "Výkres 2"')).filter((l) => l.includes("razítko"))).toEqual(['výkres razítko šablona=iso7200 kreslil="" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3"']);
     // řádek revize bez autora na listu se zděděným autorem: autora při čtení doplní aplikace – poznámka
     const rev = docToScript(sheet2(part({}, { author: "JN" }), "Detaily", { author: "JN", revision: "A", revisions: [{ rev: "A", date: "1.1.2026", note: "x", author: "" }] }));
     expect(rev.notes).toContain("revize „A“ listu „Detaily“ nemá autora – po přečtení skriptu dostane autora z razítka („JN“)");
@@ -273,15 +277,16 @@ describe("převodník: volby listu a poznámky", () => {
   it("kontrola: popisové údaje dokumentu (doc.props) – revize z tabulky revizí se do razítka zapíše, když ji nese i dokument", () => {
     const revs = [{ rev: "A", date: "1.11.2026", note: "první", author: "JN" }, { rev: "C", date: "19.11.2026", note: "sražení", author: "JN" }];
     const d = { ...part({}, { revision: "C", number: "N-1", revisions: revs }), props: { number: "N-1", revision: "C" } } as CadDoc;
-    expect(docToScript(d).text).toMatch(/^výkres razítko číslo="N-1" revize="C"$/m);
+    expect(docToScript(d).text).toMatch(/^výkres razítko šablona=iso7200 číslo="N-1" kreslil="" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3" revize="C"$/m);
     // údaj dokumentu, který nemá žádný list: nejde nastavit – poznámka
     const lost = docToScript({ ...part({}, { number: "N-1" }), props: { number: "N-1", author: "Kdosi" } } as CadDoc);
     expect(lost.notes).toContain("popisové údaje dokumentu „Deska“ (kreslil „Kdosi“) se liší od razítek listů – po přečtení skriptu je dokument ponese podle razítka („“)");
   });
   it("razítko: revize z tabulky se v razítku nepíše znovu, jiná / prázdná ano", () => {
     const revs = [{ rev: "A", date: "1.11.2026", note: "první", author: "JN" }];
-    expect(docToScript(part({}, { revision: "A", revisions: revs })).text).not.toContain("razítko");
-    expect(docToScript(part({}, { revision: "", revisions: revs })).text).toMatch(/^výkres razítko revize=""$/m);
+    // razítko prvního listu se zapíše vždy (R4O2-2 – pole z Nastavení čtenáře), revize v něm ale ne
+    expect(docToScript(part({}, { revision: "A", revisions: revs })).text).toMatch(/^výkres razítko šablona=iso7200 kreslil="" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3"$/m);
+    expect(docToScript(part({}, { revision: "", revisions: revs })).text).toMatch(/^výkres razítko šablona=iso7200 kreslil="" revize="" drsnost="Ra 3,2" nepředepsané="ISO 2768-mK" hrany="ISO 13715 -0,3"$/m);
     expect(docToScript(part({}, { revisions: [{ rev: "a1", date: "1.11.2026", note: "x" }] })).notes.join(" ")).toContain("revizi „a1“ listu „List 1“ nejde zapsat");
   });
 });

@@ -625,7 +625,7 @@ export function parseAgentText(text: string): AgentProgram {
   // Celý vstup je JSON jen tehdy, když jde jako celek přečíst (dokument, pole prvků, víceřádkový prvek). JSON na PRVNÍM řádku,
   // za kterým následují textové příkazy (`{"type":"sketch",…}` + `vysunout 5`), se zpracuje po řádcích jako každý jiný řádek.
   // Rozepsaný (víceřádkový) JSON s chybou se dál hlásí jako nečitelný JSON – první řádek pak nekončí závorkou.
-  if (/^[[{]/.test(trimmed) && (isJson(trimmed) || !/[}\]]$/.test(trimmed.split(/\r?\n/)[0].trim()))) {
+  if (/^[[{]/.test(trimmed) && cmdJsonLine(trimmed) === null && (isJson(trimmed) || !/[}\]]$/.test(trimmed.split(/\r?\n/)[0].trim()))) {
     // celý vstup JSON: varování rozboru (duplicitní id…) patří řádku 1
     const outer = lineDiags;
     const mine: Omit<AgentDiag, "line">[] = [];
@@ -652,13 +652,20 @@ export function parseAgentText(text: string): AgentProgram {
   const outerDiags = lineDiags; // vnořený rozbor (2d zpět, JSON na řádku) vrátí sběr varování volajícímu
   lines.forEach((raw, idx) => {
     // komentář „# …“ / „// …“ na konci řádku; „#e03930“ (barva), „#2“ (pořadí komponenty) a „#“ / „//“ v uvozovkách komentář nejsou
-    const line = stripLineComment(raw).trim();
+    let line = stripLineComment(raw).trim();
     if (!line || line.startsWith("#") || line.startsWith("//")) return;
     const no = idx + 1;
     const mine: Omit<AgentDiag, "line">[] = [];
     let failed = false;
     lineDiags = mine;
     try {
+      // R4O2-3 (vlna 24, kolo 6): JSON řádek {"cmd": "…"} = tentýž textový řádek (návod ho uvádí vedle konzole, CLI a HTTP);
+      // dál se čte jako každý jiný řádek (blok skici, přísný režim, chyby s číslem řádku)
+      const jsonCmd = line.startsWith("{") ? cmdJsonLine(line) : null;
+      if (jsonCmd !== null) {
+        if (/[\r\n]/.test(jsonCmd) || !stripLineComment(jsonCmd).trim()) throw new Error(tr("JSON řádek {\"cmd\": \"…\"} nese jeden neprázdný řádek příkazu – víc příkazů pište jako víc řádků (text nebo {\"cmd\": …})"));
+        line = stripLineComment(jsonCmd).trim();
+      }
       // JSON na jednom řádku (jeden prvek, pole prvků) lze míchat s textovými příkazy – např. prvek rozšíření bez textového příkazu
       if (/^[[{]/.test(line)) {
         endBlock();
@@ -1387,6 +1394,20 @@ function isJson(text: string): boolean {
   }
 }
 
+/**
+ * JSON řádek `{"cmd": "kvádr 10 10 10"}` (jediný klíč cmd, text) – vrátí text příkazu, jinak null. Vlna 24, kolo 6 (R4O2-3):
+ * návod ho uvádí vedle konzole, CLI a HTTP jako cestu textu; dřív skončil chybou „Prvek 1: neznámý typ „““.
+ */
+export function cmdJsonLine(line: string): string | null {
+  if (!/^\{\s*"cmd"/.test(line.trim())) return null;
+  try {
+    const v = JSON.parse(line) as Record<string, unknown>;
+    return v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 1 && typeof v.cmd === "string" ? v.cmd : null;
+  } catch {
+    return null;
+  }
+}
+
 function parseJson(text: string): AgentProgram {
   let v: unknown;
   try {
@@ -1402,7 +1423,10 @@ function parseJson(text: string): AgentProgram {
   }
   const arr = Array.isArray(v) ? v : [v];
   const { features, errors } = normalizeFeatures(arr);
-  return { ops: features.length ? [{ k: "features", features, line: 1 }] : [], errors: errors.map((m) => ({ line: 1, text: "", message: m })) };
+  // objekt bez „type“ (např. {"příkaz": …} nebo {"cmd": …, "x": …}): JSON řádek je dokument nebo prvek – příkaz jako text / {"cmd": "…"}
+  const noType = arr.some((x) => x && typeof x === "object" && !Array.isArray(x) && !("type" in (x as object)));
+  const hint = noType ? tr(" – JSON řádek je dokument nebo prvek ({\"type\": \"box\", …}); příkaz pište jako text nebo jako {\"cmd\": \"kvádr 10 10 10\"}") : "";
+  return { ops: features.length ? [{ k: "features", features, line: 1 }] : [], errors: errors.map((m) => ({ line: 1, text: "", message: m + hint })) };
 }
 
 /** Výchozí hodnoty polí, které doplní `prvek <typ>` (normalizeFeatures); díra nemá výchozí polohu (povinné pole) – nápověda polí. */
@@ -1782,14 +1806,14 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "přesunout e1 o 5 -2 · kopírovat e1 o 10 0 počet 3 · otočit e1 o 90 kolem 0 0 · měřítko e1 2 kolem 0 0 · zrcadlit e1 osa e2 · pole e1 3 krok 10 0 · pole e1 kruhové 6 kolem 0 0", en: "move e1 by dx dy, copy e1 by dx dy count 3, rotate e1 by 90 around 0 0, scale e1 2 around 0 0, mirror e1 axis e2, pattern e1 3 step 10 0, pattern e1 circular 6 around 0 0", de: "verschieben e1 um dx dy, kopieren e1 um dx dy anzahl 3, drehen e1 um 90 bei 0 0, skalieren e1 2 bei 0 0, spiegeln e1 achse e2, muster e1 3 schritt 10 0, muster e1 kreis 6 bei 0 0", desc: tr("přesun, kopie, otočení, měřítko, zrcadlení a pole entit skici (i z bodu do bodu: přesunout e1 z e1.b do e2.p); bez „kolem“ je střed počátek; počet pole včetně originálu") },
   { cmd: "kružnice body 0 0 20 0 10 10 · obdélník body 0 0 40 0 10 20 · oblouk středem 0 0 10 0 0 10 · oblouk tečně e1.b 30 10 · drážka oblouk 0 0 20 0 0 20 šířka 8 · body ze seznamu 0 0 10 5 20 0", en: "circle points …, rect points …, arc center …, arc tangent e1.b x y, slot arc … width 8, points from list …", de: "kreis punkte …, rechteck punkte …, bogen mittelpunkt …, bogen tangential e1.b x y, nut bogen … breite 8, punkte aus liste …", desc: tr("kreslicí nástroje skicáře: kružnice 3 nebo 2 body, obdélník 3 body (i natočený), oblouk středem, tečný oblouk z konce úsečky / oblouku, drážka obloukem, seznam souřadnic jako dialog Body ze seznamu ([čára|spline|úsečky] [volně])") },
   { cmd: "měřit skica e1 [e2] · měřit e1.a e2.b · skica import \"obrys.dxf\" [posun x y] [hladiny A;B] · skica import \"plan.png\" šířka 100 · skica dokončit · skica zavřít", en: "measure sketch e1 e2, sketch import \"file\", sketch finish, sketch close", de: "messen skizze e1 e2, skizze import \"datei\", skizze fertig, skizze schließen", desc: tr("měření ve skice (tytéž řádky jako panel Měřit), DXF do entit skici a obrázek PNG / JPEG jako podklad skici (vstupní soubor), dokončení a zavření skici (prázdná se při zavření smaže)") },
-  { cmd: "uchopení [konec|střed|kvadrant|průsečík|na křivce|kolmo|tečně|počátek|vodítka|vazby|kóty|mřížka|vše] [zap|vyp] · úsečka e1.b x(e1,e3) · úsečka 10 25 kolmo(e1) · kružnice 6 v e2.střed", en: "snap …, line e1.b x(e1,e3), line 10 25 perp(e1)", de: "fang …, linie e1.b x(e1,e3), linie 10 25 lot(e1)", desc: tr("uchopení skicáře: přepínače pro kliknutí v okně (v CLI bez okna ℹ); v textu se bod zadá odkazem – e1.b konec, e1.střed, e2.q1 kvadrant, x(e1,e3) průsečík, na(e3,x,y) na křivce, kolmo(e1), tečně(e5[,1]), počátek; vazby jako při kliknutí se zapnutými AV, „bez vazeb“ je vypne") },
+  { cmd: "uchopení [konec|střed|kvadrant|průsečík|na křivce|kolmo|tečně|počátek|vodítka|vazby|kóty|mřížka|vše] [zap|vyp] · úsečka e1.b x(e1,e3) · úsečka 10 25 kolmo(e1) · kružnice 6 v e2.střed", en: "snap …, line e1.b x(e1,e3), line 10 25 perp(e1)", de: "fang …, linie e1.b x(e1,e3), linie 10 25 lot(e1)", desc: tr("uchopení skicáře: přepínače pro kliknutí v okně (v CLI bez okna: mřížka / vazby zapíší klíč Nastavení snapGrid / autoConstraints, výpis ukáže jejich stav, ostatní ℹ); v textu se bod zadá odkazem – e1.b konec, e1.střed, e2.q1 kvadrant, x(e1,e3) průsečík, na(e3,x,y) na křivce, kolmo(e1), tečně(e5[,1]), počátek; vazby jako při kliknutí se zapnutými AV, „bez vazeb“ je vypne") },
   { cmd: "zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit", en: "view shaded / view edges / view wireframe / view hidden / view xray / view fit", de: "ansicht schattiert / ansicht kanten / ansicht drahtmodell / ansicht verdeckt / ansicht röntgen / ansicht einpassen", desc: tr("styl 3D okna (trvale, jako Zobrazení ▸ styl) a přizpůsobení pohledu; snímek pro agenta: window.mncad.screenshot()") },
   { cmd: "nastavení [výpis] · nastavení <klíč> <hodnota>|výchozí · nastavení výchozí · nastavení export · nastavení import \"soubor.json\" · nastavení zkratky · nastavení zkratka <příkaz> <klávesa>|výchozí|žádná [přeřadit]", en: "settings list / settings units inch / settings reset / settings export / settings import / settings shortcut feature.fillet Ctrl+Shift+B", de: "einstellungen liste / einstellungen einheiten zoll / einstellungen zurücksetzen / einstellungen export / einstellungen import / einstellungen kürzel feature.fillet Strg+Umschalt+B", desc: tr("každá volba okna Nastavení textem (jednotky, desetinná místa, materiál nového dílu, formát, promítání, autor a tolerance nového listu, druh razítka, kvalita sítě, myš, kolečko, mřížka, mikronávody, úvodní obrazovka, dotaz při ukládání…): klíč jako u window.mncad.setSettings nebo česky (nastavení jednotky palce); výchozí = Obnovit výchozí, export / import = soubor nastavení, zkratka = vlastní klávesa příkazu (konflikt jen s „přeřadit“); neplatná hodnota = chyba s možnostmi; v CLI platí do konce procesu") },
   { cmd: "vyber F3 E2 V5 [přidat] · vyber Čep:F3|#2:F3|comp:Čep · vyber nic · vyber", en: "select F3 E2 / select F4 add / select none", de: "auswählen F3 E2 / auswählen F4 hinzufügen / auswählen nichts", desc: tr("výběr entit textem stejně jako klik do modelu (i v náhledu bez WebGL): čísla jako popisky pro výběr a měřit; přidat = Ctrl + klik; nic = Esc; bez id vypíše výběr; v sestavě se stejnými komponentami #2:F3. Výběr převezmou tlačítka Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“ ve formulářích – textové příkazy ne: zaoblit 3 bez hran zaoblí všechny hrany, vybrané zadejte čísly (zaoblit 3 hrany E2;E5, skica plocha F3); také window.mncad.select()") },
   { cmd: "řez X|Y|Z [poloha] [obráceně] · řez vyp", en: "section x 25 flip / section off", de: "schnitt x 25 umkehren / schnitt aus", desc: tr("řez modelem rovinou kolmou na osu v poloze (mm, bez polohy střed modelu); obráceně = druhá strana; protokol vypíše rozsah modelu v ose; v sestavě má každá komponenta s objemem čelo řezu v rovině řezu (barva komponenty a šrafy – sousední díly se liší; kolize červeně), i bez WebGL, při přehrávání studie a ve snímcích / videu; čelo se nevybírá; v drátovém zobrazení čela nejsou") },
   { cmd: "barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí", en: "color face F3 #e03930 / color face top default", de: "farbe fläche F3 #e03930 / farbe fläche oben standard", desc: tr("barva ploch číslem (F1… jako popisky pro výběr) nebo pravidlem jako u skořepiny (horní, +X, válcové…); výchozí = barva tělesa") },
   // a2 (kolo 4): volby karty Zobrazení, filtr výběru, Smazat nad výběrem, katalog normálií, podklad skici
-  { cmd: "zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad", en: "view orthographic / view perspective / view background white / view mouse touchpad", de: "ansicht orthogonal / ansicht perspektive / ansicht hintergrund weiß / ansicht maus einfach", desc: tr("volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI ℹ ui.no-view") },
+  { cmd: "zobraz pravoúhlá|perspektiva · zobraz pozadí modré|světlé|grafit|bílé · zobraz myš zw3d|solidworks|touchpad", en: "view orthographic / view perspective / view background white / view mouse touchpad", de: "ansicht orthogonal / ansicht perspektive / ansicht hintergrund weiß / ansicht maus einfach", desc: tr("volby karty Zobrazení jako tlačítka pásu (uloží se do Nastavení a platí i pro další dokumenty): promítání, pozadí 3D okna, ovládání myši (touchpad = levé tažení otáčí); protokol vypíše stav pohledu view=webgl|soft projection=persp|ortho; v CLI bez okna zapíše tentýž klíč jako nastavení (ortho, bg, mouse) s ℹ ui.no-view – platí do konce běhu") },
   { cmd: "filtr [výběru] vše|prvek|plocha|hrana|bod|těleso|komponenta|podsestava · filtr skryté zap|vyp · filtr", en: "filter face / filter hidden on / filter", de: "filter fläche / filter verdeckte ein / filter", desc: tr("filtr výběru 3D okna (Nástroje ▸ Filtr) a „Okno vybírá i skryté“; bez volby vypíše stav; prvek jen v dílu, komponenta a podsestava jen v sestavě; v CLI ℹ ui.no-view") },
   { cmd: "smazat výběr", en: "delete selection", de: "löschen auswahl", desc: tr("tlačítko Smazat / klávesa Delete nad výběrem 3D okna: vyber F3 → nový prvek Odstranit plochu, vyber \"feature:Díra 1\" → smaže prvek, v sestavě odebere vybrané komponenty, těleso → celá historie dílu; prázdný výběr nebo samotná hrana = ✗ s návodem; bez aplikace ✗ host.app-only – textem přímo smazat <prvek> nebo prvek deleteFace faces=F3") },
   { cmd: "katalog hledat <text> · katalog kategorie [<skupina>] · katalog oblíbené [přidat|odebrat <rodina>] · katalog nedávné", en: "catalog search m8x30 / catalog category / catalog favorites add ISO 4762 / catalog recent", de: "katalog suchen m8x30 / katalog kategorie / katalog favoriten hinzufügen ISO 4762 / katalog zuletzt", desc: tr("katalog normálií (okno Normálie) textem: vyhledání podle názvu, normy a rozměru, kategorie s počty rodin, oblíbené rodiny (výslovně přidat / odebrat; rodina názvem, normou nebo id, nejednoznačná = ✗ se seznamem id), nedávno použité (i z normálie …); vložení dílu: normálie <označení>; v CLI platí oblíbené a nedávné jen po dobu běhu") },

@@ -217,6 +217,9 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
   // starší kopie, jejíž díl v záložce výkres má: R22 ji nepočítá jako „bez výkresu“ (rada je sestava obnovit – vlna 22, bod 22g)
   const partDrawings = [...staleHints(doc, (n) => ws.findPart(n))].filter(([, h]) => h.drawing).map(([k]) => k);
   const stale = staleCopies(doc, (n) => ws.findPart(n)).map((sc) => staleCopyText(sc));
+  // značky svarů sestavy: pravidla dat + dotyk komponent spoje v poloze dokumentu (vlna 24, kolo 6 – R4O2-5, R4O2-6)
+  const wc = doc.asmWelds?.length ? await import("../asm-weld-check") : null;
+  const welds = wc ? (await wc.asmWeldAllIssues(doc, typeof kernel.clearance === "function" ? (req) => kernel.clearance(req) : undefined)).map(wc.asmWeldIssueText) : [];
   return {
     massKg: bom.reduce((sum, r) => sum + (r.massKg ?? 0) * r.qty, 0),
     bom: bom.map(bomItemOf),
@@ -224,5 +227,6 @@ export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, 
     ...(partDrawings.length ? { partDrawings } : {}),
     ...(stale.length ? { staleCopies: stale } : {}),
     partOf: (n: string) => ws.findPart(n),
+    ...(wc ? { weldIssues: welds } : {}),
   };
 }

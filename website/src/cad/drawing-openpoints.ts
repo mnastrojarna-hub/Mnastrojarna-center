@@ -11,7 +11,8 @@
  *  - **prvek historie, který se nepostavil** (✗ feature.failed – kolo 6, R4O1-17): model ani list ho nenesou (svar chybí),
  *    výstup nesmí být „HOTOVO – audit bez ✗“; seznam z výsledku stavby (`DrawingExtras.failed` – jádro hostitele i GUI);
  *  - **vyráběný díl sestavy bez výkresu nebo bez čísla výkresu** (⚠ bom.make-incomplete – kolo 6, R4O1-18): kusovník listu
- *    by měl prázdný sloupec „Číslo výkresu“ – u každého listu sestavy, nejen u výstupu celého dokumentu.
+ *    by měl prázdný sloupec „Číslo výkresu“ – u každého listu sestavy, nejen u výstupu celého dokumentu;
+ *  - **značka svaru sestavy** mimo pravidla zápisu textem nebo bez dotyku komponent spoje (vlna 24, kolo 6 – asm-weld-check.ts).
  *
  * Výstupní brána (cad/drawing-outgate.ts) je přidá k bodům listu: razítko „PRACOVNÍ“ a stav „pracovní“ se seznamem.
  */
@@ -19,6 +20,7 @@ import { sourceKey } from "./assembly";
 import { staleHints } from "./asm-refresh";
 import { docSupply, makeIncomplete } from "./bom-model";
 import type { DrawingCompute, DrawingExtras } from "./drawing-agent";
+import { asmWeldAllIssues, asmWeldIssueText, type WeldClearance } from "./asm-weld-check";
 import type { DrawingOptions, DrawingResult } from "./drawing";
 import { dimValue } from "./drawing-marks";
 import { tr } from "./i18n";
@@ -65,10 +67,11 @@ export function makeIncompleteText(doc: CadDoc, partOf?: (name: string) => CadDo
 
 /**
  * Otevřené body dokumentu pro stav výstupu (R21): označení materiálu jiné třídy, zrušené vydání, neověřená předloha (R12),
- * prvky, které se nepostavily (`extras.failed`), a vyráběné díly sestavy bez výkresu / čísla. `deep.compute` = výpočet listu
- * (jádro) – protokol předlohy se přepočítá z dokumentu a porovná s uloženým; bez něj jen uložené otisky a počty.
+ * prvky, které se nepostavily (`extras.failed`), vyráběné díly sestavy bez výkresu / čísla a značky svarů sestavy.
+ * `deep.compute` = výpočet listu (jádro) – protokol předlohy se přepočítá z dokumentu a porovná s uloženým; bez něj jen
+ * uložené otisky a počty.
  */
-export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompute; extras?: DrawingExtras }): Promise<string[]> {
+export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompute; extras?: DrawingExtras }, /** vzdálenost těles v jádře – dotyk komponent spoje u značek svarů sestavy (R4O2-6) */ o: { clearance?: WeldClearance } = {}): Promise<string[]> {
   const out: string[] = [];
   const ff = failedFeaturesText(deep?.extras?.failed);
   if (ff) out.push(ff);
@@ -78,6 +81,10 @@ export async function docOpenPoints(doc: CadDoc, deep?: { compute?: DrawingCompu
   // zastaralá kopie dílu v sestavě (hostitel ví víc – DrawingExtras.staleCopies): kusovník a razítko souboru nesou údaje
   // z vložení – výstup není HOTOVO, dokud se kopie neobnoví (vlna 24 kolo 4, int3: dřív ⚠ u exportu a pod ním „HOTOVO“)
   for (const t of deep?.extras?.staleCopies ?? []) out.push(t);
+  // značky svarů sestavy, které porušují pravidla (data z JSON / souboru) nebo spojují nedotýkající se komponenty (vlna 24,
+  // kolo 6 – R4O2-5, R4O2-6): výstup PRACOVNÍ, ne HOTOVO
+  // (doplňky výkresu z enginu je už nesou spočítané s jádrem; jinak data + dotyk přes `o.clearance`, je-li)
+  if (doc.kind === "assembly" && doc.asmWelds?.length) out.push(...(deep?.extras?.weldIssues ?? (await asmWeldAllIssues(doc, o.clearance ?? deep?.extras?.weldClearance)).map(asmWeldIssueText)));
   // zrušené vydání: list nese písmeno revize, které odešlo s jiným obsahem (OPP2-11) – PRACOVNÍ, dokud nevyjde nová revize
   if (doc.kind !== "draft" && doc.drawings?.some((s) => s.withdrawn)) {
     const { modelId, withdrawnTrace, withdrawnTraceText } = await import("./doc-outputs");

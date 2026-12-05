@@ -54,6 +54,7 @@ import { draftNotesAudit } from "./draft/agent-notes";
 import type { DraftModel } from "./draft/model";
 import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
+import { asmWeldIssues } from "./asm-weld-check";
 
 export { annLabel, dimValue, findDims } from "./drawing-marks";
 
@@ -66,7 +67,20 @@ export type DrawingCompute = (doc: CadDoc, meta: DrawingMeta, opts: Partial<Draw
  * `staleCopyText`): otevřený bod stavu výstupu (R21) – soubor sestavy nese údaje z vložení, není HOTOVO (vlna 24 kolo 4, int3).
  * `failed` = prvky historie, které se při stavbě nepostavily (✗ feature.failed – otevřený bod výstupu R21, kolo 6 R4O1-17).
  */
-export type DrawingExtras = { massKg?: number; bom?: BomItem[]; balloons?: BalloonItem[]; partDrawings?: string[]; staleCopies?: string[]; failed?: { name: string; error: string }[]; /** díl v záložce podle názvu (rada `sestava obnovit` u zastaralé kopie v otevřených bodech sestavy) */ partOf?: (name: string) => CadDoc | null | undefined };
+export type DrawingExtras = {
+  massKg?: number;
+  bom?: BomItem[];
+  balloons?: BalloonItem[];
+  partDrawings?: string[];
+  staleCopies?: string[];
+  failed?: { name: string; error: string }[];
+  /** díl v záložce podle názvu (rada `sestava obnovit` u zastaralé kopie v otevřených bodech sestavy) */
+  partOf?: (name: string) => CadDoc | null | undefined;
+  /** nálezy značek svarů sestavy včetně dotyku v jádře (vlna 24, kolo 6 – asm-weld-check.ts) – otevřené body výstupu */
+  weldIssues?: string[];
+  /** vzdálenost těles v jádře hostitele (okno: `cad.clearance`) – dotyk komponent spoje, když nálezy nejsou spočtené předem */
+  weldClearance?: import("./asm-weld-check").WeldClearance;
+};
 /** `partHasDrawing` pro kontrolu listu sestavy (B08 / R22) z doplňků hostitele */
 export const partDrawingOf = (extras: Pick<DrawingExtras, "partDrawings"> | undefined) => (name: string) => !!extras?.partDrawings?.includes(name);
 /**
@@ -685,7 +699,7 @@ export function notesSheetIssues(doc: CadDoc, idx: number, res?: Pick<DrawingRes
  * pravidel textu po kódech (počet + první nález) pro řádek ✗ načtení. Načtený dokument zůstane otevřený (agent ho opraví
  * příkazy `výkres smazat …`), ale běh skončí chybou a export listu s porušením se odmítne.
  */
-export type IngestFinding = { code: AuditFinding["code"] | "drawing.notes-loaded"; args: [string, string]; /** text nálezu celého dokumentu bez „list …:“ (kolo 5, correct-F7) */ text?: string };
+export type IngestFinding = { code: AuditFinding["code"] | "drawing.notes-loaded" | "asm.weld-invalid"; args: [string, string]; /** text nálezu celého dokumentu bez „list …:“ (kolo 5, correct-F7) */ text?: string };
 export function ingestFindings(doc: CadDoc): IngestFinding[] {
   if (doc.kind === "draft") return draftIngest(doc);
   const audit = auditOf(doc);
@@ -702,6 +716,9 @@ export function ingestFindings(doc: CadDoc): IngestFinding[] {
   // D1: soubor otevřený z disku – jeho text agent nevytvořil: ⚠ (žádná zelená), export povolen
   const loaded = audit.filter((f) => f.by === "loaded");
   if (loaded.length) out.push(at(loaded[0].sheet, "drawing.notes-loaded", loadedText(doc, loaded)));
+  // značky svarů sestavy (vlna 24, kolo 6 – R4O2-5): data, která by zápis textem odmítl (velikost ≤ 0, metoda mimo ISO 4063,
+  // písmeno k jinému typu, počet < 1, duplicitní spoj, chybějící komponenta) – ⚠ u každé značky, výstup výkresu PRACOVNÍ
+  for (const x of asmWeldIssues(doc)) out.push({ code: "asm.weld-invalid", args: [x.label, x.problems.join("; ")] });
   return out;
 }
 

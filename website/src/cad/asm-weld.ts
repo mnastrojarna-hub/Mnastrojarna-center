@@ -18,9 +18,10 @@ import { SYMBOL_TYPES, symbolData, symbolText, type SymbolKind } from "./ext/wel
 import { apply3, rotMatrix, transformPoint } from "./assembly";
 import type { WeldMark } from "./drawing-welds";
 import type { AsmWeld, CadDoc } from "./types";
+import { WELD_ANGLE_MAX, WELD_PROCESS_RE, weldAngleError, weldCountError, weldPrefixesOf, weldProcessError, weldSizeError } from "./asm-weld-check";
 
-/** největší mezera mezi komponentami spoje [mm] (tupý svar s mezerou b; větší vzdálenost = díly se nedotýkají) */
-export const WELD_GAP_MAX = 3;
+/** největší mezera mezi komponentami spoje [mm] – pravidla svaru jsou v asm-weld-check.ts (vlna 24, kolo 6) */
+export { WELD_GAP_MAX } from "./asm-weld-check";
 
 export type AsmWeldEnt = { label: string; index: number; ent: "edge" | "face" | "vertex"; leaf?: string };
 export type AsmWeldCmd =
@@ -147,6 +148,8 @@ function parseOpts(c: WeldCursor, allowEnt: boolean): { sym: Record<string, unkn
     const sz = sizeOf(t);
     if (sz) {
       c.i++;
+      // velikost 0 = žádný svar (vlna 24, kolo 6 – R4O2-4: jako `svar koutový a0` v dílu ✗, ne tiché zahození)
+      if (!(sz.size > 0)) throw new Error(weldSizeError(t.t));
       sym.size = sz.size;
       sym.prefix = sz.prefix;
       continue;
@@ -161,13 +164,17 @@ function parseOpts(c: WeldCursor, allowEnt: boolean): { sym: Record<string, unkn
     c.i++;
     if (O.size.has(w)) {
       sym.size = numArg(c, tr("velikost"));
+      if (!((sym.size as number) > 0)) throw new Error(weldSizeError(sym.size as number));
     } else if (O.length.has(w)) sym.length = numArg(c, tr("délka"));
     else if (O.pitch.has(w)) sym.pitch = numArg(c, tr("rozteč"));
     else if (O.count.has(w)) {
       const n = numArg(c, tr("počet"));
-      if (!Number.isInteger(n) || n < 1) throw new Error(tr("svar: počet musí být celé číslo ≥ 1, ne {0}", n));
+      if (!Number.isInteger(n) || n < 1) throw new Error(weldCountError(n));
       sym.count = n;
-    } else if (O.angle.has(w)) sym.angle = numArg(c, tr("úhel"));
+    } else if (O.angle.has(w)) {
+      sym.angle = numArg(c, tr("úhel"));
+      if (!((sym.angle as number) < WELD_ANGLE_MAX)) throw new Error(weldAngleError(sym.angle as number));
+    }
     else if (O.gap.has(w)) sym.gap = numArg(c, tr("mezera"));
     else if (O.rootFace.has(w)) sym.rootFace = numArg(c, tr("otupení"));
     else if (O.backing.has(w)) sym.backing = true;
@@ -181,7 +188,11 @@ function parseOpts(c: WeldCursor, allowEnt: boolean): { sym: Record<string, unkn
     } else if (O.both.has(w)) {
       if (O.sides.has(c.word())) c.i++;
       sym.both = true;
-    } else if (O.process.has(w)) sym.process = strArg(c, tr("metoda"));
+    } else if (O.process.has(w)) {
+      // metoda = číslo ISO 4063 – stejné pravidlo a text jako `svar … metoda 135` v dílu (R4O2-4)
+      sym.process = strArg(c, tr("metoda"));
+      if (!WELD_PROCESS_RE.test(sym.process as string)) throw new Error(weldProcessError());
+    }
     else if (O.note.has(w)) sym.note = strArg(c, tr("poznámka"));
     else if (O.name.has(w)) name = strArg(c, tr("název"));
     else throw new Error(tr("svar: neznámá volba „{0}“ – {1}", t.t, WELD_USAGE()));
@@ -231,8 +242,8 @@ export function parseAsmWeld(c: WeldCursor, sub: "weld" | "welds"): AsmWeldCmd {
 /** výchozí data značky – jako nový prvek dílu Značka svaru (koutový a4) */
 export const WELD_DEFAULT = (): Record<string, unknown> => ({ kind: "fillet", size: 4, length: 0, pitch: 0, allAround: false, field: false, otherSide: false, both: false, process: "", note: "" });
 
-/** písmena velikosti, která k typu patří (a / z koutový, Ø / c děrový a bodový, s tupé a lemový) */
-const prefixesOf = (k: SymbolKind) => (k === "fillet" ? ["a", "z"] : k === "plug" || k === "spot" ? ["Ø", "c"] : ["s"]);
+/** písmena velikosti, která k typu patří (a / z koutový, Ø / c děrový a bodový, s tupé a lemový) – asm-weld-check.ts */
+const prefixesOf = weldPrefixesOf;
 
 /**
  * Data značky po úpravě: `patch` přepíše `old`; změna typu bez nové velikosti zahodí písmeno velikosti (a ≠ s). Písmeno, které

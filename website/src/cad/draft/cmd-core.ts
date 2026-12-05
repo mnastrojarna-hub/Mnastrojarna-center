@@ -9,7 +9,8 @@ import { angleOf, deg, dist, polyArea, sub } from "./geom";
 import { invalidateGeometry, kindOf } from "./kinds";
 import { createLayer, currentLayerWarning, deleteLayer, findLayer, layerUse, linetypeUsed, ltLabel, lwLabel, renameLayer, setCurrentLayer, setLayer, type LayerPatch } from "./layers";
 import { findLinetype, linetypeLibrary, loadLinetype } from "./linetypes";
-import { snapLineweight, spaceEntities, type DraftColor, type DraftEntity, type DraftLw, type DraftVars, type Vec2 } from "./model";
+import { spaceEntities, type DraftColor, type DraftEntity, type DraftVars, type Vec2 } from "./model";
+import { parseLw } from "./lineweight";
 import { isSelectionWord, parseSelection } from "./select";
 import { setSelection } from "./session";
 import { spatialIndex } from "./spatial";
@@ -25,16 +26,8 @@ const posNum = (t: string | undefined, what: string) => {
   return v;
 };
 
-/** tloušťka čáry ze zadání (mm, ByLayer, ByBlock, Default) */
-export function parseLw(t: string | undefined): DraftLw {
-  const f = fold(t ?? "");
-  if (["bylayer", "dlehladiny", "vonlayer", "layer"].includes(f)) return "ByLayer";
-  if (["byblock", "dlebloku", "vonblock", "block"].includes(f)) return "ByBlock";
-  if (["default", "vychozi", "vorgabe", "standard"].includes(f)) return "Default";
-  const v = evalNumber((t ?? "").replace(/mm$/i, ""), true);
-  if (!Number.isFinite(v) || v < 0 || v > 2.11) throw new Error(tr("tloušťka čáry: 0–2,11 mm, ByLayer, ByBlock nebo Default – ne „{0}“", t ?? ""));
-  return snapLineweight(v);
-}
+/** tloušťka čáry ze zadání (mm, ByLayer, ByBlock, Default, kód DXF −1 / −2 / −3) – jedno pravidlo v lineweight.ts */
+export { parseLw };
 function colorOf(t: string | undefined): DraftColor {
   const c = parseColor(t ?? "");
   if (c === null) throw new Error(tr("neplatná barva „{0}“ – číslo ACI 1–255, název (červená…), #rrggbb, r,g,b, ByLayer, ByBlock", t ?? ""));
