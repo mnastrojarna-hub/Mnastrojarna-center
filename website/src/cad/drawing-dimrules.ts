@@ -77,7 +77,7 @@ function value(views: PlacedView[], a: DimA): number {
  * Nálezy R18a / R18b listu. `views` = umístěné pohledy (směr šikmé kóty), `anns` = poznámky listu (se sloučenými Chytrými
  * kótami), `functional` = funkční rozměry listu, `agent` = list agenta (úroveň ✗ / ⚠), `id` = zobrazované id kóty (a1…).
  */
-export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { agent: boolean; functional?: readonly number[]; id?: (a: DrawingAnnotation) => string }): DimRuleIssue[] {
+export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { agent: boolean; functional?: readonly number[]; id?: (a: DrawingAnnotation) => string; canMakeAux?: (a: DrawingAnnotation) => boolean }): DimRuleIssue[] {
   const id = o.id ?? ((a: DrawingAnnotation) => `a${anns.indexOf(a) + 1}`);
   const out: DimRuleIssue[] = [];
   const strict = o.agent ? ("error" as const) : ("warn" as const);
@@ -218,11 +218,13 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
       }
       // týž rozměr dvakrát (dvě kóty mezi stejnými body) = duplicita (výkres stav „Duplicity“), ne uzavřený řetězec
       if (cycle.length === 2 || cycle.some((c) => isAuxDim(c.a))) continue;
-      // pomocnou kótou bude nejdelší článek bez tolerance (jako Chytré kóty – chooseReference)
-      const free = cycle.filter((c) => !dimTolOf(c.a) && !isFunctional(c.d, o.functional ?? []));
-      const pick = (free.length ? free : cycle).reduce((m, c) => (c.d > m.d ? c : m));
-      const fix = tr("jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})", id(pick.a));
-      out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, fix), ids: cycle.map((c) => c.a.id), fix: { id: pick.a.id, aux: true } });
+      // Od nejdelšího článku zkoušíme jen kóty, jejichž změna zachová určující rozměry listu.
+      const free = cycle.filter((c) => !dimTolOf(c.a) && !dimAffixes(c.a).tol.length && !isFunctional(c.d, o.functional ?? []));
+      const pick = free.sort((a, b) => b.d - a.d).find((c) => !o.canMakeAux || o.canMakeAux(c.a));
+      const advice = pick
+        ? tr("jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})", id(pick.a))
+        : tr("upravte řetězec ručně se zachováním určujících kót a tolerancí");
+      out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, advice), ids: cycle.map((c) => c.a.id), ...(pick ? { fix: { id: pick.a.id, aux: true } } : {}) });
     }
   }
 
@@ -251,7 +253,7 @@ export function dimRulesGate(sheetName: string, issues: readonly DimRuleIssue[])
 }
 
 /** nálezy R18 jako hlášení listu (`výkres stav`, vyhodnocení listu na konci bloku / běhu – kód, úroveň podle provenance) */
-export function dimRuleSheetIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { dimFunctional?: readonly number[] }, s: Pick<DrawingDoc, "by" | "id"> | undefined): DrawingIssue[] {
+export function dimRuleSheetIssues(views: PlacedView[], anns: readonly DrawingAnnotation[], o: { dimFunctional?: readonly number[] }, s: Pick<DrawingDoc, "by" | "id"> | undefined, canMakeAux?: (a: DrawingAnnotation) => boolean): DrawingIssue[] {
   const agent = !s || s.by === "agent" || s.by === "loaded"; // „loaded“ = list agenta (OPP1-15, jako drawing-dimcheck agentSheet)
-  return dimRuleIssues(views, anns, { agent, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).map((i) => ({ level: i.level, code: i.code, kind: "other" as const, text: i.text, ...(s?.id ? { sheetId: s.id } : {}), data: { ids: i.ids } }));
+  return dimRuleIssues(views, anns, { agent, functional: o.dimFunctional, canMakeAux }).map((i) => ({ level: i.level, code: i.code, kind: "other" as const, text: i.text, ...(s?.id ? { sheetId: s.id } : {}), data: { ids: i.ids } }));
 }

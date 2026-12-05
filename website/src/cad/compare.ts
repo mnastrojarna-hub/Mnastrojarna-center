@@ -23,7 +23,7 @@ import { deepCopy, meshArrays, shapeResult } from "./build";
 import { checkShape } from "./check";
 import { axisAngle } from "./geo-pick";
 import type { Mat3 } from "./assembly";
-import { MESH_ANGULAR, meshTolerance } from "./fastbool";
+import { booleanOnce, MESH_ANGULAR, meshTolerance } from "./fastbool";
 import { importBREP, importSTLBody } from "./formats/kernel-import";
 import {
   bestRightAngleFit,
@@ -463,6 +463,9 @@ export function distanceMap(model: Shape, ref: Shape, o: { tolerance: number; me
 // ── porovnání ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 const overlap = (a: [Vec3, Vec3], b: [Vec3, Vec3]) => [0, 1, 2].every((k) => a[0][k] <= b[1][k] && b[0][k] <= a[1][k]);
+// V analýze stačí přesný řez a nezávislá objemová bilance níže. Opravy modelovacích prvků
+// zkoušejí řez opakovaně s rostoucí tolerancí, což zejména při rozdílném umístění trvá dlouho.
+const COMPARE_BOOLEAN = { nonDestructive: true, useOBB: true };
 
 /**
  * Porovná model s referencí (reference v původní poloze ze souboru; umístění podle `opts.align`). Vstupní tělesa nemění
@@ -565,7 +568,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       step(tr("materiál navíc (model − reference)"));
       let t = Date.now();
       try {
-        const d = model.cut(ref) as Shape;
+        const d = booleanOnce("Cut", model, [ref], 0, COMPARE_BOOLEAN);
         extra = sideOf(d, "extra", sideOpts, t);
         del(d);
       } catch (e) {
@@ -574,7 +577,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       step(tr("chybějící materiál (reference − model)"));
       t = Date.now();
       try {
-        const d = ref.cut(model) as Shape;
+        const d = booleanOnce("Cut", ref, [model], 0, COMPARE_BOOLEAN);
         missing = sideOf(d, "missing", sideOpts, t);
         del(d);
       } catch (e) {
@@ -589,7 +592,7 @@ export function compareShapes(model: Shape, ref0: Shape, opts: CompareOptions = 
       // QA3-B40: druhá nezávislá cesta – průnik (společná část); obě strany z jednoho výsledku
       let common: number | null = null;
       try {
-        const c = model.intersect(ref) as Shape;
+        const c = booleanOnce("Common", model, [ref], 0, COMPARE_BOOLEAN);
         common = r.measureVolume(c);
         del(c);
       } catch {

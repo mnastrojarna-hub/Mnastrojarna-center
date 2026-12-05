@@ -17,31 +17,41 @@
  * export PDF (CLI `--formats`) téhož listu se nepočítají dvakrát (projekce sestavy trvá desítky sekund).
  */
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
+import { missingBlobs } from "../blobs";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
-import { tr } from "../i18n";
+import { getLang, tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
 import type { KernelApi } from "./kernel";
 
-type MemoEntry = { key: string; res: Awaited<ReturnType<DrawingCompute>> };
-const MEMO_MAX = 4;
-let memo: MemoEntry[] = [];
+type MemoEntry = { key: string; kernel: Pick<KernelApi, "drawing">; res: Awaited<ReturnType<DrawingCompute>> };
+let memo = { limit: 4, entries: [] as MemoEntry[] };
+
+/** CLI znovu použije spočítané listy při výstupu stejného běhu, včetně listů součástí sestavy. */
+export function drawingMemoScope(): () => void {
+  const prev = memo;
+  memo = { limit: 16, entries: [] };
+  return () => void (memo = prev);
+}
 
 /** výsledek jádra pro list s pamětí posledních výsledků (stejný vstup = stejný list) */
 export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute {
+  const scope = memo;
   return async (doc, meta, opts) => {
     // klíč jako mezipaměť tělesa výkresu v jádře (kernel-ops „drawing“) + popis a volby listu: poznámky a kóty listu
     // (annotations) výsledek jádra nemění – vyhodnocení bloku po `kótovat …` tak použije list spočítaný tím příkazem
-    const key = JSON.stringify([doc.features, doc.variables, doc.configs, doc.activeConfig, doc.bodies, doc.kind, doc.components, doc.mates, doc.material, meta, opts]);
-    const hit = memo.find((m) => m.key === key);
+    if (missingBlobs(doc).length) return kernel.drawing(doc, meta, opts);
+    const key = JSON.stringify([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", doc.components, doc.mates, doc.material, meta, opts]);
+    const matches = (m: MemoEntry) => m.kernel === kernel && m.key === key;
+    const hit = scope.entries.find(matches);
     if (hit) return hit.res;
     const res = await kernel.drawing(doc, meta, opts);
-    memo = [{ key, res }, ...memo.filter((m) => m.key !== key)].slice(0, MEMO_MAX);
+    scope.entries = [{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))].slice(0, scope.limit);
     return res;
   };
 }
 /** zapomene výsledky (testy, uvolnění paměti) */
-export const clearDrawingMemo = (): void => void (memo = []);
+export const clearDrawingMemo = (): void => void (memo.entries = []);
 
 /** kód varování listu podle textu jádra (drawing.ts) – porovnáním s přeloženým klíčem, stejně v cs/en/de */
 export function sheetWarningCode(text: string): Code {
@@ -125,7 +135,7 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   // kóty předlohy porovná protokol (kolo 4, OPP2-18)
   const { isControlSheet } = await import("../reference/print");
   const ctl = isControlSheet(doc, s);
-  // kontrola kót pro výrobní úplnost (vlna 22, bod 18): ⚠ drawing.dims-incomplete, ℹ drawing.tol-nonfunctional
+  // kontrola kót pro výrobu: úplnost, tolerance a řetězce kót
   if (!ctl) out.push(...(await dimSheetIssues(doc, s, res, o)).map((i) => sheetIssue(i, name)));
   // ruční kóty, které po změně modelu neodpovídají geometrii (vlna 22, bod 20): ⚠ drawing.dim-detached – jinak „✓ bez nálezů“ nad visící kótou
   const det = await dimAttachSheetIssue(s, res, o);
@@ -134,12 +144,6 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   const [{ refIssue, refStateQuick }, { agentSheet }] = await Promise.all([import("../reference/gate"), import("../drawing-dimcheck")]);
   const ri = o2.ref === false ? null : refIssue(doc, s, agentSheet(s), await refStateQuick(doc, compute as never, extras));
   if (ri) out.push(sheetIssue(ri, name));
-  // závorky a uzavřené řetězce kót (vlna 24, R18): ✗ list agenta / ⚠ list člověka
-  if (!ctl) {
-    const [{ mergeSmart }, { dimRuleSheetIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimrules")]);
-    const anns = o.dimensions === "smart" && res.smart ? (mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations) : s.annotations;
-    for (const i of dimRuleSheetIssues(res.views, anns, o, s)) out.push(sheetIssue(i, name));
-  }
   // list nepřepočítaný po změně modelu, jehož ruční kóty změna zasáhla (vlna 24, R15): ⚠ drawing.outdated – „výkres přepočítat“
   // (export listu agenta ✗); osiřelé kóty hlásí drawing.dim-detached výše
   const { outdatedIssue, pendingOf, sheetOutdated } = await import("../drawing-recompute");
@@ -198,7 +202,7 @@ export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["draw
 
 /** hlášení kontroly kót listu (poznámky listu se sloučenými Chytrými kótami jako ve `výkres stav`) */
 async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[number], res: Awaited<ReturnType<DrawingCompute>>, o: ReturnType<typeof import("../drawing-agent").sheetOptions>): Promise<DrawingIssue[]> {
-  const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet }, { withAnnotations }, { tolRuleIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing"), import("../drawing-tolrules")]);
+  const [{ mergeSmart }, { sheetDimCheck, dimCheckIssues, agentSheet, dimAuxGuard }, { withAnnotations }, { tolRuleIssues }, { dimRuleSheetIssues }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing"), import("../drawing-tolrules"), import("../drawing-dimrules")]);
   let anns = s.annotations;
   if (o.dimensions === "smart" && res.smart) anns = mergeSmart(anns, o, res.smart)?.annotations ?? anns;
   // R8 (vlna 24): list agenta s neúplnými kótami = ✗ (člověk ⚠); R9–R11: hlavička, tolerance, uložení, závity (drawing-tolrules.ts);
@@ -208,7 +212,13 @@ async function dimSheetIssues(doc: CadDoc, s: NonNullable<CadDoc["drawings"]>[nu
   const dc = sheetDimCheck(doc, wr, anns, o);
   // vlna 24 (stopa d): detail bez kót (C1), Ø na soustředných kružnicích (C4), list sestavy (B08) – cad/drawing-sheetcheck.ts
   const { sheetExtraIssues } = await import("../drawing-sheetcheck");
-  return [...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }), ...centerIssues(dc ? centerCheck(wr.views, anns, o) : null, { sheetId: s.id, agent: agentSheet(s) }), ...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }), ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s), parts: false })];
+  return [
+    ...dimCheckIssues(dc, { sheetId: s.id, agent: agentSheet(s) }),
+    ...centerIssues(dc ? centerCheck(wr.views, anns, o) : null, { sheetId: s.id, agent: agentSheet(s) }),
+    ...tolRuleIssues(doc, s, res, anns, dc, { agent: agentSheet(s) }),
+    ...sheetExtraIssues(doc, s, wr, anns, o, { agent: agentSheet(s), parts: false }),
+    ...dimRuleSheetIssues(res.views, anns, o, s, dimAuxGuard(doc, wr, anns, o, dc)),
+  ];
 }
 
 /** ruční kóty listu po změně modelu (poznámky se sloučenými Chytrými kótami – id jako ve `výkres stav`) → hlášení nebo null */

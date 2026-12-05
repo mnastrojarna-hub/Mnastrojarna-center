@@ -4,7 +4,7 @@
  * co list: každou čáru, plošku (šipku) a text na svém místě.
  *
  * Porovnání je úplné a jde z geometrie:
- *  - každá čára listu: všechny vrcholy a středy úseků leží na čarách souboru (tolerance 0,02 mm),
+ *  - každá čára listu: vrcholy a středy úseků lomené čáry nebo body přesného oblouku leží na čarách souboru (tolerance 0,02 mm),
  *  - každá ploška (šipka, trojúhelník základny…): vrcholy, které formát zapisuje (SVG všechny, PDF / DXF první tři, DWG první
  *    čtyři), leží na plošce souboru,
  *  - každý text: stejný řetězec ve stejném bodě kotvy, velikosti a otočení (PDF: začátek + změřená šířka písma).
@@ -16,6 +16,7 @@
  * navíc – otevřený bod (stav „pracovní“, R21); ℹ = formát nejde přečíst zpět (PNG).
  */
 import type { DText, DrawingResult, Poly } from "./drawing";
+import { arcSamples, polyArcOk } from "./drawing-arcs";
 import { readDrawingFile, type RbPage, type RbText, type ReadFormat } from "./drawing-readback";
 import { textWidth } from "./drawing-symbols";
 import { unitKind } from "./drawing-units";
@@ -232,6 +233,14 @@ export function compareSheet(name: string, out: Pick<DrawingResult, "sheet" | "p
   const lineOk = new Map<number, boolean>();
   out.polys.forEach((p, i) => {
     if (p.img || p.fill || p.pts.length < 2) return;
+    const dxfPolyline = format === "dxf" && (p.layer === "chain" || (p.layer === "cut" && p.width != null));
+    const arc = dxfPolyline ? null : polyArcOk(p);
+    if (arc) {
+      // Zapisovač uloží přesný oblouk. Středy tětiv z náhledu se od něj při zvětšení vzdálí.
+      const start: Vec2 = [arc.c[0] + arc.r * Math.cos(arc.a0), arc.c[1] + arc.r * Math.sin(arc.a0)];
+      lineOk.set(i, seg.near(start, tolL) && arcSamples(arc).every((point) => seg.near(point, tolL)));
+      return;
+    }
     let ok = true;
     for (let k = 0; k < p.pts.length && ok; k++) {
       if (!seg.near(p.pts[k], tolL)) ok = false;

@@ -56,7 +56,9 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   const kinds = await param('axis').locator('select option').evaluateAll((os) => os.map((o) => o.value));
   ok(['axis', 'vector', 'edge', 'faceNormal', 'twoPoints'].every((k) => kinds.includes(k)) && !kinds.includes('normal') && !kinds.includes('angle'), 'nabídka druhů směru: osa, vektor, hrana, normála plochy, dva body (bez normály skici a úhlu): ' + kinds.join(', '));
   // střed úlevy uprostřed kvádru, Ø 6
-  const center = p.locator('xpath=//p[normalize-space()="Střed úlevy"]/following-sibling::div[1]//input');
+  const centerField = p.locator('[data-ext-vec-exact="point"]');
+  await centerField.locator('summary').click();
+  const center = centerField.locator('input');
   for (const [i, v] of [[0, '20'], [1, '20'], [2, '10']]) { await center.nth(i).fill(v); await center.nth(i).press('Enter'); await p.waitForTimeout(150); }
   const size = p.getByLabel('Velikost (Ø / strana)');
   await size.fill('6'); await size.press('Enter'); await p.waitForTimeout(300);

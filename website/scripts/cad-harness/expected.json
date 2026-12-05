@@ -1,7 +1,7 @@
 {
   "v": 1,
   "script": "synth-tool.txt",
-  "lines": 404,
+  "lines": 442,
   "assembly": "900-01-00 Střižný nástroj",
   "components": 70,
   "parts": 19,
@@ -9,8 +9,8 @@
     "total": 53,
     "ok": 53
   },
-  "volume_cm3": 8375.263,
-  "volume_union_cm3": 8363.69,
+  "volume_cm3": 8375.502,
+  "volume_union_cm3": 8363.929,
   "volume_tol_cm3": 0.01,
   "clashes": {
     "total": 30,
@@ -18,25 +18,20 @@
     "real": 0,
     "undetermined": 0
   },
-  "sheets": 4,
-  "docGaps": [
-    "900-01-00-03 Stírací deska",
-    "900-01-00-05 Opěrná deska",
-    "900-01-00-06 Horní deska",
-    "900-01-00-07 Vodicí lišta",
-    "900-01-00-08 Doraz",
-    "900-01-00-09 Štítek",
-    "900-01-00-10 Stopka",
-    "900-01-00-11 Střižník"
-  ],
-  "strictExcept": [
-    "bom.make-incomplete"
-  ],
+  "sheets": 12,
   "sheetsByDoc": {
     "900-01-00 Střižný nástroj": 1,
     "900-01-00-01 Základová deska": 1,
     "900-01-00-02 Matrice": 1,
-    "900-01-00-04 Kotevní deska": 1
+    "900-01-00-03 Stírací deska": 1,
+    "900-01-00-04 Kotevní deska": 1,
+    "900-01-00-05 Opěrná deska": 1,
+    "900-01-00-06 Horní deska": 1,
+    "900-01-00-07 Vodicí lišta": 1,
+    "900-01-00-08 Doraz": 1,
+    "900-01-00-09 Štítek": 1,
+    "900-01-00-10 Stopka": 1,
+    "900-01-00-11 Střižník": 1
   },
   "motion": {
     "steps": 40,
@@ -94,7 +89,7 @@
     "Šroub M10x45 ISO 4762": 5257.835,
     "Šroub M10x50 ISO 4762": 5650.534,
     "Šroub M8x16 ISO 4762": 1733.414,
-    "Vodicí sloupek Ø24×150": 70576.926,
+    "Vodicí sloupek Ø24×150": 70636.616,
     "Vodicí pouzdro Ø24×56": 23323.184,
     "Kolík Ø8×40 ISO 8734": 2002.024,
     "Pružina 2,5×20×38,5": 1628.846,

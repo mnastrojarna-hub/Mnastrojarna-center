@@ -143,7 +143,7 @@ import { MEDIA_WAIT_S, mediaIntoRun, nextMotionMedia } from "./run-host"; // POH
 import { computeBegin, computesSnapshot, tracked, type ComputeKind, type ComputeRun } from "./compute-runs";
 import { trackedMotion } from "./motion-runs"; // výpočty pohybové studie v témže modelu výpočtů (vlna 22, bod 12)
 import { ComputeStatus } from "./compute-status";
-import { discardTarget, exportRun, recordExportJob, type ExportRunDeps } from "./export-run";
+import { exportRun, recordExportJob, type ExportRunDeps } from "./export-run";
 import { failedPhaseOf, failText, recordExportFailure } from "@/cad/export-failures";
 import { exportModelRev } from "@/cad/engine/export-job";
 import type { ExportFormat3d } from "@/cad/engine/export-job";
@@ -1343,7 +1343,7 @@ export function CadApp() {
         const name = `${safeName(d.name)}.${meta.ext}`;
         const h = exportRun(appRuns, { format: meta.f as ExportFormat3d, label: `${meta.label} · ${name}`, source: "api", target: null }, exportDepsRef.current());
         const r = await h.done;
-        return { name, mime: meta.mime, bytes: r.data.byteLength, base64: toB64(r.data), modelRev: r.modelRev, ...(r.check ? { check: { ok: r.check.ok, text: r.check.line.replace(/^[✓⚠✗ℹ]\s*/, "") } } : {}), ...(r.check && !r.check.ok ? { warning: r.check.line } : {}), job: appRuns.snapshot(h.entry) };
+        return { name, mime: meta.mime, bytes: r.data?.byteLength ?? 0, base64: r.data ? toB64(r.data) : "", modelRev: r.modelRev, ...(r.check ? { check: { ok: r.check.ok, text: r.check.line.replace(/^[✓⚠✗ℹ]\s*/, "") } } : {}), ...(r.check && !r.check.ok ? { warning: r.check.line } : {}), job: appRuns.snapshot(h.entry) };
       },
     }, () => apiHostRef.current);
     // každé volání nejdřív zapíše rozepsané změny (22e, 22f); výstupy počkají na dokončený stav (12) – run-host.ts guardApi
@@ -3214,7 +3214,7 @@ export function CadApp() {
   /**
    * Soubor › Export 3D (vlna 22, bod 22h): dialog „Uložit jako“ hned (uživatelské gesto), pak úloha ve frontě běhů s fázemi
    * (přestavba, převod, kontrola zpětným načtením – jako textové `export step` –, zápis); stav zůstane v seznamu Exporty;
-   * zrušená úloha nenechá prázdný soubor (export-run.ts).
+   * zrušená nebo odmítnutá úloha vybraný soubor nepřepíše ani neodstraní.
    */
   const exportModel = async (format: ExportFormat) => {
     const meta = EXPORTS.find((e) => e.f === format)!;
@@ -3223,7 +3223,6 @@ export function CadApp() {
       const target = await pickSaveTarget(`${safeName(histRef.current.present.name)}.${meta.ext}`, meta.mime);
       if (!target) return flash(tr("Export {0} zrušen.", meta.label));
       if (!(await waitOutputs(tr("export {0}", meta.label)))) {
-        await discardTarget(target);
         return flash(tr("Export {0} zrušen – soubor nebyl zapsán.", meta.label));
       }
       const h = exportRun(appRuns, { format: format as ExportFormat3d, label: `${meta.label} · ${target.name}`, source: "menu", target }, exportDeps(meta.mime));
@@ -3232,6 +3231,14 @@ export function CadApp() {
       flash(tr("Export {0}: úloha {1} – průběh a výsledek v seznamu Exporty", meta.label, h.id));
       setExportChk(null);
       const r = await h.done;
+      if (!r.data) {
+        const detail = `${r.check.line} – ${tr("soubor nebyl zapsán")}`;
+        const sameRevision = modelId(histRef.current.present).sig === modelId(r.doc).sig;
+        recordOutput((cur) => recordExportFailure(cur, { format, file: target.name, state: "error", phase: "verify", error: failText(detail), modelRev: r.modelRev, ms: Date.now() - t0 }));
+        if (sameRevision) setExportChk({ level: "error", text: detail, format });
+        else flash(detail);
+        return;
+      }
       const bytes = r.data.byteLength;
       // platnost souboru nezkontrolována (ploch nad mez – 22c kolo 7): ℹ s větou, ne ✓
       const check = r.check ? (r.check.ok ? (r.check.level === "note" ? " · ℹ " + r.check.line.replace(/^[✓⚠✗ℹ]\s*/, "") : " · ✓") : " · ⚠ " + r.check.line.replace(/^[✓⚠✗ℹ]\s*/, "")) : "";
@@ -3288,7 +3295,6 @@ export function CadApp() {
     const t = await pickSaveTarget(`${safeName(histRef.current.present.name)}.mncad`, "application/json");
     if (!t) return;
     if (!(await waitOutputs(tr("uložení")))) {
-      await discardTarget(t);
       return flash(tr("Uložení zrušeno – soubor nebyl zapsán."));
     }
     const d = histRef.current.present;

@@ -50,6 +50,14 @@ Jinde (CLI --files): `porovnat "ref.step"` · R12 `předloha "z.dwg"` · `předl
 ### Přísný režim a nápověda
 `přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout` · `nastavení výpis` · `analýza skrýt`
 
+## Opravy z PR #163
+
+Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost závisí na nasazené verzi. [PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)
+
+- **Výrobní list.** Chytré kóty a `výkres dokótovat` uvádějí setback, například `12× R3, setback 6`. Plocha volného tvaru bez určení se zapíše mezi otevřené body R21. Určete tvar kótami na listu nebo poznámkou `výkres poznámka "Tvar dle 3D modelu"` (`drawing note "Shape per 3D model"` / `zeichnung notiz "Form nach 3D-Modell"`). Zpětné čtení DXF respektuje měřítko kót.
+- **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.
+- **Pohyb.** `clash.invalid` a `clear.invalid` počítají neřešitelné kroky. Zkontrolujte je před vyhodnocením spojitosti a minima vůle. CSV obsahuje zjištěnou kolizi i naměřené minimum v řádku mezilehlého času.
+
 Mnástrojárna CAD (https://www.mnastrojarna.cz/cad) je parametrický 3D/2D CAD v prohlížeči. Kromě myši ho lze
 kompletně ovládat **textem** – to je určeno pro AI agenty (ChatGPT Agent, Claude, vlastní skripty) i pro lidi, kteří
 raději píší. Vše, co jde udělat myší, jde udělat textem; textem navíc jde zadat i to, co by vyžadovalo přesné klikání
@@ -100,6 +108,23 @@ i na začátku výpisu v konzoli prohlížeče). Víc hledání v jednom běhu s
 
 Všechny rozměry jsou v **milimetrech**, úhly ve stupních, desetinná čárka i tečka jsou povolené, „Ø“ před číslem
 se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu kvádru (bez „střed“) nebo ve středu válce.
+
+## Kontrola před předáním modelu nebo výkresu
+
+- **STEP.** Spusťte `kontrola přesně step` (`check exact step` / `prüfen genau step`). Příkaz prověří model i zpětně
+  načtený STEP bez zápisu souboru. Vyřešte `geom.exact-invalid`, `out.reload-invalid` a další nálezy. Hlášení
+  „PŘESNĚ NEOVĚŘENO“ znamená, že přesná kontrola nepokryla celý tvar. Pro předání z CLI použijte `--strict`,
+  zkontrolujte výstupní kód a řádek `F` v protokolu nebo `files` v JSON.
+- **Výkres.** Po změně modelu spusťte `výkres přepočítat`, potom `výkres dokótovat` a `výkres stav vše`.
+  Na listu sestavy zkontrolujte celkové rozměry, kusovník, pozice a výkresy vyráběných dílů (R22). Po exportu
+  ověřte soubor požadovaným formátem, například `výkres ověřit výstup pdf`. Stav **HOTOVO pro výrobu** vyžaduje
+  shodu souboru s listem i uzavření všech otevřených bodů.
+- **Sestava a pohyb.** `kontrola sestava` a `sestava vazby` ukážou důvod konfliktu. Pro prověření mezi vzorky
+  zvolte `pohyb kolize spojitě` a `pohyb vůle zjemnit auto`, pak přepočítejte studii. V protokolu sledujte
+  `clash.mode`, skutečné kolize a varování `clash.uncertain`. Počítejte s tím, že diskrétní studie ověřuje pouze
+  polohy kroků. K minimu vůle skočte příkazem `pohyb přejít minimum`.
+- **Opakovatelný skript a sdílení.** Zapište šablonu hlavičky výslovně. Pro list bez šablony použijte
+  `výkres hlavička žádná`. Po změně dokumentu vytvořte aktuální odkaz a ověřte jej příkazem `odkaz ověřit`.
 
 ## Řádkové příkazy (česky i anglicky, jeden příkaz na řádek, `#` = komentář)
 
@@ -655,6 +680,7 @@ prvky `fillet` (pole `kind`) a `draft` (pole `partingSketchId`, `step`).
   po zpětném načtení přesně platné (✓ věrná kopie); setback = poloměr u pravoúhlého rohu = přesně kulový roh.
   Nestejné poloměry hran: `prvek fillet kind=setback radius=3 setback=7 edges=all radii={"0":3,"4":5}` (index hrany →
   R jako u proměnného zaoblení); setback rohu musí být ≥ největší poloměr jeho hran.
+  Na výkresu patří hodnota setbacku na list (R8: „12× R3, setback 6“ – Chytré kóty i `výkres dokótovat` ji doplní).
 - **Eliptické / kuželosečkové** – `zaoblit eliptické 4 2 hrany horní`: průřez je oblouk elipsy tečný k oběma plochám,
   D1 = 4 mm se odměří na **první** ploše (s normálou nejvíc nahoru: +Z, pak +Y, +X – u horní hrany kvádru tedy na
   horní ploše), D2 = 2 mm na druhé. `rho 0,5` = kuželosečka (parabola; < 0,5 plošší, > 0,5 ostřejší). JSON:
@@ -2129,8 +2155,8 @@ sdílet
 
 - Kontrola STEP / BREP: `✓ … věrná kopie modelu` = soubor obsahuje totéž těleso (objem do 0,1 %, obálka do 0,01 mm) a po
   načtení projde úplnou přesnou kontrolou platnosti tak, jak ho načte příjemce (bez přepočtu tolerancí – vlna 24 kolo 4);
-  `✗ … NEPROJDE úplnou přesnou kontrolou platnosti` (`out.reload-invalid`, chyba, `check=fail`) = míry sedí, ale soubor
-  po načtení přesnou kontrolou neprojde (čísla vadných ploch souboru, doložená příčina) – týž verdikt dá bez zápisu souboru
+  `✗ … NEPROJDE úplnou přesnou kontrolou platnosti` (`out.reload-invalid`, chyba) = míry sedí, ale soubor
+  po načtení přesnou kontrolou neprojde a nedoručí se (čísla vadných ploch souboru, doložená příčina). Týž verdikt dá
   `kontrola přesně step`; `ℹ … → odpovídá modelu; PŘESNĚ NEOVĚŘENO – …`
   = přesná kontrola souboru neproběhla (těleso nad 400 ploch; soubor s více tělesy se kontroluje po tělesech, každé do 400 ploch).
   `⚠ kontrola STEP: soubor se od modelu liší – …` napíše, co nesedí (tělesa, objem, obálka) – opravte prvky s ⚠ / ✗
@@ -2820,6 +2846,12 @@ Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `v
    Osazení uprostřed dílu (souměrně) dostane **osu souměrnosti** místo kóty polohy; výstupek vysunutý ze skici dostane
    **výšku** v pohledu z boku. Díl s tělesem pružiny (sedlo pružiny): obálka kót i Kontroly kót je díl **bez pružiny** –
    rozměry pružiny nese tabulka pružiny („nezkontrolováno: těleso pružiny …“), celková výška dílu se kótuje bez ní.
+   **Zaoblení se setbackem** (kolo 12): tvar rohových přechodů určuje parametr setback – R8 má položku „setback 6
+   (rohové přechody R3)“; splní ji text s hodnotou na listu (Chytré kóty píší „12× R3, setback 6“, dokótovat / „Doplnit“
+   přidá popis „setback 6“ k oblouku R3, nebo `výkres poznámka "Rohové přechody setback 6"`), plochy přechodů jsou pak
+   „určeno parametrem setback“. **Plocha volného tvaru** (šablonování, tažení, plochy, import), kterou na listu nic neurčuje
+   (tabulka ozubení / pružiny, parametr ani kóty), je ⚠ otevřený bod (R21 – PRACOVNÍ): okótujte tvar, nebo
+   `výkres poznámka "Tvar dle 3D modelu"` (EN `drawing note "Shape per 3D model"`, DE `zeichnung notiz "Form nach 3D-Modell"`).
 5. **Tolerance a hlavička (vlna 24, R9–R11)**: hlavička dílu musí mít obecné tolerance délek a úhlů i geometrie
    (`výkres nepředepsané ISO 2768-mK`; u tabulky `desetinná` navíc `výkres razítko úhly="±0°30′" geometrie="ISO 2768-2 K"`,
    volba `geometrie="ISO 22081"`), obecnou drsnost (`výkres drsnost Ra 3,2` – kreslí se „Ra 3,2 (√)“ v hlavičce, volná
@@ -3429,7 +3461,7 @@ třídí. Nejčastější:
 | `feature.warning` ⚠ / `feature.failed` ✗ / `feature.unverified` ⚠ | výsledek stavby prvku; prvek bez výsledku stavby **nikdy není ✓** | |
 | `thread.tip-tangent` / `thread.no-reach` / `thread.wrong-side` / `thread.pitch-nonstandard` ⚠ | závit: špička profilu tečná k povrchu, drážka celá v materiálu (skrytý kanál), drážka ústí do povrchu jen špičkou, stoupání mimo ISO 261 – text = hláška prvku | `přísně kromě thread.pitch-nonstandard` |
 | `geom.exact-invalid` ⚠ | přesná kontrola platnosti před exportem STEP / BREP našla vadné plochy | |
-| `out.reload-invalid` ✗ | soubor STEP / BREP odpovídá modelu (tělesa, objem, obálka), ale po zpětném načtení neprojde úplnou přesnou kontrolou platnosti (rozhoduje soubor, jak ho načte příjemce – od vlny 24 kolo 4 chyba, ne ⚠ ani ✓; týž kód dá `kontrola přesně step`; má přednost před ⚠ `out.free-surfaces`, údaj o volných plochách je pak v témže řádku, u souboru jen z ploch je údaj o vadných plochách v řádku ✗ `out.no-solid`); příčinu řádek píše jen změřenou rozborem znovu načteného souboru: (a) po přepočtu tolerancí by prošel s tolerancí do meze → „příčina: STEP nenese tolerance hran …“ (soubor sám přesto ✗), (b) projde nad mezí → „shoda nepotvrzena“, (c) neprojde a odchylka křivek od ploch je v souboru stejná jako v modelu → „zápis odchylku nezvětšil“, (d) v souboru větší → „vadu přinesl zápis nebo čtení“, (e) „příčina nezjištěna“ (viz „Přesná kontrola“ u stavu prvku); „věrná kopie“ se nenapíše, řádek F `check=fail`. V přísném režimu (`--strict`, `přísně`) se soubor kontroluje před zápisem a **nezapíše se** („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, `files=0`), běh zastaví | soubor ověřit v cílovém CADu; `přísně kromě out.reload-invalid`, když to víte (pak se soubor zapíše) |
+| `out.reload-invalid` ✗ | soubor STEP / BREP odpovídá modelu (tělesa, objem, obálka), ale po zpětném načtení neprojde úplnou přesnou kontrolou platnosti (rozhoduje soubor, jak ho načte příjemce – od vlny 24 kolo 4 chyba, ne ⚠ ani ✓; týž kód dá `kontrola přesně step`; má přednost před ⚠ `out.free-surfaces`, údaj o volných plochách je pak v témže řádku, u souboru jen z ploch je údaj o vadných plochách v řádku ✗ `out.no-solid`); příčinu řádek píše jen změřenou rozborem znovu načteného souboru: (a) po přepočtu tolerancí by prošel s tolerancí do meze → „příčina: STEP nenese tolerance hran …“ (soubor sám přesto ✗), (b) projde nad mezí → „shoda nepotvrzena“, (c) neprojde a odchylka křivek od ploch je v souboru stejná jako v modelu → „zápis odchylku nezvětšil“, (d) v souboru větší → „vadu přinesl zápis nebo čtení“, (e) „příčina nezjištěna“ (viz „Přesná kontrola“ u stavu prvku); soubor se nezapíše ani nevrátí jako data (žádný řádek F). Přísný režim může navíc zastavit celý běh | opravte model nebo použijte `export step bez kontroly` výslovně pro diagnostiku v cílovém CADu |
 | `out.no-solid` ✗ / `out.free-surfaces` ⚠ | objemový export (STEP, BREP, STL, 3MF) modelu bez objemového tělesa (jen plochy / skořepina – i uzavřená skořepina bez „Uzavřít do tělesa“) / s volnými skořepinami či plochami vedle těles (u sestavy se jmény komponent); bez přísného režimu se soubor zapíše (řádek zápisu ℹ, ne ✓), „věrná kopie modelu“ se nenapíše, řádek F `check=fail`; v přísném režimu (`--strict`, `přísně`) se soubor **nezapíše** – složení modelu je známé před zápisem („soubor nezapsán (přísný režim zastaví běh) – …“, žádný řádek F, `files=0`) a běh zastaví | `prvek surf.close` (Plochy → Uzavřít do tělesa), `prvek surf.thicken`, volnou plochu smazat / potlačit |
 | `op.accepted` ℹ / `op.superseded` ℹ / `feature.unchecked`, `doc.unchecked` ℹ / `feature.built` ℹ / `feature.suppressed` ℹ | příkaz přijat – výsledek přijde až po stavbě modelu / vyhodnocení listu výkresu; stav modelu po příkazu se samostatně nestavěl (následovala další změna – ověřen je až stav po uvedeném řádku); prvek (načtený dokument) vznikl, ale platnost tělesa se po něm nekontrolovala (důvod v textu); prvek vznikl, ale týž příkaz má ⚠/✗ jiného prvku; prvek je potlačený (přímo nebo konfigurací) a nestavěl se – **nic z toho není ✓** | u `feature.unchecked` zkontrolovat díl jinak (menší těleso, export STEP s kontrolou) |
 | `drawing.section-miss` ✗ / `drawing.warning`, `drawing.overlap` ⚠ | rovina řezu neprotíná těleso (řez nevznikne) / varování listu (pohledy se v měřítku nevejdou, vynechané Chytré kóty, ztracené ruční úpravy kót) / překryv nebo přesah rámečku popisku, značky či kóty, odkazová čára poznámky přes jiný pohled / izometrii nebo přes půl listu (C2: „odkazové čáry: …“) – hlásí se **na konci bloku** příkazů `výkres …` (opravený v témže bloku `výkres upravit … posun=` se nehlásí), na řádku příkazu, který ho způsobil | odsazení řezu, měřítko, formát, `výkres upravit aN posun="dx dy"` |
@@ -3797,12 +3829,12 @@ jde: v aplikaci stažení bez dialogu (Stažené), v CLI do `--out` (řádek `F 
 `files[]` s cestou a SHA-256), v HTTP do `files` odpovědi (`return: "base64"`). Názvy jsou bez diakritiky
 (`Deska.step`, `Deska_vykres.pdf`); existující soubor v `--out` se nepřepíše – nový dostane „ (2)“ (ℹ `out.renamed`).
 
-- **STEP / BREP** se po zápisu znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem
+- **STEP / BREP** se před zápisem znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen
-  kontrola; v přísném režimu proběhne kontrola před zápisem a soubor, jehož nález běh zastaví, se nezapíše (ani soubor
+  kontrola. Neplatný soubor se nedoručí a bez zápisu skončí i soubor, jehož nález zastaví přísný režim (soubor
   bez tělesa / s volnými plochami, ani ✗ `out.reload-invalid` – „soubor nezapsán (přísný režim zastaví běh) – …“): řádek F `check=ok|fail|unchecked` (`unchecked` = odpovídá modelu, platnost souboru nezkontrolována), při rozdílu ⚠ `out.check-failed` (soubor nejde načíst = ✗). „→ věrná kopie
   modelu“ je **jen** soubor, který po načtení projde i **přesnou** kontrolou platnosti (do 400 ploch, více těles po tělesech – každé do 400 ploch; jinak ℹ „→ odpovídá
-  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓, řádek F `check=unchecked` – přísný režim, `--strict` i řádek `přísně`, kontroluje platnost souboru bez meze ploch u `export step` i u STEP z `--formats`), jinak ⚠ `out.reload-invalid` s počtem vadných ploch, a jen soubor
+  modelu; PŘESNĚ NEOVĚŘENO – …“, ne ✓; nad 3000 ploch se bez přísného režimu neprovede ani rychlá kontrola → ℹ „→ odpovídá modelu; platnost souboru nezkontrolována (N ploch > 3000; přísný režim ji zkontroluje)“, ne ✓, řádek F `check=unchecked` – přísný režim, `--strict` i řádek `přísně`, kontroluje platnost souboru bez meze ploch u `export step` i u STEP z `--formats`), jinak ✗ `out.reload-invalid` s počtem vadných ploch, a jen soubor
   s ≥ 1 objemovým tělesem a bez volných ploch: soubor bez tělesa = ✗ `out.no-solid` (i když
   odpovídá modelu z ploch), volné skořepiny / plochy vedle tělesa = ⚠ `out.free-surfaces` s počty (u sestavy jména
   komponent). STL / 3MF a `export step bez kontroly` soubor zpětně nečtou – posoudí složení modelu (stejné kódy). Objem a
@@ -4042,7 +4074,7 @@ se kontrolovalo: ` kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipol
 nepotvrzeno v N úsecích (od kroku …; dotyk bez objemu v poloze …) – tam jen v polohách` (⚠ `clash.uncertain`) / ` kontrolováno
 jen v 37 polohách (diskrétně, posun mezi polohami až 5 mm) – mezi polohami nekontrolováno` (ℹ `clash.discrete`, po `pohyb kolize
 diskrétně`). Díl klouzající po ploše (dotyk bez objemu) se u posuvu potvrdí objemem průniku s dráhou; při natáčení zůstane
-„nepotvrzeno“. Strojový řádek `= … motion …` končí `clash.mode=continuous|partial|discrete clash.poses=37 clash.refined=36
+„nepotvrzeno“. Neřešitelné kroky se nekontrolují ani se přes ně nedokazuje spojitost. Počet takových kroků vypíšou `clash.invalid` a `clear.invalid`. Strojový řádek `= … motion …` končí `clash.mode=continuous|partial|discrete clash.poses=37 clash.refined=36
 clash.maxstep=5mm [clash.unproven=N] [clash.between=1 first.between=17.5]`.
 **Sledovaná vůle** (`MotionStudy.clearance`): `pohyb vůle "Střižník" "Vodítko" min 0,05` (další dvojice dalším příkazem; EN
 `motion clearance … min 0.05`, DE `bewegung spiel … min 0,05`), `pohyb vůle pohyblivé min 0,1` (všechny pohyblivé díly vůči

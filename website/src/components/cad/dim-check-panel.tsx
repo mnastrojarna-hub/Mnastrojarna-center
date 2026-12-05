@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { isMissing, itemText, markLabel, type DimReq } from "@/cad/dim-complete";
 import type { DrawingOptions, DrawingResult } from "@/cad/drawing";
-import { fillDims, itemMarker, needsHoleAux, obliqueHoleAux, sheetDimCheck } from "@/cad/drawing-dimcheck";
+import { fillDims, freeformTexts, itemMarker, needsHoleAux, obliqueHoleAux, sheetDimCheck } from "@/cad/drawing-dimcheck";
 import type { AuxViewOpt } from "@/cad/drawing-views";
 import { asmSheetCheck, concentricIssues, detailIssues } from "@/cad/drawing-sheetcheck";
 import { tr } from "@/cad/i18n";
@@ -188,6 +188,12 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
           </ul>
         )}
         {extraBlock}
+        {/* vlna 24, kolo 12 (R21): plocha volného tvaru, kterou na listu nic neurčuje – otevřený bod výstupu */}
+        {freeformTexts(r).map((t) => (
+          <p key={t} data-dim-freeform className="mt-1 text-amber-800">
+            ⚠ {t}
+          </p>
+        ))}
       </div>
       {children}
       <div className="mt-1 grid gap-1">

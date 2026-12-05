@@ -58,7 +58,7 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
     const before = await p.evaluate(() => [...new Set([...window.mncad.exports().map((x) => x.id), ...[...document.querySelectorAll('[data-export-job]')].map((e) => e.getAttribute('data-export-job'))])]);
     await p.getByRole('button', { name: 'Soubor', exact: true }).click();
     await p.getByRole('button', { name: /STEP/ }).first().click();
-    const h = await p.waitForFunction((before) => [...document.querySelectorAll('[data-export-job][data-export-state="done"]')].find((e) => !before.includes(e.getAttribute('data-export-job'))), before, { timeout: 300000 });
+    const h = await p.waitForFunction((before) => [...document.querySelectorAll('[data-export-job]:is([data-export-state="done"], [data-export-state="error"])')].find((e) => !before.includes(e.getAttribute('data-export-job'))), before, { timeout: 300000 });
     const check = await h.evaluate((e) => e.getAttribute('data-export-check'));
     const rec = await p.evaluate(() => ((window.mncad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);
     return { check, rec };
@@ -126,17 +126,20 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   fs.writeFileSync(S + 'kvadr-poskozeny.step', DMG || '');
   await p.evaluate(([n, t]) => window.mncad.importFile({ name: n, text: t }), ['kvadr-poskozeny.step', DMG]);
   await p.evaluate(() => window.mncad.idle());
+  const beforeBlocked = await p.evaluate(() => window.__fs.writes.length);
   const gs = await menuStep();
-  const gsText = (gs.rec && gs.rec.check && gs.rec.check.text) || '';
-  ok(gs.check === 'fail' && gs.rec && gs.rec.check && gs.rec.check.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gsText) && !/věrná kopie/.test(gsText) && badOf(gsText) === '2/6', `TG2: poškozený soubor z menu – úloha „fail“, ✗ nikdy „věrná kopie“ (${badOf(gsText)}; ${gsText.slice(0, 160)})`);
+  const blocked = await p.waitForFunction(() => window.mncad.getDocument().exportFailures?.find((r) => r.phase === 'verify'));
+  const gsText = await blocked.evaluate((r) => r.error);
+  const fsBlocked = await p.evaluate(() => window.__fs.writes.length);
+  ok(gs.check === 'fail' && fsBlocked === beforeBlocked && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gsText) && !/věrná kopie/.test(gsText) && badOf(gsText) === '2/6', `TG2: poškozený soubor z menu – úloha „fail“, bez zápisu (${badOf(gsText)}; ${gsText.slice(0, 160)})`);
   const jks = await run('kontrola přesně step');
   const eks = jks.entries.find((e) => e.code === 'out.reload-invalid');
   ok(!!eks && eks.level === 'error' && badOf(eks.text) === badOf(gsText), `TG2: poškozený soubor – konzole ✗ out.reload-invalid (error), vadných ploch ${eks && badOf(eks.text)} = menu ${badOf(gsText)}`);
   const efs = await p.evaluate(() => window.mncad.exportFile('step'));
-  ok(efs && efs.check && efs.check.ok === false && badOf(efs.check.text) === badOf(gsText), `TG2: poškozený soubor – exportFile týž verdikt ✗ (${badOf(efs && efs.check && efs.check.text)})`);
+  ok(efs && efs.check && efs.check.ok === false && efs.bytes === 0 && efs.base64 === '' && badOf(efs.check.text) === badOf(gsText), `TG2: poškozený soubor – exportFile týž verdikt ✗ a žádná data (${badOf(efs && efs.check && efs.check.text)})`);
   const jes = await run('export step');
   const ees = jes.entries.find((e) => e.code === 'out.reload-invalid');
-  ok(!!ees && ees.level === 'error' && badOf(ees.text) === badOf(gsText) && (jes.files || []).some((f) => f.format === 'step' && f.check && f.check.ok === false), `TG2: poškozený soubor – textový „export step“ ✗, check=fail (${badOf(ees && ees.text)})`);
+  ok(!!ees && ees.level === 'error' && badOf(ees.text) === badOf(gsText) && (jes.files || []).length === 0, `TG2: poškozený soubor – textový „export step“ ✗, soubor nevznikl (${badOf(ees && ees.text)})`);
   // týž díl z modelu (kolo 8 xa): zaoblený kužel – ✓ věrná kopie z menu
   await run('nový díl "Kužel S"\nkužel 20 5 30\nzaoblit 2');
   await p.evaluate(() => window.mncad.idle());

@@ -22,7 +22,7 @@ import { orphanText, outdatedIssue, outdatedLine, pendingOf, recomputeSheet, set
 import { annLabel, annList, agentToSheet, agentToView, dimValue, findDims, findView, makeManualDim, makeMark, outsideFrame, overlappingTexts, patchAnn, resolveAnns, resolveOne, shortId, viewRangeLines, viewToAgent } from "./drawing-marks";
 import { dimCheck } from "./dim-check";
 import { dimCheckDetail, dimCheckLine, itemText, missingItems, type DimReq } from "./dim-complete";
-import { agentSheet, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
+import { agentSheet, dimAuxGuard, dimCheckIssues, fillDims, obliqueHoleAux, sheetDimCheck, skipCovered } from "./drawing-dimcheck";
 import { asmOverallCheck, asmSheetCheck, sheetExtraIssues } from "./drawing-sheetcheck";
 import { refIssue, refStateQuick } from "./reference/gate";
 import { isControlSheet } from "./reference/print";
@@ -1904,7 +1904,7 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const ri = refIssue(doc, s, agentSheet(s), await refStateQuick(doc, compute as never, async () => extras));
   if (ri) issues.push(ri);
   // závorky a uzavřené řetězce kót (vlna 24, R18): ✗ list agenta / ⚠ list člověka na řádku `výkres stav`
-  if (!ctl) issues.push(...dimRuleSheetIssues(views, anns, o, s));
+  if (!ctl) issues.push(...dimRuleSheetIssues(views, anns, o, s, dimAuxGuard(doc, out, anns, o, dc)));
   // střed oblouku neurčen (R16) → ✗ list agenta / ⚠ člověk
   if (!ctl) issues.push(...centerIssues(cc, { sheetId: s.id, agent: agentS }));
   // vydaný list ze starší revize modelu → ⚠ drawing.stale na řádku `výkres stav` (bod 20)

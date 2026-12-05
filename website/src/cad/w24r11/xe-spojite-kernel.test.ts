@@ -83,22 +83,33 @@ function tubeMesh(ro: number, ri: number, h: number, n: number): PairMesh {
 }
 function bruteDistance(A: PairMesh, B: PairMesh, m: number[]): number {
   const P = new Float64Array(18);
+  const moved = new Float64Array(B.pos.length);
+  for (let k = 0; k < B.pos.length; k += 3) {
+    const x = B.pos[k];
+    const y = B.pos[k + 1];
+    const z = B.pos[k + 2];
+    moved[k] = m[0] * x + m[1] * y + m[2] * z + m[9];
+    moved[k + 1] = m[3] * x + m[4] * y + m[5] * z + m[10];
+    moved[k + 2] = m[6] * x + m[7] * y + m[8] * z + m[11];
+  }
   let best = Infinity;
-  for (let ta = 0; ta < A.triangles; ta++)
+  for (let ta = 0; ta < A.triangles; ta++) {
+    for (let k = 0; k < 3; k++) {
+      const va = A.tri[ta * 3 + k] * 3;
+      P[k * 3] = A.pos[va];
+      P[k * 3 + 1] = A.pos[va + 1];
+      P[k * 3 + 2] = A.pos[va + 2];
+    }
     for (let tb = 0; tb < B.triangles; tb++) {
       for (let k = 0; k < 3; k++) {
-        const va = A.tri[ta * 3 + k] * 3;
-        P[k * 3] = A.pos[va];
-        P[k * 3 + 1] = A.pos[va + 1];
-        P[k * 3 + 2] = A.pos[va + 2];
         const vb = B.tri[tb * 3 + k] * 3;
-        const [x, y, z] = [B.pos[vb], B.pos[vb + 1], B.pos[vb + 2]];
-        P[9 + k * 3] = m[0] * x + m[1] * y + m[2] * z + m[9];
-        P[10 + k * 3] = m[3] * x + m[4] * y + m[5] * z + m[10];
-        P[11 + k * 3] = m[6] * x + m[7] * y + m[8] * z + m[11];
+        P[9 + k * 3] = moved[vb];
+        P[10 + k * 3] = moved[vb + 1];
+        P[11 + k * 3] = moved[vb + 2];
       }
       best = Math.min(best, triTri2(P));
     }
+  }
   return Math.sqrt(best);
 }
 

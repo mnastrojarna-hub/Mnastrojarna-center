@@ -175,7 +175,9 @@ export async function assemblyStepNames(doc: CadDoc, prefix = "1", depth = 0, ou
 /** Díl nebo sestava → výsledné těleso (pro export a výkresy). */
 export async function shapeOfDoc(doc: CadDoc): Promise<Shape | null> {
   if (doc.kind === "assembly") return assemblyShape(doc);
-  return (await buildShape(doc)).body;
+  const { body, bodies } = await buildShape(doc);
+  for (const { shape } of bodies) if (shape !== body) shape.delete();
+  return body;
 }
 
 /** Kolize dvou listových dílů. `a`/`b` = id komponent nejvyšší úrovně (pro zvýraznění), `aPath`/`bPath` = celé cesty. */
