@@ -344,7 +344,10 @@ async function scenario(args, label) {
   await p.keyboard.press('Escape').catch(() => {});
   await openConsole();
   log = await run('nový díl "Deska R"\nkvádr 60 40 10\nvýkres A4\nvýkres nepředepsané ISO 2768-mK\nvýkres kóta vodorovně pohled přední 0 10 60 10 odsazení 10');
-  ok(/✓ výkres: list „List 1“ vyhodnocen bez nálezů/.test(log), `${label}: kolo 3 – ruční kóta 60 na listu, list bez nálezů`);
+  // vlna 24, kolo 6 (vd1 – R18d, záměrná změna): ruční 60 vedle vygenerované 60 téže hrany je duplicitní kóta (ISO 129-1) –
+  // jediný nález listu je ⚠ duplicitní kóta (dřív „✓ bez nálezů“ i s „Duplicity (1)“ ve stavu; viz w22/greens-d.test.ts)
+  const other3 = log.split('\n').filter((l) => /^\s*[⚠✗]/.test(l) && !/duplicitní kóta/.test(l));
+  ok(/duplicitní kóta \(ISO 129-1[^\n]*60 = [^\n]*60/.test(log) && !other3.length && !/vyhodnocen bez nálezů/.test(log), `${label}: kolo 3 – ruční kóta 60 na listu, jediný nález ⚠ duplicitní kóta (R18d)` + (other3[0] ? ' – ' + other3[0] : ''));
   log = await run('záložka "Deska R"\nupravit "Kvádr 1" size=30;40;10\nvýkres stav');
   ok(/drawing\.dim-detached|neodpovídají geometrii/.test(log) && /30 \(zadáno 60\) \* ⚠/.test(log) && !/vyhodnocen bez nálezů/.test(log), `${label}: kolo 3 – po změně ⚠ odpojená kóta, žádné „bez nálezů“ – ` + line(log, /zadáno 60/));
   await run('výkres');
