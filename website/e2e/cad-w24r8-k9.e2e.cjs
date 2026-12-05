@@ -89,8 +89,9 @@ const BASE = (process.env.E2E_BASE || 'http://localhost:3792').replace(/\/$/, ''
     await openDefaultSheetByMouse();
     await openCheck();
     await verdict('obecný obrys (kapsa L)');
-    const txt = await sheetText();
-    ok(/↧8/.test(txt), 'hloubka kapsy „↧8“ na listu');
+    // hloubka „↧8“ je popis s odkazem (symbol hloubky se v SVG kreslí čarami – hledá se v dokumentu listu)
+    const gd = (await sheetAnns()).filter((a) => typeof a.auto === 'string' && /:gd$/.test(a.auto) && /↧8/.test(JSON.stringify(a)));
+    ok(gd.length === 1, `hloubka kapsy „↧8“ na listu (${gd.length})`);
     const ws = await p.locator('[data-drawing-workspace]').innerText();
     ok(!/obecný obrys skici.*kótujte ručně/.test(ws), 'žádné „obecný obrys … kótujte ručně“');
     await p.screenshot({ path: S + 'obrys.png' });
