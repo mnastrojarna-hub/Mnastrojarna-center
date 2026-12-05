@@ -1586,7 +1586,7 @@ function visibleBoxReqs(doc: CadDoc, reqs: DimReq[], g: PartGeom, cutBox: Set<st
 }
 
 /** položky, které na listu chybí (nebo jsou jen zčásti) */
-export const missingItems =(r: DimCompleteResult) => {
+export const missingItems = (r: DimCompleteResult) => {
   const m = r.items.filter((q) => q.status === "missing" || q.status === "partial");
   return [...m.filter((q) => q.kind === "size"), ...m.filter((q) => q.kind === "pos")];
 };
