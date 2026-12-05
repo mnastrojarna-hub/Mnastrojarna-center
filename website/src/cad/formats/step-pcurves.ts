@@ -9,7 +9,7 @@
  * (zkoušeno: write.precision.mode 0/1/2 – tolerance po načtení beze změny) a jádro ve wasm nemá ShapeFix_Edge,
  * BRep_Builder ani ShapeBuild_ReShape, kterými by se p-křivka vyměnila.
  *
- * Co se dělá: hrany s tolerancí nad 1,5e-7 mm, jejichž p-křivka se od 3D křivky odchyluje víc než 7e-8 mm, dostanou
+ * Co se dělá: hrany s tolerancí nad výchozí 1e-7 mm (do kola 8 vlny 24 nad 1,5e-7), jejichž p-křivka se od 3D křivky odchyluje víc než 7e-8 mm, dostanou
  * novou p-křivku = průmět 3D křivky na plochu (Gauss–Newton v (u,v) od staré p-křivky) jako kvintický Hermitův B-splajn
  * v parametru 3D křivky, zjemňovaný, dokud se od průmětu neliší o víc než 5e-9 mm. Nová p-křivka se vloží do textu
  * BREP (sekce Curve2ds + index v záznamu hrany), tolerance hrany se sníží na skutečnou odchylku (nejméně 1e-7 mm) a

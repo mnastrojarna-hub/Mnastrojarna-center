@@ -3752,6 +3752,9 @@ z jiné záložky vypíše \`= … check "Beta" part …\` (i JSON \`entries[].d
   křivek od ploch před → po mm), z toho M hran s novou 3D křivkou průsečnice, přesnost uvedená v souboru … mm“ (hlavička STEP
   nese \`MN CAD pcurve-refine …\`). Kde průsečnice neexistuje (záplata rohu \`zaoblit … setback\` se zaoblení jen dotýká, mezera
   až 6e-4 mm), soubor zůstane ✗ \`out.reload-invalid\` – nastavení přesnosti souboru to nezmění.
+  Vřetenový anuloid (zaoblení u špičky kužele – velký poloměr menší než malý; norma STEP ho jako TOROIDAL_SURFACE nepřipouští)
+  se zapíše jako rotační plocha s přesnou tvořicí kružnicí (SURFACE_OF_REVOLUTION + CIRCLE), ne aproximací – soubor po načtení
+  přesně platný (vlna 24 kolo 8).
 - Formulář prvku: OK hned po zápisu hodnoty (výpočet ještě běží) se přijme („OK přijato – formulář se zavře po dokončení výpočtu
   prvku“) a rozhodne až výsledek nového stavu – chyba nechá formulář otevřený s důvodem, úspěch ho zavře; Storno čekání zruší.
 - \`rho.assumed=1\` = materiál je zadaný jen označením (\`materiál EN AW-6082\`) a hustota je hustota třídy (ocel 7,85) –
