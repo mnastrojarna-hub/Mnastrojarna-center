@@ -27,7 +27,8 @@ const PAIR = "soukolí šnek m 2 q 8 z1 4 z2 28 uložení";
 /** kritérium řádku: pohybová studie se 12 kroky s kolizemi do 60 s */
 const LIMIT_MS = 60_000;
 
-const motionMs = (rep: Awaited<ReturnType<typeof runReport>>, line: number) => (rep.timing ?? []).find((t) => t.line === line && t.op === "motion")?.ms;
+/** doba řádku skriptu s pohybovou studií (záznam `timing` protokolu – jako `Σ … slow=L3:asm:8.9` v CLI) */
+const lineMs = (rep: Awaited<ReturnType<typeof runReport>>, line: number) => (rep.timing ?? []).find((t) => t.line === line)?.ms;
 
 describe("RES8-XB-VYKON – pohyb šnekového soukolí s kolizemi ve 12 krocích (jádro)", () => {
   it("diskrétně: 13 poloh bez průniku, studie pod 60 s", async () => {
@@ -38,7 +39,7 @@ describe("RES8-XB-VYKON – pohyb šnekového soukolí s kolizemi ve 12 krocích
     expect(mo?.text).toMatch(/clash\.steps=0\/13 .*real=0/);
     expect(mo?.text).toMatch(/clash\.mode=discrete/);
     expect(rep.entries.filter((e) => e.code === "clash.real")).toEqual([]);
-    const ms = motionMs(rep, 3);
+    const ms = lineMs(rep, 3);
     expect(ms).toBeGreaterThan(0);
     expect(ms!).toBeLessThan(LIMIT_MS);
   }, 900_000);
@@ -53,7 +54,7 @@ describe("RES8-XB-VYKON – pohyb šnekového soukolí s kolizemi ve 12 krocích
     expect(mo?.text).toMatch(/clash\.mode=(continuous|partial)/);
     expect(rep.entries.filter((e) => e.code === "clash.real")).toEqual([]);
     if (/clash\.mode=partial/.test(mo!.text)) expect(rep.entries.some((e) => e.code === "clash.uncertain" && e.level === "warn")).toBe(true);
-    const ms = motionMs(rep, 2);
+    const ms = lineMs(rep, 2);
     expect(ms).toBeGreaterThan(0);
     expect(ms!).toBeLessThan(LIMIT_MS);
   }, 1_800_000);

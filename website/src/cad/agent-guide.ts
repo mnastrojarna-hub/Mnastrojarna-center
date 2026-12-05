@@ -1623,7 +1623,8 @@ Volba \`uložení\` (EN \`bearings\`, DE \`lagerung\`, vlna 24 kolo 8) udělá t
 jeden stupeň volnosti a \`pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12\` běží hned (šnek 90°, kolo 12,857° = jedna rozteč).
 Kolize během pohybu: \`pohyb kolize diskrétně\` a pak \`pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12 kolize\` – průnik
 nad 0,001 mm³ v každé poloze kroku (výsledek řekne „kontrolováno jen v 13 polohách“); spojitá kontrola mezi polohami u těsných
-ložisek a zubů (vůle setiny mm) půlí úseky až do vyčerpání rozpočtu zjemnění a trvá řádově déle. Bez uložení motor na kolo
+ložisek a zubů (vůle setiny mm) půlí úseky až do vyčerpání rozpočtu zjemnění (zbytek ⚠ \`clash.uncertain\`). Hrubá fáze
+kolizí sítěmi s mezí odchylky (vlna 24 kolo 9) drží obě varianty 12 kroků pod minutou (diskrétně ~10 s). Bez uložení motor na kolo
 soukolí skončí ✗ s přesným příkazem (\`soukolí šnek m 2 q 8 z1 4 z2 28 uložení\`).
 
 **Tabulka ozubení:** \`kolo tabulka\` vypíše tabulku posledního kola aktivního dílu (\`vše\` = všech kol, \`"název"\` = jednoho):
@@ -3855,6 +3856,11 @@ v nastavení studie: \`pohyb vůle zjemnit hloubka 12 mezipolohy 2000\` (EN \`mo
 ji přenáší (\`pohyb vůle hloubka 12 mezipolohy 2000\`), v aplikaci pole „Hloubka zjemnění“ a „Mezipolohy celkem“ pod „Kolize i mezi
 kroky“ (\`data-refine-limits\`; na mezi výsledek ukáže \`data-refine-hit\`). Před přesnou vzdáleností v jádře se úsek nejdřív zkusí
 dokázat obálkami dílů v koncích úseku (předběžný test, stejný výsledek, méně výpočtů – \`sweep.boxed\`).
+**Hrubá fáze sítěmi** (vlna 24 kolo 9): \`kolize\`, kolize v krocích pohybu i vzdálenost mezi polohami nejdřív porovnají sítě dílů
+s mezí odchylky (2 × odchylka sítě + tolerance tvaru; síť z kopie tělesa jednou na díl – nejdřív jako zobrazení, pak 8× jemnější).
+Prokazatelně oddělená tělesa (nejmenší vzdálenost sítí nad součtem mezí a žádný díl celý uvnitř druhého) mají průnik 0 a dolní mez
+vzdálenosti bez přesné booleovské operace; dotyk, průnik a uložení bez vůle počítá jádro přesně jako dřív (verdikty se nemění).
+Šnek × šnekové kolo s boční vůlí: 25 s → 0,1 s na polohu.
 
 **Platnost výsledků (žádné falešné zelené):** každý uložený výsledek platí jen pro dokument + revizi geometrie + konfiguraci +
 polohu mechanismu, pro které vznikl – na jinou záložku se nikdy nepřenese. Ve \`stav\` (řádek \`= … status\`): \`clash=-\` =
