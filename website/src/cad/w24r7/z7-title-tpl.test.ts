@@ -127,3 +127,19 @@ describe("RES6-R4O2-2 – výchozí šablona hlavičky čtenáře se do přehran
     expect(loadSettings().titleTemplateDefault).toBe(READER_TPL.name); // Nastavení čtenáře se nemění
   });
 });
+
+// int4 (vlna 24 kolo 6/7): souhra z7 × tc1 – tc1 píše do skriptu hodnoty z Nastavení exportujícího (tolerance, drsnost, hrany,
+// promítání, kreslil), z7 neutralizuje výchozí šablonu hlavičky čtenáře; po sloučení obou se do listu nepromítne nic z Nastavení čtenáře
+describe("souhra s tc1 (zkušební sloučení): jiné Nastavení čtenáře VČETNĚ výchozí šablony", () => {
+  it("tolerance, drsnost, hrany, druh, promítání, kreslil i šablona čtenáře se do listu nepromítnou", async () => {
+    saveSettings({ ...fresh(), tolerance: "ISO 2768-f", roughness: "Ra 1,6", edges: "ISO 13715 -0,5", author: "Tester", projection: "A", titleTemplate: "compact" });
+    const d = plateDoc("Deska");
+    d.drawings = [newSheet(d)];
+    const s = docToScript(d);
+    saveSettings({ ...readerSettings(), tolerance: "ISO 2768-c", roughness: "Ra 12,5", edges: "ISO 13715 +0,2", author: "Jiný", projection: "E", titleTemplate: "iso7200" });
+    const r = await replay(s.text, d);
+    expect(r.errors).toEqual([]);
+    expect(tplView(r.doc.drawings![0].meta as Record<string, unknown>)).toEqual(tplView(d.drawings[0].meta as Record<string, unknown>));
+    expect((r.doc.drawings![0].options as { projection?: string }).projection).toBe("A");
+  });
+});
