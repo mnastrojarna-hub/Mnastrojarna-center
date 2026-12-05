@@ -159,7 +159,7 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
   const bomC = await p.evaluate(() => window.mncad.bom());
   const sC = await p.evaluate(() => window.mncad.script());
   fs.writeFileSync(S + 'pripravek.mncad.txt', sC);
-  ok((sC.match(/^nový díl /gm) || []).length === 2 && (sC.match(/^vložit /gm) || []).length === 4 && (sC.match(/^sestava vazba /gm) || []).length === 3 && /^pohyb motor lineární vazba 2 5\.\.15 kroky 4 čas 1$/m.test(sC) && /^výkres A3 pohledy přední,horní$/m.test(sC) && /^kótovat chytře$/m.test(sC), 'C: skript: 2 díly (Čep jednou, vložen 3×), 4× vložit, 3 vazby, pohyb, výkres dílu');
+  ok((sC.match(/^nový díl /gm) || []).length === 2 && (sC.match(/^vložit /gm) || []).length === 4 && (sC.match(/^sestava vazba /gm) || []).length === 3 && /^pohyb motor lineární vazba 2 5\.\.15 kroky 4 čas 1$/m.test(sC) && /^výkres A3 pohledy přední,horní promítání E$/m.test(sC) && /^kótovat chytře$/m.test(sC), 'C: skript: 2 díly (Čep jednou, vložen 3×), 4× vložit, 3 vazby, pohyb, výkres dílu');
   log = await run(sC.replace('nová sestava "Přípravek"', 'nová sestava "Přípravek zpět"'));
   await settle('Přípravek zpět');
   ok(!/^✗/m.test(log), 'C: skript sestavy proběhl bez ✗');

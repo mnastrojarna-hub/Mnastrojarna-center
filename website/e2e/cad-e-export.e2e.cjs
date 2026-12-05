@@ -102,7 +102,7 @@ const motion = (d) => {
   const sA = await p.evaluate(() => window.mncad.script());
   fs.writeFileSync(S + 'deska-e.mncad.txt', sA);
   const want = [
-    /^výkres A2 pohledy přední,horní,levý řez XZ odsazení -?40 pružiny plně$/m,
+    /^výkres A2 pohledy přední,horní,levý řez XZ odsazení -?40 promítání E pružiny plně$/m,
     /^výkres revize A "první vydání" datum="1.11.2026" kreslil="JN"$/m,
     /^výkres revize A značky ne$/m,
     /^výkres razítko šablona=nástrojářská .*zákazník="Zákazník A" .*nepředepsané="X\. ±0,2 \/ X\.X ±0,1 \/ X\.XX ±0,02 \/ X\.XXX ±0,01"/m,
