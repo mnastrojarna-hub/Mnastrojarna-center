@@ -1,8 +1,8 @@
 // Synthetic acceptance tool "900" (design CAD-HEADLESS-NAVRH.md 10.1): a cutting die with 19 parts (chamfered plates with
 // tapped holes, die, strip rails, pillars and bushes, punches, springs, ISO 7089 washers, dowels, ISO 4762 M8/M10 screws,
 // stops, shank, text plate), 70 components and 53 mates (every mate face resolved to an F-number by the first pass),
-// a 40-step linear motor with collisions, 4 drawing sheets (A1 assembly in the assembly document, 3 part sheets with
-// Chytré kóty in the part documents), clash check, part check and measurements.
+// a 40-step linear motor with collisions, an A1 assembly sheet and a sheet with Chytré kóty for every manufactured
+// part (R22), clash check, part check and measurements.
 // Pure module (no kernel): geometry layout, the text script and the ANALYTIC volumes (no value here comes from a CAD
 // measurement). synth-tool.mjs resolves the hole face numbers (F…) with a first kernel pass and writes the files.
 //
@@ -13,7 +13,7 @@
 //  * ISO 4762 screws are modeled with text commands (ISO 4762 dk/k/s/t): shank, head, chamfer of the tip circle and of
 //    the head top circle, hexagon socket, cosmetic thread. The library screw uses chamferAll (concave shank–head edge and
 //    the socket corners too, decision 15.9) – its volume is not analytic, so the harness does not use it;
-//  * library parts with analytic geometry: guide pillar (circular chamfers incl. the concave collar edge), guide bush,
+//  * library parts with analytic geometry: guide pillar (shaft chamfer, sharp collar), guide bush,
 //    dowel ISO 8734 (two circular chamfers), compression spring (circle swept along a helix: V = πr²·L);
 //  * text plate: the engraved text volume = glyph area × depth; the area is integrated exactly from the TrueType
 //    outlines of Roboto Bold (Green's theorem on lines and quadratic Bézier segments, opentype.js like replicad);
@@ -276,7 +276,8 @@ export function parts() {
     P[key] = { lines: [...s.lines, "druh normálie"], volume: s.volume, screw: s };
   }
   // library parts (normálie)
-  P.pillar = { library: "vodicí sloupek 24x150", volume: cyl(24, 150) + (cyl(32, 8) - cyl(24, 8)) - 2 * ring(16, 1) - ring(12, 1) + ring(12, 1, true) };
+  // The collar fills the lower shaft chamfer. The remaining chamfer is at the top of the shaft.
+  P.pillar = { library: "vodicí sloupek 24x150", volume: cyl(24, 150) + (cyl(32, 8) - cyl(24, 8)) - ring(12, 1) };
   P.bush = { library: "vodicí pouzdro 24x56", volume: (cyl(32, 56) - cyl(24, 56)) + (cyl(40, 8) - cyl(32, 8)) };
   P.pin = { library: "kolík 8x40 ISO 8734", volume: cyl(8, 40) - 2 * ring(4, 0.6) };
   {
@@ -388,18 +389,29 @@ export const STRIPPER_HOLDER_MATE = () => mates().length - 1;
 export const STRIPPER_TRAVEL = Math.max(0, Math.min(STROKE.from - STROKE.to, Z.stripper[0] - Z.die - LIMIT.die[0]));
 
 /**
- * parts with their own drawing sheet (one sheet each, in the part document). Every layout is chosen so that a strict run
- * passes (B6 gate: no ⚠ on any sheet – measured through the built CLI after the phase-B integration):
+ * Manufactured parts with their own drawing sheet (R22). Standard and purchased parts need no manufacturing sheet.
  * * base plate (320 × 220): A2 at 1:2 – on A3 (1:2 typed or chosen by `auto`) the 220 dimension is left out
  *   ("⚠ drawing.warning … vynecháno: 220: nevešlo se čistě na list (horní)");
  * * holder plate: the counterbores 4× Ø21 ↧20 are drilled from below – without a bottom view their callout is left out
  *   ("vynecháno: 4× Ø21 ↧20: chybí pohled ve směru osy díry – zapněte pohled spodní"); the top view stays for the 12× M10.
  */
-export const PART_SHEETS = ["base", "die", "holder"];
-/** vyráběné díly (vlastní díly kromě šroubů – ty jsou `druh normálie`) */
-export const MAKE_PARTS = ["base", "die", "stripper", "holder", "backing", "top", "rail", "stop", "plate", "shank", "punch"];
-export const SHEET_OPTS = { base: "A2 měřítko 1:2", die: "A3", holder: "A3" };
-export const SHEET_VIEWS = { base: "přední,horní,iso", die: "přední,horní,iso", holder: "přední,horní,spodní,iso" };
+export const PART_SHEETS = ["base", "die", "stripper", "holder", "backing", "top", "rail", "stop", "plate", "shank", "punch"];
+const LARGE_PLATE_SHEET = "A2 měřítko 1:2";
+const PART_SHEET_FORMAT = { base: LARGE_PLATE_SHEET, stripper: LARGE_PLATE_SHEET, top: LARGE_PLATE_SHEET, plate: "A0 měřítko 10:1" };
+export const partSheetFormat = (part) => PART_SHEET_FORMAT[part] ?? "A3";
+const PART_SHEET_VIEWS = { holder: ["přední", "horní", "spodní", "iso"], plate: ["přední", "horní"] };
+export const partSheetViews = (part) => PART_SHEET_VIEWS[part] ?? ["přední", "horní", "iso"];
+const PART_SHEET_DETAILS = {
+  stripper: ["výkres dokótovat"],
+  plate: [
+    'výkres poznámka "Tvar dle 3D modelu"',
+    "výkres dokótovat",
+    // At 10:1 even the short glyph edges can anchor the angle arms. Reverse both rays to place the labels clear of the drawing.
+    'výkres kóta úhel pohled horní 26,71533 13,53516 26,52783 13,53223 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,1°"',
+    'výkres kóta úhel pohled horní 42,2251 15,81738 43,23584 16,13086 43,23584 12,86719 43,23584 16,13086 odsazení 30 místo "72,77°"',
+    'výkres kóta úhel pohled horní 26,73584 12,8291 26,52783 12,82617 26,52783 13,53223 26,52783 12,82617 odsazení 3 místo "89,19°"',
+  ],
+};
 const LIBRARY = ["pillar", "bush", "pin", "spring", "washer"];
 
 /* ───────────── script ───────────── */
@@ -407,16 +419,17 @@ const header = (t) => [``, `# ── ${t}`];
 /** parts + assembly placement (the first kernel pass runs exactly this text) */
 export function partsScript() {
   const P = parts();
-  const L = [`# ${NAMES.asm} – syntetický nástroj pro zkoušku hotovosti MN CAD (scripts/cad-harness/synth-tool.mjs)`, "# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · 4 listy výkresu"];
+  const L = [`# ${NAMES.asm} – syntetický nástroj pro zkoušku hotovosti MN CAD (scripts/cad-harness/synth-tool.mjs)`, `# 19 dílů · 70 komponent · 53 vazeb · pohyb 40 kroků s kolizemi · ${1 + PART_SHEETS.length} listů výkresu`];
   const order = ["base", "die", "stripper", "holder", "backing", "top", "rail", "stop", "plate", "shank", "punch", "m10x45", "m10x50", "m8x16"];
   for (const k of order) L.push(...header(P[k].name), `nový díl "${P[k].name}"`, ...P[k].lines);
   // výkresy dílů PŘED vložením do sestavy (vlna 22, bod 22g): číslo z razítka je pak i v kopii dílu v sestavě – změna dílu po
   // vložení by byla ⚠ asm.stale-copy (kopie se sama neobnoví). Listy jsou v dokumentech DÍLŮ (list sestavy promítá celou
-  // sestavu): tři pravoúhlé pohledy + izometrie, Chytré kóty z prvků (díry, závity, sražení)
+  // sestavu): pravoúhlé pohledy + izometrie, Chytré kóty z prvků (díry, závity, sražení)
   L.push(...header("výkresy dílů"));
   for (const k of PART_SHEETS) {
     const nm = NAMES[k].replace(/^900-01-00-\d\d /, "");
-    L.push(`záložka "${NAMES[k]}"`, `výkres ${SHEET_OPTS[k]} pohledy ${SHEET_VIEWS[k]}`, "kótovat chytře", `výkres razítko název="${nm}" číslo="${NAMES[k].slice(0, 12)}" kreslil="AI" nepředepsané="ISO 2768-mK"`);
+    L.push(`záložka "${NAMES[k]}"`, `výkres ${partSheetFormat(k)} pohledy ${partSheetViews(k).join(",")}`, "kótovat chytře", `výkres razítko název="${nm}" číslo="${NAMES[k].slice(0, 12)}" kreslil="AI" nepředepsané="ISO 2768-mK"`);
+    L.push(...(PART_SHEET_DETAILS[k] ?? []));
   }
   L.push(...header("normálie"));
   for (const k of LIBRARY) L.push(`normálie ${P[k].library}`);
@@ -494,10 +507,6 @@ export function expected(faces) {
     volume_tol_cm3: 0.01,
     clashes: { total: thread, thread, real: 0, undetermined: 0 },
     sheets: 1 + PART_SHEETS.length,
-    // výrobní dokumentace (vlna 22, bod 19): vyráběné díly bez výkresu – nástroj má výkresy jen 3 dílů. Výstup sestavy (PDF)
-    // to MUSÍ ohlásit přesně (⚠ bom.make-incomplete s těmito díly) – jiné ⚠ ne; přísný běh je povolí výjimkou
-    docGaps: MAKE_PARTS.filter((k) => !PART_SHEETS.includes(k)).map((k) => NAMES[k]),
-    strictExcept: ["bom.make-incomplete"],
     // the A1 assembly sheet lives in the assembly document, every part sheet in its part document (Chytré kóty > 0)
     sheetsByDoc: { [NAMES.asm]: 1, ...Object.fromEntries(PART_SHEETS.map((k) => [NAMES[k], 1])) },
     motion: {
