@@ -44,6 +44,24 @@ const VIEWS: Partial<DrawingOptions> = { views: { front: true, top: true, left: 
 const fixtureDxf = () => draftToDxfFile(plateReference()).data;
 
 describe("výtah z předlohy DXF / DWG (vygenerovaný výkres desky)", () => {
+  it.each(["none", "overall"] as const)("DXF v měřítku 1:2 správně přečte pohledy a kóty (%s)", async (dimensions) => {
+    const drawing = makeDrawing(plate(), { name: "Deska", material: "S235" }, {
+      ...VIEWS,
+      views: { front: true, top: true, left: false, right: false, back: false, bottom: false, iso: false },
+      sheet: "A3",
+      scale: 0.5,
+      dimensions,
+    });
+    const { extract } = await loadReference("deska.dxf", new TextEncoder().encode(drawing.dxf));
+
+    expect(extract.sheets[0]).toMatchObject({ size: "A3", scale: "1:2", scaleValue: 0.5 });
+    expect(extract.views).toContainEqual(expect.objectContaining({ w: 60, h: 40, geomScale: 0.5 }));
+    if (dimensions === "overall") {
+      expect(extract.dims).toContainEqual(expect.objectContaining({ raw: 60, measured: 120, check: "ok" }));
+    }
+    expect(extract.contradictions).toEqual([]);
+  });
+
   for (const fmt of ["dxf", "dwg"] as const) {
     it(`${fmt.toUpperCase()}: list A3 1:1 s razítkem, 2 pohledy, kóty s tolerancí / uložením / počtem, díry, kusovník, pozice, rozpory`, () => {
       const bytes = fmt === "dxf" ? fixtureDxf() : draftToDwgFile(plateReference()).data;

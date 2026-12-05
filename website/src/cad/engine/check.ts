@@ -31,7 +31,8 @@ import { quote } from "./protocol";
 import { docKeyOf, runOf } from "./run-doc";
 import { asmHooks, coded, sayKv, sayKvAs, type OpCtx, type OpHandler } from "./ops/util";
 import { checkClashes, clashFindings, ctxOut } from "./ops/clash";
-import { modelBytes, verifyExport } from "./files";
+import { modelBytes, stampStepRev, verifyExport } from "./files";
+import { exportModelRev } from "./export-job";
 import { modelSolids } from "./solid-check";
 import { conflictText, reportMateConflicts } from "./mate-conflicts";
 
@@ -454,7 +455,7 @@ async function checkPart(ctx: OpCtx, d: CadDoc, cmd: CheckCmd, label = d.name): 
 async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<void> {
   const k = ctx.host.kernel;
   const ms = await modelSolids(k, ctx.ws, d, asmHooks(ctx));
-  const data = await modelBytes(k, d, "step");
+  const data = stampStepRev(await modelBytes(k, d, "step"), exportModelRev(d));
   const c = await verifyExport(k, d, data, "step", ms?.parts);
   const text = c.line.replace(/^[✓⚠✗ℹ]\s*/, "");
   if (c.ok && c.level === "note") return coded(ctx, "msg.note", { text, doc: label });
@@ -463,7 +464,7 @@ async function stepReloadCheck(ctx: OpCtx, d: CadDoc, label: string): Promise<vo
     ctx.report.ok(ctx.line, text, label);
     return;
   }
-  coded(ctx, c.code ?? "out.check-failed", { text, doc: label, level: c.level === "error" || Number.isNaN(c.volumeDiffPct) ? "error" : "warn" });
+  coded(ctx, c.code ?? "out.check-failed", { text, doc: label, level: c.unusable || c.level === "error" ? "error" : "warn" });
 }
 
 // dotyk a pracovní kontakt (vlna 22, bod 5 – pravidla dokumentu) jen nenulové na konci

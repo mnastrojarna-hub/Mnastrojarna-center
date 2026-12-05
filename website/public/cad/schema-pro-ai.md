@@ -655,6 +655,7 @@ prvky `fillet` (pole `kind`) a `draft` (pole `partingSketchId`, `step`).
   po zpětném načtení přesně platné (✓ věrná kopie); setback = poloměr u pravoúhlého rohu = přesně kulový roh.
   Nestejné poloměry hran: `prvek fillet kind=setback radius=3 setback=7 edges=all radii={"0":3,"4":5}` (index hrany →
   R jako u proměnného zaoblení); setback rohu musí být ≥ největší poloměr jeho hran.
+  Na výkresu patří hodnota setbacku na list (R8: „12× R3, setback 6“ – Chytré kóty i `výkres dokótovat` ji doplní).
 - **Eliptické / kuželosečkové** – `zaoblit eliptické 4 2 hrany horní`: průřez je oblouk elipsy tečný k oběma plochám,
   D1 = 4 mm se odměří na **první** ploše (s normálou nejvíc nahoru: +Z, pak +Y, +X – u horní hrany kvádru tedy na
   horní ploše), D2 = 2 mm na druhé. `rho 0,5` = kuželosečka (parabola; < 0,5 plošší, > 0,5 ostřejší). JSON:
@@ -2820,6 +2821,12 @@ Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `v
    Osazení uprostřed dílu (souměrně) dostane **osu souměrnosti** místo kóty polohy; výstupek vysunutý ze skici dostane
    **výšku** v pohledu z boku. Díl s tělesem pružiny (sedlo pružiny): obálka kót i Kontroly kót je díl **bez pružiny** –
    rozměry pružiny nese tabulka pružiny („nezkontrolováno: těleso pružiny …“), celková výška dílu se kótuje bez ní.
+   **Zaoblení se setbackem** (kolo 12): tvar rohových přechodů určuje parametr setback – R8 má položku „setback 6
+   (rohové přechody R3)“; splní ji text s hodnotou na listu (Chytré kóty píší „12× R3, setback 6“, dokótovat / „Doplnit“
+   přidá popis „setback 6“ k oblouku R3, nebo `výkres poznámka "Rohové přechody setback 6"`), plochy přechodů jsou pak
+   „určeno parametrem setback“. **Plocha volného tvaru** (šablonování, tažení, plochy, import), kterou na listu nic neurčuje
+   (tabulka ozubení / pružiny, parametr ani kóty), je ⚠ otevřený bod (R21 – PRACOVNÍ): okótujte tvar, nebo
+   `výkres poznámka "Tvar dle 3D modelu"` (EN `drawing note "Shape per 3D model"`, DE `zeichnung notiz "Form nach 3D-Modell"`).
 5. **Tolerance a hlavička (vlna 24, R9–R11)**: hlavička dílu musí mít obecné tolerance délek a úhlů i geometrie
    (`výkres nepředepsané ISO 2768-mK`; u tabulky `desetinná` navíc `výkres razítko úhly="±0°30′" geometrie="ISO 2768-2 K"`,
    volba `geometrie="ISO 22081"`), obecnou drsnost (`výkres drsnost Ra 3,2` – kreslí se „Ra 3,2 (√)“ v hlavičce, volná

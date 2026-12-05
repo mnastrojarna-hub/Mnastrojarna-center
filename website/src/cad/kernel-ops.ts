@@ -409,7 +409,12 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         const b = await shapeOfDoc(m.doc);
         if (!b) throw new Error(tr("Model je prázdný."));
         // průběh uvnitř převodu STEP (bod 22h kolo 7): kroky přenos / zápis / čtení jako průběh operace export
-        let buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+        let buf: ArrayBuffer;
+        try {
+          buf = await exportShape(b, m.format, m.doc.name, (st, index, total, detail) => post({ id: m.id, progress: { phase: "feature", index, total, name: detail ? `${stepStageText(st)} – ${detail}` : stepStageText(st) } }));
+        } finally {
+          b.delete();
+        }
         // Q-B07 (vlna 24): STEP sestavy nese názvy sestavy a komponent ve stromu výrobků (dřív „Open CASCADE STEP translator …“)
         if (m.format === "step" && m.doc.kind === "assembly") {
           const named = nameStepProducts(new Uint8Array(buf), await assemblyStepNames(m.doc));

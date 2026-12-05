@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { fmt } from "@/cad/agent-asm";
 import { leafLabel } from "@/cad/clash-report";
-import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "@/cad/clearance-report";
+import { clearanceSummaryLines, gapAt, invalidMotionSteps, sweepLabel, sweepOf, type GapGfx } from "@/cad/clearance-report";
 import { tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice";
 import type { MotionResult } from "@/cad/motion";
@@ -297,6 +297,7 @@ function ClearanceChart({ res, step }: { res: MotionResult; step: number }) {
   const n = Math.max(1, res.steps.length - 1);
   // REG4-3-2: body kroků i zjemněné minimum mezi kroky (stejné body jako text `pohyb graf vůle`)
   const pts = pairs.map((p) => clearancePoints(p, res.steps));
+  const invalid = invalidMotionSteps(res);
   const vals = pts.flatMap((l) => l.map((q) => q.v));
   let hi = Math.max(...vals, c.limit ?? 0);
   const lo = 0;
@@ -320,7 +321,11 @@ function ClearanceChart({ res, step }: { res: MotionResult; step: number }) {
         {n}
       </text>
       {pairs.map((p, i) => (
-        <polyline key={`${p.a}-${p.b}`} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.3" points={pts[i].map((q) => `${x(q.pos).toFixed(1)},${y(Math.min(hi, q.v)).toFixed(1)}`).join(" ")} />
+        <path key={`${p.a}-${p.b}`} fill="none" stroke={COLORS[i % COLORS.length]} strokeWidth="1.3" d={pts[i].map((q, j, points) => {
+          const prev = points[j - 1];
+          const command = !prev || invalid.some((k) => prev.pos < k && k < q.pos) ? "M" : "L";
+          return `${command}${x(q.pos).toFixed(1)},${y(Math.min(hi, q.v)).toFixed(1)}`;
+        }).join(" ")} />
       ))}
       {pairs.flatMap((p, i) =>
         pts[i]

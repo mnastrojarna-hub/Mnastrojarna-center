@@ -507,6 +507,11 @@ export default {
     cmd: 'einfügen "Platte" bei 100 0 0',
     note: "Eine Baugruppendatei (.mncad) wird nicht eingefügt, sondern in einem neuen Tab geöffnet.",
   },
+  asmWeld: {
+    what: "Fügt einer Verbindung zweier Komponenten ein Schweißsymbol nach ISO 2553 für die Baugruppenzeichnung hinzu.",
+    when: "Wenn die Verbindung in der Zeichnung ohne modellierte Schweißnaht gekennzeichnet werden soll.",
+    steps: ["Wählen Sie die Verbindungskante an Komponente A und anschließend Komponente B.", "Legen Sie Nahtart und Maße fest und fügen Sie das Symbol hinzu."],
+  },
   "asm/library": {
     what: "Öffnet die Normteilbibliothek – Schrauben, Muttern, Lager, Stifte, Zahnräder, Profile, Formennormalien.",
     when: "Normteile in die Baugruppe, ohne sie zu zeichnen.",

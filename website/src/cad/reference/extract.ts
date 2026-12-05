@@ -18,7 +18,7 @@ import { layerVisible } from "../draft/layers";
 import type { DraftEntity, DraftModel, Vec2 } from "../draft/model";
 import { bomRows, findTable, tableFromTexts, type TText } from "./bom";
 import { flatten, insertXf, isConstruction, mtextToPlain, type GeomItem, type TextItem } from "./geom";
-import { findSheets, sheetAt, titleOf } from "./sheets";
+import { findSheets, parseScale, sheetAt, titleOf } from "./sheets";
 import type { RefBalloon, RefBom, RefBox, RefContradiction, RefDim, RefExtract, RefFormat, RefHole, RefHoleKind, RefNote, RefSheet, RefSymbol, RefTitle, RefView } from "./types";
 
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
@@ -350,6 +350,49 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
     if (best && bd <= 25 * u && !best.label) best.label = sym.text.replace(/\s+/g, "");
   }
 
+  // ── razítka ──
+  // kolo 4 (REG-1-4, K2-2a): razítko bez atributů (export MN CAD, PDF, rozložený blok) – popisek pole a hodnota pod ním;
+  // popisky razítka nejsou položkami soupisu, hodnoty údajů razítka (název, číslo, materiál, hmotnost…) jsou položkami razítka
+  const titleTexts = new Set<TextItem>();
+  for (const sh of sheets) {
+    if (sh.title) continue;
+    const st = texts.filter((t) => !t.acm && !t.attrib && !tableTexts.has(t) && sheetOf(t.p) === sh.n);
+    const fields: Record<string, string> = {};
+    const labels: TextItem[] = [];
+    const used: TextItem[] = [];
+    for (const lab of st) {
+      if (!TITLE_LABEL.test(lab.s.trim())) continue;
+      labels.push(lab);
+      let val: TextItem | undefined;
+      let bd = Infinity;
+      for (const t of st) {
+        if (t === lab || TITLE_LABEL.test(t.s.trim())) continue;
+        const dy = lab.p[1] - t.p[1];
+        const dx = Math.abs(t.p[0] - lab.p[0]);
+        if (dy <= 0 || dy > Math.max(3 * lab.h, 8) || dx > Math.max(2 * lab.h, 3)) continue;
+        if (dy + dx < bd) {
+          bd = dy + dx;
+          val = t;
+        }
+      }
+      if (!val) continue;
+      const tag = lab.s.trim().replace(/[.:]$/, "").replace(/\s+/g, "-");
+      fields[tag] = val.s.trim();
+      if (TITLE_DATA_LABEL.test(lab.s.trim())) used.push(val);
+    }
+    if (labels.length < 3 || Object.keys(fields).length < 1) continue;
+    sh.title = titleOf({ attribs: Object.entries(fields).map(([tag, value]) => ({ tag, value })) } as never, sh.n);
+    // Rozložené razítko DXF určuje měřítko ještě před přepočtem geometrie kót a pohledů.
+    const scale = sh.title.scale;
+    const scaleValue = parseScale(scale);
+    if (sh.scaleValue === undefined && scale && scaleValue !== undefined) {
+      sh.scale = scale;
+      sh.scaleValue = scaleValue;
+    }
+    for (const t of [...labels, ...used]) titleTexts.add(t);
+  }
+  const titles: RefTitle[] = sheets.filter((s) => s.title).map((s) => s.title!);
+
   // ── kóty ──
   const countTexts = texts.filter((t) => !t.attrib && !t.acm && /^\d+\s*[x×*]$/i.test(t.s.trim()));
   const usedCount = new Set<TextItem>();
@@ -494,42 +537,6 @@ export function extractReference(model: DraftModel, o: ExtractOpts): RefExtract 
     }
   }
   for (const gr of groups.values()) holes.push({ sheet: gr.sheet, view: gr.view, kind: "circle", center: [r6(gr.c[0]), r6(gr.c[1])], dias: [...gr.rs].sort((a, b) => a - b) });
-
-  // ── razítka ──
-  // kolo 4 (REG-1-4, K2-2a): razítko bez atributů (export MN CAD, PDF, rozložený blok) – popisek pole a hodnota pod ním;
-  // popisky razítka nejsou položkami soupisu, hodnoty údajů razítka (název, číslo, materiál, hmotnost…) jsou položkami razítka
-  const titleTexts = new Set<TextItem>();
-  for (const sh of sheets) {
-    if (sh.title) continue;
-    const st = texts.filter((t) => !t.acm && !t.attrib && !tableTexts.has(t) && sheetOf(t.p) === sh.n);
-    const fields: Record<string, string> = {};
-    const labels: TextItem[] = [];
-    const used: TextItem[] = [];
-    for (const lab of st) {
-      if (!TITLE_LABEL.test(lab.s.trim())) continue;
-      labels.push(lab);
-      let val: TextItem | undefined;
-      let bd = Infinity;
-      for (const t of st) {
-        if (t === lab || TITLE_LABEL.test(t.s.trim())) continue;
-        const dy = lab.p[1] - t.p[1];
-        const dx = Math.abs(t.p[0] - lab.p[0]);
-        if (dy <= 0 || dy > Math.max(3 * lab.h, 8) || dx > Math.max(2 * lab.h, 3)) continue;
-        if (dy + dx < bd) {
-          bd = dy + dx;
-          val = t;
-        }
-      }
-      if (!val) continue;
-      const tag = lab.s.trim().replace(/[.:]$/, "").replace(/\s+/g, "-");
-      fields[tag] = val.s.trim();
-      if (TITLE_DATA_LABEL.test(lab.s.trim())) used.push(val);
-    }
-    if (labels.length < 3 || Object.keys(fields).length < 1) continue;
-    sh.title = titleOf({ attribs: Object.entries(fields).map(([tag, value]) => ({ tag, value })) } as never, sh.n);
-    for (const t of [...labels, ...used]) titleTexts.add(t);
-  }
-  const titles: RefTitle[] = sheets.filter((s) => s.title).map((s) => s.title!);
 
   // ── poznámky ──
   const notes: RefNote[] = [];
