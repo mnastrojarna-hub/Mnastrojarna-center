@@ -14,6 +14,7 @@ import { curveData, faceOf, interpCurve, normalCurvature, projectOnSurface, surf
 import type { Vec3 } from "./types";
 import { exactCheck } from "./check";
 import { coonsFace, coonsSurface, edgePiece, evalSurface, orderLoop, type Piece } from "./feat/coons";
+import { planeStrip } from "./surf-plane-strip";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -585,6 +586,9 @@ export function extensionStrip(body: r.AnyShape, edgeIdx: number, length: number
   });
   const band = cylinderBand(face, edge, frames[0].w, length);
   if (band) return { strip: band, face, faceIdx: faceIdx[k] };
+  // vlna 24 kolo 8 (xb, RES7-XV-PL022-OBLOUK): rovina pokračuje přesně (táž rovina, hrana i ekvidistanta přesné)
+  const flat = planeStrip(face, edge, length, pts, frames.map((f) => f.w));
+  if (flat) return { strip: flat, face, faceIdx: faceIdx[k] };
   const t = [0];
   for (let i = 1; i < n; i++) t.push(t[i - 1] + Math.max(1e-9, V3.dist(pts[i].p, pts[i - 1].p)));
   const curves = rows.map((row) => curveData(interpCurve(row, t)));

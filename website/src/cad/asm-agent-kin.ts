@@ -38,6 +38,7 @@ import { clearancePost, clearanceTracker, type PoseAt } from "./motion-clearance
 import { clearanceCodes, clearanceKv, clearanceStepLines } from "./clearance-report";
 import { applyClearanceCmd } from "./agent-clearance";
 import { applyProcessCmd, processListLines } from "./agent-process";
+import { gearMotorHint } from "./gears/pair-hint";
 import { motionUiCmd, type MotionUiSignal } from "./asm-agent-motion-ui";
 import { processCodes, processKv, processLines, processRun, productLines, type MotionStepCut } from "./motion-process";
 // kinematická studie beze změny (cad/motion.ts), dynamická navíc s řádky / sloupci dynamiky (vlna 21)
@@ -351,7 +352,7 @@ export function motorMate(d: CadDoc, comp: AsmComponent, kind: "rotary" | "linea
   if (!list.length)
     throw new Error(
       kind === "rotary"
-        ? tr("komponenta „{0}“ nemá vazbu Závěs, Souosost ani Šroub – rotační motor potřebuje osu (sestava vazba závěs \"{0}\" … \"Rám\" …)", comp.name)
+        ? tr("komponenta „{0}“ nemá vazbu Závěs, Souosost ani Šroub – rotační motor potřebuje osu (sestava vazba závěs \"{0}\" … \"Rám\" …)", comp.name) + gearMotorHint(d, comp)
         : tr("komponenta „{0}“ nemá vazbu Vzdálenost, Drážka, Dráha, Souosost ani Šroub – lineární motor potřebuje posuvnou vazbu", comp.name),
     );
   const other = (m: Mate) => (m.a.compId === comp.id ? m.b.compId : m.a.compId);

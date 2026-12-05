@@ -177,6 +177,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `kolo čelní|šikmé|šípové|vnitřní|hřeben|kuželové|hypoidní|šnek|šnekové|cykloidní|cyklodisk|řetězové|řemenice|rohatka m 2 z 24 … [díra 20 pero] [náboj 40 15] [polotovar|zuby]` · `kolo tabulka [vše|"název"]` · `kolo nápověda [druh]` | ozubené kolo z tabulky (jeden prvek „Ozubené kolo …“), tabulka ozubení do protokolu, řádky tabulky druhu (viz „Kola a ozubení“) |
 | `soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 …] [x2 …] [vůle 0,05] [díra1 12] [díra2 20]` · `výkres tabulka ozubení ano|ne` | soukolí: dva díly + sestava s vazbou ozubení ve správném záběru, posunutí z osové vzdálenosti; tabulka ozubení na výkrese |
 | `soukolí čelní m 2 z1 21 z2 60 b 10 b1 10 x1 0,3 auto ne` | šířka kola 2 `b` a pastorku `b1` (0 = o 0,5·m širší než kolo 2), ruční posunutí `x1` / `x2` s `auto ne`; průvodce „Soukolí s tímto kolem…“ převezme z otevřeného kola šířku, díru a posunutí (pastorek = toto kolo) |
+| `soukolí šnek m 2 q 8 z1 4 z2 28 uložení` (EN `bearings`, DE `lagerung`) | soukolí s uložením kol jako průvodce: čep v díře válcového i šnekového kola, ložisko na čepu hřídele šneku, ukotvené, vazby Závěs → `pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12` jde hned; kolize v polohách kroků: `pohyb kolize diskrétně` a týž motor s `kolize` (bez uložení motor hlásí přesný příkaz) |
 | `smazat poslední` · `stav` · `zobraz iso|přední|horní…` · `kolize` · `kolize seznam [třída]` · `kolize pravidlo pracovní "A" "B" [kroky 10..20]` · `kolize tolerance 0,01` | správa; kolize = kontrola průniků komponent sestavy po třídách (viz „Třídy, místo a pravidla kolizí“) |
 | `uložit [název]` · `export step|stl|brep|obj|glb|3mf|wrl|mncad [název]` · `výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]` · `skica export dxf ["Skica 1"]` | výstupy **bez dialogu** – soubor se rovnou stáhne, protokol napíše název, velikost a formát; u STEP / BREP kontrolu „věrná kopie modelu“ (viz „Výstupy z konzole bez dialogů“) |
 | `sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]` · `odkaz` · `odkaz ověřit [odkaz] [heslo X]` | sdílený odkaz – konzole vypíše řádek `URL: …`, CLI / JSON výpis `= L<n> link … url=… mode=… exp=… content=…` (každý odkaz běhu) a řádek `O`; `odkaz` ho vypíše znovu, `odkaz ověřit` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
@@ -702,6 +703,7 @@ JSON → `setDocument()`. Prvek se zadává názvem v uvozovkách (`"Díra 1"`),
 | --- | --- |
 | `upravit <prvek> klíč=hodnota …` (EN `edit`, DE `bearbeiten`; `změnit` / `modify` / `ändern`) | změní parametry prvku; klíče = pole prvku jako u `prvek` (`diameter`, `size.0`, `extent={"kind":"toNext"}`, `sketchId="Skica 2"`, `mode=odebrat`, `název="…"`), u rozšíření klíč nebo popisek parametru (`úhel=90`); bez klíčů vypíše parametry prvku |
 | `upravit <prvek> {JSON záplata}` | sloučí JSON do prvku (`null` pole odstraní) – `upravit "Pole 1" {"count": 6, "skip": [2]}` |
+| `upravit "Pole 1" spacingMode=total` (`step` · CZ `celková` / `krok`, DE `gesamt` / `schritt`) | lineární pole: rozteč jako celková délka / krok mezi kusy – hodnota se **převede jako ve formuláři** (5 ks rozteč 20 → celková 80), polohy kusů zůstanou; s `spacing=…` v témže příkazu platí zadaná hodnota |
 | `upravit <prvek> plochy / hrany` | `edges=1;4` (indexy jako u `prvek`), `edges=E3;E7` (popisky pro výběr), `edges=vše`, nebo pravidlem `edges=horní;kruhové` – pravidlo se vyhodnotí na tělese **před** prvkem a otisky výběru se spočtou znovu |
 | `upravit <prvek> klíč==výraz` | vazba parametru na proměnné (jako „=d*2“ v poli formuláře): `upravit "Vysunutí 1" distance==h*2`; číslo (`distance=20`) vazbu zruší |
 | `potlačit <prvek> […]` · `zapnout <prvek> […]` (EN `suppress` / `unsuppress`, DE `unterdrücken` / `aktivieren`) | potlačený prvek se nestaví |
@@ -828,6 +830,7 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
    pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (`… v konfliktu: vazba Drážka: oba
    konce drážky jsou tatáž plocha …` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu.
+   Stejný důvod uvede i `stav` (pod řádkem „Vazby:“), `kontrola sestava` a načtení dokumentu (⚠ `mate.in-conflict`).
    `sestava rozložit [N %]` (EN `assembly explode [N]`, DE `baugruppe explodieren [N]`; bez čísla 120 %, rozsah 0–300 %) = posuvník
    Rozložený pohled ve 3D okně (trvá, dokud ho nezměníte); `sestava složit` (EN `assembly collapse`) = zpět 0 %. Mění jen pohled,
    ne polohy v dokumentu; v dílu ✗, bez aplikace ℹ `ui.no-view` (snímek rozložené sestavy: `window.mncad.screenshot({ explode: 1.2 })`).
@@ -878,6 +881,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
    ⚠ `asm.weld-invalid` u každé značky. Dotyk komponent spoje se hlídá i po změně polohy (`sestava komponenta … v`, vazba):
    `sestava svary` a `kontrola sestava` (`welds.bad=N`) dají ⚠ `asm.weld-invalid` s naměřenou vzdáleností a výstup výkresu
    sestavy je PRACOVNÍ s otevřeným bodem „značka svaru N: …“ (ne HOTOVO), dokud značku neopravíte nebo nesmažete.
+   **Úhel úpravy (vlna 24, kolo 10 – VER6-SVAR-UHEL; platí místo „0 až méně než 180°“ výše):** jedna mez s jádrem pro text
+   dílu i sestavy, formulář prvku svaru i stavbu – rozevření α (V, Y, X a značky bez úkosu) nejvýš 150°, úkos β
+   (½V, ½Y, K, U, 2U, J, 2J) nejvýš 75°; v dílu větší než 0, ve značce sestavy 0 = bez údaje. ✗ hned při zápisu
+   (`svar tupý V 179 …`, `sestava svar 1 úhel 100` u značky ½V), ne až `feature.failed` stavby.
 8. `sestava podsestava "A" "B" [jako "Vedení"]` (vazby se převedou), `sestava rozpustit "Vedení"`;
    `sestava upravit "Čep"` → další řádky pracují s dílem (`díra 3 skrz v 0 0`…) → `sestava hotovo` vrátí díl do sestavy
    (změna platí pro všechny stejné komponenty); `sestava otevřít "Čep"` = kopie v nové záložce.
@@ -913,6 +920,11 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky `
     Šrouby M12 (upínací → opěrná deska) leží v ose rozpěrek ve čtvrtinách délky; padla-li by čtvrtina do díry vodicího sloupku
     (malý rám, např. 150×120 nebo 196×196), posunou se na nejbližší polohu se závitem v plné desce (ℹ „Šrouby M12 posunuty …“);
     kde místo není, šroub se nevloží (ℹ „Šroubů M12 jen 2 ze 4 … všechny 4 umožní sloupky 22 …“). Průvodce totéž ukáže pod parametry.
+    Vodicí pouzdra: osy sloupků jsou od sebe aspoň Ø sloupku + 18,5 mm (zahloubení límce v desce A + stěna); jeden sloupek je
+    přesazený o 6 mm proti obrácené montáži v ose Y, u krátkého rámu (např. 140×110) v ose X (ℹ „Vodicí sloupky přesazeny … v ose X“).
+    Nevejdou-li se pouzdra vůbec, ✗ „vodicí pouzdra Ø24 … nevejdou … vejdou se sloupky Ø20 nebo větší rám“ (průvodce totéž).
+    Vyhazovač, který by padl do díry sloupku, se souměrně posune (ℹ „Vyhazovače posunuty …“); vyhazovací paket má aspoň 22 mm
+    (šířka rámu ≥ 2 × šířka rozpěrek + 26). Katalogové velikosti průvodce (196×196 … 796×996) jsou bez kolizí (kontrola sestava).
 11. `záložky` (výpis), `záložka "Čep"` / `záložka 2` (další řádky pracují s ní), `zavřít záložku ["…"]`.
 
 API: `await window.mncad.bom({ structured })` → `{ rows: [{ pos, name, number, qty, material, massKg, level }], text, csv }`;
@@ -1612,6 +1624,10 @@ místo délky `L1 / L2` lze sílu `F1 / F2` (poslední zadaná alternativa plat�
   – úhlová tuhost RM = E·d⁴/(3667·D·nef) [N·mm/°], napětí σq proti 0,7·Rm, vnitřní průměr při natočení (trn ≤ 0,9 ×).
 - **Talířová (DIN 2093)**: `pružina talířová řada A|B|C De 40 [sloupec 4 2] [L2 19,2]` (`řada vlastní De … Di … t … h0 …`) – sloupec
   4 talíře za sebou × 2 v sobě, síla podle Almena–László, varování nad 75 % h0.
+- **Materiál pružiny × materiál dílu (vlna 24, kolo 10 – VER6-PRUZINA-MATERIAL):** prázdný díl převezme materiál první pružiny
+  (třída + označení do razítka); díl, který už má jiné prvky, si materiál ponechá a nesoulad tříd (`materiál 1.4310` v ocelovém
+  dílu) = ⚠ `spring.material-mismatch` s návrhem (pružina jako samostatný díl, nebo `materiál nerez`); totéž hlásí průvodce
+  Tvorba › Pružina po vložení do dílu a formulář prvku pod tabulkou.
 - **Umístění** (všechny druhy): `v x y z`, `osa X|Y|Z|-Z` nebo vektor `osa 0 0 -1`, `tvar 35` = tvar stlačené tlačné pružiny
   (stoupání činných závitů se zmenší, výpočet zůstává pro L0), `přidat|odebrat|průnik|nové`, `název "…"`.
   Umístění z geometrie (vlna 24 kolo 3): `upravit "Pružina 1" atRef={"kind":"edge","index":4,"at":"center"}` (začátek osy ve středu
@@ -1694,6 +1710,14 @@ Zadané `x1` / `x2` BEZ slova `auto` = `auto ne`: posunutí platí tak, jak je z
 druhé kolo), protokol to řekne ℹ „Zadané posunutí x₁ 0,3 – automatické rozdělení Σx je vypnuté (jako „auto ne“)“; `auto ano`
 s nenulovým x1/x2 = ⚠ „Zadané posunutí … se při „auto ano“ přepíše automatickým rozdělením Σx“. Šířka `b` je šířka kola 2,
 pastorek je o 0,5·m širší (ℹ „Šířka pastorku b₁ 11 mm = b + 0,5·m …; stejně široký: b1 10“), `b1` zadá vlastní šířku pastorku.
+Volba `uložení` (EN `bearings`, DE `lagerung`, vlna 24 kolo 8) udělá totéž co průvodce Soukolí: kolo s dírou (čelní, šikmé,
+šípové, šnekové) dostane čep o 0,2 mm užší, šnek ložisko (trubka) na čepu hřídele, vše ukotvené s vazbou Závěs – soukolí má
+jeden stupeň volnosti a `pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12` běží hned (šnek 90°, kolo 12,857° = jedna rozteč).
+Kolize během pohybu: `pohyb kolize diskrétně` a pak `pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12 kolize` – průnik
+nad 0,001 mm³ v každé poloze kroku (výsledek řekne „kontrolováno jen v 13 polohách“); spojitá kontrola mezi polohami u těsných
+ložisek a zubů (vůle setiny mm) půlí úseky až do vyčerpání rozpočtu zjemnění (zbytek ⚠ `clash.uncertain`). Hrubá fáze
+kolizí sítěmi s mezí odchylky (vlna 24 kolo 9) drží obě varianty 12 kroků pod minutou (diskrétně ~10 s). Bez uložení motor na kolo
+soukolí skončí ✗ s přesným příkazem (`soukolí šnek m 2 q 8 z1 4 z2 28 uložení`).
 
 **Tabulka ozubení:** `kolo tabulka` vypíše tabulku posledního kola aktivního dílu (`vše` = všech kol, `"název"` = jednoho):
 modul, z, základní profil, α, β a smysl, x, průměry d / dₐ / d_f / d_b, výšku zubu, tloušťku zubu, rozměr přes zuby W_k (k),
@@ -3392,6 +3416,8 @@ třídí. Nejčastější:
 | `material.density-assumed` ⚠ / `material.class` ℹ | `materiál X` jen označením: hustota zůstává / třída z označení (EN AW-* → hliník, 1.4xxx → nerez, 1.0xxx–1.3xxx, ČSN 1x xxx, S235, C45 → ocel, CuZn → mosaz) | `materiál hlinik` + označení |
 | `asm.stale-copy` ⚠ | díl změněný po `vložit` (prvek, číslo, materiál, druh, výkres) – komponenta je kopie, změna se do sestavy sama nepromítne; hlásí se na řádku změny i u `kusovník`, listu sestavy a `stav` | `sestava obnovit "X"` (`vše`, `údaje`) |
 | `mate.lost` ✗ / ⚠ | plocha / hrana vazby po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení, komponenta stojí (✗ u kroku, který ji ztratil; ⚠ při `stav` a na konci běhu nad otevřeným dokumentem se ztracenou referencí – přísný režim zastaví) | `sestava vazba N plocha b <plocha>` / `sestava vazba N smazat` |
+| `mate.in-conflict` ⚠ | vazba sestavy v konfliktu s důvodem (např. uložená Drážka, jejíž oba konce jsou tatáž plocha) – při `stav`, `kontrola sestava` a na konci běhu nad načteným dokumentem (`otevřít`, `--open`, JSON řádek dokumentu); řádek „Vazby:“ stavu i text kontroly uvedou týž důvod jako `sestava vazby` | `sestava vazba N potlačit` / `… smazat`, nebo vazbu zadat znovu se správnými plochami |
+| `spring.material-mismatch` ⚠ | pružina z tabulky v dílu, který už má jiné prvky, je z materiálu jiné třídy než díl (`pružina … materiál 1.4310` v ocelovém dílu) – hmotnost i razítko dílu počítají s materiálem dílu | pružinu jako samostatný díl (`nový díl` + `pružina …` – prázdný díl materiál převezme), nebo `materiál nerez` |
 | `mate.renumbered` ℹ / `mate.restored` ℹ | táž plocha má po úpravě dílu jiné číslo / ztracená plocha je zpět (přesná shoda) | – |
 | `bom.make-incomplete` ⚠ / `bom.docs` ℹ | vyráběný díl bez čísla výkresu, výkresu nebo označení materiálu / souhrn dokumentace u výstupů sestavy („vyráběné 2 (bez výkresu 1), normálie 2, nakupované 0“) | `výkres razítko číslo=…` a `materiál …` v dílu, `sestava obnovit`, `druh nakupovaný` |
 | `clash.thread` ℹ, `clash.underhead` ℹ / `clash.real` ⚠ | `kolize`, `kontrola sestava` i `pohyb … kolize` (v poloze kroku) třídí stejně – geometricky v jádře (oddíl **Kolize šroub × závit** níže): šroub v závitové díře (průnik souosý s dírou v mezikruží díry) / prstenec u vstupu díry / skutečná kolize (i šroub v plném materiálu vedle děr, šroub mimo osu); v pohybu jeden ⚠ za každou dvojici dílů (první krok, počet kroků) | jen `clash.real` řešit; `pohyb krok N` vypíše kolize kroku |
@@ -4042,6 +4068,11 @@ v nastavení studie: `pohyb vůle zjemnit hloubka 12 mezipolohy 2000` (EN `motio
 ji přenáší (`pohyb vůle hloubka 12 mezipolohy 2000`), v aplikaci pole „Hloubka zjemnění“ a „Mezipolohy celkem“ pod „Kolize i mezi
 kroky“ (`data-refine-limits`; na mezi výsledek ukáže `data-refine-hit`). Před přesnou vzdáleností v jádře se úsek nejdřív zkusí
 dokázat obálkami dílů v koncích úseku (předběžný test, stejný výsledek, méně výpočtů – `sweep.boxed`).
+**Hrubá fáze sítěmi** (vlna 24 kolo 9): `kolize`, kolize v krocích pohybu i vzdálenost mezi polohami nejdřív porovnají sítě dílů
+s mezí odchylky (2 × odchylka sítě + tolerance tvaru; síť z kopie tělesa jednou na díl – nejdřív jako zobrazení, pak 8× jemnější).
+Prokazatelně oddělená tělesa (nejmenší vzdálenost sítí nad součtem mezí a žádný díl celý uvnitř druhého) mají průnik 0 a dolní mez
+vzdálenosti bez přesné booleovské operace; dotyk, průnik a uložení bez vůle počítá jádro přesně jako dřív (verdikty se nemění).
+Šnek × šnekové kolo s boční vůlí: 25 s → 0,1 s na polohu.
 
 **Platnost výsledků (žádné falešné zelené):** každý uložený výsledek platí jen pro dokument + revizi geometrie + konfiguraci +
 polohu mechanismu, pro které vznikl – na jinou záložku se nikdy nepřenese. Ve `stav` (řádek `= … status`): `clash=-` =

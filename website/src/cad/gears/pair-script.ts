@@ -77,19 +77,26 @@ const boreOf = (face: string) => {
  * QA3-U07: uložení kol pro pohybovou studii – ke každému válcovému kolu s dírou čep (díl „Čep …“: válec o 0,2 mm užší
  * než díra, souosý s dírou a stejně dlouhý jako kolo – díra válcových kol leží v z 0…b), vložený ve stejné poloze jako
  * kolo a ukotvený, a vazba Závěs díra kola ↔ čep. Soukolí pak má jeden stupeň volnosti a motor jde přidat rovnou na
- * Závěs pastorku. Kuželová, hypoidní a šneková kola mají díru jinde než v z 0…b (vrchol kužele, hřídel šneku) – u nich
- * čep nevzniká a pohybový panel ukáže další krok ručně (rám, Ukotvit, Závěs).
+ * Závěs pastorku. Kuželová a hypoidní kola mají díru jinde než v z 0…b (vrchol kužele) – u nich čep nevzniká a pohybový
+ * panel ukáže další krok ručně (rám, Ukotvit, Závěs). Vlna 24 kolo 8 (xb): šnekové kolo má díru v z 0…b jako válcová
+ * kola (čep), šnek dostane ložisko na čepu hřídele (wormBearing).
  */
-const CYL_EXTS = new Set(["gear.spur", "gear.helical", "gear.herringbone"]);
+const CYL_EXTS = new Set(["gear.spur", "gear.helical", "gear.herringbone", "gear.wormwheel"]);
 function frameLines(res: PairResult, nw: string): { parts: string[]; asm: string[] } {
   const parts: string[] = [];
   const asm: string[] = [];
   const faces = [res.mate.faceA, res.mate.kind === "rack" || res.mate.flip ? "" : res.mate.faceB];
   res.wheels.forEach((w, i) => {
+    // vlna 24 kolo 8 (xb, RES7-XV-PAIR08-POHYB): šnek – ložisko na čepu hřídele (viz wormBearing)
+    if (w.ext === "gear.worm") {
+      const wb = wormBearing(w, faces[i], res.placement[i], nw);
+      if (wb) parts.push(...wb.parts), asm.push(...wb.asm);
+      return;
+    }
     if (!CYL_EXTS.has(w.ext)) return;
     const d = boreOf(faces[i]);
     const def = kindOfExt(w.ext);
-    const b = Number({ ...(def ? def.defaults() : {}), ...w.data }.b);
+    const b = widthOf(w);
     if (!(d > 1) || !(b > 0)) return;
     const pd = Math.round((d - 0.2) * 1000) / 1000;
     const pin = `Čep ${w.name}`;
@@ -100,4 +107,44 @@ function frameLines(res: PairResult, nw: string): { parts: string[]; asm: string
     asm.push(`sestava vazba závěs ${q(w.name)} ${faces[i]} ${q(pin)} Ø${fmt(pd, 3).replace(".", ",")}`);
   });
   return { parts, asm };
+}
+
+/** šířka kola (b; šnekové kolo ji má jen v těle – `read().body.b`) */
+function widthOf(w: PairWheel): number {
+  const def = kindOfExt(w.ext);
+  const all = { ...(def ? def.defaults() : {}), ...w.data };
+  const b = Number(all.b);
+  if (b > 0 || !def) return b;
+  try {
+    return Number((def.read(all) as { body?: { b?: number } }).body?.b) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Vlna 24 kolo 8 (xb, RES7-XV-PAIR08-POHYB): uložení šneku pro pohybovou studii. Šnek nemá díru – plocha vazby ozubení je
+ * čep hřídele „ØshaftD“ (místní z −shaftL…0 a L…L + shaftL, osa místní Z). Ložisko = trubka (vnitřní Ø o 0,2 mm větší
+ * než čep, stěna max(1, m/2)) na čepu u začátku závitu, osová mezera 0,5 mm od čela závitu (bez dotyku), vložené ve stejné
+ * poloze a natočení jako šnek a ukotvené; vazba Závěs čep šneku ↔ díra ložiska. Soukolí pak má jeden stupeň volnosti a
+ * rotační motor jde přidat rovnou na šnek (`pohyb motor rotační "Šnek …" 0..90 kolize`).
+ */
+function wormBearing(w: PairWheel, face: string, p: PairResult["placement"][number], nw: string): { parts: string[]; asm: string[] } | null {
+  const def = kindOfExt(w.ext);
+  if (!def) return null;
+  const i = def.read({ ...def.defaults(), ...w.data }) as { m?: number; shaftD?: number; shaftL?: number };
+  const d = boreOf(face) || Number(i.shaftD) || 0;
+  const sl = Number(i.shaftL) || 0;
+  if (!(d > 1) || !(sl > 1)) return null;
+  const r3 = (v: number) => Math.round(v * 1000) / 1000;
+  const di = r3(d + 0.2);
+  const wall = Math.max(1, Math.round(5 * (Number(i.m) || 0)) / 10);
+  const de = r3(d + 2 * wall);
+  const gap = 0.5;
+  const name = `Ložisko ${w.name}`;
+  const rot = p.rot.some((v) => Math.abs(v) > 1e-9) ? ` otočení ${p.rot.map(n6).join(" ")}` : "";
+  return {
+    parts: [`nový díl ${q(name)}${nw}`, `trubka ${n6(de)} ${n6(di)} ${n6(r3(sl - gap))} v 0 0 ${n6(-sl)}`],
+    asm: [`vložit ${q(name)} v ${p.at.map(n6).join(" ")}${rot}`, `sestava vazba ukotvit ${q(name)}`, `sestava vazba závěs ${q(w.name)} ${face} ${q(name)} Ø${fmt(di, 3).replace(".", ",")}`],
+  };
 }

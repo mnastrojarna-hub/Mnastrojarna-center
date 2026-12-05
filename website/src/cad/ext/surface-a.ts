@@ -11,6 +11,7 @@ import { blendSurface, cvEdit, extensionStrip, nSidedFill, type CvMove, type CvR
 import type { Vec3 } from "../types";
 import { registerExt, type ExtBuildCtx } from "./registry";
 import { exactPatch, freeFaces, replaceFree, sew, withSurface } from "./surface";
+import { exactExtendParts } from "./surface-extend-check";
 
 const TAB = "surface" as const;
 const GROUP = "Plochy třídy A";
@@ -160,7 +161,8 @@ registerExt({
       const mine = strips.filter((s) => s.face.isSame(f)).map((s) => s.strip);
       return mine.length ? sew([f, ...mine], 1e-3) : f;
     });
-    return replaceFree(ctx, parts);
+    // vlna 24 kolo 8 (xb, RES7-XV-PL022-OBLOUK): jeden verdikt – přesná kontrola pásů (zpřesnění, jinak ⚠)
+    return replaceFree(ctx, exactExtendParts(parts, free.map((f) => strips.some((s) => s.face.isSame(f)))));
   },
 });
 

@@ -137,6 +137,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`kolo čelní|šikmé|šípové|vnitřní|hřeben|kuželové|hypoidní|šnek|šnekové|cykloidní|cyklodisk|řetězové|řemenice|rohatka m 2 z 24 … [díra 20 pero] [náboj 40 15] [polotovar|zuby]\` · \`kolo tabulka [vše|"název"]\` · \`kolo nápověda [druh]\` | ozubené kolo z tabulky (jeden prvek „Ozubené kolo …“), tabulka ozubení do protokolu, řádky tabulky druhu (viz „Kola a ozubení“) |
 | \`soukolí čelní m 2 z1 20 z2 60 [a 81] [x1 …] [x2 …] [vůle 0,05] [díra1 12] [díra2 20]\` · \`výkres tabulka ozubení ano|ne\` | soukolí: dva díly + sestava s vazbou ozubení ve správném záběru, posunutí z osové vzdálenosti; tabulka ozubení na výkrese |
 | \`soukolí čelní m 2 z1 21 z2 60 b 10 b1 10 x1 0,3 auto ne\` | šířka kola 2 \`b\` a pastorku \`b1\` (0 = o 0,5·m širší než kolo 2), ruční posunutí \`x1\` / \`x2\` s \`auto ne\`; průvodce „Soukolí s tímto kolem…“ převezme z otevřeného kola šířku, díru a posunutí (pastorek = toto kolo) |
+| \`soukolí šnek m 2 q 8 z1 4 z2 28 uložení\` (EN \`bearings\`, DE \`lagerung\`) | soukolí s uložením kol jako průvodce: čep v díře válcového i šnekového kola, ložisko na čepu hřídele šneku, ukotvené, vazby Závěs → \`pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12\` jde hned; kolize v polohách kroků: \`pohyb kolize diskrétně\` a týž motor s \`kolize\` (bez uložení motor hlásí přesný příkaz) |
 | \`smazat poslední\` · \`stav\` · \`zobraz iso|přední|horní…\` · \`kolize\` · \`kolize seznam [třída]\` · \`kolize pravidlo pracovní "A" "B" [kroky 10..20]\` · \`kolize tolerance 0,01\` | správa; kolize = kontrola průniků komponent sestavy po třídách (viz „Třídy, místo a pravidla kolizí“) |
 | \`uložit [název]\` · \`export step|stl|brep|obj|glb|3mf|wrl|mncad [název]\` · \`výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]\` · \`skica export dxf ["Skica 1"]\` | výstupy **bez dialogu** – soubor se rovnou stáhne, protokol napíše název, velikost a formát; u STEP / BREP kontrolu „věrná kopie modelu“ (viz „Výstupy z konzole bez dialogů“) |
 | \`sdílet [model|výkres] [dní N|bez omezení] [heslo X] [od "Jméno"]\` · \`odkaz\` · \`odkaz ověřit [odkaz] [heslo X]\` | sdílený odkaz – konzole vypíše řádek \`URL: …\`, CLI / JSON výpis \`= L<n> link … url=… mode=… exp=… content=…\` (každý odkaz běhu) a řádek \`O\`; \`odkaz\` ho vypíše znovu, \`odkaz ověřit\` ho otevře jako příjemce a vypíše režim, platnost a obsah (nebo proč se neotevře) |
@@ -1669,6 +1670,14 @@ Zadané \`x1\` / \`x2\` BEZ slova \`auto\` = \`auto ne\`: posunutí platí tak, 
 druhé kolo), protokol to řekne ℹ „Zadané posunutí x₁ 0,3 – automatické rozdělení Σx je vypnuté (jako „auto ne“)“; \`auto ano\`
 s nenulovým x1/x2 = ⚠ „Zadané posunutí … se při „auto ano“ přepíše automatickým rozdělením Σx“. Šířka \`b\` je šířka kola 2,
 pastorek je o 0,5·m širší (ℹ „Šířka pastorku b₁ 11 mm = b + 0,5·m …; stejně široký: b1 10“), \`b1\` zadá vlastní šířku pastorku.
+Volba \`uložení\` (EN \`bearings\`, DE \`lagerung\`, vlna 24 kolo 8) udělá totéž co průvodce Soukolí: kolo s dírou (čelní, šikmé,
+šípové, šnekové) dostane čep o 0,2 mm užší, šnek ložisko (trubka) na čepu hřídele, vše ukotvené s vazbou Závěs – soukolí má
+jeden stupeň volnosti a \`pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12\` běží hned (šnek 90°, kolo 12,857° = jedna rozteč).
+Kolize během pohybu: \`pohyb kolize diskrétně\` a pak \`pohyb motor rotační "Šnek m2 q8 z4" 0..90 kroky 12 kolize\` – průnik
+nad 0,001 mm³ v každé poloze kroku (výsledek řekne „kontrolováno jen v 13 polohách“); spojitá kontrola mezi polohami u těsných
+ložisek a zubů (vůle setiny mm) půlí úseky až do vyčerpání rozpočtu zjemnění (zbytek ⚠ \`clash.uncertain\`). Hrubá fáze
+kolizí sítěmi s mezí odchylky (vlna 24 kolo 9) drží obě varianty 12 kroků pod minutou (diskrétně ~10 s). Bez uložení motor na kolo
+soukolí skončí ✗ s přesným příkazem (\`soukolí šnek m 2 q 8 z1 4 z2 28 uložení\`).
 
 **Tabulka ozubení:** \`kolo tabulka\` vypíše tabulku posledního kola aktivního dílu (\`vše\` = všech kol, \`"název"\` = jednoho):
 modul, z, základní profil, α, β a smysl, x, průměry d / dₐ / d_f / d_b, výšku zubu, tloušťku zubu, rozměr přes zuby W_k (k),
@@ -4019,6 +4028,11 @@ v nastavení studie: \`pohyb vůle zjemnit hloubka 12 mezipolohy 2000\` (EN \`mo
 ji přenáší (\`pohyb vůle hloubka 12 mezipolohy 2000\`), v aplikaci pole „Hloubka zjemnění“ a „Mezipolohy celkem“ pod „Kolize i mezi
 kroky“ (\`data-refine-limits\`; na mezi výsledek ukáže \`data-refine-hit\`). Před přesnou vzdáleností v jádře se úsek nejdřív zkusí
 dokázat obálkami dílů v koncích úseku (předběžný test, stejný výsledek, méně výpočtů – \`sweep.boxed\`).
+**Hrubá fáze sítěmi** (vlna 24 kolo 9): \`kolize\`, kolize v krocích pohybu i vzdálenost mezi polohami nejdřív porovnají sítě dílů
+s mezí odchylky (2 × odchylka sítě + tolerance tvaru; síť z kopie tělesa jednou na díl – nejdřív jako zobrazení, pak 8× jemnější).
+Prokazatelně oddělená tělesa (nejmenší vzdálenost sítí nad součtem mezí a žádný díl celý uvnitř druhého) mají průnik 0 a dolní mez
+vzdálenosti bez přesné booleovské operace; dotyk, průnik a uložení bez vůle počítá jádro přesně jako dřív (verdikty se nemění).
+Šnek × šnekové kolo s boční vůlí: 25 s → 0,1 s na polohu.
 
 **Platnost výsledků (žádné falešné zelené):** každý uložený výsledek platí jen pro dokument + revizi geometrie + konfiguraci +
 polohu mechanismu, pro které vznikl – na jinou záložku se nikdy nepřenese. Ve \`stav\` (řádek \`= … status\`): \`clash=-\` =
