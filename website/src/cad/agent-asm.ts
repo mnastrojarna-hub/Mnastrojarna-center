@@ -16,7 +16,7 @@ import { knownMaterialId } from "./material-designation";
 import { getLang, tr } from "./i18n";
 import { supplyKindOf, supplyWord, supplyWordsHelp, supplyOf, supplySection, kindsIn, bomNotes } from "./bom-model";
 import { MATERIALS } from "@/lib/mesh-metrics";
-import { defaultMoldBase, type BomRow, type CompPattern, type MoldBaseParams } from "./assembly";
+import { defaultMoldBase, moldGuideIssue, type BomRow, type CompPattern, type MoldBaseParams } from "./assembly";
 import { MATE_LABEL, axisLabel, dirLabel, lostSides, mateLost, sortFaceRows, type FaceRow, type KinMateType, type MateStatus } from "./mates";
 import { isKinMate } from "./mates-kin";
 import { springStatusLine, type SpringCheck } from "./asm-spring";
@@ -462,12 +462,15 @@ function parseMoldBase(c: Cur): AsmCmd {
   if (free.length === 2) [p.width, p.length] = free;
   if (!(p.width >= 100) || !(p.length >= 100)) throw new Error(tr("rám formy: šířka a délka musí být alespoň 100 mm"));
   for (const [k, , min] of MOLD_KEYS) if (!(p[k] >= min)) throw new Error(tr("rám formy: {0} musí být alespoň {1} mm", MOLD_LABEL()[k], min));
-  if (2 * p.spacerWidth + 20 >= p.width) throw new Error(tr("rám formy: rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde", p.spacerWidth, p.width));
+  if (2 * p.spacerWidth + 26 > p.width) throw new Error(tr("rám formy: rozpěrky ({0} mm) jsou na šířku {1} mm příliš široké – vyhazovací paket se mezi ně nevejde", p.spacerWidth, p.width));
   if (p.cavity) {
     const cv = p.cavity;
     if (!(cv.w > 0 && cv.l > 0 && cv.depth > 0)) throw new Error(tr("rám formy: dutina potřebuje tři kladné rozměry X Y H"));
     if (cv.w >= p.width || cv.l >= p.length || cv.depth >= p.aPlate) throw new Error(tr("rám formy: dutina {0}×{1}×{2} se nevejde do desky A {3}×{4}×{5}", cv.w, cv.l, cv.depth, p.width, p.length, p.aPlate));
   }
+  // VER6-RAM-VODITKA: pouzdra, která by do sebe narážela, ✗ při zápisu – jedno pravidlo s průvodcem (moldBaseIssues)
+  const guides = moldGuideIssue(p);
+  if (guides) throw new Error(tr("rám formy: {0}", guides));
   return { k: "moldbase", params: p, ...(name ? { name } : {}) };
 }
 const MOLD_LABEL = (): Record<MoldKey, string> => ({ aPlate: tr("Deska A (pevná)"), bPlate: tr("Deska B (pohyblivá)"), clamp: tr("Upínací desky"), support: tr("Opěrná deska"), spacer: tr("Výška rozpěrek"), spacerWidth: tr("Šířka rozpěrek"), ejector: tr("Vyhazovací deska"), retainer: tr("Kotevní deska"), pillar: tr("Ø vodicích sloupků") });
@@ -1424,14 +1427,19 @@ export function componentLines(doc: CadDoc, status?: Record<string, MateStatus>)
   return out;
 }
 
+/** „⚠ vazba 2 Drážka … v konfliktu: <důvod> – sestava vazba 2 potlačit | smazat“ – stav, kontrola sestavy, načtení */
+export const mateConflictLine = (c: { no: number; mate: string; why: string }) => tr("⚠ vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat", c.no, c.mate, c.why);
+
 /** Řádky stavu sestavy pro `docStatusText`: komponenty s polohou (⚓ = ukotvená) a souhrn vazeb. */
-export function asmStatusLines(doc: CadDoc, status?: Record<string, MateStatus>, matesStale = false, springs?: SpringCheck): string[] {
+export function asmStatusLines(doc: CadDoc, status?: Record<string, MateStatus>, matesStale = false, springs?: SpringCheck, conflicts: readonly { no: number; mate: string; why: string }[] = []): string[] {
   const comps = doc.components ?? [];
   const MAX = 60;
   const items = comps.slice(0, MAX).map((c) => `${c.name}${c.alias ? ` [${c.alias}]` : ""} ${pt(c.placement.position)}${rotText(c.placement.rotation)}${isFixed(doc, c) ? " ⚓" : ""}${c.hidden ? tr(" (skrytá)") : ""}${c.source.kind === "asm" ? tr(" (podsestava)") : ""}`);
   const out = [tr("Komponenty: {0}", items.join(" · ") || tr("žádné")) + (comps.length > MAX ? tr(" … a dalších {0} (sestava)", comps.length - MAX) : "")];
   // stav vazeb pro jiné polohy, než má dokument (přepočet by komponenty posunul) – nikdy mlčky „ok“ (engine/result-key.ts)
   if (doc.mates?.length) out.push(tr("Vazby: {0}", matesSummary(doc, status)) + (matesStale ? ` – ${tr("NEPLATÍ pro polohy v dokumentu: stav je až po přepočtu vazeb, který by komponenty posunul (sestava vazby)")}` : ""));
+  // vazba v konfliktu s důvodem – jako výpis `sestava vazby` (VER6-SLOT-NACTENI): nikdy jen „1 konflikt“ bez proč
+  for (const c of conflicts) out.push(` ${mateConflictLine(c)}`);
   const sp = springStatusLine(doc, springs); // pružiny: délka (z ploch / uložená), L0, Ln, síla, ✓/⚠/✗ (vlna 22, bod 7)
   if (sp) out.push(sp);
   const ms = doc.motion;

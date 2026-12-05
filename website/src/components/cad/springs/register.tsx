@@ -10,6 +10,7 @@ import { tr } from "@/cad/i18n";
 import { bodiesAt, nextBodyName } from "@/cad/bodies";
 import { springTableLines } from "@/cad/agent-springs";
 import { kindOfExt, springAutoRename, springCalc, type SpringData } from "@/cad/springs";
+import { springMaterialNote } from "@/cad/springs/material-check";
 import type { Vec3 } from "@/cad/types";
 import { registerIcon } from "../ext/icons";
 import { registerExtUi, type ExtFormProps } from "../ext/registry";
@@ -59,6 +60,7 @@ function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
   const data = useMemo(() => (f.data ?? {}) as SpringData, [f.data]);
   const k = kindOfExt(f.ext)!;
   const calc = useMemo(() => springCalc(f.ext, data), [f.ext, data]);
+  const matNote = springMaterialNote(doc, f);
   const patch = (p: SpringData) => {
     const next: SpringData = {};
     for (const [key, v] of Object.entries(p)) {
@@ -97,6 +99,12 @@ function SpringEditForm({ f, doc, onChange, setFeature }: ExtFormProps) {
         </div>
       </div>
       <SpringTable rows={k.rows()} data={data} onChange={patch} issues={calc.issues} calc={calc.rows} />
+      {/* VER6-PRUZINA-MATERIAL: díl s prvky si materiál ponechá – nesoulad tříd ⚠ s návrhem (týž text jako ⚠ spring.material-mismatch) */}
+      {matNote && (
+        <p data-spring-material-mismatch className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-900">
+          ⚠ {matNote}
+        </p>
+      )}
       <div className="space-y-2 rounded border border-[#e3e8ee] p-2">
         <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#6b7785]">{tr("Umístění")}</p>
         {/* QA3-U11: poloha a osa kliknutím na geometrii (střed kružnice čela, vrchol, bod plochy; osa válce, hrana, normála čela);

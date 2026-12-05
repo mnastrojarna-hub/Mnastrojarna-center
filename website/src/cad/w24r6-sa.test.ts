@@ -162,7 +162,9 @@ describe("vlna 24, kolo 6 (sa): sestava – přesné auditní vstupy, skutečné
     expect([nerez.material, nerez.materialName]).toEqual(["nerez", "EN 10270-3-1.4310"]);
     // díl s prvky si materiál ponechá (pravidlo průvodce: jen prázdný díl se „stane pružinou“)
     const keep = await run(["nový díl Drzak", "kvádr 40 40 10", "pružina tlačná d 2 De 20 L0 50 n 8 materiál 1.4310 v 20 20 10 přidat"]);
-    expect(keep.out).toMatch(/✓ L3 .*Tlačná pružina/);
+    // vlna 24, kolo 10 (VER6-PRUZINA-MATERIAL): nesoulad nerezové pružiny a ocelového dílu = ⚠ s návrhem (řádek už není zelený)
+    expect(keep.out).toMatch(/⚠ L3 spring\.material-mismatch "Drzak": pružina „Tlačná pružina 1“ je z materiálu nerez 1\.4310/);
+    expect(keep.out).toMatch(/ℹ L3 feature\.built .*Tlačná pružina 1/);
     expect(keep.out).not.toMatch(/materiál „EN 10270-3-1\.4310“ = označení/);
     expect(keep.ws.present().materialName ?? "").toBe("");
     // stejné jádro jako průvodce (springs/create.ts)

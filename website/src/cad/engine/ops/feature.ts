@@ -6,6 +6,7 @@ import { topAt } from "../../agent";
 import { fillHoleTops } from "../../agent-hole";
 import { tr } from "../../i18n";
 import { springDocMaterial } from "../../springs";
+import { springMaterialNote } from "../../springs/material-check";
 import { MATERIALS } from "@/lib/mesh-metrics";
 import { buildDoc, prepare, runOf } from "../run-doc";
 import { kv, vec } from "../kv";
@@ -63,6 +64,9 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
     const cls = MATERIALS.find((x) => x.id === springMat.material) ?? MATERIALS[0];
     say(ctx, tr("✓ materiál „{0}“ = označení do razítka, třída „{1}“ ({2} g/cm³)", springMat.materialName, cls.label, cls.density));
   }
+  // VER6-PRUZINA-MATERIAL: díl s prvky si materiál ponechá – nesoulad tříd (nerez pružina v ocelovém dílu) ⚠ s návrhem
+  const springNote = springMaterialNote(r.doc, f);
+  if (springNote) coded(ctx, "spring.material-mismatch", { text: springNote });
   if (op.note) say(ctx, `  ${op.note}`); // např. vrták závitové díry zadaný ručně (agent-hole.ts)
   if (f.type === "datumAxis" || f.type === "datumPoint" || f.type === "csys") await datumMeasure(ctx, f.id, f.name);
   const selNote = ctx.host.ui?.selectionNote?.(f) ?? null; // zaoblit 3 při vybraných hranách: všechny hrany, ne výběr

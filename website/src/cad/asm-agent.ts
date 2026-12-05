@@ -626,11 +626,16 @@ const unsolvedNote = (d: CadDoc, solved: CadDoc, moved: string[], env: AsmEnv) =
  * vazbou tak nikdy neprojde mlčky jako OK.
  */
 function conflictNotes(d: CadDoc, solved: CadDoc, status: Record<string, MateStatus>, env: AsmEnv): string[] {
+  return conflictWhys(d, solved, status, env).map((x) => tr("⚠ vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat", x.no, x.mate, x.why));
+}
+/** vazba v konfliktu s důvodem: číslo (1…), text vazby, důvod – jedna funkce pro výpis, `stav`, `kontrola sestava` i načtení */
+export type MateConflictWhy = { no: number; mate: string; why: string };
+function conflictWhys(d: CadDoc, solved: CadDoc, status: Record<string, MateStatus>, env: AsmEnv): MateConflictWhy[] {
   const mates = solved.mates ?? [];
   const geo = memoGeo(geoProvider(solved, env));
   const nm = (id: string) => d.components?.find((c) => c.id === id)?.name ?? id;
   const ctx = kinCtx(new Map((d.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const)), geo);
-  const out: string[] = [];
+  const out: MateConflictWhy[] = [];
   mates.forEach((m, i) => {
     if (status[m.id] !== "conflict") return;
     const place = (r?: MateRef) => d.components?.find((c) => c.id === r?.compId)?.placement;
@@ -642,9 +647,21 @@ function conflictNotes(d: CadDoc, solved: CadDoc, status: Record<string, MateSta
         })
       : null;
     const why = bad ?? devText(mateDev(m, ctx, mateName(m, nm)));
-    out.push(tr("⚠ vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat", i + 1, mateText(d, m), why));
+    out.push({ no: i + 1, mate: mateText(d, m), why });
   });
   return out;
+}
+/**
+ * VER6-SLOT-NACTENI (vlna 24, kolo 10): vazby v konfliktu s důvodem pro `stav`, `kontrola sestava` a načtený dokument
+ * (otevřít / --open / JSON řádek dokumentu / relace) – stejná funkce jako výpis `sestava vazby` (conflictWhys), takže uložená
+ * Drážka F9+F9 (tatáž plocha) nikdy neprojde jako OK bez důvodu. `status` = stav vazeb dokumentu (ensureMateStatus); bez
+ * vazby v konfliktu se nic nepočítá.
+ */
+export async function storedMateConflicts(d: CadDoc, env: AsmEnv, status?: Record<string, MateStatus>): Promise<MateConflictWhy[]> {
+  if (d.kind !== "assembly" || !(d.mates ?? []).length) return [];
+  if (status && !(d.mates ?? []).some((m) => status[m.id] === "conflict")) return [];
+  const s = await solveAsm(d, env);
+  return conflictWhys(d, s.doc, s.status, env);
 }
 
 /** Provede příkaz sestavy nad dokumentem `d` (kopie – nemění se); vrátí nový dokument, protokol a stav vazeb. */

@@ -19,7 +19,7 @@ import { tr } from "./i18n";
 import { getExt } from "./ext/registry";
 import { PREPS, type GroovePrep } from "./ext/weld-calc";
 import { emptyDoc, uid, type Feature } from "./types";
-import { WELD_ANGLE_MAX, WELD_PROCESS_RE, weldAngleError, weldProcessError } from "./asm-weld-check";
+import { WELD_PROCESS_RE, weldAngleError, weldAngleOk, weldProcessError } from "./asm-weld-check";
 
 export type WeldOp =
   | { k: "feature"; feature: Feature; line: number }
@@ -229,9 +229,8 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
       continue;
     }
     if (ANGLE.has(w)) {
+      // úhel úpravy – mez podle úpravy (může přijít až za úhlem) ověří řádek po rozboru: VER6-SVAR-UHEL
       data.angle = nextNum(raw);
-      // úhel úkosu – stejné pravidlo jako `sestava svar … úhel` (vlna 24, kolo 6 – R4O2-4, asm-weld-check.ts)
-      if (!(Number(data.angle) >= 0 && Number(data.angle) < WELD_ANGLE_MAX)) throw new Error(weldAngleError(Number(data.angle)));
     }
     else if (ROOTFACE.has(w)) data.rootFace = nextNum(raw);
     else if (GAP.has(w)) data.gap = nextNum(raw);
@@ -292,15 +291,15 @@ export function parseWeldLine(line: string, no: number, named: (label: string) =
   // poziční číslo: koutový = velikost a; tupý = úhel; děrový / bodový = průměr
   if (free.length) {
     if (kind === "fillet" && data.a === getExt(ext)!.make({ ...emptyDoc(""), features: [] }).a) data.a = free[0];
-    else if (kind === "groove" && data.angle === undefined) {
-      if (!(free[0] >= 0 && free[0] < WELD_ANGLE_MAX)) throw new Error(weldAngleError(free[0]));
-      data.angle = free[0];
-    }
+    else if (kind === "groove" && data.angle === undefined) data.angle = free[0];
     else if ((kind === "plug" || kind === "spot" || kind === "slot") && free.length) data.d = free[0];
   }
   if (kind === "slot" && !(typeof data.slot === "number" && data.slot > 0)) throw new Error(tr("žlábkový svar potřebuje délku žlábku: svar žlábkový 30×10 … nebo délka 30 Ø10"));
   if (kind === "groove" && !data.prep) data.prep = "V";
   if (kind === "groove" && !PREPS.some((p) => p.v === data.prep)) throw new Error(tr("neznámá úprava „{0}“", String(data.prep)));
+  // VER6-SVAR-UHEL: úhel úpravy – JEDNA mez s jádrem (grooveError) a `sestava svar … úhel` (asm-weld-check.ts weldAngleOk):
+  // rozevření α (V, Y, X) nejvýš 150°, úkos β (½V, ½Y, K, U, 2U, J, 2J) nejvýš 75°, větší než 0 – ✗ už při zápisu, ne až stavba
+  if (kind === "groove" && data.angle !== undefined && !weldAngleOk(Number(data.angle), data.prep)) throw new Error(weldAngleError(Number(data.angle), data.prep));
   if (kind === "fillet" && !(Number(data.a) > 0)) throw new Error(tr("koutový svar potřebuje velikost: svar koutový a5 hrany …"));
   const label = kind === "fillet" ? tr("Koutový svar") : kind === "groove" ? tr("Tupý svar {0}", String(data.prep).replace("HV", "½V").replace("HY", "½Y").replace("UU", "2U").replace("JJ", "2J")) : kind === "spot" ? tr("Bodový svar") : kind === "slot" ? tr("Žlábkový svar") : tr("Děrový svar");
   const feature = { id: uid(), name: name ?? named(label), type: "ext", ext, data } as unknown as Feature;

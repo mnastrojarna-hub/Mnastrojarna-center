@@ -445,6 +445,54 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     return null;
   };
 
+  /**
+   * VER6-VULE-MINIMUM (vlna 24, kolo 10): místo minima vůle v úseku, když jádro zlomek dráhy nevrátí (`locate` ho dává jen pro
+   * vzdálenost > 0 – dotyk a průnik po dráze zlomek nemají). Dřív se minimum položilo do STŘEDU úseku (t = 1 s u úseku 0–2 s),
+   * kde je skutečná vůle 10 mm, a graf i `pohyb přejít minimum` ukázaly špatné místo. Dohledání: vzorky řešičem v čase (7 uvnitř
+   * úseku), nejmenší vzdálenost z jádra; je-li to dotyk (≤ 0), půlením k prvnímu dotyku. Vrací skutečnou mezipolohu a její změřenou
+   * vzdálenost – nikdy střed úseku; null = bez řešiče mezipoloh / nic změřeno.
+   */
+  const locateBetween = async (s0: Sample, s1: Sample, a: string, b: string, poseAt: PoseAt | undefined, cutoff: number): Promise<Sample | null> => {
+    if (!poseAt || !(s1.t > s0.t) || o.cancel?.()) return null;
+    const pk = pairKey(a, b);
+    const at = (t: number): Sample | null => {
+      const m = poseAt(t);
+      if (!m) return null;
+      const tt = m.t ?? t;
+      const u = (tt - s0.t) / (s1.t - s0.t);
+      return { pos: s0.pos + (s1.pos - s0.pos) * u, t: tt, place: { ...s0.place, ...m.place }, motors: [...m.motors], dist: new Map() };
+    };
+    const N = 8;
+    const inner: Sample[] = [];
+    for (let j = 1; j < N; j++) {
+      const x = at(s0.t + ((s1.t - s0.t) * j) / N);
+      if (x) inner.push(x);
+    }
+    if (!inner.length) return null;
+    await measure(inner.map((x) => ({ s: x, a, b, cutoff })));
+    const row = [s0, ...inner, s1].filter((x) => x.dist.get(pk));
+    if (!row.length) return null;
+    const dOf = (x: Sample) => x.dist.get(pk)!.d;
+    // první dotyk (≤ 0), jinak nejmenší vzdálenost
+    let k = row.findIndex((x) => dOf(x) <= 1e-9);
+    if (k < 0) k = row.reduce((bi, x, i) => (dOf(x) < dOf(row[bi]) ? i : bi), 0);
+    let best = row[k];
+    if (dOf(best) <= 1e-9 && k > 0) {
+      let lo = row[k - 1];
+      let hi = best;
+      for (let it = 0; it < 30 && hi.t - lo.t > 1e-7 * (s1.t - s0.t); it++) {
+        const m = at((lo.t + hi.t) / 2);
+        if (!m) break;
+        await measure([{ s: m, a, b, cutoff }]);
+        if (!m.dist.get(pk)) break;
+        if (dOf(m) <= 1e-9) hi = m;
+        else lo = m;
+      }
+      best = hi;
+    }
+    return best === s0 || best === s1 ? null : best;
+  };
+
   const addBelowBetween = (p: ClearancePair, seg: [number, number]) => {
     const list = (p.belowBetween ??= []);
     if (!list.some((x) => x[0] === seg[0] && x[1] === seg[1])) list.push([seg[0], seg[1]]);
@@ -592,16 +640,20 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
             const lerp = (u: number, v: number) => (f === undefined ? (u + v) / 2 : u + (v - u) * f);
             if (p && (!p.min || sw.d < p.min.d)) {
               // podíl dráhy `f` → čas a motory: lineární interpolace platí jen pro posuv rovnoměrný v čase; řešičem se dohledá čas,
-              // ve kterém relativní posun dvojice leží v podílu `f` (oponent kola 6: klika – hodnoty na 3 místa jen přibližné)
-              const at = f === undefined ? null : locateOnPath(s0, s1, r0.t, r1.t, f, x.a, x.b, poseAt);
+              // ve kterém relativní posun dvojice leží v podílu `f` (oponent kola 6: klika – hodnoty na 3 místa jen přibližné);
+              // bez `f` (dotyk / průnik po dráze) místo dohledá řešič se vzorky vzdálenosti (VER6-VULE-MINIMUM) – ne střed úseku
+              const found = f === undefined ? await locateBetween(s0, s1, x.a, x.b, poseAt, swCut) : null;
+              const fd = found?.dist.get(pk);
+              const at = found ? { pos: found.pos, t: found.t, motors: found.motors, place: found.place } : f === undefined ? null : locateOnPath(s0, s1, r0.t, r1.t, f, x.a, x.b, poseAt);
               p.min = {
                 d: sw.d,
                 exact: true,
                 pos: at ? at.pos : lerp(s0.pos, s1.pos),
                 t: at ? at.t : lerp(s0.t, s1.t),
                 motors: at ? at.motors : s0.motors.map((v, i) => lerp(v, s1.motors[i] ?? v)),
-                ...(sw.p1 ? { p1: sw.p1 } : {}),
-                ...(sw.p2 ? { p2: sw.p2 } : {}),
+                // body: z dohledané mezipolohy (VER6-VULE-MINIMUM), jinak z dráhy / dohledané polohy jádra
+                ...(fd?.p1 ? { p1: fd.p1 } : sw.p1 ? { p1: sw.p1 } : {}),
+                ...(fd?.p2 ? { p2: fd.p2 } : sw.p2 ? { p2: sw.p2 } : {}),
                 ...(sw.aPath ? { aPath: sw.aPath } : {}),
                 ...(sw.bPath ? { bPath: sw.bPath } : {}),
                 between: [k0, k1],
@@ -612,7 +664,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
                   return m ? { place: { ...s0.place, ...m.place } } : {};
                 })(),
                 sweep: true,
-                ...(f !== undefined ? { located: true as const } : {}),
+                ...(f !== undefined || found ? { located: true as const } : {}),
                 ...(f !== undefined && !at ? { approxAt: true as const } : {}),
               };
             }
@@ -758,6 +810,18 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     },
     finish(res) {
       if (info.mode === "continuous" && info.unproven) info.mode = "partial";
+      // VER6-VULE-MINIMUM: nulová vůle (dotyk / průnik) mezi kroky, kde kontrola kolizí našla kontakt téže dvojice → minimum v MÍSTĚ
+      // KONTAKTU z hlášení kolize (`clash.real … zjemněno: poloha 0,25, t = 0,5 s`): graf, `pohyb přejít minimum` i text ukážou
+      // tutéž mezipolohu jako kolize, ne jiné místo úseku
+      for (const p of pairs.values()) {
+        const m = p.min;
+        if (!m?.between || m.d > 1e-9) continue;
+        const hit = between.filter((h) => h.k0 === m.between![0] && ((h.a === p.a && h.b === p.b) || (h.a === p.b && h.b === p.a))).sort((x, y) => x.t - y.t)[0];
+        if (!hit?.place) continue;
+        // body jen z téže mezipolohy (bod kontaktu z kontroly), body jiné polohy úseku se nepřenesou
+        const { p1: _p1, p2: _p2, approxAt: _ax, ...rest } = m;
+        p.min = { ...rest, pos: hit.pos, t: hit.t, motors: [...hit.motors], place: hit.place, located: true, ...(hit.p ? { p1: hit.p, p2: hit.p } : {}) };
+      }
       const out = res as typeof res & ClearanceExt;
       if (wantCC) out.sweep = info;
       if (wantClr)

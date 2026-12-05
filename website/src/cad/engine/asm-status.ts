@@ -101,15 +101,32 @@ export async function asmStatus(ws: Workspace, kernel: KernelApi, doc: CadDoc, o
   if (doc.kind !== "assembly") return undefined;
   const key = o.key ?? ws.docKey();
   const all = await ensureLeaves(ws, kernel, doc, o);
-  await ensureMateStatus(ws, kernel, doc, key, o);
+  const mst = await ensureMateStatus(ws, kernel, doc, key, o);
   // pružiny: délka ověřená proti dosedacím plochám (vlna 22, bod 7) – řádek „Pružiny:“ ji označí jako odvozenou / rozpor / nezkontrolováno
   const springs = await springCheck(ws, kernel, doc, o);
-  const st = { ...asmStatusOf(ws, doc, key, all), ...(springs ? { springs } : {}) };
+  const st: AsmStatus = { ...asmStatusOf(ws, doc, key, all), ...(springs ? { springs } : {}) };
   if (o.quick) return st;
+  // vazby v konfliktu s důvodem (VER6-SLOT-NACTENI): řádek „Vazby:“ stavu i `kontrola sestava` ho uvedou (jako `sestava vazby`)
+  const why = await mateConflictsOf(ws, kernel, doc, mst, o);
+  if (why.length) st.mateConflicts = why;
   // obálka přesně z těles listových dílů v jádře (vlna 15, B10 – natočené díly by rohy lokálních obálek zvětšily; engine/asm-box.ts);
   // velké importy ze sítě (`approx`); jádro bez obálky (chyba, starší hostitel) = obálka z lokálních obálek dílů
   const env = await asmWorldBox(kernel, doc);
   return env ? { ...st, bbox: env.bbox, ...(env.approx ? { bboxApprox: env.approx } : {}) } : st;
+}
+
+/**
+ * Vazby v konfliktu s důvodem (VER6-SLOT-NACTENI, vlna 24 kolo 10) – asm-agent.ts `storedMateConflicts`, tatáž funkce jako
+ * výpis `sestava vazby`. `status` = stav vazeb dokumentu (ensureMateStatus); bez konfliktu nic nepočítá. Chyba řešiče = [].
+ */
+export async function mateConflictsOf(ws: Workspace, kernel: KernelApi, doc: CadDoc, status: Record<string, MateStatus> | undefined, o: AsmEnvOptions = {}): Promise<NonNullable<AsmStatus["mateConflicts"]>> {
+  if (doc.kind !== "assembly" || !status || !(doc.mates ?? []).some((m) => status[m.id] === "conflict")) return [];
+  try {
+    const { storedMateConflicts } = await import("../asm-agent");
+    return await storedMateConflicts(doc, makeAsmEnv(ws, kernel, o), status);
+  } catch {
+    return [];
+  }
 }
 
 /** stav sestavy z mezipaměti bez stavby (díly musí být postavené – `ensureLeaves`); `key` = klíč dokumentu */
