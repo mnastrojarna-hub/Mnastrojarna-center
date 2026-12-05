@@ -38,7 +38,8 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
 
   // ── 1. díl: deska 100 × 60 × 20 se sraženými svislými hranami (šikmé plochy v půdorysu) a třemi dírami ──
   const log0 = await run('nový díl Deska W7\nkvádr 100 60 20\ndíra 12 skrz v 30 30\ndíra 8 skrz v 70 15\ndíra 8 skrz v 70 45\nsrazit 10 hrany svislé\nvýkres A3 na šířku pohledy přední,horní');
-  ok(!/^✗/m.test(log0), 'díl a výkres A3 (přední, horní) textem' + (/^✗.*$/m.exec(log0)?.[0] ? ' – ' + /^✗.*$/m.exec(log0)[0] : ''));
+  const initialDrawingErrors = log0.split('\n').filter((line) => /^✗/.test(line));
+  ok(/výkres: A3/.test(log0) && initialDrawingErrors.every((line) => /kóty neúplné.*šikmé plochy/.test(line)), 'díl a výkres A3 (přední, horní) vznikly; šikmé plochy se dokótují po přidání pohledů');
   await p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 240000 });
   await busyDone(); await p.waitForTimeout(1500);
   ok(await p.locator('[data-view-tools]').isVisible(), 'prostředí výkresu: sekce Pomocné pohledy a řezy');
