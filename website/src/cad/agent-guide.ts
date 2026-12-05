@@ -4009,7 +4009,7 @@ se kontrolovalo: \` kontrolováno spojitě i mezi polohami (37 poloh + 36 mezipo
 nepotvrzeno v N úsecích (od kroku …; dotyk bez objemu v poloze …) – tam jen v polohách\` (⚠ \`clash.uncertain\`) / \` kontrolováno
 jen v 37 polohách (diskrétně, posun mezi polohami až 5 mm) – mezi polohami nekontrolováno\` (ℹ \`clash.discrete\`, po \`pohyb kolize
 diskrétně\`). Díl klouzající po ploše (dotyk bez objemu) se u posuvu potvrdí objemem průniku s dráhou; při natáčení zůstane
-„nepotvrzeno“. Strojový řádek \`= … motion …\` končí \`clash.mode=continuous|partial|discrete clash.poses=37 clash.refined=36
+„nepotvrzeno“. Neřešitelné kroky se nekontrolují ani se přes ně nedokazuje spojitost. Počet takových kroků vypíšou \`clash.invalid\` a \`clear.invalid\`. Strojový řádek \`= … motion …\` končí \`clash.mode=continuous|partial|discrete clash.poses=37 clash.refined=36
 clash.maxstep=5mm [clash.unproven=N] [clash.between=1 first.between=17.5]\`.
 **Sledovaná vůle** (\`MotionStudy.clearance\`): \`pohyb vůle "Střižník" "Vodítko" min 0,05\` (další dvojice dalším příkazem; EN
 \`motion clearance … min 0.05\`, DE \`bewegung spiel … min 0,05\`), \`pohyb vůle pohyblivé min 0,1\` (všechny pohyblivé díly vůči
