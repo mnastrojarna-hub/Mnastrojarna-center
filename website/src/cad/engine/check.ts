@@ -33,6 +33,7 @@ import { asmHooks, coded, sayKv, sayKvAs, type OpCtx, type OpHandler } from "./o
 import { checkClashes, clashFindings, ctxOut } from "./ops/clash";
 import { modelBytes, verifyExport } from "./files";
 import { modelSolids } from "./solid-check";
+import { conflictText, reportMateConflicts } from "./mate-conflicts";
 
 type HoleF = Extract<Feature, { type: "hole" }>;
 type ThreadF = Extract<Feature, { type: "thread" }>;
@@ -536,7 +537,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
     loc(vUnion / 1000),
     loc(mSum),
     box ? bboxText(box) : "–",
-    mates ? tr(" · vazby {0} z {1} ok", mates.ok, mates.total) : "",
+    mates ? tr(" · vazby {0} z {1} ok", mates.ok, mates.total) + (st?.mateConflicts?.length ? ` (${st.mateConflicts.map(conflictText).join("; ")})` : "") : "",
     c.total,
     c.thread,
     c.underhead,
@@ -548,6 +549,7 @@ async function checkAssembly(ctx: OpCtx, d: CadDoc, cmd: CheckCmd): Promise<void
   const data = { assembly: d.name, components: (d.components ?? []).length, parts: parts.size, volume_mm3: vSum, volume_union_mm3: vUnion, mass_kg: mSum, bbox: box, mates, ...(springs ? { springs } : {}), clashes: c, partChecks: [...parts.values()].map((p) => ({ ...p.m.check, n: p.n })) };
   sayData(ctx, d.name, head, data, [text]);
   for (const x of weldBad) coded(ctx, "asm.weld-invalid", { args: [x.label, x.problems.join("; ")], doc: d.name });
+  reportMateConflicts(ctx, d, st?.mateConflicts ?? []); // vazba v konfliktu s důvodem – ⚠ mate.in-conflict (VER6-SLOT-NACTENI)
   // výpis po dílech (nejnižší priorita rozpočtu stručného protokolu)
   const rows: string[] = [];
   const texts: string[] = [tr("Díly ({0}):", parts.size)];

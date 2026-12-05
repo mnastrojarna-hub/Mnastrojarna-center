@@ -1424,14 +1424,19 @@ export function componentLines(doc: CadDoc, status?: Record<string, MateStatus>)
   return out;
 }
 
+/** „⚠ vazba 2 Drážka … v konfliktu: <důvod> – sestava vazba 2 potlačit | smazat“ – stav, kontrola sestavy, načtení */
+export const mateConflictLine = (c: { no: number; mate: string; why: string }) => tr("⚠ vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat", c.no, c.mate, c.why);
+
 /** Řádky stavu sestavy pro `docStatusText`: komponenty s polohou (⚓ = ukotvená) a souhrn vazeb. */
-export function asmStatusLines(doc: CadDoc, status?: Record<string, MateStatus>, matesStale = false, springs?: SpringCheck): string[] {
+export function asmStatusLines(doc: CadDoc, status?: Record<string, MateStatus>, matesStale = false, springs?: SpringCheck, conflicts: readonly { no: number; mate: string; why: string }[] = []): string[] {
   const comps = doc.components ?? [];
   const MAX = 60;
   const items = comps.slice(0, MAX).map((c) => `${c.name}${c.alias ? ` [${c.alias}]` : ""} ${pt(c.placement.position)}${rotText(c.placement.rotation)}${isFixed(doc, c) ? " ⚓" : ""}${c.hidden ? tr(" (skrytá)") : ""}${c.source.kind === "asm" ? tr(" (podsestava)") : ""}`);
   const out = [tr("Komponenty: {0}", items.join(" · ") || tr("žádné")) + (comps.length > MAX ? tr(" … a dalších {0} (sestava)", comps.length - MAX) : "")];
   // stav vazeb pro jiné polohy, než má dokument (přepočet by komponenty posunul) – nikdy mlčky „ok“ (engine/result-key.ts)
   if (doc.mates?.length) out.push(tr("Vazby: {0}", matesSummary(doc, status)) + (matesStale ? ` – ${tr("NEPLATÍ pro polohy v dokumentu: stav je až po přepočtu vazeb, který by komponenty posunul (sestava vazby)")}` : ""));
+  // vazba v konfliktu s důvodem – jako výpis `sestava vazby` (VER6-SLOT-NACTENI): nikdy jen „1 konflikt“ bez proč
+  for (const c of conflicts) out.push(` ${mateConflictLine(c)}`);
   const sp = springStatusLine(doc, springs); // pružiny: délka (z ploch / uložená), L0, Ln, síla, ✓/⚠/✗ (vlna 22, bod 7)
   if (sp) out.push(sp);
   const ms = doc.motion;

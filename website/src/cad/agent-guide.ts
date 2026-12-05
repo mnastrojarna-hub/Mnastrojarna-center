@@ -788,7 +788,8 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    ⚠ dodá i „v uložených polohách nesplněno: „Kardan A → B“ odchylka 11,447°“ – které vazby a o kolik uložený stav porušuje (např.
    dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
    pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (\`… v konfliktu: vazba Drážka: oba
-   konce drážky jsou tatáž plocha …\` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu.
+   konce drážky jsou tatáž plocha …\` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu –
+   a stejný důvod uvede i \`stav\` (pod řádkem „Vazby:“), \`kontrola sestava\` a načtení dokumentu (⚠ \`mate.in-conflict\`).
    \`sestava rozložit [N %]\` (EN \`assembly explode [N]\`, DE \`baugruppe explodieren [N]\`; bez čísla 120 %, rozsah 0–300 %) = posuvník
    Rozložený pohled ve 3D okně (trvá, dokud ho nezměníte); \`sestava složit\` (EN \`assembly collapse\`) = zpět 0 %. Mění jen pohled,
    ne polohy v dokumentu; v dílu ✗, bez aplikace ℹ \`ui.no-view\` (snímek rozložené sestavy: \`window.mncad.screenshot({ explode: 1.2 })\`).
@@ -3337,6 +3338,7 @@ třídí. Nejčastější:
 | \`material.density-assumed\` ⚠ / \`material.class\` ℹ | \`materiál X\` jen označením: hustota zůstává / třída z označení (EN AW-* → hliník, 1.4xxx → nerez, 1.0xxx–1.3xxx, ČSN 1x xxx, S235, C45 → ocel, CuZn → mosaz) | \`materiál hlinik\` + označení |
 | \`asm.stale-copy\` ⚠ | díl změněný po \`vložit\` (prvek, číslo, materiál, druh, výkres) – komponenta je kopie, změna se do sestavy sama nepromítne; hlásí se na řádku změny i u \`kusovník\`, listu sestavy a \`stav\` | \`sestava obnovit "X"\` (\`vše\`, \`údaje\`) |
 | \`mate.lost\` ✗ / ⚠ | plocha / hrana vazby po úpravě dílu neexistuje nebo není jednoznačná – vazba je mimo řešení, komponenta stojí (✗ u kroku, který ji ztratil; ⚠ při \`stav\` a na konci běhu nad otevřeným dokumentem se ztracenou referencí – přísný režim zastaví) | \`sestava vazba N plocha b <plocha>\` / \`sestava vazba N smazat\` |
+| \`mate.in-conflict\` ⚠ | vazba sestavy v konfliktu s důvodem (např. uložená Drážka, jejíž oba konce jsou tatáž plocha) – při \`stav\`, \`kontrola sestava\` a na konci běhu nad načteným dokumentem (\`otevřít\`, \`--open\`, JSON řádek dokumentu); řádek „Vazby:“ stavu i text kontroly uvedou týž důvod jako \`sestava vazby\` | \`sestava vazba N potlačit\` / \`… smazat\`, nebo vazbu zadat znovu se správnými plochami |
 | \`mate.renumbered\` ℹ / \`mate.restored\` ℹ | táž plocha má po úpravě dílu jiné číslo / ztracená plocha je zpět (přesná shoda) | – |
 | \`bom.make-incomplete\` ⚠ / \`bom.docs\` ℹ | vyráběný díl bez čísla výkresu, výkresu nebo označení materiálu / souhrn dokumentace u výstupů sestavy („vyráběné 2 (bez výkresu 1), normálie 2, nakupované 0“) | \`výkres razítko číslo=…\` a \`materiál …\` v dílu, \`sestava obnovit\`, \`druh nakupovaný\` |
 | \`clash.thread\` ℹ, \`clash.underhead\` ℹ / \`clash.real\` ⚠ | \`kolize\`, \`kontrola sestava\` i \`pohyb … kolize\` (v poloze kroku) třídí stejně – geometricky v jádře (oddíl **Kolize šroub × závit** níže): šroub v závitové díře (průnik souosý s dírou v mezikruží díry) / prstenec u vstupu díry / skutečná kolize (i šroub v plném materiálu vedle děr, šroub mimo osu); v pohybu jeden ⚠ za každou dvojici dílů (první krok, počet kroků) | jen \`clash.real\` řešit; \`pohyb krok N\` vypíše kolize kroku |

@@ -166,6 +166,9 @@ export const CODES = [
   { code: "motion.process-approx", level: "note", key: "procesní operace {0}: booleovsky spočítáno {1} z {2} kroků se záběrem (strop výkonu) – mezikroky převzaty" },
   { code: "motion.process-failed", level: "warn", key: "procesní operace {0}: booleovská operace selhala ({1}) – výsledek jen do posledního platného stavu" },
   { code: "mate.conflict", level: "warn", key: "vazby nelze splnit spolu – polohy komponent beze změny; {0}" },
+  // vazba sestavy v konfliktu s důvodem při `stav`, `kontrola sestava` a v načteném dokumentu (VER6-SLOT-NACTENI, vlna 24 kolo 10 –
+  // engine/mate-conflicts.ts): uložená Drážka F9+F9 (tatáž plocha) nikdy jako OK warn=0
+  { code: "mate.in-conflict", level: "warn", key: "vazba {0} {1} v konfliktu: {2} – sestava vazba {0} potlačit | smazat" },
   // pružina po načtení dokumentu (vlna 22, bod 7): délka se odvozuje z dosedacích ploch – cad/asm-spring.ts springDrift
   { code: "spring.stale", level: "warn", key: "pružina „{0}“: uložená délka {1} neodpovídá dosedacím plochám ({2}) – délka odvozena z ploch" },
   // dosedací plocha pružiny, kterou díl nemá (po načtení dokumentu, `stav`): délka a síla nezkontrolovány – kolo 6 (cad/spring-lost.ts)

@@ -1630,6 +1630,8 @@ export type AsmStatus = {
   mates?: Record<string, MateStatus>;
   /** stav vazeb nepatří nynějšímu stavu sestavy (polohy v dokumentu jsou jiné než po přepočtu) – nesmí se číst jako „splněno“ */
   matesStale?: boolean;
+  /** vazby v konfliktu s důvodem (VER6-SLOT-NACTENI – stejně jako výpis `sestava vazby`): číslo, text vazby, důvod */
+  mateConflicts?: { no: number; mate: string; why: string }[];
   /** výsledek pohybové studie pro nynější stav sestavy (řádek „Pohyb:“, `motion=` / `motion.stale=1`); bez studie chybí */
   motion?: { state: "ok" | "mates-ok" | "warn" | "conflict" | "clash" | "stale" | "unchecked"; line: string };
   /** pružiny ověřené proti dosedacím plochám (vlna 22, bod 7): odvozená délka / rozpor ⚠ / nezkontrolováno */
@@ -1671,7 +1673,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
     if (m.valid !== undefined || m.solids !== undefined) lines.push(tr("Geometrie: {0}{1}", geometryText(m), ""));
   } else if (res && doc.kind !== "assembly") lines.push(tr("Rozměry: žádné těleso (jen skici / pomocná geometrie)"));
   if (doc.kind === "assembly") {
-    lines.push(...asmStatusLines(doc, asm?.mates, asm?.matesStale, asm?.springs)); // komponenty s polohou (⚓ = ukotvená), souhrn vazeb, pružiny
+    lines.push(...asmStatusLines(doc, asm?.mates, asm?.matesStale, asm?.springs, asm?.mateConflicts)); // komponenty s polohou (⚓ = ukotvená), souhrn vazeb, pružiny
     if (asm) {
       const [a, b] = asm.bbox ?? [null, null];
       lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) : ""));
