@@ -64,7 +64,7 @@ export interface RunState {
   /** poslední operace skriptu („stav“ na konci vypíše jen závěrečný stav) */
   lastOp?: AgentOp;
   /** díly vložené během do sestavy (název malými písmeny → řádek vložení) – pozdější změna dílu = ⚠ asm.stale-copy */
-  inserted?: Map<string, number>;
+  inserted?: Map<string, { line: number; origin: import("../../types").CopyOrigin }>;
   /** řádky skriptu (kontrola výslovných slov u tichých normalizací – run-doc.ts `prepare`) */
   srcLines?: string[];
   /**

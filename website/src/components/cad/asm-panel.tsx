@@ -3,7 +3,7 @@
 import { tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupComponents, groupKey, groupLabel } from "@/cad/asm-groups";
-import { defaultMoldBase, moldBaseIssues, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
+import { defaultMoldBase, moldBaseIssues, moldBaseNotes, patternIssue, type BomRow, type CompPattern, type MirrorMode, type MoldBaseParams } from "@/cad/assembly";
 import { cad } from "@/cad/client";
 import {
   MATE_LABEL,
@@ -35,11 +35,11 @@ import { flattenLeaves, matrixToPlacement } from "./asm-flatten";
 import { KinMateButtons, KinMatePicker, kinPrompt } from "./asm-mates-kin";
 import { AsmInstanceProps } from "./asm-spring-props";
 import { lostSpringComps, springLostSides, springLostSideTexts, springRemoveCmd, withoutSpringOf } from "@/cad/spring-lost";
-import { AsmSupplyFields } from "./asm-supply";
+import { AsmSupplyFields, type PartLookup } from "./asm-supply";
 import { CompPlacePick } from "./asm-place-pick";
 import { kindsIn, supplySection, supplyWord } from "@/cad/bom-model";
 import { renameProblem } from "@/cad/agent-asm";
-import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
+import { KIN_SPEC, isKinMode, kinHasLimits, kinHasValue, kinLimitsIssue, kinRefIssue, kinValueIssue, mateHasFlip } from "@/cad/mate-spec";
 import { CadIcon } from "./cad-icons";
 import { DirVecField } from "./dir-vec-field";
 import { ExactVec, Num, Vec } from "./props";
@@ -215,6 +215,9 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
           const known = isLost || state === undefined || state === "ok";
           const st: MateStatus = isLost ? "lost" : ((known ? status?.[m.id] : undefined) ?? (m.suppressed ? "suppressed" : "missing"));
           const sides = isLost ? lostSides(m) : [];
+          // RPL-VAZ-slot (vlna 24, kolo 6): konflikt z vadných referencí (tatáž plocha na obou koncích drážky / stěnách šířky)
+          // s důvodem jako při vytvoření – i u načteného staršího modelu (text: ⚠ … v konfliktu: …)
+          const refWhy = st === "conflict" && m.type in KIN_SPEC ? kinRefIssue(m.type, m, () => null) : null;
           const valued = mateNeedsValue(m.type);
           const kinValue = !valued && kinHasValue(m.type) ? KIN_SPEC[m.type as keyof typeof KIN_SPEC].params.find((p) => p.key === "value") : undefined;
           return (
@@ -238,6 +241,11 @@ function MatesList({ doc, status, state, onCommit, onResolve, onSelect, onRepick
                   <CadIcon name="trash" className="h-3.5 w-3.5" />
                 </button>
               </div>
+              {refWhy && (
+                <div className="ml-4 mt-0.5 text-[10.5px] leading-snug text-[#912018]" data-mate-conflict-why={m.id}>
+                  {refWhy}
+                </div>
+              )}
               {isLost && (
                 <div className="ml-4 mt-0.5 text-[10.5px] leading-snug text-[#912018]" data-mate-lost-detail={m.id}>
                   {sides.map((k) => (
@@ -764,7 +772,7 @@ export function AsmProps({
   /** textový příkaz z panelu (pružina mezi komponentami) – provede ho konzole aplikace */
   onRun?: (text: string) => void;
   /** díl otevřený v záložce podle názvu – stav kopie dílu a Obnovit z dílu (asm-supply.tsx, bod 22g) */
-  partOf?: (name: string) => CadDoc | null;
+  partOf?: PartLookup;
 }) {
   const [pat, setPat] = useState<CompPattern>({ kind: "linear", count: 3, spacing: 50, direction: [1, 0, 0] });
   const [mirrorPlane, setMirrorPlane] = useState<PlaneName>("YZ");
@@ -1200,6 +1208,13 @@ export function MoldWizard({ onCreate, initial, onRebuild }: { onCreate: (p: Mol
       {issues.length > 0 && (
         <ul data-mold-issues className="space-y-0.5 rounded border border-[#e7b4b0] bg-[#fdf1f0] p-2 text-[11.5px] text-[#a3261e]">
           {issues.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      )}
+      {issues.length === 0 && moldBaseNotes(p).length > 0 && (
+        <ul data-mold-notes className="space-y-0.5 rounded border border-[#cfd6de] bg-[#f3f6f9] p-2 text-[11.5px] text-[#4a5664]">
+          {moldBaseNotes(p).map((m) => (
             <li key={m}>{m}</li>
           ))}
         </ul>

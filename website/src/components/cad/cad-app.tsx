@@ -38,6 +38,7 @@ import { isUnlocked, notifyVault, persistMode, restoreSession, VAULT_EVENT, vaul
 import { screwDriveEdit } from "@/cad/asm-screw-drive";
 import { setDisplayUnits, lenScale as duScale, lenUnit as duUnit } from "@/cad/display-units";
 import { DEFAULT_SKETCH_SHORTCUTS, deleteAllowed, fmtResultText, keyCombo, newPartDoc, shortcutMatch, loadSettings, pushRecent, readRecentDoc, recentLimitOf, saveSettings, shortcutOf, storeRecentDoc, withStoredTemplates, type Settings } from "@/cad/settings";
+import { uniqueTabTitle } from "@/cad/engine/runs";
 import { EXAMPLES, FEATURE_LABEL, featureIcon, featureLabel, featureTone, newExtFeature, newFeature, nextName, planeLabel } from "@/cad/defaults";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
@@ -1677,7 +1678,7 @@ export function CadApp() {
   }, [doc, docKeyNow, clashEntry, mateRec, resVer, motionVer]);
   const copiesNow = useMemo(() => {
     void asmVer;
-    return isAsm ? staleCopies(doc, (n) => engineRef.current?.ws.findPart(n) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
+    return isAsm ? staleCopies(doc, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
   }, [isAsm, doc, asmVer]);
   /**
    * pro výkres sestavy (DrawingExtras): starší kopie, jejíž díl v záložce výkres má – R22 ji nepočítá jako „bez výkresu“;
@@ -3525,7 +3526,8 @@ export function CadApp() {
       flash((e as Error).message);
     }
   };
-  const loadExample = (make: () => CadDoc) => openDocInTab(make());
+  // REG4-3-6: tatáž ukázka podruhé = „Příruba DN50 (2)“ (stejné pravidlo jako text `ukázka`, engine/runs.ts)
+  const loadExample = (make: () => CadDoc) => openDocInTab(((d) => ({ ...d, name: uniqueTabTitle(d.name, docTabsRef.current.filter((t) => t.id !== tabIdRef.current || docHasContent(histRef.current.present)).map((t) => t.title)) }))(make()));
 
   // ---------- nástroje ----------
   const toggleMeasure = () => {
@@ -5115,7 +5117,7 @@ export function CadApp() {
                   }}
                   bolting={!!boltPick}
                   onRun={(t) => void runAgentRef.current(t).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
-                  partOf={(n) => engineRef.current?.ws.findPart(n) ?? null}
+                  partOf={(n, w) => engineRef.current?.ws.findPart(n, w) ?? null}
                 />
               </div>
               <div className="flex gap-2 border-t border-[#d5dbe2] p-3">
@@ -5302,7 +5304,7 @@ export function CadApp() {
             </div>
             <BomTable
               rows={bom}
-              notes={bomNotesOf(doc, bom, (n) => engineRef.current?.ws.findPart(n) ?? null)}
+              notes={bomNotesOf(doc, bom, (n, w) => engineRef.current?.ws.findPart(n, w) ?? null)}
               onRefresh={() => void runAgentRef.current(`sestava obnovit vše`).then((out) => flash(springRunNote(out)), (e) => flash((e as Error).message))}
               onPartDrawings={() => void runAgentRef.current("výkresy dílů").then((out) => flash(partDrawingsNote(out)), (e) => flash((e as Error).message))}
               onPartDrawingsPlan={() => runAgentRef.current("výkresy dílů plán").then(partDrawingsNote)}

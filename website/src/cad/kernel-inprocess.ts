@@ -16,6 +16,12 @@
  *   chybou pádu a vlákno ukončí hlídač (kód 4); druhé OCCT by se jen zbytečně načítalo do vlákna, které stejně končí.
  *
  * Stav jádra je modulový, proto ve vlákně běží nejvýš jedna instance jádra (jako jeden worker na instanci v prohlížeči).
+ *
+ * * Odpovědi jádra se doručují v makroúloze (`setImmediate`, pořadí zachováno) jako `postMessage` Web Workeru (RPL-G_06_11,
+ *   vlna 24 kolo 6). Replicad maže objekty OCCT až v úklidu `FinalizationRegistry` a ten běží jen mezi makroúlohami: při
+ *   doručení v mikroúloze se celý běh CLI nedostal k úklidu ani jednou – obaly i objekty OCCT všech operací zůstaly v paměti
+ *   (sada ozubení G_06_11: halda JS 1,5 GB + WASM 0,8 GB, ✗ run.memory 2048 MB na 5. soukolí). V prohlížeči to platilo vždy
+ *   (worker), teď stejně i ve vlákně běhu CLI, `mncad serve` a v testech.
  */
 import { tr } from "./i18n";
 import { configureKernel, handleKernel, resetKernel, type KernelInit } from "./kernel-ops";
@@ -35,6 +41,12 @@ export type InProcessTransport = KernelTransport & {
   /** zkušební závada: doručí zprávu běžící instanci, jako by ji poslalo jádro (`MNCAD_TEST_FAULT=fatal`) */
   inject(m: KernelMsg): void;
 };
+
+/**
+ * Další makroúloha (Node `setImmediate`, jinak `setTimeout(0)`) – vzato při načtení modulu, aby ji nenahradily falešné
+ * časovače testů. Mezi makroúlohami běží úklid `FinalizationRegistry` (replicad tam maže objekty OCCT).
+ */
+const macrotask: (f: () => void) => void = typeof globalThis.setImmediate === "function" ? globalThis.setImmediate.bind(globalThis) : (f) => void setTimeout(f, 0);
 
 /** předchozí instance ve vlákně byla ukončena (pád) – další musí začít s novou instancí OCCT */
 let stale = false;
@@ -88,7 +100,8 @@ export function inProcessTransport(o: InProcessOptions = {}): InProcessTransport
         if (!me.alive) return;
         if (m.fatal) lastCrash = m.error ?? "";
         const copy = structuredClone(m, transfer?.length ? { transfer } : undefined);
-        on.message(copy);
+        // RPL-G_06_11: v makroúloze jako postMessage – mezi požadavky proběhne úklid FinalizationRegistry (viz hlavička)
+        macrotask(() => me.alive && on.message(copy));
       };
       return {
         post(msg) {

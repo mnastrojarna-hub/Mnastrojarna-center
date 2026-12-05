@@ -101,7 +101,7 @@ export function makeAsmEnv(ws: Workspace, kernel: KernelApi, o: AsmEnvOptions = 
     motion: { key: o.docKey ?? ws.docKey(), store: motionStoreOf(asm) },
     ...(o.onFacesTruncated ? { onFacesTruncated: (key: string, limit: number) => o.onFacesTruncated!(sourceName(sources.get(key), key), limit) } : {}),
     // díl záložky podle názvu: zastaralé kopie v kusovníku a `sestava obnovit` (cad/asm-refresh.ts, vlna 22 bod 22g)
-    partOf: (name) => ws.findPart(name),
+    partOf: (name, want) => ws.findPart(name, want),
     // sestava záložky podle názvu: odvozený díl ze sestavy (GUI-B09) – nejnovější dokument toho názvu
     asmOf: (name) => asmDocOf(ws.listDocs().map((x) => x.doc), name),
     tabs: {

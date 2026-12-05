@@ -14,7 +14,8 @@ import { langMeta, tr } from "../../i18n";
 import { CAD_LINKS } from "@/content/cad-links";
 import type { UiApiResult } from "../host";
 import { flush, runOf } from "../run-doc";
-import { startRunDoc } from "../runs";
+import { freeRunDocName, startRunDoc } from "../runs";
+import { docTabKind } from "../../draft/doc";
 import { coded, say, sayKv, type OpCtx } from "./util";
 
 const DEFAULT_SITE = "https://www.mnastrojarna.cz";
@@ -60,10 +61,14 @@ export async function appOp(cmd: AppCmd, ctx: OpCtx): Promise<void> {
     await flush(ctx);
     r.currentBody = null;
     const doc = ex.make();
+    // REG4-3-6: druhá tatáž ukázka v běhu = „Příruba DN50 (2)“, ne druhá záložka stejného názvu
+    const base = doc.name;
+    doc.name = freeRunDocName(ctx.ws, base, docTabKind(doc), "new");
     const st = await startRunDoc(ctx, doc, { origin: "new" }); // opakovaný běh: záložka téže ukázky z dřívějšího běhu (engine/runs.ts)
     const n = doc.features?.length ?? 0;
     sayKv(ctx, `example=${ex.id} features=${n}`, st.reused ? tr("✓ ukázka „{0}“ – znovu použitá záložka z dřívějšího běhu ({1} prvků)", doc.name, n) : tr("✓ ukázka „{0}“ – nová záložka ({1} prvků)", doc.name, n));
     st.report();
+    if (doc.name !== base) coded(ctx, "msg.note", { doc: doc.name, text: tr("záložka „{0}“ už je otevřená – ukázka má název „{1}“ (záložka \"{1}\")", base, doc.name) });
     return;
   }
   const links = appLinks(ctx.host.share?.base);

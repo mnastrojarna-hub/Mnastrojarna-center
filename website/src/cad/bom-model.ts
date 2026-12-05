@@ -166,6 +166,8 @@ export type BomLine = {
   group?: string;
   note?: string;
   level?: number;
+  /** strukturovaný kusovník: pozice nadřazené podsestavy (RPL-N-BOM-STRUKT) */
+  parent?: number;
   kind?: SupplyKind;
   standard?: string;
   size?: string;
@@ -190,18 +192,22 @@ const esc = (s: string | number | undefined) => {
  */
 export function bomCsvText(rows: readonly BomLine[], groupLabel: (g?: string) => string = (g) => g ?? ""): string {
   const withNote = rows.some((r) => r.note);
-  const head = [tr("Pozice"), tr("Název"), tr("Číslo výkresu / norma"), tr("Ks"), tr("Materiál"), tr("Hmotnost 1 ks [kg]"), tr("Hmotnost celkem [kg]"), tr("Druh"), tr("Norma"), tr("Rozměr"), tr("Třída / tolerance"), tr("Katalogové číslo"), tr("Výrobce"), tr("Skupina"), ...(withNote ? [tr("Poznámka")] : [])];
+  // RPL-N-BOM-STRUKT (vlna 24, kolo 6): strukturovaný kusovník – sloupce Úroveň a Nadřazená pozice; díly podsestavy mají
+  // „Hmotnost celkem“ prázdnou (jsou v hmotnosti podsestavy), aby součet sloupce = Σ kusovníku, ne dvojnásobek
+  const tree = rows.some((r) => (r.level ?? 0) > 0);
+  const head = [tr("Pozice"), ...(tree ? [tr("Úroveň"), tr("Nadřazená pozice")] : []), tr("Název"), tr("Číslo výkresu / norma"), tr("Ks"), tr("Materiál"), tr("Hmotnost 1 ks [kg]"), tr("Hmotnost celkem [kg]"), tr("Druh"), tr("Norma"), tr("Rozměr"), tr("Třída / tolerance"), tr("Katalogové číslo"), tr("Výrobce"), tr("Skupina"), ...(withNote ? [tr("Poznámka")] : [])];
   const lines = [...rows]
     .sort((a, b) => a.pos - b.pos)
     .map((r) =>
       [
         r.pos,
+        ...(tree ? [r.level ?? 0, r.parent ?? ""] : []),
         r.name,
         r.number,
         r.qty,
         r.material,
         csvNum(r.massKg),
-        r.massKg != null ? csvNum(r.massKg * r.qty) : "",
+        r.massKg != null && !(r.level ?? 0) ? csvNum(r.massKg * r.qty) : "",
         // podsestava je v panelu v oddílu vyráběných – CSV ji dřív nechalo bez druhu (B135)
         r.kind ? supplyWord(r.kind) : r.assembly ? supplyWord("make") : "",
         r.standard,

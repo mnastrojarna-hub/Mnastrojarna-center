@@ -4,7 +4,7 @@
  */
 import { groupKey, groupLabel } from "./asm-groups";
 import { bomCsvText, supplyOf, supplyRank, type BomLine } from "./bom-model";
-import { tr } from "./i18n";
+import { cadLocale, tr } from "./i18n";
 import { springEffective } from "./asm-spring-geom";
 import { bodiesAt } from "./bodies";
 import { emptyDoc, uid, type AsmComponent, type CadDoc, type ComponentSource, type Feature, type Mate, type MateRef, type Placement, type Vec3 } from "./types";
@@ -148,7 +148,7 @@ export function hashPair(str: string): [number, number] {
  * Řádek kusovníku. `level` = úroveň zanoření (0 = hlavní sestava) ve strukturovaném kusovníku. Druh (vyráběný / normálie /
  * nakupovaný), norma, rozměr, třída, katalog a výrobce – cad/bom-model.ts `supplyOf` (vlna 22, bod 19).
  */
-export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean } & Pick<BomLine, "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
+export type BomRow = { pos: number; name: string; number?: string; qty: number; material?: string; massKg?: number; group?: string; ids: string[]; level?: number; assembly?: boolean } & Pick<BomLine, "parent" | "kind" | "standard" | "size" | "grade" | "catalog" | "vendor" | "noDesignation">;
 /** materiál a hmotnost komponenty do kusovníku (bom-model.ts `bomPartInfo`) */
 export type BomInfo = (c: AsmComponent) => { material?: string; massKg?: number; noDesignation?: boolean };
 
@@ -277,15 +277,20 @@ export function computeBom(asm: CadDoc, info: BomInfo, opts: { structured?: bool
     list = aggregate(leafs, info, 0);
   } else {
     list = [];
-    const walk = (doc: CadDoc, level: number) => {
+    const up = new Map<BomRow, BomRow>(); // díl podsestavy → řádek podsestavy (sloupec Nadřazená pozice, RPL-N-BOM-STRUKT)
+    const walk = (doc: CadDoc, level: number, parent?: BomRow) => {
       if (level > MAX_DEPTH) return;
       for (const row of aggregate((doc.components ?? []).map((c) => ({ c, n: 1 })), info, level)) {
         list.push(row);
+        if (parent) up.set(row, parent);
         const c = (doc.components ?? []).find((x) => x.id === row.ids[0]);
-        if (c?.source.kind === "asm") walk(c.source.doc, level + 1);
+        if (c?.source.kind === "asm") walk(c.source.doc, level + 1, row);
       }
     };
     walk(asm, 0);
+    list.forEach((r, i) => (r.pos = i + 1));
+    for (const [r, p] of up) r.parent = p.pos;
+    return list;
   }
   list.forEach((r, i) => (r.pos = i + 1));
   return list;
@@ -674,6 +679,72 @@ export function moldBaseIssues(p: MoldBaseParams): string[] {
   return out;
 }
 
+/** osy vodicích sloupků rámu (jeden přesazený o 6 mm proti obrácené montáži) */
+function moldGuides(p: MoldBaseParams): [number, number][] {
+  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20); // osa vodicích sloupků od okraje (min. 12 mm stěna u pouzdra)
+  const ex = p.width / 2 - inset;
+  const ey = p.length / 2 - inset - 6;
+  return [
+    [-ex, -ey],
+    [ex, -ey],
+    [-ex, ey],
+    [ex, ey + 6], // posunutý sloupek – ochrana proti obrácené montáži
+  ];
+}
+
+/**
+ * Šrouby upínací deska → opěrná deska v ose rozpěrek. QA3-B119: výchozí poloha ve čtvrtinách délky.
+ * RPL-28_ram: u malého rámu (150×120, sloupky Ø24) padla čtvrtina délky do díry vodicího sloupku v opěrné desce –
+ * závit M12 pak tělesem neprošel (⚠ „nástroj se s tělesem nepřekrývá“). Šroub se proto posune podél osy rozpěrky
+ * na nejbližší polohu, kde závit Ø10,2 zůstane v plné desce (stěna ≥ 2 mm k díře sloupku), hlava Ø20 v upínací desce
+ * ≥ 2 mm od okraje a šrouby od sebe ≥ 22 mm; obě rozpěrky jsou jeden díl, proto stejná poloha vlevo i vpravo.
+ * Kde taková poloha není, šroub se nevloží (skipped) a text i průvodce to řeknou.
+ */
+export function moldScrewLayout(p: MoldBaseParams): { screws: [number, number][]; moved: number; skipped: number } {
+  const screwX = p.width / 2 - p.spacerWidth / 2;
+  const guides = moldGuides(p);
+  const guideR = (p.pillar + 8.2) / 2;
+  const wall = 2;
+  const yMax = p.length / 2 - 10 - wall;
+  const ys: number[] = [];
+  const ok = (y: number) =>
+    Math.abs(y) <= yMax + 1e-9 &&
+    [-screwX, screwX].every((x) => guides.every(([gx, gy]) => Math.hypot(x - gx, y - gy) >= guideR + 5.1 + wall - 1e-9)) &&
+    ys.every((v) => Math.abs(v - y) >= 20 + wall - 1e-9);
+  let moved = 0;
+  let skipped = 0;
+  for (const y0 of [-p.length / 4, p.length / 4]) {
+    const out = Math.sign(y0);
+    let at: number | undefined;
+    for (let d = 0; d <= p.length && at === undefined; d += 0.5) at = [y0 + out * d, y0 - out * d].find(ok);
+    if (at === undefined) skipped += 2;
+    else {
+      if (at !== y0) moved += 2;
+      ys.push(at);
+    }
+  }
+  return { screws: ys.flatMap((y) => [[-screwX, y] as [number, number], [screwX, y] as [number, number]]), moved, skipped };
+}
+
+/** Neblokující poznámky k rámu (poloha šroubů) – text „rám formy“ i průvodce. */
+export function moldBaseNotes(p: MoldBaseParams): string[] {
+  const s = moldScrewLayout(p);
+  const out: string[] = [];
+  const ys = [...new Set(s.screws.map(([, y]) => y.toLocaleString(cadLocale(), { maximumFractionDigits: 1 })))].join("; ");
+  if (s.skipped) {
+    // ověřená rada: největší menší sloupky, se kterými se vejdou všechny 4 šrouby
+    let fit = 0;
+    for (let d = Math.floor(p.pillar) - 2; d >= 10 && !fit; d -= 2) if (!moldScrewLayout({ ...p, pillar: d }).skipped) fit = d;
+    out.push(
+      fit
+        ? tr("Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní sloupky {4} nebo delší rám.", s.screws.length, ys || "–", p.pillar, p.length, fit)
+        : tr("Šroubů M12 jen {0} ze 4 (Y {1}) – další se vedle vodicích sloupků Ø{2} na délku {3} mm nevejde; všechny 4 umožní delší rám.", s.screws.length, ys || "–", p.pillar, p.length),
+    );
+  }
+  else if (s.moved) out.push(tr("Šrouby M12 posunuty v ose rozpěrek na Y {0} – ve čtvrtinách délky by padly do díry vodicího sloupku Ø{1}.", ys, p.pillar));
+  return out;
+}
+
 /**
  * Rám vstřikovací formy (dvoudeskový, standardní stavba jako HASCO/Meusburger) – sestava desek,
  * rozpěrek, vyhazovacího paketu, vodicích sloupků/pouzder, šroubů a vyhazovačů.
@@ -683,23 +754,8 @@ export function moldBase(p: MoldBaseParams = defaultMoldBase, name = tr("Rám fo
   if (bad.length) throw new Error(bad.join(" "));
   const W = p.width;
   const L = p.length;
-  const inset = Math.max(p.pillar * 1.3, p.pillar / 2 + 20); // osa vodicích sloupků od okraje (min. 12 mm stěna u pouzdra)
-  const ex = W / 2 - inset;
-  const ey = L / 2 - inset - 6;
-  const guides = [
-    [-ex, -ey],
-    [ex, -ey],
-    [-ex, ey],
-    [ex, ey + 6], // posunutý sloupek – ochrana proti obrácené montáži
-  ];
-  const screwX = W / 2 - p.spacerWidth / 2;
-  // QA3-B119: šrouby v ose rozpěrky ve čtvrtinách délky – dřív (±(L/2 − 30)) padly do díry vodicího sloupku v opěrné desce
-  const screws = [
-    [-screwX, -L / 4],
-    [screwX, -L / 4],
-    [-screwX, L / 4],
-    [screwX, L / 4],
-  ];
+  const guides = moldGuides(p);
+  const screws = moldScrewLayout(p).screws;
   const comps: AsmComponent[] = [];
   const add = (doc: CadDoc, z: number, group: string, rot: Vec3 = [0, 0, 0], xy: [number, number] = [0, 0], color?: string) =>
     comps.push(partComponent(doc, { position: [xy[0], xy[1], z], rotation: rot }, { group, number: doc.props?.number, color, fixed: comps.length === 0 }));

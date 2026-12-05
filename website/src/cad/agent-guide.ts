@@ -784,6 +784,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    \`… obráceně\`, \`… potlačit\`, \`… zapnout\`, \`… smazat\` (číslo nebo název vazby). Po každé změně se vazby přepočítají.
    \`sestava vazby přepočítat\` (EN \`assembly mates resolve\`, DE \`baugruppe verknüpfungen neuberechnen\`) = tlačítko Přepočítat
    vazby: polohy podle vazeb se zapíší do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).
+   ⚠ dodá i „v uložených polohách nesplněno: „Kardan A → B“ odchylka 11,447°“ – které vazby a o kolik uložený stav porušuje (např.
+   dokument uložený v konfliktu: vstup Kardanu ručně pootočený proti ukotvenému výstupu; vidlice má periodu 180°, takže
+   pootočení o 180° vazbu splňuje, o 30° ne). Vazba v konfliktu dostane ve výpisu ⚠ s důvodem (\`… v konfliktu: vazba Drážka: oba
+   konce drážky jsou tatáž plocha …\` = táž hláška jako při vytvoření; jinak odchylka) – i u načteného staršího modelu.
    \`sestava rozložit [N %]\` (EN \`assembly explode [N]\`, DE \`baugruppe explodieren [N]\`; bez čísla 120 %, rozsah 0–300 %) = posuvník
    Rozložený pohled ve 3D okně (trvá, dokud ho nezměníte); \`sestava složit\` (EN \`assembly collapse\`) = zpět 0 %. Mění jen pohled,
    ne polohy v dokumentu; v dílu ✗, bez aplikace ℹ \`ui.no-view\` (snímek rozložené sestavy: \`window.mncad.screenshot({ explode: 1.2 })\`).
@@ -866,6 +870,9 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    zadané na komponentě zůstane. GUI: panel komponenty → „Obnovit z dílu“, Kusovník → „Obnovit z dílů“ (týž příkaz).
 10. \`rám formy 296 346 [deska-a 56] [deska-b 56] [upínací 27] [opěrná 36] [rozpěrky 96] [šířka-rozpěrek 56] [vyhazovací 22]
     [kotevní 17] [sloupky 24] [dutina 140 180 30 | bez dutiny] [materiál 1.2311]\` – rám formy v nové záložce.
+    Šrouby M12 (upínací → opěrná deska) leží v ose rozpěrek ve čtvrtinách délky; padla-li by čtvrtina do díry vodicího sloupku
+    (malý rám, např. 150×120 nebo 196×196), posunou se na nejbližší polohu se závitem v plné desce (ℹ „Šrouby M12 posunuty …“);
+    kde místo není, šroub se nevloží (ℹ „Šroubů M12 jen 2 ze 4 … všechny 4 umožní sloupky 22 …“). Průvodce totéž ukáže pod parametry.
 11. \`záložky\` (výpis), \`záložka "Čep"\` / \`záložka 2\` (další řádky pracují s ní), \`zavřít záložku ["…"]\`.
 
 API: \`await window.mncad.bom({ structured })\` → \`{ rows: [{ pos, name, number, qty, material, massKg, level }], text, csv }\`;
@@ -1072,6 +1079,8 @@ polohy komponent (uzavřené smyčky klika–ojnice–píst, převody).
   \`pohyb přejít minimum\` (EN \`motion goto clash [N] | minimum\`, DE \`bewegung springe kollision [N] | minimum\`) = tlačítka
   „⚠ Kolize mezi kroky…“ a „Na minimum…“: vypíšou čas, motory a polohy komponent v mezipoloze a 3D okno ukáže mezipolohu (t mezi
   kroky, anotace „mezipoloha mezi kroky k a k+1“) místo kroku. Bez aplikace (CLI, HTTP) text stejný a okno ℹ \`ui.no-view\`.
+  Graf vůle (text i panel) má kromě hodnot kroků i zjemněné minimum mezi kroky jako bod navíc – \`40; 0 (t = 0,5 s, zjemněno mezi
+  kroky 0 a 1); 10; 110\`, min grafu = minimum souhrnu; v panelu kroužek na křivce (\`data-clearance-chart-mid\`).
 - API: \`await window.mncad.motion('motor rotační "Klika" 0..360 krok 5')\` (text = volitelný příkaz \`pohyb …\` předem) vrátí
   \`{ steps: [{ step, t, motors, comps: { "Píst": { position, rotation } }, trace?, clashes?, conflicts }], summary, collision, csv }\`;
   klíč v \`comps\` = instance: název, u stejně pojmenovaných komponent \`"Šroub #12"\` (pořadí) nebo \`"Šroub [K48]"\` (přezdívka) –
@@ -1230,6 +1239,8 @@ ostatní snímky \`pohyb krok\` / CSV označí „nekontrolováno“. Kinematick
   protokolu jako ostatní výstupy: záznam ✓ \`motion.export\` (data \`{ file, bytes, sha256, frames, seconds }\`), \`files[]\` a řádek F;
   neproběhlý export (bez 3D okna, studie nespočitatelná) = ✗ \`motion.export\` hned, nedoběhlý = ⚠ s odkazem na
   \`window.mncad.motion().lastExport\`. V CLI/HTTP zapíše soubor softwarový vykreslovač (řádek F, viz výše).
+  V CLI/HTTP běh k souboru přidá také ℹ \`motion.export\` „soubor … (N B, K snímků, SHA-256 …)“ se stejnými daty
+  \`{ file, bytes, sha256, frames, seconds }\` jako aplikace (vlna 24, kolo 6 – RPL-POH-media).
 
 Příklad 1 – střižník: horní deska se 4 kapsami Ø21 hl. 10 dolů 30 mm a zpět, stírací deska na 4 pružinách dosedne na matrici:
 
@@ -1639,6 +1650,10 @@ o výstřednost e, věnec s čepy) a sestava **bez vazby** – převod N−1 dá
 (výchozí 0,04·m), \`díra1\` / \`díra2\` (výchozí asi čtvrtina roztečného průměru). Protokol vypíše převod, a_w, α_w, Σx, x1/x2,
 ε_α, ε_β a varování (podřezání, špičatý zub, interference, malé ε_α). Sestava nemá rám – kola jsou volná, drží je jen vazba
 ozubení; pro pohybovou studii vložte rám a vazby závěs (příklad 2).
+Zadané \`x1\` / \`x2\` BEZ slova \`auto\` = \`auto ne\`: posunutí platí tak, jak je zadané (při zadaném \`a\` se dopočítá jen
+druhé kolo), protokol to řekne ℹ „Zadané posunutí x₁ 0,3 – automatické rozdělení Σx je vypnuté (jako „auto ne“)“; \`auto ano\`
+s nenulovým x1/x2 = ⚠ „Zadané posunutí … se při „auto ano“ přepíše automatickým rozdělením Σx“. Šířka \`b\` je šířka kola 2,
+pastorek je o 0,5·m širší (ℹ „Šířka pastorku b₁ 11 mm = b + 0,5·m …; stejně široký: b1 10“), \`b1\` zadá vlastní šířku pastorku.
 
 **Tabulka ozubení:** \`kolo tabulka\` vypíše tabulku posledního kola aktivního dílu (\`vše\` = všech kol, \`"název"\` = jednoho):
 modul, z, základní profil, α, β a smysl, x, průměry d / dₐ / d_f / d_b, výšku zubu, tloušťku zubu, rozměr přes zuby W_k (k),

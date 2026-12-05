@@ -236,6 +236,11 @@ export class LiveSession {
   private lastSeen = new Map<string, number>();
   /** odchod ohlášený podepsaným „by“ / odebrání: starší přítomnost téhož id se už neukáže (duch) */
   private goneAt = new Map<string, number>();
+  /**
+   * REG4-3-3: kdy účastník zmizel z přítomnosti (zavřená karta bez „by“). Jeho opožděné „hi“ (odeslané těsně před zavřením,
+   * doručené až po změně přítomnosti) ho do seznamu nevrátí – dřív tam zůstal dalších 20 s a za zakladatele nikdo neodpovídal.
+   */
+  private leftAt = new Map<string, number>();
   /** ověřené veřejné klíče účastníků (id → klíč) */
   private idKeys = new Map<string, { raw: string; key: CryptoKey }>();
   /** ověřené doklady rolí (klíč dokladu → platný?) */
@@ -473,6 +478,19 @@ export class LiveSession {
 
   private enteredAt = 0;
   private ndAt = 0;
+  /** poslední přijatá část velké zprávy (snímek po částech ještě přichází – žádost o stav se neopakuje) */
+  private partAt = 0;
+  /**
+   * L10 / REG4-3-3: příchozí bez stavu požádá znovu. Kdo odpovídal (zakladatel), mohl zavřít kartu uprostřed odesílání
+   * velkého snímku – dřív se žádost „nd“ poslala jen jednou při vstupu a stav pak přišel jen tehdy, když zakladatel stihl
+   * odeslat všechny části dřív, než zmizel (test „velkého snímku“ padal 3/12 na čekání 20 s). Teď znovu po odchodu účastníka
+   * a v udržovacím intervalu, dokud stav nepřijde (ne během přicházejících částí).
+   */
+  private askState(t = this.now()) {
+    if (this.synced || this.isOwner || this.closed) return;
+    this.ndAt = t;
+    void this.post("nd", {});
+  }
   private async enterRoom() {
     if (!this.enteredAt) this.enteredAt = this.now();
     for (const off of this.roomOffs.splice(0)) off();
@@ -507,6 +525,7 @@ export class LiveSession {
         // udržovací prchavá zpráva: pořadí poslední dávky (ztracený konec se pozná) + čištění rozpracovaných částí
         if (this.canWrite) this.queueEph(true);
         const t = this.now();
+        if (!this.synced && t - this.ndAt > 2400 && t - this.partAt > 2400) this.askState(t);
         for (const [k, p] of this.parts) if (t - p.at > 60_000) this.parts.delete(k);
         for (const [id, h] of this.helloPeers) if (t - h.at > 20_000 && !this.presencePeers.has(id)) this.helloPeers.delete(id);
         // nikdo živý se neozývá (zakladatel ani zapisující) → možná změnil klíče, zatímco jsem nic neslyšel (ztracené „rk“)
@@ -674,6 +693,7 @@ export class LiveSession {
       let p = this.parts.get(pk);
       if (!p) this.parts.set(pk, (p = { n, got: new Array(n), cnt: 0, at: this.now() }));
       if (p.got[i] !== undefined) return;
+      this.partAt = this.now();
       p.got[i] = m.x as string;
       p.cnt++;
       if (typeof m.g === "string") p.g = m.g;
@@ -751,6 +771,8 @@ export class LiveSession {
       case "hi": {
         const peer = await this.peerFrom(f, b);
         if (!peer) return;
+        // odešlý z přítomnosti (REG4-3-3): „hi“ z doby před odchodem ho nevrátí; skutečný návrat ukáže přítomnost
+        if (!this.presencePeers.has(f) && this.now() - (this.leftAt.get(f) ?? -Infinity) < LIVE_ALIVE_MS) return;
         this.goneAt.delete(f);
         const old = this.presencePeers.get(f) ?? this.helloPeers.get(f)?.peer;
         this.helloPeers.set(f, { peer, at: this.now() });
@@ -1103,9 +1125,15 @@ export class LiveSession {
       if (info) next.set(key, { id: key, ...info, eph: this.ephs.get(key) ?? {}, me: false });
     }
     if (e !== this.sec.e) return;
+    // REG4-3-3: kdo z přítomnosti zmizel (zavřená karta), zmizí i ze seznamu z „hi“ – dřív tam zůstal až 20 s (a „živý“ 15 s),
+    // podle toho, zda jeho „hi“ přišlo před přítomností, nebo po ní: odpovídat za něj nikdo nezačal (náhodně dlouhé čekání)
+    const left = [...this.presencePeers.keys()].filter((id) => !next.has(id));
     this.presencePeers = next;
     for (const id of next.keys()) this.helloPeers.delete(id);
+    for (const id of left) this.helloPeers.delete(id), this.leftAt.set(id, this.now());
+    for (const id of next.keys()) this.leftAt.delete(id);
     this.peersChanged();
+    if (left.length) this.askState();
   }
   private *allPeers(): Iterable<LivePeer> {
     yield { id: this.me, name: this.name, color: this.color, role: this.role, ver: this.ver, eph: this.myEph, me: true };
@@ -1772,6 +1800,7 @@ export class LiveSession {
     this.sec = next;
     this.presencePeers.clear();
     this.helloPeers.clear();
+    this.leftAt.clear();
     this.seen.clear();
     this.parts.clear();
     if (old && !keepOld) await old.leave();

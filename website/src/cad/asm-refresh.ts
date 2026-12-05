@@ -75,7 +75,16 @@ export function copyState(c: AsmComponent, part: CadDoc | null | undefined): Cop
 /** název dílu, ze kterého komponenta vznikla (otisk, jinak název dílu v kopii) */
 export const originName = (c: AsmComponent): string | undefined => (c.source.kind === "part" ? (c.origin?.part ?? c.source.doc.name)?.trim() || undefined : undefined);
 
-export type PartLookup = (name: string) => CadDoc | null | undefined;
+/**
+ * Díl záložky podle názvu. `want` = otisk kopie v sestavě (REG4-1-2 / RPL-PAIR-02, vlna 24, kolo 6): je-li otevřeno víc dílů
+ * téhož názvu (druhé soukolí se stejnými názvy, `nový díl "A" nový`), vrátí se ten, ze kterého kopie vznikla a který se od
+ * vložení nezměnil – sestava zůstane vázaná na SVŮJ díl (žádné falešné ⚠ asm.stale-copy, obnova nepřevezme cizí díl).
+ */
+export type PartLookup = (name: string, want?: CopyOrigin) => CadDoc | null | undefined;
+/** díl `part` je beze změny tím dílem, jehož otisk je `o` (geometrie, číslo, materiál, druh, výkresy) */
+export const sameOrigin = (o: CopyOrigin, part: CadDoc): boolean => !diff(o, copyOrigin(part), true).length;
+/** výběr mezi stejnojmennými díly (`candidates` v pořadí přednosti): s otiskem `want` ten nezměněný, jinak první */
+export const pickPart = (candidates: CadDoc[], want?: CopyOrigin): CadDoc | null => (want && candidates.length > 1 ? candidates.find((p) => sameOrigin(want, p)) : undefined) ?? candidates[0] ?? null;
 export type StaleCopy = { comp: AsmComponent; index: number; part: string } & CopyState;
 
 /**
@@ -88,7 +97,7 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined): StaleC
   (asm.components ?? []).forEach((c, index) => {
     const name = originName(c);
     if (!name) return;
-    const part = partOf(name);
+    const part = partOf(name, c.origin);
     const st = copyState(c, part);
     if (st?.stale.length) out.push({ comp: c, index, part: name, ...st });
   });
@@ -105,7 +114,7 @@ export function staleHints(asm: CadDoc, partOf: PartLookup | undefined): Map<str
   const out = new Map<string, StaleHint>();
   if (!partOf) return out;
   for (const s of staleCopies(asm, partOf)) {
-    const part = partOf(s.part);
+    const part = partOf(s.part, s.comp.origin);
     if (!part) continue;
     const number = s.stale.includes("number") ? part.props?.number?.trim() : undefined;
     const material = s.stale.includes("material") ? part.materialName?.trim() : undefined;
@@ -163,7 +172,7 @@ export function refreshPlan(asm: CadDoc, targets: readonly string[], partOf: Par
       return c;
     }
     const name = originName(c)!;
-    const part = partOf(name);
+    const part = partOf(name, c.origin);
     if (!part || part.kind === "assembly" || part.kind === "draft") {
       skipped.push({ name: c.name, why: tr("díl „{0}“ není otevřený v záložce", name) });
       return c;

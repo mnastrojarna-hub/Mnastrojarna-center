@@ -18,6 +18,6 @@ export const insertOp: OpHandler<"insert"> = async (op, ctx) => {
   // otisk dílu v okamžiku vložení: pozdější změna dílu v záložce (číslo, materiál, geometrie) = ⚠ kopie starší než díl (asm-refresh.ts)
   r.doc = { ...r.doc, components: [...(r.doc.components ?? []), partComponent(JSON.parse(JSON.stringify(src)) as CadDoc, { position: op.at, rotation: op.rotation }, { ...insertExtras(r.doc, op), origin: copyOrigin(src) })] };
   r.changed = true;
-  (r.inserted ??= new Map()).set(src.name.trim().toLowerCase(), op.line); // komponenta = kopie dílu (5.2 č. 19)
+  (r.inserted ??= new Map()).set(src.name.trim().toLowerCase(), { line: op.line, origin: copyOrigin(src) }); // komponenta = kopie dílu (5.2 č. 19)
   say(ctx, tr("✓ komponenta „{0}“ vložena do sestavy{1}", src.name, insertNote(op)));
 };

@@ -599,13 +599,14 @@ function solveFlex(kind: "sprocket" | "pulley", v: GearData): PairResult {
 /** Vyřeší soukolí: kontrola, výsledné řádky, data obou kol, poloha v sestavě a vazba. */
 export function solvePair(input: PairInput): PairResult {
   // chybějící řádky = výchozí hodnoty tabulky soukolí (prázdné z₂ při zadaném převodu i řeší `teeth2`)
-  const v: GearData = { ...pairDefaults(input.kind), ...(input.values ?? {}) };
+  const given: GearData = input.values ?? {};
+  const v: GearData = { ...pairDefaults(input.kind), ...given };
   switch (input.kind) {
     case "spur":
     case "helical":
     case "herringbone":
     case "internal":
-      return solveCyl(input.kind, v);
+      return cylExplicit(input.kind, given, v);
     case "rack":
       return solveRack(v);
     case "bevel":
@@ -625,6 +626,30 @@ export function solvePair(input: PairInput): PairResult {
       return fail([err("", "kind", tr("Neznámý druh soukolí „{0}“.", String(input.kind)))], "");
   }
 }
+/**
+ * RPL-TG2-SOUKOLI-PRUVODCE (vlna 24, kolo 6): zadané posunutí profilu se nesmí tiše zahodit. `x1` / `x2` zadané bez řádku `auto`
+ * (text `soukolí čelní … x1 0,3`, průvodce s vyplněným posunutím) automatické rozdělení Σx vypne a protokol to řekne (ℹ);
+ * výslovné `auto ano` s nenulovým posunutím = ⚠, že se zadané hodnoty přepíší. Šířka pastorku odvozená z `b` (b + 0,5·m) = ℹ
+ * s volbou `b1` pro stejnou šířku – „pastorek b11“ při `b 10` už není nevysvětlený.
+ */
+function cylExplicit(kind: "spur" | "helical" | "herringbone" | "internal", given: GearData, v: GearData): PairResult {
+  const xs = (["x1", "x2"] as const).filter((k) => given[k] !== undefined && given[k] !== null && given[k] !== "");
+  const autoGiven = given.xAuto !== undefined;
+  const v2: GearData = xs.length && !autoGiven ? { ...v, xAuto: false } : v;
+  const res = solveCyl(kind, v2);
+  if (!res.ok) return res;
+  const notes: Issue[] = [];
+  const xText = (k: "x1" | "x2") => `${k === "x1" ? "x₁" : "x₂"} ${nf(num(given[k]), 4)}`;
+  if (xs.length && !autoGiven) notes.push({ level: "info", code: "x-explicit", key: "xAuto", text: tr("Zadané posunutí {0} – automatické rozdělení Σx je vypnuté (jako „auto ne“); automaticky: „auto ano“.", xs.map(xText).join(", ")) });
+  else if (xs.some((k) => Math.abs(num(given[k])) > 1e-9) && v.xAuto !== false && v.xAuto !== "false")
+    notes.push({ level: "warn", code: "x-overridden", key: "xAuto", text: tr("Zadané posunutí {0} se při „auto ano“ přepíše automatickým rozdělením Σx – zadané hodnoty zachová „auto ne“.", xs.map(xText).join(", ")) });
+  const m = num(v.m, 2);
+  const def = pairDefaults(kind);
+  if (kind !== "herringbone" && given.b !== undefined && num(given.b) !== num(def.b) && !(num(given.b1) > 0))
+    notes.push({ level: "info", code: "b1-auto", key: "b1", text: tr("Šířka pastorku b₁ {0} mm = b + 0,5·m (širší, aby záběr pokryl celou šířku kola); stejně široký: b1 {1}.", nf(num(given.b) + 0.5 * m, 3), nf(num(given.b), 3)) });
+  return notes.length ? { ...res, issues: [...res.issues, ...notes] } : res;
+}
+
 /** výchozí hodnoty tabulky soukolí */
 export const pairDefaults = (kind: PairKind): GearData => Object.fromEntries(PAIR_ROWS[kind].map((r) => [r.key, r.def]));
 export type { CylInput };

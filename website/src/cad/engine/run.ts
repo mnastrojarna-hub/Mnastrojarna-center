@@ -14,7 +14,8 @@ import { stripLineComment } from "../agent-comment";
 import { setNotesSiblings } from "../drawing-notes-rules";
 import { getLang, tr } from "../i18n";
 import { CadCancelled, isCancelled } from "../kernel-client";
-import type { CadDoc, Feature } from "../types";
+import type { CadDoc, CopyOrigin, Feature } from "../types";
+import { sameOrigin } from "../asm-refresh";
 import { fmtNum } from "@/lib/mesh-metrics";
 import { asmStatus, asmStatusOf, staleNotes } from "./asm-status";
 import { CodedError, codeDef, codeText, isCode, type Code } from "./codes";
@@ -198,12 +199,16 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         for (const f of added) if (!featureLine.has(f.id)) featureLine.set(f.id, op.line);
         // 5.2 č. 19 / vlna 22 bod 22g: díl změněný po vložení do sestavy (prvek, číslo, materiál, druh) – komponenta je kopie,
         // změna se do sestavy sama nepromítne; rada = jedna funkce obnovy `sestava obnovit` (asm-refresh.ts)
-        const ins = run.inserted?.get(run.doc.name.trim().toLowerCase());
+        // REG4-1-2 (vlna 24, kolo 6): kopie z řádku vložení, jejíž otisk přesně odpovídá JINÉMU otevřenému dílu téhož názvu
+        // (druhé soukolí „Pastorek m2 z20“), patří tomu dílu – změna tohoto dílu ji nezastará; pak rozhodne sestava (asmWithCopy)
+        const self = run.openNew && !run.tabbed ? undefined : ws.tabs().find((t) => t.active)?.id;
+        const ins0 = run.inserted?.get(run.doc.name.trim().toLowerCase());
+        const ins = ins0 && !ownedElsewhere(ws, run.doc.name, ins0.origin, self) ? ins0.line : undefined;
         const metaChanged = docBefore === run.doc ? [] : partMetaChange(docBefore, run.doc);
         if ((added.length || metaChanged.length) && run.doc.kind !== "assembly" && run.doc.kind !== "draft" && !ws.asm.stack.length) {
           const what = [...(added.length ? [tr("geometrie")] : []), ...metaChanged].join(", ");
           // vložený tímto během (řádek vložení), jinak díl, jehož kopie je v otevřené sestavě (dřívější běh, konzole, --resume)
-          const asmName = ins === undefined ? asmWithCopy(ws, run.doc.name) : undefined;
+          const asmName = ins === undefined ? asmWithCopy(ws, run.doc.name, self) : undefined;
           const once = !rb.entries.some((e) => e.code === "asm.stale-copy" && e.doc === run.doc.name);
           if (once && ins !== undefined) log.coded(op.line, "asm.stale-copy", { doc: run.doc.name, text: tr("díl „{0}“ je v sestavě vložený na řádku {1} jako kopie – v sestavě: sestava obnovit \"{0}\"; změna ({2}) se do sestavy sama nepromítne", run.doc.name, ins, what) });
           else if (once && asmName) log.coded(op.line, "asm.stale-copy", { doc: run.doc.name, text: tr("díl „{0}“ je v sestavě „{1}“ jako kopie – v sestavě: sestava obnovit \"{0}\"; změna ({2}) se do sestavy sama nepromítne", run.doc.name, asmName, what) });
@@ -449,13 +454,30 @@ function partMetaChange(a: import("../types").CadDoc, b: import("../types").CadD
   return out;
 }
 
-/** otevřená sestava, ve které je kopie dílu `name` (komponenta s otiskem / zdrojem téhož názvu) – ⚠ asm.stale-copy (bod 22g) */
-function asmWithCopy(ws: Workspace, name: string): string | undefined {
+/**
+ * REG4-1-2 (vlna 24, kolo 6): kopie s otiskem `o` patří jinému otevřenému dílu téhož názvu – jeho záložka (ne `self`, záložka
+ * měněného dílu; nový dokument běhu bez záložky = žádná) má přesně tentýž otisk. Obsah záložky `self` se neporovnává: dokument
+ * běhu bývá novější než záložka (zápis až při přechodu, run-doc.ts flush) a prvek se do něj přidává na místě.
+ */
+function ownedElsewhere(ws: Workspace, name: string, o: CopyOrigin, self: string | undefined): boolean {
+  const key = name.trim().toLowerCase();
+  return ws.tabs().some((t) => {
+    if (t.kind !== "part" || t.id === self || t.title.trim().toLowerCase() !== key) return false;
+    const p = ws.docOf?.(t.id);
+    return !!p && sameOrigin(o, p);
+  });
+}
+
+/**
+ * Otevřená sestava, ve které je kopie dílu `name` (komponenta s otiskem / zdrojem téhož názvu) – ⚠ asm.stale-copy (bod 22g).
+ * Kopie jiného stejnojmenného dílu (`ownedElsewhere`, druhé soukolí „Pastorek m2 z20“) se nepočítá (REG4-1-2).
+ */
+function asmWithCopy(ws: Workspace, name: string, self: string | undefined): string | undefined {
   const key = name.trim().toLowerCase();
   for (const t of ws.tabs()) {
     if (t.kind !== "assembly") continue;
     const d = ws.docOf?.(t.id);
-    if (d?.components?.some((c) => c.source.kind === "part" && (c.origin?.part ?? c.source.doc.name).trim().toLowerCase() === key)) return d.name;
+    if (d?.components?.some((c) => c.source.kind === "part" && (c.origin?.part ?? c.source.doc.name).trim().toLowerCase() === key && !(c.origin && ownedElsewhere(ws, name, c.origin, self)))) return d.name;
   }
   return undefined;
 }

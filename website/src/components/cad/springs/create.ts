@@ -4,7 +4,7 @@
  * sestava → nový díl vložený jako komponenta (skupina Pružiny).
  */
 import { tr } from "@/cad/i18n";
-import { springDataAt, springPartMaterial } from "@/cad/springs";
+import { springDataAt, springDocMaterial, springPartMaterial } from "@/cad/springs";
 import { emptyDoc, uid, type CadDoc, type Feature } from "@/cad/types";
 import { openSpringWizard, type SpringTarget, type SpringWizardOpts } from "./spring-wizard";
 
@@ -38,7 +38,9 @@ export async function springFromTable(api: SpringFlowApi, opts: SpringWizardOpts
   } else {
     const f = springFeature(res.ext, res.name, { ...res.data, mode: empty ? "new" : "add" });
     // prázdný díl se stane pružinou – převezme i její materiál (hustota, razítko); díl s prvky si materiál ponechá
-    api.commit({ ...api.doc, ...(empty ? { name: res.name, ...springPartMaterial(res.data.material), materialBy: undefined } : {}), features: [...api.doc.features, f] });
+    // (jedno pravidlo s textem `pružina …` – springDocMaterial, RPL-SPRING-01)
+    const mat = springDocMaterial(api.doc, f);
+    api.commit({ ...api.doc, ...(empty && mat ? { name: res.name, ...mat, materialBy: undefined } : {}), features: [...api.doc.features, f] });
     api.flash(tr("{0} přidána do historie.", res.name));
   }
   return true;

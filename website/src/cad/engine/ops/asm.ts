@@ -11,6 +11,7 @@ import { isCode } from "../codes";
 import { docKeyOf, flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { sha256Hex } from "../host";
 import { motionUiLabel } from "../../asm-agent-motion-ui";
 
 export const asmOp: OpHandler<"asm"> = async (op, ctx) => {
@@ -109,7 +110,12 @@ async function writeMotionVideo(ctx: Parameters<OpHandler<"asm">>[1], d: CadDoc,
     coded(ctx, "motion.video-failed", { args: [out.text.replace(/^✗\s*/, "")] });
     return;
   }
-  await ctx.host.files.write({ name: out.file.name, mime: out.file.mime, data: out.file.data, doc: d.name, format: out.file.format });
+  const f = await ctx.host.files.write({ name: out.file.name, mime: out.file.mime, data: out.file.data, doc: d.name, format: out.file.format });
   if (out.level === "warn" && kind === "webm") coded(ctx, "motion.video-format", { args: [out.text.replace(/^⚠\s*/, "")] });
   else say(ctx, out.text);
+  // RPL-POH-media: soubor v textu odpovědi jako v aplikaci (název, velikost, počet snímků, SHA-256 – týž kód motion.export a
+  // tatáž data jako záznam běhu z panelu Pohyb, components/cad/run-host.ts `mediaIntoRun`); dřív jen řádek F (název, B)
+  const frames = out.frames || out.plan?.frames || 0;
+  const sha256 = f.sha256 || (await sha256Hex(out.file.data));
+  coded(ctx, "motion.export", { args: [tr("soubor {0} ({1} B, {2} snímků, SHA-256 {3})", f.name, f.bytes, frames, sha256)], data: { file: f.name, bytes: f.bytes, sha256, frames, seconds: out.fileSeconds ?? out.plan?.seconds ?? null } });
 }

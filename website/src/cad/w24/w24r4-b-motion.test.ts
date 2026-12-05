@@ -139,14 +139,15 @@ describe("se skutečným jádrem", async () => {
     expect(f2).toMatch(/✗ .*studie nesleduje vůli – pohyb vůle "A" "B" \[min X\]/);
   }, 240_000);
 
-  it("AS-458: pohyb graf vůle – hodnoty po krocích (40 → 10 → 110 mm) + pokyn grafu; graf síly v kinematice = ✗ s výpisem grafů", async () => {
+  it("AS-458: pohyb graf vůle – hodnoty po krocích (40 → 0 zjemněno → 10 → 110 mm) + pokyn grafu; graf síly v kinematice = ✗ s výpisem grafů", async () => {
     sigs.length = 0;
     const r = await runScript(new MemoryWorkspace(), `${PASS}\npohyb graf\npohyb graf vůle\npohyb graf síla`, hostOf(true));
     const out = formatConsole(r);
     expect(out).toMatch(/Grafy studie: vůle \(Vůle, mm\)/);
-    expect(out).toMatch(/Graf „Vůle“ \[mm\] – 3 hodnot, t 0–2 s:/);
-    expect(out).toMatch(/„Deska“ × „Kolík“: min 10 \(t = 1 s\) · max 110 \(t = 2 s\) · začátek 40 · konec 110/);
-    expect(out).toMatch(/ {4}40; 10; 110/);
+    // vlna 24 kolo 6 (REG4-3-2): graf má i zjemněné minimum mezi kroky (0 mm v t = 0,5 s) – dřív jen 40; 10; 110
+    expect(out).toMatch(/Graf „Vůle“ \[mm\] – 4 hodnot, t 0–2 s:/);
+    expect(out).toMatch(/„Deska“ × „Kolík“: min 0 \(t = 0,5 s\) · max 110 \(t = 2 s\) · začátek 40 · konec 110/);
+    expect(out).toMatch(/ {4}40; 0 \(t = 0,5 s, zjemněno mezi kroky 0 a 1\); 10; 110/);
     expect(out).toMatch(/✗ .*graf „síla“ má jen dynamická studie \(pohyb dynamika\) – grafy této studie: vůle/);
     expect(sigs).toContainEqual({ open: true, graph: "clearance" });
   }, 240_000);

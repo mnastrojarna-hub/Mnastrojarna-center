@@ -90,6 +90,7 @@ Vazby sestavy „Mechanika“: 3 (1 konflikt, 2 ok)
  1. ZDVIH „Deska A“ F5 → „Rám“ F6 · 37,15 mm – konflikt
  2. PEVNÁ „Přidržovač“ F5 → „Rám“ F6 · 24,5 mm – ok
  3. Mez „Přidržovač“ F6 → „Deska A“ F5 · ⟨5; 25⟩ mm – ok
+⚠ vazba 1 ZDVIH „Deska A“ F5 → „Rám“ F6 · 37,15 mm v konfliktu: „ZDVIH Deska A → Rám“ 57,5 mm místo 37,15 mm (+20,35 mm) – sestava vazba 1 potlačit | smazat
 
 Dokument: „Mechanika“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Rám [0; 0; 0] ⚓ · Deska A [0; 0; 67,5] · Přidržovač [0; 0; 34,5]

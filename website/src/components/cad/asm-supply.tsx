@@ -13,12 +13,12 @@ import { copyFieldsText, copyState, originName, staleCopies, staleCopyText, stal
 import { defaultSupply, supplyOf, supplyOptions, supplyWord } from "@/cad/bom-model";
 import { tr } from "@/cad/i18n";
 import { materialConflictLines } from "@/cad/material-designation";
-import type { AsmComponent, CadDoc, SupplyInfo, SupplyKind } from "@/cad/types";
+import type { AsmComponent, CadDoc, CopyOrigin, SupplyInfo, SupplyKind } from "@/cad/types";
 
 const label = "mb-1 block text-[11px] font-medium uppercase tracking-wider text-ink-700/55";
 const input = "w-full rounded border border-[#cfd6de] px-2 py-1 text-[12px]";
 
-export type PartLookup = (name: string) => CadDoc | null;
+export type PartLookup = (name: string, want?: CopyOrigin) => CadDoc | null;
 
 /**
  * upozornění k tabulce Kusovník: zastaralé kopie dílů (s obnovou) a co chybí vyráběným dílům – stejné texty jako příkaz
@@ -84,7 +84,7 @@ export function AsmSupplyFields({ c, doc, onChange, onRun, partOf }: { c: AsmCom
   const k = (doc.components ?? []).findIndex((x) => x.id === c.id) + 1;
   const ref = c.alias ? `"${c.alias}"` : `#${k}`;
   const name = originName(c);
-  const st = name && partOf ? copyState(c, partOf(name)) : null;
+  const st = name && partOf ? copyState(c, partOf(name, c.origin)) : null;
   const why = def.why === "file" ? tr("importovaný soubor") : def.why === "import" ? tr("díl jen z importu") : def.why === "library" ? tr("z knihovny normálií") : tr("vlastní díl");
   return (
     <div className="space-y-2" data-supply-kind={s.kind} data-supply-explicit={s.explicit || undefined}>
