@@ -66,7 +66,12 @@ describe("vlna 24 kolo 6 – souhra stop (int4)", async () => {
     expect(w).toMatch(/nezkontrolováno: konce šroubovice F\d+, F\d+ \(určuje prvek šroubovice na tělese\)/);
     expect(w).not.toMatch(/pružin/);
     const s = formatFull(await runScript(new MemoryWorkspace(), ['nový díl "Deska S"', "kvádr 100 100 60 v -50 -50 0", "válec 25 15 v -30 -30 60 osa -Z odebrat", 'pružina 22 stoupání 4 závity 5 drát 2 v -30 -30 45 nové těleso "Pružina"', "výkres A3 pohledy přední,horní", "výkres stav"].join("\n"), host()));
-    expect(s).toMatch(/nezkontrolováno: konce drátu pružiny F\d+, F\d+ \(určuje pružina – tabulka pružiny\)/);
+    // vlna 24 kolo 8 (k9, RES-INT4-SEDLO): těleso pružiny vedle desky je z obálky i kontroly vyňaté celé (rozměry nese
+    // tabulka pružiny) – výpis ho jmenuje jako pružinu; díl, který je jen pružina, dál hlásí konce drátu pružiny
+    expect(s).toMatch(/nezkontrolováno: těleso pružiny „Pružina“ \(rozměry určuje pružina – tabulka pružiny\)/);
     expect(s).not.toMatch(/konce šroubovice/);
+    const o = formatFull(await runScript(new MemoryWorkspace(), ['nový díl "Pružina S"', "pružina 22 stoupání 4 závity 5 drát 2", "výkres A3 pohledy přední,horní", "výkres stav"].join("\n"), host()));
+    expect(o).toMatch(/nezkontrolováno: konce drátu pružiny F\d+, F\d+ \(určuje pružina – tabulka pružiny\)/);
+    expect(o).not.toMatch(/konce šroubovice|těleso pružiny/);
   }, 300_000);
 });

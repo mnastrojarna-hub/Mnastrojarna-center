@@ -2521,6 +2521,16 @@ pixely v 3D okně:
   **geometrií** (R na zaoblení, ne stejné číslo jinde – `R5` díry nesplní `4× R5` zaoblení). Odebraný nástroj, ořezový
   kvádr a zaniklé úseky se nekótují; R a Ø téže plochy = jedna kóta. Nezkontrolováno (ověří konstruktér): kužel se šikmou
   osou, volné plochy.
+  **Kapsy a průchozí výřezy (kolo 7, RES6-VD2-KAPSA)** mají položky **velikosti** i **polohy v obou směrech**: obdélník –
+  `délka Vysunutí 1 – X 50` a `šířka Vysunutí 1 – Y 30` (kóta mezi oběma stěnami nebo řetěz kót, který obě stěny spojí),
+  `poloha Vysunutí 1 – X 20` / `– Y 20` (od hrany dílu, středem nebo osou souměrnosti); drážka (ovál) – `délka drážky …` a
+  `šířka drážky Vysunutí 1 – 10` (splní ji i R koncového oblouku, samostatné `2× R5` už není); kruh – `Ø10` a poloha středu;
+  zaoblený obdélník – délka, šířka a `4× R5`; obecný obrys (lomená čára) – `délka obrysu … – X 50`, `šířka obrysu … – Y 35`
+  a polohy stěn; dno slepé kapsy – `poloha plochy F11 – Z 12 (dno Vysunutí 1 – hloubka 8)` (splní `↧8` nebo kóta hloubky).
+  Kóta polohy nesplní velikost ani se stejným číslem a kóta přes kapsu nesplní polohu. Holý list je ✗ s touto položkou,
+  `výkres dokótovat` (GUI „Doplnit vše“) doplní právě chybějící kóty.
+  **Chytré kóty (kolo 8, k9)** kótují i obecný obrys z úseček, lomených čar a oblouků (vrcholy řetězem poloh od hrany dílu,
+  `n× R…` oblouků, `↧` hloubky) – výchozí list je ✓ bez dokótování; elipsu, spline a mnohoúhelník dál ručně.
   **Úhly z B-repu (M1-18, kolo 4 vr2)**: **šikmá díra** (osa ve dvou osách modelu) – Ø se kótuje jen v pohledu **kolmém na
   osu** (pomocný pohled ve směru osy, řez), položka `úhel osy Díra 1 – 30° od osy Z` se splní úhlovou kótou v pohledu, kde
   osa leží v rovině pohledu: jedno rameno na **čerchované ose díry**, druhé na hraně rovnoběžné s osou modelu (60° od plochy
@@ -2773,11 +2783,17 @@ Postup agenta u výkresu dílu: `výkres A3 …` → `výkres dokótovat` → `v
    plochy a základny vyznačte (`funkční …`, `základna …`) a tolerance zkontrolujte (`výkres kontrola kót`). Řádek
    „Vynecháno“ říká proč (např. „zapněte pohled spodní“, „zapněte řez osou“, „nevešlo se“ → `výkres A2` nebo jiné
    měřítko) – opravte a spusťte `kótovat` znovu. Každý chybějící rozměr Kontroly kót má svůj řádek „Vynecháno“:
-   šikmá díra / skica ve šikmé rovině → „kótujte v pomocném pohledu … (`výkres pohled pomocný směr dx dy dz`)“, obecný
-   obrys skici (lomená čára, oblouky, elipsa) a rotační prvek hranolového dílu → ruční kóty (`výkres kóta …`). Díra
+   šikmá díra / skica ve šikmé rovině → „kótujte v pomocném pohledu … (`výkres pohled pomocný směr dx dy dz`)“, obrys
+   skici s elipsou, spline nebo mnohoúhelníkem a rotační prvek hranolového dílu → ruční kóty (`výkres kóta …`). Díra
    zespodu bez pohledu spodní se okótuje na skrytých kružnicích pohledu shora s poznámkou „ze spodní strany“ (čistší je
    zapnout pohled spodní). Kvádry přidané / odebrané k dílu (osazení, okna) dostanou rozměry a polohu samy; rozměr
    základního kvádru, který plyne z celkového rozměru a osazení, je pomocný „(15)“.
+   Pomocný je jen, když ho kóty ostatních prvků opravdu určují (výstupek **přesahující** desku: délka desky je určující
+   kóta, výstupek u hrany obálky polohu nedostane); kvádr **zapuštěný** do desky (stěna uvnitř materiálu) se kótuje
+   **viditelnou částí** nad deskou – R8 ji žádá jako „10 (viditelná část)“, ne rozměr nástroje.
+   Osazení uprostřed dílu (souměrně) dostane **osu souměrnosti** místo kóty polohy; výstupek vysunutý ze skici dostane
+   **výšku** v pohledu z boku. Díl s tělesem pružiny (sedlo pružiny): obálka kót i Kontroly kót je díl **bez pružiny** –
+   rozměry pružiny nese tabulka pružiny („nezkontrolováno: těleso pružiny …“), celková výška dílu se kótuje bez ní.
 5. **Tolerance a hlavička (vlna 24, R9–R11)**: hlavička dílu musí mít obecné tolerance délek a úhlů i geometrie
    (`výkres nepředepsané ISO 2768-mK`; u tabulky `desetinná` navíc `výkres razítko úhly="±0°30′" geometrie="ISO 2768-2 K"`,
    volba `geometrie="ISO 22081"`), obecnou drsnost (`výkres drsnost Ra 3,2` – kreslí se „Ra 3,2 (√)“ v hlavičce, volná

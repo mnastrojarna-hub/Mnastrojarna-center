@@ -1,0 +1,8 @@
+# vlna 24 kolo 7 – stopa z8: R8 velikosti kapsy / výřezu (šířka, délka obdélníku, šířka drážky, rozměry obecného obrysu, hloubka dna) – RES6-VD2-KAPSA
+délka {0} – {1} {2}	length {0} – {1} {2}
+šířka {0} – {1} {2}	width {0} – {1} {2}
+šířka drážky {0} – {1}	slot width {0} – {1}
+délka obrysu {0} – {1} {2}	profile length {0} – {1} {2}
+šířka obrysu {0} – {1} {2}	profile width {0} – {1} {2}
+určeno řetězem kót	defined by a chain of dimensions
+(dno {0} – hloubka {1})	(floor of {0} – depth {1})

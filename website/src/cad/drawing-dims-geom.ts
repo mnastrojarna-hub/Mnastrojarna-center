@@ -13,7 +13,20 @@ export type GCyl = GAxis & { r: number; t0: number; t1: number; /** vnější pl
 export type GCone = GAxis & { t0: number; t1: number; r0: number; r1: number; ext: boolean; area: number; face: number; box?: GBox };
 export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number; box?: GBox; /** toroidní drážka / výstupek (obě okrajové kružnice na stejném poloměru) – poloha podél osy se kótuje */ groove?: true };
 export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** poloměry kruhových hran (střed, poloměr) */ circles: { c: Vec3; r: number }[]; box?: GBox };
-export type PartGeom = { bbox: [Vec3, Vec3]; cyls: GCyl[]; cones: GCone[]; tori: GTorus[]; planes: GPlane[]; otherArea: number; faces: number };
+export type PartGeom = {
+  bbox: [Vec3, Vec3];
+  cyls: GCyl[];
+  cones: GCone[];
+  tori: GTorus[];
+  planes: GPlane[];
+  otherArea: number;
+  faces: number;
+  /**
+   * výtah BEZ těles pružin kreslených zjednodušeně vedle jiného materiálu (názvy vynechaných těles; `bbox` = obálka dílu bez
+   * nich) – RES-INT4-SEDLO: R8 a Chytré kóty kótují desku, rozměry pružiny nese pružina (tabulka pružiny)
+   */
+  springFree?: string[];
+};
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
