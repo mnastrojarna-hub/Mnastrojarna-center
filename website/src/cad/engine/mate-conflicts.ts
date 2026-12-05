@@ -53,8 +53,9 @@ export function reportMateConflicts(ctx: OpCtx, doc: CadDoc, items: readonly Why
   }
   for (const c of items) {
     const args = [c.no, c.mate, c.why];
-    // tatáž vazba se stejným důvodem už v tomto běhu hlášená – neopakovat
-    if (ctx.report.entries.some((e) => e.code === "mate.in-conflict" && (!e.doc || e.doc === doc.name) && e.text.includes(c.why) && e.text.includes(c.mate))) continue;
+    // tatáž vazba se stejným důvodem už v tomto běhu hlášená – neopakovat; platí i pro ⚠ výpisu `sestava vazby` / `sestava`
+    // (conflictNotes – týž text, jiný kód): konec běhu po výpisu by jinak tutéž ⚠ vydal podruhé (int5, korpus 66-motion-conflict)
+    if (ctx.report.entries.some((e) => (e.code === "mate.in-conflict" || e.level === "warn") && (!e.doc || e.doc === doc.name) && e.text.includes(c.why) && e.text.includes(c.mate))) continue;
     if (!o.end) coded(ctx, "mate.in-conflict", { args });
     else if (ctx.log) ctx.log.coded(line, "mate.in-conflict", { doc: doc.name, args });
     else ctx.report.code("mate.in-conflict", { line, doc: doc.name, args });

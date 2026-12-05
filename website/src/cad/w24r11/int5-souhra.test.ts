@@ -7,6 +7,8 @@
  *  * Kvádr + pružina v jednom dílu (pružina tlačná z tabulky vedle kvádru): export STEP ✓ (přesné hrany broušených konců
  *    pružiny xb + práh zpřesnění p-křivek xa), po znovuotevření platný, týž objem. Výchozí materiál pružiny (ocel) v ocelovém
  *    dílu nedá ⚠ spring.material-mismatch (s10 nesmí dělat falešné ⚠); nerez 1.4310 v ocelovém dílu ⚠ dá (pravdivé).
+ *  * s10 × výpis vazeb: vazba v konfliktu, kterou už ohlásil výpis `sestava vazby` (⚠ s týmž textem a důvodem), konec běhu ani
+ *    `stav` podruhé nehlásí (⚠ mate.in-conflict jednou za vazbu a běh) – dřív korpus 66-motion-conflict tutéž ⚠ zdvojil.
  * Neutrální geometrie a názvy.
  */
 import { beforeAll, describe, expect, it } from "vitest";
@@ -78,5 +80,41 @@ describe("int5 souhra xa × xb × xc: celý řetěz zápisu STEP", () => {
     const r = await run('nový díl "Tažná nerez"\npružina tažná d 1,5 De 15 n 10 F0 5 materiál 1.4310\nstav');
     const f = r.r.full ?? "";
     expect(f, f).toMatch(/^MNCAD\/1 OK [^\n]* err=0 warn=0 /m);
+  });
+});
+
+describe("int5 souhra s10 × výpis vazeb: vazba v konfliktu jednou za běh", () => {
+  const RIG = [
+    'nový díl "Rám"',
+    "kvádr 100 100 10",
+    'nový díl "Deska A"',
+    "kvádr 100 100 10",
+    'nový díl "Přidržovač"',
+    "kvádr 60 60 8",
+    'nová sestava "Mechanika"',
+    'vložit "Rám" ukotvit',
+    'vložit "Deska A" v 0 0 67.5',
+    'vložit "Přidržovač" v 0 0 34.5',
+    'sestava vazba vzdálenost "Deska A" spodní "Rám" horní hodnota 57.5 název "ZDVIH"',
+    'sestava vazba vzdálenost "Přidržovač" spodní "Rám" horní hodnota 24.5 název "PEVNÁ"',
+    'sestava vazba mez-vzdálenosti "Přidržovač" horní "Deska A" spodní min 5 max 25 název "Mez"',
+    'sestava vazba "ZDVIH" hodnota=37.15',
+    "sestava vazby",
+  ];
+  const conflictWarns = (r: Awaited<ReturnType<typeof run>>) => r.r.entries.filter((e) => e.level === "warn" && /ZDVIH „Deska A“ .* v konfliktu: /.test(e.text));
+  it("po výpisu `sestava vazby` konec běhu ⚠ nezopakuje", { timeout: 300_000 }, async () => {
+    const r = await run(RIG.join("\n"));
+    expect(conflictWarns(r), r.r.full).toHaveLength(1);
+    expect(r.r.entries.some((e) => e.code === "mate.in-conflict")).toBe(false);
+  });
+  it("`stav` za výpisem: týž konflikt jednou, řádek „Vazby:“ stavu důvod uvede", { timeout: 300_000 }, async () => {
+    const r = await run([...RIG, "stav"].join("\n"));
+    expect(conflictWarns(r), r.r.full).toHaveLength(1);
+    expect(r.r.full).toMatch(/Vazby: 3 \(1 konflikt, 2 ok\)\n\s+⚠ vazba 1 ZDVIH „Deska A“ F5 → „Rám“ F6 · 37,15 mm v konfliktu: /);
+  });
+  it("`stav` bez výpisu vazeb: ⚠ mate.in-conflict s důvodem (s10 dál platí)", { timeout: 300_000 }, async () => {
+    const r = await run([...RIG.slice(0, -1), "stav"].join("\n"));
+    const w = r.r.entries.filter((e) => e.code === "mate.in-conflict");
+    expect(w.map((e) => [e.line, e.level]), r.r.full).toEqual([[RIG.length, "warn"]]);
   });
 });
