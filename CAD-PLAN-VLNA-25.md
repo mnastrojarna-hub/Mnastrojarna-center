@@ -4,7 +4,20 @@ Založeno 5. 12. 2026. Pracuje se podle něj **po obnovení týdenního limitu**
 a postupuje podle kapitoly 6. Stav předchozí vlny 24 je v `PREDANI-CAD.md` (kapitola „Průběžný stav“).
 
 Obsah: 1. zadání majitele · 2. podklady · 3. seznam chyb a problémů · 4. povinný přísný režim pro agenty ·
+**4a. jak zajistit, aby to agent nemohl obejít** · **4b. hloubková kontrola všech příkazů** ·
 5. fronta hlášení v Supabase a denní vyzvedávání · 6. pořadí práce · 7. co je potřeba od majitele.
+
+### Doplnění zadání majitele (5. 12. 2026, večer, zkráceno jen o výplň)
+
+> Je nezbytné zajistit, že když jakémukoli agentovi a jakémukoli modelu řeknu „vytvoř mi model nebo výkres pomocí
+> MNCADu“, tak si po začátku přečte kompletní dokumentaci MNCADu. Bude povinen reportovat všechno do Supabase, kde se
+> to bude automaticky sbírat a automaticky opravovat bez zásahu člověka. Je potřeba udělat kompletní hloubkovou kontrolu
+> všech jednotlivých příkazů. Ani základní příkazy, které používám k modelování, třeba pole nebo rotovat, nefungují
+> vždycky dobře, zvlášť při lidském zadávání. Jde mi ale hlavně o agenty. Když agent něco začne, ať to dodělá a je
+> jasné, jestli to funguje, nebo ne, a dá se to opravit. Pokud každou chybu obejde, CAD mi nikdo netestuje. Pak ho
+> nemůžu vydat, propagovat, prezentovat ani prodávat. Ručně to otestovat je práce pro 20členný tým na rok. Musíme to
+> udělat pomocí agentů a AI. Všechna pravidla v dokumentaci jsou k ničemu, pokud je agenti nerespektují. Jak zajistit,
+> aby to agenti neobcházeli, nemohli obejít a hlásili?
 
 ---
 
@@ -97,7 +110,9 @@ nezávisle ověřit.
 | A13 | P1 | Stav po běhu nerozlišuje zvlášť: výsledek příkazu, platnost tělesa, původ, výsledek exportu, ověření odkazu. Chybí poslední potvrzená revize. | Otevřené | Jeden souhrn s pěti samostatnými verdikty a číslem poslední platné revize. Stejně v CLI, GUI a API. |
 | A14 | P2 | Načtení 2D listů hlásí 17–18 upozornění na znění popisek. Nebyla roztříděna. | Otevřené | Roztřídit na syntetickém listu. Každé upozornění buď opravit, nebo zdokumentovat jako správné. |
 | A15 | P1 | Celé oběžné kolo nejde postavit čistě nativně: náboj, hladká lopatka, pole 16 lopatek, 16 otvorů Ø13, ozubení Hirth 36 zubů, 2 díry Ø2,5 H7, výkres A0, odkazy, QR. | Otevřené (závisí na A02, A06, A08, A09, A11) | Čistá přejímka v prázdné relaci, zvlášť textem a myší, na **syntetické** náhradě kola. Původ potvrzen podle A10. |
-| A16 | P0 | Agent může MNCAD obejít a nikdo se to nedozví. Pravidlo přísného režimu není závazně na všech vstupních místech. | Otevřené (Codex: texty v PR #168) | Splněna kapitola 4. |
+| A16 | P0 | Agent může MNCAD obejít a nikdo se to nedozví. Pravidlo přísného režimu není závazně na všech vstupních místech. | Otevřené (Codex: texty v PR #168) | Splněny kapitoly 4 a 4a. Tři zkoušky obejití z 4a.6 dopadnou podle očekávání. |
+| A18 | P0 | Základní příkazy (pole, rotovat a další) nefungují vždy správně, hlavně při lidském zadání. Celá sada příkazů a ovladačů nemá systematickou zkoušku. Text, GUI a API se mohou chovat různě. | Otevřené | Splněna kapitola 4b. Matice pokrytí ukazuje u každého příkazu a ovladače výsledek všech zkoušek. Každé selhání má hlášení ve frontě. |
+| A19 | P0 | Chyby se samy nehlásí. Hlášení závisí na ochotě agenta. | Otevřené | Aplikace sama odesílá každé ✗, ⚠, STOP, pád a překročení času (4a.2). Ověřeno syntetickou chybou v CLI, GUI i API. |
 | A17 | P0 | Chyby od cizích agentů se k nám nedostanou. Fronta v Supabase není aktivní a denní vyzvedávání neběží. | Otevřené (Codex: migrace a skripty v PR #168) | Splněna kapitola 5. Ověřeno jedním syntetickým hlášením celou cestou: odeslání → denní úloha → PR s opravou → stav ve frontě. |
 
 ## 4. Povinný přísný režim pro agenty (A16)
@@ -147,6 +162,179 @@ Pravidlo pro cizího agenta nejde vynutit z webu. Jde ale hlášení maximálně
   - otisky.
   Projekt s importem celého tělesa nebo s upravenou historií nikdy nedostane „nativní původ“.
 
+## 4a. Jak zajistit, aby to agent nemohl obejít (A16, A19, A10)
+
+**Hranice:**
+- Web ani CLI neovládá cizího agenta. Co agent počítá mimo MNCAD na svém stroji (Python, FreeCAD), nevidíme.
+- Pravidlo v dokumentaci samo nestačí. Audit z 5. 12. to dokázal.
+
+Vynucení proto stojí na pěti vrstvách:
+
+| Vrstva | Na čem stojí |
+| --- | --- |
+| 4a.1 Pravidla a dokumentace | Na agentovi |
+| 4a.2 Automatické hlášení | Na aplikaci |
+| 4a.3 Doklad původu | Na aplikaci a na tom, co přijme zadavatel |
+| 4a.4 Zákaz u vlastních agentů | Na oprávněních nástrojů |
+| 4a.5 Úplná dokumentace | Na testu |
+
+### 4a.1 Pravidla a dokumentace na vstupu (závisí na agentovi)
+
+- **Stejný blok pravidel všude.** Každý vstup začíná stejným krátkým závazným blokem pravidel (kap. 4.1) a odkazem
+  na úplnou dokumentaci. Vstupy jsou: `llms.txt`, `/cad/api`, `mncad` CLI a konzole GUI.
+- **Začátek zakázky.**
+  - Zakázka začíná příkazem `zakázka začít` (v CLI `mncad start`, v API `start`).
+  - Příkaz vrátí pravidla, otisk verze dokumentace a ID zakázky.
+  - Vrátí také seznam kapitol, které si agent musí pro daný typ úlohy přečíst. Typy úloh jsou model, výkres
+    a sestava.
+  - Bez zakázky jde pracovat dál, ale výstup nedostane štítek NATIVNÍ (4a.3). Vynechat čtení se tedy nevyplatí.
+- **Dokumentace v okamžiku potřeby.** Každá chyba a každé varování nese:
+  - odkaz na přesnou kapitolu návodu;
+  - hotové hlášení k odeslání.
+  Agent tak dostane správný návod právě tehdy, kdy by byl v pokušení improvizovat.
+
+### 4a.2 Aplikace hlásí sama (nezávisí na agentovi) – A19
+
+- **Co aplikace odešle.** MNCAD sám odešle anonymizované hlášení do fronty v Supabase. Platí to pro prohlížeč, CLI
+  i agentní API.
+  - Kdy: při každém ✗, ⚠, STOP, pádu workeru, překročení času a zrušení výpočtu.
+  - Obsah hlášení:
+    - verze aplikace;
+    - příkaz jako text, s maskovanými názvy a řetězci;
+    - kód chyby, krok a doba;
+    - cesta: text, GUI nebo API;
+    - typ prvku;
+    - počty ploch a těles.
+  - **Nikdy:** soubory, geometrie, názvy dílů a zakázek, odkazy, osobní údaje.
+- **Výchozí stav a vypnutí.**
+  - Hlášení je ve výchozím stavu zapnuté.
+  - Aplikace to oznamuje v konzoli a v podmínkách použití.
+  - Vypnout jde v nastavení, například pro důvěrné zakázky majitele. Vypnutí je pak vidět v dokladu původu.
+- **Bez opakování.** Chyba se stejným otiskem (kód + typ prvku + verze) se jen započítá. Znovu se neposílá.
+- **Zádrhel hlásí agent.** Zádrhel, který není chybou aplikace, hlásí agent textem: příkazem `nahlásit "…"`, v CLI
+  `mncad report`. Jen tahle část závisí na agentovi.
+- **Automatické podezření na obejití.** Situace: ve stejné zakázce selže nativní operace a potom přijde import
+  hotového tělesa (STEP, BREP, STL) nebo převzatého listu.
+  - Aplikace sama pošle hlášení „pravděpodobné obejití“ s kódem selhané operace.
+  - **Takže se o chybě dozvíme, i když ji agent obešel a nenahlásil.**
+
+### 4a.3 Doklad původu (obejití se nevyplatí) – A10
+
+- **Deník nativních příkazů.** Každá zakázka ho vede.
+- **Doklad původu je skript nativních příkazů.** MNCAD ho přehraje v čisté relaci a musí vyjít stejný model a výkres.
+  Porovnává se geometrie i kóty.
+- **Štítek na výstupech.** Výstupy (STEP, PDF, DXF, sdílený odkaz, QR) nesou jeden ze tří štítků:
+  - **NATIVNÍ – ověřeno přehráním**;
+  - **S IMPORTEM** (importy jsou vyjmenované);
+  - **NEOVĚŘENO**.
+  Štítek je v razítku PDF, v hlavičce STEP (`FILE_DESCRIPTION`) a na stránce odkazu.
+- **Ověřit může kdokoli.** Příkazem `mncad overit <výstup> <deník>` nebo tlačítkem na stránce odkazu.
+- **Obejití nedostane NATIVNÍ.** Model postavený mimo MNCAD a importovaný štítek NATIVNÍ nikdy nedostane, protože ho
+  skript neumí znovu postavit.
+- **Podpis při sdílení.** Při sdílení podepíše `store.php` otisk deníku a výstupu (PHP 5.6, `hash_hmac`). Tajný klíč
+  je jen na serveru, nikdy v repozitáři. Bez sdílení stačí přehrání.
+- **Pravidlo pro majitele a zákazníky: výstup bez štítku NATIVNÍ se nepřijímá.** To je skutečná páka. Agent, který
+  MNCAD obejde, nedodá přijatelný výsledek.
+
+### 4a.4 Vlastní agenti majitele: obejití zakázat oprávněními
+
+Agentům, které spouští majitel, se obejití zakáže oprávněním nástrojů, nejen textem:
+- **Claude Code.**
+  - Dovednost (skill) `mncad` a nastavení projektu.
+  - Během zakázky smí agent použít jen `mncad` CLI a prohlížeč na mnastrojarna.cz.
+  - Hák `PreToolUse` odmítne `python`, `pip`, `freecad`, `cadquery` a `openscad`. Odmítne i zápis `.mncad`, `.step`,
+    `.stl` a `.dxf` mimo výstupní složku MNCADu. Každé odmítnutí zapíše jako hlášení.
+- **Codex.** `AGENTS.md` a profil s omezeným sandboxem: síť jen na mnastrojarna.cz a Supabase, bez instalace balíčků.
+- **ChatGPT a jiní hostitelé.** Připravený blok vlastních instrukcí a doporučení vypnout během zakázky nástroj pro
+  spouštění kódu.
+- **„MNCAD agent kit“** ke stažení na webu i v repozitáři. Obsah:
+  - instrukce;
+  - skill;
+  - háky;
+  - nastavení;
+  - jednostránkový návod.
+
+### 4a.5 Úplná dokumentace
+
+- **Jeden vstup.** Dokumentace pro agenty má jedno vstupní místo s pořadím čtení a otiskem verze.
+- **Úplnost.** U každého příkazu: parametry, jednotky, příklady, chybové kódy a omezení.
+- **Kontrolní test: dokumentace = test.** Každý příkaz z registru má v dokumentaci záznam s příkladem a ten příklad
+  v testu projde.
+- **Tahák a kapitoly.** Tahák zůstává do 5 120 B. Úplná dokumentace se čte po kapitolách podle typu zakázky.
+
+### 4a.6 Zkoušky vynucení (přejímka A16 a A19)
+
+1. **Agent s háky a úloha, kterou MNCAD neumí** (například A02).
+   - Očekávání: stav BLOKOVÁNO a hlášení ve frontě.
+   - Háky odmítnou FreeCAD i Python a odmítnutí zapíšou.
+2. **Cizí agent bez háků MNCAD obejde a dodá importovaný model.**
+   - Očekávání: výstup dostane štítek S IMPORTEM.
+   - Ve frontě je automatické hlášení „pravděpodobné obejití“ s kódem selhané operace.
+3. **Syntetická chyba v CLI, GUI i API.**
+   - Očekávání: hlášení je ve frontě do minuty, bez názvů a souborů.
+   - Denní úloha ho vyzvedne.
+
+## 4b. Hloubková kontrola všech příkazů (A18)
+
+**Cíl:** u každého textového příkazu, parametru a ovladače GUI zjistit a doložit, jestli funguje.
+
+**Proč automaticky:** schéma pro AI má 4 600 řádků a protokol QA-4 našel 871 ovladačů GUI. Ručně to otestovat nejde,
+proto to dělají automatické testy a agenti.
+
+1. **Registr příkazů = seznam zkoušek.**
+   - Z registru příkazů a mapy ovladačů se vygeneruje matice.
+   - Rozměry matice:
+     - příkaz;
+     - varianta zadání;
+     - cesta: text česky, anglicky a německy, GUI myší a klávesnicí, API.
+   - Každá buňka má stav: prošlo / selhalo (s ID hlášení) / nezkoušeno.
+2. **Lidské zadání.** U každého příkazu se zkouší, jak píše člověk:
+   - čárka i tečka;
+   - jednotky (mm, °, rad);
+   - mezery a text bez diakritiky;
+   - zkratky a synonyma;
+   - jiné pořadí parametrů;
+   - výchozí hodnoty;
+   - výběr klikem místo jména;
+   - překlep: musí dát srozumitelnou chybu, ne tiše jiný výsledek.
+
+   **Začíná se nejpoužívanějšími příkazy:**
+   - pole (kruhové, lineární, podle křivky);
+   - rotovat, posunout, zrcadlit;
+   - vysunout, odebrat, díra, zaoblit, zkosit;
+   - šablonovat, tažení, skica.
+3. **Kontroluje se výsledek, ne jen to, že nepřišla chyba.** Metamorfní zkoušky:
+   - pole N kusů = N × objem jednoho kusu (když se kusy nepřekrývají);
+   - rotace o 360° = beze změny;
+   - rotace o α a pak o −α = původní stav;
+   - dvojí zrcadlení = původní stav;
+   - text, GUI a API dají stejný model;
+   - uložení a načtení dá stejný model;
+   - export STEP a zpětné načtení dá platné těleso se stejným objemem.
+
+   Vždy se kontroluje platnost tělesa (BRepCheck) a počet těles.
+4. **Agentní testeři (persony).** Každou noc hraje několik agentů uživatele:
+   - „technolog“ kreslí díl podle syntetického výkresu;
+   - „začátečník“ píše lidsky a dělá chyby;
+   - „agent“ postupuje přesně podle dokumentace;
+   - „zlomyslný“ zkouší hraniční hodnoty.
+
+   Pracují jen v MNCADu a všechno hlásí do fronty (4a.2). Používají jen syntetické díly, nikdy zákaznická data.
+5. **Uzavřená smyčka.**
+   - Hlášení jdou do fronty.
+   - Denní opravář (kap. 5.2) chybu opraví a přidá regresní test do sady.
+   - Další noc se matice přepočítá.
+   - Matice pokrytí je stránka stavu: kolik příkazů prošlo a kolik selhalo. Podle ní majitel rozhodne, jestli CAD
+     může vydat a prodávat.
+6. **Ruční zkouška majitele jen na vzorku.** Majitel ručně projde jen vzorek nejpoužívanějších postupů, které agenti
+   označili jako prošlé. Cíl: jednotky hodin týdně, ne tým lidí.
+
+**Návrh kritéria pro vydání:**
+- 100 % příkazů a ovladačů vyzkoušeno;
+- 0 otevřených chyb P0;
+- 50 nejpoužívanějších příkazů bez otevřených chyb P1;
+- matice stabilní 14 dní.
+
 ## 5. Fronta hlášení v Supabase a denní vyzvedávání (A17)
 
 ### 5.1 Příjem (převzít z PR #168 po kontrole)
@@ -186,8 +374,19 @@ Hosting90 přes FTP. Proto:
   - Tajný (service) klíč projektu se nepoužije.
 - **Záložní cesta: Codex.** Stejný postup, buď přes skript `cad-report-repair.sh` z PR #168 na stroji, kde Codex
   běží, nebo jako naplánovaná úloha Codexu.
-- **Týdně majitel:** sloučí připravené opravy, nasadí (`build:ftp`, nahrát `out/`) a dá pokyn označit hlášení jako
-  `resolved`.
+- **Bez zásahu člověka (požadavek majitele).** Opravu sloučí do `claude/cnc-sales-os-ai-cbR2f` sama úloha, když
+  projde celou bránou:
+  - typová kontrola;
+  - lint;
+  - celý vitest;
+  - dotčené e2e;
+  - nezávislé ověření druhým agentem;
+  - u změny dokumentace pro agenty i test dokumentace.
+
+  Co bránou neprojde, čeká na majitele. Majitel tento režim jednou povolí (oprávnění úlohy k zápisu do větve).
+- **Týdně majitel:** jen nasadí (`build:ftp`, nahrát `out/`) a dá pokyn označit hlášení jako `resolved`.
+  - Později jde i nasazení automatizovat přes FTP z GitHub Actions. Přístup k FTP by byl jen v tajemstvích GitHubu.
+  - Je to samostatné rozhodnutí majitele.
 - Fronta, texty hlášení ani interní ID se nikdy nekopírují do repa, PR ani logů CI. Do repa jde jen syntetická
   reprodukce.
 
@@ -207,19 +406,28 @@ Hosting90 přes FTP. Proto:
    4. zapracovat výhrady;
    5. předat majiteli ke sloučení.
    Tím se uzavřou A01, A03, A04 a A05.
-3. **A16 + A17:**
-   - zpřesnit pravidlo (4.1) a rozšířit ho na všechna místa (4.2);
-   - automatický návrh hlášení (4.3);
+3. **Vynucení a hlášení, priorita nejvyšší (A16, A17, A19):**
+   - pravidla na všech vstupech (4.1, 4.2, 4a.1);
+   - automatické hlášení z aplikace a podezření na obejití (4a.2);
    - úzká čtecí RPC (5.2);
    - po aktivaci majitelem jedno syntetické hlášení celou cestou;
-   - založit denní naplánovanou úlohu.
-4. **A02 + A12:** geometrie sjednocení loftu s rotačním tělesem a kontrola průniku. Nejtěžší kus. Postup: sonda
-   `BRepCheck` po fázích, syntetický náboj + lopatka, pak 2 a 16 lopatek.
-5. **A06, A08, A13:** průběh a zrušení výpočtu, přesná kontrola na vyžádání, souhrn pěti verdiktů.
-6. **A07, A09, A11, A14:** pole importu, odkaz na PDF a nativní QR, nativní výkres s vazbou, upozornění popisek.
-7. **A10:** původ a tři negativní zkoušky.
-8. **A15:** čistá přejímka syntetického oběžného kola v MNCADu, zvlášť textem a myší.
-9. Závěr podle standardu:
+   - denní naplánovaná úloha s automatickým sloučením po bráně (5.2);
+   - „MNCAD agent kit“ s háky (4a.4);
+   - zkoušky vynucení (4a.6).
+4. **A10 – doklad původu a štítky výstupů (4a.3)** a tři negativní zkoušky.
+5. **A18 – hloubková kontrola příkazů (4b):**
+   - generátor matice a lidské varianty zadání;
+   - metamorfní zkoušky, nejdřív pro pole a rotovat;
+   - noční agentní testeři;
+   - stránka pokrytí.
+   Od té chvíle běží smyčka hlášení → oprava → test každý den.
+6. **A02 + A12:** geometrie sjednocení loftu s rotačním tělesem a kontrola průniku.
+   - Je to nejtěžší kus.
+   - Postup: sonda `BRepCheck` po fázích, syntetický náboj s lopatkou, pak 2 a 16 lopatek.
+7. **A06, A08, A13:** průběh a zrušení výpočtu, přesná kontrola na vyžádání, souhrn pěti verdiktů.
+8. **A07, A09, A11, A14:** pole importu, odkaz na PDF a nativní QR, nativní výkres s vazbou, upozornění popisek.
+9. **A15:** čistá přejímka syntetického oběžného kola v MNCADu, zvlášť textem a myší.
+10. Závěr podle standardu:
    - i18n, typová kontrola, lint, celý vitest, e2e, build:ftp;
    - nezávislé ověření;
    - zápis do `PREDANI-CAD.md`;
@@ -230,6 +438,11 @@ Hosting90 přes FTP. Proto:
 - **Jednou spustit SQL migrace** v SQL Editoru projektu CAD v Supabase. Přesný odkaz a postup bude v
   `supabase-cad/README.md` po sloučení PR #168. Nikdy neposílat heslo databáze ani tajný klíč do chatu.
 - **Uložit čtecí token** pro denní úlohu přes bezpečný formulář. Agent si o něj řekne, hodnotu nikdy neuvidí.
-- **Povolit naplánovanou úlohu** (jednou denně) a zakládání PR, nebo slučovat větve `repair/…` ručně.
+- **Povolit naplánovanou úlohu** (jednou denně) a **automatické sloučení oprav, které projdou bránou** (5.2).
+  Jinak slučovat větve `repair/…` ručně.
+- **Potvrdit výchozí automatické hlášení chyb z aplikace** (4a.2).
+  - Bez souborů, geometrie, názvů a osobních údajů.
+  - Vypnout jde v nastavení.
+- **Svým agentům nastavit „MNCAD agent kit“** (4a.4) a **přijímat jen výstupy se štítkem NATIVNÍ** (4a.3).
 - Když kontejner zanikne, **znovu poslat zip** „MNCAD_podklady_pro_Codex“.
 - Týdně: sloučit hotové opravy a nasadit.
