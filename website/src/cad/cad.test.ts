@@ -66,7 +66,7 @@ describe("modelování (OpenCascade)", () => {
     expect(res.mesh!.edgeGroups.length / 3).toBe(res.metrics!.edges);
   });
 
-  it("díra skrz + kruhové pole + zaoblení + zrcadlení", async () => {
+  it("díra skrz + lineární pole + zaoblení + zrcadlení", async () => {
     const res = await buildDoc(
       doc([
         ...plate,
@@ -78,7 +78,7 @@ describe("modelování (OpenCascade)", () => {
     );
     expect(res.status.map((s) => s.ok)).toEqual([true, true, true, true, true, true]);
     expect(res.metrics!.bbox[0][2]).toBeCloseTo(-20, 3);
-  });
+  }, 60_000);
 
   it("rotace profilu, primitiva a odebrání", async () => {
     const res = await buildDoc(

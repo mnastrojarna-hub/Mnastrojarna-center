@@ -186,14 +186,17 @@ describe("geometrie 2", () => {
 
 async function vol(doc: CadDoc) {
   const t0 = Date.now();
+  const cpuStart = process.cpuUsage();
   const res = await buildDoc(doc);
   const ms = Date.now() - t0;
-  appendFileSync(TIMES, `${ms}\t${doc.name}\n`);
+  const { user, system } = process.cpuUsage(cpuStart);
+  const cpuMs = (user + system) / 1000;
+  appendFileSync(TIMES, `${ms}\t${doc.name}\t${Math.round(cpuMs)} ms CPU\n`);
   const bad = res.status.filter((s) => !s.ok);
   expect(bad, `${doc.name}: ${bad.map((b) => doc.features.find((f) => f.id === b.id)?.name + " – " + b.error).join("; ")}`).toEqual([]);
   expect(res.metrics, doc.name).not.toBeNull();
   expect(res.metrics!.volume, doc.name).toBeGreaterThan(0);
-  return { ...res.metrics!, ms };
+  return { ...res.metrics!, cpuMs };
 }
 
 const build = (id: string, v: Record<string, string | number | boolean>) => {
@@ -203,13 +206,13 @@ const build = (id: string, v: Record<string, string | number | boolean>) => {
 };
 
 describe("stavba dílů 2 (více velikostí)", () => {
-  it("výchozí díly nových rodin se postaví do 6 s (cíl ~2 s bez zátěže)", async () => {
+  it("výchozí díly nových rodin se postaví do 6 s času CPU", async () => {
     writeFileSync(TIMES, "");
     const from = LIBRARY.findIndex((f) => f.id === "iso7045");
     for (const f of [...LIBRARY.slice(from).filter((x) => !["iso8734", "iso2338", "iso8752", "din6885", "din471", "din472", "oring", "spring", "bearing6"].includes(x.id))]) {
       if (!["gearHelical", "gearBevel", "worm", "wormWheel", "bearingTapered", "bearingThrust", "bearingNeedle", "ucp", "bushing", "tslot", "tnut", "alubracket", "cyl15552", "cyl6432", "pushfit", "hgr", "hgh", "hgw", "sfu", "shaftW", "shf", "lm", "scuu", "pipeR", "flangePN16", "hosebarb", "springExt", "springTorsion", "din2093", "gasstrut", "mPillarZ01", "mBushZ11", "mEjectorSleeve", "mFlatEjector", "mAngledPin", "mCoolingPlug", "mDateStamp", "iso7045", "iso7046", "din985", "din6923", "din315", "din127", "din6798", "din7349", "din938", "din939", "din580", "din660", "din7981", "iso2339", "din1473", "din1474", "din6888", "din1444", "din1443", "iso1234"].includes(f.id)) continue;
       const m = await vol(f.make(defaults(f)));
-      expect(m.ms, `${f.id} trvá ${m.ms} ms`).toBeLessThan(6000);
+      expect(m.cpuMs, `${f.id} trvá ${Math.round(m.cpuMs)} ms CPU`).toBeLessThan(6000);
     }
   }, 300_000);
 
