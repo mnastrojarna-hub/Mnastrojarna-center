@@ -61,7 +61,7 @@ export type DText = {
  * = zarovnaná, `dia` / `rad` = průměr / poloměr; `p1`/`p2` = počátky vynášecích čar (u `dia` protilehlý bod a bod
  * kružnice, u `rad` střed a bod kružnice), `line` = bod kótovací čáry, `at` = střed textu, `text` = popisek.
  */
-export type DxfDimDef = { kind: "lin" | "aligned" | "dia" | "rad"; p1: Vec2; p2: Vec2; line: Vec2; at: Vec2; text: string; rot?: number };
+export type DxfDimDef = { kind: "lin" | "aligned" | "dia" | "rad"; p1: Vec2; p2: Vec2; line: Vec2; at: Vec2; text: string; lfac: number; rot?: number };
 
 export type DrawingMeta = {
   name: string;
@@ -3197,16 +3197,19 @@ function linearDim(polys: Poly[], texts: DText[], p1: Vec2, p2: Vec2, n: Vec2, o
   const ny = -Math.cos(rad);
   texts.push({ x: (a[0] + b[0]) / 2 + nx * 1, y: (a[1] + b[1]) / 2 + ny * 1, s: label ?? prefix + fmt(value), size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 1e-6 ? 0 : ang, layer: "dim" });
   const t = texts[texts.length - 1];
-  t.dd = linDef(p1, p2, a, b, [t.x, t.y], t.s);
+  t.dd = linDef(p1, p2, a, b, [t.x, t.y], t.s, value);
 }
 
 /** definice lineární kóty pro DXF (TXT-08): kótovací čára `l0`→`line` vodorovná / svislá = otočená (0 / 90°), jinak zarovnaná */
-function linDef(p1: Vec2, p2: Vec2, l0: Vec2, line: Vec2, at: Vec2, text: string): DxfDimDef {
+function linDef(p1: Vec2, p2: Vec2, l0: Vec2, line: Vec2, at: Vec2, text: string, value: number): DxfDimDef {
   const dx = Math.abs(line[0] - l0[0]);
   const dy = Math.abs(line[1] - l0[1]);
-  if (dy < 1e-6 && dx > 1e-6) return { kind: "lin", p1, p2, line, at, text, rot: 0 };
-  if (dx < 1e-6 && dy > 1e-6) return { kind: "lin", p1, p2, line, at, text, rot: 90 };
-  return { kind: "aligned", p1, p2, line, at, text };
+  const horizontal = dy < 1e-6 && dx > 1e-6;
+  const vertical = dx < 1e-6 && dy > 1e-6;
+  const paperLength = horizontal ? dx : vertical ? dy : Math.hypot(dx, dy);
+  const lfac = paperLength > 0 && value > 0 ? value / paperLength : 1;
+  if (horizontal || vertical) return { kind: "lin", p1, p2, line, at, text, lfac, rot: horizontal ? 0 : 90 };
+  return { kind: "aligned", p1, p2, line, at, text, lfac };
 }
 
 function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: number; y: number; w: number; h: number }, teeth = false, weld: readonly { c: Vec2; r: number }[] = []) {
@@ -4425,6 +4428,9 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
   add(0, "TABLE", 2, "STYLE", 70, 1);
   add(0, "STYLE", 2, "ISO", 70, 0, 40, 0, 41, 1, 50, 0, 71, 0, 42, 3.5, 3, "isocp.shx", 4, "");
   add(0, "ENDTAB");
+  if (texts.some((t) => t.dd && Math.abs(t.dd.lfac - 1) > 1e-6)) {
+    add(0, "TABLE", 2, "APPID", 70, 1, 0, "APPID", 2, "ACAD", 70, 0, 0, "ENDTAB");
+  }
   add(0, "ENDSEC");
   // TXT-08 (kolo 4): kóta s definicí (popisek nese `dd`, jednotka listu `u`) = entita DIMENSION s anonymním blokem *Dn její
   // geometrie (čáry, šipky, text) – AutoCAD / ZWCAD / LibreCAD ji zobrazí jako kótu a po otevření ji jde upravit; ostatní
@@ -4513,6 +4519,8 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
       P(d.p2, 14);
       if (d.kind === "lin") add(50, d.rot ?? 0);
     } else P(d.p2, 15);
+    // DIMLFAC kóty převádí vzdálenost na listu na skutečnou délku i v detailu s jiným měřítkem.
+    if (Math.abs(d.lfac - 1) > 1e-6) add(1001, "ACAD", 1000, "DSTYLE", 1002, "{", 1070, 144, 1040, d.lfac, 1002, "}");
   });
   add(0, "ENDSEC", 0, "EOF");
   return o.join("\n") + "\n";
@@ -5053,7 +5061,7 @@ function radialDim(polys: Poly[], texts: DText[], views: PlacedView[], a: Radial
   texts.push({ x: K[0] + (right ? 1 : -1) - (right ? 0 : dw), y: K[1] - 1, s: label, size: 3.5, anchor: right ? "start" : "end", layer: "dim" });
   // DXF DIMENSION (TXT-08): průměr = protilehlý bod a bod kružnice, poloměr = střed a bod kružnice
   const far: Vec2 = [C[0] - (E[0] - C[0]), C[1] - (E[1] - C[1])];
-  texts[texts.length - 1].dd = a.kind === "diameter" ? { kind: "dia", p1: far, p2: E, line: K, at: K, text: label } : { kind: "rad", p1: C, p2: E, line: K, at: K, text: label };
+  texts[texts.length - 1].dd = { kind: a.kind === "diameter" ? "dia" : "rad", p1: a.kind === "diameter" ? far : C, p2: E, line: K, at: K, text: label, lfac: 1 / v.s };
 }
 
 /** výška písma úchylek uložení za kótou */
@@ -5326,7 +5334,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
           if (t + half > span) polys.push({ layer: "dim", pts: [B2, along(t + half)] });
           if (t - half < 0) polys.push({ layer: "dim", pts: [A2, along(t - half)] });
         }
-        texts.push({ x: mid[0], y: mid[1], s: label, size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 0.01 ? undefined : ang, layer: "dim", dd: linDef(A, B, A2, B2, mid, label) });
+        texts.push({ x: mid[0], y: mid[1], s: label, size: 3.5, anchor: "middle", rotate: Math.abs(ang) < 0.01 ? undefined : ang, layer: "dim", dd: linDef(A, B, A2, B2, mid, label, value) });
         // úchylky (menší písmo) za popiskem ve směru textu
         const dev = fitDev(dm, value, label);
         if (dev) pushDev(texts[texts.length - 1], dev);

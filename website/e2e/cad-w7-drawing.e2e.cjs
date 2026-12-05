@@ -103,7 +103,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   ok(await p.locator('[data-bo-row="1"]').isVisible() && await p.locator('[data-break-row="1"]').isVisible() && await p.locator('[data-cut-row="C"]').isVisible() && await p.locator('[data-aux-row="B"]').isVisible(), 'seznamy pohledů, řezů, částečných řezů a přerušení v panelu');
 
   // ── 6. GUI: uložení H7 u popisu díry Ø12 (výběr ISO 286) → úchylky na listu ──
-  const row = p.locator('[data-drawing-workspace] li', { hasText: 'Ø12' }).first();
+  const row = p.locator('[data-ann-row]', { hasText: 'Ø12' }).filter({ has: p.locator('[data-fit-open]') }).first();
   await row.locator('[data-fit-open]').click();
   ok(await p.locator('[data-fit-picker]').isVisible(), 'výběr uložení ISO 286 otevřen');
   ok(/12 H7: \+0,018\/0/.test(await p.locator('[data-fit-preview]').textContent()), 'náhled úchylek ve výběru (12 H7: +0,018/0)');

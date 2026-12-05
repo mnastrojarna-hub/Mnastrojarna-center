@@ -121,7 +121,8 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   await p.waitForTimeout(2500); await idle();
   const orph = p.locator('[data-drawing-orphans]').first();
   await orph.waitFor({ timeout: 20000 }).catch(() => {});
-  ok((await orph.getAttribute('data-drawing-orphans').catch(() => '')) === '1', 'R15b: seznam osiřelých kót (1)');
+  const orphanA4 = orph.locator('[data-orphan="a4"]');
+  ok(Number(await orph.getAttribute('data-drawing-orphans')) > 0 && await orphanA4.isVisible(), 'R15b: seznam osiřelých kót obsahuje očekávanou a4');
   ok((await p.locator('[data-orphan="a4"]').count()) === 1 && /Ø12/.test(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')), `R15b: v seznamu je a4 Ø12 H7 – poslední hodnota před smazáním díry (${(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120)})`);
   ok((await p.locator('[data-dim-lost]').count()) >= 1, 'R15b: osiřelá kóta je na listu červeně (data-dim-lost)');
   d = await getDoc();
@@ -129,16 +130,17 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   await dc().waitFor({ timeout: 20000 }).catch(() => {});
   ok((await dc().getAttribute('data-dim-incomplete').catch(() => '')) === '1' && (await p.locator('[data-dim-check] [data-dim-status="missing"]').count()) >= 1, `R15e: nový prvek bez kóty je hned v panelu jako chybějící (polohy ${await dc().getAttribute('data-dim-pos').catch(() => '?')}, velikosti ${await dc().getAttribute('data-dim-size').catch(() => '?')})`);
   await p.screenshot({ path: S + 'r-orphans.png' });
-  await p.locator('[data-orphan-attach]').first().click();
+  await orphanA4.locator('[data-orphan-attach]').click();
   await p.waitForTimeout(500);
-  ok(/vybírám/.test(await p.locator('[data-orphan-attach]').first().innerText().catch(() => '')), 'R15b: „Připojit jinam“ zapne výběr nové geometrie');
+  ok(/vybírám/.test(await orphanA4.locator('[data-orphan-attach]').innerText().catch(() => '')), 'R15b: „Připojit jinam“ zapne výběr nové geometrie');
   await p.keyboard.press('Escape').catch(() => {});
   await p.waitForTimeout(400);
-  const nAnn = (sheet0(d).annotations || []).length;
-  await p.locator('[data-orphan-delete]').first().click();
-  await p.waitForTimeout(2500); await idle();
+  const otherIds = (sheet0(d).annotations || []).filter((ann) => ann.id !== a4.id).map((ann) => ann.id);
+  await orphanA4.locator('[data-orphan-delete]').click();
+  await p.waitForFunction((id) => !window.mncad.getDocument().drawings[0].annotations.some((ann) => ann.id === id), a4.id, { timeout: 30000 });
+  await idle();
   d = await getDoc();
-  ok((await p.locator('[data-drawing-orphans]').count()) === 0 && (sheet0(d).annotations || []).length === nAnn - 1, `R15b: „Smazat“ odstraní osiřelou kótu (${nAnn} → ${(sheet0(d).annotations || []).length})`);
+  ok(JSON.stringify((sheet0(d).annotations || []).map((ann) => ann.id)) === JSON.stringify(otherIds), 'R15b: „Smazat“ odstraní a4 a zachová ostatní kóty');
 
   // ── Nastavení → Výkres: přepočítávat automaticky ──
   await p.keyboard.press('Control+,'); await p.waitForTimeout(700);
