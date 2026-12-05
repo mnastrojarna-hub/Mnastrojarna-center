@@ -4,6 +4,8 @@
  *  * VER6-U6-TEXT – `upravit "Pole 1" spacingMode=total` (CZ / EN / DE / JSON řádek): `měřit díry` před i po = tytéž polohy.
  *  * VER6-SLOT-NACTENI – načtený model s vazbou Drážka, jejíž oba konce jsou tatáž plocha: načtení (JSON řádek / otevřít),
  *    `stav` i `kontrola sestava` vydají ⚠ mate.in-conflict s důvodem; řádek „Vazby:“ i text kontroly důvod uvedou.
+ *  * VER6-VULE-MINIMUM – nulová vůle mezi kroky (jádro zlomek dráhy nevrátí): graf vůle i `pohyb přejít minimum` = místo
+ *    kontaktu (s kolizemi = mezipoloha z clash.real, bez nich = první dotyk), ne střed úseku (t = 1 s, skutečná vůle 10 mm).
  */
 import { describe, expect, it } from "vitest";
 import path from "node:path";
@@ -131,4 +133,40 @@ describe("stopa s10 nad jádrem", async () => {
       setLang("cs");
     }
   }, 120_000);
+
+  it("VER6-VULE-MINIMUM: graf vůle i `pohyb přejít minimum` v místě kontaktu (s kolizemi = clash.real, bez nich = první dotyk)", async () => {
+    const script = (kolize: boolean) =>
+      [
+        'nový díl "Podložka"',
+        "kvádr 100 80 10",
+        'nový díl "Trn"',
+        "kvádr 20 20 40",
+        'nová sestava "Zdvih"',
+        'vložit "Podložka" ukotvit',
+        'vložit "Trn" v 40 30 50',
+        'sestava vazba vzdálenost "Trn" spodní "Podložka" horní hodnota 40 název "POSUV"',
+        "sestava vazby přepočítat",
+        `pohyb motor lineární vazba "POSUV" 40..-160 kroky 1${kolize ? " kolize" : ""}`,
+        'pohyb vůle "Podložka" "Trn" min 1',
+        "pohyb graf vůle",
+        "pohyb přejít minimum",
+      ].join("\n");
+    const zOf = (full: string) => Number(/\n\s*Trn \[40; 30; (-?[\d,]+)\]/.exec(full)?.[1].replace(",", "."));
+    // s kolizemi: kontrola zjemní průnik do t = 0,5 s (motor -10) – minimum vůle grafu i skok tamtéž (dřív t = 1 s, Trn Z -50)
+    const a = await run(script(true));
+    expect(errs(a.r)).toEqual([]);
+    const clash = a.r.entries.find((e) => e.code === "clash.real")?.text ?? "";
+    expect(clash).toMatch(/zjemněno: poloha 0,25, t = 0,5 s, motory -10/);
+    expect(a.full).toMatch(/„Podložka“ × „Trn“: min 0 \(t = 0,5 s\)/);
+    expect(a.full).toMatch(/\n\s*40; 0 \(t = 0,5 s, zjemněno mezi kroky 0 a 1\); 110/);
+    expect(a.full).toMatch(/Minimum vůle „Podložka“ × „Trn“: 0 mm mezi kroky 0 a 1 \(t = 0,5 s\)/);
+    expect(zOf(a.full)).toBe(0);
+    expect(a.full).not.toMatch(/t = 1 s/);
+    // bez kolizí: první dotyk (motor 0 → t = 0,4 s, Trn Z 10, místo na horní ploše podložky)
+    const b = await run(script(false));
+    expect(errs(b.r)).toEqual([]);
+    expect(b.full).toMatch(/„Podložka“ × „Trn“: min 0 \(t = 0,4 s\)/);
+    expect(b.full).toMatch(/nejmenší 0 mm mezi kroky 0 a 1 \(po přímé dráze: poloha 0,2, t = 0,4 s, motory 0\) – místo \[40; 30; 10\]/);
+    expect(zOf(b.full)).toBeCloseTo(10, 3);
+  }, 180_000);
 });
