@@ -8,6 +8,10 @@
  *  - L1: osmkrát jemnější (nejméně 2e-5 úhlopříčky) – jen pro dvojice, které L0 nerozhodla (zuby soukolí s vůlí setin mm).
  * Co nerozhodne ani L1 (dotyk, průnik, uložení bez vůle), spočítá přesně jádro jako dřív. Mez odchylky sítě: 2 × požadovaná
  * lineární odchylka + největší tolerance tvaru + zaokrouhlení souřadnic sítě (float32).
+ * Cena: hrubá fáze se vyplatí jen tam, kde je přesný výpočet drahý – u dvojice dvou těles s plochami volného tvaru (B-spline…).
+ * Dvojici dvou analytických těles (roviny, válce, kužele, koule, toroidy) počítá jádro přesně hned; síť dílu volného tvaru se
+ * pro dvojici s analytickým dílem nepočítá (pružina mezi deskami: síť 11 s proti přesnému průniku ve zlomku sekundy), jen se
+ * použije, je-li už spočtená (kolo × čep v pohybu soukolí).
  */
 import * as r from "replicad";
 import { BIG_FACES } from "./mesh-budget";
@@ -26,12 +30,13 @@ const MAX_TRIS = 1_500_000;
 /** součet trojúhelníků sítí v mezipaměti (LRU) */
 const CACHE_TRIS = 4_000_000;
 
-type Info = { faces: number; solid: boolean; tol: number; diag: number };
+/** `free` = plochy volného tvaru (B-spline, Bézier, rotační / tažené / ekvidistantní plochy) – 0 = jen analytické plochy */
+type Info = { faces: number; free: number; solid: boolean; tol: number; diag: number };
 const infoCache = new Map<string, Info>();
 const meshCache = new Map<string, PairMesh | null>();
 let cachedTris = 0;
 /** počty pro měření a testy: sítě (úroveň), rozhodnuté dvojice, přesné výpočty po neúspěchu hrubé fáze */
-export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, undecided: 0, meshMs: 0 };
+export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, undecided: 0, meshMs: 0, meshMs0: 0, meshMs1: 0, tris0: 0, tris1: 0 };
 
 function infoOf(key: string, body: Shape): Info {
   const hit = infoCache.get(key);
@@ -68,6 +73,29 @@ function infoOf(key: string, body: Shape): Info {
   } catch {
     freeFaces++;
   }
+  // plochy volného tvaru: průnik a vzdálenost dvou takových těles počítá jádro pochodováním po plochách (šnek × kolo 25–30 s),
+  // s analytickým tělesem (rovina, válec, kužel, koule, torus) bývá přesný výpočet rychlý
+  let free = 0;
+  if (faces <= MAX_FACES) {
+    const T = oc.GeomAbs_SurfaceType;
+    const analytic = new Set([T.GeomAbs_Plane, T.GeomAbs_Cylinder, T.GeomAbs_Cone, T.GeomAbs_Sphere, T.GeomAbs_Torus]);
+    const ex = new oc.TopExp_Explorer(body.wrapped, en.TopAbs_FACE, en.TopAbs_SHAPE);
+    try {
+      for (; ex.More(); ex.Next()) {
+        let ad: { GetType(): unknown; delete(): void } | null = null;
+        try {
+          ad = new oc.BRepAdaptor_Surface(oc.TopoDS.Face(ex.Current()), true);
+          if (!analytic.has(ad!.GetType())) free++;
+        } catch {
+          free++;
+        } finally {
+          ad?.delete();
+        }
+      }
+    } finally {
+      ex.delete();
+    }
+  }
   let tol = 0;
   for (const k of [en.TopAbs_FACE, en.TopAbs_EDGE, en.TopAbs_VERTEX])
     try {
@@ -79,7 +107,7 @@ function infoOf(key: string, body: Shape): Info {
   const [lo, hi] = bb.bounds as [number[], number[]];
   bb.delete();
   const diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
-  const info: Info = { faces, solid: solids > 0 && freeFaces === 0, tol: Number.isFinite(tol) ? tol : 1, diag };
+  const info: Info = { faces, free, solid: solids > 0 && freeFaces === 0, tol: Number.isFinite(tol) ? tol : 1, diag };
   if (infoCache.size >= 4000) infoCache.delete(infoCache.keys().next().value!);
   infoCache.set(key, info);
   return info;
@@ -90,8 +118,11 @@ const deflOf = (diag: number, level: 0 | 1) => {
   return level === 0 ? d0 : Math.max(d0 / 8, diag * 2e-5, 1e-4);
 };
 
-/** síť dílu úrovně `level` (z kopie tělesa); null = díl se hrubou fází nerozhoduje */
-function meshOf(key: string, body: Shape, level: 0 | 1): PairMesh | null {
+/**
+ * Síť dílu úrovně `level` (z kopie tělesa); null = díl se hrubou fází nerozhoduje. `fresh: false` = novou síť nepočítat (jen
+ * z mezipaměti) – undefined = síť zatím není.
+ */
+function meshOf(key: string, body: Shape, level: 0 | 1, fresh = true): PairMesh | null | undefined {
   const ck = `${key}|${level}`;
   if (meshCache.has(ck)) {
     const m = meshCache.get(ck)!;
@@ -100,6 +131,7 @@ function meshOf(key: string, body: Shape, level: 0 | 1): PairMesh | null {
     meshCache.set(ck, m);
     return m;
   }
+  if (!fresh) return undefined;
   const info = infoOf(key, body);
   let out: PairMesh | null = null;
   if (info.solid && info.faces <= MAX_FACES && info.diag > 0) {
@@ -108,8 +140,13 @@ function meshOf(key: string, body: Shape, level: 0 | 1): PairMesh | null {
     // odhad počtu trojúhelníků L1 z L0 (u zakřivených ploch roste s 1 / odchylka)
     const est = coarse ? (coarse.triangles * deflOf(info.diag, 0)) / defl : 0;
     if (est <= MAX_TRIS) {
+      const t0 = Date.now();
       out = meshCopy(body, defl, info);
-      if (out) pairGapStats[level === 0 ? "meshes0" : "meshes1"]++;
+      pairGapStats[level === 0 ? "meshMs0" : "meshMs1"] += Date.now() - t0;
+      if (out) {
+        pairGapStats[level === 0 ? "meshes0" : "meshes1"]++;
+        pairGapStats[level === 0 ? "tris0" : "tris1"] += out.triangles;
+      }
     }
   }
   meshCache.set(ck, out);
@@ -166,8 +203,17 @@ function meshCopy(body: Shape, defl: number, info: Info): PairMesh | null {
  * nerozhodla (dotyk, průnik, díl bez sítě) – rozhodne přesný výpočet.
  */
 export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM): MeshGap | null {
-  const a0 = meshOf(ka, a, 0);
-  const b0 = a0 ? meshOf(kb, b, 0) : null;
+  // cena: síť dílu volného tvaru stojí sekundy (pružina 1 s, jemná 10 s), přesný výpočet s analytickým tělesem zlomek sekundy.
+  // Dvojice dvou analytických těles → přesně; síť dílu volného tvaru se počítá jen pro dvojici se dvěma takovými díly (tam je
+  // přesný výpočet drahý), s analytickým dílem se jen použije, už-li je v mezipaměti (např. kolo × čep v pohybu soukolí).
+  const ia = infoOf(ka, a);
+  const ib = infoOf(kb, b);
+  if (!ia.free && !ib.free) return null;
+  const freshA = !ia.free || ib.free > 0;
+  const freshB = !ib.free || ia.free > 0;
+  if ((!freshA && !meshCache.has(`${ka}|0`)) || (!freshB && !meshCache.has(`${kb}|0`))) return null;
+  const a0 = meshOf(ka, a, 0, freshA);
+  const b0 = a0 ? meshOf(kb, b, 0, freshB) : null;
   if (!a0 || !b0) return null;
   const g0 = meshGap(a0, b0, m);
   if (g0.separated) {
@@ -176,8 +222,9 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM): Me
   }
   // L0 nerozhodla (sítě se protínají nebo jsou blíž než součet odchylek): jemnější síť. I protínající se hrubé sítě – tětivy
   // vydutých ploch (zubová mezera kola) vystupují z tělesa až o odchylku sítě, takže se hrubé sítě zubů s vůlí setin mm protnou.
-  const a1 = meshOf(ka, a, 1);
-  const b1 = a1 ? meshOf(kb, b, 1) : null;
+  const later = (!freshA && !meshCache.has(`${ka}|1`)) || (!freshB && !meshCache.has(`${kb}|1`));
+  const a1 = later ? null : meshOf(ka, a, 1, freshA);
+  const b1 = a1 ? meshOf(kb, b, 1, freshB) : null;
   if (!a1 || !b1) {
     pairGapStats.undecided++;
     return null;
