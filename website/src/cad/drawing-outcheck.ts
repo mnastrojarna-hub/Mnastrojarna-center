@@ -506,11 +506,15 @@ export async function verifyDrawingOutput(
   const warnings: string[] = [];
   if (pages.length !== sheets.length) errors.push(tr("{0}: listů v souboru {1}, exportováno {2}", F, pages.length, sheets.length));
   let safe: ((g: { polys: Poly[]; texts: DText[] }) => { polys: Poly[]; texts: DText[] }) | null = null;
+  let noGlyph: ((s: string) => string[]) | null = null;
   if (fmt === "pdf") {
     const { pdfCoverage } = await import("./pdf");
     const { fontSafe } = await import("./drawing-symbols");
     const has = await pdfCoverage(opts.fonts);
     safe = (g) => fontSafe(g, has);
+    // R19 (vlna 24, kolo 6 – R4O1-4): znak, který vložené písmo nemá a který není značkou kreslenou čarami (⌴, ↧, ⌀ …),
+    // zapisovač nahradí náhradní značkou ⚠ – v souboru tedy není to, co je na listu (kóta „80０“ by se vytiskla jako „80⚠“)
+    noGlyph = (t) => [...new Set([...t].filter((ch) => ch.trim() !== "" && !has(ch) && !(ch in GLYPH_POLYS)))];
   }
   const res: OutCheckSheet[] = [];
   const multi = sheets.length > 1;
@@ -521,6 +525,13 @@ export async function verifyDrawingOutput(
     const r = compareSheet(s.name, g, page, fmt);
     res.push(r);
     const at = multi ? `${s.name}: ` : "";
+    if (noGlyph) {
+      const bad = s.out.texts.flatMap((t) => {
+        const miss = noGlyph!(t.s);
+        return miss.length ? [`„${norm(t.s)}“ – ${miss.map((ch) => `${ch} U+${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`).join(", ")}`] : [];
+      });
+      if (bad.length) errors.push(at + tr("{0}: znaky, které vložené písmo nemá – v souboru se kreslí náhradní značka ⚠ místo zapsaného textu: {1}; napište je znaky, které písmo má (číslice 0–9, + − , .)", F, [...new Set(bad)].join("; ")));
+    }
     for (const m of [...r.missing, ...r.clipped]) errors.push(at + m);
     for (const c of COUNT_KEYS) if (r.counts[c].got !== r.counts[c].exp && c !== "lines" && c !== "texts") errors.push(tr("{0}{1}: v souboru {2}, na listu {3}", at, countLabel(c), r.counts[c].got, r.counts[c].exp));
     for (const m of [...r.overlaps, ...r.extra]) warnings.push(at + m);

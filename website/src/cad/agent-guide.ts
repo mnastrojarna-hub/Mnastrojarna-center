@@ -2497,6 +2497,9 @@ pixely v 3D okně:
 - **R18a – závorka jen u pomocné kóty**: kóta v závorce \`(…)\` je pomocná (odvozená, informativní). Kóta s tolerancí
   nebo funkční rozměr listu (\`kótovat … funkční …\`) v závorce = \`drawing.dim-aux-functional\` (list agenta ✗ a export
   odmítnut, list člověka ⚠) s radou \`výkres upravit aN pomocná=ne\` a dát do závorky jiný, nefunkční článek.
+  Pomocná kóta **rozměr neurčuje** (R8, kolo 6): velikost, úhel, Ø ani celkový rozměr okótovaný jen kótou v závorce
+  není okótovaný – ✗ \`drawing.dims-incomplete\` „chybí 120 … – na listu jen pomocná kóta (120) (a7)“ a export odmítnut;
+  celková délka v závorce u úplného řetězce určujících kót je v pořádku („určeno řetězem kót“).
 - **R18b – žádný uzavřený rozporný řetězec**: délkové kóty téže **osy modelu** (i v různých pohledech: řetěz 60 + 60
   v čelním pohledu a celková 120 v půdorysu; šikmé kóty v rámci pohledu a směru), které tvoří uzavřený řetězec (dílčí
   40 + 60 a celková 100), musí mít aspoň jednu kótu v závorce – jinak ⚠ \`drawing.dim-chain-closed\` s návrhem
@@ -2506,7 +2509,10 @@ pixely v 3D okně:
   „Udělat pomocnou“ / „Odebrat závorku“.
 - **R13 – přepis není shoda**: kóta s ručně přepsaným textem s číslem (\`výkres upravit a2 text="60"\`) se jako přítomná
   nepočítá (výpis „přepsaný text … se nepočítá“); hodnota z modelu + doplněk \`text="<> H7"\` přepisem není. Tolerance je
-  strukturovaný údaj kóty (pole \`tolerance\`: uložení / úchylky / ± / mezní rozměry), ne text.
+  strukturovaný údaj kóty (pole \`tolerance\`: uložení / úchylky / ± / mezní rozměry), ne text. Doplněk kóty (předpona,
+  přípona, text) se čte jako v dílně: horní / dolní indexy (\`⁺⁰˒²\`, \`₋₀˒₁\`), plnošířkové a jiné číslice (\`０\`, \`٠\`),
+  oddělovače podobné čárce (\`˒\`, \`‚\`) a písmena podobná číslici (\`O\`, \`l\`, \`I\`, \`З\`) jsou číslice – „80O“ / „l120“ =
+  přepis (R13), „ ⁺⁰˒²/₋₀˒₁“ / „ ±O,l“ = tolerance textem (R9b ✗); doplňky piš jen ASCII číslicemi a toleranci příkazem.
 - **Funkční prvky a základny** v modelu: \`funkční F7 H7\` (plocha, změří se), \`funkční "Díra 1" ±0,02\` (prvek),
   \`základna A F3\` / \`funkční základna A F3\` (rovinná plocha), \`funkční\` = výpis, \`funkční zrušit …\` (EN \`functional\`,
   \`functional datum A F3\`, DE \`funktional\`, \`bezug A F3\`; GUI: pravé tlačítko na plochu → Označit jako funkční / základnu).
@@ -2531,6 +2537,8 @@ pixely v 3D okně:
      a čar, oříznutí mimo list a překryvy textů kót. Protokol: ℹ \`drawing.output-verified\` „PDF ověřeno zpětným čtením:
      kóty 12/12 · šipky 24/24 · …“. **Rozdíl = ✗ \`drawing.output-mismatch\`** s výpisem („chybí kóta a7 „100““, „šipky:
      v souboru 23, na listu 24“) a soubor agenta se nedoručí; PNG se zpět přečíst nedá (otevřený bod „neověřeno“).
+     Text se znakem, který vložené písmo PDF nemá (\`０\`, \`٠\`, \`⌖\` v poznámce – kreslil by se náhradní značkou ⚠), je
+     také ✗ \`drawing.output-mismatch\` („znaky, které vložené písmo nemá … ０ U+FF10“).
      Čte se jen to, co je **vidět**: PDF uplatní CropBox, ořezové cesty, bílé výplně přes obsah, neviditelný / bílý /
      průhledný text (Tr 3) a vypnuté vrstvy; useknutý konec PDF (bez startxref / %%EOF) = ✗. DXF / DWG nečte entity na
      zmrazených a vypnutých hladinách ani neviditelné entity – takový soubor je ✗, ne „ověřeno“;
@@ -2632,14 +2640,20 @@ Postup agenta u výkresu dílu: \`výkres A3 …\` → \`výkres dokótovat\` �
    listu agenta = ✗ \`drawing.thread-class-missing\` (\`výkres tolerance a6 6H\`). Závity M2–M100 z katalogu (hrubé
    i jemné, M60×2), jiný průměr jen se stoupáním (\`M110×3\`). Funkční prvky z modelu (\`funkční\`) bez tolerance =
    ✗ \`drawing.dim-untoleranced-functional\`; rozteč / poloha skupiny děr (≥ 2 nebo závitových) bez tolerance i bez ⌖ =
-   ⚠, mají-li díry uložení (kolíky), jinak ℹ nápověda (odhad z geometrie export nezastaví).
+   ⚠, mají-li díry uložení (kolíky, pouzdra – PRACOVNÍ), u závitových a průchozích vzorů (šrouby) jen ℹ nápověda: šroub
+   má v průchozí díře vůli (M8 v Ø9 ±0,5), kterou ISO 2768-m (±0,3 do 120 mm) obvykle kryje (odhad z geometrie export
+   nezastaví). Rámeček ⌖ platí jen pro skupinu, ke které je připojený (\`výkres značka tolerance poloha 0,1 na a5\` na kótě
+   / popisu skupiny nebo odkazem na její díru) – rámeček u jiné díry ostatní skupiny nekryje. Tolerance kóty polohy se
+   počítá jen skutečná (\`výkres tolerance aN ±0,05\`), ne libovolná přípona.
    Vlna 24, kolo 4: vlastní obecná tolerance \`±…\` v hlavičce musí být věrohodná (0 < ± ≤ 8 mm) a mít i úhly
    (\`výkres razítko úhly="±0°30′"\` nebo \`±…°\` v textu) – \`±999\` / jen délky = ✗ (R9a). Kód uložení se kontroluje
    z geometrie (R10): pole díry (velké písmeno) na vnějším Ø čepu nebo pole hřídele na díře = ✗ \`drawing.fit-nonstandard\`
    (záměna díra / hřídel), nepřednostní pole (\`a9\`, \`ZC11\`) = ⚠ s nejbližším přednostním; nesmyslná tolerance (\`±999\`,
    větší než rozměr) příkaz odmítne. **Drážka pro pero** je funkční z geometrie (R9c): čep / díra s drážkou (\`kolo … díra 20
    pero\`, drážka na čepu) bez uložení a šířka drážky bez pole = ✗ \`drawing.dim-untoleranced-functional\` (\`výkres tolerance
-   Ø20 H7\`, \`výkres tolerance 6 JS9\` – náboj JS9 / P9, hřídel N9 / P9). Třída závitu díry zadaná vlastností
+   Ø20 H7\`, \`výkres tolerance 6 JS9\` – náboj JS9 / P9, hřídel N9 / P9). Hrubá číselná tolerance na takovém lícovaném Ø
+   (\`±0,5\` na Ø30 – pásmo nad IT9) lícování nenahradí: ✗ R9c a ⚠ \`drawing.fit-nonstandard\` „hrubá tolerance na lícovaném
+   průměru“ s návrhem \`k6\` / \`H7\` (kolo 6). Třída závitu díry zadaná vlastností
    (\`upravit "Díra 1" threadClass=…\`) projde validací ISO 965 jako \`závit …-6g\` – neplatná (\`9Z\`) = chyba prvku (R11).
 6. **Tolerance** jen na funkční rozměry: \`výkres tolerance Ø30 h6\`, \`výkres tolerance 42 ±0,05\`,
    \`výkres tolerance M20 6g\`, \`výkres tolerance Ø50 H7\`. Kóta se najde **číselnou hodnotou modelu** (±0,000001 – kóty
@@ -3222,9 +3236,9 @@ třídí. Nejčastější:
 | \`drawing.section-legacy\` ⚠ (přísně ✗) | odsazení řezu ve starším zápisu (souřadnice osy), které dnešní výklad mine – vyloženo postaru | psát odsazení jako u skici (\`dnes pište: …\` v hlášce) |
 | \`drawing.title-tolerances-missing\` ✗ agent / ⚠ člověk | hlavička dílu bez obecných tolerancí délek a úhlů, geometrie (ISO 2768-2 / ISO 22081), obecné drsnosti nebo hran ISO 13715 (R9a, C5); u agenta export listu odmítnut | \`výkres nepředepsané ISO 2768-mK\`, \`výkres drsnost Ra 3,2\`, \`výkres hrany ISO 13715 -0,3\`, \`výkres razítko geometrie="ISO 2768-2 K"\` |
 | \`drawing.dim-tol-unstructured\` ✗ agent / ⚠ člověk | tolerance jen v příponě / přepsaném textu kóty (R9b) – kontrola s ní nepočítá | \`výkres tolerance aN H7\` / \`±0,1\` / \`úchylky …\` / \`mezní …\` |
-| \`drawing.dim-untoleranced-functional\` ✗ / ⚠ | funkční prvek z modelu s kótou bez tolerance (✗ u agenta); rozteč / poloha skupiny děr bez tolerance i bez ⌖ (⚠ – odhad z geometrie) (R9c) | \`výkres tolerance aN …\`, polohová tolerance ⌖ |
+| \`drawing.dim-untoleranced-functional\` ✗ / ⚠ / ℹ | funkční prvek z modelu s kótou bez tolerance (✗ u agenta); rozteč / poloha skupiny děr bez tolerance i bez ⌖ připojeného k té skupině (⚠ u děr s uložením – kolíky; ℹ u závitových / průchozích vzorů – šrouby, ISO 2768 obvykle stačí) (R9c) | \`výkres tolerance aN …\`, polohová tolerance ⌖ |
 | \`drawing.gear-table-missing\` ✗ agent / ⚠ člověk | list dílu s ozubeným kolem / řetězkou bez tabulky ozubení (\`výkres tabulka ozubení ne\` smí jen člověk – R22a); u agenta export odmítnut | \`výkres tabulka ozubení ano\` |
-| \`drawing.fit-nonstandard\` ⚠ | číselná ± / úchylky na lícovaném průměru (pásmo ≤ IT9) místo přednostního uložení ISO 286 (R10) – řádek jmenuje nejbližší (díra / hřídel) | \`výkres tolerance aN H7\` |
+| \`drawing.fit-nonstandard\` ⚠ | číselná ± / úchylky na lícovaném průměru (pásmo ≤ IT9) místo přednostního uložení ISO 286 (R10) – řádek jmenuje nejbližší (díra / hřídel); hrubá tolerance (pásmo nad IT9) na Ø lícovaném z geometrie (čep / díra s drážkou pro pero) | \`výkres tolerance aN H7\` |
 | \`drawing.thread-class-missing\` ✗ agent / ⚠ člověk | označení závitu na listu bez toleranční třídy ISO 965 (R11) | \`výkres tolerance aN 6H\` (vnější 6g), \`závit M20×1,5-6g …\` |
 | \`drawing.tolerance-missing\` ⚠ | \`výkres kontrola tolerancí\`: funkční rozměr / tolerovaná kóta předlohy bez tolerance (jeden řádek za rozměr) | \`výkres tolerance aN …\` |
 | \`drawing.bom-overflow\` ⚠ | kusovník se na list nevejde ani ve sloupcích (počet chybějících řádků); \`drawing.overlap\` ⚠ navíc hlásí překryvy celého listu (balónky, odkazové čáry × balónky, kotvy jiných pozic pod 1 mm a kóty, texty, kóty, geometrie, tabulky, rám) s počtem po druzích | větší formát, \`výkres kusovník list\`, \`výkres pozice pohled …\`, \`výkres pozice zamknout …\` |

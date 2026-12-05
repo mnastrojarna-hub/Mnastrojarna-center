@@ -19,10 +19,10 @@
  */
 import { dimAffixes, dimTolDeviations, dimTolImplausible, dimTolOf, parseDimTol, type DimTol } from "./dim-tol";
 import { fitDeviations, itValue, parseFit, FIT_MAX_SIZE } from "./drawing-fits";
-import { annLabel, dimValue, shortId } from "./drawing-marks";
+import { annLabel, dimAnchorDir, dimValue, shortId } from "./drawing-marks";
 import type { DrawingIssue } from "./drawing-issues";
-import type { DrawingMeta, DrawingResult } from "./drawing";
-import type { DimCompleteResult } from "./dim-complete";
+import { annToSheet, type DrawingMeta, type DrawingResult } from "./drawing";
+import { projQ, type DimCompleteResult } from "./dim-complete";
 import { generalTolOf } from "./title-block";
 import { classInText, isThreadClass } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
@@ -250,7 +250,15 @@ export function tolRuleIssues(
   });
   if (badTol.length) out.push({ ...base, level: hard, code: "drawing.dim-tol-unstructured", text: tr("neplatná tolerance kóty (R9b, R10): {0} – zadejte ji znovu: výkres tolerance <kóta> H7 / ±0,1 / úchylky +0,1 -0,05 / mezní 20,1 19,95", badTol.join("; ")), data: data({ invalid: badTol }) });
 
+  // R10 – kód uložení (vlna 24, kolo 4 – OPP1-7): pole díry (velké písmeno) na vnějším průměru čepu / pole hřídele (malé)
+  // na díře = ✗ záměna (strana z geometrie tělesa: válec Ø vnější / vnitřní); nepřednostní pole = ⚠ s nejbližším přednostním
+  const sideOf = (nominal: number): "hole" | "shaft" | null => {
+    const cs = (res.brep?.cyls ?? []).filter((c) => Math.abs(2 * c.r - nominal) < 1e-3);
+    if (!cs.length) return null;
+    return cs.every((c) => c.ext) ? "shaft" : cs.every((c) => !c.ext) ? "hole" : null;
+  };
   // R10 – číselná tolerance na lícovaném průměru
+  const keyItems = keywayFunctional(doc, res);
   for (const { a, i } of dims) {
     if (a.prefix === "M" || a.prefix === "(" || a.kind === "angle") continue;
     const dia = a.kind === "diameter" || /^(?:\d+×\s*)?Ø/.test(a.prefix ?? "");
@@ -259,7 +267,17 @@ export function tolRuleIssues(
     if (!t || t.tol.kind === "fit") continue;
     const nominal = dimValue(views, a);
     const dev = dimTolDeviations(t.tol, nominal);
-    if (!dev || !fitQuality(nominal, dev)) continue;
+    if (!dev) continue;
+    // vlna 24, kolo 6 (VER4-vr-OPP1-6): hrubá tolerance na průměru, který je lícovaný z geometrie (čep / díra s drážkou pro
+    // pero) – pásmo širší než IT9 uložení nedá; dřív R10 hlídal jen příliš úzkou číselnou toleranci
+    if (!fitQuality(nominal, dev)) {
+      const key = keyItems.find((k) => k.dia && Math.abs(k.value - nominal) < 1e-3);
+      if (key && nominal <= FIT_MAX_SIZE) {
+        const side = sideOf(nominal) ?? "shaft";
+        out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: hrubá tolerance na lícovaném průměru (R10) – {2} s pásmem {3} mm je širší než IT9 ({4} mm), uložení náboje / pera nedá; použijte uložení ISO 286: výkres tolerance {0} {5}", shortId(i), annLabel(views, a), key.label, fmt(dev.upper - dev.lower), fmt(itValue(nominal, 9) / 1000), side === "hole" ? "H7" : "k6"), data: data({ ann: a.id, nominal, coarse: true, suggest: side === "hole" ? "H7" : "k6" }) });
+      }
+      continue;
+    }
     // díra nebo hřídel kóta průměru neříká – nápověda nabídne obojí (soustava jednotné díry první)
     const best = nearestPreferredFit(nominal, dev, "hole");
     const shaft = nearestPreferredFit(nominal, dev, "shaft");
@@ -267,13 +285,6 @@ export function tolRuleIssues(
     out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší díra {2} ({3}/{4}), hřídel {5} ({6}/{7}): výkres tolerance {0} {2}", shortId(i), annLabel(views, a), best.code, sgn(best.upper), sgn(best.lower), shaft.code, sgn(shaft.upper), sgn(shaft.lower)), data: data({ ann: a.id, nominal, suggest: best.code, suggestShaft: shaft.code }) });
   }
 
-  // R10 – kód uložení (vlna 24, kolo 4 – OPP1-7): pole díry (velké písmeno) na vnějším průměru čepu / pole hřídele (malé)
-  // na díře = ✗ záměna (strana z geometrie tělesa: válec Ø vnější / vnitřní); nepřednostní pole = ⚠ s nejbližším přednostním
-  const sideOf = (nominal: number): "hole" | "shaft" | null => {
-    const cs = (res.brep?.cyls ?? []).filter((c) => Math.abs(2 * c.r - nominal) < 1e-3);
-    if (!cs.length) return null;
-    return cs.every((c) => c.ext) ? "shaft" : cs.every((c) => !c.ext) ? "hole" : null;
-  };
   const fitCheck = (label: string, id: string, code: string, nominal: number, side: "hole" | "shaft" | null, i: number) => {
     if (code.includes("/")) return;
     const f = parseFit(code);
@@ -357,36 +368,57 @@ export function tolRuleIssues(
     // a) funkci určuje model: funkční prvek / plocha s kótou na listu bez tolerance (chybějící kótu hlásí R8)
     const fun = dc.tol.missing.filter((q) => q.status !== "missing" && q.tolState === "missing");
     if (fun.length && agent) out.push({ ...base, level: "error", code: "drawing.dim-untoleranced-functional", text: tr("funkční prvky z modelu bez tolerance (R9c): {0} – zadejte uložení / úchylky: výkres tolerance <kóta> H7", fun.map((q) => q.label).join("; ")), data: data({ items: fun.map((q) => q.id), from: "model" }) });
-    // b) odhad z geometrie: rozteč / poloha skupiny děr (≥ 2 díry, nebo závitové) bez tolerance i bez polohové tolerance ⌖
-    const posFrame = anns.some((a) => a.type === "gdt" && a.symbol === "pos");
-    if (!posFrame) {
-      const groups = new Map<string, { label: string; tol: boolean; fitted: boolean }>();
-      for (const q of dc.items) {
-        if (q.kind !== "pos" || !q.id.startsWith("holepos:") || q.status !== "ok" || !q.featureId) continue;
-        const sz = dc.items.find((x) => x.kind === "size" && x.featureId === q.featureId && x.holes);
-        const f = doc.features.find((x) => x.id === q.featureId);
-        const tapped = f?.type === "hole" && !!f.thread;
-        if (!((sz?.holes?.n ?? 1) >= 2 || tapped)) continue;
-        // díry s uložením (kolíky, pouzdra) = poloha určitě funkční → ⚠; běžné průchozí / závitové vzory → jen ℹ nápověda
-        const fitted = (sz?.tols ?? []).some((t) => t.trim());
-        const g = groups.get(q.featureId) ?? { label: sz?.label ?? q.source, tol: false, fitted };
-        if ((q.tols ?? []).some((t) => t.trim())) g.tol = true;
-        groups.set(q.featureId, g);
-      }
-      const bare = [...groups.values()].filter((g) => !g.tol);
-      if (bare.length) out.push({ ...base, level: bare.some((g) => g.fitted) ? "warn" : "note", code: "drawing.dim-untoleranced-functional", text: tr("rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖", bare.map((g) => g.label).join("; ")), data: data({ items: bare.map((g) => g.label), from: "geometry" }) });
+    // b) odhad z geometrie: rozteč / poloha skupiny děr (≥ 2 díry, nebo závitové) bez tolerance i bez polohové tolerance ⌖.
+    // Rámeček ⌖ platí jen pro SKUPINU, ke které je připojený (vlna 24, kolo 6 – R4O1-8: dřív jeden rámeček kdekoli na listu
+    // vypnul kontrolu všech skupin); tolerance kóty polohy se počítá jen skutečná (údaj kóty / zápis tolerance – ne „ TYP“)
+    const isTol = (t: string) => !!t.trim() && !!parseDimTol(t.trim());
+    const framed = posFramedAnns(res.views, anns);
+    const groups = new Map<string, { label: string; tol: boolean; fitted: boolean; tapped: boolean }>();
+    for (const q of dc.items) {
+      if (q.kind !== "pos" || !q.id.startsWith("holepos:") || q.status !== "ok" || !q.featureId) continue;
+      const sz = dc.items.find((x) => x.kind === "size" && x.featureId === q.featureId && x.holes);
+      const f = doc.features.find((x) => x.id === q.featureId);
+      const tapped = f?.type === "hole" && !!f.thread;
+      if (!((sz?.holes?.n ?? 1) >= 2 || tapped)) continue;
+      // díry s uložením (kolíky, pouzdra) = poloha jistě funkční → ⚠; závitové a průchozí vzory (šrouby) → ℹ nápověda: šroub má
+      // v průchozí díře vůli (M8 v Ø9: ±0,5), kterou obecná tolerance ISO 2768-m (±0,3 do 120 mm) obvykle kryje (R4O1-9)
+      const fitted = (sz?.tols ?? []).some(isTol);
+      const g = groups.get(q.featureId) ?? { label: sz?.label ?? q.source, tol: false, fitted, tapped };
+      if ((q.tols ?? []).some(isTol)) g.tol = true;
+      // polohová tolerance ⌖ připojená ke kótě / popisu této skupiny (velikost i poloha) nebo odkazem přímo na její díru
+      const own = dc.items.filter((x) => x.featureId === q.featureId && (x.id.startsWith("holepos:") || x.holes));
+      if (own.some((x) => (x.anns ?? []).some((id) => framed.anns.has(id))) || (sz?.holes && framed.at.some((p) => onHoleOf(res.views, p, sz.holes!)))) g.tol = true;
+      groups.set(q.featureId, g);
+    }
+    const bare = [...groups.values()].filter((g) => !g.tol);
+    if (bare.length) {
+      const warn = bare.some((g) => g.fitted);
+      const why = warn ? tr("díry s uložením (kolíky, pouzdra) – poloha je funkční, obecná tolerance nestačí") : tr("u šroubů v průchozích dírách obecná tolerance obvykle stačí – ověřte, zda nejde o kolíky / lícované díry");
+      out.push({ ...base, level: warn ? "warn" : "note", code: "drawing.dim-untoleranced-functional", text: tr("rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖ na kótě / popisu té skupiny (výkres značka tolerance poloha 0,1 na aN)", bare.map((g) => g.label).join("; ")) + ` (${why})`, data: data({ items: bare.map((g) => g.label), from: "geometry" }) });
     }
   }
   // R9c (vlna 24, kolo 4 – OPP1-16) c) funkce zřejmá z geometrie: čep / díra s drážkou pro pero je lícovaná (uložení náboje,
   // pera) a šířka drážky pro pero má pole P9 / N9 / JS9 – bez tolerance ✗ u agenta, i když agent nic neoznačil `funkční`
-  const keyItems = keywayFunctional(doc, res);
   if (keyItems.length) {
     const dimTolAt = (v: number, dia: boolean) =>
       dims.filter(({ a }) => !aux(a) && a.prefix !== "M" && a.kind !== "angle" && Math.abs(dimValue(views, a) - v) < 1e-3 && (dia ? a.kind === "diameter" || /Ø/.test(a.prefix ?? "") : a.kind !== "diameter" && a.kind !== "radius" && !/Ø/.test(a.prefix ?? "")));
     const bare: string[] = [];
     for (const k of keyItems) {
       const ds = dimTolAt(k.value, k.dia);
-      if (ds.some(({ a }) => !!dimTolOf(a))) continue;
+      // lícovaný prvek: uložení ISO 286, nebo číselná tolerance s pásmem do IT9 – hrubá ±0,5 na Ø30 lícování nenahradí (VER4-vr-OPP1-6)
+      const fits = (a: Extract<DrawingAnnotation, { type: "dim" }>) => {
+        const t = dimTolOf(a);
+        if (!t) return false;
+        if (t.tol.kind === "fit") return true;
+        const dev = dimTolDeviations(t.tol, k.value);
+        return !!dev && dev.upper - dev.lower <= itValue(k.value, 9) / 1000 + 1e-9;
+      };
+      if (ds.some(({ a }) => fits(a))) continue;
+      const coarse = ds.find(({ a }) => !!dimTolOf(a));
+      if (coarse) {
+        bare.push(tr("{0} ({1}) – tolerance {2} je pro lícovaný prvek hrubá (pásmo nad IT9)", k.label, shortId(coarse.i), fmtTolOf(coarse.a)));
+        continue;
+      }
       // chybějící Ø hlásí R8; šířka drážky bývá jen „2× R“ – lineární kóta šířky s polem chybí
       if (k.dia && !ds.length) continue;
       bare.push(`${k.label}${ds.length ? ` (${ds.map(({ i }) => shortId(i)).join(", ")})` : tr(" – kóta šířky na listu není")}`);
@@ -394,6 +426,44 @@ export function tolRuleIssues(
     if (bare.length) out.push({ ...base, level: hard, code: "drawing.dim-untoleranced-functional", text: tr("funkční prvky drážky pro pero bez tolerance (R9c): {0} – čep / díru s perem lícujte (výkres tolerance Ø… k6 / H7), šířku drážky kótujte s polem P9 / N9 (hřídel) nebo JS9 / P9 (náboj): výkres kóta … a výkres tolerance aN P9", bare.join("; ")), data: data({ items: bare, from: "keyway" }) });
   }
   return out;
+}
+
+/**
+ * Rámečky polohové tolerance ⌖ listu (R9c b, R4O1-8): k čemu jsou připojené – id kóty / popisu, na jejíž kotvu vede odkazová
+ * čára rámečku (`výkres značka tolerance poloha … na aN`), a body odkazu v pohledu (`… v pohled horní x y` na díře).
+ */
+function posFramedAnns(views: DrawingResult["views"], anns: readonly DrawingAnnotation[]): { anns: Set<string>; at: { view: string; p: [number, number] }[] } {
+  const ids = new Set<string>();
+  const at: { view: string; p: [number, number] }[] = [];
+  for (const g of anns) {
+    if (g.type !== "gdt" || g.symbol !== "pos" || !g.leader) continue;
+    if (g.view !== "sheet") at.push({ view: g.view, p: g.leader });
+    const L = annToSheet(views, g.view, g.leader);
+    let best: { id: string; d: number } | null = null;
+    for (const a of anns) {
+      if (a.type !== "dim" && a.type !== "callout") continue;
+      let p: [number, number];
+      try {
+        p = dimAnchorDir(views, a).p;
+      } catch {
+        continue;
+      }
+      const d = Math.hypot(p[0] - L[0], p[1] - L[1]);
+      if (d < 2 && (!best || d < best.d)) best = { id: a.id, d };
+    }
+    if (best) ids.add(best.id);
+  }
+  return { anns: ids, at };
+}
+
+/** bod odkazu (souřadnice pohledu) leží na díře skupiny v pohledu podél její osy (kružnice / střed) */
+function onHoleOf(views: DrawingResult["views"], x: { view: string; p: [number, number] }, h: NonNullable<DimCompleteResult["items"][number]["holes"]>): boolean {
+  const cam = views.find((v) => v.key === x.view)?.cam;
+  if (!cam || Math.abs(cam.d[0] * h.dir[0] + cam.d[1] * h.dir[1] + cam.d[2] * h.dir[2]) < 0.999) return false;
+  return h.centers.some((c) => {
+    const q = projQ(cam, c);
+    return Math.hypot(q[0] - x.p[0], q[1] - x.p[1]) <= h.r + 0.5;
+  });
 }
 
 /**
@@ -429,6 +499,10 @@ export function keywayFunctional(doc: Pick<CadDoc, "features">, res: { brep?: Dr
   return out;
 }
 
+const fmtTolOf = (a: DrawingAnnotation): string => {
+  const t = dimTolOf(a);
+  return !t ? "" : t.tol.kind === "fit" ? t.tol.code : t.tol.kind === "sym" ? `±${fmt(t.tol.v)}` : t.tol.kind === "dev" ? `${sgn(t.tol.upper)}/${sgn(t.tol.lower)}` : `${fmt(t.tol.max)}/${fmt(t.tol.min)}`;
+};
 const sgn = (v: number) => (Math.abs(v) < 1e-9 ? "0" : `${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}`);
 
 /**

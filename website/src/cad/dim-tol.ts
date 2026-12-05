@@ -77,6 +77,48 @@ const COUNT = /^\s*(\d+)\s*[×x]\s*/;
 /** značka před hodnotou: Ø, M (závit), R, SR, SØ, □, zahloubení */
 const SYMBOL = /^\s*(?:S\s*Ø|SR|Ø|⌀|M|R|□|⌴|⌵)\s*/;
 
+/* ───────── R9b / R13 (vlna 24, kolo 6 – R4O1-2, R4O1-3): doplněk kóty tak, jak ho přečte dílna ───────── */
+
+/** desetinné oddělovače podobné čárce, které NFKC nepřevede (˒ U+02D2, ‚ U+201A, arabská čárka a oddělovače) */
+const SEP_LIKE: Readonly<Record<string, string>> = { "˒": ",", "‚": ",", "،": ",", "٫": ",", "٬": ",", "⸲": ",", "ꓹ": "," };
+/** písmena zaměnitelná s číslicí (latinka, cyrilice, řečtina, arménština): O/o → 0, l/I → 1, З/з → 3, б → 6 */
+const DIGIT_LIKE: Readonly<Record<string, string>> = { O: "0", o: "0", "О": "0", "о": "0", "Ο": "0", "ο": "0", "Օ": "0", "օ": "0", l: "1", I: "1", "ǀ": "1", "І": "1", "і": "1", "Ӏ": "1", "ӏ": "1", "ı": "1", "З": "3", "з": "3", "Ʒ": "3", "ʒ": "3", "Ȝ": "3", "ȝ": "3", "б": "6" };
+const ND = /\p{Nd}/u;
+/** hodnota desetinné číslice libovolného písma (Unicode: číslice 0–9 jsou souvislé řady po deseti) */
+function ndValue(ch: string): number {
+  let cp = ch.codePointAt(0)!;
+  let n = 0;
+  while (n < 9 && ND.test(String.fromCodePoint(cp - 1))) {
+    cp--;
+    n++;
+  }
+  return n;
+}
+
+/**
+ * Text doplňku kóty, jak ho přečte dílna: NFKC (horní / dolní indexy ⁺⁰₋₁, plnošířkové ０ → ASCII), číslice jiných písem
+ * (٠, ५ …) → 0–9, oddělovače podobné čárce (˒ ‚ ، ٫) → „,“ a slova jen z písmen zaměnitelných s číslicí a číslic („O“, „l“,
+ * „O,l“, „З“) → číslice. `look` = znaky, které na listu vypadají jako číslice / znaménko / oddělovač, ale nejsou ASCII – kóta
+ * s nimi ukazuje jinou hodnotu, než má geometrie (R13); `s` = přepis pro hledání tolerance (R9b).
+ */
+export function shopReading(s0: string): { s: string; look: string[] } {
+  const look: string[] = [];
+  let s = "";
+  for (const ch of s0) {
+    let c = SEP_LIKE[ch] ?? ch.normalize("NFKC");
+    if (!/[0-9]/.test(c) && ND.test(ch)) c = String(ndValue(ch));
+    if (c !== ch && /[0-9+\-−,.]/.test(c)) look.push(ch);
+    s += c;
+  }
+  s = s.replace(/[\p{L}\p{N}.,]+/gu, (tok) => {
+    const cs = [...tok];
+    if (!cs.some((ch) => DIGIT_LIKE[ch]) || !cs.every((ch) => DIGIT_LIKE[ch] || /[0-9.,]/.test(ch))) return tok;
+    look.push(...cs.filter((ch) => DIGIT_LIKE[ch]));
+    return cs.map((ch) => DIGIT_LIKE[ch] ?? ch).join("");
+  });
+  return { s, look };
+}
+
 /**
  * Rozbor doplňků kóty (předpona, přípona, text s „<>“ = měřená hodnota): části, které tvoří Chytré kóty a příkazy (počet „n× “,
  * značka Ø / M / R, stoupání a toleranční třída závitu „×1,5-6g“, sražení „×45°“, „ (=celkem)“ stejných roztečí, závorka pomocné
@@ -92,19 +134,24 @@ export function dimAffixes(a: DrawingAnnotation, value?: number): { tol: string[
   const thread = /^\s*\(?\s*(?:\d+\s*[×x]\s*)?M\s*$/.test(a.prefix ?? "");
   let count = 1;
   const pre = (s0: string) => {
-    let p = s0.replace(/^\s*\(\s*/, "");
+    // R4O1-3: číslice jiných písem, indexy a písmena podobná číslici („l“ + 120 = „1120“) se čtou jako číslice
+    const rd = shopReading(s0);
+    let p = rd.s.replace(/^\s*\(\s*/, "");
     const c = COUNT.exec(p);
     if (c) {
       count = Number(c[1]);
       p = p.slice(c[0].length);
     }
     p = p.replace(SYMBOL, "");
-    if (/\d/.test(p)) stray.push(s0.trim());
+    if (/\d/.test(p) || rd.look.length) stray.push(s0.trim());
   };
   const suf = (s0: string, th: boolean) => {
     // „ (=celkem)“ se hledá PŘED odebráním závorky pomocné kóty – jinak „(=30)“ ztratí „)“ a Chytrá kóta stejných roztečí
     // „2× 15 (=30)“ by byla „přepsaná“ (R13 ✗, souhra vr × Chytré kóty, kolo 4)
-    let s = s0;
+    // R4O1-2 / R4O1-3: tolerance horním / dolním indexem („ ⁺⁰˒²/₋₀˒₁“) i z písmen („ ±O,l“) je tolerance textem (R9b);
+    // znak, který na listu vypadá jako číslice a není jí, mění čtenou hodnotu (R13)
+    const rd = shopReading(s0);
+    let s = rd.s;
     const tot = new RegExp(String.raw`\s*\(=\s*(${N})\s*\)(\s*\))?\s*$`).exec(s);
     if (tot) {
       // „n× rozteč (=celkem)“: celkem musí být počet × rozteč (jinak text lže o rozměru)
@@ -116,7 +163,7 @@ export function dimAffixes(a: DrawingAnnotation, value?: number): { tol: string[
     s = s.replace(new RegExp(String.raw`[×x]\s*${N}\s*°`, "g"), " ");
     for (const m of s.matchAll(TOL_TOKEN)) tol.push(m[0].trim());
     s = s.replace(TOL_TOKEN, " ").replace(/\bmm\b/g, " ");
-    if (/\d/.test(s)) stray.push(s0.trim());
+    if (/\d/.test(s) || rd.look.length) stray.push(s0.trim());
   };
   pre(a.prefix ?? "");
   suf(a.suffix ?? "", thread);
