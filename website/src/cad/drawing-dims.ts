@@ -271,7 +271,7 @@ type Ctx = {
   seen: Set<string>;
   size: number;
   /** odložené délkové kóty (polohy a rozměry prvků): umístí se najednou od nejkratší (kratší blíž obrysu) */
-  queue: { v: PV; req: Omit<LinReq, "view">; what: string; alt?: Partial<Record<Side, { a: Vec2; b: Vec2 }>> }[];
+  queue: { v: PV; req: Omit<LinReq, "view">; what: string; alt?: Partial<Record<Side, { a: Vec2; b: Vec2 }>>; /** rozměr prvního tělesa: pomocný „(…)“, jen když ho ostatní kóty fronty určují (rozhodne flushLin – RES9-PRESAH) */ ref?: { k: number; a: number; b: number } }[];
   /** odložené popisy děr a prvků: umístí se až po délkových kótách (pevné řady mají přednost, popis si najde jiný směr) */
   calls: { req: CallReq; what: string }[];
   noRoom: number;
@@ -377,14 +377,17 @@ function lin(c: Ctx, v: PV, req: Omit<LinReq, "view">, what: string, alt?: Parti
   return null;
 }
 /** Délková kóta do fronty (bez duplicity významu) – umístí ji `flushLin` společně s ostatními, kratší blíž obrysu. */
-function linQ(c: Ctx, v: PV, req: Omit<LinReq, "view">, what: string, alt?: Partial<Record<Side, { a: Vec2; b: Vec2 }>>) {
+function linQ(c: Ctx, v: PV, req: Omit<LinReq, "view">, what: string, alt?: Partial<Record<Side, { a: Vec2; b: Vec2 }>>, ref?: { k: number; a: number; b: number }) {
   const span = req.dir === "h" ? Math.abs(req.b[0] - req.a[0]) : Math.abs(req.b[1] - req.a[1]);
   if (span < 1e-3) return;
   const m = linMeaning(v.cam, req.dir, req.a, req.b, req.prefix ?? req.text ?? "");
   if (c.seen.has(m) || c.queue.some((q) => linMeaning(q.v.cam, q.req.dir, q.req.a, q.req.b, q.req.prefix ?? q.req.text ?? "") === m)) return;
-  c.queue.push({ v, req, what, alt });
+  c.queue.push({ v, req, what, alt, ...(ref ? { ref } : {}) });
 }
 function flushLin(c: Ctx) {
+  // RES9-PRESAH (vlna 24, kolo 11): rozměr prvního tělesa je pomocný „(…)“ jen, když jeho konce spojují ostatní kóty fronty
+  // s celkovým rozměrem (výstupek desku prodlužuje); u výstupku přesahujícího desku ho nic jiného neurčí → určující kóta
+  for (const q of c.queue) if (q.ref && queuedChain(c, q.ref.k, q.ref.a, q.ref.b)) q.req = { ...q.req, prefix: "(", suffix: ")" };
   const span = (q: Ctx["queue"][number]) => (q.req.dir === "h" ? Math.abs(q.req.b[0] - q.req.a[0]) : Math.abs(q.req.b[1] - q.req.a[1])) * q.v.s;
   const list = c.queue.splice(0).sort((a, b) => span(a) - span(b));
   for (const q of list) lin(c, q.v, q.req, q.what, q.alt);
@@ -1471,8 +1474,9 @@ function circum2(a: Vec2, b: Vec2, c: Vec2): Vec2 | null {
 }
 
 /**
- * Konce `a`, `b` na ose modelu `k` spojené délkovými kótami ve frontě (bez pomocných v závorce) a celkovým rozměrem obálky
- * (ten vždy přidá prismaticDims) – rozměr mezi nimi plyne z ostatních kót (RES9-PRESAH, vlna 24 kolo 11).
+ * Konce `a`, `b` na ose modelu `k` spojené délkovými kótami ve frontě (bez pomocných v závorce a bez rozměrů prvního tělesa,
+ * o kterých se teprve rozhoduje) a celkovým rozměrem obálky (ten vždy přidá prismaticDims) – rozměr mezi nimi plyne z ostatních
+ * kót (RES9-PRESAH, vlna 24 kolo 11).
  */
 function queuedChain(c: Ctx, k: number, a: number, b: number): boolean {
   const parent = new Map<string, string>();
@@ -1486,8 +1490,8 @@ function queuedChain(c: Ctx, k: number, a: number, b: number): boolean {
     if (p !== q) parent.set(p, q);
   };
   join(c.g.bbox[0][k], c.g.bbox[1][k]);
-  for (const { v, req } of c.queue) {
-    if (req.prefix === "(") continue;
+  for (const { v, req, ref } of c.queue) {
+    if (ref || req.prefix === "(") continue;
     const ax: Vec3 = req.dir === "h" ? v.cam.x : mul(upOf(v.cam), -1);
     if (Math.abs(Math.abs(ax[k]) - 1) > 1e-6) continue;
     const at = (p: Vec2) => (req.dir === "h" ? p[0] : p[1]) * ax[k];
@@ -1509,10 +1513,7 @@ function boxDims(c: Ctx) {
   const firstSolid = feats.find((f) => !f.suppressed && (f.type === "extrude" || f.type === "box" || f.type === "revolve" || f.type === "cylinder"));
   const [blo, bhi] = c.g.bbox;
   const eps = 1e-3;
-  // RES9-PRESAH (vlna 24, kolo 11): první těleso až po ostatních prvcích – jeho rozměr je pomocný „(…)“ jen, když ho kóty
-  // ostatních prvků ve frontě spolu s celkovým rozměrem opravdu určují (výstupek desku prodlužuje); u výstupku přesahujícího
-  // desku délku desky nic jiného neurčí a musí být určující (dřív vždy „(100)“ a R8 ✗ 100 + poloha plochy X 100)
-  for (const f of [...feats.filter((x) => x !== firstSolid), ...(firstSolid ? [firstSolid] : [])]) {
+  for (const f of feats) {
     if (f.suppressed || f.type !== "box") continue;
     if (f.dirDef || f.positionRef) {
       c.skipped.push(tr("{0}: natočený kvádr kótujte ručně", f.name));
@@ -1559,8 +1560,10 @@ function boxDims(c: Ctx) {
         const vis = edges.filter((e) => onVisibleLine(v, [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]) && onVisibleLine(v, e.a) && onVisibleLine(v, e.b));
         if (!vis.length) continue;
         const alt = Object.fromEntries(vis.map((e) => [e.side, { a: e.a, b: e.b }])) as Partial<Record<Side, { a: Vec2; b: Vec2 }>>;
-        const refDim = f === firstSolid && queuedChain(c, k, lo[k], hi[k]) ? { prefix: "(", suffix: ")" } : {};
-        linQ(c, v, { key: `box:${f.id}:${"xyz"[k]}`, dir: h ? "h" : "v", a: vis[0].a, b: vis[0].b, sides: vis.map((e) => e.side), ...refDim }, f.name, alt);
+        // RES9-PRESAH (vlna 24, kolo 11): rozměr prvního tělesa je pomocný „(…)“ jen, když ho kóty ostatních prvků spolu s celkovým
+        // rozměrem opravdu určují – rozhodne flushLin nad celou frontou (dřív vždy „(100)“, i u výstupku přesahujícího desku, a R8
+        // ✗ 100 + poloha plochy X 100)
+        linQ(c, v, { key: `box:${f.id}:${"xyz"[k]}`, dir: h ? "h" : "v", a: vis[0].a, b: vis[0].b, sides: vis.map((e) => e.side) }, f.name, alt, f === firstSolid ? { k, a: lo[k], b: hi[k] } : undefined);
         // poloha: od hrany obrysu (kvádr u hrany ani souměrný polohu nepotřebuje)
         const atEdge = lo[k] <= blo[k] + eps || hi[k] >= bhi[k] - eps;
         const sym = Math.abs(lo[k] - blo[k] - (bhi[k] - hi[k])) < eps;
