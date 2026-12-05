@@ -242,13 +242,13 @@ describe("brána exportu zůstává: synteticky poškozený STEP (step-damage.ts
     expect(rel(f.vol, 24_000)).toBeLessThan(1e-5);
     expect(damageStepEdge("ISO-10303-21;\nDATA;\nENDSEC;\n")).toBeNull();
   });
-  it("vadný zápis (damagedStepKernel): model přesně platný, soubor ne → export ✗ out.reload-invalid, check=fail, nikdy „věrná kopie“; kontrola přesně step týž verdikt", { timeout: 300_000 }, async () => {
+  it("vadný zápis (damagedStepKernel): kontrola potvrdí 2 vadné plochy a export soubor nevydá", { timeout: 300_000 }, async () => {
     const { r: rep } = await run('nový díl "Kvádr P"\nkvádr 40 30 20\nexport step\nkontrola přesně step', {}, (k) => damagedStepKernel(k));
     const full = rep.full ?? "";
-    // export i kontrola přesně step: týž verdikt (jeden řádek „L3,L4 ×2“)
-    expect(full, full).toMatch(/^✗ L3,L4 ×2 out\.reload-invalid "Kvádr P": kontrola STEP: .*vadných ploch 2 z 6/m);
+    expect(full, full).toMatch(/^✗ L3 out\.reload-invalid "Kvádr P": kontrola STEP: .*vadných ploch 2 z 6.*soubor nebyl zapsán/m);
+    expect(full, full).toMatch(/^✗ L4 out\.reload-invalid "Kvádr P": kontrola STEP: .*vadných ploch 2 z 6/m);
     expect(full).not.toMatch(/→ věrná kopie modelu/);
-    expect(rep.protocol).toMatch(/check=fail/);
+    expect(rep.files).toHaveLength(0);
     expect(full).toMatch(/valid=1 vcheck=exact/);
   });
 });

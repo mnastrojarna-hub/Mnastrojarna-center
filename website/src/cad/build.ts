@@ -891,6 +891,14 @@ const CHECKPOINT_MIN_MS = 0; // stav se ukládá po každém prvku (kopie tvaru 
 const CHECKPOINT_MAX = 24;
 let chains: Chain[] = [];
 let chainClock = 0;
+
+/** Stavy v mezipaměti mají vlastní obaly OCCT pro tělesa i nástroje. */
+function disposeCheckpoint(p: Checkpoint): void {
+  p.body?.delete();
+  for (const [, shape] of p.others) shape.delete();
+  for (const [, entry] of p.tools) entry.tool.delete();
+}
+
 /** Zahodí mezipaměť stavby (testy, uvolnění paměti). */
 export function clearBuildCache() {
   chains = [];
@@ -1088,13 +1096,25 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       Object.assign(resolved.datums, cp.resolved.datums);
     }
     // řetěz, na který se navázalo, se nahradí; jinak se uvolní nejdéle nepoužitý
+    if (best) {
+      for (const p of best.points) if (p.n > bestLen) disposeCheckpoint(p);
+      best.points = []; // vlastnictví zachovaných stavů přechází do nového řetězu
+    }
     chains = chains.filter((c) => c !== best);
     chains.push(mine);
-    if (chains.length > CHAIN_MAX) chains = chains.sort((a, b) => b.used - a.used).slice(0, CHAIN_MAX);
+    if (chains.length > CHAIN_MAX) {
+      chains.sort((a, b) => b.used - a.used);
+      for (const chain of chains.splice(CHAIN_MAX)) {
+        chain.points.forEach(disposeCheckpoint);
+        chain.points = [];
+      }
+    }
   }
   /** uloží stav po `n` prvcích (kopie tvarů – původní objekty může další prvek spotřebovat) */
   const checkpoint = (n: number, ms: number) => {
     if (!mine) return;
+    const replaced = mine.points.find((p) => p.n === n);
+    if (replaced) disposeCheckpoint(replaced);
     mine.points = mine.points.filter((p) => p.n !== n);
     mine.points.push({
       n,
@@ -1113,6 +1133,7 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
       // vyřadit nejlevnější stav (jeho prvek se příště přepočítá nejrychleji); poslední stav zůstává
       const last = Math.max(...mine.points.map((p) => p.n));
       const drop = mine.points.filter((p) => p.n !== last).sort((a, b) => a.ms - b.ms)[0];
+      disposeCheckpoint(drop);
       mine.points = mine.points.filter((p) => p !== drop);
     }
   };
@@ -1544,7 +1565,11 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
   const settled = sr.metrics ? settleBodyChecks(status, { valid: sr.metrics.valid, faces: sr.metrics.faces, approx: sr.metrics.approx }, invalidLeadText()) : status;
   const res: DocResult = { ...sr, status: settled, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };
-  if (!missingBlobs(doc).length) lastDocResult = { key, res: copyDocResult(res) };
+  if (!missingBlobs(doc).length) {
+    const cached = copyDocResult(res);
+    lastDocResult?.res.body?.delete();
+    lastDocResult = { key, res: cached };
+  }
   return res;
 }
 

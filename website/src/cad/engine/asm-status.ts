@@ -20,7 +20,7 @@ import { densityConfirmed } from "../material-designation";
 import { bomPartInfo, type BomPartInfo } from "../bom-model";
 import { asmWorldBox } from "./asm-box";
 import { springCheck } from "./spring-fresh";
-import { makeAsmEnv, type AsmEnvOptions } from "./asm-env";
+import { cachedPartBuild, makeAsmEnv, type AsmEnvOptions } from "./asm-env";
 import type { KernelApi } from "./kernel";
 import { geometrySig, mateStatusState, notedResults, setMateStatus } from "./result-key";
 import type { Workspace } from "./workspace";
@@ -212,7 +212,7 @@ export const bomItemOf = (r: import("../assembly").BomRow): NonNullable<DrawingE
 export async function drawExtras(ws: Workspace, kernel: KernelApi, doc: CadDoc, o: AsmEnvOptions & { flat?: boolean } = {}): Promise<DrawingExtras> {
   if (doc.kind === "draft") return {};
   if (doc.kind !== "assembly") {
-    const r = await kernel.build(doc).catch(() => null);
+    const r = cachedPartBuild(ws, kernel, doc, o.onRestart) ?? await kernel.build(doc).catch(() => null);
     const mat = MATERIALS.find((m) => m.id === doc.material) ?? MATERIALS[0];
     // prvky, které se nepostavily (R21 – otevřený bod výstupu výkresu, kolo 6 R4O1-17)
     const failed = (await import("../drawing-openpoints")).failedFeatures(doc, r?.status);

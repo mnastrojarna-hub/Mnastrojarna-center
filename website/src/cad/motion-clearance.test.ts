@@ -11,7 +11,8 @@
 import { describe, expect, it } from "vitest";
 import { setLang } from "./i18n";
 import { clearanceTracker, moveBound, stepTravel, type ClearanceEnv, type PoseAt } from "./motion-clearance";
-import { clearanceSummaryLines } from "./clearance-report";
+import { clearanceApi, clearanceKv, clearanceSummaryLines } from "./clearance-report";
+import { motionClashSummary } from "./clash-report";
 import type { ClrDist, ClrReq, ClrRes, ClrSweep } from "./clearance-types";
 import type { MotionClashes, MotionResult, MotionStep } from "./motion";
 import type { AsmComponent, CadDoc, Placement, Vec3 } from "./types";
@@ -108,13 +109,15 @@ function fakeCollide(shapes: Record<string, Shape>) {
 }
 
 /** studie po krocích: polohy z funkce, kontrola přes `tracker.step` (jako hák v motion.ts) */
-async function study(doc: CadDoc, env: ClearanceEnv, n: number, at: (t: number) => Record<string, Placement>, o: { collisions?: boolean; clearance?: CadDoc["motion"] extends infer M ? M extends { clearance?: infer C } ? C : never : never; solver?: boolean } = {}) {
+async function study(doc: CadDoc, env: ClearanceEnv, n: number, at: (t: number) => Record<string, Placement>, o: { collisions?: boolean; clearance?: CadDoc["motion"] extends infer M ? M extends { clearance?: infer C } ? C : never : never; solver?: boolean; invalid?: number[] } = {}) {
   const motion = { motors: [], duration: 1, steps: n, ...(o.clearance ? { clearance: o.clearance } : {}) };
   const tr = clearanceTracker(doc, motion, env, { collisions: o.collisions ?? true, steps: n })!;
   const steps: MotionStep[] = [];
   for (let k = 0; k <= n; k++) {
     const t = k / n;
-    const row: MotionStep = { i: k, t, motors: [t], place: at(t), conflicts: [], clashes: env.collide ? [...(await env.collide({ ...doc, components: doc.components!.map((c) => ({ ...c, placement: at(t)[c.id] ?? c.placement })) }))] : [] };
+    const row: MotionStep = { i: k, t, motors: [t], place: at(t), conflicts: [] };
+    if (o.invalid?.includes(k)) row.status = "invalid";
+    else row.clashes = env.collide ? [...(await env.collide({ ...doc, components: doc.components!.map((c) => ({ ...c, placement: at(t)[c.id] ?? c.placement })) }))] : [];
     const poseAt: PoseAt | undefined = o.solver === false ? undefined : (tm) => ({ place: at(tm), motors: [tm], t: tm });
     await tr.step(row, steps[steps.length - 1] ?? null, poseAt);
     steps.push(row);
@@ -127,6 +130,26 @@ describe("spojitá kontrola kolizí mezi kroky (vlna 22, bod 6)", () => {
   const shapes: Record<string, Shape> = { ram: { kind: "box", lo: [0, 0, 0], hi: [200, 40, 10] }, kolik: { kind: "box", lo: [-1, -1, 0], hi: [1, 1, 20] }, nuz: { kind: "box", lo: [0, 0, 0], hi: [1, 40, 10] } };
   const doc: CadDoc = { ...emptyDoc("S6"), kind: "assembly", components: [comp("ram", pl(0)), comp("kolik", pl(100, 20, 10)), comp("nuz", pl(12, 0, 10))] } as CadDoc;
   const knife = (t: number) => ({ nuz: pl(12 + 180 * t, 0, 10) });
+
+  it.each([{ invalid: [1] }, { invalid: [0, 1, 2] }])("neřešitelné kroky $invalid nevstupují do ověření kolizí ani vůle", async ({ invalid }) => {
+    const k = fakeKernel(shapes);
+    const res = await study(doc, { clearance: k.clearance, collide: fakeCollide(shapes) }, 2, knife, { invalid, clearance: { pairs: [{ a: "kolik", b: "nuz" }], limit: 0.05 } });
+    const api = clearanceApi(res, doc);
+    expect(api.sweep).toMatchObject({ mode: "partial", poses: 3 - invalid.length, refined: 0, invalid: invalid.length });
+    expect(api.clearance).toMatchObject({ poses: 3 - invalid.length, invalidSteps: invalid });
+    expect(invalid.every((i) => api.clearance?.pairs.every((p) => p.series[i] == null))).toBe(true);
+    const result = motionClashSummary(res, doc);
+    expect(result.stats).toMatchObject({ of: 3 - invalid.length, invalid: invalid.length });
+    expect(result.lines.join(" ")).toContain("kontrola pohybu je neúplná");
+    const clear = clearanceSummaryLines(res, doc).join(" ");
+    expect(clear).toContain("Vůle nepotvrzena");
+    expect(clear).not.toContain("dodržen v celém pohybu");
+    if (invalid.length === 3) {
+      expect(api.clearance?.min).toBeNull();
+      expect(clearanceKv(res).join(" ")).not.toMatch(/\bclear\.min=/);
+      expect(result.lines.join(" ")).not.toContain("žádný průnik");
+    }
+  });
 
   it("nůž 1 mm přes kolík Ø2 mezi kroky 5 mm od sebe: diskrétně nic, spojitě kontakt mezi kroky 17 a 18", async () => {
     const k = fakeKernel(shapes);

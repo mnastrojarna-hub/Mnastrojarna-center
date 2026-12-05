@@ -30,8 +30,9 @@ const num = (s) => parseFloat(String(s).replace(/[\s  ]/g, '').replace(',', '
 const volumeOf = (status) => { const m = /(?:objem|volume) (?:Σ )?([\d\s  .,]+) cm³/.exec(status); return m ? num(m[1]) : NaN; };
 const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
 
+let b;
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 900 }, acceptDownloads: true });
   const p = await ctx.newPage();
   const errs = [];
@@ -159,7 +160,7 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
   const bomC = await p.evaluate(() => window.mncad.bom());
   const sC = await p.evaluate(() => window.mncad.script());
   fs.writeFileSync(S + 'pripravek.mncad.txt', sC);
-  ok((sC.match(/^nový díl /gm) || []).length === 2 && (sC.match(/^vložit /gm) || []).length === 4 && (sC.match(/^sestava vazba /gm) || []).length === 3 && /^pohyb motor lineární vazba 2 5\.\.15 kroky 4 čas 1$/m.test(sC) && /^výkres A3 pohledy přední,horní$/m.test(sC) && /^kótovat chytře$/m.test(sC), 'C: skript: 2 díly (Čep jednou, vložen 3×), 4× vložit, 3 vazby, pohyb, výkres dílu');
+  ok((sC.match(/^nový díl /gm) || []).length === 2 && (sC.match(/^vložit /gm) || []).length === 4 && (sC.match(/^sestava vazba /gm) || []).length === 3 && /^pohyb motor lineární vazba 2 5\.\.15 kroky 4 čas 1$/m.test(sC) && /^výkres A3 pohledy přední,horní promítání E$/m.test(sC) && /^kótovat chytře$/m.test(sC), 'C: skript: 2 díly (Čep jednou, vložen 3×), 4× vložit, 3 vazby, pohyb, výkres dílu');
   log = await run(sC.replace('nová sestava "Přípravek"', 'nová sestava "Přípravek zpět"'));
   await settle('Přípravek zpět');
   ok(!/^✗/m.test(log), 'C: skript sestavy proběhl bez ✗');
@@ -220,6 +221,9 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
   ok(!/^✗/m.test(logE2) && vE > 0 && rel(vE, vE2) < 1e-6, `D: anglický skript → stejný objem (${vE} → ${vE2} cm³)`);
 
   // ════════════ E) nálezy kontroly: dokument → skript → NOVÉ sezení → stejný model ════════════
+  // Další případy ověřují textové rozhraní a jádro. Zavřít klikané sezení s vykreslováním, než vzniknou desítky dalších kontextů.
+  await b.close();
+  b = await chromium.launch({ args: ['--disable-webgl', '--disable-webgl2'] });
   /** nové sezení s čistým úložištěm (v něm je jen prázdná záložka „Nový díl“ – jako u člověka, který skript dostal) */
   const session = async (path = '/cad') => {
     const c2 = await b.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
@@ -249,13 +253,17 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
   };
   const bad = (l) => l.split('\n').filter((x) => /^\s*✗/.test(x));
   const warn = (l) => l.split('\n').filter((x) => /^\s*[✗⚠]/.test(x));
+  const activateRoundTrip = async (session, name, log) => {
+    try { await session.activate(name); }
+    catch (cause) { throw new Error(`Dokument „${name}“ se nepodařilo aktivovat. Protokol: ${bad(log).join(' | ') || 'bez chyb'}`, { cause }); }
+  };
   /** postaví dokument (text / JSON), vrátí ho se skriptem; pak ho skript v novém sezení postaví znovu */
   const roundTrip = async (c) => {
     const A = await session(c.path || '/cad');
     let la = '';
     if (c.doc) la += await A.setDoc(c.doc);
     if (c.text) la += await A.run(c.text);
-    await A.activate(c.name);
+    await activateRoundTrip(A, c.name, la);
     const orig = await A.doc();
     const script = await A.script(c.opts);
     const volA = orig.kind === 'assembly' || orig.kind === 'draft' ? null : await A.volume();
@@ -265,7 +273,7 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
     await A.close();
     const B = await session(c.pathB || c.path || '/cad');
     const lb = await B.run(script);
-    await B.activate(c.name);
+    await activateRoundTrip(B, c.name, lb);
     const rt = await B.doc();
     const volB = rt.kind === 'assembly' || rt.kind === 'draft' ? null : await B.volume();
     const bomB = rt.kind === 'assembly' ? await B.bom() : null;
@@ -342,8 +350,9 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
   // dřívější „čas 2“ je s tímto zadáním v rozporu a příkaz by ho odmítl s vysvětlením)
   r = await roundTrip({ name: 'Závěs', text: ['nový díl "Deska"', 'kvádr 100 80 20', 'díra 10 skrz v 20 20 20', 'nový díl "Kolo"', 'válec 40 10', 'díra 10 skrz v 0 0 10', 'nová sestava "Závěs"', 'vložit "Deska" ukotvit', 'vložit "Kolo" v 20 20 20', 'sestava vazba závěs #2 F1 F3 #1 F7 F3 název "Otoč"', 'pohyb motor rotační vazba 1 0..180 kroky 6 čas 3 ot/min 10'].join('\n') });
   const mateOf = (d) => (d.mates || []).map((m) => [m.type, m.name || '', ...['a', 'b', 'c', 'd'].map((k) => (m[k] ? `${d.components.findIndex((c) => c.id === m[k].compId)}:${m[k].face}` : '-'))]);
+  const hingeStudy = (d) => d.motion && [d.motion.steps, d.motion.duration, d.motion.motors.map(({ kind, mate, from, to, speed }) => [kind, d.mates.findIndex((m) => m.id === mate), from, to, speed])];
   ok(/^sestava vazba závěs #2 F1 F3 #1 F7 F3 název "Otoč"$/m.test(r.script) && /^pohyb motor rotační vazba 1 0\.\.180 /m.test(r.script), 'E8: skript má závěs s dosedacími rovinami a motor');
-  ok(bad(r.log).length === 0 && same(mateOf(r.rt), mateOf(r.orig)) && mateOf(r.rt).length === 1 && !!r.rt.motion && r.rt.motion.motors.length === 1 && same([r.rt.motion.motors[0].kind, r.rt.motion.motors[0].from, r.rt.motion.motors[0].to, r.rt.motion.steps], [r.orig.motion.motors[0].kind, r.orig.motion.motors[0].from, r.orig.motion.motors[0].to, r.orig.motion.steps]), `E8: nové sezení – vazba ${JSON.stringify(mateOf(r.rt)[0])} a pohybová studie`);
+  ok(bad(r.log).length === 0 && same(mateOf(r.rt), mateOf(r.orig)) && mateOf(r.rt).length === 1 && same(hingeStudy(r.rt), hingeStudy(r.orig)) && same(hingeStudy(r.rt), [6, 3, [['rotary', 0, 0, 180, 10]]]), `E8: nové sezení – vazba ${JSON.stringify(mateOf(r.rt)[0])} a pohybová studie ${JSON.stringify(hingeStudy(r.rt))}`);
 
   // E9 – smazané vygenerované kóty se po přečtení nevrátí
   r = await roundTrip({ name: 'Kóty', text: ['nový díl "Kóty"', 'kvádr 120 80 20', 'díra 8 skrz v 20 20 20', 'díra 8 skrz v 100 60 20', 'výkres A3 pohledy přední,horní', 'kótovat chytře', 'výkres smazat a3 a8'].join('\n') });
@@ -369,5 +378,4 @@ const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(a), Math.abs(b));
 
   ok(dialogs.length === 0, `žádné systémové okno (${dialogs.length})`);
   ok(errs.length === 0, `žádná chyba stránky (${errs.slice(0, 2).join(' | ')})`);
-  await b.close();
-})().catch((e) => { console.log('FAIL: ' + (e && e.stack ? e.stack : e)); process.exitCode = 1; });
+})().catch((e) => { console.log('FAIL: ' + (e && e.stack ? e.stack : e)); process.exitCode = 1; }).finally(async () => { await b?.close(); });

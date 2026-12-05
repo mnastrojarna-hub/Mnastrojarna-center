@@ -30,7 +30,7 @@ import type { AsmComponent, CadDoc, ExportFormat, Feature } from "../types";
 import type { AsmEnvOptions } from "./asm-env";
 import { drawExtras, partInfo } from "./asm-status";
 import { drawingMemo, issueArgs, sheetLabel, sheetWarningCode } from "./sheet-eval";
-import type { EngineHost, FileSink } from "./host";
+import { sha256Hex, type EngineHost, type FileSink } from "./host";
 import type { KernelApi } from "./kernel";
 import type { OutFile } from "./protocol-types";
 import { projectJson } from "./project-json";
@@ -126,8 +126,7 @@ export function projectFile(d: CadDoc, name: string): Produced & { count: number
 /* ───────────────────────── 3D model a kontrola ───────────────────────── */
 
 /**
- * Poslední kontroly podle stavu dokumentu a formátu: opakovaný export nezměněného modelu (STEP má v hlavičce čas, bajty
- * se liší, těleso ne) kontrolu nepočítá znovu. Jen pár položek – nic dalšího se nedrží.
+ * Poslední kontroly podle modelu, formátu a otisku souboru. Jiný obsah musí projít kontrolou i u nezměněného modelu.
  */
 const checks = new Map<string, ExportCheck>();
 const CHECKS_MAX = 4;
@@ -140,8 +139,9 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
   const label = format === "step" ? "STEP" : "BREP";
   // záznamy exportů (`outputs`, vlna 22 D2) mění dokument po každém exportu, model ne – do klíče nepatří (jinak by se
   // kontrola nezměněného modelu nikdy nepřevzala)
-  const key = `${format}${full ? ":full" : ""}:${JSON.stringify({ ...d, name: "", outputs: undefined })}`;
-  const hit = checks.get(key);
+  const hash = globalThis.crypto?.subtle ? await sha256Hex(bytes) : null;
+  const key = hash && `${format}${full ? ":full" : ""}:${hash}:${JSON.stringify({ ...d, name: "", outputs: undefined })}`;
+  const hit = key && checks.get(key);
   if (hit) return { ...hit, line: `${hit.line}${tr(" (model od minulé kontroly beze změny)")}` };
   try {
     // `full` (přísný režim, 22c kolo 7): rychlá kontrola platnosti souboru i nad mezí ploch
@@ -149,7 +149,7 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
     // soubor bez jediné plochy = nic se nenačetlo; soubor jen s plochami / skořepinami posoudí exportCheck (✗ out.no-solid, 22c)
     if (!file.solids && !(file.freeShells > 0) && !(file.freeFaces > 0) && !(file.volume > 0)) return checkFailed(label, tr("jádro v souboru nenašlo těleso ani plochy"));
     const c = exportCheck(model, file, label, parts);
-    if (c.ok) {
+    if (key && c.ok && !c.unusable) {
       checks.delete(key);
       checks.set(key, c);
       while (checks.size > CHECKS_MAX) checks.delete(checks.keys().next().value!);
@@ -593,12 +593,17 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
     // export jako úloha s fázemi (vlna 22, bod 22h): přestavba, převod, zápis, kontrola STEP zpětným načtením; přísný běh
     // (`o.strict`) kontroluje platnost souboru bez meze ploch jako výslovný `export step` (22c kolo 7 – oponentura: dřív jen tam)
     const { runExportJob } = await import("./export-job");
-    const job = await runExportJob(d, fmt, { kernel: host.kernel, phase, write: (data) => write(`${base}.${fmt}`, OUT_MIME[fmt], data, fmt) }, { check: fmt === "step", verifyFirst: false, fullCheck: o.strict === true, ...(ms?.parts ? { parts: ms.parts } : {}) });
+    const job = await runExportJob(d, fmt, { kernel: host.kernel, phase, write: (data) => write(`${base}.${fmt}`, OUT_MIME[fmt], data, fmt) }, { check: fmt === "step", fullCheck: o.strict === true, ...(ms?.parts ? { parts: ms.parts } : {}) });
+    if (pre && pre.level === "warn") note({ code: "geom.exact-invalid", args: [d.name, pre.text] });
+    else if (pre && pre.level === "note") note({ code: "msg.note", text: pre.text, level: "note" });
+    if (!job.data) {
+      const { check: c } = job;
+      note({ code: c.code ?? "out.check-failed", text: `${c.line.replace(/^[✓⚠✗ℹ]\s*/, "")} – ${tr("soubor nebyl zapsán")}`, level: "error" });
+      return [];
+    }
     const f = job.out;
     f.modelRev = job.modelRev;
     f.phases = job.phases;
-    if (pre && pre.level === "warn") note({ code: "geom.exact-invalid", args: [d.name, pre.text] });
-    else if (pre && pre.level === "note") note({ code: "msg.note", text: pre.text, level: "note" });
     if (job.check) {
       const c = job.check;
       f.check = { ok: c.ok, text: c.line.replace(/^[✓⚠✗ℹ]\s*/, ""), ...(c.ok && c.level === "note" ? { unchecked: true } : {}) };

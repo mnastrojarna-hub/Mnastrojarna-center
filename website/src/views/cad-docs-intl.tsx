@@ -26,7 +26,7 @@ const T = {
         "**STEP and script replay.** Check the geometry read back from STEP before handing it over. `drawing title-template none` clears the current sheet’s template before restoring the title block from the script.",
         "**Live sessions.** In Share by link, choose Live. Send an editing or view-only invitation. A live invitation uses `/en/l#CODE`.",
       ],
-      draft: "The draft includes the setback value on a manufacturing drawing, blocking a STEP file with a known defect, and preserving between-step clearance values in CSV. The draft still exceeds the acceptance memory limit.",
+      updates: "The fixes add the setback value to manufacturing drawings, block STEP export when validation detects a defect, and preserve between-step clearance values in CSV. Availability depends on the deployed version.",
     },
     start: {
       h: "Getting started",
@@ -121,7 +121,7 @@ const T = {
         "**STEP und Skripte.** Prüfen Sie vor der Weitergabe die aus STEP zurückgelesene Geometrie. `zeichnung kopfvorlage keine` entfernt die Vorlage des aktiven Blatts, bevor das Skript das Schriftfeld wiederherstellt.",
         "**Live-Sitzungen.** Wählen Sie beim Teilen per Link die Option Live. Senden Sie eine Einladung zur Bearbeitung oder zur Ansicht. Live-Einladungen verwenden `/de/l#CODE`.",
       ],
-      draft: "Der Entwurf enthält die Setback-Angabe auf der Fertigungszeichnung, die Sperre fehlerhafter STEP-Dateien und die Ausgabe von Mindestabständen zwischen Bewegungsschritten in CSV. Er überschreitet derzeit die Speichergrenze der Abnahme.",
+      updates: "Die Korrekturen ergänzen den Setback-Wert auf Fertigungszeichnungen, sperren den STEP-Export bei festgestellten Fehlern und geben Mindestabstände zwischen Bewegungsschritten in CSV aus. Die Verfügbarkeit hängt von der bereitgestellten Version ab.",
     },
     start: {
       h: "Erste Schritte",
@@ -273,7 +273,7 @@ export function CadDocsIntlView({ locale }: { locale: L }) {
           <SectionHeading title={t.recent.h} />
           <Li items={t.recent.items} />
           <p className="mt-5 text-[16px] leading-relaxed text-ink-700/80">
-            {t.recent.draft}{" "}<Link href="https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163" className="font-medium text-brand underline underline-offset-2">PR #163</Link>
+            {t.recent.updates}{" "}<Link href="https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163" className="font-medium text-brand underline underline-offset-2">PR #163</Link>
           </p>
         </div>
       </section>

@@ -13,6 +13,12 @@ export type GCyl = GAxis & { r: number; t0: number; t1: number; /** vnější pl
 export type GCone = GAxis & { t0: number; t1: number; r0: number; r1: number; ext: boolean; area: number; face: number; box?: GBox };
 export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number; box?: GBox; /** toroidní drážka / výstupek (obě okrajové kružnice na stejném poloměru) – poloha podél osy se kótuje */ groove?: true };
 export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** poloměry kruhových hran (střed, poloměr) */ circles: { c: Vec3; r: number }[]; box?: GBox };
+/**
+ * Plocha mimo roviny, válce, kužele a anuloidy (sečtená v `otherArea`): druh plochy jádra (BSPLINE_SURFACE, BEZIER_SURFACE,
+ * SPHERE, …), plocha, obálka hran a poloměry kruhových hran. Kontrola kót (dim-brep.ts) z nich pozná rohový přechod zaoblení
+ * se setbackem a obecnou plochu volného tvaru (vlna 24, kolo 12 – INT3-SETBACK-LIST).
+ */
+export type GOther = { face: number; area: number; type: string; box?: GBox; /** poloměry kruhových hran plochy */ arcs: number[] };
 export type PartGeom = {
   bbox: [Vec3, Vec3];
   cyls: GCyl[];
@@ -20,6 +26,8 @@ export type PartGeom = {
   tori: GTorus[];
   planes: GPlane[];
   otherArea: number;
+  /** plochy sečtené v `otherArea` jednotlivě (vlna 24, kolo 12); starší výtah (mezipaměť, soubor) je nemá */
+  others?: GOther[];
   faces: number;
   /**
    * výtah BEZ těles pružin kreslených zjednodušeně vedle jiného materiálu (názvy vynechaných těles; `bbox` = obálka dílu bez
@@ -110,7 +118,19 @@ export function partGeom(shape: r.Shape3D): PartGeom {
 
 function partGeomRaw(shape: r.Shape3D): PartGeom {
   const bb = shape.boundingBox.bounds as [Vec3, Vec3];
-  const out: PartGeom = { bbox: [bb[0], bb[1]], cyls: [], cones: [], tori: [], planes: [], otherArea: 0, faces: 0 };
+  const out: PartGeom = { bbox: [bb[0], bb[1]], cyls: [], cones: [], tori: [], planes: [], otherArea: 0, others: [], faces: 0 };
+  // plocha mimo rozpoznané druhy: do `otherArea` a jednotlivě do `others` (druh, obálka hran, poloměry kruhových hran)
+  const other = (f: r.Face, index: number, area: number, type: string) => {
+    out.otherArea += area;
+    let info: { pts: Vec3[]; circles: { r: number }[] } = { pts: [], circles: [] };
+    try {
+      info = edgeInfo(f);
+    } catch {
+      /* hrany bez geometrie */
+    }
+    const box = boxOf(info.pts);
+    out.others!.push({ face: index, area, type, ...(box ? { box } : {}), arcs: info.circles.map((c) => c.r) });
+  };
   let faces: r.Face[] = [];
   try {
     faces = shape.faces;
@@ -129,7 +149,7 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
     try {
       type = f.geomType as string;
     } catch {
-      out.otherArea += area;
+      other(f, index, area, "");
       return;
     }
     try {
@@ -139,7 +159,7 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
         return;
       }
       if (type !== "CYLINDRE" && type !== "CONE" && type !== "TORUS") {
-        out.otherArea += area;
+        other(f, index, area, type);
         return;
       }
       const { pts, circles } = edgeInfo(f);
@@ -167,13 +187,13 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
       // osa podle největší kruhové hrany (švová kružnice anuloidu má jinou osu); souosé hrany s ní
       const ref = circles.reduce<(typeof circles)[number] | null>((m, q) => (!m || q.r > m.r ? q : m), null);
       if (!ref) {
-        out.otherArea += area;
+        other(f, index, area, type);
         return;
       }
       const ax = normAxis(ref.c, ref.n);
       const tr = circles.filter((q) => Math.abs(Math.abs(dot(q.n, ax.dir)) - 1) < 1e-6).map((q) => ({ t: dot(sub(q.c, ax.p), ax.dir), r: q.r, off: len(radialOf(ax, q.c)) })).filter((q) => q.off <= 1e-3 * (1 + q.r));
       if (tr.length < 2) {
-        out.otherArea += area;
+        other(f, index, area, type);
         return;
       }
       tr.sort((a, b) => a.t - b.t);
@@ -203,7 +223,7 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
         out.tori.push({ ...ax, t: best.t, R: best.r, r: rr, area, face: index, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
       }
     } catch {
-      out.otherArea += area;
+      other(f, index, area, type);
     }
   });
   return out;

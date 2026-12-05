@@ -1595,7 +1595,8 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                 >
                   <TolCheckBlock views={out?.views ?? []} ann={ann} opts={opts} />
                   <DimRulesBlock
-                    views={out?.views ?? []}
+                    doc={doc}
+                    out={out}
                     ann={ann}
                     opts={opts}
                     onAux={(id, aux) => {

@@ -69,9 +69,9 @@ for (const [lang, file] of Object.entries(CHEAT_FILES)) {
 // Návod pro AI agenty + úplné schéma (TypeScript typy přímo ze zdrojového kódu – vždy platné); tahák hned za úvodní odkaz
 const guideSrc = (await import(new URL("../src/cad/agent-guide.ts", import.meta.url).href)).AGENT_GUIDE;
 const preview = [
-  "## Změny v návrhu PR #163",
+  "## Opravy z PR #163",
   "",
-  "Následující chování je ve zkušební větvi `codex/w24-dokonceni`. Pro běh v produkci ověřte nasazenou verzi. [PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)",
+  "Následující opravy obsahuje větev `codex/w24-dokonceni`. Jejich dostupnost závisí na nasazené verzi. [PR #163](https://github.com/mnastrojarna-hub/Mnastrojarna-center/pull/163)",
   "",
   "- **Výrobní list.** Chytré kóty a `výkres dokótovat` uvádějí setback, například `12× R3, setback 6`. Plocha volného tvaru bez určení se zapíše mezi otevřené body R21. Určete tvar kótami na listu nebo poznámkou `výkres poznámka \"Tvar dle 3D modelu\"` (`drawing note \"Shape per 3D model\"` / `zeichnung notiz \"Form nach 3D-Modell\"`). Zpětné čtení DXF respektuje měřítko kót.",
   "- **STEP.** Při zjištěné vadě ověřovaný export skončí před zápisem i bez přísného režimu. Při chybě `out.reload-invalid` nebo `geom.exact-invalid` opravte příčinu a kontrolu zopakujte.",

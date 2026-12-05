@@ -184,7 +184,7 @@ Trvá-li výpočet déle než vteřinu, objeví se u spodního okraje ukazatel �
 
 Běhy a čekání na dokončení. Textové příkazy (konzole, automatizace) i exporty běží jeden po druhém ve frontě; každý běh má číslo (r12) a stav čeká – počítá – dokončeno – zrušeno – chyba. Konzole ukazuje stav běhu, během běhu nikdy neukáže starý protokol (předchozí je jen sbalený pod nadpisem Předchozí běh) a tlačítkem Zrušit běh běh zastaví i po zavření a novém otevření konzole. Uložit, Export a Sdílet pracují s dokončeným stavem: hodnota napsaná do pole (i bez opuštění pole) a rozpracovaná změna výkresu se nejdřív zapíšou do svého dokumentu, a běží-li výpočet, objeví se „Čekám na dokončení výpočtu…“ s tlačítkem Zrušit. Uložený soubor .mncad nese revizi modelu (r·a1b2c3).
 
-Export 3D jako úloha. Po volbě Soubor → Export 3D se nejdřív zeptá na místo uložení, pak úloha ve frontě projde fázemi přestavba modelu → převod → kontrola zpětným načtením (STEP, BREP) → zápis souboru. Malý seznam Exporty vpravo dole ukazuje fázi a čas běhu a po konci stav, soubor, velikost, výsledek kontroly a revizi modelu – zůstane, dokud ho nezavřete. Export jde zrušit; soubor, který už založil dialog „Uložit jako“, se po zrušení odstraní (kde to prohlížeč neumí, seznam napíše „soubor nebyl zapsán (0 B)“).
+Export 3D jako úloha. Po volbě Soubor → Export 3D se nejdřív zeptá na místo uložení, pak úloha ve frontě projde fázemi přestavba modelu → převod → kontrola zpětným načtením (STEP, BREP) → zápis souboru. Malý seznam Exporty vpravo dole ukazuje fázi a čas běhu a po konci stav, soubor, velikost, výsledek kontroly a revizi modelu – zůstane, dokud ho nezavřete. Pokud zpětná kontrola zjistí neplatný STEP nebo BREP, úloha skončí chybou a data nevydá. Po zrušení exportu zůstane existující soubor vybraný v dialogu zachovaný.
 
 ### Paleta příkazů
 
@@ -1473,7 +1473,7 @@ Známá omezení: setback zaoblení je přesné jen u rohů z rovinných ploch a
 - STEP a sestavy: přesnější zápis rotačních ploch a hran zvyšuje platnost STEP po načtení. Soukolí s uložením je připravené pro rotační motor. Automatické zjemnění kontroluje kolize mezi kroky a výsledek uvádí rozsah potvrzené kontroly. Konfliktní vazba se při otevření sestavy hlásí s důvodem.
 - Skripty a sdílení: výkres se přehraje se svou hlavičkou i při odlišném nastavení příjemce. Sdílet odkazem → Živě otevře společnou relaci s pozvánkami k úpravám a k nahlížení.
 
-> V návrhu PR #163: hodnota setbacku na výrobním listu, blokování souboru při zjištěné vadě STEP i v běžném režimu a opravy údajů o vůli mezi kroky v CSV. Návrh čeká na splnění paměťové rezervy přejímky.
+> Opravy z PR #163: hodnota setbacku na výrobním listu, blokování souboru při zjištěné vadě STEP i v běžném režimu a opravy údajů o vůli mezi kroky v CSV. Dostupnost těchto oprav závisí na nasazené verzi.
 
 | Vlna | Obsah |
 | --- | --- |
