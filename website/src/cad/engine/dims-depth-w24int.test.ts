@@ -53,7 +53,8 @@ describe("R8 – hloubka odebrání ↧ u kapsy určuje polohu dna (engine + já
     expect(txt).toMatch(/horní: .*↧8/);
     expect(checkLine(r)).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/);
     // dno kapsy je položka kontroly (z tělesa) – splněná popisem ↧8, ne chybějící
-    expect(txt).toMatch(/→ \d+\. poloha plochy F\d+ – Z 12 \(výsledné těleso\)/);
+    // kolo 7 (z8): položka dna jmenuje kapsu a její hloubku – „(dno Vysunutí 1 – hloubka 8)“
+    expect(txt).toMatch(/→ \d+\. poloha plochy F\d+ – Z 12 \(dno Vysunutí 1 – hloubka 8\) \(výsledné těleso\)/);
     expect(txt).not.toMatch(/chybí: [^\n]*Z 12/);
     expect(codes(r, "drawing.dims-incomplete")).toEqual([]);
     expect(pdfs(host.files)).toHaveLength(1);
