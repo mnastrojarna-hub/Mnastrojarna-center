@@ -728,7 +728,7 @@ export async function runMotion(
     // pružiny: délka sleduje vzdálenost dosedacích ploch v poloze kroku (kolize pak s pružinou v této délce)
     if (hasSprings) row.springs = springSteps(poseDoc(doc, place), g);
     let collideMs = 0;
-    if (study.collisions && opts.collide) {
+    if (row.status !== "invalid" && study.collisions && opts.collide) {
       const tc = now();
       const clashes = await opts.collide(poseDoc(doc, place, row.springs));
       collideMs = now() - tc;

@@ -8,7 +8,7 @@
 import type { DrawingOptions, DrawingResult, PlacedView } from "./drawing";
 import type { AuxViewOpt } from "./drawing-views";
 import { nextViewLetter } from "./drawing-views-agent";
-import { agentToView, makeManualDim, viewToAgent } from "./drawing-marks";
+import { agentToView, makeManualDim, patchAnn, viewToAgent } from "./drawing-marks";
 import { DIM_CHAIN_KEY, DIMS_INCOMPLETE_KEY, type DrawingIssue } from "./drawing-issues";
 import { isAuxDim } from "./dim-tol";
 import { checkSheet, dimsIncomplete, isMissing, itemText, missingItems, projQ, suggestDim, torusSuggestions, upOf, viewName, type DimCompleteResult, type DimReq, type DimSuggestion } from "./dim-complete";
@@ -52,6 +52,21 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
   const hid = hiddenDims(res.views, anns);
   if (hid.length) r.hidden = hid;
   return r;
+}
+
+/** Ověření jedné navržené pomocné kóty bez přepočtu geometrie listu. */
+export function dimAuxGuard(doc: CadDoc, res: DrawingResult, anns: readonly DrawingAnnotation[], o: Partial<DrawingOptions>, baseline?: DimCompleteResult | null): (a: DrawingAnnotation) => boolean {
+  let required: Set<string> | undefined;
+  let centers: number | undefined;
+  return (a) => {
+    const aux = patchAnn(a, { aux: true });
+    const next = anns.map((item) => (item === a ? aux : item));
+    required ??= new Set((baseline === undefined ? sheetDimCheck(doc, res, anns, o) : baseline)?.items.filter((q) => !isMissing(q)).map((q) => q.id));
+    const candidate = sheetDimCheck(doc, res, next, o);
+    if (candidate?.items.some((q) => isMissing(q) && required!.has(q.id))) return false;
+    centers ??= centerCheck(res.views, anns, o).ok;
+    return centerCheck(res.views, next, o).ok >= centers;
+  };
 }
 
 /**

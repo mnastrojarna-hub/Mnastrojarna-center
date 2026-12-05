@@ -60,13 +60,23 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   const full = (t) => p.evaluate((t) => window.mncad.run(t, { protocol: 'full' }), t).then(String);
   const idle = () => p.evaluate(() => window.mncad.idle());
   // export myší: Soubor → STEP AP214; úloha = NOVÝ prvek seznamu exportů (data-export-job), soubor = stažený soubor
-  const menuStep = async () => {
+  const menuStep = async (blocked = false) => {
     const before = await p.evaluate(() => [...new Set([...window.mncad.exports().map((x) => x.id), ...[...document.querySelectorAll('[data-export-job]')].map((e) => e.getAttribute('data-export-job'))])]);
     await p.getByRole('button', { name: 'Soubor', exact: true }).click();
     await p.waitForTimeout(400);
-    const [d] = await Promise.all([p.waitForEvent('download', { timeout: 300000 }), p.getByRole('button', { name: /STEP AP214 \(\.step\)/ }).first().click()]);
-    const h = await p.waitForFunction((before) => [...document.querySelectorAll('[data-export-job][data-export-state="done"]')].find((e) => !before.includes(e.getAttribute('data-export-job'))), before, { timeout: 300000 });
+    const button = p.getByRole('button', { name: /STEP AP214 \(\.step\)/ }).first();
+    const downloads = [];
+    const onDownload = (d) => downloads.push(d);
+    if (blocked) p.on('download', onDownload);
+    const [d] = await Promise.all([blocked ? Promise.resolve(null) : p.waitForEvent('download', { timeout: 300000 }), button.click()]);
+    const h = await p.waitForFunction((before) => [...document.querySelectorAll('[data-export-job]:is([data-export-state="done"], [data-export-state="error"])')].find((e) => !before.includes(e.getAttribute('data-export-job'))), before, { timeout: 300000 });
     const check = await h.evaluate((e) => e.getAttribute('data-export-check'));
+    if (blocked) {
+      const failure = await p.waitForFunction(() => window.mncad.getDocument().exportFailures?.find((r) => r.phase === 'verify'));
+      const text = await failure.evaluate((r) => r.error);
+      p.off('download', onDownload);
+      return { check, text, ok: false, downloads: downloads.length };
+    }
     const rec = await p.evaluate(() => ((window.mncad.getDocument().outputs || []).slice(-1)[0] || {}).job || null);
     const bytes = fs.readFileSync(await d.path());
     fs.writeFileSync(S + d.suggestedFilename(), bytes);
@@ -107,8 +117,8 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   fs.writeFileSync(S + 'kvadr-poskozeny.step', DMG || '');
   const rd = await reopen('kvadr-poskozeny.step', Buffer.from(DMG || '', 'utf8'));
   ok(rd.valid === '0' && rd.vcheck === 'exact' && rd.bad === 2, `brána: poškozený soubor otevřen → kontrola přesně NEPLATNÉ, 2 vadné plochy (${rd.line.slice(0, 200)})`);
-  const gd = await menuStep();
-  ok(gd.check === 'fail' && gd.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gd.text) && badOf(gd.text) === '2/6' && !/věrná kopie/.test(gd.text), `brána: Soubor → STEP poškozeného souboru → úloha „fail“, ✗ (${badOf(gd.text)}), nikdy „věrná kopie“ (${gd.text.slice(0, 200)})`);
+  const gd = await menuStep(true);
+  ok(gd.check === 'fail' && gd.ok === false && gd.downloads === 0 && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gd.text) && badOf(gd.text) === '2/6' && !/věrná kopie/.test(gd.text), `brána: Soubor → STEP poškozeného souboru → úloha „fail“, ✗ (${badOf(gd.text)}), nikdy „věrná kopie“ (${gd.text.slice(0, 200)})`);
   await p.screenshot({ path: S + 'xa-brana-poskozeny.png' });
 
   ok(errs.length === 0, `bez chyb stránky (${JSON.stringify(errs.slice(0, 3))})`);

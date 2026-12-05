@@ -204,7 +204,10 @@ const loadFlange = async (page) => {
 };
 const dlgOf = (page) => page.locator('div.fixed.z-\\[70\\]');
 /** sdílený dokument otevřený (pruh „Sdílený dokument“) – čeká na odvození klíče, stažení a otevření */
-const sharedOpen = (page, ms = 180000) => page.locator('[role=status]').first().waitFor({ timeout: ms }).then(() => true, () => false);
+const sharedBanner = (page) => page.getByRole('status').filter({
+  has: page.getByText(/^(Sdílený dokument|Shared document|Geteiltes Dokument)$/),
+});
+const sharedOpen = (page, ms = 180000) => sharedBanner(page).waitFor({ timeout: ms }).then(() => true, () => false);
 /** co stránka během načítání ukázala: hlášení o otevírání, úvodní obrazovku */
 const WATCH = () => {
   window.__mn = { opening: false, start: false };
@@ -265,8 +268,12 @@ let prod = null;
     ok([301, 308].includes(res.status) && res.headers.get('location') === to, `next start: ${from} → ${res.status} ${res.headers.get('location')}`);
   }
 
-  // (bez automatického přepisu http → https v prohlížeči: přepnutí na https má zařídit stránka sama)
-  const b = (browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable'], proxy: { server: prod.proxy } }));
+  // Zkouška odkazů ověřuje načtený model přes jádro. Bez WebGL se při otevírání desítek karet nehromadí kontexty GPU.
+  // Přepnutí HTTP na HTTPS má zařídit sama stránka.
+  const b = (browser = await chromium.launch({
+    args: ['--disable-webgl', '--disable-features=HttpsUpgrades,HttpsFirstBalancedModeAutoEnable'],
+    proxy: { server: prod.proxy },
+  }));
   const newCtx = async () => {
     const c = await b.newContext({ viewport: { width: 1400, height: 850 }, ignoreHTTPSErrors: true });
     await c.addInitScript(WATCH);
@@ -571,21 +578,22 @@ let prod = null;
   await wf.press('Enter');
   ok(await sharedOpen(w) && (await w.evaluate(() => window.mncad.getDocument().name)) === 'Příruba DN50', 'kód zadaný z nabídky Soubor dokument otevře');
   await w.close();
-  // vypnutá úvodní obrazovka (Nastavení): nová karta na …/s
-  const off = await ctx4.newPage();
+  await ctx4.close();
+  // V nové relaci nejdřív vypneme úvodní obrazovku a v další kartě ověříme uloženou volbu.
+  const offContext = await newCtx();
+  const off = await offContext.newPage();
   await off.goto(WWW + '/cad/', { waitUntil: 'networkidle', timeout: 240000 });
-  const cb = off.getByLabel(/Nezobrazovat při spuštění/);
-  if (await cb.isVisible({ timeout: 8000 }).catch(() => false)) await cb.check();
+  await off.getByRole('checkbox', { name: /Nezobrazovat při spuštění/ }).check({ timeout: 60000 });
   await ready(off);
   await off.close();
-  const off2 = await ctx4.newPage();
+  const off2 = await offContext.newPage();
   await off2.goto(WWW + '/cad/', { waitUntil: 'networkidle', timeout: 240000 });
   await coreReady(off2);
   const startOff = !(await off2.getByText('Pokračovat v práci').isVisible({ timeout: 3000 }).catch(() => false));
   await off2.goto(APEX + '/s', { waitUntil: 'networkidle', timeout: 240000 });
   ok(startOff && await off2.getByLabel('Kód sdíleného dokumentu').waitFor({ timeout: 60000 }).then(() => true, () => false), 'vypnutá úvodní obrazovka: …/s přesto zobrazí dialog pro kód');
   await off2.close();
-  await ctx4.close();
+  await offContext.close();
 
   const h = await ctx3.newPage();
   await h.goto(WWW + '/cad/', { waitUntil: 'networkidle', timeout: 240000 });
@@ -695,7 +703,7 @@ let prod = null;
   await er.goto(apiEn.url, { waitUntil: 'commit', timeout: 240000 });
   const eo = await sharedOpen(er);
   ok(eo && eh.length === 2 && eh[1] === `301 ${WWW}/en/s → /en/cad/?kod=1` && /\/en\/cad\/?$/.test(er.url()), `EN: ${eh.join('  |  ')} → ${er.url()}`);
-  ok(/Shared document/.test(await er.locator('[role=status]').first().innerText().catch(() => '')) && (await er.evaluate(() => window.mncad.getDocument().name)) === 'Plate', 'EN: příjemci se otevře anglické rozhraní se sdíleným dílem');
+  ok(/Shared document/.test(await sharedBanner(er).innerText().catch(() => '')) && (await er.evaluate(() => window.mncad.getDocument().name)) === 'Plate', 'EN: příjemci se otevře anglické rozhraní se sdíleným dílem');
   await er.close();
   }
 

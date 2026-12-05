@@ -8,8 +8,7 @@
  *   write   – zápis souboru / stažení / předání dat volajícímu
  *
  * Mezi fázemi se kontroluje zrušení (`signal`) – zrušený export nic nezapíše (výjimka `CadCancelled`, stejná jako po tlačítku
- * Zrušit u výpočtu v jádře). Uklidit cíl, který už existuje (prázdný soubor z dialogu „Uložit jako“ File System Access API),
- * je věc volajícího (`components/cad/export-run.ts`).
+ * Zrušit u výpočtu v jádře). Cíl z dialogu může být existující soubor a zůstává nedotčený.
  *
  * Výsledek nese revizi modelu (`modelRev`, engine/result-key.ts), ze které soubor vznikl, a časy fází.
  */
@@ -31,16 +30,12 @@ export type ExportFormat3d = Exclude<Export3dFormat, "mncad">;
 
 export type ExportJobDeps<T> = {
   kernel: Pick<KernelApi, "check" | "exportFile" | "exportStats">;
+  /** Zápis dat po kontrole (soubor CLI, stažení, FS Access, base64 volajícímu). */
+  write: (data: Uint8Array) => Promise<T>;
   /**
-   * zápis dat (soubor CLI, stažení, FS Access, base64 volajícímu); `check` = výsledek kontroly zpětným načtením, když
-   * proběhla před zápisem (`verifyFirst`) – volající podle něj smí soubor nezapsat (přísný režim, 22c kolo 6)
+   * Dodatečné zadržení zápisu po kontrole (např. nález, který zastaví přísný režim).
    */
-  write: (data: Uint8Array, check?: ExportCheck) => Promise<T>;
-  /**
-   * zadržení zápisu po kontrole (jen `verifyFirst`): vrátí-li `{ out }`, soubor se nezapíše a fáze „zápis“ se nehlásí
-   * (přísný režim, jehož nález kontroly zastaví běh – průběh CLI / hostitele dřív ukázal zápis souboru, který nevznikl)
-   */
-  hold?: (check: ExportCheck) => { out: T } | null;
+  hold?: (check: ExportCheck) => boolean;
   /** začátek fáze (průběh pro tracker / `--progress`) */
   phase?: (p: ExportPhase) => void;
   signal?: AbortSignal;
@@ -51,8 +46,6 @@ export type ExportJobOptions = {
   check?: boolean;
   /** přestavba modelu jako samostatná fáze (výchozí: díl ano, sestava ne – sestava se skládá při převodu) */
   rebuild?: boolean;
-  /** zápis až po kontrole (výchozí) – false = zapsat hned po převodu a kontrolovat potom (pořadí řádků protokolu textu) */
-  verifyFirst?: boolean;
   /** rychlá kontrola platnosti souboru i nad mezí ploch (`EXPORT_VALID_FACES`) – přísný režim (22c kolo 7) */
   fullCheck?: boolean;
   /** komponenty sestavy bez tělesa / s volnými plochami – jména do hlášky kontroly (vlna 22, bod 22c – solid-check.ts) */
@@ -62,13 +55,10 @@ export type ExportJobOptions = {
 export type ExportJobResult<T> = {
   /** exportovaný dokument (stav v okamžiku startu úlohy) – záznam exportu nese jeho revizi, ne revizi dokumentu po konci */
   doc: CadDoc;
-  data: Uint8Array;
-  out: T;
-  check?: ExportCheck;
   /** revize modelu, ze které soubor vznikl (`r·a1b2c3`) */
   modelRev: string;
   phases: { phase: ExportPhase; ms: number }[];
-};
+} & ({ data: Uint8Array; out: T; check?: ExportCheck } | { data: null; out: null; check: ExportCheck });
 
 /** revize modelu exportu: stejný výpočet jako uložený .mncad (data importů vložená – prohlížeč i CLI dají totéž) */
 export const exportModelRev = (doc: CadDoc): string => modelRev(embedBlobs(doc) as unknown as CadDoc);
@@ -151,28 +141,18 @@ export async function runExportJob<T>(doc: CadDoc, format: ExportFormat3d, deps:
     throw convertError(e, doc, format, built);
   });
   const data = format === "step" ? stampStepRev(raw, rev) : raw;
-  const wantCheck = o.check !== false && verifiable(format);
   let check: ExportCheck | undefined;
-  let out: T;
-  if (o.verifyFirst === false) {
-    step("write");
-    out = await deps.write(data);
-    if (wantCheck) {
-      step("verify");
-      check = await verifyExport(deps.kernel, doc, data, format as "step" | "brep", o.parts, o.fullCheck === true);
-    }
-  } else {
-    if (wantCheck) {
-      step("verify");
-      check = await verifyExport(deps.kernel, doc, data, format as "step" | "brep", o.parts, o.fullCheck === true);
-    }
-    const held = check && deps.hold ? deps.hold(check) : null;
-    if (held) out = held.out;
-    else {
-      step("write");
-      out = await deps.write(data, check);
+  if (o.check !== false && verifiable(format)) {
+    step("verify");
+    check = await verifyExport(deps.kernel, doc, data, format, o.parts, o.fullCheck === true);
+    if (deps.signal?.aborted) throw new CadCancelled();
+    if (check.unusable || deps.hold?.(check)) {
+      close();
+      return { doc, data: null, out: null, check, modelRev: rev, phases };
     }
   }
+  step("write");
+  const out = await deps.write(data);
   close();
   return { doc, data, out, ...(check ? { check } : {}), modelRev: rev, phases };
   }
