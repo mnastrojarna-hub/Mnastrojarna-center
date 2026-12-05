@@ -4,13 +4,15 @@
 > `nápověda tahák` (EN `help cheatsheet`, DE `hilfe spickzettel`), v CLI `mncad help cheat`. **Hledání v tomto návodu,
 > v tabulce příkazů a v příručce:** `nápověda hledat záložky` (EN `help search tabs`, DE `hilfe suchen registerkarten`;
 > také `nápověda <slova>`), v CLI `mncad help search <slova>` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
+>
+> **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
 
 ## Tahák pro AI agenty – Mnástrojárna CAD
 
-Celý návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · hledání: `nápověda hledat záložky` · pole prvku: `prvek nápověda díra`
+Režim a hlášení: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 Bez prohlížeče: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · v prohlížeči `await window.mncad.run(text)`
 Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
-Příkazy taháku jdou za sebou jako jeden skript (deska → čep → sestava → výkres); za „Jinde:“ jsou samostatné ukázky.
+Příkazy spusť jako jeden skript. Úseky „Jinde:“ jsou samostatné příklady.
 
 ### Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
@@ -3504,6 +3506,8 @@ Selhaný prvek dílu upravovaného v kontextu sestavy je jeden ✗ `feature.fail
 **Listy výkresu v protokolu:** každý list, který běh měnil, se na konci běhu spočítá v konečném stavu – varování listu
 (řez mimo těleso ✗, pohledy se nevejdou ⚠ …) jsou v protokolu i bez exportu a v konzoli prohlížeče stejně jako v CLI;
 `výkres stav` je kóduje na svém řádku. Export PDF téhož listu ho nepočítá znovu (paměť výsledků listu).
+
+Při uživatelské přejímce ponech přísné kontroly zapnuté bez výjimek. Následující volby popisují chování nástroje při vývoji a diagnostice.
 
 **Přísný režim** – `přísně` (od toho řádku), `přísně vyp`, `přísně kromě kód,kód` (výjimky, i předpona `hole.`); v CLI
 `--strict` / `--strict=kromě kód,…` (i předpona `--strict=hole.`), v HTTP `strict: true`. O zastavení rozhoduje **řádek

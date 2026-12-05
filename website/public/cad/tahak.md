@@ -1,9 +1,9 @@
 # Tahák pro AI agenty – Mnástrojárna CAD
 
-Celý návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · hledání: `nápověda hledat záložky` · pole prvku: `prvek nápověda díra`
+Režim a hlášení: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 Bez prohlížeče: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · v prohlížeči `await window.mncad.run(text)`
 Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
-Příkazy taháku jdou za sebou jako jeden skript (deska → čep → sestava → výkres); za „Jinde:“ jsou samostatné ukázky.
+Příkazy spusť jako jeden skript. Úseky „Jinde:“ jsou samostatné příklady.
 
 ## Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`

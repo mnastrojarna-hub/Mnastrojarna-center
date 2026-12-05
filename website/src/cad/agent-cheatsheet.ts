@@ -14,10 +14,10 @@ export type CheatLang = "cs" | "en" | "de";
 
 const CS = `# Tahák pro AI agenty – Mnástrojárna CAD
 
-Celý návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · hledání: \`nápověda hledat záložky\` · pole prvku: \`prvek nápověda díra\`
+Režim a hlášení: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
 Bez prohlížeče: \`mncad run skript.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; Node 22, /cad/cli/) · v prohlížeči \`await window.mncad.run(text)\`
 Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, \`#\` komentář, řádky a JSON lze míchat.
-Příkazy taháku jdou za sebou jako jeden skript (deska → čep → sestava → výkres); za „Jinde:“ jsou samostatné ukázky.
+Příkazy spusť jako jeden skript. Úseky „Jinde:“ jsou samostatné příklady.
 
 ## Dokumenty a záložky
 \`nový díl "Deska"\` · \`nová sestava "Nástroj"\` · \`záložky\` · \`záložka "Deska"\` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: \`zavřít záložku\`
@@ -60,10 +60,10 @@ Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`předloha "z.dwg"\` · \`p
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
 
-Full guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · search: \`help search tabs\` · feature fields: \`feature help hole\`
+Policy and reports: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`help search tabs\` · \`feature help hole\`
 Without a browser: \`mncad run script.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; Node 22, /cad/cli/) · in a browser \`await window.mncad.run(text)\`
 Log MNCAD/1: ✗ error · ⚠ warning · ℹ note · = listing · D document · F file · O link. mm and °, Z up, \`#\` comment, lines and JSON can be mixed.
-The commands of this sheet run one after another as one script (plate → pin → assembly → drawing); after “Elsewhere:” come independent samples.
+Run the commands as one script. “Elsewhere:” marks independent examples.
 
 ## Documents and tabs
 \`new part "Plate"\` · \`new assembly "Tool"\` · \`tabs\` · \`tab "Plate"\` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only (inserting again = another instance). Elsewhere: \`close tab\`
@@ -106,10 +106,10 @@ Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`reference "c.dwg"\` · 
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
 
-Ganze Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · Suche: \`hilfe suchen registerkarten\` · Feature-Felder: \`element hilfe bohrung\`
+Regeln und Meldungen: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
 Ohne Browser: \`mncad run skript.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; Node 22, /cad/cli/) · im Browser \`await window.mncad.run(text)\`
 Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D Dokument · F Datei · O Link. mm und °, Z oben, \`#\` Kommentar, Zeilen und JSON mischbar.
-Die Befehle laufen nacheinander als ein Skript (Platte → Stift → Baugruppe → Zeichnung); nach „Sonst:“ Einzelbeispiele.
+Starte die Befehle als ein Skript. „Sonst:“ markiert Einzelbeispiele.
 
 ## Dokumente und Registerkarten
 \`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: \`registerkarte schließen\`
