@@ -13,8 +13,10 @@
 //  6) etapa G2 (22a, 22d): ⚠ thread.tip-tangent / thread.no-reach místo ✓ (prohlížeč = CLI), „m18 x 1,5 … šroubovice“,
 //     kontrola přesně (Geometrie „· přesná kontrola“, D vcheck=exact), formulář Závit (Provedení, ⚠ ISO 261), čip platnosti
 //  6d) 22d fáze 2: formulář Tažení po šroubovici – čísla z katalogu živě (data-ext-derived)
-//  7c) 22a fáze 2: STEP zaobleného kužele (vlna 24 kolo 4 x3a – setback na všech hranách už projde; do x2 závit šroubovicí)
-//      → ✗ out.reload-invalid (text = CLI, lišta exportu z menu), nikdy „věrná kopie“
+//  7c) 22a fáze 2: STEP, který po načtení přesnou kontrolou neprojde → ✗ out.reload-invalid (text = CLI, lišta exportu z menu),
+//      nikdy „věrná kopie“. Vlna 24 kolo 8 (xa): vzorek je synteticky poškozený STEP (e2e/lib/step-damage.cjs – jedna hrana
+//      kvádru záměrně mimo plochy), otevřený a znovu exportovaný; dřív skutečné díly, které zápis STEP postupně opravil
+//      (závit šroubovicí do x2, setback do x3a, zaoblený kužel do kola 8 xa)
 //  7) etapa G3 (22c): objemový export bez tělesa – text v prohlížeči = CLI (✗ out.no-solid, nikdy „věrná kopie“ bez tělesa),
 //     export z menu Soubor ▸ STEP / STL ukáže tutéž hlášku ([data-export-check] error / warn / ok), panel „Objem –“
 // Spuštění: E2E_BASE=http://localhost:3532 node e2e/cad-w22-g.e2e.cjs <složka pro výstupy>
@@ -22,6 +24,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { damageStepEdge } = require('./lib/step-damage.cjs');
 const S = (process.argv[2] || '/tmp/e2e-w22-g').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
@@ -352,24 +355,42 @@ const start = async (p, url) => {
     await g.waitForTimeout(1500);
     const go = await menuExport(/STEP AP214 \(\.step\)/);
     ok(go.level === 'ok' && /věrná kopie modelu/.test(go.text) && /těles: 1/.test(go.text), '7b: GUI export STEP platného tělesa → ✓ věrná kopie (těles: 1)');
-    // 7c) 22a (fáze 2, falešná zelená): závit šroubovicí – soubor STEP po zpětném načtení přesnou kontrolou neprojde (nezávislá
-    //     kontrola souboru valid(exact)=false) → ⚠ out.reload-invalid v textu (prohlížeč = CLI) i v liště exportu z menu, nikdy „věrná kopie“
-    // vlna 24 kolo 4, stopa x2: závit z prvku Závit už projde (zápis STEP zpřesní průsečnice); x3a: setback na všech hranách
-    // už projde (Coonsova záplata s přesnými hranicemi) – přesně neplatný soubor dává zaoblený kužel (model přesně platný,
-    // soubor po načtení 1 z 5 ploch vadná)
-    const THREAD = 'nový díl "Kužel S"\nkužel 20 5 30\nzaoblit 2';
-    const rFull = norm(await runFresh(THREAD + '\nexport step', { protocol: 'full' }));
-    const rCli = norm(cli(THREAD + '\nexport step', ['--full']));
+    // 7c) 22a (fáze 2, falešná zelená): soubor STEP po zpětném načtení přesnou kontrolou neprojde (nezávislá kontrola souboru
+    //     valid(exact)=false) → ✗ out.reload-invalid v textu (prohlížeč = CLI) i v liště exportu z menu, nikdy „věrná kopie“.
+    // Vlna 24 kolo 8 (xa, RES7-XV-KUZEL – vědomá změna): zaoblený kužel už projde (vřetenový anuloid zapsán přesně), stejně
+    // jako dřív závit (x2) a setback (x3a). Vzorek proto už není skutečný díl, ale ZÁMĚRNĚ poškozený soubor: kvádr z CLI,
+    // jedna jeho rovná hrana nahrazená „cik-cak“ lomenou čarou (e2e/lib/step-damage.cjs; čtečka ji z 23 vzorků uzná, přesná
+    // kontrola mezi nimi ne) – zůstane vadný, ať se zápis STEP zlepší jakkoli. Soubor se otevře (prohlížeč importFile, CLI
+    // --open) a exportuje znovu: brána rozhoduje o souboru, jak ho načte příjemce.
+    const dmgOut = fs.mkdtempSync(path.join(S, 'dmg-'));
+    spawnSync(process.execPath, ['--max-old-space-size=2048', BIN, 'run', '-', '--out', dmgOut, '--formats', 'none'], { input: 'nový díl "Kvádr V"\nkvádr 40 30 20\nexport step "kvadr"', encoding: 'utf8', env: { ...process.env, MNCAD_LANG: 'cs' } });
+    const DMG = damageStepEdge(fs.readFileSync(path.join(dmgOut, 'kvadr.step'), 'utf8'));
+    ok(!!DMG, '7c: synteticky poškozený STEP kvádru připraven (e2e/lib/step-damage.cjs)');
+    const DMG_FILE = S + 'kvadr-poskozeny.step';
+    fs.writeFileSync(DMG_FILE, DMG || '');
+    const openDmg = (q) => q.evaluate(([n, t]) => window.mncad.importFile({ name: n, text: t }), ['kvadr-poskozeny.step', DMG]);
+    const rFull = norm(await (async () => {
+      const q = await fresh();
+      try {
+        await openDmg(q);
+        await q.evaluate(() => window.mncad.idle());
+        return await q.evaluate(() => window.mncad.run('export step', { protocol: 'full' }));
+      } finally {
+        await q.context().close();
+      }
+    })());
+    const rCli = norm(cli('export step', ['--full', '--open', DMG_FILE]));
     fs.writeFileSync(S + 'w22g-22a-reload-browser.txt', rFull + '\n');
     fs.writeFileSync(S + 'w22g-22a-reload-cli.txt', rCli + '\n');
     // vlna 24 kolo 4 (TG2-PRESNA-KONTROLA – vědomá změna): out.reload-invalid je ✗ (úroveň chyba), ne ⚠
     const rl = (t) => linesOf(t, /^✗ L\d+ out\.reload-invalid /)[0] || '';
-    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ✗ out.reload-invalid v prohlížeči = CLI, žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
-    await g.evaluate((t) => window.mncad.run(t), THREAD);
+    ok(!!rl(rFull) && rl(rFull) === rl(rCli) && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(rl(rFull)) && /vadných ploch 2 z 6/.test(rl(rFull)) && !/věrná kopie/.test(rFull) && !/věrná kopie/.test(rCli), '7c: text – ✗ out.reload-invalid v prohlížeči = CLI (2 z 6), žádná „věrná kopie“: ' + rl(rFull).slice(0, 160));
+    await openDmg(g);
+    await g.evaluate(() => window.mncad.idle());
     await g.waitForFunction(() => !document.querySelector('[data-export-check][data-export-format]'), null, { timeout: 60000 }).catch(() => {});
     await g.waitForTimeout(1500);
     const gr = await menuExport(/STEP AP214 \(\.step\)/);
-    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP zaobleného kužele → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
+    ok(gr.level === 'error' && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gr.text) && !/věrná kopie/.test(gr.text), '7c: GUI export STEP poškozeného souboru → ✗ (ne ✓ věrná kopie): ' + gr.text.slice(0, 140));
     await g.screenshot({ path: S + 'w22g-22a-export-reload.png' });
     // 7d) 22i / 22c (kolo 7): „✓ výkres PDF“ nad ⚠ listu – zápis výkresu s nálezem listu je ℹ „zapsáno, nálezy níže“ (prohlížeč =
     //     CLI); řádek `přísně` = přísný úsek: soubor výkresu s nálezem se nezapíše (žádný F, files=0), čistý list je ✓

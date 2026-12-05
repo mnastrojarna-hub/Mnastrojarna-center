@@ -4,6 +4,10 @@ import * as r from "replicad";
 import type { ExportFormat } from "../types";
 import { write3MF, writeBinarySTL, writeGLB, writeOBJ, writeWRL, type NormalMesh } from "./mesh-io";
 import { markStepRefine, refinePcurves } from "./step-pcurves";
+import { exactStepSurfaces } from "./step-surfaces";
+import { reseamSpheres } from "./step-seams";
+import { conditionCusps } from "./step-cusps";
+import { exactFilletTori } from "./step-tori";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
   { id: "step", ext: "step", mime: "application/step", label: tr("STEP AP214 (.step)"), hint: tr("CAD/CAM – SolidWorks, Inventor, ZW3D, CATIA, Fusion") },
@@ -98,22 +102,59 @@ const STEP_SCHEMA_AP214IS = 4;
  * (závit šroubovicí, šnekové kolo, průnik kopule…), se před zápisem zpřesní průmětem 3D křivky na plochu, hrany průsečnic
  * s geometrickou mezerou dostanou novou 3D křivku z přesných bodů průsečnice (formats/step-pcurves.ts) a hlavička souboru to uvede (FILE_DESCRIPTION, kontrola exportu to vypíše). Jedno místo pro
  * všechny cesty exportu STEP (text, CLI, HTTP, JSON, window.mncad, menu). Díly bez té vady se nemění.
+ * Vlna 24 kolo 8 (xa): před zpřesněním se vřetenový anuloid (zaoblení u špičky kužele) předá zapisovači jako rotační
+ * plocha s přesnou tvořicí kružnicí – jinak ji zapisovač aproximuje B-splajnem a soubor po načtení přesnou kontrolou
+ * neprojde (formats/step-surfaces.ts); geometrie ani topologie se nemění.
+ * Vlna 24 kolo 9 (xc): zaoblení mezi souosými rotačními plochami (rovina/válec/koule), které jádro nese jako B-splajn
+ * s mezerou k sousedům, se zapíše jako přesný anuloid (formats/step-tori.ts); kulové plochy s otvorem přes šev dostanou
+ * šev mimo otvory (formats/step-seams.ts – jinak čtečka výběžky k pólům zahodí); dvě p-křivky tečné ve vrcholu (hrot) se
+ * těsně u vrcholu odkloní o 2e-3 rad, aby je zaokrouhlení souboru nepřekřížilo (formats/step-cusps.ts). Každá úprava se
+ * použije, jen když výsledek projde přesnou kontrolou a objem se nezmění; jinak se zapíše tvar bez ní.
  */
 export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { refine?: boolean } = {}): Uint8Array {
   const oc = r.getOC() as unknown as StepOC;
   let ref: ReturnType<typeof refinePcurves> = null;
+  let surf: ReturnType<typeof exactStepSurfaces> = null;
+  let seam: ReturnType<typeof reseamSpheres> = null;
+  let cusp: ReturnType<typeof conditionCusps> = null;
+  let tori: ReturnType<typeof exactFilletTori> = null;
   if (opts.refine !== false) {
     try {
-      ref = refinePcurves(shape);
+      surf = exactStepSurfaces(shape);
+    } catch {
+      surf = null;
+    }
+    try {
+      tori = exactFilletTori(surf?.shape ?? shape);
+    } catch {
+      tori = null;
+    }
+    const base = tori?.shape ?? surf?.shape ?? shape;
+    try {
+      ref = refinePcurves(base);
     } catch {
       ref = null; // zpřesnění je jen vylepšení – zápis jde dál s původním tvarem
     }
+    try {
+      seam = reseamSpheres(ref?.shape ?? base);
+    } catch {
+      seam = null;
+    }
+    try {
+      cusp = conditionCusps(seam?.shape ?? ref?.shape ?? base);
+    } catch {
+      cusp = null;
+    }
   }
   try {
-    const bytes = writeStepRaw(oc, shape, ref?.shape ?? shape, onStage);
+    const bytes = writeStepRaw(oc, shape, cusp?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage);
     return ref ? markStepRefine(bytes, ref) : bytes;
   } finally {
+    (cusp?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (seam?.shape as { delete?: () => void } | undefined)?.delete?.();
     (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (tori?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (surf?.shape as { delete?: () => void } | undefined)?.delete?.();
   }
 }
 

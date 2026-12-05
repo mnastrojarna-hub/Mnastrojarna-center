@@ -6,8 +6,9 @@
 //  TXT-01 (x3a)         setback R3/6 na všech hranách (Coonsova záplata s přesnými hranicemi): ✓ věrná kopie ve všech
 //                       čtyřech cestách (menu = konzole = exportFile = text; dřív ✗ 8 z 26)
 //  PL-020 (x3a)         G0 výplň prostorové smyčky (horní okraj „zkosené skříňky“) → uzavřít do tělesa: ✓ ve všech čtyřech
-//                       cestách (dřív výplň odmítnuta přesnou kontrolou); zaoblený kužel = pravdivý ✗, týž počet vadných
-//                       ploch ve všech čtyřech cestách
+//                       cestách (dřív výplň odmítnuta přesnou kontrolou); pravdivý ✗ = týž počet vadných ploch ve všech
+//                       čtyřech cestách – vlna 24 kolo 8 (xa): vzorkem je synteticky poškozený STEP (e2e/lib/step-damage.cjs),
+//                       dřív zaoblený kužel, který zápis STEP od kola 8 zapíše přesně (✓ věrná kopie)
 //  TV-049               kopule přidáním i průnikem: `kontrola přesně step` ✓ věrná kopie
 //  GEAR-09              šnekové kolo m2 z30: `kontrola přesně step` ✓ věrná kopie (dřív 90 vadných ploch)
 //  PL-017               `měřit plocha horní` u hranolu se šikmými čely: ✗ žádná plocha (ne spodní základna −Z);
@@ -17,6 +18,7 @@
 // Spuštění: E2E_BASE=http://localhost:3813 node e2e/cad-w24r4-x.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
+const { damageStepEdge } = require('./lib/step-damage.cjs');
 const S = (process.argv[2] || '/tmp/e2e-w24r4-x').replace(/\/?$/, '/');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (!c) process.exitCode = 1; };
@@ -111,20 +113,36 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
   ok(jfill.entries.some((e) => e.level === 'ok' && /Uzavřít do tělesa.*přidáno 4[\s\u00a0\u202f]?200(,0+)? mm³.*těleso platné/.test(e.text || '')), `PL-020: uzavřená skříňka – těleso platné, 4 200 mm³ (bilineární plocha přes rohy výšek 10/14/10/8) (${JSON.stringify(jfill.entries.filter((e) => /mm³/.test(e.text || '')).map((e) => e.text.slice(0, 140)))})`);
   await p.screenshot({ path: S + 'pl020-vypln-g0.png' });
 
-  // ── TG2: zaoblený kužel – pravdivý ✗ (soubor po načtení přesně neplatný), týž počet vadných ploch ve všech čtyřech cestách ──
-  await run('nový díl "Kužel S"\nkužel 20 5 30\nzaoblit 2');
+  // ── TG2: pravdivý ✗ (soubor po načtení přesně neplatný) – týž počet vadných ploch ve všech čtyřech cestách ──
+  // Vlna 24 kolo 8 (xa, RES7-XV-KUZEL – vědomá změna): zaoblený kužel (dřívější vzorek) zápis STEP už zapíše přesně (✓ věrná
+  // kopie). Vzorek je proto ZÁMĚRNĚ poškozený soubor, ne skutečný díl: STEP kvádru z window.mncad.exportFile, jedna jeho rovná
+  // hrana nahrazená „cik-cak“ lomenou čarou (e2e/lib/step-damage.cjs) – zůstane vadný, ať se zápis STEP zlepší jakkoli.
+  // Otevře se (importFile) a exportuje znovu: brána rozhoduje o souboru tak, jak ho načte příjemce.
+  await run('nový díl "Kvádr V"\nkvádr 40 30 20');
+  await p.evaluate(() => window.mncad.idle());
+  const bx = await p.evaluate(() => window.mncad.exportFile('step'));
+  const DMG = damageStepEdge(Buffer.from((bx && bx.base64) || '', 'base64').toString('utf8'));
+  ok(!!DMG && bx.check && bx.check.ok === true, `TG2: synteticky poškozený STEP kvádru připraven (zdroj ✓ ${bx && bx.check && bx.check.ok})`);
+  fs.writeFileSync(S + 'kvadr-poskozeny.step', DMG || '');
+  await p.evaluate(([n, t]) => window.mncad.importFile({ name: n, text: t }), ['kvadr-poskozeny.step', DMG]);
   await p.evaluate(() => window.mncad.idle());
   const gs = await menuStep();
   const gsText = (gs.rec && gs.rec.check && gs.rec.check.text) || '';
-  ok(gs.check === 'fail' && gs.rec && gs.rec.check && gs.rec.check.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gsText) && !/věrná kopie/.test(gsText) && badOf(gsText) !== null, `TG2: kužel z menu – úloha „fail“, ✗ nikdy „věrná kopie“ (${badOf(gsText)}; ${gsText.slice(0, 160)})`);
+  ok(gs.check === 'fail' && gs.rec && gs.rec.check && gs.rec.check.ok === false && /NEPROJDE úplnou přesnou kontrolou platnosti/.test(gsText) && !/věrná kopie/.test(gsText) && badOf(gsText) === '2/6', `TG2: poškozený soubor z menu – úloha „fail“, ✗ nikdy „věrná kopie“ (${badOf(gsText)}; ${gsText.slice(0, 160)})`);
   const jks = await run('kontrola přesně step');
   const eks = jks.entries.find((e) => e.code === 'out.reload-invalid');
-  ok(!!eks && eks.level === 'error' && badOf(eks.text) === badOf(gsText), `TG2: kužel – konzole ✗ out.reload-invalid (error), vadných ploch ${eks && badOf(eks.text)} = menu ${badOf(gsText)}`);
+  ok(!!eks && eks.level === 'error' && badOf(eks.text) === badOf(gsText), `TG2: poškozený soubor – konzole ✗ out.reload-invalid (error), vadných ploch ${eks && badOf(eks.text)} = menu ${badOf(gsText)}`);
   const efs = await p.evaluate(() => window.mncad.exportFile('step'));
-  ok(efs && efs.check && efs.check.ok === false && badOf(efs.check.text) === badOf(gsText), `TG2: kužel – exportFile týž verdikt ✗ (${badOf(efs && efs.check && efs.check.text)})`);
+  ok(efs && efs.check && efs.check.ok === false && badOf(efs.check.text) === badOf(gsText), `TG2: poškozený soubor – exportFile týž verdikt ✗ (${badOf(efs && efs.check && efs.check.text)})`);
   const jes = await run('export step');
   const ees = jes.entries.find((e) => e.code === 'out.reload-invalid');
-  ok(!!ees && ees.level === 'error' && badOf(ees.text) === badOf(gsText) && (jes.files || []).some((f) => f.format === 'step' && f.check && f.check.ok === false), `TG2: kužel – textový „export step“ ✗, check=fail (${badOf(ees && ees.text)})`);
+  ok(!!ees && ees.level === 'error' && badOf(ees.text) === badOf(gsText) && (jes.files || []).some((f) => f.format === 'step' && f.check && f.check.ok === false), `TG2: poškozený soubor – textový „export step“ ✗, check=fail (${badOf(ees && ees.text)})`);
+  // týž díl z modelu (kolo 8 xa): zaoblený kužel – ✓ věrná kopie z menu
+  await run('nový díl "Kužel S"\nkužel 20 5 30\nzaoblit 2');
+  await p.evaluate(() => window.mncad.idle());
+  const gk = await menuStep();
+  const gkText = (gk.rec && gk.rec.check && gk.rec.check.text) || '';
+  ok(gk.check === 'ok' && /→ věrná kopie modelu/.test(gkText) && !/NEPROJDE/.test(gkText), `TG2: zaoblený kužel z menu ✓ věrná kopie (kolo 8 xa; ${gk.check}; ${gkText.slice(-80)})`);
 
   // ── kvádr: menu ✓ věrná kopie, kontrola přesně step ✓ ──
   await run('nový díl "Kvádr"\nkvádr 40 30 20');
