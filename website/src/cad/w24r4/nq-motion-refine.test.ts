@@ -72,8 +72,13 @@ async function study(gapMm: number, clearance: MotionClearance | undefined, o: {
 }
 
 describe("Q-P1 – mez zjemnění spojité kontroly v nastavení studie, předběžný test obálek", () => {
-  it("repro: vůle 0,02 mm při natáčení – výchozí mez (hloubka 6) nestačí, hlášení radí vyšší mez s použitými hodnotami", async () => {
-    const { res, doc } = await study(0.02, undefined);
+  it("repro: vůle 0,02 mm při natáčení – pevná mez hloubka 6 (dřívější výchozí) nestačí, hlášení radí vyšší mez s použitými hodnotami", async () => {
+    // w24r11 (RES10-XD-SPOJITE): bez pevné meze zjemňuje automaticky podle meze posunu – dokáže celé (dřívější výchozí stav
+    // hloubka 6 / 64 mezipoloh je teď pevná mez zadaná výslovně)
+    const auto = await study(0.02, undefined);
+    expect(auto.res.sweep!.mode, sweepLabel(auto.res)).toBe("continuous");
+    expect(auto.res.sweep!.limits).toBeUndefined();
+    const { res, doc } = await study(0.02, { depth: 6 });
     expect(res.sweep!.mode).toBe("partial");
     expect(res.sweep!.limits).toEqual({ depth: 6, budget: 64 });
     expect(res.between ?? []).toEqual([]);
@@ -109,8 +114,11 @@ describe("Q-P1 – mez zjemnění spojité kontroly v nastavení studie, předb�
   });
 
   it("neplatná mez v uloženém nastavení = výchozí (nepočítá se se zadanou), text a skript", async () => {
-    const { res } = await study(0.02, { depth: 0.5 as unknown as number });
+    // neplatná hloubka s platnými mezipolohami = pevná mez s výchozí hloubkou 6; jen neplatná hloubka = automaticky (w24r11)
+    const { res } = await study(0.02, { depth: 0.5 as unknown as number, budget: 64 });
     expect(res.sweep!.limits?.depth).toBe(6);
+    const auto = await study(0.02, { depth: 0.5 as unknown as number });
+    expect(auto.res.sweep!.mode).toBe("continuous");
     const parse = (t: string) => parseClearanceText(new AsmCursor(asmTokens(t).slice(1)));
     expect(parse("pohyb vůle zjemnit hloubka 10 mezipolohy 500")).toEqual({ k: "set", refine: true, depth: 10, budget: 500 });
     expect(parse("motion clearance refine depth 12 budget 800")).toEqual({ k: "set", refine: true, depth: 12, budget: 800 });

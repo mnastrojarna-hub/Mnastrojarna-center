@@ -87,7 +87,15 @@ export function sweepLabel(res: Res): string {
     return tr("kontrolováno spojitě i mezi polohami ({0} poloh + {1} mezipoloh ze zjemnění{2})", s.poses, s.refined, how ? `; ${tr("úseky")}: ${how}` : "") + (s.between === "frames" ? tr(", mezi sousedními snímky přímou dráhou") : "");
   }
   if (s.mode === "partial") {
-    const why = [s.unprovenContact ? tr("dotyk bez objemu v poloze {0}×", s.unprovenContact) : "", s.unproven - s.unprovenContact ? tr("mez zjemnění {0}×", s.unproven - s.unprovenContact) : "", s.budget ? tr("vyčerpán rozpočet zjemnění") : ""].filter(Boolean).join(", ");
+    const why = [
+      s.unprovenContact ? tr("dotyk bez objemu v poloze {0}×", s.unprovenContact) : "",
+      s.unproven - s.unprovenContact ? tr("mez zjemnění {0}×", s.unproven - s.unprovenContact) : "",
+      s.budget ? tr("vyčerpán rozpočet zjemnění") : "",
+      // w24r11: automatické zjemnění skončilo na časovém limitu
+      s.limits?.time ? tr("časový limit zjemnění {0} s", s.limits.time) : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
     return tr("spojitě jen částečně: {0} poloh + {1} mezipoloh, mezi polohami nepotvrzeno v {2} úsecích (od kroku {3}; {4}) – tam jen v polohách", s.poses, s.refined, s.unproven, s.unprovenAt.join(", "), why);
   }
   const why = s.why === "off" ? tr(" (spojitá kontrola vypnuta – pohyb kolize spojitě)") : s.why === "no-kernel" ? tr(" (jádro bez kontroly mezi polohami)") : "";
@@ -176,7 +184,14 @@ export function clearanceCodes(res: Res, doc: CadDoc): ClrCode[] {
         text:
           tr("kolize mezi polohami nepotvrzeny v {0} úsecích (od kroku {1}) – tam jen v polohách; jemnější kroky: pohyb kroky N", s.unproven, s.unprovenAt.join(", ")) +
           // Q-P1 (w24r4): úseky na mezi zjemnění – mez je v nastavení vůle studie (hloubka půlení, mezipolohy)
-          (s.limits ? tr("; nebo vyšší mez zjemnění (nyní hloubka {0}, mezipolohy {1}): pohyb vůle zjemnit hloubka N mezipolohy M", s.limits.depth, s.limits.budget) : ""),
+          (!s.limits
+            ? ""
+            : !s.limits.auto
+              ? tr("; nebo vyšší mez zjemnění (nyní hloubka {0}, mezipolohy {1}): pohyb vůle zjemnit hloubka N mezipolohy M", s.limits.depth, s.limits.budget)
+              : // w24r11: automatické zjemnění – časový limit, nebo díly mezi polohami tak blízko, že mez posunu nestačí ani v hloubce limitu
+                s.limits.time
+                ? tr("; automatické zjemnění skončilo na časovém limitu {0} s – pevná mez bez časového limitu: pohyb vůle zjemnit hloubka N mezipolohy M", s.limits.time)
+                : tr("; díly jsou mezi polohami téměř v dotyku – mez posunu průnik nevyloučí ani v automatickém zjemnění (hloubka až {0}, mezipolohy až {1})", s.limits.depth, s.limits.budget)),
       });
     else if (s.mode === "discrete") out.push({ code: "clash.discrete", args: [s.poses], text: sweepLabel(res) });
   }

@@ -19,7 +19,7 @@ import { clearanceSummaryLines, gapAt, sweepLabel, sweepOf, type GapGfx } from "
 import { tr } from "@/cad/i18n";
 import { guiAdvice } from "@/cad/gui-advice";
 import type { MotionResult } from "@/cad/motion";
-import { clearanceOf, REFINE_BUDGET, REFINE_DEPTH, refineBudgetDefault } from "@/cad/motion-clearance";
+import { clearanceOf, REFINE_AUTO, REFINE_BUDGET, REFINE_DEPTH, refineAuto, refineBudgetDefault } from "@/cad/motion-clearance";
 import { betweenLabel, clashMid, jumpStep, minMid, type MidPose } from "@/cad/motion-goto";
 import type { CadDoc, MotionClearance, MotionStudy } from "@/cad/types";
 import { cn } from "@/lib/cn";
@@ -52,10 +52,14 @@ const cap = "mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#4a
 /**
  * Q-P1 (w24r4): mez zjemnění spojité kontroly v nastavení studie – hloubka půlení úseku a mezipolohy celkem. Mimo rozsah
  * nebo necelé číslo = upozornění u pole, hodnota se neuloží (žádná tichá oprava).
+ * RES10-XD-SPOJITE (w24r11): výchozí je automatické zjemnění (zaškrtnuté „Zjemnění automaticky“ – podle meze posunu, do hloubky
+ * 20 s časovým limitem); odškrtnutím se uloží pevná mez (hloubka 6 jako dřív) a ukážou se pole – uložená hodnota platí, i když
+ * se rovná výchozí (jinak by se studie vrátila k automatice).
  */
 function RefineLimits({ c, steps, set }: { c: MotionClearance; steps: number; set: (p: MotionClearance) => void }) {
   const [bad, setBad] = useState<string | null>(null);
   const defBudget = refineBudgetDefault(steps);
+  const auto = refineAuto(c);
   const put = (key: "depth" | "budget", v: number) => {
     const r = key === "depth" ? REFINE_DEPTH : REFINE_BUDGET;
     if (!Number.isInteger(v) || v < r.min || v > r.max) {
@@ -63,13 +67,29 @@ function RefineLimits({ c, steps, set }: { c: MotionClearance; steps: number; se
       return;
     }
     setBad(null);
-    const def = key === "depth" ? REFINE_DEPTH.def : defBudget;
-    set({ [key]: v === def ? undefined : v });
+    set({ [key]: v });
   };
   return (
     <div data-refine-limits className="grid grid-cols-2 gap-1.5">
-      <Num label={tr("Hloubka zjemnění")} value={c.depth ?? REFINE_DEPTH.def} step={1} min={REFINE_DEPTH.min} suffix="" hint={tr("půlení úseku mezi kroky: 6 = 1/64 kroku, 10 = 1/1024")} onChange={(v) => put("depth", v)} />
-      <Num label={tr("Mezipolohy celkem")} value={c.budget ?? defBudget} step={16} min={REFINE_BUDGET.min} suffix="" hint={tr("rozpočet mezipoloh za studii (výchozí 4 × kroky, nejméně 64)")} onChange={(v) => put("budget", v)} />
+      <label className="col-span-2 flex items-center gap-2 text-[11.5px]" title={tr("úsek se dělí, dokud mez posunu dílů neprokáže, že mezi polohami nedojde k průniku – do hloubky {0}, nejvýš {1} mezipoloh a {2} s", REFINE_AUTO.depth, REFINE_AUTO.budget, REFINE_AUTO.ms / 1000)}>
+        <input
+          type="checkbox"
+          data-refine-auto
+          className="accent-[#E03930]"
+          checked={auto}
+          onChange={(e) => {
+            setBad(null);
+            set(e.target.checked ? { depth: undefined, budget: undefined } : { depth: REFINE_DEPTH.def });
+          }}
+        />
+        {tr("Zjemnění automaticky (podle meze posunu, časový limit {0} s)", REFINE_AUTO.ms / 1000)}
+      </label>
+      {!auto && (
+        <>
+          <Num label={tr("Hloubka zjemnění")} value={c.depth ?? REFINE_DEPTH.def} step={1} min={REFINE_DEPTH.min} suffix="" hint={tr("půlení úseku mezi kroky: 6 = 1/64 kroku, 10 = 1/1024")} onChange={(v) => put("depth", v)} />
+          <Num label={tr("Mezipolohy celkem")} value={c.budget ?? defBudget} step={16} min={REFINE_BUDGET.min} suffix="" hint={tr("rozpočet mezipoloh za studii (výchozí 4 × kroky, nejméně 64)")} onChange={(v) => put("budget", v)} />
+        </>
+      )}
       {bad && (
         <p data-refine-bad className="col-span-2 text-[10.5px] text-brand-600">
           ⚠ {bad}
@@ -203,9 +223,14 @@ export function ClearanceResult({ res, doc, step, onStep, mid, onMid, chartWant 
         </p>
       )}
       {s?.limits && (
-        // Q-P1 (w24r4): nepotvrzené úseky na mezi zjemnění – mez je v nastavení výše (ne text)
-        <p data-refine-hit={`${s.limits.depth}/${s.limits.budget}`} className="rounded bg-[#fff4e5] px-2 py-1 text-[10.5px] leading-snug text-[#8a5300]">
-          {tr("Mez zjemnění dosažena (hloubka {0}, mezipolohy {1}) – zvyšte „Hloubka zjemnění“ / „Mezipolohy celkem“ v nastavení vůle a spusťte studii znovu, nebo zjemněte kroky.", s.limits.depth, s.limits.budget)}
+        // Q-P1 (w24r4): nepotvrzené úseky na mezi zjemnění – mez je v nastavení výše (ne text); w24r11: u automatického zjemnění
+        // časový limit, nebo díly mezi polohami téměř v dotyku
+        <p data-refine-hit={`${s.limits.auto ? "auto:" : ""}${s.limits.depth}/${s.limits.budget}${s.limits.time ? `/${s.limits.time}s` : ""}`} className="rounded bg-[#fff4e5] px-2 py-1 text-[10.5px] leading-snug text-[#8a5300]">
+          {!s.limits.auto
+            ? tr("Mez zjemnění dosažena (hloubka {0}, mezipolohy {1}) – zvyšte „Hloubka zjemnění“ / „Mezipolohy celkem“ v nastavení vůle a spusťte studii znovu, nebo zjemněte kroky.", s.limits.depth, s.limits.budget)
+            : s.limits.time
+              ? tr("Automatické zjemnění skončilo na časovém limitu {0} s – zjemněte kroky, nebo odškrtněte „Zjemnění automaticky“ a zadejte pevnou mez (bez časového limitu).", s.limits.time)
+              : tr("Díly jsou mezi polohami téměř v dotyku – mez posunu průnik nevyloučí ani v automatickém zjemnění (hloubka až {0}); zjemněte kroky nebo zkontrolujte vůli dvojice.", s.limits.depth)}
         </p>
       )}
       {between.map((h, i) => (

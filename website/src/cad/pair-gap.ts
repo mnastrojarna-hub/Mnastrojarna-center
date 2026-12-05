@@ -16,7 +16,7 @@
 import * as r from "replicad";
 import { BIG_FACES } from "./mesh-budget";
 import { meshTolerance } from "./fastbool";
-import { buildPairMesh, meshGap, type MeshGap, type PairMesh, type RelM } from "./pair-mesh";
+import { buildPairMesh, meshGap, type DistHint, type MeshGap, type PairMesh, type RelM } from "./pair-mesh";
 
 type Shape = r.Shape3D;
 type Oc = any;
@@ -35,8 +35,21 @@ type Info = { faces: number; free: number; solid: boolean; tol: number; diag: nu
 const infoCache = new Map<string, Info>();
 const meshCache = new Map<string, PairMesh | null>();
 let cachedTris = 0;
-/** počty pro měření a testy: sítě (úroveň), rozhodnuté dvojice, přesné výpočty po neúspěchu hrubé fáze */
-export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, undecided: 0, meshMs: 0, meshMs0: 0, meshMs1: 0, tris0: 0, tris1: 0 };
+/** w24r11: dvojice trojúhelníků posledního minima dvojice sítí (klíč „A|B|úroveň“) – dotazy spojité kontroly v blízkých polohách */
+const hints = new Map<string, DistHint>();
+/** w24r11: dvojice dílů, u kterých L0 opakovaně nestačila a L1 ano (počet) */
+const fineFirst = new Map<string, number>();
+const hintOf = (ka: string, kb: string, level: 0 | 1): DistHint => {
+  const k = `${ka}|${kb}|${level}`;
+  let h = hints.get(k);
+  if (!h) {
+    if (hints.size >= 4000) hints.delete(hints.keys().next().value!);
+    hints.set(k, (h = { ta: -1, tb: -1 }));
+  }
+  return h;
+};
+/** počty pro měření a testy: sítě (úroveň), rozhodnuté dvojice, přesné výpočty po neúspěchu hrubé fáze, čas dotazů na sítích [ms] */
+export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, undecided: 0, meshMs: 0, meshMs0: 0, meshMs1: 0, tris0: 0, tris1: 0, gapMs0: 0, gapMs1: 0 };
 
 function infoOf(key: string, body: Shape): Info {
   const hit = infoCache.get(key);
@@ -215,10 +228,19 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM): Me
   const a0 = meshOf(ka, a, 0, freshA);
   const b0 = a0 ? meshOf(kb, b, 0, freshB) : null;
   if (!a0 || !b0) return null;
-  const g0 = meshGap(a0, b0, m);
-  if (g0.separated) {
-    pairGapStats.separated0++;
-    return g0;
+  // w24r11: L0 dvojici posledně nerozhodla a L1 ano (zuby v záběru – spojitá kontrola se ptá stokrát za sebou) → rovnou L1,
+  // dokud mezera nevzroste nad několikanásobek odchylky L0 (jen pořadí testů – rozhoduje vždy síť s mezí odchylky)
+  const pk = `${ka}|${kb}`;
+  const skip0 = (fineFirst.get(pk) ?? 0) >= 2 && !!meshCache.get(`${ka}|1`) && !!meshCache.get(`${kb}|1`);
+  let tq = Date.now();
+  if (!skip0) {
+    const g0 = meshGap(a0, b0, m, hintOf(ka, kb, 0));
+    pairGapStats.gapMs0 += Date.now() - tq;
+    if (g0.separated) {
+      pairGapStats.separated0++;
+      fineFirst.delete(pk);
+      return g0;
+    }
   }
   // L0 nerozhodla (sítě se protínají nebo jsou blíž než součet odchylek): jemnější síť. I protínající se hrubé sítě – tětivy
   // vydutých ploch (zubová mezera kola) vystupují z tělesa až o odchylku sítě, takže se hrubé sítě zubů s vůlí setin mm protnou.
@@ -229,19 +251,69 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM): Me
     pairGapStats.undecided++;
     return null;
   }
-  const g1 = meshGap(a1, b1, m);
+  tq = Date.now();
+  const g1 = meshGap(a1, b1, m, hintOf(ka, kb, 1));
+  pairGapStats.gapMs1 += Date.now() - tq;
   if (g1.separated) {
     pairGapStats.separated1++;
+    if (!skip0) fineFirst.set(pk, (fineFirst.get(pk) ?? 0) + 1);
+    else if (g1.d > 4 * (a0.err + b0.err)) fineFirst.delete(pk);
+    if (fineFirst.size > 4000) fineFirst.delete(fineFirst.keys().next().value!);
     return g1;
   }
+  fineFirst.delete(pk);
   pairGapStats.undecided++;
   return null;
+}
+
+/** nejvýš tolik bodů obálky jednoho dílu (víc vrcholů sítě → zaokrouhlení do mřížky) */
+const HULL_MAX = 20_000;
+const hullCache = new WeakMap<PairMesh, { pts: Float64Array; pad: number }>();
+
+/**
+ * Body obálky dílu pro mez posunu ve spojité kontrole (vlna 24, kolo 11 – RES10-XD-SPOJITE): vrcholy sítě hrubé fáze z mezipaměti
+ * (L0, jinak L1; nová síť se nepočítá) – těleso leží v konvexním obalu vrcholů zvětšeném o mez odchylky sítě. Shodné vrcholy
+ * (hrany mezi plochami) jednou; je-li jich víc než `HULL_MAX`, jeden vrchol na buňku mřížky a `pad` += úhlopříčka buňky.
+ * null = síť dílu není v mezipaměti.
+ */
+export function meshHull(key: string): { pts: Float64Array; pad: number } | null {
+  const m = meshCache.get(`${key}|0`) ?? meshCache.get(`${key}|1`);
+  if (!m) return null;
+  const hit = hullCache.get(m);
+  if (hit) return hit;
+  const used = new Uint8Array(m.pos.length / 3);
+  for (let i = 0; i < m.tri.length; i++) used[m.tri[i]] = 1;
+  const [lo, hi] = m.box;
+  const diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
+  let cell = 0;
+  let out: number[] = [];
+  for (let round = 0; round < 24; round++) {
+    out = [];
+    const seen = new Set<string>();
+    for (let v = 0; v < used.length; v++) {
+      if (!used[v]) continue;
+      const x = m.pos[v * 3];
+      const y = m.pos[v * 3 + 1];
+      const z = m.pos[v * 3 + 2];
+      const k = cell ? `${Math.floor((x - lo[0]) / cell)},${Math.floor((y - lo[1]) / cell)},${Math.floor((z - lo[2]) / cell)}` : `${x},${y},${z}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(x, y, z);
+    }
+    if (out.length / 3 <= HULL_MAX) break;
+    cell = cell ? cell * 1.5 : diag / 512;
+  }
+  const h = { pts: Float64Array.from(out), pad: m.err + cell * Math.sqrt(3) };
+  hullCache.set(m, h);
+  return h;
 }
 
 /** Vyprázdní sítě hrubé fáze (testy; po restartu jádra je modul nový). */
 export function clearPairGapCache(): void {
   meshCache.clear();
   infoCache.clear();
+  hints.clear();
+  fineFirst.clear();
   cachedTris = 0;
   for (const k of Object.keys(pairGapStats) as (keyof typeof pairGapStats)[]) pairGapStats[k] = 0;
 }

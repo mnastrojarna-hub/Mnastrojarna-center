@@ -442,20 +442,118 @@ export function triTri2(p: Float64Array): number {
  */
 export type RelM = ArrayLike<number>;
 
+/** počty posledních výpočtů (měření): navštívené dvojice uzlů, přesně spočtené dvojice trojúhelníků, vyřazené rovinou */
+export const distStats = { pairs: 0, tris: 0, plane: 0 };
+
+/**
+ * Neměnná data sítě pro dotazy na vzdálenost (vlna 24, kolo 11 – RES10-XD-SPOJITE): středy a poloviční rozměry uzlů, obálky
+ * trojúhelníků (6 čísel) a jejich roviny (jednotková normála + vzdálenost od počátku; NaN = degenerovaný trojúhelník).
+ * Počítá se jednou na síť (sítě jsou v mezipaměti jádra), dotazy spojité kontroly pak opakují jen transformace.
+ */
+type MeshAux = { nc: Float64Array; nh: Float64Array; tb: Float64Array; tp: Float64Array };
+const auxOf = new WeakMap<PairMesh, MeshAux>();
+
+function meshAux(M: PairMesh): MeshAux {
+  const have = auxOf.get(M);
+  if (have) return have;
+  const n = M.nodes;
+  const nc = new Float64Array(n * 3);
+  const nh = new Float64Array(n * 3);
+  for (let i = 0; i < n * 3; i++) {
+    nc[i] = (M.lo[i] + M.hi[i]) / 2;
+    nh[i] = (M.hi[i] - M.lo[i]) / 2;
+  }
+  const nt = M.triangles;
+  const tb = new Float64Array(nt * 6);
+  const tp = new Float64Array(nt * 4);
+  const P = M.pos;
+  for (let t = 0; t < nt; t++) {
+    const a = M.tri[t * 3] * 3;
+    const b = M.tri[t * 3 + 1] * 3;
+    const c = M.tri[t * 3 + 2] * 3;
+    tb[t * 6] = Math.min(P[a], P[b], P[c]);
+    tb[t * 6 + 1] = Math.min(P[a + 1], P[b + 1], P[c + 1]);
+    tb[t * 6 + 2] = Math.min(P[a + 2], P[b + 2], P[c + 2]);
+    tb[t * 6 + 3] = Math.max(P[a], P[b], P[c]);
+    tb[t * 6 + 4] = Math.max(P[a + 1], P[b + 1], P[c + 1]);
+    tb[t * 6 + 5] = Math.max(P[a + 2], P[b + 2], P[c + 2]);
+    planeOf(P, a, b, c, tp, t * 4);
+  }
+  const out = { nc, nh, tb, tp };
+  auxOf.set(M, out);
+  return out;
+}
+
+/** rovina trojúhelníku ABC (vrcholy v `p` na indexech a, b, c) do `out[o..o+4)`: jednotková normála a n·A; degenerovaný → NaN */
+function planeOf(p: Float64Array, a: number, b: number, c: number, out: Float64Array, o: number): void {
+  const ux = p[b] - p[a];
+  const uy = p[b + 1] - p[a + 1];
+  const uz = p[b + 2] - p[a + 2];
+  const wx = p[c] - p[a];
+  const wy = p[c + 1] - p[a + 1];
+  const wz = p[c + 2] - p[a + 2];
+  const nx = uy * wz - uz * wy;
+  const ny = uz * wx - ux * wz;
+  const nz = ux * wy - uy * wx;
+  const l = Math.hypot(nx, ny, nz);
+  if (!(l > 1e-30)) {
+    out[o] = out[o + 1] = out[o + 2] = 0;
+    out[o + 3] = NaN;
+    return;
+  }
+  out[o] = nx / l;
+  out[o + 1] = ny / l;
+  out[o + 2] = nz / l;
+  out[o + 3] = out[o] * p[a] + out[o + 1] * p[a + 1] + out[o + 2] * p[a + 2];
+}
+
+/**
+ * Vzdálenost trojúhelníku od roviny jiného trojúhelníku, leží-li celý na jedné straně (jinak 0): vrcholy (x, y, z) v `v` od
+ * indexu `o`, rovina `n·x = d`. Celý trojúhelník dál než g od roviny → i od trojúhelníku v ní.
+ */
+function planeGap(v: Float64Array, o: number, nx: number, ny: number, nz: number, d: number): number {
+  const s0 = v[o] * nx + v[o + 1] * ny + v[o + 2] * nz - d;
+  const s1 = v[o + 3] * nx + v[o + 4] * ny + v[o + 5] * nz - d;
+  const s2 = v[o + 6] * nx + v[o + 7] * ny + v[o + 8] * nz - d;
+  if (s0 > 0 && s1 > 0 && s2 > 0) return Math.min(s0, s1, s2);
+  if (s0 < 0 && s1 < 0 && s2 < 0) return -Math.max(s0, s1, s2);
+  return 0;
+}
+
 const scratch = new Float64Array(18);
-/** počty posledních výpočtů (měření) */
-export const distStats = { pairs: 0, tris: 0 };
-/** obálky uzlů B v souřadnicích A (sdílené mezi voláními – výpočet je synchronní) a značka „spočteno v tomto volání“ */
-let bufC = new Float64Array(0);
-let bufH = new Float64Array(0);
-let bufStamp = new Uint32Array(0);
+/**
+ * Mezivýsledky jednoho dotazu (sdílené mezi voláními – výpočet je synchronní), platné, když jejich značka = `stampNow`:
+ * obálky uzlů B v souřadnicích A, obálky uzlů A v souřadnicích B a trojúhelníky B v souřadnicích A
+ * (9 čísel vrcholy, 6 obálka, 4 rovina).
+ */
+let bC = new Float64Array(0);
+let bH = new Float64Array(0);
+let bStamp = new Uint32Array(0);
+let aC = new Float64Array(0);
+let aH = new Float64Array(0);
+let aStamp = new Uint32Array(0);
+let tB = new Float64Array(0);
+let tStamp = new Uint32Array(0);
 let stampNow = 0;
+const TB = 19;
+
+/**
+ * Nápověda pro opakované dotazy téže dvojice sítí v blízkých polohách (spojitá kontrola pohybu): dvojice trojúhelníků
+ * posledního minima. Jejich vzdálenost v nové poloze je hned dobrá horní mez – ořezávání pak vyřadí většinu dvojic trojúhelníků
+ * (u zubů soukolí 16× méně přesných výpočtů, dotaz o třetinu rychlejší); výsledek je přesně týž.
+ */
+export type DistHint = { ta: number; tb: number };
 
 /**
  * Nejmenší vzdálenost sítí A a B (B v poloze `m` vůči A), větvení a ořezávání po dvojicích uzlů stromů. `stopBelow`: jakmile je
  * nalezená vzdálenost ≤ `stopBelow`, výpočet skončí (stačí vědět, že je menší) – vrácená hodnota je pak jen horní mez.
+ * `hint`: dvojice trojúhelníků minima z předchozího dotazu (čte se a přepíše).
+ *
+ * Ořezávání (každý test je dolní mez vzdálenosti, výsledek je tedy přesně týž jako při úplném průchodu): obálka uzlu B
+ * v souřadnicích A i obálka uzlu A v souřadnicích B (platí větší z obou mezer), obálka trojúhelníku B proti obálce listu A
+ * a proti obálce trojúhelníku A, a rovina jednoho trojúhelníku, když druhý leží celý na jedné její straně.
  */
-export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1): number {
+export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1, hint?: DistHint): number {
   if (!A.triangles || !B.triangles) return Infinity;
   const R0 = m[0];
   const R1 = m[1];
@@ -478,52 +576,108 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1):
   const A6 = Math.abs(R6);
   const A7 = Math.abs(R7);
   const A8 = Math.abs(R8);
-  // obálky uzlů B v souřadnicích A (střed a poloviční rozměry přes |R|), počítané až při první návštěvě
-  const nb = B.nodes;
-  if (bufC.length < nb * 3) {
-    bufC = new Float64Array(nb * 3);
-    bufH = new Float64Array(nb * 3);
-    bufStamp = new Uint32Array(nb);
-    stampNow = 0;
+  const xa = meshAux(A);
+  const xb = meshAux(B);
+  if (bStamp.length < B.nodes) {
+    bC = new Float64Array(B.nodes * 3);
+    bH = new Float64Array(B.nodes * 3);
+    bStamp = new Uint32Array(B.nodes);
   }
-  const bc = bufC;
-  const bh = bufH;
-  const done = bufStamp;
-  if (++stampNow === 0xffffffff) {
-    done.fill(0);
+  if (aStamp.length < A.nodes) {
+    aC = new Float64Array(A.nodes * 3);
+    aH = new Float64Array(A.nodes * 3);
+    aStamp = new Uint32Array(A.nodes);
+  }
+  if (tStamp.length < B.triangles) {
+    tB = new Float64Array(B.triangles * TB);
+    tStamp = new Uint32Array(B.triangles);
+  }
+  if (++stampNow >= 0xffffffff) {
+    bStamp.fill(0);
+    aStamp.fill(0);
+    tStamp.fill(0);
     stampNow = 1;
   }
-  const prep = (j: number) => {
-    if (done[j] === stampNow) return;
-    done[j] = stampNow;
-    const j3 = j * 3;
-    const cx = (B.lo[j3] + B.hi[j3]) / 2;
-    const cy = (B.lo[j3 + 1] + B.hi[j3 + 1]) / 2;
-    const cz = (B.lo[j3 + 2] + B.hi[j3 + 2]) / 2;
-    const hx = (B.hi[j3] - B.lo[j3]) / 2;
-    const hy = (B.hi[j3 + 1] - B.lo[j3 + 1]) / 2;
-    const hz = (B.hi[j3 + 2] - B.lo[j3 + 2]) / 2;
-    bc[j3] = R0 * cx + R1 * cy + R2 * cz + T0;
-    bc[j3 + 1] = R3 * cx + R4 * cy + R5 * cz + T1;
-    bc[j3 + 2] = R6 * cx + R7 * cy + R8 * cz + T2;
-    bh[j3] = A0 * hx + A1 * hy + A2 * hz;
-    bh[j3 + 1] = A3 * hx + A4 * hy + A5 * hz;
-    bh[j3 + 2] = A6 * hx + A7 * hy + A8 * hz;
-  };
-  const box2 = (i: number, j: number): number => {
-    prep(j);
+  const stamp = stampNow;
+  const cA = xa.nc;
+  const hA = xa.nh;
+  const cB = xb.nc;
+  const hB = xb.nh;
+  /** čtverec mezery obálek uzlů i (A) a j (B); ≥ cut → stačí první (levnější) mez */
+  const box2 = (i: number, j: number, cut: number): number => {
     const i3 = i * 3;
     const j3 = j * 3;
-    let s = 0;
-    for (let k = 0; k < 3; k++) {
-      const ac = (A.lo[i3 + k] + A.hi[i3 + k]) / 2;
-      const ah = (A.hi[i3 + k] - A.lo[i3 + k]) / 2;
-      const g = Math.abs(ac - bc[j3 + k]) - ah - bh[j3 + k];
-      if (g > 0) s += g * g;
+    if (bStamp[j] !== stamp) {
+      bStamp[j] = stamp;
+      const cx = cB[j3];
+      const cy = cB[j3 + 1];
+      const cz = cB[j3 + 2];
+      const hx = hB[j3];
+      const hy = hB[j3 + 1];
+      const hz = hB[j3 + 2];
+      bC[j3] = R0 * cx + R1 * cy + R2 * cz + T0;
+      bC[j3 + 1] = R3 * cx + R4 * cy + R5 * cz + T1;
+      bC[j3 + 2] = R6 * cx + R7 * cy + R8 * cz + T2;
+      bH[j3] = A0 * hx + A1 * hy + A2 * hz;
+      bH[j3 + 1] = A3 * hx + A4 * hy + A5 * hz;
+      bH[j3 + 2] = A6 * hx + A7 * hy + A8 * hz;
     }
-    return s;
+    let s = 0;
+    let g = Math.abs(cA[i3] - bC[j3]) - hA[i3] - bH[j3];
+    if (g > 0) s += g * g;
+    g = Math.abs(cA[i3 + 1] - bC[j3 + 1]) - hA[i3 + 1] - bH[j3 + 1];
+    if (g > 0) s += g * g;
+    g = Math.abs(cA[i3 + 2] - bC[j3 + 2]) - hA[i3 + 2] - bH[j3 + 2];
+    if (g > 0) s += g * g;
+    if (s >= cut) return s;
+    // obálka uzlu A v souřadnicích B: Rᵀ · (c − T)
+    if (aStamp[i] !== stamp) {
+      aStamp[i] = stamp;
+      const cx = cA[i3] - T0;
+      const cy = cA[i3 + 1] - T1;
+      const cz = cA[i3 + 2] - T2;
+      const hx = hA[i3];
+      const hy = hA[i3 + 1];
+      const hz = hA[i3 + 2];
+      aC[i3] = R0 * cx + R3 * cy + R6 * cz;
+      aC[i3 + 1] = R1 * cx + R4 * cy + R7 * cz;
+      aC[i3 + 2] = R2 * cx + R5 * cy + R8 * cz;
+      aH[i3] = A0 * hx + A3 * hy + A6 * hz;
+      aH[i3 + 1] = A1 * hx + A4 * hy + A7 * hz;
+      aH[i3 + 2] = A2 * hx + A5 * hy + A8 * hz;
+    }
+    let s2 = 0;
+    g = Math.abs(cB[j3] - aC[i3]) - hB[j3] - aH[i3];
+    if (g > 0) s2 += g * g;
+    g = Math.abs(cB[j3 + 1] - aC[i3 + 1]) - hB[j3 + 1] - aH[i3 + 1];
+    if (g > 0) s2 += g * g;
+    g = Math.abs(cB[j3 + 2] - aC[i3 + 2]) - hB[j3 + 2] - aH[i3 + 2];
+    if (g > 0) s2 += g * g;
+    return s2 > s ? s2 : s;
   };
-  const size = (lo: Float64Array, hi: Float64Array, i: number) => hi[i * 3] - lo[i * 3] + (hi[i * 3 + 1] - lo[i * 3 + 1]) + (hi[i * 3 + 2] - lo[i * 3 + 2]);
+  /** trojúhelník t sítě B v souřadnicích A (vrcholy, obálka, rovina z přepočtených vrcholů) – index do `tB` */
+  const triB = (t: number): number => {
+    const o = t * TB;
+    if (tStamp[t] === stamp) return o;
+    tStamp[t] = stamp;
+    for (let k = 0; k < 3; k++) {
+      const v = B.tri[t * 3 + k] * 3;
+      const x = B.pos[v];
+      const y = B.pos[v + 1];
+      const z = B.pos[v + 2];
+      tB[o + k * 3] = R0 * x + R1 * y + R2 * z + T0;
+      tB[o + k * 3 + 1] = R3 * x + R4 * y + R5 * z + T1;
+      tB[o + k * 3 + 2] = R6 * x + R7 * y + R8 * z + T2;
+    }
+    tB[o + 9] = Math.min(tB[o], tB[o + 3], tB[o + 6]);
+    tB[o + 10] = Math.min(tB[o + 1], tB[o + 4], tB[o + 7]);
+    tB[o + 11] = Math.min(tB[o + 2], tB[o + 5], tB[o + 8]);
+    tB[o + 12] = Math.max(tB[o], tB[o + 3], tB[o + 6]);
+    tB[o + 13] = Math.max(tB[o + 1], tB[o + 4], tB[o + 7]);
+    tB[o + 14] = Math.max(tB[o + 2], tB[o + 5], tB[o + 8]);
+    planeOf(tB, o, o + 3, o + 6, tB, o + 15);
+    return o;
+  };
   const stop2 = stopBelow >= 0 ? stopBelow * stopBelow : -1;
   let best2 = Infinity;
   let sa = new Int32Array(256);
@@ -535,9 +689,9 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1):
       const na = new Int32Array(sp * 2);
       na.set(sa);
       sa = na;
-      const nb2 = new Int32Array(sp * 2);
-      nb2.set(sb);
-      sb = nb2;
+      const nb = new Int32Array(sp * 2);
+      nb.set(sb);
+      sb = nb;
       const nd = new Float64Array(sp * 2);
       nd.set(sd);
       sd = nd;
@@ -547,8 +701,37 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1):
     sd[sp] = d;
     sp++;
   };
-  push(0, 0, box2(0, 0));
+  const atb = xa.tb;
+  const atp = xa.tp;
   const P = scratch;
+  /** trojúhelník `ta` sítě A do `P[0..9)`, přepočtený trojúhelník `o` sítě B do `P[9..18)` */
+  const load = (ta: number, o: number) => {
+    for (let k = 0; k < 3; k++) {
+      const v = A.tri[ta * 3 + k] * 3;
+      P[k * 3] = A.pos[v];
+      P[k * 3 + 1] = A.pos[v + 1];
+      P[k * 3 + 2] = A.pos[v + 2];
+    }
+    for (let k = 0; k < 9; k++) P[9 + k] = tB[o + k];
+  };
+  let hitA = -1;
+  let hitB = -1;
+  const done = (d2: number) => {
+    if (hint && hitA >= 0) {
+      hint.ta = hitA;
+      hint.tb = hitB;
+    }
+    return Math.sqrt(d2);
+  };
+  // počáteční horní mez z dvojice trojúhelníků minima minulého dotazu (platná pro libovolnou dvojici)
+  if (hint && hint.ta >= 0 && hint.ta < A.triangles && hint.tb >= 0 && hint.tb < B.triangles) {
+    load(hint.ta, triB(hint.tb));
+    best2 = triTri2(P);
+    hitA = hint.ta;
+    hitB = hint.tb;
+    if (best2 <= stop2) return done(best2);
+  }
+  push(0, 0, box2(0, 0, Infinity));
   while (sp > 0) {
     sp--;
     distStats.pairs++;
@@ -558,53 +741,67 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1):
     const leafA = A.left[i] < 0;
     const leafB = B.left[j] < 0;
     if (leafA && leafB) {
+      const i3 = i * 3;
       const ea = A.start[i] + A.count[i];
       const eb = B.start[j] + B.count[j];
-      for (let tb = B.start[j]; tb < eb; tb++) {
-        // trojúhelník B v souřadnicích A
-        for (let k = 0; k < 3; k++) {
-          const v = B.tri[tb * 3 + k] * 3;
-          const x = B.pos[v];
-          const y = B.pos[v + 1];
-          const z = B.pos[v + 2];
-          P[9 + k * 3] = R0 * x + R1 * y + R2 * z + T0;
-          P[10 + k * 3] = R3 * x + R4 * y + R5 * z + T1;
-          P[11 + k * 3] = R6 * x + R7 * y + R8 * z + T2;
-        }
-        // obálka trojúhelníku B (rychlé vyřazení dvojic trojúhelníků dál než dosavadní minimum)
-        const bx0 = Math.min(P[9], P[12], P[15]);
-        const bx1 = Math.max(P[9], P[12], P[15]);
-        const by0 = Math.min(P[10], P[13], P[16]);
-        const by1 = Math.max(P[10], P[13], P[16]);
-        const bz0 = Math.min(P[11], P[14], P[17]);
-        const bz1 = Math.max(P[11], P[14], P[17]);
+      for (let t = B.start[j]; t < eb; t++) {
+        const o = triB(t);
+        const bx0 = tB[o + 9];
+        const by0 = tB[o + 10];
+        const bz0 = tB[o + 11];
+        const bx1 = tB[o + 12];
+        const by1 = tB[o + 13];
+        const bz1 = tB[o + 14];
+        // obálka trojúhelníku B proti obálce listu A
+        const lx = Math.max(0, A.lo[i3] - bx1, bx0 - A.hi[i3]);
+        const ly = Math.max(0, A.lo[i3 + 1] - by1, by0 - A.hi[i3 + 1]);
+        const lz = Math.max(0, A.lo[i3 + 2] - bz1, bz0 - A.hi[i3 + 2]);
+        if (lx * lx + ly * ly + lz * lz >= best2) continue;
+        const md = tB[o + 18];
         for (let ta = A.start[i]; ta < ea; ta++) {
-          for (let k = 0; k < 3; k++) {
-            const v = A.tri[ta * 3 + k] * 3;
-            P[k * 3] = A.pos[v];
-            P[k * 3 + 1] = A.pos[v + 1];
-            P[k * 3 + 2] = A.pos[v + 2];
-          }
-          const gx = Math.max(0, Math.min(P[0], P[3], P[6]) - bx1, bx0 - Math.max(P[0], P[3], P[6]));
-          const gy = Math.max(0, Math.min(P[1], P[4], P[7]) - by1, by0 - Math.max(P[1], P[4], P[7]));
-          const gz = Math.max(0, Math.min(P[2], P[5], P[8]) - bz1, bz0 - Math.max(P[2], P[5], P[8]));
+          const q = ta * 6;
+          const gx = Math.max(0, atb[q] - bx1, bx0 - atb[q + 3]);
+          const gy = Math.max(0, atb[q + 1] - by1, by0 - atb[q + 4]);
+          const gz = Math.max(0, atb[q + 2] - bz1, bz0 - atb[q + 5]);
           if (gx * gx + gy * gy + gz * gz >= best2) continue;
+          // rovina trojúhelníku A: B celý na jedné straně dál než dosavadní minimum
+          const r = ta * 4;
+          if (!Number.isNaN(atp[r + 3])) {
+            const g = planeGap(tB, o, atp[r], atp[r + 1], atp[r + 2], atp[r + 3]);
+            if (g * g >= best2) {
+              distStats.plane++;
+              continue;
+            }
+          }
+          load(ta, o);
+          // rovina trojúhelníku B: A celý na jedné straně
+          if (!Number.isNaN(md)) {
+            const g = planeGap(P, 0, tB[o + 15], tB[o + 16], tB[o + 17], md);
+            if (g * g >= best2) {
+              distStats.plane++;
+              continue;
+            }
+          }
           distStats.tris++;
           const d = triTri2(P);
           if (d < best2) {
             best2 = d;
-            if (best2 <= stop2) return Math.sqrt(best2);
+            hitA = ta;
+            hitB = t;
+            if (best2 <= stop2) return done(best2);
           }
         }
       }
       continue;
     }
     // rozdělí se větší uzel (list se nedělí); bližší potomek se zpracuje první
-    if (leafB || (!leafA && size(A.lo, A.hi, i) >= size(B.lo, B.hi, j))) {
+    const sizeA = hA[i * 3] + hA[i * 3 + 1] + hA[i * 3 + 2];
+    const sizeB = hB[j * 3] + hB[j * 3 + 1] + hB[j * 3 + 2];
+    if (leafB || (!leafA && sizeA >= sizeB)) {
       const c1 = A.left[i];
       const c2 = A.right[i];
-      const d1 = box2(c1, j);
-      const d2 = box2(c2, j);
+      const d1 = box2(c1, j, best2);
+      const d2 = box2(c2, j, best2);
       if (d1 <= d2) {
         if (d2 < best2) push(c2, j, d2);
         if (d1 < best2) push(c1, j, d1);
@@ -615,8 +812,8 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1):
     } else {
       const c1 = B.left[j];
       const c2 = B.right[j];
-      const d1 = box2(i, c1);
-      const d2 = box2(i, c2);
+      const d1 = box2(i, c1, best2);
+      const d2 = box2(i, c2, best2);
       if (d1 <= d2) {
         if (d2 < best2) push(i, c2, d2);
         if (d1 < best2) push(i, c1, d1);
@@ -626,7 +823,7 @@ export function meshDistance(A: PairMesh, B: PairMesh, m: RelM, stopBelow = -1):
       }
     }
   }
-  return Math.sqrt(best2);
+  return done(best2);
 }
 
 /* ───────────────────────── bod uvnitř sítě ───────────────────────── */
@@ -731,9 +928,9 @@ export type MeshGap = { separated: boolean; d: number; lb: number };
  * jednoho tělesa uvnitř druhého → `separated` (průnik prázdný, vzdálenost ≥ `lb`). Jinak `separated: false` – rozhodne přesný
  * výpočet.
  */
-export function meshGap(A: PairMesh, B: PairMesh, m: RelM): MeshGap {
+export function meshGap(A: PairMesh, B: PairMesh, m: RelM, hint?: DistHint): MeshGap {
   const margin = A.err + B.err;
-  const d = meshDistance(A, B, m, margin);
+  const d = meshDistance(A, B, m, margin, hint);
   if (!(d > margin)) return { separated: false, d, lb: 0 };
   // celé uvnitř: bod každé souvislé části B v A, bod každé části A v B
   const R = [m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8]];

@@ -8,7 +8,9 @@
  * - `pohyb vůle min 0,05` – jen limit; `pohyb vůle` – nastavení a výsledek; `pohyb vůle seznam` – všechny dvojice výsledku;
  *   `pohyb vůle smazat` – vůli nesledovat;
  * - `pohyb kolize spojitě | diskrétně` – kolize i mezi polohami (zjemnění úseků, dráha posuvu – výchozí) nebo jen v polohách kroků
- *   (výsledek pak výslovně „mezi polohami nekontrolováno“).
+ *   (výsledek pak výslovně „mezi polohami nekontrolováno“);
+ * - `pohyb vůle zjemnit hloubka N mezipolohy M` – pevná mez zjemnění; `pohyb vůle zjemnit auto` – zpět automaticky podle meze
+ *   posunu (výchozí, vlna 24 kolo 11).
  *
  * EN `motion clearance "A" "B" [min 0.05] [refine | no-refine]`, `motion clearance moving`, `motion collisions continuous|discrete`;
  * DE `bewegung spiel "A" "B" [min 0,05] [verfeinern | ohne verfeinerung]`, `bewegung spiel bewegliche`, `bewegung kollision stetig|diskret`.
@@ -24,7 +26,7 @@ import type { CadDoc, MotionClearance, MotionStudy } from "./types";
 export type ClearanceCmd =
   | { k: "status" }
   | { k: "list" }
-  | { k: "set"; a?: string; b?: string; moving?: boolean; limit?: number; refine?: boolean; depth?: number; budget?: number }
+  | { k: "set"; a?: string; b?: string; moving?: boolean; limit?: number; refine?: boolean; depth?: number; budget?: number; /** w24r11: zpět automatické zjemnění (smaže pevnou mez) */ auto?: boolean }
   | { k: "remove"; a: string; b: string }
   | { k: "clear" }
   | { k: "mode"; continuous: boolean };
@@ -41,13 +43,16 @@ const NOREF1 = W("no-refine", "nezjemňovat", "nezjemnovat");
 // Q-P1 (w24r4): mez zjemnění v nastavení studie – „pohyb vůle zjemnit hloubka 10 mezipolohy 500“
 const DEPTH = W("hloubka", "hloubku", "hloubky", "depth", "tiefe");
 const BUDGET = W("mezipolohy", "mezipoloh", "rozpočet", "rozpocet", "budget", "zwischenlagen", "zwischenstellungen");
+// RES10-XD-SPOJITE (w24r11): „pohyb vůle zjemnit auto“ – zpět automatické zjemnění podle meze posunu (bez pevné meze)
+const AUTO = W("auto", "automaticky", "automatické", "automaticke", "automatic", "automatically", "automatisch");
 const DEL = W("smazat", "zrušit", "zrusit", "odstranit", "odebrat", "delete", "remove", "clear", "off", "vyp", "löschen", "loeschen", "entfernen", "aus");
 const STATUS = W("stav", "status", "info", "zustand");
 const LIST = W("seznam", "výpis", "vypis", "list", "liste");
 
 export const CLEARANCE_USAGE = (): string =>
   tr("pohyb vůle \"A\" \"B\" [min 0,05] [zjemnit | bez zjemnění] · pohyb vůle pohyblivé [min 0,1] · pohyb vůle [seznam | smazat] · pohyb vůle \"A\" \"B\" smazat · pohyb kolize spojitě | diskrétně") +
-  tr(" · pohyb vůle zjemnit [hloubka 6] [mezipolohy 200]");
+  tr(" · pohyb vůle zjemnit [hloubka 6] [mezipolohy 200]") +
+  tr(" · pohyb vůle zjemnit auto");
 
 /** `pohyb kolize spojitě|diskrétně` nebo `pohyb vůle …` (kurzor za slovem „pohyb“); jiný podpříkaz → null */
 export function parseClearanceText(c: AsmCursor): ClearanceCmd | null {
@@ -85,11 +90,14 @@ export function parseClearanceText(c: AsmCursor): ClearanceCmd | null {
     } else if (c.is(DEPTH)) {
       c.i++;
       out.depth = c.num(tr("hloubka zjemnění"));
-      if (!(Number.isInteger(out.depth) && out.depth >= REFINE_DEPTH.min && out.depth <= REFINE_DEPTH.max)) throw new Error(tr("hloubka zjemnění: celé číslo {0} až {1} (výchozí {2} = 1/64 kroku)", REFINE_DEPTH.min, REFINE_DEPTH.max, REFINE_DEPTH.def));
+      if (!(Number.isInteger(out.depth) && out.depth >= REFINE_DEPTH.min && out.depth <= REFINE_DEPTH.max)) throw new Error(tr("hloubka zjemnění: celé číslo {0} až {1} (např. {2} = 1/64 kroku; bez pevné meze automaticky – pohyb vůle zjemnit auto)", REFINE_DEPTH.min, REFINE_DEPTH.max, REFINE_DEPTH.def));
     } else if (c.is(BUDGET)) {
       c.i++;
       out.budget = c.num(tr("mezipolohy zjemnění"));
-      if (!(Number.isInteger(out.budget) && out.budget >= REFINE_BUDGET.min && out.budget <= REFINE_BUDGET.max)) throw new Error(tr("mezipolohy zjemnění: celé číslo {0} až {1} (výchozí 4 × počet kroků, nejméně 64)", REFINE_BUDGET.min, REFINE_BUDGET.max));
+      if (!(Number.isInteger(out.budget) && out.budget >= REFINE_BUDGET.min && out.budget <= REFINE_BUDGET.max)) throw new Error(tr("mezipolohy zjemnění: celé číslo {0} až {1} (výchozí pevné meze 4 × počet kroků, nejméně 64; bez pevné meze automaticky – pohyb vůle zjemnit auto)", REFINE_BUDGET.min, REFINE_BUDGET.max));
+    } else if (c.is(AUTO)) {
+      c.i++;
+      out.auto = true;
     } else if (c.is(DEL)) {
       c.i++;
       del = true;
@@ -108,7 +116,8 @@ export function parseClearanceText(c: AsmCursor): ClearanceCmd | null {
     return { k: "remove", a: names[0], b: names[1] };
   }
   if (names.length === 2) [out.a, out.b] = names;
-  if (!names.length && !out.moving && out.limit === undefined && out.refine === undefined && out.depth === undefined && out.budget === undefined) throw new Error(tr("pohyb vůle: nic k nastavení – {0}", CLEARANCE_USAGE()));
+  if (out.auto && (out.depth !== undefined || out.budget !== undefined)) throw new Error(tr("pohyb vůle zjemnit: buď auto, nebo pevná mez (hloubka, mezipolohy) – ne obojí"));
+  if (!names.length && !out.moving && out.limit === undefined && out.refine === undefined && out.depth === undefined && out.budget === undefined && !out.auto) throw new Error(tr("pohyb vůle: nic k nastavení – {0}", CLEARANCE_USAGE()));
   return out;
 }
 
@@ -197,6 +206,10 @@ export async function applyClearanceCmd(d: CadDoc, cmd: ClearanceCmd, study: Mot
     }
     if (cmd.depth !== undefined) cur.depth = cmd.depth;
     if (cmd.budget !== undefined) cur.budget = cmd.budget;
+    if (cmd.auto) {
+      delete cur.depth;
+      delete cur.budget;
+    }
   }
   const nc = normalized(cur);
   if (nc) study.clearance = nc;
