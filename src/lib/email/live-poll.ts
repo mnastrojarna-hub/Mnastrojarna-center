@@ -12,6 +12,12 @@ export const LIVE_FAST_MS = 30_000;
 /** Server: schránku staženou před méně než tolik ms živá pošta znovu nestahuje (ochrana poskytovatele). */
 export const LIVE_FAST_MIN_INTERVAL_MS = 25_000;
 export const LIVE_MIN_INTERVAL_MS = 45_000;
+/**
+ * Plánovač v databázi (/api/cron/mail-tick, každé 2 min): krátké kolo — zámek schránky drží jen krátce.
+ * Rezerva MUSÍ být kratší než kolo (jinak se nezačne stahovat žádná schránka — viz live-poll.test.ts).
+ */
+export const MAIL_TICK_BUDGET_MS = 45_000;
+export const MAIL_TICK_RESERVE_MS = 20_000;
 
 /** Interval kontroly: otevřená Pošta rychleji, jinak základní. */
 export function liveInterval(fast: boolean): number {
