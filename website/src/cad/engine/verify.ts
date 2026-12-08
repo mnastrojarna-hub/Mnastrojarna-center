@@ -193,8 +193,8 @@ export class RunVerifier {
         out.push({ f, s, state, line: bad ? (after ?? x.line) : x.line, o: { took: o.took, typed: true } });
       } else if (before === undefined) {
         // varování prvku, který běh nezměnil, jen u načteného dokumentu nebo po úpravě, která ho mohla způsobit; načtený je
-        // i dokument z CLI `--open` (řádek načtení null) – jinak by přísný běh jeho ⚠ před skriptem neviděl (vlna 22, 22b)
-        if (!bad || this.flagged.has(f.id) || (state === "warn" && after === undefined && !this.loadedAt.has(key))) continue;
+        // i dokument z CLI `--open` (řádek načtení null). Stejné ID v jiném dokumentu nesmí skrýt výsledek nového načtení.
+        if (!bad || (!this.loadedAt.has(key) && (this.flagged.has(f.id) || (state === "warn" && after === undefined)))) continue;
         this.told.set(id, sig);
         // dokument, ze kterého běh odešel (ověření `verifyDoc`), píše prvek s typem jako dřív; otevřený dokument na konci bez typu
         out.push({ f, s, state, line: after ?? loadedLine ?? o.line ?? null, o: { typed: !!o.header } });
@@ -319,9 +319,10 @@ export class RunVerifier {
   /**
    * Ověří dokument, ze kterého běh odešel (nebo který na konci není aktivní): díl se postaví jako komponenta sestavy
    * (mezipaměť `ws.asm.cache` – pozdější sestava ho nestaví znovu), výsledky prvků se ohlásí. Sestava a 2D výkres prvky
-   * dílů nemají – jejich prvky (např. JSON) se ohlásí jako neověřené jen na konci.
+   * dílů nemají – jejich prvky (např. JSON) se ohlásí jako neověřené jen na konci. Při `requiredLine` se veškeré selhání
+   * stavby, chybějící výsledky i chyby parametrů přisoudí řádku otevření v přísném režimu.
    */
-  async verifyDoc(key: string, final = true): Promise<void> {
+  async verifyDoc(key: string, requiredLine?: number): Promise<void> {
     const doc = this.docs.get(key);
     if (!doc) return;
     // díl změněný během se postaví jako komponenta i tehdy, když jeho prvky už ohlásila přísná kontrola: řetěz mezipaměti
@@ -332,22 +333,28 @@ export class RunVerifier {
     if (!this.pending(key).length && (!touched || this.verifiedSig.get(key) === sig)) return;
     this.verifiedSig.set(key, sig);
     if (!isPart(doc)) {
-      if (final) this.report(key, doc, null, { final: true, header: true });
+      this.report(key, doc, null, { final: true, header: true });
       return;
     }
     const source: ComponentSource = { kind: "part", doc: { ...doc, kind: "part" } };
     const skey = sourceKey(source);
+    const buildError = (reason: string) => {
+      const data = { doc: doc.name, args: [reason] };
+      if (requiredLine !== undefined && this.ctx.log) this.ctx.log.coded(requiredLine, "build.failed", data);
+      else this.ctx.report.code("build.failed", { ...data, line: requiredLine });
+    };
     let status: FeatureStatus[] | null = null;
     try {
       const env = makeAsmEnv(this.ctx.ws, this.ctx.host.kernel, asmHooks(this.ctx));
       const [r] = await env.parts([{ key: skey, source }]);
-      status = r?.result?.status ?? null;
+      status = r?.result?.status ?? (requiredLine === undefined ? null : []);
+      if (requiredLine !== undefined) for (const pe of r?.result?.paramErrors ?? []) buildError(pe);
     } catch (e) {
       if (isCancelled(e)) throw e;
-      this.ctx.report.code("build.failed", { doc: doc.name, args: [e instanceof Error ? e.message : String(e)] });
+      buildError(e instanceof Error ? e.message : String(e));
     }
     // (načtený dokument – JSON, --open: prvky, které běh nepřidal, hlásí `report` jen ✗/⚠ na řádku načtení, ✓ se nepíší)
-    this.report(key, doc, status, { final, header: true });
+    this.report(key, doc, status, { final: true, header: true });
   }
 
   /**

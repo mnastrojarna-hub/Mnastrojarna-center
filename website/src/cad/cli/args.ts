@@ -8,6 +8,7 @@
  *           [--timeout 300] [--max-mem 2048] [--progress] [--no-output-on-error]
  * mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300] [--allow-remote]
  *             [--allow-host jméno,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de]
+ * mncad report --input <report.json|-> [--lang cs|en|de]
  * mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json] [--lang cs|en|de]
  * ```
  *
@@ -74,7 +75,8 @@ export type ServeArgs = {
 export type HelpArgs = { cmd: "help"; topic: string[]; lang: CadLang };
 export type VersionArgs = { cmd: "version"; json: boolean; lang: CadLang };
 export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; timeout: number; maxMem: number };
-export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs;
+export type ReportArgs = { cmd: "report"; input: string; lang: CadLang };
+export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs;
 
 /** Chyba použití (neznámá volba, chybějící hodnota, neplatné číslo…) → kód ukončení 3. */
 export class UsageError extends Error {
@@ -270,6 +272,13 @@ export function parseArgs(argv: string[]): CliArgs {
     if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
     return { cmd: "version", json: p.opts.has("json"), lang: langOpt(p) };
   }
+  if (cmd === "report") {
+    const p = parseOpts(rest, { input: { kind: "value" }, lang: { kind: "value" } }, "report");
+    if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
+    const input = p.opts.get("input");
+    if (typeof input !== "string" || !input.trim()) throw new UsageError("mncad report --input <report.json|->");
+    return { cmd: "report", input, lang: langOpt(p) };
+  }
   if (cmd === "selftest") {
     const p = parseOpts(rest, SIMPLE_SPEC, "selftest");
     if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
@@ -336,7 +345,7 @@ export function parseArgs(argv: string[]): CliArgs {
       lang: langOpt(p),
     };
   }
-  throw new UsageError(tr("neznámý příkaz „{0}“ – run, serve, help, version, selftest", cmd0));
+  throw new UsageError(tr("neznámý příkaz „{0}“ – run, serve, help, version, selftest, report", cmd0));
 }
 
 /** nápověda k použití (lokalizovaná; názvy voleb a formátů jsou ve všech jazycích stejné) */
@@ -352,6 +361,7 @@ export function usageText(): string {
     "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900]",
+    "  mncad report --input <report.json|-> [--lang cs|en|de]",
     "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),

@@ -218,13 +218,17 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
         // přímo upravené prvky (i ty, které běh sám přidal) a místo v historii, od kterého operace model změnila: výsledek
         // prvku pak jde na řádek poslední operace, která změnila jeho nebo cokoli před ním (22i)
         const touched = run.touched?.length ? run.doc.features.filter((f) => run.touched!.includes(f.id) && !added.some((x) => x.id === f.id)) : [];
-        const sameDoc = verifyKey(ctx) === keyBefore;
+        const key = verifyKey(ctx);
+        const sameDoc = key === keyBefore;
         verify.note([...added, ...touched], op.line, sameDoc ? changedFrom(docBefore, run.doc, { names: false }) : null, sameDoc && sigBefore !== null && modelSig(run.doc) !== sigBefore);
         // dokument, ze kterého běh odešel (nový díl, záložka, normálie), se postaví hned – jeho prvky se neohlásí bez stavby
         // JSON dokument / otevřený soubor: ověří se jako celek (prvky bez ✓) a výsledek jde na řádek načtení
-        if (op.k === "doc" || (op.k === "open" && !failed)) verify.loaded(verifyKey(ctx), run.doc, op.line);
+        const opened = op.k === "open" && !failed;
+        if (op.k === "doc" || opened) verify.loaded(key, run.doc, op.line);
         const left = verify.switched();
         if (left) await verify.verifyDoc(left);
+        // Přísné otevření musí znát výsledek celé stavby včetně platnosti tělesa, než smyčka pustí další příkaz.
+        if (opened && strict.on) await verify.verifyDoc(key, op.line);
         // prvky dílu upraveného v kontextu, které selhaly při `sestava hotovo`: ohlásilo je ověření dílu, jinak řádek operace
         for (const x of run.partFailures?.splice(0) ?? []) if (!verify.hasFailure(x.doc, x.name)) log.coded(op.line, "feature.failed", { doc: x.doc, args: [x.name, x.error] });
         // přísný režim: model se postaví po každé operaci, která ho změnila (bez sítě, přírůstkově) – stop na řádku prvku

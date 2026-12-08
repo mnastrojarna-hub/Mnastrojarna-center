@@ -14,7 +14,7 @@ import { isMainThread, workerData } from "node:worker_threads";
 import { getLang, setLang, tr } from "../i18n";
 import { finalizeReport, formatFull, OVERFLOW_FILE } from "../engine/protocol";
 import type { RunReport } from "../engine/protocol-types";
-import { parseArgs, usageText, UsageError, type CliArgs, type RunArgs, type SelftestArgs } from "./args";
+import { parseArgs, usageText, UsageError, type CliArgs, type ReportArgs, type RunArgs, type SelftestArgs } from "./args";
 import { CliFileSink, prepareOutDir } from "./file-sink";
 import type { JobInit, JobRequest } from "./job";
 import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type ThreadEvent } from "./watchdog";
@@ -25,7 +25,7 @@ export const SESSION_FILE = "session.mncad-ws";
 export type Io = {
   stdout: (s: string) => void;
   stderr: (s: string) => void;
-  readStdin: () => Promise<string>;
+  readStdin: (maxBytes?: number) => Promise<string>;
   cwd: string;
   env: Record<string, string | undefined>;
   /** soubor svazku – vlákno běhu spustí tentýž soubor */
@@ -273,6 +273,53 @@ async function cmdSelftest(a: SelftestArgs, io: Io): Promise<number> {
   }
 }
 
+async function readUtf8(input: AsyncIterable<Buffer>, maxBytes = Infinity): Promise<string> {
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  for await (const chunk of input) {
+    bytes += chunk.length;
+    if (bytes > maxBytes) throw new Error(tr("Hlášení musí mít nejvýše {0} bajtů.", maxBytes));
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
+  const { parseCadIssue, submitCadIssue } = await import("../issue-report");
+  const maxBytes = 32_768;
+  const tooLarge = tr("Hlášení musí mít nejvýše {0} bajtů.", maxBytes);
+  let request: ReturnType<typeof parseCadIssue>;
+  try {
+    let raw: string;
+    if (a.input === "-") {
+      raw = await io.readStdin(maxBytes);
+    } else {
+      const file = path.resolve(io.cwd, a.input);
+      const stat = fs.statSync(file);
+      if (!stat.isFile()) throw new Error(tr("Hlášení musí být soubor JSON."));
+      if (stat.size > maxBytes) throw new Error(tooLarge);
+      raw = await readUtf8(fs.createReadStream(file, { end: maxBytes }), maxBytes);
+    }
+    if (Buffer.byteLength(raw, "utf8") > maxBytes) throw new Error(tooLarge);
+    let json: unknown;
+    try {
+      json = JSON.parse(raw);
+    } catch {
+      throw new Error(tr("Hlášení musí být platný JSON."));
+    }
+    request = parseCadIssue(json);
+  } catch (e) {
+    throw new UsageError((e as Error).message);
+  }
+  try {
+    io.stdout(JSON.stringify(await submitCadIssue(request)));
+    return 0;
+  } catch (e) {
+    io.stderr(tr("Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}", request.p_request_id, (e as Error).message));
+    return 1;
+  }
+}
+
 async function cmdHelp(topic: string[], io: Io): Promise<number> {
   const t = (topic[0] ?? "").toLowerCase();
   if (!t) {
@@ -315,6 +362,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
     switch (args.cmd) {
       case "help":
         return await cmdHelp(args.topic, io);
+      case "report":
+        return await cmdReport(args, io);
       case "version":
         io.stdout(args.json ? JSON.stringify({ version: cliVersion(io.entry), node: process.version, platform: `${process.platform}-${process.arch}` }) : `mncad ${cliVersion(io.entry)} (node ${process.version}, ${process.platform}-${process.arch})`);
         return 0;
@@ -371,11 +420,7 @@ export async function boot(): Promise<void> {
   const io: Io = {
     stdout: streamWriter(process.stdout),
     stderr: streamWriter(process.stderr),
-    readStdin: async () => {
-      const chunks: Buffer[] = [];
-      for await (const c of process.stdin) chunks.push(c as Buffer);
-      return Buffer.concat(chunks).toString("utf8");
-    },
+    readStdin: (maxBytes) => readUtf8(process.stdin, maxBytes),
     cwd: process.cwd(),
     env: process.env,
     entry: import.meta.url,

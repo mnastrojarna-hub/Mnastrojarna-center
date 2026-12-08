@@ -9,6 +9,8 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 > \`nápověda tahák\` (EN \`help cheatsheet\`, DE \`hilfe spickzettel\`), v CLI \`mncad help cheat\`. **Hledání v tomto návodu,
 > v tabulce příkazů a v příručce:** \`nápověda hledat záložky\` (EN \`help search tabs\`, DE \`hilfe suchen registerkarten\`;
 > také \`nápověda <slova>\`), v CLI \`mncad help search <slova>\` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
+>
+> **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
 
 Mnástrojárna CAD (https://www.mnastrojarna.cz/cad) je parametrický 3D/2D CAD v prohlížeči. Kromě myši ho lze
 kompletně ovládat **textem** – to je určeno pro AI agenty (ChatGPT Agent, Claude, vlastní skripty) i pro lidi, kteří
@@ -3456,6 +3458,8 @@ Selhaný prvek dílu upravovaného v kontextu sestavy je jeden ✗ \`feature.fai
 **Listy výkresu v protokolu:** každý list, který běh měnil, se na konci běhu spočítá v konečném stavu – varování listu
 (řez mimo těleso ✗, pohledy se nevejdou ⚠ …) jsou v protokolu i bez exportu a v konzoli prohlížeče stejně jako v CLI;
 \`výkres stav\` je kóduje na svém řádku. Export PDF téhož listu ho nepočítá znovu (paměť výsledků listu).
+
+Při uživatelské přejímce ponech přísné kontroly zapnuté bez výjimek. Následující volby popisují chování nástroje při vývoji a diagnostice.
 
 **Přísný režim** – \`přísně\` (od toho řádku), \`přísně vyp\`, \`přísně kromě kód,kód\` (výjimky, i předpona \`hole.\`); v CLI
 \`--strict\` / \`--strict=kromě kód,…\` (i předpona \`--strict=hole.\`), v HTTP \`strict: true\`. O zastavení rozhoduje **řádek
