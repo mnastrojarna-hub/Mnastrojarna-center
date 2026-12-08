@@ -482,7 +482,12 @@ function pop3Handler(state, mailboxes, events) {
         const m = msgs()[Number(args[0]) - 1];
         if (!m) return conn.write("-ERR no such message\r\n");
         let text = m.raw.toString("utf8");
-        if (cmd === "TOP") text = text.slice(0, text.indexOf("\r\n\r\n") + 4);
+        events.push({ type: cmd === "TOP" ? "pop3-top" : "pop3-retr", user: state.user, n: Number(args[0]), size: m.raw.length });
+        if (cmd === "TOP") {
+          // hlavičky + prvních N řádků těla (RFC 1939)
+          const split = text.indexOf("\r\n\r\n") + 4;
+          text = text.slice(0, split) + text.slice(split).split("\r\n").slice(0, Math.max(0, Number(args[1]) || 0)).join("\r\n");
+        }
         const stuffed = text.replace(/\r\n$/, "").split("\r\n").map((l) => (l.startsWith(".") ? `.${l}` : l)).join("\r\n");
         return conn.write(`+OK ${m.raw.length} octets\r\n${stuffed}\r\n.\r\n`);
       }

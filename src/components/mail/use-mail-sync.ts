@@ -18,6 +18,8 @@ export interface SyncResponse {
   done?: boolean;
   message?: string;
   error?: string;
+  /** Hlášky zobrazené vždy (zprávy přes limit velikosti stažené jen jako text). */
+  notices?: string[];
   boxes?: { id: string; email: string; ok: boolean; skipped?: string; error?: string; remaining?: number; total?: number; partial?: boolean }[];
 }
 
@@ -62,6 +64,8 @@ export function useMailSync(opts: { canAi?: boolean; onRound?: () => void } = {}
     let idle = 0;
     let last: SyncResponse | null = null;
     let status = 200;
+    // hlášky ze všech kol (zpráva přes limit velikosti) — poslední kolo je už nenese
+    const notices: string[] = [];
     setProgress({ running: true, total: 0, remaining: 0, fetched: 0, ingested: 0, round: 0 });
     try {
       for (;;) {
@@ -77,6 +81,7 @@ export function useMailSync(opts: { canAi?: boolean; onRound?: () => void } = {}
         last = data;
         fetched += data.fetched ?? 0;
         ingested += data.ingested ?? 0;
+        for (const n of data.notices ?? []) if (!notices.includes(n)) notices.push(n);
         idle = (data.fetched ?? 0) === 0 ? idle + 1 : 0;
         setProgress({ running: true, total: data.total ?? 0, remaining: data.remaining ?? 0, fetched, ingested, round });
         opts.onRound?.();
@@ -106,7 +111,10 @@ export function useMailSync(opts: { canAi?: boolean; onRound?: () => void } = {}
     const left = last.remaining ?? 0;
     const base = `Staženo ${fetched}, nových ${ingested}${last.ai && opts.canAi ? " · roztříděno AI" : ""}${ran.length > 1 ? ` (${ran.length} schránky)` : ""}.`;
     const more = left > 0 ? ` ${progressText(last.total ?? 0, left)} — zbytek se stáhne při dalším stažení.` : "";
-    return { ok: !failed, configured: true, ingested, text: `${base}${more}${last.message && (failed || !last.done) ? ` ${last.message}` : ""}` };
+    // hlášku z posledního kola ukázat při chybě / nedokončení; hlášky o nestažených přílohách vždy (jen jednou)
+    const tail = last.message && (failed || !last.done) ? ` ${last.message}` : "";
+    const extra = notices.filter((n) => !tail.includes(n)).map((n) => ` ${n}`).join("");
+    return { ok: !failed, configured: true, ingested, text: `${base}${more}${tail}${extra}` };
   }, [opts]);
 
   return { progress, run };
