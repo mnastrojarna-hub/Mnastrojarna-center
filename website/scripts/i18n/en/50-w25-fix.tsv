@@ -29,6 +29,23 @@ verze {0}, {1}×{1} modulů	version {0}, {1}×{1} modules
 ✓ {0} ({1} B) – v úložišti, odkaz platí do {2}	✓ {0} ({1} B) – in the store, link valid until {2}
 neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X, odkaz	unknown plot input “{0}” – layout X, model, all, pdf/png/svg, A4–A0, landscape, scale 1:1|fit, mono|color|gray, lineweights yes|no, window x,y x,y, dpi N, name X, link
 tisk | tisk rozvržení Výroba mono | tisk model okno 0,0 200,100 A4 měřítko 1:2 | tisk png dpi 300 | tisk svg | tisk odkaz	plot | plot layout Production mono | plot model window 0,0 200,100 A4 scale 1:2 | plot png dpi 300 | plot svg | plot link
+limit výkresu	drawing limit
+razítko	title block
+volný text	free text
+odkazy	leaders
+kóty	dimensions
+drsnost	roughness
+GD&T	GD&T
+údaj razítka	title-block data
+styl	style
+počet odkazů	leader count
+počet řádků	line count
+agent	agent
+ze souboru	from file
+člověk	human
+  … a dalších {0}	  … and {0} more
+Nálezy textu ({0}) po skupinách: {1}	Text findings ({0}) by group: {1}
+text 2D výkresu ze souboru otevřeného z disku porušuje pravidla pro agenty ({0} nálezů: {1}) – agent ho nezměnil, export je povolen; seznam po skupinách: 2d stav. První: {2}	text of the 2D drawing from a file opened from disk breaks the agent rules ({0} findings: {1}) – the agent did not change it, export is allowed; list by group: 2d status. First: {2}
 #!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
 konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	the final body of part “{0}” is invalid (valid=0, check {1}) – the result cannot be handed over; fix the faulty feature in the tree or return to a valid revision
 těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the part body is invalid: status shows the faulty feature, fix it in the tree (edit feature …) or restore a valid revision (undo); otherwise do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD

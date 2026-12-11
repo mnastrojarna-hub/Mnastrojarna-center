@@ -627,7 +627,7 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
         note({ code: "drawing.notes-limit", args: [d.name, tr("export odmítnut – {0}{1}", g.bad[0].text, g.bad.length > 1 ? tr(" (a dalších {0} nálezů – 2d stav)", g.bad.length - 1) : "")], level: "error" });
         return [];
       }
-      if (g.loaded.length) note({ code: "drawing.notes-loaded", args: [d.name, tr("text 2D výkresu ze souboru otevřeného z disku porušuje pravidla pro agenty ({0} nálezů) – agent ho nezměnil, export je povolen. První: {1}", g.loaded.length, g.loaded[0].text)], level: "warn" });
+      if (g.loaded.length) note({ code: "drawing.notes-loaded", args: [d.name, (await import("../draft/notes-sort")).loadedDraftText(g.loaded)], level: "warn" });
       const f = await (await import("../draft/io")).draftExport(d.draft, fmt, { name: base });
       for (const w of f.warnings.slice(0, 5)) note({ code: "drawing.warning", text: w, level: "warn" });
       return [await write(`${base}.${fmt}`, f.mime, f.data, fmt)];

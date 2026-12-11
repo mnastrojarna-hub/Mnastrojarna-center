@@ -51,6 +51,7 @@ import { pmiMarksOf, zoneLegendLines } from "./pmi-marks";
 import { auditDoc, auditItems, classifyNote, lostTokens, noteBody, withoutGenerated, TITLE_DATA_CMD, findingLevel, freeTextLines, freeTextList, isFreeAnn, LEADER_MAX_CHARS, limitHint, lineCount, linesOf, mainSheet, newAgentFindings, NOTE_MAX_LEADERS, NOTE_MAX_LINES, notesBudgetLine, noteStyle, orderedSheets, stampOrigin, TEXT_MAX_H, titleDataLabel, TITLE_VALUE_MAX, titleHint, type AuditFinding, type AuditInput, type GenLine, type NoteClass } from "./drawing-notes-rules";
 import { formNotesOfDoc } from "./drawing-doc";
 import { draftNotesAudit } from "./draft/agent-notes";
+import { loadedDraftText } from "./draft/notes-sort";
 import type { DraftModel } from "./draft/model";
 import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
@@ -736,7 +737,7 @@ function draftIngest(doc: CadDoc): IngestFinding[] {
   for (const f of all.filter((x) => x.by === "agent")) by.set(f.code, [...(by.get(f.code) ?? []), f]);
   for (const [code, list] of by) out.push({ code: code as AuditFinding["code"], args: [doc.name, tr("dokument agenta (JSON / setDocument v tomto běhu nebo soubor s textem, který uložil agent): {0}{1}", list[0].text, list.length > 1 ? tr(" (a dalších {0})", list.length - 1) : "")] });
   const loaded = all.filter((x) => x.by === "loaded");
-  if (loaded.length) out.push({ code: "drawing.notes-loaded", args: [doc.name, tr("text 2D výkresu ze souboru otevřeného z disku porušuje pravidla pro agenty ({0} nálezů) – agent ho nezměnil, export je povolen. První: {1}", loaded.length, loaded[0].text)] });
+  if (loaded.length) out.push({ code: "drawing.notes-loaded", args: [doc.name, loadedDraftText(loaded)] });
   return out;
 }
 
