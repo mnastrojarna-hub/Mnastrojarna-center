@@ -13959,7 +13959,7 @@ export const EN: Record<string, string> = {
  "Vysunutí k ploše nevytvořilo těleso.": "Extrude up to face did not create a body.",
  "Vysunutí k zakřivené ploše se nezdařilo – plocha musí celý profil zakrýt. Zkuste „K dalšímu“ nebo rovinnou plochu.": "Extrude up to a curved face failed – the face must cover the whole profile. Try “Up to next” or a planar face.",
  "vysunutí profilu s otáčením kolem osy (šroubovitá drážka, vrták…)": "extrusion of a profile with rotation about the axis (helical groove, drill…)",
- "vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina": "extrude, revolve, hole, primitives (box, cylinder, sphere, cone, tube), sweep, loft, text, thread, spring",
+ "vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina, pole": "extrude, revolve, hole, primitives (box, cylinder, sphere, cone, tube), sweep, loft, text, thread, spring, pattern",
  "výška": "height",
  "Výška": "Height",
  "Výška (0 = zadává se u textu)": "Height (0 = set per text)",

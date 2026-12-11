@@ -11,7 +11,7 @@ import { tr } from "./i18n";
 import type { CadDoc, Feature } from "./types";
 
 /** typy prvků s nástrojovým tělesem (stavba je ukládá do `ctx.tools` – build.ts `toolOf`, feat/refs-more.ts, sweep-loft.ts) */
-export const PATTERN_TOOL_TYPES: ReadonlySet<string> = new Set(["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text", "thread", "spring"]);
+export const PATTERN_TOOL_TYPES: ReadonlySet<string> = new Set(["extrude", "revolve", "box", "cylinder", "sphere", "cone", "tube", "hole", "sweep", "loft", "text", "thread", "spring", "pattern"]);
 /** prvky bez tělesa (skici, pomocná geometrie) */
 const NO_BODY: ReadonlySet<string> = new Set(["sketch", "datum", "datumAxis", "datumPoint", "csys"]);
 
@@ -26,7 +26,7 @@ export function patternSourceWhy(f: Feature, doc: Pick<CadDoc, "name">): string 
 }
 
 /** výčet opakovatelných prvků do hlášek */
-export const patternToolsText = (): string => tr("vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina");
+export const patternToolsText = (): string => tr("vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina, pole");
 
 /**
  * Kontrola zdrojů pole před přidáním do historie (text): chyba s důvodem pro každý zdroj, který opakovat nejde; null = vše

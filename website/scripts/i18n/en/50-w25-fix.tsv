@@ -5,6 +5,7 @@ soubor nebyl zapsán (0 B) – prázdný soubor z dialogu nešlo odstranit, sma�
 úhel nesmí být 0 – záporný = opačný smysl otáčení	the angle must not be 0 – negative = opposite direction of rotation
 úhel musí být mezi −360° a 360°	the angle must be between −360° and 360°
 záporný = opačný smysl otáčení	negative = opposite direction of rotation
+vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina, pole	extrude, revolve, hole, primitives (box, cylinder, sphere, cone, tube), sweep, loft, text, thread, spring, pattern
 #!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
 konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	the final body of part “{0}” is invalid (valid=0, check {1}) – the result cannot be handed over; fix the faulty feature in the tree or return to a valid revision
 těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the part body is invalid: status shows the faulty feature, fix it in the tree (edit feature …) or restore a valid revision (undo); otherwise do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD

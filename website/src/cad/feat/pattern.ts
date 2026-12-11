@@ -20,6 +20,7 @@ import type { BoolMode, Feature, SketchPlane, Vec2, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
 import { joinCopies, JOIN_VERIFY_FACES } from "./loft-join";
 import { countSub } from "../check";
+import { registerPatternTool } from "./pattern-tool";
 
 type Shape = r.Shape3D;
 type PatternF = Extract<Feature, { type: "pattern" }>;
@@ -397,7 +398,9 @@ registerFeatureBuilder("pattern", (f, ctx) => {
   const tools = sourceTools(f, ctx);
   const inst = patternInstances(f, ctx, tools);
   if (!inst.length) return null;
-  return applyInstances(ctx.body, tools, inst, !!f.geometryOnly);
+  const out = applyInstances(ctx.body, tools, inst, !!f.geometryOnly);
+  registerPatternTool(f.id, ctx, tools, inst.map((x) => x.xf)); // MAT-O1: pole z pole (feat/pattern-tool.ts)
+  return out;
 });
 
 // ---------------- skořepina ----------------

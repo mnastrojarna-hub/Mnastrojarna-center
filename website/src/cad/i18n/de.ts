@@ -13959,7 +13959,7 @@ export const DE: Record<string, string> = {
  "Vysunutí k ploše nevytvořilo těleso.": "Extrudieren bis Fläche hat keinen Körper erzeugt.",
  "Vysunutí k zakřivené ploše se nezdařilo – plocha musí celý profil zakrýt. Zkuste „K dalšímu“ nebo rovinnou plochu.": "Extrudieren bis zu einer gekrümmten Fläche ist fehlgeschlagen – die Fläche muss das ganze Profil abdecken. Versuchen Sie „Bis zur nächsten“ oder eine ebene Fläche.",
  "vysunutí profilu s otáčením kolem osy (šroubovitá drážka, vrták…)": "Extrusion eines Profils mit Drehung um die Achse (Schraubennut, Bohrer…)",
- "vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina": "Extrusion, Rotation, Bohrung, Grundkörper (Quader, Zylinder, Kugel, Kegel, Rohr), Austragung, Ausformung, Text, Gewinde, Feder",
+ "vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina, pole": "Extrusion, Rotation, Bohrung, Grundkörper (Quader, Zylinder, Kugel, Kegel, Rohr), Austragung, Ausformung, Text, Gewinde, Feder, Muster",
  "výška": "Höhe",
  "Výška": "Höhe",
  "Výška (0 = zadává se u textu)": "Höhe (0 = beim Text angeben)",
