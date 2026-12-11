@@ -3,10 +3,10 @@
  * engine/ops/out.ts (`linkCmd`, `verifyLinkCmd`) – tady jen protokol: ✓ / ✗ share.link-broken a výpis `= L<n> link …`.
  */
 import { tr } from "../i18n";
-import { lastQrTarget, linkQr, verifyFileLink } from "../share-file-verify";
+import { directFileUrl, lastQrTarget, linkQr, rememberQrTarget, verifyFileLink } from "../share-file-verify";
 import { QrTooLong } from "../qr";
 import type { Code, CodeEntryInit } from "./codes";
-import type { OpCtx } from "./ops/util";
+import { coded, say, type OpCtx } from "./ops/util";
 import { plainName } from "./files";
 import { runOf } from "./run-doc";
 
@@ -42,5 +42,31 @@ export async function verifyFileLinkCmd(ctx: OpCtx, e: Emit, url: string): Promi
   } else {
     e.code("share.link-broken", { args: [r.reason, r.text] });
     ctx.report.measure(ctx.line, "link", `ok=0 kind=file reason=${r.reason} url=${r.url}`, { data: r });
+  }
+}
+
+/**
+ * Soubor příkazu 2D výkresu do úložiště odkazů (`2d tisk … odkaz`, `2d export-pdf odkaz` – vlna 25 A09: dřív „odkaz“ u 2D
+ * tisku odmítnut): stejné šifrované úložiště jako `výkres export pdf odkaz`, řádky `URL:` a u PDF `PDF: …&open` (přímý odkaz),
+ * výpis `= L<n> file … url=… pdf=…`; nedostupné úložiště ✗ share.store-unavailable, odmítnutí ✗ share.rejected.
+ */
+export async function deliverFileLink(ctx: OpCtx, f: { name: string; mime: string; data: Uint8Array; format: string }): Promise<string | null> {
+  const { shareFile, FileStoreError } = await import("../share-file");
+  const doc = runOf(ctx).doc.name;
+  try {
+    const hs = ctx.host.share;
+    const r = await shareFile(f, hs ? { store: hs.store } : {});
+    const pdf = f.mime === "application/pdf";
+    const direct = pdf ? directFileUrl(r.url) : r.url;
+    const exp = new Date(r.exp).toISOString().slice(0, 10);
+    say(ctx, tr("✓ {0} ({1} B) – v úložišti, odkaz platí do {2}", f.name, f.data.length, exp), `URL: ${r.url}`, ...(pdf ? [`PDF: ${direct}`] : []));
+    ctx.report.measure(ctx.line, "file", `name=${JSON.stringify(f.name)} format=${f.format} bytes=${f.data.length} url=${r.url}${pdf ? ` pdf=${direct}` : ""} exp=${exp}`, { doc, data: { name: f.name, mime: f.mime, bytes: f.data.length, url: r.url, exp: r.exp, ...(pdf ? { pdf: direct } : {}) } });
+    rememberQrTarget({ url: direct, name: f.name.replace(/\.[^.]+$/, ""), kind: "file", mime: f.mime });
+    return direct;
+  } catch (err) {
+    if (!(err instanceof FileStoreError)) throw err;
+    if (err.unavailable) coded(ctx, "share.store-unavailable", { text: err.message });
+    else coded(ctx, "share.rejected", { args: [err.message] });
+    return null;
   }
 }

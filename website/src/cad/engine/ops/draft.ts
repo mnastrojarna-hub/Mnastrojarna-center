@@ -3,9 +3,10 @@ import { b64ToBytes } from "../../blobs";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc, type RunDocStart } from "../runs";
 import { say, type OpHandler } from "./util";
+import { deliverFileLink } from "../link-qr";
 
 /** soubor příkazu 2D výkresu (`2d export dwg|dxf`, `2d tisk`, `2d wblock`, `2d atrext` …) z `results[].data.file` */
-type DraftFile = { name: string; mime: string; text?: string; base64?: string };
+type DraftFile = { name: string; mime: string; text?: string; base64?: string; link?: boolean };
 
 export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -36,6 +37,10 @@ export const draftOp: OpHandler<"draft"> = async (op, ctx) => {
     const f = x.ok ? (x.data?.file as DraftFile | undefined) : undefined;
     if (!f || (f.text === undefined && !f.base64)) continue;
     const data = f.text !== undefined ? new TextEncoder().encode(f.text) : b64ToBytes(f.base64!);
+    if (f.link) {
+      await deliverFileLink(ctx, { name: f.name, mime: f.mime, data, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" }); // vlna 25 A09: `2d tisk odkaz`
+      continue;
+    }
     await ctx.host.files.write({ name: f.name, mime: f.mime, data, doc: r.doc.name, format: f.name.split(".").pop()?.toLowerCase() ?? "bin" });
   }
 };
