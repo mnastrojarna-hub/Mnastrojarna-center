@@ -12,6 +12,7 @@ import { avatarTone, countLabel, dateFromIso, initials, shortDate, todayInPrague
 import { productionRowText } from "@/lib/jobs/production-handoff";
 import { PILL_TONE } from "@/components/jobs/production/handoff/deadline-chip";
 import type { JobListItem, PersonRef } from "@/lib/jobs/types";
+import { isDeliveredToCustomer } from "@/lib/jobs/stages";
 import { cn, formatCZK } from "@/lib/utils";
 
 /**
@@ -26,6 +27,16 @@ export function formatMoney(value: number, currency = "CZK"): string {
     return new Intl.NumberFormat("cs-CZ", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
   } catch {
     return `${formatCZK(value).replace(/\s?Kč$/, "")} ${currency}`;
+  }
+}
+
+/** Přesná částka i s haléři („115 253,71 Kč"; celé koruny bez „,00") — platba z banky se hledá přesně. */
+export function formatMoneyExact(value: number, currency = "CZK"): string {
+  const cents = Math.abs(value - Math.round(value)) >= 0.005;
+  try {
+    return new Intl.NumberFormat("cs-CZ", { style: "currency", currency: currency || "CZK", minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(value);
+  } catch {
+    return formatMoney(value, currency);
   }
 }
 
@@ -232,11 +243,38 @@ export function DeadlineBlock({ job, today, compact }: { job: JobListItem; today
   );
 }
 
-export function JobValue({ job, className }: { job: Pick<JobListItem, "value" | "currency">; className?: string }) {
+type ValueJob = Pick<JobListItem, "value" | "currency" | "valueGross" | "valueGrossFromInvoice" | "stage" | "flow" | "invoiceNumber">;
+
+/**
+ * Hodnota zakázky s DPH místo bez DPH? Dodané / vyfakturované zakázky (Dokončené, Archiv) — majitel 8. 12.:
+ * příchozí platbu dohledává podle celkové částky s DPH, ne podle variabilního symbolu.
+ */
+export function showsGrossValue(job: ValueJob): boolean {
+  return job.valueGross !== null && job.valueGross !== undefined && (Boolean(job.invoiceNumber) || isDeliveredToCustomer(job));
+}
+
+export function JobValue({ job, className }: { job: ValueJob; className?: string }) {
   if (job.value === null || job.value === undefined) {
-    return <span className={cn("text-sm text-muted-foreground", className)} title="Zatím bez ceny">—</span>;
+    if (!showsGrossValue(job)) return <span className={cn("text-sm text-muted-foreground", className)} title="Zatím bez ceny">—</span>;
   }
-  return <span className={cn("whitespace-nowrap text-sm font-semibold tabular-nums", className)}>{formatMoney(job.value, job.currency)}</span>;
+  if (showsGrossValue(job)) {
+    const exact = Boolean(job.valueGrossFromInvoice);
+    const title = exact
+      ? `Celkem k úhradě s DPH podle faktury${job.invoiceNumber ? ` ${job.invoiceNumber}` : ""}${job.value !== null && job.value !== undefined ? ` · bez DPH ${formatMoney(job.value, job.currency)}` : ""}`
+      : `S DPH (dopočet výchozí sazbou, faktura zatím není) · bez DPH ${formatMoney(job.value ?? 0, job.currency)}`;
+    return (
+      <span className="flex flex-col items-end leading-tight" title={title} data-testid="job-value-gross">
+        <span className={cn("whitespace-nowrap text-sm font-semibold tabular-nums", className)}>
+          {formatMoneyExact(job.valueGross!, job.currency)}
+          <span className="ml-1 text-[10px] font-medium text-muted-foreground">s DPH</span>
+        </span>
+        {job.value !== null && job.value !== undefined && (
+          <span className="whitespace-nowrap text-[10.5px] tabular-nums text-muted-foreground">bez DPH {formatMoney(job.value, job.currency)}</span>
+        )}
+      </span>
+    );
+  }
+  return <span className={cn("whitespace-nowrap text-sm font-semibold tabular-nums", className)}>{formatMoney(job.value!, job.currency)}</span>;
 }
 
 /** Počítadla: dokumenty a nabídky. */
