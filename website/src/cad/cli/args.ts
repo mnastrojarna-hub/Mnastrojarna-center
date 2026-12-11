@@ -58,6 +58,8 @@ export type RunArgs = {
   liveTab?: string;
   /** vlna 25 hl: bez automatického hlášení chyb (jako MNCAD_REPORT=0) */
   noReport?: boolean;
+  /** další složky vstupních souborů (`mncad overit` – složka výstupu a deníku) */
+  extraRoots?: string[];
 };
 export type ServeArgs = {
   cmd: "serve";
@@ -86,7 +88,9 @@ export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; time
  * `flush` = odeslat frontu neodeslaných hlášení z `--out`; `status` = stav automatického hlášení (vlna 25 hl)
  */
 export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang };
-export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs;
+export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs | VerifyArgs;
+/** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
+export type VerifyArgs = { cmd: "overit"; output: string; journal: string; out: string; json: boolean; lang: CadLang };
 /** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json]` – zakázka agenta (vlna 25, cli/start.ts) */
 export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang };
 
@@ -305,6 +309,11 @@ export function parseArgs(argv: string[]): CliArgs {
     if (p.pos.length > 2) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[2]));
     return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p) };
   }
+  if (cmd === "overit" || cmd === "ověřit" || cmd === "verify" || cmd === "prüfen" || cmd === "pruefen") {
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "overit");
+    if (p.pos.length !== 2) throw new UsageError(p.pos.length > 2 ? tr("nadbytečný argument „{0}“", p.pos[2]) : tr("mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník"));
+    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p) };
+  }
   if (cmd === "selftest") {
     const p = parseOpts(rest, SIMPLE_SPEC, "selftest");
     if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
@@ -393,6 +402,7 @@ export function usageText(): string {
     "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900]",
+    "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',
     "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
@@ -404,6 +414,7 @@ export function usageText(): string {
     tr("mncad help cheat = tahák pro agenty (≤ 5 kB) · mncad help search <slova> = hledání v návodu, příkazech a příručce"),
     tr("Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní."),
     tr("Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám anonymizovaně (bez souborů, geometrie a názvů); fronta neodeslaných je v --out/mncad-reports.json. Vypnout: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp. Zádrhel: mncad report \"…\" nebo řádek nahlásit \"…\"."),
+    tr("Doklad původu: mncad overit přehraje deník zakázky v čisté relaci a porovná výstup; kód 0 jen pro NATIVNÍ – ověřeno přehráním, 1 pro S IMPORTEM / NEOVĚŘENO / nesoulad."),
     tr("Prostředí: MNCAD_LANG = jazyk · MNCAD_WASM = jádro replicad_single.wasm jinde než vedle mncad.mjs · MNCAD_FONTS = složka písem · MNCAD_ORIGIN = adresa odkazů"),
   ].join("\n");
 }

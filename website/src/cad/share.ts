@@ -52,7 +52,7 @@ import { pruneUnderlays } from "./sketch-underlay";
 import type { CadDoc } from "./types";
 
 export type ShareView = "model" | "drawing";
-export type SharePayload = { v: 1; exp: number | null; from?: string; view?: ShareView; doc: CadDoc };
+export type SharePayload = { v: 1; exp: number | null; from?: string; view?: ShareView; doc: CadDoc; /** štítek původu při sdílení (vlna 25, A10 – cad/provenance.ts `originMachine`); příjemce ho ověří přehráním */ origin?: string };
 /** link = celý dokument v odkazu, store = Supabase Storage, self = vlastní úložiště na webu (/cad/share/) */
 export type ShareMode = "link" | "store" | "self";
 export type ShareResult = {
@@ -89,7 +89,7 @@ export type ParsedShare =
  * takového není (u odkazu s kódem nejspíš překlep), insecure = stránka neběží přes https (prohlížeč nemá WebCrypto)
  */
 export type OpenResult =
-  | { ok: true; payload: SharePayload; mode: ShareMode }
+  | { ok: true; payload: SharePayload; mode: ShareMode; /** vlastní úložiště: id záznamu (podpis původu – share-origin.ts) */ storeId?: string }
   | {
       ok: false;
       reason: "expired" | "revoked" | "password" | "notfound" | "invalid" | "network" | "insecure";
@@ -538,7 +538,7 @@ function unpackContainer(bytes: Uint8Array): SharePayload | null {
 const validPayload = (p: SharePayload | null | undefined): p is SharePayload => p?.v === 1 && p.doc?.app === "mnastrojarna-cad" && Array.isArray(p.doc.features);
 
 /** Nahraje šifrovaný obsah do vlastního úložiště (po částech podle limitu serveru). */
-async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, onProgress?: (sent: number, total: number) => void, clientId?: string): Promise<{ id: string; del: string; exp: number }> {
+async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, onProgress?: (sent: number, total: number) => void, clientId?: string, origin?: string): Promise<{ id: string; del: string; exp: number }> {
   const chunk = Math.max(65_536, Math.min(info.chunkBytes, blob.length));
   const post = async (url: string, body: Uint8Array, headers: Record<string, string> = {}) => {
     const ms = uploadTimeoutMs(body.length);
@@ -563,7 +563,8 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
     throw new ShareStoreError(tr("Úložiště sdílení odmítlo nahrání ({0}).", `${res.status}${j.error ? " " + j.error : ""}`), true);
   };
   onProgress?.(0, blob.length);
-  let res = await post(`${info.base}?days=${days}&total=${blob.length}${clientId ? `&id=${clientId}` : ""}`, blob.slice(0, chunk));
+  // štítek původu (vlna 25, A10): server ho po dokončení nahrávání podepíše s otiskem uložených bajtů (store.php ?origin=)
+  let res = await post(`${info.base}?days=${days}&total=${blob.length}${clientId ? `&id=${clientId}` : ""}`, blob.slice(0, chunk), origin ? { "X-MNCAD-Origin": origin } : {});
   if (clientId && res.status === 409) throw new ShareIdTaken();
   if (!res.ok) await fail(res);
   const j = (await res.json()) as { id: string; del: string; exp: number; size: number };
@@ -594,11 +595,13 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
   // bez WebCrypto (stránka na http://) jde jen dokument v odkazu bez hesla – vše ostatní šifruje
   if (!shareCryptoOk() && !(o.mode === "link" && !password)) throw new Error(insecureText());
   const storeDays = (max: number) => (o.days ? Math.min(max, Math.max(1, Math.round(o.days))) : null);
+  // štítek původu dokumentu (vlna 25, A10 – jen dokument se zakázkou nebo importem): v obsahu odkazu i pro podpis serveru
+  const origin = await (await import("./share-origin")).shareOriginTag(doc);
 
   // celý dokument v odkazu (data importů jako base64 – embedBlobs)
   const asLink = async (note?: string): Promise<ShareResult> => {
     const exp = expOf(o.days);
-    const payload: SharePayload = { v: 1, exp, from, view: o.view, doc: embedBlobs(doc) };
+    const payload: SharePayload = { v: 1, exp, from, view: o.view, doc: embedBlobs(doc), ...(origin ? { origin } : {}) };
     const json = enc.encode(JSON.stringify(payload));
     const packed = (await deflate(json)) ?? json;
     const compressed = packed !== json;
@@ -629,7 +632,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
     const days = storeDays(90);
     if (!days) throw new Error(tr("V úložišti musí mít odkaz omezenou platnost (max. 90 dní)."));
     const exp = expOf(days);
-    const json = enc.encode(JSON.stringify({ v: 1, exp, from, view: o.view, doc: embedBlobs(doc) } satisfies SharePayload));
+    const json = enc.encode(JSON.stringify({ v: 1, exp, from, view: o.view, doc: embedBlobs(doc), ...(origin ? { origin } : {}) } satisfies SharePayload));
     const packed = (await deflate(json)) ?? json;
     const raw = crypto.getRandomValues(new Uint8Array(32));
     let salt: Uint8Array | null = null;
@@ -662,7 +665,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
     const days = storeDays(info.maxDays);
     if (!days) throw new Error(tr("V úložišti musí mít odkaz omezenou platnost (max. {0} dní).", info.maxDays));
     const exp = expOf(days);
-    const plain = packContainer({ v: 1, exp, from, view: o.view, doc });
+    const plain = packContainer({ v: 1, exp, from, view: o.view, doc, ...(origin ? { origin } : {}) });
     const z = await deflate(plain);
     const body = z ?? plain;
     const flags = (password ? F_PASSWORD : 0) | (z ? F_DEFLATE : 0) | F_CONTAINER;
@@ -674,7 +677,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
       const key = salt ? await keyFromPassword(b64u(raw) + "\u0000" + password, salt) : await keyFromRaw(raw);
       const blob = concat(header, await encrypt(key, body, header));
       if (blob.length > info.maxBytes) throw new ShareStoreError(tooBig(blob.length, info.maxBytes), false);
-      const up = await uploadSelf(info, blob, days, o.onProgress);
+      const up = await uploadSelf(info, blob, days, o.onProgress, undefined, origin ?? undefined);
       const note = tr("Úložiště sdílení na serveru je starší verze (bez krátkých kódů) – odkaz má proto delší tvar. Nahrajte na web aktuální soubor cad/share/index.php.");
       return { url: `${base}#q=${up.id}.${b64u(raw)}`, mode: "self", bytes: blob.length, exp, password: !!password, note, id: up.id, del: up.del };
     }
@@ -687,7 +690,7 @@ export async function createShareLink(doc: CadDoc, o: ShareOptions): Promise<Sha
       const key = await keyFromRaw(password ? (await deriveShareCode(code, password)).key : d.key);
       const blob = concat(header, await encrypt(key, body, header));
       try {
-        const up = await uploadSelf(info, blob, days, o.onProgress, d.id);
+        const up = await uploadSelf(info, blob, days, o.onProgress, d.id, origin ?? undefined);
         return { url: `${shareShortBase(base)}#${code}`, mode: "self", bytes: blob.length, exp, password: !!password, id: up.id, del: up.del, code };
       } catch (e) {
         // id už existuje (prakticky jen souběh nebo zkouška): nový kód, nejvýš 3 pokusy
@@ -1068,7 +1071,7 @@ async function finishSelf(id: string, flags: number, plain: Uint8Array): Promise
   if (!validPayload(p)) return { ok: false, reason: "invalid" };
   selfCache.delete(id);
   const r = checkExp(p);
-  return r.ok ? { ...r, mode: "self" } : r;
+  return r.ok ? { ...r, mode: "self", storeId: id } : r;
 }
 const hasMagic = (body: Uint8Array, magic: number[]) => magic.every((b, i) => body[i] === b);
 
