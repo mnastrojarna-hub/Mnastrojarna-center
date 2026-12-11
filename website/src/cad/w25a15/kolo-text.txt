@@ -23,10 +23,12 @@ pole kruhové 36 osa Z
 díra 6 hloubka 10 v 30 0 v -30 0
 kontrola přesně
 stav
-# 7) výkres A0 z modelu: pohledy, řez, Chytré kóty, H7 na dírách Ø6
+# 7) výkres A0 z modelu: pohledy, řez, Chytré kóty (pole lopatek a drážek Hirth „n× … rovnoměrně“), H7 a poloha ⌖ děr
 výkres A0 řez XZ
 výkres dokótovat
 výkres tolerance a8 H7
+výkres značka tolerance poloha 0,1 na a7
+výkres značka tolerance poloha 0,05 na a8
 výkres poznámka "Tvar lopatek dle 3D modelu"
 výkres stav
 výkres export pdf

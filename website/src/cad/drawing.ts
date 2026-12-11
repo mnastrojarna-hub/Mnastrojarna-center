@@ -745,7 +745,7 @@ function arcToPointsN(p0: Vec2, p1: Vec2, rx: number, ry: number, phiDeg: number
  */
 export type ViewEnt =
   | { t: "line"; a: Vec2; b: Vec2; hidden?: boolean }
-  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean; /** oblouk proložený body křivky (obrys anuloidu, zaoblení), ne kruhová hrana */ fit?: true };
+  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean; /** oblouk proložený body křivky (obrys anuloidu, zaoblení), ne kruhová hrana */ fit?: true; /** proložený oblouk obrysu plochy volného tvaru – žádná analytická plocha ho nevysvětlí (drawing-free-arcs.ts), R16 ho nekontroluje */ free?: true };
 
 const dist2 = (a: Vec2, b: Vec2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 /** dovolená odchylka od přímky (výstup projekce je zaokrouhlen na 5 desetinných míst) */

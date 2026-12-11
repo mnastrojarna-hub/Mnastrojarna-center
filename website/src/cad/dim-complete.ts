@@ -30,6 +30,7 @@ import { docNoteTexts, setbackFeatures, setbackLabel, setbackPatches, setbackTex
 import { dimAffixes, dimShownText, fmtDimTol, isAuxDim, shopReading } from "./dim-tol";
 import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, angViews, type AngFact, type AngReq } from "./dim-angles";
 import type { PartGeom } from "./drawing-dims-geom";
+import { circularRings, ringMatch, ringSuggest, type RingProfile } from "./dim-pattern";
 import { visibleBoxSpan } from "./dim-visible";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 
@@ -147,6 +148,8 @@ export type DimReq = {
    * splní text s hodnotou na listu („12× R3, setback 6“ v popisu zaoblení, poznámka); plochy přechodů tělesa (indexy)
    */
   setback?: { values: number[]; radii: number[]; faces: number[] };
+  /** kruhové pole tvarového prvku (vlna 25 – A15-DIM, cad/dim-pattern.ts): natočené výskyty určuje popis „n× … rovnoměrně“ se šipkou na výskyt */
+  pattern?: { n: number; c: Vec3; dir: Vec3; text: string; boxes: [Vec3, Vec3][]; faces: number[]; profile?: RingProfile };
 };
 export type DimCompleteResult = {
   items: DimReq[];
@@ -1459,7 +1462,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
       return !!dir && !!axisOf(dir) && !holeInBody(brep, q.point, dir, q.hole.r);
     };
     reqs = reqs.filter((q) => !(gone.has(/^hole(?:depth|x)?:(\d+)/.exec(q.id)?.[1] ?? "") || goneAt(q)));
-    const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
+    const b = brepRequirements(inp.brep, reqs, bbox, { ...featureNames(doc), rings: circularRings(doc), ...(split ? { setbackFaces: [...split.setback.values()] } : {}) });
     // R4O1-12: poloha prvku z historie na rotačním dílu s osazeními – návrh kóty od povrchové přímky válce prvku, ne od kraje dílu
     hostFrom(reqs, inp.brep, bbox);
     reqs = [...reqs, ...b.reqs];
@@ -1479,7 +1482,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   const { facts, aux: auxF } = splitAux(facts0, inp.annotations);
   const used = new Map<number, string[]>();
   const overdet: NonNullable<DimCompleteResult["overdet"]> = [];
-  for (const q of reqs) if (!q.entity) matchReq(q, facts, inp.views, baked, used);
+  for (const q of reqs) if (!q.entity && !q.pattern) matchReq(q, facts, inp.views, baked, used);
   if (inp.brep) {
     const rev = doc.functional?.some((m) => m.rev) ? modelRev(doc) : undefined;
     const tolsOf = new Map<DimReq, string[]>();
@@ -1507,6 +1510,8 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
   }
   auxOnly(reqs, facts, auxF);
+  // vlna 25 (A15-DIM): kruhové pole tvarového prvku – popis „n× … rovnoměrně“ se šipkou na výskyt (cad/dim-pattern.ts)
+  ringMatch(reqs, inp.annotations, inp.views);
   // INT3-SETBACK-LIST (vlna 24, kolo 12): zaoblení se setbackem – hodnota setbacku na listu (text, ne kóta geometrie); plochy
   // přechodů tělesa „určeno parametrem setback“. Bez výtahu tělesa podle historie (setback ≠ poloměr = záplata rohu)
   const texts = [...sheetTextsOf(inp.annotations, inp.texts ?? []), ...docNoteTexts(doc)];
@@ -1794,6 +1799,7 @@ function setbackSuggest(q: DimReq, views: readonly CheckView[]): DimSuggestion |
 
 export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, Vec3] | null, doc?: Pick<CadDoc, "functional">): DimSuggestion | null {
   if (q.setback) return setbackSuggest(q, views);
+  if (q.pattern) return ringSuggest(q, views, bbox);
   const agent = (cam: { d: Vec3; x: Vec3 }, p: Vec3): Vec2 => {
     const v = projQ(cam, p);
     return [v[0], -v[1]];

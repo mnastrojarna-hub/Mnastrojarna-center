@@ -3,8 +3,7 @@
  * in-process). Neutrální rozměry vymyšlené pro tento test (Ø240 × 70, otvor Ø40) – žádná zákaznická data.
  *
  * Každý krok se ověřuje z geometrie: platnost tělesa po prvku, přírůstek / úběr objemu proti NEZÁVISLÉMU výpočtu
- * (Pappus, objem válce, průřez × délka), kóty výkresu ze stavu listu. Co MNCAD zatím neumí, je tu jako „známá chyba“
- * s kódem – test hlídá, že chyba je hlášená (✗ s kódem, ne tichý úspěch); po opravě se očekávání změní.
+ * (Pappus, objem válce, průřez × délka), kóty výkresu ze stavu listu (vlna 25 a15b: R8 pole, R16 volný tvar, PDF, QR).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -101,18 +100,26 @@ describe("A15 – syntetické oběžné kolo čistě textem", async () => {
     expect(r.agent?.verdicts.solid ?? "valid").not.toBe("unchecked");
   });
 
-  it("výkres A0: Ø240, Ø40, 70, 16× Ø8, 2× Ø6 H7, poznámka tvaru – a hlášené chyby R8 / R16 (známá chyba A15-R8)", () => {
+  it("výkres A0: Ø240, Ø40, 70, 16× Ø8, 2× Ø6 H7 ⌖, pole lopatek a drážek Hirth z modelu – R8 a R16 projdou, PDF ověřené", () => {
     const st = txt(/^výkres stav/);
     expect(st).toMatch(/format=A0/);
     for (const t of [/a2 Ø240/, /a4 Ø40 skrz/, /a3 70/, /16× Ø8 skrz rovnoměrně/, /2× Ø6H7 ↧10/, /poznámka Tvar lopatek dle 3D modelu/]) expect(st, String(t)).toMatch(t);
-    // známá chyba A15-DIM: dokótovat vyloží průniky drážek Hirth jako sražení („4× 3,437×45°“) a kótuje polohu každé plochy
-    // zvlášť místo pole „36× rovnoměrně“
-    expect(st).toMatch(/4× 3,437×45°/);
+    // vlna 25 a15b: pole se kótují jedním výskytem + „n× … rovnoměrně“ (ISO 129-1); hodnoty nezávisle ze skriptu:
+    // lopatky `pole kruhové 16`, drážka Hirth trojúhelník ±3 / výška 3 → hloubka 3, boky atan(3/3) = 45° → V 90°, `pole kruhové 36`
+    const vee = 180 - 2 * ((Math.atan2(3, 3) * 180) / Math.PI);
+    expect(st).toMatch(/16× rovnoměrně/);
+    expect(st).toContain(`36× V ${vee}° ↧3 rovnoměrně`);
+    // průniky drážek s čelem ani natočené čelní plochy lopatek nejsou sražení
+    expect(st).not.toMatch(/×45°/);
+    expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
+    // R16: oblouky obrysu lopatky (průmět plochy volného tvaru) nejsou oblouky dílu – nezkontrolováno, ne ✗
+    expect(st).toMatch(/nezkontrolováno: oblouky obrysu ploch volného tvaru/);
     expect(at(/^výkres tolerance a8 H7/).some((e) => e.level === "error")).toBe(false);
-    // známá chyba: úhly boků drážek a ploch lopatek dokótovat neumí → ✗ drawing.dims-incomplete a export PDF odmítnut
-    expect(r.entries.some((e) => e.code === "drawing.dims-incomplete" && e.level === "error")).toBe(true);
-    expect(at(/^výkres export pdf/).some((e) => e.level === "error" && e.code === "drawing.dims-incomplete")).toBe(true);
-    expect(host.files.files.has("Kolo syntetické_vykres.pdf")).toBe(false);
+    expect(r.entries.some((e) => e.code === "drawing.dims-incomplete" || e.code === "drawing.arc-center")).toBe(false);
+    expect(r.entries.filter((e) => e.line !== null && e.line >= lineOf(/^výkres A0/) && e.line <= lineOf(/^výkres export pdf/) && (e.level === "error" || e.level === "warn"))).toEqual([]);
+    expect(at(/^výkres export pdf/).some((e) => e.code === "drawing.output-ready")).toBe(true);
+    expect(at(/^výkres export pdf/).some((e) => e.code === "drawing.output-verified" && /PDF ověřeno zpětným čtením/.test(e.text))).toBe(true);
+    expect([...host.files.files.keys()].some((k) => /vykres\.pdf$/.test(k))).toBe(true);
   });
 
   it("odkaz: vytvořen a ověřen jako příjemce (bez sítě – data v adrese)", () => {

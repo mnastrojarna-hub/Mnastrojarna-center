@@ -109,7 +109,8 @@ export function sheetSetbackValues(texts: readonly string[]): number[] {
 
 /** poznámka „tvar dle 3D modelu“ (cs / en / de) – tvar ploch volného tvaru určuje 3D model, který jde s výkresem */
 export function shapeByModelNoted(texts: readonly string[]): boolean {
-  const re = /(?:tvar|tvary|plochy)\s+(?:dle|podle|viz)\s+3\s*d\s*-?\s*model|shape[s]?\s+(?:per|as per|according to|from|see)\s+(?:the\s+)?3\s*d\s*-?\s*model|form(?:en)?\s+(?:nach|gemass|gemaess|laut|siehe)\s+(?:dem\s+)?3\s*d\s*-?\s*modell/;
+  // vlna 25 (A15): mezi podstatným jménem a předložkou smí být až dvě slova („Tvar lopatek dle 3D modelu“, „shape of blades per…“)
+  const re = /(?:tvar|tvary|plochy)(?:\s+[^\s\d]+){0,2}?\s+(?:dle|podle|viz)\s+3\s*d\s*-?\s*model|shape[s]?(?:\s+[^\s\d]+){0,2}?\s+(?:per|as per|according to|from|see)\s+(?:the\s+)?3\s*d\s*-?\s*model|form(?:en)?(?:\s+[^\s\d]+){0,2}?\s+(?:nach|gemass|gemaess|laut|siehe)\s+(?:dem\s+)?3\s*d\s*-?\s*modell/;
   return texts.some((t) => re.test(fold(t)));
 }
 
