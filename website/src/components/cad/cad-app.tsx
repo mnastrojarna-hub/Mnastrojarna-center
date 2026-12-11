@@ -123,6 +123,7 @@ import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
+import { browserAutoReport, browserCrashReport } from "./auto-report-browser";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
 import { runScript } from "@/cad/engine/run";
 import { solidsOfLeaves } from "@/cad/solid-export";
@@ -999,6 +1000,9 @@ export function CadApp() {
           r = withReport ? await runReport(ws, text, host, { inPlace: opts.inPlace, signal }) : await runScript(ws, text, host, { inPlace: opts.inPlace, signal });
           cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
           r.run = { ...stamp, state: cancelled ? "cancelled" : "done" };
+        } catch (e) {
+          browserCrashReport(e, text, opts.source === "console" ? "console" : "api"); // vlna 25 hl: pád / zrušení bez protokolu
+          throw e;
         } finally {
           engineBusy.current--;
           // pokyny pohybu až teď – dokument běhu je zapsaný a promítnutý (engine `flush` + `settle`); razítko = dokument po běhu
@@ -1022,7 +1026,10 @@ export function CadApp() {
           mediaIntoRun(r, m, MEDIA_WAIT_S, ws.present().name);
           if (!m) break; // nedoběhl / zrušeno – další export by čekal zbytečně
         }
-        return { text: protocol !== "console" ? formatRun(r, opts) : formatConsole(r), cancelled, ...(opts.source === "console" ? { report: r } : {}) };
+        // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-browser.ts) – JSON v poli autoReport, text na konci protokolu
+        const autoLines = await browserAutoReport(r, text, opts.source === "console" ? "console" : "api");
+        const tail = autoLines.length && protocol !== "json" ? `\n${autoLines.join("\n")}` : "";
+        return { text: (protocol !== "console" ? formatRun(r, opts) : formatConsole(r)) + tail, cancelled, ...(opts.source === "console" ? { report: r } : {}) };
       },
     });
   };
