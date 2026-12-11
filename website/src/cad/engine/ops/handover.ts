@@ -24,6 +24,8 @@ import { deliverOutputs } from "../../handover-outputs";
 import { lastShareLink } from "../share-out";
 import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
 import type { HandoverCmd } from "../../handover-parse";
+import { briefForDeliver, briefOp } from "../../w25gui/brief-op"; // vlna 25 kolo 4 (A21): zadání a rozměry doplněné agentem
+import { briefLines } from "../../w25gui/brief-check";
 import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, forbiddenPhrases, handoverState, isDimAnn, markQ, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
@@ -291,7 +293,10 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const { refState } = await import("../../reference/gate");
   const { docOpenPoints } = await import("../../drawing-openpoints");
   const { doc, sheets, detached } = hasSheets ? await sheetsOf(ctx) : { doc: runOf(ctx).doc, sheets: [] as SheetDims[], detached: [] as string[] };
-  const rows = dimRows(doc, sheets, onPlace);
+  const pend = await prov0().then((p) => p.pendingOf(ctx));
+  // A21 (kolo 4): rozměry modelu a výkresu proti zadání v deníku a předloze – bez zdroje = K POTVRZENÍ
+  const brief = await briefForDeliver(doc, dimRows(doc, sheets, onPlace), pend, sheets.some((x) => !x.control));
+  const rows = brief?.rows ?? dimRows(doc, sheets, onPlace);
   const ref = refState(doc);
   const pc = doc.refList?.protocol?.counts;
   const v = verdictsOf(ctx.report.finish(), doc, activeJob(doc));
@@ -303,9 +308,9 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   }
   // původ (4a.3, A10): stejný štítek jako na výstupech – deník zakázky se přehraje v čisté relaci (≤ 400 řádků sám);
   // výstup bez štítku NATIVNÍ se nepřijímá, proto S IMPORTEM / NEOVĚŘENO je otevřený bod a předání nikdy HOTOVO
-  const prov = await import("../provenance-replay");
+  const prov = await prov0();
   const { originLabel } = await import("../../provenance");
-  const og = await prov.ensureProof(ctx.host, ctx.ws, doc0, await prov.pendingOf(ctx));
+  const og = await prov.ensureProof(ctx.host, ctx.ws, doc0, pend);
   const originOpen =
     og.kind === "native"
       ? []
@@ -314,8 +319,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
           : tr("původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}", originLabel(og), og.reasons.join("; ") || tr("deník nepřehrán (zakázka ověřit)"))];
   // chyby počítá jen brána předání (podpříkaz výše), ne dřívější řádky skriptu
   const errors = gateErrors.length;
-  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen])];
-  const { state, counts } = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached });
+  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...(brief?.verdict.open ?? [])])];
+  const { state, counts } = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...(brief?.verdict.pending ? { added: brief.verdict.pending } : {}) });
   if (cmd.msg) {
     const f = forbiddenPhrases(cmd.msg, state === "hotovo");
     if (f.claim.length) throw new CodedError("handover.false-claim", [f.claim.join(", "), stateName(state)]);
@@ -338,6 +343,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     tr("3) model = originál: {0}", ref.need ? (ref.ok && !counts.mismatch ? tr("plyne z 1) a 2)") : tr("neprokázáno – viz 2)")) : tr("plyne z 1)")),
     tr("Souhrn: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", counts.match, counts.mismatch, counts.missing, counts.illegible, counts.estimate, counts.change, counts.unjustified),
     tr("Původ: {0} ({1})", originLabel(og), og.kind),
+    ...(brief ? briefLines(brief.verdict) : []),
     ...(bad.length ? [tr("Kóty mimo SHODA ({0}):", bad.length), ...bad.slice(0, 20).map((x) => dimRowLine(x, multi))] : []),
     ...detached.map((x) => `  ${x}`),
     ...(open.length ? [tr("Otevřené body ({0}):", open.length), ...open.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
@@ -348,13 +354,15 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
         ? tr("Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.")
         : tr("Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení."),
   ];
-  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ["open", open.length + detached.length], ["origin", og.kind]]), ...L);
+  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ["open", open.length + detached.length], ["origin", og.kind], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : [])]), ...L);
   reportUnjustified(ctx, rows);
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
-  if (state === "k-potvrzeni") coded(ctx, "handover.pending", { args: [tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
+  if (state === "k-potvrzeni") coded(ctx, "handover.pending", { args: [counts.added ? tr("ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}", counts.estimate, counts.missing, counts.added) : tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
   else if (state === "blokovano") coded(ctx, "handover.blocked", { args: [open.length + detached.length + counts.unjustified + counts.mismatch, [...detached, ...open].slice(0, 3).join("; ") || blockWhy(counts, solid, ref)] });
   else coded(ctx, "handover.ready", { args: [tr("SHODA {0}", counts.match)] });
 }
+
+const prov0 = () => import("../provenance-replay");
 
 /** poslední odkaz běhu na tento dokument a zda ukazuje starší stav (R20) – null = žádný nebo zneplatněný */
 async function prevLink(doc: CadDoc): Promise<{ url: string; stale: string | null } | null> {
@@ -386,5 +394,6 @@ export const handoverOp: OpHandler<"handover"> = async (op, ctx) => {
   if (c.op === "dimsrc") return dimSrcCmd(ctx, c.cmd);
   if (c.op === "redraw") return redraw(ctx, c);
   if (c.op === "fromModel") return fromModel(ctx, c);
+  if (c.op === "brief") return briefOp(ctx, c.text);
   return deliver(ctx, c);
 };
