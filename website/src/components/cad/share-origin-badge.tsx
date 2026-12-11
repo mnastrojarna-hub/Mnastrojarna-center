@@ -19,7 +19,8 @@ export function ShareOriginBadge({ origin, storeId, run }: { origin?: string; st
     setSt({ busy: true });
     try {
       const out = await run("zakázka ověřit");
-      const m = /verdict=(native|imported|undetermined)/.exec(out);
+      // krátký protokol: `= Ln origin "…" verdict=…`; textový výstup: řádek `origin=… job=…`
+      const m = /verdict=(native|imported|undetermined)\b/.exec(out) ?? /^\s*origin=(native|imported|undetermined)\s+job=/m.exec(out);
       const sig = storeId ? await shareSignature(storeId) : undefined;
       let verdict = (m?.[1] ?? "undetermined") as State["verdict"];
       // podpis serveru: neplatný podpis / jiný štítek než v obsahu = NEOVĚŘENO, i když přehrání prošlo
@@ -33,7 +34,7 @@ export function ShareOriginBadge({ origin, storeId, run }: { origin?: string; st
   const tone = (k?: string) => (k === "native" ? "border-[#9fd3ae] bg-[#eefaf1] text-[#1d6b34]" : k === "imported" ? "border-[#f0d28a] bg-[#fff8e6] text-[#7a5500]" : "border-[#cfd6de] bg-white text-[#4b5563]");
   const shown = st.verdict ?? null;
   return (
-    <span className="flex items-center gap-2" data-testid="share-origin">
+    <span className="flex min-w-0 flex-wrap items-center gap-2" data-testid="share-origin">
       {shown ? (
         <span className={`whitespace-nowrap rounded border px-1.5 py-0.5 font-medium ${tone(shown)}`} data-origin={shown}>
           {originLabel({ kind: shown, imports: shown === "imported" ? (claimed?.imports ?? []) : [] })}

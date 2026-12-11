@@ -4479,13 +4479,13 @@ export function CadApp() {
   // sdílecí pruh: v 3D v ploše, nad samostatným 2D editorem (fixed, jinak by jej editor zakryl – U109)
   const sharedBanner = (pos: string) =>
     shared && (tabId === shared.tabId || tabStrip.find((t) => t.id === tabId)?.srcTabId === shared.tabId) ? (
-      <div role="status" className={`${pos} left-1/2 flex max-w-[94%] -translate-x-1/2 items-center gap-3 rounded-md border border-[#f3c6c2] bg-[#fff7f6]/95 px-3 py-1.5 text-[12px] text-[#26303b] shadow`}>
+      <div role="status" className={`${pos} left-1/2 flex max-w-[94%] -translate-x-1/2 flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-[#f3c6c2] bg-[#fff7f6]/95 px-3 py-1.5 text-[12px] text-[#26303b] shadow`}>
         <CadIcon name="share" className="h-4 w-4 shrink-0 text-brand" />
         <span>
           <strong>{tr("Sdílený dokument")}</strong>
           {shared.from ? ` od ${shared.from}` : ""} · {shared.exp ? tr("platí do {0}", new Date(shared.exp).toLocaleDateString(cadLocale())) : tr("bez omezení platnosti")} {tr("· snímek – vaše úpravy se odesílateli nepromítnou")}
         </span>
-        <ShareOriginBadge origin={shared.origin} storeId={shared.storeId} run={(t) => runAgentRef.current(t)} />
+        <ShareOriginBadge origin={shared.origin} storeId={shared.storeId} run={(t) => runAgentRef.current(t, { protocol: "short" })} />
         <button type="button" onClick={() => void saveProjectAs()} className="whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 py-0.5 hover:border-brand/50">
           {tr("Uložit kopii…")}
         </button>
