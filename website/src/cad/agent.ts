@@ -64,6 +64,8 @@ import { designationPatch } from "./material-designation";
 import { literalTokens } from "./agent-quoted";
 import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
+import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
+import { parseXformLine } from "./agent-xform";
 
 export const AGENT_API_VERSION = 1;
 
@@ -373,6 +375,9 @@ syn("tab", "záložka", "zalozka", "registerkarte");
 syn("closetab", "zavřít", "zavrit");
 // ── pohybová studie sestavy (agent-motion.ts) ──
 syn("motion", "pohyb", "pohybová", "simulace", "bewegung", "bewegungsstudie", "kinematik");
+syn("axis", "around"); // „circular pattern 6 around Z“ (vlna 25)
+// lidské tvary hlav příkazů (rotuj, zrcadli, vysuň… – vlna 25, agent-human.ts)
+for (const [c, ...alts] of HUMAN_HEADS) syn(c, ...alts);
 export const canon = (t: string) => SYN[fold(t)] ?? fold(t);
 /* názvy tříd materiálu (EN / DE) → id: material-designation.ts `knownMaterialId` (jedno pravidlo s komponentou a GUI) */
 
@@ -732,6 +737,20 @@ export function parseAgentText(text: string): AgentProgram {
       }
       // úpravy existujícího modelu a skici (agent-edit.ts): upravit, potlačit / zapnout, smazat <prvek>, přejmenovat, přesunout,
       // duplikovat, zpět / znovu, proměnná, konfigurace; skica "Skica 1" (cíl bloku), entita e3, smazat e3 / v1 / k1, kóta k1 65, odsadit, promítnout
+      // „kruhové pole 6“ / „circular pattern 6“ = „pole kruhové 6“ (vlna 25, agent-human.ts)
+      {
+        const hm = /^(\S+)(\s+)(\S+)/.exec(line);
+        if (hm && swapPatternHead([hm[1], hm[3]], canon)) line = hm[3] + hm[2] + hm[1] + line.slice(hm[0].length);
+      }
+      // otočit / posunout TĚLESO: otoč o 90 kolem X, posunout o 10 0 0 (vlna 25, agent-xform.ts) – entity skici zůstávají nástrojům skici
+      const xf = parseXformLine(tokenize(line), canon);
+      if (xf) {
+        endBlock();
+        const f = { ...xf.feature, name: named("transform") } as Feature;
+        if (xf.body) f.body = bodyName([xf.body]);
+        ops.push({ k: "feature", feature: f, line: no });
+        return;
+      }
       const ed = parseEditLine(line, block !== null, no);
       if (ed) {
         if ("pop" in ed) {
@@ -877,7 +896,8 @@ export function parseAgentText(text: string): AgentProgram {
         return;
       }
       // označení závitu s mezerami („m18 x 1,5“, „M18 ×1.5“) = jedno slovo u závitu a díry (vlna 22, bod 22d – thread-spec.ts)
-      const tokens = cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1);
+      // lidské zápisy (kolem osy Z, 90°, 1,5 rad, 4x, R2, 1x45° – vlna 25, agent-human.ts)
+      const tokens = humanTokens(cmd, cmd === "thread" || cmd === "hole" ? mergeThreadTokens(tokenize(line).slice(1)) : tokenize(line).slice(1), canon);
       // díra: dno ploché, hrot N, jádro / vrták [N], M8 (agent-hole.ts); hodnota názvu / materiálu… zůstane obecnému parseru
       const hx = cmd === "hole" ? holeTextExtras(tokens, (t) => (WORD_OPTS.has(canon(t)) && !["axis", "direction", "thread"].includes(canon(t)) ? "words" : FLAGS.has(canon(t)) || NUM_OPTS.has(canon(t)) || WORD_OPTS.has(canon(t)) ? "key" : null)) : null;
       // sledované volby: co obsluha příkazu nepřečte, je ⚠ parse.unused (5.2 č. 1; jen příkazy čtené z těchto voleb – UNUSED_CHECK)
@@ -945,6 +965,13 @@ export function parseAgentText(text: string): AgentProgram {
           if (ax && !["x", "y", "z", "sketchx", "sketchy"].includes(ax)) throw new CodedParseError("parse.axis", tr("neznámá osa rotace „{0}“ – osa X | Y | Z (osa skici Y je výchozí; odkazem: osa body V1 V5, osa hrana E3)", o.words.axis!.join(" ")));
           const f: Feature = { id: uid(), name: named("revolve", nm), type: "revolve", sketchId: "$last", angle: ang, axis: ax === "x" || ax === "sketchx" ? "x" : "y", mode: o.flags.has("cut") || o.flags.has("intersect") || o.flags.has("newbody") || o.flags.has("add") ? modeOf(o) : "$auto" as unknown as "add" };
           if (ax === "x" || ax === "y" || ax === "z") f.axisDef = { kind: "global", axis: AXES[ax] };
+          // záporný úhel = opačný smysl (vlna 25, A18): u globální osy = osa opačně (dvěma body), jinak ✗ s radou (jádro bere 0–360°)
+          if (ang < 0) {
+            if (!(ax === "x" || ax === "y" || ax === "z")) throw new Error(tr("rotovat {0}: záporný úhel = opačný smysl – zadejte osu: rotovat {0} osa X|Y|Z (nebo rotovat {1} osa body V5 V1)", ang, -ang));
+            const d: Vec3 = ax === "x" ? [-1, 0, 0] : ax === "y" ? [0, -1, 0] : [0, 0, -1];
+            f.angle = -ang;
+            f.axisDef = { kind: "twoPoints", a: { kind: "xyz", p: [0, 0, 0] }, b: { kind: "xyz", p: d } };
+          }
           ops.push({ k: "feature", feature: f, line: no });
           return;
         }
@@ -1039,7 +1066,10 @@ export function parseAgentText(text: string): AgentProgram {
           }
           const counts = o.nums.count ?? [];
           const count = o.free[0] ?? counts[0];
-          const sp = o.nums.spacing ?? [];
+          // rozteč má jednu hodnotu na směr; záporná rozteč = opačný směr (vlna 25, A18 – dřív „pole 3 rozteč 20 2 rozteč 15“ tiše jen 3 kusy)
+          if ((o.groups?.spacing ?? []).some((g) => g.length > 1)) throw new Error(tr("pole: rozteč má jednu hodnotu – druhý směr pište za směr prvního: pole 3 rozteč 20 směr X 2 rozteč 15 směr Y"));
+          const spRaw = o.nums.spacing ?? [];
+          const sp = spRaw.map(Math.abs);
           if (!(count >= 2) || !(sp[0] > 0)) throw new Error(tr("pole potřebuje počet a rozteč: pole 4 rozteč 25 [směr X] [počet 3 rozteč 20 směr Y]"));
           const dirs = o.words.direction ?? [];
           const dirList: Vec3[] = [];
@@ -1053,18 +1083,23 @@ export function parseAgentText(text: string): AgentProgram {
               j++;
             }
           }
-          const f: Feature = { id: uid(), name: named("pattern", nm), type: "pattern", featureId: "$last", kind: "linear", count, spacing: sp[0], direction: dirList[0] ?? [1, 0, 0] };
+          const neg = (v: Vec3, s: number | undefined): Vec3 => ((s ?? 0) < 0 ? (v.map((x) => (x ? -x : 0)) as Vec3) : v);
+          const f: Feature = { id: uid(), name: named("pattern", nm), type: "pattern", featureId: "$last", kind: "linear", count, spacing: sp[0], direction: neg(dirList[0] ?? [1, 0, 0], spRaw[0]) };
           const count2 = o.free[1] ?? counts[1];
           if (count2 >= 2 && sp[1] > 0) {
             f.count2 = count2;
             f.spacing2 = sp[1];
-            f.direction2 = dirList[1] ?? [0, 1, 0];
+            f.direction2 = neg(dirList[1] ?? [0, 1, 0], spRaw[1]);
           }
           ops.push({ k: "feature", feature: f, line: no });
           return;
         }
         case "mirror": {
           const planeWord = o.strings.map(fold).find((w) => PLANES[w]);
+          // neznámé slovo (zrcadlit QQ) dřív tiše = YZ (vlna 25, A18)
+          const MIRROR_FILL = new Set(["podle", "dle", "pres", "kolem", "about", "across", "over", "by", "an", "um", "entlang", "nach"]);
+          const odd = o.strings.find((w) => !PLANES[fold(w)] && !MIRROR_FILL.has(fold(w)));
+          if (odd !== undefined) throw new Error(tr("zrcadlit: neznámá rovina „{0}“ – zrcadlit XY|XZ|YZ [odsazení N] · zrcadlit plocha F3 · zrcadlit rovina \"Rovina 1\"", odd));
           ops.push({ k: "feature", feature: { id: uid(), name: named("mirror", nm), type: "mirror", plane: planeWord ? PLANES[planeWord] : "YZ", offset: o.nums.offset?.[0] ?? 0, keepOriginal: true }, line: no });
           return;
         }
@@ -1175,6 +1210,10 @@ export function parseAgentText(text: string): AgentProgram {
           return;
         }
         default:
+          {
+            const hint = typoOf(headTokens[0], Object.keys(SYN));
+            if (hint) throw new Error(tr("neznámý příkaz „{0}“ – myslíte „{1}“? Příkazy: {2}", headTokens[0], hint, commandWords().join(", ")));
+          }
           throw new Error(tr("neznámý příkaz „{0}“ – příkazy: {1}", headTokens[0], commandWords().join(", ")));
       }
       } finally {
@@ -1184,6 +1223,13 @@ export function parseAgentText(text: string): AgentProgram {
         if (switched && ops.length > before && UNUSED_CHECK[cmd]) {
           const skip = new Set([...UNUSED_CHECK[cmd], ...(cmd === "hole" && hasPhrase(tokens, TO_BODY) ? TO_BODY.flat() : [])]);
           const left = tracked.unused().filter((w) => !skip.has(canon(w)) && !skip.has(fold(w)));
+          // překlep klíčového slova (hlubka, kolm, roztc) = ✗ s radou, žádný tiše jiný výsledek (vlna 25, A18)
+          const typo = left.flatMap((w) => w.split(/\s+/)).map((w) => [w, SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))] as const).find(([, t]) => t);
+          if (typo) {
+            ops.length = before;
+            // eslint-disable-next-line no-unsafe-finally
+            throw new Error(typoMessage(typo[0], typo[1]!, headTokens[0]));
+          }
           if (left.length) diag("parse.unused", left.join(" "));
         }
       }

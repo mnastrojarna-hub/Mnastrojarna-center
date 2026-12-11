@@ -104,8 +104,9 @@ function circularInstances(f: Extract<PatternF, { kind: "circular" }>, ctx: Feat
   const sym = !!f.symmetric;
   checkCount(sym ? 2 * n - 1 : n);
   const ax = f.axisDef ? resolveAxis(rc(ctx), f.axisDef, null) : { origin: f.center, dir: unit(axisVec(f.axis), tr("Osa pole")) };
-  const angle = Math.abs(f.angle) || 360;
-  const equal = f.equalSpacing ?? angle >= 360;
+  // záporný úhel = opačný smysl otáčení (vlna 25, A18: dřív Math.abs – „úhel -90“ tiše = +90)
+  const angle = f.angle || 360;
+  const equal = f.equalSpacing ?? Math.abs(angle) >= 360;
   const step = n > 1 ? (equal ? angle / n : angle / (n - 1)) : 0;
   const skip = skipSet(f);
   const center = f.radial === false ? bboxCenter(tools.map((t) => t.tool)) : null;
