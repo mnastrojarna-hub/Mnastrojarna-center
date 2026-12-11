@@ -13,8 +13,8 @@
 
 ## Tahák pro AI agenty – Mnástrojárna CAD
 
-Pravidla (NATIVNÍ + HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
-CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem`) · `await window.mncad.run(text)`
+Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
+CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
 Příkazy spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
@@ -3738,13 +3738,13 @@ mncad run a.txt --open mncad-out/Deska.mncad --out mncad-out
 mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
 ```
 
-MCP (`npx -y mncad mcp`) – nástroj a argumenty:
+MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 ```mncad-mcp
-start {"kind":"model","title":"Deska"}
-run {"script":"kvádr 80 50 10"}
-run {"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}
-export {"formats":"auto"}
+{"name":"start","arguments":{"kind":"model","title":"Deska"}}
+{"name":"run","arguments":{"script":"kvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}}
+{"name":"export","arguments":{"formats":"auto"}}
 ```
 
 Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.

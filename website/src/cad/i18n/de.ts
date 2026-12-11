@@ -3243,6 +3243,7 @@ export const DE: Record<string, string> = {
  "Doplnit značky středu ({0})": "Mittelpunktkennzeichen ergänzen ({0})",
  "Doplňte rozměry – náhled se ukáže tady.": "Maße ergänzen – die Vorschau erscheint hier.",
  "doplňte značku (výkres osy ano, výkres značka středu pohled <p> střed x y [r R]) a kótu do středu nebo k vrcholu oblouku (výkres kóta vodorovně|svisle …)": "Kennzeichen ergänzen (zeichnung achsen ja, zeichnung symbol mittelpunkt ansicht <a> mitte x y [r R]) und ein Maß zum Mittelpunkt oder zum Bogenscheitel (zeichnung maß waagerecht|senkrecht …)",
+ "Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO": "Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG",
  "Dopředu": "Nach vorne",
  "doraz pružiny „{0}“ (délka na doraz Ln)": "Federanschlag „{0}“ (Blocklänge Ln)",
  "Dosedá na (A)": "Liegt auf (A)",

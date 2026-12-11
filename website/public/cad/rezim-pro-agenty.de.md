@@ -82,13 +82,13 @@ mncad run a.txt --open mncad-out/Platte.mncad --out mncad-out
 mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
 ```
 
-MCP (`npx -y mncad mcp`) – Werkzeug und Argumente:
+MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 
 ```mncad-mcp
-start {"kind":"model","title":"Platte"}
-run {"script":"quader 80 50 10"}
-run {"script":"bohrung 8 durch bei 20 20\nzeichnung aus modell\nübergeben"}
-export {"formats":"auto"}
+{"name":"start","arguments":{"kind":"model","title":"Platte"}}
+{"name":"run","arguments":{"script":"quader 80 50 10"}}
+{"name":"run","arguments":{"script":"bohrung 8 durch bei 20 20\nzeichnung aus modell\nübergeben"}}
+{"name":"export","arguments":{"formats":"auto"}}
 ```
 
 Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.

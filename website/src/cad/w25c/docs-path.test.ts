@@ -169,10 +169,7 @@ describe("CLI a MCP: ukázky z llms.txt a z instrukcí MCP serveru provedené sk
         ch.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
       });
     const init = await rpc<{ result: { instructions: string } }>("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
-    const calls = one(agentPathBlocks(init.result.instructions), "mncad-mcp")[0].lines.map((l) => {
-      const sp = l.indexOf(" ");
-      return { name: l.slice(0, sp), arguments: JSON.parse(l.slice(sp + 1)) as Record<string, unknown> };
-    });
+    const calls = one(agentPathBlocks(init.result.instructions), "mncad-mcp")[0].lines.map((l) => JSON.parse(l) as { name: string; arguments: Record<string, unknown> });
     expect(calls.map((c) => c.name)).toEqual(["start", "run", "run", "export"]);
     const texts: string[] = [];
     for (const c of calls) {

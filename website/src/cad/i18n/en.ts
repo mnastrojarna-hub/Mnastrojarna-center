@@ -3243,6 +3243,7 @@ export const EN: Record<string, string> = {
  "Doplnit značky středu ({0})": "Add center marks ({0})",
  "Doplňte rozměry – náhled se ukáže tady.": "Fill in the dimensions – the preview appears here.",
  "doplňte značku (výkres osy ano, výkres značka středu pohled <p> střed x y [r R]) a kótu do středu nebo k vrcholu oblouku (výkres kóta vodorovně|svisle …)": "add a mark (drawing axes yes, drawing mark center view <v> center x y [r R]) and a dimension to the center or to the arc apex (drawing dim horizontal|vertical …)",
+ "Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO": "Recommended path: NATIVE + verified=1 + deliver DONE",
  "Dopředu": "Bring to front",
  "doraz pružiny „{0}“ (délka na doraz Ln)": "spring stop “{0}” (solid length Ln)",
  "Dosedá na (A)": "Seats on (A)",

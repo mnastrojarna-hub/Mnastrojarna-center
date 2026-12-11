@@ -3690,13 +3690,13 @@ mncad run a.txt --open mncad-out/Deska.mncad --out mncad-out
 mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
 \`\`\`
 
-MCP (\`npx -y mncad mcp\`) – nástroj a argumenty:
+MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
 
 \`\`\`mncad-mcp
-start {"kind":"model","title":"Deska"}
-run {"script":"kvádr 80 50 10"}
-run {"script":"díra 8 skrz v 20 20\\nvýkres z modelu\\npředat"}
-export {"formats":"auto"}
+{"name":"start","arguments":{"kind":"model","title":"Deska"}}
+{"name":"run","arguments":{"script":"kvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"díra 8 skrz v 20 20\\nvýkres z modelu\\npředat"}}
+{"name":"export","arguments":{"formats":"auto"}}
 \`\`\`
 
 Výsledek: řádek předání \`state=hotovo … origin=native\`, hlavička \`J … verified=1 … origin=native export=ok\`, STEP se štítkem NATIVNÍ; \`mncad overit <STEP> <.mncad>\` vrátí \`verdict=native\`.

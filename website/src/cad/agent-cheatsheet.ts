@@ -14,8 +14,8 @@ export type CheatLang = "cs" | "en" | "de";
 
 const CS = `# Tahák pro AI agenty – Mnástrojárna CAD
 
-Pravidla (NATIVNÍ + HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
-CLI: \`mncad start model "Deska" --out o\` → \`mncad run a.txt --open o/Deska.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem\`) · \`await window.mncad.run(text)\`
+Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
+CLI: \`mncad start model "Deska" --out o\` → \`mncad run a.txt --open o/Deska.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem 2048\`) · \`await window.mncad.run(text)\`
 Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, \`#\` komentář, řádky a JSON lze míchat.
 Příkazy spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
@@ -60,8 +60,8 @@ Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`překreslit "z.dxf"\` · \
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
 
-Rules (NATIVE + DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`help search tabs\` · \`feature help hole\`
-CLI: \`mncad start model "Plate" --out o\` → \`mncad run a.txt --open o/Plate.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem\`) · \`await window.mncad.run(text)\`
+Rules (NATIVE+DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`help search tabs\` · \`feature help hole\`
+CLI: \`mncad start model "Plate" --out o\` → \`mncad run a.txt --open o/Plate.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem 2048\`) · \`await window.mncad.run(text)\`
 Log: ✗ error · ⚠ warning · = listing · F file. mm and °, Z up, \`#\` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 
@@ -106,14 +106,14 @@ Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`redraw "c.dxf"\` · \`r
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
 
-Regeln (NATIV + FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
-CLI: \`mncad start model "Platte" --out o\` → \`mncad run a.txt --open o/Platte.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem\`) · \`await window.mncad.run(text)\`
+Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
+CLI: \`mncad start model "Platte" --out o\` → \`mncad run a.txt --open o/Platte.mncad --out o\` → \`mncad run b.txt --resume o/session.mncad-ws --out o\` (\`--timeout\`, \`--max-mem 2048\`) · \`await window.mncad.run(text)\`
 Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, \`#\` Kommentar, Zeilen und JSON mischbar.
 Starte die Befehle als ein Skript. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
 \`neues teil "Platte"\` · \`neue baugruppe "Werkzeug"\` · \`registerkarten\` · \`registerkarte "Platte"\` (Folgezeilen dazu) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: \`registerkarte schließen\`
-Große Baugruppe: Teile als Blöcke \`neues teil "…"\`, dann \`einfügen "…" bei 100 0 0\` je Instanz.
+Große Baugruppe: Teile als Block \`neues teil "…"\`, dann \`einfügen "…" bei 100 0 0\` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
 \`quader 100 60 12\` · \`skizze XY: rechteck 30 18 ecke 60 36\` · \`bedingung fest e1.c0\` · \`bemaßung länge e1.s0 30\` → \`extrudieren 4 abziehen\`

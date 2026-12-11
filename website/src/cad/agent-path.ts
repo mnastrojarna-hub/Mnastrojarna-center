@@ -8,7 +8,7 @@
  *  - `mncad`             řádky pro konzoli / `window.mncad.run` (jeden skript, `zakázka začít` první, `předat` poslední);
  *  - `mncad-file <soubor>` obsah skriptu pro CLI;
  *  - `mncad-cli`          příkazy shellu (`mncad start` → `mncad run … --open` → `mncad run … --resume` → `mncad overit`);
- *  - `mncad-mcp`          volání nástrojů MCP: `<nástroj> <JSON argumenty>` na řádek.
+ *  - `mncad-mcp`          volání nástrojů MCP: parametry `tools/call` jako JSON `{"name":…,"arguments":…}` na řádek.
  */
 export type PathLang = "cs" | "en" | "de";
 /** jazyk cesty z libovolného jazyka rozhraní (ostatní → angličtina) */
@@ -39,7 +39,7 @@ const W: Record<PathLang, PathWords> = {
       "Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.",
     console: "Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text)` – jeden skript:",
     cli: "CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):",
-    mcp: "MCP (`npx -y mncad mcp`) – nástroj a argumenty:",
+    mcp: "MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:",
     result:
       "Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.",
     oneLine:
@@ -55,7 +55,7 @@ const W: Record<PathLang, PathWords> = {
       "Do all the work with MNCAD commands inside a job: the job first, `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.",
     console: "Console (Ctrl+Shift+K) or `await window.mncad.run(text)` – one script:",
     cli: "CLI – scripts and commands (keep the same output folder, later runs via `--resume`):",
-    mcp: "MCP (`npx -y mncad mcp`) – tool and arguments:",
+    mcp: "MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:",
     result:
       "Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.",
     oneLine:
@@ -71,7 +71,7 @@ const W: Record<PathLang, PathWords> = {
       "Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.",
     console: "Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text)` – ein Skript:",
     cli: "CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):",
-    mcp: "MCP (`npx -y mncad mcp`) – Werkzeug und Argumente:",
+    mcp: "MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:",
     result:
       "Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.",
     oneLine:
@@ -84,11 +84,13 @@ const fence = (info: string, lines: readonly string[]) => ["```" + info, ...line
 /** blok MCP: start → run (model) → run (dokončení + předat) → export */
 export function agentPathMcp(lang: PathLang): string {
   const w = W[lang];
+  // každý řádek = parametry `tools/call` (název nástroje a argumenty) – přesně, co klient MCP pošle
+  const call = (name: string, args: Record<string, unknown>) => JSON.stringify({ name, arguments: args });
   return fence("mncad-mcp", [
-    `start ${JSON.stringify({ kind: "model", title: w.name })}`,
-    `run ${JSON.stringify({ script: w.model.join("\n") })}`,
-    `run ${JSON.stringify({ script: w.finish.join("\n") })}`,
-    `export ${JSON.stringify({ formats: "auto" })}`,
+    call("start", { kind: "model", title: w.name }),
+    call("run", { script: w.model.join("\n") }),
+    call("run", { script: w.finish.join("\n") }),
+    call("export", { formats: "auto" }),
   ]);
 }
 

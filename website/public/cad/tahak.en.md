@@ -1,7 +1,7 @@
 # Cheat sheet for AI agents – Mnástrojárna CAD
 
-Rules (NATIVE + DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
-CLI: `mncad start model "Plate" --out o` → `mncad run a.txt --open o/Plate.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem`) · `await window.mncad.run(text)`
+Rules (NATIVE+DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
+CLI: `mncad start model "Plate" --out o` → `mncad run a.txt --open o/Plate.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
 Log: ✗ error · ⚠ warning · = listing · F file. mm and °, Z up, `#` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 

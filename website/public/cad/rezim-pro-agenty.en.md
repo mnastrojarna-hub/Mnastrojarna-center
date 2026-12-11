@@ -82,13 +82,13 @@ mncad run a.txt --open mncad-out/Plate.mncad --out mncad-out
 mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
 ```
 
-MCP (`npx -y mncad mcp`) – tool and arguments:
+MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 ```mncad-mcp
-start {"kind":"model","title":"Plate"}
-run {"script":"box 80 50 10"}
-run {"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}
-export {"formats":"auto"}
+{"name":"start","arguments":{"kind":"model","title":"Plate"}}
+{"name":"run","arguments":{"script":"box 80 50 10"}}
+{"name":"run","arguments":{"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}}
+{"name":"export","arguments":{"formats":"auto"}}
 ```
 
 Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.
