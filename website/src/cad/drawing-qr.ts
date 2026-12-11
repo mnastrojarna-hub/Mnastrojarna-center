@@ -12,7 +12,10 @@ import { tr } from "./i18n";
 import type { Vec2 } from "./types";
 
 /** QR kód listu (uložen v údajích listu `meta.qr`) */
-export type SheetQr = { url: string; kind?: "doc" | "file" };
+export type SheetQr = { url: string; kind?: "doc" | "file"; /** roh listu (vlna 25 kolo 4, `výkres qr vpravo dole`); bez něj volné místo u razítka */ pos?: QrPos };
+export type QrPos = "bottom-right" | "bottom-left" | "top-right" | "top-left";
+/** název rohu pro protokol */
+export const qrPosText = (p: QrPos): string => ({ "bottom-right": tr("vpravo dole"), "bottom-left": tr("vlevo dole"), "top-right": tr("vpravo nahoře"), "top-left": tr("vlevo nahoře") })[p];
 type Rect = { x: number; y: number; w: number; h: number };
 type PolyLike = { pts: Vec2[]; layer: "dim"; fill: true };
 type TextLike = { x: number; y: number; s: string; size: number; anchor: "start" | "middle" | "end"; layer: "text" };
@@ -65,16 +68,31 @@ export function placeSheetQr(
   const capH = 7.5;
   const h = s + capH;
   const { title: t, frame: f } = o;
-  const cands: Vec2[] = [
-    [t.x - 5 - s, t.y + t.h - h - 2], // vlevo od razítka, nad spodním rámem
-    [t.x + t.w - s, Math.min(t.y, ...o.busy.filter((b) => b.x + b.w > t.x && b.x < t.x + t.w && b.y < t.y).map((b) => b.y)) - 3 - h], // nad razítkem a tabulkami
-    [f.x + 4, f.y + 3], // levý horní roh
-    [f.x + f.w - 4 - s, f.y + 3], // pravý horní roh
-  ];
+  // roh listu (vlna 25 kolo 4): pravý dolní roh zabírá razítko – QR jde nad razítko a tabulky k pravému okraji
+  // vpravo dole: hned nad razítkem u pravého okraje, je-li tam tabulka / pohled, tak těsně nad ní (nejnižší volné místo)
+  // (popisek pod kódem je širší než kód – od rámu 4 mm jako ostatní rohy)
+  const rx = Math.min(t.x + t.w, f.x + f.w) - 4 - s;
+  const aboveTitle: Vec2[] = [t.y, ...o.busy.filter((b) => b.x + b.w > rx && b.x < t.x + t.w && b.y < t.y).map((b) => b.y).sort((a, b) => b - a)].map((y) => [rx, y - 3 - h] as Vec2);
+  const corner: Record<QrPos, Vec2[]> = {
+    "bottom-right": aboveTitle,
+    "bottom-left": [[f.x + 4, f.y + f.h - h - 3]],
+    "top-left": [[f.x + 4, f.y + 3]],
+    "top-right": [[f.x + f.w - 4 - s, f.y + 3]],
+  };
+  const cands: Vec2[] = qr.pos
+    ? corner[qr.pos]
+    : [
+        [t.x - 5 - s, t.y + t.h - h - 2], // vlevo od razítka, nad spodním rámem
+        ...corner["bottom-right"], // nad razítkem a tabulkami
+        ...corner["top-left"], // levý horní roh
+        ...corner["top-right"], // pravý horní roh
+      ];
   const at = cands.find(([x, y]) => {
     const r = { x, y, w: s, h };
     return x >= f.x && y >= f.y && x + s <= f.x + f.w && y + h <= f.y + f.h && !o.busy.some((b) => hit(r, b));
   });
+  // zvolený roh obsazený = chyba s radou, nikdy tiše jinam
+  if (!at && qr.pos) return { err: tr("v rohu listu {0} není volné místo {1} × {1} mm pro QR kód (pohled, tabulka nebo razítko) – zvolte jiný roh (výkres qr vlevo dole …), větší list nebo menší měřítko", qrPosText(qr.pos), Math.ceil(s)) };
   if (!at) return { err: tr("na listu není volné místo {0} × {0} mm pro QR kód mimo pohledy a tabulky – zvolte větší list nebo menší měřítko", Math.ceil(s)) };
   polys.push(...qrRects(q, at[0], at[1], m));
   const cx = at[0] + s / 2;
@@ -86,14 +104,17 @@ export function placeSheetQr(
  * `výkres qr …` na údajích listu: nový `meta` listu a řádek protokolu. `last` = poslední odkaz běhu (`sdílet`,
  * `… export pdf odkaz`); bez něj a bez zadané adresy chyba s návodem. Odkaz delší, než QR unese, je chyba hned (nic tichého).
  */
-export function qrMetaCmd(cmd: { url?: string; off?: true }, meta: Record<string, unknown>, last: { url: string; kind: "doc" | "file" } | null): { meta: Record<string, unknown>; line: string } {
+export function qrMetaCmd(cmd: { url?: string; off?: true; pos?: QrPos | "auto" }, meta: Record<string, unknown>, last: { url: string; kind: "doc" | "file" } | null): { meta: Record<string, unknown>; line: string } {
   if (cmd.off) {
     if (!meta.qr) throw new Error(tr("výkres qr smazat: list QR kód nemá"));
     const { qr: _old, ...rest } = meta;
     void _old;
     return { meta: rest, line: tr("✓ QR kód odkazu z listu odebrán") };
   }
-  const url = cmd.url ?? last?.url;
+  // jen poloha (výkres qr vpravo dole) u listu, který QR už má: adresa zůstane
+  const had = meta.qr as SheetQr | undefined;
+  const keep = !cmd.url && cmd.pos && had?.url ? had : null;
+  const url = cmd.url ?? (keep ? keep.url : last?.url);
   if (!url) throw new Error(tr("výkres qr: zatím žádný odkaz – nejdřív „sdílet výkres úložiště“ (krátký odkaz) nebo „výkres export pdf odkaz“, případně výkres qr odkaz \"https://…\""));
   let q: QrCode;
   try {
@@ -101,7 +122,10 @@ export function qrMetaCmd(cmd: { url?: string; off?: true }, meta: Record<string
   } catch {
     throw new Error(tr("výkres qr: odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331); použijte krátký odkaz „sdílet výkres úložiště“", url.length));
   }
-  const kind: "doc" | "file" = cmd.url ? (/[#&]f=/.test(url) ? "file" : "doc") : last!.kind;
-  const qr: SheetQr = { url, kind };
-  return { meta: { ...meta, qr }, line: tr("✓ QR kód odkazu na listu: verze {0}, {1}×{1} modulů, úroveň M ({2}) – {3}", q.version, q.size, kind === "file" ? tr("PDF výkresu") : tr("sdílený výkres"), url) };
+  const kind: "doc" | "file" = cmd.url ? (/[#&]f=/.test(url) ? "file" : "doc") : keep ? (keep.kind ?? "doc") : last!.kind;
+  // poloha: zadaná, jinak dosavadní (auto ji zruší)
+  const pos = cmd.pos === "auto" ? undefined : (cmd.pos ?? had?.pos);
+  const qr: SheetQr = { url, kind, ...(pos ? { pos } : {}) };
+  const where = pos ? tr(" · roh listu {0}", qrPosText(pos)) : "";
+  return { meta: { ...meta, qr }, line: tr("✓ QR kód odkazu na listu: verze {0}, {1}×{1} modulů, úroveň M ({2}) – {3}", q.version, q.size, kind === "file" ? tr("PDF výkresu") : tr("sdílený výkres"), url) + where };
 }

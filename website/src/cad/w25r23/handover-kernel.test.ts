@@ -116,7 +116,8 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(t2).toMatch(/nikdy „hotovo“/);
     expect(codes(r2, "handover.pending")).toHaveLength(1);
     expect(codes(r2, "handover.ready")).toHaveLength(0);
-    expect(r2.entries.find((e) => e.code === "drawing.output-working")?.text).toMatch(/K POTVRZENÍ \(R23\): 2 kót s „\?“/);
+    // vlna 25 kolo 4 (ux): jediné otevřené body = kóty „?“ → ℹ drawing.output-confirm (dřív ⚠ drawing.output-working)
+    expect(r2.entries.find((e) => e.code === "drawing.output-confirm")?.text).toMatch(/K POTVRZENÍ \(R23\): 2 kót s „\?“/);
     expect((ws.findPart("Kolo") as CadDoc).dimSources?.handover).toMatchObject({ state: "k-potvrzeni", counts: { estimate: 1, missing: 1 } });
 
     // zákazník potvrdil: zrušit „?“ a záznam; záměrná změna jen s modelem, který ji opravdu má

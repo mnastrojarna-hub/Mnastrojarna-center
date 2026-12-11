@@ -55,7 +55,8 @@ describe("výkres qr – jádro, SVG a PDF přečtené zpět", async () => {
     const at = (n: number) => r.entries.filter((e) => e.line === n);
     expect(at(4).some((e) => e.level === "error"), JSON.stringify(at(4))).toBe(false);
     expect(at(4).map((e) => e.text).join("\n")).toMatch(/QR kód odkazu na listu: verze \d+/);
-    const qrLine = /QR ([\d,]+) × \1 mm na listu v x ([\d,]+), y ([\d,]+)/.exec(at(4).map((e) => `${e.text}\n${e.detail ?? ""}`).join("\n"));
+    // vlna 25 kolo 4: souřadnice od levého DOLNÍHO rohu listu (jako výkres stav) – x od…do, y od…do; list A3 na šířku (výška 297)
+    const qrLine = /QR ([\d,]+) × \1 mm na listu v x ([\d,]+)…[\d,]+, y [\d,]+…([\d,]+)/.exec(at(4).map((e) => `${e.text}\n${e.detail ?? ""}`).join("\n"));
     expect(qrLine).toBeTruthy();
     for (const n of [4, 5, 6, 7]) expect(at(n).filter((e) => e.level === "warn" || e.level === "error"), String(n)).toEqual([]);
     const files = [...host.files.files.values()];
@@ -63,7 +64,7 @@ describe("výkres qr – jádro, SVG a PDF přečtené zpět", async () => {
     const pdf = files.find((f) => f.file.name.endsWith(".pdf"));
     expect(svg && pdf).toBeTruthy();
     const size = Number(qrLine![1].replace(",", "."));
-    const box = { x: Number(qrLine![2].replace(",", ".")) - 1, y: Number(qrLine![3].replace(",", ".")) - 1, w: size + 2, h: size + 2 };
+    const box = { x: Number(qrLine![2].replace(",", ".")) - 1, y: 297 - Number(qrLine![3].replace(",", ".")) - 1, w: size + 2, h: size + 2 };
     const fromSvg = decodeQrMatrix(matrixFromFills(readSvgPage(new TextDecoder().decode(svg!.data)).fills, box));
     expect(fromSvg.text).toBe(URL1);
     expect(fromSvg.ecc).toBe("M");

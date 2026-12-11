@@ -36,7 +36,7 @@ Zákaznické soubory, výkresy, názvy, čísla zakázek, osobní údaje, tajems
 
 ## 6. R23 – chybějící kóta
 
-Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky: `kóta <id> odhad "souhlas: uživatel, čas"` nebo `kóta <id> doplní zákazník`. Bez zapsaného souhlasu MNCAD odhad nepřijme – kóta zůstane CHYBÍ a zakázka BLOKOVÁNO s otázkou pro uživatele. Odhad z měřítka změří MNCAD i s nejistotou. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (`45?`) a v tabulce „Kóty k potvrzení zákazníkem“ (legenda „? = rozměr nedodán, nutno potvrdit“); výkres je K POTVRZENÍ, nikdy HOTOVO, a STEP, odkaz i QR nesou stejný stav. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu.
+Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky: `kóta <id> odhad "souhlas: uživatel, čas"` nebo `kóta <id> doplní zákazník`. Bez zapsaného souhlasu MNCAD odhad nepřijme – kóta zůstane CHYBÍ a zakázka BLOKOVÁNO s otázkou pro uživatele. Odhad z měřítka změří MNCAD i s nejistotou. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (`45?`) a v tabulce „Kóty k potvrzení zákazníkem“ (legenda „? = rozměr nedodán, nutno potvrdit“); výkres je K POTVRZENÍ, nikdy HOTOVO, a STEP, odkaz i QR nesou stejný stav. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu. Platí i bez člověka (zeptat se nejde): žádný tichý odhad – rozměr označ `kóta <id> doplní zákazník` („?“), předej `předat` (výsledek K POTVRZENÍ, výkres s „?“, STEP s upozorněním) a v odpovědi polož otázku; mezikroky zakázky STEP ani PDF nevydávají.
 
 ## 7. R24 – ověřuje MNCAD, ne uživatel
 
@@ -93,4 +93,4 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.
 
-MNCAD-RULES 14ed370c
+MNCAD-RULES c25aa3d1

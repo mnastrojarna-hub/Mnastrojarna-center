@@ -36,7 +36,7 @@ Customer files, drawings, names, order numbers, personal data, secrets, share co
 
 ## 6. R23 – missing dimension
 
-When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job: `kóta <id> odhad "souhlas: uživatel, čas"` (estimate with consent) or `kóta <id> doplní zákazník` (customer supplies it). Without recorded consent MNCAD rejects the estimate – the dimension stays MISSING and the job BLOCKED with a question for the user. MNCAD measures the scale estimate including its uncertainty. An estimated or missing dimension is visibly marked with a question mark (`45?`) on the drawing and in the table “Dimensions to be confirmed by the customer” (legend “? = dimension not supplied, to be confirmed”); the drawing is TO BE CONFIRMED, never COMPLETE, and STEP, link and QR carry the same state. **Never** estimate without consent and never present an estimate as certain.
+When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job: `kóta <id> odhad "souhlas: uživatel, čas"` (estimate with consent) or `kóta <id> doplní zákazník` (customer supplies it). Without recorded consent MNCAD rejects the estimate – the dimension stays MISSING and the job BLOCKED with a question for the user. MNCAD measures the scale estimate including its uncertainty. An estimated or missing dimension is visibly marked with a question mark (`45?`) on the drawing and in the table “Dimensions to be confirmed by the customer” (legend “? = dimension not supplied, to be confirmed”); the drawing is TO BE CONFIRMED, never COMPLETE, and STEP, link and QR carry the same state. **Never** estimate without consent and never present an estimate as certain. This holds without a human too (no one to ask): no silent estimate – mark the dimension `kóta <id> doplní zákazník` (“?”), deliver with `předat` (result TO BE CONFIRMED, drawing with “?”, STEP with the notice) and ask the question in your answer; interim job runs issue neither STEP nor PDF.
 
 ## 7. R24 – MNCAD verifies, not the user
 
@@ -93,4 +93,4 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.
 
-MNCAD-RULES 14ed370c
+MNCAD-RULES c25aa3d1

@@ -182,10 +182,11 @@ describe("A15 – syntetické oběžné kolo čistě textem", async () => {
     expect(q.filter((e) => e.level === "error" || e.level === "warn"), JSON.stringify(q)).toEqual([]);
     const url = /URL: (\S+)/.exec(txt(/^sdílet výkres/))?.[1] ?? /url=(\S+)/.exec(txt(/^sdílet výkres/))?.[1];
     expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/(?:s|cad)#/);
-    const m = /QR ([\d,]+) × \1 mm na listu v x ([\d,]+), y ([\d,]+)/.exec(txt(/^výkres qr/));
+    // vlna 25 kolo 4: souřadnice od levého DOLNÍHO rohu listu (jako výkres stav); list A0 na šířku = výška 841 mm
+    const m = /QR ([\d,]+) × \1 mm na listu v x ([\d,]+)…[\d,]+, y [\d,]+…([\d,]+)/.exec(txt(/^výkres qr/));
     expect(m).toBeTruthy();
     const n = (v: string) => Number(v.replace(",", "."));
-    const box = { x: n(m![2]) - 1, y: n(m![3]) - 1, w: n(m![1]) + 2, h: n(m![1]) + 2 };
+    const box = { x: n(m![2]) - 1, y: 841 - n(m![3]) - 1, w: n(m![1]) + 2, h: n(m![1]) + 2 };
     const pdfs = [...host.files.files.values()].filter((f) => f.file.name.endsWith(".pdf"));
     expect(pdfs.length).toBeGreaterThan(0);
     const page = (await readPdfPages(pdfs[pdfs.length - 1].data))[0];

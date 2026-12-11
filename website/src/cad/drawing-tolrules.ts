@@ -28,6 +28,7 @@ import { classInText, isThreadClass } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
 import { CodedError } from "./engine/codes";
 import { keyForShaft } from "./library/tables";
+import { hasQMark } from "./dim-source";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "./types";
 
 /* ───────────────────────── zadání tolerance příkazem (C8) ───────────────────────── */
@@ -373,7 +374,7 @@ export function tolRuleIssues(
     // vypnul kontrolu všech skupin); tolerance kóty polohy se počítá jen skutečná (údaj kóty / zápis tolerance – ne „ TYP“)
     const isTol = (t: string) => !!t.trim() && !!parseDimTol(t.trim());
     const framed = posFramedAnns(res.views, anns);
-    const groups = new Map<string, { label: string; tol: boolean; fitted: boolean; tapped: boolean }>();
+    const groups = new Map<string, { label: string; tol: boolean; fitted: boolean; tapped: boolean; pending?: boolean }>();
     for (const q of dc.items) {
       if (q.kind !== "pos" || !q.id.startsWith("holepos:") || q.status !== "ok" || !q.featureId) continue;
       const sz = dc.items.find((x) => x.kind === "size" && x.featureId === q.featureId && x.holes);
@@ -388,13 +389,18 @@ export function tolRuleIssues(
       // polohová tolerance ⌖ připojená ke kótě / popisu této skupiny (velikost i poloha) nebo odkazem přímo na její díru
       const own = dc.items.filter((x) => x.featureId === q.featureId && (x.id.startsWith("holepos:") || x.holes));
       if (own.some((x) => (x.anns ?? []).some((id) => framed.anns.has(id))) || (sz?.holes && framed.at.some((p) => onHoleOf(res.views, p, sz.holes!)))) g.tol = true;
+      // vlna 25 kolo 4 (T04): kóta polohy / popis skupiny označený „?“ (R23 – tolerance polohy dodá zákazník) = K POTVRZENÍ, ne ⚠
+      if (own.some((x) => (x.anns ?? []).some((id) => { const a = anns.find((y) => y.id === id); return !!a && hasQMark(a); }))) g.pending = true;
       groups.set(q.featureId, g);
     }
     const bare = [...groups.values()].filter((g) => !g.tol);
     if (bare.length) {
-      const warn = bare.some((g) => g.fitted);
-      const why = warn ? tr("díry s uložením (kolíky, pouzdra) – poloha je funkční, obecná tolerance nestačí") : tr("u šroubů v průchozích dírách obecná tolerance obvykle stačí – ověřte, zda nejde o kolíky / lícované díry");
-      out.push({ ...base, level: warn ? "warn" : "note", code: "drawing.dim-untoleranced-functional", text: tr("rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖ na kótě / popisu té skupiny (výkres značka tolerance poloha 0,1 na aN)", bare.map((g) => g.label).join("; ")) + ` (${why})`, data: data({ items: bare.map((g) => g.label), from: "geometry" }) });
+      // skupina s „?“ (R23) čeká na zákazníka – výkres je K POTVRZENÍ, varování už nic nepřidá (jen ℹ s připomínkou)
+      const warn = bare.some((g) => g.fitted && !g.pending);
+      const why = warn ? tr("díry s uložením (kolíky, pouzdra) – poloha je funkční, obecná tolerance nestačí") : bare.every((g) => g.pending) ? tr("tolerance polohy označena „?“ – dodá zákazník, výkres K POTVRZENÍ (R23)") : tr("u šroubů v průchozích dírách obecná tolerance obvykle stačí – ověřte, zda nejde o kolíky / lícované díry");
+      // R23 (T04): hodnotu tolerance polohy, kterou zadání nedává, agent neodhaduje – zeptá se, nebo kótu polohy označí „?“
+      const r23 = warn ? tr("; chybí-li tolerance polohy v zadání (R23): neodhaduj – zeptej se uživatele, nebo kótu polohy té skupiny označ „?“: kóta aN doplní zákazník (výkres pak K POTVRZENÍ)") : "";
+      out.push({ ...base, level: warn ? "warn" : "note", code: "drawing.dim-untoleranced-functional", text: tr("rozteč / poloha děr se spojovací funkcí jen s obecnou tolerancí (R9c): {0} – zadejte toleranci polohy (výkres tolerance aN ±0,05) nebo polohovou toleranci ⌖ na kótě / popisu té skupiny (výkres značka tolerance poloha 0,1 na aN)", bare.map((g) => g.label).join("; ")) + r23 + ` (${why})`, data: data({ items: bare.map((g) => g.label), from: "geometry" }) });
     }
   }
   // R9c (vlna 24, kolo 4 – OPP1-16) c) funkce zřejmá z geometrie: čep / díra s drážkou pro pero je lícovaná (uložení náboje,

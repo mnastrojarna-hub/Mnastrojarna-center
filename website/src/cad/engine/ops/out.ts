@@ -444,7 +444,8 @@ async function outCheckCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "ou
     e.ok(line);
   }
   else if (gate.check.state === "ok") e.code("drawing.output-verified", { args: [src ? tr("{0}: {1}", src.name, gate.check.line) : gate.check.line] });
-  e.code(gate.state.state === "hotovo" ? "drawing.output-ready" : "drawing.output-working", { args: [stateText(gate.state)], indent: "  " });
+  const { outStateCode, outStateLine } = await import("../../drawing-confirm"); // vlna 25 kolo 4: jen kóty „?“ (R23) = ℹ K POTVRZENÍ
+  e.code(outStateCode(gate.state), { args: [outStateLine(gate.state, stateText(gate.state))], indent: "  " });
 }
 
 /**

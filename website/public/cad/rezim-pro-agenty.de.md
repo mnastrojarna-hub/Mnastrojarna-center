@@ -36,7 +36,7 @@ Kundendateien, Zeichnungen, Namen, Auftragsnummern, personenbezogene Daten, Gehe
 
 ## 6. R23 – fehlendes Maß
 
-Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**: (a) aus dem Maßstab der Vorlage schätzen – MNCAD misst, nicht der Agent nach Augenmaß; (b) der Kunde liefert das Maß; (c) der Nutzer gibt den Wert ein. Die Antwort im Auftrag festhalten: `kóta <id> odhad "souhlas: uživatel, čas"` (Schätzung mit Zustimmung) oder `kóta <id> doplní zákazník` (liefert der Kunde). Ohne festgehaltene Zustimmung nimmt MNCAD keine Schätzung an – das Maß bleibt FEHLT und der Auftrag BLOCKIERT mit einer Frage an den Nutzer. Die Schätzung aus dem Maßstab misst MNCAD samt Unsicherheit. Ein geschätztes oder fehlendes Maß ist auf der Zeichnung sichtbar mit Fragezeichen markiert (`45?`), und in der Tabelle „Vom Kunden zu bestätigende Maße“ (Legende „? = Maß nicht geliefert, zu bestätigen“); die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG, und STEP, Link und QR-Code tragen denselben Stand. **Nie** ohne Zustimmung schätzen und nie eine Schätzung als sicher ausgeben.
+Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**: (a) aus dem Maßstab der Vorlage schätzen – MNCAD misst, nicht der Agent nach Augenmaß; (b) der Kunde liefert das Maß; (c) der Nutzer gibt den Wert ein. Die Antwort im Auftrag festhalten: `kóta <id> odhad "souhlas: uživatel, čas"` (Schätzung mit Zustimmung) oder `kóta <id> doplní zákazník` (liefert der Kunde). Ohne festgehaltene Zustimmung nimmt MNCAD keine Schätzung an – das Maß bleibt FEHLT und der Auftrag BLOCKIERT mit einer Frage an den Nutzer. Die Schätzung aus dem Maßstab misst MNCAD samt Unsicherheit. Ein geschätztes oder fehlendes Maß ist auf der Zeichnung sichtbar mit Fragezeichen markiert (`45?`), und in der Tabelle „Vom Kunden zu bestätigende Maße“ (Legende „? = Maß nicht geliefert, zu bestätigen“); die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG, und STEP, Link und QR-Code tragen denselben Stand. **Nie** ohne Zustimmung schätzen und nie eine Schätzung als sicher ausgeben. Das gilt auch ohne Menschen (niemand zu fragen): keine stille Schätzung – das Maß mit `kóta <id> doplní zákazník` markieren („?“), mit `předat` übergeben (Ergebnis ZU BESTÄTIGEN, Zeichnung mit „?“, STEP mit Hinweis) und die Frage in der Antwort stellen; Zwischenläufe eines Auftrags geben weder STEP noch PDF aus.
 
 ## 7. R24 – MNCAD prüft, nicht der Nutzer
 
@@ -93,4 +93,4 @@ MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 
 Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.
 
-MNCAD-RULES 14ed370c
+MNCAD-RULES c25aa3d1

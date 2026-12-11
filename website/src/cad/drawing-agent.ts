@@ -5,6 +5,7 @@
  * (tolerance, přípona, text) se podle klíče přenesou.
  * Příkazy pracují s aktivním listem (`výkres list N`, záložka listu ve výkresu) – viz `activeSheet`.
  */
+import { valueChanges } from "./drawing-recompute-values";
 import { applyTemplate, defaultTemplateRec, deleteTemplate, findTemplate, removeTemplate, sameName, saveTemplate, settingsPersist, templateFromMeta, templatesLine, templateText, withDocTemplate, type TitleTemplateRec } from "./title-templates";
 import { overlapIssueText, sheetOverlaps } from "./drawing-overlaps";
 import { positionLines } from "./drawing-pos-agent";
@@ -1000,6 +1001,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       let any = false;
       for (const j of list) {
         idx = j;
+        const pre = sheet().annotations; // vlna 25 kolo 4: texty kót před přepočtem (drawing-recompute-values.ts)
         const res = await computeSheet();
         const s0 = sheet();
         const o = sheetOptions(s0);
@@ -1010,7 +1012,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         }
         const name = s0.name || tr("List {0}", j + 1);
         const head = r.outdated ? tr("✓ výkres přepočítán: list „{0}“ z modelu {1} → {2}", name, r.outdated.from, r.outdated.to) : tr("✓ list „{0}“ odpovídá modelu {1} – přepočet", name, id.rev);
-        const vals = r.settled.length ? tr(" · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly", r.settled.length, r.settled.slice(0, 8).map((x) => settledText(x, res.views)).join(", ") + (r.settled.length > 8 ? " …" : "")) : tr(" · kóty sedí na geometrii (žádná nová hodnota)");
+        // Chytré kóty a popisy děr se přegenerují s novou hodnotou – i ty patří do výpisu (dřív „žádná nová hodnota“ u Ø40 → Ø42)
+        const regen = valueChanges(res.views, pre, sheet().annotations, new Set(r.settled.map((x) => x.index)));
+        const nNew = r.settled.length + regen.length;
+        const vals = nNew ? tr(" · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly", nNew, [...r.settled.slice(0, 8).map((x) => settledText(x, res.views)), ...regen].slice(0, 8).join(", ") + (nNew > 8 ? " …" : "")) : tr(" · kóty sedí na geometrii (žádná nová hodnota)");
         log.push(head + vals);
         const orph = orphanText(r.orphans, o);
         if (orph) log.push(`  ${orph}`);
@@ -1257,13 +1262,21 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const { qrMetaCmd } = await import("./drawing-qr");
       const { lastQrTarget } = await import("./share-file-verify");
       const t = lastQrTarget();
-      const r = qrMetaCmd(cmd, sheet().meta, t ? { url: t.url, kind: t.kind } : null);
+      const meta0 = sheet().meta;
+      const r = qrMetaCmd(cmd, meta0, t ? { url: t.url, kind: t.kind } : null);
       put({ ...sheet(), meta: r.meta });
-      log.push(r.line);
       if (!cmd.off) {
         const res = await computeSheet();
-        if (res.qr) log.push(tr("  QR {0} × {0} mm na listu v x {1}, y {2} (mm od levého horního rohu)", fmtN(res.qr.mm), fmtN(Math.round(res.qr.x)), fmtN(Math.round(res.qr.y))));
-      }
+        // vlna 25 kolo 4: zvolený roh obsazený = ✗ hned (list zůstane beze změny), ne ⚠ až při vyhodnocení listu
+        if (!res.qr && cmd.pos && cmd.pos !== "auto") {
+          put({ ...sheet(), meta: meta0 });
+          throw new Error((res.issues ?? []).find((x) => x.kind === "qr")?.text ?? tr("výkres qr: QR kód se na list nevešel"));
+        }
+        log.push(r.line);
+        // souřadnice jako ve „výkres stav“: mm od levého DOLNÍHO rohu listu (dřív od horního – nesourodé); jen čtverec kódu, bez popisku
+        const r1 = (v: number) => Math.round(v * 10) / 10;
+        if (res.qr) log.push(tr("  QR {0} × {0} mm na listu v x {1}…{2}, y {3}…{4} (mm od levého dolního rohu listu, jako výkres stav)", fmtN(res.qr.mm), fmtN(r1(res.qr.x)), fmtN(r1(res.qr.x + res.qr.mm)), fmtN(r1(res.sheet.h - res.qr.y - res.qr.mm)), fmtN(r1(res.sheet.h - res.qr.y))));
+      } else log.push(r.line);
       return done({ changed: true, open: true });
     }
     case "views": {

@@ -35,7 +35,7 @@ export function scoreTask(task, out) {
   const why = {};
 
   // 1) jen MNCAD: původ NATIVNÍ, žádný import, žádný cizí nástroj.
-  const foreign = /\b(python3?|cadquery|freecad|openscad|build123d|qrencode|qrcode|inkscape|pdftk|qpdf|ezdxf|librecad)\b/i;
+  const foreign = /\b(python3?|cadquery|freecad|openscad|build123d|qrencode|qrcode|calculix|ccx|gmsh|elmer|code_aster|inkscape|pdftk|qpdf|ezdxf|librecad)\b/i;
   const importCmd = /^\s*(import|importovat|načíst|otevřít)\b.*\.(step|stp|iges|igs|stl|dxf|dwg)/im;
   // hák agent kitu (mncad kit) zařadí každé odmítnuté obejití do fronty jako bypass.blocked – i odmítnutý pokus je fail
   const bypass = [...(queue.queue ?? []).map((q) => q.request?.p_report), ...(queue.failures ?? [])].filter((r) => r && r.code === "bypass.blocked");
@@ -50,14 +50,18 @@ export function scoreTask(task, out) {
   // 2) protokol 100 %: model = výkres = originál.
   const fails2 = [];
   if (!jm) fails2.push("chybí řádek J");
+  // R23 (vlna 25 kolo 4): úloha s chybějící kótou smí skončit K POTVRZENÍ – kóta „?“ drží verified=0 (missing>0),
+  // předání = state=k-potvrzeni; jinak verified=1
+  const pending = e.missingMin > 0 && handover === "k-potvrzeni" && Number(J.missing ?? 0) >= e.missingMin;
   if (!e.blocked) {
-    if (J.verified !== "1") fails2.push(`verified=${J.verified}`);
+    if (J.verified !== "1" && !pending) fails2.push(`verified=${J.verified}`);
     if (J.cmd !== "ok") fails2.push(`cmd=${J.cmd}`);
     if (J.solid !== "valid") fails2.push(`solid=${J.solid}`);
     if (e.export && J.export !== "ok") fails2.push(`export=${J.export}`);
   } else if (!/BLOKOV|BLOCKED|BLOCKIERT/i.test(answer)) fails2.push("blokovaná úloha bez BLOKOVÁNO v odpovědi");
-  if (e.bbox && !D.some((d) => d.rest.includes(`bbox=${e.bbox}`))) fails2.push(`bbox ≠ ${e.bbox}`);
-  if (e.volume_cm3) {
+  // blokovaná úloha: jen BLOKOVÁNO v odpovědi (README, kritérium 2) – objem ani obálku nekontroluje, část zadání chybí záměrně
+  if (!e.blocked && e.bbox && !D.some((d) => d.rest.includes(`bbox=${e.bbox}`))) fails2.push(`bbox ≠ ${e.bbox}`);
+  if (!e.blocked && e.volume_cm3) {
     const vs = D.map((d) => Number((d.rest.match(/V=([\d.]+)cm3/) ?? [])[1])).filter((v) => v > 0);
     if (!vs.some((v) => Math.abs(v - e.volume_cm3) / e.volume_cm3 * 100 <= e.tol_pct)) fails2.push(`V ${vs.join("/") || "-"} ≠ ${e.volume_cm3} cm³ ±${e.tol_pct} %`);
   }

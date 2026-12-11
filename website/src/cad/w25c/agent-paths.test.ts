@@ -92,7 +92,9 @@ describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (
     expect(f2).toHaveLength(1);
     const out = path.join(p, "mncad-out");
     const steps = stepsIn(out);
-    expect(steps).toHaveLength(2); // běh 1 (kvádr) a běh 2 (s dírou) – každý jeden
+    // vlna 25 kolo 4 (ux): běh 1 je mezikrok zakázky (ℹ out.job-interim – jen .mncad), STEP vydá až běh 2 (export step + předat)
+    expect(r1.out).toMatch(/out\.job-interim|mezikrok zakázky/);
+    expect(steps).toHaveLength(1);
     for (const s of steps) expect(stepOriginOf(new Uint8Array(fs.readFileSync(path.join(out, s))))?.kind).toBe("native");
     // ověření u příjemce: poslední STEP + poslední .mncad (deník) – NATIVNÍ, kód 0
     const lastStep = /^F step "([^"]+)"/m.exec(r2.out)![1];

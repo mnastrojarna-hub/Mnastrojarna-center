@@ -21,8 +21,13 @@ export type StrictCmd = { on: boolean; except?: string[] };
 /** řádek `přísně …` skriptu (pro stav přísného režimu na libovolném řádku) */
 export type StrictMark = StrictCmd & { line: number };
 
+/** ⚠ kódy, které přísný režim nikdy nezastaví: stav K POTVRZENÍ (R23) je očekávaný výsledek, rada je v textu hlášky */
+export const STRICT_NEVER_STOP: ReadonlySet<string> = new Set(["handover.pending"]);
+
 /** kód odpovídá výjimce: přesně, nebo předponou („hole.“ / „hole“ = všechny `hole.*`) */
 export function excepted(code: string | undefined, except: ReadonlySet<string> | readonly string[]): boolean {
+  // vlna 25 kolo 4 (T02): předání K POTVRZENÍ (R23 – kóty „?“) je správný konec práce, ne chyba – přísný režim na něm nestaví
+  if (code !== undefined && STRICT_NEVER_STOP.has(code)) return true;
   const list = [...except];
   if (!code || !list.length) return false;
   for (const x of list) if (code === x || code.startsWith(x.endsWith(".") ? x : `${x}.`)) return true;
