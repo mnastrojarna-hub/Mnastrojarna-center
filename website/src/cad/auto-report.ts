@@ -23,8 +23,8 @@ import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport, type CadIssueRequest } from "./issue-report";
 
 export type AutoSource = "cli" | "browser" | "http";
-/** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI */
-export type AutoPath = "console" | "gui" | "api" | "serve" | "cli";
+/** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI, `mncad mcp` (vlna 25 kit) */
+export type AutoPath = "console" | "gui" | "api" | "serve" | "cli" | "mcp";
 
 /** jedno hlášení ve frontě / v otiscích */
 export type QueuedReport = { fp: string; request: CadIssueRequest; tries: number };

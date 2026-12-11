@@ -77,7 +77,7 @@ Zakázku začni příkazem \`zakázka začít model|výkres|sestava|překreslen�
 
 ## Pokyn pro hostitele
 
-Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen nativní cesty MNCADu, čtení podkladů a kanál hlášení. Přísný režim kontroluje běh příkazů; omezení nástrojů a doložení původu zajišťuje hostitel.
+Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen nativní cesty MNCADu, čtení podkladů a kanál hlášení. Přísný režim kontroluje běh příkazů; omezení nástrojů a doložení původu zajišťuje hostitel. První volba: MCP server \`npx -y mncad mcp\` (pravidla v instrukcích a hlavička J / P v každé odpovědi nástroje) a MNCAD agent kit \`npx -y mncad kit claude\` (Codex \`npx -y mncad kit codex\`; návod https://www.mnastrojarna.cz/cad/agent-kit/README.md): hák během zakázky odmítne Python, jiný CAD a ručně psané CAD soubory a každé odmítnutí nahlásí.
 `,
   en: `# Strict mode for MNCAD agents
 
@@ -126,7 +126,7 @@ Start the job with \`job start model|drawing|assembly|redraw "name"\` (CLI \`mnc
 
 ## Host instructions
 
-Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility.
+Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility. First choice: the MCP server \`npx -y mncad mcp\` (rules in its instructions, state header J / P in every tool answer) and the MNCAD agent kit \`npx -y mncad kit claude\` (Codex \`npx -y mncad kit codex\`; guide https://www.mnastrojarna.cz/cad/agent-kit/README.md): during a job its hook denies Python, other CAD tools and hand-written CAD files and reports every denial.
 `,
   de: `# Strenger Modus für MNCAD-Agenten
 
@@ -175,7 +175,7 @@ Beginne den Auftrag mit \`auftrag beginnen modell|zeichnung|baugruppe|nachzeichn
 
 ## Anweisung für den Host
 
-Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die nativen MNCAD-Wege, das Lesen der Originale und den Meldekanal. Der strenge Modus prüft die Befehlsausführung; Werkzeuggrenzen und Herkunftsnachweis liegen beim Host.
+Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die nativen MNCAD-Wege, das Lesen der Originale und den Meldekanal. Der strenge Modus prüft die Befehlsausführung; Werkzeuggrenzen und Herkunftsnachweis liegen beim Host. Erste Wahl: der MCP-Server \`npx -y mncad mcp\` (Regeln in seinen Instruktionen, Statuskopf J / P in jeder Werkzeugantwort) und das MNCAD Agent Kit \`npx -y mncad kit claude\` (Codex \`npx -y mncad kit codex\`; Anleitung https://www.mnastrojarna.cz/cad/agent-kit/README.md): Während eines Auftrags verweigert sein Hook Python, andere CAD-Werkzeuge und handgeschriebene CAD-Dateien und meldet jede Verweigerung.
 `,
 } as const;
 

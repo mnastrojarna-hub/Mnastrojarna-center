@@ -1,0 +1,13 @@
+<!-- MNCAD-KIT:BEGIN – blok MNCAD agent kitu (https://www.mnastrojarna.cz/cad/agent-kit/) -->
+## MNCAD (Mnástrojárna CAD) – závazná pravidla pro tento projekt
+
+PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
+Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
+
+- Pracuj přes MCP server `mncad` (nástroje `start`, `run`, `stav`, `export`, `nahlasit`); bez MCP přes CLI
+  `npx -y mncad start …` / `npx -y mncad run … --out mncad-out --strict` / `npx -y mncad report "…"`.
+- Během zakázky (soubor `.mncad-zakazka.json` existuje) nespouštěj Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh ani
+  jiný CAD a nezapisuj `.mncad/.step/.stl/.dxf` mimo výstupní složku MNCADu. Zakázku ukončuje jen člověk (`mncad end`).
+- Každou chybu a zádrhel nahlas (`nahlasit` / `mncad report "…"`), i když šlo pokračovat. Výsledek předávej podle
+  hlavičky `J` / `P` protokolu MNCADu.
+<!-- MNCAD-KIT:END -->

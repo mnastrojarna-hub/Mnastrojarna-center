@@ -48,6 +48,6 @@ Zakázku začni příkazem `zakázka začít model|výkres|sestava|překreslení
 
 ## Pokyn pro hostitele
 
-Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen nativní cesty MNCADu, čtení podkladů a kanál hlášení. Přísný režim kontroluje běh příkazů; omezení nástrojů a doložení původu zajišťuje hostitel.
+Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen nativní cesty MNCADu, čtení podkladů a kanál hlášení. Přísný režim kontroluje běh příkazů; omezení nástrojů a doložení původu zajišťuje hostitel. První volba: MCP server `npx -y mncad mcp` (pravidla v instrukcích a hlavička J / P v každé odpovědi nástroje) a MNCAD agent kit `npx -y mncad kit claude` (Codex `npx -y mncad kit codex`; návod https://www.mnastrojarna.cz/cad/agent-kit/README.md): hák během zakázky odmítne Python, jiný CAD a ručně psané CAD soubory a každé odmítnutí nahlásí.
 
-MNCAD-RULES 2100ecc5
+MNCAD-RULES 14ed370c

@@ -48,6 +48,6 @@ Beginne den Auftrag mit `auftrag beginnen modell|zeichnung|baugruppe|nachzeichne
 
 ## Anweisung für den Host
 
-Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die nativen MNCAD-Wege, das Lesen der Originale und den Meldekanal. Der strenge Modus prüft die Befehlsausführung; Werkzeuggrenzen und Herkunftsnachweis liegen beim Host.
+Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die nativen MNCAD-Wege, das Lesen der Originale und den Meldekanal. Der strenge Modus prüft die Befehlsausführung; Werkzeuggrenzen und Herkunftsnachweis liegen beim Host. Erste Wahl: der MCP-Server `npx -y mncad mcp` (Regeln in seinen Instruktionen, Statuskopf J / P in jeder Werkzeugantwort) und das MNCAD Agent Kit `npx -y mncad kit claude` (Codex `npx -y mncad kit codex`; Anleitung https://www.mnastrojarna.cz/cad/agent-kit/README.md): Während eines Auftrags verweigert sein Hook Python, andere CAD-Werkzeuge und handgeschriebene CAD-Dateien und meldet jede Verweigerung.
 
-MNCAD-RULES 2100ecc5
+MNCAD-RULES 14ed370c

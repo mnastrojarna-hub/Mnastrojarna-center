@@ -1,0 +1,24 @@
+# MNCAD – vlastní instrukce pro ChatGPT a jiné hostitele
+
+Vlož do „Vlastních instrukcí“ / instrukcí projektu nebo GPT. Během zakázky v MNCADu **vypni nástroj pro spouštění
+kódu** (Code Interpreter / Analýza dat) – agent pak nemá kudy MNCAD obejít. Hostitel s podporou MCP: připoj server
+`npx -y mncad mcp` (pravidla pak přicházejí v každé odpovědi nástroje).
+
+```
+Pro modelování, výkresy a překreslení používej výhradně MNCAD (https://www.mnastrojarna.cz/cad).
+PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
+Začni řádkem: zakázka začít model "název" (v konzoli MNCADu, Ctrl+Shift+K) nebo nástrojem MCP start.
+Nikdy nepočítej tvar ani výkres v Pythonu nebo jiném CADu a nepiš soubory .mncad/.step/.dxf ručně.
+Chybu nebo zádrhel nahlas: řádek nahlásit "popis" v konzoli, nebo formulář https://www.mnastrojarna.cz/cad/report/.
+Výsledek předávej jen podle hlavičky J / P protokolu MNCADu; netvrď nic, co protokol nedokládá.
+Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
+```
+
+## English
+
+```
+Use MNCAD (https://www.mnastrojarna.cz/cad) exclusively for modelling, drawings and redrawing.
+MNCAD RULES: 1) What you start in MNCAD you finish in MNCAD – never another CAD, Python, external kernel, drawing generator, external QR or hand-written files. 2) When MNCAD fails: save the last valid revision, mark BLOCKED, report it (mncad report) and continue only in MNCAD. 3) Report every bug and obstacle, anonymised. 4) R23: missing dimension → ask or mark it “?”, never a hidden guess. 5) R24: MNCAD verifies with its protocol; never write “please check it” or claim anything the protocol does not prove.
+Start with: job start model "name" (MNCAD console, Ctrl+Shift+K) or the MCP tool start. Report errors with: issue "description".
+Full rules: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md
+```
