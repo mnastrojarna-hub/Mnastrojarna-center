@@ -196,23 +196,27 @@ const forward = async (route) => {
   await step('predat-mys', async () => {
     await closeDrawing();
     await run('záložka "Kolo GUI"'); await idle();
-    const dn = await run('zakázka deník');
-    fs.writeFileSync(S + 'a15b-mys-denik.txt', dn);
+    // tolerance H7 a poznámka k tvaru lopatek (plochy volného tvaru, R21) – jako v textové cestě; dřív až v kroku sdílení
+    await run('výkres tolerance a8 H7\nvýkres poznámka "Tvar lopatek dle 3D modelu"'); await idle();
+    const jr = await p.evaluate(() => { const d = window.mncad.getDocument(); return (d && d.job && d.job.journal) || []; });
+    fs.writeFileSync(S + 'a15b-mys-denik.txt', jr.map((e) => `${e.gui ? 'GUI ' : '    '}${e.result} ${e.src || e.cmd}`).join('\n'));
+    ok(jr.some((e) => e.gui) && jr.some((e) => e.cmd === 'výkres dokótovat'), `myš: deník zakázky nese akce GUI (${jr.filter((e) => e.gui).length} řádků) a „výkres dokótovat“ z tlačítka Doplnit vše`);
     const ov = await run('zakázka ověřit');
     fs.writeFileSync(S + 'a15b-mys-overit.txt', ov);
-    ok(/verdict=native/.test(ov), `myš: zakázka ověřit = native (${(/verdict=\S+/.exec(ov) || ['?'])[0]}; ${(/přehrání[^\n]*/.exec(ov) || [''])[0].slice(0, 200)})`);
+    ok(/origin=native /.test(ov) && /: NATIVNÍ – ověřeno přehráním/.test(ov), `myš: zakázka ověřit = NATIVNÍ (${(/Původ[^\n]*/.exec(ov) || ['?'])[0].slice(0, 160)}; ${(/přehrání deníku hlásí[^\n]*|kóty výkresu přehrání[^\n]*|geometrie [^\n]*/.exec(ov) || [''])[0].slice(0, 200)})`);
     const pr = await run('předat');
     fs.writeFileSync(S + 'a15b-mys-predat.txt', pr);
-    const ha = /(?:^|\n)= L\d+ value "[^"]*" state=(\S+) .* origin=(\S+)(?:\n|$)/.exec(pr);
-    ok(ha && ha[1] === 'hotovo' && ha[2] === 'native', `myš: předat state=${ha && ha[1]} origin=${ha && ha[2]}`);
+    const st = (/PROTOKOL PŘEDÁNÍ \(R24\)[^\n]*– stav ([^\n]+)/.exec(pr) || [])[1] || '?';
+    ok(st === 'HOTOVO', `myš: předat – stav ${st}`);
     ok(/Původ: NATIVNÍ/.test(pr), 'myš: protokol předání „Původ: NATIVNÍ“');
+    const jl = (/(?:^|\n)(J job=[^\n]*)/.exec(pr) || [])[1] || '';
+    ok(/ verified=1 /.test(jl) && / origin=native /.test(jl), `myš: hlavička ${jl.slice(0, 160)}`);
     await run('výkres'); await waitSheet(); // další krok (sdílení) pracuje v otevřeném výkresu
   });
 
   // ═══ 4) sdílení myší (místní store.php) + QR na list ═══
   let link = '';
   await step('sdileni', async () => {
-    await run('výkres tolerance a8 H7\nvýkres poznámka "Tvar lopatek dle 3D modelu"'); await idle();
     const sb = p.locator('[data-drawing-workspace] [data-tip-id="share"] button, [data-drawing-workspace] [data-tip-id="share"]').first();
     await sb.waitFor({ timeout: 20000 });
     await clickAt(await sb.boundingBox());

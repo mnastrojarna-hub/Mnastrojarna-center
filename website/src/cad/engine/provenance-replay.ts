@@ -13,7 +13,7 @@
  */
 import { tr } from "../i18n";
 import { jobOf, type CadJob } from "../job";
-import { dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
+import { verdictCode, dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
 import type { JobLogEntry } from "../job";
 import type { CadDoc } from "../types";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
@@ -83,7 +83,7 @@ export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], 
     for (const r of runs) {
       lines += r.lines.length;
       const rep = await runScript(ws, r.lines.join("\n"), h, {});
-      for (const e of rep.entries) if (e.level === "error") errors.push(`${e.line === null ? "L-" : `L${e.line}`} ${e.code ?? ""} ${e.text}`.trim());
+      for (const e of rep.entries) if (e.level === "error" && !verdictCode(e.code)) errors.push(`${e.line === null ? "L-" : `L${e.line}`} ${e.code ?? ""} ${e.text}`.trim());
     }
   } finally {
     host.ui?.restoreKernel?.();

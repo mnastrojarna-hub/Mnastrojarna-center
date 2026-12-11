@@ -29,8 +29,9 @@ type Props = {
    * doplněné kóty; `all` = celé poznámky listu po doplnění (vd1: i odebrané duplicitní kóty – „52“ vedle doplněného „Ø52“),
    * `off` = klíče vygenerovaných kót, které se už nemají generovat (smartOff listu)
    */
-  /** `mode` = "all" po „Doplnit vše“ (= `výkres dokótovat`, zapíše se do deníku zakázky), "one" po jedné kótě */
-  onAdd: (anns: DrawingAnnotation[], all?: DrawingAnnotation[], off?: string[], mode?: "all" | "one") => void;
+  onAdd: (anns: DrawingAnnotation[], all?: DrawingAnnotation[], off?: string[]) => void;
+  /** „Doplnit vše“ jinou cestou (v aktivní zakázce = textový příkaz `výkres dokótovat`, zapíše se do deníku zakázky) */
+  addAll?: () => void;
   /** chybová / informační hláška (toast) */
   flash?: (text: string) => void;
   /** kontrola tolerancí funkčních rozměrů listu (dosavadní blok) */
@@ -47,7 +48,7 @@ type Props = {
 
 const MARK: Record<DimReq["status"], string> = { ok: "✓", partial: "◐", missing: "✗", unchecked: "–" };
 
-export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, children, onFocus, focusId, onRefind, onAux }: Props) {
+export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, addAll, flash, children, onFocus, focusId, onRefind, onAux }: Props) {
   const r = useMemo(() => (out ? sheetDimCheck(doc, out, ann, opts) : null), [doc, out, ann, opts]);
   // položky, které doplnit nešly – u každé důvod (Q-X6); drží se do další akce
   const [failed, setFailed] = useState<{ id: string; label: string; why: string }[]>([]);
@@ -90,6 +91,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
     );
   /** doplnit chybějící kóty (jedna cesta s `výkres doplnit kóty` / `výkres dokótovat` – každá kóta ověřená kontrolou) */
   const add = (only?: DimReq) => {
+    if (!only && addAll) return addAll();
     // M1-18: Ø šikmé díry bez pohledu podél osy – nejdřív pomocný pohled ve směru osy (stejně jako `výkres dokótovat`); kóta Ø
     // se doplní, až je pohled na listu (další „Doplnit“), ostatní chybějící kóty hned
     const ax = onAux && r ? obliqueHoleAux(r, out.views, opts, only ? (q) => q.id === only.id : undefined) : null;
@@ -103,7 +105,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
     const failed = f.failed.filter((x) => !waits(x.item));
     setFailed(failed.map((x) => ({ id: x.item.id, label: x.item.label, why: x.why })));
     // vd1: jedna cesta s textovým příkazem – i odebrané duplicitní kóty (52 → Ø52) a vygenerované, které se už negenerují
-    if (made.length || f.removed?.length) onAdd(made, f.anns, f.off ?? [], only ? "one" : "all");
+    if (made.length || f.removed?.length) onAdd(made, f.anns, f.off ?? []);
     if (only?.id === focusId) onFocus?.(null);
     const auxNote = auxLabels ? tr(" · pomocný pohled {0} ve směru osy šikmé díry – Ø doplníte v něm („Doplnit“)", auxLabels) : "";
     const dupNote = f.removed?.length ? tr(" · odebráno duplicitních: {0}", f.removed.length) : "";

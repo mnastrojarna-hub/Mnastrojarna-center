@@ -488,17 +488,9 @@ export function CadApp() {
    * skriptu – práce myší pak po přehrání dostane NATIVNÍ. Textový běh si deník píše sám (`commitRaw` v portDeps).
    */
   const jobGui = useRef<typeof import("@/cad/job-gui") | null>(null);
-  /** příkazy akcí GUI s textovým ekvivalentem čekající na zápis listu výkresu do dokumentu (drawing-workspace `onJournal`) */
-  const pendingJournal = useRef<string[]>([]);
   const guiJournalOf = (prev: CadDoc, next: CadDoc): CadDoc => {
     const m = jobGui.current;
-    if (m) {
-      const d = m.withGuiJournal(prev, next);
-      if (!pendingJournal.current.length || next.drawings === prev.drawings) return d;
-      const cmds = pendingJournal.current;
-      pendingJournal.current = [];
-      return m.withJournalCmds(d, cmds);
-    }
+    if (m) return m.withGuiJournal(prev, next);
     const job = (next as { job?: { ended?: string } }).job;
     if (job && !job.ended)
       void import("@/cad/job-gui").then((mod) => {
@@ -5585,7 +5577,6 @@ export function CadApp() {
             balloons={balloonItems}
             docKey={docId.current}
             onDrawingsChange={(d, o) => writeDrawings(d, o)}
-            onJournal={(cmds) => pendingJournal.current.push(...cmds)}
             onDrawingsCommit={(d) => commitWith((cur) => ({ ...cur, drawings: d }))}
             onExported={(e) => recordOutput((cur) => recordExport(cur, e).doc)}
             onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}

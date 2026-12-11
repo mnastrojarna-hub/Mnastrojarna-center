@@ -91,16 +91,3 @@ export function withGuiJournal(prev: CadDoc, next: CadDoc, now: () => number = D
   return g.job ? ({ ...next, job: g.job } as CadDoc) : next;
 }
 
-/**
- * Akce GUI, která má přesný textový ekvivalent (např. „Doplnit vše“ v panelu Kontrola kót = `výkres dokótovat`): zapíše
- * se jako běžný řádek deníku (jako napsaný příkaz, ne `gui`). Doklad původu ho přehraje; když přehrání nedá stejné kóty,
- * výstup dostane NEOVĚŘENO s důvodem – nikdy falešné NATIVNÍ.
- */
-export function withJournalCmds(doc: CadDoc, cmds: readonly string[], now: () => number = Date.now): CadDoc {
-  const job = activeJob(doc);
-  if (!job || !cmds.length || (doc.kind ?? "part") !== "part") return doc;
-  const at = new Date(now()).toISOString();
-  const copy: CadJob = { ...job, journal: [...job.journal] };
-  appendJournal(copy, cmds.map((cmd) => ({ line: null, at, cmd, result: "ok" as const })));
-  return { ...doc, job: copy } as CadDoc;
-}

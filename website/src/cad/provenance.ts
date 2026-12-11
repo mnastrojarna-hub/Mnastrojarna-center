@@ -17,6 +17,7 @@
  */
 import { parseAgentText, type AgentOp } from "./agent";
 import { fnv8 } from "./agent-strict-policy";
+import { codeDef } from "./engine/codes";
 import { tr } from "./i18n";
 import { jobOf, type CadJob, type JobLogEntry } from "./job";
 import type { CadDoc, Feature } from "./types";
@@ -95,15 +96,30 @@ function opKinds(line: string): AgentOp["k"][] {
 }
 
 /**
+ * ✗ jen z verdiktu kontroly (kód, který je v registru varováním a ✗ je jen přísným vynucením – např. `drawing.dims-incomplete`
+ * po `kótovat nic`): příkaz se provedl a změnil dokument, přehrání ho proto musí zopakovat (vlna 25 kolo 3, integrace).
+ * Řádek bez kódů nebo s kódem chyby (op.failed, parse.error, feature.failed…) se nepřehrává – nic nezměnil.
+ */
+export const verdictOnly = (e: Pick<JobLogEntry, "codes">): boolean => !!e.codes?.length && e.codes.every((c) => {
+  const d = codeDef(c);
+  return !!d && d.level !== "error";
+});
+/** ✗ přehrání, které je jen verdiktem kontroly (viz `verdictOnly`) – shodu dokládá porovnání geometrie a kót, ne tento verdikt */
+export const verdictCode = (code: string | undefined): boolean => {
+  const d = code ? codeDef(code) : undefined;
+  return !!d && d.level !== "error";
+};
+
+/**
  * Skript přehrání z deníku: běhy v pořadí (řádky jednoho běhu mají týž čas `at`), jen řádky s výsledkem ok / note / warn
- * (✗ a STOP model nezměnily), bez výstupů, výpisů, kontrol a zakázky. Importy deníku se vyjmenují zvlášť.
+ * a ✗ jen z verdiktu kontroly (`verdictOnly`; ostatní ✗ a STOP model nezměnily), bez výstupů, výpisů, kontrol a zakázky. Importy deníku se vyjmenují zvlášť.
  */
 export function replayScript(journal: readonly JobLogEntry[]): { runs: ReplayRun[]; imports: string[]; lines: number } {
   const runs: ReplayRun[] = [];
   const imports: string[] = [];
   let lines = 0;
   for (const e of journal) {
-    if (e.result === "error" || e.result === "stop") continue;
+    if (e.result === "stop" || (e.result === "error" && !verdictOnly(e))) continue;
     const text = entryText(e).trim();
     if (!text) continue;
     const kinds = opKinds(text);

@@ -101,8 +101,6 @@ type Props = {
   partDrawings?: string[];
   /** textový příkaz přes běh aplikace (panel Kontrola podle předlohy – vlna 24, R12) */
   onRunText?: (text: string) => Promise<string>;
-  /** akce GUI s přesným textovým ekvivalentem → řádek deníku zakázky (cad/job-gui.ts `withJournalCmds`) */
-  onJournal?: (cmds: string[]) => void;
 };
 
 type AnnTool = "dim" | "note" | "roughness" | "gdt" | "datum" | "text" | "detail" | "cmark";
@@ -199,7 +197,7 @@ function loadOpts(): DrawingOptions {
   return newSheetOptions(); // předvolby z Nastavení → Výkres (formát, promítání) mají přednost i před naposledy použitými
 }
 
-export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText, onJournal }: Props) {
+export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, onShare, onMaterialChange, bom, bbox, onPropsChange, onTitleTemplates, drawings, onDrawingsChange, onDrawingsCommit, balloons, docKey, onExported, onRecomputeAll, onRefindMarks, staleCopies, partDrawings, onRunText }: Props) {
   /** revize modelu, ze které se list počítá (patička razítka, odznak vydání – cad/doc-outputs.ts) */
   const mid = useMemo(() => (doc.kind !== "draft" ? modelId(doc) : null), [doc]);
   const [opts, setOpts] = useState<DrawingOptions>(NEW_DRAWING_OPTIONS);
@@ -1598,9 +1596,11 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                   focusId={dimFocus?.id ?? null}
                   onFocus={setDimFocus}
                   onRefind={onRefindMarks}
-                  onAdd={(made, all, off, mode) => {
+                  // v aktivní zakázce „Doplnit vše“ = přesně textový příkaz `výkres dokótovat` (zapíše se do deníku a přehrání dá
+                  // tytéž kóty – A15 myší → NATIVNÍ; vlna 25 kolo 3)
+                  addAll={onRunText && doc.job && !doc.job.ended ? () => void onRunText("výkres dokótovat").then((t) => flash(t.split("\n").find((l) => /^\s*(✓|✗|ℹ)/.test(l)) ?? tr("Kóty doplněny"))) : undefined}
+                  onAdd={(made, all, off) => {
                     // vd1: celé poznámky po doplnění (i odebrané duplicitní kóty), odebrané vygenerované kóty do smartOff
-                    if (mode === "all") onJournal?.(["výkres dokótovat"]); // = textový příkaz – deník zakázky (A15 myší → NATIVNÍ)
                     setAnn((l) => (all ? all : [...l, ...made]));
                     if (off?.length) setOpts((o) => ({ ...o, smartOff: [...new Set([...(o.smartOff ?? []), ...off])] }));
                     markDirty();
