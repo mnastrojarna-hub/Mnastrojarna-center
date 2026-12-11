@@ -260,6 +260,7 @@ function modelState(run: RunReport): string {
   return [
     `doc=${d.kind}`,
     d.solids !== undefined ? `solids=${d.solids}` : "",
+    d.faces !== undefined ? `faces=${d.faces}` : "",
     d.free !== undefined ? `freeFaces=${d.free}` : "",
     d.valid !== undefined ? `valid=${d.valid === null ? "unchecked" : d.valid ? 1 : 0}` : "",
     f ? `features=${f.ok}/${f.warn}/${f.error}` : "",

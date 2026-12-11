@@ -1,7 +1,8 @@
 /**
  * Stav 2D výkresu pro agenty a protokol: jednotky, rozsah, počty entit podle druhu, hladiny s počty, výběr.
  */
-import { draftNotesLine } from "./agent-notes";
+import { draftNotesAudit, draftNotesLine } from "./agent-notes";
+import { draftFindingsLines } from "./notes-sort";
 import { tr } from "../i18n";
 import { colorLabel } from "./colors";
 import { boxUnion, emptyBox, isEmptyBox, type Box } from "./geom";
@@ -76,6 +77,7 @@ export function draftStatusText(model: DraftModel, session?: DraftSession | null
   }
   // pravidla textu výkresu (vlna 23): řádky volného textu a odkazy s popisem celého výkresu, nálezy agenta / souboru
   out.push(draftNotesLine(model));
+  out.push(...draftFindingsLines(draftNotesAudit(model))); // A14: nálezy utříděné po skupinách
   if (s.selection.length) out.push(tr("Výběr: {0} ({1})", s.selection.length, s.selection.slice(0, 30).join(", ") + (s.selection.length > 30 ? " …" : "")));
   return out.join("\n");
 }

@@ -21,7 +21,7 @@ const toB64 = (u8: Uint8Array) => {
 };
 const safe = (s: string) => (s || "vykres").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(0, 80);
 
-export type PlotRequest = PlotOpts & { target: { kind: "layout"; id: string } | { kind: "model" } | { kind: "all" }; format: "pdf" | "png" | "svg"; dpi?: number; name?: string };
+export type PlotRequest = PlotOpts & { target: { kind: "layout"; id: string } | { kind: "model" } | { kind: "all" }; format: "pdf" | "png" | "svg"; dpi?: number; name?: string; /** vlna 25 A09: soubor do úložiště odkazů – přímý odkaz na PDF (doručí engine/ops/draft.ts) */ link?: boolean };
 
 /** styl tisku z tabulky stylů rozvržení */
 export const styleFromTable = (t: string | undefined): PlotStyle => (/mono/i.test(t ?? "") ? "mono" : /gray|grey|šed/i.test(t ?? "") ? "gray" : "color");
@@ -69,7 +69,8 @@ export function parsePlotArgs(c: CmdCtx, a: string[], defAll = false): PlotReque
       if (!(v >= 30 && v <= 1200)) throw new Error(tr("DPI 30–1200"));
       req.dpi = v;
     } else if (isW(t, "název", "nazev", "name", "soubor", "file", "datei")) req.name = a[++i];
-    else throw new Error(tr("neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X", t));
+    else if (isW(t, "odkaz", "link", "odkazem")) req.link = true;
+    else throw new Error(tr("neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X, odkaz", t));
   }
   return req;
 }
@@ -101,7 +102,7 @@ export async function runPlot(c: CmdCtx, req: PlotRequest): Promise<void> {
   else file = { name: `${base}.png`, mime: "image/png", data: await pageToPng(pages[0], req.dpi ?? 150) };
   const bytes = typeof file.data === "string" ? new TextEncoder().encode(file.data).length : file.data.length;
   c.out("plot", pages.map((p) => ({ name: p.name, w: p.w, h: p.h, scale: p.scale, ratio: p.ratio, items: p.items.length })));
-  c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }) });
+  c.out("file", { name: file.name, mime: file.mime, bytes, ...(typeof file.data === "string" ? { text: file.data } : { base64: toB64(file.data) }), ...(req.link ? { link: true } : {}) });
   c.ui?.download?.(file.name, file.data, file.mime);
   const p0 = pages[0];
   for (const pg of pages) if (pg.outside) c.log(tr("⚠ {0}: {1} objektů přesahuje papír při měřítku {2} – v souboru jsou oříznuté nebo chybí; celé: měřítko Vejít na papír", pg.name, pg.outside, pg.ratio));
@@ -114,7 +115,7 @@ registerCommand({
   group: "output",
   readonly: true,
   desc: () => tr("tisk do PDF (vektorově, tloušťky v mm, přesné měřítko), PNG nebo SVG: aktuální rozvržení 1:1, jiné rozvržení, model (rozsah / okno) v měřítku; volby formát A4–A0, orientace, měřítko 1:1 / vejít, mono / barevně / šedě, tloušťky; v GUI bez zadání panel Tisk s náhledem (Ctrl+P)"),
-  usage: () => tr("tisk | tisk rozvržení Výroba mono | tisk model okno 0,0 200,100 A4 měřítko 1:2 | tisk png dpi 300 | tisk svg"),
+  usage: () => tr("tisk | tisk rozvržení Výroba mono | tisk model okno 0,0 200,100 A4 měřítko 1:2 | tisk png dpi 300 | tisk svg | tisk odkaz"),
   async: async (c, a) => {
     if (!a.length && c.interactive && c.ui?.openPanel) {
       c.ui.openPanel("plot");

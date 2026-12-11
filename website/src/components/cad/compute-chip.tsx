@@ -6,8 +6,11 @@
 import { useEffect, useState } from "react";
 import { cad, type CadProgress } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
+import { buildWatchNow } from "./build-watch";
 
 const SHOW_AFTER_MS = 800;
+/** krok jednoho prvku delší než toto = ukazatel ukáže „bez průběhu N s“ */
+const STALL_MS = 5_000;
 
 /** popis běžící operace pro ukazatel i automatizaci */
 export function progressLabel(p: CadProgress): string {
@@ -44,6 +47,7 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
   const total = now - p.startedAt;
   if (total < SHOW_AFTER_MS) return null;
   const feat = Math.max(0, now - p.featureAt);
+  const bw = buildWatchNow()?.state(now);
   return (
     <div
       role="status"
@@ -59,6 +63,13 @@ export function ComputeChip({ onCancel }: { onCancel: () => void }) {
         {p.phase === "feature" && total - feat > 500 ? `${secs(feat)} s · ` : ""}
         {tr("celkem {0} s", secs(total))}
       </span>
+      {/* vlna 25 A06: revize, nad kterou stavba počítá, a čas od posledního průběhu (dlouhý krok jednoho prvku) */}
+      {p.op === "build" && bw?.rev ? (
+        <span className="shrink-0 font-mono text-[11px] text-[#6b7785]" data-compute-rev={bw.rev} data-compute-stall={feat > STALL_MS ? Math.round(feat / 1000) : undefined} title={tr("revize modelu, nad kterou výpočet běží · čas od posledního hlášení průběhu")}>
+          {bw.rev}
+          {feat > STALL_MS ? ` · ${tr("bez průběhu {0} s", secs(feat))}` : ""}
+        </span>
+      ) : null}
       <button type="button" data-compute-cancel onClick={onCancel} className="shrink-0 rounded border border-[#cdd5de] px-2 py-0.5 font-medium hover:border-brand hover:text-brand" title={tr("Ukončí výpočet a vrátí dokument do stavu před ním")}>
         {tr("Zrušit")}
       </button>

@@ -70,6 +70,8 @@ export type DocSummary = {
   sheets?: number;
   /** díl: počet objemových těles (vlna 22 – úroveň „konečné těleso“) */
   solids?: number;
+  /** díl: celkový počet ploch konečného tělesa (B-rep; JSON `faces`, automatické hlášení `faces=` – vlna 25 kolo 2, HL-1) */
+  faces?: number;
   /** díl: plochy mimo objemová tělesa (volné plochy, pláště) – jen když nějaké jsou (řádek D `free=N`) */
   free?: number;
   /** díl: platnost tělesa (BRepCheck); `null` = nezkontrolováno (řádek D `valid=unchecked`) */

@@ -1,0 +1,51 @@
+soubor nebyl zapsán – prázdný soubor z dialogu odstraněn	file not written – the empty file created by the dialog was removed
+soubor nebyl zapsán – existující soubor zůstal beze změny	file not written – the existing file was left unchanged
+soubor nebyl zapsán (0 B) – prázdný soubor z dialogu nešlo odstranit, smažte ho	file not written (0 B) – the empty file created by the dialog could not be removed, delete it
+úhel musí být číslo	the angle must be a number
+úhel nesmí být 0 – záporný = opačný smysl otáčení	the angle must not be 0 – negative = opposite direction of rotation
+úhel musí být mezi −360° a 360°	the angle must be between −360° and 360°
+záporný = opačný smysl otáčení	negative = opposite direction of rotation
+vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina, pole	extrude, revolve, hole, primitives (box, cylinder, sphere, cone, tube), sweep, loft, text, thread, spring, pattern
+u prvku {0}/{1} „{2}“	at feature {0}/{1} “{2}”
+při výpočtu sítě	while computing the mesh
+před prvním prvkem	before the first feature
+Pád jádra při stavbě {0} ({1}, revize {2}, po {3} s, poslední průběh před {4} s): {5}	Kernel crash while building {0} ({1}, revision {2}, after {3} s, last progress {4} s ago): {5}
+revize modelu, nad kterou výpočet běží · čas od posledního hlášení průběhu	model revision the computation runs on · time since the last progress report
+bez průběhu {0} s	no progress for {0} s
+ – úplné PDF	 – complete PDF
+ – úplné PDF, přímý odkaz ho otevře rovnou	 – complete PDF, the direct link opens it right away
+odkaz na soubor se otevře anonymně: {0} ({1} B, {2}, SHA-256 souhlasí, platí do {3}){4}	the file link opens anonymously: {0} ({1} B, {2}, SHA-256 matches, valid until {3}){4}
+odkaz qr: odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331); použijte krátký odkaz „sdílet úložiště“	link qr: the link has {0} characters – it does not fit into a QR code (at most 2,331); use a short link “share store”
+odkaz qr: zatím žádný odkaz – nejdřív „sdílet“ nebo „výkres export pdf odkaz“	link qr: no link yet – first “share” or “drawing export pdf link”
+Platnost odkazu vypršela.	The link has expired.
+QR kód posledního odkazu běhu (sdílet i soubor výkres export pdf odkaz) vlastním kodérem jako soubor SVG; výkres export pdf odkaz vypíše i přímý odkaz PDF: … (otevře PDF rovnou), odkaz ověřit ho otevře anonymně jako příjemce	QR code of the run's last link (share or the file from drawing export pdf link) from the built-in encoder as an SVG file; drawing export pdf link also prints the direct link PDF: … (opens the PDF right away), link verify opens it anonymously as a recipient
+Soubor „{0}“ není úplné PDF (chybí hlavička %PDF- nebo konec %%EOF).	File “{0}” is not a complete PDF (missing %PDF- header or %%EOF end).
+Soubor nejde dešifrovat nebo je poškozený: {0}	The file cannot be decrypted or is corrupted: {0}
+Soubor v úložišti není (smazán nebo vypršel).	The file is not in the store (deleted or expired).
+Text není odkaz na soubor Mnástrojárna CAD (čeká se …/cad/soubor/index.html#f=<id>.<klíč>).	The text is not a Mnástrojárna CAD file link (expected …/cad/soubor/index.html#f=<id>.<key>).
+Úložiště odkazu neodpovídá: {0}	The link store does not respond: {0}
+Úložiště odkazu odpovědělo chybou HTTP {0}.	The link store answered with HTTP error {0}.
+verze {0}, {1}×{1} modulů	version {0}, {1}×{1} modules
+✓ {0} ({1} B) – v úložišti, odkaz platí do {2}	✓ {0} ({1} B) – in the store, link valid until {2}
+neznámé zadání tisku „{0}“ – rozvržení X, model, vše, pdf/png/svg, A4–A0, na-šířku, měřítko 1:1|vejít, mono|barevně|šedě, tloušťky ano|ne, okno x,y x,y, dpi N, název X, odkaz	unknown plot input “{0}” – layout X, model, all, pdf/png/svg, A4–A0, landscape, scale 1:1|fit, mono|color|gray, lineweights yes|no, window x,y x,y, dpi N, name X, link
+tisk | tisk rozvržení Výroba mono | tisk model okno 0,0 200,100 A4 měřítko 1:2 | tisk png dpi 300 | tisk svg | tisk odkaz	plot | plot layout Production mono | plot model window 0,0 200,100 A4 scale 1:2 | plot png dpi 300 | plot svg | plot link
+limit výkresu	drawing limit
+razítko	title block
+volný text	free text
+odkazy	leaders
+kóty	dimensions
+drsnost	roughness
+GD&T	GD&T
+údaj razítka	title-block data
+styl	style
+počet odkazů	leader count
+počet řádků	line count
+agent	agent
+ze souboru	from file
+člověk	human
+  … a dalších {0}	  … and {0} more
+Nálezy textu ({0}) po skupinách: {1}	Text findings ({0}) by group: {1}
+text 2D výkresu ze souboru otevřeného z disku porušuje pravidla pro agenty ({0} nálezů: {1}) – agent ho nezměnil, export je povolen; seznam po skupinách: 2d stav. První: {2}	text of the 2D drawing from a file opened from disk breaks the agent rules ({0} findings: {1}) – the agent did not change it, export is allowed; list by group: 2d status. First: {2}
+#!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
+konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	the final body of part “{0}” is invalid (valid=0, check {1}) – the result cannot be handed over; fix the faulty feature in the tree or return to a valid revision
+těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the part body is invalid: status shows the faulty feature, fix it in the tree (edit feature …) or restore a valid revision (undo); otherwise do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD

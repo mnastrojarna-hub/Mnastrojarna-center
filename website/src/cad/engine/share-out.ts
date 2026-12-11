@@ -21,6 +21,7 @@ import { createShareLink, probeSelfStore, SELF_STORE_PATH, selfStoreBase, selfSt
 import type { CadDoc } from "../types";
 import type { Code, CodeEntryInit } from "./codes";
 import type { ShareInfo } from "./protocol-types";
+import { rememberQrTarget } from "../share-file-verify";
 
 /** nejdelší adresa, kterou přijme prohlížeč agenta v cloudu (polní zpráva 959) */
 export const LINK_BROWSER_MAX = 4096;
@@ -54,7 +55,10 @@ export type LastLink = {
 };
 let lastLink: LastLink | null = null;
 /** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mncad.share() */
-export const rememberLink = (l: LastLink) => void (lastLink = l);
+export const rememberLink = (l: LastLink) => {
+  lastLink = l;
+  rememberQrTarget({ url: l.url, name: l.name, kind: "doc" }); // vlna 25 A09: `odkaz qr`
+};
 export const lastShareLink = () => lastLink;
 /** zapomene poslední odkaz (testy) */
 export const forgetLastLink = () => void (lastLink = null);

@@ -117,8 +117,12 @@ end;
 $$;
 reset role;
 
+-- Společná mez: 1000 po migraci 20261205150000, 5000 po migraci kvót 20261211150000 (podle nasazeného stavu).
 insert into cad_agent_private.daily_intake (day, submitted)
-values ((now() at time zone 'Europe/Prague')::date, 1000)
+values (
+  (now() at time zone 'Europe/Prague')::date,
+  case when to_regclass('cad_agent_private.intake_quota') is null then 1000 else 5000 end
+)
 on conflict (day) do update set submitted = excluded.submitted;
 
 set local role anon;

@@ -13,6 +13,7 @@ import { pruneSelection, sessionFor, type DraftCmdResult } from "./session";
 import { draftStatus, draftStatusText, type DraftStatus } from "./status";
 import { parseUnits } from "./units";
 import { draftExportGuard, draftNotesGuard, stampDraftAgent } from "./agent-notes";
+import { loadedDraftText } from "./notes-sort";
 import type { DraftModel, DraftUnits } from "./model";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -80,7 +81,7 @@ export async function applyDraftText(doc: CadDoc, text: string): Promise<DraftAp
         results.push({ cmd: t[0] ?? "", input: line, ok: false, log: [], error: msg, created: [], changed: [], deleted: [] });
         continue;
       }
-      if (g.loaded.length) log.push(`⚠ ${tr("text 2D výkresu ze souboru otevřeného z disku porušuje pravidla pro agenty ({0} nálezů) – agent ho nezměnil, export je povolen. První: {1}", g.loaded.length, g.loaded[0].text)}`);
+      if (g.loaded.length) log.push(`⚠ ${loadedDraftText(g.loaded)}`);
     }
     const r0 = await runScriptAsync(model, s, line, { interactive: false });
     // co příkaz agenta zapsal nebo změnil, je text agenta (D1)

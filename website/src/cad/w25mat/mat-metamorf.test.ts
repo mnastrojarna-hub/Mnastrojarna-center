@@ -192,12 +192,17 @@ describe("A18 metamorfní zkoušky – pole lineární", () => {
     eqV(r.V, 100 * 40 * 10 - 5 * Math.PI * 9 * 10, 1e-5);
     nearV(r.com, [50, 20, 5]);
   });
-  check("L07", "pole × pole", "pole pole (lineární 3, pak kruhové 4) zatím jádro neumí → srozumitelná chyba, model beze změny (otevřené MAT-O1)", async () => {
+  check("L07", "pole × pole", "pole pole (lineární 3, pak kruhové 4) = 12 kusů, V = 12 × válec, těžiště v ose (MAT-O1 opraveno ve vlně 25, kolo 2)", async () => {
     const lin = await shot(`${P}\nválec 4 5 v 30 0 0\npole 3 rozteč 6`);
+    clean(lin, 3);
     const r = await shot(`${P}\nválec 4 5 v 30 0 0\npole 3 rozteč 6\npole kruhové 4`);
-    expect(r.errors[0]?.text).toMatch(/nelze (opakovat|přidat).*nástrojovým tělesem/);
-    // žádný tiše jiný výsledek: model zůstane po prvním poli
-    eqV(r.V, lin.V);
+    clean(r, 12);
+    eqV(r.V, 12 * Math.PI * 4 * 5, 1e-5);
+    nearV(r.com, [0, 0, 2.5]);
+    // pole pole s polovičním kruhem: 2 × 3 = 6 kusů
+    const m = await shot(`${P}\nválec 4 5 v 30 0 0\npole 3 rozteč 6\npole kruhové 2 úhel 180`);
+    clean(m, 6);
+    eqV(m.V, 6 * Math.PI * 4 * 5, 1e-5);
   });
 });
 

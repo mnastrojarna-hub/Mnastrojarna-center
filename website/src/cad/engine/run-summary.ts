@@ -24,6 +24,7 @@ import { cachedPartBuild } from "./asm-env";
 import { asmStatus } from "./asm-status";
 import { codeEntry, featureWarnCode, type Code, type CodeEntryInit } from "./codes";
 import { validityOf } from "./validity-store";
+import { reportInvalidSolid } from "./solid-verdict";
 import type { EngineHost } from "./host";
 import { matesCount, springsCount } from "./kv";
 import { checkClashes, clashFindings } from "./ops/clash";
@@ -165,6 +166,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
       s.bbox = res.metrics.bbox;
       if (res.metrics.solids !== undefined) s.solids = res.metrics.solids;
       if (res.metrics.free) s.free = res.metrics.free;
+      if (Number.isFinite(res.metrics.faces)) s.faces = res.metrics.faces; // HL-1: počet ploch do hlášení (auto-report.ts)
       s.valid = res.metrics.valid ?? null;
       if (typeof s.valid === "boolean") s.validCheck = res.metrics.validCheck ?? "fast";
       // přesná kontrola pro tuto geometrii (kontrola přesně / export) má přednost před rychlou (engine/validity-store.ts)
@@ -253,6 +255,7 @@ export async function docSummaries(ws: Workspace, kernel: EngineHost["kernel"], 
     if (it.id === main?.id) o.summary.main = true;
     built.set(it.id, o.built);
     if (o.sketchOnly) sketchOnly.add(it.id);
+    reportInvalidSolid(o.summary, rb); // A03: valid=0 → ✗ solid.invalid (engine/solid-verdict.ts)
     docs.push(o.summary);
   }
   return { docs, built, sketchOnly };

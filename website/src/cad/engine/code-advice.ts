@@ -190,6 +190,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "motion.end-unused": A("uložený konec motoru se nepoužívá: zadej konec, nebo ho smaž", "motion"),
   "measure.truncated": A(INFO, "check"),
   "check.hole-missing": A("prvek díry v geometrii díru nemá: uprav polohu nebo hloubku díry (upravit prvek …)", "check"),
+  "solid.invalid": A("těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak " + REPORT, "check"),
   "check.invalid": A("těleso není platné: najdi vadný prvek (stav), oprav ho ve stromu; jinak " + REPORT, "check"),
   "compare.mismatch": A("model se liší od reference: oprav prvky podle mapy odchylek (upravit prvek …) a porovnat znovu", "check"),
   "compare.inexact": A(INFO, "check"),
