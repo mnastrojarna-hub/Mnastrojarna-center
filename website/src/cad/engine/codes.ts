@@ -303,6 +303,8 @@ export const CODES = [
   { code: "handover.pending", level: "warn", key: "předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník" },
   { code: "handover.blocked", level: "warn", key: "předání BLOKOVÁNO – otevřené body ({0}): {1}" },
   { code: "handover.ready", level: "note", key: "předání HOTOVO – protokol zelený: {0}" },
+  // vlna 25 kolo 4 (hook2): druhá linie proti obejití – výstupní složka (w25hook2/handover-scan.ts)
+  { code: "bypass.suspected", level: "warn", key: "BLOKOVÁNO – ve výstupní složce je {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití) – nahlášeno" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },

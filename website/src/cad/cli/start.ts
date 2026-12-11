@@ -16,11 +16,13 @@ import { projectJson } from "../engine/project-json";
 import { safeFileName } from "../engine/host";
 import { UsageError, type StartArgs } from "./args";
 import { prepareOutDir } from "./file-sink";
+import { recordOutput, sha256 } from "../w25hook2/out-ledger";
 
 export type StartResult = { job: string; kind: string; title?: string; rules: string; docs: string; short: string; url: string; chapters: { title: string; text: string }[]; file: string; next: string };
 
 /** zakázka z argumentů CLI → dokument v `out`; vrací text (nebo JSON) odpovědi */
-export function startJobFile(a: StartArgs, cwd: string, now = Date.now()): { text: string; result: StartResult } {
+/** rozbor slov `mncad start` (druh, název) – chyba použití = UsageError */
+export function parseStartWords(a: Pick<StartArgs, "words">): { op: "start"; kind: import("../job").JobKind; title?: string } {
   let cmd;
   try {
     // stejný rozbor jako textový příkaz (název v uvozovkách – shell je odebere, proto se doplní zpět)
@@ -30,6 +32,11 @@ export function startJobFile(a: StartArgs, cwd: string, now = Date.now()): { tex
     throw new UsageError((e as Error).message);
   }
   if (!cmd || cmd.op !== "start") throw new UsageError(tr("mncad start [model|výkres|sestava|překreslení] [\"název\"]"));
+  return cmd;
+}
+
+export function startJobFile(a: StartArgs, cwd: string, now = Date.now()): { text: string; result: StartResult } {
+  const cmd = parseStartWords(a);
   const name = cmd.title ?? tr("Nový díl");
   const base = { ...emptyDoc(name), ...(cmd.kind === "assembly" ? { kind: "assembly" as const, components: [] } : {}) };
   // první řádek deníku = nativní založení tohoto prázdného dokumentu (cad/job-genesis.ts) – bez něj přehrání v čisté relaci
@@ -38,7 +45,9 @@ export function startJobFile(a: StartArgs, cwd: string, now = Date.now()): { tex
   const doc = { ...base, job };
   const dir = prepareOutDir(path.resolve(cwd, a.out));
   const file = path.join(dir, `${safeFileName(name) || "zakazka"}.mncad`);
-  fs.writeFileSync(file, projectJson(doc).json);
+  const pj = projectJson(doc).json;
+  fs.writeFileSync(file, pj);
+  recordOutput(dir, file, sha256(pj)); // vlna 25 kolo 4 (hook2): záznam výstupů MNCADu (w25hook2/out-ledger.ts)
   const lang: PolicyLang = (["cs", "en", "de"] as const).includes(getLang() as PolicyLang) ? (getLang() as PolicyLang) : "cs";
   const rel = path.relative(cwd, file) || file;
   const next = `mncad run skript.txt --open ${JSON.stringify(rel)} --out ${JSON.stringify(a.out)}`;

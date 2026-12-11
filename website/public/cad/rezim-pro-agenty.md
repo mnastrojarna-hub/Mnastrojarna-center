@@ -93,4 +93,6 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.
 
+Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu).
+
 MNCAD-RULES 14ed370c

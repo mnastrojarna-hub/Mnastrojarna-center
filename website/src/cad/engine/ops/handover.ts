@@ -314,7 +314,9 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
           : tr("původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}", originLabel(og), og.reasons.join("; ") || tr("deník nepřehrán (zakázka ověřit)"))];
   // chyby počítá jen brána předání (podpříkaz výše), ne dřívější řádky skriptu
   const errors = gateErrors.length;
-  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen])];
+  // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MNCADu (w25hook2/handover-scan.ts)
+  const foreignOpen = (await import("../../w25hook2/handover-scan")).foreignOpenPoints(ctx);
+  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen])];
   const { state, counts } = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached });
   if (cmd.msg) {
     const f = forbiddenPhrases(cmd.msg, state === "hotovo");

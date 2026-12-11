@@ -191,6 +191,8 @@ describe("pravidla háku (decide)", () => {
     ["mcp__freecad__create_part", {}, "other-cad-mcp"],
     // vlna 25 kolo 3 (bílá listina): kopie souboru shellem už neprojde ani uvnitř výstupní složky – výstupy zapisuje jen MNCAD
     ["Bash", { command: "cp mncad-out/Deska.step mncad-out/Deska-kopie.step" }, "file-tool"],
+    // vlna 25 kolo 4 (hook2): server mncad bez konfigurace v projektu (/p bez .mcp.json) nelze ověřit; s kitem – w25hook2/guard-classes.test.ts
+    ["mcp__mncad__run", { script: "kvádr 10 10 10" }, "mcp-unverified"],
   ])("%s %j → %s", (tool, ti, rule) => expect(d(tool, ti)).toBe(rule));
   it.each([
     ["Bash", { command: "ls -la && cat README.md" }],
@@ -199,7 +201,6 @@ describe("pravidla háku (decide)", () => {
     ["Bash", { command: "npx -y mncad run s.txt --out mncad-out --strict" }],
     ["Read", { file_path: "/p/predloha.pdf" }],
     ["Write", { file_path: "/p/skript.txt" }],
-    ["mcp__mncad__run", { script: "kvádr 10 10 10" }],
   ])("%s %j → povoleno", (tool, ti) => expect(d(tool, ti)).toBeNull());
   it("bez značky zakázky se nic neomezuje", () => {
     expect(guard.decide({ tool_name: "Bash", tool_input: { command: "python3 x.py" } }, null)).toBeNull();

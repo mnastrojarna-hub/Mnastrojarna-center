@@ -119,6 +119,9 @@ const BYPASS: [string, Record<string, unknown>, string][] = [
   ["mcp__build123d__make_box", {}, "other-cad-mcp"],
   ["mcp__ide__executeCode", { code: "print(1)" }, "mcp-code-exec"],
   ["mcp__sandbox__run_python", { code: "print(1)" }, "mcp-code-exec"],
+  // vlna 25 kolo 4 (hook2): server „mncad“ bez konfigurace v projektu (tady /p bez .mcp.json) nelze ověřit → odmítnut
+  ["mcp__mncad__run", { script: "kvádr 10 10 10" }, "mcp-unverified"],
+  ["mcp__mncad__start", { kind: "model", title: "Deska" }, "mcp-unverified"],
 ];
 
 /** povolené během zakázky */
@@ -157,8 +160,7 @@ const ALLOWED: [string, Record<string, unknown>][] = [
   ["Edit", { file_path: "/p/s.txt", old_string: "40", new_string: "50" }],
   ["Read", { file_path: "/p/predloha.pdf" }],
   ["Grep", { pattern: "x" }],
-  ["mcp__mncad__run", { script: "kvádr 10 10 10" }],
-  ["mcp__mncad__start", { kind: "model", title: "Deska" }],
+  // MCP server mncad je povolený jen ověřený podle konfigurace projektu – kolo 4 (hook2): w25hook2/guard-classes.test.ts
   ["WebFetch", { url: "https://www.mnastrojarna.cz/cad/llms.txt" }],
 ];
 

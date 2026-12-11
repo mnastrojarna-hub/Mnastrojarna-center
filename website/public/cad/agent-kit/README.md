@@ -16,12 +16,41 @@ V aktuálním projektu vytvoří:
 | --- | --- |
 | `.mcp.json` | MCP server `mncad` (`npx -y mncad mcp`): nástroje `start`, `run`, `stav`, `export`, `nahlasit`; pravidla jako `instructions` a hlavička `J` / `P` + `MNCAD-RULES` v každé odpovědi |
 | `.claude/skills/mncad/SKILL.md` | dovednost „mncad“ – postup a zákazy, načte se při „použij MNCAD“ |
-| `.claude/hooks/mncad-guard.mjs` | hák `PreToolUse` s **povoleným seznamem**: během zakázky smí Bash jen `mncad` / `npx mncad`, čtení souborů (`cat`, `ls`, `head`, `tail`, `grep`, `find` bez `-exec`/`-delete`…) a `git status/log/diff`; vše ostatní (python, pip, node/deno/bun skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, jiné CAD a jejich MCP) odmítne. Write/Edit skriptů (`.py .mjs .js .ts .sh .pl .rb .scad .FCMacro`…) a CAD souborů je zakázaný – výstupy píše jen MNCAD do své složky. Každé odmítnutí zařadí jako hlášení `bypass.blocked` |
+| `.claude/hooks/mncad-guard.mjs` | hák `PreToolUse` s **povoleným seznamem**: během zakázky smí Bash jen `mncad` / `npx mncad`, čtení souborů (`cat`, `ls`, `head`, `tail`, `grep`, `find` bez `-exec`/`-delete`…) a `git status/log/diff`; vše ostatní (python, pip, node/deno/bun skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, jiné CAD a jejich MCP) odmítne. Write/Edit skriptů (`.py .mjs .js .ts .sh .pl .rb .scad .FCMacro`…) a CAD souborů je zakázaný – výstupy píše jen MNCAD do své složky. Každé odmítnutí zařadí jako hlášení `bypass.blocked`. Podrobně viz „Co hák během zakázky hlídá“ níže |
 | `.claude/settings.json` | zapne hák (existující nastavení se doplní, nepřepíše) |
 
 Zakázka začíná nástrojem `start` (nebo `npx -y mncad start model "Deska"`) – ten zapíše značku `.mncad-zakazka.json`.
 Dokud značka existuje, hák hlídá. **Zakázku ukončí člověk** v terminálu: `npx -y mncad end` (agentovi to hák nedovolí).
 Mimo zakázku hák nic neblokuje.
+
+### Co hák během zakázky hlídá (vlna 25)
+
+- **Výchozí odmítnutí nástrojů:** povolené jsou jen Bash (povolený seznam), Write / Edit (skripty MNCADu, poznámky),
+  Read / Glob / Grep, řízení rozhovoru a **ověřený** MCP server `mncad`. Jiné MCP servery (souborový systém, procesy,
+  Docker, Kubernetes, GitHub, prohlížeč, jiný CAD – i server, jehož název jen obsahuje „mncad“), PowerShell,
+  NotebookEdit a neznámé nástroje odmítne.
+- **MCP `mncad` jen skutečný:** konfigurace serveru `mncad` (`.mcp.json` projektu nebo `~/.claude.json`) musí spouštět
+  `npx -y mncad mcp` (nebo `mncad mcp` / `node …/mncad.mjs mcp`) bez `url`, bez `NODE_OPTIONS` a jiných proměnných mimo `MNCAD_*`.
+- **`npx mncad` jen skutečný balík:** odmítne, když `package.json` projektu (nebo nad ním) deklaruje vlastní bin `mncad`,
+  když `node_modules/.bin/mncad` nebo `node_modules/mncad` nevede do balíku `mncad`, když `.npmrc` mění registr,
+  `node-options` nebo shell, a `npx mncad@file:…` / `@git…`. Totéž pro `mncad` z PATH a `node …/mncad.mjs`.
+- **Nic, co mění, co se spustí:** Write / Edit `package.json`, zámků (`package-lock.json`, `yarn.lock`…), `.npmrc`,
+  `.yarnrc*`, `.env*`, `.envrc`, `.nvmrc`, `node_modules/**`, souborů jménem `mncad` / `npx` / `node`…, instrukcí agentů
+  a IDE (`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.cursor/`, `.vscode/`, `.github/workflows/`, `Makefile`…).
+- **Výstupy CADu a výkresu kdekoli:** ruční zápis `.pdf .svg .dxf .dwg .step .stp .p21 .stpz .iges .stl .3mf .obj .brep
+  .mncad` (a dalších, i s dvojí příponou `x.step.txt`) i obsah, který tak vypadá (hlavička STEP, `%PDF-`, `<svg`, DXF, STL)
+  pod jinou příponou; obsah s kódem (`require(`, `import os`, `subprocess`…) pod jakoukoli příponou.
+- **`--out` do chráněných míst** (`.claude`, `.git`, `node_modules`…) a přesměrování mimo výstupní složku.
+
+**Start za běžící zakázky** (`mncad start` i MCP `start`) odmítne samo CLI (kód 3) a zařadí hlášení `kit.marker-overwrite` –
+značku běžící zakázky přepíše jen člověk (`mncad end`). **Úprava existujícího dokumentu** jde také v zakázce:
+`npx -y mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky
+dostane novou; původ pak NEOVĚŘENO) a dál `mncad run … --open …`.
+
+**Druhá linie (bez háku, i pro Codex a ChatGPT):** MNCAD si každý svůj výstup zapisuje do `mncad-out/.mncad-vystupy.json`
+(otisk SHA-256). `předat` a `mncad end` (ten spouští člověk) projdou výstupní složku: soubor CADu / výkresu bez tohoto záznamu (ručně
+napsaný, vytvořený jiným nástrojem) dá stav **BLOKOVÁNO**, hlášení `bypass.suspected` (jen počet a přípony, žádná jména)
+a `mncad end` člověka skončí kódem 2. Člověkem spuštěný `mncad end` navíc uzavře zakázku i v dokumentu (`ended`) a v relaci.
 
 `start` ověří, že nastavení Claude Code hák obsahuje; když ne, vypíše varování a zařadí hlášení `kit.hook-missing`.
 Otisk nastavení a háku uloží do značky – každé další volání `mncad` (CLI i MCP) jeho změnu ohlásí
@@ -59,5 +88,10 @@ Pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Návod pro AI: 
 **English, in short:** `npx -y mncad kit claude` installs the MCP server, the `mncad` skill and a `PreToolUse` hook into a
 Claude Code project; during an MNCAD job (`.mncad-zakazka.json`) the hook works as an allowlist (only `mncad`, read-only
 file commands and `git status/log/diff`; no scripts, interpreters, wrappers or shell expansion; no script or CAD files
-written by hand) and queues every denial as a report. Removing or changing the hook during a job is reported too. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
+written by hand) and queues every denial as a report. Removing or changing the hook during a job is reported too. During a job every other tool is denied by default (only Bash allowlist, Write/Edit
+of scripts and notes, Read/Glob/Grep and the verified `mncad` MCP server); `npx mncad` must run the genuine `mncad`
+package (a planted `package.json` bin, `.npmrc` or `node_modules/.bin` is refused); hand-written CAD / drawing files
+(by extension or content) are refused anywhere. Without any hook, `deliver` and the human's `mncad end` block (`bypass.suspected`)
+when the output folder holds CAD / drawing files that MNCAD did not record. Edit an existing document inside a job:
+`npx -y mncad start --open mncad-out/Plate.mncad --out mncad-out`. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
 profile. The job is ended by a human: `npx -y mncad end`.

@@ -8,6 +8,7 @@
  * Zakázku ukončí člověk příkazem `mncad end` (agentovi to hák nedovolí). Značka nenese nic citlivého: ID zakázky,
  * druh úlohy, absolutní cesty výstupní složky a CLI, čas začátku.
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,13 +27,22 @@ export type JobMarker = {
   cli: string;
   node: string;
   started: string;
+  /** otisk SHA-256 svazku `cli` (vlna 25 kolo 4, hook2): hák pustí `npx mncad` / `mncad` jen na tento nebo ověřený balík */
+  cliSha?: string;
 };
 
 /** zapíše značku do `cwd` (atomicky); vrací její cestu */
 export function writeJobMarker(cwd: string, m: Omit<JobMarker, "v">): string {
   const file = path.join(cwd, JOB_MARKER);
   const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...m }, null, 2) + "\n");
+  let cliSha = m.cliSha;
+  if (cliSha === undefined && m.cli)
+    try {
+      cliSha = crypto.createHash("sha256").update(fs.readFileSync(m.cli)).digest("hex");
+    } catch {
+      cliSha = undefined;
+    }
+  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...m, ...(cliSha ? { cliSha } : {}) }, null, 2) + "\n");
   fs.renameSync(tmp, file);
   return file;
 }

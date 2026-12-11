@@ -31,6 +31,14 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
   nástroji Write/Edit; skripty `.py`, `.mjs`, `.js`, `.ts`, `.sh`, `.pl`, `.rb`, `.scad`, `.FCMacro`;
 - úprava `.mncad-zakazka.json`, `mncad-reports.json`, `.claude/settings.json`, háku a ukončení zakázky (`mncad end`
   spouští jen člověk); odstranění nebo změnu háku MNCAD při dalším volání nahlásí.
+- jakýkoli jiný nástroj než Bash, Write / Edit, Read / Glob / Grep a ověřený MCP server `mncad` (jiné MCP servery,
+  PowerShell, NotebookEdit); zápis `package.json`, `.npmrc`, zámků, `.env*`, `node_modules/**`, instrukcí agentů a IDE;
+  `npx mncad`, které by nespustilo skutečný balík `mncad`; ruční zápis souborů CADu a výkresu (`.pdf`, `.svg`, `.dxf`,
+  `.p21`, `.stpz`… i podle obsahu) kdekoli;
+- nová zakázka za běžící (`mncad start` odmítne, `kit.marker-overwrite`). Existující dokument upravuj v zakázce:
+  `npx -y mncad start --open mncad-out/Deska.mncad --out mncad-out` → `npx -y mncad run … --open …`.
+
+Soubor CADu / výkresu ve výstupní složce, který nezapsal MNCAD, dá `předat` **BLOKOVÁNO** (`bypass.suspected`) – i bez háku.
 
 Když MNCAD něco neumí nebo selže: ulož poslední platnou revizi (`uložit`), výstup označ **BLOKOVÁNO**, nahlas to
 (`nahlasit` / `mncad report "…"`) s nejmenší anonymní reprodukcí textovým příkazem a počkej na pokyn uživatele.

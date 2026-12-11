@@ -1,0 +1,16 @@
+# vlna 25 kolo 4, stopa hook2 – hák kitu, záznam výstupů, druhá linie proti obejití, start --open, end uzavře zakázku (src/cad/w25hook2/*, engine/codes.ts, engine/code-advice.ts)
+⚠ BLOKOVÁNO – výstupní složka obsahuje {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití, {2}). Takový výstup se nepředává.	⚠ BLOCKED – the output folder contains {0} CAD / drawing file(s) without an MNCAD record ({1}): they were made outside MNCAD (likely bypass, {2}). Such output is not handed over.
+⚠ dokument nemá zakázku – nová zakázka {0}; obsah dokumentu z doby před zakázkou v deníku není, původ výstupů bude NEOVĚŘENO	⚠ the document has no job – new job {0}; the document content from before the job is not in the journal, the output origin will be UNVERIFIED
+✓ zakázka uzavřena v dokumentu ({0} soubor(ů), ended=1): {1}	✓ job closed in the document ({0} file(s), ended=1): {1}
+ℹ dokument se zakázkou {0} ve výstupní složce nenalezen – uzavřena jen značka	ℹ no document with job {0} found in the output folder – only the marker was closed
+ℹ dokument už má běžící zakázku {0} – pokračuje se v ní (deník pokračuje)	ℹ the document already has a running job {0} – continuing it (the journal continues)
+ℹ zakázka {0} dokumentu byla ukončena – znovu otevřena pro úpravu (deník pokračuje, doklad původu zůstává přehratelný)	ℹ the document's job {0} had ended – reopened for editing (the journal continues, the proof of origin stays replayable)
+mncad start --open: „{0}“ není dokument MNCADu (.mncad)	mncad start --open: „{0}“ is not an MNCAD document (.mncad)
+mncad start --open: dokument „{0}“ nelze načíst: {1}	mncad start --open: cannot load document „{0}“: {1}
+mncad start [model|výkres|sestava|překreslení] ["název"] --open dokument.mncad	mncad start [model|drawing|assembly|redraw] ["name"] --open document.mncad
+Pokračuj v ní (mncad run … --resume / --open dokument zakázky), nebo ji nech ukončit člověkem: mncad end.	Continue it (mncad run … --resume / --open the job document), or let a human end it: mncad end.
+výstupní složka: {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}) – vznikly mimo MNCAD; smaž je a vytvoř výstupy v MNCADu, nebo BLOKOVÁNO a nahlas: {2}	output folder: {0} CAD / drawing file(s) without an MNCAD record ({1}) – made outside MNCAD; delete them and create the outputs in MNCAD, or BLOCKED and report: {2}
+zakázka {0} tu běží ({1}) – novou zakázku nezačnu a její značku nepřepíšu ({2})	job {0} is running here ({1}) – I will not start a new job or overwrite its marker ({2})
+#!dynamic – text kódu bypass.suspected (engine/codes.ts) a rada (engine/code-advice.ts)
+BLOKOVÁNO – ve výstupní složce je {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití) – nahlášeno	BLOCKED – the output folder has {0} CAD / drawing file(s) without an MNCAD record ({1}): made outside MNCAD (likely bypass) – reported
+výstupy CADu a výkresu tvoří jen MNCAD: soubory bez záznamu MNCADu smaž, vytvoř je příkazy MNCADu (export, výkres export, předat pdf step) a předat znovu; co MNCAD neumí, je BLOKOVÁNO a nahlas (mncad report)	only MNCAD creates CAD and drawing outputs: delete files without an MNCAD record, create them with MNCAD commands (export, drawing export, handover pdf step) and hand over again; what MNCAD cannot do is BLOCKED – report it (mncad report)
