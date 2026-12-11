@@ -26,7 +26,7 @@ stav
 # 7) výkres A0 z modelu: pohledy, řez, Chytré kóty, H7 na dírách Ø6
 výkres A0 řez XZ
 výkres dokótovat
-výkres tolerance 6 H7
+výkres tolerance a8 H7
 výkres poznámka "Tvar lopatek dle 3D modelu"
 výkres stav
 výkres export pdf
