@@ -256,6 +256,10 @@ describe("cíl odeslání – nikdy skutečná adresa v testu", () => {
     expect(nodeReportTarget({ MNCAD_REPORT_URL: "https://evil.example/rpc" }, { version: "1.0.0", defaultUrl: def })).toMatchObject({ url: null });
     expect(nodeReportTarget({ NODE_ENV: "test", MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
     expect(nodeReportTarget({}, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
+    // `npm run mncad` ze zdrojového stromu: jen fronta, odeslat vědomě MNCAD_REPORT=1; místní náhrada platí dál
+    expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1" }, { version: "1.0.0", defaultUrl: def })).toMatchObject({ url: null, reason: expect.stringContaining("source checkout") });
+    expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1", MNCAD_REPORT: "1" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: def });
+    expect(nodeReportTarget({ MNCAD_REPORT_CHECKOUT: "1", MNCAD_REPORT_URL: "http://127.0.0.1:9/r" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: "http://127.0.0.1:9/r" });
   });
   it("prohlížeč", () => {
     expect(browserReportTarget({ hostname: "localhost" }, {}, null, def)).toMatchObject({ url: null });

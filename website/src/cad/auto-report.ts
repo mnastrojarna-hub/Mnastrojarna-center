@@ -551,6 +551,8 @@ export function nodeReportTarget(env: Record<string, string | undefined>, o: { n
   // test, CI, e2e: bez místní náhrady je hlášení vypnuté úplně (žádný soubor fronty v --out, žádný řádek navíc)
   if (env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) return { off: true };
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
+  // běh ze zdrojového stromu (`npm run mncad`, scripts/cad-cli-build.mjs): jen fronta, odeslat vědomě MNCAD_REPORT=1
+  if (env.MNCAD_REPORT_CHECKOUT === "1" && !["1", "on", "true", "yes", "zap", "ano"].includes(flag)) return { url: null, reason: "source checkout (MNCAD_REPORT=1 sends)" };
   return { url: o.defaultUrl };
 }
 

@@ -3505,7 +3505,7 @@ příkaz s maskovanými názvy a řetězci (\`nový díl "*"\`, čísla zůstáv
 cesty ani osobní údaje. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
 Neodeslané čeká ve frontě (CLI \`--out/mncad-reports.json\`, prohlížeč localStorage) a odejde příště. První odeslání
 vypíše ℹ oznámení; přísný běh končí řádkem \`NEHLÁŠENO: n\` – nula znamená, že každá chyba má potvrzené ID.
-V testech, CI a vývojových sestaveních se na skutečnou adresu nic neodesílá (jen fronta). Formát: /cad/report-api.md.
+V testech, CI, vývojových sestaveních a při \`npm run mncad\` ze zdrojového stromu se na skutečnou adresu nic neodesílá (jen fronta; vědomě odeslat \`MNCAD_REPORT=1\`). Formát: /cad/report-api.md.
 
 ## Stav prvku: ✓ / ⚠ / ✗ – co znamená
 
