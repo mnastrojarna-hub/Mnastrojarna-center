@@ -116,7 +116,7 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | \`zaoblit eliptické D1 D2 hrany <pravidlo> [rho 0,5]\` | eliptické / kuželosečkové zaoblení: D1 na první (horní) ploše, D2 na druhé |
 | \`úkos A plochy <pravidlo|F1 F2…> [dělicí "Skica 2"] [stupňovitý] [směr +Z]\` · \`úkos A plochy boční [rovina XY] [odsazení N]\` | úkos ploch; s dělicí křivkou na obě strany od dělicí čáry, \`stupňovitý\` = každý úsek od vlastní roviny |
 | \`skořepina T [otevřít +Z|horní|boční|největší]\` | vydlabání; otevřené plochy pravidlem |
-| \`pole N rozteč P [směr X|Y|Z] [N2 rozteč P2 směr Y]\` · \`pole kruhové N [úhel 360] [osa Z] [v cx cy cz]\` | pole posledního prvku |
+| \`pole N rozteč P [směr X|Y|Z] [N2 rozteč P2 směr Y]\` · \`pole kruhové N [úhel 360] [osa Z] [v cx cy cz]\` | pole posledního prvku – opakuje jen prvky s nástrojovým tělesem (vysunutí, rotace, díra, primitiva, tažení, šablonování, text, závit, pružina); zdroj bez nástroje (import, skica, zaoblení…) ✗ hned na řádku pole s důvodem a náhradou (import → pole komponent \`sestava pole "Díl" kruhové N\`), pole se nepřidá |
 | \`zrcadlit XY|XZ|YZ [odsazení N]\` | zrcadlení tělesa |
 | ⚠ „Zrcadlení celého tělesa zaplnilo díru“ | \`zrcadlit\` sjednotí těleso s jeho zrcadlovým obrazem – u dílu souměrného podle roviny překryje dřívější díru (díra pak v geometrii chybí); jen díru zrcadlí \`prvek adv.mirrorFeatures features="Díra 1" plane=YZ\` |
 | \`text "ABC" výška H hloubka D v x y [z] [gravírovat]\` | nápis vystouplý / gravírovaný |
@@ -1354,6 +1354,13 @@ entita e1 tečna-konec=-45 váha-konec=2 tečna-p1=vyp        # úprava existuj�
 \`\`\`
 EN: \`tangent-start 30\`, \`tangent-end -30\`, \`tangent p1 0\`, \`weight-start 1.5\`, \`weight p1 2\`; DE: \`tangente-anfang\`,
 \`tangente-ende\`, \`tangente p1\`, \`gewicht-anfang\`, \`gewicht p1\`. Ve stavu: \`e1 spline 3 b. … tečny p0 30°, p2 −30°\`.
+
+**Šablonování PŘIDANÉ k tělesu** (vlna 25): výsledek se ověří – přesná kontrola platnosti + objem (těleso + přidaná část
+− průnik); neplatný spoj se nepřijme. Když výchozí hladká plocha (aproximace) neprochází profily přesně a spoj neprojde,
+přepočte se interpolací přes všechny profily (⚠ „Hladké šablonování přepočteno…“ s odchylkou a přidaným objemem). Nejde-li to
+ani tak: ✗ „Šablonování nejde přidat k tělesu jako jedno platné těleso – … místo: plocha F… u profilu …“, těleso zůstane
+v posledním platném stavu – chybu nahlaste, neobcházejte ji (např. přepnutím na nové těleso). Pole takového šablonování se
+sjednocuje stejně ověřeně.
 
 **Hladké uzavřené šablonování** (Uzavřený hladce): profily tvoří uzavřenou smyčku a plocha je periodická přes všechny
 profily – bez hrany ve švu (C2). Profily se prokládají hladce, ostré rohy profilů se zaoblí (odchylku ohlásí ⚠).
@@ -3409,7 +3416,7 @@ třídí. Nejčastější:
 | \`mate.renumbered\` ℹ / \`mate.restored\` ℹ | táž plocha má po úpravě dílu jiné číslo / ztracená plocha je zpět (přesná shoda) | – |
 | \`bom.make-incomplete\` ⚠ / \`bom.docs\` ℹ | vyráběný díl bez čísla výkresu, výkresu nebo označení materiálu / souhrn dokumentace u výstupů sestavy („vyráběné 2 (bez výkresu 1), normálie 2, nakupované 0“) | \`výkres razítko číslo=…\` a \`materiál …\` v dílu, \`sestava obnovit\`, \`druh nakupovaný\` |
 | \`clash.thread\` ℹ, \`clash.underhead\` ℹ / \`clash.real\` ⚠ | \`kolize\`, \`kontrola sestava\` i \`pohyb … kolize\` (v poloze kroku) třídí stejně – geometricky v jádře (oddíl **Kolize šroub × závit** níže): šroub v závitové díře (průnik souosý s dírou v mezikruží díry) / prstenec u vstupu díry / skutečná kolize (i šroub v plném materiálu vedle děr, šroub mimo osu); v pohybu jeden ⚠ za každou dvojici dílů (první krok, počet kroků) | jen \`clash.real\` řešit; \`pohyb krok N\` vypíše kolize kroku |
-| \`clash.undetermined\` ⚠ / \`clash.hidden\` ℹ | dvojici jádro nevyhodnotilo (booleovská operace selhala) nebo závit má neznámé označení (G 1/4, UNC…) / skryté komponenty se nekontrolují | závit zadat metricky (\`závit M10\`) |
+| \`clash.undetermined\` ⚠ / \`clash.hidden\` ℹ | dvojici jádro nevyhodnotilo (booleovská operace selhala; vlna 25: přesný průnik vyšel prázdný, ale sítě obou dílů se protínají – objem je odhad ze sítí, NEOVĚŘENO, nahlásit) nebo závit má neznámé označení (G 1/4, UNC…) / skryté komponenty se nekontrolují | závit zadat metricky (\`závit M10\`) |
 | \`clash.touch\` ℹ / \`clash.work\` ℹ / \`clash.stale\` ⚠ | dotyk – průnik tenčí než \`kolize tolerance\` (výchozí 0,01 mm) / pracovní kontakt podle pravidla \`kolize pravidlo pracovní …\` v okně operace / \`kolize seznam\` nad kontrolou z dřívějšího stavu sestavy | dotyk a pracovní kontakt nejsou závada; \`clash.stale\` → \`kolize\` znovu; jádrová díra bez závitu = \`clash.undetermined\` s nápovědou (\`díra … závit M12\` nebo \`kolize pravidlo závit\`) |
 | \`clash.clearance\` ⚠ / \`clash.uncertain\` ⚠ / \`clash.discrete\` ℹ | vůle sledované dvojice pod limitem \`pohyb vůle … min L\` / kolize mezi polohami nepotvrzeny (dotyk bez objemu při natáčení, mez zjemnění) / kolize kontrolovány jen v polohách (\`pohyb kolize diskrétně\`) | vůle: místo a kroky v textu, \`pohyb krok N\`; nepotvrzeno: jemnější kroky \`pohyb kroky N\`; diskrétně: \`pohyb kolize spojitě\` |
 | \`feature.warning\` ⚠ / \`feature.failed\` ✗ / \`feature.unverified\` ⚠ | výsledek stavby prvku; prvek bez výsledku stavby **nikdy není ✓** | |
