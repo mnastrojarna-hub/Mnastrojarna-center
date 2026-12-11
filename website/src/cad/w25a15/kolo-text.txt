@@ -1,0 +1,36 @@
+# Vlna 25 a15 (A15): syntetická náhrada oběžného kola – čistě nativně textem. Neutrální rozměry, žádná zákaznická data.
+zakázka začít model
+nový díl "Kolo syntetické"
+# 1) náboj: rotační profil (r 20–120, výška 70), otvor Ø40
+skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít
+rotovat 360
+# 2) hladká lopatka: šablonování 4 průřezů, kořen zapuštěný v náboji
+skica počátek 45 0 0 normála 1 0 0 osax 0 1 0: čára -4 44 0 44 -1 70 -5 70 uzavřít
+skica počátek 70 0 0 normála 1 0 0 osax 0 1 0: čára -2 32 2 32 0 58 -4 58 uzavřít
+skica počátek 95 0 0 normála 1 0 0 osax 0 1 0: čára 0 20 4 20 2 46 -2 46 uzavřít
+skica počátek 117 0 0 normála 1 0 0 osax 0 1 0: čára 1 10 4 10 3 34 0 34 uzavřít
+šablonovat "Skica 2" "Skica 3" "Skica 4" "Skica 5"
+# 3) pole 16 lopatek
+pole kruhové 16 osa Z
+# 4) 16 otvorů Ø8 skrz mezi lopatkami (r 108)
+díra 8 skrz v 105,926 21,070 0 osa Z obráceně
+pole kruhové 16 osa Z
+# 5) Hirth: 36 radiálních zubů na spodním čele (r 25–60)
+skica YZ odsazení 25: čára -3 0 3 0 0 3 uzavřít
+vysunout 35 odebrat
+pole kruhové 36 osa Z
+# 6) dvě díry Ø6 H7 hloubka 10 v horním čele
+díra 6 hloubka 10 v 30 0 v -30 0
+kontrola přesně
+stav
+# 7) výkres A0 z modelu: pohledy, řez, Chytré kóty, H7 na dírách Ø6
+výkres A0 řez XZ
+výkres dokótovat
+výkres tolerance 6 H7
+výkres poznámka "Tvar lopatek dle 3D modelu"
+výkres stav
+výkres export pdf
+# 8) odkaz a QR
+sdílet výkres
+odkaz ověřit
+výkres qr

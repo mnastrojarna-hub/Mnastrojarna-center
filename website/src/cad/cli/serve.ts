@@ -49,6 +49,7 @@ import { BODY_MAX, checkBody, checkRequest, loadOrCreateToken, validateBind, typ
 import { httpStatusFor, JobThread, scriptLines, type Outcome } from "./watchdog";
 import { isFinal, RunTracker } from "../engine/run-queue";
 import { cliReporter, reportRun } from "./auto-report-cli";
+import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** první neprázdný řádek skriptu (popis úlohy v `GET /runs`) */
 const firstLine = (s: string) => (s.split(/\r?\n/).find((l) => l.trim()) ?? "").trim().slice(0, 80);
@@ -203,7 +204,7 @@ export type ServerHandle = { url: string; port: number; tokenFile: string; close
 /** Spustí server; vrací ovladač (testy) – `serveMain` na něm čeká do SIGINT/SIGTERM. */
 export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   validateBind(a.host, a.allowRemote, a.tokenFile);
-  const init0 = jobInit(io, "cs"); // jednou při startu: špatné MNCAD_WASM = chyba použití (kód 3), ne pád každého požadavku
+  const init0 = jobInit(io, "cs", guardedShareStore(io.env, undefined)); // jednou při startu: špatné MNCAD_WASM = chyba použití (kód 3), ne pád každého požadavku
   const tok = loadOrCreateToken(a.tokenFile, io.env);
   if (tok.created) io.stderr(tr("mncad serve: vygenerován token do „{0}“ (práva 0600)", tok.file));
   const outRoot = a.out !== undefined ? prepareOutDir(path.resolve(io.cwd, a.out)) : null;

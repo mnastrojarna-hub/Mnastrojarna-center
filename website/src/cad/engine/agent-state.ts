@@ -62,7 +62,10 @@ const count = (entries: readonly Entry[], pred: (e: Entry) => boolean) => entrie
 
 /** platnost těles dílů běhu: kterékoli neplatné → invalid, kterékoli nekontrolované → unchecked, žádný díl → none */
 function solidOf(r: ReportPart, doc: CadDoc | null): SolidVerdict {
-  const parts = r.docs.filter((d) => d.kind === "part" && (d.solids ?? 1) > 0);
+  // prázdný díl (výchozí záložka CLI „Nový díl“ bez prvků a bez tělesa) platnost nemá – nesmí z ověřeného tělesa udělat
+  // „unchecked“ (vlna 25 a15: kolo po `kontrola přesně` mělo valid=1 vcheck=exact, ale J solid=unchecked)
+  const empty = (d: (typeof r.docs)[number]) => d.solids === undefined && d.valid === undefined && d.volume_mm3 === undefined && !!d.features && d.features.ok + d.features.warn + d.features.error === 0;
+  const parts = r.docs.filter((d) => d.kind === "part" && (d.solids ?? 1) > 0 && !empty(d));
   if (!parts.length) {
     if (doc && (doc.kind ?? "part") === "part" && doc.features.length && r.entries.some((e) => e.code === "check.invalid" || e.code === "geom.exact-invalid")) return "invalid";
     return "none";

@@ -20,6 +20,7 @@ import type { JobInit, JobRequest } from "./job";
 import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type ThreadEvent } from "./watchdog";
 import { exportPhaseText } from "../engine/export-phases";
 import { withHeader } from "../engine/agent-header";
+import { guardedShareStore } from "./share-guard"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 export const SESSION_FILE = "session.mncad-ws";
 
@@ -160,7 +161,7 @@ export function finishOutput(o: Outcome & { report: RunReport }, a: Pick<RunArgs
 }
 
 async function cmdRun(a: RunArgs, io: Io): Promise<number> {
-  const init = jobInit(io, a.lang, a.shareStore); // dřív než výstupní složka: špatné MNCAD_WASM = kód 3 bez zápisu
+  const init = jobInit(io, a.lang, guardedShareStore(io.env, a.shareStore)); // dřív než výstupní složka: špatné MNCAD_WASM = kód 3 bez zápisu
   let script: string;
   let scriptDir: string | null = null;
   try {
@@ -272,7 +273,7 @@ async function autoReportAfterRun(io: Io, a: RunArgs, outDir: string, report: Ru
 }
 
 async function cmdSelftest(a: SelftestArgs, io: Io): Promise<number> {
-  const init = jobInit(io, a.lang);
+  const init = jobInit(io, a.lang, guardedShareStore(io.env, undefined));
   const thread = new JobThread({ entry: io.entry, init, maxMemMB: a.maxMem, rssGuard: true });
   const off = io.onSignal?.(() => void thread.interrupt());
   try {
