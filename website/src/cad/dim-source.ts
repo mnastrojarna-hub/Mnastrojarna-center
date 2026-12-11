@@ -20,7 +20,7 @@
  *
  * Čisté funkce bez jádra – výpočet listů (pohledy pro hodnoty kót) dělá obsluha `engine/ops/handover.ts`.
  */
-import { askForCheck } from "./handover-ask";
+import { askForCheck, type AskOpts } from "./handover-ask";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingAnnotation } from "./types";
 
@@ -314,7 +314,7 @@ const CLAIM = [/\bhotov/, /\bsedi\b/, /\bovereno\b/, /\bovereny\b/, /\bvse sedi/
 const foldMsg = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ü/g, "u").replace(/ß/g, "ss");
 
 /** zakázané fráze ve zprávě: žádost o kontrolu (vždy) a tvrzení bez zeleného protokolu */
-export function forbiddenPhrases(msg: string, green: boolean): { ask: string[]; claim: string[] } {
+export function forbiddenPhrases(msg: string, green: boolean, opts?: AskOpts): { ask: string[]; claim: string[] } {
   const f = foldMsg(msg);
   const hit = (res: RegExp[]) => res.flatMap((re) => {
     const m = re.exec(f);
@@ -322,7 +322,7 @@ export function forbiddenPhrases(msg: string, green: boolean): { ask: string[]; 
   });
   const uniq = (xs: string[]) => xs.filter((x, i) => !xs.some((y, j) => j !== i && y.includes(x) && (y !== x || j < i)));
   // R24 kolo 3: žádost o kontrolu rozborem slov (handover-ask.ts – kořeny kontrol-/ověř-/check/review/prüf…), fráze jako pojistka
-  return { ask: uniq([...askForCheck(msg), ...hit(ASK_CHECK)]), claim: green ? [] : uniq(hit(CLAIM)) };
+  return { ask: uniq([...askForCheck(msg, opts), ...hit(ASK_CHECK)]), claim: green ? [] : uniq(hit(CLAIM)) };
 }
 
 /* ───────────────────────── stav předání ───────────────────────── */
