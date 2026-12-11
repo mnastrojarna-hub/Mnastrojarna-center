@@ -13,6 +13,7 @@
 import { tr } from "./i18n";
 import type { DrawingOptions, ViewKey, ViewRotation } from "./drawing";
 import { isPlaceTop, parseDrawingViews, type ViewsCmd } from "./agent-drawing-views";
+import { parseDrawingQr, type QrCmd } from "./agent-drawing-qr";
 import type { FitShow } from "./drawing-fits";
 import { sectionText } from "./drawing-section";
 import type { GdtSymbol, PlaneName, Vec2 } from "./types";
@@ -67,6 +68,8 @@ export type DrawingCmd =
   | { k: "dimfill"; what: "all" | "size" | "pos"; only?: number[]; full?: true }
   /** pomocné pohledy, řezy lomenou čarou, částečné řezy, přerušení, uložení, značky revizí, zóny (cad/agent-drawing-views.ts) */
   | { k: "views"; cmd: ViewsCmd }
+  /** nativní QR kód odkazu na listu (vlna 25 a15b – cad/agent-drawing-qr.ts, cad/drawing-qr.ts) */
+  | QrCmd
   /** údaje u razítka: poznámka, nepředepsané tolerance, hrany, drsnost */
   | { k: "meta"; field: "note" | "tolerance" | "edges" | "roughness"; value: string }
   /** stav výkresu: aktivní list, zadaný list nebo všechny */
@@ -394,6 +397,8 @@ export function parseDrawing(tokens: string[], raw?: string): DrawingCmd | null 
   const rt = rawTokens(raw ?? tokens.map((t) => (/\s/.test(t) ? `"${t}"` : t)).join(" "));
   const vw = parseDrawingViews(rt);
   if (vw) return vw.op === "fit-set" ? { k: "tol", target: vw.target, tol: vw.code, fit: true, ...(vw.show ? { show: vw.show } : {}) } : { k: "views", cmd: vw };
+  const qr = parseDrawingQr(rt); // vlna 25 a15b: nativní QR kód odkazu na listu (cad/agent-drawing-qr.ts)
+  if (qr) return qr;
   const more = parseDrawingMore(rt);
   if (more) return more;
   const sub = SUB[fold(tokens[0])];

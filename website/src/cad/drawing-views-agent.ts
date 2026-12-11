@@ -12,6 +12,7 @@ import type { AuxViewOpt, BrokenOutOpt, CutSectionOpt, ViewBreakOpt } from "./dr
 import { tr } from "./i18n";
 import { applyGenCmd, genEditText } from "./drawing-gen-agent";
 import { applyPosCmd } from "./drawing-pos-agent";
+import { breakAxisWarning } from "./drawing-break-axes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2 } from "./types";
 
 const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",").replace(/^-/, "−");
@@ -176,6 +177,9 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
           ? tr("⚠ přerušení {0} uloženo, ale: {1}", list.length, w.join("; ") || tr("pohled není přerušený"))
           : tr("✓ přerušení {0} v pohledu {1} ({2} {3}…{4}): na listu {5} mm místo {6} mm, kóty přes přerušení drží skutečnou délku", list.length, viewNameOf(v.key), cmd.axis, fmtN(cmd.from), fmtN(cmd.to), fmtN((along ? p.w : p.h) * p.s), fmtN(((along ? e!.x1 - e!.x0 : e!.y1 - e!.y0) * p.s))),
       );
+      // vlna 25 (a15b): přerušení přes osu díry tiše vynechalo kóty polohy k ní – ⚠ s radou (cad/drawing-break-axes.ts)
+      const bw = breakAxisWarning(res, v, cmd, list.length, viewNameOf(v.key));
+      if (bw) log.push(bw);
       return { log, changed: true, open: true };
     }
     case "break-del": {

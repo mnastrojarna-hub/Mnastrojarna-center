@@ -26,6 +26,7 @@ import { tr } from "./i18n";
 import type { GBox, GCone, GCyl, GOther, GPlane, GTorus, PartGeom } from "./drawing-dims-geom";
 import type { CheckView, DimReq, Facts } from "./dim-complete";
 import { angLabel, angNominal, type AngReq } from "./dim-angles";
+import { ringOrbits, ringReqs, type Ring } from "./dim-pattern";
 import type { CadDoc, Vec2, Vec3 } from "./types";
 
 /** odkaz položky kontroly na plochy výsledného tělesa (F = index + 1, jako `funkční F7`) */
@@ -168,7 +169,7 @@ export function isEnvelope(c: GCyl, box: readonly [Vec3, Vec3], teeth: readonly 
  * prvků Zaoblení / Sražení podle hodnoty (popisek „R5 (Zaoblení 1 · F7, F8)“). Položkám celkových rozměrů z `hist` napříč
  * osou obalového Ø doplní `coax` (id položky toho Ø – vlna 24, kolo 6).
  */
-export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; helix?: readonly number[]; drafts?: readonly { name: string; a: number }[]; /** plochy rohových přechodů zaoblení se setbackem (dim-freeform.ts) */ setbackFaces?: Iterable<readonly GOther[]> } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
+export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Vec3, Vec3] | null, names: { fillet: Map<number, string>; chamfer: Map<number, string>; teeth?: readonly { tip: number; root: number; name: string }[]; fixedAng?: readonly number[]; forms?: readonly FormInfo[]; wire?: readonly number[]; helix?: readonly number[]; drafts?: readonly { name: string; a: number }[]; /** plochy rohových přechodů zaoblení se setbackem (dim-freeform.ts) */ setbackFaces?: Iterable<readonly GOther[]>; /** kruhová pole tvarových prvků (dim-pattern.ts) */ rings?: readonly Ring[] } = { fillet: new Map(), chamfer: new Map() }): BrepReqs {
   const reqs: DimReq[] = [];
   const unchecked: string[] = [];
   const holes = historyHoles(hist);
@@ -344,7 +345,12 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const springWire = (names.wire ?? []).length > 0;
   const wireEnds: number[] = [];
   const draftGroups = new Map<string, { a: number; names: string[]; planes: GPlane[] }>();
+  // vlna 25 (A15-DIM): natočené výskyty kruhového pole tvarového prvku určuje pole (popis „n× … rovnoměrně“) – ne úhel, poloha
+  // ani „sražení“ každé kopie zvlášť (cad/dim-pattern.ts)
+  const rings = ringOrbits(g, names.rings ?? []);
+  reqs.push(...ringReqs(rings.reqs, facesText, SRC()));
   for (const p of g.planes) {
+    if (rings.covered.has(p.face)) continue;
     // vlna 25 (fix 1): degenerovaná rovina nulové plochy (vrchol kužele Ø→0 – jádro nechá „víčko“ 0 mm²) nemá rozměr ani úhel
     // ke kótování – dřív „úhel šikmé plochy F33 – 30°“ u kuželové kapsy na skloněné ose, který nešel splnit
     if (p.area < 1e-4) continue;

@@ -66,7 +66,8 @@ function coverDeg(arcs: readonly { a0: number; da: number }[]): number {
 }
 export function viewArcs(ents: readonly ViewEnt[], minR = 0, noFit = false): CenterArc[] {
   const vis = ents.filter((e) => !e.hidden && !(noFit && e.t === "arc" && e.fit));
-  const arcs = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= minR);
+  // vlna 25 (A15-R16): proložený oblouk obrysu plochy volného tvaru (`free`) není oblouk dílu – tvar určuje 3D model (R21)
+  const arcs = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= minR && !e.free);
   const full = vis.filter((e): e is ArcEnt => e.t === "arc" && Math.abs(e.da) >= TWO_PI - 1e-6);
   const out: CenterArc[] = [];
   for (const e of arcs) {
@@ -263,7 +264,7 @@ export type CenterItem = {
   /** chybí značka středu / poloha ve vodorovném (x) / svislém (y) směru pohledu */
   missing: ("mark" | "x" | "y")[];
 };
-export type CenterCheck = { total: number; ok: number; items: CenterItem[]; /** oblouky opakovaného profilu (ozubení…), které se nekontrolují */ pattern?: number; /** oblouky pružiny (očka, háky – určuje tabulka pružiny), které se nekontrolují (REG4-2-2) */ spring?: number };
+export type CenterCheck = { total: number; ok: number; items: CenterItem[]; /** oblouky opakovaného profilu (ozubení…), které se nekontrolují */ pattern?: number; /** proložené oblouky obrysu ploch volného tvaru (vlna 25), které se nekontrolují – tvar určuje 3D model */ free?: number; /** oblouky pružiny (očka, háky – určuje tabulka pružiny), které se nekontrolují (REG4-2-2) */ spring?: number };
 
 type DimLike = Extract<DrawingAnnotation, { type: "dim" }>;
 const isRadial = (a: DimLike): a is Extract<DimLike, { kind: "diameter" | "radius" }> => a.kind === "diameter" || a.kind === "radius";
@@ -287,8 +288,14 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
   const insts: Inst[] = [];
   let pattern = 0;
   let spring = 0;
-  for (const v of views) {
-    if (v.brk?.length || v.key.startsWith("m:") || !v.ents?.length) continue;
+  let free = 0;
+  for (const v0 of views) {
+    if (v0.brk?.length || v0.key.startsWith("m:") || !v0.ents?.length) continue;
+    // díl s pružinou: očka a háky jsou proložené oblouky ploch tažených po šroubovici (`free`), ale určuje je tabulka pružiny –
+    // počítají se jako oblouky pružiny (REG4-2-2), ne jako obrys plochy volného tvaru
+    const ents0: ViewEnt[] = v0.ents;
+    const v = { ...v0, ents: v0.spring ? ents0.map((e) => (e.t === "arc" && e.free ? { ...e, free: undefined } : e)) : ents0 };
+    if (!v0.spring) free = Math.max(free, v.ents.filter((e) => e.t === "arc" && e.free && !e.hidden && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= MIN_MARK_R / (v.s || 1)).length);
     const s = v.s || 1;
     // díl s ozubeným kolem: oblouky proložené obrysem (boky zubů, obrys věnce) se neberou – profil zubů určuje tabulka ozubení
     const noFit = !!v.teeth;
@@ -388,7 +395,7 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
     const best = g.reduce((m, x) => (x.missing.length < m.missing.length ? x : m));
     items.push({ view: best.view.key, c: [best.a.c[0], -best.a.c[1] || 0], r: best.a.r, kind: best.a.kind, missing: best.missing });
   }
-  return { total: groups.length, ok, items, ...(pattern ? { pattern } : {}), ...(spring ? { spring } : {}) };
+  return { total: groups.length, ok, items, ...(pattern ? { pattern } : {}), ...(spring ? { spring } : {}), ...(free ? { free } : {}) };
 }
 
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",").replace(/^-/, "−");
@@ -405,7 +412,8 @@ export function centerItemText(q: CenterItem): string {
 export function centerLine(r: CenterCheck): string | null {
   const pat =
     (r.pattern ? tr(" · nezkontrolováno: opakovaný profil (ozubení, drážkování) – {0} oblouků, určuje ho tabulka / norma", r.pattern) : "") +
-    (r.spring ? tr(" · nezkontrolováno: oblouky pružiny (očka, háky) – {0}, určuje je tabulka pružiny (EN ISO 2162-2)", r.spring) : "");
+    (r.spring ? tr(" · nezkontrolováno: oblouky pružiny (očka, háky) – {0}, určuje je tabulka pružiny (EN ISO 2162-2)", r.spring) : "") +
+    (r.free ? tr(" · nezkontrolováno: oblouky obrysu ploch volného tvaru – {0}, nejsou to oblouky dílu (tvar určuje 3D model)", r.free) : "");
   if (!r.total) return pat ? tr("Středy oblouků (R16): žádný oblouk ke kontrole") + pat : null;
   if (!r.items.length) return tr("Středy oblouků (R16): {0}/{0} určeno (značka středu a poloha ve dvou osách)", r.total) + pat;
   return tr("Středy oblouků (R16): {0}/{1} určeno – {2}", r.ok, r.total, r.items.slice(0, 6).map(centerItemText).join("; ") + (r.items.length > 6 ? tr("; a dalších {0}", r.items.length - 6) : "")) + pat;

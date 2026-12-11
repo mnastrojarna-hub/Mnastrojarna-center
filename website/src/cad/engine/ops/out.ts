@@ -705,6 +705,11 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
       e.console(`✓ ${text}`);
       e.ok(text);
     }
+    // vlna 25 a15b (A21): stav předání jde s odkazem – K POTVRZENÍ / BLOKOVÁNO vidí i příjemce
+    if (r.handover) {
+      const { sharedHandoverText } = await import("../../share-handover");
+      e.code("msg.note", { text: sharedHandoverText(r.handover) });
+    }
   } else e.code("share.link-broken", { args: [r.reason, r.text] });
   ctx.report.measure(ctx.line, "link", verifyKv(r.ok ? { ok: true, url: r.url, mode: r.mode, exp: r.exp, content: r.content, chars: r.chars } : { ok: false, url: r.url, reason: r.reason, chars: r.chars }), { ...(doc ? { doc } : {}), data: r });
 }

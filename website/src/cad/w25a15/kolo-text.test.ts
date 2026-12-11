@@ -3,18 +3,58 @@
  * in-process). Neutrální rozměry vymyšlené pro tento test (Ø240 × 70, otvor Ø40) – žádná zákaznická data.
  *
  * Každý krok se ověřuje z geometrie: platnost tělesa po prvku, přírůstek / úběr objemu proti NEZÁVISLÉMU výpočtu
- * (Pappus, objem válce, průřez × délka), kóty výkresu ze stavu listu. Co MNCAD zatím neumí, je tu jako „známá chyba“
- * s kódem – test hlídá, že chyba je hlášená (✗ s kódem, ne tichý úspěch); po opravě se očekávání změní.
+ * (Pappus, objem válce, průřez × délka), kóty výkresu ze stavu listu (vlna 25 a15b: R8 pole, R16 volný tvar, PDF, QR).
  */
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import fs from "node:fs";
+import net from "node:net";
+import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
+import { readPdfPages } from "../drawing-readback";
+import { decodeQrMatrix, matrixFromFills } from "../w25a15b/qr-decode";
 import { setHostAssets } from "../host-assets";
 import { makeKernelClient } from "../kernel-client";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runScript } from "../engine/run";
 import type { Entry } from "../engine/protocol-types";
+
+/** krátký odkaz jen proti MÍSTNÍMU store.php (`php -S 127.0.0.1:<port>` nad kopií public/cad/share) – nikdy produkce */
+const PHP_OK = spawnSync("php", ["-v"], { stdio: "ignore" }).status === 0;
+const SHARE = path.resolve(__dirname, "../../../public/cad/share");
+let php: ChildProcess | null = null;
+let phpRoot = "";
+afterAll(() => {
+  php?.kill();
+  if (phpRoot) fs.rmSync(phpRoot, { recursive: true, force: true });
+});
+async function localStore(): Promise<string | null> {
+  if (!PHP_OK) return null;
+  phpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "mn-w25-a15-"));
+  const www = path.join(phpRoot, "www", "cad", "share");
+  fs.mkdirSync(www, { recursive: true });
+  for (const f of ["index.php", "store.php"]) fs.copyFileSync(path.join(SHARE, f), path.join(www, f));
+  const port = await new Promise<number>((res, rej) => {
+    const sv = net.createServer();
+    sv.once("error", rej);
+    sv.listen(0, "127.0.0.1", () => {
+      const pt = (sv.address() as net.AddressInfo).port;
+      sv.close(() => res(pt));
+    });
+  });
+  php = spawn("php", ["-S", `127.0.0.1:${port}`, "-t", path.join(phpRoot, "www")], { stdio: "ignore" });
+  const base = `http://127.0.0.1:${port}/cad/share/`;
+  for (let i = 0; i < 200; i++) {
+    try {
+      if ((await fetch(`${base}?ping`)).ok) return base;
+    } catch {
+      /* ještě neběží */
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return null;
+}
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -50,7 +90,8 @@ describe("A15 – syntetické oběžné kolo čistě textem", async () => {
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
   await kernel.init();
-  const host: EngineHost & { files: ReturnType<typeof memoryFileSink> } = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.now() };
+  const store = await localStore();
+  const host: EngineHost & { files: ReturnType<typeof memoryFileSink> } = { kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.now(), ...(store ? { share: { base: store.replace(/\/cad\/share\/$/, "/cad"), store } } : {}) };
   const r = await runScript(new MemoryWorkspace(), KOLO_TEXT, host);
   const lines = KOLO_TEXT.split("\n");
   const lineOf = (re: RegExp) => lines.findIndex((l) => re.test(l)) + 1;
@@ -101,27 +142,67 @@ describe("A15 – syntetické oběžné kolo čistě textem", async () => {
     expect(r.agent?.verdicts.solid ?? "valid").not.toBe("unchecked");
   });
 
-  it("výkres A0: Ø240, Ø40, 70, 16× Ø8, 2× Ø6 H7, poznámka tvaru – a hlášené chyby R8 / R16 (známá chyba A15-R8)", () => {
+  it("výkres A0: Ø240, Ø40, 70, 16× Ø8, 2× Ø6 H7 ⌖, pole lopatek a drážek Hirth z modelu – R8 a R16 projdou, PDF ověřené", () => {
     const st = txt(/^výkres stav/);
     expect(st).toMatch(/format=A0/);
     for (const t of [/a2 Ø240/, /a4 Ø40 skrz/, /a3 70/, /16× Ø8 skrz rovnoměrně/, /2× Ø6H7 ↧10/, /poznámka Tvar lopatek dle 3D modelu/]) expect(st, String(t)).toMatch(t);
-    // známá chyba A15-DIM: dokótovat vyloží průniky drážek Hirth jako sražení („4× 3,437×45°“) a kótuje polohu každé plochy
-    // zvlášť místo pole „36× rovnoměrně“
-    expect(st).toMatch(/4× 3,437×45°/);
+    // vlna 25 a15b: pole se kótují jedním výskytem + „n× … rovnoměrně“ (ISO 129-1); hodnoty nezávisle ze skriptu:
+    // lopatky `pole kruhové 16`, drážka Hirth trojúhelník ±3 / výška 3 → hloubka 3, boky atan(3/3) = 45° → V 90°, `pole kruhové 36`
+    const vee = 180 - 2 * ((Math.atan2(3, 3) * 180) / Math.PI);
+    expect(st).toMatch(/16× rovnoměrně/);
+    expect(st).toContain(`36× V ${vee}° ↧3 rovnoměrně`);
+    // průniky drážek s čelem ani natočené čelní plochy lopatek nejsou sražení
+    expect(st).not.toMatch(/×45°/);
+    expect(st).toMatch(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2/);
+    // R16: oblouky obrysu lopatky (průmět plochy volného tvaru) nejsou oblouky dílu – nezkontrolováno, ne ✗
+    expect(st).toMatch(/nezkontrolováno: oblouky obrysu ploch volného tvaru/);
     expect(at(/^výkres tolerance a8 H7/).some((e) => e.level === "error")).toBe(false);
-    // známá chyba: úhly boků drážek a ploch lopatek dokótovat neumí → ✗ drawing.dims-incomplete a export PDF odmítnut
-    expect(r.entries.some((e) => e.code === "drawing.dims-incomplete" && e.level === "error")).toBe(true);
-    expect(at(/^výkres export pdf/).some((e) => e.level === "error" && e.code === "drawing.dims-incomplete")).toBe(true);
-    expect(host.files.files.has("Kolo syntetické_vykres.pdf")).toBe(false);
+    expect(r.entries.some((e) => e.code === "drawing.dims-incomplete" || e.code === "drawing.arc-center")).toBe(false);
+    expect(r.entries.filter((e) => e.line !== null && e.line >= lineOf(/^výkres A0/) && e.line <= lineOf(/^výkres export pdf/) && (e.level === "error" || e.level === "warn"))).toEqual([]);
+    expect(at(/^výkres export pdf/).some((e) => e.code === "drawing.output-ready")).toBe(true);
+    expect(at(/^výkres export pdf/).some((e) => e.code === "drawing.output-verified" && /PDF ověřeno zpětným čtením/.test(e.text))).toBe(true);
+    expect([...host.files.files.keys()].some((k) => /vykres\.pdf$/.test(k))).toBe(true);
   });
 
-  it("odkaz: vytvořen a ověřen jako příjemce (bez sítě – data v adrese)", () => {
+  it("odkaz: vytvořen a ověřen jako příjemce; s místním úložištěm krátký (QR se vejde)", () => {
     expect(at(/^sdílet výkres/).some((e) => e.level === "error")).toBe(false);
     expect(at(/^odkaz ověřit/).some((e) => e.level === "measure" && /\bok=1\b/.test(e.text))).toBe(true);
+    if (store) expect(at(/^sdílet výkres/).some((e) => e.level === "measure" && /mode=self .*chars=\d{2}\b/.test(e.text))).toBe(true);
+    // R20: QR, export ani protokol předání po sdílení odkaz nezastarají – v celém běhu žádné ⚠ share.stale
+    expect(r.entries.filter((e) => e.code === "share.stale")).toEqual([]);
   });
 
-  it("známá chyba A15-QR (A09): nativní QR na výkres neexistuje → ✗ s kódem, ne tichý úspěch", () => {
+  it("výkres qr (A15-QR): nativní QR odkazu na listu, přečtený zpět z PDF předání = odkaz", async () => {
     const q = at(/^výkres qr/);
-    expect(q.some((e) => e.level === "error" && e.code === "parse.error")).toBe(true);
+    if (!store) {
+      // bez úložiště je odkaz s dokumentem v adrese (tisíce znaků) – do QR se nevejde: ✗ s důvodem, ne tichý úspěch
+      expect(q.some((e) => e.level === "error" && /nevejde/.test(e.text))).toBe(true);
+      return;
+    }
+    expect(q.filter((e) => e.level === "error" || e.level === "warn"), JSON.stringify(q)).toEqual([]);
+    const url = /URL: (\S+)/.exec(txt(/^sdílet výkres/))?.[1] ?? /url=(\S+)/.exec(txt(/^sdílet výkres/))?.[1];
+    expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/(?:s|cad)#/);
+    const m = /QR ([\d,]+) × \1 mm na listu v x ([\d,]+), y ([\d,]+)/.exec(txt(/^výkres qr/));
+    expect(m).toBeTruthy();
+    const n = (v: string) => Number(v.replace(",", "."));
+    const box = { x: n(m![2]) - 1, y: n(m![3]) - 1, w: n(m![1]) + 2, h: n(m![1]) + 2 };
+    const pdfs = [...host.files.files.values()].filter((f) => f.file.name.endsWith(".pdf"));
+    expect(pdfs.length).toBeGreaterThan(0);
+    const page = (await readPdfPages(pdfs[pdfs.length - 1].data))[0];
+    expect(decodeQrMatrix(matrixFromFills(page.fills, box)).text).toBe(url);
+  });
+
+  it("předat pdf step: HOTOVO, původ NATIVNÍ, výstupy PDF + STEP + odkaz v protokolu", () => {
+    const p = at(/^předat/);
+    expect(p.filter((e) => e.level === "error" || e.level === "warn"), JSON.stringify(p.filter((e) => e.level !== "ok"))).toEqual([]);
+    expect(p.some((e) => e.code === "handover.ready")).toBe(true);
+    const t = txt(/^předat/);
+    expect(t).toMatch(/state=hotovo .*origin=native/);
+    expect(t).toMatch(/Původ: NATIVNÍ/);
+    expect(t).toMatch(/Výstupy předání \(3\):/);
+    expect(t).toMatch(/PDF: Kolo_synteticke_vykres.*\.pdf/);
+    expect(t).toMatch(/STEP: Kolo_synteticke\.step/);
+    expect(t).toMatch(/Odkaz: \S+ \(sdílený dříve, odpovídá dokumentu\)/);
+    expect(t).toMatch(/věrná kopie modelu/);
   });
 }, 600_000);

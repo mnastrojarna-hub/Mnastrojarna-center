@@ -18,6 +18,7 @@ import { zoneLegendOf } from "./pmi-marks";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
 import type { PartGeom } from "./drawing-dims-geom";
+import { placeSheetQr } from "./drawing-qr";
 import { holeTableColumns, holeTableCounts, holeTableKey, holeTableRows } from "./drawing-holetable";
 import { drawGearTables, gearTableHeight, gearTableWidth } from "./drawing-geartable";
 import type { GearTable } from "./gears/data";
@@ -87,6 +88,8 @@ export type DrawingMeta = {
   zoneLegend?: string[];
   /** R23 (vlna 25): legenda „? = rozměr nedodán, nutno potvrdit“ a tabulka kót k potvrzení zákazníkem – cad/dim-source.ts */
   dimLegend?: string[];
+  /** nativní QR kód odkazu na listu (vlna 25 a15b – `výkres qr`, cad/drawing-qr.ts) */
+  qr?: import("./drawing-qr").SheetQr;
   /** opracování hran (např. „srazit 0,5×45°“); prázdné = neuvádí se */
   edges?: string;
   /** závitové díry: poloměr jádrového vrtání → popis (např. „M6 hl. 12“) – místo Ø jádra se kótuje označení závitu */
@@ -364,6 +367,8 @@ export type DrawingResult = {
   frameRect?: { x: number; y: number; w: number; h: number };
   /** obdélník izometrie na listu (odkazové čáry poznámek ji nesmí křížit – C2) */
   isoRect?: { x: number; y: number; w: number; h: number };
+  /** QR kód odkazu na listu (vlna 25 a15b – cad/drawing-qr.ts): obdélník i s popiskem, verze, moduly, strana kódu [mm] */
+  qr?: { x: number; y: number; w: number; h: number; version: number; modules: number; mm: number };
   /**
    * měřítko listu je menší, než by dovolil list bez pásu razítka a tabulek (vysoké razítko – nástrojářská šablona): Chytré
    * kóty pak zkusí ještě rozvržení s místem pro kóty jen tam, kde kóty jsou (vlna 22, bod 19, kolo 6)
@@ -745,7 +750,7 @@ function arcToPointsN(p0: Vec2, p1: Vec2, rx: number, ry: number, phiDeg: number
  */
 export type ViewEnt =
   | { t: "line"; a: Vec2; b: Vec2; hidden?: boolean }
-  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean; /** oblouk proložený body křivky (obrys anuloidu, zaoblení), ne kruhová hrana */ fit?: true };
+  | { t: "arc"; c: Vec2; r: number; /** počáteční úhel a rozsah [rad] (atan2 v souřadnicích pohledu; ±2π = celá kružnice) */ a0: number; da: number; hidden?: boolean; /** oblouk proložený body křivky (obrys anuloidu, zaoblení), ne kruhová hrana */ fit?: true; /** proložený oblouk obrysu plochy volného tvaru – žádná analytická plocha ho nevysvětlí (drawing-free-arcs.ts), R16 ho nekontroluje */ free?: true };
 
 const dist2 = (a: Vec2, b: Vec2) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 /** dovolená odchylka od přímky (výstup projekce je zaokrouhlen na 5 desetinných míst) */
@@ -2690,6 +2695,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   // vlna 24, kolo 6 (vd1 – RPL-QA-FULL-14-TAB-RAM): centrovací značka rámu končí na rámu i u tabulky ozubení (pravý horní roh
   // sahá na A4 na šířku přes polovinu výšky listu – značka vedla přes hodnotu „36“ v tabulce: ⚠ text × rám)
   trimCentringMarks(marks, gearBox ? [...tables, gearBox] : tables, SW, SH);
+  // vlna 25 a15b: nativní QR kód odkazu (cad/drawing-qr.ts) – volné místo mimo pohledy a tabulky
+  const qrOut = meta.qr?.url ? placeSheetQr(meta.qr, { title: tables[0], frame: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M }, busy: [...[...placed.values()].map((q) => ({ x: q.px, y: q.py, w: q.w * q.s, h: q.h * q.s })), ...tables.slice(1), ...(gearBox ? [gearBox] : []), ...(isoRect ? [isoRect] : [])], pending: !!meta.dimLegend?.length }, polys as never, texts as never) : null;
+  if (qrOut && "err" in qrOut) {
+    const t = tr("QR kód odkazu: {0}", qrOut.err);
+    warnings.push(t);
+    issues.push({ level: "warn", code: "drawing.warning", kind: "qr", text: t, data: {} });
+  }
 
   return {
     sheet: { name: sheet, w: SW, h: SH },
@@ -2711,6 +2723,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     tables,
     frameRect: { x: M_LEFT, y: M, w: SW - M_LEFT - M, h: SH - 2 * M },
     ...(isoRect ? { isoRect } : {}),
+    ...(qrOut && !("err" in qrOut) ? { qr: { ...qrOut.rect, version: qrOut.version, modules: qrOut.modules, mm: qrOut.mm } } : {}),
     ...(tbLimited ? { tbLimited } : {}),
     ...(bomRows.length ? { bomLayout: { mode: bomPlan.mode === "none" ? "above" : bomPlan.mode, cols: bomPlan.cols.filter((c) => c.length).length, rows: bomRows.length, hidden: bomPlan.hidden } } : {}),
     generated: generated.length ? generated : undefined,

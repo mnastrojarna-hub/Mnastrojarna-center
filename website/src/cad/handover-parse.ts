@@ -12,9 +12,10 @@
  */
 import { parseDimSourceLine, type DimSrcCmd } from "./dim-source";
 import { tr } from "./i18n";
+import { parseDeliverOut, type DeliverOut } from "./handover-outputs";
 
 export type HandoverCmd =
-  | { op: "deliver"; msg?: string }
+  | { op: "deliver"; msg?: string; /** vlna 25 a15b: výstupy předání (cad/handover-outputs.ts) */ out?: DeliverOut }
   | { op: "redraw"; file: string; drawing: boolean }
   | { op: "fromModel"; sheet?: string; section?: boolean }
   | { op: "dimsrc"; cmd: DimSrcCmd };
@@ -42,8 +43,10 @@ export function parseHandoverLine(line: string): HandoverCmd | null {
   const first = fold(t.split(/\s+/)[0] ?? "");
   if (DELIVER.has(first)) {
     const { q, rest } = quoted(t);
-    if (rest.split(/\s+/).length > 1) throw new Error(tr("předat: zpráva patří do uvozovek – předat \"odkaz, stav, souhrn protokolu\""));
-    return q !== null ? { op: "deliver", msg: q } : { op: "deliver" };
+    const words = rest.split(/\s+/).slice(1);
+    const out = words.length ? parseDeliverOut(words) : {};
+    if (!out) throw new Error(tr("předat: zpráva patří do uvozovek – předat \"odkaz, stav, souhrn protokolu\"; výstupy: předat pdf step odkaz"));
+    return { op: "deliver", ...(q !== null ? { msg: q } : {}), ...(Object.keys(out).length ? { out } : {}) };
   }
   if (REDRAW.has(first) || (MODEL.has(first) && BY.has(fold(t.split(/\s+/)[1] ?? "")))) {
     const { q, rest } = quoted(t);
@@ -75,5 +78,5 @@ export const HANDOVER_COMMANDS: { cmd: string; en: string; de: string; desc: str
   { cmd: "překreslit \"předloha.dxf\" · vymodelovat podle \"předloha.pdf\"", en: "redraw \"ref.dxf\" · model from \"ref.pdf\"", de: "nachzeichnen \"vorlage.dxf\" · modellieren nach \"vorlage.pdf\"", desc: tr("překreslení / model podle výkresu zákazníka jedním příkazem (R12, R24): zakázka, předloha, soupis s ID P1…; po vymodelování kontrolní výkres a protokol 1 : 1 kótu po kótě s rozdílem proti minulému protokolu a radou opravy přes strom (upravit \"prvek\" …); nic se nekreslí znovu") },
   { cmd: "výkres z modelu [A4|A3|A2|A1|A0] [řez ano|ne]", en: "drawing from model [A3] [section yes|no]", de: "zeichnung aus modell [A3] [schnitt ja|nein]", desc: tr("výrobní list z modelu (A11): pohledy, řez rotačního dílu, osy, Chytré kóty z geometrie s obecnými tolerancemi ISO 2768-mK a vazba na revizi modelu; po změně modelu výkres přepočítat přenese nové Ø a počty do pohledů, kót i PDF, list ze starší revize je VAZBA NA MODEL ODPOJENA") },
   { cmd: "kóty zdroje · kóta aN zdroj · kóta aN odhad \"souhlas: kdo, kdy\" · kóta aN doplní zákazník · kóta aN odvozeno \"…\" · kóta aN zadal uživatel \"…\" · kóta aN změna \"50→45, důvod, kdo\" · kóta aN zrušit", en: "dims sources · dim aN estimate \"consent: who, when\" · dim aN customer · dim aN derived \"…\" · dim aN user \"…\" · dim aN change \"50→45, reason, who\" · dim aN clear", de: "maße quellen · maß aN schätzung \"zustimmung: wer, wann\" · maß aN kunde · maß aN abgeleitet \"…\" · maß aN nutzer \"…\" · maß aN änderung \"50→45, grund, wer\" · maß aN löschen", desc: tr("zdroj každé kóty (R23): originál (položka předlohy), model, odvozeno, zadal uživatel, odhad, doplní zákazník, záměrná změna; kóta bez zdroje = NEZDŮVODNĚNÁ. Odhad jen se zapsaným souhlasem a s „?“ na výkresu, v tabulce kót k potvrzení, v PDF i v hlavičce STEP – stav K POTVRZENÍ, nikdy HOTOVO") },
-  { cmd: "předat [\"zpráva\"]", en: "deliver [\"message\"]", de: "übergeben [\"Nachricht\"]", desc: tr("předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗") },
+  { cmd: "předat [pdf] [step] [odkaz] [\"zpráva\"]", en: "deliver [pdf] [step] [link] [\"message\"]", de: "übergeben [pdf] [step] [link] [\"Nachricht\"]", desc: tr("předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗") },
 ];

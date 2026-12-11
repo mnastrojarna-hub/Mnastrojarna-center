@@ -1252,6 +1252,20 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       log.push(tr("✓ tolerance {0} → {1} ({2})", tolS, annLabel(views, laid.find((a) => a.id === h.id)!) + (dev ? ` ${dev}` : ""), VIEW_NAME(h.view, so)) + converted + movedTxt);
       return done({ changed: true, open: false });
     }
+    case "qr": {
+      // vlna 25 a15b: nativní QR kód odkazu na listu (cad/drawing-qr.ts); poloha a čitelnost z výpočtu listu
+      const { qrMetaCmd } = await import("./drawing-qr");
+      const { lastQrTarget } = await import("./share-file-verify");
+      const t = lastQrTarget();
+      const r = qrMetaCmd(cmd, sheet().meta, t ? { url: t.url, kind: t.kind } : null);
+      put({ ...sheet(), meta: r.meta });
+      log.push(r.line);
+      if (!cmd.off) {
+        const res = await computeSheet();
+        if (res.qr) log.push(tr("  QR {0} × {0} mm na listu v x {1}, y {2} (mm od levého horního rohu)", fmtN(res.qr.mm), fmtN(Math.round(res.qr.x)), fmtN(Math.round(res.qr.y))));
+      }
+      return done({ changed: true, open: true });
+    }
     case "views": {
       if (cmd.cmd.op === "bomsheet") {
         // kusovník na samostatném listu (vlna 22, bod 17): tento list ho nekreslí, nový list téhož výkresu jen s kusovníkem
