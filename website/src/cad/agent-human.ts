@@ -65,16 +65,20 @@ export function humanTokens(cmd: string, tokens: string[], canon: (t: string) =>
     if (AXIS_FILL.has(f) && prev !== undefined && /^[+-]?[xyz]$/i.test(prev) && out.length >= 2 && AXIS_KEYS.has(fold(out[out.length - 2]))) continue;
     if (f === "the" && prev !== undefined && AXIS_KEYS.has(fold(prev))) continue;
     // samostatná jednotka za číslem: mm, °, deg, stupňů → vynechat; rad → převést předchozí číslo na stupně
-    if (prev !== undefined && NUM.test(prev.replace(/°$/, ""))) {
-      if (f === "mm") continue;
+    // (jen když za jednotkou nenásleduje číslo – „pole kruhové 6 deg 90“ = klíč úhlu „deg“, ne jednotka počtu)
+    const nextNum = NUM.test((tokens[i + 1] ?? "").replace(/(°|mm)$/i, ""));
+    if (f === "mm" && prev !== undefined && NUM.test(prev)) continue; // mm je jen jednotka, nikdy klíč
+    if (prev !== undefined && NUM.test(prev.replace(/°$/, "")) && !nextNum) {
       if (angleCmd && DEG_UNITS.has(f)) continue;
       // DE „90 Grad“ = 90° (jinde je „grad“ klíč úhlu – jen za číslem, když za ním číslo nenásleduje)
-      if (angleCmd && f === "grad" && !NUM.test(tokens[i + 1] ?? "")) continue;
+      if (angleCmd && f === "grad") continue;
       if (angleCmd && RAD_UNITS.has(f)) {
         out[out.length - 1] = radToDeg(toNum(prev));
         continue;
       }
     }
+    // přípona mm u čísla („10,5mm“) – číslo v milimetrech
+    if (/^[+-]?(\d+[.,]?\d*|[.,]\d+)mm$/i.test(t)) t = t.slice(0, -2);
     if (angleCmd) {
       // přípona jednotky: 1,5rad · 90deg · 90°
       const mr = /^([+-]?(?:\d+[.,]?\d*|[.,]\d+))(rad|deg)$/i.exec(t);
@@ -125,12 +129,13 @@ export function editDistance(a: string, b: string): number {
  */
 export function typoOf(word: string, words: Iterable<string>): string | null {
   const w = fold(word);
-  if (w.length < 4 || /\d/.test(w)) return null;
+  if (w.length < 3 || /\d/.test(w)) return null;
   const lim = w.length >= 7 ? 2 : 1;
+  const minKey = w.length === 3 ? 4 : 3; // „úhl“ → „úhel“, „axs“ → „axis“; tříznaková slova jen proti delším klíčům
   let best: string | null = null;
   let bd = Infinity;
   for (const k of words) {
-    if (k === w || Math.abs(k.length - w.length) > lim || k.length < 3) continue;
+    if (k === w || Math.abs(k.length - w.length) > lim || k.length < minKey) continue;
     const dd = editDistance(w, k);
     if (dd <= lim && dd < bd) {
       bd = dd;

@@ -12,7 +12,7 @@ Large assembly: every part as a block `new part "…"`, then in the assembly tab
 ## Part (tab “Plate”)
 `box 100 60 12` · `sketch XY: rect 30 18 corner 60 36` · `constraint fixed e1.c0` · `dim length e1.s0 30` → `extrude 4 cut`
 `fillet 2 edges vertical` · `chamfer 1 edges top` · `material 1.2379` · `variable t = 12` · edits: `edit "Fillet 1" radius=3` · `suppress "Chamfer 1"` · `delete last`
-Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` · `undo` (between runs only – undoes a whole run, not a line)
+Elsewhere: `cylinder 20 30 at 50 30 12` · `sketch XZ: rect 10 30 corner 0 0` → `revolve 360 axis Z` · `pattern circular 6 axis Z at 50 30 0` · `mirror YZ` · `library M8x30` · `spring compression d 2 De 20 L0 50 n 8` · `undo` (between runs only – undoes a whole run) · body: rotate by 90 around X
 
 ## Holes and threads
 `hole 21 depth 8 flat bottom at 25 30` · `hole 9 through at 50 10` · `hole thread M8 depth 10 at 50 50` · `hole 6.8 through at 10 10 counterbore 11 6.5` · `pattern 2 spacing 80 direction X` · `hole 16.5 through at 75 20` · `thread M18x1.5 length 12 at 75 20 12 internal`

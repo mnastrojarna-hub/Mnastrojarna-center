@@ -21,7 +21,7 @@ export type GapParse = { parse: (t: string[]) => OptsLike; canon: (t: string) =>
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const set = (...w: string[]) => new Set(w.map(fold));
 const ENT = /^([efv])(\d+)$/i;
-const AXISW = set("osa", "osou", "kolem", "axis", "achse", "um");
+const AXISW = set("osa", "osou", "kolem", "axis", "around", "achse", "um");
 const DIRW = set("směr", "smer", "podél", "podel", "direction", "dir", "along", "richtung", "entlang");
 const FACE = set("plocha", "plochy", "plochu", "ploše", "plose", "face", "fläche", "flaeche");
 const PLANE = set("rovina", "rovinu", "rovině", "rovine", "plane", "ebene", "datum");

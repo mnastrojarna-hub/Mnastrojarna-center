@@ -339,6 +339,27 @@ describe("A18 metamorfní zkoušky – vysunout, odebrat, díra, zaoblit, zkosit
   });
 });
 
+describe("A18 metamorfní zkoušky – šablonovat, tažení", () => {
+  const SECT = `${P}\nskica XY: obdélník 20 20\nskica XY odsazení 20: obdélník 10 10`;
+  check("W01", "šablonovat", "dva čtvercové průřezy = komolý jehlan h/3·(A1+A2+√(A1A2)); text = prvek loft; lidské tvary", async () => {
+    const d = await shot(`${SECT}\nprvek loft sketchIds=["Skica 1","Skica 2"]`);
+    clean(d, 1);
+    eqV(d.V, (20 / 3) * (400 + 100 + 200), 1e-4);
+    for (const v of ['šablonovat "Skica 1" "Skica 2"', 'sablonuj skici "Skica 1" "Skica 2"', 'loft "Skica 1" "Skica 2"', 'ausformen "Skica 1" "Skica 2"']) same(await shot(`${SECT}\n${v}`), d);
+    const e = await shot(`${SECT}\nšablonovat`);
+    expect(e.errors[0]?.text).toMatch(/aspoň dvě skici/);
+  });
+  check("W02", "tažení", "kruh Ø10 po úsečce 50 = π·25·50; „tažení … po …“ = prvek sweep", async () => {
+    const S = `${P}\nskica XY: kružnice 10\nskica XZ: úsečka 0 0 0 50`;
+    const d = await shot(`${S}\nprvek sweep profileId="Skica 1" pathId="Skica 2"`);
+    clean(d, 1);
+    eqV(d.V, Math.PI * 25 * 50, 1e-4);
+    for (const v of ['tažení "Skica 1" po "Skica 2"', 'tahnout "Skica 1" podel "Skica 2"', 'sweep "Skica 1" along "Skica 2"', 'ziehen "Skica 1" entlang "Skica 2"']) same(await shot(`${S}\n${v}`), d);
+    const e = await shot(`${S}\ntažení`);
+    expect(e.errors[0]?.text).toMatch(/profil a dráhu/);
+  });
+});
+
 describe("A18 metamorfní zkoušky – uložení, STEP, sestava", () => {
   const PART = `${P}\nválec 60 10\ndíra 6 skrz v 20 0\npole kruhové 5\nzaoblit 1 hrany horní kruhové`;
   check("S01", "uložit / načíst", "uložení (JSON .mncad) a načtení = stejný model", async () => {

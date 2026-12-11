@@ -14,8 +14,11 @@ import { uid, type Axis, type Feature, type Vec3 } from "./types";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const set = (...w: string[]) => new Set(w.map(fold));
-const ROT = set("otočit", "otoč", "pootočit", "pootoč", "natočit", "natoč", "rotate", "turn", "verdrehen", "verdrehe");
-const MOV = set("posunout", "posuň", "posun", "přesunout", "přesuň", "move", "translate", "shift", "verschieben", "verschiebe");
+/** slovesa otočení / posunu tělesa (matice variant je zkouší všechna – w25mat/matrix-variants.ts) */
+export const ROTATE_HEADS = ["otočit", "otoč", "pootočit", "pootoč", "natočit", "natoč", "rotate", "turn", "verdrehen", "verdrehe"];
+export const MOVE_HEADS = ["posunout", "posuň", "posun", "přesunout", "přesuň", "move", "translate", "shift", "verschieben", "verschiebe"];
+const ROT = set(...ROTATE_HEADS);
+const MOV = set(...MOVE_HEADS);
 const BODY = set("těleso", "tělesa", "body", "körper", "koerper");
 const BY = set("o", "by", "um");
 const AXW = set("kolem", "osa", "around", "about", "axis", "achse", "um", "směr", "smer", "direction", "richtung", "podél", "podel", "along", "entlang");
@@ -29,6 +32,8 @@ export function parseXformLine(tokens: string[], canon: (t: string) => string): 
   const head = fold(tokens[0] ?? "");
   const rot = ROT.has(head);
   if (!rot && !MOV.has(head)) return null;
+  // samotné „otočit“ / „rotate“ = rada, ne „neznámý příkaz“
+  if (tokens.length === 1) throw new Error(rot ? tr("otočit potřebuje jeden úhel: {0}", xformUsage.rotate()) : tr("posunout potřebuje dx dy dz nebo vzdálenost se směrem: {0}", xformUsage.move()));
   let i = 1;
   let body: string | undefined;
   if (BODY.has(fold(tokens[i] ?? ""))) {

@@ -1,0 +1,30 @@
+{0}: nečitelné slovo „{1}“ – {2}	{0}: unlesbares Wort „{1}“ – {2}
+{0}: neznámá osa „{1}“ – osa X, Y nebo Z (např. {2})	{0}: unbekannte Achse „{1}“ – Achse X, Y oder Z (z. B. {2})
+{0}: neznámé slovo „{1}“ – myslíte „{2}“? Názvy skic pište v uvozovkách: {3}	{0}: unbekanntes Wort „{1}“ – meinten Sie „{2}“? Skizzennamen in Anführungszeichen schreiben: {3}
+{0}: neznámé slovo „{1}“ – názvy skic pište v uvozovkách: {2}	{0}: unbekanntes Wort „{1}“ – Skizzennamen in Anführungszeichen schreiben: {2}
+lidské zadání se převede na kanonický zápis; překlep klíčového slova (hlubka, kolm) = ✗ s radou, nikdy tiše jiný výsledek; záporný úhel kruhového pole / rotace s osou = opačný smysl (vlna 25, A18)	menschliche Eingabe wird in die kanonische Form umgesetzt; ein Tippfehler im Schlüsselwort (tiefee, achs) = ✗ mit Hinweis, nie stillschweigend ein anderes Ergebnis; negativer Winkel eines Kreismusters / einer Rotation mit Achse = Gegensinn (Welle 25, A18)
+neznámé slovo „{0}“ – myslíte „{1}“? Nic se neprovedlo, opravte řádek ({2})	unbekanntes Wort „{0}“ – meinten Sie „{1}“? Es wurde nichts ausgeführt, Zeile korrigieren ({2})
+neznámý příkaz „{0}“ – myslíte „{1}“? Příkazy: {2}	unbekannter Befehl „{0}“ – meinten Sie „{1}“? Befehle: {2}
+otočení / posun celého tělesa (prvek Přesun): střed otočení = počátek, výchozí osa Z; úhel i 90°, 1,5 rad; záporný úhel = opačný smysl; „otoč o 90“, „kolem osy X“ (vlna 25)	ganzen Körper drehen / verschieben (Element Verschieben): Drehzentrum = Ursprung, Standardachse Z; Winkel auch als 90°, 1,5 rad; negativer Winkel = Gegensinn; „verdrehen um 90“, „um die Achse X“ (Welle 25)
+otočit [těleso N] o 90 [kolem X|Y|Z] (střed v počátku, výchozí osa Z)	verdrehen [körper N] um 90 [achse X|Y|Z] (Zentrum im Ursprung, Standardachse Z)
+otočit o 90 kolem X	verdrehen um 90 achse X
+otočit potřebuje jeden úhel: {0}	verdrehen braucht einen Winkel: {0}
+pole: rozteč má jednu hodnotu – druhý směr pište za směr prvního: pole 3 rozteč 20 směr X 2 rozteč 15 směr Y	Muster: Abstand hat einen Wert – zweite Richtung nach der ersten schreiben: muster 3 abstand 20 richtung X 2 abstand 15 richtung Y
+posunout [těleso N] o 10 0 5 · posunout o 10 směr X	verschieben [körper N] um 10 0 5 · verschieben um 10 richtung X
+posunout o 10 směr X	verschieben um 10 richtung X
+posunout potřebuje dx dy dz nebo vzdálenost se směrem: {0}	verschieben braucht dx dy dz oder einen Abstand mit Richtung: {0}
+rotovat {0}: záporný úhel = opačný smysl – zadejte osu: rotovat {0} osa X|Y|Z (nebo rotovat {1} osa body V5 V1)	rotieren {0}: negativer Winkel = Gegensinn – Achse angeben: rotieren {0} achse X|Y|Z (oder rotieren {1} achse punkte V5 V1)
+srazit {0}: úhel jiný než 45° potřebuje referenční plochu – srazit {1} úhel {2} plocha F3 [hrany …]	fase {0}: ein anderer Winkel als 45° braucht eine Bezugsfläche – fase {1} winkel {2} fläche F3 [kanten …]
+šablonování průřezů a tažení profilu po dráze = prvek loft / sweep; názvy skic v uvozovkách (vlna 25)	Ausformung durch Querschnitte und Zug eines Profils entlang eines Pfads = Element Loft / Sweep; Skizzennamen in Anführungszeichen (Welle 25)
+šablonovat "Skica 1" "Skica 2" ["Skica 3" …] [uzavřené] [přímkové] [odebrat|nové]	ausformen "Skizze 1" "Skizze 2" ["Skizze 3" …] [geschlossen] [geradlinig] [abziehen|neu]
+šablonovat potřebuje aspoň dvě skici (průřezy) jménem: {0}	ausformen braucht mindestens zwei Skizzen (Querschnitte) mit Namen: {0}
+tažení "Profil" po "Dráha" [odebrat|nové]	ziehen "Profil" entlang "Pfad" [abziehen|neu]
+tažení potřebuje profil a dráhu jménem: {0}	ziehen braucht ein Profil und einen Pfad mit Namen: {0}
+zrcadlit: neznámá rovina „{0}“ – zrcadlit XY|XZ|YZ [odsazení N] · zrcadlit plocha F3 · zrcadlit rovina "Rovina 1"	spiegeln: unbekannte Ebene „{0}“ – spiegeln XY|XZ|YZ [versatz N] · spiegeln fläche F3 · spiegeln ebene "Ebene 1"
+# Hlášení chyb (klíče z PR hlášení, chyběly v TSV – bez nich je build mazal)
+neznámý příkaz „{0}“ – run, serve, help, version, selftest, report	unbekannter Befehl „{0}“ – run, serve, help, version, selftest, report
+Nahlásit chybu nebo obtíž	Fehler oder Schwierigkeit melden
+Hlášení musí mít nejvýše {0} bajtů.	Eine Meldung darf höchstens {0} Byte groß sein.
+Hlášení musí být soubor JSON.	Die Meldung muss eine JSON-Datei sein.
+Hlášení musí být platný JSON.	Die Meldung muss gültiges JSON sein.
+Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Der Eingang der Meldung {0} ist unbestätigt. Eingabe aufbewahren und mit derselben ID erneut senden. {1}

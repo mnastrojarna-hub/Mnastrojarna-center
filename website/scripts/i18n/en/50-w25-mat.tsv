@@ -1,0 +1,30 @@
+{0}: nečitelné slovo „{1}“ – {2}	{0}: unreadable word “{1}” – {2}
+{0}: neznámá osa „{1}“ – osa X, Y nebo Z (např. {2})	{0}: unknown axis “{1}” – axis X, Y or Z (e.g. {2})
+{0}: neznámé slovo „{1}“ – myslíte „{2}“? Názvy skic pište v uvozovkách: {3}	{0}: unknown word “{1}” – did you mean “{2}”? Write sketch names in quotes: {3}
+{0}: neznámé slovo „{1}“ – názvy skic pište v uvozovkách: {2}	{0}: unknown word “{1}” – write sketch names in quotes: {2}
+lidské zadání se převede na kanonický zápis; překlep klíčového slova (hlubka, kolm) = ✗ s radou, nikdy tiše jiný výsledek; záporný úhel kruhového pole / rotace s osou = opačný smysl (vlna 25, A18)	human input is converted to the canonical form; a typo in a keyword (dpeth, aroud) = ✗ with a hint, never a silently different result; a negative angle of a circular pattern / revolve with an axis = opposite sense (wave 25, A18)
+neznámé slovo „{0}“ – myslíte „{1}“? Nic se neprovedlo, opravte řádek ({2})	unknown word “{0}” – did you mean “{1}”? Nothing was done, correct the line ({2})
+neznámý příkaz „{0}“ – myslíte „{1}“? Příkazy: {2}	unknown command “{0}” – did you mean “{1}”? Commands: {2}
+otočení / posun celého tělesa (prvek Přesun): střed otočení = počátek, výchozí osa Z; úhel i 90°, 1,5 rad; záporný úhel = opačný smysl; „otoč o 90“, „kolem osy X“ (vlna 25)	rotate / move the whole body (Move feature): rotation centre = origin, default axis Z; angle also as 90°, 1.5 rad; negative angle = opposite sense; “rotate by 90”, “about the X axis” (wave 25)
+otočit [těleso N] o 90 [kolem X|Y|Z] (střed v počátku, výchozí osa Z)	rotate [body N] by 90 [about X|Y|Z] (centre at origin, default axis Z)
+otočit o 90 kolem X	rotate by 90 about X
+otočit potřebuje jeden úhel: {0}	rotate needs one angle: {0}
+pole: rozteč má jednu hodnotu – druhý směr pište za směr prvního: pole 3 rozteč 20 směr X 2 rozteč 15 směr Y	pattern: spacing takes one value – write the second direction after the first one: pattern 3 spacing 20 direction X 2 spacing 15 direction Y
+posunout [těleso N] o 10 0 5 · posunout o 10 směr X	move [body N] by 10 0 5 · move by 10 direction X
+posunout o 10 směr X	move by 10 direction X
+posunout potřebuje dx dy dz nebo vzdálenost se směrem: {0}	move needs dx dy dz or a distance with a direction: {0}
+rotovat {0}: záporný úhel = opačný smysl – zadejte osu: rotovat {0} osa X|Y|Z (nebo rotovat {1} osa body V5 V1)	revolve {0}: negative angle = opposite sense – give the axis: revolve {0} axis X|Y|Z (or revolve {1} axis points V5 V1)
+srazit {0}: úhel jiný než 45° potřebuje referenční plochu – srazit {1} úhel {2} plocha F3 [hrany …]	chamfer {0}: an angle other than 45° needs a reference face – chamfer {1} angle {2} face F3 [edges …]
+šablonování průřezů a tažení profilu po dráze = prvek loft / sweep; názvy skic v uvozovkách (vlna 25)	loft through sections and sweep a profile along a path = loft / sweep feature; sketch names in quotes (wave 25)
+šablonovat "Skica 1" "Skica 2" ["Skica 3" …] [uzavřené] [přímkové] [odebrat|nové]	loft "Sketch 1" "Sketch 2" ["Sketch 3" …] [closed] [ruled] [cut|new]
+šablonovat potřebuje aspoň dvě skici (průřezy) jménem: {0}	loft needs at least two sketches (sections) by name: {0}
+tažení "Profil" po "Dráha" [odebrat|nové]	sweep "Profile" along "Path" [cut|new]
+tažení potřebuje profil a dráhu jménem: {0}	sweep needs a profile and a path by name: {0}
+zrcadlit: neznámá rovina „{0}“ – zrcadlit XY|XZ|YZ [odsazení N] · zrcadlit plocha F3 · zrcadlit rovina "Rovina 1"	mirror: unknown plane “{0}” – mirror XY|XZ|YZ [offset N] · mirror face F3 · mirror plane "Plane 1"
+# Hlášení chyb (klíče z PR hlášení, chyběly v TSV – bez nich je build mazal)
+neznámý příkaz „{0}“ – run, serve, help, version, selftest, report	unknown command “{0}” – run, serve, help, version, selftest, report
+Nahlásit chybu nebo obtíž	Report a bug or difficulty
+Hlášení musí mít nejvýše {0} bajtů.	A report may contain at most {0} bytes.
+Hlášení musí být soubor JSON.	The report must be a JSON file.
+Hlášení musí být platný JSON.	The report must be valid JSON.
+Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Delivery of report {0} is unconfirmed. Keep the input and retry with the same ID. {1}

@@ -66,6 +66,7 @@ import { parseSupplyTokens } from "./bom-model";
 import { outputsStatusLines } from "./doc-outputs";
 import { HUMAN_HEADS, humanTokens, swapPatternHead, typoMessage, typoOf } from "./agent-human";
 import { parseXformLine } from "./agent-xform";
+import { loftSweepLine } from "./agent-loft";
 
 export const AGENT_API_VERSION = 1;
 
@@ -379,6 +380,8 @@ syn("axis", "around"); // „circular pattern 6 around Z“ (vlna 25)
 // lidské tvary hlav příkazů (rotuj, zrcadli, vysuň… – vlna 25, agent-human.ts)
 for (const [c, ...alts] of HUMAN_HEADS) syn(c, ...alts);
 export const canon = (t: string) => SYN[fold(t)] ?? fold(t);
+/** všechna slova (bez diakritiky), která znamenají totéž kanonické slovo – matice lidských variant (vlna 25, w25mat) */
+export const synonymsOf = (c: string): string[] => Object.keys(SYN).filter((k) => SYN[k] === c);
 /* názvy tříd materiálu (EN / DE) → id: material-designation.ts `knownMaterialId` (jedno pravidlo s komponentou a GUI) */
 
 const PLANES: Record<string, PlaneName> = { xy: "XY", xz: "XZ", yz: "YZ", "pudorys": "XY", "narys": "XZ", "bokorys": "YZ", top: "XY", front: "XZ", right: "YZ", oben: "XY", draufsicht: "XY", vorne: "XZ", vorderansicht: "XZ", seite: "YZ", seitenansicht: "YZ" };
@@ -741,6 +744,11 @@ export function parseAgentText(text: string): AgentProgram {
       {
         const hm = /^(\S+)(\s+)(\S+)/.exec(line);
         if (hm && swapPatternHead([hm[1], hm[3]], canon)) line = hm[3] + hm[2] + hm[1] + line.slice(hm[0].length);
+      }
+      // šablonovat "A" "B" / tažení "Profil" po "Dráha" = prvek loft / sweep (vlna 25, agent-loft.ts)
+      {
+        const ls = loftSweepLine(line, canon, (w) => (SYN[fold(w)] ? null : typoOf(w, Object.keys(SYN))));
+        if (ls) line = ls;
       }
       // otočit / posunout TĚLESO: otoč o 90 kolem X, posunout o 10 0 0 (vlna 25, agent-xform.ts) – entity skici zůstávají nástrojům skici
       const xf = parseXformLine(tokenize(line), canon);
@@ -1793,6 +1801,9 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "skořepina T [otevřít +Z|horní|boční…|F3;F5]", en: "shell", de: "schale", desc: tr("vydlabání, otevřené plochy pravidlem") },
   { cmd: "pole N rozteč P [směr X] [N2 rozteč P2 směr Y] · pole kruhové N [úhel 360] [osa Z] [v cx cy cz]", en: "pattern", de: "muster", desc: tr("pole posledního prvku") },
   { cmd: "zrcadlit XY|XZ|YZ [odsazení N]", en: "mirror", de: "spiegeln", desc: tr("zrcadlení tělesa") },
+  { cmd: "otočit [těleso N] o A [kolem X|Y|Z] · posunout [těleso N] o dx dy dz · posunout o 10 směr X", en: "rotate, move", de: "verdrehen, verschieben", desc: tr("otočení / posun celého tělesa (prvek Přesun): střed otočení = počátek, výchozí osa Z; úhel i 90°, 1,5 rad; záporný úhel = opačný smysl; „otoč o 90“, „kolem osy X“ (vlna 25)") },
+  { cmd: "šablonovat \"Skica 1\" \"Skica 2\" [\"Skica 3\" …] [uzavřené] [přímkové] [odebrat|nové] · tažení \"Profil\" po \"Dráha\" [odebrat|nové]", en: "loft, sweep", de: "ausformen, ziehen", desc: tr("šablonování průřezů a tažení profilu po dráze = prvek loft / sweep; názvy skic v uvozovkách (vlna 25)") },
+  { cmd: "pole kruhové 6 90° kolem osy Z · pole 4x rozteč 25 mm · zaoblit R2 · srazit 1x45° · rotuj · zrcadli · vysuň · zaobli · sraz", en: "circular pattern, fillet R2, chamfer 1x45", de: "verrunden R2, fase 1x45", desc: tr("lidské zadání se převede na kanonický zápis; překlep klíčového slova (hlubka, kolm) = ✗ s radou, nikdy tiše jiný výsledek; záporný úhel kruhového pole / rotace s osou = opačný smysl (vlna 25, A18)") },
   { cmd: "text \"ABC\" výška H hloubka D v x y [z] [gravírovat]", en: "text", de: "text", desc: tr("nápis vystouplý / gravírovaný") },
   { cmd: "těleso N · rozdělit XY|XZ|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz] [jako Název] · sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]", en: "body, splitbodies, copybody, combine", de: "körper, teilen, kopieren, kombinieren", desc: tr("více těles v dílu: „těleso 2“ přepne další prvky na Těleso 2; rozdělit = dvě tělesa rovinou; kopie = další těleso; sloučit = sjednotit / odebrat / průnik dvou těles. U prvků: „… nové [těleso Název]“ založí nové těleso, „… těleso 2“ pracuje se zvoleným") },
   ...SHEET_COMMANDS,
