@@ -124,7 +124,7 @@ export async function gateOutput<F extends { data: Uint8Array }>(
   // DXF jednoho listu: strojový štítek původu i jako komentář (skupina 999) na začátku souboru – až po zpětném čtení
   if (o.origin && format === "dxf" && !(file as { files?: unknown }).files) {
     const txt = new TextDecoder().decode(file.data);
-    if (/^\s*0\r?\nSECTION/.test(txt)) file = { ...file, data: new TextEncoder().encode(stampDxfOrigin(txt, o.origin)) };
+    if (/^\s*(?:999\r?\n[^\n]*\r?\n\s*)*0\r?\nSECTION/.test(txt)) file = { ...file, data: new TextEncoder().encode(stampDxfOrigin(txt, o.origin)) };
   }
   return { file, gate: { check: { state: check.state, line: check.line, errors: check.errors, warnings: check.warnings, sheets: check.sheets }, state } };
 }
