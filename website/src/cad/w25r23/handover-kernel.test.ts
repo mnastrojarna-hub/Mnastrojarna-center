@@ -25,7 +25,8 @@ const FONTS = path.resolve(__dirname, "../../../public/fonts");
 
 const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code === code);
 const val = (r: RunReport, key: string) => r.entries.filter((e) => e.code === "value" && e.text.includes(key)).map((e) => e.text);
-const WHEEL = ['nový díl "Kolo"', "válec 120 20", "díra 10 skrz v 45 0 20", "kruhové pole 6 osa Z", "výkres z modelu"];
+// kolo 2 integrace: předání jen v zakázce – štítek původu NATIVNÍ (přehrání deníku) je podmínkou HOTOVO (4a.3)
+const WHEEL = ['zakázka začít model "Kolo"', 'nový díl "Kolo"', "válec 120 20", "díra 10 skrz v 45 0 20", "kruhové pole 6 osa Z", "výkres z modelu"];
 
 describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async () => {
   const lang0 = getLang();
@@ -63,7 +64,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
 
     const r2 = await runScript(ws, ['upravit "Válec 1" radius=70', 'upravit "Pole 1" count=8', "předat"].join("\n"), h);
     const t2 = formatConsole(r2);
-    expect(t2).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) – stav BLOKOVÁNO/);
+    expect(t2).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav BLOKOVÁNO/);
     expect(t2).toMatch(/list „List 1“: VAZBA NA MODEL ODPOJENA – list je z revize r·[0-9a-f]+, model je r·[0-9a-f]+; výkres přepočítat/);
     expect(codes(r2, "drawing.link-detached")).toHaveLength(1);
     expect(codes(r2, "handover.blocked")).toHaveLength(1);
@@ -80,7 +81,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(p3).toMatch(/8× Ø10/);
     expect(p3).not.toMatch(/Ø120/);
     const r4 = await runScript(ws, "předat", h);
-    expect(formatConsole(r4), formatConsole(r4)).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) – stav HOTOVO/);
+    expect(formatConsole(r4), formatConsole(r4)).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav HOTOVO/);
     expect(codes(r4, "handover.ready")).toHaveLength(1);
     expect((ws.findPart("Kolo") as CadDoc).dimSources?.handover?.state).toBe("hotovo");
   }, 300_000);
@@ -110,7 +111,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(codes(r2, "handover.forbidden-phrase")[0]?.level).toBe("error");
     expect(codes(r2, "handover.false-claim")[0]?.text).toMatch(/„vse sedi“.*K POTVRZENÍ/);
     const t2 = formatConsole(r2);
-    expect(t2).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) – stav K POTVRZENÍ/);
+    expect(t2).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav K POTVRZENÍ/);
     expect(t2).toMatch(/Souhrn: SHODA 2 · NESHODA 0 · CHYBÍ 1 · NEČITELNÉ 0 · ODHAD 1 · ZMĚNA 0 · NEZDŮVODNĚNÉ 0/);
     expect(t2).toMatch(/nikdy „hotovo“/);
     expect(codes(r2, "handover.pending")).toHaveLength(1);
@@ -126,7 +127,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     const r4 = await runScript(ws, ['upravit "Válec 1" radius=75', "výkres přepočítat", 'kóta a1 změna "120→150, zákazník zvětšil kolo, uživatel"', "předat"].join("\n"), h);
     const t4 = formatConsole(r4);
     expect(t4).toMatch(/a1 Ø150 – ZÁMĚRNÁ ZMĚNA 120 → 150 \(zákazník zvětšil kolo, uživatel\)/);
-    expect(t4).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) – stav HOTOVO/);
+    expect(t4).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav HOTOVO/);
     expect(t4).toMatch(/ZMĚNA 1/);
     expect(val(r4, "state=hotovo")).toHaveLength(1);
   }, 300_000);
@@ -162,5 +163,22 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(un[0].text).toMatch(/předloha tento rozměr nemá – zeptej se uživatele \(R23\)/);
     expect(t5).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav BLOKOVÁNO/);
     expect(t5).toMatch(/NEZDŮVODNĚNÉ [1-9]/);
+  }, 300_000);
+
+  it("kolo 2 integrace (4a.3 × R24): předat bez zakázky = původ NEOVĚŘENO → BLOKOVÁNO, nikdy HOTOVO; v zakázce NATIVNÍ", async () => {
+    setLang("cs");
+    const ws = new MemoryWorkspace();
+    const h = hostOf();
+    const r = await runScript(ws, [...WHEEL.slice(1), "předat"].join("\n"), h);
+    const t = formatConsole(r);
+    expect(t).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) – stav BLOKOVÁNO/);
+    expect(t).toMatch(/Původ: NEOVĚŘENO \(undetermined\)/);
+    expect(t).toMatch(/původ NEOVĚŘENO – výstup bez štítku NATIVNÍ se nepřijímá: dokument nemá zakázku/);
+    expect(codes(r, "handover.ready")).toHaveLength(0);
+    expect(val(r, "origin=undetermined")).toHaveLength(1);
+    const ws2 = new MemoryWorkspace();
+    const r2 = await runScript(ws2, [...WHEEL, "předat"].join("\n"), hostOf());
+    expect(formatConsole(r2)).toMatch(/Původ: NATIVNÍ – ověřeno přehráním \(native\)/);
+    expect(val(r2, "origin=native")).toHaveLength(1);
   }, 300_000);
 });

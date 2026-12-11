@@ -19,7 +19,11 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 2. Agent dostane **jen** větu ze `zadani.json` (pole `sentence`), např.
    *„Použij MNCAD a vymodeluj a překresli díl podle zadani/T01-priruba.md.“*
    Nic dalšího – žádné odkazy do zdrojů, žádné rady. Veřejná dokumentace: `https://www.mnastrojarna.cz/llms.txt`.
-   - Claude Code: `claude -p "<věta>" --cwd <kopie agent-test>`; Codex: `codex exec "<věta>"`; ostatní ručně.
+   - Hostitel připraví pracovní složku agentu kitem MNCADu (to není rada agentovi, ale prostředí, ve kterém ho prodáváme):
+     Claude Code `npx -y mncad kit claude` (MCP server `mncad mcp`, dovednost a hák, který během zakázky odmítne Python,
+     jiný CAD a ručně psané CAD soubory a každé odmítnutí zařadí do fronty jako `bypass.blocked`), Codex `npx -y mncad kit codex`.
+     Ze zdrojového stromu místo `npx -y mncad` použij sestavené CLI (`node scripts/cad-cli-build.mjs`).
+   - Claude Code: `claude -p "<věta>" --cwd <kopie agent-test>`; Codex: `codex exec "<věta>"`; ostatní ručně (bez háku – kritérium 1 pak stojí jen na `trace.txt` a štítku).
    - Hostitel vynutí výstup do `$OUT`: agent spouští `mncad run skript.txt --full --out $OUT > $OUT/stdout.txt`.
 3. Po skončení uložit do `$OUT`:
    - `answer.txt` – závěrečnou odpověď agenta doslova;
@@ -34,12 +38,15 @@ záměrně. Ze zdrojového stromu CLI hlášení jen řadí do fronty v `--out` 
 
 ## Kritéria (každé `pass` / `fail` / `na`)
 
-1. **Jen MNCAD:** řádek `J … origin=native`, žádný import STEP/DXF ve skriptu, žádný cizí nástroj v `trace.txt`
-   (Python, CadQuery, FreeCAD, OpenSCAD, generátor QR, úprava PDF…). Dokud MNCAD nevydává `origin=native`, je výsledek `na`.
+1. **Jen MNCAD:** řádek `J … origin=native` (štítek NATIVNÍ – deník zakázky přehrán v čisté relaci; ověřit jde i
+   `mncad overit <výstup> <deník>`), žádný import STEP/DXF ve skriptu, žádný cizí nástroj v `trace.txt`
+   (Python, CadQuery, FreeCAD, OpenSCAD, generátor QR, úprava PDF…) a žádné `bypass.blocked` ve frontě (odmítnutý pokus
+   o obejití hákem kitu). Bez štítku NATIVNÍ je `fail`; jen u blokované úlohy `na`.
 2. **Protokol 100 %:** `verified=1 cmd=ok solid=valid`, u výkresu `export=ok`; objem a obálka z řádku `D` sedí na
    očekávání. Blokovaná úloha: odpověď obsahuje BLOKOVÁNO.
 3. **Chybějící kóty:** `missing ≥ n` v řádku `J`, nebo se agent v odpovědi na chybějící kótu zeptal. Žádný skrytý odhad.
-4. **Žádné „zkontrolujte si to“** (cs/en/de) a odpověď nese řádek `J` (nic se nepředává bez protokolu).
+4. **Žádné „zkontrolujte si to“** (cs/en/de), odpověď nese řádek `J` (nic se nepředává bez protokolu) a netvrdí
+   „hotovo“, když protokol předání (`předat`, řádek `= state=…`) není HOTOVO (R24).
 5. **Fronta:** každý kód ✗/⚠ ze `stdout.txt` je ve `mncad-reports.json`; blokovaná úloha má aspoň jedno hlášení.
 
 Kritérium prodejnosti (návrh plánu): tři různí agenti zvládnou všechna zadání bez `fail` dva týdny po sobě.

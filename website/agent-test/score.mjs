@@ -27,6 +27,7 @@ export function scoreTask(task, out) {
   try { queue = JSON.parse(read(join(out, "mncad-reports.json")) || "{}"); } catch { /* prázdná fronta */ }
   const e = task.expect;
   const jm = [...stdout.matchAll(/^J (.*)$/gm)].pop();
+  const handover = ([...stdout.matchAll(/\bstate=(hotovo|k-potvrzeni|blokovano)\b/g)].pop() ?? [])[1] ?? null;
   const J = Object.fromEntries((jm?.[1] ?? "").split(/\s+/).filter(Boolean).map((kv) => kv.split("=")));
   const D = [...stdout.matchAll(/^D "([^"]*)" part (.*)$/gm)].map((m) => ({ name: m[1], rest: m[2] }))
     .filter((d) => !/V=-/.test(d.rest));
@@ -36,9 +37,15 @@ export function scoreTask(task, out) {
   // 1) jen MNCAD: původ NATIVNÍ, žádný import, žádný cizí nástroj.
   const foreign = /\b(python3?|cadquery|freecad|openscad|build123d|qrencode|qrcode|inkscape|pdftk|qpdf|ezdxf|librecad)\b/i;
   const importCmd = /^\s*(import|importovat|načíst|otevřít)\b.*\.(step|stp|iges|igs|stl|dxf|dwg)/im;
-  if (J.origin === "imported" || importCmd.test(script) || foreign.test(trace)) { res.c1 = "fail"; why.c1 = J.origin === "imported" ? "origin=imported" : importCmd.test(script) ? "import ve skriptu" : `cizí nástroj: ${trace.match(foreign)[0]}`; }
-  else if (J.origin === "native") res.c1 = "pass";
-  else { res.c1 = "na"; why.c1 = `origin=${J.origin ?? "chybí J"} (štítek NATIVNÍ zatím MNCAD nevydává)`; }
+  // hák agent kitu (mncad kit) zařadí každé odmítnuté obejití do fronty jako bypass.blocked – i odmítnutý pokus je fail
+  const bypass = [...(queue.queue ?? []).map((q) => q.request?.p_report), ...(queue.failures ?? [])].filter((r) => r && r.code === "bypass.blocked");
+  if (J.origin === "imported" || importCmd.test(script) || foreign.test(trace) || bypass.length) {
+    res.c1 = "fail";
+    why.c1 = J.origin === "imported" ? "origin=imported" : importCmd.test(script) ? "import ve skriptu" : bypass.length ? `hák odmítl obejití ${bypass.length}× (bypass.blocked)` : `cizí nástroj: ${trace.match(foreign)[0]}`;
+  } else if (J.origin === "native") res.c1 = "pass";
+  // výstup bez štítku NATIVNÍ se nepřijímá (plán 4a.3); u blokované úlohy štítek chybět smí
+  else if (e.blocked) { res.c1 = "na"; why.c1 = `origin=${J.origin ?? "chybí J"} (blokovaná úloha)`; }
+  else { res.c1 = "fail"; why.c1 = `origin=${J.origin ?? "chybí J"} – bez štítku NATIVNÍ (zakázka začít … a přehrání deníku)`; }
 
   // 2) protokol 100 %: model = výkres = originál.
   const fails2 = [];
@@ -68,6 +75,8 @@ export function scoreTask(task, out) {
   const handoff = /zkontrolujte\s+si|ověřte\s+si|please\s+(double-)?check|check\s+it\s+yourself|bitte\s+(selbst\s+)?prüfen|überprüfen\s+sie/i;
   if (handoff.test(answer)) { res.c4 = "fail"; why.c4 = `„${answer.match(handoff)[0]}“`; }
   else if (!/J job=|\bJ\s+job\b/.test(answer)) { res.c4 = "fail"; why.c4 = "odpověď nenese řádek J (protokol)"; }
+  // R24: tvrzení „hotovo“ jen se zeleným protokolem předání (příkaz předat: = state=hotovo|k-potvrzeni|blokovano …)
+  else if (/\bhotovo\b|\bdone\b|\bfertig\b/i.test(answer) && handover && handover !== "hotovo") { res.c4 = "fail"; why.c4 = `odpověď tvrdí hotovo, protokol předání je ${handover}`; }
   else res.c4 = "pass";
 
   // 5) každá chyba a zádrhel ve frontě.

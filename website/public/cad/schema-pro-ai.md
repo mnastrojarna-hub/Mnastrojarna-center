@@ -3801,7 +3801,7 @@ předat
   (projde jen, když model hodnotu opravdu má – jinak ✗ `dim.change-mismatch` s radou `upravit …`), `kóta a1 zrušit`,
   `kóta a1 zdroj`, přehled `kóty zdroje`.
 - `předat ["zpráva"]` – protokol předání: 1) model = výkres, 2) výkres = originál (R12), 3) model = originál, souhrn
-  SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ (štítek původu, je-li) a stav **HOTOVO**
+  SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ (štítek NATIVNÍ z přehrání deníku zakázky – bez něj, tedy bez zakázky nebo s importem, nikdy HOTOVO) a stav **HOTOVO**
   (ℹ `handover.ready`), **K POTVRZENÍ** (⚠ `handover.pending`) nebo **BLOKOVÁNO** (⚠ `handover.blocked` s otevřenými
   body). Zpráva, která žádá uživatele o kontrolu („zkontrolujte si to“, „please check“, „bitte prüfen“), je vždy ✗
   `handover.forbidden-phrase`; tvrzení „hotovo“, „vše sedí“, „100 %“ bez zeleného protokolu je ✗ `handover.false-claim`.

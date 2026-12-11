@@ -34,7 +34,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   };
 
   // ── A11: výkres z modelu ──
-  let log = await run('nový díl "Kolo zkouška"\nválec 120 20\ndíra 10 skrz v 45 0 20\nkruhové pole 6 osa Z\nvýkres z modelu\nkóty zdroje');
+  // kolo 2 integrace: v zakázce – předání vyžaduje štítek původu NATIVNÍ (4a.3)
+  let log = await run('zakázka začít model "Kolo zkouška"\nnový díl "Kolo zkouška"\nválec 120 20\ndíra 10 skrz v 45 0 20\nkruhové pole 6 osa Z\nvýkres z modelu\nkóty zdroje');
   fs.writeFileSync(S + 'w25-r23-model.txt', log);
   ok(/výkres z modelu: list „List 1“ – pohledy, řez, osy, Chytré kóty/.test(log), 'výkres z modelu: list s pohledy, řezem, osami a Chytrými kótami');
   ok(/Zdroje kót \(4\): originál 0 · model 4/.test(log), 'kóty zdroje: 4 kóty ze zdroje model');
@@ -42,7 +43,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   // ── změna modelu bez přepočtu → předat BLOKOVÁNO, vazba odpojena ──
   log = await run('upravit "Válec 1" radius=70\nupravit "Pole 1" count=8\npředat');
   fs.writeFileSync(S + 'w25-r23-detached.txt', log);
-  ok(/PROTOKOL PŘEDÁNÍ \(R24\) – stav BLOKOVÁNO/.test(log), 'předat po změně modelu: BLOKOVÁNO');
+  ok(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav BLOKOVÁNO/.test(log), 'předat po změně modelu: BLOKOVÁNO');
   ok(/VAZBA NA MODEL ODPOJENA/.test(log), 'list ze starší revize: VAZBA NA MODEL ODPOJENA');
 
   // ── přepočet: nové Ø a počet v kótách ──
@@ -62,9 +63,10 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   ok(/handover\.forbidden-phrase|předat odmítnuto/.test(log), 'předat se žádostí o kontrolu = ✗');
   log = await run('předat');
   fs.writeFileSync(S + 'w25-r23-handover.txt', log);
-  ok(/PROTOKOL PŘEDÁNÍ \(R24\) – stav K POTVRZENÍ/.test(log), 'předat: stav K POTVRZENÍ');
+  ok(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav K POTVRZENÍ/.test(log), 'předat: stav K POTVRZENÍ');
   ok(/ODHAD 1/.test(log) && /CHYBÍ 1/.test(log), 'souhrn: ODHAD 1, CHYBÍ 1');
   ok(!/stav HOTOVO/.test(log), 'nikdy HOTOVO');
+  ok(/Původ: NATIVNÍ – ověřeno přehráním \(native\)/.test(log), 'předat: štítek původu NATIVNÍ v protokolu (deník zakázky přehrán)');
   const short = await p.evaluate(() => window.mncad.run('kóty zdroje', { protocol: 'short' }));
   fs.writeFileSync(S + 'w25-r23-short.txt', short);
   ok(/estimate=1 customer=1/.test(short), 'window.mncad.run (short): = value … estimate=1 customer=1');

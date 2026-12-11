@@ -299,9 +299,20 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     const b = await ctx.host.kernel.build(doc).catch(() => null);
     solid = !b?.metrics ? "invalid" : b.metrics.valid === true ? "valid" : b.metrics.valid === false ? "invalid" : "unchecked";
   }
+  // původ (4a.3, A10): stejný štítek jako na výstupech – deník zakázky se přehraje v čisté relaci (≤ 400 řádků sám);
+  // výstup bez štítku NATIVNÍ se nepřijímá, proto S IMPORTEM / NEOVĚŘENO je otevřený bod a předání nikdy HOTOVO
+  const prov = await import("../provenance-replay");
+  const { originLabel } = await import("../../provenance");
+  const og = await prov.ensureProof(ctx.host, ctx.ws, doc0, await prov.pendingOf(ctx));
+  const originOpen =
+    og.kind === "native"
+      ? []
+      : [og.kind === "imported"
+          ? tr("původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: postav díl nativními příkazy v zakázce, nebo BLOKOVÁNO a nahlas", originLabel(og))
+          : tr("původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}", originLabel(og), og.reasons.join("; ") || tr("deník nepřehrán (zakázka ověřit)"))];
   // chyby počítá jen brána předání (podpříkaz výše), ne dřívější řádky skriptu
   const errors = gateErrors.length;
-  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc))])];
+  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen])];
   const { state, counts } = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached });
   if (cmd.msg) {
     const f = forbiddenPhrases(cmd.msg, state === "hotovo");
@@ -322,7 +333,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
       : tr("2) výkres = originál: bez předlohy – originálem je model (kóty asociativní)"),
     tr("3) model = originál: {0}", ref.need ? (ref.ok && !counts.mismatch ? tr("plyne z 1) a 2)") : tr("neprokázáno – viz 2)")) : tr("plyne z 1)")),
     tr("Souhrn: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", counts.match, counts.mismatch, counts.missing, counts.illegible, counts.estimate, counts.change, counts.unjustified),
-    tr("Původ: {0}", v.origin),
+    tr("Původ: {0} ({1})", originLabel(og), og.kind),
     ...(bad.length ? [tr("Kóty mimo SHODA ({0}):", bad.length), ...bad.slice(0, 20).map((x) => dimRowLine(x, multi))] : []),
     ...detached.map((x) => `  ${x}`),
     ...(open.length ? [tr("Otevřené body ({0}):", open.length), ...open.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
@@ -332,7 +343,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
         ? tr("Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.")
         : tr("Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení."),
   ];
-  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ["open", open.length + detached.length], ["origin", v.origin]]), ...L);
+  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ["open", open.length + detached.length], ["origin", og.kind]]), ...L);
   reportUnjustified(ctx, rows);
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
   if (state === "k-potvrzeni") coded(ctx, "handover.pending", { args: [tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });

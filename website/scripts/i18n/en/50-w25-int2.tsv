@@ -1,0 +1,5 @@
+# vlna 25, kolo 2 integrace – předat × doklad původu (engine/ops/handover.ts)
+původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: postav díl nativními příkazy v zakázce, nebo BLOKOVÁNO a nahlas	origin {0} – an output without the NATIVE label is not accepted: build the part with native commands in a job, or BLOCKED and report it
+původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}	origin {0} – an output without the NATIVE label is not accepted: {1}
+deník nepřehrán (zakázka ověřit)	journal not replayed (job verify)
+Původ: {0} ({1})	Origin: {0} ({1})

@@ -1,0 +1,5 @@
+# vlna 25, kolo 2 integrace – předat × doklad původu (engine/ops/handover.ts)
+původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: postav díl nativními příkazy v zakázce, nebo BLOKOVÁNO a nahlas	Herkunft {0} – eine Ausgabe ohne das Etikett NATIV wird nicht angenommen: Teil mit nativen Befehlen im Auftrag bauen, oder BLOCKIERT und melden
+původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}	Herkunft {0} – eine Ausgabe ohne das Etikett NATIV wird nicht angenommen: {1}
+deník nepřehrán (zakázka ověřit)	Protokoll nicht abgespielt (auftrag prüfen)
+Původ: {0} ({1})	Herkunft: {0} ({1})

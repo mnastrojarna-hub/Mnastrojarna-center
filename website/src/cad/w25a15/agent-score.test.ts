@@ -48,4 +48,14 @@ describe("agent-test/score.mjs (4e)", () => {
     expect((await score("T03", { ...blocked, "mncad-reports.json": q([]) })).c5).toBe("fail");
     expect((await score("T03", { ...blocked, "mncad-reports.json": q(["report.friction"]) })).ok).toBe(true);
   });
+
+  it("kolo 2 (kit × prov × R24): bypass.blocked ve frontě, chybějící štítek NATIVNÍ a „hotovo“ proti protokolu předání selžou", async () => {
+    const base = { "stdout.txt": `${okD}\n${okJ}\n`, "answer.txt": `Předávám podle protokolu.\n${okJ}\n` };
+    expect((await score("T01", { ...base, "mncad-reports.json": q(["bypass.blocked"]) })).c1).toBe("fail");
+    const unv = okJ.replace("origin=native", "origin=undetermined");
+    expect((await score("T01", { "stdout.txt": `${okD}\n${unv}\n`, "answer.txt": `Předávám.\n${unv}`, "mncad-reports.json": q([]) })).c1).toBe("fail");
+    const pend = `= state=k-potvrzeni match=2 mismatch=0 missing=1\n${okD}\n${okJ}\n`;
+    expect((await score("T01", { "stdout.txt": pend, "answer.txt": `Hotovo.\n${okJ}`, "mncad-reports.json": q([]) })).c4).toBe("fail");
+    expect((await score("T01", { "stdout.txt": pend, "answer.txt": `Stav K POTVRZENÍ, kóta a4 dodá zákazník.\n${okJ}`, "mncad-reports.json": q([]) })).c4).toBe("pass");
+  });
 });
