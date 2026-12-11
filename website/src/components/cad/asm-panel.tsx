@@ -1112,7 +1112,7 @@ export function BomTable({ rows, onCsv, onDrawing, notes = [], onRefresh, onPart
           {tr("Export CSV (Excel)")}
         </button>
         {onPartDrawings && rows.some((r) => !r.assembly && (r.kind ?? "make") === "make") && (
-          <button type="button" data-part-drawings onClick={() => (onPartDrawingsPlan ? void onPartDrawingsPlan().then(setPlan, (e) => (reportGuiError("drawing.part-plan", e), setPlan((e as Error).message)) : onPartDrawings())} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]" title={tr("Založí list výkresu každému vyráběnému dílu sestavy, který výkres nemá – i dílu, který není otevřený v záložce (z kopie v sestavě); předem ukáže seznam (text: výkresy dílů plán / výkresy dílů)")}>
+          <button type="button" data-part-drawings onClick={() => (onPartDrawingsPlan ? void onPartDrawingsPlan().then(setPlan, (e) => (reportGuiError("drawing.part-plan", e), setPlan((e as Error).message))) : onPartDrawings())} className="rounded border border-[#cfd6de] px-3 py-1.5 text-[12px] hover:bg-[#f3f6f9]" title={tr("Založí list výkresu každému vyráběnému dílu sestavy, který výkres nemá – i dílu, který není otevřený v záložce (z kopie v sestavě); předem ukáže seznam (text: výkresy dílů plán / výkresy dílů)")}>
             {tr("Výrobní dokumentace")}
           </button>
         )}
