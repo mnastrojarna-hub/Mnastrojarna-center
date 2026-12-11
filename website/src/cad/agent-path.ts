@@ -37,7 +37,7 @@ const W: Record<PathLang, PathWords> = {
     head: "## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO",
     intro:
       "Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.",
-    console: "Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text)` – jeden skript:",
+    console: "Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: \"short\" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:",
     cli: "CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):",
     mcp: "MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:",
     result:
@@ -53,7 +53,7 @@ const W: Record<PathLang, PathWords> = {
     head: "## Recommended path: NATIVE + verified=1 + deliver DONE",
     intro:
       "Do all the work with MNCAD commands inside a job: the job first, `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.",
-    console: "Console (Ctrl+Shift+K) or `await window.mncad.run(text)` – one script:",
+    console: "Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: \"short\" })` (short protocol with the full J header) – one script:",
     cli: "CLI – scripts and commands (keep the same output folder, later runs via `--resume`):",
     mcp: "MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:",
     result:
@@ -69,7 +69,7 @@ const W: Record<PathLang, PathWords> = {
     head: "## Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG",
     intro:
       "Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.",
-    console: "Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text)` – ein Skript:",
+    console: "Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: \"short\" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:",
     cli: "CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):",
     mcp: "MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:",
     result:

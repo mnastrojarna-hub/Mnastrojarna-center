@@ -54,7 +54,7 @@ Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace ne
 
 Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
 
-Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text)` – jeden skript:
+Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:
 
 ```mncad
 zakázka začít model "Deska"

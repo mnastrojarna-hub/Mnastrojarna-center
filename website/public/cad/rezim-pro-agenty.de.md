@@ -54,7 +54,7 @@ Beginne den Auftrag mit `auftrag beginnen modell|zeichnung|baugruppe|nachzeichne
 
 Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.
 
-Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text)` – ein Skript:
+Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: "short" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:
 
 ```mncad
 auftrag beginnen modell "Platte"
