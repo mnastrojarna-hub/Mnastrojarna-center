@@ -284,6 +284,9 @@ export const CODES = [
   { code: "report.off", level: "note", key: "automatické hlášení chyb vypnuto (zapnout: nahlásit zap)", short: true },
   { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde anonymizovaně (vypnout: nahlásit vyp)", short: true },
   { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
+  // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
+  { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },
+  { code: "job.none", level: "warn", key: "dokument nemá zakázku – zakázka začít model|výkres|sestava|překreslení \"název\"" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },

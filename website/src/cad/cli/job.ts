@@ -17,6 +17,7 @@
  * `engine/files.ts` (`writeDocFormat`: STEP s kontrolou znovunačtením, jedno PDF všech listů včetně výkresů dílů
  * z komponent sestavy, .mncad), odkaz `--share` `engine/share-out.ts` (stejná pravidla jako text `sdílet`).
  */
+import { attachAgentState } from "../engine/agent-state";
 import fs from "node:fs";
 import path from "node:path";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -540,7 +541,8 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     const m = memorySample();
     rb.memory(Math.max(m.rssMB, m.heapMB));
     rb.run = { ...run, state: "done" };
-    const report = rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) });
+    // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (main.ts finishOutput)
+    const report = attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present());
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
     const session = req.saveSession ? ws.save() : undefined;
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });

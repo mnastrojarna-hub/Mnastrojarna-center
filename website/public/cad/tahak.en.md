@@ -1,7 +1,7 @@
 # Cheat sheet for AI agents – Mnástrojárna CAD
 
-Policy and reports: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
-Without a browser: `mncad run script.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · in a browser `await window.mncad.run(text)`
+Rules (start: job start model "name"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
+CLI: `mncad run script.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`) · in a browser `await window.mncad.run(text)`
 Log MNCAD/1: ✗ error · ⚠ warning · ℹ note · = listing · D document · F file · O link. mm and °, Z up, `#` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 

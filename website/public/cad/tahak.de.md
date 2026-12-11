@@ -1,7 +1,7 @@
 # Spickzettel für KI-Agenten – Mnástrojárna CAD
 
-Regeln und Meldungen: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
-Ohne Browser: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · im Browser `await window.mncad.run(text)`
+Regeln (beginne: auftrag beginnen modell "name"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
+CLI: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`) · im Browser `await window.mncad.run(text)`
 Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D Dokument · F Datei · O Link. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
 Starte die Befehle als ein Skript. „Sonst:“ markiert Einzelbeispiele.
 

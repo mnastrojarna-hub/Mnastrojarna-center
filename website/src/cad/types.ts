@@ -331,6 +331,8 @@ export type CadDoc = {
    * drsnost, text, odkaz, úprava, razítko, kusovník, hmotnost), kontrolní výkres a poslední protokol 1 : 1
    */
   refList?: import("./reference/inventory").RefInventory;
+  /** zakázka agenta (vlna 25 – cad/job.ts): id, druh, otisky pravidel a dokumentace, deník příkazů; přežije uložení a sdílení */
+  job?: import("./job").CadJob;
 };
 
 /**

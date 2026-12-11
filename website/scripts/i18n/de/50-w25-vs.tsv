@@ -1,0 +1,178 @@
+# vlna 25, stopa vs – zakázka, hlavička stavu J / P / ?, rady ke kódům, vstupy agenta (src/cad/job.ts, engine/agent-state.ts, engine/code-advice.ts, agent-entry.ts, cli/start.ts)
+ · bez zakázky: výstup nedostane doklad původu – začni: {0}	 · ohne Auftrag: die Ausgabe erhält keinen Herkunftsnachweis – beginne: {0}
+ · zakázka {0} je ukončená – nová: {1}	 · Auftrag {0} ist beendet – neuer: {1}
+, název „{0}“	, Name „{0}“
+, ukončena {0}	, beendet {0}
+⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový	⚠ ist ein offener Punkt: behebe ihn in MNCAD oder melde ihn; gib das Ergebnis nicht als fertig aus
+✓ zakázka {0} ukončena – deník (s řádky tohoto běhu) zůstává v dokumentu	✓ Auftrag {0} beendet – das Protokoll (mit den Zeilen dieses Laufs) bleibt im Dokument
+✓ zakázka {0} začata – druh {1}{2}	✓ Auftrag {0} begonnen – Art {1}{2}
+deník: {0} příkazů (posledních 10):	Protokoll: {0} Befehle (letzte 10):
+Dokument se zakázkou: {0}	Dokument mit dem Auftrag: {0}
+Hlášení musí být platný JSON.	Die Meldung muss gültiges JSON sein.
+Hlášení musí být soubor JSON.	Die Meldung muss eine JSON-Datei sein.
+Hlášení musí mít nejvýše {0} bajtů.	Die Meldung darf höchstens {0} Bytes haben.
+Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou.	Jede Antwort endet mit dem Kopf J (Auftrag, geprüft, offene Punkte, fehlende Maße, fünf Urteile) und P (Regel für den nächsten Schritt); ein Fehler trägt einen Rat „?“ mit Kapitel.
+mncad start [model|výkres|sestava|překreslení] ["název"]	mncad start [modell|zeichnung|baugruppe|nachzeichnen] ["Name"]
+Nahlásit chybu nebo obtíž	Fehler oder Hindernis melden
+Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Zustellung der Meldung {0} nicht bestätigt. Bewahren Sie die Eingabe auf und wiederholen Sie mit derselben ID. {1}
+neznámý příkaz „{0}“ – start, run, serve, help, version, selftest, report	unbekannter Befehl „{0}“ – start, run, serve, help, version, selftest, report
+odkaz neověřen: odkaz ověřit – teprve pak ho předej	Link nicht geprüft: zuerst Link prüfen – erst dann weitergeben
+Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):	Fingerabdruck der Dokumentation: {0} · Pflichtkapitel für diese Aufgabenart (vollständig lesen – der Text folgt):
+platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO	Gültigkeit des Körpers nicht geprüft: prüfen genau; bis dahin UNGEPRÜFT
+po chybě: neobcházej – ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	nach einem Fehler: nicht umgehen – letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weitermachen
+Pokračuj: {0}	Weiter: {0}
+Pravidla (závazná, {0}):	Regeln (verbindlich, {0}):
+Pravidla pro agenty (závazná):	Regeln für Agenten (verbindlich):
+před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)	vor Export und Übergabe: das MNCAD-Protokoll übergibt das Ergebnis – behaupte nur, was das Protokoll belegt (R24)
+překreslení	Nachzeichnen
+R23: chybí kóty – zeptej se uživatele nebo je označ „?“; výkres je K POTVRZENÍ, nikdy HOTOVO, žádný skrytý odhad	R23: Maße fehlen – frage den Benutzer oder markiere sie mit „?“; die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG, keine versteckte Schätzung
+R24: předávej protokol MNCADu (odkaz, stav, souhrn, otevřené body) – žádné „zkontrolujte si to“	R24: übergib das MNCAD-Protokoll (Link, Status, Zusammenfassung, offene Punkte) – kein „bitte prüfen Sie das“
+těleso je neplatné: oprav prvek ve stromu (upravit prvek …), jiný CAD nepoužívej; neumí-li to MNCAD, označ BLOKOVÁNO a nahlas	der Körper ist ungültig: korrigiere das Element im Baum (bearbeiten element …), kein anderes CAD; kann MNCAD es nicht, BLOCKIERT markieren und melden
+Úplná pravidla	Vollständige Regeln
+Úplná pravidla: {0}	Vollständige Regeln: {0}
+verdikty: příkaz {0} · těleso {1} · původ {2} · export {3} · odkaz {4} · poslední platná revize {5}	Urteile: Befehl {0} · Körper {1} · Herkunft {2} · Export {3} · Link {4} · letzte gültige Revision {5}
+začni:	beginne:
+zakázka {0} ({1}{2}) – začata {3}{4}	Auftrag {0} ({1}{2}) – begonnen {3}{4}
+zakázka agenta: vrátí ID, závazná pravidla, otisk dokumentace a text kapitol návodu povinných pro druh úlohy; zapíše se do dokumentu a vede deník příkazů; každá odpověď pak končí hlavičkou J / P	Agentenauftrag: liefert ID, verbindliche Regeln, Fingerabdruck der Dokumentation und den Text der Pflichtkapitel der Anleitung für die Aufgabenart; wird im Dokument gespeichert und führt ein Befehlsprotokoll; jede Antwort endet dann mit dem Kopf J / P
+zakázka začít [model|výkres|sestava|překreslení] ["název"] · zakázka stav · zakázka konec	auftrag beginnen [modell|zeichnung|baugruppe|nachzeichnen] ["Name"] · auftrag status · auftrag ende
+zakázka začít: název má víc než 120 znaků	auftrag beginnen: der Name hat mehr als 120 Zeichen
+zakázka: neznámé slovo „{0}“ – {1}	Auftrag: unbekanntes Wort „{0}“ – {1}
+#!dynamic – rady ke kódům (engine/code-advice.ts, tr(rada)) a texty kódů job.active / job.none (engine/codes.ts, tr(def.key))
+zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec	Auftrag {0} läuft bereits – auftrag status, oder zuerst auftrag ende
+dokument nemá zakázku – zakázka začít model|výkres|sestava|překreslení "název"	das Dokument hat keinen Auftrag – auftrag beginnen modell|zeichnung|baugruppe|nachzeichnen "Name"
+výpočet nedoběhl v limitu: zjednoduš krok (méně prvků v jednom běhu, hrubší síť) nebo zvyš --timeout; běžící příkaz neopakuj, jinak nahlas	die Berechnung endete nicht im Limit: Schritt vereinfachen (weniger Elemente pro Lauf, gröberes Netz) oder --timeout erhöhen; laufenden Befehl nicht wiederholen, sonst melden
+nedostatek paměti: rozděl model na menší běhy nebo zvyš --max-mem; při opakování nahlas (mncad report) s nejmenší reprodukcí	Speicher erschöpft: Modell in kleinere Läufe teilen oder --max-mem erhöhen; bei Wiederholung melden (mncad report) mit kleinster Reproduktion
+neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weitermachen
+běh byl přerušen zvenku: dokument zůstal v posledním zapsaném stavu – spusť skript znovu od posledního ✓	der Lauf wurde von außen unterbrochen: das Dokument blieb im zuletzt geschriebenen Zustand – Skript ab dem letzten ✓ erneut ausführen
+výpočet zrušen, dokument beze změny: příkaz zadej znovu, případně po menších krocích	Berechnung abgebrochen, Dokument unverändert: Befehl erneut eingeben, ggf. in kleineren Schritten
+část změn se před zrušením zapsala: zkontroluj vyjmenovaný dokument (stav) a pokračuj od něj, nebo zpět	ein Teil der Änderungen wurde vor dem Abbruch geschrieben: genanntes Dokument prüfen (status) und von dort weitermachen, oder rückgängig
+příkaz potřebuje okno aplikace: v CLI použij textový výstup (export, výkres export, sdílet) nebo spusť v prohlížeči	der Befehl braucht das Anwendungsfenster: in der CLI Textausgabe verwenden (export, zeichnung export, teilen) oder im Browser ausführen
+chybí písma: v CLI nastav MNCAD_FONTS na složku s Roboto-Regular.ttf; text nevytvářej jinou cestou	Schriften fehlen: in der CLI MNCAD_FONTS auf den Ordner mit Roboto-Regular.ttf setzen; Text nicht auf anderem Weg erzeugen
+informace – nic neopravuj; jen ji uveď v předání, pokud mění výsledek	Information – nichts zu beheben; nur bei der Übergabe erwähnen, wenn sie das Ergebnis ändert
+soubor není mezi vstupy: zadej přesný název ze seznamu dostupných, v CLI --files DIR nebo --open soubor	die Datei ist nicht unter den Eingaben: genauen Namen aus der Liste angeben, in der CLI --files DIR oder --open Datei
+název souboru míří mimo výstupní složku: použij jen název bez cesty (uložit "díl.mncad")	der Dateiname zeigt aus dem Ausgabeordner: nur einen Namen ohne Pfad verwenden (speichern "teil.mncad")
+dokument je prázdný: nejdřív vymodeluj těleso (kvádr, vysunout …), pak export	das Dokument ist leer: zuerst einen Körper modellieren (quader, extrudieren …), dann exportieren
+díl nemá těleso: z uzavřené skici udělej těleso (vysunout / rotovat), teprve pak STEP / STL	das Teil hat keinen Körper: aus einer geschlossenen Skizze einen Körper machen (extrudieren / rotieren), erst dann STEP / STL
+úložiště odkaz odmítlo: zkus sdílet znovu (sdílet úložiště dní N); při opakování nahlas, odkaz nevytvářej jinak	der Speicher hat den Link abgelehnt: erneut teilen (über den Speicher für N Tage); bei Wiederholung melden, Link nicht anders erzeugen
+krátký odkaz se nepodařil, vznikl dlouhý: ověř ho (odkaz ověřit) a případně zopakuj sdílet úložiště	der kurze Link schlug fehl, es entstand ein langer: prüfen (link prüfen) und ggf. Teilen über den Speicher wiederholen
+odkaz se příjemci neotevře: vytvoř ho znovu (sdílet úložiště dní N) a ověř (odkaz ověřit); nikdy ho nevydávej za funkční	der Link öffnet sich beim Empfänger nicht: neu erzeugen (über den Speicher für N Tage teilen) und prüfen (link prüfen); nie als funktionierend ausgeben
+úložiště odkazů není dostupné: zopakuj později nebo použij sdílet odkazem; stav nahlas, odkaz nevytvářej externě	der Link-Speicher ist nicht erreichbar: später wiederholen oder per Link teilen; Zustand melden, Link nicht extern erzeugen
+dlouhý odkaz cizí prohlížeč nemusí přijmout: použij sdílet úložiště dní N a ověř odkaz ověřit	ein fremder Browser nimmt einen langen Link evtl. nicht an: über den Speicher für N Tage teilen und mit link prüfen prüfen
+platnost zkrácena na maximum úložiště: zadej dní v rozsahu 1–90	Gültigkeit auf das Speicher-Maximum gekürzt: Tage im Bereich 1–90 angeben
+odkaz v úložišti musí mít platnost: sdílet úložiště dní N, nebo dlouhý odkaz sdílet odkazem bez omezení	ein Link im Speicher braucht eine Gültigkeit: über den Speicher für N Tage teilen, oder einen langen Link ohne Begrenzung teilen
+kontrola zapsaného souboru neprošla: oprav model (kontrola přesně) a export zopakuj; soubor nevydávej	die Prüfung der geschriebenen Datei schlug fehl: Modell korrigieren (prüfen genau) und Export wiederholen; Datei nicht herausgeben
+soubor po zpětném načtení není platný: najdi vadný prvek (kontrola přesně, stav), oprav ho ve stromu a exportuj znovu	die Datei ist nach dem Zurücklesen ungültig: fehlerhaftes Element finden (prüfen genau, status), im Baum korrigieren und erneut exportieren
+objemový export bez tělesa: vytvoř těleso (vysunout / sešít plochy) nebo exportuj plochy formátem, který je nese	Volumenexport ohne Körper: Körper erzeugen (extrudieren / Flächen vernähen) oder Flächen in einem Format exportieren, das sie trägt
+export obsahuje volné plochy: sešij je do tělesa (plochy sešít) nebo je odstraň, pak exportuj znovu	der Export enthält lose Flächen: zu einem Körper vernähen oder entfernen, dann erneut exportieren
+výstup v tomto prostředí není: použij nabízený formát z hlášky nebo spusť v aplikaci	diese Ausgabe gibt es in dieser Umgebung nicht: das in der Meldung angebotene Format verwenden oder in der Anwendung ausführen
+soubor je pro base64 v protokolu velký: zapiš ho bez volby base64 (do --out / stažení)	die Datei ist für base64 im Protokoll zu groß: ohne base64-Option schreiben (nach --out / Download)
+importovaný soubor chybí: otevři projekt i s daty importu (.mncad uložený z MNCADu) nebo import zopakuj	die importierte Datei fehlt: Projekt mit Importdaten öffnen (.mncad aus MNCAD gespeichert) oder Import wiederholen
+dokument nemá vlastní výkres: založ list (výkres A3 …) a dokótuj ho (výkres dokótovat), pak export	das Dokument hat keine eigene Zeichnung: Blatt anlegen (zeichnung A3 …) und vollbemaßen (zeichnung vollbemaßen), dann exportieren
+oprav zápis řádku podle nápovědy (nápověda hledat <příkaz>, prvek nápověda <typ>); nic se tiše nedoplňuje	Zeile nach der Hilfe korrigieren (hilfe suchen <Befehl>, element hilfe <Typ>); nichts wird stillschweigend ergänzt
+příkaz neexistuje: najdi správný (nápověda hledat <slova>, mncad help commands); nepiš místo něj vlastní skript	der Befehl existiert nicht: den richtigen finden (hilfe suchen <Wörter>, mncad help commands); kein eigenes Skript stattdessen schreiben
+slova se nepoužila: oprav zápis (nápověda hledat <příkaz>) – jinak výsledek není to, co jsi zadal	Wörter wurden nicht verwendet: Zeile korrigieren (hilfe suchen <Befehl>) – sonst ist das Ergebnis nicht das Eingegebene
+chybějící souřadnice byla doplněna nulou: zapiš všechny souřadnice výslovně	eine fehlende Koordinate wurde mit Null ergänzt: alle Koordinaten ausdrücklich angeben
+neznámá osa: použij X, Y, Z (nebo hranu / osu odkazem podle návodu)	unbekannte Achse: X, Y, Z verwenden (oder Kante / Achse per Referenz laut Anleitung)
+volby si odporují: nech jen jednu (hláška říká, která se použila)	die Optionen widersprechen sich: nur eine behalten (die Meldung sagt, welche verwendet wurde)
+příkaz selhal: oprav vstup podle textu hlášky; když MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	der Befehl schlug fehl: Eingabe nach der Meldung korrigieren; kann MNCAD es nicht, nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weitermachen
+model se nepostavil: najdi první ✗ prvku (stav), oprav jeho parametr (upravit prvek …) nebo ho potlač; jinak nahlas	das Modell wurde nicht aufgebaut: erstes ✗-Element finden (status), Parameter korrigieren (bearbeiten element …) oder unterdrücken; sonst melden
+prvek se nepostavil: uprav jeho parametr (upravit prvek <id> …) nebo pořadí ve stromu; když to MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	das Element wurde nicht aufgebaut: Parameter ändern (bearbeiten element <id> …) oder Reihenfolge im Baum; kann MNCAD es nicht, nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weitermachen
+prvek vznikl s výhradou: oprav parametr podle hlášky (upravit prvek …); ⚠ je otevřený bod, ne hotovo	das Element entstand mit Vorbehalt: Parameter laut Meldung korrigieren (bearbeiten element …); ⚠ ist ein offener Punkt, nicht fertig
+konec závitu se dotýká hrany: zkrať závit nebo přidej zápich / sražení	das Gewindeende berührt eine Kante: Gewinde kürzen oder Freistich / Fase hinzufügen
+závit nedosáhne zadané délky: uprav délku nebo hloubku díry	das Gewinde erreicht die angegebene Länge nicht: Länge oder Bohrungstiefe anpassen
+závit je na nesprávné straně plochy: vyber vnitřní / vnější plochu správně (závit … plocha F…)	das Gewinde liegt auf der falschen Flächenseite: innere / äußere Fläche richtig wählen (gewinde … fläche F…)
+stoupání není normalizované: použij normalizované stoupání ISO, nebo výjimku zapiš výslovně (přísně kromě thread.pitch-nonstandard)	die Steigung ist nicht genormt: genormte ISO-Steigung verwenden oder Ausnahme ausdrücklich angeben (streng außer thread.pitch-nonstandard)
+prvek nebyl ověřen stavbou: spusť stav nebo kontrola přesně; do té doby NEOVĚŘENO	das Element wurde nicht durch einen Aufbau geprüft: status oder prüfen genau ausführen; bis dahin UNGEPRÜFT
+platnost tělesa po prvku nekontrolována: kontrola přesně; do té doby NEOVĚŘENO	Gültigkeit des Körpers nach dem Element nicht geprüft: prüfen genau; bis dahin UNGEPRÜFT
+dokument postaven bez kontroly platnosti: kontrola přesně; do té doby NEOVĚŘENO	Dokument ohne Gültigkeitsprüfung aufgebaut: prüfen genau; bis dahin UNGEPRÜFT
+objem nejde změřit – těleso je asi vadné: kontrola přesně, oprav prvek ve stromu	das Volumen lässt sich nicht messen – der Körper ist wohl fehlerhaft: prüfen genau, Element im Baum korrigieren
+těleso neprošlo přesnou kontrolou: najdi prvek, po kterém vada vznikla (stav), oprav ho ve stromu; export nevydávej	der Körper bestand die genaue Prüfung nicht: Element finden, nach dem der Fehler entstand (status), im Baum korrigieren; Export nicht herausgeben
+hodnota byla upravena na povolenou mez: zadej hodnotu v rozsahu, ať výsledek odpovídá zadání	der Wert wurde auf die zulässige Grenze gesetzt: Wert im Bereich angeben, damit das Ergebnis der Vorgabe entspricht
+název byl obsazený a změnil se: odkazuj dál na nový název z hlášky, nebo zvol jiný jedinečný	der Name war belegt und wurde geändert: weiter den neuen Namen aus der Meldung verwenden oder einen anderen eindeutigen wählen
+záložka se nepřepnula: zopakuj příkaz; při opakování nahlas (mncad report)	der Reiter wechselte nicht: Befehl wiederholen; bei Wiederholung melden (mncad report)
+díra bez hloubky se vrtá skrz: zadej hloubku (díra … hloubka H) nebo výslovně skrz	eine Bohrung ohne Tiefe wird durchgebohrt: Tiefe angeben (bohrung … tiefe H) oder ausdrücklich durch
+zahloubení i kuželové zahloubení zároveň: nech jedno	Senkung und Kegelsenkung zugleich: eine behalten
+zahloubení se u závitové díry nepostaví: zadej díru bez závitu se zahloubením, nebo závit bez zahloubení	eine Senkung wird bei einer Gewindebohrung nicht aufgebaut: Bohrung ohne Gewinde mit Senkung oder Gewinde ohne Senkung
+díra neleží na povrchu: zadej polohu na ploše (díra … na F…) nebo správné souřadnice	die Bohrung liegt nicht auf der Oberfläche: Position auf einer Fläche angeben (bohrung … auf F…) oder richtige Koordinaten
+plocha podle pravidla nenalezena, vzala se krajní: vyber plochu číslem (F…) nebo přesnějším pravidlem	keine Fläche nach der Regel gefunden, die äußerste wurde genommen: Fläche per Nummer (F…) oder genauerer Regel wählen
+pravidlu vyhovuje víc ploch: upřesni výběr (F…, pravidlo s polohou)	mehrere Flächen passen zur Regel: Auswahl eingrenzen (F…, Regel mit Position)
+komponenta je starší kopie dílu: obnov ji (sestava komponenta … obnovit) nebo vlož znovu	die Komponente ist eine ältere Kopie des Teils: aktualisieren (baugruppe komponente … aktualisieren) oder neu einfügen
+vyráběnému dílu chybí výkres, číslo nebo materiál: doplň je (výkres …, číslo …, materiál …)	dem gefertigten Teil fehlen Zeichnung, Nummer oder Werkstoff: ergänzen (zeichnung …, nummer …, werkstoff …)
+podsestava je příliš hluboko: zplošti strukturu sestavy	die Unterbaugruppe ist zu tief verschachtelt: Baugruppenstruktur abflachen
+díl má příliš mnoho ploch pro vazby: vazbu veď na jednodušší referenci (osa, rovina)	das Teil hat zu viele Flächen für Verknüpfungen: Verknüpfung an eine einfachere Referenz hängen (Achse, Ebene)
+plocha dílu chybí: vazbu přiřaď znovu (sestava vazba … plocha …) po kontrole dílu	die Teilfläche fehlt: Verknüpfung neu zuordnen (baugruppe verknüpfung … fläche …) nach Prüfung des Teils
+vazba ztratila referenci a neřeší se: přiřaď ji znovu podle hlášky nebo ji smaž (sestava vazba N smazat)	die Verknüpfung verlor ihre Referenz und wird nicht gelöst: laut Meldung neu zuordnen oder löschen (baugruppe verknüpfung N löschen)
+instance už v sestavě je: použij jiný alias nebo vlož kopii výslovně	die Instanz ist schon in der Baugruppe: anderen Alias verwenden oder ausdrücklich eine Kopie einfügen
+značka svaru neodpovídá spoji: oprav zápis svaru nebo polohu komponent (sestava svar …)	das Schweißsymbol passt nicht zur Verbindung: Nahteintrag oder Lage der Komponenten korrigieren (baugruppe naht …)
+rozhodni podle třídy kolize: oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu	nach der Kollisionsklasse entscheiden: Lage oder Geometrie des Teils korrigieren oder Arbeitskontakt eintragen (kollision regel …); dann erneut kollision
+kolizi nejde vyhodnotit: zkontroluj platnost obou dílů (kontrola přesně); výsledek uveď jako NEOVĚŘENO	die Kollision lässt sich nicht auswerten: Gültigkeit beider Teile prüfen (prüfen genau); Ergebnis als UNGEPRÜFT angeben
+vůle je pod limitem: uprav polohu, geometrii nebo limit vůle podle zadání; pak pohyb kolize znovu	das Spiel liegt unter dem Limit: Lage, Geometrie oder Spielgrenze laut Vorgabe anpassen; dann erneut bewegung kollision
+kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) a spusť znovu	Kollisionen zwischen den Lagen nicht bestätigt: Schritte verfeinern (bewegung schritte N) und erneut ausführen
+výpis kolizí je starý: spusť kolize znovu	die Kollisionsliste ist veraltet: kollision erneut ausführen
+uprav motor nebo vazbu studie (pohyb motor … / sestava vazba …) a spusť pohyb spustit znovu; mezní stav nehlas jako hotový	Antrieb oder Verknüpfung der Studie anpassen (bewegung antrieb … / baugruppe verknüpfung …) und bewegung starten erneut ausführen; Grenzzustand nicht als fertig melden
+poloha není vazbami určena: přidej vazbu nebo motor, který ji určí	die Lage ist durch Verknüpfungen nicht bestimmt: Verknüpfung oder Antrieb hinzufügen, der sie bestimmt
+fáze nenastala: uprav podmínku fáze nebo délku studie (pohyb fáze …)	die Phase trat nicht ein: Phasenbedingung oder Studiendauer anpassen (bewegung phase …)
+dva motory pohánějí tentýž stupeň volnosti: jeden smaž nebo posuň jeho začátek	zwei Antriebe treiben denselben Freiheitsgrad: einen löschen oder seinen Beginn verschieben
+uprav okno nebo hloubku procesní operace (pohyb proces …) a spusť pohyb spustit znovu	Fenster oder Tiefe der Prozessoperation anpassen (bewegung prozess …) und bewegung starten erneut ausführen
+zásah mezi kroky není spočítaný: zjemni kroky (pohyb kroky N) a spusť znovu	der Eingriff zwischen den Schritten ist nicht berechnet: Schritte verfeinern (bewegung schritte N) und erneut ausführen
+booleovská operace procesu selhala: zjednoduš nástroj nebo krok; při opakování nahlas	die boolesche Prozessoperation schlug fehl: Werkzeug oder Schritt vereinfachen; bei Wiederholung melden
+vazby si odporují: potlač nebo smaž vazbu z hlášky (sestava vazba N potlačit | smazat)	die Verknüpfungen widersprechen sich: Verknüpfung aus der Meldung unterdrücken oder löschen (baugruppe verknüpfung N unterdrücken | löschen)
+vazba je v konfliktu: potlač nebo smaž ji (příkaz je v hlášce) a ověř stav	die Verknüpfung steht im Konflikt: unterdrücken oder löschen (der Befehl steht in der Meldung) und Status prüfen
+materiál pružiny a dílu se liší: pružinu vlož jako samostatný díl, nebo změň materiál dílu (příkaz v hlášce)	Werkstoff von Feder und Teil unterscheiden sich: Feder als eigenes Teil einfügen oder Werkstoff des Teils ändern (Befehl in der Meldung)
+pružina ztratila dosedací plochu: přiřaď ji znovu (příkaz opravy je v hlášce)	die Feder verlor ihre Auflagefläche: neu zuordnen (der Korrekturbefehl steht in der Meldung)
+výsledek studie neplatí pro nynější sestavu: pohyb spustit	das Studienergebnis gilt nicht für die aktuelle Baugruppe: bewegung starten
+video studie se neuložilo: zopakuj pohyb export, v CLI zvol snímky PNG; jinak nahlas	das Studienvideo wurde nicht gespeichert: bewegung export wiederholen, in der CLI PNG-Bilder wählen; sonst melden
+začátek motoru neodpovídá poloze: nastav začátek motoru na aktuální hodnotu vazby	der Antriebsbeginn passt nicht zur Lage: Antriebsbeginn auf den aktuellen Verknüpfungswert setzen
+motor nedojede do konce studie: prodluž jízdu nebo zkrať studii	der Antrieb erreicht das Studienende nicht: Fahrweg verlängern oder Studie kürzen
+vazba klesne pod nulu a díly se prostoupí: omez rozsah motoru a zapni pohyb kolize	die Verknüpfung fällt unter null und die Teile durchdringen sich: Antriebsbereich begrenzen und bewegung kollision einschalten
+uložený konec motoru se nepoužívá: zadej konec, nebo ho smaž	das gespeicherte Antriebsende wird nicht verwendet: Ende angeben oder löschen
+prvek díry v geometrii díru nemá: uprav polohu nebo hloubku díry (upravit prvek …)	das Bohrungselement hat keine Bohrung in der Geometrie: Lage oder Tiefe anpassen (bearbeiten element …)
+těleso není platné: najdi vadný prvek (stav), oprav ho ve stromu; jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	der Körper ist nicht gültig: fehlerhaftes Element finden (status), im Baum korrigieren; sonst nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weitermachen
+model se liší od reference: oprav prvky podle mapy odchylek (upravit prvek …) a porovnat znovu	das Modell weicht von der Referenz ab: Elemente nach der Abweichungskarte korrigieren (bearbeiten element …) und erneut vergleichen
+hustota je odvozená z označení: zadej třídu materiálu výslovně (materiál ocel / nerez …)	die Dichte ist aus der Bezeichnung abgeleitet: Werkstoffklasse ausdrücklich angeben (werkstoff stahl / edelstahl …)
+označení a třída materiálu si odporují: oprav označení, nebo zvol třídu z hlášky	Bezeichnung und Werkstoffklasse widersprechen sich: Bezeichnung korrigieren oder Klasse aus der Meldung wählen
+oprav list v MNCADu podle textu hlášky (výkres stav ukáže místo), pak výkres ověřit výstup; list agenta s ✗ se neexportuje	Blatt in MNCAD laut Meldung korrigieren (zeichnung status zeigt die Stelle), dann zeichnung prüfen ausgabe; ein Agentenblatt mit ✗ wird nicht exportiert
+rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)	die Schnittebene geht nicht durch den Körper: Schnitt auf den Körper verschieben (zeichnung schnitt … versatz …)
+starší zápis odsazení řezu: zapiš odsazení novým tvarem podle návodu	ältere Schreibweise des Schnittversatzes: Versatz in der neuen Form laut Anleitung schreiben
+prvky listu se překrývají: posuň pohled nebo kótu (výkres pohled … poloha …) nebo zvol větší formát	Blattelemente überlappen: Ansicht oder Maß verschieben (zeichnung ansicht … position …) oder größeres Format wählen
+kusovník se na list nevejde: větší formát nebo kusovník na samostatném listu	die Stückliste passt nicht aufs Blatt: größeres Format oder Stückliste auf eigenem Blatt
+kóta nemá toleranci: zapiš ji (výkres kóta … tolerance …) nebo obecnou toleranci v razítku	das Maß hat keine Toleranz: angeben (zeichnung maß … toleranz …) oder Allgemeintoleranz im Schriftfeld
+označenou plochu nejde po změně dohledat: označ ji znovu (funkční F… …)	die markierte Fläche ist nach der Änderung nicht auffindbar: erneut markieren (funktional F… …)
+prvku chybí kóta velikosti nebo polohy: výkres dokótovat, nebo kóta ručně; R23: chybí-li v předloze, zeptej se nebo označ „?“	dem Element fehlt ein Größen- oder Lagemaß: zeichnung vollbemaßen oder Maß von Hand; R23: fehlt es in der Vorlage, fragen oder mit „?“ markieren
+detail bez kót nemá smysl: dokótuj detail nebo ho odstraň	ein Detail ohne Maße ist sinnlos: Detail bemaßen oder entfernen
+soustředné kružnice: kótuj průměry v řezu nebo bokorysu, ne v kruhovém pohledu	konzentrische Kreise: Durchmesser im Schnitt oder in der Seitenansicht bemaßen, nicht in der Kreisansicht
+listu sestavy chybí celkové rozměry, kusovník, pozice nebo výkresy dílů: doplň je (výkres kusovník, pozice …)	dem Baugruppenblatt fehlen Gesamtmaße, Stückliste, Positionen oder Teilzeichnungen: ergänzen (zeichnung stückliste, positionen …)
+díl s ozubením nemá tabulku ozubení: výkres tabulka ozubení	ein verzahntes Teil hat keine Verzahnungstabelle: zeichnung verzahnungstabelle
+střed oblouku není určen: přidej značku středu nebo kótu polohy středu ve dvou osách	der Bogenmittelpunkt ist nicht bestimmt: Mittelpunktmarke oder Lagemaß des Mittelpunkts in zwei Achsen hinzufügen
+kóta po změně modelu neleží na geometrii: přiřaď ji znovu nebo smaž a dokótuj	das Maß liegt nach der Modelländerung nicht auf der Geometrie: neu zuordnen oder löschen und vollbemaßen
+razítko nemá nepředepsané tolerance: výkres razítko tolerance ISO 2768-m	das Schriftfeld hat keine Allgemeintoleranzen: zeichnung schriftfeld toleranz ISO 2768-m
+tolerance je jen text: zapiš ji strukturovaně (výkres kóta … tolerance +0,1/-0,05 nebo H7)	die Toleranz ist nur Text: strukturiert angeben (zeichnung maß … toleranz +0,1/-0,05 oder H7)
+funkční rozměr bez tolerance: doplň toleranci nebo uložení	Funktionsmaß ohne Toleranz: Toleranz oder Passung ergänzen
+uložení není normalizované: použij uložení ISO 286 (H7, g6 …)	die Passung ist nicht genormt: ISO-286-Passung verwenden (H7, g6 …)
+závitu chybí třída přesnosti: doplň třídu (6H / 6g)	dem Gewinde fehlt die Toleranzklasse: Klasse ergänzen (6H / 6g)
+poznámku zkrať na heslo, údaje razítka zapiš do razítka (výkres razítko …), popis veď k ploše modelu; výkres stav ukáže pravidlo R1–R7	Notiz auf ein Stichwort kürzen, Schriftfelddaten ins Schriftfeld (zeichnung schriftfeld …), Beschreibung an eine Modellfläche führen; zeichnung status zeigt die Regel R1–R7
+buňka razítka už má jinou hodnotu: rozhodni, která platí, a zapiš ji (výkres razítko …)	die Schriftfeldzelle hat schon einen anderen Wert: entscheiden, welcher gilt, und eintragen (zeichnung schriftfeld …)
+načtený výkres porušuje pravidla poznámek: uprav poznámky podle R1–R7 před vydáním	die geladene Zeichnung verletzt die Notizregeln: Notizen vor der Freigabe nach R1–R7 korrigieren
+list je prázdný: přidej pohledy (výkres pohled …) nebo list smaž	das Blatt ist leer: Ansichten hinzufügen (zeichnung ansicht …) oder Blatt löschen
+list je duplicitní: smaž ho nebo změň jeho obsah	das Blatt ist doppelt: löschen oder Inhalt ändern
+popis plochy ztratil plochu: přiřaď ho znovu k ploše modelu	die Flächenbeschriftung verlor ihre Fläche: einer Modellfläche neu zuordnen
+popis plochy žádný pohled neukazuje: přidej pohled, kde je plocha vidět	keine Ansicht zeigt die Flächenbeschriftung: Ansicht hinzufügen, in der die Fläche sichtbar ist
+oblast úpravy je mimo plochu: oprav rozsah oblasti	der Behandlungsbereich liegt außerhalb der Fläche: Bereich korrigieren
+vydaný výkres neodpovídá modelu: výkres přepočítat a vydat znovu	die freigegebene Zeichnung passt nicht zum Modell: zeichnung aktualisieren und erneut freigeben
+list je ze starší revize modelu: výkres přepočítat	das Blatt stammt aus einer älteren Modellrevision: zeichnung aktualisieren
+model se liší od předlohy: oprav prvek ve stromu (upravit prvek …) a porovnat znovu; rozdíl nikdy neschovávej	das Modell weicht von der Vorlage ab: Element im Baum korrigieren (bearbeiten element …) und erneut vergleichen; Abweichung nie verbergen
+výkres podle předlohy nemá zelený protokol 1 : 1: předloha protokol; R24 – bez něj žádné „hotovo“	die Zeichnung nach Vorlage hat kein grünes 1 : 1-Protokoll: vorlage protokoll; R24 – ohne es kein „fertig“
+protokol 1 : 1 má NESHODA / CHYBÍ: oprav model nebo kóty; chybějící kótu podle R23 zeptej se nebo označ „?“	das 1 : 1-Protokoll hat ABWEICHUNG / FEHLT: Modell oder Maße korrigieren; bei fehlendem Maß nach R23 fragen oder mit „?“ markieren
+soubor přečtený zpět neodpovídá listu: oprav list a exportuj znovu; soubor nevydávej	die zurückgelesene Datei passt nicht zum Blatt: Blatt korrigieren und erneut exportieren; Datei nicht herausgeben
+výstup je PRACOVNÍ: vyřeš otevřené body (výkres stav) – teprve pak HOTOVO	die Ausgabe ist ARBEITSSTAND: offene Punkte lösen (zeichnung status) – erst dann FERTIG
+funkční kóta je v závorce (pomocná): zapiš ji jako řádnou kótu	ein Funktionsmaß steht in Klammern (Hilfsmaß): als reguläres Maß angeben
+řetězec kót je uzavřený: jednu kótu vynech nebo ji dej do závorky	die Maßkette ist geschlossen: ein Maß weglassen oder in Klammern setzen
+řetězec kót si odporuje: oprav hodnoty podle modelu (kóty z modelu, ne ručně)	die Maßkette widerspricht sich: Werte nach dem Modell korrigieren (Maße aus dem Modell, nicht von Hand)
+týž rozměr je kótovaný dvakrát: jednu kótu smaž	dasselbe Maß ist doppelt bemaßt: ein Maß löschen
+odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)	der Link zeigt einen älteren Stand: erneut teilen und prüfen (link prüfen)
+zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec	ein Auftrag läuft bereits: darin weitermachen (auftrag status), einen neuen erst nach auftrag ende beginnen
+bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení "název"	ohne Auftrag erhält die Ausgabe keinen Herkunftsnachweis: auftrag beginnen modell|zeichnung|baugruppe|nachzeichnen "Name"
+chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	ein Fehler ohne eigenen Code: der Meldung folgen; kann MNCAD es nicht, nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weitermachen
+varování bez vlastního kódu: řiď se textem hlášky; ⚠ je otevřený bod, ne hotovo	eine Warnung ohne eigenen Code: der Meldung folgen; ⚠ ist ein offener Punkt, nicht fertig
+Zakázka a hlavička stavu – zakázka začít, zakázka stav, zakázka konec (EN job …, DE auftrag …)	Auftrag und Statuskopf – auftrag beginnen, auftrag status, auftrag ende (CS zakázka …, EN job …)
+Ukázky příkazů bez vlastní kapitoly (každý řádek tabulky příkazů má ukázku)	Befehlsbeispiele ohne eigenes Kapitel (jede Zeile der Befehlstabelle hat ein Beispiel)

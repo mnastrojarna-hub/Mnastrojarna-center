@@ -3,6 +3,7 @@
  * chování): zápis rozpracovaného dokumentu (`flush`), příprava prvku (`prepare` – výchozí název, odkazy názvem a `$last`,
  * tělesa, režim, duplicitní id), stavba a topologie přes jádro hostitele.
  */
+import { activeJob } from "../job";
 import { dropResults } from "./result-key";
 import { docSig } from "./doc-sig";
 import { bodiesAt, bodyRef, isNewBodyMode, nextBodyName } from "../bodies";
@@ -88,7 +89,9 @@ export async function flush(ctx: OpCtx): Promise<void> {
  */
 export function startDoc(ctx: OpCtx, d: CadDoc, o: { openNew?: boolean; origin?: RunOrigin } = {}): void {
   const r = runOf(ctx);
-  r.doc = d;
+  // zakázka (vlna 25 – cad/job.ts) přechází na dokumenty, které běh založí za ní (`zakázka začít` → `nový díl …`)
+  const job = activeJob(r.doc);
+  r.doc = job && !d.job ? { ...d, job } : d;
   r.openNew = o.openNew ?? true;
   r.origin = o.origin ?? "new";
   r.tabbed = false;

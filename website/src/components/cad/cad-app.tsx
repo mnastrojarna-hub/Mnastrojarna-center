@@ -51,6 +51,8 @@ import { asmImportOutcome, fileComponentAsPart, importStartText, loadAsmParts, p
 import { resolveDoc, unbindParam } from "@/cad/params";
 import { sketchToDxf } from "@/cad/sketch";
 import { emptyDoc, uid, type AsmComponent, type BuildResult, type CadDoc, type DrawingDoc, type ExportFormat, type Feature, type FeatureType, type Mate, type MateRef, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "@/cad/types";
+import { attachAgentState, withHeader } from "@/cad/engine/agent-state";
+import { agentPolicyInfo, jobStartLine } from "@/cad/agent-entry";
 import { AGENT_API_VERSION, AGENT_COMMANDS, parseAgentText } from "@/cad/agent";
 import { histStep } from "@/cad/agent-edit";
 import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/history-outputs";
@@ -1026,10 +1028,12 @@ export function CadApp() {
           mediaIntoRun(r, m, MEDIA_WAIT_S, ws.present().name);
           if (!m) break; // nedoběhl / zrušeno – další export by čekal zbytečně
         }
+        // hlavička stavu v každé odpovědi (vlna 25 – engine/agent-state.ts): řádky J / P / ? za textem, JSON pole `agent`
+        if (!r.agent) attachAgentState(r, ws.present());
         // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-browser.ts) – JSON v poli autoReport, text na konci protokolu
         const autoLines = await browserAutoReport(r, text, opts.source === "console" ? "console" : "api");
         const tail = autoLines.length && protocol !== "json" ? `\n${autoLines.join("\n")}` : "";
-        return { text: (protocol !== "console" ? formatRun(r, opts) : formatConsole(r)) + tail, cancelled, ...(opts.source === "console" ? { report: r } : {}) };
+        return { text: (protocol !== "console" ? formatRun(r, opts) : withHeader(formatConsole(r), r.agent!)) + tail, cancelled, ...(opts.source === "console" ? { report: r } : {}) };
       },
     });
   };
@@ -1230,6 +1234,8 @@ export function CadApp() {
       lang: getLang(),
       missing: () => missingKeys(),
       guide: () => AGENT_GUIDE,
+      policy: agentPolicyInfo(getLang()),
+      start: (kind, title, o) => runAgentRef.current(jobStartLine(getLang(), kind, title), checkRunOptions(o)),
       commands: () => AGENT_COMMANDS.map((c) => c.cmd),
       run: async (text, o) => runAgentRef.current(text, checkRunOptions(o)), // volby se kontrolují – překlep / budget mimo rozsah = chyba, ne tichý text konzole
       getDocument: () => JSON.parse(JSON.stringify(histRef.current.present)) as CadDoc,

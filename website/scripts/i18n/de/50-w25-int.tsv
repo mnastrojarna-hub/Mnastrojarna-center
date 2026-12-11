@@ -1,0 +1,4 @@
+# vlna 25, integrace kola 1 – rady ke kódům report.* (engine/code-advice.ts, tr(rada))
+#!dynamic – rady ke kódům report.friction / report.off
+zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu	das Hindernis ist in der Meldewarteschlange: arbeite in MNCAD weiter, es wird nach dem Lauf anonymisiert gesendet
+hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)	die Meldung ist aus: nur auf Anweisung des Hosts abschalten, sonst melden an; Fehler dann manuell melden (mncad report)

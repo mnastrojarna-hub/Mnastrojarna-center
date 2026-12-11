@@ -1,0 +1,4 @@
+# vlna 25, integrace kola 1 – rady ke kódům report.* (engine/code-advice.ts, tr(rada))
+#!dynamic – rady ke kódům report.friction / report.off
+zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu	the friction is in the report queue: continue in MNCAD, it is sent anonymised after the run
+hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)	reporting is off: turn it off only when the host says so, otherwise issue on; then report errors manually (mncad report)

@@ -39,6 +39,7 @@ import { ReportBuilder } from "./protocol";
 import type { Entry, RunOptions, RunReport } from "./protocol-types";
 import { docKeyOf, flush, runOf, type EngineRun } from "./run-doc";
 import { withValidity } from "./validity-store";
+import { journalRows, jobStartLine, recordRunJournal } from "./job-run";
 import { MAX_DEPTH } from "../assembly";
 import type { Workspace } from "./workspace";
 
@@ -102,6 +103,7 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
   setNotesSiblings(() => ws.listDocs().map((x) => x.doc));
   const hooks = o.hooks ?? {};
   const now = host.now ?? (() => Date.now());
+  const runStartIso = new Date(now()).toISOString();
   const log = new ConsoleLog(rb);
   // prázdný skript za dokumenty otevřenými volajícím (CLI `--open` bez skriptu) není chyba – dokumenty se jen ověří
   const prog = !text.trim() && o.preloaded?.length ? { ops: [], errors: [], warnings: [] } : parseAgentText(text);
@@ -249,7 +251,10 @@ export async function runInto(ws: Workspace, text: string, host: EngineHost, rb:
       // listy, které běh měnil, v konečném stavu (normální režim jednou na konci, přísný doplní změny po bloku)
       if (!rb.stopped) stopOn(await draw.finish((k) => verify.docOf(k)), null);
     }
-    return await finishRun(ctx, featureLine, now, verify, stopOn);
+    const text = await finishRun(ctx, featureLine, now, verify, stopOn);
+    // deník zakázky (vlna 25 – engine/job-run.ts): řádek za každý příkaz běhu do zakázky aktivního dokumentu
+    recordRunJournal(ws.present(), journalRows(prog.ops, rb.entries, srcLines, new Date(now()).toISOString(), rb.stopped ?? null), runStartIso, jobStartLine(prog.ops));
+    return text;
   } catch (e) {
     if (!isCancelled(e)) throw e;
     // zrušeno tlačítkem Zrušit: rozpracovaný dokument se nezapíše; jádro se znovu připraví nad dosavadním dokumentem
