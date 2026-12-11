@@ -16,6 +16,8 @@ export type HubBladeOpts = {
   depth?: number;
   /** přímkové šablonování */
   ruled?: boolean;
+  /** vzdálenost druhého průřezu od prvního (mm) – velmi blízké, tvarem odlišné profily u kořene */
+  firstGap?: number;
   /** kruhové pole lopatek kolem osy Z (počet kusů včetně první; 0/1 = bez pole) */
   blades?: number;
 };
@@ -50,12 +52,13 @@ export function hubProfile(arcs = 8): SketchEntity[] {
 }
 
 /** poloměry průřezů: hustěji u náboje, poslední těsně pod okrajem */
-export function sectionRadii(count: number): number[] {
+export function sectionRadii(count: number, firstGap?: number): number[] {
   const out: number[] = [];
   for (let i = 0; i < count; i++) {
     const t = i / (count - 1);
     out.push(63.5 + (212.96 - 63.5) * (0.35 * t + 0.65 * t * t));
   }
+  if (firstGap && count > 3) out.splice(1, 1, 63.5 + firstGap);
   return out;
 }
 
@@ -90,7 +93,7 @@ export function hubBladeDoc(o: HubBladeOpts = {}): CadDoc {
     { id: "hub", name: "Náboj", type: "revolve", sketchId: "hubsk", angle: 360, axis: "y", axisDef: { kind: "global", axis: "Z" }, mode: "new" },
   ];
   const ids: string[] = [];
-  sectionRadii(count).forEach((r, i) => {
+  sectionRadii(count, o.firstGap).forEach((r, i) => {
     const q = sectionQuad(r, depth);
     const id = `sec${String(i + 1).padStart(2, "0")}`;
     ids.push(id);

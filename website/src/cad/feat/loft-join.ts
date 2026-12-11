@@ -169,12 +169,21 @@ export function checkUnion(body: Shape, tools: Shape[], result: Shape, vBody = p
 export type JoinAttempt = { how: string; verdict: UnionVerdict | null; error?: string };
 export type JoinResult = { shape: Shape; how: string; method: number; verdict: UnionVerdict; attempts: JoinAttempt[] } | { shape: null; attempts: JoinAttempt[]; best: { shape: Shape | null; verdict: UnionVerdict | null } };
 
+/** postup sjednocení: popis + výpočet */
+export type JoinMethod = { how: string; run: (body: Shape, tools: Shape[]) => Shape };
 /** postupy sjednocení v pořadí zkoušení */
-const METHODS: { how: string; run: (body: Shape, tools: Shape[]) => Shape }[] = [
+const DEFAULT_METHODS: JoinMethod[] = [
   { how: "sjednocení", run: (b, t) => (t.length === 1 ? b.fuse(t[0]) : fuseAll(b, t)) },
   { how: "sjednocení bez slití ploch", run: (b, t) => booleanOnce("Fuse", b, t, 0) },
   { how: "sjednocení s tolerancí", run: (b, t) => booleanOnce("Fuse", b, t, Math.max(baseFuzzy(sizeOf(b)), 1e-5)) },
 ];
+let METHODS: JoinMethod[] = DEFAULT_METHODS;
+/** Jen pro testy: náhradní postupy sjednocení (`null` = výchozí). Vrací předchozí. */
+export function setJoinMethods(ms: JoinMethod[] | null): JoinMethod[] {
+  const before = METHODS;
+  METHODS = ms ?? DEFAULT_METHODS;
+  return before;
+}
 
 /**
  * Ověřené sjednocení tělesa s nástroji: první kandidát, který projde `checkUnion`. Selže-li vše, vrátí pokusy a nejlepší
