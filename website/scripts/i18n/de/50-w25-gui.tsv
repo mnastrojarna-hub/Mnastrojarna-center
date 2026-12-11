@@ -17,5 +17,6 @@ zadání uživatele doslova do deníku zakázky (A21), hned po zakázka začít;
 zadání v deníku zakázky	Vorgabe im Auftragsjournal
 Zadání: nezapsáno – rozměry nelze porovnat (A21)	Vorgabe: nicht erfasst – Maße nicht vergleichbar (A21)
 zadání: text zadání patří do uvozovek, doslova jak ho napsal uživatel – zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"	vorgabe: der Vorgabetext gehört in Anführungszeichen, wörtlich wie der Benutzer ihn schrieb – vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
+#!dynamic – text kódu handover.unsourced (engine/codes.ts, tr(def.key)) a rada ke kódu (engine/code-advice.ts, tr(rada))
 předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání "…" do deníku zakázky), nikdy HOTOVO	Übergabe ZU BESTÄTIGEN (A21): {0} – ein Maß ohne Quelle / vom Agenten ergänzt bestätigt der Benutzer (vorgabe "…" ins Auftragsjournal), nie FERTIG
 rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání "…"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem	ein Maß, das weder in der Vorlage noch in der Vorgabe steht, nicht stillschweigend ergänzen: schreibe die Vorgabe des Benutzers wörtlich (vorgabe "…"), frage nach dem fehlenden Maß (R23) oder korrigiere das Modell; übergib ZU BESTÄTIGEN mit der Liste

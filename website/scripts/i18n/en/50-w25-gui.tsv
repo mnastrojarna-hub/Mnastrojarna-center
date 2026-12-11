@@ -17,5 +17,6 @@ zadání uživatele doslova do deníku zakázky (A21), hned po zakázka začít;
 zadání v deníku zakázky	brief in the job journal
 Zadání: nezapsáno – rozměry nelze porovnat (A21)	Brief: not recorded – dimensions cannot be compared (A21)
 zadání: text zadání patří do uvozovek, doslova jak ho napsal uživatel – zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"	brief: the brief text goes in quotes, verbatim as the user wrote it – brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+#!dynamic – text kódu handover.unsourced (engine/codes.ts, tr(def.key)) a rada ke kódu (engine/code-advice.ts, tr(rada))
 předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání "…" do deníku zakázky), nikdy HOTOVO	handover TO CONFIRM (A21): {0} – a dimension without a source / added by the agent is confirmed by the user (brief "…" into the job journal), never DONE
 rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání "…"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem	do not fill in a dimension that is neither in the original nor in the brief silently: write the user's brief verbatim (brief "…"), ask for the missing dimension (R23), or fix the model; hand over TO CONFIRM with the list
