@@ -706,6 +706,8 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
 export const outOp: OpHandler<"out"> = async (op, ctx) => {
   const e = emitter(ctx);
   const cmd = op.cmd;
+  // doklad původu (vlna 25, A10): dokument se zakázkou se před výstupem přehraje, výstup pak nese štítek podle skutečnosti
+  if (cmd.kind === "export" || cmd.kind === "drawing" || cmd.kind === "share") await (await import("../provenance-replay")).ensureForOutput(ctx);
   switch (cmd.kind) {
     // exporty · výstupy [zastaralé] · přepočítat vše (vlna 22, bod 20 – engine/outputs-ops.ts)
     case "exports":

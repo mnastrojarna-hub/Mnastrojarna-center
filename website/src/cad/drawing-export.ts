@@ -295,8 +295,9 @@ export async function exportDrawing(doc: CadDoc, format: DrawingExportFormat, op
   const base = drawingBase(meta.name || doc.name, doc, sheet0 ? drawingKey(sheet0) : "");
   // výstupní brána (R19–R21): otevřené body → razítko „PRACOVNÍ“ → zápis → zpětné čtení a porovnání s listem (rozdíl = ✗)
   const { gateOutput } = await import("./drawing-outgate");
+  const origin = (await import("./engine/provenance-replay")).exportOriginFor(doc);
   const fo = { base, title: meta.name, dwgVersion: opts.dwgVersion, bom: meta.bom, width: opts.width, modelRev: meta.modelRev, rev: meta.revision || undefined };
-  const { file: f, gate } = await gateOutput(sheets, format, (ss) => drawingFileSheets(ss as SheetOut[], format, fo), { agent: true, extra: [...generalTolWarnings(doc, sheets), ...(await docOpenPoints(doc, { compute, ...(extras ? { extras } : {}) })), ...(opts.open ?? [])], ...(meta.bom ? { bomRows: meta.bom.length } : {}) });
+  const { file: f, gate } = await gateOutput(sheets, format, (ss) => drawingFileSheets(ss as SheetOut[], format, fo), { agent: true, extra: [...generalTolWarnings(doc, sheets), ...(await docOpenPoints(doc, { compute, ...(extras ? { extras } : {}) })), ...(opts.open ?? [])], ...(meta.bom ? { bomRows: meta.bom.length } : {}), ...(origin ? { origin } : {}) });
   const multi = sheets.length > 1;
   const lost = sheets.reduce((n, x) => n + x.lost, 0);
   const warnings = [...sheets.flatMap((x) => x.warnings.map((w) => (multi ? `${x.name}: ${w}` : w))), ...(lost ? [tr("Kóty a poznámky bez geometrie: {0}", lost)] : []), ...generalTolWarnings(doc, sheets)];

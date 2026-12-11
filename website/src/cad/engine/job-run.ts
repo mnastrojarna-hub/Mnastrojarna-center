@@ -12,7 +12,8 @@ const RANK: Record<JobResult, number> = { ok: 0, note: 1, warn: 2, error: 3, sto
 
 /** řádky deníku z operací a záznamů běhu (řádek za každý řádek skriptu s příkazem, vzestupně) */
 export function journalRows(ops: readonly AgentOp[], entries: readonly Entry[], srcLines: readonly string[], at: string, stopped?: { line: number | null } | null): JobLogEntry[] {
-  const lines = [...new Set(ops.map((o) => o.line))].sort((a, b) => a - b);
+  // navazující řádky `2d …` jsou jedna operace (`lines` – TXT-04), v deníku ale každý svůj řádek (doklad původu je přehraje)
+  const lines = [...new Set(ops.flatMap((o) => [o.line, ...("lines" in o && Array.isArray(o.lines) ? (o.lines as unknown[]).filter((x): x is number => typeof x === "number") : [])]))].sort((a, b) => a - b);
   return lines.map((line) => {
     let result: JobResult = "ok";
     const codes = new Set<string>();

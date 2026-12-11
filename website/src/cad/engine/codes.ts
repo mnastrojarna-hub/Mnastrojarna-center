@@ -287,6 +287,10 @@ export const CODES = [
   // zakázka agenta (vlna 25, kap. 4a.1 – cad/job.ts, engine/ops/job.ts)
   { code: "job.active", level: "error", key: "zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec" },
   { code: "job.none", level: "warn", key: "dokument nemá zakázku – zakázka začít model|výkres|sestava|překreslení \"název\"" },
+  // doklad původu (vlna 25, kap. 4a.3 – cad/provenance.ts, engine/provenance-replay.ts)
+  { code: "origin.imported", level: "warn", key: "původ S IMPORTEM – výstup nikdy nedostane štítek NATIVNÍ: {0}" },
+  { code: "origin.unverified", level: "warn", key: "původ NEOVĚŘENO: {0}" },
+  { code: "origin.mismatch", level: "error", key: "doklad původu nesedí – výstup neodpovídá přehranému deníku: {0}" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },

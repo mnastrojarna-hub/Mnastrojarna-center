@@ -459,13 +459,15 @@ export async function documentDrawingFile(env: DrawEnv, d: CadDoc, format: OutDr
   const { gateOutput } = await import("../drawing-outgate");
   const gs = sheets.map((s, i) => ({ out: s.out, name: s.label, warnings: s.warnings, lost: s.lost, i }));
   const extra = [...(miss ? [miss] : []), ...(await docExtraOpen(env, d)), ...open];
+  // štítek původu (vlna 25, 4a.3 – engine/provenance-replay.ts): jen dokument se zakázkou nebo importem
+  const origin = (await import("./provenance-replay")).exportOriginFor(d);
   if (format === "pdf") {
     const fonts = await hostPdfFonts(env.fonts);
-    const { file, gate } = await gateOutput(gs, format, async (ss) => ({ data: await drawingsToPdf(ss.map((x, i) => ({ out: x.out, rev: sheets[i].rev })), fonts, d.name, modelId(d).rev) }), { agent: true, extra, ...(fonts ? { fonts } : {}) });
+    const { file, gate } = await gateOutput(gs, format, async (ss) => ({ data: await drawingsToPdf(ss.map((x, i) => ({ out: x.out, rev: sheets[i].rev })), fonts, d.name, modelId(d).rev) }), { agent: true, extra, ...(fonts ? { fonts } : {}), ...(origin ? { origin } : {}) });
     return { name: `${base}.pdf`, mime: OUT_MIME.pdf, data: file.data, format, sheets: sheets.length, warnings, gate };
   }
   const { drawingFileSheets } = await import("../drawing-export");
-  const { file: f, gate } = await gateOutput(gs, format, (ss) => drawingFileSheets([...ss], format, { base, title: d.name, modelRev: modelId(d).rev }), { agent: true, extra });
+  const { file: f, gate } = await gateOutput(gs, format, (ss) => drawingFileSheets([...ss], format, { base, title: d.name, modelRev: modelId(d).rev }), { agent: true, extra, ...(origin ? { origin } : {}) });
   // název jako u PDF (`Deska_vykresy.pdf`): jeden list `<základ>.<přípona>`, víc listů `<základ>_<formát>.zip`
   // (drawingFileSheets by k základu přidal „_vykres…“ – „Deska_vykresy_vykres.dxf“)
   const name = f.files ? `${base}_${format}.zip` : `${base}${f.name.slice(f.name.lastIndexOf("."))}`;
@@ -693,9 +695,10 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
   const { gateOutput, gateEntries } = await import("../drawing-outgate");
   // otevřené body dokumentu (kolo 4, R21): materiál jiné třídy, neověřená předloha (R12) – stav výstupu „pracovní“
   const docOpen = await docExtraOpen(env, d);
+  const origin = (await import("./provenance-replay")).exportOriginFor(d);
   const gated = async <F extends { data: Uint8Array }>(gs: GateIn[], w: (ss: readonly GateIn[]) => Promise<F>): Promise<{ file: F; gate: OutGateT } | null> => {
     try {
-      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, extra: docOpen, ...(fonts ? { fonts } : {}) });
+      const r = await gateOutput(gs, fmt, (ss) => w(ss as GateIn[]), { agent: true, extra: docOpen, ...(fonts ? { fonts } : {}), ...(origin ? { origin } : {}) });
       for (const n of gateEntries(r.gate)) note(n);
       return r;
     } catch (e) {

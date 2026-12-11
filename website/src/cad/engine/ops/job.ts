@@ -29,6 +29,8 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
     sayKv(ctx, kv([["job", job.id], ["kind", job.kind], ["title", job.title], ["rules", rulesStamp().split(" ")[1]], ["docs", job.docs], ["chapters", chapters.length]]), ...texts);
     return;
   }
+  // doklad původu (vlna 25, kap. 4a.3): zakázka ověřit ["výstup"] ["deník"] · zakázka deník ["soubor"] – engine/provenance-op.ts
+  if (op.cmd.op === "verify" || op.cmd.op === "journal") return (await import("../provenance-op")).provenanceOp(op.cmd, ctx);
   const any = jobOf(r.doc);
   if (!any) throw new CodedError("job.none");
   if (op.cmd.op === "end") {

@@ -1,0 +1,352 @@
+/**
+ * Doklad původu výstupu (vlna 25, kap. 4a.3 plánu – A10): deník nativních příkazů zakázky (`CadDoc.job.journal`, cad/job.ts)
+ * je SKRIPT, který MNCAD přehraje v čisté relaci (engine/provenance-replay.ts) a porovná geometrii (objem, plochy, obálka,
+ * počty ploch / hran / těles, otisk) a kóty výkresu. Výstup (STEP, PDF, DXF, sdílený odkaz) pak nese jeden ze tří štítků:
+ *
+ *   NATIVNÍ – ověřeno přehráním · S IMPORTEM (importy vyjmenované) · NEOVĚŘENO
+ *
+ * Tento modul je čistý (bez jádra a Reactu): skript z deníku, importy, otisky, verdikt a texty štítku. Výsledek přehrání se
+ * NEUKLÁDÁ do dokumentu (soubor z disku by si ho mohl vymyslet) – drží ho jen tato relace (`rememberProof`), klíčem je
+ * zakázka + otisk deníku + revize modelu. Dokument otevřený ze souboru tedy NATIVNÍ dostane až po vlastním přehrání.
+ *
+ * Pravidla, která nejdou obejít:
+ *  - kterýkoli prvek `import` v dokumentu (STEP / BREP / STL / IGES …, i z GUI) nebo řádek deníku, který do modelu vnáší
+ *    soubor (otevřít "…", skica import "…", podklad převést …), = S IMPORTEM; NATIVNÍ nikdy;
+ *  - deník neúplný (nad limit řádků), bez zakázky, nebo přehrání nedá stejnou geometrii / kóty = NEOVĚŘENO;
+ *  - NATIVNÍ jen po přehrání v této relaci, jehož výsledek odpovídá nynější revizi modelu a nynějšímu deníku.
+ */
+import { parseAgentText, type AgentOp } from "./agent";
+import { fnv8 } from "./agent-strict-policy";
+import { tr } from "./i18n";
+import { jobOf, type CadJob, type JobLogEntry } from "./job";
+import type { CadDoc, Feature } from "./types";
+
+export type OriginKind = "native" | "imported" | "undetermined";
+
+/** otisk geometrie dílu: objem, povrch, obálka, počty (zaokrouhleno – stejné číslo v prohlížeči i v CLI) */
+export type GeoPrint = { V: number; A: number; bbox: [number, number, number, number, number, number]; faces: number; edges: number; solids: number };
+
+/** výsledek přehrání deníku (engine/provenance-replay.ts) */
+export type Proof = {
+  ok: boolean;
+  /** zakázka a otisk deníku, ze kterého se přehrávalo */
+  job: string;
+  journal: string;
+  /** revize modelu, pro kterou přehrání platí (`r·…`) */
+  rev: string;
+  /** otisk geometrie originálu a přehrání; otisk kót výkresu (null = dokument nemá list) */
+  geo: string | null;
+  replayGeo: string | null;
+  dims: string | null;
+  replayDims: string | null;
+  /** počet přehraných řádků a běhů */
+  lines: number;
+  runs: number;
+  /** proč ne NATIVNÍ (prázdné u ok) */
+  reasons: string[];
+  at: string;
+};
+
+/** štítek pro výstup a protokol */
+export type Origin = {
+  kind: OriginKind;
+  /** importy (soubory a prvky), u S IMPORTEM vždy aspoň jeden */
+  imports: string[];
+  job: string | null;
+  journal: string | null;
+  /** počet přehrávaných řádků deníku, ke kterým štítek patří */
+  lines: number;
+  rev: string | null;
+  geo: string | null;
+  dims: string | null;
+  /** proč není NATIVNÍ (u undetermined) */
+  reasons: string[];
+};
+
+/* ───────────────────────── deník → skript ───────────────────────── */
+
+/** druhy operací, které geometrii nemění a při přehrání se vynechají (výstupy, výpisy, kontroly, předloha, zakázka) */
+const SKIP_KINDS = new Set<AgentOp["k"]>(["job", "out", "issue", "info", "status", "measure", "check", "compare", "clash", "reference", "strict", "view"]);
+
+/** přípony souborů, které do modelu nebo listu vnášejí cizí geometrii */
+const IMPORT_EXT = /\.(step|stp|brep|brp|stl|iges|igs|obj|3mf|gltf|glb|wrl|vrml|dxf|dwg|pdf|svg|png|jpe?g|mncad|json)\b/i;
+/** názvy souborů v uvozovkách na řádku */
+const quoted = (line: string): string[] => [...line.matchAll(/"([^"]+)"|„([^“]+)“/g)].map((m) => (m[1] ?? m[2]).trim());
+
+/** importy řádku deníku: soubory v uvozovkách s geometrickou příponou; převod podkladu skici na entity */
+export function lineImports(cmd: string): string[] {
+  const files = quoted(cmd).filter((f) => IMPORT_EXT.test(f));
+  if (/^(podklad|underlay|unterlage)\s+(převést|prevest|convert|umwandeln)\b/i.test(cmd.trim())) files.push(tr("podklad skici převedený na entity"));
+  return files;
+}
+
+/** celý text řádku deníku (deník zkracuje dlouhé příkazy pro výpis, plný text nese `src`) */
+export const entryText = (e: JobLogEntry): string => e.src ?? e.cmd;
+
+export type ReplayRun = { at: string; lines: string[] };
+
+/** druhy operací řádku (neznámý / chybný řádek = prázdné pole) */
+function opKinds(line: string): AgentOp["k"][] {
+  try {
+    return parseAgentText(line).ops.map((o) => o.k);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Skript přehrání z deníku: běhy v pořadí (řádky jednoho běhu mají týž čas `at`), jen řádky s výsledkem ok / note / warn
+ * (✗ a STOP model nezměnily), bez výstupů, výpisů, kontrol a zakázky. Importy deníku se vyjmenují zvlášť.
+ */
+export function replayScript(journal: readonly JobLogEntry[]): { runs: ReplayRun[]; imports: string[]; lines: number } {
+  const runs: ReplayRun[] = [];
+  const imports: string[] = [];
+  let lines = 0;
+  for (const e of journal) {
+    if (e.result === "error" || e.result === "stop") continue;
+    const text = entryText(e).trim();
+    if (!text) continue;
+    const kinds = opKinds(text);
+    if (kinds.length && kinds.every((k) => SKIP_KINDS.has(k))) continue;
+    if (kinds.includes("open")) imports.push(...(quoted(text).length ? quoted(text) : [text]));
+    else imports.push(...lineImports(text));
+    const last = runs[runs.length - 1];
+    if (last && last.at === e.at) last.lines.push(text);
+    else runs.push({ at: e.at, lines: [text] });
+    lines++;
+  }
+  return { runs, imports: [...new Set(imports)], lines };
+}
+
+/** prvních `n` přehrávaných řádků (výstup vznikl uprostřed historie – štítek nese počet řádků deníku v tu chvíli) */
+export function truncateRuns(runs: readonly ReplayRun[], n: number): ReplayRun[] {
+  const out: ReplayRun[] = [];
+  let left = n;
+  for (const r of runs) {
+    if (left <= 0) break;
+    out.push({ at: r.at, lines: r.lines.slice(0, left) });
+    left -= r.lines.length;
+  }
+  return out;
+}
+
+/** otisk běhů skriptu (řádky a hranice běhů) */
+export const runsFingerprint = (id: string, runs: readonly ReplayRun[]): string => fnv8(`${id}\n${runs.map((r) => r.lines.join("\n")).join("\n--\n")}`);
+
+/**
+ * otisk deníku (jen řádky, které se přehrávají, a hranice běhů) – změna historie = jiný otisk; `upto` = jen prvních N
+ * přehrávaných řádků (stav v okamžiku exportu)
+ */
+export function journalFingerprint(job: Pick<CadJob, "id" | "journal">, upto?: number): string {
+  const s = replayScript(job.journal);
+  return runsFingerprint(job.id, upto === undefined ? s.runs : truncateRuns(s.runs, upto));
+}
+
+/** text deníku jako soubor skriptu (`zakázka deník`, vstup `mncad overit`): komentáře s hlavičkou, běhy oddělené řádkem `# běh` */
+export function journalText(job: CadJob): string {
+  const s = replayScript(job.journal);
+  const head = [`# MNCAD deník zakázky ${job.id} (${job.kind}${job.title ? `, ${job.title}` : ""})`, `# otisk deníku ${journalFingerprint(job)} · řádků ${s.lines} · běhů ${s.runs.length}${job.dropped ? ` · VYPUŠTĚNO ${job.dropped}` : ""}`, `# importy: ${s.imports.length ? s.imports.join(", ") : "-"}`];
+  return [...head, ...s.runs.flatMap((r) => [`# běh ${r.at}`, ...r.lines])].join("\n") + "\n";
+}
+
+/** deník ze souboru skriptu (`journalText` nebo prostý skript): běhy podle řádků `# běh` */
+export function parseJournalText(text: string): { runs: ReplayRun[]; imports: string[]; lines: number; id: string | null; dropped: boolean } {
+  const runs: ReplayRun[] = [];
+  let cur: ReplayRun | null = null;
+  let id: string | null = null;
+  let dropped = false;
+  const imports: string[] = [];
+  let lines = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const l = raw.trim();
+    if (!l) continue;
+    const head = /^# MNCAD deník zakázky (\S+)/.exec(l);
+    if (head) id = head[1];
+    if (/^# otisk deníku .*VYPUŠTĚNO/.test(l)) dropped = true;
+    const run = /^# běh (\S+)/.exec(l);
+    if (run) {
+      cur = { at: run[1], lines: [] };
+      runs.push(cur);
+      continue;
+    }
+    if (l.startsWith("#") || l.startsWith("//")) continue;
+    const kinds = opKinds(l);
+    if (kinds.length && kinds.every((k) => SKIP_KINDS.has(k))) continue;
+    if (kinds.includes("open")) imports.push(...(quoted(l).length ? quoted(l) : [l]));
+    else imports.push(...lineImports(l));
+    if (!cur) {
+      cur = { at: "-", lines: [] };
+      runs.push(cur);
+    }
+    cur.lines.push(l);
+    lines++;
+  }
+  return { runs: runs.filter((r) => r.lines.length), imports: [...new Set(imports)], lines, id, dropped };
+}
+
+/* ───────────────────────── importy v dokumentu ───────────────────────── */
+
+const featureImports = (fs: readonly Feature[] | undefined): string[] => (fs ?? []).filter((f) => f.type === "import").map((f) => (f as Extract<Feature, { type: "import" }>).fileName || tr("importované těleso"));
+
+/** importy v dokumentu (prvky `import` dílu i dílů komponent sestavy) – bez ohledu na to, jak se tam dostaly */
+export function docImports(doc: CadDoc | null | undefined, depth = 0): string[] {
+  if (!doc || depth > 8) return [];
+  const own = featureImports(doc.features);
+  for (const c of doc.components ?? []) if (c.source.kind === "part") own.push(...docImports(c.source.doc, depth + 1));
+  return [...new Set(own)];
+}
+
+/* ───────────────────────── otisky ───────────────────────── */
+
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+
+export function geoPrint(m: { volume: number; area: number; bbox: [readonly number[], readonly number[]] | number[][]; faces: number; edges: number; solids?: number }): GeoPrint {
+  const [a, b] = m.bbox as number[][];
+  return { V: Math.round(m.volume * 100) / 100, A: Math.round(m.area * 100) / 100, bbox: [r3(a[0]), r3(a[1]), r3(a[2]), r3(b[0]), r3(b[1]), r3(b[2])], faces: m.faces, edges: m.edges, solids: m.solids ?? 1 };
+}
+
+export const geoFingerprint = (g: GeoPrint): string => fnv8(`V=${g.V};A=${g.A};bb=${g.bbox.join(",")};f=${g.faces};e=${g.edges};s=${g.solids}`);
+
+/** rozdíly dvou otisků geometrie (prázdné = shoda); objem a povrch relativně 1e-6, obálka 0,001 mm, počty přesně */
+export function geoDiff(a: GeoPrint, b: GeoPrint): string[] {
+  const out: string[] = [];
+  const rel = (x: number, y: number) => Math.abs(x - y) <= 1e-6 * Math.max(1, Math.abs(x), Math.abs(y)) + 0.01;
+  if (!rel(a.V, b.V)) out.push(tr("objem {0} × {1} mm³", a.V, b.V));
+  if (!rel(a.A, b.A)) out.push(tr("povrch {0} × {1} mm²", a.A, b.A));
+  if (a.bbox.some((v, i) => Math.abs(v - b.bbox[i]) > 0.001)) out.push(tr("obálka {0} × {1}", a.bbox.join(","), b.bbox.join(",")));
+  if (a.faces !== b.faces) out.push(tr("ploch {0} × {1}", a.faces, b.faces));
+  if (a.edges !== b.edges) out.push(tr("hran {0} × {1}", a.edges, b.edges));
+  if (a.solids !== b.solids) out.push(tr("těles {0} × {1}", a.solids, b.solids));
+  return out;
+}
+
+/** otisk kót listu: texty vrstvy kót se zaokrouhlenou polohou (0,1 mm), seřazené */
+export function dimsFingerprint(texts: readonly { s: string; x: number; y: number; layer?: string }[]): { fp: string; n: number; list: string[] } {
+  const list = texts.filter((t) => t.layer === "dim").map((t) => `${t.s}@${Math.round(t.x * 10) / 10},${Math.round(t.y * 10) / 10}`).sort();
+  return { fp: fnv8(list.join("|")), n: list.length, list };
+}
+
+/* ───────────────────────── výsledky přehrání v relaci ───────────────────────── */
+
+const proofs = new Map<string, Proof>();
+const proofKey = (job: string, journal: string, rev: string) => `${job}|${journal}|${rev}`;
+
+/** výsledek přehrání patří jen této relaci (nikdy do souboru) */
+export function rememberProof(p: Proof): void {
+  proofs.set(proofKey(p.job, p.journal, p.rev), p);
+  if (proofs.size > 200) proofs.delete(proofs.keys().next().value as string);
+}
+export const proofFor = (job: string, journal: string, rev: string): Proof | null => proofs.get(proofKey(job, journal, rev)) ?? null;
+/** jen pro testy */
+export const clearProofs = (): void => proofs.clear();
+
+/* ───────────────────────── verdikt ───────────────────────── */
+
+/**
+ * Původ dokumentu. `rev` = nynější revize modelu (engine/result-key.ts `modelRev` – volající ji spočítá, ať tento modul
+ * nepotřebuje jádro). Import kdekoli = imported; jinak native jen s přehráním této relace pro tutéž revizi a deník.
+ */
+export function originOf(doc: CadDoc | null | undefined, rev: string | null): Origin {
+  const job = jobOf(doc);
+  const imports = [...new Set([...docImports(doc), ...(job ? replayScript(job.journal).imports : [])])];
+  const journal = job ? journalFingerprint(job) : null;
+  const base = { imports, job: job?.id ?? null, journal, lines: job ? replayScript(job.journal).lines : 0, rev, geo: null as string | null, dims: null as string | null };
+  if (imports.length) return { kind: "imported", ...base, reasons: [] };
+  const reasons: string[] = [];
+  if (!job) reasons.push(tr("dokument nemá zakázku (zakázka začít) – není deník k přehrání"));
+  else if (job.dropped) reasons.push(tr("deník je neúplný – {0} nejstarších řádků vypuštěno nad limit", job.dropped));
+  const p = job && journal && rev ? proofFor(job.id, journal, rev) : null;
+  if (job && !job.dropped) {
+    if (!p) reasons.push(tr("deník ještě nebyl přehrán pro revizi {0} – zakázka ověřit", rev ?? "-"));
+    else if (!p.ok) reasons.push(...p.reasons);
+  }
+  if (!reasons.length && p?.ok) return { kind: "native", ...base, geo: p.geo, dims: p.dims, reasons: [] };
+  return { kind: "undetermined", ...base, ...(p ? { geo: p.geo, dims: p.dims } : {}), reasons };
+}
+
+/* ───────────────────────── štítek ───────────────────────── */
+
+/** štítek pro člověka (jazyk rozhraní) */
+export function originLabel(o: Pick<Origin, "kind" | "imports">): string {
+  if (o.kind === "native") return tr("NATIVNÍ – ověřeno přehráním");
+  if (o.kind === "imported") return tr("S IMPORTEM: {0}", o.imports.join(", "));
+  return tr("NEOVĚŘENO");
+}
+
+/** strojová část štítku (ASCII – hlavička STEP, komentář DXF, protokol): `origin=native job=… journal=… geo=… rev=… imports=…` */
+export function originMachine(o: Origin): string {
+  const ascii = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x21-\x7e]/g, "_");
+  return `origin=${o.kind} job=${o.job ?? "-"} journal=${o.journal ?? "-"} n=${o.lines} geo=${o.geo ?? "-"} dims=${o.dims ?? "-"} rev=${(o.rev ?? "-").replace("·", ".")} imports=${o.imports.length ? o.imports.map(ascii).join(";") : "-"}`;
+}
+
+/**
+ * text štítku na listu PDF / DXF (razítko původu): štítek v jazyce rozhraní a strojová značka
+ * `[N|I|U:<zakázka>:<otisk deníku>:<řádků deníku>:<otisk geometrie>]` (čte ji `parseSheetStamp` – zpětné čtení PDF / DXF)
+ */
+export const originStampText = (o: Origin): string => `${tr("Původ MNCAD")}: ${originLabel(o)} [${o.kind === "native" ? "N" : o.kind === "imported" ? "I" : "U"}:${o.job ?? "-"}:${o.journal ?? "-"}:${o.lines}:${o.geo ?? "-"}]`;
+
+/** strojová značka razítka původu z textu listu; null = text razítkem původu není */
+export function parseSheetStamp(text: string): StampInfo | null {
+  const m = /\[([NIU]):(\S+?):([0-9a-f]{8}|-):(\d+):([0-9a-f]{8}|-)\]\s*$/.exec(text);
+  if (!m) return null;
+  const v = (x: string) => (x === "-" ? null : x);
+  return { kind: m[1] === "N" ? "native" : m[1] === "I" ? "imported" : "undetermined", job: v(m[2]), journal: v(m[3]), lines: Number(m[4]), geo: v(m[5]), dims: null, rev: null, imports: [] };
+}
+
+/** ASCII štítek pro hlavičku STEP */
+export const originAscii = (o: Origin): string => (o.kind === "native" ? "NATIVNI - overeno prehranim" : o.kind === "imported" ? "S IMPORTEM" : "NEOVERENO");
+
+export type StampInfo = { kind: OriginKind; job: string | null; journal: string | null; lines: number | null; geo: string | null; dims: string | null; rev: string | null; imports: string[] };
+
+/** rozbor strojové části štítku (`originMachine`) z textu výstupu; null = výstup štítek nemá */
+export function parseOriginMachine(text: string): StampInfo | null {
+  const m = /origin=(native|imported|undetermined) job=(\S+) journal=(\S+) n=(\d+) geo=(\S+) dims=(\S+) rev=(\S+) imports=([^'\s]+)/.exec(text);
+  if (!m) return null;
+  const v = (s: string) => (s === "-" ? null : s);
+  return { kind: m[1] as OriginKind, job: v(m[2]), journal: v(m[3]), lines: Number(m[4]), geo: v(m[5]), dims: v(m[6]), rev: v(m[7])?.replace(".", "·") ?? null, imports: m[8] === "-" ? [] : m[8].split(";") };
+}
+
+/* ───────────────────────── STEP a DXF ───────────────────────── */
+
+const latin1 = (b: Uint8Array, n = b.length) => {
+  let s = "";
+  for (let i = 0; i < Math.min(n, b.length); i += 0x8000) s += String.fromCharCode(...b.subarray(i, Math.min(i + 0x8000, n, b.length)));
+  return s;
+};
+const bytesOf = (s: string) => {
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 0xff;
+  return u;
+};
+
+/**
+ * Štítek původu v hlavičce STEP: další položka seznamu FILE_DESCRIPTION
+ * (`'MNCAD origin: NATIVNI - overeno prehranim; origin=native job=… journal=… geo=… …'`). Už označený soubor se neoznačí
+ * podruhé; soubor bez FILE_DESCRIPTION zůstane beze změny.
+ */
+export function stampStepOrigin(bytes: Uint8Array, o: Origin): Uint8Array {
+  const head = latin1(bytes, 8192);
+  const m = /FILE_DESCRIPTION\s*\(\s*\(((?:'(?:[^']|'')*'\s*,?\s*)*)\)/.exec(head);
+  if (!m || /MNCAD origin:/.test(m[1])) return bytes;
+  const tag = `'MNCAD origin: ${originAscii(o)}; ${originMachine(o).replace(/'/g, "")}'`;
+  const at = m.index + m[0].length - 1;
+  const ins = (m[1].trim() ? "," : "") + tag;
+  const out = new Uint8Array(bytes.length + ins.length);
+  out.set(bytes.subarray(0, at), 0);
+  out.set(bytesOf(ins), at);
+  out.set(bytes.subarray(at), at + ins.length);
+  return out;
+}
+
+/** štítek z hlavičky STEP */
+export const stepOriginOf = (bytes: Uint8Array) => parseOriginMachine(/'MNCAD origin: [^']*'/.exec(latin1(bytes, 16384))?.[0] ?? "");
+
+/** komentář DXF (skupina 999) se strojovým štítkem na začátku souboru; soubor, který komentář už má, se nemění */
+export function stampDxfOrigin(text: string, o: Origin): string {
+  if (/^\s*999\r?\nMNCAD origin/.test(text)) return text;
+  return `999\nMNCAD origin: ${originAscii(o)}; ${originMachine(o)}\n${text}`;
+}
+export const dxfOriginOf = (text: string) => parseOriginMachine(/^999\r?\nMNCAD origin:[^\n]*/m.exec(text.slice(0, 4096))?.[0] ?? "");
+
+/** štítek z textu PDF (razítko původu na listu – řádek „Původ MNCAD“ čte čtečka PDF; strojové pole je v Info Keywords) */
+export const pdfKeywordsOrigin = (keywords: string) => parseOriginMachine(keywords);

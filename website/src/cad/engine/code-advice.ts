@@ -38,6 +38,7 @@ export const CH = {
   limits: "Omezení",
   feedback: "Zpětná vazba a doporučený postup pro agenta",
   job: "Zakázka a hlavička stavu",
+  origin: "Doklad původu – štítek NATIVNÍ",
   report: "Automatické hlášení chyb a zádrhelů",
 } as const;
 export type ChapterKey = keyof typeof CH;
@@ -247,6 +248,9 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "share.stale": A("odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)", "outText"),
   "job.active": A("zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec", "job"),
   "job.none": A("bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení \"název\"", "job"),
+  "origin.imported": A("import cizí geometrie (STEP, DXF, podklad) štítek NATIVNÍ nikdy nedostane: postav díl nativními příkazy MNCADu v zakázce; neumí-li to MNCAD, označ BLOKOVÁNO a nahlas", "origin"),
+  "origin.unverified": A("bez přehrání deníku je výstup NEOVĚŘENO: pracuj v zakázce (zakázka začít), model jen textem MNCADu a před exportem zakázka ověřit", "origin"),
+  "origin.mismatch": A("výstup nevznikl z tohoto deníku (jiná geometrie / kóty, změněný soubor nebo historie): exportuj znovu ze zakázky a ověř zakázka ověřit; nic neupravuj mimo MNCAD", "origin"),
   "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu", "report"),
   "report.off": A("hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)", "report"),
   "report.on": A(INFO, "report"),

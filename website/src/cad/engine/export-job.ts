@@ -140,7 +140,8 @@ export async function runExportJob<T>(doc: CadDoc, format: ExportFormat3d, deps:
   const raw = await modelBytes(deps.kernel, doc, format).catch((e: unknown) => {
     throw convertError(e, doc, format, built);
   });
-  const data = format === "step" ? stampStepRev(raw, rev) : raw;
+  const origin = format === "step" ? (await import("./provenance-replay")).exportOriginFor(doc) : null;
+  const data = format === "step" ? (origin ? (await import("../provenance")).stampStepOrigin(stampStepRev(raw, rev), origin) : stampStepRev(raw, rev)) : raw;
   let check: ExportCheck | undefined;
   if (o.check !== false && verifiable(format)) {
     step("verify");

@@ -26,7 +26,7 @@ export const JOB_KINDS: readonly JobKind[] = ["model", "drawing", "assembly", "r
 export type JobResult = "ok" | "note" | "warn" | "error" | "stop";
 
 /** jeden řádek deníku zakázky: řádek skriptu (null = bez řádku), čas ISO, příkaz (zkrácený), výsledek, kódy hlášek */
-export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[] };
+export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string };
 
 export type CadJob = {
   v: 1;
@@ -46,7 +46,14 @@ export type CadJob = {
   dropped?: number;
 };
 
-export type JobCmd = { op: "start"; kind: JobKind; title?: string } | { op: "status" } | { op: "end" };
+export type JobCmd =
+  | { op: "start"; kind: JobKind; title?: string }
+  | { op: "status" }
+  | { op: "end" }
+  /** doklad původu (vlna 25, kap. 4a.3 – cad/provenance.ts, engine/provenance-replay.ts): přehrát deník v čisté relaci; s výstupem a deníkem ze souborů = `mncad overit` */
+  | { op: "verify"; output?: string; journal?: string }
+  /** deník zakázky jako soubor skriptu (vstup `mncad overit`) */
+  | { op: "journal"; name?: string };
 
 export const JOURNAL_MAX = 500;
 export const JOURNAL_CMD_MAX = 120;
@@ -119,7 +126,7 @@ export const activeJob = (doc: { job?: unknown } | null | undefined): CadJob | n
 
 /** přidá řádky do deníku (na místě; nad JOURNAL_MAX se nejstarší vypustí a započtou do `dropped`) */
 export function appendJournal(job: CadJob, rows: readonly JobLogEntry[]): CadJob {
-  for (const r of rows) job.journal.push({ ...r, cmd: r.cmd.length > JOURNAL_CMD_MAX ? r.cmd.slice(0, JOURNAL_CMD_MAX - 1) + "…" : r.cmd });
+  for (const r of rows) job.journal.push(r.cmd.length > JOURNAL_CMD_MAX ? { ...r, cmd: r.cmd.slice(0, JOURNAL_CMD_MAX - 1) + "…", src: r.src ?? r.cmd } : { ...r });
   const over = job.journal.length - JOURNAL_MAX;
   if (over > 0) {
     job.journal.splice(0, over);
@@ -135,6 +142,8 @@ const set = (...w: string[]) => new Set(w.map(fold));
 export const JOB_HEADS = set("zakázka", "zakázku", "zakázky", "job", "auftrag");
 const START = set("začít", "začni", "začátek", "založit", "start", "begin", "new", "beginnen", "starten", "neu");
 const STATUS = set("stav", "status", "zustand", "info");
+const VERIFY = set("ověřit", "ověř", "verify", "check", "prüfen", "überprüfen");
+const JOURNAL = set("deník", "deníku", "journal", "log", "tagebuch", "protokoll");
 const END = set("konec", "ukončit", "ukonči", "hotovo", "end", "finish", "close", "ende", "beenden", "schließen");
 const KIND_WORDS: Record<JobKind, Set<string>> = {
   model: set("model", "díl", "part", "modell", "teil", "3d"),
@@ -143,7 +152,7 @@ const KIND_WORDS: Record<JobKind, Set<string>> = {
   redraw: set("překreslení", "překreslit", "překreslování", "redraw", "redrawing", "nachzeichnen", "nachzeichnung", "neuzeichnung"),
 };
 
-export const jobUsage = () => tr('zakázka začít [model|výkres|sestava|překreslení] ["název"] · zakázka stav · zakázka konec');
+export const jobUsage = () => tr('zakázka začít [model|výkres|sestava|překreslení] ["název"] · zakázka stav · zakázka konec · zakázka ověřit ["výstup"] ["deník"] · zakázka deník ["soubor"]');
 
 /** tokeny řádku jako parser příkazů (uvozovky drží název pohromadě; `q` = byl v uvozovkách) */
 function tokens(line: string): { v: string; q: boolean }[] {
@@ -162,6 +171,14 @@ export function parseJobLine(line: string): JobCmd | null {
   if (!sub) return { op: "status" };
   if (STATUS.has(sub) && t.length === 2) return { op: "status" };
   if (END.has(sub) && t.length === 2) return { op: "end" };
+  // zakázka ověřit ["výstup"] ["deník"] · zakázka deník ["soubor"] – jen názvy v uvozovkách (vlna 25, doklad původu)
+  if ((VERIFY.has(sub) || JOURNAL.has(sub)) && !t[1].q) {
+    const rest = t.slice(2);
+    const bad = rest.find((x) => !x.q) ?? rest[VERIFY.has(sub) ? 2 : 1];
+    if (bad) throw new Error(tr("zakázka: neznámé slovo „{0}“ – {1}", bad.v, jobUsage()));
+    if (JOURNAL.has(sub)) return { op: "journal", ...(rest[0] ? { name: rest[0].v } : {}) };
+    return { op: "verify", ...(rest[0] ? { output: rest[0].v } : {}), ...(rest[1] ? { journal: rest[1].v } : {}) };
+  }
   if (!START.has(sub) || t[1].q) throw new Error(tr("zakázka: neznámé slovo „{0}“ – {1}", t[1].v, jobUsage()));
   let kind: JobKind = "model";
   let i = 2;
