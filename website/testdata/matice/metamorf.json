@@ -1,0 +1,275 @@
+{
+ "generated": "vitest src/cad/w25mat/mat-metamorf.test.ts",
+ "checks": [
+  {
+   "id": "A01",
+   "command": "sestava pole",
+   "property": "pole komponenty kruhové 4 = 4 × objem komponenty",
+   "status": "prošlo"
+  },
+  {
+   "id": "A02",
+   "command": "sestava otočení",
+   "property": "komponenta otočená o 360° = neotočená (obálka sestavy)",
+   "status": "prošlo"
+  },
+  {
+   "id": "C01",
+   "command": "kopie",
+   "property": "kopie tělesa s posunem = 2 × objem, 2 tělesa",
+   "status": "prošlo"
+  },
+  {
+   "id": "E01",
+   "command": "vysunout",
+   "property": "obdélník 20 × 10 × 5 = 1000; čárka, mm, „vysuň“ = stejné",
+   "status": "prošlo"
+  },
+  {
+   "id": "E02",
+   "command": "odebrat",
+   "property": "vysunutí s odebráním = deska − kapsa",
+   "status": "prošlo"
+  },
+  {
+   "id": "F01",
+   "command": "zaoblit",
+   "property": "zaoblení svislých hran r2 = kvádr − 4·(r² − πr²/4)·h; R2 = 2",
+   "status": "prošlo"
+  },
+  {
+   "id": "F02",
+   "command": "zaoblit",
+   "property": "neznámé pravidlo hran (překlep) = chyba, ne tiše jiné hrany",
+   "status": "prošlo"
+  },
+  {
+   "id": "H01",
+   "command": "díra",
+   "property": "díra skrz = kvádr − πr²h; Ø, čárka, bez diakritiky stejné; překlep = chyba",
+   "status": "prošlo"
+  },
+  {
+   "id": "K01",
+   "command": "zkosit",
+   "property": "sražení svislých hran 1 = kvádr − 4·(c²/2)·h; zkosit = srazit = 1x45°",
+   "status": "prošlo"
+  },
+  {
+   "id": "L01",
+   "command": "pole",
+   "property": "4 kusy rozteč 20 = 4 × objem, těžiště posunuté o 1,5 rozteče",
+   "status": "prošlo"
+  },
+  {
+   "id": "L02",
+   "command": "pole",
+   "property": "záporná rozteč = směr −X = „směr -X“ (dřív chyba)",
+   "status": "prošlo"
+  },
+  {
+   "id": "L03",
+   "command": "pole",
+   "property": "mřížka 3 × 2 = 6 × objem, 6 těles",
+   "status": "prošlo"
+  },
+  {
+   "id": "L04",
+   "command": "pole",
+   "property": "lidské varianty (čárka, mm, 4x, bez diakritiky, DE, EN) = kanonický zápis",
+   "status": "prošlo"
+  },
+  {
+   "id": "L05",
+   "command": "pole",
+   "property": "nejasný zápis „pole 3 rozteč 20 2 rozteč 15“ = chyba s radou (dřív tiše jen 3 kusy)",
+   "status": "prošlo"
+  },
+  {
+   "id": "L06",
+   "command": "pole",
+   "property": "pole díry v desce = deska − N × díra",
+   "status": "prošlo"
+  },
+  {
+   "id": "L07",
+   "command": "pole × pole",
+   "property": "pole pole (lineární 3, pak kruhové 4) zatím jádro neumí → srozumitelná chyba, model beze změny (otevřené MAT-O1)",
+   "status": "prošlo"
+  },
+  {
+   "id": "M01",
+   "command": "zrcadlit",
+   "property": "zrcadlení s originálem bez překryvu = 2 × objem, těžiště v rovině",
+   "status": "prošlo"
+  },
+  {
+   "id": "M02",
+   "command": "zrcadlit",
+   "property": "dvojí zrcadlení bez originálu = původní",
+   "status": "prošlo"
+  },
+  {
+   "id": "M03",
+   "command": "zrcadlit",
+   "property": "neznámá rovina = chyba (dřív tiše YZ); „zrcadli podle XY“ = zrcadlit XY",
+   "status": "prošlo"
+  },
+  {
+   "id": "P01",
+   "command": "pole kruhové",
+   "property": "6 kusů bez překryvu = 6 × objem, 6 těles, těžiště v ose Z",
+   "status": "prošlo"
+  },
+  {
+   "id": "P02-X",
+   "command": "pole kruhové",
+   "property": "osa X: 4 kusy = 4 × objem, těžiště na ose X",
+   "status": "prošlo"
+  },
+  {
+   "id": "P02-Y",
+   "command": "pole kruhové",
+   "property": "osa Y: 4 kusy = 4 × objem, těžiště na ose Y",
+   "status": "prošlo"
+  },
+  {
+   "id": "P02-Z",
+   "command": "pole kruhové",
+   "property": "osa Z: 4 kusy = 4 × objem, těžiště na ose Z",
+   "status": "prošlo"
+  },
+  {
+   "id": "P03",
+   "command": "pole kruhové",
+   "property": "počet 2 a 60 (velký) = N × objem",
+   "status": "prošlo"
+  },
+  {
+   "id": "P04",
+   "command": "pole kruhové",
+   "property": "úhel −90 = zrcadlový obraz úhlu +90 (dřív tiše +90)",
+   "status": "prošlo"
+  },
+  {
+   "id": "P05",
+   "command": "pole kruhové",
+   "property": "úhel 360 = výchozí = 2π rad = 360° (jednotky)",
+   "status": "prošlo"
+  },
+  {
+   "id": "P06",
+   "command": "pole kruhové",
+   "property": "pole díry na kotouči = kotouč − 6 × díra (pole prvku)",
+   "status": "prošlo"
+  },
+  {
+   "id": "P07",
+   "command": "pole kruhové",
+   "property": "počet 1 a 0 = srozumitelná chyba, nic se nepostaví",
+   "status": "prošlo"
+  },
+  {
+   "id": "Q01",
+   "command": "pole po křivce",
+   "property": "rovná dráha 40, 3 kusy pevně = lineární pole 3 × 20 (objem, obálka, těžiště)",
+   "status": "prošlo"
+  },
+  {
+   "id": "Q02",
+   "command": "pole po křivce",
+   "property": "rozteč 10 po dráze 40: kusy po 10 mm (těžiště v 1 rozteči od zdroje)",
+   "status": "prošlo"
+  },
+  {
+   "id": "Q03",
+   "command": "pole po křivce",
+   "property": "překlep slova křivky / chybějící skica = ✗, model se nezmění (nikdy tiše lineární pole)",
+   "status": "prošlo"
+  },
+  {
+   "id": "R01",
+   "command": "rotovat",
+   "property": "360° = Pappus, těžiště v ose; 90° = čtvrtina",
+   "status": "prošlo"
+  },
+  {
+   "id": "R02",
+   "command": "rotovat",
+   "property": "−90° s osou = zrcadlový obraz +90°; bez osy = srozumitelná chyba (dřív ✗ až v jádře s radou na GUI)",
+   "status": "prošlo"
+  },
+  {
+   "id": "R03",
+   "command": "rotovat",
+   "property": "lidské zadání: 90°, 90 deg, π/2 rad, „rotuj“, bez diakritiky = rotovat 90",
+   "status": "prošlo"
+  },
+  {
+   "id": "R04",
+   "command": "rotovat",
+   "property": "osa slovy „kolem osy X“ = „osa X“ (dřív tiše neexistující pomocná osa „osy“)",
+   "status": "prošlo"
+  },
+  {
+   "id": "R05",
+   "command": "rotovat",
+   "property": "překlep v ose = srozumitelná chyba, nic se nepostaví",
+   "status": "prošlo"
+  },
+  {
+   "id": "S01",
+   "command": "uložit / načíst",
+   "property": "uložení (JSON .mncad) a načtení = stejný model",
+   "status": "prošlo"
+  },
+  {
+   "id": "S02",
+   "command": "export step",
+   "property": "STEP export a zpětné načtení = platné těleso, stejný objem a obálka",
+   "status": "prošlo"
+  },
+  {
+   "id": "T01",
+   "command": "otočit",
+   "property": "otočení o 360° = totožnost (X, Y, Z)",
+   "status": "prošlo"
+  },
+  {
+   "id": "T02",
+   "command": "otočit",
+   "property": "otočení o α a pak o −α = původní (α = 37°, 90°, 1 rad)",
+   "status": "prošlo"
+  },
+  {
+   "id": "T03",
+   "command": "otočit",
+   "property": "otoč o 90 = těžiště otočené o 90° kolem Z; lidské varianty stejné",
+   "status": "prošlo"
+  },
+  {
+   "id": "T04",
+   "command": "posunout",
+   "property": "posun a zpět = původní; posun = těžiště posunuté",
+   "status": "prošlo"
+  },
+  {
+   "id": "T05",
+   "command": "otočit",
+   "property": "otočení skici × otočení tělesa: stejný objem a obálka",
+   "status": "prošlo"
+  },
+  {
+   "id": "W01",
+   "command": "šablonovat",
+   "property": "dva čtvercové průřezy = komolý jehlan h/3·(A1+A2+√(A1A2)); text = prvek loft; lidské tvary",
+   "status": "prošlo"
+  },
+  {
+   "id": "W02",
+   "command": "tažení",
+   "property": "kruh Ø10 po úsečce 50 = π·25·50; „tažení … po …“ = prvek sweep",
+   "status": "prošlo"
+  }
+ ]
+}

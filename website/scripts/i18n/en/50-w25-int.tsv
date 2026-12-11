@@ -1,4 +1,11 @@
 # vlna 25, integrace kola 1 – rady ke kódům report.* (engine/code-advice.ts, tr(rada))
+# klíče hlášení chyb z PR #170 (cli/main.ts, issue-report.ts, cad-issue-form.tsx) – dřív v žádném TSV
+neznámý příkaz „{0}“ – run, serve, help, version, selftest, report	unknown command “{0}” – run, serve, help, version, selftest, report
+Nahlásit chybu nebo obtíž	Report a bug or difficulty
+Hlášení musí mít nejvýše {0} bajtů.	The report must not exceed {0} bytes.
+Hlášení musí být soubor JSON.	The report must be a JSON file.
+Hlášení musí být platný JSON.	The report must be valid JSON.
+Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Delivery of report {0} unverified. Keep the input and retry with the same ID. {1}
 #!dynamic – rady ke kódům report.friction / report.off
 zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu	the friction is in the report queue: continue in MNCAD, it is sent anonymised after the run
 hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)	reporting is off: turn it off only when the host says so, otherwise issue on; then report errors manually (mncad report)

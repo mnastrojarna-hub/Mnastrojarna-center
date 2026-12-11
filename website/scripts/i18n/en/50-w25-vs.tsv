@@ -8,13 +8,8 @@
 ✓ zakázka {0} začata – druh {1}{2}	✓ job {0} started – kind {1}{2}
 deník: {0} příkazů (posledních 10):	journal: {0} commands (last 10):
 Dokument se zakázkou: {0}	Document with the job: {0}
-Hlášení musí být platný JSON.	The report must be valid JSON.
-Hlášení musí být soubor JSON.	The report must be a JSON file.
-Hlášení musí mít nejvýše {0} bajtů.	The report must be at most {0} bytes.
 Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou.	Every response ends with the header J (job, verified, open points, missing dimensions, five verdicts) and P (rule for the next step); an error carries advice „?“ with a chapter.
 mncad start [model|výkres|sestava|překreslení] ["název"]	mncad start [model|drawing|assembly|redraw] ["name"]
-Nahlásit chybu nebo obtíž	Report a bug or obstacle
-Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Delivery of report {0} unverified. Keep the input and retry with the same ID. {1}
 neznámý příkaz „{0}“ – start, run, serve, help, version, selftest, report	unknown command „{0}“ – start, run, serve, help, version, selftest, report
 odkaz neověřen: odkaz ověřit – teprve pak ho předej	link unverified: verify the link first (link verify) – only then hand it over
 Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):	Documentation fingerprint: {0} · chapters mandatory for this kind of task (read them in full – the text follows):

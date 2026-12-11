@@ -1,22 +1,16 @@
 automatické hlášení: {0} · odesláno {1} · ve frontě {2} · otisků {3}	automatische Meldung: {0} · gesendet {1} · in Warteschlange {2} · Fingerabdrücke {3}
 Automaticky hlásit chyby MNCADu (anonymizovaně)	MNCAD-Fehler automatisch melden (anonymisiert)
-Hlášení musí být platný JSON.	Die Meldung muss gültiges JSON sein.
-Hlášení musí být soubor JSON.	Die Meldung muss eine JSON-Datei sein.
-Hlášení musí mít nejvýše {0} bajtů.	Die Meldung darf höchstens {0} Bytes haben.
 Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám anonymizovaně (bez souborů, geometrie a názvů); fronta neodeslaných je v --out/mncad-reports.json. Vypnout: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp. Zádrhel: mncad report "…" nebo řádek nahlásit "…".	Meldungen: Jedes ✗, ⚠, STOP und jeden Absturz sendet MNCAD selbst anonymisiert (ohne Dateien, Geometrie und Namen); nicht gesendete liegen in --out/mncad-reports.json. Ausschalten: --no-report, MNCAD_REPORT=0 oder die Zeile melden aus. Hindernis: mncad report "…" oder die Zeile melden "…".
 ℹ automatické hlášení selhalo: {0}	ℹ automatische Meldung fehlgeschlagen: {0}
 ℹ MNCAD odeslal anonymizované hlášení chyby (verze, kód, příkaz bez názvů a řetězců, počty těles) – žádné soubory, geometrie ani názvy. Vypnout: nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0.	ℹ MNCAD hat eine anonymisierte Fehlermeldung gesendet (Version, Code, Befehl ohne Namen und Zeichenketten, Körperanzahl) – keine Dateien, Geometrie oder Namen. Ausschalten: melden aus · einstellungen meldungen aus · CLI --no-report oder MNCAD_REPORT=0.
 ℹ odesláno hlášení: {0}	ℹ Meldung gesendet: {0}
 ℹ ve frontě neodeslaných hlášení: {0}{1}	ℹ nicht gesendete Meldungen in der Warteschlange: {0}{1}
 mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json	mncad: automatische Meldung ist aus (--no-report, MNCAD_REPORT=0 oder Testumgebung) – fertige Meldung senden: mncad report --input report.json
-Nahlásit chybu nebo obtíž	Fehler oder Problem melden
 nahlásit: chybí popis zádrhele – nahlásit "popis bez názvů a čísel zakázek"	melden: Beschreibung des Hindernisses fehlt – melden "Beschreibung ohne Namen und Auftragsnummern"
 nastavení hlášení: hodnota „{0}“ – zap, vyp	einstellungen meldungen: Wert „{0}“ – an, aus
 NEHLÁŠENO: {0} – automatické hlášení je vypnuté (nahlásit zap), nahlaste ručně: mncad report	NICHT GEMELDET: {0} – automatische Meldung ist aus (melden an), manuell melden: mncad report
 NEHLÁŠENO: {0} – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mncad report)	NICHT GEMELDET: {0} – Fehler ohne bestätigte ID aus der Meldungswarteschlange (wird nächstes Mal gesendet, oder mncad report)
 NEHLÁŠENO: 0 – všechny chyby běhu mají potvrzené hlášení	NICHT GEMELDET: 0 – alle Fehler des Laufs haben eine bestätigte Meldung
-Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Zustellung der Meldung {0} unbestätigt. Eingabe aufbewahren und mit derselben ID wiederholen. {1}
-neznámý příkaz „{0}“ – run, serve, help, version, selftest, report	unbekannter Befehl „{0}“ – run, serve, help, version, selftest, report
 odesláno {0} z {1} hlášení ve frontě	{0} von {1} Meldungen aus der Warteschlange gesendet
 Při ✗, ⚠, STOP a pádu odešle verzi, kód a příkaz bez názvů a řetězců – žádné soubory, geometrii ani názvy. Platí hned.	Bei ✗, ⚠, STOP und Absturz werden Version, Code und Befehl ohne Namen und Zeichenketten gesendet – keine Dateien, Geometrie oder Namen. Gilt sofort.
 vypnuto (nahlásit zap)	aus (melden an)

@@ -16,7 +16,7 @@
 Pravidla (začni: zakázka začít model "název"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
 CLI: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`) · v prohlížeči `await window.mncad.run(text)`
 Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
-Příkazy spusť jako jeden skript. Úseky „Jinde:“ jsou samostatné příklady.
+Příkazy spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
 ### Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
@@ -25,7 +25,7 @@ Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v sestavě `vl
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
 `zaoblit 2 hrany svislé` · `srazit 1 hrany horní` · `materiál 1.2379` · `proměnná t = 12` · úpravy: `upravit "Zaoblení 1" radius=3` · `potlačit "Sražení 1"` · `smazat poslední`
-Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · `zpět` (jen mezi běhy, celý běh)
+Jinde: `válec 20 30 v 50 30 12` · `skica XZ: obdélník 10 30 roh 0 0` → `rotovat 360 osa Z` · `pole kruhové 6 osa Z v 50 30 0` · `zrcadlit YZ` · `normálie M8x30` · `pružina tlačná d 2 De 20 L0 50 n 8` · `zpět` (celý běh) · těleso otočit o 90
 
 ### Díry a závity
 `díra 21 hloubka 8 dno ploché v 25 30` · `díra 9 skrz v 50 10` · `díra závit M8 hloubka 10 v 50 50` · `díra 6,8 skrz v 10 10 zahloubení 11 6,5` · `pole 2 rozteč 80 směr X` · `díra 16,5 skrz v 75 20` · `závit M18×1,5 délka 12 v 75 20 12 vnitřní`
@@ -170,6 +170,11 @@ se ignoruje. Souřadný systém: Z nahoru, XY je půdorys. Počátek je v rohu k
 | `skořepina T [otevřít +Z|horní|boční|největší]` | vydlabání; otevřené plochy pravidlem |
 | `pole N rozteč P [směr X|Y|Z] [N2 rozteč P2 směr Y]` · `pole kruhové N [úhel 360] [osa Z] [v cx cy cz]` | pole posledního prvku – opakuje jen prvky s nástrojovým tělesem (vysunutí, rotace, díra, primitiva, tažení, šablonování, text, závit, pružina); zdroj bez nástroje (import, skica, zaoblení…) ✗ hned na řádku pole s důvodem a náhradou (import → pole komponent `sestava pole "Díl" kruhové N`), pole se nepřidá |
 | `zrcadlit XY|XZ|YZ [odsazení N]` | zrcadlení tělesa |
+| `otočit [těleso N] o 90 [kolem X|Y|Z]` · `posunout [těleso N] o 10 0 5` · `posunout o 10 směr X` | otočení / posun celého tělesa (prvek Přesun, `transform`): střed otočení = počátek, výchozí osa Z, záporný úhel = opačný smysl; EN `rotate by 90 around X` / `move by 10 0 5`, DE `verdrehen um 90 achse X` / `verschieben um 10 0 5`. `otočit e1 o 90` (entita skici) i `přesunout "Díra 1" před …` (pořadí historie) zůstávají |
+| `šablonovat "Skica 1" "Skica 2" [uzavřené] [přímkové] [odebrat|nové]` · `tažení "Profil" po "Dráha" [odebrat|nové]` | prvek loft / sweep textem; názvy skic v uvozovkách (EN `loft`, `sweep … along …`, DE `ausformen`, `ziehen … entlang …`) |
+| `pole po křivce "Skica 1" N [rozteč P] [pevně] [prvek "Válec 1"]` | pole posledního prvku po křivce skici (`prvek pattern kind=curve …`); bez rozteče rovnoměrně po celé délce, `pevně` = kopie se nenatáčejí; leží-li skica dráhy až za opakovaným prvkem, prvek se jmenuje (`prvek "Válec 1"`). EN `pattern along curve "Sketch 1" 5 [spacing P] [fixed]`, DE `muster entlang kurve "Skizze 1" 5 [abstand P] [fest]`; překlep slova křivky = ✗, nikdy tiše lineární pole |
+| ukázky (vlna 25) | `šablonovat "Skica 1" "Skica 2"` · `tažení "Profil" po "Dráha"` · `pole po křivce "Skica 1" 6` · `otočit o 90 kolem Z` · `posunout o 10 0 5` |
+| lidské zápisy | parser přijme `kruhové pole 6`, `pole kruhové 6 90°` (= úhel 90), `kolem osy Z`, `1,5 rad` (převede na °), `rozteč 25 mm`, `pole 4x`, `rozteč -25` (= opačný směr), `zaoblit R2`, `srazit 1x45°`, `rotuj`, `zrcadli`, `vysuň`, `zaobli`, `sraz`. Překlep klíčového slova (`hlubka`, `kolm`, `rotvoat`) = ✗ „myslíte …?“ a nic se neprovede – nikdy tiše jiný výsledek. Záporný úhel kruhového pole = opačný smysl; `rotovat -90 osa Z` = 90° kolem −Z, bez osy ✗. Neznámá rovina zrcadlení = ✗. Pole pole (`pole …` po `pole …`) = ✗, model se nezmění. |
 | ⚠ „Zrcadlení celého tělesa zaplnilo díru“ | `zrcadlit` sjednotí těleso s jeho zrcadlovým obrazem – u dílu souměrného podle roviny překryje dřívější díru (díra pak v geometrii chybí); jen díru zrcadlí `prvek adv.mirrorFeatures features="Díra 1" plane=YZ` |
 | `text "ABC" výška H hloubka D v x y [z] [gravírovat]` | nápis vystouplý / gravírovaný |
 | `těleso N` · `rozdělit XY|XZ|YZ [odsazení N] [jako Název]` · `kopie [těleso N] [posun dx dy dz] [jako Název]` · `sloučit <cíl> <nástroj> [odebrat|průnik] [ponechat]` | více těles v dílu (viz níže) |

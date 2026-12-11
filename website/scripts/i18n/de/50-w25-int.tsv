@@ -1,4 +1,11 @@
 # vlna 25, integrace kola 1 – rady ke kódům report.* (engine/code-advice.ts, tr(rada))
+# klíče hlášení chyb z PR #170 (cli/main.ts, issue-report.ts, cad-issue-form.tsx) – dřív v žádném TSV
+neznámý příkaz „{0}“ – run, serve, help, version, selftest, report	unbekannter Befehl „{0}“ – run, serve, help, version, selftest, report
+Nahlásit chybu nebo obtíž	Fehler oder Problem melden
+Hlášení musí mít nejvýše {0} bajtů.	Die Meldung darf höchstens {0} Bytes haben.
+Hlášení musí být soubor JSON.	Die Meldung muss eine JSON-Datei sein.
+Hlášení musí být platný JSON.	Die Meldung muss gültiges JSON sein.
+Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Zustellung der Meldung {0} unbestätigt. Eingabe aufbewahren und mit derselben ID wiederholen. {1}
 #!dynamic – rady ke kódům report.friction / report.off
 zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu	das Hindernis ist in der Meldewarteschlange: arbeite in MNCAD weiter, es wird nach dem Lauf anonymisiert gesendet
 hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)	die Meldung ist aus: nur auf Anweisung des Hosts abschalten, sonst melden an; Fehler dann manuell melden (mncad report)

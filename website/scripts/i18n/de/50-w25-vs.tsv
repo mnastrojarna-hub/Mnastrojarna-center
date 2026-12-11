@@ -8,13 +8,8 @@
 ✓ zakázka {0} začata – druh {1}{2}	✓ Auftrag {0} begonnen – Art {1}{2}
 deník: {0} příkazů (posledních 10):	Protokoll: {0} Befehle (letzte 10):
 Dokument se zakázkou: {0}	Dokument mit dem Auftrag: {0}
-Hlášení musí být platný JSON.	Die Meldung muss gültiges JSON sein.
-Hlášení musí být soubor JSON.	Die Meldung muss eine JSON-Datei sein.
-Hlášení musí mít nejvýše {0} bajtů.	Die Meldung darf höchstens {0} Bytes haben.
 Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou.	Jede Antwort endet mit dem Kopf J (Auftrag, geprüft, offene Punkte, fehlende Maße, fünf Urteile) und P (Regel für den nächsten Schritt); ein Fehler trägt einen Rat „?“ mit Kapitel.
 mncad start [model|výkres|sestava|překreslení] ["název"]	mncad start [modell|zeichnung|baugruppe|nachzeichnen] ["Name"]
-Nahlásit chybu nebo obtíž	Fehler oder Hindernis melden
-Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Zustellung der Meldung {0} nicht bestätigt. Bewahren Sie die Eingabe auf und wiederholen Sie mit derselben ID. {1}
 neznámý příkaz „{0}“ – start, run, serve, help, version, selftest, report	unbekannter Befehl „{0}“ – start, run, serve, help, version, selftest, report
 odkaz neověřen: odkaz ověřit – teprve pak ho předej	Link nicht geprüft: zuerst Link prüfen – erst dann weitergeben
 Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):	Fingerabdruck der Dokumentation: {0} · Pflichtkapitel für diese Aufgabenart (vollständig lesen – der Text folgt):
