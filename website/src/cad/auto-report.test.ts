@@ -190,6 +190,21 @@ describe("AutoReporter", () => {
     expect(r.enabled).toBe(true);
   });
 
+  it("✗ bez řádku na konci dalšího běhu (stav otevřeného dílu) známé selhání znovu nehlásí; neznámé ano", async () => {
+    const t = fakeTransport();
+    const r = new AutoReporter({ source: "browser", version: "1", store: memoryStore(), transport: t, uuid: ids() });
+    // jeden běh: ✗ u řádku + táž chyba bez řádku na konci → jedno hlášení
+    await r.observe(run([{ line: 2, level: "error", code: "feature.failed" }, { line: null, level: "error", code: "feature.failed" }]), { script, path: "console" });
+    expect(t.calls).toHaveLength(1);
+    // další běh nad týmž dílem: jen ozvěna bez řádku → nic
+    const echo = await r.observe(run([{ line: null, level: "error", code: "feature.failed" }]), { script: "nahlásit stav", path: "api" });
+    expect(t.calls).toHaveLength(1);
+    expect(echo.unreported).toBe(0);
+    // jiný kód bez řádku (např. načtený vadný dokument) se nahlásí
+    await r.observe(run([{ line: null, level: "error", code: "mate.lost" }]), { script: "stav", path: "api" });
+    expect(t.calls.map((c) => c.p_report.code)).toEqual(["feature.failed", "mate.lost"]);
+  });
+
   it("podezření na obejití: selhání a potom import hotového tělesa (dva běhy i jeden běh)", async () => {
     const t = fakeTransport();
     const r = new AutoReporter({ source: "cli", version: "1", store: memoryStore(), transport: t, uuid: ids() });

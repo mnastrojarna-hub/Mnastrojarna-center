@@ -444,7 +444,10 @@ export class AutoReporter {
       else if (e.code === "report.status") statusAsked = true;
     }
     const meta = { ...info, source: this.o.source, version: this.o.version };
-    const all = candidatesFromRun(run, meta);
+    // ✗ bez řádku na konci běhu (stav otevřeného dokumentu) jen opakuje selhání, které relace už zná nebo které tento běh
+    // hlásí u řádku – nové hlášení by bylo šumem (otisk „(api)“ / „(cli)“ místo příkazu)
+    const known = new Set([...this.state.failures.map((f) => f.code), ...nativeFailures(run, info.script).filter((f) => f.line > 0).map((f) => f.code)]);
+    const all = candidatesFromRun(run, meta).filter((c) => !(c.report.step === undefined && c.trigger === "error" && c.report.code && known.has(c.report.code)));
     // podezření na obejití: selhání dřív v relaci / dřív v běhu, potom import hotového tělesa nebo převzatého listu
     const lines = info.script.split(/\r?\n/);
     const fails = nativeFailures(run, info.script);
