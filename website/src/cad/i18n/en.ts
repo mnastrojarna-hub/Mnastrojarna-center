@@ -5075,6 +5075,7 @@ export const EN: Record<string, string> = {
  "Kóty a poznámky bez geometrie: {0} (⚠ v seznamu)": "Dimensions and notes without geometry: {0} (⚠ in the list)",
  "Kóty a poznámky jsou asociativní – drží se geometrie pohledu i po změně modelu. Ukládají se do dokumentu.": "Dimensions and notes are associative – they follow the view geometry even after the model changes. They are stored in the document.",
  "kóty bez vazby na model ({0}): {1} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil), úhel nepochází z modelu – vložte kótu znovu mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {2}) nebo ji smažte (výkres smazat {2})": "dimensions not bound to the model ({0}): {1} – a leg of the dimension lies on no edge or axis of the view (since it was placed, the model did not change), the angle does not come from the model – place the dimension again between two edges or axes of the view (drawing dim angle … replace {2}) or delete it (drawing delete {2})",
+ "Kóty doplněny": "Dimensions added",
  "Kóty mimo SHODA ({0}):": "Dimensions not MATCH ({0}):",
  "kóty neúplné – {0}": "dimensions incomplete – {0}",
  "kóty od hran": "dimensions from the edges",

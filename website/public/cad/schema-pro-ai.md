@@ -3777,8 +3777,9 @@ počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tř�
 - **NATIVNÍ – ověřeno přehráním** – deník nemá import, přehrání proběhlo bez ✗ a dalo tentýž model / tytéž kóty;
 - **S IMPORTEM: <soubory>** – v deníku je `otevřít "….step"`, `skica import`, `podklad převést` nebo dokument
   obsahuje importované těleso – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
-- **NEOVĚŘENO** – bez zakázky, deník neúplný, přehrání hlásí ✗, model se od přehrání liší (úprava myší mimo deník,
-  ruční zásah do souboru), nebo deník ještě nebyl přehrán.
+- **NEOVĚŘENO** – bez zakázky, deník neúplný, přehrání hlásí ✗, model se od přehrání liší (úprava starší historie myší,
+  ruční zásah do souboru), nebo deník ještě nebyl přehrán. Prvek přidaný nebo upravený myší na konci historie v běžící
+  zakázce se do deníku zapíše jako řádek skriptu (`gui`) a přehrání ho ověří; úprava starší části historie myší deník přeruší.
 
 Štítek nese každý výstup dokumentu se zakázkou nebo s importem: hlavička STEP (další položka `FILE_DESCRIPTION`
 `'MNCAD origin: … origin=native job=… journal=… n=… geo=…'`), razítko listu PDF / DXF / SVG pod rámem („Původ MNCAD:

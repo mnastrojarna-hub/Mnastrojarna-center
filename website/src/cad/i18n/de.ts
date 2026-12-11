@@ -5075,6 +5075,7 @@ export const DE: Record<string, string> = {
  "Kóty a poznámky bez geometrie: {0} (⚠ v seznamu)": "Maße und Anmerkungen ohne Geometrie: {0} (⚠ in der Liste)",
  "Kóty a poznámky jsou asociativní – drží se geometrie pohledu i po změně modelu. Ukládají se do dokumentu.": "Maße und Anmerkungen sind assoziativ – sie folgen der Ansichtsgeometrie auch nach Modelländerungen. Sie werden im Dokument gespeichert.",
  "kóty bez vazby na model ({0}): {1} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil), úhel nepochází z modelu – vložte kótu znovu mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {2}) nebo ji smažte (výkres smazat {2})": "Maße ohne Bindung an das Modell ({0}): {1} – ein Schenkel des Maßes liegt auf keiner Kante oder Achse der Ansicht (seit dem Einfügen, das Modell hat sich nicht geändert), der Winkel stammt nicht aus dem Modell – setzen Sie das Maß neu zwischen zwei Kanten oder Achsen der Ansicht (zeichnung maß winkel … statt {2}) oder löschen Sie es (zeichnung löschen {2})",
+ "Kóty doplněny": "Bemaßung ergänzt",
  "Kóty mimo SHODA ({0}):": "Maße außer ÜBEREINSTIMMUNG ({0}):",
  "kóty neúplné – {0}": "Maße unvollständig – {0}",
  "kóty od hran": "Maße von den Kanten",
