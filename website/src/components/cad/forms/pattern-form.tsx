@@ -11,6 +11,7 @@ import { AXES, AXIS_PLANES, Check, Details, ExactVec, Field, Info, Num, PickInfo
 import { AxisField, DirectionField, PlaneDefField, RefField } from "../ref-field";
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
 import { spacingModePatch } from "@/cad/pattern-spacing";
+import { patternBlockedSources, patternToolsText } from "@/cad/pattern-sources";
 
 type PatternF = Extract<Feature, { type: "pattern" }>;
 type ShellF = Extract<Feature, { type: "shell" }>;
@@ -133,6 +134,25 @@ function SourcePick({ f, toolFeatures, set }: { f: PatternF; toolFeatures: Featu
   );
 }
 
+/** vlna 25 (A07): prvky historie, které pole opakovat neumí (import, potlačené) – s důvodem a náhradou, dřív až chyba stavby */
+function BlockedSources({ f, doc }: { f: PatternF; doc: FeatureFormProps<PatternF>["doc"] }) {
+  const at = doc.features.findIndex((x) => x.id === f.id);
+  const blocked = patternBlockedSources(doc, at < 0 ? doc.features : doc.features.slice(0, at));
+  if (!blocked.length) return null;
+  return (
+    <div data-testid="pattern-blocked">
+      <Info>
+        {tr("Pole opakuje jen prvky s nástrojovým tělesem ({0}).", patternToolsText())}
+        {blocked.map((x) => (
+          <span key={x.f.id} className="mt-1 block">
+            {x.why}
+          </span>
+        ))}
+      </Info>
+    </div>
+  );
+}
+
 function PatternForm({ f, doc, set, b, sketches, toolFeatures }: FeatureFormProps<PatternF>) {
   const skip = f.skip ?? [];
   const setSkip = (skip: number[]) => set({ skip });
@@ -152,6 +172,7 @@ function PatternForm({ f, doc, set, b, sketches, toolFeatures }: FeatureFormProp
   return (
     <>
       <SourcePick f={f} toolFeatures={toolFeatures} set={set} />
+      <BlockedSources f={f} doc={doc} />
       <Seg label={tr("Druh pole")} value={f.kind} options={KINDS} onChange={switchKind} />
 
       {f.kind === "linear" && (
