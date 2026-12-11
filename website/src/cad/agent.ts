@@ -1895,6 +1895,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...REFERENCE_COMMANDS,
   ...CHECK_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
+  { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako anonymizované hlášení se stavem relace (bez názvů a souborů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },
 ];
 
 /** JavaScript API v prohlížeči (`window.mncad`) – pro automatizaci a agenty, kteří umí spustit skript. */

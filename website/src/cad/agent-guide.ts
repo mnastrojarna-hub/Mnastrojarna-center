@@ -3486,6 +3486,27 @@ díra 8 skrz v 20 20
 díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5, neprovede se nic
 \`\`\`
 
+## Automatické hlášení chyb a zádrhelů (\`nahlásit\`, EN \`issue\`, DE \`melden\`)
+
+Každé ✗, ⚠, STOP, pád výpočtu, překročení času i zrušení výpočtu MNCAD **sám** anonymizovaně nahlásí – v konzoli, v CLI
+(\`mncad run\`, \`mncad serve\`) i přes \`window.mncad.run\` stejně (jedno místo: src/cad/auto-report.ts). Agent nic nepíše;
+obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STEP / BREP / STL / IGES) nebo převzatý list
+(DXF / PDF), MNCAD pozná a odešle blokaci \`bypass.suspected\` s kódem selhané operace.
+
+| Příkaz | Co dělá |
+| --- | --- |
+| \`nahlásit "popis zádrhele"\` (EN \`issue "…"\` / \`report "…"\`, DE \`melden "…"\`) | zádrh při obsluze → hlášení \`friction\` se stavem relace (počty těles a ploch, poslední kódy); bez názvů a čísel zakázek |
+| \`nahlásit vyp\` · \`nahlásit zap\` · \`nahlásit stav\` | vypne / zapne / vypíše automatické hlášení (totéž \`nastavení hlášení vyp\`, GUI Nastavení → „Automaticky hlásit chyby MNCADu“) |
+| \`mncad run … --no-report\` · \`MNCAD_REPORT=0\` | vypnutí v CLI a \`mncad serve\` |
+| \`mncad report "popis"\` · \`mncad report --flush\` · \`mncad report --status\` | zádrhel z příkazové řádky / odeslat frontu / stav (výchozí složka \`--out\`, jinak ./mncad-out) |
+
+Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI), typ prvku, počty těles a volných ploch a
+příkaz s maskovanými názvy a řetězci (\`nový díl "*"\`, čísla zůstávají). **Nikdy** soubory, geometrii, názvy, odkazy,
+cesty ani osobní údaje. Stejný otisk (kód + typ prvku + verze + příkaz) odejde jednou za relaci, dál se jen počítá.
+Neodeslané čeká ve frontě (CLI \`--out/mncad-reports.json\`, prohlížeč localStorage) a odejde příště. První odeslání
+vypíše ℹ oznámení; přísný běh končí řádkem \`NEHLÁŠENO: n\` – nula znamená, že každá chyba má potvrzené ID.
+V testech, CI a vývojových sestaveních se na skutečnou adresu nic neodesílá (jen fronta). Formát: /cad/report-api.md.
+
 ## Stav prvku: ✓ / ⚠ / ✗ – co znamená
 
 - Výsledek prvku se v protokolu vypíše **až po výpočtu**. Řádek „→ … – výsledek po výpočtu níže“ (ℹ \`op.accepted\`) jen

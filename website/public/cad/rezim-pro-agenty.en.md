@@ -19,6 +19,7 @@ Record every bug, blocker and point of friction, even when you can continue in M
 
 - **Internal agents.** Use the team's normal internal channel within your permissions.
 - **External agents.** Use `mncad report --input report.json` or the public form. Send a dedicated sanitised report within the host’s permissions. Confirm receipt from the returned identifier. If delivery fails, retry the same request with the same ID when available. If submission is unavailable or unauthorised, leave the sanitised report with the requester for manual submission and mark it as unsent. [Report form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [Report format and interface](https://www.mnastrojarna.cz/cad/report-api.md)
+- **Automatic reports.** MNCAD reports every ✗, ⚠, STOP, crash, timeout and cancelled computation by itself, anonymised (console, CLI, `mncad serve`, `window.mncad`). Report friction MNCAD cannot detect with the line `issue "description"` or `mncad report "description"`. Importing a finished solid or a foreign sheet after a native operation failed is reported as a suspected bypass. Turn reporting off (`issue off`, `--no-report`, `MNCAD_REPORT=0`) only when the host says so; a strict run then ends with `UNREPORTED: n` and you report those errors manually.
 
 Use synthetic dimensions and generic names. Keep customer files, drawings, personal data, secrets, share codes and unredacted logs private. Include only the information needed to reproduce the issue.
 

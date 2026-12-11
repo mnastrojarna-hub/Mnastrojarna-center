@@ -23,8 +23,10 @@ vypnuto (nahlásit zap)	aus (melden an)
 vypnuto volbou hostitele (--no-report / MNCAD_REPORT=0)	aus durch Host-Option (--no-report / MNCAD_REPORT=0)
 Zádrhel je ve frontě neodeslaných hlášení ({0}) – odešle se příště nebo příkazem mncad report --flush.	Das Hindernis liegt in der Warteschlange nicht gesendeter Meldungen ({0}) – es wird nächstes Mal oder mit mncad report --flush gesendet.
 zapnuto, neodesílá se: {0}	an, sendet nicht: {0}
+zádrhel při obsluze odešle MNCAD jako anonymizované hlášení se stavem relace (bez názvů a souborů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0	MNCAD sendet ein Bedienhindernis als anonymisierte Meldung mit dem Sitzungsstand (ohne Namen und Dateien); aus / an / status steuern die automatische Meldung jedes ✗, ⚠, STOP und Absturzes – ebenso einstellungen meldungen aus, in der CLI --no-report oder MNCAD_REPORT=0
 #!dynamic – texty kódů report.friction/off/on/status (src/cad/engine/codes.ts, tr(def.key))
 zádrhel zaznamenán – MNCAD ho po běhu odešle jako anonymizované hlášení: {0}	Hindernis erfasst – MNCAD sendet es nach dem Lauf als anonymisierte Meldung: {0}
 automatické hlášení chyb vypnuto (zapnout: nahlásit zap)	automatische Fehlermeldung aus (einschalten: melden an)
 automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde anonymizovaně (vypnout: nahlásit vyp)	automatische Fehlermeldung an – jedes ✗, ⚠, STOP und jeder Absturz wird anonymisiert gesendet (ausschalten: melden aus)
 stav automatického hlášení vypíše MNCAD po běhu	MNCAD gibt den Status der automatischen Meldung nach dem Lauf aus
+Automatické hlášení chyb a zádrhelů (nahlásit, EN issue, DE melden)	Automatische Fehler- und Hindernismeldungen (melden, CS nahlásit, EN issue)

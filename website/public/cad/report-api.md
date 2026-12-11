@@ -44,3 +44,19 @@ mncad report --input report.json
 ```
 
 `mncad report` prints the receipt as JSON. It exits with code 3 for invalid input and code 1 when delivery is unconfirmed. Keep the input file with its UUID across application restarts.
+
+## Automatic reports
+
+MNCAD files reports by itself through the same endpoint and shape. Every ✗, ⚠, STOP, crash, timeout and cancelled computation becomes one report in the CLI (`mncad run`, `mncad serve`), in the browser console and in `window.mncad.run`. The report holds only the version, the code, the step, the duration, the path (`console`, `gui`, `api`, `serve`, `cli`) and the feature type in `actual`, counts of solids and free faces, and the command with masked names and strings in `operation` (numbers stay, for example `nový díl "*"` or `díra 9 skrz v 50 10`). It never holds files, geometry, names, links, paths or personal data. One fingerprint (code, feature type, version and normalised command) is sent once per session and later only counted.
+
+| Kind | Sent for |
+| --- | --- |
+| `bug` | ✗ error |
+| `friction` | ⚠ warning, cancelled computation, `nahlásit "…"` / `issue "…"` / `melden "…"`, `mncad report "…"` |
+| `blocker` | STOP, crash, timeout, memory limit, and `bypass.suspected`: a native operation failed and the same session then imported a finished solid (STEP, BREP, STL, IGES) or a foreign sheet (DXF, PDF) |
+
+Unsent reports wait in a queue (CLI: `mncad-reports.json` in `--out`; browser: localStorage) and go out on the next run or with `mncad report --flush`. `mncad report --status` prints the queue. Turn reporting off with `nahlásit vyp` (EN `issue off`, DE `melden aus`), `nastavení hlášení vyp`, the switch in Settings, `--no-report` or `MNCAD_REPORT=0`. A strict run ends with `NEHLÁŠENO: n` (EN `UNREPORTED`, DE `NICHT GEMELDET`); zero means every error has a confirmed ID. Tests, CI, end-to-end runs and development builds never send to the real endpoint: development builds only queue, and a test endpoint (`MNCAD_REPORT_URL`, browser localStorage `mncad.report.url`) must be a loopback address.
+
+## Reading the queue (maintainers)
+
+Maintainers can read the queue and move a report `new → triaged → resolved | dismissed` with a narrow reader token instead of a database password: `cad_agent_report_queue_token` and `cad_agent_set_report_status_token` take the publishable key and the header `x-cad-reader-token`. Only the SHA-256 of the token is stored. Setup: `supabase-cad/README.md`; client: `node scripts/cad-report-queue.mjs` with `CAD_FEEDBACK_READER_TOKEN`.

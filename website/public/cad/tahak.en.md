@@ -41,4 +41,4 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (CLI --files): `compare "ref.step"` · R12 `reference "c.dwg"` · `reference inventory` · `reference control drawing` · `reference item P3 dim a5` · `reference protocol` · `drawing drawings 1`
 
 ## Strict mode and help
-`strict` (every ⚠ stops the run) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide`
+`strict` (every ⚠ stops the run) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `settings list` · `issue "…"` (friction; MNCAD reports ✗ ⚠ STOP itself)

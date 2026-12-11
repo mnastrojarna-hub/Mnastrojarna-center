@@ -21,6 +21,7 @@ Zaznamenej každou chybu, blokaci a tření při obsluze, i když jde v MNCADu p
 
 - **Interní agent.** Použij běžný interní kanál zadavatele v rozsahu svého oprávnění.
 - **Externí agent.** Použij \`mncad report --input report.json\` nebo veřejný formulář. Odešli samostatné anonymizované hlášení v rozsahu oprávnění hostitele. Přijetí potvrď podle doručeného identifikátoru. Při problému s doručením opakuj stejný požadavek se stejným ID, pokud ho máš. Když odeslání není dostupné nebo povolené, ponech anonymizované hlášení u zadavatele k ručnímu odeslání a označ ho jako neodeslané. [Formulář](https://www.mnastrojarna.cz/cad/report/) · [Formát a rozhraní](https://www.mnastrojarna.cz/cad/report-api.md)
+- **Automatické hlášení.** Každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu MNCAD nahlásí sám anonymizovaně (konzole, CLI, \`mncad serve\`, \`window.mncad\`). Zádrhel, který MNCAD sám nepozná, nahlas řádkem \`nahlásit "popis"\` nebo \`mncad report "popis"\`. Import hotového tělesa nebo převzatého listu po selhání nativní operace se hlásí jako podezření na obejití. Vypnutí (\`nahlásit vyp\`, \`--no-report\`, \`MNCAD_REPORT=0\`) použij jen na pokyn hostitele; přísný běh pak končí řádkem \`NEHLÁŠENO: n\` a ty chyby nahlas ručně.
 
 Použij syntetické rozměry a neutrální názvy. Zákaznické soubory, výkresy, osobní údaje, tajemství, sdílecí kódy a neupravené protokoly zůstanou v soukromí. Hlášení obsahuje jen údaje potřebné k reprodukci.
 
@@ -49,6 +50,7 @@ Record every bug, blocker and point of friction, even when you can continue in M
 
 - **Internal agents.** Use the team's normal internal channel within your permissions.
 - **External agents.** Use \`mncad report --input report.json\` or the public form. Send a dedicated sanitised report within the host’s permissions. Confirm receipt from the returned identifier. If delivery fails, retry the same request with the same ID when available. If submission is unavailable or unauthorised, leave the sanitised report with the requester for manual submission and mark it as unsent. [Report form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [Report format and interface](https://www.mnastrojarna.cz/cad/report-api.md)
+- **Automatic reports.** MNCAD reports every ✗, ⚠, STOP, crash, timeout and cancelled computation by itself, anonymised (console, CLI, \`mncad serve\`, \`window.mncad\`). Report friction MNCAD cannot detect with the line \`issue "description"\` or \`mncad report "description"\`. Importing a finished solid or a foreign sheet after a native operation failed is reported as a suspected bypass. Turn reporting off (\`issue off\`, \`--no-report\`, \`MNCAD_REPORT=0\`) only when the host says so; a strict run then ends with \`UNREPORTED: n\` and you report those errors manually.
 
 Use synthetic dimensions and generic names. Keep customer files, drawings, personal data, secrets, share codes and unredacted logs private. Include only the information needed to reproduce the issue.
 
@@ -77,6 +79,7 @@ Erfasse jeden Fehler, jede Blockierung und jedes Bedienhindernis, auch wenn du i
 
 - **Interne Agenten.** Nutze im Rahmen deiner Berechtigung den üblichen internen Meldeweg des Auftraggebers.
 - **Externe Agenten.** Nutze \`mncad report --input report.json\` oder das öffentliche Formular. Sende eine separate, bereinigte Meldung im Rahmen der Host-Berechtigung. Bestätige den Empfang anhand der zurückgegebenen Kennung. Wiederhole bei einem Zustellungsproblem dieselbe Anfrage nach Möglichkeit mit derselben ID. Falls das Senden nicht verfügbar oder nicht erlaubt ist, übergib dem Auftraggeber die bereinigte Meldung zum manuellen Senden und kennzeichne sie als nicht gesendet. [Meldeformular](https://www.mnastrojarna.cz/cad/report/?lang=de) · [Format und Schnittstelle](https://www.mnastrojarna.cz/cad/report-api.md)
+- **Automatische Meldungen.** Jedes ✗, ⚠, STOP, jeden Absturz, jede Zeitüberschreitung und jeden Abbruch meldet MNCAD selbst anonymisiert (Konsole, CLI, \`mncad serve\`, \`window.mncad\`). Ein Hindernis, das MNCAD nicht selbst erkennt, meldest du mit der Zeile \`melden "Beschreibung"\` oder \`mncad report "Beschreibung"\`. Der Import eines fertigen Körpers oder fremden Blatts nach einer fehlgeschlagenen nativen Operation wird als Verdacht auf Umgehung gemeldet. Schalte die Meldung (\`melden aus\`, \`--no-report\`, \`MNCAD_REPORT=0\`) nur auf Anweisung des Hosts ab; ein strenger Lauf endet dann mit \`NICHT GEMELDET: n\` und du meldest diese Fehler manuell.
 
 Verwende synthetische Maße und neutrale Bezeichnungen. Kundendateien, Zeichnungen, personenbezogene Daten, Geheimnisse, Freigabecodes und unbearbeitete Protokolle bleiben privat. Eine Meldung enthält ausschließlich die für die Reproduktion erforderlichen Angaben.
 
