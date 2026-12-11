@@ -1,6 +1,14 @@
-# Provoz hlášení a denní opravy MNCADu
+# Provoz hlášení a páteční opravy MNCADu
 
-Uživatel nebo agent odešle anonymizovaný problém přes [formulář](https://www.mnastrojarna.cz/cad/report/) nebo `mncad report --input report.json`. Fronta v Supabase je soukromá. Denní úloha vytváří podklady a izolovaný návrh opravy, který kontroluje správce. Týdenní nasazení zůstává samostatný krok správce.
+Uživatel nebo agent odešle anonymizovaný problém přes [formulář](https://www.mnastrojarna.cz/cad/report/) nebo `mncad report --input report.json`. Fronta v Supabase je soukromá. Týdenní nasazení zůstává samostatný krok správce.
+
+## Hlavní cesta: páteční naplánovaná úloha (od 11. 12. 2026)
+
+Frontu vyzvedává **každý pátek dopoledne** naplánovaná úloha **„MNCAD páteční oprava hlášení“**: nové sezení Claude Code v cloudu na větvi `claude/cnc-sales-os-ai-cbR2f`. Úloha přečte nová hlášení (`node website/scripts/cad-report-queue.mjs`, režim tokenu), sloučí duplicity, každé reprodukuje syntetickým vstupem, opraví s regresním testem a po zelené bráně (i18n, typová kontrola, lint, celý vitest, dotčené e2e, build:ftp) **pushne na `claude/cnc-sales-os-ai-cbR2f`**; stav hlášení posune na `triaged` (`--set-status`). Co bránou neprojde, čeká na majitele.
+
+Přístup: čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Tajný (service) klíč ani heslo databáze úloha nepoužívá. Postup založení tokenu je v [README projektu CAD](../../supabase-cad/README.md).
+
+Níže popsaný postup se `systemd` a `psql` je **záložní cesta** (Codex nebo vlastní server).
 
 ## Přístup ke čtení
 
@@ -19,7 +27,7 @@ node website/scripts/cad-report-queue.mjs
 
 Výsledný `queue.json` má oprávnění 0600. Při chybě čtení nebo neplatné odpovědi zůstane poslední soubor zachovaný. Jednotlivé neplatné záznamy se přeskočí a v soukromém souboru zůstanou pouze jejich ověřitelná UUID. Výstup příkazu obsahuje počty záznamů. Zpracovávají se nejstarší nové případy včetně starších nedořešených hlášení. Výchozí velikost je 20, volbou `--limit` lze zvolit 1 až 100. Pro přesný den v časovém pásmu `Europe/Prague` přidejte `--day YYYY-MM-DD`. Přijaté případy načtete s `--status triaged` do samostatné soukromé složky. Pro další stránku předávejte hodnoty `nextCursor.createdAt` a `nextCursor.id` jako `--after-created-at` a `--after-id` spolu se stejným filtrem.
 
-## Denní vytvoření návrhu
+## Záložní cesta: vytvoření návrhu na vlastním stroji
 
 Databázové čtení spouštějte pod samostatným účtem. Asistenta provozujte pod vyhrazeným účtem nebo v kontejneru s vlastní kopií repozitáře, omezenou anonymizovanou dávkou a přihlášením do služby asistenta. Provozní tajemství, privátní pracovní adresáře a přístup ke GitHubu nebo Supabase držte mimo pracovníka. Důvěryhodný krok občerství místní `origin/main` a předá pouze omezený soubor fronty. `CAD_FEEDBACK_ASSISTANT` nastavte na `codex` nebo `claude`.
 

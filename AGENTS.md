@@ -17,4 +17,6 @@ Práci začni řádkem `zakázka začít model|výkres|sestava|překreslení "n�
 
 Při opravě aplikace pracuj se zdrojovým kódem a regresními testy v repozitáři. Diagnostické modely a testy vývoje nepoužívej jako výstup ani důkaz nativního původu zakázky. Přejímku uživatelských postupů proveď v MNCADu podle pokynů výše.
 
+- MNCAD hlásí každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu sám anonymizovaně do fronty v Supabase; zádrhel, který sám nepozná, nahlas `nahlásit "popis"` nebo `mncad report "popis"`. Frontu vyzvedává **každý pátek dopoledne** naplánovaná úloha „MNCAD páteční oprava hlášení“ (nové sezení Claude Code, push na `claude/cnc-sales-os-ai-cbR2f` po zelené bráně); čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Postup: [website/docs/cad-report-operations.md](website/docs/cad-report-operations.md).
+
 Úplný postup, bezpečné hlášení a pokyny pro hostitele jsou v publikovaném návodu. [Striktní režim pro agenty](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md)

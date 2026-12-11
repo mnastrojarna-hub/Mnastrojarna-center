@@ -8,7 +8,7 @@ Obsah: 1. zadání majitele · 2. podklady · 3. seznam chyb a problémů · 4. 
 **4c. MNCAD jako nejsnazší cesta pro agenta, pravidla stále v kontextu** ·
 **4d. přesnost výsledku: model = výkres = originál, chybějící kóty, vlastní ověření** ·
 **4e. zkouška cizího agenta = měřítko prodejnosti** ·
-5. fronta hlášení v Supabase a denní vyzvedávání · 6. pořadí práce · 7. co je potřeba od majitele.
+5. fronta hlášení v Supabase a páteční vyzvedávání · 6. pořadí práce · 7. co je potřeba od majitele.
 
 ### Druhé doplnění zadání majitele (5. 12. 2026, zkráceno a uhlazeno, význam zachován)
 
@@ -69,7 +69,7 @@ Výklad (závazný):
   - Cizí agent (není z tohoto repozitáře) hlásí povinně do fronty v Supabase.
   - Vlastní agent (Claude Code nebo Codex v tomto repozitáři) smí hlásit i obvyklou cestou, tedy do rejstříků
     a `PREDANI-CAD.md`. Do Supabase hlásit může.
-- Opravy z fronty připravuje Codex nebo Claude Code **jednou denně**. Majitel je **jednou týdně** sloučí a nasadí.
+- Opravy z fronty připravuje Claude Code (záložně Codex) **každý pátek dopoledne** (změna 11. 12. 2026, dřív denně). Majitel je **jednou týdně** sloučí a nasadí.
 
 ## 2. Podklady
 
@@ -109,7 +109,7 @@ Výklad (závazný):
     - migrace Supabase `supabase-cad/` (fronta hlášení);
     - `mncad report`, formulář `/cad/report/`;
     - `rezim-pro-agenty*.md`, `report-api.md`, `agent-strict-policy.ts`;
-    - skripty denního vyzvedávání (`cad-report-queue.mjs`, `cad-report-repair.sh`);
+    - skripty pátečního vyzvedávání (`cad-report-queue.mjs`, `cad-report-repair.sh`);
   - `d1a2f910` provozní návod;
   - `0da244ff` odmítnutí vadného sjednocení loftu (A03), výběr profilů a Esc (A04, A05).
 
@@ -145,7 +145,7 @@ nezávisle ověřit.
 | A21 | P0 | Chybějící kótu agent potichu odhadne a vydává ji za jistou. | Otevřené (pravidlo R21 existuje, nevynucuje se pro odhad) | Nové pravidlo R23 (4d.2): bez souhlasu žádný odhad. Každý odhad je na výkresu viditelně označený a vypsaný. Výkres s odhadem nikdy není HOTOVO. |
 | A22 | P0 | Agent vrátí výsledek s „zkontrolujte si to“. Kontrola je na uživateli, ověření chybí nebo je jen slovní. | Otevřené | Nové pravidlo R24 (4d.3): výsledek předává MNCAD jako protokol. Model = výkres = originál kóta po kótě, 100 %, nebo přesný seznam rozdílů. Agent nesmí tvrdit nic, co protokol nedokládá. |
 | A23 | P0 | Nikdo neověřil, že cizí agent s jednou větou „použij MNCAD a vymodeluj tohle“ dodá správný výsledek. | Otevřené | Splněna kapitola 4e. Týdenní zkouška cizích agentů na syntetických výkresech projde podle kritérií. |
-| A17 | P0 | Chyby od cizích agentů se k nám nedostanou. Fronta v Supabase není aktivní a denní vyzvedávání neběží. | Otevřené (Codex: migrace a skripty v PR #168) | Splněna kapitola 5. Ověřeno jedním syntetickým hlášením celou cestou: odeslání → denní úloha → PR s opravou → stav ve frontě. |
+| A17 | P0 | Chyby od cizích agentů se k nám nedostanou. Fronta v Supabase není aktivní a páteční vyzvedávání neběží. | Otevřené (Codex: migrace a skripty v PR #168) | Splněna kapitola 5. Ověřeno jedním syntetickým hlášením celou cestou: odeslání → páteční úloha → oprava s opravou → stav ve frontě. |
 
 ## 4. Povinný přísný režim pro agenty (A16)
 
@@ -304,7 +304,7 @@ Agentům, které spouští majitel, se obejití zakáže oprávněním nástroj�
    - Ve frontě je automatické hlášení „pravděpodobné obejití“ s kódem selhané operace.
 3. **Syntetická chyba v CLI, GUI i API.**
    - Očekávání: hlášení je ve frontě do minuty, bez názvů a souborů.
-   - Denní úloha ho vyzvedne.
+   - Páteční úloha ho vyzvedne.
 
 ## 4b. Hloubková kontrola všech příkazů (A18)
 
@@ -354,7 +354,7 @@ proto to dělají automatické testy a agenti.
    Pracují jen v MNCADu a všechno hlásí do fronty (4a.2). Používají jen syntetické díly, nikdy zákaznická data.
 5. **Uzavřená smyčka.**
    - Hlášení jdou do fronty.
-   - Denní opravář (kap. 5.2) chybu opraví a přidá regresní test do sady.
+   - Páteční opravář (kap. 5.2) chybu opraví a přidá regresní test do sady.
    - Další noc se matice přepočítá.
    - Matice pokrytí je stránka stavu: kolik příkazů prošlo a kolik selhalo. Podle ní majitel rozhodne, jestli CAD
      může vydat a prodávat.
@@ -528,14 +528,14 @@ obrázku). Kliknutím se to dá zkontrolovat.
 **Výsledek a kritérium:**
 - Výsledkem je tabulka agent × zadání a její vývoj v čase.
 - Návrh kritéria prodejnosti: tři různí agenti zvládnou všechna zadání bez chyby dva týdny po sobě.
-- Každé selhání se stane hlášením a denní opravou: v dokumentaci, v hlášce, nebo v příkazu.
+- Každé selhání se stane hlášením a páteční opravou: v dokumentaci, v hlášce, nebo v příkazu.
 
 **Spouštění:**
 - Claude a Codex automaticky jako naplánovaná úloha.
 - Ostatní podle dostupnosti přístupu: klíče se ukládají přes bezpečný formulář.
 - Případně je majitel jednou týdně spustí ručně s připraveným zadáním.
 
-## 5. Fronta hlášení v Supabase a denní vyzvedávání (A17)
+## 5. Fronta hlášení v Supabase a páteční vyzvedávání (A17)
 
 ### 5.1 Příjem (převzít z PR #168 po kontrole)
 
@@ -552,13 +552,14 @@ obrázku). Kliknutím se to dá zkontrolovat.
 - Aktivaci dělá **majitel**: jednou spustí SQL v SQL Editoru projektu. Heslo k databázi ani tajný klíč nikdy nedává
   do chatu ani do repa.
 
-### 5.2 Denní vyzvedávání a oprava
+### 5.2 Páteční vyzvedávání a oprava (každý pátek dopoledne)
 
 Codexův návrh v PR #168 počítá s vlastním linuxovým serverem (systemd, `psql`). Ten majitel nemá: web běží na
 Hosting90 přes FTP. Proto:
 
-- **Hlavní cesta: naplánovaná úloha Claude Code v cloudu, jednou denně** (ráno, mimo špičku). Každý běh začne
-  v novém sezení na `claude/cnc-sales-os-ai-cbR2f`:
+- **Hlavní cesta: každý pátek dopoledne naplánovaná úloha „MNCAD páteční oprava hlášení“** (Claude Code v cloudu, mimo
+  špičku; změna 11. 12. 2026 – dřív jednou denně). Každý běh je **nové sezení Claude Code** na `claude/cnc-sales-os-ai-cbR2f`
+  a opravy po zelené bráně **pushne na `claude/cnc-sales-os-ai-cbR2f`**:
   1. přečte nová hlášení z fronty;
   2. sloučí duplicity a přiřadí je k ID v rejstříku (A01–…);
   3. každé reprodukuje syntetickým vstupem;
@@ -569,7 +570,8 @@ Hosting90 přes FTP. Proto:
 - **Čtení fronty bez širokého klíče.**
   - Doplnit úzkou RPC funkci pro čtení a změnu stavu, chráněnou vlastním čtecím tokenem. V databázi bude jen jeho
     otisk. Token neumí nic jiného než číst frontu a měnit stav hlášení.
-  - Majitel token uloží bezpečným formulářem prostředí (`request_credential`, hlavička `x-cad-reader-token`).
+  - Majitel token uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`).
+    Proxy prostředí hlavičku doplní ke každému požadavku na projekt; postup v `supabase-cad/README.md`.
     Agent ho nikdy neuvidí a nikdy se nedostane do repa.
   - Tajný (service) klíč projektu se nepoužije.
 - **Záložní cesta: Codex.** Stejný postup, buď přes skript `cad-report-repair.sh` z PR #168 na stroji, kde Codex
@@ -611,7 +613,7 @@ Hosting90 přes FTP. Proto:
    - automatické hlášení z aplikace a podezření na obejití (4a.2);
    - úzká čtecí RPC (5.2);
    - po aktivaci majitelem jedno syntetické hlášení celou cestou;
-   - denní naplánovaná úloha s automatickým sloučením po bráně (5.2);
+   - páteční naplánovaná úloha „MNCAD páteční oprava hlášení“ s pushem po zelené bráně (5.2);
    - „MNCAD agent kit“ s háky (4a.4);
    - zkoušky vynucení (4a.6);
    - **nejsnazší cesta (A20, 4c):**
@@ -646,8 +648,9 @@ Hosting90 přes FTP. Proto:
 
 - **Jednou spustit SQL migrace** v SQL Editoru projektu CAD v Supabase. Přesný odkaz a postup bude v
   `supabase-cad/README.md` po sloučení PR #168. Nikdy neposílat heslo databáze ani tajný klíč do chatu.
-- **Uložit čtecí token** pro denní úlohu přes bezpečný formulář. Agent si o něj řekne, hodnotu nikdy neuvidí.
-- **Povolit naplánovanou úlohu** (jednou denně) a **automatické sloučení oprav, které projdou bránou** (5.2).
+- **Uložit čtecí token** pro páteční úlohu: čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Agent si o něj řekne, hodnotu nikdy neuvidí, do repa ani chatu nejde.
+- **Povolit naplánovanou úlohu** „MNCAD páteční oprava hlášení“ (každý pátek dopoledne, nové sezení Claude Code, push na
+  `claude/cnc-sales-os-ai-cbR2f` po zelené bráně) a **automatické sloučení oprav, které projdou bránou** (5.2).
   Jinak slučovat větve `repair/…` ručně.
 - **Potvrdit výchozí automatické hlášení chyb z aplikace** (4a.2).
   - Bez souborů, geometrie, názvů a osobních údajů.
