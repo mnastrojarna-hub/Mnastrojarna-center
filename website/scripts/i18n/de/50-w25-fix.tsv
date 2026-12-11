@@ -1,6 +1,10 @@
 soubor nebyl zapsán – prázdný soubor z dialogu odstraněn	Datei nicht geschrieben – die vom Dialog angelegte leere Datei wurde entfernt
 soubor nebyl zapsán – existující soubor zůstal beze změny	Datei nicht geschrieben – die vorhandene Datei blieb unverändert
 soubor nebyl zapsán (0 B) – prázdný soubor z dialogu nešlo odstranit, smažte ho	Datei nicht geschrieben (0 B) – die vom Dialog angelegte leere Datei ließ sich nicht entfernen, bitte löschen
+úhel musí být číslo	der Winkel muss eine Zahl sein
+úhel nesmí být 0 – záporný = opačný smysl otáčení	der Winkel darf nicht 0 sein – negativ = entgegengesetzte Drehrichtung
+úhel musí být mezi −360° a 360°	der Winkel muss zwischen −360° und 360° liegen
+záporný = opačný smysl otáčení	negativ = entgegengesetzte Drehrichtung
 #!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
 konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	der Endkörper des Teils „{0}“ ist ungültig (valid=0, Prüfung {1}) – das Ergebnis kann nicht übergeben werden; das fehlerhafte Feature im Baum korrigieren oder zu einer gültigen Revision zurückkehren
 těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	der Teilkörper ist ungültig: status zeigt das fehlerhafte Feature, im Baum korrigieren (Feature bearbeiten …) oder eine gültige Revision wiederherstellen (rückgängig); sonst nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weiterarbeiten

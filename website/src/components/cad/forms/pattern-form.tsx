@@ -12,6 +12,7 @@ import { AxisField, DirectionField, PlaneDefField, RefField } from "../ref-field
 import { registerFeatureForm, type FeatureFormProps } from "./registry";
 import { spacingModePatch } from "@/cad/pattern-spacing";
 import { patternBlockedSources, patternToolsText } from "@/cad/pattern-sources";
+import { circularAngleError } from "@/cad/pattern-angle";
 
 type PatternF = Extract<Feature, { type: "pattern" }>;
 type ShellF = Extract<Feature, { type: "shell" }>;
@@ -206,9 +207,10 @@ function PatternForm({ f, doc, set, b, sketches, toolFeatures }: FeatureFormProp
         <>
           <div className="grid grid-cols-2 gap-2">
             <Num label={tr("Počet kusů")} value={f.count} min={1} suffix="ks" bind={b("count")} onChange={(v) => set({ count: Math.max(1, Math.round(v)) })} />
-            <Num label={tr("Celkový úhel")} value={f.angle} suffix="°" min={1} bind={b("angle")} onChange={(v) => set({ angle: Math.min(360, v) })} />
+            {/* MAT-O2 (vlna 25, kolo 2): záporný úhel = opačný smysl otáčení, stejně jako text `pole kruhové 4 úhel -90` */}
+            <Num label={tr("Celkový úhel")} value={f.angle} suffix="°" min={-360} max={360} check={circularAngleError} hint={tr("záporný = opačný smysl otáčení")} bind={b("angle")} onChange={(v) => set({ angle: v })} />
           </div>
-          <Check label={tr("Rovnoměrně po celém úhlu (krok = úhel ÷ počet)")} value={f.equalSpacing ?? f.angle >= 360} onChange={(equalSpacing) => set({ equalSpacing })} />
+          <Check label={tr("Rovnoměrně po celém úhlu (krok = úhel ÷ počet)")} value={f.equalSpacing ?? Math.abs(f.angle) >= 360} onChange={(equalSpacing) => set({ equalSpacing })} />
           <Check label={tr("Symetricky na obě strany od zdroje")} value={!!f.symmetric} onChange={(symmetric) => set({ symmetric })} />
           <Check label={tr("Natáčet kopie kolem osy (vypnuto = jen posunout)")} value={f.radial !== false} onChange={(v) => set({ radial: v })} />
           {f.axisDef ? (
