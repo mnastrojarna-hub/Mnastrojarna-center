@@ -127,6 +127,7 @@ import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport } from "./auto-report-browser";
 import { guiBuildDone, guiBuildFailed } from "./gui-auto-report-browser";
+import { buildWatch } from "./build-watch";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
 import { runScript } from "@/cad/engine/run";
 import { solidsOfLeaves } from "@/cad/solid-export";
@@ -1481,6 +1482,7 @@ export function CadApp() {
     queuedRun.current = null;
     const run = pend ?? computeBegin("build", owner, d);
     if (pend) pend.start();
+    buildWatch().begin(run.id); // vlna 25 A06: průběh, revize a záznam pádu stavby
     try {
       const res = await cad.build(d, loadSettings().meshQuality); // kvalita sítě z Nastavení → Vzhled (SETV-010)
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
@@ -1519,6 +1521,7 @@ export function CadApp() {
         }
       } else flash((e as Error).message);
     } finally {
+      buildWatch().end(run.id);
       inflight.current = false;
       setBusy(false);
       if (queued.current) {

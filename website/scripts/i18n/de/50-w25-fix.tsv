@@ -6,6 +6,12 @@ soubor nebyl zapsán (0 B) – prázdný soubor z dialogu nešlo odstranit, sma�
 úhel musí být mezi −360° a 360°	der Winkel muss zwischen −360° und 360° liegen
 záporný = opačný smysl otáčení	negativ = entgegengesetzte Drehrichtung
 vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina, pole	Extrusion, Rotation, Bohrung, Grundkörper (Quader, Zylinder, Kugel, Kegel, Rohr), Austragung, Ausformung, Text, Gewinde, Feder, Muster
+u prvku {0}/{1} „{2}“	bei Element {0}/{1} „{2}“
+při výpočtu sítě	bei der Netzberechnung
+před prvním prvkem	vor dem ersten Element
+Pád jádra při stavbě {0} ({1}, revize {2}, po {3} s, poslední průběh před {4} s): {5}	Absturz des Kerns beim Aufbau {0} ({1}, Revision {2}, nach {3} s, letzter Fortschritt vor {4} s): {5}
+revize modelu, nad kterou výpočet běží · čas od posledního hlášení průběhu	Modellrevision, auf der die Berechnung läuft · Zeit seit der letzten Fortschrittsmeldung
+bez průběhu {0} s	kein Fortschritt seit {0} s
 #!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
 konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	der Endkörper des Teils „{0}“ ist ungültig (valid=0, Prüfung {1}) – das Ergebnis kann nicht übergeben werden; das fehlerhafte Feature im Baum korrigieren oder zu einer gültigen Revision zurückkehren
 těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	der Teilkörper ist ungültig: status zeigt das fehlerhafte Feature, im Baum korrigieren (Feature bearbeiten …) oder eine gültige Revision wiederherstellen (rückgängig); sonst nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weiterarbeiten

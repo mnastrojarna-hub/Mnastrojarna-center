@@ -8,6 +8,7 @@ import type { BuildResult, CadDoc } from "@/cad/types";
 import { isCancelled } from "@/cad/kernel-client";
 import { browserCrashReport, browserReporter } from "./auto-report-browser";
 import { appRuns } from "./run-host";
+import { buildWatchNow, crashText } from "./build-watch";
 
 const seen = new Set<string>();
 /** stavba do této doby po konci textového běhu patří ještě jemu (výsledek běhu se v GUI přestaví) – hlásí ho běh */
@@ -30,6 +31,8 @@ export function guiBuildDone(d: CadDoc, res: BuildResult, docKey: string): void 
 
 /** stavba z GUI skončila výjimkou: zrušení uživatelem se nehlásí, pád jádra ano */
 export function guiBuildFailed(e: unknown): void {
+  // vlna 25 A06: pád jádra při stavbě nese záznam (prvek, fáze, revize, čas) – build-watch.ts
+  const c = buildWatchNow()?.takeCrash();
   if (isCancelled(e) || scriptOwnsBuild()) return;
-  browserCrashReport(e, "", "gui");
+  browserCrashReport(c ? new Error(crashText(c)) : e, "", "gui");
 }

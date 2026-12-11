@@ -6,6 +6,12 @@ soubor nebyl zapsán (0 B) – prázdný soubor z dialogu nešlo odstranit, sma�
 úhel musí být mezi −360° a 360°	the angle must be between −360° and 360°
 záporný = opačný smysl otáčení	negative = opposite direction of rotation
 vysunutí, rotace, díra, primitiva (kvádr, válec, koule, kužel, trubka), tažení, šablonování, text, závit, pružina, pole	extrude, revolve, hole, primitives (box, cylinder, sphere, cone, tube), sweep, loft, text, thread, spring, pattern
+u prvku {0}/{1} „{2}“	at feature {0}/{1} “{2}”
+při výpočtu sítě	while computing the mesh
+před prvním prvkem	before the first feature
+Pád jádra při stavbě {0} ({1}, revize {2}, po {3} s, poslední průběh před {4} s): {5}	Kernel crash while building {0} ({1}, revision {2}, after {3} s, last progress {4} s ago): {5}
+revize modelu, nad kterou výpočet běží · čas od posledního hlášení průběhu	model revision the computation runs on · time since the last progress report
+bez průběhu {0} s	no progress for {0} s
 #!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
 konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	the final body of part “{0}” is invalid (valid=0, check {1}) – the result cannot be handed over; fix the faulty feature in the tree or return to a valid revision
 těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the part body is invalid: status shows the faulty feature, fix it in the tree (edit feature …) or restore a valid revision (undo); otherwise do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
