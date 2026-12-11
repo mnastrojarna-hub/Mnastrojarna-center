@@ -41,14 +41,14 @@ export type DimSrcEntry = {
   at: string;
 };
 export type HandoverState = "hotovo" | "k-potvrzeni" | "blokovano";
-export type HandoverCounts = { match: number; mismatch: number; missing: number; illegible: number; estimate: number; change: number; unjustified: number };
+export type HandoverCounts = { match: number; mismatch: number; missing: number; illegible: number; estimate: number; change: number; unjustified: number; /** vlna 25 kolo 4 (A21, w25gui/brief-check.ts): rozměry bez zdroje / doplněné agentem */ added?: number };
 export type HandoverRecord = { at: string; state: HandoverState; counts: HandoverCounts; open: number; job?: string };
 /** údaje v dokumentu (`CadDoc.dimSources`): zapsané zdroje kót (klíč `listId|kóta`) a poslední předání */
 export type DimSourceDoc = { v: 1; entries: Record<string, DimSrcEntry>; handover?: HandoverRecord };
 
 /** stav řádku kóty v protokolu předání */
 export type DimRowStatus = "ok" | "estimate" | "customer" | "change" | "unjustified" | "unmarked";
-export type DimRow = { sheet: string; sheetName: string; ann: string; annId: string; key: string; label: string; value?: number; src: DimSrc | null; item?: string; status: DimRowStatus; note?: string };
+export type DimRow = { sheet: string; sheetName: string; ann: string; annId: string; key: string; label: string; value?: number; src: DimSrc | null; item?: string; status: DimRowStatus; note?: string; /** proč NEZDŮVODNĚNÁ: přepsaný text (R13) / předloha rozměr nemá */ why?: "override" | "no-orig" };
 
 /** list s vypočtenými pohledy: id listu, název, poznámky (sloučené Chytré kóty) a hodnota / text kóty z geometrie */
 export type SheetDims = { id: string; name: string; anns: readonly DrawingAnnotation[]; value: (a: DrawingAnnotation) => number | undefined; label: (a: DrawingAnnotation) => string; control?: boolean };
@@ -207,12 +207,12 @@ export function dimRows(doc: CadDoc, sheets: readonly SheetDims[], onPlace?: (a:
         return;
       }
       if (overridden(a)) {
-        out.push({ ...base, src: null, status: "unjustified", note: tr("přepsaný text kóty (R13) – hodnota není z modelu") });
+        out.push({ ...base, src: null, status: "unjustified", why: "override", note: tr("přepsaný text kóty (R13) – hodnota není z modelu") });
         return;
       }
       const it = orig ? origItem(doc, a, value, onPlace) : null;
       if (it) out.push({ ...base, src: "orig", status: "ok", item: it.id });
-      else if (orig) out.push({ ...base, src: null, status: "unjustified", note: tr("předloha tento rozměr nemá – zeptej se uživatele (R23): kóta {0} odhad \"souhlas: …\" | doplní zákazník | zadal uživatel \"…\" | odvozeno \"…\"", base.ann) });
+      else if (orig) out.push({ ...base, src: null, status: "unjustified", why: "no-orig", note: tr("předloha tento rozměr nemá – zeptej se uživatele (R23): kóta {0} odhad \"souhlas: …\" | doplní zákazník | zadal uživatel \"…\" | odvozeno \"…\"", base.ann) });
       else out.push({ ...base, src: "model", status: "ok" });
     });
   }
@@ -340,6 +340,8 @@ export type HandoverInput = {
   solid: "valid" | "invalid" | "unchecked" | "none";
   /** listy, jejichž vazba na model je odpojená (list ze starší revize) */
   detached: readonly string[];
+  /** vlna 25 kolo 4 (A21): rozměry bez zdroje / doplněné agentem – K POTVRZENÍ (w25gui/brief-check.ts) */
+  added?: number;
 };
 
 /** stav a počty protokolu předání (R24): HOTOVO jen bez otevřených bodů, ODHAD / CHYBÍ = K POTVRZENÍ, jinak BLOKOVÁNO */
@@ -354,10 +356,11 @@ export function handoverState(i: HandoverInput): { state: HandoverState; counts:
     estimate: n("estimate"),
     change: n("change"),
     unjustified: n("unjustified") + n("unmarked"),
+    ...(i.added ? { added: i.added } : {}),
   };
   const otherOpen = i.open.filter((x) => !x.startsWith(tr("K POTVRZENÍ"))).length;
   const blocked = i.errors > 0 || i.solid === "invalid" || i.solid === "unchecked" || counts.unjustified > 0 || counts.mismatch > 0 || (rc.missing ?? 0) > 0 || (i.ref.need && !i.ref.ok) || i.detached.length > 0 || otherOpen > 0;
-  const state: HandoverState = blocked ? "blokovano" : counts.estimate + counts.missing > 0 ? "k-potvrzeni" : "hotovo";
+  const state: HandoverState = blocked ? "blokovano" : counts.estimate + counts.missing + (counts.added ?? 0) > 0 ? "k-potvrzeni" : "hotovo";
   return { state, counts };
 }
 

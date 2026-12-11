@@ -26,7 +26,8 @@ const FONTS = path.resolve(__dirname, "../../../public/fonts");
 const codes = (r: RunReport, code: string) => r.entries.filter((e) => e.code === code);
 const val = (r: RunReport, key: string) => r.entries.filter((e) => e.code === "value" && e.text.includes(key)).map((e) => e.text);
 // kolo 2 integrace: předání jen v zakázce – štítek původu NATIVNÍ (přehrání deníku) je podmínkou HOTOVO (4a.3)
-const WHEEL = ['zakázka začít model "Kolo"', 'nový díl "Kolo"', "válec 120 20", "díra 10 skrz v 45 0 20", "kruhové pole 6 osa Z", "výkres z modelu"];
+// vlna 25 kolo 4 (A21): zadání uživatele v deníku – bez něj (a bez předlohy) předat nikdy HOTOVO
+const WHEEL = ['zakázka začít model "Kolo"', 'zadání "Kolo Ø120 × 20, 6× díra Ø10 skrz na roztečné kružnici Ø90"', 'nový díl "Kolo"', "válec 120 20", "díra 10 skrz v 45 0 20", "kruhové pole 6 osa Z", "výkres z modelu"];
 
 describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async () => {
   const lang0 = getLang();
@@ -62,7 +63,7 @@ describe("přesnost a předání (R23 / R24, A11) – engine + jádro", async ()
     expect(p1).toMatch(/Ø120/);
     expect(p1).toMatch(/6× Ø10/);
 
-    const r2 = await runScript(ws, ['upravit "Válec 1" radius=70', 'upravit "Pole 1" count=8', "předat"].join("\n"), h);
+    const r2 = await runScript(ws, ['zadání "Změna zákazníka: kolo Ø140, 8 děr"', 'upravit "Válec 1" radius=70', 'upravit "Pole 1" count=8', "předat"].join("\n"), h);
     const t2 = formatConsole(r2);
     expect(t2).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav BLOKOVÁNO/);
     expect(t2).toMatch(/list „List 1“: VAZBA NA MODEL ODPOJENA – list je z revize r·[0-9a-f]+, model je r·[0-9a-f]+; výkres přepočítat/);

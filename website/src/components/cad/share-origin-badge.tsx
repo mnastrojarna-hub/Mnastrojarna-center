@@ -9,6 +9,7 @@ import { useState } from "react";
 import { tr } from "@/cad/i18n";
 import { originLabel } from "@/cad/provenance";
 import { payloadOrigin, shareSignature, type ShareSignature } from "@/cad/share-origin";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type State = { busy: boolean; verdict?: "native" | "imported" | "undetermined"; sig?: ShareSignature; text?: string };
 
@@ -29,6 +30,7 @@ export function ShareOriginBadge({ origin, storeId, run }: { origin?: string; st
       setSt({ busy: false, verdict, ...(sig ? { sig } : {}), text: why });
     } catch (e) {
       setSt({ busy: false, verdict: "undetermined", text: (e as Error).message });
+      reportGuiError("share.origin", e);
     }
   };
   const tone = (k?: string) => (k === "native" ? "border-[#9fd3ae] bg-[#eefaf1] text-[#1d6b34]" : k === "imported" ? "border-[#f0d28a] bg-[#fff8e6] text-[#7a5500]" : "border-[#cfd6de] bg-white text-[#4b5563]");

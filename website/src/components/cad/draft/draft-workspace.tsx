@@ -36,6 +36,7 @@ import { draftCoreRibbon } from "./draft-ribbon";
 import { LayerPanel, PropsPanel } from "./draft-panels";
 import { UI_EXTS } from "./ui-exts";
 import type { DraftRibbonTab, DraftUiApi } from "./ui-ext";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type Props = {
   doc: CadDoc;
@@ -559,6 +560,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       commitModel(m);
     } catch (e) {
       onFlash((e as Error).message);
+      reportGuiError("sketch.draft-layer", e);
     }
   };
   const coreGroups = draftCoreRibbon({
@@ -612,6 +614,7 @@ export function DraftWorkspace({ doc, onCommit, onUndo, onRedo, canUndo, canRedo
       onFlash(`${f.name}: ${r.note}`);
     } catch (e) {
       onFlash((e as Error).message);
+      reportGuiError("import.draft-open", e);
     }
   };
 

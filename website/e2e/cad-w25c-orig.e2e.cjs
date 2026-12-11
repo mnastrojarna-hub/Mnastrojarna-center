@@ -71,6 +71,8 @@ const start = async (p, url) => {
   };
   const r0 = await run('zakázka začít model "Deska"');
   ok(/MNCAD-RULES [0-9a-f]{8}/.test(r0), 'konzole: zakázka začít vrátí pravidla s otiskem');
+  // vlna 25 kolo 4 (A21): zadání do deníku zakázky – bez něj je předání K POTVRZENÍ (rozměry doplněné agentem)
+  await run('zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"');
   await run('kvádr 80 50 10');
   const r2 = await run('díra 8 skrz v 20 20\nvýkres z modelu\npředat');
   fs.writeFileSync(S + 'b-console.txt', r2);

@@ -52,12 +52,13 @@ Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace ne
 
 ## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
 
-Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání "…"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
 
 Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:
 
 ```mncad
 zakázka začít model "Deska"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
 kvádr 80 50 10
 díra 8 skrz v 20 20
 výkres z modelu
@@ -67,6 +68,7 @@ předat
 CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):
 
 ```mncad-file a.txt
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
 kvádr 80 50 10
 ```
 
@@ -86,7 +88,7 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}
-{"name":"run","arguments":{"script":"kvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"zadání \"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20\"\nkvádr 80 50 10"}}
 {"name":"run","arguments":{"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```

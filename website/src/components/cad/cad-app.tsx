@@ -187,6 +187,7 @@ import { LiveViewSel } from "./live/live-panel";
 import { setShareLive } from "./live/share-live";
 import { rebaseHist } from "@/cad/live/workspace";
 import { rebaseDoc } from "@/cad/live/workspace";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -856,6 +857,8 @@ export function CadApp() {
       return null;
     }
     if (r.reason !== "network") clearShareStash();
+    // poškozený odkaz / výpadek úložiště → hlášení; vypršelý, zneplatněný, neexistující kód a heslo jsou stav odkazu, ne chyba
+    if (r.reason === "invalid" || r.reason === "network") reportGuiError("open.share");
     return { reason: r.reason, text: openErrorText(r.reason, r.exp, parsed.kind, r) }; // useknutý × poškozený odkaz (bod 16)
   };
   /** sdílený odkaz z adresy (načtení stránky, odkaz vložený do adresy otevřeného CADu) nebo žádost o zadání kódu */
@@ -1681,6 +1684,7 @@ export function CadApp() {
     })
       .catch((e) => {
         flash((e as Error).message);
+        reportGuiError("open.asm-parts", e);
         settleImportRef.current(null, null, e);
       })
       .finally(() => setAsmLoading((n) => n - 1));
@@ -1901,6 +1905,7 @@ export function CadApp() {
       flash(lost ? tr("Díl vrácen do sestavy – POZOR: ztracené reference vazeb: {0}. Vazby jsou mimo řešení a komponenty se kvůli nim nehýbou – opravte je v seznamu vazeb (Vybrat plochu znovu / Smazat vazbu).", lost) : t.log[0].replace(/^[✓→]\s*/, ""));
     } catch (e) {
       flash(tr("Návrat do sestavy selhal: {0}", e instanceof Error ? e.message : String(e)));
+      reportGuiError("model.asm-return", e);
     } finally {
       backBusy.current = false;
     }
@@ -2030,7 +2035,7 @@ export function CadApp() {
     } catch {
       info = null;
     }
-    if (!info) return flash(tr("Plochu se nepodařilo načíst."));
+    if (!info) return (reportGuiError("model.mate-face"), flash(tr("Plochu se nepodařilo načíst.")));
     if (mate.mode === "dir") {
       // směr pole komponenty z plochy v modelu: normála roviny / osa válce ve světových souřadnicích – převezme si ho panel komponenty
       if (info.kind === "other") return flash(tr("Směr lze převzít jen z rovinné nebo válcové plochy."));
@@ -2071,7 +2076,7 @@ export function CadApp() {
     const leaf = leaves.find((l) => l.id === leafId);
     if (!leaf) return;
     const info = await cad.mateEnt(leaf.key, index, ent).catch(() => null);
-    if (!info) return flash(ent === "edge" ? tr("Hranu se nepodařilo načíst.") : tr("Vrchol se nepodařilo načíst."));
+    if (!info) return (reportGuiError("model.mate-edge"), flash(ent === "edge" ? tr("Hranu se nepodařilo načíst.") : tr("Vrchol se nepodařilo načíst.")));
     const r = kinPickFromModel(mate, leaf.topId, { compId: leaf.topId, leaf: leaf.id !== leaf.topId ? leaf.id : undefined, face: index, ent }, info);
     if (r.error) return flash(r.error);
     mateGeo.current.set(entKey(leaf.key, { face: index, ent }), info);
@@ -2189,6 +2194,7 @@ export function CadApp() {
       flash(tr("Pole: {0} komponent.", p.count));
     } catch (e) {
       flash((e as Error).message);
+      reportGuiError("model.asm-pattern", e);
     }
   };
   const mirrorSelected = (plane: "XY" | "XZ" | "YZ", offset: number, mode: MirrorMode = "position") => {
@@ -2198,6 +2204,7 @@ export function CadApp() {
       flash(mode === "geometry" ? tr("Vytvořen zrcadlový díl (přesný zrcadlový obraz komponenty).") : tr("Komponenta zrcadlena (poloha a natočení; geometrie dílu se nezrcadlí)."));
     } catch (e) {
       flash((e as Error).message);
+      reportGuiError("model.asm-mirror", e);
     }
   };
   // Q-U07: náhled zrcadlení – rozsah kopie (z obálky dílu) a duch kopie v modelu, ještě před potvrzením
@@ -2336,7 +2343,7 @@ export function CadApp() {
     } catch (e) {
       // obnova údajů po změně modelu: entita už neexistuje → panel se tiše zavře (žádná chyba za akci, kterou uživatel neudělal)
       if (quiet) setInspect(null);
-      else flash((e as Error).message);
+      else (flash((e as Error).message), reportGuiError("model.inspect", e));
     }
   };
   /** pořadí měření – pozdní odpověď staršího měření (nebo měření jiné záložky) výsledek nepřepíše */
@@ -2411,6 +2418,7 @@ export function CadApp() {
     } catch (e) {
       run.end(isCancelled(e) ? "cancelled" : "error", (e as Error)?.message);
       flash((e as Error).message);
+      reportGuiError("model.measure", e);
     }
   };
   const runMeasureRef = useRef(runMeasure);
@@ -2530,7 +2538,7 @@ export function CadApp() {
         for (const [id, faces] of Object.entries(found)) if (mode === "remove") delete base[id]; else base[id] = faces;
         setFeatSel(Object.keys(base).length ? base : null);
         setSelection(Object.keys(base).map((id) => ({ kind: "feature", featureId: id })));
-      }, (e: Error) => flash(e.message));
+      }, (e: Error) => (flash(e.message), reportGuiError("model.feature-faces", e)));
       return;
     }
     setFeatSel(null);
@@ -2547,7 +2555,7 @@ export function CadApp() {
     try {
       const own = await cad.faceOwner(doc, face, point);
       const f = own ? doc.features.find((x) => x.id === own.featureId) : undefined;
-      if (!own || !f) return flash(tr("Prvek této plochy se nepodařilo určit – vyberte ho ve stromu historie vlevo."));
+      if (!own || !f) return (reportGuiError("model.feature-faces"), flash(tr("Prvek této plochy se nepodařilo určit – vyberte ho ve stromu historie vlevo.")));
       const base = additive ? { ...(featSel ?? {}) } : {};
       if (additive && base[f.id]) delete base[f.id];
       else base[f.id] = own.faces;
@@ -2557,6 +2565,7 @@ export function CadApp() {
       if (base[f.id]) flash(tr("Prvek „{0}“ – ploch: {1}{2} · klik ve stromu otevře úpravu, Delete ho smaže", f.name, own.faces.length, own.exact ? "" : tr(" (přibližně – stav po prvku není v mezipaměti)")));
     } catch (e) {
       flash((e as Error).message);
+      reportGuiError("model.feature-faces", e);
     }
   };
   // změněná historie = jiné indexy ploch → výběr prvků z modelu neplatí; ruší se zvýraznění i výběr (Delete pak nesmaže neviditelný prvek)
@@ -2582,7 +2591,7 @@ export function CadApp() {
     if (!leaf) return;
     if (t.comp && leaf.topId !== t.comp) return flash(tr("Vyberte prvek komponenty „{0}“.", doc.components?.find((c) => c.id === t.comp)?.name ?? t.comp));
     const info = await (it.kind === "face" ? cad.mateFace(leaf.key, it.index) : cad.mateEnt(leaf.key, it.index, it.kind)).catch(() => null);
-    if (!info) return flash(tr("Geometrii vybrané entity se nepodařilo načíst."));
+    if (!info) return (reportGuiError("model.asm-pick"), flash(tr("Geometrii vybrané entity se nepodařilo načíst.")));
     const g = pickGeo(info, matrixToPlacement(leaf.matrix), { compId: leaf.topId, leaf: leaf.id, ent: it.kind, index: it.index, click: it.point, at: it.kind === "edge" ? it.at : undefined });
     const bad = pickProblem(t.want, g);
     if (bad) return flash(bad);
@@ -2874,6 +2883,7 @@ export function CadApp() {
     } catch (e) {
       run.end(isCancelled(e) ? "cancelled" : "error", (e as Error)?.message);
       flash((e as Error).message);
+      reportGuiError("model.clash", e);
     } finally {
       setClashBusy((k) => (k === key ? null : k));
     }
@@ -2930,6 +2940,7 @@ export function CadApp() {
       track("cad_feature", { type: def.ext });
     } catch (e) {
       flash((e as Error).message);
+      reportGuiError("model.ext-feature", e);
     }
   };
   // důvody neaktivních tlačítek – ukazuje je mikronávod (micro-tip.tsx)
@@ -3604,6 +3615,7 @@ export function CadApp() {
       }, 600);
     } catch (e) {
       flash((e as Error).message);
+      reportGuiError("export.step-mail", e);
     }
   };
   // REG4-3-6: tatáž ukázka podruhé = „Příruba DN50 (2)“ (stejné pravidlo jako text `ukázka`, engine/runs.ts)
@@ -3908,10 +3920,10 @@ export function CadApp() {
     void cad.datumGfx(doc).then(
       (list) => {
         const g = list.find((x) => x.id === id)?.gfx;
-        if (!g || g.kind !== "csys") return flash(tr("Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.", name));
+        if (!g || g.kind !== "csys") return (reportGuiError("sketch.csys"), flash(tr("Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.", name)));
         createSketch({ kind: "custom", origin: g.origin, normal: g.z, xDir: g.x, label: name }, { kind: "datum", featureId: id });
       },
-      (e) => flash(tr("Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.", name) + ` (${e instanceof Error ? e.message : String(e)})`),
+      (e) => (reportGuiError("sketch.csys", e), flash(tr("Souřadný systém „{0}“ nelze vyřešit – zkontrolujte jeho počátek a osy.", name) + ` (${e instanceof Error ? e.message : String(e)})`)),
     );
   const csysSketchPlanes: RMenuEntry[] = csysFeats.length
     ? [{ divider: true, label: tr("Souřadné systémy") }, ...csysFeats.map((c) => ({ id: `cs-${c.id}`, label: tr("{0} – rovina XY", c.name), icon: "csys" as CadIconName, tone: "ref" as const, onClick: () => sketchOnCsys(c.id, c.name) }))]
@@ -5539,8 +5551,9 @@ export function CadApp() {
                   setStartOpen(false);
                   openDocInTab(d, { docId: r.id });
                   if (lost.length) setNotice({ title: tr("Data importovaných souborů chybí"), body: lostImportsText(lost) });
-                } catch {
+                } catch (e) {
                   flash(tr("Soubor se nepodařilo načíst."));
+                  reportGuiError("open.recent", e);
                 }
               });
             }}

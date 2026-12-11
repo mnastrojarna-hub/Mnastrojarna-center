@@ -27,6 +27,7 @@ import { UNITS } from "@/cad/draft/units";
 import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "../cad-icons";
 import type { DraftUiApi, DraftUiExt, RMenuEntry } from "./ui-ext";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 // ---------------------------------------------------------------- stav (průběh, poslední import)
 
@@ -197,7 +198,7 @@ export async function openDraftFile(file: File, deps: { openDoc: (d: CadDoc) => 
     } else deps.flash(text);
   } catch (e) {
     if (e instanceof DraftImportCancelled) deps.flash(tr("Otevírání souboru {0} zrušeno.", file.name));
-    else deps.flash((e as Error).message);
+    else (deps.flash((e as Error).message), reportGuiError("import.draft-io", e));
   } finally {
     endJob();
   }
@@ -277,6 +278,7 @@ async function mergeFile(file: File) {
     }, 0);
   } catch (e) {
     flash(e instanceof DraftImportCancelled ? tr("Vkládání souboru {0} zrušeno.", file.name) : (e as Error).message);
+    reportGuiError("import.draft-insert", e);
   } finally {
     endJob();
   }

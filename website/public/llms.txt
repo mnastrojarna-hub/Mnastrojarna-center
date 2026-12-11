@@ -10,12 +10,13 @@ Full rules: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · Start: job
 
 ## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
 
-Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (`zadání "…"` – předat s ním porovná rozměry, A21), `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
 
 Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:
 
 ```mncad
 zakázka začít model "Deska"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
 kvádr 80 50 10
 díra 8 skrz v 20 20
 výkres z modelu
@@ -25,6 +26,7 @@ předat
 CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):
 
 ```mncad-file a.txt
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
 kvádr 80 50 10
 ```
 
@@ -44,7 +46,7 @@ MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}
-{"name":"run","arguments":{"script":"kvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"zadání \"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20\"\nkvádr 80 50 10"}}
 {"name":"run","arguments":{"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```
@@ -55,12 +57,13 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 ## Recommended path: NATIVE + verified=1 + deliver DONE
 
-Do all the work with MNCAD commands inside a job: the job first, `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
+Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief "…"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
 
 Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: "short" })` (short protocol with the full J header) – one script:
 
 ```mncad
 job start model "Plate"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
 box 80 50 10
 hole 8 through at 20 20
 drawing from model
@@ -70,6 +73,7 @@ deliver
 CLI – scripts and commands (keep the same output folder, later runs via `--resume`):
 
 ```mncad-file a.txt
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
 box 80 50 10
 ```
 
@@ -89,7 +93,7 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Plate"}}
-{"name":"run","arguments":{"script":"box 80 50 10"}}
+{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20\"\nbox 80 50 10"}}
 {"name":"run","arguments":{"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```

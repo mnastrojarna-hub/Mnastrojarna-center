@@ -1,5 +1,6 @@
 # Vlna 25 a15 (A15): syntetická náhrada oběžného kola – čistě nativně textem. Neutrální rozměry, žádná zákaznická data.
 zakázka začít model
+zadání "Syntetické oběžné kolo Ø240 × 70: náboj otvor Ø40, výška 70, čelo 12, kužel do r 40 ve výšce 50; 16 lopatek dle 3D modelu; 16 otvorů Ø8 skrz na r 108; Hirth 36 zubů r 25–60, šířka 6, hloubka 3; 2 díry Ø6 H7 hloubka 10 na r 30; poloha děr 0,1 a 0,05; ostatní rozměry dle uvážení"
 nový díl "Kolo syntetické"
 # 1) náboj: rotační profil (r 20–120, výška 70), otvor Ø40
 skica XZ: čára 20 0 120 0 120 12 40 50 40 70 20 70 uzavřít

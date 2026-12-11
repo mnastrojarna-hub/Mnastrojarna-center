@@ -29,6 +29,7 @@ import { cn } from "@/lib/cn";
 import type { CadIconName } from "../cad-icons";
 import type { RItem } from "../ribbon";
 import type { DraftUiApi, DraftUiExt, RGroup, RMenuEntry } from "./ui-ext";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 const TEXT_TYPES = new Set(["text", "mtext", "dimension", "leader", "tolerance", "surfsym"]);
 const q = (s: string) => quoteArg(s) ?? `"${s.replace(/"/g, "")}"`;
@@ -377,6 +378,7 @@ function StylesPanel({ api }: { api: DraftUiApi }) {
       return true;
     } catch (e) {
       api.flash((e as Error).message);
+      reportGuiError("sketch.draft-annot", e);
       return false;
     }
   };

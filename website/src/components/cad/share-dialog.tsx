@@ -11,6 +11,7 @@ import { CadIcon } from "./cad-icons";
 import { ShareQr } from "./share-qr";
 import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
 
@@ -104,6 +105,7 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
         if (seq.current !== id) return;
         setRes(null);
         setErr((e as Error).message);
+        reportGuiError("share.create", e);
       } finally {
         if (seq.current === id) setBusy(false);
       }
@@ -142,6 +144,7 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
       setRevoked(true);
       setCopied(null);
     }
+    if (!ok) reportGuiError("share.revoke");
     onFlash(ok ? tr("Odkaz zneplatněn – šifrovaný dokument byl ze serveru smazán.") : tr("Zneplatnění se nezdařilo (síť) – zkuste to znovu."));
   };
   const native = async () => {

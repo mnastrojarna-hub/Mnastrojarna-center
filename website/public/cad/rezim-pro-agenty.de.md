@@ -52,12 +52,13 @@ Beginne den Auftrag mit `auftrag beginnen modell|zeichnung|baugruppe|nachzeichne
 
 ## Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG
 
-Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.
+Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, gleich danach die Vorgabe des Benutzers wörtlich (`vorgabe "…"` – übergeben vergleicht die Maße damit, A21), `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.
 
 Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: "short" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:
 
 ```mncad
 auftrag beginnen modell "Platte"
+vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
 quader 80 50 10
 bohrung 8 durch bei 20 20
 zeichnung aus modell
@@ -67,6 +68,7 @@ zeichnung aus modell
 CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):
 
 ```mncad-file a.txt
+vorgabe "Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20"
 quader 80 50 10
 ```
 
@@ -86,7 +88,7 @@ MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Platte"}}
-{"name":"run","arguments":{"script":"quader 80 50 10"}}
+{"name":"run","arguments":{"script":"vorgabe \"Platte 80 × 50 × 10, Bohrung Ø8 durch bei 20; 20\"\nquader 80 50 10"}}
 {"name":"run","arguments":{"script":"bohrung 8 durch bei 20 20\nzeichnung aus modell\nübergeben"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```
