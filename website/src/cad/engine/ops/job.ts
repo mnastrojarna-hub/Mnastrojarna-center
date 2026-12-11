@@ -7,6 +7,7 @@
 import { rulesStamp, type PolicyLang } from "../../agent-strict-policy";
 import { getLang, tr } from "../../i18n";
 import { activeJob, jobChapters, jobKindLabel, jobOf, jobStartText, newJob } from "../../job";
+import { withGenesis } from "../../job-genesis";
 import { CodedError } from "../codes";
 import { kv } from "../kv";
 import { runOf } from "../run-doc";
@@ -21,7 +22,8 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
   const now = ctx.host.now ? ctx.host.now() : Date.now();
   if (op.cmd.op === "start") {
     if (cur) throw new CodedError("job.active", [cur.id]);
-    const job = newJob(op.cmd.kind, op.cmd.title, now);
+    // první řádek deníku = nativní založení dokumentu, na kterém zakázka začíná (cad/job-genesis.ts – přehrání ho postaví)
+    const job = withGenesis(newJob(op.cmd.kind, op.cmd.title, now), r.doc);
     r.doc = { ...r.doc, job };
     r.changed = true;
     const chapters = jobChapters(job.kind);

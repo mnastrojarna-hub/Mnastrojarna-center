@@ -13,7 +13,7 @@
  */
 import { tr } from "../i18n";
 import { jobOf, type CadJob } from "../job";
-import { dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, parseSheetStamp, proofFor, rememberProof, replayScript, runsFingerprint, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
+import { dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, outputOriginKey, outputOriginOf, parseSheetStamp, proofFor, rememberOutputOrigin, rememberProof, replayScript, runsFingerprint, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
 import type { JobLogEntry } from "../job";
 import type { CadDoc } from "../types";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
@@ -100,6 +100,8 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
   if (!rp.doc) reasons.push(tr("přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)", doc.name));
   else {
     replayGeo = await geoOf(host.kernel, rp.doc);
+    // historie mimo deník (obsah dokumentu před začátkem zakázky, GUI bez deníku) – i když nemá těleso (skica, pomocná rovina)
+    if (doc.features.length !== rp.doc.features.length) reasons.push(tr("přehrání: prvků ve stromu {0} × {1} – část historie vznikla mimo deník zakázky", doc.features.length, rp.doc.features.length));
     if (geo || replayGeo) {
       if (!geo || !replayGeo) reasons.push(tr("přehrání: těleso {0} × {1}", geo ? tr("je") : tr("není"), replayGeo ? tr("je") : tr("není")));
       else {
@@ -133,9 +135,8 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Pr
 /** štítek původu dokumentu po přehrání této relace (bez přehrání) */
 export const originFor = (doc: CadDoc | null | undefined): Origin => originOf(doc, doc ? modelRev(doc) : null);
 
-/** štítky výstupů z `ensureProof` (zakázka + revize modelu → štítek včetně řádků běhu, které ještě nejsou v deníku) */
-const exportOrigins = new Map<string, Origin>();
-const exportKey = (doc: CadDoc) => `${jobOf(doc)?.id ?? "-"}|${modelRev(doc)}`;
+/** štítky výstupů z `ensureProof` (zakázka + revize modelu → štítek včetně řádků běhu, které ještě nejsou v deníku) – cad/provenance.ts */
+const exportKey = (doc: CadDoc) => outputOriginKey(jobOf(doc)?.id, modelRev(doc));
 
 /**
  * Štítek pro zápis výstupu dokumentu (STEP, PDF, DXF, sdílení): ten, který před exportem připravil `ensureProof` (zná i řádky
@@ -144,7 +145,7 @@ const exportKey = (doc: CadDoc) => `${jobOf(doc)?.id ?? "-"}|${modelRev(doc)}`;
  */
 export function exportOriginFor(doc: CadDoc | null | undefined): Origin | null {
   if (!doc) return null;
-  const o = exportOrigins.get(exportKey(doc)) ?? originFor(doc);
+  const o = outputOriginOf(exportKey(doc)) ?? originFor(doc);
   return o.job || o.imports.length ? o : null;
 }
 
@@ -167,8 +168,7 @@ export async function ensureProof(host: EngineHost, ws: Workspace, doc0: CadDoc,
     await proveDoc(host, ws, doc);
     o = originFor(doc);
   }
-  if (job || o.imports.length) exportOrigins.set(exportKey(doc0), o);
-  if (exportOrigins.size > 100) exportOrigins.delete(exportOrigins.keys().next().value as string);
+  if (job || o.imports.length) rememberOutputOrigin(exportKey(doc0), o);
   return o;
 }
 

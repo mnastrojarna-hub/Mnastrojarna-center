@@ -20,7 +20,7 @@ import { AGENT_START } from "../agent-strict-policy";
 import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
-import { originOf } from "../provenance";
+import { originOf, outputOriginKey, outputOriginOf } from "../provenance";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { pendingDims } from "../dim-source";
@@ -77,11 +77,21 @@ function solidOf(r: ReportPart, doc: CadDoc | null): SolidVerdict {
   return "valid";
 }
 
+/** výkres ověřený zpětným čtením (R19, ℹ drawing.output-verified) – kontrola souboru výkresu téhož dokumentu */
+const DRAWING_FORMATS = new Set(["pdf", "dxf", "dwg", "svg"]);
+function fileChecked(r: ReportPart, f: ReportPart["files"][number]): boolean {
+  if (f.check) return !f.check.unchecked;
+  // dokument projektu (.mncad) není výrobní výstup – zdrojem je deník a štítek původu, ne zpětné čtení (vlna 25 kolo 3, A13)
+  if (f.format === "mncad") return true;
+  if (DRAWING_FORMATS.has(f.format)) return r.entries.some((e) => e.code === "drawing.output-verified" && (e.doc === undefined || f.doc === undefined || e.doc === f.doc));
+  return false;
+}
+
 function exportOf(r: ReportPart): ExportVerdict {
   const failed = r.entries.some((e) => e.level === "error" && /^out\.|^drawing\.output-mismatch$/.test(e.code ?? ""));
   if (!r.files.length) return failed ? "fail" : "none";
   if (failed || r.files.some((f) => f.run === "fail" || (f.check && !f.check.ok && !f.check.unchecked))) return "fail";
-  if (r.files.some((f) => !f.check || f.check.unchecked)) return "unchecked";
+  if (r.files.some((f) => !fileChecked(r, f))) return "unchecked";
   return "ok";
 }
 
@@ -97,7 +107,8 @@ export function verdictsOf(r: ReportPart, doc: CadDoc | null, job?: CadJob | nul
   const solid = solidOf(r, doc);
   const rev = solid === "valid" && doc && (doc.kind ?? "part") === "part" ? modelRev(doc) : null;
   // původ (vlna 25, kap. 4a.3 – cad/provenance.ts): import kdekoli = imported; native jen po přehrání deníku v této relaci
-  const origin = doc ? originOf(doc, modelRev(doc)).kind : "undetermined";
+  // jeden zdroj pravdy s předat a se štítkem STEP / PDF (A13): štítek, který tato relace dala výstupům téže zakázky a revize
+  const origin = doc ? (outputOriginOf(outputOriginKey(jobOf(doc)?.id, modelRev(doc))) ?? originOf(doc, modelRev(doc))).kind : "undetermined";
   return { command: runStatus(r).toLowerCase() as Verdicts["command"], solid, origin, export: exportOf(r), link: linkOf(r), lastValidRev: rev ?? job?.lastValidRev ?? null };
 }
 

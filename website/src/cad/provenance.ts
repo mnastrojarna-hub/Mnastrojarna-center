@@ -237,8 +237,24 @@ export function rememberProof(p: Proof): void {
   if (proofs.size > 200) proofs.delete(proofs.keys().next().value as string);
 }
 export const proofFor = (job: string, journal: string, rev: string): Proof | null => proofs.get(proofKey(job, journal, rev)) ?? null;
+/**
+ * Štítek výstupů pro zakázku a revizi modelu (klíč `<zakázka>|<revize>`) – JEDEN zdroj pravdy (vlna 25 kolo 3, A13): z něj
+ * čte štítek STEP / PDF / DXF / sdílení (`exportOriginFor`), protokol `předat` i hlavička J (engine/agent-state.ts). Zapisuje
+ * ho jen `ensureProof` (engine/provenance-replay.ts) po přehrání deníku v této relaci.
+ */
+const outputOrigins = new Map<string, Origin>();
+export const outputOriginKey = (job: string | null | undefined, rev: string): string => `${job ?? "-"}|${rev}`;
+export function rememberOutputOrigin(key: string, o: Origin): void {
+  outputOrigins.set(key, o);
+  if (outputOrigins.size > 100) outputOrigins.delete(outputOrigins.keys().next().value as string);
+}
+export const outputOriginOf = (key: string): Origin | null => outputOrigins.get(key) ?? null;
+
 /** jen pro testy */
-export const clearProofs = (): void => proofs.clear();
+export const clearProofs = (): void => {
+  proofs.clear();
+  outputOrigins.clear();
+};
 
 /* ───────────────────────── verdikt ───────────────────────── */
 
