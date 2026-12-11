@@ -48,3 +48,19 @@ a založte nový podle kroků 2–4.
 
 Regresní zkouška: [test čtecího tokenu](tests/test_cad_agent_report_reader_token.sql) (po obou migracích, v transakci,
 s rollbackem). Ověřeno na PostgreSQL 16 se syntetickými rolemi `anon`, `authenticated`, `service_role`.
+
+## Kvóty příjmu podle zdroje, otisku a verze (vlna 25, kolo 2)
+
+[Migrace kvót](migrations/20261211150000_cad_agent_report_quota.sql) se spouští po obou předchozích. Nahrazuje jedinou
+společnou mez (1 000 za den), kterou šlo anonymně vyčerpat a zablokovat tím hlášení všech ostatních:
+
+- stejný otisk hlášení (druh, verze, zdroj, kód, maskovaný příkaz) se za pražský den uloží nejvýš 10×, další se jen
+  započítají (`suppressed`) a odesílatel dostane stejné potvrzení – záplava jedné chyby nic neblokuje;
+- jeden zdroj (otisk adresy klienta se solí; adresa se neukládá) nejvýš 100 nových hlášení za den, pak `54000`;
+- jedna verze aplikace nejvýš 2 000 za den;
+- společná mez 5 000 za den zůstává jako strop úložiště.
+
+Páteční úloha vidí opakování přes `cad_agent_report_repeats_token` (čtecí token) nebo `cad_agent_report_repeats` (role
+`cad_agent_report_reader`). Regresní zkouška: [test kvót](tests/test_cad_agent_report_quota.sql) (po všech třech
+migracích, v transakci, s rollbackem; ověřeno na PostgreSQL 16). Útočník s mnoha adresami dál může vyčerpat společnou mez
+5 000 – proti tomu by pomohla až captcha nebo podpis klienta (mimo tento krok).
