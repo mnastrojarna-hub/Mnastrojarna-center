@@ -38,6 +38,7 @@ export const CH = {
   limits: "Omezení",
   feedback: "Zpětná vazba a doporučený postup pro agenta",
   job: "Zakázka a hlavička stavu",
+  handover: "Přesnost a předání",
   report: "Automatické hlášení chyb a zádrhelů",
 } as const;
 export type ChapterKey = keyof typeof CH;
@@ -247,6 +248,15 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "share.stale": A("odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)", "outText"),
   "job.active": A("zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec", "job"),
   "job.none": A("bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení \"název\"", "job"),
+  "dim.estimate-consent": A("zeptej se uživatele: odhad z měřítka, rozměr dodá zákazník, nebo hodnotu zadá; zapiš kóta aN odhad \"souhlas: kdo, kdy\" nebo kóta aN doplní zákazník", "handover"),
+  "dim.change-mismatch": A("záměrná změna platí až po úpravě modelu: upravit \"prvek\" parametr=nová hodnota, výkres přepočítat, pak kóta aN změna \"stará→nová, důvod, kdo\"", "handover"),
+  "dim.unjustified": A("kóta bez zdroje: patří do předlohy, nebo ji zdůvodni po dotazu uživatele (kóta aN odhad \"souhlas: …\" | doplní zákazník | zadal uživatel \"…\" | odvozeno \"…\"); přepsaný text kóty smaž (výkres upravit aN text=\"\")", "handover"),
+  "drawing.link-detached": A("list je ze starší revize modelu: výkres přepočítat (kóty, pohledy i PDF se obnoví z modelu), pak předat znovu", "handover"),
+  "handover.forbidden-phrase": A("nežádej uživatele o kontrolu, kterou dělá MNCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu", "handover"),
+  "handover.false-claim": A("netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů", "handover"),
+  "handover.pending": A("kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo", "handover"),
+  "handover.blocked": A("oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)", "handover"),
+  "handover.ready": A(INFO, "handover"),
   "report.friction": A("zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu", "report"),
   "report.off": A("hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)", "report"),
   "report.on": A(INFO, "report"),

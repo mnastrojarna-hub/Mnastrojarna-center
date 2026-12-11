@@ -62,6 +62,7 @@ import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
 import { parseJobLine } from "./job";
+import { HANDOVER_COMMANDS, parseHandoverLine } from "./handover-parse";
 import { designationPatch } from "./material-designation";
 import { literalTokens } from "./agent-quoted";
 import { parseSupplyTokens } from "./bom-model";
@@ -162,7 +163,9 @@ export type AgentOp =
   /** zádrhel od agenta a řízení automatického hlášení: nahlásit "…" / nahlásit vyp (agent-issue.ts, vlna 25 hl) */
   | IssueOp
   /** zakázka agenta: zakázka začít [druh] ["název"] · zakázka stav · zakázka konec (vlna 25 – cad/job.ts, engine/ops/job.ts) */
-  | { k: "job"; cmd: import("./job").JobCmd; line: number };
+  | { k: "job"; cmd: import("./job").JobCmd; line: number }
+  /** přesnost a předání: překreslit, vymodelovat podle, výkres z modelu, předat, kóta aN … (vlna 25 r23 – cad/handover-parse.ts) */
+  | { k: "handover"; cmd: import("./handover-parse").HandoverCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
 export type AgentError = { line: number; text: string; message: string; code?: string };
 /** varování rozboru řádku (tichá změna zápisu – CAD-HEADLESS-NAVRH.md 5.2): kód protokolu a argumenty jeho textu */
@@ -721,6 +724,13 @@ export function parseAgentText(text: string): AgentProgram {
       if (jobCmd) {
         endBlock();
         ops.push({ k: "job", cmd: jobCmd, line: no });
+        return;
+      }
+      // přesnost a předání (vlna 25, R23 / R24): překreslit "x", výkres z modelu, předat "…", kóta aN odhad … – handover-parse.ts
+      const hand = parseHandoverLine(line);
+      if (hand) {
+        endBlock();
+        ops.push({ k: "handover", cmd: hand, line: no });
         return;
       }
       // otevřít "a.mncad" / open "a.step" / öffnen …: dokument ze vstupních souborů hostitele (engine/ops/open.ts)
@@ -1967,6 +1977,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   { cmd: "2d <příkaz 2D výkresu> · 2d nový [název] [mm] · 2d čára 0,0 100,0 @0,50 · 2d hladina nová OSY barva 1 · 2d stav", en: "2d, draft", de: "2d, zeichnen", desc: tr("2D výkres (jako AutoCAD): kreslení, hladiny, typy čar, vlastnosti, výběr, dotazy, export DXF / DWG – stejné příkazy jako příkazový řádek 2D výkresu; také window.mncad.draft()") },
   ...OUT_COMMANDS,
   ...REFERENCE_COMMANDS,
+  ...HANDOVER_COMMANDS,
   ...CHECK_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mncad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "nahlásit \"popis\" · nahlásit vyp|zap|stav", en: "issue \"…\" / issue off|on|status", de: "melden \"…\" / melden aus|an|status", desc: tr("zádrhel při obsluze odešle MNCAD jako anonymizované hlášení se stavem relace (bez názvů a souborů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0") },

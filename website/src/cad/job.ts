@@ -59,9 +59,9 @@ export const JOURNAL_CMD_MAX = 120;
  */
 export const JOB_CHAPTERS: Record<JobKind, readonly string[]> = {
   model: ["Zakázka a hlavička stavu", "Kontrola před předáním modelu nebo výkresu", "Žádné tiché změny a přísný režim", "Stav prvku: ✓ / ⚠ / ✗", "Zpětná vazba a doporučený postup pro agenta", "Omezení"],
-  drawing: ["Zakázka a hlavička stavu", "Kontrola před předáním modelu nebo výkresu", "Pravidla výkresu pro agenty R8–R22", "Postup (vždy v tomto pořadí)", "Výkres strojařsky – razítko, odkazy", "Žádné tiché změny a přísný režim"],
+  drawing: ["Zakázka a hlavička stavu", "Kontrola před předáním modelu nebo výkresu", "Pravidla výkresu pro agenty R8–R22", "Přesnost a předání", "Postup (vždy v tomto pořadí)", "Výkres strojařsky – razítko, odkazy", "Žádné tiché změny a přísný režim"],
   assembly: ["Zakázka a hlavička stavu", "Kontrola před předáním modelu nebo výkresu", "Sestava textem – plochy, vazby, komponenty", "Kontrola modelu, porovnání s referencí a třídy kolizí", "Žádné tiché změny a přísný režim", "Stav prvku: ✓ / ⚠ / ✗"],
-  redraw: ["Zakázka a hlavička stavu", "Model nebo výkres podle předlohy – kontrola 1:1", "Překreslení výkresu zákazníka 1 : 1", "Předloha v dokumentu: DWG / DXF / PDF zákazníka", "Pravidla výkresu pro agenty R8–R22", "Žádné tiché změny a přísný režim"],
+  redraw: ["Zakázka a hlavička stavu", "Přesnost a předání", "Model nebo výkres podle předlohy – kontrola 1:1", "Překreslení výkresu zákazníka 1 : 1", "Předloha v dokumentu: DWG / DXF / PDF zákazníka", "Pravidla výkresu pro agenty R8–R22", "Žádné tiché změny a přísný režim"],
 };
 
 type Heading = { level: number; title: string; at: number };

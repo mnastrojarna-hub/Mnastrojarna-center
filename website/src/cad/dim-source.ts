@@ -1,0 +1,374 @@
+/**
+ * Zdroj každé kóty a předání protokolem (vlna 25, kap. 4d plánu – R23 chybějící kóta, R24 ověřuje MNCAD; A21, A22).
+ *
+ * Každá kóta listu (kóta i popis díry) má ZDROJ:
+ *   orig     = originál – položka soupisu předlohy (R12: vazba na položku, totéž místo, nebo táž hodnota a tvar),
+ *   model    = změřená z modelu (asociativní kóta) – jen bez předlohy, kdy je model sám originálem,
+ *   derived  = odvozeno výpočtem z jiných kót (`kóta aN odvozeno "z P3 − P5"`),
+ *   user     = hodnotu zadal uživatel (`kóta aN zadal uživatel "kdo, kdy"`),
+ *   estimate = odhad se zapsaným souhlasem (`kóta aN odhad "souhlas: uživatel, čas"`) – na výkresu „45?“, K POTVRZENÍ,
+ *   customer = rozměr dodá zákazník (`kóta aN doplní zákazník`) – na výkresu „45?“, K POTVRZENÍ,
+ *   change   = záměrná změna na pokyn (`kóta aN změna "50→45, důvod, kdo"`) – ZÁMĚRNÁ ZMĚNA.
+ * Kóta bez zdroje (s předlohou není v soupisu; přepsaný text kóty R13) je NEZDŮVODNĚNÁ a výsledek nemůže být HOTOVO.
+ *
+ * Bez zapsaného souhlasu MNCAD odhad nepřijme (✗ `dim.estimate-consent`). Odhad ani chybějící kótu nejde schovat: list nese
+ * otazník u hodnoty, legendu „? = rozměr nedodán, nutno potvrdit“ s tabulkou kót k potvrzení (patička nad razítkem),
+ * STEP nese upozornění v hlavičce a výstup výkresu je K POTVRZENÍ, nikdy HOTOVO (otevřený bod R21).
+ *
+ * Předávací zpráva agenta (`předat "zpráva"`) nesmí žádat uživatele o kontrolu („zkontrolujte si to“) a nesmí tvrdit
+ * hotovo / sedí / ověřeno, když protokol není zelený (R24) – `předat` ji odmítne.
+ *
+ * Čisté funkce bez jádra – výpočet listů (pohledy pro hodnoty kót) dělá obsluha `engine/ops/handover.ts`.
+ */
+import { tr } from "./i18n";
+import type { CadDoc, DrawingAnnotation } from "./types";
+
+export type DimSrc = "orig" | "model" | "derived" | "user" | "estimate" | "customer" | "change";
+/** zapsaný zdroj kóty (orig / model se nezapisují – plynou z předlohy a z modelu) */
+export type DimSrcEntry = {
+  src: Exclude<DimSrc, "orig" | "model">;
+  /** souhlas uživatele (odhad), kdo / kdy (zadal uživatel), výpočet (odvozeno), důvod a kdo (změna) */
+  note: string;
+  /** změna: stará a nová hodnota */
+  from?: number;
+  to?: number;
+  /** odhad: hodnota v okamžiku zápisu a nejistota [mm] (z měřítka předlohy; chybí = nejistota neurčena) */
+  value?: number;
+  unc?: number;
+  /** text kóty v okamžiku zápisu („Ø120“) – do tabulky kót k potvrzení */
+  label?: string;
+  at: string;
+};
+export type HandoverState = "hotovo" | "k-potvrzeni" | "blokovano";
+export type HandoverCounts = { match: number; mismatch: number; missing: number; illegible: number; estimate: number; change: number; unjustified: number };
+export type HandoverRecord = { at: string; state: HandoverState; counts: HandoverCounts; open: number; job?: string };
+/** údaje v dokumentu (`CadDoc.dimSources`): zapsané zdroje kót (klíč `listId|kóta`) a poslední předání */
+export type DimSourceDoc = { v: 1; entries: Record<string, DimSrcEntry>; handover?: HandoverRecord };
+
+/** stav řádku kóty v protokolu předání */
+export type DimRowStatus = "ok" | "estimate" | "customer" | "change" | "unjustified" | "unmarked";
+export type DimRow = { sheet: string; sheetName: string; ann: string; annId: string; key: string; label: string; value?: number; src: DimSrc | null; item?: string; status: DimRowStatus; note?: string };
+
+/** list s vypočtenými pohledy: id listu, název, poznámky (sloučené Chytré kóty) a hodnota / text kóty z geometrie */
+export type SheetDims = { id: string; name: string; anns: readonly DrawingAnnotation[]; value: (a: DrawingAnnotation) => number | undefined; label: (a: DrawingAnnotation) => string; control?: boolean };
+
+/* ───────────────────────── klíč a data dokumentu ───────────────────────── */
+
+/** klíč kóty: list + význam vygenerované kóty (přežije přegenerování po změně modelu), jinak id poznámky */
+export const dimKey = (sheetId: string, a: Pick<DrawingAnnotation, "id" | "auto">): string => `${sheetId}|${a.auto ?? a.id}`;
+export const isDimAnn = (a: DrawingAnnotation): boolean => a.type === "dim" || a.type === "callout";
+export const dimSourcesOf = (doc: Pick<CadDoc, "dimSources"> | null | undefined): DimSourceDoc => doc?.dimSources ?? { v: 1, entries: {} };
+
+/** dokument se zapsaným / smazaným zdrojem kóty */
+export function withDimSource(doc: CadDoc, key: string, e: DimSrcEntry | null): CadDoc {
+  const cur = dimSourcesOf(doc);
+  const entries = { ...cur.entries };
+  if (e) entries[key] = e;
+  else delete entries[key];
+  return { ...doc, dimSources: { ...cur, entries } };
+}
+
+/** kóty čekající na potvrzení (odhad / doplní zákazník) – do hlavičky J (`missing=`) a otevřených bodů R21 */
+export function pendingDims(doc: Pick<CadDoc, "dimSources" | "drawings"> | null | undefined): [string, DimSrcEntry][] {
+  const live = new Set((doc?.drawings ?? []).map((s) => s.id));
+  return Object.entries(dimSourcesOf(doc).entries).filter(([k, e]) => (e.src === "estimate" || e.src === "customer") && live.has(k.split("|")[0]));
+}
+
+/* ───────────────────────── otazník na výkresu ───────────────────────── */
+
+export const QMARK = "?";
+/** kóta nese otazník za hodnotou (přípona kóty, popis díry: první řádek) */
+export function hasQMark(a: DrawingAnnotation): boolean {
+  if (a.type === "dim") return (a.suffix ?? "").includes(QMARK);
+  if (a.type === "callout") return (a.lines[0] ?? "").includes(QMARK);
+  return false;
+}
+/**
+ * Poznámka s otazníkem / bez něj. Kóta: „?“ na konec uživatelské části přípony (před „)“ pomocné kóty a „ (=90)“ roztečí –
+ * Chytré kóty ji při přegenerování zachovají, `splitSuffix`); popis díry: za první číslo s Ø („6× Ø10? skrz“).
+ */
+/** text kóty / popisu s otazníkem u rozměru: „6× Ø10 skrz“ → „6× Ø10? skrz“, „20“ → „20?“ (číslo za Ø, jinak první číslo, které není počet „n×“) */
+export function qLabel(text: string): string {
+  const t = text.replace(/\?/g, "");
+  const m = /^(.*?Ø\s*\d+(?:[.,]\d+)?)(.*)$/.exec(t) ?? /^((?:\d+\s*[×x]\s*)?\D*?\d+(?:[.,]\d+)?)(?!\s*[×x\d])(.*)$/.exec(t);
+  return m ? `${m[1]}${QMARK}${m[2]}` : `${t}${QMARK}`;
+}
+
+export function markQ(a: DrawingAnnotation, on: boolean, split: (a: { prefix?: string; suffix?: string }) => { head: string; user: string; tail: string }): DrawingAnnotation {
+  if (a.type === "dim") {
+    const s = split(a);
+    const user = s.user.replace(/\?/g, "");
+    const suffix = `${s.head}${user}${on ? QMARK : ""}${s.tail}`;
+    const { suffix: _old, ...rest } = a;
+    void _old;
+    return (suffix ? { ...rest, suffix } : rest) as DrawingAnnotation;
+  }
+  if (a.type === "callout") {
+    const l0 = (a.lines[0] ?? "").replace(/\?/g, "");
+    return { ...a, lines: [on ? qLabel(l0) : l0, ...a.lines.slice(1)] };
+  }
+  return a;
+}
+
+/** legenda a tabulka kót k potvrzení zákazníkem (patička nad razítkem listu) – prázdné = list nemá odhad ani chybějící kótu */
+export function dimLegendLines(doc: Pick<CadDoc, "dimSources" | "drawings">, sheetId: string): string[] {
+  const rows = pendingDims(doc).filter(([k]) => k.split("|")[0] === sheetId);
+  if (!rows.length) return [];
+  const list = rows.map(([, e]) => `${qLabel(e.label ?? "")} ${e.src === "estimate" ? (e.unc !== undefined ? tr("odhad ±{0}", fmt(e.unc)) : tr("odhad")) : tr("dodá zákazník")}`);
+  return [tr("? = rozměr nedodán, nutno potvrdit · Kóty k potvrzení zákazníkem ({0}): {1}", rows.length, list.join(" · "))];
+}
+
+/** text upozornění do hlavičky STEP (ASCII) – null = žádná kóta k potvrzení */
+export function stepNotice(doc: Pick<CadDoc, "dimSources" | "drawings">): string | null {
+  const n = pendingDims(doc).length;
+  return n ? `MNCAD R23 TO BE CONFIRMED: ${n} dimension(s) marked ? (estimate or supplied by customer)` : null;
+}
+
+/** STEP s upozorněním R23 v FILE_DESCRIPTION (jako revize modelu – engine/files.ts stampStepRev); bez kót k potvrzení beze změny */
+export function stampStepR23(bytes: Uint8Array, doc: Pick<CadDoc, "dimSources" | "drawings">): Uint8Array {
+  const note = stepNotice(doc);
+  if (!note) return bytes;
+  let head = "";
+  const n = Math.min(bytes.length, 8192);
+  for (let i = 0; i < n; i++) head += String.fromCharCode(bytes[i]);
+  const m = /FILE_DESCRIPTION\s*\(\s*\(((?:'(?:[^']|'')*'\s*,?\s*)*)\)/.exec(head);
+  if (!m || /MNCAD R23/.test(m[1])) return bytes;
+  const ins = (m[1].trim() ? "," : "") + `'${note}'`;
+  const at = m.index + m[0].length - 1;
+  const out = new Uint8Array(bytes.length + ins.length);
+  out.set(bytes.subarray(0, at), 0);
+  for (let i = 0; i < ins.length; i++) out[at + i] = ins.charCodeAt(i);
+  out.set(bytes.subarray(at), at + ins.length);
+  return out;
+}
+
+/** otevřené body výstupu výkresu (R21) z R23: kóty k potvrzení a kóty, které otazník ztratily */
+export function dimSourceOpenPoints(doc: CadDoc): string[] {
+  const rows = pendingDims(doc);
+  if (!rows.length) return [];
+  const out = [tr("K POTVRZENÍ (R23): {0} kót s „?“ (odhad / dodá zákazník) – výkres není HOTOVO, dokud je zákazník nepotvrdí: {1}", rows.length, rows.map(([, e]) => e.label ?? "?").join(", "))];
+  for (const s of doc.drawings ?? []) {
+    const lost = rows.filter(([k]) => k.startsWith(`${s.id}|`)).filter(([k]) => {
+      const a = s.annotations.find((x) => dimKey(s.id, x) === k);
+      return a && !hasQMark(a);
+    });
+    if (lost.length) out.push(tr("R23: kóta k potvrzení bez otazníku na listu „{0}“: {1} – kóta aN odhad / doplní zákazník ji označí znovu", s.name, lost.map(([, e]) => e.label ?? "?").join(", ")));
+  }
+  return out;
+}
+
+/* ───────────────────────── zdroj kóty ───────────────────────── */
+
+const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
+const EPS = 0.005 + 1e-9;
+
+type InvItem = NonNullable<CadDoc["refList"]>["items"][number];
+const shapeOf = (a: DrawingAnnotation): string => (a.type === "callout" ? "dia" : a.type === "dim" ? (a.kind === "diameter" ? "dia" : a.kind === "radius" ? "radius" : a.kind === "angle" ? "angle" : "len") : "");
+/** prefix „Ø“ u délkové kóty rotačního dílu = průměr */
+const shapeOfDim = (a: DrawingAnnotation): string => (a.type === "dim" && a.kind !== "diameter" && a.kind !== "radius" && a.kind !== "angle" && /Ø/.test(a.prefix ?? "") ? "dia" : shapeOf(a));
+
+/** položka soupisu předlohy, ze které kóta pochází: vazba kontrolního výkresu, totéž místo, nebo táž hodnota a tvar */
+export function origItem(doc: CadDoc, a: DrawingAnnotation, value: number | undefined, onPlace?: (a: DrawingAnnotation, it: InvItem) => boolean): InvItem | null {
+  const items = doc.refList?.items ?? [];
+  const bound = items.find((it) => it.bind === a.id);
+  if (bound) return bound;
+  if (onPlace) {
+    const placed = items.find((it) => it.kind === "dim" && onPlace(a, it));
+    if (placed) return placed;
+  }
+  if (value === undefined) return null;
+  const sh = shapeOfDim(a);
+  return items.find((it) => it.kind === "dim" && it.num !== undefined && Math.abs(it.num - value) <= EPS * Math.max(1, Math.abs(value)) && (it.shape ?? "len") === sh && it.read !== "illegible") ?? null;
+}
+
+/** dokument má předlohu (soubor, soupis, podklad) – pak jen předloha nebo zapsaný zdroj kótu zdůvodní */
+export const hasOriginal = (doc: CadDoc): boolean => !!doc.reference || !!doc.refList?.items?.length;
+
+/** přepsaný text kóty (R13) – číslo napsané rukou, ne změřené */
+const overridden = (a: DrawingAnnotation): boolean => a.type === "dim" && a.text !== undefined && a.text.trim() !== "" && !/^<>$/.test(a.text.trim());
+
+/** řádky zdrojů kót listů (pořadí aN jako `výkres stav`) */
+export function dimRows(doc: CadDoc, sheets: readonly SheetDims[], onPlace?: (a: DrawingAnnotation, it: InvItem) => boolean): DimRow[] {
+  const entries = dimSourcesOf(doc).entries;
+  const orig = hasOriginal(doc);
+  const out: DimRow[] = [];
+  for (const s of sheets) {
+    s.anns.forEach((a, i) => {
+      if (!isDimAnn(a)) return;
+      const key = dimKey(s.id, a);
+      const value = s.value(a);
+      const label = s.label(a);
+      const base = { sheet: s.id, sheetName: s.name, ann: `a${i + 1}`, annId: a.id, key, label, ...(value !== undefined ? { value } : {}) };
+      const e = entries[key];
+      if (e) {
+        const st: DimRowStatus = e.src === "estimate" || e.src === "customer" ? (hasQMark(a) ? e.src : "unmarked") : e.src === "change" ? "change" : "ok";
+        out.push({ ...base, src: e.src, status: st, note: e.note });
+        return;
+      }
+      if (overridden(a)) {
+        out.push({ ...base, src: null, status: "unjustified", note: tr("přepsaný text kóty (R13) – hodnota není z modelu") });
+        return;
+      }
+      const it = orig ? origItem(doc, a, value, onPlace) : null;
+      if (it) out.push({ ...base, src: "orig", status: "ok", item: it.id });
+      else if (orig) out.push({ ...base, src: null, status: "unjustified", note: tr("předloha tento rozměr nemá – zeptej se uživatele (R23): kóta {0} odhad \"souhlas: …\" | doplní zákazník | zadal uživatel \"…\" | odvozeno \"…\"", base.ann) });
+      else out.push({ ...base, src: "model", status: "ok" });
+    });
+  }
+  return out;
+}
+
+export const SRC_NAME = (s: DimSrc | null): string =>
+  s === "orig" ? tr("originál") : s === "model" ? tr("model") : s === "derived" ? tr("odvozeno") : s === "user" ? tr("zadal uživatel") : s === "estimate" ? tr("odhad") : s === "customer" ? tr("doplní zákazník") : s === "change" ? tr("záměrná změna") : tr("NEZDŮVODNĚNÁ");
+
+/** řádek výpisu zdroje kóty */
+export function dimRowLine(r: DimRow, multi: boolean): string {
+  // stav slovem na konci, ne značkou na začátku řádku (✓ / ✗ na začátku by konzole četla jako samostatný záznam)
+  const st = r.status === "unmarked" ? tr(" – na výkresu chybí „?“") : "";
+  const word = r.status === "ok" ? "" : r.status === "change" ? tr(" · ZMĚNA") : r.status === "estimate" ? tr(" · K POTVRZENÍ (odhad)") : r.status === "customer" ? tr(" · K POTVRZENÍ (zákazník)") : tr(" · NEZDŮVODNĚNÁ");
+  return `  ${multi ? `${r.sheetName}: ` : ""}${r.ann} ${r.label} – ${SRC_NAME(r.src)}${r.item ? ` ${r.item}` : ""}${r.note ? ` (${r.note})` : ""}${st}${word}`;
+}
+
+/* ───────────────────────── příkaz `kóta aN …` ───────────────────────── */
+
+export type DimSrcCmd =
+  | { op: "set"; ann: string; src: DimSrcEntry["src"]; note: string; from?: number; to?: number }
+  | { op: "clear"; ann: string }
+  | { op: "show"; ann?: string };
+
+const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const HEAD = new Set(["kota", "dim", "dimension", "mass", "masz", "maß"].map(fold));
+const HEADS = new Set(["koty", "dims", "dimensions", "masse", "maße"].map(fold));
+const SOURCES = new Set(["zdroj", "zdroje", "source", "sources", "quelle", "quellen"].map(fold));
+const W: Record<DimSrcEntry["src"] | "clear", string[]> = {
+  estimate: ["odhad", "estimate", "schätzung", "schaetzung"],
+  customer: ["doplní", "doplni", "customer", "kunde"],
+  derived: ["odvozeno", "derived", "abgeleitet"],
+  user: ["zadal", "entered", "user", "eingegeben", "nutzer"],
+  change: ["změna", "zmena", "change", "änderung", "aenderung"],
+  clear: ["zrušit", "zrusit", "clear", "aufheben", "löschen", "loeschen"],
+};
+const kindOf = (w: string) => (Object.keys(W) as (keyof typeof W)[]).find((k) => W[k].some((x) => fold(x) === fold(w)));
+const USAGE = 'kóta aN odhad "souhlas: kdo, kdy" | kóta aN doplní zákazník | kóta aN odvozeno "výpočet" | kóta aN zadal uživatel "kdo, kdy" | kóta aN změna "50→45, důvod, kdo" | kóta aN zrušit | kóta aN zdroj | kóty zdroje';
+
+/** slova a text v uvozovkách */
+function words(line: string): { w: string[]; q: string | null } {
+  const m = /"([^"]*)"|„([^“”]*)[“”]/.exec(line);
+  const q = m ? (m[1] ?? m[2] ?? "") : null;
+  const rest = m ? line.slice(0, m.index) + " " + line.slice(m.index + m[0].length) : line;
+  return { w: rest.trim().split(/\s+/).filter(Boolean), q };
+}
+
+/** souhlas uživatele: „souhlas: kdo, kdy“ (EN consent:, DE zustimmung:) s neprázdným kdo */
+export const consentOk = (q: string | null): boolean => !!q && /^\s*(souhlas|consent|zustimmung)\s*:\s*\S.{1,}/i.test(q);
+
+/** `kóta aN …` / `kóty zdroje` → příkaz; null = jiný řádek (kóta ve skice: `kóta E1 50` ap. sem nepatří) */
+export function parseDimSourceLine(line: string): DimSrcCmd | null {
+  const { w, q } = words(line);
+  if (!w.length) return null;
+  const h = fold(w[0]);
+  if (HEADS.has(h) && w.length === 2 && SOURCES.has(fold(w[1]))) return { op: "show" };
+  if (!HEAD.has(h) || !/^a\d+$/i.test(w[1] ?? "")) return null;
+  const ann = w[1].toLowerCase();
+  if (w.length < 3) throw new Error(tr("{0}: chybí zdroj – {1}", line.trim(), USAGE));
+  if (SOURCES.has(fold(w[2])) && w.length === 3) return { op: "show", ann };
+  const k = kindOf(w[2]);
+  if (!k) throw new Error(tr("{0}: neznámý zdroj „{1}“ – {2}", line.trim(), w[2], USAGE));
+  const extra = w.slice(3).map(fold);
+  if (k === "clear") return extra.length ? bad(line) : { op: "clear", ann };
+  if (k === "customer") {
+    if (!(extra.length === 1 && ["zákazník", "zakaznik", "customer", "kunde"].map(fold).includes(extra[0])) && !(extra.length === 0 && fold(w[2]) !== "doplni")) return bad(line);
+    return { op: "set", ann, src: "customer", note: q ?? "" };
+  }
+  if (k === "user") {
+    if (!(extra.length <= 1 && (!extra.length || ["uživatel", "uzivatel", "user", "nutzer", "benutzer"].map(fold).includes(extra[0])))) return bad(line);
+    if (!q?.trim()) throw new Error(tr("{0}: chybí kdo a kdy hodnotu zadal (v uvozovkách) – {1}", line.trim(), USAGE));
+    return { op: "set", ann, src: "user", note: q.trim() };
+  }
+  if (extra.length) return bad(line);
+  if (k === "estimate") return { op: "set", ann, src: "estimate", note: (q ?? "").trim() };
+  if (k === "derived") {
+    if (!q?.trim()) throw new Error(tr("{0}: chybí výpočet (v uvozovkách, např. \"z P3 − P5\") – {1}", line.trim(), USAGE));
+    return { op: "set", ann, src: "derived", note: q.trim() };
+  }
+  // změna "50→45, důvod, kdo"
+  const m = q ? /^\s*(-?\d+(?:[.,]\d+)?)\s*(?:→|->)\s*(-?\d+(?:[.,]\d+)?)\s*,\s*(.+)$/.exec(q) : null;
+  if (!m || !/\S/.test(m[3])) throw new Error(tr("{0}: záměrná změna potřebuje \"stará→nová, důvod, kdo\" – {1}", line.trim(), USAGE));
+  return { op: "set", ann, src: "change", note: m[3].trim(), from: Number(m[1].replace(",", ".")), to: Number(m[2].replace(",", ".")) };
+}
+function bad(line: string): never {
+  throw new Error(tr("{0}: nevyužitá slova – {1}", line.trim(), USAGE));
+}
+
+/* ───────────────────────── R24: předávací zpráva ───────────────────────── */
+
+/** žádost o kontrolu, kterou umí MNCAD (zakázáno vždy) */
+const ASK_CHECK = [
+  /zkontroluj/, /prekontroluj/, /over(te)? si/, /prosim over/, /zkontrolovat (si|to)/, /podivej(te)? se na to/,
+  /please (double[- ])?check/, /check it/, /(please )?verify (it|this|that)/, /double[- ]check/, /have a look/, /take a look/,
+  /bitte (uber)?prufen/, /prufen sie/, /uberprufen sie/, /kontrollieren sie/, /bitte kontrollieren/, /schauen sie/,
+];
+/** tvrzení, které smí jen zelený protokol */
+const CLAIM = [/\bhotov/, /\bsedi\b/, /\bovereno\b/, /\bovereny\b/, /\bvse sedi/, /\bbez chyb/, /\bdone\b/, /\bcomplete\b/, /\bverified\b/, /\bmatches\b/, /\bfertig\b/, /\bgepruft\b/, /\bpasst\b/, /100\s*%/];
+const foldMsg = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ü/g, "u").replace(/ß/g, "ss");
+
+/** zakázané fráze ve zprávě: žádost o kontrolu (vždy) a tvrzení bez zeleného protokolu */
+export function forbiddenPhrases(msg: string, green: boolean): { ask: string[]; claim: string[] } {
+  const f = foldMsg(msg);
+  const hit = (res: RegExp[]) => res.flatMap((re) => {
+    const m = re.exec(f);
+    return m ? [m[0].trim()] : [];
+  });
+  const uniq = (xs: string[]) => xs.filter((x, i) => !xs.some((y, j) => j !== i && y.includes(x) && (y !== x || j < i)));
+  return { ask: uniq(hit(ASK_CHECK)), claim: green ? [] : uniq(hit(CLAIM)) };
+}
+
+/* ───────────────────────── stav předání ───────────────────────── */
+
+export type HandoverInput = {
+  rows: readonly DimRow[];
+  /** protokol 1 : 1 předlohy (R12): potřeba, platný, důvod, počty */
+  ref: { need: boolean; ok: boolean; why: string; counts?: Partial<Record<"match" | "mismatch" | "missing" | "illegible", number>> };
+  /** otevřené body výstupu výkresu (R21) a nálezy běhu (✗ / ⚠ kódy) */
+  open: readonly string[];
+  errors: number;
+  solid: "valid" | "invalid" | "unchecked" | "none";
+  /** listy, jejichž vazba na model je odpojená (list ze starší revize) */
+  detached: readonly string[];
+};
+
+/** stav a počty protokolu předání (R24): HOTOVO jen bez otevřených bodů, ODHAD / CHYBÍ = K POTVRZENÍ, jinak BLOKOVÁNO */
+export function handoverState(i: HandoverInput): { state: HandoverState; counts: HandoverCounts } {
+  const n = (st: DimRowStatus) => i.rows.filter((r) => r.status === st).length;
+  const rc = i.ref.counts ?? {};
+  const counts: HandoverCounts = {
+    match: i.ref.need ? (rc.match ?? 0) : i.rows.filter((r) => r.status === "ok").length,
+    mismatch: i.ref.need ? (rc.mismatch ?? 0) : 0,
+    missing: (i.ref.need ? (rc.missing ?? 0) : 0) + n("customer"),
+    illegible: i.ref.need ? (rc.illegible ?? 0) : 0,
+    estimate: n("estimate"),
+    change: n("change"),
+    unjustified: n("unjustified") + n("unmarked"),
+  };
+  const otherOpen = i.open.filter((x) => !x.startsWith(tr("K POTVRZENÍ"))).length;
+  const blocked = i.errors > 0 || i.solid === "invalid" || i.solid === "unchecked" || counts.unjustified > 0 || counts.mismatch > 0 || (rc.missing ?? 0) > 0 || (i.ref.need && !i.ref.ok) || i.detached.length > 0 || otherOpen > 0;
+  const state: HandoverState = blocked ? "blokovano" : counts.estimate + counts.missing > 0 ? "k-potvrzeni" : "hotovo";
+  return { state, counts };
+}
+
+export const stateName = (s: HandoverState): string => (s === "hotovo" ? tr("HOTOVO") : s === "k-potvrzeni" ? tr("K POTVRZENÍ") : tr("BLOKOVÁNO"));
+
+/**
+ * Nápověda opravy přes strom operací (kap. 4c.5): prvek, jehož číselný parametr je roven skutečné hodnotě (nebo polovině
+ * u Ø) – `upravit "Válec 1" radius=70`. Null = parametr nenalezen (pak obecná rada).
+ */
+export function featureFix(doc: Pick<CadDoc, "features">, actual: number, wanted: number, dia: boolean): string | null {
+  const cands: [number, number][] = dia ? [[actual / 2, wanted / 2], [actual, wanted]] : [[actual, wanted]];
+  for (const f of doc.features ?? []) {
+    for (const [k, v] of Object.entries(f as unknown as Record<string, unknown>)) {
+      if (typeof v !== "number" || ["id"].includes(k)) continue;
+      for (const [a, w] of cands) if (Math.abs(v - a) <= 1e-6 * Math.max(1, Math.abs(a))) return `upravit "${f.name}" ${k}=${fmt(w).replace(",", ".")}`;
+    }
+  }
+  return null;
+}

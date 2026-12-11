@@ -85,6 +85,8 @@ export type DrawingMeta = {
   pmi?: PmiMark[];
   /** legenda oblastních úprav („Z1 tepelná: 58+2 HRC“) v patičce – řádky se počítají do limitu poznámek (R4) */
   zoneLegend?: string[];
+  /** R23 (vlna 25): legenda „? = rozměr nedodán, nutno potvrdit“ a tabulka kót k potvrzení zákazníkem – cad/dim-source.ts */
+  dimLegend?: string[];
   /** opracování hran (např. „srazit 0,5×45°“); prázdné = neuvádí se */
   edges?: string;
   /** závitové díry: poloměr jádrového vrtání → popis (např. „M6 hl. 12“) – místo Ø jádra se kótuje označení závitu */

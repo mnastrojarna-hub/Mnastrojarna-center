@@ -1,0 +1,77 @@
+/**
+ * Textové příkazy přesnosti a předání (vlna 25, kap. 4c.3–4c.5 a 4d plánu – R23, R24, A11, A21, A22):
+ *
+ *   překreslit "předloha.dxf"            redraw "ref.dxf"            nachzeichnen "vorlage.dxf"
+ *   vymodelovat podle "předloha.dxf"     model from "ref.dxf"        modellieren nach "vorlage.dxf"
+ *   výkres z modelu [A3|A2|…] [řez ano|ne]   drawing from model …    zeichnung aus modell …
+ *   předat ["předávací zpráva"]          deliver ["message"]         übergeben ["Nachricht"]
+ *   kóta aN odhad "souhlas: kdo, kdy" · kóta aN doplní zákazník · kóta aN odvozeno "…" · kóta aN zadal uživatel "…"
+ *   kóta aN změna "50→45, důvod, kdo" · kóta aN zrušit · kóta aN zdroj · kóty zdroje   (EN dim …, DE maß …)
+ *
+ * Bez jádra a bez Reactu – čte ho rozbor řádků (agent.ts); provedení je v engine/ops/handover.ts.
+ */
+import { parseDimSourceLine, type DimSrcCmd } from "./dim-source";
+import { tr } from "./i18n";
+
+export type HandoverCmd =
+  | { op: "deliver"; msg?: string }
+  | { op: "redraw"; file: string; drawing: boolean }
+  | { op: "fromModel"; sheet?: string; section?: boolean }
+  | { op: "dimsrc"; cmd: DimSrcCmd };
+
+const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const quoted = (s: string): { q: string | null; rest: string } => {
+  const m = /"([^"]*)"|„([^“”]*)[“”]/.exec(s);
+  return m ? { q: m[1] ?? m[2] ?? "", rest: (s.slice(0, m.index) + " " + s.slice(m.index + m[0].length)).trim() } : { q: null, rest: s.trim() };
+};
+const DELIVER = new Set(["předat", "predat", "deliver", "handover", "übergeben", "ubergeben", "uebergeben"].map(fold));
+const REDRAW = new Set(["překreslit", "prekreslit", "redraw", "nachzeichnen"].map(fold));
+const MODEL = new Set(["vymodelovat", "model", "modellieren"].map(fold));
+const BY = new Set(["podle", "from", "nach", "by"].map(fold));
+const DRAWING = new Set(["výkres", "vykres", "drawing", "zeichnung"].map(fold));
+const FROM = new Set(["z", "from", "aus"].map(fold));
+const MODELW = new Set(["modelu", "model", "modell"].map(fold));
+const SECTION = new Set(["řez", "rez", "section", "schnitt"].map(fold));
+const YES = new Set(["ano", "yes", "ja"].map(fold));
+const NO = new Set(["ne", "no", "nein"].map(fold));
+const SHEETS = /^(A[0-4])$/i;
+
+/** řádek → příkaz; null = jiný příkaz */
+export function parseHandoverLine(line: string): HandoverCmd | null {
+  const t = line.trim();
+  const first = fold(t.split(/\s+/)[0] ?? "");
+  if (DELIVER.has(first)) {
+    const { q, rest } = quoted(t);
+    if (rest.split(/\s+/).length > 1) throw new Error(tr("předat: zpráva patří do uvozovek – předat \"odkaz, stav, souhrn protokolu\""));
+    return q !== null ? { op: "deliver", msg: q } : { op: "deliver" };
+  }
+  if (REDRAW.has(first) || (MODEL.has(first) && BY.has(fold(t.split(/\s+/)[1] ?? "")))) {
+    const { q, rest } = quoted(t);
+    const w = rest.split(/\s+/).filter(Boolean);
+    const drawing = REDRAW.has(first);
+    if (!q?.trim()) throw new Error(drawing ? tr("překreslit: chybí soubor předlohy v uvozovkách – překreslit \"předloha.dxf\"") : tr("vymodelovat podle: chybí soubor předlohy v uvozovkách – vymodelovat podle \"předloha.dxf\""));
+    if (w.length > (drawing ? 1 : 2)) throw new Error(tr("{0}: nevyužitá slova „{1}“", t, w.slice(drawing ? 1 : 2).join(" ")));
+    return { op: "redraw", file: q.trim(), drawing };
+  }
+  const w = t.split(/\s+/);
+  if (DRAWING.has(first) && FROM.has(fold(w[1] ?? "")) && MODELW.has(fold(w[2] ?? ""))) {
+    const out: Extract<HandoverCmd, { op: "fromModel" }> = { op: "fromModel" };
+    for (let i = 3; i < w.length; i++) {
+      const x = fold(w[i]);
+      if (SHEETS.test(w[i])) out.sheet = w[i].toUpperCase();
+      else if (SECTION.has(x) && (YES.has(fold(w[i + 1] ?? "")) || NO.has(fold(w[i + 1] ?? "")))) out.section = YES.has(fold(w[++i]));
+      else throw new Error(tr("výkres z modelu: neznámé slovo „{0}“ – výkres z modelu [A4|A3|A2|A1|A0] [řez ano|ne]", w[i]));
+    }
+    return out;
+  }
+  const d = parseDimSourceLine(t);
+  return d ? { op: "dimsrc", cmd: d } : null;
+}
+
+/** řádky tabulky textových příkazů (AGENT_COMMANDS) – návod pro AI, tahák, nápověda CLI */
+export const HANDOVER_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
+  { cmd: "překreslit \"předloha.dxf\" · vymodelovat podle \"předloha.pdf\"", en: "redraw \"ref.dxf\" · model from \"ref.pdf\"", de: "nachzeichnen \"vorlage.dxf\" · modellieren nach \"vorlage.pdf\"", desc: tr("překreslení / model podle výkresu zákazníka jedním příkazem (R12, R24): zakázka, předloha, soupis s ID P1…; po vymodelování kontrolní výkres a protokol 1 : 1 kótu po kótě s rozdílem proti minulému protokolu a radou opravy přes strom (upravit \"prvek\" …); nic se nekreslí znovu") },
+  { cmd: "výkres z modelu [A4|A3|A2|A1|A0] [řez ano|ne]", en: "drawing from model [A3] [section yes|no]", de: "zeichnung aus modell [A3] [schnitt ja|nein]", desc: tr("výrobní list z modelu (A11): pohledy, řez rotačního dílu, osy, Chytré kóty z geometrie s obecnými tolerancemi ISO 2768-mK a vazba na revizi modelu; po změně modelu výkres přepočítat přenese nové Ø a počty do pohledů, kót i PDF, list ze starší revize je VAZBA NA MODEL ODPOJENA") },
+  { cmd: "kóty zdroje · kóta aN zdroj · kóta aN odhad \"souhlas: kdo, kdy\" · kóta aN doplní zákazník · kóta aN odvozeno \"…\" · kóta aN zadal uživatel \"…\" · kóta aN změna \"50→45, důvod, kdo\" · kóta aN zrušit", en: "dims sources · dim aN estimate \"consent: who, when\" · dim aN customer · dim aN derived \"…\" · dim aN user \"…\" · dim aN change \"50→45, reason, who\" · dim aN clear", de: "maße quellen · maß aN schätzung \"zustimmung: wer, wann\" · maß aN kunde · maß aN abgeleitet \"…\" · maß aN nutzer \"…\" · maß aN änderung \"50→45, grund, wer\" · maß aN löschen", desc: tr("zdroj každé kóty (R23): originál (položka předlohy), model, odvozeno, zadal uživatel, odhad, doplní zákazník, záměrná změna; kóta bez zdroje = NEZDŮVODNĚNÁ. Odhad jen se zapsaným souhlasem a s „?“ na výkresu, v tabulce kót k potvrzení, v PDF i v hlavičce STEP – stav K POTVRZENÍ, nikdy HOTOVO") },
+  { cmd: "předat [\"zpráva\"]", en: "deliver [\"message\"]", de: "übergeben [\"Nachricht\"]", desc: tr("předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗") },
+];

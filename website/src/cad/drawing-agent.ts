@@ -48,6 +48,7 @@ import type { DrawingExportResult } from "./drawing-export";
 import { issueLine, issuesOf, warningIssue, type DrawingIssue } from "./drawing-issues";
 import { SECTION_AXIS, sectionAt, sectionCoord, sectionStatusText, sectionText } from "./drawing-section";
 import { pmiMarksOf, zoneLegendLines } from "./pmi-marks";
+import { dimLegendLines } from "./dim-source";
 import { auditDoc, auditItems, classifyNote, lostTokens, noteBody, withoutGenerated, TITLE_DATA_CMD, findingLevel, freeTextLines, freeTextList, isFreeAnn, LEADER_MAX_CHARS, limitHint, lineCount, linesOf, mainSheet, newAgentFindings, NOTE_MAX_LEADERS, NOTE_MAX_LINES, notesBudgetLine, noteStyle, orderedSheets, stampOrigin, TEXT_MAX_H, titleDataLabel, TITLE_VALUE_MAX, titleHint, type AuditFinding, type AuditInput, type GenLine, type NoteClass } from "./drawing-notes-rules";
 import { formNotesOfDoc } from "./drawing-doc";
 import { draftNotesAudit } from "./draft/agent-notes";
@@ -281,6 +282,8 @@ export function sheetMeta(doc: CadDoc, s: DrawingDoc, idx = 0, extras?: DrawingE
     ...(doc.kind !== "draft" ? { modelRev: modelId(doc).rev } : {}),
     // popisy ploch a oblastní úpravy z modelu (vlna 23, R2 / R3) – součást údajů listu (paměť výpočtu listu je rozliší)
     ...(pmiMarksOf(doc).length ? { pmi: pmiMarksOf(doc) } : {}),
+    // R23 (vlna 25): legenda a tabulka kót k potvrzení zákazníkem („45?“) – z dokumentu, ne z uložených údajů listu
+    ...(dimLegendLines(doc, s.id).length ? { dimLegend: dimLegendLines(doc, s.id) } : {}),
   };
 }
 

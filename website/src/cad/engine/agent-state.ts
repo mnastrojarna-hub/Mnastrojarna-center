@@ -23,6 +23,7 @@ import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
+import { pendingDims } from "../dim-source";
 import { runStatus } from "./protocol";
 import type { Entry, RunReport } from "./protocol-types";
 export { ADVICE_LINES_MAX, headerLines, withHeader } from "./agent-header";
@@ -96,7 +97,7 @@ export function verdictsOf(r: ReportPart, doc: CadDoc | null, job?: CadJob | nul
 }
 
 /** chybějící kóty: položky CHYBÍ posledního protokolu 1 : 1 (předloha, R23) */
-export const missingDims = (doc: CadDoc | null): number => doc?.refList?.protocol?.counts?.missing ?? 0;
+export const missingDims = (doc: CadDoc | null): number => (doc?.refList?.protocol?.counts?.missing ?? 0) + pendingDims(doc).length;
 
 /** pravidlo pro další krok (řádek P) */
 function nextRule(r: ReportPart, v: Verdicts, missing: number): string {

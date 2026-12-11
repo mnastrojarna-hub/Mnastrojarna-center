@@ -38,7 +38,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 `2d neu "Profil"` · `2d linie 0,0 100,0 @0,50` · `2d kreis 50,25 20` · `2d exportieren dwg`
 
 ## Prüfen gegen eine Vorlage
-Sonst (--files): `vergleichen "ref.step"` · R12 `vorlage "k.dwg"` · `vorlage verzeichnis` · `vorlage kontrollzeichnung` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · `zeichnung zeichnungen 1`
+Sonst (--files): `vergleichen "ref.step"` · R12 `nachzeichnen "k.dxf"` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · R24 `maß a2 kunde` · `übergeben` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
 `streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)

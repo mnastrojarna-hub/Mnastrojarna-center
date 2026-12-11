@@ -3665,6 +3665,53 @@ Za nimi je pro každý kód ✗ / ⚠ běhu řádek rady \`? <kód> <proč a opr
 v JSON \`agent.advice\`). JSON (\`--json\`, \`{ protocol: "json" }\`) nese totéž v poli \`agent\` (\`job\`, \`verified\`,
 \`open\`, \`missing\`, \`verdicts\`, \`header\`, \`advice\`); stávající pole \`protocol\` a \`full\` se nemění.
 
+## Přesnost a předání – \`překreslit\`, \`vymodelovat podle\`, \`výkres z modelu\`, \`kóta aN …\`, \`předat\` (R23, R24)
+
+Výsledek práce předává **protokol MNCADu**, ne agent: model = výkres = originál kótu po kótě, 100 % shoda nebo přesný
+seznam rozdílů. Každá kóta má zdroj – **originál** (položka předlohy P…), **model** (Chytrá kóta z geometrie),
+**odvozeno**, **zadal uživatel**, **odhad**, **doplní zákazník** nebo **záměrná změna**; kóta bez zdroje (s předlohou
+rozměr, který předloha nemá, nebo přepsaný text kóty R13) je **NEZDŮVODNĚNÁ** a výsledek nemůže být HOTOVO.
+
+\`\`\`
+zakázka začít překreslení "Deska"
+nový díl "Deska"
+překreslit "deska.dxf"
+kvádr 120 80 20
+díra 20 skrz v 60 40
+překreslit "deska.dxf"
+výkres z modelu
+kóty zdroje
+předat
+\`\`\`
+
+- \`překreslit "předloha.dxf"\` – bez zakázky ji založí, připojí předlohu (\`předloha\`), udělá soupis s ID P1… a vypíše
+  kóty, podle kterých se modeluje. Po vymodelování týž příkaz udělá kontrolní výkres a protokol 1 : 1, vypíše **změnu
+  proti minulému protokolu** (oprava, která rozbije jinou kótu, je hned vidět) a u každé NESHODY radu opravy přes strom,
+  např. \`upravit "Díra 1" diameter=20\` – nic se nekreslí znovu. \`vymodelovat podle "předloha.pdf"\` totéž bez
+  kontrolního výkresu (\`předloha kontrola kót\`).
+- \`výkres z modelu [A3] [řez ano|ne]\` – výrobní list (vedle kontrolního výkresu, nikdy přes něj): pohledy, řez
+  rotačního dílu, osy, Chytré kóty z geometrie, obecné tolerance ISO 2768-mK, vazba na revizi modelu. Po změně modelu
+  (\`upravit "Válec 1" radius=70\`, \`upravit "Pole 1" count=8\`) je list ze starší revize **VAZBA NA MODEL ODPOJENA**
+  (⚠ \`drawing.link-detached\`, \`předat\` ho nevydá); \`výkres přepočítat\` přenese nové Ø a počty do pohledů, kót i PDF.
+- **Chybějící rozměr (R23):** nikdy skrytý odhad. Zeptej se uživatele; odhad jen se zapsaným souhlasem
+  \`kóta a2 odhad "souhlas: uživatel, 11. 12. 2026"\` (bez souhlasu ✗ \`dim.estimate-consent\`), rozměr od zákazníka
+  \`kóta a4 doplní zákazník\`. Taková kóta má na výkresu „?“ (\`20?\`, \`6× Ø10? skrz\`), stojí v tabulce „Kóty k potvrzení
+  zákazníkem“ nad razítkem, v PDF, v otevřených bodech výstupu, v hlavičce STEP (\`MNCAD R23 TO BE CONFIRMED\`) a v
+  \`missing=\` hlavičky J; stav je **K POTVRZENÍ, nikdy HOTOVO**. Další zdroje: \`kóta a5 odvozeno "z P3 − P5"\`,
+  \`kóta a6 zadal uživatel "Novák, 11. 12."\`, záměrná změna \`kóta a1 změna "120→150, zákazník zvětšil kolo, uživatel"\`
+  (projde jen, když model hodnotu opravdu má – jinak ✗ \`dim.change-mismatch\` s radou \`upravit …\`), \`kóta a1 zrušit\`,
+  \`kóta a1 zdroj\`, přehled \`kóty zdroje\`.
+- \`předat ["zpráva"]\` – protokol předání: 1) model = výkres, 2) výkres = originál (R12), 3) model = originál, souhrn
+  SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ (štítek původu, je-li) a stav **HOTOVO**
+  (ℹ \`handover.ready\`), **K POTVRZENÍ** (⚠ \`handover.pending\`) nebo **BLOKOVÁNO** (⚠ \`handover.blocked\` s otevřenými
+  body). Zpráva, která žádá uživatele o kontrolu („zkontrolujte si to“, „please check“, „bitte prüfen“), je vždy ✗
+  \`handover.forbidden-phrase\`; tvrzení „hotovo“, „vše sedí“, „100 %“ bez zeleného protokolu je ✗ \`handover.false-claim\`.
+  Uživateli předej jen odkaz, stav a souhrn protokolu (u K POTVRZENÍ i seznam kót k potvrzení).
+
+Anglicky \`redraw "ref.dxf"\`, \`model from "ref.dxf"\`, \`drawing from model\`, \`dims sources\`,
+\`dim a2 estimate "consent: user, today"\`, \`dim a4 customer\`, \`deliver\`; německy \`nachzeichnen "vorlage.dxf"\`,
+\`modellieren nach "vorlage.dxf"\`, \`zeichnung aus modell\`, \`maße quellen\`, \`maß a4 kunde\`, \`übergeben\`.
+
 ## Ukázky příkazů bez vlastní kapitoly (každý řádek tabulky příkazů má ukázku)
 
 Každý řádek je samostatná ukázka zápisu – přečte se bez chyby (hlídá test \`commands-examples-w25.test.ts\`). Do skriptu
