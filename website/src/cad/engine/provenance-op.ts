@@ -38,10 +38,12 @@ export async function provenanceOp(cmd: ProvCmd, ctx: OpCtx): Promise<void> {
     const label = originLabel({ kind: v.kind, imports: v.imports });
     sayKv(
       ctx,
-      kv([["verdict", v.kind], ["file", cmd.output], ["format", v.format], ["job", v.job ?? "-"], ["journal", v.journal], ["stamp", v.stamp ? v.stamp.kind : "-"], ["geo", v.geo ?? "-"], ["replay", v.replayGeo ?? "-"], ["lines", v.lines], ["runs", v.runs], ["mismatch", v.mismatch ? 1 : 0]]),
+      kv([["verdict", v.kind], ["file", cmd.output], ["format", v.format], ["job", v.job ?? "-"], ["journal", v.journal], ["stamp", v.stamp ? v.stamp.kind : "-"], ["geo", v.geo ?? "-"], ["replay", v.replayGeo ?? "-"], ["lines", v.lines], ["runs", v.runs], ["mismatch", v.mismatch ? 1 : 0], ...(v.latest ? ([["latest", v.latest.ok ? 1 : 0], ["revs", `r${v.latest.at}/r${v.latest.of}`]] as [string, string | number][]) : [])]),
       tr("Původ výstupu „{0}“: {1}", cmd.output, label),
       ...v.reasons.map((x) => `  – ${x}`),
     );
+    // vlna 25 kolo 4 (A13 bod 3): výstup z dřívějšího stavu zakázky – verdikt původu platí, ale soubor není poslední revize
+    if (v.latest && !v.latest.ok) coded(ctx, "origin.not-latest", { args: [cmd.output, `r${v.latest.at}/r${v.latest.of}`, v.latest.at, v.latest.of] });
     if (v.mismatch) coded(ctx, "origin.mismatch", { args: [v.reasons.join("; ")] });
     else if (v.kind === "imported") coded(ctx, "origin.imported", { args: [v.imports.join(", ")] });
     else if (v.kind === "undetermined") coded(ctx, "origin.unverified", { args: [v.reasons.join("; ") || "-"] });

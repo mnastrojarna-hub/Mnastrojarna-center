@@ -226,6 +226,8 @@ export type FileVerdict = {
   lines: number;
   runs: number;
   reasons: string[];
+  /** výstup proti POSLEDNÍ revizi deníku (vlna 25 kolo 4, engine/output-latest.ts); null = výstup bez počtu řádků ve štítku */
+  latest?: import("./output-latest").LatestInfo | null;
 };
 
 const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
@@ -361,7 +363,9 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   const imp = [...new Set(imports)];
   const clean = !mismatch && !rp.errors.length && !j.dropped && !!doc && (!!stamp || format === "mncad" || format === "json");
   const verdict: FileVerdict["kind"] = imp.length ? "imported" : clean ? "native" : "undetermined";
-  return { kind: verdict, mismatch, format, imports: imp, journal: fp, job: j.id === "-" ? null : j.id, stamp, geo: outGeo ? geoFingerprint(outGeo) : null, replayGeo: replayGeo ? geoFingerprint(replayGeo) : null, lines: rp.lines, runs: rp.runs, reasons: verdict === "native" ? [] : reasons };
+  // není poslední revize (rN/rM)? – jen u výstupu, který jinak sedí (engine/output-latest.ts)
+  const latest = !mismatch && format !== "mncad" && format !== "json" ? await (await import("./output-latest")).latestOf(host, { runs: j.runs, lines: j.lines, at: stamp?.lines ?? null, format, name, kind, outGeo, data: out.data }) : null;
+  return { latest, kind: verdict, mismatch, format, imports: imp, journal: fp, job: j.id === "-" ? null : j.id, stamp, geo: outGeo ? geoFingerprint(outGeo) : null, replayGeo: replayGeo ? geoFingerprint(replayGeo) : null, lines: rp.lines, runs: rp.runs, reasons: verdict === "native" ? [] : reasons };
 }
 
 export { parseOriginMachine };

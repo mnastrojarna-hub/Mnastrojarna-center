@@ -3761,6 +3761,9 @@ jako skript (\`denik-<zakázka>.txt\`) – ten pošli spolu s výstupem. Příje
 deník se přehraje jen do řádku, kdy výstup vznikl (počet řádků je ve štítku), STEP se načte a změří, PDF / DXF se přečte
 zpět a porovná s listy přehraného modelu. Výstup z jiného nebo změněného deníku, upravený soubor nebo podvržený štítek je
 ✗ \`origin.mismatch\`. Deník lze předat i jako \`.mncad\` se zakázkou.
+Výstup, který odpovídá deníku, ale ne jeho poslední revizi (deník po něm model změnil), je NATIVNÍ s ⚠ \`origin.not-latest\`
+„není poslední revize (rN/rM)“ a výpisem \`latest=0 revs=rN/rM\`; hlavička J relace \`mncad overit\` nese zakázku a původ ze
+štítku ověřeného výstupu (\`job=Z… origin=native\`, ne \`job=none origin=undetermined\`) a \`verified=0\` u staré revize.
 
 Sdílený odkaz z úložiště na webu: server štítek po nahrání podepíše (HMAC-SHA256 nad štítkem a otiskem SHA-256
 uložených bajtů; klíč vznikne na serveru mimo web a nikdy se neposílá). Na stránce odkazu je štítek „uvádí: …“
@@ -3813,6 +3816,9 @@ předat
   s úložištěm krátkých odkazů (CLI \`--share-store\` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější
   odkaz z běhu se vypíše se stavem (odpovídá / starší stav). Stav K POTVRZENÍ jde s odkazem: \`odkaz ověřit\` ho vypíše
   (ℹ), stránka odkazu ho ukáže v pruhu a QR na listu (\`výkres qr\`) v popisku.
+  Odkaz předání se ověří jako příjemce (\`odkaz ověřit\`) – neověřený = BLOKOVÁNO; platný odkaz \`sdílet\` z téhož běhu se
+  použije znovu, nový se nevytváří. QR na listu vede na odkaz předání (jinak se převede a PDF se přegeneruje); stav
+  předání, J (\`link=verified\`) i P vycházejí z jednoho záznamu.
 
 Anglicky \`redraw "ref.dxf"\`, \`model from "ref.dxf"\`, \`drawing from model\`, \`dims sources\`,
 \`dim a2 estimate "consent: user, today"\`, \`dim a4 customer\`, \`deliver\`; německy \`nachzeichnen "vorlage.dxf"\`,
@@ -4037,7 +4043,11 @@ Obsah je šifrovaný v prohlížeči / CLI, klíč je jen v odkazu.
 Výstupní příkazy provádí engine stejně v konzoli aplikace, v \`mncad run\` i v \`POST /run\`; liší se jen, kam soubor
 jde: v aplikaci stažení bez dialogu (Stažené), v CLI do \`--out\` (řádek \`F <formát> "<soubor>" <bajty>B …\`, JSON
 \`files[]\` s cestou a SHA-256), v HTTP do \`files\` odpovědi (\`return: "base64"\`). Názvy jsou bez diakritiky
-(\`Deska.step\`, \`Deska_vykres.pdf\`); existující soubor v \`--out\` se nepřepíše – nový dostane „ (2)“ (ℹ \`out.renamed\`).
+(\`Deska.step\`, \`Deska_vykres.pdf\`). Bez „ (2)“, „ (3)“: v jednom běhu je jeden soubor na název (\`předat pdf\` i \`výkres
+export pdf\` i závěr \`--formats\` zapíší týž soubor, platí poslední stav běhu); soubor z dřívějšího běhu téže revize modelu
+se přepíše (ℹ \`out.replaced\`), jiné revize se přejmenuje na \`Deska (stará revize r-1a2b3c).step\` (ℹ \`out.superseded\`)
+– základní název má vždy poslední revizi; evidence je v \`--out/.mncad-out.json\`. „ (2)“ dostane jen název obsazený
+symbolickým odkazem (ℹ \`out.renamed\`).
 
 - **STEP / BREP** se před zápisem znovu načte jádrem a porovná s modelem (tělesa, plochy mimo tělesa, platnost, objem
   těles, obálka); řádek zápisu je ℹ „export STEP: … – zapsáno, kontrola níže“ (konzole „· kontrola níže“), ✓ nese jen

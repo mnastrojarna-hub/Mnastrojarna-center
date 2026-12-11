@@ -51,7 +51,8 @@ import { inputRevOf, type RunStamp } from "../engine/run-queue";
 import type { Formats, OutFormat, ShareView, StrictOpt } from "./args";
 import { CliFileSink, CliFileSource } from "./file-sink";
 import { outScanOf } from "../w25hook2/out-ledger";
-import { proveForOutputs, writtenThisRun } from "./out-dedupe";
+import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
+import { modelRev } from "../engine/result-key";
 import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
@@ -312,7 +313,9 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   if (strictStop(rb, rb.entries, strict)) return { docs };
   if (p.noOutputOnError && rb.count("error") > 0) return { docs };
   const staging = strict ? new StagingSink(host.files) : null;
-  const outHost: EngineHost = staging ? { ...host, files: staging } : host;
+  const outFiles: FileSink = staging ?? host.files;
+  // závěr zapíše PDF / STEP / .mncad pod názvem, který běh už použil – jeden soubor, ne druhá kopie (out-dedupe.ts)
+  const outHost: EngineHost = { ...host, files: p.written ? runAliasSink(outFiles, p.written) : outFiles };
   const beforeOut = rb.entries.length;
   for (const it of targets) {
     if (!built.get(it.id) && !sketchOnly.has(it.id)) continue;
@@ -481,7 +484,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   let mem: MemoryFiles | null = null;
   try {
     if (req.out.kind === "dir") sink = CliFileSink.create(req.out.dir);
-    else sink = mem = memoryFileSink();
+    else sink = mem = memoryFileSink({ replace: true }); // jeden běh = jeden soubor na název (vlna 25 kolo 4)
   } catch (e) {
     post({ t: "failed", id, error: tr("výstupní složku „{0}“ nelze použít: {1}", req.out.kind === "dir" ? req.out.dir : "-", errText(e)) });
     return;
@@ -537,7 +540,14 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     if (live) await live.finish();
     live = null;
     const fin = await finishRun(ws, host, rb, { formats: req.formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, written: writtenList }, hooks);
-    if (sink instanceof CliFileSink) for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
+    if (sink instanceof CliFileSink) {
+      for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
+      // soubory dřívějších běhů: táž revize = přepsáno, jiná = „(stará revize …)“ (cli/out-revisions.ts)
+      const docs = ws.listDocs();
+      sink.settle((f) => f.modelRev ?? ((d) => (d ? modelRev(d) : null))(docs.find((x) => x.doc.name === f.doc)?.doc));
+      for (const x of sink.replaced) rb.code("out.replaced", { args: [x.name, x.rev ?? "?"] });
+      for (const x of sink.superseded) rb.code("out.superseded", { args: [x.name, x.rev ?? "?", x.to, x.newRev ?? "?"] });
+    }
     // pojistka přísného režimu: ⚠/✗ v přísném úseku z jakékoli cesty, kterou smyčka nezastavila, je STOP (hlavička, JSON
     // `stopped`, kód 2) – podle stavu na řádku záznamu jako smyčka enginu (úseky za `přísně vyp` / před `přísně` nevadí)
     strictStop(rb, rb.entries, req.strict);

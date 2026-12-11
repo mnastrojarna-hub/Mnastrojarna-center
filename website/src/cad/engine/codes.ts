@@ -34,6 +34,9 @@ export const CODES = [
   { code: "file.missing", level: "error", key: "soubor „{0}“ není k dispozici – dostupné: {1}" },
   { code: "out.path", level: "error", key: "název souboru „{0}“ míří mimo výstupní složku" },
   { code: "out.renamed", level: "note", key: "soubor „{0}“ už existuje – uloženo jako „{1}“" },
+  // vlna 25 kolo 4 (A13 bod 4): soubor dřívějšího běhu – táž revize se přepíše, jiná se odloží pod „(stará revize …)“
+  { code: "out.replaced", level: "note", key: "soubor „{0}“ přepsán – táž revize modelu {1}" },
+  { code: "out.superseded", level: "note", key: "soubor „{0}“ byl revize {1} – starý přejmenován na „{2}“; „{0}“ je teď revize {3}" },
   { code: "out.empty", level: "warn", key: "prázdný dokument – nezapsáno: {0}" },
   // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mncad se zapíše, objemové výstupy ne
   { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
@@ -293,6 +296,8 @@ export const CODES = [
   { code: "origin.imported", level: "warn", key: "původ S IMPORTEM – výstup nikdy nedostane štítek NATIVNÍ: {0}" },
   { code: "origin.unverified", level: "warn", key: "původ NEOVĚŘENO: {0}" },
   { code: "origin.mismatch", level: "error", key: "doklad původu nesedí – výstup neodpovídá přehranému deníku: {0}" },
+  // vlna 25 kolo 4 (A13 bod 3): ověřený výstup je z dřívějšího stavu zakázky než poslední revize deníku
+  { code: "origin.not-latest", level: "warn", key: "výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}" },
   // přesnost a předání (vlna 25, R23 / R24 – cad/dim-source.ts, engine/ops/handover.ts)
   { code: "dim.estimate-consent", level: "error", key: "kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)" },
   { code: "dim.change-mismatch", level: "error", key: "kóta {0}: záměrná změna na {1}, ale model měří {2} – nejdřív uprav prvek ve stromu ({3}), pak zapiš změnu" },

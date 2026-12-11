@@ -1,0 +1,19 @@
+# vlna 25 kolo 4, stopa state – A13: jeden záznam předání (odkaz ověřený jako příjemce, QR = odkaz předání), mncad overit (J z verdiktu, není poslední revize), výstupy bez „(2)“
+ (sdílený dříve v tomto běhu, odpovídá dokumentu – nový se nevytvářel)	 (shared earlier in this run, matches the document – no new one was created)
+„{0}“ není poslední revize: předej soubor poslední revize (základní název ve výstupní složce) a ověř ho znovu	“{0}” is not the latest revision: hand over the file of the latest revision (base name in the output folder) and verify it again
+„{0}“: {1} – výstup bez štítku NATIVNÍ se nepřijímá; postav díl nativně v zakázce, jinak BLOKOVÁNO a nahlas	“{0}”: {1} – an output without the NATIVE label is not accepted; build the part natively in a job, otherwise BLOCKED and report it
+„{0}“: NATIVNÍ – ověřeno přehráním deníku; předávej verdikt protokolem MNCADu (R24)	“{0}”: NATIVE – verified by replaying the journal; hand over the verdict with the MNCAD protocol (R24)
+odkaz předání se jako příjemce neověřil – nepředávat; sdílet znovu a předat odkaz	the handover link did not verify as a recipient – do not hand it over; share again and deliver link
+Odkaz: {0} – NEOVĚŘEN jako příjemce ({1}) – nepředávat	Link: {0} – NOT VERIFIED as a recipient ({1}) – do not hand it over
+Odkaz: {0} – ověřen jako příjemce{1}	Link: {0} – verified as a recipient{1}
+ověření výstupu „{0}“ selhalo: výstup nepředávej – exportuj znovu ze zakázky v MNCADu; nejde-li to, BLOKOVÁNO a nahlas (mncad report)	verification of the output “{0}” failed: do not hand the output over – export again from the job in MNCAD; if that is not possible, BLOCKED and report it (mncad report)
+PDF: {0} (přegenerováno – QR vede na odkaz předání)	PDF: {0} (regenerated – the QR leads to the handover link)
+QR na listu vede na {0}, ne na odkaz předání – {1}	The QR on the sheet leads to {0}, not to the handover link – {1}
+QR na listu: převeden z {0} na odkaz předání	QR on the sheet: switched from {0} to the handover link
+S IMPORTEM	WITH IMPORT
+stará revize {0}	old revision {0}
+#!dynamic – kódy out.replaced, out.superseded, origin.not-latest a rada (src/cad/engine/codes.ts, code-advice.ts)
+soubor „{0}“ přepsán – táž revize modelu {1}	file “{0}” overwritten – same model revision {1}
+soubor „{0}“ byl revize {1} – starý přejmenován na „{2}“; „{0}“ je teď revize {3}	file “{0}” was revision {1} – the old one was renamed to “{2}”; “{0}” is now revision {3}
+výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}	output “{0}” is not the latest revision ({1}) – it was created after {2} of {3} journal lines
+předávej jen poslední revizi: soubor se základním názvem ve výstupní složce (stará kopie má v názvu „stará revize“), nebo exportuj znovu ze zakázky a ověř mncad overit	hand over only the latest revision: the file with the base name in the output folder (an old copy has “old revision” in its name), or export again from the job and verify with mncad overit

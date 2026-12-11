@@ -20,7 +20,8 @@ import { AGENT_START } from "../agent-strict-policy";
 import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
-import { originOf, outputOriginKey, outputOriginOf } from "../provenance";
+import { docImports, handoverOf, originOf, outputOriginKey, outputOriginOf, type HandoverRecord } from "../provenance";
+import { linkKvUrl } from "./share-content";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { pendingDims } from "../dim-source";
@@ -65,7 +66,8 @@ const count = (entries: readonly Entry[], pred: (e: Entry) => boolean) => entrie
 function solidOf(r: ReportPart, doc: CadDoc | null): SolidVerdict {
   // prázdný díl (výchozí záložka CLI „Nový díl“ bez prvků a bez tělesa) platnost nemá – nesmí z ověřeného tělesa udělat
   // „unchecked“ (vlna 25 a15: kolo po `kontrola přesně` mělo valid=1 vcheck=exact, ale J solid=unchecked)
-  const empty = (d: (typeof r.docs)[number]) => d.solids === undefined && d.valid === undefined && d.volume_mm3 === undefined && !!d.features && d.features.ok + d.features.warn + d.features.error === 0;
+  // (vlna 25 kolo 4: i souhrn bez počtů prvků – prázdná relace `mncad overit` hlásila solid=unchecked)
+  const empty = (d: (typeof r.docs)[number]) => d.solids === undefined && d.valid === undefined && d.volume_mm3 === undefined && (!d.features || d.features.ok + d.features.warn + d.features.error === 0);
   const parts = r.docs.filter((d) => d.kind === "part" && (d.solids ?? 1) > 0 && !empty(d));
   if (!parts.length) {
     if (doc && (doc.kind ?? "part") === "part" && doc.features.length && r.entries.some((e) => e.code === "check.invalid" || e.code === "geom.exact-invalid")) return "invalid";
@@ -95,11 +97,34 @@ function exportOf(r: ReportPart): ExportVerdict {
   return "ok";
 }
 
-function linkOf(r: ReportPart): LinkVerdict {
-  if (r.entries.some((e) => e.code === "share.link-broken" || e.code === "share.stale")) return "broken";
-  const verifiedOk = r.entries.some((e) => e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text));
-  if (verifiedOk) return "verified";
-  return r.share || r.shares?.length ? "unverified" : "none";
+/**
+ * Ověření odkazu (A13): rozhoduje POSLEDNÍ odkaz běhu (ten předá `předat … odkaz` i řádek O) – ověřený jako příjemce
+ * (`odkaz ověřit`, ✓ ok=1) po posledním ✗ / ⚠ odkazu = verified; záznam předání téže zakázky a revize (provenance.ts
+ * `handoverOf`) s týmž ověřeným odkazem platí také – stav předání, J a P tak vycházejí z jednoho záznamu.
+ */
+function linkOf(r: ReportPart, rec: HandoverRecord | null): LinkVerdict {
+  const urls = [...(r.shares ?? []).map((s) => s.url), ...(r.share ? [r.share.url] : [])];
+  const last = urls[urls.length - 1] ?? null;
+  const lastIdx = (pred: (e: Entry) => boolean) => r.entries.reduce((n, e, i) => (pred(e) ? i : n), -1);
+  const iBad = lastIdx((e) => e.code === "share.link-broken" || e.code === "share.stale");
+  const iOk = lastIdx((e) => e.level === "measure" && e.code === "link" && /\bok=1\b/.test(e.text) && (!last || e.text.includes(`url=${linkKvUrl(last)}`)));
+  if (iBad >= 0 && iBad > iOk) return "broken";
+  if (iOk >= 0) return "verified";
+  if (last && rec?.link?.url === last) return rec.link.verified ? "verified" : "broken";
+  return last ? "unverified" : "none";
+}
+
+/** výsledek `zakázka ověřit "výstup" "deník"` / `mncad overit` v běhu (výpis `= … verdict=… file=… job=…`) */
+export function fileVerdictOf(r: Pick<RunReport, "entries">): { kind: OriginVerdict; job: string | null; file: string; latest: boolean | null } | null {
+  for (let i = r.entries.length - 1; i >= 0; i--) {
+    const e = r.entries[i];
+    if (e.level !== "measure") continue;
+    const m = /\bverdict=(native|imported|undetermined)\b.*?\bfile=("(?:[^"\\]|\\.)*"|\S+).*?\bjob=(\S+)/.exec(e.text);
+    if (!m) continue;
+    const lat = /\blatest=([01])\b/.exec(e.text);
+    return { kind: m[1] as OriginVerdict, file: m[2].replace(/^"|"$/g, ""), job: m[3] === "-" ? null : m[3], latest: lat ? lat[1] === "1" : null };
+  }
+  return null;
 }
 
 /** pět verdiktů běhu (A13) – stejné v CLI JSON, HTTP, `window.mncad` i GUI */
@@ -108,8 +133,12 @@ export function verdictsOf(r: ReportPart, doc: CadDoc | null, job?: CadJob | nul
   const rev = solid === "valid" && doc && (doc.kind ?? "part") === "part" ? modelRev(doc) : null;
   // původ (vlna 25, kap. 4a.3 – cad/provenance.ts): import kdekoli = imported; native jen po přehrání deníku v této relaci
   // jeden zdroj pravdy s předat a se štítkem STEP / PDF (A13): štítek, který tato relace dala výstupům téže zakázky a revize
-  const origin = doc ? (outputOriginOf(outputOriginKey(jobOf(doc)?.id, modelRev(doc))) ?? originOf(doc, modelRev(doc))).kind : "undetermined";
-  return { command: runStatus(r).toLowerCase() as Verdicts["command"], solid, origin, export: exportOf(r), link: linkOf(r), lastValidRev: rev ?? job?.lastValidRev ?? null };
+  const key = doc ? outputOriginKey(jobOf(doc)?.id, modelRev(doc)) : null;
+  let origin: OriginVerdict = doc && key ? (outputOriginOf(key) ?? originOf(doc, modelRev(doc))).kind : "undetermined";
+  // relace bez zakázky, která jen ověřila hotový výstup (`mncad overit`): původ = verdikt ověření (vlna 25 kolo 4, A13 bod 3)
+  const fv = !jobOf(doc) && (!doc || !docImports(doc).length) ? fileVerdictOf(r) : null;
+  if (fv) origin = fv.kind;
+  return { command: runStatus(r).toLowerCase() as Verdicts["command"], solid, origin, export: exportOf(r), link: linkOf(r, key ? handoverOf(key) : null), lastValidRev: rev ?? job?.lastValidRev ?? null };
 }
 
 /** chybějící kóty: položky CHYBÍ posledního protokolu 1 : 1 (předloha, R23) */
@@ -127,6 +156,14 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   return tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
 }
 
+/** pravidlo P pro běh, který jen ověřil hotový výstup (`mncad overit`, `zakázka ověřit "výstup" "deník"`) */
+function fileVerdictRule(r: ReportPart, fv: NonNullable<ReturnType<typeof fileVerdictOf>>): string {
+  if (r.stopped || r.counts.errors > 0) return tr("ověření výstupu „{0}“ selhalo: výstup nepředávej – exportuj znovu ze zakázky v MNCADu; nejde-li to, BLOKOVÁNO a nahlas (mncad report)", fv.file);
+  if (fv.latest === false) return tr("„{0}“ není poslední revize: předej soubor poslední revize (základní název ve výstupní složce) a ověř ho znovu", fv.file);
+  if (fv.kind === "native") return tr("„{0}“: NATIVNÍ – ověřeno přehráním deníku; předávej verdikt protokolem MNCADu (R24)", fv.file);
+  return tr("„{0}“: {1} – výstup bez štítku NATIVNÍ se nepřijímá; postav díl nativně v zakázce, jinak BLOKOVÁNO a nahlas", fv.file, fv.kind === "imported" ? tr("S IMPORTEM") : tr("NEOVĚŘENO"));
+}
+
 const START_BY_LANG = (): string => AGENT_START[(getLang() as keyof typeof AGENT_START) in AGENT_START ? (getLang() as keyof typeof AGENT_START) : "cs"];
 
 /** stav pro hlavičku z reportu běhu a dokumentu (aktivní záložky) po běhu */
@@ -137,10 +174,13 @@ export function agentState(r: ReportPart, doc: CadDoc | null): AgentState {
   const missing = missingDims(doc);
   const open = r.counts.errors + r.counts.warnings + (doc?.refList?.protocol?.counts?.mismatch ?? 0);
   const verified = v.command === "ok" && open === 0 && missing === 0 && (v.solid === "valid" || v.solid === "none") && (v.export === "ok" || v.export === "none") && (v.link === "verified" || v.link === "none");
-  const jobTok = any ? (job ? any.id : `${any.id}:ended`) : "none";
+  // `mncad overit` (relace bez zakázky): J popisuje ověřený výstup – zakázku z jeho štítku a verdikt, ne prázdnou relaci
+  const fv = any ? null : fileVerdictOf(r);
+  const jobTok = any ? (job ? any.id : `${any.id}:ended`) : (fv?.job ?? "none");
   const j = `J job=${jobTok} verified=${verified ? 1 : 0} open=${open} missing=${missing} cmd=${v.command} solid=${v.solid} origin=${v.origin} export=${v.export} link=${v.link} rev=${v.lastValidRev ?? "-"}`;
   let p = nextRule(r, v, missing);
-  if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
+  if (fv) p = fileVerdictRule(r, fv);
+  else if (!job) p += any ? tr(" · zakázka {0} je ukončená – nová: {1}", any.id, START_BY_LANG()) : tr(" · bez zakázky: výstup nedostane doklad původu – začni: {0}", START_BY_LANG());
   const codes = [...new Set(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.code ?? (e.level === "error" ? "msg.error" : "msg.warn")))];
   const advice = codes.flatMap((code) => {
     const a = adviceFor(code);

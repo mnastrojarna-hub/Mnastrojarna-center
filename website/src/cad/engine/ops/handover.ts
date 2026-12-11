@@ -317,7 +317,9 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MNCADu (w25hook2/handover-scan.ts)
   const foreignOpen = (await import("../../w25hook2/handover-scan")).foreignOpenPoints(ctx);
   const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen])];
-  const { state, counts } = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached });
+  const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached });
+  let state = hs.state;
+  const counts = hs.counts;
   if (cmd.msg) {
     // R24 kolo 4 (r24b): žádost o potvrzení / otázka na rozměr jen u kót „?“ tohoto dokumentu (R23)
     const f = forbiddenPhrases(cmd.msg, state === "hotovo", { qRefs: (await import("../../handover-ask")).qRefsOf(rows) });
@@ -331,8 +333,21 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   r.changed = true;
   const multi = sheets.length > 1;
   const bad = rows.filter((x) => x.status !== "ok");
-  // vlna 25 a15b (A21): výstupy předání (předat pdf step odkaz) – stávající příkazy, odkaz jen s úložištěm krátkých odkazů
-  const outs = cmd.out ? await deliverOutputs(cmd.out, { state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc) }) : null;
+  // vlna 25 a15b (A21): výstupy předání (předat pdf step odkaz) – stávající příkazy, odkaz jen s úložištěm krátkých odkazů;
+  // kolo 4 (A13 1–2): jeden odkaz (platný dřívější se použije), ověřený jako příjemce, QR na listu = tento odkaz
+  const outs = cmd.out ? await deliverOutputs(cmd.out, { state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc), qr: await sheetQrOf(ctx) }) : null;
+  if (outs?.linkOk === false && state !== "blokovano") {
+    // odkaz předání se u příjemce neotevře / ukazuje jiný stav → předání nesmí říct HOTOVO (J by řekla link=broken)
+    state = "blokovano";
+    open.push(tr("odkaz předání se jako příjemce neověřil – nepředávat; sdílet znovu a předat odkaz"));
+    const rr = runOf(ctx);
+    rr.doc = { ...rr.doc, dimSources: { ...dimSourcesOf(rr.doc), handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
+  }
+  // jeden záznam předání pro hlavičku J / P (provenance.ts `rememberHandover`, klíč zakázka|revize)
+  {
+    const [{ rememberHandover, outputOriginKey }, { modelRev }] = await Promise.all([import("../../provenance"), import("../result-key")]);
+    rememberHandover(outputOriginKey(job?.id, modelRev(runOf(ctx).doc)), { state, origin: og.kind, link: outs?.url ? { url: outs.url, verified: outs.linkOk === true } : null, at: now });
+  }
   const L: string[] = [
     tr("PROTOKOL PŘEDÁNÍ (R24){0} – stav {1}", job ? ` · ${job.id}` : "", stateName(state)),
     tr("1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}", rows.filter((x) => x.src !== null).length, rows.length, solid),
@@ -361,11 +376,22 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
 }
 
 /** poslední odkaz běhu na tento dokument a zda ukazuje starší stav (R20) – null = žádný nebo zneplatněný */
-async function prevLink(doc: CadDoc): Promise<{ url: string; stale: string | null } | null> {
+async function prevLink(doc: CadDoc): Promise<{ url: string; stale: string | null; store: boolean } | null> {
   const l = lastShareLink();
   if (!l || l.revoked || l.name !== doc.name) return null;
   const { shareStaleText } = await import("../../share-stale");
-  return { url: l.url, stale: l.snap ? shareStaleText(l.snap, doc) : null };
+  return { url: l.url, stale: l.snap ? shareStaleText(l.snap, doc) : null, store: l.mode !== "link" };
+}
+
+/** QR kód aktivního listu (`výkres qr`, meta.qr) – předat odkaz ho sjednotí s odkazem předání */
+async function sheetQrOf(ctx: OpCtx): Promise<() => { url: string; kind: string } | null> {
+  const { activeSheetIndex } = await import("../../drawing-agent");
+  return () => {
+    const d = runOf(ctx).doc;
+    if (!d.drawings?.length) return null;
+    const q = (d.drawings[activeSheetIndex(d)]?.meta as { qr?: { url?: string; kind?: string } } | undefined)?.qr;
+    return q?.url ? { url: q.url, kind: q.kind ?? "doc" } : null;
+  };
 }
 
 /** úložiště krátkých odkazů je k dispozici (hostitel / CLI --share-store, prohlížeč) – jinak předat odkaz nevytvoří nic */
