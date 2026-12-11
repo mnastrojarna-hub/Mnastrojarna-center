@@ -126,6 +126,7 @@ import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport } from "./auto-report-browser";
+import { guiBuildReport, noteEngineRun } from "./auto-report-gui"; // vlna 25 a15
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
 import { runScript } from "@/cad/engine/run";
 import { solidsOfLeaves } from "@/cad/solid-export";
@@ -1007,6 +1008,7 @@ export function CadApp() {
           throw e;
         } finally {
           engineBusy.current--;
+          noteEngineRun(ws.present()); // vlna 25 a15: prvky běhu hlásí běh sám, ne GUI
           // pokyny pohybu až teď – dokument běhu je zapsaný a promítnutý (engine `flush` + `settle`); razítko = dokument po běhu
           const d = ws.present();
           motionSignalHold.end(
@@ -1487,6 +1489,7 @@ export function CadApp() {
       if (owner === docId.current && !queued.current) {
         resultFor.current = { key: owner, geo: geoKey(d) };
         setResult(res);
+        guiBuildReport(d, res, { guiEditAt: lastStep.current.at, engineBusy: engineBusy.current > 0, ms: res.ms }); // vlna 25 a15: ✗/⚠ z GUI do fronty hlášení
         if (resultFor.current.geo === geoKey(docRef.current)) setFullStatus({ key: owner, geo: resultFor.current.geo, status: res.status }); // stavba celého dokumentu (ne pohledu „po prvek“)
         run.end("done");
       } else run.end("superseded");
