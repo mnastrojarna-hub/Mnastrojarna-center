@@ -194,6 +194,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     roots.push(d);
   }
   if (scriptDir) roots.push(scriptDir);
+  if (a.extraRoots) roots.push(...a.extraRoots);
   let resume: Uint8Array | null = null;
   if (a.resume !== undefined) {
     try {
@@ -448,6 +449,11 @@ export async function main(argv: string[], io: Io): Promise<number> {
         return 0;
       case "selftest":
         return await cmdSelftest(args, io);
+      case "overit": {
+        // doklad původu (vlna 25, A10): běh `zakázka ověřit "výstup" "deník"` – kód 0 jen pro NATIVNÍ
+        const { cmdVerify } = await import("./overit");
+        return await cmdVerify(args, io, cmdRun);
+      }
       case "run":
         return await cmdRun(args, io);
       case "mcp": {

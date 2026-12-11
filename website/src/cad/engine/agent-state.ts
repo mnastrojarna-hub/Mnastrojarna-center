@@ -4,7 +4,7 @@
  * Za protokolem (stručným, plným i textem konzole; CLI, HTTP, `window.mncad.run`, konzole GUI) stojí dva řádky:
  *
  *   J job=<id|none> verified=<0|1> open=<n> missing=<n> cmd=<ok|fail|stop> solid=<valid|invalid|unchecked|none>
- *     origin=undetermined export=<ok|fail|unchecked|none> link=<verified|broken|unverified|none> rev=<r·…|->
+ *     origin=<native|imported|undetermined> export=<ok|fail|unchecked|none> link=<verified|broken|unverified|none> rev=<r·…|->
  *   P <jedno pravidlo vybrané podle dalšího kroku>[ · bez zakázky: … začni: zakázka začít …]
  *
  * a pro každý kód ✗ / ⚠ běhu řádek rady (engine/code-advice.ts):
@@ -14,13 +14,13 @@
  * Řádky odpovídají gramatice protokolu (`GRAMMAR.job`, `.rule`, `.advice` v protocol.ts) a stojí AŽ za Σ – stávající
  * strojové čtení (hlavička MNCAD/1, ✗/⚠/ℹ/=/D/F/O/…/Σ) se nemění. JSON nese totéž v poli `agent` (`AgentState`).
  *
- * Pět verdiktů (A13) je zvlášť: výsledek příkazu, platnost tělesa, původ (zatím vždy „undetermined“ – háček pro doklad
- * původu, kap. 4a.3), výsledek exportu, ověření odkazu; plus číslo poslední platné revize modelu.
+ * Pět verdiktů (A13) je zvlášť: výsledek příkazu, platnost tělesa, původ (doklad původu, kap. 4a.3 – cad/provenance.ts), výsledek exportu, ověření odkazu; plus číslo poslední platné revize modelu.
  */
 import { AGENT_START } from "../agent-strict-policy";
 import { modelRev } from "./result-key";
 import { getLang, tr } from "../i18n";
 import { activeJob, jobOf, type CadJob } from "../job";
+import { originOf } from "../provenance";
 import type { CadDoc } from "../types";
 import { adviceFor } from "./code-advice";
 import { runStatus } from "./protocol";
@@ -30,7 +30,7 @@ export { ADVICE_LINES_MAX, headerLines, withHeader } from "./agent-header";
 export type SolidVerdict = "valid" | "invalid" | "unchecked" | "none";
 export type ExportVerdict = "ok" | "fail" | "unchecked" | "none";
 export type LinkVerdict = "verified" | "broken" | "unverified" | "none";
-/** původ výstupu – doklad původu (kap. 4a.3) zatím neexistuje, proto vždy „undetermined“ */
+/** původ výstupu – doklad původu (kap. 4a.3, cad/provenance.ts): native = ověřeno přehráním, imported = s importem, undetermined = neověřeno */
 export type OriginVerdict = "native" | "imported" | "undetermined";
 
 export type Verdicts = {
@@ -92,7 +92,9 @@ function linkOf(r: ReportPart): LinkVerdict {
 export function verdictsOf(r: ReportPart, doc: CadDoc | null, job?: CadJob | null): Verdicts {
   const solid = solidOf(r, doc);
   const rev = solid === "valid" && doc && (doc.kind ?? "part") === "part" ? modelRev(doc) : null;
-  return { command: runStatus(r).toLowerCase() as Verdicts["command"], solid, origin: "undetermined", export: exportOf(r), link: linkOf(r), lastValidRev: rev ?? job?.lastValidRev ?? null };
+  // původ (vlna 25, kap. 4a.3 – cad/provenance.ts): import kdekoli = imported; native jen po přehrání deníku v této relaci
+  const origin = doc ? originOf(doc, modelRev(doc)).kind : "undetermined";
+  return { command: runStatus(r).toLowerCase() as Verdicts["command"], solid, origin, export: exportOf(r), link: linkOf(r), lastValidRev: rev ?? job?.lastValidRev ?? null };
 }
 
 /** chybějící kóty: položky CHYBÍ posledního protokolu 1 : 1 (předloha, R23) */

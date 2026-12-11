@@ -1,0 +1,355 @@
+/**
+ * Přehrání deníku zakázky v čisté relaci (vlna 25, kap. 4a.3 plánu – A10). Deník (`CadDoc.job.journal`) je skript nativních
+ * příkazů; tady se spustí znovu v novém paměťovém prostoru (`MemoryWorkspace`) se stejným jádrem, bez vstupních souborů
+ * hostitele a bez aplikace, a výsledek se porovná s originálem:
+ *
+ *  - díl: objem, povrch, obálka, počet ploch / hran / těles (cad/provenance.ts `geoPrint`, otisk `geoFingerprint`);
+ *  - list výkresu (díl s výkresem, 2D výkres): kóty listu (texty vrstvy kót s polohou – `dimsFingerprint`);
+ *  - soubor výstupu (`zakázka ověřit "výstup" "deník"`, CLI `mncad overit`): STEP se načte a změří, PDF / DXF se přečte zpět
+ *    a porovná s listy přehraného modelu (R19 – drawing-outgate.ts `verifyFile`), .mncad se postaví; štítek ve výstupu
+ *    (hlavička STEP, razítko listu, komentář DXF) musí patřit témuž deníku.
+ *
+ * Výsledek přehrání drží jen tato relace (`rememberProof`); štítek výstupu se z něj počítá v `originFor`.
+ */
+import { tr } from "../i18n";
+import { jobOf, type CadJob } from "../job";
+import { dimsFingerprint, docImports, dxfOriginOf, geoDiff, geoFingerprint, geoPrint, journalFingerprint, originOf, parseJournalText, parseOriginMachine, parseSheetStamp, proofFor, rememberProof, replayScript, runsFingerprint, stepOriginOf, truncateRuns, type GeoPrint, type Origin, type Proof, type ReplayRun, type StampInfo } from "../provenance";
+import type { JobLogEntry } from "../job";
+import type { CadDoc } from "../types";
+import { memoryFileSink, memoryFileSource, type EngineHost } from "./host";
+import { MemoryWorkspace } from "./memory-workspace";
+import { modelRev } from "./result-key";
+import type { Workspace } from "./workspace";
+
+/** nejvíc řádků deníku, které se přehrají automaticky před exportem (větší deník = jen příkazem `zakázka ověřit`) */
+export const AUTO_REPLAY_MAX_LINES = 400;
+
+const isPart = (d: CadDoc) => (d.kind ?? "part") === "part";
+const hasSheets = (d: CadDoc) => d.kind === "draft" || !!d.drawings?.length;
+
+/** otisk geometrie dílu z jádra; null = díl bez tělesa / jiný dokument */
+export async function geoOf(kernel: EngineHost["kernel"], d: CadDoc): Promise<GeoPrint | null> {
+  if (!isPart(d) || !d.features.length) return null;
+  const res = await kernel.build(d);
+  const m = res?.metrics;
+  if (!m || m.solids === 0) return null;
+  return geoPrint({ volume: m.volume, area: m.area, bbox: m.bbox as unknown as number[][], faces: m.faces, edges: m.edges, solids: m.solids ?? 1 });
+}
+
+/** otisk kót listů dokumentu (všechny listy jako `výkres export … dokument`); null = dokument nemá list */
+export async function dimsOf(host: EngineHost, ws: Workspace, d: CadDoc): Promise<{ fp: string; n: number; list: string[] } | null> {
+  if (!hasSheets(d)) return null;
+  const { drawingGateSheets } = await import("./files");
+  const g = await drawingGateSheets({ kernel: host.kernel, ws, ...(host.fonts ? { fonts: host.fonts } : {}) }, d, "doc");
+  return dimsFingerprint(g.sheets.flatMap((s) => s.out.texts));
+}
+
+/** hostitel přehrání: jádro a písma originálu, žádné vstupní soubory, žádná aplikace, sdílení ani zápis souborů ven */
+const replayHost = (host: EngineHost): EngineHost => ({ kernel: host.kernel, files: memoryFileSink(), inputs: memoryFileSource({}), ...(host.fonts ? { fonts: host.fonts } : {}), ...(host.textFont ? { textFont: host.textFont } : {}), ...(host.now ? { now: host.now } : {}) });
+
+/** dokument přehrání odpovídající originálu: stejný název a druh (poslední záložka), jinak aktivní */
+function replayDocFor(ws: MemoryWorkspace, name: string, kind: CadDoc["kind"]): CadDoc | null {
+  const k = kind ?? "part";
+  const tabs = ws.tabs();
+  for (let i = tabs.length - 1; i >= 0; i--) {
+    const d = ws.docOf(tabs[i].id);
+    if (d && d.name.toLowerCase() === name.toLowerCase() && (d.kind ?? "part") === k) return d;
+  }
+  return null;
+}
+
+export type ReplayOutcome = { ws: MemoryWorkspace; doc: CadDoc | null; errors: string[]; lines: number; runs: number };
+
+/** přehraje běhy deníku v čisté relaci; `name` / `kind` = dokument, který se má porovnat */
+export async function replayRuns(host: EngineHost, runs: readonly ReplayRun[], name: string, kind: CadDoc["kind"]): Promise<ReplayOutcome> {
+  const { runScript } = await import("./run");
+  const ws = new MemoryWorkspace();
+  const h = replayHost(host);
+  const errors: string[] = [];
+  let lines = 0;
+  try {
+    for (const r of runs) {
+      lines += r.lines.length;
+      const rep = await runScript(ws, r.lines.join("\n"), h, {});
+      for (const e of rep.entries) if (e.level === "error") errors.push(`${e.line === null ? "L-" : `L${e.line}`} ${e.code ?? ""} ${e.text}`.trim());
+    }
+  } finally {
+    host.ui?.restoreKernel?.();
+  }
+  return { ws, doc: replayDocFor(ws, name, kind), errors, lines, runs: runs.length };
+}
+
+/**
+ * Přehrání deníku zakázky dokumentu a porovnání s dokumentem. Výsledek si relace zapamatuje (`rememberProof`) – štítek
+ * výstupů ho pak čte (`originFor`).
+ */
+export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc): Promise<Proof> {
+  const job = jobOf(doc) as CadJob;
+  const journal = journalFingerprint(job);
+  const rev = modelRev(doc);
+  const s = replayScript(job.journal);
+  const reasons: string[] = [];
+  if (job.dropped) reasons.push(tr("deník je neúplný – {0} nejstarších řádků vypuštěno nad limit", job.dropped));
+  if (s.imports.length || docImports(doc).length) reasons.push(tr("model obsahuje import: {0}", [...new Set([...s.imports, ...docImports(doc)])].join(", ")));
+  const geo = await geoOf(host.kernel, doc);
+  const dims = await dimsOf(host, ws, doc).catch(() => null);
+  let replayGeo: GeoPrint | null = null;
+  let replayDims: { fp: string } | null = null;
+  const rp = await replayRuns(host, s.runs, doc.name, doc.kind);
+  if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")));
+  if (!rp.doc) reasons.push(tr("přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)", doc.name));
+  else {
+    replayGeo = await geoOf(host.kernel, rp.doc);
+    if (geo || replayGeo) {
+      if (!geo || !replayGeo) reasons.push(tr("přehrání: těleso {0} × {1}", geo ? tr("je") : tr("není"), replayGeo ? tr("je") : tr("není")));
+      else {
+        const d = geoDiff(geo, replayGeo);
+        if (d.length) reasons.push(tr("geometrie přehrání se liší: {0}", d.join(", ")));
+      }
+    }
+    if (hasSheets(doc) || hasSheets(rp.doc)) {
+      replayDims = await dimsOf(host, rp.ws, rp.doc).catch(() => null);
+      if ((dims?.fp ?? "-") !== (replayDims?.fp ?? "-")) reasons.push(tr("kóty výkresu přehrání se liší ({0} × {1} kót)", dims?.n ?? 0, (replayDims as { n?: number } | null)?.n ?? 0));
+    }
+  }
+  const proof: Proof = {
+    ok: !reasons.length,
+    job: job.id,
+    journal,
+    rev,
+    geo: geo ? geoFingerprint(geo) : null,
+    replayGeo: replayGeo ? geoFingerprint(replayGeo) : null,
+    dims: dims?.fp ?? null,
+    replayDims: replayDims?.fp ?? null,
+    lines: rp.lines,
+    runs: rp.runs,
+    reasons,
+    at: new Date(host.now ? host.now() : Date.now()).toISOString(),
+  };
+  rememberProof(proof);
+  return proof;
+}
+
+/** štítek původu dokumentu po přehrání této relace (bez přehrání) */
+export const originFor = (doc: CadDoc | null | undefined): Origin => originOf(doc, doc ? modelRev(doc) : null);
+
+/** štítky výstupů z `ensureProof` (zakázka + revize modelu → štítek včetně řádků běhu, které ještě nejsou v deníku) */
+const exportOrigins = new Map<string, Origin>();
+const exportKey = (doc: CadDoc) => `${jobOf(doc)?.id ?? "-"}|${modelRev(doc)}`;
+
+/**
+ * Štítek pro zápis výstupu dokumentu (STEP, PDF, DXF, sdílení): ten, který před exportem připravil `ensureProof` (zná i řádky
+ * právě běžícího skriptu), jinak štítek z dokumentu. Dokument bez zakázky a bez importu štítek nedostane (null) – výstup bez
+ * štítku NATIVNÍ se nepřijímá, starší výstupy tak zůstávají bajtově stejné.
+ */
+export function exportOriginFor(doc: CadDoc | null | undefined): Origin | null {
+  if (!doc) return null;
+  const o = exportOrigins.get(exportKey(doc)) ?? originFor(doc);
+  return o.job || o.imports.length ? o : null;
+}
+
+/** dokument se zakázkou doplněnou o řádky právě běžícího skriptu (deník se zapisuje až na konci běhu) */
+export function withPending(doc: CadDoc, pending: readonly JobLogEntry[]): CadDoc {
+  const job = jobOf(doc);
+  return job && pending.length ? { ...doc, job: { ...job, journal: [...job.journal, ...pending] } } : doc;
+}
+
+/**
+ * Před exportem / sdílením: dokument se zakázkou, bez importu a bez přehrání pro nynější revizi se přehraje sám (deník do
+ * AUTO_REPLAY_MAX_LINES řádků), aby výstup nesl štítek podle skutečnosti. `pending` = řádky běžícího skriptu před tímto
+ * příkazem. Vrací štítek (a zapamatuje ho pro zápis výstupu – `exportOriginFor`).
+ */
+export async function ensureProof(host: EngineHost, ws: Workspace, doc0: CadDoc, pending: readonly JobLogEntry[] = []): Promise<Origin> {
+  const doc = withPending(doc0, pending);
+  let o = originFor(doc);
+  const job = jobOf(doc);
+  if (o.kind === "undetermined" && job && !job.dropped && o.lines <= AUTO_REPLAY_MAX_LINES && !proofFor(job.id, o.journal ?? "", o.rev ?? "")) {
+    await proveDoc(host, ws, doc);
+    o = originFor(doc);
+  }
+  if (job || o.imports.length) exportOrigins.set(exportKey(doc0), o);
+  if (exportOrigins.size > 100) exportOrigins.delete(exportOrigins.keys().next().value as string);
+  return o;
+}
+
+/** řádky deníku běžícího skriptu před řádkem `line` (jako `journalRows` na konci běhu) */
+export async function pendingRows(srcLines: readonly string[], line: number, entries: readonly import("./protocol-types").Entry[]): Promise<JobLogEntry[]> {
+  const { parseAgentText } = await import("../agent");
+  const { journalRows, jobStartLine } = await import("./job-run");
+  const ops = parseAgentText(srcLines.join("\n")).ops.filter((o) => o.line < line);
+  const start = jobStartLine(ops);
+  const rows = journalRows(ops, entries, srcLines, "pending", null);
+  return start === null ? rows : rows.filter((r) => r.line !== null && r.line >= start);
+}
+
+/** háček příkazů výstupu (ops/out.ts): štítek pro dokument běhu včetně řádků skriptu před tímto příkazem */
+export async function ensureForOutput(ctx: import("./ops/util").OpCtx): Promise<void> {
+  const { runOf } = await import("./run-doc");
+  const doc = runOf(ctx).doc;
+  if (!jobOf(doc) && !docImports(doc).length) return;
+  await ensureProof(ctx.host, ctx.ws, doc, await pendingOf(ctx));
+}
+
+/** řádky běžícího skriptu před příkazem `ctx.line` (deník se zapíše až na konci běhu) */
+export async function pendingOf(ctx: import("./ops/util").OpCtx): Promise<JobLogEntry[]> {
+  const { runOf } = await import("./run-doc");
+  return pendingRows(runOf(ctx).srcLines ?? [], ctx.line, ctx.report.entries);
+}
+
+/* ───────────────────────── ověření souboru výstupu ───────────────────────── */
+
+export type FileVerdict = {
+  kind: "native" | "imported" | "undetermined";
+  /** výstup nesouhlasí s deníkem (jiná geometrie / kóty / štítek z jiného deníku, upravený soubor) */
+  mismatch: boolean;
+  format: string;
+  imports: string[];
+  /** otisk deníku (u výstupu se štítkem jen řádků platných v okamžiku exportu) */
+  journal: string;
+  job: string | null;
+  /** štítek přečtený z výstupu (null = výstup štítek nemá) */
+  stamp: StampInfo | null;
+  geo: string | null;
+  replayGeo: string | null;
+  lines: number;
+  runs: number;
+  reasons: string[];
+};
+
+const extOf = (name: string) => (/\.([^.]+)$/.exec(name)?.[1] ?? "").toLowerCase();
+
+type JournalIn = { runs: ReplayRun[]; imports: string[]; lines: number; id: string; dropped: boolean; doc: CadDoc | null };
+
+/** deník ze souboru: dokument .mncad se zakázkou, nebo text skriptu (`zakázka deník`) */
+async function journalFrom(host: EngineHost, name: string): Promise<JournalIn> {
+  const ext = extOf(name);
+  if (ext === "mncad" || ext === "json") {
+    const { readDocument } = await import("./open-file");
+    const { doc } = await readDocument(host, name);
+    const job = jobOf(doc);
+    if (!job) throw new Error(tr("„{0}“ nemá zakázku – deník chybí (zakázka začít)", name));
+    const s = replayScript(job.journal);
+    return { runs: s.runs, imports: [...new Set([...s.imports, ...docImports(doc)])], lines: s.lines, id: job.id, dropped: !!job.dropped, doc };
+  }
+  const f = await host.inputs.read(name);
+  const p = parseJournalText(new TextDecoder().decode(f.data));
+  return { runs: p.runs, imports: p.imports, lines: p.lines, id: p.id ?? "-", dropped: p.dropped, doc: null };
+}
+
+/** štítek z výstupu ještě před přehráním (počet řádků deníku v okamžiku exportu) */
+async function stampOf(format: string, data: Uint8Array): Promise<StampInfo | null> {
+  if (format === "step" || format === "stp") return stepOriginOf(data);
+  if (format === "dxf") {
+    const c = dxfOriginOf(new TextDecoder().decode(data.subarray(0, 4096)));
+    if (c) return c;
+  }
+  if (format === "pdf" || format === "dxf") {
+    const { readDrawingFile } = await import("../drawing-readback");
+    try {
+      const pages = await readDrawingFile(format, data, [{ w: 0, h: 0 }]);
+      for (const p of pages) for (const t of p.texts) {
+        const st = parseSheetStamp(t.s);
+        if (st) return st;
+      }
+    } catch {
+      /* nečitelný soubor – rozhodne zpětné čtení níže */
+    }
+  }
+  return null;
+}
+
+/**
+ * `zakázka ověřit "výstup" "deník"` / `mncad overit <výstup> <deník>`: přehraje deník v čisté relaci (u výstupu se štítkem
+ * jen řádky platné v okamžiku exportu) a porovná výstup. NATIVNÍ jen když deník nemá import, přehrání projde bez ✗, výstup
+ * odpovídá přehranému modelu / listu a jeho štítek patří témuž deníku.
+ */
+export async function verifyOutputFile(host: EngineHost, outputName: string, journalName: string): Promise<FileVerdict> {
+  const j = await journalFrom(host, journalName);
+  const out = await host.inputs.read(outputName);
+  const format = extOf(out.name);
+  if (!["step", "stp", "pdf", "dxf", "mncad", "json"].includes(format)) throw new Error(tr("ověřit původ: formát „{0}“ – ověřit jde STEP, PDF, DXF a .mncad", format || out.name));
+  const reasons: string[] = [];
+  let mismatch = false;
+  const stamp = await stampOf(format, out.data);
+  // výstup vznikl po N řádcích deníku – přehraje se právě tolik (pozdější práce v zakázce výstup nezneplatní)
+  let runs = j.runs;
+  if (stamp?.lines !== null && stamp?.lines !== undefined) {
+    if (stamp.lines > j.lines) {
+      mismatch = true;
+      reasons.push(tr("štítek výstupu uvádí {0} řádků deníku, deník jich má {1}", stamp.lines, j.lines));
+    } else runs = truncateRuns(j.runs, stamp.lines);
+  }
+  const fp = runsFingerprint(j.id, runs);
+  if (stamp?.journal && stamp.journal !== fp) {
+    mismatch = true;
+    reasons.push(tr("štítek výstupu patří jinému deníku nebo byla historie změněna ({0} × {1})", stamp.journal, fp));
+  }
+  if (stamp?.job && j.id !== "-" && stamp.job !== j.id) {
+    mismatch = true;
+    reasons.push(tr("štítek výstupu patří zakázce {0}, deník zakázce {1}", stamp.job, j.id));
+  }
+  const imports = [...new Set([...j.imports, ...(stamp?.imports ?? [])])];
+  let outDoc: CadDoc | null = null;
+  let outGeo: GeoPrint | null = null;
+  if (format === "step" || format === "stp" || format === "mncad" || format === "json") {
+    const { readDocument } = await import("./open-file");
+    outDoc = (await readDocument(host, outputName)).doc;
+    if (format === "mncad" || format === "json") {
+      const oj = jobOf(outDoc);
+      if (!oj) reasons.push(tr("výstup .mncad nemá zakázku"));
+      else if (journalFingerprint(oj) !== runsFingerprint(j.id, j.runs)) {
+        mismatch = true;
+        reasons.push(tr("deník ve výstupu není zadaný deník – historie byla změněna"));
+      }
+      imports.push(...docImports(outDoc));
+    }
+    outGeo = await geoOf(host.kernel, outDoc);
+  }
+  const name = j.doc?.name ?? (format === "mncad" || format === "json" ? (outDoc?.name ?? "") : "");
+  const kind = j.doc?.kind ?? (format === "mncad" || format === "json" ? outDoc?.kind : undefined);
+  const rp = await replayRuns(host, runs, name, kind);
+  // deník jako text nezná název dokumentu – porovná se dokument, který přehrání nechalo aktivní
+  const doc = rp.doc ?? (rp.ws.tabs().length ? rp.ws.present() : null);
+  if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")));
+  const replayGeo = doc ? await geoOf(host.kernel, doc) : null;
+  if (format === "pdf" || format === "dxf") {
+    if (!doc || !hasSheets(doc)) {
+      mismatch = true;
+      reasons.push(tr("přehraný model nemá list výkresu – výstup {0} z tohoto deníku nevznikl", format.toUpperCase()));
+    } else {
+      const { drawingGateSheets } = await import("./files");
+      const { verifyFile } = await import("../drawing-outgate");
+      const g = await drawingGateSheets({ kernel: host.kernel, ws: rp.ws, ...(host.fonts ? { fonts: host.fonts } : {}) }, doc, "doc");
+      const fonts = host.fonts ? await host.fonts() : undefined;
+      const v = await verifyFile(g.sheets, format, out.data, { extra: g.extra, ...(fonts ? { fonts } : {}) });
+      if (v.check.state === "mismatch") {
+        mismatch = true;
+        reasons.push(tr("list výstupu neodpovídá přehranému modelu: {0}", v.check.errors.slice(0, 3).join("; ")));
+      } else if (v.check.state === "unverified") reasons.push(v.check.line);
+    }
+  } else if (outGeo || replayGeo) {
+    if (!outGeo || !replayGeo) {
+      mismatch = true;
+      reasons.push(tr("přehrání: těleso {0} × {1}", outGeo ? tr("je") : tr("není"), replayGeo ? tr("je") : tr("není")));
+    } else {
+      // STEP po převodu: počty ploch / hran se mohou lišit švy – rozhoduje objem, povrch a obálka
+      const d = geoDiff(outGeo, replayGeo).filter((x) => format === "mncad" || format === "json" || !/^(ploch|hran|faces|edges|Flächen|Kanten)/.test(x));
+      if (d.length) {
+        mismatch = true;
+        reasons.push(tr("geometrie výstupu se liší od přehraného deníku: {0}", d.join(", ")));
+      }
+    }
+  }
+  if (stamp?.kind === "native" && imports.length) {
+    mismatch = true;
+    reasons.push(tr("výstup tvrdí NATIVNÍ, deník ale obsahuje import"));
+  }
+  if (!stamp && format !== "mncad" && format !== "json") reasons.push(tr("výstup nenese štítek původu (exportováno bez zakázky nebo mimo MNCAD)"));
+  if (j.dropped) reasons.push(tr("deník je neúplný – nejstarší řádky vypuštěny nad limit"));
+  const imp = [...new Set(imports)];
+  const clean = !mismatch && !rp.errors.length && !j.dropped && !!doc && (!!stamp || format === "mncad" || format === "json");
+  const verdict: FileVerdict["kind"] = imp.length ? "imported" : clean ? "native" : "undetermined";
+  return { kind: verdict, mismatch, format, imports: imp, journal: fp, job: j.id === "-" ? null : j.id, stamp, geo: outGeo ? geoFingerprint(outGeo) : null, replayGeo: replayGeo ? geoFingerprint(replayGeo) : null, lines: rp.lines, runs: rp.runs, reasons: verdict === "native" ? [] : reasons };
+}
+
+export { parseOriginMachine };
