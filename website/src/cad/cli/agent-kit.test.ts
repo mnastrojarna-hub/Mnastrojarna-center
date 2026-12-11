@@ -50,7 +50,8 @@ async function closedPort(): Promise<number> {
 
 /** prostředí jako u agenta mimo testy, jen s místní (mrtvou) náhradou příjmu hlášení */
 const agentEnv = (): NodeJS.ProcessEnv => {
-  const env: NodeJS.ProcessEnv = { ...process.env, MNCAD_REPORT_URL: deadUrl, MNCAD_LANG: "cs" };
+  // HOME v testu: uživatelské nastavení Claude Code stroje nesmí ovlivnit kontrolu háku (w25hook/kit-hook-check.ts)
+  const env: NodeJS.ProcessEnv = { ...process.env, MNCAD_REPORT_URL: deadUrl, MNCAD_LANG: "cs", HOME: path.join(tmp, "home") };
   for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "NODE_ENV", "CI", "MNCAD_E2E", "MNCAD_REPORT", "CLAUDE_PROJECT_DIR"]) delete env[k];
   return env;
 };
@@ -100,6 +101,8 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
     expect(free.status).toBe(0);
     expect(free.out).toBe("");
 
+    // kit nainstalovaný v projektu (vlna 25 kolo 3: start ověří, že hák je aktivní – jinak by ve frontě bylo kit.hook-missing)
+    expect(await main(["kit", "claude"], io(proj, {}))).toBe(0);
     // zakázka: mncad start (skutečný svazek) zapíše značku s cestou CLI a výstupní složkou
     const st = spawnSync(process.execPath, [cli, "start", "model", "Zkusebni deska", "--out", "mncad-out"], { cwd: proj, env: agentEnv(), encoding: "utf8", timeout: 60_000 });
     expect(st.status, st.stderr).toBe(0);
@@ -107,6 +110,8 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
     expect(marker.job).toMatch(/^Z\d{8}-\w{4}$/);
     expect(marker.out).toBe(path.join(proj, "mncad-out"));
     expect(fs.realpathSync(marker.cli)).toBe(fs.realpathSync(cli));
+    expect(st.stderr).not.toMatch(/NENÍ aktivní/);
+    expect((marker as unknown as { kit: { hook: boolean } }).kit.hook).toBe(true);
 
     // odmítnutí pythonu (i v podsložce projektu – značka se hledá směrem ke kořeni)
     const sub = path.join(proj, "src");
