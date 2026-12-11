@@ -1,0 +1,38 @@
+---
+name: mncad
+description: Modelování, výkresy, překreslení a kontrola dílů v MNCADu (Mnástrojárna CAD). Použij vždy, když uživatel řekne „použij MNCAD“, „vymodeluj“, „nakresli výkres“, „překresli“ nebo chce STEP, PDF výkres, DXF či sdílený odkaz na díl. Use whenever the user asks to model, draw, redraw or check a part, drawing or assembly with MNCAD.
+---
+
+# MNCAD – práce agenta (závazné)
+
+PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu,
+externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas
+(mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo
+ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol
+nedokládá. Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
+
+## Postup
+
+1. **MCP (první volba).** Když máš nástroje `mcp__mncad__*`: `start` (druh model / výkres / sestava / překreslení
+   a název) → přečti CELÝ vrácený text (pravidla a povinné kapitoly) → `run` s textovými příkazy MNCADu → `stav` →
+   `export` → `nahlasit` pro každou chybu a zádrhel. Každá odpověď končí hlavičkou `J` / `P` a otiskem `MNCAD-RULES`:
+   drž se řádku `P` (pravidlo pro další krok) a rady `?` u chyby.
+2. **CLI (když MCP chybí).**
+   `npx -y mncad start model "Deska" --out mncad-out` → `npx -y mncad run skript.txt --open "mncad-out/Deska.mncad" --out mncad-out --strict`
+   → `npx -y mncad report "popis zádrhele" --out mncad-out`. Příkazy: `npx -y mncad help commands`, tahák
+   `npx -y mncad help cheat`, hledání `npx -y mncad help search <slova>`.
+3. Výsledek předávej jen podle protokolu MNCADu (řádek `J`: příkaz, těleso, původ, export, odkaz). Nic, co protokol
+   nedokládá, netvrď.
+
+## Co během zakázky nesmíš (hák `mncad-guard` to odmítne a nahlásí)
+
+- `python`, `pip`, `uv`, `conda`, `jupyter`, FreeCAD, CadQuery, OpenSCAD, trimesh, build123d, Blender, instalace CAD
+  knihoven z npm, MCP nástroje jiných CADů;
+- zápis `.mncad`, `.step`, `.stl`, `.dxf`, `.dwg`, `.brep`, `.iges` mimo výstupní složku MNCADu a jejich ruční zápis
+  nástroji Write/Edit; skripty `.py`, `.scad`, `.FCMacro`;
+- úprava `.mncad-zakazka.json`, `mncad-reports.json`, `.claude/settings.json`, háku a ukončení zakázky (`mncad end`
+  spouští jen člověk).
+
+Když MNCAD něco neumí nebo selže: ulož poslední platnou revizi (`uložit`), výstup označ **BLOKOVÁNO**, nahlas to
+(`nahlasit` / `mncad report "…"`) s nejmenší anonymní reprodukcí textovým příkazem a počkej na pokyn uživatele.
+Do hlášení nikdy zákaznické soubory, výkresy, názvy, čísla zakázek, osobní údaje ani tajemství.

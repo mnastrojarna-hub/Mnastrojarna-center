@@ -1,0 +1,17 @@
+# MNCAD agent kit – profil pro Codex CLI (https://www.mnastrojarna.cz/cad/agent-kit/)
+# Vlož do ~/.codex/config.toml (nebo spusť `codex --profile mncad` po vložení). Pravidla jsou v AGENTS.md (blok MNCAD-KIT).
+#
+# Sandbox: zápis jen do pracovní složky, shell BEZ sítě – pip/npm install ani stažení jiného CADu neprojde.
+# MCP server mncad spouští Codex sám mimo sandbox shellu, takže MNCAD a jeho hlášení do fronty (Supabase) fungují.
+# Povolit síť jen pro mnastrojarna.cz a Supabase umí firewall hostitele / kontejneru, ne config.toml.
+
+[profiles.mncad]
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[sandbox_workspace_write]
+network_access = false
+
+[mcp_servers.mncad]
+command = "npx"
+args = ["-y", "mncad", "mcp", "--out", "mncad-out"]

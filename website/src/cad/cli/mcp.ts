@@ -1,0 +1,376 @@
+/**
+ * `mncad mcp` – MCP server přes stdio (vlna 25, kit – plán kap. 4c.1 a 4c.2, nález A20). Bez závislostí: JSON-RPC 2.0,
+ * jedna zpráva na řádek (transport „stdio“ specifikace MCP). Klient (Claude Code, Claude Desktop, Codex, Cursor…) ho
+ * spustí příkazem `npx -y mncad mcp` a dostane:
+ *
+ * * `instructions` při `initialize` = závazná pravidla pro agenty (agent-strict-policy.ts, úplné znění v jazyce
+ *   `--lang`) + pořadí práce; hostitel je vloží agentovi do kontextu na celou relaci;
+ * * nástroje `start` (zakázka začít), `run` (textové příkazy MNCADu), `stav` (zakázka stav), `export` (soubory do
+ *   výstupní složky, volitelně sdílení), `nahlasit` (zádrhel do fronty hlášení);
+ * * v KAŽDÉ odpovědi nástroje (i v chybě) na konci hlavičku stavu J / P (engine/agent-state.ts) a řádek otisku pravidel
+ *   `MNCAD-RULES <otisk> · <adresa pravidel>` – když se kontext agenta zkrátí, pravidla se vrátí s dalším voláním.
+ *
+ * Relace: jedno vlákno běhu (týž `JobThread` jako `mncad run` / `serve`) drží otevřený dokument mezi voláními; po pádu
+ * vlákna se relace obnoví z poslední uložené (`session.mncad-ws` ve výstupní složce). `start` zapíše značku zakázky
+ * `.mncad-zakazka.json` (job-marker.ts) – podle ní hák MNCAD agent kitu odmítá obcházení. Automatické hlášení ✗/⚠/STOP
+ * jde přes týž zpravodaj jako CLI (fronta `<out>/mncad-reports.json`, cesta `mcp`).
+ *
+ * Na stdout smí jen JSON-RPC: `console.*` se po dobu serveru přesměruje na stderr.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import readline from "node:readline";
+import { AGENT_RULES_URL, AGENT_STRICT_POLICY, rulesStamp, type PolicyLang } from "../agent-strict-policy";
+import { headerLines } from "../engine/agent-header";
+import type { AgentState } from "../engine/agent-state";
+import { finalizeReport } from "../engine/protocol";
+import type { RunReport } from "../engine/protocol-types";
+import { setLang, tr, type CadLang } from "../i18n";
+import { parseFormats, UsageError, type Formats, type McpArgs, type ShareView } from "./args";
+import { prepareOutDir } from "./file-sink";
+import type { JobRequest } from "./job";
+import { cliPath, writeJobMarker } from "./job-marker";
+import type { Io } from "./main";
+import { cliVersion, jobInit, SESSION_FILE } from "./main";
+import { JobThread } from "./watchdog";
+
+/** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
+export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
+export const MCP_TOOLS = ["start", "run", "stav", "export", "nahlasit"] as const;
+export type McpToolName = (typeof MCP_TOOLS)[number];
+
+export type ToolResult = { text: string; isError?: boolean; agent?: AgentState | null };
+
+/** výpočetní strana serveru (skutečná = vlákno jádra; testy dodají náhradu) */
+export interface McpEngine {
+  readonly version: string;
+  start(kind: string | undefined, title: string | undefined): Promise<ToolResult>;
+  exec(script: string, o: { strict: boolean; formats: Formats; share: false | ShareView }): Promise<ToolResult>;
+  report(text: string): Promise<ToolResult>;
+  close(): Promise<void>;
+}
+
+type Json = Record<string, unknown>;
+type RpcId = string | number | null;
+const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
+const policyLang = (l: CadLang): PolicyLang => (l === "en" || l === "de" ? l : "cs");
+
+/** řádky J / P, když ještě žádný běh nedal stav (před `start`) – tvar podle GRAMMAR.job / .rule */
+export const NO_JOB_HEADER = (): [string, string] => [
+  "J job=none verified=0 open=0 missing=0 cmd=ok solid=none origin=undetermined export=none link=none rev=-",
+  `P ${tr("začni nástrojem start (zakázka začít) – vrátí pravidla a povinné kapitoly; pak pracuj jen nástroji run, stav, export, nahlasit")}`,
+];
+
+/** řádek otisku pravidel na konci každé odpovědi nástroje */
+export const rulesLine = (lang: CadLang): string => `${rulesStamp()} · ${AGENT_RULES_URL[policyLang(lang)]}`;
+
+/** text `instructions` pro `initialize`: pořadí práce + úplná pravidla */
+export function mcpInstructions(lang: CadLang): string {
+  const order =
+    lang === "en"
+      ? "MNCAD MCP server. Work order: 1) tool `start` (job start: returns the binding rules and the mandatory guide chapters – read them), 2) tool `run` with MNCAD text commands (`mncad help commands`), 3) tool `stav` for the job state, 4) tool `export` for STEP/PDF/DXF/.mncad, 5) tool `nahlasit` for every error or friction. Every tool answer ends with the state header J / P and the MNCAD-RULES fingerprint. During a job never use Python, another CAD, an external geometry or drawing generator or hand-written CAD files – the MNCAD agent kit hook refuses it and reports it."
+      : lang === "de"
+        ? "MNCAD-MCP-Server. Ablauf: 1) Werkzeug `start` (Auftrag beginnen: liefert die verbindlichen Regeln und die Pflichtkapitel – lies sie), 2) Werkzeug `run` mit MNCAD-Textbefehlen (`mncad help commands`), 3) Werkzeug `stav` für den Auftragsstand, 4) Werkzeug `export` für STEP/PDF/DXF/.mncad, 5) Werkzeug `nahlasit` für jeden Fehler und jede Hürde. Jede Werkzeugantwort endet mit dem Statuskopf J / P und dem MNCAD-RULES-Fingerabdruck. Während eines Auftrags nie Python, ein anderes CAD, externe Geometrie- oder Zeichnungsgeneratoren oder handgeschriebene CAD-Dateien – der Hook des MNCAD Agent Kits verweigert und meldet das."
+        : "MCP server MNCADu. Pořadí práce: 1) nástroj `start` (zakázka začít: vrátí závazná pravidla a povinné kapitoly návodu – přečti je), 2) nástroj `run` s textovými příkazy MNCADu (`mncad help commands`), 3) nástroj `stav` pro stav zakázky, 4) nástroj `export` pro STEP/PDF/DXF/.mncad, 5) nástroj `nahlasit` pro každou chybu a zádrhel. Každá odpověď nástroje končí hlavičkou stavu J / P a otiskem MNCAD-RULES. Během zakázky nikdy Python, jiný CAD, externí generátor tvaru nebo výkresu ani ručně psané CAD soubory – hák MNCAD agent kitu to odmítne a nahlásí.";
+  return `${order}\n\n${AGENT_STRICT_POLICY[policyLang(lang)]}`;
+}
+
+/** definice nástrojů (`tools/list`) */
+export function mcpToolDefs(): Json[] {
+  const str = (description: string) => ({ type: "string", description });
+  return [
+    {
+      name: "start",
+      title: "zakázka začít / job start",
+      description: "Začne zakázku MNCADu (EN job start, DE Auftrag beginnen): založí dokument se zakázkou ve výstupní složce, vrátí ID zakázky, závazná pravidla s otiskem a celý text povinných kapitol návodu. Volej jako první.",
+      inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy (výchozí model)" }, title: str("název dílu / zakázky (bez zákaznických údajů)") }, additionalProperties: false },
+    },
+    {
+      name: "run",
+      title: "příkazy MNCADu / run commands",
+      description: "Provede textové příkazy MNCADu (jeden na řádek, česky, anglicky nebo německy) na dokumentu zakázky a vrátí protokol MNCAD/1 s hlavičkou J / P. Výchozí je přísný režim: první ✗ nebo ⚠ zastaví běh (STOP). Seznam příkazů: řádek `nápověda příkazy`.",
+      inputSchema: { type: "object", properties: { script: str("textové příkazy MNCADu, jeden na řádek"), strict: { type: "boolean", description: "přísný režim (výchozí true)" } }, required: ["script"], additionalProperties: false },
+    },
+    {
+      name: "stav",
+      title: "zakázka stav / job status",
+      description: "Stav zakázky (EN job status): deník, pět verdiktů (příkaz, těleso, původ, export, odkaz), otevřené body a chybějící kóty.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    },
+    {
+      name: "export",
+      title: "export",
+      description: "Zapíše výstupy dokumentu do výstupní složky MNCADu (auto = STEP + .mncad + PDF listů; nebo seznam step,pdf,dxf,dwg,svg,stl,csv,mncad) s kontrolou věrné kopie; share = sdílený odkaz (model nebo drawing).",
+      inputSchema: { type: "object", properties: { formats: str("auto | step,pdf,dxf,dwg,svg,stl,csv,mncad (výchozí auto)"), share: { type: "string", enum: ["model", "drawing"], description: "sdílet odkazem (volitelné)" } }, additionalProperties: false },
+    },
+    {
+      name: "nahlasit",
+      title: "nahlásit / report",
+      description: "Nahlásí zádrhel nebo chybu MNCADu do fronty hlášení (anonymně: bez souborů, geometrie, názvů a zákaznických údajů). Hlas každou chybu i zádrhel, i ten, který šel obejít.",
+      inputSchema: { type: "object", properties: { text: str("co nešlo / co chybí, nejmenší anonymní reprodukce textovým příkazem") }, required: ["text"], additionalProperties: false },
+    },
+  ];
+}
+
+/** Protokol MCP nad výpočetní stranou (bez I/O – testuje se přímo). */
+export class McpServer {
+  private header: string[] | null = null;
+  constructor(
+    private readonly engine: McpEngine,
+    private readonly lang: CadLang,
+  ) {}
+
+  /** text odpovědi nástroje s hlavičkou J / P a řádkem otisku pravidel */
+  private finish(r: ToolResult): { content: { type: "text"; text: string }[]; isError?: boolean } {
+    if (r.agent) this.header = headerLines(r.agent);
+    const head = this.header ?? NO_JOB_HEADER();
+    const text = `${r.text.replace(/\n+$/, "")}\n${head.join("\n")}\n${rulesLine(this.lang)}`;
+    return { content: [{ type: "text", text }], ...(r.isError ? { isError: true } : {}) };
+  }
+
+  private async call(name: string, args: Json): Promise<ToolResult> {
+    const s = (k: string) => (args[k] === undefined || args[k] === null ? undefined : typeof args[k] === "string" ? (args[k] as string) : null);
+    const bad = (k: string, t: string): ToolResult => ({ text: tr("parametr „{0}“ musí být {1}", k, t), isError: true });
+    switch (name as McpToolName) {
+      case "start": {
+        const kind = s("kind");
+        const title = s("title");
+        if (kind === null) return bad("kind", "string");
+        if (title === null) return bad("title", "string");
+        return this.engine.start(kind, title);
+      }
+      case "run": {
+        const script = s("script");
+        if (typeof script !== "string") return bad("script", "string");
+        if (args.strict !== undefined && typeof args.strict !== "boolean") return bad("strict", "boolean");
+        return this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false });
+      }
+      case "stav":
+        return this.engine.exec("zakázka stav", { strict: false, formats: "none", share: false });
+      case "export": {
+        const f = s("formats");
+        const share = s("share");
+        if (f === null) return bad("formats", "string");
+        if (share === null || (share !== undefined && share !== "model" && share !== "drawing")) return bad("share", "model | drawing");
+        let formats: Formats;
+        try {
+          formats = parseFormats(f);
+        } catch (e) {
+          return { text: (e as Error).message, isError: true };
+        }
+        if (formats === "none") return bad("formats", "auto | step,pdf,…");
+        return this.engine.exec("", { strict: false, formats, share: share ?? false });
+      }
+      case "nahlasit": {
+        const text = s("text");
+        if (typeof text !== "string" || !text.trim()) return bad("text", "string");
+        return this.engine.report(text.trim());
+      }
+      default:
+        return { text: tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")), isError: true };
+    }
+  }
+
+  /** jedna zpráva JSON-RPC → odpověď (null = oznámení bez odpovědi) */
+  async handle(msg: unknown): Promise<Json | null> {
+    if (!isObj(msg) || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
+      const id = isObj(msg) && (typeof msg.id === "string" || typeof msg.id === "number") ? msg.id : null;
+      return isObj(msg) && msg.method === undefined && ("result" in msg || "error" in msg) ? null : { jsonrpc: "2.0", id, error: { code: -32600, message: "Invalid Request" } };
+    }
+    const id: RpcId = typeof msg.id === "string" || typeof msg.id === "number" ? msg.id : null;
+    const notification = !("id" in msg);
+    const ok = (result: Json) => (notification ? null : { jsonrpc: "2.0", id, result });
+    const err = (code: number, message: string) => (notification ? null : { jsonrpc: "2.0", id, error: { code, message } });
+    const params = isObj(msg.params) ? msg.params : {};
+    switch (msg.method) {
+      case "initialize": {
+        const asked = typeof params.protocolVersion === "string" ? params.protocolVersion : "";
+        const protocolVersion = (MCP_PROTOCOLS as readonly string[]).includes(asked) ? asked : MCP_PROTOCOLS[0];
+        return ok({ protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: { name: "mncad", title: "MNCAD", version: this.engine.version }, instructions: mcpInstructions(this.lang) });
+      }
+      case "ping":
+        return ok({});
+      case "tools/list":
+        return ok({ tools: mcpToolDefs() });
+      case "tools/call": {
+        const name = params.name;
+        const args = params.arguments === undefined ? {} : params.arguments;
+        if (typeof name !== "string") return err(-32602, "tools/call: name");
+        if (!isObj(args)) return err(-32602, "tools/call: arguments");
+        if (!(MCP_TOOLS as readonly string[]).includes(name)) return err(-32602, tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")));
+        let r: ToolResult;
+        try {
+          r = await this.call(name, args);
+        } catch (e) {
+          r = { text: tr("mncad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
+        }
+        return ok(this.finish(r));
+      }
+      default:
+        if (msg.method.startsWith("notifications/")) return null;
+        return err(-32601, `Method not found: ${msg.method}`);
+    }
+  }
+}
+
+/* ───────────────────────── skutečná výpočetní strana ───────────────────────── */
+
+/** výpočetní strana nad vláknem jádra (týž `JobThread` jako `mncad run`) */
+export class NodeMcpEngine implements McpEngine {
+  readonly version: string;
+  private thread: JobThread | null = null;
+  private saved: Uint8Array | null = null;
+  private pendingOpen: string | null = null;
+  private runs = 0;
+  readonly outDir: string;
+
+  constructor(
+    private readonly io: Io,
+    private readonly a: McpArgs,
+  ) {
+    this.version = cliVersion(io.entry);
+    this.outDir = prepareOutDir(path.resolve(io.cwd, a.out));
+  }
+
+  private async reporter() {
+    const { cliReporter } = await import("./auto-report-cli");
+    return cliReporter({ env: this.io.env, version: this.version, noReport: this.a.noReport, dir: this.outDir, source: "cli" });
+  }
+
+  private spawn(): JobThread {
+    const t = new JobThread({ entry: this.io.entry, init: jobInit(this.io, this.a.lang), maxMemMB: this.a.maxMem, rssGuard: true });
+    void t.ready.catch(() => undefined);
+    return t;
+  }
+
+  async start(kind: string | undefined, title: string | undefined): Promise<ToolResult> {
+    const { startJobFile } = await import("./start");
+    const words = [...(kind ? [kind] : []), ...(title ? [title] : [])];
+    let s: ReturnType<typeof startJobFile>;
+    try {
+      s = startJobFile({ cmd: "start", words, out: this.outDir, json: false, lang: this.a.lang }, this.io.cwd);
+    } catch (e) {
+      return { text: e instanceof UsageError ? e.message : String(e), isError: true };
+    }
+    const file = path.resolve(this.io.cwd, s.result.file);
+    writeJobMarker(this.io.cwd, { job: s.result.job, kind: s.result.kind, out: this.outDir, file, cli: cliPath(this.io.entry), node: process.execPath, started: new Date().toISOString() });
+    // nová zakázka = čistá relace s dokumentem zakázky
+    await this.thread?.close().catch(() => undefined);
+    this.thread = null;
+    this.saved = null;
+    this.pendingOpen = file;
+    const opened = await this.exec("", { strict: false, formats: "none", share: false });
+    return { text: `${s.text}\n\n${opened.text}`, isError: opened.isError, agent: opened.agent };
+  }
+
+  async exec(script: string, o: { strict: boolean; formats: Formats; share: false | ShareView }): Promise<ToolResult> {
+    let fresh = false;
+    if (!this.thread || this.thread.dead) {
+      this.thread = this.spawn();
+      fresh = true;
+    }
+    const open = this.pendingOpen ? [this.pendingOpen] : [];
+    const req: JobRequest = {
+      script,
+      lang: this.a.lang,
+      strict: o.strict,
+      open,
+      formats: o.formats,
+      allDocs: false,
+      noOutputOnError: false,
+      share: o.share ? { view: o.share, days: 10 } : false,
+      inputs: { kind: "dirs", roots: [this.io.cwd, this.outDir], explicit: open },
+      out: { kind: "dir", dir: this.outDir },
+      resume: fresh ? this.saved : null,
+      saveSession: true,
+      allowEmpty: true,
+      runId: `m${++this.runs}`,
+    };
+    const timeout = this.a.timeout;
+    const outcome = await this.thread.run(req, { deadline: timeout > 0 ? Date.now() + timeout * 1000 : null, timeoutSec: timeout, lang: this.a.lang });
+    setLang(this.a.lang);
+    if (this.thread.dead) this.thread = null;
+    if (outcome.kind === "failed") return { text: `mncad: ${outcome.error}`, isError: true };
+    if (outcome.kind === "done") {
+      this.pendingOpen = null;
+      if (outcome.session) {
+        this.saved = outcome.session;
+        try {
+          fs.writeFileSync(path.join(this.outDir, SESSION_FILE), outcome.session);
+        } catch {
+          /* relace zůstane v paměti */
+        }
+      }
+    }
+    const lines = await this.autoReport(outcome.report, script, open);
+    const fin = finalizeReport(outcome.report, { budget: 2048 });
+    const text = [fin.protocol.replace(/\n+$/, ""), ...lines].join("\n");
+    return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null };
+  }
+
+  private async autoReport(report: RunReport, script: string, open: string[]): Promise<string[]> {
+    try {
+      const rep = await this.reporter();
+      const { reportRun } = await import("./auto-report-cli");
+      const res = await reportRun(rep, report, script, "mcp", open.map((f) => path.basename(f)));
+      return res?.lines ?? [];
+    } catch (e) {
+      return [tr("ℹ automatické hlášení selhalo: {0}", (e as Error).message)];
+    }
+  }
+
+  async report(text: string): Promise<ToolResult> {
+    const rep = await this.reporter();
+    if (!rep) return { text: tr("mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"), isError: true };
+    const { frictionRun, reportRun } = await import("./auto-report-cli");
+    const res = await reportRun(rep, frictionRun(text, this.a.lang), `nahlásit "${text}"`, "mcp");
+    const lines = res?.lines ?? [];
+    const head = res?.sent ? tr("✓ zádrhel nahlášen (odesláno {0})", res.sent) : tr("✓ zádrhel je ve frontě hlášení ({0} neodeslaných) – odešle se příště nebo mncad report --flush", rep.pending);
+    return { text: [head, ...lines].join("\n") };
+  }
+
+  async close(): Promise<void> {
+    await this.thread?.close().catch(() => undefined);
+    this.thread = null;
+  }
+}
+
+/** `mncad mcp`: smyčka stdio do konce vstupu (kód 0) */
+export async function mcpMain(a: McpArgs, io: Io, input: NodeJS.ReadableStream = process.stdin, engine?: McpEngine): Promise<number> {
+  const eng = engine ?? new NodeMcpEngine(io, a);
+  const server = new McpServer(eng, a.lang);
+  // stdout patří jen JSON-RPC
+  const saved = { log: console.log, info: console.info, debug: console.debug };
+  console.log = console.info = console.debug = (...x: unknown[]) => io.stderr(x.map(String).join(" "));
+  io.stderr(tr("mncad mcp {0}: MCP server na stdio (výstupní složka {1}) · {2}", eng.version, a.out, rulesStamp()));
+  const rl = readline.createInterface({ input, crlfDelay: Infinity, terminal: false });
+  let chain: Promise<void> = Promise.resolve();
+  const send = (m: Json | null) => {
+    if (m) io.stdout(JSON.stringify(m));
+  };
+  rl.on("line", (line) => {
+    const t = line.trim();
+    if (!t) return;
+    chain = chain.then(async () => {
+      let msg: unknown;
+      try {
+        msg = JSON.parse(t);
+      } catch {
+        send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+        return;
+      }
+      if (Array.isArray(msg)) {
+        const out = (await Promise.all(msg.map((m) => server.handle(m)))).filter((x): x is Json => !!x);
+        if (out.length) io.stdout(JSON.stringify(out));
+        return;
+      }
+      send(await server.handle(msg));
+    });
+  });
+  await new Promise<void>((resolve) => rl.once("close", () => resolve()));
+  await chain;
+  await eng.close();
+  Object.assign(console, saved);
+  return 0;
+}
+

@@ -7,6 +7,7 @@
  * 0 bez ✗ · 1 ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád vlákna/jádra · 5 časový limit ·
  * 6 limit paměti · 130 přerušeno (SIGINT/SIGTERM).
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -338,6 +339,15 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
 }
 
 async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
+  if (a.bypass !== undefined) {
+    // vlna 25 kit: odmítnuté obejití z háku agent kitu → fronta hlášení (cli/bypass-report.ts)
+    const { reportBypass } = await import("./bypass-report");
+    const dir = prepareOutDir(path.resolve(io.cwd, a.out ?? "mncad-out"));
+    const r = await reportBypass({ env: io.env, version: cliVersion(io.entry), dir, rule: a.bypass, tool: a.tool, uuid: () => crypto.randomUUID() });
+    io.stderr(r.line);
+    if (r.ok) io.stdout(JSON.stringify({ queued: r.queued, sent: r.sent, repeated: r.repeated }));
+    return r.ok ? 0 : 1;
+  }
   if (a.input === undefined) return cmdReportAuto(a, io);
   const { parseCadIssue, submitCadIssue } = await import("../issue-report");
   const maxBytes = 32_768;
@@ -372,6 +382,13 @@ async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
     io.stderr(tr("Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}", request.p_request_id, (e as Error).message));
     return 1;
   }
+}
+
+/** značka aktivní zakázky v pracovní složce (vlna 25 kit) */
+async function markJob(io: Io, r: { job: string; kind: string; file: string }): Promise<void> {
+  const { cliPath, writeJobMarker } = await import("./job-marker");
+  const file = path.resolve(io.cwd, r.file);
+  writeJobMarker(io.cwd, { job: r.job, kind: r.kind, out: path.dirname(file), file, cli: cliPath(io.entry), node: process.execPath, started: new Date().toISOString() });
 }
 
 async function cmdHelp(topic: string[], io: Io): Promise<number> {
@@ -422,6 +439,7 @@ export async function main(argv: string[], io: Io): Promise<number> {
         // zakázka agenta (vlna 25 – cli/start.ts): dokument se zakázkou, pravidla a text povinných kapitol
         const { startJobFile } = await import("./start");
         const s = startJobFile(args, io.cwd);
+        await markJob(io, s.result); // vlna 25 kit: značka zakázky pro hák agent kitu (cli/job-marker.ts)
         io.stdout(args.json ? JSON.stringify(s.result) : s.text);
         return 0;
       }
@@ -432,6 +450,21 @@ export async function main(argv: string[], io: Io): Promise<number> {
         return await cmdSelftest(args, io);
       case "run":
         return await cmdRun(args, io);
+      case "mcp": {
+        const { mcpMain } = await import("./mcp");
+        return await mcpMain(args, io);
+      }
+      case "end": {
+        const { removeJobMarker } = await import("./job-marker");
+        const m = removeJobMarker(io.cwd);
+        io.stdout(m ? tr("✓ zakázka {0} ukončena – hák agent kitu už neomezuje nástroje v této složce", m.job) : tr("ℹ v této složce neběží žádná zakázka (.mncad-zakazka.json chybí)"));
+        return 0;
+      }
+      case "kit": {
+        const { installKit } = await import("./kit");
+        io.stdout(installKit(args, io));
+        return 0;
+      }
       case "serve": {
         const { serveMain } = await import("./serve");
         return await serveMain(args, io);

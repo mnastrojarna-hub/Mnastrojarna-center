@@ -194,6 +194,49 @@ function readme(version) {
   ].join("\n");
 }
 
+/** soubory MNCAD agent kitu (public/cad/agent-kit, bez vygenerovaného archivu) – [relativní název, obsah] */
+export function agentKitFiles(dir = path.join(ROOT, "public", "cad", "agent-kit")) {
+  const out = [];
+  const walk = (d, rel) => {
+    for (const f of fs.readdirSync(d).sort()) {
+      const p = path.join(d, f);
+      const r = rel ? `${rel}/${f}` : f;
+      if (fs.statSync(p).isDirectory()) walk(p, r);
+      else if (!/\.(tgz|zip)$/.test(f)) out.push([r, fs.readFileSync(p)]);
+    }
+  };
+  if (fs.existsSync(dir)) walk(dir, "");
+  return out;
+}
+
+/** README.md balíku npm (vlna 25 kit): MCP, kit, CLI */
+export function readmeMd(version) {
+  return [
+    `# mncad ${version}`,
+    "",
+    "MNCAD (Mnástrojárna CAD) without a browser – parametric 3D/2D CAD on OpenCascade, driven by text commands. CLI, local HTTP API and an MCP server for AI agents.",
+    "",
+    "## AI agents (first choice)",
+    "",
+    "- **MCP server:** `npx -y mncad mcp` – tools `start` (job start: binding rules + mandatory guide chapters), `run` (MNCAD text commands), `stav` (job status), `export` (STEP/PDF/DXF/.mncad), `nahlasit` (report). The rules are sent as MCP `instructions` and every tool answer ends with the state header J / P and the `MNCAD-RULES` fingerprint.",
+    "- **Agent kit for Claude Code:** `npx -y mncad kit claude` – `.mcp.json`, the `mncad` skill and a `PreToolUse` hook that, during an MNCAD job, denies Python, other CAD tools and hand-written CAD files and queues every denial as a report. Codex: `npx -y mncad kit codex`. The job is ended by a human: `npx -y mncad end`.",
+    "",
+    "## CLI",
+    "",
+    "```",
+    "npx -y mncad start model \"Plate\" --out mncad-out",
+    "npx -y mncad run script.txt --open mncad-out/Plate.mncad --out mncad-out --strict",
+    "npx -y mncad report \"what did not work\" --out mncad-out",
+    "npx -y mncad help guide | commands | cheat | search <words>",
+    "```",
+    "",
+    "Requirements: Node.js 22+. Errors (✗ / ⚠ / STOP / crash) are reported anonymised (no files, geometry or names); turn off with `--no-report` or `MNCAD_REPORT=0`.",
+    "",
+    "Rules for agents: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · Guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · Licenses: THIRD_PARTY_LICENSES.txt (OpenCascade LGPL-2.1 as the separate replicad_single.wasm).",
+    "",
+  ].join("\n");
+}
+
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
 
 /** nejnovější čas změny souboru pod `dirs` */
@@ -245,6 +288,9 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
     files.set("mncad.mjs", { data: js, mode: 0o755 });
     files.set("replicad_single.wasm", { data: wasm });
     for (const f of ["Roboto-Regular.ttf", "Roboto-Bold.ttf"]) files.set(`fonts/${f}`, { data: fs.readFileSync(path.join(ROOT, "public", "fonts", f)) });
+    // vlna 25 kit: MNCAD agent kit (skill, hák, nastavení – `mncad kit`) a README.md pro npm
+    for (const [name, data] of agentKitFiles()) files.set(`agent-kit/${name}`, { data, mode: name.endsWith(".mjs") ? 0o755 : 0o644 });
+    files.set("README.md", { data: Buffer.from(readmeMd(version)) });
     const pkg = {
       name: "mncad",
       version,
@@ -254,7 +300,8 @@ export async function buildDist({ outRoot = path.join(ROOT, "public", "cad", "cl
       engines: { node: ">=22" },
       license: "SEE LICENSE IN THIRD_PARTY_LICENSES.txt",
       homepage: "https://www.mnastrojarna.cz/cad",
-      files: ["mncad.mjs", "replicad_single.wasm", "fonts/", "THIRD_PARTY_LICENSES.txt", "README.txt"],
+      keywords: ["cad", "mcp", "mcp-server", "step", "opencascade", "ai-agent", "drawing"],
+      files: ["mncad.mjs", "replicad_single.wasm", "fonts/", "agent-kit/", "THIRD_PARTY_LICENSES.txt", "README.txt", "README.md"],
     };
     files.set("package.json", { data: Buffer.from(JSON.stringify(pkg, null, 2) + "\n") });
     files.set("THIRD_PARTY_LICENSES.txt", { data: Buffer.from(licenseText(b.moduleIds)) });

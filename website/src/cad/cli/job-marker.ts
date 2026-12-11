@@ -1,0 +1,60 @@
+/**
+ * Značka aktivní zakázky v pracovní složce agenta (vlna 25, kit – plán kap. 4a.4): `mncad start` a nástroj MCP `start`
+ * zapíší do složky, ze které se spouští (projekt agenta), soubor `.mncad-zakazka.json`. Čte ho hák `PreToolUse`
+ * z MNCAD agent kitu (`public/cad/agent-kit/claude/.claude/hooks/mncad-guard.mjs`): dokud značka existuje, hák odmítá
+ * Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh a zápis CAD souborů mimo výstupní složku a každé odmítnutí zařadí
+ * do fronty hlášení příkazem `mncad report --bypass <pravidlo> --out <výstupní složka>` (cesta CLI je ve značce).
+ *
+ * Zakázku ukončí člověk příkazem `mncad end` (agentovi to hák nedovolí). Značka nenese nic citlivého: ID zakázky,
+ * druh úlohy, absolutní cesty výstupní složky a CLI, čas začátku.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const JOB_MARKER = ".mncad-zakazka.json";
+
+export type JobMarker = {
+  v: 1;
+  job: string;
+  kind: string;
+  /** výstupní složka MNCADu (absolutní) – jediné místo, kam smí vznikat .mncad / STEP / STL / DXF */
+  out: string;
+  /** dokument se zakázkou (absolutní) */
+  file: string;
+  /** spustitelný svazek `mncad.mjs` a Node, kterým běží (hák jím zařadí hlášení) */
+  cli: string;
+  node: string;
+  started: string;
+};
+
+/** zapíše značku do `cwd` (atomicky); vrací její cestu */
+export function writeJobMarker(cwd: string, m: Omit<JobMarker, "v">): string {
+  const file = path.join(cwd, JOB_MARKER);
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...m }, null, 2) + "\n");
+  fs.renameSync(tmp, file);
+  return file;
+}
+
+/** značka v `cwd` (null = žádná nebo poškozená) */
+export function readJobMarker(cwd: string): JobMarker | null {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(cwd, JOB_MARKER), "utf8")) as JobMarker;
+    return m && m.v === 1 && typeof m.job === "string" ? m : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `mncad end`: odstraní značku; vrací ukončenou značku (null = žádná zakázka) */
+export function removeJobMarker(cwd: string): JobMarker | null {
+  const m = readJobMarker(cwd);
+  const file = path.join(cwd, JOB_MARKER);
+  if (!fs.existsSync(file)) return null;
+  fs.rmSync(file, { force: true });
+  return m ?? ({ v: 1, job: "?", kind: "?", out: "", file: "", cli: "", node: "", started: "" } as JobMarker);
+}
+
+/** cesta svazku CLI z `import.meta.url` / cesty souboru */
+export const cliPath = (entry: string): string => (entry.startsWith("file:") ? fileURLToPath(entry) : entry);
