@@ -20,6 +20,7 @@
  *
  * Čisté funkce bez jádra – výpočet listů (pohledy pro hodnoty kót) dělá obsluha `engine/ops/handover.ts`.
  */
+import { askForCheck } from "./handover-ask";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingAnnotation } from "./types";
 
@@ -320,7 +321,8 @@ export function forbiddenPhrases(msg: string, green: boolean): { ask: string[]; 
     return m ? [m[0].trim()] : [];
   });
   const uniq = (xs: string[]) => xs.filter((x, i) => !xs.some((y, j) => j !== i && y.includes(x) && (y !== x || j < i)));
-  return { ask: uniq(hit(ASK_CHECK)), claim: green ? [] : uniq(hit(CLAIM)) };
+  // R24 kolo 3: žádost o kontrolu rozborem slov (handover-ask.ts – kořeny kontrol-/ověř-/check/review/prüf…), fráze jako pojistka
+  return { ask: uniq([...askForCheck(msg), ...hit(ASK_CHECK)]), claim: green ? [] : uniq(hit(CLAIM)) };
 }
 
 /* ───────────────────────── stav předání ───────────────────────── */

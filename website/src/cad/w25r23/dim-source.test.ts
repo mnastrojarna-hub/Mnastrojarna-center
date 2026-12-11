@@ -67,7 +67,7 @@ describe("R23 / R24 pravidla", () => {
   });
 
   it("zakázané fráze: žádost o kontrolu vždy, tvrzení jen bez zeleného protokolu", () => {
-    expect(forbiddenPhrases("Hotovo, zkontrolujte si to", true).ask).toEqual(["zkontroluj"]);
+    expect(forbiddenPhrases("Hotovo, zkontrolujte si to", true).ask).toEqual(["zkontrolujte"]); // kolo 3: slovo žádosti celé (handover-ask.ts)
     expect(forbiddenPhrases("Please double-check the drawing", true).ask.length).toBe(1);
     expect(forbiddenPhrases("Bitte prüfen Sie die Zeichnung", true).ask.length).toBeGreaterThan(0);
     expect(forbiddenPhrases("Vše sedí", false).claim).toEqual(["vse sedi"]);

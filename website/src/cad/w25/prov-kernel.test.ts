@@ -49,7 +49,7 @@ describe("doklad původu se skutečným jádrem (A10)", async () => {
   it("nativní model: STEP nese NATIVNÍ (hlavička FILE_DESCRIPTION), zakázka ověřit = native, mncad overit = native", async () => {
     const n = await native();
     expect(stepOriginOf(n.step)?.kind).toBe("native");
-    expect(text(n.step.subarray(0, 800))).toMatch(/FILE_DESCRIPTION\(\(.*'MNCAD origin: NATIVNI - overeno prehranim; origin=native job=Z\S+ journal=[0-9a-f]{8} n=3 /s);
+    expect(text(n.step.subarray(0, 800))).toMatch(/FILE_DESCRIPTION\(\(.*'MNCAD origin: NATIVNI - overeno prehranim; origin=native job=Z\S+ journal=[0-9a-f]{8} n=4 /s);
     const r2 = await runScript(n.ws, "zakázka ověřit", n.h, {});
     expect(formatShort(r2, { budget: Infinity })).toMatch(/^= L1 \S+ "Deska" verdict=native job=\S+ journal=[0-9a-f]{8} geo=([0-9a-f]{8}) replay=\1 /m);
     // ověření u příjemce: jen výstup a deník, čistá relace (bez dokladů z této relace)
