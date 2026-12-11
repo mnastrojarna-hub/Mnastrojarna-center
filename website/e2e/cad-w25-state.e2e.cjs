@@ -54,6 +54,8 @@ const forward = async (route) => {
 
 const BASE_MODEL = [
   'zakázka začít model "Priruba E"',
+  // integrace kola 4 (A21): zadání do deníku zakázky – bez něj je předání K POTVRZENÍ
+  'zadání "Příruba Ø60 × 12, otvor Ø20 skrz (změna na Ø22), 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44"',
   'nový díl "Priruba E"',
   'válec 60 12',
   'díra 20 skrz v 0 0',
