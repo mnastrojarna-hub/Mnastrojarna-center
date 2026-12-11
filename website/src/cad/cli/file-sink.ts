@@ -162,7 +162,8 @@ export class CliFileSink implements FileSink {
     this.prev.clear();
     for (const k of Object.keys(man)) if (!fs.existsSync(path.join(this.root, k))) delete man[k];
     try {
-      this.writeFixed(OUT_MANIFEST, JSON.stringify(man, null, 1));
+      // skrytý název přímo (confinedPath by úvodní tečku odstranil a příští běh by evidenci nenašel)
+      this.writeAt(path.join(this.root, OUT_MANIFEST), JSON.stringify(man, null, 1));
     } catch {
       /* evidence je pomůcka – bez ní platí porovnání obsahu */
     }
@@ -173,7 +174,10 @@ export class CliFileSink implements FileSink {
    * `rename` – existující symbolický odkaz se nahradí, jeho cíl zůstane netknutý. Vrací absolutní cestu.
    */
   writeFixed(name: string, data: Uint8Array | string): string {
-    const { path: p } = confinedPath(this.root, name);
+    return this.writeAt(confinedPath(this.root, name).path, data);
+  }
+
+  private writeAt(p: string, data: Uint8Array | string): string {
     const tmp = path.join(this.root, `.${path.basename(p)}.${process.pid}.${Date.now().toString(36)}.tmp`);
     const fd = fs.openSync(tmp, "wx", 0o600);
     try {

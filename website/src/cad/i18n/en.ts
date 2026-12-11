@@ -14198,7 +14198,7 @@ export const EN: Record<string, string> = {
  "Výstřih: délka, šířka a výška musí být kladné.": "Lance: length, width and height must be positive.",
  "Výstup": "Output",
  "výstup .mncad nemá zakázku": "the .mncad output has no job",
- "výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}; poslední revize: {4}": "output “{0}” is not the latest revision ({1}) – it was created after {2} of {3} journal lines; latest revision: {4}",
+ "výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}": "output “{0}” is not the latest revision ({1}) – it was created after {2} of {3} journal lines",
  "výstup {0} není k dispozici: {1}": "output {0} is not available: {1}",
  "výstup {0} neodpovídá listu (zpětné čtení) – export odmítnut: {1}": "output {0} does not match the sheet (read-back) – export refused: {1}",
  "výstup {0} neodpovídá listu (zpětné čtení): {1}": "output {0} does not match the sheet (read-back): {1}",

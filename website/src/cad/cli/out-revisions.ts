@@ -31,7 +31,9 @@ const PREV_RE = /^\.(.+)\.prev-\d+-[0-9a-z]+$/;
 
 export function readManifest(root: string): Manifest {
   try {
-    const j = JSON.parse(fs.readFileSync(path.join(root, OUT_MANIFEST), "utf8")) as unknown;
+    const p = path.join(root, OUT_MANIFEST);
+    if (!fs.lstatSync(p).isFile()) return {}; // odkaz mimo složku se nečte
+    const j = JSON.parse(fs.readFileSync(p, "utf8")) as unknown;
     return j && typeof j === "object" && !Array.isArray(j) ? (j as Manifest) : {};
   } catch {
     return {};

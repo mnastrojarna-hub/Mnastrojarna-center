@@ -15,5 +15,5 @@ stará revize {0}	alte Revision {0}
 #!dynamic – kódy out.replaced, out.superseded, origin.not-latest a rada (src/cad/engine/codes.ts, code-advice.ts)
 soubor „{0}“ přepsán – táž revize modelu {1}	Datei „{0}“ überschrieben – gleiche Modellrevision {1}
 soubor „{0}“ byl revize {1} – starý přejmenován na „{2}“; „{0}“ je teď revize {3}	Datei „{0}“ war Revision {1} – die alte wurde in „{2}“ umbenannt; „{0}“ ist jetzt Revision {3}
-výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}; poslední revize: {4}	Ausgabe „{0}“ ist nicht die letzte Revision ({1}) – entstanden nach {2} von {3} Journalzeilen; letzte Revision: {4}
+výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}	Ausgabe „{0}“ ist nicht die letzte Revision ({1}) – entstanden nach {2} von {3} Journalzeilen
 předávej jen poslední revizi: soubor se základním názvem ve výstupní složce (stará kopie má v názvu „stará revize“), nebo exportuj znovu ze zakázky a ověř mncad overit	übergeben Sie nur die letzte Revision: die Datei mit dem Grundnamen im Ausgabeordner (eine alte Kopie hat „alte Revision“ im Namen), oder erneut aus dem Auftrag exportieren und mit mncad overit prüfen

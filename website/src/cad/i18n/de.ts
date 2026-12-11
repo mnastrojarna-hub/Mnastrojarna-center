@@ -14198,7 +14198,7 @@ export const DE: Record<string, string> = {
  "Výstřih: délka, šířka a výška musí být kladné.": "Lasche: Länge, Breite und Höhe müssen positiv sein.",
  "Výstup": "Ausgabe",
  "výstup .mncad nemá zakázku": "die .mncad-Ausgabe hat keinen Auftrag",
- "výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}; poslední revize: {4}": "Ausgabe „{0}“ ist nicht die letzte Revision ({1}) – entstanden nach {2} von {3} Journalzeilen; letzte Revision: {4}",
+ "výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}": "Ausgabe „{0}“ ist nicht die letzte Revision ({1}) – entstanden nach {2} von {3} Journalzeilen",
  "výstup {0} není k dispozici: {1}": "Ausgabe {0} ist nicht verfügbar: {1}",
  "výstup {0} neodpovídá listu (zpětné čtení) – export odmítnut: {1}": "Ausgabe {0} entspricht nicht dem Blatt (Rücklesen) – Export abgelehnt: {1}",
  "výstup {0} neodpovídá listu (zpětné čtení): {1}": "Ausgabe {0} entspricht nicht dem Blatt (Rücklesen): {1}",

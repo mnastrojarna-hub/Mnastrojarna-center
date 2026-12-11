@@ -30,18 +30,18 @@ describe("CliFileSink – zápis jen do realpath(--out)", () => {
     await expect(w(sink, "..")).rejects.toBeInstanceOf(OutPathError);
     await expect(w(sink, "///")).rejects.toBeInstanceOf(OutPathError);
   });
-  it("existující soubor → „ (2)“, zaznamenané přejmenování; SHA-256 a velikost", async () => {
+  it("týž název v jednom běhu = jeden soubor (vlna 25 kolo 4: poslední stav nahradí, bez „ (2)“); SHA-256 a velikost", async () => {
     const sink = CliFileSink.create(path.join(tmp, "out2"));
     const a = await w(sink, "Díl.step", "aaa");
+    expect(a.sha256).toBe("9834876dcfb05cb167a5c24953eba58c4ac89b1adf57f28f2f9d09af107ee8f0");
     const b = await w(sink, "Díl.step", "bbbb");
     const c = await w(sink, "Díl.step", "c");
-    expect([a.name, b.name, c.name]).toEqual(["Díl.step", "Díl (2).step", "Díl (3).step"]);
-    expect(sink.renamed).toEqual([
-      { from: "Díl.step", to: "Díl (2).step" },
-      { from: "Díl.step", to: "Díl (3).step" },
-    ]);
+    expect([a.name, b.name, c.name]).toEqual(["Díl.step", "Díl.step", "Díl.step"]);
     expect(b.bytes).toBe(4);
-    expect(a.sha256).toBe("9834876dcfb05cb167a5c24953eba58c4ac89b1adf57f28f2f9d09af107ee8f0");
+    expect(sink.written.map((f) => f.name)).toEqual(["Díl.step"]);
+    expect(sink.written[0].bytes).toBe(1);
+    expect(fs.readFileSync(path.join(tmp, "out2", "Díl.step"), "utf8")).toBe("c");
+    expect(sink.renamed).toEqual([]);
   });
   it("symbolický odkaz ve výstupní složce se nenásleduje (O_EXCL) a writeFixed ho nahradí, cíl zůstane", async () => {
     const out = path.join(tmp, "out3");
