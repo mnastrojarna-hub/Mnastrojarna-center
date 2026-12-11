@@ -4,6 +4,7 @@ import { mkdtemp, realpath, rename, rm, stat, writeFile } from "node:fs/promises
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs, promisify } from "node:util";
+import { ensureEnvProxy } from "./cad-report-proxy.mjs";
 
 // 100 reports including up to 2000 characters each in expected, actual and triage_note.
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -234,6 +235,12 @@ export function readMode(env) {
 }
 
 async function main() {
+  // vlna 25 kolo 3: HTTPS_PROXY / https_proxy z prostředí (proxy Claude Code doplní čtecí token) – cad-report-proxy.mjs
+  const proxy = await ensureEnvProxy();
+  if (proxy.mode === "reexec") {
+    process.exitCode = proxy.status;
+    return;
+  }
   const { values } = parseArgs({ options: {
     day: { type: "string" },
     status: { type: "string" },

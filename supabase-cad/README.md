@@ -42,6 +42,14 @@ Postup pro majitele (jednou):
 5. Ověření: `CAD_FEEDBACK_DIR=<soukromá složka 0700> node website/scripts/cad-report-queue.mjs` vypíše počet hlášení.
    Bez tokenu odpoví databáze 401/403 („CAD report reader token required“). Stav: `node website/scripts/cad-report-queue.mjs
    --set-status triaged --id <uuid> --note "…"`.
+6. **Proxy (vlna 25, kolo 3).** Token doplňuje proxy prostředí Claude Code, a `fetch` v Node 22 proměnné proxy sám nečte –
+   bez proxy by požadavek šel přímo, bez tokenu, a skončil 401. Skript proto při nastavené `HTTPS_PROXY` / `https_proxy`
+   použije proxy automaticky ([`cad-report-proxy.mjs`](../website/scripts/cad-report-proxy.mjs)): je-li nainstalovaný balík
+   `undici`, nastaví `setGlobalDispatcher(new EnvHttpProxyAgent())`; jinak se jednou spustí znovu s `NODE_USE_ENV_PROXY=1`
+   (vestavěný `EnvHttpProxyAgent` Node 22, respektuje i `NO_PROXY`). Adresa proxy se nevypisuje. Bez proxy v prostředí
+   jde spojení přímo jako dřív (Codex nebo vlastní stroj s `CAD_FEEDBACK_READER_TOKEN`). Zkouška bez sítě:
+   `node --test website/scripts/cad-report-proxy.test.mjs` (podvržená proxy na 127.0.0.1 ukončí tunel sama; skutečný
+   Supabase se nekontaktuje).
 
 Zneplatnění tokenu (únik, výměna): `update cad_agent_private.reader_tokens set revoked_at = now() where label = 'denni-uloha';`
 a založte nový podle kroků 2–4.
