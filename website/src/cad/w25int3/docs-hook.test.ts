@@ -28,6 +28,8 @@ beforeAll(async () => {
   guard = (await import(/* @vite-ignore */ pathToFileURL(HOOK).href)) as Guard;
   root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "mncad-docs-hook-")));
   fs.mkdirSync(path.join(root, "mncad-out"));
+  // vlna 25 kolo 4 (hook2): server MCP mncad hák pustí jen ověřený podle konfigurace projektu – jako po `mncad kit claude`
+  fs.copyFileSync(path.join(PUB, "cad", "agent-kit", "claude", "mcp.json"), path.join(root, ".mcp.json"));
   MK = { root, out: path.join(root, "mncad-out"), job: "Z20261211-ab12", cli: "/opt/mncad/dist/mncad.mjs", node: "" };
 });
 afterAll(() => {

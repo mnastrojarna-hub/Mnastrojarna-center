@@ -207,6 +207,8 @@ const SKIP_IMPORT_HEADS = new Set(["predloha", "reference", "vorlage", "porovnat
 const NOT_NATIVE = /^(?:parse\.|report\.|file\.missing|usage\.|run\.interrupted)/;
 const INTERRUPT_KIND: Record<string, CadIssueReport["kind"]> = {
   "run.crash": "blocker",
+  // vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (předat) = blokace, ne zádrhel
+  "bypass.suspected": "blocker",
   "run.timeout": "blocker",
   "run.memory": "blocker",
   "run.cancelled": "friction",

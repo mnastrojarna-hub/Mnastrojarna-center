@@ -16,6 +16,7 @@ import { projectJson } from "../engine/project-json";
 import { safeFileName } from "../engine/host";
 import { UsageError, type StartArgs } from "./args";
 import { prepareOutDir } from "./file-sink";
+import { recordOutput, sha256 } from "../w25hook2/out-ledger";
 
 export type StartResult = { job: string; kind: string; title?: string; rules: string; docs: string; short: string; url: string; chapters: { title: string; text: string }[]; file: string; next: string };
 
@@ -38,7 +39,9 @@ export function startJobFile(a: StartArgs, cwd: string, now = Date.now()): { tex
   const doc = { ...base, job };
   const dir = prepareOutDir(path.resolve(cwd, a.out));
   const file = path.join(dir, `${safeFileName(name) || "zakazka"}.mncad`);
-  fs.writeFileSync(file, projectJson(doc).json);
+  const pj = projectJson(doc).json;
+  fs.writeFileSync(file, pj);
+  recordOutput(dir, file, sha256(pj)); // vlna 25 kolo 4 (hook2): záznam výstupů MNCADu (w25hook2/out-ledger.ts)
   const lang: PolicyLang = (["cs", "en", "de"] as const).includes(getLang() as PolicyLang) ? (getLang() as PolicyLang) : "cs";
   const rel = path.relative(cwd, file) || file;
   const next = `mncad run skript.txt --open ${JSON.stringify(rel)} --out ${JSON.stringify(a.out)}`;

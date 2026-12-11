@@ -89,6 +89,8 @@ export type EngineHost = {
   phase?: (op: string, phase: string) => void;
   limits?: { maxMemMB: number };
   now?: () => number;
+  /** vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MNCADu (CLI / MCP – w25hook2/out-ledger.ts) */
+  outScan?: () => { foreign: number; exts: string[]; files: string[] };
 };
 
 /* ───────────────────────── názvy souborů ───────────────────────── */

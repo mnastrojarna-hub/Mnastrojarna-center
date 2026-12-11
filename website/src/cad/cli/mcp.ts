@@ -254,6 +254,8 @@ export class NodeMcpEngine implements McpEngine {
     const words = [...(kind ? [kind] : []), ...(title ? [title] : [])];
     let s: ReturnType<typeof startJobFile>;
     try {
+      // vlna 25 kolo 4 (hook2): běžící zakázku nikdo nepřepíše (kit.marker-overwrite)
+      await (await import("../w25hook2/start-guard")).guardStart({ cwd: this.io.cwd, env: this.io.env, version: this.version, out: this.outDir, via: "mcp" });
       s = startJobFile({ cmd: "start", words, out: this.outDir, json: false, lang: this.a.lang }, this.io.cwd);
     } catch (e) {
       return { text: e instanceof UsageError ? e.message : String(e), isError: true };
@@ -305,6 +307,7 @@ export class NodeMcpEngine implements McpEngine {
         this.saved = outcome.session;
         try {
           fs.writeFileSync(path.join(this.outDir, SESSION_FILE), outcome.session);
+          (await import("../w25hook2/out-ledger")).recordOutput(this.outDir, SESSION_FILE, (await import("../w25hook2/out-ledger")).sha256(outcome.session)); // vlna 25 kolo 4 (hook2)
         } catch {
           /* relace zůstane v paměti */
         }

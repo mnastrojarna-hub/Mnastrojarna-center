@@ -96,7 +96,7 @@ export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "a
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
 export type VerifyArgs = { cmd: "overit"; output: string; journal: string; out: string; json: boolean; lang: CadLang };
 /** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json]` – zakázka agenta (vlna 25, cli/start.ts) */
-export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang };
+export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string };
 
 /** Chyba použití (neznámá volba, chybějící hodnota, neplatné číslo…) → kód ukončení 3. */
 export class UsageError extends Error {
@@ -311,9 +311,9 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "report", ...(text ? { text } : {}), ...(p.opts.has("flush") ? { flush: true } : {}), ...(p.opts.has("status") ? { status: true } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
   }
   if (cmd === "start" || cmd === "začít" || cmd === "zacit" || cmd === "beginnen") {
-    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "start");
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" }, open: { kind: "value" } }, "start");
     if (p.pos.length > 2) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[2]));
-    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p) };
+    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p), ...(p.opts.has("open") ? { open: String(p.opts.get("open")) } : {}) };
   }
   // vlna 25 kit: MCP server, konec zakázky, instalace agent kitu
   if (cmd === "mcp") {
@@ -418,7 +418,7 @@ export function usageText(): string {
     tr("MN CAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven."),
     "",
     tr("Použití:"),
-    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--out DIR] [--json] [--lang cs|en|de]",
+    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--open dokument.mncad] [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mncad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",

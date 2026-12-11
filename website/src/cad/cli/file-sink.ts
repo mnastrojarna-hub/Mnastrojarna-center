@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
+import { recordOutput, sha256 as ledgerSha } from "../w25hook2/out-ledger";
 import { matchInputName, MissingInputError, OutPathError, safeFileName, sha256Hex, uniqueFileName, type FileSink, type FileSource, type OutFile, type OutWrite } from "../engine/host";
 
 export { OutPathError, MissingInputError };
@@ -87,6 +88,7 @@ export class CliFileSink implements FileSink {
       }
       if (name !== first.name) this.renamed.push({ from: first.name, to: name });
       const file: OutFile = { name, format: f.format, bytes: f.data.length, sha256: await sha256Hex(f.data), doc: f.doc, path: p };
+      recordOutput(this.root, name, file.sha256); // vlna 25 kolo 4 (hook2): záznam výstupů MNCADu – druhá linie proti obejití
       this.written.push(file);
       return file;
     }
@@ -112,6 +114,7 @@ export class CliFileSink implements FileSink {
       throw e;
     }
     fs.chmodSync(p, 0o644);
+    recordOutput(this.root, path.basename(p), ledgerSha(data)); // vlna 25 kolo 4 (hook2): záznam výstupů MNCADu
     return p;
   }
 }
