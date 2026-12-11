@@ -29,7 +29,8 @@ type Props = {
    * doplněné kóty; `all` = celé poznámky listu po doplnění (vd1: i odebrané duplicitní kóty – „52“ vedle doplněného „Ø52“),
    * `off` = klíče vygenerovaných kót, které se už nemají generovat (smartOff listu)
    */
-  onAdd: (anns: DrawingAnnotation[], all?: DrawingAnnotation[], off?: string[]) => void;
+  /** `mode` = "all" po „Doplnit vše“ (= `výkres dokótovat`, zapíše se do deníku zakázky), "one" po jedné kótě */
+  onAdd: (anns: DrawingAnnotation[], all?: DrawingAnnotation[], off?: string[], mode?: "all" | "one") => void;
   /** chybová / informační hláška (toast) */
   flash?: (text: string) => void;
   /** kontrola tolerancí funkčních rozměrů listu (dosavadní blok) */
@@ -102,7 +103,7 @@ export function DimCheckPanel({ doc, out, base, ann, opts, onAdd, flash, childre
     const failed = f.failed.filter((x) => !waits(x.item));
     setFailed(failed.map((x) => ({ id: x.item.id, label: x.item.label, why: x.why })));
     // vd1: jedna cesta s textovým příkazem – i odebrané duplicitní kóty (52 → Ø52) a vygenerované, které se už negenerují
-    if (made.length || f.removed?.length) onAdd(made, f.anns, f.off ?? []);
+    if (made.length || f.removed?.length) onAdd(made, f.anns, f.off ?? [], only ? "one" : "all");
     if (only?.id === focusId) onFocus?.(null);
     const auxNote = auxLabels ? tr(" · pomocný pohled {0} ve směru osy šikmé díry – Ø doplníte v něm („Doplnit“)", auxLabels) : "";
     const dupNote = f.removed?.length ? tr(" · odebráno duplicitních: {0}", f.removed.length) : "";

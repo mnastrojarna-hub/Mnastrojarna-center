@@ -26,7 +26,7 @@ export const JOB_KINDS: readonly JobKind[] = ["model", "drawing", "assembly", "r
 export type JobResult = "ok" | "note" | "warn" | "error" | "stop";
 
 /** jeden řádek deníku zakázky: řádek skriptu (null = bez řádku), čas ISO, příkaz (zkrácený), výsledek, kódy hlášek */
-export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string };
+export type JobLogEntry = { line: number | null; at: string; cmd: string; result: JobResult; codes?: string[]; /** plný text zkráceného příkazu (doklad původu přehrává celý řádek – cad/provenance.ts) */ src?: string; /** řádek zapsaný za akci GUI (cad/job-gui.ts) */ gui?: true };
 
 export type CadJob = {
   v: 1;
@@ -42,6 +42,8 @@ export type CadJob = {
   /** poslední revize modelu, jejíž těleso bylo platné (`r·abc123`) – průběžně z konce běhů */
   lastValidRev?: string;
   journal: JobLogEntry[];
+  /** základ konce deníku z akcí GUI: počet řádků skriptu dokumentu před první akcí GUI a jejich otisk (cad/job-gui.ts) */
+  guiBase?: { n: number; fp: string };
   /** počet nejstarších řádků deníku vypuštěných nad limit */
   dropped?: number;
 };

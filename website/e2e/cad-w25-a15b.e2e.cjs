@@ -112,7 +112,8 @@ const forward = async (route) => {
 
   // ═══ 1) díra Ø8 skrz + pole 16 myší ═══
   await step('dira', async () => {
-    await run(`nový díl "Kolo GUI"\n${MODEL_BASE.join('\n')}`); await idle();
+    // integrace kola 3: práce myší uvnitř zakázky – akce GUI se zapisují do deníku (cad/job-gui.ts) → NATIVNÍ + předat HOTOVO
+    await run(`zakázka začít model "Kolo GUI"\nnový díl "Kolo GUI"\n${MODEL_BASE.join('\n')}`); await idle();
     await ribbon('hole');
     await p.screenshot({ path: S + 'a15b-dira-dialog.png' }).catch(() => {});
     await typeNum('Průměr', '8', 'Tab');
@@ -189,6 +190,23 @@ const forward = async (route) => {
     ok(a.length === 4 && a[0] === a[1] && a[2] === a[3], `výkres myší: R8 úplné (${kc(st)})`);
     ok(a.join() === bb.join(), `R8 myš = text (${kc(st)} · ${kc(stText.s)})`);
     ok(!/drawing\.dims-incomplete|drawing\.arc-center/.test(st), 'výkres myší: bez dims-incomplete a arc-center');
+  });
+
+  // ═══ 3b) předání práce myší: původ NATIVNÍ (přehrání deníku s akcemi GUI) a předat HOTOVO ═══
+  await step('predat-mys', async () => {
+    await closeDrawing();
+    await run('záložka "Kolo GUI"'); await idle();
+    const dn = await run('zakázka deník');
+    fs.writeFileSync(S + 'a15b-mys-denik.txt', dn);
+    const ov = await run('zakázka ověřit');
+    fs.writeFileSync(S + 'a15b-mys-overit.txt', ov);
+    ok(/verdict=native/.test(ov), `myš: zakázka ověřit = native (${(/verdict=\S+/.exec(ov) || ['?'])[0]}; ${(/přehrání[^\n]*/.exec(ov) || [''])[0].slice(0, 200)})`);
+    const pr = await run('předat');
+    fs.writeFileSync(S + 'a15b-mys-predat.txt', pr);
+    const ha = /(?:^|\n)= L\d+ value "[^"]*" state=(\S+) .* origin=(\S+)(?:\n|$)/.exec(pr);
+    ok(ha && ha[1] === 'hotovo' && ha[2] === 'native', `myš: předat state=${ha && ha[1]} origin=${ha && ha[2]}`);
+    ok(/Původ: NATIVNÍ/.test(pr), 'myš: protokol předání „Původ: NATIVNÍ“');
+    await run('výkres'); await waitSheet(); // další krok (sdílení) pracuje v otevřeném výkresu
   });
 
   // ═══ 4) sdílení myší (místní store.php) + QR na list ═══

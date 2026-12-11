@@ -483,10 +483,43 @@ export function CadApp() {
   const savedJson = useRef<string | null>(null);
   /** poslední krok historie a jeho klíč slučování (vlna 22, 22e: psaní názvu = jeden krok – flush-barrier.ts `historyRule`) */
   const lastStep = useRef<{ key: string | null; at: number }>({ key: null, at: 0 });
-  const commit = useCallback((next: CadDoc) => {
+  /**
+   * deník zakázky z akcí GUI (cad/job-gui.ts, vlna 25 kolo 3): krok GUI v aktivní zakázce připíše do deníku přírůstek
+   * skriptu – práce myší pak po přehrání dostane NATIVNÍ. Textový běh si deník píše sám (`commitRaw` v portDeps).
+   */
+  const jobGui = useRef<typeof import("@/cad/job-gui") | null>(null);
+  /** příkazy akcí GUI s textovým ekvivalentem čekající na zápis listu výkresu do dokumentu (drawing-workspace `onJournal`) */
+  const pendingJournal = useRef<string[]>([]);
+  const guiJournalOf = (prev: CadDoc, next: CadDoc): CadDoc => {
+    const m = jobGui.current;
+    if (m) {
+      const d = m.withGuiJournal(prev, next);
+      if (!pendingJournal.current.length || next.drawings === prev.drawings) return d;
+      const cmds = pendingJournal.current;
+      pendingJournal.current = [];
+      return m.withJournalCmds(d, cmds);
+    }
+    const job = (next as { job?: { ended?: string } }).job;
+    if (job && !job.ended)
+      void import("@/cad/job-gui").then((mod) => {
+        jobGui.current = mod;
+        setHist((h) => (h.present === next ? { ...h, present: mod.withGuiJournal(prev, next) } : h));
+      });
+    return next;
+  };
+  useEffect(() => {
+    void import("@/cad/job-gui").then((m) => (jobGui.current = m));
+  }, []);
+  const commitRaw = useCallback((next: CadDoc) => {
     dirty.current = true;
     lastStep.current = { key: null, at: Date.now() };
     setHist((h) => ({ past: [...h.past.slice(-80), h.present], present: next, future: [] }));
+  }, []);
+  const commit = useCallback((next: CadDoc) => {
+    dirty.current = true;
+    lastStep.current = { key: null, at: Date.now() };
+    setHist((h) => ({ past: [...h.past.slice(-80), h.present], present: guiJournalOf(h.present, next), future: [] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- guiJournalOf čte jen ref a setHist
   }, []);
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => {
@@ -509,8 +542,9 @@ export function CadApp() {
     const prev = lastStep.current;
     const now = Date.now();
     setHist((h) => {
-      const next = fn(h.present);
-      if (next === h.present) return h;
+      const fresh = fn(h.present);
+      if (fresh === h.present) return h;
+      const next = guiJournalOf(h.present, fresh);
       const rule = historyRule({ changed: true, key: merge ?? null, lastKey: prev.key, lastAt: prev.at, now });
       return rule === "merge" && h.past.length ? { ...h, present: next, future: [] } : { past: [...h.past.slice(-80), h.present], present: next, future: [] };
     });
@@ -878,7 +912,7 @@ export function CadApp() {
     },
     tabList,
     tabId: () => tabIdRef.current,
-    commit,
+    commit: commitRaw, // textový běh enginu – deník zakázky zapisuje engine sám (job-run.ts)
     openDocInTab: (d, o) => openDocInTab(d, o),
     activateTab: (id) => activateTab(id),
     closeTab: (id) => closeTab(id),
@@ -5551,6 +5585,7 @@ export function CadApp() {
             balloons={balloonItems}
             docKey={docId.current}
             onDrawingsChange={(d, o) => writeDrawings(d, o)}
+            onJournal={(cmds) => pendingJournal.current.push(...cmds)}
             onDrawingsCommit={(d) => commitWith((cur) => ({ ...cur, drawings: d }))}
             onExported={(e) => recordOutput((cur) => recordExport(cur, e).doc)}
             onRecomputeAll={() => void runAgentRef.current("přepočítat vše").then((t) => flash(t.split("\n").find((l) => l.includes("Zbývá")) ?? tr("Přepočteno")))}
