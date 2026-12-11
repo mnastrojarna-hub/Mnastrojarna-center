@@ -42,7 +42,7 @@ describe("A14 – třídění nálezů textu 2D listu", () => {
     const ws = new MemoryWorkspace();
     await runScript(ws, ["2d nový ListA14", "2d obdélník 0,0 100,60", "2d kóta-lineární 0,0 100,0 50,-15", "2d kóta-lineární 0,0 0,60 -15,30"].join("\n"), host());
     const d = ws.listDocs().find((x) => x.title === "ListA14")!.doc;
-    const draft = d.draft as { entities: Array<Record<string, unknown>> };
+    const draft = d.draft as unknown as { entities: Array<Record<string, unknown>> };
     let dimN = 0;
     // soubor z disku bez původu textu (původ „agent“ z prvního běhu by dal ✗ – tady jde o cizí list)
     const ents = draft.entities.map(({ by: _by, ...e }) => (e.type === "dimension" ? { ...e, text: dimN++ ? "Kalit a popouštět 58 HRC" : "cca" } : e));

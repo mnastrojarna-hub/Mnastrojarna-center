@@ -23,7 +23,7 @@ export type GuiBuildReport = { report: RunReport; script: string };
  * Nové ✗ / ⚠ prvků ze stavby dokumentu `d` jako běh pro zpravodaj; `seen` = klíče už nahlášených selhání relace (doplní se).
  * Vrací null, když není nic nového.
  */
-export function guiBuildReport(d: CadDoc, res: Pick<BuildResult, "status" | "metrics">, seen: Set<string>, docKey = d.id ?? d.name): GuiBuildReport | null {
+export function guiBuildReport(d: CadDoc, res: Pick<BuildResult, "status" | "metrics">, seen: Set<string>, docKey = d.name): GuiBuildReport | null {
   const types = new Map(d.features.map((f) => [f.id, String(f.type ?? "?")]));
   const entries: Entry[] = [];
   const lines: string[] = [];
