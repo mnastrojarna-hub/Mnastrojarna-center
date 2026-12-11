@@ -222,6 +222,8 @@ export function undeterminedWhy(x: Pick<ClashDetail, "why" | "hole" | "note">): 
       return tr("neznámé označení závitu „{0}“ (jmenovitý průměr jen z označení M…)", x.hole?.designation ?? x.note ?? "");
     case "missing-component":
       return tr("komponenta dvojice v sestavě není");
+    case "kernel-missed":
+      return tr("přesný průnik jádra vyšel prázdný, sítě obou dílů se ale protínají (odhad {0} mm³) – NEOVĚŘENO, nahlaste chybu", x.note ?? "?");
     case "no-thread-feature":
       return tr("šroub Ø{0} v díře Ø{1} bez prvku závitu – zadejte díru se závitem (díra … závit {2}), nebo dvojici označte pravidlem „kolize pravidlo závit“", nf(x.hole?.D ?? 0), nf(2 * (x.hole?.r ?? 0)), x.hole?.designation ?? "M");
     default:

@@ -1,0 +1,260 @@
+/**
+ * Kontrolní odhad průniku dvou dílů ze sítí (vlna 25, A12): přesný průnik jádra (BRepAlgoAPI_Common) u některých dvojic s
+ * plochami volného tvaru vrátí PRÁZDNÝ výsledek, přestože se tělesa objemově protínají (sonda na diagnostickém vstupu: lopatka
+ * šablonovaná z 23 průřezů × rotační náboj – Common 0 mm³ v obou pořadích i s tolerancí, zatímco rozdíl a sjednocení ukazují
+ * překryv ~6 360 mm³). Kontrola kolizí pak hlásila 0 kolizí. Když jádro vrátí prázdný průnik u dvojice, jejíž obálky se
+ * překrývají a hrubá fáze je neoddělila, odhadne se průnik ze sítí obou dílů:
+ *  - paprsky rovnoběžné s osou Z na mřížce v překryvu obálek (posunuté o neceločíselné zlomky buňky, aby netrefovaly hrany);
+ *    každý paprsek dá úseky uvnitř A a uvnitř B (sudý počet průsečíků se sítí; lichý = paprsek se nepočítá) a jejich průnik;
+ *  - úsek se počítá jen, je-li delší než mez `thr` = 2 × (mez odchylky sítě A + B) – dotyk ploch nebo tenký plátek v mezích
+ *    nepřesnosti sítí průnik nedá;
+ *  - střed každého takového úseku se potvrdí paprsky v ose X a Y: bod musí ležet v úseku uvnitř obou sítí delším než `thr`
+ *    i v těchto směrech (svislé stěny v dotyku dají dlouhý úsek v Z, ale v X jen šířku pásma odchylky → zamítnuto).
+ * Sítě se kvůli ceně (síť pružiny i sekundy) nepočítají u každého dotyku: odhad běží, když jsou sítě obou dílů už v mezipaměti
+ * hrubé fáze, nebo když průnik podezírá kontrola rozdílem – objem A minus objem (A − B) nad 0,1 % objemu menšího dílu (na
+ * diagnostickém vstupu ~6 360 mm³ při prázdném Common); u dotyku (pružina mezi deskami: 0,96 mm³) se sítě nepočítají.
+ * Mez: minutý průnik pod 0,1 % menšího dílu bez sítí v mezipaměti se tak neodhalí.
+ * Výsledek je ODHAD (součet potvrzených úseků × plocha buňky) – dvojice se hlásí jako nevyhodnotitelná s tímto objemem, ne jako
+ * přesně změřená kolize. Bez potvrzeného úseku null (průnik jádra 0 platí).
+ */
+import * as r from "replicad";
+import { pairMeshes } from "./pair-gap";
+import type { PairMesh, RelM, Vec3 } from "./pair-mesh";
+import { buildPairMesh } from "./pair-mesh";
+
+/** nejvýš tolik paprsků mřížky v ose Z */
+const MAX_RAYS = 160 * 160;
+/** potvrzených úseků nejméně (jeden osamocený paprsek může trefit nepřesnost sítě) */
+const MIN_HITS = 3;
+
+export type MeshOverlap = {
+  /** odhad objemu průniku [mm³] (souřadnice A) */
+  volume: number;
+  /** těžiště potvrzených úseků (souřadnice A) */
+  at: Vec3;
+  /** obálka potvrzených úseků (souřadnice A) */
+  box: [Vec3, Vec3];
+  /** největší délka potvrzeného úseku [mm] */
+  depth: number;
+  /** paprsků v Z / potvrzených úseků */
+  rays: number;
+  hits: number;
+  /** mez délky úseku [mm] */
+  thr: number;
+};
+
+/** síť B přenesená do souřadnic A (`m`: R po řádcích m[0..8], posun m[9..11] – jako `pairCommon`) */
+function moved(B: PairMesh, m: RelM): PairMesh {
+  const n = B.pos.length / 3;
+  const p = new Float64Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const x = B.pos[i * 3];
+    const y = B.pos[i * 3 + 1];
+    const z = B.pos[i * 3 + 2];
+    for (let k = 0; k < 3; k++) p[i * 3 + k] = m[k * 3] * x + m[k * 3 + 1] * y + m[k * 3 + 2] * z + m[9 + k];
+  }
+  return buildPairMesh(p, B.tri, B.err);
+}
+
+/**
+ * Průsečíky přímky rovnoběžné s osou `ax` (0 = X, 1 = Y, 2 = Z) procházející bodem (u, v) v ostatních dvou osách (v pořadí
+ * os) se sítí – seřazené souřadnice v ose `ax`. null = lichý počet (paprsek trefil hranu / síť není uzavřená).
+ */
+function crossings(M: PairMesh, ax: 0 | 1 | 2, u: number, v: number): number[] | null {
+  const i1 = ax === 0 ? 1 : 0;
+  const i2 = ax === 2 ? 1 : 2;
+  const out: number[] = [];
+  if (!M.nodes) return out;
+  const stack = [0];
+  while (stack.length) {
+    const n = stack.pop()!;
+    if (u < M.lo[n * 3 + i1] || u > M.hi[n * 3 + i1] || v < M.lo[n * 3 + i2] || v > M.hi[n * 3 + i2]) continue;
+    if (M.left[n] >= 0) {
+      stack.push(M.left[n], M.right[n]);
+      continue;
+    }
+    const e = M.start[n] + M.count[n];
+    for (let t = M.start[n]; t < e; t++) {
+      const a = M.tri[t * 3] * 3;
+      const b = M.tri[t * 3 + 1] * 3;
+      const c = M.tri[t * 3 + 2] * 3;
+      const ax1 = M.pos[a + i1];
+      const ay1 = M.pos[a + i2];
+      const bx = M.pos[b + i1] - ax1;
+      const by = M.pos[b + i2] - ay1;
+      const cx = M.pos[c + i1] - ax1;
+      const cy = M.pos[c + i2] - ay1;
+      const det = bx * cy - by * cx;
+      if (det === 0) continue; // trojúhelník rovnoběžný s paprskem
+      const px = u - ax1;
+      const py = v - ay1;
+      const s = (px * cy - py * cx) / det;
+      const w = (bx * py - by * px) / det;
+      if (s < 0 || w < 0 || s + w > 1) continue;
+      out.push(M.pos[a + ax] + s * (M.pos[b + ax] - M.pos[a + ax]) + w * (M.pos[c + ax] - M.pos[a + ax]));
+    }
+  }
+  if (out.length % 2) return null;
+  return out.sort((p, q) => p - q);
+}
+
+/** úsek uvnitř sítě (z dvojic průsečíků), který obsahuje `x`; null = bod venku */
+function spanAt(cr: number[], x: number): [number, number] | null {
+  for (let i = 0; i + 1 < cr.length; i += 2) if (cr[i] <= x && x <= cr[i + 1]) return [cr[i], cr[i + 1]];
+  return null;
+}
+
+/** délka úseku uvnitř obou sítí v ose `ax` přes bod p (0 = bod není uvnitř obou) */
+function confirmLen(A: PairMesh, B: PairMesh, ax: 0 | 1 | 2, p: Vec3): number {
+  const o = [0, 1, 2].filter((k) => k !== ax);
+  const ca = crossings(A, ax, p[o[0]], p[o[1]]);
+  const cb = ca ? crossings(B, ax, p[o[0]], p[o[1]]) : null;
+  if (!ca || !cb) return 0;
+  const sa = spanAt(ca, p[ax]);
+  const sb = sa ? spanAt(cb, p[ax]) : null;
+  if (!sa || !sb) return 0;
+  return Math.max(0, Math.min(sa[1], sb[1]) - Math.max(sa[0], sb[0]));
+}
+
+/**
+ * Odhad objemu průniku sítí A a B (B v poloze `m` vůči A). null = průnik ze sítí není prokazatelný (žádné nebo málo
+ * potvrzených úseků delších než mez odchylky sítí).
+ */
+export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | null {
+  const B = moved(B0, m);
+  const lo = [0, 1, 2].map((k) => Math.max(A.box[0][k], B.box[0][k]));
+  const hi = [0, 1, 2].map((k) => Math.min(A.box[1][k], B.box[1][k]));
+  if (lo.some((v, k) => !(v < hi[k]))) return null;
+  const thr = 2 * (A.err + B.err) + 1e-6;
+  const w = hi[0] - lo[0];
+  const h = hi[1] - lo[1];
+  const cell = Math.max(Math.sqrt((w * h) / MAX_RAYS), thr / 4, 1e-6);
+  const nx = Math.max(1, Math.ceil(w / cell));
+  const ny = Math.max(1, Math.ceil(h / cell));
+  const dx = w / nx;
+  const dy = h / ny;
+  let vol = 0;
+  let hits = 0;
+  let rays = 0;
+  let depth = 0;
+  const c: Vec3 = [0, 0, 0];
+  const b0: Vec3 = [Infinity, Infinity, Infinity];
+  const b1: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < ny; j++) {
+      // posun uvnitř buňky o iracionální zlomky (paprsky netrefují hrany pravidelných sítí)
+      const x = lo[0] + (i + 0.5 + 0.2360679 * ((j % 7) / 7 - 0.5)) * dx;
+      const y = lo[1] + (j + 0.5 + 0.1415926 * ((i % 5) / 5 - 0.5)) * dy;
+      rays++;
+      const ca = crossings(A, 2, x, y);
+      if (!ca || !ca.length) continue;
+      const cb = crossings(B, 2, x, y);
+      if (!cb || !cb.length) continue;
+      for (let p = 0; p + 1 < ca.length; p += 2)
+        for (let q = 0; q + 1 < cb.length; q += 2) {
+          const z0 = Math.max(ca[p], cb[q]);
+          const z1 = Math.min(ca[p + 1], cb[q + 1]);
+          if (!(z1 - z0 > thr)) continue;
+          const mid: Vec3 = [x, y, (z0 + z1) / 2];
+          // potvrzení v ose X a Y: dotyk svislých stěn dá dlouhý úsek v Z, napříč jen pásmo odchylky
+          if (!(confirmLen(A, B, 0, mid) > thr) || !(confirmLen(A, B, 1, mid) > thr)) continue;
+          const dv = (z1 - z0) * dx * dy;
+          vol += dv;
+          hits++;
+          depth = Math.max(depth, z1 - z0);
+          for (let k = 0; k < 3; k++) c[k] += mid[k] * dv;
+          for (const pt of [
+            [x, y, z0],
+            [x, y, z1],
+          ])
+            for (let k = 0; k < 3; k++) {
+              b0[k] = Math.min(b0[k], pt[k]);
+              b1[k] = Math.max(b1[k], pt[k]);
+            }
+        }
+    }
+  if (hits < MIN_HITS || !(vol > 0)) return null;
+  return { volume: vol, at: [c[0] / vol, c[1] / vol, c[2] / vol], box: [b0, b1], depth, rays, hits, thr };
+}
+
+/** počty pro testy: zkoumané dvojice, prokázané průniky, podezření z rozdílu */
+export const overlapStats = { checked: 0, found: 0, suspect: 0 };
+
+/**
+ * Kontrola prázdného přesného průniku dvojice (asm-kernel `interference`): sítě z mezipaměti hrubé fáze (pair-gap.ts), odhad
+ * průniku ze sítí. Vrací záznam dvojice s `mesh: true` (objem = odhad), nebo null (průnik ze sítí neprokázán / díl bez sítě).
+ */
+export function missedOverlap(ka: string, a: r.Shape3D, kb: string, b: r.Shape3D, m: RelM, tolerance: number): { v: number; c: Vec3; b: [Vec3, Vec3]; d: number; mesh: true } | null {
+  let ms = pairMeshes(ka, a, kb, b, false);
+  if (!ms) {
+    if (!cutSuspect(a, b, m, tolerance)) return null;
+    overlapStats.suspect++;
+    ms = pairMeshes(ka, a, kb, b);
+  }
+  if (!ms) return null;
+  overlapStats.checked++;
+  const o = meshOverlap(ms[0], ms[1], m);
+  if (!o || !(o.volume > tolerance)) return null;
+  overlapStats.found++;
+  return { v: o.volume, c: o.at, b: o.box, d: o.depth, mesh: true };
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- vazby OCCT bez typů */
+/** objem tvaru OCCT (selhání → NaN) */
+function volumeOf(oc: any, s: any): number {
+  const p = new oc.GProp_GProps();
+  try {
+    oc.BRepGProp.VolumeProperties(s, p, false, false, false);
+    return p.Mass() as number;
+  } catch {
+    return NaN;
+  } finally {
+    p.delete();
+  }
+}
+
+/**
+ * Podezření na průnik, který Common minul: objem A minus objem (A − B), B s polohou `m` (jako `pairCommon` – jen TopLoc, bez
+ * kopie geometrie). Selhání rozdílu = podezření (rozhodnou sítě).
+ */
+export function cutSuspect(a: r.Shape3D, b: r.Shape3D, m: RelM, tolerance: number): boolean {
+  const oc = r.getOC() as any;
+  const rel = new oc.gp_Trsf();
+  rel.SetValues(m[0], m[1], m[2], m[9], m[3], m[4], m[5], m[10], m[6], m[7], m[8], m[11]);
+  rel.SetScaleFactor(1);
+  const loc = new oc.TopLoc_Location(rel);
+  const moved = b.wrapped.Moved(loc, false);
+  loc.delete();
+  rel.delete();
+  const args = new oc.NCollection_List_TopoDS_Shape();
+  const tools = new oc.NCollection_List_TopoDS_Shape();
+  const op = new oc.BRepAlgoAPI_Cut();
+  try {
+    args.Append(a.wrapped);
+    tools.Append(moved);
+    op.SetArguments(args);
+    op.SetTools(tools);
+    op.SetNonDestructive(true);
+    op.Build();
+    if (op.HasErrors() || !op.IsDone()) return true;
+    const res = op.Shape();
+    try {
+      const va = volumeOf(oc, a.wrapped);
+      const d = va - volumeOf(oc, res);
+      // mez: 0,1 % menšího dílu – rozdíl a průnik se u dotyku liší o šum operací (pružina broušeným koncem na desce: 0,96 mm³
+      // rozdílu při prázdném Common); minutý průnik lopatky s nábojem je tisíce mm³
+      const vb = volumeOf(oc, b.wrapped);
+      return !Number.isFinite(d) || Math.abs(d) > Math.max(tolerance, 1e-6 * Math.abs(va), 1e-3 * Math.min(Math.abs(va), Math.abs(vb)));
+    } finally {
+      res.delete();
+    }
+  } catch {
+    return true;
+  } finally {
+    op.Clear();
+    op.delete();
+    tools.delete();
+    args.delete();
+    moved.delete();
+  }
+}
