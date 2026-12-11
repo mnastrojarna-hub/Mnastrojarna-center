@@ -55,6 +55,7 @@ import { IssueBadge, IssueSection, OrphanStrip, OutdatedBadge, OutdatedBanner, O
 import { orphanDims, recomputeSheet, sheetOutdated, stampBasis } from "@/cad/drawing-recompute";
 import { annViewName } from "@/cad/drawing-marks";
 import { loadSettings } from "@/cad/settings";
+import { reportDrawingMessage, reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): ✗ výkresu a chyby exportu → hlášení path=gui
 
 type Props = {
   doc: CadDoc;
@@ -429,6 +430,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       r = issueSheet(doc, stampOrigin(saved, sheetDoc(), "user"), rev ? { rev } : {});
     } catch (e) {
       flash(e instanceof Error ? e.message : String(e));
+      reportGuiAction({ action: "drawing", phase: "vydat" });
       return;
     }
     const next = sheets.length ? [...sheets] : [];
@@ -578,6 +580,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
   const flash = (m: string) => {
     setToast(m);
     setTimeout(() => setToast((t) => (t === m ? null : t)), 2800);
+    reportDrawingMessage(m);
   };
 
   // přepočet výkresu (s krátkou prodlevou při psaní)
@@ -798,6 +801,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       printSheets((await allSheetsOut()).map((x) => ({ svg: x.out.svg, w: x.out.sheet.w, h: x.out.sheet.h })));
     } catch (e) {
       flash((e as Error).message);
+      reportGuiAction({ action: "drawing", phase: "tisk" });
     }
   };
   const exportPdf = async () => {
@@ -813,6 +817,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       }
     } catch (e) {
       flash((e as Error).message || tr("PDF se nepodařilo vytvořit."));
+      reportGuiAction({ action: "drawing", phase: "export", format: "pdf" });
     }
   };
 
@@ -830,6 +835,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       }
     } catch (e) {
       flash((e as Error).message || tr("DWG se nepodařilo vytvořit."));
+      reportGuiAction({ action: "drawing", phase: "export", format: "dwg" });
     }
   };
   /** DXF / SVG / kusovník CSV (textové soubory) */
@@ -844,7 +850,10 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         const note = (f !== "csv" ? tolNote() + staleNote() : "") + gateNote();
         if (note) flash(note.replace(/^ · /, ""));
       })
-      .catch((e) => flash((e as Error).message));
+      .catch((e) => {
+        flash((e as Error).message);
+        reportGuiAction({ action: "drawing", phase: "export", format: f });
+      });
   };
   /** export dílu bez nepředepsaných tolerancí – upozornění jako u window.mncad.exportDrawing (drawing-export.ts) */
   const tolNote = () => (generalTolWarnings(doc, (exportAll ? sheets.map((x, k) => ({ name: x.name, meta: (k === sheetIdx ? meta : x.meta) as unknown as DrawingMeta })) : [{ name: sheetName, meta }])).length ? tr(" · ⚠ výkres nemá nepředepsané tolerance") : "");

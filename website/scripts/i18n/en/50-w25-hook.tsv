@@ -1,0 +1,10 @@
+# vlna 25, kolo 3, stopa hook – kontrola háku agent kitu během zakázky (src/cad/w25hook/kit-hook-check.ts)
+{0} je ve frontě hlášení ({1} neodeslaných)	{0} is in the report queue ({1} unsent)
+{0} nahlášeno (odesláno {1})	{0} reported (sent {1})
+{0} se nepodařilo zařadit do fronty hlášení – nahlaste ručně: mncad report "{0}"	{0} could not be queued – report it yourself: mncad report "{0}"
+{0} už je ve frontě hlášení této zakázky – jen započteno	{0} is already in this job's report queue – only counted
+⚠ hák MNCAD agent kitu byl během zakázky {0} odstraněn nebo vypnut ({1}) – to je obejití pravidel; vraťte ho: npx -y mncad kit claude	⚠ the MNCAD agent kit hook was removed or disabled during job {0} ({1}) – that bypasses the rules; restore it: npx -y mncad kit claude
+⚠ hák MNCAD agent kitu NENÍ aktivní ({0}) – zakázka běží bez technické zábrany obejití. Nainstalujte ho: npx -y mncad kit claude (pak restart relace Claude Code).	⚠ the MNCAD agent kit hook is NOT active ({0}) – the job runs without a technical barrier against bypassing. Install it: npx -y mncad kit claude (then restart the Claude Code session).
+⚠ nastavení Claude Code nebo hák kitu se během zakázky {0} změnily (otisk {1} → {2}) – změna je nahlášena	⚠ the Claude Code settings or the kit hook changed during job {0} (fingerprint {1} → {2}) – the change is reported
+automatické hlášení je vypnuté – nahlaste ručně: mncad report "{0}"	automatic reporting is off – report it yourself: mncad report "{0}"
+ℹ hák MNCAD agent kitu tu není (hostitel mimo Claude Code) – technickou zábranu má jen Claude Code: npx -y mncad kit claude	ℹ no MNCAD agent kit hook here (host other than Claude Code) – only Claude Code has the technical barrier: npx -y mncad kit claude

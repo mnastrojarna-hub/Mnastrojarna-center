@@ -1,0 +1,60 @@
+/**
+ * Vlna 25, kolo 3 (stopa hook), zbytek HL-1: chyby ostatních akcí GUI (export, import, hlášky výkresu ✗) se hlásí samy
+ * (path=gui), jednou na otisk, bez názvů a textu chyby. Zpravodaj je týž jako u konzole (AutoReporter) – tady s podvrženým
+ * přenosem v paměti, nic neodchází.
+ */
+import { describe, expect, it } from "vitest";
+import { AutoReporter, memoryStore } from "../auto-report";
+import type { CadIssueRequest } from "../issue-report";
+import { GUI_ACTION_CODE, guiActionLine, guiActionRun, guiFormat, isErrorMessage } from "./gui-action-report";
+
+function reporter() {
+  const sent: CadIssueRequest[] = [];
+  let n = 0;
+  const r = new AutoReporter({ source: "browser", version: "9.9.9-test", store: memoryStore(), transport: async (req) => (sent.push(req), { id: `id-${++n}` }), uuid: () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}` });
+  return { r, sent };
+}
+
+describe("hlášení chyb akcí GUI", () => {
+  it("řádek akce jen z pevného slovníku: formát z přípony, cizí slovo pryč", () => {
+    expect(guiActionLine({ action: "export", format: "step", phase: "overeni" })).toBe("export step overeni");
+    expect(guiActionLine({ action: "import", format: "Tajny dil zakaznika-4711.STEP", phase: "nacteni" })).toBe("import step nacteni");
+    expect(guiActionLine({ action: "import", format: "zakaznik.weird" })).toBe("import ?");
+    expect(guiActionLine({ action: "drawing", phase: "export", format: "pdf" })).toBe("výkres export pdf");
+    expect(guiActionLine({ action: "drawing", phase: "Omega Tajny" })).toBe("výkres zprava");
+    expect(guiFormat("/home/x/a.DXF")).toBe("dxf");
+    expect(isErrorMessage("✗ soubor neodpovídá listu: a1")).toBe(true);
+    expect(isErrorMessage("PDF uloženo · ✓ zpětné čtení")).toBe(false);
+  });
+
+  it("export / import / výkres → hlášení path=gui s kódem akce, bez názvů; stejný otisk jednou, jiný formát znovu", async () => {
+    const { r, sent } = reporter();
+    const go = async (a: Parameters<typeof guiActionRun>[0]) => {
+      const g = guiActionRun(a, "cs");
+      return r.observe(g.report, { script: g.script, path: "gui" });
+    };
+    await go({ action: "export", format: "step", phase: "overeni" });
+    await go({ action: "import", format: "Tajny-Zakaznik-Omega.step", phase: "nacteni" });
+    await go({ action: "drawing", phase: "zprava" });
+    expect(sent.map((s) => s.p_report.code)).toEqual([GUI_ACTION_CODE.export, GUI_ACTION_CODE.import, GUI_ACTION_CODE.drawing]);
+    for (const s of sent) {
+      expect(s.p_report.operation).toMatch(/· path=gui$/);
+      expect(s.p_report.kind).toBe("bug");
+      expect(s.p_report.source).toBe("browser");
+    }
+    // fáze mimo slovník příkazů se maskuje „*“ jako u textového příkazu
+    expect(sent[0].p_report.operation).toBe("export step * · path=gui");
+    expect(sent[1].p_report.operation).toBe("import step nacteni · path=gui");
+    expect(sent[2].p_report.operation).toBe("výkres zprava · path=gui");
+    const body = JSON.stringify(sent);
+    for (const leak of ["Tajny", "Zakaznik", "Omega", "/home/"]) expect(body).not.toContain(leak);
+    // stejná chyba téže akce: jen započteno
+    const again = await go({ action: "import", format: "Jiny-Nazev.step", phase: "nacteni" });
+    expect(again.repeated).toBe(1);
+    expect(sent).toHaveLength(3);
+    // jiný formát = jiný otisk
+    await go({ action: "import", format: "x.dxf", phase: "nacteni" });
+    expect(sent).toHaveLength(4);
+    expect(sent[3].p_report.operation).toMatch(/^import dxf/);
+  });
+});
