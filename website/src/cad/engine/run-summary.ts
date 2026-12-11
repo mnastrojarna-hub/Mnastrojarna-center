@@ -166,6 +166,7 @@ export async function summarize(d: CadDoc, kernel: EngineHost["kernel"], rb: Rep
       s.bbox = res.metrics.bbox;
       if (res.metrics.solids !== undefined) s.solids = res.metrics.solids;
       if (res.metrics.free) s.free = res.metrics.free;
+      if (Number.isFinite(res.metrics.faces)) s.faces = res.metrics.faces; // HL-1: počet ploch do hlášení (auto-report.ts)
       s.valid = res.metrics.valid ?? null;
       if (typeof s.valid === "boolean") s.validCheck = res.metrics.validCheck ?? "fast";
       // přesná kontrola pro tuto geometrii (kontrola přesně / export) má přednost před rychlou (engine/validity-store.ts)

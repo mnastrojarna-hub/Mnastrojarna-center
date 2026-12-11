@@ -126,6 +126,7 @@ import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport } from "./auto-report-browser";
+import { guiBuildDone, guiBuildFailed } from "./gui-auto-report-browser";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
 import { runScript } from "@/cad/engine/run";
 import { solidsOfLeaves } from "@/cad/solid-export";
@@ -1487,6 +1488,7 @@ export function CadApp() {
       if (owner === docId.current && !queued.current) {
         resultFor.current = { key: owner, geo: geoKey(d) };
         setResult(res);
+        guiBuildDone(d, res, owner); // vlna 25 kolo 2: ✗/⚠ z klikání v GUI do automatického hlášení
         if (resultFor.current.geo === geoKey(docRef.current)) setFullStatus({ key: owner, geo: resultFor.current.geo, status: res.status }); // stavba celého dokumentu (ne pohledu „po prvek“)
         run.end("done");
       } else run.end("superseded");
@@ -1495,6 +1497,7 @@ export function CadApp() {
       settleImportRef.current(d, res, null);
     } catch (e) {
       settleImportRef.current(d, null, e);
+      guiBuildFailed(e);
       run.end(isCancelled(e) ? "cancelled" : "error", (e as Error)?.message);
       if (isCancelled(e)) {
         (queuedRun.current as ComputeRun | null)?.end("cancelled"); // čekající stav se po Zrušit nepostaví
