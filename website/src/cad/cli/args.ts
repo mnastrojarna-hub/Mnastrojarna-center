@@ -425,7 +425,7 @@ export function usageText(): string {
     "            [--timeout 300] [--max-mem 2048] [--progress] [--no-output-on-error]",
     "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
-    "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900]",
+    "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de] [--no-report]", // a15: --lang a --no-report chyběly (dokumentace = test)
     "  mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
     '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',

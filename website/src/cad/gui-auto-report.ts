@@ -6,7 +6,9 @@
  * s NOVÝMI ✗ / ⚠ prvků (selhání, které v dokumentu dřív nebylo), a předá ho témuž zpravodaji (`path=gui`). Stejné jádro
  * = stejné maskování, otisk, fronta, vypnutí a limit.
  *
- *  * Příkaz v hlášení: `prvek <typ>` (typ prvku z registru, ne název prvku ani dílu); text hlášky jen šablona kódu.
+ *  * Příkaz v hlášení: `prvek <typ> klíč=číslo …` (w25a15/gui-report.ts guiOperation – typ prvku z registru a jen čísla
+ *    a slova z pevného slovníku, ne název prvku, dílu, skici ani soubor); text hlášky jen šablona kódu.
+ *  * Prvek, jehož otisk (prvek + předchůdci) zná paměť běhů enginu (`known`, w25a15 GuiReportMemory), hlásí běh sám.
  *  * Stav modelu: plochy, tělesa, volné plochy, platnost, počty prvků ok/warn/err – bez názvů.
  *  * Neopakuje se: v relaci stránky jednou na (dokument, prvek, kód); co hlásí běh konzole / API, se tu znovu nehlásí
  *    (volající přeskočí stavbu během skriptu).
@@ -16,6 +18,7 @@ import { featureCounts } from "./feature-levels";
 import { codeEntry, featureWarnCode } from "./engine/codes";
 import type { Entry, RunReport } from "./engine/protocol-types";
 import { getLang } from "./i18n";
+import { featureSigs, guiOperation } from "./w25a15/gui-report";
 
 export type GuiBuildReport = { report: RunReport; script: string };
 
@@ -23,19 +26,30 @@ export type GuiBuildReport = { report: RunReport; script: string };
  * Nové ✗ / ⚠ prvků ze stavby dokumentu `d` jako běh pro zpravodaj; `seen` = klíče už nahlášených selhání relace (doplní se).
  * Vrací null, když není nic nového.
  */
-export function guiBuildReport(d: CadDoc, res: Pick<BuildResult, "status" | "metrics">, seen: Set<string>, docKey = d.name): GuiBuildReport | null {
-  const types = new Map(d.features.map((f) => [f.id, String(f.type ?? "?")]));
+export function guiBuildReport(
+  d: CadDoc,
+  res: Pick<BuildResult, "status" | "metrics"> & { ms?: number },
+  seen: Set<string>,
+  docKey = d.name,
+  known?: ReadonlySet<string>,
+): GuiBuildReport | null {
+  const feats = new Map(d.features.map((f) => [f.id, f] as const));
+  const sigs = known?.size ? featureSigs(d) : null;
   const entries: Entry[] = [];
   const lines: string[] = [];
   const now = new Set<string>();
   for (const st of res.status) {
     if (st.ok !== false && !st.warning) continue;
+    if (st.suppressed) continue;
+    const sig = sigs?.get(st.id);
+    if (sig && known?.has(sig)) continue; // prvek z běhu konzole / API – hlásí ho běh
     const code = st.ok === false ? "feature.failed" : featureWarnCode(st);
     const key = `${docKey}\u0000${st.id}\u0000${code}`;
     now.add(key);
     if (seen.has(key)) continue;
     seen.add(key);
-    lines.push(`prvek ${(types.get(st.id) ?? "?").replace(/[^A-Za-z0-9.]/g, "")}`);
+    const f = feats.get(st.id);
+    lines.push(f ? guiOperation(f) : "prvek ?");
     // text bez názvu prvku a hlášky jádra (může nést název) – zpravodaj stejně posílá jen šablonu kódu
     entries.push({ ...codeEntry(code, { args: ["*", "*"] }), line: lines.length });
   }
@@ -48,7 +62,7 @@ export function guiBuildReport(d: CadDoc, res: Pick<BuildResult, "status" | "met
     v: 1,
     ok: errors === 0,
     strict: false,
-    ms: 0,
+    ms: res.ms ?? 0,
     lang: getLang(),
     counts: { lines: lines.length, ops: lines.length, ok: 0, notes: 0, warnings: entries.length - errors, errors },
     entries,

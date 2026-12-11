@@ -127,7 +127,7 @@ import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport } from "./auto-report-browser";
-import { guiBuildDone, guiBuildFailed } from "./gui-auto-report-browser";
+import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
 import { buildWatch } from "./build-watch";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
 import { runScript } from "@/cad/engine/run";
@@ -1010,6 +1010,7 @@ export function CadApp() {
           throw e;
         } finally {
           engineBusy.current--;
+          noteEngineRun(ws.present()); // vlna 25 a15: prvky běhu hlásí běh sám, ne GUI
           // pokyny pohybu až teď – dokument běhu je zapsaný a promítnutý (engine `flush` + `settle`); razítko = dokument po běhu
           const d = ws.present();
           motionSignalHold.end(

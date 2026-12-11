@@ -9,8 +9,16 @@ import { isCancelled } from "@/cad/kernel-client";
 import { browserCrashReport, browserReporter } from "./auto-report-browser";
 import { appRuns } from "./run-host";
 import { buildWatchNow, crashText } from "./build-watch";
+import { GuiReportMemory } from "@/cad/w25a15/gui-report";
 
 const seen = new Set<string>();
+/** otisky prvků z běhů enginu (konzole, window.mncad) – ty hlásí běh sám, ani po 5 s je GUI znovu nehlásí (vlna 25 a15) */
+const engineMemory = new GuiReportMemory();
+
+/** konec běhu enginu (konzole / API): jeho prvky hlásí běh sám */
+export function noteEngineRun(doc: CadDoc): void {
+  engineMemory.noteEngineDoc(doc);
+}
 /** stavba do této doby po konci textového běhu patří ještě jemu (výsledek běhu se v GUI přestaví) – hlásí ho běh */
 const AFTER_SCRIPT_MS = 5_000;
 
@@ -22,7 +30,7 @@ export function scriptOwnsBuild(now = Date.now()): boolean {
 /** stavba z GUI skončila výsledkem `res` pro dokument `d` (klíč záložky `docKey`) */
 export function guiBuildDone(d: CadDoc, res: BuildResult, docKey: string): void {
   if (scriptOwnsBuild()) return;
-  const g = guiBuildReport(d, res, seen, docKey);
+  const g = guiBuildReport(d, res, seen, docKey, engineMemory.set);
   if (!g) return;
   void browserReporter()
     .observe(g.report, { script: g.script, path: "gui" })

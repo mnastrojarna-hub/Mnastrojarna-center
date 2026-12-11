@@ -36,7 +36,7 @@ describe("HL-1 GUI: stavba z klikání hlásí nové ✗ prvků", () => {
     const seen = new Set<string>();
     const g = guiBuildReport(doc(), res(true), seen, "tab1");
     expect(g).not.toBeNull();
-    expect(g!.script).toBe("prvek fillet");
+    expect(g!.script).toBe("prvek fillet radius=50"); // kolo 2: typ + čísla parametrů (w25a15 guiOperation), bez názvů
     const t = transport();
     let n = 0;
     const rep = new AutoReporter({ source: "browser", version: "9.9.9", store: memoryStore(), transport: t, uuid: () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}` });
