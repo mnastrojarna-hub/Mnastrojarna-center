@@ -81,7 +81,7 @@ describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", (
     expect(job.title).toBe("Zkouška");
     // deník: od řádku zakázka začít (řádek 1 `nový díl` před zakázkou k ní nepatří); první řádek = nativní založení prázdného
     // dokumentu, na kterém zakázka začala (kolo 3, cad/job-genesis.ts – přehrání pak dokument „Deska“ postaví)
-    expect(job.journal.map((e) => `${e.line} ${e.result === "error" || e.result === "stop" ? "fail" : "ok"} ${e.cmd}`)).toEqual(['null ok nový díl "Deska"', "2 ok zakázka začít model \"Zkouška\"", "3 ok kvádr 40 20 5"]);
+    expect(job.journal.map((e) => `${e.line} ${e.result === "error" || e.result === "stop" ? "fail" : "ok"} ${e.cmd}`)).toEqual(['null ok nový díl "Deska" znovu', "2 ok zakázka začít model \"Zkouška\"", "3 ok kvádr 40 20 5"]);
     // hlavička: J se zakázkou, P pravidlo; stručný protokol gramaticky čistý
     const short = formatRun(r, { protocol: "short" });
     grammarOk(short);
