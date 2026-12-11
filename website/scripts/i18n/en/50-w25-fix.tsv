@@ -12,6 +12,20 @@ před prvním prvkem	before the first feature
 Pád jádra při stavbě {0} ({1}, revize {2}, po {3} s, poslední průběh před {4} s): {5}	Kernel crash while building {0} ({1}, revision {2}, after {3} s, last progress {4} s ago): {5}
 revize modelu, nad kterou výpočet běží · čas od posledního hlášení průběhu	model revision the computation runs on · time since the last progress report
 bez průběhu {0} s	no progress for {0} s
+ – úplné PDF	 – complete PDF
+ – úplné PDF, přímý odkaz ho otevře rovnou	 – complete PDF, the direct link opens it right away
+odkaz na soubor se otevře anonymně: {0} ({1} B, {2}, SHA-256 souhlasí, platí do {3}){4}	the file link opens anonymously: {0} ({1} B, {2}, SHA-256 matches, valid until {3}){4}
+odkaz qr: odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331); použijte krátký odkaz „sdílet úložiště“	link qr: the link has {0} characters – it does not fit into a QR code (at most 2,331); use a short link “share store”
+odkaz qr: zatím žádný odkaz – nejdřív „sdílet“ nebo „výkres export pdf odkaz“	link qr: no link yet – first “share” or “drawing export pdf link”
+Platnost odkazu vypršela.	The link has expired.
+QR kód posledního odkazu běhu (sdílet i soubor výkres export pdf odkaz) vlastním kodérem jako soubor SVG; výkres export pdf odkaz vypíše i přímý odkaz PDF: … (otevře PDF rovnou), odkaz ověřit ho otevře anonymně jako příjemce	QR code of the run's last link (share or the file from drawing export pdf link) from the built-in encoder as an SVG file; drawing export pdf link also prints the direct link PDF: … (opens the PDF right away), link verify opens it anonymously as a recipient
+Soubor „{0}“ není úplné PDF (chybí hlavička %PDF- nebo konec %%EOF).	File “{0}” is not a complete PDF (missing %PDF- header or %%EOF end).
+Soubor nejde dešifrovat nebo je poškozený: {0}	The file cannot be decrypted or is corrupted: {0}
+Soubor v úložišti není (smazán nebo vypršel).	The file is not in the store (deleted or expired).
+Text není odkaz na soubor Mnástrojárna CAD (čeká se …/cad/soubor/index.html#f=<id>.<klíč>).	The text is not a Mnástrojárna CAD file link (expected …/cad/soubor/index.html#f=<id>.<key>).
+Úložiště odkazu neodpovídá: {0}	The link store does not respond: {0}
+Úložiště odkazu odpovědělo chybou HTTP {0}.	The link store answered with HTTP error {0}.
+verze {0}, {1}×{1} modulů	version {0}, {1}×{1} modules
 #!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
 konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	the final body of part “{0}” is invalid (valid=0, check {1}) – the result cannot be handed over; fix the faulty feature in the tree or return to a valid revision
 těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the part body is invalid: status shows the faulty feature, fix it in the tree (edit feature …) or restore a valid revision (undo); otherwise do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD

@@ -71,7 +71,7 @@ export type OutOp = { k: "out"; cmd: OutCmd; line: number };
  * `odkaz kopírovat|zpráva|whatsapp|e-mail|zneplatnit` – tlačítka dialogu Sdílet odkazem (Kopírovat odkaz, Kopírovat zprávu
  * s odkazem, WhatsApp, E-mail, Zneplatnit odkaz) nad posledním sdíleným odkazem (vlna 24, kolo 4, 2DSH-011 až 2DSH-018)
  */
-export type LinkAct = "copy" | "message" | "whatsapp" | "email" | "revoke";
+export type LinkAct = "copy" | "message" | "whatsapp" | "email" | "revoke" | "qr";
 
 /* ───────────────────────── slova (CS / EN / DE) ───────────────────────── */
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -88,6 +88,8 @@ const LINK_ACTS: [LinkAct, Set<string>][] = [
   ["whatsapp", W("whatsapp", "wa")],
   ["email", W("e-mail", "email", "mail", "pošta", "posta", "e-mailem")],
   ["revoke", W("zneplatnit", "zrušit", "smazat", "revoke", "invalidate", "delete", "widerrufen", "ungültig", "ungueltig", "löschen", "loeschen")],
+  // vlna 25 A09: nativní QR kód posledního odkazu (sdílet i soubor `… odkaz`) jako SVG
+  ["qr", W("qr", "qr-kód", "qrkód", "qrcode", "qr-code", "qr-kod")],
 ];
 /** `odkaz ověřit` (EN `link verify`, DE `link prüfen`) */
 const VERIFY = W("ověřit", "ověř", "zkontrolovat", "verify", "check", "prüfen", "pruefen", "überprüfen", "ueberpruefen");
@@ -713,6 +715,12 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     en: "link copy, link message, link whatsapp, link email, link revoke",
     de: "link kopieren, link nachricht, link whatsapp, link email, link widerrufen",
     desc: tr("tlačítka dialogu Sdílet nad posledním odkazem běhu (díl, sestava, 2D výkres): kopírovat = adresa + schránka, zpráva = text zprávy s odkazem + schránka, whatsapp / e-mail = adresa wa.me / mailto s touž zprávou, zneplatnit = smaže krátký odkaz vlastního úložiště; bez aplikace schránka ℹ ui.no-view (adresa i zpráva v protokolu)"),
+  },
+  {
+    cmd: "odkaz qr",
+    en: "link qr",
+    de: "link qr",
+    desc: tr("QR kód posledního odkazu běhu (sdílet i soubor výkres export pdf odkaz) vlastním kodérem jako soubor SVG; výkres export pdf odkaz vypíše i přímý odkaz PDF: … (otevře PDF rovnou), odkaz ověřit ho otevře anonymně jako příjemce"),
   },
   {
     cmd: "výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]",

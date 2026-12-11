@@ -12,6 +12,20 @@ před prvním prvkem	vor dem ersten Element
 Pád jádra při stavbě {0} ({1}, revize {2}, po {3} s, poslední průběh před {4} s): {5}	Absturz des Kerns beim Aufbau {0} ({1}, Revision {2}, nach {3} s, letzter Fortschritt vor {4} s): {5}
 revize modelu, nad kterou výpočet běží · čas od posledního hlášení průběhu	Modellrevision, auf der die Berechnung läuft · Zeit seit der letzten Fortschrittsmeldung
 bez průběhu {0} s	kein Fortschritt seit {0} s
+ – úplné PDF	 – vollständiges PDF
+ – úplné PDF, přímý odkaz ho otevře rovnou	 – vollständiges PDF, der Direktlink öffnet es sofort
+odkaz na soubor se otevře anonymně: {0} ({1} B, {2}, SHA-256 souhlasí, platí do {3}){4}	der Dateilink öffnet sich anonym: {0} ({1} B, {2}, SHA-256 stimmt, gültig bis {3}){4}
+odkaz qr: odkaz má {0} znaků – do QR kódu se nevejde (nejvýš 2 331); použijte krátký odkaz „sdílet úložiště“	link qr: der Link hat {0} Zeichen – passt nicht in einen QR-Code (höchstens 2.331); verwenden Sie einen Kurzlink „freigeben speicher“
+odkaz qr: zatím žádný odkaz – nejdřív „sdílet“ nebo „výkres export pdf odkaz“	link qr: noch kein Link – zuerst „freigeben“ oder „zeichnung export pdf link“
+Platnost odkazu vypršela.	Der Link ist abgelaufen.
+QR kód posledního odkazu běhu (sdílet i soubor výkres export pdf odkaz) vlastním kodérem jako soubor SVG; výkres export pdf odkaz vypíše i přímý odkaz PDF: … (otevře PDF rovnou), odkaz ověřit ho otevře anonymně jako příjemce	QR-Code des letzten Links des Laufs (freigeben oder Datei aus zeichnung export pdf link) mit dem eigenen Kodierer als SVG-Datei; zeichnung export pdf link gibt auch den Direktlink PDF: … aus (öffnet das PDF sofort), link prüfen öffnet ihn anonym als Empfänger
+Soubor „{0}“ není úplné PDF (chybí hlavička %PDF- nebo konec %%EOF).	Datei „{0}“ ist kein vollständiges PDF (Kopf %PDF- oder Ende %%EOF fehlt).
+Soubor nejde dešifrovat nebo je poškozený: {0}	Die Datei lässt sich nicht entschlüsseln oder ist beschädigt: {0}
+Soubor v úložišti není (smazán nebo vypršel).	Die Datei ist nicht im Speicher (gelöscht oder abgelaufen).
+Text není odkaz na soubor Mnástrojárna CAD (čeká se …/cad/soubor/index.html#f=<id>.<klíč>).	Der Text ist kein Mnástrojárna-CAD-Dateilink (erwartet …/cad/soubor/index.html#f=<id>.<Schlüssel>).
+Úložiště odkazu neodpovídá: {0}	Der Linkspeicher antwortet nicht: {0}
+Úložiště odkazu odpovědělo chybou HTTP {0}.	Der Linkspeicher antwortete mit HTTP-Fehler {0}.
+verze {0}, {1}×{1} modulů	Version {0}, {1}×{1} Module
 #!dynamic – kód solid.invalid a jeho rada (src/cad/engine/codes.ts, code-advice.ts; vlna 25 kolo 2 fix, A03)
 konečné těleso dílu „{0}“ je neplatné (valid=0, kontrola {1}) – výsledek nelze předat; oprav vadný prvek ve stromu nebo se vrať k platné revizi	der Endkörper des Teils „{0}“ ist ungültig (valid=0, Prüfung {1}) – das Ergebnis kann nicht übergeben werden; das fehlerhafte Feature im Baum korrigieren oder zu einer gültigen Revision zurückkehren
 těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	der Teilkörper ist ungültig: status zeigt das fehlerhafte Feature, im Baum korrigieren (Feature bearbeiten …) oder eine gültige Revision wiederherstellen (rückgängig); sonst nicht mit einem anderen Werkzeug umgehen: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und in MNCAD weiterarbeiten

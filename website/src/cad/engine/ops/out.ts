@@ -34,6 +34,8 @@ import { shareContent, shareContentText, shareLinkKv, verifyKv, type ShareConten
 import { modelId, sameModel } from "../../doc-outputs";
 import { issueArgs, sameSheetFinding, sheetIssueText, sheetLabel, sheetWarningCode } from "../sheet-eval";
 import { staleCopies, staleCopyText } from "../../asm-refresh";
+import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-verify";
+import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -87,9 +89,13 @@ async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string,
       const r = await shareFile(f, hs ? { store: hs.store } : {});
       const exp = new Date(r.exp);
       e.console(sym(tr("✓ {0}: {1} · {2} · {3} – v úložišti, odkaz ke stažení platí do {4}", what, f.name, fmtBytes(f.data.length), label, exp.toLocaleDateString(cadLocale(), { day: "numeric", month: "numeric", year: "numeric" }))), `URL: ${r.url}`);
+      // vlna 25 A09: přímý odkaz na PDF (stránka ho po dešifrování rovnou otevře) a cíl pro `odkaz qr`
+      const pdf = f.mime === "application/pdf";
+      if (pdf) e.console(`PDF: ${directFileUrl(r.url)}`);
+      rememberQrTarget({ url: pdf ? directFileUrl(r.url) : r.url, name: f.name.replace(/\.[^.]+$/, ""), kind: "file", mime: f.mime });
       done(okText(what, f.name, f.data.length, label));
       const sha256 = await sha256Hex(f.data);
-      ctx.report.measure(ctx.line, "file", `name=${quote(f.name)} format=${f.format} bytes=${f.data.length} sha256=${sha256} url=${r.url} exp=${exp.toISOString().slice(0, 10)}`, { doc, data: { name: f.name, mime: f.mime, bytes: f.data.length, sha256, url: r.url, exp: r.exp } });
+      ctx.report.measure(ctx.line, "file", `name=${quote(f.name)} format=${f.format} bytes=${f.data.length} sha256=${sha256} url=${r.url}${pdf ? ` pdf=${directFileUrl(r.url)}` : ""} exp=${exp.toISOString().slice(0, 10)}`, { doc, data: { name: f.name, mime: f.mime, bytes: f.data.length, sha256, url: r.url, exp: r.exp, ...(pdf ? { pdf: directFileUrl(r.url) } : {}) } });
       return { name: f.name, format: f.format, bytes: f.data.length, sha256, doc, url: r.url };
     } catch (err) {
       if (!(err instanceof FileStoreError)) throw err;
@@ -581,6 +587,7 @@ function reportLink(ctx: OpCtx, l: LastLink): void {
 
 async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" }>): Promise<void> {
   if (cmd.verify) return verifyLinkCmd(ctx, e, cmd.verify);
+  if (cmd.act === "qr") return qrLinkCmd(ctx, e, (f, what, label) => deliver(ctx, e, f, what, label, "file")); // vlna 25 A09
   const l = lastShareLink();
   if (!l) throw new Error(tr("zatím žádný sdílený odkaz – vytvořte ho příkazem „sdílet“"));
   if (cmd.act) return linkActCmd(ctx, e, l, cmd.act);
@@ -678,6 +685,7 @@ async function staleLinkText(ctx: OpCtx, l: Pick<LastLink, "snap" | "name">, o: 
 async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: string }): Promise<void> {
   const url = v.url ?? lastShareLink()?.url;
   if (!url) throw new Error(tr("odkaz ověřit: chybí odkaz – zadejte odkaz nebo kód (odkaz ověřit https://…/s#KÓD), nebo nejdřív „sdílet“"));
+  if (isFileLink(url)) return verifyFileLinkCmd(ctx, e, url); // vlna 25 A09: odkaz na soubor (PDF) jako příjemce
   const { verifyShareLink } = await import("../../share-verify");
   const r = await verifyShareLink(url, v.password ? { password: v.password } : {});
   const doc = r.ok ? r.content.doc : undefined;
