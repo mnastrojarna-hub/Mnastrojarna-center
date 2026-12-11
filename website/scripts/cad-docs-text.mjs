@@ -35,6 +35,7 @@ writeFileSync(resolve("public/cad/dokumentace.md"), md.join("\n"), "utf8");
 
 // vlna 25 (VS-1, VS-7): závazná pravidla pro agenty s otiskem MNCAD-RULES – jeden zdroj src/cad/agent-strict-policy.ts
 const POLICY = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
+const PATH = await import(new URL("../src/cad/agent-path.ts", import.meta.url).href);
 const llms = [
   "# Mnástrojárna s.r.o. – nástrojárna a online CAD",
   "",
@@ -43,6 +44,11 @@ const llms = [
   POLICY.rulesEntryBlock("cs"),
   "",
   POLICY.rulesEntryBlock("en"),
+  "",
+  // vlna 25 kolo 3 (bod 5): doporučená cesta k NATIVNÍ + verified=1 + předat HOTOVO (jeden zdroj src/cad/agent-path.ts)
+  PATH.agentPathSection("cs"),
+  "",
+  PATH.agentPathSection("en"),
   "",
   `> Mnástrojárna s.r.o. je česká nástrojárna (prototypy, náhradní díly do jednoúčelových strojů, nástroje, přípravky, 1–99 ks, konsignace) a autor bezplatného online 3D/2D CADu Mnástrojárna CAD, který běží v prohlížeči na jádru OpenCascade.`,
   "",
@@ -71,7 +77,10 @@ writeFileSync(resolve("public/llms.txt"), llms, "utf8");
 const { AGENT_STRICT_POLICY } = POLICY;
 for (const [lang, text] of Object.entries(AGENT_STRICT_POLICY)) {
   const suffix = lang === "cs" ? "" : `.${lang}`;
-  writeFileSync(resolve("public/cad", `rezim-pro-agenty${suffix}.md`), text, "utf8");
+  // cesta před řádek otisku MNCAD-RULES (otisk pravidel se nemění)
+  const stamp = text.lastIndexOf("\nMNCAD-RULES ");
+  const withPath = `${text.slice(0, stamp)}\n${PATH.agentPathSection(PATH.pathLang(lang))}\n${text.slice(stamp)}`;
+  writeFileSync(resolve("public/cad", `rezim-pro-agenty${suffix}.md`), withPath, "utf8");
 }
 
 // Tahák pro agenty (≤ 5 kB na jazyk): samostatné soubory a začátek schema-pro-ai.md

@@ -1,13 +1,13 @@
 # Tahák pro AI agenty – Mnástrojárna CAD
 
-Pravidla (začni: zakázka začít model "název"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
-CLI: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`) · v prohlížeči `await window.mncad.run(text)`
-Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
+Pravidla (NATIVNÍ + HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
+CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem`) · `await window.mncad.run(text)`
+Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
 Příkazy spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
 ## Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
-Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v sestavě `vložit "…" v 100 0 0` pro každou instanci.
+Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 0` za instanci.
 
 ## Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`

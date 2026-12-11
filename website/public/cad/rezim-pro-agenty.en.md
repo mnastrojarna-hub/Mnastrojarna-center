@@ -50,4 +50,47 @@ Start the job with `job start model|drawing|assembly|redraw "name"` (CLI `mncad 
 
 Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility. First choice: the MCP server `npx -y mncad mcp` (rules in its instructions, state header J / P in every tool answer) and the MNCAD agent kit `npx -y mncad kit claude` (Codex `npx -y mncad kit codex`; guide https://www.mnastrojarna.cz/cad/agent-kit/README.md): during a job its hook denies Python, other CAD tools and hand-written CAD files and reports every denial.
 
+## Recommended path: NATIVE + verified=1 + deliver DONE
+
+Do all the work with MNCAD commands inside a job: the job first, `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
+
+Console (Ctrl+Shift+K) or `await window.mncad.run(text)` – one script:
+
+```mncad
+job start model "Plate"
+box 80 50 10
+hole 8 through at 20 20
+drawing from model
+deliver
+```
+
+CLI – scripts and commands (keep the same output folder, later runs via `--resume`):
+
+```mncad-file a.txt
+box 80 50 10
+```
+
+```mncad-file b.txt
+hole 8 through at 20 20
+drawing from model
+deliver
+```
+
+```mncad-cli
+mncad start model "Plate" --out mncad-out
+mncad run a.txt --open mncad-out/Plate.mncad --out mncad-out
+mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
+```
+
+MCP (`npx -y mncad mcp`) – tool and arguments:
+
+```mncad-mcp
+start {"kind":"model","title":"Plate"}
+run {"script":"box 80 50 10"}
+run {"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}
+export {"formats":"auto"}
+```
+
+Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.
+
 MNCAD-RULES 14ed370c

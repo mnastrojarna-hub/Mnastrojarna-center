@@ -8,6 +8,92 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 MNCAD RULES: 1) What you start in MNCAD you finish in MNCAD – never another CAD, Python, external kernel, drawing generator, external QR or hand-written files. 2) When MNCAD fails: save the last valid revision, mark BLOCKED, report it (mncad report) and continue only in MNCAD. 3) Report every bug and obstacle, anonymised. 4) R23: missing dimension → ask or mark it “?”, never a hidden guess. 5) R24: MNCAD verifies with its protocol; never write “please check it” or claim anything the protocol does not prove.
 Full rules: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · Start: job start model "name" · MNCAD-RULES 14ed370c
 
+## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
+
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+
+Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text)` – jeden skript:
+
+```mncad
+zakázka začít model "Deska"
+kvádr 80 50 10
+díra 8 skrz v 20 20
+výkres z modelu
+předat
+```
+
+CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):
+
+```mncad-file a.txt
+kvádr 80 50 10
+```
+
+```mncad-file b.txt
+díra 8 skrz v 20 20
+výkres z modelu
+předat
+```
+
+```mncad-cli
+mncad start model "Deska" --out mncad-out
+mncad run a.txt --open mncad-out/Deska.mncad --out mncad-out
+mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
+```
+
+MCP (`npx -y mncad mcp`) – nástroj a argumenty:
+
+```mncad-mcp
+start {"kind":"model","title":"Deska"}
+run {"script":"kvádr 80 50 10"}
+run {"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}
+export {"formats":"auto"}
+```
+
+Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.
+
+## Recommended path: NATIVE + verified=1 + deliver DONE
+
+Do all the work with MNCAD commands inside a job: the job first, `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
+
+Console (Ctrl+Shift+K) or `await window.mncad.run(text)` – one script:
+
+```mncad
+job start model "Plate"
+box 80 50 10
+hole 8 through at 20 20
+drawing from model
+deliver
+```
+
+CLI – scripts and commands (keep the same output folder, later runs via `--resume`):
+
+```mncad-file a.txt
+box 80 50 10
+```
+
+```mncad-file b.txt
+hole 8 through at 20 20
+drawing from model
+deliver
+```
+
+```mncad-cli
+mncad start model "Plate" --out mncad-out
+mncad run a.txt --open mncad-out/Plate.mncad --out mncad-out
+mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
+```
+
+MCP (`npx -y mncad mcp`) – tool and arguments:
+
+```mncad-mcp
+start {"kind":"model","title":"Plate"}
+run {"script":"box 80 50 10"}
+run {"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}
+export {"formats":"auto"}
+```
+
+Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.
+
 > Mnástrojárna s.r.o. je česká nástrojárna (prototypy, náhradní díly do jednoúčelových strojů, nástroje, přípravky, 1–99 ks, konsignace) a autor bezplatného online 3D/2D CADu Mnástrojárna CAD, který běží v prohlížeči na jádru OpenCascade.
 
 ## Mnástrojárna CAD

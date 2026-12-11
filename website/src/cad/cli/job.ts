@@ -568,7 +568,8 @@ export function agentExamples(): { src: string; text: string }[] {
   AGENT_COMMANDS.forEach((c, i) => {
     for (const part of c.cmd.split(" · ")) if (part.trim()) out.push({ src: `AGENT_COMMANDS[${i}]`, text: part.trim() });
   });
-  const re = /```[^\n]*\n([\s\S]*?)```/g;
+  // bloky `mncad-cli` / `mncad-mcp` / `mncad-file` (cad/agent-path.ts) nejsou příkazy MNCADu – provádí je test dokumentace
+  const re = /```(?!mncad-)[^\n]*\n([\s\S]*?)```/g;
   let m: RegExpExecArray | null;
   let n = 0;
   while ((m = re.exec(AGENT_GUIDE))) {

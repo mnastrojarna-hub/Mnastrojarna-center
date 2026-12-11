@@ -9460,6 +9460,7 @@ export const EN: Record<string, string> = {
  "přehrání deníku hlásí ✗: {0}": "journal replay reports ✗: {0}",
  "přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)": "journal replay did not create document “{0}” – part of the model was made outside the journal (GUI, file, other document)",
  "přehrání pohybu": "motion playback",
+ "přehrání: prvků ve stromu {0} × {1} – část historie vznikla mimo deník zakázky": "replay: features in the tree {0} × {1} – part of the history was created outside the job journal",
  "přehrání: těleso {0} × {1}": "replay: solid {0} × {1}",
  "přehraný model nemá list výkresu – výstup {0} z tohoto deníku nevznikl": "the replayed model has no drawing sheet – output {0} did not come from this journal",
  "Přehrát": "Play",
