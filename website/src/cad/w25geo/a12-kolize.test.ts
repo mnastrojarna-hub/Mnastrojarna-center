@@ -17,7 +17,7 @@ import { clearInterferenceCache, setPairVolumeHook } from "../asm-kernel";
 import { buildShape } from "../build";
 import { classifyClashes } from "../clash-class";
 import { groupClashes, groupText } from "../clash-report";
-import { makeKernelClient, type KernelApi } from "../kernel-client";
+import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { clearPairGapCache } from "../pair-gap";
 import { buildPairMesh } from "../pair-mesh";
 import { meshOverlap, overlapStats } from "../pair-overlap";
@@ -26,7 +26,7 @@ import { hubBladeDoc, hubProfile } from "./hub-blade-synth";
 import { toolInsideRevolved } from "./independent-volume";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
-let kernel: KernelApi;
+let kernel: KernelClient;
 
 beforeAll(async () => {
   setLang("cs");
