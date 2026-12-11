@@ -48,6 +48,6 @@ Start the job with `job start model|drawing|assembly|redraw "name"` (CLI `mncad 
 
 ## Host instructions
 
-Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility.
+Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility. First choice: the MCP server `npx -y mncad mcp` (rules in its instructions, state header J / P in every tool answer) and the MNCAD agent kit `npx -y mncad kit claude` (Codex `npx -y mncad kit codex`; guide https://www.mnastrojarna.cz/cad/agent-kit/README.md): during a job its hook denies Python, other CAD tools and hand-written CAD files and reports every denial.
 
-MNCAD-RULES 2100ecc5
+MNCAD-RULES 14ed370c
