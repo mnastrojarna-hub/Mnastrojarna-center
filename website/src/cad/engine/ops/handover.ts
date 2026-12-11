@@ -1,0 +1,359 @@
+/**
+ * Přesnost a předání (vlna 25, kap. 4c.3–4c.5 a 4d plánu; R23, R24, A11, A21, A22) – jedna obsluha pro konzoli, CLI,
+ * HTTP, `window.mncad.run`, MCP i řádek JSON {"cmd": …}:
+ *
+ *  - `kóta aN odhad|doplní zákazník|odvozeno|zadal uživatel|změna|zrušit|zdroj`, `kóty zdroje` – zdroj každé kóty (cad/dim-source.ts);
+ *  - `překreslit "předloha"` / `vymodelovat podle "předloha"` – zakázka, předloha, soupis; po vymodelování kontrolní
+ *    výkres a protokol 1 : 1 (R12) s rozdílem proti minulému protokolu a radou opravy přes strom (`upravit "prvek" …`);
+ *  - `výkres z modelu` – list s pohledy, řezem, osami, Chytrými kótami s obecnými tolerancemi a vazbou na revizi modelu (A11);
+ *  - `předat ["zpráva"]` – protokol tří shod (model = výkres = originál), zdroje kót, otevřené body a stav HOTOVO /
+ *    K POTVRZENÍ / BLOKOVÁNO; zpráva se zakázanou frází („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗.
+ *
+ * Složené příkazy spouští stávající příkazy (předloha, výkres, zakázka) jako podpříkazy na svém řádku – žádná druhá kopie
+ * jejich logiky (stejně jako `přepočítat vše` v engine/outputs-ops.ts).
+ */
+import { activeJob } from "../../job";
+import { tr } from "../../i18n";
+import type { CadDoc, DrawingAnnotation, DrawingDoc } from "../../types";
+import { CodedError } from "../codes";
+import { kv } from "../kv";
+import { runOf } from "../run-doc";
+import { verdictsOf } from "../agent-state";
+import { runEngineOp } from "./registry";
+import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
+import type { HandoverCmd } from "../../handover-parse";
+import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, forbiddenPhrases, handoverState, isDimAnn, markQ, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
+
+const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
+
+/** podpříkaz (stávající textový příkaz) na řádku tohoto příkazu; vrací záznamy, které zapsal */
+async function sub(ctx: OpCtx, text: string): Promise<{ ok: boolean; codes: string[]; texts: string[]; errors: string[] }> {
+  const { parseAgentText } = await import("../../agent");
+  const prog = parseAgentText(text);
+  if (prog.errors.length) throw new Error(prog.errors.map((e) => e.message).join("; "));
+  const line = ctx.line;
+  const kind = ctx.kind;
+  const from = ctx.report.entries.length;
+  let ok = true;
+  try {
+    for (const op of prog.ops) await runEngineOp({ ...op, line } as typeof op, ctx);
+  } catch (e) {
+    ok = false;
+    coded(ctx, "op.failed", { args: [`${text}: ${e instanceof Error ? e.message : String(e)}`] });
+  } finally {
+    ctx.line = line;
+    ctx.kind = kind;
+  }
+  const fresh = ctx.report.entries.slice(from);
+  const bad = fresh.filter((e) => e.level === "error" || e.level === "warn");
+  return { ok: ok && !fresh.some((e) => e.level === "error"), codes: bad.map((e) => e.code ?? e.level), texts: fresh.map((e) => e.text), errors: fresh.filter((e) => e.level === "error").map((e) => e.text) };
+}
+
+/** první číslo za Ø v popisu díry („6× Ø10 skrz“ → 10) */
+const calloutValue = (a: Extract<DrawingAnnotation, { type: "callout" }>): number | undefined => {
+  const m = /Ø\s*(\d+(?:[.,]\d+)?)/.exec((a.lines[0] ?? "").replace(/\?/g, ""));
+  return m ? Number(m[1].replace(",", ".")) : undefined;
+};
+
+/** listy dokumentu s hodnotami kót z geometrie (jádro hostitele); Chytré kóty se sloučí do poznámek jako `výkres stav` */
+async function sheetsOf(ctx: OpCtx, only?: number): Promise<{ doc: CadDoc; sheets: SheetDims[]; detached: string[] }> {
+  const r = runOf(ctx);
+  let doc = r.doc;
+  const [{ sheetMeta, sheetOptions, mergeSmart }, { dimValue, annLabel }, { modelId }, { controlSheetOf }] = await Promise.all([import("../../drawing-agent"), import("../../drawing-marks"), import("../../doc-outputs"), import("../../reference/print")]);
+  const sheets: SheetDims[] = [];
+  const detached: string[] = [];
+  const list = doc.drawings ?? [];
+  const ctl = controlSheetOf(doc)?.id;
+  const mid = doc.kind !== "draft" ? modelId(doc) : null;
+  for (let i = 0; i < list.length; i++) {
+    if (only !== undefined && i !== only) continue;
+    let s: DrawingDoc = list[i];
+    const o = sheetOptions(s);
+    const res = (await ctx.host.kernel.drawing(doc, sheetMeta(doc, s, i) as never, o as never)) as unknown as import("../../drawing").DrawingResult & { smart?: unknown };
+    const off = !!(mid && s.basis && s.basis.sig !== mid.sig);
+    // list ze starší revize modelu se jen čte (VAZBA ODPOJENA) – Chytré kóty do něj zapíše až `výkres přepočítat`
+    if (!off && o.dimensions === "smart" && res.smart) {
+      const m = mergeSmart(s.annotations, o, res.smart as never);
+      if (m) {
+        s = { ...s, options: { ...o, smartGen: m.gen } as unknown as Record<string, unknown>, annotations: m.annotations };
+        const drawings = [...(doc.drawings ?? [])];
+        drawings[i] = s;
+        doc = { ...doc, drawings };
+      }
+    }
+    if (off && s.basis && mid) detached.push(tr("list „{0}“: VAZBA NA MODEL ODPOJENA – list je z revize {1}, model je {2}; výkres přepočítat", s.name, s.basis.rev, mid.rev));
+    const views = res.views;
+    sheets.push({
+      id: s.id,
+      name: s.name,
+      anns: s.annotations,
+      control: s.id === ctl,
+      value: (a) => (a.type === "dim" ? dimValue(views, a) : a.type === "callout" ? calloutValue(a) : undefined),
+      label: (a) => annLabel(views, a, res),
+    });
+  }
+  if (doc !== r.doc) {
+    r.doc = doc;
+    r.changed = true;
+  }
+  return { doc, sheets, detached };
+}
+
+/* ───────────────────────── kóta aN … ───────────────────────── */
+
+async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>["cmd"]): Promise<void> {
+  const r = runOf(ctx);
+  if (!r.doc.drawings?.length) throw new Error(tr("dokument nemá výkres – kóty mají zdroj až na listu (výkres z modelu, překreslit \"předloha\")"));
+  const { activeSheetIndex, splitSuffix } = await import("../../drawing-agent");
+  const { onPlace } = await import("../../reference/protocol");
+  if (cmd.op === "show" && !cmd.ann) {
+    const { doc, sheets } = await sheetsOf(ctx);
+    const rows = dimRows(doc, sheets, onPlace);
+    const multi = sheets.length > 1;
+    const n = (f: (x: DimRow) => boolean) => rows.filter(f).length;
+    sayKv(ctx, kv([["dims", rows.length], ["orig", n((x) => x.src === "orig")], ["model", n((x) => x.src === "model")], ["estimate", n((x) => x.status === "estimate")], ["customer", n((x) => x.status === "customer")], ["change", n((x) => x.status === "change")], ["unjustified", n((x) => x.status === "unjustified" || x.status === "unmarked")]]),
+      tr("Zdroje kót ({0}): originál {1} · model {2} · odvozeno {3} · zadal uživatel {4} · odhad {5} · doplní zákazník {6} · záměrná změna {7} · NEZDŮVODNĚNÉ {8}", rows.length, n((x) => x.src === "orig"), n((x) => x.src === "model"), n((x) => x.src === "derived"), n((x) => x.src === "user"), n((x) => x.status === "estimate"), n((x) => x.status === "customer"), n((x) => x.status === "change"), n((x) => x.status === "unjustified" || x.status === "unmarked")),
+      ...rows.map((x) => dimRowLine(x, multi)));
+    reportUnjustified(ctx, rows);
+    return;
+  }
+  const annId = cmd.ann as string;
+  const idx = activeSheetIndex(r.doc);
+  const { doc, sheets } = await sheetsOf(ctx, idx);
+  const sh = sheets[0];
+  const i = Number(annId.slice(1)) - 1;
+  const a = sh.anns[i];
+  if (!a || !isDimAnn(a)) throw new Error(tr("{0} na listu „{1}“ není kóta ani popis – id kót vypíše výkres stav (a1…a{2})", annId, sh.name, sh.anns.length));
+  const key = dimKey(sh.id, a);
+  if (cmd.op === "show") {
+    const row = dimRows(doc, [sh], onPlace).find((x) => x.key === key)!;
+    sayKv(ctx, kv([["dim", cmd.ann], ["src", row.src ?? "none"], ["status", row.status]]), dimRowLine(row, false).trim());
+    return;
+  }
+  const value = sh.value(a);
+  const label = sh.label(a).replace(/\?/g, "");
+  const now = new Date(ctx.host.now ? ctx.host.now() : Date.now()).toISOString();
+  let entry: DimSrcEntry | null = null;
+  if (cmd.op === "set") {
+    if (cmd.src === "estimate" && !consentOk(cmd.note)) throw new CodedError("dim.estimate-consent", [cmd.ann, label]);
+    if (cmd.src === "change") {
+      if (value === undefined || Math.abs(value - cmd.to!) > 0.005 + 1e-9) {
+        const hint = value !== undefined ? featureFix(doc, value, cmd.to!, /Ø/.test(label)) : null;
+        throw new CodedError("dim.change-mismatch", [cmd.ann, fmt(cmd.to!), value === undefined ? "—" : fmt(value), hint ?? tr("upravit \"prvek\" parametr=hodnota")]);
+      }
+    }
+    entry = { src: cmd.src, note: cmd.note, label: cmd.src === "estimate" || cmd.src === "customer" ? qLabel(label) : label, at: now, ...(value !== undefined ? { value } : {}), ...(cmd.from !== undefined ? { from: cmd.from, to: cmd.to } : {}) };
+  }
+  const q = entry?.src === "estimate" || entry?.src === "customer";
+  const marked = markQ(a, q, splitSuffix);
+  const drawings = [...(doc.drawings ?? [])];
+  const sidx = drawings.findIndex((s) => s.id === sh.id);
+  drawings[sidx] = { ...drawings[sidx], annotations: drawings[sidx].annotations.map((x) => (x.id === a.id ? marked : x)) };
+  r.doc = withDimSource({ ...doc, drawings }, key, entry);
+  r.changed = true;
+  const pend = Object.values(dimSourcesOf(r.doc).entries).filter((e) => e.src === "estimate" || e.src === "customer").length;
+  const what = !entry
+    ? tr("✓ {0} {1}: zapsaný zdroj zrušen – zdroj se určí z předlohy / modelu (kóty zdroje)", cmd.ann, label)
+    : entry.src === "estimate"
+      ? tr("✓ {0} {1} – odhad se souhlasem „{2}“; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ, nikdy HOTOVO (R23)", cmd.ann, entry.label!, entry.note)
+      : entry.src === "customer"
+        ? tr("✓ {0} {1} – rozměr dodá zákazník; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ (R23)", cmd.ann, entry.label!)
+        : entry.src === "change"
+          ? tr("✓ {0} {1} – ZÁMĚRNÁ ZMĚNA {2} → {3} ({4})", cmd.ann, label, fmt(entry.from!), fmt(entry.to!), entry.note)
+          : tr("✓ {0} {1} – zdroj: {2} ({3})", cmd.ann, label, entry.src === "derived" ? tr("odvozeno") : tr("zadal uživatel"), entry.note);
+  sayKv(ctx, kv([["dim", cmd.ann], ["src", entry?.src ?? "none"], ["pending", pend]]), what);
+}
+
+/** ⚠ za každou NEZDŮVODNĚNOU kótu (nejvýš 6 řádků, zbytek počtem) */
+function reportUnjustified(ctx: OpCtx, rows: readonly DimRow[]): void {
+  const bad = rows.filter((x) => x.status === "unjustified" || x.status === "unmarked");
+  for (const x of bad.slice(0, 6)) coded(ctx, "dim.unjustified", { args: [`${x.ann} ${x.label}`, x.status === "unmarked" ? tr("kóta k potvrzení bez „?“ na výkresu – kóta {0} odhad / doplní zákazník ji označí znovu", x.ann) : (x.note ?? "")] });
+  if (bad.length > 6) coded(ctx, "dim.unjustified", { args: [tr("a další {0}", bad.length - 6), tr("kóty zdroje")] });
+}
+
+/* ───────────────────────── překreslit / vymodelovat podle ───────────────────────── */
+
+const baseName = (f: string) => f.replace(/^.*[\\/]/, "").replace(/\.[^.]+$/, "");
+
+/** rada pro neshodu, která není kóta: razítko, materiál, kusovník – příkazem výkresu, ne kreslením */
+function nonDimFix(row: { kind: string; value: string }): string | null {
+  const v = row.value.replace(/"/g, "'");
+  if (row.kind === "title") return tr("výkres razítko … =\"{0}\" (pole razítka podle předlohy)", v);
+  if (row.kind === "bom") return tr("materiál a název dílu podle předlohy (materiál …, výkres razítko název=\"…\"), kusovník se přepočítá");
+  return null;
+}
+
+async function redraw(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "redraw" }>): Promise<void> {
+  const r = runOf(ctx);
+  const head = cmd.drawing ? "překreslit" : "vymodelovat podle";
+  if (!activeJob(r.doc)) await sub(ctx, `zakázka začít ${cmd.drawing ? "překreslení" : "model"} "${baseName(cmd.file).replace(/"/g, "")}"`);
+  if (runOf(ctx).doc.reference?.name !== cmd.file) {
+    await sub(ctx, `předloha "${cmd.file}"`);
+    // rozpor uvnitř předlohy (kusovník × razítko) hlásí načtení jako ✗, ale předloha je připojená – rozhoduje, zda je v dokumentu
+    if (!runOf(ctx).doc.reference) throw new Error(tr("{0}: předlohu „{1}“ se nepodařilo načíst – připojte soubor (konzole → Připojit soubor…, CLI --files) a zopakujte {0} \"{1}\"", head, cmd.file));
+  }
+  if (!runOf(ctx).doc.refList?.items?.length) await sub(ctx, "předloha soupis");
+  const doc = runOf(ctx).doc;
+  const items = doc.refList?.items ?? [];
+  const dims = items.filter((x) => x.kind === "dim");
+  if (!doc.features.length) {
+    sayKv(ctx, kv([["step", "model"], ["items", items.length], ["dims", dims.length]]),
+      tr("{0} „{1}“ – krok 1/3 hotov: předloha načtena, soupis {2} položek (kót {3}).", head, cmd.file, items.length, dims.length),
+      tr("Další krok: vymodeluj díl nativními prvky MNCADu podle kót soupisu: {0}", dims.slice(0, 24).map((x) => `${x.id} ${x.value}`).join(" · ") + (dims.length > 24 ? " …" : "")),
+      tr("Rozměr, který předloha nemá: zeptej se uživatele (R23) – odhad jen se souhlasem (kóta aN odhad \"souhlas: kdo, kdy\"), nebo kóta aN doplní zákazník; nikdy skrytý odhad."),
+      tr("Pak znovu: {0} \"{1}\" – MNCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.", head, cmd.file));
+    return;
+  }
+  const prev = doc.refList?.protocol;
+  if (cmd.drawing) {
+    await sub(ctx, "předloha kontrolní výkres");
+    await sub(ctx, "předloha protokol");
+  } else await sub(ctx, "předloha kontrola kót");
+  const now = runOf(ctx).doc.refList?.protocol;
+  const lines: string[] = [];
+  if (cmd.drawing && now) {
+    // kap. 4c.5: co se od minulého protokolu změnilo (oprava, která rozbije jinou kótu, je hned vidět)
+    if (prev) {
+      const old = new Map(prev.rows.map((x) => [x.id, x.status]));
+      const changed = now.rows.filter((x) => old.has(x.id) && old.get(x.id) !== x.status);
+      lines.push(changed.length ? tr("Změna proti minulému protokolu ({0}): {1}", changed.length, changed.map((x) => `${x.id} ${x.value}: ${old.get(x.id)} → ${x.status}`).join(" · ")) : tr("Změna proti minulému protokolu: žádná"));
+    }
+    for (const row of now.rows.filter((x) => x.status === "mismatch").slice(0, 8)) {
+      const want = parseFloat(String(row.value).replace(/^[^0-9-]*/, "").replace(",", "."));
+      const have = parseFloat(String(row.actual ?? "").replace(/^[^0-9-]*/, "").replace(",", "."));
+      const fix = row.kind !== "dim" ? nonDimFix(row) : Number.isFinite(want) && Number.isFinite(have) ? featureFix(runOf(ctx).doc, have, want, /Ø/.test(row.value)) : null;
+      lines.push(row.kind === "dim"
+        ? tr("  oprava {0} ({1} ≠ {2}): {3} – uprav prvek ve stromu, nekresli znovu; pak {4} \"{5}\"", row.id, row.actual ?? "—", row.value, fix ?? tr("upravit \"prvek\" parametr=hodnota"), head, cmd.file)
+        : tr("  oprava {0} ({1} ≠ {2}): {3}; pak {4} \"{5}\"", row.id, row.actual ?? "—", row.value, fix ?? tr("údaj převezmi z předlohy na výrobní list"), head, cmd.file));
+    }
+  }
+  sayKv(ctx, kv([["step", cmd.drawing ? "protocol" : "dims"], ["match", now?.counts.match ?? 0], ["mismatch", now?.counts.mismatch ?? 0], ["missing", now?.counts.missing ?? 0]]),
+    tr("{0} „{1}“ – {2}", head, cmd.file, cmd.drawing ? tr("kontrolní výkres a protokol 1 : 1 hotovy (viz výše)") : tr("kontrola kót modelu proti předloze hotova (viz výše)")), ...lines,
+    tr("Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MNCADu (R24)."));
+}
+
+/* ───────────────────────── výkres z modelu (A11) ───────────────────────── */
+
+async function fromModel(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "fromModel" }>): Promise<void> {
+  const r = runOf(ctx);
+  if (r.doc.kind === "draft" || r.doc.kind === "assembly") throw new Error(tr("výkres z modelu: jen díl – sestava má vlastní list (výkres A3 …, výkres kusovník ano)"));
+  if (!r.doc.features.length) throw new Error(tr("výkres z modelu: model je prázdný – nejdřív vymodelujte díl"));
+  // kontrolní výkres předlohy (R12) je příloha protokolu – výrobní list z modelu vzniká vedle něj, nikdy přes něj
+  const [{ activeSheet, activeSheetIndex }, { isControlSheet }] = await Promise.all([import("../../drawing-agent"), import("../../reference/print")]);
+  const d0 = r.doc;
+  if (d0.drawings?.length && isControlSheet(d0, d0.drawings[activeSheetIndex(d0)])) {
+    const other = d0.drawings.find((s) => !isControlSheet(d0, s));
+    if (other) activeSheet.set(other.id);
+    else if (!(await sub(ctx, `výkres nový "${tr("Výrobní výkres").replace(/"/g, "")}"`)).ok) throw new Error(tr("výkres z modelu: nový výrobní výkres se nepodařilo založit"));
+  }
+  const rot = r.doc.features.some((f) => f.type === "cylinder" || f.type === "revolve" || f.type === "tube");
+  const section = cmd.section ?? rot;
+  const parts = [`výkres ${cmd.sheet ?? "A3"} pohledy přední,horní${rot ? "" : ",levý"}`, section ? "řez XZ" : "řez ne", "osy ano"];
+  const steps = [parts.join(" "), "výkres nepředepsané ISO 2768-mK", "výkres dokótovat", "výkres stav"];
+  for (const s of steps) {
+    const x = await sub(ctx, s);
+    if (!x.ok) throw new Error(tr("výkres z modelu: krok „{0}“ selhal – oprav model nebo zadání podle hlášky výše", s));
+  }
+  const { modelId } = await import("../../doc-outputs");
+  const d = runOf(ctx).doc;
+  const s = d.drawings?.[d.drawings.length - 1];
+  const mid = modelId(d);
+  sayKv(ctx, kv([["sheet", s?.name ?? "-"], ["rev", mid.rev], ["section", section ? 1 : 0]]),
+    tr("✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}", s?.name ?? "—", section ? tr("řez, ") : "", mid.rev),
+    tr("Po změně modelu (upravit \"prvek\" …): výkres přepočítat – kóty, pohledy i PDF dostanou nové hodnoty; list ze starší revize je VAZBA NA MODEL ODPOJENA (předat ho nevydá). Funkční rozměry: funkční … a výkres tolerance aN H7."));
+}
+
+/* ───────────────────────── předat (R24) ───────────────────────── */
+
+async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>): Promise<void> {
+  if (cmd.msg) {
+    const f = forbiddenPhrases(cmd.msg, true);
+    if (f.ask.length) throw new CodedError("handover.forbidden-phrase", [f.ask.join(", ")]);
+  }
+  const r = runOf(ctx);
+  const doc0 = r.doc;
+  const hasSheets = !!doc0.drawings?.length;
+  // R19 / R21: list(y) přečtené zpět a stav výstupu – stejná brána jako export
+  const gateOpen: string[] = [];
+  const gateErrors: string[] = [];
+  if (hasSheets) {
+    const g = await sub(ctx, "výkres ověřit výstup pdf dokument");
+    gateErrors.push(...g.errors);
+    for (const t of g.texts) {
+      const m = /PRACOVNÍ – [^:]*:\s*(.*)$/s.exec(t) ?? /WORKING[^:]*:\s*(.*)$/s.exec(t);
+      if (m) gateOpen.push(...m[1].split(/\s(?=\d+\) )/).map((x) => x.replace(/^\d+\)\s*/, "").trim()).filter(Boolean));
+    }
+    if (g.codes.includes("drawing.output-mismatch")) gateOpen.push(tr("soubor výkresu přečtený zpět neodpovídá listu (R19)"));
+  }
+  const { onPlace } = await import("../../reference/protocol");
+  const { refState } = await import("../../reference/gate");
+  const { docOpenPoints } = await import("../../drawing-openpoints");
+  const { doc, sheets, detached } = hasSheets ? await sheetsOf(ctx) : { doc: runOf(ctx).doc, sheets: [] as SheetDims[], detached: [] as string[] };
+  const rows = dimRows(doc, sheets, onPlace);
+  const ref = refState(doc);
+  const pc = doc.refList?.protocol?.counts;
+  const v = verdictsOf(ctx.report.finish(), doc, activeJob(doc));
+  // platnost tělesa: v půli běhu souhrn dílů ještě není – postaví se teď (stejné jádro jako kontrola)
+  let solid: string = v.solid;
+  if ((doc.kind ?? "part") === "part" && doc.features.length) {
+    const b = await ctx.host.kernel.build(doc).catch(() => null);
+    solid = !b?.metrics ? "invalid" : b.metrics.valid === true ? "valid" : b.metrics.valid === false ? "invalid" : "unchecked";
+  }
+  // chyby počítá jen brána předání (podpříkaz výše), ne dřívější řádky skriptu
+  const errors = gateErrors.length;
+  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc))])];
+  const { state, counts } = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached });
+  if (cmd.msg) {
+    const f = forbiddenPhrases(cmd.msg, state === "hotovo");
+    if (f.claim.length) throw new CodedError("handover.false-claim", [f.claim.join(", "), stateName(state)]);
+  }
+  const job = activeJob(doc);
+  const now = new Date(ctx.host.now ? ctx.host.now() : Date.now()).toISOString();
+  const cur = dimSourcesOf(doc);
+  r.doc = { ...doc, dimSources: { ...cur, handover: { at: now, state, counts, open: open.length + detached.length, ...(job ? { job: job.id } : {}) } } };
+  r.changed = true;
+  const multi = sheets.length > 1;
+  const bad = rows.filter((x) => x.status !== "ok");
+  const L: string[] = [
+    tr("PROTOKOL PŘEDÁNÍ (R24){0} – stav {1}", job ? ` · ${job.id}` : "", stateName(state)),
+    tr("1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}", rows.filter((x) => x.src !== null).length, rows.length, solid),
+    ref.need
+      ? tr("2) výkres = originál (R12): SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3}{4}", pc?.match ?? 0, pc?.mismatch ?? 0, pc?.missing ?? 0, pc?.illegible ?? 0, ref.ok ? "" : tr(" – {0}", ref.why))
+      : tr("2) výkres = originál: bez předlohy – originálem je model (kóty asociativní)"),
+    tr("3) model = originál: {0}", ref.need ? (ref.ok && !counts.mismatch ? tr("plyne z 1) a 2)") : tr("neprokázáno – viz 2)")) : tr("plyne z 1)")),
+    tr("Souhrn: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", counts.match, counts.mismatch, counts.missing, counts.illegible, counts.estimate, counts.change, counts.unjustified),
+    tr("Původ: {0}", v.origin),
+    ...(bad.length ? [tr("Kóty mimo SHODA ({0}):", bad.length), ...bad.slice(0, 20).map((x) => dimRowLine(x, multi))] : []),
+    ...detached.map((x) => `  ${x}`),
+    ...(open.length ? [tr("Otevřené body ({0}):", open.length), ...open.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
+    state === "hotovo"
+      ? tr("Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.")
+      : state === "k-potvrzeni"
+        ? tr("Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.")
+        : tr("Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení."),
+  ];
+  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ["open", open.length + detached.length], ["origin", v.origin]]), ...L);
+  reportUnjustified(ctx, rows);
+  for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
+  if (state === "k-potvrzeni") coded(ctx, "handover.pending", { args: [tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
+  else if (state === "blokovano") coded(ctx, "handover.blocked", { args: [open.length + detached.length + counts.unjustified + counts.mismatch, [...detached, ...open].slice(0, 3).join("; ") || blockWhy(counts, solid, ref)] });
+  else coded(ctx, "handover.ready", { args: [tr("SHODA {0}", counts.match)] });
+}
+
+/** proč je předání blokované, když žádný otevřený bod nemá text (nezdůvodněné kóty, neshoda, těleso, předloha) */
+function blockWhy(c: { unjustified: number; mismatch: number; missing: number }, solid: string, ref: { need: boolean; ok: boolean; why?: string }): string {
+  const w: string[] = [];
+  if (c.unjustified) w.push(tr("NEZDŮVODNĚNÉ kóty {0} (kóty zdroje)", c.unjustified));
+  if (c.mismatch) w.push(tr("NESHODA s originálem {0}", c.mismatch));
+  if (solid === "invalid" || solid === "unchecked") w.push(tr("platnost tělesa {0}", solid));
+  if (ref.need && !ref.ok) w.push(ref.why ?? tr("protokol předlohy chybí"));
+  return w.join("; ") || tr("viz protokol výše");
+}
+
+export const handoverOp: OpHandler<"handover"> = async (op, ctx) => {
+  const c = op.cmd;
+  if (c.op === "dimsrc") return dimSrcCmd(ctx, c.cmd);
+  if (c.op === "redraw") return redraw(ctx, c);
+  if (c.op === "fromModel") return fromModel(ctx, c);
+  return deliver(ctx, c);
+};

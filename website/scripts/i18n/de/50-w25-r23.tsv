@@ -1,0 +1,116 @@
+# vlna 25, stopa r23 – přesnost a předání R23 / R24, A11 (cad/dim-source.ts, cad/handover-parse.ts, engine/ops/handover.ts)
+  oprava {0} ({1} ≠ {2}): {3} – uprav prvek ve stromu, nekresli znovu; pak {4} "{5}"	  Korrektur {0} ({1} ≠ {2}): {3} – Element im Baum ändern, nicht neu zeichnen; dann {4} "{5}"
+  oprava {0} ({1} ≠ {2}): {3}; pak {4} "{5}"	  Korrektur {0} ({1} ≠ {2}): {3}; dann {4} "{5}"
+ – na výkresu chybí „?“	 – auf der Zeichnung fehlt „?“
+ · K POTVRZENÍ (odhad)	 · ZU BESTÄTIGEN (Schätzung)
+ · K POTVRZENÍ (zákazník)	 · ZU BESTÄTIGEN (Kunde)
+ · NEZDŮVODNĚNÁ	 · UNBEGRÜNDET
+ · ZMĚNA	 · ÄNDERUNG
+? = rozměr nedodán, nutno potvrdit · Kóty k potvrzení zákazníkem ({0}): {1}	? = Maß nicht geliefert, zu bestätigen · Vom Kunden zu bestätigende Maße ({0}): {1}
+{0} „{1}“ – krok 1/3 hotov: předloha načtena, soupis {2} položek (kót {3}).	{0} „{1}“ – Schritt 1/3 erledigt: Vorlage geladen, Verzeichnis mit {2} Einträgen ({3} Maße).
+{0} na listu „{1}“ není kóta ani popis – id kót vypíše výkres stav (a1…a{2})	{0} auf Blatt „{1}“ ist kein Maß und keine Beschriftung – zeichnung status listet die IDs (a1…a{2})
+{0}: chybí kdo a kdy hodnotu zadal (v uvozovkách) – {1}	{0}: wer den Wert wann eingegeben hat, fehlt (in Anführungszeichen) – {1}
+{0}: chybí výpočet (v uvozovkách, např. "z P3 − P5") – {1}	{0}: die Berechnung fehlt (in Anführungszeichen, z. B. "aus P3 − P5") – {1}
+{0}: chybí zdroj – {1}	{0}: die Quelle fehlt – {1}
+{0}: nevyužitá slova – {1}	{0}: ungenutzte Wörter – {1}
+{0}: nevyužitá slova „{1}“	{0}: ungenutzte Wörter „{1}“
+{0}: neznámý zdroj „{1}“ – {2}	{0}: unbekannte Quelle „{1}“ – {2}
+{0}: předlohu „{1}“ se nepodařilo načíst – připojte soubor (konzole → Připojit soubor…, CLI --files) a zopakujte {0} "{1}"	{0}: die Vorlage „{1}“ konnte nicht geladen werden – Datei anhängen (Konsole → Datei anhängen…, CLI --files) und {0} "{1}" wiederholen
+{0}: záměrná změna potřebuje "stará→nová, důvod, kdo" – {1}	{0}: eine beabsichtigte Änderung braucht "alt→neu, Grund, wer" – {1}
+✓ {0} {1} – odhad se souhlasem „{2}“; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ, nikdy HOTOVO (R23)	✓ {0} {1} – Schätzung mit Zustimmung „{2}“; auf der Zeichnung mit „?“ und in der Tabelle der zu bestätigenden Maße – Zeichnung ZU BESTÄTIGEN, nie FERTIG (R23)
+✓ {0} {1} – rozměr dodá zákazník; na výkresu s „?“ a v tabulce kót k potvrzení – výkres K POTVRZENÍ (R23)	✓ {0} {1} – das Maß liefert der Kunde; auf der Zeichnung mit „?“ und in der Tabelle der zu bestätigenden Maße – Zeichnung ZU BESTÄTIGEN (R23)
+✓ {0} {1} – ZÁMĚRNÁ ZMĚNA {2} → {3} ({4})	✓ {0} {1} – BEABSICHTIGTE ÄNDERUNG {2} → {3} ({4})
+✓ {0} {1} – zdroj: {2} ({3})	✓ {0} {1} – Quelle: {2} ({3})
+✓ {0} {1}: zapsaný zdroj zrušen – zdroj se určí z předlohy / modelu (kóty zdroje)	✓ {0} {1}: eingetragene Quelle gelöscht – die Quelle ergibt sich aus Vorlage / Modell (maße quellen)
+✓ výkres z modelu: list „{0}“ – pohledy, {1}osy, Chytré kóty z geometrie modelu, obecné tolerance ISO 2768-mK; vazba na model revize {2}	✓ Zeichnung aus Modell: Blatt „{0}“ – Ansichten, {1}Achsen, Smarte Maße aus der Modellgeometrie, Allgemeintoleranzen ISO 2768-mK; verknüpft mit Modellrevision {2}
+1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}	1) Modell = Zeichnung: {0} von {1} Maßen aus dem Modell (überschriebener Maßtext = UNBEGRÜNDET, R13); Körpergültigkeit {2}
+2) výkres = originál (R12): SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3}{4}	2) Zeichnung = Original (R12): ÜBEREINSTIMMUNG {0} · ABWEICHUNG {1} · FEHLT {2} · UNLESBAR {3}{4}
+2) výkres = originál: bez předlohy – originálem je model (kóty asociativní)	2) Zeichnung = Original: ohne Vorlage – das Modell ist das Original (assoziative Maße)
+3) model = originál: {0}	3) Modell = Original: {0}
+a další {0}	und {0} weitere
+BLOKOVÁNO	BLOCKIERT
+Další krok: kóty, které předloha nemá, zdůvodni (kóty zdroje), pak předat – výsledek předává protokol MNCADu (R24).	Nächster Schritt: Maße, die die Vorlage nicht hat, begründen (maße quellen), dann übergeben – das Ergebnis übergibt das MNCAD-Protokoll (R24).
+Další krok: vymodeluj díl nativními prvky MNCADu podle kót soupisu: {0}	Nächster Schritt: das Teil mit nativen MNCAD-Elementen nach den Maßen des Verzeichnisses modellieren: {0}
+dodá zákazník	liefert der Kunde
+dokument nemá výkres – kóty mají zdroj až na listu (výkres z modelu, překreslit "předloha")	das Dokument hat keine Zeichnung – Maße haben erst auf einem Blatt eine Quelle (zeichnung aus modell, nachzeichnen "vorlage")
+doplní zákazník	Kunde liefert
+HOTOVO	FERTIG
+K POTVRZENÍ	ZU BESTÄTIGEN
+K POTVRZENÍ (R23): {0} kót s „?“ (odhad / dodá zákazník) – výkres není HOTOVO, dokud je zákazník nepotvrdí: {1}	ZU BESTÄTIGEN (R23): {0} Maße mit „?“ (Schätzung / liefert der Kunde) – die Zeichnung ist nicht FERTIG, bis der Kunde sie bestätigt: {1}
+kontrola kót modelu proti předloze hotova (viz výše)	Modellmaße gegen die Vorlage geprüft (siehe oben)
+kontrolní výkres a protokol 1 : 1 hotovy (viz výše)	Kontrollzeichnung und Protokoll 1 : 1 erstellt (siehe oben)
+kóta k potvrzení bez „?“ na výkresu – kóta {0} odhad / doplní zákazník ji označí znovu	zu bestätigendes Maß ohne „?“ auf der Zeichnung – maß {0} schätzung / kunde markiert es erneut
+Kóty mimo SHODA ({0}):	Maße außer ÜBEREINSTIMMUNG ({0}):
+kóty zdroje	maße quellen
+list „{0}“: VAZBA NA MODEL ODPOJENA – list je z revize {1}, model je {2}; výkres přepočítat	Blatt „{0}“: VERKNÜPFUNG ZUM MODELL GETRENNT – das Blatt stammt aus Revision {1}, das Modell ist {2}; zeichnung neu berechnen
+materiál a název dílu podle předlohy (materiál …, výkres razítko název="…"), kusovník se přepočítá	Werkstoff und Teilname nach Vorlage (werkstoff …, zeichnung schriftfeld name="…"), die Stückliste wird neu berechnet
+Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení.	Nicht abgeben: offene Punkte in MNCAD beheben (Element im Baum ändern, zeichnung neu berechnen, maß aN …), dann erneut übergeben; was MNCAD nicht kann, melden (mncad report) und die Meldungs-ID angeben.
+neprokázáno – viz 2)	nicht nachgewiesen – siehe 2)
+NESHODA s originálem {0}	ABWEICHUNG vom Original {0}
+NEZDŮVODNĚNÁ	UNBEGRÜNDET
+NEZDŮVODNĚNÉ kóty {0} (kóty zdroje)	UNBEGRÜNDETE Maße {0} (maße quellen)
+odhad	Schätzung
+ODHAD {0}, CHYBÍ {1}	SCHÄTZUNG {0}, FEHLT {1}
+odhad ±{0}	Schätzung ±{0}
+odvozeno	abgeleitet
+originál	Original
+Otevřené body ({0}):	Offene Punkte ({0}):
+Pak znovu: {0} "{1}" – MNCAD dokótuje tytéž kóty na tatáž místa a porovná kótu po kótě.	Dann erneut: {0} "{1}" – MNCAD setzt dieselben Maße an dieselben Stellen und vergleicht Maß für Maß.
+platnost tělesa {0}	Körpergültigkeit {0}
+plyne z 1)	folgt aus 1)
+plyne z 1) a 2)	folgt aus 1) und 2)
+Po změně modelu (upravit "prvek" …): výkres přepočítat – kóty, pohledy i PDF dostanou nové hodnoty; list ze starší revize je VAZBA NA MODEL ODPOJENA (předat ho nevydá). Funkční rozměry: funkční … a výkres tolerance aN H7.	Nach einer Modelländerung (ändern "Element" …): zeichnung neu berechnen – Maße, Ansichten und PDF erhalten die neuen Werte; ein Blatt aus einer älteren Revision ist VERKNÜPFUNG ZUM MODELL GETRENNT (übergeben gibt es nicht frei). Funktionsmaße: funktion … und zeichnung toleranz aN H7.
+PROTOKOL PŘEDÁNÍ (R24){0} – stav {1}	ÜBERGABEPROTOKOLL (R24){0} – Zustand {1}
+protokol předlohy chybí	das Vorlagenprotokoll fehlt
+předání výsledku protokolem (R24): model = výkres = originál kótu po kótě, souhrn SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ a stav HOTOVO / K POTVRZENÍ / BLOKOVÁNO; zpráva se žádostí o kontrolu („zkontrolujte si to“) nebo s tvrzením bez zeleného protokolu = ✗	Übergabe des Ergebnisses per Protokoll (R24): Modell = Zeichnung = Original Maß für Maß, Zusammenfassung ÜBEREINSTIMMUNG / ABWEICHUNG / FEHLT / UNLESBAR / SCHÄTZUNG / ÄNDERUNG / UNBEGRÜNDET, Herkunft und Zustand FERTIG / ZU BESTÄTIGEN / BLOCKIERT; eine Nachricht mit Prüfbitte („bitte prüfen“) oder Behauptung ohne grünes Protokoll = ✗
+předat: zpráva patří do uvozovek – předat "odkaz, stav, souhrn protokolu"	übergeben: die Nachricht gehört in Anführungszeichen – übergeben "Link, Zustand, Protokollzusammenfassung"
+Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.	Nur übergeben: Link, Zustand FERTIG und diese Zusammenfassung – nichts hinzufügen.
+Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.	Übergeben: Link, Zustand ZU BESTÄTIGEN, diese Zusammenfassung und die Liste der vom Kunden zu bestätigenden Maße – nie „fertig“.
+předloha tento rozměr nemá – zeptej se uživatele (R23): kóta {0} odhad "souhlas: …" | doplní zákazník | zadal uživatel "…" | odvozeno "…"	die Vorlage hat dieses Maß nicht – den Benutzer fragen (R23): maß {0} schätzung "zustimmung: …" | kunde | nutzer "…" | abgeleitet "…"
+překreslení / model podle výkresu zákazníka jedním příkazem (R12, R24): zakázka, předloha, soupis s ID P1…; po vymodelování kontrolní výkres a protokol 1 : 1 kótu po kótě s rozdílem proti minulému protokolu a radou opravy přes strom (upravit "prvek" …); nic se nekreslí znovu	Nachzeichnen / Modell nach Kundenzeichnung mit einem Befehl (R12, R24): Auftrag, Vorlage, Verzeichnis mit IDs P1…; nach dem Modellieren Kontrollzeichnung und Protokoll 1 : 1 Maß für Maß mit Unterschied zum vorigen Protokoll und Korrektur über den Baum (ändern "Element" …); nichts wird neu gezeichnet
+překreslit: chybí soubor předlohy v uvozovkách – překreslit "předloha.dxf"	nachzeichnen: die Vorlagendatei in Anführungszeichen fehlt – nachzeichnen "vorlage.dxf"
+přepsaný text kóty (R13) – hodnota není z modelu	überschriebener Maßtext (R13) – der Wert stammt nicht aus dem Modell
+Původ: {0}	Herkunft: {0}
+R23: kóta k potvrzení bez otazníku na listu „{0}“: {1} – kóta aN odhad / doplní zákazník ji označí znovu	R23: zu bestätigendes Maß ohne Fragezeichen auf Blatt „{0}“: {1} – maß aN schätzung / kunde markiert es erneut
+Rozměr, který předloha nemá: zeptej se uživatele (R23) – odhad jen se souhlasem (kóta aN odhad "souhlas: kdo, kdy"), nebo kóta aN doplní zákazník; nikdy skrytý odhad.	Ein Maß, das die Vorlage nicht hat: den Benutzer fragen (R23) – Schätzung nur mit Zustimmung (maß aN schätzung "zustimmung: wer, wann") oder maß aN kunde; nie eine versteckte Schätzung.
+řez, 	Schnitt, 
+soubor výkresu přečtený zpět neodpovídá listu (R19)	die zurückgelesene Zeichnungsdatei entspricht nicht dem Blatt (R19)
+Souhrn: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}	Zusammenfassung: ÜBEREINSTIMMUNG {0} · ABWEICHUNG {1} · FEHLT {2} · UNLESBAR {3} · SCHÄTZUNG {4} · ÄNDERUNG {5} · UNBEGRÜNDET {6}
+údaj převezmi z předlohy na výrobní list	Angabe aus der Vorlage auf das Fertigungsblatt übernehmen
+upravit "prvek" parametr=hodnota	ändern "Element" Parameter=Wert
+viz protokol výše	siehe Protokoll oben
+výkres razítko … ="{0}" (pole razítka podle předlohy)	zeichnung schriftfeld … ="{0}" (Schriftfeld nach Vorlage)
+výkres z modelu: jen díl – sestava má vlastní list (výkres A3 …, výkres kusovník ano)	zeichnung aus modell: nur Teile – eine Baugruppe hat ein eigenes Blatt (zeichnung A3 …, zeichnung stückliste ja)
+výkres z modelu: krok „{0}“ selhal – oprav model nebo zadání podle hlášky výše	zeichnung aus modell: Schritt „{0}“ fehlgeschlagen – Modell oder Eingabe nach der Meldung oben korrigieren
+výkres z modelu: model je prázdný – nejdřív vymodelujte díl	zeichnung aus modell: das Modell ist leer – zuerst das Teil modellieren
+výkres z modelu: neznámé slovo „{0}“ – výkres z modelu [A4|A3|A2|A1|A0] [řez ano|ne]	zeichnung aus modell: unbekanntes Wort „{0}“ – zeichnung aus modell [A4|A3|A2|A1|A0] [schnitt ja|nein]
+výkres z modelu: nový výrobní výkres se nepodařilo založit	zeichnung aus modell: die neue Fertigungszeichnung konnte nicht angelegt werden
+vymodelovat podle: chybí soubor předlohy v uvozovkách – vymodelovat podle "předloha.dxf"	modellieren nach: die Vorlagendatei in Anführungszeichen fehlt – modellieren nach "vorlage.dxf"
+výrobní list z modelu (A11): pohledy, řez rotačního dílu, osy, Chytré kóty z geometrie s obecnými tolerancemi ISO 2768-mK a vazba na revizi modelu; po změně modelu výkres přepočítat přenese nové Ø a počty do pohledů, kót i PDF, list ze starší revize je VAZBA NA MODEL ODPOJENA	Fertigungsblatt aus dem Modell (A11): Ansichten, Schnitt eines Drehteils, Achsen, Smarte Maße aus der Geometrie mit Allgemeintoleranzen ISO 2768-mK und Verknüpfung zur Modellrevision; nach einer Modelländerung überträgt zeichnung neu berechnen neue Ø und Anzahlen in Ansichten, Maße und PDF, ein Blatt aus einer älteren Revision ist VERKNÜPFUNG ZUM MODELL GETRENNT
+Výrobní výkres	Fertigungszeichnung
+zadal uživatel	vom Benutzer eingegeben
+záměrná změna	beabsichtigte Änderung
+zdroj každé kóty (R23): originál (položka předlohy), model, odvozeno, zadal uživatel, odhad, doplní zákazník, záměrná změna; kóta bez zdroje = NEZDŮVODNĚNÁ. Odhad jen se zapsaným souhlasem a s „?“ na výkresu, v tabulce kót k potvrzení, v PDF i v hlavičce STEP – stav K POTVRZENÍ, nikdy HOTOVO	Quelle jedes Maßes (R23): Original (Vorlageneintrag), Modell, abgeleitet, vom Benutzer eingegeben, Schätzung, liefert der Kunde, beabsichtigte Änderung; ein Maß ohne Quelle = UNBEGRÜNDET. Schätzung nur mit eingetragener Zustimmung und mit „?“ auf der Zeichnung, in der Tabelle der zu bestätigenden Maße, im PDF und im STEP-Kopf – Zustand ZU BESTÄTIGEN, nie FERTIG
+Zdroje kót ({0}): originál {1} · model {2} · odvozeno {3} · zadal uživatel {4} · odhad {5} · doplní zákazník {6} · záměrná změna {7} · NEZDŮVODNĚNÉ {8}	Maßquellen ({0}): Original {1} · Modell {2} · abgeleitet {3} · vom Benutzer eingegeben {4} · Schätzung {5} · liefert der Kunde {6} · beabsichtigte Änderung {7} · UNBEGRÜNDET {8}
+Změna proti minulému protokolu ({0}): {1}	Änderung gegenüber dem vorigen Protokoll ({0}): {1}
+Změna proti minulému protokolu: žádná	Änderung gegenüber dem vorigen Protokoll: keine
+#!dynamic – texty kódů dim.* / handover.* (engine/codes.ts, tr(def.key)), rady ke kódům (engine/code-advice.ts, tr(rada)) a název kapitoly návodu
+kóta {0} ({1}): odhad bez zapsaného souhlasu uživatele – MNCAD ho nepřijme; kóta zůstává CHYBÍ a zakázka BLOKOVÁNO, zeptej se uživatele (R23)	Maß {0} ({1}): Schätzung ohne eingetragene Zustimmung des Benutzers – MNCAD nimmt sie nicht an; das Maß bleibt FEHLT und der Auftrag BLOCKIERT, den Benutzer fragen (R23)
+kóta {0}: záměrná změna na {1}, ale model měří {2} – nejdřív uprav prvek ve stromu ({3}), pak zapiš změnu	Maß {0}: beabsichtigte Änderung auf {1}, aber das Modell misst {2} – zuerst das Element im Baum ändern ({3}), dann die Änderung eintragen
+kóta {0} je NEZDŮVODNĚNÁ: {1}	Maß {0} ist UNBEGRÜNDET: {1}
+předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MNCAD („{0}“); předávej jen protokol (R24)	übergeben abgelehnt – die Nachricht bittet den Benutzer um eine Prüfung, die MNCAD macht („{0}“); nur das Protokoll übergeben (R24)
+předat odmítnuto – zpráva tvrdí „{0}“, ale protokol předání je {1}; tvrď jen to, co protokol dokládá (R24)	übergeben abgelehnt – die Nachricht behauptet „{0}“, aber das Übergabeprotokoll ist {1}; nur behaupten, was das Protokoll belegt (R24)
+předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník	Übergabe ZU BESTÄTIGEN (R23): {0} – die Zeichnung ist nie FERTIG, bis der Kunde die Maße mit „?“ bestätigt
+předání BLOKOVÁNO – otevřené body ({0}): {1}	Übergabe BLOCKIERT – offene Punkte ({0}): {1}
+předání HOTOVO – protokol zelený: {0}	Übergabe FERTIG – Protokoll grün: {0}
+zeptej se uživatele: odhad z měřítka, rozměr dodá zákazník, nebo hodnotu zadá; zapiš kóta aN odhad "souhlas: kdo, kdy" nebo kóta aN doplní zákazník	den Benutzer fragen: Schätzung aus dem Maßstab, das Maß liefert der Kunde, oder der Benutzer gibt den Wert ein; maß aN schätzung "zustimmung: wer, wann" oder maß aN kunde schreiben
+záměrná změna platí až po úpravě modelu: upravit "prvek" parametr=nová hodnota, výkres přepočítat, pak kóta aN změna "stará→nová, důvod, kdo"	eine beabsichtigte Änderung gilt erst nach der Modelländerung: ändern "Element" Parameter=neuer Wert, zeichnung neu berechnen, dann maß aN änderung "alt→neu, Grund, wer"
+kóta bez zdroje: patří do předlohy, nebo ji zdůvodni po dotazu uživatele (kóta aN odhad "souhlas: …" | doplní zákazník | zadal uživatel "…" | odvozeno "…"); přepsaný text kóty smaž (výkres upravit aN text="")	ein Maß ohne Quelle: gehört in die Vorlage, oder nach Rückfrage beim Benutzer begründen (maß aN schätzung "zustimmung: …" | kunde | nutzer "…" | abgeleitet "…"); überschriebenen Maßtext löschen (zeichnung ändern aN text="")
+list je ze starší revize modelu: výkres přepočítat (kóty, pohledy i PDF se obnoví z modelu), pak předat znovu	das Blatt stammt aus einer älteren Modellrevision: zeichnung neu berechnen (Maße, Ansichten und PDF werden aus dem Modell erneuert), dann erneut übergeben
+nežádej uživatele o kontrolu, kterou dělá MNCAD: předat bez zprávy, nebo zpráva jen s odkazem, stavem a souhrnem protokolu	den Benutzer nicht um eine Prüfung bitten, die MNCAD macht: übergeben ohne Nachricht, oder nur mit Link, Zustand und Protokollzusammenfassung
+netvrď hotovo / sedí / ověřeno bez zeleného protokolu: oprav otevřené body (upravit prvek ve stromu) a předat znovu, nebo předej stav a seznam bodů	nicht fertig / stimmt / geprüft behaupten ohne grünes Protokoll: offene Punkte beheben (Element im Baum ändern) und erneut übergeben, oder Zustand und Punkteliste übergeben
+kóty s „?“ musí potvrdit zákazník: předej stav K POTVRZENÍ a seznam kót k potvrzení, nikdy hotovo	Maße mit „?“ muss der Kunde bestätigen: Zustand ZU BESTÄTIGEN und die Liste der zu bestätigenden Maße übergeben, nie fertig
+oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …) a předat znovu; co MNCAD neumí, nahlas (mncad report)	offene Punkte in MNCAD beheben (Element im Baum ändern, zeichnung neu berechnen, maß aN …) und erneut übergeben; was MNCAD nicht kann, melden (mncad report)
+Přesnost a předání – překreslit, vymodelovat podle, výkres z modelu, kóta aN …, předat (R23, R24)	Genauigkeit und Übergabe – nachzeichnen, modellieren nach, zeichnung aus modell, maß aN …, übergeben (R23, R24)
+Přesnost a předání	Genauigkeit und Übergabe
+výkres nevydán: {0}	Zeichnung nicht freigegeben: {0}

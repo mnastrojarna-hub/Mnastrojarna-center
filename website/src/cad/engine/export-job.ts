@@ -18,6 +18,7 @@ import type { CadDoc } from "../types";
 import type { SolidParts } from "../solid-export";
 import { embedBlobs } from "../blobs";
 import { isEmptyDoc, modelBytes, stampStepRev, verifyExport } from "./files";
+import { stampStepR23 } from "../dim-source";
 import type { KernelApi } from "./kernel";
 import { modelRev } from "./result-key";
 import { EXPORT_PHASES, exportPhaseText, type ExportPhase } from "./export-phases";
@@ -141,7 +142,9 @@ export async function runExportJob<T>(doc: CadDoc, format: ExportFormat3d, deps:
     throw convertError(e, doc, format, built);
   });
   const origin = format === "step" ? (await import("./provenance-replay")).exportOriginFor(doc) : null;
-  const data = format === "step" ? (origin ? (await import("../provenance")).stampStepOrigin(stampStepRev(raw, rev), origin) : stampStepRev(raw, rev)) : raw;
+  // R23 (vlna 25): kóty k potvrzení zákazníkem → upozornění v hlavičce STEP (cad/dim-source.ts); štítek původu (prov)
+  const stamped = format === "step" ? stampStepR23(stampStepRev(raw, rev), doc) : raw;
+  const data = format === "step" && origin ? (await import("../provenance")).stampStepOrigin(stamped, origin) : stamped;
   let check: ExportCheck | undefined;
   if (o.check !== false && verifiable(format)) {
     step("verify");

@@ -333,6 +333,8 @@ export type CadDoc = {
   refList?: import("./reference/inventory").RefInventory;
   /** zakázka agenta (vlna 25 – cad/job.ts): id, druh, otisky pravidel a dokumentace, deník příkazů; přežije uložení a sdílení */
   job?: import("./job").CadJob;
+  /** zdroje kót a poslední předání (vlna 25, R23 / R24 – cad/dim-source.ts) */
+  dimSources?: import("./dim-source").DimSourceDoc;
 };
 
 /**

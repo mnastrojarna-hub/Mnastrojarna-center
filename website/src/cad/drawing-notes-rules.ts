@@ -568,7 +568,7 @@ const sheetSig = (s: DrawingDoc): string => {
  * bypass-F2): poznámky k plechu, popisy ploch z modelu, kusovník, pozice, svary, tabulky pružin a kol, závity, hmotnost,
  * legenda úprav, revize modelu, číslo listu. Jinak by JSON řádek / `--open` nesl volný text mimo všechny kontroly.
  */
-export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "gears", "springs", "massKg", "threads", "zoneLegend", "modelRev", "sheetIndex", "sheetCount", "material", "springPart"] as const;
+export const GENERATED_META = ["formNotes", "pmi", "bom", "components", "welds", "springData", "gears", "springs", "massKg", "threads", "zoneLegend", "dimLegend", "modelRev", "sheetIndex", "sheetCount", "material", "springPart"] as const;
 /** meta listu bez údajů generátoru (vrací kopii; nic ke smazání = tentýž objekt) */
 export function withoutGenerated<M extends Record<string, unknown>>(m: M): M {
   if (!GENERATED_META.some((k) => k in m)) return m;
