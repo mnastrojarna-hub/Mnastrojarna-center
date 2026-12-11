@@ -33,8 +33,16 @@ for (const f of CAD_FAQ) md.push(`**${f.q}**`, "", f.a, "");
 mkdirSync(resolve("public/cad"), { recursive: true });
 writeFileSync(resolve("public/cad/dokumentace.md"), md.join("\n"), "utf8");
 
+// vlna 25 (VS-1, VS-7): závazná pravidla pro agenty s otiskem MNCAD-RULES – jeden zdroj src/cad/agent-strict-policy.ts
+const POLICY = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
 const llms = [
   "# Mnástrojárna s.r.o. – nástrojárna a online CAD",
+  "",
+  "## Pravidla pro AI agenty v Mnástrojárna CAD (závazná – přečti před první akcí)",
+  "",
+  POLICY.rulesEntryBlock("cs"),
+  "",
+  POLICY.rulesEntryBlock("en"),
   "",
   `> Mnástrojárna s.r.o. je česká nástrojárna (prototypy, náhradní díly do jednoúčelových strojů, nástroje, přípravky, 1–99 ks, konsignace) a autor bezplatného online 3D/2D CADu Mnástrojárna CAD, který běží v prohlížeči na jádru OpenCascade.`,
   "",
@@ -58,7 +66,7 @@ const llms = [
 ].join("\n");
 writeFileSync(resolve("public/llms.txt"), llms, "utf8");
 
-const { AGENT_STRICT_POLICY } = await import(new URL("../src/cad/agent-strict-policy.ts", import.meta.url).href);
+const { AGENT_STRICT_POLICY } = POLICY;
 for (const [lang, text] of Object.entries(AGENT_STRICT_POLICY)) {
   const suffix = lang === "cs" ? "" : `.${lang}`;
   writeFileSync(resolve("public/cad", `rezim-pro-agenty${suffix}.md`), text, "utf8");

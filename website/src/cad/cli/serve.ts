@@ -32,10 +32,11 @@
  * Vstupy jen z `body.files` (FileSource v paměti) – server nečte disk; výstupy do paměti (base64) nebo s `--out` do
  * `<out>/<relace|běh>/` přes FileSink CLI (cesta vždy uvnitř `--out`).
  */
+import { agentPolicyInfo } from "../agent-entry";
 import crypto from "node:crypto";
 import http from "node:http";
 import path from "node:path";
-import { CAD_LANGS, setLang, tr, type CadLang } from "../i18n";
+import { CAD_LANGS, getLang, setLang, tr, type CadLang } from "../i18n";
 import { finalizeReport, formatFull, OVERFLOW_FILE, ReportBuilder } from "../engine/protocol";
 import { safeFileName, sha256Hex } from "../engine/host";
 import type { OutFile, RunReport } from "../engine/protocol-types";
@@ -448,7 +449,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       if (p === "/health") {
         if (req.method !== "GET") return fail(res, 405, "method", tr("metoda {0} není povolená", req.method ?? "?"), { allow: "GET" });
         const live = slots.filter((s) => !s.thread.dead);
-        return send(res, 200, { ok: true, version, node: process.version, threads: live.length, busy: live.filter((s) => s.busy).length, jobs: a.jobs, queue: Math.max(0, inflight - running), sessions: sessions.size, memMB: Math.round(process.memoryUsage().rss / 1048576) });
+        return send(res, 200, { ok: true, version, node: process.version, threads: live.length, busy: live.filter((s) => s.busy).length, jobs: a.jobs, queue: Math.max(0, inflight - running), sessions: sessions.size, memMB: Math.round(process.memoryUsage().rss / 1048576), policy: agentPolicyInfo(getLang()) }); // vlna 25: pravidla pro agenta
       }
       if (p === "/help") {
         if (req.method !== "GET") return fail(res, 405, "method", tr("metoda {0} není povolená", req.method ?? "?"), { allow: "GET" });

@@ -1,0 +1,178 @@
+# vlna 25, stopa vs – zakázka, hlavička stavu J / P / ?, rady ke kódům, vstupy agenta (src/cad/job.ts, engine/agent-state.ts, engine/code-advice.ts, agent-entry.ts, cli/start.ts)
+ · bez zakázky: výstup nedostane doklad původu – začni: {0}	 · no job: the output gets no proof of origin – start: {0}
+ · zakázka {0} je ukončená – nová: {1}	 · job {0} has ended – new one: {1}
+, název „{0}“	, title „{0}“
+, ukončena {0}	, ended {0}
+⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový	⚠ is an open point: fix it in MNCAD or report it; do not present the result as done
+✓ zakázka {0} ukončena – deník (s řádky tohoto běhu) zůstává v dokumentu	✓ job {0} ended – the journal (with this run's lines) stays in the document
+✓ zakázka {0} začata – druh {1}{2}	✓ job {0} started – kind {1}{2}
+deník: {0} příkazů (posledních 10):	journal: {0} commands (last 10):
+Dokument se zakázkou: {0}	Document with the job: {0}
+Hlášení musí být platný JSON.	The report must be valid JSON.
+Hlášení musí být soubor JSON.	The report must be a JSON file.
+Hlášení musí mít nejvýše {0} bajtů.	The report must be at most {0} bytes.
+Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou.	Every response ends with the header J (job, verified, open points, missing dimensions, five verdicts) and P (rule for the next step); an error carries advice „?“ with a chapter.
+mncad start [model|výkres|sestava|překreslení] ["název"]	mncad start [model|drawing|assembly|redraw] ["name"]
+Nahlásit chybu nebo obtíž	Report a bug or obstacle
+Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Delivery of report {0} unverified. Keep the input and retry with the same ID. {1}
+neznámý příkaz „{0}“ – start, run, serve, help, version, selftest, report	unknown command „{0}“ – start, run, serve, help, version, selftest, report
+odkaz neověřen: odkaz ověřit – teprve pak ho předej	link unverified: verify the link first (link verify) – only then hand it over
+Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):	Documentation fingerprint: {0} · chapters mandatory for this kind of task (read them in full – the text follows):
+platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO	solid validity unverified: check exact; until then UNVERIFIED
+po chybě: neobcházej – ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	after an error: do not work around it – save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
+Pokračuj: {0}	Continue: {0}
+Pravidla (závazná, {0}):	Rules (binding, {0}):
+Pravidla pro agenty (závazná):	Rules for agents (binding):
+před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)	before export and handover: the MNCAD protocol hands over the result – claim only what the protocol proves (R24)
+překreslení	redraw
+R23: chybí kóty – zeptej se uživatele nebo je označ „?“; výkres je K POTVRZENÍ, nikdy HOTOVO, žádný skrytý odhad	R23: dimensions missing – ask the user or mark them „?“; the drawing is TO CONFIRM, never DONE, no hidden guess
+R24: předávej protokol MNCADu (odkaz, stav, souhrn, otevřené body) – žádné „zkontrolujte si to“	R24: hand over the MNCAD protocol (link, status, summary, open points) – no „please check it“
+těleso je neplatné: oprav prvek ve stromu (upravit prvek …), jiný CAD nepoužívej; neumí-li to MNCAD, označ BLOKOVÁNO a nahlas	the solid is invalid: fix the feature in the tree (edit feature …), do not use another CAD; if MNCAD cannot do it, mark BLOCKED and report it
+Úplná pravidla	Full rules
+Úplná pravidla: {0}	Full rules: {0}
+verdikty: příkaz {0} · těleso {1} · původ {2} · export {3} · odkaz {4} · poslední platná revize {5}	verdicts: command {0} · solid {1} · origin {2} · export {3} · link {4} · last valid revision {5}
+začni:	start:
+zakázka {0} ({1}{2}) – začata {3}{4}	job {0} ({1}{2}) – started {3}{4}
+zakázka agenta: vrátí ID, závazná pravidla, otisk dokumentace a text kapitol návodu povinných pro druh úlohy; zapíše se do dokumentu a vede deník příkazů; každá odpověď pak končí hlavičkou J / P	agent job: returns the ID, binding rules, documentation fingerprint and the text of the guide chapters mandatory for the kind of task; it is stored in the document and keeps a command journal; every response then ends with the J / P header
+zakázka začít [model|výkres|sestava|překreslení] ["název"] · zakázka stav · zakázka konec	job start [model|drawing|assembly|redraw] ["name"] · job status · job end
+zakázka začít: název má víc než 120 znaků	job start: the name has more than 120 characters
+zakázka: neznámé slovo „{0}“ – {1}	job: unknown word „{0}“ – {1}
+#!dynamic – rady ke kódům (engine/code-advice.ts, tr(rada)) a texty kódů job.active / job.none (engine/codes.ts, tr(def.key))
+zakázka {0} už běží – zakázka stav, nebo nejdřív zakázka konec	job {0} is already running – job status, or first job end
+dokument nemá zakázku – zakázka začít model|výkres|sestava|překreslení "název"	the document has no job – job start model|drawing|assembly|redraw "name"
+výpočet nedoběhl v limitu: zjednoduš krok (méně prvků v jednom běhu, hrubší síť) nebo zvyš --timeout; běžící příkaz neopakuj, jinak nahlas	the computation did not finish within the limit: simplify the step (fewer features per run, coarser mesh) or raise --timeout; do not repeat a running command, otherwise report it
+nedostatek paměti: rozděl model na menší běhy nebo zvyš --max-mem; při opakování nahlas (mncad report) s nejmenší reprodukcí	out of memory: split the model into smaller runs or raise --max-mem; if it repeats, report it (mncad report) with the smallest reproduction
+neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
+běh byl přerušen zvenku: dokument zůstal v posledním zapsaném stavu – spusť skript znovu od posledního ✓	the run was interrupted from outside: the document stayed in its last written state – run the script again from the last ✓
+výpočet zrušen, dokument beze změny: příkaz zadej znovu, případně po menších krocích	computation cancelled, document unchanged: enter the command again, possibly in smaller steps
+část změn se před zrušením zapsala: zkontroluj vyjmenovaný dokument (stav) a pokračuj od něj, nebo zpět	some changes were written before the cancel: check the listed document (status) and continue from it, or undo
+příkaz potřebuje okno aplikace: v CLI použij textový výstup (export, výkres export, sdílet) nebo spusť v prohlížeči	the command needs the application window: in the CLI use text output (export, drawing export, share) or run it in the browser
+chybí písma: v CLI nastav MNCAD_FONTS na složku s Roboto-Regular.ttf; text nevytvářej jinou cestou	fonts missing: in the CLI set MNCAD_FONTS to the folder with Roboto-Regular.ttf; do not create the text another way
+informace – nic neopravuj; jen ji uveď v předání, pokud mění výsledek	information – nothing to fix; mention it in the handover only if it changes the result
+soubor není mezi vstupy: zadej přesný název ze seznamu dostupných, v CLI --files DIR nebo --open soubor	the file is not among the inputs: enter the exact name from the list of available ones, in the CLI --files DIR or --open file
+název souboru míří mimo výstupní složku: použij jen název bez cesty (uložit "díl.mncad")	the file name points outside the output folder: use only a name without a path (save "part.mncad")
+dokument je prázdný: nejdřív vymodeluj těleso (kvádr, vysunout …), pak export	the document is empty: model a solid first (box, extrude …), then export
+díl nemá těleso: z uzavřené skici udělej těleso (vysunout / rotovat), teprve pak STEP / STL	the part has no solid: make a solid from a closed sketch (extrude / revolve), only then STEP / STL
+úložiště odkaz odmítlo: zkus sdílet znovu (sdílet úložiště dní N); při opakování nahlas, odkaz nevytvářej jinak	the store rejected the link: try sharing again (share with the store for N days); if it repeats, report it, do not create the link another way
+krátký odkaz se nepodařil, vznikl dlouhý: ověř ho (odkaz ověřit) a případně zopakuj sdílet úložiště	the short link failed, a long one was made: verify it (link verify) and if needed repeat sharing via the store
+odkaz se příjemci neotevře: vytvoř ho znovu (sdílet úložiště dní N) a ověř (odkaz ověřit); nikdy ho nevydávej za funkční	the link will not open for the recipient: create it again (share via the store for N days) and verify it (link verify); never present it as working
+úložiště odkazů není dostupné: zopakuj později nebo použij sdílet odkazem; stav nahlas, odkaz nevytvářej externě	the link store is not available: retry later or share by link; report the state, do not create the link externally
+dlouhý odkaz cizí prohlížeč nemusí přijmout: použij sdílet úložiště dní N a ověř odkaz ověřit	a foreign browser may not accept a long link: share via the store for N days and verify with link verify
+platnost zkrácena na maximum úložiště: zadej dní v rozsahu 1–90	validity shortened to the store maximum: enter days in the range 1–90
+odkaz v úložišti musí mít platnost: sdílet úložiště dní N, nebo dlouhý odkaz sdílet odkazem bez omezení	a link in the store needs a validity: share via the store for N days, or share a long link without a limit
+kontrola zapsaného souboru neprošla: oprav model (kontrola přesně) a export zopakuj; soubor nevydávej	the check of the written file failed: fix the model (check exact) and repeat the export; do not hand the file over
+soubor po zpětném načtení není platný: najdi vadný prvek (kontrola přesně, stav), oprav ho ve stromu a exportuj znovu	the file is not valid after reading it back: find the faulty feature (check exact, status), fix it in the tree and export again
+objemový export bez tělesa: vytvoř těleso (vysunout / sešít plochy) nebo exportuj plochy formátem, který je nese	solid export without a solid: create a solid (extrude / sew surfaces) or export the surfaces in a format that carries them
+export obsahuje volné plochy: sešij je do tělesa (plochy sešít) nebo je odstraň, pak exportuj znovu	the export contains loose surfaces: sew them into a solid (sew surfaces) or remove them, then export again
+výstup v tomto prostředí není: použij nabízený formát z hlášky nebo spusť v aplikaci	this output is not available in this environment: use the format offered in the message or run it in the application
+soubor je pro base64 v protokolu velký: zapiš ho bez volby base64 (do --out / stažení)	the file is too large for base64 in the protocol: write it without the base64 option (to --out / download)
+importovaný soubor chybí: otevři projekt i s daty importu (.mncad uložený z MNCADu) nebo import zopakuj	the imported file is missing: open the project with its import data (.mncad saved from MNCAD) or repeat the import
+dokument nemá vlastní výkres: založ list (výkres A3 …) a dokótuj ho (výkres dokótovat), pak export	the document has no drawing of its own: create a sheet (drawing A3 …) and dimension it (drawing autodimension), then export
+oprav zápis řádku podle nápovědy (nápověda hledat <příkaz>, prvek nápověda <typ>); nic se tiše nedoplňuje	fix the line according to the help (help search <command>, feature help <type>); nothing is filled in silently
+příkaz neexistuje: najdi správný (nápověda hledat <slova>, mncad help commands); nepiš místo něj vlastní skript	the command does not exist: find the right one (help search <words>, mncad help commands); do not write your own script instead
+slova se nepoužila: oprav zápis (nápověda hledat <příkaz>) – jinak výsledek není to, co jsi zadal	words were not used: fix the line (help search <command>) – otherwise the result is not what you entered
+chybějící souřadnice byla doplněna nulou: zapiš všechny souřadnice výslovně	a missing coordinate was filled with zero: write all coordinates explicitly
+neznámá osa: použij X, Y, Z (nebo hranu / osu odkazem podle návodu)	unknown axis: use X, Y, Z (or an edge / axis by reference as in the guide)
+volby si odporují: nech jen jednu (hláška říká, která se použila)	the options contradict each other: keep only one (the message says which one was used)
+příkaz selhal: oprav vstup podle textu hlášky; když MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the command failed: fix the input according to the message; if MNCAD cannot do it, do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
+model se nepostavil: najdi první ✗ prvku (stav), oprav jeho parametr (upravit prvek …) nebo ho potlač; jinak nahlas	the model did not build: find the first ✗ feature (status), fix its parameter (edit feature …) or suppress it; otherwise report it
+prvek se nepostavil: uprav jeho parametr (upravit prvek <id> …) nebo pořadí ve stromu; když to MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the feature did not build: change its parameter (edit feature <id> …) or its order in the tree; if MNCAD cannot do it, do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
+prvek vznikl s výhradou: oprav parametr podle hlášky (upravit prvek …); ⚠ je otevřený bod, ne hotovo	the feature was created with a reservation: fix the parameter per the message (edit feature …); ⚠ is an open point, not done
+konec závitu se dotýká hrany: zkrať závit nebo přidej zápich / sražení	the thread end touches an edge: shorten the thread or add an undercut / chamfer
+závit nedosáhne zadané délky: uprav délku nebo hloubku díry	the thread does not reach the given length: adjust the length or the hole depth
+závit je na nesprávné straně plochy: vyber vnitřní / vnější plochu správně (závit … plocha F…)	the thread is on the wrong side of the face: pick the inner / outer face correctly (thread … face F…)
+stoupání není normalizované: použij normalizované stoupání ISO, nebo výjimku zapiš výslovně (přísně kromě thread.pitch-nonstandard)	the pitch is not standard: use a standard ISO pitch, or state the exception explicitly (strict except thread.pitch-nonstandard)
+prvek nebyl ověřen stavbou: spusť stav nebo kontrola přesně; do té doby NEOVĚŘENO	the feature was not verified by a build: run status or check exact; until then UNVERIFIED
+platnost tělesa po prvku nekontrolována: kontrola přesně; do té doby NEOVĚŘENO	solid validity after the feature not checked: check exact; until then UNVERIFIED
+dokument postaven bez kontroly platnosti: kontrola přesně; do té doby NEOVĚŘENO	document built without a validity check: check exact; until then UNVERIFIED
+objem nejde změřit – těleso je asi vadné: kontrola přesně, oprav prvek ve stromu	the volume cannot be measured – the solid is probably faulty: check exact, fix the feature in the tree
+těleso neprošlo přesnou kontrolou: najdi prvek, po kterém vada vznikla (stav), oprav ho ve stromu; export nevydávej	the solid failed the exact check: find the feature after which the defect appeared (status), fix it in the tree; do not hand out the export
+hodnota byla upravena na povolenou mez: zadej hodnotu v rozsahu, ať výsledek odpovídá zadání	the value was clamped to the allowed limit: enter a value within range so the result matches the request
+název byl obsazený a změnil se: odkazuj dál na nový název z hlášky, nebo zvol jiný jedinečný	the name was taken and changed: refer to the new name from the message from now on, or choose another unique one
+záložka se nepřepnula: zopakuj příkaz; při opakování nahlas (mncad report)	the tab did not switch: repeat the command; if it repeats, report it (mncad report)
+díra bez hloubky se vrtá skrz: zadej hloubku (díra … hloubka H) nebo výslovně skrz	a hole without depth is drilled through: enter a depth (hole … depth H) or say through explicitly
+zahloubení i kuželové zahloubení zároveň: nech jedno	counterbore and countersink at once: keep one
+zahloubení se u závitové díry nepostaví: zadej díru bez závitu se zahloubením, nebo závit bez zahloubení	a counterbore is not built on a threaded hole: use a hole without thread with a counterbore, or a thread without a counterbore
+díra neleží na povrchu: zadej polohu na ploše (díra … na F…) nebo správné souřadnice	the hole is not on the surface: give a position on a face (hole … on F…) or correct coordinates
+plocha podle pravidla nenalezena, vzala se krajní: vyber plochu číslem (F…) nebo přesnějším pravidlem	no face found by the rule, the outermost one was taken: pick the face by number (F…) or a more precise rule
+pravidlu vyhovuje víc ploch: upřesni výběr (F…, pravidlo s polohou)	several faces match the rule: narrow the selection (F…, rule with a position)
+komponenta je starší kopie dílu: obnov ji (sestava komponenta … obnovit) nebo vlož znovu	the component is an older copy of the part: refresh it (assembly component … refresh) or insert it again
+vyráběnému dílu chybí výkres, číslo nebo materiál: doplň je (výkres …, číslo …, materiál …)	the manufactured part lacks a drawing, number or material: add them (drawing …, number …, material …)
+podsestava je příliš hluboko: zplošti strukturu sestavy	the subassembly is nested too deep: flatten the assembly structure
+díl má příliš mnoho ploch pro vazby: vazbu veď na jednodušší referenci (osa, rovina)	the part has too many faces for mates: attach the mate to a simpler reference (axis, plane)
+plocha dílu chybí: vazbu přiřaď znovu (sestava vazba … plocha …) po kontrole dílu	the part face is missing: reassign the mate (assembly mate … face …) after checking the part
+vazba ztratila referenci a neřeší se: přiřaď ji znovu podle hlášky nebo ji smaž (sestava vazba N smazat)	the mate lost its reference and is not solved: reassign it per the message or delete it (assembly mate N delete)
+instance už v sestavě je: použij jiný alias nebo vlož kopii výslovně	the instance is already in the assembly: use another alias or insert a copy explicitly
+značka svaru neodpovídá spoji: oprav zápis svaru nebo polohu komponent (sestava svar …)	the weld symbol does not match the joint: fix the weld entry or the component positions (assembly weld …)
+rozhodni podle třídy kolize: oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu	decide by the clash class: fix the position or geometry of the part, or record a working contact (clash rule …); then clash again
+kolizi nejde vyhodnotit: zkontroluj platnost obou dílů (kontrola přesně); výsledek uveď jako NEOVĚŘENO	the clash cannot be evaluated: check the validity of both parts (check exact); report the result as UNVERIFIED
+vůle je pod limitem: uprav polohu, geometrii nebo limit vůle podle zadání; pak pohyb kolize znovu	the clearance is below the limit: adjust the position, geometry or clearance limit per the request; then run motion clash again
+kolize mezi polohami nepotvrzeny: zjemni kroky (pohyb kroky N) a spusť znovu	clashes between positions not confirmed: refine the steps (motion steps N) and run again
+výpis kolizí je starý: spusť kolize znovu	the clash list is outdated: run clash again
+uprav motor nebo vazbu studie (pohyb motor … / sestava vazba …) a spusť pohyb spustit znovu; mezní stav nehlas jako hotový	adjust the motor or mate of the study (motion motor … / assembly mate …) and run motion run again; do not report a limit state as done
+poloha není vazbami určena: přidej vazbu nebo motor, který ji určí	the position is not determined by mates: add a mate or motor that determines it
+fáze nenastala: uprav podmínku fáze nebo délku studie (pohyb fáze …)	the phase did not occur: adjust the phase condition or study length (motion phase …)
+dva motory pohánějí tentýž stupeň volnosti: jeden smaž nebo posuň jeho začátek	two motors drive the same degree of freedom: delete one or shift its start
+uprav okno nebo hloubku procesní operace (pohyb proces …) a spusť pohyb spustit znovu	adjust the window or depth of the process operation (motion process …) and run motion run again
+zásah mezi kroky není spočítaný: zjemni kroky (pohyb kroky N) a spusť znovu	the engagement between steps is not computed: refine the steps (motion steps N) and run again
+booleovská operace procesu selhala: zjednoduš nástroj nebo krok; při opakování nahlas	the process boolean failed: simplify the tool or the step; if it repeats, report it
+vazby si odporují: potlač nebo smaž vazbu z hlášky (sestava vazba N potlačit | smazat)	the mates contradict each other: suppress or delete the mate from the message (assembly mate N suppress | delete)
+vazba je v konfliktu: potlač nebo smaž ji (příkaz je v hlášce) a ověř stav	the mate is in conflict: suppress or delete it (the command is in the message) and verify the status
+materiál pružiny a dílu se liší: pružinu vlož jako samostatný díl, nebo změň materiál dílu (příkaz v hlášce)	the spring and part materials differ: insert the spring as a separate part, or change the part material (command in the message)
+pružina ztratila dosedací plochu: přiřaď ji znovu (příkaz opravy je v hlášce)	the spring lost its seating face: reassign it (the fix command is in the message)
+výsledek studie neplatí pro nynější sestavu: pohyb spustit	the study result does not apply to the current assembly: motion run
+video studie se neuložilo: zopakuj pohyb export, v CLI zvol snímky PNG; jinak nahlas	the study video was not saved: repeat motion export, in the CLI choose PNG frames; otherwise report it
+začátek motoru neodpovídá poloze: nastav začátek motoru na aktuální hodnotu vazby	the motor start does not match the position: set the motor start to the current mate value
+motor nedojede do konce studie: prodluž jízdu nebo zkrať studii	the motor does not reach the end of the study: lengthen the travel or shorten the study
+vazba klesne pod nulu a díly se prostoupí: omez rozsah motoru a zapni pohyb kolize	the mate drops below zero and the parts interpenetrate: limit the motor range and enable motion clash
+uložený konec motoru se nepoužívá: zadej konec, nebo ho smaž	the stored motor end is not used: enter an end, or delete it
+prvek díry v geometrii díru nemá: uprav polohu nebo hloubku díry (upravit prvek …)	the hole feature has no hole in the geometry: adjust the hole position or depth (edit feature …)
+těleso není platné: najdi vadný prvek (stav), oprav ho ve stromu; jinak neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	the solid is not valid: find the faulty feature (status), fix it in the tree; otherwise do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
+model se liší od reference: oprav prvky podle mapy odchylek (upravit prvek …) a porovnat znovu	the model differs from the reference: fix the features per the deviation map (edit feature …) and compare again
+hustota je odvozená z označení: zadej třídu materiálu výslovně (materiál ocel / nerez …)	the density is derived from the designation: enter the material class explicitly (material steel / stainless …)
+označení a třída materiálu si odporují: oprav označení, nebo zvol třídu z hlášky	the designation and material class contradict each other: fix the designation, or choose the class from the message
+oprav list v MNCADu podle textu hlášky (výkres stav ukáže místo), pak výkres ověřit výstup; list agenta s ✗ se neexportuje	fix the sheet in MNCAD per the message (drawing status shows the spot), then drawing verify output; an agent sheet with ✗ is not exported
+rovina řezu tělesem neprochází: posuň řez na těleso (výkres řez … odsazení …)	the section plane does not pass through the solid: move the section onto the solid (drawing section … offset …)
+starší zápis odsazení řezu: zapiš odsazení novým tvarem podle návodu	older notation of the section offset: write the offset in the new form as in the guide
+prvky listu se překrývají: posuň pohled nebo kótu (výkres pohled … poloha …) nebo zvol větší formát	sheet items overlap: move the view or dimension (drawing view … position …) or choose a larger format
+kusovník se na list nevejde: větší formát nebo kusovník na samostatném listu	the BOM does not fit on the sheet: a larger format or the BOM on a separate sheet
+kóta nemá toleranci: zapiš ji (výkres kóta … tolerance …) nebo obecnou toleranci v razítku	the dimension has no tolerance: add it (drawing dim … tolerance …) or a general tolerance in the title block
+označenou plochu nejde po změně dohledat: označ ji znovu (funkční F… …)	the marked face cannot be found after the change: mark it again (functional F… …)
+prvku chybí kóta velikosti nebo polohy: výkres dokótovat, nebo kóta ručně; R23: chybí-li v předloze, zeptej se nebo označ „?“	the feature lacks a size or position dimension: drawing autodimension, or a manual dimension; R23: if it is missing in the original, ask or mark „?“
+detail bez kót nemá smysl: dokótuj detail nebo ho odstraň	a detail without dimensions is pointless: dimension the detail or remove it
+soustředné kružnice: kótuj průměry v řezu nebo bokorysu, ne v kruhovém pohledu	concentric circles: dimension the diameters in a section or side view, not in the circular view
+listu sestavy chybí celkové rozměry, kusovník, pozice nebo výkresy dílů: doplň je (výkres kusovník, pozice …)	the assembly sheet lacks overall dimensions, BOM, balloons or part drawings: add them (drawing bom, balloons …)
+díl s ozubením nemá tabulku ozubení: výkres tabulka ozubení	a geared part has no gear data table: drawing gear table
+střed oblouku není určen: přidej značku středu nebo kótu polohy středu ve dvou osách	the arc centre is not defined: add a centre mark or a centre position dimension in two axes
+kóta po změně modelu neleží na geometrii: přiřaď ji znovu nebo smaž a dokótuj	after the model change the dimension is not on the geometry: reassign it, or delete it and autodimension
+razítko nemá nepředepsané tolerance: výkres razítko tolerance ISO 2768-m	the title block has no general tolerances: drawing titleblock tolerance ISO 2768-m
+tolerance je jen text: zapiš ji strukturovaně (výkres kóta … tolerance +0,1/-0,05 nebo H7)	the tolerance is only text: write it structured (drawing dim … tolerance +0.1/-0.05 or H7)
+funkční rozměr bez tolerance: doplň toleranci nebo uložení	functional dimension without a tolerance: add a tolerance or fit
+uložení není normalizované: použij uložení ISO 286 (H7, g6 …)	the fit is not standard: use an ISO 286 fit (H7, g6 …)
+závitu chybí třída přesnosti: doplň třídu (6H / 6g)	the thread lacks a tolerance class: add the class (6H / 6g)
+poznámku zkrať na heslo, údaje razítka zapiš do razítka (výkres razítko …), popis veď k ploše modelu; výkres stav ukáže pravidlo R1–R7	shorten the note to a keyword, put title block data into the title block (drawing titleblock …), attach the description to a model face; drawing status shows the rule R1–R7
+buňka razítka už má jinou hodnotu: rozhodni, která platí, a zapiš ji (výkres razítko …)	the title block cell already has another value: decide which one applies and write it (drawing titleblock …)
+načtený výkres porušuje pravidla poznámek: uprav poznámky podle R1–R7 před vydáním	the loaded drawing breaks the note rules: fix the notes per R1–R7 before issuing
+list je prázdný: přidej pohledy (výkres pohled …) nebo list smaž	the sheet is empty: add views (drawing view …) or delete the sheet
+list je duplicitní: smaž ho nebo změň jeho obsah	the sheet is a duplicate: delete it or change its content
+popis plochy ztratil plochu: přiřaď ho znovu k ploše modelu	the face annotation lost its face: reassign it to a model face
+popis plochy žádný pohled neukazuje: přidej pohled, kde je plocha vidět	no view shows the face annotation: add a view where the face is visible
+oblast úpravy je mimo plochu: oprav rozsah oblasti	the treatment area is outside the face: fix the area range
+vydaný výkres neodpovídá modelu: výkres přepočítat a vydat znovu	the issued drawing does not match the model: drawing recompute and issue again
+list je ze starší revize modelu: výkres přepočítat	the sheet is from an older model revision: drawing recompute
+model se liší od předlohy: oprav prvek ve stromu (upravit prvek …) a porovnat znovu; rozdíl nikdy neschovávej	the model differs from the original: fix the feature in the tree (edit feature …) and compare again; never hide a difference
+výkres podle předlohy nemá zelený protokol 1 : 1: předloha protokol; R24 – bez něj žádné „hotovo“	the drawing from the original has no green 1 : 1 protocol: reference protocol; R24 – no „done“ without it
+protokol 1 : 1 má NESHODA / CHYBÍ: oprav model nebo kóty; chybějící kótu podle R23 zeptej se nebo označ „?“	the 1 : 1 protocol has MISMATCH / MISSING: fix the model or dimensions; for a missing dimension ask or mark „?“ per R23
+soubor přečtený zpět neodpovídá listu: oprav list a exportuj znovu; soubor nevydávej	the file read back does not match the sheet: fix the sheet and export again; do not hand the file over
+výstup je PRACOVNÍ: vyřeš otevřené body (výkres stav) – teprve pak HOTOVO	the output is WORKING: resolve the open points (drawing status) – only then DONE
+funkční kóta je v závorce (pomocná): zapiš ji jako řádnou kótu	a functional dimension is in brackets (reference): write it as a proper dimension
+řetězec kót je uzavřený: jednu kótu vynech nebo ji dej do závorky	the dimension chain is closed: omit one dimension or put it in brackets
+řetězec kót si odporuje: oprav hodnoty podle modelu (kóty z modelu, ne ručně)	the dimension chain is inconsistent: fix the values from the model (dimensions from the model, not by hand)
+týž rozměr je kótovaný dvakrát: jednu kótu smaž	the same size is dimensioned twice: delete one dimension
+odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)	the link shows an older state: share again and verify (link verify)
+zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec	a job is already running: continue in it (job status), start a new one only after job end
+bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení "název"	without a job the output gets no proof of origin: job start model|drawing|assembly|redraw "name"
+chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, neobcházej jiným nástrojem: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj v MNCADu	an error without its own code: follow the message; if MNCAD cannot do it, do not work around it with another tool: save the last valid revision, mark BLOCKED, report it (mncad report) and continue in MNCAD
+varování bez vlastního kódu: řiď se textem hlášky; ⚠ je otevřený bod, ne hotovo	a warning without its own code: follow the message; ⚠ is an open point, not done
+Zakázka a hlavička stavu – zakázka začít, zakázka stav, zakázka konec (EN job …, DE auftrag …)	Job and status header – job start, job status, job end (CS zakázka …, DE auftrag …)
+Ukázky příkazů bez vlastní kapitoly (každý řádek tabulky příkazů má ukázku)	Command examples without their own chapter (every row of the command table has an example)

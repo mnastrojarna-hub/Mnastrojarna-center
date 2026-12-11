@@ -17,6 +17,7 @@ import type { RunReport } from "./protocol-types";
 import { runScript } from "./run";
 import { checkRunOptions, formatRun, runReport, scriptLineCount } from "./run-protocol";
 import { scriptLines } from "../cli/watchdog";
+import { attachAgentState, withHeader } from "./agent-state";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
@@ -43,8 +44,11 @@ async function cliRun(ws: MemoryWorkspace, script: string, host: EngineHost, o: 
   if (o.resume) rb.code("session.history");
   await engineRun(ws, script, host, rb, { strict: false, open: [], allowEmpty: !!o.resume }, noHooks);
   const fin = await finishRun(ws, host, rb, { formats: "none", allDocs: false, noOutputOnError: false, share: false, strict: false }, noHooks);
-  return rb.finish({ docs: fin.docs, files: [] });
+  // jako cli/job.ts: hlavička stavu (vlna 25) – CLI ji připíše za protokol (main.ts finishOutput)
+  return attachAgentState(rb.finish({ docs: fin.docs, files: [] }), ws.present());
 }
+/** text stručného protokolu CLI (`mncad run` bez --json): protokol + hlavička J / P / ? (vlna 25) */
+const cliShort = (r: RunReport): string => withHeader(finalizeReport(r).protocol, r.agent!);
 
 describe("opakovaný běh – nový díl \"A\" použije záložku dřívějšího běhu (engine/runs.ts)", () => {
   it("3 dokumenty dvakrát: stejné záložky, ℹ doc.reused u každého, prvky nezdvojené, zpět vrátí obsah 1. běhu", async () => {
@@ -140,14 +144,17 @@ describe("protokol v prohlížeči = CLI (engine/run-protocol.ts)", () => {
   it("scriptLineCount = CLI scriptLines; neznámý protokol = chyba; console = text konzole", async () => {
     for (const t of ["", "a", "a\n", "a\nb", "a\r\nb\r\n", "\n\n"]) expect(scriptLineCount(t), JSON.stringify(t)).toBe(scriptLines(t));
     const r = await runReport(new MemoryWorkspace(), 'nový díl "P"\nkvádr 10 10 10', hostOf());
-    expect(formatRun(r)).toBe(r.console);
+    // vlna 25: za textem konzole hlavička stavu J / P (engine/agent-state.ts)
+    expect(formatRun(r)).toBe(withHeader(r.console!, r.agent!));
     expect(() => formatRun(r, { protocol: "brief" as never })).toThrow(/neznámý protokol „brief“ – console, short, full, json/);
     const short = formatRun(r, { protocol: "short" });
     for (const l of short.split("\n")) expect(Object.values(GRAMMAR).some((re) => re.test(l)), l).toBe(true);
     expect(short).toMatch(/^MNCAD\/1 OK lines=2 ops=2 err=0 warn=0 note=\d+ t=[\d.]+\nD "P" part feat=1\/0\/0 V=1cm3 m=0\.008kg bbox=10x10x10 solids=1 valid=1\nΣ docs=1 V=1cm3 m=0\.008kg files=0 t=/);
     const j = JSON.parse(formatRun(r, { protocol: "json" })) as RunReport;
-    expect(j.protocol).toBe(short);
-    expect(j.full).toBe(formatRun(r, { protocol: "full" }));
+    // JSON: pole protocol / full beze změny, hlavička je v poli `agent` (vlna 25)
+    expect(withHeader(j.protocol!, j.agent!)).toBe(short);
+    expect(withHeader(j.full!, j.agent!)).toBe(formatRun(r, { protocol: "full" }));
+    expect(j.agent?.header[0]).toMatch(/^J job=none /);
     expect(j).not.toHaveProperty("console");
   });
 });
@@ -337,7 +344,7 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
       const fin = await finishRun(ws, h, rb, { formats: "none", allDocs: false, noOutputOnError: false, share: false, strict: false }, noHooks);
       const files = [...sink.files.values()].map((x) => x.file);
       if (rb.count("error") > 0) for (const f of files) f.run = "fail";
-      return finalizeReport(rb.finish({ docs: fin.docs, files })).protocol;
+      return cliShort(attachAgentState(rb.finish({ docs: fin.docs, files }), ws.present()));
     };
     for (const script of ['nový díl "E"\nkvádr 10 10 10\nexport step', 'nový díl "E2"\nkvádr 10 10 10\nvýkres A4 pohledy přední,horní\nkótovat\nvýkres export pdf', 'nový díl "E3"\nkvádr 10 10 10\nexport step\nblbost']) {
       const cli = await cliFiles(script);
@@ -370,7 +377,7 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
 
   it("stručný protokol enginu (prohlížeč) = CLI `--formats none` kromě t= / slow= / mem=", async () => {
     for (const script of [THREE, `${THREE}\nkolize\nstav`, "nový díl A\nkvádr 10 10 10\nzaoblit 50 hrany svislé\nnový díl B\nválec 5 10", 'nová sestava "E"']) {
-      const cli = finalizeReport(await cliRun(new MemoryWorkspace(), script, hostOf(kernel))).protocol;
+      const cli = cliShort(await cliRun(new MemoryWorkspace(), script, hostOf(kernel)));
       const web = formatRun(await runReport(new MemoryWorkspace(), script, hostOf(kernel)), { protocol: "short" });
       expect(strip(web), script).toBe(strip(cli));
     }

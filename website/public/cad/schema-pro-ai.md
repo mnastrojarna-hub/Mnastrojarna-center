@@ -5,12 +5,16 @@
 > v tabulce příkazů a v příručce:** `nápověda hledat záložky` (EN `help search tabs`, DE `hilfe suchen registerkarten`;
 > také `nápověda <slova>`), v CLI `mncad help search <slova>` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
+> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 4f8111ff
+> (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
+>
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
 
 ## Tahák pro AI agenty – Mnástrojárna CAD
 
-Režim a hlášení: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
-Bez prohlížeče: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; Node 22, /cad/cli/) · v prohlížeči `await window.mncad.run(text)`
+Pravidla (začni: zakázka začít model "název"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
+CLI: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`; /cad/cli/) · v prohlížeči `await window.mncad.run(text)`
 Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
 Příkazy spusť jako jeden skript. Úseky „Jinde:“ jsou samostatné příklady.
 
@@ -3640,6 +3644,72 @@ díra 8 v 80 40            # ⚠ hole.depth-default už při rozboru → STOP L5
 - Na **výkrese** se modelované závity kreslí zjednodušeně (ISO 6410): hladký válec / díra s označením „M18×1,5 dl. 18“;
   skutečná šroubovice je jen v 3D a ve STEP (přesná projekce šroubovice by trvala minuty).
 
+## Zakázka a hlavička stavu – `zakázka začít`, `zakázka stav`, `zakázka konec` (EN `job …`, DE `auftrag …`)
+
+Každou práci začni řádkem `zakázka začít` s druhem úlohy (`model`, `výkres`, `sestava`, `překreslení`) a názvem v
+uvozovkách. Odpověď vrátí ID zakázky (`Z<datum>-<4 znaky>`), závazná pravidla s otiskem `MNCAD-RULES`, otisk dokumentace
+a **celý text** kapitol návodu povinných pro daný druh úlohy – přečti je, než začneš modelovat. Zakázka se zapíše do
+dokumentu: přežije uložení (`.mncad`), znovuotevření i sdílení. Deník zakázky zapisuje za každý řádek skriptu čas,
+příkaz a výsledek (ok / note / warn / error / stop) s kódy ✗ a ⚠. Druhé `zakázka začít` na dokumentu s běžící zakázkou je
+✗ `job.active`; `zakázka stav` a `zakázka konec` bez zakázky je ⚠ `job.none`. CLI: `mncad start model "Deska" --out DIR`
+založí dokument se zakázkou; API: `await window.mncad.start("model", "Deska")`, pravidla v `window.mncad.policy`.
+
+```
+zakázka začít model "Deska"
+nový díl "Deska"
+kvádr 100 60 12
+zakázka stav
+zakázka konec
+```
+
+Anglicky `job start drawing "Plate"`, `job status`, `job end`; německy `auftrag beginnen zeichnung "Platte"`,
+`auftrag status`, `auftrag ende`. Neznámé slovo nebo název bez uvozovek je chyba s nápovědou – nic se netipuje.
+
+**Hlavička stavu.** Každá odpověď nástroje (konzole, stručný i plný protokol, CLI, HTTP, `window.mncad.run`) končí za
+řádkem `Σ` dvěma řádky:
+
+- `J job=<ID|none> verified=0|1 open=<n> missing=<n> cmd=ok|fail|stop solid=valid|invalid|unchecked|none origin=undetermined export=ok|fail|unchecked|none link=verified|broken|unverified|none rev=<revize|->`
+  – zakázka, ověřeno, otevřené body (✗ a ⚠ běhu), chybějící kóty předlohy (R23) a **pět verdiktů zvlášť** (výsledek
+  příkazu, platnost tělesa, původ, výsledek exportu, ověření odkazu) a poslední platná revize modelu. Původ je zatím
+  vždy `undetermined` (doklad původu teprve přijde) – netvrď nativní původ, který protokol nedokládá.
+- `P <pravidlo>` – jedno pravidlo podle dalšího kroku (po chybě: neobcházej, ulož poslední platnou revizi, označ
+  BLOKOVÁNO, nahlas `mncad report`, pokračuj v MNCADu). Bez zakázky řádek dodá, že výstup nedostane doklad původu a
+  jak začít.
+
+Za nimi je pro každý kód ✗ / ⚠ běhu řádek rady `? <kód> <proč a oprava> → <kapitola návodu>` (nejvýš 6, úplný seznam
+v JSON `agent.advice`). JSON (`--json`, `{ protocol: "json" }`) nese totéž v poli `agent` (`job`, `verified`,
+`open`, `missing`, `verdicts`, `header`, `advice`); stávající pole `protocol` a `full` se nemění.
+
+## Ukázky příkazů bez vlastní kapitoly (každý řádek tabulky příkazů má ukázku)
+
+Každý řádek je samostatná ukázka zápisu – přečte se bez chyby (hlídá test `commands-examples-w25.test.ts`). Do skriptu
+patří v souvislosti své kapitoly (plech na plechovém dílu, svar na svařenci, soukolí v sestavě, `výplň` s hranami
+plochy, `2d` ve 2D výkresu); úplný popis voleb je v tabulce `mncad help commands` a v `nápověda hledat <příkaz>`.
+
+```
+kvádr 40 30 20 v 0 0 0
+mnohoúhelník 6 30 v 10 10
+plech žaluzie 20 6 3 v 30 20
+plech žebro 10 3 skica "Dráha"
+plech křížový zlom F3
+svar koutový a5 hrany svislé
+svar tupý V hrana E7
+svar děrový Ø12 počet 2 rozteč 60 plocha F3
+pružina zkrutná d 2 De 20 n 6,25
+kolo šikmé m 2 z 30 beta 15 pravé
+soukolí čelní m 2 z1 20 z2 60
+soukolí šnek m 2 q 8 z1 4 z2 28
+soukolí cyklodisk n 10 dp 60 čep 6 e 1,5
+výkres pružiny zjednodušeně
+výplň E3 E4 E5 G1
+sestava rozložit 50 %
+pohyb panel sbalit
+sestava pole "Čep" 4 rozteč 30
+rám formy 200 250
+2d nový
+odkaz kopírovat
+```
+
 ## Zpětná vazba a doporučený postup pro agenta
 
 1. Otevřete https://www.mnastrojarna.cz/cad, zavřete úvodní obrazovku (Pokračovat v práci / Esc).
@@ -4475,6 +4545,8 @@ export type CadDoc = {
    * drsnost, text, odkaz, úprava, razítko, kusovník, hmotnost), kontrolní výkres a poslední protokol 1 : 1
    */
   refList?: import("./reference/inventory").RefInventory;
+  /** zakázka agenta (vlna 25 – cad/job.ts): id, druh, otisky pravidel a dokumentace, deník příkazů; přežije uložení a sdílení */
+  job?: import("./job").CadJob;
 };
 
 /**

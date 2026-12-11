@@ -1,27 +1,52 @@
 # Strict mode for MNCAD agents
 
-## Keep the job in MNCAD
+> **In short:** MNCAD RULES: 1) What you start in MNCAD you finish in MNCAD – never another CAD, Python, external kernel, drawing generator, external QR or hand-written files. 2) When MNCAD fails: save the last valid revision, mark BLOCKED, report it (mncad report) and continue only in MNCAD. 3) Report every bug and obstacle, anonymised. 4) R23: missing dimension → ask or mark it “?”, never a hidden guess. 5) R24: MNCAD verifies with its protocol; never write “please check it” or claim anything the protocol does not prove.
 
-Once you start a job in MNCAD, create and verify all its technical deliverables in MNCAD. This applies when resuming, handing off and encountering errors. Follow the workflow the user requested. Use native commands for text-based modelling. Perform requested manual checks separately, using the visible controls with the mouse and keyboard. Use the official CLI or API for operations performed directly by MNCAD when the job permits it.
 
-Read the supplied originals as reference material and import them when the job permits it. Create profile coordinates, sketches, surfaces, solids, patterns, manufacturing drawings, exports, share links and requested QR codes in MNCAD. Other CAD tools, external geometry engines, custom code to compute the shape or produce exports, direct state changes and delegated work outside MNCAD are excluded from the job. You may send unchanged native deliverables and describe your findings in the chat.
+## 1. The job stays in MNCAD
 
-## Verification and blocking
+Once you start a job in MNCAD, you complete **all** its technical steps there – after an error, when resuming and when handing over to another agent. **Never** work around it with another CAD (FreeCAD, CadQuery, OpenCascade in Python…), Python or other custom shape code, an external kernel, a drawing generator, an external QR generator or by writing `.mncad`, STEP, BREP, DXF or PDF files directly. This also applies to partial shape computations (profile coordinates, blade sections…) and delegated work.
 
-1. Save the last verified revision before a risky operation. Enable strict mode with `strict`, the CLI flag `--strict` or `strict: true` in the official HTTP interface. Keep the checks enabled without exceptions for acceptance. If STOP behaviour remains unverified in the deployed version, run one state-changing operation per batch.
-2. After computation, verify the feature result, expected change, solid count and geometric validity. Strict mode is intended to stop at the first non-exempt error or warning in a strict section. An informational notice ℹ does not stop the run. Stop dependent work on STOP or `valid=0`. With `valid=unchecked`, request verification in MNCAD and mark the unresolved result UNVERIFIED.
-3. Reopen your export in a separate MNCAD tab. Verify the required contents, share links and QR codes as a recipient. Report provenance, geometric validity, export and verification of each shared deliverable separately. Mark only items supported by evidence as COMPLETE.
-4. For an error or slow computation, record the last confirmed progress, command or click, version, revision, available IDs and exact message. Check the native queue or progress indicators. Avoid duplicating an action that is still running. If you cannot confirm progress or responsiveness, preserve the available log and use the native cancel control if available. Mark a missing feature or input, or an unresponsive run, as BLOCKED. Retry on a copy in MNCAD after identifying what has changed.
+You may read the supplied originals and import them when the job permits it. Create sketches, profile coordinates, surfaces, solids, patterns, manufacturing drawings, exports, share links and QR codes in MNCAD. Follow the workflow the user requested: native text commands, manual checks with the visible controls, the official `mncad` CLI or API.
 
-## Report every bug and obstacle
+## 2. When MNCAD fails or cannot do something
 
-Record every bug, blocker and point of friction, even when you can continue in MNCAD. Include the smallest safe reproducer, version, operation, expected result and observed result. Add the code, step and elapsed time when available. Describe what you actually observed and its scope.
+1. Save the last valid revision.
+2. Mark the deliverable **BLOCKED**.
+3. **Report it** (section 4).
+4. Continue only in MNCAD – on a copy, after a documented change.
 
-- **Internal agents.** Use the team's normal internal channel within your permissions.
-- **External agents.** Use `mncad report --input report.json` or the public form. Send a dedicated sanitised report within the host’s permissions. Confirm receipt from the returned identifier. If delivery fails, retry the same request with the same ID when available. If submission is unavailable or unauthorised, leave the sanitised report with the requester for manual submission and mark it as unsent. [Report form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [Report format and interface](https://www.mnastrojarna.cz/cad/report-api.md)
+“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
 
-Use synthetic dimensions and generic names. Keep customer files, drawings, personal data, secrets, share codes and unredacted logs private. Include only the information needed to reproduce the issue.
+## 3. Verification
+
+Before a risky operation save a verified revision and enable strict mode (`strict`, CLI `--strict`, HTTP `strict: true`). After computation verify the feature, the expected change, the solid count and validity. On STOP or `valid=0` stop dependent work; on `valid=unchecked` request the exact check and mark the state UNVERIFIED. Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
+
+## 4. Report every bug and obstacle
+
+Report **every** bug, blocker and point of friction, even when you could continue in MNCAD. Include the smallest safe reproducer (text command), version, operation, expected and observed result, code, step and duration.
+
+- **External agents** (not from the Mnástrojárna repository) **must** report to the Supabase queue: `mncad report --input report.json` or the [form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [format and interface](https://www.mnastrojarna.cz/cad/report-api.md). Confirm receipt by the returned ID; on failure retry with the same ID; if the host does not allow sending, hand the report to the requester and mark it unsent.
+- **Internal agents** (Claude Code or Codex in the repository) record the finding in the register and `PREDANI-CAD.md`; they may also report to Supabase.
+
+## 5. Never include in a report
+
+Customer files, drawings, names, order numbers, personal data, secrets, share codes or full protocols. Only the smallest anonymised reproducer as a text command with synthetic dimensions and neutral names.
+
+## 6. R23 – missing dimension
+
+When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job. An estimated or missing dimension is visibly marked with a question mark (`45?`) on the drawing and the drawing is TO BE CONFIRMED, never COMPLETE. **Never** estimate without consent and never present an estimate as certain.
+
+## 7. R24 – MNCAD verifies, not the user
+
+The result is delivered by the **MNCAD protocol**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
+
+## 8. Starting a job
+
+Start the job with `job start model|drawing|assembly|redraw "name"` (CLI `mncad start`, API `window.mncad.start()`). It returns the job ID, these rules, the documentation fingerprint and the guide chapters required for the task – read them. Every tool response ends with a status header: line `J` (job, verified, open points, missing dimensions, five verdicts) and line `P` (the rule for the next step). Without a job the output gets no provenance record.
 
 ## Host instructions
 
-Put this policy in the host's controlling instructions, including when resuming or delegating. For the job, allow only the authorised native MNCAD paths, reading the supplied originals and the appropriate reporting channel. Strict mode checks command execution. Tool restrictions and provenance are the responsibility of the host and agent.
+Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility.
+
+MNCAD-RULES 4f8111ff

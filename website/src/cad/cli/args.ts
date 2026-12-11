@@ -15,7 +15,8 @@
  * Volby jsou anglicky (zvyk příkazové řádky), texty chyb v jazyce `--lang` (jinak `MNCAD_LANG`, jinak čeština). Chyba použití
  * je `UsageError` – hlavní vlákno ji vypíše na stderr a skončí kódem 3.
  */
-import { CAD_LANGS, tr, type CadLang } from "../i18n";
+import { agentEntryBlock } from "../agent-entry";
+import { CAD_LANGS, getLang, tr, type CadLang } from "../i18n";
 
 /** formáty výstupů `--formats` (kap. 3.1) */
 export const OUT_FORMATS = ["step", "pdf", "dxf", "dwg", "svg", "stl", "csv", "mncad"] as const;
@@ -76,7 +77,9 @@ export type HelpArgs = { cmd: "help"; topic: string[]; lang: CadLang };
 export type VersionArgs = { cmd: "version"; json: boolean; lang: CadLang };
 export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; timeout: number; maxMem: number };
 export type ReportArgs = { cmd: "report"; input: string; lang: CadLang };
-export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs;
+/** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json]` – zakázka agenta (vlna 25, cli/start.ts) */
+export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang };
+export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs | StartArgs;
 
 /** Chyba použití (neznámá volba, chybějící hodnota, neplatné číslo…) → kód ukončení 3. */
 export class UsageError extends Error {
@@ -279,6 +282,11 @@ export function parseArgs(argv: string[]): CliArgs {
     if (typeof input !== "string" || !input.trim()) throw new UsageError("mncad report --input <report.json|->");
     return { cmd: "report", input, lang: langOpt(p) };
   }
+  if (cmd === "start" || cmd === "začít" || cmd === "zacit" || cmd === "beginnen") {
+    const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "start");
+    if (p.pos.length > 2) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[2]));
+    return { cmd: "start", words: p.pos, out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p) };
+  }
   if (cmd === "selftest") {
     const p = parseOpts(rest, SIMPLE_SPEC, "selftest");
     if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
@@ -345,15 +353,19 @@ export function parseArgs(argv: string[]): CliArgs {
       lang: langOpt(p),
     };
   }
-  throw new UsageError(tr("neznámý příkaz „{0}“ – run, serve, help, version, selftest, report", cmd0));
+  throw new UsageError(tr("neznámý příkaz „{0}“ – start, run, serve, help, version, selftest, report", cmd0));
 }
 
 /** nápověda k použití (lokalizovaná; názvy voleb a formátů jsou ve všech jazycích stejné) */
 export function usageText(): string {
   return [
+    // vlna 25 (VS-7): první řádky každého vstupu = závazné pravidlo, odkaz a „začni: zakázka začít“
+    agentEntryBlock(getLang()),
+    "",
     tr("MN CAD bez prohlížeče – textový skript dovnitř; chyby s čísly řádků, měření, soubory a odkaz ven."),
     "",
     tr("Použití:"),
+    "  mncad start [model|výkres|sestava|překreslení] [\"název\"] [--out DIR] [--json] [--lang cs|en|de]",
     "  mncad run <skript.txt|-> [--out DIR] [--formats auto|none|step,pdf,dxf,dwg,svg,stl,csv,mncad] [--json] [--full]",
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",

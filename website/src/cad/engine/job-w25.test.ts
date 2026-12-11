@@ -117,6 +117,17 @@ describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", (
     expect(jobOf(ws2.present())!.journal).toHaveLength(n);
   });
 
+  it("zakázka začatá před `nový díl` přejde na dokumenty, které běh založí za ní (deník na posledním dokumentu)", async () => {
+    const ws = new MemoryWorkspace();
+    const r = await runReport(ws, 'zakázka začít sestava "Celek"\nnový díl "Kus"\nkvádr 10 10 10\nnová sestava "Celek"\nvložit "Kus" v 0 0 0', hostOf());
+    expect(r.counts.errors).toBe(0);
+    const ids = ws.tabs().map((t) => jobOf(ws.docOf(t.id))?.id ?? null);
+    expect(new Set(ids.filter(Boolean)).size).toBe(1);
+    expect(ws.tabs().filter((t) => t.kind !== "drawing").every((t) => jobOf(ws.docOf(t.id)))).toBe(true);
+    expect(jobOf(ws.present())!.journal.map((e) => e.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(formatRun(r, { protocol: "short" })).toMatch(/\nJ job=Z\d{8}-[0-9a-f]{4} /);
+  });
+
   it("bez zakázky: hlavička řekne, že výstup nedostane doklad původu, a jak začít", async () => {
     const r = await runReport(new MemoryWorkspace(), 'nový díl "P"\nkvádr 10 10 10', hostOf());
     const short = formatRun(r, { protocol: "short" });

@@ -37,6 +37,7 @@ export const CH = {
   json: "JSON (formát .mncad)",
   limits: "Omezení",
   feedback: "Zpětná vazba a doporučený postup pro agenta",
+  job: "Zakázka a hlavička stavu",
 } as const;
 export type ChapterKey = keyof typeof CH;
 
@@ -243,8 +244,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.dim-chain-conflict": A("řetězec kót si odporuje: oprav hodnoty podle modelu (kóty z modelu, ne ručně)", "draw"),
   "drawing.dim-duplicate": A("týž rozměr je kótovaný dvakrát: jednu kótu smaž", "draw"),
   "share.stale": A("odkaz ukazuje starší stav: sdílej znovu a ověř (odkaz ověřit)", "outText"),
-  "job.active": A("zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec", "feedback"),
-  "job.none": A("bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení \"název\"", "feedback"),
+  "job.active": A("zakázka už běží: pokračuj v ní (zakázka stav), novou začni až po zakázka konec", "job"),
+  "job.none": A("bez zakázky výstup nedostane doklad původu: zakázka začít model|výkres|sestava|překreslení \"název\"", "job"),
   "msg.error": A("chyba bez vlastního kódu: řiď se textem hlášky; když MNCAD neumí, " + REPORT, "feedback"),
   "msg.warn": A("varování bez vlastního kódu: řiď se textem hlášky; ⚠ je otevřený bod, ne hotovo", "feedback"),
   "msg.note": A(INFO, "feedback"),

@@ -367,6 +367,13 @@ export async function main(argv: string[], io: Io): Promise<number> {
         return await cmdHelp(args.topic, io);
       case "report":
         return await cmdReport(args, io);
+      case "start": {
+        // zakázka agenta (vlna 25 – cli/start.ts): dokument se zakázkou, pravidla a text povinných kapitol
+        const { startJobFile } = await import("./start");
+        const s = startJobFile(args, io.cwd);
+        io.stdout(args.json ? JSON.stringify(s.result) : s.text);
+        return 0;
+      }
       case "version":
         io.stdout(args.json ? JSON.stringify({ version: cliVersion(io.entry), node: process.version, platform: `${process.platform}-${process.arch}` }) : `mncad ${cliVersion(io.entry)} (node ${process.version}, ${process.platform}-${process.arch})`);
         return 0;

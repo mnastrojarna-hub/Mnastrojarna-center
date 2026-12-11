@@ -14,8 +14,8 @@ export type CheatLang = "cs" | "en" | "de";
 
 const CS = `# Tahák pro AI agenty – Mnástrojárna CAD
 
-Režim a hlášení: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
-Bez prohlížeče: \`mncad run skript.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; Node 22, /cad/cli/) · v prohlížeči \`await window.mncad.run(text)\`
+Pravidla (začni: zakázka začít model "název"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`nápověda hledat záložky\` · \`prvek nápověda díra\`
+CLI: \`mncad run skript.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; /cad/cli/) · v prohlížeči \`await window.mncad.run(text)\`
 Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, \`#\` komentář, řádky a JSON lze míchat.
 Příkazy spusť jako jeden skript. Úseky „Jinde:“ jsou samostatné příklady.
 
@@ -60,8 +60,8 @@ Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`předloha "z.dwg"\` · \`p
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
 
-Policy and reports: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`help search tabs\` · \`feature help hole\`
-Without a browser: \`mncad run script.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; Node 22, /cad/cli/) · in a browser \`await window.mncad.run(text)\`
+Rules (start: job start model "name"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`help search tabs\` · \`feature help hole\`
+CLI: \`mncad run script.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; /cad/cli/) · in a browser \`await window.mncad.run(text)\`
 Log MNCAD/1: ✗ error · ⚠ warning · ℹ note · = listing · D document · F file · O link. mm and °, Z up, \`#\` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 
@@ -106,8 +106,8 @@ Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`reference "c.dwg"\` · 
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
 
-Regeln und Meldungen: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
-Ohne Browser: \`mncad run skript.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; Node 22, /cad/cli/) · im Browser \`await window.mncad.run(text)\`
+Regeln (beginne: auftrag beginnen modell "name"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · \`hilfe suchen registerkarten\` · \`element hilfe bohrung\`
+CLI: \`mncad run skript.txt --out out\` (\`--strict\`, \`--formats step,pdf\`, \`--json\`, \`--timeout 300\`, \`--max-mem 2048\`; /cad/cli/) · im Browser \`await window.mncad.run(text)\`
 Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D Dokument · F Datei · O Link. mm und °, Z oben, \`#\` Kommentar, Zeilen und JSON mischbar.
 Starte die Befehle als ein Skript. „Sonst:“ markiert Einzelbeispiele.
 

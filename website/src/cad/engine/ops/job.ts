@@ -4,9 +4,9 @@
  * přežije uložení, znovuotevření i sdílení. Výstup `zakázka začít` nese pravidla, otisk dokumentace a TEXT kapitol návodu
  * povinných pro druh úlohy (konzole, plný protokol, JSON `detail`; stručný protokol jen strojovou část).
  */
-import { AGENT_RULES_SHORT, AGENT_RULES_URL, rulesStamp, type PolicyLang } from "../../agent-strict-policy";
+import { rulesStamp, type PolicyLang } from "../../agent-strict-policy";
 import { getLang, tr } from "../../i18n";
-import { activeJob, jobChapters, jobKindLabel, jobOf, newJob } from "../../job";
+import { activeJob, jobChapters, jobKindLabel, jobOf, jobStartText, newJob } from "../../job";
 import { CodedError } from "../codes";
 import { kv } from "../kv";
 import { runOf } from "../run-doc";
@@ -25,19 +25,7 @@ export const jobOp: OpHandler<"job"> = async (op, ctx) => {
     r.doc = { ...r.doc, job };
     r.changed = true;
     const chapters = jobChapters(job.kind);
-    const l = lang();
-    const texts = [
-      tr("✓ zakázka {0} začata – druh {1}{2}", job.id, jobKindLabel(job.kind), job.title ? tr(", název „{0}“", job.title) : ""),
-      tr("Pravidla (závazná, {0}):", rulesStamp()),
-      AGENT_RULES_SHORT[l],
-      tr("Úplná pravidla: {0}", AGENT_RULES_URL[l]),
-      tr("Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):", job.docs),
-      ...chapters.map((c, i) => `  ${i + 1}. ${c.title}`),
-      "",
-      ...chapters.map((c) => c.text),
-      "",
-      tr("Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou."),
-    ];
+    const texts = jobStartText(job, lang());
     sayKv(ctx, kv([["job", job.id], ["kind", job.kind], ["title", job.title], ["rules", rulesStamp().split(" ")[1]], ["docs", job.docs], ["chapters", chapters.length]]), ...texts);
     return;
   }

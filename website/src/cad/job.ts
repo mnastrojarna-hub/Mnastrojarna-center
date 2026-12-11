@@ -13,11 +13,12 @@
  *   jobChapters(kind)          kapitoly návodu povinné pro druh úlohy: { title, text }[]
  *   docsFingerprint()          otisk verze dokumentace (návod pro AI + pravidla)
  *   parseJobLine(line)         textový příkaz → JobCmd | null (neznámé slovo = chyba s nápovědou)
+ *   jobStartText(job, lang)    řádky odpovědi `zakázka začít` / `mncad start` (pravidla, otisky, text kapitol)
  *
  * Bez Reactu a bez jádra – čte ho engine (engine/ops/job.ts), CLI (`mncad start`) i aplikace.
  */
 import { AGENT_GUIDE } from "./agent-guide";
-import { fnv8, rulesFingerprint } from "./agent-strict-policy";
+import { AGENT_RULES_SHORT, AGENT_RULES_URL, fnv8, rulesFingerprint, rulesStamp, type PolicyLang } from "./agent-strict-policy";
 import { tr } from "./i18n";
 
 export type JobKind = "model" | "drawing" | "assembly" | "redraw";
@@ -57,10 +58,10 @@ export const JOURNAL_CMD_MAX = 120;
  * existuje; text kapitoly = od nadpisu po další nadpis stejné nebo vyšší úrovně.
  */
 export const JOB_CHAPTERS: Record<JobKind, readonly string[]> = {
-  model: ["Kontrola před předáním modelu nebo výkresu", "Žádné tiché změny a přísný režim", "Stav prvku: ✓ / ⚠ / ✗", "Zpětná vazba a doporučený postup pro agenta", "Omezení"],
-  drawing: ["Kontrola před předáním modelu nebo výkresu", "Pravidla výkresu pro agenty R8–R22", "Postup (vždy v tomto pořadí)", "Výkres strojařsky – razítko, odkazy", "Žádné tiché změny a přísný režim"],
-  assembly: ["Kontrola před předáním modelu nebo výkresu", "Sestava textem – plochy, vazby, komponenty", "Kontrola modelu, porovnání s referencí a třídy kolizí", "Žádné tiché změny a přísný režim", "Stav prvku: ✓ / ⚠ / ✗"],
-  redraw: ["Model nebo výkres podle předlohy – kontrola 1:1", "Překreslení výkresu zákazníka 1 : 1", "Předloha v dokumentu: DWG / DXF / PDF zákazníka", "Pravidla výkresu pro agenty R8–R22", "Žádné tiché změny a přísný režim"],
+  model: ["Zakázka a hlavička stavu", "Kontrola před předáním modelu nebo výkresu", "Žádné tiché změny a přísný režim", "Stav prvku: ✓ / ⚠ / ✗", "Zpětná vazba a doporučený postup pro agenta", "Omezení"],
+  drawing: ["Zakázka a hlavička stavu", "Kontrola před předáním modelu nebo výkresu", "Pravidla výkresu pro agenty R8–R22", "Postup (vždy v tomto pořadí)", "Výkres strojařsky – razítko, odkazy", "Žádné tiché změny a přísný režim"],
+  assembly: ["Zakázka a hlavička stavu", "Kontrola před předáním modelu nebo výkresu", "Sestava textem – plochy, vazby, komponenty", "Kontrola modelu, porovnání s referencí a třídy kolizí", "Žádné tiché změny a přísný režim", "Stav prvku: ✓ / ⚠ / ✗"],
+  redraw: ["Zakázka a hlavička stavu", "Model nebo výkres podle předlohy – kontrola 1:1", "Překreslení výkresu zákazníka 1 : 1", "Předloha v dokumentu: DWG / DXF / PDF zákazníka", "Pravidla výkresu pro agenty R8–R22", "Žádné tiché změny a přísný režim"],
 };
 
 type Heading = { level: number; title: string; at: number };
@@ -180,3 +181,20 @@ export function parseJobLine(line: string): JobCmd | null {
 
 /** název druhu úlohy v jazyce rozhraní */
 export const jobKindLabel = (k: JobKind): string => (k === "model" ? tr("model") : k === "drawing" ? tr("výkres") : k === "assembly" ? tr("sestava") : tr("překreslení"));
+
+/** řádky odpovědi `zakázka začít` (konzole, plný protokol, `mncad start`): pravidla, otisky a TEXT povinných kapitol */
+export function jobStartText(job: CadJob, lang: PolicyLang): string[] {
+  const chapters = jobChapters(job.kind);
+  return [
+    tr("✓ zakázka {0} začata – druh {1}{2}", job.id, jobKindLabel(job.kind), job.title ? tr(", název „{0}“", job.title) : ""),
+    tr("Pravidla (závazná, {0}):", rulesStamp()),
+    AGENT_RULES_SHORT[lang],
+    tr("Úplná pravidla: {0}", AGENT_RULES_URL[lang]),
+    tr("Otisk dokumentace: {0} · kapitoly povinné pro druh úlohy (přečti je celé – text následuje):", job.docs),
+    ...chapters.map((c, i) => `  ${i + 1}. ${c.title}`),
+    "",
+    ...chapters.map((c) => c.text),
+    "",
+    tr("Každá odpověď končí hlavičkou J (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a P (pravidlo pro další krok); chyba nese radu „?“ s kapitolou."),
+  ];
+}
