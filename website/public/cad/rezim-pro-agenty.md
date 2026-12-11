@@ -50,4 +50,47 @@ Zakázku začni příkazem `zakázka začít model|výkres|sestava|překreslení
 
 Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen nativní cesty MNCADu, čtení podkladů a kanál hlášení. Přísný režim kontroluje běh příkazů; omezení nástrojů a doložení původu zajišťuje hostitel. První volba: MCP server `npx -y mncad mcp` (pravidla v instrukcích a hlavička J / P v každé odpovědi nástroje) a MNCAD agent kit `npx -y mncad kit claude` (Codex `npx -y mncad kit codex`; návod https://www.mnastrojarna.cz/cad/agent-kit/README.md): hák během zakázky odmítne Python, jiný CAD a ručně psané CAD soubory a každé odmítnutí nahlásí.
 
+## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
+
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+
+Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:
+
+```mncad
+zakázka začít model "Deska"
+kvádr 80 50 10
+díra 8 skrz v 20 20
+výkres z modelu
+předat
+```
+
+CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):
+
+```mncad-file a.txt
+kvádr 80 50 10
+```
+
+```mncad-file b.txt
+díra 8 skrz v 20 20
+výkres z modelu
+předat
+```
+
+```mncad-cli
+mncad start model "Deska" --out mncad-out
+mncad run a.txt --open mncad-out/Deska.mncad --out mncad-out
+mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
+```
+
+MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
+
+```mncad-mcp
+{"name":"start","arguments":{"kind":"model","title":"Deska"}}
+{"name":"run","arguments":{"script":"kvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}}
+{"name":"export","arguments":{"formats":"auto"}}
+```
+
+Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.
+
 MNCAD-RULES 14ed370c

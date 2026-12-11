@@ -1,13 +1,13 @@
 # Cheat sheet for AI agents – Mnástrojárna CAD
 
-Rules (start: job start model "name"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
-CLI: `mncad run script.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`) · in a browser `await window.mncad.run(text)`
-Log MNCAD/1: ✗ error · ⚠ warning · ℹ note · = listing · D document · F file · O link. mm and °, Z up, `#` comment, lines and JSON can be mixed.
+Rules (NATIVE+DONE: job start model "name" → commands → deliver): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md · guide: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `help search tabs` · `feature help hole`
+CLI: `mncad start model "Plate" --out o` → `mncad run a.txt --open o/Plate.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
+Log: ✗ error · ⚠ warning · = listing · F file. mm and °, Z up, `#` comment, lines and JSON can be mixed.
 Run the commands as one script. “Elsewhere:” marks independent examples.
 
 ## Documents and tabs
 `new part "Plate"` · `new assembly "Tool"` · `tabs` · `tab "Plate"` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only (inserting again = another instance). Elsewhere: `close tab`
-Large assembly: every part as a block `new part "…"`, then in the assembly tab `insert "…" at 100 0 0` for each instance.
+Large assembly: parts as blocks `new part "…"`, then `insert "…" at 100 0 0` per instance.
 
 ## Part (tab “Plate”)
 `box 100 60 12` · `sketch XY: rect 30 18 corner 60 36` · `constraint fixed e1.c0` · `dim length e1.s0 30` → `extrude 4 cut`

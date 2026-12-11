@@ -11,6 +11,7 @@ import { AGENT_RULES_SHORT, AGENT_RULES_URL, rulesStamp, type PolicyLang } from 
 import { getLang, tr } from "../i18n";
 import { jobChapters, jobStartText, newJob, parseJobLine } from "../job";
 import { emptyDoc } from "../types";
+import { withGenesis } from "../job-genesis";
 import { projectJson } from "../engine/project-json";
 import { safeFileName } from "../engine/host";
 import { UsageError, type StartArgs } from "./args";
@@ -29,9 +30,12 @@ export function startJobFile(a: StartArgs, cwd: string, now = Date.now()): { tex
     throw new UsageError((e as Error).message);
   }
   if (!cmd || cmd.op !== "start") throw new UsageError(tr("mncad start [model|výkres|sestava|překreslení] [\"název\"]"));
-  const job = newJob(cmd.kind, cmd.title, now);
   const name = cmd.title ?? tr("Nový díl");
-  const doc = { ...emptyDoc(name), ...(cmd.kind === "assembly" ? { kind: "assembly" as const, components: [] } : {}), job };
+  const base = { ...emptyDoc(name), ...(cmd.kind === "assembly" ? { kind: "assembly" as const, components: [] } : {}) };
+  // první řádek deníku = nativní založení tohoto prázdného dokumentu (cad/job-genesis.ts) – bez něj přehrání v čisté relaci
+  // dokument „<název>“ nenašlo a poctivá práce přes `mncad start` / MCP `start` nikdy nedostala štítek NATIVNÍ
+  const job = withGenesis(newJob(cmd.kind, cmd.title, now), base);
+  const doc = { ...base, job };
   const dir = prepareOutDir(path.resolve(cwd, a.out));
   const file = path.join(dir, `${safeFileName(name) || "zakazka"}.mncad`);
   fs.writeFileSync(file, projectJson(doc).json);

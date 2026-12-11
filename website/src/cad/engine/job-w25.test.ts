@@ -79,8 +79,9 @@ describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", (
     expect(job.id).toMatch(/^Z\d{8}-[0-9a-f]{4}$/);
     expect(job.kind).toBe("model");
     expect(job.title).toBe("Zkouška");
-    // deník: od řádku zakázka začít (řádek 1 `nový díl` před zakázkou k ní nepatří)
-    expect(job.journal.map((e) => `${e.line} ${e.result === "error" || e.result === "stop" ? "fail" : "ok"} ${e.cmd}`)).toEqual(["2 ok zakázka začít model \"Zkouška\"", "3 ok kvádr 40 20 5"]);
+    // deník: od řádku zakázka začít (řádek 1 `nový díl` před zakázkou k ní nepatří); první řádek = nativní založení prázdného
+    // dokumentu, na kterém zakázka začala (kolo 3, cad/job-genesis.ts – přehrání pak dokument „Deska“ postaví)
+    expect(job.journal.map((e) => `${e.line} ${e.result === "error" || e.result === "stop" ? "fail" : "ok"} ${e.cmd}`)).toEqual(['null ok nový díl "Deska" znovu', "2 ok zakázka začít model \"Zkouška\"", "3 ok kvádr 40 20 5"]);
     // hlavička: J se zakázkou, P pravidlo; stručný protokol gramaticky čistý
     const short = formatRun(r, { protocol: "short" });
     grammarOk(short);
@@ -96,8 +97,8 @@ describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", (
     expect(r2.counts.errors).toBe(0);
     const j2 = jobOf(ws2.present())!;
     expect(j2.id).toBe(job.id);
-    expect(j2.journal.slice(0, 2).map((e) => e.cmd)).toEqual(['zakázka začít model "Zkouška"', "kvádr 40 20 5"]);
-    expect(j2.journal.slice(2).map((e) => e.cmd)).toEqual(['otevřít "zkouska.mncad"', "zakázka stav"]);
+    expect(j2.journal.slice(1, 3).map((e) => e.cmd)).toEqual(['zakázka začít model "Zkouška"', "kvádr 40 20 5"]);
+    expect(j2.journal.slice(3).map((e) => e.cmd)).toEqual(['otevřít "zkouska.mncad"', "zakázka stav"]);
     const st = formatRun(r2);
     expect(st).toContain(`zakázka ${job.id}`);
     expect(st).toMatch(/verdikty: příkaz ok · těleso \w+ · původ undetermined/);
@@ -124,7 +125,7 @@ describe("zakázka v běhu – pravidla, deník, uložení a znovuotevření", (
     const ids = ws.tabs().map((t) => jobOf(ws.docOf(t.id))?.id ?? null);
     expect(new Set(ids.filter(Boolean)).size).toBe(1);
     expect(ws.tabs().filter((t) => t.kind !== "drawing").every((t) => jobOf(ws.docOf(t.id)))).toBe(true);
-    expect(jobOf(ws.present())!.journal.map((e) => e.line)).toEqual([1, 2, 3, 4, 5]);
+    expect(jobOf(ws.present())!.journal.map((e) => e.line)).toEqual([null, 1, 2, 3, 4, 5]);
     expect(formatRun(r, { protocol: "short" })).toMatch(/\nJ job=Z\d{8}-[0-9a-f]{4} /);
   });
 

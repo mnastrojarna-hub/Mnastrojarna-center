@@ -1,0 +1,145 @@
+/**
+ * Vlna 25 kolo 3 (bod 5): JEDEN zdroj doporučené cesty agenta, která při čistě nativní práci dá štítek NATIVNÍ,
+ * hlavičku `J … verified=1 … origin=native` a `předat` HOTOVO. Stejné bloky se vkládají do llms.txt, rezim-pro-agenty*,
+ * návodu pro AI, taháku a instrukcí MCP serveru; test `w25c/docs-path.test.ts` je z veřejných souborů vytáhne
+ * (`agentPathBlocks`) a provede – dokumentace tak nemůže tiše zastarat.
+ *
+ * Druhy bloků (info řetězec ohrazeného bloku):
+ *  - `mncad`             řádky pro konzoli / `window.mncad.run` (jeden skript, `zakázka začít` první, `předat` poslední);
+ *  - `mncad-file <soubor>` obsah skriptu pro CLI;
+ *  - `mncad-cli`          příkazy shellu (`mncad start` → `mncad run … --open` → `mncad run … --resume` → `mncad overit`);
+ *  - `mncad-mcp`          volání nástrojů MCP: parametry `tools/call` jako JSON `{"name":…,"arguments":…}` na řádek.
+ */
+export type PathLang = "cs" | "en" | "de";
+/** jazyk cesty z libovolného jazyka rozhraní (ostatní → angličtina) */
+export const pathLang = (lang: string): PathLang => (lang === "cs" || lang === "de" ? lang : "en");
+
+interface PathWords {
+  name: string;
+  start: string;
+  model: string[];
+  finish: string[];
+  head: string;
+  intro: string;
+  console: string;
+  cli: string;
+  mcp: string;
+  result: string;
+  oneLine: string;
+}
+
+const W: Record<PathLang, PathWords> = {
+  cs: {
+    name: "Deska",
+    start: 'zakázka začít model "Deska"',
+    model: ["kvádr 80 50 10"],
+    finish: ["díra 8 skrz v 20 20", "výkres z modelu", "předat"],
+    head: "## Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO",
+    intro:
+      "Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.",
+    console: "Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: \"short\" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:",
+    cli: "CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):",
+    mcp: "MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:",
+    result:
+      "Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.",
+    oneLine:
+      'Cesta k NATIVNÍ + HOTOVO: zakázka začít model "Deska" → příkazy MNCADu → předat (poslední řádek); CLI mncad start model "Deska" --out o → mncad run a.txt --open o/Deska.mncad --out o → další běhy --resume o/session.mncad-ws; MCP start → run → export',
+  },
+  en: {
+    name: "Plate",
+    start: 'job start model "Plate"',
+    model: ["box 80 50 10"],
+    finish: ["hole 8 through at 20 20", "drawing from model", "deliver"],
+    head: "## Recommended path: NATIVE + verified=1 + deliver DONE",
+    intro:
+      "Do all the work with MNCAD commands inside a job: the job first, `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.",
+    console: "Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: \"short\" })` (short protocol with the full J header) – one script:",
+    cli: "CLI – scripts and commands (keep the same output folder, later runs via `--resume`):",
+    mcp: "MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:",
+    result:
+      "Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.",
+    oneLine:
+      'Path to NATIVE + DONE: job start model "Plate" → MNCAD commands → deliver (last line); CLI mncad start model "Plate" --out o → mncad run a.txt --open o/Plate.mncad --out o → later runs --resume o/session.mncad-ws; MCP start → run → export',
+  },
+  de: {
+    name: "Platte",
+    start: 'auftrag beginnen modell "Platte"',
+    model: ["quader 80 50 10"],
+    finish: ["bohrung 8 durch bei 20 20", "zeichnung aus modell", "übergeben"],
+    head: "## Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG",
+    intro:
+      "Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.",
+    console: "Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: \"short\" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:",
+    cli: "CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):",
+    mcp: "MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:",
+    result:
+      "Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.",
+    oneLine:
+      'Weg zu NATIV + FERTIG: auftrag beginnen modell "Platte" → MNCAD-Befehle → übergeben (letzte Zeile); CLI mncad start model "Platte" --out o → mncad run a.txt --open o/Platte.mncad --out o → weitere Läufe --resume o/session.mncad-ws; MCP start → run → export',
+  },
+};
+
+const fence = (info: string, lines: readonly string[]) => ["```" + info, ...lines, "```"].join("\n");
+
+/** blok MCP: start → run (model) → run (dokončení + předat) → export */
+export function agentPathMcp(lang: PathLang): string {
+  const w = W[lang];
+  // každý řádek = parametry `tools/call` (název nástroje a argumenty) – přesně, co klient MCP pošle
+  const call = (name: string, args: Record<string, unknown>) => JSON.stringify({ name, arguments: args });
+  return fence("mncad-mcp", [
+    call("start", { kind: "model", title: w.name }),
+    call("run", { script: w.model.join("\n") }),
+    call("run", { script: w.finish.join("\n") }),
+    call("export", { formats: "auto" }),
+  ]);
+}
+
+/** celá sekce cesty (Markdown) pro daný jazyk */
+export function agentPathSection(lang: PathLang): string {
+  const w = W[lang];
+  const o = "mncad-out";
+  return [
+    w.head,
+    "",
+    w.intro,
+    "",
+    w.console,
+    "",
+    fence("mncad", [w.start, ...w.model, ...w.finish]),
+    "",
+    w.cli,
+    "",
+    fence("mncad-file a.txt", w.model),
+    "",
+    fence("mncad-file b.txt", w.finish),
+    "",
+    fence("mncad-cli", [
+      `mncad start model "${w.name}" --out ${o}`,
+      `mncad run a.txt --open ${o}/${w.name}.mncad --out ${o}`,
+      `mncad run b.txt --resume ${o}/session.mncad-ws --out ${o}`,
+    ]),
+    "",
+    w.mcp,
+    "",
+    agentPathMcp(lang),
+    "",
+    w.result,
+  ].join("\n");
+}
+
+/** jeden řádek pro tahák (bez zpětných apostrofů – tahák je skript) */
+export const agentPathLine = (lang: PathLang): string => W[lang].oneLine;
+
+export interface PathBlock {
+  kind: "mncad" | "mncad-file" | "mncad-cli" | "mncad-mcp";
+  arg: string;
+  lines: string[];
+}
+
+/** vytáhne bloky cesty z libovolného textu dokumentace (v pořadí výskytu) */
+export function agentPathBlocks(text: string): PathBlock[] {
+  const out: PathBlock[] = [];
+  const re = /^```(mncad(?:-file|-cli|-mcp)?)(?:[ \t]+(\S+))?[ \t]*\n([\s\S]*?)\n```[ \t]*$/gm;
+  for (let m; (m = re.exec(text)); ) out.push({ kind: m[1] as PathBlock["kind"], arg: m[2] ?? "", lines: m[3].split("\n") });
+  return out;
+}

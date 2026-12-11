@@ -1,13 +1,13 @@
 # Spickzettel für KI-Agenten – Mnástrojárna CAD
 
-Regeln (beginne: auftrag beginnen modell "name"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
-CLI: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`) · im Browser `await window.mncad.run(text)`
-Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D Dokument · F Datei · O Link. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
+Regeln (NATIV+FERTIG: auftrag beginnen modell "name" → Befehle → übergeben): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md · Anleitung: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `hilfe suchen registerkarten` · `element hilfe bohrung`
+CLI: `mncad start model "Platte" --out o` → `mncad run a.txt --open o/Platte.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
+Protokoll: ✗ Fehler · ⚠ Warnung · = Liste · F Datei. mm und °, Z oben, `#` Kommentar, Zeilen und JSON mischbar.
 Starte die Befehle als ein Skript. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
 `neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen dazu) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: `registerkarte schließen`
-Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Baugruppe `einfügen "…" bei 100 0 0` je Instanz.
+Große Baugruppe: Teile als Block `neues teil "…"`, dann `einfügen "…" bei 100 0 0` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
 `quader 100 60 12` · `skizze XY: rechteck 30 18 ecke 60 36` · `bedingung fest e1.c0` · `bemaßung länge e1.s0 30` → `extrudieren 4 abziehen`

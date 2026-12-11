@@ -50,6 +50,7 @@ import type { Workspace } from "../engine/workspace";
 import { inputRevOf, type RunStamp } from "../engine/run-queue";
 import type { Formats, OutFormat, ShareView, StrictOpt } from "./args";
 import { CliFileSink, CliFileSource } from "./file-sink";
+import { proveForOutputs, writtenThisRun } from "./out-dedupe";
 import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
@@ -219,7 +220,7 @@ export function formatsFor(d: CadDoc, f: Formats): OutFormat[] {
 const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 
 
-export type OutputPolicy = { formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt };
+export type OutputPolicy = { formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt; /** soubory zapsané skriptem tohoto běhu (out-dedupe.ts) */ written?: () => readonly OutFile[] };
 
 /**
  * Zápis výstupů přísného běhu nanečisto (kap. 3.1, 5.3): soubory se drží v paměti, dokud všechny výstupy nevzniknou bez
@@ -314,7 +315,9 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   const beforeOut = rb.entries.length;
   for (const it of targets) {
     if (!built.get(it.id) && !sketchOnly.has(it.id)) continue;
-    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => !sketchOnly.has(it.id) || f === "mncad")) {
+    // štítek původu výstupů závěru = přehrání deníku jako u `export step` ve skriptu (out-dedupe.ts `proveForOutputs`)
+    if (formatsFor(it.doc, p.formats).length) await proveForOutputs(host, ws, it.doc);
+    for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mncad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
       const t1 = Date.now();
       hooks.opStart(null, `out:${fmt}`);
       try {
@@ -531,7 +534,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
     if (live) await live.finish();
     live = null;
-    const fin = await finishRun(ws, host, rb, { formats: req.formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict }, hooks);
+    const fin = await finishRun(ws, host, rb, { formats: req.formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, written: writtenList }, hooks);
     if (sink instanceof CliFileSink) for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
     // pojistka přísného režimu: ⚠/✗ v přísném úseku z jakékoli cesty, kterou smyčka nezastavila, je STOP (hlavička, JSON
     // `stopped`, kód 2) – podle stavu na řádku záznamu jako smyčka enginu (úseky za `přísně vyp` / před `přísně` nevadí)
@@ -565,7 +568,8 @@ export function agentExamples(): { src: string; text: string }[] {
   AGENT_COMMANDS.forEach((c, i) => {
     for (const part of c.cmd.split(" · ")) if (part.trim()) out.push({ src: `AGENT_COMMANDS[${i}]`, text: part.trim() });
   });
-  const re = /```[^\n]*\n([\s\S]*?)```/g;
+  // bloky `mncad-cli` / `mncad-mcp` / `mncad-file` (cad/agent-path.ts) nejsou příkazy MNCADu – provádí je test dokumentace
+  const re = /```(?!mncad-)[^\n]*\n([\s\S]*?)```/g;
   let m: RegExpExecArray | null;
   let n = 0;
   while ((m = re.exec(AGENT_GUIDE))) {

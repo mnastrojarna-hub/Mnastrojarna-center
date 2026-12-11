@@ -13,14 +13,14 @@
 
 ## Tahák pro AI agenty – Mnástrojárna CAD
 
-Pravidla (začni: zakázka začít model "název"): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
-CLI: `mncad run skript.txt --out out` (`--strict`, `--formats step,pdf`, `--json`, `--timeout 300`, `--max-mem 2048`) · v prohlížeči `await window.mncad.run(text)`
-Protokol MNCAD/1: ✗ chyba · ⚠ varování · ℹ poznámka · = výpis · D dokument · F soubor · O odkaz. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
+Pravidla (NATIVNÍ+HOTOVO: zakázka začít model "název" → příkazy → předat): https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · návod: https://www.mnastrojarna.cz/cad/schema-pro-ai.md · `nápověda hledat záložky` · `prvek nápověda díra`
+CLI: `mncad start model "Deska" --out o` → `mncad run a.txt --open o/Deska.mncad --out o` → `mncad run b.txt --resume o/session.mncad-ws --out o` (`--timeout`, `--max-mem 2048`) · `await window.mncad.run(text)`
+Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru, `#` komentář, řádky a JSON lze míchat.
 Příkazy spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
 ### Dokumenty a záložky
 `nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
-Velká sestava: všechny díly jako bloky `nový díl "…"`, pak v sestavě `vložit "…" v 100 0 0` pro každou instanci.
+Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 0` za instanci.
 
 ### Díl (záložka „Deska“)
 `kvádr 100 60 12` · `skica XY: obdélník 30 18 roh 60 36` · `vazba pevně e1.c0` · `kóta délka e1.s0 30` → `vysunout 4 odebrat`
@@ -3705,6 +3705,49 @@ kvádr 100 60 12
 zakázka stav
 zakázka konec
 ```
+
+### Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
+
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, `předat` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+
+Konzole (Ctrl+Shift+K) nebo `await window.mncad.run(text, { protocol: "short" })` (stručný protokol s úplnou hlavičkou J) – jeden skript:
+
+```mncad
+zakázka začít model "Deska"
+kvádr 80 50 10
+díra 8 skrz v 20 20
+výkres z modelu
+předat
+```
+
+CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes `--resume`):
+
+```mncad-file a.txt
+kvádr 80 50 10
+```
+
+```mncad-file b.txt
+díra 8 skrz v 20 20
+výkres z modelu
+předat
+```
+
+```mncad-cli
+mncad start model "Deska" --out mncad-out
+mncad run a.txt --open mncad-out/Deska.mncad --out mncad-out
+mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
+```
+
+MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:
+
+```mncad-mcp
+{"name":"start","arguments":{"kind":"model","title":"Deska"}}
+{"name":"run","arguments":{"script":"kvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"díra 8 skrz v 20 20\nvýkres z modelu\npředat"}}
+{"name":"export","arguments":{"formats":"auto"}}
+```
+
+Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.
 
 Anglicky `job start drawing "Plate"`, `job status`, `job end`; německy `auftrag beginnen zeichnung "Platte"`,
 `auftrag status`, `auftrag ende`. Neznámé slovo nebo název bez uvozovek je chyba s nápovědou – nic se netipuje.

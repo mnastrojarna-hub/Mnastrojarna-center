@@ -50,4 +50,47 @@ Beginne den Auftrag mit `auftrag beginnen modell|zeichnung|baugruppe|nachzeichne
 
 Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die nativen MNCAD-Wege, das Lesen der Originale und den Meldekanal. Der strenge Modus prüft die Befehlsausführung; Werkzeuggrenzen und Herkunftsnachweis liegen beim Host. Erste Wahl: der MCP-Server `npx -y mncad mcp` (Regeln in seinen Instruktionen, Statuskopf J / P in jeder Werkzeugantwort) und das MNCAD Agent Kit `npx -y mncad kit claude` (Codex `npx -y mncad kit codex`; Anleitung https://www.mnastrojarna.cz/cad/agent-kit/README.md): Während eines Auftrags verweigert sein Hook Python, andere CAD-Werkzeuge und handgeschriebene CAD-Dateien und meldet jede Verweigerung.
 
+## Empfohlener Weg: NATIV + verified=1 + übergeben FERTIG
+
+Die ganze Arbeit nur mit MNCAD-Befehlen in einem Auftrag: Auftrag zuerst, `übergeben` zuletzt, kein Import eines fertigen Körpers (Import = MIT IMPORT, nie FERTIG). Der Dokumentationstest führt genau diese Beispiele aus.
+
+Konsole (Strg+Umschalt+K) oder `await window.mncad.run(text, { protocol: "short" })` (Kurzprotokoll mit vollem J-Kopf) – ein Skript:
+
+```mncad
+auftrag beginnen modell "Platte"
+quader 80 50 10
+bohrung 8 durch bei 20 20
+zeichnung aus modell
+übergeben
+```
+
+CLI – Skripte und Befehle (gleicher Ausgabeordner, weitere Läufe mit `--resume`):
+
+```mncad-file a.txt
+quader 80 50 10
+```
+
+```mncad-file b.txt
+bohrung 8 durch bei 20 20
+zeichnung aus modell
+übergeben
+```
+
+```mncad-cli
+mncad start model "Platte" --out mncad-out
+mncad run a.txt --open mncad-out/Platte.mncad --out mncad-out
+mncad run b.txt --resume mncad-out/session.mncad-ws --out mncad-out
+```
+
+MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
+
+```mncad-mcp
+{"name":"start","arguments":{"kind":"model","title":"Platte"}}
+{"name":"run","arguments":{"script":"quader 80 50 10"}}
+{"name":"run","arguments":{"script":"bohrung 8 durch bei 20 20\nzeichnung aus modell\nübergeben"}}
+{"name":"export","arguments":{"formats":"auto"}}
+```
+
+Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.
+
 MNCAD-RULES 14ed370c

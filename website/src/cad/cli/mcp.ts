@@ -17,6 +17,7 @@
  *
  * Na stdout smí jen JSON-RPC: `console.*` se po dobu serveru přesměruje na stderr.
  */
+import { agentPathSection, pathLang } from "../agent-path";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
@@ -72,7 +73,8 @@ export function mcpInstructions(lang: CadLang): string {
       : lang === "de"
         ? "MNCAD-MCP-Server. Ablauf: 1) Werkzeug `start` (Auftrag beginnen: liefert die verbindlichen Regeln und die Pflichtkapitel – lies sie), 2) Werkzeug `run` mit MNCAD-Textbefehlen (`mncad help commands`), 3) Werkzeug `stav` für den Auftragsstand, 4) Werkzeug `export` für STEP/PDF/DXF/.mncad, 5) Werkzeug `nahlasit` für jeden Fehler und jede Hürde. Jede Werkzeugantwort endet mit dem Statuskopf J / P und dem MNCAD-RULES-Fingerabdruck. Während eines Auftrags nie Python, ein anderes CAD, externe Geometrie- oder Zeichnungsgeneratoren oder handgeschriebene CAD-Dateien – der Hook des MNCAD Agent Kits verweigert und meldet das."
         : "MCP server MNCADu. Pořadí práce: 1) nástroj `start` (zakázka začít: vrátí závazná pravidla a povinné kapitoly návodu – přečti je), 2) nástroj `run` s textovými příkazy MNCADu (`mncad help commands`), 3) nástroj `stav` pro stav zakázky, 4) nástroj `export` pro STEP/PDF/DXF/.mncad, 5) nástroj `nahlasit` pro každou chybu a zádrhel. Každá odpověď nástroje končí hlavičkou stavu J / P a otiskem MNCAD-RULES. Během zakázky nikdy Python, jiný CAD, externí generátor tvaru nebo výkresu ani ručně psané CAD soubory – hák MNCAD agent kitu to odmítne a nahlásí.";
-  return `${order}\n\n${AGENT_STRICT_POLICY[policyLang(lang)]}`;
+  // vlna 25 kolo 3 (bod 5): doporučená cesta k NATIVNÍ + HOTOVO – jeden zdroj cad/agent-path.ts
+  return `${order}\n\n${agentPathSection(pathLang(lang))}\n\n${AGENT_STRICT_POLICY[policyLang(lang)]}`;
 }
 
 /** definice nástrojů (`tools/list`) */
