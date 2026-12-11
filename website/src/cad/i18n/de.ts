@@ -12857,6 +12857,7 @@ export const DE: Record<string, string> = {
  "ve skice „{0}“ ze seznamu {1} bodů → {2} {3}, {4}": "in Skizze „{0}“ aus einer Liste von {1} Punkten → {2} {3}, {4}",
  "ve skice „{0}“ zkopírováno {1} {2}{3} → {4}": "in Skizze „{0}“ kopiert {1} {2}{3} → {4}",
  "ve skice „{0}“ zrcadleno {1} podle {2} → kopie {3}": "in Skizze „{0}“ gespiegelt {1} an {2} → Kopien {3}",
+ "ve skice: otočit e1 o 90 kolem 0 0": "in der Skizze: drehen e1 um 90 bei 0 0",
  "ve sloupcích vlevo od razítka": "in Spalten links vom Schriftfeld",
  "Ve směru čela spoje do {0} mm není druhý díl – úprava se udělá jen na vybraném dílu.": "Vor der Fugenfläche liegt bis {0} mm kein anderes Teil – die Vorbereitung erfolgt nur am gewählten Teil.",
  "Ve směru normály": "In Normalenrichtung",

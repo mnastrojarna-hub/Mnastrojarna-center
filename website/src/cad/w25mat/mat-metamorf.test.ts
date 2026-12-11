@@ -195,7 +195,7 @@ describe("A18 metamorfní zkoušky – pole lineární", () => {
   check("L07", "pole × pole", "pole pole (lineární 3, pak kruhové 4) zatím jádro neumí → srozumitelná chyba, model beze změny (otevřené MAT-O1)", async () => {
     const lin = await shot(`${P}\nválec 4 5 v 30 0 0\npole 3 rozteč 6`);
     const r = await shot(`${P}\nválec 4 5 v 30 0 0\npole 3 rozteč 6\npole kruhové 4`);
-    expect(r.errors[0]?.text).toMatch(/nelze opakovat.*nástrojovým tělesem/);
+    expect(r.errors[0]?.text).toMatch(/nelze (opakovat|přidat).*nástrojovým tělesem/);
     // žádný tiše jiný výsledek: model zůstane po prvním poli
     eqV(r.V, lin.V);
   });

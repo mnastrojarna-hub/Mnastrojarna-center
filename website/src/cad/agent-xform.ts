@@ -33,7 +33,8 @@ export function parseXformLine(tokens: string[], canon: (t: string) => string): 
   const rot = ROT.has(head);
   if (!rot && !MOV.has(head)) return null;
   // samotné „otočit“ / „rotate“ = rada, ne „neznámý příkaz“
-  if (tokens.length === 1) throw new Error(rot ? tr("otočit potřebuje jeden úhel: {0}", xformUsage.rotate()) : tr("posunout potřebuje dx dy dz nebo vzdálenost se směrem: {0}", xformUsage.move()));
+  // samotné slovo: zápis tělesa i skici (otočit e1 … ve skicáři – w24r4 a-sketch-tools)
+  if (tokens.length === 1) throw new Error(rot ? tr("otočit potřebuje jeden úhel: {0}", `${xformUsage.rotate()} · ${tr("ve skice: otočit e1 o 90 kolem 0 0")}`) : tr("posunout potřebuje dx dy dz nebo vzdálenost se směrem: {0}", xformUsage.move()));
   let i = 1;
   let body: string | undefined;
   if (BODY.has(fold(tokens[i] ?? ""))) {

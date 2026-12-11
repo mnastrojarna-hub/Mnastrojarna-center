@@ -12,7 +12,7 @@ Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Baugruppe
 ## Teil (Registerkarte „Platte“)
 `quader 100 60 12` · `skizze XY: rechteck 30 18 ecke 60 36` · `bedingung fest e1.c0` · `bemaßung länge e1.s0 30` → `extrudieren 4 abziehen`
 `verrunden 2 kanten senkrecht` · `fase 1 kanten oben` · `werkstoff 1.2379` · `variable t = 12` · Änderungen: `bearbeiten "Verrundung 1" radius=3` · `unterdrücken "Fase 1"` · `löschen letzte`
-Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` → `drehen 360 achse Z` · `muster kreisförmig 6 achse Z bei 50 30 0` · `spiegeln YZ` · `normteil M8x30` · `feder druck d 2 De 20 L0 50 n 8` · `rückgängig` (ganzer Lauf) · Körper: verdrehen um 90 achse X
+Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` → `drehen 360 achse Z` · `muster kreisförmig 6 achse Z bei 50 30 0` · `spiegeln YZ` · `normteil M8x30` · `feder druck d 2 De 20 L0 50 n 8` · `rückgängig` (ganzer Lauf) · `verdrehen um 90 achse X`
 
 ## Bohrungen und Gewinde
 `bohrung 21 tiefe 8 flacher grund bei 25 30` · `bohrung 9 durch bei 50 10` · `bohrung gewinde M8 tiefe 10 bei 50 50` · `bohrung 6,8 durch bei 10 10 senkung 11 6,5` · `muster 2 abstand 80 richtung X` · `bohrung 16,5 durch bei 75 20` · `gewinde M18×1,5 länge 12 bei 75 20 12 innen`
@@ -24,7 +24,7 @@ Teil prüfen: `status` · `skizze status` · `messen körper` · `messen bohrung
 
 ## Federn und Bewegung
 `baugruppe feder neu d 2 De 20 L0 35 n 6 zwischen "D1" Ø21 "K48" unten` („alle bohrungen“ = jede Bohrung) · `baugruppe federn`
-`bewegung antrieb linear verknüpfung 2 20..12 schritt 4 kollision` (Verknüpfung 2 = Abstand; kein Antrieb auf Kontakt) · `bewegung status` · `bewegung dynamik zeit 0,1 schwerkraft -Z` · `bewegung masse "K48" 2,5` · `bewegung kinematik`
+`bewegung antrieb linear verknüpfung 2 20..12 schritt 4 kollision` (Verknüpfung 2 = Abstand) · `bewegung status` · `bewegung dynamik zeit 0,1 schwerkraft -Z` · `bewegung masse "K48" 2,5` · `bewegung kinematik`
 Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9`. Sonst: `bewegung antrieb dreh "K48" 0..360 schritt 5`
 
 ## Zeichnung (Registerkarte des Teils)
@@ -41,4 +41,4 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 Sonst (--files): `vergleichen "ref.step"` · R12 `vorlage "k.dwg"` · `vorlage verzeichnis` · `vorlage kontrollzeichnung` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
-`streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `einstellungen liste` · `melden "…"` (Hindernis; ✗ ⚠ STOP meldet MNCAD selbst)
+`streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden` · `melden "…"` (✗ ⚠ meldet MNCAD selbst)

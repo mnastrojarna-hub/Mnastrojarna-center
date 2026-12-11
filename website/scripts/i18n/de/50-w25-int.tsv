@@ -6,6 +6,7 @@ Hlášení musí mít nejvýše {0} bajtů.	Die Meldung darf höchstens {0} Byte
 Hlášení musí být soubor JSON.	Die Meldung muss eine JSON-Datei sein.
 Hlášení musí být platný JSON.	Die Meldung muss gültiges JSON sein.
 Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Zustellung der Meldung {0} unbestätigt. Eingabe aufbewahren und mit derselben ID wiederholen. {1}
+ve skice: otočit e1 o 90 kolem 0 0	in der Skizze: drehen e1 um 90 bei 0 0
 #!dynamic – rady ke kódům report.friction / report.off
 zádrhel je ve frontě hlášení: pokračuj v MNCADu, odešle se anonymizovaně po běhu	das Hindernis ist in der Meldewarteschlange: arbeite in MNCAD weiter, es wird nach dem Lauf anonymisiert gesendet
 hlášení je vypnuté: vypínej jen na pokyn hostitele, jinak nahlásit zap; chyby pak nahlas ručně (mncad report)	die Meldung ist aus: nur auf Anweisung des Hosts abschalten, sonst melden an; Fehler dann manuell melden (mncad report)
