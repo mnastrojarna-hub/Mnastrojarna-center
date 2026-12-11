@@ -3661,12 +3661,13 @@ zakázka konec
 
 ### Doporučená cesta: NATIVNÍ + verified=1 + předat HOTOVO
 
-Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, \`předat\` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
+Celou práci dělej jen příkazy MNCADu uvnitř zakázky: zakázka první, hned po ní zadání uživatele doslova (\`zadání "…"\` – předat s ním porovná rozměry, A21), \`předat\` poslední, žádný import hotového tělesa (import = S IMPORTEM, nikdy HOTOVO). Přesně tyto ukázky spouští test dokumentace.
 
 Konzole (Ctrl+Shift+K) nebo \`await window.mncad.run(text, { protocol: "short" })\` (stručný protokol s úplnou hlavičkou J) – jeden skript:
 
 \`\`\`mncad
 zakázka začít model "Deska"
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
 kvádr 80 50 10
 díra 8 skrz v 20 20
 výkres z modelu
@@ -3676,6 +3677,7 @@ předat
 CLI – skripty a příkazy (složku výstupu drž stejnou, další běhy přes \`--resume\`):
 
 \`\`\`mncad-file a.txt
+zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"
 kvádr 80 50 10
 \`\`\`
 
@@ -3695,7 +3697,7 @@ MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
 
 \`\`\`mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Deska"}}
-{"name":"run","arguments":{"script":"kvádr 80 50 10"}}
+{"name":"run","arguments":{"script":"zadání \\"Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20\\"\\nkvádr 80 50 10"}}
 {"name":"run","arguments":{"script":"díra 8 skrz v 20 20\\nvýkres z modelu\\npředat"}}
 {"name":"export","arguments":{"formats":"auto"}}
 \`\`\`
@@ -3797,6 +3799,13 @@ předat
   \`kóta a6 zadal uživatel "Novák, 11. 12."\`, záměrná změna \`kóta a1 změna "120→150, zákazník zvětšil kolo, uživatel"\`
   (projde jen, když model hodnotu opravdu má – jinak ✗ \`dim.change-mismatch\` s radou \`upravit …\`), \`kóta a1 zrušit\`,
   \`kóta a1 zdroj\`, přehled \`kóty zdroje\`.
+- **Zadání a rozměry bez zdroje (A21):** hned po \`zakázka začít\` zapiš zadání uživatele doslova
+  \`zadání "Příruba Ø120 × 12, náboj Ø60, celková výška 32, díra Ø40, 4× Ø10 na roztečné Ø90"\` (anglicky \`brief "…"\`,
+  německy \`vorgabe "…"\`). \`předat\` porovná každý rozměr výrobního listu (bez listu čísla geometrických příkazů
+  deníku) se zadáním a s předlohou; ze zdroje je i b/2, 2b, b1 ± b2, |b1 − b2|/2, 90°, 180° a 360°/n. Rozměr, který
+  v nich není, je s předlohou „rozměr bez zdroje“, bez předlohy „doplněno agentem“ → **K POTVRZENÍ** (⚠
+  \`handover.unsourced\`, v protokolu řádek „Rozměry proti zadání“ se seznamem). Zakázka bez zadání i předlohy je
+  vždy K POTVRZENÍ („zadání nezapsáno“); „rozměry dle uvážení“ v zadání doplněné rozměry jen vypíše.
 - \`předat ["zpráva"]\` – protokol předání: 1) model = výkres, 2) výkres = originál (R12), 3) model = originál, souhrn
   SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ (štítek NATIVNÍ z přehrání deníku zakázky – bez něj, tedy bez zakázky nebo s importem, nikdy HOTOVO) a stav **HOTOVO**
   (ℹ \`handover.ready\`), **K POTVRZENÍ** (⚠ \`handover.pending\`) nebo **BLOKOVÁNO** (⚠ \`handover.blocked\` s otevřenými

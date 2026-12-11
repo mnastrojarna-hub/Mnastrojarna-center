@@ -55,6 +55,7 @@ import type { MotionGraphKey } from "@/cad/agent-motion-ui";
 import { appRuns, runAwaitsMedia } from "./run-host";
 import { motionRunOf, trackedMotion } from "./motion-runs";
 import { modelRev } from "@/cad/engine/result-key";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /* ───────────────────────── sdílený stav zobrazení (poloha kroku, stopa) a pokyny z textových příkazů ───────────────────────── */
 
@@ -343,7 +344,7 @@ export function MotionPanel({
       return (await trackedMotion(d, () => motionRun(d, e0, { onStep: (k, nn) => setBusy({ k, n: nn }), cancel: () => cancel.current }))).res;
     } catch (e) {
       // chyba patří dokumentu a stavu, pro který se počítalo – nad jinou sestavou / po změně se neukáže
-      if (!(e instanceof MotionSuperseded)) setErr({ ...at, text: (e as Error).message });
+      if (!(e instanceof MotionSuperseded)) (setErr({ ...at, text: (e as Error).message }), reportGuiError("model.motion", e));
       return null;
     } finally {
       computing.current = null;
@@ -681,6 +682,7 @@ export function MotionPanel({
       if (fit.note) flash(fit.note.text);
     } catch (e) {
       flash((e as Error).message);
+      reportGuiError("model.motion-fit", e);
     }
   };
   const fromLabel = dAbs ? tr("Začátek – hodnota vazby") : rot ? tr("Začátek – natočení od výchozí polohy") : tr("Začátek – posuv od výchozí polohy");

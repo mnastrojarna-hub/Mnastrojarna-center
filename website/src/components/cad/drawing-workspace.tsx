@@ -56,6 +56,7 @@ import { orphanDims, recomputeSheet, sheetOutdated, stampBasis } from "@/cad/dra
 import { annViewName } from "@/cad/drawing-marks";
 import { loadSettings } from "@/cad/settings";
 import { reportDrawingMessage, reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): ✗ výkresu a chyby exportu → hlášení path=gui
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type Props = {
   doc: CadDoc;
@@ -602,7 +603,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
         setError(null);
         setMs(Math.round(performance.now() - t0));
       } catch (e) {
-        if (id === seq.current) setError((e as Error).message);
+        if (id === seq.current) (setError((e as Error).message), reportGuiError("drawing.compute", e));
       } finally {
         if (id === seq.current) setBusy(false);
       }
@@ -801,7 +802,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       printSheets((await allSheetsOut()).map((x) => ({ svg: x.out.svg, w: x.out.sheet.w, h: x.out.sheet.h })));
     } catch (e) {
       flash((e as Error).message);
-      reportGuiAction({ action: "drawing", phase: "tisk" });
+      reportGuiError("print.sheets", e);
     }
   };
   const exportPdf = async () => {

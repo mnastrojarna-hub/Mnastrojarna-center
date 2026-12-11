@@ -301,6 +301,7 @@ export const CODES = [
   { code: "handover.forbidden-phrase", level: "error", key: "předat odmítnuto – zpráva žádá uživatele o kontrolu, kterou dělá MNCAD („{0}“); předávej jen protokol (R24)" },
   { code: "handover.false-claim", level: "error", key: "předat odmítnuto – zpráva tvrdí „{0}“, ale protokol předání je {1}; tvrď jen to, co protokol dokládá (R24)" },
   { code: "handover.pending", level: "warn", key: "předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník" },
+  { code: "handover.unsourced", level: "warn", key: "předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání \"…\" do deníku zakázky), nikdy HOTOVO" },
   { code: "handover.blocked", level: "warn", key: "předání BLOKOVÁNO – otevřené body ({0}): {1}" },
   { code: "handover.ready", level: "note", key: "předání HOTOVO – protokol zelený: {0}" },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──

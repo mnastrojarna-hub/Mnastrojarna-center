@@ -1,0 +1,21 @@
+# vlna 25, kolo 4, stopa gui – A21 zadání a rozměry bez zdroje (src/cad/w25gui/brief-check.ts, brief-op.ts, handover-parse.ts, engine/ops/handover.ts, engine/codes.ts, engine/code-advice.ts)
+ (zadání: rozměry dle uvážení)	 (brief: dimensions at discretion)
+ a další {0}	 and {0} more
+{0} (model)	{0} (model)
+✓ zadání zapsáno do deníku zakázky {0} – rozměry v zadání: {1}	✓ brief written to the journal of job {0} – dimensions in the brief: {1}
+BEZ ZDROJE {0}	NO SOURCE {0}
+ℹ zadání bez zakázky se s ničím neporovná – patří do zakázky (deník): zakázka začít model "název" (CLI mncad start), pak zadání "…"	ℹ a brief without a job is compared with nothing – it belongs in the job (journal): job start model "name" (CLI mncad start), then brief "…"
+K POTVRZENÍ (A21): doplněno agentem (není v zadání): {0} – zeptej se uživatele (R23), nebo ho zapiš do zadání, když ho uživatel zadal	TO CONFIRM (A21): added by the agent (not in the brief): {0} – ask the user (R23), or write it into the brief if the user gave it
+K POTVRZENÍ (A21): rozměr bez zdroje (není v předloze ani v zadání): {0} – zeptej se uživatele (R23) nebo oprav model podle předlohy	TO CONFIRM (A21): dimension without a source (not in the original nor in the brief): {0} – ask the user (R23) or fix the model to the original
+K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu	TO CONFIRM (A21): no brief recorded – MNCAD has nothing to compare the dimensions with; write the user's brief verbatim: brief "…" and hand over again
+ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}	ESTIMATE {0}, MISSING {1}, NO SOURCE {2}
+Předat porovná každý rozměr modelu a výkresu se zadáním (a s předlohou): rozměr, který v nich není, je „doplněno agentem“ / „rozměr bez zdroje“ → K POTVRZENÍ (A21). Rozměr, který chybí, nedoplňuj potichu – zeptej se (R23).	Hand over compares every model and drawing dimension with the brief (and with the original): a dimension that is in neither is “added by the agent” / “dimension without a source” → TO CONFIRM (A21). Do not fill in a missing dimension silently – ask (R23).
+Rozměry proti předloze a zadání: bez zdroje {0}	Dimensions against the original and the brief: without a source {0}
+Rozměry proti zadání: doplněno agentem {0}{1}	Dimensions against the brief: added by the agent {0}{1}
+Zadání dovoluje rozměry dle uvážení: předat je jen vypíše jako „doplněno agentem“.	The brief allows dimensions at discretion: hand over only lists them as “added by the agent”.
+zadání uživatele doslova do deníku zakázky (A21), hned po zakázka začít; předat s ním (a s předlohou) porovná každý rozměr modelu a výkresu – rozměr, který v zadání není, je „doplněno agentem“ → K POTVRZENÍ; zakázka bez zadání i předlohy nikdy HOTOVO; „rozměry dle uvážení“ v zadání je dovolí	the user's brief verbatim into the job journal (A21), right after job start; hand over compares every model and drawing dimension with it (and with the original) – a dimension not in the brief is “added by the agent” → TO CONFIRM; a job without a brief and without an original is never DONE; “dimensions at discretion” in the brief allows them
+zadání v deníku zakázky	brief in the job journal
+Zadání: nezapsáno – rozměry nelze porovnat (A21)	Brief: not recorded – dimensions cannot be compared (A21)
+zadání: text zadání patří do uvozovek, doslova jak ho napsal uživatel – zadání "Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"	brief: the brief text goes in quotes, verbatim as the user wrote it – brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
+předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání "…" do deníku zakázky), nikdy HOTOVO	handover TO CONFIRM (A21): {0} – a dimension without a source / added by the agent is confirmed by the user (brief "…" into the job journal), never DONE
+rozměr, který není v předloze ani v zadání, nedoplňuj potichu: zapiš zadání uživatele doslova (zadání "…"), zeptej se na chybějící rozměr (R23), nebo oprav model; předej K POTVRZENÍ se seznamem	do not fill in a dimension that is neither in the original nor in the brief silently: write the user's brief verbatim (brief "…"), ask for the missing dimension (R23), or fix the model; hand over TO CONFIRM with the list

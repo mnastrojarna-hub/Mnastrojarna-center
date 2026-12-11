@@ -22,6 +22,7 @@ import { encodeSel3d, sel3dKey, type Sel3d, type Sel3dItem } from "@/cad/live/se
 import { detectOpenPanel } from "./live-focus";
 import type { CadDoc, Vec3 } from "@/cad/types";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 /** co relace potřebuje od aplikace (cad-app.tsx) */
 export type LiveHost = {
@@ -405,6 +406,7 @@ export function useLive(host: LiveHost) {
       transport.current?.close();
       setStatus("off");
       hostRef.current.flash(tr("Živou relaci se nepodařilo založit: {0}", (e as Error).message));
+      reportGuiError("share.live", e);
     }
   }, [blobs, saveHost, wire]);
 

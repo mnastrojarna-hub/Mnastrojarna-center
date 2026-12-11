@@ -52,12 +52,13 @@ Put this policy in the host's controlling instructions, including when resuming 
 
 ## Recommended path: NATIVE + verified=1 + deliver DONE
 
-Do all the work with MNCAD commands inside a job: the job first, `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
+Do all the work with MNCAD commands inside a job: the job first, right after it the user's brief verbatim (`brief "…"` – deliver compares the dimensions with it, A21), `deliver` last, no import of a finished solid (import = WITH IMPORT, never DONE). The documentation test runs exactly these examples.
 
 Console (Ctrl+Shift+K) or `await window.mncad.run(text, { protocol: "short" })` (short protocol with the full J header) – one script:
 
 ```mncad
 job start model "Plate"
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
 box 80 50 10
 hole 8 through at 20 20
 drawing from model
@@ -67,6 +68,7 @@ deliver
 CLI – scripts and commands (keep the same output folder, later runs via `--resume`):
 
 ```mncad-file a.txt
+brief "Plate 80 × 50 × 10, hole Ø8 through at 20; 20"
 box 80 50 10
 ```
 
@@ -86,7 +88,7 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 ```mncad-mcp
 {"name":"start","arguments":{"kind":"model","title":"Plate"}}
-{"name":"run","arguments":{"script":"box 80 50 10"}}
+{"name":"run","arguments":{"script":"brief \"Plate 80 × 50 × 10, hole Ø8 through at 20; 20\"\nbox 80 50 10"}}
 {"name":"run","arguments":{"script":"hole 8 through at 20 20\ndrawing from model\ndeliver"}}
 {"name":"export","arguments":{"formats":"auto"}}
 ```

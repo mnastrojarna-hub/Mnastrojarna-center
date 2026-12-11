@@ -14,6 +14,7 @@ import type { CadDoc, Vec3 } from "@/cad/types";
 import { Num, Seg } from "../props";
 import { registerIcon } from "./icons";
 import { registerExtUi, type ExtActionApi, type ExtFormProps } from "./registry";
+import { reportGuiError } from "../gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 // ---------- ikony ----------
 registerIcon("sheet-base", <><path d="M3 15l9-5 9 5-9 5z" /><path d="M3 15v2l9 5 9-5v-2" /></>);
@@ -159,6 +160,7 @@ async function exportFlat(api: ExtActionApi, kind: "dxf" | "svg") {
     api.flash(lay.warnings.length ? tr("Rozvin uložen ({0} ohybů). Upozornění: {1}", lay.bends.length, lay.warnings[0]) : lay.forms.length ? tr("Rozvin uložen – {0} ohybů, {1} × {2} mm. Omezení: {3} tvářených prvků je v rozvinu jen jako značky ve vrstvě FORM – jejich tvar ani protažení materiálu rozvin nezahrnuje.", lay.bends.length, w, h, lay.forms.length) : tr("Rozvin uložen – {0} ohybů, {1} × {2} mm.", lay.bends.length, w, h));
   } catch (e) {
     api.flash((e as Error).message);
+    reportGuiError("model.sheetmetal-flat", e);
   }
 }
 
@@ -171,6 +173,7 @@ registerExtUi("sheet.table", {
       api.notice(tr("Tabulka ohybů"), bendTable(lay));
     } catch (e) {
       api.flash((e as Error).message);
+      reportGuiError("model.sheetmetal-table", e);
     }
   },
 });

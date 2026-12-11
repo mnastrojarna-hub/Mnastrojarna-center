@@ -354,10 +354,13 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
         ? tr("Předej: odkaz, stav K POTVRZENÍ, tento souhrn a seznam kót k potvrzení zákazníkem – nikdy „hotovo“.")
         : tr("Neodevzdávej: oprav otevřené body v MNCADu (upravit prvek ve stromu, výkres přepočítat, kóta aN …), pak předat znovu; co MNCAD neumí, nahlas (mncad report) a uveď ID hlášení."),
   ];
-  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ["open", open.length + detached.length], ["origin", og.kind], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : [])]), ...L);
+  sayKv(ctx, kv([["state", state], ["match", counts.match], ["mismatch", counts.mismatch], ["missing", counts.missing], ["illegible", counts.illegible], ["estimate", counts.estimate], ["change", counts.change], ["unjustified", counts.unjustified], ...(brief ? ([["added", brief.verdict.added.length]] as [string, number][]) : []), ["open", open.length + detached.length], ["origin", og.kind]]), ...L);
   reportUnjustified(ctx, rows);
   for (const x of detached) coded(ctx, "drawing.link-detached", { args: [x] });
-  if (state === "k-potvrzeni") coded(ctx, "handover.pending", { args: [counts.added ? tr("ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}", counts.estimate, counts.missing, counts.added) : tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
+  if (state === "k-potvrzeni") {
+    if (counts.estimate + counts.missing > 0) coded(ctx, "handover.pending", { args: [counts.added ? tr("ODHAD {0}, CHYBÍ {1}, BEZ ZDROJE {2}", counts.estimate, counts.missing, counts.added) : tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
+    else coded(ctx, "handover.unsourced", { args: [tr("BEZ ZDROJE {0}", counts.added ?? 0)] }); // A21: jen rozměry bez zdroje
+  }
   else if (state === "blokovano") coded(ctx, "handover.blocked", { args: [open.length + detached.length + counts.unjustified + counts.mismatch, [...detached, ...open].slice(0, 3).join("; ") || blockWhy(counts, solid, ref)] });
   else coded(ctx, "handover.ready", { args: [tr("SHODA {0}", counts.match)] });
 }

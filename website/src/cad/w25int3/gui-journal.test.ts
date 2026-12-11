@@ -50,7 +50,8 @@ describe("deník zakázky z akcí GUI (A15 myší → NATIVNÍ)", async () => {
   it("díra a pole přidané v GUI → deník přírůstku → zakázka ověřit = native; předat HOTOVO", async () => {
     const h = hostOf();
     const ws = new MemoryWorkspace();
-    await runScript(ws, `zakázka začít model "Zkouška"\nnový díl Deska\n${BASE}`, h, {});
+    // vlna 25 kolo 4 (A21): zadání uživatele v deníku – rozměry díry a pole z GUI se s ním porovnají
+    await runScript(ws, `zakázka začít model "Zkouška"\nzadání "Deska 40 × 30 × 10, díra Ø6 skrz v 10; 15, 3× po 10 ve směru X"\nnový díl Deska\n${BASE}`, h, {});
     const n0 = ws.present().job!.journal.length;
     // dialog Díra a pak dialog Pole (pole odkazuje na díru jejím id – proto oba prvky z téhož dílu)
     const [hole, pat] = await dialogFeatures(BASE, "díra 6 skrz v 10 15\npole 3 rozteč 10 směr X");
@@ -67,7 +68,8 @@ describe("deník zakázky z akcí GUI (A15 myší → NATIVNÍ)", async () => {
   it("úprava prvku, který právě přidalo GUI (formulář po OK), nahradí jen konec deníku z GUI → pořád native", async () => {
     const h = hostOf();
     const ws = new MemoryWorkspace();
-    await runScript(ws, `zakázka začít model "Zkouška"\nnový díl Deska\n${BASE}`, h, {});
+    // vlna 25 kolo 4 (A21): zadání uživatele v deníku – rozměry díry a pole z GUI se s ním porovnají
+    await runScript(ws, `zakázka začít model "Zkouška"\nzadání "Deska 40 × 30 × 10, díra Ø6 skrz v 10; 15, 3× po 10 ve směru X"\nnový díl Deska\n${BASE}`, h, {});
     const n0 = ws.present().job!.journal.length;
     const [h6] = await dialogFeatures(BASE, "díra 6 skrz v 10 15");
     const [h8] = await dialogFeatures(BASE, "díra 8 skrz v 10 15");

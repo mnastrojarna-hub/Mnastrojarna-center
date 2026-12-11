@@ -79,6 +79,7 @@ import { cn } from "@/lib/cn";
 import { CadIcon, type CadIconName } from "./cad-icons";
 import { ContextMenu, type RGroup, type RItem, type RMenuEntry } from "./ribbon";
 import { UNDERLAY_ACCEPT, UnderlayImage, UnderlayPanel, imageUnderlay, isImageFile, isPdfFile, pdfEntitiesSummary, pdfOf, pdfPageEntities, pdfUnderlay, rememberPdf, type UnderlayMode } from "./sketch-underlay";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 // ======================= typy a nastavení =======================
 
@@ -1836,7 +1837,7 @@ export function Sketcher({ sketch, onChange, selected, onSelect, tool, setTool, 
     try {
       await job();
     } catch (e) {
-      if (alive.current) setUlErr(e instanceof Error ? e.message : String(e));
+      if (alive.current) (setUlErr(e instanceof Error ? e.message : String(e)), reportGuiError("sketch.underlay", e));
     } finally {
       if (alive.current) setUlBusy(null);
     }

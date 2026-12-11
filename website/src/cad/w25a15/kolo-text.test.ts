@@ -204,5 +204,7 @@ describe("A15 – syntetické oběžné kolo čistě textem", async () => {
     expect(t).toMatch(/STEP: Kolo_synteticke\.step/);
     expect(t).toMatch(/Odkaz: \S+ \(sdílený dříve, odpovídá dokumentu\)/);
     expect(t).toMatch(/věrná kopie modelu/);
+    // vlna 25 kolo 4 (A21): zadání v deníku; polohy děr z výpočtu (r 108 · cos) zadání dovoluje „dle uvážení“ – jen vypsané
+    expect(t).toMatch(/Rozměry proti zadání: doplněno agentem \d+ \(zadání: rozměry dle uvážení\)/);
   });
 }, 600_000);

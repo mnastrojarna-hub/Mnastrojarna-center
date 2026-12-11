@@ -13,6 +13,7 @@ import { Num } from "./props";
 import { Btn, Kbd, Modal, Row, Toggle, inputCls } from "./ui";
 import { libraryToGear } from "./gears/wizard-state";
 import type { GearData, GearKind } from "@/cad/gears";
+import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
 
 type Props = {
   onInsertPart: (doc: CadDoc) => void;
@@ -105,7 +106,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
         const bad = res.status.find((s) => !s.ok);
         setError(bad ? bad.error ?? tr("Chyba stavby") : null);
       } catch (e) {
-        if (alive) setError((e as Error).message);
+        if (alive) (setError((e as Error).message), reportGuiError("model.library", e));
       } finally {
         if (alive) setBuilding(false);
       }

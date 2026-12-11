@@ -64,7 +64,8 @@ describe("A21: rozměr bez zadání / předlohy → K POTVRZENÍ, nikdy HOTOVO (
     expect(t, t).toMatch(/– stav K POTVRZENÍ/);
     expect(t).toMatch(/K POTVRZENÍ \(A21\): doplněno agentem \(není v zadání\): \(23\) \(a\d+\), 35 \(a\d+\)/);
     expect(val(r, "state=k-potvrzeni")).toHaveLength(1);
-    expect(codes(r, "handover.pending")[0]?.text).toMatch(/BEZ ZDROJE [1-9]/);
+    expect(codes(r, "handover.unsourced")[0]?.text).toMatch(/BEZ ZDROJE [1-9]/);
+    expect(codes(r, "handover.pending")).toHaveLength(0);
     expect(codes(r, "handover.ready")).toHaveLength(0);
     // zpráva „hotovo“ s nezeleným protokolem = ✗ (R24)
     const r2 = await runScript(new MemoryWorkspace(), ['zakázka začít model "Priruba"', `zadání "${T01}"`, ...INVENTED, 'předat "Hotovo."'].join("\n"), hostOf());
