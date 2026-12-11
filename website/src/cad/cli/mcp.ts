@@ -49,6 +49,8 @@ export interface McpEngine {
   exec(script: string, o: { strict: boolean; formats: Formats; share: false | ShareView }): Promise<ToolResult>;
   report(text: string): Promise<ToolResult>;
   close(): Promise<void>;
+  /** vlna 25 kolo 3 (hook): před každým nástrojem kromě start – změna nastavení / háku kitu během zakázky (řádky varování) */
+  kitCheck?(): Promise<string[]>;
 }
 
 type Json = Record<string, unknown>;
@@ -202,7 +204,9 @@ export class McpServer {
         if (!(MCP_TOOLS as readonly string[]).includes(name)) return err(-32602, tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")));
         let r: ToolResult;
         try {
+          const kit = name === "start" ? [] : ((await this.engine.kitCheck?.().catch(() => [])) ?? []);
           r = await this.call(name, args);
+          if (kit.length) r = { ...r, text: `${kit.join("\n")}\n\n${r.text}` };
         } catch (e) {
           r = { text: tr("mncad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
         }
@@ -255,14 +259,16 @@ export class NodeMcpEngine implements McpEngine {
       return { text: e instanceof UsageError ? e.message : String(e), isError: true };
     }
     const file = path.resolve(this.io.cwd, s.result.file);
-    writeJobMarker(this.io.cwd, { job: s.result.job, kind: s.result.kind, out: this.outDir, file, cli: cliPath(this.io.entry), node: process.execPath, started: new Date().toISOString() });
+    const marker = writeJobMarker(this.io.cwd, { job: s.result.job, kind: s.result.kind, out: this.outDir, file, cli: cliPath(this.io.entry), node: process.execPath, started: new Date().toISOString() });
+    // vlna 25 kolo 3 (hook): hák kitu aktivní? jinak varování v odpovědi + hlášení kit.hook-missing
+    const kit = await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: this.io.cwd, env: this.io.env, version: this.version, markerFile: marker });
     // nová zakázka = čistá relace s dokumentem zakázky
     await this.thread?.close().catch(() => undefined);
     this.thread = null;
     this.saved = null;
     this.pendingOpen = file;
     const opened = await this.exec("", { strict: false, formats: "none", share: false });
-    return { text: `${s.text}\n\n${opened.text}`, isError: opened.isError, agent: opened.agent };
+    return { text: `${kit.length ? kit.join("\n") + "\n\n" : ""}${s.text}\n\n${opened.text}`, isError: opened.isError, agent: opened.agent };
   }
 
   async exec(script: string, o: { strict: boolean; formats: Formats; share: false | ShareView }): Promise<ToolResult> {
@@ -319,6 +325,10 @@ export class NodeMcpEngine implements McpEngine {
     } catch (e) {
       return [tr("ℹ automatické hlášení selhalo: {0}", (e as Error).message)];
     }
+  }
+
+  async kitCheck(): Promise<string[]> {
+    return (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: this.io.cwd, env: this.io.env, version: this.version });
   }
 
   async report(text: string): Promise<ToolResult> {

@@ -432,6 +432,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
   }
   setLang(args.lang);
   try {
+    // vlna 25 kolo 3 (hook): během zakázky každé volání ověří otisk nastavení Claude Code a háku kitu (w25hook/kit-hook-check.ts)
+    if (!["help", "version", "end", "kit", "start", "mcp", "serve"].includes(args.cmd)) for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnCall({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry) })) io.stderr(l);
     switch (args.cmd) {
       case "help":
         return await cmdHelp(args.topic, io);
@@ -442,6 +444,8 @@ export async function main(argv: string[], io: Io): Promise<number> {
         const { startJobFile } = await import("./start");
         const s = startJobFile(args, io.cwd);
         await markJob(io, s.result); // vlna 25 kit: značka zakázky pro hák agent kitu (cli/job-marker.ts)
+        // vlna 25 kolo 3 (hook): hák kitu aktivní? otisk nastavení do značky, jinak varování + hlášení kit.hook-missing
+        for (const l of await (await import("../w25hook/kit-hook-check")).kitCheckOnStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), markerFile: path.join(io.cwd, ".mncad-zakazka.json") })) io.stderr(l);
         io.stdout(args.json ? JSON.stringify(s.result) : s.text);
         return 0;
       }

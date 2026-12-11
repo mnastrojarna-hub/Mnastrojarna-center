@@ -16,11 +16,16 @@ V aktuálním projektu vytvoří:
 | --- | --- |
 | `.mcp.json` | MCP server `mncad` (`npx -y mncad mcp`): nástroje `start`, `run`, `stav`, `export`, `nahlasit`; pravidla jako `instructions` a hlavička `J` / `P` + `MNCAD-RULES` v každé odpovědi |
 | `.claude/skills/mncad/SKILL.md` | dovednost „mncad“ – postup a zákazy, načte se při „použij MNCAD“ |
-| `.claude/hooks/mncad-guard.mjs` | hák `PreToolUse`: během zakázky odmítne python, pip, freecad, cadquery, openscad, trimesh, jiné CAD MCP a zápis `.mncad/.step/.stl/.dxf` mimo výstupní složku; každé odmítnutí zařadí jako hlášení (`mncad report --bypass`) |
+| `.claude/hooks/mncad-guard.mjs` | hák `PreToolUse` s **povoleným seznamem**: během zakázky smí Bash jen `mncad` / `npx mncad`, čtení souborů (`cat`, `ls`, `head`, `tail`, `grep`, `find` bez `-exec`/`-delete`…) a `git status/log/diff`; vše ostatní (python, pip, node/deno/bun skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, jiné CAD a jejich MCP) odmítne. Write/Edit skriptů (`.py .mjs .js .ts .sh .pl .rb .scad .FCMacro`…) a CAD souborů je zakázaný – výstupy píše jen MNCAD do své složky. Každé odmítnutí zařadí jako hlášení `bypass.blocked` |
 | `.claude/settings.json` | zapne hák (existující nastavení se doplní, nepřepíše) |
 
 Zakázka začíná nástrojem `start` (nebo `npx -y mncad start model "Deska"`) – ten zapíše značku `.mncad-zakazka.json`.
 Dokud značka existuje, hák hlídá. **Zakázku ukončí člověk** v terminálu: `npx -y mncad end` (agentovi to hák nedovolí).
+Mimo zakázku hák nic neblokuje.
+
+`start` ověří, že nastavení Claude Code hák obsahuje; když ne, vypíše varování a zařadí hlášení `kit.hook-missing`.
+Otisk nastavení a háku uloží do značky – každé další volání `mncad` (CLI i MCP) jeho změnu ohlásí
+(`kit.settings-changed`, při odstranění háku `kit.hook-missing`). Vypnout hák během zakázky tedy nejde beze stopy.
 
 Ruční instalace: zkopírujte `claude/skills`, `claude/hooks` a `claude/settings.json` do `.claude/` projektu
 a `claude/mcp.json` jako `.mcp.json` do kořene projektu.
@@ -52,6 +57,7 @@ Pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Návod pro AI: 
 ---
 
 **English, in short:** `npx -y mncad kit claude` installs the MCP server, the `mncad` skill and a `PreToolUse` hook into a
-Claude Code project; during an MNCAD job (`.mncad-zakazka.json`) the hook denies Python, other CAD tools and hand-written
-CAD files and queues every denial as a report. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
+Claude Code project; during an MNCAD job (`.mncad-zakazka.json`) the hook works as an allowlist (only `mncad`, read-only
+file commands and `git status/log/diff`; no scripts, interpreters, wrappers or shell expansion; no script or CAD files
+written by hand) and queues every denial as a report. Removing or changing the hook during a job is reported too. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
 profile. The job is ended by a human: `npx -y mncad end`.

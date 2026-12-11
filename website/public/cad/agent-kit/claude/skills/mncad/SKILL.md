@@ -23,12 +23,14 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 
 ## Co během zakázky nesmíš (hák `mncad-guard` to odmítne a nahlásí)
 
-- `python`, `pip`, `uv`, `conda`, `jupyter`, FreeCAD, CadQuery, OpenSCAD, trimesh, build123d, Blender, instalace CAD
-  knihoven z npm, MCP nástroje jiných CADů;
+- hák pouští jen povolený seznam: `mncad` / `npx -y mncad …`, čtení souborů (`cat`, `ls`, `head`, `grep`, `find` bez
+  `-exec`) a `git status/log/diff`; všechno ostatní odmítne – `python`, `pip`, `uv`, `conda`, `jupyter`, `node`/`deno`/`bun`
+  skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, FreeCAD, CadQuery, OpenSCAD, trimesh,
+  build123d, Blender, instalace CAD knihoven z npm, MCP nástroje jiných CADů;
 - zápis `.mncad`, `.step`, `.stl`, `.dxf`, `.dwg`, `.brep`, `.iges` mimo výstupní složku MNCADu a jejich ruční zápis
-  nástroji Write/Edit; skripty `.py`, `.scad`, `.FCMacro`;
+  nástroji Write/Edit; skripty `.py`, `.mjs`, `.js`, `.ts`, `.sh`, `.pl`, `.rb`, `.scad`, `.FCMacro`;
 - úprava `.mncad-zakazka.json`, `mncad-reports.json`, `.claude/settings.json`, háku a ukončení zakázky (`mncad end`
-  spouští jen člověk).
+  spouští jen člověk); odstranění nebo změnu háku MNCAD při dalším volání nahlásí.
 
 Když MNCAD něco neumí nebo selže: ulož poslední platnou revizi (`uložit`), výstup označ **BLOKOVÁNO**, nahlas to
 (`nahlasit` / `mncad report "…"`) s nejmenší anonymní reprodukcí textovým příkazem a počkej na pokyn uživatele.

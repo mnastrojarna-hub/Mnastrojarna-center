@@ -8,6 +8,8 @@ Frontu vyzvedává **každý pátek dopoledne** naplánovaná úloha **„MNCAD 
 
 Přístup: čtecí token majitel uloží v nastavení prostředí Claude Code jako síťové tajemství (hostitel `qoquknfrhhahlmwznvff.supabase.co`, hlavička `x-cad-reader-token`, bez předpony; formulář `request_credential`). Tajný (service) klíč ani heslo databáze úloha nepoužívá. Postup založení tokenu je v [README projektu CAD](../../supabase-cad/README.md).
 
+Proxy: token doplňuje proxy prostředí, proto `cad-report-queue.mjs` při nastavené `HTTPS_PROXY` / `https_proxy` posílá požadavky přes ni automaticky (`scripts/cad-report-proxy.mjs`: balík `undici` → `EnvHttpProxyAgent` v procesu, jinak jedno znovuspuštění s `NODE_USE_ENV_PROXY=1`, vestavěný `EnvHttpProxyAgent` Node 22 včetně `NO_PROXY`). Bez toho by `fetch` šel přímo, bez tokenu, a čtení skončilo HTTP 401. Ověření bez sítě: `node --test scripts/cad-report-proxy.test.mjs` (podvržená proxy na 127.0.0.1).
+
 Níže popsaný postup se `systemd` a `psql` je **záložní cesta** (Codex nebo vlastní server).
 
 ## Přístup ke čtení

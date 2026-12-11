@@ -128,6 +128,7 @@ import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
 import { browserAutoReport, browserCrashReport } from "./auto-report-browser";
 import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
+import { reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): chyby exportu a importu z GUI → hlášení path=gui
 import { buildWatch } from "./build-watch";
 import { makeAppHost, makeAppWorkspace, type AppHostDeps, type AppPortDeps } from "./engine-port";
 import { runScript } from "@/cad/engine/run";
@@ -1453,8 +1454,10 @@ export function CadApp() {
     if (!p || p.docId !== docId.current || (d && (p.featureId ? !d.features.some((f) => f.id === p.featureId) : d.name !== p.name))) return;
     if (p.kind === "asm" && !e) return;
     pendingImport.current = null;
+    if (e && !isCancelled(e)) reportGuiAction({ action: "import", format: p.name, phase: "nacteni" });
     if (e) return isCancelled(e) ? flash(tr("Otevírání souboru {0} zrušeno.", p.name)) : setNotice({ title: tr("Soubor {0} se nepodařilo otevřít", p.name), body: (e as Error).message });
     const out = partImportOutcome(res!, p);
+    if (!out.ok) reportGuiAction({ action: "import", format: p.name, phase: "vysledek" });
     if (!out.ok) return setNotice({ title: out.title, body: out.body });
     flash(out.text);
     vp.current?.setView("iso");
@@ -3271,6 +3274,7 @@ export function CadApp() {
         recordOutput((cur) => recordExportFailure(cur, { format, file: target.name, state: "error", phase: "verify", error: failText(detail), modelRev: r.modelRev, ms: Date.now() - t0 }));
         if (sameRevision) setExportChk({ level: "error", text: detail, format });
         else flash(detail);
+        reportGuiAction({ action: "export", format, phase: "overeni" });
         return;
       }
       const bytes = r.data.byteLength;
@@ -3292,7 +3296,10 @@ export function CadApp() {
       // neúspěšný / zrušený export zůstane v dokumentu (bod 22h kolo 7 – cad/export-failures.ts): fáze, chyba, revize, čas
       if (failRef.current) recordOutput((cur) => recordExportFailure(cur, { ...failRef.current!, state: isRunCancelled(e) || isCancelled(e) ? "cancelled" : "error", phase: failedPhaseOf(e), error: failText(e) }));
       if (isRunCancelled(e) || isCancelled(e)) flash(tr("Export {0} zrušen – soubor nebyl zapsán.", meta.label));
-      else flash((e as Error).message);
+      else {
+        flash((e as Error).message);
+        reportGuiAction({ action: "export", format, phase: "zapis" });
+      }
     } finally {
       failRef.current = null;
     }
@@ -3311,6 +3318,7 @@ export function CadApp() {
       flash(saved ? tr("Textový skript uložen: {0} ({1} řádků){2}", saved.name, r.stats.lines, r.notes.length ? tr(" – poznámek {0}: vypíše je příkaz „export skript“ v konzoli", r.notes.length) : "") : tr("Export skriptu zrušen."));
     } catch (e) {
       flash((e as Error).message);
+      reportGuiAction({ action: "export", format: "txt", phase: "zapis" });
     }
   };
   /** cíl posledního uložení projektu (Ctrl+S pak ukládá bez dotazu; „Uložit jako…“ se zeptá znovu) */
@@ -3478,6 +3486,7 @@ export function CadApp() {
     flash(tr("Načítám {0}…", file.name));
     try {
       const res = await prepareImport(file);
+      if (res.kind === "unsupported" && res.title) reportGuiAction({ action: "import", format: file.name, phase: "nacteni" }); // poškozený soubor (ne nepodporovaný formát)
       if (res.kind === "unsupported") return setNotice({ title: res.title ?? tr("Formát .{0} nelze otevřít přímo", ext), body: res.message });
       if (res.kind === "assembly") {
         // velká sestava STEP: sestava komponent (díly se čtou zvlášť a postupně); v otevřené sestavě jako podsestava
@@ -3517,7 +3526,10 @@ export function CadApp() {
       track("cad_import", { format: ext ?? "" });
     } catch (e) {
       if (isCancelled(e)) flash(tr("Otevírání souboru {0} zrušeno.", file.name)); // Zrušit při čtení struktury sestavy STEP
-      else flash((e as Error).message || tr("Soubor se nepodařilo načíst."));
+      else {
+        flash((e as Error).message || tr("Soubor se nepodařilo načíst."));
+        reportGuiAction({ action: "import", format: file.name, phase: "nacteni" });
+      }
     }
   };
   const openFileRef = useRef(openFile); // volba „Otevřít jako 3D skicu“ po otevření 2D výkresu – aktuální dokument

@@ -50,7 +50,8 @@ async function closedPort(): Promise<number> {
 
 /** prostředí jako u agenta mimo testy, jen s místní (mrtvou) náhradou příjmu hlášení */
 const agentEnv = (): NodeJS.ProcessEnv => {
-  const env: NodeJS.ProcessEnv = { ...process.env, MNCAD_REPORT_URL: deadUrl, MNCAD_LANG: "cs" };
+  // HOME v testu: uživatelské nastavení Claude Code stroje nesmí ovlivnit kontrolu háku (w25hook/kit-hook-check.ts)
+  const env: NodeJS.ProcessEnv = { ...process.env, MNCAD_REPORT_URL: deadUrl, MNCAD_LANG: "cs", HOME: path.join(tmp, "home") };
   for (const k of ["VITEST", "VITEST_POOL_ID", "VITEST_WORKER_ID", "NODE_ENV", "CI", "MNCAD_E2E", "MNCAD_REPORT", "CLAUDE_PROJECT_DIR"]) delete env[k];
   return env;
 };
@@ -100,6 +101,8 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
     expect(free.status).toBe(0);
     expect(free.out).toBe("");
 
+    // kit nainstalovaný v projektu (vlna 25 kolo 3: start ověří, že hák je aktivní – jinak by ve frontě bylo kit.hook-missing)
+    expect(await main(["kit", "claude"], io(proj, {}))).toBe(0);
     // zakázka: mncad start (skutečný svazek) zapíše značku s cestou CLI a výstupní složkou
     const st = spawnSync(process.execPath, [cli, "start", "model", "Zkusebni deska", "--out", "mncad-out"], { cwd: proj, env: agentEnv(), encoding: "utf8", timeout: 60_000 });
     expect(st.status, st.stderr).toBe(0);
@@ -107,6 +110,8 @@ describe("zkouška vynucení 4a.6 č. 1 – simulovaný hák Claude Code", () =>
     expect(marker.job).toMatch(/^Z\d{8}-\w{4}$/);
     expect(marker.out).toBe(path.join(proj, "mncad-out"));
     expect(fs.realpathSync(marker.cli)).toBe(fs.realpathSync(cli));
+    expect(st.stderr).not.toMatch(/NENÍ aktivní/);
+    expect((marker as unknown as { kit: { hook: boolean } }).kit.hook).toBe(true);
 
     // odmítnutí pythonu (i v podsložce projektu – značka se hledá směrem ke kořeni)
     const sub = path.join(proj, "src");
@@ -168,14 +173,14 @@ describe("pravidla háku (decide)", () => {
     ["Bash", { command: "python3 gen.py" }, "python"],
     ["Bash", { command: "cd tools && /usr/bin/python3.11 -m venv x" }, "python"],
     ["Bash", { command: "pip install trimesh" }, "pip"],
-    ["Bash", { command: "uv run build.py" }, "uv"],
+    ["Bash", { command: "uv run build.py" }, "pip"],
     ["Bash", { command: "FreeCADCmd macro.FCMacro" }, "freecad"],
-    ["Bash", { command: "openscad -o a.stl a.scad" }, "openscad"],
-    ["Bash", { command: "cq-cli --codec step" }, "cq-cli"],
-    ["Bash", { command: "npm i replicad" }, "cad-package"],
+    ["Bash", { command: "openscad -o a.stl a.scad" }, "other-cad"],
+    ["Bash", { command: "cq-cli --codec step" }, "other-cad"],
+    ["Bash", { command: "npm i replicad" }, "js-runtime"],
     ["Bash", { command: "cat > profil.py <<EOF" }, "script-write"],
-    ["Bash", { command: "cp hotovy.step /p/dodani/hotovy.step" }, "cad-file-write"],
-    ["Bash", { command: "node -e \"require('fs').writeFileSync('x.stl', b)\"" }, "cad-file-write"],
+    ["Bash", { command: "cp hotovy.step /p/dodani/hotovy.step" }, "file-tool"],
+    ["Bash", { command: "node -e \"require('fs').writeFileSync('x.stl', b)\"" }, "js-runtime"],
     ["Bash", { command: "echo '{}' > .mncad-zakazka.json" }, "tamper"],
     ["Bash", { command: "rm mncad-out/mncad-reports.json" }, "tamper"],
     ["Write", { file_path: "/p/mncad-out/a.mncad" }, "cad-file-write"],
@@ -184,11 +189,12 @@ describe("pravidla háku (decide)", () => {
     ["Edit", { file_path: "/p/.claude/settings.json" }, "tamper"],
     ["NotebookEdit", { notebook_path: "/p/a.ipynb" }, "notebook"],
     ["mcp__freecad__create_part", {}, "other-cad-mcp"],
+    // vlna 25 kolo 3 (bílá listina): kopie souboru shellem už neprojde ani uvnitř výstupní složky – výstupy zapisuje jen MNCAD
+    ["Bash", { command: "cp mncad-out/Deska.step mncad-out/Deska-kopie.step" }, "file-tool"],
   ])("%s %j → %s", (tool, ti, rule) => expect(d(tool, ti)).toBe(rule));
   it.each([
     ["Bash", { command: "ls -la && cat README.md" }],
     ["Bash", { command: "grep -rn rotovat docs" }],
-    ["Bash", { command: "cp mncad-out/Deska.step mncad-out/Deska-kopie.step" }],
     ["Bash", { command: "cat mncad-out/Deska.step | head" }],
     ["Bash", { command: "npx -y mncad run s.txt --out mncad-out --strict" }],
     ["Read", { file_path: "/p/predloha.pdf" }],

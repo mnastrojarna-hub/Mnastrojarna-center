@@ -386,8 +386,20 @@ export class AutoReporter {
     return tr("automatické hlášení: {0} · odesláno {1} · ve frontě {2} · otisků {3}", why, sent, this.state.queue.length, Object.keys(this.state.seen).length);
   }
 
-  /** pokus odeslat frontu (nejvýš `limit` položek); vrací počet potvrzených */
+  private flushing: Promise<number> | null = null;
+  /** pokus odeslat frontu (nejvýš `limit` položek); vrací počet potvrzených. Souběžná volání se řadí za sebe (vlna 25 kolo 3:
+   *  dvě hlášení GUI krátce po sobě poslala tutéž položku fronty dvakrát). */
   async flush(limit = 10): Promise<number> {
+    while (this.flushing) await this.flushing.catch(() => 0);
+    this.flushing = this.flushInner(limit);
+    try {
+      return await this.flushing;
+    } finally {
+      this.flushing = null;
+    }
+  }
+
+  private async flushInner(limit: number): Promise<number> {
     const t = this.o.transport;
     if (!t || !this.enabled) return 0;
     let ok = 0;
