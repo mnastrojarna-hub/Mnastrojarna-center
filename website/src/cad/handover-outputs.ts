@@ -31,20 +31,69 @@ export function parseDeliverOut(words: readonly string[]): DeliverOut | null {
   return o;
 }
 
-type Sub = (text: string) => Promise<{ ok: boolean; texts: string[]; errors: string[] }>;
+type Sub = (text: string) => Promise<{ ok: boolean; texts: string[]; errors: string[]; codes?: string[] }>;
 
-/** vytvoří výstupy předání; vrací řádky protokolu „Výstupy předání“ a případný odkaz */
-export async function deliverOutputs(o: DeliverOut, a: { state: string; part: boolean; sheets: boolean; store: boolean; sub: Sub; lastUrl: () => string | null; prev?: { url: string; stale: string | null } | null }): Promise<{ lines: string[]; url: string | null }> {
-  if (!o.pdf && !o.step && !o.link) return { lines: [], url: null };
-  if (a.state === "blokovano") return { lines: [tr("Výstupy předání: nevytvořeny – předání BLOKOVÁNO (oprav otevřené body a předat znovu)")], url: null };
-  const out: string[] = [];
+/**
+ * vytvoří výstupy předání; vrací řádky protokolu „Výstupy předání“, odkaz a výsledek jeho ověření jako příjemce.
+ *
+ * Vlna 25 kolo 4 (A13 body 1–2): odkaz předání je JEDEN – platný dřívější odkaz téhož dokumentu (`sdílet výkres`, odpovídá
+ * dokumentu, krátký) se použije znovu, nový se vytvoří jen bez něj; odkaz se hned ověří jako u příjemce (`odkaz ověřit` –
+ * místní úložiště CLI `--share-store` / web) a hlavička J pak ukáže `link=verified`. QR na listu (`výkres qr`) vede na
+ * tentýž odkaz: vede-li na jiný, převede se a PDF se přegeneruje (i bez `pdf` v příkazu) – příjemce PDF a příjemce
+ * odkazu dostanou totéž.
+ */
+export async function deliverOutputs(
+  o: DeliverOut,
+  a: { state: string; part: boolean; sheets: boolean; store: boolean; sub: Sub; lastUrl: () => string | null; prev?: { url: string; stale: string | null; store?: boolean } | null; qr?: () => { url: string; kind: string } | null },
+): Promise<{ lines: string[]; url: string | null; linkOk: boolean | null }> {
+  if (!o.pdf && !o.step && !o.link) return { lines: [], url: null, linkOk: null };
+  if (a.state === "blokovano") return { lines: [tr("Výstupy předání: nevytvořeny – předání BLOKOVÁNO (oprav otevřené body a předat znovu)")], url: null, linkOk: null };
   const file = (texts: string[], re: RegExp) => texts.map((t) => re.exec(t)?.[1]).find(Boolean);
-  if (o.pdf) {
+  let url: string | null = null;
+  let linkOk: boolean | null = null;
+  let linkLine: string | null = null;
+  if (o.link) {
+    if (!a.store) linkLine = tr("Odkaz: nevytvořen – předat odkaz potřebuje úložiště krátkých odkazů (CLI --share-store s místní adresou, nebo prohlížeč); dlouhý odkaz se při předání nevytváří");
+    else {
+      const reuse = !!a.prev && !a.prev.stale && a.prev.store !== false;
+      if (reuse) url = a.prev!.url;
+      else {
+        const r = await a.sub(a.sheets ? "sdílet výkres úložiště" : "sdílet úložiště");
+        url = r.ok ? a.lastUrl() : null;
+        if (!url) linkLine = tr("Odkaz: nevytvořen – {0}", r.errors[0] ?? tr("viz protokol výše"));
+      }
+      if (url) {
+        const v = await a.sub(`odkaz ověřit ${url}`);
+        linkOk = v.ok && !(v.codes ?? []).some((c) => c === "share.stale" || c === "share.link-broken");
+        linkLine = linkOk
+          ? tr("Odkaz: {0} – ověřen jako příjemce{1}", url, reuse ? tr(" (sdílený dříve v tomto běhu, odpovídá dokumentu – nový se nevytvářel)") : "")
+          : tr("Odkaz: {0} – NEOVĚŘEN jako příjemce ({1}) – nepředávat", url, v.errors[0] ?? ((v.codes ?? []).join(", ") || "-"));
+      }
+    }
+  } else if (a.prev) {
+    // odkaz z dřívějšího `sdílet` téhož dokumentu: aktuální = výstup předání; starší stav = varování v protokolu (R20)
+    linkLine = a.prev.stale ? tr("Odkaz: {0} ukazuje starší stav – nepředávat; nový: předat odkaz", a.prev.url) : tr("Odkaz: {0} (sdílený dříve, odpovídá dokumentu)", a.prev.url);
+  }
+  // QR na listu = odkaz předání (jinak by příjemce PDF a příjemce odkazu dostali dva různé odkazy)
+  let qrLine: string | null = null;
+  let qrChanged = false;
+  const q = url && linkOk ? (a.qr?.() ?? null) : null;
+  if (q && q.kind !== "file" && q.url !== url) {
+    const r = await a.sub(`výkres qr odkaz "${url}"`);
+    qrChanged = r.ok;
+    if (r.ok) qrLine = tr("QR na listu: převeden z {0} na odkaz předání", q.url);
+    else {
+      linkOk = false;
+      qrLine = tr("QR na listu vede na {0}, ne na odkaz předání – {1}", q.url, r.errors[0] ?? tr("viz protokol výše"));
+    }
+  }
+  const out: string[] = [];
+  if (o.pdf || qrChanged) {
     if (!a.sheets) out.push(tr("PDF: nevytvořeno – dokument nemá výkres (výkres z modelu)"));
     else {
       const r = await a.sub("výkres export pdf");
       const f = file(r.texts, /PDF:\s*([^·]+?\.pdf)\s*(?:·|$)/i);
-      out.push(r.ok && f ? tr("PDF: {0}", f) : tr("PDF: odmítnuto – {0}", r.errors[0] ?? tr("viz protokol výše")));
+      out.push(r.ok && f ? (o.pdf ? tr("PDF: {0}", f) : tr("PDF: {0} (přegenerováno – QR vede na odkaz předání)", f)) : tr("PDF: odmítnuto – {0}", r.errors[0] ?? tr("viz protokol výše")));
     }
   }
   if (o.step) {
@@ -55,18 +104,7 @@ export async function deliverOutputs(o: DeliverOut, a: { state: string; part: bo
       out.push(r.ok && f ? tr("STEP: {0}", f) : tr("STEP: odmítnuto – {0}", r.errors[0] ?? tr("viz protokol výše")));
     }
   }
-  let url: string | null = null;
-  if (o.link) {
-    if (!a.store) out.push(tr("Odkaz: nevytvořen – předat odkaz potřebuje úložiště krátkých odkazů (CLI --share-store s místní adresou, nebo prohlížeč); dlouhý odkaz se při předání nevytváří"));
-    else {
-      const r = await a.sub(a.sheets ? "sdílet výkres úložiště" : "sdílet úložiště");
-      url = r.ok ? a.lastUrl() : null;
-      out.push(url ? tr("Odkaz: {0}", url) : tr("Odkaz: nevytvořen – {0}", r.errors[0] ?? tr("viz protokol výše")));
-    }
-  }
-  else if (a.prev) {
-    // odkaz z dřívějšího `sdílet` téhož dokumentu: aktuální = výstup předání; starší stav = varování v protokolu (R20)
-    out.push(a.prev.stale ? tr("Odkaz: {0} ukazuje starší stav – nepředávat; nový: předat odkaz", a.prev.url) : tr("Odkaz: {0} (sdílený dříve, odpovídá dokumentu)", a.prev.url));
-  }
-  return { lines: [tr("Výstupy předání ({0}):", out.length), ...out.map((x) => `  ${x}`)], url };
+  if (linkLine) out.push(linkLine);
+  if (qrLine) out.push(qrLine);
+  return { lines: [tr("Výstupy předání ({0}):", out.length), ...out.map((x) => `  ${x}`)], url, linkOk };
 }

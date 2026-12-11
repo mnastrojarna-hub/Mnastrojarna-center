@@ -1,0 +1,19 @@
+# vlna 25 kolo 4, stopa state – A13: jeden záznam předání (odkaz ověřený jako příjemce, QR = odkaz předání), mncad overit (J z verdiktu, není poslední revize), výstupy bez „(2)“
+ (sdílený dříve v tomto běhu, odpovídá dokumentu – nový se nevytvářel)	 (früher in diesem Lauf geteilt, entspricht dem Dokument – kein neuer erstellt)
+„{0}“ není poslední revize: předej soubor poslední revize (základní název ve výstupní složce) a ověř ho znovu	„{0}“ ist nicht die letzte Revision: übergeben Sie die Datei der letzten Revision (Grundname im Ausgabeordner) und prüfen Sie sie erneut
+„{0}“: {1} – výstup bez štítku NATIVNÍ se nepřijímá; postav díl nativně v zakázce, jinak BLOKOVÁNO a nahlas	„{0}“: {1} – eine Ausgabe ohne das Kennzeichen NATIV wird nicht angenommen; bauen Sie das Teil nativ im Auftrag, sonst BLOCKIERT und melden
+„{0}“: NATIVNÍ – ověřeno přehráním deníku; předávej verdikt protokolem MNCADu (R24)	„{0}“: NATIV – durch Wiedergabe des Journals geprüft; übergeben Sie das Urteil mit dem MNCAD-Protokoll (R24)
+odkaz předání se jako příjemce neověřil – nepředávat; sdílet znovu a předat odkaz	der Übergabelink ließ sich als Empfänger nicht prüfen – nicht übergeben; erneut teilen und übergeben link
+Odkaz: {0} – NEOVĚŘEN jako příjemce ({1}) – nepředávat	Link: {0} – als Empfänger NICHT GEPRÜFT ({1}) – nicht übergeben
+Odkaz: {0} – ověřen jako příjemce{1}	Link: {0} – als Empfänger geprüft{1}
+ověření výstupu „{0}“ selhalo: výstup nepředávej – exportuj znovu ze zakázky v MNCADu; nejde-li to, BLOKOVÁNO a nahlas (mncad report)	die Prüfung der Ausgabe „{0}“ ist fehlgeschlagen: Ausgabe nicht übergeben – erneut aus dem Auftrag in MNCAD exportieren; geht das nicht, BLOCKIERT und melden (mncad report)
+PDF: {0} (přegenerováno – QR vede na odkaz předání)	PDF: {0} (neu erzeugt – der QR führt zum Übergabelink)
+QR na listu vede na {0}, ne na odkaz předání – {1}	Der QR auf dem Blatt führt zu {0}, nicht zum Übergabelink – {1}
+QR na listu: převeden z {0} na odkaz předání	QR auf dem Blatt: von {0} auf den Übergabelink umgestellt
+S IMPORTEM	MIT IMPORT
+stará revize {0}	alte Revision {0}
+#!dynamic – kódy out.replaced, out.superseded, origin.not-latest a rada (src/cad/engine/codes.ts, code-advice.ts)
+soubor „{0}“ přepsán – táž revize modelu {1}	Datei „{0}“ überschrieben – gleiche Modellrevision {1}
+soubor „{0}“ byl revize {1} – starý přejmenován na „{2}“; „{0}“ je teď revize {3}	Datei „{0}“ war Revision {1} – die alte wurde in „{2}“ umbenannt; „{0}“ ist jetzt Revision {3}
+výstup „{0}“ není poslední revize ({1}) – vznikl po {2} řádcích deníku z {3}; poslední revize: {4}	Ausgabe „{0}“ ist nicht die letzte Revision ({1}) – entstanden nach {2} von {3} Journalzeilen; letzte Revision: {4}
+předávej jen poslední revizi: soubor se základním názvem ve výstupní složce (stará kopie má v názvu „stará revize“), nebo exportuj znovu ze zakázky a ověř mncad overit	übergeben Sie nur die letzte Revision: die Datei mit dem Grundnamen im Ausgabeordner (eine alte Kopie hat „alte Revision“ im Namen), oder erneut aus dem Auftrag exportieren und mit mncad overit prüfen

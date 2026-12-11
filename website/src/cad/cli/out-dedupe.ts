@@ -5,6 +5,7 @@
  * Formáty bez revize modelu v záznamu (PDF – list se mohl změnit, .mncad – nese i výkresy a deník) se zapisují vždy.
  */
 import type { CadDoc } from "../types";
+import type { FileSink, OutWrite } from "../engine/host";
 import type { OutFile } from "../engine/protocol-types";
 import { modelRev } from "../engine/result-key";
 
@@ -15,6 +16,25 @@ export function writtenThisRun(written: readonly OutFile[], doc: CadDoc, fmt: st
   if (!SAME_REV_FORMATS.has(fmt)) return false;
   const rev = modelRev(doc);
   return written.some((f) => f.format === fmt && f.doc === doc.name && f.modelRev === rev);
+}
+
+/** formáty, které má dokument v běhu jako JEDEN soubor (PDF všech listů, model) – závěr běhu je zapíše pod týmž názvem */
+const ONE_FILE_FORMATS = new Set(["pdf", "step", "stp", "stl", "mncad"]);
+
+/**
+ * Zápis závěru běhu (`--formats`) bez druhé kopie (vlna 25 kolo 4, A13 bod 4 – T01: `Priruba_vykres.pdf` ze skriptu
+ * a `Příruba výkres.pdf` ze závěru): zapsal-li skript tohoto běhu PDF / STEP / STL / .mncad dokumentu právě jednou, závěr
+ * ho zapíše pod TÝMŽ názvem – soubor se nahradí posledním stavem běhu (cli/file-sink.ts, `memoryFileSink({ replace })`).
+ * Víc souborů téhož formátu (výkresy po sadách) se nesjednocuje.
+ */
+export function runAliasSink(target: FileSink, written: () => readonly OutFile[]): FileSink {
+  return {
+    write(f: OutWrite) {
+      if (!ONE_FILE_FORMATS.has(f.format)) return target.write(f);
+      const same = written().filter((x) => x.doc === f.doc && x.format === f.format);
+      return target.write(same.length === 1 && same[0].name !== f.name ? { ...f, name: same[0].name } : f);
+    },
+  };
 }
 
 /**

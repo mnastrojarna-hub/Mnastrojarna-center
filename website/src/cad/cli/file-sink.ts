@@ -3,17 +3,20 @@
  *
  * `CliFileSink` – název se očistí (`safeFileName`: bez `/ \ : NUL…`, bez `..`, nikdy s oddělovačem cesty), cesta je
  * `realpath(out)/název` a zápis proběhne, jen když výsledná cesta leží v `realpath(out)`. Soubor se vytváří výhradně
- * (`wx` = O_CREAT|O_EXCL): existující soubor ani symbolický odkaz se nepřepíše a nenásleduje – název dostane příponu
- * „ (2)“ (jako w11 `outFileName`). Pevné soubory (`protocol-full.txt`, `session.mncad-ws`) se přepisují atomicky přes
+ * (`wx` = O_CREAT|O_EXCL); symbolický odkaz se nepřepíše a nenásleduje – název dostane příponu „ (2)“ (jako w11
+ * `outFileName`). Běžný soubor téhož názvu: v tomtéž běhu se nahradí, z dřívějšího běhu se přepíše při téže revizi, jinak
+ * se přejmenuje na „(stará revize r-…)“ (vlna 25 kolo 4 – cli/out-revisions.ts). Pevné soubory (`protocol-full.txt`, `session.mncad-ws`) se přepisují atomicky přes
  * dočasný soubor a `rename`, který nahradí i případný odkaz, ne jeho cíl.
  *
  * `CliFileSource` – skript smí číst jen soubory ve složkách `roots` (`--files DIR`, složka skriptu) a soubory výslovně
  * zadané na příkazové řádce (`--open`); cokoli jiného (`../../etc/passwd`, odkaz ven ze složky) je ✗ `file.missing`.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
 import { matchInputName, MissingInputError, OutPathError, safeFileName, sha256Hex, uniqueFileName, type FileSink, type FileSource, type OutFile, type OutWrite } from "../engine/host";
+import { OUT_MANIFEST, prevName, readManifest, recoverPrev, staleName, type Manifest } from "./out-revisions";
 
 export { OutPathError, MissingInputError };
 
@@ -48,12 +51,22 @@ export function confinedPath(root: string, name: string): { name: string; path: 
 export type SinkRename = { from: string; to: string };
 
 export class CliFileSink implements FileSink {
-  /** soubory zapsané touto instancí (pořadí zápisu) */
+  /** soubory zapsané touto instancí (pořadí zápisu; v jednom běhu jeden záznam na název – vlna 25 kolo 4, out-revisions.ts) */
   readonly written: OutFile[] = [];
-  /** přejmenování kvůli existujícímu souboru (engine je hlásí jako ℹ out.renamed) */
+  /** přejmenování kvůli symbolickému odkazu / zvláštnímu souboru (engine je hlásí jako ℹ out.renamed) */
   readonly renamed: SinkRename[] = [];
+  /** soubory z dřívějšího běhu přepsané touto revizí (ℹ out.replaced) a staré revize odložené pod „(stará revize …)“ (ℹ out.superseded) */
+  readonly replaced: { name: string; rev: string | null }[] = [];
+  readonly superseded: { name: string; to: string; rev: string | null; newRev: string | null }[] = [];
+  /** evidence výstupů složky (.mncad-out.json) při založení */
+  private readonly manifest: Manifest;
+  /** název → odložený starý soubor (rozhodne se v `settle`) */
+  private readonly prev = new Map<string, string>();
 
-  private constructor(readonly root: string) {}
+  private constructor(readonly root: string) {
+    this.manifest = readManifest(root);
+    for (const r of recoverPrev(root, this.manifest)) this.superseded.push({ name: r.from, to: r.to, rev: this.manifest[r.from]?.rev ?? null, newRev: null });
+  }
 
   /** výstupní složka `dir` (vytvoří se); kořen je `realpath(dir)` */
   static create(dir: string): CliFileSink {
@@ -62,7 +75,27 @@ export class CliFileSink implements FileSink {
 
   async write(f: OutWrite): Promise<OutFile> {
     const first = confinedPath(this.root, f.name);
+    const sha256 = await sha256Hex(f.data);
+    // týž název v tomtéž běhu: jeden soubor – poslední stav běhu ho nahradí (stejný obsah se nezapisuje znovu)
+    const mine = this.written.findIndex((x) => x.name === first.name);
+    if (mine >= 0) {
+      if (this.written[mine].sha256 !== sha256) this.writeFixed(first.name, f.data);
+      const file: OutFile = { name: first.name, format: f.format, bytes: f.data.length, sha256, doc: f.doc, path: first.path };
+      this.written[mine] = file;
+      return file;
+    }
     let name = first.name;
+    // soubor z dřívějšího běhu (běžný soubor, ne odkaz): odloží se – přepsání / „stará revize“ rozhodne `settle`
+    try {
+      const st = fs.lstatSync(first.path);
+      if (st.isFile() && !st.isSymbolicLink() && !this.prev.has(name)) {
+        const hidden = path.join(this.root, prevName(name));
+        fs.renameSync(first.path, hidden);
+        this.prev.set(name, hidden);
+      }
+    } catch {
+      /* neexistuje */
+    }
     for (let attempt = 0; ; attempt++) {
       const p = path.join(this.root, name);
       let fd: number;
@@ -86,9 +119,52 @@ export class CliFileSink implements FileSink {
         fs.closeSync(fd);
       }
       if (name !== first.name) this.renamed.push({ from: first.name, to: name });
-      const file: OutFile = { name, format: f.format, bytes: f.data.length, sha256: await sha256Hex(f.data), doc: f.doc, path: p };
+      const file: OutFile = { name, format: f.format, bytes: f.data.length, sha256, doc: f.doc, path: p };
       this.written.push(file);
       return file;
+    }
+  }
+
+  /**
+   * Konec běhu (cli/job.ts): odložené soubory dřívějšího běhu – táž revize (nebo týž obsah) = přepsáno, jiná / neznámá
+   * revize = `<název> (stará revize r-…)<přípona>`; evidence výstupů `.mncad-out.json`. `revOf` = revize souboru běhu
+   * (`OutFile.modelRev`, jinak revize jeho dokumentu na konci běhu).
+   */
+  settle(revOf: (f: OutFile) => string | null): void {
+    const man: Manifest = { ...this.manifest };
+    for (const f of this.written) man[f.name] = { rev: revOf(f), sha256: f.sha256, doc: f.doc, format: f.format };
+    for (const [name, hidden] of this.prev) {
+      const old = this.manifest[name];
+      const cur = man[name];
+      let oldSha = old?.sha256 ?? "";
+      if (!old) {
+        try {
+          oldSha = createHash("sha256").update(fs.readFileSync(hidden)).digest("hex");
+        } catch {
+          /* nečitelný – neznámá revize */
+        }
+      }
+      const same = !!cur && ((!!old?.rev && old.rev === cur.rev) || (!!oldSha && oldSha === cur.sha256));
+      try {
+        if (same) {
+          fs.rmSync(hidden, { force: true });
+          this.replaced.push({ name, rev: cur.rev });
+        } else {
+          const to = staleName(this.root, name, old?.rev ?? null);
+          fs.renameSync(hidden, path.join(this.root, to));
+          man[to] = { ...(old ?? { rev: null, sha256: oldSha, doc: cur?.doc ?? "", format: cur?.format ?? "" }), superseded: true };
+          this.superseded.push({ name, to, rev: old?.rev ?? null, newRev: cur?.rev ?? null });
+        }
+      } catch {
+        /* zůstane odložený – příští běh ho přejmenuje (recoverPrev) */
+      }
+    }
+    this.prev.clear();
+    for (const k of Object.keys(man)) if (!fs.existsSync(path.join(this.root, k))) delete man[k];
+    try {
+      this.writeFixed(OUT_MANIFEST, JSON.stringify(man, null, 1));
+    } catch {
+      /* evidence je pomůcka – bez ní platí porovnání obsahu */
     }
   }
 

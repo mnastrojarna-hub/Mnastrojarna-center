@@ -1030,8 +1030,8 @@ export function CadApp() {
         try {
           // protokol jako CLI (`protocol: "short" | "full" | "json"`, engine/run-protocol.ts); výchozí = text konzole beze změny;
           // konzole vždy s reportem jako CLI (souhrn, historie, filtr, JSON – vlna 22, bod 15)
-          const withReport = protocol !== "console" || opts.source === "console";
-          r = withReport ? await runReport(ws, text, host, { inPlace: opts.inPlace, signal }) : await runScript(ws, text, host, { inPlace: opts.inPlace, signal });
+          // vlna 25 kolo 4 (A13 bod 5): i `window.mncad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
+          r = await runReport(ws, text, host, { inPlace: opts.inPlace, signal });
           cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
           r.run = { ...stamp, state: cancelled ? "cancelled" : "done" };
         } catch (e) {

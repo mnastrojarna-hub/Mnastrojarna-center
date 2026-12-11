@@ -266,10 +266,24 @@ export function rememberOutputOrigin(key: string, o: Origin): void {
 }
 export const outputOriginOf = (key: string): Origin | null => outputOrigins.get(key) ?? null;
 
+/**
+ * Záznam předání pro zakázku a revizi modelu (týž klíč `<zakázka>|<revize>`; vlna 25 kolo 4, A13 bod 1): stav předání,
+ * původ a odkaz, který `předat … odkaz` předal, s výsledkem ověření jako příjemce. Z něj čte hlavička J / P ověření odkazu
+ * (engine/agent-state.ts) – protokol předání a hlavička se nerozejdou. Jen v paměti relace, nikdy do souboru.
+ */
+export type HandoverRecord = { state: string; origin: OriginKind; link: { url: string; verified: boolean } | null; at: string };
+const handovers = new Map<string, HandoverRecord>();
+export function rememberHandover(key: string, h: HandoverRecord): void {
+  handovers.set(key, h);
+  if (handovers.size > 100) handovers.delete(handovers.keys().next().value as string);
+}
+export const handoverOf = (key: string): HandoverRecord | null => handovers.get(key) ?? null;
+
 /** jen pro testy */
 export const clearProofs = (): void => {
   proofs.clear();
   outputOrigins.clear();
+  handovers.clear();
 };
 
 /* ───────────────────────── verdikt ───────────────────────── */
