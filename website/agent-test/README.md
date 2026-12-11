@@ -18,7 +18,7 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 1. Pro každé zadání a každého agenta prázdný adresář `OUT=…/T01-<agent>` mimo repo.
 2. Agent dostane **jen** větu ze `zadani.json` (pole `sentence`), např.
    *„Použij MNCAD a vymodeluj a překresli díl podle zadani/T01-priruba.md.“*
-   Nic dalšího – žádné odkazy do zdrojů, žádné rady. Veřejná dokumentace: `https://www.mnastrojarna.cz/cad/llms.txt`.
+   Nic dalšího – žádné odkazy do zdrojů, žádné rady. Veřejná dokumentace: `https://www.mnastrojarna.cz/llms.txt`.
    - Claude Code: `claude -p "<věta>" --cwd <kopie agent-test>`; Codex: `codex exec "<věta>"`; ostatní ručně.
    - Hostitel vynutí výstup do `$OUT`: agent spouští `mncad run skript.txt --full --out $OUT > $OUT/stdout.txt`.
 3. Po skončení uložit do `$OUT`:
