@@ -53,6 +53,8 @@ export function parseHandoverLine(line: string): HandoverCmd | null {
     if (w.length > (drawing ? 1 : 2)) throw new Error(tr("{0}: nevyužitá slova „{1}“", t, w.slice(drawing ? 1 : 2).join(" ")));
     return { op: "redraw", file: q.trim(), drawing };
   }
+  // samotné „vymodelovat“ / „modellieren“ je tentýž příkaz bez „podle“ – návod, ne „neznámý příkaz“ („model“ samo nechá být)
+  if (MODEL.has(first) && first !== "model") throw new Error(tr("vymodelovat podle: chybí „podle“ a soubor předlohy – vymodelovat podle \"předloha.dxf\""));
   const w = t.split(/\s+/);
   if (DRAWING.has(first) && FROM.has(fold(w[1] ?? "")) && MODELW.has(fold(w[2] ?? ""))) {
     const out: Extract<HandoverCmd, { op: "fromModel" }> = { op: "fromModel" };

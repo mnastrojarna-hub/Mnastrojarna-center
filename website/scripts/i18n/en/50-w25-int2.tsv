@@ -3,3 +3,6 @@ původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: postav díl nativn
 původ {0} – výstup bez štítku NATIVNÍ se nepřijímá: {1}	origin {0} – an output without the NATIVE label is not accepted: {1}
 deník nepřehrán (zakázka ověřit)	journal not replayed (job verify)
 Původ: {0} ({1})	Origin: {0} ({1})
+vymodelovat podle: chybí „podle“ a soubor předlohy – vymodelovat podle "předloha.dxf"	model from: “from” and the reference file are missing – model from "ref.dxf"
+#!dynamic – název kapitoly návodu (help/search titulky)
+Doklad původu – štítek NATIVNÍ – zakázka ověřit, zakázka deník, mncad overit	Proof of origin – the NATIVE label – job verify, job journal, mncad overit

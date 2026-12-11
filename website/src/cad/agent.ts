@@ -90,12 +90,14 @@ function commandWords(): string[] {
   const add = (w?: string) => {
     if (w && w !== "JSON" && !out.includes(w)) out.push(w);
   };
+  // čárky uvnitř ukázek v uvozovkách („souhlas: kdo, kdy“) nejsou oddělovače příkazů
+  const unq = (s: string) => s.replace(/"[^"]*"/g, '""');
   for (const c of AGENT_COMMANDS) {
     if (lang !== "cs") {
-      for (const w of (lang === "en" ? c.en : c.de).split(/, | \/ /)) add(w.trim());
+      for (const w of unq(lang === "en" ? c.en : c.de).split(/ · |, | \/ /)) add(w.trim());
       continue;
     }
-    for (const part of c.cmd.split(/ · | \/ |, /)) add(part.trim().match(/^(nov[ýá] (díl|sestava)|smazat poslední|pole kruhové|přepočítat vše|výkresy dílů|[^\s[<|{(,]+)/)?.[0]);
+    for (const part of unq(c.cmd).split(/ · | \/ |, /)) add(part.trim().match(/^(nov[ýá] (díl|sestava)|smazat poslední|pole kruhové|přepočítat vše|výkresy dílů|[^\s[<|{(,]+)/)?.[0]);
   }
   return out;
 }
