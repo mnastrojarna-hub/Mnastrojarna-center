@@ -5457,7 +5457,7 @@ export function CadApp() {
         <ExportList />
         <AskHost />
         {settingsOpen && <SettingsDialog settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
-        {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u) => void runAgentRef.current(`výkres qr odkaz "${u}"`, { protocol: "short" })} />}
+        {shareOpen && <ShareDialog doc={doc} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} />
         <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />

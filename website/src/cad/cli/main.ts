@@ -218,7 +218,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     inputs: { kind: "dirs", roots, explicit: a.open.map((f) => path.resolve(io.cwd, f)) },
     out: { kind: "dir", dir: outDir },
     resume,
-    saveSession: a.resume !== undefined || a.formats !== "none",
+    saveSession: true, // vlna 25 kolo 4: i --formats none – další běh --resume relaci potřebuje (T04: ENOENT)
     runId: "r1", // identita běhu (vlna 22, bod 12): jeden běh na spuštění; Σ run=r1, JSON run.inputRev
     ...(a.live ? { live: { link: a.live, name: a.liveName || "Agent", ...(a.liveTab ? { tab: a.liveTab } : {}) } } : {}),
   };

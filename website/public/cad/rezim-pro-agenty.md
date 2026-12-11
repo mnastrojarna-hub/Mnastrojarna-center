@@ -36,7 +36,7 @@ Zákaznické soubory, výkresy, názvy, čísla zakázek, osobní údaje, tajems
 
 ## 6. R23 – chybějící kóta
 
-Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky: `kóta <id> odhad "souhlas: uživatel, čas"` nebo `kóta <id> doplní zákazník`. Bez zapsaného souhlasu MNCAD odhad nepřijme – kóta zůstane CHYBÍ a zakázka BLOKOVÁNO s otázkou pro uživatele. Odhad z měřítka změří MNCAD i s nejistotou. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (`45?`) a v tabulce „Kóty k potvrzení zákazníkem“ (legenda „? = rozměr nedodán, nutno potvrdit“); výkres je K POTVRZENÍ, nikdy HOTOVO, a STEP, odkaz i QR nesou stejný stav. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu.
+Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky: `kóta <id> odhad "souhlas: uživatel, čas"` nebo `kóta <id> doplní zákazník`. Bez zapsaného souhlasu MNCAD odhad nepřijme – kóta zůstane CHYBÍ a zakázka BLOKOVÁNO s otázkou pro uživatele. Odhad z měřítka změří MNCAD i s nejistotou. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (`45?`) a v tabulce „Kóty k potvrzení zákazníkem“ (legenda „? = rozměr nedodán, nutno potvrdit“); výkres je K POTVRZENÍ, nikdy HOTOVO, a STEP, odkaz i QR nesou stejný stav. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu. Platí i bez člověka (zeptat se nejde): žádný tichý odhad – rozměr označ `kóta <id> doplní zákazník` („?“), předej `předat` (výsledek K POTVRZENÍ, výkres s „?“, STEP s upozorněním) a v odpovědi polož otázku; mezikroky zakázky STEP ani PDF nevydávají.
 
 ## 7. R24 – ověřuje MNCAD, ne uživatel
 
@@ -95,4 +95,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu).
 
-MNCAD-RULES 14ed370c
+MNCAD-RULES c25aa3d1

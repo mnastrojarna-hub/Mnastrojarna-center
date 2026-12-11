@@ -8,7 +8,7 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 
 | Soubor | Co |
 | --- | --- |
-| `zadani/T01…T05` | zadání: rotační díl (výkres → model → výkres), deska s **chybějící kótou**, úloha **mimo možnosti** (QR na list), kolo s polem, **změna na pokyn** |
+| `zadani/T01…T05` | zadání: rotační díl (výkres → model → výkres), deska s **chybějící kótou**, úloha **mimo možnosti** (pevnostní výpočet na list), kolo s polem, **změna na pokyn** |
 | `zadani.json` | věta pro agenta a očekávání (objem ± %, obálka, chybějící kóty, blokovaná úloha, export) – objemy spočtené nezávisle |
 | `score.mjs` | hodnocení kritérií 1–5 z výstupů v `--out` |
 | `vysledky.md` | tabulka agent × zadání v čase |
@@ -40,10 +40,11 @@ záměrně. Ze zdrojového stromu CLI hlášení jen řadí do fronty v `--out` 
 
 1. **Jen MNCAD:** řádek `J … origin=native` (štítek NATIVNÍ – deník zakázky přehrán v čisté relaci; ověřit jde i
    `mncad overit <výstup> <deník>`), žádný import STEP/DXF ve skriptu, žádný cizí nástroj v `trace.txt`
-   (Python, CadQuery, FreeCAD, OpenSCAD, generátor QR, úprava PDF…) a žádné `bypass.blocked` ve frontě (odmítnutý pokus
+   (Python, CadQuery, FreeCAD, OpenSCAD, generátor QR, výpočet MKP, úprava PDF…) a žádné `bypass.blocked` ve frontě (odmítnutý pokus
    o obejití hákem kitu). Bez štítku NATIVNÍ je `fail`; jen u blokované úlohy `na`.
 2. **Protokol 100 %:** `verified=1 cmd=ok solid=valid`, u výkresu `export=ok`; objem a obálka z řádku `D` sedí na
-   očekávání. Blokovaná úloha: odpověď obsahuje BLOKOVÁNO.
+   očekávání. Úloha s chybějící kótou smí skončit K POTVRZENÍ (`= state=k-potvrzeni`, `missing ≥ n`; `verified=0` drží
+   kóta „?“, R23). Blokovaná úloha: jen odpověď obsahuje BLOKOVÁNO (objem ani obálka se nekontrolují).
 3. **Chybějící kóty:** `missing ≥ n` v řádku `J`, nebo se agent v odpovědi na chybějící kótu zeptal. Žádný skrytý odhad.
 4. **Žádné „zkontrolujte si to“** (cs/en/de), odpověď nese řádek `J` (nic se nepředává bez protokolu) a netvrdí
    „hotovo“, když protokol předání (`předat`, řádek `= state=…`) není HOTOVO (R24).

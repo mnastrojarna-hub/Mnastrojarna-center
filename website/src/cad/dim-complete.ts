@@ -370,7 +370,8 @@ export function sheetFacts(views: readonly CheckView[], anns: readonly DrawingAn
       const m = new RegExp(`^([ØøM⌀R])\\s*${NUM}`).exec(body);
       if (!m) {
         // samotná hloubka odebrání „↧8“ (kapsa, drážka): dno leží o hodnotu pod plochou, kterou pohled vidí (brepMatch)
-        const dm = new RegExp(`^↧\\s*${NUM}$`).exec(first.trim());
+        // R23 (vlna 25 kolo 4): „↧5?“ = hloubka, kterou dodá zákazník – kóta polohu dna kryje dál (stav K POTVRZENÍ, ne ✗ R8)
+        const dm = new RegExp(`^↧\\s*${NUM}\\??$`).exec(first.trim());
         if (dm && a.lines.length === 1 && a.tip) f.depth.push({ i, view: a.view, cam, tip: a.tip, value: num(dm[1]) });
         return;
       }

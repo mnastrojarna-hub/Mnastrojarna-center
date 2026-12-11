@@ -11,6 +11,7 @@
  *
  * Člověk v GUI dostane totéž jako hlášku u exportu (soubor se zapíše vždy, razítko se nepřidá).
  */
+import { outStateCode, outStateLine, type OutStateCode } from "./drawing-confirm";
 import { toDxf, toSvg, type DrawingResult } from "./drawing";
 import { verifyDrawingOutput, type OutCheck } from "./drawing-outcheck";
 import { CodedError } from "./engine/codes";
@@ -169,6 +170,7 @@ export function stateText(s: OutState): string {
  * Záznamy protokolu brány (všechny cesty agenta stejně): ℹ drawing.output-verified „PDF ověřeno zpětným čtením: kóty 12/12 …“
  * a stav výstupu ⚠ drawing.output-working „PRACOVNÍ – otevřené body …“ / ℹ drawing.output-ready „HOTOVO pro výrobu …“.
  */
-export function gateEntries(g: OutGate): { code: "drawing.output-verified" | "drawing.output-working" | "drawing.output-ready"; args: string[] }[] {
-  return [...(g.check.state === "ok" ? [{ code: "drawing.output-verified" as const, args: [g.check.line] }] : []), { code: g.state.state === "hotovo" ? "drawing.output-ready" : "drawing.output-working", args: [stateText(g.state)] }];
+export function gateEntries(g: OutGate): { code: "drawing.output-verified" | OutStateCode; args: string[] }[] {
+  // vlna 25 kolo 4: jen kóty „?“ (R23) = ℹ K POTVRZENÍ, ne ⚠ PRACOVNÍ (cad/drawing-confirm.ts)
+  return [...(g.check.state === "ok" ? [{ code: "drawing.output-verified" as const, args: [g.check.line] }] : []), { code: outStateCode(g.state), args: [outStateLine(g.state, stateText(g.state))] }];
 }

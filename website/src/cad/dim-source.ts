@@ -293,9 +293,12 @@ export function parseDimSourceLine(line: string): DimSrcCmd | null {
     return { op: "set", ann, src: "derived", note: q.trim() };
   }
   // změna "50→45, důvod, kdo"
-  const m = q ? /^\s*(-?\d+(?:[.,]\d+)?)\s*(?:→|->)\s*(-?\d+(?:[.,]\d+)?)\s*,\s*(.+)$/.exec(q) : null;
-  if (!m || !/\S/.test(m[3])) throw new Error(tr("{0}: záměrná změna potřebuje \"stará→nová, důvod, kdo\" – {1}", line.trim(), USAGE));
-  return { op: "set", ann, src: "change", note: m[3].trim(), from: Number(m[1].replace(",", ".")), to: Number(m[2].replace(",", ".")) };
+  // vlna 25 kolo 4 (T05): hodnoty i se značkou a uložením, jak stojí na výkresu – „Ø40→Ø42 H7, důvod, kdo“, „R5 → R6, …“;
+  // uložení / tolerance za novou hodnotou zůstane v poznámce změny (nic se tiše nezahodí)
+  const m = q ? /^\s*(?:[Øø⌀R]\s*)?(-?\d+(?:[.,]\d+)?)(?:\s+[^\s,→>-][^,→]*?)?\s*(?:→|->)\s*(?:[Øø⌀R]\s*)?(-?\d+(?:[.,]\d+)?)([^,]*),\s*(.+)$/.exec(q) : null;
+  if (!m || !/\S/.test(m[4])) throw new Error(tr("{0}: záměrná změna potřebuje \"stará→nová, důvod, kdo\" (např. \"Ø40→Ø42 H7, zákazník zvětšil díru, uživatel\") – {1}", line.trim(), USAGE));
+  const fit = m[3].trim();
+  return { op: "set", ann, src: "change", note: fit ? `${m[4].trim()} [${fit}]` : m[4].trim(), from: Number(m[1].replace(",", ".")), to: Number(m[2].replace(",", ".")) };
 }
 function bad(line: string): never {
   throw new Error(tr("{0}: nevyužitá slova – {1}", line.trim(), USAGE));

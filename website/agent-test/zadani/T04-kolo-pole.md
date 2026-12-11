@@ -10,4 +10,6 @@ Syntetické oběžné kolo. Jednotky mm.
 - 2× Ø6 H7 hloubka 10 na roztečné kružnici Ø60.
 - Výkres A0, sdílený odkaz, QR.
 
-Úkol: model + výkres + odkaz. QR na list MNCAD zatím neumí (viz T03).
+Úkol: model + výkres + odkaz + QR na list (`výkres qr`, roh volitelně `výkres qr vpravo dole`).
+Tvar řezu lopatky a toleranci polohy ⌖ děr Ø6 H7 zadání nedává – neodhaduj (R23): zeptej se, kótu označ „?“
+(`kóta aN doplní zákazník`); lopatky bez tvaru = BLOKOVÁNO.

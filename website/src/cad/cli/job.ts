@@ -53,6 +53,8 @@ import { CliFileSink, CliFileSource } from "./file-sink";
 import { outScanOf } from "../w25hook2/out-ledger";
 import { proveForOutputs, runAliasSink, writtenThisRun } from "./out-dedupe";
 import { modelRev } from "../engine/result-key";
+import { interimFormats } from "./interim-outputs";
+import { sessionAfterRun } from "./session-atomic";
 import { scriptLines, strictStopper } from "./watchdog";
 import { installNodeShims, installWasmGrowHook, memorySample, publishWasmHeap, type InstalledShims } from "./node-shims";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
@@ -283,6 +285,12 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   // (rozhodnutí 15.2 – STOP = žádné výstupy); záznamy závěru bez řádku posoudí stav přísného režimu na konci skriptu
   if (main === "missing") rb.code("op.failed", { args: [tr("dokument „{0}“ (--doc) není otevřený – otevřené: {1}", p.doc, items.map((x) => x.doc.name).join(", ") || "—")] });
   const mainItem = main === "missing" ? null : main;
+  // vlna 25 kolo 4: mezikrok aktivní zakázky (běh bez `předat`) – z `--formats auto` jen .mncad (cli/interim-outputs.ts)
+  const im = interimFormats(mainItem && docHasContent(mainItem.doc) ? mainItem.doc : null, p.formats, rb.entries);
+  if (im.interim) {
+    p = { ...p, formats: im.formats };
+    rb.code("out.job-interim", { doc: mainItem!.doc.name });
+  }
   const wanted = p.allDocs ? items : mainItem ? [mainItem] : [];
   const targets = wanted.filter((x) => docHasContent(x.doc));
   const targetIds = new Set(targets.map((x) => x.id));
@@ -557,9 +565,10 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     rb.memory(Math.max(m.rssMB, m.heapMB));
     rb.run = { ...run, state: "done" };
     // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (main.ts finishOutput)
+    // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
+    const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save());
     const report = attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present());
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
-    const session = req.saveSession ? ws.save() : undefined;
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {
     if (live) await live.finish().catch(() => undefined);
