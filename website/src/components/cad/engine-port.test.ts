@@ -300,7 +300,7 @@ describe("aplikace: stručný protokol (window.mncad.run protocol short) = CLI -
       // w25: prohlížeč i CLI (finishOutput) připojují za protokol hlavičku stavu J/P/? – stejnou funkcí withHeader
       expect(rep.agent, script).toBeTruthy();
       expect(strip(web), script).toBe(strip(withHeader(await cli(script), rep.agent!)));
-      expect(web.length).toBeLessThanOrEqual(2048 + 1024);
+      expect(web.length).toBeLessThanOrEqual(2048); // hlavička J / P / ? se počítá do rozpočtu (finalizeReport)
     }
   }, 600_000);
   it("opakovaný běh v aplikaci: řádky D a objemy obou běhů stejné", async () => {

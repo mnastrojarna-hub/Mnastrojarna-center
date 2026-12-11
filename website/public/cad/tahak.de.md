@@ -6,13 +6,13 @@ Protokoll MNCAD/1: ✗ Fehler · ⚠ Warnung · ℹ Hinweis · = Auflistung · D
 Starte die Befehle als ein Skript. „Sonst:“ = Einzelbeispiele.
 
 ## Dokumente und Registerkarten
-`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen gehören ihr) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: `registerkarte schließen`
+`neues teil "Platte"` · `neue baugruppe "Werkzeug"` · `registerkarten` · `registerkarte "Platte"` (Folgezeilen dazu) – jedes Teil = Registerkarte; Baugruppe fügt nur offene ein (erneut = neue Instanz). Sonst: `registerkarte schließen`
 Große Baugruppe: jedes Teil als Block `neues teil "…"`, dann in der Baugruppe `einfügen "…" bei 100 0 0` je Instanz.
 
 ## Teil (Registerkarte „Platte“)
 `quader 100 60 12` · `skizze XY: rechteck 30 18 ecke 60 36` · `bedingung fest e1.c0` · `bemaßung länge e1.s0 30` → `extrudieren 4 abziehen`
 `verrunden 2 kanten senkrecht` · `fase 1 kanten oben` · `werkstoff 1.2379` · `variable t = 12` · Änderungen: `bearbeiten "Verrundung 1" radius=3` · `unterdrücken "Fase 1"` · `löschen letzte`
-Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` → `drehen 360 achse Z` · `muster kreisförmig 6 achse Z bei 50 30 0` · `spiegeln YZ` · `normteil M8x30` · `feder druck d 2 De 20 L0 50 n 8` · `rückgängig` (ganzer Lauf) · `verdrehen um 90 achse X`
+Sonst: `zylinder 20 30 bei 50 30 12` · `skizze XZ: rechteck 10 30 ecke 0 0` → `drehen 360 achse Z` · `muster kreisförmig 6 achse Z bei 50 30 0` · `spiegeln YZ` · `normteil M8x30` · `feder druck d 2 De 20 L0 50 n 8` · `rückgängig` (ganzer Lauf) · Körper: verdrehen um 90 achse X
 
 ## Bohrungen und Gewinde
 `bohrung 21 tiefe 8 flacher grund bei 25 30` · `bohrung 9 durch bei 50 10` · `bohrung gewinde M8 tiefe 10 bei 50 50` · `bohrung 6,8 durch bei 10 10 senkung 11 6,5` · `muster 2 abstand 80 richtung X` · `bohrung 16,5 durch bei 75 20` · `gewinde M18×1,5 länge 12 bei 75 20 12 innen`

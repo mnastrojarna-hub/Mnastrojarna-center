@@ -42,6 +42,7 @@ import { tr } from "../i18n";
 import type { DocSummary, Entry, Level, OpTiming, OutFile, Overflow, RunReport, ShareInfo } from "./protocol-types";
 import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
+import { headerLines } from "./agent-header";
 
 export const PROTOCOL_HEAD = "MNCAD/1";
 export const OVERFLOW_FILE = "protocol-full.txt";
@@ -743,7 +744,10 @@ export function finalizeReport(r: RunReport, o: FinalizeOptions = {}): RunReport
   const { console: _console, ...rest } = r; // text konzole prohlížeče se do JSON / HTTP nepřenáší
   void _console;
   const merged: RunReport = { ...rest, entries: withEntryIds(mergeEntries(r.entries)) }; // stabilní id záznamů (vlna 22, bod 15)
-  const s = shortProtocol(merged, o);
+  // hlavička stavu J / P / ? (vlna 25) se počítá do téhož tvrdého rozpočtu: stručný protokol dostane rozpočet bez ní
+  // (nejméně 512 B), takže stručný protokol i s hlavičkou zůstane ≤ budget (CLI, serve, window.mncad, konzole – jedno místo)
+  const hb = r.agent ? utf8Bytes(headerLines(r.agent).join("\n")) + 1 : 0;
+  const s = shortProtocol(merged, hb ? { ...o, budget: Math.max(512, askedBudget(o.budget) - hb) } : o);
   const out: RunReport = { ...merged, protocol: s.text };
   if (s.overflow) out.overflow = s.overflow;
   else delete out.overflow;

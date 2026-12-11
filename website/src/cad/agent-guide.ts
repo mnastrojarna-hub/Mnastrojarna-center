@@ -3682,8 +3682,6 @@ svar tupý V hrana E7
 svar děrový Ø12 počet 2 rozteč 60 plocha F3
 pružina zkrutná d 2 De 20 n 6,25
 kolo šikmé m 2 z 30 beta 15 pravé
-soukolí čelní m 2 z1 20 z2 60
-soukolí šnek m 2 q 8 z1 4 z2 28
 soukolí cyklodisk n 10 dp 60 čep 6 e 1,5
 výkres pružiny zjednodušeně
 výplň E3 E4 E5 G1
