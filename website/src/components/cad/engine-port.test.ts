@@ -275,6 +275,7 @@ describe("aplikace: stručný protokol (window.mncad.run protocol short) = CLI -
   const { scriptLines } = await import("@/cad/cli/watchdog");
   const { ReportBuilder, finalizeReport } = await import("@/cad/engine/protocol");
   const { formatRun, runReport } = await import("@/cad/engine/run-protocol");
+  const { withHeader } = await import("@/cad/engine/agent-header");
   const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
   setHostAssets({ font: async (name) => new Uint8Array(fs.readFileSync(path.resolve(__dirname, "../../../public/fonts", name))).buffer });
   const real = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
@@ -294,9 +295,12 @@ describe("aplikace: stručný protokol (window.mncad.run protocol short) = CLI -
     const scripts = [THREE, `${THREE}\nkolize\nstav`, "nový díl A\nkvádr 10 10 10\nzaoblit 50 hrany svislé\nnový díl B\nválec 5 10", 'nová sestava "E"', 'přísně\nnový díl P\nkvádr 10 10 10\ndíra 3 hloubka 2 v 5 5\nblbost'];
     for (const script of scripts) {
       const app = new FakeApp();
-      const web = formatRun(await runReport(makeAppWorkspace(app.deps), script, realHost()), { protocol: "short" });
-      expect(strip(web), script).toBe(strip(await cli(script)));
-      expect(web.length).toBeLessThanOrEqual(2048);
+      const rep = await runReport(makeAppWorkspace(app.deps), script, realHost());
+      const web = formatRun(rep, { protocol: "short" });
+      // w25: prohlížeč i CLI (finishOutput) připojují za protokol hlavičku stavu J/P/? – stejnou funkcí withHeader
+      expect(rep.agent, script).toBeTruthy();
+      expect(strip(web), script).toBe(strip(withHeader(await cli(script), rep.agent!)));
+      expect(web.length).toBeLessThanOrEqual(2048 + 1024);
     }
   }, 600_000);
   it("opakovaný běh v aplikaci: řádky D a objemy obou běhů stejné", async () => {
