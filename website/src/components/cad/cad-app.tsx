@@ -3486,6 +3486,7 @@ export function CadApp() {
     flash(tr("Načítám {0}…", file.name));
     try {
       const res = await prepareImport(file);
+      if (res.kind === "unsupported" && res.title) reportGuiAction({ action: "import", format: file.name, phase: "nacteni" }); // poškozený soubor (ne nepodporovaný formát)
       if (res.kind === "unsupported") return setNotice({ title: res.title ?? tr("Formát .{0} nelze otevřít přímo", ext), body: res.message });
       if (res.kind === "assembly") {
         // velká sestava STEP: sestava komponent (díly se čtou zvlášť a postupně); v otevřené sestavě jako podsestava

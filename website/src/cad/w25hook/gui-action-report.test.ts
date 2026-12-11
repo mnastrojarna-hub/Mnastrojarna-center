@@ -57,4 +57,17 @@ describe("hlášení chyb akcí GUI", () => {
     expect(sent).toHaveLength(4);
     expect(sent[3].p_report.operation).toMatch(/^import dxf/);
   });
+
+  it("dvě hlášení krátce po sobě: každá položka fronty odejde jednou (souběžné flush se řadí)", async () => {
+    const sent: CadIssueRequest[] = [];
+    let n = 0;
+    const r = new AutoReporter({ source: "browser", version: "9.9.9-test", store: memoryStore(), transport: async (req) => { sent.push(req); await new Promise((res) => setTimeout(res, 20)); return { id: `id-${++n}` }; }, uuid: () => `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}` });
+    const g1 = guiActionRun({ action: "import", format: "a.step", phase: "vysledek" }, "cs");
+    const g2 = guiActionRun({ action: "drawing", phase: "zprava" }, "cs");
+    await Promise.all([r.observe(g1.report, { script: g1.script, path: "gui" }), r.observe(g2.report, { script: g2.script, path: "gui" }), r.flush()]);
+    const ids = sent.map((s) => s.p_request_id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+    expect(r.pending).toBe(0);
+  });
 });
