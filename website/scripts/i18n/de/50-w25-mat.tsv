@@ -28,3 +28,11 @@ Hlášení musí mít nejvýše {0} bajtů.	Eine Meldung darf höchstens {0} Byt
 Hlášení musí být soubor JSON.	Die Meldung muss eine JSON-Datei sein.
 Hlášení musí být platný JSON.	Die Meldung muss gültiges JSON sein.
 Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Der Eingang der Meldung {0} ist unbestätigt. Eingabe aufbewahren und mit derselben ID erneut senden. {1}
+# pole po křivce (vlna 25)
+pole po křivce "Skica 1" N [rozteč P] [pevně] [prvek "Válec 1"]	muster entlang kurve "Skizze 1" N [abstand P] [fest] [element "Zylinder 1"]
+pole po křivce: chybí skica dráhy v uvozovkách – {0}	Muster entlang Kurve: die Pfadskizze in Anführungszeichen fehlt – {0}
+pole po křivce: jen jedna skica dráhy – {0}	Muster entlang Kurve: nur eine Pfadskizze – {0}
+pole po křivce: neznámé slovo „{0}“ – {1}	Muster entlang Kurve: unbekanntes Wort „{0}“ – {1}
+pole po křivce: počet kusů musí být celé kladné číslo – {0}	Muster entlang Kurve: die Anzahl muss eine positive ganze Zahl sein – {0}
+pole po křivce: rozteč musí být kladné číslo – {0}	Muster entlang Kurve: der Abstand muss eine positive Zahl sein – {0}
+pole posledního prvku po křivce skici (úsečka, oblouk, spline, kružnice); bez rozteče rovnoměrně po celé délce, pevně = kopie se nenatáčejí podle tečny; leží-li skica až za opakovaným prvkem, pojmenujte ho (vlna 25)	Muster des letzten Elements entlang einer Skizzenkurve (Linie, Bogen, Spline, Kreis); ohne Abstand gleichmäßig über die ganze Länge, fest = Kopien werden nicht nach der Tangente gedreht; liegt die Skizze nach dem wiederholten Element, das Element benennen (Welle 25)

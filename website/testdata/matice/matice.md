@@ -2,7 +2,7 @@
 
 Generováno `node scripts/cad-matrix.mjs` (vitest; nezasahovat ručně). ✓N = N variant prošlo, ✗N = N selhalo, · = varianta pro šablonu nemá smysl.
 
-Parser: 1657 buněk – prošlo 1657, selhalo 0. Jádro: 42 metamorfních zkoušek – prošlo 42, selhalo 0.
+Parser: 1721 buněk – prošlo 1721, selhalo 0. Jádro: 45 metamorfních zkoušek – prošlo 45, selhalo 0.
 
 ## Šablona × jazyk × druh varianty (parser)
 
@@ -59,6 +59,9 @@ Parser: 1657 buněk – prošlo 1657, selhalo 0. Jádro: 42 metamorfních zkouš
 | zkosit | cs | ✓1 | · | · | · | · | ✓1 | ✓1 | ✓1 | ✓14 | · | ✓6 | · | ✓1 | ✓1 | ✓1 | ✓1 |
 | zkosit | en | ✓1 | · | · | · | · | ✓1 | · | ✓1 | ✓14 | · | ✓4 | · | ✓1 | ✓1 | ✓1 | ✓1 |
 | zkosit | de | ✓1 | · | · | · | · | ✓1 | · | ✓1 | ✓14 | · | ✓6 | · | ✓1 | ✓1 | ✓1 | ✓1 |
+| pole-krivka | cs | ✓1 | · | · | · | · | ✓1 | ✓1 | ✓1 | ✓2 | ✓2 | ✓8 | ✓1 | ✓1 | ✓1 | ✓1 | ✓1 |
+| pole-krivka | en | ✓1 | · | · | · | · | ✓1 | · | ✓1 | ✓2 | ✓2 | ✓9 | ✓1 | ✓1 | ✓1 | ✓1 | ✓1 |
+| pole-krivka | de | ✓1 | · | · | · | · | ✓1 | · | ✓1 | ✓2 | ✓2 | ✓10 | ✓1 | ✓1 | ✓1 | ✓1 | ✓1 |
 | sablonovat | cs | ✓1 | · | · | · | · | ✓1 | ✓1 | ✓1 | ✓4 | · | ✓4 | ✓1 | · | · | · | · |
 | sablonovat | en | ✓1 | · | · | · | · | ✓1 | · | ✓1 | ✓4 | · | ✓2 | ✓1 | · | · | · | · |
 | sablonovat | de | ✓1 | · | · | · | · | ✓1 | ✓1 | ✓1 | ✓4 | · | ✓4 | ✓1 | · | · | · | · |
@@ -91,11 +94,12 @@ Parser: 1657 buněk – prošlo 1657, selhalo 0. Jádro: 42 metamorfních zkouš
 | `pole N rozteč P [směr X] [N2 rozteč P2 směr Y] · pole kruhové N [úhel 360] [osa Z] [v cx c` | prošlo | prošlo | prošlo |
 | `zrcadlit XY\|XZ\|YZ [odsazení N]` | prošlo | prošlo | prošlo |
 | `otočit [těleso N] o A [kolem X\|Y\|Z] · posunout [těleso N] o dx dy dz · posunout o 10 směr ` | prošlo | prošlo | prošlo |
+| `pole po křivce "Skica 1" N [rozteč P] [pevně] [prvek "Válec 1"]` | prošlo | prošlo | prošlo |
 | `šablonovat "Skica 1" "Skica 2" ["Skica 3" …] [uzavřené] [přímkové] [odebrat\|nové] · tažení` | prošlo | prošlo | prošlo |
 | `těleso N · rozdělit XY\|XZ\|YZ [odsazení N] [jako Název] · kopie [těleso N] [posun dx dy dz]` | prošlo | prošlo | prošlo |
 | `rotovat [úhel] osa hrana E3\|plocha F7\|"Osa 1"\|body V1 V5 [symetricky] · pole N rozteč P sm` | prošlo | prošlo | prošlo |
 
-Nezkoušeno variantami (jen jednotkové testy parseru): 189 z 204 řádků registru.
+Nezkoušeno variantami (jen jednotkové testy parseru): 189 z 205 řádků registru.
 
 ## Metamorfní zkoušky na jádře
 
@@ -129,6 +133,9 @@ Nezkoušeno variantami (jen jednotkové testy parseru): 189 z 204 řádků regis
 | P05 | pole kruhové | úhel 360 = výchozí = 2π rad = 360° (jednotky) | prošlo |
 | P06 | pole kruhové | pole díry na kotouči = kotouč − 6 × díra (pole prvku) | prošlo |
 | P07 | pole kruhové | počet 1 a 0 = srozumitelná chyba, nic se nepostaví | prošlo |
+| Q01 | pole po křivce | rovná dráha 40, 3 kusy pevně = lineární pole 3 × 20 (objem, obálka, těžiště) | prošlo |
+| Q02 | pole po křivce | rozteč 10 po dráze 40: kusy po 10 mm (těžiště v 1 rozteči od zdroje) | prošlo |
+| Q03 | pole po křivce | překlep slova křivky / chybějící skica = ✗, model se nezmění (nikdy tiše lineární pole) | prošlo |
 | R01 | rotovat | 360° = Pappus, těžiště v ose; 90° = čtvrtina | prošlo |
 | R02 | rotovat | −90° s osou = zrcadlový obraz +90°; bez osy = srozumitelná chyba (dřív ✗ až v jádře s radou na GUI) | prošlo |
 | R03 | rotovat | lidské zadání: 90°, 90 deg, π/2 rad, „rotuj“, bez diakritiky = rotovat 90 | prošlo |

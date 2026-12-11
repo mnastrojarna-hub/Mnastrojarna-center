@@ -170,6 +170,24 @@
    "status": "prošlo"
   },
   {
+   "id": "Q01",
+   "command": "pole po křivce",
+   "property": "rovná dráha 40, 3 kusy pevně = lineární pole 3 × 20 (objem, obálka, těžiště)",
+   "status": "prošlo"
+  },
+  {
+   "id": "Q02",
+   "command": "pole po křivce",
+   "property": "rozteč 10 po dráze 40: kusy po 10 mm (těžiště v 1 rozteči od zdroje)",
+   "status": "prošlo"
+  },
+  {
+   "id": "Q03",
+   "command": "pole po křivce",
+   "property": "překlep slova křivky / chybějící skica = ✗, model se nezmění (nikdy tiše lineární pole)",
+   "status": "prošlo"
+  },
+  {
    "id": "R01",
    "command": "rotovat",
    "property": "360° = Pappus, těžiště v ose; 90° = čtvrtina",

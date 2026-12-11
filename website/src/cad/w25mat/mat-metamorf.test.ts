@@ -124,6 +124,35 @@ describe("A18 metamorfní zkoušky – pole kruhové", () => {
   });
 });
 
+describe("A18 metamorfní zkoušky – pole po křivce", () => {
+  const PATH = `${P}\nválec 10 5\nskica XY: úsečka 0 0 40 0`;
+  check("Q01", "pole po křivce", "rovná dráha 40, 3 kusy pevně = lineární pole 3 × 20 (objem, obálka, těžiště)", async () => {
+    const a = await shot(`${PATH}\npole po křivce "Skica 1" 3 pevně prvek "Válec 1"`);
+    const b = await shot(`${P}\nválec 10 5\npole 3 rozteč 20 směr X`);
+    clean(a, 3);
+    same(a, b);
+    // skica dráhy před prvkem: opakuje se poslední prvek bez jména
+    const c = await shot(`${P}\nskica XY: úsečka 0 0 40 0\nválec 10 5\npole po křivce "Skica 1" 3 pevně`);
+    same(c, b);
+    // lidské varianty: bez diakritiky, anglicky, německy
+    for (const l of ['pole podle krivky "Skica 1" 3 pevne prvek "Válec 1"', 'pattern along curve "Skica 1" 3 fixed feature "Válec 1"', 'muster entlang kurve "Skica 1" 3x fest element "Válec 1"']) same(await shot(`${PATH}\n${l}`), b);
+  });
+  check("Q02", "pole po křivce", "rozteč 10 po dráze 40: kusy po 10 mm (těžiště v 1 rozteči od zdroje)", async () => {
+    const a = await shot(`${PATH}\npole po křivce "Skica 1" 3 rozteč 10 pevně prvek "Válec 1"`);
+    clean(a, 3); // Ø10 po 10 mm se jen dotýkají (přímka) – tři tělesa, objem beze ztráty
+    eqV(a.V, 3 * Math.PI * 25 * 5);
+    nearV(a.com, [10, 0, 2.5]);
+  });
+  check("Q03", "pole po křivce", "překlep slova křivky / chybějící skica = ✗, model se nezmění (nikdy tiše lineární pole)", async () => {
+    const base = await shot(`${PATH}`);
+    for (const l of ['pole po křvice "Skica 1" 3 rozteč 10', "pole po křivce 3", 'pole po křivce "Skica 1" 3 hrbolek']) {
+      const r = await shot(`${PATH}\n${l}`);
+      expect(r.errors.length, l).toBeGreaterThan(0);
+      eqV(r.V, base.V);
+    }
+  });
+});
+
 describe("A18 metamorfní zkoušky – pole lineární", () => {
   check("L01", "pole", "4 kusy rozteč 20 = 4 × objem, těžiště posunuté o 1,5 rozteče", async () => {
     const r = await shot(`${PIN}\npole 4 rozteč 20`);

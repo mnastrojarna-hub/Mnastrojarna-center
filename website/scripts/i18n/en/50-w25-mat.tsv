@@ -28,3 +28,11 @@ Hlášení musí mít nejvýše {0} bajtů.	A report may contain at most {0} byt
 Hlášení musí být soubor JSON.	The report must be a JSON file.
 Hlášení musí být platný JSON.	The report must be valid JSON.
 Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Delivery of report {0} is unconfirmed. Keep the input and retry with the same ID. {1}
+# pole po křivce (vlna 25)
+pole po křivce "Skica 1" N [rozteč P] [pevně] [prvek "Válec 1"]	pattern along curve "Sketch 1" N [spacing P] [fixed] [feature "Cylinder 1"]
+pole po křivce: chybí skica dráhy v uvozovkách – {0}	pattern along curve: the path sketch in quotes is missing – {0}
+pole po křivce: jen jedna skica dráhy – {0}	pattern along curve: only one path sketch – {0}
+pole po křivce: neznámé slovo „{0}“ – {1}	pattern along curve: unknown word “{0}” – {1}
+pole po křivce: počet kusů musí být celé kladné číslo – {0}	pattern along curve: the count must be a positive whole number – {0}
+pole po křivce: rozteč musí být kladné číslo – {0}	pattern along curve: the spacing must be a positive number – {0}
+pole posledního prvku po křivce skici (úsečka, oblouk, spline, kružnice); bez rozteče rovnoměrně po celé délce, pevně = kopie se nenatáčejí podle tečny; leží-li skica až za opakovaným prvkem, pojmenujte ho (vlna 25)	pattern of the last feature along a sketch curve (line, arc, spline, circle); without spacing evenly along the whole length, fixed = copies are not turned along the tangent; if the sketch comes after the repeated feature, name the feature (wave 25)

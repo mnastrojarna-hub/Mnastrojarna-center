@@ -6,6 +6,7 @@
  * Řádek se převede na totéž, co `prvek loft sketchIds=[…]` / `prvek sweep profileId=… pathId=…` (jedna cesta pro konzoli,
  * CLI i API). Bez názvů skic = chyba s ukázkou (nic se tiše nevybírá).
  */
+import { typoOf } from "./agent-human";
 import { tr } from "./i18n";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
@@ -73,4 +74,66 @@ export function loftSweepLine(line: string, canon: (t: string) => string, typo: 
   }
   if (names.length !== 2) throw new Error(tr("tažení potřebuje profil a dráhu jménem: {0}", sweepUsage()));
   return `prvek sweep profileId=${q(names[0])} pathId=${q(names[1])}${m}`;
+}
+
+/*
+ * Pole po křivce textem (vlna 25, A18; dřív jen `prvek pattern kind=curve …`, „pole podle křivky …“ hlásilo „pole potřebuje
+ * počet a rozteč“):
+ *   pole po křivce|podle křivky|podél křivky "Skica 1" N [rozteč P] [pevně|tečně]
+ *   pattern along curve "Sketch 1" N [spacing P] [fixed|tangent] · muster entlang kurve "Skizze 1" N [abstand P] [fest]
+ * → prvek pattern featureId=$last kind=curve sketchId="…" count=N [spacing=P] align=tangent|fixed
+ * Opakuje se poslední prvek historie; leží-li skica dráhy až za ním, prvek se jmenuje: `… prvek "Válec 1"`.
+ */
+const CURVE = set("krivka", "krivce", "krivky", "krivku", "curve", "kurve", "path", "drahy", "draze");
+const CURVE_FILL = set("po", "podle", "podel", "along", "entlang", "nach", "der", "die", "the", "a");
+const FIXED = set("pevne", "pevně", "fixed", "fest", "posun", "jen posun");
+const TANGENT = set("tecne", "tečně", "tecna", "tangent", "tangential", "tangentiell");
+const SPACING = set("roztec", "rozteč", "spacing", "pitch", "step", "abstand", "krok");
+const FEATW = set("prvek", "prvku", "feature", "element", "elements");
+export const curveUsage = () => tr("pole po křivce \"Skica 1\" N [rozteč P] [pevně] [prvek \"Válec 1\"]");
+
+export function curvePatternLine(line: string, canon: (t: string) => string): string | null {
+  const ws = words(line);
+  if (ws.length < 2 || canon(ws[0][0]) !== "pattern") return null;
+  // druhé (nebo třetí po výplňovém slově) slovo musí být křivka – jinak je to jiné pole
+  let i = 1;
+  while (i < ws.length && !ws[i][1] && CURVE_FILL.has(fold(ws[i][0]))) i++;
+  if (i >= ws.length || ws[i][1]) return null;
+  if (!CURVE.has(fold(ws[i][0]))) {
+    // překlep slova křivky (pole po křvice …) by tiše dal lineární pole – chyba s radou
+    const show: Record<string, string> = { krivce: "křivce", krivky: "křivky", krivka: "křivka", curve: "curve", kurve: "kurve" };
+    const t = i > 1 ? typoOf(ws[i][0], Object.keys(show)) : null;
+    const hint = t ? show[t] : null;
+    if (hint) throw new Error(tr("neznámé slovo „{0}“ – myslíte „{1}“? Nic se neprovedlo, opravte řádek ({2})", ws[i][0], hint, curveUsage()));
+    return null;
+  }
+  i++;
+  let name: string | null = null;
+  let count: number | null = null;
+  let spacing: number | null = null;
+  let align = "tangent";
+  let feature: string | null = null;
+  const num = (t: string) => (/^-?\d+(?:[.,]\d+)?(?:mm)?$/i.test(t) ? parseFloat(t.replace(",", ".")) : NaN);
+  for (; i < ws.length; i++) {
+    const [t, quoted] = ws[i];
+    const f = fold(t);
+    if (!quoted && FEATW.has(f) && ws[i + 1]?.[1]) {
+      feature = ws[++i][0];
+    } else if (quoted) {
+      if (name !== null) throw new Error(tr("pole po křivce: jen jedna skica dráhy – {0}", curveUsage()));
+      name = t;
+    } else if (SPACING.has(f)) {
+      const v = num(ws[i + 1]?.[0] ?? "");
+      if (!(v > 0)) throw new Error(tr("pole po křivce: rozteč musí být kladné číslo – {0}", curveUsage()));
+      spacing = v;
+      i++;
+    } else if (FIXED.has(f)) align = "fixed";
+    else if (TANGENT.has(f)) align = "tangent";
+    else if (f === "mm" || CURVE_FILL.has(f) || SKETCHW.has(f)) continue;
+    else if (Number.isFinite(num(t.replace(/(x|×|ks)$/i, ""))) && count === null) count = num(t.replace(/(x|×|ks)$/i, ""));
+    else throw new Error(tr("pole po křivce: neznámé slovo „{0}“ – {1}", t, curveUsage()));
+  }
+  if (name === null) throw new Error(tr("pole po křivce: chybí skica dráhy v uvozovkách – {0}", curveUsage()));
+  if (count === null || !Number.isInteger(count) || count < 1) throw new Error(tr("pole po křivce: počet kusů musí být celé kladné číslo – {0}", curveUsage()));
+  return `prvek pattern featureId=${feature !== null ? q(feature) : "$last"} kind=curve sketchId=${q(name)} count=${count}${spacing !== null ? ` spacing=${spacing}` : ""} align=${align}`;
 }

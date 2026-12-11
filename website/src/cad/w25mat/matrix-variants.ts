@@ -47,6 +47,7 @@ export const TEMPLATES: Tpl[] = [
   ...T("dira-skrz", "díra", "díra D", ["díra {len:6,6}", "skrz", "v {len:10} {len:5}"], ["hole {len:6.6}", "through", "at {len:10} {len:5}"], ["bohrung {len:6,6}", "durch", "bei {len:10} {len:5}"]),
   ...T("zaoblit", "zaoblit", "zaoblit R", ["zaoblit {len:2,5}", "hrany svislé"], ["fillet {len:2.5}", "edges vertical"], ["verrunden {len:2,5}", "kanten senkrecht"]),
   ...T("zkosit", "zkosit", "srazit C", ["srazit {len:1,5}", "hrany horní"], ["chamfer {len:1.5}", "edges top"], ["fase {len:1,5}", "kanten oben"]),
+  ...T("pole-krivka", "pole po křivce", "pole po křivce", ['pole po křivce "Skica 1" {cnt:3}', "rozteč {len:12,5}", "?tečně"], ['pattern along curve "Skica 1" {cnt:3}', "spacing {len:12.5}", "?tangent"], ['muster entlang kurve "Skica 1" {cnt:3}', "abstand {len:12,5}", "?tangential"], undefined, ["pole", "pattern", "muster"]),
   ...T("sablonovat", "šablonovat", "šablonovat", ['šablonovat "Skica 1" "Skica 2"', "?přidat"], ['loft "Skica 1" "Skica 2"', "?add"], ['ausformen "Skica 1" "Skica 2"', "?hinzufügen"], undefined, LOFT_HEADS),
   ...T("tazeni", "tažení", "šablonovat", ['tažení "Skica 1" po "Skica 2"', "?přidat"], ['sweep "Skica 1" along "Skica 2"', "?add"], ['ziehen "Skica 1" entlang "Skica 2"', "?hinzufügen"], undefined, SWEEP_HEADS),
   ...T("skica", "skica", "skica XY", ["skica XY: obdélník {len:40} {len:20,5}"], ["sketch XY: rect {len:40} {len:20.5}"], ["skizze XY: rechteck {len:40} {len:20,5}"]),
