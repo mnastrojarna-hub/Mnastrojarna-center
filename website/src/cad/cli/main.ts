@@ -244,8 +244,28 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     io.stderr(`mncad: ${outcome.error}`);
     return 3;
   }
+  // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-cli.ts) – nikdy nezmění kód ukončení
+  const auto = await autoReportAfterRun(io, a, outDir, outcome.report, script);
   io.stdout(finishOutput(outcome, a, sink, io, outcome.kind === "done" ? outcome.session : undefined));
+  for (const l of auto) io.stderr(l);
   return exitCodeFor(outcome);
+}
+
+/**
+ * Automatické hlášení po `mncad run` (vlna 25 hl): modul se načte jen, když běh něco hlásí nebo složka už má stav relace
+ * (podezření na obejití v dalším běhu). Vrací řádky pro stderr.
+ */
+async function autoReportAfterRun(io: Io, a: RunArgs, outDir: string, report: RunReport, script: string): Promise<string[]> {
+  const hasIssue = report.entries.some((e) => e.level === "error" || e.level === "warn" || e.code?.startsWith("report.")) || !!report.stopped;
+  if (!hasIssue && !fs.existsSync(path.join(outDir, "mncad-reports.json"))) return [];
+  try {
+    const { cliReporter, reportRun } = await import("./auto-report-cli");
+    const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), noReport: a.noReport, dir: outDir, source: "cli" });
+    const res = await reportRun(rep, report, script, "cli", a.open.map((f) => path.basename(f)));
+    return res?.lines ?? [];
+  } catch (e) {
+    return [tr("ℹ automatické hlášení selhalo: {0}", (e as Error).message)];
+  }
 }
 
 async function cmdSelftest(a: SelftestArgs, io: Io): Promise<number> {
@@ -284,7 +304,38 @@ async function readUtf8(input: AsyncIterable<Buffer>, maxBytes = Infinity): Prom
   return Buffer.concat(chunks).toString("utf8");
 }
 
+/** `mncad report "…"` / `--flush` / `--status` (vlna 25 hl): týž zpravodaj a stav relace jako `mncad run --out` */
+async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
+  const { cliReporter, frictionRun, reportRun } = await import("./auto-report-cli");
+  const dir = path.resolve(io.cwd, a.out ?? "mncad-out");
+  const useDir = fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? dir : null;
+  const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), dir: useDir, source: "cli" });
+  if (!rep) {
+    io.stderr(tr("mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"));
+    return 1;
+  }
+  if (a.status) {
+    io.stdout(rep.statusLine());
+    return 0;
+  }
+  if (a.flush) {
+    const before = rep.pending;
+    const sent = await rep.flush(50);
+    io.stdout(tr("odesláno {0} z {1} hlášení ve frontě", sent, before));
+    return sent === before ? 0 : 1;
+  }
+  const res = await reportRun(rep, frictionRun(a.text ?? "", a.lang), `nahlásit "${a.text ?? ""}"`, "cli");
+  for (const l of res?.lines ?? []) io.stderr(l);
+  if (res?.sent) {
+    io.stdout(JSON.stringify({ sent: res.sent }));
+    return 0;
+  }
+  io.stderr(tr("Zádrhel je ve frontě neodeslaných hlášení ({0}) – odešle se příště nebo příkazem mncad report --flush.", rep.pending));
+  return 1;
+}
+
 async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
+  if (a.input === undefined) return cmdReportAuto(a, io);
   const { parseCadIssue, submitCadIssue } = await import("../issue-report");
   const maxBytes = 32_768;
   const tooLarge = tr("Hlášení musí mít nejvýše {0} bajtů.", maxBytes);

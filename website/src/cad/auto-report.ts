@@ -543,12 +543,13 @@ export function isLoopbackUrl(u: string): boolean {
  * sestavuje se a ukládá do fronty, ale neodesílá (test, CI, vývojová verze), jinak adresa příjmu. Skutečná adresa jen
  * v distribuci mimo testy; MNCAD_REPORT_URL přijme pouze místní náhradu.
  */
-export function nodeReportTarget(env: Record<string, string | undefined>, o: { noReport?: boolean; version: string; defaultUrl: string }): { off: true } | { off?: false; url: string | null; reason?: string } {
+export function nodeReportTarget(env: Record<string, string | undefined>, o: { noReport?: boolean; version: string; defaultUrl: string }): { off: true; url?: undefined; reason?: undefined } | { off?: false; url: string | null; reason?: string } {
   const flag = (env.MNCAD_REPORT ?? "").trim().toLowerCase();
   if (o.noReport || ["0", "off", "false", "no", "vyp", "ne"].includes(flag)) return { off: true };
   const own = env.MNCAD_REPORT_URL?.trim();
   if (own) return isLoopbackUrl(own) ? { url: own } : { url: null, reason: "MNCAD_REPORT_URL: only a local loopback address is accepted" };
-  if (env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) return { url: null, reason: "test environment" };
+  // test, CI, e2e: bez místní náhrady je hlášení vypnuté úplně (žádný soubor fronty v --out, žádný řádek navíc)
+  if (env.NODE_ENV === "test" || env.VITEST || env.CI || env.MNCAD_E2E) return { off: true };
   if (/-dev$/.test(o.version)) return { url: null, reason: "development build" };
   return { url: o.defaultUrl };
 }

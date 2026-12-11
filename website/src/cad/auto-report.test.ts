@@ -247,9 +247,9 @@ describe("rozbor nahlásit", () => {
 describe("cíl odeslání – nikdy skutečná adresa v testu", () => {
   const def = CAD_ISSUE_ENDPOINT;
   it("Node", () => {
-    expect(nodeReportTarget({ NODE_ENV: "test" }, { version: "1.0.0", defaultUrl: def })).toEqual({ url: null, reason: "test environment" });
-    expect(nodeReportTarget({ VITEST: "true" }, { version: "1.0.0", defaultUrl: def })).toMatchObject({ url: null });
-    expect(nodeReportTarget({ CI: "1" }, { version: "1.0.0", defaultUrl: def })).toMatchObject({ url: null });
+    expect(nodeReportTarget({ NODE_ENV: "test" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
+    expect(nodeReportTarget({ VITEST: "true" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
+    expect(nodeReportTarget({ CI: "1" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
     expect(nodeReportTarget({}, { version: "0.0.0-dev", defaultUrl: def })).toMatchObject({ url: null, reason: "development build" });
     expect(nodeReportTarget({ MNCAD_REPORT: "0" }, { version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
     expect(nodeReportTarget({}, { noReport: true, version: "1.0.0", defaultUrl: def })).toEqual({ off: true });
