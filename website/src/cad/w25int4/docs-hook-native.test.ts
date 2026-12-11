@@ -54,7 +54,7 @@ const run = (cwd: string, args: string[]) => spawnSync(process.execPath, [cli, .
 const hook = (P: string, tool: string, input: Record<string, unknown>): string | null => {
   const r = spawnSync(process.execPath, [path.join(P, ".claude", "hooks", "mncad-guard.mjs")], {
     input: JSON.stringify({ tool_name: tool, tool_input: input, cwd: P }),
-    env: { PATH: `${bin}${path.delimiter}${process.env.PATH}`, HOME: tmp, CLAUDE_PROJECT_DIR: P, MNCAD_REPORT: "0", MNCAD_REPORT_URL: "http://127.0.0.1:9/" },
+    env: { PATH: `${bin}${path.delimiter}${process.env.PATH}`, HOME: tmp, CLAUDE_PROJECT_DIR: P, MNCAD_REPORT: "0", MNCAD_REPORT_URL: "http://127.0.0.1:9/" } as unknown as NodeJS.ProcessEnv, // jen nutné proměnné (jako Claude Code u háku)
     encoding: "utf8",
     timeout: 30_000,
   });
