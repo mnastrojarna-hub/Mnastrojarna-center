@@ -122,7 +122,10 @@ const line = (t, re) => (String(t).split('\n').find((l) => re.test(l)) || '').sl
   const orph = p.locator('[data-drawing-orphans]').first();
   await orph.waitFor({ timeout: 20000 }).catch(() => {});
   const orphanA4 = orph.locator('[data-orphan="a4"]');
-  ok(Number(await orph.getAttribute('data-drawing-orphans')) > 0 && await orphanA4.isVisible(), 'R15b: seznam osiřelých kót obsahuje očekávanou a4');
+  // vlna 25 (fix 1): přesný počet. Smazaná „Díra 1“ nesla tři kóty: a4 Ø (plocha díry) a a5 / a6 – polohy 15 od kraje ke STŘEDU
+  // díry (bod 15 15). Po smazání střed díry v modelu není, takže osiřelé jsou právě a4, a5, a6 (nová díra v 85 45 je jinde).
+  const orphanIds = await orph.locator('[data-orphan]').evaluateAll((els) => els.map((e) => e.getAttribute('data-orphan')).sort().join(','));
+  ok((await orph.getAttribute('data-drawing-orphans')) === '3' && orphanIds === 'a4,a5,a6' && await orphanA4.isVisible(), `R15b: osiřelé kóty přesně a4 (Ø), a5, a6 (polohy středu smazané díry) – ${orphanIds}`);
   ok((await p.locator('[data-orphan="a4"]').count()) === 1 && /Ø12/.test(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')), `R15b: v seznamu je a4 Ø12 H7 – poslední hodnota před smazáním díry (${(await p.locator('[data-orphan="a4"]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120)})`);
   ok((await p.locator('[data-dim-lost]').count()) >= 1, 'R15b: osiřelá kóta je na listu červeně (data-dim-lost)');
   d = await getDoc();

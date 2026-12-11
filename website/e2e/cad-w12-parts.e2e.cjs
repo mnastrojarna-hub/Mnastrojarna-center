@@ -121,14 +121,15 @@ const obliqueCone = (d, alpha, theta) => { const k = Math.cos(alpha) ** 2 - Math
     ok(within(v4, total), `1+3+4: objem střižnice ${f3(v4)} mm³, analyticky ${f3(total)} (odchylka ${pct(v4, total)})`);
 
     // ── 5. výkres: popisy děr se skutečným vrtákem, závitem a plochým dnem ──
-    // Řez XZ odkryje úkos a kužely otvoru. Skloněná kapsa má ještě jednu šikmou plochu bez úhlové kóty.
+    // vlna 24 (R8): list agenta musí být dokótovaný celý – „výkres doplnit kóty“ jako v návodu; popis závitu nese třídu „-6H“.
+    // Vlna 25 (fix 1): úkos 2° stěn průchozího otvoru a kužely jeho rohů jsou v horním i předním pohledu jen skryté hrany – úhel
+    // úkosu je skutečně vidět jen v řezu, proto list A2 s řezem XZ (pravý pohled). Přísné kontroly (bez ✗, kóty n/n) zůstávají.
     const c5 = 'výkres A2 na šířku pohledy horní,přední,pravý řez XZ odsazení -40\nkótovat\nvýkres doplnit kóty\nvýkres stav';
     log = await run(c5);
     await idle();
     fs.writeFileSync(S + 'w12-parts-vykres.txt', log);
-    const drawingErrors = fails(log);
-    ok(drawingErrors.length > 0 && drawingErrors.every((line) => /kóty neúplné – chybí 1 .*úhel šikmé plochy/.test(line)), '5: jediný nález je chybějící úhel šikmé plochy ' + drawingErrors.join(' | '));
-    ok(/Kontrola kót: velikosti 25\/26 · polohy 14\/14 – chybí: úhel šikmé plochy/.test(log), '5: kóty otvorů jsou úplné, schází jedna úhlová kóta kapsy');
+    ok(!fails(log).length, '5: výkres bez chyb ' + fails(log).join(' | '));
+    ok(/Kontrola kót: velikosti (\d+)\/\1 · polohy (\d+)\/\2(?! –)/.test(log), '5: kontrola kót bez chybějících (díry se závitem i úkos otvoru)');
     ok(/2× M8(-6H)? ↧12 \/ Ø6,8 ↧16/.test(log), '5: popis „2× M8-6H ↧12 / Ø6,8 ↧16“ (tabulkový vrták)');
     ok(/2× M8(-6H)? ↧12 \/ Ø6,647 ↧16/.test(log), '5: popis „2× M8-6H ↧12 / Ø6,647 ↧16“ (skutečný vrták 6,647)');
     ok(/Ø10 ↧12 \(ploché dno\)/.test(log), '5: popis „Ø10 ↧12 (ploché dno)“');

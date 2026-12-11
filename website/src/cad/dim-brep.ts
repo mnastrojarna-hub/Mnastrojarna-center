@@ -139,6 +139,9 @@ export function withoutFaces(g: PartGeom, sub: readonly PartGeom[]): PartGeom {
 /** úhel sražení: krátký kužel / úzká šikmá rovina se standardním úhlem (jako Chytré kóty – drawing-dims.ts) */
 const STD_ANG = [15, 20, 30, 45, 60, 75];
 const stdAng = (a: number) => STD_ANG.find((x) => Math.abs(a - x) < 0.6);
+/** šikmá rovina je plochou prvku Sražení: rovnoramenné 45° s odvěsnou rovnou vzdálenosti některého prvku Sražení */
+const chamferByFeature = (named: ReadonlyMap<number, string>, e0: number, e1: number, std: number) =>
+  std === 45 && Math.abs(e0 - e1) < 1e-3 && [...named.keys()].some((d) => Math.abs(d - e0) < 1e-3);
 
 export type BrepReqs = { reqs: DimReq[]; unchecked: string[] };
 /** tvářený prvek plechu z historie (R4O1-10): prolis – průměr u plochy plechu `d`, hloubka `h`, název prvku */
@@ -342,6 +345,9 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const wireEnds: number[] = [];
   const draftGroups = new Map<string, { a: number; names: string[]; planes: GPlane[] }>();
   for (const p of g.planes) {
+    // vlna 25 (fix 1): degenerovaná rovina nulové plochy (vrchol kužele Ø→0 – jádro nechá „víčko“ 0 mm²) nemá rozměr ani úhel
+    // ke kótování – dřív „úhel šikmé plochy F33 – 30°“ u kuželové kapsy na skloněné ose, který nešel splnit
+    if (p.area < 1e-4) continue;
     if (wireD > 0 && p.box && Math.max(...[0, 1, 2].map((k) => p.box![1][k] - p.box![0][k])) <= 2.5 * wireD + 1e-6) {
       wireEnds.push(p.face);
       continue;
@@ -368,7 +374,9 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       const e1 = p.box[1][ks[1]] - p.box[0][ks[1]];
       const ang = (Math.atan2(Math.min(e0, e1), Math.max(e0, e1)) * 180) / Math.PI;
       const std = stdAng(ang) ?? stdAng(90 - ang);
-      if (std !== undefined && Math.max(e0, e1) <= Math.min(6, 0.15 * size) + 1e-6 && Math.min(e0, e1) > 1e-6) {
+      // vlna 25 (fix 1): velké sražení prvkem Sražení (10×45° na desce 100 mm) je sražení podle historie – odvěsna = vzdálenost
+      // prvku; dřív jen úzká plocha (≤ 6 mm), jinak „úhel / poloha šikmé plochy“ vedle popisu „4× 10×45°“ na listu
+      if (std !== undefined && Math.min(e0, e1) > 1e-6 && (Math.max(e0, e1) <= Math.min(6, 0.15 * size) + 1e-6 || chamferByFeature(names.chamfer, e0, e1, std))) {
         const legs: [number, number] = [Math.min(e0, e1), Math.max(e0, e1)];
         const key = `${fmt(legs[0])}×${std}`;
         const e = chams.get(key) ?? { legs, ang: std, cones: [], planes: [] };

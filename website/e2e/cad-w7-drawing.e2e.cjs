@@ -13,7 +13,7 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 const start = async (page) => { const c = page.getByText('Pokračovat v práci'); if (await c.isVisible({ timeout: 8000 }).catch(() => false)) await c.click(); await coreReady(page); await page.waitForTimeout(800); };
 
 (async () => {
-  const b = await chromium.launch({ args: ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--disable-gpu'] });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 1600, height: 1000 }, acceptDownloads: true });
   const p = await ctx.newPage();
   await p.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true }); });
@@ -38,8 +38,7 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
 
   // ── 1. díl: deska 100 × 60 × 20 se sraženými svislými hranami (šikmé plochy v půdorysu) a třemi dírami ──
   const log0 = await run('nový díl Deska W7\nkvádr 100 60 20\ndíra 12 skrz v 30 30\ndíra 8 skrz v 70 15\ndíra 8 skrz v 70 45\nsrazit 10 hrany svislé\nvýkres A3 na šířku pohledy přední,horní');
-  const initialDrawingErrors = log0.split('\n').filter((line) => /^✗/.test(line));
-  ok(/výkres: A3/.test(log0) && initialDrawingErrors.every((line) => /kóty neúplné.*šikmé plochy/.test(line)), 'díl a výkres A3 (přední, horní) vznikly; šikmé plochy se dokótují po přidání pohledů');
+  ok(!/^✗/m.test(log0), 'díl a výkres A3 (přední, horní) textem' + (/^✗.*$/m.exec(log0)?.[0] ? ' – ' + /^✗.*$/m.exec(log0)[0] : ''));
   await p.waitForFunction(() => /Rozměry v mm/.test(document.querySelector('[data-sheet]')?.textContent || ''), null, { timeout: 240000 });
   await busyDone(); await p.waitForTimeout(1500);
   ok(await p.locator('[data-view-tools]').isVisible(), 'prostředí výkresu: sekce Pomocné pohledy a řezy');
@@ -102,19 +101,19 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   ok(o.brokenOut?.length === 1 && o.brokenOut[0].view === 'front' && o.brokenOut[0].depth === 10, 'částečný řez uložen (přední, hloubka 10)');
   ok(await p.locator('[data-bo-row="1"]').isVisible() && await p.locator('[data-break-row="1"]').isVisible() && await p.locator('[data-cut-row="C"]').isVisible() && await p.locator('[data-aux-row="B"]').isVisible(), 'seznamy pohledů, řezů, částečných řezů a přerušení v panelu');
 
-  // ── 6. GUI: uložení H7 u popisu průchozích děr Ø8 (výběr ISO 286) → úchylky na listu ──
-  const row = p.locator('[data-ann-row]', { hasText: '2× Ø8 skrz' });
+  // ── 6. GUI: uložení H7 u popisu díry Ø12 (výběr ISO 286) → úchylky na listu ──
+  const row = p.locator('[data-ann-row]', { hasText: 'Ø12 skrz' }).first();
   await row.locator('[data-fit-open]').click();
   ok(await p.locator('[data-fit-picker]').isVisible(), 'výběr uložení ISO 286 otevřen');
-  ok(/8 H7: \+0,015\/0/.test(await p.locator('[data-fit-preview]').textContent()), 'náhled úchylek ve výběru (8 H7: +0,015/0)');
+  ok(/12 H7: \+0,018\/0/.test(await p.locator('[data-fit-preview]').textContent()), 'náhled úchylek ve výběru (12 H7: +0,018/0)');
   await p.locator('[data-fit-letter]').selectOption('H');
   await p.locator('[data-fit-grade]').selectOption('7');
   await p.locator('[data-fit-apply]').click();
-  ok(await waitText('(+0,015/0)'), 'popis děr Ø8H7 s úchylkami (+0,015/0) na listu');
+  ok(await waitText('(+0,018/0)'), 'popis díry Ø12H7 s úchylkami (+0,018/0) na listu');
   await p.locator('[data-fit-table]').check();
   ok(await waitText('Tabulka uložení (ISO 286)'), 'Tabulka uložení na listu');
 
-  // ── 7. GUI: revize A, trojúhelník u popisu děr, zóny listu ──
+  // ── 7. GUI: revize A, trojúhelník u Ø12, zóny listu ──
   await p.getByRole('button', { name: '+ Přidat revizi' }).click();
   await p.waitForTimeout(400);
   await row.locator('[data-ann-rev]').selectOption('A');
@@ -128,29 +127,24 @@ const start = async (page) => { const c = page.getByText('Pokračovat v práci')
   await p.screenshot({ path: S + 'w7-drawing-gui.png' });
 
   // ── 8. text: stav (uložení, zóny, revize), natočený řez, dotaz na uložení ──
-  // Tento list ověřuje práci s pohledy a řezy. R8 dál hlásí neokótované šikmé plochy.
   const log0b = await run('výkres stav');
-  const r8 = (line) => /kóty neúplné.*šikmé plochy/.test(line);
-  const errors = (log) => log.split('\n').filter((line) => /^✗/.test(line));
-  ok(errors(log0b).every(r8) && /kóty neúplné.*šikmé plochy/.test(log0b), 'stav: R8 hlásí zbývající kóty šikmých ploch');
   fs.writeFileSync(S + 'w7-drawing-status.txt', log0b);
-  ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): .*Ø8H7 skrz H7 \+0,015\/0/.test(log0b), 'stav: uložení Ø8H7 a Tabulka uložení');
-  ok(/Zóny listu: 8 × 6 · trojúhelníky revizí: A: .*Ø8H7 skrz \([A-F]\d\)/.test(log0b), 'stav: zóny a trojúhelník revize A se zónou');
+  ok(/Uložení ISO 286 \(zobrazení úchylky, tabulka ano\): Ø12H7 skrz H7 \+0,018\/0/.test(log0b), 'stav: uložení Ø12H7 a Tabulka uložení');
+  ok(/Zóny listu: 8 × 6 · trojúhelníky revizí: A: Ø12H7 skrz \([A-F]\d\)/.test(log0b), 'stav: zóny a trojúhelník revize A se zónou');
   // export (window.mncad.exportDrawing): DXF, SVG, PDF, DWG obsahují nové prvky
   const ex = (f) => p.evaluate((f) => window.mncad.exportDrawing(f), f);
   const dxf = await ex('dxf');
   const dxfText = Buffer.from(dxf.base64, 'base64').toString('utf8');
   ok(dxfText.includes('POHLED B') && dxfText.includes('\\U+0158EZ C\\U+2013C') && dxfText.includes('Tabulka ulo\\U+017Een\\U+00ED (ISO 286)') && dxfText.includes('Z\\U+00F3na'), 'DXF: POHLED B, ŘEZ C–C, Tabulka uložení, Zóna');
   const svg = Buffer.from((await ex('svg')).base64, 'base64').toString('utf8');
-  ok(['POHLED B', 'ŘEZ C–C', '(+0,015/0)', 'Tabulka uložení (ISO 286)', '>Zóna<'].every((s) => svg.includes(s)), 'SVG: pohledy, řezy, úchylky, tabulky');
+  ok(['POHLED B', 'ŘEZ C–C', '(+0,018/0)', 'Tabulka uložení (ISO 286)', '>Zóna<'].every((s) => svg.includes(s)), 'SVG: pohledy, řezy, úchylky, tabulky');
   const pdf = await ex('pdf');
   ok(pdf.mime === 'application/pdf' && pdf.bytes > 20000, `PDF ${pdf.bytes} B`);
-  ok(pdf.state?.state === 'pracovní' && pdf.state.open.some(r8), 'PDF: zbývající kóty šikmých ploch jsou v otevřených bodech');
   const dwg = await ex('dwg');
   ok(dwg.bytes > 10000, `DWG ${dwg.bytes} B`);
   const log1 = await run('výkres řez natočený horní body 100 30 50 30 70 15 otočit\nvýkres uložení dotaz 40 H7/g6\nvýkres stav');
   fs.writeFileSync(S + 'w7-drawing-log.txt', log1);
-  ok(errors(log1).every(r8), 'textové příkazy bez chyb mimo známý nález R8');
+  ok(!/^✗/m.test(log1), 'textové příkazy bez chyb' + (/^✗.*$/m.exec(log1)?.[0] ? ' – ' + /^✗.*$/m.exec(log1)[0] : ''));
   ok(/→ řez E–E natočený \(pohled horní, 3 bodů\)/.test(log1), 'výkres řez natočený … otočit → ŘEZ E–E');
   ok(/Ø40 H7\/g6: díra \+0,025\/0, hřídel −0,009\/−0,025/.test(log1), 'výkres uložení dotaz 40 H7/g6');
   ok(/Pomocné pohledy: B \(horní, hrana/.test(log1) && /Řezy lomenou čarou: C–C zalomený .* D–D natočený .* E–E natočený/.test(log1), 'stav: pomocný pohled a řezy lomenou čarou');
