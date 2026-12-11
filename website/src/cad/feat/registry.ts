@@ -14,7 +14,7 @@ export type FeatCtx = {
   /** prvky dokumentu (vyřešené skici / pomocné roviny nahrazují původní) */
   features: Feature[];
   /** nástrojová tělesa dřívějších prvků (pro pole / zrcadlení) */
-  tools: Map<string, { tool: Shape; mode: BoolMode }>;
+  tools: Map<string, { tool: Shape; mode: BoolMode; /** vlna 25: nástroj přidaný ověřeným sjednocením (loft-join.ts) – pole ho přidá stejně */ verified?: boolean; joinMethod?: number }>;
   index: number;
   doc: CadDoc;
   /** upozornění k prvku (⚠ ve stromu a v protokolu) – výsledek je použitelný, ale přibližný / částečný */

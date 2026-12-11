@@ -21,6 +21,7 @@ import type { Feature, Vec3 } from "../types";
 import { registerFeatureBuilder, type FeatCtx } from "./registry";
 import { smoothClosedLoft } from "./loft-smooth";
 import { noteFeatureWarning } from "../feature-notes";
+import { joinLoftAdd } from "./loft-join";
 
 type Shape = r.Shape3D;
 type SketchF = Extract<Feature, { type: "sketch" }>;
@@ -176,10 +177,12 @@ export function wireToFrame(w: r.Wire, from: Frame, to: Frame, twistDeg = 0, sca
  * Šablonování drátů přes OCCT ThruSections. `compat=false` zachová pořadí vrcholů (nutné pro kroucení – jinak jádro
  * řezy „odkroutí“). `solid=false` vrátí plášť (pro uzavřené šablonování).
  */
-export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boolean; compat?: boolean; start?: Vec3; end?: Vec3 }): Shape {
+export function thruSections(wires: r.Wire[], o: { ruled: boolean; solid?: boolean; compat?: boolean; start?: Vec3; end?: Vec3; maxDegree?: number }): Shape {
   const oc = r.getOC();
   const b = new oc.BRepOffsetAPI_ThruSections(o.solid ?? true, o.ruled, 1e-6);
   b.CheckCompatibility(o.compat ?? true);
+  // vlna 25 (A02): nižší nejvyšší stupeň plochy = plocha prochází všemi profily přesně (interpolace) – loft-join.ts
+  if (o.maxDegree) b.SetMaxDegree(o.maxDegree);
   if (o.start) b.AddVertex(r.makeVertex(o.start).wrapped);
   for (const w of wires) b.AddWire(w.wrapped);
   if (o.end) b.AddVertex(r.makeVertex(o.end).wrapped);
@@ -300,7 +303,7 @@ function condShift(rc: ResolveCtx, sk: SketchF, section: r.Wire, toward: Vec3, c
 }
 
 /** Nástrojové těleso šablonování. */
-export function loftTool(f: LoftF, ctx: FeatCtx): Shape {
+export function loftTool(f: LoftF, ctx: FeatCtx, opt: { maxDegree?: number } = {}): Shape {
   const rc = rctx(ctx);
   const sks = f.sketchIds.map((id, k) => needSketch(ctx, id, `skica ${k + 1}`));
   const start = f.startPoint ? pointOf(rc, f.startPoint, tr("počáteční bod šablonování")) : undefined;
@@ -363,7 +366,7 @@ export function loftTool(f: LoftF, ctx: FeatCtx): Shape {
     const ring = (ws: r.Wire[]) => shellToSolid(thruSections([...ws, ws[0]], { ruled: f.ruled, solid: false }), tr("Uzavřené šablonování"));
     return ensureSolid(cut(ring(outer), holes.map(ring)), tr("Uzavřené šablonování"));
   }
-  const body = thruSections(outer, { ruled: f.ruled, start, end });
+  const body = thruSections(outer, { ruled: f.ruled, start, end, ...(opt.maxDegree ? { maxDegree: opt.maxDegree } : {}) });
   const holeSolids = holes.length && outer.length >= 2 ? holes.map((h) => thruSections(h, { ruled: f.ruled })) : [];
   return ensureSolid(cut(body, holeSolids), tr("Šablonování"));
 }
@@ -376,8 +379,24 @@ registerFeatureBuilder("sweep", (f, ctx) => {
   return applyMode(ctx.body, tool, f.mode);
 });
 
+/** Vnější obrysy profilů šablonování (bez pomocných řezů okrajových podmínek) – měření odchylky plochy od profilů (loft-join.ts). */
+export function loftSectionWires(f: LoftF, ctx: FeatCtx): r.Wire[] {
+  return f.sketchIds.map((id, k) => {
+    const sk = needSketch(ctx, id, `skica ${k + 1}`);
+    return outerAndHoles(profileWires(sk, f.thin), tr("Skica {0} („{1}“)", k + 1, sk.name)).outer;
+  });
+}
+
 registerFeatureBuilder("loft", (f, ctx) => {
   const tool = loftTool(f, ctx);
+  // vlna 25 (A02): přidání k tělesu jako ověřené sjednocení (platnost + objem), při selhání interpolace přes profily – loft-join.ts
+  if (f.mode === "add" && ctx.body) {
+    const j = joinLoftAdd(f, ctx, tool, { rebuild: (maxDegree) => loftTool(f, ctx, { maxDegree }), sections: () => loftSectionWires(f, ctx) });
+    if (j) {
+      ctx.tools.set(f.id, { tool: j.tool.clone(), mode: f.mode, verified: true, joinMethod: j.method });
+      return j.shape;
+    }
+  }
   ctx.tools.set(f.id, { tool: tool.clone(), mode: f.mode });
   return applyMode(ctx.body, tool, f.mode);
 });

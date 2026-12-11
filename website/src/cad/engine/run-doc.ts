@@ -17,6 +17,7 @@ import type { OpCtx, RunState } from "./ops/registry";
 import type { RunOrigin } from "./workspace";
 import { codeDef, type Code, type CodeEntryInit } from "./codes";
 import { canon, FEATURE_LABEL } from "../agent";
+import { patternSourcesError } from "../pattern-sources";
 
 /**
  * záznam s kódem na řádku právě prováděné operace (jako `coded` v ops/util.ts – tady bez cyklického importu); ℹ (neškodná
@@ -195,6 +196,9 @@ export function prepare(ctx: OpCtx, f0: Feature, keepName = false): Feature {
     if (!lf) throw new Error(tr("není žádný prvek, na který by se pole / zrcadlení vztahovalo"));
     g.featureId = lf.id;
   }
+  // vlna 25 (A07): pole zdroje bez nástrojového tělesa (import, skica, úprava tělesa) odmítne hned – s důvodem a náhradou
+  const patErr = patternSourcesError(d, g as Feature);
+  if (patErr) throw new Error(patErr);
   // 5.2 č. 16: výslovné „přidat“ (slovo na řádku) bez tělesa = nové těleso (ℹ mode.new-body); výchozí režim primitiv se nehlásí
   if (g.mode === "add" && !hasSolid(d) && SOLID.has(g.type) && explicitAdd(ctx)) note(ctx, "mode.new-body", {});
   if (g.mode === "$auto" || (g.mode === "add" && !hasSolid(d))) g.mode = hasSolid(d) ? "add" : "new";

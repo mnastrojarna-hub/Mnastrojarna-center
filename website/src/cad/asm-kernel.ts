@@ -12,6 +12,7 @@ import { missingBlobs } from "./blobs";
 import { subShapes } from "./fastbox";
 import { setAsmShapeBuilder } from "./asm-shape-hook";
 import { pairGap } from "./pair-gap";
+import { missedOverlap } from "./pair-overlap";
 import type { BuildResult, CadDoc, ComponentSource, Placement, Vec3 } from "./types";
 
 type Shape = r.Shape3D;
@@ -185,7 +186,18 @@ export async function shapeOfDoc(doc: CadDoc): Promise<Shape | null> {
  * Dvojice kolize: komponenty nejvyšší úrovně, objem průniku, cesty listů; místo průniku ve světových souřadnicích (vlna 22, bod 5):
  * `at` = těžiště, `box` = obálka, `depth` = tloušťka průniku 2·V/S nejtlustšího kusu (tenký plátek pod tolerancí = dotyk).
  */
-export type Interference = { a: string; b: string; volume: number; aPath?: string[]; bPath?: string[]; at?: Vec3; box?: [Vec3, Vec3]; depth?: number };
+export type Interference = {
+  a: string;
+  b: string;
+  volume: number;
+  aPath?: string[];
+  bPath?: string[];
+  at?: Vec3;
+  box?: [Vec3, Vec3];
+  depth?: number;
+  /** vlna 25 (A12): přesný průnik jádra vyšel prázdný, sítě dílů ale průnik prokázaly – `volume` je odhad ze sítí (NEOVĚŘENO) */
+  mesh?: true;
+};
 /**
  * Počty jedné kontroly: dvojice listů, odfiltrované obálkou, přesné průniky, znovupoužité z mezipaměti dvojic, nevyhodnotitelné
  * (booleovská operace selhala – dvojice se jako dřív nehlásí).
@@ -198,6 +210,8 @@ export type InterferenceStats = {
   undetermined: number;
   /** RES8-XB-VYKON: dvojice, jejichž prázdný průnik prokázala hrubá fáze (sítě s mezí odchylky – pair-gap.ts) bez přesného průniku */
   meshed?: number;
+  /** vlna 25 (A12): dvojice, kde přesný průnik jádra vyšel prázdný a průnik prokázaly sítě (pair-overlap.ts) */
+  missed?: number;
 };
 
 /* ───── přírůstková kontrola kolizí: mezipaměť dvojic (stav modulu ve vlákně jádra) ───── */
@@ -240,7 +254,7 @@ function worldBox([lo, hi]: [Vec3, Vec3], m: Rt): [Vec3, Vec3] {
 /** lokální obálky dílů (klíč dílu = obsah, takže platí trvale) */
 const boxCache = new Map<string, [Vec3, Vec3]>();
 /** průnik dvojice v souřadnicích dílu A: objem (NaN = nevyhodnotitelné), těžiště, obálka a tloušťka (vlna 22, bod 5) */
-type PairHit = { v: number; c?: Vec3; b?: [Vec3, Vec3]; d?: number };
+type PairHit = { v: number; c?: Vec3; b?: [Vec3, Vec3]; d?: number; mesh?: true };
 /** (díl A, díl B, vzájemná poloha) → průnik */
 const pairCache = new Map<string, PairHit>();
 const PAIR_MAX = 20000;
@@ -453,7 +467,16 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
           pairCache.set(key, hit);
         } else if (hit === undefined) {
           hit = pairVolume(items[i].body, items[j].body, rel.m, tolerance);
+          if (pairVolumeHook) hit = pairVolumeHook(hit);
           st.exact++;
+          // vlna 25 (A12): prázdný přesný průnik u překrytých obálek ověřit sítěmi (jádro průnik ploch volného tvaru někdy mine)
+          if (!(hit.v > tolerance) && !Number.isNaN(hit.v)) {
+            const x = missedOverlap(items[i].key, items[i].body, items[j].key, items[j].body, rel.m, tolerance);
+            if (x) {
+              hit = x;
+              st.missed = (st.missed ?? 0) + 1;
+            }
+          }
           if (pairCache.size >= PAIR_MAX) pairCache.delete(pairCache.keys().next().value!);
           pairCache.set(key, hit);
         } else st.reused++;
@@ -470,6 +493,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
             ...(hit.c ? { at: toWorldPt(items[i].m, hit.c) } : {}),
             ...(hit.b ? { box: worldBox(hit.b, items[i].m) } : {}),
             ...(hit.d !== undefined ? { depth: hit.d } : {}),
+            ...(hit.mesh ? { mesh: true as const } : {}),
           });
       }
   } finally {
@@ -554,6 +578,12 @@ export async function asmEnvelope(doc: CadDoc): Promise<{ bbox: [Vec3, Vec3] | n
   }
   return { bbox, leaves, turned, approx };
 }
+
+/** vlna 25 (A12), jen testy: náhrada výsledku přesného průniku dvojice (simulace jádra, které průnik mine); null = vypnuto */
+let pairVolumeHook: ((h: { v: number }) => { v: number }) | null = null;
+export const setPairVolumeHook = (f: ((h: { v: number }) => { v: number }) | null): void => {
+  pairVolumeHook = f;
+};
 
 /** Počty poslední kontroly kolizí (in-process volající; přes worker nesou počty pole výsledku `stats`). */
 export const interferenceStats = (): InterferenceStats => ({ ...lastStats });
