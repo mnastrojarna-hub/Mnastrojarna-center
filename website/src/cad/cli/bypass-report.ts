@@ -18,7 +18,7 @@ export const BYPASS_CODE = "bypass.blocked";
 
 /** pravidlo / nástroj → bezpečný token (nic z příkazu agenta neprojde) */
 export const bypassToken = (s: string | undefined, fallback = "-"): string => {
-  const t = (s ?? "").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  const t = (s ?? "").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   return t || fallback;
 };
 

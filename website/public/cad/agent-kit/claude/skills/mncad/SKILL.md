@@ -5,11 +5,8 @@ description: Modelování, výkresy, překreslení a kontrola dílů v MNCADu (M
 
 # MNCAD – práce agenta (závazné)
 
-PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu,
-externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas
-(mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo
-ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol
-nedokládá. Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
+PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
+Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md
 
 ## Postup
 
