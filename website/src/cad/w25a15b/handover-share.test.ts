@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { deliverOutputs, parseDeliverOut } from "../handover-outputs";
 import { parseHandoverLine } from "../handover-parse";
 import { sharedHandover, sharedHandoverText } from "../share-handover";
+import { shareChanges, shareSnap } from "../share-stale";
 import { setHostAssets } from "../host-assets";
 import { makeKernelClient } from "../kernel-client";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
@@ -59,6 +60,19 @@ describe("výstupy předání – zápis a pravidla", () => {
     expect(h.state).toBe("k-potvrzeni");
     expect(h.pending).toBe(1);
     expect(sharedHandoverText(h)).toMatch(/K POTVRZENÍ – kót k potvrzení zákazníkem 1/);
+  });
+});
+
+describe("R20 po sdílení: QR, předání a deník zakázky nejsou změnou obsahu", () => {
+  it("meta.qr, dimSources.handover, prázdná evidence kót a job → odkaz aktuální; změna listu → zastaralý", () => {
+    const base = { v: 1, kind: "part", name: "Deska R", features: [], drawings: [{ id: "S1", meta: { title: "Deska R" } }] } as never;
+    const snap = shareSnap(base);
+    const after = { ...(base as object), drawings: [{ id: "S1", meta: { title: "Deska R", qr: { url: "http://127.0.0.1:1/s#X" } } }], dimSources: { v: 1, entries: {}, handover: { state: "hotovo", at: "2026-12-11" } }, job: { id: "Z1", rows: [1, 2] } } as never;
+    expect(shareChanges(snap, after)).toEqual([]);
+    const changed = { ...(base as object), drawings: [{ id: "S1", meta: { title: "Deska R2" } }] } as never;
+    expect(shareChanges(snap, changed)).toContain("výkres");
+    const withDim = { ...(base as object), dimSources: { v: 1, entries: { "S1|a1": { src: "customer" } } } } as never;
+    expect(shareChanges(snap, withDim).length).toBeGreaterThan(0);
   });
 });
 

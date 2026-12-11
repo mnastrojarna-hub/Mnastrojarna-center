@@ -338,7 +338,15 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
             <ShareQr url={res.url} name={doc.name} onUsed={used} />
             {onQrSheet && !!doc.drawings?.length && (
               <div className="mt-1.5">
-                <Btn onClick={() => onQrSheet(res.url)} title={tr("Vloží QR kód tohoto odkazu na aktivní list výkresu (vektorově, jde do PDF i tisku) – výkres qr odkaz \"…\"")}>
+                <Btn
+                  onClick={() => {
+                    // QR na listu = odkaz opustil dialog (jde do PDF a tisku): už se nesmí smazat; dialog se zavře, jinak by změna
+                    // listu vytvořila nový odkaz a ten, který QR nese, by jako nepoužitý zneplatnila
+                    used();
+                    onQrSheet(res.url);
+                    onClose();
+                  }}
+                  title={tr("Vloží QR kód tohoto odkazu na aktivní list výkresu (vektorově, jde do PDF i tisku) – výkres qr odkaz \"…\"")}>
                   {tr("QR na list výkresu")}
                 </Btn>
               </div>
