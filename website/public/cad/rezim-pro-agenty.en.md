@@ -93,4 +93,6 @@ MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:
 
 Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.
 
+Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document).
+
 MNCAD-RULES 14ed370c

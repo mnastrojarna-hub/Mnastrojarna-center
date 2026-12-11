@@ -93,4 +93,6 @@ MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:
 
 Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.
 
+Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad start --open mncad-out/Platte.mncad --out mncad-out` (öffnet einen beendeten Auftrag wieder, ein Dokument ohne Auftrag bekommt einen neuen) → `mncad run … --open mncad-out/Platte.mncad`. CAD- und Zeichnungsausgaben erzeugt nur MNCAD: eine CAD- / Zeichnungsdatei im Ausgabeordner ohne MNCAD-Eintrag macht `übergeben` BLOCKIERT (`bypass.suspected`). `npx mncad` muss das echte Paket `mncad` starten – der Kit-Hook lehnt ein untergeschobenes `package.json`, `.npmrc` oder `node_modules/.bin` ab. Den Auftrag beendet ein Mensch: `mncad end` (schließt ihn auch im Dokument).
+
 MNCAD-RULES 14ed370c

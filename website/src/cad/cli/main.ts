@@ -441,9 +441,10 @@ export async function main(argv: string[], io: Io): Promise<number> {
         return await cmdReport(args, io);
       case "start": {
         // zakázka agenta (vlna 25 – cli/start.ts): dokument se zakázkou, pravidla a text povinných kapitol
-        const { startJobFile } = await import("./start");
+        const { startJobFile, parseStartWords } = await import("./start");
+        parseStartWords(args); // chyba použití dřív než kontrola běžící zakázky
         // vlna 25 kolo 4 (hook2): běžící zakázku nikdo nepřepíše (kit.marker-overwrite); --open = úprava existujícího dokumentu v zakázce
-        await (await import("../w25hook2/start-guard")).guardStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), out: args.out, via: "cli" });
+        await (await import("../w25hook2/start-guard")).guardStart({ cwd: io.cwd, env: io.env, version: cliVersion(io.entry), out: args.out, via: "cli", open: args.open });
         const s = args.open !== undefined ? (await import("../w25hook2/start-open")).startOpenFile(args, io.cwd) : startJobFile(args, io.cwd);
         await markJob(io, s.result); // vlna 25 kit: značka zakázky pro hák agent kitu (cli/job-marker.ts)
         // vlna 25 kolo 3 (hook): hák kitu aktivní? otisk nastavení do značky, jinak varování + hlášení kit.hook-missing

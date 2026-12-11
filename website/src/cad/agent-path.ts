@@ -25,6 +25,8 @@ interface PathWords {
   cli: string;
   mcp: string;
   result: string;
+  /** úprava existujícího dokumentu, druhá linie proti obejití, ověřený balík (vlna 25 kolo 4, hook2) */
+  edit: string;
   oneLine: string;
 }
 
@@ -42,6 +44,8 @@ const W: Record<PathLang, PathWords> = {
     mcp: "MCP (`npx -y mncad mcp`) – parametry `tools/call` po řadě:",
     result:
       "Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J … verified=1 … origin=native export=ok`, STEP se štítkem NATIVNÍ; `mncad overit <STEP> <.mncad>` vrátí `verdict=native`.",
+    edit:
+      "Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu).",
     oneLine:
       'Cesta k NATIVNÍ + HOTOVO: zakázka začít model "Deska" → příkazy MNCADu → předat (poslední řádek); CLI mncad start model "Deska" --out o → mncad run a.txt --open o/Deska.mncad --out o → další běhy --resume o/session.mncad-ws; MCP start → run → export',
   },
@@ -58,6 +62,8 @@ const W: Record<PathLang, PathWords> = {
     mcp: "MCP (`npx -y mncad mcp`) – `tools/call` parameters in order:",
     result:
       "Result: the handover line `state=hotovo … origin=native`, the header `J … verified=1 … origin=native export=ok`, the STEP labelled NATIVE; `mncad overit <STEP> <.mncad>` returns `verdict=native`.",
+    edit:
+      "Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document).",
     oneLine:
       'Path to NATIVE + DONE: job start model "Plate" → MNCAD commands → deliver (last line); CLI mncad start model "Plate" --out o → mncad run a.txt --open o/Plate.mncad --out o → later runs --resume o/session.mncad-ws; MCP start → run → export',
   },
@@ -74,6 +80,8 @@ const W: Record<PathLang, PathWords> = {
     mcp: "MCP (`npx -y mncad mcp`) – `tools/call`-Parameter der Reihe nach:",
     result:
       "Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=1 … origin=native export=ok`, STEP mit Etikett NATIV; `mncad overit <STEP> <.mncad>` liefert `verdict=native`.",
+    edit:
+      "Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad start --open mncad-out/Platte.mncad --out mncad-out` (öffnet einen beendeten Auftrag wieder, ein Dokument ohne Auftrag bekommt einen neuen) → `mncad run … --open mncad-out/Platte.mncad`. CAD- und Zeichnungsausgaben erzeugt nur MNCAD: eine CAD- / Zeichnungsdatei im Ausgabeordner ohne MNCAD-Eintrag macht `übergeben` BLOCKIERT (`bypass.suspected`). `npx mncad` muss das echte Paket `mncad` starten – der Kit-Hook lehnt ein untergeschobenes `package.json`, `.npmrc` oder `node_modules/.bin` ab. Den Auftrag beendet ein Mensch: `mncad end` (schließt ihn auch im Dokument).",
     oneLine:
       'Weg zu NATIV + FERTIG: auftrag beginnen modell "Platte" → MNCAD-Befehle → übergeben (letzte Zeile); CLI mncad start model "Platte" --out o → mncad run a.txt --open o/Platte.mncad --out o → weitere Läufe --resume o/session.mncad-ws; MCP start → run → export',
   },
@@ -124,6 +132,8 @@ export function agentPathSection(lang: PathLang): string {
     agentPathMcp(lang),
     "",
     w.result,
+    "",
+    w.edit,
   ].join("\n");
 }
 

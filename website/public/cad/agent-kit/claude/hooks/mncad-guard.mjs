@@ -522,6 +522,7 @@ function isMncadBundle(p, cwd, marker) {
   const b = path.basename(abs);
   if (b !== "mncad.mjs" && b !== "mncad") return false;
   if (marker.cli && real(abs) === real(marker.cli)) return true;
+  if (marker.cliSha && exists(abs) && sha256File(real(abs)) === marker.cliSha) return true; // týž svazek jinde (otisk ze značky)
   const sl = slash(abs);
   if (b === "mncad.mjs" && /\/node_modules\/mncad\/(?:dist\/)?mncad\.mjs$/.test(sl)) return genuineBundle(abs, marker);
   if (b === "mncad" && /\/node_modules\/\.bin\/mncad$/.test(sl)) return genuineBundle(abs, marker);

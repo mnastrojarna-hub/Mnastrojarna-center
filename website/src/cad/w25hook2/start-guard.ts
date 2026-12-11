@@ -3,18 +3,31 @@
  * „start s jinou --out tiše přepíše značku“): značku běžící zakázky nikdo kromě člověka (`mncad end`) neodstraní ani
  * nepřepíše. Start se odmítne (kód 3) a pokus se nahlásí `kit.marker-overwrite` – funguje i bez háku agent kitu.
  */
+import fs from "node:fs";
 import path from "node:path";
 import { tr } from "../i18n";
 import { UsageError } from "../cli/args";
 import { findJobMarker } from "../w25hook/kit-hook-check";
 import { markerOverwriteIssue, MARKER_OVERWRITE, queueIssue } from "./report-queue";
 
-export async function guardStart(o: { cwd: string; env: Record<string, string | undefined>; version: string; out: string; via: "cli" | "mcp" }): Promise<void> {
+/** id zakázky dokumentu `file` (jen běžící – ukončená zakázka se znovu otevře = nová značka) */
+function runningJobOf(file: string): string | null {
+  try {
+    const j = (JSON.parse(fs.readFileSync(file, "utf8")) as { job?: { id?: unknown; ended?: unknown } }).job;
+    return j && typeof j.id === "string" && !j.ended ? j.id : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function guardStart(o: { cwd: string; env: Record<string, string | undefined>; version: string; out: string; via: "cli" | "mcp"; open?: string }): Promise<void> {
   const found = findJobMarker(o.cwd);
   if (!found) return;
   const m = found.marker;
   const mOut = m.out ? path.resolve(path.dirname(found.file), m.out) : path.dirname(found.file);
   const sameOut = path.resolve(o.cwd, o.out) === mOut;
+  // `start --open` dokumentu TÉŽE běžící zakázky do TÉŽE složky = pokračování (značka se nemění), ne nová zakázka
+  if (o.open !== undefined && sameOut && runningJobOf(path.resolve(o.cwd, o.open)) === m.job) return;
   const line = await queueIssue({ env: o.env, version: o.version, dir: mOut, issue: markerOverwriteIssue(o.version, sameOut, o.via), key: `${m.job}>${sameOut ? "same" : "other"}` });
   throw new UsageError(
     [

@@ -22,6 +22,9 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 > a otiskem MNCAD-RULES. Claude Code: \`npx -y mncad kit claude\` nainstaluje do projektu server, dovednost \`mncad\`
 > a hák PreToolUse, který během zakázky odmítne Python, pip, FreeCAD, CadQuery, OpenSCAD, trimesh a zápis
 > \`.mncad/.step/.stl/.dxf\` mimo výstupní složku a každé odmítnutí zařadí jako hlášení (\`mncad report --bypass\`);
+> ostatní nástroje a MCP servery během zakázky odmítá (ověřený je jen server \`mncad\`) a \`npx mncad\` pustí jen skutečný
+> balík \`mncad\`; bez háku (Codex, ChatGPT) dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`), když výstupní složka obsahuje
+> soubor CADu / výkresu, který nezapsal MNCAD; úprava existujícího dokumentu: \`mncad start --open mncad-out/Deska.mncad --out mncad-out\`;
 > Codex: \`npx -y mncad kit codex\` (blok AGENTS.md a profil bez sítě). Zakázku ukončí člověk: \`mncad end\`.
 > Návod na jednu stránku: https://www.mnastrojarna.cz/cad/agent-kit/README.md · ChatGPT a jiní hostitelé:
 > https://www.mnastrojarna.cz/cad/agent-kit/chatgpt/instrukce.md
@@ -3701,6 +3704,8 @@ MCP (\`npx -y mncad mcp\`) – parametry \`tools/call\` po řadě:
 \`\`\`
 
 Výsledek: řádek předání \`state=hotovo … origin=native\`, hlavička \`J … verified=1 … origin=native export=ok\`, STEP se štítkem NATIVNÍ; \`mncad overit <STEP> <.mncad>\` vrátí \`verdict=native\`.
+
+Úprava existujícího dokumentu jde také v zakázce: \`mncad start --open mncad-out/Deska.mncad --out mncad-out\` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → \`mncad run … --open mncad-out/Deska.mncad\`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá \`předat\` BLOKOVÁNO (\`bypass.suspected\`). \`npx mncad\` musí spustit skutečný balík \`mncad\` – hák kitu odmítne podvržený \`package.json\`, \`.npmrc\` nebo \`node_modules/.bin\`. Zakázku ukončí člověk: \`mncad end\` (uzavře ji i v dokumentu).
 
 Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`auftrag beginnen zeichnung "Platte"\`,
 \`auftrag status\`, \`auftrag ende\`. Neznámé slovo nebo název bez uvozovek je chyba s nápovědou – nic se netipuje.
