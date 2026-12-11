@@ -289,9 +289,12 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
   let pattern = 0;
   let spring = 0;
   let free = 0;
-  for (const v of views) {
-    if (v.brk?.length || v.key.startsWith("m:") || !v.ents?.length) continue;
-    free = Math.max(free, v.ents.filter((e) => e.t === "arc" && e.free && !e.hidden && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= MIN_MARK_R / (v.s || 1)).length);
+  for (const v0 of views) {
+    if (v0.brk?.length || v0.key.startsWith("m:") || !v0.ents?.length) continue;
+    // díl s pružinou: očka a háky jsou proložené oblouky ploch tažených po šroubovici (`free`), ale určuje je tabulka pružiny –
+    // počítají se jako oblouky pružiny (REG4-2-2), ne jako obrys plochy volného tvaru
+    const v = v0.spring ? { ...v0, ents: v0.ents.map((e) => (e.t === "arc" && e.free ? { ...e, free: undefined } : e)) } : v0;
+    if (!v0.spring) free = Math.max(free, v.ents.filter((e) => e.t === "arc" && e.free && !e.hidden && Math.abs(e.da) < TWO_PI - 1e-6 && e.r >= MIN_MARK_R / (v.s || 1)).length);
     const s = v.s || 1;
     // díl s ozubeným kolem: oblouky proložené obrysem (boky zubů, obrys věnce) se neberou – profil zubů určuje tabulka ozubení
     const noFit = !!v.teeth;

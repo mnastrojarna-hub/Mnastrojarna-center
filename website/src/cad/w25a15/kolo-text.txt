@@ -31,8 +31,9 @@ výkres značka tolerance poloha 0,1 na a7
 výkres značka tolerance poloha 0,05 na a8
 výkres poznámka "Tvar lopatek dle 3D modelu"
 výkres stav
-výkres export pdf
-# 8) odkaz a QR
+# 8) odkaz (krátký – úložiště; CLI jen s --share-store na místní server), QR odkazu na listu, PDF a předání protokolem
 sdílet výkres
 odkaz ověřit
 výkres qr
+výkres export pdf
+předat pdf step

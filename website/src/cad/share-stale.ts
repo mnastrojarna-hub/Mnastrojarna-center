@@ -43,7 +43,17 @@ function content(doc: CadDoc): CadDoc {
   void _b;
   void _o;
   void _f;
-  return rest as CadDoc;
+  // vlna 25 a15b: QR kód odkazu na listu (`výkres qr`, meta.qr) nese adresu TOHOTO odkazu – odkaz ho mít nemůže, změnou obsahu není
+  const drawings = (rest as CadDoc).drawings?.map((s) => (s.meta && "qr" in s.meta ? { ...s, meta: Object.fromEntries(Object.entries(s.meta).filter(([k]) => k !== "qr")) } : s));
+  // záznam posledního protokolu předání (`předat` po `sdílet` – běžné pořadí) není obsah: stav K POTVRZENÍ odkaz nese v kótách „?“
+  const ds0 = (rest as CadDoc).dimSources;
+  const ds = ds0?.handover ? { ...ds0, handover: undefined } : ds0;
+  // evidence kót bez jediné kóty (vznikla jen kvůli záznamu předání) = žádná evidence – jako před `předat`
+  const dimSources = ds && !Object.keys(ds.entries ?? {}).length && !Object.entries(ds).some(([k, v]) => k !== "v" && k !== "entries" && v !== undefined) ? undefined : ds;
+  // deník zakázky (job) se doplňuje řádky běhu i po sdílení (export, předat) – průběh práce, ne obsah dokumentu v odkazu
+  const { job: _j, ...body } = rest as CadDoc;
+  void _j;
+  return { ...body, ...(drawings ? { drawings } : {}), ...(ds0 ? { dimSources } : {}) } as CadDoc;
 }
 
 /** snímek dokumentu pro odkaz (při sdílení) – a stejně z dokumentu, který odkaz nese (ověření odkazu) */

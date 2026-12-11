@@ -20,6 +20,8 @@ import { kv } from "../kv";
 import { runOf } from "../run-doc";
 import { verdictsOf } from "../agent-state";
 import { runEngineOp } from "./registry";
+import { deliverOutputs } from "../../handover-outputs";
+import { lastShareLink } from "../share-out";
 import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
 import type { HandoverCmd } from "../../handover-parse";
 import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, forbiddenPhrases, handoverState, isDimAnn, markQ, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
@@ -325,6 +327,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   r.changed = true;
   const multi = sheets.length > 1;
   const bad = rows.filter((x) => x.status !== "ok");
+  // vlna 25 a15b (A21): výstupy předání (předat pdf step odkaz) – stávající příkazy, odkaz jen s úložištěm krátkých odkazů
+  const outs = cmd.out ? await deliverOutputs(cmd.out, { state, part: doc.kind === "assembly" || (doc.kind !== "draft" && doc.features.length > 0), sheets: hasSheets, store: await storeReady(ctx), sub: (t) => sub(ctx, t), lastUrl: () => lastShareLink()?.url ?? null, prev: await prevLink(doc) }) : null;
   const L: string[] = [
     tr("PROTOKOL PŘEDÁNÍ (R24){0} – stav {1}", job ? ` · ${job.id}` : "", stateName(state)),
     tr("1) model = výkres: kót z modelu {0} z {1} (přepsaný text kóty = NEZDŮVODNĚNÁ, R13); platnost tělesa {2}", rows.filter((x) => x.src !== null).length, rows.length, solid),
@@ -337,6 +341,7 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...(bad.length ? [tr("Kóty mimo SHODA ({0}):", bad.length), ...bad.slice(0, 20).map((x) => dimRowLine(x, multi))] : []),
     ...detached.map((x) => `  ${x}`),
     ...(open.length ? [tr("Otevřené body ({0}):", open.length), ...open.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
+    ...(outs?.lines ?? []),
     state === "hotovo"
       ? tr("Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.")
       : state === "k-potvrzeni"
@@ -349,6 +354,21 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   if (state === "k-potvrzeni") coded(ctx, "handover.pending", { args: [tr("ODHAD {0}, CHYBÍ {1}", counts.estimate, counts.missing)] });
   else if (state === "blokovano") coded(ctx, "handover.blocked", { args: [open.length + detached.length + counts.unjustified + counts.mismatch, [...detached, ...open].slice(0, 3).join("; ") || blockWhy(counts, solid, ref)] });
   else coded(ctx, "handover.ready", { args: [tr("SHODA {0}", counts.match)] });
+}
+
+/** poslední odkaz běhu na tento dokument a zda ukazuje starší stav (R20) – null = žádný nebo zneplatněný */
+async function prevLink(doc: CadDoc): Promise<{ url: string; stale: string | null } | null> {
+  const l = lastShareLink();
+  if (!l || l.revoked || l.name !== doc.name) return null;
+  const { shareStaleText } = await import("../../share-stale");
+  return { url: l.url, stale: l.snap ? shareStaleText(l.snap, doc) : null };
+}
+
+/** úložiště krátkých odkazů je k dispozici (hostitel / CLI --share-store, prohlížeč) – jinak předat odkaz nevytvoří nic */
+async function storeReady(ctx: OpCtx): Promise<boolean> {
+  if (ctx.host.share?.store) return true;
+  const { selfStoreBase, shareStoreConfigured } = await import("../../share");
+  return shareStoreConfigured() || !!selfStoreBase();
 }
 
 /** proč je předání blokované, když žádný otevřený bod nemá text (nezdůvodněné kóty, neshoda, těleso, předloha) */

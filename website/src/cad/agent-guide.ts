@@ -3203,7 +3203,8 @@ Body se zadávají jako u ostatních příkazů výkresu v **mm modelu v rovině
 | \`výkres řez natočený horní body 60 0 0 0 -30 52\` | **natočený řez**: konec hlavního ramena, vrchol (osa otočení), konec šikmého ramena – šikmé rameno se otočí do roviny hlavního (příruby, rozteče děr) |
 | \`… otočit\` · \`výkres řez smazat B\` | pohled na řez z druhé strany (šipky obráceně) · smazání |
 | \`výkres řez částečný přední body -25 5 25 5 25 45 -25 45 hloubka 30 křivka\` | **částečný řez**: v oblasti pohledu se odebere materiál do hloubky od přední strany, řezná plocha se šrafuje, hranice tenkou čarou od ruky (\`křivka\` = hladká) · \`výkres řez částečný smazat 1|vše\` |
-| \`výkres přerušení přední x od 50 do 250 [mezera 8] [vlnovka]\` | **přerušený pohled**: střední část se vynechá, části se přisunou (i v pohledech ve stejné promítací čáře), čáry přerušení cikcak / vlnovka; kóty přes přerušení i \`výkres stav\` drží **skutečnou délku** · \`výkres přerušení smazat 1|vše\` |
+| \`výkres přerušení přední x od 50 do 250 [mezera 8] [vlnovka]\` | **přerušený pohled**: střední část se vynechá, části se přisunou (i v pohledech ve stejné promítací čáře), čáry přerušení cikcak / vlnovka; kóty přes přerušení i \`výkres stav\` drží **skutečnou délku** · \`výkres přerušení smazat 1|vše\`. Přerušení přes osu díry = ⚠ s volným úsekem („od 37 do 65“) – kóty polohy k ose by v přerušeném pohledu zmizely |
+| \`výkres qr\` · \`výkres qr odkaz "https://…"\` · \`výkres qr smazat\` | **nativní QR kód odkazu na listu** (vlastní kodér, úroveň M, vektorově do PDF / SVG / tisku) – bez adresy poslední odkaz běhu (\`sdílet výkres úložiště\` = krátký odkaz); popisek „QR · K POTVRZENÍ“, když list má kóty „?“. Dlouhý odkaz s dokumentem v adrese se nevejde = ✗ s radou. V GUI: Sdílet → „QR na list výkresu“ |
 | \`výkres uložení Ø40 H7\` · \`výkres uložení Ø12 skrz H7\` · \`výkres uložení Ø25 H7/k6\` | pole tolerance **ISO 286** ke kótě nebo popisu díry (kontrola, že pole pro rozměr existuje); u kóty se zobrazí úchylky \`(+0,025/0)\` – \`výkres tolerance Ø40 H7\` funguje stejně (bez kontroly) |
 | \`… zobrazení odchylky|mezní|značka\` · \`výkres uložení zobrazení mezní\` | úchylky, mezní rozměry \`(40,025/40,000)\` nebo jen značka – u jedné kóty / na celém listu |
 | \`výkres uložení tabulka ano\` | **Tabulka uložení** na volném místě listu: kóta, pole, horní a dolní úchylka, max. a min. rozměr |
@@ -3758,6 +3759,11 @@ předat
   body). Zpráva, která žádá uživatele o kontrolu („zkontrolujte si to“, „please check“, „bitte prüfen“), je vždy ✗
   \`handover.forbidden-phrase\`; tvrzení „hotovo“, „vše sedí“, „100 %“ bez zeleného protokolu je ✗ \`handover.false-claim\`.
   Uživateli předej jen odkaz, stav a souhrn protokolu (u K POTVRZENÍ i seznam kót k potvrzení).
+- \`předat pdf step odkaz\` – po protokolu vytvoří výstupy stávajícími příkazy (\`výkres export pdf\`, \`export step\`,
+  \`sdílet výkres úložiště\`) a vypíše je v protokolu („Výstupy předání“); BLOKOVÁNO = žádné výstupy. Odkaz jen
+  s úložištěm krátkých odkazů (CLI \`--share-store\` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější
+  odkaz z běhu se vypíše se stavem (odpovídá / starší stav). Stav K POTVRZENÍ jde s odkazem: \`odkaz ověřit\` ho vypíše
+  (ℹ), stránka odkazu ho ukáže v pruhu a QR na listu (\`výkres qr\`) v popisku.
 
 Anglicky \`redraw "ref.dxf"\`, \`model from "ref.dxf"\`, \`drawing from model\`, \`dims sources\`,
 \`dim a2 estimate "consent: user, today"\`, \`dim a4 customer\`, \`deliver\`; německy \`nachzeichnen "vorlage.dxf"\`,

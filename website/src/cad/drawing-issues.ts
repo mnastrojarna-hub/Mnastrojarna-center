@@ -29,6 +29,8 @@ export type DrawingIssueKind =
   | "view-lost"
   /** tabulka děr (dlouhá, na plném listu) překrývá pohledy (`data`: rows, views) */
   | "hole-table-overlap"
+  /** QR kód odkazu se na list nevešel (vlna 25 a15b – cad/drawing-qr.ts) */
+  | "qr"
   /** tabulka ozubení překrývá pohledy (`data`: tables, views) – drawing-geartable.ts */
   | "gear-table-overlap"
   /** Chytré kóty: co se nepodařilo umístit nebo okótovat */

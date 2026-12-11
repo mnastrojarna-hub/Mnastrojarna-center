@@ -25,7 +25,7 @@ const SHORT_CHARS = 200;
  * s výchozí platností; změna voleb ho přegeneruje. Dokument se nikdy neposílá na server v čitelné podobě.
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
-export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void }) {
+export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: CadDoc; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string) => void }) {
   /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
   const onLive = useShareLive();
   const [days, setDays] = useState<number | null>(SHARE_DEFAULT_DAYS);
@@ -336,6 +336,13 @@ export function ShareDialog({ doc, view, onClose, onFlash }: { doc: CadDoc; view
           <div>
             <p className="mb-1 font-semibold">{tr("QR kód")}</p>
             <ShareQr url={res.url} name={doc.name} onUsed={used} />
+            {onQrSheet && !!doc.drawings?.length && (
+              <div className="mt-1.5">
+                <Btn onClick={() => onQrSheet(res.url)} title={tr("Vloží QR kód tohoto odkazu na aktivní list výkresu (vektorově, jde do PDF i tisku) – výkres qr odkaz \"…\"")}>
+                  {tr("QR na list výkresu")}
+                </Btn>
+              </div>
+            )}
           </div>
         )}
 
