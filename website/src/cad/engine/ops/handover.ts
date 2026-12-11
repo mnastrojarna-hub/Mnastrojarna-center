@@ -317,7 +317,9 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen])];
   const { state, counts } = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached });
   if (cmd.msg) {
-    const f = forbiddenPhrases(cmd.msg, state === "hotovo");
+    // R24 kolo 4 (r24b): žádost o potvrzení / otázka na rozměr jen u kót „?“ tohoto dokumentu (R23)
+    const f = forbiddenPhrases(cmd.msg, state === "hotovo", { qRefs: (await import("../../handover-ask")).qRefsOf(rows) });
+    if (f.ask.length) throw new CodedError("handover.forbidden-phrase", [f.ask.join(", ")]);
     if (f.claim.length) throw new CodedError("handover.false-claim", [f.claim.join(", "), stateName(state)]);
   }
   const job = activeJob(doc);
