@@ -331,7 +331,9 @@ async function cli(argv) {
   }
   if (!o.run) return 0;
   // npm run mncad -- …: spustit sestavený svazek; Ctrl+C dostane i potomek (stejná skupina procesů), rodič jen čeká
-  const child = spawn(process.execPath, [file, ...o.run], { stdio: "inherit" });
+  // automatické hlášení (vlna 25 hl): běh ze zdrojového stromu (`npm run mncad`) jen řadí do fronty v --out – zkoušky v repu nikdy
+  // neposílají na skutečný příjem; odeslat lze vědomě MNCAD_REPORT=1 (nebo místní MNCAD_REPORT_URL)
+  const child = spawn(process.execPath, [file, ...o.run], { stdio: "inherit", env: { ...process.env, MNCAD_REPORT_CHECKOUT: "1" } });
   for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => undefined);
   return await new Promise((resolve) => child.on("exit", (code, sig) => resolve(code ?? (sig ? 128 + (sig === "SIGINT" ? 2 : 15) : 1))));
 }

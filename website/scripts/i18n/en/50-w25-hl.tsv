@@ -1,0 +1,32 @@
+automatické hlášení: {0} · odesláno {1} · ve frontě {2} · otisků {3}	automatic reporting: {0} · sent {1} · queued {2} · fingerprints {3}
+Automaticky hlásit chyby MNCADu (anonymizovaně)	Report MNCAD errors automatically (anonymised)
+Hlášení musí být platný JSON.	The report must be valid JSON.
+Hlášení musí být soubor JSON.	The report must be a JSON file.
+Hlášení musí mít nejvýše {0} bajtů.	The report must not exceed {0} bytes.
+Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám anonymizovaně (bez souborů, geometrie a názvů); fronta neodeslaných je v --out/mncad-reports.json. Vypnout: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp. Zádrhel: mncad report "…" nebo řádek nahlásit "…".	Reporting: MNCAD sends every ✗, ⚠, STOP and crash by itself, anonymised (no files, geometry or names); unsent reports are queued in --out/mncad-reports.json. Turn off: --no-report, MNCAD_REPORT=0 or the line issue off. Friction: mncad report "…" or the line issue "…".
+ℹ automatické hlášení selhalo: {0}	ℹ automatic report failed: {0}
+ℹ MNCAD odeslal anonymizované hlášení chyby (verze, kód, příkaz bez názvů a řetězců, počty těles) – žádné soubory, geometrie ani názvy. Vypnout: nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0.	ℹ MNCAD sent an anonymised error report (version, code, command without names and strings, body counts) – no files, geometry or names. Turn off: issue off · settings report off · CLI --no-report or MNCAD_REPORT=0.
+ℹ odesláno hlášení: {0}	ℹ report sent: {0}
+ℹ ve frontě neodeslaných hlášení: {0}{1}	ℹ unsent reports in queue: {0}{1}
+mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json	mncad: automatic reporting is off (--no-report, MNCAD_REPORT=0 or a test environment) – send a finished report with: mncad report --input report.json
+Nahlásit chybu nebo obtíž	Report a bug or difficulty
+nahlásit: chybí popis zádrhele – nahlásit "popis bez názvů a čísel zakázek"	issue: friction description missing – issue "description without names or order numbers"
+nastavení hlášení: hodnota „{0}“ – zap, vyp	settings report: value “{0}” – on, off
+NEHLÁŠENO: {0} – automatické hlášení je vypnuté (nahlásit zap), nahlaste ručně: mncad report	UNREPORTED: {0} – automatic reporting is off (issue on), report manually: mncad report
+NEHLÁŠENO: {0} – chyby bez potvrzeného ID z fronty hlášení (odešle se příště, nebo mncad report)	UNREPORTED: {0} – errors without a confirmed ID from the report queue (sent next time, or mncad report)
+NEHLÁŠENO: 0 – všechny chyby běhu mají potvrzené hlášení	UNREPORTED: 0 – every error of the run has a confirmed report
+Neověřené doručení hlášení {0}. Uchovejte vstup a opakujte se stejným ID. {1}	Delivery of report {0} unverified. Keep the input and retry with the same ID. {1}
+neznámý příkaz „{0}“ – run, serve, help, version, selftest, report	unknown command “{0}” – run, serve, help, version, selftest, report
+odesláno {0} z {1} hlášení ve frontě	sent {0} of {1} queued reports
+Při ✗, ⚠, STOP a pádu odešle verzi, kód a příkaz bez názvů a řetězců – žádné soubory, geometrii ani názvy. Platí hned.	On ✗, ⚠, STOP and crash sends the version, code and command without names and strings – no files, geometry or names. Applies immediately.
+vypnuto (nahlásit zap)	off (issue on)
+vypnuto volbou hostitele (--no-report / MNCAD_REPORT=0)	off by host option (--no-report / MNCAD_REPORT=0)
+Zádrhel je ve frontě neodeslaných hlášení ({0}) – odešle se příště nebo příkazem mncad report --flush.	The friction report is in the unsent queue ({0}) – it is sent next time or with mncad report --flush.
+zapnuto, neodesílá se: {0}	on, not sending: {0}
+zádrhel při obsluze odešle MNCAD jako anonymizované hlášení se stavem relace (bez názvů a souborů); vyp / zap / stav řídí automatické hlášení každého ✗, ⚠, STOP a pádu – totéž nastavení hlášení vyp, v CLI --no-report nebo MNCAD_REPORT=0	MNCAD sends an operating snag as an anonymised report with the session state (no names or files); off / on / status control automatic reporting of every ✗, ⚠, STOP and crash – same as settings report off, in the CLI --no-report or MNCAD_REPORT=0
+#!dynamic – texty kódů report.friction/off/on/status (src/cad/engine/codes.ts, tr(def.key))
+zádrhel zaznamenán – MNCAD ho po běhu odešle jako anonymizované hlášení: {0}	friction recorded – MNCAD sends it after the run as an anonymised report: {0}
+automatické hlášení chyb vypnuto (zapnout: nahlásit zap)	automatic error reporting off (turn on: issue on)
+automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde anonymizovaně (vypnout: nahlásit vyp)	automatic error reporting on – every ✗, ⚠, STOP and crash is sent anonymised (turn off: issue off)
+stav automatického hlášení vypíše MNCAD po běhu	MNCAD prints the automatic reporting status after the run
+Automatické hlášení chyb a zádrhelů (nahlásit, EN issue, DE melden)	Automatic error and friction reports (issue, CS nahlásit, DE melden)

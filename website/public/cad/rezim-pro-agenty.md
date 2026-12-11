@@ -19,6 +19,7 @@ Zaznamenej každou chybu, blokaci a tření při obsluze, i když jde v MNCADu p
 
 - **Interní agent.** Použij běžný interní kanál zadavatele v rozsahu svého oprávnění.
 - **Externí agent.** Použij `mncad report --input report.json` nebo veřejný formulář. Odešli samostatné anonymizované hlášení v rozsahu oprávnění hostitele. Přijetí potvrď podle doručeného identifikátoru. Při problému s doručením opakuj stejný požadavek se stejným ID, pokud ho máš. Když odeslání není dostupné nebo povolené, ponech anonymizované hlášení u zadavatele k ručnímu odeslání a označ ho jako neodeslané. [Formulář](https://www.mnastrojarna.cz/cad/report/) · [Formát a rozhraní](https://www.mnastrojarna.cz/cad/report-api.md)
+- **Automatické hlášení.** Každé ✗, ⚠, STOP, pád, překročení času a zrušení výpočtu MNCAD nahlásí sám anonymizovaně (konzole, CLI, `mncad serve`, `window.mncad`). Zádrhel, který MNCAD sám nepozná, nahlas řádkem `nahlásit "popis"` nebo `mncad report "popis"`. Import hotového tělesa nebo převzatého listu po selhání nativní operace se hlásí jako podezření na obejití. Vypnutí (`nahlásit vyp`, `--no-report`, `MNCAD_REPORT=0`) použij jen na pokyn hostitele; přísný běh pak končí řádkem `NEHLÁŠENO: n` a ty chyby nahlas ručně.
 
 Použij syntetické rozměry a neutrální názvy. Zákaznické soubory, výkresy, osobní údaje, tajemství, sdílecí kódy a neupravené protokoly zůstanou v soukromí. Hlášení obsahuje jen údaje potřebné k reprodukci.
 

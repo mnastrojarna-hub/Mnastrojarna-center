@@ -41,4 +41,4 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 Sonst (--files): `vergleichen "ref.step"` · R12 `vorlage "k.dwg"` · `vorlage verzeichnis` · `vorlage kontrollzeichnung` · `vorlage eintrag P3 maß a5` · `vorlage protokoll` · `zeichnung zeichnungen 1`
 
 ## Strenger Modus und Hilfe
-`streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `hilfe suchen stutzen` · `einstellungen liste` · `analyse ausblenden`
+`streng` (jede ⚠ stoppt den Lauf) · `streng aus` · `hilfe suchen feder zwischen teilen` · `hilfe suchen zeichnungsregeln` (R8–R22) · `hilfe spickzettel` · `einstellungen liste` · `melden "…"` (Hindernis; ✗ ⚠ STOP meldet MNCAD selbst)

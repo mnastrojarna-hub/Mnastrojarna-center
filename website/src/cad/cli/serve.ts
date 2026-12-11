@@ -47,6 +47,7 @@ import { cliVersion, jobInit } from "./main";
 import { BODY_MAX, checkBody, checkRequest, loadOrCreateToken, validateBind, type SecurityConfig } from "./serve-security";
 import { httpStatusFor, JobThread, scriptLines, type Outcome } from "./watchdog";
 import { isFinal, RunTracker } from "../engine/run-queue";
+import { cliReporter, reportRun } from "./auto-report-cli";
 
 /** první neprázdný řádek skriptu (popis úlohy v `GET /runs`) */
 const firstLine = (s: string) => (s.split(/\r?\n/).find((l) => l.trim()) ?? "").trim().slice(0, 80);
@@ -211,6 +212,8 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
   let inflight = 0;
   let running = 0;
   const version = cliVersion(io.entry);
+  // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu úloh HTTP (source http, cesta serve); stav relace serveru v --out, jinak v paměti
+  const reporter = cliReporter({ env: io.env, version, noReport: a.noReport, dir: outRoot, source: "http" });
   const cfg: SecurityConfig = { token: tok.token, port: a.port, bind: a.host, ...(a.allowRemote ? { remote: { bind: a.host, hosts: a.allowHosts } } : {}) };
   let closing = false;
   const handlers = new Set<Promise<unknown>>();
@@ -390,6 +393,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
       const { outcome, outDir } = got;
       setLang(lang);
       if (outcome.kind === "failed") return fail(res, 400, "bad-request", outcome.error);
+      await reportRun(reporter, outcome.report, body.script, "serve", (body.open ?? []).map(String));
       const fin = finalizeReport(outcome.report, { budget: body.budget, notes: body.notes, full: body.full });
       const outFiles: (OutFile & { mime?: string })[] = [];
       const doneFiles = outcome.kind === "done" ? outcome.files : outcome.report.files.map((file) => ({ file, data: undefined as Uint8Array | undefined }));

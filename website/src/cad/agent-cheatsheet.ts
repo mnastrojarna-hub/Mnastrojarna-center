@@ -55,7 +55,7 @@ Kontrola dílu: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit d
 Jinde (CLI --files): \`porovnat "ref.step"\` · R12 \`předloha "z.dwg"\` · \`předloha soupis\` · \`předloha kontrolní výkres\` · \`předloha položka P3 kóta a5\` · \`předloha protokol\` · \`výkres výkresy 1\`
 
 ## Přísný režim a nápověda
-\`přísně\` (každé ⚠ zastaví běh) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nápověda hledat oříznout\` · \`nastavení výpis\` · \`analýza skrýt\`
+\`přísně\` (každé ⚠ zastaví běh) · \`přísně vyp\` · \`nápověda hledat pružina mezi díly\` · \`nápověda hledat pravidla výkresu\` (R8–R22) · \`nápověda tahák\` · \`nastavení výpis\` · \`nahlásit "…"\` (zádrhel; ✗ ⚠ STOP hlásí MNCAD sám)
 `;
 
 const EN = `# Cheat sheet for AI agents – Mnástrojárna CAD
@@ -101,7 +101,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 Elsewhere (CLI --files): \`compare "ref.step"\` · R12 \`reference "c.dwg"\` · \`reference inventory\` · \`reference control drawing\` · \`reference item P3 dim a5\` · \`reference protocol\` · \`drawing drawings 1\`
 
 ## Strict mode and help
-\`strict\` (every ⚠ stops the run) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`help search trim\` · \`settings list\` · \`analyze hide\`
+\`strict\` (every ⚠ stops the run) · \`strict off\` · \`help search spring between parts\` · \`help search drawing rules\` (R8–R22) · \`help cheatsheet\` · \`settings list\` · \`issue "…"\` (friction; MNCAD reports ✗ ⚠ STOP itself)
 `;
 
 const DE = `# Spickzettel für KI-Agenten – Mnástrojárna CAD
@@ -147,7 +147,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 Sonst (--files): \`vergleichen "ref.step"\` · R12 \`vorlage "k.dwg"\` · \`vorlage verzeichnis\` · \`vorlage kontrollzeichnung\` · \`vorlage eintrag P3 maß a5\` · \`vorlage protokoll\` · \`zeichnung zeichnungen 1\`
 
 ## Strenger Modus und Hilfe
-\`streng\` (jede ⚠ stoppt den Lauf) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`hilfe suchen stutzen\` · \`einstellungen liste\` · \`analyse ausblenden\`
+\`streng\` (jede ⚠ stoppt den Lauf) · \`streng aus\` · \`hilfe suchen feder zwischen teilen\` · \`hilfe suchen zeichnungsregeln\` (R8–R22) · \`hilfe spickzettel\` · \`einstellungen liste\` · \`melden "…"\` (Hindernis; ✗ ⚠ STOP meldet MNCAD selbst)
 `;
 
 export const AGENT_CHEATSHEET: Record<CheatLang, string> = { cs: CS, en: EN, de: DE };

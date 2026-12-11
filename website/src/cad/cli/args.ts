@@ -9,6 +9,7 @@
  * mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300] [--allow-remote]
  *             [--allow-host jméno,…] [--out DIR] [--idle-timeout 900] [--lang cs|en|de]
  * mncad report --input <report.json|-> [--lang cs|en|de]
+ * mncad report "popis zádrhele" [--out DIR] · mncad report --flush [--out DIR] · mncad report --status [--out DIR]
  * mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json] [--lang cs|en|de]
  * ```
  *
@@ -54,6 +55,8 @@ export type RunArgs = {
   live?: string;
   liveName?: string;
   liveTab?: string;
+  /** vlna 25 hl: bez automatického hlášení chyb (jako MNCAD_REPORT=0) */
+  noReport?: boolean;
 };
 export type ServeArgs = {
   cmd: "serve";
@@ -71,11 +74,17 @@ export type ServeArgs = {
   /** nečinné vlákno relace skončí po tolika sekundách (výchozí 15 min); relace zůstane uložená */
   idleTimeout: number;
   lang: CadLang;
+  /** vlna 25 hl: bez automatického hlášení chyb */
+  noReport?: boolean;
 };
 export type HelpArgs = { cmd: "help"; topic: string[]; lang: CadLang };
 export type VersionArgs = { cmd: "version"; json: boolean; lang: CadLang };
 export type SelftestArgs = { cmd: "selftest"; json: boolean; lang: CadLang; timeout: number; maxMem: number };
-export type ReportArgs = { cmd: "report"; input: string; lang: CadLang };
+/**
+ * `mncad report`: `input` = hotové hlášení JSON (soubor nebo `-`); `text` = zádrhel od agenta (jako řádek `nahlásit "…"`);
+ * `flush` = odeslat frontu neodeslaných hlášení z `--out`; `status` = stav automatického hlášení (vlna 25 hl)
+ */
+export type ReportArgs = { cmd: "report"; input?: string; text?: string; flush?: boolean; status?: boolean; out?: string; lang: CadLang };
 export type CliArgs = RunArgs | ServeArgs | HelpArgs | VersionArgs | SelftestArgs | ReportArgs;
 
 /** Chyba použití (neznámá volba, chybějící hodnota, neplatné číslo…) → kód ukončení 3. */
@@ -138,6 +147,7 @@ const RUN_SPEC: Record<string, Spec> = {
   live: { kind: "value" },
   "live-name": { kind: "value" },
   "live-tab": { kind: "value" },
+  "no-report": { kind: "flag" },
 };
 const SERVE_SPEC: Record<string, Spec> = {
   port: { kind: "value" },
@@ -151,6 +161,7 @@ const SERVE_SPEC: Record<string, Spec> = {
   out: { kind: "value" },
   "idle-timeout": { kind: "value" },
   lang: { kind: "value" },
+  "no-report": { kind: "flag" },
 };
 const SIMPLE_SPEC: Record<string, Spec> = { json: { kind: "flag" }, lang: { kind: "value" }, timeout: { kind: "value" }, "max-mem": { kind: "value" } };
 
@@ -273,11 +284,18 @@ export function parseArgs(argv: string[]): CliArgs {
     return { cmd: "version", json: p.opts.has("json"), lang: langOpt(p) };
   }
   if (cmd === "report") {
-    const p = parseOpts(rest, { input: { kind: "value" }, lang: { kind: "value" } }, "report");
-    if (p.pos.length) throw new UsageError(tr("nadbytečný argument „{0}“", p.pos[0]));
+    const p = parseOpts(rest, { input: { kind: "value" }, lang: { kind: "value" }, out: { kind: "value" }, flush: { kind: "flag" }, status: { kind: "flag" } }, "report");
+    const usage = 'mncad report --input <report.json|-> · mncad report "…" [--out DIR] · mncad report --flush|--status [--out DIR]';
     const input = p.opts.get("input");
-    if (typeof input !== "string" || !input.trim()) throw new UsageError("mncad report --input <report.json|->");
-    return { cmd: "report", input, lang: langOpt(p) };
+    const out = p.opts.has("out") ? String(p.opts.get("out")) : undefined;
+    const text = p.pos.join(" ").trim();
+    const modes = [input !== undefined, !!text, p.opts.has("flush"), p.opts.has("status")].filter(Boolean).length;
+    if (modes !== 1) throw new UsageError(usage);
+    if (input !== undefined) {
+      if (typeof input !== "string" || !input.trim()) throw new UsageError(usage);
+      return { cmd: "report", input, lang: langOpt(p) };
+    }
+    return { cmd: "report", ...(text ? { text } : {}), ...(p.opts.has("flush") ? { flush: true } : {}), ...(p.opts.has("status") ? { status: true } : {}), ...(out !== undefined ? { out } : {}), lang: langOpt(p) };
   }
   if (cmd === "selftest") {
     const p = parseOpts(rest, SIMPLE_SPEC, "selftest");
@@ -319,6 +337,7 @@ export function parseArgs(argv: string[]): CliArgs {
       ...(str("live") !== undefined ? { live: str("live")!.trim() } : {}),
       ...(str("live-name") !== undefined ? { liveName: str("live-name")!.trim().slice(0, 40) } : {}),
       ...(str("live-tab") !== undefined ? { liveTab: str("live-tab")!.trim() } : {}),
+      ...(p.opts.has("no-report") ? { noReport: true } : {}),
     };
   }
   if (cmd === "serve") {
@@ -343,6 +362,7 @@ export function parseArgs(argv: string[]): CliArgs {
       ...(p.opts.has("out") ? { out: String(p.opts.get("out")) } : {}),
       idleTimeout: intOpt(p, "idle-timeout", DEFAULTS.idleTimeout, 1, 86_400),
       lang: langOpt(p),
+      ...(p.opts.has("no-report") ? { noReport: true } : {}),
     };
   }
   throw new UsageError(tr("neznámý příkaz „{0}“ – run, serve, help, version, selftest, report", cmd0));
@@ -358,10 +378,11 @@ export function usageText(): string {
     "            [--strict[=kód,…]] [--share[=model|drawing]] [--share-days N] [--share-store URL] [--doc \"…\"] [--all-docs]",
     "            [--open soubor…] [--files DIR] [--resume session.mncad-ws] [--notes] [--budget 2048] [--lang cs|en|de]",
     "            [--timeout 300] [--max-mem 2048] [--progress] [--no-output-on-error]",
-    "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]]",
+    "            [--live <odkaz|kód> [--live-name \"Agent\"] [--live-tab \"Díl\"]] [--no-report]",
     "  mncad serve [--port 8787] [--host 127.0.0.1] [--token-file F] [--jobs 1] [--max-mem 2048] [--timeout 300]",
     "              [--allow-remote --allow-host name,…] [--out DIR] [--idle-timeout 900]",
     "  mncad report --input <report.json|-> [--lang cs|en|de]",
+    '  mncad report "popis zádrhele" [--out DIR] · mncad report --flush|--status [--out DIR]',
     "  mncad help [guide|commands|cheat|search <slova>] · mncad version · mncad selftest [--json]",
     "",
     tr("Kódy ukončení: 0 bez chyb · 1 chyby ✗ · 2 přísný režim zastaven · 3 chyba použití nebo souboru · 4 pád výpočtu · 5 časový limit · 6 limit paměti · 130 přerušeno"),
@@ -370,6 +391,7 @@ export function usageText(): string {
     tr("mncad help guide = celý návod pro AI agenty · mncad help commands = seznam textových příkazů"),
     tr("mncad help cheat = tahák pro agenty (≤ 5 kB) · mncad help search <slova> = hledání v návodu, příkazech a příručce"),
     tr("Živá relace: --live <odkaz /l#KÓD nebo kód> = připojit se jako účastník (jméno --live-name, výchozí Agent; záložka --live-tab); skript pracuje na dokumentu relace a každou operaci hned vidí ostatní."),
+    tr("Hlášení: každé ✗, ⚠, STOP a pád odešle MNCAD sám anonymizovaně (bez souborů, geometrie a názvů); fronta neodeslaných je v --out/mncad-reports.json. Vypnout: --no-report, MNCAD_REPORT=0 nebo řádek nahlásit vyp. Zádrhel: mncad report \"…\" nebo řádek nahlásit \"…\"."),
     tr("Prostředí: MNCAD_LANG = jazyk · MNCAD_WASM = jádro replicad_single.wasm jinde než vedle mncad.mjs · MNCAD_FONTS = složka písem · MNCAD_ORIGIN = adresa odkazů"),
   ].join("\n");
 }

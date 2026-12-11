@@ -86,9 +86,13 @@ export function parseCadIssue(input: unknown): CadIssueRequest {
   };
 }
 
-export async function submitCadIssue(input: CadIssueRequest): Promise<{ id: string }> {
+/** cíl a `fetch` odeslání: výchozí je veřejný příjem; automatické hlášení (auto-report.ts) předá místní náhradu v testech */
+export type CadIssueTransport = { endpoint?: string; fetch?: typeof fetch; timeoutMs?: number };
+
+export async function submitCadIssue(input: CadIssueRequest, via: CadIssueTransport = {}): Promise<{ id: string }> {
   const request = parseCadIssue(input);
-  const response = await fetch(CAD_ISSUE_ENDPOINT, {
+  const fetcher = via.fetch ?? fetch;
+  const response = await fetcher(via.endpoint ?? CAD_ISSUE_ENDPOINT, {
     method: "POST",
     redirect: "error",
     headers: {
@@ -97,7 +101,7 @@ export async function submitCadIssue(input: CadIssueRequest): Promise<{ id: stri
       Accept: "application/json",
     },
     body: JSON.stringify(request),
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(via.timeoutMs ?? 12_000),
   });
   if (!response.ok) throw new Error(`MNCAD issue intake returned HTTP ${response.status}.`);
   const receipt: unknown = await response.json();

@@ -68,6 +68,66 @@ export async function fetchQueue(projectRef, key, query, fetcher = fetch) {
   return parseQueue(Buffer.concat(chunks).toString("utf8"));
 }
 
+/** Projekt CAD a jeho veřejný (publishable) klíč – smí být v repozitáři (src/cad/live/config.ts). */
+export const CAD_PROJECT_REF = "qoquknfrhhahlmwznvff";
+export const CAD_PUBLISHABLE_KEY = "sb_publishable_l6RdTX8RH5Akf3q7EwreKA_E2_H3G8B";
+const TOKEN_HEADER = "x-cad-reader-token";
+
+/**
+ * Úzké čtení fronty čtecím tokenem (migrace 20261211120000, vlna 25): veřejný klíč + hlavička `x-cad-reader-token`.
+ * Hlavičku obvykle doplní prostředí (síťová tajemství proxy, request_credential) – skript ji pošle sám jen tehdy, když
+ * dostane hodnotu v CAD_FEEDBACK_READER_TOKEN. Tajný (service) klíč se nepoužívá a do požadavku nikdy nejde.
+ */
+export async function fetchQueueToken(projectRef, publishableKey, query, readerToken, fetcher = fetch) {
+  return parseQueue(await tokenRpc(projectRef, publishableKey, "cad_agent_report_queue_token", query, readerToken, fetcher));
+}
+
+/** stav hlášení tokenem: jen dopředu new → triaged → resolved | dismissed (kontroluje i databáze) */
+export async function setStatusToken(projectRef, publishableKey, { id, status, note }, readerToken, fetcher = fetch) {
+  if (!uuidValid(id)) throw new Error("ID hlášení musí být UUID.");
+  if (!["triaged", "resolved", "dismissed"].includes(status)) throw new Error("Stav musí být triaged, resolved nebo dismissed.");
+  if (note !== undefined && (typeof note !== "string" || [...note].length > 2000)) throw new Error("Poznámka může mít nejvýš 2000 znaků.");
+  const text = await tokenRpc(projectRef, publishableKey, "cad_agent_set_report_status_token", { p_report_id: id, p_status: status, p_note: note ?? null }, readerToken, fetcher);
+  const out = parseQueue(text);
+  if (out?.id !== id || out?.status !== status) throw new Error("Databáze nepotvrdila změnu stavu.");
+  return out;
+}
+
+async function tokenRpc(projectRef, publishableKey, fn, body, readerToken, fetcher) {
+  if (!/^[a-z0-9]{20}$/.test(projectRef)) throw new Error("Zadejte referenci projektu Supabase v CAD_FEEDBACK_PROJECT_REF.");
+  if (typeof publishableKey !== "string" || !publishableKey.startsWith("sb_publishable_")) {
+    throw new Error("Režim tokenu používá jen veřejný klíč sb_publishable_….");
+  }
+  const headers = { apikey: publishableKey, "content-type": "application/json", accept: "application/json" };
+  if (readerToken) {
+    if (!/^[\x21-\x7e]{32,256}$/.test(readerToken)) throw new Error("Čtecí token musí mít 32 až 256 viditelných znaků ASCII.");
+    headers[TOKEN_HEADER] = readerToken;
+  }
+  let response;
+  try {
+    response = await fetcher(`https://${projectRef}.supabase.co/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      redirect: "error",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new Error("Frontu Supabase se nepodařilo načíst.");
+  }
+  if (response.status === 401 || response.status === 403) throw new Error(`Čtecí token chybí nebo neplatí (HTTP ${response.status}). Doplňte hlavičku ${TOKEN_HEADER} v prostředí.`);
+  if (!response.ok) throw new Error(`Volání ${fn} selhalo (HTTP ${response.status}).`);
+  if (Number(response.headers.get("content-length")) > MAX_BYTES) throw new Error("Odpověď fronty je příliš velká.");
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of response.body ?? []) {
+    length += chunk.byteLength;
+    if (length > MAX_BYTES) throw new Error("Odpověď fronty je příliš velká.");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 async function postgresQueue(service, query) {
   // All parameters are validated by queueQuery. The text passed to psql never contains a report or a credential.
   const literal = (value, type) => value === null ? `null::${type}` : `'${value}'::${type}`;
@@ -162,6 +222,17 @@ async function privateDirectory(dir) {
   return canonical;
 }
 
+/**
+ * Režim čtení: `pg` (CAD_FEEDBACK_PGSERVICE), `key` (CAD_FEEDBACK_SUPABASE_KEY, role čtenáře) nebo `token` (výchozí:
+ * veřejný klíč + čtecí token v hlavičce, kterou doplní prostředí). CAD_FEEDBACK_MODE=token vynutí token i při jiných proměnných.
+ */
+export function readMode(env) {
+  if (env.CAD_FEEDBACK_MODE === "token") return "token";
+  if (env.CAD_FEEDBACK_PGSERVICE) return "pg";
+  if (env.CAD_FEEDBACK_SUPABASE_KEY) return "key";
+  return "token";
+}
+
 async function main() {
   const { values } = parseArgs({ options: {
     day: { type: "string" },
@@ -169,11 +240,26 @@ async function main() {
     limit: { type: "string" },
     "after-created-at": { type: "string" },
     "after-id": { type: "string" },
+    // změna stavu tokenem: --set-status triaged|resolved|dismissed --id <uuid> [--note "…"]
+    "set-status": { type: "string" },
+    id: { type: "string" },
+    note: { type: "string" },
   } });
+  const env = process.env;
+  const mode = readMode(env);
+  const ref = env.CAD_FEEDBACK_PROJECT_REF ?? CAD_PROJECT_REF;
+  const pub = env.CAD_FEEDBACK_PUBLISHABLE_KEY ?? CAD_PUBLISHABLE_KEY;
+  if (values["set-status"] !== undefined) {
+    if (mode !== "token") throw new Error("Změna stavu z tohoto skriptu je jen v režimu tokenu (jinak cad_agent_set_report_status přes psql).");
+    const out = await setStatusToken(ref, pub, { id: values.id, status: values["set-status"], note: values.note }, env.CAD_FEEDBACK_READER_TOKEN);
+    console.log(`Stav hlášení ${out.id}: ${out.status}.`);
+    return;
+  }
   const query = queueQuery({ day: values.day, status: values.status, limit: values.limit, afterCreatedAt: values["after-created-at"], afterId: values["after-id"] });
-  const dir = await privateDirectory(process.env.CAD_FEEDBACK_DIR);
-  const service = process.env.CAD_FEEDBACK_PGSERVICE;
-  const rows = service ? await postgresQueue(service, query) : await fetchQueue(process.env.CAD_FEEDBACK_PROJECT_REF, process.env.CAD_FEEDBACK_SUPABASE_KEY, query);
+  const dir = await privateDirectory(env.CAD_FEEDBACK_DIR);
+  const rows = mode === "pg" ? await postgresQueue(env.CAD_FEEDBACK_PGSERVICE, query)
+    : mode === "key" ? await fetchQueue(env.CAD_FEEDBACK_PROJECT_REF, env.CAD_FEEDBACK_SUPABASE_KEY, query)
+    : await fetchQueueToken(ref, pub, query, env.CAD_FEEDBACK_READER_TOKEN);
   const inbox = createInbox(rows, query);
   const temp = await mkdtemp(path.join(dir, ".queue-"));
   try {

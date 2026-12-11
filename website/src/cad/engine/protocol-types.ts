@@ -170,6 +170,11 @@ export type RunReport = {
    * vyplní `runScript`; do JSON / HTTP se nepřenáší (`finalizeReport` ho odebere)
    */
   console?: string;
+  /**
+   * automatické hlášení po běhu (vlna 25 hl – auto-report.ts): odesláno, ve frontě, jen započítáno, ✗/⚠/STOP bez potvrzeného
+   * ID (NEHLÁŠENO) a řádky oznámení; chybí, když hlášení je vypnuté nebo běh nic nehlásil
+   */
+  autoReport?: { sent: number; queued: number; repeated: number; unreported: number; lines: string[] };
 };
 
 /** volby běhu skriptu (`runScript`, balík B2; CLI a HTTP je předávají beze změny) */

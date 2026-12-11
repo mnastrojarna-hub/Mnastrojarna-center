@@ -279,6 +279,11 @@ export const CODES = [
   { code: "drawing.dim-duplicate", level: "warn", key: "list {0}: {1}" },
   // sdílený odkaz (vlna 24, R20 – engine/share-out.ts): snímek v odkazu je starší než dokument
   { code: "share.stale", level: "warn", key: "odkaz ukazuje starší stav – {0}" },
+  // ── automatické hlášení a zádrhel od agenta (vlna 25 hl – agent-issue.ts, auto-report.ts) ──
+  { code: "report.friction", level: "note", key: "zádrhel zaznamenán – MNCAD ho po běhu odešle jako anonymizované hlášení: {0}", short: true },
+  { code: "report.off", level: "note", key: "automatické hlášení chyb vypnuto (zapnout: nahlásit zap)", short: true },
+  { code: "report.on", level: "note", key: "automatické hlášení chyb zapnuto – každé ✗, ⚠, STOP a pád odejde anonymizovaně (vypnout: nahlásit vyp)", short: true },
+  { code: "report.status", level: "note", key: "stav automatického hlášení vypíše MNCAD po běhu", short: true },
   // ── náhradní kódy pro hlášky bez vlastního kódu (do přiřazení v balíku B4) ──
   { code: "msg.error", level: "error", key: "chyba: {0}" },
   { code: "msg.warn", level: "warn", key: "varování: {0}" },
