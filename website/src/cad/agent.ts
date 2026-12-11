@@ -57,6 +57,7 @@ import { newDocTail, type NewDocMode } from "./agent-runs";
 import type { RunApiOptions } from "./engine/run-protocol";
 import { parseReferenceLine, REFERENCE_COMMANDS, type RefCmd } from "./reference/parse";
 import { parseOpenLine, type OpenOp } from "./agent-open";
+import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { polylineClose, takeCloseWords } from "./poly-close";
 import { CodedParseError, parseStrictLine, trackOpts } from "./agent-strict";
@@ -153,7 +154,9 @@ export type AgentOp =
   /** funkční prvky a základny v modelu: funkční F7 H7, základna A F3 (vlna 22, bod 18 – agent-functional.ts) */
   | { k: "functional"; cmd: FunctionalCmd; line: number }
   /** přísný režim od tohoto řádku: `přísně [vyp] [kromě kód,…]` (agent-strict.ts, engine/strict.ts) */
-  | { k: "strict"; on: boolean; except?: string[]; line: number };
+  | { k: "strict"; on: boolean; except?: string[]; line: number }
+  /** zádrhel od agenta a řízení automatického hlášení: nahlásit "…" / nahlásit vyp (agent-issue.ts, vlna 25 hl) */
+  | IssueOp;
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
 export type AgentError = { line: number; text: string; message: string; code?: string };
 /** varování rozboru řádku (tichá změna zápisu – CAD-HEADLESS-NAVRH.md 5.2): kód protokolu a argumenty jeho textu */
@@ -686,6 +689,13 @@ export function parseAgentText(text: string): AgentProgram {
           prev.text += `\n${dl}`;
           (prev.lines ??= [prev.line]).push(no);
         } else ops.push({ k: "draft", text: dl, line: no });
+        return;
+      }
+      // zádrhel a automatické hlášení: nahlásit "…" · nahlásit vyp|zap|stav · nastavení hlášení vyp (agent-issue.ts, vlna 25 hl)
+      const issue = parseIssueLine(line);
+      if (issue) {
+        endBlock();
+        ops.push({ k: "issue", cmd: issue, line: no });
         return;
       }
       // přísný režim od tohoto řádku: přísně [vyp] [kromě kód,…] (EN strict, DE streng) – agent-strict.ts, engine/strict.ts

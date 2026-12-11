@@ -19,6 +19,7 @@ import { featuresOp } from "./features";
 import { functionalOp } from "./functional";
 import { infoOp } from "./info";
 import { insertOp } from "./insert";
+import { issueOp } from "./issue";
 import { libraryOp } from "./library";
 import { measureOp } from "./measure";
 import { metaOp } from "./meta";
@@ -71,6 +72,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   draft: draftOp,
   info: infoOp,
   strict: strictOp,
+  issue: issueOp,
   reference: referenceOp,
   functional: functionalOp,
 };
