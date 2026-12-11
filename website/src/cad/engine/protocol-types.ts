@@ -170,6 +170,11 @@ export type RunReport = {
    * vyplní `runScript`; do JSON / HTTP se nepřenáší (`finalizeReport` ho odebere)
    */
   console?: string;
+  /**
+   * hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): zakázka, ověřeno, otevřené body, chybějící kóty,
+   * verdikty příkazu / tělesa / původu / exportu / odkazu, poslední platná revize, řádky J a P a rady ke kódům ✗ / ⚠
+   */
+  agent?: import("./agent-state").AgentState;
 };
 
 /** volby běhu skriptu (`runScript`, balík B2; CLI a HTTP je předávají beze změny) */

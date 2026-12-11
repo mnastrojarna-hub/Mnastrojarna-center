@@ -63,6 +63,10 @@ export const GRAMMAR = {
   link: /^O (\S+) exp=(\d{4}-\d{2}-\d{2}|none) mode=(store|self|link)$/,
   overflow: /^… \d+ entries \d+B in protocol-full\.txt$/,
   sum: /^Σ (.*)$/,
+  // hlavička stavu za Σ (vlna 25 – engine/agent-state.ts): stav zakázky a pět verdiktů, pravidlo pro další krok, rada ke kódu
+  job: /^J job=\S+(?: [a-z.]+=\S+)*$/,
+  rule: /^P \S.*$/,
+  advice: /^\? ([a-z0-9]+(?:[.-][a-z0-9]+)*) (.*)$/,
 } as const;
 export type GrammarKind = keyof typeof GRAMMAR;
 /** druh řádku podle gramatiky (null = řádek gramatice neodpovídá) */

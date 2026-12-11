@@ -19,6 +19,7 @@ import { CliFileSink, prepareOutDir } from "./file-sink";
 import type { JobInit, JobRequest } from "./job";
 import { exitCodeFor, INTERRUPTION_EXIT, JOB_TAG, JobThread, type Outcome, type ThreadEvent } from "./watchdog";
 import { exportPhaseText } from "../engine/export-phases";
+import { withHeader } from "../engine/agent-header";
 
 export const SESSION_FILE = "session.mncad-ws";
 
@@ -153,7 +154,9 @@ export function finishOutput(o: Outcome & { report: RunReport }, a: Pick<RunArgs
     }
   }
   if (a.json) return JSON.stringify(fin);
-  return a.full ? (fin.full ?? formatFull(fin)) : fin.protocol;
+  const text = a.full ? (fin.full ?? formatFull(fin)) : fin.protocol;
+  // hlavička stavu za Σ (vlna 25): J (zakázka, pět verdiktů), P (pravidlo pro další krok), ? (rada ke kódu ✗ / ⚠)
+  return fin.agent ? withHeader(text, fin.agent) : text;
 }
 
 async function cmdRun(a: RunArgs, io: Io): Promise<number> {

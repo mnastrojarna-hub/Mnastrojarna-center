@@ -1,87 +1,212 @@
-/** Source of the public, copyable strict workflow for MNCAD agents in all supported languages. */
-export const AGENT_STRICT_POLICY = {
+/**
+ * Jediný zdroj pravidel pro agenty MNCAD (vlna 25, kap. 4.1, 4.2, 4d.2, 4d.3 plánu): krátká verze (≤ 600 znaků, vstupy –
+ * llms.txt, `mncad help`, konzole, popis API, `zakázka začít`, AGENTS.md) a úplná verze (rezim-pro-agenty{,.en,.de}.md)
+ * ve všech jazycích. Otisk `rulesFingerprint()` je v každé kopii; test `agent-strict-policy.test.ts` hlídá, že všechny
+ * kopie (AGENTS.md, md soubory, llms.txt, návod pro AI, schema-pro-ai.md) nesou tutéž verzi.
+ *
+ * Modul je bez importů – čte ho i Node skript `scripts/cad-docs-text.mjs`.
+ */
+
+/** adresa úplných pravidel podle jazyka */
+export const AGENT_RULES_URL = {
+  cs: "https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md",
+  en: "https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md",
+  de: "https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md",
+} as const;
+
+/** začátek zakázky ve všech cestách (konzole / CLI / API) */
+export const AGENT_START = {
+  cs: 'zakázka začít model "název"',
+  en: 'job start model "name"',
+  de: 'auftrag beginnen modell "name"',
+} as const;
+
+/** Krátká závazná verze pravidel (≤ 600 znaků) – stejný text na každém vstupu. */
+export const AGENT_RULES_SHORT = {
+  cs: `PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.`,
+  en: `MNCAD RULES: 1) What you start in MNCAD you finish in MNCAD – never another CAD, Python, external kernel, drawing generator, external QR or hand-written files. 2) When MNCAD fails: save the last valid revision, mark BLOCKED, report it (mncad report) and continue only in MNCAD. 3) Report every bug and obstacle, anonymised. 4) R23: missing dimension → ask or mark it “?”, never a hidden guess. 5) R24: MNCAD verifies with its protocol; never write “please check it” or claim anything the protocol does not prove.`,
+  de: `MNCAD-REGELN: 1) Was du in MNCAD beginnst, beendest du in MNCAD – nie ein anderes CAD, Python, externer Kern, Zeichnungsgenerator, externer QR-Code oder handgeschriebene Dateien. 2) Wenn MNCAD versagt: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und nur in MNCAD weiterarbeiten. 3) Jeden Fehler und jedes Hindernis anonym melden. 4) R23: fehlendes Maß → fragen oder mit „?“ markieren, nie verdeckt schätzen. 5) R24: MNCAD prüft per Protokoll; nie „bitte prüfen Sie das“ schreiben oder etwas behaupten, das das Protokoll nicht belegt.`,
+} as const;
+
+/** Úplná verze pravidel (rezim-pro-agenty{,.en,.de}.md). Na začátku je krátká verze, na konci otisk. */
+export const AGENT_STRICT_POLICY_BODY = {
   cs: `# Striktní režim pro agenty MNCAD
 
-## Zakázka zůstává v MNCADu
+## 1. Zakázka zůstává v MNCADu
 
-Jakmile začneš řešit zakázku v MNCADu, vytvoř a ověř v něm všechny její technické výstupy. Pravidlo platí při obnovení relace, předání práce i po chybě. Zachovej způsob práce zadaný uživatelem. Textové modelování prováděj nativními příkazy. Požadovanou ruční zkoušku proveď samostatně viditelnými ovládacími prvky myší a klávesnicí. Oficiální CLI nebo API použij pro operace prováděné přímo MNCADem, pokud to zadání připouští.
+Kdo jednou začne zakázku v MNCADu, dokončí v něm **všechny** její technické kroky – i po chybě, po obnovení relace a při předání jinému agentovi. **Nikdy** neobchází jiným CADem (FreeCAD, CadQuery, OpenCascade v Pythonu…), Pythonem ani jiným vlastním kódem pro výpočet tvaru, externím jádrem, generátorem výkresů, externím QR ani přímým zápisem souborů \`.mncad\`, STEP, BREP, DXF či PDF. To platí i pro dílčí výpočty tvaru (souřadnice profilů, průřezy lopatek…) a pro delegované úlohy.
 
-Původní podklady lze číst a s povolením zadání importovat. Souřadnice profilů, skici, plochy, tělesa, pole, výrobní výkresy, exporty, sdílené odkazy a požadované QR kódy vytvoř v MNCADu. Další CAD, externí geometrické jádro, vlastní kód pro výpočet tvaru nebo export, přímá úprava interního stavu ani delegace těchto kroků mimo MNCAD se při zakázce nepoužívají. Do chatu lze předat nezměněný nativní výstup a popsat zjištění.
+Původní podklady smíš číst a s povolením zadání importovat. Skici, souřadnice profilů, plochy, tělesa, pole, výrobní výkresy, exporty, sdílené odkazy a QR vytvoř v MNCADu. Zachovej způsob práce zadaný uživatelem: textové modelování nativními příkazy, ruční zkoušku viditelnými ovládacími prvky, oficiální CLI \`mncad\` nebo API.
 
-## Ověření a zablokování
+## 2. Když MNCAD selže nebo něco neumí
 
-1. Před rizikovou operací ulož poslední ověřenou revizi. Aktivuj přísný režim příkazem \`přísně\`, volbou CLI \`--strict\` nebo hodnotou \`strict: true\` v oficiálním HTTP rozhraní. Pro uživatelskou přejímku ponech kontroly zapnuté bez výjimek. Když chování STOP v nasazené verzi zatím není ověřené, spusť přesně jednu operaci měnící stav v každé dávce.
-2. Po přepočtu ověř výsledek konkrétního prvku, očekávanou změnu, počet těles a platnost geometrie. Přísný režim má zastavit běh na první nevyjmuté chybě nebo varování v přísné části. Poznámka ℹ běh nezastavuje. Při hlášení STOP nebo \`valid=0\` zastav závislou práci. Při \`valid=unchecked\` vyžádej ověření v MNCADu a otevřený stav označ NEOVĚŘENO.
-3. Vlastní export otevři zpětně v oddělené záložce MNCADu. Ověř požadovaný obsah, sdílený odkaz i QR z pohledu příjemce. V předání uveď zvlášť původ geometrie, její platnost, export a zkoušku každého sdíleného výstupu. Za HOTOVO označ pouze prokazatelně splněné položky.
-4. Při chybě nebo pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz či kliknutí, verzi, revizi, dostupná ID a přesné hlášení. Prověřuj nativní frontu nebo stav výpočtu. Běžící akci neopakuj. Pokud průběh ani odezvu nelze doložit, zachovej dostupný protokol a použij nativní zrušení, je-li dostupné. Chybějící funkci, podklad nebo neodpovídající výpočet označ BLOKOVÁNO. Další pokus spusť v kopii v MNCADu po doložené změně.
+1. Ulož poslední platnou revizi.
+2. Výstup označ **BLOKOVÁNO**.
+3. **Nahlas to** (kap. 4).
+4. Pokračuj jen v MNCADu – v kopii, po doložené změně.
 
-## Hlášení každé chyby a překážky
+„Hotový soubor jinou cestou“ je porušení, ne řešení. Při pomalém výpočtu zaznamenej poslední prokazatelný pokrok, příkaz, verzi, revizi a přesné hlášení, běžící příkaz neopakuj a použij nativní zrušení.
 
-Zaznamenej každou chybu, blokaci a tření při obsluze, i když jde v MNCADu pokračovat. Uveď nejmenší bezpečný postup opakování, verzi, operaci, očekávaný a skutečný výsledek. Přidej kód, krok a dobu trvání, jsou-li dostupné. Uváděj skutečné pozorování a jeho rozsah.
+## 3. Ověření
 
-- **Interní agent.** Použij běžný interní kanál zadavatele v rozsahu svého oprávnění.
-- **Externí agent.** Použij \`mncad report --input report.json\` nebo veřejný formulář. Odešli samostatné anonymizované hlášení v rozsahu oprávnění hostitele. Přijetí potvrď podle doručeného identifikátoru. Při problému s doručením opakuj stejný požadavek se stejným ID, pokud ho máš. Když odeslání není dostupné nebo povolené, ponech anonymizované hlášení u zadavatele k ručnímu odeslání a označ ho jako neodeslané. [Formulář](https://www.mnastrojarna.cz/cad/report/) · [Formát a rozhraní](https://www.mnastrojarna.cz/cad/report-api.md)
+Před rizikovou operací ulož ověřenou revizi a zapni přísný režim (\`přísně\`, CLI \`--strict\`, HTTP \`strict: true\`). Po přepočtu ověř konkrétní prvek, očekávanou změnu, počet těles a platnost. Při STOP nebo \`valid=0\` zastav závislou práci, při \`valid=unchecked\` vyžádej přesnou kontrolu a označ stav NEOVĚŘENO. Vlastní export znovu otevři v MNCADu, odkaz a QR ověř jako příjemce. V předání uveď zvlášť výsledek příkazu, platnost tělesa, původ, export a ověření odkazu.
 
-Použij syntetické rozměry a neutrální názvy. Zákaznické soubory, výkresy, osobní údaje, tajemství, sdílecí kódy a neupravené protokoly zůstanou v soukromí. Hlášení obsahuje jen údaje potřebné k reprodukci.
+## 4. Hlášení každé chyby a zádrhele
+
+Hlas **každou** chybu, blokaci i tření při obsluze, i když šlo v MNCADu pokračovat. Uveď nejmenší bezpečný postup opakování (textový příkaz), verzi, operaci, očekávaný a skutečný výsledek, kód, krok a dobu.
+
+- **Cizí agent** (není z repozitáře Mnástrojárny) hlásí **povinně** do fronty v Supabase: \`mncad report --input report.json\` nebo [formulář](https://www.mnastrojarna.cz/cad/report/) · [formát a rozhraní](https://www.mnastrojarna.cz/cad/report-api.md). Přijetí potvrď vráceným ID; při selhání opakuj se stejným ID; když odeslání hostitel nepovolí, předej hlášení zadavateli a označ ho jako neodeslané.
+- **Vlastní agent** (Claude Code nebo Codex v repozitáři) zapíše nález do rejstříku a \`PREDANI-CAD.md\`; do Supabase hlásit smí.
+
+## 5. Co do hlášení nikdy
+
+Zákaznické soubory, výkresy, názvy, čísla zakázek, osobní údaje, tajemství, sdílecí kódy ani celé protokoly. Jen nejmenší anonymizovaná reprodukce textovým příkazem se syntetickými rozměry a neutrálními názvy.
+
+## 6. R23 – chybějící kóta
+
+Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (\`45?\`) a výkres je K POTVRZENÍ, nikdy HOTOVO. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu.
+
+## 7. R24 – ověřuje MNCAD, ne uživatel
+
+Výsledek předává **protokol MNCADu**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů.
+
+## 8. Začátek zakázky
+
+Zakázku začni příkazem \`zakázka začít model|výkres|sestava|překreslení "název"\` (CLI \`mncad start\`, API \`window.mncad.start()\`). Vrátí ID zakázky, tato pravidla, otisk dokumentace a kapitoly návodu povinné pro druh úlohy – přečti je. Každá odpověď nástroje končí hlavičkou stavu: řádek \`J\` (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a řádek \`P\` (pravidlo pro další krok). Bez zakázky výstup nedostane doklad původu.
 
 ## Pokyn pro hostitele
 
-Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen povolené nativní cesty MNCADu, čtení původních podkladů a příslušný kanál hlášení. Přísný režim kontroluje běh příkazů. Omezení nástrojů a doložení původu práce zajišťuje hostitel a agent.
+Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen nativní cesty MNCADu, čtení podkladů a kanál hlášení. Přísný režim kontroluje běh příkazů; omezení nástrojů a doložení původu zajišťuje hostitel.
 `,
   en: `# Strict mode for MNCAD agents
 
-## Keep the job in MNCAD
+## 1. The job stays in MNCAD
 
-Once you start a job in MNCAD, create and verify all its technical deliverables in MNCAD. This applies when resuming, handing off and encountering errors. Follow the workflow the user requested. Use native commands for text-based modelling. Perform requested manual checks separately, using the visible controls with the mouse and keyboard. Use the official CLI or API for operations performed directly by MNCAD when the job permits it.
+Once you start a job in MNCAD, you complete **all** its technical steps there – after an error, when resuming and when handing over to another agent. **Never** work around it with another CAD (FreeCAD, CadQuery, OpenCascade in Python…), Python or other custom shape code, an external kernel, a drawing generator, an external QR generator or by writing \`.mncad\`, STEP, BREP, DXF or PDF files directly. This also applies to partial shape computations (profile coordinates, blade sections…) and delegated work.
 
-Read the supplied originals as reference material and import them when the job permits it. Create profile coordinates, sketches, surfaces, solids, patterns, manufacturing drawings, exports, share links and requested QR codes in MNCAD. Other CAD tools, external geometry engines, custom code to compute the shape or produce exports, direct state changes and delegated work outside MNCAD are excluded from the job. You may send unchanged native deliverables and describe your findings in the chat.
+You may read the supplied originals and import them when the job permits it. Create sketches, profile coordinates, surfaces, solids, patterns, manufacturing drawings, exports, share links and QR codes in MNCAD. Follow the workflow the user requested: native text commands, manual checks with the visible controls, the official \`mncad\` CLI or API.
 
-## Verification and blocking
+## 2. When MNCAD fails or cannot do something
 
-1. Save the last verified revision before a risky operation. Enable strict mode with \`strict\`, the CLI flag \`--strict\` or \`strict: true\` in the official HTTP interface. Keep the checks enabled without exceptions for acceptance. If STOP behaviour remains unverified in the deployed version, run one state-changing operation per batch.
-2. After computation, verify the feature result, expected change, solid count and geometric validity. Strict mode is intended to stop at the first non-exempt error or warning in a strict section. An informational notice ℹ does not stop the run. Stop dependent work on STOP or \`valid=0\`. With \`valid=unchecked\`, request verification in MNCAD and mark the unresolved result UNVERIFIED.
-3. Reopen your export in a separate MNCAD tab. Verify the required contents, share links and QR codes as a recipient. Report provenance, geometric validity, export and verification of each shared deliverable separately. Mark only items supported by evidence as COMPLETE.
-4. For an error or slow computation, record the last confirmed progress, command or click, version, revision, available IDs and exact message. Check the native queue or progress indicators. Avoid duplicating an action that is still running. If you cannot confirm progress or responsiveness, preserve the available log and use the native cancel control if available. Mark a missing feature or input, or an unresponsive run, as BLOCKED. Retry on a copy in MNCAD after identifying what has changed.
+1. Save the last valid revision.
+2. Mark the deliverable **BLOCKED**.
+3. **Report it** (section 4).
+4. Continue only in MNCAD – on a copy, after a documented change.
 
-## Report every bug and obstacle
+“A finished file made another way” is a violation, not a solution. For a slow computation record the last confirmed progress, command, version, revision and exact message, do not repeat a running command and use the native cancel.
 
-Record every bug, blocker and point of friction, even when you can continue in MNCAD. Include the smallest safe reproducer, version, operation, expected result and observed result. Add the code, step and elapsed time when available. Describe what you actually observed and its scope.
+## 3. Verification
 
-- **Internal agents.** Use the team's normal internal channel within your permissions.
-- **External agents.** Use \`mncad report --input report.json\` or the public form. Send a dedicated sanitised report within the host’s permissions. Confirm receipt from the returned identifier. If delivery fails, retry the same request with the same ID when available. If submission is unavailable or unauthorised, leave the sanitised report with the requester for manual submission and mark it as unsent. [Report form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [Report format and interface](https://www.mnastrojarna.cz/cad/report-api.md)
+Before a risky operation save a verified revision and enable strict mode (\`strict\`, CLI \`--strict\`, HTTP \`strict: true\`). After computation verify the feature, the expected change, the solid count and validity. On STOP or \`valid=0\` stop dependent work; on \`valid=unchecked\` request the exact check and mark the state UNVERIFIED. Reopen your export in MNCAD, verify the link and QR as a recipient. Report command result, solid validity, provenance, export and link verification separately.
 
-Use synthetic dimensions and generic names. Keep customer files, drawings, personal data, secrets, share codes and unredacted logs private. Include only the information needed to reproduce the issue.
+## 4. Report every bug and obstacle
+
+Report **every** bug, blocker and point of friction, even when you could continue in MNCAD. Include the smallest safe reproducer (text command), version, operation, expected and observed result, code, step and duration.
+
+- **External agents** (not from the Mnástrojárna repository) **must** report to the Supabase queue: \`mncad report --input report.json\` or the [form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [format and interface](https://www.mnastrojarna.cz/cad/report-api.md). Confirm receipt by the returned ID; on failure retry with the same ID; if the host does not allow sending, hand the report to the requester and mark it unsent.
+- **Internal agents** (Claude Code or Codex in the repository) record the finding in the register and \`PREDANI-CAD.md\`; they may also report to Supabase.
+
+## 5. Never include in a report
+
+Customer files, drawings, names, order numbers, personal data, secrets, share codes or full protocols. Only the smallest anonymised reproducer as a text command with synthetic dimensions and neutral names.
+
+## 6. R23 – missing dimension
+
+When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job. An estimated or missing dimension is visibly marked with a question mark (\`45?\`) on the drawing and the drawing is TO BE CONFIRMED, never COMPLETE. **Never** estimate without consent and never present an estimate as certain.
+
+## 7. R24 – MNCAD verifies, not the user
+
+The result is delivered by the **MNCAD protocol**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
+
+## 8. Starting a job
+
+Start the job with \`job start model|drawing|assembly|redraw "name"\` (CLI \`mncad start\`, API \`window.mncad.start()\`). It returns the job ID, these rules, the documentation fingerprint and the guide chapters required for the task – read them. Every tool response ends with a status header: line \`J\` (job, verified, open points, missing dimensions, five verdicts) and line \`P\` (the rule for the next step). Without a job the output gets no provenance record.
 
 ## Host instructions
 
-Put this policy in the host's controlling instructions, including when resuming or delegating. For the job, allow only the authorised native MNCAD paths, reading the supplied originals and the appropriate reporting channel. Strict mode checks command execution. Tool restrictions and provenance are the responsibility of the host and agent.
+Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility.
 `,
   de: `# Strenger Modus für MNCAD-Agenten
 
-## Den Auftrag in MNCAD bearbeiten
+## 1. Der Auftrag bleibt in MNCAD
 
-Sobald du einen Auftrag in MNCAD begonnen hast, erstelle und prüfe dort alle technischen Ergebnisse. Das gilt bei Wiederaufnahme, Übergabe und Fehlern. Halte den vom Nutzer vorgegebenen Ablauf ein. Verwende für die textbasierte Konstruktion native Befehle. Führe verlangte manuelle Prüfungen separat mit den sichtbaren Bedienelementen per Maus und Tastatur durch. Nutze das offizielle CLI oder API für Schritte, die MNCAD direkt ausführt, soweit es der Auftrag erlaubt.
+Wer einen Auftrag in MNCAD beginnt, erledigt dort **alle** technischen Schritte – auch nach einem Fehler, bei Wiederaufnahme und bei Übergabe an einen anderen Agenten. **Nie** mit einem anderen CAD (FreeCAD, CadQuery, OpenCascade in Python…), Python oder eigenem Code zur Formberechnung, einem externen Kern, einem Zeichnungsgenerator, einem externen QR-Generator oder durch direktes Schreiben von \`.mncad\`-, STEP-, BREP-, DXF- oder PDF-Dateien umgehen. Das gilt auch für Teilberechnungen der Form (Profilkoordinaten, Schaufelschnitte…) und delegierte Aufgaben.
 
-Die bereitgestellten Originale darfst du als Vorlage lesen und im erlaubten Umfang importieren. Erstelle Profilkoordinaten, Skizzen, Flächen, Körper, Muster, Fertigungszeichnungen, Exporte, Freigabelinks und verlangte QR-Codes in MNCAD. Andere CAD-Programme, externe Geometriekerne, eigener Code für Formberechnung oder Export, direkte Eingriffe in den Anwendungszustand und das Delegieren solcher Schritte außerhalb von MNCAD sind vom Auftrag ausgeschlossen. Unveränderte native Ergebnisse und eine Beschreibung der Befunde kannst du im Chat übergeben.
+Die bereitgestellten Originale darfst du lesen und im erlaubten Umfang importieren. Skizzen, Profilkoordinaten, Flächen, Körper, Muster, Fertigungszeichnungen, Exporte, Freigabelinks und QR-Codes erstellst du in MNCAD. Halte den vom Nutzer vorgegebenen Ablauf ein: native Textbefehle, manuelle Prüfung mit den sichtbaren Bedienelementen, das offizielle CLI \`mncad\` oder API.
 
-## Prüfung und Blockierung
+## 2. Wenn MNCAD versagt oder etwas nicht kann
 
-1. Speichere vor einem riskanten Schritt den letzten geprüften Stand. Aktiviere den strengen Modus mit \`streng\`, der CLI-Option \`--strict\` oder \`strict: true\` in der offiziellen HTTP-Schnittstelle. Behalte für die Abnahme alle Prüfungen ohne Ausnahmen bei. Solange das STOP-Verhalten der eingesetzten Version ungeprüft ist, führe pro Stapel genau einen zustandsändernden Schritt aus.
-2. Kontrolliere nach der Berechnung das Ergebnis des Features, die erwartete Änderung, die Körperzahl und die Gültigkeit. Ein strenger Abschnitt soll beim ersten Fehler oder bei der ersten Warnung ohne Ausnahme stoppen. Ein Hinweis ℹ stoppt den Lauf nicht. Halte abhängige Arbeit bei STOP oder \`valid=0\` an. Fordere bei \`valid=unchecked\` eine Prüfung in MNCAD an und kennzeichne den offenen Befund als UNGEPRÜFT.
-3. Öffne den eigenen Export erneut in einem separaten MNCAD-Tab. Prüfe den geforderten Inhalt sowie Freigabelinks und QR-Codes aus Sicht des Empfängers. Weise Ursprung, Geometriegültigkeit, Export und die Prüfung jedes freigegebenen Ergebnisses separat aus. Kennzeichne ausschließlich nachgewiesene Punkte als FERTIG.
-4. Protokolliere bei Fehlern oder langsamen Berechnungen den zuletzt bestätigten Fortschritt, Befehl oder Klick, Version, Revision, verfügbare IDs und die genaue Meldung. Prüfe die native Warteschlange oder Fortschrittsanzeige. Wiederhole keinen laufenden Schritt. Wenn sich der Fortschritt oder die Reaktionsfähigkeit nicht bestätigen lässt, sichere das verfügbare Protokoll und nutze, sofern vorhanden, den nativen Abbruch. Kennzeichne eine fehlende Funktion oder Vorlage oder einen nicht reagierenden Lauf als BLOCKIERT. Wiederhole den Versuch auf einer Kopie in MNCAD, sobald eine Änderung nachvollziehbar ist.
+1. Letzte gültige Revision speichern.
+2. Ergebnis als **BLOCKIERT** kennzeichnen.
+3. **Melden** (Abschnitt 4).
+4. Nur in MNCAD weiterarbeiten – auf einer Kopie, nach einer belegten Änderung.
 
-## Jeden Fehler und jedes Hindernis melden
+„Eine fertige Datei auf anderem Weg“ ist ein Verstoß, keine Lösung. Bei langsamer Berechnung den letzten belegten Fortschritt, Befehl, Version, Revision und die genaue Meldung festhalten, einen laufenden Befehl nicht wiederholen und den nativen Abbruch nutzen.
 
-Erfasse jeden Fehler, jede Blockierung und jedes Bedienhindernis, auch wenn du in MNCAD weiterarbeiten kannst. Nenne die kleinste sichere Reproduktion, die Version, die Aktion, das erwartete und das beobachtete Ergebnis. Ergänze Fehlercode, Schritt und Dauer, sofern verfügbar. Beschreibe den tatsächlich beobachteten Befund und seinen Umfang.
+## 3. Prüfung
 
-- **Interne Agenten.** Nutze im Rahmen deiner Berechtigung den üblichen internen Meldeweg des Auftraggebers.
-- **Externe Agenten.** Nutze \`mncad report --input report.json\` oder das öffentliche Formular. Sende eine separate, bereinigte Meldung im Rahmen der Host-Berechtigung. Bestätige den Empfang anhand der zurückgegebenen Kennung. Wiederhole bei einem Zustellungsproblem dieselbe Anfrage nach Möglichkeit mit derselben ID. Falls das Senden nicht verfügbar oder nicht erlaubt ist, übergib dem Auftraggeber die bereinigte Meldung zum manuellen Senden und kennzeichne sie als nicht gesendet. [Meldeformular](https://www.mnastrojarna.cz/cad/report/?lang=de) · [Format und Schnittstelle](https://www.mnastrojarna.cz/cad/report-api.md)
+Vor einem riskanten Schritt eine geprüfte Revision speichern und den strengen Modus einschalten (\`streng\`, CLI \`--strict\`, HTTP \`strict: true\`). Nach der Berechnung Feature, erwartete Änderung, Körperzahl und Gültigkeit prüfen. Bei STOP oder \`valid=0\` abhängige Arbeit anhalten, bei \`valid=unchecked\` die genaue Prüfung anfordern und den Stand als UNGEPRÜFT kennzeichnen. Den eigenen Export in MNCAD erneut öffnen, Link und QR-Code als Empfänger prüfen. Befehlsergebnis, Körpergültigkeit, Herkunft, Export und Linkprüfung getrennt ausweisen.
 
-Verwende synthetische Maße und neutrale Bezeichnungen. Kundendateien, Zeichnungen, personenbezogene Daten, Geheimnisse, Freigabecodes und unbearbeitete Protokolle bleiben privat. Eine Meldung enthält ausschließlich die für die Reproduktion erforderlichen Angaben.
+## 4. Jeden Fehler und jedes Hindernis melden
+
+**Jeden** Fehler, jede Blockierung und jedes Bedienhindernis melden, auch wenn es in MNCAD weiterging. Kleinste sichere Reproduktion (Textbefehl), Version, Aktion, erwartetes und beobachtetes Ergebnis, Code, Schritt und Dauer angeben.
+
+- **Externe Agenten** (nicht aus dem Repository von Mnástrojárna) melden **verpflichtend** in die Supabase-Warteschlange: \`mncad report --input report.json\` oder das [Formular](https://www.mnastrojarna.cz/cad/report/?lang=de) · [Format und Schnittstelle](https://www.mnastrojarna.cz/cad/report-api.md). Empfang anhand der zurückgegebenen ID bestätigen; bei Fehlschlag mit derselben ID wiederholen; erlaubt der Host das Senden nicht, die Meldung dem Auftraggeber übergeben und als nicht gesendet kennzeichnen.
+- **Interne Agenten** (Claude Code oder Codex im Repository) tragen den Befund in das Register und \`PREDANI-CAD.md\` ein; nach Supabase melden dürfen sie auch.
+
+## 5. Nie in eine Meldung
+
+Kundendateien, Zeichnungen, Namen, Auftragsnummern, personenbezogene Daten, Geheimnisse, Freigabecodes oder vollständige Protokolle. Nur die kleinste anonymisierte Reproduktion als Textbefehl mit synthetischen Maßen und neutralen Namen.
+
+## 6. R23 – fehlendes Maß
+
+Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**: (a) aus dem Maßstab der Vorlage schätzen – MNCAD misst, nicht der Agent nach Augenmaß; (b) der Kunde liefert das Maß; (c) der Nutzer gibt den Wert ein. Die Antwort im Auftrag festhalten. Ein geschätztes oder fehlendes Maß ist auf der Zeichnung sichtbar mit Fragezeichen markiert (\`45?\`), die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG. **Nie** ohne Zustimmung schätzen und nie eine Schätzung als sicher ausgeben.
+
+## 7. R24 – MNCAD prüft, nicht der Nutzer
+
+Das Ergebnis übergibt das **MNCAD-Protokoll**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten.
+
+## 8. Auftrag beginnen
+
+Beginne den Auftrag mit \`auftrag beginnen modell|zeichnung|baugruppe|nachzeichnen "name"\` (CLI \`mncad start\`, API \`window.mncad.start()\`). Er liefert die Auftrags-ID, diese Regeln, den Fingerabdruck der Dokumentation und die für die Aufgabe verpflichtenden Kapitel der Anleitung – lies sie. Jede Antwort des Werkzeugs endet mit einem Statuskopf: Zeile \`J\` (Auftrag, geprüft, offene Punkte, fehlende Maße, fünf Urteile) und Zeile \`P\` (Regel für den nächsten Schritt). Ohne Auftrag erhält das Ergebnis keinen Herkunftsnachweis.
 
 ## Anweisung für den Host
 
-Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die genehmigten nativen MNCAD-Wege, das Lesen der bereitgestellten Originale und den vorgesehenen Meldekanal. Der strenge Modus prüft die Befehlsausführung. Host und Agent sind für Werkzeuggrenzen und den Nachweis der Herkunft verantwortlich.
+Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die nativen MNCAD-Wege, das Lesen der Originale und den Meldekanal. Der strenge Modus prüft die Befehlsausführung; Werkzeuggrenzen und Herkunftsnachweis liegen beim Host.
 `,
 } as const;
+
+export type PolicyLang = keyof typeof AGENT_RULES_SHORT;
+
+/** FNV-1a 32 bitů (stejně v prohlížeči i v Node, bez závislostí) – 8 hex znaků */
+export function fnv8(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, "0");
+}
+
+/** otisk verze pravidel: krátká i úplná verze všech jazyků (změna kteréhokoli textu = nový otisk) */
+export function rulesFingerprint(): string {
+  return fnv8((["cs", "en", "de"] as const).map((l) => AGENT_RULES_SHORT[l] + "\n" + AGENT_STRICT_POLICY_BODY[l]).join("\n"));
+}
+
+/** řádek s otiskem, který nese každá kopie pravidel (AGENTS.md, md soubory, llms.txt, návod) */
+export const rulesStamp = (): string => `MNCAD-RULES ${rulesFingerprint()}`;
+
+/** krátký blok pro vstupy: pravidlo + odkaz + „začni“ (llms.txt, `mncad help`, konzole, popis API) */
+export function rulesEntryBlock(lang: PolicyLang = "cs"): string {
+  const more = lang === "cs" ? "Úplná pravidla" : lang === "en" ? "Full rules" : "Vollständige Regeln";
+  const start = lang === "cs" ? "Začni" : lang === "en" ? "Start" : "Beginne";
+  return `${AGENT_RULES_SHORT[lang]}\n${more}: ${AGENT_RULES_URL[lang]} · ${start}: ${AGENT_START[lang]} · ${rulesStamp()}`;
+}
+
+/** Úplný text pravidel jazyka: nadpis, krátká verze, úplná verze a otisk (obsah rezim-pro-agenty{,.en,.de}.md). */
+function fullPolicy(lang: PolicyLang): string {
+  const body = AGENT_STRICT_POLICY_BODY[lang];
+  const nl = body.indexOf("\n");
+  const head = lang === "cs" ? "Krátce" : lang === "en" ? "In short" : "Kurz";
+  return `${body.slice(0, nl)}\n\n> **${head}:** ${AGENT_RULES_SHORT[lang]}\n${body.slice(nl)}\n${rulesStamp()}\n`;
+}
+
+/** veřejné úplné znění (beze změny názvu exportu – čte ho `scripts/cad-docs-text.mjs`) */
+export const AGENT_STRICT_POLICY: Record<PolicyLang, string> = { cs: fullPolicy("cs"), en: fullPolicy("en"), de: fullPolicy("de") };

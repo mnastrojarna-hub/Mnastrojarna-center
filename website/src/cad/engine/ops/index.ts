@@ -18,6 +18,7 @@ import { featureOp } from "./feature";
 import { featuresOp } from "./features";
 import { functionalOp } from "./functional";
 import { infoOp } from "./info";
+import { jobOp } from "./job";
 import { insertOp } from "./insert";
 import { libraryOp } from "./library";
 import { measureOp } from "./measure";
@@ -73,6 +74,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   strict: strictOp,
   reference: referenceOp,
   functional: functionalOp,
+  job: jobOp,
 };
 
 /** zaregistruje obsluhy všech druhů operací (opakované volání je bez účinku) */
