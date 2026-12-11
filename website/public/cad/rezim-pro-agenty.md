@@ -36,11 +36,11 @@ Zákaznické soubory, výkresy, názvy, čísla zakázek, osobní údaje, tajems
 
 ## 6. R23 – chybějící kóta
 
-Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (`45?`) a výkres je K POTVRZENÍ, nikdy HOTOVO. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu.
+Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky: `kóta <id> odhad "souhlas: uživatel, čas"` nebo `kóta <id> doplní zákazník`. Bez zapsaného souhlasu MNCAD odhad nepřijme – kóta zůstane CHYBÍ a zakázka BLOKOVÁNO s otázkou pro uživatele. Odhad z měřítka změří MNCAD i s nejistotou. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (`45?`) a v tabulce „Kóty k potvrzení zákazníkem“ (legenda „? = rozměr nedodán, nutno potvrdit“); výkres je K POTVRZENÍ, nikdy HOTOVO, a STEP, odkaz i QR nesou stejný stav. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu.
 
 ## 7. R24 – ověřuje MNCAD, ne uživatel
 
-Výsledek předává **protokol MNCADu**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů.
+Výsledek předává **protokol MNCADu z příkazu `předat`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů.
 
 ## 8. Začátek zakázky
 
@@ -50,4 +50,4 @@ Zakázku začni příkazem `zakázka začít model|výkres|sestava|překreslení
 
 Tyto pokyny vlož do řídicích instrukcí hostitele i při obnovení relace nebo delegaci. V zakázce zpřístupni jen nativní cesty MNCADu, čtení podkladů a kanál hlášení. Přísný režim kontroluje běh příkazů; omezení nástrojů a doložení původu zajišťuje hostitel.
 
-MNCAD-RULES 6ab13de4
+MNCAD-RULES 2100ecc5

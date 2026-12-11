@@ -36,11 +36,11 @@ Customer files, drawings, names, order numbers, personal data, secrets, share co
 
 ## 6. R23 – missing dimension
 
-When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job. An estimated or missing dimension is visibly marked with a question mark (`45?`) on the drawing and the drawing is TO BE CONFIRMED, never COMPLETE. **Never** estimate without consent and never present an estimate as certain.
+When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job: `kóta <id> odhad "souhlas: uživatel, čas"` (estimate with consent) or `kóta <id> doplní zákazník` (customer supplies it). Without recorded consent MNCAD rejects the estimate – the dimension stays MISSING and the job BLOCKED with a question for the user. MNCAD measures the scale estimate including its uncertainty. An estimated or missing dimension is visibly marked with a question mark (`45?`) on the drawing and in the table “Dimensions to be confirmed by the customer” (legend “? = dimension not supplied, to be confirmed”); the drawing is TO BE CONFIRMED, never COMPLETE, and STEP, link and QR carry the same state. **Never** estimate without consent and never present an estimate as certain.
 
 ## 7. R24 – MNCAD verifies, not the user
 
-The result is delivered by the **MNCAD protocol**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
+The result is delivered by the **MNCAD protocol from the `předat` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
 
 ## 8. Starting a job
 
@@ -50,4 +50,4 @@ Start the job with `job start model|drawing|assembly|redraw "name"` (CLI `mncad 
 
 Put this policy in the host's controlling instructions, including when resuming or delegating. For the job allow only the native MNCAD paths, reading the originals and the reporting channel. Strict mode checks command execution; tool restrictions and provenance are the host's responsibility.
 
-MNCAD-RULES 6ab13de4
+MNCAD-RULES 2100ecc5

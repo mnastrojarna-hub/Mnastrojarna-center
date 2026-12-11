@@ -36,11 +36,11 @@ Kundendateien, Zeichnungen, Namen, Auftragsnummern, personenbezogene Daten, Gehe
 
 ## 6. R23 – fehlendes Maß
 
-Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**: (a) aus dem Maßstab der Vorlage schätzen – MNCAD misst, nicht der Agent nach Augenmaß; (b) der Kunde liefert das Maß; (c) der Nutzer gibt den Wert ein. Die Antwort im Auftrag festhalten. Ein geschätztes oder fehlendes Maß ist auf der Zeichnung sichtbar mit Fragezeichen markiert (`45?`), die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG. **Nie** ohne Zustimmung schätzen und nie eine Schätzung als sicher ausgeben.
+Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**: (a) aus dem Maßstab der Vorlage schätzen – MNCAD misst, nicht der Agent nach Augenmaß; (b) der Kunde liefert das Maß; (c) der Nutzer gibt den Wert ein. Die Antwort im Auftrag festhalten: `kóta <id> odhad "souhlas: uživatel, čas"` (Schätzung mit Zustimmung) oder `kóta <id> doplní zákazník` (liefert der Kunde). Ohne festgehaltene Zustimmung nimmt MNCAD keine Schätzung an – das Maß bleibt FEHLT und der Auftrag BLOCKIERT mit einer Frage an den Nutzer. Die Schätzung aus dem Maßstab misst MNCAD samt Unsicherheit. Ein geschätztes oder fehlendes Maß ist auf der Zeichnung sichtbar mit Fragezeichen markiert (`45?`), und in der Tabelle „Vom Kunden zu bestätigende Maße“ (Legende „? = Maß nicht geliefert, zu bestätigen“); die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG, und STEP, Link und QR-Code tragen denselben Stand. **Nie** ohne Zustimmung schätzen und nie eine Schätzung als sicher ausgeben.
 
 ## 7. R24 – MNCAD prüft, nicht der Nutzer
 
-Das Ergebnis übergibt das **MNCAD-Protokoll**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten.
+Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl `předat`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten.
 
 ## 8. Auftrag beginnen
 
@@ -50,4 +50,4 @@ Beginne den Auftrag mit `auftrag beginnen modell|zeichnung|baugruppe|nachzeichne
 
 Übernimm diese Vorgaben in die steuernden Host-Anweisungen, auch bei Wiederaufnahme oder Delegation. Erlaube im Auftrag nur die nativen MNCAD-Wege, das Lesen der Originale und den Meldekanal. Der strenge Modus prüft die Befehlsausführung; Werkzeuggrenzen und Herkunftsnachweis liegen beim Host.
 
-MNCAD-RULES 6ab13de4
+MNCAD-RULES 2100ecc5

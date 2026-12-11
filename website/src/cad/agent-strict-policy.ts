@@ -65,11 +65,11 @@ Zákaznické soubory, výkresy, názvy, čísla zakázek, osobní údaje, tajems
 
 ## 6. R23 – chybějící kóta
 
-Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (\`45?\`) a výkres je K POTVRZENÍ, nikdy HOTOVO. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu.
+Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživatele**: (a) odhadnout z měřítka předlohy – změří MNCAD, ne agent od oka; (b) kótu dodá zákazník; (c) hodnotu zadá uživatel. Odpověď zapiš do zakázky: \`kóta <id> odhad "souhlas: uživatel, čas"\` nebo \`kóta <id> doplní zákazník\`. Bez zapsaného souhlasu MNCAD odhad nepřijme – kóta zůstane CHYBÍ a zakázka BLOKOVÁNO s otázkou pro uživatele. Odhad z měřítka změří MNCAD i s nejistotou. Odhadnutá i chybějící kóta je na výkresu viditelně označená otazníkem (\`45?\`) a v tabulce „Kóty k potvrzení zákazníkem“ (legenda „? = rozměr nedodán, nutno potvrdit“); výkres je K POTVRZENÍ, nikdy HOTOVO, a STEP, odkaz i QR nesou stejný stav. **Nikdy** neodhaduj bez souhlasu a nikdy odhad nevydávej za jistotu.
 
 ## 7. R24 – ověřuje MNCAD, ne uživatel
 
-Výsledek předává **protokol MNCADu**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů.
+Výsledek předává **protokol MNCADu z příkazu \`předat\`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů.
 
 ## 8. Začátek zakázky
 
@@ -114,11 +114,11 @@ Customer files, drawings, names, order numbers, personal data, secrets, share co
 
 ## 6. R23 – missing dimension
 
-When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job. An estimated or missing dimension is visibly marked with a question mark (\`45?\`) on the drawing and the drawing is TO BE CONFIRMED, never COMPLETE. **Never** estimate without consent and never present an estimate as certain.
+When the original lacks a dimension the geometry needs, **ask the user**: (a) estimate from the original's scale – MNCAD measures it, not the agent by eye; (b) the customer supplies the dimension; (c) the user enters the value. Record the answer in the job: \`kóta <id> odhad "souhlas: uživatel, čas"\` (estimate with consent) or \`kóta <id> doplní zákazník\` (customer supplies it). Without recorded consent MNCAD rejects the estimate – the dimension stays MISSING and the job BLOCKED with a question for the user. MNCAD measures the scale estimate including its uncertainty. An estimated or missing dimension is visibly marked with a question mark (\`45?\`) on the drawing and in the table “Dimensions to be confirmed by the customer” (legend “? = dimension not supplied, to be confirmed”); the drawing is TO BE CONFIRMED, never COMPLETE, and STEP, link and QR carry the same state. **Never** estimate without consent and never present an estimate as certain.
 
 ## 7. R24 – MNCAD verifies, not the user
 
-The result is delivered by the **MNCAD protocol**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
+The result is delivered by the **MNCAD protocol from the \`předat\` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
 
 ## 8. Starting a job
 
@@ -163,11 +163,11 @@ Kundendateien, Zeichnungen, Namen, Auftragsnummern, personenbezogene Daten, Gehe
 
 ## 6. R23 – fehlendes Maß
 
-Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**: (a) aus dem Maßstab der Vorlage schätzen – MNCAD misst, nicht der Agent nach Augenmaß; (b) der Kunde liefert das Maß; (c) der Nutzer gibt den Wert ein. Die Antwort im Auftrag festhalten. Ein geschätztes oder fehlendes Maß ist auf der Zeichnung sichtbar mit Fragezeichen markiert (\`45?\`), die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG. **Nie** ohne Zustimmung schätzen und nie eine Schätzung als sicher ausgeben.
+Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**: (a) aus dem Maßstab der Vorlage schätzen – MNCAD misst, nicht der Agent nach Augenmaß; (b) der Kunde liefert das Maß; (c) der Nutzer gibt den Wert ein. Die Antwort im Auftrag festhalten: \`kóta <id> odhad "souhlas: uživatel, čas"\` (Schätzung mit Zustimmung) oder \`kóta <id> doplní zákazník\` (liefert der Kunde). Ohne festgehaltene Zustimmung nimmt MNCAD keine Schätzung an – das Maß bleibt FEHLT und der Auftrag BLOCKIERT mit einer Frage an den Nutzer. Die Schätzung aus dem Maßstab misst MNCAD samt Unsicherheit. Ein geschätztes oder fehlendes Maß ist auf der Zeichnung sichtbar mit Fragezeichen markiert (\`45?\`), und in der Tabelle „Vom Kunden zu bestätigende Maße“ (Legende „? = Maß nicht geliefert, zu bestätigen“); die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG, und STEP, Link und QR-Code tragen denselben Stand. **Nie** ohne Zustimmung schätzen und nie eine Schätzung als sicher ausgeben.
 
 ## 7. R24 – MNCAD prüft, nicht der Nutzer
 
-Das Ergebnis übergibt das **MNCAD-Protokoll**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten.
+Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl \`předat\`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten.
 
 ## 8. Auftrag beginnen
 
