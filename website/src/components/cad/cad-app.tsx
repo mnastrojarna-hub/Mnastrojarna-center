@@ -1,6 +1,7 @@
 "use client";
 
 import { densityConfirmed, withDesignation } from "@/cad/material-designation";
+import { ShareOriginBadge } from "./share-origin-badge";
 import { MaterialNoteLine } from "./material-note";
 import { softLimitsText, softStatusText, viewStatusLine, type ViewEnv } from "@/cad/soft-view";
 import { SOFT_WHY_EVENT } from "./viewport-fallback";
@@ -325,7 +326,7 @@ export function CadApp() {
   /** popisky entit (F1 / E2 / V3 / P1) pro výběr myší bez trefování – AI agenti, automatizace, dotyk */
   const [hintsOn, setHintsOn] = useState(false);
   /** dokument otevřený ze sdíleného odkazu (informační pruh nad pracovní plochou) */
-  const [shared, setShared] = useState<{ tabId: string; from?: string; exp: number | null } | null>(null);
+  const [shared, setShared] = useState<{ tabId: string; from?: string; exp: number | null; /** štítek původu a id v úložišti (vlna 25, A10) */ origin?: string; storeId?: string } | null>(null);
   /** sdílený odkaz chráněný heslem – dotaz na heslo */
   const [sharePass, setSharePass] = useState<{ parsed: ParsedShare; value: string; error?: string; busy?: boolean } | null>(null);
   /** dialog „Otevřít sdílený dokument“ (zadání kódu): příchod přes …/s bez kódu, překlep v kódu, nabídka Soubor */
@@ -788,9 +789,9 @@ export function CadApp() {
   const openDocInTabRef = useRef(openDocInTab);
   openDocInTabRef.current = openDocInTab;
   /** dokument ze sdíleného odkazu (snímek): nová záložka + informační pruh; nic se neukládá */
-  const openShared = (p: SharePayload) => {
+  const openShared = (p: SharePayload, storeId?: string) => {
     const id = openDocInTab(p.doc);
-    setShared({ tabId: id, from: p.from, exp: p.exp });
+    setShared({ tabId: id, from: p.from, exp: p.exp, ...(p.origin ? { origin: p.origin } : {}), ...(storeId ? { storeId } : {}) });
     setStartOpen(false);
     flash(tr("Otevřen sdílený dokument „{0}“{1}.", p.doc.name, p.from ? ` od ${p.from}` : ""));
     track("cad_share_open");
@@ -810,7 +811,7 @@ export function CadApp() {
     if (r.ok || r.reason === "password") {
       if (stash) stashShare(stash);
       setShareAsk(null);
-      if (r.ok) openSharedRef.current(r.payload);
+      if (r.ok) openSharedRef.current(r.payload, r.storeId);
       else {
         setStartOpen(false);
         setSharePass({ parsed, value: "" });
@@ -1132,7 +1133,7 @@ export function CadApp() {
     const r = await openShareLink(sharePass.parsed, sharePass.value);
     if (r.ok) {
       setSharePass(null);
-      openShared(r.payload);
+      openShared(r.payload, r.storeId);
     } else setSharePass({ ...sharePass, busy: false, error: openErrorText(r.reason, r.exp) });
   };
   // rozložení záložek uložit i při jejich změně (ne jen při změně dokumentu)
@@ -4484,6 +4485,7 @@ export function CadApp() {
           <strong>{tr("Sdílený dokument")}</strong>
           {shared.from ? ` od ${shared.from}` : ""} · {shared.exp ? tr("platí do {0}", new Date(shared.exp).toLocaleDateString(cadLocale())) : tr("bez omezení platnosti")} {tr("· snímek – vaše úpravy se odesílateli nepromítnou")}
         </span>
+        <ShareOriginBadge origin={shared.origin} storeId={shared.storeId} run={(t) => runAgentRef.current(t)} />
         <button type="button" onClick={() => void saveProjectAs()} className="whitespace-nowrap rounded border border-[#cfd6de] bg-white px-2 py-0.5 hover:border-brand/50">
           {tr("Uložit kopii…")}
         </button>

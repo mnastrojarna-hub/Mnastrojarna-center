@@ -3653,10 +3653,10 @@ Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`
 **Hlavička stavu.** Každá odpověď nástroje (konzole, stručný i plný protokol, CLI, HTTP, \`window.mncad.run\`) končí za
 řádkem \`Σ\` dvěma řádky:
 
-- \`J job=<ID|none> verified=0|1 open=<n> missing=<n> cmd=ok|fail|stop solid=valid|invalid|unchecked|none origin=undetermined export=ok|fail|unchecked|none link=verified|broken|unverified|none rev=<revize|->\`
+- \`J job=<ID|none> verified=0|1 open=<n> missing=<n> cmd=ok|fail|stop solid=valid|invalid|unchecked|none origin=native|imported|undetermined export=ok|fail|unchecked|none link=verified|broken|unverified|none rev=<revize|->\`
   – zakázka, ověřeno, otevřené body (✗ a ⚠ běhu), chybějící kóty předlohy (R23) a **pět verdiktů zvlášť** (výsledek
-  příkazu, platnost tělesa, původ, výsledek exportu, ověření odkazu) a poslední platná revize modelu. Původ je zatím
-  vždy \`undetermined\` (doklad původu teprve přijde) – netvrď nativní původ, který protokol nedokládá.
+  příkazu, platnost tělesa, původ, výsledek exportu, ověření odkazu) a poslední platná revize modelu. Původ je \`native\`
+  jen po přehrání deníku zakázky (\`zakázka ověřit\`, před exportem samo) – viz „Doklad původu – štítek NATIVNÍ“.
 - \`P <pravidlo>\` – jedno pravidlo podle dalšího kroku (po chybě: neobcházej, ulož poslední platnou revizi, označ
   BLOKOVÁNO, nahlas \`mncad report\`, pokračuj v MNCADu). Bez zakázky řádek dodá, že výstup nedostane doklad původu a
   jak začít.
@@ -3664,6 +3664,47 @@ Anglicky \`job start drawing "Plate"\`, \`job status\`, \`job end\`; německy \`
 Za nimi je pro každý kód ✗ / ⚠ běhu řádek rady \`? <kód> <proč a oprava> → <kapitola návodu>\` (nejvýš 6, úplný seznam
 v JSON \`agent.advice\`). JSON (\`--json\`, \`{ protocol: "json" }\`) nese totéž v poli \`agent\` (\`job\`, \`verified\`,
 \`open\`, \`missing\`, \`verdicts\`, \`header\`, \`advice\`); stávající pole \`protocol\` a \`full\` se nemění.
+
+## Doklad původu – štítek NATIVNÍ – \`zakázka ověřit\`, \`zakázka deník\`, \`mncad overit\`
+
+Deník zakázky (každý řádek skriptu od \`zakázka začít\`) je zároveň **doklad původu**: MNCAD ho přehraje v čisté relaci
+(nový paměťový prostor, stejné jádro, žádné vstupní soubory) a porovná výsledek s dokumentem – objem, povrch, obálku,
+počet ploch, hran a těles a u listu výkresu kóty. Výsledek je jeden ze tří štítků:
+
+- **NATIVNÍ – ověřeno přehráním** – deník nemá import, přehrání proběhlo bez ✗ a dalo tentýž model / tytéž kóty;
+- **S IMPORTEM: <soubory>** – v deníku je \`otevřít "….step"\`, \`skica import\`, \`podklad převést\` nebo dokument
+  obsahuje importované těleso – takový výstup **nikdy** nedostane NATIVNÍ, ani když má tvar shodný s nativním modelem;
+- **NEOVĚŘENO** – bez zakázky, deník neúplný, přehrání hlásí ✗, model se od přehrání liší (úprava myší mimo deník,
+  ruční zásah do souboru), nebo deník ještě nebyl přehrán.
+
+Štítek nese každý výstup dokumentu se zakázkou nebo s importem: hlavička STEP (další položka \`FILE_DESCRIPTION\`
+\`'MNCAD origin: … origin=native job=… journal=… n=… geo=…'\`), razítko listu PDF / DXF / SVG pod rámem („Původ MNCAD:
+NATIVNÍ – ověřeno přehráním [N:<zakázka>:<otisk deníku>:<řádků>:<otisk geometrie>]“), komentář DXF (skupina 999) a obsah
+sdíleného odkazu. Před exportem / sdílením se deník do 400 řádků přehraje sám. Výstup bez štítku (dokument bez zakázky)
+NATIVNÍ není. Štítek netvrď sám – opiš ho z protokolu.
+
+\`\`\`
+zakázka začít model "Deska"
+nový díl "Deska"
+kvádr 80 50 10
+díra 8 skrz v 40 25
+zakázka ověřit
+export step
+zakázka deník "denik.txt"
+\`\`\`
+
+\`zakázka ověřit\` vypíše \`= … verdict=native|imported|undetermined job=… journal=<otisk deníku> geo=… replay=… dims=…
+lines=… runs=…\` (⚠ \`origin.imported\` / ⚠ \`origin.unverified\` s důvody). \`zakázka deník ["soubor"]\` zapíše deník
+jako skript (\`denik-<zakázka>.txt\`) – ten pošli spolu s výstupem. Příjemce ověří výstup textem
+\`zakázka ověřit "Deska.step" "denik.txt"\` nebo v CLI \`mncad overit Deska.step denik.txt\` (kód 0 jen pro NATIVNÍ, jinak 1):
+deník se přehraje jen do řádku, kdy výstup vznikl (počet řádků je ve štítku), STEP se načte a změří, PDF / DXF se přečte
+zpět a porovná s listy přehraného modelu. Výstup z jiného nebo změněného deníku, upravený soubor nebo podvržený štítek je
+✗ \`origin.mismatch\`. Deník lze předat i jako \`.mncad\` se zakázkou.
+
+Sdílený odkaz z úložiště na webu: server štítek po nahrání podepíše (HMAC-SHA256 nad štítkem a otiskem SHA-256
+uložených bajtů; klíč vznikne na serveru mimo web a nikdy se neposílá). Na stránce odkazu je štítek „uvádí: …“
+a tlačítko **Ověřit** – přehraje deník z odkazu v prohlížeči a ověří podpis; NATIVNÍ ukáže jen, když obojí platí.
+Anglicky \`job verify\`, \`job journal\`; německy \`auftrag prüfen\`, \`auftrag protokoll\`.
 
 ## Ukázky příkazů bez vlastní kapitoly (každý řádek tabulky příkazů má ukázku)
 
