@@ -137,6 +137,25 @@ export function matrixFromFills(fills: readonly Vec2[][], box: { x: number; y: n
     .map((f) => ({ x0: Math.min(...f.map((p) => p[0])), x1: Math.max(...f.map((p) => p[0])), y0: Math.min(...f.map((p) => p[1])), y1: Math.max(...f.map((p) => p[1])), n: f.length }))
     .filter((r) => r.x0 >= box.x - 0.01 && r.x1 <= box.x + box.w + 0.01 && r.y0 >= box.y - 0.01 && r.y1 <= box.y + box.h + 0.01 && r.y1 - r.y0 > 0.05);
   must(rects.length > 20, "na listu nejsou moduly QR");
+  // modul musí být skutečně vyplněný obdélník (plocha polygonu = plocha obálky); trojúhelník nebo jiný tvar
+  // by se z obálek „dekódoval“, ale skener z vykreslené plochy ho nepřečte (vlna 25 kolo 7, N1)
+  const inBox = fills.filter((f) => {
+    const xs = f.map((p) => p[0]);
+    const ys = f.map((p) => p[1]);
+    return Math.min(...xs) >= box.x - 0.01 && Math.max(...xs) <= box.x + box.w + 0.01 && Math.min(...ys) >= box.y - 0.01 && Math.max(...ys) <= box.y + box.h + 0.01 && Math.max(...ys) - Math.min(...ys) > 0.05;
+  });
+  const bad = inBox.filter((f) => {
+    let a = 0;
+    for (let i = 0; i < f.length; i++) {
+      const [x1, y1] = f[i];
+      const [x2, y2] = f[(i + 1) % f.length];
+      a += x1 * y2 - x2 * y1;
+    }
+    const bw = Math.max(...f.map((p) => p[0])) - Math.min(...f.map((p) => p[0]));
+    const bh = Math.max(...f.map((p) => p[1])) - Math.min(...f.map((p) => p[1]));
+    return Math.abs(a) / 2 < 0.9 * bw * bh;
+  });
+  must(bad.length === 0, `moduly QR nejsou vyplněné obdélníky (${bad.length} jiného tvaru) – kód nejde naskenovat`);
   const m = Math.min(...rects.map((r) => r.y1 - r.y0));
   const x0 = Math.min(...rects.map((r) => r.x0));
   const y0 = Math.min(...rects.map((r) => r.y0));

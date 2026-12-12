@@ -4465,8 +4465,12 @@ export function toDxf(H: number, polys: Poly[], texts: DText[]) {
       if (rs.length) continue;
     }
     if (p.fill && p.pts.length >= 3) {
+      // čtyřúhelník (moduly QR) jako jeden SOLID se 4 rohy (pořadí 1-2-4-3), ne trojúhelník z prvních tří bodů –
+      // jinak by QR v DXF/DWG nešel naskenovat (vlna 25 kolo 7, N1); trojúhelník (šipka) beze změny
+      const q = p.pts.filter((v, n) => n === 0 || Math.hypot(v[0] - p.pts[0][0], v[1] - p.pts[0][1]) > 1e-9);
       const [a, b, c] = p.pts;
-      add(0, "SOLID", 8, layer, 10, f(a[0]), 20, f(H - a[1]), 30, 0, 11, f(b[0]), 21, f(H - b[1]), 31, 0, 12, f(c[0]), 22, f(H - c[1]), 32, 0, 13, f(c[0]), 23, f(H - c[1]), 33, 0);
+      const d = q.length === 4 ? q[3] : c;
+      add(0, "SOLID", 8, layer, 10, f(a[0]), 20, f(H - a[1]), 30, 0, 11, f(b[0]), 21, f(H - b[1]), 31, 0, 12, f(d[0]), 22, f(H - d[1]), 32, 0, 13, f(c[0]), 23, f(H - c[1]), 33, 0);
       continue;
     }
     if (p.pts.length < 2) continue;

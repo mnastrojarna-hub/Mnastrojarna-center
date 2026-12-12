@@ -159,8 +159,13 @@ function drawPage(pdf: JsPdf, page: PdfPage, f: PdfFonts) {
     const gray = st.color === "#111" ? 17 : st.color === "#222" ? 34 : 51;
     if (p.fill) {
       pdf.setFillColor(gray, gray, gray);
-      const [a, b, c] = p.pts;
-      if (c) pdf.triangle(a[0], a[1], b[0], b[1], c[0], c[1], "F");
+      // celý polygon, ne jen první tři body: moduly QR (obdélníky, drawing-qr.ts) jinak vyjdou jako trojúhelníky
+      // a telefon / tiskárna kód nepřečte (vlna 25 kolo 7, N1); šipky (3 body) se kreslí stejně jako dřív
+      if (p.pts.length < 3) continue;
+      pdf.moveTo(p.pts[0][0], p.pts[0][1]);
+      for (let i = 1; i < p.pts.length; i++) pdf.lineTo(p.pts[i][0], p.pts[i][1]);
+      pdf.close();
+      pdf.fill();
       continue;
     }
     pdf.setDrawColor(gray, gray, gray);
