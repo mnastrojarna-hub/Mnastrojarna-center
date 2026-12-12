@@ -23,6 +23,8 @@ export type BriefHole = {
   /** průměr (u závitu jmenovitý průměr) */
   d: number;
   thread?: string;
+  /** integrace kola 5: další přípustný průměr – „otvor Ø20 skrz (změna na Ø22)“: d = 22, alt = [20] (zadání připouští obojí) */
+  alt?: number[];
   /** počet (null = zadání ho neuvádí) */
   n: number | null;
   /** polohy [a, b] v rovině kolmé na osu díry */
@@ -152,8 +154,10 @@ function clauses(text: string): { text: string; at: number }[] {
   const out: { text: string; at: number }[] = [];
   let at = 0;
   // konec věty: tečka; dvojtečka / středník / čárka před slovem; středník před počtem kusů („hloubka 3; 2 díry“)
-  for (const m of text.matchAll(new RegExp(String.raw`\.\s+|[:;,]\s+(?=\p{L})|;\s+(?=\d+\s*(?:[×x]|\p{L}))`, "gu"))) {
-    if (m[0].startsWith(";") && /^\d+\s*\p{L}/u.test(text.slice(m.index! + m[0].length)) && !new RegExp(String.raw`^\d+\s+${COUNT_NOUN}`, "u").test(fold(text.slice(m.index! + m[0].length)))) continue;
+  // integrace kola 5: i čárka před počtem kusů („kolo Ø140, 8 děr“, „otvor Ø20 skrz, 6 děr Ø6 …“) – jinak se Ø jiné části
+  // (kola, středového otvoru) přiřadí k počtu / roztečné kružnici následující skupiny děr
+  for (const m of text.matchAll(new RegExp(String.raw`\.\s+|[:;,]\s+(?=\p{L})|[;,]\s+(?=\d+\s*(?:[×x]|\p{L}))`, "gu"))) {
+    if (/^[;,]/.test(m[0]) && /^\d+\s*\p{L}/u.test(text.slice(m.index! + m[0].length)) && !new RegExp(String.raw`^\d+\s+${COUNT_NOUN}`, "u").test(fold(text.slice(m.index! + m[0].length)))) continue;
     out.push({ text: text.slice(at, m.index!), at });
     at = m.index! + m[0].length;
   }
@@ -169,7 +173,7 @@ function clauses(text: string): { text: string; at: number }[] {
 }
 
 /** díry zadání z vět se slovem díry (díra, otvor, skrz, hole, Bohrung…) a s průměrem / závitem */
-function briefHoles(text: string): BriefHole[] {
+function briefHoles(text: string, countOnly?: number[]): BriefHole[] {
   const out: BriefHole[] = [];
   for (const c of clauses(text.replace(/−/g, "-"))) {
     const t = c.text;
@@ -181,17 +185,25 @@ function briefHoles(text: string): BriefHole[] {
     const pcr = pcdM ? numOf(pcdM[1]) / 2 : rM ? numOf(rM[1]) : undefined;
     // průměr díry: první Ø, který není roztečná kružnice; závit M8
     const pcdDia = pcdM && pcdM[0].includes("Ø") ? pcdM.index + pcdM[0].lastIndexOf("Ø") : -1;
-    const dias = [...ft.matchAll(/[Ø⌀]\s*(\d+(?:[.,]\d+)?)/g)].map((m) => ({ v: numOf(m[1]), at: m.index! })).filter((x) => x.at !== pcdDia);
+    // integrace kola 5: „otvor Ø20 skrz (změna na Ø22)“ – platí cílová hodnota změny
+    const chgM = /(?:zmen\w*\s+na|zmenen\w*\s+na|changed?\s+to|anderung\s+auf|geandert\s+auf|→|->)\s*([Ø⌀])\s*(\d+(?:[.,]\d+)?)/u.exec(ft);
+    const chgAt = chgM ? chgM.index + chgM[0].lastIndexOf(chgM[1]) : -1;
+    const dias = [...ft.matchAll(/[Ø⌀]\s*(\d+(?:[.,]\d+)?)/g)].map((m) => ({ v: numOf(m[1]), at: m.index! })).filter((x) => x.at !== pcdDia && x.at !== chgAt);
     const kw = HOLE_W.exec(ft);
     const kAt = kw ? kw.index : 0;
     const dia = dias.find((x) => x.at >= kAt) ?? [...dias].reverse().find((x) => x.at < kAt);
     const th = /(?<!\p{L})M(\d+(?:[.,]\d+)?)(?:\s*[×x]\s*(\d+(?:[.,]\d+)?))?/u.exec(t);
-    if (!dia && !th) continue;
-    const d = th && (!dia || th.index < dia.at) ? numOf(th[1]) : dia!.v;
+    if (!dia && !th) {
+      // integrace kola 5: „…, 8 děr“ bez průměru – nový počet pro jedinou skupinu děr (briefFacts)
+      const cOnly = new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:[×x*]\s*|\s+)(?=${COUNT_NOUN})`, "u").exec(ft);
+      if (cOnly) countOnly?.push(Number(cOnly[1]));
+      continue;
+    }
+    const d = th && (!dia || th.index < dia.at) ? numOf(th[1]) : chgM && dia ? numOf(chgM[2]) : dia!.v;
     const pos: [number, number][] = [];
     for (const m of t.matchAll(new RegExp(String.raw`(?<![\p{L}\d.,])(${NUM})\s*;\s*(${NUM})(?!\d|[.,]\d)(?!\s*(?:[×x*]|${COUNT_NOUN}))`, "gu"))) pos.push([Number(m[1].replace(",", ".")), Number(m[2].replace(",", "."))]);
     for (const m of t.matchAll(/\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)/g)) pos.push([Number(m[1]), Number(m[2])]);
-    const cnt = new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:[×x*]\s*(?=[Ø⌀m]\s*\d)|\s+(?=${COUNT_NOUN}))`, "u").exec(ft);
+    const cnt = new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:[×x*]\s*(?=[Ø⌀m]\s*\d|${COUNT_NOUN})|\s+(?=${COUNT_NOUN}))`, "u").exec(ft); // „6× díra Ø10“ = 6 kusů (integrace kola 5)
     const single = /\b(?:dira|otvor|hole|bore|bohrung|loch)\b/.test(ft);
     const n = cnt ? Number(cnt[1]) : pos.length ? pos.length : single ? 1 : null;
     const angM = /(-?\d+(?:[.,]\d+)?)\s*°/.exec(t);
@@ -200,6 +212,7 @@ function briefHoles(text: string): BriefHole[] {
       text: t.trim(),
       d,
       ...(th && (!dia || th.index < dia.at) ? { thread: `M${th[1]}${th[2] ? `x${th[2]}` : ""}` } : {}),
+      ...(chgM && dia && !(th && th.index < dia.at) ? { alt: [dia.v] } : {}),
       n,
       pos: pcr !== undefined && pos.length ? [] : pos,
       ...(pcr !== undefined ? { pcr } : {}),
@@ -225,7 +238,11 @@ export function briefFacts(texts: readonly string[]): BriefFacts {
     const r = briefTokens(t);
     toks.push(...r.toks);
     tuples.push(...r.tuples);
-    holes.push(...briefHoles(t));
+    const cOnly: number[] = [];
+    holes.push(...briefHoles(t, cOnly));
+    // „Změna zákazníka: kolo Ø140, 8 děr“ – počet bez průměru mění jedinou skupinu děr s počtem (pole); víc skupin = nejasné, nemění se nic
+    const groups = holes.filter((h) => h.n !== null && h.n > 1);
+    if (cOnly.length === 1 && groups.length === 1) groups[0].n = cOnly[0];
     const ft = fold(t);
     for (const [k, re] of KIND_W) if (re.test(ft)) kinds.add(k);
     const h = /(?:celkov\w*\s+vysk\w*(?:\s+dilu)?|total\s+height|overall\s+height|gesamthohe)\s*(?:je\s+|=\s*|of\s+|von\s+)?(\d+(?:[.,]\d+)?)/u.exec(ft);

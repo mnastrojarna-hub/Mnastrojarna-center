@@ -88,3 +88,25 @@ describe("A15 zbytek: úhel natočeného pole na roztečné kružnici", () => {
     expect(startAngleDeg([0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2], 4)).toBeNull();
   });
 });
+
+describe("integrace kola 5: souhra A21 × zadání se změnou a počtem", () => {
+  it("Ø tělesa před „, N děr“ není průměr díry; „6× díra Ø10“ = 6 kusů", () => {
+    const f = briefFacts(["Kolo Ø120 × 20, 6× díra Ø10 skrz na roztečné kružnici Ø90"]);
+    expect(f.holes.map((h) => [h.d, h.n, h.pcr ?? null])).toEqual([[10, 6, 45]]);
+    // „kolo Ø140, 8 děr“ – Ø140 patří kolu, ne dírám
+    expect(briefFacts(["kolo Ø140, 8 děr"]).holes).toEqual([]);
+  });
+  it("pozdější zadání „…, 8 děr“ bez průměru mění počet jediné skupiny děr; víc skupin = beze změny", () => {
+    const f = briefFacts(["Kolo Ø120 × 20, 6× díra Ø10 skrz na roztečné kružnici Ø90", "Změna zákazníka: kolo Ø140, 8 děr"]);
+    expect(f.holes.map((h) => [h.d, h.n])).toEqual([[10, 8]]);
+    const g = briefFacts(["4× Ø10 skrz na roztečné kružnici Ø90. 6× Ø6 skrz na roztečné kružnici Ø60", "Změna: 8 děr"]);
+    expect(g.holes.map((h) => [h.d, h.n])).toEqual([[10, 4], [6, 6]]);
+  });
+  it("dvě skupiny děr za čárkou se nesloučí; „(změna na Ø22)“ připouští Ø22 i Ø20", () => {
+    const f = briefFacts(["Příruba Ø60 × 12, otvor Ø20 skrz (změna na Ø22), 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44"]);
+    expect(f.holes.map((h) => [h.d, h.alt ?? null, h.n, h.pcr ?? null])).toEqual([
+      [22, [20], 1, null],
+      [6, null, 6, 22],
+    ]);
+  });
+});

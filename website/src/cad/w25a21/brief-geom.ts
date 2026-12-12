@@ -55,7 +55,7 @@ function uv(h: MeasureCyl): { k: 0 | 1 | 2; u: number; v: number } {
 
 /** průměry modelu, které díra zadání připouští: Ø, u závitu vrták / jádro / jmenovitý / průchozí díra */
 function diasOf(b: BriefHole): number[] {
-  if (!b.thread) return [b.d];
+  if (!b.thread) return [b.d, ...(b.alt ?? [])];
   const t = threadByName(b.thread);
   return t ? [t.d, t.tap, t.d - 1.0825 * t.pitch, t.clear] : [b.d];
 }

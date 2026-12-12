@@ -61,7 +61,8 @@ describe("stopa ux kolo 4 – jádro", async () => {
 
   it("T04: díra polárně Ø216 + kruhové pole → roztečná kružnice Ø216 (ne Ø216,002)", async () => {
     const { t } = await run(["válec 240 20", "díra 8 skrz polárně Ø216 11,25", "kruhové pole 16 osa Z", "výkres z modelu A3", "výkres stav"]);
-    expect(t).toMatch(/Ø216 \(horní\)/);
+    // integrace kola 5 (A21 pcd-angle): natočené rovnoměrné pole nese u roztečné kružnice úhel první díry – Ø216 přesně
+    expect(t).toMatch(/Ø216 \/ 11,25° \(horní\)/);
     expect(t).not.toMatch(/216,00\d/);
     expect(t).toMatch(/16× Ø8 skrz rovnoměrně/);
     const bad = await run(["válec 240 20", "díra 8 skrz polárně Ø216"]);

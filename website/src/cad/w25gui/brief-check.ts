@@ -107,6 +107,9 @@ export async function journalDims(lines: readonly string[], o: { /** díry kontr
       // směrové vektory (normála 1 0 0, osax 0 1 0, směr 0 0 1) nejsou rozměry
       .replace(/\b(?:normála|normala|normal|osax|xaxis|xachse|směr|smer|dir|direction|richtung)\s+-?[\d.,]+\s+-?[\d.,]+\s+-?[\d.,]+/giu, " ")
       .replace(/^(\s*(?:pole|pattern|muster)(?:\s+[\p{L}]+)?\s+)\d+/iu, "$1 ")
+      // integrace kola 5: „kruhové pole 6 …“, `upravit "Pole 1" count=8` – počet kusů pole není rozměr
+      .replace(/^(\s*[\p{L}]+\s+(?:pole|pattern|muster)\s+)\d+/iu, "$1 ")
+      .replace(/\b(?:count|počet|pocet|anzahl)\s*=\s*\d+/giu, " ")
       .replace(/(?<![\d.,])\d+(?=\s+(?:rozte|pitch|abstand))/giu, " ");
     const values = lineNumbers(plain).filter((v) => v > 0);
     if (values.length) out.push({ line, values });
