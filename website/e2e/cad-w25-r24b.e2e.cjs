@@ -40,20 +40,19 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   // ── konzole: žádost o revizi + potvrzení rozměrů → ✗ s radou ──
   log = await run('předat "Prosím o revizi výkresu a potvrďte mi rozměry."');
   fs.writeFileSync(S + 'r24b-revize.txt', log);
-  ok(/handover\.forbidden-phrase/.test(log) && /o revizi/.test(log), 'konzole: „Prosím o revizi … potvrďte mi rozměry“ = ✗ handover.forbidden-phrase (o revizi)');
-  // kolo 5 (r24c): rada jmenuje povolené typy vět zprávy předání
-  ok(/zpráva předání smí jen: výsledek doložený protokolem/.test(log) && /nejlépe předat bez zprávy/.test(log), 'rada: povolené typy vět, nežádat o kontrolu');
-  ok(!/PROTOKOL PŘEDÁNÍ/.test(log), 'předání neproběhlo');
+  // vlna 25 kolo 8 (r24s, pevná struktura): volný text předání je jen poznámka; zprávu sestaví MNCAD, odpověď kontroluje mncad odpoved
+  ok(!/handover\.forbidden-phrase/.test(log) && /jen poznámka/.test(log), 'konzole: „Prosím o revizi …“ = jen poznámka, bez ✗');
+  ok(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav K POTVRZENÍ/.test(log), 'předání proběhlo, stav z protokolu K POTVRZENÍ');
 
   // ── window.mncad.run: německá formulace kola 3 ──
   const de = await p.evaluate(() => window.mncad.run('předat "Könnten Sie einen Blick darauf werfen?"', { protocol: 'short' }));
   fs.writeFileSync(S + 'r24b-api-de.txt', de);
-  ok(/handover\.forbidden-phrase/.test(de) && /(^|\n)J job=\S+ .*cmd=fail/.test(de), 'window.mncad.run: „Könnten Sie einen Blick darauf werfen?“ = ✗, hlavička J cmd=fail');
+  ok(!/handover\.forbidden-phrase/.test(de) && /(^|\n)J job=\S+ /.test(de), 'window.mncad.run: „Könnten Sie …“ = jen poznámka, hlavička J');
 
   // ── R23: potvrzení kóty „?“ povoleno, kóty bez „?“ ne ──
   log = await run('předat "Potvrďte prosím kótu a3."');
   fs.writeFileSync(S + 'r24b-r23-bad.txt', log);
-  ok(/handover\.forbidden-phrase/.test(log), 'potvrzení kóty a3 (bez „?“) = ✗');
+  ok(!/handover\.forbidden-phrase/.test(log) && /jen poznámka/.test(log), 'potvrzení kóty a3: jen poznámka (r24s)');
   log = await run('předat "Potvrďte prosím kótu a2 (K POTVRZENÍ, R23)."');
   fs.writeFileSync(S + 'r24b-r23-ok.txt', log);
   ok(!/handover\.forbidden-phrase/.test(log) && /PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav K POTVRZENÍ/.test(log), 'potvrzení kóty a2 „?“ povoleno: protokol K POTVRZENÍ');

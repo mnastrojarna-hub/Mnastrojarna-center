@@ -1,0 +1,15 @@
+MNCAD – předávací zpráva
+Díl: Deska · zakázka Z20261212-078e · revize r·f8b453
+Stav: K POTVRZENÍ
+Protokol předání: SHODA 5 · NESHODA 0 · CHYBÍ 1 · NEČITELNÉ 0 · ODHAD 0 · ZMĚNA 0 · NEZDŮVODNĚNÉ 0
+Původ: NATIVNÍ – deník zakázky přehrán v čisté relaci
+Výstupy:
+  STEP – mncad-out/Deska.step
+  MNCAD – mncad-out/Deska.mncad
+  PDF výkres – mncad-out/Deska výkres.pdf
+Odkaz: žádný
+Otevřené body: žádné
+Otázky ke kótám „?“ (1):
+  1) kóta a5 „50?“ – jaká je správná hodnota?
+J job=Z20261212-078e verified=0 open=1 missing=1 cmd=ok solid=valid origin=native export=ok link=none rev=r·f8b453
+Zprávu sestavil MNCAD z protokolu předání (mncad-out/predani.txt).

@@ -1,0 +1,14 @@
+MNCAD – Übergabenachricht
+Teil: Deska · Auftrag Z20261212-124a · Revision r·f61043
+Status: FERTIG
+Übergabeprotokoll: ÜBEREINSTIMMUNG 6 · ABWEICHUNG 0 · FEHLT 0 · UNLESBAR 0 · SCHÄTZUNG 0 · ÄNDERUNG 0 · UNBEGRÜNDET 0
+Herkunft: NATIV – Auftragsjournal in einer sauberen Sitzung wiedergegeben
+Ausgaben:
+  STEP – mncad-out/Deska.step
+  MNCAD – mncad-out/Deska.mncad
+  PDF-Zeichnung – mncad-out/Deska Zeichnung.pdf
+Link: keiner
+Offene Punkte: keine
+Fragen: keine
+J job=Z20261212-124a verified=1 open=0 missing=0 cmd=ok solid=valid origin=native export=ok link=none rev=r·f61043
+Nachricht von MNCAD aus dem Übergabeprotokoll erstellt (mncad-out/predani.txt).

@@ -6,7 +6,7 @@ Log: ✗ error · ⚠ warning · = listing · F file. mm and °, Z up, `#` comme
 Run the commands as one script. “Elsewhere:” marks independent examples.
 
 ## Documents and tabs
-`new part "Plate"` · `new assembly "Tool"` · `tabs` · `tab "Plate"` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only (inserting again = another instance). Elsewhere: `close tab`
+`new part "Plate"` · `new assembly "Tool"` · `tabs` · `tab "Plate"` (the next lines belong to it) – every part is a tab; an assembly inserts open tabs only. Elsewhere: `close tab`
 Large assembly: parts as blocks `new part "…"`, then `insert "…" at 100 0 0` per instance.
 
 ## Part (tab “Plate”)
@@ -38,7 +38,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 `2d new "Profile"` · `2d line 0,0 100,0 @0,50` · `2d circle 50,25 20` · `2d export dwg`
 
 ## Check against a reference
-Elsewhere (CLI --files): `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `deliver` · `drawing drawings 1`
+Elsewhere (CLI --files): `compare "ref.step"` · R12 `redraw "c.dxf"` · `reference item P3 dim a5` · `reference protocol` · R24 `dim a2 customer` · `deliver` (answer = predani.txt unchanged) · `drawing drawings 1`
 
 ## Strict mode and help
 `strict` (every ⚠ stops the run) · `strict off` · `help search spring between parts` · `help search drawing rules` (R8–R22) · `help cheatsheet` · `help search trim` · `settings list` · `analyze hide` · `issue "…"` (friction; MNCAD reports ✗ ⚠ itself)

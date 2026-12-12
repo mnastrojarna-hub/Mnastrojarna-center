@@ -189,6 +189,7 @@ import { setShareLive } from "./live/share-live";
 import { rebaseHist } from "@/cad/live/workspace";
 import { rebaseDoc } from "@/cad/live/workspace";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { browserHandoverTail } from "@/cad/w25h/handover-browser";
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
 const DraftWorkspace = dynamic(() => import("./draft/draft-workspace").then((m) => m.DraftWorkspace), { ssr: false });
@@ -1072,7 +1073,9 @@ export function CadApp() {
         // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-browser.ts) – JSON v poli autoReport, text na konci protokolu
         const autoLines = await browserAutoReport(r, text, opts.source === "console" ? "console" : "api");
         const tail = autoLines.length && protocol !== "json" ? `\n${autoLines.join("\n")}` : "";
-        return { text: (protocol !== "console" ? formatRun(r, opts) : withHeader(formatConsole(r), r.agent!)) + tail, cancelled, ...(opts.source === "console" ? { report: r } : {}) };
+        // vlna 25 kolo 8 (r24s): předávací zpráva MNCADu na konec textu běhu (w25h/handover-browser.ts)
+        const handover = protocol !== "json" ? browserHandoverTail(r) : "";
+        return { text: (protocol !== "console" ? formatRun(r, opts) : withHeader(formatConsole(r), r.agent!)) + handover + tail, cancelled, ...(opts.source === "console" ? { report: r } : {}) };
       },
     });
   };

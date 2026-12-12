@@ -6,7 +6,7 @@ Protokol: ✗ chyba · ⚠ varování · = výpis · F soubor. mm a °, Z nahoru
 Příkazy spusť jako jeden skript. „Jinde:“ = samostatné příklady.
 
 ## Dokumenty a záložky
-`nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky (další vložení = další instance). Jinde: `zavřít záložku`
+`nový díl "Deska"` · `nová sestava "Nástroj"` · `záložky` · `záložka "Deska"` (další řádky patří jí) – každý díl = záložka; sestava vkládá jen otevřené záložky. Jinde: `zavřít záložku`
 Velká sestava: díly jako bloky `nový díl "…"`, pak `vložit "…" v 100 0 0` za instanci.
 
 ## Díl (záložka „Deska“)
@@ -38,7 +38,7 @@ Kontrola dílu: `stav` · `skica stav` · `měřit těleso` · `měřit díry` �
 `2d nový "Profil"` · `2d čára 0,0 100,0 @0,50` · `2d kružnice 50,25 20` · `2d export dwg`
 
 ## Kontrola proti předloze
-Jinde (CLI --files): `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `předat` · `výkres výkresy 1`
+Jinde (CLI --files): `porovnat "ref.step"` · R12 `překreslit "z.dxf"` · `předloha položka P3 kóta a5` · `předloha protokol` · R24 `kóta a2 doplní zákazník` · `předat` (odpověď = predani.txt beze změny) · `výkres výkresy 1`
 
 ## Přísný režim a nápověda
 `přísně` (každé ⚠ zastaví běh) · `přísně vyp` · `nápověda hledat pružina mezi díly` · `nápověda hledat pravidla výkresu` (R8–R22) · `nápověda tahák` · `nápověda hledat oříznout` · `nastavení výpis` · `analýza skrýt` · `nahlásit "…"` (✗ ⚠ hlásí MNCAD sám)

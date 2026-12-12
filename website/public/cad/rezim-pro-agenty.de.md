@@ -1,6 +1,6 @@
 # Strenger Modus für MNCAD-Agenten
 
-> **Kurz:** MNCAD-REGELN: 1) Was du in MNCAD beginnst, beendest du in MNCAD – nie ein anderes CAD, Python, externer Kern, Zeichnungsgenerator, externer QR-Code oder handgeschriebene Dateien. 2) Wenn MNCAD versagt: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und nur in MNCAD weiterarbeiten. 3) Jeden Fehler und jedes Hindernis anonym melden. 4) R23: fehlendes Maß → fragen oder mit „?“ markieren, nie verdeckt schätzen. 5) R24: MNCAD prüft per Protokoll; nie „bitte prüfen Sie das“ schreiben oder etwas behaupten, das das Protokoll nicht belegt.
+> **Kurz:** MNCAD-REGELN: 1) Was du in MNCAD beginnst, beendest du in MNCAD – nie ein anderes CAD, Python, externer Kern, Zeichnungsgenerator, externer QR-Code oder handgeschriebene Dateien. 2) Wenn MNCAD versagt: letzte gültige Revision speichern, BLOCKIERT markieren, melden (mncad report) und nur in MNCAD weiterarbeiten. 3) Jeden Fehler und jedes Hindernis anonym melden. 4) R23: fehlendes Maß → fragen oder mit „?“ markieren, nie verdeckt schätzen. 5) R24: deine Antwort an den Nutzer = die MNCAD-Nachricht aus `předat` (predani.txt) unverändert; hinzufügen darfst du nur Fragen aus ihrem Teil Fragen.
 
 
 ## 1. Der Auftrag bleibt in MNCAD
@@ -40,7 +40,7 @@ Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**:
 
 ## 7. R24 – MNCAD prüft, nicht der Nutzer
 
-Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl `předat`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten. Eine Nachricht in `předat "…"` darf nur ein vom Protokoll belegtes Ergebnis, eine Liste von Dateien und Links, eine Frage zu einem „?“-Maß (R23) und einen Gruß enthalten; jeder Satz an den Leser (Anweisung, Bitte, Frage, „falls…“, „liegt bei Ihnen“, „geben Sie Bescheid“) ist ✗ `handover.forbidden-phrase`.
+Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl `předat`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten. **Feste Struktur (R24):** die Übergabenachricht stellt MNCAD selbst zusammen – Teil, Status, Protokollübersicht, Herkunft, Ausgaben mit Pfaden, Link, offene Punkte und Fragen zu „?“-Maßen –, gibt sie am Ende des Laufs aus und speichert sie in `predani.txt` im Ausgabeordner. **Deine Antwort an den Nutzer = diese Nachricht unverändert**; hinzufügen darfst du nur einen Gruß und Fragen aus ihrem Teil „Fragen zu „?“-Maßen“. Text in `předat "…"` ist nur eine Notiz im Protokoll und kommt nie in die Nachricht. Antwort prüfen: `mncad antwort antwort.txt --out <ordner>` (Exit 0 = Übereinstimmung, 1 = geänderte Zeile oder zusätzlicher Text).
 
 ## 8. Auftrag beginnen
 
@@ -97,4 +97,4 @@ Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=
 
 Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad start --open mncad-out/Platte.mncad --out mncad-out` (öffnet einen beendeten Auftrag wieder, ein Dokument ohne Auftrag bekommt einen neuen) → `mncad run … --open mncad-out/Platte.mncad`. CAD- und Zeichnungsausgaben erzeugt nur MNCAD: eine CAD- / Zeichnungsdatei im Ausgabeordner ohne MNCAD-Eintrag macht `übergeben` BLOCKIERT (`bypass.suspected`). `npx mncad` muss das echte Paket `mncad` starten – der Kit-Hook lehnt ein untergeschobenes `package.json`, `.npmrc` oder `node_modules/.bin` ab. Den Auftrag beendet ein Mensch: `mncad end` (schließt ihn auch im Dokument).
 
-MNCAD-RULES ad7ed2fa
+MNCAD-RULES 5d1533a9

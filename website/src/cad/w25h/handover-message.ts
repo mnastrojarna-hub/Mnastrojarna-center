@@ -1,0 +1,141 @@
+/**
+ * Vlna 25 kolo 8 (stopa r24s, R24 – pevná struktura): předávací zprávu sestaví MNCAD sám.
+ *
+ *  - `předat` uloží do záznamu protokolu (data záznamu `=` předání) strukturovaná data zprávy: stav, zakázku, revizi, počty
+ *    protokolu, původ, otevřené body, otázky na kóty „?“ (R23) a odkaz;
+ *  - po běhu (CLI `mncad run`, MCP `run`, HTTP) se z dat a zapsaných souborů složí zpráva `predani.txt` ve výstupní složce
+ *    a vypíše se i na stdout mezi značkami;
+ *  - agent odpoví uživateli touto zprávou beze změny (přidat smí jen otázky z části Otázky) – kontrola odpovědi:
+ *    `mncad odpoved <soubor>` (w25h/answer-check.ts, jádro w25h/answer-core.mjs).
+ *
+ * Volný text agenta (`předat "text"`) se do zprávy nedostane: je to jen poznámka (ℹ v protokolu), zpráva ji neobsahuje.
+ * Důvod `předat blokováno "…"` se do zprávy dostane jen tehdy, když neobsahuje žádost o kontrolu / přenos odpovědnosti
+ * (stávající detektor R24, forbiddenPhrases) – jinak zpráva uvede, že důvod byl vynechán.
+ */
+import { tr } from "../i18n";
+import type { Entry, OutFile, RunReport } from "../engine/protocol-types";
+import type { OpCtx } from "../engine/ops/util";
+import { sayKv, say } from "../engine/ops/util";
+
+export type HandoverMsgState = "hotovo" | "k-potvrzeni" | "blokovano";
+
+/** data zprávy v záznamu `=` předání (jazykově nezávislá kromě textů otevřených bodů, které jsou v jazyce běhu) */
+export type HandoverMsgData = {
+  mncadHandover: 1;
+  state: HandoverMsgState;
+  doc: string;
+  job?: string;
+  rev?: string;
+  counts: { match: number; mismatch: number; missing: number; illegible: number; estimate: number; change: number; unjustified: number };
+  origin: string;
+  open: string[];
+  questions: { ann: string; label: string }[];
+  link?: { url: string; verified: boolean } | null;
+  /** agent poslal volný text (předat "…") – do zprávy nepatří */
+  note?: boolean;
+};
+
+/** soubor předávací zprávy ve výstupní složce */
+export const HANDOVER_FILE = "predani.txt";
+
+/** záznam `=` předání s daty zprávy (prohlížečová konzole bez dat – zpráva se tam skládá z hlavního záznamu) */
+export function sayHandover(ctx: OpCtx, kvText: string, data: HandoverMsgData, lines: string[]): void {
+  if (ctx.log) {
+    // konzole zapíše záznam `=` sama (ConsoleLog.push) – data se připojí k prvnímu záznamu `=` tohoto výpisu
+    const rb = ctx.report as unknown as { add(e: Entry): Entry };
+    const orig = rb.add;
+    let done = false;
+    rb.add = function (e: Entry): Entry {
+      if (!done && e.level === "measure") {
+        done = true;
+        return orig.call(this, { ...e, data });
+      }
+      return orig.call(this, e);
+    };
+    try {
+      sayKv(ctx, kvText, ...lines);
+    } finally {
+      rb.add = orig;
+    }
+    return;
+  }
+  ctx.report.measure(ctx.line, ctx.kind ?? "value", kvText, { ...(ctx.run.doc?.name !== undefined ? { doc: ctx.run.doc.name } : {}), data, detail: lines.join("\n") });
+}
+
+/** `předat "text"`: poznámka agenta se do předávací zprávy nedostane (R24, pevná struktura) */
+export function noteIgnored(ctx: OpCtx): void {
+  say(ctx, tr("→ volný text předání je jen poznámka: do předávací zprávy MNCADu se nedostane (R24) – odpověz uživateli zprávou {0} beze změny", HANDOVER_FILE));
+}
+
+/** důvod `předat blokováno "…"` do zprávy jen bez žádosti o kontrolu / přenosu odpovědnosti */
+export async function checkedOpen(open: string[], blocked: string | null): Promise<string[]> {
+  if (!blocked) return open;
+  const { forbiddenPhrases } = await import("../dim-source");
+  if (!forbiddenPhrases(blocked, false).ask.length) return open;
+  const { blockedOpenPoint } = await import("../w25e/deliver-blocked");
+  const point = blockedOpenPoint(blocked);
+  return open.map((x) => (x === point ? tr("BLOKOVÁNO agentem – důvod do zprávy nepřevzat (žádal o kontrolu nebo přenášel odpovědnost, R24); důvod je v protokolu") : x));
+}
+
+const isData = (d: unknown): d is HandoverMsgData => !!d && typeof d === "object" && (d as { mncadHandover?: unknown }).mncadHandover === 1;
+
+/** poslední předání běhu (data zprávy) */
+export function handoverDataOf(r: Pick<RunReport, "entries">): HandoverMsgData | null {
+  for (let i = r.entries.length - 1; i >= 0; i--) {
+    const e: Entry = r.entries[i];
+    if (e.level === "measure" && isData(e.data)) return e.data;
+  }
+  return null;
+}
+
+const STATE = (s: HandoverMsgState) => (s === "hotovo" ? tr("HOTOVO") : s === "k-potvrzeni" ? tr("K POTVRZENÍ") : tr("BLOKOVÁNO – nepředáno"));
+const ORIGIN = (o: string) => (o === "native" ? tr("NATIVNÍ – deník zakázky přehrán v čisté relaci") : o === "imported" ? tr("S IMPORTEM") : tr("NEOVĚŘENO"));
+const FMT = (f: OutFile) => (f.format === "pdf" ? tr("PDF výkres") : f.format === "mncad" ? "MNCAD" : f.format.toUpperCase());
+
+export type MessageOpts = {
+  /** cesta souboru, jak ji zpráva uvede (relativně k pracovní složce agenta) */
+  path?: (f: OutFile) => string;
+  /** řádek J hlavičky stavu (RunReport.agent.header[0]) */
+  j?: string | null;
+  /** jak zpráva označí svůj soubor */
+  file?: string;
+};
+
+/** předávací zpráva z dat předání a zapsaných souborů běhu */
+export function handoverMessage(d: HandoverMsgData, files: readonly OutFile[], o: MessageOpts = {}): string {
+  const c = d.counts;
+  const L: string[] = [tr("MNCAD – předávací zpráva")];
+  L.push([tr("Díl: {0}", d.doc), ...(d.job ? [tr("zakázka {0}", d.job)] : []), ...(d.rev ? [tr("revize {0}", d.rev)] : [])].join(" · "));
+  L.push(tr("Stav: {0}", STATE(d.state)));
+  L.push(tr("Protokol předání: SHODA {0} · NESHODA {1} · CHYBÍ {2} · NEČITELNÉ {3} · ODHAD {4} · ZMĚNA {5} · NEZDŮVODNĚNÉ {6}", c.match, c.mismatch, c.missing, c.illegible, c.estimate, c.change, c.unjustified));
+  L.push(tr("Původ: {0}", ORIGIN(d.origin)));
+  const outs = files.filter((f) => f.run !== "fail");
+  if (!outs.length) L.push(tr("Výstupy: žádné"));
+  else {
+    L.push(d.state === "blokovano" ? tr("Výstupy (pracovní, nepředávat):") : tr("Výstupy:"));
+    for (const f of outs) L.push(`  ${FMT(f)} – ${o.path ? o.path(f) : (f.path ?? f.name)}`);
+  }
+  L.push(d.link?.url ? tr("Odkaz: {0}", d.link.url) : tr("Odkaz: žádný"));
+  if (!d.open.length) L.push(tr("Otevřené body: žádné"));
+  else {
+    L.push(tr("Otevřené body ({0}):", d.open.length));
+    d.open.slice(0, 12).forEach((x, i) => L.push(`  ${i + 1}) ${x.replace(/\s+/g, " ").trim()}`));
+  }
+  if (!d.questions.length) L.push(tr("Otázky: žádné"));
+  else {
+    L.push(tr("Otázky ke kótám „?“ ({0}):", d.questions.length));
+    d.questions.slice(0, 20).forEach((q, i) => L.push(`  ${i + 1}) ${tr("kóta {0} „{1}“ – jaká je správná hodnota?", q.ann, q.label)}`));
+  }
+  if (o.j) L.push(o.j);
+  L.push(tr("Zprávu sestavil MNCAD z protokolu předání ({0}).", o.file ?? HANDOVER_FILE));
+  return L.join("\n") + "\n";
+}
+
+/** zpráva na stdout mezi značkami (značky do zprávy nepatří) */
+export function messageBlock(text: string, file: string): string {
+  return [
+    tr("──── PŘEDÁVACÍ ZPRÁVA MNCADu ({0}) – odpověz uživateli přesně tímto textem; přidat smíš jen otázky z části Otázky ────", file),
+    text.replace(/\n$/, ""),
+    tr("──── konec předávací zprávy · kontrola odpovědi: mncad odpoved <soubor> ────"),
+  ].join("\n");
+}

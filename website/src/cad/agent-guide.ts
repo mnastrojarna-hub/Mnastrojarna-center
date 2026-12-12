@@ -10,8 +10,8 @@ export const AGENT_GUIDE = `# Mnástrojárna CAD – rozhraní pro AI agenty a a
 > v tabulce příkazů a v příručce:** \`nápověda hledat záložky\` (EN \`help search tabs\`, DE \`hilfe suchen registerkarten\`;
 > také \`nápověda <slova>\`), v CLI \`mncad help search <slova>\` – 5–8 nejlepších oddílů s příkazy, bez diakritiky i s překlepem.
 >
-> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
-> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES ad7ed2fa
+> PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z \`předat\` (predani.txt) beze změny; přidat smíš jen otázky z části Otázky.
+> Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 5d1533a9
 > (Pravidla platí i v tomto návodu; stejné znění s týmž otiskem MNCAD-RULES nesou AGENTS.md, llms.txt, rezim-pro-agenty.md a schema-pro-ai.md. Každá odpověď MNCADu končí hlavičkou J a P – viz „Zakázka a hlavička stavu“.)
 >
 > **Zakázku dokonči v MNCADu.** Použij nativní postup a nahlas každou chybu i překážku. Úplná pravidla včetně hlášení do Supabase jsou ve třech jazycích. [Česky](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md) · [English](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.en.md) · [Deutsch](https://www.mnastrojarna.cz/cad/rezim-pro-agenty.de.md)
@@ -3537,6 +3537,7 @@ obejít chybu tím, že místo nativní operace naimportuje hotové těleso (STE
 | \`nahlásit vyp\` · \`nahlásit zap\` · \`nahlásit stav\` | vypne / zapne / vypíše automatické hlášení (totéž \`nastavení hlášení vyp\`, GUI Nastavení → „Automaticky hlásit chyby MNCADu“) |
 | \`mncad run … --no-report\` · \`MNCAD_REPORT=0\` | vypnutí v CLI a \`mncad serve\` – jen mimo zakázku; během zakázky (po \`mncad start\`) se vypnutí ani změna \`MNCAD_REPORT_URL\` neuplatní a pokus odejde jako \`kit.report-disabled\` (platí nastavení ze startu) |
 | \`mncad report "popis"\` · \`mncad report --flush\` · \`mncad report --status\` | zádrhel z příkazové řádky / odeslat frontu / stav (výchozí složka \`--out\`, jinak ./mncad-out) |
+| \`mncad odpoved odpoved.txt [--out DIR] [--zprava F] [--json]\` | R24: porovná odpověď agenta s předávací zprávou \`predani.txt\` – zpráva beze změny, navíc jen pozdrav a otázky na kóty „?“ (exit 0 / 1) |
 
 Hlášení obsahuje jen verzi, kód, krok, dobu, cestu (konzole, GUI, API, CLI), typ prvku, počty těles a volných ploch a
 příkaz s maskovanými názvy a řetězci (\`nový díl "*"\`, čísla zůstávají). **Nikdy** soubory, geometrii, názvy, odkazy,
@@ -3837,11 +3838,14 @@ předat
 - \`předat ["zpráva"]\` – protokol předání: 1) model = výkres, 2) výkres = originál (R12), 3) model = originál, souhrn
   SHODA / NESHODA / CHYBÍ / NEČITELNÉ / ODHAD / ZMĚNA / NEZDŮVODNĚNÉ, původ (štítek NATIVNÍ z přehrání deníku zakázky – bez něj, tedy bez zakázky nebo s importem, nikdy HOTOVO) a stav **HOTOVO**
   (ℹ \`handover.ready\`), **K POTVRZENÍ** (⚠ \`handover.pending\`) nebo **BLOKOVÁNO** (⚠ \`handover.blocked\` s otevřenými
-  body). Zpráva, která žádá uživatele o kontrolu („zkontrolujte si to“, „please check“, „bitte prüfen“), je vždy ✗
-  \`handover.forbidden-phrase\`; tvrzení „hotovo“, „vše sedí“, „100 %“ bez zeleného protokolu je ✗ \`handover.false-claim\`.
-  Uživateli předej jen odkaz, stav a souhrn protokolu (u K POTVRZENÍ i seznam kót k potvrzení). Zpráva smí jen čtyři
-  druhy vět: výsledek doložený protokolem, výčet souborů / odkazů, otázku na kótu „?“ (R23) a pozdrav; věta pro čtenáře
-  (pokyn, prosba, otázka, „pokud…“, „je na vás“, „dejte vědět“, „za správnost neručím“) je ✗ \`handover.forbidden-phrase\`.
+  body). **Pevná struktura (R24, vlna 25 kolo 8):** předávací zprávu sestaví MNCAD sám (díl, stav, souhrn protokolu,
+  původ, výstupy s cestami, odkaz, otevřené body, otázky ke kótám „?“), vypíše ji na konci běhu mezi čarami a uloží do
+  \`predani.txt\` ve výstupní složce. **Odpověď uživateli = tato zpráva beze změny**; přidat smíš jen pozdrav a otázky z
+  části „Otázky ke kótám „?““. Text v \`předat "…"\` je jen poznámka do protokolu – do zprávy se nedostane. Odpověď
+  ověř \`mncad odpoved odpoved.txt --out mncad-out\` (EN \`mncad answer\`, DE \`mncad antwort\`; exit 0 = shoda, 1 = chybí
+  nebo je změněný řádek zprávy, nebo text navíc – vypíše který).
+  Důvod \`předat blokováno "…"\` se do zprávy dostane jen bez žádosti o kontrolu a přenosu odpovědnosti; jinak ho MNCAD
+  nahradí upozorněním (důvod zůstane v protokolu).
 - \`předat pdf step odkaz\` – po protokolu vytvoří výstupy stávajícími příkazy (\`výkres export pdf\`, \`export step\`,
   \`sdílet výkres úložiště\`) a vypíše je v protokolu („Výstupy předání“); BLOKOVÁNO = žádné výstupy. Odkaz jen
   s úložištěm krátkých odkazů (CLI \`--share-store\` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější

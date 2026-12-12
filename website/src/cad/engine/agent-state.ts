@@ -154,7 +154,7 @@ function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
   if (r.counts.warnings > 0) return tr("⚠ je otevřený bod: oprav ho v MNCADu nebo nahlas; výsledek nevydávej za hotový");
   if (v.solid === "unchecked") return tr("platnost tělesa neověřena: kontrola přesně; do té doby NEOVĚŘENO");
   if (v.link === "unverified") return tr("odkaz neověřen: odkaz ověřit – teprve pak ho předej");
-  if (v.export !== "none" || v.link === "verified") return tr("R24: předávej protokol MNCADu (odkaz, stav, souhrn, otevřené body) – žádné „zkontrolujte si to“");
+  if (v.export !== "none" || v.link === "verified") return tr("R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny, navíc jen otázky z části Otázky");
   return tr("před exportem a předáním: výsledek předává protokol MNCADu – tvrď jen to, co protokol dokládá (R24)");
 }
 

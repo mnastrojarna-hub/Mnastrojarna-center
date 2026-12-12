@@ -1,6 +1,6 @@
 # Striktní režim pro agenty MNCAD
 
-> **Krátce:** PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
+> **Krátce:** PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: odpověď uživateli = zpráva MNCADu z `předat` (predani.txt) beze změny; přidat smíš jen otázky z části Otázky.
 
 
 ## 1. Zakázka zůstává v MNCADu
@@ -40,7 +40,7 @@ Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživat
 
 ## 7. R24 – ověřuje MNCAD, ne uživatel
 
-Výsledek předává **protokol MNCADu z příkazu `předat`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů. Zpráva v `předat "…"` smí obsahovat jen výsledek doložený protokolem, výčet souborů a odkazů, otázku na kótu „?“ (R23) a pozdrav; každá věta pro čtenáře (pokyn, prosba, otázka, „pokud…“, „je na vás“, „dejte vědět“) je ✗ `handover.forbidden-phrase`.
+Výsledek předává **protokol MNCADu z příkazu `předat`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů. **Pevná struktura (R24):** předávací zprávu sestaví MNCAD sám – díl, stav, souhrn protokolu, původ, výstupy s cestami, odkaz, otevřené body a otázky ke kótám „?“ – vypíše ji na konci běhu a uloží do `predani.txt` ve výstupní složce. **Tvoje odpověď uživateli = tato zpráva beze změny**; přidat smíš jen pozdrav a otázky z části „Otázky ke kótám „?““. Text v `předat "…"` je jen poznámka do protokolu, do zprávy se nedostane. Odpověď ověř: `mncad odpoved odpoved.txt --out <složka>` (exit 0 = shoda, 1 = změněný řádek nebo text navíc).
 
 ## 8. Začátek zakázky
 
@@ -97,4 +97,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu).
 
-MNCAD-RULES ad7ed2fa
+MNCAD-RULES 5d1533a9

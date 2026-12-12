@@ -1,0 +1,16 @@
+MNCAD – handover message
+Part: Deska · job Z20261212-218a · revision r·9738f8
+State: TO BE CONFIRMED
+Handover protocol: MATCH 5 · MISMATCH 0 · MISSING 1 · ILLEGIBLE 0 · ESTIMATE 0 · CHANGE 0 · UNJUSTIFIED 0
+Origin: NATIVE – job journal replayed in a clean session
+Outputs:
+  STEP – mncad-out/Deska.step
+  MNCAD – mncad-out/Deska.mncad
+  PDF drawing – mncad-out/Deska drawing.pdf
+Link: none
+Open items (1):
+  1) TO BE CONFIRMED (R23): 1 dimensions with “?” (estimate / supplied by customer) – the drawing is not DONE until the customer confirms them: 50?
+Questions about “?” dimensions (1):
+  1) dimension a5 “50?” – what is the correct value?
+J job=Z20261212-218a verified=0 open=1 missing=1 cmd=ok solid=valid origin=native export=ok link=none rev=r·9738f8
+Message compiled by MNCAD from the handover protocol (mncad-out/predani.txt).

@@ -60,7 +60,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
 
   // ── R24: zakázaná fráze, stav K POTVRZENÍ ──
   log = await run('předat "Hotovo, zkontrolujte si to"');
-  ok(/handover\.forbidden-phrase|předat odmítnuto/.test(log), 'předat se žádostí o kontrolu = ✗');
+  // vlna 25 kolo 8 (r24s, pevná struktura): volný text předání je jen poznámka – do zprávy MNCADu se nedostane, ✗ nevzniká
+  ok(!/handover\.forbidden-phrase/.test(log) && /jen poznámka/.test(log) && /PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav K POTVRZENÍ/.test(log), 'předat se žádostí o kontrolu: jen poznámka, stav K POTVRZENÍ z protokolu');
   log = await run('předat');
   fs.writeFileSync(S + 'w25-r23-handover.txt', log);
   ok(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\S+ – stav K POTVRZENÍ/.test(log), 'předat: stav K POTVRZENÍ');

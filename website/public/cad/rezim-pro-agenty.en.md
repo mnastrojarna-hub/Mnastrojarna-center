@@ -1,6 +1,6 @@
 # Strict mode for MNCAD agents
 
-> **In short:** MNCAD RULES: 1) What you start in MNCAD you finish in MNCAD – never another CAD, Python, external kernel, drawing generator, external QR or hand-written files. 2) When MNCAD fails: save the last valid revision, mark BLOCKED, report it (mncad report) and continue only in MNCAD. 3) Report every bug and obstacle, anonymised. 4) R23: missing dimension → ask or mark it “?”, never a hidden guess. 5) R24: MNCAD verifies with its protocol; never write “please check it” or claim anything the protocol does not prove.
+> **In short:** MNCAD RULES: 1) What you start in MNCAD you finish in MNCAD – never another CAD, Python, external kernel, drawing generator, external QR or hand-written files. 2) When MNCAD fails: save the last valid revision, mark BLOCKED, report it (mncad report) and continue only in MNCAD. 3) Report every bug and obstacle, anonymised. 4) R23: missing dimension → ask or mark it “?”, never a hidden guess. 5) R24: your answer to the user = the MNCAD message from `předat` (predani.txt) unchanged; you may only add questions from its Questions part.
 
 
 ## 1. The job stays in MNCAD
@@ -40,7 +40,7 @@ When the original lacks a dimension the geometry needs, **ask the user**: (a) es
 
 ## 7. R24 – MNCAD verifies, not the user
 
-The result is delivered by the **MNCAD protocol from the `předat` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points. A message in `předat "…"` may contain only a result backed by the protocol, a list of files and links, a question about a “?” dimension (R23) and a greeting; any sentence addressed to the reader (instruction, request, question, “if…”, “up to you”, “let me know”) is ✗ `handover.forbidden-phrase`.
+The result is delivered by the **MNCAD protocol from the `předat` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points. **Fixed structure (R24):** MNCAD compiles the handover message itself – part, state, protocol summary, origin, outputs with paths, link, open points and questions on “?” dimensions – prints it at the end of the run and saves it to `predani.txt` in the output folder. **Your answer to the user = this message unchanged**; you may only add a greeting and questions from its part “Questions on “?” dimensions”. Text in `předat "…"` is only a note in the protocol and never enters the message. Check your answer: `mncad answer answer.txt --out <folder>` (exit 0 = match, 1 = changed line or extra text).
 
 ## 8. Starting a job
 
@@ -97,4 +97,4 @@ Result: the handover line `state=hotovo … origin=native`, the header `J … ve
 
 Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document).
 
-MNCAD-RULES ad7ed2fa
+MNCAD-RULES 5d1533a9
