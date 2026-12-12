@@ -45,6 +45,9 @@ describe("A21 bod 4: parser zadání", () => {
       [6, 2, 30, null, 10],
     ]);
     const d = briefFacts(["Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20"]);
+    // stejné zadání zapsané znovu je tentýž požadavek (ne 2 díry, ne 2 obálky)
+    const twice = briefFacts(["Deska 80 × 50 × 10, díra Ø8 skrz v 20; 20", "Deska 80 ×  50 × 10, díra Ø8 skrz v 20; 20 "]);
+    expect([twice.holes.length, twice.tuples.length]).toEqual([d.holes.length, d.tuples.length]);
     expect(d.holes[0]).toMatchObject({ d: 8, n: 1, pos: [[20, 20]] });
   });
 });

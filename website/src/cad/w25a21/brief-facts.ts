@@ -219,7 +219,9 @@ export function briefFacts(texts: readonly string[]): BriefFacts {
   const holes: BriefHole[] = [];
   const kinds = new Set<BriefKind>();
   let totalHeight: number | undefined;
-  for (const t of texts) {
+  // stejné zadání zapsané znovu (opakovaný běh téže zakázky) je tentýž požadavek, ne další díra / další obálka
+  const uniq = [...new Map(texts.map((t) => [t.replace(/\s+/g, " ").trim(), t])).values()];
+  for (const t of uniq) {
     const r = briefTokens(t);
     toks.push(...r.toks);
     tuples.push(...r.tuples);
