@@ -380,6 +380,8 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
     ...(open.length ? [tr("Otevřené body ({0}):", open.length), ...open.slice(0, 12).map((x, i) => `  ${i + 1}) ${x}`)] : []),
     ...(outs?.lines ?? []),
     ...qr.lines(),
+    // vlna 25 kolo 7 (qr): výchozí údaje razítka z Nastavení firmy, které nikdo nepotvrdil (w25g/title-defaults.ts)
+    ...(await import("../../w25g/title-defaults")).sheetDefaultsLines(doc),
     state === "hotovo"
       ? tr("Předej jen: odkaz, stav HOTOVO a tento souhrn – nic nepřidávej.")
       : state === "k-potvrzeni"

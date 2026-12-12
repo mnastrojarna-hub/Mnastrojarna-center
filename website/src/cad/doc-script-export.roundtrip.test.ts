@@ -53,6 +53,9 @@ function sheetCanon(d: CadDoc, i = 0): Rec {
   // razítko původu (vlna 23 – agent × člověk) není obsah listu; skript ho nenese, textová cesta ho dá znovu
   delete m.by;
   delete m.noteBy;
+  // značka „výchozí z Nastavení firmy – k potvrzení“ (vlna 25 kolo 7, qr) je původ hodnoty jako `by`: skript zapisuje razítko
+  // výslovně (přehrání nezávislé na Nastavení čtenáře), po přečtení je tedy hodnota potvrzená
+  delete m.prefDefaults;
   if (Array.isArray(m.revisions)) m.revisions = (m.revisions as Rec[]).map(({ by: _b, ...r }) => (void _b, r));
   const logo = m.logo as Rec | undefined;
   if (logo) m.logo = { w: logo.w, h: logo.h, name: logo.name, trace: logo.trace };

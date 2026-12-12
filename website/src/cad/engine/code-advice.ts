@@ -77,6 +77,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "out.replaced": A(INFO, "out"),
   "out.superseded": A(INFO, "out"),
   "out.job-interim": A(INFO, "out"),
+  "out.handover-blocked": A(INFO, "out"),
   "session.kept": A("STOP nezměnil relaci: oprav řádek se ✗/⚠ a spusť běh znovu s --resume téže relace – nic se nedělá dvakrát", "run"),
   "session.not-saved": A("STOP v prvním běhu: relace nevznikla – oprav řádek a spusť celý skript znovu (bez --resume)", "run"),
   "out.empty": A("dokument je prázdný: nejdřív vymodeluj těleso (kvádr, vysunout …), pak export", "out"),

@@ -291,6 +291,12 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     p = { ...p, formats: im.formats };
     rb.code("out.job-interim", { doc: mainItem!.doc.name });
   }
+  // vlna 25 kolo 7 (qr): předání BLOKOVÁNO = žádné STEP / PDF ze závěru běhu, jen .mncad (w25g/blocked-outputs.ts)
+  const bo = (await import("../w25g/blocked-outputs")).blockedFormats(mainItem && docHasContent(mainItem.doc) ? mainItem.doc : null, p.formats, rb.entries);
+  if (bo.blocked) {
+    p = { ...p, formats: bo.formats };
+    rb.code("out.handover-blocked", { doc: mainItem!.doc.name });
+  }
   const wanted = p.allDocs ? items : mainItem ? [mainItem] : [];
   const targets = wanted.filter((x) => docHasContent(x.doc));
   const targetIds = new Set(targets.map((x) => x.id));

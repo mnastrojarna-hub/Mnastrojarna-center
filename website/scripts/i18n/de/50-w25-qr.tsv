@@ -1,0 +1,24 @@
+# vlna 25 kolo 7, stopa qr – QR na listu v předat (N1), místní úložiště router.php, BLOKOVÁNO bez výstupů, kontrola skriptu, drobnosti
+ · místní server: spusť ho se směrovačem úložiště – php -S {0} -t <web> <web>/cad/share/router.php (obslouží stránku /s)	 · lokaler Server: mit dem Speicher-Router starten – php -S {0} -t <web> <web>/cad/share/router.php (liefert die Seite /s)
+ (výchozí z Nastavení firmy – k potvrzení)	 (Standard aus den Firmeneinstellungen – zu bestätigen)
+* = vlastní kóta uživatele	* = eigenes Maß des Benutzers
++ = doplnil výkres dokótovat (ne uživatel)	+ = von zeichnung maße ergänzen hinzugefügt (nicht vom Benutzer)
+⚠ = neleží na geometrii pohledu – viz hlášení níže	⚠ = liegt nicht auf der Ansichtsgeometrie – siehe Meldung unten
+⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže	⚠ = passt nach einer Modelländerung nicht mehr zur Geometrie – siehe Meldung unten
+kontrola skriptu: soubor přečten zpět – {0} řádků, {1} příkazů, bez chyb rozboru	Skriptprüfung: Datei zurückgelesen – {0} Zeilen, {1} Befehle, ohne Analysefehler
+kontrola skriptu: soubor přečtený zpět nejde rozebrat – {0}	Skriptprüfung: die zurückgelesene Datei lässt sich nicht analysieren – {0}
+List „{0}“	Blatt „{0}“
+nečitelný	unlesbar
+odkaz nese jiný dokument „{0}“, ne „{1}“	der Link enthält ein anderes Dokument „{0}“, nicht „{1}“
+odkaz se jako příjemce neotevře ({0})	der Link öffnet sich als Empfänger nicht ({0})
+odkaz ukazuje starší stav dokumentu	der Link zeigt einen älteren Stand des Dokuments
+QR na listu „{0}“ nejde přečíst (dekódovat) – nelze ověřit, kam vede; výkres qr smazat a výkres qr znovu	der QR auf Blatt „{0}“ lässt sich nicht lesen (dekodieren) – das Ziel ist nicht prüfbar; zeichnung qr löschen und zeichnung qr erneut
+QR na listu „{0}“ vede na {1}, údaj listu uvádí {2} – QR neodpovídá; výkres qr znovu	der QR auf Blatt „{0}“ führt zu {1}, die Blattangabe nennt {2} – der QR passt nicht; zeichnung qr erneut
+QR na listu „{0}“ vede na {1}: {2} – nepředávat; předat odkaz (QR se převede na ověřený odkaz předání), nebo výkres qr smazat	der QR auf Blatt „{0}“ führt zu {1}: {2} – nicht übergeben; übergeben link (der QR wird auf den geprüften Übergabelink umgestellt) oder zeichnung qr löschen
+QR na listu „{0}“: dekódováno {1} – ověřeno jako příjemce	QR auf Blatt „{0}“: dekodiert {1} – als Empfänger geprüft
+QR na listu „{0}“: NEOVĚŘEN – {1}	QR auf Blatt „{0}“: NICHT GEPRÜFT – {1}
+Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): {0} – potvrďte nebo změňte výslovně ({1})	Schriftfeld – Standardwerte aus den Firmeneinstellungen – zu bestätigen (die Vorgabe nennt sie nicht): {0} – ausdrücklich bestätigen oder ändern ({1})
+#!dynamic – texty kódů handover.qr-mismatch / out.handover-blocked (engine/codes.ts, tr(def.key)) a rada ke kódu (engine/code-advice.ts, tr(rada))
+QR na listu neodpovídá ověřenému odkazu zakázky – předání BLOKOVÁNO: {0}	der QR auf dem Blatt passt nicht zum geprüften Link des Auftrags – Übergabe BLOCKIERT: {0}
+předání BLOKOVÁNO – ze závěru běhu zapsán jen .mncad a relace (poslední platná revize); STEP ani PDF se nevydávají, dokud předat nedá HOTOVO / K POTVRZENÍ	Übergabe BLOCKIERT – am Laufende nur .mncad und Sitzung geschrieben (letzte gültige Revision); STEP und PDF werden nicht ausgegeben, bis übergeben FERTIG / ZU BESTÄTIGEN ergibt
+QR na listu musí vést na ověřený odkaz předání téhož dokumentu: předat odkaz (sdílí, ověří jako příjemce a QR převede), nebo výkres qr smazat; cizí ani neověřený odkaz na list nepatří	der QR auf dem Blatt muss zum geprüften Übergabelink desselben Dokuments führen: übergeben link (teilt, prüft als Empfänger und stellt den QR um) oder zeichnung qr löschen; ein fremder oder ungeprüfter Link gehört nicht aufs Blatt

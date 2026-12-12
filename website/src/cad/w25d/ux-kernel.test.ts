@@ -76,7 +76,7 @@ describe("stopa ux kolo 4 – jádro", async () => {
     ]);
     expect(t).toMatch(/kóty s novou hodnotou 1: a3 Ø30 skrz → Ø32 skrz/);
     expect(t).not.toMatch(/žádná nová hodnota/);
-    expect(t).toMatch(/a3 Ø32 skrz – ZÁMĚRNÁ ZMĚNA 30 → 32 \(zákazník zvětšil díru, uživatel \[H7\]\)/);
+    expect(t).toMatch(/a3 Ø32 skrz – ZÁMĚRNÁ ZMĚNA 30 → 32 \(Ø30→Ø32 H7, zákazník zvětšil díru, uživatel\)/); // kolo 7 (qr): poznámka doslova
   }, 300_000);
 
   it("T04 (R9c × R23): H7 bez ⌖ = rada, jak toleranci zadat nebo označit „?“; poloha „?“ = jen ℹ K POTVRZENÍ", async () => {

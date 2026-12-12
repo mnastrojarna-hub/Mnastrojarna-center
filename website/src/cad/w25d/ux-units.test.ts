@@ -97,8 +97,8 @@ describe("výkres qr – roh listu (T03)", () => {
 
 describe("kóta … změna (T05)", () => {
   it("hodnoty se značkou a uložením, jak stojí na výkresu; uložení zůstane v poznámce", () => {
-    expect(parseDimSourceLine('kóta a6 změna "Ø40→Ø42 H7, zákazník zvětšil díru, uživatel"')).toEqual({ op: "set", ann: "a6", src: "change", note: "zákazník zvětšil díru, uživatel [H7]", from: 40, to: 42 });
-    expect(parseDimSourceLine('kóta a6 změna "40→42, zákazník, uživatel"')).toMatchObject({ from: 40, to: 42, note: "zákazník, uživatel" });
+    expect(parseDimSourceLine('kóta a6 změna "Ø40→Ø42 H7, zákazník zvětšil díru, uživatel"')).toEqual({ op: "set", ann: "a6", src: "change", note: "Ø40→Ø42 H7, zákazník zvětšil díru, uživatel", from: 40, to: 42 }); // kolo 7 (qr): poznámka doslova
+    expect(parseDimSourceLine('kóta a6 změna "40→42, zákazník, uživatel"')).toMatchObject({ from: 40, to: 42, note: "40→42, zákazník, uživatel" }); // kolo 7 (qr): doslova
     expect(parseDimSourceLine('kóta a2 změna "R5 -> R6, oprava, uživatel"')).toMatchObject({ from: 5, to: 6 });
     expect(() => parseDimSourceLine('kóta a6 změna "Ø40 na Ø42"')).toThrow(/Ø40→Ø42 H7, zákazník zvětšil díru, uživatel/);
   });

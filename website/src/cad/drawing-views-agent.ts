@@ -4,6 +4,7 @@
  * Každá změna se ověří přepočtem listu (pohled na listu / varování výkresu) a výsledek se vrátí do protokolu agenta.
  * Řádky stavu výkresu (`výkres stav`, `window.mncad.drawingStatus()`) pro tyto prvky dává `viewsStatusLines`.
  */
+import { fitLabel } from "./w25g/fit-label"; // vlna 25 kolo 7 (qr): „Ø6? H7 H7“
 import type { ViewsCmd } from "./agent-drawing-views";
 import { annotationGeometry, scaleLabel, viewExtent, zoneOf, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type RevisionItem } from "./drawing";
 import { describeFit, fitRows, type FitShow } from "./drawing-fits";
@@ -289,7 +290,7 @@ export function viewsStatusLines(res: DrawingResult, o: Partial<DrawingOptions>,
     }).join(" · ")));
   const fits = fitRows(annotationGeometry(res, anns).fits);
   if (fits.length || o.fitTable || o.fitShow)
-    L.push(tr("Uložení ISO 286 (zobrazení {0}, tabulka {1}): {2}", showName(o.fitShow ?? "dev"), o.fitTable ? tr("ano") : tr("ne"), fits.map((r) => `${r.label} ${r.code} ${r.upper}/${r.lower} (${r.min}…${r.max})`).join(" · ") || "—"));
+    L.push(tr("Uložení ISO 286 (zobrazení {0}, tabulka {1}): {2}", showName(o.fitShow ?? "dev"), o.fitTable ? tr("ano") : tr("ne"), fits.map((r) => `${fitLabel(r.label, r.code)} ${r.upper}/${r.lower} (${r.min}…${r.max})`).join(" · ") || "—"));
   const gen = genEditText(o.genEdit);
   if (gen) L.push(tr("Vygenerované kóty a pozice upravené: {0} – výkres vygenerované obnovit", gen));
   const marks = anns.filter((a) => a.rev);

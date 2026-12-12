@@ -1,0 +1,24 @@
+# vlna 25 kolo 7, stopa qr – QR na listu v předat (N1), místní úložiště router.php, BLOKOVÁNO bez výstupů, kontrola skriptu, drobnosti
+ · místní server: spusť ho se směrovačem úložiště – php -S {0} -t <web> <web>/cad/share/router.php (obslouží stránku /s)	 · local server: start it with the store router – php -S {0} -t <web> <web>/cad/share/router.php (serves the /s page)
+ (výchozí z Nastavení firmy – k potvrzení)	 (company settings default – to be confirmed)
+* = vlastní kóta uživatele	* = user's own dimension
++ = doplnil výkres dokótovat (ne uživatel)	+ = added by drawing complete dimensions (not the user)
+⚠ = neleží na geometrii pohledu – viz hlášení níže	⚠ = does not lie on the view geometry – see the message below
+⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže	⚠ = no longer matches the geometry after a model change – see the message below
+kontrola skriptu: soubor přečten zpět – {0} řádků, {1} příkazů, bez chyb rozboru	script check: file read back – {0} lines, {1} commands, no parse errors
+kontrola skriptu: soubor přečtený zpět nejde rozebrat – {0}	script check: the file read back cannot be parsed – {0}
+List „{0}“	Sheet “{0}”
+nečitelný	unreadable
+odkaz nese jiný dokument „{0}“, ne „{1}“	the link carries another document “{0}”, not “{1}”
+odkaz se jako příjemce neotevře ({0})	the link does not open as a recipient ({0})
+odkaz ukazuje starší stav dokumentu	the link shows an older state of the document
+QR na listu „{0}“ nejde přečíst (dekódovat) – nelze ověřit, kam vede; výkres qr smazat a výkres qr znovu	the QR on sheet “{0}” cannot be read (decoded) – where it leads cannot be verified; drawing qr delete and drawing qr again
+QR na listu „{0}“ vede na {1}, údaj listu uvádí {2} – QR neodpovídá; výkres qr znovu	the QR on sheet “{0}” leads to {1}, the sheet data says {2} – the QR does not match; drawing qr again
+QR na listu „{0}“ vede na {1}: {2} – nepředávat; předat odkaz (QR se převede na ověřený odkaz předání), nebo výkres qr smazat	the QR on sheet “{0}” leads to {1}: {2} – do not hand over; deliver link (the QR is switched to the verified delivery link), or drawing qr delete
+QR na listu „{0}“: dekódováno {1} – ověřeno jako příjemce	QR on sheet “{0}”: decoded {1} – verified as a recipient
+QR na listu „{0}“: NEOVĚŘEN – {1}	QR on sheet “{0}”: NOT VERIFIED – {1}
+Razítko – výchozí údaje z Nastavení firmy – k potvrzení (zadání je neuvádí): {0} – potvrďte nebo změňte výslovně ({1})	Title block – company settings defaults – to be confirmed (the brief does not state them): {0} – confirm or change explicitly ({1})
+#!dynamic – texty kódů handover.qr-mismatch / out.handover-blocked (engine/codes.ts, tr(def.key)) a rada ke kódu (engine/code-advice.ts, tr(rada))
+QR na listu neodpovídá ověřenému odkazu zakázky – předání BLOKOVÁNO: {0}	the QR on the sheet does not match the job's verified link – delivery BLOCKED: {0}
+předání BLOKOVÁNO – ze závěru běhu zapsán jen .mncad a relace (poslední platná revize); STEP ani PDF se nevydávají, dokud předat nedá HOTOVO / K POTVRZENÍ	delivery BLOCKED – the end of the run wrote only .mncad and the session (last valid revision); no STEP or PDF is issued until deliver gives DONE / TO CONFIRM
+QR na listu musí vést na ověřený odkaz předání téhož dokumentu: předat odkaz (sdílí, ověří jako příjemce a QR převede), nebo výkres qr smazat; cizí ani neověřený odkaz na list nepatří	the QR on the sheet must lead to the verified delivery link of the same document: deliver link (shares, verifies as a recipient and switches the QR), or drawing qr delete; a foreign or unverified link does not belong on the sheet
