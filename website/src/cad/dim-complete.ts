@@ -32,6 +32,7 @@ import { angFactOf, angLabel, angMatch, angNoViewWhy, angNominal, angSuggest, an
 import type { PartGeom } from "./drawing-dims-geom";
 import { circularRings, ringMatch, ringSuggest, type RingProfile } from "./dim-pattern";
 import { visibleBoxSpan } from "./dim-visible";
+import { labelHasAngle, pcdAngled } from "./w25a21/pcd-angle";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
 
 /* ───────────────────────── typy ───────────────────────── */
@@ -88,7 +89,15 @@ export type DimReq = {
    * poloha výchozí díry kruhového pole na ose `axis`, když díra leží na přímce středem pole rovnoběžné s touto osou:
    * souřadnici dává roztečná kružnice Ø `d` se středem `center` (osa pole ∥ `dir`) spolu s polohou středu na téže ose
    */
-  pcd?: { center: Vec3; d: number; dir: Vec3 };
+  pcd?: {
+    center: Vec3;
+    d: number;
+    dir: Vec3;
+    /** vlna 25 kolo 5 (A15): natočená výchozí díra pole – úhel od osy v rozteči pole (w25a21/pcd-angle.ts) */
+    ang?: number;
+    /** vlna 25 kolo 5 (A15): střed pole leží na ose obrysu dílu – určuje ho obrys */
+    partAxis?: boolean;
+  };
   /**
    * poloha díry: osa díry (osa modelu `ka`), poloměr a rozsah osy v dílu – kóta polohy platí jen, když její pomocná čára vede
    * na osu díry (bod kóty na kružnici / středu díry, nebo na čáře osy v pohledu z boku), ne libovolná kóta se shodnou
@@ -629,14 +638,16 @@ function instances(doc: CadDoc, f: Feature, seeds: Vec3[]): Vec3[] {
 }
 
 /** kruhové pole, které opakuje díru `f` kolem osy rovnoběžné s osou díry (osa modelu `k`), nebo null */
-function circularOf(doc: CadDoc, f: Feature, k: 0 | 1 | 2): { center: Vec3; dir: Vec3 } | null {
+function circularOf(doc: CadDoc, f: Feature, k: 0 | 1 | 2): { center: Vec3; dir: Vec3; step?: number } | null {
   for (const g of doc.features) {
     if (g.suppressed || g.type !== "pattern" || g.kind !== "circular") continue;
     const ids = g.featureIds?.length ? g.featureIds : [g.featureId];
     if (!ids.includes(f.id)) continue;
     const dir = AXV[g.axis] ?? [0, 0, 1];
     if (Math.abs(dir[k]) < 0.999) return null;
-    return { center: [...g.center] as Vec3, dir };
+    // vlna 25 kolo 5 (A15): rozteč pole po celém obvodu – úhel natočené výchozí díry se kótuje v rozteči (w25a21/pcd-angle.ts)
+    const full = !g.angle || Math.abs(g.angle) >= 360 - 1e-6;
+    return { center: [...g.center] as Vec3, dir, ...(full && g.count >= 2 && !g.symmetric ? { step: 360 / g.count } : {}) };
   }
   return null;
 }
@@ -645,10 +656,10 @@ function circularOf(doc: CadDoc, f: Feature, k: 0 | 1 | 2): { center: Vec3; dir:
  * přímce středem pole rovnoběžné s osou `k` (druhá souřadnice v rovině = souřadnice středu) – pak je souřadnice díry
  * střed ± poloměr roztečné kružnice. Díra jinde na kružnici (natočená) potřebuje i úhel → roztečná kružnice nestačí.
  */
-function pcdFor(ring: { center: Vec3; dir: Vec3 }, p: Vec3, k: 0 | 1 | 2, ka: 0 | 1 | 2): DimReq["pcd"] | null {
+function pcdFor(ring: { center: Vec3; dir: Vec3; step?: number; partAxis?: boolean }, p: Vec3, k: 0 | 1 | 2, ka: 0 | 1 | 2): DimReq["pcd"] | null {
   const o = ([0, 1, 2] as const).find((j) => j !== k && j !== ka)!;
   const r = Math.abs(p[k] - ring.center[k]);
-  if (r < 1e-6 || !eq(p[o], ring.center[o])) return null;
+  if (r < 1e-6 || !eq(p[o], ring.center[o])) return ring.step ? pcdAngled(ring, p, ka) : null;
   return { center: ring.center, d: 2 * r, dir: ring.dir };
 }
 
@@ -763,7 +774,9 @@ export function requirements(doc: CadDoc, bbox: [Vec3, Vec3] | null): { reqs: Di
             }
           });
         }
-        const ring = ax ? circularOf(doc, f, ax.k) : null;
+        const ring0 = ax ? circularOf(doc, f, ax.k) : null;
+        // vlna 25 kolo 5 (A15): pole kolem osy dílu (střed pole = střed obrysu v rovině pole) – střed určuje obrys dílu
+        const ring = ring0 && bbox ? { ...ring0, partAxis: ([0, 1, 2] as const).every((j) => j === ka || eq(ring0.center[j], (bbox[0][j] + bbox[1][j]) / 2)) } : ring0;
         seeds.forEach((p, si) => {
           for (const k of [0, 1, 2] as const) {
             if (k === ka) continue;
@@ -1213,9 +1226,20 @@ function onAxis(x: LinFact, o: number, q: DimReq): boolean {
 function pcdFact(q: DimReq, f: Facts): CircFact | null {
   const p = q.pcd!;
   const k = q.axis!;
-  const located = f.centers.some((x) => x.k === k && eq(x.c, p.center[k])) || f.lin.some((x) => x.k === k && !x.aux && (eq(x.c1, p.center[k]) || eq(x.c2, p.center[k])));
+  // vlna 25 kolo 5 (A15): natočené pole kolem osy dílu – střed pole určuje obrys dílu nebo soustředný průměr v témže pohledu
+  // (popis ve středu, nebo jeho odkaz končí na kružnici se středem ve středu pole)
+  const concentric =
+    p.ang !== undefined &&
+    (!!p.partAxis ||
+      f.circ.some((x) => {
+        if (x.kind !== "dia" || eq(x.value, p.d) || Math.abs(dot(x.cam.d, p.dir)) < 0.999) return false;
+        const c = projQ(x.cam, p.center);
+        const dist = Math.hypot(x.c[0] - c[0], x.c[1] - c[1]);
+        return dist < 0.05 || Math.abs(dist - x.value / 2) < 0.05;
+      }));
+  const located = concentric || f.centers.some((x) => x.k === k && eq(x.c, p.center[k])) || f.lin.some((x) => x.k === k && !x.aux && (eq(x.c1, p.center[k]) || eq(x.c2, p.center[k])));
   if (!located) return null;
-  return f.circ.find((x) => x.kind === "dia" && eq(x.value, p.d) && Math.abs(dot(x.cam.d, p.dir)) >= 0.999 && near2(x.c, projQ(x.cam, p.center), 0.05)) ?? null;
+  return f.circ.find((x) => x.kind === "dia" && eq(x.value, p.d) && Math.abs(dot(x.cam.d, p.dir)) >= 0.999 && near2(x.c, projQ(x.cam, p.center), 0.05) && (p.ang === undefined || labelHasAngle(x.label, p.ang))) ?? null;
 }
 
 /* ───────────────────────── tolerance ───────────────────────── */

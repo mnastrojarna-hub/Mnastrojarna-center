@@ -315,6 +315,7 @@ export const CODES = [
   { code: "handover.pending", level: "warn", key: "předání K POTVRZENÍ (R23): {0} – výkres nikdy HOTOVO, dokud kóty s „?“ nepotvrdí zákazník" },
   { code: "handover.unsourced", level: "warn", key: "předání K POTVRZENÍ (A21): {0} – rozměr bez zdroje / doplněný agentem potvrdí uživatel (zadání \"…\" do deníku zakázky), nikdy HOTOVO" },
   { code: "handover.blocked", level: "warn", key: "předání BLOKOVÁNO – otevřené body ({0}): {1}" },
+  { code: "handover.brief-mismatch", level: "error", key: "NESHODA se zadáním (A21): {0} – výslovně zadaný rozměr má model jinak, předání BLOKOVÁNO" },
   { code: "handover.ready", level: "note", key: "předání HOTOVO – protokol zelený: {0}" },
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – výstupní složka (w25hook2/handover-scan.ts)
   { code: "bypass.suspected", level: "warn", key: "BLOKOVÁNO – ve výstupní složce je {0} soubor(ů) CAD / výkresu bez záznamu MNCADu ({1}): vznikly mimo MNCAD (pravděpodobné obejití) – nahlášeno" },

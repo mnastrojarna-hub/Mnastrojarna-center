@@ -24,6 +24,9 @@
  * Čisté funkce bez jádra; volá je `engine/ops/handover.ts` (předat) a `zadání`.
  */
 import { tr } from "../i18n";
+import { briefFacts, briefNumbers } from "../w25a21/brief-facts";
+import { inSet, roleSet } from "../w25a21/brief-derive";
+import type { GeomFinding } from "../w25a21/brief-geom";
 
 export type BriefCmd = { op: "brief"; text: string };
 
@@ -50,10 +53,15 @@ export function briefOfLine(line: string): string | null {
   }
 }
 
-/** čísla textu (desetinná čárka i tečka; „11 523“ jsou dvě čísla – materiál ani norma nevadí, jen rozšíří základ) */
-export function numbersOf(text: string): number[] {
+/**
+ * čísla ZADÁNÍ (kolo 5, bod 4: souřadnice „(120,12)“ = dva body, „20; 20“ poloha, desetinná čárka v cs, rozsahy, ×, Ø, M, H7 –
+ * w25a21/brief-facts.ts); počty kusů („4×“, „16 otvorů“) nejsou rozměry
+ */
+export const numbersOf = (text: string): number[] => briefNumbers(text);
+
+/** čísla ŘÁDKU DENÍKU (syntaxe příkazů: mezera odděluje, čárka i tečka je desetinná; materiál ani norma nejsou rozměry) */
+export function lineNumbers(text: string): number[] {
   const out: number[] = [];
-  // označení normy a materiálu nejsou rozměry (ISO 2768-mK, ČSN 11 523, EN 10025, materiál: ocel 11 523)
   text = text.replace(/\b(?:ISO|ČSN|CSN|DIN|EN|W\.?\s?Nr\.?)\s*\d[\d\s.-]*/giu, " ").replace(/(?:materiál|material|werkstoff|ocel|steel|stahl)\b[^.;\n]*/giu, " ");
   const re = /(?<![\p{L}\d])-?\d+(?:[.,]\d+)?/gu;
   // Ø120, ⌀8, M8, R10 – značka před číslem je součást rozměru (odkazy F3 / P5 / a4 zůstanou mimo)
@@ -69,61 +77,44 @@ const DISCRETION = [/rozmery (dle|podle|na) (vlastniho )?uvazeni/, /rozmery voln
 /** zadání dovoluje rozměry dle uvážení agenta */
 export const briefAllowsDiscretion = (texts: readonly string[]): boolean => texts.some((t) => DISCRETION.some((re) => re.test(fold(t))));
 
-const near = (a: number, b: number) => Math.abs(a - b) <= 0.005 + 1e-4 * Math.max(1, Math.abs(b));
-
-/** množina hodnot odvoditelných ze základu (b, b/2, 2b, b1 ± b2, |b1 − b2|/2, úhly 90 / 180 / 360/n pro n ≤ 64) */
-export function derivedSet(base: readonly number[]): number[] {
-  const b = [...new Set(base.filter((x) => x > 0).map((x) => Math.round(x * 1e6) / 1e6))];
-  const out = new Set<number>([90, 180, 360]);
-  for (const x of b) {
-    out.add(x);
-    out.add(x / 2);
-    out.add(x * 2);
-    if (Number.isInteger(x) && x >= 2 && x <= 64) out.add(360 / x); // rozteč pole n kusů
-  }
-  for (let i = 0; i < b.length; i++)
-    for (let j = i + 1; j < b.length; j++) {
-      out.add(b[i] + b[j]);
-      if (b[i] !== b[j]) {
-        out.add(Math.abs(b[i] - b[j]));
-        out.add(Math.abs(b[i] - b[j]) / 2); // odsazení od kraje: (délka − rozteč) / 2
-      }
-    }
-  return [...out];
-}
-
-export const inBase = (v: number, set: readonly number[]): boolean => Math.abs(v) < 1e-9 || set.some((x) => near(Math.abs(v), x));
+/** hodnoty odvoditelné ze zadání podle ROLÍ čísel (kolo 5, bod 2 – w25a21/brief-derive.ts) + čísla předlohy / zapsané zdroje */
+export const derivedFrom = (briefs: readonly string[], extra: readonly number[] = []): number[] => roleSet(briefFacts(briefs).toks, extra);
+export const inBase = inSet;
 
 /** hlavy řádků deníku, které nejsou geometrií (výkres, předání, materiál, zakázka…) – jejich čísla se nepočítají */
 const MODEL_KINDS = new Set(["feature", "features", "entities", "edit", "select", "surf"]);
 
 /** rozměry, které agent napsal do geometrických příkazů deníku: řádek → čísla mimo uvozovky */
-export async function journalDims(lines: readonly string[]): Promise<{ line: string; values: number[] }[]> {
+export async function journalDims(lines: readonly string[], o: { /** díry kontroluje měření (zadání je) – řádky děr se nečtou */ skipHoles?: boolean } = {}): Promise<{ line: string; values: number[] }[]> {
   const { parseAgentText } = await import("../agent");
   const out: { line: string; values: number[] }[] = [];
   for (const raw of lines) {
     const line = raw.trim();
     if (!line || briefOfLine(line) !== null) continue;
-    let kinds: string[];
+    let ops: ReturnType<typeof parseAgentText>["ops"];
     try {
-      kinds = parseAgentText(line).ops.map((o) => o.k);
+      ops = parseAgentText(line).ops;
     } catch {
       continue;
     }
-    if (!kinds.some((k) => MODEL_KINDS.has(k))) continue;
+    if (!ops.some((op) => MODEL_KINDS.has(op.k))) continue;
+    const holeOnly = (op: (typeof ops)[number]) => (op.k === "feature" && op.feature.type === "hole") || (op.k === "features" && op.features.every((f) => f.type === "hole"));
+    if (o.skipHoles && ops.every(holeOnly)) continue;
     // názvy v uvozovkách a odkazy F3 / E2 / P5 nejsou rozměry
     // počty kusů pole (pole 4 …, pole kruhové 6 …, 2 rozteč 50) jsou počty, ne rozměry
     const plain = line
       .replace(/"[^"]*"|„[^“”]*[“”]/g, " ")
+      // směrové vektory (normála 1 0 0, osax 0 1 0, směr 0 0 1) nejsou rozměry
+      .replace(/\b(?:normála|normala|normal|osax|xaxis|xachse|směr|smer|dir|direction|richtung)\s+-?[\d.,]+\s+-?[\d.,]+\s+-?[\d.,]+/giu, " ")
       .replace(/^(\s*(?:pole|pattern|muster)(?:\s+[\p{L}]+)?\s+)\d+/iu, "$1 ")
       .replace(/(?<![\d.,])\d+(?=\s+(?:rozte|pitch|abstand))/giu, " ");
-    const values = numbersOf(plain).filter((v) => v > 0);
+    const values = lineNumbers(plain).filter((v) => v > 0);
     if (values.length) out.push({ line, values });
   }
   return out;
 }
 
-export type BriefFinding = { where: "model" | "drawing"; label: string; value: number };
+export type BriefFinding = { where: "model" | "drawing" | "geom" | "deriv"; label: string; value: number };
 export type BriefVerdict = {
   /** zakázka má zadání */
   brief: boolean;
@@ -131,52 +122,65 @@ export type BriefVerdict = {
   source: boolean;
   /** zadání dovoluje rozměry dle uvážení */
   discretion: boolean;
-  /** rozměry bez zdroje / doplněné agentem (bez opakování téže hodnoty) */
+  /** rozměry / prvky bez zdroje, doplněné agentem (bez opakování téže hodnoty) */
   added: BriefFinding[];
+  /** kolo 5 (bod 1): výslovně zadaný rozměr má model jinak – NESHODA, předání BLOKOVÁNO */
+  mismatch: string[];
   /** počet do K POTVRZENÍ (0 při „dle uvážení“; bez zadání i předlohy aspoň 1) */
   pending: number;
-  /** otevřené body předání – začínají „K POTVRZENÍ“, takže stav nikdy není HOTOVO, ale ani BLOKOVÁNO */
+  /** otevřené body předání – „K POTVRZENÍ (A21)…“ (nikdy HOTOVO) a „NESHODA (A21)…“ (BLOKOVÁNO) */
   open: string[];
 };
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
 
 /**
- * Verdikt A21 pro `předat`: `briefs` texty zadání z deníku, `sourceNums` čísla kót předlohy, `model` rozměry z deníku,
- * `drawing` kóty listu bez zapsaného zdroje a bez předlohy (label + hodnota).
+ * Verdikt A21 pro `předat`: `briefs` texty zadání z deníku, `sourceNums` čísla kót předlohy, `extra` hodnoty zapsaných a
+ * ověřených zdrojů kót (zadal uživatel, změna, odhad, ověřené odvození), `model` rozměry z deníku, `drawing` kóty listu (čtou se
+ * jen, když deník rozměry modelu nemá – jinak jsou kóty listu změřené z modelu a mají jeho zdroj), `geom` nálezy geometrie
+ * (w25a21/brief-geom.ts), `deriv` neověřená odvození kót.
  */
-export function briefVerdict(i: { briefs: readonly string[]; sourceNums: readonly number[]; /** hodnoty zapsaných zdrojů kót (odvozeno, změna…) */ extra?: readonly number[]; model: readonly { line: string; values: number[] }[]; drawing: readonly { label: string; value: number }[] }): BriefVerdict {
+export function briefVerdict(i: { briefs: readonly string[]; sourceNums: readonly number[]; extra?: readonly number[]; model: readonly { line: string; values: number[] }[]; drawing: readonly { label: string; value: number }[]; geom?: readonly GeomFinding[]; deriv?: readonly { label: string; value: number; why: string }[] }): BriefVerdict {
   const brief = i.briefs.length > 0;
   const source = i.sourceNums.length > 0;
   const discretion = briefAllowsDiscretion(i.briefs);
-  const set = derivedSet([...i.briefs.flatMap(numbersOf), ...i.sourceNums, ...(i.extra ?? [])]);
+  const set = derivedFrom(i.briefs, [...i.sourceNums, ...(i.extra ?? [])]);
   const added: BriefFinding[] = [];
   const seen = new Set<string>();
   const push = (f: BriefFinding) => {
-    const k = `${f.where}|${fmt(f.value)}`;
+    const k = f.where === "geom" || f.where === "deriv" ? `${f.where}|${f.label}` : `${f.where}|${fmt(f.value)}`;
     if (seen.has(k)) return;
     seen.add(k);
     added.push(f);
   };
+  for (const g of i.geom ?? []) if (g.kind === "added") push({ where: "geom", label: g.text, value: 0 });
+  for (const d of i.deriv ?? []) push({ where: "deriv", label: tr("{0}: odvození neodpovídá zadání – {1}", d.label, d.why), value: d.value });
   for (const m of i.model) for (const v of m.values) if (!inBase(v, set)) push({ where: "model", label: fmt(v), value: v });
-  for (const d of i.drawing) if (!inBase(d.value, set)) push({ where: "drawing", label: d.label, value: d.value });
+  if (!i.model.length) for (const d of i.drawing) if (!inBase(d.value, set)) push({ where: "drawing", label: d.label, value: d.value });
+  const mismatch = [...new Set((i.geom ?? []).filter((g) => g.kind === "mismatch").map((g) => g.text))];
   const open: string[] = [];
-  const list = (xs: BriefFinding[]) => xs.slice(0, 12).map((x) => (x.where === "drawing" ? x.label : tr("{0} (model)", x.label))).join(", ") + (xs.length > 12 ? tr(" a další {0}", xs.length - 12) : "");
+  const list = (xs: BriefFinding[]) => xs.slice(0, 12).map((x) => (x.where === "model" ? tr("{0} (model)", x.label) : x.label)).join(", ") + (xs.length > 12 ? tr(" a další {0}", xs.length - 12) : "");
   if (!brief && !source) {
     open.push(tr('K POTVRZENÍ (A21): zadání nezapsáno – MNCAD nemá s čím porovnat rozměry; zapiš zadání uživatele doslova: zadání "…" a předat znovu'));
-    return { brief, source, discretion, added, pending: Math.max(1, added.length), open };
+    return { brief, source, discretion, added, mismatch, pending: Math.max(1, added.length), open };
   }
+  if (mismatch.length) open.push(tr("NESHODA (A21): výslovně zadaný rozměr má model jinak: {0} – oprav model podle zadání (upravit prvek ve stromu), nebo zapiš záměrnou změnu (kóta aN změna \"…\")", mismatch.slice(0, 8).join("; ") + (mismatch.length > 8 ? tr(" a další {0}", mismatch.length - 8) : "")));
   if (added.length && !discretion) {
     open.push(source
       ? tr("K POTVRZENÍ (A21): rozměr bez zdroje (není v předloze ani v zadání): {0} – zeptej se uživatele (R23) nebo oprav model podle předlohy", list(added))
       : tr("K POTVRZENÍ (A21): doplněno agentem (není v zadání): {0} – zeptej se uživatele (R23), nebo ho zapiš do zadání, když ho uživatel zadal", list(added)));
   }
-  return { brief, source, discretion, added, pending: discretion ? 0 : added.length, open };
+  return { brief, source, discretion, added, mismatch, pending: discretion ? 0 : added.length, open };
 }
 
 /** řádky protokolu předání (výčet „doplněno agentem“ i při „dle uvážení“ – jen informace) */
 export function briefLines(v: BriefVerdict): string[] {
   if (!v.brief && !v.source) return [tr("Zadání: nezapsáno – rozměry nelze porovnat (A21)")];
   const head = v.source ? tr("Rozměry proti předloze a zadání: bez zdroje {0}", v.added.length) : tr("Rozměry proti zadání: doplněno agentem {0}{1}", v.added.length, v.discretion ? tr(" (zadání: rozměry dle uvážení)") : "");
-  return [head, ...v.added.slice(0, 20).map((x) => `  ${x.where === "drawing" ? tr("výkres") : tr("model")}: ${x.label}`)];
+  const where = (x: BriefFinding) => (x.where === "drawing" ? tr("výkres") : x.where === "model" ? tr("model") : x.where === "deriv" ? tr("kóta") : tr("prvek"));
+  return [
+    head,
+    ...v.added.slice(0, 20).map((x) => `  ${where(x)}: ${x.label}`),
+    ...(v.mismatch.length ? [tr("Rozměry proti zadání: NESHODA {0}", v.mismatch.length), ...v.mismatch.slice(0, 20).map((x) => `  ${tr("NESHODA")}: ${x}`)] : []),
+  ];
 }

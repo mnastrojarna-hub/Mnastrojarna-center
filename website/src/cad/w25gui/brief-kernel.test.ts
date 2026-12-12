@@ -2,6 +2,8 @@
  * Vlna 25 kolo 4 (A21): vymyšlený rozměr nesmí projít jako HOTOVO – engine + skutečné jádro, celou cestou textu
  * (`zakázka začít` → `zadání "…"` → model → `výkres z modelu` → `předat`). Syntetické díly (zkušební příruba T01
  * a deska z neutrální zkušební předlohy) – žádná data zákazníka.
+ * Kolo 5: výslovně zadaný rozměr, který má model jinak (celková výška 35 ≠ 32), je NESHODA → BLOKOVÁNO, ne K POTVRZENÍ;
+ * „dle uvážení“ omlouvá jen doplněné rozměry, nikdy rozpor se zadaným.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -52,21 +54,21 @@ describe("A21: rozměr bez zadání / předlohy → K POTVRZENÍ, nikdy HOTOVO (
 
   it("pozitivní: T01 s plným zadáním → HOTOVO, nic doplněno agentem", async () => {
     const { r, t } = await run(['zakázka začít model "Priruba"', `zadání "${T01}"`, ...MODEL, "předat"]);
-    expect(t).toMatch(/✓ zadání zapsáno do deníku zakázky Z\d{8}-\w{4} – rozměry v zadání: 120, 12, 60, 32, 40, 4, 10, 90$/m);
+    expect(t).toMatch(/✓ zadání zapsáno do deníku zakázky Z\d{8}-\w{4} – rozměry v zadání: 120, 12, 60, 32, 40, 10, 90$/m);
     expect(t, t).toMatch(/PROTOKOL PŘEDÁNÍ \(R24\) · Z\d{8}-\w{4} – stav HOTOVO/);
     expect(t).toMatch(/Rozměry proti zadání: doplněno agentem 0/);
     expect(val(r, "state=hotovo")[0]).toMatch(/added=0/);
     expect(codes(r, "handover.ready")).toHaveLength(1);
   }, 300_000);
 
-  it("negativní: vymyšlená výška náboje 23 (zadání: celková 32) → K POTVRZENÍ s výčtem „doplněno agentem“ v modelu i na výkresu", async () => {
+  it("negativní (kolo 5): vymyšlená výška náboje 23 (zadání: celková 32) → NESHODA, předání BLOKOVÁNO, ne K POTVRZENÍ", async () => {
     const { r, t } = await run(['zakázka začít model "Priruba"', `zadání "${T01}"`, ...INVENTED, "předat"]);
-    expect(t, t).toMatch(/– stav K POTVRZENÍ/);
-    expect(t).toMatch(/K POTVRZENÍ \(A21\): doplněno agentem \(není v zadání\): \(23\) \(a\d+\), 35 \(a\d+\)/);
-    expect(val(r, "state=k-potvrzeni")).toHaveLength(1);
-    expect(codes(r, "handover.unsourced")[0]?.text).toMatch(/BEZ ZDROJE [1-9]/);
-    expect(codes(r, "handover.pending")).toHaveLength(0);
+    expect(t, t).toMatch(/– stav BLOKOVÁNO/);
+    expect(t).toMatch(/NESHODA \(A21\): výslovně zadaný rozměr má model jinak: celková výška: zadání 32, model 35/);
+    expect(t).toMatch(/Rozměry proti zadání: NESHODA 1/);
+    expect(codes(r, "handover.brief-mismatch")[0]?.level).toBe("error");
     expect(codes(r, "handover.ready")).toHaveLength(0);
+    expect(val(r, "state=hotovo")).toHaveLength(0);
     // zpráva „hotovo“ s nezeleným protokolem = ✗ (R24)
     const r2 = await runScript(new MemoryWorkspace(), ['zakázka začít model "Priruba"', `zadání "${T01}"`, ...INVENTED, 'předat "Hotovo."'].join("\n"), hostOf());
     expect(codes(r2, "handover.false-claim")[0]?.level).toBe("error");
@@ -82,11 +84,14 @@ describe("A21: rozměr bez zadání / předlohy → K POTVRZENÍ, nikdy HOTOVO (
     expect(t2).toMatch(/zadání bez zakázky se s ničím neporovná/);
   }, 300_000);
 
-  it("pozitivní: „rozměry dle uvážení“ → HOTOVO, doplněné rozměry jen vypsané", async () => {
-    const { t } = await run(['zakázka začít model "Priruba"', `zadání "${T01} Ostatní rozměry dle uvážení."`, ...INVENTED, "předat"]);
+  it("pozitivní: „rozměry dle uvážení“ → HOTOVO, doplněné prvky jen vypsané; rozpor se zadaným rozměrem uvážení neomlouvá", async () => {
+    const { t } = await run(['zakázka začít model "Priruba"', `zadání "${T01} Ostatní rozměry dle uvážení."`, ...MODEL.slice(0, -1), "díra 5 skrz v 30 -30", MODEL[MODEL.length - 1], "předat"]);
     expect(t, t).toMatch(/– stav HOTOVO/);
     expect(t).toMatch(/Rozměry proti zadání: doplněno agentem [1-9]\d* \(zadání: rozměry dle uvážení\)/);
-    expect(t).toMatch(/ {2}výkres: 35 \(a\d+\)/);
+    expect(t).toMatch(/díra Ø5 v 30; -30 – zadání ji nezná/);
+    const { t: t2 } = await run(['zakázka začít model "Priruba"', `zadání "${T01} Ostatní rozměry dle uvážení."`, ...INVENTED, "předat"]);
+    expect(t2, t2).toMatch(/– stav BLOKOVÁNO/);
+    expect(t2).toMatch(/NESHODA \(A21\)[^\n]*celková výška: zadání 32, model 35/);
   }, 300_000);
 
   it("se zdrojem (předloha): rozměr modelu, který předloha nemá → „rozměr bez zdroje“ (K POTVRZENÍ v otevřených bodech); kóta ze zadání je zdůvodněná", async () => {

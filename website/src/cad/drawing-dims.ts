@@ -31,6 +31,7 @@ import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, tr } from "./i18n";
 import { setbackFaces, setbackFeatures, setbackPatches, setbackText } from "./dim-freeform";
+import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
 
 export type SmartReport = {
@@ -1029,6 +1030,10 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
         if (!equal) {
           const minGap = Math.min(...gaps);
           pcdLines.push(`${fmtDim(Math.round(((minGap * 180) / Math.PI) * 100) / 100)}°`);
+        } else {
+          // vlna 25 kolo 5 (A15): natočené pole – úhel první díry od osy pohledu místo kót X / Y (w25a21/pcd-angle.ts)
+          const a0 = startAngleDeg(angs, n);
+          if (a0 !== null) pcdLines.push(`${fmtDim(a0)}°`);
         }
         callQ(c, { key: pcdKey, view: fv.key, tip: circ.c, lines: pcdLines, circle: { c: circ.c, r: circ.r }, ring: { c: circ.c, r: circ.r } }, pcdLines[0]);
       }

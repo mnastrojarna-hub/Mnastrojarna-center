@@ -1,0 +1,36 @@
+# vlna 25 kolo 5, stopa a21 – A21: NESHODA proti zadání z geometrie modelu, prvky doplněné agentem, ověření „odvozeno“
+{0}: odvození neodpovídá zadání – {1}	{0}: Herleitung passt nicht zur Vorgabe – {1}
+{0}: zadání {1}, model Ø{2} × {3} ({4})	{0}: Vorgabe {1}, Modell Ø{2} × {3} ({4})
+celková výška: zadání {0}, model {1}	Gesamthöhe: Vorgabe {0}, Modell {1}
+čísla {0} nejsou v zadání	Zahlen {0} stehen nicht in der Vorgabe
+díra {0} je skrz, zadání: hloubka {1}	Bohrung {0} ist durchgehend, Vorgabe: Tiefe {1}
+díra {0} je slepá (hloubka {1}), zadání: skrz	Bohrung {0} ist ein Sackloch (Tiefe {1}), Vorgabe: durchgehend
+díra {0} není ve středu (model {1}; {2}), zadání: středová	Bohrung {0} liegt nicht in der Mitte (Modell {1}; {2}), Vorgabe: zentrisch
+díra {0} v {1}; {2} – zadání ji nezná (díra navíc)	Bohrung {0} bei {1}; {2} – nicht in der Vorgabe (zusätzliche Bohrung)
+díra {0} v {1}; {2} ze zadání v modelu není	Bohrung {0} bei {1}; {2} aus der Vorgabe fehlt im Modell
+díra {0} ze zadání („{1}“) v modelu není	Bohrung {0} aus der Vorgabe („{1}“) fehlt im Modell
+díra Ø{0} v {1}; {2} – zadání ji nezná	Bohrung Ø{0} bei {1}; {2} – nicht in der Vorgabe
+díry {0} na r {1} (Ø{2}), zadání r {3} (roztečná kružnice Ø{4})	Bohrungen {0} auf r {1} (Ø{2}), Vorgabe r {3} (Lochkreis Ø{4})
+díry {0}: model {1}×, zadání {2}×	Bohrungen {0}: Modell {1}×, Vorgabe {2}×
+díry {0}: model {1}×, zadání {2}× – {3}× navíc	Bohrungen {0}: Modell {1}×, Vorgabe {2}× – {3}× zusätzlich
+díry Ø{0} ({1}×) – zadání je nezná	Bohrungen Ø{0} ({1}×) – nicht in der Vorgabe
+geometrie modelu nezměřena ({0}) – díry a obálku nelze porovnat se zadáním	Modellgeometrie nicht gemessen ({0}) – Bohrungen und Hüllmaße können nicht mit der Vorgabe verglichen werden
+hloubka díry {0} = {1} – zadání ji neuvádí	Tiefe der Bohrung {0} = {1} – nicht in der Vorgabe angegeben
+hloubka díry {0}: model {1}, zadání {2}	Tiefe der Bohrung {0}: Modell {1}, Vorgabe {2}
+kapsa / drážka / výřez	Tasche / Nut / Ausschnitt
+NESHODA (A21): výslovně zadaný rozměr má model jinak: {0} – oprav model podle zadání (upravit prvek ve stromu), nebo zapiš záměrnou změnu (kóta aN změna "…")	ABWEICHUNG (A21): das Modell weicht von einem ausdrücklich vorgegebenen Maß ab: {0} – Modell nach Vorgabe korrigieren (Feature im Baum bearbeiten) oder beabsichtigte Änderung eintragen (kóta aN změna "…")
+odvození není výpočet (zapiš výraz z čísel zadání, např. „32 − 12“)	die Herleitung ist keine Rechnung (Ausdruck aus Zahlen der Vorgabe schreiben, z. B. „32 − 12“)
+počet kusů není rozměr	eine Stückzahl ist kein Maß
+poloha díry {0} ({1}; {2}) – zadání ji neuvádí	Lage der Bohrung {0} ({1}; {2}) – nicht in der Vorgabe angegeben
+poloha díry {0}: model {1}; {2}, zadání {3}; {4}	Lage der Bohrung {0}: Modell {1}; {2}, Vorgabe {3}; {4}
+prvek	Feature
+prvek „{0}“ ({1}) – zadání ho nezná	Feature „{0}“ ({1}) – nicht in der Vorgabe
+Rozměry proti zadání: NESHODA {0}	Maße gegen Vorgabe: ABWEICHUNG {0}
+rozměry tělesa: zadání {0}, model {1} – {2}	Körpermaße: Vorgabe {0}, Modell {1} – {2}
+sčítá / odečítá průměr s délkou nebo polohou – geometricky to není rozměr zadání	addiert / subtrahiert einen Durchmesser und eine Länge oder Lage – geometrisch kein Maß der Vorgabe
+skořepina	Schale
+sražení	Fase
+úhel díry {0}: model {1}°, zadání {2}°	Winkel der Bohrung {0}: Modell {1}°, Vorgabe {2}°
+úhlová poloha děr {0} ({1}°) – zadání ji neuvádí	Winkellage der Bohrungen {0} ({1}°) – nicht in der Vorgabe angegeben
+výraz dává {0}, kóta má {1}	der Ausdruck ergibt {0}, das Maß ist {1}
+zaoblení	Verrundung

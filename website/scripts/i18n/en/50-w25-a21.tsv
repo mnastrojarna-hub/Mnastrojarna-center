@@ -1,0 +1,36 @@
+# vlna 25 kolo 5, stopa a21 – A21: NESHODA proti zadání z geometrie modelu, prvky doplněné agentem, ověření „odvozeno“
+{0}: odvození neodpovídá zadání – {1}	{0}: derivation does not match the brief – {1}
+{0}: zadání {1}, model Ø{2} × {3} ({4})	{0}: brief {1}, model Ø{2} × {3} ({4})
+celková výška: zadání {0}, model {1}	overall height: brief {0}, model {1}
+čísla {0} nejsou v zadání	numbers {0} are not in the brief
+díra {0} je skrz, zadání: hloubka {1}	hole {0} is through, brief: depth {1}
+díra {0} je slepá (hloubka {1}), zadání: skrz	hole {0} is blind (depth {1}), brief: through
+díra {0} není ve středu (model {1}; {2}), zadání: středová	hole {0} is not centred (model {1}; {2}), brief: central
+díra {0} v {1}; {2} – zadání ji nezná (díra navíc)	hole {0} at {1}; {2} – not in the brief (extra hole)
+díra {0} v {1}; {2} ze zadání v modelu není	hole {0} at {1}; {2} from the brief is missing in the model
+díra {0} ze zadání („{1}“) v modelu není	hole {0} from the brief (“{1}”) is missing in the model
+díra Ø{0} v {1}; {2} – zadání ji nezná	hole Ø{0} at {1}; {2} – not in the brief
+díry {0} na r {1} (Ø{2}), zadání r {3} (roztečná kružnice Ø{4})	holes {0} on r {1} (Ø{2}), brief r {3} (pitch circle Ø{4})
+díry {0}: model {1}×, zadání {2}×	holes {0}: model {1}×, brief {2}×
+díry {0}: model {1}×, zadání {2}× – {3}× navíc	holes {0}: model {1}×, brief {2}× – {3}× extra
+díry Ø{0} ({1}×) – zadání je nezná	holes Ø{0} ({1}×) – not in the brief
+geometrie modelu nezměřena ({0}) – díry a obálku nelze porovnat se zadáním	model geometry not measured ({0}) – holes and envelope cannot be compared with the brief
+hloubka díry {0} = {1} – zadání ji neuvádí	depth of hole {0} = {1} – not stated in the brief
+hloubka díry {0}: model {1}, zadání {2}	depth of hole {0}: model {1}, brief {2}
+kapsa / drážka / výřez	pocket / slot / cut-out
+NESHODA (A21): výslovně zadaný rozměr má model jinak: {0} – oprav model podle zadání (upravit prvek ve stromu), nebo zapiš záměrnou změnu (kóta aN změna "…")	MISMATCH (A21): the model differs from an explicitly specified dimension: {0} – fix the model to match the brief (edit the feature in the tree), or record an intended change (kóta aN změna "…")
+odvození není výpočet (zapiš výraz z čísel zadání, např. „32 − 12“)	the derivation is not a calculation (write an expression from the brief's numbers, e.g. “32 − 12”)
+počet kusů není rozměr	a quantity is not a dimension
+poloha díry {0} ({1}; {2}) – zadání ji neuvádí	position of hole {0} ({1}; {2}) – not stated in the brief
+poloha díry {0}: model {1}; {2}, zadání {3}; {4}	position of hole {0}: model {1}; {2}, brief {3}; {4}
+prvek	feature
+prvek „{0}“ ({1}) – zadání ho nezná	feature “{0}” ({1}) – not in the brief
+Rozměry proti zadání: NESHODA {0}	Dimensions against the brief: MISMATCH {0}
+rozměry tělesa: zadání {0}, model {1} – {2}	body dimensions: brief {0}, model {1} – {2}
+sčítá / odečítá průměr s délkou nebo polohou – geometricky to není rozměr zadání	adds / subtracts a diameter and a length or position – geometrically not a dimension of the brief
+skořepina	shell
+sražení	chamfer
+úhel díry {0}: model {1}°, zadání {2}°	angle of hole {0}: model {1}°, brief {2}°
+úhlová poloha děr {0} ({1}°) – zadání ji neuvádí	angular position of holes {0} ({1}°) – not stated in the brief
+výraz dává {0}, kóta má {1}	the expression gives {0}, the dimension is {1}
+zaoblení	fillet
