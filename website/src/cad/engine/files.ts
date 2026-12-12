@@ -618,6 +618,14 @@ export async function writeDocFormat(host: Pick<EngineHost, "kernel" | "fonts" |
         note({ code: v.code, text: v.text, level: v.level });
       }
     }
+    // vlna 25 kolo 8 (jobfix, ver7 P3): STL zpětným čtením proti modelu (w25jobfix/stl-readback.ts)
+    if (fmt === "stl" && !f.check && job.data) {
+      const sc = await (await import("../w25jobfix/stl-readback")).stlFileCheck(host.kernel, d, job.data);
+      if (sc) {
+        f.check = sc;
+        if (!sc.ok) note({ code: "out.check-failed", text: sc.text, level: "warn" });
+      }
+    }
     return [f];
   }
   if (d.kind === "draft") {

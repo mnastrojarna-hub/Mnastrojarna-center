@@ -1271,7 +1271,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const { lastQrTarget } = await import("./share-file-verify");
       const t = lastQrTarget();
       const meta0 = sheet().meta;
-      const r = qrMetaCmd(cmd, meta0, t ? { url: t.url, kind: t.kind } : null);
+      const r = qrMetaCmd(cmd, meta0, t ? { url: t.url, kind: t.kind, ...(t.view ? { view: t.view } : {}) } : null);
       put({ ...sheet(), meta: r.meta });
       if (!cmd.off) {
         const res = await computeSheet();

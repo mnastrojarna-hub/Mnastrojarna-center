@@ -57,7 +57,7 @@ let lastLink: LastLink | null = null;
 /** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mncad.share() */
 export const rememberLink = (l: LastLink) => {
   lastLink = l;
-  rememberQrTarget({ url: l.url, name: l.name, kind: "doc" }); // vlna 25 A09: `odkaz qr`
+  rememberQrTarget({ url: l.url, name: l.name, kind: "doc", view: l.view }); // vlna 25 A09: `odkaz qr` (kolo 8: + pohled pro popisek)
 };
 export const lastShareLink = () => lastLink;
 /** zapomene poslední odkaz (testy) */

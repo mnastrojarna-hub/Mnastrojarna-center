@@ -242,6 +242,17 @@ async function export3d(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "expor
       e.code(v.code, { text: v.text, indent: "  ", level: v.level });
       f.check = { ok: false, text: v.text };
       note(f.check);
+    } else if (fmt === "stl" && cmd.check !== false && job.data) {
+      // vlna 25 kolo 8 (jobfix, ver7 P3): STL zpětným čtením (počet trojúhelníků, objem, obálka proti modelu) – J export=ok
+      const sc = await (await import("../../w25jobfix/stl-readback")).stlFileCheck(ctx.host.kernel, d, job.data);
+      if (sc) {
+        f.check = sc;
+        note(f.check);
+        if (sc.ok) {
+          e.console(`  ✓ ${sc.text}`);
+          e.ok(sc.text);
+        } else e.code("out.check-failed", { text: sc.text, indent: "  ", level: "warn" });
+      }
     }
     return;
   }

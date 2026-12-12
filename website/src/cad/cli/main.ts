@@ -336,8 +336,8 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
     io.stdout(JSON.stringify({ sent: res.sent }));
     return 0;
   }
-  io.stderr(tr("Zádrhel je ve frontě neodeslaných hlášení ({0}) – odešle se příště nebo příkazem mncad report --flush.", rep.pending));
-  return 1;
+  // vlna 25 kolo 8 (jobfix, ver7 P3): hlášení bezpečně ve frontě (soubor složky) = úspěch, kód 0; ≠ 0 jen když se nezařadilo
+  return (await import("../w25jobfix/report-exit")).queuedExit(io, rep, res, useDir);
 }
 
 async function cmdReport(a: ReportArgs, io: Io): Promise<number> {

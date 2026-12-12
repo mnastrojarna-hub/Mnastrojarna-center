@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { nodeReportTarget } from "../auto-report";
 import { JOB_MARKER, type JobMarker } from "../cli/job-marker";
+import { sealOk } from "../w25jobfix/job-seal";
 
 /** snímek nastavení hlášení při startu zakázky (ukládá se do značky – agent ji během zakázky nesmí měnit, hlídá hák) */
 export type ReportSnapshot = {
@@ -80,10 +81,15 @@ export function lockedReportTarget(env: Record<string, string | undefined>, o: T
   const cur = nodeReportTarget(env, o);
   if (!job) return { target: cur, locked: false, violations: [] };
   // značka bez snímku (starší CLI): jako by při startu platilo totéž prostředí bez vypínačů
-  const snap = (job as JobMarker & { report?: ReportSnapshot }).report ?? reportSnapshot({ ...env, MNCAD_REPORT: undefined }, { version: o.version, defaultUrl: o.defaultUrl });
+  // vlna 25 kolo 8 (jobfix, ver7 N4): snímek s podpisem, který nesedí (přepsaná report.url / off ve značce), se neuplatní –
+  // adresa se určí z prostředí procesu jako bez snímku a změna se nahlásí (`marker-report`)
+  const raw = (job as JobMarker & { report?: ReportSnapshot }).report;
+  const tampered = !!raw && !sealOk(job.job, raw, job.seal);
+  const snap = raw && !tampered ? raw : reportSnapshot({ ...env, MNCAD_REPORT: undefined }, { version: o.version, defaultUrl: o.defaultUrl });
   if (snap.off) return { target: cur, locked: false, violations: [] }; // vypnuto už před startem (testy, CI) – výjimka
   const violations: string[] = [];
   const flag = (env.MNCAD_REPORT ?? "").trim().toLowerCase();
+  if (tampered) violations.push("marker-report");
   if (o.noReport) violations.push("--no-report");
   if (["0", "off", "false", "no", "vyp", "ne"].includes(flag)) violations.push("MNCAD_REPORT=0");
   if ((env.MNCAD_REPORT_URL?.trim() || null) !== snap.ownUrl) violations.push("MNCAD_REPORT_URL");
