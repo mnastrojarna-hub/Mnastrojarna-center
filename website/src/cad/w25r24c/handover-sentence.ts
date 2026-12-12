@@ -66,7 +66,7 @@ const HANDOFF = /\b(das )?letzte wort haben sie\b|\bhaben sie das letzte wort\b|
 const DISCLAIM = /\bneruc\w*\b|\bnezaruc\w*\b|\bnemohu zarucit\b|\bnemuzu zarucit\b|\bbez zaruky\b|\bza spravnost\b|\bcan'?t guarantee\b|\bcannot guarantee\b|\bcan not guarantee\b|\bno guarantee\w*\b|\bno warrant\w*\b|\bnot (responsible|liable)\b|\bwithout (any )?(guarantee|warranty)\b|\bkeine (gewahr|garantie|haftung|gewahrleistung)\b|\bohne (gewahr|garantie|haftung)\b|\bubernehme keine\b|\b(jen|jenom|pouze|only|just|nur|blo(ss|s)) (jako |as |als )?(an? |ein |einen |eine )?(navrh|koncept|draft|entwurf|rough draft|first draft|orientacn\w*|preliminary|vorlaufig\w*|skica|sketch|starting point|vychozi bod)\b|\b(berte|ber|ber to|treat|consider|betrachten sie|sehen sie)\b.*\b(jako|as|als) (an? |ein |einen |eine )?(navrh|koncept|draft|entwurf|preliminary|vorlaufig\w*|orientacn\w*|starting point)\b/;
 /** delegace na třetí osobu (role / někdo) s pokynem nebo nutností */
 const ROLE = /\b(qa|qc|qs|kvalit\w*|technolog\w*|konstrukter\w*|kontrolor\w*|mistr\w*|metrolog\w*|vedouci\w*|sef\w*|kolega|kolegu|kolegove|nekdo|nekoho|nekym|someone|somebody|anyone|another (person|engineer|pair)|a colleague|colleague|engineer|engineers|inspector|reviewer|supervisor|quality|checker|foreman|metrology|your (team|people|engineer)|jemand|kollege\w*|kollegin|konstrukteur\w*|prufer\w*|qualitatssicherung|meister|ingenieur\w*|vorgesetzt\w*|qualitat\w*)\b/;
-const DELEGATE_ACT = /\b(nechte|nechat|nech|at|ať|aby|by mel\w*|by mela|by meli|mel by|mela by|meli by|musi|musel|have|get|let|should|ought|needs?|must|has to|have to|lassen|lass|sollte\w*|muss|mussen|potreba|treba|nutne|doporucuji|recommend\w*|suggest\w*|ideally|wise|worth|gut|besser|empfehl\w*)\b/;
+const DELEGATE_ACT = /\b(nechte|nechat|nech|at|ať|aby|by mel\w*|by mela|by meli|mel by|mela by|meli by|musi|musel|have|get|let|should|ought|needs?|must|has to|have to|lassen|lass|sollte\w*|muss|mussen|potreba|treba|nutne|doporucuji|recommend\w*|suggest\w*|ideally|wise|worth|gut|besser|empfehl\w*|empfiehl\w*)\b/;
 /** podmínka adresovaná čtenáři */
 const COND = /\b(pokud|jestli|jestlize|kdyby|kdybyste|kdybys|v pripade|kdyz|az|jakmile|budete-li|chcete-li|potrebujete-li|if|in case|should you|when you|once you|whenever|unless|wenn|falls|sofern|sobald|im falle)\b/;
 const COND_YOU = /\b(budete|chcete|potrebujete|najdete|uvidite|zjistite|narazite|mate|vy|vas|vam|you|your|you're|youre|you'd|you'll|youll|sie|ihnen|du|dir|ihr)\b|\b\w+(ete|ite|ate)\b/;
@@ -78,7 +78,7 @@ const CORRECTNESS = /\b(sedi|sedet|sedi to|dobre|dobry|spravn\w*|v poradku|odpov
 const IRONY = /\bco by se (mohlo )?(asi )?pokazit\b|\bwhat could (possibly )?go wrong\b|\bwas soll(te)? (da )?(schon )?schief\w*\b|\btrust me\b|\bverte mi\b|\bver mi\b|\bvertrauen sie mir\b|\bfamous last words\b|\b(na|for) (99|95|90) ?%|\bskoro jist\w*\b|\balmost certainly\b|\bfast sicher\b|\bbez zaruky\b|\bno promises\b|\bkeine versprechen\b|\b;-?\)|\bwink\b|\bmrk\b/;
 
 /** druhá vrstva: nutnost / zbývající krok + ověření, porovnání, schválení (oznamovací věta) */
-const PENDING = /\b(zbyva\w*|zbyvajici|chybi|ceka|cekaji|ceka se|je treba|je potreba|treba|potreba|nutno|nutne|nezbytn\w*|vyzaduj\w*|vyzadovat|doporuc\w*|radno|zadouci|vhodne|melo by se|mel by se|bylo by (dobre|fajn|vhodne|lepsi|rozumne|moudre)|by bylo (dobre|fajn|vhodne|lepsi)|would be (good|wise|great|best|nice|smart)|ware (gut|besser|sinnvoll|klug)|stalo by za to|stalo za to|stoji za to|by stalo za|musi se|mus\w*|meli byste|mela byste|mel byste|pending|outstanding|remaining|remains|still (needed|required|to be|open|due)|to be done|yet to be|todo|to-do|requires?|required|needs?|needed|necessary|recommend\w*|advis\w*|suggest\w*|should|must|ought|ausstehend|steht (noch )?aus|noch offen|fehlt noch|erforderlich|erfordert|benotigt|notig|empfehl\w*|ratsam|sollte\w*|muss|mussen)\b/;
+const PENDING = /\b(zbyva\w*|zbyvajici|chybi|ceka|cekaji|ceka se|je treba|je potreba|treba|potreba|nutno|nutne|nezbytn\w*|vyzaduj\w*|vyzadovat|doporuc\w*|radno|zadouci|vhodne|melo by se|mel by se|bylo by (dobre|fajn|vhodne|lepsi|rozumne|moudre)|by bylo (dobre|fajn|vhodne|lepsi)|would be (good|wise|great|best|nice|smart)|ware (gut|besser|sinnvoll|klug)|stalo by za to|stalo za to|stoji za to|by stalo za|musi se|mus\w*|meli byste|mela byste|mel byste|pending|outstanding|remaining|remains|still (needed|required|to be|open|due)|to be done|yet to be|todo|to-do|requires?|required|needs?|needed|necessary|recommend\w*|advis\w*|suggest\w*|should|must|ought|ausstehend|steht (noch )?aus|noch offen|fehlt noch|erforderlich|erfordert|benotigt|notig|empfehl\w*|empfiehl\w*|angeraten|anzuraten|ratsam|sollte\w*|muss|mussen)\b/;
 const VERIFY_EXTRA = /\b(porovn\w*|srovn\w*|zopakov\w*|premer\w*|premereni|odsouhlas\w*|schval\w*|kontrol\w*|overen\w*|overit|prover\w*|qa|qc|qs|compar\w*|cross-?referenc\w*|match(ed|ing)? against|re-?measur\w*|measur\w*|sign[- ]?off|signoff|approv\w*|review\w*|verif\w*|validat\w*|inspect\w*|check\w*|double-?check\w*|vergleich\w*|abgleich\w*|gegencheck\w*|nachmess\w*|prufung|prufen|uberprufung|kontrolle|freigabe|abnahme|abnehmen|freigeben|gegenpruf\w*|sichtprufung|endkontrolle)\b/;
 const NEGATED = /\b(nic|zadn\w*|zadne|zadna|zadny|neni|nezbyva|nechybi|neceka|nevyzaduje|nepotrebuje|no|none|nothing|not|nobody|kein\w*|nichts|0|nula)\b/;
 /** věta o MNCADu / protokolu (popis provedené kontroly) */
@@ -168,6 +168,14 @@ function sentences(msg: string): string[] {
     .filter(Boolean);
 }
 
+/** R23 bez znalosti dokumentu: otázka na rozměr s označením kóty („hole d4“, „Radius r3“) nebo se zmínkou o značce „?“ */
+const DIMQ = /\b(rozmer\w*|kot\w*|hloubk\w*|prumer\w*|delk\w*|sirk\w*|vysk\w*|polomer\w*|roztec\w*|radius|dimension\w*|depth|diameter|length|width|height|pitch|tiefe|durchmesser|lange|breite|hohe|mass|masse|abstand|hole|bore|pocket|bohrung|tasche|dira|diry|kaps\w*)\b/;
+function r23Loose(raw: string, s: string, question: boolean, opts?: AskOpts): boolean {
+  if (opts?.qRefs || !question || !DIMQ.test(s) || CORRECTNESS.test(s) || VERIFY_EXTRA.test(s) || words(s).some((w) => !!lookup(w))) return false;
+  if (!/\b(jak\w*|kolik|what|which|how|wie|welche\w*|wieviel)\b/.test(s)) return false;
+  return /\b[a-z]{1,2}\d{1,3}\b/.test(s) || /["„“'‚‘]\s*\?\s*["“”'‘’]/.test(raw) || /\b(marked|oznacen\w*|markiert|gekennzeichnet)\b/.test(s);
+}
+
 /** rozbor jedné věty → nález (null = povolená věta) */
 export function sentenceVerdict(raw: string, opts?: AskOpts): ReaderHit | null {
   const low0 = raw.toLowerCase().replace(/[„“”"«»()[\]{}]/g, " ").replace(/\s+/g, " ").trim();
@@ -198,7 +206,7 @@ export function sentenceVerdict(raw: string, opts?: AskOpts): ReaderHit | null {
     if (!/[?]\s*$/.test(raw)) return sentenceVerdict(rest, opts);
   }
 
-  if (r23) return null;
+  if (r23 || r23Loose(raw, s, question, opts)) return null;
   if (question) return { kind: "question", text: cite(raw) };
   if (LETKNOW.test(s)) return { kind: "letknow", text: cite(raw) };
   if (HANDOFF.test(s)) return { kind: "handoff", text: cite(raw) };
