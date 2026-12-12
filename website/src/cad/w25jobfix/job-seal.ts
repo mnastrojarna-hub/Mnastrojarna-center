@@ -18,7 +18,8 @@ import path from "node:path";
 export type SealedReport = { off: boolean; url: string | null; reason?: string; ownUrl: string | null };
 
 /** soubor klíče podpisu (domovská složka uživatele – ne projekt agenta) */
-export const sealKeyFile = (): string => path.join(os.homedir(), ".mncad", "job-key");
+// ve vitestu dočasná složka procesu – testy nesahají do skutečné domovské složky
+export const sealKeyFile = (): string => (process.env.VITEST ? path.join(os.tmpdir(), `mncad-test-home-${process.pid}`, ".mncad", "job-key") : path.join(os.homedir(), ".mncad", "job-key"));
 
 /** klíč podpisu; při prvním použití se vytvoří (null = domovská složka není k dispozici) */
 export function sealKey(create = true): Buffer | null {
