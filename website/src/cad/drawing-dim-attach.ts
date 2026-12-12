@@ -13,7 +13,8 @@
 import { resolveDim, pickViewEnt, type DimAnn, type DrawingOptions, type PlacedView } from "./drawing";
 import { pointOn } from "./drawing-dim-points";
 import type { DrawingIssue } from "./drawing-issues";
-import { annViewName, dimValue, shortId } from "./drawing-marks";
+import { annViewName, dimValue } from "./drawing-marks";
+import { annNos } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 import { dimLabel } from "./drawing";
 import { tr } from "./i18n";
 import type { DrawingAnnotation, Vec2 } from "./types";
@@ -26,6 +27,8 @@ export type DimAttachState = "lost" | "moved" | "noView";
 export type DimAttach = {
   /** index poznámky v seznamu listu (id `a<n+1>`) */
   index: number;
+  /** id kóty `aN` (vlna 25 kolo 5: po smazání poznámky trvalé číslo – cad/w25e/ann-ids.ts) */
+  ref?: string;
   ann: DimAnn;
   state: DimAttachState;
   /** hodnota, kterou kóta měla (uložené body) a kterou má teď na listu (přichycená geometrie) */
@@ -77,7 +80,9 @@ function moved(a: DimAnn, b: DimAnn): boolean {
  * nemají geometrii). `anns` = poznámky listu v pořadí `výkres stav` (id a1, a2…).
  */
 export function userDimAttach(views: PlacedView[], anns: readonly DrawingAnnotation[]): DimAttach[] {
-  const out: DimAttach[] = [];
+  const out0: DimAttach[] = [];
+  const nos = annNos(anns);
+  const out = { push: (x: DimAttach) => out0.push({ ...x, ref: `a${nos[x.index] ?? x.index + 1}` }) };
   anns.forEach((a, index) => {
     if (a.type !== "dim" || a.auto || a.view === "sheet") return;
     const rs = resolveDim(views, a);
@@ -96,8 +101,11 @@ export function userDimAttach(views: PlacedView[], anns: readonly DrawingAnnotat
     }
     if (moved(a, rs.a)) out.push({ index, ann: a, state: "moved", was, now: dimValue(views, rs.a) });
   });
-  return out;
+  return out0;
 }
+
+/** id kóty z výsledku `userDimAttach` */
+export const attachRef = (x: Pick<DimAttach, "index" | "ref">): string => x.ref ?? `a${x.index + 1}`;
 
 /** kóta s uloženou geometrií, kterou kóta teď na listu má (potvrzení přichycené kóty – `výkres upravit aN …`) */
 export function settleDim(views: PlacedView[], a: DimAnn): DimAnn {
@@ -133,7 +141,7 @@ export function attachLabel(x: DimAttach): string {
 
 /** text jedné kóty do hlášení: „a4 60 (přední) – hrana ani body už v pohledu nejsou“ */
 function itemText(x: DimAttach, o?: Partial<DrawingOptions>): string {
-  const head = `${shortId(x.index)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
+  const head = `${attachRef(x)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
   if (x.state === "noView") return tr("{0} – pohled kóty na listu není, kóta se nekreslí", head);
   if (x.state === "lost" && x.why === "unbound") return tr("{0} – rameno kóty neleží na hraně ani ose v pohledu (od vložení, model se neměnil) – úhel nepochází z modelu", head);
   if (x.state === "lost") return tr("{0} – geometrie, ke které se kóta váže, v pohledu není; kóta se kreslí podle uložených bodů", head);
@@ -150,9 +158,9 @@ export function dimAttachText(list: readonly DimAttach[], o?: Partial<DrawingOpt
   const gone = list.find((x) => x.state !== "moved" && x.why !== "unbound");
   const free = list.find((x) => x.why === "unbound");
   const fix = [
-    mv ? tr("přichycenou kótu zkontrolujte a potvrďte (výkres upravit {0} odsazení=…)", shortId(mv.index)) : "",
-    gone ? tr("kótu bez geometrie vložte znovu nebo smažte (výkres smazat {0})", shortId(gone.index)) : "",
-    free ? tr("úhlovou kótu vložte mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {0}) nebo smažte (výkres smazat {0})", shortId(free.index)) : "",
+    mv ? tr("přichycenou kótu zkontrolujte a potvrďte (výkres upravit {0} odsazení=…)", attachRef(mv)) : "",
+    gone ? tr("kótu bez geometrie vložte znovu nebo smažte (výkres smazat {0})", attachRef(gone)) : "",
+    free ? tr("úhlovou kótu vložte mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {0}) nebo smažte (výkres smazat {0})", attachRef(free)) : "",
   ].filter(Boolean).join("; ");
   // R4O1-19: jen kóty bez vazby od vložení – hlášení neříká „po změně modelu“ (model se neměnil)
   if (list.every((x) => x.why === "unbound")) return tr("ruční kóty neleží na geometrii pohledu ({0}): {1} – {2}", list.length, items, fix); // = DIM_UNBOUND_KEY
@@ -164,5 +172,5 @@ export function dimAttachIssue(views: PlacedView[], anns: readonly DrawingAnnota
   const list = userDimAttach(views, anns);
   const text = dimAttachText(list, o);
   if (!text) return null;
-  return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text, ...(sheetId ? { sheetId } : {}), data: { dims: list.map((x) => ({ id: shortId(x.index), state: x.state, was: x.was, now: x.now })) } };
+  return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text, ...(sheetId ? { sheetId } : {}), data: { dims: list.map((x) => ({ id: attachRef(x), state: x.state, was: x.was, now: x.now })) } };
 }

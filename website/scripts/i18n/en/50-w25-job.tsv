@@ -1,0 +1,6 @@
+# vlna 25 kolo 5, stopa job – stálá id kót, předat blokováno "důvod", názvy starých revizí
+✓ smazáno {0}: {1} – id ostatních poznámek se nemění	✓ deleted {0}: {1} – the ids of the other annotations do not change
+BLOKOVÁNO agentem: {0}	BLOCKED by the agent: {0}
+nativní BLOKOVÁNO s důvodem: co v MNCADu dokončit nejde (chybí podklad, MNCAD to neumí, výpočet mimo rozsah) – předání proběhne s protokolem, stav vždy BLOKOVÁNO, důvod je první otevřený bod (J verified=0); místo „BLOKOVÁNO“ ve zprávě nebo v souboru vedle; pak nahlas (mncad report)	native BLOCKED with a reason: what cannot be finished in MNCAD (missing input, MNCAD cannot do it, calculation out of scope) – the handover runs with the protocol, the state is always BLOCKED, the reason is the first open point (J verified=0); instead of “BLOCKED” in the message or in a file next to it; then report it (mncad report)
+neznámá	unknown
+předat blokováno: chybí důvod v uvozovkách – předat blokováno "co nejde a proč"	deliver blocked: the reason in quotes is missing – deliver blocked "what does not work and why"

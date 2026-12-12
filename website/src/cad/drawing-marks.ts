@@ -14,6 +14,7 @@ import { tr } from "./i18n";
 import { bindAnchors } from "./drawing-anchors"; // R15b (kolo 6)
 import { undeterminedPoints } from "./drawing-dim-points"; // REG4-2-4 (kolo 6)
 import { uid, type DrawingAnnotation, type Vec2, type Vec3 } from "./types";
+import { annIndexOf, annMaxNo, annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id poznámek
 
 const fmtN = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",").replace(/^-/, "−");
 /** souřadnice modelu na tisíciny (rozsah pohledu – body ručních kót a značek se zadávají v mm modelu; B7) */
@@ -97,8 +98,8 @@ export function findDims(views: PlacedView[], anns: DrawingAnnotation[], target:
 
 // ---------------------------------------------------------------- id poznámek (a1, a2…)
 
-/** krátké id poznámky listu podle pořadí (a1 = první) – platí do další změny seznamu */
-export const shortId = (i: number) => `a${i + 1}`;
+/** krátké id poznámky `i` listu: pořadí (a1 = první), po smazání poznámky trvalé číslo (vlna 25 kolo 5, cad/w25e/ann-ids.ts) */
+export const shortId = (i: number, anns: readonly Pick<DrawingAnnotation, "no">[]) => annRef(anns, i);
 const isId = (t: string) => /^a\d+$/i.test(t.trim());
 const NAME = (k: string, o?: Partial<DrawingOptions>) =>
   k.startsWith("m:") ? (o?.models?.find((m) => modelViewKey(m.id) === k)?.name ?? k) : k.startsWith("aux:") ? tr("pohled {0}", k.slice(4)) : k.startsWith("cut:") ? tr("řez {0}–{0}", k.slice(4)) : tr(k === "section" ? "řez" : k === "sheet" ? "list" : VIEW_CS[k as keyof typeof VIEW_CS] ?? k);
@@ -108,7 +109,7 @@ export const annViewName = NAME;
 
 /** Seznam „a1 Ø40 (přední)“ pro chybové hlášky a stav. */
 export function annList(views: PlacedView[], anns: DrawingAnnotation[], o?: Partial<DrawingOptions>, filter: (a: DrawingAnnotation) => boolean = () => true, sheet?: Pick<DrawingResult, "details" | "scaleValue">): string {
-  return anns.map((a, i) => (filter(a) ? `${shortId(i)} ${annLabel(views, a, sheet)} (${NAME(a.view, o)})` : "")).filter(Boolean).join(" · ") || "—";
+  return anns.map((a, i) => (filter(a) ? `${shortId(i, anns)} ${annLabel(views, a, sheet)} (${NAME(a.view, o)})` : "")).filter(Boolean).join(" · ") || "—";
 }
 
 /**
@@ -118,8 +119,8 @@ export function annList(views: PlacedView[], anns: DrawingAnnotation[], o?: Part
 export function resolveAnns(views: PlacedView[], anns: DrawingAnnotation[], target: string, dimsOnly = false): number[] {
   const t = target.trim();
   if (isId(t)) {
-    const i = Number(t.slice(1)) - 1;
-    if (!(i >= 0 && i < anns.length)) throw new Error(tr("{0} na listu není – id jsou a1…a{1} (výkres stav)", t, anns.length));
+    const i = annIndexOf(anns, t);
+    if (!(i >= 0 && i < anns.length)) throw new Error(tr("{0} na listu není – id jsou a1…a{1} (výkres stav)", t, annMaxNo(anns)));
     if (dimsOnly && anns[i].type !== "dim" && anns[i].type !== "callout") throw new Error(tr("{0} není kóta ani popis – značka se váže na kótu", t));
     return [i];
   }
@@ -133,7 +134,7 @@ export function resolveOne(views: PlacedView[], anns: DrawingAnnotation[], targe
   const hits = resolveAnns(views, anns, target, dimsOnly);
   const pick = (a: DrawingAnnotation) => !dimsOnly || a.type === "dim" || a.type === "callout";
   if (!hits.length) throw new Error(tr("„{0}“ na listu není – {1}", target, annList(views, anns, o, pick)));
-  if (hits.length > 1) throw new Error(tr("„{0}“ není jednoznačné ({1}×: {2}) – zadejte id", target, hits.length, hits.map((i) => `${shortId(i)} ${annLabel(views, anns[i])} (${NAME(anns[i].view, o)})`).join(", ")));
+  if (hits.length > 1) throw new Error(tr("„{0}“ není jednoznačné ({1}×: {2}) – zadejte id", target, hits.length, hits.map((i) => `${shortId(i, anns)} ${annLabel(views, anns[i])} (${NAME(anns[i].view, o)})`).join(", ")));
   return hits[0];
 }
 
@@ -375,7 +376,7 @@ export function makeMark(res: DrawingResult, o: Partial<DrawingOptions>, anns: D
     const ad = dimAnchorDir(res.views, a);
     anchor = ad.p;
     out = ad.out;
-    where = tr("kóta {0} ({1}, {2})", annLabel(res.views, a), NAME(a.view, o), shortId(i));
+    where = tr("kóta {0} ({1}, {2})", annLabel(res.views, a), NAME(a.view, o), shortId(i, anns));
     attached = true;
   } else if ("view" in target) {
     const t = targetPoint(res, o, target.view, target.at);

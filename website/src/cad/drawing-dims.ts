@@ -58,6 +58,8 @@ export type SmartReport = {
    * „vynecháno“ odpadne (cad/drawing-dimcheck.ts `skipCovered`)
    */
   angSkipped?: ({ kind: "hole"; dir: Vec3; text: string } | { kind: "taper"; radii: number[]; text: string })[];
+  /** rozměr kvádru bez viditelných hran v pohledech (text v `skipped`): kryje-li ho ruční kóta (R8 – cad/w25e/ax-skip.ts), hlášení odpadne */
+  axSkipped?: { featureId: string; axis: 0 | 1 | 2; lo: number; hi: number; text: string }[];
   /** pohledy, ve kterých se nevešly ani souřadnicové kóty (automatika přejde na tabulku děr) */
   ordFailed?: string[];
   /** pohled tabulky děr (polohy děr v tabulce na listu, ne kótami) */
@@ -280,6 +282,7 @@ type Ctx = {
   dropped: string[];
   ovSkipped?: { view: string; dir: "h" | "v"; L: number; text: string }[];
   angSkipped?: NonNullable<SmartReport["angSkipped"]>;
+  axSkipped?: NonNullable<SmartReport["axSkipped"]>;
   rot: ViewRotation;
   /** rotační díl: osa a čela (poloha příčných děr podél osy se kótuje od čela, ne od počátku modelu) */
   turn: { ax: GAxis; tMin: number; tMax: number; rMin: number; rMax: number } | null;
@@ -481,7 +484,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
     gen: smartGenKey(doc, d.views, opts),
     annotations,
     report: {
-      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}),
+      kind: turned ? "turned" : "prismatic", perView, skipped: c.skipped, expected: expectedDims(doc, g.bbox).length, noRoom: c.noRoom, dropped: c.dropped, ...(c.ovSkipped?.length ? { ovSkipped: c.ovSkipped } : {}), ...(c.angSkipped?.length ? { angSkipped: c.angSkipped } : {}), ...(c.axSkipped?.length ? { axSkipped: c.axSkipped } : {}),
       ...(Object.keys(c.holeMode).length ? { holeMode: c.holeMode } : {}),
       ...(posSkipped.length ? { posSkipped } : {}),
       ...(c.ordFailed.length ? { ordFailed: c.ordFailed } : {}),
@@ -1599,7 +1602,11 @@ function boxDims(c: Ctx) {
         need.delete(kd);
       }
     }
-    for (const k of need) c.skipped.push(tr("{0}: rozměr {1} ({2}) není v žádném pohledu vidět viditelnými hranami – kótujte ručně", f.name, fmtDim(hi[k] - lo[k]), "XYZ"[k]));
+    for (const k of need) {
+      const text = tr("{0}: rozměr {1} ({2}) není v žádném pohledu vidět viditelnými hranami – kótujte ručně", f.name, fmtDim(hi[k] - lo[k]), "XYZ"[k]);
+      c.skipped.push(text);
+      (c.axSkipped ??= []).push({ featureId: f.id, axis: k as 0 | 1 | 2, lo: lo[k], hi: hi[k], text });
+    }
   }
 }
 /** osa modelu (0 X, 1 Y, 2 Z), se kterou je směr rovnoběžný (jinak −1) */

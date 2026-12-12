@@ -33,6 +33,7 @@ import type { PartGeom } from "./drawing-dims-geom";
 import { circularRings, ringMatch, ringSuggest, type RingProfile } from "./dim-pattern";
 import { visibleBoxSpan } from "./dim-visible";
 import type { CadDoc, DrawingAnnotation, Feature, FunctionalMark, SketchEntity, Vec2, Vec3 } from "./types";
+import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 
 /* ───────────────────────── typy ───────────────────────── */
 
@@ -1157,7 +1158,7 @@ function chained(f: Facts, k: number, a: number, b: number): boolean {
  * kóta: celkový rozměr / velikost s intervalem, jejíž konce spojuje řetěz určujících kót (ISO 129-1 – celková v závorce u
  * úplného řetězu), je splněná; jinak zůstává chybějící s vysvětlením „na listu jen pomocná kóta … – rozměr neurčuje“.
  */
-function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "ang" | "cham">): void {
+function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "ang" | "cham">, refOf: (i: number) => string = (i) => `a${i + 1}`): void {
   if (!aux.lin.length && !aux.circ.length && !aux.ang.length && !aux.cham.length) return;
   for (const q of reqs) {
     if (q.kind !== "size" || (q.status !== "missing" && q.status !== "partial")) continue;
@@ -1182,7 +1183,7 @@ function auxOnly(reqs: DimReq[], f: Facts, aux: Pick<Facts, "lin" | "circ" | "an
       else if (cham) hit = { i: cham.i, label: `(${cham.label})` };
     }
     if (!hit) continue;
-    q.why = tr("na listu jen pomocná kóta {0} ({1}) – v závorce je informativní a rozměr neurčuje (ISO 129-1): odeberte závorku (výkres upravit {1} pomocná=ne)", hit.label, `a${hit.i + 1}`);
+    q.why = tr("na listu jen pomocná kóta {0} ({1}) – v závorce je informativní a rozměr neurčuje (ISO 129-1): odeberte závorku (výkres upravit {1} pomocná=ne)", hit.label, refOf(hit.i));
   }
 }
 
@@ -1510,7 +1511,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
     // pohled, kde chybějící položku z historie kótovat (výpis „chybí … v pohledu …“)
     for (const q of reqs) if (!q.view && q.axis !== undefined && q.status !== "ok") q.view = viewForAxis(inp.views, q.axis);
   }
-  auxOnly(reqs, facts, auxF);
+  auxOnly(reqs, facts, auxF, (i) => annRef(inp.annotations, i)); // vlna 25 kolo 5: stálá id
   // vlna 25 (A15-DIM): kruhové pole tvarového prvku – popis „n× … rovnoměrně“ se šipkou na výskyt (cad/dim-pattern.ts)
   ringMatch(reqs, inp.annotations, inp.views);
   // INT3-SETBACK-LIST (vlna 24, kolo 12): zaoblení se setbackem – hodnota setbacku na listu (text, ne kóta geometrie); plochy

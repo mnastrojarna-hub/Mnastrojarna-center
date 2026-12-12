@@ -17,7 +17,7 @@ import { freeTextLines, linesOf, NOTE_MAX_LINES, stampOrigin } from "@/cad/drawi
 import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDrawingOptions, nextDetailLabel, dimFromPicks, dimLabel, GDT_LABEL, isRadialDim, LAYER_STYLE, pickViewEnt, scaleLabel, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, viewAt, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DimPick, type DimSel, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type NewDim, type PlacedView, type RevisionItem, type SheetName, type ViewKey, type ViewRotation } from "@/cad/drawing";
 import { withDetailRef } from "@/cad/drawing"; // B07b (kolo 4)
 import { defaultEdgeVariant, twoEdgeDim, twoEdgeVariants, type DimVariantKey } from "@/cad/drawing-dim-variants"; // B07c (kolo 4)
-import { rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
+import { attachRef, rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
 import { hasDrawnSprings, threadsOfDoc } from "@/cad/drawing-doc";
 import { gearTablesOf } from "@/cad/gears/data";
 import { GEAR_TABLES_MAX } from "@/cad/drawing-geartable";
@@ -29,7 +29,8 @@ import { candLabel, pickCandidates, snapToOutline } from "@/cad/drawing-pick";
 import { ReferencePanel } from "./reference-panel";
 import { refSource, refState } from "@/cad/reference/gate";
 import { DimRulesBlock } from "./dim-rules-block";
-import { patchAnn } from "@/cad/drawing-marks";
+import { patchAnn, shortId } from "@/cad/drawing-marks";
+import { freezeAnnNos } from "@/cad/w25e/ann-ids";
 import { CenterCheckBlock } from "./center-check-block";
 import { centerMarkAnn, pickArc } from "@/cad/drawing-centers-cmd";
 import { leaderProblemText, leaderProblems, notesBlockAt } from "@/cad/drawing-notes-place";
@@ -1097,7 +1098,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       setDimSel([]);
       setRepickDim(null);
       setAnnTool(null);
-      flash(tr("Kóta {0} znovu přichycena ke geometrii pohledu", `a${ann.indexOf(old) + 1}`));
+      flash(tr("Kóta {0} znovu přichycena ke geometrii pohledu", shortId(ann.indexOf(old), ann)));
       return;
     }
     const a = { ...st.place, id: uid() } as DimAnn;
@@ -1479,11 +1480,11 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
       {!autoRc && <OutdatedBanner strip od={od} busy={busy} onRecompute={onDrawingsChange ? () => recomputeNow("user") : undefined} />}
       {/* R15b: osiřelé kóty (geometrie po změně modelu zanikla) – červeně, „Připojit jinam“ / „Smazat“ */}
       <OrphanStrip
-        items={orphans.map((x) => ({ id: x.ann.id, ref: `a${x.index + 1}`, label: dimLabel(x.ann, x.was), view: annViewName(x.ann.view, opts) }))}
+        items={orphans.map((x) => ({ id: x.ann.id, ref: attachRef(x), label: dimLabel(x.ann, x.was), view: annViewName(x.ann.view, opts) }))}
         picking={repickDim}
         onAttach={startRepick}
         onDelete={(id) => {
-          setAnn((l) => l.filter((x) => x.id !== id));
+          setAnn((l) => freezeAnnNos(l).filter((x) => x.id !== id)); // vlna 25 kolo 5: id ostatních kót se nemění
           markDirty();
         }}
       />
@@ -1670,7 +1671,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                         data-dim-repicking={repickDim === a.id ? "1" : undefined}
                         className={cn("shrink-0 cursor-pointer rounded border border-red-300 bg-white px-1 text-[10.5px] font-semibold text-red-700 hover:bg-red-50", repickDim === a.id && "ring-1 ring-blue-400")}
                         title={tr("Hrana nebo kružnice, ke které se kóta váže, v pohledu není (model se změnil). Kliknutím vyberete novou geometrii – kóta si ponechá id, toleranci i text.")}
-                        onClick={() => startRepick(a.id, `a${i + 1}`)}
+                        onClick={() => startRepick(a.id, shortId(i, ann))}
                       >
                         {repickDim === a.id ? tr("⚠ vybírám…") : tr("⚠ Vybrat znovu")}
                       </button>
@@ -1712,7 +1713,7 @@ export function DrawingWorkspace({ doc, massKg, failed, materialLabel, onClose, 
                       type="button"
                       title={tr("Smazat")}
                       onClick={() => {
-                        setAnn((l) => l.filter((_, k) => k !== i));
+                        setAnn((l) => freezeAnnNos(l).filter((_, k) => k !== i)); // vlna 25 kolo 5: id ostatních kót se nemění
                         if (a.auto) setOpts((o) => ({ ...o, smartOff: [...(o.smartOff ?? []), a.auto!] }));
                         markDirty();
                       }}

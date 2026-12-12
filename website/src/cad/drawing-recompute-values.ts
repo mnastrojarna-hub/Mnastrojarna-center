@@ -20,7 +20,7 @@ export function valueChanges(views: PlacedView[], before: readonly DrawingAnnota
     if (skip.has(i) || !isDim(a) || a.type !== b.type || a.view !== b.view) continue;
     const la = annLabel(views, a);
     const lb = annLabel(views, b);
-    if (la !== lb) out.push(`${shortId(i)} ${la} → ${lb}`);
+    if (la !== lb) out.push(`${shortId(i, after)} ${la} → ${lb}`);
   }
   return out;
 }

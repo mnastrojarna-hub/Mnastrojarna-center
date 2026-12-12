@@ -26,7 +26,8 @@ import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
 import type { HandoverCmd } from "../../handover-parse";
 import { briefForDeliver, briefOp } from "../../w25gui/brief-op"; // vlna 25 kolo 4 (A21): zadání a rozměry doplněné agentem
 import { briefLines } from "../../w25gui/brief-check";
-import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, forbiddenPhrases, handoverState, isDimAnn, markQ, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
+import { qLabel, consentOk, dimKey, dimRowLine, dimRows, dimSourcesOf, featureFix, forbiddenPhrases, handoverState, isDimAnn, markQ, pendingDims, stateName, withDimSource, type DimRow, type DimSrcEntry, type SheetDims } from "../../dim-source";
+import { annIndexOf, annMaxNo } from "../../w25e/ann-ids";
 
 const fmt = (n: number) => String(Math.round(n * 1e4) / 1e4).replace(".", ",");
 
@@ -125,9 +126,8 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
   const idx = activeSheetIndex(r.doc);
   const { doc, sheets } = await sheetsOf(ctx, idx);
   const sh = sheets[0];
-  const i = Number(annId.slice(1)) - 1;
-  const a = sh.anns[i];
-  if (!a || !isDimAnn(a)) throw new Error(tr("{0} na listu „{1}“ není kóta ani popis – id kót vypíše výkres stav (a1…a{2})", annId, sh.name, sh.anns.length));
+  const a = sh.anns[annIndexOf(sh.anns, annId)]; // vlna 25 kolo 5: stálá id kót (cad/w25e/ann-ids.ts)
+  if (!a || !isDimAnn(a)) throw new Error(tr("{0} na listu „{1}“ není kóta ani popis – id kót vypíše výkres stav (a1…a{2})", annId, sh.name, annMaxNo(sh.anns)));
   const key = dimKey(sh.id, a);
   if (cmd.op === "show") {
     const row = dimRows(doc, [sh], onPlace).find((x) => x.key === key)!;
@@ -155,7 +155,7 @@ async function dimSrcCmd(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "dimsrc" }>
   drawings[sidx] = { ...drawings[sidx], annotations: drawings[sidx].annotations.map((x) => (x.id === a.id ? marked : x)) };
   r.doc = withDimSource({ ...doc, drawings }, key, entry);
   r.changed = true;
-  const pend = Object.values(dimSourcesOf(r.doc).entries).filter((e) => e.src === "estimate" || e.src === "customer").length;
+  const pend = pendingDims(r.doc).length; // vlna 25 kolo 5: jen kóty, které na listu jsou
   const what = !entry
     ? tr("✓ {0} {1}: zapsaný zdroj zrušen – zdroj se určí z předlohy / modelu (kóty zdroje)", cmd.ann, label)
     : entry.src === "estimate"
@@ -321,9 +321,9 @@ async function deliver(ctx: OpCtx, cmd: Extract<HandoverCmd, { op: "deliver" }>)
   const errors = gateErrors.length;
   // vlna 25 kolo 4 (hook2): druhá linie proti obejití – CAD / výkres ve výstupní složce bez záznamu MNCADu (w25hook2/handover-scan.ts)
   const foreignOpen = (await import("../../w25hook2/handover-scan")).foreignOpenPoints(ctx);
-  const open = [...new Set([...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
+  const open = [...new Set([...(cmd.blocked ? [(await import("../../w25e/deliver-blocked")).blockedOpenPoint(cmd.blocked)] : []), ...gateOpen, ...gateErrors, ...(hasSheets ? [] : await docOpenPoints(doc)), ...originOpen, ...foreignOpen, ...(brief?.verdict.open ?? [])])];
   const hs = handoverState({ rows, ref: { ...ref, ...(pc ? { counts: pc } : {}) }, open, errors, solid: solid as typeof v.solid, detached, ...(brief?.verdict.pending ? { added: brief.verdict.pending } : {}) });
-  let state = hs.state;
+  let state = cmd.blocked ? "blokovano" : hs.state; // vlna 25 kolo 5: předat blokováno "důvod"
   const counts = hs.counts;
   if (cmd.msg) {
     // R24 kolo 4 (r24b): žádost o potvrzení / otázka na rozměr jen u kót „?“ tohoto dokumentu (R23)

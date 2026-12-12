@@ -241,13 +241,13 @@ export function tolRuleIssues(
     return !!t && t.src !== "field";
   })()) || dimAffixes(a).tol.length > 0));
   if (textTol.length)
-    out.push({ ...base, level: hard, code: "drawing.dim-tol-unstructured", text: tr("tolerance jen jako text kóty (R9b, R13) – na výkrese se nepočítá: {0}; zadejte ji jako údaj kóty: výkres tolerance {1} …", textTol.map(({ a, i }) => `${shortId(i)} ${annLabel(views, a)}`).join(", "), shortId(textTol[0].i)), data: data({ anns: textTol.map(({ a }) => a.id) }) });
+    out.push({ ...base, level: hard, code: "drawing.dim-tol-unstructured", text: tr("tolerance jen jako text kóty (R9b, R13) – na výkrese se nepočítá: {0}; zadejte ji jako údaj kóty: výkres tolerance {1} …", textTol.map(({ a, i }) => `${shortId(i, anns)} ${annLabel(views, a)}`).join(", "), shortId(textTol[0].i, anns)), data: data({ anns: textTol.map(({ a }) => a.id) }) });
   // R9b / R10 – strukturovaná tolerance musí dávat smysl (JSON dokumentu ji nese bez příkazu výkres tolerance): ± > 0,
   // horní úchylka > dolní, max > min, pole ISO 286 pro rozměr definované, dolní mezní rozměr kladný, pásmo ne zjevně nesmyslné
   const badTol = dims.flatMap(({ a, i }) => {
     if (!a.tolerance) return [];
     const why = dimTolImplausible(a.tolerance, a.kind === "angle" ? 0 : dimValue(views, a));
-    return why ? [`${shortId(i)} ${annLabel(views, a)} – ${why}`] : [];
+    return why ? [`${shortId(i, anns)} ${annLabel(views, a)} – ${why}`] : [];
   });
   if (badTol.length) out.push({ ...base, level: hard, code: "drawing.dim-tol-unstructured", text: tr("neplatná tolerance kóty (R9b, R10): {0} – zadejte ji znovu: výkres tolerance <kóta> H7 / ±0,1 / úchylky +0,1 -0,05 / mezní 20,1 19,95", badTol.join("; ")), data: data({ invalid: badTol }) });
 
@@ -275,7 +275,7 @@ export function tolRuleIssues(
       const key = keyItems.find((k) => k.dia && Math.abs(k.value - nominal) < 1e-3);
       if (key && nominal <= FIT_MAX_SIZE) {
         const side = sideOf(nominal) ?? "shaft";
-        out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: hrubá tolerance na lícovaném průměru (R10) – {2} s pásmem {3} mm je širší než IT9 ({4} mm), uložení náboje / pera nedá; použijte uložení ISO 286: výkres tolerance {0} {5}", shortId(i), annLabel(views, a), key.label, fmt(dev.upper - dev.lower), fmt(itValue(nominal, 9) / 1000), side === "hole" ? "H7" : "k6"), data: data({ ann: a.id, nominal, coarse: true, suggest: side === "hole" ? "H7" : "k6" }) });
+        out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: hrubá tolerance na lícovaném průměru (R10) – {2} s pásmem {3} mm je širší než IT9 ({4} mm), uložení náboje / pera nedá; použijte uložení ISO 286: výkres tolerance {0} {5}", shortId(i, anns), annLabel(views, a), key.label, fmt(dev.upper - dev.lower), fmt(itValue(nominal, 9) / 1000), side === "hole" ? "H7" : "k6"), data: data({ ann: a.id, nominal, coarse: true, suggest: side === "hole" ? "H7" : "k6" }) });
       }
       continue;
     }
@@ -283,7 +283,7 @@ export function tolRuleIssues(
     const best = nearestPreferredFit(nominal, dev, "hole");
     const shaft = nearestPreferredFit(nominal, dev, "shaft");
     if (!best || !shaft) continue;
-    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší díra {2} ({3}/{4}), hřídel {5} ({6}/{7}): výkres tolerance {0} {2}", shortId(i), annLabel(views, a), best.code, sgn(best.upper), sgn(best.lower), shaft.code, sgn(shaft.upper), sgn(shaft.lower)), data: data({ ann: a.id, nominal, suggest: best.code, suggestShaft: shaft.code }) });
+    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší díra {2} ({3}/{4}), hřídel {5} ({6}/{7}): výkres tolerance {0} {2}", shortId(i, anns), annLabel(views, a), best.code, sgn(best.upper), sgn(best.lower), shaft.code, sgn(shaft.upper), sgn(shaft.lower)), data: data({ ann: a.id, nominal, suggest: best.code, suggestShaft: shaft.code }) });
   }
 
   const fitCheck = (label: string, id: string, code: string, nominal: number, side: "hole" | "shaft" | null, i: number) => {
@@ -293,14 +293,14 @@ export function tolRuleIssues(
     if (!f || !zone) return;
     const isHole = !!f.hole;
     if (side && (side === "hole") !== isHole) {
-      out.push({ ...base, level: hard, code: "drawing.fit-nonstandard", text: tr("{0} {1}: pole {2} je pole {3}, kóta je {4} (R10 – záměna díra / hřídel: díra velké písmeno H7, hřídel malé h6) – opravte: výkres tolerance {0} {5}", shortId(i), label, code, isHole ? tr("díry") : tr("hřídele"), side === "hole" ? tr("díra") : tr("hřídel (vnější průměr)"), side === "hole" ? "H7" : "h6"), data: data({ ann: id, nominal, code, side }) });
+      out.push({ ...base, level: hard, code: "drawing.fit-nonstandard", text: tr("{0} {1}: pole {2} je pole {3}, kóta je {4} (R10 – záměna díra / hřídel: díra velké písmeno H7, hřídel malé h6) – opravte: výkres tolerance {0} {5}", shortId(i, anns), label, code, isHole ? tr("díry") : tr("hřídele"), side === "hole" ? tr("díra") : tr("hřídel (vnější průměr)"), side === "hole" ? "H7" : "h6"), data: data({ ann: id, nominal, code, side }) });
       return;
     }
     const pref = isHole ? PREFERRED_HOLE : PREFERRED_SHAFT;
     if (pref.includes(code)) return;
     const dev = fitDeviations(nominal, code);
     const best = dev ? nearestPreferredFit(nominal, { upper: dev.upper / 1000, lower: dev.lower / 1000 }, isHole ? "hole" : "shaft") : null;
-    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: {2} není přednostní uložení ISO 286 (R10: díry {3}; hřídele {4}){5}", shortId(i), label, code, PREFERRED_HOLE.join(", "), PREFERRED_SHAFT.join(", "), best ? tr(" – nejbližší {0}: výkres tolerance {1} {0}", best.code, shortId(i)) : ""), data: data({ ann: id, nominal, code, ...(best ? { suggest: best.code } : {}) }) });
+    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: {2} není přednostní uložení ISO 286 (R10: díry {3}; hřídele {4}){5}", shortId(i, anns), label, code, PREFERRED_HOLE.join(", "), PREFERRED_SHAFT.join(", "), best ? tr(" – nejbližší {0}: výkres tolerance {1} {0}", best.code, shortId(i, anns)) : ""), data: data({ ann: id, nominal, code, ...(best ? { suggest: best.code } : {}) }) });
   };
   for (const { a, i } of dims) {
     if (a.prefix === "M" || a.kind === "angle") continue;
@@ -331,17 +331,17 @@ export function tolRuleIssues(
     if (!dev || !fitQuality(nominal, dev)) return;
     const best = nearestPreferredFit(nominal, dev, "hole");
     if (!best) return;
-    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}", shortId(i), `${a.lines[0]} ${a.tol}`, best.code, sgn(best.upper), sgn(best.lower)), data: data({ ann: a.id, nominal, suggest: best.code }) });
+    out.push({ ...base, level: "warn", code: "drawing.fit-nonstandard", text: tr("{0} {1}: číselná tolerance na lícovaném průměru (R10) – použijte přednostní uložení ISO 286, nejbližší {2} ({3}/{4}): výkres tolerance {0} {2}", shortId(i, anns), `${a.lines[0]} ${a.tol}`, best.code, sgn(best.upper), sgn(best.lower)), data: data({ ann: a.id, nominal, suggest: best.code }) });
   });
 
   // R11 – závit bez toleranční třídy (kóty se závitem, popisy, texty listu)
   const noClass: string[] = [];
-  for (const { a, i } of dims) if (a.prefix === "M" && a.text == null && !classInText(a.suffix ?? "")) noClass.push(`${shortId(i)} ${annLabel(views, a)}`);
+  for (const { a, i } of dims) if (a.prefix === "M" && a.text == null && !classInText(a.suffix ?? "")) noClass.push(`${shortId(i, anns)} ${annLabel(views, a)}`);
   anns.forEach((a, i) => {
     const lines = a.type === "callout" ? a.lines : a.type === "dim" && a.text != null ? [a.text] : a.type === "text" ? [a.text] : [];
     for (const l of lines) {
       const m = THREAD_RE.exec(l);
-      if (m) noClass.push(`${shortId(i)} „${m[1]}“`);
+      if (m) noClass.push(`${shortId(i, anns)} „${m[1]}“`);
     }
   });
   for (const t of res.texts ?? []) {
@@ -354,10 +354,10 @@ export function tolRuleIssues(
   const clsCheck = (txt: string, where: string) => {
     for (const m of txt.matchAll(/M\d+(?:[.,]\d+)?(?:\s*[×x]\s*\d+(?:[.,]\d+)?)?\s*-\s*([0-9][A-Za-z](?:[0-9][A-Za-z])?)\b/g)) if (!isThreadClass(m[1])) badClass.push(`${where} „${m[0].replace(/\s+/g, "")}“`);
   };
-  for (const { a, i } of dims) if (a.prefix === "M") clsCheck(`M${dimValue(views, a)}${a.suffix ?? ""}`, shortId(i));
+  for (const { a, i } of dims) if (a.prefix === "M") clsCheck(`M${dimValue(views, a)}${a.suffix ?? ""}`, shortId(i, anns));
   anns.forEach((a, i) => {
     const lines = a.type === "callout" ? a.lines : a.type === "dim" && a.text != null ? [a.text] : a.type === "text" ? [a.text] : [];
-    for (const l of lines) clsCheck(l, shortId(i));
+    for (const l of lines) clsCheck(l, shortId(i, anns));
   });
   if (badClass.length)
     out.push({ ...base, level: agent ? "error" : loaded ? "note" : "warn", code: "drawing.thread-class-missing", text: tr("neplatná toleranční třída závitu ISO 965 (R11): {0} – vnitřní 4H…8H / 5G…7G, vnější 4h…8h / 4g…8g / 6e / 6f (výchozí 6H / 6g): výkres tolerance <kóta> 6H", [...new Set(badClass)].join(", ")), data: data({ invalid: [...new Set(badClass)] }) });
@@ -422,12 +422,12 @@ export function tolRuleIssues(
       if (ds.some(({ a }) => fits(a))) continue;
       const coarse = ds.find(({ a }) => !!dimTolOf(a));
       if (coarse) {
-        bare.push(tr("{0} ({1}) – tolerance {2} je pro lícovaný prvek hrubá (pásmo nad IT9)", k.label, shortId(coarse.i), fmtTolOf(coarse.a)));
+        bare.push(tr("{0} ({1}) – tolerance {2} je pro lícovaný prvek hrubá (pásmo nad IT9)", k.label, shortId(coarse.i, anns), fmtTolOf(coarse.a)));
         continue;
       }
       // chybějící Ø hlásí R8; šířka drážky bývá jen „2× R“ – lineární kóta šířky s polem chybí
       if (k.dia && !ds.length) continue;
-      bare.push(`${k.label}${ds.length ? ` (${ds.map(({ i }) => shortId(i)).join(", ")})` : tr(" – kóta šířky na listu není")}`);
+      bare.push(`${k.label}${ds.length ? ` (${ds.map(({ i }) => shortId(i, anns)).join(", ")})` : tr(" – kóta šířky na listu není")}`);
     }
     if (bare.length) out.push({ ...base, level: hard, code: "drawing.dim-untoleranced-functional", text: tr("funkční prvky drážky pro pero bez tolerance (R9c): {0} – čep / díru s perem lícujte (výkres tolerance Ø… k6 / H7), šířku drážky kótujte s polem P9 / N9 (hřídel) nebo JS9 / P9 (náboj): výkres kóta … a výkres tolerance aN P9", bare.join("; ")), data: data({ items: bare, from: "keyway" }) });
   }

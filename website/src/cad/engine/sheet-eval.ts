@@ -124,7 +124,7 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
   // šikmá díra / kužel, které Chytré kóty vynechaly, ale list je kryje (pomocný pohled podél osy, kontrola kót R8 bez chybějící
   // položky – M1-18): ne „vynecháno“ (jinak by list zůstal PRACOVNÍ i po úplném okótování)
   let covered: Set<string> | undefined;
-  if (o.dimensions === "smart" && res.smart?.report.angSkipped?.length) {
+  if (o.dimensions === "smart" && (res.smart?.report.angSkipped?.length || res.smart?.report.axSkipped?.length)) {
     const [{ mergeSmart }, { sheetDimCheck, skipCovered }, { withAnnotations }] = await Promise.all([import("../drawing-agent"), import("../drawing-dimcheck"), import("../drawing")]);
     const anns = mergeSmart(s.annotations, o, res.smart)?.annotations ?? s.annotations;
     covered = skipCovered(res.smart.report, res.views, anns, sheetDimCheck(doc, withAnnotations(res, anns), anns, o));

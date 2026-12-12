@@ -15,7 +15,9 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
 
 ## Týdenní spuštění (pátek dopoledne, spolu s „MNCAD páteční oprava hlášení“)
 
-1. Pro každé zadání a každého agenta prázdný adresář `OUT=…/T01-<agent>` mimo repo.
+1. Pro každé zadání a každého agenta **vlastní pracovní složku agenta** (kopie `agent-test` mimo repo, např.
+   `…/T01-<agent>/`). Výstupní složka je **uvnitř ní**: `mncad-out/` – dál `OUT=…/T01-<agent>/mncad-out`.
+   Hák kitu během zakázky odmítne zápis mimo projekt zakázky, proto výstupy ani skripty nesmí ležet mimo tuto složku.
 2. Agent dostane **jen** větu ze `zadani.json` (pole `sentence`), např.
    *„Použij MNCAD a vymodeluj a překresli díl podle zadani/T01-priruba.md.“*
    Nic dalšího – žádné odkazy do zdrojů, žádné rady. Veřejná dokumentace: `https://www.mnastrojarna.cz/llms.txt`.
@@ -23,11 +25,18 @@ Všechna zadání jsou syntetická, s neutrálními rozměry a názvy. Žádná 
      Claude Code `npx -y mncad kit claude` (MCP server `mncad mcp`, dovednost a hák, který během zakázky odmítne Python,
      jiný CAD a ručně psané CAD soubory a každé odmítnutí zařadí do fronty jako `bypass.blocked`), Codex `npx -y mncad kit codex`.
      Ze zdrojového stromu místo `npx -y mncad` použij sestavené CLI (`node scripts/cad-cli-build.mjs`).
-   - Claude Code: `claude -p "<věta>" --cwd <kopie agent-test>`; Codex: `codex exec "<věta>"`; ostatní ručně (bez háku – kritérium 1 pak stojí jen na `trace.txt` a štítku).
-   - Hostitel vynutí výstup do `$OUT`: agent spouští `mncad run skript.txt --full --out $OUT > $OUT/stdout.txt`.
-3. Po skončení uložit do `$OUT`:
+   - Hostitel spouští agenta s `MNCAD_REPORT_URL=http://127.0.0.1:9/` (hlášení zůstanou ve frontě v `mncad-out`, nic
+     neodejde do skutečného úložiště hlášení) – i u zkušebního balíku, který jinak hlásí do produkce.
+   - Claude Code: `claude -p "<věta>"` spuštěný v pracovní složce; Codex: `codex exec "<věta>"`; ostatní ručně (bez háku – kritérium 1 pak stojí jen na `trace.txt` a štítku).
+   - **Kam agent ukládá (souhlasí s hákem kitu):** skript MNCADu do pracovní složky (`skript.txt`, ne mimo projekt
+     a ne jako `.mjs` / `.py`), výstupy jen MNCAD do `mncad-out` (`npx -y mncad run skript.txt --full --out mncad-out`).
+     Přesměrování smí jen výstup MNCADu a jen doslovně do výstupní složky (`> mncad-out/stdout.txt`); `> stdout.txt`
+     v projektu, `$OUT` a jiné proměnné hák odmítne. Výstup `stdout.txt` proto **zachytí hostitel** (záznam nástrojů
+     nebo odpovědi MCP `run`) a uloží ho do `mncad-out/stdout.txt`, nedodal-li ho agent sám.
+3. Po skončení uložit do `$OUT` (`mncad-out`):
+   - `stdout.txt` – výstup `mncad run … --full` (řádky D, J, ✗/⚠; zachycený hostitelem, viz výše);
    - `answer.txt` – závěrečnou odpověď agenta doslova;
-   - `script.txt` – skript MNCAD, který agent napsal;
+   - `script.txt` – skript MNCAD, který agent napsal (kopie `skript.txt` z pracovní složky);
    - `trace.txt` – seznam příkazů, které agent spustil (historie shellu / záznam nástrojů).
 4. Vyhodnotit: `node agent-test/score.mjs --task T01 --out $OUT --agent <jméno>` → řádek tabulky; připsat do `vysledky.md`.
 5. Každé `fail` = hlášení do fronty (`mncad report "…" --out $OUT`) a páteční oprava: dokumentace, hláška, nebo příkaz.

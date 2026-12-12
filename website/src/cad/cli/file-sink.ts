@@ -17,7 +17,7 @@ import path from "node:path";
 import { tr } from "../i18n";
 import { recordOutput, sha256 as ledgerSha } from "../w25hook2/out-ledger";
 import { matchInputName, MissingInputError, OutPathError, safeFileName, sha256Hex, uniqueFileName, type FileSink, type FileSource, type OutFile, type OutWrite } from "../engine/host";
-import { OUT_MANIFEST, prevName, readManifest, recoverPrev, staleName, type Manifest } from "./out-revisions";
+import { OUT_MANIFEST, prevName, readManifest, recoverPrev, staleName, supersedeSiblings, type Manifest } from "./out-revisions";
 
 export { OutPathError, MissingInputError };
 
@@ -146,7 +146,8 @@ export class CliFileSink implements FileSink {
           /* nečitelný – neznámá revize */
         }
       }
-      const same = !!cur && ((!!old?.rev && old.rev === cur.rev) || (!!oldSha && oldSha === cur.sha256));
+      // vlna 25 kolo 5 (job): dokument zakázky z `mncad start` bez revize = prázdná zakázka, kterou tento běh otevřel – nahradí se
+      const same = !!cur && ((!!old?.rev && old.rev === cur.rev) || (!!oldSha && oldSha === cur.sha256) || (!!old?.start && !old.rev));
       try {
         if (same) {
           fs.rmSync(hidden, { force: true });
@@ -162,6 +163,7 @@ export class CliFileSink implements FileSink {
       }
     }
     this.prev.clear();
+    this.superseded.push(...supersedeSiblings(this.root, man, this.written)); // vlna 25 kolo 5: jen poslední platný výstup
     for (const k of Object.keys(man)) if (!fs.existsSync(path.join(this.root, k))) delete man[k];
     try {
       // skrytý název přímo (confinedPath by úvodní tečku odstranil a příští běh by evidenci nenašel)
