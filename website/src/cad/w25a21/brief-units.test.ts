@@ -102,10 +102,11 @@ describe("integrace kola 5: souhra A21 × zadání se změnou a počtem", () => 
     const g = briefFacts(["4× Ø10 skrz na roztečné kružnici Ø90. 6× Ø6 skrz na roztečné kružnici Ø60", "Změna: 8 děr"]);
     expect(g.holes.map((h) => [h.d, h.n])).toEqual([[10, 4], [6, 6]]);
   });
-  it("dvě skupiny děr za čárkou se nesloučí; „(změna na Ø22)“ připouští Ø22 i Ø20", () => {
+  // kolo 6 (a21c, záměrná změna): „(změna na Ø22)“ je změna zadání – starý Ø20 už není požadavek (dřív připouštělo obojí)
+  it("dvě skupiny děr za čárkou se nesloučí; „(změna na Ø22)“ platí jen Ø22", () => {
     const f = briefFacts(["Příruba Ø60 × 12, otvor Ø20 skrz (změna na Ø22), 6 děr Ø6 skrz rovnoměrně na roztečné kružnici Ø44"]);
     expect(f.holes.map((h) => [h.d, h.alt ?? null, h.n, h.pcr ?? null])).toEqual([
-      [22, [20], 1, null],
+      [22, null, 1, null],
       [6, null, 6, 22],
     ]);
   });

@@ -18,6 +18,7 @@ import { tr } from "../i18n";
 import type { MeasureCyl } from "../measure";
 import type { Feature, Vec3 } from "../types";
 import type { BriefFacts, BriefHole, BriefKind } from "./brief-facts";
+import { symPositions } from "./brief-layout";
 
 export type GeomFinding = { kind: "mismatch" | "added"; text: string };
 export type ModelGeom = {
@@ -134,18 +135,31 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
   const center = g.bbox ? ([0, 1, 2] as const).map((k) => (g.bbox![0][k] + g.bbox![1][k]) / 2) : [0, 0, 0];
   const lo = g.bbox ? g.bbox[0] : ([0, 0, 0] as Vec3);
   for (const bh of brief) {
-    const ds = diasOf(bh);
+    // kolo 6 (a21c): zapsaná záměrná změna kóty (`kóta aN změna "Ø40→Ø42"`) – platí nový průměr, starý není požadavek
+    // (jen když model díry nového Ø má – změna jiné kóty se stejným číslem, např. tloušťka 10 → 12, díru Ø10 nemění)
+    const chg0 = bh.thread ? [] : c.changes.filter((x) => eq(x.from, bh.d)).map((x) => x.to);
+    const chg = chg0.length && g.holes.some((h) => !used.has(h) && chg0.some((d) => eq(h.diameter, d))) ? chg0 : [];
+    const ds = chg.length ? chg : diasOf(bh);
     const H = g.holes.filter((h) => !used.has(h) && ds.some((d) => eq(h.diameter, d)));
     H.forEach((h) => used.add(h));
-    const name = bh.thread ?? `Ø${fmt(bh.d)}`;
+    const name = bh.thread ?? `Ø${fmt(chg[0] ?? bh.d)}`;
     if (!H.length) {
       mis(tr("díra {0} ze zadání („{1}“) v modelu není", name, bh.text));
       continue;
     }
     let extraReported = false;
+    // kolo 6 (a21c): „rozteč 80 × 40 souměrně ke středu“ – polohy ze středu obálky (bez směru: varianta, která sedí víc)
+    let want = bh.pos;
+    if (!want.length && bh.sym && g.bbox) {
+      const k = uv(H[0]).k;
+      const [i, j] = plane(k);
+      const sets = symPositions(bh.sym, center[i], center[j]);
+      const hits = (set: [number, number][]) => H.filter((h) => { const p = uv(h); return set.some(([a, bb]) => eq(p.u, a) && eq(p.v, bb)); }).length;
+      want = sets.reduce((best, x) => (hits(x) > hits(best) ? x : best), sets[0]);
+    }
     // poloha
-    if (bh.pos.length) {
-      const left = [...bh.pos];
+    if (want.length) {
+      const left = [...want];
       const stray: MeasureCyl[] = [];
       for (const h of H) {
         const p = uv(h);
@@ -179,7 +193,9 @@ export function geomFindings(b: BriefFacts, g: ModelGeom, c: GeomCtx): GeomFindi
       const at = (a: number, want: number) => [want, -want].some((w) => { const d = md(a - w, step); return Math.min(d, step - d) < 0.05; });
       if (bh.ang !== undefined) {
         if (!rs.some((x) => at(x.a, bh.ang!))) mis(tr("úhel díry {0}: model {1}°, zadání {2}°", name, fmt(md(rs[0].a, step)), fmt(bh.ang)));
-      } else if (!rs.every((x) => at(x.a, 0) || md(x.a, 90) < 0.05 || md(x.a, 90) > 89.95)) {
+      } else if (!rs.some((x) => md(x.a, 90) < 0.05 || md(x.a, 90) > 89.95)) {
+        // kolo 6 (a21c): „rovnoměrně na roztečné kružnici“ – rozmístění souměrné k ose (aspoň jedna díra na ose X / Y) je
+        // dané zadáním; natočené pole (žádná díra na ose) = úhlová poloha doplněná agentem
         add(tr("úhlová poloha děr {0} ({1}°) – zadání ji neuvádí", name, fmt(md(rs.find((x) => !at(x.a, 0))!.a, step))));
       }
     } else {
