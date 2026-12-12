@@ -106,3 +106,10 @@ package (a planted `package.json` bin, `.npmrc` or `node_modules/.bin` is refuse
 when the output folder holds CAD / drawing files that MNCAD did not record. Edit an existing document inside a job:
 `npx -y mncad start --open mncad-out/Plate.mncad --out mncad-out`. `npx -y mncad kit codex` adds the AGENTS.md block and a no-network Codex
 profile. The job is ended by a human: `npx -y mncad end`.
+
+## 5. Sdílení při zkoušce (místní úložiště)
+
+Zkouška mimo produkci sdílí jen do místního úložiště: `php -S 127.0.0.1:8099 -t <web> <web>/cad/share/router.php`
+(složka `<web>/cad/share/` = kopie `public/cad/share/`), pak `mncad run … --share-store http://127.0.0.1:8099/cad/share/`.
+Směrovač `router.php` obslouží stránku příjemce `/s` – bez něj `odkaz ověřit` hlásí ✗ `share.link-broken` a QR na listu
+`předat` zablokuje. Návod: https://www.mnastrojarna.cz/cad/mistni-uloziste.md (EN `.en.md`, DE `.de.md`).

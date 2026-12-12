@@ -126,7 +126,7 @@ async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string,
 
 async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: OutDelivery }, what: string): Promise<void> {
   const d = runOf(ctx).doc;
-  const p = projectFile(d, outFileName(cmd.name, plainName(d.name), FORMAT_EXT.mncad));
+  const p = projectFile(d, (await import("../../w25g/project-name")).projectFileName(cmd.name, d.name));
   const f = await deliver(ctx, e, p, what, formatLabel("mncad"), cmd.deliver ?? "file");
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
@@ -514,6 +514,9 @@ async function exportScript(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "s
   const data = new TextEncoder().encode(r.text);
   const f = await deliver(ctx, e, { name, mime: "text/plain", data, format: "script" }, tr("textový skript"), tr("textové příkazy, {0} řádků", r.stats.lines), cmd.deliver ?? "file");
   if (!f) return;
+  // vlna 25 kolo 7 (qr, ver6 P3): skript se ověří zpětným čtením (rozbor textu) – soubor má kontrolu jako STEP / PDF,
+  // hlavička J pak nemá export=unchecked, zatímco předat řekne HOTOVO (w25g/script-readback.ts)
+  await (await import("../../w25g/script-readback")).checkScriptFile(e, f, r.text);
   e.console(`  ${scriptCoverageText(r.stats)}`);
   if (r.fresh?.checked) e.console(`  ${tr("čísla vybraných hran a ploch ověřena jádrem podle otisků: {0} prvků, z toho {1} s jinými čísly než uloženými", r.fresh.checked, r.fresh.renumbered)}`);
   for (const note of r.notes) e.code("msg.note", { text: note, indent: "  " });

@@ -59,6 +59,8 @@ import type { DraftModel } from "./draft/model";
 import { CodedError, scopedText } from "./engine/codes";
 import { issueSheet, modelId, nextRev as nextRevOf, sheetIssueLine, sheetState, staleSheetText, withdrawIssue, withdrawnTrace, withdrawnTraceText } from "./doc-outputs";
 import { asmWeldIssues } from "./asm-weld-check";
+import { confirmTitleKeys, prefDefaultKeys } from "./w25g/title-defaults";
+import { dimMark, markFilled, marksLegend } from "./w25g/fill-mark";
 
 export { annLabel, dimValue, findDims } from "./drawing-marks";
 
@@ -203,7 +205,9 @@ export const newSheetOptions = (): DrawingOptions => ({ ...NEW_DRAWING_OPTIONS, 
 /** Údaje razítka nového listu BEZ pojmenované šablony hlavičky: dokument + Nastavení → Výkres (i pro `výkres hlavička žádná`). */
 export function newSheetTitle(doc: CadDoc): Record<string, unknown> {
   const pm = sheetPrefs().meta;
-  return { name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...defaultTemplate() };
+  // vlna 25 kolo 7 (qr): buňky vyplněné z Nastavení firmy se pamatují jako výchozí – k potvrzení (w25g/title-defaults.ts)
+  const pref = prefDefaultKeys(pm);
+  return { name: doc.name, number: doc.props?.number ?? "", author: doc.props?.author || pm.author || "", revision: doc.props?.revision ?? "", tolerance: pm.tolerance ?? "", ...(pm.roughness ? { roughness: pm.roughness } : {}), ...(pm.edges ? { edges: pm.edges } : {}), ...(pref.length ? { prefDefaults: pref } : {}), ...defaultTemplate() };
 }
 
 /** Nový list s výchozími volbami (Chytré kóty, předvolby z Nastavení). */
@@ -607,6 +611,7 @@ function moveToTitle(doc: CadDoc, idx: number, m: Record<string, unknown>, cls: 
     m[p.key] = p.value;
     done.push(`${titleDataLabel(p.key)} „${p.value}“`);
   }
+  confirmTitleKeys(m, cls.parts.map((p) => p.key));
   return tr("„{0}“ → {1} (údaje razítka se nepíšou jako poznámka)", text, done.join(", "));
 }
 
@@ -937,6 +942,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         m[cmd.field] = cmd.value;
         log.push(tr("✓ hrany: {0}", cmd.value));
       }
+      confirmTitleKeys(m, [cmd.field]);
       // rozpor v buňce (D3) vyřeší výslovná hodnota té buňky (`výkres drsnost`, `výkres nepředepsané`, `výkres hrany`)
       if (Array.isArray(m.titleConflicts)) {
         const left = (m.titleConflicts as TitleConflict[]).filter((c) => c.key !== cmd.field);
@@ -1108,6 +1114,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           log.push(tr("✓ skryté hrany zapnuty – prvky viditelné jen skrytými hranami (kapsa, díra zespodu) se kótují na nich"));
         } else put(prev);
       }
+      markFilled(f.added);
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann), f.anns)} ${annLabel(res.views, x.ann)} (${x.item.label})`);
       // vd1: duplicitní kóty nahrazené informativnější (52 → Ø52, 165 × 165 → Ø165) – odebrané vygenerované se už negenerují
       const offKeys = f.off ?? [];
@@ -1501,6 +1508,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       // pole, šablona, logo (připojený soubor / data URL / vstup hostitele) a nepředepsané tolerance – cad/agent-title.ts
       const tkeys = keys.filter((k) => k !== "note");
       const applied = tkeys.length ? await applyTitleFields(m, Object.fromEntries(tkeys.map((k) => [k, f[k]])), env.input) : { parts: [] as string[], warnings: [] as string[] };
+      confirmTitleKeys(m, tkeys);
       // rozpor v buňce (D3) vyřeší výslovná hodnota té buňky
       if (Array.isArray(m.titleConflicts)) {
         const left = (m.titleConflicts as TitleConflict[]).filter((c) => !(tkeys as string[]).includes(c.key));
@@ -1854,15 +1862,17 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   const attach = new Map(userDimAttach(views, anns).map((x) => [x.ann, x]));
   const dimText = (a: DrawingAnnotation) => {
     const x = attach.get(a as DimAnn);
-    if (!x) return annLabel(views, a, res) + (a.auto ? "" : " *");
-    return `${attachLabel(x)} * ⚠`;
+    if (!x) return annLabel(views, a, res) + dimMark(a);
+    return `${attachLabel(x)}${dimMark(a) || " *"} ⚠`;
   };
   const byView = new Map<string, string[]>();
   for (const a of dims) byView.set(a.view, [...(byView.get(a.view) ?? []), dimText(a)]);
   for (const [k, list] of byView) L.push(`  ${VIEW_NAME(k, o)}: ${list.join(" · ")}`);
   // R4O1-19 (kolo 6): kóta bez vazby od vložení (rameno úhlu mimo hranu / osu) není „po změně modelu“
   const unboundOnly = attach.size > 0 && [...attach.values()].every((x) => x.why === "unbound");
-  if (dims.some((a) => !a.auto)) L.push(!attach.size ? tr("  (* = vlastní kóta uživatele)") : unboundOnly ? tr("  (* = vlastní kóta uživatele · ⚠ = neleží na geometrii pohledu – viz hlášení níže)") : tr("  (* = vlastní kóta uživatele · ⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže)"));
+  // vlna 25 kolo 7 (qr): kóty z `výkres dokótovat` značí „+“, ne „* vlastní kóta uživatele“ (w25g/fill-mark.ts)
+  const legend = marksLegend(dims, !attach.size ? "" : unboundOnly ? tr("⚠ = neleží na geometrii pohledu – viz hlášení níže") : tr("⚠ = po změně modelu neodpovídá geometrii – viz hlášení níže"));
+  if (legend) L.push(legend);
   const others = anns.filter((a) => a.type !== "dim" && a.type !== "callout");
   if (others.length) L.push(tr("Poznámky a značky: {0}", others.map((a) => annLabel(views, a)).join(" · ")));
   if (anns.length) L.push(tr("Id (výkres upravit / smazat / značka na <id>): {0}", annList(views, anns, o, undefined, res)));

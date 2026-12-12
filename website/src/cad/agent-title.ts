@@ -9,6 +9,7 @@ import { tr } from "./i18n";
 import { drawTitleBlock, generalTolDescribe, generalTolFields, generalTolOf, generalTolText, parseGeneralTol, parseTemplate, TECH_ROW_H, techStripKeys, templateKeys, templateLabel, titleBlockSize, titleRevision, titleTemplateOf, type TitleFieldKey } from "./title-block";
 import { prepareLogo, sniffImage, toDataUrl } from "./title-logo";
 import type { CadDoc } from "./types";
+import { defaultMark, defaultsLine } from "./w25g/title-defaults";
 
 /** MIME obrázku vstupu podle obsahu (PNG, JPEG, SVG …), jinak podle přípony */
 const mimeOf = (name: string, b: Uint8Array): string => {
@@ -230,8 +231,12 @@ export function titleStatusLines(doc: Pick<CadDoc, "kind">, m: Partial<DrawingMe
   // technické údaje vždy v buňkách razítka (vlna 23, R1) – co je vyplněno a kde (technický pás u ISO 7200 / kompaktní)
   const strip = techStripKeys(m);
   const techVal = (k: string) => (k === "tolerance" ? generalTolText(generalTolOf(m)) : ((m as Record<string, unknown>)[k] as string | undefined)?.trim() ?? "");
-  const tech = (["heatTreatment", "hardness", "surfaceTreatment", "edges", "tolerance", "roughness"] as const).map((k) => `${titleKeyLabel(k === "edges" ? "edges" : k)} ${techVal(k) ? `„${techVal(k)}“` : "—"}`);
+  // vlna 25 kolo 7 (qr): výchozí hodnota z Nastavení firmy, kterou nikdo nepotvrdil, je označená (w25g/title-defaults.ts)
+  const mr = m as Record<string, unknown>;
+  const tech = (["heatTreatment", "hardness", "surfaceTreatment", "edges", "tolerance", "roughness"] as const).map((k) => `${titleKeyLabel(k === "edges" ? "edges" : k)} ${techVal(k) ? `„${techVal(k)}“${defaultMark(mr, k)}` : "—"}`);
   L.push(tr("Údaje razítka (technické, v buňkách): {0}{1}", tech.join(" · "), strip.length ? tr(" · technický pás razítka +{0} mm ({1} polí)", TECH_ROW_H, strip.length) : ""));
+  const dl = defaultsLine(mr);
+  if (dl) L.push(dl);
   const g = generalTolOf(m);
   L.push(!g ? (doc.kind === "assembly" ? tr("Nepředepsané tolerance: nezadané (sestava – nevyžadují se)") : tr("Nepředepsané tolerance: nezadané – export výkresu dílu je ohlásí; zadejte výkres nepředepsané ISO 2768-mK nebo výkres nepředepsané desetinná")) : tr("Nepředepsané tolerance: {0}", generalTolDescribe(g)));
   // jak se pole vešla (stejný výpočet jako na listu; měřítko a formát tu nejsou známé)

@@ -18,6 +18,7 @@
 import { AGENT_COMMANDS } from "./agent";
 import { stripLineComment } from "./agent-comment";
 import { codeDef } from "./engine/codes";
+import { filledTemplate } from "./w25g/report-template";
 import type { DocSummary, Entry, RunReport } from "./engine/protocol-types";
 import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport, type CadIssueRequest } from "./issue-report";
@@ -315,7 +316,9 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
     const interrupt = INTERRUPT_KIND[code];
     const stopped = stopCode === code && (run.stopped?.line ?? null) === e.line;
     const kind: CadIssueReport["kind"] = interrupt ?? (stopped ? "blocker" : e.level === "error" ? "bug" : "friction");
-    const template = codeDef(code)?.key ?? "-";
+    const key = codeDef(code)?.key;
+    // vlna 25 kolo 7 (qr): zástupce {0} vyplněný maskovaným argumentem (w25g/report-template.ts)
+    const template = key ? filledTemplate(key, code, e.text, (a) => maskCommand(a, vocab)) : "-";
     const report: CadIssueReport = {
       kind,
       source: info.source,

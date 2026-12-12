@@ -44,8 +44,8 @@ type Sub = (text: string) => Promise<{ ok: boolean; texts: string[]; errors: str
  */
 export async function deliverOutputs(
   o: DeliverOut,
-  a: { state: string; part: boolean; sheets: boolean; store: boolean; sub: Sub; lastUrl: () => string | null; prev?: { url: string; stale: string | null; store?: boolean } | null; qr?: () => { url: string; kind: string } | null },
-): Promise<{ lines: string[]; url: string | null; linkOk: boolean | null }> {
+  a: { state: string; part: boolean; sheets: boolean; store: boolean; sub: Sub; lastUrl: () => string | null; prev?: { url: string; stale: string | null; store?: boolean } | null; qr?: () => { url: string; kind: string } | null; /** vlna 25 kolo 7 (qr, N1): brána QR na listu před zápisem PDF / STEP – vrací otevřené body */ gate?: (verified: string | null) => Promise<string[]> },
+): Promise<{ lines: string[]; url: string | null; linkOk: boolean | null; gated?: true }> {
   if (!o.pdf && !o.step && !o.link) return { lines: [], url: null, linkOk: null };
   if (a.state === "blokovano") return { lines: [tr("Výstupy předání: nevytvořeny – předání BLOKOVÁNO (oprav otevřené body a předat znovu)")], url: null, linkOk: null };
   const file = (texts: string[], re: RegExp) => texts.map((t) => re.exec(t)?.[1]).find(Boolean);
@@ -86,6 +86,13 @@ export async function deliverOutputs(
       linkOk = false;
       qrLine = tr("QR na listu vede na {0}, ne na odkaz předání – {1}", q.url, r.errors[0] ?? tr("viz protokol výše"));
     }
+  }
+  // vlna 25 kolo 7 (qr, N1 + nález T05): předání, které tu skončí BLOKOVÁNO (odkaz se neověřil / QR na listu neověřen),
+  // nezapíše PDF ani STEP – BLOKOVÁNO = žádné předávací výstupy, jen důvod v protokolu
+  const stop = linkOk === false ? [] : ((await a.gate?.(url && linkOk ? url : null)) ?? []);
+  if (linkOk === false || stop.length) {
+    const why = [linkLine, qrLine].filter((x): x is string => !!x);
+    return { lines: [tr("Výstupy předání: nevytvořeny – předání BLOKOVÁNO (oprav otevřené body a předat znovu)"), ...why.map((x) => `  ${x}`)], url, linkOk, ...(stop.length ? { gated: true as const } : {}) };
   }
   const out: string[] = [];
   if (o.pdf || qrChanged) {

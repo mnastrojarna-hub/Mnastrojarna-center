@@ -108,11 +108,14 @@ describe("doporučená cesta agenta → NATIVNÍ + verified=1 + předat HOTOVO (
     const n = project("cli-import");
     const foreign = foreignStep(n);
     expect(mncad(n, "start", "model", "Deska", "--out", "mncad-out").code).toBe(0);
-    fs.writeFileSync(path.join(n, "c.txt"), `otevřít "${foreign}"\ndíra 8 skrz v 20 20\npředat\n`);
+    // vlna 25 kolo 7 (qr): předání BLOKOVÁNO = závěr běhu STEP nevydá (jen .mncad, ℹ out.handover-blocked) – štítek původu
+    // se ověří na STEP z výslovného `export step` ve skriptu
+    fs.writeFileSync(path.join(n, "c.txt"), `otevřít "${foreign}"\ndíra 8 skrz v 20 20\nexport step\npředat\n`);
     const ri = mncad(n, "run", "c.txt", "--open", "mncad-out/Deska.mncad", "--out", "mncad-out");
     expect(handover(ri.out)?.[1]).not.toBe("hotovo");
     expect(jLine(ri.out)).toMatch(/origin=imported/);
     expect(jLine(ri.out)).toMatch(/verified=0/);
+    if (handover(ri.out)?.[1] === "blokovano") expect(ri.out).toMatch(/out\.handover-blocked|předání BLOKOVÁNO – ze závěru běhu/);
     const is = stepsIn(path.join(n, "mncad-out"));
     expect(is.length).toBeGreaterThan(0);
     for (const s of is) expect(stepOriginOf(new Uint8Array(fs.readFileSync(path.join(n, "mncad-out", s))))?.kind).toBe("imported");
