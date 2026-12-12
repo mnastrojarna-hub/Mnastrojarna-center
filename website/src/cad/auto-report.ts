@@ -362,9 +362,28 @@ function sane(s: AutoReportState | null): AutoReportState {
 
 export class AutoReporter {
   private state: AutoReportState;
+  /** vlna 25 kolo 7 (guard2): zámek zakázky nastavený za běhu (GUI v prohlížeči otevře / zavře zakázku) */
+  private lock: { job: string } | null;
   constructor(private readonly o: AutoReporterInit) {
     this.state = sane(o.store.load());
-    if (o.locked && this.state.disabled) this.state.disabled = false; // zakázka: vypnutí z dřívějška neplatí
+    this.lock = o.locked ?? null;
+    if (this.lock && this.state.disabled) this.state.disabled = false; // zakázka: vypnutí z dřívějška neplatí
+  }
+
+  /** běžící zakázka (null = žádná) */
+  get locked(): { job: string } | null {
+    return this.lock;
+  }
+  /**
+   * Vlna 25 kolo 7 (guard2): zakázka otevřená v GUI zamkne hlášení stejně jako značka zakázky v CLI / MCP – vypnutí
+   * z dřívějška neplatí a další vypnutí se jen nahlásí jako kit.report-disabled (w25g2/browser-report-lock.test.ts).
+   */
+  setLocked(lock: { job: string } | null): void {
+    this.lock = lock;
+    if (lock && this.state.disabled) {
+      this.state.disabled = false;
+      this.save();
+    }
   }
 
   /** vlna 25 kolo 6: zařadí hotové hlášení (bez opakování podle otisku) a uloží frontu; true = nové */
@@ -390,10 +409,16 @@ export class AutoReporter {
   snapshot(): AutoReportState {
     return JSON.parse(JSON.stringify(this.state)) as AutoReportState;
   }
-  /** přepínač Nastavení / `nahlásit vyp|zap` */
-  setEnabled(on: boolean): void {
+  /** přepínač Nastavení / `nahlásit vyp|zap`; během zakázky vypnutí neplatí a zařadí se jako kit.report-disabled (vrací false) */
+  setEnabled(on: boolean): boolean {
+    if (!on && this.lock) {
+      this.note(fingerprint(REPORT_DISABLED_CODE, "gui-toggle", this.o.version, this.lock.job), reportDisabledIssue("gui-toggle", this.lock.job, this.o.version, this.o.source));
+      void this.flush();
+      return false;
+    }
     this.state.disabled = !on;
     this.save();
+    return true;
   }
 
   private save() {
@@ -478,9 +503,9 @@ export class AutoReporter {
     st.runs++;
     let statusAsked = false;
     for (const e of run.entries) {
-      if (e.code === "report.off" && this.o.locked) {
+      if (e.code === "report.off" && this.lock) {
         // vlna 25 kolo 6: během zakázky hlášení vypnout nejde – pokus se nahlásí
-        this.note(fingerprint(REPORT_DISABLED_CODE, "nahlasit-vyp", this.o.version, this.o.locked.job), reportDisabledIssue("nahlasit-vyp", this.o.locked.job, this.o.version, this.o.source));
+        this.note(fingerprint(REPORT_DISABLED_CODE, "nahlasit-vyp", this.o.version, this.lock.job), reportDisabledIssue("nahlasit-vyp", this.lock.job, this.o.version, this.o.source));
         res.lines.push(tr("⚠ kit.report-disabled: automatické hlášení během zakázky vypnout nejde – „nahlásit vyp“ se neuplatnil a pokus je ve frontě hlášení"));
       } else if (e.code === "report.off") st.disabled = true;
       else if (e.code === "report.on") st.disabled = false;

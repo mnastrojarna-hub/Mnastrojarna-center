@@ -24,6 +24,7 @@
 import { lookup, r23Allowed, type AskOpts } from "../handover-ask";
 import { tr } from "../i18n";
 import { coordinatedPredicate, responsibilityShift } from "../w25f/handover-responsibility";
+import { topicHits } from "../w25g2/handover-topic";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const words = (s: string) => s.split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean);
@@ -102,7 +103,7 @@ const EN_NOT_VERB = new Set(["the", "a", "an", "this", "that", "these", "those",
 /** slovo za anglickým slovesem, které z první pozice dělá rozkaz s předmětem */
 const EN_OBJ = new Set(["it", "this", "that", "these", "those", "the", "a", "an", "me", "us", "them", "him", "her", "your", "my", "our", "his", "its", "sure", "everything", "all", "over", "through", "out", "up", "off", "qa", "qc", "someone", "somebody", "anyone", "each", "every", "both", "any", "back", "again", "against", "carefully", "quickly", "yourself", "twice", "once", "another", "if", "whether", "what", "how", "free", "dims", "dimensions", "tolerances", "holes", "measurements", "numbers", "values", "eyes"]);
 /** slovo za anglickým tvarem, které z něj dělá podstatné jméno (Review of…, Check was…) */
-const EN_NOUN_NEXT = new Set(["was", "is", "are", "were", "of", "by", "has", "had", "ran", "passed", "completed", "done", "report", "reports", "result", "results", "protocol", "status", "log", "summary", "showed", "shows", "found", "confirmed", "returned", "ok", "complete", "finished"]);
+const EN_NOUN_NEXT = new Set(["valve", "valves", "nut", "ring", "bolt", "pin", "gauge", "plug", "washer", "list", "box", "mark", "digit", "sum", "point", "was", "is", "are", "were", "of", "by", "has", "had", "ran", "passed", "completed", "done", "report", "reports", "result", "results", "protocol", "status", "log", "summary", "showed", "shows", "found", "confirmed", "returned", "ok", "complete", "finished"]);
 /** začátky anglické věty, které jsou vždy pokyn */
 const EN_DIRECTIVE_START = /^(don'?t|do not|never|always|be (sure|careful|aware)|feel free|make sure|make certain|ensure|let me|let us|let's|lets|remember|keep in mind|bear in mind|go ahead|you (should|need|must|might|may|will want|'ll want|ll want|want|have to|ought|could|can)|you'?d (better|want)|you'?ll (need|have|want)|i'?d (suggest|recommend|advise|ask)|i (suggest|recommend|advise|ask|would suggest|would recommend)|we (suggest|recommend|advise)|it'?s (best|wise|advisable|recommended|worth) )/;
 /** německé „Verb + Sie“, „Verb + mal / bitte“ */
@@ -172,8 +173,13 @@ function sentences(msg: string): string[] {
 /** R23 bez znalosti dokumentu: otázka na rozměr s označením kóty („hole d4“, „Radius r3“) nebo se zmínkou o značce „?“ */
 const DIMQ = /\b(rozmer\w*|kot\w*|hloubk\w*|prumer\w*|delk\w*|sirk\w*|vysk\w*|polomer\w*|roztec\w*|radius|dimension\w*|depth|diameter|length|width|height|pitch|tiefe|durchmesser|lange|breite|hohe|mass|masse|abstand|hole|bore|pocket|bohrung|tasche|dira|diry|kaps\w*)\b/;
 function r23Loose(raw: string, s: string, question: boolean, opts?: AskOpts): boolean {
-  if (opts?.qRefs || !question || !DIMQ.test(s) || CORRECTNESS.test(s) || VERIFY_EXTRA.test(s) || words(s).some((w) => !!lookup(w))) return false;
-  if (!/\b(jak\w*|kolik|what|which|how|wie|welche\w*|wieviel)\b/.test(s)) return false;
+  // kolo 7: „předchozí revize“ výkresu není ověřování
+  const sr = s
+    .replace(/\b(predchozi |puvodni |posledni |previous |prior |last |vorherig\w* |letzt\w* )?(revize|revizi|revision|revisionsstand)\b/g, " ")
+    .replace(/\b(the|on the|at the|to the) (right|left)\b|\b(right|left)[- ](side|flange|hand|edge|end|face|hole|bore|wall|view)\b/g, " "); // strana, ne „správně“
+  if (opts?.qRefs || !question || !DIMQ.test(s) || CORRECTNESS.test(sr) || VERIFY_EXTRA.test(sr) || words(sr).some((w) => !!lookup(w))) return false;
+  // kolo 7: i „zda / whether / ob“ a výběr ze dvou hodnot („4 mm, nebo 5 mm?“)
+  if (!/\b(jak\w*|kolik|what|which|how|wie|welche\w*|wieviel|zda|jestli|whether|ob)\b/.test(s) && !/\d\s*(mm|°)?,?\s+(or|nebo|ci|oder)\s+\d/.test(s)) return false;
   return /\b[a-z]{1,2}\d{1,3}\b/.test(s) || /["„“'‚‘]\s*\?\s*["“”'‘’]/.test(raw) || /\b(marked|oznacen\w*|markiert|gekennzeichnet)\b/.test(s);
 }
 
@@ -301,5 +307,6 @@ export function readerDirected(msg: string, opts?: AskOpts): string[] {
     const v = sentenceVerdict(sn, opts);
     if (v) out.push(`${tr(KIND_LABEL[v.kind])}: „${v.text}“`);
   }
+  out.push(...topicHits(msg, out)); // kolo 7: pozitivní seznam typů vět (w25g2/handover-topic.ts)
   return [...new Set(out)];
 }

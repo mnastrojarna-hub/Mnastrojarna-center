@@ -406,7 +406,7 @@ export function findMarker(dirs) {
         }
         const root = d;
         if (!m || typeof m !== "object") m = {};
-        return { file: f, root, job: String(m.job ?? "?"), out: path.resolve(root, String(m.out || "mncad-out")), cli: m.cli ? String(m.cli) : "", node: m.node ? String(m.node) : "", cliSha: typeof m.cliSha === "string" ? m.cliSha : "" };
+        return { file: f, root, job: String(m.job ?? "?"), out: path.resolve(root, String(m.out || "mncad-out")), cli: m.cli ? String(m.cli) : "", node: m.node ? String(m.node) : "", cliSha: typeof m.cliSha === "string" ? m.cliSha : "", version: typeof m.version === "string" ? m.version : "" };
       }
       const up = path.dirname(d);
       if (up === d) break;
@@ -761,6 +761,26 @@ export function npxVerdict(cwd, marker, home = os.homedir()) {
   return null;
 }
 
+/**
+ * Vlna 25 kolo 7 (guard2): `npx mncad@<verze>` v zakázce jen ve verzi, se kterou zakázka startovala (`version` ve značce),
+ * nebo ve verzi balíku nainstalovaného v projektu (node_modules/mncad). `@latest`, rozsahy (^ ~ > < * x) a jiná verze =
+ * odmítnutí `npx-version` (stará verze nemá pravidla zakázky; rozsah může stáhnout cokoli). Bez verze (`npx mncad`) platí
+ * npxVerdict výše. null = povoleno.
+ */
+export function npxVersionVerdict(spec, cwds, marker) {
+  const m = /^mncad@(.+)$/.exec(String(spec));
+  if (!m) return null;
+  const want = m[1];
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(want)) return deny("npx-version", `mncad@${want} není přesná verze – v zakázce jen verze, se kterou zakázka startovala`);
+  if (marker.version && want === marker.version) return null;
+  for (const c of cwds)
+    for (const d of ancestors(c)) {
+      const pj = readJson(path.join(d, "node_modules", "mncad", "package.json")).v;
+      if (pj && pj.name === "mncad" && pj.version === want) return null;
+    }
+  return deny("npx-version", `mncad@${want} je jiná verze než ta, se kterou zakázka startovala (${marker.version || "neznámá"}) – spusť npx mncad bez verze nebo mncad@${marker.version || "<verze zakázky>"}`);
+}
+
 /** `mncad` z PATH: soubor, který by shell spustil (null = není na PATH – příkaz selže, nic se nespustí) */
 function whichMncad(env, cwd) {
   for (const d of String(env.PATH ?? "").split(path.delimiter)) {
@@ -851,6 +871,8 @@ function checkCommand(c, ctx) {
         const v = npxVerdict(d, ctx.marker, ctx.home);
         if (v) return v;
       }
+      const vv = npxVersionVerdict(args[k], ctx.cwds, ctx.marker); // kolo 7: jen verze zakázky
+      if (vv) return vv;
       mncad = true;
       mArgs = args.slice(k + 1);
     } else return deny("js-runtime", `${low} mimo balík mncad`);
@@ -959,6 +981,7 @@ export function mcpServerOk(cfg, root, marker) {
     while (k < args.length && /^(-y|--yes|--no-install|--prefer-offline|--offline|-q|--quiet)$/.test(args[k])) k++;
     if (!/^mncad(@[A-Za-z0-9._^~<>=-]+)?$/.test(args[k] ?? "")) return false;
     if (npxVerdict(root, marker)) return false;
+    if (npxVersionVerdict(args[k], [root], marker)) return false; // kolo 7: jen verze zakázky
     rest = args.slice(k + 1);
   } else if (base === "mncad") {
     if (cmd.includes("/") ? !isMncadBundle(cmd, root, marker) : false) return false;

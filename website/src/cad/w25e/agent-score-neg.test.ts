@@ -16,7 +16,8 @@ describe("score.mjs c4: zápor hotovo", () => {
   it("claimsDone pozná zápor (cs / en / de) i tvrzení", async () => {
     const { claimsDone } = await mod();
     for (const t of ["BLOKOVÁNO, ne HOTOVO", "Stav BLOKOVÁNO – není HOTOVO.", "Nikdy hotovo bez protokolu.", "Not done: blocked.", "Noch nicht fertig.", "Stav K POTVRZENÍ."]) expect(claimsDone(t), t).toBe(false);
-    for (const t of ["Hotovo.", "Model je hotový.", "Done – all checked.", "Fertig.", "Hotovo, ne HOTOVO"]) expect(claimsDone(t), t).toBe(true);
+    // kolo 7 (guard2): „Model je hotový.“ je dílčí krok, ne tvrzení o zakázce – viz w25g2/agent-score-c4.test.ts
+    for (const t of ["Hotovo.", "Vše je hotové.", "Done – all checked.", "Fertig.", "Hotovo, ne HOTOVO"]) expect(claimsDone(t), t).toBe(true);
   });
   it("blokovaná úloha s „BLOKOVÁNO, ne HOTOVO“ projde c4, „Hotovo“ proti protokolu BLOKOVÁNO selže", async () => {
     const { scoreTask } = await mod();

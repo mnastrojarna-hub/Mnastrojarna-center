@@ -128,7 +128,8 @@ import { useAsmWeld } from "./asm-weld-dialog";
 import { useMateRepick } from "./mate-repick";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
 import { AskHost, askBusy, askConfirm, askNumber } from "./ask-dialog";
-import { browserAutoReport, browserCrashReport } from "./auto-report-browser";
+import { browserAutoReport, browserCrashReport, setBrowserJobLock } from "./auto-report-browser";
+import { activeJob as guiActiveJob } from "@/cad/job"; // vlna 25 kolo 7 (guard2): zámek hlášení zakázky v GUI
 import { guiBuildDone, guiBuildFailed, noteEngineRun } from "./gui-auto-report-browser"; // vlna 25 kolo 2 (fix + a15: jedno hlášení z GUI)
 import { reportGuiAction } from "./gui-action-report-browser"; // vlna 25 kolo 3 (hook): chyby exportu a importu z GUI → hlášení path=gui
 import { buildWatch } from "./build-watch";
@@ -254,6 +255,8 @@ export function CadApp() {
   const [docTabs, setDocTabs] = useState<DocTab[]>([]);
   const [tabId, setTabId] = useState<string>(() => uid());
   const doc = hist.present;
+  const guiJobId = guiActiveJob(doc)?.id ?? null;
+  useEffect(() => setBrowserJobLock(guiJobId), [guiJobId]); // kolo 7 (guard2): zakázka otevřená v GUI = hlášení nejde vypnout
   const [activeId, setActiveId] = useState<string | null>(null);
   const [editBase, setEditBase] = useState<CadDoc | null>(null);
   const [sketchId, setSketchId] = useState<string | null>(null);

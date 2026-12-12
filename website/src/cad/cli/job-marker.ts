@@ -31,6 +31,8 @@ export type JobMarker = {
   cliSha?: string;
   /** vlna 25 kolo 6 (guard): snímek nastavení hlášení při startu – během zakázky se vypnout nedá (w25f/job-report-lock.ts) */
   report?: { off: boolean; url: string | null; reason?: string; ownUrl: string | null };
+  /** vlna 25 kolo 7 (guard2): verze balíku mncad, se kterou zakázka startovala – hák pustí `npx mncad@<verze>` jen na ni */
+  version?: string;
 };
 
 /** zapíše značku do `cwd` (atomicky); vrací její cestu */
@@ -44,9 +46,20 @@ export function writeJobMarker(cwd: string, m: Omit<JobMarker, "v">): string {
     } catch {
       cliSha = undefined;
     }
-  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...m, ...(cliSha ? { cliSha } : {}) }, null, 2) + "\n");
+  const version = m.version ?? cliPkgVersion(m.cli);
+  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...m, ...(cliSha ? { cliSha } : {}), ...(version ? { version } : {}) }, null, 2) + "\n");
   fs.renameSync(tmp, file);
   return file;
+}
+
+/** verze balíku `mncad` z package.json vedle svazku CLI (undefined = mimo distribuci) */
+function cliPkgVersion(cli: string): string | undefined {
+  try {
+    const pj = JSON.parse(fs.readFileSync(path.join(path.dirname(cli), "package.json"), "utf8")) as { name?: string; version?: string };
+    return pj.name === "mncad" && typeof pj.version === "string" ? pj.version : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** značka v `cwd` (null = žádná nebo poškozená) */
