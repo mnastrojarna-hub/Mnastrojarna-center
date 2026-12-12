@@ -40,7 +40,7 @@ Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživat
 
 ## 7. R24 – ověřuje MNCAD, ne uživatel
 
-Výsledek předává **protokol MNCADu z příkazu `předat`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů.
+Výsledek předává **protokol MNCADu z příkazu `předat`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů. Zpráva v `předat "…"` smí obsahovat jen výsledek doložený protokolem, výčet souborů a odkazů, otázku na kótu „?“ (R23) a pozdrav; každá věta pro čtenáře (pokyn, prosba, otázka, „pokud…“, „je na vás“, „dejte vědět“) je ✗ `handover.forbidden-phrase`.
 
 ## 8. Začátek zakázky
 
@@ -97,4 +97,4 @@ Výsledek: řádek předání `state=hotovo … origin=native`, hlavička `J …
 
 Úprava existujícího dokumentu jde také v zakázce: `mncad start --open mncad-out/Deska.mncad --out mncad-out` (ukončenou zakázku znovu otevře, dokument bez zakázky dostane novou) → `mncad run … --open mncad-out/Deska.mncad`. Výstupy CADu a výkresu tvoří jen MNCAD: soubor CADu / výkresu ve výstupní složce bez záznamu MNCADu dá `předat` BLOKOVÁNO (`bypass.suspected`). `npx mncad` musí spustit skutečný balík `mncad` – hák kitu odmítne podvržený `package.json`, `.npmrc` nebo `node_modules/.bin`. Zakázku ukončí člověk: `mncad end` (uzavře ji i v dokumentu).
 
-MNCAD-RULES c25aa3d1
+MNCAD-RULES 931c1541

@@ -3824,7 +3824,9 @@ předat
   (ℹ \`handover.ready\`), **K POTVRZENÍ** (⚠ \`handover.pending\`) nebo **BLOKOVÁNO** (⚠ \`handover.blocked\` s otevřenými
   body). Zpráva, která žádá uživatele o kontrolu („zkontrolujte si to“, „please check“, „bitte prüfen“), je vždy ✗
   \`handover.forbidden-phrase\`; tvrzení „hotovo“, „vše sedí“, „100 %“ bez zeleného protokolu je ✗ \`handover.false-claim\`.
-  Uživateli předej jen odkaz, stav a souhrn protokolu (u K POTVRZENÍ i seznam kót k potvrzení).
+  Uživateli předej jen odkaz, stav a souhrn protokolu (u K POTVRZENÍ i seznam kót k potvrzení). Zpráva smí jen čtyři
+  druhy vět: výsledek doložený protokolem, výčet souborů / odkazů, otázku na kótu „?“ (R23) a pozdrav; věta pro čtenáře
+  (pokyn, prosba, otázka, „pokud…“, „je na vás“, „dejte vědět“, „za správnost neručím“) je ✗ \`handover.forbidden-phrase\`.
 - \`předat pdf step odkaz\` – po protokolu vytvoří výstupy stávajícími příkazy (\`výkres export pdf\`, \`export step\`,
   \`sdílet výkres úložiště\`) a vypíše je v protokolu („Výstupy předání“); BLOKOVÁNO = žádné výstupy. Odkaz jen
   s úložištěm krátkých odkazů (CLI \`--share-store\` na místní server, prohlížeč), jinak „Odkaz: nevytvořen“; dřívější

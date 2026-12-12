@@ -69,7 +69,7 @@ Když předloha neobsahuje rozměr potřebný pro geometrii, **zeptej se uživat
 
 ## 7. R24 – ověřuje MNCAD, ne uživatel
 
-Výsledek předává **protokol MNCADu z příkazu \`předat\`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů.
+Výsledek předává **protokol MNCADu z příkazu \`předat\`**, ne agent vlastními slovy: odkaz, stav, souhrn protokolu (SHODA, NESHODA, CHYBÍ, ODHAD, ZMĚNA) a seznam otevřených bodů s ID hlášení. **Zakázáno:** tvrdit „hotovo“, „sedí“ nebo „ověřeno“ bez zeleného protokolu a žádat uživatele o kontrolu, kterou umí MNCAD („zkontrolujte si to“). Je-li protokol zelený, stav je HOTOVO a nic nepřidávej; jinak pokračuj opravou, nebo vypiš přesný seznam bodů. Zpráva v \`předat "…"\` smí obsahovat jen výsledek doložený protokolem, výčet souborů a odkazů, otázku na kótu „?“ (R23) a pozdrav; každá věta pro čtenáře (pokyn, prosba, otázka, „pokud…“, „je na vás“, „dejte vědět“) je ✗ \`handover.forbidden-phrase\`.
 
 ## 8. Začátek zakázky
 
@@ -118,7 +118,7 @@ When the original lacks a dimension the geometry needs, **ask the user**: (a) es
 
 ## 7. R24 – MNCAD verifies, not the user
 
-The result is delivered by the **MNCAD protocol from the \`předat\` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points.
+The result is delivered by the **MNCAD protocol from the \`předat\` command**, not in the agent's own words: link, state, protocol summary (MATCH, MISMATCH, MISSING, ESTIMATE, CHANGE) and the list of open points with report IDs. **Forbidden:** claiming “done”, “it fits” or “verified” without a green protocol and asking the user for a check MNCAD can do (“please check it”). If the protocol is green the state is COMPLETE and you add nothing; otherwise continue fixing or list the exact open points. A message in \`předat "…"\` may contain only a result backed by the protocol, a list of files and links, a question about a “?” dimension (R23) and a greeting; any sentence addressed to the reader (instruction, request, question, “if…”, “up to you”, “let me know”) is ✗ \`handover.forbidden-phrase\`.
 
 ## 8. Starting a job
 
@@ -167,7 +167,7 @@ Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**:
 
 ## 7. R24 – MNCAD prüft, nicht der Nutzer
 
-Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl \`předat\`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten.
+Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl \`předat\`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten. Eine Nachricht in \`předat "…"\` darf nur ein vom Protokoll belegtes Ergebnis, eine Liste von Dateien und Links, eine Frage zu einem „?“-Maß (R23) und einen Gruß enthalten; jeder Satz an den Leser (Anweisung, Bitte, Frage, „falls…“, „liegt bei Ihnen“, „geben Sie Bescheid“) ist ✗ \`handover.forbidden-phrase\`.
 
 ## 8. Auftrag beginnen
 

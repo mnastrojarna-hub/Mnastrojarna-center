@@ -152,7 +152,7 @@ const NOT_B = new Set(["chuck", "cheek", "chick", "checks", "preview", "previews
 LEX.delete("pohled");
 
 /** tvar slova ve slovníku (přesně, přepis přehlásek, nebo překlep o 1 znak u tvarů ≥ 5 znaků se stejným prvním písmenem) */
-function lookup(w: string): (Lex & { form: string }) | null {
+export function lookup(w: string): (Lex & { form: string }) | null {
   if (NOT_B.has(w) || w.length < 2) return null;
   for (const v of [w, deUml(w)]) {
     const e = LEX.get(v);
@@ -241,7 +241,7 @@ function dimRefs(raw: string): { anns: string[]; values: string[]; qmarked: bool
 }
 
 /** věta se žádostí o potvrzení kót „?“ (R23) – povoleno */
-function r23Allowed(raw: string, folded: string, opts?: AskOpts): boolean {
+export function r23Allowed(raw: string, folded: string, opts?: AskOpts): boolean {
   const r = dimRefs(folded);
   if (!opts?.qRefs) return !!r.anns.length || r.qmarked || /\br23\b/.test(folded);
   const qa = new Set(opts.qRefs.anns.map((a) => a.toLowerCase()));

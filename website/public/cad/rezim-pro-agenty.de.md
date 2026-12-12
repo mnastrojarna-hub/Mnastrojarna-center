@@ -40,7 +40,7 @@ Fehlt in der Vorlage ein Maß, das die Geometrie braucht, **den Nutzer fragen**:
 
 ## 7. R24 – MNCAD prüft, nicht der Nutzer
 
-Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl `předat`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten.
+Das Ergebnis übergibt das **MNCAD-Protokoll aus dem Befehl `předat`**, nicht der Agent mit eigenen Worten: Link, Status, Protokollübersicht (ÜBEREINSTIMMUNG, ABWEICHUNG, FEHLT, SCHÄTZUNG, ÄNDERUNG) und die offenen Punkte mit Melde-IDs. **Verboten:** „fertig“, „passt“ oder „geprüft“ ohne grünes Protokoll behaupten und den Nutzer um eine Prüfung bitten, die MNCAD kann („bitte prüfen Sie das“). Ist das Protokoll grün, ist der Stand FERTIG und du fügst nichts hinzu; sonst weiter korrigieren oder die offenen Punkte genau auflisten. Eine Nachricht in `předat "…"` darf nur ein vom Protokoll belegtes Ergebnis, eine Liste von Dateien und Links, eine Frage zu einem „?“-Maß (R23) und einen Gruß enthalten; jeder Satz an den Leser (Anweisung, Bitte, Frage, „falls…“, „liegt bei Ihnen“, „geben Sie Bescheid“) ist ✗ `handover.forbidden-phrase`.
 
 ## 8. Auftrag beginnen
 
@@ -97,4 +97,4 @@ Ergebnis: Übergabezeile `state=hotovo … origin=native`, Kopf `J … verified=
 
 Auch das Bearbeiten eines vorhandenen Dokuments läuft in einem Auftrag: `mncad start --open mncad-out/Platte.mncad --out mncad-out` (öffnet einen beendeten Auftrag wieder, ein Dokument ohne Auftrag bekommt einen neuen) → `mncad run … --open mncad-out/Platte.mncad`. CAD- und Zeichnungsausgaben erzeugt nur MNCAD: eine CAD- / Zeichnungsdatei im Ausgabeordner ohne MNCAD-Eintrag macht `übergeben` BLOCKIERT (`bypass.suspected`). `npx mncad` muss das echte Paket `mncad` starten – der Kit-Hook lehnt ein untergeschobenes `package.json`, `.npmrc` oder `node_modules/.bin` ab. Den Auftrag beendet ein Mensch: `mncad end` (schließt ihn auch im Dokument).
 
-MNCAD-RULES c25aa3d1
+MNCAD-RULES 931c1541
