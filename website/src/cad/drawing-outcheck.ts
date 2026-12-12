@@ -103,7 +103,12 @@ export function isArrow(pts: readonly Vec2[]): boolean {
 
 /** vrcholy plošky, které formát zapisuje (PDF / DXF: trojúhelník z prvních tří, DWG: SOLID ze čtyř, SVG: mnohoúhelník) */
 // PDF kreslí celý polygon, DXF/DWG SOLID nejvýš 4 rohy (vlna 25 kolo 7, N1 – dřív PDF i DXF jen první tři body)
-const fillPts = (p: Poly, format: ReadFormat): Vec2[] => uniq(format === "svg" || format === "pdf" ? p.pts : p.pts.slice(0, 4));
+// DXF/DWG: přesně jako zápis v drawing.ts – čtyřúhelník (4 různé body) = 4 rohy, jinak trojúhelník z prvních tří bodů
+const fillPts = (p: Poly, format: ReadFormat): Vec2[] => {
+  if (format === "svg" || format === "pdf") return uniq(p.pts);
+  const q = p.pts.filter((v, n) => n === 0 || dist(v, p.pts[0]) > 1e-9);
+  return uniq(q.length === 4 ? q : p.pts.slice(0, 3));
+};
 
 /* ───────────── prostorový index ───────────── */
 
