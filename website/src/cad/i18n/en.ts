@@ -10038,7 +10038,7 @@ export const EN: Record<string, string> = {
  "R2 (konec hrany)": "R2 (edge end)",
  "R23: chybí kóty – zeptej se uživatele nebo je označ „?“; výkres je K POTVRZENÍ, nikdy HOTOVO, žádný skrytý odhad": "R23: dimensions missing – ask the user or mark them „?“; the drawing is TO CONFIRM, never DONE, no hidden guess",
  "R23: kóta k potvrzení bez otazníku na listu „{0}“: {1} – kóta aN odhad / doplní zákazník ji označí znovu": "R23: dimension to be confirmed without a question mark on sheet “{0}”: {1} – dim aN estimate / customer marks it again",
- "R24: předávej protokol MNCADu (odkaz, stav, souhrn, otevřené body) – žádné „zkontrolujte si to“": "R24: hand over the MNCAD protocol (link, status, summary, open points) – no „please check it“",
+ "R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny, navíc jen otázky z části Otázky": "R24: deliver with předat – your answer to the user = the MNCAD handover message (predani.txt) unchanged, plus only questions from its Questions part",
  "Ra 3,2 / Rz 25": "Ra 3.2 / Rz 25",
  "Rada: nad razítkem je {0} řádků textu – strojařsky stačí {1} krátkých; údaje (tepelné zpracování, tvrdost, povrch, hrany, tolerance, drsnost) patří do razítka, popis plochy k ploše odkazem.": "Tip: there are {0} lines of text above the title block – {1} short ones are enough; data (heat treatment, hardness, surface, edges, tolerances, roughness) belongs in the title block, a face note at the face with a leader.",
  "radiální": "radial",

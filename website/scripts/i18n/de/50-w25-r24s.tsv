@@ -33,3 +33,4 @@ Výstupy: žádné	Ausgaben: keine
 zakázka {0}	Auftrag {0}
 Zprávu sestavil MNCAD z protokolu předání ({0}).	Nachricht von MNCAD aus dem Übergabeprotokoll erstellt ({0}).
 konzole MNCADu	MNCAD-Konsole
+R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny, navíc jen otázky z části Otázky	R24: mit předat übergeben – deine Antwort an den Nutzer = die MNCAD-Übergabenachricht (predani.txt) unverändert, zusätzlich nur Fragen aus ihrem Teil Fragen

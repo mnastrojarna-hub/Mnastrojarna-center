@@ -33,3 +33,4 @@ Výstupy: žádné	Outputs: none
 zakázka {0}	job {0}
 Zprávu sestavil MNCAD z protokolu předání ({0}).	Message compiled by MNCAD from the handover protocol ({0}).
 konzole MNCADu	MNCAD console
+R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny, navíc jen otázky z části Otázky	R24: deliver with předat – your answer to the user = the MNCAD handover message (predani.txt) unchanged, plus only questions from its Questions part

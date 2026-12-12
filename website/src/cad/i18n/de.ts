@@ -10038,7 +10038,7 @@ export const DE: Record<string, string> = {
  "R2 (konec hrany)": "R2 (Kantenende)",
  "R23: chybí kóty – zeptej se uživatele nebo je označ „?“; výkres je K POTVRZENÍ, nikdy HOTOVO, žádný skrytý odhad": "R23: Maße fehlen – frage den Benutzer oder markiere sie mit „?“; die Zeichnung ist ZU BESTÄTIGEN, nie FERTIG, keine versteckte Schätzung",
  "R23: kóta k potvrzení bez otazníku na listu „{0}“: {1} – kóta aN odhad / doplní zákazník ji označí znovu": "R23: zu bestätigendes Maß ohne Fragezeichen auf Blatt „{0}“: {1} – maß aN schätzung / kunde markiert es erneut",
- "R24: předávej protokol MNCADu (odkaz, stav, souhrn, otevřené body) – žádné „zkontrolujte si to“": "R24: übergib das MNCAD-Protokoll (Link, Status, Zusammenfassung, offene Punkte) – kein „bitte prüfen Sie das“",
+ "R24: předej příkazem předat – odpověď uživateli = předávací zpráva MNCADu (predani.txt) beze změny, navíc jen otázky z části Otázky": "R24: mit předat übergeben – deine Antwort an den Nutzer = die MNCAD-Übergabenachricht (predani.txt) unverändert, zusätzlich nur Fragen aus ihrem Teil Fragen",
  "Ra 3,2 / Rz 25": "Ra 3,2 / Rz 25",
  "Rada: nad razítkem je {0} řádků textu – strojařsky stačí {1} krátkých; údaje (tepelné zpracování, tvrdost, povrch, hrany, tolerance, drsnost) patří do razítka, popis plochy k ploše odkazem.": "Tipp: über dem Schriftfeld stehen {0} Textzeilen – {1} kurze genügen; Angaben (Wärmebehandlung, Härte, Oberfläche, Kanten, Toleranzen, Rauheit) gehören ins Schriftfeld, ein Flächenhinweis mit Hinweislinie an die Fläche.",
  "radiální": "radial",
