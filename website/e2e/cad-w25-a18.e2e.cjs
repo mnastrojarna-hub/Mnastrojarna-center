@@ -44,7 +44,9 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
   };
   /** pole Num (aria-label = popisek) v kořeni `root`: klik, vybrat vše, psát, klávesa */
   const typeIn = async (root, label, text, key) => {
-    const inp = root.getByRole('textbox', { name: label, exact: true }).first();
+    // Num má aria-label = popisek; NumIn (Ukončení) je <label> s jednotkou → jméno „Vzdálenost mm“
+    let inp = root.getByRole('textbox', { name: label, exact: true }).first();
+    if (!(await inp.count())) inp = root.getByRole('textbox', { name: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`) }).first();
     await inp.scrollIntoViewIfNeeded().catch(() => {});
     await inp.click();
     await p.keyboard.press('Control+A');
@@ -62,7 +64,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     if ((await det.getAttribute('open')) === null) await click(det.locator('summary'));
     await typeVec(label, xyz);
   };
-  const seg = async (label, option) => click(p.locator('div', { has: p.locator(`> p:text-is("${label}")`) }).getByRole('button', { name: option, exact: true }).first());
+  const seg = async (label, option) => click(p.locator('div', { has: p.locator(`> p:text-is("${label}")`) }).getByRole('button', option instanceof RegExp ? { name: option } : { name: option, exact: true }).first());
   const check = async (label, on) => {
     const cb = p.getByRole('checkbox', { name: label, exact: true }).first();
     if ((await cb.isChecked()) !== on) await click(cb);
@@ -94,7 +96,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
       await p.getByRole('button', { name: /Rovina XY/ }).first().click({ timeout: 4000 }).catch(() => {});
       await p.waitForSelector('[data-sketch-canvas]', { timeout: 8000 });
       await p.keyboard.press('r'); await p.waitForTimeout(150);
-      for (const t of ['-20;-10', '20;10']) { await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
+      for (const t of ['-20;-10', '40;20']) { await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(200); }
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       await click(p.getByRole('button', { name: /Dokončit skicu/ }).first());
       await p.waitForSelector('[data-sketch-canvas]', { state: 'detached', timeout: 15000 }).catch(() => {});
@@ -111,12 +113,12 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     },
     'dira': async () => {
       await ribbon('hole'); await typeNum('Průměr', '8');
-      const v = p.getByRole('textbox', { name: 'Vzdálenost', exact: true }).first();
-      if (await v.count()) await typeNum('Vzdálenost', '6');
+      await selectIn('Ukončení', 'blind'); await p.waitForTimeout(400);
+      await typeNum('Vzdálenost', '6');
       await typeExact('Bod na povrchu', ['20', '15', '10']); await confirm();
     },
     'zaoblit': async () => { await ribbon('fillet'); await typeNum('Poloměr', '2'); await seg('Hrany', 'Všechny'); await confirm(); },
-    'srazit': async () => { await ribbon('chamfer'); await typeNum('Vzdálenost', '1,5'); await seg('Hrany', 'Všechny'); await confirm(); },
+    'srazit': async () => { await ribbon('chamfer'); await typeNum('Velikost sražení', '1,5'); await seg('Hrany', 'Všechny'); await confirm(); },
     'skorepina': async () => { await ribbon('shell'); await typeNum('Tloušťka stěny', '2'); await pickRule('horní'); await confirm(); },
     'pole-linearni': async () => { await ribbon('pattern'); await seg('Druh pole', 'Lineární'); await typeNum('Počet kusů', '3'); await typeNum('Rozteč', '12,5'); await confirm(); },
     'pole-kruhove': async () => {
@@ -132,18 +134,20 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     'otocit': async () => { await ribbon('transform'); await typeNum('Otočení', '90'); await seg('Globální osa otočení', 'X'); await confirm(); },
     'posunout': async () => { await ribbon('transform'); await typeVec('Posunutí', ['10', '0', '-5']); await confirm(); },
     'kopie': async () => { await ribbon('copyBody'); await typeVec('Posunutí kopie', ['30', '0', '0']); await confirm(); },
-    'rozdelit': async () => { await ribbon('splitBodies'); await seg('Základní rovina', 'YZ'); await typeNum('Poloha roviny (X)', '15'); await confirm(); },
+    'rozdelit': async () => { await ribbon('splitBodies'); await seg('Základní rovina', /^YZ/); await typeNum('Poloha roviny (X)', '15'); await confirm(); },
     'sablonovat': async () => { await ribbon('loft'); await confirm(); },
     'tazeni': async () => { await ribbon('sweep'); await confirm(); },
   };
 
   const results = [];
+  let n = 0;
   for (const s of lib.SCENARIOS) {
+    n++;
     if (ONLY.length && !ONLY.includes(s.id)) continue;
     const ref = (REF.scenarios.find((x) => x.id === s.id) || {}).ref;
     // API: kanonický skript přes window.mncad.run
     try {
-      const log = await run(`nový díl "API ${s.id}" nový\n${lib.scriptFor(s, s.cmd.cs)}`);
+      const log = await run(`nový díl "Zkouska API ${n}" nový\n${lib.scriptFor(s, s.cmd.cs)}`);
       const m = lib.parseMetrics(log);
       const c = lib.sameMetrics(m, ref);
       ok(c.ok && !m.errors.length, `${s.id}: API window.mncad.run = text (${c.ok ? lib.fmtMetrics(m) : [...m.errors, ...c.diff].join(' | ')})`);
@@ -156,7 +160,7 @@ const REF = JSON.parse(fs.readFileSync(path.join(__dirname, '../testdata/matice/
     const recipe = RECIPES[s.id];
     if (!recipe) { results.push({ id: s.id, path: 'GUI', status: 'nezkoušeno', detail: 'bez receptu' }); continue; }
     try {
-      await run(`nový díl "GUI ${s.id}" nový${s.setup ? `\n${s.setup}` : ''}`);
+      await run(`nový díl "Zkouska GUI ${n}" nový${s.setup ? `\n${s.setup}` : ''}`);
       await idle();
       await recipe();
       await p.keyboard.press('Escape').catch(() => {}); await idle();

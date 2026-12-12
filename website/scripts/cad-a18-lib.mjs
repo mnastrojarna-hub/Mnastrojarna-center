@@ -69,7 +69,7 @@ export const SCENARIOS = [
       { kind: "výška slovem", line: "skica XY: obdélník 40 20\nvysunout výška 12,5" },
     ],
     typo: [{ kind: "překlep příkazu", line: "skica XY: obdélník 40 20\nvysunoout 12,5" }, { kind: "překlep entity", line: "skica XY: obdélnk 40 20\nvysunout 12,5" }],
-    gui: "Tvorba › Skica › Rovina XY, nástroj Obdélník (R), rohy klávesnicí −20;−10 a 20;10, Dokončit skicu, Vysunout: Vzdálenost 12,5, OK",
+    gui: "Tvorba › Skica › Rovina XY, nástroj Obdélník (R), roh klávesnicí −20;−10, pak šířka × výška 40;20, Dokončit skicu, Vysunout: Vzdálenost 12,5, OK",
   },
   {
     id: "odebrat", title: "vysunout odebrat", heads: ["vysunout"], setup: "kvádr 40 30 10\nskica XY odsazení 10: kružnice 10 v 20 15",
