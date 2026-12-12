@@ -23,7 +23,8 @@ beforeAll(async () => {
   guard = (await import(/* @vite-ignore */ pathToFileURL(HOOK).href)) as Guard;
 });
 
-const MK = { root: "/p", out: "/p/mncad-out", job: "Z20261211-ab12", cli: "/opt/mncad/dist/mncad.mjs", node: "" };
+// kolo 7 (guard2): značka nese verzi, se kterou zakázka startovala (npx mncad@0.1.0 níže)
+const MK = { root: "/p", out: "/p/mncad-out", job: "Z20261211-ab12", cli: "/opt/mncad/dist/mncad.mjs", node: "", version: "0.1.0" };
 const bash = (command: string) => ["Bash", { command }] as const;
 const d = (tool: string, ti: Record<string, unknown>, marker: unknown = MK): Verdict => guard.decide({ tool_name: tool, tool_input: ti, cwd: "/p" }, marker);
 
