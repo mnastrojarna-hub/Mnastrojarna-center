@@ -24,7 +24,7 @@ PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CA
 ## Co během zakázky nesmíš (hák `mncad-guard` to odmítne a nahlásí)
 
 - hák pouští jen povolený seznam: `mncad` / `npx -y mncad …`, čtení souborů (`cat`, `ls`, `head`, `grep`, `find` bez
-  `-exec`) a `git status/log/diff`; všechno ostatní odmítne – `python`, `pip`, `uv`, `conda`, `jupyter`, `node`/`deno`/`bun`
+  `-exec`, `sed -n 'X,Yp'`, `awk 'NR>=…'`, `sort`, `diff` – bez `-i`, `w`, `>`, `system()`) a `git status/log/diff`; všechno ostatní odmítne – `python`, `pip`, `uv`, `conda`, `jupyter`, `node`/`deno`/`bun`
   skripty, `bash -c`, `eval`, `env`/`xargs`, `$(…)`, proměnné, zápis přesměrováním, FreeCAD, CadQuery, OpenSCAD, trimesh,
   build123d, Blender, instalace CAD knihoven z npm, MCP nástroje jiných CADů;
 - zápis `.mncad`, `.step`, `.stl`, `.dxf`, `.dwg`, `.brep`, `.iges` mimo výstupní složku MNCADu a jejich ruční zápis

@@ -222,6 +222,8 @@ function prepPurpose(words: string[], i: number): boolean {
   const p = words[i - 1] ?? "";
   const p2 = words[i - 2] ?? "";
   const w = words[i];
+  // kolo 6: „poznámka o schválení“, „záznam o kontrole“ = o čem (6. pád), ne účel
+  if (p === "o" && /^(poznamk\w*|informac\w*|zmink\w*|zaznam\w*|udaj\w*|doklad\w*|protokol\w*|text\w*|razitk\w*|zprav\w*|note|notiz)$/.test(p2)) return false;
   if (["o", "k", "ke", "na"].includes(p)) return /(u|i|e|eni|ovani|ku)$/.test(w);
   if (["for", "zur", "zum", "fur", "um"].includes(p)) return true;
   if (["your", "final", "a", "an", "Ihre", "ihre", "quick", "second"].includes(p) && ["for", "zur", "fur", "um"].includes(p2)) return true;

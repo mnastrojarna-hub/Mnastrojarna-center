@@ -29,6 +29,8 @@ export type JobMarker = {
   started: string;
   /** otisk SHA-256 svazku `cli` (vlna 25 kolo 4, hook2): hák pustí `npx mncad` / `mncad` jen na tento nebo ověřený balík */
   cliSha?: string;
+  /** vlna 25 kolo 6 (guard): snímek nastavení hlášení při startu – během zakázky se vypnout nedá (w25f/job-report-lock.ts) */
+  report?: { off: boolean; url: string | null; reason?: string; ownUrl: string | null };
 };
 
 /** zapíše značku do `cwd` (atomicky); vrací její cestu */

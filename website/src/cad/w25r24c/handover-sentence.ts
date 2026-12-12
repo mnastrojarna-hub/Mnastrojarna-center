@@ -23,7 +23,7 @@
  */
 import { lookup, r23Allowed, type AskOpts } from "../handover-ask";
 import { tr } from "../i18n";
-import { responsibilityShift } from "../w25f/handover-responsibility";
+import { coordinatedPredicate, responsibilityShift } from "../w25f/handover-responsibility";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const words = (s: string) => s.split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean);
@@ -196,10 +196,11 @@ export function sentenceVerdict(raw: string, opts?: AskOpts): ReaderHit | null {
   const court = COURTESY.exec(s);
   if (court) {
     const rest = court[2].replace(/^[\s,!.]+/, "");
-    const restWords = words(rest);
     // „Děkuji za kontrolu“, „Thanks for checking“, „Danke für die Prüfung“, „Díky předem“ – poděkování za kontrolu čtenáře
     if (/^(za|for|fur|in advance|predem|im voraus)\b/.test(rest) || /\b(in advance|predem|im voraus)\b/.test(rest)) {
-      if (/\b(in advance|predem|im voraus)\b/.test(rest) || restWords.some((w) => lookup(w)) || VERIFY_EXTRA.test(rest) || /\b(look|feedback|zpetnou|ruckmeldung|pohled|time|cas|zeit|help|pomoc|hilfe)\b/.test(rest))
+      // kolo 6: posuzuje se jen to, ZA CO se děkuje (do čárky) – „Děkuji za upřesnění, zapracoval jsem je do revize B“ není žádost
+      const head = rest.split(/\s*[,;]\s*/)[0];
+      if (/\b(in advance|predem|im voraus)\b/.test(head) || words(head).some((w) => lookup(w)) || VERIFY_EXTRA.test(head) || /\b(look|feedback|zpetnou|ruckmeldung|pohled|time|cas|zeit|help|pomoc|hilfe)\b/.test(head))
         return { kind: "request", text: cite(raw) };
       return null;
     }
@@ -239,7 +240,7 @@ export function sentenceVerdict(raw: string, opts?: AskOpts): ReaderHit | null {
     if (/^[\w-]+\.[a-z0-9]{2,5}\b/.test(c0.slice(c0.indexOf(first)))) continue;
     const next = ws[k + 1] ?? "";
     if (!first) continue;
-    if (lang === "en" || lang === "?") {
+    if ((lang === "en" || lang === "?") && !coordinatedPredicate(s, c0)) {
       const cl = c0.slice(c0.indexOf(first));
       if (EN_DIRECTIVE_START.test(cl)) return { kind: "imperative", text: cite(raw) };
       if (enImperative(first, next) && !listing && !FIND_ATTACHED.test(cl)) return { kind: "imperative", text: cite(raw) };

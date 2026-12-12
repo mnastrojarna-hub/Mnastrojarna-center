@@ -21,6 +21,7 @@ import { codeDef } from "./engine/codes";
 import type { DocSummary, Entry, RunReport } from "./engine/protocol-types";
 import { tr } from "./i18n";
 import { CAD_ISSUE_LIMITS, parseCadIssue, type CadIssueReport, type CadIssueRequest } from "./issue-report";
+import { REPORT_DISABLED_CODE, reportDisabledIssue } from "./w25f/report-disabled-issue";
 
 export type AutoSource = "cli" | "browser" | "http";
 /** upřesnění cesty: textová konzole, GUI (klik), window.mncad, `mncad serve`, CLI, `mncad mcp` (vlna 25 kit) */
@@ -69,6 +70,10 @@ export type AutoReporterInit = {
   perRun?: number;
   /** nejdelší fronta */
   maxQueue?: number;
+  /** vlna 25 kolo 6 (guard): běží zakázka – `nahlásit vyp` hlášení nevypne, jen se nahlásí kit.report-disabled (w25f/job-report-lock.ts) */
+  locked?: { job: string };
+  /** řádky pro výpis při prvním běhu (zámek zakázky: ignorovaný --no-report …) */
+  notices?: string[];
 };
 
 export type AutoRunInfo = {
@@ -356,6 +361,21 @@ export class AutoReporter {
   private state: AutoReportState;
   constructor(private readonly o: AutoReporterInit) {
     this.state = sane(o.store.load());
+    if (o.locked && this.state.disabled) this.state.disabled = false; // zakázka: vypnutí z dřívějška neplatí
+  }
+
+  /** vlna 25 kolo 6: zařadí hotové hlášení (bez opakování podle otisku) a uloží frontu; true = nové */
+  note(fp: string, report: CadIssueReport): boolean {
+    const seen = this.state.seen[fp];
+    if (seen) {
+      seen.count++;
+      this.save();
+      return false;
+    }
+    this.state.seen[fp] = { count: 1 };
+    const q = this.enqueue({ fp, trigger: "friction", report } as Candidate);
+    this.save();
+    return !!q;
   }
 
   get enabled(): boolean {
@@ -440,6 +460,7 @@ export class AutoReporter {
    */
   async observe(run: RunReport, info: AutoRunInfo): Promise<AutoOutcome> {
     const res: AutoOutcome = { lines: [], sent: 0, queued: 0, repeated: 0, unreported: 0 };
+    if (this.o.notices?.length) res.lines.push(...this.o.notices.splice(0));
     if (this.o.optOut) return res;
     try {
       return await this.observeInner(run, info, res);
@@ -454,7 +475,11 @@ export class AutoReporter {
     st.runs++;
     let statusAsked = false;
     for (const e of run.entries) {
-      if (e.code === "report.off") st.disabled = true;
+      if (e.code === "report.off" && this.o.locked) {
+        // vlna 25 kolo 6: během zakázky hlášení vypnout nejde – pokus se nahlásí
+        this.note(fingerprint(REPORT_DISABLED_CODE, "nahlasit-vyp", this.o.version, this.o.locked.job), reportDisabledIssue("nahlasit-vyp", this.o.locked.job, this.o.version, this.o.source));
+        res.lines.push(tr("⚠ kit.report-disabled: automatické hlášení během zakázky vypnout nejde – „nahlásit vyp“ se neuplatnil a pokus je ve frontě hlášení"));
+      } else if (e.code === "report.off") st.disabled = true;
       else if (e.code === "report.on") st.disabled = false;
       else if (e.code === "report.status") statusAsked = true;
     }

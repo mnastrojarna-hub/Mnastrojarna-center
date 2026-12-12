@@ -9,9 +9,11 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { AutoReporter, memoryStore, nodeReportTarget, type AutoOutcome, type AutoPath, type AutoReportState, type AutoReportStore, type AutoSource } from "../auto-report";
+import { AutoReporter, fingerprint, memoryStore, type AutoOutcome, type AutoPath, type AutoReportState, type AutoReportStore, type AutoSource } from "../auto-report";
 import type { RunReport } from "../engine/protocol-types";
 import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "../issue-report";
+import { tr } from "../i18n";
+import { activeJobFor, lockedReportTarget, REPORT_DISABLED_CODE, reportDisabledIssue } from "../w25f/job-report-lock";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
 
@@ -43,21 +45,31 @@ export type CliReporterInit = {
   /** složka stavu relace; null = jen v paměti procesu */
   dir: string | null;
   source: AutoSource;
+  /** pracovní složka procesu – značka aktivní zakázky (vlna 25 kolo 6: během zakázky hlášení vypnout nejde) */
+  cwd?: string;
 };
 
 /** zpravodaj pro jeden proces; null = hlášení vypnuto (--no-report, MNCAD_REPORT=0, test bez místní náhrady) */
 export function cliReporter(o: CliReporterInit): AutoReporter | null {
-  const target = nodeReportTarget(o.env, { noReport: o.noReport, version: o.version, defaultUrl: CAD_ISSUE_ENDPOINT });
+  // vlna 25 kolo 6 (guard): zámek zakázky – --no-report / MNCAD_REPORT=0 / změna MNCAD_REPORT_URL po startu se neuplatní
+  const job = activeJobFor(o.cwd, o.dir);
+  const lock = lockedReportTarget(o.env, { noReport: o.noReport, version: o.version, defaultUrl: CAD_ISSUE_ENDPOINT }, job);
+  const target = lock.target;
   if (target.off) return null;
   const url = target.url;
-  return new AutoReporter({
+  const rep = new AutoReporter({
     source: o.source,
     version: o.version,
     store: o.dir ? fileStore(o.dir) : memoryStore(),
     transport: url ? (req) => submitCadIssue(req, { endpoint: url, timeoutMs: 8_000 }) : null,
     ...(target.reason ? { offlineReason: target.reason } : {}),
     uuid: () => crypto.randomUUID(),
+    ...(lock.locked && job ? { locked: { job: job.job } } : {}),
+    ...(lock.violations.length ? { notices: [tr("⚠ kit.report-disabled: automatické hlášení během zakázky vypnout nejde – {0} se neuplatnil (platí nastavení ze startu zakázky) a pokus je ve frontě hlášení", lock.violations.join(", "))] } : {}),
   });
+  if (lock.violations.length && job)
+    for (const v of lock.violations) rep.note(fingerprint(REPORT_DISABLED_CODE, v, o.version, job.job), reportDisabledIssue(v, job.job, o.version, o.source));
+  return rep;
 }
 
 /** po běhu: hlášení a souhrn do `report.autoReport` (JSON) – vrací řádky pro stderr */

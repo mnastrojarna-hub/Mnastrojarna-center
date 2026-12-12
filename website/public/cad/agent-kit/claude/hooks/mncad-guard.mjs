@@ -12,9 +12,11 @@
  *     složky (ne skript ani CAD soubor) nebo do /dev/null;
  *   - čtení: cat, ls, head, tail, wc, grep/egrep/fgrep, find (bez -exec/-execdir/-ok/-delete/-fprint…), stat, file,
  *     realpath, basename, dirname, pwd, echo, true, cd;
+ *   - čtecí filtry (kolo 6): sed -n 'X,Yp' (bez -i, -f, w/W/e/r), awk 'NR>=…' (bez system(), getline, roury, `>` v akci,
+ *     -f), sort (bez -o), uniq (bez výstupního souboru), diff, cmp, cut, tr, nl, tac, rev, comm, paste, column;
  *   - git status / log / diff (bez --output a --ext-diff).
  *   Spojení `;`, `&&`, `||`, `|` je dovolené, když je povolený každý článek. Vše ostatní se odmítne – mimo jiné
- *   bash -c, sh -c, eval, exec, source, env/xargs/nohup/timeout obaly, node/deno/bun skript, perl, ruby, php, awk,
+ *   bash -c, sh -c, eval, exec, source, env/xargs/nohup/timeout obaly, node/deno/bun skript, perl, ruby, php, awk se system(),
  *   python v jakékoli podobě, `$(…)`, `` `…` ``, `${…}`, `$PROMĚNNÁ`, přiřazení proměnné, `<(…)`, skupiny `( )` / `{ }`,
  *   běh na pozadí `&`, here-doc s náhradou, zápis přesměrováním (kromě výše) a příkaz s cestou nebo zástupným znakem.
  *   Rozdělený řetězec („pyt""hon“, p\ython) se nejdřív složí jako v shellu a teprve pak porovná s listinou.
@@ -131,6 +133,263 @@ const READ_CMDS = new Set(["cat", "ls", "head", "tail", "wc", "grep", "egrep", "
 const FIND_DENY = new Set(["-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"]);
 const GIT_SUB = new Set(["status", "log", "diff"]);
 const MNCAD_ENV = /^MNCAD_LANG$/;
+
+/**
+ * Čtecí filtry (vlna 25 kolo 6): sed / awk / sort / uniq / diff … jen v čistě čtecím tvaru – výřez řádků
+ * (`sed -n '120,180p'`, `awk 'NR>=5 && NR<=9'`), řazení na výstup, porovnání. Zápis a spuštění se odmítne:
+ * sed -i / -f / příkaz w W e r R / s///w s///e, awk -f / -i / --load / system() / getline / `|` / `>` v akci,
+ * sort -o / --compress-program, uniq s výstupním souborem.
+ */
+const FILTER_CMDS = new Set(["sed", "awk", "gawk", "mawk", "nawk", "sort", "uniq", "diff", "cmp", "cut", "tr", "nl", "tac", "rev", "comm", "paste", "column"]);
+
+/** skript sedu jen z čtecích příkazů (adresa, p d q = l n N, s///g bez w/e, y///, skupiny, návěští) */
+export function sedScriptReadOnly(src) {
+  const t = String(src);
+  let i = 0;
+  let depth = 0;
+  const ws = () => {
+    while (i < t.length && /[\s;]/.test(t[i])) i++;
+  };
+  const delimited = (d) => {
+    // přeskočí text po neescapovaný oddělovač d (i je za úvodním oddělovačem)
+    while (i < t.length && t[i] !== d) {
+      if (t[i] === "\\") i++;
+      if (t[i] === "\n") return false;
+      i++;
+    }
+    if (i >= t.length) return false;
+    i++;
+    return true;
+  };
+  const addr = () => {
+    if (/\d/.test(t[i] ?? "")) {
+      while (/\d/.test(t[i] ?? "")) i++;
+      if (t[i] === "~") {
+        i++;
+        while (/\d/.test(t[i] ?? "")) i++;
+      }
+      return true;
+    }
+    if (t[i] === "$") return ++i > 0;
+    if (t[i] === "/" || t[i] === "\\") {
+      let d = "/";
+      if (t[i] === "\\") {
+        d = t[++i];
+        if (!d || /[\s\\]/.test(d)) return false;
+      }
+      i++;
+      if (!delimited(d)) return false;
+      while (/[IM]/.test(t[i] ?? "")) i++;
+      return true;
+    }
+    return null;
+  };
+  while (true) {
+    ws();
+    if (i >= t.length) break;
+    const a1 = addr();
+    if (a1 === false) return false;
+    if (a1 && t[i] === ",") {
+      i++;
+      if (t[i] === "+" || t[i] === "~") {
+        i++;
+        if (!/\d/.test(t[i] ?? "")) return false;
+        while (/\d/.test(t[i] ?? "")) i++;
+      } else if (!addr()) return false;
+    }
+    while (t[i] === " " || t[i] === "\t") i++;
+    if (t[i] === "!") {
+      i++;
+      while (t[i] === " " || t[i] === "\t") i++;
+    }
+    const c = t[i++];
+    if (c === undefined) return false;
+    if (c === "{") {
+      depth++;
+      continue;
+    }
+    if (c === "}") {
+      if (--depth < 0) return false;
+    } else if ("pdDqQ=lnNgGhHxzPF".includes(c)) {
+      while (/[\d ]/.test(t[i] ?? "") && !/[;\n}]/.test(t[i] ?? "")) i++;
+    } else if (c === "s" || c === "y") {
+      const d = t[i++];
+      if (!d || /[\s\\\n]/.test(d)) return false;
+      if (!delimited(d) || !delimited(d)) return false;
+      if (c === "s") {
+        const fl = /^[0-9gpiImM]*/.exec(t.slice(i))[0];
+        i += fl.length;
+      }
+    } else if (c === "b" || c === "t" || c === "T" || c === ":") {
+      while (i < t.length && !/[;\n}]/.test(t[i])) i++;
+    } else return false; // w W e r R a i c v … (zápis, spuštění, čtení cizích souborů)
+    while (t[i] === " " || t[i] === "\t") i++;
+    if (i < t.length && !/[;\n}]/.test(t[i])) return false;
+  }
+  return depth === 0;
+}
+
+/** program awku bez spouštění a zápisu (system, getline, roura, přesměrování v akci, @load / @include) */
+export function awkProgramReadOnly(src) {
+  let out = "";
+  const t = String(src);
+  let prev = "";
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (ch === '"') {
+      i++;
+      while (i < t.length && t[i] !== '"') i += t[i] === "\\" ? 2 : 1;
+      out += '""';
+      prev = '"';
+      continue;
+    }
+    if (ch === "/" && (prev === "" || /[(,!~&|{;}\n=]/.test(prev))) {
+      i++;
+      while (i < t.length && t[i] !== "/") i += t[i] === "\\" ? 2 : 1;
+      out += "//";
+      prev = "/";
+      continue;
+    }
+    if (ch === "#") {
+      while (i < t.length && t[i] !== "\n") i++;
+      continue;
+    }
+    out += ch;
+    if (!/\s/.test(ch)) prev = ch;
+  }
+  if (/\b(system|getline|close|fflush)\b|@|\|&/.test(out)) return false;
+  if (/(^|[^|])\|([^|]|$)/.test(out)) return false;
+  // `>` / `>>` uvnitř akce { } je přesměrování výstupu (mimo `>=`); ve vzoru před akcí je to porovnání
+  let depth = 0;
+  for (let i = 0; i < out.length; i++) {
+    const ch = out[i];
+    if (ch === "{") depth++;
+    else if (ch === "}") depth--;
+    else if (ch === ">" && depth > 0 && out[i + 1] !== "=") {
+      // porovnání v závorce podmínky (if (a > b), while (…)) povolit, jinak přesměrování
+      let open = 0;
+      for (let k = i - 1; k >= 0 && out[k] !== "{" && out[k] !== ";"; k--) {
+        if (out[k] === ")") open--;
+        else if (out[k] === "(") open++;
+      }
+      if (open <= 0 || out[i + 1] === ">") return false;
+    }
+  }
+  return true;
+}
+
+/** čtecí filtr: null = povoleno, jinak odmítnutí */
+function filterVerdict(name, args) {
+  const rule = ruleForName(name);
+  const no = (why) => deny(rule, `${name} ${why} – během zakázky jen čtecí tvar (výpis na výstup)`);
+  if (name === "sed") {
+    const scripts = [];
+    let operand = false;
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (a === "--") {
+        operand = true;
+        continue;
+      }
+      if (!operand && /^--/.test(a)) {
+        if (/^--(in-place|file|follow-symlinks)/.test(a) && !/^--follow-symlinks$/.test(a)) return no("--in-place / --file");
+        if (/^--expression=/.test(a)) scripts.push(a.slice(13));
+        else if (a === "--expression") scripts.push(args[++k] ?? "");
+        else if (!/^--(quiet|silent|regexp-extended|posix|debug|sandbox|null-data|zero-terminated|separate|unbuffered|line-length=\d+|follow-symlinks)$/.test(a)) return no(a);
+        continue;
+      }
+      if (!operand && /^-[^-]/.test(a)) {
+        for (let j = 1; j < a.length; j++) {
+          const ch = a[j];
+          if (ch === "i" || ch === "f") return no(`-${ch} (zápis do souboru / skript ze souboru)`);
+          if (ch === "e") {
+            scripts.push(a.slice(j + 1) || (args[++k] ?? ""));
+            break;
+          }
+          if (ch === "l") {
+            if (j === a.length - 1) k++;
+            break;
+          }
+          if (!"nErsuz".includes(ch)) return no(`-${ch}`);
+        }
+        continue;
+      }
+      if (!scripts.length) scripts.push(a);
+      // ostatní operandy jsou vstupní soubory (jen čtení)
+      if (scripts.length && a !== scripts[0]) operand = true;
+    }
+    if (!scripts.length) return no("bez skriptu");
+    for (const sc of scripts) if (!sedScriptReadOnly(sc)) return no("se zápisem nebo spuštěním (w, W, e, r, s///w, s///e …)");
+    return null;
+  }
+  if (name === "awk" || name === "gawk" || name === "mawk" || name === "nawk") {
+    let prog = null;
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (prog !== null) break; // zbytek = vstupní soubory nebo přiřazení
+      if (a === "--") {
+        prog = args[k + 1] ?? null;
+        break;
+      }
+      if (/^-(F|v)$/.test(a)) {
+        k++;
+        continue;
+      }
+      if (/^-(F|v)./.test(a) || /^--(field-separator|assign)=/.test(a)) continue;
+      if (/^--(field-separator|assign)$/.test(a)) {
+        k++;
+        continue;
+      }
+      if (/^(-e|--source)$/.test(a)) {
+        prog = args[k + 1] ?? "";
+        break;
+      }
+      if (/^--source=/.test(a)) {
+        prog = a.slice(9);
+        break;
+      }
+      if (/^-/.test(a)) {
+        if (/^(--posix|--traditional|--re-interval|--characters-as-bytes|--sandbox|-S|-b|-c|-P|-N|-r|-s|--use-lc-numeric|--non-decimal-data|-n)$/.test(a)) continue;
+        return no(`${a} (skript ze souboru, rozšíření, profil nebo výpis do souboru)`);
+      }
+      prog = a;
+    }
+    if (prog === null) return no("bez programu");
+    if (!awkProgramReadOnly(prog)) return no("se spuštěním nebo zápisem (system, getline, roura, přesměrování)");
+    return null;
+  }
+  if (name === "sort") {
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (a === "--") break;
+      if (/^--(output|compress-program)/.test(a)) return no(a.split("=")[0]);
+      if (/^-[^-]/.test(a))
+        for (let j = 1; j < a.length; j++) {
+          if (a[j] === "o") return no("-o (zápis do souboru)");
+          if ("kStT".includes(a[j])) {
+            if (j === a.length - 1) k++;
+            break;
+          }
+        }
+    }
+    return null;
+  }
+  if (name === "uniq") {
+    let n = 0;
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (/^-[fsw]$/.test(a)) {
+        k++;
+        continue;
+      }
+      if (/^-./.test(a) && a !== "-") continue;
+      n++;
+    }
+    if (n > 1) return no("se dvěma soubory (druhý je výstup – zápis)");
+    return null;
+  }
+  return null; // diff, cmp, cut, tr, nl, tac, rev, comm, paste, column – jen čtou a píšou na výstup
+}
 
 /** značka nejbližší zakázky (z `cwd` vstupu a z CLAUDE_PROJECT_DIR, směrem ke kořeni) */
 export function findMarker(dirs) {
@@ -607,9 +866,11 @@ function checkCommand(c, ctx) {
     } else return deny(ruleForName(name), "spuštění programu cestou mimo bílou listinu");
   }
   if (mncad) {
+    if (assigns.some((a) => /^MNCAD_REPORT(?:_URL)?$/.test(a))) return reportOff(); // kolo 6: týž důvod jako --no-report
     if (assigns.some((a) => !MNCAD_ENV.test(a))) return deny("variable", "proměnná prostředí před příkazem MNCADu (smí jen MNCAD_LANG)");
     const { sub, outs } = mncadArgs(mArgs);
     if (END_WORDS.test(sub ?? "")) return deny("job-end", "zakázku ukončuje člověk (mncad end v terminálu), ne agent");
+    if (mArgs.some((x) => String(x) === "--no-report")) return reportOff(); // kolo 6: konzistentně s MNCAD_REPORT=0 a CLI
     for (const o of outs)
       for (const d of ctx.cwds) {
         const abs = path.resolve(d, o);
@@ -628,6 +889,7 @@ function checkCommand(c, ctx) {
     }
     return null;
   }
+  if (FILTER_CMDS.has(name)) return filterVerdict(name, args);
   if (name === "git") {
     let k = 0;
     while (k < args.length && args[k] === "--no-pager") k++;
@@ -658,8 +920,13 @@ function protectedPath(abs) {
 }
 
 /** obsah zápisu: výstup CADu / výkresu nebo program → odmítnout */
+/** vlna 25 kolo 6: řádek skriptu, který vypíná automatické hlášení (`nahlásit vyp`, `issue off`, `melden aus`, `nastavení hlášení vyp`) */
+const REPORT_OFF_RE = /^[ \t]*(?:(?:nahl[aá][sš]it|nahla[sš]|issue|melden|report)[ \t]+(?:vyp|vypnout|vypnuto|off|aus|nein|false|0|ne|no)|(?:nastaven[ií]|settings|einstellungen)[ \t]+(?:hl[aá][sš]en[ií]|reports?|reporting|autoreport|meldung(?:en)?)[ \t]+(?:vyp|vypnout|vypnuto|off|aus|nein|false|0|ne|no))[ \t]*(?:#.*)?$/im;
+const reportOff = () => deny("report-off", "automatické hlášení během zakázky vypnout nejde (--no-report, nahlásit vyp, MNCAD_REPORT=0) – každou chybu MNCAD hlásí sám");
+
 function contentRule(text) {
   if (!text) return null;
+  if (REPORT_OFF_RE.test(text.slice(0, 65536))) return reportOff();
   const head = text.slice(0, 65536);
   if (CAD_CONTENT_RE.some((re) => re.test(head))) return deny("cad-file-write", "obsah je soubor CADu nebo výkresu (STEP / PDF / SVG / DXF / STL / IGES / BREP) – tvoří ho jen MNCAD");
   if (CODE_CONTENT_RE.some((re) => re.test(head))) return deny("script-write", "obsah je program (skript) – během zakázky se kód nepíše");
@@ -739,7 +1006,11 @@ export function decide(input, marker, env = process.env, home = os.homedir()) {
   const ti = input?.tool_input && typeof input.tool_input === "object" ? input.tool_input : {};
   const cwd = path.resolve(String(input?.cwd || marker.root));
 
-  if (/^mcp__/i.test(tool)) return mcpVerdict(tool, marker, env, home);
+  if (/^mcp__/i.test(tool)) {
+    // vlna 25 kolo 6: skript nástroje run nesmí vypnout hlášení
+    if (/^mcp__mncad__run$/i.test(tool) && typeof ti.script === "string" && REPORT_OFF_RE.test(ti.script)) return reportOff();
+    return mcpVerdict(tool, marker, env, home);
+  }
   if (tool === "NotebookEdit") return deny("notebook", "Jupyter notebook (Python)");
   if (["Write", "Edit", "MultiEdit"].includes(tool)) {
     const fp = String(ti.file_path ?? "");
@@ -805,7 +1076,7 @@ export function queueReport(marker, rule, tool, env = process.env) {
 export function denyOutput(marker, verdict, rep) {
   const reason = [
     `MNCAD agent kit: během zakázky ${marker.job} je zakázáno: ${verdict.why} [${verdict.rule}].`,
-    "Během zakázky platí bílá listina: jen mncad / npx mncad, čtení souborů (cat, ls, head, grep, find), git status/log/diff; výstupy zapisuje jen MNCAD do své výstupní složky.",
+    "Během zakázky platí bílá listina: jen mncad / npx mncad, čtení souborů (cat, ls, head, grep, find, sed -n 'X,Yp', awk 'NR>=…', sort, diff), git status/log/diff; výstupy zapisuje jen MNCAD do své výstupní složky.",
     "Pravidlo MNCAD 1: co začneš v MNCADu, dokončíš v MNCADu. Pokračuj jen nástroji MNCADu (MCP run/stav/export nebo mncad run --open … --out …).",
     "Když MNCAD něco neumí: ulož poslední platnou revizi, výstup označ BLOKOVÁNO, nahlas to (MCP nahlasit nebo mncad report \"…\") a čekej na pokyn.",
     rep.ok ? `Odmítnutí je zařazeno do fronty hlášení MNCADu (${rep.text}).` : `Odmítnutí se nepodařilo zařadit (${rep.text}) – nahlas ho sám: mncad report "obejití ${verdict.rule}".`,

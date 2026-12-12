@@ -266,7 +266,7 @@ async function autoReportAfterRun(io: Io, a: RunArgs, outDir: string, report: Ru
   if (!hasIssue && !fs.existsSync(path.join(outDir, "mncad-reports.json"))) return [];
   try {
     const { cliReporter, reportRun } = await import("./auto-report-cli");
-    const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), noReport: a.noReport, dir: outDir, source: "cli" });
+    const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), noReport: a.noReport, dir: outDir, source: "cli", cwd: io.cwd });
     const res = await reportRun(rep, report, script, "cli", a.open.map((f) => path.basename(f)));
     return res?.lines ?? [];
   } catch (e) {
@@ -315,7 +315,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   const { cliReporter, frictionRun, reportRun } = await import("./auto-report-cli");
   const dir = path.resolve(io.cwd, a.out ?? "mncad-out");
   const useDir = fs.existsSync(dir) && fs.statSync(dir).isDirectory() ? dir : null;
-  const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), dir: useDir, source: "cli" });
+  const rep = cliReporter({ env: io.env, version: cliVersion(io.entry), dir: useDir, source: "cli", cwd: io.cwd });
   if (!rep) {
     io.stderr(tr("mncad: automatické hlášení je vypnuté (--no-report, MNCAD_REPORT=0 nebo testovací prostředí) – hotové hlášení pošlete: mncad report --input report.json"));
     return 1;
@@ -390,7 +390,8 @@ async function cmdReport(a: ReportArgs, io: Io): Promise<number> {
 async function markJob(io: Io, r: { job: string; kind: string; file: string }): Promise<void> {
   const { cliPath, writeJobMarker } = await import("./job-marker");
   const file = path.resolve(io.cwd, r.file);
-  writeJobMarker(io.cwd, { job: r.job, kind: r.kind, out: path.dirname(file), file, cli: cliPath(io.entry), node: process.execPath, started: new Date().toISOString() });
+  const report = (await import("../w25f/job-report-lock")).reportSnapshot(io.env, { version: cliVersion(io.entry), defaultUrl: (await import("../issue-report")).CAD_ISSUE_ENDPOINT }); // kolo 6: snímek hlášení
+  writeJobMarker(io.cwd, { job: r.job, kind: r.kind, out: path.dirname(file), file, cli: cliPath(io.entry), node: process.execPath, started: new Date().toISOString(), report });
 }
 
 async function cmdHelp(topic: string[], io: Io): Promise<number> {

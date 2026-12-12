@@ -1,7 +1,7 @@
 # Práce agenta v MNCADu
 
 PRAVIDLA MNCAD: 1) Co začneš v MNCADu, dokončíš v MNCADu – nikdy jiný CAD, Python, externí jádro, generátor výkresu, externí QR ani ruční zápis souborů. 2) Když MNCAD selže: ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mncad report) a pokračuj jen v MNCADu. 3) Hlas každou chybu i zádrhel, anonymně. 4) R23: chybí kóta → zeptej se nebo ji označ „?“, nikdy skrytý odhad. 5) R24: ověřuje MNCAD protokolem; nepiš „zkontrolujte si to“ ani nic, co protokol nedokládá.
-Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES 931c1541
+Úplná pravidla: https://www.mnastrojarna.cz/cad/rezim-pro-agenty.md · Začni: zakázka začít model "název" · MNCAD-RULES ad7ed2fa
 
 Práci začni řádkem `zakázka začít model|výkres|sestava|překreslení "název"` (CLI `mncad start`, API `window.mncad.start`): vrátí ID zakázky, pravidla, otisk dokumentace a text povinných kapitol návodu. Každá odpověď MNCADu končí hlavičkou `J` (zakázka, ověřeno, otevřené body, chybějící kóty, pět verdiktů) a `P` (pravidlo pro další krok); chyba nese radu `?` s opravou a kapitolou.
 

@@ -28,7 +28,7 @@ Report **every** bug, blocker and point of friction, even when you could continu
 
 - **External agents** (not from the Mnástrojárna repository) **must** report to the Supabase queue: `mncad report --input report.json` or the [form](https://www.mnastrojarna.cz/cad/report/?lang=en) · [format and interface](https://www.mnastrojarna.cz/cad/report-api.md). Confirm receipt by the returned ID; on failure retry with the same ID; if the host does not allow sending, hand the report to the requester and mark it unsent.
 - **Internal agents** (Claude Code or Codex in the repository) record the finding in the register and `PREDANI-CAD.md`; they may also report to Supabase.
-- **Automatic reports.** MNCAD reports every ✗, ⚠, STOP, crash, timeout and cancelled computation by itself, anonymised (console, CLI, `mncad serve`, `window.mncad`). Report friction MNCAD cannot detect with the line `issue "description"` or `mncad report "description"`. Importing a finished solid or a foreign sheet after a native operation failed is reported as a suspected bypass. Turn reporting off (`issue off`, `--no-report`, `MNCAD_REPORT=0`) only when the host says so; a strict run then ends with `UNREPORTED: n` and you report those errors manually.
+- **Automatic reports.** MNCAD reports every ✗, ⚠, STOP, crash, timeout and cancelled computation by itself, anonymised (console, CLI, `mncad serve`, `window.mncad`). Report friction MNCAD cannot detect with the line `issue "description"` or `mncad report "description"`. Importing a finished solid or a foreign sheet after a native operation failed is reported as a suspected bypass. Turn reporting off (`issue off`, `--no-report`, `MNCAD_REPORT=0`) only when the host says so and only outside a job – during a job it does not apply and is reported as `kit.report-disabled`; a strict run with reporting off ends with `UNREPORTED: n` and you report those errors manually.
 
 ## 5. Never include in a report
 
@@ -97,4 +97,4 @@ Result: the handover line `state=hotovo … origin=native`, the header `J … ve
 
 Editing an existing document also happens inside a job: `mncad start --open mncad-out/Plate.mncad --out mncad-out` (reopens an ended job, a document without a job gets a new one) → `mncad run … --open mncad-out/Plate.mncad`. Only MNCAD creates CAD and drawing outputs: a CAD / drawing file in the output folder without an MNCAD record makes `deliver` BLOCKED (`bypass.suspected`). `npx mncad` must run the real `mncad` package – the kit hook refuses a planted `package.json`, `.npmrc` or `node_modules/.bin`. The job is ended by a human: `mncad end` (it also closes the job in the document).
 
-MNCAD-RULES 931c1541
+MNCAD-RULES ad7ed2fa
