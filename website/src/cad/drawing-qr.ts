@@ -12,7 +12,21 @@ import { tr } from "./i18n";
 import type { Vec2 } from "./types";
 
 /** QR kód listu (uložen v údajích listu `meta.qr`) */
-export type SheetQr = { url: string; kind?: "doc" | "file"; /** roh listu (vlna 25 kolo 4, `výkres qr vpravo dole`); bez něj volné místo u razítka */ pos?: QrPos };
+export type SheetQr = { url: string; kind?: "doc" | "file"; /** roh listu (vlna 25 kolo 4, `výkres qr vpravo dole`); bez něj volné místo u razítka */ pos?: QrPos; /** vlna 25 kolo 8 (jobfix): co sdílený dokument ukazuje – model / výkres (popisek podle obsahu odkazu) */ view?: "model" | "drawing" };
+
+/**
+ * Popisek pod QR (vlna 25 kolo 8, jobfix – zkouška cizího agenta T03: „QR · sdílený výkres“, i když se sdílel model):
+ * podle toho, co odkaz skutečně obsahuje – PDF výkresu, sdílený model, sdílený výkres; adresa zadaná ručně bez známého obsahu
+ * = „sdílený odkaz“ (nic nedomýšlí). R23 (kóty k potvrzení) má přednost.
+ */
+export function qrCaption(qr: Pick<SheetQr, "kind" | "view">, pending: boolean): string {
+  if (pending) return tr("QR · K POTVRZENÍ");
+  if (qr.kind === "file") return tr("QR · výkres PDF");
+  if (qr.view === "model") return tr("QR · sdílený model");
+  if (qr.view === "drawing") return tr("QR · sdílený výkres");
+  return tr("QR · sdílený odkaz");
+}
+const qrWhat = (kind: "doc" | "file", view: SheetQr["view"]): string => (kind === "file" ? tr("PDF výkresu") : view === "model" ? tr("sdílený model") : view === "drawing" ? tr("sdílený výkres") : tr("sdílený odkaz"));
 export type QrPos = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 /** název rohu pro protokol */
 export const qrPosText = (p: QrPos): string => ({ "bottom-right": tr("vpravo dole"), "bottom-left": tr("vlevo dole"), "top-right": tr("vpravo nahoře"), "top-left": tr("vlevo nahoře") })[p];
@@ -96,7 +110,7 @@ export function placeSheetQr(
   if (!at) return { err: tr("na listu není volné místo {0} × {0} mm pro QR kód mimo pohledy a tabulky – zvolte větší list nebo menší měřítko", Math.ceil(s)) };
   polys.push(...qrRects(q, at[0], at[1], m));
   const cx = at[0] + s / 2;
-  texts.push({ x: cx, y: at[1] + s + 2.6, s: o.pending ? tr("QR · K POTVRZENÍ") : qr.kind === "file" ? tr("QR · výkres PDF") : tr("QR · sdílený výkres"), size: 2.5, anchor: "middle", layer: "text" });
+  texts.push({ x: cx, y: at[1] + s + 2.6, s: qrCaption(qr, o.pending), size: 2.5, anchor: "middle", layer: "text" });
   return { rect: { x: at[0], y: at[1], w: s, h }, version: q.version, modules: q.size, mm: Math.round(s * 10) / 10 };
 }
 
@@ -104,7 +118,7 @@ export function placeSheetQr(
  * `výkres qr …` na údajích listu: nový `meta` listu a řádek protokolu. `last` = poslední odkaz běhu (`sdílet`,
  * `… export pdf odkaz`); bez něj a bez zadané adresy chyba s návodem. Odkaz delší, než QR unese, je chyba hned (nic tichého).
  */
-export function qrMetaCmd(cmd: { url?: string; off?: true; pos?: QrPos | "auto" }, meta: Record<string, unknown>, last: { url: string; kind: "doc" | "file" } | null): { meta: Record<string, unknown>; line: string } {
+export function qrMetaCmd(cmd: { url?: string; off?: true; pos?: QrPos | "auto" }, meta: Record<string, unknown>, last: { url: string; kind: "doc" | "file"; view?: "model" | "drawing" } | null): { meta: Record<string, unknown>; line: string } {
   if (cmd.off) {
     if (!meta.qr) throw new Error(tr("výkres qr smazat: list QR kód nemá"));
     const { qr: _old, ...rest } = meta;
@@ -125,7 +139,9 @@ export function qrMetaCmd(cmd: { url?: string; off?: true; pos?: QrPos | "auto" 
   const kind: "doc" | "file" = cmd.url ? (/[#&]f=/.test(url) ? "file" : "doc") : keep ? (keep.kind ?? "doc") : last!.kind;
   // poloha: zadaná, jinak dosavadní (auto ji zruší)
   const pos = cmd.pos === "auto" ? undefined : (cmd.pos ?? had?.pos);
-  const qr: SheetQr = { url, kind, ...(pos ? { pos } : {}) };
+  // pohled sdíleného dokumentu: z posledního odkazu běhu (i když je adresa zadaná ručně a shoduje se), jinak neznámý
+  const view = kind === "file" ? undefined : cmd.url ? (last && last.url === url ? last.view : undefined) : keep ? keep.view : last!.view;
+  const qr: SheetQr = { url, kind, ...(pos ? { pos } : {}), ...(view ? { view } : {}) };
   const where = pos ? tr(" · roh listu {0}", qrPosText(pos)) : "";
-  return { meta: { ...meta, qr }, line: tr("✓ QR kód odkazu na listu: verze {0}, {1}×{1} modulů, úroveň M ({2}) – {3}", q.version, q.size, kind === "file" ? tr("PDF výkresu") : tr("sdílený výkres"), url) + where };
+  return { meta: { ...meta, qr }, line: tr("✓ QR kód odkazu na listu: verze {0}, {1}×{1} modulů, úroveň M ({2}) – {3}", q.version, q.size, qrWhat(kind, view), url) + where };
 }

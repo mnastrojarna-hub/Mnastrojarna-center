@@ -27,11 +27,13 @@ const ONE_FILE_FORMATS = new Set(["pdf", "step", "stp", "stl", "mncad"]);
  * ho zapíše pod TÝMŽ názvem – soubor se nahradí posledním stavem běhu (cli/file-sink.ts, `memoryFileSink({ replace })`).
  * Víc souborů téhož formátu (výkresy po sadách) se nesjednocuje.
  */
-export function runAliasSink(target: FileSink, written: () => readonly OutFile[]): FileSink {
+export function runAliasSink(target: FileSink, written: () => readonly OutFile[], prior?: () => readonly { name: string; doc: string; format: string }[]): FileSink {
   return {
     write(f: OutWrite) {
       if (!ONE_FILE_FORMATS.has(f.format)) return target.write(f);
-      const same = written().filter((x) => x.doc === f.doc && x.format === f.format);
+      let same: readonly { name: string }[] = written().filter((x) => x.doc === f.doc && x.format === f.format);
+      // vlna 25 kolo 8 (jobfix): běh bez vlastního souboru téhož formátu (MCP `export` po `předat`) – název platný ve složce
+      if (!same.length && prior) same = prior().filter((x) => x.doc === f.doc && x.format === f.format);
       return target.write(same.length === 1 && same[0].name !== f.name ? { ...f, name: same[0].name } : f);
     },
   };

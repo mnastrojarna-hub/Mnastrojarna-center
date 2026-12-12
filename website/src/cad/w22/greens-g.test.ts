@@ -256,9 +256,13 @@ describe("„věrná kopie modelu“, F check=ok, ✓ export STEP – jen s obje
     expect(r.full).not.toMatch(/věrná kopie/);
     expect(r.protocol).not.toMatch(/check=ok/);
     expect(r.entries.filter((e) => e.code === "out.no-solid")).toHaveLength(2);
-    const solid = await run("nový díl Kostka\nkvádr 10 10 10\nexport step bez kontroly\nexport stl");
+    const solid = await run("nový díl Kostka\nkvádr 10 10 10\nexport step bez kontroly\nexport stl bez kontroly");
     expect(solid.full).not.toMatch(/věrná kopie/); // kontrola se vynechala – „věrná kopie“ by byla nepodložená
     expect(solid.protocol).not.toMatch(/check=/); // bez kontroly není výsledek kontroly – ani ok, ani fail
+    // vlna 25 kolo 8 (jobfix): STL bez „bez kontroly“ se ověří zpětným čtením sítě (objem + obálka proti modelu) – check=ok
+    const stl = await run("nový díl Kostka\nkvádr 10 10 10\nexport stl");
+    expect(stl.protocol).toMatch(/^F stl .* check=ok/m);
+    expect(stl.full).not.toMatch(/věrná kopie/);
   });
 });
 

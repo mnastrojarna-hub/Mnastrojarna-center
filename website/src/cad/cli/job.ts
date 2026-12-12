@@ -115,6 +115,10 @@ export type JobRequest = {
   runId?: string;
   /** L5: běh jako pojmenovaný účastník živé relace (`--live`, `--live-name`, `--live-tab` – cli/live-run.ts) */
   live?: LiveRunRequest;
+  /** vlna 25 kolo 8 (jobfix): MCP `run` – v aktivní zakázce výstupy jako `mncad run --formats auto` (w25jobfix/mcp-job.ts) */
+  jobOutputs?: boolean;
+  /** vlna 25 kolo 8 (jobfix): závěr běhu zapíše PDF / STEP / .mncad pod názvem platným ve složce z dřívějšího běhu (MCP `export`) */
+  aliasPrior?: boolean;
 };
 
 export type ToJob = { t: "run"; id: number; req: JobRequest } | { t: "selftest"; id: number } | { t: "close" };
@@ -224,7 +228,7 @@ export function formatsFor(d: CadDoc, f: Formats): OutFormat[] {
 const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 
 
-export type OutputPolicy = { formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt; /** soubory zapsané skriptem tohoto běhu (out-dedupe.ts) */ written?: () => readonly OutFile[] };
+export type OutputPolicy = { formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt; /** soubory zapsané skriptem tohoto běhu (out-dedupe.ts) */ written?: () => readonly OutFile[]; /** vlna 25 kolo 8: platné výstupy dřívějších běhů (jednotný název) */ prior?: () => readonly { name: string; doc: string; format: string }[] };
 
 /**
  * Zápis výstupů přísného běhu nanečisto (kap. 3.1, 5.3): soubory se drží v paměti, dokud všechny výstupy nevzniknou bez
@@ -329,7 +333,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   const staging = strict ? new StagingSink(host.files) : null;
   const outFiles: FileSink = staging ?? host.files;
   // závěr zapíše PDF / STEP / .mncad pod názvem, který běh už použil – jeden soubor, ne druhá kopie (out-dedupe.ts)
-  const outHost: EngineHost = { ...host, files: p.written ? runAliasSink(outFiles, p.written) : outFiles };
+  const outHost: EngineHost = { ...host, files: p.written ? runAliasSink(outFiles, p.written, p.prior) : outFiles };
   const beforeOut = rb.entries.length;
   for (const it of targets) {
     if (!built.get(it.id) && !sketchOnly.has(it.id)) continue;
@@ -553,7 +557,11 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     await engineRun(ws, req.script, host, rb, { strict: req.strict, open: req.open, allowEmpty: req.allowEmpty || !!req.resume || !!req.live }, hooks);
     if (live) await live.finish();
     live = null;
-    const fin = await finishRun(ws, host, rb, { formats: req.formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, written: writtenList }, hooks);
+    // vlna 25 kolo 8 (jobfix): MCP `run` v zakázce zapíše .mncad / výstupy předání jako CLI; `export` jedno jméno na výstup
+    const jf = req.jobOutputs || req.aliasPrior ? await import("../w25jobfix/mcp-job") : null;
+    const formats = jf && req.jobOutputs ? jf.jobRunFormats(ws.present(), req.formats) : req.formats;
+    const prior = jf && req.aliasPrior && req.out.kind === "dir" ? ((d: string) => () => jf.priorOutputs(d))(req.out.dir) : undefined;
+    const fin = await finishRun(ws, host, rb, { formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, written: writtenList, ...(prior ? { prior } : {}) }, hooks);
     if (sink instanceof CliFileSink) {
       for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
       // soubory dřívějších běhů: táž revize = přepsáno, jiná = „(stará revize …)“ (cli/out-revisions.ts)

@@ -584,7 +584,12 @@ export class AutoReporter {
     if (sent > 0 && !st.noticeShown) {
       st.noticeShown = true;
       this.save();
-      res.lines.push(tr("ℹ MNCAD odeslal anonymizované hlášení chyby (verze, kód, příkaz bez názvů a řetězců, počty těles) – žádné soubory, geometrie ani názvy. Vypnout: nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0."));
+      // vlna 25 kolo 8 (jobfix, ver7 P3): během zakázky vypnutí neplatí – patička neradí nefunkční vypínač
+      res.lines.push(
+        this.lock
+          ? tr("ℹ MNCAD odeslal anonymizované hlášení chyby (verze, kód, příkaz bez názvů a řetězců, počty těles) – žádné soubory, geometrie ani názvy. Během zakázky {0} hlášení vypnout nejde (pravidlo 3: hlas každou chybu); vypnout jde jen mimo zakázku, nastavením před mncad start.", this.lock.job)
+          : tr("ℹ MNCAD odeslal anonymizované hlášení chyby (verze, kód, příkaz bez názvů a řetězců, počty těles) – žádné soubory, geometrie ani názvy. Vypnout (jen mimo zakázku): nahlásit vyp · nastavení hlášení vyp · CLI --no-report nebo MNCAD_REPORT=0."),
+      );
     }
     if (sent) res.lines.push(tr("ℹ odesláno hlášení: {0}", sent));
     if (this.state.queue.length) res.lines.push(tr("ℹ ve frontě neodeslaných hlášení: {0}{1}", this.state.queue.length, this.o.transport ? "" : ` (${this.o.offlineReason ?? "offline"})`));

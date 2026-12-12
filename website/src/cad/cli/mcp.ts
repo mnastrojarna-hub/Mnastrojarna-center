@@ -34,6 +34,7 @@ import { cliPath, writeJobMarker } from "./job-marker";
 import type { Io } from "./main";
 import { cliVersion, jobInit, SESSION_FILE } from "./main";
 import { JobThread } from "./watchdog";
+import { mcpBoundJob, mcpResume } from "../w25jobfix/mcp-job";
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -46,7 +47,7 @@ export type ToolResult = { text: string; isError?: boolean; agent?: AgentState |
 export interface McpEngine {
   readonly version: string;
   start(kind: string | undefined, title: string | undefined): Promise<ToolResult>;
-  exec(script: string, o: { strict: boolean; formats: Formats; share: false | ShareView }): Promise<ToolResult>;
+  exec(script: string, o: McpExecOpts): Promise<ToolResult>;
   report(text: string): Promise<ToolResult>;
   close(): Promise<void>;
   /** vlna 25 kolo 3 (hook): před každým nástrojem kromě start – změna nastavení / háku kitu během zakázky (řádky varování) */
@@ -54,6 +55,8 @@ export interface McpEngine {
 }
 
 type Json = Record<string, unknown>;
+/** volby běhu nástroje (vlna 25 kolo 8: `jobOutputs` = run v zakázce zapíše .mncad jako CLI, `aliasPrior` = export jedno jméno) */
+export type McpExecOpts = { strict: boolean; formats: Formats; share: false | ShareView; jobOutputs?: boolean; aliasPrior?: boolean };
 type RpcId = string | number | null;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
 const policyLang = (l: CadLang): PolicyLang => (l === "en" || l === "de" ? l : "cs");
@@ -147,7 +150,7 @@ export class McpServer {
         const script = s("script");
         if (typeof script !== "string") return bad("script", "string");
         if (args.strict !== undefined && typeof args.strict !== "boolean") return bad("strict", "boolean");
-        return this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false });
+        return this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false, jobOutputs: true });
       }
       case "stav":
         return this.engine.exec("zakázka stav", { strict: false, formats: "none", share: false });
@@ -163,7 +166,7 @@ export class McpServer {
           return { text: (e as Error).message, isError: true };
         }
         if (formats === "none") return bad("formats", "auto | step,pdf,…");
-        return this.engine.exec("", { strict: false, formats, share: share ?? false });
+        return this.engine.exec("", { strict: false, formats, share: share ?? false, aliasPrior: true });
       }
       case "nahlasit": {
         const text = s("text");
@@ -274,7 +277,9 @@ export class NodeMcpEngine implements McpEngine {
     return { text: `${kit.length ? kit.join("\n") + "\n\n" : ""}${s.text}\n\n${opened.text}`, isError: opened.isError, agent: opened.agent };
   }
 
-  async exec(script: string, o: { strict: boolean; formats: Formats; share: false | ShareView }): Promise<ToolResult> {
+  async exec(script: string, o: McpExecOpts): Promise<ToolResult> {
+    // vlna 25 kolo 8 (jobfix, ver7 N5): nový proces serveru naváže zakázku z výstupní složky (relace / dokument zakázky)
+    const bound = this.bindJob();
     let fresh = false;
     if (!this.thread || this.thread.dead) {
       this.thread = this.spawn();
@@ -296,6 +301,8 @@ export class NodeMcpEngine implements McpEngine {
       saveSession: true,
       allowEmpty: true,
       runId: `m${++this.runs}`,
+      ...(o.jobOutputs ? { jobOutputs: true } : {}),
+      ...(o.aliasPrior ? { aliasPrior: true } : {}),
     };
     const timeout = this.a.timeout;
     const outcome = await this.thread.run(req, { deadline: timeout > 0 ? Date.now() + timeout * 1000 : null, timeoutSec: timeout, lang: this.a.lang });
@@ -316,8 +323,26 @@ export class NodeMcpEngine implements McpEngine {
     }
     const lines = await this.autoReport(outcome.report, script, open);
     const fin = finalizeReport(outcome.report, { budget: 2048 });
-    const text = [fin.protocol.replace(/\n+$/, ""), ...lines].join("\n");
+    const text = [...(bound ? [bound] : []), fin.protocol.replace(/\n+$/, ""), ...lines].join("\n");
     return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null };
+  }
+
+  private bound = false;
+  /** první běh procesu bez `start`: zakázka ze značky / zálohy se shodnou výstupní složkou → relace nebo dokument zakázky */
+  private bindJob(): string | null {
+    if (this.bound) return null;
+    this.bound = true;
+    if (this.saved || this.pendingOpen || this.thread) return null;
+    try {
+      const m = mcpBoundJob(this.io.cwd, this.outDir);
+      const r = m ? mcpResume(m, this.outDir, SESSION_FILE) : null;
+      if (!r) return null;
+      if (r.session) this.saved = r.session;
+      if (r.open) this.pendingOpen = r.open;
+      return r.line;
+    } catch {
+      return null;
+    }
   }
 
   private async autoReport(report: RunReport, script: string, open: string[]): Promise<string[]> {

@@ -12,6 +12,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { removeMarkerBackup, writeMarkerBackup } from "../w25jobfix/job-evidence";
+import { sealReport } from "../w25jobfix/job-seal";
 
 export const JOB_MARKER = ".mncad-zakazka.json";
 
@@ -33,6 +35,8 @@ export type JobMarker = {
   report?: { off: boolean; url: string | null; reason?: string; ownUrl: string | null };
   /** vlna 25 kolo 7 (guard2): verze balíku mncad, se kterou zakázka startovala – hák pustí `npx mncad@<verze>` jen na ni */
   version?: string;
+  /** vlna 25 kolo 8 (jobfix): podpis snímku `report` (w25jobfix/job-seal.ts) – přepsaný snímek se neuplatní */
+  seal?: string;
 };
 
 /** zapíše značku do `cwd` (atomicky); vrací její cestu */
@@ -47,8 +51,12 @@ export function writeJobMarker(cwd: string, m: Omit<JobMarker, "v">): string {
       cliSha = undefined;
     }
   const version = m.version ?? cliPkgVersion(m.cli);
-  fs.writeFileSync(tmp, JSON.stringify({ v: 1, ...m, ...(cliSha ? { cliSha } : {}), ...(version ? { version } : {}) }, null, 2) + "\n");
+  // vlna 25 kolo 8 (jobfix): podepsaný snímek hlášení + záloha značky ve výstupní složce (zakázka se pozná i bez značky)
+  const seal = m.report ? sealReport(m.job, m.report) : undefined;
+  const full = { v: 1 as const, ...m, ...(cliSha ? { cliSha } : {}), ...(version ? { version } : {}), ...(seal ? { seal } : {}) };
+  fs.writeFileSync(tmp, JSON.stringify(full, null, 2) + "\n");
   fs.renameSync(tmp, file);
+  writeMarkerBackup(full);
   return file;
 }
 
@@ -78,6 +86,7 @@ export function removeJobMarker(cwd: string): JobMarker | null {
   const file = path.join(cwd, JOB_MARKER);
   if (!fs.existsSync(file)) return null;
   fs.rmSync(file, { force: true });
+  removeMarkerBackup(m?.out ? path.resolve(cwd, m.out) : undefined); // vlna 25 kolo 8: záloha značky končí se zakázkou
   return m ?? ({ v: 1, job: "?", kind: "?", out: "", file: "", cli: "", node: "", started: "" } as JobMarker);
 }
 

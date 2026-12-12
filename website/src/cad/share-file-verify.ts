@@ -18,7 +18,7 @@ import { tr } from "./i18n";
 export const directFileUrl = (url: string): string => (/[#&]open(?:&|$)/.test(url) ? url : `${url}&open`);
 
 /** poslední odkaz běhu pro `odkaz qr` – sdílený dokument (`sdílet`) i soubor (`… odkaz`) */
-export type QrTarget = { url: string; name: string; kind: "doc" | "file"; mime?: string };
+export type QrTarget = { url: string; name: string; kind: "doc" | "file"; mime?: string; /** vlna 25 kolo 8: co sdílený dokument ukazuje (popisek QR) */ view?: "model" | "drawing" };
 let qrTarget: QrTarget | null = null;
 export const rememberQrTarget = (t: QrTarget) => void (qrTarget = t);
 export const lastQrTarget = () => qrTarget;

@@ -125,7 +125,7 @@ const TOOL_RULES = [
 ];
 const OTHER_CAD_MCP_RE = /(freecad|cadquery|openscad|blender|onshape|fusion|solidworks|build123d|kicad|rhino|sketchup|opencascade|occt|trimesh|salome|gmsh|librecad|qcad)/i;
 const CODE_MCP_RE = /(execute_?code|run_?code|code_?exec|exec(?:ute)?_?(?:command|shell|python|script)|run_?(?:command|shell|python|script)|(?:^|_)(?:python|shell|terminal|bash|repl|eval|jupyter|notebook)(?:_|$))/i;
-const TAMPER_RE = /(?:^|\/)\.mncad-zakazka\.json$|mncad-reports\.json$|(?:^|\/)\.mncad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mncad-guard\.mjs$|(?:^|\/)\.mcp\.json$/i;
+const TAMPER_RE = /(?:^|\/)\.mncad-zakazka(?:\.zaloha)?\.json$|(?:^|\/)\.mncad\/job-key$|mncad-reports\.json$|(?:^|\/)\.mncad-vystupy\.json$|(?:^|\/)\.claude\/(?:settings[^/]*\.json|hooks(?:\/|$))|mncad-guard\.mjs$|(?:^|\/)\.mcp\.json$/i;
 const GIT_RE = /(?:^|\/)\.git(?:\/|$)|(?:^|\/)\.git(?:config|attributes|modules)$/i;
 
 /** příkazy jen pro čtení */

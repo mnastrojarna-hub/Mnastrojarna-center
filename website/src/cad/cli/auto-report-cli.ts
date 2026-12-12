@@ -13,7 +13,7 @@ import { AutoReporter, fingerprint, memoryStore, type AutoOutcome, type AutoPath
 import type { RunReport } from "../engine/protocol-types";
 import { CAD_ISSUE_ENDPOINT, submitCadIssue } from "../issue-report";
 import { tr } from "../i18n";
-import { activeJobFor, lockedReportTarget, REPORT_DISABLED_CODE, reportDisabledIssue } from "../w25f/job-report-lock";
+import { jobReportLock } from "../w25jobfix/report-lock";
 
 export const REPORT_STATE_FILE = "mncad-reports.json";
 
@@ -52,8 +52,9 @@ export type CliReporterInit = {
 /** zpravodaj pro jeden proces; null = hlášení vypnuto (--no-report, MNCAD_REPORT=0, test bez místní náhrady) */
 export function cliReporter(o: CliReporterInit): AutoReporter | null {
   // vlna 25 kolo 6 (guard): zámek zakázky – --no-report / MNCAD_REPORT=0 / změna MNCAD_REPORT_URL po startu se neuplatní
-  const job = activeJobFor(o.cwd, o.dir);
-  const lock = lockedReportTarget(o.env, { noReport: o.noReport, version: o.version, defaultUrl: CAD_ISSUE_ENDPOINT }, job);
+  // vlna 25 kolo 8 (jobfix): zakázka i bez značky (záloha, deník ve výstupní složce), snímek jen s podpisem (w25jobfix/report-lock.ts)
+  const lock = jobReportLock(o.env, { noReport: o.noReport, version: o.version, defaultUrl: CAD_ISSUE_ENDPOINT, source: o.source, cwd: o.cwd, dir: o.dir });
+  const job = lock.job;
   const target = lock.target;
   if (target.off) return null;
   const url = target.url;
@@ -65,10 +66,9 @@ export function cliReporter(o: CliReporterInit): AutoReporter | null {
     ...(target.reason ? { offlineReason: target.reason } : {}),
     uuid: () => crypto.randomUUID(),
     ...(lock.locked && job ? { locked: { job: job.job } } : {}),
-    ...(lock.violations.length ? { notices: [tr("⚠ kit.report-disabled: automatické hlášení během zakázky vypnout nejde – {0} se neuplatnil (platí nastavení ze startu zakázky) a pokus je ve frontě hlášení", lock.violations.join(", "))] } : {}),
+    ...(lock.notices.length ? { notices: lock.notices } : {}),
   });
-  if (lock.violations.length && job)
-    for (const v of lock.violations) rep.note(fingerprint(REPORT_DISABLED_CODE, v, o.version, job.job), reportDisabledIssue(v, job.job, o.version, o.source));
+  if (job) for (const i of lock.issues) rep.note(fingerprint(i.code, i.what, o.version, job.job), i.report);
   return rep;
 }
 

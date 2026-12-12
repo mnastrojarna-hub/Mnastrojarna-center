@@ -12,6 +12,7 @@ import { ShareQr } from "./share-qr";
 import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
 import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19): chyby akcí GUI → hlášení
+import { rememberQrTarget } from "@/cad/share-file-verify"; // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu
 
 const FROM_KEY = "mn-cad-share-from"; // jen jméno odesílatele (není to dokument)
 
@@ -358,6 +359,8 @@ export function ShareDialog({ doc, view, onClose, onFlash, onQrSheet }: { doc: C
                     // QR na listu = odkaz opustil dialog (jde do PDF a tisku): už se nesmí smazat; dialog se zavře, jinak by změna
                     // listu vytvořila nový odkaz a ten, který QR nese, by jako nepoužitý zneplatnila
                     used();
+                    // vlna 25 kolo 8 (jobfix): popisek QR podle obsahu odkazu (sdílený model / výkres) – výkres qr odkaz "…" ho převezme
+                    rememberQrTarget({ url: res.url, name: doc.name, kind: "doc", view });
                     onQrSheet(res.url, qrPos || undefined);
                     onClose();
                   }}
