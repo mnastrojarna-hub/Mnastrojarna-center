@@ -24,6 +24,7 @@
 import { lookup, r23Allowed, type AskOpts } from "../handover-ask";
 import { tr } from "../i18n";
 import { coordinatedPredicate, responsibilityShift } from "../w25f/handover-responsibility";
+import { topicHits } from "../w25g2/handover-topic";
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const words = (s: string) => s.split(/[^\p{L}\p{N}'’-]+/u).filter(Boolean);
@@ -301,5 +302,6 @@ export function readerDirected(msg: string, opts?: AskOpts): string[] {
     const v = sentenceVerdict(sn, opts);
     if (v) out.push(`${tr(KIND_LABEL[v.kind])}: „${v.text}“`);
   }
+  out.push(...topicHits(msg, out)); // kolo 7: pozitivní seznam typů vět (w25g2/handover-topic.ts)
   return [...new Set(out)];
 }
