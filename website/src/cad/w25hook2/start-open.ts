@@ -22,6 +22,7 @@ import { UsageError, type StartArgs } from "../cli/args";
 import { prepareOutDir, isInside } from "../cli/file-sink";
 import type { StartResult } from "../cli/start";
 import { recordOutput, sha256 } from "./out-ledger";
+import { markStartFile } from "../cli/out-revisions";
 
 export type OpenMode = "continue" | "reopen" | "new";
 
@@ -87,6 +88,7 @@ export function startOpenFile(a: StartArgs, cwd: string, now = Date.now()): { te
       fs.writeFileSync(file, json, { flag: "wx" });
     }
     recordOutput(dir, file, sha256(json));
+    if (isInside(dir, file)) markStartFile(dir, file, sha256(json), doc.name); // vlna 25 kolo 5 (job): evidence výstupů
   }
   const lang: PolicyLang = (["cs", "en", "de"] as const).includes(getLang() as PolicyLang) ? (getLang() as PolicyLang) : "cs";
   const rel = path.relative(cwd, file) || file;

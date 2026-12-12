@@ -60,6 +60,8 @@ export type RunArgs = {
   noReport?: boolean;
   /** další složky vstupních souborů (`mncad overit` – složka výstupu a deníku) */
   extraRoots?: string[];
+  /** vlna 25 kolo 5 (job): běh jen ke čtení – neukládá relaci (`mncad overit` nesmí přepsat session.mncad-ws) */
+  noSession?: boolean;
 };
 export type ServeArgs = {
   cmd: "serve";
@@ -94,7 +96,7 @@ export type McpArgs = { cmd: "mcp"; out: string; lang: CadLang; timeout: number;
 export type EndArgs = { cmd: "end"; lang: CadLang };
 export type KitArgs = { cmd: "kit"; dir: string; target: "claude" | "codex" | "all"; force: boolean; lang: CadLang };
 /** `mncad overit <výstup> <deník> [--out DIR] [--json]` – doklad původu výstupu (vlna 25, A10 – engine/provenance-replay.ts) */
-export type VerifyArgs = { cmd: "overit"; output: string; journal: string; out: string; json: boolean; lang: CadLang };
+export type VerifyArgs = { cmd: "overit"; output: string; journal: string; /** "" = dočasná složka, nic se nezapíše vedle zakázky */ out: string; json: boolean; lang: CadLang };
 /** `mncad start [model|výkres|sestava|překreslení] ["název"] [--out DIR] [--json]` – zakázka agenta (vlna 25, cli/start.ts) */
 export type StartArgs = { cmd: "start"; words: string[]; out: string; json: boolean; lang: CadLang; /** vlna 25 kolo 4 (hook2): zakázka nad existujícím dokumentem `.mncad` (w25hook2/start-open.ts) */ open?: string };
 
@@ -336,7 +338,7 @@ export function parseArgs(argv: string[]): CliArgs {
   if (cmd === "overit" || cmd === "ověřit" || cmd === "verify" || cmd === "prüfen" || cmd === "pruefen") {
     const p = parseOpts(rest, { out: { kind: "value" }, json: { kind: "flag" }, lang: { kind: "value" } }, "overit");
     if (p.pos.length !== 2) throw new UsageError(p.pos.length > 2 ? tr("nadbytečný argument „{0}“", p.pos[2]) : tr("mncad overit <výstup.step|pdf|dxf|mncad> <deník.txt|.mncad> – chybí výstup nebo deník"));
-    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : DEFAULTS.out, json: p.opts.has("json"), lang: langOpt(p) };
+    return { cmd: "overit", output: p.pos[0], journal: p.pos[1], out: p.opts.has("out") ? String(p.opts.get("out")) : "", json: p.opts.has("json"), lang: langOpt(p) }; // vlna 25 kolo 5: bez --out dočasná složka (ověření jen ke čtení)
   }
   if (cmd === "selftest") {
     const p = parseOpts(rest, SIMPLE_SPEC, "selftest");

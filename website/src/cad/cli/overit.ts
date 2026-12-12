@@ -4,8 +4,11 @@
  * přehraje v čisté relaci jádra a výstup (STEP, PDF, DXF, .mncad) se s ním porovná. Kód ukončení 0 jen pro
  * NATIVNÍ – ověřeno přehráním; S IMPORTEM, NEOVĚŘENO i nesoulad = 1 (chyba použití / souboru = 3 jako u `run`).
  * Ověření nic neodesílá (bez automatického hlášení – výsledek je verdikt, ne zádrhel agenta).
+ * Vlna 25 kolo 5 (job): ověření je JEN KE ČTENÍ – bez --out běží v dočasné složce (smaže se), relaci nikdy neukládá; dřív
+ * přepsalo mncad-out/session.mncad-ws prázdnou relací a další `--resume` selhal.
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { tr } from "../i18n";
 import { parseArgs, type RunArgs, type VerifyArgs } from "./args";
@@ -20,16 +23,19 @@ export async function cmdVerify(a: VerifyArgs, io: Io, run: (r: RunArgs, io: Io)
     }
   const q = (f: string) => `"${path.basename(f).replace(/"/g, "")}"`;
   const script = `zakázka ověřit ${q(files[0])} ${q(files[1])}\n`;
-  const r = parseArgs(["run", "-", "--out", a.out, "--formats", "none", "--lang", a.lang, "--no-report", ...(a.json ? ["--json"] : [])]) as RunArgs;
+  const tmp = a.out ? null : fs.mkdtempSync(path.join(os.tmpdir(), "mncad-overit-"));
+  const r = parseArgs(["run", "-", "--out", tmp ?? a.out, "--formats", "none", "--lang", a.lang, "--no-report", ...(a.json ? ["--json"] : [])]) as RunArgs;
   const roots = [...new Set(files.map((f) => path.dirname(f)))];
   let out = "";
-  const code = await run({ ...r, extraRoots: roots }, {
+  const code = await run({ ...r, extraRoots: roots, noSession: true }, {
     ...io,
     readStdin: async () => script,
     stdout: (s: string) => {
       out += `${s}\n`;
       io.stdout(s);
     },
+  }).finally(() => {
+    if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   });
   if (code >= 3) return code;
   return /verdict["=:]+\s*"?native\b/.test(out) && !/origin\.mismatch/.test(out) ? 0 : 1;

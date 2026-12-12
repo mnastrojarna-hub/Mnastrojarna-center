@@ -55,7 +55,7 @@ describe("výstupy mezi běhy: přepsání / stará revize, bez „ (2)“", () 
     expect(ls(out).some((f) => / \(\d+\)\./.test(f))).toBe(false);
   });
 
-  it("bez evidence: stejný obsah = přepsáno, jiný = „(stará revize ?)“", async () => {
+  it("bez evidence: stejný obsah = přepsáno, jiný = „(stará revize neznámá)“", async () => {
     const out = path.join(tmp, "o2");
     fs.mkdirSync(out);
     fs.writeFileSync(path.join(out, "Deska.step"), "same");
@@ -65,8 +65,8 @@ describe("výstupy mezi běhy: přepsání / stará revize, bez „ (2)“", () 
     await w(s, "Jiny.step", "new");
     s.settle(() => null);
     expect(s.replaced.map((x) => x.name)).toEqual(["Deska.step"]);
-    expect(s.superseded.map((x) => x.to)).toEqual(["Jiny (stará revize ?).step"]);
-    expect(ls(out)).toEqual(["Deska.step", "Jiny (stará revize ?).step", "Jiny.step"]);
+    expect(s.superseded.map((x) => x.to)).toEqual(["Jiny (stará revize neznámá).step"]);
+    expect(ls(out)).toEqual(["Deska.step", "Jiny (stará revize neznámá).step", "Jiny.step"]);
     expect(fs.existsSync(path.join(out, OUT_MANIFEST))).toBe(true);
   });
 
@@ -75,9 +75,9 @@ describe("výstupy mezi běhy: přepsání / stará revize, bez „ (2)“", () 
     fs.mkdirSync(out);
     fs.writeFileSync(path.join(out, ".Deska.step.prev-123-abc"), "lost");
     const s = CliFileSink.create(out);
-    expect(s.superseded.map((x) => x.to)).toEqual(["Deska (stará revize ?).step"]);
+    expect(s.superseded.map((x) => x.to)).toEqual(["Deska (stará revize neznámá).step"]);
     expect(fs.readdirSync(out).filter((f) => f.includes(".prev-"))).toEqual([]);
-    expect(staleName(out, "Deska.step", null)).toBe("Deska (stará revize ?) (2).step");
+    expect(staleName(out, "Deska.step", null)).toBe("Deska (stará revize neznámá) (2).step");
   });
 });
 

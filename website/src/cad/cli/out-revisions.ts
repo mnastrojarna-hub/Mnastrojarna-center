@@ -25,7 +25,15 @@ import { tr } from "../i18n";
 import { uniqueFileName } from "../engine/host";
 
 export const OUT_MANIFEST = ".mncad-out.json";
-export type ManifestRow = { rev: string | null; sha256: string; doc: string; format: string; superseded?: true };
+export type ManifestRow = {
+  rev: string | null;
+  sha256: string;
+  doc: string;
+  format: string;
+  superseded?: true;
+  /** vlna 25 kolo 5 (job): dokument zakázky zapsaný `mncad start` (prázdný díl / znovu otevřená zakázka) – další běh ho nahradí */
+  start?: true;
+};
 export type Manifest = Record<string, ManifestRow>;
 const PREV_RE = /^\.(.+)\.prev-\d+-[0-9a-z]+$/;
 
@@ -49,10 +57,13 @@ const exists = (root: string) => (n: string) => {
   }
 };
 
-/** název staré kopie: `Deska (stará revize r-1a2b3c).step`; neznámá revize = `(stará revize ?)` */
+/**
+ * název staré kopie: `Deska (stará revize r-1a2b3c).step`; neznámá revize = `(stará revize neznámá)` – vlna 25 kolo 5:
+ * dřív „?“, znak v názvu souboru na Windows neplatný; z revize se odstraní všechny znaky neplatné v názvu souboru
+ */
 export function staleName(root: string, name: string, rev: string | null): string {
   const m = /^([\s\S]*?)(\.[A-Za-z0-9-]{1,8})?$/.exec(name)!;
-  const tag = rev ? rev.replace("·", "-") : "?";
+  const tag = rev ? rev.replace(/[·<>:"/\\|?*\u0000-\u001f]/g, "-") : tr("neznámá");
   return uniqueFileName(`${m[1] || name} (${tr("stará revize {0}", tag)})${m[2] ?? ""}`, exists(root));
 }
 
@@ -77,6 +88,60 @@ export function recoverPrev(root: string, man: Manifest): { from: string; to: st
       out.push({ from: m[1], to });
     } catch {
       /* nechá se na příště */
+    }
+  }
+  return out;
+}
+
+/**
+ * Vlna 25 kolo 5 (job): `mncad start` zapsal dokument zakázky – evidence `.mncad-out.json` ho zná jako `start`, takže další
+ * běh `--open` ho nahradí bez „(stará revize …)“ (dřív každý start nechal „Deska (stará revize ?).mncad“). Znovu otevřená
+ * zakázka (`start --open`) si ponechá revizi z evidence – změna modelu pak starou revizi odloží s jejím číslem.
+ */
+export function markStartFile(root: string, file: string, sha256: string, doc: string): void {
+  try {
+    const man = readManifest(root);
+    const name = path.basename(file);
+    const prev = man[name];
+    man[name] = { rev: prev && !prev.superseded ? prev.rev : null, sha256, doc, format: "mncad", start: true };
+    const p = path.join(root, OUT_MANIFEST);
+    try {
+      if (!fs.lstatSync(p).isFile()) return; // odkaz se nepřepisuje
+    } catch {
+      /* neexistuje */
+    }
+    const tmp = path.join(root, `.${OUT_MANIFEST}.${process.pid}.tmp`);
+    fs.writeFileSync(tmp, JSON.stringify(man, null, 1));
+    fs.renameSync(tmp, p);
+  } catch {
+    /* evidence je pomůcka */
+  }
+}
+
+/**
+ * Vlna 25 kolo 5 (job, nález ver4 bod 6): výstup téhož dokumentu a formátu z dřívějšího běhu pod JINÝM názvem
+ * (`výkres export pdf` → „Deska_vykres.pdf“, později `předat` → „Deska výkres.pdf“) – platný je jen poslední; starý se
+ * odloží pod „(stará revize …)“, pokud nese jinou (nebo neznámou) revizi než nový. Vrací přejmenování.
+ */
+export function supersedeSiblings(root: string, man: Manifest, written: readonly { name: string; doc: string; format: string }[]): { name: string; to: string; rev: string | null; newRev: string | null }[] {
+  const out: { name: string; to: string; rev: string | null; newRev: string | null }[] = [];
+  const mine = new Set(written.map((w) => w.name));
+  for (const w of written) {
+    const cur = man[w.name];
+    if (!cur || !w.doc) continue;
+    for (const [name, row] of Object.entries(man)) {
+      if (mine.has(name) || row.superseded || row.start || row.doc !== w.doc || row.format !== w.format) continue;
+      if (row.rev && row.rev === cur.rev) continue; // táž revize modelu – platí dál
+      const to = staleName(root, name, row.rev);
+      try {
+        if (!fs.lstatSync(path.join(root, name)).isFile()) continue;
+        fs.renameSync(path.join(root, name), path.join(root, to));
+      } catch {
+        continue;
+      }
+      delete man[name];
+      man[to] = { ...row, superseded: true };
+      out.push({ name, to, rev: row.rev, newRev: cur.rev });
     }
   }
   return out;
