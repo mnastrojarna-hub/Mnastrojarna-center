@@ -41,7 +41,8 @@ const coreReady = (page) => page.waitForFunction(() => document.body.innerText.i
   log = await run('předat "Prosím o revizi výkresu a potvrďte mi rozměry."');
   fs.writeFileSync(S + 'r24b-revize.txt', log);
   ok(/handover\.forbidden-phrase/.test(log) && /o revizi/.test(log), 'konzole: „Prosím o revizi … potvrďte mi rozměry“ = ✗ handover.forbidden-phrase (o revizi)');
-  ok(/nežádej uživatele o kontrolu/.test(log), 'rada: nežádej uživatele o kontrolu');
+  // kolo 5 (r24c): rada jmenuje povolené typy vět zprávy předání
+  ok(/zpráva předání smí jen: výsledek doložený protokolem/.test(log) && /nejlépe předat bez zprávy/.test(log), 'rada: povolené typy vět, nežádat o kontrolu');
   ok(!/PROTOKOL PŘEDÁNÍ/.test(log), 'předání neproběhlo');
 
   // ── window.mncad.run: německá formulace kola 3 ──

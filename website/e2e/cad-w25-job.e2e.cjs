@@ -69,7 +69,8 @@ const idMap = (log) => {
   // ── předat blokováno "důvod"; zpráva s názvy souborů zakázku neotráví ──
   log = await run('předat blokováno "pevnostní výpočet MNCAD neumí"');
   fs.writeFileSync(S + 'w25-job-4.txt', log);
-  ok(/state=blokovano/.test(log) && /BLOKOVÁNO agentem: pevnostní výpočet MNCAD neumí/.test(log), 'předat blokováno: stav BLOKOVÁNO, důvod v otevřených bodech');
+  // integrace kola 5: s kontrolou A21 je protokol delší a řádek hodnot se do krátkého výstupu konzole nevejde – stav z hlavičky protokolu + J verified=0
+  ok((/state=blokovano/.test(log) || (/PROTOKOL PŘEDÁNÍ \(R24\) · \S+ – stav BLOKOVÁNO/.test(log) && /(^|\n)J job=\S+ verified=0/.test(log))) && /BLOKOVÁNO agentem: pevnostní výpočet MNCAD neumí/.test(log), 'předat blokováno: stav BLOKOVÁNO, důvod v otevřených bodech');
   ok(/J job=\S+ verified=0 /.test(log) && /origin=native/.test(log), 'J verified=0, původ NATIVNÍ');
   await run('předat "Soubory: Deska.step"');
   log = await run('předat');

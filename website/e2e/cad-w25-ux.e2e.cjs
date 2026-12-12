@@ -151,7 +151,8 @@ async function open(ctx) {
   // ═══ 4) díra polárně, přepočet s novou hodnotou ═══
   await step('polar', async () => {
     const r = await run('nový díl "Kolo P"\nválec 240 20\ndíra 8 skrz polárně Ø216 11,25\nkruhové pole 16 osa Z\nvýkres z modelu A3\nvýkres stav');
-    ok(/Ø216 \(horní\)/.test(r) && !/216,00\d/.test(r), 'díra polárně Ø216 → roztečná kružnice Ø216');
+    // integrace kola 5 (A21 pcd-angle): natočené pole nese u roztečné kružnice úhel první díry
+    ok(/Ø216 \/ 11,25° \(horní\)/.test(r) && !/216,00\d/.test(r), 'díra polárně Ø216 → roztečná kružnice Ø216 / 11,25°');
     await closeDrawing();
     const c = await run('nový díl "Kotouc"\nválec 100 15\ndíra 30 skrz v 0 0\nvýkres z modelu A4\nupravit "Díra 1" diameter=32\nvýkres přepočítat\nkóta a3 změna "Ø30→Ø32 H7, zákazník zvětšil díru, uživatel"');
     fs.writeFileSync(S + 'ux-zmena.txt', c);
