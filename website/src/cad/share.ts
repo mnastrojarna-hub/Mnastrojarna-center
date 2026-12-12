@@ -897,6 +897,24 @@ async function unpackDiag(bytes: Uint8Array, compressed: boolean): Promise<{ pay
   }
 }
 
+const jsonComplete = (t: string): boolean => {
+  try {
+    JSON.parse(t);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const concatChunks = (chunks: readonly Uint8Array[]): Uint8Array => {
+  const out = new Uint8Array(chunks.reduce((s, c) => s + c.length, 0));
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+};
+
 /** inflate s rozlišením: chyba při zápisu dat = změněná data, chyba až při uzavření = proud bez konce (useknutý) */
 export async function inflateDiag(bytes: Uint8Array): Promise<{ data?: Uint8Array; damage?: ShareDamage }> {
   if (typeof DecompressionStream === "undefined") return { damage: "corrupt" };
@@ -905,6 +923,7 @@ export async function inflateDiag(bytes: Uint8Array): Promise<{ data?: Uint8Arra
   const rd = ds.readable.getReader();
   const chunks: Uint8Array[] = [];
   let readFailed = false;
+  let dataError = false;
   const reading = (async () => {
     try {
       for (;;) {
@@ -912,8 +931,12 @@ export async function inflateDiag(bytes: Uint8Array): Promise<{ data?: Uint8Arra
         if (done) break;
         chunks.push(value as Uint8Array);
       }
-    } catch {
+    } catch (e) {
       readFailed = true;
+      // vlna 25 kolo 6 (integrace): zlib rozliší neplatný kód v datech (Z_DATA_ERROR = změněno) od konce vstupu (Z_BUF_ERROR);
+      // bez kódu (prohlížeč) zůstává rozlišení podle okamžiku chyby. Dřív závod zápisu × čtení dal u změněného odkazu „useknutý“.
+      const code = (e as { code?: unknown; cause?: { code?: unknown } } | null)?.code ?? (e as { cause?: { code?: unknown } } | null)?.cause?.code;
+      dataError = code === "Z_DATA_ERROR";
     }
   })();
   let writeFailed = false;
@@ -931,8 +954,13 @@ export async function inflateDiag(bytes: Uint8Array): Promise<{ data?: Uint8Arra
     }
   }
   await reading;
-  if (writeFailed) return { damage: "corrupt" };
-  if (closeFailed || readFailed) return { damage: "truncated" };
+  if (writeFailed || dataError) return { damage: "corrupt" };
+  if (closeFailed || readFailed) {
+    // useknutý proud dá začátek platného JSON (nebo celý JSON bez koncové značky proudu); změněný znak, po kterém zlib dočte
+    // vstup naprázdno, dá za místem změny smetí
+    const partial = new TextDecoder("utf-8").decode(concatChunks(chunks), { stream: true });
+    return { damage: !partial || isJsonPrefix(partial) || jsonComplete(partial) ? "truncated" : "corrupt" };
+  }
   const n = chunks.reduce((s, c) => s + c.length, 0);
   const data = new Uint8Array(n);
   let at = 0;
