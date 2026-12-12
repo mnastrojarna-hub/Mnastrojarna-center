@@ -86,13 +86,30 @@ export const entryText = (e: JobLogEntry): string => e.src ?? e.cmd;
 
 export type ReplayRun = { at: string; lines: string[] };
 
-/** druhy operací řádku (neznámý / chybný řádek = prázdné pole) */
-function opKinds(line: string): AgentOp["k"][] {
+/** operace řádku (neznámý / chybný řádek = prázdné pole) */
+function lineOps(line: string): AgentOp[] {
   try {
-    return parseAgentText(line).ops.map((o) => o.k);
+    return parseAgentText(line).ops;
   } catch {
     return [];
   }
+}
+
+/**
+ * Vlna 25 kolo 5 (stopa job): `předat` je výstup, ne krok modelu – při přehrání se nevykonává (jinak by přehrání znovu
+ * vyhodnotilo text zprávy a ✗ handover.false-claim shodilo původ). Text v uvozovkách u předání, zadání a zdroje kóty je
+ * řeč uživatele / agenta, nikdy soubor – jména souborů v něm nejsou importy.
+ */
+const isDeliver = (o: AgentOp): boolean => o.k === "handover" && o.cmd.op === "deliver";
+const isTextOnly = (o: AgentOp): boolean => o.k === "handover" && (o.cmd.op === "deliver" || o.cmd.op === "brief" || o.cmd.op === "dimsrc");
+
+/** jak řádek deníku vstupuje do přehrání: vynechat (výstup, výpis…), nebo přehrát s importy řádku */
+function replayLine(text: string): { skip: true } | { skip: false; imports: string[] } {
+  const ops = lineOps(text);
+  if (ops.length && ops.every((o) => SKIP_KINDS.has(o.k) || isDeliver(o))) return { skip: true };
+  if (ops.length && ops.every(isTextOnly)) return { skip: false, imports: [] };
+  if (ops.some((o) => o.k === "open")) return { skip: false, imports: quoted(text).length ? quoted(text) : [text] };
+  return { skip: false, imports: lineImports(text) };
 }
 
 /**
@@ -122,10 +139,9 @@ export function replayScript(journal: readonly JobLogEntry[]): { runs: ReplayRun
     if (e.result === "stop" || (e.result === "error" && !verdictOnly(e))) continue;
     const text = entryText(e).trim();
     if (!text) continue;
-    const kinds = opKinds(text);
-    if (kinds.length && kinds.every((k) => SKIP_KINDS.has(k))) continue;
-    if (kinds.includes("open")) imports.push(...(quoted(text).length ? quoted(text) : [text]));
-    else imports.push(...lineImports(text));
+    const rl = replayLine(text);
+    if (rl.skip) continue;
+    imports.push(...rl.imports);
     const last = runs[runs.length - 1];
     if (last && last.at === e.at) last.lines.push(text);
     else runs.push({ at: e.at, lines: [text] });
@@ -186,10 +202,9 @@ export function parseJournalText(text: string): { runs: ReplayRun[]; imports: st
       continue;
     }
     if (l.startsWith("#") || l.startsWith("//")) continue;
-    const kinds = opKinds(l);
-    if (kinds.length && kinds.every((k) => SKIP_KINDS.has(k))) continue;
-    if (kinds.includes("open")) imports.push(...(quoted(l).length ? quoted(l) : [l]));
-    else imports.push(...lineImports(l));
+    const rl = replayLine(l);
+    if (rl.skip) continue;
+    imports.push(...rl.imports);
     if (!cur) {
       cur = { at: "-", lines: [] };
       runs.push(cur);
