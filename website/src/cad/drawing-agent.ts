@@ -35,6 +35,7 @@ import { makeCenterMark } from "./drawing-centers-cmd";
 import { fitDeviations, fitSuffix, parseFit } from "./drawing-fits";
 import { classInText, threadClassError } from "./thread-spec";
 import { fmtDimTol } from "./dim-tol";
+import { rebindStaleHoleDims } from "./w25a21e/stale-hole-dims"; // vlna 25 kolo 8 (a21e)
 import { parseTolArg, tolRuleIssues } from "./drawing-tolrules";
 import { applyViewsCmd, viewsStatusLines } from "./drawing-views-agent";
 import { cadLocale, getLang, tr } from "./i18n";
@@ -848,6 +849,16 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
   const sheet = (): DrawingDoc => doc.drawings![idx];
   const put = (s: DrawingDoc) => (doc.drawings![idx] = s);
   const log: string[] = [];
+  /** vlna 25 kolo 8 (a21e): kóta Ø smazané díry → převázat na znovu vytvořenou díru, její nový popis vypnout (jinak duplicita) */
+  const rebindStaleSheet = (anns: DrawingAnnotation[]): DrawingAnnotation[] => {
+    const fx = rebindStaleHoleDims(doc, anns);
+    if (!fx) return anns;
+    const s0 = sheet();
+    const off0 = (s0.options as { smartOff?: string[] }).smartOff ?? [];
+    put({ ...s0, annotations: fx.anns, options: { ...s0.options, smartOff: [...new Set([...off0, ...fx.off])] } as Record<string, unknown> });
+    log.push(tr("ℹ kóta {0} patřila smazané díře – převázána na novou díru na stejném místě (úpravy zůstaly), její nový popis se negeneruje (duplicita)", fx.moved.map((m) => m.label).join(", ")));
+    return fx.anns;
+  };
   const issues: DrawingIssue[] = [];
   /** řádek „! …“ do protokolu konzole a týž nález strojově (`issues`; překryv / přesah rámečku = drawing.overlap) */
   const issue = (kind: DrawingIssue["kind"], text: string, ann?: DrawingAnnotation) => {
@@ -1017,6 +1028,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
           put(r.sheet);
           any = true;
         }
+        if (sheet().annotations !== rebindStaleSheet(sheet().annotations)) any = true; // vlna 25 kolo 8 (a21e)
         const name = s0.name || tr("List {0}", j + 1);
         const head = r.outdated ? tr("✓ výkres přepočítán: list „{0}“ z modelu {1} → {2}", name, r.outdated.from, r.outdated.to) : tr("✓ list „{0}“ odpovídá modelu {1} – přepočet", name, id.rev);
         // Chytré kóty a popisy děr se přegenerují s novou hodnotou – i ty patří do výpisu (dřív „žádná nová hodnota“ u Ø40 → Ø42)
@@ -1073,7 +1085,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       // díry; každá kóta se ověří kontrolou (Q-X6), `výkres dokótovat` opakuje, dokud přibývá (K1-6)
       let res = await computeSheet();
       let o = sheetOptions(sheet());
-      let anns0 = sheet().annotations;
+      let anns0 = rebindStaleSheet(sheet().annotations);
       let wr = withAnnotations(res, anns0);
       let dc = sheetDimCheck(doc, wr, anns0, o);
       if (!dc) throw new Error(cmd.full ? tr("výkres dokótovat: jen u výkresu dílu (list sestavy: výkres kontrola kót)") : tr("výkres doplnit kóty: jen u výkresu dílu"));

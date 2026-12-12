@@ -24,5 +24,7 @@ export function bestVariant(facts: BriefFacts, run: (f: BriefFacts) => GeomFindi
     }
   }
   const q = (facts.ambiguous ?? []).map((a) => tr("změna {0} → {1} neuvádí, kterého rozměru se týká ({2}) – MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)", fmt(a.from), fmt(a.to), a.options.join(" / ")));
-  return [...(best ?? []), ...q.map((text) => ({ kind: "added" as const, text }))];
+  // kolo 8 (a21e): čísla bez jednotky v zadání s jednotkami – výklad zvolil MNCAD podle modelu, potvrdí uživatel
+  const u = (facts.unitQ ?? []).map((x) => tr("čísla bez jednotky v zadání s jednotkou {0} ({1}) – mm, nebo {0}? MNCAD zvolil výklad podle modelu, potvrď ho u uživatele (R23)", x.unit, x.nums.join(", ")));
+  return [...(best ?? []), ...[...q, ...u].map((text) => ({ kind: "added" as const, text }))];
 }

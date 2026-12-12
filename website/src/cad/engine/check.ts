@@ -24,6 +24,7 @@ import type { ComponentSource, CadDoc, Feature, Vec3 } from "../types";
 import { validityText, type ValidityResult } from "../validity";
 import { noteValidity } from "./validity-store";
 import { MATERIALS } from "@/lib/mesh-metrics";
+import { densityConfirmed } from "../material-designation";
 import { asmStatus } from "./asm-status";
 import { IDENT } from "./asm-box";
 import { kv, matesCount, num, springsCount, vec } from "./kv";
@@ -336,7 +337,9 @@ function holeRowText(r: CheckHoleRow, positions: boolean): string {
 
 const densityOf = (mat?: string) => MATERIALS.find((x) => x.id === mat)?.density ?? 7.85;
 /** hustota je jen předpokládaná: materiál zadaný označením (razítko), třída zůstala výchozí ocel (5.2 č. 37) */
-const assumedDensity = (d: CadDoc | null) => !!d?.materialName?.trim() && (d.material ?? "ocel") === "ocel";
+// vlna 25 kolo 8 (a21e, cizí T05): předpoklad jen tam, kde označení třídu hustoty NEPOTVRDÍ (Hardox 400, jiná třída) –
+// „ČSN 11 523“ je ocel → hustota oceli je daná materiálem ze zadání (dřív rho.assumed=1 u každého označení na oceli)
+const assumedDensity = (d: CadDoc | null) => !!d?.materialName?.trim() && !densityConfirmed({ material: d.material ?? "ocel", materialName: d.materialName });
 const bboxKv = (b: [Vec3, Vec3]) => `${vec(b[0])}..${vec(b[1])}`;
 const bboxText = (b: [Vec3, Vec3]) => {
   const s = [0, 1, 2].map((i) => loc(b[1][i] - b[0][i], 3));

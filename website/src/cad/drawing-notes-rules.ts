@@ -413,6 +413,8 @@ const SENTENCE_W = new Set([
 ]);
 
 /** zkratky s tečkou, které větu nekončí (tituly, „max.“, „cca.“, „pozn.“ …) */
+/** vlna 25 kolo 8 (a21e): „?“ kóty k potvrzení (R23) na konci textu – „Ø6?“, „H7?“, „±?“, „(poloha?)“ – není konec věty */
+const R23_Q_END = /(?:[\d±]|\b\p{L}{1,2}\d{1,2})\?\)?$|\((?:poloha|position|Lage)\?\)$/u;
 const ABBR = new Set(["chem", "galv", "techn", "mech", "elektr", "tepl", "pov", "mat", "tol", "ing", "mgr", "bca", "doc", "prof", "phd", "tel", "apod", "atd", "tzv", "max", "min", "cca", "resp", "napr", "pozn", "obr", "str", "viz", "dipl", "nr", "art", "ref", "inc", "ltd", "gmbh", "dir", "rev", "pos", "poz"]);
 
 /**
@@ -432,7 +434,7 @@ export function noteStyle(text: string, max = NOTE_MAX_CHARS, maxWords = NOTE_MA
   // víc vět = konec věty (slovo aspoň 3 písmen, ne zkratka „Ing.“, „s.r.o.“, „max.“) a za ním další slovo
   if ([...t.matchAll(/(\p{L}+)[.!?]\s+\p{L}/gu)].some((m) => m[1].length >= 3 && !ABBR.has(fold(m[1])))) return tr("víc vět na řádku");
   // tečka za zkratkou („pozn.“, „max.“, „W.Nr.“) není věta – věta = aspoň tři slova a tečka / ! / ? na konci
-  if (ws.length >= 3 && (/[!?]$/.test(t) || (/\.$/.test(t) && !/\b(?:ap|atd|tzv|max|min|cca|resp|tj|tl|č|st|ks|pozn|W\.Nr|s\.r\.o|spol|a\.s|k\.s|v\.o\.s|inc|ltd|co|corp|gmbh|ag|kg|ing|bc|mgr|dr)\.$/i.test(t)))) return tr("věta s tečkou na konci");
+  if (ws.length >= 3 && ((/[!?]$/.test(t) && !R23_Q_END.test(t)) || (/\.$/.test(t) && !/\b(?:ap|atd|tzv|max|min|cca|resp|tj|tl|č|st|ks|pozn|W\.Nr|s\.r\.o|spol|a\.s|k\.s|v\.o\.s|inc|ltd|co|corp|gmbh|ag|kg|ing|bc|mgr|dr)\.$/i.test(t)))) return tr("věta s tečkou na konci");
   if ((t.match(/,\s+(?=\D)/g) ?? []).length > 2) return tr("víc než dvě čárky (souvětí)");
   // věta rozdělená na řádky („Po obrobení díl očistit,“ / „a odeslat zákazníkovi“) – řádek končí čárkou nebo začíná spojkou
   if (ws.length >= 2 && /[,;]$/.test(t)) return tr("řádek pokračuje na dalším (věta rozdělená na řádky)");

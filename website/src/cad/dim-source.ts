@@ -25,6 +25,7 @@ import { readerDirected } from "./w25r24c/handover-sentence";
 import { tr } from "./i18n";
 import type { CadDoc, DrawingAnnotation } from "./types";
 import { annRef } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
+import { partOf } from "./w25a21e/dim-part"; // vlna 25 kolo 8: „?“ jen u části kóty
 
 export type DimSrc = "orig" | "model" | "derived" | "user" | "estimate" | "customer" | "change";
 /** zapsaný zdroj kóty (orig / model se nezapisují – plynou z předlohy a z modelu) */
@@ -40,6 +41,8 @@ export type DimSrcEntry = {
   unc?: number;
   /** text kóty v okamžiku zápisu („Ø120“) – do tabulky kót k potvrzení */
   label?: string;
+  /** vlna 25 kolo 8 (a21e): „doplní zákazník“ jen část kóty – tolerance / tolerance polohy ⌖ (w25a21e/dim-part.ts) */
+  part?: "tol" | "pos";
   at: string;
 };
 export type HandoverState = "hotovo" | "k-potvrzeni" | "blokovano";
@@ -130,7 +133,7 @@ export function markQ(a: DrawingAnnotation, on: boolean, split: (a: { prefix?: s
 export function dimLegendLines(doc: Pick<CadDoc, "dimSources" | "drawings">, sheetId: string): string[] {
   const rows = pendingDims(doc).filter(([k]) => k.split("|")[0] === sheetId);
   if (!rows.length) return [];
-  const list = rows.map(([, e]) => `${qLabel(e.label ?? "")} ${e.src === "estimate" ? (e.unc !== undefined ? tr("odhad ±{0}", fmt(e.unc)) : tr("odhad")) : tr("dodá zákazník")}`);
+  const list = rows.map(([, e]) => `${e.part ? (e.label ?? "") : qLabel(e.label ?? "")} ${e.src === "estimate" ? (e.unc !== undefined ? tr("odhad ±{0}", fmt(e.unc)) : tr("odhad")) : tr("dodá zákazník")}`);
   return [tr("? = rozměr nedodán, nutno potvrdit · Kóty k potvrzení zákazníkem ({0}): {1}", rows.length, list.join(" · "))];
 }
 
@@ -248,7 +251,7 @@ export function dimRowLine(r: DimRow, multi: boolean): string {
 /* ───────────────────────── příkaz `kóta aN …` ───────────────────────── */
 
 export type DimSrcCmd =
-  | { op: "set"; ann: string; src: DimSrcEntry["src"]; note: string; from?: number; to?: number }
+  | { op: "set"; ann: string; src: DimSrcEntry["src"]; note: string; from?: number; to?: number; /** kolo 8 (a21e): jen část kóty */ part?: "tol" | "pos" }
   | { op: "clear"; ann: string }
   | { op: "show"; ann?: string };
 
@@ -265,7 +268,7 @@ const W: Record<DimSrcEntry["src"] | "clear", string[]> = {
   clear: ["zrušit", "zrusit", "clear", "aufheben", "löschen", "loeschen"],
 };
 const kindOf = (w: string) => (Object.keys(W) as (keyof typeof W)[]).find((k) => W[k].some((x) => fold(x) === fold(w)));
-const USAGE = 'kóta aN odhad "souhlas: kdo, kdy" | kóta aN doplní zákazník | kóta aN odvozeno "výpočet" | kóta aN zadal uživatel "kdo, kdy" | kóta aN změna "50→45, důvod, kdo" | kóta aN zrušit | kóta aN zdroj | kóty zdroje';
+const USAGE = 'kóta aN odhad "souhlas: kdo, kdy" | kóta aN doplní zákazník [poloha|tolerance] | kóta aN odvozeno "výpočet" | kóta aN zadal uživatel "kdo, kdy" | kóta aN změna "50→45, důvod, kdo" | kóta aN zrušit | kóta aN zdroj | kóty zdroje';
 
 /** slova a text v uvozovkách */
 function words(line: string): { w: string[]; q: string | null } {
@@ -293,8 +296,12 @@ export function parseDimSourceLine(line: string): DimSrcCmd | null {
   const extra = w.slice(3).map(fold);
   if (k === "clear") return extra.length ? bad(line) : { op: "clear", ann };
   if (k === "customer") {
-    if (!(extra.length === 1 && ["zákazník", "zakaznik", "customer", "kunde"].map(fold).includes(extra[0])) && !(extra.length === 0 && fold(w[2]) !== "doplni")) return bad(line);
-    return { op: "set", ann, src: "customer", note: q ?? "" };
+    // vlna 25 kolo 8 (a21e): `kóta aN doplní zákazník poloha|tolerance` – „?“ jen u části (w25a21e/dim-part.ts)
+    const who = ["zákazník", "zakaznik", "customer", "kunde"].map(fold);
+    const tail = extra.length && who.includes(extra[0]) ? extra.slice(1) : extra;
+    const part = tail.length ? partOf(tail) : null;
+    if (part === undefined || (fold(w[2]) === "doplni" && !(extra.length && who.includes(extra[0])))) return bad(line);
+    return { op: "set", ann, src: "customer", note: q ?? "", ...(part ? { part } : {}) };
   }
   if (k === "user") {
     if (!(extra.length <= 1 && (!extra.length || ["uživatel", "uzivatel", "user", "nutzer", "benutzer"].map(fold).includes(extra[0])))) return bad(line);
