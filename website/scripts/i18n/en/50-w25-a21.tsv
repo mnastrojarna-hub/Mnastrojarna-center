@@ -34,3 +34,6 @@ sražení	chamfer
 úhlová poloha děr {0} ({1}°) – zadání ji neuvádí	angular position of holes {0} ({1}°) – not stated in the brief
 výraz dává {0}, kóta má {1}	the expression gives {0}, the dimension is {1}
 zaoblení	fillet
+#!dynamic – kód handover.brief-mismatch (engine/codes.ts) a jeho rada (engine/code-advice.ts)
+NESHODA se zadáním (A21): {0} – výslovně zadaný rozměr má model jinak, předání BLOKOVÁNO	MISMATCH with the brief (A21): {0} – the model differs from an explicitly specified dimension, handover BLOCKED
+rozměr, který zadání uvádí výslovně, musí model mít přesně: oprav prvek ve stromu (upravit "Kvádr 1" size=…), díru ze zadání přidej / posuň; jen na pokyn uživatele zapiš záměrnou změnu (kóta aN změna "10→12, důvod, kdo")	a dimension stated explicitly in the brief must be exact in the model: fix the feature in the tree (upravit "Kvádr 1" size=…), add / move the hole from the brief; only at the user's request record an intended change (kóta aN změna "10→12, reason, who")

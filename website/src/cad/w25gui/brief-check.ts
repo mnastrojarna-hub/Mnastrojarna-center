@@ -8,20 +8,20 @@
  *
  *   základ = čísla zadání ∪ čísla kót soupisu předlohy (překreslit / vymodelovat podle).
  *
- * Rozměr je ze základu, když je roven číslu základu b, b/2, 2b, b1 ± b2 nebo |b1 − b2|/2 (odvozené rozměry: výška náboje
- * 32 − 12, poloha díry na roztečné kružnici Ø90 → 45, R60 z Ø120, odsazení (120 − 90)/2). Úhel 90° / 180° a 360°/n (n z počtu kusů) je vždy
- * odvozený. Nula se nepočítá (poloha v počátku). Kóta se zapsaným zdrojem (`kóta aN odvozeno / zadal uživatel / odhad /
- * doplní zákazník / změna`) se nepočítá – je zdůvodněná.
+ * Vlna 25 kolo 5 (A21, ověření ver4 je vyvrátilo):
+ *  - čísla zadání se čtou PODLE ROLE (`w25a21/brief-facts.ts`): průměr, poloměr, délka, poloha, počet kusů, úhel, závit;
+ *    „(120,12)“ jsou dvě souřadnice, ne 120,12; počet kusů („4× Ø10“) není rozměr; norma, materiál, Ra nejsou čísla zadání;
+ *  - odvozený rozměr jen z geometrického vztahu rolí (`w25a21/brief-derive.ts`): Ø ↔ r, délka ± délka, poloha od protější
+ *    hrany, stěna (d1 − d2)/2, 360°/n – ne poloha − průměr (12 = 20 − 8 už neprojde);
+ *  - `kóta aN odvozeno "výraz"` se OVĚŘÍ: výraz z čísel zadání, který dá hodnotu kóty a je geometrickým vztahem, jinak
+ *    K POTVRZENÍ s důvodem;
+ *  - geometrie modelu se měří jádrem (`w25a21/brief-model.ts`, `brief-geom.ts`): výslovně zadaný rozměr (obálka, celková
+ *    výška, Ø, poloha / roztečná kružnice / úhel / hloubka / počet děr), který má model jinak = NESHODA → BLOKOVÁNO;
+ *    prvek, který zadání nezná (díra, kapsa, zaoblení, sražení, skořepina, závit), = doplněno agentem → K POTVRZENÍ bez
+ *    ohledu na hodnoty; řádky děr deníku se proto číselně nečtou;
+ *  - kóty výrobního listu se čtou jen, když deník nemá rozměry modelu (kóta změřená z modelu má zdroj modelu).
  *
- * Výsledek (pravidlo A21):
- *  - se zdrojem (předloha): rozměr bez předlohy i bez zadání = „rozměr bez zdroje“ → K POTVRZENÍ (kóta listu bez předlohy
- *    zůstává NEZDŮVODNĚNÁ → BLOKOVÁNO jako dosud, plán 4d.2 – přísnější z obou; zadání ji ale zdůvodní);
- *  - bez zdroje (volné modelování z věty): rozměr, který není v zadání = „doplněno agentem“ → K POTVRZENÍ; zadání
- *    „rozměry dle uvážení“ (EN „dimensions at your discretion“, DE „Maße nach Ermessen“) je dovolí – jen se vypíšou;
- *  - zakázka bez zadání i bez předlohy: MNCAD nemá s čím porovnat → K POTVRZENÍ „zadání nezapsáno“.
- * Bez zakázky (člověk v GUI) se nic nekontroluje – deník není.
- *
- * Čisté funkce bez jádra; volá je `engine/ops/handover.ts` (předat) a `zadání`.
+ * Čisté funkce (měření jádrem je v `brief-op.ts`); volá je `engine/ops/handover.ts` (předat) a `zadání`.
  */
 import { tr } from "../i18n";
 import { briefFacts, briefNumbers } from "../w25a21/brief-facts";
